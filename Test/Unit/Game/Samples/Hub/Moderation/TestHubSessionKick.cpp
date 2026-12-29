@@ -23,9 +23,9 @@ namespace
     {
         test::LoopbackCluster _cluster{ 41u };
         NetMessageRouter      _serverRouter;
-        NetMessageRouter      _clientRouters[kClientCount];
+        NetMessageRouter      _arrClientRouter[kClientCount];
         HubSessionKickServer  _server;
-        HubSessionKickClient  _clients[kClientCount];
+        HubSessionKickClient  _arrClient[kClientCount];
 
         explicit HubKickFixture( int32 minVoteCount )
         {
@@ -38,7 +38,7 @@ namespace
             SW_EXPECT_TRUE( _cluster.connectClients( 60 ) );
             for ( int32 index = 0; index < kClientCount; ++index )
             {
-                _clients[index].open( _clientRouters[index] );
+                _arrClient[index].open( _arrClientRouter[index] );
             }
             SW_EXPECT_TRUE( _server.open( _cluster.getServer(), _serverRouter, minVoteCount, 8 ) );
         }
@@ -50,7 +50,7 @@ namespace
         bool accept( int32 index ) { return _server.accept( getConnectionID( index ), getAccountID( index ) ); }
 
         /** @brief @p voterIndex 가 자기 명단의 @p memberIndex 번째를 내보내 달라고 청합니다. */
-        bool request( int32 voterIndex, int32 memberIndex, KickReason reason ) { return _clients[voterIndex].request( _cluster.getClient( voterIndex ), memberIndex, reason ); }
+        bool request( int32 voterIndex, int32 memberIndex, KickReason reason ) { return _arrClient[voterIndex].request( _cluster.getClient( voterIndex ), memberIndex, reason ); }
 
         void run()
         {
@@ -60,7 +60,7 @@ namespace
                 (void)_serverRouter.poll( _cluster.getServer() );
                 for ( int32 index = 0; index < kClientCount; ++index )
                 {
-                    (void)_clientRouters[index].poll( _cluster.getClient( index ) );
+                    (void)_arrClientRouter[index].poll( _cluster.getClient( index ) );
                 }
             }
         }
@@ -81,21 +81,21 @@ SW_TEST_CASE( HubSessionKickTest, MajorityRemovesWithReasonAndRefusesRejoin )
 {
     HubKickFixture fixture( 2 );
     fixture.acceptEveryClient();
-    SW_REQUIRE_EQUAL( 2, fixture._clients[0].getMemberCount() );
+    SW_REQUIRE_EQUAL( 2, fixture._arrClient[0].getMemberCount() );
     const int32 targetConnectionID = fixture.getConnectionID( kTargetIndex ); // 내보낸 뒤에는 클라이언트의 연결 번호가 없다
 
     SW_REQUIRE_TRUE( fixture.request( 0, 1, KickReason::Abuse ) );
     fixture.run();
     SW_EXPECT_FALSE( fixture._server.isBanned( HubKickFixture::getAccountID( kTargetIndex ) ) );
-    SW_EXPECT_EQUAL( 0, fixture._clients[kTargetIndex].getRemovedCount() );
+    SW_EXPECT_EQUAL( 0, fixture._arrClient[kTargetIndex].getRemovedCount() );
 
     SW_REQUIRE_TRUE( fixture.request( 1, 1, KickReason::Abuse ) );
     fixture.run();
     SW_EXPECT_TRUE( fixture._server.isBanned( HubKickFixture::getAccountID( kTargetIndex ) ) );
-    SW_EXPECT_EQUAL( 1, fixture._clients[kTargetIndex].getRemovedCount() );
-    SW_EXPECT_TRUE( fixture._clients[kTargetIndex].getRemovedReason() == KickReason::Abuse );
-    SW_EXPECT_TRUE( fixture._clients[kTargetIndex].consumeRemoval() );
-    SW_EXPECT_FALSE( fixture._clients[kTargetIndex].consumeRemoval() );
+    SW_EXPECT_EQUAL( 1, fixture._arrClient[kTargetIndex].getRemovedCount() );
+    SW_EXPECT_TRUE( fixture._arrClient[kTargetIndex].getRemovedReason() == KickReason::Abuse );
+    SW_EXPECT_TRUE( fixture._arrClient[kTargetIndex].consumeRemoval() );
+    SW_EXPECT_FALSE( fixture._arrClient[kTargetIndex].consumeRemoval() );
 
     fixture._server.leave( targetConnectionID );
     SW_EXPECT_FALSE( fixture._server.accept( targetConnectionID, HubKickFixture::getAccountID( kTargetIndex ) ) );
@@ -149,7 +149,7 @@ SW_TEST_CASE( HubSessionKickTest, OwnerRemovesAloneOthersOnlyVote )
     SW_REQUIRE_TRUE( fixture.request( 0, 1, KickReason::Abuse ) );
     fixture.run();
     SW_EXPECT_TRUE( fixture._server.isBanned( HubKickFixture::getAccountID( kTargetIndex ) ) );
-    SW_EXPECT_TRUE( fixture._clients[kTargetIndex].getRemovedReason() == KickReason::Abuse );
+    SW_EXPECT_TRUE( fixture._arrClient[kTargetIndex].getRemovedReason() == KickReason::Abuse );
 }
 
 /** @brief [HubSessionKickTest] 하한 0 은 추방을 쓰지 않는 게임이다 — 세지도 거절하지도 않는다. */

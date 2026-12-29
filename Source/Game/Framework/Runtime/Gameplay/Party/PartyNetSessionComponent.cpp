@@ -38,7 +38,7 @@ namespace sw
 
             static vector<PartyNetSeat> gatherSeats( const CoopGroupComponent& group )
             {
-                vector<PartyNetSeat> seats( group.getSeatCount() );
+                vector<PartyNetSeat> listSeat( group.getSeatCount() );
                 for ( uint32 seat = 0; seat < group.getSeatCount(); ++seat )
                 {
                     const PartyComponent* const pParty = group.findParty( seat );
@@ -46,7 +46,7 @@ namespace sw
                         continue;
                     for ( const PartyMember& member : pParty->getMembers() )
                     {
-                        if ( seats[seat]._members.size() >= PartyNetLimit::kMaxMember )
+                        if ( listSeat[seat]._listMember.size() >= PartyNetLimit::kMaxMember )
                             break;
                         PartyNetMember wire;
                         wire._name    = string( member._id.view() );
@@ -54,19 +54,19 @@ namespace sw
                         wire._bActive = member._bActive;
                         wire._bPosted = member._bPosted;
                         wire._post    = member._post;
-                        seats[seat]._members.push_back( wire );
+                        listSeat[seat]._listMember.push_back( wire );
                     }
                 }
-                return seats;
+                return listSeat;
             }
         };
     } // namespace
 
     PartyReplicationServer::PartyReplicationServer()
-        : _events{}
-        , _sentList{}
-        , _joiningList{}
-        , _sentMarks{}
+        : _listEvent{}
+        , _listSent{}
+        , _listJoining{}
+        , _listSentMark{}
         , _writer{}
         , _pPeers{ nullptr }
     {
@@ -75,10 +75,10 @@ namespace sw
     void PartyReplicationServer::initialize( INetPeers* pPeers )
     {
         _pPeers = pPeers;
-        _events.clear();
-        _sentList.clear();
-        _joiningList.clear();
-        _sentMarks.clear();
+        _listEvent.clear();
+        _listSent.clear();
+        _listJoining.clear();
+        _listSentMark.clear();
     }
 
     NetHandleResult PartyReplicationServer::receive( NetMessageKey<PartyNetMarkRequestMessage>, const NetMessageContext& context, const PartyNetMark& body )
@@ -87,8 +87,8 @@ namespace sw
         event._mark         = body;
         event._connectionID = context._connectionID;
         event._type         = EventType::Mark;
-        if ( _events.size() < kMaxQueuedCommand )
-            _events.push_back( std::move( event ) );
+        if ( _listEvent.size() < kMaxQueuedCommand )
+            _listEvent.push_back( std::move( event ) );
         return NetHandleResult::Handled;
     }
 
@@ -98,8 +98,8 @@ namespace sw
         event._command      = body;
         event._connectionID = context._connectionID;
         event._type         = EventType::Command;
-        if ( _events.size() < kMaxQueuedCommand )
-            _events.push_back( std::move( event ) ); // 넘치면 버린다(입력 속도 상한은 표가 건다)
+        if ( _listEvent.size() < kMaxQueuedCommand )
+            _listEvent.push_back( std::move( event ) ); // 넘치면 버린다(입력 속도 상한은 표가 건다)
         return NetHandleResult::Handled;
     }
 
@@ -108,7 +108,7 @@ namespace sw
         Event event;
         event._connectionID = connectionID;
         event._type         = EventType::Entered;
-        _events.push_back( event );
+        _listEvent.push_back( event );
     }
 
     void PartyReplicationServer::onPeerLeftWorld( int32 connectionID )
@@ -116,7 +116,7 @@ namespace sw
         Event event;
         event._connectionID = connectionID;
         event._type         = EventType::Left;
-        _events.push_back( event );
+        _listEvent.push_back( event );
     }
 
     void PartyReplicationServer::apply( CoopGroupComponent& group, const Event& event )
@@ -125,13 +125,13 @@ namespace sw
         {
             if ( group.join( event._connectionID, _pPeers->getConnectionPrincipal( event._connectionID ) ).has_value() == false )
                 SW_LOG_INFO_ID( "PartyNet.NoSeat", "연결 %#이(가) 앉을 협동 파티 자리가 없어 편성을 바꾸지 못합니다", event._connectionID );
-            VectorUtil::addUnique( _joiningList, event._connectionID );
+            VectorUtil::addUnique( _listJoining, event._connectionID );
             return;
         }
         if ( event._type == EventType::Left )
         {
             group.leave( event._connectionID );
-            (void)VectorUtil::removeSingle( _joiningList, event._connectionID );
+            (void)VectorUtil::removeSingle( _listJoining, event._connectionID );
             return;
         }
         if ( event._type == EventType::Mark )
@@ -174,63 +174,63 @@ namespace sw
         GameObjectManager* const pManager = group.findMutableManager();
         if ( _pPeers == nullptr || pManager == nullptr )
             return;
-        for ( const Event& event : _events )
+        for ( const Event& event : _listEvent )
         {
             apply( group, event );
         }
-        _events.clear();
-        // 팀 표식은 자리에 앉은 연결에만 보낸다. 새로 들어온 연결 때문에 `_joiningList` 을 보므로 편성 보내기보다 먼저 돈다.
-        vector<CoopPing> marks = group.collectMarks();
-        if ( marks.size() > PartyNetLimit::kMaxMark )
-            marks.resize( PartyNetLimit::kMaxMark );
-        const bool    bMarkChanged = ( marks == _sentMarks ) == false;
-        vector<int32> markTargets;
+        _listEvent.clear();
+        // 팀 표식은 자리에 앉은 연결에만 보낸다. 새로 들어온 연결 때문에 `_listJoining` 을 보므로 편성 보내기보다 먼저 돈다.
+        vector<CoopPing> listMark = group.collectMarks();
+        if ( listMark.size() > PartyNetLimit::kMaxMark )
+            listMark.resize( PartyNetLimit::kMaxMark );
+        const bool    bMarkChanged = ( listMark == _listSentMark ) == false;
+        vector<int32> listMarkTarget;
         if ( bMarkChanged )
-            _pPeers->collectInWorld( markTargets );
-        else if ( marks.empty() == false )
-            markTargets = _joiningList;
+            _pPeers->collectInWorld( listMarkTarget );
+        else if ( listMark.empty() == false )
+            listMarkTarget = _listJoining;
         PartyMarkStateBody markBody;
-        if ( markTargets.empty() == false )
+        if ( listMarkTarget.empty() == false )
         {
-            for ( const CoopPing& mark : marks )
+            for ( const CoopPing& mark : listMark )
             {
-                markBody._marks.push_back( PartyNetSessionComponentInternal::makeNetMark( mark, *pManager ) );
+                markBody._listMark.push_back( PartyNetSessionComponentInternal::makeNetMark( mark, *pManager ) );
             }
         }
-        for ( const int32 connectionID : markTargets )
+        for ( const int32 connectionID : listMarkTarget )
         {
             if ( group.findSeatOf( connectionID ).has_value() == false )
                 continue;
             if ( _writer.writeMessage<PartyNetMessage::Table, PartyNetMarkStateMessage>( markBody ) )
                 (void)_writer.send( *_pPeers, NetSendTarget::connection( connectionID ) );
         }
-        _sentMarks = std::move( marks );
+        _listSentMark = std::move( listMark );
         PartyStateBody stateBody;
-        stateBody._seats    = PartyNetSessionComponentInternal::gatherSeats( group );
-        const bool bChanged = ( stateBody._seats == _sentList ) == false;
-        if ( bChanged == false && _joiningList.empty() )
+        stateBody._listSeat = PartyNetSessionComponentInternal::gatherSeats( group );
+        const bool bChanged = ( stateBody._listSeat == _listSent ) == false;
+        if ( bChanged == false && _listJoining.empty() )
             return;
         // 받는 연결마다 그 연결의 자리를 함께 싣는다
-        vector<int32> targets;
+        vector<int32> listTarget;
         if ( bChanged )
-            _pPeers->collectInWorld( targets );
+            _pPeers->collectInWorld( listTarget );
         else
-            targets = _joiningList;
-        for ( const int32 connectionID : targets )
+            listTarget = _listJoining;
+        for ( const int32 connectionID : listTarget )
         {
             stateBody._ownSeat = group.findSeatOf( connectionID ).value_or( 0 );
             if ( _writer.writeMessage<PartyNetMessage::Table, PartyNetStateMessage>( stateBody ) )
                 (void)_writer.send( *_pPeers, NetSendTarget::connection( connectionID ) );
         }
-        _sentList = std::move( stateBody._seats );
-        _joiningList.clear();
+        _listSent = std::move( stateBody._listSeat );
+        _listJoining.clear();
     }
 
     PartyReplicationClient::PartyReplicationClient()
-        : _seats{}
-        , _commands{}
-        , _marks{}
-        , _outgoingMarks{}
+        : _listSeat{}
+        , _listCommand{}
+        , _listMark{}
+        , _listOutgoingMark{}
         , _writer{}
         , _pPeers{ nullptr }
         , _ownSeat{ 0 }
@@ -241,7 +241,7 @@ namespace sw
 
     NetHandleResult PartyReplicationClient::receive( NetMessageKey<PartyNetMarkStateMessage>, const NetMessageContext& /*context*/, const PartyMarkStateBody& body )
     {
-        _marks      = body._marks;
+        _listMark   = body._listMark;
         _bFreshMark = SW_TRUE;
         return NetHandleResult::Handled;
     }
@@ -249,27 +249,27 @@ namespace sw
     void PartyReplicationClient::initialize( INetPeers* pPeers )
     {
         _pPeers = pPeers;
-        _seats.clear();
+        _listSeat.clear();
         _bFresh     = SW_FALSE;
         _bFreshMark = SW_FALSE;
-        _marks.clear();
+        _listMark.clear();
     }
 
     NetHandleResult PartyReplicationClient::receive( NetMessageKey<PartyNetStateMessage>, const NetMessageContext& /*context*/, const PartyStateBody& body )
     {
         if ( body._ownSeat >= CoopGroupComponent::kMaxSeat )
             return NetHandleResult::Malformed;
-        _ownSeat = body._ownSeat;
-        _seats   = body._seats;
-        _bFresh  = SW_TRUE;
+        _ownSeat  = body._ownSeat;
+        _listSeat = body._listSeat;
+        _bFresh   = SW_TRUE;
         return NetHandleResult::Handled;
     }
 
     void PartyReplicationClient::onWorldOpened( uint32 /*generation*/ )
     {
-        _seats.clear();
+        _listSeat.clear();
         _bFresh = SW_FALSE;
-        _marks.clear();
+        _listMark.clear();
         _bFreshMark = SW_FALSE;
     }
 
@@ -278,19 +278,19 @@ namespace sw
         GameObjectManager* const pManager = group.findMutableManager();
         if ( _pPeers == nullptr || pManager == nullptr )
             return;
-        _commands.clear();
+        _listCommand.clear();
         for ( uint32 seat = 0; seat < group.getSeatCount(); ++seat )
         {
             PartyComponent* const pParty = group.findParty( seat );
             if ( pParty == nullptr )
                 continue;
-            pParty->takeOutgoingCommands( _commands );
+            pParty->takeOutgoingCommands( _listCommand );
             // 자리 0 은 내 자리의 목록, 내 자리 번호의 오브젝트는 자리 0 의 목록이다
             const uint32 source = seat == 0 ? _ownSeat : ( seat == _ownSeat ? 0 : seat );
-            if ( _bFresh == SW_FALSE || source >= _seats.size() )
+            if ( _bFresh == SW_FALSE || source >= _listSeat.size() )
                 continue;
-            vector<PartyMember> members;
-            for ( const PartyNetMember& wire : _seats[source]._members )
+            vector<PartyMember> listMember;
+            for ( const PartyNetMember& wire : _listSeat[source]._listMember )
             {
                 const PartyMemberDef* const pDef = pParty->findDefinitionByName( wire._name );
                 if ( pDef == nullptr )
@@ -301,31 +301,31 @@ namespace sw
                 member._bActive = wire._bActive;
                 member._bPosted = wire._bPosted;
                 member._post    = wire._post;
-                members.push_back( member );
+                listMember.push_back( member );
             }
-            pParty->applyReplicatedMembers( members );
+            pParty->applyReplicatedMembers( listMember );
         }
         _bFresh = SW_FALSE;
         if ( _bFreshMark == SW_TRUE )
         {
             const NetObjectTableSubsystem& table = pManager->getSubsystem<NetObjectTableSubsystem>();
-            vector<CoopPing>               marks;
-            for ( const PartyNetMark& wire : _marks )
+            vector<CoopPing>               listMark;
+            for ( const PartyNetMark& wire : _listMark )
             {
                 const GameObject* const pTarget = table.findObject( wire._targetID ); // 번호가 없거나 모르면 자리만 그린다
                 const GameObjectHandle  target  = pTarget != nullptr ? pTarget->getHandle() : GameObjectHandle{};
-                marks.push_back( CoopPing{ pManager->getWorldOrigin().toLocal( wire._position ), wire._type, target } );
+                listMark.push_back( CoopPing{ pManager->getWorldOrigin().toLocal( wire._position ), wire._type, target } );
             }
-            group.setReplicatedMarks( marks );
+            group.setReplicatedMarks( listMark );
         }
         _bFreshMark = SW_FALSE;
-        group.takeOutgoingMarks( _outgoingMarks );
-        for ( const CoopPing& mark : _outgoingMarks )
+        group.takeOutgoingMarks( _listOutgoingMark );
+        for ( const CoopPing& mark : _listOutgoingMark )
         {
             if ( _writer.writeMessage<PartyNetMessage::Table, PartyNetMarkRequestMessage>( PartyNetSessionComponentInternal::makeNetMark( mark, *pManager ) ) )
                 (void)_writer.send( *_pPeers, NetSendTarget::connection( 0 ) );
         }
-        for ( const PartyCommand& command : _commands )
+        for ( const PartyCommand& command : _listCommand )
         {
             if ( command._type.has_value() == false )
                 continue; // 종류가 없는 요청은 보내지 않는다(서버가 거절한다)

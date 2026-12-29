@@ -41,14 +41,14 @@ namespace sw
         ~RadialMenuScreen() override;
 
         /**
-         * @brief 문서 @p documentPath 로 휠을 열고 @p labels 만큼 단추를 지어 쥔 값을 돌려줍니다. 고른 칸 번호는 @p owner 의 @p kSelect 가 받습니다. 열지 못하면 빈 값입니다.
+         * @brief 문서 @p documentPath 로 휠을 열고 @p listLabel 만큼 단추를 지어 쥔 값을 돌려줍니다. 고른 칸 번호는 @p owner 의 @p kSelect 가 받습니다. 열지 못하면 빈 값입니다.
          * @details 돌려받은 값은 @p owner 의 멤버에 둡니다(화면이 주인보다 오래 살지 않아 주인을 그대로 붙인다).
          */
         template <auto kSelect, typename TOwner>
-        [[nodiscard]] static UIOwnedScreen openOwned( UISubsystem& ui, string_view documentPath, const vector<string>& labels, TOwner& owner )
+        [[nodiscard]] static UIOwnedScreen openOwned( UISubsystem& ui, string_view documentPath, const vector<string>& listLabel, TOwner& owner )
         {
             const SelectDelegate onSelect = SW_DELEGATE_METHOD( SelectDelegate, kSelect, &owner );
-            return UIOwnedScreen( ui, open( ui, documentPath, labels, onSelect ) );
+            return UIOwnedScreen( ui, open( ui, documentPath, listLabel, onSelect ) );
         }
         /** @brief 칸 @p index(전체 @p count 칸)의 원 위 자리입니다(중심 기준, 반지름 @p radius, 위쪽에서 시계 방향). */
         static float2 computeSlotOffset( int32 index, int32 count, float32 radius );
@@ -62,11 +62,11 @@ namespace sw
 
     private:
         /** @brief `openOwned` 의 몸통입니다. 열지 못하면 무효 핸들입니다. */
-        static UIScreenHandle open( UISubsystem& ui, string_view documentPath, const vector<string>& labels, const SelectDelegate& onSelect );
-        [[nodiscard]] bool    populateWidgets( const vector<string>& labels );
+        static UIScreenHandle open( UISubsystem& ui, string_view documentPath, const vector<string>& listLabel, const SelectDelegate& onSelect );
+        [[nodiscard]] bool    populateWidgets( const vector<string>& listLabel );
 
     private:
         SelectDelegate        _onSelect;
-        vector<const Widget*> _buttons; ///< 번호 순서. 위젯 트리가 소유한다
+        vector<const Widget*> _listButton; ///< 번호 순서. 위젯 트리가 소유한다
     };
 } // namespace sw

@@ -55,7 +55,7 @@ namespace sw
 
     /**
      * @struct PostProcessBlendable
-     * @brief 후처리 머티리얼 하나와 그 무게 · 자리입니다(언리얼 FWeightedBlendable). 카메라 · 볼륨의 `PostProcessSettings::_blendableList` 에 든다.
+     * @brief 후처리 머티리얼 하나와 그 무게 · 자리입니다(언리얼 FWeightedBlendable). 카메라 · 볼륨의 `PostProcessSettings::_listBlendable` 에 든다.
      * @details 머티리얼은 PostProcess 영역(그래프의 `PostProcessOutput` · 손으로 쓴 `post_process_material.hlsli` 셰이더, define `MATERIAL_DOMAIN_POST_PROCESS`)이다.
      *          무게 0 은 그리지 않고, 1 미만은 아래 색과 무게만큼 섞는다(프리멀티플라이 블렌드 — `post_process_material_main.hlsli`). 같은 자리의 블렌더블은 목록 차례로 그린다.
      */
@@ -80,13 +80,13 @@ namespace sw
         /** @brief 같은 머티리얼 · 같은 자리의 항목인지 반환합니다(목록 섞기의 열쇠). */
         bool isSameSlot( const PostProcessBlendable& other ) const;
         /** @brief @p location 자리에 그려질 항목이 하나라도 있으면 true 입니다. */
-        static bool hasActive( const vector<PostProcessBlendable>& blendableList, PostProcessBlendableLocation location );
+        static bool hasActive( const vector<PostProcessBlendable>& listBlendable, PostProcessBlendableLocation location );
         /**
-         * @brief @p inoutList 를 @p targets 쪽으로 @p alpha 만큼 섞습니다 — 같은 (경로, 자리) 의 무게는 직선으로 섞고, @p targets 에만 있는 항목은 무게 0 에서 섞여 들어온다.
-         * @param bFadeMissing @p targets 에 없는 항목의 무게를 1 - @p alpha 배로 줄인다(포즈 블렌드. 다른 카메라로 넘어가면 사라진다). 볼륨은 false 다(언리얼처럼 더하기만 한다).
+         * @brief @p inoutList 를 @p listTarget 쪽으로 @p alpha 만큼 섞습니다 — 같은 (경로, 자리) 의 무게는 직선으로 섞고, @p listTarget 에만 있는 항목은 무게 0 에서 섞여 들어온다.
+         * @param bFadeMissing @p listTarget 에 없는 항목의 무게를 1 - @p alpha 배로 줄인다(포즈 블렌드. 다른 카메라로 넘어가면 사라진다). 볼륨은 false 다(언리얼처럼 더하기만 한다).
          * @details 무게가 0 이 된 항목은 지운다(목록이 프레임마다 자라지 않게).
          */
-        static void blendList( vector<PostProcessBlendable>& inoutList, const vector<PostProcessBlendable>& targets, float32 alpha, bool bFadeMissing );
+        static void blendList( vector<PostProcessBlendable>& inoutList, const vector<PostProcessBlendable>& listTarget, float32 alpha, bool bFadeMissing );
     };
 
     /**
@@ -256,7 +256,7 @@ namespace sw
          * @details 경로는 게임 스레드가 머티리얼로 풀어 뷰에 싣는다(`PostProcessMaterialManager` — 읽기를 마친 것만). 후처리를 끈 뷰 · 표면 값 보기에서는 그리지 않는다.
          */
         PROPERTY( SkipIfEmpty, Tooltip = "Post process materials with their weight and location" )
-        vector<PostProcessBlendable> _blendableList;
+        vector<PostProcessBlendable> _listBlendable;
 
         /** @brief 자동 노출이 장면을 측정하는지(최소 EV 가 최대보다 작다) 나타냅니다. 같으면 고정 노출 2^-최소 EV 입니다. */
         bool usesAutoExposure() const { return _autoExposureMinEv < _autoExposureMaxEv; }

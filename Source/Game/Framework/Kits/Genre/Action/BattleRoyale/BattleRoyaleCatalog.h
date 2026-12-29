@@ -49,7 +49,7 @@ namespace sw
         REFLECT_BODY();
 
         PROPERTY( RepeatedElement, Name = "Phase" )
-        vector<BattleRoyaleZonePhaseDef> _phases{};
+        vector<BattleRoyaleZonePhaseDef> _listPhase{};
         PROPERTY( Min = 0.0 )
         float32 _startRadius{ 0.0f }; ///< 첫 원 반지름(0이면 맵을 덮는 반 대각선)
         PROPERTY( Min = 1 )
@@ -163,7 +163,7 @@ namespace sw
         REFLECT_BODY();
 
         PROPERTY( Name = "times", Min = 0 )
-        vector<float32> _times{}; ///< 판이 시작된 뒤 상자가 떨어지는 시각(초, 오름차순, 속성 `times`)
+        vector<float32> _listTime{}; ///< 판이 시작된 뒤 상자가 떨어지는 시각(초, 오름차순, 속성 `times`)
         PROPERTY( Name = "table", Required )
         CatalogKey<LootTableDef> _tableID{};
     };
@@ -250,7 +250,7 @@ namespace sw
         REFLECT_BODY();
 
         PROPERTY( Name = "times", Min = 0 )
-        vector<float32> _times{}; ///< 전투 시작 뒤 구역이 잡히는 시각(초, 오름차순)
+        vector<float32> _listTime{}; ///< 전투 시작 뒤 구역이 잡히는 시각(초, 오름차순)
         PROPERTY( Min = 0.0, Units = s )
         Duration _warning{ Duration::fromSeconds( 4 ) };
         PROPERTY( Min = 0.1, Units = s )
@@ -350,7 +350,7 @@ namespace sw
         REFLECT_BODY();
 
         PROPERTY( RepeatedElement, Name = "Reward" )
-        vector<BattleRoyaleSeasonRewardDef> _rewards{};
+        vector<BattleRoyaleSeasonRewardDef> _listReward{};
         PROPERTY( Required )
         hashed_string _matchesStat{}; ///< 마친 판을 세는 통계 id(`StatCatalog`)
         PROPERTY( Required )

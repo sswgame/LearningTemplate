@@ -110,9 +110,9 @@ namespace sw
                     framesBuilder.appendFormat( "interval %# frames, hold %# frames", intervalFrames, holdFrames );
                     return unexpected( Error{ ErrorType::InvalidArgument, "interval must be longer than hold to press again", framesBuilder.view() } );
                 }
-                connectGamepad( runner.getInputScript(), step._frameIndex, pBinding->_slots[0] );
-                if ( runner.getInputScript().addRepeatedTap( step._frameIndex, pBinding->_slots[0], holdFrames, params._count, intervalFrames ) == false )
-                    return unexpected( Error{ ErrorType::Unsupported, "the slot cannot be pressed", InputKey::toText( pBinding->_slots[0] ) } );
+                connectGamepad( runner.getInputScript(), step._frameIndex, pBinding->_arrSlot[0] );
+                if ( runner.getInputScript().addRepeatedTap( step._frameIndex, pBinding->_arrSlot[0], holdFrames, params._count, intervalFrames ) == false )
+                    return unexpected( Error{ ErrorType::Unsupported, "the slot cannot be pressed", InputKey::toText( pBinding->_arrSlot[0] ) } );
                 return {};
             }
 
@@ -125,10 +125,10 @@ namespace sw
                 if ( binding.has_value() == false )
                     return unexpected( binding.error() );
                 const ActionBinding* pBinding = *binding;
-                connectGamepad( runner.getInputScript(), step._frameIndex, pBinding->_slots[0] );
-                if ( runner.getInputScript().addSlot( step._frameIndex, pBinding->_slots[0], bPressed ) )
+                connectGamepad( runner.getInputScript(), step._frameIndex, pBinding->_arrSlot[0] );
+                if ( runner.getInputScript().addSlot( step._frameIndex, pBinding->_arrSlot[0], bPressed ) )
                     return {};
-                return unexpected( Error{ ErrorType::Unsupported, "the slot cannot be pressed", InputKey::toText( pBinding->_slots[0] ) } );
+                return unexpected( Error{ ErrorType::Unsupported, "the slot cannot be pressed", InputKey::toText( pBinding->_arrSlot[0] ) } );
             }
 
             /** @brief 슬롯이 패드 단추면 그 패드를 먼저 연결합니다(`VirtualInputScript::addGamepadConnection`). */

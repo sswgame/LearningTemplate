@@ -23,7 +23,7 @@ namespace sw
 
     ActionTraceSubsystem::ActionTraceSubsystem()
         : _mutex{}
-        , _entries{}
+        , _listEntry{}
         , _recordedCount{ 0 }
         , _actionCallListener{ *this }
     {
@@ -38,7 +38,7 @@ namespace sw
     const utf8* ActionTraceSubsystem::findGameInstanceStateName() const
     {
         ScopedLock<mutex> lock{ _mutex };
-        return _entries.empty() ? nullptr : "action trace entries";
+        return _listEntry.empty() ? nullptr : "action trace entries";
     }
 
     void ActionTraceSubsystem::setEnabled( bool bEnabled )
@@ -60,23 +60,23 @@ namespace sw
         slot._result       = result;
         slot._bJustStarted = context._bJustStarted;
         slot._bAborted     = context._bAborted;
-        _entries.push( slot );
+        _listEntry.push( slot );
     }
 
-    void ActionTraceSubsystem::collect( vector<ActionTraceEntry>& outEntries ) const
+    void ActionTraceSubsystem::collect( vector<ActionTraceEntry>& outListEntry ) const
     {
-        outEntries.clear();
+        outListEntry.clear();
         ScopedLock<mutex> lock{ _mutex };
-        for ( const ActionTraceEntry& entry : _entries )
+        for ( const ActionTraceEntry& entry : _listEntry )
         {
-            outEntries.push_back( entry );
+            outListEntry.push_back( entry );
         }
     }
 
     void ActionTraceSubsystem::clear()
     {
         ScopedLock<mutex> lock{ _mutex };
-        _entries.clear();
+        _listEntry.clear();
         _recordedCount = 0;
     }
 
@@ -88,16 +88,16 @@ namespace sw
             static constexpr int32  kSectionOrder = 260; ///< HUD 섹션 순서(작을수록 위)
 
             /** @brief `action.trace on|off|clear` — 범용 Action 추적(HUD 섹션 `action`). */
-            static DevCommandResult runTrace( const vector<string>& arguments )
+            static DevCommandResult runTrace( const vector<string>& listArgument )
             {
                 ActionTraceSubsystem& trace = engine::getSubsystem<ActionTraceSubsystem>();
-                if ( arguments[0] == "clear" )
+                if ( listArgument[0] == "clear" )
                 {
                     trace.clear();
                     return DevCommandReply::ok( "action.trace cleared" );
                 }
                 bool bEnabled = false;
-                if ( StringUtil::tryParseBool( arguments[0], bEnabled ) == false )
+                if ( StringUtil::tryParseBool( listArgument[0], bEnabled ) == false )
                     return DevCommandFailure::invalidArguments();
                 trace.setEnabled( bEnabled );
                 return DevCommandReply::ok( bEnabled ? "action.trace on" : "action.trace off" );
@@ -112,12 +112,12 @@ namespace sw
                     writer.addLine( "trace", "off (action.trace on)" );
                     return;
                 }
-                vector<ActionTraceEntry> entries;
-                trace.collect( entries );
-                if ( entries.empty() )
+                vector<ActionTraceEntry> listEntry;
+                trace.collect( listEntry );
+                if ( listEntry.empty() )
                     writer.addLine( "trace", "on, no call yet" );
                 uint32 lineCount = 0;
-                for ( auto it = entries.rbegin(); it != entries.rend() && lineCount < kSectionLines; ++it, ++lineCount )
+                for ( auto it = listEntry.rbegin(); it != listEntry.rend() && lineCount < kSectionLines; ++it, ++lineCount )
                 {
                     StringBuilder<constant::buffer::kMax128> value;
                     value.appendFormat( "%# %#", it->_name.c_str(), getEnumName( it->_result ) );

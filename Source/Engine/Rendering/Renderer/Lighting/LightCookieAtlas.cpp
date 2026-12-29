@@ -43,7 +43,7 @@ namespace sw
     {
         for ( uint32 cell = 0; cell < shaderslot::kLightCookieCellCount; ++cell )
         {
-            if ( ContainerUtil::containsIf( _entries, [cell]( const Entry& entry )
+            if ( ContainerUtil::containsIf( _listEntry, [cell]( const Entry& entry )
             { return entry._cell == cell; } ) == false )
                 return cell;
         }
@@ -55,20 +55,20 @@ namespace sw
         return ( _atlas != nullptr && _atlas->isRHIValid() ) ? _atlas.get() : nullptr;
     }
 
-    void LightCookieAtlas::assignCells( IRHIDevice* pDevice, const vector<GPULightCookie>& cookies, vector<GPULight>& inoutLights )
+    void LightCookieAtlas::assignCells( IRHIDevice* pDevice, const vector<GPULightCookie>& listCookie, vector<GPULight>& inoutListLight )
     {
         using Internal       = LightCookieAtlasInternal;
         _bHasCookies         = SW_FALSE;
         TextureCache* pCache = AssetManager::findAssetCache<TextureCache>( engine::findSubsystem<AssetManager>() );
         if ( pDevice == nullptr || pCache == nullptr )
             return;
-        for ( Entry& entry : _entries )
+        for ( Entry& entry : _listEntry )
         {
             entry._bUsed = SW_FALSE;
         }
 
         // 크기 · 포맷이 고정이라 한 장치에서 한 번 못 만들면 다시 해도 같다. 장치를 놓을 때(`release`) 다시 시도한다.
-        const bool bAtlasMissing = cookies.empty() == false && _atlas == nullptr;
+        const bool bAtlasMissing = listCookie.empty() == false && _atlas == nullptr;
         if ( bAtlasMissing && _atlasCreate.canAttempt() )
         {
             _atlas = make_unique<Texture2D>();
@@ -87,23 +87,23 @@ namespace sw
         const bool             bAtlasRecreated = atlasHandle != _drawnAtlasHandle;
         _drawnAtlasHandle                      = atlasHandle;
 
-        const auto isDrawable = [pAtlas, &inoutLights]( const GPULightCookie& cookie )
-        { return pAtlas != nullptr && cookie._lightIndex < inoutLights.size(); };
+        const auto isDrawable = [pAtlas, &inoutListLight]( const GPULightCookie& cookie )
+        { return pAtlas != nullptr && cookie._lightIndex < inoutListLight.size(); };
         const auto findEntry = [this]( const GPULightCookie& cookie )
-        { return VectorUtil::findIf( _entries, [&cookie]( const Entry& entry )
+        { return VectorUtil::findIf( _listEntry, [&cookie]( const Entry& entry )
           { return entry._path == cookie._texturePath; } ); };
-        for ( const GPULightCookie& cookie : cookies )
+        for ( const GPULightCookie& cookie : listCookie )
         {
             Entry* pEntry = isDrawable( cookie ) ? findEntry( cookie ) : nullptr;
             if ( pEntry != nullptr )
                 pEntry->_bUsed = SW_TRUE;
         }
         // 안 쓰인 쿠키는 칸과 텍스처를 돌려준다. 새 쿠키가 칸을 찾기 전에 비워야, 쿠키 묶음이 통째로 바뀌는 프레임(씬 전환)에 칸이 다 차 있어도 거짓 "칸 부족" 이 나지 않는다.
-        VectorUtil::removeIf( _entries, []( const Entry& entry )
+        VectorUtil::removeIf( _listEntry, []( const Entry& entry )
         { return entry._bUsed == SW_FALSE; } );
 
         bool bOverflow = false;
-        for ( const GPULightCookie& cookie : cookies )
+        for ( const GPULightCookie& cookie : listCookie )
         {
             if ( isDrawable( cookie ) == false )
                 continue;
@@ -126,8 +126,8 @@ namespace sw
                 entry._path = cookie._texturePath;
                 entry._load = pCache->request( cookie._texturePath.view(), TaskExecutionThread::Worker, TextureStreamingGroup::NeverStream );
                 entry._cell = cell;
-                _entries.push_back( std::move( entry ) );
-                pEntry = &_entries.back();
+                _listEntry.push_back( std::move( entry ) );
+                pEntry = &_listEntry.back();
             }
             if ( pEntry->_load.hasFailed() && pEntry->_bFailureReported == SW_FALSE )
             {
@@ -137,14 +137,14 @@ namespace sw
             }
             if ( pEntry->findReadyTexture() == nullptr )
                 continue; // 읽는 중이거나 못 읽었다 — 칸 번호를 적지 않아 그 빛은 쿠키 없이 그린다
-            inoutLights[cookie._lightIndex]._extra._w = static_cast<float32>( pEntry->_cell );
-            _bHasCookies                              = SW_TRUE;
+            inoutListLight[cookie._lightIndex]._extra._w = static_cast<float32>( pEntry->_cell );
+            _bHasCookies                                 = SW_TRUE;
         }
         // 부족이 풀린 뒤 다시 모자라면 또 알린다. 모자란 동안은 한 번만 남긴다.
         _bOverflowReported = bOverflow ? SW_TRUE : SW_FALSE;
 
         // 그릴 칸 — 새 칸, 텍스처가 다시 읽힌 칸(핸들이 바뀜), 아틀라스가 새로 만들어진 프레임의 모든 칸.
-        for ( Entry& entry : _entries )
+        for ( Entry& entry : _listEntry )
         {
             const Texture2D* pTexture = entry.findReadyTexture();
             if ( pTexture == nullptr )
@@ -155,7 +155,7 @@ namespace sw
             const bool bRedraw  = bChanged || entry._bRedrawNextFrame == SW_TRUE;
             if ( bRedraw && handle != nullptr )
             {
-                _pendingDraws.push_back( CellDraw{ entry._cell, pTexture } );
+                _listPendingDraw.push_back( CellDraw{ entry._cell, pTexture } );
                 entry._drawnHandle = handle;
                 // 블릿은 쿠키를 SRV 번호로 읽는다. 로드 때 예약한 번호를 업로드가 다시 묶으면 셰이더 가시 사본은 다음 프레임부터 새 텍스처라(D3D12 · Vulkan),
                 // 이번 블릿은 로드 중 자리 텍스처를 구웠을 수 있다 — 다음 프레임에 한 번 더 그린다.
@@ -166,8 +166,8 @@ namespace sw
 
     void LightCookieAtlas::release( IRHIDevice* pDevice )
     {
-        _entries.clear(); // 핸들이 쥔 참조를 놓는다
-        _pendingDraws.clear();
+        _listEntry.clear(); // 핸들이 쥔 참조를 놓는다
+        _listPendingDraw.clear();
         if ( _atlas != nullptr && pDevice != nullptr )
             _atlas->releaseRHI( pDevice );
         _atlas.reset();

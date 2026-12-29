@@ -41,7 +41,7 @@ namespace sw::editor
     struct CatalogFileGroup
     {
         string         _typeLabel{};
-        vector<uint32> _rows{}; ///< 맞는 파일의 번호(`CatalogFileList::getRows`)
+        vector<uint32> _listRow{}; ///< 맞는 파일의 번호(`CatalogFileList::getRows`)
     };
 
     /** @class CatalogFileList @brief 파일 머리말을 참고하세요. */
@@ -51,8 +51,8 @@ namespace sw::editor
         CatalogFileList();
 
         /** @brief 목록을 통째로 바꿉니다. 종류 · 에셋 id 순으로 세웁니다. */
-        void                          setRows( vector<CatalogFileRow>&& rows );
-        const vector<CatalogFileRow>& getRows() const { return _rows; }
+        void                          setRows( vector<CatalogFileRow>&& listRow );
+        const vector<CatalogFileRow>& getRows() const { return _listRow; }
         /**
          * @brief 거르개(에셋 id · 종류 이름, 대소문자 무시)에 맞는 파일을 종류별로 묶어 든 것을 돌려줍니다. 맞는 파일이 없는 종류는 넣지 않습니다.
          * @details 창이 그릴 때마다 부른다. 목록(`setRows`)이나 거르개가 바뀐 때만 다시 모은다 — 프레임마다 모으면 종류마다 줄 목록을 새로 할당했다.
@@ -62,9 +62,9 @@ namespace sw::editor
         uint32 getGroupRebuildCount() const { return _groupRebuildCount; }
 
     private:
-        vector<CatalogFileRow>   _rows;
-        vector<CatalogFileGroup> _groups;      ///< `_groupFilter` 로 거른 묶음
-        string                   _groupFilter; ///< `_groups` 을 모은 거르개
+        vector<CatalogFileRow>   _listRow;
+        vector<CatalogFileGroup> _listGroup;   ///< `_groupFilter` 로 거른 묶음
+        string                   _groupFilter; ///< `_listGroup` 을 모은 거르개
         uint32                   _groupRebuildCount;
         uint8                    _bGroupsStale : 1; ///< 목록이 바뀌어 거르개가 같아도 다시 모은다
     };
@@ -114,7 +114,7 @@ namespace sw::editor
         void                   setStatus( string_view status ) { _status = string( status ); }
         void                   clearStatus() { _status.clear(); }
         ValidationState        getValidationState() const { return _validationState; }
-        const vector<string>&  getWarnings() const { return _warnings; }
+        const vector<string>&  getWarnings() const { return _listWarning; }
 
         /**
          * @brief 이 파일의 글을 @p diskPath(에셋 @p assetID 의 디스크 자리. 풀지 못했으면 빈 값)에 쓰고, 썼으면 저장 지점 · "이전 파일" 을 맞춥니다(`onSaved`). 검증은 하지 않는다.
@@ -142,7 +142,7 @@ namespace sw::editor
         /** @brief 검증을 시작할 때 앞 결과를 비웁니다. */
         void clearValidation();
         /** @brief 로더를 돌린 결과입니다. 읽혔고 경고가 없으면 통과입니다. 고치던 글이 있으면 상태 줄이 "저장된 파일을 봤다" 고 알립니다. */
-        void onValidated( bool bLoaded, vector<string>&& warnings );
+        void onValidated( bool bLoaded, vector<string>&& listWarning );
         /**
          * @brief 저장한 파일 @p assetPath(에셋 id)를 이 파일 종류의 실제 로더로 읽어 결과를 남깁니다(`CatalogValidation::validate` → `onValidated`).
          * @details 종류가 등록돼 있지 않으면 상태 줄에 알리고 결과는 없음이다. 카탈로그 창의 저장 · Validate 와 도메인 창의 저장이 같은 판정을 쓴다.
@@ -158,7 +158,7 @@ namespace sw::editor
     private:
         CatalogDocument        _document;
         DataInheritanceSource* _pInheritanceSource; ///< 항목 상속의 부모를 읽는 곳(창이 쥔다). 없으면 원문만 본다
-        vector<string>         _warnings;
+        vector<string>         _listWarning;
         string                 _typeLabel;
         string                 _previousText;
         ValidationState        _validationState;

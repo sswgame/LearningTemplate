@@ -18,7 +18,7 @@ namespace sw
         filterText.push_back( L'\0' );
 
         bool bHasPattern{ false };
-        for ( const string& ext : params._filterExtensions )
+        for ( const string& ext : params._listFilterExtension )
         {
             if ( ext.empty() )
                 continue;
@@ -36,15 +36,15 @@ namespace sw
         return filterText;
     }
 
-    bool WindowsFileDialog::open( const FileDialogParams& params, vector<string>& outPaths )
+    bool WindowsFileDialog::open( const FileDialogParams& params, vector<string>& outListPath )
     {
         // 다중 선택 결과는 "dir\0file1\0file2\0\0" 처럼 널이 구분자라 맨 배열로 받는다.
-        utf16 fileBuffers[constant::buffer::kMax8192]{};
+        utf16 arrFileBuffer[constant::buffer::kMax8192]{};
 
         OPENFILENAMEW ofn{};
         ofn.lStructSize  = sizeof( ofn );
         ofn.hwndOwner    = nullptr;
-        ofn.lpstrFile    = fileBuffers;
+        ofn.lpstrFile    = arrFileBuffer;
         ofn.nMaxFile     = static_cast<DWORD>( constant::buffer::kMax8192 );
         ofn.nFilterIndex = 1;
 
@@ -94,7 +94,7 @@ namespace sw
             return false;
         }
 
-        const utf16* pCurrent = fileBuffers;
+        const utf16* pCurrent = arrFileBuffer;
         if ( pCurrent == nullptr || *pCurrent == L'\0' )
             return false;
 
@@ -103,7 +103,7 @@ namespace sw
         pCurrent += first.size() + 1;
         if ( *pCurrent == L'\0' )
         {
-            outPaths.push_back( PathUtil::normalizePath( StringUtil::utf16ToUTF8( first.c_str() ) ).str() );
+            outListPath.push_back( PathUtil::normalizePath( StringUtil::utf16ToUTF8( first.c_str() ) ).str() );
         }
         else
         {
@@ -111,7 +111,7 @@ namespace sw
             while ( *pCurrent != L'\0' )
             {
                 const wstring fileNameW( pCurrent );
-                outPaths.push_back( PathUtil::normalizePath( folderPath.join( StringUtil::utf16ToUTF8( fileNameW.c_str() ) ).str() ).str() );
+                outListPath.push_back( PathUtil::normalizePath( folderPath.join( StringUtil::utf16ToUTF8( fileNameW.c_str() ) ).str() ).str() );
                 pCurrent += fileNameW.size() + 1;
             }
         }

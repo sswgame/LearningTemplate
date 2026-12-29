@@ -29,12 +29,12 @@ namespace
         }
 
         /** @brief 아래 · 위 몫을 버린 칸 가운데 값 평균입니다. 남는 몫이 없으면 아래 경계가 든 칸의 가운데, 표본이 없으면 범위 가운데다. */
-        static float32 computeHistogramPercentileMeanLog( vector_reference<const uint32> binCounts, float32 logMin, float32 logMax, float32 lowPercent, float32 highPercent )
+        static float32 computeHistogramPercentileMeanLog( vector_reference<const uint32> listBinCount, float32 logMin, float32 logMax, float32 lowPercent, float32 highPercent )
         {
             using shadermath::TemporalMath;
-            const float32 binCount = static_cast<float32>( binCounts.size() );
+            const float32 binCount = static_cast<float32>( listBinCount.size() );
             float32       total    = 0.0f;
-            for ( const uint32 count : binCounts )
+            for ( const uint32 count : listBinCount )
             {
                 total += static_cast<float32>( count );
             }
@@ -47,9 +47,9 @@ namespace
             float32       cumulative   = 0.0f;
             float32       lowBinCenter = 0.5f * ( logMin + logMax );
             bool          bLowBinFound = false;
-            for ( size_t bin = 0; bin < binCounts.size(); ++bin )
+            for ( size_t bin = 0; bin < listBinCount.size(); ++bin )
             {
-                const float32 count  = static_cast<float32>( binCounts[bin] );
+                const float32 count  = static_cast<float32>( listBinCount[bin] );
                 const float32 start  = cumulative;
                 const float32 end    = cumulative + count;
                 const float32 center = TemporalMath::computeHistogramBinCenterLog( static_cast<float32>( bin ), logMin, logMax, binCount );
@@ -85,41 +85,41 @@ SW_TEST_CASE( AutoExposureHistogramTest, BinCoversTheLogRangeAndClampsOutside )
 SW_TEST_CASE( AutoExposureHistogramTest, NoCutIsTheWeightedMeanOfBinCenters )
 {
     // 범위 [0, 4) 를 네 칸 — 가운데는 0.5, 1.5, 2.5, 3.5.
-    const vector<uint32> bins{ 1, 0, 0, 3 };
-    SW_EXPECT_NEAR( ( 0.5f + 3.0f * 3.5f ) / 4.0f, AutoExposureReference::computeHistogramPercentileMeanLog( bins, 0.0f, 4.0f, 0.0f, 100.0f ), 1.0e-5f );
+    const vector<uint32> listBin{ 1, 0, 0, 3 };
+    SW_EXPECT_NEAR( ( 0.5f + 3.0f * 3.5f ) / 4.0f, AutoExposureReference::computeHistogramPercentileMeanLog( listBin, 0.0f, 4.0f, 0.0f, 100.0f ), 1.0e-5f );
 }
 
 /** @brief [AutoExposureHistogramTest] 아래 · 위 몫을 버리면 끝의 소수(하늘 · 검은 띠)가 평균을 끌지 못한다 — 경계에 걸친 칸은 걸친 몫만 센다 */
 SW_TEST_CASE( AutoExposureHistogramTest, PercentileCutDropsTheTails )
 {
     // 10 표본: 어두운 끝 1, 가운데 8, 밝은 끝 1. 10 % · 90 % 컷이면 가운데 칸만 남는다.
-    const vector<uint32> bins{ 1, 8, 0, 1 };
-    SW_EXPECT_NEAR( 1.5f, AutoExposureReference::computeHistogramPercentileMeanLog( bins, 0.0f, 4.0f, 10.0f, 90.0f ), 1.0e-5f );
+    const vector<uint32> listBin{ 1, 8, 0, 1 };
+    SW_EXPECT_NEAR( 1.5f, AutoExposureReference::computeHistogramPercentileMeanLog( listBin, 0.0f, 4.0f, 10.0f, 90.0f ), 1.0e-5f );
     // 25 % · 100 % — 아래 2.5 표본을 버린다: 첫 칸 1 전부, 둘째 칸 1.5. 남는 것은 둘째 칸 6.5 · 넷째 칸 1.
     const float32 expected = ( 6.5f * 1.5f + 1.0f * 3.5f ) / 7.5f;
-    SW_EXPECT_NEAR( expected, AutoExposureReference::computeHistogramPercentileMeanLog( bins, 0.0f, 4.0f, 25.0f, 100.0f ), 1.0e-5f );
+    SW_EXPECT_NEAR( expected, AutoExposureReference::computeHistogramPercentileMeanLog( listBin, 0.0f, 4.0f, 25.0f, 100.0f ), 1.0e-5f );
 }
 
 /** @brief [AutoExposureHistogramTest] 두 백분위가 같거나 뒤집히면 아래 경계가 든 칸의 가운데, 표본이 없으면 범위 가운데다 */
 SW_TEST_CASE( AutoExposureHistogramTest, DegenerateInputsHaveDefinedResults )
 {
-    const vector<uint32> bins{ 2, 0, 2, 0 };
-    SW_EXPECT_NEAR( 2.5f, AutoExposureReference::computeHistogramPercentileMeanLog( bins, 0.0f, 4.0f, 60.0f, 60.0f ), 1.0e-5f );
-    SW_EXPECT_NEAR( 2.5f, AutoExposureReference::computeHistogramPercentileMeanLog( bins, 0.0f, 4.0f, 60.0f, 10.0f ), 1.0e-5f );
-    const vector<uint32> emptyList( 4, 0u );
-    SW_EXPECT_NEAR( 2.0f, AutoExposureReference::computeHistogramPercentileMeanLog( emptyList, 0.0f, 4.0f, 10.0f, 90.0f ), 1.0e-5f );
+    const vector<uint32> listBin{ 2, 0, 2, 0 };
+    SW_EXPECT_NEAR( 2.5f, AutoExposureReference::computeHistogramPercentileMeanLog( listBin, 0.0f, 4.0f, 60.0f, 60.0f ), 1.0e-5f );
+    SW_EXPECT_NEAR( 2.5f, AutoExposureReference::computeHistogramPercentileMeanLog( listBin, 0.0f, 4.0f, 60.0f, 10.0f ), 1.0e-5f );
+    const vector<uint32> listEmpty( 4, 0u );
+    SW_EXPECT_NEAR( 2.0f, AutoExposureReference::computeHistogramPercentileMeanLog( listEmpty, 0.0f, 4.0f, 10.0f, 90.0f ), 1.0e-5f );
 }
 
 /** @brief [AutoExposureHistogramTest] 칸 고르기와 평균이 맞물린다 — 한 휘도만 있는 화면의 평균은 그 휘도가 든 칸의 가운데다 */
 SW_TEST_CASE( AutoExposureHistogramTest, SingleLuminanceRoundTripsToItsBinCenter )
 {
     constexpr uint32 kBinCount = FrameAutoExposure::kHistogramBinCount;
-    vector<uint32>   bins( kBinCount, 0u );
+    vector<uint32>   listBin( kBinCount, 0u );
     const uint32     bin   = AutoExposureReference::computeHistogramBin( 0.18f, -10.0f, 6.0f, kBinCount );
-    bins[bin]           = 100;
+    listBin[bin]           = 100;
     const float32 binWidth = 16.0f / static_cast<float32>( kBinCount );
-    SW_EXPECT_NEAR( -10.0f + ( static_cast<float32>( bin ) + 0.5f ) * binWidth, AutoExposureReference::computeHistogramPercentileMeanLog( bins, -10.0f, 6.0f, 10.0f, 90.0f ), 1.0e-5f );
-    SW_EXPECT_NEAR( MathUtil::log2( 0.18f ), AutoExposureReference::computeHistogramPercentileMeanLog( bins, -10.0f, 6.0f, 10.0f, 90.0f ), binWidth * 0.5f );
+    SW_EXPECT_NEAR( -10.0f + ( static_cast<float32>( bin ) + 0.5f ) * binWidth, AutoExposureReference::computeHistogramPercentileMeanLog( listBin, -10.0f, 6.0f, 10.0f, 90.0f ), 1.0e-5f );
+    SW_EXPECT_NEAR( MathUtil::log2( 0.18f ), AutoExposureReference::computeHistogramPercentileMeanLog( listBin, -10.0f, 6.0f, 10.0f, 90.0f ), binWidth * 0.5f );
 }
 
 SW_TEST_FILE_END()

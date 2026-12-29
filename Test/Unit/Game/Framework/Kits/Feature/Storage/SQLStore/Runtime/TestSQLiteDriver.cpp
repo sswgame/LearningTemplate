@@ -54,9 +54,9 @@ SW_TEST_CASE( SQLDriverRegistryTest, RegistrationLivesOnlyInItsScope )
     {
         const SQLDriverRegistration registration{ driver };
         SW_EXPECT_TRUE( SQLDriverRegistry::findDriver( test::FakeSQLDriver::kName ).value_or( nullptr ) == &driver );
-        vector<string> names;
-        SQLDriverRegistry::collectNames( names );
-        SW_EXPECT_TRUE( VectorUtil::contains( names, string( test::FakeSQLDriver::kName ) ) );
+        vector<string> listName;
+        SQLDriverRegistry::collectNames( listName );
+        SW_EXPECT_TRUE( VectorUtil::contains( listName, string( test::FakeSQLDriver::kName ) ) );
     }
     SW_EXPECT_FALSE( SQLDriverRegistry::findDriver( test::FakeSQLDriver::kName ) );
 }
@@ -83,19 +83,19 @@ SW_TEST_CASE( SQLiteDriverTest, ValuesRoundTripWithTheirTypes )
 {
     unique_ptr<ISQLConnection> connection = SQLiteDriverTestUtil::openWithTable();
     SW_REQUIRE_NOT_NULL( connection );
-    const uint8    byteArray[]  = { 0x00, 0xFF, 0x00, 0x7F };
-    const SQLValue params[] = { SQLValue::makeInt64( std::numeric_limits<int64>::min() ), SQLValue::makeInt64( std::numeric_limits<int64>::max() ), SQLValue::makeText( "한글 text" ),
-                                  SQLValue::makeBlob( byteArray, 4 ), SQLValue{} };
+    const uint8    arrByte[]  = { 0x00, 0xFF, 0x00, 0x7F };
+    const SQLValue arrParam[] = { SQLValue::makeInt64( std::numeric_limits<int64>::min() ), SQLValue::makeInt64( std::numeric_limits<int64>::max() ), SQLValue::makeText( "한글 text" ),
+                                  SQLValue::makeBlob( arrByte, 4 ), SQLValue{} };
     SQLRowSet      rowSet;
-    SW_REQUIRE_TRUE( connection->execute( "SELECT ?, ?, ?, ?, ?", params, 5, &rowSet ) == SQLResult::Ok );
-    SW_REQUIRE_EQUAL( size_t( 1 ), rowSet._rows.size() );
-    const vector<SQLValue>& rows = rowSet._rows[0];
-    SW_REQUIRE_EQUAL( size_t( 5 ), rows.size() );
-    SW_EXPECT_TRUE( rows[0]._type == SQLValueType::Int64 && rows[0]._integer == std::numeric_limits<int64>::min() );
-    SW_EXPECT_TRUE( rows[1]._type == SQLValueType::Int64 && rows[1]._integer == std::numeric_limits<int64>::max() );
-    SW_EXPECT_TRUE( rows[2]._type == SQLValueType::Text && rows[2].getText() == "한글 text" );
-    SW_EXPECT_TRUE( rows[3]._type == SQLValueType::Blob && rows[3]._bytes.reveal() == vector<uint8>( byteArray, byteArray + 4 ) ); // 중간의 0 이 글 끝이 아니다
-    SW_EXPECT_TRUE( rows[4]._type == SQLValueType::Null );
+    SW_REQUIRE_TRUE( connection->execute( "SELECT ?, ?, ?, ?, ?", arrParam, 5, &rowSet ) == SQLResult::Ok );
+    SW_REQUIRE_EQUAL( size_t( 1 ), rowSet._listRow.size() );
+    const vector<SQLValue>& listRow = rowSet._listRow[0];
+    SW_REQUIRE_EQUAL( size_t( 5 ), listRow.size() );
+    SW_EXPECT_TRUE( listRow[0]._type == SQLValueType::Int64 && listRow[0]._integer == std::numeric_limits<int64>::min() );
+    SW_EXPECT_TRUE( listRow[1]._type == SQLValueType::Int64 && listRow[1]._integer == std::numeric_limits<int64>::max() );
+    SW_EXPECT_TRUE( listRow[2]._type == SQLValueType::Text && listRow[2].getText() == "한글 text" );
+    SW_EXPECT_TRUE( listRow[3]._type == SQLValueType::Blob && listRow[3]._bytes.reveal() == vector<uint8>( arrByte, arrByte + 4 ) ); // 중간의 0 이 글 끝이 아니다
+    SW_EXPECT_TRUE( listRow[4]._type == SQLValueType::Null );
 }
 
 /** @brief 빈 문자열과 빈 바이트는 NULL 이 아니다 — 데이터 포인터가 비면 sqlite3 가 NULL 로 묶는 함정을 막았다. */
@@ -103,14 +103,14 @@ SW_TEST_CASE( SQLiteDriverTest, EmptyTextAndBlobAreNotNull )
 {
     unique_ptr<ISQLConnection> connection = SQLiteDriverTestUtil::openWithTable();
     SW_REQUIRE_NOT_NULL( connection );
-    const SQLValue params[] = { SQLValue::makeText( "" ), SQLValue::makeBlob( nullptr, 0 ) };
+    const SQLValue arrParam[] = { SQLValue::makeText( "" ), SQLValue::makeBlob( nullptr, 0 ) };
     SQLRowSet      rowSet;
-    SW_REQUIRE_TRUE( connection->execute( "SELECT ?1 IS NULL, ?2 IS NULL, typeof( ?1 ), typeof( ?2 )", params, 2, &rowSet ) == SQLResult::Ok );
-    SW_REQUIRE_EQUAL( size_t( 1 ), rowSet._rows.size() );
-    SW_EXPECT_EQUAL( int64( 0 ), rowSet._rows[0][0]._integer );
-    SW_EXPECT_EQUAL( int64( 0 ), rowSet._rows[0][1]._integer );
-    SW_EXPECT_TRUE( rowSet._rows[0][2].getText() == "text" );
-    SW_EXPECT_TRUE( rowSet._rows[0][3].getText() == "blob" );
+    SW_REQUIRE_TRUE( connection->execute( "SELECT ?1 IS NULL, ?2 IS NULL, typeof( ?1 ), typeof( ?2 )", arrParam, 2, &rowSet ) == SQLResult::Ok );
+    SW_REQUIRE_EQUAL( size_t( 1 ), rowSet._listRow.size() );
+    SW_EXPECT_EQUAL( int64( 0 ), rowSet._listRow[0][0]._integer );
+    SW_EXPECT_EQUAL( int64( 0 ), rowSet._listRow[0][1]._integer );
+    SW_EXPECT_TRUE( rowSet._listRow[0][2].getText() == "text" );
+    SW_EXPECT_TRUE( rowSet._listRow[0][3].getText() == "blob" );
 }
 
 /** @brief 매개변수는 값이지 문장이 아니다 — SQL 구문이 든 글이 그대로 저장되고 표가 남는다. */
@@ -119,12 +119,12 @@ SW_TEST_CASE( SQLiteDriverTest, HostileTextStaysData )
     unique_ptr<ISQLConnection> connection = SQLiteDriverTestUtil::openWithTable();
     SW_REQUIRE_NOT_NULL( connection );
     const string_view hostile    = "x'); DROP TABLE t; --";
-    const SQLValue    params[] = { SQLValue::makeText( hostile ), SQLValue::makeInt64( 1 ) };
-    SW_REQUIRE_TRUE( connection->execute( "INSERT INTO t ( a, b ) VALUES ( ?, ? )", params, 2, nullptr ) == SQLResult::Ok );
+    const SQLValue    arrParam[] = { SQLValue::makeText( hostile ), SQLValue::makeInt64( 1 ) };
+    SW_REQUIRE_TRUE( connection->execute( "INSERT INTO t ( a, b ) VALUES ( ?, ? )", arrParam, 2, nullptr ) == SQLResult::Ok );
     SQLRowSet rowSet;
     SW_REQUIRE_TRUE( connection->execute( "SELECT a FROM t", nullptr, 0, &rowSet ) == SQLResult::Ok );
-    SW_REQUIRE_EQUAL( size_t( 1 ), rowSet._rows.size() );
-    SW_EXPECT_TRUE( rowSet._rows[0][0].getText() == hostile );
+    SW_REQUIRE_EQUAL( size_t( 1 ), rowSet._listRow.size() );
+    SW_EXPECT_TRUE( rowSet._listRow[0][0].getText() == hostile );
 }
 
 /**
@@ -150,11 +150,11 @@ SW_TEST_CASE( SQLiteDriverTest, ParameterCountMustMatch )
 {
     unique_ptr<ISQLConnection> connection = SQLiteDriverTestUtil::openWithTable();
     SW_REQUIRE_NOT_NULL( connection );
-    const SQLValue params[] = { SQLValue::makeText( "k" ), SQLValue::makeInt64( 1 ), SQLValue::makeInt64( 2 ) };
-    SW_EXPECT_TRUE( connection->execute( "INSERT INTO t ( a, b ) VALUES ( ?, ? )", params, 1, nullptr ) == SQLResult::Error );
+    const SQLValue arrParam[] = { SQLValue::makeText( "k" ), SQLValue::makeInt64( 1 ), SQLValue::makeInt64( 2 ) };
+    SW_EXPECT_TRUE( connection->execute( "INSERT INTO t ( a, b ) VALUES ( ?, ? )", arrParam, 1, nullptr ) == SQLResult::Error );
     SW_EXPECT_TRUE( string_view( connection->getLastErrorText() ).empty() == false );
-    SW_EXPECT_TRUE( connection->execute( "INSERT INTO t ( a, b ) VALUES ( ?, ? )", params, 3, nullptr ) == SQLResult::Error );
-    SW_EXPECT_TRUE( connection->execute( "INSERT INTO t ( a, b ) VALUES ( ?, ? )", params, 2, nullptr ) == SQLResult::Ok );
+    SW_EXPECT_TRUE( connection->execute( "INSERT INTO t ( a, b ) VALUES ( ?, ? )", arrParam, 3, nullptr ) == SQLResult::Error );
+    SW_EXPECT_TRUE( connection->execute( "INSERT INTO t ( a, b ) VALUES ( ?, ? )", arrParam, 2, nullptr ) == SQLResult::Ok );
     SW_EXPECT_TRUE( string_view( connection->getLastErrorText() ).empty() ); // 성공한 호출이 비운다
 }
 
@@ -166,14 +166,14 @@ SW_TEST_CASE( SQLiteDriverTest, OnlyUniqueViolationIsConstraint )
 {
     unique_ptr<ISQLConnection> connection = SQLiteDriverTestUtil::openWithTable();
     SW_REQUIRE_NOT_NULL( connection );
-    const SQLValue params[] = { SQLValue::makeText( "k" ), SQLValue::makeInt64( 1 ) };
-    SW_REQUIRE_TRUE( connection->execute( "INSERT INTO t ( a, b ) VALUES ( ?, ? )", params, 2, nullptr ) == SQLResult::Ok );
-    SW_EXPECT_TRUE( connection->execute( "INSERT INTO t ( a, b ) VALUES ( ?, ? )", params, 2, nullptr ) == SQLResult::Constraint );
-    const SQLValue nulls[] = { SQLValue::makeText( "other" ), SQLValue{} };
-    SW_EXPECT_TRUE( connection->execute( "INSERT INTO t ( a, b ) VALUES ( ?, ? )", nulls, 2, nullptr ) == SQLResult::Error );
+    const SQLValue arrParam[] = { SQLValue::makeText( "k" ), SQLValue::makeInt64( 1 ) };
+    SW_REQUIRE_TRUE( connection->execute( "INSERT INTO t ( a, b ) VALUES ( ?, ? )", arrParam, 2, nullptr ) == SQLResult::Ok );
+    SW_EXPECT_TRUE( connection->execute( "INSERT INTO t ( a, b ) VALUES ( ?, ? )", arrParam, 2, nullptr ) == SQLResult::Constraint );
+    const SQLValue arrNull[] = { SQLValue::makeText( "other" ), SQLValue{} };
+    SW_EXPECT_TRUE( connection->execute( "INSERT INTO t ( a, b ) VALUES ( ?, ? )", arrNull, 2, nullptr ) == SQLResult::Error );
     // 실패한 문장은 캐시에 남아 다음 호출에 다시 쓰인다 — 리셋을 빠뜨리면 이 호출이 진다.
-    const SQLValue freshArray[] = { SQLValue::makeText( "fresh" ), SQLValue::makeInt64( 2 ) };
-    SW_EXPECT_TRUE( connection->execute( "INSERT INTO t ( a, b ) VALUES ( ?, ? )", freshArray, 2, nullptr ) == SQLResult::Ok );
+    const SQLValue arrFresh[] = { SQLValue::makeText( "fresh" ), SQLValue::makeInt64( 2 ) };
+    SW_EXPECT_TRUE( connection->execute( "INSERT INTO t ( a, b ) VALUES ( ?, ? )", arrFresh, 2, nullptr ) == SQLResult::Ok );
     SW_EXPECT_TRUE( connection->isAlive() ); // 제약 위반은 끊김이 아니다
 }
 
@@ -185,16 +185,16 @@ SW_TEST_CASE( SQLiteDriverTest, AffectedRowCountBelongsToTheStatement )
 {
     unique_ptr<ISQLConnection> connection = SQLiteDriverTestUtil::openWithTable();
     SW_REQUIRE_NOT_NULL( connection );
-    const SQLValue params[] = { SQLValue::makeText( "k" ), SQLValue::makeInt64( 1 ) };
+    const SQLValue arrParam[] = { SQLValue::makeText( "k" ), SQLValue::makeInt64( 1 ) };
     SQLRowSet      rowSet;
-    SW_REQUIRE_TRUE( connection->execute( "INSERT INTO t ( a, b ) VALUES ( ?, ? )", params, 2, &rowSet ) == SQLResult::Ok );
+    SW_REQUIRE_TRUE( connection->execute( "INSERT INTO t ( a, b ) VALUES ( ?, ? )", arrParam, 2, &rowSet ) == SQLResult::Ok );
     SW_EXPECT_EQUAL( int64( 1 ), rowSet._affectedRowCount );
     SW_REQUIRE_TRUE( connection->execute( "SELECT a FROM t", nullptr, 0, &rowSet ) == SQLResult::Ok );
     SW_EXPECT_EQUAL( int64( 0 ), rowSet._affectedRowCount );
-    const SQLValue missingArray[] = { SQLValue::makeText( "missing" ) };
-    SW_REQUIRE_TRUE( connection->execute( "DELETE FROM t WHERE a = ?", missingArray, 1, &rowSet ) == SQLResult::Ok );
+    const SQLValue arrMissing[] = { SQLValue::makeText( "missing" ) };
+    SW_REQUIRE_TRUE( connection->execute( "DELETE FROM t WHERE a = ?", arrMissing, 1, &rowSet ) == SQLResult::Ok );
     SW_EXPECT_EQUAL( int64( 0 ), rowSet._affectedRowCount );
-    SW_REQUIRE_TRUE( connection->execute( "INSERT INTO t ( a, b ) VALUES ( ?, ? ) ON CONFLICT ( a ) DO NOTHING", params, 2, &rowSet ) == SQLResult::Ok );
+    SW_REQUIRE_TRUE( connection->execute( "INSERT INTO t ( a, b ) VALUES ( ?, ? ) ON CONFLICT ( a ) DO NOTHING", arrParam, 2, &rowSet ) == SQLResult::Ok );
     SW_EXPECT_EQUAL( int64( 0 ), rowSet._affectedRowCount ); // 서비스 저장소의 "없어야 한다" 조건이 이 수로 판정한다
 }
 
@@ -208,7 +208,7 @@ SW_TEST_CASE( SQLiteDriverTest, RealColumnIsRefusedNotNulled )
     SW_REQUIRE_NOT_NULL( connection );
     SQLRowSet rowSet;
     SW_EXPECT_TRUE( connection->execute( "SELECT 1.5", nullptr, 0, &rowSet ) == SQLResult::Error );
-    SW_EXPECT_TRUE( rowSet._rows.empty() );
+    SW_EXPECT_TRUE( rowSet._listRow.empty() );
     SW_EXPECT_TRUE( connection->execute( "SELECT 1.5", nullptr, 0, nullptr ) == SQLResult::Ok ); // 행을 받지 않으면 읽지 않는다
 }
 
@@ -220,7 +220,7 @@ SW_TEST_CASE( SQLiteDriverTest, ScriptRunsManyStatementsAndReportsFailure )
     SW_EXPECT_TRUE( connection->executeScript( "CREATE TABLE u ( x ); INSERT INTO u VALUES ( 1 ); INSERT INTO u VALUES ( 2 );" ) == SQLResult::Ok );
     SQLRowSet rowSet;
     SW_REQUIRE_TRUE( connection->execute( "SELECT count( * ) FROM u", nullptr, 0, &rowSet ) == SQLResult::Ok );
-    SW_EXPECT_EQUAL( int64( 2 ), rowSet._rows[0][0]._integer );
+    SW_EXPECT_EQUAL( int64( 2 ), rowSet._listRow[0][0]._integer );
 
     SW_EXPECT_TRUE( connection->executeScript( "NOT SQL AT ALL" ) == SQLResult::Error );
     SW_EXPECT_TRUE( string_view( connection->getLastErrorText() ).empty() == false );
@@ -232,12 +232,12 @@ SW_TEST_CASE( SQLiteDriverTest, RollbackUndoesTheTransaction )
     unique_ptr<ISQLConnection> connection = SQLiteDriverTestUtil::openWithTable();
     SW_REQUIRE_NOT_NULL( connection );
     SW_REQUIRE_TRUE( connection->executeScript( connection->getDialect()._pBeginWrite ) == SQLResult::Ok );
-    const SQLValue params[] = { SQLValue::makeText( "k" ), SQLValue::makeInt64( 1 ) };
-    SW_REQUIRE_TRUE( connection->execute( "INSERT INTO t ( a, b ) VALUES ( ?, ? )", params, 2, nullptr ) == SQLResult::Ok );
+    const SQLValue arrParam[] = { SQLValue::makeText( "k" ), SQLValue::makeInt64( 1 ) };
+    SW_REQUIRE_TRUE( connection->execute( "INSERT INTO t ( a, b ) VALUES ( ?, ? )", arrParam, 2, nullptr ) == SQLResult::Ok );
     SW_REQUIRE_TRUE( connection->executeScript( "ROLLBACK" ) == SQLResult::Ok );
     SQLRowSet rowSet;
     SW_REQUIRE_TRUE( connection->execute( "SELECT a FROM t", nullptr, 0, &rowSet ) == SQLResult::Ok );
-    SW_EXPECT_TRUE( rowSet._rows.empty() );
+    SW_EXPECT_TRUE( rowSet._listRow.empty() );
 }
 
 /** @brief 연결마다 설정 문장이 돌아 외래 키가 켜져 있다(메모리 DB 도 같은 길). */
@@ -247,8 +247,8 @@ SW_TEST_CASE( SQLiteDriverTest, ConnectionSetupRan )
     SW_REQUIRE_NOT_NULL( connection );
     SQLRowSet rowSet;
     SW_REQUIRE_TRUE( connection->execute( "PRAGMA foreign_keys", nullptr, 0, &rowSet ) == SQLResult::Ok );
-    SW_REQUIRE_EQUAL( size_t( 1 ), rowSet._rows.size() );
-    SW_EXPECT_EQUAL( int64( 1 ), rowSet._rows[0][0]._integer );
+    SW_REQUIRE_EQUAL( size_t( 1 ), rowSet._listRow.size() );
+    SW_EXPECT_EQUAL( int64( 1 ), rowSet._listRow[0][0]._integer );
     SW_EXPECT_TRUE( string_view( connection->getDialect()._pDriverName ) == "sqlite" );
 }
 

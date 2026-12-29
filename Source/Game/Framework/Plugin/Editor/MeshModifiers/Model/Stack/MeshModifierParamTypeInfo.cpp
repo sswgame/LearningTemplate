@@ -36,9 +36,9 @@ namespace sw::editor
                 outValue._value._x = flag.has_value() ? ( *flag ? 1.0f : 0.0f ) : *number;
                 return true;
             }
-            static void packScalar( const MeshModifierParamDef&, const MeshModifierParamValue& value, vector<float4>& outValues )
+            static void packScalar( const MeshModifierParamDef&, const MeshModifierParamValue& value, vector<float4>& outListValue )
             {
-                outValues.push_back( float4{ value._value._x, 0.0f, 0.0f, 0.0f } );
+                outListValue.push_back( float4{ value._value._x, 0.0f, 0.0f, 0.0f } );
             }
 
             // ---------------------------------------------------------------- Vector3
@@ -56,9 +56,9 @@ namespace sw::editor
                 target.appendFloat3( value._value );
             }
             static bool readVector3( const JSONValue& source, MeshModifierParamValue& outValue ) { return source.size() == 3 && source.readFloat3( 0, outValue._value ); }
-            static void packVector3( const MeshModifierParamDef&, const MeshModifierParamValue& value, vector<float4>& outValues )
+            static void packVector3( const MeshModifierParamDef&, const MeshModifierParamValue& value, vector<float4>& outListValue )
             {
-                outValues.push_back( float4{ value._value._x, value._value._y, value._value._z, 0.0f } );
+                outListValue.push_back( float4{ value._value._x, value._value._y, value._value._z, 0.0f } );
             }
 
             // ---------------------------------------------------------------- 곡선
@@ -69,8 +69,8 @@ namespace sw::editor
             static void sanitizeCurve( const FloatCurve& source, FloatCurve& outCurve )
             {
                 FloatCurve result{};
-                result._keys.reserve( source._keys.size() );
-                for ( const FloatCurveKey& sourceKey : source._keys )
+                result._listKey.reserve( source._listKey.size() );
+                for ( const FloatCurveKey& sourceKey : source._listKey )
                 {
                     if ( MathUtil::isFinite( sourceKey._time ) == false || MathUtil::isFinite( sourceKey._value ) == false )
                         continue;
@@ -80,7 +80,7 @@ namespace sw::editor
                         key._arriveTangent = 0.0f;
                     if ( MathUtil::isFinite( key._leaveTangent ) == false )
                         key._leaveTangent = 0.0f;
-                    result._keys.push_back( key );
+                    result._listKey.push_back( key );
                 }
                 result.sortAndComputeAutoTangents();
                 outCurve = std::move( result );
@@ -111,7 +111,7 @@ namespace sw::editor
             static void writeCurveArray( const JSONValue& array, const FloatCurve& curve )
             {
                 array.setArray();
-                for ( const FloatCurveKey& key : curve._keys )
+                for ( const FloatCurveKey& key : curve._listKey )
                 {
                     writeCurveKey( array, key );
                 }
@@ -125,7 +125,7 @@ namespace sw::editor
             {
                 if ( source.isArray() == false )
                     return false;
-                outCurve._keys.clear();
+                outCurve._listKey.clear();
                 for ( size_t index = 0; index < source.size(); ++index )
                 {
                     const JSONValue pair     = source.at( index );
@@ -160,7 +160,7 @@ namespace sw::editor
                         key._arriveTangent = *arrive;
                         key._leaveTangent  = *leave;
                     }
-                    outCurve._keys.push_back( key );
+                    outCurve._listKey.push_back( key );
                 }
                 return true;
             }
@@ -171,32 +171,32 @@ namespace sw::editor
             }
             static void writeCurve( const MeshModifierParamValue& value, const JSONValue& target ) { writeCurveArray( target, value._curve ); }
             static bool readCurve( const JSONValue& source, MeshModifierParamValue& outValue ) { return readCurveArray( source, outValue._curve ); }
-            static void packCurve( const MeshModifierParamDef&, const MeshModifierParamValue& value, vector<float4>& outValues )
+            static void packCurve( const MeshModifierParamDef&, const MeshModifierParamValue& value, vector<float4>& outListValue )
             {
-                float32 samples[MeshModifier::kGPUCurveSampleCount];
+                float32 arrSample[MeshModifier::kGPUCurveSampleCount];
                 for ( uint32 sample = 0; sample < MeshModifier::kGPUCurveSampleCount; ++sample )
                 {
                     const optional<float32> evaluated = value._curve.evaluate( static_cast<float32>( sample ) / static_cast<float32>( MeshModifier::kGPUCurveSampleCount - 1 ) );
-                    samples[sample]                   = evaluated.has_value() ? *evaluated : 0.0f; // `MeshModifier::evaluateCurve` 와 같다
+                    arrSample[sample]                 = evaluated.has_value() ? *evaluated : 0.0f; // `MeshModifier::evaluateCurve` 와 같다
                 }
-                MeshModifier::packFloats( samples, MeshModifier::kGPUCurveSampleCount, outValues );
+                MeshModifier::packFloats( arrSample, MeshModifier::kGPUCurveSampleCount, outListValue );
             }
 
             // ---------------------------------------------------------------- 곡선 목록
             static void conformCurveList( const MeshModifierParamDef& def, const MeshModifierParamValue& source, MeshModifierParamValue& inoutTarget )
             {
-                const size_t count = MathUtil::min( source._curves.size(), def.getListLimit() );
-                inoutTarget._curves.clear();
-                inoutTarget._curves.resize( count );
+                const size_t count = MathUtil::min( source._listCurve.size(), def.getListLimit() );
+                inoutTarget._listCurve.clear();
+                inoutTarget._listCurve.resize( count );
                 for ( size_t index = 0; index < count; ++index )
                 {
-                    sanitizeCurve( source._curves[index], inoutTarget._curves[index] );
+                    sanitizeCurve( source._listCurve[index], inoutTarget._listCurve[index] );
                 }
             }
             static void writeCurveList( const MeshModifierParamValue& value, const JSONValue& target )
             {
                 target.setArray();
-                for ( const FloatCurve& curve : value._curves )
+                for ( const FloatCurve& curve : value._listCurve )
                 {
                     writeCurveArray( target.appendElement(), curve );
                 }
@@ -205,10 +205,10 @@ namespace sw::editor
             {
                 if ( source.isArray() == false )
                     return false;
-                outValue._curves.resize( source.size() );
+                outValue._listCurve.resize( source.size() );
                 for ( size_t index = 0; index < source.size(); ++index )
                 {
-                    if ( readCurveArray( source.at( index ), outValue._curves[index] ) == false )
+                    if ( readCurveArray( source.at( index ), outValue._listCurve[index] ) == false )
                         return false;
                 }
                 return true;
@@ -218,19 +218,19 @@ namespace sw::editor
             static void conformNumberList( const MeshModifierParamDef& def, const MeshModifierParamValue& source, MeshModifierParamValue& inoutTarget )
             {
                 const size_t stride = def.getSafeStride();
-                const size_t count  = ( source._numbers.size() / stride ) * stride;
-                inoutTarget._numbers.clear();
-                inoutTarget._numbers.reserve( count );
+                const size_t count  = ( source._listNumber.size() / stride ) * stride;
+                inoutTarget._listNumber.clear();
+                inoutTarget._listNumber.reserve( count );
                 for ( size_t index = 0; index < count; ++index )
                 {
-                    const float32 value = source._numbers[index];
-                    inoutTarget._numbers.push_back( MathUtil::isFinite( value ) ? MathUtil::clamp( value, def._range._min, def._range._max ) : 0.0f );
+                    const float32 value = source._listNumber[index];
+                    inoutTarget._listNumber.push_back( MathUtil::isFinite( value ) ? MathUtil::clamp( value, def._range._min, def._range._max ) : 0.0f );
                 }
             }
             static void writeNumberList( const MeshModifierParamValue& value, const JSONValue& target )
             {
                 target.setArray();
-                for ( const float32 number : value._numbers )
+                for ( const float32 number : value._listNumber )
                 {
                     target.appendElement().setFloat( static_cast<float64>( number ) );
                 }
@@ -239,23 +239,23 @@ namespace sw::editor
             {
                 if ( source.isArray() == false )
                     return false;
-                outValue._numbers.reserve( source.size() );
+                outValue._listNumber.reserve( source.size() );
                 for ( size_t index = 0; index < source.size(); ++index )
                 {
                     const optional<float32> number = source.at( index ).read<float32>();
                     if ( number.has_value() == false )
                         return false;
-                    outValue._numbers.push_back( *number );
+                    outValue._listNumber.push_back( *number );
                 }
                 return true;
             }
             // 모양: float4(항목 수, 항목 원소 수) 뒤에 원소를 float4 하나에 넷씩 평탄하게(셰이더 `ModifierContext::listValue`). 항목 수는 안전 stride(`getSafeStride`)로 나눈 몫(남는 원소는 CPU 와 같이 버린다).
-            static void packNumberList( const MeshModifierParamDef& def, const MeshModifierParamValue& value, vector<float4>& outValues )
+            static void packNumberList( const MeshModifierParamDef& def, const MeshModifierParamValue& value, vector<float4>& outListValue )
             {
                 const uint32 stride    = def.getSafeStride();
-                const size_t itemCount = value._numbers.size() / stride;
-                outValues.push_back( float4{ static_cast<float32>( itemCount ), static_cast<float32>( stride ), 0.0f, 0.0f } );
-                MeshModifier::packFloats( value._numbers.data(), itemCount * stride, outValues );
+                const size_t itemCount = value._listNumber.size() / stride;
+                outListValue.push_back( float4{ static_cast<float32>( itemCount ), static_cast<float32>( stride ), 0.0f, 0.0f } );
+                MeshModifier::packFloats( value._listNumber.data(), itemCount * stride, outListValue );
             }
 
             // ---------------------------------------------------------------- 글 · 글 목록
@@ -270,17 +270,17 @@ namespace sw::editor
             }
             static void conformTextList( const MeshModifierParamDef& def, const MeshModifierParamValue& source, MeshModifierParamValue& inoutTarget )
             {
-                const size_t count = MathUtil::min( source._texts.size(), def.getListLimit() );
-                inoutTarget._texts.clear();
+                const size_t count = MathUtil::min( source._listText.size(), def.getListLimit() );
+                inoutTarget._listText.clear();
                 for ( size_t index = 0; index < count; ++index )
                 {
-                    inoutTarget._texts.push_back( source._texts[index] );
+                    inoutTarget._listText.push_back( source._listText[index] );
                 }
             }
             static void writeTextList( const MeshModifierParamValue& value, const JSONValue& target )
             {
                 target.setArray();
-                for ( const string& text : value._texts )
+                for ( const string& text : value._listText )
                 {
                     target.appendElement().setString( text );
                 }
@@ -294,7 +294,7 @@ namespace sw::editor
                     const JSONValue item = source.at( index );
                     if ( item.isString() == false )
                         return false;
-                    outValue._texts.push_back( string( item.asString() ) );
+                    outValue._listText.push_back( string( item.asString() ) );
                 }
                 return true;
             }
@@ -303,9 +303,9 @@ namespace sw::editor
 
     const MeshModifierParamTypeInfo& MeshModifierParamTypeInfo::find( MeshModifierParamType type )
     {
-        using Internal                                                                      = MeshModifierParamTypeInfoInternal;
-        using Storage                                                                       = MeshModifierStorageType;
-        static constexpr EnumArray<MeshModifierParamType, MeshModifierParamTypeInfo> kInfos = EnumArray<MeshModifierParamType, MeshModifierParamTypeInfo>::makeKeyed( {
+        using Internal                                                                        = MeshModifierParamTypeInfoInternal;
+        using Storage                                                                         = MeshModifierStorageType;
+        static constexpr EnumArray<MeshModifierParamType, MeshModifierParamTypeInfo> kArrInfo = EnumArray<MeshModifierParamType, MeshModifierParamTypeInfo>::makeKeyed( {
             {        MeshModifierParamType::Float, { Storage::Scalar, &Internal::conformFloat }},
             {          MeshModifierParamType::Int,   { Storage::Scalar, &Internal::conformInt }},
             {         MeshModifierParamType::Bool,  { Storage::Scalar, &Internal::conformBool }},
@@ -318,13 +318,13 @@ namespace sw::editor
             {    MeshModifierParamType::CurveList,              { Storage::CurveList, nullptr }},
             {MeshModifierParamType::ReferenceList,               { Storage::TextList, nullptr }},
         } );
-        return kInfos[type];
+        return kArrInfo[type];
     }
 
     const MeshModifierStorageInfo& MeshModifierStorageInfo::find( MeshModifierParamType type )
     {
-        using Internal                                                                      = MeshModifierParamTypeInfoInternal;
-        static constexpr EnumArray<MeshModifierStorageType, MeshModifierStorageInfo> kInfos = EnumArray<MeshModifierStorageType, MeshModifierStorageInfo>::makeKeyed( {
+        using Internal                                                                        = MeshModifierParamTypeInfoInternal;
+        static constexpr EnumArray<MeshModifierStorageType, MeshModifierStorageInfo> kArrInfo = EnumArray<MeshModifierStorageType, MeshModifierStorageInfo>::makeKeyed( {
             {    MeshModifierStorageType::Scalar,                { false, &Internal::conformScalar, &Internal::writeScalar, &Internal::readScalar, &Internal::packScalar }},
             {   MeshModifierStorageType::Vector3,            { false, &Internal::conformVector3, &Internal::writeVector3, &Internal::readVector3, &Internal::packVector3 }},
             {     MeshModifierStorageType::Curve,                    { false, &Internal::conformCurve, &Internal::writeCurve, &Internal::readCurve, &Internal::packCurve }},
@@ -333,6 +333,6 @@ namespace sw::editor
             {      MeshModifierStorageType::Text,                                    { false, &Internal::conformText, &Internal::writeText, &Internal::readText, nullptr }},
             {  MeshModifierStorageType::TextList,                        { false, &Internal::conformTextList, &Internal::writeTextList, &Internal::readTextList, nullptr }},
         } );
-        return kInfos[MeshModifierParamTypeInfo::find( type )._storageType];
+        return kArrInfo[MeshModifierParamTypeInfo::find( type )._storageType];
     }
 } // namespace sw::editor

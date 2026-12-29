@@ -95,24 +95,24 @@ namespace sw
         uint64 getStepCount() const { return _clock.getStepCount(); }
 
         /** @brief 살아 있는 입자 수입니다. */
-        uint32 getAliveCount() const { return static_cast<uint32>( _particles.size() ); }
+        uint32 getAliveCount() const { return static_cast<uint32>( _listParticle.size() ); }
         /** @brief 방출이 끝나고(반복이 아닌 방출기) 입자가 모두 사라졌으면 true 입니다. */
-        bool isFinished() const { return _clock.isEmitting() == false && _particles.empty(); }
+        bool isFinished() const { return _clock.isEmitting() == false && _listParticle.empty(); }
         /** @brief 지금까지 번호를 쓴 입자 수(풀이 차서 만들지 못한 입자 포함)입니다. */
         uint64 getSpawnedCount() const { return _clock.getSpawnedCount(); }
         /** @brief 이 시뮬레이션이 쓰는 방출기 데이터입니다. */
         const VFXEmitterDef& getDef() const { return _clock.getDef(); }
 
         /**
-         * @brief 살아 있는 입자의 렌더 입력을 @p outParticles 에 채웁니다(앞의 내용은 지웁니다). 크기와 색은 수명 커브로 구합니다.
+         * @brief 살아 있는 입자의 렌더 입력을 @p outListParticle 에 채웁니다(앞의 내용은 지웁니다). 크기와 색은 수명 커브로 구합니다.
          * @details 순서는 띠(`VFXRenderMode::Ribbon`)면 태어난 순서(오래된 것 먼저)이고, 그 밖은 풀 안의 자리 순서다.
          */
-        void writeParticles( vector<GPUParticle>& outParticles ) const;
+        void writeParticles( vector<GPUParticle>& outListParticle ) const;
         /**
-         * @brief 살아 있는 입자의 인스턴스 칸을 `writeParticles` 와 같은 순서로 @p outSlots 에 채웁니다(앞의 내용은 지웁니다). 칸은 `_maxParticles` 보다 작고 서로 다릅니다.
+         * @brief 살아 있는 입자의 인스턴스 칸을 `writeParticles` 와 같은 순서로 @p outListSlot 에 채웁니다(앞의 내용은 지웁니다). 칸은 `_maxParticles` 보다 작고 서로 다릅니다.
          * @details 띠 방출기는 순서가 다르므로 부르지 않는다(메시 방출기가 쓴다).
          */
-        void writeInstanceSlots( vector<uint32>& outSlots ) const;
+        void writeInstanceSlots( vector<uint32>& outListSlot ) const;
 
     private:
         /** @brief 살아 있는 입자 하나의 상태입니다. */
@@ -143,10 +143,10 @@ namespace sw
     private:
         VFXEmitterClock                      _clock;
         uint64                               _seed;
-        vector<Particle>                     _particles;
+        vector<Particle>                     _listParticle;
         IDAllocator<uint32, IDPolicy::Reuse> _freeSlot; ///< 빈 인스턴스 칸(스택) — 살아 있는 입자의 칸과 합쳐 `0 ~ _maxParticles - 1` 이다
         /// 띠의 줄 세우기 버퍼(재사용 — `writeParticles` 가 프레임마다 띠 방출기마다 부른다). 한 시뮬레이션은 한 스레드가 쓴다.
-        mutable vector<uint32> _orderScratchList;
+        mutable vector<uint32> _listOrderScratch;
         VFXEmitterUserValues   _userValues;
         float4x4               _emitterToSimulation; ///< 새 입자를 시뮬레이션 공간으로 옮긴다(`setEmitterTransform`)
         VFXForceEnvironment    _environment;         ///< `setForceEnvironment`

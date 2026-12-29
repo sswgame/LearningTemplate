@@ -1,6 +1,6 @@
 <!-- 반투명 앞의 장면 사본과 하늘의 볼륨 구름 — 사본은 반투명(물의 굴절 · 화면 공간 두께)이 읽는다. 복사 패스가 쓰므로 지우지 않는다. 깊이 사본은 R32 실수다(반투명은 장면 깊이를 깊이 붙임으로 쥐고 있어 직접 읽을 수 없다). -->
 <RenderFeatureDesc _name="SceneCopyPass">
-	<_attachments>
+	<_listAttachment>
 		<RenderPassAttachment _name="SceneColorCopy" _role="SceneColorCopy" _format="R16G16B16A16_FLOAT" _clearColor="0,0,0,1" _loadOp="DontCare" />
 		<RenderPassAttachment _name="SceneDepthCopy" _role="SceneDepthCopy" _format="R32_FLOAT" _clearColor="1,0,0,0" _loadOp="DontCare" />
 		<!-- 화면 왜곡 오프셋(화면 UV, R16G16 실수) — 왜곡 누적 패스가 지운 뒤 가산으로 쌓고 적용 패스가 장면 색 사본을 그만큼 비껴 읽는다. 왜곡 배치가 없으면 둘 다 돌지 않는다. -->
@@ -24,5 +24,5 @@
 		     누적(조각 끝까지의 산란 rgb, 투과율 a)은 안개 패스가 읽는다. 볼륨 안개가 없는 뷰는 만들지 않는다. 크기가 격자와 다르면 파이프라인 로드가 거절한다. -->
 		<RenderPassAttachment _name="FogFroxels" _role="SourceColor" _format="R16G16B16A16_FLOAT" _clearColor="0,0,0,0" _loadOp="DontCare" _width="80" _height="1440" _history="FixedWeight" />
 		<RenderPassAttachment _name="FogVolume" _role="FogVolume" _format="R16G16B16A16_FLOAT" _clearColor="0,0,0,1" _loadOp="DontCare" _width="80" _height="1440" />
-	</_attachments>
+	</_listAttachment>
 </RenderFeatureDesc>

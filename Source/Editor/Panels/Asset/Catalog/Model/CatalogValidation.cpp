@@ -21,7 +21,7 @@ namespace sw::editor
             CatalogWarningCollector()
                 : _traceID{ LogTraceID::create() }
                 , _mutex{}
-                , _warnings{}
+                , _listWarning{}
                 , _subscription{}
             {
                 _subscription = Logger::registerGlobalListener( SW_DELEGATE_METHOD( LogWrittenDelegate, &CatalogWarningCollector::onLog, this ) );
@@ -41,7 +41,7 @@ namespace sw::editor
             vector<string> take()
             {
                 ScopedLock<mutex> lock{ _mutex };
-                return std::move( _warnings );
+                return std::move( _listWarning );
             }
 
         private:
@@ -52,14 +52,14 @@ namespace sw::editor
                 if ( entry._metadata._context._traceID != _traceID )
                     return;
                 ScopedLock<mutex> lock{ _mutex };
-                _warnings.push_back( entry._message );
+                _listWarning.push_back( entry._message );
             }
 
         private:
             LogTraceID     _traceID;
             mutex          _mutex;
-            vector<string> _warnings;
-            Subscription   _subscription; ///< 마지막 멤버라 먼저 풀린다 — 콜백이 만지는 `_mutex` · `_warnings` 보다 먼저
+            vector<string> _listWarning;
+            Subscription   _subscription; ///< 마지막 멤버라 먼저 풀린다 — 콜백이 만지는 `_mutex` · `_listWarning` 보다 먼저
         };
 
         /** @brief 맵 검사 "카탈로그 파일" — 창은 연 파일 하나를, 맵 검사는 게임이 싣는 팩과 엔진 팩 전체를 같은 판정으로 본다. 씬이 쓰는 카탈로그가 깨진 것을 플레이 전에 안다. */
@@ -69,18 +69,18 @@ namespace sw::editor
 
             static void validateCatalogs( const GameObjectManager& /*manager*/, EditorMapCheckReport& outReport )
             {
-                vector<string> warnings;
+                vector<string> listWarning;
                 for ( const string& assetID : outReport.getPackAssets() )
                 {
                     const AssetTypeDesc* pType = AssetTypeRegistry::findSingleMatch( assetID );
                     if ( pType == nullptr )
                         continue; // 카탈로그가 아니거나(0) 종류가 겹치는(스키마 테스트가 잡는다) 파일 — 카탈로그 창의 목록과 같은 규칙
-                    const bool bLoaded = CatalogValidation::validate( *pType, assetID, warnings );
-                    for ( const string& warning : warnings )
+                    const bool bLoaded = CatalogValidation::validate( *pType, assetID, listWarning );
+                    for ( const string& warning : listWarning )
                     {
                         outReport.add( bLoaded ? LogLevel::Warning : LogLevel::Error, assetID, warning );
                     }
-                    if ( bLoaded == false && warnings.empty() )
+                    if ( bLoaded == false && listWarning.empty() )
                         outReport.add( LogLevel::Error, assetID, "the catalog could not be loaded" );
                 }
             }
@@ -89,19 +89,19 @@ namespace sw::editor
 
     SW_EDITOR_MAP_CHECK( CatalogFiles, "catalog.files", CatalogValidationInternal::kOrder, &CatalogValidationInternal::validateCatalogs );
 
-    bool CatalogValidation::validate( const AssetTypeDesc& type, string_view assetID, vector<string>& outWarnings )
+    bool CatalogValidation::validate( const AssetTypeDesc& type, string_view assetID, vector<string>& outListWarning )
     {
         return validateWithLoader( SW_DELEGATE_LAMBDA( Delegate<bool()>, [&type, assetID]()
         { return AssetTypeRegistry::validateLoad( type, AssetID{ assetID } ); } ),
-                                   outWarnings );
+                                   outListWarning );
     }
 
-    bool CatalogValidation::validateWithLoader( const Delegate<bool()>& load, vector<string>& outWarnings )
+    bool CatalogValidation::validateWithLoader( const Delegate<bool()>& load, vector<string>& outListWarning )
     {
         CatalogWarningCollector collector;
         const ScopedLogContext  context{ collector.makeContext() };
         const bool              bLoaded = load();
-        outWarnings                     = collector.take();
+        outListWarning                  = collector.take();
         return bLoaded;
     }
 } // namespace sw::editor

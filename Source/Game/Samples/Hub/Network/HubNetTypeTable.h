@@ -27,7 +27,7 @@ namespace sw
         NetObjectIDRange _pickups{ 400000, 400000 + 256 }; ///< 바닥에 함께 놓여 보일 수 있는 수
     };
     inline constexpr HubNetIDRanges kHubNetIDRanges{};
-    static_assert( NetObjectIDRange::isDisjoint( StructRows<HubNetIDRanges, NetObjectIDRange>::copy( kHubNetIDRanges )._rows ), "허브 복제 오브젝트 id 범위가 겹친다" );
+    static_assert( NetObjectIDRange::isDisjoint( StructRows<HubNetIDRanges, NetObjectIDRange>::copy( kHubNetIDRanges )._arrRow ), "허브 복제 오브젝트 id 범위가 겹친다" );
 
     /** @brief 사격장 복제 서버의 오브젝트 id 범위입니다. */
     struct ShooterNetIDRanges
@@ -37,7 +37,7 @@ namespace sw
         NetObjectIDRange _gimmicks{ 0x40000000u, 0x40000000u + HubNetIDRanges::kGimmickNetObjectSpan };
     };
     inline constexpr ShooterNetIDRanges kShooterNetIDRanges{};
-    static_assert( NetObjectIDRange::isDisjoint( StructRows<ShooterNetIDRanges, NetObjectIDRange>::copy( kShooterNetIDRanges )._rows ), "사격장 복제 오브젝트 id 범위가 겹친다" );
+    static_assert( NetObjectIDRange::isDisjoint( StructRows<ShooterNetIDRanges, NetObjectIDRange>::copy( kShooterNetIDRanges )._arrRow ), "사격장 복제 오브젝트 id 범위가 겹친다" );
 
     /** @brief 복제 타입을 받는 쪽입니다. 클라이언트마다 자기 쪽의 번호만 받고 나머지는 와이어에서 거절한다. */
     ENUM()

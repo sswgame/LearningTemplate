@@ -7,7 +7,7 @@
 	<gameObjects>
 		<node id="1" name="GameCamera">
 			<GameObject _schemaVersion="0" _name="GameCamera" _bActive="true">
-				<_components>
+				<_listComponent>
 					<CameraComponent _localID="17709685451340727998" _componentName="CameraComponent"
 					                 _bActive="true"
 					                 _localPosition="-133.0931,125,-133.0931"
@@ -29,14 +29,14 @@
 					                         _initialPreset="park"
 					                         _target="19"
 					                         _bReadInput="true">
-						<_groupTargets />
+						<_listGroupTarget />
 					</CameraDirectorComponent>
-				</_components>
+				</_listComponent>
 			</GameObject>
 		</node>
 		<node id="3" name="Grass">
 			<GameObject _schemaVersion="0" _name="Grass" _bActive="true">
-				<_components>
+				<_listComponent>
 					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
 					               _bActive="true"
 					               _localPosition="20,-0.02,110"
@@ -50,12 +50,12 @@
 					               _boundsRadius="0.866"
 					               _gpuSpinSeed="0"
 					               _bVisible="true" />
-				</_components>
+				</_listComponent>
 			</GameObject>
 		</node>
 		<node id="4" name="ParkGate">
 			<GameObject _schemaVersion="0" _name="ParkGate" _bActive="true">
-				<_components>
+				<_listComponent>
 					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
 					               _bActive="true"
 					               _localPosition="20,0,-40"
@@ -69,12 +69,12 @@
 					               _boundsRadius="0.866"
 					               _gpuSpinSeed="0"
 					               _bVisible="true" />
-				</_components>
+				</_listComponent>
 			</GameObject>
 		</node>
 		<node id="5" name="FoodStall">
 			<GameObject _schemaVersion="0" _name="FoodStall" _bActive="true">
-				<_components>
+				<_listComponent>
 					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
 					               _bActive="true"
 					               _localPosition="13,0,-34"
@@ -100,19 +100,19 @@
 					                    _layer="Static"
 					                    _material="None"
 					                    _mass="0">
-						<_shapes>
+						<_listShape>
 							<PhysicsShapeDesc3D _type="Box" _halfExtents="0.521,0.77,0.6" _radius="0.5" _halfHeight="0.5" _localPosition="-0.002,0.77,-0.1" _localRotation="0,0,0" _material="None">
-								<_points />
-								<_indices />
+								<_listPoint />
+								<_listIndex />
 							</PhysicsShapeDesc3D>
-						</_shapes>
+						</_listShape>
 					</RigidBodyComponent>
-				</_components>
+				</_listComponent>
 			</GameObject>
 		</node>
 		<node id="6" name="Bench1">
 			<GameObject _schemaVersion="0" _name="Bench1" _bActive="true">
-				<_components>
+				<_listComponent>
 					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
 					               _bActive="true"
 					               _localPosition="16,0,-31.5"
@@ -144,19 +144,19 @@
 					                    _layer="Static"
 					                    _material="None"
 					                    _mass="0">
-						<_shapes>
+						<_listShape>
 							<PhysicsShapeDesc3D _type="Box" _halfExtents="1.388,0.267,0.267" _radius="0.5" _halfHeight="0.5" _localPosition="0,0.26,0.005" _localRotation="0,0,0" _material="None">
-								<_points />
-								<_indices />
+								<_listPoint />
+								<_listIndex />
 							</PhysicsShapeDesc3D>
-						</_shapes>
+						</_listShape>
 					</RigidBodyComponent>
-				</_components>
+				</_listComponent>
 			</GameObject>
 		</node>
 		<node id="7" name="TrashCan1">
 			<GameObject _schemaVersion="0" _name="TrashCan1" _bActive="true">
-				<_components>
+				<_listComponent>
 					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
 					               _bActive="true"
 					               _localPosition="16,0,-35.5"
@@ -182,19 +182,19 @@
 					                    _layer="Static"
 					                    _material="None"
 					                    _mass="0">
-						<_shapes>
+						<_listShape>
 							<PhysicsShapeDesc3D _type="Box" _halfExtents="0.212,0.22,0.212" _radius="0.5" _halfHeight="0.5" _localPosition="0,0.22,0" _localRotation="0,0,0" _material="None">
-								<_points />
-								<_indices />
+								<_listPoint />
+								<_listIndex />
 							</PhysicsShapeDesc3D>
-						</_shapes>
+						</_listShape>
 					</RigidBodyComponent>
-				</_components>
+				</_listComponent>
 			</GameObject>
 		</node>
 		<node id="8" name="DrinksStall">
 			<GameObject _schemaVersion="0" _name="DrinksStall" _bActive="true">
-				<_components>
+				<_listComponent>
 					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
 					               _bActive="true"
 					               _localPosition="27,0,-34"
@@ -220,19 +220,19 @@
 					                    _layer="Static"
 					                    _material="None"
 					                    _mass="0">
-						<_shapes>
+						<_listShape>
 							<PhysicsShapeDesc3D _type="Box" _halfExtents="0.5,0.94,0.6" _radius="0.5" _halfHeight="0.5" _localPosition="0,0.94,-0.1" _localRotation="0,0,0" _material="None">
-								<_points />
-								<_indices />
+								<_listPoint />
+								<_listIndex />
 							</PhysicsShapeDesc3D>
-						</_shapes>
+						</_listShape>
 					</RigidBodyComponent>
-				</_components>
+				</_listComponent>
 			</GameObject>
 		</node>
 		<node id="9" name="Bench2">
 			<GameObject _schemaVersion="0" _name="Bench2" _bActive="true">
-				<_components>
+				<_listComponent>
 					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
 					               _bActive="true"
 					               _localPosition="24,0,-31.5"
@@ -264,19 +264,19 @@
 					                    _layer="Static"
 					                    _material="None"
 					                    _mass="0">
-						<_shapes>
+						<_listShape>
 							<PhysicsShapeDesc3D _type="Box" _halfExtents="1.388,0.267,0.267" _radius="0.5" _halfHeight="0.5" _localPosition="0,0.26,0.005" _localRotation="0,0,0" _material="None">
-								<_points />
-								<_indices />
+								<_listPoint />
+								<_listIndex />
 							</PhysicsShapeDesc3D>
-						</_shapes>
+						</_listShape>
 					</RigidBodyComponent>
-				</_components>
+				</_listComponent>
 			</GameObject>
 		</node>
 		<node id="10" name="TrashCan2">
 			<GameObject _schemaVersion="0" _name="TrashCan2" _bActive="true">
-				<_components>
+				<_listComponent>
 					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
 					               _bActive="true"
 					               _localPosition="24,0,-35.5"
@@ -302,19 +302,19 @@
 					                    _layer="Static"
 					                    _material="None"
 					                    _mass="0">
-						<_shapes>
+						<_listShape>
 							<PhysicsShapeDesc3D _type="Box" _halfExtents="0.212,0.22,0.212" _radius="0.5" _halfHeight="0.5" _localPosition="0,0.22,0" _localRotation="0,0,0" _material="None">
-								<_points />
-								<_indices />
+								<_listPoint />
+								<_listIndex />
 							</PhysicsShapeDesc3D>
-						</_shapes>
+						</_listShape>
 					</RigidBodyComponent>
-				</_components>
+				</_listComponent>
 			</GameObject>
 		</node>
 		<node id="11" name="InformationStall">
 			<GameObject _schemaVersion="0" _name="InformationStall" _bActive="true">
-				<_components>
+				<_listComponent>
 					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
 					               _bActive="true"
 					               _localPosition="13,0,-29"
@@ -340,19 +340,19 @@
 					                    _layer="Static"
 					                    _material="None"
 					                    _mass="0">
-						<_shapes>
+						<_listShape>
 							<PhysicsShapeDesc3D _type="Box" _halfExtents="0.5,0.75,0.575" _radius="0.5" _halfHeight="0.5" _localPosition="0,0.75,-0.075" _localRotation="0,0,0" _material="None">
-								<_points />
-								<_indices />
+								<_listPoint />
+								<_listIndex />
 							</PhysicsShapeDesc3D>
-						</_shapes>
+						</_listShape>
 					</RigidBodyComponent>
-				</_components>
+				</_listComponent>
 			</GameObject>
 		</node>
 		<node id="12" name="Bench3">
 			<GameObject _schemaVersion="0" _name="Bench3" _bActive="true">
-				<_components>
+				<_listComponent>
 					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
 					               _bActive="true"
 					               _localPosition="16,0,-26.5"
@@ -384,19 +384,19 @@
 					                    _layer="Static"
 					                    _material="None"
 					                    _mass="0">
-						<_shapes>
+						<_listShape>
 							<PhysicsShapeDesc3D _type="Box" _halfExtents="1.388,0.267,0.267" _radius="0.5" _halfHeight="0.5" _localPosition="0,0.26,0.005" _localRotation="0,0,0" _material="None">
-								<_points />
-								<_indices />
+								<_listPoint />
+								<_listIndex />
 							</PhysicsShapeDesc3D>
-						</_shapes>
+						</_listShape>
 					</RigidBodyComponent>
-				</_components>
+				</_listComponent>
 			</GameObject>
 		</node>
 		<node id="13" name="TrashCan3">
 			<GameObject _schemaVersion="0" _name="TrashCan3" _bActive="true">
-				<_components>
+				<_listComponent>
 					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
 					               _bActive="true"
 					               _localPosition="16,0,-30.5"
@@ -422,19 +422,19 @@
 					                    _layer="Static"
 					                    _material="None"
 					                    _mass="0">
-						<_shapes>
+						<_listShape>
 							<PhysicsShapeDesc3D _type="Box" _halfExtents="0.212,0.22,0.212" _radius="0.5" _halfHeight="0.5" _localPosition="0,0.22,0" _localRotation="0,0,0" _material="None">
-								<_points />
-								<_indices />
+								<_listPoint />
+								<_listIndex />
 							</PhysicsShapeDesc3D>
-						</_shapes>
+						</_listShape>
 					</RigidBodyComponent>
-				</_components>
+				</_listComponent>
 			</GameObject>
 		</node>
 		<node id="14" name="ToiletStall">
 			<GameObject _schemaVersion="0" _name="ToiletStall" _bActive="true">
-				<_components>
+				<_listComponent>
 					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
 					               _bActive="true"
 					               _localPosition="27,0,-29"
@@ -460,19 +460,19 @@
 					                    _layer="Static"
 					                    _material="None"
 					                    _mass="0">
-						<_shapes>
+						<_listShape>
 							<PhysicsShapeDesc3D _type="Box" _halfExtents="0.5,0.7,0.53" _radius="0.5" _halfHeight="0.5" _localPosition="0,0.7,-0.03" _localRotation="0,0,0" _material="None">
-								<_points />
-								<_indices />
+								<_listPoint />
+								<_listIndex />
 							</PhysicsShapeDesc3D>
-						</_shapes>
+						</_listShape>
 					</RigidBodyComponent>
-				</_components>
+				</_listComponent>
 			</GameObject>
 		</node>
 		<node id="15" name="Bench4">
 			<GameObject _schemaVersion="0" _name="Bench4" _bActive="true">
-				<_components>
+				<_listComponent>
 					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
 					               _bActive="true"
 					               _localPosition="24,0,-26.5"
@@ -504,19 +504,19 @@
 					                    _layer="Static"
 					                    _material="None"
 					                    _mass="0">
-						<_shapes>
+						<_listShape>
 							<PhysicsShapeDesc3D _type="Box" _halfExtents="1.388,0.267,0.267" _radius="0.5" _halfHeight="0.5" _localPosition="0,0.26,0.005" _localRotation="0,0,0" _material="None">
-								<_points />
-								<_indices />
+								<_listPoint />
+								<_listIndex />
 							</PhysicsShapeDesc3D>
-						</_shapes>
+						</_listShape>
 					</RigidBodyComponent>
-				</_components>
+				</_listComponent>
 			</GameObject>
 		</node>
 		<node id="16" name="TrashCan4">
 			<GameObject _schemaVersion="0" _name="TrashCan4" _bActive="true">
-				<_components>
+				<_listComponent>
 					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
 					               _bActive="true"
 					               _localPosition="24,0,-30.5"
@@ -542,19 +542,19 @@
 					                    _layer="Static"
 					                    _material="None"
 					                    _mass="0">
-						<_shapes>
+						<_listShape>
 							<PhysicsShapeDesc3D _type="Box" _halfExtents="0.212,0.22,0.212" _radius="0.5" _halfHeight="0.5" _localPosition="0,0.22,0" _localRotation="0,0,0" _material="None">
-								<_points />
-								<_indices />
+								<_listPoint />
+								<_listIndex />
 							</PhysicsShapeDesc3D>
-						</_shapes>
+						</_listShape>
 					</RigidBodyComponent>
-				</_components>
+				</_listComponent>
 			</GameObject>
 		</node>
 		<node id="17" name="EdgeTrees">
 			<GameObject _schemaVersion="0" _name="EdgeTrees" _bActive="true">
-				<_components>
+				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _componentName="SceneComponent"
 					                _bActive="true"
 					                _localPosition="0,0,0"
@@ -567,48 +567,48 @@
 					                      _bActive="true"
 					                      _materialPath=""
 					                      _propName="ParkTree">
-						<_models>
+						<_listModel>
 							<PropScatterModel _meshID="guid:82be2f79f149f6c94f6e16d4ae33e5f4" _weight="0.25">
-								<_sections>
+								<_listSection>
 									<MeshSectionMaterial _sectionName="bark_normaltree" _materialPath="guid:beb58ac46c138dca55b739fe9d9a5c0a" />
 									<MeshSectionMaterial _sectionName="leaves_normaltree" _materialPath="guid:a264702a01d2c2818f2d87debc3aee04" />
-								</_sections>
+								</_listSection>
 							</PropScatterModel>
 							<PropScatterModel _meshID="guid:ae149e071f6ac062c3df46adab584c11" _weight="0.2">
-								<_sections>
+								<_listSection>
 									<MeshSectionMaterial _sectionName="bark_normaltree" _materialPath="guid:033e0e56e282fe539fc8009e94f288b2" />
 									<MeshSectionMaterial _sectionName="leaves_normaltree" _materialPath="guid:9b2bd000096b5fffacca672cf9174791" />
-								</_sections>
+								</_listSection>
 							</PropScatterModel>
 							<PropScatterModel _meshID="guid:c8e78b6dbaab847f61641a64b813e2d6" _weight="0.15">
-								<_sections>
+								<_listSection>
 									<MeshSectionMaterial _sectionName="bark_normaltree" _materialPath="guid:cdee5cc11aa6a9b8ba3e820bbba376dd" />
 									<MeshSectionMaterial _sectionName="leaves_normaltree" _materialPath="guid:7b822b495adac687b1e094fbd999ca91" />
-								</_sections>
+								</_listSection>
 							</PropScatterModel>
 							<PropScatterModel _meshID="guid:db37905794be27aea29a047e1bf1324d" _weight="0.1">
-								<_sections>
+								<_listSection>
 									<MeshSectionMaterial _sectionName="bark_normaltree" _materialPath="guid:6583b116852fbc490bf37b45c9447ffa" />
 									<MeshSectionMaterial _sectionName="leaves_pine" _materialPath="guid:c1e5a10484a1efd970721266a0f96b23" />
-								</_sections>
+								</_listSection>
 							</PropScatterModel>
 							<PropScatterModel _meshID="guid:b34f4e586a11b4e6738529a9c60faeb9" _weight="0.3">
-								<_sections>
+								<_listSection>
 									<MeshSectionMaterial _sectionName="leaves_normaltree" _materialPath="guid:284b35ec9a775d35485612fbd25fbfe7" />
 									<MeshSectionMaterial _sectionName="flowers" _materialPath="guid:451183a49602986f9f64d40f9589ee1b" />
-								</_sections>
+								</_listSection>
 							</PropScatterModel>
-						</_models>
+						</_listModel>
 						<_settings _regionMin="-100,0,-45" _regionMax="140,0,265" _spacing="9" _alongJitter="3" _inwardJitter="4" _scaleMin="1.1" _scaleMax="1.5" _seed="2654435769" _mode="Edge" />
-						<_spawnedList />
+						<_listSpawned />
 					</PropScatterComponent>
-				</_components>
+				</_listComponent>
 			</GameObject>
 		</node>
 		<!-- 공원 원점은 ParkGameMode 의 씬 컴포넌트다 — 배치 데이터(*.parklayout.xml)는 이 자리 기준이고, 하위 레벨로 얹으면 앵커를 따라간다. 모습 · 입력은 뒤의 ParkViewComponent(Game_Client_ThemePark). -->
 		<node id="18" name="ParkGameMode">
 			<GameObject _schemaVersion="0" _name="ParkGameMode" _bActive="true">
-				<_components>
+				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _componentName="SceneComponent"
 					                _bActive="true"
 					                _localPosition="0,0,0"
@@ -626,7 +626,7 @@
 					                       _walkCellSize="1"
 					                       _walkClearance="1.2"
 					                       _bAutoPlay="false" _blockedSound="ParkBlocked" _builtSound="ParkBuilt">
-						<_walkBlockers>
+						<_listWalkBlocker>
 							<item>5</item>
 							<item>6</item>
 							<item>7</item>
@@ -639,7 +639,7 @@
 							<item>14</item>
 							<item>15</item>
 							<item>16</item>
-						</_walkBlockers>
+						</_listWalkBlocker>
 					</ParkGameModeComponent>
 					<ParkViewComponent _localID="6184027395518830417" _componentName="ParkViewComponent"
 					                   _bActive="true"
@@ -682,13 +682,13 @@
 					                   _animalColor="1,1,1,1"
 					                   _selectSound="ParkSelect" />
 					<HUDControllerComponent _localID="6184027395518830418" _componentName="HUDControllerComponent" _bActive="true" _documentPath="guid:8d4e1b7a25c94f03a6b9e2c5071fd384" />
-				</_components>
+				</_listComponent>
 			</GameObject>
 		</node>
 		<!-- 카메라 초점 — 공원 가운데 -->
 		<node id="19" name="ParkCenter">
 			<GameObject _schemaVersion="0" _name="ParkCenter" _bActive="true">
-				<_components>
+				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _componentName="SceneComponent"
 					                _bActive="true"
 					                _localPosition="20,0,20"
@@ -697,12 +697,12 @@
 					                _attachOwner="None"
 					                _attachOwnerID="0"
 					                _attachComponent="None" />
-				</_components>
+				</_listComponent>
 			</GameObject>
 		</node>
 		<node id="20" name="PlacementMask1">
 			<GameObject _schemaVersion="0" _name="PlacementMask1" _bActive="true">
-				<_components>
+				<_listComponent>
 					<MaskVolumeComponent _localID="17978075845305587237" _componentName="MaskVolumeComponent"
 					                     _bActive="true"
 					                     _localPosition="20,0,-40"
@@ -714,23 +714,23 @@
 					                     _channels="Placement">
 						<_volume _type="Sphere" _halfExtents="5,5,5" _radius="14" />
 					</MaskVolumeComponent>
-				</_components>
+				</_listComponent>
 			</GameObject>
 		</node>
 		<!-- 타이쿤의 미니어처 모습(틸트 시프트). 시승 동안은 공원 뷰가 끈다. -->
 		<node id="21" name="TiltShiftVolume">
 			<GameObject _schemaVersion="0" _name="TiltShiftVolume" _bActive="true">
-				<_components>
+				<_listComponent>
 					<PostProcessVolumeComponent _localID="9120528315743371094" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _blendRadius="0" _blendWeight="1" _priority="0">
 						<_volume _type="Unbound" _halfExtents="1,1,1" _radius="1" />
 						<_values>
-							<_blendableList>
+							<_listBlendable>
 								<PostProcessBlendable _materialPath="guid:921e71b42d61dcccce29c60c2b79ef9e" _weight="1" _location="BeforeTonemap" />
-							</_blendableList>
+							</_listBlendable>
 						</_values>
 						<_overrides _bBlendableList="true" />
 					</PostProcessVolumeComponent>
-				</_components>
+				</_listComponent>
 			</GameObject>
 		</node>
 	</gameObjects>

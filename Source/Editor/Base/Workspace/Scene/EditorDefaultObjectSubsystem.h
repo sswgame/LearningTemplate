@@ -70,8 +70,8 @@ namespace sw::editor
         static constexpr size_t kMaxPrefabDefaultCount = 16;
 
         unique_ptr<GameObjectManager>     _pManager;
-        vector<const TypeInfo*>           _types;
-        vector<Component*>                _defaultList;
-        vector<unique_ptr<PrefabDefault>> _prefabDefaultList; ///< 프리팹마다 씬 밖에 펼친 원형(최근에 물은 것이 뒤)
+        vector<const TypeInfo*>           _listType;
+        vector<Component*>                _listDefault;
+        vector<unique_ptr<PrefabDefault>> _listPrefabDefault; ///< 프리팹마다 씬 밖에 펼친 원형(최근에 물은 것이 뒤)
     };
 } // namespace sw::editor

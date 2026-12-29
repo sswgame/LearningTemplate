@@ -62,11 +62,11 @@ namespace sw
 
         /** @brief 마을 사람 @p npcIndex 의 일정상 위치(지면)입니다. 뷰가 PostUpdate 에서 읽습니다. 범위 밖이면 원점입니다. */
         AbsolutePosition getVillagerPosition( int32 npcIndex ) const;
-        int32            getVillagerCount() const { return static_cast<int32>( _positions.size() ); }
+        int32            getVillagerCount() const { return static_cast<int32>( _listPosition.size() ); }
         /** @brief 마을 사람 @p npcIndex 의 몸이 이번 틱에 쓸 걸음 설정입니다. 최고 속도는 일정의 걷는 속도를 지금 시계 빠르기로 바꾼 값 × `_bodyCatchUpScale` 입니다. */
         NavAgentSettings makeBodySettings( int32 npcIndex ) const;
         /** @brief @p npcIndex 를 뺀 마을 사람들의 일정상 위치입니다(몸의 떨어지기에 쓴다 — 다른 몸은 같은 틱에 병렬로 움직이므로 읽지 않는다). */
-        void           collectNeighborPositions( int32 npcIndex, vector<float3>& outPositions ) const;
+        void           collectNeighborPositions( int32 npcIndex, vector<float3>& outListPosition ) const;
         const NavGrid& getNavGrid() const { return _navGrid; }
         float32        getBodySnapDistance() const { return _bodySnapDistance; }
         /**
@@ -106,7 +106,7 @@ namespace sw
         PROPERTY( Category = "Prefabs", DisplayName = "Villager Prefab", Tooltip = "Body spawned for each schedule NPC (needs a FarmVillagerComponent)" )
         AssetRef<PrefabAsset> _villagerPrefab;
         PROPERTY( Category = "Prefabs", DisplayName = "Villager Presets", Tooltip = "Appearance preset per NPC (cycled by NPC index, seeded by it); empty keeps the prefab's preset" )
-        vector<CatalogKey<CharacterAppearanceDef>> _villagerPresets{};
+        vector<CatalogKey<CharacterAppearanceDef>> _listVillagerPreset{};
         PROPERTY( Category = "Significance", DisplayName = "Villager Significance", Tooltip = "Update rate tiers of the villagers by effective distance; the last tier simplifies their schedule" )
         SignificanceTierCatalog _villagerSignificance{};
         PROPERTY( DefaultName, Category = "Significance", DisplayName = "Villager Tag", Tooltip = "Significance tag of the villager prefab this table applies to" )
@@ -154,9 +154,9 @@ namespace sw
         PROPERTY( CustomState )
         uint8 _bHasPendingSave : 1; ///< `_pendingSave` 를 아직 걸지 않았다
         PROPERTY( Transient )
-        vector<float3> _positions; ///< 마을 사람마다 이번 틱의 일정상 위치(뷰가 읽는다)
+        vector<float3> _listPosition; ///< 마을 사람마다 이번 틱의 일정상 위치(뷰가 읽는다)
         PROPERTY( Transient )
-        vector<float32> _bodySpeeds;         ///< 마을 사람마다 이번 틱 몸의 최고 속도(m/s)
+        vector<float32> _listBodySpeed;      ///< 마을 사람마다 이번 틱 몸의 최고 속도(m/s)
         Subscription    _significancePolicy; ///< 맨 끝에 둔다 — 디렉터가 사라질 때 먼저 풀려 점수 함수가 산 멤버만 본다
     };
 } // namespace sw

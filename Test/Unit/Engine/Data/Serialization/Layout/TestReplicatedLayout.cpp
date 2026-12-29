@@ -20,14 +20,14 @@ namespace
     /** @brief 정규 문자열을 `|` 로 나눈 조각입니다(끝의 빈 조각은 뺀다). */
     vector<string> splitCanonical( const string& canonical )
     {
-        vector<string> parts;
+        vector<string> listPart;
         for ( const string_view part : StringUtil::split( canonical, "|" ) )
         {
-            parts.emplace_back( part );
+            listPart.emplace_back( part );
         }
-        if ( parts.empty() == false && parts.back().empty() )
-            parts.pop_back();
-        return parts;
+        if ( listPart.empty() == false && listPart.back().empty() )
+            listPart.pop_back();
+        return listPart;
     }
 } // namespace
 
@@ -47,7 +47,7 @@ SW_TEST_CASE( ReplicatedLayoutTest, OnlyReplicatedPropertiesAreWritten )
     source._bAlive    = false;
     source._position  = float3{ 1.0f, -2.0f, 3.0f };
     source._debugName = "server";
-    source._caches = { 1, 2, 3 };
+    source._listCache = { 1, 2, 3 };
     BitWriter writer;
     SW_REQUIRE_TRUE( ReplicatedLayout::writeFull( source, writer ) );
     // 범위 정수 [0, 100] 7 비트 + 양자화 [-100, 100] / 0.01 = 20000 칸 15 비트 + bool 1 비트 + 범위 실수 셋(원본 32 비트씩) 96 비트.
@@ -63,7 +63,7 @@ SW_TEST_CASE( ReplicatedLayoutTest, OnlyReplicatedPropertiesAreWritten )
     SW_EXPECT_FALSE( target._bAlive );
     SW_EXPECT_EQUAL( target._position._y, -2.0f );
     SW_EXPECT_TRUE( target._debugName == "client" );
-    SW_EXPECT_TRUE( target._caches.empty() );
+    SW_EXPECT_TRUE( target._listCache.empty() );
     SW_REQUIRE_EQUAL( changed.size(), 4u );
     SW_EXPECT_TRUE( changed.test( 0 ) && changed.test( 1 ) && changed.test( 2 ) && changed.test( 3 ) );
 
@@ -83,11 +83,11 @@ SW_TEST_CASE( ReplicatedLayoutTest, FieldOrderChangesTheSchemaHash )
     const string canonical = ( *schema )->_pCanonical;
     SW_REQUIRE_EQUAL( ReplicatedLayout::getSchemaHash( **schema ), LayoutSerializer::computeSchemaHash( LayoutSerializer::kVersion, canonical, {} ) );
 
-    vector<string> parts = splitCanonical( canonical );
-    SW_REQUIRE_TRUE( parts.size() >= 3 ); // R=… 와 칸들
-    std::swap( parts[1], parts[2] );
+    vector<string> listPart = splitCanonical( canonical );
+    SW_REQUIRE_TRUE( listPart.size() >= 3 ); // R=… 와 칸들
+    std::swap( listPart[1], listPart[2] );
     string swapped;
-    for ( const string& part : parts )
+    for ( const string& part : listPart )
     {
         swapped += part;
         swapped += '|';
@@ -105,7 +105,7 @@ SW_TEST_CASE( ReplicatedLayoutTest, NonReplicatedFieldKeepsTheHash )
     SW_REQUIRE_TRUE( schema.has_value() );
     const string canonical = ( *schema )->_pCanonical;
     SW_EXPECT_TRUE( canonical.find( "_debugName" ) == string::npos );
-    SW_EXPECT_TRUE( canonical.find( "_caches" ) == string::npos );
+    SW_EXPECT_TRUE( canonical.find( "_listCache" ) == string::npos );
     SW_EXPECT_TRUE( canonical.find( "_health" ) != string::npos );
     SW_EXPECT_EQUAL( ReplicatedLayout::getSchemaHash( **schema ), LayoutSerializer::computeSchemaHash( LayoutSerializer::kVersion, canonical, {} ) );
 }

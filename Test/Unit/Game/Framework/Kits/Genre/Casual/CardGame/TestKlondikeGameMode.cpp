@@ -62,7 +62,7 @@ namespace
         {
             const KlondikeState& state = _pGameMode->getGame().getState();
             int32                total = state._stock.getCount() + state._waste.getCount() + _pGameMode->getGame().getFoundationCardCount();
-            for ( const CardPile& column : state._tableaus )
+            for ( const CardPile& column : state._arrTableau )
             {
                 total += column.getCount();
             }

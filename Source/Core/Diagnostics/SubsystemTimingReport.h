@@ -22,6 +22,6 @@ namespace sw
          */
         static void enableTiming( SubsystemCollection& collection, const utf8* pOwnerName );
         /** @brief 시간 목록을 오래 걸린 순으로 `이름=ms` 로 잇습니다(1 ms 미만은 뺀다 — 시동 요약 줄). */
-        [[nodiscard]] static string describe( vector<SubsystemCollection::SubsystemTiming> timings );
+        [[nodiscard]] static string describe( vector<SubsystemCollection::SubsystemTiming> listTiming );
     };
 } // namespace sw

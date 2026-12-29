@@ -39,9 +39,9 @@ namespace sw
     public:
         // 경로 계산 도우미입니다.
         /** @brief 점 목록의 전체 길이입니다. */
-        static float32 computeLength( const vector<float3>& points );
+        static float32 computeLength( const vector<float3>& listPoint );
         /** @brief 점 목록을 따라 길이의 @p fraction(0..1) 만큼 간 위치입니다. 목록이 비면 원점입니다. */
-        static float3 computePointAlong( const vector<float3>& points, float32 fraction );
+        static float3 computePointAlong( const vector<float3>& listPoint, float32 fraction );
 
         explicit ISchedulePathing( WorldPlane plane )
             : _plane{ plane } {}
@@ -54,7 +54,7 @@ namespace sw
         /** @brief @p from 에서 @p to 까지 분당 @p unitsPerMinute 로 걸을 때 걸리는 게임 분입니다. */
         virtual float32 estimateTravelMinutes( const ScheduleLocation& from, const ScheduleLocation& to, float32 unitsPerMinute ) const = 0;
         /** @brief 지나는 점 목록입니다. @p from 과 @p to 를 포함합니다. */
-        virtual void collectRoutePoints( const ScheduleLocation& from, const ScheduleLocation& to, vector<float3>& outPoints ) const = 0;
+        virtual void collectRoutePoints( const ScheduleLocation& from, const ScheduleLocation& to, vector<float3>& outListPoint ) const = 0;
         /** @brief 이동의 @p fraction(0..1) 지점이 속한 지역입니다. 기본 구현은 반을 넘으면 도착 지역을 반환합니다. */
         virtual hashed_string computeAreaAt( const ScheduleLocation& from, const ScheduleLocation& to, float32 fraction ) const;
         /** @brief 이동의 @p fraction 지점의 위치와 지역입니다. 기본 구현은 `collectRoutePoints` 와 `computeAreaAt` 를 따로 부르고, 둘이 같은 탐색을 쓰는 구현은 한 번에 구한다. */
@@ -77,7 +77,7 @@ namespace sw
         explicit StraightSchedulePathing( WorldPlane plane = WorldPlane::XZ );
 
         float32 estimateTravelMinutes( const ScheduleLocation& from, const ScheduleLocation& to, float32 unitsPerMinute ) const override;
-        void    collectRoutePoints( const ScheduleLocation& from, const ScheduleLocation& to, vector<float3>& outPoints ) const override;
+        void    collectRoutePoints( const ScheduleLocation& from, const ScheduleLocation& to, vector<float3>& outListPoint ) const override;
     };
 
     /**
@@ -92,13 +92,13 @@ namespace sw
         NavGridSchedulePathing( const NavGrid* pGrid, GridPathfinder* pPathfinder, WorldPlane plane );
 
         float32 estimateTravelMinutes( const ScheduleLocation& from, const ScheduleLocation& to, float32 unitsPerMinute ) const override;
-        void    collectRoutePoints( const ScheduleLocation& from, const ScheduleLocation& to, vector<float3>& outPoints ) const override;
+        void    collectRoutePoints( const ScheduleLocation& from, const ScheduleLocation& to, vector<float3>& outListPoint ) const override;
 
     private:
         float3 toGrid( const float3& position ) const;
         float3 fromGrid( const float3& position ) const;
         /** @brief 셀 경로를 찾아 비용 가중 길이를 반환합니다. 경로가 없으면 직선 거리를 반환합니다. */
-        float32 findRoute( const ScheduleLocation& from, const ScheduleLocation& to, vector<float3>* pOutPoints ) const;
+        float32 findRoute( const ScheduleLocation& from, const ScheduleLocation& to, vector<float3>* pOutListPoint ) const;
 
     private:
         const NavGrid*  _pGrid;
@@ -118,13 +118,13 @@ namespace sw
         AreaGraphSchedulePathing( const AreaGraph* pGraph, const GameFlags* pFlags, WorldPlane plane );
 
         float32          estimateTravelMinutes( const ScheduleLocation& from, const ScheduleLocation& to, float32 unitsPerMinute ) const override;
-        void             collectRoutePoints( const ScheduleLocation& from, const ScheduleLocation& to, vector<float3>& outPoints ) const override;
+        void             collectRoutePoints( const ScheduleLocation& from, const ScheduleLocation& to, vector<float3>& outListPoint ) const override;
         hashed_string    computeAreaAt( const ScheduleLocation& from, const ScheduleLocation& to, float32 fraction ) const override;
         ScheduleLocation computeLocationAt( const ScheduleLocation& from, const ScheduleLocation& to, float32 fraction ) const override;
 
     private:
         /** @brief 지나는 방(출발과 도착 포함)과 점을 채웁니다. 같은 방이거나 경로가 없으면 방 두 개, 점 두 개입니다. */
-        void   makeAreaRoute( const ScheduleLocation& from, const ScheduleLocation& to, vector<hashed_string>& outAreas, vector<float3>& outPoints ) const;
+        void   makeAreaRoute( const ScheduleLocation& from, const ScheduleLocation& to, vector<hashed_string>& outListArea, vector<float3>& outListPoint ) const;
         float3 computeAreaCenter( const hashed_string& areaID, const float3& fallback ) const;
 
     private:

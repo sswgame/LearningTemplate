@@ -27,7 +27,7 @@ namespace sw
         }
     } // namespace
 
-    ScopedStartupTypeRegistry::ScopedStartupTypeRegistry( const std::initializer_list<hashed_string> structFullyQualifiedNames )
+    ScopedStartupTypeRegistry::ScopedStartupTypeRegistry( const std::initializer_list<hashed_string> listStructFullyQualifiedName )
         : _typeRegistry{}
     {
         SubsystemSlot& slot = SubsystemSlotOf<TypeRegistry>::getSlot();
@@ -41,7 +41,7 @@ namespace sw
             if ( EnumUtil::hasAnyFlag( desc._flags, TypeDescFlag::Primitive ) )
                 _typeRegistry->registerType( desc );
         }
-        for ( const hashed_string& structFullyQualifiedName : structFullyQualifiedNames )
+        for ( const hashed_string& structFullyQualifiedName : listStructFullyQualifiedName )
         {
             _typeRegistry->registerType( getPendingTypeDesc( structFullyQualifiedName ) );
         }

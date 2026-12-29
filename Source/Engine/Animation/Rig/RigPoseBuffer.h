@@ -28,12 +28,12 @@ namespace sw
         RigPoseBuffer();
 
         /** @brief 로컬 포즈와 부모 테이블을 복사해 시작합니다(본 수는 둘 중 작은 쪽입니다). */
-        void initialize( const Pose& localPose, const vector<int32>& parents );
+        void initialize( const Pose& localPose, const vector<int32>& listParent );
         /** @brief 로컬 포즈를 @p outPose 에 씁니다(본 수가 같아야 합니다). */
         void writeTo( Pose& outPose ) const;
 
-        uint32 getBoneCount() const { return static_cast<uint32>( _parents.size() ); }
-        int32  getParent( uint32 boneIndex ) const { return _parents[boneIndex]; }
+        uint32 getBoneCount() const { return static_cast<uint32>( _listParent.size() ); }
+        int32  getParent( uint32 boneIndex ) const { return _listParent[boneIndex]; }
         /** @brief @p ancestorIndex 가 @p boneIndex 의 조상(또는 자기)인지입니다. */
         bool isAncestorOf( int32 ancestorIndex, int32 boneIndex ) const;
 
@@ -43,8 +43,8 @@ namespace sw
         void setLocal( uint32 boneIndex, const BoneTransform& transform );
         /** @brief 로컬 회전만 바꿉니다. */
         void              setLocalRotation( uint32 boneIndex, const quaternion& rotation );
-        const quaternion& getLocalRotation( uint32 boneIndex ) const { return _localRotations[boneIndex]; }
-        const float3&     getLocalTranslation( uint32 boneIndex ) const { return _localTranslations[boneIndex]; }
+        const quaternion& getLocalRotation( uint32 boneIndex ) const { return _listLocalRotation[boneIndex]; }
+        const float3&     getLocalTranslation( uint32 boneIndex ) const { return _listLocalTranslation[boneIndex]; }
 
         /** @brief 모델 공간 위치입니다. */
         float3 getModelPosition( uint32 boneIndex ) const;
@@ -71,19 +71,19 @@ namespace sw
         /** @brief 더러운 본부터 모델 공간을 다시 구합니다. */
         void refreshModel() const;
         void markDirty( uint32 boneIndex );
-        /** @brief 본의 계층 스케일(`_modelScales`)에 그 본의 마디 비율을 곱한 값입니다 — 본 자기 모델 스케일이자 자식 자리에 곱하는 값입니다. */
+        /** @brief 본의 계층 스케일(`_listModelScale`)에 그 본의 마디 비율을 곱한 값입니다 — 본 자기 모델 스케일이자 자식 자리에 곱하는 값입니다. */
         float3 computeSegmentScaled( uint32 boneIndex ) const;
 
     private:
-        vector<int32>              _parents;
-        vector<float3>             _localTranslations;
-        vector<quaternion>         _localRotations;
-        vector<float3>             _localScales;
-        vector<float3>             _segmentScales; ///< 마디 비율(비어 있으면 없다)
-        mutable vector<float3>     _modelPositions;
-        mutable vector<quaternion> _modelRotations;
-        mutable vector<float3>     _modelScales; ///< 계층 스케일(마디 비율 뺌)
-        mutable vector<uint8>      _dirtyList;
+        vector<int32>              _listParent;
+        vector<float3>             _listLocalTranslation;
+        vector<quaternion>         _listLocalRotation;
+        vector<float3>             _listLocalScale;
+        vector<float3>             _listSegmentScale; ///< 마디 비율(비어 있으면 없다)
+        mutable vector<float3>     _listModelPosition;
+        mutable vector<quaternion> _listModelRotation;
+        mutable vector<float3>     _listModelScale; ///< 계층 스케일(마디 비율 뺌)
+        mutable vector<uint8>      _listDirty;
         mutable uint32             _firstDirty; ///< 더러운 첫 본(없으면 본 수)
     };
 } // namespace sw

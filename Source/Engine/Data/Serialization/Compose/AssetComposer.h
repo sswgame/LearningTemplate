@@ -124,11 +124,11 @@ namespace sw
         /**
          * @brief 조건 단계 하나입니다(`compose` 가 부른다). @p tags 로 `_when` 을 풀어 @p outText 에 쓰고, 바뀐 것이 있으면 @p bOutChanged 가 true 입니다.
          * @param resolvedTiming `Cook` 이면 쿠킹 축 조건만 풀고 나머지는 남깁니다(팩 쿠킹). `Load` 면 모두 풉니다.
-         * @param inoutLoadTags 푼 조건과 남긴 조건이 묻는 로드 축 태그를 더합니다(겹치지 않게).
+         * @param inoutListLoadTag 푼 조건과 남긴 조건이 묻는 로드 축 태그를 더합니다(겹치지 않게).
          * @return 조건 원소가 틀렸으면(식 · 모르는 축 · 자식 원소 · 루트 빼기) 오류를 남기고 false 입니다.
          */
         [[nodiscard]] static bool tryResolveConditions( string_view text, string_view id, AssetTagTiming resolvedTiming, const AssetTagSet& tags, string& outText, bool& bOutChanged,
-                                                        vector<string>& inoutLoadTags );
+                                                        vector<string>& inoutListLoadTag );
 
         /**
          * @brief 층 글 @p layerText(조건을 푼 것)를 에셋 @p assetID 의 합친 글 @p inoutText 위에 얹습니다. 층은 루트 `_base` 에 그 에셋(id 나 GUID 참조)을 적어야 합니다.

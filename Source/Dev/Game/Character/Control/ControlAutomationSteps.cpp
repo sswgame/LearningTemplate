@@ -104,17 +104,17 @@ namespace sw
                         intent.setButton( buttonIndex, true );
                 }
 
-                vector<ControlIntent> intents( params._frames, intent );
+                vector<ControlIntent> listIntent( params._frames, intent );
                 for ( int32 buttonIndex = 0; buttonIndex < ControlIntent::kButtonCount; ++buttonIndex )
                 {
                     if ( intent.isDown( buttonIndex ) )
-                        intents[0].addTrigger( buttonIndex, intent._controlYaw, intent._controlPitch, ControlViewTick::makePresent() ); // 기록 조종자가 낼 때의 시각으로 바꾼다
+                        listIntent[0].addTrigger( buttonIndex, intent._controlYaw, intent._controlPitch, ControlViewTick::makePresent() ); // 기록 조종자가 낼 때의 시각으로 바꾼다
                 }
 
                 IntentTrackControllerComponent* pTrack = IntentPlayback::getOrCreateTrackController( *pPawn->getOwner().getMutableManager(), params._pawn );
                 if ( pTrack == nullptr )
                     return false;
-                pTrack->play( *pPawn, intents, true );
+                pTrack->play( *pPawn, listIntent, true );
                 return true;
             }
 

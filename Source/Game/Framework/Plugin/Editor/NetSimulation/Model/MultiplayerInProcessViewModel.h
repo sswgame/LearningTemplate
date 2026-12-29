@@ -18,8 +18,8 @@ namespace sw::editor
     /** @brief In process 탭이 한 프레임 그릴 값입니다. 포인터 · 참조를 두지 않는다(MVVM 계약). */
     struct MultiplayerInProcessViewState
     {
-        vector<string> _gameNames{};         ///< 키트 세션을 구현한 게임(`NetSimulationGameRegistry`). 비면 시작할 수 없다
-        vector<int32>  _worldIndices{};      ///< 그릴 월드(0 = 서버)
+        vector<string> _listGameName{};      ///< 키트 세션을 구현한 게임(`NetSimulationGameRegistry`). 비면 시작할 수 없다
+        vector<int32>  _listWorldIndex{};    ///< 그릴 월드(0 = 서버)
         string         _lastError{};         ///< 마지막 시작 실패의 이유
         uint64         _tick{ 0 };           ///< 하니스 틱
         int32          _inputFocus{ 0 };     ///< 입력을 받는 월드

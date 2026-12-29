@@ -44,7 +44,7 @@ namespace sw
         PROPERTY( Name = "max_screen_size", Required, Min = 0.0 )
         float32 _maxScreenSize{ 0.0f };
         PROPERTY( ChildElement, Required, NonEmpty, Name = "remove" )
-        vector<hashed_string> _removedBones;
+        vector<hashed_string> _listRemovedBone;
     };
 
     /** @brief 본 LOD 파일의 `<coreBones><bone name>` 한 줄입니다. */
@@ -64,9 +64,9 @@ namespace sw
         REFLECT_BODY();
 
         PROPERTY( ChildElement, ItemElement = "bone", Name = "coreBones" )
-        vector<SkeletonBoneLODCoreBone> _coreBones{};
+        vector<SkeletonBoneLODCoreBone> _listCoreBone{};
         PROPERTY( ChildElement, ItemElement = "level", Name = "levels" )
-        vector<SkeletonBoneLODLevel> _levels{};
+        vector<SkeletonBoneLODLevel> _listLevel{};
     };
 
     /**
@@ -87,11 +87,11 @@ namespace sw
         /** @brief 본 LOD 파일의 확장자입니다. */
         static constexpr string_view kExtension = ".bonelod.xml";
         /** @brief 이 에셋 종류의 접미사입니다(종류 표 `AssetTypeRegistry`). */
-        static constexpr AssetSuffix kAssetSuffixes[] = {
+        static constexpr AssetSuffix kArrAssetSuffix[] = {
             { kExtension, AssetSuffixRole::Plain },
         };
         /** @brief 이 에셋 종류입니다(등록은 `SkeletonBoneLOD.cpp` 의 `SW_ASSET_TYPE`). */
-        static constexpr AssetTypeDesc kAssetType{ "SkeletonBoneLOD", kAssetSuffixes, static_cast<uint32>( SW_COUNT_OF( kAssetSuffixes ) ), {}, 0, {} };
+        static constexpr AssetTypeDesc kAssetType{ "SkeletonBoneLOD", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} };
 
         /** @brief XML 을 읽습니다(`_base` 는 에셋에서 부모를 읽어 펼친다). 형식이 틀리면 오류를 남기고 false 이며 내용은 부르기 전 그대로입니다(`StagedRead::into`). */
         [[nodiscard]] bool loadFromDetachedText( string_view xml, string_view sourceLabel );
@@ -101,32 +101,32 @@ namespace sw
         /** @brief 내용 토큰입니다(`IdentityToken`). 읽을 때마다 새 토큰이 되므로(핫 리로드 뒤 다시 받은 객체는 새 토큰이다) 마스크를 만든 쪽이 토큰을 들고 비교해 변경을 알아챕니다. */
         const IdentityToken& getRevision() const { return _revision; }
         /** @brief 손으로 쓴 단계 수입니다(0 이면 메시 LOD 에서 자동으로 만든다). */
-        uint32 getLevelCount() const { return static_cast<uint32>( _levels.size() ); }
+        uint32 getLevelCount() const { return static_cast<uint32>( _listLevel.size() ); }
         /** @brief 단계 하나입니다. */
-        const SkeletonBoneLODLevel& getLevel( uint32 levelIndex ) const { return _levels[levelIndex]; }
+        const SkeletonBoneLODLevel& getLevel( uint32 levelIndex ) const { return _listLevel[levelIndex]; }
         /** @brief 데이터가 선언한 핵심 본입니다(부모 파일에서 물려받은 것 포함). */
-        const vector<hashed_string>& getCoreBones() const { return _coreBones; }
+        const vector<hashed_string>& getCoreBones() const { return _listCoreBone; }
         /** @brief @p screenSize 에 맞는 단계입니다. 0 은 모든 본, n 은 `getLevel( n - 1 )` 까지 뺀 것입니다. */
         uint32 selectLevel( float32 screenSize ) const;
         /**
-         * @brief 손으로 쓴 단계마다 본 마스크(본 수, 1 = 계산)를 만듭니다. `outMasks[n]` 은 단계 n + 1 의 마스크입니다(단계 0 은 마스크가 없습니다).
+         * @brief 손으로 쓴 단계마다 본 마스크(본 수, 1 = 계산)를 만듭니다. `outListMask[n]` 은 단계 n + 1 의 마스크입니다(단계 0 은 마스크가 없습니다).
          * @param requiredMask `tryComputeRequiredMask` 의 결과입니다. 단계가 이 본을 빼면(자손으로 빠지는 것 포함) 오류입니다.
          * @return 스켈레톤에 없는 본 이름이 있거나 핵심 본을 빼면 그 이름과 함께 오류를 남기고 false(마스크 없음)를 반환합니다.
          */
-        [[nodiscard]] bool tryComputeMasks( const Skeleton& skeleton, const vector<uint8>& requiredMask, vector<vector<uint8>>& outMasks, string_view sourceLabel ) const;
+        [[nodiscard]] bool tryComputeMasks( const Skeleton& skeleton, const vector<uint8>& requiredMask, vector<vector<uint8>>& outListMask, string_view sourceLabel ) const;
 
         /**
-         * @brief 빼면 안 되는 본의 마스크(본 수, 1 = 핵심)를 만듭니다. 스켈레톤의 소켓 · 어태치먼트 부모 본, @p pBoneLOD 가 선언한 핵심 본, 사용처의 본 @p userBones 과 그 부모 사슬입니다.
+         * @brief 빼면 안 되는 본의 마스크(본 수, 1 = 핵심)를 만듭니다. 스켈레톤의 소켓 · 어태치먼트 부모 본, @p pBoneLOD 가 선언한 핵심 본, 사용처의 본 @p listUserBone 과 그 부모 사슬입니다.
          * @details 사용처의 본 이름이 스켈레톤에 없으면 건너뛴다(그 사용처가 자기 오류를 낸다). 선언한 핵심 본이 없으면 데이터 오류다.
          * @return 선언한 핵심 본이 스켈레톤에 없으면 오류를 남기고 false 입니다.
          */
-        [[nodiscard]] static bool tryComputeRequiredMask( const Skeleton& skeleton, const SkeletonBoneLOD* pBoneLOD, const vector<hashed_string>& userBones, vector<uint8>& outRequiredMask,
+        [[nodiscard]] static bool tryComputeRequiredMask( const Skeleton& skeleton, const SkeletonBoneLOD* pBoneLOD, const vector<hashed_string>& listUserBone, vector<uint8>& outRequiredMask,
                                                           string_view sourceLabel );
         /**
-         * @brief 메시 LOD 마다 그 단계 정점이 가중치로 쓰는 본과 @p requiredMask 를 남긴 마스크를 만듭니다(쓰이는 본의 부모 사슬도 남는다). `outMasks[n]` 은 메시 LOD n + 1 의 것입니다.
+         * @brief 메시 LOD 마다 그 단계 정점이 가중치로 쓰는 본과 @p requiredMask 를 남긴 마스크를 만듭니다(쓰이는 본의 부모 사슬도 남는다). `outListMask[n]` 은 메시 LOD n + 1 의 것입니다.
          * @details 조립 캐릭터는 합친 메시(부품 합집합)가 들어온다 — 부품 하나로 만들면 다른 부품이 쓰는 본이 빠진다. 메시 LOD 가 없으면 비웁니다.
          */
-        static void computeMeshMasks( const Skeleton& skeleton, const Mesh& mesh, const vector<uint8>& requiredMask, vector<vector<uint8>>& outMasks );
+        static void computeMeshMasks( const Skeleton& skeleton, const Mesh& mesh, const vector<uint8>& requiredMask, vector<vector<uint8>>& outListMask );
 
         /** @brief 상속 규칙입니다(`coreBones` 는 `name` 열쇠 목록, `levels` 는 통째로 바뀐다). 팩 쿠커가 루트 이름으로 찾는다. */
         static DataInheritanceSchema makeInheritanceSchema();
@@ -148,8 +148,8 @@ namespace sw
         [[nodiscard]] bool parseFlat( string_view xml, string_view sourceLabel );
 
     private:
-        vector<SkeletonBoneLODLevel> _levels;
-        vector<hashed_string>        _coreBones;
+        vector<SkeletonBoneLODLevel> _listLevel;
+        vector<hashed_string>        _listCoreBone;
         IdentityToken                _revision;
     };
 
@@ -159,8 +159,8 @@ namespace sw
      */
     struct SW_API SkeletonBoneLODMaskSet
     {
-        vector<vector<uint8>> _masks;             ///< 본 LOD 단계 n + 1 의 본 마스크
-        vector<uint32>        _boneCounts;        ///< 마스크마다 남는 본 수
+        vector<vector<uint8>> _listMask;          ///< 본 LOD 단계 n + 1 의 본 마스크
+        vector<uint32>        _listBoneCount;     ///< 마스크마다 남는 본 수
         uint8                 _bAuto{ SW_FALSE }; ///< 손 표가 아니라 메시 LOD 에서 지었다(`computeMeshMasks`)
     };
 
@@ -178,10 +178,10 @@ namespace sw
          * @param pMesh 스킨 원본 메시(없으면 nullptr). 손 단계가 없을 때만 읽습니다.
          */
         [[nodiscard]] static shared_ptr<const SkeletonBoneLODMaskSet> createMask( const Skeleton& skeleton, const SkeletonBoneLOD* pBoneLOD, const Mesh* pMesh,
-                                                                                  const vector<hashed_string>& userBones, string_view sourceLabel );
+                                                                                  const vector<hashed_string>& listUserBone, string_view sourceLabel );
         /** @brief 같은 입력의 벌이 살아 있으면 그것을, 없으면 `createMask` 해 넣고 돌려줍니다. */
         [[nodiscard]] shared_ptr<const SkeletonBoneLODMaskSet> getOrCreate( const Skeleton& skeleton, const SkeletonBoneLOD* pBoneLOD, const Mesh* pMesh,
-                                                                            const vector<hashed_string>& userBones, string_view sourceLabel );
+                                                                            const vector<hashed_string>& listUserBone, string_view sourceLabel );
 
     private:
         /** @brief 마스크가 읽는 입력입니다. `createMask` 가 더 읽게 되면 여기에도 더합니다. */
@@ -190,16 +190,16 @@ namespace sw
             IdentityToken                          _skeletonID{};
             IdentityToken                          _boneLODRevision{};
             IdentityToken                          _meshContentID{}; ///< 메시를 읽지 않는 벌(손 표)은 비운다 — 메시가 달라도 나눈다
-            vector<hashed_string>                  _userBones{};
+            vector<hashed_string>                  _listUserBone{};
             weak_ptr<const SkeletonBoneLODMaskSet> _maskSet{};
         };
 
-        /** @brief 입력이 같은 살아 있는 벌입니다. 없으면 nullptr 입니다. 사용처 본은 @p key 에 베끼지 않고 @p userBones 으로 견줍니다. */
-        shared_ptr<const SkeletonBoneLODMaskSet> findLocked( const Entry& key, const vector<hashed_string>& userBones ) const SW_REQUIRES_LOCK( _mutex );
+        /** @brief 입력이 같은 살아 있는 벌입니다. 없으면 nullptr 입니다. 사용처 본은 @p key 에 베끼지 않고 @p listUserBone 으로 견줍니다. */
+        shared_ptr<const SkeletonBoneLODMaskSet> findLocked( const Entry& key, const vector<hashed_string>& listUserBone ) const SW_REQUIRES_LOCK( _mutex );
 
     private:
-        mutex                  _mutex;
-        vector<Entry> _entries SW_GUARDED_BY( _mutex );
+        mutex                    _mutex;
+        vector<Entry> _listEntry SW_GUARDED_BY( _mutex );
     };
 
     /** @brief 스켈레톤 옆의 본 LOD 테이블을 나눠 줍니다("SkeletonBoneLOD"). 유닛은 `SkeletonBoneLOD::getRevision` 으로 다시 읽힌 것을 알아챕니다. */

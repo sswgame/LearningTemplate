@@ -66,8 +66,8 @@ namespace sw
     struct SW_API AudioBiquadFilter
     {
         AudioBiquadCoefficients _coefficients{};
-        float32                 _state1Array[AudioChannelLayoutInfo::kMaxChannelCount]{}; ///< 채널마다 z⁻¹ 상태를 가진다.
-        float32                 _state2Array[AudioChannelLayoutInfo::kMaxChannelCount]{}; ///< 채널마다 z⁻² 상태를 가진다.
+        float32                 _arrState1[AudioChannelLayoutInfo::kMaxChannelCount]{}; ///< 채널마다 z⁻¹ 상태를 가진다.
+        float32                 _arrState2[AudioChannelLayoutInfo::kMaxChannelCount]{}; ///< 채널마다 z⁻² 상태를 가진다.
 
         /** @brief 상태를 비웁니다. */
         void reset();

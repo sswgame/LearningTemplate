@@ -57,7 +57,7 @@ namespace sw
         void updateFight( const PawnComponent& pawn, Inventory& bag, GameSeconds frameTime );
         void updateLook( const PawnComponent& pawn, Inventory& bag );
         void updateCraft( const PawnComponent& pawn, Inventory& bag, GameSeconds frameTime );
-        /** @brief 낀 겹(`_wornList`)으로 만든 장비입니다. 가방에서 나간 옷의 id 만 저장하고 장비는 쓸 때 만듭니다. */
+        /** @brief 낀 겹(`_listWorn`)으로 만든 장비입니다. 가방에서 나간 옷의 id 만 저장하고 장비는 쓸 때 만듭니다. */
         Equipment makeEquipment( const ItemCatalog& catalog ) const;
         void      receiveStrike( Inventory& bag, const hashed_string& part, AttackDirection direction );
         void      landStrike( Inventory& bag, const CommandMoveDef& move );
@@ -74,14 +74,14 @@ namespace sw
         PROPERTY( Category = "Bag", DisplayName = "Slots", Min = 1 )
         int32 _slotCount{ 24 };
         PROPERTY( Category = "Bag", DisplayName = "Start Items", Tooltip = "One of each entry is put in a new game's bag" )
-        vector<hashed_string> _startItems{};
+        vector<hashed_string> _listStartItem{};
         PROPERTY( Required, Category = "Armor", DisplayName = "Slot Layout", Tooltip = "Equipment slot layout of the worn layers" )
         string _slotLayout{};
         PROPERTY( Category = "Armor", DisplayName = "Outfit", Tooltip = "Items put on by the Med.Dress button" )
-        vector<hashed_string> _outfits{};
+        vector<hashed_string> _listOutfit{};
 
         PROPERTY( Category = "Fight", DisplayName = "Combo", Tooltip = "Command 1 is Med.Jab, 2 is Med.Heavy" )
-        vector<CommandMoveDef> _combos{};
+        vector<CommandMoveDef> _listCombo{};
         PROPERTY( Required, Category = "Fight", DisplayName = "Move Data", Tooltip = "Move table holding the frames and cancel windows of the combo moves" )
         AssetRef<MoveCatalog> _moveDataPath;
         PROPERTY( Category = "Fight", DisplayName = "Stamina" )
@@ -150,7 +150,7 @@ namespace sw
         PROPERTY( RuntimeState )
         HandCraft _handCraft{};
         PROPERTY( RuntimeState )
-        vector<hashed_string> _wornList{};
+        vector<hashed_string> _listWorn{};
         PROPERTY( RuntimeState, Min = 0, Watch = "Med.Literacy", Tooltip = "Reading level" )
         int32 _readingLevel{ 0 };
         PROPERTY( RuntimeState, Min = 0, Watch = "Med.DamageTaken", Tooltip = "Damage of the last strike received" )

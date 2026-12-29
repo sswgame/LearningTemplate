@@ -69,13 +69,13 @@ namespace sw
         protected:
             Storage() = default;
 
-            Cell<T>*                getCells() { return _buffers; }
+            Cell<T>*                getCells() { return _arrBuffer; }
             static constexpr uint32 getMask() { return Capacity - 1; }
 
         private:
             // 여러 스레드가 이 버퍼를 일부러 동시에 만진다(슬롯마다 원자적 sequence 로 동기화한다).
             // 그래서 레이스 탐지기가 붙은 sw::array 대신 C 배열로 둔다. 이유는 Core/Container/array.h 머리말에 있다.
-            Cell<T> _buffers[Capacity]{};
+            Cell<T> _arrBuffer[Capacity]{};
         };
 
         /** @brief 만들 때 받은 용량의 버퍼입니다(sw 할당자, 2 의 거듭제곱으로 올림). 레이스 탐지기가 붙은 `vector` 를 쓰지 않는 까닭은 위와 같다. */
@@ -130,8 +130,8 @@ namespace sw
             void push( TItem&& item )
             {
                 ScopedLock<mutex> lock{ _overflowMutex };
-                _overflows.push_back( std::forward<TItem>( item ) );
-                _overflowCount.store( static_cast<uint32>( _overflows.size() - _overflowHead ), std::memory_order_release );
+                _listOverflow.push_back( std::forward<TItem>( item ) );
+                _overflowCount.store( static_cast<uint32>( _listOverflow.size() - _overflowHead ), std::memory_order_release );
             }
 
             bool tryPop( T& outItem )
@@ -139,23 +139,23 @@ namespace sw
                 if ( getCount() == 0 )
                     return false;
                 ScopedLock<mutex> lock{ _overflowMutex };
-                if ( _overflowHead == _overflows.size() )
+                if ( _overflowHead == _listOverflow.size() )
                     return false;
-                outItem = std::move( _overflows[_overflowHead] );
+                outItem = std::move( _listOverflow[_overflowHead] );
                 ++_overflowHead;
-                if ( _overflowHead == _overflows.size() )
+                if ( _overflowHead == _listOverflow.size() )
                 {
-                    _overflows.clear(); // 저장소는 남겨 다음 넘침이 다시 할당하지 않게 한다
+                    _listOverflow.clear(); // 저장소는 남겨 다음 넘침이 다시 할당하지 않게 한다
                     _overflowHead = 0;
                 }
-                else if ( _overflowHead >= kMinCompactCount && _overflowHead * 2 >= _overflows.size() )
+                else if ( _overflowHead >= kMinCompactCount && _overflowHead * 2 >= _listOverflow.size() )
                 {
                     // 넣는 쪽이 계속 앞서면 목록이 끝내 비지 않아, 꺼낸 앞부분이 자리를 차지한 채 목록만 자란다. 꺼낸 몫이 절반을 넘으면 당긴다
                     // (옮기는 수가 꺼낸 수를 넘지 않아 꺼내기 하나의 비용은 그대로다).
-                    _overflows.erase( _overflows.begin(), _overflows.begin() + static_cast<ptrdiff_t>( _overflowHead ) );
+                    _listOverflow.erase( _listOverflow.begin(), _listOverflow.begin() + static_cast<ptrdiff_t>( _overflowHead ) );
                     _overflowHead = 0;
                 }
-                _overflowCount.store( static_cast<uint32>( _overflows.size() - _overflowHead ), std::memory_order_release );
+                _overflowCount.store( static_cast<uint32>( _listOverflow.size() - _overflowHead ), std::memory_order_release );
                 return true;
             }
 
@@ -164,10 +164,10 @@ namespace sw
 
             static constexpr size_t kMinCompactCount = 64; ///< 꺼낸 몫이 이보다 적으면 당기지 않는다(짧은 목록은 곧 다 비워진다)
 
-            atomic<uint32>       _overflowCount{ 0 };
-            mutable mutex        _overflowMutex;
-            vector<T> _overflows SW_GUARDED_BY( _overflowMutex );
-            size_t _overflowHead SW_GUARDED_BY( _overflowMutex ){ 0 }; ///< 넘침 목록에서 다음에 꺼낼 자리
+            atomic<uint32>          _overflowCount{ 0 };
+            mutable mutex           _overflowMutex;
+            vector<T> _listOverflow SW_GUARDED_BY( _overflowMutex );
+            size_t _overflowHead    SW_GUARDED_BY( _overflowMutex ){ 0 }; ///< 넘침 목록에서 다음에 꺼낼 자리
         };
     } // namespace internal
 

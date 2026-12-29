@@ -8,12 +8,12 @@ namespace sw
 {
     SW_DEFINE_REGISTRATION_LIST( AnimationFrameHookRegistration::getEntries, const AnimationFrameHookRegistration, "AnimationFrameHookRegistry", RegistrationOrder::ByOrderThenName )
 
-    void AnimationFrameHookRegistry::createAll( vector<unique_ptr<IAnimationFrameHook>>& outHooks )
+    void AnimationFrameHookRegistry::createAll( vector<unique_ptr<IAnimationFrameHook>>& outListHook )
     {
         const RegistrationList<const AnimationFrameHookRegistration>& registrations = AnimationFrameHookRegistration::getEntries();
         for ( uint32 index = 0; index < registrations.getCount(); ++index )
         {
-            outHooks.push_back( registrations.getAt( index )->_pCreate() );
+            outListHook.push_back( registrations.getAt( index )->_pCreate() );
         }
     }
 } // namespace sw

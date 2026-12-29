@@ -51,7 +51,7 @@ namespace sw::reflect::attr
 
 #undef SW_ATTR_IN_Property
 #define SW_ATTR_IN_Property SW_ATTR_MEMBER
-    /** @brief `PROPERTY( … )` 의 키입니다. 단위 철자(`Units = mm`)는 멤버로 두지 않는다. 값 자리의 모르는 이름은 미뤄지고, 철자는 ReflectionParser 가 `kReflectUnits` 으로 검사한다. */
+    /** @brief `PROPERTY( … )` 의 키입니다. 단위 철자(`Units = mm`)는 멤버로 두지 않는다. 값 자리의 모르는 이름은 미뤄지고, 철자는 ReflectionParser 가 `kArrReflectUnit` 으로 검사한다. */
     struct PropertyKeys
     {
 #include "Core/ReflectionSchema/PredefinedAnnotationField.xxx"

@@ -61,10 +61,10 @@ namespace sw
 
         static BattleRoyaleHazard makeThrown( const BattleRoyaleThrowableDef& def, const float2& target, int32 owner );
         static BattleRoyaleHazard makeBombing( const BattleRoyaleBombingDef& def, const float2& center );
-        /** @brief 시간을 흘려 터진 것을 @p outBlasts 에 더하고, 끝난 지대를 지웁니다. 폭격 지점은 @p random 이 고릅니다. */
-        static void step( vector<BattleRoyaleHazard>& inoutHazards, float32 deltaTime, DeterministicRandom32& random, vector<BattleRoyaleBlast>& outBlasts );
+        /** @brief 시간을 흘려 터진 것을 @p outListBlast 에 더하고, 끝난 지대를 지웁니다. 폭격 지점은 @p random 이 고릅니다. */
+        static void step( vector<BattleRoyaleHazard>& inoutListHazard, float32 deltaTime, DeterministicRandom32& random, vector<BattleRoyaleBlast>& outListBlast );
         /** @brief @p from 에서 @p to 사이를 연막이 가리면 true 입니다. */
-        static bool isSightBlocked( const vector<BattleRoyaleHazard>& hazards, const float2& from, const float2& to );
+        static bool isSightBlocked( const vector<BattleRoyaleHazard>& listHazard, const float2& from, const float2& to );
     };
 
     /** @brief 탄도 배율 · 방위 계산입니다. */

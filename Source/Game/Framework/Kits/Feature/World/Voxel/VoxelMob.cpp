@@ -39,7 +39,7 @@ namespace sw
     } // namespace
 
     VoxelMobManager::VoxelMobManager()
-        : _mobs{}
+        : _listMob{}
         , _director{}
         , _random{}
         , _rules{}
@@ -50,7 +50,7 @@ namespace sw
 
     void VoxelMobManager::initialize( const SpawnTable& table, const VoxelMobRules& rules, uint32 seed )
     {
-        _mobs.clear();
+        _listMob.clear();
         _dealtDamage = 0;
         _rules       = rules;
         _pTable      = &table;
@@ -65,20 +65,20 @@ namespace sw
         mob._body.setPosition( position );
         mob._spawnID = spawnID;
         mob._health  = _rules._health;
-        _mobs.push_back( mob );
+        _listMob.push_back( mob );
     }
 
     void VoxelMobManager::removeAt( size_t index )
     {
-        (void)_director.notifyDespawned( _mobs[index]._spawnID ); // `add` 로 세운 몹은 감독이 모른다
-        _mobs.erase( _mobs.begin() + static_cast<ptrdiff_t>( index ) );
+        (void)_director.notifyDespawned( _listMob[index]._spawnID ); // `add` 로 세운 몹은 감독이 모른다
+        _listMob.erase( _listMob.begin() + static_cast<ptrdiff_t>( index ) );
     }
 
     void VoxelMobManager::removeAll()
     {
-        while ( _mobs.empty() == false )
+        while ( _listMob.empty() == false )
         {
-            removeAt( _mobs.size() - 1 );
+            removeAt( _listMob.size() - 1 );
         }
     }
 
@@ -128,9 +128,9 @@ namespace sw
                 (void)_director.notifyDespawned( event._spawnID ); // 자리가 없다 — 살아 있는 수에서 뺀다
         }
 
-        for ( size_t index = _mobs.size(); index > 0; --index )
+        for ( size_t index = _listMob.size(); index > 0; --index )
         {
-            VoxelMob&    mob  = _mobs[index - 1];
+            VoxelMob&    mob  = _listMob[index - 1];
             const float3 feet = mob._body.getPosition();
             // 선 몸의 발은 몸 상자 여유만큼 바닥 아래일 수 있다 — 발 오프셋만큼 올려야 바닥 블록이 발 칸이 되지 않는다
             const VoxelCoord cell     = VoxelCoord::fromPosition( feet + float3{ 0.0f, VoxelMobInternal::kFeetOffset, 0.0f } );
@@ -170,7 +170,7 @@ namespace sw
         const float3 height{ 0.0f, _rules._body._height, 0.0f };
         uint32       found   = 0;
         float32      nearest = reach;
-        for ( const VoxelMob& mob : _mobs )
+        for ( const VoxelMob& mob : _listMob )
         {
             const float3 feet = mob._body.getPosition();
             float32      distance{ 0.0f };
@@ -185,11 +185,11 @@ namespace sw
 
     bool VoxelMobManager::hit( uint32 spawnID, int32 damage )
     {
-        for ( size_t index = 0; index < _mobs.size(); ++index )
+        for ( size_t index = 0; index < _listMob.size(); ++index )
         {
-            if ( _mobs[index]._spawnID != spawnID )
+            if ( _listMob[index]._spawnID != spawnID )
                 continue;
-            if ( DepletionUtil::take( _mobs[index]._health, damage )._bDepleted == SW_TRUE )
+            if ( DepletionUtil::take( _listMob[index]._health, damage )._bDepleted == SW_TRUE )
                 removeAt( index );
             return true;
         }
@@ -202,7 +202,7 @@ namespace sw
         if ( io.isReading() && io.validate( _pTable != nullptr ) == false )
             return;
         SpawnDirector director    = _director;
-        uint32        count       = static_cast<uint32>( _mobs.size() );
+        uint32        count       = static_cast<uint32>( _listMob.size() );
         int32         dealtDamage = _dealtDamage;
         io.value( director );
         io.value( _random );
@@ -210,10 +210,10 @@ namespace sw
         io.value( count );
         if ( io.validate( count <= static_cast<uint32>( kMaxMobs ) ) == false )
             return;
-        vector<VoxelMob> mobs = _mobs;
+        vector<VoxelMob> listMob = _listMob;
         if ( io.isReading() )
-            mobs.assign( count, VoxelMob{} );
-        for ( VoxelMob& mob : mobs )
+            listMob.assign( count, VoxelMob{} );
+        for ( VoxelMob& mob : listMob )
         {
             float3 position = mob._body.getPosition();
             io.value( position );
@@ -231,7 +231,7 @@ namespace sw
         if ( io.isWriting() || io.isOk() == false )
             return;
         _director    = std::move( director );
-        _mobs        = std::move( mobs );
+        _listMob     = std::move( listMob );
         _dealtDamage = dealtDamage;
     }
 } // namespace sw

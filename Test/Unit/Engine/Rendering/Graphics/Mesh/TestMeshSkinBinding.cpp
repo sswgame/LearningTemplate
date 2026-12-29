@@ -23,18 +23,18 @@ namespace
         static MeshAssetData makeData()
         {
             MeshAssetData data{};
-            data._vertices.resize( 3 );
+            data._listVertex.resize( 3 );
             for ( uint32 vertex = 0; vertex < 3u; ++vertex )
             {
-                data._vertices[vertex]._positions[0] = vertex == 1u ? 1.0f : 0.0f;
-                data._vertices[vertex]._positions[1] = vertex == 2u ? 1.0f : 0.0f;
-                data._vertices[vertex]._uvs[0]       = data._vertices[vertex]._positions[0];
-                data._vertices[vertex]._uvs[1]       = data._vertices[vertex]._positions[1];
-                data._vertices[vertex]._normals[2]   = 1.0f;
-                data._vertices[vertex]._colors[3]    = 1.0f;
+                data._listVertex[vertex]._arrPosition[0] = vertex == 1u ? 1.0f : 0.0f;
+                data._listVertex[vertex]._arrPosition[1] = vertex == 2u ? 1.0f : 0.0f;
+                data._listVertex[vertex]._arrUV[0]       = data._listVertex[vertex]._arrPosition[0];
+                data._listVertex[vertex]._arrUV[1]       = data._listVertex[vertex]._arrPosition[1];
+                data._listVertex[vertex]._arrNormal[2]   = 1.0f;
+                data._listVertex[vertex]._arrColor[3]    = 1.0f;
             }
-            data._indices      = vector<uint32>{ 0, 1, 2 };
-            data._skinVertices = vector<MeshSkinVertex>( 3 );
+            data._listIndex      = vector<uint32>{ 0, 1, 2 };
+            data._listSkinVertex = vector<MeshSkinVertex>( 3 );
             data._skinBinding    = makeBinding();
             return data;
         }
@@ -42,7 +42,7 @@ namespace
         static MeshSkinBinding makeBinding()
         {
             MeshSkinBinding binding{};
-            binding._inverseBinds = vector<float4x4>{ float4x4::Identity, float4x4::makeTranslation( 0.0f, -2.0f, 0.0f ) };
+            binding._listInverseBind = vector<float4x4>{ float4x4::Identity, float4x4::makeTranslation( 0.0f, -2.0f, 0.0f ) };
             binding._layoutHash      = 0x1122334455667788ull;
             return binding;
         }
@@ -65,7 +65,7 @@ SW_TEST_CASE( MeshSkinBindingTest, AssetRoundTripKeepsInverseBindsAndLayout )
     SW_EXPECT_EQUAL( 2u, read._skinBinding.getBoneCount() );
     SW_EXPECT_EQUAL( data._skinBinding._layoutHash, read._skinBinding._layoutHash );
     SW_EXPECT_TRUE( read._skinBinding.matches( data._skinBinding ) );
-    SW_EXPECT_NEAR( -2.0f, read._skinBinding._inverseBinds[1].getTranslation()._y, 1e-6f );
+    SW_EXPECT_NEAR( -2.0f, read._skinBinding._listInverseBind[1].getTranslation()._y, 1e-6f );
 }
 
 /**
@@ -91,7 +91,7 @@ SW_TEST_CASE( MeshSkinBindingTest, TruncatedOrBadInverseBindsAreRejected )
     badValue[skinEnd + sizeof( uint64 ) + 2u] = 0xC0;
     SW_EXPECT_LOG( "MeshAssetFormat.MeshAssetNonFinite" );
     SW_EXPECT_FALSE( MeshAssetFormat::readFromBytes( badValue.data(), badValue.size(), read ) );
-    SW_EXPECT_TRUE( read._vertices.empty() );
+    SW_EXPECT_TRUE( read._listVertex.empty() );
 
     vector<uint8> otherVersion = bytes;
     otherVersion[4]            = uint8{ 0xFF };
@@ -107,7 +107,7 @@ SW_TEST_CASE( MeshSkinBindingTest, SetSkinRequiresInverseBinds )
     using Util            = MeshSkinBindingTestUtil;
     MeshAssetData    data = Util::makeData();
     shared_ptr<Mesh> mesh = Mesh::create( MeshCPUAccess::Keep );
-    SW_REQUIRE_TRUE( mesh->setGeometryWithTangents( std::move( data._vertices ), std::move( data._indices ) ) );
+    SW_REQUIRE_TRUE( mesh->setGeometryWithTangents( std::move( data._listVertex ), std::move( data._listIndex ) ) );
 
     SW_EXPECT_LOG( "Mesh.MeshSkinMismatch" );
     SW_EXPECT_FALSE( mesh->setSkin( vector<MeshSkinVertex>( 3 ), MeshSkinBinding{} ) );
@@ -116,17 +116,17 @@ SW_TEST_CASE( MeshSkinBindingTest, SetSkinRequiresInverseBinds )
     SW_EXPECT_FALSE( mesh->setSkin( vector<MeshSkinVertex>( 2 ), Util::makeBinding() ) );
     SW_EXPECT_FALSE( mesh->hasSkin() );
     SW_EXPECT_EQUAL( 0u, mesh->getSkinBoneCount() );
-    vector<MeshSkinVertex> badJoints( 3 );
-    badJoints[1]._joints[0] = 2; // 본은 둘이다
+    vector<MeshSkinVertex> listBadJoint( 3 );
+    listBadJoint[1]._arrJoint[0] = 2; // 본은 둘이다
     SW_EXPECT_LOG( "Mesh.MeshSkinMismatch" );
-    SW_EXPECT_FALSE( mesh->setSkin( std::move( badJoints ), Util::makeBinding() ) );
+    SW_EXPECT_FALSE( mesh->setSkin( std::move( listBadJoint ), Util::makeBinding() ) );
     SW_EXPECT_FALSE( mesh->hasSkin() );
     SW_EXPECT_TRUE( mesh->setSkin( vector<MeshSkinVertex>( 3 ), Util::makeBinding() ) );
     SW_EXPECT_TRUE( mesh->hasSkin() );
     SW_EXPECT_EQUAL( 2u, mesh->getSkinBoneCount() );
 
     MeshMorphTarget outside{};
-    outside._deltas.push_back( MeshMorphDelta{ 3u, float3{ 1.0f, 0.0f, 0.0f }, float3{} } );
+    outside._listDelta.push_back( MeshMorphDelta{ 3u, float3{ 1.0f, 0.0f, 0.0f }, float3{} } );
     SW_EXPECT_LOG( "Mesh.MeshMorphDeltaOutOfRange" );
     SW_EXPECT_FALSE( mesh->setMorphTargets( vector<MeshMorphTarget>{ outside } ) );
     SW_EXPECT_EQUAL( 0u, mesh->getMorphTargetCount() );
@@ -149,18 +149,18 @@ SW_TEST_CASE( MeshSkinBindingTest, MatchesComparesLayoutAndInverseBinds )
     SW_EXPECT_TRUE( base.matches( anyLayout ) );
 
     MeshSkinBinding otherBind     = base;
-    otherBind._inverseBinds[1] = float4x4::makeTranslation( 0.0f, -2.5f, 0.0f );
+    otherBind._listInverseBind[1] = float4x4::makeTranslation( 0.0f, -2.5f, 0.0f );
     SW_EXPECT_FALSE( base.matches( otherBind ) );
     // 정점이 쓰지 않는 본의 차이는 같은 그림이다. 쓰는 본이 다르면 다른 그림이다.
-    vector<MeshSkinVertex> onBoneZeros( 1 );
+    vector<MeshSkinVertex> listOnBoneZero( 1 );
     MeshSkinBinding        otherUnusedBone = base;
-    otherUnusedBone._inverseBinds[1]._11 += 1.0f;
-    SW_EXPECT_TRUE( base.matchesForVertices( otherUnusedBone, onBoneZeros ) );
-    onBoneZeros[0]._joints[0] = 1;
-    SW_EXPECT_FALSE( base.matchesForVertices( otherUnusedBone, onBoneZeros ) );
+    otherUnusedBone._listInverseBind[1]._11 += 1.0f;
+    SW_EXPECT_TRUE( base.matchesForVertices( otherUnusedBone, listOnBoneZero ) );
+    listOnBoneZero[0]._arrJoint[0] = 1;
+    SW_EXPECT_FALSE( base.matchesForVertices( otherUnusedBone, listOnBoneZero ) );
 
     MeshSkinBinding fewerBones = base;
-    fewerBones._inverseBinds.pop_back();
+    fewerBones._listInverseBind.pop_back();
     SW_EXPECT_FALSE( base.matches( fewerBones ) );
 }
 
@@ -172,13 +172,13 @@ SW_TEST_CASE( MeshSkinBindingTest, RebindNeedsSameBoneCount )
     using Util                 = MeshSkinBindingTestUtil;
     const MeshSkinBinding base = Util::makeBinding();
     MeshSkinBinding       fewerBones = base;
-    fewerBones._inverseBinds.pop_back();
+    fewerBones._listInverseBind.pop_back();
     SW_EXPECT_FALSE( base.makeRebindMatrices( fewerBones ).has_value() );
     SW_EXPECT_FALSE( fewerBones.makeRebindMatrices( base ).has_value() );
 
-    const expected<vector<float4x4>> sameList = base.makeRebindMatrices( base );
-    SW_REQUIRE_TRUE( sameList.has_value() );
-    SW_EXPECT_EQUAL( static_cast<size_t>( 2 ), sameList->size() );
+    const expected<vector<float4x4>> listSame = base.makeRebindMatrices( base );
+    SW_REQUIRE_TRUE( listSame.has_value() );
+    SW_EXPECT_EQUAL( static_cast<size_t>( 2 ), listSame->size() );
 }
 
 /**
@@ -195,7 +195,7 @@ SW_TEST_CASE( MeshSkinBindingTest, FailedGeometryDropsSkinSectionsAndMorphs )
     section._indexCount = 3;
     SW_REQUIRE_TRUE( mesh->setSections( vector<MeshSection>{ section } ) );
     MeshMorphTarget target{};
-    target._deltas.push_back( MeshMorphDelta{} );
+    target._listDelta.push_back( MeshMorphDelta{} );
     SW_REQUIRE_TRUE( mesh->setMorphTargets( vector<MeshMorphTarget>{ target } ) );
     SW_REQUIRE_EQUAL( 1u, mesh->getMorphTargetCount() );
 
@@ -209,7 +209,7 @@ SW_TEST_CASE( MeshSkinBindingTest, FailedGeometryDropsSkinSectionsAndMorphs )
     // 스킨 없는 내용으로 바꾸면 옛 스킨이 남지 않는다(핫 리로드가 스킨을 뺀 파일을 다시 읽은 경우).
     SW_REQUIRE_TRUE( mesh->replaceContent( Util::makeData() ) );
     MeshAssetData rigidData = Util::makeData();
-    rigidData._skinVertices.clear();
+    rigidData._listSkinVertex.clear();
     rigidData._skinBinding = MeshSkinBinding{};
     SW_REQUIRE_TRUE( mesh->replaceContent( std::move( rigidData ) ) );
     SW_EXPECT_FALSE( mesh->hasSkin() );
@@ -228,7 +228,7 @@ SW_TEST_CASE( MeshSkinBindingTest, ResizedGeometryDropsStaleSkinSectionsAndMorph
     section._indexCount = 3;
     SW_REQUIRE_TRUE( mesh->setSections( vector<MeshSection>{ section } ) );
     MeshMorphTarget target{};
-    target._deltas.push_back( MeshMorphDelta{ 2u, float3{ 1.0f, 0.0f, 0.0f }, float3{} } );
+    target._listDelta.push_back( MeshMorphDelta{ 2u, float3{ 1.0f, 0.0f, 0.0f }, float3{} } );
     SW_REQUIRE_TRUE( mesh->setMorphTargets( vector<MeshMorphTarget>{ target } ) );
 
     // 같은 수의 정점 · 인덱스는 값만 고친 갱신이다 — 스킨 · 구간 · 모프가 그대로다.

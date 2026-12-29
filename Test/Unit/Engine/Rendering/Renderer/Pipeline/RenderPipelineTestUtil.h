@@ -27,13 +27,13 @@ namespace sw::test
         {
             string xml = "<RenderPipelineDesc _name=\"Test\" ";
             xml.append( rootAttributes );
-            xml += "><_attachments><RenderPassAttachment _name=\"SceneColor\" _role=\"SourceColor\" _format=\"R16G16B16A16_FLOAT\" _clearColor=\"0,0,0,1\" _loadOp=\"Clear\"/>";
+            xml += "><_listAttachment><RenderPassAttachment _name=\"SceneColor\" _role=\"SourceColor\" _format=\"R16G16B16A16_FLOAT\" _clearColor=\"0,0,0,1\" _loadOp=\"Clear\"/>";
             xml.append( attachments );
-            xml += "</_attachments><_passes><RenderGraphPassDesc _name=\"Pass\" ";
+            xml += "</_listAttachment><_listPass><RenderGraphPassDesc _name=\"Pass\" ";
             xml.append( passAttributes );
-            xml += "><_inputs/><_outputs><item>SceneColor</item></_outputs><_permutations>";
+            xml += "><_listInput/><_listOutput><item>SceneColor</item></_listOutput><_listPermutation>";
             xml.append( permutations );
-            xml += "</_permutations></RenderGraphPassDesc></_passes>";
+            xml += "</_listPermutation></RenderGraphPassDesc></_listPass>";
             xml.append( pipelineExtra );
             xml += "</RenderPipelineDesc>";
             return xml;
@@ -67,27 +67,27 @@ namespace sw::test
         {
             const AssetPaths&   paths       = engine::getSubsystem<AssetPaths>();
             const AbsolutePath& contentRoot = paths.getRootFolderPath();
-            vector<string>      domains{ "engine" };
+            vector<string>      listDomain{ "engine" };
             if ( bGamePacks )
             {
-                const vector<string> projects = AssetPaths::collectProjectDomains( contentRoot );
-                domains.insert( domains.end(), projects.begin(), projects.end() );
+                const vector<string> listProject = AssetPaths::collectProjectDomains( contentRoot );
+                listDomain.insert( listDomain.end(), listProject.begin(), listProject.end() );
             }
-            vector<string> ids;
-            for ( const string& domain : domains )
+            vector<string> listID;
+            for ( const string& domain : listDomain )
             {
                 const AbsolutePath folder = AssetPaths::joinContentPath( contentRoot, domain ).join( "pipelines" );
                 if ( FileUtil::isFolder( folder ) == false )
                     continue; // 파이프라인을 두지 않은 도메인
-                vector<AbsolutePath> files;
-                SW_EXPECT_TRUE( FileUtil::collectFiles( folder, ".xml", files, ScanDepth::Recursive ) );
-                for ( const AbsolutePath& file : files )
+                vector<AbsolutePath> listFile;
+                SW_EXPECT_TRUE( FileUtil::collectFiles( folder, ".xml", listFile, ScanDepth::Recursive ) );
+                for ( const AbsolutePath& file : listFile )
                 {
-                    ids.push_back( paths.toAssetID( file ) );
+                    listID.push_back( paths.toAssetID( file ) );
                 }
             }
-            SW_EXPECT_TRUE( ids.empty() == false );
-            return ids;
+            SW_EXPECT_TRUE( listID.empty() == false );
+            return listID;
         }
 
         /** @brief 메시 패스의 렌더 상태 표기 @p state 로 읽습니다. */

@@ -16,13 +16,13 @@ SW_TEST_CASE( NanDiagnosticTest, FindFirstNonFiniteReturnsIndexOrCount )
 {
     const float32 nan         = std::numeric_limits<float32>::quiet_NaN();
     const float32 infinity    = std::numeric_limits<float32>::infinity();
-    const float32 finiteArray[] = { 0.0f, -1.0f, 3.5f, std::numeric_limits<float32>::max(), -0.0f };
-    const float32 nans[]    = { 0.0f, 1.0f, nan, 2.0f, infinity };
-    const float32 negInfs[] = { -infinity };
-    SW_EXPECT_EQUAL( static_cast<size_t>( 5 ), NanDiagnostic::findFirstNonFinite( finiteArray, 5 ) );
-    SW_EXPECT_EQUAL( static_cast<size_t>( 2 ), NanDiagnostic::findFirstNonFinite( nans, 5 ) );
-    SW_EXPECT_EQUAL( static_cast<size_t>( 0 ), NanDiagnostic::findFirstNonFinite( negInfs, 1 ) );
-    SW_EXPECT_EQUAL( static_cast<size_t>( 0 ), NanDiagnostic::findFirstNonFinite( finiteArray, 0 ) );
+    const float32 arrFinite[] = { 0.0f, -1.0f, 3.5f, std::numeric_limits<float32>::max(), -0.0f };
+    const float32 arrNan[]    = { 0.0f, 1.0f, nan, 2.0f, infinity };
+    const float32 arrNegInf[] = { -infinity };
+    SW_EXPECT_EQUAL( static_cast<size_t>( 5 ), NanDiagnostic::findFirstNonFinite( arrFinite, 5 ) );
+    SW_EXPECT_EQUAL( static_cast<size_t>( 2 ), NanDiagnostic::findFirstNonFinite( arrNan, 5 ) );
+    SW_EXPECT_EQUAL( static_cast<size_t>( 0 ), NanDiagnostic::findFirstNonFinite( arrNegInf, 1 ) );
+    SW_EXPECT_EQUAL( static_cast<size_t>( 0 ), NanDiagnostic::findFirstNonFinite( arrFinite, 0 ) );
 }
 
 /**
@@ -30,17 +30,17 @@ SW_TEST_CASE( NanDiagnosticTest, FindFirstNonFiniteReturnsIndexOrCount )
  */
 SW_TEST_CASE( NanDiagnosticTest, FindFirstNonFiniteCountsElements )
 {
-    float4x4 matrices[] = { float4x4::Identity, float4x4::Identity, float4x4::Identity };
-    SW_EXPECT_EQUAL( static_cast<size_t>( 3 ), NanDiagnostic::findFirstNonFinite( matrices, 3 ) );
-    matrices[2]._44 = std::numeric_limits<float32>::quiet_NaN();
-    SW_EXPECT_EQUAL( static_cast<size_t>( 2 ), NanDiagnostic::findFirstNonFinite( matrices, 3 ) );
+    float4x4 arrMatrix[] = { float4x4::Identity, float4x4::Identity, float4x4::Identity };
+    SW_EXPECT_EQUAL( static_cast<size_t>( 3 ), NanDiagnostic::findFirstNonFinite( arrMatrix, 3 ) );
+    arrMatrix[2]._44 = std::numeric_limits<float32>::quiet_NaN();
+    SW_EXPECT_EQUAL( static_cast<size_t>( 2 ), NanDiagnostic::findFirstNonFinite( arrMatrix, 3 ) );
 
-    quaternion rotations[] = { quaternion::Identity, quaternion::Identity };
-    rotations[1]._w        = std::numeric_limits<float32>::infinity();
-    SW_EXPECT_EQUAL( static_cast<size_t>( 1 ), NanDiagnostic::findFirstNonFinite( rotations, 2 ) );
+    quaternion arrRotation[] = { quaternion::Identity, quaternion::Identity };
+    arrRotation[1]._w        = std::numeric_limits<float32>::infinity();
+    SW_EXPECT_EQUAL( static_cast<size_t>( 1 ), NanDiagnostic::findFirstNonFinite( arrRotation, 2 ) );
 
-    const float3 positions[] = { float3::Zero, float3::UnitX };
-    SW_EXPECT_EQUAL( static_cast<size_t>( 2 ), NanDiagnostic::findFirstNonFinite( positions, 2 ) );
+    const float3 arrPosition[] = { float3::Zero, float3::UnitX };
+    SW_EXPECT_EQUAL( static_cast<size_t>( 2 ), NanDiagnostic::findFirstNonFinite( arrPosition, 2 ) );
 }
 
 /**

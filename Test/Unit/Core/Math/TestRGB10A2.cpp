@@ -50,7 +50,7 @@ SW_TEST_CASE( RGB10A2Test, QuantizationClampsAndRounds )
     SW_EXPECT_EQUAL( 767u, middle.getBlue() );  // 767.25 → 767
     SW_EXPECT_EQUAL( 2u, middle.getAlpha() );   // 1.5 → 2
 
-    const sw::float4 alphaSteps[4]{
+    const sw::float4 arrAlphaStep[4]{
         sw::float4{0.0f, 0.0f, 0.0f,  0.0f},
         sw::float4{0.0f, 0.0f, 0.0f, 0.33f},
         sw::float4{0.0f, 0.0f, 0.0f, 0.66f},
@@ -58,7 +58,7 @@ SW_TEST_CASE( RGB10A2Test, QuantizationClampsAndRounds )
     };
     for ( uint32 step = 0; step < 4u; ++step )
     {
-        SW_EXPECT_EQUAL( step, sw::RGB10A2::fromFloat4( alphaSteps[step] ).getAlpha() );
+        SW_EXPECT_EQUAL( step, sw::RGB10A2::fromFloat4( arrAlphaStep[step] ).getAlpha() );
     }
 }
 
@@ -91,13 +91,13 @@ SW_TEST_CASE( RGB10A2Test, ErrorIsHalfAStepAndDeterministic )
     uint32  mismatch = 0;
     for ( uint32 sampleIndex = 0; sampleIndex < 20000u; ++sampleIndex )
     {
-        float32 channels[3]{};
-        for ( float32& channel : channels )
+        float32 arrChannel[3]{};
+        for ( float32& channel : arrChannel )
         {
             state   = sw::DeterministicRandom32::step( state );
             channel = sw::DeterministicRandom32::toUnit24( state );
         }
-        const sw::float4  source{ channels[0], channels[1], channels[2], 1.0f };
+        const sw::float4  source{ arrChannel[0], arrChannel[1], arrChannel[2], 1.0f };
         const sw::RGB10A2 packed = sw::RGB10A2::fromFloat4( source );
         const sw::float4  back   = packed.toFloat4();
         worst                    = sw::MathUtil::max( worst, sw::MathUtil::max( sw::MathUtil::abs( back._x - source._x ),

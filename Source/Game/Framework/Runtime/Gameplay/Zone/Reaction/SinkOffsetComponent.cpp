@@ -78,7 +78,7 @@ namespace sw
         float32 _capsuleStep{ 0.1f };
 
         PROPERTY( Transient )
-        vector<SunkVisual> _visualList;
+        vector<SunkVisual> _listVisual;
         // 감시 값만 읽는 칸이라 getter 없이 올린다. 저장하지 않는다(다음 틱이 다시 쓴다).
         PROPERTY( Transient, ReadOnly, Watch = "Zone.SinkVisual", Units = m, Tooltip = "Metres the target's look is lowered by its SinkOffsetComponent" )
         float32 _appliedDepth{ 0.0f };
@@ -98,7 +98,7 @@ namespace sw
 
     SinkOffsetComponent::SinkOffsetComponent( GameObject& owner )
         : Component{ owner }
-        , _visualList{}
+        , _listVisual{}
     {
     }
 
@@ -134,21 +134,21 @@ namespace sw
         {
             if ( hasMeshAncestor( *pMesh ) )
                 return;
-            bSame = bSame && rootMeshCount < _visualList.size() && _visualList[rootMeshCount]._mesh.getComponentID() == pMesh->getComponentID();
+            bSame = bSame && rootMeshCount < _listVisual.size() && _listVisual[rootMeshCount]._mesh.getComponentID() == pMesh->getComponentID();
             ++rootMeshCount;
         } );
-        if ( bSame == false || rootMeshCount != _visualList.size() )
+        if ( bSame == false || rootMeshCount != _listVisual.size() )
         {
             restoreVisuals();
             owner.forEachComponentOfType<MeshComponent>( [this]( MeshComponent* pMesh )
             {
                 if ( hasMeshAncestor( *pMesh ) == false )
-                    _visualList.push_back( SunkVisual{ TComponentHandle<MeshComponent>{ pMesh }, pMesh->getZeroOriginPosition() } );
+                    _listVisual.push_back( SunkVisual{ TComponentHandle<MeshComponent>{ pMesh }, pMesh->getZeroOriginPosition() } );
             } );
         }
         if ( depth == _appliedDepth )
             return; // 같은 깊이로 이미 내렸다(위에서 다시 골랐으면 `restoreVisuals` 가 0 으로 되돌려 여기 오지 않는다) — 틱마다 변환 쓰기 · 컨트롤러 조회를 하지 않는다
-        for ( const SunkVisual& visual : _visualList )
+        for ( const SunkVisual& visual : _listVisual )
         {
             if ( MeshComponent* pMesh = SinkOffsetComponentInternal::findOwnMesh( owner, visual._mesh ) )
                 pMesh->setZeroOriginPosition( visual._restPosition - float3{ 0.0f, depth, 0.0f } );
@@ -162,13 +162,13 @@ namespace sw
     void SinkOffsetComponent::restoreVisuals()
     {
         GameObject& owner = getOwner();
-        for ( const SunkVisual& visual : _visualList )
+        for ( const SunkVisual& visual : _listVisual )
         {
             MeshComponent* const pMesh = SinkOffsetComponentInternal::findOwnMesh( owner, visual._mesh );
             if ( pMesh != nullptr )
                 pMesh->setZeroOriginPosition( visual._restPosition );
         }
-        _visualList.clear();
+        _listVisual.clear();
         if ( _appliedDepth > 0.0f )
         {
             if ( CharacterControllerComponent* pController = owner.getComponent<CharacterControllerComponent>() )

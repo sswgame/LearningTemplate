@@ -70,14 +70,14 @@ namespace sw
         void               runWorker( const StopToken& stopToken );
 
     private:
-        vector<sw::thread>              _threads;
-        ThreadRole                      _stepThread;                  ///< 스텝 스레드(월드를 가진 쪽) 역할 — 잠금이 아니라 분석용 능력이다
-        vector<unique_ptr<Task>> _tasks SW_GUARDED_BY( _stepThread ); ///< 만든 태스크 전부(소유)
-        vector<Task*> _freeTasks        SW_GUARDED_BY( _stepThread ); ///< 다시 쓸 태스크
-        vector<Task*> _queuedList       SW_GUARDED_BY( _spinLock );   ///< 대기열(먼저 넣은 순서).
-        SpinLock                        _spinLock;                    ///< 꺼내기가 몇 명령이고 일꾼이 빈 대기열을 돌며 두드린다 — 독점 잠금 대신 스핀(언리얼 `FSpinLock` 자리, 교착 검출 밖)
-        atomic<uint32>                  _wakeWord;                    ///< 넣을 때마다 올리는 세대 — 워커가 이 워드에서 잠든다(`Futex`).
-        uint32 _nextQueuedIndex         SW_GUARDED_BY( _spinLock );   ///< `_queuedList` 에서 다음에 꺼낼 칸.
-        uint32                          _workerCount;
+        vector<sw::thread>                 _listThread;
+        ThreadRole                         _stepThread;                  ///< 스텝 스레드(월드를 가진 쪽) 역할 — 잠금이 아니라 분석용 능력이다
+        vector<unique_ptr<Task>> _listTask SW_GUARDED_BY( _stepThread ); ///< 만든 태스크 전부(소유)
+        vector<Task*> _listFreeTask        SW_GUARDED_BY( _stepThread ); ///< 다시 쓸 태스크
+        vector<Task*> _listQueued          SW_GUARDED_BY( _spinLock );   ///< 대기열(먼저 넣은 순서).
+        SpinLock                           _spinLock;                    ///< 꺼내기가 몇 명령이고 일꾼이 빈 대기열을 돌며 두드린다 — 독점 잠금 대신 스핀(언리얼 `FSpinLock` 자리, 교착 검출 밖)
+        atomic<uint32>                     _wakeWord;                    ///< 넣을 때마다 올리는 세대 — 워커가 이 워드에서 잠든다(`Futex`).
+        uint32 _nextQueuedIndex            SW_GUARDED_BY( _spinLock );   ///< `_listQueued` 에서 다음에 꺼낼 칸.
+        uint32                             _workerCount;
     };
 } // namespace sw

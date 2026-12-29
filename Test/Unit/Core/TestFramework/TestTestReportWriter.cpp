@@ -15,13 +15,13 @@ SW_TEST_CASE( TestReportWriterTest, WritesHeadRunAndItemsWithCommonKeysFirst )
 {
     string               text;
     JSONWriter           writer{ text };
-    const vector<string> failures{ "a.cpp(3): error: broke" };
+    const vector<string> listFailure{ "a.cpp(3): error: broke" };
     {
         TestReportWriter report{ writer, &TestReportTypes::_pUnitTest };
         writer.key( "seed" );
         writer.valueUint( 7 );
         report.beginItems();
-        report.beginItem( TestReportItem{ "Suite.Case", "Failed", "Assertion", "", 12, &failures } );
+        report.beginItem( TestReportItem{ "Suite.Case", "Failed", "Assertion", "", 12, &listFailure } );
         writer.key( "line" );
         writer.valueInt( 3 );
         report.endItem();
@@ -35,8 +35,8 @@ SW_TEST_CASE( TestReportWriterTest, WritesHeadRunAndItemsWithCommonKeysFirst )
 
 SW_TEST_CASE( TestReportWriterTest, FixedBufferReportHasTheSameShape )
 {
-    utf8       buffers[512]{};
-    JSONWriter writer{ buffers, static_cast<uint32>( sizeof( buffers ) ) };
+    utf8       arrBuffer[512]{};
+    JSONWriter writer{ arrBuffer, static_cast<uint32>( sizeof( arrBuffer ) ) };
     {
         TestReportWriter report{ writer, &TestReportTypes::_pScenario };
         report.beginItems();
@@ -45,8 +45,8 @@ SW_TEST_CASE( TestReportWriterTest, FixedBufferReportHasTheSameShape )
         report.finish();
     }
     SW_REQUIRE_TRUE( writer.isComplete() );
-    SW_EXPECT_TRUE( StringUtil::contains( buffers, "\"type\":\"Scenario\",\"run\":{},\"items\":[{\"name\":\"hang\"" ) );
-    SW_EXPECT_TRUE( StringUtil::contains( buffers, "\"failures\":[]" ) );
+    SW_EXPECT_TRUE( StringUtil::contains( arrBuffer, "\"type\":\"Scenario\",\"run\":{},\"items\":[{\"name\":\"hang\"" ) );
+    SW_EXPECT_TRUE( StringUtil::contains( arrBuffer, "\"failures\":[]" ) );
 }
 
 SW_TEST_FILE_END()

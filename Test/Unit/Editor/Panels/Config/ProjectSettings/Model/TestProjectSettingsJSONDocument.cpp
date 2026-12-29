@@ -32,10 +32,10 @@ namespace
 SW_TEST_CASE( ProjectSettingsJSONDocumentTest, EveryConfigFileRoundTrips )
 {
     const AbsolutePath   configFolder = ProcessRoots::get()._project.join( ProjectSettingsEntry::kTableFolder );
-    vector<AbsolutePath> paths;
-    SW_REQUIRE_TRUE( FileUtil::collectFiles( configFolder, ".json", paths, ScanDepth::Recursive ) );
-    SW_REQUIRE_TRUE( paths.size() > 30u );
-    for ( const AbsolutePath& path : paths )
+    vector<AbsolutePath> listPath;
+    SW_REQUIRE_TRUE( FileUtil::collectFiles( configFolder, ".json", listPath, ScanDepth::Recursive ) );
+    SW_REQUIRE_TRUE( listPath.size() > 30u );
+    for ( const AbsolutePath& path : listPath )
     {
         string text;
         SW_REQUIRE_TRUE( FileUtil::readTextFile( path, text ).has_value() );
@@ -63,17 +63,17 @@ SW_TEST_CASE( ProjectSettingsJSONDocumentTest, EditsKeepTheFileShape )
     SW_EXPECT_EQUAL( document.countLeaves(), 4u );
 
     const ProjectSettingsJSONNode& root = document.getNode( ProjectSettingsJSONDocument::kRootNode );
-    SW_REQUIRE_EQUAL( root._children.size(), size_t{ 4 } );
-    const uint32 limit = root._children[1];
-    const uint32 bOn   = root._children[2];
-    const uint32 names = root._children[3];
+    SW_REQUIRE_EQUAL( root._listChild.size(), size_t{ 4 } );
+    const uint32 limit = root._listChild[1];
+    const uint32 bOn   = root._listChild[2];
+    const uint32 names = root._listChild[3];
     SW_EXPECT_FALSE( document.setLeafText( limit, "0." ) ); // 치는 도중의 글은 수가 아니다
     SW_EXPECT_FALSE( document.setLeafText( bOn, "yes" ) );
     SW_EXPECT_FALSE( document.isUnsaved() );
     SW_EXPECT_TRUE( document.setLeafText( limit, "0.25" ) );
     SW_EXPECT_TRUE( document.setLeafText( bOn, "false" ) );
     SW_EXPECT_TRUE( document.addArrayItem( names ).has_value() );
-    SW_EXPECT_TRUE( document.setLeafText( document.getNode( names )._children.back(), "b" ) );
+    SW_EXPECT_TRUE( document.setLeafText( document.getNode( names )._listChild.back(), "b" ) );
     SW_EXPECT_TRUE( document.addObjectMember( ProjectSettingsJSONDocument::kRootNode, "added" ) );
     SW_EXPECT_FALSE( document.addObjectMember( ProjectSettingsJSONDocument::kRootNode, "limit" ) );
     SW_EXPECT_TRUE( document.removeChild( ProjectSettingsJSONDocument::kRootNode, 0 ) );
@@ -89,7 +89,7 @@ SW_TEST_CASE( ProjectSettingsJSONDocumentTest, AddedObjectItemCopiesTheKeys )
     CommandStack                documentStack{ kTestLimit };
     ProjectSettingsJSONDocument document{ documentStack };
     SW_REQUIRE_TRUE( document.openText( ProcessRoots::get()._project.join( "Config/Verify/Q.json" ), "{\"list\":[{\"name\":\"t\",\"days\":3}]}" ).has_value() );
-    const uint32 list = document.getNode( ProjectSettingsJSONDocument::kRootNode )._children[0];
+    const uint32 list = document.getNode( ProjectSettingsJSONDocument::kRootNode )._listChild[0];
     SW_REQUIRE_TRUE( document.addArrayItem( list ).has_value() );
     SW_EXPECT_EQUAL( document.makeText(), string( "{\"list\":[{\"name\":\"t\",\"days\":3},{\"name\":\"\",\"days\":0}]}" ) );
 }
@@ -104,7 +104,7 @@ SW_TEST_CASE( ProjectSettingsJSONDocumentTest, GeneratedFileIsReadOnly )
     ProjectSettingsJSONDocument document{ documentStack };
     SW_REQUIRE_TRUE( document.openText( ProcessRoots::get()._project.join( "Config/Dev/Table.json" ), "{\"_generated\":\"tool\",\"a\":1}" ).has_value() );
     SW_EXPECT_TRUE( document.isReadOnly() );
-    const uint32 value = document.getNode( ProjectSettingsJSONDocument::kRootNode )._children[1];
+    const uint32 value = document.getNode( ProjectSettingsJSONDocument::kRootNode )._listChild[1];
     SW_EXPECT_FALSE( document.setLeafText( value, "2" ) );
     SW_EXPECT_FALSE( document.removeChild( ProjectSettingsJSONDocument::kRootNode, 0 ) );
     SW_EXPECT_LOG( "ProjectSettingsJSON.SaveRefused" );
@@ -124,16 +124,16 @@ SW_TEST_CASE( ProjectSettingsJSONDocumentTest, HandLayoutIsKeptOnEdit )
 {
     CommandStack                documentStack{ kTestLimit };
     ProjectSettingsJSONDocument document{ documentStack };
-    SW_REQUIRE_TRUE( document.openText( ProcessRoots::get()._project.join( "Config/Dev/Rules.json" ), "{\n    \"_rules\": [\n        { \"_folder\": \"Logs\", \"_keepCount\": 30 }\n    ]\n}\n" ).has_value() );
+    SW_REQUIRE_TRUE( document.openText( ProcessRoots::get()._project.join( "Config/Dev/Rules.json" ), "{\n    \"_listRule\": [\n        { \"_folder\": \"Logs\", \"_keepCount\": 30 }\n    ]\n}\n" ).has_value() );
     SW_EXPECT_FALSE( document.isReadOnly() );
-    const uint32 listRule = document.getNode( ProjectSettingsJSONDocument::kRootNode )._children[0];
-    const uint32 rule     = document.getNode( listRule )._children[0];
-    SW_EXPECT_TRUE( document.setLeafText( document.getNode( rule )._children[1], "40" ) );
+    const uint32 listRule = document.getNode( ProjectSettingsJSONDocument::kRootNode )._listChild[0];
+    const uint32 rule     = document.getNode( listRule )._listChild[0];
+    SW_EXPECT_TRUE( document.setLeafText( document.getNode( rule )._listChild[1], "40" ) );
     SW_EXPECT_TRUE( document.addObjectMember( rule, "_note" ) );
-    SW_EXPECT_EQUAL( document.makeText(), string( "{\n    \"_rules\": [\n        { \"_folder\": \"Logs\", \"_keepCount\": 40, \"_note\": \"\" }\n    ]\n}\n" ) );
+    SW_EXPECT_EQUAL( document.makeText(), string( "{\n    \"_listRule\": [\n        { \"_folder\": \"Logs\", \"_keepCount\": 40, \"_note\": \"\" }\n    ]\n}\n" ) );
     SW_EXPECT_TRUE( document.removeChild( rule, 2 ) );
     SW_REQUIRE_TRUE( document.addArrayItem( listRule ).has_value() );
-    SW_EXPECT_EQUAL( document.makeText(), string( "{\n    \"_rules\": [\n        { \"_folder\": \"Logs\", \"_keepCount\": 40 },\n        {\n            \"_folder\": \"\",\n"
+    SW_EXPECT_EQUAL( document.makeText(), string( "{\n    \"_listRule\": [\n        { \"_folder\": \"Logs\", \"_keepCount\": 40 },\n        {\n            \"_folder\": \"\",\n"
                                                   "            \"_keepCount\": 0\n        }\n    ]\n}\n" ) );
 }
 
@@ -149,9 +149,9 @@ SW_TEST_CASE( ProjectSettingsJSONDocumentTest, UndoRestoresEachEdit )
     { return interaction; } ) };
     SW_REQUIRE_TRUE( document.openText( ProcessRoots::get()._project.join( "Config/Dev/Undo.json" ), text ).has_value() );
     const ProjectSettingsJSONNode& root         = document.getNode( ProjectSettingsJSONDocument::kRootNode );
-    const uint32                   name         = root._children[0];
-    const uint32                   bOn          = root._children[1];
-    const uint32                   list         = root._children[2];
+    const uint32                   name         = root._listChild[0];
+    const uint32                   bOn          = root._listChild[1];
+    const uint32                   list         = root._listChild[2];
     uint32                         appliedCount = 0;
     document.setUndoAppliedDelegate( SW_DELEGATE_LAMBDA( Delegate<void()>, [&appliedCount]()
     { ++appliedCount; } ) );
@@ -196,8 +196,8 @@ SW_TEST_CASE( ProjectSettingsJSONDocumentTest, SharedWindowStackKeepsUnsavedPerP
     ProjectSettingsJSONDocument verifyTable{ windowStack };
     SW_REQUIRE_TRUE( devTable.openText( ProcessRoots::get()._project.join( "Config/Dev/A.json" ), "{\"a\":1}" ).has_value() );
     SW_REQUIRE_TRUE( verifyTable.openText( ProcessRoots::get()._project.join( "Config/Verify/B.json" ), "{\"b\":1}" ).has_value() );
-    SW_REQUIRE_TRUE( devTable.setLeafText( devTable.getNode( ProjectSettingsJSONDocument::kRootNode )._children[0], "2" ) );
-    SW_REQUIRE_TRUE( verifyTable.setLeafText( verifyTable.getNode( ProjectSettingsJSONDocument::kRootNode )._children[0], "2" ) );
+    SW_REQUIRE_TRUE( devTable.setLeafText( devTable.getNode( ProjectSettingsJSONDocument::kRootNode )._listChild[0], "2" ) );
+    SW_REQUIRE_TRUE( verifyTable.setLeafText( verifyTable.getNode( ProjectSettingsJSONDocument::kRootNode )._listChild[0], "2" ) );
     SW_REQUIRE_EQUAL( windowStack.getCommandCount(), size_t{ 2 } );
 
     SW_REQUIRE_TRUE( windowStack.undo() ); // 맨 위(검증 표)부터 되돌린다
@@ -230,13 +230,13 @@ SW_TEST_CASE( ProjectSettingsJSONDocumentTest, InvalidJSONDoesNotOpen )
 SW_TEST_CASE( ProjectSettingsEntryTest, TablesSkipTypedFiles )
 {
     const AbsolutePath           projectRoot = ProcessRoots::get()._project;
-    vector<ProjectSettingsEntry> typedList( 1 );
-    typedList[0]._absolutePath = projectRoot.join( "Config/Engine/EngineConfig.json" );
-    typedList[0]._typeName     = "EngineConfig";
-    vector<ProjectSettingsEntry> tables;
-    SW_REQUIRE_TRUE( ProjectSettingsEntry::collectTables( projectRoot, typedList, tables ) );
+    vector<ProjectSettingsEntry> listTyped( 1 );
+    listTyped[0]._absolutePath = projectRoot.join( "Config/Engine/EngineConfig.json" );
+    listTyped[0]._typeName     = "EngineConfig";
+    vector<ProjectSettingsEntry> listTable;
+    SW_REQUIRE_TRUE( ProjectSettingsEntry::collectTables( projectRoot, listTyped, listTable ) );
     bool bScenarioChains = false;
-    for ( const ProjectSettingsEntry& table : tables )
+    for ( const ProjectSettingsEntry& table : listTable )
     {
         SW_EXPECT_TRUE( table.isTable() );
         SW_EXPECT_NOT_EQUAL( table._page, string( "Engine/EngineConfig" ) );
@@ -251,15 +251,15 @@ SW_TEST_CASE( ProjectSettingsEntryTest, TablesSkipTypedFiles )
 SW_TEST_CASE( ProjectSettingsEntryTest, GamePresetIsTypedNotTable )
 {
     const AbsolutePath           projectRoot = ProcessRoots::get()._project;
-    vector<ProjectSettingsEntry> typedList( 1 );
-    typedList[0]._page         = "GameConfig";
-    typedList[0]._typeName     = "GameConfig";
-    typedList[0]._relativePath = "Config/Game/Hub.json";
-    typedList[0]._absolutePath = projectRoot.join( typedList[0]._relativePath );
+    vector<ProjectSettingsEntry> listTyped( 1 );
+    listTyped[0]._page         = "GameConfig";
+    listTyped[0]._typeName     = "GameConfig";
+    listTyped[0]._relativePath = "Config/Game/Hub.json";
+    listTyped[0]._absolutePath = projectRoot.join( listTyped[0]._relativePath );
 
-    vector<ProjectSettingsEntry> tables;
-    SW_REQUIRE_TRUE( ProjectSettingsEntry::collectTables( projectRoot, typedList, tables ) );
-    for ( const ProjectSettingsEntry& table : tables )
+    vector<ProjectSettingsEntry> listTable;
+    SW_REQUIRE_TRUE( ProjectSettingsEntry::collectTables( projectRoot, listTyped, listTable ) );
+    for ( const ProjectSettingsEntry& table : listTable )
     {
         SW_EXPECT_FALSE( StringUtil::startsWith( table._relativePath, "Config/Game/" ) );
     }
@@ -290,8 +290,8 @@ SW_TEST_CASE( ProjectSettingsJSONDocumentTest, NumberDraftIsCommittedWhenAnother
     CommandStack                documentStack{ kTestLimit };
     ProjectSettingsJSONDocument document{ documentStack };
     SW_REQUIRE_TRUE( document.openText( ProcessRoots::get()._project.join( "Config/Dev/Sample.json" ), "{\"upper\":1,\"lower\":2}" ).has_value() );
-    const uint32 upper = document.getNode( ProjectSettingsJSONDocument::kRootNode )._children[0];
-    const uint32 lower = document.getNode( ProjectSettingsJSONDocument::kRootNode )._children[1];
+    const uint32 upper = document.getNode( ProjectSettingsJSONDocument::kRootNode )._listChild[0];
+    const uint32 lower = document.getNode( ProjectSettingsJSONDocument::kRootNode )._listChild[1];
 
     // 표 View 와 같은 차례로 부른다: 칸 id 는 ImGui id 자리이고 0 이 아니다.
     constexpr uint32     kUpperField = 1;

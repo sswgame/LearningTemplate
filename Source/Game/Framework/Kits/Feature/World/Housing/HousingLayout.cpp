@@ -26,9 +26,9 @@ namespace sw
         struct HousingLayoutInternal
         {
             /** @brief 방을 채울 때 보는 네 이웃 칸입니다(대각선으로는 벽 사이를 지나지 않는다). */
-            static constexpr int32 kNeighbourCount          = 4;
-            static constexpr int32 kStepXs[kNeighbourCount] = { 1, -1, 0, 0 };
-            static constexpr int32 kStepZs[kNeighbourCount] = { 0, 0, 1, -1 };
+            static constexpr int32 kNeighbourCount            = 4;
+            static constexpr int32 kArrStepX[kNeighbourCount] = { 1, -1, 0, 0 };
+            static constexpr int32 kArrStepZ[kNeighbourCount] = { 0, 0, 1, -1 };
 
             /** @brief 내린 칸 좌표를 정수로 바꿉니다. 날 자리(자유 배치 · 지면 투영 · 개발 명령)는 범위가 없어 int32 로 넘치지 않게 부지 한 칸 밖까지로 먼저 자른다(그래도 `OutOfPlot`). NaN 은 -1 이다. */
             static int32 toCellCoordinate( float32 cell, int32 cellCount )
@@ -79,9 +79,9 @@ namespace sw
         , _pWallet{ nullptr }
         , _pMaterialBag{ nullptr }
         , _land{}
-        , _cellOwners{}
-        , _lockedIDs{}
-        , _edits{}
+        , _listCellOwner{}
+        , _listLockedID{}
+        , _listEdit{}
         , _editCursor{ 0 }
         , _revision{ 0 }
         , _bOpenToVisitors{ SW_FALSE }
@@ -94,14 +94,14 @@ namespace sw
         _settings = settings;
         _pCatalog = &catalog;
         _pWallet  = &wallet;
-        _placements.clear();
-        _lockedIDs.clear();
+        _listPlacement.clear();
+        _listLockedID.clear();
         _expansionLevel  = 0;
         _visitCount      = 0;
         _bOpenToVisitors = SW_FALSE;
-        _visitorIDs.clear();
+        _listVisitorID.clear();
         ++_stateRevision;
-        _cellOwners.assign( MathUtil::multiplySize( kEnumCount<HousingPartLayer>, settings._levelCount, settings._sizeX, settings._sizeZ ), 0u );
+        _listCellOwner.assign( MathUtil::multiplySize( kEnumCount<HousingPartLayer>, settings._levelCount, settings._sizeX, settings._sizeZ ), 0u );
         clearHistory();
         _placementIDAllocator.restore( 1 );
         ++_revision;
@@ -140,9 +140,9 @@ namespace sw
     {
         if ( _pCatalog == nullptr )
             return HousingPlaceResult::UnknownPlot;
-        if ( _expansionLevel >= static_cast<int32>( _settings._expansions.size() ) )
+        if ( _expansionLevel >= static_cast<int32>( _settings._listExpansion.size() ) )
             return HousingPlaceResult::MaxExpansion;
-        const int32 price = _settings._expansions[static_cast<size_t>( _expansionLevel )]._price;
+        const int32 price = _settings._listExpansion[static_cast<size_t>( _expansionLevel )]._price;
         if ( _pWallet->canAfford( _pCatalog->getRoot()._currency, price ) == false )
             return HousingPlaceResult::NotEnoughFunds;
         if ( resizeGrid( _expansionLevel + 1 ) == false )
@@ -159,7 +159,7 @@ namespace sw
         if ( isOpenToVisitors() == bOpen )
             return;
         _bOpenToVisitors = bOpen ? SW_TRUE : SW_FALSE;
-        _visitorIDs.clear();
+        _listVisitorID.clear();
         ++_stateRevision;
         ++_revision;
     }
@@ -168,11 +168,11 @@ namespace sw
     {
         if ( _bOpenToVisitors == SW_FALSE )
             return HousingPlaceResult::NotOpen;
-        if ( VectorUtil::contains( _visitorIDs, visitorID ) )
+        if ( VectorUtil::contains( _listVisitorID, visitorID ) )
             return HousingPlaceResult::Ok;
-        if ( static_cast<int32>( _visitorIDs.size() ) >= kMaxVisitors )
+        if ( static_cast<int32>( _listVisitorID.size() ) >= kMaxVisitors )
             return HousingPlaceResult::VisitorsFull;
-        _visitorIDs.push_back( visitorID );
+        _listVisitorID.push_back( visitorID );
         ++_visitCount;
         ++_stateRevision;
         ++_revision;
@@ -192,20 +192,20 @@ namespace sw
             }
         }
         _expansionLevel = level;
-        _cellOwners.assign( MathUtil::multiplySize( kEnumCount<HousingPartLayer>, _settings._levelCount, size._x, size._y ), 0u );
+        _listCellOwner.assign( MathUtil::multiplySize( kEnumCount<HousingPartLayer>, _settings._levelCount, size._x, size._y ), 0u );
         return true;
     }
 
-    size_t HousingLayout::computePlacementInsertIndex( const vector<HousingPlacement>& placements, uint32 placementID )
+    size_t HousingLayout::computePlacementInsertIndex( const vector<HousingPlacement>& listPlacement, uint32 placementID )
     {
-        const auto iter = VectorUtil::lowerBoundBy<&HousingPlacement::_placementID>( placements, placementID );
-        return static_cast<size_t>( iter - placements.begin() );
+        const auto iter = VectorUtil::lowerBoundBy<&HousingPlacement::_placementID>( listPlacement, placementID );
+        return static_cast<size_t>( iter - listPlacement.begin() );
     }
 
     const HousingPlacement* HousingLayout::findPlacement( uint32 placementID ) const
     {
-        const size_t slot = computePlacementInsertIndex( _placements, placementID );
-        return slot < _placements.size() && _placements[slot]._placementID == placementID ? &_placements[slot] : nullptr;
+        const size_t slot = computePlacementInsertIndex( _listPlacement, placementID );
+        return slot < _listPlacement.size() && _listPlacement[slot]._placementID == placementID ? &_listPlacement[slot] : nullptr;
     }
 
     float3 HousingLayout::computeLocalPosition( const HousingTransform& transform ) const
@@ -233,7 +233,7 @@ namespace sw
     // ------------------------------------------------------------------------------
     void HousingLayout::clearHistory()
     {
-        _edits.clear();
+        _listEdit.clear();
         _editCursor = 0;
     }
 
@@ -256,7 +256,7 @@ namespace sw
             // 미리보기는 프레임마다 여기를 지난다. 소켓이 닿을 수 없이 먼 배치는 부품 · 소켓을 보지 않고 거리 하나로 넘긴다.
             const float32 reach   = _pCatalog->computeSocketReach( root._socketSnapRadius );
             const float32 reachSq = reach * reach;
-            for ( const HousingPlacement& target : _placements )
+            for ( const HousingPlacement& target : _listPlacement )
             {
                 const bool bSameLevel = target._placementID != ignoreID && target._transform._level == candidate._transform._level;
                 if ( bSameLevel == false || ( target._transform._position - candidate._transform._position ).getLengthSquared() > reachSq )
@@ -264,14 +264,14 @@ namespace sw
                 const HousingPartDef* pTargetPart = _pCatalog->findPart( target._partID );
                 if ( pTargetPart == nullptr )
                     continue;
-                for ( const HousingSocketDef& targetSocket : pTargetPart->_sockets )
+                for ( const HousingSocketDef& targetSocket : pTargetPart->_listSocket )
                 {
                     if ( targetSocket._type != part._snapType )
                         continue;
                     const float2  socketPosition = target._transform._position + Internal::rotateSocket( targetSocket._position, target._transform._yaw );
                     const float32 yaw            = MathUtil::repeat( target._transform._yaw + static_cast<float32>( targetSocket._quarterTurns ) * MathUtil::kHalfPi, MathUtil::kTwoPi );
                     bool          bOwnSocket     = false;
-                    for ( const HousingSocketDef& ownSocket : part._sockets )
+                    for ( const HousingSocketDef& ownSocket : part._listSocket )
                     {
                         if ( ownSocket._type != part._snapType )
                             continue;
@@ -339,7 +339,7 @@ namespace sw
 
     uint32 HousingLayout::findOwner( HousingPartLayer layer, int32 level, int32 x, int32 z ) const
     {
-        return _cellOwners[computeCellIndex( layer, level, x, z )];
+        return _listCellOwner[computeCellIndex( layer, level, x, z )];
     }
 
     void HousingLayout::occupy( const HousingPlacement& placement, uint32 owner )
@@ -352,7 +352,7 @@ namespace sw
         {
             for ( int32 x = cellMin._x; x <= cellMax._x; ++x )
             {
-                _cellOwners[computeCellIndex( pPart->_layer, placement._transform._level, x, z )] = owner;
+                _listCellOwner[computeCellIndex( pPart->_layer, placement._transform._level, x, z )] = owner;
             }
         }
     }
@@ -447,7 +447,7 @@ namespace sw
     int32 HousingLayout::computeDecorScore() const
     {
         int32 score = 0;
-        for ( const HousingPlacement& placement : _placements )
+        for ( const HousingPlacement& placement : _listPlacement )
         {
             const HousingPartDef* pPart = _pCatalog != nullptr ? _pCatalog->findPart( placement._partID ) : nullptr;
             if ( pPart != nullptr )
@@ -456,45 +456,45 @@ namespace sw
         return score;
     }
 
-    void HousingLayout::computeRooms( vector<HousingRoom>& outRooms ) const
+    void HousingLayout::computeRooms( vector<HousingRoom>& outListRoom ) const
     {
-        outRooms.clear();
+        outListRoom.clear();
         if ( _pCatalog == nullptr )
             return;
         using Internal      = HousingLayoutInternal;
         const int32   sizeX = getSizeX();
         const int32   sizeZ = getSizeZ();
-        vector<uint8> visitedList;
-        vector<int2>  stacks;
+        vector<uint8> listVisited;
+        vector<int2>  listStack;
         for ( int32 level = 0; level < _settings._levelCount; ++level )
         {
-            visitedList.assign( MathUtil::multiplySize( sizeX, sizeZ ), SW_FALSE );
+            listVisited.assign( MathUtil::multiplySize( sizeX, sizeZ ), SW_FALSE );
             for ( int32 cell = 0; cell < sizeX * sizeZ; ++cell )
             {
                 const int2 start{ cell % sizeX, cell / sizeX };
                 const bool bInterior = findOwner( HousingPartLayer::Floor, level, start._x, start._y ) != 0 && findOwner( HousingPartLayer::Structure, level, start._x, start._y ) == 0;
-                if ( visitedList[static_cast<size_t>( cell )] == SW_TRUE || bInterior == false )
+                if ( listVisited[static_cast<size_t>( cell )] == SW_TRUE || bInterior == false )
                     continue;
                 HousingRoom room;
                 room._level    = level;
                 bool bEnclosed = true;
-                stacks.assign( 1, start );
-                visitedList[static_cast<size_t>( cell )] = SW_TRUE;
-                while ( stacks.empty() == false )
+                listStack.assign( 1, start );
+                listVisited[static_cast<size_t>( cell )] = SW_TRUE;
+                while ( listStack.empty() == false )
                 {
-                    const int2 current = stacks.back();
-                    stacks.pop_back();
+                    const int2 current = listStack.back();
+                    listStack.pop_back();
                     ++room._cellCount;
                     for ( const HousingPartLayer layer : { HousingPartLayer::Floor, HousingPartLayer::Furniture } )
                     {
                         // 겹친 번호는 방을 다 채운 뒤 한 번에 걷는다(칸마다 목록을 훑으면 칸 × 방의 배치 수다)
                         const uint32 owner = findOwner( layer, level, current._x, current._y );
                         if ( owner != 0 )
-                            room._placementIDs.push_back( owner );
+                            room._listPlacementID.push_back( owner );
                     }
                     for ( int32 direction = 0; direction < Internal::kNeighbourCount; ++direction )
                     {
-                        const int2 next{ current._x + Internal::kStepXs[direction], current._y + Internal::kStepZs[direction] };
+                        const int2 next{ current._x + Internal::kArrStepX[direction], current._y + Internal::kArrStepZ[direction] };
                         const bool bInside = 0 <= next._x && next._x < sizeX && 0 <= next._y && next._y < sizeZ;
                         if ( bInside && findOwner( HousingPartLayer::Structure, level, next._x, next._y ) != 0 )
                             continue; // 벽 · 문
@@ -504,24 +504,24 @@ namespace sw
                             continue;
                         }
                         const size_t slot = MathUtil::multiplySize( next._y, sizeX ) + static_cast<size_t>( next._x );
-                        if ( visitedList[slot] == SW_FALSE )
+                        if ( listVisited[slot] == SW_FALSE )
                         {
-                            visitedList[slot] = SW_TRUE;
-                            stacks.push_back( next );
+                            listVisited[slot] = SW_TRUE;
+                            listStack.push_back( next );
                         }
                     }
                 }
                 if ( bEnclosed == false )
                     continue;
-                VectorUtil::sortUnique( room._placementIDs );
-                for ( const uint32 placementID : room._placementIDs )
+                VectorUtil::sortUnique( room._listPlacementID );
+                for ( const uint32 placementID : room._listPlacementID )
                 {
                     const HousingPartDef* pPart = _pCatalog->findPart( findPlacement( placementID )->_partID );
                     room._decor += pPart->_decor;
                     if ( pPart->_function != HousingFurnitureFunction::None )
                         room._functionMask |= 1u << static_cast<uint32>( pPart->_function );
                 }
-                outRooms.push_back( std::move( room ) );
+                outListRoom.push_back( std::move( room ) );
             }
         }
     }
@@ -577,7 +577,7 @@ namespace sw
         {
             (void)_pMaterialBag->consumeItem( item._itemID, item._count ); // 위에서 수를 확인했다
         }
-        _placements.insert( _placements.begin() + static_cast<ptrdiff_t>( computePlacementInsertIndex( _placements, placement._placementID ) ), placement );
+        _listPlacement.insert( _listPlacement.begin() + static_cast<ptrdiff_t>( computePlacementInsertIndex( _listPlacement, placement._placementID ) ), placement );
         occupy( placement, placement._placementID );
         ++_revision;
         return HousingPlaceResult::Ok;
@@ -592,25 +592,25 @@ namespace sw
             return HousingPlaceResult::UnknownPart;
         if ( supportsOthers( *pPlacement ) )
             return HousingPlaceResult::SupportsOthers;
-        if ( VectorUtil::contains( _lockedIDs, placementID ) )
+        if ( VectorUtil::contains( _listLockedID, placementID ) )
             return HousingPlaceResult::InUse;
         if ( materials.isEmpty() == false )
         {
-            vector<InventorySlot> stacks;
+            vector<InventorySlot> listStack;
             for ( const ItemStack& item : materials.getItems() )
             {
                 InventorySlot stack;
                 stack._itemID = item._itemID;
                 stack._count  = item._count;
-                stacks.push_back( stack );
+                listStack.push_back( stack );
             }
-            if ( _pMaterialBag == nullptr || _pMaterialBag->addStacks( stacks ) == false )
+            if ( _pMaterialBag == nullptr || _pMaterialBag->addStacks( listStack ) == false )
                 return HousingPlaceResult::NoRoomForRefund;
         }
         if ( refund > 0 )
             _pWallet->add( _pCatalog->getRoot()._currency, refund );
         occupy( *pPlacement, 0 );
-        VectorUtil::removeAt( _placements, static_cast<size_t>( pPlacement - _placements.data() ) );
+        VectorUtil::removeAt( _listPlacement, static_cast<size_t>( pPlacement - _listPlacement.data() ) );
         ++_revision;
         return HousingPlaceResult::Ok;
     }
@@ -630,7 +630,7 @@ namespace sw
         const HousingPlaceResult result = validateFootprint( *pPart, transform, placementID, cellMin, cellMax );
         if ( result != HousingPlaceResult::Ok )
             return result;
-        HousingPlacement& moved = _placements[static_cast<size_t>( pPlacement - _placements.data() )];
+        HousingPlacement& moved = _listPlacement[static_cast<size_t>( pPlacement - _listPlacement.data() )];
         occupy( moved, 0 );
         moved._transform = transform;
         occupy( moved, placementID );
@@ -638,24 +638,24 @@ namespace sw
         return HousingPlaceResult::Ok;
     }
 
-    void HousingLayout::computeResidents( const vector<hashed_string>& petIDs, vector<const HousingResidentDef*>& outResidentList ) const
+    void HousingLayout::computeResidents( const vector<hashed_string>& listPetID, vector<const HousingResidentDef*>& outListResident ) const
     {
-        outResidentList.clear();
-        vector<HousingRoom> rooms;
-        computeRooms( rooms );
-        vector<uint8> takenList( rooms.size(), SW_FALSE );
+        outListResident.clear();
+        vector<HousingRoom> listRoom;
+        computeRooms( listRoom );
+        vector<uint8> listTaken( listRoom.size(), SW_FALSE );
         for ( const HousingResidentDef& resident : _pCatalog->getResidents() )
         {
-            if ( resident._petID.empty() == false && VectorUtil::contains( petIDs, resident._petID ) == false )
+            if ( resident._petID.empty() == false && VectorUtil::contains( listPetID, resident._petID ) == false )
                 continue;
-            for ( size_t index = 0; index < rooms.size(); ++index )
+            for ( size_t index = 0; index < listRoom.size(); ++index )
             {
-                const HousingRoom& room     = rooms[index];
-                const bool         bBedroom = takenList[index] == SW_FALSE && room.hasFunction( HousingFurnitureFunction::Bed );
+                const HousingRoom& room     = listRoom[index];
+                const bool         bBedroom = listTaken[index] == SW_FALSE && room.hasFunction( HousingFurnitureFunction::Bed );
                 if ( bBedroom == false || room._decor < resident._minDecor )
                     continue;
-                takenList[index] = SW_TRUE;
-                outResidentList.push_back( &resident );
+                listTaken[index] = SW_TRUE;
+                outListResident.push_back( &resident );
                 break;
             }
         }
@@ -666,15 +666,15 @@ namespace sw
         const HousingPlacement* pPlacement = findPlacement( placementID );
         if ( pPlacement == nullptr || pPlacement->_bSwitchedOn == bSwitchedOn )
             return;
-        _placements[static_cast<size_t>( pPlacement - _placements.data() )]._bSwitchedOn = bSwitchedOn;
+        _listPlacement[static_cast<size_t>( pPlacement - _listPlacement.data() )]._bSwitchedOn = bSwitchedOn;
         ++_revision;
     }
 
     void HousingLayout::recordEdit( const Edit& edit )
     {
-        _edits.resize( _editCursor ); // 새 편집은 다시 할 것을 버린다
-        VectorUtil::pushKeepingLast( _edits, edit, _settings._historyLimit );
-        _editCursor = static_cast<uint32>( _edits.size() );
+        _listEdit.resize( _editCursor ); // 새 편집은 다시 할 것을 버린다
+        VectorUtil::pushKeepingLast( _listEdit, edit, _settings._historyLimit );
+        _editCursor = static_cast<uint32>( _listEdit.size() );
     }
 
     HousingPlaceResult HousingLayout::place( const HousingCandidate& candidate, uint32& outPlacementID )
@@ -759,7 +759,7 @@ namespace sw
     {
         if ( canUndo() == false )
             return HousingPlaceResult::NothingToUndo;
-        const Edit&              edit   = _edits[_editCursor - 1];
+        const Edit&              edit   = _listEdit[_editCursor - 1];
         const HousingPlaceResult result = applyEdit( edit._after, edit._before, edit._amount, edit._materials );
         if ( result == HousingPlaceResult::Ok )
             --_editCursor;
@@ -770,7 +770,7 @@ namespace sw
     {
         if ( canRedo() == false )
             return HousingPlaceResult::NothingToRedo;
-        const Edit&              edit   = _edits[_editCursor];
+        const Edit&              edit   = _listEdit[_editCursor];
         const HousingPlaceResult result = applyEdit( edit._before, edit._after, edit._amount, edit._materials );
         if ( result == HousingPlaceResult::Ok )
             ++_editCursor;
@@ -797,9 +797,9 @@ namespace sw
 
     bool HousingLayout::rebuildOccupancy()
     {
-        std::fill( _cellOwners.begin(), _cellOwners.end(), 0u );
+        std::fill( _listCellOwner.begin(), _listCellOwner.end(), 0u );
         // 1) 부지 · 층 · 겹침을 보며 모두 채운다. 2) 다 채운 뒤 받침을 본다(위층 바닥이 아래 벽보다 앞 id 일 수 있다).
-        for ( const HousingPlacement& placement : _placements )
+        for ( const HousingPlacement& placement : _listPlacement )
         {
             const HousingPartDef* pPart = _pCatalog->findPart( placement._partID );
             int2                  cellMin;
@@ -814,7 +814,7 @@ namespace sw
             }
             occupy( placement, placement._placementID );
         }
-        for ( const HousingPlacement& placement : _placements )
+        for ( const HousingPlacement& placement : _listPlacement )
         {
             const HousingPartDef* pPart = _pCatalog->findPart( placement._partID );
             int2                  cellMin;
@@ -834,7 +834,7 @@ namespace sw
         if ( _pCatalog == nullptr )
             return false; // initialize 전에는 부품을 찾을 수 없다
         uint32 previousID = 0;
-        for ( HousingPlacement& placement : _placements )
+        for ( HousingPlacement& placement : _listPlacement )
         {
             // id 는 오름차순이고 다음 id 보다 작다 — 겹치거나 앞지른 id 는 불러온 뒤 놓은 것과 부딪힌다.
             if ( ( previousID < placement._placementID && placement._placementID < _placementIDAllocator.getNextValue() ) == false )
@@ -870,13 +870,13 @@ namespace sw
         return rebuildOccupancy();
     }
 
-    bool HousingLayout::applyPlacements( uint32 nextPlacementID, vector<HousingPlacement> placements )
+    bool HousingLayout::applyPlacements( uint32 nextPlacementID, vector<HousingPlacement> listPlacement )
     {
         if ( nextPlacementID == 0 ) // 0 은 무효 id 라 할당기가 받지 않는다(빈 저장본의 다음 id 0 도 거절한다)
             return false;
-        vector<HousingPlacement> previousList = std::move( _placements );
+        vector<HousingPlacement> listPrevious = std::move( _listPlacement );
         const uint32             previousNext = _placementIDAllocator.getNextValue();
-        _placements                           = std::move( placements );
+        _listPlacement                        = std::move( listPlacement );
         _placementIDAllocator.restore( nextPlacementID );
         if ( validatePlacements() )
         {
@@ -884,21 +884,21 @@ namespace sw
             ++_revision;
             return true;
         }
-        _placements = std::move( previousList );
+        _listPlacement = std::move( listPrevious );
         _placementIDAllocator.restore( previousNext );
         (void)rebuildOccupancy(); // 앞 목록은 이미 검사를 지났다 — 칸만 되돌린다
         return false;
     }
 
-    void HousingLayout::collectHistoryTargets( bool bRedo, vector<HousingTransform>& outTargets ) const
+    void HousingLayout::collectHistoryTargets( bool bRedo, vector<HousingTransform>& outListTarget ) const
     {
         if ( bRedo ? canRedo() == false : canUndo() == false )
             return;
-        const Edit& edit = _edits[bRedo ? _editCursor : _editCursor - 1];
+        const Edit& edit = _listEdit[bRedo ? _editCursor : _editCursor - 1];
         if ( edit._before.has_value() )
-            outTargets.push_back( edit._before->_transform );
+            outListTarget.push_back( edit._before->_transform );
         if ( edit._after.has_value() )
-            outTargets.push_back( edit._after->_transform );
+            outListTarget.push_back( edit._after->_transform );
     }
 
     void HousingLayout::serializeState( StateIO& io )
@@ -919,9 +919,9 @@ namespace sw
             return;
         const int32 savedLevel = _expansionLevel;
         _expansionLevel        = openLevel; // 칸 표 · 땅은 아직 열려 있던 단계다
-        if ( io.validate( savedLevel <= static_cast<int32>( _settings._expansions.size() ) && resizeGrid( savedLevel ) ) == false )
+        if ( io.validate( savedLevel <= static_cast<int32>( _settings._listExpansion.size() ) && resizeGrid( savedLevel ) ) == false )
             return;
-        for ( const HousingPlacement& placement : _placements )
+        for ( const HousingPlacement& placement : _listPlacement )
         {
             io.validate( placement._partID.empty() == false && placement._transform._yaw < MathUtil::kTwoPi ); // 열린 위 끝 · 빈 이름만 손으로
         }

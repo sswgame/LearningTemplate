@@ -24,8 +24,8 @@ namespace sw::test
         {
             ScopedLock<mutex> lock{ _mutex };
             (void)origin;
-            _openedList.push_back( handle );
-            _remoteList.push_back( remote );
+            _listOpened.push_back( handle );
+            _listRemote.push_back( remote );
         }
         void onStreamReceived( StreamConnectionHandle handle, const uint8* pData, int32 size ) override
         {
@@ -43,23 +43,23 @@ namespace sw::test
         {
             ScopedLock<mutex> lock{ _mutex };
             (void)handle;
-            _closedReasons.push_back( reason );
+            _listClosedReason.push_back( reason );
         }
 
         int32 getOpenedCount() const
         {
             ScopedLock<mutex> lock{ _mutex };
-            return static_cast<int32>( _openedList.size() );
+            return static_cast<int32>( _listOpened.size() );
         }
         StreamConnectionHandle getOpened( int32 index ) const
         {
             ScopedLock<mutex> lock{ _mutex };
-            return _openedList[static_cast<size_t>( index )];
+            return _listOpened[static_cast<size_t>( index )];
         }
         vector<NetAddress> copyRemoteList() const
         {
             ScopedLock<mutex> lock{ _mutex };
-            return _remoteList;
+            return _listRemote;
         }
         int32 getReceivedCount() const
         {
@@ -74,12 +74,12 @@ namespace sw::test
         int32 getClosedCount() const
         {
             ScopedLock<mutex> lock{ _mutex };
-            return static_cast<int32>( _closedReasons.size() );
+            return static_cast<int32>( _listClosedReason.size() );
         }
         StreamCloseReason getClosedReason( int32 index ) const
         {
             ScopedLock<mutex> lock{ _mutex };
-            return _closedReasons[static_cast<size_t>( index )];
+            return _listClosedReason[static_cast<size_t>( index )];
         }
         int32 getWritableCount() const
         {
@@ -89,9 +89,9 @@ namespace sw::test
 
     private:
         mutable mutex                  _mutex;
-        vector<StreamConnectionHandle> _openedList;
-        vector<NetAddress>             _remoteList;
-        vector<StreamCloseReason>      _closedReasons;
+        vector<StreamConnectionHandle> _listOpened;
+        vector<NetAddress>             _listRemote;
+        vector<StreamCloseReason>      _listClosedReason;
         vector<uint8>                  _receivedBytes;
         int32                          _writableCount{ 0 };
     };

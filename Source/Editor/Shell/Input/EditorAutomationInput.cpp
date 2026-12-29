@@ -79,14 +79,14 @@ namespace sw::editor
             uint8  _bValid{ SW_FALSE };
         };
 
-        vector<PendingEvent>                       _events;
-        unordered_map<string, EditorAutomationTag> _markMap; ///< 레이블 키 → 마지막 기록(테스트를 끌 때 비운다)
+        vector<PendingEvent>                       _listEvent;
+        unordered_map<string, EditorAutomationTag> _mapMark; ///< 레이블 키 → 마지막 기록(테스트를 끌 때 비운다)
         KeyboardTarget                             _keyboardTarget{};
         HitSample                                  _hitSample{};
         uint32                                     _keyboardTargetFrame{ 0 };       ///< `_keyboardTarget` 을 뜬 ImGui 프레임
         uint32                                     _keyboardTargetStableStart{ 0 }; ///< 지금 표본과 같은 값이 이어진 첫 프레임
         EditorLayoutStability                      _layoutStability{};              ///< 창 배치 서명(`sampleLayoutSignature`)의 프레임 표본과 기다림 번호(`isLayoutStableAfter`)
-        vector<WindowPlace>                        _windowPlaces;                   ///< 바로 앞 표본의 창마다 자리 해시(배치 서명의 재료) — 바뀐 창을 이름으로 알린다
+        vector<WindowPlace>                        _listWindowPlace;                ///< 바로 앞 표본의 창마다 자리 해시(배치 서명의 재료) — 바뀐 창을 이름으로 알린다
         string                                     _lastLayoutChange;               ///< 서명이 마지막으로 바뀐 까닭(창 이름 · 메인 뷰포트 · 팝업, `describeLastLayoutChange`)
         string                                     _scrollIntoViewKey;              ///< 다음에 기록할 때 잘려 있으면 그린 창을 스크롤해 보이게 할 레이블(`requestScrollIntoView`)
         float2                                     _heldMousePosition{};
@@ -145,7 +145,7 @@ namespace sw::editor
             {
                 State* pState = findState();
                 if ( pState != nullptr )
-                    pState->_events.push_back( std::move( event ) );
+                    pState->_listEvent.push_back( std::move( event ) );
             }
 
             /** @brief 레이블을 기록하는 중이면 상태를, 아니면(꺼짐 · 컨텍스트 없음 · 키 없음) nullptr 를 반환합니다. */
@@ -202,8 +202,8 @@ namespace sw::editor
             {
                 // 레이블은 패널마다 행마다 남겨 수천이 된다 — 키로 한 번 찾는다(목록을 훑으면 기록마다 두 번 다 훑었다).
                 string     key{ pKey };
-                const auto it        = state._markMap.find( key );
-                const bool bExisting = it != state._markMap.end();
+                const auto it        = state._mapMark.find( key );
+                const bool bExisting = it != state._mapMark.end();
                 // 목록이 항목마다 같은 이름을 적으면 그 프레임의 첫 항목이 남는다. 뒤 항목이 덮으면 표식이 프레임 안에서 자리를 옮겨
                 // 자리 잡기가 영영 시작되지 않고(isSamePlace 가 늘 거짓) 스크롤도 마지막 항목을 쫓았다(editor.catalog_curve_graph 의 곡선 미리보기).
                 if ( bExisting && it->second._frame == mark._frame )
@@ -217,7 +217,7 @@ namespace sw::editor
                 mark._stableStartFrame = mark._frame;
                 if ( bExisting == false )
                 {
-                    state._markMap.emplace( std::move( key ), mark );
+                    state._mapMark.emplace( std::move( key ), mark );
                     return;
                 }
                 const bool bContinued = it->second._frame + 1 >= mark._frame && isSamePlace( it->second, mark );
@@ -245,31 +245,31 @@ namespace sw::editor
 
             /**
              * @brief 보이는 창의 배치 서명입니다. 둘이 같으면 그 사이 어느 창도 움직이거나 크기가 바뀌거나 도킹이 바뀌지 않았다.
-             * @details 창마다의 자리 해시를 @p outPlaces 에 남긴다 — 서명이 바뀌면 앞 표본과 견주어 어느 창이 움직였는지 알린다(자리 잡기 시한 초과의 까닭).
+             * @details 창마다의 자리 해시를 @p outListPlace 에 남긴다 — 서명이 바뀌면 앞 표본과 견주어 어느 창이 움직였는지 알린다(자리 잡기 시한 초과의 까닭).
              */
-            static uint64 sampleLayoutSignature( vector<WindowPlace>& outPlaces )
+            static uint64 sampleLayoutSignature( vector<WindowPlace>& outListPlace )
             {
                 const ImGuiContext& context   = *ImGui::GetCurrentContext();
                 const ImVec2        mainSize  = ImGui::GetMainViewport()->Size;
                 uint64              signature = Hash::compute<HashAlgorithm::Local>( mainSize.x, mainSize.y, context.OpenPopupStack.Size );
-                outPlaces.clear();
+                outListPlace.clear();
                 for ( const ImGuiWindow* pWindow : context.Windows )
                 {
                     if ( pWindow->WasActive == false || pWindow->Hidden )
                         continue;
                     const uint64 place = Hash::compute<HashAlgorithm::Local>( pWindow->ID, pWindow->Pos.x, pWindow->Pos.y, pWindow->Size.x, pWindow->Size.y, pWindow->DockId, pWindow->ViewportId, pWindow->Collapsed );
-                    outPlaces.push_back( WindowPlace{ pWindow->ID, place } );
+                    outListPlace.push_back( WindowPlace{ pWindow->ID, place } );
                     signature = Hash::compute<HashAlgorithm::Local>( signature, place );
                 }
                 return signature;
             }
 
-            /** @brief 앞 표본(@p beforeList)에서 지금(@p afterList)으로 바뀐 첫 창의 이름입니다. 창이 그대로면 메인 뷰포트 크기 · 팝업 수가 바뀐 것이다. */
-            static string describeLayoutChange( const vector<WindowPlace>& beforeList, const vector<WindowPlace>& afterList )
+            /** @brief 앞 표본(@p listBefore)에서 지금(@p listAfter)으로 바뀐 첫 창의 이름입니다. 창이 그대로면 메인 뷰포트 크기 · 팝업 수가 바뀐 것이다. */
+            static string describeLayoutChange( const vector<WindowPlace>& listBefore, const vector<WindowPlace>& listAfter )
             {
-                for ( const WindowPlace& after : afterList )
+                for ( const WindowPlace& after : listAfter )
                 {
-                    const WindowPlace* pBefore = VectorUtil::findBy<&WindowPlace::_windowID>( beforeList, after._windowID );
+                    const WindowPlace* pBefore = VectorUtil::findBy<&WindowPlace::_windowID>( listBefore, after._windowID );
                     if ( pBefore != nullptr && pBefore->_hash == after._hash )
                         continue;
                     const ImGuiWindow*                       pWindow = ImGui::FindWindowByID( after._windowID );
@@ -277,9 +277,9 @@ namespace sw::editor
                     changeBuilder.appendFormat( "%#%#", pWindow != nullptr ? pWindow->Name : "?", pBefore == nullptr ? " appeared" : " moved or resized" );
                     return changeBuilder.toString();
                 }
-                for ( const WindowPlace& before : beforeList )
+                for ( const WindowPlace& before : listBefore )
                 {
-                    if ( VectorUtil::findBy<&WindowPlace::_windowID>( afterList, before._windowID ) != nullptr )
+                    if ( VectorUtil::findBy<&WindowPlace::_windowID>( listAfter, before._windowID ) != nullptr )
                         continue;
                     const ImGuiWindow*                       pWindow = ImGui::FindWindowByID( before._windowID );
                     StringBuilder<constant::buffer::kMax256> changeBuilder;
@@ -359,11 +359,11 @@ namespace sw::editor
             }
 
             /** @brief 큐 앞에서 다음 프레임 경계(`FrameBreak`)까지를 ImGuiIO 에 넣고 큐에서 뺍니다. 경계 뒤의 이벤트는 남아 다음 프레임에 들어간다. */
-            static void deliverUntilFrameBreak( vector<PendingEvent>& events )
+            static void deliverUntilFrameBreak( vector<PendingEvent>& listEvent )
             {
                 ImGuiIO& io            = ImGui::GetIO();
                 size_t   consumedCount = 0;
-                for ( const PendingEvent& event : events )
+                for ( const PendingEvent& event : listEvent )
                 {
                     ++consumedCount;
                     if ( event._type == EventType::FrameBreak )
@@ -410,7 +410,7 @@ namespace sw::editor
                         }
                     }
                 }
-                events.erase( events.begin(), events.begin() + static_cast<ptrdiff_t>( consumedCount ) );
+                listEvent.erase( listEvent.begin(), listEvent.begin() + static_cast<ptrdiff_t>( consumedCount ) );
             }
         };
     } // namespace
@@ -461,8 +461,8 @@ namespace sw::editor
         if ( pState == nullptr )
             return false;
         const uint32 frame = static_cast<uint32>( ImGui::GetFrameCount() );
-        const auto   it    = ContainerUtil::find( pState->_markMap, key );
-        if ( it == pState->_markMap.end() || it->second._frame + 1 < frame )
+        const auto   it    = ContainerUtil::find( pState->_mapMark, key );
+        if ( it == pState->_mapMark.end() || it->second._frame + 1 < frame )
             return false;
         outMark = it->second;
         return true;
@@ -476,8 +476,8 @@ namespace sw::editor
         pState->_bEnabled = bEnabled;
         if ( bEnabled == false )
         {
-            pState->_markMap.clear();
-            pState->_events.clear();
+            pState->_mapMark.clear();
+            pState->_listEvent.clear();
             pState->_bHoldMouse = false;
             pState->_bHovered   = false;
         }
@@ -517,10 +517,10 @@ namespace sw::editor
         EditorAutomationInputInternal::push( std::move( event ) );
     }
 
-    void EditorAutomationInput::dropFiles( const vector<string>& paths, const float2& screenPosition )
+    void EditorAutomationInput::dropFiles( const vector<string>& listPath, const float2& screenPosition )
     {
         EditorFileDrop::postAtScreenPosition( WindowFileDropPhase::Enter, vector<string>{}, screenPosition );
-        EditorFileDrop::postAtScreenPosition( WindowFileDropPhase::Drop, paths, screenPosition );
+        EditorFileDrop::postAtScreenPosition( WindowFileDropPhase::Drop, listPath, screenPosition );
     }
 
     void EditorAutomationInput::scrollMouseWheel( float32 notches )
@@ -570,12 +570,12 @@ namespace sw::editor
             const utf8* _pName;
             int32       _key;
         };
-        constexpr ModifierName kModifiers[] = {
+        constexpr ModifierName kArrModifier[] = {
             { "Ctrl",  ImGuiKey_LeftCtrl},
             {"Shift", ImGuiKey_LeftShift},
             {  "Alt",   ImGuiKey_LeftAlt},
         };
-        for ( const ModifierName& modifier : kModifiers )
+        for ( const ModifierName& modifier : kArrModifier )
         {
             if ( name == modifier._pName )
             {
@@ -658,7 +658,7 @@ namespace sw::editor
     bool EditorAutomationInput::hasPendingEvents()
     {
         const EditorAutomationInputInternal::State* pState = EditorAutomationInputInternal::findState();
-        return pState != nullptr && pState->_events.empty() == false;
+        return pState != nullptr && pState->_listEvent.empty() == false;
     }
 
     bool EditorAutomationInput::isKeyboardTargetStable()
@@ -707,8 +707,8 @@ namespace sw::editor
         EditorAutomationInputInternal::State* pState = EditorAutomationInputInternal::findState();
         if ( pState == nullptr )
             return;
-        EditorAutomationInputInternal::State&                state  = *pState;
-        vector<EditorAutomationInputInternal::PendingEvent>& events = state._events;
+        EditorAutomationInputInternal::State&                state     = *pState;
+        vector<EditorAutomationInputInternal::PendingEvent>& listEvent = state._listEvent;
         if ( state._bEnabled )
         {
             // 바로 앞 프레임의 포인터 자리와 그 점의 최상위 창이다(그 프레임의 NewFrame 이 같은 포인터로 정했다) — 이번 입력을 넣기 전에 뜬다.
@@ -732,11 +732,11 @@ namespace sw::editor
             if ( state._heldMouseViewportID != 0 )
                 io.AddMouseViewportEvent( static_cast<ImGuiID>( state._heldMouseViewportID ) );
         }
-        if ( events.empty() == false )
-            EditorAutomationInputInternal::deliverUntilFrameBreak( events );
+        if ( listEvent.empty() == false )
+            EditorAutomationInputInternal::deliverUntilFrameBreak( listEvent );
         // 이번에 여는 프레임에 지금 기다림 번호를 찍는다 — 큐가 비었을 때만이다(`EditorLayoutStability::openFrame`). 그 배치는 프레임을 닫은 뒤에 뜬다(`sampleClosedFrame`).
         if ( state._bEnabled )
-            state._layoutStability.openFrame( events.empty() );
+            state._layoutStability.openFrame( listEvent.empty() );
     }
 
     void EditorAutomationInput::sampleClosedFrame()
@@ -754,11 +754,11 @@ namespace sw::editor
         pState->_keyboardTarget      = target;
         pState->_keyboardTargetFrame = frame;
 
-        vector<EditorAutomationInputInternal::WindowPlace> places;
-        const uint64                                       signature = EditorAutomationInputInternal::sampleLayoutSignature( places );
+        vector<EditorAutomationInputInternal::WindowPlace> listPlace;
+        const uint64                                       signature = EditorAutomationInputInternal::sampleLayoutSignature( listPlace );
         if ( pState->_layoutStability.closeFrame( frame, signature ) )
-            pState->_lastLayoutChange = EditorAutomationInputInternal::describeLayoutChange( pState->_windowPlaces, places );
-        pState->_windowPlaces = std::move( places );
+            pState->_lastLayoutChange = EditorAutomationInputInternal::describeLayoutChange( pState->_listWindowPlace, listPlace );
+        pState->_listWindowPlace = std::move( listPlace );
     }
 } // namespace sw::editor
 

@@ -172,12 +172,12 @@ namespace sw
         _pBorrowed = nullptr;
     }
 
-    void Archive::writeData( vector<uint8>& outDestinations ) const
+    void Archive::writeData( vector<uint8>& outListDestination ) const
     {
         const uint8* pData = getData();
-        outDestinations.clear();
+        outListDestination.clear();
         if ( pData != nullptr )
-            outDestinations.insert( outDestinations.end(), pData, pData + _dataSize );
+            outListDestination.insert( outListDestination.end(), pData, pData + _dataSize );
     }
 
     vector<uint8> Archive::releaseBytes()

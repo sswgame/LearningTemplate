@@ -113,7 +113,7 @@ namespace sw
         const AreaGraph& getGraph() const { return _graph; }
         /** @brief 빌린 플래그를 반환합니다. */
         const GameFlags&              getFlags() const { return *_pFlags; }
-        const vector<ScavengerScrap>& getGroundScrap() const { return _groundScraps; }
+        const vector<ScavengerScrap>& getGroundScrap() const { return _listGroundScrap; }
         const ScavengerScrap*         findGroundScrap( uint32 uid ) const;
         /** @brief 바닥 고철 가치의 합을 반환합니다(시신은 제외합니다). */
         int32 computeGroundValue() const;
@@ -141,9 +141,9 @@ namespace sw
         PROPERTY( Transient )
         AreaGraph _graph; ///< 싣지 않고 읽은 뒤 위성 · 시드로 다시 만든다(`rebuildLayoutAfterRead`)
         PROPERTY( Transient )
-        vector<LockedDoor> _lockedDoors{};
+        vector<LockedDoor> _listLockedDoor{};
         PROPERTY( RuntimeState )
-        vector<ScavengerScrap> _groundScraps{};
+        vector<ScavengerScrap> _listGroundScrap{};
         PROPERTY( RuntimeState )
         hashed_string           _layoutMoonID{}; ///< 그래프를 만든 위성이다(비어 있으면 만든 적이 없다. `clear` 뒤에도 그래프와 함께 남는다)
         GameFlags*              _pFlags;         ///< 빌린 플래그(생성 때 정해져 늘 있다)

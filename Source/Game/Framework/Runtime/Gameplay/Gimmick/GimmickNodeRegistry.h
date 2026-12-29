@@ -135,7 +135,7 @@ namespace sw
         bool                  _bPulse{ false };         ///< 출력이 켜진 스텝마다 한 번씩 도는 펄스 작동기(`recordPulse`). 아니면 틱의 마지막 값만 적용한다
         TargetNeed            _targetNeed{ TargetNeed::Nothing };
         BindFunction          _pBind{ nullptr };           ///< 노드를 묶을 때 한 번 부른다(대상이 없으면 nullptr 을 받는다). false 면 그 노드를 묶지 않는다
-        OffTickSampleFunction _pSampleOffTick{ nullptr };  ///< 틱 밖에서 받아 두는 값(`_plateWeights`). 남의 컴포넌트를 읽어 틱의 스텝이 바로 부를 수 없는 것
+        OffTickSampleFunction _pSampleOffTick{ nullptr };  ///< 틱 밖에서 받아 두는 값(`_listPlateWeight`). 남의 컴포넌트를 읽어 틱의 스텝이 바로 부를 수 없는 것
         ReadFunction          _pRead{ nullptr };           ///< 트리거: 스텝마다 대상에서 읽어 회로에 넣는다
         ApplyFunction         _pApply{ nullptr };          ///< 액추에이터: 회로 값을 대상에 적용한다
         const utf8*           _pWorldFlagParam{ nullptr }; ///< 출력 0 을 월드 플래그에 쓰는 종류의 플래그 매개변수 이름(`GimmickFlagBinding::collect`)
@@ -152,9 +152,9 @@ namespace sw
         using StateRangeFunction = bool ( * )( const int32* pIntState );
 
         hashed_string            _name{};
-        vector<hashed_string>    _inputs{};  ///< 입력 포트 이름(포트 번호는 인덱스와 같음, 최대 32)
-        vector<hashed_string>    _outputs{}; ///< 출력 포트 이름(포트 번호는 인덱스와 같음, 최대 32)
-        vector<GimmickParamInfo> _params{};
+        vector<hashed_string>    _listInput{};  ///< 입력 포트 이름(포트 번호는 인덱스와 같음, 최대 32)
+        vector<hashed_string>    _listOutput{}; ///< 출력 포트 이름(포트 번호는 인덱스와 같음, 최대 32)
+        vector<GimmickParamInfo> _listParam{};
         InitializeFunction       _pInitialize{ nullptr }; ///< 처음 상태를 매개변수로 채운다. 매개변수가 틀렸으면 `_pError` 에 이유를 적고 false 를 반환한다
         StepFunction             _pStep{ nullptr };
         /**

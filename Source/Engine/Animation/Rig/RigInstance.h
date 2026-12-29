@@ -80,12 +80,12 @@ namespace sw
         const SharedAssetRef<RigAsset>& getAsset() const { return _asset; }
 
         // --- 대상 ---
-        uint32              getTargetCount() const { return static_cast<uint32>( _targetDefs.size() ); }
-        const RigTargetDef& getTargetDef( uint32 targetIndex ) const { return _targetDefs[targetIndex]; }
+        uint32              getTargetCount() const { return static_cast<uint32>( _listTargetDef.size() ); }
+        const RigTargetDef& getTargetDef( uint32 targetIndex ) const { return _listTargetDef[targetIndex]; }
         /** @brief 이름의 대상 번호입니다. 없으면 없음입니다. */
         optional<uint32> findTargetIndex( const hashed_string& name ) const;
         /** @brief 호스트가 값을 넣어야 하는 대상인지 반환합니다(다른 유닛, 오브젝트, 다른 유닛의 해석된 소켓). */
-        bool isTargetExternal( uint32 targetIndex ) const { return _targetAnchors[targetIndex]._type == TargetAnchorType::External; }
+        bool isTargetExternal( uint32 targetIndex ) const { return _listTargetAnchor[targetIndex]._type == TargetAnchorType::External; }
         /** @brief 바깥 대상의 이번 프레임 값을 넣습니다(평가 전). */
         void setExternalTarget( uint32 targetIndex, const RigTargetValue& value );
         /**
@@ -121,9 +121,9 @@ namespace sw
         bool canWritePose() const;
 
         // --- 노드 ---
-        uint32         getNodeCount() const { return static_cast<uint32>( _nodes.size() ); }
-        RigNode&       getNode( uint32 nodeIndex ) { return *_nodes[nodeIndex]; }
-        const RigNode& getNode( uint32 nodeIndex ) const { return *_nodes[nodeIndex]; }
+        uint32         getNodeCount() const { return static_cast<uint32>( _listNode.size() ); }
+        RigNode&       getNode( uint32 nodeIndex ) { return *_listNode[nodeIndex]; }
+        const RigNode& getNode( uint32 nodeIndex ) const { return *_listNode[nodeIndex]; }
         /** @brief 이름의 노드입니다. 없으면 nullptr 입니다. */
         RigNode* findNode( const hashed_string& name ) const;
         /** @brief 노드의 조절 값을 정합니다(부모 바꾸기의 활성 부모 등). 노드나 조절이 없으면 false 를 반환합니다. */
@@ -133,12 +133,12 @@ namespace sw
 
         // --- 출력 ---
         /** @brief 포즈 구동이 낸 모프 가중치입니다(평가마다 다시 씁니다). */
-        const vector<RigNamedWeight>& getMorphWeights() const { return _morphWeights; }
+        const vector<RigNamedWeight>& getMorphWeights() const { return _listMorphWeight; }
         /** @brief 모프 가중치를 더합니다(노드가 평가 중에 부릅니다). */
         void addMorphWeight( const hashed_string& name, float32 weight );
         /** @brief 공유 스프링 충돌체입니다(물리 에셋이나 호스트 데이터). `use_shared_colliders` 인 스프링 노드가 씁니다. */
-        void                             setSharedColliders( const vector<RigSpringCollider>& colliders ) { _sharedColliders = colliders; }
-        const vector<RigSpringCollider>& getSharedColliders() const { return _sharedColliders; }
+        void                             setSharedColliders( const vector<RigSpringCollider>& listCollider ) { _listSharedCollider = listCollider; }
+        const vector<RigSpringCollider>& getSharedColliders() const { return _listSharedCollider; }
         /** @brief 풀이 공간(2D 면 평면)입니다. */
         const RigSolveSpace& getSolveSpace() const { return _space; }
         /**
@@ -156,15 +156,15 @@ namespace sw
          */
         void prepare( const RigPrepareContext& context );
         /** @brief 노드의 LOD 가중치(마지막 `prepare` 기준, 0 이면 LOD 로 꺼짐)입니다. `computeNodeWeight` 가 이미 곱한다. */
-        float32 getNodeLODWeight( uint32 nodeIndex ) const { return _nodeLODFades[nodeIndex]._weight; }
+        float32 getNodeLODWeight( uint32 nodeIndex ) const { return _listNodeLODFade[nodeIndex]._weight; }
         /** @brief 노드를 순서대로 평가해 @p inoutLocalPose 를 고칩니다(워커). */
-        void evaluate( Pose& inoutLocalPose, const vector<int32>& parents, const float4x4& worldFromModel );
+        void evaluate( Pose& inoutLocalPose, const vector<int32>& listParent, const float4x4& worldFromModel );
         /** @brief 노드 상태를 모두 버립니다(순간이동이나 다시 켤 때). */
         void reset();
         /** @brief 노드가 월드 자리로 든 시뮬레이션 상태를 옮깁니다(월드 원점 이동). */
         void applyWorldOffset( const float3& delta );
-        /** @brief 묶은 자기 유닛 본(대상 본과 노드가 쓰는 본)을 @p inoutBones 에 덧붙입니다. 본 LOD 가 이 본을 핵심 본으로 지킵니다. */
-        void collectBoundBones( vector<uint32>& inoutBones ) const;
+        /** @brief 묶은 자기 유닛 본(대상 본과 노드가 쓰는 본)을 @p inoutListBone 에 덧붙입니다. 본 LOD 가 이 본을 핵심 본으로 지킵니다. */
+        void collectBoundBones( vector<uint32>& inoutListBone ) const;
 
     private:
         /** @brief 대상이 무엇에 붙는지입니다. 본 번호는 `Bone` 일 때만 뜻이 있다(예전에는 한 int 칸에 -1 · -2 를 섞었다). */
@@ -200,18 +200,18 @@ namespace sw
 
     private:
         SharedAssetRef<RigAsset>    _asset;
-        vector<RigTargetDef>        _targetDefs;
-        vector<RigTargetValue>      _targetValues;
-        vector<TargetAnchor>        _targetAnchors; ///< 대상마다 붙는 곳(바깥 · 모델 원점 · 자기 유닛 본)이다.
-        vector<BoneTransform>       _targetOffsets; ///< 자기 유닛 대상의 본 기준 오프셋이다(소켓 로컬이나 데이터 오프셋).
-        vector<ContactState>        _contacts;      ///< 대상마다 접촉 상태다(`RigTargetType::Trace` 인 칸만 쓴다).
-        vector<unique_ptr<RigNode>> _nodes;
-        vector<vector<uint32>>      _nodeWrittenBones;
-        vector<AnimationLODFade>    _nodeLODFades; ///< 노드마다 LOD 가중치다(`_nodes` 와 인덱스가 같다).
-        vector<RigNamedWeight>      _slotWeights;  ///< 시퀀서가 정한 슬롯 가중치(없는 슬롯은 1 — `getSlotWeight`)
-        vector<RigNamedWeight>      _morphWeights;
-        vector<RigSpringCollider>   _sharedColliders;
-        vector<BoneTransform>       _blendScratchList;
+        vector<RigTargetDef>        _listTargetDef;
+        vector<RigTargetValue>      _listTargetValue;
+        vector<TargetAnchor>        _listTargetAnchor; ///< 대상마다 붙는 곳(바깥 · 모델 원점 · 자기 유닛 본)이다.
+        vector<BoneTransform>       _listTargetOffset; ///< 자기 유닛 대상의 본 기준 오프셋이다(소켓 로컬이나 데이터 오프셋).
+        vector<ContactState>        _listContact;      ///< 대상마다 접촉 상태다(`RigTargetType::Trace` 인 칸만 쓴다).
+        vector<unique_ptr<RigNode>> _listNode;
+        vector<vector<uint32>>      _listNodeWrittenBone;
+        vector<AnimationLODFade>    _listNodeLODFade; ///< 노드마다 LOD 가중치다(`_listNode` 와 인덱스가 같다).
+        vector<RigNamedWeight>      _listSlotWeight;  ///< 시퀀서가 정한 슬롯 가중치(없는 슬롯은 1 — `getSlotWeight`)
+        vector<RigNamedWeight>      _listMorphWeight;
+        vector<RigSpringCollider>   _listSharedCollider;
+        vector<BoneTransform>       _listBlendScratch;
         RigPoseBuffer               _pose;
         RigCharacterInput           _bodyInput; ///< 외형이 넣는 몸 입력(`getBodyInput`)
         RigSolveSpace               _space;

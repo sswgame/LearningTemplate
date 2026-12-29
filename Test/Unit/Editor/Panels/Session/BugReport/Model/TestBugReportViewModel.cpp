@@ -40,20 +40,20 @@ SW_TEST_CASE( BugReportViewModelTest, RowsAreNewestFirst )
     BugReportViewModel model{ root };
     BugReportViewState state;
     model.gather( state );
-    SW_REQUIRE_EQUAL( size_t{ 3 }, state._rows.size() );
-    SW_EXPECT_EQUAL( string( "20260301-090000" ), state._rows[0]._name );
-    SW_EXPECT_EQUAL( string( "new" ), state._rows[0]._note );
-    SW_EXPECT_EQUAL( string( "20260201-120000" ), state._rows[1]._name );
-    SW_EXPECT_TRUE( state._rows[1]._note.empty() );
-    SW_EXPECT_EQUAL( string( "old" ), state._rows[2]._note );
+    SW_REQUIRE_EQUAL( size_t{ 3 }, state._listRow.size() );
+    SW_EXPECT_EQUAL( string( "20260301-090000" ), state._listRow[0]._name );
+    SW_EXPECT_EQUAL( string( "new" ), state._listRow[0]._note );
+    SW_EXPECT_EQUAL( string( "20260201-120000" ), state._listRow[1]._name );
+    SW_EXPECT_TRUE( state._listRow[1]._note.empty() );
+    SW_EXPECT_EQUAL( string( "old" ), state._listRow[2]._note );
 
     BugReportViewModelTestUtil::writeReport( root, "20260401-080000", "later" );
     model.gather( state );
-    SW_EXPECT_EQUAL( size_t{ 3 }, state._rows.size() ); // 다시 읽으라고 하기 전이다
+    SW_EXPECT_EQUAL( size_t{ 3 }, state._listRow.size() ); // 다시 읽으라고 하기 전이다
     model.requestRefresh();
     model.gather( state );
-    SW_REQUIRE_EQUAL( size_t{ 4 }, state._rows.size() );
-    SW_EXPECT_EQUAL( string( "later" ), state._rows[0]._note );
+    SW_REQUIRE_EQUAL( size_t{ 4 }, state._listRow.size() );
+    SW_EXPECT_EQUAL( string( "later" ), state._listRow[0]._note );
 }
 
 /** @brief [BugReportViewModelTest] 아직 한 번도 모으지 않은 루트(폴더 없음)는 빈 목록이다 */
@@ -63,9 +63,9 @@ SW_TEST_CASE( BugReportViewModelTest, EmptyRootHasNoRows )
     SW_REQUIRE_TRUE( FileUtil::ensureFolderExists( root ).has_value() );
     BugReportViewModel model{ root };
     BugReportViewState state;
-    state._rows.emplace_back(); // 지난 값은 비운다
+    state._listRow.emplace_back(); // 지난 값은 비운다
     model.gather( state );
-    SW_EXPECT_TRUE( state._rows.empty() );
+    SW_EXPECT_TRUE( state._listRow.empty() );
 }
 
 /** @brief [BugReportViewModelTest] 다시 읽으라고 하면 모으기 세대가 올라 패널이 건너뛰지 않고, 그 전에는 같다 */

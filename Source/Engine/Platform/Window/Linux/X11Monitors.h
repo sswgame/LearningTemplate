@@ -36,10 +36,10 @@ namespace sw
         [[nodiscard]] bool consumeEvent( void* pEvent, bool& bOutChanged ) const;
 
         /**
-         * @brief 모니터를 @p outMonitors 에 담습니다(주 모니터가 0 번, 서버 왕복이 있다). 머리말대로 RandR 이 없으면 X screen 하나입니다.
+         * @brief 모니터를 @p outListMonitor 에 담습니다(주 모니터가 0 번, 서버 왕복이 있다). 머리말대로 RandR 이 없으면 X screen 하나입니다.
          * @param contentScale 모니터마다 적는 배율입니다. X 서버에는 데스크톱에 하나(`Xft.dpi`)뿐이다(`X11Window::getContentScale`).
          */
-        void read( float32 contentScale, vector<WindowMonitor>& outMonitors ) const;
+        void read( float32 contentScale, vector<WindowMonitor>& outListMonitor ) const;
 
     private:
         void*  _pDisplay;     ///< `Display*`

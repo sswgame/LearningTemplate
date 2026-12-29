@@ -71,8 +71,8 @@ namespace sw
         , _pLawCatalog{}
         , _pLaw{}
         , _respawn{}
-        , _witnesses{}
-        , _questEvents{}
+        , _listWitness{}
+        , _listQuestEvent{}
         , _hudViewModel{}
     {
     }
@@ -82,14 +82,14 @@ namespace sw
     const HarborMissionType* HarborRunnerGameModeComponent::findMissionType( const hashed_string& type )
     {
         // 목표 종류의 표다. 새 종류는 여기 한 줄이고, 걸기 · 판정 함수가 그 종류의 구현이다. 판정이 없는 종류는 일지가 스스로 센다.
-        static constexpr HarborMissionType kTypes[] = {
+        static constexpr HarborMissionType kArrType[] = {
             { "Drive", &HarborRunnerGameModeComponent::armArrival, &HarborRunnerGameModeComponent::evaluateDrive},
             { "Reach", &HarborRunnerGameModeComponent::armArrival, &HarborRunnerGameModeComponent::evaluateReach},
             {  "Tail",    &HarborRunnerGameModeComponent::armTail,  &HarborRunnerGameModeComponent::evaluateTail},
             { "Evade",   &HarborRunnerGameModeComponent::armEvade, &HarborRunnerGameModeComponent::evaluateEvade},
             {"Defeat",  &HarborRunnerGameModeComponent::armDefeat,                                       nullptr},
         };
-        for ( const HarborMissionType& row : kTypes )
+        for ( const HarborMissionType& row : kArrType )
         {
             if ( hashed_string::isSameNameText( type.view(), row._pType ) )
                 return &row;
@@ -149,7 +149,7 @@ namespace sw
         retry._type    = RespawnPolicyType::LastCheckpoint;
         retry._maxUses = _retryLimit;
         RespawnRules rules;
-        rules._policies.push_back( retry );
+        rules._listPolicy.push_back( retry );
         rules._delay = _retryDelay;
         return rules;
     }
@@ -232,8 +232,8 @@ namespace sw
     void HarborRunnerGameModeComponent::payRewards( QuestLog& log )
     {
         WalletComponent* const pWallet = findOnPlayerState<WalletComponent>();
-        log.pollEvents( _questEvents );
-        for ( const QuestEvent& event : _questEvents )
+        log.pollEvents( _listQuestEvent );
+        for ( const QuestEvent& event : _listQuestEvent )
         {
             const bool bRewarded = event._type == QuestEvent::Type::StageEntered && event._pReward != nullptr;
             if ( bRewarded == false || pWallet == nullptr )
@@ -255,7 +255,7 @@ namespace sw
         if ( bTraffic == false || pSeat->getOwner().getHandle() == _stolenCar )
             return;
         _stolenCar = pSeat->getOwner().getHandle();
-        (void)_pLaw->reportCrime( _stolenCarCrime, _lawRegion ); // 범죄 · 지역은 판을 열 때 봤다. 0 은 그 지역이 눈감는 범죄다(`_ignoredCrimes`)
+        (void)_pLaw->reportCrime( _stolenCarCrime, _lawRegion ); // 범죄 · 지역은 판을 열 때 봤다. 0 은 그 지역이 눈감는 범죄다(`_listIgnoredCrime`)
     }
 
     void HarborRunnerGameModeComponent::updateLaw( const HarborRunnerSenses& senses, GameSeconds frameTime )
@@ -263,8 +263,8 @@ namespace sw
         GameObjectManager* const pManager = findMutableManager();
         if ( pManager == nullptr )
             return;
-        LawWitnessComponent::collect( *pManager, _witnesses );
-        _pLaw->updateSeenByLaw( _lawRegion, senses._position, _witnesses, LawPerceptionSight{ AIPerceptionSettings{}, nullptr } );
+        LawWitnessComponent::collect( *pManager, _listWitness );
+        _pLaw->updateSeenByLaw( _lawRegion, senses._position, _listWitness, LawPerceptionSight{ AIPerceptionSettings{}, nullptr } );
         _pLaw->update( frameTime );
         // 수배가 풀리거나 지워지면 추적 단계가 없다 — 0 명을 보내 초소가 모두 거두게 한다.
         const LawPursuitDef* const pPursuit    = _pLaw->findPursuit( _lawRegion );
@@ -280,7 +280,7 @@ namespace sw
     {
         // 이번 걸음의 목격 후보(`updateLaw`)만 본다. 초소에 돌아가 꺼진 추적자는 후보에 없다.
         optional<float32> nearest;
-        for ( const LawWitness& witness : _witnesses )
+        for ( const LawWitness& witness : _listWitness )
         {
             if ( witness._bLawman == SW_FALSE )
                 continue;
@@ -322,9 +322,9 @@ namespace sw
         _activeQuest                 = hashed_string{};
         if ( pEnded == nullptr )
             return;
-        for ( const QuestStep& stage : pEnded->_stages )
+        for ( const QuestStep& stage : pEnded->_listStage )
         {
-            for ( const QuestObjective& objective : stage._objectives )
+            for ( const QuestObjective& objective : stage._listObjective )
             {
                 if ( objective._tag.isValid() )
                     (void)setFoesActive( objective._tag, false ); // 찾은 수는 걸 때만 본다
@@ -401,7 +401,7 @@ namespace sw
             armStage( log, *pStage, senses );
             return; // 건 걸음에는 판정하지 않는다 — 걸기가 바꾼 법 · 걷는 이는 다음 걸음에 보인다
         }
-        for ( const QuestObjective& objective : pStage->_objectives )
+        for ( const QuestObjective& objective : pStage->_listObjective )
         {
             const HarborMissionType* const pType   = findMissionType( objective._type );
             const bool                     bJudged = pType != nullptr && pType->_evaluate != nullptr;
@@ -428,7 +428,7 @@ namespace sw
         checkpoint._order     = static_cast<int32>( _checkpoints.getActivated().size() );
         checkpoint._bReusable = true;
         (void)_checkpoints.activate( checkpoint, senses._absolutePosition, senses._yaw ); // 다시 걸 때의 `AlreadyCurrent` 도 정상이다
-        for ( const QuestObjective& objective : stage._objectives )
+        for ( const QuestObjective& objective : stage._listObjective )
         {
             const HarborMissionType* const pType = findMissionType( objective._type );
             if ( pType == nullptr || ( this->*pType->_arm )( objective ) )
@@ -530,9 +530,9 @@ namespace sw
             return 0;
         TagContainer required;
         required.addTag( tag );
-        vector<GameObject*> foes; // 색인은 꺼진 오브젝트도 돌려준다
-        pManager->getTagIndex().findObjectsWithTags( required, foes );
-        for ( GameObject* const pFoe : foes )
+        vector<GameObject*> listFoe; // 색인은 꺼진 오브젝트도 돌려준다
+        pManager->getTagIndex().findObjectsWithTags( required, listFoe );
+        for ( GameObject* const pFoe : listFoe )
         {
             AbilitySystemComponent* const pHealth = pFoe->getComponent<AbilitySystemComponent>();
             if ( bActive && pHealth != nullptr )
@@ -540,7 +540,7 @@ namespace sw
             if ( bActive || TargetFilter::isSelectable( *pFoe ) )
                 pFoe->setActive( bActive );
         }
-        return static_cast<int32>( foes.size() );
+        return static_cast<int32>( listFoe.size() );
     }
 
     HarborMissionResult HarborRunnerGameModeComponent::evaluateDrive( const QuestObjective& objective, const HarborRunnerSenses& senses, GameSeconds /*frameTime*/ )

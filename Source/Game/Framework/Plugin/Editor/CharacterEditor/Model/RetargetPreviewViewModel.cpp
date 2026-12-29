@@ -18,14 +18,14 @@ namespace sw::editor
         struct RetargetPreviewViewModelInternal
         {
             /** @brief 자세의 모델 공간 본 위치를 스켈레톤 순서로 모읍니다. */
-            static void computeBonePositions( const Skeleton& skeleton, const Pose& pose, vector<float3>& outPositions )
+            static void computeBonePositions( const Skeleton& skeleton, const Pose& pose, vector<float3>& outListPosition )
             {
-                vector<float4x4> models;
-                pose.computeModelSpace( skeleton.getParentIndices(), models );
-                outPositions.clear();
-                for ( const float4x4& model : models )
+                vector<float4x4> listModel;
+                pose.computeModelSpace( skeleton.getParentIndices(), listModel );
+                outListPosition.clear();
+                for ( const float4x4& model : listModel )
                 {
-                    outPositions.push_back( model.getTranslation() );
+                    outListPosition.push_back( model.getTranslation() );
                 }
             }
 
@@ -47,9 +47,9 @@ namespace sw::editor
         , _target{}
         , _sourcePath{}
         , _targetPath{}
-        , _sourcePositions{}
-        , _targetReferencePositions{}
-        , _targetPosePositions{}
+        , _listSourcePosition{}
+        , _listTargetReferencePosition{}
+        , _listTargetPosePosition{}
         , _bSourceReady{ SW_FALSE }
         , _bTargetReady{ SW_FALSE }
         , _bFramePending{ SW_FALSE }
@@ -86,24 +86,24 @@ namespace sw::editor
     void RetargetPreviewViewModel::rebuildPoses( const RetargetProfile& profile )
     {
         using Internal = RetargetPreviewViewModelInternal;
-        _sourcePositions.clear();
-        _targetReferencePositions.clear();
-        _targetPosePositions.clear();
+        _listSourcePosition.clear();
+        _listTargetReferencePosition.clear();
+        _listTargetPosePosition.clear();
         if ( isSourceReady() )
         {
             Pose sourcePose;
             sourcePose.setToReference( _source );
-            Internal::computeBonePositions( _source, sourcePose, _sourcePositions );
+            Internal::computeBonePositions( _source, sourcePose, _listSourcePosition );
         }
         if ( isTargetReady() == false )
             return;
         Pose targetPose;
         targetPose.setToReference( _target );
-        Internal::computeBonePositions( _target, targetPose, _targetReferencePositions );
+        Internal::computeBonePositions( _target, targetPose, _listTargetReferencePosition );
         // 리타기터와 같은 길로 리타깃 포즈를 얹는다.
         if ( Internal::canApplyTargetPose( profile, _target ) && PoseRetargeter::applyTargetPose( profile, _target, targetPose ) == false )
             targetPose.setToReference( _target );
-        Internal::computeBonePositions( _target, targetPose, _targetPosePositions );
+        Internal::computeBonePositions( _target, targetPose, _listTargetPosePosition );
     }
 
     bool RetargetPreviewViewModel::hasSourceBone( const hashed_string& name ) const
@@ -126,7 +126,7 @@ namespace sw::editor
     bool RetargetPreviewViewModel::tryGetFrameSphere( float3& outCenter, float32& outRadius ) const
     {
         AABB bounds = AABB::empty();
-        for ( const vector<float3>* pList : { &_sourcePositions, &_targetReferencePositions, &_targetPosePositions } )
+        for ( const vector<float3>* pList : { &_listSourcePosition, &_listTargetReferencePosition, &_listTargetPosePosition } )
         {
             for ( const float3& position : *pList )
             {

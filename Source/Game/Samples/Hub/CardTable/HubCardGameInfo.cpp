@@ -50,12 +50,12 @@ namespace sw
             {
                 CardAction chosen;
                 chosen._type = static_cast<uint8>( SheddingCardActionType::Draw );
-                if ( bAlternate == false && view._playableCardIDs.empty() == false )
+                if ( bAlternate == false && view._listPlayableCardID.empty() == false )
                 {
                     chosen._type     = static_cast<uint8>( SheddingCardActionType::Play );
-                    chosen._cardID   = view._playableCardIDs.front();
+                    chosen._cardID   = view._listPlayableCardID.front();
                     chosen._targetID = static_cast<uint16>( SheddingCardColor::Red );
-                    chosen._amount   = view._handCardIDs.size() == 2 ? 1 : 0; // 한 장을 남기면 선언한다
+                    chosen._amount   = view._listHandCardID.size() == 2 ? 1 : 0; // 한 장을 남기면 선언한다
                 }
                 return chosen;
             }
@@ -66,14 +66,14 @@ namespace sw
                 outView._gameType = HubCardGameType::Shedding;
                 for ( const Card& card : game.getHand( seat ).getCards() )
                 {
-                    outView._handCardIDs.push_back( card._id );
+                    outView._listHandCardID.push_back( card._id );
                     CardAction play;
                     play._type             = static_cast<uint8>( SheddingCardActionType::Play );
                     play._cardID           = card._id;
                     play._targetID         = static_cast<uint16>( SheddingCardColor::Red );
                     SheddingCardGame trial = game;
                     if ( trial.applyAction( seat, play ) )
-                        outView._playableCardIDs.push_back( card._id );
+                        outView._listPlayableCardID.push_back( card._id );
                 }
                 outView._topCardID         = game.getTopCard()._id;
                 outView._opponentCardCount = game.getHand( HubCardTurnPolicy::kSeatCount - 1 - seat ).getCount();
@@ -113,10 +113,10 @@ namespace sw
                     return chosen;
                 }
                 chosen._type = static_cast<uint8>( MatgoActionType::Play );
-                if ( view._playableCardIDs.empty() == false )
-                    chosen._cardID = view._playableCardIDs.front();
-                else if ( view._handCardIDs.empty() == false )
-                    chosen._cardID = view._handCardIDs.front(); // 내 차례가 아니다 — 서버가 거절한다
+                if ( view._listPlayableCardID.empty() == false )
+                    chosen._cardID = view._listPlayableCardID.front();
+                else if ( view._listHandCardID.empty() == false )
+                    chosen._cardID = view._listHandCardID.front(); // 내 차례가 아니다 — 서버가 거절한다
                 return chosen;
             }
             static int32 computeCurrentSeat( const MatgoGame& game ) { return game.getCurrentPlayer(); }
@@ -134,16 +134,16 @@ namespace sw
                 const bool  bPlaying  = bMyTurn && game.getPhase() == MatgoPhase::Play;
                 for ( const Card& card : game.getPlayer( seat )._hand.getCards() )
                 {
-                    outView._handCardIDs.push_back( card._id );
+                    outView._listHandCardID.push_back( card._id );
                     if ( bPlaying == false )
                         continue;
                     MatgoGame trial = game;
                     if ( trial.playCard( seat, card._id ) )
-                        outView._playableCardIDs.push_back( card._id );
+                        outView._listPlayableCardID.push_back( card._id );
                 }
                 for ( const Card& card : game.getFloor().getCards() )
                 {
-                    outView._tableCardIDs.push_back( card._id );
+                    outView._listTableCardID.push_back( card._id );
                 }
                 outView._opponentCardCount = game.getPlayer( otherSeat )._hand.getCount();
                 outView._myValue           = game.computePlayerScore( seat )._total;
@@ -189,16 +189,16 @@ namespace sw
                 outView._gameType      = HubCardGameType::Poker;
                 const PokerSeat& mine  = game.getSeat( seat );
                 const PokerSeat& other = game.getSeat( HubCardTurnPolicy::kSeatCount - 1 - seat );
-                for ( const Card& hole : mine._holes )
+                for ( const Card& hole : mine._arrHole )
                 {
                     if ( hole.isValid() )
-                        outView._handCardIDs.push_back( hole._id );
+                        outView._listHandCardID.push_back( hole._id );
                 }
                 for ( const Card& card : game.getBoard().getCards() )
                 {
-                    outView._tableCardIDs.push_back( card._id );
+                    outView._listTableCardID.push_back( card._id );
                 }
-                outView._opponentCardCount = other._holes[0].isValid() ? static_cast<int32>( other._holes.size() ) : 0; // 상대의 홀 카드는 장수만 간다(쇼다운에도 보이지 않는다)
+                outView._opponentCardCount = other._arrHole[0].isValid() ? static_cast<int32>( other._arrHole.size() ) : 0; // 상대의 홀 카드는 장수만 간다(쇼다운에도 보이지 않는다)
                 outView._myValue           = mine._stack;
                 outView._opponentValue     = other._stack;
                 outView._pot               = game.computePotTotal();
@@ -247,8 +247,8 @@ namespace sw
 
     const HubCardGameInfo* HubCardGameInfo::find( HubCardGameType type )
     {
-        using Internal                                                      = HubCardGameInfoInternal;
-        static constexpr EnumArray<HubCardGameType, HubCardGameInfo> kInfos = EnumArray<HubCardGameType, HubCardGameInfo>::makeKeyed( {
+        using Internal                                                        = HubCardGameInfoInternal;
+        static constexpr EnumArray<HubCardGameType, HubCardGameInfo> kArrInfo = EnumArray<HubCardGameType, HubCardGameInfo>::makeKeyed( {
             {HubCardGameType::Shedding,
              { SheddingCardGame::kDeckCardCount, true, &Internal::makeSheddingDeck, &Internal::makeSheddingCardText, &Internal::makeNoStatusText, &Internal::isLastCardCall,
              &Internal::parseNoChoice, &Internal::chooseSheddingAction, &Internal::isActionAllowed<SheddingCardGame>, &Internal::computeTurnState<SheddingCardGame>,
@@ -262,6 +262,6 @@ namespace sw
              &Internal::parseChoice<PokerActionType>, &Internal::choosePokerAction, &Internal::isActionAllowed<PokerTable>, &Internal::computeTurnState<PokerTable>,
              &Internal::fillSeatView<PokerTable> }      },
         } );
-        return static_cast<size_t>( type ) < kEnumCount<HubCardGameType> ? &kInfos[type] : nullptr;
+        return static_cast<size_t>( type ) < kEnumCount<HubCardGameType> ? &kArrInfo[type] : nullptr;
     }
 } // namespace sw

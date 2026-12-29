@@ -23,7 +23,7 @@ namespace sw
     class SW_API SerializeContext
     {
     public:
-        using BinaryWriteFunction = Delegate<void( const void* pValuePointer, vector<uint8>& outBuffers )>;
+        using BinaryWriteFunction = Delegate<void( const void* pValuePointer, vector<uint8>& outListBuffer )>;
         using BinaryReadFunction  = Delegate<bool( void* pValuePointer, const uint8* pData, size_t size, size_t& offset )>;
 
         using TextWriteFunction = Delegate<string( const void* pValuePointer )>;
@@ -57,7 +57,7 @@ namespace sw
         // ------------------------------------------------------------------------------
         /** @brief 목적 @p purpose 의 빈 문맥(핸들러 없음)을 만듭니다. 내장 핸들러가 필요하면 `getDefault` · `deriveFromDefault` 를 씁니다. */
         explicit SerializeContext( SerializePurpose purpose ) noexcept
-            : _handlerMap{}
+            : _mapHandler{}
             , _pBuiltinHandlers{}
             , _pTypeRegistry{ nullptr }
             , _pOuterInstance{ nullptr }
@@ -308,14 +308,14 @@ namespace sw
         };
         /**
          * @brief 내장형 처리기의 색인 표입니다. 내장형 처리기를 등록한 문맥만 갖고, 등록한 내장형만 칸을 둔다(빌려 쓰는 문맥은 비어 있다). 사본끼리 나누고 등록할 때 떼어 낸다.
-         * @details 처리기는 한 곳에만 둔다 — 내장형 이름은 이 표, 그 밖의 이름은 이름 맵(`_handlerMap`). 이름 조회는 내장형 이름을 색인으로 바꿔 표를 본다.
+         * @details 처리기는 한 곳에만 둔다 — 내장형 이름은 이 표, 그 밖의 이름은 이름 맵(`_mapHandler`). 이름 조회는 내장형 이름을 색인으로 바꿔 표를 본다.
          */
         struct BuiltinHandlerTable;
         /** @brief @p typeName 의 처리기 칸입니다. 내장형이면 색인 표(없으면 만들고, 사본과 나누고 있으면 떼어 낸다), 그 밖은 이름 맵의 칸(없으면 더한다)입니다. */
         HandlerSlot& editHandlerSlot( const hashed_string& typeName );
 
     private:
-        unordered_map<hashed_string, HandlerSlot> _handlerMap; ///< 내장형이 아닌 이름의 처리기
+        unordered_map<hashed_string, HandlerSlot> _mapHandler; ///< 내장형이 아닌 이름의 처리기
         shared_ptr<BuiltinHandlerTable>           _pBuiltinHandlers;
         /** @brief 자기 표에 없을 때 물어볼 곳입니다. 전역 내장 처리기 표(`getBuiltinContext`)라 수명은 프로그램 전체입니다. */
         const SerializeContext* _pHandlerFallback{ nullptr };

@@ -1,5 +1,5 @@
 <AssetMeta _guid="6c6597ee387a478cadc33aa6e9fa7c4f" _source="deer.glb">
-	<_outputs>
+	<_listOutput>
 		<AssetImportOutput _name=".mesh" _guid="9efed390dc7741e89569cd1e40f4b6d0" />
 		<AssetImportOutput _name="/animation/animalarmature_attack_headbutt.animclip"
 		                   _guid="82b9ab5b1371cb9e7e6fdedefe8e9977" />
@@ -32,5 +32,5 @@
 		<AssetImportOutput _name="/animation/walk.animclip" _guid="172f992a428148b6c2106a01f1730b29" />
 		<AssetImportOutput _name="/deer.animset.xml" _guid="94beb5fb7dc54e608e64519824af82af" />
 		<AssetImportOutput _name="/rigs/deer.skeleton.xml" _guid="e489f1d7927a4878ba2843b5e6454523" />
-	</_outputs>
+	</_listOutput>
 </AssetMeta>

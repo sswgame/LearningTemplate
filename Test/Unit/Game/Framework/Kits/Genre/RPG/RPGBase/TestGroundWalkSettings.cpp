@@ -28,21 +28,21 @@ SW_TEST_CASE( GroundWalkSettingsTest, WalkEqualsTheOldDirectorCall )
         {-2.0f, -4.0f},
         {20.0f,  4.0f}
     };
-    const float2 grounds[] = {
+    const float2 arrGround[] = {
         { 0.0f, 0.0f},
         {19.5f, 0.0f},
         {-1.5f, 3.5f}
     };
-    const float2 moves[] = {
+    const float2 arrMove[] = {
         { 1.0f, 0.0f},
         { 0.0f, 1.0f},
         {-1.0f, 0.0f},
         { 0.0f, 0.0f}
     };
     const float32 deltaTime = 0.125f; // 한 걸음이 0.5 m
-    for ( const float2& ground : grounds )
+    for ( const float2& ground : arrGround )
     {
-        for ( const float2& move : moves )
+        for ( const float2& move : arrMove )
         {
             const float2 walked  = settings.walk( nullptr, ground, move, deltaTime );
             const float2 oldCall = WalkSweep::walkWithin( nullptr, ground, move * ( settings._moveSpeed * deltaTime ), settings._bodyRadius, settings._min, settings._max );

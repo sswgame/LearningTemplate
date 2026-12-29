@@ -2,16 +2,16 @@
     "_name": "Game_StrategyBase",
     "_type": "Kit",
     "_description": "전략 장르 바탕 — 전략 키트 둘 이상이 쓰는 규칙(전장의 안개). 뷰 몫은 Game_Client_StrategyBase, 한 키트만 쓰는 것은 그 키트에 둔다",
-    "_dependencies": [
+    "_listDependency": [
         {
             "_name": "GameFramework"
         }
     ],
-    "_configurations": [
+    "_listConfiguration": [
         "Dev",
         "Shipping"
     ],
-    "_targets": [
+    "_listTarget": [
         "Client",
         "Server"
     ]

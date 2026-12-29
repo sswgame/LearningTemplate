@@ -54,7 +54,7 @@ namespace sw
          * @brief 세션을 만들어 시작합니다(게임 스레드, 틱 밖). 거절되면 세션을 남기지 않습니다.
          * @param outSessionID 시작했으면 새 세션 id, 아니면 0 입니다.
          */
-        [[nodiscard]] PairedAnimationStartResult startSession( GameObjectManager& manager, shared_ptr<const PairedAnimationDef> def, const vector<PairedAnimationBinding>& bindings,
+        [[nodiscard]] PairedAnimationStartResult startSession( GameObjectManager& manager, shared_ptr<const PairedAnimationDef> def, const vector<PairedAnimationBinding>& listBinding,
                                                                uint32& outSessionID );
         /**
          * @brief 세트 가운데 지금 자리에 맞는 첫 에셋(`PairedAnimationDef::matchesSelect`)으로 세션을 시작합니다(게임 스레드, 틱 밖). 처형 · 잡기 세트 고르기입니다.
@@ -62,14 +62,14 @@ namespace sw
          *          거절되면 다음 세트로 넘어가지 않고 그 결과를 돌려준다(조건을 통과한 세트가 시작하지 못하는 것은 데이터 · 배치 결함이다).
          * @param outSetIndex 고른 세트의 인덱스, 없으면 `constant::invalid_index::kUint32` 입니다.
          */
-        [[nodiscard]] PairedAnimationStartResult startMatchingSession( GameObjectManager& manager, const vector<shared_ptr<const PairedAnimationDef>>& defs,
-                                                                       const vector<PairedAnimationBinding>& bindings, uint32& outSessionID, uint32& outSetIndex );
+        [[nodiscard]] PairedAnimationStartResult startMatchingSession( GameObjectManager& manager, const vector<shared_ptr<const PairedAnimationDef>>& listDef,
+                                                                       const vector<PairedAnimationBinding>& listBinding, uint32& outSessionID, uint32& outSetIndex );
         /**
          * @brief 서버가 정한 id 의 세션을 스냅샷의 상태로 이어 받아 시작합니다(게임 스레드, 틱 밖). 늦게 들어온 클라이언트의 따라잡기와 롤백 뒤 복원이 씁니다.
          * @details 세션 id 는 `snapshot._sessionID` 입니다(0 이면 `InvalidSnapshot`). 같은 id 의 세션이 재생 중이면 `SessionIDInUse` 이고, 끝났지만 아직 빠지지 않은 세션이면 새 세션이 그 자리를 대신합니다.
          *          롤백은 먼저 `abortSession` 으로 중단한 뒤 부릅니다. 거절되면 아무것도 바꾸지 않습니다. 세션 일련번호는 복원한 id 보다 앞서 가도록 올립니다(클라이언트가 같은 id 를 새로 받지 않게).
          */
-        [[nodiscard]] PairedAnimationStartResult restoreSession( GameObjectManager& manager, shared_ptr<const PairedAnimationDef> def, const vector<PairedAnimationBinding>& bindings,
+        [[nodiscard]] PairedAnimationStartResult restoreSession( GameObjectManager& manager, shared_ptr<const PairedAnimationDef> def, const vector<PairedAnimationBinding>& listBinding,
                                                                  const PairedAnimationSessionSnapshot& snapshot );
         /** @brief 세션을 중단합니다. 없거나 끝났으면 할 일이 없습니다. */
         void abortSession( GameObjectManager& manager, uint32 sessionID );
@@ -78,11 +78,11 @@ namespace sw
          */
         void dropSession( uint32 sessionID );
         /**
-         * @brief 세션의 역할(에셋 순서)마다 참가 오브젝트를 @p outRoleObjects 에 적습니다. 바인딩 없는 역할은 빈 핸들이고, 세션이 없으면 비웁니다.
+         * @brief 세션의 역할(에셋 순서)마다 참가 오브젝트를 @p outListRoleObject 에 적습니다. 바인딩 없는 역할은 빈 핸들이고, 세션이 없으면 비웁니다.
          * @details 세션을 연 주인 컴포넌트가 시작에 성공한 때 불러 상태 칸(`PROPERTY( RuntimeState )`)에 둔다. 오브젝트 상태 로드가 안정 정체로 다시 잇는다.
          *          세션 주인은 이 시스템이므로 여는 쪽(`PairedAnimationComponent` · `InteractorComponent`)은 이 함수와 `captureResumeBytes` · `resumeSession` 으로만 싣고 다시 세운다.
          */
-        void collectRoleObjects( uint32 sessionID, const GameObjectManager& manager, vector<GameObjectHandle>& outRoleObjects ) const;
+        void collectRoleObjects( uint32 sessionID, const GameObjectManager& manager, vector<GameObjectHandle>& outListRoleObject ) const;
         /** @brief 키 · 세이브가 주인 컴포넌트의 상태에 싣는 세션 진행 바이트(`PairedAnimationSession::captureResumeSnapshot`)를 씁니다. 세션이 없거나 다음 갱신이 끝낼 자리면 비웁니다. */
         void captureResumeBytes( uint32 sessionID, vector<uint8>& outBytes ) const;
         /**
@@ -90,22 +90,22 @@ namespace sw
          * @details 역할 수가 에셋과 다르거나 바이트가 깨졌으면 `InvalidSnapshot`, 참가 오브젝트나 그 애니메이터가 없으면 `ParticipantMissing` 이다. 주인이 쥐던 세션은 부르기 전에 `dropSession` 으로 뺀다.
          * @param outSessionID 다시 세웠으면 그 id, 아니면 0 입니다.
          */
-        [[nodiscard]] PairedAnimationStartResult resumeSession( GameObjectManager& manager, shared_ptr<const PairedAnimationDef> def, const vector<GameObjectHandle>& roleObjects,
+        [[nodiscard]] PairedAnimationStartResult resumeSession( GameObjectManager& manager, shared_ptr<const PairedAnimationDef> def, const vector<GameObjectHandle>& listRoleObject,
                                                                 const vector<uint8>& resumeBytes, uint32& outSessionID );
         /** @brief id 의 세션입니다. 없으면(빠졌으면) nullptr 입니다. */
         const PairedAnimationSession* findSession( uint32 sessionID ) const;
         /** @brief 그 애니메이터가 재생 중인 세션에 묶여 있으면 true 입니다. 같은 오브젝트의 보폭 보정(`LocomotionWarpingComponent`)은 묻지 않고 세션이 쥐어 둔다. */
         bool isParticipant( const TComponentHandle<SkeletalAnimatorComponent>& animator ) const;
         /** @brief 세션 수입니다(끝났지만 아직 빠지지 않은 것 포함). */
-        uint32 getSessionCount() const { return static_cast<uint32>( _sessions.size() ); }
+        uint32 getSessionCount() const { return static_cast<uint32>( _listSession.size() ); }
         /** @brief 목록의 @p index 번째 세션입니다(`index < getSessionCount()`). 네트워크 복제가 재생 중인 세션을 훑을 때 씁니다(틱 동안 목록은 바뀌지 않는다). */
-        const PairedAnimationSession& getSessionAt( uint32 index ) const { return *_sessions[index]; }
+        const PairedAnimationSession& getSessionAt( uint32 index ) const { return *_listSession[index]; }
 
     private:
         /** @brief 세트의 고르기 조건이 지금 바인딩의 자리에 맞으면 true 입니다. */
-        static bool matchesSelect( GameObjectManager& manager, const PairedAnimationDef& def, const vector<PairedAnimationBinding>& bindings );
+        static bool matchesSelect( GameObjectManager& manager, const PairedAnimationDef& def, const vector<PairedAnimationBinding>& listBinding );
 
-        vector<unique_ptr<PairedAnimationSession>> _sessions;
+        vector<unique_ptr<PairedAnimationSession>> _listSession;
         IDAllocator<uint32>                        _sessionIDAllocator; ///< 세션 id(시작에 성공한 세션만 받는다. 스냅숏 id 를 되살리면 그 뒤로 민다)
     };
 } // namespace sw

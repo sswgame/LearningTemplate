@@ -49,12 +49,12 @@ namespace sw
     } // namespace
 
     VirtualShadowClipmap::VirtualShadowClipmap()
-        : _slots{}
-        , _slotMap{}
-        , _levels{}
-        , _requests{}
-        , _pageDraws{}
-        , _visibleArray{}
+        : _arrSlot{}
+        , _mapSlot{}
+        , _arrLevel{}
+        , _listRequest{}
+        , _listPageDraw{}
+        , _arrVisible{}
         , _resolutionBias{ 0 }
         , _lightRight{}
         , _lightUp{}
@@ -84,7 +84,7 @@ namespace sw
     void VirtualShadowClipmap::update( const VirtualShadowInput& input )
     {
         ++_frameIndex;
-        _pageDraws.clear();
+        _listPageDraw.clear();
         _bActive = SW_FALSE;
         if ( input._shadowDistance <= 0.0f || updateLightSpace( input ) == false )
         {
@@ -98,22 +98,22 @@ namespace sw
 
     void VirtualShadowClipmap::invalidate()
     {
-        _slots.fill( PoolSlot{} );
-        _slotMap.clear();
-        _pageDraws.clear();
+        _arrSlot.fill( PoolSlot{} );
+        _mapSlot.clear();
+        _listPageDraw.clear();
         _bActive = SW_FALSE;
     }
 
     void VirtualShadowClipmap::markIncomplete()
     {
-        for ( const VirtualShadowPageDraw& draw : _pageDraws )
+        for ( const VirtualShadowPageDraw& draw : _listPageDraw )
         {
             const uint64 key = makeKey( draw._level, draw._pageX, draw._pageY );
-            const auto   it  = _slotMap.find( key );
-            if ( it == _slotMap.end() )
+            const auto   it  = _mapSlot.find( key );
+            if ( it == _mapSlot.end() )
                 continue;
-            _slots[it->second] = PoolSlot{};
-            _slotMap.erase( key );
+            _arrSlot[it->second] = PoolSlot{};
+            _mapSlot.erase( key );
         }
     }
 
@@ -161,21 +161,21 @@ namespace sw
     void VirtualShadowClipmap::collectRequests( const VirtualShadowInput& input )
     {
         using Internal = VirtualShadowClipmapInternal;
-        _requests.clear();
+        _listRequest.clear();
 
         const float4x4    inverseViewProj = input._cameraViewProj.inverse();
-        array<float3, 4>  nearCorners{};
-        array<float3, 4>  farCorners{};
-        array<float32, 4> nearDepths{};
-        array<float32, 4> farDepths{};
+        array<float3, 4>  arrNearCorner{};
+        array<float3, 4>  arrFarCorner{};
+        array<float32, 4> arrNearDepth{};
+        array<float32, 4> arrFarDepth{};
         for ( uint32 corner = 0; corner < 4; ++corner )
         {
-            const float32 ndcX  = ( corner & 1u ) != 0u ? 1.0f : -1.0f;
-            const float32 ndcY  = ( corner & 2u ) != 0u ? 1.0f : -1.0f;
-            nearCorners[corner] = Internal::unproject( inverseViewProj, ndcX, ndcY, 0.0f );
-            farCorners[corner]  = Internal::unproject( inverseViewProj, ndcX, ndcY, 1.0f );
-            nearDepths[corner]  = float4::transform( float4{ nearCorners[corner], 1.0f }, input._cameraViewProj )._w;
-            farDepths[corner]   = float4::transform( float4{ farCorners[corner], 1.0f }, input._cameraViewProj )._w;
+            const float32 ndcX    = ( corner & 1u ) != 0u ? 1.0f : -1.0f;
+            const float32 ndcY    = ( corner & 2u ) != 0u ? 1.0f : -1.0f;
+            arrNearCorner[corner] = Internal::unproject( inverseViewProj, ndcX, ndcY, 0.0f );
+            arrFarCorner[corner]  = Internal::unproject( inverseViewProj, ndcX, ndcY, 1.0f );
+            arrNearDepth[corner]  = float4::transform( float4{ arrNearCorner[corner], 1.0f }, input._cameraViewProj )._w;
+            arrFarDepth[corner]   = float4::transform( float4{ arrFarCorner[corner], 1.0f }, input._cameraViewProj )._w;
         }
 
         const float32 cameraLightX = input._cameraPosition.dot( _lightRight );
@@ -186,7 +186,7 @@ namespace sw
             const uint32  level           = kLevelCount - 1u - step;
             const float32 requestDistance = _shadowDistance / static_cast<float32>( 1u << step );
             const float32 pageSize        = computePageWorldSize( level, _shadowDistance );
-            Level&        window          = _levels[level];
+            Level&        window          = _arrLevel[level];
             window._pageSize              = pageSize;
             window._originX               = Internal::toPage( cameraLightX, pageSize ) - static_cast<int32>( kWindowPages / 2u );
             window._originY               = Internal::toPage( cameraLightY, pageSize ) - static_cast<int32>( kWindowPages / 2u );
@@ -197,8 +197,8 @@ namespace sw
             float32 maxY = -MathUtil::kMaxFloat;
             for ( uint32 corner = 0; corner < 4; ++corner )
             {
-                const float32 nearDepth = nearDepths[corner];
-                const float32 farDepth  = farDepths[corner];
+                const float32 nearDepth = arrNearDepth[corner];
+                const float32 farDepth  = arrFarDepth[corner];
                 float32       first     = 0.0f;
                 float32       last      = 1.0f;
                 if ( MathUtil::abs( farDepth - nearDepth ) > Internal::kMinDepthRange )
@@ -212,7 +212,7 @@ namespace sw
                 }
                 for ( const float32 ratio : { first, last } )
                 {
-                    const float3  point  = nearCorners[corner] + ( farCorners[corner] - nearCorners[corner] ) * ratio;
+                    const float3  point  = arrNearCorner[corner] + ( arrFarCorner[corner] - arrNearCorner[corner] ) * ratio;
                     const float32 lightX = point.dot( _lightRight );
                     const float32 lightY = point.dot( _lightUp );
                     minX                 = MathUtil::min( minX, lightX );
@@ -232,7 +232,7 @@ namespace sw
             {
                 for ( int32 pageX = firstX; pageX <= lastX; ++pageX )
                 {
-                    _requests.push_back( PageRequest{ pageX, pageY, level } );
+                    _listRequest.push_back( PageRequest{ pageX, pageY, level } );
                 }
             }
         }
@@ -241,7 +241,7 @@ namespace sw
     void VirtualShadowClipmap::markVisiblePages( const OcclusionTileSnapshot& snapshot )
     {
         using Internal = VirtualShadowClipmapInternal;
-        _visibleArray.fill( SW_FALSE );
+        _arrVisible.fill( SW_FALSE );
         const float4x4 inverseViewProj = snapshot._viewProj.inverse();
         const float32  tileSize        = static_cast<float32>( snapshot._tileSize );
         // shortcut: 타일마다 모서리 여덟을 CPU 가 푼다(1080p 약 8 천 타일). 렌더 스레드 프로파일에 잡히면 마킹을 컴퓨트 비트맵으로 옮긴다.
@@ -250,27 +250,27 @@ namespace sw
             for ( uint32 column = 0; column < snapshot._columns; ++column )
             {
                 const size_t  tile     = static_cast<size_t>( row ) * snapshot._columns + column;
-                const float32 minDepth = snapshot._tileMinDepths[tile];
+                const float32 minDepth = snapshot._listTileMinDepth[tile];
                 if ( minDepth >= 1.0f )
                     continue; // 하늘뿐인 타일
-                const float32 maxDepth = MathUtil::max( snapshot._tileDepths[tile], minDepth );
+                const float32 maxDepth = MathUtil::max( snapshot._listTileDepth[tile], minDepth );
                 const float32 left     = static_cast<float32>( column ) * tileSize;
                 const float32 top      = static_cast<float32>( row ) * tileSize;
                 const float32 right    = MathUtil::min( left + tileSize, snapshot._depthWidth );
                 const float32 bottom   = MathUtil::min( top + tileSize, snapshot._depthHeight );
 
-                array<float3, 4>  nearPoints{};
-                array<float3, 4>  farPoints{};
-                array<float32, 4> nearDepths{};
-                array<float32, 4> farDepths{};
+                array<float3, 4>  arrNearPoint{};
+                array<float3, 4>  arrFarPoint{};
+                array<float32, 4> arrNearDepth{};
+                array<float32, 4> arrFarDepth{};
                 for ( uint32 corner = 0; corner < 4; ++corner )
                 {
-                    const float32 ndcX = ( ( corner & 1u ) != 0u ? right : left ) / snapshot._depthWidth * 2.0f - 1.0f;
-                    const float32 ndcY = 1.0f - ( ( corner & 2u ) != 0u ? bottom : top ) / snapshot._depthHeight * 2.0f;
-                    nearPoints[corner] = Internal::unproject( inverseViewProj, ndcX, ndcY, minDepth );
-                    farPoints[corner]  = Internal::unproject( inverseViewProj, ndcX, ndcY, maxDepth );
-                    nearDepths[corner] = float4::transform( float4{ nearPoints[corner], 1.0f }, snapshot._viewProj )._w;
-                    farDepths[corner]  = float4::transform( float4{ farPoints[corner], 1.0f }, snapshot._viewProj )._w;
+                    const float32 ndcX   = ( ( corner & 1u ) != 0u ? right : left ) / snapshot._depthWidth * 2.0f - 1.0f;
+                    const float32 ndcY   = 1.0f - ( ( corner & 2u ) != 0u ? bottom : top ) / snapshot._depthHeight * 2.0f;
+                    arrNearPoint[corner] = Internal::unproject( inverseViewProj, ndcX, ndcY, minDepth );
+                    arrFarPoint[corner]  = Internal::unproject( inverseViewProj, ndcX, ndcY, maxDepth );
+                    arrNearDepth[corner] = float4::transform( float4{ arrNearPoint[corner], 1.0f }, snapshot._viewProj )._w;
+                    arrFarDepth[corner]  = float4::transform( float4{ arrFarPoint[corner], 1.0f }, snapshot._viewProj )._w;
                 }
 
                 for ( uint32 level = 0; level + 1u < kLevelCount; ++level )
@@ -283,15 +283,15 @@ namespace sw
                     float32       maxY            = -MathUtil::kMaxFloat;
                     for ( uint32 corner = 0; corner < 4; ++corner )
                     {
-                        const float32 nearDepth = nearDepths[corner];
-                        const float32 farDepth  = farDepths[corner];
+                        const float32 nearDepth = arrNearDepth[corner];
+                        const float32 farDepth  = arrFarDepth[corner];
                         if ( nearDepth > requestDistance && farDepth - nearDepth > Internal::kMinDepthRange )
                             continue;
                         float32 ratio = 1.0f;
                         if ( farDepth > requestDistance && farDepth - nearDepth > Internal::kMinDepthRange )
                             ratio = ( requestDistance - nearDepth ) / ( farDepth - nearDepth );
-                        const float3 farPoint = nearPoints[corner] + ( farPoints[corner] - nearPoints[corner] ) * ratio;
-                        for ( const float3& point : { nearPoints[corner], farPoint } )
+                        const float3 farPoint = arrNearPoint[corner] + ( arrFarPoint[corner] - arrNearPoint[corner] ) * ratio;
+                        for ( const float3& point : { arrNearPoint[corner], farPoint } )
                         {
                             minX = MathUtil::min( minX, point.dot( _lightRight ) );
                             minY = MathUtil::min( minY, point.dot( _lightUp ) );
@@ -301,7 +301,7 @@ namespace sw
                     }
                     if ( maxX < minX )
                         continue;
-                    const Level& window = _levels[level];
+                    const Level& window = _arrLevel[level];
                     const int32  last   = static_cast<int32>( kWindowPages ) - 1;
                     const int32  firstX = MathUtil::max( Internal::toPage( minX, window._pageSize ) - window._originX, 0 );
                     const int32  firstY = MathUtil::max( Internal::toPage( minY, window._pageSize ) - window._originY, 0 );
@@ -311,7 +311,7 @@ namespace sw
                     {
                         for ( int32 localX = firstX; localX <= lastX; ++localX )
                         {
-                            _visibleArray[level * kWindowPages * kWindowPages + static_cast<uint32>( localY ) * kWindowPages + static_cast<uint32>( localX )] = SW_TRUE;
+                            _arrVisible[level * kWindowPages * kWindowPages + static_cast<uint32>( localY ) * kWindowPages + static_cast<uint32>( localX )] = SW_TRUE;
                         }
                     }
                 }
@@ -322,39 +322,39 @@ namespace sw
     void VirtualShadowClipmap::filterRequests( const VirtualShadowInput& input )
     {
         const OcclusionTileSnapshot* const pTiles    = input._pDepthTiles;
-        const bool                         bHasTiles = pTiles != nullptr && pTiles->isValid() && pTiles->_tileMinDepths.size() == pTiles->_tileDepths.size();
+        const bool                         bHasTiles = pTiles != nullptr && pTiles->isValid() && pTiles->_listTileMinDepth.size() == pTiles->_listTileDepth.size();
         if ( bHasTiles )
         {
             markVisiblePages( *pTiles );
-            VectorUtil::removeIf( _requests, [this]( const PageRequest& request )
+            VectorUtil::removeIf( _listRequest, [this]( const PageRequest& request )
             {
                 if ( request._level == kLevelCount - 1u )
                     return false;
-                const Level& window = _levels[request._level];
+                const Level& window = _arrLevel[request._level];
                 const uint32 localX = static_cast<uint32>( request._pageX - window._originX );
                 const uint32 localY = static_cast<uint32>( request._pageY - window._originY );
-                return _visibleArray[request._level * kWindowPages * kWindowPages + localY * kWindowPages + localX] == SW_FALSE;
+                return _arrVisible[request._level * kWindowPages * kWindowPages + localY * kWindowPages + localX] == SW_FALSE;
             } );
         }
 
-        array<uint32, kLevelCount> requestCounts{};
-        for ( const PageRequest& request : _requests )
+        array<uint32, kLevelCount> arrRequestCount{};
+        for ( const PageRequest& request : _listRequest )
         {
-            ++requestCounts[request._level];
+            ++arrRequestCount[request._level];
         }
-        _resolutionBias = computeResolutionBias( requestCounts, _resolutionBias );
-        VectorUtil::removeIf( _requests, [this]( const PageRequest& request )
+        _resolutionBias = computeResolutionBias( arrRequestCount, _resolutionBias );
+        VectorUtil::removeIf( _listRequest, [this]( const PageRequest& request )
         { return request._level < _resolutionBias; } );
     }
 
-    uint32 VirtualShadowClipmap::computeResolutionBias( const array<uint32, kLevelCount>& requestCounts, uint32 previousBias )
+    uint32 VirtualShadowClipmap::computeResolutionBias( const array<uint32, kLevelCount>& arrRequestCount, uint32 previousBias )
     {
-        const auto countFrom = [&requestCounts]( uint32 firstLevel )
+        const auto countFrom = [&arrRequestCount]( uint32 firstLevel )
         {
             uint32 count = 0;
             for ( uint32 level = firstLevel; level < kLevelCount; ++level )
             {
-                count += requestCounts[level];
+                count += arrRequestCount[level];
             }
             return count;
         };
@@ -372,23 +372,23 @@ namespace sw
     void VirtualShadowClipmap::allocatePages()
     {
         // 이미 있는 페이지를 먼저 적는다 — 새 페이지가 이번에 쓰는 칸을 밀어내지 않는다.
-        for ( const PageRequest& request : _requests )
+        for ( const PageRequest& request : _listRequest )
         {
-            const auto it = _slotMap.find( makeKey( request._level, request._pageX, request._pageY ) );
-            if ( it != _slotMap.end() )
-                _slots[it->second]._lastUsedFrame = _frameIndex;
+            const auto it = _mapSlot.find( makeKey( request._level, request._pageX, request._pageY ) );
+            if ( it != _mapSlot.end() )
+                _arrSlot[it->second]._lastUsedFrame = _frameIndex;
         }
 
         uint32 coarseRequested = 0;
         uint32 coarseResident  = 0;
         uint32 fineAllocated   = 0;
-        for ( const PageRequest& request : _requests )
+        for ( const PageRequest& request : _listRequest )
         {
             const bool bCoarsest = request._level == kLevelCount - 1u;
             if ( bCoarsest )
                 ++coarseRequested;
             const uint64 key = makeKey( request._level, request._pageX, request._pageY );
-            if ( ContainerUtil::contains( _slotMap, key ) )
+            if ( ContainerUtil::contains( _mapSlot, key ) )
             {
                 if ( bCoarsest )
                     ++coarseResident;
@@ -400,13 +400,13 @@ namespace sw
             if ( slotIndex == kPoolSlotCount )
                 continue;
 
-            PoolSlot& slot = _slots[slotIndex];
+            PoolSlot& slot = _arrSlot[slotIndex];
             if ( slot._bUsed )
-                _slotMap.erase( makeKey( slot._page._level, slot._page._pageX, slot._page._pageY ) );
+                _mapSlot.erase( makeKey( slot._page._level, slot._page._pageX, slot._page._pageY ) );
             slot = PoolSlot{ request, _frameIndex, true };
-            _slotMap.emplace( key, slotIndex );
+            _mapSlot.emplace( key, slotIndex );
 
-            const float32         pageSize = _levels[request._level]._pageSize;
+            const float32         pageSize = _arrLevel[request._level]._pageSize;
             const float32         border   = pageSize * static_cast<float32>( kBorderTexels ) / static_cast<float32>( kInnerTexels );
             const float32         minX     = static_cast<float32>( request._pageX ) * pageSize;
             const float32         minY     = static_cast<float32>( request._pageY ) * pageSize;
@@ -417,7 +417,7 @@ namespace sw
             draw._level    = request._level;
             draw._cellX    = slotIndex % kPoolPages;
             draw._cellY    = slotIndex / kPoolPages;
-            _pageDraws.push_back( draw );
+            _listPageDraw.push_back( draw );
             if ( bCoarsest )
                 ++coarseResident;
             else
@@ -432,7 +432,7 @@ namespace sw
         uint64 oldestFrame = _frameIndex;
         for ( uint32 slotIndex = 0; slotIndex < kPoolSlotCount; ++slotIndex )
         {
-            const PoolSlot& slot = _slots[slotIndex];
+            const PoolSlot& slot = _arrSlot[slotIndex];
             if ( slot._bUsed == false )
                 return slotIndex;
             if ( slot._lastUsedFrame < oldestFrame )
@@ -465,7 +465,7 @@ namespace sw
         int32 lastX  = 0;
         int32 lastY  = 0;
         bool  bAny   = false;
-        for ( const VirtualShadowPageDraw& draw : _pageDraws )
+        for ( const VirtualShadowPageDraw& draw : _listPageDraw )
         {
             if ( draw._level != level )
                 continue;
@@ -477,7 +477,7 @@ namespace sw
         }
         if ( bAny == false )
             return false;
-        const float32 pageSize = _levels[level]._pageSize;
+        const float32 pageSize = _arrLevel[level]._pageSize;
         const float32 border   = pageSize * static_cast<float32>( kBorderTexels ) / static_cast<float32>( kInnerTexels );
         outViewProj            = makeRectViewProj( static_cast<float32>( firstX ) * pageSize - border, static_cast<float32>( firstY ) * pageSize - border,
                                                    static_cast<float32>( lastX + 1 ) * pageSize + border, static_cast<float32>( lastY + 1 ) * pageSize + border );
@@ -498,28 +498,28 @@ namespace sw
         header._extra          = float4{ Internal::kDepthBiasTexels, Internal::kNormalOffsetTexels, static_cast<float32>( kInnerTexels ), 0.0f };
         inoutList.push_back( header );
 
-        array<float4, kLevelCount> windows{};
+        array<float4, kLevelCount> arrWindow{};
         for ( uint32 level = 0; level < kLevelCount; ++level )
         {
-            const Level& window = _levels[level];
-            windows[level]      = float4{ static_cast<float32>( window._originX ), static_cast<float32>( window._originY ), window._pageSize, 0.0f };
+            const Level& window = _arrLevel[level];
+            arrWindow[level]    = float4{ static_cast<float32>( window._originX ), static_cast<float32>( window._originY ), window._pageSize, 0.0f };
         }
         GPULight levels{};
-        levels._positionRadius = windows[0];
-        levels._colorIntensity = windows[1];
-        levels._directionType  = windows[2];
-        levels._params         = windows[3];
+        levels._positionRadius = arrWindow[0];
+        levels._colorIntensity = arrWindow[1];
+        levels._directionType  = arrWindow[2];
+        levels._params         = arrWindow[3];
         inoutList.push_back( levels );
 
         // 페이지 표: (레벨, 창 안 y, x) → 풀 칸 + 1. 0 은 없음이다.
-        array<float32, size_t{ kElementCount - kHeaderElements } * kFloatsPerElement> entries{};
+        array<float32, size_t{ kElementCount - kHeaderElements } * kFloatsPerElement> arrEntry{};
         const int32                                                                   windowPages = static_cast<int32>( kWindowPages );
         for ( uint32 slotIndex = 0; slotIndex < kPoolSlotCount; ++slotIndex )
         {
-            const PoolSlot& slot = _slots[slotIndex];
+            const PoolSlot& slot = _arrSlot[slotIndex];
             if ( slot._bUsed == false )
                 continue;
-            const Level& window = _levels[slot._page._level];
+            const Level& window = _arrLevel[slot._page._level];
             const int32  localX = slot._page._pageX - window._originX;
             const int32  localY = slot._page._pageY - window._originY;
             const bool   bInX   = 0 <= localX && localX < windowPages;
@@ -527,16 +527,16 @@ namespace sw
             if ( ( bInX && bInY ) == false )
                 continue;
             const uint32 entryIndex = slot._page._level * kWindowPages * kWindowPages + static_cast<uint32>( localY ) * kWindowPages + static_cast<uint32>( localX );
-            entries[entryIndex]     = static_cast<float32>( slotIndex + 1u );
+            arrEntry[entryIndex]    = static_cast<float32>( slotIndex + 1u );
         }
-        for ( uint32 first = 0; first < static_cast<uint32>( entries.size() ); first += kFloatsPerElement )
+        for ( uint32 first = 0; first < static_cast<uint32>( arrEntry.size() ); first += kFloatsPerElement )
         {
             GPULight element{};
-            element._positionRadius = float4{ &entries[first] };
-            element._colorIntensity = float4{ &entries[first + Internal::kRowFloats] };
-            element._directionType  = float4{ &entries[first + Internal::kRowFloats * 2u] };
-            element._params         = float4{ &entries[first + Internal::kRowFloats * 3u] };
-            element._extra          = float4{ &entries[first + Internal::kRowFloats * 4u] };
+            element._positionRadius = float4{ &arrEntry[first] };
+            element._colorIntensity = float4{ &arrEntry[first + Internal::kRowFloats] };
+            element._directionType  = float4{ &arrEntry[first + Internal::kRowFloats * 2u] };
+            element._params         = float4{ &arrEntry[first + Internal::kRowFloats * 3u] };
+            element._extra          = float4{ &arrEntry[first + Internal::kRowFloats * 4u] };
             inoutList.push_back( element );
         }
     }

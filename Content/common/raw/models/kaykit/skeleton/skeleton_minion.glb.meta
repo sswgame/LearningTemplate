@@ -1,9 +1,9 @@
 <AssetMeta _guid="8e8d5e8bfe6b81b942f673408c83d5f5" _source="skeleton_minion.glb">
-	<_importOverrides>
+	<_listImportOverride>
 		<AssetImportOverride _key="lods"
 		                     _value="[{&quot;triangleRatio&quot;: 0.5, &quot;maxError&quot;: 0.01}, {&quot;triangleRatio&quot;: 0.25, &quot;maxError&quot;: 0.02}]" />
-	</_importOverrides>
-	<_outputs>
+	</_listImportOverride>
+	<_listOutput>
 		<AssetImportOutput _name=".mesh" _guid="856b0fd05101fd718f434ea3541798bd" />
 		<AssetImportOutput _name="/animation/1h_melee_attack_chop.animclip" _guid="513746b221c585320790c7d69da8ccec" />
 		<AssetImportOutput _name="/animation/1h_melee_attack_jump_chop.animclip" _guid="cc91216b2dec8c5d254ffef4ad2a6848" />
@@ -109,5 +109,5 @@
 		<AssetImportOutput _name="/animation/walking_d_skeletons.animclip" _guid="f5f073bea983ebbd8a94875dd5ce802d" />
 		<AssetImportOutput _name="/rigs/skeleton_minion.skeleton.xml" _guid="c076ebfb891cd0f193e835d52eca1898" />
 		<AssetImportOutput _name="/skeleton_minion.animset.xml" _guid="1c6ee4fa920f615b5fe64876c6250db0" />
-	</_outputs>
+	</_listOutput>
 </AssetMeta>

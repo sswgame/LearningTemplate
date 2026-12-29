@@ -168,8 +168,8 @@ namespace sw
         uint32                     getSkinSlot() const { return _skinSlot.get(); }
         AnimationSkinAllocationKey getSkinSlotKey() const { return _skinSlot.getKey(); }
         const Pose&                getLocalPose() const { return _localPose; }
-        const vector<float4x4>&    getModelSpaceTransforms() const { return _modelSpaces; }
-        const vector<float4x4>&    getSkinPalette() const { return _skinPalettes; }
+        const vector<float4x4>&    getModelSpaceTransforms() const { return _listModelSpace; }
+        const vector<float4x4>&    getSkinPalette() const { return _listSkinPalette; }
         const Skeleton&            getSkeleton() const { return *_skeleton; }
         const AnimationClip&       getClip() const { return *_clip; }
         /** @brief 군중 시계 @p clock 에서 이 묶음의 클립 시간을 반환합니다(섞기 묶음이면 나가는 클립). */
@@ -199,13 +199,13 @@ namespace sw
         shared_ptr<const AnimationClip> _nextClip; ///< 섞기 묶음의 들어가는 클립(아니면 nullptr)
         shared_ptr<Mesh>                _mesh;
         AnimationSkinAllocation         _skinSlot;
-        vector<optional<uint32>>        _trackToBone;
-        vector<optional<uint32>>        _nextTrackToBone;
+        vector<optional<uint32>>        _listTrackToBone;
+        vector<optional<uint32>>        _listNextTrackToBone;
         Pose                            _localPose;
         Pose                            _nextPose;
         Pose                            _scratchTrackPose;
-        vector<float4x4>                _modelSpaces;
-        vector<float4x4>                _skinPalettes;
+        vector<float4x4>                _listModelSpace;
+        vector<float4x4>                _listSkinPalette;
         float64                         _idleStartTime;
         float64                         _variationSpan;   ///< 변형 한 구간의 시간 폭이다(클립 길이 / 구간 수)
         float64                         _blendStartClock; ///< 섞기 묶음이 생긴 군중 시계
@@ -289,7 +289,7 @@ namespace sw
         /** @brief 시계를 정합니다(테스트). */
         void setClock( float64 clock ) { _clock = clock; }
         /** @brief 묶음 목록입니다(렌더 빌더가 멤버 있는 묶음의 팔레트를 싣습니다). */
-        const vector<unique_ptr<AnimationCrowdBucket>>& getBuckets() const { return _buckets; }
+        const vector<unique_ptr<AnimationCrowdBucket>>& getBuckets() const { return _listBucket; }
         /** @brief 지난 `evaluateBuckets` 가 평가한 묶음 수입니다. */
         uint32 getEvaluatedBucketCount() const { return _evaluatedBucketCount; }
         /** @brief 모두 비웁니다(묶음을 가리키는 유닛이 없을 때, 시스템이 종료할 때 부릅니다). 굽는 중인 VAT 는 끝나기를 기다린다. */
@@ -331,10 +331,10 @@ namespace sw
 
     private:
         AnimationCrowdSettings                                        _settings;
-        vector<unique_ptr<AnimationCrowdBucket>>                      _buckets;
-        unordered_map<AnimationCrowdBucketKey, AnimationCrowdBucket*> _bucketMap;
-        vector<AnimationCrowdBucket*>                                 _scratchEvaluates;
-        unordered_map<AnimationCrowdBucketKey, VertexAnimationEntry>  _vertexAnimationMap;
+        vector<unique_ptr<AnimationCrowdBucket>>                      _listBucket;
+        unordered_map<AnimationCrowdBucketKey, AnimationCrowdBucket*> _mapBucket;
+        vector<AnimationCrowdBucket*>                                 _listScratchEvaluate;
+        unordered_map<AnimationCrowdBucketKey, VertexAnimationEntry>  _mapVertexAnimation;
         TaskGroupHandle                                               _vertexAnimationTaskGroup; ///< VAT 읽기 · 베이크 태스크
         float64                                                       _clock;
         uint32                                                        _frameIndex; ///< `beginFrame` 마다 오른다(섞기 묶음의 시작 프레임)

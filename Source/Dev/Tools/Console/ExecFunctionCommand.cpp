@@ -22,16 +22,16 @@ namespace sw
     namespace
     {
         /** @brief `exec <object> <function> [argument...]` */
-        DevCommandResult runExecCommand( const vector<string>& arguments )
+        DevCommandResult runExecCommand( const vector<string>& listArgument )
         {
-            const expected<GameObject*> found = AutomationTarget::findInActiveScene( arguments[0] );
+            const expected<GameObject*> found = AutomationTarget::findInActiveScene( listArgument[0] );
             if ( found.has_value() == false )
                 return DevCommandFailure::make( found.error() );
-            return ExecFunctionCommand::run( **found, arguments[1], arguments, 2 );
+            return ExecFunctionCommand::run( **found, listArgument[1], listArgument, 2 );
         }
     } // namespace
 
-    DevCommandResult ExecFunctionCommand::run( GameObject& object, string_view functionName, const vector<string>& arguments, size_t firstArgument )
+    DevCommandResult ExecFunctionCommand::run( GameObject& object, string_view functionName, const vector<string>& listArgument, size_t firstArgument )
     {
         const hashed_string                      name( functionName );
         StringBuilder<constant::buffer::kMax256> reply;
@@ -44,7 +44,7 @@ namespace sw
             if ( pFunction == nullptr || pFunction->_metadata->getEditor()._bExec == SW_FALSE )
                 continue;
             ReflectedValue          returned;
-            const ReflectCallResult result = ReflectionInvoke::callWithText( *pFunction, pComponent, arguments, &returned, firstArgument );
+            const ReflectCallResult result = ReflectionInvoke::callWithText( *pFunction, pComponent, listArgument, &returned, firstArgument );
             if ( result != ReflectCallResult::Ok )
                 return DevCommandFailure::makeFormat( "%#.%# takes %# argument(s): %#", pType->_name.c_str(), functionName, pFunction->getParameterCount(), getEnumName( result ) );
             reply.appendFormat( "%#.%#", pType->_name.c_str(), functionName );

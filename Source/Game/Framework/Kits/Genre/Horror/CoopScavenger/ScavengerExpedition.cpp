@@ -52,7 +52,7 @@ namespace sw
     } // namespace
 
     ScavengerExpedition::ScavengerExpedition( const ScavengerExpeditionData& data, Wallet& wallet, WorldClock& clock, WeatherState& weather, GameFlags& flags, Inventory& shipStorage, uint32 seed, int32 crewCount )
-        : _crews{}
+        : _listCrew{}
         , _eventBuffer{}
         , _pCatalog{ &data._catalog }
         , _pWeatherCatalog{ &data._weatherCatalog }
@@ -71,7 +71,7 @@ namespace sw
         _random.setSeed( seed );
         _indoorDirector.initialize( nullptr, 1u );
         _outdoorDirector.initialize( nullptr, 1u );
-        _crews.resize( static_cast<size_t>( crewCount ) );
+        _listCrew.resize( static_cast<size_t>( crewCount ) );
         _quota.initialize( data._catalog.getQuotaSettings() );
         if ( data._catalog.getMoons().empty() == false )
             _pMoon = &data._catalog.getMoons().front();
@@ -109,7 +109,7 @@ namespace sw
         ScavengerExpedition     expedition( data, wallet, clock, weather, flags, shipStorage, seed, crewCount );
         HealthRules             crewHealthMachine;
         crewHealthMachine._maxHealth = catalog.getCrewHealth();
-        for ( ScavengerCrewMember& member : expedition._crews )
+        for ( ScavengerCrewMember& member : expedition._listCrew )
         {
             if ( member._healthStateMachine.initialize( crewHealthMachine ) == false )
                 return nullopt;
@@ -192,7 +192,7 @@ namespace sw
         _hoursOnMoon += deltaTime * kScavengerHoursPerDay / day._dayLength.toSecondsFloat32();
         const float32 hour = day._arrivalHour + _hoursOnMoon;
 
-        for ( ScavengerCrewMember& member : _crews )
+        for ( ScavengerCrewMember& member : _listCrew )
         {
             if ( member.isDead() == false )
                 member._healthStateMachine.update( frameTime );
@@ -261,7 +261,7 @@ namespace sw
             pMember->_bLightOn = pMember->_bLightOn == SW_TRUE ? SW_FALSE : SW_TRUE;
     }
 
-    int32 ScavengerExpedition::warnCrew( int32 speaker, const vector<hashed_string>& threatAreas, bool bRadio )
+    int32 ScavengerExpedition::warnCrew( int32 speaker, const vector<hashed_string>& listThreatArea, bool bRadio )
     {
         const ScavengerCrewMember* const pSpeaker = findAliveMember( speaker );
         if ( pSpeaker == nullptr )
@@ -280,7 +280,7 @@ namespace sw
                 continue;
             ++heard;
             optional<int32> nearest;
-            for ( const hashed_string& areaID : threatAreas )
+            for ( const hashed_string& areaID : listThreatArea )
             {
                 const optional<int32> separation = routes.findStepCount( areaID );
                 if ( separation.has_value() == false )
@@ -435,7 +435,7 @@ namespace sw
             return 0;
         }
         const int32 credits = computeSellValue();
-        _shipScraps.clear();
+        _listShipScrap.clear();
         if ( credits > 0 )
         {
             _pWallet->add( _pCatalog->getCurrency(), credits );
@@ -458,9 +458,9 @@ namespace sw
         return _shop.buy( _pCatalog->getTerminalShopID(), itemID, count, *_pWallet, *_pShipStorage );
     }
 
-    void ScavengerExpedition::pollEvents( vector<ScavengerEvent>& outEvents )
+    void ScavengerExpedition::pollEvents( vector<ScavengerEvent>& outListEvent )
     {
-        _eventBuffer.takeAll( outEvents );
+        _eventBuffer.takeAll( outListEvent );
     }
 
     int64 ScavengerExpedition::getCredits() const
@@ -471,7 +471,7 @@ namespace sw
     int32 ScavengerExpedition::computeShipValue() const
     {
         int32 total = 0;
-        for ( const ScavengerScrap& scrap : _shipScraps )
+        for ( const ScavengerScrap& scrap : _listShipScrap )
         {
             total += scrap._value;
         }
@@ -480,13 +480,13 @@ namespace sw
 
     const ScavengerCrewMember* ScavengerExpedition::findCrewMember( int32 player ) const
     {
-        return VectorUtil::findAt( _crews, player );
+        return VectorUtil::findAt( _listCrew, player );
     }
 
     int32 ScavengerExpedition::countAlive() const
     {
         int32 count = 0;
-        for ( const ScavengerCrewMember& member : _crews )
+        for ( const ScavengerCrewMember& member : _listCrew )
         {
             count += member.isDead() ? 0 : 1;
         }
@@ -507,30 +507,30 @@ namespace sw
 
     ScavengerCrewMember* ScavengerExpedition::findAliveMember( int32 player )
     {
-        const bool bAlive = VectorUtil::isValidIndex( _crews, player ) && _crews[static_cast<size_t>( player )].isDead() == false;
-        return bAlive ? &_crews[static_cast<size_t>( player )] : nullptr;
+        const bool bAlive = VectorUtil::isValidIndex( _listCrew, player ) && _listCrew[static_cast<size_t>( player )].isDead() == false;
+        return bAlive ? &_listCrew[static_cast<size_t>( player )] : nullptr;
     }
 
     void ScavengerExpedition::loadOntoShip( ScavengerScrap scrap )
     {
         if ( scrap.isBody() )
         {
-            _crews[static_cast<size_t>( scrap._bodyOf )]._bBodyRecovered = SW_TRUE;
+            _listCrew[static_cast<size_t>( scrap._bodyOf )]._bBodyRecovered = SW_TRUE;
             pushEvent( ScavengerEvent::Type::BodyRecovered, scrap._bodyOf, 0 );
             return;
         }
         scrap._day = getDayIndex();
-        _shipScraps.push_back( scrap );
+        _listShipScrap.push_back( scrap );
     }
 
     void ScavengerExpedition::handleDeath( int32 player, bool bLeftBehind )
     {
-        ScavengerCrewMember& member = _crews[static_cast<size_t>( player )];
+        ScavengerCrewMember& member = _listCrew[static_cast<size_t>( player )];
         // 든 것은 그 자리에 떨어지고 시신이 남는다. 우주선 안에서 죽으면 시신은 이미 실려 있다.
-        vector<ScavengerScrap> droppedList;
-        member._carry.takeAll( droppedList );
+        vector<ScavengerScrap> listDropped;
+        member._carry.takeAll( listDropped );
         const bool bOnShip = member._areaID == ScavengerFacility::getShipAreaID();
-        for ( const ScavengerScrap& scrap : droppedList )
+        for ( const ScavengerScrap& scrap : listDropped )
         {
             if ( bOnShip )
                 loadOntoShip( scrap );
@@ -560,16 +560,16 @@ namespace sw
     {
         _phase = ScavengerPhase::InOrbit; // 남겨진 사람의 죽음이 다시 이륙을 부르지 않도록 먼저 바꾼다
         // 우주선 안의 사람이 든 것은 실리고, 밖에 남은 사람은 죽는다.
-        for ( size_t index = 0; index < _crews.size(); ++index )
+        for ( size_t index = 0; index < _listCrew.size(); ++index )
         {
-            ScavengerCrewMember& member = _crews[index];
+            ScavengerCrewMember& member = _listCrew[index];
             if ( member.isDead() )
                 continue;
             if ( member._areaID == ScavengerFacility::getShipAreaID() )
             {
-                vector<ScavengerScrap> carriedList;
-                member._carry.takeAll( carriedList );
-                for ( const ScavengerScrap& scrap : carriedList )
+                vector<ScavengerScrap> listCarried;
+                member._carry.takeAll( listCarried );
+                for ( const ScavengerScrap& scrap : listCarried )
                 {
                     loadOntoShip( scrap );
                 }
@@ -582,7 +582,7 @@ namespace sw
 
         const ScavengerPenaltyDef& penalty   = _pCatalog->getPenaltySettings();
         float32                    fineRatio = 0.0f;
-        for ( const ScavengerCrewMember& member : _crews )
+        for ( const ScavengerCrewMember& member : _listCrew )
         {
             if ( member.isDead() )
                 fineRatio += member._bBodyRecovered == SW_TRUE ? penalty._recoveredFine : penalty._deathFine;
@@ -618,36 +618,36 @@ namespace sw
     void ScavengerExpedition::loseScrapOnWipe()
     {
         const ScavengerPenaltyDef& penalty   = _pCatalog->getPenaltySettings();
-        const int32                total     = static_cast<int32>( _shipScraps.size() );
+        const int32                total     = static_cast<int32>( _listShipScrap.size() );
         int32                      loseCount = MathUtil::roundToIntClamped<int32>( MathUtil::ceil( static_cast<float32>( total ) * penalty._allDeadLossRatio - MathUtil::kLooseEpsilon ) );
         if ( penalty._allDeadMaxKept > 0 )
             loseCount = MathUtil::min( loseCount, MathUtil::max( 0, total - penalty._allDeadMaxKept ) );
         loseCount = MathUtil::clamp( loseCount, 0, total );
         // 잃을 것을 시드로 고른다(섞은 앞쪽). 남는 것은 실은 순서를 지킨다.
-        vector<int32> orders;
+        vector<int32> listOrder;
         for ( int32 index = 0; index < total; ++index )
         {
-            orders.push_back( index );
+            listOrder.push_back( index );
         }
-        _random.shuffle( orders );
-        vector<uint8> lostList( static_cast<size_t>( total ), SW_FALSE );
+        _random.shuffle( listOrder );
+        vector<uint8> listLost( static_cast<size_t>( total ), SW_FALSE );
         for ( int32 index = 0; index < loseCount; ++index )
         {
-            lostList[static_cast<size_t>( orders[static_cast<size_t>( index )] )] = SW_TRUE;
+            listLost[static_cast<size_t>( listOrder[static_cast<size_t>( index )] )] = SW_TRUE;
         }
-        vector<ScavengerScrap> keptList;
+        vector<ScavengerScrap> listKept;
         for ( int32 index = 0; index < total; ++index )
         {
-            if ( lostList[static_cast<size_t>( index )] == SW_FALSE )
-                keptList.push_back( _shipScraps[static_cast<size_t>( index )] );
+            if ( listLost[static_cast<size_t>( index )] == SW_FALSE )
+                listKept.push_back( _listShipScrap[static_cast<size_t>( index )] );
         }
-        _shipScraps.swap( keptList );
+        _listShipScrap.swap( listKept );
         pushEvent( ScavengerEvent::Type::CrewWiped, nullopt, loseCount );
     }
 
     void ScavengerExpedition::resetCrew()
     {
-        for ( ScavengerCrewMember& member : _crews )
+        for ( ScavengerCrewMember& member : _listCrew )
         {
             member._healthStateMachine.reset(); // 설정(최대 체력)은 `make` 가 이미 범위를 보고 받았다
             member._carry.initialize( _pCatalog->getCarrySettings() );
@@ -693,11 +693,11 @@ namespace sw
     void ScavengerExpedition::serializeState( StateIO& io )
     {
         io.reflected( *this ); // 우주선 고철 · 시드 · 내린 시간 · 단계 · 해 질 녘 알림 · 할당량 · 시설(지도는 읽은 뒤 다시 만든다) · 난수 · 가게
-        io.expect( static_cast<uint32>( _crews.size() ) );
+        io.expect( static_cast<uint32>( _listCrew.size() ) );
         if ( io.isOk() == false )
             return;
-        const int32 crewCount = static_cast<int32>( _crews.size() );
-        for ( ScavengerCrewMember& member : _crews )
+        const int32 crewCount = static_cast<int32>( _listCrew.size() );
+        for ( ScavengerCrewMember& member : _listCrew )
         {
             io.value( member._healthStateMachine );
             io.value( member._carry );
@@ -725,17 +725,17 @@ namespace sw
         io.value( _outdoorDirector );
         if ( io.isWriting() || io.isOk() == false )
             return;
-        // 시신 번호는 나중에 `_crews` 를 그대로 가리킨다. 사람 수 밖이면 시신을 싣는 순간 범위 밖을 쓴다.
-        const auto validateBodies = [&]( const vector<ScavengerScrap>& scraps )
+        // 시신 번호는 나중에 `_listCrew` 를 그대로 가리킨다. 사람 수 밖이면 시신을 싣는 순간 범위 밖을 쓴다.
+        const auto validateBodies = [&]( const vector<ScavengerScrap>& listScrap )
         {
-            for ( const ScavengerScrap& scrap : scraps )
+            for ( const ScavengerScrap& scrap : listScrap )
             {
                 io.validate( scrap._bodyOf < crewCount );
             }
         };
-        validateBodies( _shipScraps );
+        validateBodies( _listShipScrap );
         validateBodies( _facility.getGroundScrap() );
-        for ( const ScavengerCrewMember& member : _crews )
+        for ( const ScavengerCrewMember& member : _listCrew )
         {
             validateBodies( member._carry.getScraps() );
         }

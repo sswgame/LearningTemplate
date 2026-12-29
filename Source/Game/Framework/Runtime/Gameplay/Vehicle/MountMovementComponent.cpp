@@ -73,14 +73,14 @@ namespace sw
 
     const MountMovementComponent::GaitTuning& MountMovementComponent::getGaitTuning( MountGait gait )
     {
-        static constexpr auto kTunings = EnumArray<MountGait, GaitTuning>::makeKeyed( {
+        static constexpr auto kArrTuning = EnumArray<MountGait, GaitTuning>::makeKeyed( {
             {  MountGait::Idle,                                 { nullptr, &MountMovementComponent::_idleTurnRate }},
             {  MountGait::Walk,     { &MountMovementComponent::_walkSpeed, &MountMovementComponent::_walkTurnRate }},
             {  MountGait::Trot,     { &MountMovementComponent::_trotSpeed, &MountMovementComponent::_trotTurnRate }},
             {MountGait::Canter, { &MountMovementComponent::_canterSpeed, &MountMovementComponent::_canterTurnRate }},
             {MountGait::Gallop, { &MountMovementComponent::_gallopSpeed, &MountMovementComponent::_gallopTurnRate }},
         } );
-        return kTunings[gait];
+        return kArrTuning[gait];
     }
 
     float32 MountMovementComponent::computeGaitSpeed( MountGait gait ) const

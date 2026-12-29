@@ -69,7 +69,7 @@ namespace sw
         /** @brief `GetDpiForWindow` / 96 입니다(프로세스가 PerMonitorV2 이며 `WindowsProcess.manifest` 에서 정합니다). 창이 없으면 1 입니다. */
         float32 getContentScale() const override;
         /** @brief `EnumDisplayMonitors` · `GetMonitorInfoW` · `GetDpiForMonitor` · `EnumDisplaySettingsW` 로 읽습니다. */
-        [[nodiscard]] bool tryGetMonitors( vector<WindowMonitor>& outMonitors ) const override;
+        [[nodiscard]] bool tryGetMonitors( vector<WindowMonitor>& outListMonitor ) const override;
         /** @brief 데스크톱 창은 가려지는 가장자리가 없다. */
         float4 getSafeAreaInsets() const override { return float4{}; }
         /** @brief 청하지 않는다 — Windows 는 다른 창이 닫히면 OS 가 초점을 돌려주고, 쓰고 있는 사람의 전경을 뺏지 않는다. */

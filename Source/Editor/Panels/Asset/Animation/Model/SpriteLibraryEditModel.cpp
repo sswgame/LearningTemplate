@@ -16,9 +16,9 @@ namespace sw::editor
         struct SpriteLibraryEditModelInternal
         {
             // 원소 · 칸 이름은 런타임 정의(`SpriteLibrary` · `SpriteLibraryCategory` · `SpriteLibraryLabel`)의 이름이다. `_name` 은 분류 · 라벨이 함께 쓴다.
-            static constexpr const utf8* kCategoryContainer = SW_PROPERTY_NAME_TEXT( SpriteLibrary, _categories );
+            static constexpr const utf8* kCategoryContainer = SW_PROPERTY_NAME_TEXT( SpriteLibrary, _listCategory );
             static constexpr const utf8* kCategoryElement   = "SpriteLibraryCategory";
-            static constexpr const utf8* kLabelContainer    = SW_PROPERTY_NAME_TEXT( SpriteLibraryCategory, _labels );
+            static constexpr const utf8* kLabelContainer    = SW_PROPERTY_NAME_TEXT( SpriteLibraryCategory, _listLabel );
             static constexpr const utf8* kLabelElement      = "SpriteLibraryLabel";
             static constexpr const utf8* kNameAttribute     = SW_PROPERTY_NAME_TEXT( SpriteLibraryLabel, _name );
             static constexpr const utf8* kRectAttribute     = SW_PROPERTY_NAME_TEXT( SpriteLibraryLabel, _uvRect );
@@ -37,12 +37,12 @@ namespace sw::editor
 
             /**
              * @brief @p parent 의 자식 가운데 이름이 @p element 이고 `_name` 이 @p key 인 원소의 번호입니다. 없으면 끝에 더하고 @p inoutText · @p inoutDraft 를 고친 원문으로 바꿉니다.
-             * @details 목록을 담는 원소(`_labels`)는 `_name` 이 없다 — @p key 를 비워 부른다.
+             * @details 목록을 담는 원소(`_listLabel`)는 `_name` 이 없다 — @p key 를 비워 부른다.
              *          부모의 원소를 뺀 것(`_op="Remove"`)이면 `_op="Replace"` 로 바꾼다 — 뺀 이름으로 다시 더하는 것은 새 원소이고, 뺀 표시를 남기면 더한 것이 보이지 않는다.
              */
             [[nodiscard]] static expected<int32> openChild( string& inoutText, CatalogXMLText& inoutDraft, int32 parent, string_view element, string_view key )
             {
-                for ( const int32 child : inoutDraft.getElement( parent )._children )
+                for ( const int32 child : inoutDraft.getElement( parent )._listChild )
                 {
                     const CatalogXMLElement& candidate = inoutDraft.getElement( child );
                     if ( candidate._name != element || candidate.getAttributeValue( kNameAttribute ) != key )
@@ -55,13 +55,13 @@ namespace sw::editor
                     }
                     return child;
                 }
-                vector<CatalogXMLNewAttribute> attributes;
+                vector<CatalogXMLNewAttribute> listAttribute;
                 if ( key.empty() == false )
-                    attributes.push_back( CatalogXMLNewAttribute{ kNameAttribute, string( key ) } );
-                const expected<void> added = acceptEdit( inoutText, inoutDraft, CatalogXMLText::appendChildElement( inoutText, inoutDraft.getElement( parent ), inoutDraft.getElements(), element, attributes ) );
+                    listAttribute.push_back( CatalogXMLNewAttribute{ kNameAttribute, string( key ) } );
+                const expected<void> added = acceptEdit( inoutText, inoutDraft, CatalogXMLText::appendChildElement( inoutText, inoutDraft.getElement( parent ), inoutDraft.getElements(), element, listAttribute ) );
                 if ( added.has_value() == false )
                     return unexpected( added.error() );
-                return inoutDraft.getElement( parent )._children.back(); // 부모는 더한 원소보다 앞이라 번호가 그대로다
+                return inoutDraft.getElement( parent )._listChild.back(); // 부모는 더한 원소보다 앞이라 번호가 그대로다
             }
 
             /** @brief 분류 @p category 의 원소를 엽니다(없으면 목록 원소와 함께 더한다 — `openChild`). */
@@ -93,63 +93,63 @@ namespace sw::editor
             {
                 const string                         elementName = inoutDraft.getElement( element )._name;
                 const int32                          list        = *inoutDraft.getElement( element )._parent; // 지운 원소보다 앞이라 번호가 그대로다
-                const vector<CatalogXMLNewAttribute> attributes{
+                const vector<CatalogXMLNewAttribute> listAttribute{
                     CatalogXMLNewAttribute{               kNameAttribute, string( inoutDraft.getElement( element ).getAttributeValue( kNameAttribute ) )},
                     CatalogXMLNewAttribute{DataInheritance::kOpAttribute,                                                     DataInheritance::kOpRemove}
                 };
                 const expected<void> dropped = acceptEdit( text, inoutDraft, CatalogXMLText::removeElement( text, inoutDraft.getElement( element ) ) );
                 if ( dropped.has_value() == false )
                     return unexpected( dropped.error() );
-                return CatalogXMLText::appendChildElement( text, inoutDraft.getElement( list ), inoutDraft.getElements(), elementName, attributes );
+                return CatalogXMLText::appendChildElement( text, inoutDraft.getElement( list ), inoutDraft.getElements(), elementName, listAttribute );
             }
         };
     } // namespace
 
     SpriteLibraryEditModel::SpriteLibraryEditModel( CommandStack& stack )
         : CatalogRuntimeEditModel<SpriteLibrary>{ stack, {}, CatalogFieldNaming::Member }
-        , _rows{}
+        , _listRow{}
     {
     }
 
     void SpriteLibraryEditModel::rebuildRows()
     {
         using Internal = SpriteLibraryEditModelInternal;
-        _rows.clear();
+        _listRow.clear();
         if ( isRuntimeLoaded() == false )
         {
             _runtime.clear();
             return;
         }
-        for ( uint32 category = 0; category < static_cast<uint32>( _runtime._categories.size() ); ++category )
+        for ( uint32 category = 0; category < static_cast<uint32>( _runtime._listCategory.size() ); ++category )
         {
-            for ( uint32 label = 0; label < static_cast<uint32>( _runtime._categories[category]._labels.size() ); ++label )
+            for ( uint32 label = 0; label < static_cast<uint32>( _runtime._listCategory[category]._listLabel.size() ); ++label )
             {
-                _rows.push_back( SpriteLibraryRow{ category, label, nullopt } );
+                _listRow.push_back( SpriteLibraryRow{ category, label, nullopt } );
             }
         }
         // 합친 목록과 이 파일의 원소는 수와 차례가 다르다 — 번호가 아니라 이름으로 짝짓는다
         const CatalogXMLText& parsed = getDocument().getParsed();
-        vector<int32>         categoryElements;
-        vector<int32>         labelElements;
-        collectItems( parsed.getRootIndex(), Internal::kCategoryContainer, categoryElements );
-        for ( const int32 categoryElement : categoryElements )
+        vector<int32>         listCategoryElement;
+        vector<int32>         listLabelElement;
+        collectItems( parsed.getRootIndex(), Internal::kCategoryContainer, listCategoryElement );
+        for ( const int32 categoryElement : listCategoryElement )
         {
             const string_view category = parsed.getElement( categoryElement ).getAttributeValue( Internal::kNameAttribute );
-            collectItems( categoryElement, Internal::kLabelContainer, labelElements );
-            for ( const int32 labelElement : labelElements )
+            collectItems( categoryElement, Internal::kLabelContainer, listLabelElement );
+            for ( const int32 labelElement : listLabelElement )
             {
                 const optional<uint32> row = findRow( category, parsed.getElement( labelElement ).getAttributeValue( Internal::kNameAttribute ) );
                 if ( row.has_value() )
-                    _rows[*row]._element = labelElement;
+                    _listRow[*row]._element = labelElement;
             }
         }
     }
 
     optional<uint32> SpriteLibraryEditModel::findRow( string_view category, string_view label ) const
     {
-        for ( uint32 row = 0; row < static_cast<uint32>( _rows.size() ); ++row )
+        for ( uint32 row = 0; row < static_cast<uint32>( _listRow.size() ); ++row )
         {
-            if ( getCategory( _rows[row] )._name == category && getLabel( _rows[row] )._name == label )
+            if ( getCategory( _listRow[row] )._name == category && getLabel( _listRow[row] )._name == label )
                 return row;
         }
         return nullopt;
@@ -157,10 +157,10 @@ namespace sw::editor
 
     optional<int32> SpriteLibraryEditModel::findCategoryElement( uint32 row ) const
     {
-        if ( row >= _rows.size() || _rows[row]._element.has_value() == false )
+        if ( row >= _listRow.size() || _listRow[row]._element.has_value() == false )
             return nullopt;
         const CatalogXMLText& parsed = getDocument().getParsed();
-        return parsed.getElement( *parsed.getElement( *_rows[row]._element )._parent )._parent; // 라벨 → 라벨 목록 → 분류
+        return parsed.getElement( *parsed.getElement( *_listRow[row]._element )._parent )._parent; // 라벨 → 라벨 목록 → 분류
     }
 
     expected<string> SpriteLibraryEditModel::makeTextWithLabel( string_view category, string_view label, const float4& uvRect ) const
@@ -197,7 +197,7 @@ namespace sw::editor
         while ( draft.getElement( removed ).getAttributeValue( DataInheritance::kOpAttribute ) != DataInheritance::kOpReplace )
         {
             const int32 parent = *draft.getElement( removed )._parent;
-            if ( parent == draft.getRootIndex() || draft.getElement( parent )._children.size() > 1 )
+            if ( parent == draft.getRootIndex() || draft.getElement( parent )._listChild.size() > 1 )
                 return CatalogXMLText::removeElement( text, draft.getElement( removed ) );
             removed = parent;
         }
@@ -221,13 +221,13 @@ namespace sw::editor
     optional<uint32> SpriteLibraryEditModel::addCategory()
     {
         using Internal = SpriteLibraryEditModelInternal;
-        vector<string_view> usedList;
-        usedList.reserve( _runtime._categories.size() );
-        for ( const SpriteLibraryCategory& category : _runtime._categories )
+        vector<string_view> listUsed;
+        listUsed.reserve( _runtime._listCategory.size() );
+        for ( const SpriteLibraryCategory& category : _runtime._listCategory )
         {
-            usedList.push_back( category._name );
+            listUsed.push_back( category._name );
         }
-        const string name = makeUniqueName( usedList, Internal::kNewCategory );
+        const string name = makeUniqueName( listUsed, Internal::kNewCategory );
         if ( commitEdit( makeTextWithLabel( name, Internal::kNewLabel, SpriteLibraryLabel{}._uvRect ) ) == false )
             return nullopt;
         return findRow( name, Internal::kNewLabel );
@@ -235,34 +235,34 @@ namespace sw::editor
 
     optional<uint32> SpriteLibraryEditModel::addLabel( uint32 row )
     {
-        if ( row >= _rows.size() )
+        if ( row >= _listRow.size() )
             return nullopt;
         // 명령이 라이브러리를 다시 읽으므로 이름은 사본으로 든다
-        const string        category = getCategory( _rows[row] )._name;
-        vector<string_view> usedList;
-        for ( const SpriteLibraryLabel& label : getCategory( _rows[row] )._labels )
+        const string        category = getCategory( _listRow[row] )._name;
+        vector<string_view> listUsed;
+        for ( const SpriteLibraryLabel& label : getCategory( _listRow[row] )._listLabel )
         {
-            usedList.push_back( label._name );
+            listUsed.push_back( label._name );
         }
-        const string name = makeUniqueName( usedList, SpriteLibraryEditModelInternal::kNewLabel );
-        if ( commitEdit( makeTextWithLabel( category, name, getLabel( _rows[row] )._uvRect ) ) == false )
+        const string name = makeUniqueName( listUsed, SpriteLibraryEditModelInternal::kNewLabel );
+        if ( commitEdit( makeTextWithLabel( category, name, getLabel( _listRow[row] )._uvRect ) ) == false )
             return nullopt;
         return findRow( category, name );
     }
 
     bool SpriteLibraryEditModel::removeLabel( uint32 row )
     {
-        if ( row >= _rows.size() )
+        if ( row >= _listRow.size() )
             return false;
-        const SpriteLibraryCategory& category = getCategory( _rows[row] );
-        expected<string>             edited   = makeTextWithoutLabel( _rows[row] );
-        if ( edited.has_value() && category._labels.size() == 1 )
+        const SpriteLibraryCategory& category = getCategory( _listRow[row] );
+        expected<string>             edited   = makeTextWithoutLabel( _listRow[row] );
+        if ( edited.has_value() && category._listLabel.size() == 1 )
         {
             // 마지막 라벨이다. 덮어쓴 것이면 부모의 라벨이 드러나고, 아니면 분류가 빈다 — 어느 쪽인지는 합쳐 읽은 결과만 안다
             SpriteLibrary merged;
             const bool    bLoaded  = merged.loadFromDetachedText( *edited, getSession().getTypeLabel() );
-            const auto*   pEmptied = bLoaded ? VectorUtil::findBy<&SpriteLibraryCategory::_name>( merged._categories, category._name ) : nullptr;
-            if ( pEmptied != nullptr && pEmptied->_labels.empty() )
+            const auto*   pEmptied = bLoaded ? VectorUtil::findBy<&SpriteLibraryCategory::_name>( merged._listCategory, category._name ) : nullptr;
+            if ( pEmptied != nullptr && pEmptied->_listLabel.empty() )
                 edited = makeTextWithoutInheritedCategory( std::move( *edited ), category._name );
         }
         return commitEdit( edited );
@@ -270,9 +270,9 @@ namespace sw::editor
 
     bool SpriteLibraryEditModel::setLabelRect( uint32 row, const float4& uvRect )
     {
-        if ( row >= _rows.size() )
+        if ( row >= _listRow.size() )
             return false;
-        const SpriteLibraryRow& target = _rows[row];
+        const SpriteLibraryRow& target = _listRow[row];
         if ( target._element.has_value() )
             return setText( *target._element, SpriteLibraryEditModelInternal::kRectAttribute, makeRectText( uvRect ) );
         return commitEdit( makeTextWithLabel( getCategory( target )._name, getLabel( target )._name, uvRect ) );

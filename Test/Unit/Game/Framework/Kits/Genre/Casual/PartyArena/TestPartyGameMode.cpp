@@ -150,9 +150,9 @@ SW_TEST_CASE_F( PartyGameModeTest, RunningOffFallsAndTheRoundLimitEndsTheSeries 
     SW_EXPECT_TRUE( _pGameMode->getPlayerRingOutCount() > 0 );
     SW_EXPECT_TRUE( _pGameMode->getPlayerTotal() > 0 ); // 순위 점수는 꼴찌도 받는다
     SW_EXPECT_FALSE( _pGameMode->isAcceptingInput() );
-    vector<MinigameResultValue> values;
-    _pGameMode->collectMinigameResult( values );
-    SW_EXPECT_EQUAL( getWinner( *_pGameMode ) == PartyGameModeComponent::kLocalPlayer ? size_t{ 1 } : size_t{ 0 }, values.size() );
+    vector<MinigameResultValue> listValue;
+    _pGameMode->collectMinigameResult( listValue );
+    SW_EXPECT_EQUAL( getWinner( *_pGameMode ) == PartyGameModeComponent::kLocalPlayer ? size_t{ 1 } : size_t{ 0 }, listValue.size() );
     advance( 60 ); // 결과 0.5 초를 넘긴다
     _manager.endPlay();
 }

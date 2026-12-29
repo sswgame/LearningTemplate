@@ -32,15 +32,15 @@ namespace sw::editor
 
             static void setWindowRadius( float32 radius, EditorThemeConfig& inoutTheme )
             {
-                inoutTheme._metricMap[kRadiusWindowKey.getInterned()]                         = radius;
-                inoutTheme._metricMap[SW_THEME_METRIC_KEY( "Radius", "Popup" ).getInterned()] = radius;
+                inoutTheme._mapMetric[kRadiusWindowKey.getInterned()]                         = radius;
+                inoutTheme._mapMetric[SW_THEME_METRIC_KEY( "Radius", "Popup" ).getInterned()] = radius;
             }
 
             static void setFrameRadius( float32 radius, EditorThemeConfig& inoutTheme )
             {
-                inoutTheme._metricMap[kRadiusFrameKey.getInterned()]                              = radius;
-                inoutTheme._metricMap[SW_THEME_METRIC_KEY( "Radius", "Scrollbar" ).getInterned()] = radius * kScrollbarRadiusPerFrameRadius;
-                inoutTheme._metricMap[SW_THEME_METRIC_KEY( "Radius", "Grab" ).getInterned()]      = radius;
+                inoutTheme._mapMetric[kRadiusFrameKey.getInterned()]                              = radius;
+                inoutTheme._mapMetric[SW_THEME_METRIC_KEY( "Radius", "Scrollbar" ).getInterned()] = radius * kScrollbarRadiusPerFrameRadius;
+                inoutTheme._mapMetric[SW_THEME_METRIC_KEY( "Radius", "Grab" ).getInterned()]      = radius;
             }
 
             /** @brief 덮어쓴 둥글기의 저장 값입니다. 덮어쓰면 슬라이더 키는 늘 표에 있다(`overrideRadius`). */
@@ -52,9 +52,9 @@ namespace sw::editor
         };
     } // namespace
 
-    const EditorThemeConfig* EditorThemeConfig::findByName( const vector<EditorThemeConfig>& themes, string_view name )
+    const EditorThemeConfig* EditorThemeConfig::findByName( const vector<EditorThemeConfig>& listTheme, string_view name )
     {
-        for ( const EditorThemeConfig& theme : themes )
+        for ( const EditorThemeConfig& theme : listTheme )
         {
             if ( StringUtil::equals( theme._name, name, TextCase::IgnoreCase ) )
                 return &theme;
@@ -62,9 +62,9 @@ namespace sw::editor
         return nullptr;
     }
 
-    bool EditorThemeConfig::tryMakeFromSaved( const vector<EditorThemeConfig>& themes, const EditorAppearanceConfig& saved, EditorThemeConfig& outTheme )
+    bool EditorThemeConfig::tryMakeFromSaved( const vector<EditorThemeConfig>& listTheme, const EditorAppearanceConfig& saved, EditorThemeConfig& outTheme )
     {
-        const EditorThemeConfig* pTheme = findByName( themes, saved._themeName );
+        const EditorThemeConfig* pTheme = findByName( listTheme, saved._themeName );
         if ( pTheme == nullptr )
             return false;
         outTheme = *pTheme;
@@ -85,7 +85,7 @@ namespace sw::editor
         }
         if ( saved._themeTabRounding >= 0.0f )
         {
-            outTheme._metricMap[EditorThemeConfigInternal::kRadiusTabKey.getInterned()] = saved._themeTabRounding;
+            outTheme._mapMetric[EditorThemeConfigInternal::kRadiusTabKey.getInterned()] = saved._themeTabRounding;
             outTheme._bRadiusOverridden                                                 = SW_TRUE;
         }
         return true;
@@ -93,7 +93,7 @@ namespace sw::editor
 
     void EditorThemeConfig::overrideAccent( const Color& accent, EditorThemeConfig& inoutTheme )
     {
-        inoutTheme._colorMap[EditorThemeConfigInternal::kAccentKey.getInterned()] = accent;
+        inoutTheme._mapColor[EditorThemeConfigInternal::kAccentKey.getInterned()] = accent;
         inoutTheme._bAccentOverridden                                             = SW_TRUE;
     }
 
@@ -101,7 +101,7 @@ namespace sw::editor
     {
         EditorThemeConfigInternal::setWindowRadius( MathUtil::max( window, 0.0f ), inoutTheme );
         EditorThemeConfigInternal::setFrameRadius( MathUtil::max( frame, 0.0f ), inoutTheme );
-        inoutTheme._metricMap[EditorThemeConfigInternal::kRadiusTabKey.getInterned()] = MathUtil::max( tab, 0.0f );
+        inoutTheme._mapMetric[EditorThemeConfigInternal::kRadiusTabKey.getInterned()] = MathUtil::max( tab, 0.0f );
         inoutTheme._bRadiusOverridden                                                 = SW_TRUE;
     }
 

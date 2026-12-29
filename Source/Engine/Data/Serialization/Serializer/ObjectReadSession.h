@@ -43,10 +43,10 @@ namespace sw
     {
     public:
         /**
-         * @param pOutOrphans orphan 을 모을 곳입니다. 없으면(nullptr) `keepOrphan` 이 버립니다.
+         * @param pOutListOrphan orphan 을 모을 곳입니다. 없으면(nullptr) `keepOrphan` 이 버립니다.
          * @param bContinuesAfterUnreadable 읽지 못한 칸을 되돌리고 이어 읽으면 true 입니다. false 면 그 칸은 칸 오류로만 남습니다.
          */
-        ObjectReadSession( MutableObjectAddress instance, const TypeInfo& typeInfo, const SerializeContext& context, vector<SchemaOrphanValue>* pOutOrphans,
+        ObjectReadSession( MutableObjectAddress instance, const TypeInfo& typeInfo, const SerializeContext& context, vector<SchemaOrphanValue>* pOutListOrphan,
                            bool bContinuesAfterUnreadable );
 
         // ------------------------------------------------------------------------------
@@ -84,13 +84,13 @@ namespace sw
         static constexpr ReadLimits kOrphanLimits{ 4096, uint64{ 64 } << 20, 0 };
 
         /**
-         * @brief orphan 하나를 @p outOrphans 에 더합니다. 더하면 `kOrphanLimits` 를 넘으면 오류를 남기고 더하지 않은 채 false 입니다(부르는 쪽은 객체째 실패로 받는다).
+         * @brief orphan 하나를 @p outListOrphan 에 더합니다. 더하면 `kOrphanLimits` 를 넘으면 오류를 남기고 더하지 않은 채 false 입니다(부르는 쪽은 객체째 실패로 받는다).
          * @details 세 형식의 orphan 은 모두 이 함수로 목록에 든다. 안쪽 객체의 세션과 컨테이너 읽기가 vector 하나를 함께 쓰므로 바이트 합을 들 칸이 없어 더할 때마다 다시 센다.
          */
-        [[nodiscard]] static bool appendOrphan( vector<SchemaOrphanValue>& outOrphans, SchemaOrphanValue&& orphan );
+        [[nodiscard]] static bool appendOrphan( vector<SchemaOrphanValue>& outListOrphan, SchemaOrphanValue&& orphan );
         /** @brief orphan 하나를 모읍니다. 모을 곳이 없으면 버리고 true, 상한을 넘으면 false 입니다(`appendOrphan`). */
         [[nodiscard]] bool                       keepOrphan( SchemaOrphanValue&& orphan ) const;
-        [[nodiscard]] vector<SchemaOrphanValue>* getOrphanList() const { return _pOutOrphans; }
+        [[nodiscard]] vector<SchemaOrphanValue>* getOrphanList() const { return _pOutListOrphan; }
 
         // ------------------------------------------------------------------------------
         // 3) 상태와 끝 판정
@@ -107,7 +107,7 @@ namespace sw
         /** @brief 이 객체 형식의 읽은 뒤 처리기(`SW_SERIALIZE_POST_READ`)를 부릅니다. `finish` 를 지나지 않는 읽기 끝(바이너리 배치 스트림)만 따로 부른다. */
         void applyPostReadHandler() const;
         /** @brief 지금까지 되돌린 칸입니다. 소프트 읽기 끝의 범위 검사(`PropertyConstraints::isWithinDeclaredRanges`)가 뺀다. */
-        [[nodiscard]] const vector<RestoredPropertyValue>& getRestoredValues() const { return _restoredList; }
+        [[nodiscard]] const vector<RestoredPropertyValue>& getRestoredValues() const { return _listRestored; }
 
     private:
         [[nodiscard]] bool restoreValueBeforeRead();
@@ -120,8 +120,8 @@ namespace sw
         MutableObjectAddress          _instance;
         const TypeInfo&               _typeInfo;
         const SerializeContext&       _context;
-        vector<SchemaOrphanValue>*    _pOutOrphans;
-        vector<RestoredPropertyValue> _restoredList{};
+        vector<SchemaOrphanValue>*    _pOutListOrphan;
+        vector<RestoredPropertyValue> _listRestored{};
         vector<uint8>                 _bytesBeforeRead{};
         DynamicBitset                 _overflowMatched{};
         uint64                        _matchedBits{ 0 };

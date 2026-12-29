@@ -130,13 +130,13 @@ namespace sw
          *          (`spawn` 은 실패로 보고, 씬 로드는 유니티 Missing Prefab 처럼 바깥 인스턴스를 남긴다).
          *          스폰이 같은 프리팹을 다시 펼치면(로드 뒤 원본을 고쳐 생긴 순환) 그 노드에서 멈추고 오류를 알린다.
          *          구조 변경이 막힌 틱 안에서는 부르지 않는다(`spawn` 은 틱 뒤로 미룬 자리에서 부른다).
-         *          노드 오버라이드 안의 `<Part>` 는 그 노드 아래 부품에, @p partOverrides 는 @p pRoot 아래 부품에 얹는다 — 바깥 것이 나중에 얹혀 이긴다.
-         * @param partOverrides 인스턴스가 부품에 덮어쓴 것(씬 오브젝트의 `<Part>`, `PrefabOverrides::collectPartOverrides`)입니다. 스폰한 부품에 닿지 않은 항목은 경고합니다.
+         *          노드 오버라이드 안의 `<Part>` 는 그 노드 아래 부품에, @p listPartOverride 는 @p pRoot 아래 부품에 얹는다 — 바깥 것이 나중에 얹혀 이긴다.
+         * @param listPartOverride 인스턴스가 부품에 덮어쓴 것(씬 오브젝트의 `<Part>`, `PrefabOverrides::collectPartOverrides`)입니다. 스폰한 부품에 닿지 않은 항목은 경고합니다.
          * @param pOwnerBatch 부품에 덮어쓴 것이 가리키는 다른 오브젝트를 저장된 id 로 찾을 배치(@p pRoot 를 읽은 씬 로드)입니다. 없으면 바깥 참조가 없는 스폰이다(nullptr).
          * @param savedIDScope 덮어쓴 것의 참조 id 에 XOR 하는 값입니다(`GameObjectNode::_idScope`). @p pOwnerBatch 가 있을 때만 뜻이 있다.
          * @return 만든 부품 수와 건너뛴 노드 수입니다.
          */
-        NestedSpawnResult spawnNestedInstances( GameObject* pRoot, const PrefabAsset& asset, const vector<PrefabPartOverride>& partOverrides, const ObjectStateBatch* pOwnerBatch, uint64 savedIDScope );
+        NestedSpawnResult spawnNestedInstances( GameObject* pRoot, const PrefabAsset& asset, const vector<PrefabPartOverride>& listPartOverride, const ObjectStateBatch* pOwnerBatch, uint64 savedIDScope );
         /**
          * @brief @p root(@p asset 의 인스턴스 루트) 아래 부품 가운데 스폰한 그대로가 아닌 것의 덮어쓴 것을 모읍니다(비우고 채웁니다, 경로 순서는 스폰 순서).
          * @details 기준은 같은 프리팹을 씬 밖 임시 매니저에 덮어쓴 것 없이 스폰한 부품이다 — 노드 오버라이드 · 안쪽 `<Part>` 까지 스폰과 같은 식이라
@@ -144,19 +144,19 @@ namespace sw
          *          옮긴 부품(`isAttachedNestedPart` 가 false)과 부품 키가 없는 부품(에디터가 프리팹을 만들며 들인 것)은 적지 않는다.
          *          구조 변경이 막힌 순회(`forEachGameObject`) 안에서는 부르지 않는다 — 임시 매니저에 오브젝트를 만든다.
          * @param pSavedIDMap 부품이 가리키는 다른 오브젝트를 이 표의 id 로 적습니다(씬 저장, 부품의 핸들을 씬 오브젝트로 이은 것). 없으면 바깥 참조를 적지 않습니다(프리팹, 바깥이 없다).
-         * @param loadedParts 이 인스턴스가 읽은 `<Part>` 입니다. 대상 없는 것(사라진 부품 · 부품 안의 사라진 컴포넌트)을 결과 끝에 다시 담는다 —
+         * @param listLoadedPart 이 인스턴스가 읽은 `<Part>` 입니다. 대상 없는 것(사라진 부품 · 부품 안의 사라진 컴포넌트)을 결과 끝에 다시 담는다 —
          *                    같은 경로가 둘이면 차례로 얹히므로 값은 바뀌지 않는다(`PrefabOverrides::appendUnusedEntries`).
          * @return 기준 스폰이나 비교에 실패하면 false 입니다.
          */
-        [[nodiscard]] bool collectPartOverrides( const GameObject& root, const PrefabAsset& asset, const unordered_map<uint64, uint64>* pSavedIDMap, vector<PrefabPartOverride>& outPartOverrides,
-                                                 const vector<PrefabPartOverride>& loadedParts = {} );
+        [[nodiscard]] bool collectPartOverrides( const GameObject& root, const PrefabAsset& asset, const unordered_map<uint64, uint64>* pMapSavedID, vector<PrefabPartOverride>& outListPartOverride,
+                                                 const vector<PrefabPartOverride>& listLoadedPart = {} );
         /**
-         * @brief @p root 아래 부품을 @p baseRoot 아래 같은 경로의 부품과 견주어 덮어쓴 것을 모읍니다(비우고 채웁니다). @p loadedParts 의 대상 없는 것도 뒤에 담습니다.
+         * @brief @p root 아래 부품을 @p baseRoot 아래 같은 경로의 부품과 견주어 덮어쓴 것을 모읍니다(비우고 채웁니다). @p listLoadedPart 의 대상 없는 것도 뒤에 담습니다.
          * @details 기준 @p baseRoot 는 프리팹 인스턴스면 덮어쓴 것 없이 스폰한 것(`collectPartOverrides`), 씬 인스턴스 멤버면 내부 씬이 세운 것이다
          *          (내부 씬이 부품에 덮어쓴 값은 바깥 씬의 차이가 아니다). 각 부품은 @p partParams · @p baseParams 로 저장하고 부모에 붙은 자리는 적지 않는다.
          */
         [[nodiscard]] static bool collectPartDifferences( const GameObject& root, const GameObject& baseRoot, const ObjectSaveParams& partParams, const ObjectSaveParams& baseParams,
-                                                          vector<PrefabPartOverride>& outPartOverrides, const vector<PrefabPartOverride>& loadedParts );
+                                                          vector<PrefabPartOverride>& outListPartOverride, const vector<PrefabPartOverride>& listLoadedPart );
         /**
          * @brief @p inoutAsset 의 중첩 인스턴스를 쿠킹본 형식으로 펼칩니다 — 노드마다 원본에 오버라이드를 얹은 최종 상태를 싣고, 원본의 중첩 인스턴스를 뒤 노드로 덧붙입니다.
          * @details 쿠킹은 펼친다. 로드 시간 기준이다 — 참조를 남기면 배포본이 스폰할 때마다 원본 프리팹을 하나씩 열고 원형 상태를 만들어 오버라이드를
@@ -187,7 +187,7 @@ namespace sw
         /** @brief 지금 보관 중인 항목 수입니다. */
         size_t getCachedCount() const override;
         /** @brief 쥔 에셋마다 한 줄입니다(`AssetCacheBase::collectMemoryEntries`). */
-        void collectMemoryEntries( vector<AssetMemoryEntry>& outEntries ) const override;
+        void collectMemoryEntries( vector<AssetMemoryEntry>& outListEntry ) const override;
         /** @brief 캐시를 통째로 비웁니다. 다음 `loadPrefab` 이 디스크를 다시 읽습니다. */
         void clear() override;
         /** @brief 도메인 아래 프리팹과 다른 프리팹을 원본으로 둔 프리팹(변형 · 중첩)을 뗍니다(`reload` 와 같은 범위 — 뗀 원본을 합쳐 든 칸이 남지 않게). */
@@ -226,18 +226,18 @@ namespace sw
         /** @brief 노드 하나의 오브젝트 상태(원본 + 오버라이드, 또는 펼친 상태)를 만듭니다. 원본 노드면 @p outSource 에 원본 프리팹을 줍니다. 실패하면 false 입니다. */
         [[nodiscard]] bool tryMakeNestedInstanceState( const PrefabInstanceNode& node, string& outStateXML, shared_ptr<const PrefabAsset>& outSource );
         /**
-         * @brief `flattenNestedInstances` 의 재귀 단계입니다 — @p asset 의 노드를 펼쳐 @p inoutNodes 끝에 더합니다. 루트 노드의 부모는 @p parentIndex 입니다.
+         * @brief `flattenNestedInstances` 의 재귀 단계입니다 — @p asset 의 노드를 펼쳐 @p inoutListNode 끝에 더합니다. 루트 노드의 부모는 @p parentIndex 입니다.
          * @param parentPath 부모 노드의 부품 경로입니다(맨 바깥은 빈 글). 펼친 노드의 `_partPath` 가 이 아래에 붙습니다.
-         * @param partOverrides 바깥 노드들의 `<Part>` 입니다(바깥 프리팹 루트에서의 경로). 펼친 상태에 베이크해 넣습니다.
+         * @param listPartOverride 바깥 노드들의 `<Part>` 입니다(바깥 프리팹 루트에서의 경로). 펼친 상태에 베이크해 넣습니다.
          */
-        [[nodiscard]] bool appendFlattenedNodes( const PrefabAsset& asset, int32 parentIndex, string_view parentPath, const vector<PrefabPartOverride>& partOverrides,
-                                                 vector<PrefabInstanceNode>& inoutNodes );
+        [[nodiscard]] bool appendFlattenedNodes( const PrefabAsset& asset, int32 parentIndex, string_view parentPath, const vector<PrefabPartOverride>& listPartOverride,
+                                                 vector<PrefabInstanceNode>& inoutListNode );
         /**
-         * @brief `spawnNestedInstances` 의 재귀 단계입니다. @p partOverrides 의 경로는 맨 바깥 인스턴스 루트에서 측정한 것이고, @p pRoot 는 그 경로 @p rootPath 의 부품입니다.
-         * @param inoutSpawnedPaths 스폰한 부품의 경로를 끝에 더합니다(닿지 않은 `<Part>` 를 알리는 데 씁니다).
+         * @brief `spawnNestedInstances` 의 재귀 단계입니다. @p listPartOverride 의 경로는 맨 바깥 인스턴스 루트에서 측정한 것이고, @p pRoot 는 그 경로 @p rootPath 의 부품입니다.
+         * @param inoutListSpawnedPath 스폰한 부품의 경로를 끝에 더합니다(닿지 않은 `<Part>` 를 알리는 데 씁니다).
          */
-        NestedSpawnResult spawnNestedInstancesUnder( GameObject* pRoot, const PrefabAsset& asset, string_view rootPath, const vector<PrefabPartOverride>& partOverrides,
-                                                     const ObjectStateBatch* pOwnerBatch, uint64 savedIDScope, vector<string>& inoutSpawnedPaths );
+        NestedSpawnResult spawnNestedInstancesUnder( GameObject* pRoot, const PrefabAsset& asset, string_view rootPath, const vector<PrefabPartOverride>& listPartOverride,
+                                                     const ObjectStateBatch* pOwnerBatch, uint64 savedIDScope, vector<string>& inoutListSpawnedPath );
 
     private:
         /// @brief 경로 → 프리팹(강한 참조) · 진행 중 로드 · 읽으며 남긴 바이트 · 세대입니다(공유 에셋 · 메시와 같은 표, 정의는 .cpp 의 정책이라 포인터로 든다).

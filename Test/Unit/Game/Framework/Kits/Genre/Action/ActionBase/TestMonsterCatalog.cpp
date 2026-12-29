@@ -76,9 +76,9 @@ SW_TEST_CASE( MonsterCatalogTest, ReadsAllSections )
     SW_EXPECT_NEAR( 12.0f, pUnit->getAttributeValue( sw::CombatAttributes::attackPower() ).value_or( 0.0f ), kTolerance );
     SW_EXPECT_NEAR( 3.0f, pUnit->getAttributeValue( sw::CombatAttributes::armor() ).value_or( 0.0f ), kTolerance ); // 세트의 값은 그대로다
     SW_EXPECT_TRUE( pBoss->_ai._firstAttackDelay == sw::Duration::fromMilliseconds( 1250 ) );
-    SW_REQUIRE_EQUAL( size_t( 2 ), pBoss->_shots.size() );
-    SW_EXPECT_NEAR( 1.5f, pBoss->_shots[1]._angle.radians(), kTolerance );
-    SW_EXPECT_TRUE( pBoss->_shots[1]._projectileID.key() == sw::hashed_string( "orb_slow" ) );
+    SW_REQUIRE_EQUAL( size_t( 2 ), pBoss->_listShot.size() );
+    SW_EXPECT_NEAR( 1.5f, pBoss->_listShot[1]._angle.radians(), kTolerance );
+    SW_EXPECT_TRUE( pBoss->_listShot[1]._projectileID.key() == sw::hashed_string( "orb_slow" ) );
     SW_EXPECT_FALSE( pBoss->_prefab.empty() ); // 프리팹 칸을 읽었다(경로는 색인이 풀므로 글 그대로를 견주지 않는다)
     SW_EXPECT_EQUAL( 3, pBoss->getDrop( sw::hashed_string( "souls" ) ) );
     SW_EXPECT_EQUAL( 0, pBoss->getDrop( sw::hashed_string( "gold" ) ) );
@@ -102,11 +102,11 @@ SW_TEST_CASE( MonsterCatalogTest, IteratesInDocumentOrder )
   <Monster id="mimic" name="M"/>
 </MonsterCatalog>)",
                                                    "order" ) );
-    const sw::vector<sw::MonsterDef>& monsterList = catalog.getAll();
-    SW_REQUIRE_EQUAL( size_t( 3 ), monsterList.size() );
-    SW_EXPECT_TRUE( monsterList[0]._id == sw::hashed_string( "zombie" ) );
-    SW_EXPECT_TRUE( monsterList[1]._id == sw::hashed_string( "bat" ) );
-    SW_EXPECT_TRUE( monsterList[2]._id == sw::hashed_string( "mimic" ) );
+    const sw::vector<sw::MonsterDef>& listMonster = catalog.getAll();
+    SW_REQUIRE_EQUAL( size_t( 3 ), listMonster.size() );
+    SW_EXPECT_TRUE( listMonster[0]._id == sw::hashed_string( "zombie" ) );
+    SW_EXPECT_TRUE( listMonster[1]._id == sw::hashed_string( "bat" ) );
+    SW_EXPECT_TRUE( listMonster[2]._id == sw::hashed_string( "mimic" ) );
 
     // 겹친 id 는 오류이고 파일째 거절한다. 실패한 읽기는 앞 내용을 그대로 둔다.
     SW_EXPECT_FALSE( catalog.loadFromDetachedText( R"(<MonsterCatalog><Monster id="bat" name="B1"/><Monster id="bat" name="B2"/></MonsterCatalog>)", "dup" ) );
@@ -203,8 +203,8 @@ SW_TEST_CASE( MonsterCatalogTest, PatternsBelongToTheTable )
     SW_REQUIRE_NOT_NULL( pCharger );
     const sw::AIPatternDef* const pPattern = catalog.getPatternCatalog().find( pCharger->_patternID );
     SW_REQUIRE_NOT_NULL( pPattern );
-    SW_EXPECT_EQUAL( size_t( 5 ), pPattern->_states.size() );
-    SW_EXPECT_EQUAL( size_t( 1 ), pPattern->_phases.size() );
+    SW_EXPECT_EQUAL( size_t( 5 ), pPattern->_listState.size() );
+    SW_EXPECT_EQUAL( size_t( 1 ), pPattern->_listPhase.size() );
 
     SW_EXPECT_FALSE( catalog.loadFromDetachedText(
         R"(<MonsterCatalog><Monster id="mute" name="m" pattern="p"/><Pattern id="p" start="a"><State id="a" frames="2" next="b"/><State id="b" frames="2" next="a" fire="true"/></Pattern></MonsterCatalog>)", "mute" ) );

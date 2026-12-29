@@ -43,15 +43,15 @@ namespace
             if ( sw::ConfigSubsystem::readConfigFile( config, absolutePath ) != sw::ReadResult::Read )
                 return false;
             sw::string             text;
-            sw::vector<sw::string> echoKeys;
+            sw::vector<sw::string> listEchoKey;
             T                      merged{};
             const T                defaultValue{};
             // `_base` 를 가리키는 파일은 바탕을 합친 글로 본다(바탕의 칸은 바탕 파일 자신의 검사가 본다).
             if ( sw::ConfigSubsystem::readConfigText( absolutePath, text ) != sw::ReadResult::Read || sw::ConfigSubsystem::readConfigJSON( merged, text, "default echo check" ) == false )
                 return false;
-            if ( sw::ConfigSubsystem::collectEqualKeys( &merged, &defaultValue, *T::StaticType(), text, echoKeys ) == false )
+            if ( sw::ConfigSubsystem::collectEqualKeys( &merged, &defaultValue, *T::StaticType(), text, listEchoKey ) == false )
                 return false;
-            for ( const sw::string& key : echoKeys )
+            for ( const sw::string& key : listEchoKey )
             {
                 sw::fixed_string<sw::constant::buffer::kMax512> message;
                 formatTruncated( message, "%#: '%#' restates the default - write only values that differ", absolutePath.str(), key );
@@ -61,12 +61,12 @@ namespace
         }
 
         /** @brief 바탕 층 파일에서 빠져도 되는 키와 이유입니다. 값의 출처가 다른 기준 하나다. */
-        static constexpr const utf8* kBaseLayerExemptKeys[] = {
+        static constexpr const utf8* kArrBaseLayerExemptKey[] = {
             "_window._defaultRHI", // 쿠킹 표 `default_rhi_backend` 가 기준 — 파일에 적으면 두 곳이 된다
         };
 
         /** @brief @p shape 의 키마다(객체는 안으로 들어간다) @p file 에 없으면 경로를 담습니다. */
-        static void collectMissingKeys( const sw::JSONValue& shape, const sw::JSONValue& file, const sw::string& prefix, sw::vector<sw::string>& outKeys )
+        static void collectMissingKeys( const sw::JSONValue& shape, const sw::JSONValue& file, const sw::string& prefix, sw::vector<sw::string>& outListKey )
         {
             for ( const sw::string& key : shape.getMemberNames() )
             {
@@ -79,17 +79,17 @@ namespace
                 if ( fileValue.isValid() == false )
                 {
                     bool bExempt = false;
-                    for ( const utf8* pExemptKey : kBaseLayerExemptKeys )
+                    for ( const utf8* pExemptKey : kArrBaseLayerExemptKey )
                     {
                         bExempt = bExempt || path == pExemptKey;
                     }
                     if ( bExempt == false )
-                        outKeys.push_back( path );
+                        outListKey.push_back( path );
                     continue;
                 }
                 const sw::JSONValue shapeValue = shape.get( key );
                 if ( shapeValue.isObject() )
-                    collectMissingKeys( shapeValue, fileValue, path, outKeys );
+                    collectMissingKeys( shapeValue, fileValue, path, outListKey );
             }
         }
 
@@ -111,15 +111,15 @@ namespace
             const T          shape{};
             if ( fileDocument.parse( text ) == false || shapeDocument.parse( sw::JSONSerializer::serialize( &shape, *T::StaticType() ).value() ) == false )
                 return false;
-            sw::vector<sw::string> missingKeys;
-            collectMissingKeys( shapeDocument.getRoot(), fileDocument.getRoot(), sw::string(), missingKeys );
-            for ( const sw::string& key : missingKeys )
+            sw::vector<sw::string> listMissingKey;
+            collectMissingKeys( shapeDocument.getRoot(), fileDocument.getRoot(), sw::string(), listMissingKey );
+            for ( const sw::string& key : listMissingKey )
             {
                 sw::fixed_string<sw::constant::buffer::kMax512> message;
                 formatTruncated( message, "%#: '%#' is missing - this file is the base layer, the header has only the shape", absolutePath.str(), key );
                 SW_EXPECT_TRUE_MSG( false, message );
             }
-            return missingKeys.empty();
+            return listMissingKey.empty();
         }
 
         /**
@@ -157,7 +157,7 @@ namespace
         }
 
         /** @brief 앞의 줄이 먼저 맞습니다. */
-        static constexpr ConfigType kTypes[] = {
+        static constexpr ConfigType kArrType[] = {
             {              "Config/Engine/EngineConfig.json",                                                                                     "", &loadBaseLayer<sw::EngineConfig>},
             {                "Config/Engine/PackConfig.json",                                                                                     "",   &loadBaseLayer<sw::PackConfig>},
             {             "Config/Engine/RenderQuality.json",                                                                                     "",               &loadRenderQuality},
@@ -181,7 +181,7 @@ namespace
 
         static const ConfigType* findType( sw::string_view relativePath )
         {
-            for ( const ConfigType& type : kTypes )
+            for ( const ConfigType& type : kArrType )
             {
                 if ( sw::StringUtil::startsWith( relativePath, sw::string_view( type._pPathPrefix ) ) )
                     return &type;
@@ -201,11 +201,11 @@ SW_TEST_CASE( ConfigFileSchemaTest, EveryConfigFileLoadsStrictly )
     SW_REQUIRE_FALSE( projectRoot.empty() );
     const sw::AbsolutePath configRoot = projectRoot.join( "Config" );
 
-    sw::vector<sw::AbsolutePath> filePaths;
-    SW_REQUIRE_TRUE( sw::FileUtil::collectFiles( configRoot, "", filePaths, sw::ScanDepth::Recursive ) );
+    sw::vector<sw::AbsolutePath> listFilePath;
+    SW_REQUIRE_TRUE( sw::FileUtil::collectFiles( configRoot, "", listFilePath, sw::ScanDepth::Recursive ) );
 
     uint32 loadedCount{ 0 };
-    for ( const sw::AbsolutePath& filePath : filePaths )
+    for ( const sw::AbsolutePath& filePath : listFilePath )
     {
         const sw::string normalized = sw::PathUtil::normalizeSeparators( filePath.str() );
         SW_REQUIRE_TRUE_MSG( sw::StringUtil::startsWith( normalized, projectRoot.str() ), normalized.c_str() );

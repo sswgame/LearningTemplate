@@ -29,12 +29,12 @@ SW_TEST_CASE( IESProfileTest, ParsesTypeCQuadrantProfile )
 {
     const expected<IESProfile> profile = IESProfile::parse( kQuadrantProfile );
     SW_REQUIRE_TRUE( profile.has_value() );
-    SW_REQUIRE_EQUAL( size_t( 3 ), profile->_verticalAngles.size() );
-    SW_REQUIRE_EQUAL( size_t( 2 ), profile->_horizontalAngles.size() );
-    SW_REQUIRE_EQUAL( size_t( 6 ), profile->_candelas.size() );
+    SW_REQUIRE_EQUAL( size_t( 3 ), profile->_listVerticalAngle.size() );
+    SW_REQUIRE_EQUAL( size_t( 2 ), profile->_listHorizontalAngle.size() );
+    SW_REQUIRE_EQUAL( size_t( 6 ), profile->_listCandela.size() );
     SW_EXPECT_NEAR( 200.0f, profile->findMaxCandela(), 0.0f );
-    SW_EXPECT_NEAR( 100.0f, profile->_candelas[1], 0.0f );
-    SW_EXPECT_NEAR( 50.0f, profile->_candelas[4], 0.0f ); // 수평 90° 줄의 수직 45°
+    SW_EXPECT_NEAR( 100.0f, profile->_listCandela[1], 0.0f );
+    SW_EXPECT_NEAR( 50.0f, profile->_listCandela[4], 0.0f ); // 수평 90° 줄의 수직 45°
 }
 
 /** @brief [IESProfileTest] 수평각은 마지막 각이 정한 대칭으로 접히고, 두 각 모두 선형 보간한다. 표 밖 수직각은 0 이다 */
@@ -58,18 +58,18 @@ SW_TEST_CASE( IESProfileTest, BakedTableIsNormalizedRowsOfVerticalSamples )
 {
     const expected<IESProfile> profile = IESProfile::parse( kQuadrantProfile );
     SW_REQUIRE_TRUE( profile.has_value() );
-    vector<float32> values;
-    profile->bakeTable( values );
-    SW_REQUIRE_EQUAL( static_cast<size_t>( IESProfile::kBakedVerticalCount ) * IESProfile::kBakedHorizontalCount, values.size() );
-    SW_EXPECT_NEAR( 1.0f, values[0], 1e-6f );                                  // 수평 0° · 수직 0° — 가장 밝다
-    SW_EXPECT_NEAR( 0.0f, values[IESProfile::kBakedVerticalCount - 1], 0.0f ); // 수직 180°
-    for ( const float32 value : values )
+    vector<float32> listValue;
+    profile->bakeTable( listValue );
+    SW_REQUIRE_EQUAL( static_cast<size_t>( IESProfile::kBakedVerticalCount ) * IESProfile::kBakedHorizontalCount, listValue.size() );
+    SW_EXPECT_NEAR( 1.0f, listValue[0], 1e-6f );                                  // 수평 0° · 수직 0° — 가장 밝다
+    SW_EXPECT_NEAR( 0.0f, listValue[IESProfile::kBakedVerticalCount - 1], 0.0f ); // 수직 180°
+    for ( const float32 value : listValue )
     {
         SW_EXPECT_TRUE( 0.0f <= value && value <= 1.0f );
     }
     // 읽기가 같은 표를 미리 굽는다 — 프로브 버퍼는 float4 하나에 수직 칸 넷을 담는다(LightProbeElementBuilder::appendLightProfile).
-    SW_REQUIRE_EQUAL( static_cast<size_t>( IESProfile::kBakedFloat4Count ) * 4u, profile->_bakedValues.size() );
-    SW_EXPECT_TRUE( profile->_bakedValues == values );
+    SW_REQUIRE_EQUAL( static_cast<size_t>( IESProfile::kBakedFloat4Count ) * 4u, profile->_listBakedValue.size() );
+    SW_EXPECT_TRUE( profile->_listBakedValue == listValue );
     SW_EXPECT_EQUAL( shaderslot::kLightProfileVerticalCount, IESProfile::kBakedVerticalCount );
 }
 

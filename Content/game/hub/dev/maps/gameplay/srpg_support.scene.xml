@@ -6,31 +6,31 @@
 	<gameObjects>
 		<node id="1" name="Camera">
 			<GameObject _schemaVersion="0" _name="Camera" _bActive="true">
-				<_components>
+				<_listComponent>
 					<CameraComponent _localID="731520000000000101" _localPosition="4,9,-4"
 					                 _localRotation="1.1,0,0" />
-				</_components>
+				</_listComponent>
 			</GameObject>
 		</node>
 		<node id="2" name="Director">
 			<GameObject _schemaVersion="0" _name="Director" _bActive="true">
-				<_components>
+				<_listComponent>
 					<ContentRulesComponent _localID="731520000000000102">
-						<_rules>
+						<_listRule>
 							<ContentRuleDef _id="friendly_fire" _name="Friendly fire" _category="Game" _minValue="0" _maxValue="1" _defaultValue="0">
-								<_choices>
+								<_listChoice>
 									<item>Off</item>
 									<item>On</item>
-								</_choices>
+								</_listChoice>
 							</ContentRuleDef>
-						</_rules>
+						</_listRule>
 					</ContentRulesComponent>
 					<SRPGGameModeComponent _localID="731520000000000103" _componentName="SRPGGameModeComponent"
 					                       _bActive="true"
 					                       _seed="7"
 					                       _floorCount="2"
 					                       _pilot="demo_pilot">
-						<_eventSounds>
+						<_arrEventSound>
 							<entry key="PhaseStarted"></entry>
 							<entry key="UnitTurnStarted"></entry>
 							<entry key="Moved"></entry>
@@ -46,30 +46,30 @@
 							<entry key="ExtraAction"></entry>
 							<entry key="MoraleTier"></entry>
 							<entry key="Supported"></entry>
-						</_eventSounds>
+						</_arrEventSound>
 						<_aiSettings _counterRiskPercent="100" _killBonus="1000" _commanderBonus="500" />
-						<_nodeRules>
+						<_listNodeRule>
 							<RunNodeRule _type="Battle" _weight="1" _minFloor="0" _maxFloor="1" />
-						</_nodeRules>
-						<_rosterStarts>
+						</_listNodeRule>
+						<_listRosterStart>
 							<SRPGRosterStart _unitID="rule_knight" />
 							<SRPGRosterStart _unitID="rule_knight" />
 							<SRPGRosterStart _unitID="rule_knight" />
-						</_rosterStarts>
-						<_missions>
+						</_listRosterStart>
+						<_listMission>
 							<SRPGMissionLayout _type="Battle" _width="10" _height="5" _defaultTerrain="plain">
-								<_deployCells>
+								<_listDeployCell>
 									<SRPGDeployCell _cell="0,1" />
 									<SRPGDeployCell _cell="0,3" />
 									<SRPGDeployCell _cell="9,4" />
-								</_deployCells>
-								<_enemyPlacements>
+								</_listDeployCell>
+								<_listEnemyPlacement>
 									<SRPGUnitPlacement _unitID="rule_guard" _cell="4,1" />
-								</_enemyPlacements>
+								</_listEnemyPlacement>
 							</SRPGMissionLayout>
-						</_missions>
+						</_listMission>
 					</SRPGGameModeComponent>
-				</_components>
+				</_listComponent>
 			</GameObject>
 		</node>
 	</gameObjects>

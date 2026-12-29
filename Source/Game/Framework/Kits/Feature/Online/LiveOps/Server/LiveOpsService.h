@@ -51,8 +51,8 @@ namespace sw
         void announceStarts( UnixMilliseconds now );
 
     private:
-        vector<LiveOpsCompletion>   _deviceCompletionScratchList;
-        vector<LiveEventStart>      _startScratchList;
+        vector<LiveOpsCompletion>   _listDeviceCompletionScratch;
+        vector<LiveEventStart>      _listStartScratch;
         LiveOpsLogic*               _pService;
         PushNotificationDispatcher* _pDispatcher;
     };

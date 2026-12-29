@@ -266,16 +266,16 @@ namespace sw
         /** @brief 콤보 @p combo 일 때 튀는 높이를 반환합니다. */
         float32 computeBounceHeight( int32 combo ) const;
         /** @brief 이번 라운드 점수를 사람 순서로 반환합니다. */
-        void computeRoundScores( vector<int32>& outScores ) const;
+        void computeRoundScores( vector<int32>& outListScore ) const;
 
         const TrampolinePlayer* findPlayer( int32 player ) const;
-        int32                   getPlayerCount() const { return static_cast<int32>( _players.size() ); }
+        int32                   getPlayerCount() const { return static_cast<int32>( _listPlayer.size() ); }
         /** @brief 봇이 맡은 @p player 의 이번 걸음 입력입니다. 무대에 없거나(떨어지는 중 · 부활 대기) 없는 번호면 빈 입력입니다. */
         TrampolineInput        makeBotInput( int32 player ) const;
         const MatchState&      getMatch() const { return _match; }
         bool                   isRoundOver() const { return _match.getPhase() == MatchPhase::Ended; }
         const TrampolineRules& getSettings() const { return _settings; }
-        void                   pollEvents( vector<TrampolineEvent>& outEvents );
+        void                   pollEvents( vector<TrampolineEvent>& outListEvent );
 
     private:
         float3 makeSpawnPosition( int32 player ) const;
@@ -301,7 +301,7 @@ namespace sw
 
     private:
         PROPERTY( CustomState )
-        vector<TrampolinePlayer> _players; ///< 인원 · 최대 콤보 · 판 걸음에 묶인 검사가 있어 손으로 싣는다(`serializePlayer`)
+        vector<TrampolinePlayer> _listPlayer; ///< 인원 · 최대 콤보 · 판 걸음에 묶인 검사가 있어 손으로 싣는다(`serializePlayer`)
         PROPERTY( Transient )
         NotificationBuffer<TrampolineEvent> _eventBuffer;
         PROPERTY( Transient )

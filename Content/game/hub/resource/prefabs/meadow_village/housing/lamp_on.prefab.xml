@@ -1,6 +1,6 @@
 <Prefab formatVersion="0" name="HousingLampOn">
 	<GameObject _schemaVersion="0" _name="HousingLampOn" _bActive="true">
-		<_components>
+		<_listComponent>
 			<SceneComponent _localID="12574257654564749349" _localPosition="0,0,0"
 			                _localRotation="0,0,0"
 			                _localScale="1,1,1"
@@ -27,6 +27,6 @@
 			                     _color="1,0.8,0.55,1"
 			                     _intensity="2"
 			                     _radius="5" />
-		</_components>
+		</_listComponent>
 	</GameObject>
 </Prefab>

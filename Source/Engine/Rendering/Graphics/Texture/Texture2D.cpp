@@ -204,34 +204,34 @@ namespace sw
             range._width  = span._width;
             range._height = span._height;
             offset += span._sizeBytes;
-            layout._mips.push_back( range );
+            layout._listMip.push_back( range );
         }
         return layout;
     }
 
     uint32 Texture2D::computeStreamInFirstMip( const TextureMipLayout& layout, int32 qualityMipDrop )
     {
-        if ( layout._mips.empty() )
+        if ( layout._listMip.empty() )
             return 0;
-        const TextureMipLayout::MipRange& top = layout._mips.front();
-        return computeMipDrop( toRHIFormatFromDXGI( layout._dxgiFormat ), top._width, top._height, static_cast<uint32>( layout._mips.size() ), qualityMipDrop )._mipCount;
+        const TextureMipLayout::MipRange& top = layout._listMip.front();
+        return computeMipDrop( toRHIFormatFromDXGI( layout._dxgiFormat ), top._width, top._height, static_cast<uint32>( layout._listMip.size() ), qualityMipDrop )._mipCount;
     }
 
     uint32 Texture2D::getFirstResidentMip( const TextureMipLayout& layout ) const
     {
-        return static_cast<uint32>( layout._mips.size() ) - _mipCount;
+        return static_cast<uint32>( layout._listMip.size() ) - _mipCount;
     }
 
     uint32 Texture2D::computeResidentFirstMip( const TextureMipLayout& layout )
     {
-        return computeStreamInFirstMip( layout, static_cast<int32>( layout._mips.size() ) ); // 밉 수만큼 버리라고 하면 버릴 수 있는 만큼 버린다
+        return computeStreamInFirstMip( layout, static_cast<int32>( layout._listMip.size() ) ); // 밉 수만큼 버리라고 하면 버릴 수 있는 만큼 버린다
     }
 
     Texture2DUploadStep Texture2D::beginUploadTail( IRHIDevice* pDevice, string_view relativePath, const TextureMipLayout& layout, uint32 firstMip, vector<uint8>& tailBytes,
                                                     int32 qualityMipDrop, AsyncWait asyncWait )
     {
         const bool bNoSource = pDevice == nullptr || relativePath.empty();
-        if ( bNoSource || firstMip >= layout._mips.size() )
+        if ( bNoSource || firstMip >= layout._listMip.size() )
             return Texture2DUploadStep::Failed;
         if ( clearForNewUpload( pDevice ) == false )
             return Texture2DUploadStep::AlreadyResident;
@@ -249,7 +249,7 @@ namespace sw
     Texture2DUploadStep Texture2D::submitMipRange( IRHIDevice& device, string_view relativePath, const TextureMipLayout& layout, uint32 firstMip, vector<uint8>& mipBytes,
                                                    RHIFormat requiredFormat, AsyncWait asyncWait, RHITextureDesc& outDesc, RHITextureHandle& outHandle, RHITransferTicket& outTicket )
     {
-        const uint32 mipCount = static_cast<uint32>( layout._mips.size() ) - firstMip;
+        const uint32 mipCount = static_cast<uint32>( layout._listMip.size() ) - firstMip;
         uint64       rangeOffset{ 0 };
         uint64       rangeSize{ 0 };
         layout.getRange( firstMip, mipCount, rangeOffset, rangeSize );
@@ -262,8 +262,8 @@ namespace sw
             DDSLoader::fillOpaqueAlpha( span<uint8>{ mipBytes.data(), mipBytes.size() } );
         // 읽은 구간을 밉 firstMip 이 맨 위인 이미지로 본다. 바이트는 옮겨 쓰고 끝나면 돌려준다(복사하지 않는다).
         DDSImageData rangeImage;
-        rangeImage._width      = layout._mips[firstMip]._width;
-        rangeImage._height     = layout._mips[firstMip]._height;
+        rangeImage._width      = layout._listMip[firstMip]._width;
+        rangeImage._height     = layout._listMip[firstMip]._height;
         rangeImage._mipCount   = mipCount;
         rangeImage._dxgiFormat = layout._dxgiFormat;
         rangeImage._bytes.swap( mipBytes );
@@ -422,7 +422,7 @@ namespace sw
     {
         // 다른 디바이스의 텍스처(백엔드 교체 뒤 아직 다시 업로드하지 않은 것)는 그 디바이스로 다시 만들 때 밉 전부가 올라간다(`initRHI`).
         const bool bReplaceable     = pDevice != nullptr && _pDevice == pDevice && isRHIValid() && _upgrade._ticket.isValid() == false;
-        const bool bMipRangeInvalid = firstMip >= layout._mips.size() || _mipCount > layout._mips.size();
+        const bool bMipRangeInvalid = firstMip >= layout._listMip.size() || _mipCount > layout._listMip.size();
         if ( bReplaceable == false || bMipRangeInvalid )
             return Texture2DUploadStep::Failed;
         if ( firstMip == getFirstResidentMip( layout ) )
@@ -575,10 +575,10 @@ namespace sw
         }
         // 그려지기 전에 샘플링될 수 있다(그 타깃을 그릴 패킷보다 먼저 줄 선 프레임 · 에디터 그리기). 0 으로 채워 셰이더 읽기 상태로 둔다 — Vulkan 은 UNDEFINED 레이아웃
         // 샘플링이 검증 Error 다. 렌더 텍스처를 쓰는 모든 쪽(카메라 · 에디터 뷰)이 이 한 곳의 보호를 받는다(예전에는 에디터가 제 타깃만 따로 채웠다).
-        const vector<uint8>  zeros( static_cast<size_t>( width ) * height * RHIFormatInfo::getBytesPerPixel( format ), 0u );
+        const vector<uint8>  listZero( static_cast<size_t>( width ) * height * RHIFormatInfo::getBytesPerPixel( format ), 0u );
         RHITextureUploadDesc upload{};
-        upload._pData     = zeros.data();
-        upload._sizeBytes = static_cast<uint32>( zeros.size() );
+        upload._pData     = listZero.data();
+        upload._sizeBytes = static_cast<uint32>( listZero.size() );
         upload._mipLevels = 1;
         RHITransferTicket         ticket{};
         const Texture2DUploadStep step = submitCreatedTexture( *pDevice, handle, upload, asyncWait, name, ticket );

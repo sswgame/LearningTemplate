@@ -2,7 +2,7 @@
     "_name": "Game_Server_Leaderboard",
     "_type": "Kit",
     "_description": "순위표 키트(서버) — 점수 · 통계 영속 + 캐시 순위(잃으면 다시 채움) · 업적 보상 우편 · 시즌 정산 · 서비스 호스트 바인딩 (온라인 게임)",
-    "_dependencies": [
+    "_listDependency": [
         {
             "_name": "GameFramework"
         },
@@ -13,11 +13,11 @@
             "_name": "Game_Leaderboard"
         }
     ],
-    "_configurations": [
+    "_listConfiguration": [
         "Dev",
         "Shipping"
     ],
-    "_targets": [
+    "_listTarget": [
         "Server"
     ]
 }

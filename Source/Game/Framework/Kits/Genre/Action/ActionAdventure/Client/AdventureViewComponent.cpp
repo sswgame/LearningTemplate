@@ -179,11 +179,11 @@ namespace sw
         PROPERTY( Transient )
         PrefabViewPool _transformedViews;
         PROPERTY( Transient )
-        IdentityToken _burningRevision; ///< `_burningCells` 를 모은 때의 `AdventureElementGrid::getRevision` — 같으면 격자를 다시 훑지 않는다
+        IdentityToken _burningRevision; ///< `_listBurningCell` 를 모은 때의 `AdventureElementGrid::getRevision` — 같으면 격자를 다시 훑지 않는다
         PROPERTY( Transient )
-        vector<int2> _burningCells;
+        vector<int2> _listBurningCell;
         PROPERTY( Transient )
-        vector<int2> _updraftCells; ///< 상승 기류가 있는 칸(`_burningRevision` 과 함께 모은다)
+        vector<int2> _listUpdraftCell; ///< 상승 기류가 있는 칸(`_burningRevision` 과 함께 모은다)
         PROPERTY( Transient )
         int32 _shownWallCount{ 0 };
         PROPERTY( Transient )
@@ -200,8 +200,8 @@ namespace sw
         , _sphereViews{ *this }
         , _transformedViews{ *this }
         , _burningRevision{}
-        , _burningCells{}
-        , _updraftCells{}
+        , _listBurningCell{}
+        , _listUpdraftCell{}
     {
     }
 
@@ -217,8 +217,8 @@ namespace sw
     void AdventureViewComponent::destroyViews( GameObjectManager& /*manager*/ )
     {
         _burningRevision.reset();
-        _burningCells.clear();
-        _updraftCells.clear();
+        _listBurningCell.clear();
+        _listUpdraftCell.clear();
         _shownWallCount      = 0;
         _shownPortalCount    = 0;
         _shownLampCount      = 0;
@@ -268,7 +268,7 @@ namespace sw
         const float32 cellSize = director.getElementCellSize();
         for ( const AdventureRegionDef& region : pRegions->getAll() )
         {
-            for ( const AdventureCellDef& cell : region._cells )
+            for ( const AdventureCellDef& cell : region._listCell )
             {
                 const SRGBColor& color = cell._material == AdventureMaterial::Water ? _borderColor : _propColor;
                 const float3     size{ cellSize, _borderWidth * 2.0f, cellSize };
@@ -320,17 +320,17 @@ namespace sw
         // 타는 칸 목록은 격자가 바뀔 때만 다시 모은다. show 는 프레임마다 부른다(색 걸기 계약: MaterialTintCache::apply).
         if ( _burningRevision != pElements->getRevision() )
         {
-            _burningCells.clear();
+            _listBurningCell.clear();
             for ( int32 cellY = 0; cellY < pElements->getHeight(); ++cellY )
             {
                 for ( int32 cellX = 0; cellX < pElements->getWidth(); ++cellX )
                 {
                     if ( pElements->isBurning( int2{ cellX, cellY } ) )
-                        _burningCells.push_back( int2{ cellX, cellY } );
+                        _listBurningCell.push_back( int2{ cellX, cellY } );
                 }
             }
-            _updraftCells.clear();
-            pElements->collectUpdraft( _updraftCells );
+            _listUpdraftCell.clear();
+            pElements->collectUpdraft( _listUpdraftCell );
             _burningRevision = pElements->getRevision();
         }
         const float32 cellSize   = director.getElementCellSize();
@@ -339,12 +339,12 @@ namespace sw
         {
             return float2{ grassMin._x + ( static_cast<float32>( cell._x ) + 0.5f ) * cellSize, grassMin._y + ( static_cast<float32>( cell._y ) + 0.5f ) * cellSize };
         };
-        for ( const int2& cell : _burningCells )
+        for ( const int2& cell : _listBurningCell )
         {
             (void)_cubeViews.show( manager, _cubePrefab, AbsolutePosition::fromGround( findCenter( cell ), _burnHeight * 0.5f ), float3{ side, _burnHeight, side }, 0.0f, _burnColor );
         }
         const float32 updraftHeight = director.getRelicRules()._updraftHeight;
-        for ( const int2& cell : _updraftCells )
+        for ( const int2& cell : _listUpdraftCell )
         {
             const float3 column{ kUpdraftWidth, updraftHeight, kUpdraftWidth };
             (void)_cubeViews.show( manager, _cubePrefab, AbsolutePosition::fromGround( findCenter( cell ), updraftHeight * 0.5f ), column, 0.0f, _borderColor );
@@ -366,13 +366,13 @@ namespace sw
             (void)_sphereViews.show( manager, _spherePrefab, AbsolutePosition::fromGround( *pBomb, kBombHeight ), float3{ kBombSize }, 0.0f, _burnColor );
         for ( const AdventureRegionDef& region : regions.getAll() )
         {
-            for ( const AdventureBarrierDef& barrier : region._barriers )
+            for ( const AdventureBarrierDef& barrier : region._listBarrier )
             {
                 if ( state.getFlags().hasFlag( barrier._flag ) )
                     continue;
                 (void)showBlock( barrier._min, barrier._max, kBarrierHeight, _grassColor, manager );
             }
-            for ( const AdventurePuzzleDef& plate : region._plates )
+            for ( const AdventurePuzzleDef& plate : region._listPlate )
             {
                 if ( state.getFlags().hasFlag( plate._flag ) )
                     continue;
@@ -387,7 +387,7 @@ namespace sw
         {
             for ( const AdventureDungeonDef& dungeon : pDungeonCatalog->getAll() )
             {
-                for ( const AdventureDevicePlacement& device : dungeon._devices )
+                for ( const AdventureDevicePlacement& device : dungeon._listDevice )
                 {
                     (void)_cubeViews.show( manager, _cubePrefab, AbsolutePosition::fromGround( device._position, kPropHeight ), float3{ kPropSize }, 0.0f, _plateColor );
                 }
@@ -407,26 +407,26 @@ namespace sw
         _shownPortalCount                      = 0;
         _shownLampCount                        = 0;
         _shownTrailMarkCount                   = 0;
-        for ( const AdventureLayerWallDef& wall : rules._walls )
+        for ( const AdventureLayerWallDef& wall : rules._listWall )
         {
             if ( wall._layer == world.getLayer() && showBlock( wall._min, wall._max, kBarrierHeight, _layerWallColor, manager ) )
                 ++_shownWallCount;
         }
         if ( world.isShadow() )
         {
-            for ( const float2& lamp : rules._lamps )
+            for ( const float2& lamp : rules._listLamp )
             {
                 if ( showZone( lamp, rules._lampRadius, _litBeaconColor, manager ) )
                     ++_shownLampCount;
             }
-            for ( const AdventureShadowFragmentDef& fragment : rules._fragments )
+            for ( const AdventureShadowFragmentDef& fragment : rules._listFragment )
             {
                 if ( world.hasFragment( fragment._id ) )
                     continue;
                 (void)_sphereViews.show( manager, _spherePrefab, AbsolutePosition::fromGround( fragment._at, kFragmentHeight ), float3{ kFragmentSize }, 0.0f, _fragmentColor );
                 if ( director.isSenseActive() == false )
                     continue;
-                for ( const float2& mark : fragment._trail )
+                for ( const float2& mark : fragment._listTrail )
                 {
                     if ( _sphereViews.show( manager, _spherePrefab, AbsolutePosition::fromGround( mark, kTrailMarkHeight ), float3{ kTrailMarkSize }, 0.0f, _trailColor ) )
                         ++_shownTrailMarkCount;
@@ -434,7 +434,7 @@ namespace sw
             }
             return;
         }
-        for ( const float2& portal : rules._portals )
+        for ( const float2& portal : rules._listPortal )
         {
             if ( showZone( portal, rules._portalRadius, _portalColor, manager ) )
                 ++_shownPortalCount;

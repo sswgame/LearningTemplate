@@ -94,14 +94,14 @@ namespace sw
 
             [[nodiscard]] static UserSettingSetResult normalizeChoice( const UserSettingDef& def, string_view value, string& outValue )
             {
-                if ( def._choices.empty() || def._optionProvider.empty() == false )
+                if ( def._listChoice.empty() || def._optionProvider.empty() == false )
                 {
                     // 선택지를 공급자에서 받는 열거형은 여기서 형식만 본다(빈 텍스트는 "자동"). 공급자와 고정 선택지를 함께 적은 설정의 고정 선택지는
                     // 공급자가 비었을 때의 대체 목록이라, 공급자가 주는 값(모니터 해상도)을 막지 않는다.
                     outValue = string( value );
                     return UserSettingSetResult::Accepted;
                 }
-                const UserSettingOption* const pOption = UserSettingOption::find( def._choices, value );
+                const UserSettingOption* const pOption = UserSettingOption::find( def._listChoice, value );
                 if ( pOption == nullptr )
                     return UserSettingSetResult::Rejected;
                 outValue = pOption->_value;
@@ -208,7 +208,7 @@ namespace sw
                 bool              bOk          = true;
                 const utf8* const pID          = def._id.c_str();
                 const bool        bHasProvider = def._optionProvider.empty() == false;
-                if ( bHasProvider == false && def._choices.empty() )
+                if ( bHasProvider == false && def._listChoice.empty() )
                 {
                     SW_LOG_ERROR_ID( "UserSettingsSchema.EnumSettingNeitherOption", "enum setting '%#' has neither <Option> children nor optionsFrom", pID );
                     bOk = false;
@@ -218,13 +218,13 @@ namespace sw
                     SW_LOG_ERROR_ID( "UserSettingsSchema.SettingNamesUnknownOption", "setting '%#' names an unknown option provider '%#'", pID, def._optionProvider.c_str() );
                     bOk = false;
                 }
-                for ( size_t optionIndex = 0; optionIndex < def._choices.size(); ++optionIndex )
+                for ( size_t optionIndex = 0; optionIndex < def._listChoice.size(); ++optionIndex )
                 {
-                    for ( size_t otherIndex = optionIndex + 1; otherIndex < def._choices.size(); ++otherIndex )
+                    for ( size_t otherIndex = optionIndex + 1; otherIndex < def._listChoice.size(); ++otherIndex )
                     {
-                        if ( StringUtil::equals( def._choices[optionIndex]._value, def._choices[otherIndex]._value ) )
+                        if ( StringUtil::equals( def._listChoice[optionIndex]._value, def._listChoice[otherIndex]._value ) )
                         {
-                            SW_LOG_ERROR_ID( "UserSettingsSchema.SettingListsOptionTwice", "setting '%#' lists option '%#' twice", pID, def._choices[optionIndex]._value );
+                            SW_LOG_ERROR_ID( "UserSettingsSchema.SettingListsOptionTwice", "setting '%#' lists option '%#' twice", pID, def._listChoice[optionIndex]._value );
                             bOk = false;
                         }
                     }
@@ -254,7 +254,7 @@ namespace sw
                 if ( def._type == UserSettingType::Enum && pVariable->_type == GlobalVariableType::Float )
                 {
                     // 실수 변수는 선택지 순번으로 채울 수 없다 — 모든 선택지가 수인 targetValue 를 가져야 한다(순번으로 떨어지는 길이 없다).
-                    for ( const UserSettingOption& option : def._choices )
+                    for ( const UserSettingOption& option : def._listChoice )
                     {
                         float32 parsed{ 0.0f };
                         if ( StringUtil::parseFloat( option._targetValue, parsed ) == false )
@@ -282,7 +282,7 @@ namespace sw
                     SW_LOG_ERROR_ID( "UserSettingsSchema.SettingHandlerDoesNot", "setting '%#': handler '%#' does not accept the default '%#'", pID, def._targetName.c_str(), def._defaultValue );
                     bOk = false;
                 }
-                for ( const UserSettingOption& option : def._choices )
+                for ( const UserSettingOption& option : def._listChoice )
                 {
                     if ( registry.canAcceptValue( def._targetName, option._value ) == false )
                     {
@@ -316,12 +316,12 @@ namespace sw
                     return pVariable->setValueFromString( params._value );
 
                 // 선택지 설정은 선택지의 `targetValue`, 없으면 선택지 순번을 넘긴다. 문자열 변수면 선택지 이름 그대로다.
-                const UserSettingOption* const pOption = UserSettingOption::find( def._choices, params._value );
+                const UserSettingOption* const pOption = UserSettingOption::find( def._listChoice, params._value );
                 if ( pVariable->isTextType() || pOption == nullptr )
                     return pVariable->setValueFromString( params._value );
                 if ( pOption->_targetValue.empty() == false )
                     return pVariable->setValueFromString( pOption->_targetValue );
-                return pVariable->setValue<int32>( static_cast<int32>( pOption - def._choices.data() ) );
+                return pVariable->setValue<int32>( static_cast<int32>( pOption - def._listChoice.data() ) );
             }
 
             [[nodiscard]] static bool applyHandlerTarget( const UserSettingTargetApplyParams& params )
@@ -340,7 +340,7 @@ namespace sw
             {
                 bool   bOk = true;
                 string normalized;
-                for ( const UserSettingCondition& condition : def._enabledConditions )
+                for ( const UserSettingCondition& condition : def._listEnabledCondition )
                 {
                     const UserSettingDef* pOther = schema.findSetting( condition._settingID );
                     if ( pOther == nullptr )
@@ -414,12 +414,12 @@ namespace sw
                     bOk = false;
                 }
                 // 선택지 하나하나(custom 제외)가 프리셋 하나다. 프리셋이 없는 선택지를 고르면 묶인 설정이 아무것도 바뀌지 않는다.
-                for ( const UserSettingOption& option : pGroupSetting->_choices )
+                for ( const UserSettingOption& option : pGroupSetting->_listChoice )
                 {
                     if ( StringUtil::equals( option._value, group._customValue ) )
                         continue;
                     bool bHasPreset = false;
-                    for ( const ScalabilityPresetDef& preset : group._presets )
+                    for ( const ScalabilityPresetDef& preset : group._listPreset )
                     {
                         bHasPreset = bHasPreset || StringUtil::equals( preset._name.c_str(), option._value );
                     }
@@ -429,14 +429,14 @@ namespace sw
                         bOk = false;
                     }
                 }
-                for ( const ScalabilityPresetDef& preset : group._presets )
+                for ( const ScalabilityPresetDef& preset : group._listPreset )
                 {
                     if ( UserSettingsSchema::normalizeValue( *pGroupSetting, preset._name.c_str(), normalized ) != UserSettingSetResult::Accepted )
                     {
                         SW_LOG_ERROR_ID( "UserSettingsSchema.ScalabilityPresetNotOption", "<Scalability> '%#': preset '%#' is not an option", group._settingID.c_str(), preset._name.c_str() );
                         bOk = false;
                     }
-                    for ( const ScalabilityPresetValue& value : preset._values )
+                    for ( const ScalabilityPresetValue& value : preset._listValue )
                     {
                         const UserSettingDef* pMember = schema.findSetting( value._settingID );
                         if ( pMember == nullptr || pMember == pGroupSetting )
@@ -452,7 +452,7 @@ namespace sw
                         }
                     }
                 }
-                for ( const ScalabilityAutoDetectRule& rule : group._autoDetectRules )
+                for ( const ScalabilityAutoDetectRule& rule : group._listAutoDetectRule )
                 {
                     if ( UserSettingsSchema::normalizeValue( *pGroupSetting, rule._preset.c_str(), normalized ) != UserSettingSetResult::Accepted )
                     {
@@ -480,7 +480,7 @@ namespace sw
         using Internal = UserSettingsSchemaInternal;
 
         /** @brief 설정 종류의 성질 표입니다. 줄 순서가 열거자 순서입니다(순서 · 줄 수가 틀리면 컴파일되지 않는다). */
-        constexpr EnumArray<UserSettingType, UserSettingTypeTraits> kTypeTraits = EnumArray<UserSettingType, UserSettingTypeTraits>::makeKeyed( {
+        constexpr EnumArray<UserSettingType, UserSettingTypeTraits> kArrTypeTrait = EnumArray<UserSettingType, UserSettingTypeTraits>::makeKeyed( {
             {      UserSettingType::Bool,                                                                                         { &Internal::normalizeBool, Internal::kBooleanVariable, ReflectBuiltinType::Bool, false, false, "_bChecked", &Internal::getRowDocument<&EngineDefaultAssets::_uiOptionsRowBool, &EngineDefaultAssets::_uiOptionsRowBool> }},
             {       UserSettingType::Int,                                                            { &Internal::normalizeInteger, Internal::kInt32Variable | Internal::kEnumVariable, ReflectBuiltinType::Number, true, false, "_value", &Internal::getRowDocument<&EngineDefaultAssets::_uiOptionsRowNumber, &EngineDefaultAssets::_uiOptionsRowNumber> }},
             {     UserSettingType::Float,                                                                                        { &Internal::normalizeReal, Internal::kFloatVariable, ReflectBuiltinType::Number, false, false, "_value", &Internal::getRowDocument<&EngineDefaultAssets::_uiOptionsRowNumber, &EngineDefaultAssets::_uiOptionsRowNumber> }},
@@ -490,7 +490,7 @@ namespace sw
         } );
 
         /** @brief 대상 종류의 성질 표입니다. 줄 순서가 열거자 순서입니다(순서 · 줄 수가 틀리면 컴파일되지 않는다). */
-        constexpr EnumArray<UserSettingTargetType, UserSettingTargetTraits> kTargetTraits = EnumArray<UserSettingTargetType, UserSettingTargetTraits>::makeKeyed( {
+        constexpr EnumArray<UserSettingTargetType, UserSettingTargetTraits> kArrTargetTrait = EnumArray<UserSettingTargetType, UserSettingTargetTraits>::makeKeyed( {
             {          UserSettingTargetType::None,                         { &Internal::validateNoTarget, &Internal::applyNoTarget }},
             {UserSettingTargetType::GlobalVariable, { &Internal::validateGlobalVariableTarget, &Internal::applyGlobalVariableTarget }},
             {       UserSettingTargetType::Handler,               { &Internal::validateHandlerTarget, &Internal::applyHandlerTarget }},
@@ -504,38 +504,38 @@ namespace sw
 
     bool UserSettingDef::isOnPlatform( UserSettingPlatform platform ) const
     {
-        return _platforms.empty() || VectorUtil::contains( _platforms, platform );
+        return _listPlatform.empty() || VectorUtil::contains( _listPlatform, platform );
     }
 
-    const UserSettingOption* UserSettingOption::find( const vector<UserSettingOption>& choices, string_view value )
+    const UserSettingOption* UserSettingOption::find( const vector<UserSettingOption>& listChoice, string_view value )
     {
-        return VectorUtil::findIf( choices, [value]( const UserSettingOption& option )
+        return VectorUtil::findIf( listChoice, [value]( const UserSettingOption& option )
         { return StringUtil::equals( option._value, value ); } );
     }
 
     UserSettingsSchema::UserSettingsSchema()
-        : _categories{}
-        , _settings{}
-        , _scalabilityGroups{}
-        , _owners{}
-        , _hiddenSettings{}
-        , _settingIndexMap{}
+        : _listCategory{}
+        , _listSetting{}
+        , _listScalabilityGroup{}
+        , _listOwner{}
+        , _listHiddenSetting{}
+        , _mapSettingIndex{}
     {
     }
 
     bool UserSettingsSchema::isHidden( const hashed_string& id ) const
     {
-        return VectorUtil::contains( _hiddenSettings, id );
+        return VectorUtil::contains( _listHiddenSetting, id );
     }
 
     void UserSettingsSchema::clear()
     {
-        _categories.clear();
-        _settings.clear();
-        _scalabilityGroups.clear();
-        _owners.clear();
-        _hiddenSettings.clear();
-        _settingIndexMap.clear();
+        _listCategory.clear();
+        _listSetting.clear();
+        _listScalabilityGroup.clear();
+        _listOwner.clear();
+        _listHiddenSetting.clear();
+        _mapSettingIndex.clear();
     }
 
     bool UserSettingsSchema::loadFromAsset( const AssetID& assetID )
@@ -557,38 +557,38 @@ namespace sw
         UserSettingsSchemaOwner owner{ rootParams._owner, rootParams._version, {} };
 
         // `<Override>` 는 앞서 읽은 설정을 고치므로 다 읽고 검사한 뒤에 적용한다.
-        vector<UserSettingOverrideDef> overrides;
+        vector<UserSettingOverrideDef> listOverride;
 
-        const uint32 orderBase = static_cast<uint32>( _settings.size() );
+        const uint32 orderBase = static_cast<uint32>( _listSetting.size() );
         for ( const XMLNode child : root.children() )
         {
             const utf8* pName = child.getName();
             if ( XMLNode::isSameName( pName, "Category" ) )
             {
                 UserSettingCategoryDef category;
-                bOk = Internal::readCategory( child, static_cast<uint32>( _categories.size() + overlay._categories.size() ), context, category ) && bOk;
+                bOk = Internal::readCategory( child, static_cast<uint32>( _listCategory.size() + overlay._listCategory.size() ), context, category ) && bOk;
                 if ( category._id.empty() == false )
-                    overlay._categories.push_back( category );
+                    overlay._listCategory.push_back( category );
             }
             else if ( XMLNode::isSameName( pName, "Setting" ) )
             {
                 UserSettingDef def;
-                bOk = Internal::readSetting( child, orderBase + static_cast<uint32>( overlay._settings.size() ), context, def ) && bOk;
+                bOk = Internal::readSetting( child, orderBase + static_cast<uint32>( overlay._listSetting.size() ), context, def ) && bOk;
                 if ( def._id.empty() == false )
-                    overlay._settings.push_back( def );
+                    overlay._listSetting.push_back( def );
             }
             else if ( XMLNode::isSameName( pName, "Scalability" ) )
             {
                 // `<Preset>`(과 그 `<Value>`) · `<AutoDetect>` 자식도 칸 읽기가 읽는다.
                 auto [group, bGroupOk] = XMLFields::readProperties<ScalabilityGroupDef>( child, context );
                 bOk                    = bGroupOk && bOk;
-                overlay._scalabilityGroups.push_back( std::move( group ) );
+                overlay._listScalabilityGroup.push_back( std::move( group ) );
             }
             else if ( XMLNode::isSameName( pName, "Upgrade" ) )
             {
                 auto [step, bStepOk] = Internal::readElement<UserSettingsUpgradeStep>( child, context );
                 bOk                  = bStepOk && bOk;
-                owner._upgradeSteps.push_back( std::move( step ) );
+                owner._listUpgradeStep.push_back( std::move( step ) );
             }
             else if ( XMLNode::isSameName( pName, "Override" ) )
             {
@@ -610,7 +610,7 @@ namespace sw
                 }
                 else
                 {
-                    overrides.push_back( def );
+                    listOverride.push_back( def );
                 }
             }
             else
@@ -621,10 +621,10 @@ namespace sw
         }
 
         // 겹치는 id 는 덧붙이기에서도 오류다. 게임마다 다른 값은 기본값 덮어쓰기(게임 프리셋)로 준다.
-        for ( const UserSettingDef& def : overlay._settings )
+        for ( const UserSettingDef& def : overlay._listSetting )
         {
             bool bDuplicate = findSetting( def._id ) != nullptr;
-            for ( const UserSettingDef& other : overlay._settings )
+            for ( const UserSettingDef& other : overlay._listSetting )
             {
                 bDuplicate = bDuplicate || ( &other != &def && other._id == def._id );
             }
@@ -634,10 +634,10 @@ namespace sw
                 bOk = false;
             }
         }
-        for ( const UserSettingCategoryDef& category : overlay._categories )
+        for ( const UserSettingCategoryDef& category : overlay._listCategory )
         {
             bool bDuplicate = findCategory( category._id ) != nullptr;
-            for ( const UserSettingCategoryDef& other : overlay._categories )
+            for ( const UserSettingCategoryDef& other : overlay._listCategory )
             {
                 bDuplicate = bDuplicate || ( &other != &category && other._id == category._id );
             }
@@ -656,17 +656,17 @@ namespace sw
         if ( bOk == false )
             return false;
 
-        _owners.push_back( owner );
-        _categories.insert( _categories.end(), overlay._categories.begin(), overlay._categories.end() );
-        _settings.insert( _settings.end(), overlay._settings.begin(), overlay._settings.end() );
-        _scalabilityGroups.insert( _scalabilityGroups.end(), overlay._scalabilityGroups.begin(), overlay._scalabilityGroups.end() );
+        _listOwner.push_back( owner );
+        _listCategory.insert( _listCategory.end(), overlay._listCategory.begin(), overlay._listCategory.end() );
+        _listSetting.insert( _listSetting.end(), overlay._listSetting.begin(), overlay._listSetting.end() );
+        _listScalabilityGroup.insert( _listScalabilityGroup.end(), overlay._listScalabilityGroup.begin(), overlay._listScalabilityGroup.end() );
         rebuildIndex();
 
-        for ( const UserSettingOverrideDef& pending : overrides )
+        for ( const UserSettingOverrideDef& pending : listOverride )
         {
-            UserSettingDef& def = _settings[_settingIndexMap.find( pending._settingID )->second];
+            UserSettingDef& def = _listSetting[_mapSettingIndex.find( pending._settingID )->second];
             if ( pending._bHidden )
-                _hiddenSettings.push_back( def._id );
+                _listHiddenSetting.push_back( def._id );
             // 범위는 둘을 함께 적은 것만 받았다(위의 `OverrideBadRange`).
             if ( pending._minValue.has_value() == false || pending._maxValue.has_value() == false )
                 continue;
@@ -682,46 +682,46 @@ namespace sw
 
     void UserSettingsSchema::rebuildIndex()
     {
-        _settingIndexMap.clear();
-        for ( uint32 settingIndex = 0; settingIndex < static_cast<uint32>( _settings.size() ); ++settingIndex )
+        _mapSettingIndex.clear();
+        for ( uint32 settingIndex = 0; settingIndex < static_cast<uint32>( _listSetting.size() ); ++settingIndex )
         {
-            _settingIndexMap[_settings[settingIndex]._id] = settingIndex;
+            _mapSettingIndex[_listSetting[settingIndex]._id] = settingIndex;
         }
     }
 
     const UserSettingsSchemaOwner* UserSettingsSchema::findOwner( const hashed_string& owner ) const
     {
-        return VectorUtil::findBy<&UserSettingsSchemaOwner::_owner>( _owners, owner );
+        return VectorUtil::findBy<&UserSettingsSchemaOwner::_owner>( _listOwner, owner );
     }
 
     const UserSettingDef* UserSettingsSchema::findSetting( const hashed_string& id ) const
     {
         const optional<uint32> settingIndex = findSettingIndex( id );
-        return settingIndex.has_value() ? &_settings[*settingIndex] : nullptr;
+        return settingIndex.has_value() ? &_listSetting[*settingIndex] : nullptr;
     }
 
     optional<uint32> UserSettingsSchema::findSettingIndex( const hashed_string& id ) const
     {
-        const auto iter = _settingIndexMap.find( id );
-        if ( iter == _settingIndexMap.end() )
+        const auto iter = _mapSettingIndex.find( id );
+        if ( iter == _mapSettingIndex.end() )
             return nullopt;
         return iter->second;
     }
 
     const UserSettingCategoryDef* UserSettingsSchema::findCategory( const hashed_string& id ) const
     {
-        return VectorUtil::findBy<&UserSettingCategoryDef::_id>( _categories, id );
+        return VectorUtil::findBy<&UserSettingCategoryDef::_id>( _listCategory, id );
     }
 
     const ScalabilityGroupDef* UserSettingsSchema::findScalabilityGroupOf( const hashed_string& settingID ) const
     {
-        for ( const ScalabilityGroupDef& group : _scalabilityGroups )
+        for ( const ScalabilityGroupDef& group : _listScalabilityGroup )
         {
             if ( group._settingID == settingID )
                 return &group;
-            for ( const ScalabilityPresetDef& preset : group._presets )
+            for ( const ScalabilityPresetDef& preset : group._listPreset )
             {
-                if ( VectorUtil::containsBy<&ScalabilityPresetValue::_settingID>( preset._values, settingID ) )
+                if ( VectorUtil::containsBy<&ScalabilityPresetValue::_settingID>( preset._listValue, settingID ) )
                     return &group;
             }
         }
@@ -730,12 +730,12 @@ namespace sw
 
     const UserSettingTypeTraits& UserSettingsSchema::getTypeTraits( UserSettingType type )
     {
-        return kTypeTraits[type];
+        return kArrTypeTrait[type];
     }
 
     const UserSettingTargetTraits& UserSettingsSchema::getTargetTraits( UserSettingTargetType type )
     {
-        return kTargetTraits[type];
+        return kArrTargetTrait[type];
     }
 
     UserSettingSetResult UserSettingsSchema::normalizeValue( const UserSettingDef& def, string_view text, string& outValue )
@@ -747,17 +747,17 @@ namespace sw
     {
         using Internal = UserSettingsSchemaInternal;
         bool bOk       = true;
-        for ( const UserSettingDef& def : _settings )
+        for ( const UserSettingDef& def : _listSetting )
         {
             bOk = Internal::validateSetting( *this, def, registry, pGlobalVariableManager ) && bOk;
         }
-        for ( const ScalabilityGroupDef& group : _scalabilityGroups )
+        for ( const ScalabilityGroupDef& group : _listScalabilityGroup )
         {
             bOk = Internal::validateScalabilityGroup( *this, group ) && bOk;
         }
-        for ( const UserSettingsSchemaOwner& owner : _owners )
+        for ( const UserSettingsSchemaOwner& owner : _listOwner )
         {
-            for ( const UserSettingsUpgradeStep& step : owner._upgradeSteps )
+            for ( const UserSettingsUpgradeStep& step : owner._listUpgradeStep )
             {
                 if ( step._fromVersion >= owner._version )
                 {

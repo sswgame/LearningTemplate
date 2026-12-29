@@ -36,7 +36,7 @@ namespace sw
     template <typename TItem>
     struct ServiceScanPage
     {
-        vector<TItem> _items{};
+        vector<TItem> _listItem{};
         string        _nextCursor{}; ///< 쪽이 가득 찼으면 그 쪽의 마지막 키이다. 비면 끝이다
 
         [[nodiscard]] bool hasMore() const { return _nextCursor.empty() == false; }
@@ -57,24 +57,24 @@ namespace sw
      */
     struct ServiceRecordReader
     {
-        /** @brief @p keyPrefix 의 키를 @p cursorKey 다음부터 @p maxCount 개까지 @p outRecords 뒤에 붙입니다(`IServiceStoreConnection::listRecords` 와 같은 뜻). */
+        /** @brief @p keyPrefix 의 키를 @p cursorKey 다음부터 @p maxCount 개까지 @p outListRecord 뒤에 붙입니다(`IServiceStoreConnection::listRecords` 와 같은 뜻). */
         static ServiceRecordPage readPage( IServiceStoreConnection& connection, const hashed_string& table, string_view keyPrefix, string_view cursorKey, int32 maxCount,
-                                           SortOrder order, vector<ServiceRecord>& outRecords )
+                                           SortOrder order, vector<ServiceRecord>& outListRecord )
         {
             ServiceRecordPage      page;
-            const size_t           sizeBefore = outRecords.size();
+            const size_t           sizeBefore = outListRecord.size();
             const ServiceListQuery query{ keyPrefix, cursorKey, maxCount, order };
-            page._result = connection.listRecords( table, query, outRecords );
+            page._result = connection.listRecords( table, query, outListRecord );
             if ( page._result == ServiceStoreResult::Invalid && query.isWellFormed() == false )
             {
                 // 저장소가 거절했다 — 부르는 쪽이 `Invalid` 만 받아도 어느 한도인지 남는다(한 번만: 클라이언트 값이 닿는 길이 로그를 채우지 않게)
                 SW_LOG_ERROR_ONCE_ID( "ServiceRecordReader.QueryOutOfLimit", "Service list read was refused: count %# (limit %#), prefix %# B, cursor %# B (limit %# B)", maxCount, OnlineLimit::kMaxListPage,
                                       keyPrefix.size(), cursorKey.size(), OnlineLimit::kMaxKeySize );
             }
-            const size_t readCount = outRecords.size() - sizeBefore;
+            const size_t readCount = outListRecord.size() - sizeBefore;
             const bool   bFullPage = maxCount > 0 && readCount == static_cast<size_t>( maxCount );
             if ( page.isOk() && bFullPage )
-                page._nextCursor = outRecords.back()._key;
+                page._nextCursor = outListRecord.back()._key;
             return page;
         }
 
@@ -90,11 +90,11 @@ namespace sw
             string cursorKey;
             for ( ;; )
             {
-                vector<ServiceRecord>   records;
-                const ServiceRecordPage page = readPage( connection, table, keyPrefix, cursorKey, pageSize, SortOrder::Ascending, records );
+                vector<ServiceRecord>   listRecord;
+                const ServiceRecordPage page = readPage( connection, table, keyPrefix, cursorKey, pageSize, SortOrder::Ascending, listRecord );
                 if ( page.isOk() == false )
                     return page._result;
-                for ( const ServiceRecord& record : records )
+                for ( const ServiceRecord& record : listRecord )
                 {
                     if ( visitor( record ) == false )
                         return ServiceStoreResult::Ok;
@@ -106,31 +106,31 @@ namespace sw
         }
 
         /**
-         * @brief @p keyPrefix 의 키를 처음부터 @p pageSize 씩 넘기며 @p maxTotal 개까지 @p outRecords 뒤에 붙입니다. 더 남았으면 `_bTruncated` 입니다.
+         * @brief @p keyPrefix 의 키를 처음부터 @p pageSize 씩 넘기며 @p maxTotal 개까지 @p outListRecord 뒤에 붙입니다. 더 남았으면 `_bTruncated` 입니다.
          * @details 실패하면 그때까지 붙인 것은 남고 결과가 실패다 — 부른 쪽이 반쯤 읽은 목록을 쓰지 않는다.
          */
         static ServiceRecordRead readAll( IServiceStoreConnection& connection, const hashed_string& table, string_view keyPrefix, int32 pageSize, int32 maxTotal, SortOrder order,
-                                          vector<ServiceRecord>& outRecords )
+                                          vector<ServiceRecord>& outListRecord )
         {
             ServiceRecordRead read;
             string            cursorKey;
-            const size_t      sizeStart  = outRecords.size();
+            const size_t      sizeStart  = outListRecord.size();
             int32             totalCount = 0;
             for ( ;; )
             {
                 const int32             remaining = maxTotal - totalCount;
                 const int32             request   = remaining < pageSize ? remaining : pageSize;
-                const ServiceRecordPage page      = readPage( connection, table, keyPrefix, cursorKey, request + ( remaining <= pageSize ? 1 : 0 ), order, outRecords );
+                const ServiceRecordPage page      = readPage( connection, table, keyPrefix, cursorKey, request + ( remaining <= pageSize ? 1 : 0 ), order, outListRecord );
                 read._result                      = page._result;
                 if ( page.isOk() == false )
                     return read;
-                const int32 pageCount = static_cast<int32>( outRecords.size() - sizeStart ) - totalCount;
+                const int32 pageCount = static_cast<int32>( outListRecord.size() - sizeStart ) - totalCount;
                 if ( remaining <= pageSize )
                 {
                     // 마지막 쪽은 하나 더 읽어 남았는지 본다 — 남았으면 그 하나를 빼고 잘림을 싣는다
                     if ( pageCount > remaining )
                     {
-                        outRecords.pop_back();
+                        outListRecord.pop_back();
                         read._bTruncated = SW_TRUE;
                     }
                     return read;
@@ -149,8 +149,8 @@ namespace sw
         template <typename TTable, typename TRecord, typename TValid>
         [[nodiscard]] static ServiceStoreResult readAllValid( IServiceStoreConnection& connection, const TTable& table, int32 pageSize, int32 maxTotal, TValid&& isValid, vector<TRecord>& outList )
         {
-            vector<ServiceRecord>   records;
-            const ServiceRecordRead listed = readAll( connection, table, "", pageSize, maxTotal, SortOrder::Ascending, records );
+            vector<ServiceRecord>   listRecord;
+            const ServiceRecordRead listed = readAll( connection, table, "", pageSize, maxTotal, SortOrder::Ascending, listRecord );
             if ( listed._result != ServiceStoreResult::Ok )
                 return listed._result;
             if ( listed._bTruncated == SW_TRUE )
@@ -158,7 +158,7 @@ namespace sw
                 SW_LOG_ERROR_ID( "ServiceRecordReader.TableTooLarge", "Service table '%#' has more than %# records - kept the previous state", table.getName().c_str(), maxTotal );
                 return ServiceStoreResult::Invalid;
             }
-            for ( const ServiceRecord& record : records )
+            for ( const ServiceRecord& record : listRecord )
             {
                 TRecord value;
                 if ( table.decode( record, value ) == false )

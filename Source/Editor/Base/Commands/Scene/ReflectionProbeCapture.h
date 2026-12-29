@@ -29,10 +29,10 @@ namespace sw
     {
         /**
          * @brief @p renderThread 로 찍기 렌더러(엔진 기본 디퍼드 파이프라인)를 만들고 프로브마다 면 여섯을 찍습니다(GPU 일만). 게임 스레드에서 부릅니다.
-         *        @p outFaceSets 은 @p probes 와 같은 순서이고, 실패한 프로브의 자리는 빈 결과입니다. 처음 실패한 프로브에서 멈추고 그 까닭을 돌려줍니다.
+         *        @p outListFaceSet 은 @p listProbe 와 같은 순서이고, 실패한 프로브의 자리는 빈 결과입니다. 처음 실패한 프로브에서 멈추고 그 까닭을 돌려줍니다.
          * @details 면 크기 · 옥타헤드럴 크기 · 표본 수는 프로브의 칸이다(`ReflectionProbeComponent`). 찍은 위치는 프로브의 월드 위치다.
          */
-        [[nodiscard]] static expected<void> captureProbes( RenderThread& renderThread, Scene& scene, const vector<ReflectionProbeComponent*>& probes,
-                                                           vector<ReflectionProbeFaceSet>& outFaceSets );
+        [[nodiscard]] static expected<void> captureProbes( RenderThread& renderThread, Scene& scene, const vector<ReflectionProbeComponent*>& listProbe,
+                                                           vector<ReflectionProbeFaceSet>& outListFaceSet );
     };
 } // namespace sw

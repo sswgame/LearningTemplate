@@ -28,7 +28,7 @@ namespace sw
             if ( result == AutomationResult::Running )
                 return kEngineFrameRunning;
             // Running 줄은 위에서 돌려줘 읽지 않는다.
-            static constexpr auto kExitCodes = EnumArray<AutomationResult, ProcessExitCode>::makeKeyed( {
+            static constexpr auto kArrExitCode = EnumArray<AutomationResult, ProcessExitCode>::makeKeyed( {
                 {     AutomationResult::Running,       ProcessExitCode::Failed},
                 {      AutomationResult::Passed,       ProcessExitCode::Passed},
                 {      AutomationResult::Failed,       ProcessExitCode::Failed},
@@ -37,7 +37,7 @@ namespace sw
                 {     AutomationResult::Skipped,      ProcessExitCode::Skipped},
                 {AutomationResult::UnhandledLog, ProcessExitCode::UnhandledLog},
             } );
-            return kExitCodes[result];
+            return kArrExitCode[result];
         }
 
         /** @brief 끝난 결과 @p result 의 종료 상태(프로세스가 내는 정수)입니다. 자식 프로세스의 종료 코드와 견주는 자리(`AutomationPerBackend`)와 보고가 쓴다. 도는 중(`Running`)은 끝난 결과가 아니라 멈춘다. */

@@ -49,7 +49,7 @@ namespace
     };
 
     // 타일 게임의 툴팁은 "타일" 을 말해도 거리는 m 다 — 단위로 쓰인 꼴("in tiles" · "tiles/" · "tiles per")만 본다.
-    constexpr ConflictingUnitWord kConflictingUnitWords[] = {
+    constexpr ConflictingUnitWord kArrConflictingUnitWord[] = {
         {  "m",    "in tiles"},
         {  "m",       "pixel"},
         {"m/s",      "tiles/"},
@@ -73,17 +73,17 @@ namespace
  * @details 인스펙터는 `Units` 로 보이는 값 · 드래그 속도 · 단위 글자를 정한다(`PropertyGridLayout::getDisplayUnit`). 철자는 파서가 단위 표(`ReflectUnit.h`)로
  *          막고 `deg` 는 파서가 거절하지만(도로 적는 칸은 `Radians` · `EulerAngles` 다), 표에 있는 단위가 값과 맞는지는 모른다. 규칙은 다섯이다. (1) 이름이 각도인 실수 칸은 `rad` 다.
  *          (2) `percent` 는 0..100 값이다 — 위 경계가 1 이하면 `ratio` 다. (3) `ratio` 의 위 경계는 1 이하, `rad` 의 위 경계는 2π 이하다.
- *          (4) 툴팁이 `Units` 와 다른 단위를 말하지 않는다(`kConflictingUnitWords`). (5) `Radians` · `EulerAngles` 칸은 `Units` 를 적지 않는다 — 형식이 단위를 말하고,
+ *          (4) 툴팁이 `Units` 와 다른 단위를 말하지 않는다(`kArrConflictingUnitWord`). (5) `Radians` · `EulerAngles` 칸은 `Units` 를 적지 않는다 — 형식이 단위를 말하고,
  *          바깥 표현(XML 글 · 인스펙터 · `Min`/`Max`)은 늘 도다(`PackedValueTraits<Radians>`). 라디안 칸에 `Units = rad` 를 더하면 인스펙터가 도를 다시 도로 바꾼다.
  */
 SW_TEST_CASE( PropertyUnitsTest, UnitsMatchHowValuesAreStored )
 {
     SW_REQUIRE_NOT_NULL( sw::HealthBarComponent::StaticType() );
 
-    sw::vector<const sw::TypeInfo*> types;
-    sw::game::getSubsystem<sw::TypeRegistry>().forEachType( [&types]( const sw::TypeInfo& typeInfo )
-    { types.push_back( &typeInfo ); } );
-    SW_REQUIRE_TRUE( types.size() > 50 );
+    sw::vector<const sw::TypeInfo*> listType;
+    sw::game::getSubsystem<sw::TypeRegistry>().forEachType( [&listType]( const sw::TypeInfo& typeInfo )
+    { listType.push_back( &typeInfo ); } );
+    SW_REQUIRE_TRUE( listType.size() > 50 );
 
     constexpr float32                                 kMaxRadian = sw::MathUtil::kPi * 2.0f + 0.01f;
     sw::StringBuilder<sw::constant::buffer::kMax4096> offenders;
@@ -91,9 +91,9 @@ SW_TEST_CASE( PropertyUnitsTest, UnitsMatchHowValuesAreStored )
     uint32                                            angleCount{ 0 };
     uint32                                            ratioCount{ 0 };
     uint32                                            radiansCount{ 0 };
-    for ( const sw::TypeInfo* pType : types )
+    for ( const sw::TypeInfo* pType : listType )
     {
-        for ( const sw::PropertyInfo& prop : pType->_properties )
+        for ( const sw::PropertyInfo& prop : pType->_listProperty )
         {
             const sw::ReflectUnit*                          pUnits = sw::ReflectUnit::findUnit( prop._metadata->_unit );
             const sw::string                                units  = ( pUnits != nullptr ) ? sw::string{ pUnits->_pName } : sw::string{};
@@ -127,7 +127,7 @@ SW_TEST_CASE( PropertyUnitsTest, UnitsMatchHowValuesAreStored )
             const bool bRadianMaxTooLarge = units == "rad" && bMax && maxAt > kMaxRadian;
             if ( bRadianMaxTooLarge )
                 offenders.appendFormat( "%#Max is above 2*pi — the range looks like degrees\n", where.c_str() );
-            for ( const ConflictingUnitWord& conflict : kConflictingUnitWords )
+            for ( const ConflictingUnitWord& conflict : kArrConflictingUnitWord )
             {
                 if ( units == conflict._pUnits && sw::StringUtil::contains( prop._metadata->getEditor()._tooltip, conflict._pWord, sw::TextCase::IgnoreCase ) )
                     offenders.appendFormat( "%#the tooltip says '%#' — tooltip and Units must name the same unit\n", where.c_str(), conflict._pWord );

@@ -113,9 +113,9 @@ namespace
 
         [[nodiscard]] ShaderCompileResult load( const ShaderCompileDesc& desc ) const override
         {
-            vector<ShaderCompileDesc> descs;
-            _pCache->collectCompiledDescs( descs );
-            _collectedWhileLoading = descs.size();
+            vector<ShaderCompileDesc> listDesc;
+            _pCache->collectCompiledDescs( listDesc );
+            _collectedWhileLoading = listDesc.size();
 
             ShaderCompileResult replaced;
             replaced._bytecode = { 2 };
@@ -378,18 +378,18 @@ SW_TEST_CASE( ShaderCacheTest, FailedFirstLoadStaysInReloadList )
 
     const ShaderCompileDesc desc = makeDesc( "PSMain" );
     SW_EXPECT_FALSE( cache.getOrCompile( desc )->_bSuccess );
-    vector<ShaderCompileDesc> descs;
-    cache.collectCompiledDescs( descs );
-    SW_REQUIRE_TRUE( descs.size() == 1 );
-    SW_EXPECT_TRUE( descs[0]._entryPoint == desc._entryPoint );
+    vector<ShaderCompileDesc> listDesc;
+    cache.collectCompiledDescs( listDesc );
+    SW_REQUIRE_TRUE( listDesc.size() == 1 );
+    SW_EXPECT_TRUE( listDesc[0]._entryPoint == desc._entryPoint );
     SW_EXPECT_EQUAL( string( "syntax error" ), cache.findCompileFailure( desc._source.str() ).value_or( string{} ) );
 
     ShaderCompileResult recompiled;
     recompiled._bytecode = { 2 };
     recompiled._bSuccess = true;
-    SW_REQUIRE_TRUE( cache.replaceCompiled( descs[0], recompiled ) );
-    cache.collectCompiledDescs( descs );
-    SW_EXPECT_EQUAL( size_t{ 1 }, descs.size() );
+    SW_REQUIRE_TRUE( cache.replaceCompiled( listDesc[0], recompiled ) );
+    cache.collectCompiledDescs( listDesc );
+    SW_EXPECT_EQUAL( size_t{ 1 }, listDesc.size() );
     SW_EXPECT_FALSE( cache.findCompileFailure( desc._source.str() ).has_value() );
 }
 
@@ -403,18 +403,18 @@ SW_TEST_CASE( ShaderCacheTest, DefineOrderDoesNotSplitEntries )
     SW_REQUIRE_TRUE( cache.initializeWithProvider( make_unique<CookedRuleFakeProvider>() ) );
 
     ShaderCompileDesc forward = makeDesc( "PSMain" );
-    forward._defines.push_back( ShaderMacroDefine::parse( "MATERIAL_WET" ) );
-    forward._defines.push_back( ShaderMacroDefine::parse( "SW_FORWARD=1" ) );
+    forward._listDefine.push_back( ShaderMacroDefine::parse( "MATERIAL_WET" ) );
+    forward._listDefine.push_back( ShaderMacroDefine::parse( "SW_FORWARD=1" ) );
     ShaderCompileDesc reversed = makeDesc( "PSMain" );
-    reversed._defines.push_back( ShaderMacroDefine::parse( "SW_FORWARD=1" ) );
-    reversed._defines.push_back( ShaderMacroDefine::parse( "MATERIAL_WET=1" ) );
+    reversed._listDefine.push_back( ShaderMacroDefine::parse( "SW_FORWARD=1" ) );
+    reversed._listDefine.push_back( ShaderMacroDefine::parse( "MATERIAL_WET=1" ) );
 
-    const vector<string> canonicalList = ShaderCooker::makeCanonicalDefines( forward._defines );
-    SW_REQUIRE_EQUAL( size_t( 2 ), canonicalList.size() );
-    SW_EXPECT_EQUAL( string( "MATERIAL_WET=1" ), canonicalList[0] );
-    SW_EXPECT_EQUAL( string( "SW_FORWARD=1" ), canonicalList[1] );
-    SW_EXPECT_TRUE( canonicalList == ShaderCooker::makeCanonicalDefines( reversed._defines ) );
-    SW_EXPECT_EQUAL( ShaderCooker::computePermutationHash( forward._defines ), ShaderCooker::computePermutationHash( reversed._defines ) );
+    const vector<string> listCanonical = ShaderCooker::makeCanonicalDefines( forward._listDefine );
+    SW_REQUIRE_EQUAL( size_t( 2 ), listCanonical.size() );
+    SW_EXPECT_EQUAL( string( "MATERIAL_WET=1" ), listCanonical[0] );
+    SW_EXPECT_EQUAL( string( "SW_FORWARD=1" ), listCanonical[1] );
+    SW_EXPECT_TRUE( listCanonical == ShaderCooker::makeCanonicalDefines( reversed._listDefine ) );
+    SW_EXPECT_EQUAL( ShaderCooker::computePermutationHash( forward._listDefine ), ShaderCooker::computePermutationHash( reversed._listDefine ) );
 
     SW_REQUIRE_TRUE( cache.getOrCompile( forward )->_bSuccess );
     SW_REQUIRE_TRUE( cache.getOrCompile( reversed )->_bSuccess );
@@ -529,7 +529,7 @@ SW_TEST_CASE( ShaderCacheTest, LiveProviderReflectsEachBytecodeOnce )
     // 공급자 몫(컴파일)은 인자로 받은 캐시가 맡는다 — 리플렉션과 기억 표만 실시간 공급자의 것이다.
     const shared_ptr<const ShaderReflectionData> pFirst = live.loadReflection( cache, makeDesc( "PSMain" ) );
     SW_REQUIRE_TRUE( pFirst != nullptr );
-    SW_EXPECT_EQUAL( size_t( 1 ), pFirst->_constantBuffers.size() );
+    SW_EXPECT_EQUAL( size_t( 1 ), pFirst->_listConstantBuffer.size() );
     SW_EXPECT_TRUE( live.loadReflection( cache, makeDesc( "PSMain" ) ) == pFirst );
     SW_EXPECT_TRUE( live.loadReflection( cache, makeDesc( "PSOther" ) ) == pFirst ); // 요청이 달라도 바이트가 같으면 같은 칸이다
 
@@ -561,7 +561,7 @@ SW_TEST_CASE( ShaderCacheTest, LiveProviderHashesEachInputOncePerSession )
     input._contentHash = ContentHash::computeBytesHash( reinterpret_cast<const uint8*>( "aaaa" ), 4 );
     ShaderCompileResult result;
     result._bSuccess = true;
-    result._record._inputs.push_back( input );
+    result._record._listInput.push_back( input );
     ShaderCompileDesc desc = makeDesc( "PSMain" );
     desc._enginePolicy     = ShaderEnginePolicy{};
 

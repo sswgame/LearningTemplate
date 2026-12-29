@@ -25,24 +25,24 @@ SW_TEST_FILE_BEGIN( TestCardGameReadState )
 namespace
 {
     // MatgoGame 의 PROPERTY( RuntimeState ) 칸 이름
-    constexpr const char* kFieldSettlement = "_settlements";
+    constexpr const char* kFieldSettlement = "_listSettlement";
 
     struct CardGameReadStateTestUtil
     {
-        static sw::CardPile makeStandardPile( const sw::vector<uint16>& ids )
+        static sw::CardPile makeStandardPile( const sw::vector<uint16>& listID )
         {
             sw::CardPile pile;
-            for ( const uint16 cardID : ids )
+            for ( const uint16 cardID : listID )
             {
                 pile.push( sw::Card{ cardID, static_cast<uint8>( cardID / 13 ), static_cast<uint8>( cardID % 13 + 1 ) } );
             }
             return pile;
         }
 
-        static sw::CardPile makeHwatuPile( const sw::vector<uint16>& ids )
+        static sw::CardPile makeHwatuPile( const sw::vector<uint16>& listID )
         {
             sw::CardPile pile;
-            for ( const uint16 cardID : ids )
+            for ( const uint16 cardID : listID )
             {
                 pile.push( sw::HwatuDeck::makeCard( cardID / 4 + 1, cardID % 4 ) );
             }
@@ -60,10 +60,10 @@ namespace
             sw::Archive written;
             for ( int32 column = 0; column < sw::KlondikeState::kColumnCount; ++column )
             {
-                _state._tableaus[column].writeState( written );
-                written << _state._faceDownCounts[column];
+                _state._arrTableau[column].writeState( written );
+                written << _state._arrFaceDownCount[column];
             }
-            for ( const sw::CardPile& foundation : _state._foundations )
+            for ( const sw::CardPile& foundation : _state._arrFoundation )
             {
                 foundation.writeState( written );
             }
@@ -157,7 +157,7 @@ namespace
     {
         sw::PokerSeat            _seat0{};
         sw::PokerSeat            _seat1{};
-        sw::vector<sw::PokerPot> _pots{};
+        sw::vector<sw::PokerPot> _listPot{};
         sw::CardPile             _deck{};
         sw::CardPile             _board{};
         int32                    _button{ 0 };
@@ -169,7 +169,7 @@ namespace
         static void writeSeat( sw::Archive& outArchive, const sw::PokerSeat& seat )
         {
             outArchive << static_cast<uint32>( 2 ); // 고정 배열의 길이(리플렉션은 다른 길이를 거절한다)
-            for ( const sw::Card& card : seat._holes )
+            for ( const sw::Card& card : seat._arrHole )
             {
                 outArchive << card._id;
                 outArchive << card._suit;
@@ -192,11 +192,11 @@ namespace
             written << static_cast<uint32>( 2 );
             writeSeat( written, _seat0 );
             writeSeat( written, _seat1 );
-            written << static_cast<uint32>( _pots.size() );
-            for ( const sw::PokerPot& pot : _pots )
+            written << static_cast<uint32>( _listPot.size() );
+            for ( const sw::PokerPot& pot : _listPot )
             {
-                written << static_cast<uint32>( pot._eligibleSeats.size() );
-                for ( const int32 seat : pot._eligibleSeats )
+                written << static_cast<uint32>( pot._listEligibleSeat.size() );
+                for ( const int32 seat : pot._listEligibleSeat )
                 {
                     written << seat;
                 }
@@ -344,12 +344,12 @@ SW_TEST_CASE( CardGameReadStateTest, KlondikeRefusesImpossibleBoards )
     SW_EXPECT_EQUAL( 1, restored.getUndoCount() );
 
     KlondikeFixture valid;
-    valid._state._tableaus[0]       = CardGameReadStateTestUtil::makeStandardPile( { 1, 2 } );
-    valid._state._faceDownCounts[0] = 1;
-    valid._state._foundations[0]    = CardGameReadStateTestUtil::makeStandardPile( { 0 } );
+    valid._state._arrTableau[0]       = CardGameReadStateTestUtil::makeStandardPile( { 1, 2 } );
+    valid._state._arrFaceDownCount[0] = 1;
+    valid._state._arrFoundation[0]    = CardGameReadStateTestUtil::makeStandardPile( { 0 } );
     valid._state._stock               = CardGameReadStateTestUtil::makeStandardPile( { 3 } );
     SW_REQUIRE_TRUE( valid.readInto( restored ) );
-    SW_EXPECT_EQUAL( 2, restored.getState()._tableaus[0].getCount() );
+    SW_EXPECT_EQUAL( 2, restored.getState()._arrTableau[0].getCount() );
 
     KlondikeFixture clone = valid;
     clone._state._waste   = CardGameReadStateTestUtil::makeStandardPile( { 1 } );
@@ -360,15 +360,15 @@ SW_TEST_CASE( CardGameReadStateTest, KlondikeRefusesImpossibleBoards )
     SW_EXPECT_FALSE( joker.readInto( restored ) );
 
     KlondikeFixture foundationOrder          = valid;
-    foundationOrder._state._foundations[0] = CardGameReadStateTestUtil::makeStandardPile( { 12 } ); // 킹이 맨 아래
+    foundationOrder._state._arrFoundation[0] = CardGameReadStateTestUtil::makeStandardPile( { 12 } ); // 킹이 맨 아래
     SW_EXPECT_FALSE( foundationOrder.readInto( restored ) );
 
     KlondikeFixture foundationSuit          = valid;
-    foundationSuit._state._foundations[1] = CardGameReadStateTestUtil::makeStandardPile( { 26 } ); // 하트 에이스가 다이아 칸에
+    foundationSuit._state._arrFoundation[1] = CardGameReadStateTestUtil::makeStandardPile( { 26 } ); // 하트 에이스가 다이아 칸에
     SW_EXPECT_FALSE( foundationSuit.readInto( restored ) );
 
     KlondikeFixture faceDownTop             = valid;
-    faceDownTop._state._faceDownCounts[0] = 2;
+    faceDownTop._state._arrFaceDownCount[0] = 2;
     SW_EXPECT_FALSE( faceDownTop.readInto( restored ) );
 
     KlondikeFixture recycleNegative      = valid;
@@ -383,7 +383,7 @@ SW_TEST_CASE( CardGameReadStateTest, KlondikeRefusesImpossibleBoards )
     moveNegative._state._moveCount = -1;
     SW_EXPECT_FALSE( moveNegative.readInto( restored ) );
 
-    SW_EXPECT_EQUAL( 2, restored.getState()._tableaus[0].getCount() );
+    SW_EXPECT_EQUAL( 2, restored.getState()._arrTableau[0].getCount() );
     SW_EXPECT_EQUAL( 1, restored.getState()._stock.getCount() );
 }
 
@@ -585,7 +585,7 @@ SW_TEST_CASE( CardGameReadStateTest, PokerRefusesImpossibleTables )
     SW_EXPECT_FALSE( clone.readInto( restored ) );
 
     PokerFixture holeClone       = valid;
-    holeClone._seat0._holes[0] = holeClone._deck.getAt( 0 );
+    holeClone._seat0._arrHole[0] = holeClone._deck.getAt( 0 );
     SW_EXPECT_FALSE( holeClone.readInto( restored ) );
 
     PokerFixture joker = valid;
@@ -607,17 +607,17 @@ SW_TEST_CASE( CardGameReadStateTest, PokerRefusesImpossibleTables )
     SW_EXPECT_FALSE( runningNoHole.readInto( restored ) );
 
     PokerFixture potAmountNegative = valid;
-    potAmountNegative._pots.resize( 1 );
-    potAmountNegative._pots[0]._amount = -1;
+    potAmountNegative._listPot.resize( 1 );
+    potAmountNegative._listPot[0]._amount = -1;
     SW_EXPECT_FALSE( potAmountNegative.readInto( restored ) );
 
     PokerFixture potSeatRepeated = valid;
-    potSeatRepeated._pots.resize( 1 );
-    potSeatRepeated._pots[0]._eligibleSeats = { 0, 0 };
+    potSeatRepeated._listPot.resize( 1 );
+    potSeatRepeated._listPot[0]._listEligibleSeat = { 0, 0 };
     SW_EXPECT_FALSE( potSeatRepeated.readInto( restored ) );
 
     PokerFixture tooManyPots = valid;
-    tooManyPots._pots.resize( 3 );
+    tooManyPots._listPot.resize( 3 );
     SW_EXPECT_FALSE( tooManyPots.readInto( restored ) );
 
     SW_EXPECT_EQUAL( 70, restored.getSeat( 0 )._stack );
@@ -638,7 +638,7 @@ SW_TEST_CASE( CardGameReadStateTest, DeckBattleRefusesImpossibleBattles )
     settings._handLimit     = 1;
     sw::CardBattleEnemy enemy;
     enemy._hp = 10;
-    enemy._intents.push_back( sw::CardBattleEffect{ sw::CardBattleEffectType::Damage, 3 } );
+    enemy._listIntent.push_back( sw::CardBattleEffect{ sw::CardBattleEffectType::Damage, 3 } );
     static_assert( std::is_default_constructible<sw::CardBattle>::value == false, "카탈로그 없는 전투가 형식으로 없어야 한다" );
     SW_EXPECT_LOG( "CardBattle.UnknownCard" );
     SW_EXPECT_FALSE( sw::CardBattle::make( catalog, settings, { "strike", "nope" }, enemy, 51u ).has_value() ); // 모르는 카드를 빼고 열지 않는다

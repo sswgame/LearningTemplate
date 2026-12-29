@@ -138,11 +138,11 @@ SW_TEST_CASE( LocalStoreFileTest, SlotIsAFileUnderTheRoot )
     SW_REQUIRE_TRUE( FileUtil::writeFile( userFile, reinterpret_cast<const uint8*>( "z" ), 1 ).has_value() );
     FileLocalStoreBackend restarted{ root };
     SW_EXPECT_TRUE( FileUtil::exists( userFile ) );
-    vector<LocalSlotEntry> slotInfos;
-    SW_EXPECT_TRUE( restarted.listSlots( "", slotInfos ) == LocalStoreResult::Ok );
-    SW_REQUIRE_EQUAL( size_t( 1 ), slotInfos.size() );
-    SW_EXPECT_EQUAL( slotInfos[0]._slot, string( "save/slot0" ) );
-    SW_EXPECT_EQUAL( int64( 3 ), slotInfos[0]._byteCount );
+    vector<LocalSlotEntry> listSlotInfo;
+    SW_EXPECT_TRUE( restarted.listSlots( "", listSlotInfo ) == LocalStoreResult::Ok );
+    SW_REQUIRE_EQUAL( size_t( 1 ), listSlotInfo.size() );
+    SW_EXPECT_EQUAL( listSlotInfo[0]._slot, string( "save/slot0" ) );
+    SW_EXPECT_EQUAL( int64( 3 ), listSlotInfo[0]._byteCount );
 }
 
 /**
@@ -223,8 +223,8 @@ SW_TEST_CASE( LocalStoreFileTest, CorruptSlotFallsBackToThePreviousGeneration )
     StringBuilder<constant::buffer::kMax512> previousPath;
     previousPath.appendFormat( "%#%#", slotPath.str(), FileLocalStoreBackend::kPreviousGenerationSuffix );
     SW_REQUIRE_TRUE( FileUtil::isRegularFile( FileUtil::toDiskPath( previousPath.view() ) ) );
-    const uint8 garbageArray[4] = { 0xDE, 0xAD, 0xBE, 0xEF };
-    SW_REQUIRE_TRUE( FileUtil::writeFile( slotPath, garbageArray, sizeof( garbageArray ) ).has_value() );
+    const uint8 arrGarbage[4] = { 0xDE, 0xAD, 0xBE, 0xEF };
+    SW_REQUIRE_TRUE( FileUtil::writeFile( slotPath, arrGarbage, sizeof( arrGarbage ) ).has_value() );
 
     fixture.restart();
     {
@@ -235,7 +235,7 @@ SW_TEST_CASE( LocalStoreFileTest, CorruptSlotFallsBackToThePreviousGeneration )
     }
 
     fixture._store.reset();
-    SW_REQUIRE_TRUE( FileUtil::writeFile( FileUtil::toDiskPath( previousPath.view() ), garbageArray, sizeof( garbageArray ) ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( FileUtil::toDiskPath( previousPath.view() ), arrGarbage, sizeof( arrGarbage ) ).has_value() );
     fixture.restart();
     SW_EXPECT_TRUE( Contract::read( fixture.getStore(), "save/slot0" )._result == LocalStoreResult::Corrupt );
 

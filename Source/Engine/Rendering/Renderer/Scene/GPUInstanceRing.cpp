@@ -50,12 +50,12 @@ namespace sw
     uint32 GPUInstanceRing::findFreeSlot() const
     {
         // 발행본과 패킷이 가진 슬롯은 use_count 가 2 이상이라 걸러진다.
-        for ( uint32 slotIndex = 0; slotIndex < _slots.size(); ++slotIndex )
+        for ( uint32 slotIndex = 0; slotIndex < _listSlot.size(); ++slotIndex )
         {
-            if ( _slots[slotIndex]._pList.use_count() == 1 )
+            if ( _listSlot[slotIndex]._pList.use_count() == 1 )
                 return slotIndex;
         }
-        return static_cast<uint32>( _slots.size() );
+        return static_cast<uint32>( _listSlot.size() );
     }
 
     vector<GPUInstance>& GPUInstanceRing::allocateWriteSlot()
@@ -64,37 +64,37 @@ namespace sw
             return *_pWrite;
 
         _writeSlotIndex = findFreeSlot();
-        if ( _writeSlotIndex == _slots.size() )
+        if ( _writeSlotIndex == _listSlot.size() )
         {
             // 모자라면 하나 더 만든다(패킷이 슬롯을 놓으면 그 슬롯이 다시 골라진다). 상한은 부르는 쪽이 `canAllocateWriteSlot` 로 먼저 본다.
-            SW_ASSERT( _slots.size() < kMaxSlotCount );
-            _slots.push_back( Slot{ make_shared<vector<GPUInstance>>(), 0 } );
+            SW_ASSERT( _listSlot.size() < kMaxSlotCount );
+            _listSlot.push_back( Slot{ make_shared<vector<GPUInstance>>(), 0 } );
         }
-        _pWrite = _slots[_writeSlotIndex]._pList;
+        _pWrite = _listSlot[_writeSlotIndex]._pList;
         return *_pWrite;
     }
 
     bool GPUInstanceRing::canAllocateWriteSlot() const
     {
-        return _pWrite != nullptr || _slots.size() < kMaxSlotCount || findFreeSlot() < _slots.size();
+        return _pWrite != nullptr || _listSlot.size() < kMaxSlotCount || findFreeSlot() < _listSlot.size();
     }
 
-    shared_ptr<const vector<GPUInstance>> GPUInstanceRing::publish( bool bAllDirty, const vector<GPUInstanceDirtyRange>& dirtyRuns )
+    shared_ptr<const vector<GPUInstance>> GPUInstanceRing::publish( bool bAllDirty, const vector<GPUInstanceDirtyRange>& listDirtyRun )
     {
         if ( _pWrite == nullptr )
             return _pPublished;
         ++_publishCounter;
-        _slots[_writeSlotIndex]._build = _publishCounter;
+        _listSlot[_writeSlotIndex]._build = _publishCounter;
 
         PublishRecord record{};
         record._build = _publishCounter;
         record._size  = _pWrite->size();
         record._bAll  = bAllDirty ? SW_TRUE : SW_FALSE;
         if ( bAllDirty == false )
-            record._runs = dirtyRuns;
-        if ( _histories.size() >= kPublishHistoryCount )
-            _histories.erase( _histories.begin() );
-        _histories.push_back( std::move( record ) );
+            record._listRun = listDirtyRun;
+        if ( _listHistory.size() >= kPublishHistoryCount )
+            _listHistory.erase( _listHistory.begin() );
+        _listHistory.push_back( std::move( record ) );
 
         _pPublished = _pWrite;
         _pWrite.reset();
@@ -105,18 +105,18 @@ namespace sw
     {
         if ( _pPublished == nullptr )
             return;
-        const vector<GPUInstance>& previousList = *_pPublished;
-        vector<GPUInstance>&       jobs         = allocateWriteSlot();
+        const vector<GPUInstance>& listPrevious = *_pPublished;
+        vector<GPUInstance>&       listJob      = allocateWriteSlot();
 
         // 슬롯이 발행된 뒤 무엇이 바뀌었나. 이력에서 (슬롯의 발행 번호, 마지막 발행 번호] 를 모은다.
         // 길이가 바뀌었어도 이력은 쓸 수 있다 — 사이 발행 내내 있던 앞부분(가장 짧은 길이까지)은 구간만, 그 뒤는 통째로 맞춘다.
-        const uint64 slotBuild = _slots[_writeSlotIndex]._build;
+        const uint64 slotBuild = _listSlot[_writeSlotIndex]._build;
         bool         bWhole    = slotBuild == 0;
         uint64       expected  = slotBuild + 1;
-        size_t       keptSize  = MathUtil::min( jobs.size(), previousList.size() );
+        size_t       keptSize  = MathUtil::min( listJob.size(), listPrevious.size() );
         if ( bWhole == false )
         {
-            for ( const PublishRecord& record : _histories )
+            for ( const PublishRecord& record : _listHistory )
             {
                 if ( record._build <= slotBuild )
                     continue;
@@ -133,35 +133,35 @@ namespace sw
                 bWhole = true;
         }
 
-        jobs.resize( previousList.size() );
+        listJob.resize( listPrevious.size() );
         if ( bWhole )
         {
-            GPUInstanceRingInternal::copyInstances( jobs.data(), previousList.data(), previousList.size() );
+            GPUInstanceRingInternal::copyInstances( listJob.data(), listPrevious.data(), listPrevious.size() );
             return;
         }
-        for ( const PublishRecord& record : _histories )
+        for ( const PublishRecord& record : _listHistory )
         {
             if ( record._build <= slotBuild )
                 continue;
-            for ( const GPUInstanceDirtyRange& run : record._runs )
+            for ( const GPUInstanceDirtyRange& run : record._listRun )
             {
-                const size_t start = MathUtil::min<size_t>( run._start, previousList.size() );
-                const size_t end   = MathUtil::min<size_t>( static_cast<size_t>( run._start ) + run._count, previousList.size() );
+                const size_t start = MathUtil::min<size_t>( run._start, listPrevious.size() );
+                const size_t end   = MathUtil::min<size_t>( static_cast<size_t>( run._start ) + run._count, listPrevious.size() );
                 if ( end > start )
-                    GPUInstanceRingInternal::copyInstances( jobs.data() + start, previousList.data() + start, end - start );
+                    GPUInstanceRingInternal::copyInstances( listJob.data() + start, listPrevious.data() + start, end - start );
             }
         }
-        if ( previousList.size() > keptSize )
-            GPUInstanceRingInternal::copyInstances( jobs.data() + keptSize, previousList.data() + keptSize, previousList.size() - keptSize );
+        if ( listPrevious.size() > keptSize )
+            GPUInstanceRingInternal::copyInstances( listJob.data() + keptSize, listPrevious.data() + keptSize, listPrevious.size() - keptSize );
     }
 
     void GPUInstanceRing::clear()
     {
-        _slots.clear();
+        _listSlot.clear();
         _pWrite.reset();
         _writeSlotIndex = 0;
         _pPublished.reset();
-        _histories.clear();
+        _listHistory.clear();
         _publishCounter = 0;
     }
 } // namespace sw

@@ -65,7 +65,7 @@ namespace sw
         FUNCTION( DevCommand = "rpg.joblevel", Tooltip = "Add levels to the main job" )
         void addJobLevel( int32 levels ) { _job.addLevel( levels ); }
         FUNCTION( DevCommand = "rpg.battle", Tooltip = "Finish a battle with the worn gear passives" )
-        void finishBattle() { _passive.finishBattle( _passiveRules, _wornPassiveList ); }
+        void finishBattle() { _passive.finishBattle( _passiveRules, _listWornPassive ); }
         [[nodiscard]] FUNCTION( DevCommand = "rpg.equip", Tooltip = "Equip a learned passive within the cost budget" )
         bool equipPassive( const hashed_string& id ) { return _passive.equip( _passiveRules, id ); }
 
@@ -73,7 +73,7 @@ namespace sw
         [[nodiscard]] FUNCTION( DevCommand = "rpg.draw", Tooltip = "Draw once from the banner (server roll in an online game)" )
         bool draw() { return _draw.draw( _banner ).has_value(); }
         FUNCTION( DevCommand = "rpg.reroll", Tooltip = "Reroll the gear options, keeping the first locked ones" )
-        void reroll( int32 lockedCount ) { ItemOptionDef::reroll( _optionDefs, _optionCount, lockedCount, _optionRandom, _rolls ); }
+        void reroll( int32 lockedCount ) { ItemOptionDef::reroll( _listOptionDef, _optionCount, lockedCount, _optionRandom, _listRoll ); }
         FUNCTION( DevCommand = "rpg.element", Tooltip = "Hit the target with an element; reports the reaction" )
         void hitElement( const hashed_string& element ) { _lastReaction = _pChart->applyElement( _aura, element )._reaction; }
         [[nodiscard]] FUNCTION( DevCommand = "rpg.burst", Tooltip = "Use a squad burst stage (1, 2, 3 in order)" )
@@ -132,11 +132,11 @@ namespace sw
         PROPERTY( Category = "RPG", DisplayName = "Passive Rules" )
         PassiveRules _passiveRules{};
         PROPERTY( Category = "RPG", DisplayName = "Worn Passives", Tooltip = "Passives the worn gear gives" )
-        vector<hashed_string> _wornPassiveList{};
+        vector<hashed_string> _listWornPassive{};
         PROPERTY( Category = "RPG", DisplayName = "Banner" )
         DrawBannerDef _banner{};
         PROPERTY( Category = "RPG", DisplayName = "Option Pool" )
-        vector<ItemOptionDef> _optionDefs{};
+        vector<ItemOptionDef> _listOptionDef{};
         PROPERTY( Category = "RPG", DisplayName = "Option Count", Min = 1 )
         int32 _optionCount{ 2 };
         PROPERTY( Category = "RPG", DisplayName = "Element Chart", Tooltip = "Shared affinity table (required)" )
@@ -159,7 +159,7 @@ namespace sw
         PROPERTY( RuntimeState )
         GachaState _draw{};
         PROPERTY( RuntimeState )
-        vector<RolledOption> _rolls{};
+        vector<RolledOption> _listRoll{};
         PROPERTY( RuntimeState )
         DeterministicRandom32 _optionRandom{};
         PROPERTY( RuntimeState )

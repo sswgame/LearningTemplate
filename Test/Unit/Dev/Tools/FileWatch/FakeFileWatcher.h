@@ -15,23 +15,23 @@ namespace sw
     public:
         static constexpr size_t kQueueCapacity = kMaxQueuedEvent; ///< 이보다 많이 쌓이면 뒤의 사건을 버리고 리스캔 하나로 바꾼다
 
-        explicit FakeFileWatcher( vector<FakeFileWatcher*>& openList )
-            : _openList{ openList }
+        explicit FakeFileWatcher( vector<FakeFileWatcher*>& listOpen )
+            : _listOpen{ listOpen }
         {
         }
         ~FakeFileWatcher() override
         {
-            for ( size_t index = 0; index < _openList.size(); ++index )
+            for ( size_t index = 0; index < _listOpen.size(); ++index )
             {
-                if ( _openList[index] == this )
-                    _openList[index] = nullptr;
+                if ( _listOpen[index] == this )
+                    _listOpen[index] = nullptr;
             }
         }
 
         [[nodiscard]] bool startWatching( const DiskPath& folderPath, ScanDepth /*depth*/ ) override
         {
             _folderPath = folderPath;
-            _openList.push_back( this );
+            _listOpen.push_back( this );
             return true;
         }
         void stopWatching() override {}
@@ -42,6 +42,6 @@ namespace sw
         void loseWatch() { reportWatchLost( "test lost the watch" ); }
 
     private:
-        vector<FakeFileWatcher*>& _openList; ///< 테스트가 든 열린 감시자 목록(닫히면 nullptr)
+        vector<FakeFileWatcher*>& _listOpen; ///< 테스트가 든 열린 감시자 목록(닫히면 nullptr)
     };
 } // namespace sw

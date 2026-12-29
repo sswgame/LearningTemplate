@@ -16,7 +16,7 @@ namespace sw::editor
     const BehaviorTreeRunner* BehaviorTreeDebugUtil::findForFocusedSelection( string_view treePath, string& outName )
     {
         outName.clear();
-        vector<BehaviorTreeDebugRunner> debugRunners;
+        vector<BehaviorTreeDebugRunner> listDebugRunner;
         const EditorSelectionSubsystem* pSelection = editor::EditorFocusUtil::getFocusedSelection();
         if ( pSelection == nullptr )
             return nullptr;
@@ -32,11 +32,11 @@ namespace sw::editor
                 return true;
 
             // 컴포넌트에 안 붙은 실행기(지휘관 AI 등) — 노드 번호는 깊이 우선 번호라 창에 연 파일과 같은 트리 파일을 쥔 실행기만 맞다.
-            debugRunners.clear();
+            listDebugRunner.clear();
             const IBehaviorTreeDebugSource* pSource = object.findInterface<IBehaviorTreeDebugSource>();
             if ( pSource != nullptr )
-                pSource->collectBehaviorTreeRunners( debugRunners );
-            for ( const BehaviorTreeDebugRunner& entry : debugRunners )
+                pSource->collectBehaviorTreeRunners( listDebugRunner );
+            for ( const BehaviorTreeDebugRunner& entry : listDebugRunner )
             {
                 if ( entry._pRunner != nullptr && string_view( entry._treePath ) == treePath )
                 {

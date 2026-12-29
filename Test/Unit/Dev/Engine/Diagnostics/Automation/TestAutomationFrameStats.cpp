@@ -43,13 +43,13 @@ namespace
 
 SW_TEST_CASE( AutomationFrameStatsTest, SummaryUsesNearestRankPercentiles )
 {
-    vector<float64> millisecondList;
+    vector<float64> listMillisecond;
     for ( int32 index = 1; index <= 100; ++index )
     {
-        millisecondList.push_back( static_cast<float64>( index ) ); // 1 … 100 ms, 섞이지 않은 순서로도 정렬해 본다
+        listMillisecond.push_back( static_cast<float64>( index ) ); // 1 … 100 ms, 섞이지 않은 순서로도 정렬해 본다
     }
-    std::swap( millisecondList[0], millisecondList[99] );
-    const FrameStatsSummary summary = AutomationFrameStats::summarize( millisecondList );
+    std::swap( listMillisecond[0], listMillisecond[99] );
+    const FrameStatsSummary summary = AutomationFrameStats::summarize( listMillisecond );
     SW_EXPECT_EQUAL( 100u, summary._frameCount );
     SW_EXPECT_NEAR( 50.5, summary._averageMilliseconds, 1e-9 );
     SW_EXPECT_NEAR( 1.0, summary._minMilliseconds, 1e-9 );
@@ -65,25 +65,25 @@ SW_TEST_CASE( AutomationFrameStatsTest, EmptyRecordingIsAllZero )
     const FrameStatsSummary summary = AutomationFrameStats::summarize( {} );
     SW_EXPECT_EQUAL( 0u, summary._frameCount );
     SW_EXPECT_NEAR( 0.0, summary._p99Milliseconds, 0.0 );
-    SW_REQUIRE_EQUAL( size_t( FrameProfileReport::kWorstFrameCount ), summary._worstMillisecondsList.size() );
-    SW_EXPECT_NEAR( 0.0, summary._worstMillisecondsList[0], 0.0 );
+    SW_REQUIRE_EQUAL( size_t( FrameProfileReport::kWorstFrameCount ), summary._listWorstMilliseconds.size() );
+    SW_EXPECT_NEAR( 0.0, summary._listWorstMilliseconds[0], 0.0 );
 }
 
 SW_TEST_CASE( AutomationFrameStatsTest, WorstFramesAreLongestFirstAndZeroPadded )
 {
     // 끊김을 몇 번까지 허용하는 판정은 가장 긴 프레임 하나가 아니라 여럿을 센다 — 큰 순으로, 늘 같은 수를 싣는다.
     const FrameStatsSummary many = AutomationFrameStats::summarize( { 4.0, 60.0, 8.0, 35.0, 5.0, 6.0, 7.0 } );
-    SW_REQUIRE_EQUAL( size_t( FrameProfileReport::kWorstFrameCount ), many._worstMillisecondsList.size() );
-    SW_EXPECT_NEAR( 60.0, many._worstMillisecondsList[0], 1e-9 );
-    SW_EXPECT_NEAR( 35.0, many._worstMillisecondsList[1], 1e-9 );
-    SW_EXPECT_NEAR( 8.0, many._worstMillisecondsList[2], 1e-9 );
-    SW_EXPECT_NEAR( 6.0, many._worstMillisecondsList[4], 1e-9 );
+    SW_REQUIRE_EQUAL( size_t( FrameProfileReport::kWorstFrameCount ), many._listWorstMilliseconds.size() );
+    SW_EXPECT_NEAR( 60.0, many._listWorstMilliseconds[0], 1e-9 );
+    SW_EXPECT_NEAR( 35.0, many._listWorstMilliseconds[1], 1e-9 );
+    SW_EXPECT_NEAR( 8.0, many._listWorstMilliseconds[2], 1e-9 );
+    SW_EXPECT_NEAR( 6.0, many._listWorstMilliseconds[4], 1e-9 );
 
     const FrameStatsSummary few = AutomationFrameStats::summarize( { 9.0, 12.0 } );
-    SW_REQUIRE_EQUAL( size_t( FrameProfileReport::kWorstFrameCount ), few._worstMillisecondsList.size() );
-    SW_EXPECT_NEAR( 12.0, few._worstMillisecondsList[0], 1e-9 );
-    SW_EXPECT_NEAR( 9.0, few._worstMillisecondsList[1], 1e-9 );
-    SW_EXPECT_NEAR( 0.0, few._worstMillisecondsList[2], 0.0 );
+    SW_REQUIRE_EQUAL( size_t( FrameProfileReport::kWorstFrameCount ), few._listWorstMilliseconds.size() );
+    SW_EXPECT_NEAR( 12.0, few._listWorstMilliseconds[0], 1e-9 );
+    SW_EXPECT_NEAR( 9.0, few._listWorstMilliseconds[1], 1e-9 );
+    SW_EXPECT_NEAR( 0.0, few._listWorstMilliseconds[2], 0.0 );
 }
 
 // 구간의 스코프 표는 가장 긴 프레임의 것이다 — 그 뒤 프레임의 값이 덮거나, 그 프레임에 불리지 않은 스코프가 실리면 끊김의 원인을 잘못 가리킨다.
@@ -105,18 +105,18 @@ SW_TEST_CASE( AutomationFrameStatsTest, WorstFrameKeepsItsScopeTable )
     SW_REQUIRE_TRUE( stats.end( summary ) );
     SW_EXPECT_EQUAL( 3u, summary._frameCount );
     SW_EXPECT_NEAR( 60.0, summary._maxMilliseconds, 1e-9 );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, summary._worstFrameScopes.size() );
-    SW_EXPECT_EQUAL( string( "Test.Load" ), string( summary._worstFrameScopes[0]._pName ) );
-    SW_EXPECT_EQUAL( uint64{ 52000000 }, summary._worstFrameScopes[0]._nanos );
-    SW_EXPECT_EQUAL( uint64{ 2 }, summary._worstFrameScopes[0]._calls );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, summary._listWorstFrameScope.size() );
+    SW_EXPECT_EQUAL( string( "Test.Load" ), string( summary._listWorstFrameScope[0]._pName ) );
+    SW_EXPECT_EQUAL( uint64{ 52000000 }, summary._listWorstFrameScope[0]._nanos );
+    SW_EXPECT_EQUAL( uint64{ 2 }, summary._listWorstFrameScope[0]._calls );
 
     // 다음 구간은 앞 구간의 가장 긴 프레임을 물려받지 않는다.
     stats.begin();
     Util::foldFrame( *pProfiler, tickSlot, 3000, 1 );
     stats.recordFrame( 7.0, *pProfiler );
     SW_REQUIRE_TRUE( stats.end( summary ) );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, summary._worstFrameScopes.size() );
-    SW_EXPECT_EQUAL( string( "Test.Tick" ), string( summary._worstFrameScopes[0]._pName ) );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, summary._listWorstFrameScope.size() );
+    SW_EXPECT_EQUAL( string( "Test.Tick" ), string( summary._listWorstFrameScope[0]._pName ) );
 }
 
 // 꺼진 프로파일러에는 앞서 켜져 있던 때의 마지막 프레임 값이 남아 있다. 그것을 이 구간의 프레임으로 싣지 않는다.
@@ -134,7 +134,7 @@ SW_TEST_CASE( AutomationFrameStatsTest, WorstFrameTableIsEmptyWhileProfilerIsOff
     FrameStatsSummary summary;
     SW_REQUIRE_TRUE( stats.end( summary ) );
     SW_EXPECT_NEAR( 60.0, summary._maxMilliseconds, 1e-9 );
-    SW_EXPECT_TRUE( summary._worstFrameScopes.empty() );
+    SW_EXPECT_TRUE( summary._listWorstFrameScope.empty() );
 }
 
 // 구간 기록의 스코프 줄은 창 전체 보고의 줄과 같은 칸이다(읽는 스크립트가 한 벌이다). 손으로 쓴 줄을 리플렉션이 쓴 줄과 견준다 — `FrameProfileScopeSummary` 의 칸이 바뀌면 진다.
@@ -144,7 +144,7 @@ SW_TEST_CASE( AutomationFrameStatsTest, JSONScopeRowsMatchReportRows )
     summary._frameCount      = 3;
     summary._maxMilliseconds = 60.0;
     summary._p50Milliseconds = 7.0;
-    summary._worstFrameScopes.push_back( FrameStatsScopeSample{ "Test.Load", 52000999, 2 } );
+    summary._listWorstFrameScope.push_back( FrameStatsScopeSample{ "Test.Load", 52000999, 2 } );
 
     JSONDocument written;
     SW_REQUIRE_TRUE( written.parse( AutomationFrameStats::toJSON( summary, "kit_test.json" ) ) );

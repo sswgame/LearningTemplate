@@ -35,17 +35,17 @@ namespace sw
     public:
         void onPeerEnteredWorld( int32 connectionID )
         {
-            VectorUtil::addUnique( _connections, connectionID );
+            VectorUtil::addUnique( _listConnection, connectionID );
         }
         /** @brief 아직 받지 못한 채 떠난 연결을 뺍니다. */
-        void onPeerLeftWorld( int32 connectionID ) { (void)VectorUtil::removeSingle( _connections, connectionID ); }
-        void clear() { _connections.clear(); }
+        void onPeerLeftWorld( int32 connectionID ) { (void)VectorUtil::removeSingle( _listConnection, connectionID ); }
+        void clear() { _listConnection.clear(); }
 
-        [[nodiscard]] bool   empty() const { return _connections.empty(); }
-        const vector<int32>& getConnections() const { return _connections; }
+        [[nodiscard]] bool   empty() const { return _listConnection.empty(); }
+        const vector<int32>& getConnections() const { return _listConnection; }
 
     private:
-        vector<int32> _connections{};
+        vector<int32> _listConnection{};
     };
 
     /**
@@ -58,24 +58,24 @@ namespace sw
     public:
         /** @brief 시한 @p deadline 인 빈 배리어를 만듭니다. 시한 없는 배리어는 없습니다. */
         explicit NetPeerBarrier( MonotonicNanoseconds deadline )
-            : _connections{}
+            : _listConnection{}
             , _deadline{ deadline }
         {
         }
 
         /** @brief 지금 @p peers 의 월드에 있는 연결을 모두 기다립니다. */
-        void addAllInWorld( const INetPeers& peers ) { peers.collectInWorld( _connections ); }
-        void add( int32 connectionID ) { VectorUtil::addUnique( _connections, connectionID ); }
+        void addAllInWorld( const INetPeers& peers ) { peers.collectInWorld( _listConnection ); }
+        void add( int32 connectionID ) { VectorUtil::addUnique( _listConnection, connectionID ); }
         /** @brief 답했거나 떠난 연결을 뺍니다. 기다리던 연결이었으면 true 입니다. */
-        bool remove( int32 connectionID ) { return VectorUtil::removeSingle( _connections, connectionID ) > 0; }
-        void clear() { _connections.clear(); }
+        bool remove( int32 connectionID ) { return VectorUtil::removeSingle( _listConnection, connectionID ) > 0; }
+        void clear() { _listConnection.clear(); }
 
         /** @brief 모두 답했거나 시한이 지났으면 true 입니다. */
-        [[nodiscard]] bool isPassed( MonotonicNanoseconds now ) const { return _connections.empty() || now >= _deadline; }
-        size_t             getWaitingCount() const { return _connections.size(); }
+        [[nodiscard]] bool isPassed( MonotonicNanoseconds now ) const { return _listConnection.empty() || now >= _deadline; }
+        size_t             getWaitingCount() const { return _listConnection.size(); }
 
     private:
-        vector<int32>        _connections; ///< 아직 답하지 않은 연결
+        vector<int32>        _listConnection; ///< 아직 답하지 않은 연결
         MonotonicNanoseconds _deadline;
     };
 
@@ -93,7 +93,7 @@ namespace sw
         /** @brief 연결 @p connectionID 의 켜진 칸입니다. 범위 밖이거나 꺼졌으면 nullptr 입니다. */
         [[nodiscard]] const TState* find( int32 connectionID ) const
         {
-            const TState* const pSlot = VectorUtil::findAt( _slots, connectionID );
+            const TState* const pSlot = VectorUtil::findAt( _listSlot, connectionID );
             return pSlot == nullptr || pSlot->_bActive == SW_FALSE ? nullptr : pSlot;
         }
         [[nodiscard]] TState* find( int32 connectionID ) { return const_cast<TState*>( static_cast<const NetConnectionTable&>( *this ).find( connectionID ) ); }
@@ -107,9 +107,9 @@ namespace sw
         {
             if ( connectionID < 0 )
                 return nullptr;
-            if ( connectionID >= static_cast<int32>( _slots.size() ) )
-                _slots.resize( static_cast<size_t>( connectionID ) + 1 );
-            TState& slot = _slots[static_cast<size_t>( connectionID )];
+            if ( connectionID >= static_cast<int32>( _listSlot.size() ) )
+                _listSlot.resize( static_cast<size_t>( connectionID ) + 1 );
+            TState& slot = _listSlot[static_cast<size_t>( connectionID )];
             if ( slot._bActive == SW_FALSE )
             {
                 slot          = TState{};
@@ -122,18 +122,18 @@ namespace sw
         /** @brief 칸을 기본값으로 끕니다. 없으면 할 일이 없습니다. */
         void reset( int32 connectionID )
         {
-            TState* const pSlot = VectorUtil::findAt( _slots, connectionID );
+            TState* const pSlot = VectorUtil::findAt( _listSlot, connectionID );
             if ( pSlot != nullptr )
                 *pSlot = TState{};
         }
-        void clear() { _slots.clear(); }
+        void clear() { _listSlot.clear(); }
 
         /** @brief 모든 칸입니다(첨자가 연결 번호, 꺼진 칸 포함). 틱마다 훑기와 나눠 실행이 쓴다. 칸 수는 `getOrCreate` 만 바꾼다. */
-        vector<TState>&       getSlots() { return _slots; }
-        const vector<TState>& getSlots() const { return _slots; }
+        vector<TState>&       getSlots() { return _listSlot; }
+        const vector<TState>& getSlots() const { return _listSlot; }
 
     private:
-        vector<TState> _slots{};
+        vector<TState> _listSlot{};
     };
 
     /**
@@ -154,7 +154,7 @@ namespace sw
         /** @brief 항목과 들어온 연결을 모두 비웁니다(서버를 다시 시작할 때). */
         void reset()
         {
-            _items.clear();
+            _listItem.clear();
             _joining.clear();
         }
 
@@ -165,9 +165,9 @@ namespace sw
         void onPeerLeftWorld( int32 connectionID ) { _joining.onPeerLeftWorld( connectionID ); }
 
         /** @brief 시작을 보낸 새 항목을 더합니다. `update` 의 @p sendNew 안에서 부른다. */
-        void add( const TItem& item ) { _items.push_back( item ); }
+        void add( const TItem& item ) { _listItem.push_back( item ); }
 
-        const vector<TItem>& getItems() const { return _items; }
+        const vector<TItem>& getItems() const { return _listItem; }
 
         /**
          * @brief 끝난 항목의 끝, 들어온 연결의 시작, 새 항목의 시작 차례로 보냅니다(게임 스레드).
@@ -182,22 +182,22 @@ namespace sw
         NetLateJoinSendCount update( NetMessageWriter& writer, INetPeers& peers, FIsLive&& isLive, FSendEnd&& sendEnd, FWriteJoinStart&& writeJoinStart, FSendNew&& sendNew )
         {
             // 끝 메시지는 뒤에서부터 보내는 차례를 지키고, 끝난 항목은 표시했다가 한 번에 뺀다.
-            vector<uint8> endedList( _items.size(), 0 );
-            for ( size_t index = _items.size(); index > 0; --index )
+            vector<uint8> listEnded( _listItem.size(), 0 );
+            for ( size_t index = _listItem.size(); index > 0; --index )
             {
-                if ( isLive( _items[index - 1] ) )
+                if ( isLive( _listItem[index - 1] ) )
                     continue;
-                sendEnd( _items[index - 1] );
-                endedList[index - 1] = 1;
+                sendEnd( _listItem[index - 1] );
+                listEnded[index - 1] = 1;
             }
-            VectorUtil::removeMarked( _items, endedList );
+            VectorUtil::removeMarked( _listItem, listEnded );
             NetLateJoinSendCount count{};
             if ( _joining.empty() == false )
             {
                 // 거절됐는데 아직 붙은 연결은 목록에 남겨 다음 갱신에 시작을 처음부터 다시 받게 한다(지우면 살아 있는 항목을 영영 모른다).
                 // 떠난 연결은 지운다. 받을 일이 없고, 떠남 사건보다 먼저 들어옴 사건만 온 연결은 남기면 갱신마다 거절된다.
-                vector<int32> retries;
-                for ( const TItem& item : _items )
+                vector<int32> listRetry;
+                for ( const TItem& item : _listItem )
                 {
                     if ( writeJoinStart( item ) == false )
                         continue;
@@ -210,11 +210,11 @@ namespace sw
                         }
                         ++count._rejectedCount;
                         if ( peers.getConnectionState( connectionID ) == NetConnectionState::Connected )
-                            VectorUtil::addUnique( retries, connectionID );
+                            VectorUtil::addUnique( listRetry, connectionID );
                     }
                 }
                 _joining.clear();
-                for ( const int32 connectionID : retries )
+                for ( const int32 connectionID : listRetry )
                 {
                     _joining.onPeerEnteredWorld( connectionID );
                 }
@@ -224,7 +224,7 @@ namespace sw
         }
 
     private:
-        vector<TItem>   _items{};
+        vector<TItem>   _listItem{};
         NetJoiningPeers _joining{}; ///< 이번 갱신 사이에 월드에 들어온 연결
     };
 } // namespace sw

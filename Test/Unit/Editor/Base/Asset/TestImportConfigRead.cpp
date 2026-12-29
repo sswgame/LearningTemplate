@@ -53,23 +53,23 @@ namespace
         const char* _pWhere;
     };
 
-    /** @brief @p type 의 칸 가운데 @p rows 에 없는 칸 이름입니다. 줄 수가 칸 수와 다르면 "<줄 수>" 이고, 모두 맞으면 빈 글입니다. */
+    /** @brief @p type 의 칸 가운데 @p arrRow 에 없는 칸 이름입니다. 줄 수가 칸 수와 다르면 "<줄 수>" 이고, 모두 맞으면 빈 글입니다. */
     template <size_t kRowCount>
-    sw::string findUnlistedDigestField( const sw::TypeInfo& type, const DigestFieldRow ( &rows )[kRowCount] )
+    sw::string findUnlistedDigestField( const sw::TypeInfo& type, const DigestFieldRow ( &arrRow )[kRowCount] )
     {
-        const sw::PropertyListView properties = type.getProperties();
-        for ( size_t index = 0; index < properties.size(); ++index )
+        const sw::PropertyListView listProperty = type.getProperties();
+        for ( size_t index = 0; index < listProperty.size(); ++index )
         {
-            const sw::string_view name    = properties[index]._name.view();
+            const sw::string_view name    = listProperty[index]._name.view();
             bool                  bListed = false;
-            for ( const DigestFieldRow& row : rows )
+            for ( const DigestFieldRow& row : arrRow )
             {
                 bListed = bListed || name == sw::string_view( row._pName );
             }
             if ( bListed == false )
                 return sw::string( name );
         }
-        return properties.size() == kRowCount ? sw::string{} : sw::string( "<줄 수>" );
+        return listProperty.size() == kRowCount ? sw::string{} : sw::string( "<줄 수>" );
     }
 } // namespace
 
@@ -126,25 +126,25 @@ SW_TEST_CASE( ImportConfigReadTest, EveryCommittedTextureSourceDeclaresAType )
 {
     sw::editor::TextureImportConfig config;
     SW_REQUIRE_TRUE( config.loadFromFile( sw::editor::TextureImporter::makeDefaultImportConfigPath() ) );
-    sw::vector<sw::AbsolutePath> files;
+    sw::vector<sw::AbsolutePath> listFile;
     const sw::AbsolutePath&      contentRoot = sw::ProcessRoots::get()._content;
     for ( const sw::string& domain : sw::AssetPaths::collectContentDomains( contentRoot, { sw::ContentRootType::Source } ) )
     {
-        sw::vector<sw::AbsolutePath> domainFiles;
-        SW_REQUIRE_TRUE( sw::FileUtil::collectFiles( sw::AssetPaths::joinContentPath( contentRoot, domain ), "", domainFiles, sw::ScanDepth::Recursive ) );
-        files.insert( files.end(), domainFiles.begin(), domainFiles.end() );
+        sw::vector<sw::AbsolutePath> listDomainFile;
+        SW_REQUIRE_TRUE( sw::FileUtil::collectFiles( sw::AssetPaths::joinContentPath( contentRoot, domain ), "", listDomainFile, sw::ScanDepth::Recursive ) );
+        listFile.insert( listFile.end(), listDomainFile.begin(), listDomainFile.end() );
     }
     const sw::AssetIdentityRules& rules = sw::engine::getSubsystem<sw::EngineDefaultAssetsSubsystem>().getIdentityRules();
     uint32                        count{ 0 };
-    for ( const sw::AbsolutePath& path : files )
+    for ( const sw::AbsolutePath& path : listFile )
     {
         const bool bTexture = sw::StringUtil::contains( path.str(), "/textures/" ) && rules.isImportSource( sw::editor::TextureImporter::kImportFolder, path.str() );
         if ( bTexture == false )
             continue;
         ++count;
-        sw::vector<sw::AssetImportOverride> overrides;
-        SW_REQUIRE_TRUE_MSG( sw::editor::AssetImportPathFilter::readMetaOverrides( path, overrides ), path.c_str() );
-        const sw::editor::TextureImportRuleMatch match = config.resolveRule( path.str(), overrides );
+        sw::vector<sw::AssetImportOverride> listOverride;
+        SW_REQUIRE_TRUE_MSG( sw::editor::AssetImportPathFilter::readMetaOverrides( path, listOverride ), path.c_str() );
+        const sw::editor::TextureImportRuleMatch match = config.resolveRule( path.str(), listOverride );
         SW_EXPECT_TRUE_MSG( match.hasError() == false, match._error.c_str() );
     }
     SW_EXPECT_TRUE( count > 0 ); // 원본 폴더를 못 찾아 0 이면 아무것도 보지 않은 것이다
@@ -206,8 +206,8 @@ SW_TEST_CASE( ImportConfigReadTest, SRGBNeedsAFormatWithAnSRGBPair )
     SW_EXPECT_TRUE( TextureImportFormatTable::hasSRGBPair( TextureImportFormat::BC1 ) );
     SW_EXPECT_TRUE( TextureImportFormatTable::hasSRGBPair( TextureImportFormat::BC7 ) );
     SW_EXPECT_TRUE( TextureImportFormatTable::hasSRGBPair( TextureImportFormat::B8G8R8A8 ) );
-    const TextureImportFormat noPairs[] = { TextureImportFormat::BC4, TextureImportFormat::BC5, TextureImportFormat::BC6H, TextureImportFormat::R8, TextureImportFormat::R16G16B16A16Float };
-    for ( const TextureImportFormat format : noPairs )
+    const TextureImportFormat arrNoPair[] = { TextureImportFormat::BC4, TextureImportFormat::BC5, TextureImportFormat::BC6H, TextureImportFormat::R8, TextureImportFormat::R16G16B16A16Float };
+    for ( const TextureImportFormat format : arrNoPair )
     {
         SW_EXPECT_FALSE( TextureImportFormatTable::hasSRGBPair( format ) );
     }
@@ -256,9 +256,9 @@ SW_TEST_CASE( ImportConfigReadTest, ModelRuleReadsNamedArrayAndNestedProperties 
     } ] })" ) );
     SW_REQUIRE_EQUAL( size_t{ 1 }, config.getRules().size() );
     const sw::editor::ModelImportRule& rule = config.getRules()[0];
-    SW_EXPECT_NEAR( -2.0f, rule._translations[0], 1e-6 );
-    SW_EXPECT_NEAR( -1.5f, rule._translations[2], 1e-6 );
-    SW_EXPECT_EQUAL( size_t{ 2 }, rule._clipNames.size() );
+    SW_EXPECT_NEAR( -2.0f, rule._arrTranslation[0], 1e-6 );
+    SW_EXPECT_NEAR( -1.5f, rule._arrTranslation[2], 1e-6 );
+    SW_EXPECT_EQUAL( size_t{ 2 }, rule._listClipName.size() );
     SW_EXPECT_TRUE( rule._bImportMaterials == SW_FALSE );
     SW_EXPECT_TRUE( rule._bImportAnimations == SW_TRUE );
     SW_EXPECT_TRUE( rule._recenter == sw::editor::ModelRecenter::BottomCenter );
@@ -267,13 +267,13 @@ SW_TEST_CASE( ImportConfigReadTest, ModelRuleReadsNamedArrayAndNestedProperties 
     SW_EXPECT_TRUE( rule._fracture->_pattern == sw::FracturePattern::Slices );
     SW_EXPECT_TRUE( rule._fracture->_volume == sw::FractureVolume::Bounds );
     SW_EXPECT_EQUAL( 24u, rule._fracture->_pieceCount );
-    SW_EXPECT_EQUAL( size_t{ 2 }, rule._fracture->_levelCounts.size() );
-    SW_EXPECT_EQUAL( 3u, rule._fracture->_sliceCounts[1] );
+    SW_EXPECT_EQUAL( size_t{ 2 }, rule._fracture->_listLevelCount.size() );
+    SW_EXPECT_EQUAL( 3u, rule._fracture->_arrSliceCount[1] );
     SW_EXPECT_NEAR( 0.25f, rule._fracture->_interiorColor._g, 1e-6 );
     SW_EXPECT_NEAR( 3.0f, rule._fracture->_impactPoint._z, 1e-6 );
     SW_EXPECT_NEAR( 0.15f, rule._fracture->_sliceJitter, 1e-6 ); // 적지 않은 칸은 초기값이다
-    SW_REQUIRE_EQUAL( size_t{ 2 }, rule._lods.size() );
-    SW_EXPECT_NEAR( 0.05f, rule._lods[1]._maxError, 1e-6 );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, rule._listLOD.size() );
+    SW_EXPECT_NEAR( 0.05f, rule._listLOD[1]._maxError, 1e-6 );
 }
 
 /**
@@ -310,15 +310,15 @@ SW_TEST_CASE( ModelImportConfigTest, MetaOverrideWinsOverRule )
         "lods": [ { "triangleRatio": 0.5 } ]
     } ] })" ) );
 
-    const sw::vector<sw::AssetImportOverride> overrides = { makeOverride( "animationSampleRate", "60" ), makeOverride( "lods", R"([{"triangleRatio": 0.25}])" ),
+    const sw::vector<sw::AssetImportOverride> listOverride = { makeOverride( "animationSampleRate", "60" ), makeOverride( "lods", R"([{"triangleRatio": 0.25}])" ),
                                                                makeOverride( "fracture", R"({"pieces": 20, "levels": [3]})" ) };
-    const sw::editor::ModelImportRuleMatch    match        = config.resolveRule( "kit/skeleton_minion.glb", overrides );
+    const sw::editor::ModelImportRuleMatch    match        = config.resolveRule( "kit/skeleton_minion.glb", listOverride );
     SW_REQUIRE_FALSE( match.hasError() );
     SW_EXPECT_TRUE( match._bMatched );
     SW_EXPECT_EQUAL( 60.0f, match._rule._animationSampleRate );
     SW_EXPECT_TRUE( match._rule._bImportMaterials == SW_FALSE ); // 적지 않은 칸은 규칙 값
-    SW_REQUIRE_EQUAL( size_t{ 1 }, match._rule._lods.size() );
-    SW_EXPECT_EQUAL( 0.25f, match._rule._lods[0]._triangleRatio );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, match._rule._listLOD.size() );
+    SW_EXPECT_EQUAL( 0.25f, match._rule._listLOD[0]._triangleRatio );
     SW_REQUIRE_TRUE( match._rule._fracture.has_value() );
     SW_EXPECT_EQUAL( 20u, match._rule._fracture->_pieceCount );
     SW_EXPECT_FALSE( match._rule._impostor.has_value() );
@@ -363,16 +363,16 @@ SW_TEST_CASE( ModelImportConfigTest, UnknownOverrideKeyIsAnError )
 SW_TEST_CASE( ModelImportConfigTest, ClipNamesKeepTheirBoundariesInTheHashText )
 {
     sw::editor::ModelImportRule joined{};
-    joined._clipNames = sw::vector<sw::string>{ "a,b" };
+    joined._listClipName = sw::vector<sw::string>{ "a,b" };
     sw::editor::ModelImportRule split{};
-    split._clipNames = sw::vector<sw::string>{ "a", "b" };
+    split._listClipName = sw::vector<sw::string>{ "a", "b" };
     SW_EXPECT_TRUE( joined.makeAnimationHashText() != split.makeAnimationHashText() );
 
     // 이웃 칸과의 경계도 같다: 클립 이름에 든 `;body=` 가 몸 메시 칸으로 읽히면 두 규칙의 글이 같아진다.
     sw::editor::ModelImportRule clipWithSeparator{};
-    clipWithSeparator._clipNames = sw::vector<sw::string>{ "x,;body=y" };
+    clipWithSeparator._listClipName = sw::vector<sw::string>{ "x,;body=y" };
     sw::editor::ModelImportRule clipAndBody{};
-    clipAndBody._clipNames = sw::vector<sw::string>{ "x" };
+    clipAndBody._listClipName = sw::vector<sw::string>{ "x" };
     clipAndBody._bodySurface  = "y,;body=";
     SW_EXPECT_TRUE( clipWithSeparator.makeAnimationHashText() != clipAndBody.makeAnimationHashText() );
 }
@@ -399,7 +399,7 @@ SW_TEST_CASE( ImportConfigReadTest, EveryRuleFieldIsInTheImportDigest )
     constexpr const char* kAnimation = "ModelImportRule::makeAnimationHashText";
     constexpr const char* kSource    = "ModelImporter::computeSourceHash";
     constexpr const char* kSelect    = "규칙을 고르는 칸 — 결과를 바꾸지 않는다";
-    constexpr DigestFieldRow kModels[] = {
+    constexpr DigestFieldRow kArrModel[] = {
         { "_name", kSelect }, { "_filter", kSelect }, { "_fracture", "ModelImportRule::makeFractureHashText" }, { "_impostor", "ModelImportRule::makeImpostorHashText" },
         { "lods", "ModelImportRule::makeLODHashText" }, { "translation", kSource }, { "_recenter", kSource }, { "clips", kAnimation }, { "_animationCodec", kAnimation },
         { "_rootMotionBone", kAnimation }, { "_animationSampleRate", kAnimation }, { "_animationPrecision", kAnimation }, { "_animationShellDistance", kAnimation },
@@ -408,26 +408,26 @@ SW_TEST_CASE( ImportConfigReadTest, EveryRuleFieldIsInTheImportDigest )
         { "_animationCurveTolerance", kAnimation },
     };
     constexpr const char*   kFracture      = "ModelImportRule::makeFractureHashText";
-    constexpr DigestFieldRow kFractures[] = {
+    constexpr DigestFieldRow kArrFracture[] = {
         { "levels", kFracture }, { "_interiorColor", kFracture }, { "_impactPoint", kFracture }, { "_clusterRadius", kFracture }, { "_clusterFraction", kFracture },
         { "_interiorUvScale", kFracture }, { "_sliceJitter", kFracture }, { "_seed", kFracture }, { "pieces", kFracture }, { "slices", kFracture },
         { "maxHullPoints", kFracture }, { "_pattern", kFracture }, { "_volume", kFracture },
     };
-    constexpr DigestFieldRow kImpostors[] = { { "_framesPerAxis", "ModelImportRule::makeImpostorHashText" }, { "_frameResolution", "ModelImportRule::makeImpostorHashText" } };
-    constexpr DigestFieldRow kLODs[]      = { { "_triangleRatio", "ModelImportRule::makeLODHashText" }, { "_maxError", "ModelImportRule::makeLODHashText" } };
+    constexpr DigestFieldRow kArrImpostor[] = { { "_framesPerAxis", "ModelImportRule::makeImpostorHashText" }, { "_frameResolution", "ModelImportRule::makeImpostorHashText" } };
+    constexpr DigestFieldRow kArrLOD[]      = { { "_triangleRatio", "ModelImportRule::makeLODHashText" }, { "_maxError", "ModelImportRule::makeLODHashText" } };
     constexpr const char*   kTextureRule   = "TextureImporter::makeRuleText";
     constexpr const char*   kTextureSource = "TextureImporter::computeSourceHash";
-    constexpr DigestFieldRow kTextures[]  = {
+    constexpr DigestFieldRow kArrTexture[]  = {
         { "_format", kTextureRule }, { "_swizzle", kTextureRule }, { "_bGenerateMips", kTextureRule }, { "_bSRGB", kTextureRule }, { "_bInvertGreen", kTextureRule },
         { "_bQuickCompress", kTextureRule }, { "_bPreserveMipCoverage", kTextureRule }, { "_bDilateColor", kTextureRule }, { "_mipCoverageAlphaRef", kTextureRule },
         { "_normalRoughnessChannel", kTextureSource }, { "type", "쓰임은 값을 고를 뿐이고 해석한 칸이 든다" }, { "channelSources", kTextureSource },
         { "normalRoughnessSource", kTextureSource },
     };
-    SW_EXPECT_EQUAL( sw::string{}, findUnlistedDigestField( *sw::editor::ModelImportRule::StaticType(), kModels ) );
-    SW_EXPECT_EQUAL( sw::string{}, findUnlistedDigestField( *sw::FractureSettings::StaticType(), kFractures ) );
-    SW_EXPECT_EQUAL( sw::string{}, findUnlistedDigestField( *sw::editor::ModelImportImpostorRule::StaticType(), kImpostors ) );
-    SW_EXPECT_EQUAL( sw::string{}, findUnlistedDigestField( *sw::editor::ModelImportLODRule::StaticType(), kLODs ) );
-    SW_EXPECT_EQUAL( sw::string{}, findUnlistedDigestField( *sw::editor::TextureImportRule::StaticType(), kTextures ) );
+    SW_EXPECT_EQUAL( sw::string{}, findUnlistedDigestField( *sw::editor::ModelImportRule::StaticType(), kArrModel ) );
+    SW_EXPECT_EQUAL( sw::string{}, findUnlistedDigestField( *sw::FractureSettings::StaticType(), kArrFracture ) );
+    SW_EXPECT_EQUAL( sw::string{}, findUnlistedDigestField( *sw::editor::ModelImportImpostorRule::StaticType(), kArrImpostor ) );
+    SW_EXPECT_EQUAL( sw::string{}, findUnlistedDigestField( *sw::editor::ModelImportLODRule::StaticType(), kArrLOD ) );
+    SW_EXPECT_EQUAL( sw::string{}, findUnlistedDigestField( *sw::editor::TextureImportRule::StaticType(), kArrTexture ) );
 }
 
 /** @brief [ImportConfigReadTest] 모델 · 텍스처 임포트 규칙의 모든 칸은 읽고 쓰고 다시 읽어도 키 · 값이 같다 */

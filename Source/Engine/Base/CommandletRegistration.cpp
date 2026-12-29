@@ -37,7 +37,7 @@ namespace sw
 
     SW_DEFINE_REGISTRATION_LIST( CommandletRegistration::getEntries, const CommandletRegistration, "CommandletRegistry", RegistrationOrder::ByOrderThenName )
 
-    CommandletSelection CommandletRegistration::selectAndRun( span<const CommandletRegistration* const> registrations, CommandletContext& context, CommandletLeakBaseline leakBaseline )
+    CommandletSelection CommandletRegistration::selectAndRun( span<const CommandletRegistration* const> listRegistration, CommandletContext& context, CommandletLeakBaseline leakBaseline )
     {
         const auto enterHeadless = [&context, leakBaseline]
         {
@@ -48,7 +48,7 @@ namespace sw
         };
         const SubsystemHostMask       thisHost = context._host;
         const CommandletRegistration* pChosen  = nullptr;
-        for ( const CommandletRegistration* pTask : registrations )
+        for ( const CommandletRegistration* pTask : listRegistration )
         {
             if ( pTask->_pIsRequested( context._commandLine ) == false )
                 continue;
@@ -89,9 +89,9 @@ namespace sw
         return selectAndRun( getEntries().getItems(), context, CommandletLeakBaseline::Capture );
     }
 
-    CommandletContent CommandletRegistration::findRequiredContent( span<const CommandletRegistration* const> registrations, const CommandLine& commandLine )
+    CommandletContent CommandletRegistration::findRequiredContent( span<const CommandletRegistration* const> listRegistration, const CommandLine& commandLine )
     {
-        for ( const CommandletRegistration* pTask : registrations )
+        for ( const CommandletRegistration* pTask : listRegistration )
         {
             if ( pTask->_content == CommandletContent::Source && pTask->_pIsRequested( commandLine ) )
                 return CommandletContent::Source;

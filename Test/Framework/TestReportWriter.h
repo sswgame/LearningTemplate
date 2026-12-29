@@ -41,7 +41,7 @@ namespace sw
         string_view           _failureType{}; ///< 실패 종류 이름(통과 · 건너뜀이면 빈 글)
         string_view           _reason{};      ///< 건너뛴 까닭 · 실패 한 줄(없으면 빈 글)
         uint64                _milliseconds{ 0 };
-        const vector<string>* _pFailures{ nullptr }; ///< 실패 글(없으면 `[]`)
+        const vector<string>* _pListFailure{ nullptr }; ///< 실패 글(없으면 `[]`)
     };
 
     /**

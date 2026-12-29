@@ -27,15 +27,15 @@ namespace sw::editor
             /** @brief 읽는 캡처의 창 크기 상한(프레임)입니다 — 틀린 파일이 거대한 고리를 만들지 않게. */
             static constexpr uint64 kMaxLoadedWindow = 100000;
             /** @brief 정렬된 표본에서 @p percent 백분위를 고릅니다(`SampleStats` 의 최근접 순위). 표본이 없으면 `kNoSample` 입니다. */
-            static float64 pickPercentile( const vector<float32>& sortedList, uint32 percent )
+            static float64 pickPercentile( const vector<float32>& listSorted, uint32 percent )
             {
-                return static_cast<float64>( SampleStats::findNearestRankPercentile( sortedList, percent ).value_or( kNoSample ) );
+                return static_cast<float64>( SampleStats::findNearestRankPercentile( listSorted, percent ).value_or( kNoSample ) );
             }
         };
     } // namespace
 
     ProfilerScopeHistory::ProfilerScopeHistory( uint32 windowFrame )
-        : _tracks{}
+        : _listTrack{}
         , _capturedFrameCount{ 0 }
         , _lastProfilerFrame{ UINT64_MAX }
         , _windowFrame{ windowFrame > 0 ? windowFrame : 1u }
@@ -61,13 +61,13 @@ namespace sw::editor
             const utf8* pName = profiler.findScopeName( slot );
             if ( pName == nullptr )
                 continue;
-            if ( slot >= _tracks.size() )
-                _tracks.resize( slot + 1 );
-            ScopeTrack& track = _tracks[slot];
-            if ( track._values.empty() )
+            if ( slot >= _listTrack.size() )
+                _listTrack.resize( slot + 1 );
+            ScopeTrack& track = _listTrack[slot];
+            if ( track._listValue.empty() )
             {
                 track._name = pName;
-                track._values.assign( _windowFrame, ProfilerScopeHistoryInternal::kNoSample );
+                track._listValue.assign( _windowFrame, ProfilerScopeHistoryInternal::kNoSample );
             }
             // 카운터 표시는 처음 쌓일 때 선다 — 종류는 매번 다시 본다.
             const bool bCounter = profiler.isCounterScope( slot );
@@ -77,13 +77,13 @@ namespace sw::editor
             float32      value = ProfilerScopeHistoryInternal::kNoSample;
             if ( count > 0 )
                 value = bCounter ? static_cast<float32>( count ) : static_cast<float32>( static_cast<float64>( profiler.getLastFrameNanos( slot ) ) / constant::time::kNanosecondsPerMicrosecond );
-            track._values[_writeIndex] = value;
+            track._listValue[_writeIndex] = value;
         }
         // 이번 프레임에 레지스트리에 없던 트랙(아직 이름이 안 실린 항목)도 항목 하나를 비워 둔다 — 고리의 항목 번호가 모든 트랙에서 같아야 한다.
-        for ( size_t slot = scopeCount; slot < _tracks.size(); ++slot )
+        for ( size_t slot = scopeCount; slot < _listTrack.size(); ++slot )
         {
-            if ( _tracks[slot]._values.empty() == false )
-                _tracks[slot]._values[_writeIndex] = ProfilerScopeHistoryInternal::kNoSample;
+            if ( _listTrack[slot]._listValue.empty() == false )
+                _listTrack[slot]._listValue[_writeIndex] = ProfilerScopeHistoryInternal::kNoSample;
         }
 
         _writeIndex = ( _writeIndex + 1 ) % _windowFrame;
@@ -93,38 +93,38 @@ namespace sw::editor
 
     void ProfilerScopeHistory::reset()
     {
-        _tracks.clear();
+        _listTrack.clear();
         _capturedFrameCount = 0;
         _lastProfilerFrame  = UINT64_MAX;
         _writeIndex         = 0;
         _bLoadedCapture     = SW_FALSE;
     }
 
-    void ProfilerScopeHistory::makeRows( const ProfilerRowQuery& query, vector<ProfilerScopeRow>& outRows ) const
+    void ProfilerScopeHistory::makeRows( const ProfilerRowQuery& query, vector<ProfilerScopeRow>& outListRow ) const
     {
         const EditorListFilter filter{ string_view( query._filterText ) };
         // 줄(이름 글 포함)과 정렬용 표본 저장 공간을 다시 쓴다 — 프로파일러 프레임마다 트랙 수만큼 할당하지 않는다.
-        vector<float32> sortedList;
-        sortedList.reserve( _windowFrame );
+        vector<float32> listSorted;
+        listSorted.reserve( _windowFrame );
         size_t rowCount = 0;
-        for ( const ScopeTrack& track : _tracks )
+        for ( const ScopeTrack& track : _listTrack )
         {
-            const bool bSkipTrack = track._values.empty() || track._type != query._type || filter.matches( track._name ) == false;
+            const bool bSkipTrack = track._listValue.empty() || track._type != query._type || filter.matches( track._name ) == false;
             if ( bSkipTrack )
                 continue;
-            if ( rowCount == outRows.size() )
-                outRows.push_back( ProfilerScopeRow{} );
-            ProfilerScopeRow& row = outRows[rowCount];
-            fillRow( track, query._frameOffset, sortedList, row );
+            if ( rowCount == outListRow.size() )
+                outListRow.push_back( ProfilerScopeRow{} );
+            ProfilerScopeRow& row = outListRow[rowCount];
+            fillRow( track, query._frameOffset, listSorted, row );
             if ( row._sampleCount == 0 )
                 continue; // 이 자리는 다음 트랙이 덮는다
             ++rowCount;
         }
-        outRows.resize( rowCount );
+        outListRow.resize( rowCount );
 
         float64 ProfilerScopeRow::* const pSortValue = query._pSortValue;
         const SortOrder                   order      = query._sortOrder;
-        VectorUtil::sort<SortStability::Stable>( outRows, [pSortValue, order]( const ProfilerScopeRow& left, const ProfilerScopeRow& right )
+        VectorUtil::sort<SortStability::Stable>( outListRow, [pSortValue, order]( const ProfilerScopeRow& left, const ProfilerScopeRow& right )
         {
             const ProfilerScopeRow& lhs = order == SortOrder::Descending ? right : left;
             const ProfilerScopeRow& rhs = order == SortOrder::Descending ? left : right;
@@ -134,19 +134,19 @@ namespace sw::editor
         } );
     }
 
-    bool ProfilerScopeHistory::copySeries( const string& scopeName, vector<float32>& outValues ) const
+    bool ProfilerScopeHistory::copySeries( const string& scopeName, vector<float32>& outListValue ) const
     {
-        outValues.clear();
-        for ( const ScopeTrack& track : _tracks )
+        outListValue.clear();
+        for ( const ScopeTrack& track : _listTrack )
         {
-            if ( track._values.empty() || track._name != scopeName )
+            if ( track._listValue.empty() || track._name != scopeName )
                 continue;
             // 오래된 것부터 — 다음에 쓸 항목이 가장 오래된 항목이다.
-            outValues.reserve( _windowFrame );
+            outListValue.reserve( _windowFrame );
             for ( uint32 offset = 0; offset < _windowFrame; ++offset )
             {
-                const float32 value = track._values[( _writeIndex + offset ) % _windowFrame];
-                outValues.push_back( value < 0.0f ? 0.0f : value );
+                const float32 value = track._listValue[( _writeIndex + offset ) % _windowFrame];
+                outListValue.push_back( value < 0.0f ? 0.0f : value );
             }
             return true;
         }
@@ -157,11 +157,11 @@ namespace sw::editor
     {
         if ( frameOffset >= _windowFrame )
             return false;
-        for ( const ScopeTrack& track : _tracks )
+        for ( const ScopeTrack& track : _listTrack )
         {
-            if ( track._values.empty() || track._name != scopeName )
+            if ( track._listValue.empty() || track._name != scopeName )
                 continue;
-            const float32 value = track._values[( _writeIndex + _windowFrame * 2 - 1 - frameOffset ) % _windowFrame];
+            const float32 value = track._listValue[( _writeIndex + _windowFrame * 2 - 1 - frameOffset ) % _windowFrame];
             if ( value < 0.0f )
                 return false;
             outValue = value;
@@ -178,9 +178,9 @@ namespace sw::editor
         text += "\ncaptured ";
         text += to_string( _capturedFrameCount );
         text += "\n";
-        for ( const ScopeTrack& track : _tracks )
+        for ( const ScopeTrack& track : _listTrack )
         {
-            if ( track._values.empty() )
+            if ( track._listValue.empty() )
                 continue;
             text += to_string( static_cast<uint64>( track._type ) );
             text += "\t";
@@ -189,7 +189,7 @@ namespace sw::editor
             // 오래된 것부터 — 다음에 쓸 항목이 가장 오래된 항목이다.
             for ( uint32 offset = 0; offset < _windowFrame; ++offset )
             {
-                StringBuilder<>::appendFormatTo( text, "%#%.3f", offset == 0 ? "" : ",", static_cast<float64>( track._values[( _writeIndex + offset ) % _windowFrame] ) );
+                StringBuilder<>::appendFormatTo( text, "%#%.3f", offset == 0 ? "" : ",", static_cast<float64>( track._listValue[( _writeIndex + offset ) % _windowFrame] ) );
             }
             text += "\n";
         }
@@ -201,47 +201,47 @@ namespace sw::editor
         string text;
         if ( FileUtil::readTextFile( filePath, text ).has_value() == false )
             return false;
-        const vector<string_view> lines = StringUtil::split( text, "\n", StringUtil::kSplitDropEmpty );
-        if ( lines.size() < 3 || StringUtil::trim( lines[0] ) != ProfilerScopeHistoryInternal::kCaptureHeader )
+        const vector<string_view> listLine = StringUtil::split( text, "\n", StringUtil::kSplitDropEmpty );
+        if ( listLine.size() < 3 || StringUtil::trim( listLine[0] ) != ProfilerScopeHistoryInternal::kCaptureHeader )
             return false;
         uint64            windowFrame{ 0 };
         uint64            capturedFrame{ 0 };
-        const string_view windowLine       = StringUtil::trim( lines[1] );
-        const string_view capturedLine     = StringUtil::trim( lines[2] );
+        const string_view windowLine       = StringUtil::trim( listLine[1] );
+        const string_view capturedLine     = StringUtil::trim( listLine[2] );
         const bool        bMalformedHeader = windowLine.substr( 0, 7 ) != "window " || capturedLine.substr( 0, 9 ) != "captured " || StringUtil::parseUint64( windowLine.substr( 7 ), windowFrame ) == false ||
                                              StringUtil::parseUint64( capturedLine.substr( 9 ), capturedFrame ) == false || windowFrame == 0 || windowFrame > ProfilerScopeHistoryInternal::kMaxLoadedWindow;
         if ( bMalformedHeader )
             return false;
 
-        vector<ScopeTrack> tracks;
-        for ( uint32 lineIndex = 3; lineIndex < lines.size(); ++lineIndex )
+        vector<ScopeTrack> listTrack;
+        for ( uint32 lineIndex = 3; lineIndex < listLine.size(); ++lineIndex )
         {
-            const string_view line = StringUtil::trim( lines[lineIndex] );
+            const string_view line = StringUtil::trim( listLine[lineIndex] );
             if ( line.empty() )
                 continue;
-            const vector<string_view> columns = StringUtil::split( line, "\t", StringUtil::kSplitDropEmpty );
+            const vector<string_view> listColumn = StringUtil::split( line, "\t", StringUtil::kSplitDropEmpty );
             uint64                    type{ 0 };
-            const bool                bMalformedTrackLine = columns.size() != 3 || StringUtil::parseUint64( columns[0], type ) == false || type >= static_cast<uint64>( ProfilerScopeType::Count );
+            const bool                bMalformedTrackLine = listColumn.size() != 3 || StringUtil::parseUint64( listColumn[0], type ) == false || type >= static_cast<uint64>( ProfilerScopeType::Count );
             if ( bMalformedTrackLine )
                 return false;
             ScopeTrack track;
-            track._name = string{ columns[1] };
+            track._name = string{ listColumn[1] };
             track._type = static_cast<ProfilerScopeType>( type );
-            track._values.reserve( windowFrame );
-            const vector<string_view> values = StringUtil::split( columns[2], ",", StringUtil::kSplitDropEmpty );
-            if ( values.size() != windowFrame )
+            track._listValue.reserve( windowFrame );
+            const vector<string_view> listValue = StringUtil::split( listColumn[2], ",", StringUtil::kSplitDropEmpty );
+            if ( listValue.size() != windowFrame )
                 return false;
-            for ( const string_view token : values )
+            for ( const string_view token : listValue )
             {
                 float32 value{ 0.0f };
                 if ( StringUtil::parseFloat( token, value ) == false )
                     return false;
-                track._values.push_back( value );
+                track._listValue.push_back( value );
             }
-            tracks.push_back( std::move( track ) );
+            listTrack.push_back( std::move( track ) );
         }
         // 값은 오래된 것부터 0번 항목에 놓였다 — 다음에 쓸 항목(가장 오래된 항목)이 0 이다.
-        _tracks.swap( tracks );
+        _listTrack.swap( listTrack );
         _windowFrame        = static_cast<uint32>( windowFrame );
         _writeIndex         = 0;
         _capturedFrameCount = capturedFrame;
@@ -257,7 +257,7 @@ namespace sw::editor
         return device == ProfileDevice::GPU ? ProfilerScopeType::GPU : ProfilerScopeType::CPU;
     }
 
-    void ProfilerScopeHistory::fillRow( const ScopeTrack& track, uint32 frameOffset, vector<float32>& sortedList, ProfilerScopeRow& outRow ) const
+    void ProfilerScopeHistory::fillRow( const ScopeTrack& track, uint32 frameOffset, vector<float32>& listSorted, ProfilerScopeRow& outRow ) const
     {
         outRow._name                = track._name;
         outRow._type                = track._type;
@@ -271,24 +271,24 @@ namespace sw::editor
         // 가장 최근 항목은 다음에 쓸 항목의 바로 앞이다. 고른 프레임은 거기서 뒤로 간다.
         const uint32 offset    = MathUtil::min( frameOffset, _windowFrame - 1 );
         const uint32 lastIndex = ( _writeIndex + _windowFrame * 2 - 1 - offset ) % _windowFrame;
-        outRow._last           = static_cast<float64>( track._values[lastIndex] );
+        outRow._last           = static_cast<float64>( track._listValue[lastIndex] );
 
-        sortedList.clear();
+        listSorted.clear();
         float64 sum{ 0.0 };
-        for ( const float32 value : track._values )
+        for ( const float32 value : track._listValue )
         {
             if ( value < 0.0f )
                 continue;
-            sortedList.push_back( value );
+            listSorted.push_back( value );
             sum += static_cast<float64>( value );
         }
-        outRow._sampleCount = static_cast<uint32>( sortedList.size() );
-        if ( sortedList.empty() )
+        outRow._sampleCount = static_cast<uint32>( listSorted.size() );
+        if ( listSorted.empty() )
             return;
-        VectorUtil::sort( sortedList );
-        outRow._average = sum / static_cast<float64>( sortedList.size() );
-        outRow._p50     = ProfilerScopeHistoryInternal::pickPercentile( sortedList, SampleStats::kPercentMedian );
-        outRow._p99     = ProfilerScopeHistoryInternal::pickPercentile( sortedList, SampleStats::kPercentTail );
-        outRow._max     = static_cast<float64>( sortedList.back() );
+        VectorUtil::sort( listSorted );
+        outRow._average = sum / static_cast<float64>( listSorted.size() );
+        outRow._p50     = ProfilerScopeHistoryInternal::pickPercentile( listSorted, SampleStats::kPercentMedian );
+        outRow._p99     = ProfilerScopeHistoryInternal::pickPercentile( listSorted, SampleStats::kPercentTail );
+        outRow._max     = static_cast<float64>( listSorted.back() );
     }
 } // namespace sw::editor

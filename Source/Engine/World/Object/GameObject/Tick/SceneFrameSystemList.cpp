@@ -25,7 +25,7 @@ namespace sw
         {
             const GameObjectManager*        _pManager{ nullptr };
             StructuralChangeBuffer*         _pCommandBuffer{ nullptr };
-            const FrameSystemParallelEntry* _pEntries{ nullptr };
+            const FrameSystemParallelEntry* _pArrEntry{ nullptr };
             GameSeconds                     _deltaTime;
 
             void runRange( uint32 start, uint32 end ) const
@@ -35,48 +35,48 @@ namespace sw
                 SceneJobContext             context{ *_pManager, *_pCommandBuffer, _deltaTime };
                 for ( uint32 jobIndex = start; jobIndex < end; ++jobIndex )
                 {
-                    const ScopedFrameProfile systemScope{ _pEntries[jobIndex]._scopeID };
-                    _pEntries[jobIndex]._pSystem->runOnAnyThread( context );
+                    const ScopedFrameProfile systemScope{ _pArrEntry[jobIndex]._scopeID };
+                    _pArrEntry[jobIndex]._pSystem->runOnAnyThread( context );
                 }
             }
         };
     } // namespace
 
-    void FrameSystemParallelPlan::rebuild( span<const SceneFrameAccess> accesses )
+    void FrameSystemParallelPlan::rebuild( span<const SceneFrameAccess> listAccess )
     {
         // 파도 벡터는 비우되 안의 용량은 프레임 사이에 둔다(파도마다 든 목록만 비운다).
-        for ( vector<uint32>& systems : _waves )
+        for ( vector<uint32>& listSystem : _listWave )
         {
-            systems.clear();
+            listSystem.clear();
         }
         uint32 waveCount = 0;
         // 앞 시스템의 파도 번호 — 계획은 입력 순서로 한 번 훑어 만든다(앞 시스템이 이미 정해져 있다).
-        vector<uint32>& waveOfList = _waveOfList;
-        waveOfList.clear();
-        waveOfList.reserve( accesses.size() );
-        for ( size_t systemIndex = 0; systemIndex < accesses.size(); ++systemIndex )
+        vector<uint32>& listWaveOf = _listWaveOf;
+        listWaveOf.clear();
+        listWaveOf.reserve( listAccess.size() );
+        for ( size_t systemIndex = 0; systemIndex < listAccess.size(); ++systemIndex )
         {
             uint32 wave = 0;
             for ( size_t earlierIndex = 0; earlierIndex < systemIndex; ++earlierIndex )
             {
-                if ( accesses[earlierIndex].hasConflictWith( accesses[systemIndex] ) )
-                    wave = MathUtil::max( wave, waveOfList[earlierIndex] + 1 );
+                if ( listAccess[earlierIndex].hasConflictWith( listAccess[systemIndex] ) )
+                    wave = MathUtil::max( wave, listWaveOf[earlierIndex] + 1 );
             }
-            waveOfList.push_back( wave );
-            if ( _waves.size() <= wave )
-                _waves.resize( wave + 1 );
-            _waves[wave].push_back( static_cast<uint32>( systemIndex ) );
+            listWaveOf.push_back( wave );
+            if ( _listWave.size() <= wave )
+                _listWave.resize( wave + 1 );
+            _listWave[wave].push_back( static_cast<uint32>( systemIndex ) );
             waveCount = MathUtil::max( waveCount, wave + 1 );
         }
-        _waves.resize( waveCount );
+        _listWave.resize( waveCount );
     }
 
     SceneFrameSystemList::SceneFrameSystemList()
-        : _entries{}
+        : _listEntry{}
         , _parallelPlan{}
-        , _accesses{}
-        , _parallelJobs{}
-        , _retiredList{}
+        , _listAccess{}
+        , _listParallelJob{}
+        , _listRetired{}
         , _bRunning{ SW_FALSE }
         , _bPlanDirty{ SW_TRUE }
         , _reserved{ 0 }
@@ -87,14 +87,14 @@ namespace sw
 
     ISceneFrameSystem* SceneFrameSystemList::find( const hashed_string& key ) const
     {
-        const Entry* const pEntry = VectorUtil::findIf( _entries, [&key]( const Entry& entry )
+        const Entry* const pEntry = VectorUtil::findIf( _listEntry, [&key]( const Entry& entry )
         { return entry._pSystem != nullptr && entry._key == key; } );
         return pEntry != nullptr ? pEntry->_pSystem.get() : nullptr;
     }
 
     ISceneFrameSystem* SceneFrameSystemList::findLast() const
     {
-        return _entries.empty() ? nullptr : _entries.back()._pSystem.get();
+        return _listEntry.empty() ? nullptr : _listEntry.back()._pSystem.get();
     }
 
     bool SceneFrameSystemList::add( const hashed_string& key, unique_ptr<ISceneFrameSystem> pSystem )
@@ -110,7 +110,7 @@ namespace sw
             return false;
         }
         const SceneDataTypeSet newWrites = newAccess._writes;
-        for ( const Entry& entry : _entries )
+        for ( const Entry& entry : _listEntry )
         {
             if ( entry._pSystem == nullptr )
                 continue;
@@ -121,26 +121,26 @@ namespace sw
                              key.c_str(), getEnumName( *conflictType ), entry._key.c_str() );
             return false;
         }
-        _entries.push_back( Entry{ key, std::move( pSystem ), FrameProfilerSubsystem::registerEngineNamedScope( "GT.Scene.frameSystem.", key.c_str(), nullptr ) } );
+        _listEntry.push_back( Entry{ key, std::move( pSystem ), FrameProfilerSubsystem::registerEngineNamedScope( "GT.Scene.frameSystem.", key.c_str(), nullptr ) } );
         _bPlanDirty = SW_TRUE; // 도는 중에 붙였으면 이번 계획은 그대로 돌고(새 칸은 계획 밖) 다음 프레임에 든다
         return true;
     }
 
     void SceneFrameSystemList::remove( const hashed_string& key )
     {
-        for ( auto it = _entries.begin(); it != _entries.end(); ++it )
+        for ( auto it = _listEntry.begin(); it != _listEntry.end(); ++it )
         {
             if ( it->_pSystem == nullptr || it->_key != key )
                 continue;
             // 도는 중이면 객체는 단계가 끝날 때까지 살려 두고 빈 칸만 남긴다(지금 도는 시스템일 수 있고, 지우면 뒤 칸의 자리가 당겨진다).
             if ( _bRunning == SW_TRUE )
             {
-                _retiredList.push_back( std::move( it->_pSystem ) );
+                _listRetired.push_back( std::move( it->_pSystem ) );
                 it->_key = hashed_string{};
             }
             else
             {
-                _entries.erase( it );
+                _listEntry.erase( it );
             }
             _bPlanDirty = SW_TRUE;
             return;
@@ -149,8 +149,8 @@ namespace sw
 
     void SceneFrameSystemList::clear()
     {
-        _entries.clear();
-        _retiredList.clear();
+        _listEntry.clear();
+        _listRetired.clear();
         _bPlanDirty = SW_TRUE;
     }
 
@@ -164,31 +164,31 @@ namespace sw
         if ( _bPlanDirty == SW_TRUE )
         {
             _bPlanDirty        = SW_FALSE;
-            const size_t count = _entries.size();
-            _accesses.clear();
+            const size_t count = _listEntry.size();
+            _listAccess.clear();
             for ( size_t systemIndex = 0; systemIndex < count; ++systemIndex )
             {
-                const ISceneFrameSystem* pSystem = _entries[systemIndex]._pSystem.get();
-                _accesses.push_back( pSystem != nullptr ? pSystem->getFrameAccess() : SceneFrameAccess{} );
+                const ISceneFrameSystem* pSystem = _listEntry[systemIndex]._pSystem.get();
+                _listAccess.push_back( pSystem != nullptr ? pSystem->getFrameAccess() : SceneFrameAccess{} );
             }
-            _parallelPlan.rebuild( span<const SceneFrameAccess>( _accesses.data(), _accesses.size() ) );
+            _parallelPlan.rebuild( span<const SceneFrameAccess>( _listAccess.data(), _listAccess.size() ) );
         }
-        for ( const vector<uint32>& waveSystems : _parallelPlan._waves )
+        for ( const vector<uint32>& listWaveSystem : _parallelPlan._listWave )
         {
-            _parallelJobs.clear();
+            _listParallelJob.clear();
             bool bParallelReadsTransform = false;
-            for ( const uint32 systemIndex : waveSystems )
+            for ( const uint32 systemIndex : listWaveSystem )
             {
-                ISceneFrameSystem* pSystem = _entries[systemIndex]._pSystem.get();
+                ISceneFrameSystem* pSystem = _listEntry[systemIndex]._pSystem.get();
                 if ( pSystem == nullptr )
                     continue;
                 // 워커로 보내지 않는 것은 이 스레드가 먼저 돈다 — 같은 파도의 다른 시스템과 접근이 겹치지 않으므로 순서는 결과에 영향이 없다.
-                const ProfileScopeID       scopeID         = _entries[systemIndex]._scopeID;
+                const ProfileScopeID       scopeID         = _listEntry[systemIndex]._scopeID;
                 ISceneParallelFrameSystem* pParallelSystem = pSystem->findParallelSystem();
                 if ( pParallelSystem != nullptr )
                 {
-                    _parallelJobs.push_back( FrameSystemParallelEntry{ pParallelSystem, scopeID } );
-                    const SceneFrameAccess& parallelAccess  = _accesses[systemIndex];
+                    _listParallelJob.push_back( FrameSystemParallelEntry{ pParallelSystem, scopeID } );
+                    const SceneFrameAccess& parallelAccess  = _listAccess[systemIndex];
                     const bool              bReadsTransform = parallelAccess._reads.contains( SceneDataType::Transform ) || parallelAccess._readsPrevious.contains( SceneDataType::Transform );
                     bParallelReadsTransform                 = bParallelReadsTransform || bReadsTransform;
                 }
@@ -198,16 +198,16 @@ namespace sw
                     pSystem->runMain( manager, deltaTime );
                 }
             }
-            if ( _parallelJobs.empty() )
+            if ( _listParallelJob.empty() )
                 continue;
             // 병렬 시스템 하나뿐이면 나눌 일이 없다(`serialThreshold` 2). 본문은 시스템 포인터만 읽는다 — 이 목록은 파도가 끝날 때까지 바뀌지 않는다.
             // 워커는 트랜스폼 캐시를 읽기만 해야 한다 — 더티 노드를 읽으면 `SceneComponent::ensureWorldCache` 가 계층을 합성해 쓰므로, 트랜스폼을 읽는 병렬 시스템이
             // 둘 이상 같이 돌기 전에 게임 스레드가 한 번 펼쳐 둔다(이 파도의 다른 시스템은 선언상 트랜스폼을 쓰지 않는다).
-            const bool bSharedTransformRead = _parallelJobs.size() >= 2 && bParallelReadsTransform;
+            const bool bSharedTransformRead = _listParallelJob.size() >= 2 && bParallelReadsTransform;
             if ( bSharedTransformRead && manager.hasDirtySceneTransforms() )
                 manager.flushSceneTransforms();
-            FrameSystemParallelJob job{ &manager, &commandBuffer, _parallelJobs.data(), deltaTime };
-            engine::parallelFor( static_cast<uint32>( _parallelJobs.size() ), ParallelSchedule::serialBelow( 2 ), SW_DELEGATE_METHOD( ParallelBlockDelegate, &FrameSystemParallelJob::runRange, &job ) );
+            FrameSystemParallelJob job{ &manager, &commandBuffer, _listParallelJob.data(), deltaTime };
+            engine::parallelFor( static_cast<uint32>( _listParallelJob.size() ), ParallelSchedule::serialBelow( 2 ), SW_DELEGATE_METHOD( ParallelBlockDelegate, &FrameSystemParallelJob::runRange, &job ) );
         }
         _bRunning = SW_FALSE;
         compactRetired();
@@ -215,10 +215,10 @@ namespace sw
 
     void SceneFrameSystemList::compactRetired()
     {
-        if ( _retiredList.empty() )
+        if ( _listRetired.empty() )
             return;
-        VectorUtil::removeIf( _entries, []( const Entry& entry )
+        VectorUtil::removeIf( _listEntry, []( const Entry& entry )
         { return entry._pSystem == nullptr; } );
-        _retiredList.clear();
+        _listRetired.clear();
     }
 } // namespace sw

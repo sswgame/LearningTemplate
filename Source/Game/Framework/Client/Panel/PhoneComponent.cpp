@@ -19,7 +19,7 @@ namespace sw
 {
     PhoneComponent::PhoneComponent( GameObject& owner )
         : Component{ owner }
-        , _calls{}
+        , _listCall{}
         , _screen{}
     {
         setCanEverTick( false );
@@ -30,13 +30,13 @@ namespace sw
     void PhoneComponent::onBeginPlay()
     {
         Component::onBeginPlay();
-        _calls.clear();
-        _calls.resize( _contacts.size() );
+        _listCall.clear();
+        _listCall.resize( _listContact.size() );
         StringBuilder<constant::buffer::kMax256> sourceName;
         sourceName.appendFormat( "phone '%#'", getOwner().getName().c_str() );
-        for ( size_t index = 0; index < _contacts.size(); ++index )
+        for ( size_t index = 0; index < _listContact.size(); ++index )
         {
-            PlayerConditions::compileCalls( _contacts[index]._actions, sourceName.view(), _calls[index] );
+            PlayerConditions::compileCalls( _listContact[index]._actions, sourceName.view(), _listCall[index] );
         }
         setCanEverTick( PawnComponent::findOwnerButton( *this, _openButton ).has_value() );
     }
@@ -75,24 +75,24 @@ namespace sw
         return pWorld != nullptr && pWorld->getFlags().hasFlag( contact._requiredFlag );
     }
 
-    void PhoneComponent::populateRows( vector<PanelRow>& outRows )
+    void PhoneComponent::populateRows( vector<PanelRow>& outListRow )
     {
-        outRows.clear();
-        for ( const PhoneContact& contact : _contacts )
+        outListRow.clear();
+        for ( const PhoneContact& contact : _listContact )
         {
             PanelRow row{ contact._name, hashed_string{}, hashed_string( PanelRow::kIndexed ) }; // 표식이 없으면 줄 단추가 꺼진 채라 눌리지 않는다
             row._bEnabled = isAvailable( contact );
-            outRows.push_back( std::move( row ) );
+            outListRow.push_back( std::move( row ) );
         }
     }
 
     bool PhoneComponent::callContact( int32 index )
     {
-        const bool bKnown = 0 <= index && static_cast<size_t>( index ) < _calls.size() && _calls.size() == _contacts.size();
-        if ( bKnown == false || isAvailable( _contacts[static_cast<size_t>( index )] ) == false )
+        const bool bKnown = 0 <= index && static_cast<size_t>( index ) < _listCall.size() && _listCall.size() == _listContact.size();
+        if ( bKnown == false || isAvailable( _listContact[static_cast<size_t>( index )] ) == false )
             return false;
         ++_callCount;
-        PlayerConditions::invokeForPlayer( getOwner(), getOwner().getManager(), _calls[static_cast<size_t>( index )] );
+        PlayerConditions::invokeForPlayer( getOwner(), getOwner().getManager(), _listCall[static_cast<size_t>( index )] );
         return true;
     }
 

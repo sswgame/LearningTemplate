@@ -39,7 +39,7 @@ namespace sw::editor
         , _pInputMap{ make_unique<InputMap>() }
         , _pReplay{ make_unique<ReplayRawInputTrack>() }
         , _replayPlayback{}
-        , _conflicts{}
+        , _listConflict{}
         , _replayFilePath{ editor::getSubsystem<EditorToolDefaults>()._inputReplayFile } // 처음 가리키는 파일 — 원본은 EditorToolDefaults.json
         , _selectedAction{ "" }
         , _newBindingLayer{}
@@ -47,7 +47,7 @@ namespace sw::editor
         , _recordedBeginFrameCount{ 0 }
         , _capturingBindIndex{ 0 }
         , _conflictRevision{ 0 }
-        , _actionGlyphMap{}
+        , _mapActionGlyph{}
         , _glyphRevision{ 0 }
         , _pendingCaptureModifier{ Key::Unknown }
         , _bCapturingKey{ SW_FALSE }
@@ -78,7 +78,7 @@ namespace sw::editor
             const ReplayRawInputFrame& frame = _pReplay->getFrames()[current];
             view._bHasCurrentFrame           = true;
             view._currentDeltaTime           = frame._deltaTime;
-            view._currentEventCount          = static_cast<int32>( frame._rawEvents.size() );
+            view._currentEventCount          = static_cast<int32>( frame._listRawEvent.size() );
         }
         return view;
     }
@@ -172,7 +172,7 @@ namespace sw::editor
     {
         _pInputMap       = std::move( staged ); // 입력 매니저는 다음 `update` 가 붙인다
         _bConflictsFresh = SW_FALSE;            // 새 맵의 번호는 옛 맵과 우연히 같을 수 있다
-        _actionGlyphMap.clear();
+        _mapActionGlyph.clear();
         cancelKeyCapture();
         // 새 맵에 없는 액션을 든 채면 오른쪽 칸이 없는 액션의 "바인딩 없음" 을 보여 준다.
         if ( _pInputMap->hasAction( hashed_string( _selectedAction.c_str() ) ) == false )
@@ -182,10 +182,10 @@ namespace sw::editor
     ToolAssetLoadResult InputMapViewModel::openDocument( AssetWriter& writer, string_view path )
     {
         // 묶음의 원본은 문서 패널이 모르는 파일이라 기준을 여기서 뜬다. 읽기 바로 앞이라 읽는 사이에 바뀐 것은 첫 저장이 거절한다.
-        vector<AssetID> assets;
-        if ( isSourceListPath( path ) && InputMapSourceList::collectAssets( AssetID{ string{ path } }, assets ) )
+        vector<AssetID> listAsset;
+        if ( isSourceListPath( path ) && InputMapSourceList::collectAssets( AssetID{ string{ path } }, listAsset ) )
         {
-            for ( const AssetID& asset : assets )
+            for ( const AssetID& asset : listAsset )
             {
                 const optional<DiskPath> filePath = editor::getSubsystem<AssetPaths>().toDiskPath( asset.view() );
                 if ( filePath.has_value() )
@@ -235,12 +235,12 @@ namespace sw::editor
     AssetWriteResult InputMapViewModel::saveSources( AssetWriter& writer, string_view path ) const
     {
         // 파일마다 원래 몫을 돌려보낸다. 편집이 건드리지 않은 파일은 쓰지 않는다 — 미니게임이 함께 쓰는 공통 맵의 주석과 차례를 지키고, 말없이 바꾸지 않는다.
-        vector<AssetID>  assets;
+        vector<AssetID>  listAsset;
         InputMap         onDisk;
         const InputMap&  inputMap = *_pInputMap;
-        const bool       bHasDisk = InputMapSourceList::collectAssets( AssetID{ string{ path } }, assets ) && onDisk.loadSources( assets ) && onDisk.getSourceCount() == inputMap.getSourceCount();
-        vector<uint32>   sourceIndices;
-        vector<DiskPath> files;
+        const bool       bHasDisk = InputMapSourceList::collectAssets( AssetID{ string{ path } }, listAsset ) && onDisk.loadSources( listAsset ) && onDisk.getSourceCount() == inputMap.getSourceCount();
+        vector<uint32>   listSourceIndex;
+        vector<DiskPath> listFile;
         for ( uint32 sourceIndex = 0; sourceIndex < _pInputMap->getSourceCount(); ++sourceIndex )
         {
             string editedText;
@@ -253,16 +253,16 @@ namespace sw::editor
             const optional<DiskPath> filePath = editor::getSubsystem<AssetPaths>().toDiskPath( _pInputMap->getSourceAssetPath( sourceIndex ) );
             if ( filePath.has_value() == false )
                 return AssetWriteResult::Failed;
-            sourceIndices.push_back( sourceIndex );
-            files.push_back( *filePath );
+            listSourceIndex.push_back( sourceIndex );
+            listFile.push_back( *filePath );
         }
         // 쓰기 전에 모두 본다 — 뒤 파일이 거절될 때 앞 파일만 저장된 묶음이 남지 않는다.
-        if ( writer.validateSave( files ) == false )
+        if ( writer.validateSave( listFile ) == false )
             return AssetWriteResult::Refused;
-        for ( size_t writeIndex = 0; writeIndex < files.size(); ++writeIndex )
+        for ( size_t writeIndex = 0; writeIndex < listFile.size(); ++writeIndex )
         {
-            const uint32           sourceIndex = sourceIndices[writeIndex];
-            const AssetWriteResult written     = writer.save( files[writeIndex], [this, sourceIndex]( const AbsolutePath& writable )
+            const uint32           sourceIndex = listSourceIndex[writeIndex];
+            const AssetWriteResult written     = writer.save( listFile[writeIndex], [this, sourceIndex]( const AbsolutePath& writable )
             { return _pInputMap->saveSourceToAsset( sourceIndex, writable ); } );
             if ( written != AssetWriteResult::Written )
                 return written;
@@ -313,7 +313,7 @@ namespace sw::editor
         return text;
     }
 
-    bool InputMapViewModel::parseSourceListText( string_view text, vector<InputMapSourceText>& outSources )
+    bool InputMapViewModel::parseSourceListText( string_view text, vector<InputMapSourceText>& outListSource )
     {
         while ( text.empty() == false )
         {
@@ -323,12 +323,12 @@ namespace sw::editor
             const bool   bCountRead = countEnd != string_view::npos && StringUtil::parseUint64( text.substr( pathEnd + 1, countEnd - pathEnd - 1 ), byteCount );
             if ( bCountRead == false || byteCount > text.size() - countEnd - 1 )
                 return false;
-            InputMapSourceText& source = outSources.emplace_back();
+            InputMapSourceText& source = outListSource.emplace_back();
             source._assetPath          = text.substr( 0, pathEnd );
             source._text               = text.substr( countEnd + 1, static_cast<size_t>( byteCount ) );
             text.remove_prefix( countEnd + 1 + static_cast<size_t>( byteCount ) );
         }
-        return outSources.empty() == false;
+        return outListSource.empty() == false;
     }
 
     bool InputMapViewModel::applyText( string_view path, string_view text )
@@ -337,8 +337,8 @@ namespace sw::editor
         {
             if ( isSourceListPath( path ) == false )
                 return _pInputMap->loadFromDetachedText( loadedText, string{ path }.c_str() );
-            vector<InputMapSourceText> sources;
-            return parseSourceListText( loadedText, sources ) && _pInputMap->loadSourceTexts( sources );
+            vector<InputMapSourceText> listSource;
+            return parseSourceListText( loadedText, listSource ) && _pInputMap->loadSourceTexts( listSource );
         };
         // 맵 읽기는 일부만 읽힌 채 질 수 있어 전 글을 잡아 둔다. 실패한 되돌리기는 문서를 그대로 둬야 스택이 위치를 지킨다(`CommandStack::undo`).
         const string before = captureText( path );
@@ -446,15 +446,15 @@ namespace sw::editor
         return recordEdit( true );
     }
 
-    void InputMapViewModel::collectVisibleActions( const EditorListFilter& filter, vector<hashed_string>& outVisibleActions )
+    void InputMapViewModel::collectVisibleActions( const EditorListFilter& filter, vector<hashed_string>& outListVisibleAction )
     {
         // 호출한 쪽이 멤버 버퍼를 다시 쓴다. 키 표기로도 찾는다 — "Space 에 뭐가 묶였나" 를 묻는 일이 많다(Godot 입력 맵의 이벤트 검색).
-        outVisibleActions.clear();
+        outListVisibleAction.clear();
         for ( const hashed_string& action : _pInputMap->getActionNames() )
         {
             // 검색 중에는 프레임마다 도니 표기는 만들어 둔 글을 쓴다
             if ( filter.isActive() == false || filter.matchesAny( { action.view(), string_view{ getOrCreateActionGlyph( action, getActiveGlyphStyle() ) } } ) )
-                outVisibleActions.push_back( action );
+                outListVisibleAction.push_back( action );
         }
     }
 
@@ -477,17 +477,17 @@ namespace sw::editor
         if ( pBinding->_type == BindingType::Shortcut )
         {
             StringBuilder<constant::buffer::kMax128> labelBuilder;
-            labelBuilder.appendFormat( "%# + %#", InputRemapSerializer::formatModifierNames( pBinding->_modifierMask ), InputGlyphResolver::makeSlotGlyph( pBinding->_slots[0], style ) );
+            labelBuilder.appendFormat( "%# + %#", InputRemapSerializer::formatModifierNames( pBinding->_modifierMask ), InputGlyphResolver::makeSlotGlyph( pBinding->_arrSlot[0], style ) );
             return labelBuilder.toString();
         }
         if ( pBinding->_type == BindingType::Chord )
         {
             StringBuilder<constant::buffer::kMax128> labelBuilder;
-            labelBuilder.appendFormat( "%# + %#", InputGlyphResolver::makeSlotGlyph( pBinding->_slots[0], style ), InputGlyphResolver::makeSlotGlyph( pBinding->_slots[1], style ) );
+            labelBuilder.appendFormat( "%# + %#", InputGlyphResolver::makeSlotGlyph( pBinding->_arrSlot[0], style ), InputGlyphResolver::makeSlotGlyph( pBinding->_arrSlot[1], style ) );
             return labelBuilder.toString();
         }
         if ( pBinding->_type == BindingType::SingleSlot )
-            return InputGlyphResolver::makeSlotGlyph( pBinding->_slots[0], style );
+            return InputGlyphResolver::makeSlotGlyph( pBinding->_arrSlot[0], style );
         return string{ BindingTypes::toName( pBinding->_type ) };
     }
 
@@ -555,7 +555,7 @@ namespace sw::editor
         if ( pBinding == nullptr )
             return false;
         const bool bKeyOrShortcut = pBinding->_type == BindingType::SingleSlot || pBinding->_type == BindingType::Shortcut;
-        const bool bKeyboardSlot  = pBinding->_slots[0]._deviceType == InputDeviceType::Keyboard;
+        const bool bKeyboardSlot  = pBinding->_arrSlot[0]._deviceType == InputDeviceType::Keyboard;
         if ( bKeyOrShortcut && bKeyboardSlot )
             return _pInputMap->rebindKeyShortcut( action, bindIndex, key, modifierMask );
         // 패드 · 마우스 단일 바인딩은 먼저 키보드 슬롯으로 바꾼 뒤 수식 키를 얹는다. Chord 의 방아쇠와 키 하나로 못 바꾸는 종류는 엔진의 규칙(`rebindKey`)을 따른다.
@@ -576,7 +576,7 @@ namespace sw::editor
     {
         // 겹침 규칙은 충돌 칸과 한 벌이다. 그대로 두는 것은 덮어쓰기를 원할 수 있어서이고, 충돌 칸이 다시 잡기 · 지우기를 준다.
         refreshConflicts();
-        if ( InputMapConflict::hasConflict( _conflicts, action, bindIndex ) )
+        if ( InputMapConflict::hasConflict( _listConflict, action, bindIndex ) )
             SW_LOG_WARNING_ID( "InputMapViewModel.BindingConflictsSameLayer", "Binding %# of '%#' now fires together with another action on the same layer - see Conflicts", bindIndex, action.c_str() );
         return recordEdit( true );
     }
@@ -658,10 +658,10 @@ namespace sw::editor
         const uint32 revision = _pInputMap->getBindingRevision();
         if ( _glyphRevision != revision )
         {
-            _actionGlyphMap.clear();
+            _mapActionGlyph.clear();
             _glyphRevision = revision;
         }
-        string& glyph = _actionGlyphMap[action][static_cast<size_t>( style )];
+        string& glyph = _mapActionGlyph[action][static_cast<size_t>( style )];
         if ( glyph.empty() )
             glyph = InputGlyphResolver::findActionGlyph( *_pInputMap, action, style );
         return glyph;
@@ -673,7 +673,7 @@ namespace sw::editor
         const uint32 revision = _pInputMap->getBindingRevision();
         if ( _bConflictsFresh == SW_TRUE && _conflictRevision == revision )
             return;
-        InputMapConflict::collect( *_pInputMap, _conflicts );
+        InputMapConflict::collect( *_pInputMap, _listConflict );
         _conflictRevision = revision;
         _bConflictsFresh  = SW_TRUE;
     }
@@ -763,12 +763,12 @@ namespace sw::editor
     void InputMapViewModel::gatherDeviceState( const InputSubsystem& input, InputMapDeviceState& outState )
     {
         outState._pActiveDeviceName = LocalizedText::findEnum( input.getActiveGlyphStyle() );
-        outState._heldKeys.clear();
+        outState._listHeldKey.clear();
         for ( int32 keyIndex = 1; keyIndex < static_cast<int32>( Key::Count ); ++keyIndex )
         {
             const Key key = static_cast<Key>( keyIndex );
             if ( input.isKeyDown( key ) )
-                outState._heldKeys.push_back( key );
+                outState._listHeldKey.push_back( key );
         }
         const MouseDevice* pMouse   = input.getMouse();
         outState._mousePosition     = input.getMousePosition();
@@ -846,10 +846,10 @@ namespace sw::editor
                 {
                     if ( left._type != right._type || left._trigger != right._trigger )
                         return false;
-                    const bool bSame = left._type == BindingType::Chord ? ( left._slots[0] == right._slots[0] && left._slots[1] == right._slots[1] )
-                                                                        : ( left._modifierMask == right._modifierMask && left._slots[0] == right._slots[0] );
+                    const bool bSame = left._type == BindingType::Chord ? ( left._arrSlot[0] == right._arrSlot[0] && left._arrSlot[1] == right._arrSlot[1] )
+                                                                        : ( left._modifierMask == right._modifierMask && left._arrSlot[0] == right._arrSlot[0] );
                     if ( bSame )
-                        *pOutSlot = left._type == BindingType::Chord ? left._slots[1] : left._slots[0];
+                        *pOutSlot = left._type == BindingType::Chord ? left._arrSlot[1] : left._arrSlot[0];
                     return bSame;
                 }
                 const bool bBothSingleSlot = left._type == BindingType::SingleSlot && right._type == BindingType::SingleSlot;
@@ -861,9 +861,9 @@ namespace sw::editor
                 {
                     for ( uint32 rightSlot = 0; rightSlot < rightCount; ++rightSlot )
                     {
-                        if ( left._slots[leftSlot] == right._slots[rightSlot] && isEmptySlot( left._slots[leftSlot] ) == false )
+                        if ( left._arrSlot[leftSlot] == right._arrSlot[rightSlot] && isEmptySlot( left._arrSlot[leftSlot] ) == false )
                         {
-                            *pOutSlot = left._slots[leftSlot];
+                            *pOutSlot = left._arrSlot[leftSlot];
                             return true;
                         }
                     }
@@ -873,22 +873,22 @@ namespace sw::editor
         };
     } // namespace
 
-    void InputMapConflict::collect( const InputMap& inputMap, vector<InputMapConflict>& outConflicts )
+    void InputMapConflict::collect( const InputMap& inputMap, vector<InputMapConflict>& outListConflict )
     {
-        outConflicts.clear();
-        const vector<hashed_string>& actions = inputMap.getActionNames();
-        for ( size_t indexA = 0; indexA < actions.size(); ++indexA )
+        outListConflict.clear();
+        const vector<hashed_string>& listAction = inputMap.getActionNames();
+        for ( size_t indexA = 0; indexA < listAction.size(); ++indexA )
         {
-            const hashed_string& actionA = actions[indexA];
+            const hashed_string& actionA = listAction[indexA];
             for ( uint32 bindA = 0; bindA < inputMap.getBindingCount( actionA ); ++bindA )
             {
                 const ActionBinding* pBindingA = inputMap.getBinding( actionA, bindA );
                 if ( pBindingA == nullptr )
                     continue;
                 const hashed_string layerA = inputMap.findBindingLayer( actionA, bindA );
-                for ( size_t indexB = indexA + 1; indexB < actions.size(); ++indexB )
+                for ( size_t indexB = indexA + 1; indexB < listAction.size(); ++indexB )
                 {
-                    const hashed_string& actionB = actions[indexB];
+                    const hashed_string& actionB = listAction[indexB];
                     for ( uint32 bindB = 0; bindB < inputMap.getBindingCount( actionB ); ++bindB )
                     {
                         const ActionBinding* pBindingB = inputMap.getBinding( actionB, bindB );
@@ -904,29 +904,29 @@ namespace sw::editor
                         conflict._slot       = slot;
                         conflict._bindIndexA = bindA;
                         conflict._bindIndexB = bindB;
-                        outConflicts.push_back( conflict );
+                        outListConflict.push_back( conflict );
                     }
                 }
             }
         }
     }
 
-    bool InputMapConflict::hasConflict( const vector<InputMapConflict>& conflicts, const hashed_string& action )
+    bool InputMapConflict::hasConflict( const vector<InputMapConflict>& listConflict, const hashed_string& action )
     {
-        return ContainerUtil::containsIf( conflicts, [&]( const InputMapConflict& conflict )
+        return ContainerUtil::containsIf( listConflict, [&]( const InputMapConflict& conflict )
         { return conflict._actionA == action || conflict._actionB == action; } );
     }
 
-    bool InputMapConflict::hasConflict( const vector<InputMapConflict>& conflicts, const hashed_string& action, uint32 bindIndex )
+    bool InputMapConflict::hasConflict( const vector<InputMapConflict>& listConflict, const hashed_string& action, uint32 bindIndex )
     {
-        return ContainerUtil::containsIf( conflicts, [&]( const InputMapConflict& conflict )
+        return ContainerUtil::containsIf( listConflict, [&]( const InputMapConflict& conflict )
         { return ( conflict._actionA == action && conflict._bindIndexA == bindIndex ) || ( conflict._actionB == action && conflict._bindIndexB == bindIndex ); } );
     }
 
-    void InputMapConflict::collectForAction( const vector<InputMapConflict>& conflicts, const hashed_string& action, vector<InputMapConflictView>& outViews )
+    void InputMapConflict::collectForAction( const vector<InputMapConflict>& listConflict, const hashed_string& action, vector<InputMapConflictView>& outListView )
     {
-        outViews.clear();
-        for ( const InputMapConflict& conflict : conflicts )
+        outListView.clear();
+        for ( const InputMapConflict& conflict : listConflict )
         {
             const bool bIsA = conflict._actionA == action;
             if ( bIsA == false && conflict._actionB != action )
@@ -937,7 +937,7 @@ namespace sw::editor
             view._slot           = conflict._slot;
             view._bindIndex      = bIsA ? conflict._bindIndexA : conflict._bindIndexB;
             view._otherBindIndex = bIsA ? conflict._bindIndexB : conflict._bindIndexA;
-            outViews.push_back( view );
+            outListView.push_back( view );
         }
     }
 } // namespace sw::editor

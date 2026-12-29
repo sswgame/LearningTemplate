@@ -1,10 +1,10 @@
 <!-- 시나리오 automation/spritelibrary 의 바탕 라이브러리 — 라벨 Idle 은 아틀라스의 왼쪽 위 칸이다. -->
 <SpriteLibrary _atlasPath="guid:02b451717dc7eac75de9a188f4b33c41">
-	<_categories>
+	<_listCategory>
 		<SpriteLibraryCategory _name="Body">
-			<_labels>
+			<_listLabel>
 				<SpriteLibraryLabel _name="Idle" _uvRect="0,0,0.5,0.5" />
-			</_labels>
+			</_listLabel>
 		</SpriteLibraryCategory>
-	</_categories>
+	</_listCategory>
 </SpriteLibrary>

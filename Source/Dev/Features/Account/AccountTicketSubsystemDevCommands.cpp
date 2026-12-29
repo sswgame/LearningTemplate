@@ -31,7 +31,7 @@ namespace sw
         {
             static constexpr Duration kTimeout = Duration::fromSeconds( 10 );
 
-            static DevCommandResult run( const vector<string>& arguments )
+            static DevCommandResult run( const vector<string>& listArgument )
             {
                 NetSessionSubsystem* pSession = game::findSubsystem<NetSessionSubsystem>();
                 if ( pSession == nullptr )
@@ -40,15 +40,15 @@ namespace sw
                     return DevCommandFailure::make( "ticketconnect: the net session is already open - start without -gv_netConnectAddress / -gv_netListenPort" );
                 NetAddress gameAddress;
                 // 이름도 받는다(개발 명령이라 막는 해석이어도 된다) — 웹의 wss 는 이름으로 인증서를 확인한다.
-                if ( PlatformSocketUtil::tryResolveAddress( arguments[4], 0, gameAddress ) == false || gameAddress.isValid() == false )
+                if ( PlatformSocketUtil::tryResolveAddress( listArgument[4], 0, gameAddress ) == false || gameAddress.isValid() == false )
                     return DevCommandFailure::make( "ticketconnect: the game address needs host:port" );
                 AccountTicketParams request;
-                request._loginAddress = arguments[0];
-                request._loginName    = arguments[1];
-                request._password     = arguments[2];
-                request._serverID     = arguments[3];
-                request._gameBuild    = arguments.size() >= 6 ? arguments[5] : "1.0.0";
-                request._tlsTrustFile = arguments.size() == 7 ? arguments[6] : "";
+                request._loginAddress = listArgument[0];
+                request._loginName    = listArgument[1];
+                request._password     = listArgument[2];
+                request._serverID     = listArgument[3];
+                request._gameBuild    = listArgument.size() >= 6 ? listArgument[5] : "1.0.0";
+                request._tlsTrustFile = listArgument.size() == 7 ? listArgument[6] : "";
                 request._platform     = build::kPlatformID;
                 request._timeout      = kTimeout;
                 NetConnectCredentials credentials;
@@ -67,7 +67,7 @@ namespace sw
                 SceneSubsystem* pSceneManager = game::findSubsystem<SceneSubsystem>();
                 if ( pSceneManager != nullptr )
                     pSceneManager->setNetContext( pSession->makeNetLink() );
-                return DevCommandReply::okFormat( "ticketconnect: connecting to %# with the account ticket", arguments[4] );
+                return DevCommandReply::okFormat( "ticketconnect: connecting to %# with the account ticket", listArgument[4] );
             }
         };
     } // namespace

@@ -32,12 +32,12 @@ namespace sw
         void onBeginPlay() override;
 
         /** @brief 형태를 다각형(오브젝트 로컬 XY, 반시계)으로 정합니다. 비어 있으면 `_size` 상자를 씁니다. 시작 전에 호출합니다. */
-        void setBorder( const vector<float2>& borders ) { _borders = borders; }
+        void setBorder( const vector<float2>& listBorder ) { _listBorder = listBorder; }
         void setSize( const float2& size ) { _size = size; }
         void setPieceCount( uint32 pieceCount ) { _pieceCount = pieceCount; }
         void setFractureSeed( uint32 seed ) { _fractureSeed = seed; }
         /** @brief 쪼개기에 쓰는 형태입니다. 상자면 바닥 가운데가 원점인 사각형입니다. */
-        void makeBorder( vector<float2>& outBorders ) const;
+        void makeBorder( vector<float2>& outListBorder ) const;
 
     protected:
         bool                            uses2DPhysics() const override { return true; }
@@ -49,9 +49,9 @@ namespace sw
 
     private:
         PROPERTY( Category = "Fracture 2D", DisplayName = "Outline", Tooltip = "Polygon in object XY (counter-clockwise); empty uses Size" )
-        vector<float2> _borders{};
+        vector<float2> _listBorder{};
         PROPERTY( Category = "Fracture 2D", DisplayName = "Cluster Levels", MaxCount = FractureSettings::kMaxLevelCount, Tooltip = "Clusters per level, top to bottom (big chunks break first)" )
-        vector<uint32> _levelCounts{};
+        vector<uint32> _listLevelCount{};
         PROPERTY( Category = "Fracture 2D", DisplayName = "Size", Tooltip = "Box size when there is no outline (bottom centre at the origin)", Units = m )
         float2 _size{ 2.0f, 2.0f };
         PROPERTY( Category = "Fracture 2D", DisplayName = "Pieces", Min = 1.0, Max = FractureSettings::kMaxPieceCount, Tooltip = "Voronoi sites (uniform / clustered)" )
@@ -69,15 +69,15 @@ namespace sw
     {
     }
 
-    void Fracture2DComponent::makeBorder( vector<float2>& outBorders ) const
+    void Fracture2DComponent::makeBorder( vector<float2>& outListBorder ) const
     {
-        if ( _borders.size() >= 3 )
+        if ( _listBorder.size() >= 3 )
         {
-            outBorders = _borders;
+            outListBorder = _listBorder;
             return;
         }
         const float32 halfWidth = _size._x * 0.5f;
-        outBorders              = {
+        outListBorder           = {
             float2{-halfWidth,     0.0f},
             float2{ halfWidth,     0.0f},
             float2{ halfWidth, _size._y},
@@ -89,15 +89,15 @@ namespace sw
     {
         if ( _asset2D != nullptr )
             return;
-        vector<float2> borders;
-        makeBorder( borders );
+        vector<float2> listBorder;
+        makeBorder( listBorder );
         FractureSettings settings;
         settings._pieceCount                = _pieceCount;
         settings._seed                      = _fractureSeed;
         settings._pattern                   = _pattern;
-        settings._levelCounts               = _levelCounts;
+        settings._listLevelCount            = _listLevelCount;
         shared_ptr<FractureAsset> asset     = make_shared<FractureAsset>();
-        const expected<void>      fractured = PolygonFractureUtil::fracture( borders, settings, *asset );
+        const expected<void>      fractured = PolygonFractureUtil::fracture( listBorder, settings, *asset );
         if ( fractured.has_value() == false )
         {
             SW_LOG_ERROR_ID( "Fracture2DComponent.DFractureFailed", "'%#': 2D fracture failed: %#", getOwnerName().c_str(), fractured.error() );
@@ -116,12 +116,12 @@ namespace sw
         // 그릴 메시가 없으면 쉬는 조각을 베이크한 평평한 메시를 온전한 모습으로 추가한다.
         if ( owner.getComponent<MeshComponent>() != nullptr )
             return;
-        vector<BoneTransform> rests( _asset2D->getPieceCount() );
+        vector<BoneTransform> listRest( _asset2D->getPieceCount() );
         for ( uint32 piece = 0; piece < _asset2D->getPieceCount(); ++piece )
         {
-            rests[piece] = FractureRenderUnits::makeBoneTransform( _asset2D->_graph._nodes[piece]._centroid, quaternion::Identity, float3{}, 1.0f );
+            listRest[piece] = FractureRenderUnits::makeBoneTransform( _asset2D->_graph._listNode[piece]._centroid, quaternion::Identity, float3{}, 1.0f );
         }
-        shared_ptr<Mesh> intact = FractureRenderUnits::createBakedMesh( *_asset2D, FractureSurfaceSlot::Outer, rests );
+        shared_ptr<Mesh> intact = FractureRenderUnits::createBakedMesh( *_asset2D, FractureSurfaceSlot::Outer, listRest );
         MeshComponent*   pMesh  = owner.addComponent<MeshComponent>();
         if ( pMesh != nullptr && intact != nullptr )
             pMesh->setMesh( std::move( intact ) );

@@ -1,8 +1,8 @@
 <AssetMeta _guid="dbdee96cf1dc69a2b899617ad7284f9b" _source="t_regular_female_normal.png">
-	<_importOverrides>
+	<_listImportOverride>
 		<AssetImportOverride _key="type" _value="&quot;&quot;Normal&quot;&quot;" />
-	</_importOverrides>
-	<_outputs>
+	</_listImportOverride>
+	<_listOutput>
 		<AssetImportOutput _name=".dds" _guid="4b98018df9e150ff327af6ddf502f68f" />
-	</_outputs>
+	</_listOutput>
 </AssetMeta>

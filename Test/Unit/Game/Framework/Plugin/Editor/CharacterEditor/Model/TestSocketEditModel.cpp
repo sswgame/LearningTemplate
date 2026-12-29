@@ -54,7 +54,7 @@ SW_TEST_CASE( SocketEditModelTest, UnitTransformRoundTripsThroughTheParentBone )
     SW_REQUIRE_NOT_NULL( pGrip );
     float4x4 parentUnit{};
     SW_REQUIRE_TRUE( model.getSockets().tryComputeParentTransform( *pGrip, bones, parentUnit ) );
-    SW_EXPECT_TRUE( test::MatrixTestCompare::isNear( parentUnit, bones._models[1], 1.0e-4f ) );
+    SW_EXPECT_TRUE( test::MatrixTestCompare::isNear( parentUnit, bones._listModel[1], 1.0e-4f ) );
 
     const float4x4 target = float4x4::makeTrs( float3{ 0.3f, 1.2f, -0.4f }, quaternion::makeFromYawPitchRoll( float3{ 0.2f, 0.1f, 0.0f } ), float3{ 1.0f } );
     SW_REQUIRE_TRUE( model.setUnitTransform( hashed_string( "grip" ), target, parentUnit ).has_value() );
@@ -81,7 +81,7 @@ SW_TEST_CASE( SocketEditModelTest, GizmoDragIsOneUndoStep )
     for ( uint32 step = 1; step <= 5; ++step )
     {
         const float4x4 target = float4x4::makeTrs( float3{ 0.1f * static_cast<float32>( step ), 1.0f, 0.0f }, quaternion::Identity, float3{ 1.0f } );
-        SW_REQUIRE_TRUE( model.setUnitTransform( hashed_string( "grip" ), target, bones._models[1] ).has_value() );
+        SW_REQUIRE_TRUE( model.setUnitTransform( hashed_string( "grip" ), target, bones._listModel[1] ).has_value() );
         model.flushEdit(); // 창은 그리기마다 부른다 — 끄는 동안은 올리지 않는다
     }
     SW_EXPECT_EQUAL( size_t{ 1 }, modelStack.getCommandCount() ); // 소켓 더하기만 올랐다
@@ -117,7 +117,7 @@ SW_TEST_CASE( SocketEditModelTest, GizmoEditSurvivesSaveAndReload )
     SocketEditModel          model{ modelStack };
     Util::addGrip( model );
     const float4x4 target = float4x4::makeTrs( float3{ 0.25f, 1.5f, 0.1f }, quaternion::makeFromYawPitchRoll( float3{ 0.0f, 0.3f, 0.0f } ), float3{ 1.0f } );
-    SW_REQUIRE_TRUE( model.setUnitTransform( hashed_string( "grip" ), target, bones._models[1] ).has_value() );
+    SW_REQUIRE_TRUE( model.setUnitTransform( hashed_string( "grip" ), target, bones._listModel[1] ).has_value() );
     CommandStack    reloadedStack{ kTestLimit };
     SocketEditModel reloaded{ reloadedStack };
     SW_REQUIRE_TRUE( reloaded.loadFromDetachedText( model.saveToString(), "test" ) );

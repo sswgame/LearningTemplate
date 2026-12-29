@@ -23,16 +23,16 @@ namespace sw
         UserContentClient();
 
         /** @brief 마지막 첫 쪽 목록(최근 것부터)에 그 뒤의 지우기를 반영한 것입니다. 종류는 그 목록 요청의 것입니다. */
-        const vector<UserContentView>& getViews() const { return _contents; }
+        const vector<UserContentView>& getViews() const { return _listContent; }
 
         // OnlineProtocolClient 의 훅 — 캐시를 고치는 메서드만 오버로드한다
         using OnlineProtocolClient::onCallSucceeded;
         void onCallSucceeded( UserContentMethod::List, const UserContentListRequest& request, const UserContentListReply& reply );
         void onCallSucceeded( UserContentMethod::Delete, const UserContentKeyRequest& request, const UserContentResultReply& reply );
         // OnlineClientService — 내 것 표시(`_bMine`)가 계정마다 다르다
-        void onClientAccountChanged( OnlineServiceClient& /*client*/ ) override { _contents.clear(); }
+        void onClientAccountChanged( OnlineServiceClient& /*client*/ ) override { _listContent.clear(); }
 
     private:
-        vector<UserContentView> _contents;
+        vector<UserContentView> _listContent;
     };
 } // namespace sw

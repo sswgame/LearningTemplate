@@ -81,7 +81,7 @@ namespace sw
                     DialogBackend _backend;
                 };
 
-                static constexpr Candidate kCandidates[] = {
+                static constexpr Candidate kArrCandidate[] = {
                     {    "zenity",  DialogBackend::Zenity},
                     {     "qarma",  DialogBackend::Zenity}, // zenity 호환
                     {"matedialog",  DialogBackend::Zenity}, // zenity 호환
@@ -89,7 +89,7 @@ namespace sw
                     {       "yad",     DialogBackend::Yad},
                 };
 
-                for ( const Candidate& candidate : kCandidates )
+                for ( const Candidate& candidate : kArrCandidate )
                 {
                     outToolPath = findExecutable( candidate._pName );
                     if ( outToolPath.empty() == false )
@@ -114,13 +114,13 @@ namespace sw
             }
 
             /** @brief 여러 확장자를 합친 glob 목록 문자열을 만듭니다. */
-            static string makeCombinedGlobList( const vector<string>& extensions )
+            static string makeCombinedGlobList( const vector<string>& listExtension )
             {
-                if ( extensions.empty() )
+                if ( listExtension.empty() )
                     return "*";
 
                 string combined;
-                for ( const string& ext : extensions )
+                for ( const string& ext : listExtension )
                 {
                     if ( combined.empty() == false )
                         combined.push_back( ' ' );
@@ -173,13 +173,13 @@ namespace sw
             }
 
             /** @brief 다중 선택 결과를 구분자(separator)로 나눠 배열에 담습니다. */
-            static void splitPaths( string_view output, utf8 separator, vector<string>& outPaths )
+            static void splitPaths( string_view output, utf8 separator, vector<string>& outListPath )
             {
                 // 줄바꿈도 구분자로 넣어 토큰 끝의 CR · LF 가 경로에 붙지 않게 한다.
-                const utf8 separators[] = { separator, '\r', '\n', '\0' };
-                for ( const string_view part : StringUtil::split( output, separators, StringUtil::kSplitDropEmpty ) )
+                const utf8 arrSeparator[] = { separator, '\r', '\n', '\0' };
+                for ( const string_view part : StringUtil::split( output, arrSeparator, StringUtil::kSplitDropEmpty ) )
                 {
-                    outPaths.push_back( PathUtil::normalizeSeparators( part ) );
+                    outListPath.push_back( PathUtil::normalizeSeparators( part ) );
                 }
             }
 
@@ -219,12 +219,12 @@ namespace sw
                     cmd += shellQuote( initial );
                 }
 
-                if ( params._filterExtensions.empty() == false )
+                if ( params._listFilterExtension.empty() == false )
                 {
                     // 확장자 수 · 설명 길이는 호출자가 정해 길이가 묶이지 않는다. 고정 버퍼에 담으면 넘칠 때 멈춘다.
                     string filterText = params._description.empty() ? string{ "Files" } : params._description;
                     filterText += " | ";
-                    filterText += makeCombinedGlobList( params._filterExtensions );
+                    filterText += makeCombinedGlobList( params._listFilterExtension );
                     cmd += " --file-filter=";
                     cmd += shellQuote( filterText );
                     // 선언한 확장자 밖도 고를 수 있게 둘째 필터(zenity · yad 모두 --file-filter 를 여러 번 받는다).
@@ -238,16 +238,16 @@ namespace sw
              * @brief 대화상자 명령을 돌리고 출력을 경로 목록으로 바꿉니다. 취소 · 실패 · 빈 출력이면 false 입니다.
              * @details 세 도구 모두 여러 경로를 줄바꿈으로 가른다(zenity · yad `--separator`, kdialog `--separate-output`).
              */
-            [[nodiscard]] static bool runDialogCommand( string_view command, bool bMulti, vector<string>& outPaths )
+            [[nodiscard]] static bool runDialogCommand( string_view command, bool bMulti, vector<string>& outListPath )
             {
                 const optional<string> output = runCommandCapture( command );
                 if ( output.has_value() == false || output->empty() )
                     return false;
                 if ( bMulti )
-                    splitPaths( *output, '\n', outPaths );
+                    splitPaths( *output, '\n', outListPath );
                 else
-                    outPaths.push_back( PathUtil::normalizeSeparators( *output ) );
-                return outPaths.empty() == false;
+                    outListPath.push_back( PathUtil::normalizeSeparators( *output ) );
+                return outListPath.empty() == false;
             }
 
             /** @brief 다중 선택을 쓸 수 있는 상황인지 반환합니다(저장 다이얼로그는 하나만 고릅니다). */
@@ -257,7 +257,7 @@ namespace sw
             }
 
             /** @brief kdialog 로 다이얼로그를 엽니다. */
-            [[nodiscard]] static bool openWithKDialog( string_view toolPath, const FileDialogParams& params, vector<string>& outPaths )
+            [[nodiscard]] static bool openWithKDialog( string_view toolPath, const FileDialogParams& params, vector<string>& outListPath )
             {
                 string cmd = shellQuote( toolPath );
                 if ( params._type == FileDialogParams::Type::Save )
@@ -278,24 +278,24 @@ namespace sw
                 cmd.push_back( ' ' );
                 cmd += shellQuote( startDir );
 
-                if ( params._filterExtensions.empty() == false )
+                if ( params._listFilterExtension.empty() == false )
                 {
                     // kdialog 필터 형식: "Description (*.ext *.ext2)"
                     string filterText = params._description.empty() ? string{ "Files" } : params._description;
                     filterText += " (";
-                    filterText += makeCombinedGlobList( params._filterExtensions );
+                    filterText += makeCombinedGlobList( params._listFilterExtension );
                     filterText += ")";
                     cmd.push_back( ' ' );
                     cmd += shellQuote( filterText );
                 }
-                return runDialogCommand( cmd, bMulti, outPaths );
+                return runDialogCommand( cmd, bMulti, outListPath );
             }
         };
     } // namespace
 
-    bool LinuxFileDialog::open( const FileDialogParams& params, vector<string>& outPaths )
+    bool LinuxFileDialog::open( const FileDialogParams& params, vector<string>& outListPath )
     {
-        outPaths.clear();
+        outListPath.clear();
 
         LinuxFileDialogInternal::DialogBackend backend = LinuxFileDialogInternal::DialogBackend::None;
         string                                 toolPath;
@@ -321,12 +321,12 @@ namespace sw
                     // zenity · yad 는 같은 GTK 꼴 명령이고 파일 선택 깃발만 다르다.
                     const bool  bMulti = LinuxFileDialogInternal::isMultiselectEnabled( params );
                     const utf8* pFlag  = backend == LinuxFileDialogInternal::DialogBackend::Zenity ? "--file-selection" : "--file";
-                    bOk                = LinuxFileDialogInternal::runDialogCommand( LinuxFileDialogInternal::makeGtkStyleCommand( toolPath, pFlag, params, bMulti ), bMulti, outPaths );
+                    bOk                = LinuxFileDialogInternal::runDialogCommand( LinuxFileDialogInternal::makeGtkStyleCommand( toolPath, pFlag, params, bMulti ), bMulti, outListPath );
                     break;
                 }
                 case LinuxFileDialogInternal::DialogBackend::KDialog:
                 {
-                    bOk = LinuxFileDialogInternal::openWithKDialog( toolPath, params, outPaths );
+                    bOk = LinuxFileDialogInternal::openWithKDialog( toolPath, params, outListPath );
                     break;
                 }
                 default:

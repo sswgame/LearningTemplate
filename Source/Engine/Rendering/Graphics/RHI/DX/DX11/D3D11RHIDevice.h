@@ -60,8 +60,8 @@ namespace sw
         static constexpr uint32 kStageCount  = 5;   ///< VS · PS · CS · HS · DS
         static constexpr UINT   kWholeBuffer = ~0u; ///< 첫 상수 칸의 "버퍼 전체(`*SetConstantBuffers`)" 값
 
-        ID3D11Buffer* _buffers[kStageCount][D3D11_COMMONSHADER_CONSTANT_BUFFER_API_SLOT_COUNT]{};
-        UINT          _firstConstants[kStageCount][D3D11_COMMONSHADER_CONSTANT_BUFFER_API_SLOT_COUNT]{};
+        ID3D11Buffer* _arrBuffer[kStageCount][D3D11_COMMONSHADER_CONSTANT_BUFFER_API_SLOT_COUNT]{};
+        UINT          _arrFirstConstant[kStageCount][D3D11_COMMONSHADER_CONSTANT_BUFFER_API_SLOT_COUNT]{};
 
         /** @brief 모든 칸을 "모름" 으로 둡니다. */
         void invalidate() { *this = D3D11ConstantBufferBindings{}; }
@@ -85,7 +85,7 @@ namespace sw
          * @details D3D11 에는 루트 상수가 없어 작은 상수 버퍼로 흉내 낸다. 이것이 디바이스 전역이면
          *          병렬로 기록하는 두 패스가 같은 버퍼를 번갈아 덮어써서, 한쪽 패스의 드로우가 다른 패스의 월드 행렬로 그려진다.
          */
-        Microsoft::WRL::ComPtr<ID3D11Buffer> _rootConstantCbs[RHIRecordingBindings::kBindPointCount];
+        Microsoft::WRL::ComPtr<ID3D11Buffer> _arrRootConstantCb[RHIRecordingBindings::kBindPointCount];
 
         RHIPipelineStateHandle  _boundNativeGraphicsPSO{ 0 };  ///< 네이티브에 셰이더 · 렌더 상태를 건 그래픽스 PSO(0 이면 모름)
         RHIPipelineStateHandle  _boundNativeComputePSO{ 0 };   ///< 네이티브에 셰이더를 건 컴퓨트 PSO(0 이면 모름)
@@ -97,9 +97,9 @@ namespace sw
          *          런타임이 SRV 쪽을 조용히 NULL 로 강제한다(경고만 나온다). 그래서 어느 슬롯에
          *          어떤 버퍼가 바인딩되어 있는지 기록해 두고, transitionBuffer 가 읽기 상태로 돌릴 때 해제한다.
          */
-        RHIBufferHandle _computeUAVBuffers[D3D11_PS_CS_UAV_REGISTER_COUNT]{};
+        RHIBufferHandle _arrComputeUAVBuffer[D3D11_PS_CS_UAV_REGISTER_COUNT]{};
         /// @brief CS UAV 슬롯마다 지금 바인딩되어 있는 텍스처입니다(0이면 없음이거나 버퍼). 그 텍스처를 첨부로 걸기 전에 뗀다.
-        RHITextureHandle _computeUAVTextures[D3D11_PS_CS_UAV_REGISTER_COUNT]{};
+        RHITextureHandle _arrComputeUAVTexture[D3D11_PS_CS_UAV_REGISTER_COUNT]{};
         /// @brief 지금 건 렌더 타깃 수입니다(`beginRenderPass`). 픽셀 셰이더 UAV 는 렌더 타깃 칸 뒤에만 걸린다(셰이더 메시지 링 — UAVStartSlot >= 렌더 타깃 수).
         uint32 _boundRenderTargetCount{ 0 };
         /**
@@ -108,9 +108,9 @@ namespace sw
          *          `D3D11RHICommandContext::unbindForRenderTarget` 이 이 테이블을 보고 그 텍스처가 바인딩된 슬롯만 해제한다(언리얼 D3D11 RHI 의
          *          `ConditionalClearShaderResource` 에 해당한다).
          */
-        RHITextureHandle _srvTextures[RHIRecordingBindings::kBindPointCount][RHIShaderSlots::kShaderResourceCount]{};
+        RHITextureHandle _arrSRVTexture[RHIRecordingBindings::kBindPointCount][RHIShaderSlots::kShaderResourceCount]{};
         /// @brief 바인드 포인트마다 무언가(텍스처 · 버퍼) 걸린 SRV 슬롯 비트입니다.
-        RHIShaderSlots::Mask _srvMasks[RHIRecordingBindings::kBindPointCount]{};
+        RHIShaderSlots::Mask _arrSRVMask[RHIRecordingBindings::kBindPointCount]{};
         /// @brief 스테이지 · 슬롯마다 건 상수 버퍼의 그림자입니다(`D3D11ConstantBufferBindings`).
         D3D11ConstantBufferBindings _constantBuffers;
     };
@@ -293,8 +293,8 @@ namespace sw
             Microsoft::WRL::ComPtr<ID3D11DepthStencilView>   _dsv;
             Microsoft::WRL::ComPtr<ID3D11ShaderResourceView> _srv;
             /// @brief (밉, 면) 마다의 RTV 와 DSV 입니다(칸 `mip * _arraySize + slice` — 다운샘플 체인이 밉 하나에 그린다, R-10). 하나뿐이면 비어 있고 `_rtv` 와 `_dsv` 를 씁니다(둘은 항상 (0, 0) 입니다).
-            vector<Microsoft::WRL::ComPtr<ID3D11RenderTargetView>> _sliceRTVs;
-            vector<Microsoft::WRL::ComPtr<ID3D11DepthStencilView>> _sliceDSVs;
+            vector<Microsoft::WRL::ComPtr<ID3D11RenderTargetView>> _listSliceRTV;
+            vector<Microsoft::WRL::ComPtr<ID3D11DepthStencilView>> _listSliceDSV;
             /// @brief 만들 때의 서술(`RHITextureInfo::fromDesc`)입니다. 크기 · 밉 수 · 면 수의 유일한 사본이고 `describeTextureNative` 가 그대로 돌려준다.
             RHITextureInfo _info{};
             /// @brief 이 텍스처에 마지막으로 제출한 쓰기 전송(업로드)의 시리얼입니다. 0 이면 전송한 적이 없습니다. bindless 등록이 이 전송이 끝났는지 확인합니다(`RHITransferSerials::isFirstUploadComplete`).
@@ -305,18 +305,18 @@ namespace sw
             /** @brief (밉 `mip`, 면 `slice`) 의 RTV 입니다. 없으면 nullptr 입니다. */
             ID3D11RenderTargetView* findSliceRTV( uint32 slice, uint32 mip ) const
             {
-                if ( _sliceRTVs.empty() )
+                if ( _listSliceRTV.empty() )
                     return ( slice == 0 && mip == 0 ) ? _rtv.Get() : nullptr;
                 const size_t viewIndex = RHISubresourceRange::getViewIndex( mip, slice, _info._arraySize );
-                return ( slice < _info._arraySize && viewIndex < _sliceRTVs.size() ) ? _sliceRTVs[viewIndex].Get() : nullptr;
+                return ( slice < _info._arraySize && viewIndex < _listSliceRTV.size() ) ? _listSliceRTV[viewIndex].Get() : nullptr;
             }
             /** @brief (밉 `mip`, 면 `slice`) 의 DSV 입니다. 없으면 nullptr 입니다. */
             ID3D11DepthStencilView* findSliceDSV( uint32 slice, uint32 mip ) const
             {
-                if ( _sliceDSVs.empty() )
+                if ( _listSliceDSV.empty() )
                     return ( slice == 0 && mip == 0 ) ? _dsv.Get() : nullptr;
                 const size_t viewIndex = RHISubresourceRange::getViewIndex( mip, slice, _info._arraySize );
-                return ( slice < _info._arraySize && viewIndex < _sliceDSVs.size() ) ? _sliceDSVs[viewIndex].Get() : nullptr;
+                return ( slice < _info._arraySize && viewIndex < _listSliceDSV.size() ) ? _listSliceDSV[viewIndex].Get() : nullptr;
             }
         };
 
@@ -347,7 +347,7 @@ namespace sw
         struct D3D11TimestampFrame
         {
             Microsoft::WRL::ComPtr<ID3D11Query> _disjoint;
-            Microsoft::WRL::ComPtr<ID3D11Query> _queries[constant::render::kMaxGPUTimestampSlot];
+            Microsoft::WRL::ComPtr<ID3D11Query> _arrQuery[constant::render::kMaxGPUTimestampSlot];
         };
 
         /// @brief 읽기 하나가 들고 있는 것입니다. 복사한 스테이징 텍스처와, 결과 바이트를 꺼낼 때 필요한 배치입니다(`takeTextureReadback` 이 쿼리가 지난 뒤 기다리는 `Map` 으로 읽습니다).
@@ -458,11 +458,11 @@ namespace sw
          *          복사한다(계약 1). 그 뒤 잠금 하나 안에서 스테이징의 밉 i 를 대상의 서브리소스 `firstDestinationSubresource + i` 의 (`destinationX`, `destinationY`) 로
          *          `CopySubresourceRegion` 하고 이벤트 쿼리를 단다. 즉시 컨텍스트 큐에 순서대로 들어가므로 `UpdateSubresource` 와 같은 순서 계약(계약 3)을 지킨다.
          * @param pCaller 로그에 남길 제출 함수 이름입니다.
-         * @param pInitialDataArray 스테이징 밉마다 하나(@p mipCount 개)입니다. `SysMemSlicePitch` 의 합이 예산에서 잡는 바이트입니다(예산보다 크면 예산 전부, `allocateUploadStaging`).
+         * @param pArrInitialData 스테이징 밉마다 하나(@p mipCount 개)입니다. `SysMemSlicePitch` 의 합이 예산에서 잡는 바이트입니다(예산보다 크면 예산 전부, `allocateUploadStaging`).
          * @return 생성 실패는 `Rejected`(이유는 로그), 예산이 지금 차 있으면 `Busy`, 받으면 `Accepted` 이고 @p record 의 마지막 전송 시리얼을 올립니다.
          */
         [[nodiscard]] RHITransferSubmit submitStagedUpload( const utf8* pCaller, TextureRecord& record, UINT width, UINT height, UINT mipCount,
-                                                            const D3D11_SUBRESOURCE_DATA* pInitialDataArray, UINT firstDestinationSubresource, UINT destinationX,
+                                                            const D3D11_SUBRESOURCE_DATA* pArrInitialData, UINT firstDestinationSubresource, UINT destinationX,
                                                             UINT destinationY );
 
         /**
@@ -570,7 +570,7 @@ namespace sw
          * @details 읽기는 그 묶음을 다시 쓰기 직전(링 한 바퀴 뒤)에 DONOTFLUSH 로 한 번만 묻는다.
          *          아직 결과가 없으면 이번 바퀴는 건너뛴다. 기다리면 측정하려던 파이프라인을 멈춰 세운다.
          */
-        D3D11TimestampFrame _timestampFrames[constant::render::kMaxFrameCountInFlight];
+        D3D11TimestampFrame _arrTimestampFrame[constant::render::kMaxFrameCountInFlight];
         /// @brief 쿼리 묶음을 다 만들었다. 렌더 스레드가 만들고(release) 기록 워커의 `writeTimestampSlot` 이 읽는다(acquire).
         atomic<uint8> _bTimestampReady;
         uint8         _bTimestampFrameOpen;
@@ -592,7 +592,7 @@ namespace sw
         /// @brief `waitIdleInternal` 이 GPU 가 앞선 일을 모두 끝냈는지 묻는 이벤트 쿼리입니다. 디바이스를 세울 때 만들고, 못 만들면 초기화가 실패합니다.
         Microsoft::WRL::ComPtr<ID3D11Query> _idleQuery;
         /// @brief 프레임마다 끝에 내는 이벤트 쿼리 링입니다(`retireFrameOnGPU`). 칸은 `RHIFrameFenceRing::getSlot` 입니다. 디바이스를 세울 때 만듭니다.
-        Microsoft::WRL::ComPtr<ID3D11Query> _frameDoneQueries[RHIFrameFenceRing::kSlotCount];
+        Microsoft::WRL::ComPtr<ID3D11Query> _arrFrameDoneQuery[RHIFrameFenceRing::kSlotCount];
         uint64                              _lastTimestampFrequency; ///< 마지막으로 읽은 disjoint 의 주파수(틱/초)
 
         /// @brief UAV 번호 하나입니다. 원본(버퍼 UAV 면 버퍼로 SRV/UAV 해저드를 풀 때 본다, 텍스처 UAV 면 텍스처로 텍스처를 부술 때 번호를 놓는다)은 공용 칸 값이고 뷰만 이 백엔드 것이다.
@@ -612,17 +612,17 @@ namespace sw
         SlotHandleTable<D3D11PipelineStateRecord, SlotTableSync::Internal, RHIFrameFenceRing, RHIPipelineStateHandle> _pipelineStates;
 
         /// @brief 정적 샘플러 세트입니다(binding_slots.hlsli 4, DX12 와 같은 테이블). s9..s15 에 바인딩합니다. 셰이더가 Bindless::sampleIndexWith 의 samplerID 로 고릅니다.
-        Microsoft::WRL::ComPtr<ID3D11SamplerState> _staticSamplers[shaderslot::kStaticSamplerArrayCount];
+        Microsoft::WRL::ComPtr<ID3D11SamplerState> _arrStaticSampler[shaderslot::kStaticSamplerArrayCount];
 
         /// @brief 살아 있는 커맨드 리스트(자기 Deferred Context 를 가진 `D3D11RHICommandContext`)들입니다. 소유하지 않습니다. 리사이즈 직전에
         ///        기록물을 버리게 하려고 가지고 있습니다(백버퍼 참조를 붙들고 있기 때문입니다).
         RHILiveCommandListTracker<D3D11RHICommandContext> _liveCommandLists;
 
         /// @brief 제출한 전송마다 이벤트 쿼리 하나(와 있으면 업로드 스테이징)를 제출 순서대로 쌓습니다. 앞에서부터 끝난 것만 워터마크를 올리고 스테이징을 놓습니다.
-        ///        쿼리는 `_immediateContext.lock()` 가드 안에서만 만지고 풀(`_freeTransferQueries`)로 돌려 씁니다.
+        ///        쿼리는 `_immediateContext.lock()` 가드 안에서만 만지고 풀(`_listFreeTransferQuery`)로 돌려 씁니다.
         RHITransferFenceQueue<TransferFence> _transferQueue;
         /// @brief 끝난 이벤트 쿼리 풀입니다. `_immediateContext.lock()` 가드로 보호합니다.
-        vector<Microsoft::WRL::ComPtr<ID3D11Query>> _freeTransferQueries;
+        vector<Microsoft::WRL::ComPtr<ID3D11Query>> _listFreeTransferQuery;
         /// @brief 아직 가져가지 않은 텍스처 읽기입니다(시리얼로 찾습니다).
         RHIPendingReadbackTable<TextureReadbackRecord> _readbackTable;
         /// @brief GPU 가 아직 복사 중인 업로드 스테이징의 바이트 합과 그 예산(`RHIDeviceDesc::_stagingRingBytes`)입니다. `UploadStaging` 이 잡고 놓습니다.

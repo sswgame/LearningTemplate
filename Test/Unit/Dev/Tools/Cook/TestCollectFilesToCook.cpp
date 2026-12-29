@@ -19,23 +19,23 @@ SW_TEST_CASE( CollectFilesToCookTest, EveryCookerSeesEveryDomain )
 {
     // 다섯 쿠커(씬 · 내비 · VAT · 프리팹 · 로컬라이제이션)가 모두 이 훑기로 소스를 받는다. 쿠커마다의 접미사로 불러 도메인마다 하나씩 나오고 다른 접미사가 섞이지 않는지 본다.
     const AbsolutePath root        = test::makeScratchPath( "Content" );
-    const string_view  suffixes[] = { ".scene.xml", VertexAnimationCookList::kExtension, ".prefab.xml", LocalizationProject::kExtension };
+    const string_view  arrSuffix[] = { ".scene.xml", VertexAnimationCookList::kExtension, ".prefab.xml", LocalizationProject::kExtension };
     for ( const string_view domain : { string_view( "engine" ), string_view( "common" ), string_view( "game" ), string_view( "dev/engine" ) } )
     {
         const AbsolutePath folder = AssetPaths::joinContentPath( root, domain );
         SW_REQUIRE_TRUE( FileUtil::ensureFolderExists( folder ).has_value() );
-        for ( const string_view suffix : suffixes )
+        for ( const string_view suffix : arrSuffix )
         {
             string name{ "a" };
             name.append( suffix.data(), suffix.size() );
             SW_REQUIRE_TRUE( FileUtil::writeFile( folder.join( name ), "<x/>" ).has_value() );
         }
     }
-    for ( const string_view suffix : suffixes )
+    for ( const string_view suffix : arrSuffix )
     {
-        vector<CookSourceFile> sources;
-        SW_REQUIRE_TRUE( AssetCookPath::collectFilesToCook( root, { suffix }, sources ) );
-        SW_EXPECT_EQUAL( size_t{ 4 }, sources.size() );
+        vector<CookSourceFile> listSource;
+        SW_REQUIRE_TRUE( AssetCookPath::collectFilesToCook( root, { suffix }, listSource ) );
+        SW_EXPECT_EQUAL( size_t{ 4 }, listSource.size() );
     }
 }
 
@@ -45,11 +45,11 @@ SW_TEST_CASE( CollectFilesToCookTest, AssetIDMatchesPackCookerID )
     const AbsolutePath root = test::makeScratchPath( "Content" );
     SW_REQUIRE_TRUE( FileUtil::writeFile( AssetPaths::joinContentPath( root, "game/maps/hub/a.scene.xml" ), "<x/>" ).has_value() );
 
-    vector<CookSourceFile> sources;
-    SW_REQUIRE_TRUE( AssetCookPath::collectFilesToCook( root, { ".scene.xml" }, sources ) );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, sources.size() );
-    SW_EXPECT_EQUAL( AssetPaths::makeAssetID( "game/", "maps\\hub\\a.scene.xml" ), sources[0].getAssetID() );
-    SW_EXPECT_EQUAL( string( "game/maps/hub/a.scene.xml" ), sources[0].getAssetID() );
+    vector<CookSourceFile> listSource;
+    SW_REQUIRE_TRUE( AssetCookPath::collectFilesToCook( root, { ".scene.xml" }, listSource ) );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, listSource.size() );
+    SW_EXPECT_EQUAL( AssetPaths::makeAssetID( "game/", "maps\\hub\\a.scene.xml" ), listSource[0].getAssetID() );
+    SW_EXPECT_EQUAL( string( "game/maps/hub/a.scene.xml" ), listSource[0].getAssetID() );
 }
 
 SW_TEST_FILE_END()

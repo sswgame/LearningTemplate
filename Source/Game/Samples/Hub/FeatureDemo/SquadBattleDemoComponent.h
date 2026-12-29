@@ -83,7 +83,7 @@ namespace sw
         FUNCTION( Watch = "Squad.Sway", Tooltip = "Largest spring offset of the models in millimetres" )
         int32 getSway() const;
         FUNCTION( Watch = "Squad.Choices", Tooltip = "Blessings offered and not yet picked" )
-        int32 getChoiceCount() const { return static_cast<int32>( _choices.size() ); }
+        int32 getChoiceCount() const { return static_cast<int32>( _listChoice.size() ); }
         FUNCTION( Watch = "Squad.GuildTries", Tooltip = "Guild boss entries left today" )
         int32 getGuildTries() const;
         FUNCTION( Watch = "Squad.GuildRank", Tooltip = "Rank of the best guild boss damage, 0 before the first run" )
@@ -116,7 +116,7 @@ namespace sw
         PROPERTY( Category = "Squad", DisplayName = "Blessings" )
         AssetRef<RunUpgradeCatalog> _boonPath{};
         PROPERTY( Category = "Squad", DisplayName = "Tower Boss HP Scales", Tooltip = "Boss HP scale of each floor; the last one repeats" )
-        vector<float32> _towerScales{};
+        vector<float32> _listTowerScale{};
         PROPERTY( Category = "Squad", DisplayName = "Guild Rules", Tooltip = "Its Guild Allowance entry limits the entries" )
         PeriodicProgressRules _guildRules{};
         PROPERTY( DefaultName, Category = "Squad", DisplayName = "Guild Allowance", Tooltip = "Allowance of the guild rules one guild boss entry spends" )
@@ -126,11 +126,11 @@ namespace sw
         PROPERTY( Category = "Squad", DisplayName = "Guild Boss HP Scale", Min = 0.01 )
         float32 _guildBossScale{ 10.0f };
         PROPERTY( Category = "Squad", DisplayName = "Guild Damage", Tooltip = "Best damage of the other guild members (client damage is not submitted to a server, so the ranking is local)" )
-        vector<int32> _guildDamages{};
+        vector<int32> _listGuildDamage{};
         PROPERTY( Category = "Squad", DisplayName = "Seed", Min = 1 )
         uint32 _seed{ 7 };
         PROPERTY( Category = "Squad", DisplayName = "Member Models", Tooltip = "One model per member, in setup order" )
-        vector<GameObjectHandle> _memberObjects{};
+        vector<GameObjectHandle> _listMemberObject{};
         PROPERTY( Category = "Squad", DisplayName = "Illustration", Tooltip = "Object with the 2D skin and the dialogue runner" )
         GameObjectHandle _portraitObject{};
 
@@ -149,15 +149,15 @@ namespace sw
         PROPERTY( Transient, ReadOnly, Watch = "Squad.GearDamage", Tooltip = "Damage bonus percent the worn gear gave the current round" )
         int32 _gearDamagePercent{ 0 };
         PROPERTY( Transient )
-        vector<float3> _basePositions{}; ///< 분대원 모형 자리, 마지막은 일러스트
+        vector<float3> _listBasePosition{}; ///< 분대원 모형 자리, 마지막은 일러스트
         PROPERTY( Transient )
-        vector<float3> _baseScales{};
+        vector<float3> _listBaseScale{};
         PROPERTY( Transient )
-        vector<float32> _springOffsets{}; ///< `_basePositions` 과 같은 차례의 가로 변위(m)
+        vector<float32> _listSpringOffset{}; ///< `_listBasePosition` 과 같은 차례의 가로 변위(m)
         PROPERTY( Transient )
-        vector<float32> _springSpeeds{};
+        vector<float32> _listSpringSpeed{};
         PROPERTY( Transient )
-        vector<int32> _lastAmmoList{};
+        vector<int32> _listLastAmmo{};
 
         PROPERTY( RuntimeState )
         SquadMode _mode{ SquadMode::Boss };
@@ -178,7 +178,7 @@ namespace sw
         PROPERTY( RuntimeState )
         RunBuild _build{};
         PROPERTY( RuntimeState )
-        vector<hashed_string> _choices{};
+        vector<hashed_string> _listChoice{};
         PROPERTY( RuntimeState )
         PeriodicProgress _guild{};
         PROPERTY( RuntimeState )

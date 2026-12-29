@@ -172,7 +172,7 @@ namespace sw
         void                      onClaimCompleted( size_t jobIndex, UnixMilliseconds occurrence, ClaimResult result, uint64 runToken, UnixMilliseconds retryAt );
 
     private:
-        vector<Job>      _jobs;
+        vector<Job>      _listJob;
         uint64           _serverID;
         UnixMilliseconds _lastUpdateMs;
         Duration         _runTTL; ///< 차지 레코드의 TTL. 구간 작업의 길이를 막는다

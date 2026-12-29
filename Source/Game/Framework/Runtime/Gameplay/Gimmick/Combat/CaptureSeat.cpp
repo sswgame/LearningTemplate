@@ -21,36 +21,36 @@ namespace sw
     {
         using Internal = CaptureSeatInternal;
         // 접선은 곡선의 속도를 그대로 넘기고, 아직 돌지 않았으면 조준 방향이다.
-        static constexpr auto kInfos = EnumArray<CaptureReleaseMode, CaptureReleaseModeInfo>::makeKeyed( {
+        static constexpr auto kArrInfo = EnumArray<CaptureReleaseMode, CaptureReleaseModeInfo>::makeKeyed( {
             {CaptureReleaseMode::Tangent,    { &Internal::getAimDirection, true, false, false }},
             {    CaptureReleaseMode::Aim,    { &Internal::getAimDirection, false, true, false }},
             { CaptureReleaseMode::Return, { &Internal::getReturnDirection, false, true, false }},
             {  CaptureReleaseMode::Burst,  { &Internal::getBurstDirection, false, false, true }},
         } );
-        return kInfos[mode];
+        return kArrInfo[mode];
     }
 
-    float3 CaptureSeat::samplePath( const vector<float3>& points, float32 cursor )
+    float3 CaptureSeat::samplePath( const vector<float3>& listPoint, float32 cursor )
     {
-        const size_t count = points.size();
+        const size_t count = listPoint.size();
         if ( count == 0 )
             return float3{};
         const float32 bounded = MathUtil::max( 0.0f, cursor );
         const size_t  segment = static_cast<size_t>( bounded );
         const float32 ratio   = bounded - static_cast<float32>( segment );
-        const float3& before  = points[( segment + count - 1 ) % count];
-        const float3& from    = points[segment % count];
-        const float3& to      = points[( segment + 1 ) % count];
-        const float3& after   = points[( segment + 2 ) % count];
+        const float3& before  = listPoint[( segment + count - 1 ) % count];
+        const float3& from    = listPoint[segment % count];
+        const float3& to      = listPoint[( segment + 1 ) % count];
+        const float3& after   = listPoint[( segment + 2 ) % count];
         return float3::catmullRom( before, from, to, after, ratio );
     }
 
-    void CaptureSeat::seatAt( const vector<float3>& points, const float3& center, const float3& position )
+    void CaptureSeat::seatAt( const vector<float3>& listPoint, const float3& center, const float3& position )
     {
         float32 bestDistance = MathUtil::kMaxFloat;
-        for ( size_t index = 0; index < points.size(); ++index )
+        for ( size_t index = 0; index < listPoint.size(); ++index )
         {
-            const float32 distance = float3::getDistanceSquared( center + points[index], position );
+            const float32 distance = float3::getDistanceSquared( center + listPoint[index], position );
             if ( distance < bestDistance )
             {
                 bestDistance = distance;
@@ -58,24 +58,24 @@ namespace sw
             }
         }
         _position    = position;
-        _entryOffset = points.empty() ? float3{} : position - ( center + samplePath( points, _pathCursor ) );
+        _entryOffset = listPoint.empty() ? float3{} : position - ( center + samplePath( listPoint, _pathCursor ) );
     }
 
-    void CaptureSeat::advance( const vector<float3>& points, const float3& center, float32 speed, float32 deltaTime )
+    void CaptureSeat::advance( const vector<float3>& listPoint, const float3& center, float32 speed, float32 deltaTime )
     {
-        const size_t count = points.size();
+        const size_t count = listPoint.size();
         _age += deltaTime;
         if ( count == 0 || deltaTime <= 0.0f )
             return;
         const size_t  from   = static_cast<size_t>( _pathCursor ) % count;
-        const float32 length = float3::getDistance( points[from], points[( from + 1 ) % count] );
+        const float32 length = float3::getDistance( listPoint[from], listPoint[( from + 1 ) % count] );
         _pathCursor += length > MathUtil::kEpsilon ? speed * deltaTime / length : 1.0f;
         while ( _pathCursor >= static_cast<float32>( count ) )
         {
             _pathCursor -= static_cast<float32>( count );
         }
         const float32 entryLeft = MathUtil::max( 0.0f, 1.0f - _age / kEntryTime );
-        const float3  next      = center + samplePath( points, _pathCursor ) + _entryOffset * entryLeft;
+        const float3  next      = center + samplePath( listPoint, _pathCursor ) + _entryOffset * entryLeft;
         _velocity               = ( next - _position ) * ( 1.0f / deltaTime );
         _position               = next;
     }

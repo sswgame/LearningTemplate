@@ -117,7 +117,7 @@ namespace sw::editor
          */
         PairedAnimationRolePreview computeRolePreview( uint32 roleIndex, Duration clipLength ) const;
         /** @brief 공유 시각이 (@p fromSeconds, @p toSeconds] 를 지날 때 울리는 알림의 인덱스를 모읍니다(스크럽으로 앞으로 갈 때). */
-        void collectNotifiesBetween( float32 fromSeconds, float32 toSeconds, vector<uint32>& outNotifyIndices ) const;
+        void collectNotifiesBetween( float32 fromSeconds, float32 toSeconds, vector<uint32>& outListNotifyIndex ) const;
         /** @brief 앵커 루트가 @p anchorPosition · @p anchorYaw 일 때 역할 루트의 정렬 목표입니다. 정렬하지 않는 역할은 앵커 루트 그대로입니다. */
         void computeRoleTarget( uint32 roleIndex, const float3& anchorPosition, float32 anchorYaw, float3& outPosition, float32& outYaw ) const;
 
@@ -141,6 +141,6 @@ namespace sw::editor
         PairedAnimationContentDef                      _content;
         EditorDocumentState<PairedAnimationContentDef> _state; ///< 저장한 글 · 되돌리기
         float32                                        _scrubTime;
-        int32                                          _selectedNotify; ///< 고른 알림(`_notifies` 번호, 없으면 -1)
+        int32                                          _selectedNotify; ///< 고른 알림(`_listNotify` 번호, 없으면 -1)
     };
 } // namespace sw::editor

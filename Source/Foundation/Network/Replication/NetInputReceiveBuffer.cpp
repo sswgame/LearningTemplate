@@ -31,7 +31,7 @@ namespace sw
     } // namespace
 
     NetInputSendWindow::NetInputSendWindow()
-        : _entries{}
+        : _listEntry{}
         , _format{}
         , _oldestTick{ 0 }
         , _latestTick{ 0 }
@@ -43,13 +43,13 @@ namespace sw
     void NetInputSendWindow::initialize( int32 capacity, const NetInputFormat& format )
     {
         _format = format;
-        _entries.initialize( MathUtil::max( 1, capacity ) );
+        _listEntry.initialize( MathUtil::max( 1, capacity ) );
         reset();
     }
 
     void NetInputSendWindow::reset()
     {
-        _entries.reset();
+        _listEntry.reset();
         _oldestTick              = 0;
         _latestTick              = 0;
         _firstUnacknowledgedTick = 0;
@@ -59,7 +59,7 @@ namespace sw
     bool NetInputSendWindow::tryAppend( uint32 tick, const uint8* pData, int32 byteCount )
     {
         const bool bValidData        = NetInputReceiveBufferInternal::isValidData( _format, pData, byteCount );
-        const bool bCannotStoreInput = _entries.getCapacity() == 0 || bValidData == false || tick == KeyedRingBuffer<NetInputEntry>::kEmpty;
+        const bool bCannotStoreInput = _listEntry.getCapacity() == 0 || bValidData == false || tick == KeyedRingBuffer<NetInputEntry>::kEmpty;
         if ( bCannotStoreInput )
             return false;
         if ( _bHasEntry == SW_TRUE && tick == _latestTick )
@@ -68,11 +68,11 @@ namespace sw
             reset(); // 틱이 줄었다 — 새 판이다. 옛 확인은 이 판의 것이 아니다
         if ( _bHasEntry == SW_FALSE || tick != _latestTick + 1u )
             _oldestTick = tick; // 처음이거나 틱이 건너뛰었다 — 그 앞과 이어 실을 수 없다
-        NetInputReceiveBufferInternal::fillEntry( _entries, tick, pData, byteCount );
+        NetInputReceiveBufferInternal::fillEntry( _listEntry, tick, pData, byteCount );
         _latestTick = tick;
         _bHasEntry  = SW_TRUE;
         // 고리 한 바퀴보다 오래된 것은 덮였다 — 그만큼 확인이 없으면 가장 오래된 것부터 잊는다.
-        const uint32 capacity = static_cast<uint32>( _entries.getCapacity() );
+        const uint32 capacity = static_cast<uint32>( _listEntry.getCapacity() );
         if ( tick - _oldestTick >= capacity )
             _oldestTick = tick - capacity + 1u;
         return true;
@@ -100,14 +100,14 @@ namespace sw
 
     const NetInputEntry& NetInputSendWindow::getEntry( uint32 tick ) const
     {
-        const NetInputEntry* pEntry = _entries.find( tick );
+        const NetInputEntry* pEntry = _listEntry.find( tick );
         if ( pEntry == nullptr ) // [_oldestTick, _latestTick] 는 이어 넣었고 고리 크기를 넘지 않는다 — 늘 들어 있다
             ::sw::internal::LowLevelReportUtil::reportContractViolation( SW_FUNCTION_SIGNATURE );
         return *pEntry;
     }
 
     NetInputReceiveBuffer::NetInputReceiveBuffer()
-        : _entries{}
+        : _listEntry{}
         , _format{}
         , _windowFirst{ 0 }
         , _windowEnd{ 0 }
@@ -120,22 +120,22 @@ namespace sw
     {
         _format = format;
         _mode   = mode;
-        _entries.initialize( MathUtil::max( 1, capacity ) );
+        _listEntry.initialize( MathUtil::max( 1, capacity ) );
         reset();
     }
 
     void NetInputReceiveBuffer::reset()
     {
-        _entries.reset();
+        _listEntry.reset();
         _windowFirst      = 0;
-        _windowEnd        = static_cast<uint32>( _entries.getCapacity() );
+        _windowEnd        = static_cast<uint32>( _listEntry.getCapacity() );
         _firstMissingTick = 0;
     }
 
     void NetInputReceiveBuffer::setWindow( uint32 first, uint32 end )
     {
         _windowFirst       = MathUtil::max( _windowFirst, first );
-        const uint64 limit = MathUtil::min( static_cast<uint64>( _windowFirst ) + static_cast<uint64>( _entries.getCapacity() ), static_cast<uint64>( kNoWindowEnd ) );
+        const uint64 limit = MathUtil::min( static_cast<uint64>( _windowFirst ) + static_cast<uint64>( _listEntry.getCapacity() ), static_cast<uint64>( kNoWindowEnd ) );
         _windowEnd         = static_cast<uint32>( MathUtil::clamp( static_cast<uint64>( end ), static_cast<uint64>( _windowFirst ), limit ) );
         advanceFirstMissingTick();
     }
@@ -148,22 +148,22 @@ namespace sw
             followTick( tick );
         if ( canStore( tick ) == false )
             return false;
-        NetInputReceiveBufferInternal::fillEntry( _entries, tick, pData, byteCount );
+        NetInputReceiveBufferInternal::fillEntry( _listEntry, tick, pData, byteCount );
         advanceFirstMissingTick();
         return true;
     }
 
     const NetInputEntry* NetInputReceiveBuffer::find( uint32 tick ) const
     {
-        return _entries.find( tick );
+        return _listEntry.find( tick );
     }
 
     const NetInputEntry* NetInputReceiveBuffer::findLatestAtOrBefore( uint32 tick, uint32 lowestTick ) const
     {
-        if ( _entries.getCapacity() == 0 || tick < lowestTick )
+        if ( _listEntry.getCapacity() == 0 || tick < lowestTick )
             return nullptr;
         // 링 한 바퀴보다 앞은 슬롯이 겹친다 — 거기까지만 본다.
-        const uint32 stepCount = MathUtil::min( tick - lowestTick, static_cast<uint32>( _entries.getCapacity() ) - 1u ) + 1u;
+        const uint32 stepCount = MathUtil::min( tick - lowestTick, static_cast<uint32>( _listEntry.getCapacity() ) - 1u ) + 1u;
         for ( uint32 step = 0; step < stepCount; ++step )
         {
             const NetInputEntry* pEntry = find( tick - step );
@@ -175,12 +175,12 @@ namespace sw
 
     optional<uint32> NetInputReceiveBuffer::findOldestTick() const
     {
-        if ( _entries.hasNewest() == false )
+        if ( _listEntry.hasNewest() == false )
             return nullopt;
-        const uint32 newestTick = _entries.getNewest();
-        for ( uint32 tick = MathUtil::max( _windowFirst, _entries.computeOldest() ); tick <= newestTick; ++tick )
+        const uint32 newestTick = _listEntry.getNewest();
+        for ( uint32 tick = MathUtil::max( _windowFirst, _listEntry.computeOldest() ); tick <= newestTick; ++tick )
         {
-            if ( _entries.find( tick ) != nullptr )
+            if ( _listEntry.find( tick ) != nullptr )
                 return tick;
         }
         return nullopt;
@@ -189,7 +189,7 @@ namespace sw
     bool NetInputReceiveBuffer::canStore( uint32 tick ) const
     {
         const bool bInWindow      = _windowFirst <= tick && tick < _windowEnd;
-        const bool bTickNotNeeded = _entries.getCapacity() == 0 || bInWindow == false || tick < _firstMissingTick;
+        const bool bTickNotNeeded = _listEntry.getCapacity() == 0 || bInWindow == false || tick < _firstMissingTick;
         if ( bTickNotNeeded )
             return false;
         return find( tick ) == nullptr; // 이미 있다(다시 보낸 것)
@@ -199,7 +199,7 @@ namespace sw
     {
         // 받은 가장 새 틱이 창 끝에 오게 — 고리 크기보다 오래된 것은 놓는다.
         const uint64 next     = static_cast<uint64>( tick ) + 1u;
-        const uint64 capacity = static_cast<uint64>( _entries.getCapacity() );
+        const uint64 capacity = static_cast<uint64>( _listEntry.getCapacity() );
         if ( capacity == 0 )
             return;
         setWindow( static_cast<uint32>( next > capacity ? next - capacity : 0u ), kNoWindowEnd );

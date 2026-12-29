@@ -64,7 +64,7 @@ namespace sw
     class MeshComponent;
     class ValidationContext;
 
-    /** @brief 어느 조각을 땅에 붙은(앵커) 것으로 볼지 정합니다. 앵커 볼륨(`_anchorVolumes`)은 항상 추가로 적용합니다. */
+    /** @brief 어느 조각을 땅에 붙은(앵커) 것으로 볼지 정합니다. 앵커 볼륨(`_listAnchorVolume`)은 항상 추가로 적용합니다. */
     ENUM()
     enum class FractureAnchorMode : uint8
     {
@@ -190,7 +190,7 @@ namespace sw
         const DestructionState&    getState() const { return _state; }
         const DestructionEventLog& getEventLog() const { return _eventLog; }
         /** @brief 사건 기록과 같은 인덱스의 값입니다. 그 사건이 맞힌 떨어진 그룹의 적용 직전 자세입니다. 앵커 그룹이거나 그룹이 없으면 비어 있습니다. */
-        const vector<optional<FractureGroupPose>>& getEventGroupPoses() const { return _eventGroupPoses; }
+        const vector<optional<FractureGroupPose>>& getEventGroupPoses() const { return _listEventGroupPose; }
         /** @brief 맞은 그룹 @p pHit 의 사건 자세입니다. 그룹이 없거나 앵커 그룹이면 비어 있습니다(그룹 번호 0 으로 대신하지 않는다). */
         [[nodiscard]] static optional<FractureGroupPose> makeEventGroupPose( const FractureGroupState* pHit, const WorldOrigin& origin );
         const FractureAsset*                             findAsset() const { return _asset.get(); }
@@ -205,7 +205,7 @@ namespace sw
         /** @brief 바디가 속한 그룹 번호입니다. 무효 바디이거나 이 컴포넌트의 바디가 아니면 비어 있습니다(그룹 번호 0 으로 대신하지 않는다). */
         [[nodiscard]] optional<uint32> findGroupOfBody( PhysicsBodyHandle body ) const;
         /** @brief 잎마다 지금 본 로컬 변환(오브젝트 메시 공간)입니다. */
-        const vector<BoneTransform>& getPiecePoses() const { return _piecePoses; }
+        const vector<BoneTransform>& getPiecePoses() const { return _listPiecePose; }
 
         /** @brief 충돌이 사건을 만들지 정하는 권한입니다. 받는 쪽(클라이언트)은 끄고 받은 사건만 적용합니다. */
         void setAuthority( bool bAuthority ) { _bAuthority = bAuthority; }
@@ -231,7 +231,7 @@ namespace sw
         /** @brief 파괴 재질 테이블입니다. 상태를 시작할 때 공유 프로필에서 받은 값입니다(시작 전에는 기본값). */
         const DestructionProfile& getProfile() const { return _state.getProfile(); }
         /** @brief 떨어진(앵커가 아닌) 그룹들의 현재 자세입니다. 그룹 번호 순입니다. */
-        void collectGroupPoses( vector<FractureGroupPose>& outPoses ) const;
+        void collectGroupPoses( vector<FractureGroupPose>& outListPose ) const;
         /**
          * @brief 늦게 참가했거나 상태가 어긋났을 때 바로잡는 스냅샷입니다. 구조 상태(`DestructionState::writeSnapshot`)와 떨어진 그룹의 자세, 사라짐 여부를 담습니다.
          * @details 사건열을 처음부터 다시 돌리지 않는다. 받는 쪽은 `applyNetworkSnapshot` 한 번으로 같은 해시, 같은 그룹, 같은 위치의 덩어리가 된다.
@@ -269,7 +269,7 @@ namespace sw
         /** @brief 데이터, 테이블, 앵커로 상태를 시작합니다. */
         [[nodiscard]] bool initializeState();
         /** @brief 앵커 잎을 오브젝트 자세(@p position · @p rotation · @p scale)로 정합니다(모드와 볼륨). */
-        void computeAnchors( const float3& position, const quaternion& rotation, float32 scale, vector<uint8>& outAnchors ) const;
+        void computeAnchors( const float3& position, const quaternion& rotation, float32 scale, vector<uint8>& outListAnchor ) const;
         /** @brief 쌓인 사건을 적용하고, 바뀐 그룹의 바디와 렌더링을 고칩니다. */
         void processPendingEvents( ScenePhysicsSubsystem& physics );
         /** @brief 오브젝트의 지금 자세(월드)를 읽습니다. 크기는 축 배율 절댓값의 평균입니다. 배율 축이 0 이면 false 입니다(`PhysicsComponent::readWorldPose`). */
@@ -285,18 +285,18 @@ namespace sw
         [[nodiscard]] bool activate( ScenePhysicsSubsystem& physics );
         /** @brief 사건 하나의 결과로 그룹 바디를 고칩니다. */
         void applyGroupChange( ScenePhysicsSubsystem& physics, const DestructionChange& change, const DestructionDamageEvent* pEvent, uint32 eventIndex );
-        /** @brief 사라진 그룹의 런타임을 지웁니다. 지운 런타임의 사본은 @p outRemovedList 에, 파괴할 바디는 @p outDestroys 에 담습니다. */
-        void removeGroupRuntimes( const DestructionChange& change, vector<PhysicsBodyHandle>& outDestroys, vector<FractureGroupState>& outRemovedList );
-        /** @brief 그룹 런타임 하나의 바디를 @p outDestroys 에 담고(파편 장부에서도 내린다) 셰이프를 파괴한 뒤 두 핸들을 비웁니다. */
-        void releaseGroupRuntime( FractureGroupState& inoutRuntime, vector<PhysicsBodyHandle>& outDestroys );
+        /** @brief 사라진 그룹의 런타임을 지웁니다. 지운 런타임의 사본은 @p outListRemoved 에, 파괴할 바디는 @p outListDestroy 에 담습니다. */
+        void removeGroupRuntimes( const DestructionChange& change, vector<PhysicsBodyHandle>& outListDestroy, vector<FractureGroupState>& outListRemoved );
+        /** @brief 그룹 런타임 하나의 바디를 @p outListDestroy 에 담고(파편 장부에서도 내린다) 셰이프를 파괴한 뒤 두 핸들을 비웁니다. */
+        void releaseGroupRuntime( FractureGroupState& inoutRuntime, vector<PhysicsBodyHandle>& outListDestroy );
         /** @brief 새 그룹의 런타임을 만듭니다. 부모 바디의 운동을 이어받고, 떨어진 그룹이면 사건의 충격을 더해 동적 바디를 지습니다. */
-        void createGroupRuntime( const DestructionGroup& group, bool bFirst, const vector<FractureGroupState>& removedList, const DestructionDamageEvent* pEvent, DestructionRandom& random );
+        void createGroupRuntime( const DestructionGroup& group, bool bFirst, const vector<FractureGroupState>& listRemoved, const DestructionDamageEvent* pEvent, DestructionRandom& random );
         /** @brief 사건의 충격이 그룹에 주는 선속도 변화를 반환합니다(같은 시드와 사건이면 같은 흩기). */
         float3 computeImpactVelocity( const DestructionGroup& group, const FractureGroupState& runtime, const DestructionDamageEvent& event, DestructionRandom& random ) const;
         /** @brief 떨어진 그룹 하나의 동적 바디를 만듭니다(앵커 그룹은 `syncStaticBodies` 가 잎마다). */
         void spawnGroup( FractureGroupState& inoutRuntime, const DestructionGroup& group, const float3& linearVelocity, const float3& angularVelocity );
         /** @brief 앵커 그룹의 잎에만 정적 바디가 있게 맞춥니다. 남은 바디는 그대로 두므로 붙은 벽이 갈라져도 다시 만들지 않습니다. */
-        void syncStaticBodies( vector<PhysicsBodyHandle>& inoutDestroys );
+        void syncStaticBodies( vector<PhysicsBodyHandle>& inoutListDestroy );
         /** @brief 이 씬의 월드 원점입니다(네트워크로 주고받는 절대 자리를 옮긴다). 매니저가 없으면 0 입니다. */
         WorldOrigin getManagerWorldOrigin() const;
         /** @brief 메시 공간 사건 하나를 상태에 적용하고, 기록과 그룹 바디를 고칩니다. */
@@ -306,15 +306,15 @@ namespace sw
         /** @brief 메시 공간 부피(2D 는 넓이)에 곱하는 오브젝트 배율입니다. */
         float32 computeVolumeScale() const;
         /** @brief 월드 요청 하나를 현재 자세로 메시 공간 사건들로 바꿉니다. */
-        void convertWorldDamage( const FracturePendingDamage& pending, vector<DestructionDamageEvent>& outEvents ) const;
+        void convertWorldDamage( const FracturePendingDamage& pending, vector<DestructionDamageEvent>& outListEvent ) const;
         /** @brief 잎에서 런타임 슬롯으로 가는 테이블을 다시 만듭니다. */
         void rebuildLeafRuntimeMap();
         /** @brief 떨어진 그룹의 자세를 읽고 수명, 수면, 페이드, 예산을 진행합니다. 움직인 것이 있으면 true 입니다. */
         bool updateGroups( float32 deltaTime );
-        /** @brief `updateGroups` 의 진행 단계입니다. 그룹마다 자세 · 수면 · 수명 · 페이드를 진행하고 없앨 바디를 @p outDestroys 에 모으며 살아 있는 바디 수를 @p outLiveBodyCount 에 더합니다. 움직인 것이 있으면 true 입니다. */
-        bool advanceGroups( float32 deltaTime, vector<PhysicsBodyHandle>& outDestroys, uint32& outLiveBodyCount );
-        /** @brief `updateGroups` 의 예산 단계입니다. 오브젝트 · 전역 바디 수를 넘으면 작은 것 · 오래된 것부터 페이드시키고 없앨 바디를 @p outDestroys 에 모읍니다. 바꾼 것이 있으면 true 입니다. */
-        bool evictOverBudget( vector<PhysicsBodyHandle>& outDestroys, uint32 liveBodyCount );
+        /** @brief `updateGroups` 의 진행 단계입니다. 그룹마다 자세 · 수면 · 수명 · 페이드를 진행하고 없앨 바디를 @p outListDestroy 에 모으며 살아 있는 바디 수를 @p outLiveBodyCount 에 더합니다. 움직인 것이 있으면 true 입니다. */
+        bool advanceGroups( float32 deltaTime, vector<PhysicsBodyHandle>& outListDestroy, uint32& outLiveBodyCount );
+        /** @brief `updateGroups` 의 예산 단계입니다. 오브젝트 · 전역 바디 수를 넘으면 작은 것 · 오래된 것부터 페이드시키고 없앨 바디를 @p outListDestroy 에 모읍니다. 바꾼 것이 있으면 true 입니다. */
+        bool evictOverBudget( vector<PhysicsBodyHandle>& outListDestroy, uint32 liveBodyCount );
         /** @brief 바뀐 그룹(`_bPoseDirty` 면 모두)의 잎마다 본 로컬 변환을 다시 구해 렌더 유닛에 씁니다. */
         void writePiecePoses();
         /** @brief 렌더 유닛의 스킨드 메시와 정적(베이크한) 메시를 전환합니다. */
@@ -358,7 +358,7 @@ namespace sw
         PROPERTY( DefaultName, Category = "Fracture", DisplayName = "Debris Layer", Tooltip = "Physics layer of small debris", NameSource = CollisionProfile )
         hashed_string _debrisLayer{ "Debris" };
         PROPERTY( Category = "Fracture", DisplayName = "Anchor Volumes", Tooltip = "Object-space boxes; pieces whose centre is inside are anchored" )
-        vector<FractureAnchorVolume> _anchorVolumes{};
+        vector<FractureAnchorVolume> _listAnchorVolume{};
         PROPERTY( Category = "Fracture", DisplayName = "Seed", Tooltip = "Scatter seed (send it with the damage events to sync)" )
         uint32 _seed{ 1 };
         PROPERTY( Category = "Fracture", DisplayName = "Anchor Tolerance", Min = 0.0, Tooltip = "Bottom mode: distance above the lowest face that still counts", Units = m )
@@ -378,7 +378,7 @@ namespace sw
         PROPERTY( Transient )
         DestructionEventLog _eventLog;
         PROPERTY( Transient )
-        vector<optional<FractureGroupPose>> _eventGroupPoses; ///< `_eventLog` 와 같은 인덱스다. 맞은 떨어진 그룹의 적용 직전 자세다(없으면 비어 있다).
+        vector<optional<FractureGroupPose>> _listEventGroupPose; ///< `_eventLog` 와 같은 인덱스다. 맞은 떨어진 그룹의 적용 직전 자세다(없으면 비어 있다).
         PROPERTY( Transient )
         FractureNetworkSync _networkSync; ///< 최근 상태 해시, `driveGroup` 의 자세 목표, 스냅샷 형식이다.
         PROPERTY( Transient )
@@ -386,13 +386,13 @@ namespace sw
         PROPERTY( Transient )
         BoundedLockedSwapQueue<FracturePendingDamage> _pendingDamage; ///< 맞은 사건(물리 콜백 · 네트워크가 쌓고 틱이 가져간다). 용량 `FractureNetworkSync::kMaxPendingDamage`
         PROPERTY( Transient )
-        vector<PhysicsBodyHandle> _leafStaticBodies; ///< 잎마다 정적 바디다(앵커 그룹의 잎만).
+        vector<PhysicsBodyHandle> _listLeafStaticBody; ///< 잎마다 정적 바디다(앵커 그룹의 잎만).
         PROPERTY( CustomState )
-        vector<FractureGroupState> _runtimes; ///< 그룹 번호 오름차순이다.
+        vector<FractureGroupState> _listRuntime; ///< 그룹 번호 오름차순이다.
         PROPERTY( Transient )
-        vector<BoneTransform> _piecePoses; ///< 잎마다 본 로컬 변환이다.
+        vector<BoneTransform> _listPiecePose; ///< 잎마다 본 로컬 변환이다.
         PROPERTY( Transient )
-        vector<uint32> _runtimesOfLeaf; ///< 잎에서 `_runtimes` 인덱스로 가는 테이블이다(그때마다 다시 만든다).
+        vector<uint32> _listRuntimeOfLeaf; ///< 잎에서 `_listRuntime` 인덱스로 가는 테이블이다(그때마다 다시 만든다).
         PROPERTY( Transient )
         FractureRenderUnits _renderUnits; ///< 스킨드 메시 둘과 베이크한 정적 메시 둘이다.
         PROPERTY( Transient )

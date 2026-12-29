@@ -114,16 +114,16 @@ namespace sw
          * @brief 이 프리미티브의 렌더 상태가 바뀌었다고 표시합니다. 잠금이 없습니다. 워커 스레드에서 불러도 됩니다.
          * @details 트랜스폼 플러시가 루트 서브트리마다 병렬로 돌면서 이 함수를 부른다. 뮤텍스를 쥐고 목록에 push 하면 큐브 8000 개가
          *          모두 움직이는 프레임에 워커들이 그 잠금을 8000 번 다투므로, 슬롯마다 원자 비트 하나를 쓴다(워드 하나가 슬롯 64 개이며
-         *          `_dirtyWords` 가 그 워드다). 0 에서 1 로 바꾼 쪽만 "하나라도" 플래그를 켠다. 컴포넌트 쪽에는 더티 표시가 없다(비트필드라 워커의 쓰기가
+         *          `_arrDirtyWord` 가 그 워드다). 0 에서 1 로 바꾼 쪽만 "하나라도" 플래그를 켠다. 컴포넌트 쪽에는 더티 표시가 없다(비트필드라 워커의 쓰기가
          *          이웃 비트와 같은 바이트를 고친다). 이 플래그가
          *          유일한 기준이고, 이미 켜진 슬롯은 읽기만 하므로 같은 프리미티브를 여러 번 표시해도 쓰기는 한 번이다.
-         *          `_primitives` 는 잠금 없이 읽는다. add 와 remove 는 게임 스레드가 병렬 구간 밖에서만 부른다
+         *          `_listPrimitive` 는 잠금 없이 읽는다. add 와 remove 는 게임 스레드가 병렬 구간 밖에서만 부른다
          *          (컴포넌트 추가와 제거는 틱 중에 미뤄진다). 그 전제가 깨지면 컨테이너 레이스 탐지기가 잡는다.
          */
         void markDirty( MeshSlot mesh );
         /**
          * @brief 프리미티브 번호 하나의 월드 행렬만 바뀌었다고 표시합니다. 잠금이 없습니다. 워커에서 불러도 됩니다.
-         * @details 트랜스폼 슬롯에 적힌 번호로 표시한다(`SceneTransformPage::_primitiveIndices`). 틱 뒤 적용이 컴포넌트를 거치지 않고 부르는
+         * @details 트랜스폼 슬롯에 적힌 번호로 표시한다(`SceneTransformPage::_arrPrimitiveIndex`). 틱 뒤 적용이 컴포넌트를 거치지 않고 부르는
          *          곳이라 `markDirty` 처럼 목록과 대조하지 않는다. 번호는 이 레지스트리가 준 것이고, add 와 remove 는 병렬 구간 밖이기 때문이다.
          *
          *          렌더 상태(`markDirty`)와 플래그가 따로다. 빌더는 이쪽만 켜진 프리미티브를 다시 모으지 않고 트랜스폼 저장소의 행렬만
@@ -144,7 +144,7 @@ namespace sw
          * @details 칸은 고정이다 — 지우면 그 칸을 비워 프리리스트에 넣고 다음 등록이 다시 쓴다(언리얼 `FScene` 의 영속 프리미티브 칸 · 유니티 GPU Resident Drawer 의 인스턴스 칸).
          *          그래서 하나를 더하거나 지워도 다른 프리미티브의 번호가 그대로이고, GPUScene 은 바뀐 칸만 다시 모은다.
          */
-        const vector<MeshComponent*>& getAll() const { return _primitives; }
+        const vector<MeshComponent*>& getAll() const { return _listPrimitive; }
         /** @brief 집합의 세대입니다. 등록 · 해제 · 정적 여부 바꾸기에 오릅니다(`markSetDirty`). */
         uint64 getSetGeneration() const { return _setGeneration.load( std::memory_order_relaxed ); }
         /**
@@ -159,39 +159,39 @@ namespace sw
          */
         uint64 getMeshChangeGeneration() const { return _meshChangeGeneration; }
         /**
-         * @brief 변경 세대 @p sinceGeneration 뒤에 등록 · 해제됐거나 움직였거나 렌더 상태가 바뀐 메시 칸을 @p outSlots 에 담습니다(오름차순). 게임 스레드에서 부릅니다.
+         * @brief 변경 세대 @p sinceGeneration 뒤에 등록 · 해제됐거나 움직였거나 렌더 상태가 바뀐 메시 칸을 @p outListSlot 에 담습니다(오름차순). 게임 스레드에서 부릅니다.
          * @details 칸마다 마지막 변경 세대를 들어 오래 안 본 소비자도 거슬러 간다. 다른 레지스트리의 세대(에디터 월드 ↔ PIE)면 false 이고, 부르는 쪽은 다시 만든다.
          */
-        [[nodiscard]] bool collectMeshChanges( uint64 sinceGeneration, vector<uint32>& outSlots ) const;
+        [[nodiscard]] bool collectMeshChanges( uint64 sinceGeneration, vector<uint32>& outListSlot ) const;
         /**
-         * @brief 더티 표시가 서 있고 아직 `consumeDirty` 가 가져가지 않은 메시 칸을 @p inoutSlots 뒤에 붙입니다(표시는 그대로). 게임 스레드, 병렬 구간 밖에서 부릅니다.
+         * @brief 더티 표시가 서 있고 아직 `consumeDirty` 가 가져가지 않은 메시 칸을 @p inoutListSlot 뒤에 붙입니다(표시는 그대로). 게임 스레드, 병렬 구간 밖에서 부릅니다.
          * @details 빌더는 씬 갱신 뒤에 더티를 가져가므로, 갱신 안에서 사본을 맞추는 쪽(`MeshLODSubsystem`)은 이번 프레임의 변경을 `collectMeshChanges` 만으로 못 본다.
          */
-        void appendPendingMeshSlots( vector<uint32>& inoutSlots ) const;
+        void appendPendingMeshSlots( vector<uint32>& inoutListSlot ) const;
         /**
-         * @brief 메시 칸 @p slots 에 새 변경 세대를 찍습니다(빈 목록이면 아무 일도 없다). 더티 비트는 세우지 않습니다.
+         * @brief 메시 칸 @p listSlot 에 새 변경 세대를 찍습니다(빈 목록이면 아무 일도 없다). 더티 비트는 세우지 않습니다.
          * @details 프리미티브는 그대로인데 그것이 쓰는 머티리얼이 늦게 준비된 칸이다 — 머티리얼 초기화는 프리미티브에 신호를 남기지 않는다. GPUScene 빌더가 그 칸을 스스로 다시 보고 여기에 알린다.
          */
-        void markMeshChanged( const vector<uint32>& slots );
+        void markMeshChanged( const vector<uint32>& listSlot );
         /** @brief 렌더 상태가 바뀐 프리미티브가 하나라도 있으면 true 입니다. */
         bool hasDirty() const;
         /**
-         * @brief 더티 목록을 둘로 나눠 옮기고 표시를 지웁니다(목록 가져오기와 표시 지우기를 합친 동작입니다). 렌더 상태가 바뀐 번호는 `outStateSlots` 에,
-         *        월드 행렬만 바뀐 번호는 `outTransformSlots` 에 담습니다. 둘 다 오름차순이고 겹치는 번호는 없습니다(둘 다 켜진 번호는 앞쪽에 담습니다).
+         * @brief 더티 목록을 둘로 나눠 옮기고 표시를 지웁니다(목록 가져오기와 표시 지우기를 합친 동작입니다). 렌더 상태가 바뀐 번호는 `outListStateSlot` 에,
+         *        월드 행렬만 바뀐 번호는 `outListTransformSlot` 에 담습니다. 둘 다 오름차순이고 겹치는 번호는 없습니다(둘 다 켜진 번호는 앞쪽에 담습니다).
          * @details 받는 쪽은 바뀐 것만 다시 모으려고 이 목록을 쓴다(8000 개 중 10 개만 움직이면 10 개만 모은다).
          */
-        void consumeDirty( vector<uint32>& outStateSlots, vector<uint32>& outTransformSlots );
+        void consumeDirty( vector<uint32>& outListStateSlot, vector<uint32>& outListTransformSlot );
         /**
          * @brief 메시 컴포넌트마다 트랜스폼 저장소의 슬롯 번호입니다(`getAll()` 과 같은 순서와 길이). 빌더가 행렬을 컴포넌트를 거치지 않고 읽습니다.
          * @details 슬롯 번호는 컴포넌트 수명 동안 바뀌지 않으므로 등록할 때 한 번 기록하고, 제거할 때 위치 이동을 따라간다.
          */
-        const vector<uint32>& getTransformSlots() const { return _primitiveTransformSlots; }
+        const vector<uint32>& getTransformSlots() const { return _listPrimitiveTransformSlot; }
         /**
          * @brief 메시 칸마다 그 칸에 들어온 차례입니다(`getAll()` 과 같은 길이). 등록이 칸을 받을 때마다 오른다(지운 칸을 다시 쓰면 다른 값).
          * @details 칸 번호에 묶인 GPU 상태(인스턴스 LOD 전환 · 칸 순 인스턴스 버퍼)가 칸을 다시 쓴 것을 알아채는 근거다 — 같은 칸 · 같은 내용이어도 차례가 다르면 다른 물체다.
          *          인스턴스 항목 칸의 차례는 `PrimitiveInstanceEntry::_serial` 이다.
          */
-        const vector<uint32>& getPrimitiveSerials() const { return _primitiveSerials; }
+        const vector<uint32>& getPrimitiveSerials() const { return _listPrimitiveSerial; }
 
         /**
          * @brief 인스턴스 배치를 등록합니다. 항목마다 프리미티브 번호 하나를 받습니다(메시 컴포넌트 뒤에 이어서). 집합 세대가 오릅니다.
@@ -205,13 +205,13 @@ namespace sw
          * @details 남은 배치는 옮기지 않는다 — 옮기면 그 뒤 항목 전부의 칸 번호가 바뀌어 GPUScene 이 전체를 다시 모은다. 이 레지스트리에 들지 않은 배치 · 널 · 두 번 넘긴 배치는
          *          건너뜁니다. 지운 배치는 등록 전 상태가 됩니다.
          */
-        void removeInstanceBatches( vector_reference<PrimitiveBatch* const> batches );
+        void removeInstanceBatches( vector_reference<PrimitiveBatch* const> listBatch );
         /** @brief 배치의 항목 하나를 더티로 표시합니다. 그 항목의 프리미티브 번호에 플래그를 켭니다. */
         void markInstanceDirty( PrimitiveBatch* pBatch, uint32 index );
         /** @brief 인스턴스 배치의 항목 목록입니다. 메시 칸 영역 뒤에 이어지는 프리미티브들이고, 빈 항목(`_pBatch` 널)은 지운 배치의 자리입니다. */
-        const vector<PrimitiveInstanceEntry>& getInstanceEntries() const { return _instanceEntries; }
+        const vector<PrimitiveInstanceEntry>& getInstanceEntries() const { return _listInstanceEntry; }
         /** @brief 프리미티브 번호 공간의 크기입니다(메시 칸 영역 + 인스턴스 항목 목록, 빈 칸 포함). */
-        uint32 getSlotCount() const { return static_cast<uint32>( _primitives.size() + _instanceEntries.size() ); }
+        uint32 getSlotCount() const { return static_cast<uint32>( _listPrimitive.size() + _listInstanceEntry.size() ); }
         /** @brief 살아 있는 칸 수입니다(등록된 메시 + 등록된 배치의 항목 — 빈 칸은 세지 않는다). 디버그 HUD 가 읽습니다. */
         uint32 getLiveSlotCount() const;
         /**
@@ -237,7 +237,7 @@ namespace sw
         /** @brief `finishTimedAssetWaits` 가 넘기는 경과(초)입니다. 어느 등장 시간(`MeshComponent::_appear`)보다 길다. */
         static constexpr float32 kFinishTimedWaitSeconds = 1.0e6f;
         /** @brief 에셋을 기다리는 컴포넌트 수입니다(테스트 · 진단 · 자동화의 캡처 대기). */
-        size_t countAssetWaiters() const { return _assetWaiters.size(); }
+        size_t countAssetWaiters() const { return _listAssetWaiter.size(); }
 
         /**
          * @brief LOD 단계가 여럿인 메시를 그리는 프리미티브를 겁니다(게임 스레드). 이미 걸려 있으면 무시합니다. 메시 LOD 고르기(`MeshLODSubsystem`)가 이 목록만 돈다.
@@ -247,7 +247,7 @@ namespace sw
         /** @brief LOD 목록에서 뺍니다. 걸려 있지 않으면 아무 일도 없습니다. */
         void removeLODPrimitive( MeshComponent* pMesh );
         /** @brief LOD 단계가 여럿인 메시를 그리는 프리미티브들입니다(게임 스레드). 번호로 나눠 읽을 수 있고, 빼면 끝 원소가 그 자리로 옵니다. */
-        const vector<MeshComponent*>& getLODPrimitives() const { return _lodPrimitives; }
+        const vector<MeshComponent*>& getLODPrimitives() const { return _listLODPrimitive; }
 
     private:
         /** @brief 에셋을 기다리는 컴포넌트 하나입니다. */
@@ -284,10 +284,10 @@ namespace sw
         void growDirtyFlags( uint32 count ) SW_REQUIRES_LOCK( _mutex );
         /** @brief 번호 하나에 렌더 상태 플래그를 켭니다. 메시 컴포넌트와 인스턴스 항목이 같은 경로를 씁니다. */
         void markSlotDirty( uint32 slot );
-        /** @brief 플래그 배열 @p pWords 의 번호 하나를 켭니다. 이미 켜져 있으면 읽기만 합니다. 0 에서 1 로 바꿨으면 "하나라도" 플래그를 켭니다. */
-        void markWordBit( atomic<uint64>* pWords, uint32 slot );
-        /** @brief 플래그 배열 @p pWords 의 번호 하나를 내리고, 켜져 있었는지 반환합니다(`_mutex` 를 쥔 채). */
-        static bool takeWordBit( atomic<uint64>* pWords, uint32 slot );
+        /** @brief 플래그 배열 @p pArrWord 의 번호 하나를 켭니다. 이미 켜져 있으면 읽기만 합니다. 0 에서 1 로 바꿨으면 "하나라도" 플래그를 켭니다. */
+        void markWordBit( atomic<uint64>* pArrWord, uint32 slot );
+        /** @brief 플래그 배열 @p pArrWord 의 번호 하나를 내리고, 켜져 있었는지 반환합니다(`_mutex` 를 쥔 채). */
+        static bool takeWordBit( atomic<uint64>* pArrWord, uint32 slot );
         /**
          * @brief 이 레지스트리의 세대가 시작할 값입니다 — 레지스트리마다 겹치지 않는 2^32 구간의 첫 값이다.
          * @details 세대를 견주는 캐시(GPUScene 빌더 · 정적 그림자 기록 · 프로브 격자)는 장면이 바뀌어 레지스트리가 새로 생겨도 같은 객체를 붙든다.
@@ -295,42 +295,42 @@ namespace sw
          *          언리얼은 월드마다 FScene 과 GPUScene 을 새로 만들어 캐시가 넘어가지 않는다 — 여기서는 세대 값 자체가 레지스트리를 가린다.
          */
         static uint64 issueGenerationBase();
-        /** @brief 이번에 가져간 더티 목록(@p slots)의 메시 칸에 새 변경 세대를 찍습니다(`_mutex` 를 쥔 채). 세대는 부르는 쪽이 올렸다. */
-        void recordMeshChanges( const vector<uint32>& slots ) SW_REQUIRES_LOCK( _mutex );
+        /** @brief 이번에 가져간 더티 목록(@p listSlot)의 메시 칸에 새 변경 세대를 찍습니다(`_mutex` 를 쥔 채). 세대는 부르는 쪽이 올렸다. */
+        void recordMeshChanges( const vector<uint32>& listSlot ) SW_REQUIRES_LOCK( _mutex );
 
     private:
         /** @brief 등록된 메시 컴포넌트입니다. 소유하지 않습니다(수명은 GameObject 가 관리합니다). */
-        vector<MeshComponent*> _primitives;
-        /** @brief `_primitives` 와 같은 위치의 트랜스폼 슬롯 번호입니다(`getTransformSlots`). 빈 칸은 무효 번호입니다. */
-        vector<uint32>                                          _primitiveTransformSlots;
-        vector<uint32>                                          _primitiveSerials;                                   ///< 메시 칸마다 들어온 차례(`getPrimitiveSerials`)
-        vector<uint64>                                          _meshChangeGenerations;                              ///< 메시 칸마다 마지막으로 등록 · 해제됐거나 움직였거나 렌더 상태가 바뀐 변경 세대(`collectMeshChanges`). 게임 스레드만 씁니다
+        vector<MeshComponent*> _listPrimitive;
+        /** @brief `_listPrimitive` 와 같은 위치의 트랜스폼 슬롯 번호입니다(`getTransformSlots`). 빈 칸은 무효 번호입니다. */
+        vector<uint32>                                          _listPrimitiveTransformSlot;
+        vector<uint32>                                          _listPrimitiveSerial;                                ///< 메시 칸마다 들어온 차례(`getPrimitiveSerials`)
+        vector<uint64>                                          _listMeshChangeGeneration;                           ///< 메시 칸마다 마지막으로 등록 · 해제됐거나 움직였거나 렌더 상태가 바뀐 변경 세대(`collectMeshChanges`). 게임 스레드만 씁니다
         uint64                                                  _meshChangeGeneration{ issueGenerationBase() };      ///< `getMeshChangeGeneration`
         uint64                                                  _meshChangeGenerationStart{ _meshChangeGeneration }; ///< 이 레지스트리의 첫 변경 세대 — 이보다 작은 세대는 다른 레지스트리의 것이다
         IDAllocator<uint32, IDPolicy::Reuse> _freePrimitiveSlot SW_GUARDED_BY( _mutex );                             ///< 메시 칸 프리리스트(스택 — 끝에서 꺼낸다). 늘릴 때 작은 번호가 끝에 오게 넣는다
-        SpanAllocator _entrySpan                                SW_GUARDED_BY( _mutex );                             ///< 인스턴스 항목 구간 할당기. 용량은 늘 `_instanceEntries` 의 크기다
-        vector<PrimitiveInstanceEntry>                          _instanceEntries;                                    ///< 배치 순서대로 이어 붙은 항목들
-        vector<BatchSlot> _instanceBatches                      SW_GUARDED_BY( _mutex );                             ///< 등록된 배치(등록 순). 빼기와 자리 당기기에 씁니다
-        vector<AssetWaiter>                                     _assetWaiters;                                       ///< 에셋 로드를 기다리는 컴포넌트(`addAssetWaiter`). 게임 스레드만 씁니다
-        /// @brief 컴포넌트 → `_assetWaiters` 자리. 씬을 올리는 동안 걸기 · 풀기가 대기자 수만큼 훑지 않는다.
-        unordered_map<const Component*, uint32> _assetWaiterToIndex SW_GUARDED_BY( _mutex );
-        uint8 _bWalkingAssetWaiters                                 SW_GUARDED_BY( _mutex ){ SW_FALSE }; ///< `updateAssetWaiters` 가 도는 중 — 빼기는 자리를 비우기만 한다
-        vector<MeshComponent*>                                      _lodPrimitives;                      ///< LOD 단계가 여럿인 메시의 프리미티브(`addLODPrimitive`). 게임 스레드만 씁니다
-        /// @brief 컴포넌트 → `_lodPrimitives` 자리. 걸기 · 떼기가 O(1) 이라 씬 로드가 O(N^2) 가 되지 않는다.
-        unordered_map<const MeshComponent*, uint32> _lodPrimitiveToIndex SW_GUARDED_BY( _mutex );
+        SpanAllocator _entrySpan                                SW_GUARDED_BY( _mutex );                             ///< 인스턴스 항목 구간 할당기. 용량은 늘 `_listInstanceEntry` 의 크기다
+        vector<PrimitiveInstanceEntry>                          _listInstanceEntry;                                  ///< 배치 순서대로 이어 붙은 항목들
+        vector<BatchSlot> _listInstanceBatch                    SW_GUARDED_BY( _mutex );                             ///< 등록된 배치(등록 순). 빼기와 자리 당기기에 씁니다
+        vector<AssetWaiter>                                     _listAssetWaiter;                                    ///< 에셋 로드를 기다리는 컴포넌트(`addAssetWaiter`). 게임 스레드만 씁니다
+        /// @brief 컴포넌트 → `_listAssetWaiter` 자리. 씬을 올리는 동안 걸기 · 풀기가 대기자 수만큼 훑지 않는다.
+        unordered_map<const Component*, uint32> _mapAssetWaiterToIndex SW_GUARDED_BY( _mutex );
+        uint8 _bWalkingAssetWaiters                                    SW_GUARDED_BY( _mutex ){ SW_FALSE }; ///< `updateAssetWaiters` 가 도는 중 — 빼기는 자리를 비우기만 한다
+        vector<MeshComponent*>                                         _listLODPrimitive;                   ///< LOD 단계가 여럿인 메시의 프리미티브(`addLODPrimitive`). 게임 스레드만 씁니다
+        /// @brief 컴포넌트 → `_listLODPrimitive` 자리. 걸기 · 떼기가 O(1) 이라 씬 로드가 O(N^2) 가 되지 않는다.
+        unordered_map<const MeshComponent*, uint32> _mapLODPrimitiveToIndex SW_GUARDED_BY( _mutex );
         /**
          * @brief 슬롯마다 "바뀌었다" 비트입니다. 워드 하나가 슬롯 64 개입니다. 원자값이라 워커 여럿이 동시에 표시해도 됩니다.
          * @details `consumeDirty` 는 워드마다 exchange 한 번(8000 슬롯이면 125 번)이고 켜진 비트만 골라 순회한다. 슬롯마다 원자 바이트로 두면
          *          큐브 8000 개가 모두 움직이는 프레임에 잠긴 명령 8000 번이 게임 스레드에서 줄을 서고, 그 줄들은 방금 워커가 쓴 캐시 라인이다.
          *          표시하는 쪽은 그대로 "읽어 보고 없으면 fetch_or" 라 이미 켜진 슬롯은 쓰지 않는다.
          */
-        unique_ptr<atomic<uint64>[]> _dirtyWords;
+        unique_ptr<atomic<uint64>[]> _arrDirtyWord;
         /**
-         * @brief 슬롯마다 "월드 행렬만 바뀌었다" 비트입니다(`markTransformDirty`). 구조는 `_dirtyWords` 와 같고 같이 늘어납니다.
+         * @brief 슬롯마다 "월드 행렬만 바뀌었다" 비트입니다(`markTransformDirty`). 구조는 `_arrDirtyWord` 와 같고 같이 늘어납니다.
          * @details 렌더 상태 비트와 따로 두는 이유는 빌더가 이쪽만 켜진 슬롯은 컴포넌트를 다시 읽지 않고 행렬만 옮기기 때문이다. 큐브 8000 개가 모두
          *          움직이면 전부가 이쪽이다.
          */
-        unique_ptr<atomic<uint64>[]> _transformDirtyWords;
+        unique_ptr<atomic<uint64>[]> _arrTransformDirtyWord;
         /// @brief 더티 비트가 덮는 슬롯 수입니다. 항상 64 의 배수이고 번호 공간(`getSlotCount`) 이상입니다.
         uint32 _dirtyFlagCapacity{ 0 };
         /**

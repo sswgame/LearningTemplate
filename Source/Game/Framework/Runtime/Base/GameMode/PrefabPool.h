@@ -99,7 +99,7 @@ namespace sw
             // 꺼낸 목록을 제자리에서 걸으며 지운다(사본 · 핸들당 해시 조회 없음). 오래 꺼낸 것부터 쌓이므로 쌓인 구간을 뒤집어 늦게 꺼낸 것이 먼저 쉬는 목록에 들게 맞춘다.
             // 상한은 뒤집은 뒤에 자른다 — 상한을 넘으면 먼저 돌려준 쪽(늦게 꺼낸 것)이 남고 오래 꺼낸 것이 지워진다(늦게 꺼낸 것부터 돌려받던 때와 같다).
             // 걷는 동안 돌려주기 · 조건이 이 풀의 꺼낸 목록을 건드리면 반복자 세대 단언이 멈춘다(조건은 오브젝트를 읽기만 한다).
-            const size_t idleBegin = _idleList.size();
+            const size_t idleBegin = _listIdle.size();
             for ( auto it = _busyOrder.begin(); it != _busyOrder.end(); )
             {
                 GameObject* pObject = findLive( manager, it->_key );
@@ -112,9 +112,9 @@ namespace sw
                 if ( pObject != nullptr )
                     returnToIdle( manager, *pObject );
             }
-            for ( size_t front = idleBegin, back = _idleList.size(); front + 1 < back; ++front, --back )
+            for ( size_t front = idleBegin, back = _listIdle.size(); front + 1 < back; ++front, --back )
             {
-                std::swap( _idleList[front], _idleList[back - 1] );
+                std::swap( _listIdle[front], _listIdle[back - 1] );
             }
             trimIdle( manager );
             recordUsage( manager );
@@ -128,7 +128,7 @@ namespace sw
 
         const string& getPrefabPath() const { return _prefabPath; }
         /** @brief 지금 쉬는(꺼 둔) 인스턴스 수입니다. 지워진 핸들도 셉니다 — 다음 `acquire` 가 걷는다. */
-        uint32 getInactiveCount() const { return static_cast<uint32>( _idleList.size() ); }
+        uint32 getInactiveCount() const { return static_cast<uint32>( _listIdle.size() ); }
         /** @brief 지금 꺼낸 인스턴스 수입니다. 지워진 핸들도 셉니다 — 다음 `releaseIf` 가 걷는다. */
         uint32 getActiveCount() const { return static_cast<uint32>( _busyOrder.size() ); }
         /** @brief 이 풀이 새로 만든 인스턴스 수입니다(재사용은 세지 않는다 — 감시 값 · 테스트만 읽는 개발 전용 칸, 배포는 0). */
@@ -153,7 +153,7 @@ namespace sw
     private:
         string                            _prefabPath;
         SpawnDelegate                     _spawner;
-        vector<GameObjectHandle>          _idleList;  ///< 꺼 둔 인스턴스(나중에 넣은 것을 먼저 꺼낸다)
+        vector<GameObjectHandle>          _listIdle;  ///< 꺼 둔 인스턴스(나중에 넣은 것을 먼저 꺼낸다)
         LRUCache<GameObjectHandle, uint8> _busyOrder; ///< 꺼낸 인스턴스(오래 꺼낸 것이 앞 — 값은 쓰지 않는다). 돌려주기 · 다시 내주기가 목록을 훑지 않는다
         uint32                            _maxIdleCount;
         SpawnLifetime                     _lifetime;

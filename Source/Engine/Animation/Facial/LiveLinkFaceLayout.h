@@ -40,7 +40,7 @@ namespace sw
         PROPERTY( Min = 0, Max = 255, Tooltip = "Packet version byte this layout reads (other versions are rejected)" )
         int32 _packetVersion{ 0 };
         PROPERTY( Tooltip = "Channel names in packet order (ARKit blend shapes, then head and eye rotations)" )
-        vector<hashed_string> _channels;
+        vector<hashed_string> _listChannel;
 
         /** @brief 채널이 있고, 이름이 비지 않고 겹치지 않는지 봅니다. 어긋나면 @p context 에 오류를 적습니다. */
         void validate( ValidationContext& context ) const;
@@ -54,7 +54,7 @@ namespace sw
     {
         REFLECT_BODY();
 
-        PROPERTY( Tooltip = "Packet channel name (LiveLinkFaceLayout::_channels)" )
+        PROPERTY( Tooltip = "Packet channel name (LiveLinkFaceLayout::_listChannel)" )
         hashed_string _channel;
         PROPERTY( Tooltip = "Scale of the channel value added to the expression" )
         float32 _scale{ 1.0f };
@@ -69,7 +69,7 @@ namespace sw
         PROPERTY( Tooltip = "Facial rig expression name the channels drive" )
         hashed_string _expression;
         PROPERTY( Tooltip = "Channels summed (value x scale) into the expression" )
-        vector<LiveLinkFaceChannelWeight> _channels;
+        vector<LiveLinkFaceChannelWeight> _listChannel;
     };
 
     /**
@@ -82,16 +82,16 @@ namespace sw
         REFLECT_BODY();
 
         /** @brief 이 에셋 종류의 접미사입니다(종류 표 `AssetTypeRegistry`). */
-        static constexpr AssetSuffix kAssetSuffixes[] = {
+        static constexpr AssetSuffix kArrAssetSuffix[] = {
             { ".livelinkface.xml", AssetSuffixRole::Plain },
         };
         /** @brief 이 에셋 종류입니다(등록은 `LiveLinkFaceLayout.cpp` 의 `SW_ASSET_TYPE`). */
-        static constexpr AssetTypeDesc kAssetType{ "LiveLinkFaceMapping", kAssetSuffixes, static_cast<uint32>( SW_COUNT_OF( kAssetSuffixes ) ), {}, 0, {} };
+        static constexpr AssetTypeDesc kAssetType{ "LiveLinkFaceMapping", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} };
 
         PROPERTY( Tooltip = "Packet layout this mapping reads (LiveLinkFaceLayout, e.g. engine/animation/live_link_face.xml) - required" )
         AssetRef<LiveLinkFaceLayout> _layoutPath;
         PROPERTY( Tooltip = "Expressions and the packet channels that drive them" )
-        vector<LiveLinkFaceExpression> _expressions;
+        vector<LiveLinkFaceExpression> _listExpression;
 
         /**
          * @brief 읽은 뒤 단계입니다(`ReflectedXMLFile::finishAsset`). 적은 배치 표(`_layoutPath`)를 읽어 쥐고 표정을 대조합니다(배치 표 없음 · 모르는 채널 · 빈 표정 · 겹친 표정은 오류).
@@ -111,7 +111,7 @@ namespace sw
         string          _deviceID;
         string          _subjectName;
         int32           _frameNumber{ 0 };
-        vector<float32> _values; ///< 배치 표의 채널 순서
+        vector<float32> _listValue; ///< 배치 표의 채널 순서
 
         // 패킷 해석입니다(파일 머리말의 형식).
         /**
@@ -145,7 +145,7 @@ namespace sw
         /** @brief 표정 @p expression 의 입력 번호입니다. 이 입력이 내지 않는 표정이면 비어 있습니다(해시 조회 — 번호는 `getGeneration` 이 같은 동안 유효하다). */
         [[nodiscard]] optional<uint32> findInputIndex( const hashed_string& expression ) const;
         /** @brief 입력 @p index(`findInputIndex`)의 지금 값(보통 0..1)입니다. 받은 프레임이 없으면(`hasFrame`) 0 입니다. */
-        float32 getInputValue( uint32 index ) const { return _expressions[index]._value; }
+        float32 getInputValue( uint32 index ) const { return _listExpression[index]._value; }
         /** @brief `initialize` 를 다시 부를 때마다 오르는 번호입니다. 입력 번호를 캐시한 쪽이 견줘 다시 짓는다. */
         uint32 getGeneration() const { return _generation; }
 
@@ -153,13 +153,13 @@ namespace sw
         struct ExpressionInput
         {
             hashed_string   _expression{};
-            vector<uint32>  _channelIndices{};
-            vector<float32> _scales{};
+            vector<uint32>  _listChannelIndex{};
+            vector<float32> _listScale{};
             float32         _value{ 0.0f };
         };
 
-        vector<ExpressionInput>              _expressions;
-        unordered_map<hashed_string, uint32> _expressionIndexMap; ///< 표정 이름 → `_expressions` 번호
+        vector<ExpressionInput>              _listExpression;
+        unordered_map<hashed_string, uint32> _mapExpressionIndex; ///< 표정 이름 → `_listExpression` 번호
         uint32                               _channelCount;
         uint32                               _generation;
         uint8                                _bHasFrame : 1;

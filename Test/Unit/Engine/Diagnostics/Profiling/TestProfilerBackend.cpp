@@ -19,18 +19,18 @@ using namespace sw;
 SW_TEST_CASE( ProfilerBackendTest, NameArenaInternsAllOrNothing )
 {
     ProfileNameArena<16> arena;
-    const utf8* const fits[] = { "Zone", "Fn", nullptr };
-    const utf8*       outArray[3]{};
-    SW_REQUIRE_TRUE( arena.internAll( fits, outArray ) );
-    SW_EXPECT_TRUE( outArray[0] != nullptr && outArray[1] != nullptr && outArray[2] != nullptr );
-    SW_EXPECT_TRUE_MSG( outArray[2] != nullptr && outArray[2][0] == '\0', "nullptr text is stored as an empty string" );
+    const utf8* const arrFit[] = { "Zone", "Fn", nullptr };
+    const utf8*       arrOut[3]{};
+    SW_REQUIRE_TRUE( arena.internAll( arrFit, arrOut ) );
+    SW_EXPECT_TRUE( arrOut[0] != nullptr && arrOut[1] != nullptr && arrOut[2] != nullptr );
+    SW_EXPECT_TRUE_MSG( arrOut[2] != nullptr && arrOut[2][0] == '\0', "nullptr text is stored as an empty string" );
     const uint32 usedBytes = arena.getUsedBytes();
 
-    const utf8* const tooLongArray[] = { "Zone", "NewFunction", "File.cpp" };
-    const utf8*       rejectedArray[3]{};
-    SW_EXPECT_FALSE( arena.internAll( tooLongArray, rejectedArray ) );
+    const utf8* const arrTooLong[] = { "Zone", "NewFunction", "File.cpp" };
+    const utf8*       arrRejected[3]{};
+    SW_EXPECT_FALSE( arena.internAll( arrTooLong, arrRejected ) );
     SW_EXPECT_EQUAL( usedBytes, arena.getUsedBytes() );
-    SW_EXPECT_TRUE( arena.intern( "Fn" ) == outArray[1] );
+    SW_EXPECT_TRUE( arena.intern( "Fn" ) == arrOut[1] );
 }
 
 #if SW_PROFILER_BACKEND_COMPILED

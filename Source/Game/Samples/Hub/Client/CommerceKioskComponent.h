@@ -49,7 +49,7 @@ namespace sw
         /** @brief `_demoName` 오브젝트의 시연 컴포넌트입니다. 없으면 nullptr 입니다. */
         [[nodiscard]] CommerceDemoComponent* findDemo() const;
         void                                 handleUsed( const GameObject& user );
-        void                                 populateRows( vector<PanelRow>& outRows );
+        void                                 populateRows( vector<PanelRow>& outListRow );
         void                                 handleRow( int32 row );
 
     private:

@@ -80,7 +80,7 @@ namespace sw
         };
 
         // shortcut: 흐름 선(강)은 힘장 하나로 못 싣는다, 강물을 타는 이펙트가 필요하면 선분마다 상자 힘장으로
-        constexpr EnumArray<ZoneFieldDirection, ZoneFieldDirectionRow> kZoneFieldDirectionRows = EnumArray<ZoneFieldDirection, ZoneFieldDirectionRow>::makeKeyed( {
+        constexpr EnumArray<ZoneFieldDirection, ZoneFieldDirectionRow> kArrZoneFieldDirectionRow = EnumArray<ZoneFieldDirection, ZoneFieldDirectionRow>::makeKeyed( {
             { ZoneFieldDirection::Uniform, { &ZoneFieldDirectionOps::getAxisDirection, SW_VFX_FIELD_DIRECTION_UNIFORM, true, true }},
             {ZoneFieldDirection::ToCenter,     { &ZoneFieldDirectionOps::getInward, SW_VFX_FIELD_DIRECTION_TO_CENTER, true, false }},
             {   ZoneFieldDirection::Swirl,          { &ZoneFieldDirectionOps::getSwirl, SW_VFX_FIELD_DIRECTION_SWIRL, true, false }},
@@ -122,13 +122,13 @@ namespace sw
         public:
             const utf8*       getTypeName() const override { return "Action"; }
             GameplayAuthority getAuthority() const override { return GameplayAuthority::Server; } // 이펙트 · 피해 · 스킬 · 즉사 · 규칙 신호는 게임 상태다 — 서버가 걸고 복제로 보낸다(클라이언트가 따로 걸면 두 번 걸린다)
-            void              collectParamInfo( vector<ZoneParamInfo>& outInfos ) const override
+            void              collectParamInfo( vector<ZoneParamInfo>& outListInfo ) const override
             {
-                outInfos.resize( SlotCount );
-                outInfos[On]       = ZoneParamInfo::makeEnum( "on", ZoneActionEvent::Enter );
-                outInfos[Interval] = ZoneParamInfo{ "interval", ZoneParamType::Number, "0" };
-                outInfos[Delay]    = ZoneParamInfo{ "delay", ZoneParamType::Number, "0" };
-                outInfos[Do]       = ZoneParamInfo{ "do", ZoneParamType::Actions, "" };
+                outListInfo.resize( SlotCount );
+                outListInfo[On]       = ZoneParamInfo::makeEnum( "on", ZoneActionEvent::Enter );
+                outListInfo[Interval] = ZoneParamInfo{ "interval", ZoneParamType::Number, "0" };
+                outListInfo[Delay]    = ZoneParamInfo{ "delay", ZoneParamType::Number, "0" };
+                outListInfo[Do]       = ZoneParamInfo{ "do", ZoneParamType::Actions, "" };
             }
             bool supportsActionParams() const override { return true; }
             bool supportsCaseList() const override { return true; }
@@ -223,18 +223,18 @@ namespace sw
         public:
             const utf8*       getTypeName() const override { return "PhysicsField"; }
             GameplayAuthority getAuthority() const override { return GameplayAuthority::Local; } // 이동 시뮬레이션이다 — 바디를 모는 월드마다 같은 힘을 받는다(언리얼 `APhysicsVolume` 은 서버와 조종 클라이언트의 이동 컴포넌트가 함께 읽는다)
-            void              collectParamInfo( vector<ZoneParamInfo>& outInfos ) const override
+            void              collectParamInfo( vector<ZoneParamInfo>& outListInfo ) const override
             {
-                outInfos.resize( SlotCount );
-                outInfos[Direction]    = ZoneParamInfo::makeEnum( "direction", ZoneFieldDirection::Uniform );
-                outInfos[Axis]         = ZoneParamInfo{ "axis", ZoneParamType::Vector, "0,0,0" };
-                outInfos[Strength]     = ZoneParamInfo{ "strength", ZoneParamType::Number, "0" };
-                outInfos[FlowSpeed]    = ZoneParamInfo{ "flowSpeed", ZoneParamType::Number, "0" };
-                outInfos[GravityScale] = ZoneParamInfo{ "gravityScale", ZoneParamType::Number, "1" };
-                outInfos[Drag]         = ZoneParamInfo{ "drag", ZoneParamType::Number, "0" };
-                outInfos[FluidDensity] = ZoneParamInfo{ "fluidDensity", ZoneParamType::Number, "0" };
-                outInfos[Friction]     = ZoneParamInfo{ "friction", ZoneParamType::Number, "1" };
-                outInfos[Up]           = ZoneParamInfo::makeEnum( "up", ZoneGravityUp::Scene );
+                outListInfo.resize( SlotCount );
+                outListInfo[Direction]    = ZoneParamInfo::makeEnum( "direction", ZoneFieldDirection::Uniform );
+                outListInfo[Axis]         = ZoneParamInfo{ "axis", ZoneParamType::Vector, "0,0,0" };
+                outListInfo[Strength]     = ZoneParamInfo{ "strength", ZoneParamType::Number, "0" };
+                outListInfo[FlowSpeed]    = ZoneParamInfo{ "flowSpeed", ZoneParamType::Number, "0" };
+                outListInfo[GravityScale] = ZoneParamInfo{ "gravityScale", ZoneParamType::Number, "1" };
+                outListInfo[Drag]         = ZoneParamInfo{ "drag", ZoneParamType::Number, "0" };
+                outListInfo[FluidDensity] = ZoneParamInfo{ "fluidDensity", ZoneParamType::Number, "0" };
+                outListInfo[Friction]     = ZoneParamInfo{ "friction", ZoneParamType::Number, "1" };
+                outListInfo[Up]           = ZoneParamInfo::makeEnum( "up", ZoneGravityUp::Scene );
             }
             void onStay( ZoneEventContext& context, float32 /*deltaTime*/ ) const override
             {
@@ -259,9 +259,9 @@ namespace sw
                     pBody->applyPhysicsField( field );
             }
 
-            void appendForceField( const ZoneCompiledBehavior& module, const shadermath::VFXForceField& volume, vector<shadermath::VFXForceField>& outForces ) const override
+            void appendForceField( const ZoneCompiledBehavior& module, const shadermath::VFXForceField& volume, vector<shadermath::VFXForceField>& outListForce ) const override
             {
-                const ZoneFieldDirectionRow& row = kZoneFieldDirectionRows[module.getEnum<ZoneFieldDirection>( Direction )];
+                const ZoneFieldDirectionRow& row = kArrZoneFieldDirectionRow[module.getEnum<ZoneFieldDirection>( Direction )];
                 if ( row._bForceField == false )
                     return;
                 shadermath::VFXForceField field = volume;
@@ -270,8 +270,8 @@ namespace sw
                     field._axis = computeAxisDirection( module );
 
                 // 세기 식은 깊이 0 · 0.5 · 1 에서 읽어 표본으로 싣는다. 조건이 거짓인 깊이는 0 이다.
-                float32 strengths[kFieldSampleCount]{};
-                float32 flows[kFieldSampleCount]{};
+                float32 arrStrength[kFieldSampleCount]{};
+                float32 arrFlow[kFieldSampleCount]{};
                 field._gravityScale = 1.0f;
                 field._drag         = 0.0f;
                 for ( uint32 i = 0; i < kFieldSampleCount; ++i )
@@ -287,21 +287,21 @@ namespace sw
                     context.set<ZoneSampleContextKey>( &sample );
                     if ( module._condition.evaluate( context ) == false )
                         continue;
-                    strengths[i] = module.evaluateNumber( Strength, context );
-                    flows[i]     = module.evaluateNumber( FlowSpeed, context );
+                    arrStrength[i] = module.evaluateNumber( Strength, context );
+                    arrFlow[i]     = module.evaluateNumber( FlowSpeed, context );
                     if ( i == kFieldSampleCount / 2 )
                     {
                         field._gravityScale = module.evaluateNumber( GravityScale, context );
                         field._drag         = MathUtil::max( 0.0f, module.evaluateNumber( Drag, context ) );
                     }
                 }
-                field._strength = float3{ strengths[0], strengths[1], strengths[2] };
-                field._flow     = float3{ flows[0], flows[1], flows[2] };
+                field._strength = float3{ arrStrength[0], arrStrength[1], arrStrength[2] };
+                field._flow     = float3{ arrFlow[0], arrFlow[1], arrFlow[2] };
 
-                const bool bPushes        = strengths[0] != 0.0f || strengths[1] != 0.0f || strengths[2] != 0.0f;
+                const bool bPushes        = arrStrength[0] != 0.0f || arrStrength[1] != 0.0f || arrStrength[2] != 0.0f;
                 const bool bChangesMotion = field._drag > 0.0f || field._gravityScale != 1.0f;
                 if ( bPushes || bChangesMotion )
-                    outForces.push_back( field );
+                    outListForce.push_back( field );
             }
 
         private:
@@ -330,7 +330,7 @@ namespace sw
                 toCenter._y                           = 0.0f;
                 const float32                distance = toCenter.getLength();
                 const float3                 inward   = distance > kMinDistance ? toCenter * ( 1.0f / distance ) : float3{};
-                const ZoneFieldDirectionRow& row      = kZoneFieldDirectionRows[module.getEnum<ZoneFieldDirection>( Direction )];
+                const ZoneFieldDirectionRow& row      = kArrZoneFieldDirectionRow[module.getEnum<ZoneFieldDirection>( Direction )];
                 return row._pComputeDirection( computeAxisDirection( module ), inward, sample._flowDirection );
             }
 
@@ -352,11 +352,11 @@ namespace sw
         public:
             const utf8*       getTypeName() const override { return "NeedsEnvironment"; }
             GameplayAuthority getAuthority() const override { return GameplayAuthority::Server; } // 몸 상태는 게임 상태다
-            void              collectParamInfo( vector<ZoneParamInfo>& outInfos ) const override
+            void              collectParamInfo( vector<ZoneParamInfo>& outListInfo ) const override
             {
-                outInfos.resize( SlotCount );
-                outInfos[Key]   = ZoneParamInfo{ "key", ZoneParamType::Text, nullptr };
-                outInfos[Value] = ZoneParamInfo{ "value", ZoneParamType::Number, "1" };
+                outListInfo.resize( SlotCount );
+                outListInfo[Key]   = ZoneParamInfo{ "key", ZoneParamType::Text, nullptr };
+                outListInfo[Value] = ZoneParamInfo{ "value", ZoneParamType::Number, "1" };
             }
 
             // shortcut: 같은 입력의 지역 둘에서 하나를 나가면 한 프레임 0 이 된다(남은 지역이 다음 프레임에 다시 쓴다). 그 한 프레임이 문제면 출처별 합산으로 바꾼다.
@@ -394,11 +394,11 @@ namespace sw
         public:
             const utf8*       getTypeName() const override { return "Blackboard"; }
             GameplayAuthority getAuthority() const override { return GameplayAuthority::Server; } // AI 판단은 서버가 돈다(클라이언트에는 AI 가 돌지 않는다)
-            void              collectParamInfo( vector<ZoneParamInfo>& outInfos ) const override
+            void              collectParamInfo( vector<ZoneParamInfo>& outListInfo ) const override
             {
-                outInfos.resize( SlotCount );
-                outInfos[Key]   = ZoneParamInfo{ "key", ZoneParamType::Text, nullptr };
-                outInfos[Value] = ZoneParamInfo{ "value", ZoneParamType::Number, "1" };
+                outListInfo.resize( SlotCount );
+                outListInfo[Key]   = ZoneParamInfo{ "key", ZoneParamType::Text, nullptr };
+                outListInfo[Value] = ZoneParamInfo{ "value", ZoneParamType::Number, "1" };
             }
 
             void onStay( ZoneEventContext& context, float32 /*deltaTime*/ ) const override
@@ -450,13 +450,13 @@ namespace sw
         public:
             const utf8*       getTypeName() const override { return "NavArea"; }
             GameplayAuthority getAuthority() const override { return GameplayAuthority::Server; } // 길 찾기는 서버의 AI 가 쓴다
-            void              collectParamInfo( vector<ZoneParamInfo>& outInfos ) const override
+            void              collectParamInfo( vector<ZoneParamInfo>& outListInfo ) const override
             {
-                outInfos.resize( SlotCount );
-                outInfos[Area]    = ZoneParamInfo{ "area", ZoneParamType::Text, nullptr };
-                outInfos[Agents]  = ZoneParamInfo{ "agents", ZoneParamType::Text, "" };
-                outInfos[Cost]    = ZoneParamInfo{ "cost", ZoneParamType::Number, "1" };
-                outInfos[Blocked] = ZoneParamInfo{ "blocked", ZoneParamType::Number, "0" };
+                outListInfo.resize( SlotCount );
+                outListInfo[Area]    = ZoneParamInfo{ "area", ZoneParamType::Text, nullptr };
+                outListInfo[Agents]  = ZoneParamInfo{ "agents", ZoneParamType::Text, "" };
+                outListInfo[Cost]    = ZoneParamInfo{ "cost", ZoneParamType::Number, "1" };
+                outListInfo[Blocked] = ZoneParamInfo{ "blocked", ZoneParamType::Number, "0" };
             }
             bool validateModule( const ZoneCompiledBehavior& module, string_view sourceName ) const override
             {
@@ -506,11 +506,11 @@ namespace sw
         public:
             const utf8*       getTypeName() const override { return "SurfaceChannel"; }
             GameplayAuthority getAuthority() const override { return GameplayAuthority::Local; } // 젖음 · 진흙은 겉모습이다 — 월드마다 제 화면에 그린다(복제하지 않는다)
-            void              collectParamInfo( vector<ZoneParamInfo>& outInfos ) const override
+            void              collectParamInfo( vector<ZoneParamInfo>& outListInfo ) const override
             {
-                outInfos.resize( SlotCount );
-                outInfos[Channel] = ZoneParamInfo{ "channel", ZoneParamType::Text, nullptr };
-                outInfos[Rate]    = ZoneParamInfo{ "rate", ZoneParamType::Number, nullptr };
+                outListInfo.resize( SlotCount );
+                outListInfo[Channel] = ZoneParamInfo{ "channel", ZoneParamType::Text, nullptr };
+                outListInfo[Rate]    = ZoneParamInfo{ "rate", ZoneParamType::Number, nullptr };
             }
 
             void onStay( ZoneEventContext& context, float32 deltaTime ) const override
@@ -552,19 +552,19 @@ namespace sw
         public:
             const utf8*       getTypeName() const override { return "SurfaceStamp"; }
             GameplayAuthority getAuthority() const override { return GameplayAuthority::Local; } // 보이는 것만 고친다(충돌 · 내비 아님) — 월드마다 제 화면에 찍는다
-            void              collectParamInfo( vector<ZoneParamInfo>& outInfos ) const override
+            void              collectParamInfo( vector<ZoneParamInfo>& outListInfo ) const override
             {
-                outInfos.resize( SlotCount );
-                outInfos[Shape]     = ZoneParamInfo::makeEnum( "shape", SurfaceStampShape::Print );
-                outInfos[Size]      = ZoneParamInfo{ "size", ZoneParamType::Vector, nullptr };
-                outInfos[Depth]     = ZoneParamInfo{ "depth", ZoneParamType::Number, nullptr };
-                outInfos[RimHeight] = ZoneParamInfo{ "rimHeight", ZoneParamType::Number, "0" };
-                outInfos[RimWidth]  = ZoneParamInfo{ "rimWidth", ZoneParamType::Number, "0" };
-                outInfos[FillSpeed] = ZoneParamInfo{ "fillSpeed", ZoneParamType::Number, nullptr };
-                outInfos[SpinSpeed] = ZoneParamInfo{ "spinSpeed", ZoneParamType::Number, "0" };
-                outInfos[ArmCount]  = ZoneParamInfo{ "armCount", ZoneParamType::Number, "0" };
-                outInfos[At]        = ZoneParamInfo::makeEnum( "at", ZoneStampAnchor::Target );
-                outInfos[Interval]  = ZoneParamInfo{ "interval", ZoneParamType::Number, "0" };
+                outListInfo.resize( SlotCount );
+                outListInfo[Shape]     = ZoneParamInfo::makeEnum( "shape", SurfaceStampShape::Print );
+                outListInfo[Size]      = ZoneParamInfo{ "size", ZoneParamType::Vector, nullptr };
+                outListInfo[Depth]     = ZoneParamInfo{ "depth", ZoneParamType::Number, nullptr };
+                outListInfo[RimHeight] = ZoneParamInfo{ "rimHeight", ZoneParamType::Number, "0" };
+                outListInfo[RimWidth]  = ZoneParamInfo{ "rimWidth", ZoneParamType::Number, "0" };
+                outListInfo[FillSpeed] = ZoneParamInfo{ "fillSpeed", ZoneParamType::Number, nullptr };
+                outListInfo[SpinSpeed] = ZoneParamInfo{ "spinSpeed", ZoneParamType::Number, "0" };
+                outListInfo[ArmCount]  = ZoneParamInfo{ "armCount", ZoneParamType::Number, "0" };
+                outListInfo[At]        = ZoneParamInfo::makeEnum( "at", ZoneStampAnchor::Target );
+                outListInfo[Interval]  = ZoneParamInfo{ "interval", ZoneParamType::Number, "0" };
             }
             bool validateModule( const ZoneCompiledBehavior& module, string_view sourceName ) const override
             {

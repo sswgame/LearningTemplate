@@ -364,8 +364,8 @@ namespace sw
         // 앞 게임의 되찾지 못한 스냅숏도 함께 버린다 — 남기면 다음 리로드가 새 게임에 앞 게임의 상태를 얹고, 앞 실패가 건 씬 저장 막기가 새 게임에도 남는다.
         if ( IModuleStateTable* const pStateStore = engine::findSubsystem<IModuleStateTable>() )
         {
-            vector<uint8> discardedList;
-            (void)pStateStore->take( kGameStateKey, discardedList ); // 맡긴 것이 없으면 버릴 것도 없다
+            vector<uint8> listDiscarded;
+            (void)pStateStore->take( kGameStateKey, listDiscarded ); // 맡긴 것이 없으면 버릴 것도 없다
         }
         sceneManager.setSaveBlockReason( {} );
         // 기동처럼 월드를 플레이 전으로 두고 새 게임을 세운다 — 다음 `beginFrame` 이 켠다. 켜 둔 채면 게임이 세우는 오브젝트가 하나씩 플레이를 시작해
@@ -415,18 +415,18 @@ namespace sw
             return;
         // 복원할 것이 없으면(상태 직렬화가 없는 게임, 스냅샷이 비었다) 막을 이유도 없다. 상태 직렬화가 없는 게임이면 칸에서 꺼내지 않는다(다음 리로드까지 남는다).
         IModuleStateTable* const pStateStore = engine::findSubsystem<IModuleStateTable>();
-        vector<uint8>            savedStates;
+        vector<uint8>            listSavedState;
         const bool               bHasSavedState = _gameAPI.deserializeState != nullptr && pStateStore != nullptr &&
-                                                  pStateStore->take( kGameStateKey, savedStates ) && savedStates.empty() == false;
+                                                  pStateStore->take( kGameStateKey, listSavedState ) && listSavedState.empty() == false;
         if ( bHasSavedState )
         {
-            if ( _gameAPI.deserializeState( _game, savedStates.data(), static_cast<uint32>( savedStates.size() ) ) == false )
+            if ( _gameAPI.deserializeState( _game, listSavedState.data(), static_cast<uint32>( listSavedState.size() ) ) == false )
             {
                 SW_LOG_ERROR_ID( "GameHostLoop.FailedRestoreGameState", "Failed to restore game state — keeping saved state for subsequent reload." );
-                pStateStore->store( kGameStateKey, std::move( savedStates ) ); // 꺼내며 비운 칸을 되돌린다 — 저장 막기도 그대로 둔다
+                pStateStore->store( kGameStateKey, std::move( listSavedState ) ); // 꺼내며 비운 칸을 되돌린다 — 저장 막기도 그대로 둔다
                 return;
             }
-            SW_LOG_INFO_ID( "GameHostLoop.GameObjectStateRestored", "Scene object state restored from %# bytes.", savedStates.size() );
+            SW_LOG_INFO_ID( "GameHostLoop.GameObjectStateRestored", "Scene object state restored from %# bytes.", listSavedState.size() );
         }
         if ( SceneSubsystem* const pScenes = GameHostLoopInternal::findSceneSubsystem() )
             pScenes->setSaveBlockReason( {} );

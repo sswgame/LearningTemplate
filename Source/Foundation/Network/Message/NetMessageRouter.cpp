@@ -30,20 +30,20 @@ namespace sw
     } // namespace
 
     NetMessageRouter::NetMessageRouter()
-        : _handlers{}
-        , _newHandlers{}
+        : _listHandler{}
+        , _listNewHandler{}
         , _handlerVisitDepth{ 0 }
-        , _types{}
-        , _pollCounts{}
+        , _arrType{}
+        , _listPollCount{}
         , _limitedTypeCount{ 0 }
         , _typeStats{}
         , _inbound{}
         , _malformedCount{}
         , _unclaimedNotificationCount{ 0 }
-        , _peerWireVersionMap{}
-        , _presenceCountMap{}
-        , _rejectedConnections{}
-        , _heldByConnections{}
+        , _mapPeerWireVersion{}
+        , _mapPresenceCount{}
+        , _listRejectedConnection{}
+        , _listHeldByConnection{}
         , _pClock{ &MonotonicClock::now }
         , _sessionSerial{ 0 }
         , _worldClock{}
@@ -105,21 +105,21 @@ namespace sw
                 SW_LOG_ERROR_ID( "Net.RouterTypeReserved", "NetMessageRouter: message type 0x%02x belongs to the router - the new handler is refused", type );
                 return Subscription{};
             }
-            const bool bClaimed = ( ( typeMask >> offset ) & 1u ) != 0 && type < kTypeCount && _types[type]._pHandler != nullptr;
+            const bool bClaimed = ( ( typeMask >> offset ) & 1u ) != 0 && type < kTypeCount && _arrType[type]._pHandler != nullptr;
             if ( bClaimed )
             {
                 SW_LOG_ERROR_ID( "Net.RouterTypeClaimed", "NetMessageRouter: message type 0x%02x is already claimed - the new handler is refused (give it its own range or a disjoint type mask)", type );
                 return Subscription{};
             }
-            const bool bNotificationClaimed = ( ( notifiedMask >> offset ) & 1u ) != 0 && type < kTypeCount && _types[type]._pNotificationHandler != nullptr;
+            const bool bNotificationClaimed = ( ( notifiedMask >> offset ) & 1u ) != 0 && type < kTypeCount && _arrType[type]._pNotificationHandler != nullptr;
             if ( bNotificationClaimed )
             {
                 SW_LOG_ERROR_ID( "Net.RouterNotificationTypeClaimed", "NetMessageRouter: delivery notices of message type 0x%02x are already claimed - the new handler is refused", type );
                 return Subscription{};
             }
         }
-        _handlers.push_back( pHandler );
-        _newHandlers.push_back( pHandler );
+        _listHandler.push_back( pHandler );
+        _listNewHandler.push_back( pHandler );
         rebuildTypeTable();
         _bWireVersionsChanged = SW_TRUE;
         return _subscriptions.issue( pHandler );
@@ -129,17 +129,17 @@ namespace sw
     {
         _subscriptions.detachAll();
         if ( _handlerVisitDepth > 0 )
-            std::fill( _handlers.begin(), _handlers.end(), nullptr ); // 도는 중인 `forEachHandler` 가 칸 수를 들고 있다
+            std::fill( _listHandler.begin(), _listHandler.end(), nullptr ); // 도는 중인 `forEachHandler` 가 칸 수를 들고 있다
         else
-            _handlers.clear();
-        _newHandlers.clear();
+            _listHandler.clear();
+        _listNewHandler.clear();
         rebuildTypeTable();
-        _peerWireVersionMap.clear();
-        _presenceCountMap.clear();
-        _rejectedConnections.clear();
-        for ( vector<HeldMessage>& heldList : _heldByConnections )
+        _mapPeerWireVersion.clear();
+        _mapPresenceCount.clear();
+        _listRejectedConnection.clear();
+        for ( vector<HeldMessage>& listHeld : _listHeldByConnection )
         {
-            heldList.clear(); // 바깥 줄은 두어 다시 주는 반복의 번호가 그대로 맞는다
+            listHeld.clear(); // 바깥 줄은 두어 다시 주는 반복의 번호가 그대로 맞는다
         }
         ++_sessionSerial;
         _worldSceneID         = 0;
@@ -156,14 +156,14 @@ namespace sw
         // 주소로만 찾는다 — 역참조하지 않는다. 도는 중이면 칸만 비운다(`forEachHandler`).
         if ( _handlerVisitDepth > 0 )
         {
-            if ( const optional<size_t> index = VectorUtil::findIndex( _handlers, pHandler ) )
-                _handlers[*index] = nullptr;
+            if ( const optional<size_t> index = VectorUtil::findIndex( _listHandler, pHandler ) )
+                _listHandler[*index] = nullptr;
         }
         else
         {
-            VectorUtil::removeSingle( _handlers, pHandler );
+            VectorUtil::removeSingle( _listHandler, pHandler );
         }
-        VectorUtil::removeSingle( _newHandlers, pHandler );
+        VectorUtil::removeSingle( _listNewHandler, pHandler );
         rebuildTypeTable();
     }
 
@@ -171,21 +171,21 @@ namespace sw
     void NetMessageRouter::forEachHandler( Visitor&& visit )
     {
         ++_handlerVisitDepth;
-        const size_t handlerCount = _handlers.size(); // 순회 중 단 처리기는 다음 차례부터
+        const size_t handlerCount = _listHandler.size(); // 순회 중 단 처리기는 다음 차례부터
         for ( size_t handlerIndex = 0; handlerIndex < handlerCount; ++handlerIndex )
         {
-            INetMessageHandler* const pHandler = _handlers[handlerIndex]; // 처리기가 처리기를 달면 벡터가 다시 할당된다 — 칸 참조를 들고 부르지 않는다
+            INetMessageHandler* const pHandler = _listHandler[handlerIndex]; // 처리기가 처리기를 달면 벡터가 다시 할당된다 — 칸 참조를 들고 부르지 않는다
             if ( pHandler != nullptr )
                 visit( *pHandler );
         }
         if ( --_handlerVisitDepth == 0 )
-            VectorUtil::removeValue( _handlers, nullptr );
+            VectorUtil::removeValue( _listHandler, nullptr );
     }
 
     template <typename Visitor>
     void NetMessageRouter::forEachHandler( Visitor&& visit ) const
     {
-        for ( INetMessageHandler* const pHandler : _handlers )
+        for ( INetMessageHandler* const pHandler : _listHandler )
         {
             if ( pHandler != nullptr ) // 도는 중에 풀린 칸(위의 알리는 순회)
                 visit( *pHandler );
@@ -206,22 +206,22 @@ namespace sw
 
     void NetMessageRouter::sendWireVersions( INetPeers& peers, int32 connectionID )
     {
-        vector<PeerWireVersion> ownList;
-        std::as_const( *this ).forEachHandler( [&ownList]( const INetMessageHandler& handler )
+        vector<PeerWireVersion> listOwn;
+        std::as_const( *this ).forEachHandler( [&listOwn]( const INetMessageHandler& handler )
         {
             const uint32 wireVersion = handler.getWireVersion();
             const uint8  rangeBase   = handler.getMessageRangeBase();
-            const bool   bListed     = ContainerUtil::containsIf( ownList, [rangeBase]( const PeerWireVersion& entry )
+            const bool   bListed     = ContainerUtil::containsIf( listOwn, [rangeBase]( const PeerWireVersion& entry )
             { return entry._rangeBase == rangeBase; } );
             if ( wireVersion != INetMessageHandler::kNoMessageTable && bListed == false )
-                ownList.push_back( PeerWireVersion{ wireVersion, rangeBase } );
+                listOwn.push_back( PeerWireVersion{ wireVersion, rangeBase } );
         } );
-        if ( ownList.empty() )
+        if ( listOwn.empty() )
             return;
         NetMessageWriter messageWriter;
         BitWriter&       writer = messageWriter.begin( NetMessageRange::kRouterWireVersionType );
-        writer.writeVarUint( ownList.size() );
-        for ( const PeerWireVersion& entry : ownList )
+        writer.writeVarUint( listOwn.size() );
+        for ( const PeerWireVersion& entry : listOwn )
         {
             writer.writeBits( entry._rangeBase, 8 );
             writer.writeUint32( entry._wireVersion );
@@ -235,20 +235,20 @@ namespace sw
         constexpr uint64        kMaxRangeCount = static_cast<uint64>( kTypeCount / NetMessageRange::kSize );
         BitReader               body( pData + 1, size - 1 );
         const uint64            count = body.readVarUint();
-        vector<PeerWireVersion> peerList;
+        vector<PeerWireVersion> listPeer;
         for ( uint64 index = 0; body.hasFailed() == false && index < count && count <= kMaxRangeCount; ++index )
         {
             PeerWireVersion entry;
             entry._rangeBase   = static_cast<uint8>( body.readBits( 8 ) );
             entry._wireVersion = body.readUint32();
-            peerList.push_back( entry );
+            listPeer.push_back( entry );
         }
         if ( body.hasFailed() || count > kMaxRangeCount )
         {
             rejectMalformed( peers, connectionID, pData[0] );
             return;
         }
-        _peerWireVersionMap[connectionID] = std::move( peerList );
+        _mapPeerWireVersion[connectionID] = std::move( listPeer );
         (void)disconnectOnWireVersionMismatch( peers, connectionID );
     }
 
@@ -292,9 +292,9 @@ namespace sw
     {
         SW_ASSERT( peers.isServer() ); // 세대는 서버가 정한다 — 클라이언트는 받기만 한다
         ++_worldLinkSerial;
-        vector<int32> connections;
-        peers.collectInWorld( connections );
-        for ( const int32 connectionID : connections )
+        vector<int32> listConnection;
+        peers.collectInWorld( listConnection );
+        for ( const int32 connectionID : listConnection )
         {
             removeFromWorld( peers, connectionID ); // 앞 월드다 — 클라이언트가 새 월드에 들어오면 다시 알린다
         }
@@ -329,17 +329,17 @@ namespace sw
 
     void NetMessageRouter::announceEnteredPeers( INetPeers& peers )
     {
-        if ( _newHandlers.empty() )
+        if ( _listNewHandler.empty() )
             return;
-        vector<INetMessageHandler*> handlers;
-        handlers.swap( _newHandlers );
-        vector<int32> connections;
-        peers.collectInWorld( connections );
-        for ( INetMessageHandler* pHandler : handlers )
+        vector<INetMessageHandler*> listHandler;
+        listHandler.swap( _listNewHandler );
+        vector<int32> listConnection;
+        peers.collectInWorld( listConnection );
+        for ( INetMessageHandler* pHandler : listHandler )
         {
-            for ( const int32 connectionID : connections )
+            for ( const int32 connectionID : listConnection )
             {
-                if ( VectorUtil::contains( _handlers, pHandler ) ) // 앞 처리기가 알림 안에서 구독을 풀 수 있다
+                if ( VectorUtil::contains( _listHandler, pHandler ) ) // 앞 처리기가 알림 안에서 구독을 풀 수 있다
                     pHandler->onPeerEnteredWorld( connectionID );
             }
         }
@@ -377,7 +377,7 @@ namespace sw
             rejectMalformed( peers, connectionID, pData[0] );
             return;
         }
-        PresenceCount&             presence = _presenceCountMap[connectionID];
+        PresenceCount&             presence = _mapPresenceCount[connectionID];
         const MonotonicNanoseconds now      = _pClock();
         if ( now - presence._windowStart >= kPresenceSpan )
             presence = PresenceCount{ now, 0 };
@@ -428,7 +428,7 @@ namespace sw
         _malformedCount.add();
         SW_LOG_WARNING_ONCE_ID( "Net.RouterMessageMalformed", "NetMessageRouter: connection %# sent a broken router message of type 0x%02x - disconnecting it", connectionID, static_cast<int32>( type ) );
         peers.disconnect( connectionID, NetLinger::none() );
-        _rejectedConnections.push_back( connectionID );
+        _listRejectedConnection.push_back( connectionID );
     }
 
     void NetMessageRouter::advanceWorldClock( INetPeers& peers, GameSeconds frameTime )
@@ -475,9 +475,9 @@ namespace sw
 
     bool NetMessageRouter::isBlockedByHeld( int32 connectionID, uint8 rangeBase, uint64 key ) const
     {
-        if ( connectionID < 0 || static_cast<size_t>( connectionID ) >= _heldByConnections.size() )
+        if ( connectionID < 0 || static_cast<size_t>( connectionID ) >= _listHeldByConnection.size() )
             return false;
-        for ( const HeldMessage& held : _heldByConnections[static_cast<size_t>( connectionID )] )
+        for ( const HeldMessage& held : _listHeldByConnection[static_cast<size_t>( connectionID )] )
         {
             const bool bHoldsKey = held._reason == HoldReason::MissingHandler || held._key == key;
             if ( held._rangeBase == rangeBase && bHoldsKey )
@@ -488,9 +488,9 @@ namespace sw
 
     bool NetMessageRouter::isBlockedByMissingHandler( int32 connectionID, uint8 rangeBase ) const
     {
-        if ( connectionID < 0 || static_cast<size_t>( connectionID ) >= _heldByConnections.size() )
+        if ( connectionID < 0 || static_cast<size_t>( connectionID ) >= _listHeldByConnection.size() )
             return false;
-        for ( const HeldMessage& held : _heldByConnections[static_cast<size_t>( connectionID )] )
+        for ( const HeldMessage& held : _listHeldByConnection[static_cast<size_t>( connectionID )] )
         {
             if ( held._rangeBase == rangeBase && held._reason == HoldReason::MissingHandler )
                 return true;
@@ -502,9 +502,9 @@ namespace sw
     {
         SW_ASSERT( message._connectionID >= 0 ); // 부르는 쪽이 거른다(처리기 없는 보류는 `deliverOrHold`, 나머지는 `dispatch` 가 음수를 Malformed 로)
         const size_t connectionIndex = static_cast<size_t>( message._connectionID );
-        if ( connectionIndex >= _heldByConnections.size() )
-            _heldByConnections.resize( connectionIndex + 1 );
-        vector<HeldMessage>& heldList = _heldByConnections[connectionIndex];
+        if ( connectionIndex >= _listHeldByConnection.size() )
+            _listHeldByConnection.resize( connectionIndex + 1 );
+        vector<HeldMessage>& listHeld = _listHeldByConnection[connectionIndex];
         HeldMessage          held;
         held._buffer.assign( pData, static_cast<size_t>( message._size ) );
         held._key          = key;
@@ -514,14 +514,14 @@ namespace sw
         held._reason       = reason;
         held._rangeBase    = static_cast<uint8>( pData[0] - pData[0] % NetMessageRange::kSize );
         int32 heldBytes    = message._size;
-        for ( const HeldMessage& other : heldList )
+        for ( const HeldMessage& other : listHeld )
         {
             heldBytes += static_cast<int32>( other._buffer.size() );
         }
-        if ( static_cast<int32>( heldList.size() ) >= kMaxHeldMessages || heldBytes > kMaxHeldBytes )
+        if ( static_cast<int32>( listHeld.size() ) >= kMaxHeldMessages || heldBytes > kMaxHeldBytes )
             reportDeliveryFailed( peers, held, NetDeliveryFailure::Overflow );
         else
-            heldList.push_back( std::move( held ) );
+            listHeld.push_back( std::move( held ) );
     }
 
     void NetMessageRouter::reportDeliveryFailed( INetPeers& peers, const HeldMessage& held, NetDeliveryFailure reason )
@@ -565,7 +565,7 @@ namespace sw
     {
         const NetMessageContext   context{ pData, message._size, message._connectionID, message._channel, message._size > 0 ? pData[0] : uint8{ 0 } };
         const bool                bReliable = isReliable( message._channel );
-        INetMessageHandler* const pHandler  = message._size > 0 ? _types[pData[0]]._pHandler : nullptr;
+        INetMessageHandler* const pHandler  = message._size > 0 ? _arrType[pData[0]]._pHandler : nullptr;
         if ( pHandler == nullptr )
         {
             // 엔진 영역(부하 메시지 등)은 처리기 없이 버리는 종류가 있다. 비신뢰는 늦으면 쓸모가 없다.
@@ -610,27 +610,27 @@ namespace sw
     {
         // 연결마다 줄을 떼어 앞에서부터 다시 준다. 아직이면 새 시한 없이 다시 세워야 하므로 시한은 여기서 지킨다.
         // 떼어 낸 뒤의 연결 줄에는 이번에 다시 세운 앞 메시지만 있어, 앞지르기 검사가 연결 줄 하나만 본다(연결 수에 비례하지 않는다).
-        vector<HeldMessage>        retries;
+        vector<HeldMessage>        listRetry;
         const MonotonicNanoseconds now           = _pClock();
         const uint32               sessionSerial = _sessionSerial;
-        for ( size_t connectionIndex = 0; connectionIndex < _heldByConnections.size(); ++connectionIndex )
+        for ( size_t connectionIndex = 0; connectionIndex < _listHeldByConnection.size(); ++connectionIndex )
         {
-            if ( _heldByConnections[connectionIndex].empty() )
+            if ( _listHeldByConnection[connectionIndex].empty() )
                 continue;
-            retries.clear();
-            retries.swap( _heldByConnections[connectionIndex] );
-            retryConnectionHeldMessages( peers, role, now, connectionIndex, retries );
+            listRetry.clear();
+            listRetry.swap( _listHeldByConnection[connectionIndex] );
+            retryConnectionHeldMessages( peers, role, now, connectionIndex, listRetry );
             if ( _sessionSerial != sessionSerial )
                 return; // 처리기가 세션을 닫았다 — 닫기가 남은 연결의 줄도 비웠다
         }
     }
 
-    void NetMessageRouter::retryConnectionHeldMessages( INetPeers& peers, NetPeerRole role, MonotonicNanoseconds now, size_t connectionIndex, vector<HeldMessage>& retries )
+    void NetMessageRouter::retryConnectionHeldMessages( INetPeers& peers, NetPeerRole role, MonotonicNanoseconds now, size_t connectionIndex, vector<HeldMessage>& listRetry )
     {
         const uint32 sessionSerial = _sessionSerial;
-        for ( HeldMessage& held : retries )
+        for ( HeldMessage& held : listRetry )
         {
-            INetMessageHandler* const pHandler = _types[held._buffer.data()[0]]._pHandler;
+            INetMessageHandler* const pHandler = _arrType[held._buffer.data()[0]]._pHandler;
             const bool                bExpired = now >= held._deadline;
             NetHandleResult           result   = NetHandleResult::NotReady;
             if ( pHandler != nullptr )
@@ -656,7 +656,7 @@ namespace sw
                     if ( bHeadReadable && pHandler->getHoldLimit( held._buffer.data()[0] ) != 0u )
                         held._key = pHandler->readMessageHoldKey( held._buffer.data()[0], BitReader( held._buffer.data() + headSize, size - headSize ) );
                 }
-                const bool bBlocked = held._reason == HoldReason::MissingHandler || VectorUtil::contains( _rejectedConnections, held._connectionID ) ||
+                const bool bBlocked = held._reason == HoldReason::MissingHandler || VectorUtil::contains( _listRejectedConnection, held._connectionID ) ||
                                       ( pHandler->getHoldLimit( held._buffer.data()[0] ) != 0u && isBlockedByHeld( held._connectionID, held._rangeBase, held._key ) );
                 if ( bBlocked == false )
                     result = dispatch( role, NetMessageContext{ held._buffer.data(), size, held._connectionID, held._channel, held._buffer.data()[0] }, held._buffer.data(), size );
@@ -669,14 +669,14 @@ namespace sw
             if ( bExpired )
                 reportDeliveryFailed( peers, held, NetDeliveryFailure::TimedOut );
             else
-                _heldByConnections[connectionIndex].push_back( std::move( held ) ); // 바깥 줄은 줄지 않는다(`closeSession` 도 안쪽만 비운다)
+                _listHeldByConnection[connectionIndex].push_back( std::move( held ) ); // 바깥 줄은 줄지 않는다(`closeSession` 도 안쪽만 비운다)
         }
     }
 
     bool NetMessageRouter::disconnectOnWireVersionMismatch( INetPeers& peers, int32 connectionID )
     {
-        const auto iter = _peerWireVersionMap.find( connectionID );
-        if ( iter == _peerWireVersionMap.end() )
+        const auto iter = _mapPeerWireVersion.find( connectionID );
+        if ( iter == _mapPeerWireVersion.end() )
             return false;
         for ( const PeerWireVersion& peer : iter->second )
         {
@@ -687,8 +687,8 @@ namespace sw
                              "NetMessageRouter: connection %# uses message table version %# for range 0x%02x but this build uses %# - disconnecting it (the two builds disagree on that kit's messages)",
                              connectionID, peer._wireVersion, static_cast<int32>( peer._rangeBase ), ownVersion );
             peers.disconnect( connectionID, NetLinger::none() );
-            _rejectedConnections.push_back( connectionID );
-            _peerWireVersionMap.erase( iter );
+            _listRejectedConnection.push_back( connectionID );
+            _mapPeerWireVersion.erase( iter );
             return true;
         }
         return false;
@@ -696,9 +696,9 @@ namespace sw
 
     void NetMessageRouter::rebuildTypeTable()
     {
-        std::fill( std::begin( _types ), std::end( _types ), TypeEntry{} );
+        std::fill( std::begin( _arrType ), std::end( _arrType ), TypeEntry{} );
         _limitedTypeCount = 0;
-        _pollCounts.clear();
+        _listPollCount.clear();
         std::as_const( *this ).forEachHandler( [this]( INetMessageHandler& handler )
         {
             INetMessageHandler* const     pHandler      = &handler;
@@ -711,7 +711,7 @@ namespace sw
                 const int32 type = static_cast<int32>( rangeBase ) + offset;
                 if ( type >= kTypeCount )
                     break;
-                TypeEntry& entry             = _types[type];
+                TypeEntry& entry             = _arrType[type];
                 const bool bNotificationType = ( ( notifiedMask >> offset ) & 1u ) != 0;
                 if ( bNotificationType && entry._pNotificationHandler == nullptr )
                     entry._pNotificationHandler = pHandler; // 겹침은 등록 때 거절했다
@@ -736,7 +736,7 @@ namespace sw
 
     void NetMessageRouter::dispatchNotification( const NetDeliveryNotification& notification )
     {
-        INetMessageHandler* pHandler = _types[notification._type]._pNotificationHandler;
+        INetMessageHandler* pHandler = _arrType[notification._type]._pNotificationHandler;
         if ( pHandler != nullptr )
         {
             pHandler->onDeliveryNotification( notification );
@@ -752,7 +752,7 @@ namespace sw
 
     bool NetMessageRouter::isInboundAllowed( uint8 type, NetPeerRole role ) const
     {
-        const TypeEntry& entry = _types[type];
+        const TypeEntry& entry = _arrType[type];
         return ( role == NetPeerRole::Server ? entry._bToServer : entry._bToClient ) != SW_FALSE;
     }
 
@@ -762,7 +762,7 @@ namespace sw
         SW_LOG_WARNING_ONCE_ID( "Net.RouterWrongDirection", "NetMessageRouter: connection %# sent message type 0x%02x that does not travel toward the %# - disconnecting it", connectionID,
                                 static_cast<int32>( type ), role == NetPeerRole::Server ? "server" : "client" );
         peers.disconnect( connectionID, NetLinger::none() );
-        _rejectedConnections.push_back( connectionID );
+        _listRejectedConnection.push_back( connectionID );
     }
 
     // 신뢰 메시지를 넘기면 연결을 끊는다 — 정상 클라이언트는 확인받지 못한 신뢰 메시지를 창까지만 보내므로 상한이 창 이상이면 닿지 않는다
@@ -774,24 +774,24 @@ namespace sw
         const bool bReliable = isReliable( channel );
         // 처리기 없는 종류도 서버는 거절하지 않고 미룬다(유니티 NGO 의 DeferredMessageManager 처럼). 서버도 씬을 다시 여는 동안 처리기가 빈다.
         // 언리얼처럼 모르는 것을 받자마자 끊으면 그 틈에 정상 클라이언트가 끊긴다. 대신 보류 줄로 시킬 수 있는 일에 요청 상한을 건다.
-        const bool bMissingHandler = bReliable && _types[type]._pHandler == nullptr && type >= NetMessageRange::kFramework;
+        const bool bMissingHandler = bReliable && _arrType[type]._pHandler == nullptr && type >= NetMessageRange::kFramework;
         // 라우터 종류(판 · 들고 남 · 전달 실패 알림)는 채널과 무관하게 센다 — 비신뢰로 몰아 보내면 알림마다 판 비교 · 처리기 순회를 시켰다.
         const bool   bRouterType = NetMessageRange::isRouterType( type );
-        const uint32 maxPerPoll  = bMissingHandler || bRouterType ? kMissingHandlerMaxPerPoll : _types[type]._maxPerPoll;
+        const uint32 maxPerPoll  = bMissingHandler || bRouterType ? kMissingHandlerMaxPerPoll : _arrType[type]._maxPerPoll;
         if ( maxPerPoll == 0 || connectionID < 0 )
             return false;
         const size_t stride = static_cast<size_t>( _limitedTypeCount ) + 2; // 끝 두 칸이 처리기 없는 종류 · 라우터 종류다
-        size_t       slot   = _types[type]._limitIndex;
+        size_t       slot   = _arrType[type]._limitIndex;
         if ( bMissingHandler )
             slot = static_cast<size_t>( _limitedTypeCount );
         else if ( bRouterType )
             slot = static_cast<size_t>( _limitedTypeCount ) + 1;
         const size_t index = static_cast<size_t>( connectionID ) * stride + slot;
-        if ( index >= _pollCounts.size() )
-            _pollCounts.resize( ( static_cast<size_t>( connectionID ) + 1 ) * stride, uint16{ 0 } );
-        if ( _pollCounts[index] >= maxPerPoll )
+        if ( index >= _listPollCount.size() )
+            _listPollCount.resize( ( static_cast<size_t>( connectionID ) + 1 ) * stride, uint16{ 0 } );
+        if ( _listPollCount[index] >= maxPerPoll )
             return true;
-        ++_pollCounts[index];
+        ++_listPollCount[index];
         return false;
     }
 
@@ -801,18 +801,18 @@ namespace sw
         const bool bReliable = isReliable( channel );
         if ( bReliable == false )
             return; // 잃어도 되는 것이다 — 로그도 남기지 않는다(요청으로 로그를 채울 수 있다)
-        const uint32 maxPerPoll = _types[type]._pHandler == nullptr ? kMissingHandlerMaxPerPoll : static_cast<uint32>( _types[type]._maxPerPoll );
+        const uint32 maxPerPoll = _arrType[type]._pHandler == nullptr ? kMissingHandlerMaxPerPoll : static_cast<uint32>( _arrType[type]._maxPerPoll );
         SW_LOG_WARNING_ID( "Net.RouterRequestLimit", "NetMessageRouter: connection %# sent more than %# reliable messages of type 0x%02x in one poll - disconnecting it", connectionID,
                            static_cast<int32>( maxPerPoll ), static_cast<int32>( type ) );
         peers.disconnect( connectionID, NetLinger::none() );
-        _rejectedConnections.push_back( connectionID );
+        _listRejectedConnection.push_back( connectionID );
     }
 
     NetHandleResult NetMessageRouter::dispatch( NetPeerRole role, const NetMessageContext& context, const uint8* pData, int32 size )
     {
         if ( pData == nullptr || size <= 0 )
             return NetHandleResult::NotMine;
-        INetMessageHandler* pHandler = _types[pData[0]]._pHandler;
+        INetMessageHandler* pHandler = _arrType[pData[0]]._pHandler;
         if ( pHandler == nullptr )
             return NetHandleResult::NotMine;
         if ( isInboundAllowed( pData[0], role ) == false )
@@ -844,17 +844,17 @@ namespace sw
         } );
     }
 
-    int32 NetMessageRouter::poll( INetPeers& peers, vector<NetReceivedMessage>* pOutUnhandled, vector<NetEndpointEvent>* pOutEvents )
+    int32 NetMessageRouter::poll( INetPeers& peers, vector<NetReceivedMessage>* pOutUnhandled, vector<NetEndpointEvent>* pOutListEvent )
     {
         peers.pollInbound( _inbound );
-        _rejectedConnections.clear();
-        std::fill( _pollCounts.begin(), _pollCounts.end(), uint16{ 0 } );
+        _listRejectedConnection.clear();
+        std::fill( _listPollCount.begin(), _listPollCount.end(), uint16{ 0 } );
         const NetPeerRole role          = peers.isServer() ? NetPeerRole::Server : NetPeerRole::Client;
         const uint32      sessionSerial = _sessionSerial; // 처리기가 이 `poll` 안에서 세션을 닫았는지 본다
         announceEnteredPeers( peers );
-        for ( const NetEndpointEvent& event : _inbound._events )
+        for ( const NetEndpointEvent& event : _inbound._listEvent )
         {
-            _presenceCountMap.erase( event._connectionID );
+            _mapPresenceCount.erase( event._connectionID );
             removeFromWorld( peers, event._connectionID ); // 새 연결도 닫힌 연결도 월드에 없다
             if ( role == NetPeerRole::Client )
             {
@@ -870,14 +870,14 @@ namespace sw
             dispatchEvent( event );
             if ( event._type == NetEndpointEvent::Type::Connected )
             {
-                _peerWireVersionMap.erase( event._connectionID ); // 같은 연결 ID 를 다음 연결이 다시 쓴다
+                _mapPeerWireVersion.erase( event._connectionID ); // 같은 연결 ID 를 다음 연결이 다시 쓴다
                 sendWireVersions( peers, event._connectionID );
             }
             else
             {
-                _peerWireVersionMap.erase( event._connectionID );
-                if ( event._connectionID >= 0 && static_cast<size_t>( event._connectionID ) < _heldByConnections.size() )
-                    _heldByConnections[static_cast<size_t>( event._connectionID )].clear(); // 같은 번호의 다음 연결이 물려받지 않는다
+                _mapPeerWireVersion.erase( event._connectionID );
+                if ( event._connectionID >= 0 && static_cast<size_t>( event._connectionID ) < _listHeldByConnection.size() )
+                    _listHeldByConnection[static_cast<size_t>( event._connectionID )].clear(); // 같은 번호의 다음 연결이 물려받지 않는다
             }
         }
         // 등록이 바뀌었으면 알리고, 이미 들고 있는 상대 판과 견준다 — 이 쪽이 늦게 등록한 영역도 메시지를 넘기기 전에 걸러진다.
@@ -885,31 +885,31 @@ namespace sw
         {
             _bWireVersionsChanged = SW_FALSE;
             sendWireVersions( peers, constant::invalid_index::kInt32 );
-            vector<int32> connections;
-            for ( const auto& entry : _peerWireVersionMap )
+            vector<int32> listConnection;
+            for ( const auto& entry : _mapPeerWireVersion )
             {
-                connections.push_back( entry.first );
+                listConnection.push_back( entry.first );
             }
-            for ( const int32 connectionID : connections )
+            for ( const int32 connectionID : listConnection )
             {
                 (void)disconnectOnWireVersionMismatch( peers, connectionID );
             }
         }
-        if ( pOutEvents != nullptr )
-            pOutEvents->insert( pOutEvents->end(), _inbound._events.begin(), _inbound._events.end() );
-        for ( const NetDeliveryNotification& notification : _inbound._deliveryNotifications )
+        if ( pOutListEvent != nullptr )
+            pOutListEvent->insert( pOutListEvent->end(), _inbound._listEvent.begin(), _inbound._listEvent.end() );
+        for ( const NetDeliveryNotification& notification : _inbound._listDeliveryNotification )
         {
             dispatchNotification( notification );
         }
         retryHeldMessages( peers, role ); // 앞서 온 것이 새 메시지보다 먼저다
-        for ( const NetInboundMessage& message : _inbound._messages )
+        for ( const NetInboundMessage& message : _inbound._listMessage )
         {
             // 처리기가 이번 `poll` 안에서 세션을 닫았다. 함께 받은 나머지는 닫힌 세션의 것이라 넘기지도 세우지도 않는다(세우면 다음 세션의 처리기에 닿는다).
             if ( _sessionSerial != sessionSerial )
                 break;
             const uint8* pData = _inbound._bytes.data() + message._offset;
             _typeStats.add( pData, message._size );
-            if ( VectorUtil::contains( _rejectedConnections, message._connectionID ) )
+            if ( VectorUtil::contains( _listRejectedConnection, message._connectionID ) )
                 continue; // 판이 달라 끊은 연결이다 — 다른 표로 읽지 않는다
             // 라우터가 스스로 읽는 종류도 poll 당 상한 안에서만 읽는다(아래 처리기 종류의 상한보다 먼저 처리되므로 따로 센다).
             const bool bRouterType  = message._size > 0 && NetMessageRange::isRouterType( pData[0] );
@@ -944,7 +944,7 @@ namespace sw
                 receiveDeliveryFailed( peers, message._connectionID, pData, message._size );
                 continue;
             }
-            const bool bWrongDirection = message._size > 0 && _types[pData[0]]._pHandler != nullptr && isInboundAllowed( pData[0], role ) == false;
+            const bool bWrongDirection = message._size > 0 && _arrType[pData[0]]._pHandler != nullptr && isInboundAllowed( pData[0], role ) == false;
             if ( bWrongDirection )
             {
                 rejectWrongDirection( peers, message._connectionID, pData[0], role );
@@ -969,7 +969,7 @@ namespace sw
         _inbound._bytes.secureZero(); // 처리기는 바이트를 이 호출 안에서만 본다 — 평문을 다음 poll 까지 들고 있지 않는다
         forEachHandler( []( INetMessageHandler& handler )
         { handler.onPollFinished(); } );
-        return static_cast<int32>( _inbound._messages.size() );
+        return static_cast<int32>( _inbound._listMessage.size() );
     }
 
     int32 NetMessageRouter::relayToOtherPeers( INetPeers& peers, const NetMessageContext& context )

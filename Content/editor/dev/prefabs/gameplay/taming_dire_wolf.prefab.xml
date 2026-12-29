@@ -1,19 +1,19 @@
 <Prefab formatVersion="0" name="TamingDireWolf">
 	<GameObject _schemaVersion="0" _name="TamingDireWolf" _bActive="true">
-		<_components>
+		<_listComponent>
 			<CharacterControllerComponent _localID="1851894784675401076" _localPosition="0,0.05,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _radius="0.3" _halfHeight="0.6" _stepHeight="0.3" _maxSlopeAngle="45" _gravityScale="1" _mass="70" _layer="Character" />
 			<MeshComponent _localID="163493842152903304" _localPosition="0,0.9,0" _localRotation="0,0,0" _localScale="0.9,0.9,0.9" _attachOwner="None" _attachComponent="#19b3407eb1f9cd74" _meshID="Capsule" _materialPath="guid:386a9fa40afcc411ebf30ea39c8adf0b" _boundsRadius="0.866" />
 			<PawnComponent _localID="11149290121538025405" _moveAction="None" _lookAction="None" _upAction="None" _aiControllerPrefab="" _maxPitch="80.21409" _autoPossess="AI" _bLockMouse="false">
-				<_buttons>
+				<_listButton>
 					<item>Attack</item>
-				</_buttons>
-				<_analogList />
+				</_listButton>
+				<_listAnalog />
 			</PawnComponent>
 			<CharacterMovementComponent _localID="14594004469458933705" _sprintButton="None" _jumpButton="None" _walkSpeed="4" _sprintSpeed="4" _acceleration="30" _deceleration="40" _jumpSpeed="5" _turnRate="12" _facingMode="MoveDirection" />
 			<AbilitySystemComponent _localID="12219589951101575178" _abilitySetID="MeleeDuel.Dummy" _healthAttribute="Health" _maxHealthAttribute="MaxHealth" _damageNumberOffset="0,0.6,0" _bShowDamageNumbers="false" />
 			<AIStimulusSourceComponent _localID="2847006017237846958" _team="2" _bVisible="true" />
 			<TameableComponent _localID="7315546122093884401" _catalogPath="guid:ba4e73021de596710751d58a453f9413" _speciesID="dire_wolf" _seed="7" />
 			<MeleeStrikeDemoComponent _localID="7315546122093884402" _button="Attack" />
-		</_components>
+		</_listComponent>
 	</GameObject>
 </Prefab>

@@ -49,7 +49,7 @@ namespace sw
                     }
                     case EditorMetadataField::CustomMeta:
                     {
-                        addCustomMeta( outMetadata._customMetaMap, row );
+                        addCustomMeta( outMetadata._mapCustomMeta, row );
                         return true;
                     }
                     default:
@@ -191,8 +191,8 @@ namespace sw
 
     const string* EditorMetadata::findCustomMeta( const hashed_string& key ) const noexcept
     {
-        const auto iter = _customMetaMap.find( key );
-        return iter != _customMetaMap.end() ? &iter->second : nullptr;
+        const auto iter = _mapCustomMeta.find( key );
+        return iter != _mapCustomMeta.end() ? &iter->second : nullptr;
     }
 
     EditorCategoryMetadata::EditorCategoryMetadata() noexcept
@@ -268,8 +268,8 @@ namespace sw
 
     const EnumeratorEditorMetadata& EnumEditorMetadata::findEnumerator( const hashed_string& name ) const noexcept
     {
-        const auto iter = _enumeratorMap.find( name );
-        return iter != _enumeratorMap.end() ? iter->second : EnumeratorEditorMetadata::getDefault();
+        const auto iter = _mapEnumerator.find( name );
+        return iter != _mapEnumerator.end() ? iter->second : EnumeratorEditorMetadata::getDefault();
     }
 
     void TypeEditorMetadataSource::fill( TypeEditorMetadataSet& outSet ) const
@@ -306,7 +306,7 @@ namespace sw
             if ( row._target == EditorMetadataTarget::Enumerator )
                 PropertyEditorMetadataInternal::applyRow( outMetadata.addEnumerator( hashed_string{ row._pName } ), row );
             else if ( row._target == EditorMetadataTarget::Enum && row._field == EditorMetadataField::CustomMeta )
-                PropertyEditorMetadataInternal::addCustomMeta( outMetadata._customMetaMap, row );
+                PropertyEditorMetadataInternal::addCustomMeta( outMetadata._mapCustomMeta, row );
             else
                 PropertyEditorMetadataInternal::failUnknownField( row );
         }

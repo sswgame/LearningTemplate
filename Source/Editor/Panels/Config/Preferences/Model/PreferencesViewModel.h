@@ -56,12 +56,12 @@ namespace sw::editor
         /** @brief 목록에서 @p registration 을 고릅니다. */
         void selectSection( const EditorPreferencesRegistration& registration );
         /** @brief 지난 `refreshVisibleSections` 가 보인 섹션 수입니다. */
-        uint32 getVisibleSectionCount() const { return static_cast<uint32>( _visibleSections.size() ); }
+        uint32 getVisibleSectionCount() const { return static_cast<uint32>( _listVisibleSection.size() ); }
 
         /** @brief "Modified only" 체크칸이 바로 고치는 값입니다. */
         uint8& editModifiedOnly() { return _bModifiedOnly; }
-        /** @brief "Modified only" 면 고른 섹션에서 기본값과 같은 프로퍼티 이름을 @p outHiddenList 에 채웁니다(그리드가 숨긴다). */
-        void collectHiddenProperties( vector<hashed_string>& outHiddenList ) const;
+        /** @brief "Modified only" 면 고른 섹션에서 기본값과 같은 프로퍼티 이름을 @p outListHidden 에 채웁니다(그리드가 숨긴다). */
+        void collectHiddenProperties( vector<hashed_string>& outListHidden ) const;
 
         /** @brief 그리드가 고른 섹션을 고쳤다 — 섹션의 변경 훅을 부르고 되돌리기 이름 @p label 로 기록하고 저장을 기다리게 합니다. 위젯을 끄는 중이면 놓을 때(`flushEdit`) 한 단계다. */
         void recordEdited( string_view label );
@@ -91,13 +91,13 @@ namespace sw::editor
         unique_ptr<CommandStack>                     _pStack;                ///< 창의 되돌리기 스택. 문서 패널이 아니라(바로 저장한다) 문서가 없어 모델이 든다. 기록보다 먼저 선언해 나중에 사라진다
         unique_ptr<EditorStateTextHistory>           _pHistory;              ///< 편집 되돌리기(`_pStack` 에 쌓인다)
         SaveDelegate                                 _save;                  ///< 파일 쓰기(기본 `EditorPreferencesStore::saveOpened`)
-        vector<const EditorPreferencesRegistration*> _visibleSections;       ///< 검색 글에 맞는 섹션(등록 순서)
+        vector<const EditorPreferencesRegistration*> _listVisibleSection;    ///< 검색 글에 맞는 섹션(등록 순서)
         string                                       _sectionFilterText;     ///< 목록을 지은 때의 검색 글
         uint32                                       _sectionListGeneration; ///< 목록을 지은 때의 섹션 등록 세대
         uint32                                       _sectionTypeGeneration; ///< 목록을 지은 때의 타입 레지스트리 세대
         uint8                                        _bSectionListBuilt : 1; ///< 한 번이라도 지었는지(세대가 0 부터라 첫 프레임을 세대로 가를 수 없다)
         uint8                                        _bModifiedOnly;
-        const EditorPreferencesRegistration*         _pSelected;       ///< 늘 `_visibleSections` 안의 항목이거나 nullptr 다(`refreshVisibleSections` 가 맞춘다)
+        const EditorPreferencesRegistration*         _pSelected;       ///< 늘 `_listVisibleSection` 안의 항목이거나 nullptr 다(`refreshVisibleSections` 가 맞춘다)
         optional<MonotonicNanoseconds>               _pendingSaveTime; ///< 저장을 기다리는 첫 편집 시각(비었으면 기다리지 않는다)
     };
 } // namespace sw::editor

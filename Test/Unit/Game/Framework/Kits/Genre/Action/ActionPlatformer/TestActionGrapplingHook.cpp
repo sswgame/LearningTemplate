@@ -34,13 +34,13 @@ namespace
 SW_TEST_CASE( ActionHookTest, PicksTheNearestTargetAhead )
 {
     const sw::ActionGrapplingHookDef      def = ActionHookTestUtil::makeDef();
-    const sw::vector<sw::float2> positions{ sw::float2{ -1.0f, 0.0f }, sw::float2{ 5.0f, 0.0f }, sw::float2{ 3.0f, 0.0f }, sw::float2{ 2.0f, 4.0f }, sw::float2{ 9.0f, 0.0f } };
-    const sw::optional<int32>    picked = sw::ActionGrapplingHook::findTarget( sw::float2{ 0.0f, 0.0f }, sw::float2{ 1.0f, 0.0f }, def._range, def._height, false, positions );
+    const sw::vector<sw::float2> listPosition{ sw::float2{ -1.0f, 0.0f }, sw::float2{ 5.0f, 0.0f }, sw::float2{ 3.0f, 0.0f }, sw::float2{ 2.0f, 4.0f }, sw::float2{ 9.0f, 0.0f } };
+    const sw::optional<int32>    picked = sw::ActionGrapplingHook::findTarget( sw::float2{ 0.0f, 0.0f }, sw::float2{ 1.0f, 0.0f }, def._range, def._height, false, listPosition );
     SW_REQUIRE_TRUE( picked.has_value() );
     SW_EXPECT_EQUAL( 2, *picked );
     SW_EXPECT_FALSE( sw::ActionGrapplingHook::findTarget( sw::float2{ 0.0f, 0.0f }, sw::float2{ -1.0f, 0.0f }, def._range, def._height, false, { sw::float2{ 3.0f, 0.0f } } ).has_value() );
     // 위로 겨누면 머리 위의 것을 고른다
-    const sw::optional<int32> above = sw::ActionGrapplingHook::findTarget( sw::float2{ 2.0f, 0.0f }, sw::float2{ 0.0f, 1.0f }, def._range, 0.5f, false, positions );
+    const sw::optional<int32> above = sw::ActionGrapplingHook::findTarget( sw::float2{ 2.0f, 0.0f }, sw::float2{ 0.0f, 1.0f }, def._range, 0.5f, false, listPosition );
     SW_REQUIRE_TRUE( above.has_value() );
     SW_EXPECT_EQUAL( 3, *above );
     // 바로 옆은 Bolt 만 눈앞으로 친다

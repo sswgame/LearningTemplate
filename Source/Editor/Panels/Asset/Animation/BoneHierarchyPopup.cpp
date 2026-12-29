@@ -96,12 +96,12 @@ namespace sw::editor
     void BoneHierarchyPopup::drawTree()
     {
         const float32     indentWidth = SW_THEME_METRIC( "Spacing", "Indent" ) * SW_THEME_METRIC( "Layout", "Density" ); // 논리 px(스타일 IndentSpacing 의 DPI 곱하기 전 값)
-        EditorVirtualList list( static_cast<int32>( _viewState._rows.size() ) );
+        EditorVirtualList list( static_cast<int32>( _viewState._listRow.size() ) );
         while ( list.step() )
         {
             for ( int32 rowIndex = list.getBegin(); rowIndex < list.getEnd(); ++rowIndex )
             {
-                const BoneHierarchyRow&  row         = _viewState._rows[static_cast<size_t>( rowIndex )];
+                const BoneHierarchyRow&  row         = _viewState._listRow[static_cast<size_t>( rowIndex )];
                 const ScopedEditorChrome indentScope = EditorChrome::beginIndent( EditorPx{ indentWidth * static_cast<float32>( row._depth ) + kRootIndent } );
 
                 // 컴포넌트 id 와 오브젝트 id 는 겹칠 수 있어 노드 id 글을 나눈다

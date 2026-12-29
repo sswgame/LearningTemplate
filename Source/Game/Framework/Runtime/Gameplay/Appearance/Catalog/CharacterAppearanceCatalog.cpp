@@ -31,9 +31,9 @@ namespace sw
         REFLECT_BODY();
 
         PROPERTY( Name = "option" )
-        vector<hashed_string> _choices{}; ///< 후보(`option="a,b"`)
+        vector<hashed_string> _listChoice{}; ///< 후보(`option="a,b"`)
         PROPERTY( Name = "color" )
-        vector<float4> _colors{}; ///< 후보(`color="r g b a; r g b a"`)
+        vector<float4> _listColor{}; ///< 후보(`color="r g b a; r g b a"`)
         PROPERTY( Required )
         hashed_string _name{};
         PROPERTY()
@@ -67,7 +67,7 @@ namespace sw
         REFLECT_BODY();
 
         PROPERTY( Name = "item" )
-        vector<hashed_string> _items{}; ///< 후보(하나면 고정)
+        vector<hashed_string> _listItem{}; ///< 후보(하나면 고정)
         PROPERTY()
         hashed_string _set{};
         PROPERTY()
@@ -104,15 +104,15 @@ namespace sw
                 if ( bRead == false )
                     return; // 빠진 이름 · 깨진 값은 위 읽기가 보고서에 남겼다
                 CharacterAppearanceValueDef value;
-                value._parameter = params._name;
-                value._choices   = params._choices;
-                value._colors    = params._colors;
+                value._parameter  = params._name;
+                value._listChoice = params._listChoice;
+                value._listColor  = params._listColor;
                 // 고정값이면 min = max = value 이다. 구간은 두 끝을 함께 적고, 고정값과 섞지 않는다.
                 value._min                   = params._min.value_or( params._value.value_or( 0.0f ) );
                 value._max                   = params._max.value_or( params._value.value_or( 0.0f ) );
                 const bool  bRangeGiven      = params._min.has_value() || params._max.has_value();
                 const bool  bRangeIncomplete = params._min.has_value() != params._max.has_value();
-                const int32 shapeCount       = ( params._value.has_value() ? 1 : 0 ) + ( bRangeGiven ? 1 : 0 ) + ( value._choices.empty() ? 0 : 1 ) + ( value._colors.empty() ? 0 : 1 );
+                const int32 shapeCount       = ( params._value.has_value() ? 1 : 0 ) + ( bRangeGiven ? 1 : 0 ) + ( value._listChoice.empty() ? 0 : 1 ) + ( value._listColor.empty() ? 0 : 1 );
                 value._bHasNumber            = params._value.has_value() || bRangeGiven ? SW_TRUE : SW_FALSE;
                 const bool bBadRange         = bRangeIncomplete || value._max < value._min;
                 if ( shapeCount != 1 || bBadRange )
@@ -120,7 +120,7 @@ namespace sw
                     context.addError( "Appearance.PresetValueShape", "%#: preset '%#' <Value name='%#'> needs exactly one of value / min+max / option / color", source._path, inoutDef._id.c_str(), value._parameter.c_str() );
                     return;
                 }
-                (void)GameDataXML::addUnique<&CharacterAppearanceValueDef::_parameter>( value, node, source, context, inoutDef._values, inoutDef._id.c_str() ); // 두 번 적은 값은 오류로 남는다
+                (void)GameDataXML::addUnique<&CharacterAppearanceValueDef::_parameter>( value, node, source, context, inoutDef._listValue, inoutDef._id.c_str() ); // 두 번 적은 값은 오류로 남는다
             }
 
             static void readItemValue( const XMLNode& node, CharacterAppearanceSlotDef& inoutSlot, ValidationContext& context, const XMLSourceText& source, const hashed_string& presetID )
@@ -183,7 +183,7 @@ namespace sw
                 {
                     SkinLayerValue layer;
                     if ( layer.readFromXML( node, context, _source ) )
-                        _def._skinLayers.push_back( layer );
+                        _def._listSkinLayer.push_back( layer );
                     return true;
                 }
                 bool readSocketOverride( const XMLNode& node, ValidationContext& context )
@@ -193,7 +193,7 @@ namespace sw
                     if ( socketOverride._name.empty() || socketOverride._placement.isEmpty() )
                         context.addError( "Appearance.SocketOverrideInvalid", "%#: preset '%#' <SocketOverride> needs a name and a parent", _source._path, _def._id.c_str() );
                     else
-                        _def._socketOverrides.push_back( socketOverride );
+                        _def._listSocketOverride.push_back( socketOverride );
                     return true;
                 }
             };
@@ -205,30 +205,30 @@ namespace sw
                 {
                     if ( params._slot.has_value() )
                         context.addError( "Appearance.EquipmentSetAndSlot", "%#: preset '%#' <Equip> names both a set and a slot", source._path, inoutDef._id.c_str() );
-                    inoutDef._sets.push_back( params._set );
+                    inoutDef._listSet.push_back( params._set );
                     return;
                 }
                 CharacterAppearanceSlotDef slot;
                 slot._slot          = params._slot.value_or( hashed_string{} ); // 세트가 없으면 필수 — 아래에서 확인한다
-                slot._items         = params._items;
+                slot._listItem      = params._listItem;
                 slot._visibleVisual = params._visible;
                 slot._state         = params._state;
                 slot._damage        = params._damage;
                 slot._bClear        = params._bClear ? SW_TRUE : SW_FALSE;
-                if ( params._bClear && slot._items.empty() == false )
+                if ( params._bClear && slot._listItem.empty() == false )
                     context.addError( "Appearance.EquipClearWithItem", "%#: preset '%#' <Equip slot='%#'> has both clear and item", source._path, inoutDef._id.c_str(), slot._slot.c_str() );
-                using Element                        = XMLCatalogElement<SlotReader>;
-                static constexpr Element kElements[] = {
+                using Element                          = XMLCatalogElement<SlotReader>;
+                static constexpr Element kArrElement[] = {
                     Element::of<&SlotReader::readValue>( "Value" ),
                 };
                 SlotReader reader{ slot, inoutDef._id, source };
-                XMLElementReadResult::readChildren( reader, node, context, kElements, source ).relayTo( context );
+                XMLElementReadResult::readChildren( reader, node, context, kArrElement, source ).relayTo( context );
                 if ( slot._slot.empty() )
                 {
                     context.addError( "Appearance.EquipNeedsSetOrSlot", "%#: preset '%#' <Equip> needs a set or a slot", source._path, inoutDef._id.c_str() );
                     return;
                 }
-                (void)GameDataXML::addUnique<&CharacterAppearanceSlotDef::_slot>( slot, node, source, context, inoutDef._slots, inoutDef._id.c_str() ); // 두 번 채운 슬롯은 오류로 남는다
+                (void)GameDataXML::addUnique<&CharacterAppearanceSlotDef::_slot>( slot, node, source, context, inoutDef._listSlot, inoutDef._id.c_str() ); // 두 번 채운 슬롯은 오류로 남는다
             }
 
             /** @brief 프리셋 하나를 읽습니다. 오류는 보고서에 쌓이고, id 가 빠졌으면 결과의 `_id` 가 비어 있습니다. */
@@ -237,16 +237,16 @@ namespace sw
                 CharacterAppearanceDef def = GameDataXML::readDef<CharacterAppearanceDef>( node, source, context )._value;
                 if ( def._id.empty() )
                     return def;
-                def._source                          = string( source._path );
-                using Element                        = XMLCatalogElement<PresetReader>;
-                static constexpr Element kElements[] = {
+                def._source                            = string( source._path );
+                using Element                          = XMLCatalogElement<PresetReader>;
+                static constexpr Element kArrElement[] = {
                     Element::of<&PresetReader::readValue>( "Value" ),
                     Element::of<&PresetReader::readEquip>( "Equip" ),
                     Element::of<&PresetReader::readSkinLayer>( "SkinLayer" ),
                     Element::of<&PresetReader::readSocketOverride>( "SocketOverride" ),
                 };
                 PresetReader reader{ def, source };
-                XMLElementReadResult::readChildren( reader, node, context, kElements, source ).relayTo( context );
+                XMLElementReadResult::readChildren( reader, node, context, kArrElement, source ).relayTo( context );
                 return def;
             }
 
@@ -263,10 +263,10 @@ namespace sw
             // --- 쓰기 — 위 읽기와 같은 형식(이름 목록은 쉼표, 색은 공백으로 나눈 rgba, 색 목록은 ;) -----------------------------------------
 
             /** @brief 실수들을 공백으로 나눈 글입니다(읽기의 "x y z" · "r g b a" 꼴). */
-            static string formatNumbers( std::initializer_list<float32> values )
+            static string formatNumbers( std::initializer_list<float32> listValue )
             {
                 string text;
-                for ( const float32 value : values )
+                for ( const float32 value : listValue )
                 {
                     if ( text.empty() == false )
                         text += ' ';
@@ -278,12 +278,12 @@ namespace sw
             static string formatColor( const float4& color ) { return formatNumbers( { color._x, color._y, color._z, color._w } ); }
 
             /** @brief 이름 목록 속성 — 비었으면 쓰지 않는다(읽기가 빈 목록을 "적지 않음" 으로 본다). */
-            static void appendNameList( const XMLNode& node, const utf8* pAttribute, const vector<hashed_string>& names )
+            static void appendNameList( const XMLNode& node, const utf8* pAttribute, const vector<hashed_string>& listName )
             {
-                if ( names.empty() )
+                if ( listName.empty() )
                     return;
                 string text;
-                StringUtil::appendJoined( text, names, ",", []( const hashed_string& name )
+                StringUtil::appendJoined( text, listName, ",", []( const hashed_string& name )
                 { return name.c_str(); } );
                 node.setAttribute( pAttribute, string_view( text ) );
             }
@@ -307,14 +307,14 @@ namespace sw
                     node.setAttribute( "min", value._min );
                     node.setAttribute( "max", value._max );
                 }
-                else if ( value._choices.empty() == false )
+                else if ( value._listChoice.empty() == false )
                 {
-                    appendNameList( node, "option", value._choices );
+                    appendNameList( node, "option", value._listChoice );
                 }
                 else
                 {
                     string colors;
-                    StringUtil::appendJoined( colors, value._colors, "; ", &formatColor );
+                    StringUtil::appendJoined( colors, value._listColor, "; ", &formatColor );
                     node.setAttribute( "color", string_view( colors ) );
                 }
             }
@@ -326,7 +326,7 @@ namespace sw
                 if ( slot._bClear == SW_TRUE )
                     node.setAttribute( "clear", "true" );
                 else
-                    appendNameList( node, "item", slot._items );
+                    appendNameList( node, "item", slot._listItem );
                 appendName( node, "visible", slot._visibleVisual );
                 appendName( node, "state", slot._state );
                 if ( slot._damage != 0.0f )
@@ -337,36 +337,36 @@ namespace sw
             {
                 const XMLNode node = parent.appendChild( "SocketOverride" );
                 node.setAttribute( "name", socketOverride._name.c_str() );
-                appendNameList( node, "parent", socketOverride._placement._sockets );
+                appendNameList( node, "parent", socketOverride._placement._listSocket );
                 const float3& offset = socketOverride._placement._offset;
                 if ( offset != float3::Zero )
                     node.setAttribute( "offset", string_view( formatNumbers( { offset._x, offset._y, offset._z } ) ) );
                 if ( socketOverride._placement._rotation != EulerAngles{} )
                 {
                     const PackedFloats degrees = PackedValueTraits<EulerAngles>::toFloats( socketOverride._placement._rotation ); // 다시 읽으면 같은 각인 가장 짧은 도
-                    node.setAttribute( "rotation", string_view( formatNumbers( { degrees._values[0], degrees._values[1], degrees._values[2] } ) ) );
+                    node.setAttribute( "rotation", string_view( formatNumbers( { degrees._arrValue[0], degrees._arrValue[1], degrees._arrValue[2] } ) ) );
                 }
             }
 
             template <typename TList>
-            static void replaceIfGiven( TList& inoutList, const TList& givenList )
+            static void replaceIfGiven( TList& inoutList, const TList& listGiven )
             {
-                if ( givenList.empty() == false )
-                    inoutList = givenList;
+                if ( listGiven.empty() == false )
+                    inoutList = listGiven;
             }
 
-            static hashed_string pickName( const vector<hashed_string>& candidates, uint32 seed, uint64 key )
+            static hashed_string pickName( const vector<hashed_string>& listCandidate, uint32 seed, uint64 key )
             {
-                if ( candidates.empty() )
+                if ( listCandidate.empty() )
                     return hashed_string{};
-                return candidates[CharacterAppearanceCatalog::pickIndex( seed, key, static_cast<uint32>( candidates.size() ) )];
+                return listCandidate[CharacterAppearanceCatalog::pickIndex( seed, key, static_cast<uint32>( listCandidate.size() ) )];
             }
 
             /** @brief 프리셋의 꾸미기 값 범위에서 시드로 값을 골라 @p inoutSpec 에 넣습니다. 스키마에 없는 매개변수는 건너뜁니다. */
             static void pickCustomization( const CharacterAppearanceDef& merged, const CustomizationSchemaCatalog& schemas, uint32 seed, ExpandedAppearance& inoutSpec )
             {
                 const CustomizationSchemaDef* pSchema = schemas.findSchema( merged._schema );
-                for ( const CharacterAppearanceValueDef& value : merged._values )
+                for ( const CharacterAppearanceValueDef& value : merged._listValue )
                 {
                     const CustomizationParamDef* pParam = pSchema != nullptr ? pSchema->findParameter( value._parameter ) : nullptr;
                     if ( pParam == nullptr )
@@ -379,26 +379,26 @@ namespace sw
              * @brief 프리셋 체인의 레이어 하나의 장비 구성을 적용합니다. 세트를 먼저, 그다음 슬롯을 적용합니다.
              * @details 다른 아이템으로 바뀐 슬롯은 요청을 비우고 다시 채운다. 같은 아이템이면 앞 레이어의 상태와 꾸미기를 남긴다.
              */
-            static void applySlotLayer( const CharacterAppearanceDef& level, const EquipmentSetCatalog& sets, uint32 seed, vector<EquipmentSetPieceDef>& inoutPieces,
+            static void applySlotLayer( const CharacterAppearanceDef& level, const EquipmentSetCatalog& sets, uint32 seed, vector<EquipmentSetPieceDef>& inoutListPiece,
                                         ExpandedAppearance& inoutSpec )
             {
-                for ( const hashed_string& setID : level._sets )
+                for ( const hashed_string& setID : level._listSet )
                 {
                     const EquipmentSetDef* pSet = sets.findSet( setID );
                     if ( pSet == nullptr )
                         continue;
-                    sets.computePieces( *pSet, inoutSpec._bodyType, inoutPieces );
-                    for ( const EquipmentSetPieceDef& piece : inoutPieces )
+                    sets.computePieces( *pSet, inoutSpec._bodyType, inoutListPiece );
+                    for ( const EquipmentSetPieceDef& piece : inoutListPiece )
                     {
                         AppearanceSlotRequest* pRequest = inoutSpec.findSlot( piece._slot );
                         if ( pRequest == nullptr )
                             continue;
                         *pRequest         = AppearanceSlotRequest{};
                         pRequest->_slot   = piece._slot;
-                        pRequest->_itemID = piece._items.front();
+                        pRequest->_itemID = piece._listItem.front();
                     }
                 }
-                for ( const CharacterAppearanceSlotDef& slot : level._slots )
+                for ( const CharacterAppearanceSlotDef& slot : level._listSlot )
                 {
                     AppearanceSlotRequest* pRequest = inoutSpec.findSlot( slot._slot );
                     if ( pRequest == nullptr )
@@ -409,9 +409,9 @@ namespace sw
                         pRequest->_slot = slot._slot;
                         continue;
                     }
-                    if ( slot._items.empty() == false )
+                    if ( slot._listItem.empty() == false )
                     {
-                        const hashed_string itemID = pickName( slot._items, seed, slot._slot.getHash() ^ kKeySlot );
+                        const hashed_string itemID = pickName( slot._listItem, seed, slot._slot.getHash() ^ kKeySlot );
                         if ( itemID != pRequest->_itemID )
                         {
                             *pRequest       = AppearanceSlotRequest{};
@@ -433,18 +433,18 @@ namespace sw
 
     AppearanceSlotRequest* ExpandedAppearance::findSlot( const hashed_string& slot )
     {
-        return VectorUtil::findBy<&AppearanceSlotRequest::_slot>( _slots, slot );
+        return VectorUtil::findBy<&AppearanceSlotRequest::_slot>( _listSlot, slot );
     }
 
     const AppearanceSlotRequest* ExpandedAppearance::findSlot( const hashed_string& slot ) const
     {
-        return VectorUtil::findBy<&AppearanceSlotRequest::_slot>( _slots, slot );
+        return VectorUtil::findBy<&AppearanceSlotRequest::_slot>( _listSlot, slot );
     }
 
     void ExpandedAppearance::applyEquipment( const Equipment& equipment )
     {
         const ItemCatalog& catalog = equipment.getCatalog();
-        for ( AppearanceSlotRequest& request : _slots )
+        for ( AppearanceSlotRequest& request : _listSlot )
         {
             const EquipmentSlot* pEquipSlot = VectorUtil::findBy<&EquipmentSlot::_name>( equipment.getSlots(), request._slot );
             const bool           bEmpty     = pEquipSlot == nullptr || pEquipSlot->_item.isEmpty();
@@ -452,7 +452,7 @@ namespace sw
             if ( bEmpty )
             {
                 request._customization.clear();
-                request._detachedParts.clear();
+                request._listDetachedPart.clear();
                 request._damage      = 0.0f;
                 request._bSuppressed = SW_FALSE;
                 continue;
@@ -461,7 +461,7 @@ namespace sw
             const ItemDef*       pDef = catalog.find( item._itemID );
             const float32        worn = pDef != nullptr && pDef->_maxDurability > 0.0f ? 1.0f - MathUtil::saturate( item._durability / pDef->_maxDurability ) : 0.0f;
             request._customization    = item.getCustomization();
-            request._detachedParts    = item._detachedParts;
+            request._listDetachedPart = item._listDetachedPart;
             request._damage           = ResolvedAppearance::snapDamage( MathUtil::max( item._damage, worn ) );
             request._bSuppressed      = pEquipSlot->_bSuppressed;
         }
@@ -499,7 +499,7 @@ namespace sw
         using Internal = CharacterAppearanceCatalogInternal;
         if ( def._id.empty() )
             return unexpected( Error{ ErrorType::InvalidArgument, "a preset needs an id" } );
-        for ( const CharacterAppearanceSlotDef& slot : def._slots )
+        for ( const CharacterAppearanceSlotDef& slot : def._listSlot )
         {
             if ( slot._customization.isEmpty() == false )
                 return unexpected( Error{ ErrorType::Unsupported, "the slot has item instance values, which a preset asset cannot carry yet", slot._slot.c_str() } );
@@ -508,10 +508,10 @@ namespace sw
         Internal::appendName( outNode, "parent", def._parent );
         Internal::appendName( outNode, "schema", def._schema );
         Internal::appendName( outNode, "bodyProfile", def._bodyProfile );
-        Internal::appendNameList( outNode, "bodyType", def._bodyTypes );
-        Internal::appendNameList( outNode, "bodyShape", def._bodyShapes );
-        Internal::appendNameList( outNode, "face", def._faces );
-        Internal::appendNameList( outNode, "body", def._bodies );
+        Internal::appendNameList( outNode, "bodyType", def._listBodyType );
+        Internal::appendNameList( outNode, "bodyShape", def._listBodyShape );
+        Internal::appendNameList( outNode, "face", def._listFace );
+        Internal::appendNameList( outNode, "body", def._listBody );
         string tags;
         for ( const TagID& tag : def._tags.getTags() )
         {
@@ -521,78 +521,78 @@ namespace sw
         }
         if ( tags.empty() == false )
             outNode.setAttribute( "tags", string_view( tags ) );
-        for ( const CharacterAppearanceValueDef& value : def._values )
+        for ( const CharacterAppearanceValueDef& value : def._listValue )
         {
             Internal::writeValue( outNode, value );
         }
-        for ( const hashed_string& setID : def._sets )
+        for ( const hashed_string& setID : def._listSet )
         {
             outNode.appendChild( "Equip" ).setAttribute( "set", setID.c_str() );
         }
-        for ( const CharacterAppearanceSlotDef& slot : def._slots )
+        for ( const CharacterAppearanceSlotDef& slot : def._listSlot )
         {
             Internal::writeSlot( outNode, slot );
         }
-        for ( const AppearanceSocketOverride& socketOverride : def._socketOverrides )
+        for ( const AppearanceSocketOverride& socketOverride : def._listSocketOverride )
         {
             Internal::writeSocketOverride( outNode, socketOverride );
         }
-        for ( const SkinLayerValue& layer : def._skinLayers )
+        for ( const SkinLayerValue& layer : def._listSkinLayer )
         {
             layer.writeToXML( outNode.appendChild( "SkinLayer" ) );
         }
         return {};
     }
 
-    bool CharacterAppearanceCatalog::collectChain( const hashed_string& id, vector<const CharacterAppearanceDef*>& outChains ) const
+    bool CharacterAppearanceCatalog::collectChain( const hashed_string& id, vector<const CharacterAppearanceDef*>& outListChain ) const
     {
-        outChains.clear();
+        outListChain.clear();
         for ( const CharacterAppearanceDef* pDef = findPreset( id ); pDef != nullptr; pDef = pDef->_parent.empty() ? nullptr : findPreset( pDef->_parent ) )
         {
-            if ( VectorUtil::addUnique( outChains, pDef ) == false )
+            if ( VectorUtil::addUnique( outListChain, pDef ) == false )
                 return false; // 순환
             if ( pDef->_parent.empty() == false && findPreset( pDef->_parent ) == nullptr )
                 return false; // 알 수 없는 부모
         }
         // 루트에서 잎 방향으로 처리한다.
-        VectorUtil::reverse( outChains );
-        return outChains.empty() == false;
+        VectorUtil::reverse( outListChain );
+        return outListChain.empty() == false;
     }
 
-    bool CharacterAppearanceCatalog::mergeChain( const hashed_string& id, CharacterAppearanceDef& outMerged, vector<const CharacterAppearanceDef*>& outChains ) const
+    bool CharacterAppearanceCatalog::mergeChain( const hashed_string& id, CharacterAppearanceDef& outMerged, vector<const CharacterAppearanceDef*>& outListChain ) const
     {
-        if ( collectChain( id, outChains ) == false )
+        if ( collectChain( id, outListChain ) == false )
             return false;
         outMerged     = CharacterAppearanceDef{};
         outMerged._id = id;
-        for ( const CharacterAppearanceDef* pLevel : outChains )
+        for ( const CharacterAppearanceDef* pLevel : outListChain )
         {
             const CharacterAppearanceDef& level = *pLevel;
             if ( level._schema.empty() == false )
                 outMerged._schema = level._schema;
             if ( level._bodyProfile.empty() == false )
                 outMerged._bodyProfile = level._bodyProfile;
-            CharacterAppearanceCatalogInternal::replaceIfGiven( outMerged._skinLayers, level._skinLayers );
-            CharacterAppearanceCatalogInternal::replaceIfGiven( outMerged._bodyTypes, level._bodyTypes );
-            CharacterAppearanceCatalogInternal::replaceIfGiven( outMerged._bodyShapes, level._bodyShapes );
-            CharacterAppearanceCatalogInternal::replaceIfGiven( outMerged._faces, level._faces );
-            CharacterAppearanceCatalogInternal::replaceIfGiven( outMerged._bodies, level._bodies );
+            CharacterAppearanceCatalogInternal::replaceIfGiven( outMerged._listSkinLayer, level._listSkinLayer );
+            CharacterAppearanceCatalogInternal::replaceIfGiven( outMerged._listBodyType, level._listBodyType );
+            CharacterAppearanceCatalogInternal::replaceIfGiven( outMerged._listBodyShape, level._listBodyShape );
+            CharacterAppearanceCatalogInternal::replaceIfGiven( outMerged._listFace, level._listFace );
+            CharacterAppearanceCatalogInternal::replaceIfGiven( outMerged._listBody, level._listBody );
             for ( const TagID tag : level._tags.getTags() )
             {
                 outMerged._tags.addTag( tag );
             }
-            outMerged._sets.insert( outMerged._sets.end(), level._sets.begin(), level._sets.end() );
-            for ( const CharacterAppearanceValueDef& value : level._values )
+            outMerged._listSet.insert( outMerged._listSet.end(), level._listSet.begin(), level._listSet.end() );
+            for ( const CharacterAppearanceValueDef& value : level._listValue )
             {
-                VectorUtil::upsertBy<&CharacterAppearanceValueDef::_parameter>( outMerged._values, value );
+                VectorUtil::upsertBy<&CharacterAppearanceValueDef::_parameter>( outMerged._listValue, value );
             }
-            for ( const CharacterAppearanceSlotDef& slot : level._slots )
+            for ( const CharacterAppearanceSlotDef& slot : level._listSlot )
             {
-                VectorUtil::upsertBy<&CharacterAppearanceSlotDef::_slot>( outMerged._slots, slot );
+                VectorUtil::upsertBy<&CharacterAppearanceSlotDef::_slot>( outMerged._listSlot, slot );
             }
-            for ( const AppearanceSocketOverride& socketOverride : level._socketOverrides )
+            for ( const AppearanceSocketOverride& socketOverride : level._listSocketOverride )
             {
-                VectorUtil::upsertBy<&AppearanceSocketOverride::_name>( outMerged._socketOverrides, socketOverride );
+                VectorUtil::upsertBy<&AppearanceSocketOverride::_name>( outMerged._listSocketOverride, socketOverride );
             }
         }
         return true;
@@ -616,35 +616,35 @@ namespace sw
                                              ExpandedAppearance& outSpec ) const
     {
         CharacterAppearanceDef                merged;
-        vector<const CharacterAppearanceDef*> chains;
-        if ( mergeChain( id, merged, chains ) == false )
+        vector<const CharacterAppearanceDef*> listChain;
+        if ( mergeChain( id, merged, listChain ) == false )
             return false;
-        using Internal           = CharacterAppearanceCatalogInternal;
-        outSpec                  = ExpandedAppearance{};
-        outSpec._presetID        = id;
-        outSpec._seed            = seed;
-        outSpec._schema          = merged._schema;
-        outSpec._bodyProfile     = merged._bodyProfile;
-        outSpec._tags            = merged._tags;
-        outSpec._bodyType        = Internal::pickName( merged._bodyTypes, seed, Internal::kKeyBodyType );
-        outSpec._bodyShape       = Internal::pickName( merged._bodyShapes, seed, Internal::kKeyBodyShape );
-        outSpec._face            = Internal::pickName( merged._faces, seed, Internal::kKeyFace );
-        outSpec._bodyVisual      = Internal::pickName( merged._bodies, seed, Internal::kKeyBody );
-        outSpec._socketOverrides = merged._socketOverrides;
-        outSpec._skinLayers      = merged._skinLayers;
+        using Internal              = CharacterAppearanceCatalogInternal;
+        outSpec                     = ExpandedAppearance{};
+        outSpec._presetID           = id;
+        outSpec._seed               = seed;
+        outSpec._schema             = merged._schema;
+        outSpec._bodyProfile        = merged._bodyProfile;
+        outSpec._tags               = merged._tags;
+        outSpec._bodyType           = Internal::pickName( merged._listBodyType, seed, Internal::kKeyBodyType );
+        outSpec._bodyShape          = Internal::pickName( merged._listBodyShape, seed, Internal::kKeyBodyShape );
+        outSpec._face               = Internal::pickName( merged._listFace, seed, Internal::kKeyFace );
+        outSpec._bodyVisual         = Internal::pickName( merged._listBody, seed, Internal::kKeyBody );
+        outSpec._listSocketOverride = merged._listSocketOverride;
+        outSpec._listSkinLayer      = merged._listSkinLayer;
         Internal::pickCustomization( merged, schemas, seed, outSpec );
 
         for ( const AppearanceSlotDef& slotDef : slotTable.getSlots() )
         {
             AppearanceSlotRequest request;
             request._slot = slotDef._name;
-            outSpec._slots.push_back( request );
+            outSpec._listSlot.push_back( request );
         }
         // 장비 구성은 레이어마다 세트, 슬롯 순서로 적용한다. 아래 레이어의 세트가 위 레이어의 슬롯을 덮어쓴다.
-        vector<EquipmentSetPieceDef> pieces;
-        for ( const CharacterAppearanceDef* pLevel : chains )
+        vector<EquipmentSetPieceDef> listPiece;
+        for ( const CharacterAppearanceDef* pLevel : listChain )
         {
-            Internal::applySlotLayer( *pLevel, sets, seed, pieces, outSpec );
+            Internal::applySlotLayer( *pLevel, sets, seed, listPiece, outSpec );
         }
         return true;
     }

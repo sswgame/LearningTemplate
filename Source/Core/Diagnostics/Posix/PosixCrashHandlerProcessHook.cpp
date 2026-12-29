@@ -34,19 +34,19 @@ namespace sw
             static constexpr int32 kSignalExitCodeBase         = 128; ///< 시그널로 끝난 프로세스의 종료 코드는 128 + 시그널 번호다(POSIX 셸 관례)
             static constexpr int32 kReportWaitStepMilliseconds = 10;
 
-            static constexpr int32  kFatalSignals[]   = { SIGSEGV, SIGBUS, SIGILL, SIGFPE, SIGABRT };
-            static constexpr size_t kFatalSignalCount = sizeof( kFatalSignals ) / sizeof( kFatalSignals[0] );
+            static constexpr int32  kArrFatalSignal[] = { SIGSEGV, SIGBUS, SIGILL, SIGFPE, SIGABRT };
+            static constexpr size_t kFatalSignalCount = sizeof( kArrFatalSignal ) / sizeof( kArrFatalSignal[0] );
             /**
-             * @brief 설치 전에 걸려 있던 처리기입니다(`kFatalSignals` 순서). 보고 뒤와 `uninstall` 이 이것을 되돌린다 — 덮어쓰면 Android debuggerd(tombstone · Play Console 기록)와
+             * @brief 설치 전에 걸려 있던 처리기입니다(`kArrFatalSignal` 순서). 보고 뒤와 `uninstall` 이 이것을 되돌린다 — 덮어쓰면 Android debuggerd(tombstone · Play Console 기록)와
              *        ASan · TSan 의 SEGV 처리기가 사라진다(감사 C-13, Breakpad · Crashpad 와 같은 순서). `install` 이 시그널을 걸기 전에 채우고 그 뒤로는 읽기만 한다.
              *        주인 타입(`CrashHandlerProcessHook`)은 크로스 플랫폼이라 `struct sigaction` 을 들 수 없어 여기 둔다.
              */
-            static inline struct sigaction s_previousActions[kFatalSignalCount]{};
+            static inline struct sigaction s_arrPreviousAction[kFatalSignalCount]{};
 
             /** @brief 우리가 걸기 전의 처리기를 되돌립니다(없으면 기본 동작). 시그널 안에서도 부른다 — `sigaction` 은 async-signal-safe 다. */
             static void restorePreviousAction( size_t index )
             {
-                sigaction( kFatalSignals[index], &s_previousActions[index], nullptr );
+                sigaction( kArrFatalSignal[index], &s_arrPreviousAction[index], nullptr );
             }
 
             /**
@@ -153,7 +153,7 @@ namespace sw
                 // 앞 처리기(없으면 기본 동작)로 되돌려 시그널을 다시 올린다 — debuggerd · 새니타이저가 이어 받고, 기본 동작이면 코어 덤프가 그때 남는다.
                 for ( size_t index = 0; index < kFatalSignalCount; ++index )
                 {
-                    if ( kFatalSignals[index] == signalNumber )
+                    if ( kArrFatalSignal[index] == signalNumber )
                         restorePreviousAction( index );
                 }
                 std::raise( signalNumber );
@@ -179,8 +179,8 @@ namespace sw
 
         for ( size_t index = 0; index < PosixCrashHandlerProcessHookInternal::kFatalSignalCount; ++index )
         {
-            const int32 signalNumber = PosixCrashHandlerProcessHookInternal::kFatalSignals[index];
-            if ( sigaction( signalNumber, &action, &PosixCrashHandlerProcessHookInternal::s_previousActions[index] ) != 0 )
+            const int32 signalNumber = PosixCrashHandlerProcessHookInternal::kArrFatalSignal[index];
+            if ( sigaction( signalNumber, &action, &PosixCrashHandlerProcessHookInternal::s_arrPreviousAction[index] ) != 0 )
                 SW_LOG_WARNING_ID( "PosixCrashHandler.SigactionFailedSignalNot", "sigaction(%#) failed - this signal will not be recorded.", signalNumber );
         }
 

@@ -25,7 +25,7 @@ namespace sw
 
     KickableShellComponent::KickableShellComponent( GameObject& owner )
         : Component{ owner }
-        , _taggedList{}
+        , _listTagged{}
     {
     }
 
@@ -127,8 +127,8 @@ namespace sw
 
         if ( _state == KickShellState::Sliding && _foeTags.getTagCount() > 0 )
         {
-            pManager->getTagIndex().findObjectsWithTags( _foeTags, _taggedList );
-            for ( GameObject* const pFoe : _taggedList )
+            pManager->getTagIndex().findObjectsWithTags( _foeTags, _listTagged );
+            for ( GameObject* const pFoe : _listTagged )
             {
                 if ( isWithin( *pFoe ) == false )
                     continue;
@@ -138,18 +138,18 @@ namespace sw
         }
         if ( _touchTags.getTagCount() == 0 )
             return;
-        pManager->getTagIndex().findObjectsWithTags( _touchTags, _taggedList );
-        for ( GameObject* const pOther : _taggedList )
+        pManager->getTagIndex().findObjectsWithTags( _touchTags, _listTagged );
+        for ( GameObject* const pOther : _listTagged )
         {
             const GameObjectHandle handle = pOther->getHandle();
             if ( isWithin( *pOther ) == false )
             {
-                (void)VectorUtil::removeSingleSwap( _insideList, handle );
+                (void)VectorUtil::removeSingleSwap( _listInside, handle );
                 continue;
             }
-            if ( VectorUtil::contains( _insideList, handle ) )
+            if ( VectorUtil::contains( _listInside, handle ) )
                 continue;
-            _insideList.push_back( handle );
+            _listInside.push_back( handle );
             touch( *pOther );
         }
     }

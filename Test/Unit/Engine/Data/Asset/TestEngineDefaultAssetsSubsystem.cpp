@@ -59,7 +59,7 @@ SW_TEST_CASE( EngineDefaultSettingsTest, StartupSettingsReadWithoutDiskIO )
     SW_EXPECT_TRUE( hostCount >= 7u ); // 기본 설정 넷 + 정체성 규칙 · 셰이더 DDC · 경고 목록
     {
         const ScopedDisallowDiskIO forbidden;
-        SW_EXPECT_FALSE( pDefaultAssets->getIdentityRules()._importedFolders.empty() );
+        SW_EXPECT_FALSE( pDefaultAssets->getIdentityRules()._listImportedFolder.empty() );
     }
     SW_EXPECT_EQUAL( 0u, capture.getCount() );
 }

@@ -23,8 +23,8 @@ namespace sw
         {
             static constexpr const utf8* kRootName = "TelemetrySchema";
 
-            static constexpr const utf8* kRootChildren[]  = { "Pipeline", "Event" };
-            static constexpr const utf8* kEventChildren[] = { "Field" };
+            static constexpr const utf8* kArrRootChild[]  = { "Pipeline", "Event" };
+            static constexpr const utf8* kArrEventChild[] = { "Field" };
         };
     } // namespace
 
@@ -35,11 +35,11 @@ namespace sw
 
     const TelemetryFieldDef* TelemetryEventDef::findField( const hashed_string& name ) const
     {
-        return VectorUtil::findBy<&TelemetryFieldDef::_name>( _params, name );
+        return VectorUtil::findBy<&TelemetryFieldDef::_name>( _listParam, name );
     }
 
     TelemetrySchema::TelemetrySchema()
-        : _events{}
+        : _listEvent{}
         , _settings{}
         , _version{ 0 }
     {
@@ -57,24 +57,24 @@ namespace sw
 
     void TelemetrySchema::clear()
     {
-        _events.clear();
+        _listEvent.clear();
         _settings = TelemetryPipelineSettings{};
         _version  = 0;
     }
 
     const TelemetryEventDef* TelemetrySchema::findEvent( const hashed_string& eventID ) const
     {
-        return VectorUtil::findBy<&TelemetryEventDef::_id>( _events, eventID );
+        return VectorUtil::findBy<&TelemetryEventDef::_id>( _listEvent, eventID );
     }
 
     bool TelemetrySchema::loadRoot( const XMLNode& root, ValidationContext& context )
     {
         using Internal = TelemetrySchemaInternal;
         // 파일 하나는 통째로 받거나 통째로 버린다 — 반쯤 읽힌 스키마는 어느 사건이 빠졌는지 보이지 않는다.
-        auto [rootParams, bValid]          = XMLFields::readProperties<TelemetrySchemaRootParams>( root, context );
-        vector<TelemetryEventDef> events   = _events;
-        TelemetryPipelineSettings settings = _settings;
-        bValid                             = root.reportUnknownChildren( Internal::kRootChildren, context ) && bValid;
+        auto [rootParams, bValid]           = XMLFields::readProperties<TelemetrySchemaRootParams>( root, context );
+        vector<TelemetryEventDef> listEvent = _listEvent;
+        TelemetryPipelineSettings settings  = _settings;
+        bValid                              = root.reportUnknownChildren( Internal::kArrRootChild, context ) && bValid;
         // 적지 않은 칸은 정의 구조체의 초기값이다. 깨진 값 · 범위 밖 값은 자르지 않고 오류이며, 파일 전체를 받지 않는다(칸 · 범위는 PROPERTY 가 정본이다).
         for ( const XMLNode node : root.children( "Pipeline" ) )
         {
@@ -85,7 +85,7 @@ namespace sw
         {
             auto [event, bEventRead] = XMLFields::readProperties<TelemetryEventDef>( node, context );
             bValid                   = bEventRead && bValid;
-            bValid                   = node.reportUnknownChildren( Internal::kEventChildren, context ) && bValid;
+            bValid                   = node.reportUnknownChildren( Internal::kArrEventChild, context ) && bValid;
             if ( event._id.empty() )
             {
                 bValid = false;
@@ -103,22 +103,22 @@ namespace sw
                     bValid = false;
                     continue;
                 }
-                event._params.push_back( field );
+                event._listParam.push_back( field );
             }
-            if ( VectorUtil::findBy<&TelemetryEventDef::_id>( events, event._id ) != nullptr )
+            if ( VectorUtil::findBy<&TelemetryEventDef::_id>( listEvent, event._id ) != nullptr )
             {
                 context.addWarning( "Telemetry.EventDeclaredTwice", "event '%#' is declared twice", event._id.c_str() );
                 bValid = false;
                 continue;
             }
-            events.push_back( event );
+            listEvent.push_back( event );
         }
         const int32 schemaVersion = rootParams._version;
         if ( bValid == false )
             return false;
-        _events   = std::move( events );
-        _settings = settings;
-        _version  = MathUtil::max( _version, schemaVersion );
+        _listEvent = std::move( listEvent );
+        _settings  = settings;
+        _version   = MathUtil::max( _version, schemaVersion );
         return true;
     }
 

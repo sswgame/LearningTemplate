@@ -68,10 +68,10 @@ namespace sw
         StateIOReflectedTestPart _part;
 
         PROPERTY( RuntimeState )
-        vector<StateIOReflectedTestPart> _parts;
+        vector<StateIOReflectedTestPart> _listPart;
 
         PROPERTY( RuntimeState )
-        vector<int32> _visitedList;
+        vector<int32> _listVisited;
 
         PROPERTY()
         float32 _tuning = 0.5f; ///< 저작 값 — 상태가 아니다
@@ -104,9 +104,9 @@ namespace sw
         PROPERTY( RuntimeState )
         quaternion _facing{ 0.0f, 0.0f, 0.0f, 1.0f };
         PROPERTY( RuntimeState )
-        vector<int2> _cells;
+        vector<int2> _listCell;
         PROPERTY( RuntimeState )
-        vector<hashed_string> _tags;
+        vector<hashed_string> _listTag;
     };
 
     /** @brief 싣지 못하는 칸(런타임 id 인 오브젝트 핸들)을 가진 상태입니다 — 싣는 순간 멈춘다. */
@@ -224,7 +224,7 @@ namespace sw
         PROPERTY( RuntimeState )
         StateIOReflectedTestTicket _ticket;
         PROPERTY( RuntimeState )
-        vector<Countdown> _cooldowns;
+        vector<Countdown> _listCooldown;
     };
 
     /** @brief 리플렉션 칸에 손 본문이 리플렉션 밖 값(`_handOnly`)과 칸 사이 검사를 더하는 상태입니다. */

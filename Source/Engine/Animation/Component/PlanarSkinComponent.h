@@ -65,9 +65,9 @@ namespace sw
         /** @brief 밑변 가운데가 원점인 XY 평면 격자(앞면은 -Z)를 짓고 정점을 높이에 따라 이웃 두 본에 묶습니다. 지을 수 없으면 nullptr 입니다. */
         static shared_ptr<Mesh> makeMesh( const float2& size, uint32 boneCount, uint32 segmentsPerBone );
         /** @brief 키를 30 Hz 로 뽑아 클립을 짓습니다. 본마다 @p boneDelay 씩 늦게 따라온다. 키가 둘보다 적거나 길이가 0 이면 nullptr 입니다. */
-        static shared_ptr<AnimationClip> makeClip( const Skeleton& skeleton, const vector<PlanarSkinKey>& keys, Duration boneDelay );
+        static shared_ptr<AnimationClip> makeClip( const Skeleton& skeleton, const vector<PlanarSkinKey>& listKey, Duration boneDelay );
         /** @brief @p time 의 각(도)입니다. 시각은 마지막 키 시각으로 감습니다. */
-        static float32 sampleSway( const vector<PlanarSkinKey>& keys, float32 time );
+        static float32 sampleSway( const vector<PlanarSkinKey>& listKey, float32 time );
 
     private:
         PROPERTY( Category = "Planar Skin", DisplayName = "Size", Tooltip = "Width and height of the flat mesh" )
@@ -79,9 +79,9 @@ namespace sw
         PROPERTY( Category = "Planar Skin", DisplayName = "Bone Delay", Min = 0.0, Units = s, Tooltip = "Each bone follows the one below this much later" )
         Duration _boneDelay{ Duration::fromMilliseconds( 150 ) };
         PROPERTY( Category = "Planar Skin", DisplayName = "Keys", Tooltip = "Sway keys in time order; the last key time is the loop length" )
-        vector<PlanarSkinKey> _keys{};
+        vector<PlanarSkinKey> _listKey{};
         PROPERTY( Category = "Planar Skin", DisplayName = "Reaction Keys", Tooltip = "Sway keys played once by playReaction(); the last key time is the reaction length. Empty means no reaction" )
-        vector<PlanarSkinKey> _reactionKeys{};
+        vector<PlanarSkinKey> _listReactionKey{};
         PROPERTY( Transient )
         float32 _reactionLength{ 0.0f }; ///< 지은 반응 클립의 길이(초). 0 이면 반응이 없다
         PROPERTY( Transient )

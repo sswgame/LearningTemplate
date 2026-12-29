@@ -25,13 +25,13 @@ namespace sw
 
     void DebugLevelMapData::collect( const SceneIterationKey& key, const GameObjectManager& manager )
     {
-        _points.clear();
-        _levelNames.clear();
+        _listPoint.clear();
+        _listLevelName.clear();
         const SceneSubLevelSubsystem& subLevels = manager.getSubsystem<SceneSubLevelSubsystem>();
-        vector<string>                subLevelNames;
-        subLevels.collectSubLevelNames( subLevelNames );
-        _levelNames.push_back( "persistent" );
-        _levelNames.insert( _levelNames.end(), subLevelNames.begin(), subLevelNames.end() );
+        vector<string>                listSubLevelName;
+        subLevels.collectSubLevelNames( listSubLevelName );
+        _listLevelName.push_back( "persistent" );
+        _listLevelName.insert( _listLevelName.end(), listSubLevelName.begin(), listSubLevelName.end() );
         manager.forEachGameObject( key, [this, &subLevels]( const GameObject* pObject )
         {
             if ( pObject == nullptr )
@@ -44,19 +44,19 @@ namespace sw
                 float2{ world._x, world._z },
                 pObject->getHandle(), 0
             };
-            for ( uint32 index = 1; index < static_cast<uint32>( _levelNames.size() ); ++index )
+            for ( uint32 index = 1; index < static_cast<uint32>( _listLevelName.size() ); ++index )
             {
-                if ( subLevels.isObjectInSubLevel( _levelNames[index], pObject->getObjectID() ) )
+                if ( subLevels.isObjectInSubLevel( _listLevelName[index], pObject->getObjectID() ) )
                     point._levelIndex = index;
             }
-            _points.push_back( point );
+            _listPoint.push_back( point );
         } );
     }
 
-    DebugLevelMapBounds DebugLevelMapBounds::compute( const vector<DebugLevelMapPoint>& points, uint32 levelIndex )
+    DebugLevelMapBounds DebugLevelMapBounds::compute( const vector<DebugLevelMapPoint>& listPoint, uint32 levelIndex )
     {
         DebugLevelMapBounds bounds;
-        for ( const DebugLevelMapPoint& point : points )
+        for ( const DebugLevelMapPoint& point : listPoint )
         {
             if ( levelIndex != kNoPoint && point._levelIndex != levelIndex )
                 continue;
@@ -82,14 +82,14 @@ namespace sw
         return float2{ 0.5f + x, 0.5f - z };
     }
 
-    uint32 DebugLevelMapData::findNearest( const vector<float2>& mapPositions, const float2& target, float32 maxDistance )
+    uint32 DebugLevelMapData::findNearest( const vector<float2>& listMapPosition, const float2& target, float32 maxDistance )
     {
         uint32  nearest     = DebugLevelMapBounds::kNoPoint;
         float32 bestSquared = maxDistance * maxDistance;
-        for ( uint32 index = 0; index < static_cast<uint32>( mapPositions.size() ); ++index )
+        for ( uint32 index = 0; index < static_cast<uint32>( listMapPosition.size() ); ++index )
         {
-            const float32 dx      = mapPositions[index]._x - target._x;
-            const float32 dy      = mapPositions[index]._y - target._y;
+            const float32 dx      = listMapPosition[index]._x - target._x;
+            const float32 dy      = listMapPosition[index]._y - target._y;
             const float32 squared = dx * dx + dy * dy;
             if ( squared <= bestSquared )
             {

@@ -19,7 +19,7 @@ namespace
     /** @brief 반 크기 0.5 정육면체의 꼭짓점 여덟을 삼각형 목록처럼 여러 번 되풀이하고, 1e-7 m 어긋난 사본을 섞은 입력입니다. */
     sw::vector<sw::float3> makeJitteredCorners()
     {
-        sw::vector<sw::float3> positions;
+        sw::vector<sw::float3> listPosition;
         for ( uint32 repeat = 0; repeat < 3; ++repeat )
         {
             for ( uint32 corner = 0; corner < 8; ++corner )
@@ -28,10 +28,10 @@ namespace
                 const float32 y      = ( corner & 2u ) != 0 ? 0.5f : -0.5f;
                 const float32 z      = ( corner & 4u ) != 0 ? 0.5f : -0.5f;
                 const float32 jitter = static_cast<float32>( repeat ) * 1.0e-7f;
-                positions.push_back( sw::float3{ x + jitter, y - jitter, z + jitter } );
+                listPosition.push_back( sw::float3{ x + jitter, y - jitter, z + jitter } );
             }
         }
-        return positions;
+        return listPosition;
     }
 } // namespace
 
@@ -74,16 +74,16 @@ SW_TEST_CASE( PositionWelderTest, WeldsAcrossCellBoundary )
  */
 SW_TEST_CASE( PositionWelderTest, KeepsSymmetricCornersApart )
 {
-    const sw::vector<sw::float3> positions = makeJitteredCorners();
+    const sw::vector<sw::float3> listPosition = makeJitteredCorners();
     sw::PositionWelder           welder;
-    sw::vector<uint32>           remaps;
-    welder.weldAll( sw::span<const sw::float3>{ positions.data(), positions.size() }, remaps );
-    SW_REQUIRE_EQUAL( positions.size(), remaps.size() );
+    sw::vector<uint32>           listRemap;
+    welder.weldAll( sw::span<const sw::float3>{ listPosition.data(), listPosition.size() }, listRemap );
+    SW_REQUIRE_EQUAL( listPosition.size(), listRemap.size() );
     SW_EXPECT_EQUAL( 8u, welder.getPointCount() );
-    for ( size_t index = 0; index < positions.size(); ++index )
+    for ( size_t index = 0; index < listPosition.size(); ++index )
     {
         // 되풀이마다 같은 꼭짓점은 첫 되풀이의 번호를 받는다(번호는 처음 본 순서).
-        SW_EXPECT_EQUAL( static_cast<uint32>( index % 8 ), remaps[index] );
+        SW_EXPECT_EQUAL( static_cast<uint32>( index % 8 ), listRemap[index] );
     }
 }
 
@@ -92,25 +92,25 @@ SW_TEST_CASE( PositionWelderTest, KeepsSymmetricCornersApart )
  */
 SW_TEST_CASE( PositionWelderTest, SameInputGivesSameOutput )
 {
-    sw::vector<sw::float3> positions = makeJitteredCorners();
+    sw::vector<sw::float3> listPosition = makeJitteredCorners();
     // 격자 셀에 여럿이 몰리는 경우까지 섞는다(오차의 절반 간격 줄).
     for ( uint32 step = 0; step < 64; ++step )
     {
-        positions.push_back( sw::float3{ static_cast<float32>( step ) * 0.5e-5f, 0.25f, -0.25f } );
+        listPosition.push_back( sw::float3{ static_cast<float32>( step ) * 0.5e-5f, 0.25f, -0.25f } );
     }
-    const sw::span<const sw::float3> input{ positions.data(), positions.size() };
+    const sw::span<const sw::float3> input{ listPosition.data(), listPosition.size() };
 
     sw::PositionWelder welderA;
-    sw::vector<uint32> remapAs;
-    welderA.weldAll( input, remapAs );
+    sw::vector<uint32> listRemapA;
+    welderA.weldAll( input, listRemapA );
     sw::PositionWelder welderB;
-    sw::vector<uint32> remapBs;
-    welderB.weldAll( input, remapBs );
+    sw::vector<uint32> listRemapB;
+    welderB.weldAll( input, listRemapB );
 
-    SW_REQUIRE_EQUAL( remapAs.size(), remapBs.size() );
-    for ( size_t index = 0; index < remapAs.size(); ++index )
+    SW_REQUIRE_EQUAL( listRemapA.size(), listRemapB.size() );
+    for ( size_t index = 0; index < listRemapA.size(); ++index )
     {
-        SW_EXPECT_EQUAL( remapAs[index], remapBs[index] );
+        SW_EXPECT_EQUAL( listRemapA[index], listRemapB[index] );
     }
     SW_REQUIRE_EQUAL( welderA.getPointCount(), welderB.getPointCount() );
     for ( uint32 index = 0; index < welderA.getPointCount(); ++index )
@@ -118,14 +118,14 @@ SW_TEST_CASE( PositionWelderTest, SameInputGivesSameOutput )
         SW_EXPECT_TRUE( isSamePoint( welderA.getPoint( index ), welderB.getPoint( index ) ) );
     }
     // 대표 점은 그 번호를 처음 받은 입력 위치 그대로다.
-    sw::vector<uint8> seenList( welderA.getPointCount(), 0 );
-    for ( size_t index = 0; index < remapAs.size(); ++index )
+    sw::vector<uint8> listSeen( welderA.getPointCount(), 0 );
+    for ( size_t index = 0; index < listRemapA.size(); ++index )
     {
-        const uint32 pointIndex = remapAs[index];
-        if ( seenList[pointIndex] != 0 )
+        const uint32 pointIndex = listRemapA[index];
+        if ( listSeen[pointIndex] != 0 )
             continue;
-        seenList[pointIndex] = 1;
-        SW_EXPECT_TRUE( isSamePoint( welderA.getPoint( pointIndex ), positions[index] ) );
+        listSeen[pointIndex] = 1;
+        SW_EXPECT_TRUE( isSamePoint( welderA.getPoint( pointIndex ), listPosition[index] ) );
     }
 }
 

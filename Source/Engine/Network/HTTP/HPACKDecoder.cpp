@@ -40,7 +40,7 @@ namespace sw
             static constexpr uint32 kHuffmanSymbolMask       = 0x1FFu; ///< 부호표 값의 아래 9 비트가 기호(0 ~ 256)
             static constexpr uint32 kStaticCount             = 61;
 
-            static constexpr HPACKStaticEntry kStaticEntries[kStaticCount] = {
+            static constexpr HPACKStaticEntry kArrStaticEntry[kStaticCount] = {
                 {                 ":authority",              ""}, // 1
                 {                    ":method",           "GET"}, // 2
                 {                    ":method",          "POST"}, // 3
@@ -107,7 +107,7 @@ namespace sw
             static constexpr int32 kSymbolCount = 257;
             static constexpr int32 kEndOfString = 256;
 
-            static constexpr HPACKHuffmanCode kHuffmanCodes[kSymbolCount] = {
+            static constexpr HPACKHuffmanCode kArrHuffmanCode[kSymbolCount] = {
                 {    0x1ff8u, 13}, // 0
                 {  0x7fffd8u, 23}, // 1
                 { 0xfffffe2u, 28}, // 2
@@ -372,10 +372,10 @@ namespace sw
 
             static uint32 computeEntrySize( const HTTPHeader& header ) { return static_cast<uint32>( header._name.size() + header._value.size() ) + kEntryOverhead; }
 
-            static void writeString( const string& text, SecretBuffer& outBlocks )
+            static void writeString( const string& text, SecretBuffer& outListBlock )
             {
-                HPACKEncoder::writeInteger( static_cast<uint32>( text.size() ), 7, 0, outBlocks ); // H 비트 0 — 허프만 없이 글자 그대로
-                outBlocks.append( text );
+                HPACKEncoder::writeInteger( static_cast<uint32>( text.size() ), 7, 0, outListBlock ); // H 비트 0 — 허프만 없이 글자 그대로
+                outListBlock.append( text );
             }
 
             /** @brief 자격이 실리는 머리입니다. RFC 7541 7.1.3 은 이런 값을 "절대 색인하지 않음" 으로 보내 중간 장치가 표에 넣지 않게 하라고 한다. */
@@ -395,61 +395,61 @@ namespace sw
         /** @brief 허프만 부호를 (비트 수, 부호) 순으로 정렬한 목록을 만듭니다. 항목은 `(비트 수 << 32 | 부호) << 9 | 기호` 다. 부호가 접두사 코드라 한 비트씩 늘려 가며 찾으면 처음 맞는 것이 기호다. */
         vector<uint64> makeHuffmanLookup()
         {
-            vector<uint64> lookups;
-            lookups.reserve( HPACKDecoderInternal::kSymbolCount );
+            vector<uint64> listLookup;
+            listLookup.reserve( HPACKDecoderInternal::kSymbolCount );
             for ( int32 symbol = 0; symbol < HPACKDecoderInternal::kSymbolCount; ++symbol )
             {
-                const HPACKHuffmanCode& entry = HPACKDecoderInternal::kHuffmanCodes[symbol];
-                lookups.push_back( ( ( ( static_cast<uint64>( entry._bits ) << 32 ) | entry._code ) << 9 ) | static_cast<uint64>( symbol ) );
+                const HPACKHuffmanCode& entry = HPACKDecoderInternal::kArrHuffmanCode[symbol];
+                listLookup.push_back( ( ( ( static_cast<uint64>( entry._bits ) << 32 ) | entry._code ) << 9 ) | static_cast<uint64>( symbol ) );
             }
-            VectorUtil::sort( lookups );
-            return lookups;
+            VectorUtil::sort( listLookup );
+            return listLookup;
         }
 
         const vector<uint64>& getHuffmanLookup()
         {
-            static const vector<uint64> s_lookups = makeHuffmanLookup();
-            return s_lookups;
+            static const vector<uint64> s_listLookup = makeHuffmanLookup();
+            return s_listLookup;
         }
     } // namespace
 
-    void HPACKEncoder::writeInteger( uint32 value, int32 prefixBits, uint8 firstByteFlags, SecretBuffer& outBlocks )
+    void HPACKEncoder::writeInteger( uint32 value, int32 prefixBits, uint8 firstByteFlags, SecretBuffer& outListBlock )
     {
         const uint32 prefixMax = ( 1u << prefixBits ) - 1u;
         if ( value < prefixMax )
         {
-            outBlocks.appendByte( static_cast<uint8>( firstByteFlags | value ) );
+            outListBlock.appendByte( static_cast<uint8>( firstByteFlags | value ) );
             return;
         }
-        outBlocks.appendByte( static_cast<uint8>( firstByteFlags | prefixMax ) );
+        outListBlock.appendByte( static_cast<uint8>( firstByteFlags | prefixMax ) );
         value -= prefixMax;
         while ( value > HPACKDecoderInternal::kIntegerPayloadMask )
         {
-            outBlocks.appendByte( static_cast<uint8>( ( value & HPACKDecoderInternal::kIntegerPayloadMask ) | HPACKDecoderInternal::kIntegerContinuationFlag ) );
+            outListBlock.appendByte( static_cast<uint8>( ( value & HPACKDecoderInternal::kIntegerPayloadMask ) | HPACKDecoderInternal::kIntegerContinuationFlag ) );
             value >>= 7;
         }
-        outBlocks.appendByte( static_cast<uint8>( value ) );
+        outListBlock.appendByte( static_cast<uint8>( value ) );
     }
 
-    bool HPACKEncoder::encode( const vector<HTTPHeader>& headers, SecretBuffer& outBlocks )
+    bool HPACKEncoder::encode( const vector<HTTPHeader>& listHeader, SecretBuffer& outListBlock )
     {
         using Internal = HPACKDecoderInternal;
-        for ( const HTTPHeader& header : headers )
+        for ( const HTTPHeader& header : listHeader )
         {
             if ( header._name.empty() || Internal::hasUppercase( header._name ) )
                 return false;
         }
-        for ( const HTTPHeader& header : headers )
+        for ( const HTTPHeader& header : listHeader )
         {
             uint32 nameIndex = 0;
             uint32 fullIndex = 0;
             for ( uint32 index = 0; index < Internal::kStaticCount; ++index )
             {
-                if ( header._name != HPACKDecoderInternal::kStaticEntries[index]._pName )
+                if ( header._name != HPACKDecoderInternal::kArrStaticEntry[index]._pName )
                     continue;
                 if ( nameIndex == 0 )
                     nameIndex = index + 1;
-                if ( header._value == HPACKDecoderInternal::kStaticEntries[index]._pValue )
+                if ( header._value == HPACKDecoderInternal::kArrStaticEntry[index]._pValue )
                 {
                     fullIndex = index + 1;
                     break;
@@ -459,25 +459,25 @@ namespace sw
             const uint8 literalFlags = bSensitive ? HPACKDecoderInternal::kNeverIndexedFlag : HPACKDecoderInternal::kWithoutIndexingFlag; // 0x10 = 절대 색인하지 않음(RFC 7541 6.2.3), 0x00 = 색인에 더하지 않음(6.2.2)
             if ( fullIndex != 0 && bSensitive == false )
             {
-                writeInteger( fullIndex, 7, HPACKDecoderInternal::kIndexedHeaderFlag, outBlocks ); // 색인된 헤더
+                writeInteger( fullIndex, 7, HPACKDecoderInternal::kIndexedHeaderFlag, outListBlock ); // 색인된 헤더
                 continue;
             }
             if ( nameIndex != 0 )
             {
-                writeInteger( nameIndex, 4, literalFlags, outBlocks ); // 글자 그대로, 이름은 색인
+                writeInteger( nameIndex, 4, literalFlags, outListBlock ); // 글자 그대로, 이름은 색인
             }
             else
             {
-                outBlocks.appendByte( literalFlags ); // 글자 그대로, 이름도 글자
-                Internal::writeString( header._name, outBlocks );
+                outListBlock.appendByte( literalFlags ); // 글자 그대로, 이름도 글자
+                Internal::writeString( header._name, outListBlock );
             }
-            Internal::writeString( header._value, outBlocks );
+            Internal::writeString( header._value, outListBlock );
         }
         return true;
     }
 
     HPACKDecoder::HPACKDecoder( uint32 maxDynamicTableSize, uint32 maxHeaderListBytes )
-        : _dynamicList{}
+        : _listDynamic{}
         , _dynamicSize{ 0 }
         , _currentLimit{ maxDynamicTableSize }
         , _maxLimit{ maxDynamicTableSize }
@@ -515,7 +515,7 @@ namespace sw
 
     expected<void> HPACKDecoder::decodeHuffman( const uint8* pData, size_t size, string& outText ) const
     {
-        const vector<uint64>& lookups = getHuffmanLookup();
+        const vector<uint64>& listLookup = getHuffmanLookup();
         outText.clear();
         uint32 code     = 0;
         int32  bitCount = 0;
@@ -531,8 +531,8 @@ namespace sw
                 if ( bitCount > HPACKDecoderInternal::kMaxHuffmanCodeBits )
                     return unexpected( Error{ ErrorType::InvalidArgument, "HPACK Huffman string has an invalid code" } );
                 const uint64 key   = ( ( static_cast<uint64>( bitCount ) << 32 ) | code ) << 9;
-                const auto   found = std::lower_bound( lookups.begin(), lookups.end(), key );
-                if ( found == lookups.end() || ( *found >> 9 ) != ( key >> 9 ) )
+                const auto   found = std::lower_bound( listLookup.begin(), listLookup.end(), key );
+                if ( found == listLookup.end() || ( *found >> 9 ) != ( key >> 9 ) )
                     continue;
                 const int32 symbol = static_cast<int32>( *found & HPACKDecoderInternal::kHuffmanSymbolMask );
                 if ( symbol == HPACKDecoderInternal::kEndOfString )
@@ -576,23 +576,23 @@ namespace sw
             return unexpected( Error{ ErrorType::InvalidArgument, "HPACK index 0 is not valid" } );
         if ( index <= Internal::kStaticCount )
         {
-            outHeader._name  = HPACKDecoderInternal::kStaticEntries[index - 1]._pName;
-            outHeader._value = HPACKDecoderInternal::kStaticEntries[index - 1]._pValue;
+            outHeader._name  = HPACKDecoderInternal::kArrStaticEntry[index - 1]._pName;
+            outHeader._value = HPACKDecoderInternal::kArrStaticEntry[index - 1]._pValue;
             return {};
         }
         const uint32 dynamicIndex = index - Internal::kStaticCount - 1;
-        if ( dynamicIndex >= _dynamicList.size() )
+        if ( dynamicIndex >= _listDynamic.size() )
             return unexpected( Error{ ErrorType::InvalidArgument, "HPACK index is outside the tables" } );
-        outHeader = _dynamicList[dynamicIndex];
+        outHeader = _listDynamic[dynamicIndex];
         return {};
     }
 
     void HPACKDecoder::shrinkTo( uint32 size )
     {
-        while ( _dynamicSize > size && _dynamicList.empty() == false )
+        while ( _dynamicSize > size && _listDynamic.empty() == false )
         {
-            _dynamicSize -= HPACKDecoderInternal::computeEntrySize( _dynamicList.back() );
-            _dynamicList.pop_back();
+            _dynamicSize -= HPACKDecoderInternal::computeEntrySize( _listDynamic.back() );
+            _listDynamic.pop_back();
         }
     }
 
@@ -602,25 +602,25 @@ namespace sw
         shrinkTo( size > _currentLimit ? 0 : _currentLimit - size ); // 표보다 큰 항목은 표를 비우고 들어가지 않는다 (RFC 7541 4.4)
         if ( size > _currentLimit )
             return;
-        _dynamicList.push_front( header );
+        _listDynamic.push_front( header );
         _dynamicSize += size;
     }
 
-    expected<void> HPACKDecoder::decode( const uint8* pBlock, size_t size, vector<HTTPHeader>& outHeaders )
+    expected<void> HPACKDecoder::decode( const uint8* pBlock, size_t size, vector<HTTPHeader>& outListHeader )
     {
-        outHeaders.clear();
-        expected<void> decoded = decodeHeaders( pBlock, size, outHeaders );
+        outListHeader.clear();
+        expected<void> decoded = decodeHeaders( pBlock, size, outListHeader );
         if ( decoded.has_value() == false )
-            outHeaders.clear();
+            outListHeader.clear();
         return decoded;
     }
 
-    expected<void> HPACKDecoder::decodeHeaders( const uint8* pBlock, size_t size, vector<HTTPHeader>& outHeaders )
+    expected<void> HPACKDecoder::decodeHeaders( const uint8* pBlock, size_t size, vector<HTTPHeader>& outListHeader )
     {
         const uint8* pCursor     = pBlock;
         const uint8* pEnd        = pBlock + size;
         uint64       listBytes   = 0; // 푼 목록의 크기(항목마다 이름 + 값 + 32)
-        const size_t firstHeader = outHeaders.size();
+        const size_t firstHeader = outListHeader.size();
         while ( pCursor < pEnd )
         {
             const uint8 first = *pCursor;
@@ -634,12 +634,12 @@ namespace sw
                 listBytes += HPACKDecoderInternal::computeEntrySize( header );
                 if ( listBytes > _maxHeaderListBytes )
                     return unexpected( Error{ ErrorType::InvalidArgument, "HPACK header list is larger than the limit" } );
-                outHeaders.push_back( std::move( header ) );
+                outListHeader.push_back( std::move( header ) );
                 continue;
             }
             if ( ( first & HPACKDecoderInternal::kTableSizeUpdateMask ) == HPACKDecoderInternal::kTableSizeUpdatePattern ) // 동적 표 크기 갱신
             {
-                if ( outHeaders.size() != firstHeader )
+                if ( outListHeader.size() != firstHeader )
                     return unexpected( Error{ ErrorType::InvalidArgument, "HPACK table size update after a header field" } ); // 블록 머리에만 온다(RFC 7541 4.2)
                 const expected<uint32> newLimit = readInteger( pCursor, pEnd, 5 );
                 if ( newLimit.has_value() == false )
@@ -665,7 +665,7 @@ namespace sw
                 return unexpected( Error{ ErrorType::InvalidArgument, "HPACK header list is larger than the limit" } );
             if ( bIncremental )
                 insert( header );
-            outHeaders.push_back( std::move( header ) );
+            outListHeader.push_back( std::move( header ) );
         }
         return {};
     }

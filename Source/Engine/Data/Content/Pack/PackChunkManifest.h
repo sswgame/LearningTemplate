@@ -61,14 +61,14 @@ namespace sw
     struct PackChunkFiles
     {
         string                    _name;
-        vector<PackChunkPackFile> _packs;
+        vector<PackChunkPackFile> _listPack;
     };
 
     /** @brief 씬 하나와 그 씬을 열기 전에 마운트할 청크 이름(기동 필수 청크는 적지 않는다)입니다. */
     struct PackSceneEntry
     {
         string         _sceneID;
-        vector<string> _chunks;
+        vector<string> _listChunk;
     };
 
     /**
@@ -107,9 +107,9 @@ namespace sw
         /** @brief 씬 하나를 id(정규화한다) 순 자리에 넣습니다. 같은 씬이 이미 있으면 오류를 남기고 false 입니다. */
         [[nodiscard]] bool addScene( PackSceneEntry entry, string_view sourceName );
         /** @brief 청크들입니다(이름순, 같은 이름 없음). */
-        const ChunkSet& getChunks() const { return _chunkSet; }
+        const ChunkSet& getChunks() const { return _uniqueChunk; }
         /** @brief 씬들입니다(id 순, 같은 id 없음). */
-        const SceneSet& getScenes() const { return _sceneSet; }
+        const SceneSet& getScenes() const { return _uniqueScene; }
 
         /** @brief 도메인(`game/dlc_winter`)의 줄기(`game_dlc_winter` — 팩 파일 이름과 같은 납작한 이름)입니다. */
         static string makeDomainStem( string_view domain );
@@ -122,14 +122,14 @@ namespace sw
         /** @brief @p packFileName(파일 이름, 대소문자 무시)인 청크 팩입니다. 어느 청크의 팩도 아니면 nullptr 입니다. */
         [[nodiscard]] const PackChunkPackFile* findPackFile( string_view packFileName ) const;
         /**
-         * @brief 씬 @p sceneID(에셋 id — 정규화한다)를 열기 전에 마운트할 팩 파일을 @p outPacks 뒤에 덧붙입니다. 목록에 없는 씬은 덧붙일 것이 없다.
+         * @brief 씬 @p sceneID(에셋 id — 정규화한다)를 열기 전에 마운트할 팩 파일을 @p outListPack 뒤에 덧붙입니다. 목록에 없는 씬은 덧붙일 것이 없다.
          * @return 씬이 합친 목록에 없는 청크를 가리키면(그 청크의 도메인을 다른 쿠킹이 다시 구웠다) 오류를 남기고 false 입니다.
          */
-        [[nodiscard]] bool appendScenePackFiles( string_view sceneID, vector<PackChunkPackFile>& outPacks ) const;
+        [[nodiscard]] bool appendScenePackFiles( string_view sceneID, vector<PackChunkPackFile>& outListPack ) const;
 
     private:
         // 겹친 이름은 넣는 길(`addChunk` · `addScene` · `merge`)이 오류로 거절한다. 같은 이름 둘 가운데 하나를 조용히 고르는 일이 없다.
-        ChunkSet _chunkSet;
-        SceneSet _sceneSet;
+        ChunkSet _uniqueChunk;
+        SceneSet _uniqueScene;
     };
 } // namespace sw

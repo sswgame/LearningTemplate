@@ -1,5 +1,5 @@
 <AssetMeta _guid="0c02a8fb8ac647ac9ecf4382c05ad902" _source="tattoo_sheet.gltf">
-	<_outputs>
+	<_listOutput>
 		<AssetImportOutput _name=".mesh" _guid="15950e2c356e46c18b6ea75d301985c8" />
-	</_outputs>
+	</_listOutput>
 </AssetMeta>

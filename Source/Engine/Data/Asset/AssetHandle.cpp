@@ -237,7 +237,7 @@ namespace sw
 
     bool AssetReadySet::isReady() const
     {
-        return countState( AsyncLoadState::Ready ) == _operations.size();
+        return countState( AsyncLoadState::Ready ) == _listOperation.size();
     }
 
     bool AssetReadySet::hasFailed() const
@@ -248,7 +248,7 @@ namespace sw
     size_t AssetReadySet::countState( const AsyncLoadState state ) const
     {
         size_t count = 0;
-        for ( const shared_ptr<AssetLoadOperation>& pOperation : _operations )
+        for ( const shared_ptr<AssetLoadOperation>& pOperation : _listOperation )
         {
             if ( pOperation->getState() == state )
                 ++count;
@@ -256,15 +256,15 @@ namespace sw
         return count;
     }
 
-    void AssetReadySet::appendFailures( vector<string>& outErrors ) const
+    void AssetReadySet::appendFailures( vector<string>& outListError ) const
     {
-        for ( const shared_ptr<AssetLoadOperation>& pOperation : _operations )
+        for ( const shared_ptr<AssetLoadOperation>& pOperation : _listOperation )
         {
             if ( pOperation->getState() != AsyncLoadState::Failed )
                 continue;
-            utf8 buffers[constant::buffer::kMax1024];
-            formatTruncated( buffers, constant::buffer::kMax1024, "%# %#: %#", pOperation->getTypeName(), pOperation->getPath().c_str(), pOperation->getError().c_str() );
-            outErrors.emplace_back( buffers );
+            utf8 arrBuffer[constant::buffer::kMax1024];
+            formatTruncated( arrBuffer, constant::buffer::kMax1024, "%# %#: %#", pOperation->getTypeName(), pOperation->getPath().c_str(), pOperation->getError().c_str() );
+            outListError.emplace_back( arrBuffer );
         }
     }
 } // namespace sw

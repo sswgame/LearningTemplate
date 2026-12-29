@@ -9,36 +9,36 @@
 	<gameObjects>
 		<node id="1" name="GameCamera">
 			<GameObject _schemaVersion="0" _name="GameCamera" _bActive="true">
-				<_components>
+				<_listComponent>
 					<CameraComponent _localID="17709685451340727998" _localPosition="0,55,-55" _localRotation="0.785398,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _fovY="45.836624" _nearZ="0.1" _farZ="300" _orthoHeight="10" _priority="0" _role="Game" _bOrthographic="false" />
-				</_components>
+				</_listComponent>
 			</GameObject>
 		</node>
 		<node id="2" name="Ground">
 			<GameObject _schemaVersion="0" _name="Ground" _bActive="true">
-				<_components>
+				<_listComponent>
 					<RigidBodyComponent _localID="7198733165449302788" _localPosition="0,-0.5,30" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _bodyType="Static" _layer="Default" _material="None" _mass="0">
-						<_shapes>
+						<_listShape>
 							<PhysicsShapeDesc3D _type="Box" _halfExtents="35,0.5,35" _radius="0.5" _halfHeight="0.5" _localPosition="0,0,0" _localRotation="0,0,0" _material="None">
-								<_points />
-								<_indices />
+								<_listPoint />
+								<_listIndex />
 							</PhysicsShapeDesc3D>
-						</_shapes>
+						</_listShape>
 					</RigidBodyComponent>
 					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="70,1,70" _attachOwner="None" _attachComponent="#63e709ac676dd304" _meshID="Cube" _materialPath="guid:51749176fa5a59f663092304d160221f" _boundsRadius="50" />
-				</_components>
+				</_listComponent>
 			</GameObject>
 		</node>
 		<node id="3" name="NavigationSurface">
 			<GameObject _schemaVersion="0" _name="NavigationSurface" _bActive="true">
-				<_components>
+				<_listComponent>
 					<NavMeshSurfaceComponent _localID="4521272121032625094" _geometrySource="PhysicsColliders" _boundsHalfExtents="0,0,0">
-						<_agentTypes>
+						<_listAgentType>
 							<item>Humanoid</item>
-						</_agentTypes>
-						<_excludeTags />
+						</_listAgentType>
+						<_listExcludeTag />
 					</NavMeshSurfaceComponent>
-				</_components>
+				</_listComponent>
 			</GameObject>
 		</node>
 	</gameObjects>

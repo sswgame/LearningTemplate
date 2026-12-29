@@ -64,9 +64,9 @@ namespace sw
         /**
          * @brief 구간 [@p beginMicro, @p endMicro] 에서 GPU 가 바쁜 시간(마이크로초)입니다 — 그래픽스 제출 조각 사이의 빈 구간은 빼고, 그 안에서 비동기 컴퓨트가 돈 시간은 남깁니다.
          * @details 조각 사이는 CPU 가 아직 내지 않아 GPU 가 쉬는 시간이다. 상용 엔진의 GPU 프레임 시간(언리얼 `RHIGetGPUFrameCycles` 의 바쁜 구간 합)처럼 비용에 넣지 않는다.
-         * @param micros 슬롯마다의 시각(`RHITimestampFrame::_micros`). 기록되지 않은 칸은 음수이고 건너뜁니다.
+         * @param listMicro 슬롯마다의 시각(`RHITimestampFrame::_listMicro`). 기록되지 않은 칸은 음수이고 건너뜁니다.
          */
-        [[nodiscard]] static float32 measureBusyMicro( const vector<float32>& micros, float32 beginMicro, float32 endMicro );
+        [[nodiscard]] static float32 measureBusyMicro( const vector<float32>& listMicro, float32 beginMicro, float32 endMicro );
         /** @brief 이번 프레임에 시작 · 끝 타임스탬프를 쓰는지입니다(렌더 스레드). 끝 타임스탬프를 쓸 리스트를 마련할지 정할 때 봅니다. */
         bool isWritingFrame() const { return _bWritingFrame != SW_FALSE; }
 

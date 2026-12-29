@@ -30,19 +30,19 @@ namespace
         };
 
         unique_ptr<IStreamTransport> _transport{};
-        vector<unique_ptr<Peer>>     _peers{};
-        vector<vector<string>>       _commands{};
-        deque<string>                _replies{};
+        vector<unique_ptr<Peer>>     _listPeer{};
+        vector<vector<string>>       _listCommand{};
+        deque<string>                _listReply{};
         StreamConnectionHandle       _lastHandle{};
         int32                        _openedCount{ 0 };
 
         void start( LoopbackStreamNetwork& network ) { test::StreamTransportTestUtil::listenLoopback( network, *this, kPort, _transport ); }
 
-        void pushAll( std::initializer_list<const utf8*> replies )
+        void pushAll( std::initializer_list<const utf8*> listReply )
         {
-            for ( const utf8* pReply : replies )
+            for ( const utf8* pReply : listReply )
             {
-                _replies.emplace_back( pReply );
+                _listReply.emplace_back( pReply );
             }
         }
 
@@ -54,14 +54,14 @@ namespace
             (void)origin;
             unique_ptr<Peer> peer = make_unique<Peer>();
             peer->_handle         = handle;
-            _peers.push_back( std::move( peer ) );
+            _listPeer.push_back( std::move( peer ) );
             _lastHandle = handle;
             ++_openedCount;
         }
 
         void onStreamReceived( StreamConnectionHandle handle, const uint8* pData, int32 size ) override
         {
-            for ( const unique_ptr<Peer>& peer : _peers )
+            for ( const unique_ptr<Peer>& peer : _listPeer )
             {
                 if ( peer->_handle != handle )
                     continue;
@@ -69,15 +69,15 @@ namespace
                 RESPValue value;
                 while ( peer->_parser.next( value ) == StreamParseResult::Complete )
                 {
-                    vector<string>& arguments = _commands.emplace_back();
-                    for ( const RESPValue& element : value._elements )
+                    vector<string>& listArgument = _listCommand.emplace_back();
+                    for ( const RESPValue& element : value._listElement )
                     {
-                        arguments.emplace_back( element.getText() );
+                        listArgument.emplace_back( element.getText() );
                     }
-                    if ( _replies.empty() == false )
+                    if ( _listReply.empty() == false )
                     {
-                        const string reply = _replies.front();
-                        _replies.pop_front();
+                        const string reply = _listReply.front();
+                        _listReply.pop_front();
                         send( handle, reply );
                     }
                 }
@@ -121,39 +121,39 @@ namespace
         /** @brief 양쪽을 충분히 돌리고 나온 답을 모읍니다. */
         vector<CacheReply> poll()
         {
-            vector<CacheReply> replies;
+            vector<CacheReply> listReply;
             for ( int32 round = 0; round < 16; ++round )
             {
                 (void)_server._transport->pollIO( 0 );
-                (void)_store.pollReplies( replies );
+                (void)_store.pollReplies( listReply );
             }
-            return replies;
+            return listReply;
         }
 
         vector<CacheMessage> collectMessages()
         {
-            vector<CacheMessage> messages;
+            vector<CacheMessage> listMessage;
             for ( int32 round = 0; round < 16; ++round )
             {
                 (void)_server._transport->pollIO( 0 );
-                (void)_store.pollMessages( messages );
+                (void)_store.pollMessages( listMessage );
             }
-            return messages;
+            return listMessage;
         }
 
         /** @brief 요청 하나를 맡기고 답을 받습니다. */
         CacheReply run( const CacheRequest& request )
         {
             (void)_store.submit( request );
-            vector<CacheReply> replies = poll();
-            SW_EXPECT_EQUAL( replies.size(), size_t{ 1 } );
-            return replies.empty() ? CacheReply{} : std::move( replies.back() );
+            vector<CacheReply> listReply = poll();
+            SW_EXPECT_EQUAL( listReply.size(), size_t{ 1 } );
+            return listReply.empty() ? CacheReply{} : std::move( listReply.back() );
         }
 
-        [[nodiscard]] static string join( const vector<string>& arguments )
+        [[nodiscard]] static string join( const vector<string>& listArgument )
         {
             StringBuilder<constant::buffer::kMax256> text;
-            for ( const string& argument : arguments )
+            for ( const string& argument : listArgument )
             {
                 if ( text.size() > 0 )
                     text.append( ' ' );
@@ -166,13 +166,13 @@ namespace
         [[nodiscard]] string takeCommands()
         {
             StringBuilder<constant::buffer::kMax256> text;
-            for ( const vector<string>& commands : _server._commands )
+            for ( const vector<string>& listCommand : _server._listCommand )
             {
                 if ( text.size() > 0 )
                     text.append( " | " );
-                text.append( join( commands ) );
+                text.append( join( listCommand ) );
             }
-            _server._commands.clear();
+            _server._listCommand.clear();
             return text.toString();
         }
 
@@ -285,12 +285,12 @@ SW_TEST_CASE_F( RESPStoreTest, RequestsWaitBehindACompare )
     // 서버가 앞의 두 답을 이제 준다 - 뒤 명령의 답도 맡겨 둔다.
     _server.pushAll( { "+OK\r\n", "+QUEUED\r\n", "*1\r\n+OK\r\n", "$1\r\nv\r\n" } );
     _server.send( _server._lastHandle, "+OK\r\n$1\r\na\r\n" );
-    const vector<CacheReply> replies = poll();
+    const vector<CacheReply> listReply = poll();
     SW_EXPECT_EQUAL( takeCommands(), string( "MULTI | SET g:k b | EXEC | GET g:later" ) );
-    SW_REQUIRE_EQUAL( replies.size(), size_t{ 2 } );
-    SW_EXPECT_EQUAL( replies[0]._requestID, compareID );
-    SW_EXPECT_EQUAL( replies[1]._requestID, getID );
-    SW_EXPECT_TRUE( sw::CacheStoreTestAccess::getBytes( replies[1] ) == bytes( "v" ) );
+    SW_REQUIRE_EQUAL( listReply.size(), size_t{ 2 } );
+    SW_EXPECT_EQUAL( listReply[0]._requestID, compareID );
+    SW_EXPECT_EQUAL( listReply[1]._requestID, getID );
+    SW_EXPECT_TRUE( sw::CacheStoreTestAccess::getBytes( listReply[1] ) == bytes( "v" ) );
 }
 
 // 더하기: 만료 없으면 INCRBY 하나, 있으면 새 키에만 만료를 거는 트랜잭션이다.
@@ -365,9 +365,9 @@ SW_TEST_CASE_F( RESPStoreTest, ScoreOperations )
 
     _server.pushAll( { "*4\r\n$1\r\na\r\n$1\r\n9\r\n$1\r\nb\r\n$1\r\n8\r\n", "*1\r\n$1\r\na\r\n" } );
     const CacheReply range = run( CacheRequest::makeScoreRange( "z", 2, 2 ) );
-    SW_REQUIRE_EQUAL( range._members.size(), size_t{ 2 } );
-    SW_EXPECT_EQUAL( range._members[1]._member, string( "b" ) );
-    SW_EXPECT_EQUAL( range._members[1]._score, int64{ 8 } );
+    SW_REQUIRE_EQUAL( range._listMember.size(), size_t{ 2 } );
+    SW_EXPECT_EQUAL( range._listMember[1]._member, string( "b" ) );
+    SW_EXPECT_EQUAL( range._listMember[1]._score, int64{ 8 } );
     SW_EXPECT_EQUAL( takeCommands(), string( "ZREVRANGE g:z 2 3 WITHSCORES" ) );
     SW_EXPECT_TRUE( run( CacheRequest::makeScoreRange( "z", 0, 1 ) )._result == ServiceStoreResult::Invalid );
     (void)takeCommands();
@@ -383,7 +383,7 @@ SW_TEST_CASE_F( RESPStoreTest, InvalidRangeReturnsNoMembers )
     _server.pushAll( { "*4\r\n$1\r\na\r\n$1\r\n9\r\n$1\r\nb\r\n$3\r\n2.5\r\n" } );
     const CacheReply range = run( CacheRequest::makeScoreRange( "z", 0, 2 ) );
     SW_EXPECT_TRUE( range._result == ServiceStoreResult::Invalid );
-    SW_EXPECT_TRUE( range._members.empty() );
+    SW_EXPECT_TRUE( range._listMember.empty() );
 }
 
 SW_TEST_CASE_F( RESPStoreTest, MalformedRequestIsNotSent )
@@ -402,10 +402,10 @@ SW_TEST_CASE_F( RESPStoreTest, TimeoutFailsWaitingRequestsAndReconnects )
     (void)_store.submit( CacheRequest::makeGet( "b" ) );
     SW_EXPECT_TRUE( poll().empty() );
     _clock.advance( sw::Duration::fromMilliseconds( 2001 ) );
-    const vector<CacheReply> replies = poll();
-    SW_REQUIRE_EQUAL( replies.size(), size_t{ 2 } );
-    SW_EXPECT_TRUE( replies[0]._result == ServiceStoreResult::Unavailable );
-    SW_EXPECT_TRUE( replies[1]._result == ServiceStoreResult::Unavailable );
+    const vector<CacheReply> listReply = poll();
+    SW_REQUIRE_EQUAL( listReply.size(), size_t{ 2 } );
+    SW_EXPECT_TRUE( listReply[0]._result == ServiceStoreResult::Unavailable );
+    SW_EXPECT_TRUE( listReply[1]._result == ServiceStoreResult::Unavailable );
     SW_EXPECT_EQUAL( _server._openedCount, 1 );
 
     _clock.advance( sw::Duration::fromMilliseconds( 6000 ) );
@@ -422,9 +422,9 @@ SW_TEST_CASE_F( RESPStoreTest, ServerCloseFailsWaitingRequests )
     (void)_store.submit( CacheRequest::makeGet( "a" ) );
     SW_EXPECT_TRUE( poll().empty() );
     _server._transport->close( _server._lastHandle, StreamCloseMode::Abort );
-    const vector<CacheReply> replies = poll();
-    SW_REQUIRE_EQUAL( replies.size(), size_t{ 1 } );
-    SW_EXPECT_TRUE( replies[0]._result == ServiceStoreResult::Unavailable );
+    const vector<CacheReply> listReply = poll();
+    SW_REQUIRE_EQUAL( listReply.size(), size_t{ 1 } );
+    SW_EXPECT_TRUE( listReply[0]._result == ServiceStoreResult::Unavailable );
 }
 
 // 비밀번호가 있으면 첫 명령이 AUTH 다(사용자 이름은 있을 때만).
@@ -472,7 +472,7 @@ SW_TEST_CASE_F( RESPStoreTest, RejectedAuthNeverReconnects )
     SW_EXPECT_LOG( "RespConnection.RESPConnectionAborted" );
     for ( int32 index = 0; index < 64; ++index )
     {
-        _server._replies.emplace_back( "-WRONGPASS\r\n" );
+        _server._listReply.emplace_back( "-WRONGPASS\r\n" );
     }
     poll(); // 명령 연결도 시작 때 열려 있다 - 거절된다
     const int32 openedAfterCommand = _server._openedCount;
@@ -543,10 +543,10 @@ SW_TEST_CASE_F( RESPStoreTest, SubscribeDeliversMessagesWithoutPrefix )
     _server.send( subscribed, "*3\r\n$9\r\nsubscribe\r\n$6\r\ng:chan\r\n:1\r\n" );
     _server.send( subscribed, "*3\r\n$7\r\nmessage\r\n$6\r\ng:chan\r\n$2\r\nhi\r\n" );
     _server.send( subscribed, "*3\r\n$7\r\nmessage\r\n$6\r\nx:chan\r\n$2\r\nno\r\n" );
-    const vector<CacheMessage> messages = collectMessages();
-    SW_REQUIRE_EQUAL( messages.size(), size_t{ 1 } );
-    SW_EXPECT_EQUAL( messages[0]._channel, string( "chan" ) );
-    SW_EXPECT_TRUE( sw::CacheStoreTestAccess::getBytes( messages[0] ) == bytes( "hi" ) );
+    const vector<CacheMessage> listMessage = collectMessages();
+    SW_REQUIRE_EQUAL( listMessage.size(), size_t{ 1 } );
+    SW_EXPECT_EQUAL( listMessage[0]._channel, string( "chan" ) );
+    SW_EXPECT_TRUE( sw::CacheStoreTestAccess::getBytes( listMessage[0] ) == bytes( "hi" ) );
 
     _store.subscribe( "chan" ); // 이미 구독한 채널은 다시 보내지 않는다
     (void)collectMessages();
@@ -624,17 +624,17 @@ SW_TEST_CASE( RESPConnectionTest, SubscribeConnectionHoldsItsUnconfirmedCommands
     server.send( server._lastHandle, "*3\r\n$9\r\nsubscribe\r\n$1\r\na\r\n:1\r\n*3\r\n$7\r\nmessage\r\n$1\r\na\r\n$2\r\nhi\r\n" );
     poll();
     SW_EXPECT_EQUAL( 1, peer._connection.getAwaitingCount() ); // 메시지는 확인이 아니다
-    vector<RESPValue> values;
-    peer._connection.takePushValues( values );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, values.size() ); // 확인은 넘기지 않는다
-    SW_EXPECT_TRUE( values[0]._elements[0].isText( "message" ) );
+    vector<RESPValue> listValue;
+    peer._connection.takePushValues( listValue );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, listValue.size() ); // 확인은 넘기지 않는다
+    SW_EXPECT_TRUE( listValue[0]._listElement[0].isText( "message" ) );
 
     server._transport->close( server._lastHandle, StreamCloseMode::Abort );
     poll();
     SW_EXPECT_EQUAL( 0, peer._connection.getAwaitingCount() ); // 끊긴 연결의 확인은 기다리지 않고, 다음 연결로 넘어가지도 않는다
-    vector<RESPReplyRecord> records;
-    peer._connection.takeReplyRecords( records );
-    SW_EXPECT_TRUE( records.empty() );
+    vector<RESPReplyRecord> listRecord;
+    peer._connection.takeReplyRecords( listRecord );
+    SW_EXPECT_TRUE( listRecord.empty() );
     peer._transport->shutdown();
     server._transport->shutdown();
 }
@@ -700,10 +700,10 @@ SW_TEST_CASE_F( RESPStoreTest, ShutdownFailsEverything )
     _store.shutdown();
 
     (void)_store.submit( CacheRequest::makeGet( "b" ) );
-    vector<CacheReply> replies;
-    SW_EXPECT_EQUAL( _store.pollReplies( replies ), 2 );
-    SW_EXPECT_TRUE( replies[0]._result == ServiceStoreResult::Unavailable );
-    SW_EXPECT_TRUE( replies[1]._result == ServiceStoreResult::Unavailable );
+    vector<CacheReply> listReply;
+    SW_EXPECT_EQUAL( _store.pollReplies( listReply ), 2 );
+    SW_EXPECT_TRUE( listReply[0]._result == ServiceStoreResult::Unavailable );
+    SW_EXPECT_TRUE( listReply[1]._result == ServiceStoreResult::Unavailable );
     _store.subscribe( "chan" );
     _store.unsubscribe( "chan" );
 }
@@ -712,9 +712,9 @@ SW_TEST_CASE_F( RESPStoreTest, ShutdownFailsEverything )
 SW_TEST_CASE_F( RESPStoreTest, InitializeNeedsTransportAndAddress )
 {
     (void)_store.submit( CacheRequest::makeGet( "a" ) );
-    vector<CacheReply> replies;
-    SW_EXPECT_EQUAL( _store.pollReplies( replies ), 1 );
-    SW_EXPECT_TRUE( replies[0]._result == ServiceStoreResult::Unavailable );
+    vector<CacheReply> listReply;
+    SW_EXPECT_EQUAL( _store.pollReplies( listReply ), 1 );
+    SW_EXPECT_TRUE( listReply[0]._result == ServiceStoreResult::Unavailable );
 
     string        error;
     RESPCacheStoreDesc config;

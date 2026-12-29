@@ -29,7 +29,7 @@ namespace sw
             : _pDevice{ pDevice }
             , _pCommandList{ pCmdList }
             , _pState{ pState }
-            , _barrierScratchList{}
+            , _listBarrierScratch{}
             , _type{ D3D12_COMMAND_LIST_TYPE_DIRECT }
             , _entry{}
             , _ownState{}
@@ -134,7 +134,7 @@ namespace sw
         /** @brief @p texture 의 @p range 를 @p newState 로 옮기는 배리어를 바로 냅니다. */
         void transitionTexture( RHITextureHandle texture, D3D12_RESOURCE_STATES requestedState, const RHISubresourceRange& range = RHISubresourceRange{} );
         /**
-         * @brief @p texture 의 @p range 를 @p requestedState 로 옮길 배리어를 `_barrierScratchList` 에 더합니다(서브리소스마다일 수 있다 — R-10). 더한 수를 돌려준다.
+         * @brief @p texture 의 @p range 를 @p requestedState 로 옮길 배리어를 `_listBarrierScratch` 에 더합니다(서브리소스마다일 수 있다 — R-10). 더한 수를 돌려준다.
          * @details 오프스크린 텍스처(RTV · DSV 를 가진)만 상태를 추적한다. 나머지는 COMMON 에서 암묵 승격되므로 0 이다. 같은 상태로 먼저 옮긴 워커가 있으면 그 서브리소스는 더하지 않는다.
          */
         uint32 appendTextureBarriers( RHITextureHandle texture, D3D12_RESOURCE_STATES requestedState, const RHISubresourceRange& range );
@@ -155,7 +155,7 @@ namespace sw
         D3D12RHIDevice*                _pDevice;
         ID3D12GraphicsCommandList4*    _pCommandList;
         D3D12RecordingState*           _pState;
-        vector<D3D12_RESOURCE_BARRIER> _barrierScratchList; ///< 텍스처 전이 배리어를 모으는 임시 목록(이 리스트의 기록 스레드만 쓴다)
+        vector<D3D12_RESOURCE_BARRIER> _listBarrierScratch; ///< 텍스처 전이 배리어를 모으는 임시 목록(이 리스트의 기록 스레드만 쓴다)
         D3D12_COMMAND_LIST_TYPE        _type;               ///< 리스트가 쌍을 바꿀 때 같은 종류의 풀에서 빌린다
         D3D12CommandListEntry          _entry;              ///< 리스트 전용 커맨드 리스트와 얼로케이터(프레임 스트림은 비어 있다)
         D3D12RecordingState            _ownState;           ///< 리스트의 기록 상태(`_pState` 가 가리킨다. 프레임 스트림은 디바이스의 것을 쓴다)

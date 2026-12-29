@@ -28,7 +28,7 @@ namespace sw::editor
 
     BugReportViewModel::BugReportViewModel( AbsolutePath rootFolder )
         : _rootFolder{ std::move( rootFolder ) }
-        , _rows{}
+        , _listRow{}
         , _requestedGeneration{ 1 }
         , _readGeneration{ 0 }
     {
@@ -41,7 +41,7 @@ namespace sw::editor
             _readGeneration = _requestedGeneration;
             readRows();
         }
-        outState._rows = _rows;
+        outState._listRow = _listRow;
     }
 
     bool BugReportViewModel::captureNow( const string& note )
@@ -60,15 +60,15 @@ namespace sw::editor
 
     void BugReportViewModel::readRows()
     {
-        _rows.clear();
-        vector<AbsolutePath> folders;
-        if ( FileUtil::collectFolders( _rootFolder, folders, ScanDepth::TopOnly ) == false )
+        _listRow.clear();
+        vector<AbsolutePath> listFolder;
+        if ( FileUtil::collectFolders( _rootFolder, listFolder, ScanDepth::TopOnly ) == false )
             return; // 아직 한 번도 모으지 않았으면 루트가 없다
         // 이름이 yyyyMMdd-HHmmss(-n) 이라 이름 역순이 최근 순이다(BugReport::findLatestFolder 와 같은 규칙).
-        VectorUtil::sort( folders, []( const AbsolutePath& lhs, const AbsolutePath& rhs )
+        VectorUtil::sort( listFolder, []( const AbsolutePath& lhs, const AbsolutePath& rhs )
         { return rhs < lhs; } );
-        _rows.reserve( folders.size() );
-        for ( const AbsolutePath& folder : folders )
+        _listRow.reserve( listFolder.size() );
+        for ( const AbsolutePath& folder : listFolder )
         {
             BugReportRow row{};
             row._folder = folder.str();
@@ -76,7 +76,7 @@ namespace sw::editor
             BugReport report;
             if ( BugReport::readInfo( folder, report ) )
                 row._note = report._note;
-            _rows.push_back( std::move( row ) );
+            _listRow.push_back( std::move( row ) );
         }
     }
 

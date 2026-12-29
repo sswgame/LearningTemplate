@@ -30,9 +30,9 @@ namespace sw
             using IntField      = Field<int32>;
 
             template <typename TValue, size_t kCount>
-            static const Field<TValue>* findField( const Field<TValue> ( &rows )[kCount], const hashed_string& name )
+            static const Field<TValue>* findField( const Field<TValue> ( &arrRow )[kCount], const hashed_string& name )
             {
-                for ( const Field<TValue>& field : rows )
+                for ( const Field<TValue>& field : arrRow )
                 {
                     if ( name == hashed_string( field._pName ) )
                         return &field;
@@ -40,7 +40,7 @@ namespace sw
                 return nullptr;
             }
 
-            static constexpr FloatField kFloatRows[] = {
+            static constexpr FloatField kArrFloatRow[] = {
                 {          "runSpeed",           &PlatformerSettings::_runSpeed},
                 {"groundAcceleration", &PlatformerSettings::_groundAcceleration},
                 {   "airAcceleration",    &PlatformerSettings::_airAcceleration},
@@ -53,12 +53,12 @@ namespace sw
                 {        "climbSpeed",         &PlatformerSettings::_climbSpeed},
             };
 
-            static constexpr DurationField kDurationRows[] = {
+            static constexpr DurationField kArrDurationRow[] = {
                 {"dashDuration", &PlatformerSettings::_dashDuration},
                 {"dashCooldown", &PlatformerSettings::_dashCooldown},
             };
 
-            static constexpr IntField kIntRows[] = {
+            static constexpr IntField kArrIntRow[] = {
                 {"extraJumpCount", &PlatformerSettings::_extraJumpCount},
                 {  "airDashCount",   &PlatformerSettings::_airDashCount},
             };
@@ -84,32 +84,32 @@ namespace sw
         const MetroidvaniaAbilityDef* pAbility = _pCatalog->findAbility( abilityID );
         if ( pAbility == nullptr )
             return false;
-        _abilities.push_back( pAbility->_id );
+        _listAbility.push_back( pAbility->_id );
         flags.setFlag( pAbility->_flag, 1 );
         return true;
     }
 
     int32 MetroidvaniaAbilitySet::restoreFromFlags( const GameFlags& flags )
     {
-        _abilities.clear();
+        _listAbility.clear();
         for ( const MetroidvaniaAbilityDef& ability : _pCatalog->getAbilities() )
         {
             if ( flags.hasFlag( ability._flag ) )
-                _abilities.push_back( ability._id );
+                _listAbility.push_back( ability._id );
         }
-        return static_cast<int32>( _abilities.size() );
+        return static_cast<int32>( _listAbility.size() );
     }
 
     bool MetroidvaniaAbilitySet::hasAbility( const hashed_string& abilityID ) const
     {
-        return VectorUtil::contains( _abilities, abilityID );
+        return VectorUtil::contains( _listAbility, abilityID );
     }
 
     void MetroidvaniaAbilitySet::applyToSettings( PlatformerSettings& outSettings ) const
     {
         outSettings = _baseSettings;
         const hashed_string wallJumpName( MetroidvaniaAbilitySetInternal::kWallJumpName );
-        for ( const hashed_string& abilityID : _abilities )
+        for ( const hashed_string& abilityID : _listAbility )
         {
             const MetroidvaniaAbilityDef* pAbility = _pCatalog->findAbility( abilityID );
             if ( pAbility == nullptr )
@@ -122,16 +122,16 @@ namespace sw
                     continue;
                 }
                 // 세 표의 이름은 서로 다르다(위 표) — 맞는 표에서 멈춘다.
-                if ( const MetroidvaniaAbilitySetInternal::FloatField* pFloat = MetroidvaniaAbilitySetInternal::findField( MetroidvaniaAbilitySetInternal::kFloatRows, value._name ) )
+                if ( const MetroidvaniaAbilitySetInternal::FloatField* pFloat = MetroidvaniaAbilitySetInternal::findField( MetroidvaniaAbilitySetInternal::kArrFloatRow, value._name ) )
                     outSettings.*pFloat->_pMember += value._value;
-                else if ( const MetroidvaniaAbilitySetInternal::DurationField* pDuration = MetroidvaniaAbilitySetInternal::findField( MetroidvaniaAbilitySetInternal::kDurationRows, value._name ) )
+                else if ( const MetroidvaniaAbilitySetInternal::DurationField* pDuration = MetroidvaniaAbilitySetInternal::findField( MetroidvaniaAbilitySetInternal::kArrDurationRow, value._name ) )
                     outSettings.*pDuration->_pMember += Duration::fromSeconds( value._value );
-                else if ( const MetroidvaniaAbilitySetInternal::IntField* pInt = MetroidvaniaAbilitySetInternal::findField( MetroidvaniaAbilitySetInternal::kIntRows, value._name ) )
+                else if ( const MetroidvaniaAbilitySetInternal::IntField* pInt = MetroidvaniaAbilitySetInternal::findField( MetroidvaniaAbilitySetInternal::kArrIntRow, value._name ) )
                     outSettings.*pInt->_pMember += MathUtil::roundToInt<int32>( value._value );
             }
         }
         // 다 더한 뒤에 한 번만 자른다. 더하는 중에 자르면 결과가 얻은 순서에 달려, 플래그로 복원한(카탈로그 순서) 몸이 세이브 전과 달라진다.
-        for ( const MetroidvaniaAbilitySetInternal::IntField& field : MetroidvaniaAbilitySetInternal::kIntRows )
+        for ( const MetroidvaniaAbilitySetInternal::IntField& field : MetroidvaniaAbilitySetInternal::kArrIntRow )
         {
             outSettings.*field._pMember = MathUtil::max( 0, outSettings.*field._pMember );
         }
@@ -155,7 +155,7 @@ namespace sw
     bool MetroidvaniaAbilitySet::canDash() const
     {
         const hashed_string dashName( MetroidvaniaAbilitySetInternal::kDashName );
-        for ( const hashed_string& abilityID : _abilities )
+        for ( const hashed_string& abilityID : _listAbility )
         {
             const MetroidvaniaAbilityDef* pAbility = _pCatalog->findAbility( abilityID );
             if ( pAbility != nullptr && pAbility->_motor.getValue( dashName ) != 0.0f )
@@ -168,6 +168,6 @@ namespace sw
     {
         if ( name == hashed_string( MetroidvaniaAbilitySetInternal::kWallJumpName ) || name == hashed_string( MetroidvaniaAbilitySetInternal::kDashName ) )
             return true;
-        return MetroidvaniaAbilitySetInternal::findField( MetroidvaniaAbilitySetInternal::kFloatRows, name ) != nullptr || MetroidvaniaAbilitySetInternal::findField( MetroidvaniaAbilitySetInternal::kDurationRows, name ) != nullptr || MetroidvaniaAbilitySetInternal::findField( MetroidvaniaAbilitySetInternal::kIntRows, name ) != nullptr;
+        return MetroidvaniaAbilitySetInternal::findField( MetroidvaniaAbilitySetInternal::kArrFloatRow, name ) != nullptr || MetroidvaniaAbilitySetInternal::findField( MetroidvaniaAbilitySetInternal::kArrDurationRow, name ) != nullptr || MetroidvaniaAbilitySetInternal::findField( MetroidvaniaAbilitySetInternal::kArrIntRow, name ) != nullptr;
     }
 } // namespace sw

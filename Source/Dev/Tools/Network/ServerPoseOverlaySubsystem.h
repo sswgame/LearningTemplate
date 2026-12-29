@@ -89,20 +89,20 @@ namespace sw
          * @brief `scene.poses` 의 글을 되읽습니다. 읽지 못한 줄은 건너뜁니다.
          * @details 줄 형식: `<이름> x y z [rot qx qy qz qw] [box cx cy cz hx hy hz]`. 뒤의 두 묶음은 있어도 없어도 된다(옛 형식 `<이름> x y z` 도 읽는다).
          */
-        static void parsePoses( string_view text, vector<AuthorityPose>& outPoses );
+        static void parsePoses( string_view text, vector<AuthorityPose>& outListPose );
         /** @brief `parsePoses` 가 읽는 형식으로 포즈를 한 줄씩 씁니다(`scene.poses` 의 답). 회전 · 상자가 있는 포즈만 그 묶음을 붙입니다. */
-        static void writePoses( const vector<AuthorityPose>& poses, string& outText );
+        static void writePoses( const vector<AuthorityPose>& listPose, string& outText );
         /** @brief 매니저의 이름 있는 오브젝트 중 트랜스폼이 있는 것의 절대 자리 · 회전 · 히트박스(있으면)를 이름 순으로 채웁니다. */
-        static void collectPoses( const GameObjectManager& manager, vector<AuthorityPose>& outPoses );
+        static void collectPoses( const GameObjectManager& manager, vector<AuthorityPose>& outListPose );
         /** @brief 포즈를 이름 순으로 놓습니다(같은 이름은 원래 차례 — `computeDeltas` 가 앞의 것과 맞춘다). */
-        static void sortByName( vector<AuthorityPose>& inoutPoses );
+        static void sortByName( vector<AuthorityPose>& inoutListPose );
         /**
          * @brief 이름이 같은 쌍의 차이를 거리가 큰 순서로 채웁니다. 한쪽에만 있는 오브젝트는 건너뜁니다.
          * @details 두 목록은 이름 순이어야 한다(`collectPoses` · `sortByName`) — 프레임마다 도는 짝 맞추기가 두 목록을 한 번씩만 걷는다(이름 비교 N × M 이 아니다).
          */
-        static void computeDeltas( const vector<AuthorityPose>& localList, const vector<AuthorityPose>& servers, vector<AuthorityDelta>& outDeltas );
+        static void computeDeltas( const vector<AuthorityPose>& listLocal, const vector<AuthorityPose>& listServer, vector<AuthorityDelta>& outListDelta );
         /** @brief 차이를 한 줄에 하나(`<이름> <거리> local x y z server x y z`)로 씁니다. */
-        static void writeReport( const vector<AuthorityDelta>& deltas, string& outText );
+        static void writeReport( const vector<AuthorityDelta>& listDelta, string& outText );
 
         /** @brief 게임 스레드의 프레임 한 번입니다. 켜져 있지 않으면(`gv_serverPoseOverlayPort` 0) 아무 일도 하지 않습니다. */
         void update( Scene* pScene, DebugDrawQueueSubsystem& queue );
@@ -118,19 +118,19 @@ namespace sw
         void pollOnce();
 
     private:
-        mutable mutex                      _mutex;
-        string _latestText                 SW_GUARDED_BY( _mutex );        ///< 읽기 태스크가 받은 최근 `scene.poses` 답(`_mutex`)
-        string _parsedText                 SW_GUARDED_BY( _mutex );        ///< 마지막으로 파싱한 글(게임 스레드)
-        ThreadRole                         _updateThread;                  ///< update 스레드 역할 — 풀어 둔 서버 자세는 update 를 도는 스레드만 만진다(잠금이 아니라 분석용 능력)
-        vector<AuthorityPose> _serverPoses SW_GUARDED_BY( _updateThread ); ///< 게임 스레드
-        vector<AuthorityPose> _localPoses  SW_GUARDED_BY( _updateThread ); ///< 로컬 이름 순 포즈(게임 스레드). 오브젝트 목록은 구조 세대가 바뀔 때만 다시 모으고 위치만 프레임마다 읽는다
-        uint64 _localStructureGeneration   SW_GUARDED_BY( _updateThread ); ///< `_localPoses` 를 모은 때의 구조 세대(`GameObjectManager::getStructureGeneration`, 매니저끼리 겹치지 않는다)
-        vector<AuthorityDelta> _deltas     SW_GUARDED_BY( _mutex );        ///< 마지막 `update` 의 차이(`_mutex` - `describe` 가 다른 스레드에서 읽을 수 있다)
-        MonotonicNanoseconds _nextPollTime SW_GUARDED_BY( _mutex );        ///< 다음 읽기를 낼 때(단조 시계). 읽기 태스크가 끝날 때 적는다 — 붙지 못했으면 더 늦게
-        unique_ptr<DebugChannelClient>     _pClient;                       ///< 서버 연결. 읽기 태스크만 만진다(한 번에 하나, 태스크 그룹 완료가 다음 태스크와의 순서를 세운다) — `shutdown` 은 기다린 뒤 닫는다
-        TaskGroupHandle                    _pollTaskGroup;                 ///< 낸 읽기 태스크(게임 스레드가 낸다). 끝났으면 다음을 낼 수 있고, `shutdown` 이 이것만 기다린다
-        uint8                              _bStarted : 1;
-        [[maybe_unused]] uint8             _reserved : 7;
-        bool _bReceived                    SW_GUARDED_BY( _mutex ); // NOLINT(sw-bool-flag): 읽기 태스크가 쓴다 — 게임 스레드의 비트 깃발과 바이트를 나누면 쓰기가 사라진다
+        mutable mutex                         _mutex;
+        string _latestText                    SW_GUARDED_BY( _mutex );        ///< 읽기 태스크가 받은 최근 `scene.poses` 답(`_mutex`)
+        string _parsedText                    SW_GUARDED_BY( _mutex );        ///< 마지막으로 파싱한 글(게임 스레드)
+        ThreadRole                            _updateThread;                  ///< update 스레드 역할 — 풀어 둔 서버 자세는 update 를 도는 스레드만 만진다(잠금이 아니라 분석용 능력)
+        vector<AuthorityPose> _listServerPose SW_GUARDED_BY( _updateThread ); ///< 게임 스레드
+        vector<AuthorityPose> _listLocalPose  SW_GUARDED_BY( _updateThread ); ///< 로컬 이름 순 포즈(게임 스레드). 오브젝트 목록은 구조 세대가 바뀔 때만 다시 모으고 위치만 프레임마다 읽는다
+        uint64 _localStructureGeneration      SW_GUARDED_BY( _updateThread ); ///< `_listLocalPose` 를 모은 때의 구조 세대(`GameObjectManager::getStructureGeneration`, 매니저끼리 겹치지 않는다)
+        vector<AuthorityDelta> _listDelta     SW_GUARDED_BY( _mutex );        ///< 마지막 `update` 의 차이(`_mutex` - `describe` 가 다른 스레드에서 읽을 수 있다)
+        MonotonicNanoseconds _nextPollTime    SW_GUARDED_BY( _mutex );        ///< 다음 읽기를 낼 때(단조 시계). 읽기 태스크가 끝날 때 적는다 — 붙지 못했으면 더 늦게
+        unique_ptr<DebugChannelClient>        _pClient;                       ///< 서버 연결. 읽기 태스크만 만진다(한 번에 하나, 태스크 그룹 완료가 다음 태스크와의 순서를 세운다) — `shutdown` 은 기다린 뒤 닫는다
+        TaskGroupHandle                       _pollTaskGroup;                 ///< 낸 읽기 태스크(게임 스레드가 낸다). 끝났으면 다음을 낼 수 있고, `shutdown` 이 이것만 기다린다
+        uint8                                 _bStarted : 1;
+        [[maybe_unused]] uint8                _reserved : 7;
+        bool _bReceived                       SW_GUARDED_BY( _mutex ); // NOLINT(sw-bool-flag): 읽기 태스크가 쓴다 — 게임 스레드의 비트 깃발과 바이트를 나누면 쓰기가 사라진다
     };
 } // namespace sw

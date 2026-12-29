@@ -48,10 +48,10 @@ namespace sw
         /** @brief 신관 · 성장 · 지속 · 소멸 시간을 정합니다(코드로 만드는 연막). @p lifeTime 0 은 사라지지 않는다. */
         void setTiming( float32 fuseTime, float32 growTime, float32 lifeTime, float32 fadeTime );
 
-        const vector<SmokeHole>& getHoles() const { return _holes; }
+        const vector<SmokeHole>& getHoles() const { return _listHole; }
         /** @brief 지금 살아 있는 구멍 수입니다(자동화 시나리오 감시 값). */
         FUNCTION( Watch = "Smoke.HoleCount", Tooltip = "Holes currently punched in the smoke cloud" )
-        uint32 getHoleCount() const { return static_cast<uint32>( _holes.size() ); }
+        uint32 getHoleCount() const { return static_cast<uint32>( _listHole.size() ); }
 
         /**
          * @brief @p from 에서 @p to 까지의 선분이 모든 연막을 지나며 남는 투과율(1 = 막힘 없음)입니다. 구멍은 걷힌 만큼 밀도에서 뺀다.
@@ -81,6 +81,6 @@ namespace sw
         PROPERTY( RuntimeState, Units = m )
         float3 _drift{};
         PROPERTY( RuntimeState )
-        vector<SmokeHole> _holes;
+        vector<SmokeHole> _listHole;
     };
 } // namespace sw

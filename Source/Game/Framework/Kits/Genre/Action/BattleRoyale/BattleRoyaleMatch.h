@@ -69,7 +69,7 @@ namespace sw
         REFLECT_BODY();
 
         PROPERTY()
-        vector<BattleRoyaleGroundItem> _items{};
+        vector<BattleRoyaleGroundItem> _listItem{};
         PROPERTY()
         float2 _position{};
     };
@@ -147,11 +147,11 @@ namespace sw
         [[nodiscard]] bool beginRevive( int32 reviver, int32 target );
         /** @brief 살리기를 그만둡니다(움직였거나 떠난 경우). */
         void endRevive( int32 reviver );
-        void pollEvents( vector<BattleRoyaleEvent>& outEvents );
+        void pollEvents( vector<BattleRoyaleEvent>& outListEvent );
 
         const BattleRoyalePlayer* findPlayer( int32 player ) const;
         BattleRoyalePlayer*       findPlayerMutable( int32 player );
-        int32                     getPlayerCount() const { return static_cast<int32>( _players.size() ); }
+        int32                     getPlayerCount() const { return static_cast<int32>( _listPlayer.size() ); }
         /** @brief 죽지 않은 사람(기절 포함)의 수입니다. */
         int32 countRemainingPlayers() const;
         /**
@@ -162,7 +162,7 @@ namespace sw
         const BattleRoyaleZone&               getZone() const { return _zone; }
         BattleRoyaleZone&                     getZoneMutable() { return _zone; }
         const MatchState&                     getMatchState() const { return _matchState; }
-        const vector<BattleRoyaleSupplyDrop>& getSupplyDrops() const { return _supplyDrops; }
+        const vector<BattleRoyaleSupplyDrop>& getSupplyDrops() const { return _listSupplyDrop; }
         /** @brief 시작한 뒤 진행 중에 지난 시간입니다(걸음 수 × `kFixedStep`). */
         float32 getTime() const { return _stepCount.getElapsed( StepSeconds{ kFixedStep } ).count(); }
 
@@ -195,7 +195,7 @@ namespace sw
 
     private:
         PROPERTY( CustomState )
-        vector<BattleRoyalePlayer> _players; ///< 읽는 중 카탈로그 설정으로 사람을 다시 만든 뒤(`initializePlayer`) 읽고, 가방(`Inventory`)은 손 본문 형식이라 손 본문이 싣는다
+        vector<BattleRoyalePlayer> _listPlayer; ///< 읽는 중 카탈로그 설정으로 사람을 다시 만든 뒤(`initializePlayer`) 읽고, 가방(`Inventory`)은 손 본문 형식이라 손 본문이 싣는다
         // 아래 넷은 보급 상자보다 앞에 둔다. 반사 블록의 끝은 보급 상자 · 판 시각 · 다음 보급 상자다.
         PROPERTY( RuntimeState )
         MatchState _matchState{}; ///< 번호 검사 · 알림 비우기는 점수판의 `ReadValidate` 와 읽은 뒤 처리기가 한다. 사람 목록보다 먼저 읽힌다
@@ -206,7 +206,7 @@ namespace sw
         PROPERTY( RuntimeState )
         FixedStepTimer _stepTimer{ kFixedStep, 1.0f };
         PROPERTY( RuntimeState )
-        vector<BattleRoyaleSupplyDrop> _supplyDrops{};
+        vector<BattleRoyaleSupplyDrop> _listSupplyDrop{};
         PROPERTY( Transient )
         NotificationBuffer<BattleRoyaleEvent> _eventBuffer;
         const BattleRoyaleCatalog*            _pCatalog;

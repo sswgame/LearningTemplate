@@ -16,7 +16,7 @@ namespace sw
     bool StrikeRules::load( const XMLNode& node, ValidationContext& context )
     {
         bool bValid = XMLFields::overlayProperties( node, *this, context );
-        _parts.clear();
+        _listPart.clear();
         for ( XMLNode child = node.findChild( nullptr ); child.isValid(); child = child.findNextSibling( nullptr ) )
         {
             if ( child.isElement() == false )
@@ -29,19 +29,19 @@ namespace sw
             }
             auto [part, bPartRead] = XMLFields::readProperties<BodyPartDef>( child, context );
             bValid                 = bPartRead && bValid;
-            _parts.push_back( part );
+            _listPart.push_back( part );
         }
         return bValid;
     }
 
     void StrikeState::reset( const StrikeRules& rules )
     {
-        _parts.clear();
-        for ( const BodyPartDef& def : rules._parts )
+        _listPart.clear();
+        for ( const BodyPartDef& def : rules._listPart )
         {
             BodyPartState part;
             part._carvesLeft = def._carveTable.empty() ? 0 : def._carveCount;
-            _parts.push_back( part );
+            _listPart.push_back( part );
         }
         _executions = 0;
     }
@@ -59,10 +59,10 @@ namespace sw
         const bool   bHeavy = attack._bHeavy == SW_TRUE || attack._bCounter == SW_TRUE;
         float32      poiseScale{ 1.0f };
 
-        for ( size_t index = 0; index < _parts.size() && index < rules._parts.size(); ++index )
+        for ( size_t index = 0; index < _listPart.size() && index < rules._listPart.size(); ++index )
         {
-            const BodyPartDef&   def     = rules._parts[index];
-            const BodyPartState& part    = _parts[index];
+            const BodyPartDef&   def     = rules._listPart[index];
+            const BodyPartState& part    = _listPart[index];
             const bool           bTarget = attack._aimedPart.has_value() ? static_cast<int32>( index ) == *attack._aimedPart : def._zone == attack._zone;
             if ( bTarget == false || part._bSevered == SW_TRUE )
                 continue;
@@ -105,10 +105,10 @@ namespace sw
         if ( result._partIndex.has_value() == false || ( healthDamage > 0.0f ) == false )
             return event;
         const size_t index = static_cast<size_t>( *result._partIndex );
-        if ( index >= _parts.size() || index >= rules._parts.size() )
+        if ( index >= _listPart.size() || index >= rules._listPart.size() )
             return event;
-        const BodyPartDef& def  = rules._parts[index];
-        BodyPartState&     part = _parts[index];
+        const BodyPartDef& def  = rules._listPart[index];
+        BodyPartState&     part = _listPart[index];
         if ( result._bWoundBurst == SW_TRUE )
         {
             part._bWounded    = SW_FALSE;
@@ -153,9 +153,9 @@ namespace sw
 
     optional<int32> StrikeState::findWoundedPart( const StrikeRules& rules, HitZone zone ) const
     {
-        for ( size_t index = 0; index < _parts.size() && index < rules._parts.size(); ++index )
+        for ( size_t index = 0; index < _listPart.size() && index < rules._listPart.size(); ++index )
         {
-            if ( _parts[index].isWoundOpen() && rules._parts[index]._zone == zone )
+            if ( _listPart[index].isWoundOpen() && rules._listPart[index]._zone == zone )
                 return static_cast<int32>( index );
         }
         return nullopt;
@@ -163,10 +163,10 @@ namespace sw
 
     optional<int32> StrikeState::findCarvePart( const StrikeRules& rules, bool bDead ) const
     {
-        for ( size_t index = 0; index < _parts.size() && index < rules._parts.size(); ++index )
+        for ( size_t index = 0; index < _listPart.size() && index < rules._listPart.size(); ++index )
         {
-            const bool bReachable = bDead || _parts[index]._bSevered == SW_TRUE;
-            if ( bReachable && _parts[index]._carvesLeft > 0 )
+            const bool bReachable = bDead || _listPart[index]._bSevered == SW_TRUE;
+            if ( bReachable && _listPart[index]._carvesLeft > 0 )
                 return static_cast<int32>( index );
         }
         return nullopt;
@@ -175,7 +175,7 @@ namespace sw
     void StrikeState::consumeCarve( int32 partIndex )
     {
         const size_t index = static_cast<size_t>( partIndex );
-        if ( index < _parts.size() && _parts[index]._carvesLeft > 0 )
-            --_parts[index]._carvesLeft;
+        if ( index < _listPart.size() && _listPart[index]._carvesLeft > 0 )
+            --_listPart[index]._carvesLeft;
     }
 } // namespace sw

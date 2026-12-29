@@ -33,26 +33,26 @@ namespace sw
     {
     }
 
-    AsyncLoadState PackChunkLoader::prepareScene( string_view sceneID, vector<string>& outToMountList )
+    AsyncLoadState PackChunkLoader::prepareScene( string_view sceneID, vector<string>& outListToMount )
     {
-        vector<PackChunkPackFile> packList;
-        if ( _packs.getChunkManifest().appendScenePackFiles( sceneID, packList ) == false )
+        vector<PackChunkPackFile> listPack;
+        if ( _packs.getChunkManifest().appendScenePackFiles( sceneID, listPack ) == false )
             return AsyncLoadState::Failed;
-        if ( packList.empty() )
+        if ( listPack.empty() )
             return AsyncLoadState::Ready;
 
         const AbsolutePath&                     packsFolder = _packs.getPacksFolder();
         const MonotonicNanoseconds              now         = _clock.now();
-        vector<pair<PackChunkPackFile, uint32>> toFetchList; // 팩 · 받기 번호
+        vector<pair<PackChunkPackFile, uint32>> listToFetch; // 팩 · 받기 번호
         bool                                    bAllMounted = true;
         bool                                    bFailed     = false;
         {
             const ScopedDeferredLog deferredLog;
             ScopedLock<mutex>       lock{ _pShared->_mutex };
-            for ( const PackChunkPackFile& pack : packList )
+            for ( const PackChunkPackFile& pack : listPack )
             {
                 const string& packName = pack._fileName;
-                PackEntry&    entry    = _pShared->_entryMap[packName];
+                PackEntry&    entry    = _pShared->_mapEntry[packName];
                 if ( entry._state == FileState::Fetching && now >= entry._fetchDeadline )
                 {
                     SW_LOG_ERROR_ID( "PackChunkLoader.FetchTimedOut", "Scene '%#' needs pack '%#' but fetch %# of %# did not finish in time", sceneID, packName, entry._fetchCount, kMaxFetchCount );
@@ -79,13 +79,13 @@ namespace sw
                         entry._state         = FileState::Fetching;
                         entry._fetchDeadline = now + kFetchTimeout;
                         ++entry._fetchCount;
-                        toFetchList.emplace_back( pack, entry._fetchCount );
+                        listToFetch.emplace_back( pack, entry._fetchCount );
                     }
                 }
                 if ( entry._state == FileState::Local )
                 {
                     entry._state = FileState::MountQueued;
-                    outToMountList.push_back( packName );
+                    outListToMount.push_back( packName );
                 }
                 bAllMounted = bAllMounted && entry._state == FileState::Mounted;
                 if ( entry._state == FileState::Failed )
@@ -98,13 +98,13 @@ namespace sw
             }
         }
         // 받기는 잠금 밖에서 건다 — 받기가 콜백을 바로 부를 수 있다.
-        for ( const auto& [pack, fetchNumber] : toFetchList )
+        for ( const auto& [pack, fetchNumber] : listToFetch )
         {
             const shared_ptr<SharedState> pShared = _pShared;
             _pSource->fetch( pack, _packs.makeChunkPackPath( pack._fileName ), SW_DELEGATE_LAMBDA( PackChunkFetchDoneDelegate, [pShared, fetchNumber = fetchNumber]( const PackChunkPackFile& fetchedPack, bool bFetched )
             {
                 ScopedLock<mutex> lock{ pShared->_mutex };
-                PackEntry&        entry = pShared->_entryMap[fetchedPack._fileName];
+                PackEntry&        entry = pShared->_mapEntry[fetchedPack._fileName];
                 if ( entry._state == FileState::Fetching && entry._fetchCount == fetchNumber )
                     entry._state = bFetched ? FileState::Local : FileState::Failed;
             } ) );
@@ -114,16 +114,16 @@ namespace sw
         return bAllMounted ? AsyncLoadState::Ready : AsyncLoadState::Pending;
     }
 
-    void PackChunkLoader::mountPacks( const vector<string>& packFileNames )
+    void PackChunkLoader::mountPacks( const vector<string>& listPackFileName )
     {
-        for ( const string& packName : packFileNames )
+        for ( const string& packName : listPackFileName )
         {
             // 서명 채널은 청크 목록의 색인 요약으로 연다(`PackManager::mountChunkPack`).
             const bool bMounted = _packs.mountChunkPack( packName );
             if ( bMounted == false )
                 SW_LOG_ERROR_ID( "PackChunkLoader.MountFailed", "Chunk pack '%#' could not be mounted - the scenes that need it cannot open", _packs.makeChunkPackPath( packName ).str() );
             ScopedLock<mutex> lock{ _pShared->_mutex };
-            _pShared->_entryMap[packName]._state = bMounted ? FileState::Mounted : FileState::Failed;
+            _pShared->_mapEntry[packName]._state = bMounted ? FileState::Mounted : FileState::Failed;
         }
     }
 } // namespace sw

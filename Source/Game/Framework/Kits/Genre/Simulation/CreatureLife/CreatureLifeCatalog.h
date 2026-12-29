@@ -72,10 +72,10 @@ namespace sw
         PROPERTY( Min = 1 )
         int32 _capacity{ 1 }; ///< 이 서식지 하나에 머무는 생물 수
 
-        vector<HabitatCell> _cells{};    ///< 행 우선 배열이다(셀 번호는 `_topology`). `<Key>` · `<Row>` 자식에서 읽는다
+        vector<HabitatCell> _listCell{}; ///< 행 우선 배열이다(셀 번호는 `_topology`). `<Key>` · `<Row>` 자식에서 읽는다
         GridTopology        _topology{}; ///< 패턴의 너비와 높이
 
-        const HabitatCell& getCell( int32 x, int32 y ) const { return _cells[static_cast<size_t>( _topology.toIndex( x, y ) )]; }
+        const HabitatCell& getCell( int32 x, int32 y ) const { return _listCell[static_cast<size_t>( _topology.toIndex( x, y ) )]; }
         /** @brief 차지하는 셀 수를 반환합니다(무엇이든 되는 셀은 제외합니다). 큰 서식지를 먼저 맞춥니다. */
         int32 countClaimedCells() const;
     };
@@ -107,7 +107,7 @@ namespace sw
         PROPERTY( Name = "uses", Min = 1 )
         int32 _usesPerDay{ 1 };
 
-        vector<CreatureTileRule> _rules{}; ///< `<Rule>` 자식에서 읽는다
+        vector<CreatureTileRule> _listRule{}; ///< `<Rule>` 자식에서 읽는다
 
         const CreatureTileRule* findRule( const hashed_string& object ) const;
     };
@@ -127,11 +127,11 @@ namespace sw
 
         // 아래 목록과 방문 조건은 손으로 읽는다(`habitats` · `abilities` · `requests` · `phases` · `weathers`). 선물 취향은 호감도 데이터의 `<Taste>` 다.
         PROPERTY( Name = "habitats" )
-        vector<hashed_string> _habitats{}; ///< 좋아하는 서식지이다(이 서식지가 생기면 찾아온다)
+        vector<hashed_string> _listHabitat{}; ///< 좋아하는 서식지이다(이 서식지가 생기면 찾아온다)
         PROPERTY( Name = "abilities" )
-        vector<hashed_string> _abilities{};
+        vector<hashed_string> _listAbility{};
         PROPERTY( Name = "requests" )
-        vector<hashed_string> _requests{};       ///< 이 생물이 하는 부탁이다(퀘스트 id)
+        vector<hashed_string> _listRequest{};    ///< 이 생물이 하는 부탁이다(퀘스트 id)
         ScheduleCondition     _visitCondition{}; ///< 찾아오는 때(`phases`)와 날씨(`weathers`)이며 비어 있으면 언제나 온다. NPC 일정과 같은 조건 판정을 쓴다
 
         bool isFavoriteHabitat( const hashed_string& habitatID ) const;
@@ -166,7 +166,7 @@ namespace sw
         float32 _friendshipWeight{ 0.1f };
 
         PROPERTY( RepeatedElement, Name = "Tier" )
-        vector<TownAppealTier> _tiers{}; ///< 낮은 점수부터 나열한다(`<Tier>` 자식에서 읽는다)
+        vector<TownAppealTier> _listTier{}; ///< 낮은 점수부터 나열한다(`<Tier>` 자식에서 읽는다)
     };
 
     /**
@@ -184,7 +184,7 @@ namespace sw
         uint32 _randomSeed{}; ///< 방문 확률에 쓰는 시드
         /** @brief 공유 땅에서 막힘으로 얻는 오브젝트입니다(다른 키트의 길찾기가 피합니다). 나머지(풀, 꽃)는 막힘 없이 얻습니다. */
         PROPERTY( Name = "blockingObjects", Required )
-        vector<hashed_string> _blockingObjects{};
+        vector<hashed_string> _listBlockingObject{};
     };
 
     /**
@@ -229,7 +229,7 @@ namespace sw
         /** @brief 규칙(`<Rules>`)입니다. 로드에 성공한 카탈로그는 반드시 한 줄을 가진다. */
         const CreatureTownRules& getRules() const { return _rules; }
         /** @brief 서식지를 맞춰 볼 순서(차지하는 셀이 많은 것 먼저, 같으면 읽은 순서)의 index 를 반환합니다. */
-        const vector<int32>& getHabitatMatchOrder() const { return _habitatOrders; }
+        const vector<int32>& getHabitatMatchOrder() const { return _listHabitatOrder; }
 
     private:
         static constexpr const utf8* kXMLRootName = "CreatureLifeCatalog"; ///< XML 루트 원소 이름이다(`XMLCatalog` 이 사용한다)
@@ -249,7 +249,7 @@ namespace sw
         GameCatalog<HabitatDef>                  _habitatCatalog;
         GameCatalog<CreatureSpeciesDef>          _speciesCatalog;
         GameCatalog<CreatureAbilityDef>          _abilityCatalog;
-        vector<int32>                            _habitatOrders;
+        vector<int32>                            _listHabitatOrder;
         TownAppealDef                            _appeal;
         CreatureTownRules                        _rules{ _elementRows.addRequired<&CreatureLifeCatalog::_rules>( "Rules" ) }; ///< 규칙만 적은 파일은 서식지 · 종이 없어 읽기 실패다. 덧씌우는 파일(합치기)은 규칙 전체를 바꾼다
     };

@@ -37,7 +37,7 @@ namespace sw::editor
 
             /**
              * @brief @p pType 원소 아래 @p childName 원소의 반사 형식입니다. 모르면 nullptr 입니다.
-             * @details 칸이면 그 값 형식(목록 칸은 원소 형식)이고, 칸이 아니면 목록 원소다 — 원소 이름이 @p pType 이거나 그 파생 형식 이름일 때만 그 형식이다(`<_emitters><VFXEmitterDef>`).
+             * @details 칸이면 그 값 형식(목록 칸은 원소 형식)이고, 칸이 아니면 목록 원소다 — 원소 이름이 @p pType 이거나 그 파생 형식 이름일 때만 그 형식이다(`<_listEmitter><VFXEmitterDef>`).
              */
             [[nodiscard]] static const TypeInfo* findChildType( const TypeInfo* pType, string_view childName )
             {
@@ -70,19 +70,19 @@ namespace sw::editor
                 const bool bGradient = pType != nullptr && pType->findCustomMeta( hashed_string( CatalogGradient::kMeta ) ) != nullptr;
                 if ( bGradient == false )
                     return nullopt;
-                const PropertyListView properties = pType->getProperties();
-                const PropertyInfo*    pProperty  = pType->findPropertyByNameText( childName );
-                if ( properties.size() != CatalogGradient::kChannelCount || pProperty == nullptr )
+                const PropertyListView listProperty = pType->getProperties();
+                const PropertyInfo*    pProperty    = pType->findPropertyByNameText( childName );
+                if ( listProperty.size() != CatalogGradient::kChannelCount || pProperty == nullptr )
                     return nullopt;
                 for ( uint32 channel = 0; channel < CatalogGradient::kChannelCount; ++channel )
                 {
-                    if ( &properties[channel] == pProperty )
+                    if ( &listProperty[channel] == pProperty )
                         return channel;
                 }
                 return nullopt;
             }
 
-            /** @brief 곡선 원소 아래 `_keys` 원소의 번호입니다. 없으면 더합니다. 실패 이유는 초안이 남긴다. */
+            /** @brief 곡선 원소 아래 `_listKey` 원소의 번호입니다. 없으면 더합니다. 실패 이유는 초안이 남긴다. */
             [[nodiscard]] static optional<int32> getOrCreateKeyList( CatalogChildDraft& draft, int32 curveElementIndex )
             {
                 optional<int32> written = draft.getParsed().findChildIndex( draft.get( curveElementIndex ), CatalogCurve::kKeyListName );
@@ -104,11 +104,11 @@ namespace sw::editor
             /** @brief 키 원소 하나를 목록 끝에 더합니다 — 곡선 · 목록 원소는 그보다 앞이라 번호가 그대로다. */
             [[nodiscard]] static bool appendKey( CatalogChildDraft& draft, int32 listKeyIndex, float32 time, float32 value, const string& interpolation )
             {
-                vector<CatalogXMLNewAttribute> attributes;
-                attributes.push_back( CatalogXMLNewAttribute{ CatalogCurve::kKeyTimeName, writeNumber( time ) } );
-                attributes.push_back( CatalogXMLNewAttribute{ CatalogCurve::kKeyValueName, writeNumber( value ) } );
-                attributes.push_back( CatalogXMLNewAttribute{ CatalogCurve::kKeyInterpolationName, interpolation } );
-                return draft.appendChild( listKeyIndex, CatalogCurve::kKeyElementName, attributes );
+                vector<CatalogXMLNewAttribute> listAttribute;
+                listAttribute.push_back( CatalogXMLNewAttribute{ CatalogCurve::kKeyTimeName, writeNumber( time ) } );
+                listAttribute.push_back( CatalogXMLNewAttribute{ CatalogCurve::kKeyValueName, writeNumber( value ) } );
+                listAttribute.push_back( CatalogXMLNewAttribute{ CatalogCurve::kKeyInterpolationName, interpolation } );
+                return draft.appendChild( listKeyIndex, CatalogCurve::kKeyElementName, listAttribute );
             }
 
             /** @brief 속성 값을 실수로 읽습니다. 없거나 숫자가 아니면 false 입니다. */
@@ -117,7 +117,7 @@ namespace sw::editor
                 const optional<uint32> attributeIndex = element.findAttribute( name );
                 if ( attributeIndex.has_value() == false )
                     return false;
-                return StringUtil::parseFloat( element._attributes[*attributeIndex]._value, outValue );
+                return StringUtil::parseFloat( element._listAttribute[*attributeIndex]._value, outValue );
             }
 
             static string makeSegment( const CatalogXMLElement& element )
@@ -127,7 +127,7 @@ namespace sw::editor
                 if ( nameIndex.has_value() )
                 {
                     segment += "(";
-                    segment += element._attributes[*nameIndex]._value;
+                    segment += element._listAttribute[*nameIndex]._value;
                     segment += ")";
                 }
                 return segment;
@@ -136,16 +136,16 @@ namespace sw::editor
             /**
              * @brief 형제 가운데 구간 @p segment 가 겹치면 @p childPosition 앞에 같은 구간이 몇 개인지 돌려줍니다. 겹치지 않으면 비어 있습니다.
              * @details 곡선 창은 고른 곡선을 경로로 다시 찾으므로 `_name` 없는 같은 이름 형제의 경로가 같으면 둘째를 고르고 첫째를 고친다. 언리얼 property path 처럼 차례 `[n]` 을 붙인다.
-             *          키 더하기 · 빼기는 `_keys` 아래만 바꾸고 `_keys` 는 경로에 들지 않아 이 차례는 밀리지 않는다.
+             *          키 더하기 · 빼기는 `_listKey` 아래만 바꾸고 `_listKey` 는 경로에 들지 않아 이 차례는 밀리지 않는다.
              */
             [[nodiscard]] static optional<uint32> findRepeatOrdinal( const CatalogXMLText& parsed, const CatalogXMLElement& parent, size_t childPosition, string_view segment )
             {
-                const string_view childName = parsed.getElement( parent._children[childPosition] )._name;
+                const string_view childName = parsed.getElement( parent._listChild[childPosition] )._name;
                 uint32            ordinal   = 0;
                 bool              bRepeated = false;
-                for ( size_t position = 0; position < parent._children.size(); ++position )
+                for ( size_t position = 0; position < parent._listChild.size(); ++position )
                 {
-                    const CatalogXMLElement& sibling = parsed.getElement( parent._children[position] );
+                    const CatalogXMLElement& sibling = parsed.getElement( parent._listChild[position] );
                     const bool               bSame   = position != childPosition && string_view{ sibling._name } == childName && string_view{ makeSegment( sibling ) } == segment;
                     if ( bSame == false )
                         continue;
@@ -158,9 +158,9 @@ namespace sw::editor
                 return ordinal;
             }
 
-            static void readKeys( const CatalogXMLText& parsed, const CatalogXMLElement& keys, vector<CatalogCurveKey>& outKeys )
+            static void readKeys( const CatalogXMLText& parsed, const CatalogXMLElement& listKey, vector<CatalogCurveKey>& outListKey )
             {
-                for ( const int32 keyIndex : keys._children )
+                for ( const int32 keyIndex : listKey._listChild )
                 {
                     const CatalogXMLElement& keyElement = parsed.getElement( keyIndex );
                     if ( string_view{ keyElement._name } != CatalogCurve::kKeyElementName )
@@ -171,20 +171,20 @@ namespace sw::editor
                     const bool             bValue             = readFloat( keyElement, CatalogCurve::kKeyValueName, key._value );
                     const optional<uint32> interpolationIndex = keyElement.findAttribute( CatalogCurve::kKeyInterpolationName );
                     if ( interpolationIndex.has_value() )
-                        key._interpolation = keyElement._attributes[*interpolationIndex]._value;
+                        key._interpolation = keyElement._listAttribute[*interpolationIndex]._value;
                     // 빈 칸만 키의 기본 보간이다. 모르는 이름(오타)은 기본 보간으로 읽지 않고 틀린 키로 둔다.
                     const bool bInterpolation = key._interpolation.empty() || tryParseEnum<CurveInterpolation>( key._interpolation ).has_value();
                     key._bValid               = bTime && bValue && bInterpolation;
-                    outKeys.push_back( std::move( key ) );
+                    outListKey.push_back( std::move( key ) );
                 }
             }
 
-            static void visit( const CatalogXMLText& parsed, int32 elementIndex, const TypeInfo* pElementType, const string& prefix, vector<CatalogCurve>& outCurves )
+            static void visit( const CatalogXMLText& parsed, int32 elementIndex, const TypeInfo* pElementType, const string& prefix, vector<CatalogCurve>& outListCurve )
             {
                 const CatalogXMLElement& element = parsed.getElement( elementIndex );
-                for ( size_t childPosition = 0; childPosition < element._children.size(); ++childPosition )
+                for ( size_t childPosition = 0; childPosition < element._listChild.size(); ++childPosition )
                 {
-                    const int32              childIndex = element._children[childPosition];
+                    const int32              childIndex = element._listChild[childPosition];
                     const CatalogXMLElement& child      = parsed.getElement( childIndex );
                     if ( string_view{ child._name } == CatalogCurve::kKeyListName )
                         continue;
@@ -209,27 +209,27 @@ namespace sw::editor
                         curve._parentIndex     = elementIndex;
                         curve._gradientChannel = gradientChannel;
                         if ( listKeyIndex.has_value() )
-                            readKeys( parsed, parsed.getElement( *listKeyIndex ), curve._keys );
-                        outCurves.push_back( std::move( curve ) );
+                            readKeys( parsed, parsed.getElement( *listKeyIndex ), curve._listKey );
+                        outListCurve.push_back( std::move( curve ) );
                         continue;
                     }
-                    visit( parsed, childIndex, findChildType( pElementType, child._name ), label, outCurves );
+                    visit( parsed, childIndex, findChildType( pElementType, child._name ), label, outListCurve );
                 }
             }
         };
     } // namespace
 
-    void CatalogCurve::collectCurves( const CatalogXMLText& parsed, int32 ownerElement, vector<CatalogCurve>& outCurves )
+    void CatalogCurve::collectCurves( const CatalogXMLText& parsed, int32 ownerElement, vector<CatalogCurve>& outListCurve )
     {
-        outCurves.clear();
+        outListCurve.clear();
         if ( parsed.hasElement( ownerElement ) == false )
             return;
-        CatalogCurveInternal::visit( parsed, ownerElement, CatalogCurveInternal::findElementType( parsed, ownerElement ), string{}, outCurves );
+        CatalogCurveInternal::visit( parsed, ownerElement, CatalogCurveInternal::findElementType( parsed, ownerElement ), string{}, outListCurve );
     }
 
-    const CatalogCurve* CatalogCurve::findByLabel( const vector<CatalogCurve>& curves, string_view label )
+    const CatalogCurve* CatalogCurve::findByLabel( const vector<CatalogCurve>& listCurve, string_view label )
     {
-        for ( const CatalogCurve& curve : curves )
+        for ( const CatalogCurve& curve : listCurve )
         {
             if ( string_view{ curve._label } == label )
                 return &curve;
@@ -237,40 +237,40 @@ namespace sw::editor
         return nullptr;
     }
 
-    void CatalogCurve::collectGradients( const vector<CatalogCurve>& curves, vector<CatalogGradient>& outGradients )
+    void CatalogCurve::collectGradients( const vector<CatalogCurve>& listCurve, vector<CatalogGradient>& outListGradient )
     {
-        outGradients.clear();
-        for ( size_t index = 0; index < curves.size(); ++index )
+        outListGradient.clear();
+        for ( size_t index = 0; index < listCurve.size(); ++index )
         {
-            if ( curves[index]._gradientChannel.has_value() == false || *curves[index]._gradientChannel != 0 )
+            if ( listCurve[index]._gradientChannel.has_value() == false || *listCurve[index]._gradientChannel != 0 )
                 continue;
-            optional<int32> channels[CatalogGradient::kChannelCount];
-            for ( size_t other = 0; other < curves.size(); ++other )
+            optional<int32> arrChannel[CatalogGradient::kChannelCount];
+            for ( size_t other = 0; other < listCurve.size(); ++other )
             {
-                const CatalogCurve& curve = curves[other];
-                if ( curve._parentIndex == curves[index]._parentIndex && curve._gradientChannel.has_value() )
-                    channels[*curve._gradientChannel] = static_cast<int32>( other );
+                const CatalogCurve& curve = listCurve[other];
+                if ( curve._parentIndex == listCurve[index]._parentIndex && curve._gradientChannel.has_value() )
+                    arrChannel[*curve._gradientChannel] = static_cast<int32>( other );
             }
-            const bool bAllChannels = channels[1].has_value() && channels[2].has_value() && channels[3].has_value();
+            const bool bAllChannels = arrChannel[1].has_value() && arrChannel[2].has_value() && arrChannel[3].has_value();
             if ( bAllChannels == false )
                 continue;
             CatalogGradient gradient;
             gradient._red   = static_cast<int32>( index );
-            gradient._green = *channels[1];
-            gradient._blue  = *channels[2];
-            gradient._alpha = *channels[3];
+            gradient._green = *arrChannel[1];
+            gradient._blue  = *arrChannel[2];
+            gradient._alpha = *arrChannel[3];
             // 라벨은 빨강 곡선의 라벨에서 마지막 채널 구간을 뺀 것이다.
-            const string& redLabel = curves[index]._label;
+            const string& redLabel = listCurve[index]._label;
             const size_t  slash    = redLabel.rfind( '/' );
             gradient._label        = slash == string::npos ? redLabel : redLabel.substr( 0, slash );
-            outGradients.push_back( std::move( gradient ) );
+            outListGradient.push_back( std::move( gradient ) );
         }
     }
 
     FloatCurve CatalogCurve::makeFloatCurve( const CatalogCurve& curve )
     {
         FloatCurve result;
-        for ( const CatalogCurveKey& key : curve._keys )
+        for ( const CatalogCurveKey& key : curve._listKey )
         {
             if ( key._bValid == false )
                 continue;
@@ -280,7 +280,7 @@ namespace sw::editor
             // 쓰기(`applyEditedCurve`)와 같은 리플렉션 열거자 이름으로 읽는다. 칸이 없으면 키의 기본 보간이다(모르는 이름은 읽을 때 틀린 키로 걸렀다).
             if ( const optional<CurveInterpolation> interpolation = tryParseEnum<CurveInterpolation>( key._interpolation ) )
                 converted._interpolation = *interpolation;
-            result._keys.push_back( converted );
+            result._listKey.push_back( converted );
         }
         result.sortAndComputeAutoTangents();
         return result;
@@ -289,7 +289,7 @@ namespace sw::editor
     float32 CatalogCurve::computeEndTime( const CatalogCurve& curve )
     {
         float32 endTime = 1.0f;
-        for ( const CatalogCurveKey& key : curve._keys )
+        for ( const CatalogCurveKey& key : curve._listKey )
         {
             if ( key._bValid && key._time > endTime )
                 endTime = key._time;
@@ -297,41 +297,41 @@ namespace sw::editor
         return endTime;
     }
 
-    bool CatalogCurve::trySample( const CatalogCurve& curve, float32 endTime, uint32 sampleCount, vector<float32>& outValues )
+    bool CatalogCurve::trySample( const CatalogCurve& curve, float32 endTime, uint32 sampleCount, vector<float32>& outListValue )
     {
-        outValues.clear();
+        outListValue.clear();
         if ( sampleCount < 2 )
             return false;
         const FloatCurve floatCurve = makeFloatCurve( curve );
-        if ( floatCurve._keys.empty() )
+        if ( floatCurve._listKey.empty() )
             return false;
         for ( uint32 index = 0; index < sampleCount; ++index )
         {
             const float32           time  = endTime * static_cast<float32>( index ) / static_cast<float32>( sampleCount - 1 );
             const optional<float32> value = floatCurve.evaluate( time );
-            outValues.push_back( value.value_or( 0.0f ) ); // 키가 있으면 값이 있다(위에서 거른다)
+            outListValue.push_back( value.value_or( 0.0f ) ); // 키가 있으면 값이 있다(위에서 거른다)
         }
         return true;
     }
 
-    bool CatalogCurve::trySampleGradient( const vector<CatalogCurve>& curves, const CatalogGradient& gradient, uint32 sampleCount, vector<float4>& outColors )
+    bool CatalogCurve::trySampleGradient( const vector<CatalogCurve>& listCurve, const CatalogGradient& gradient, uint32 sampleCount, vector<float4>& outListColor )
     {
-        outColors.clear();
-        const CatalogCurve& red     = curves[static_cast<size_t>( gradient._red )];
-        const CatalogCurve& green   = curves[static_cast<size_t>( gradient._green )];
-        const CatalogCurve& blue    = curves[static_cast<size_t>( gradient._blue )];
-        const CatalogCurve& alpha   = curves[static_cast<size_t>( gradient._alpha )];
+        outListColor.clear();
+        const CatalogCurve& red     = listCurve[static_cast<size_t>( gradient._red )];
+        const CatalogCurve& green   = listCurve[static_cast<size_t>( gradient._green )];
+        const CatalogCurve& blue    = listCurve[static_cast<size_t>( gradient._blue )];
+        const CatalogCurve& alpha   = listCurve[static_cast<size_t>( gradient._alpha )];
         const float32       endTime = MathUtil::max( MathUtil::max( computeEndTime( red ), computeEndTime( green ) ), MathUtil::max( computeEndTime( blue ), computeEndTime( alpha ) ) );
-        vector<float32>     redList;
-        vector<float32>     greens;
-        vector<float32>     blues;
-        vector<float32>     alphaList;
-        const bool          bSampled = trySample( red, endTime, sampleCount, redList ) && trySample( green, endTime, sampleCount, greens ) && trySample( blue, endTime, sampleCount, blues ) && trySample( alpha, endTime, sampleCount, alphaList );
+        vector<float32>     listRed;
+        vector<float32>     listGreen;
+        vector<float32>     listBlue;
+        vector<float32>     listAlpha;
+        const bool          bSampled = trySample( red, endTime, sampleCount, listRed ) && trySample( green, endTime, sampleCount, listGreen ) && trySample( blue, endTime, sampleCount, listBlue ) && trySample( alpha, endTime, sampleCount, listAlpha );
         if ( bSampled == false )
             return false;
         for ( uint32 index = 0; index < sampleCount; ++index )
         {
-            outColors.push_back( float4{ MathUtil::saturate( redList[index] ), MathUtil::saturate( greens[index] ), MathUtil::saturate( blues[index] ), MathUtil::saturate( alphaList[index] ) } );
+            outListColor.push_back( float4{ MathUtil::saturate( listRed[index] ), MathUtil::saturate( listGreen[index] ), MathUtil::saturate( listBlue[index] ), MathUtil::saturate( listAlpha[index] ) } );
         }
         return true;
     }
@@ -351,10 +351,10 @@ namespace sw::editor
             return false;
 
         // 새 키의 시각과 값: 마지막 키 뒤 한 걸음에 같은 값, 키가 없으면 시각 0 값 1.
-        float32                  time  = 0.0f;
-        float32                  value = Internal::kNewKeyFirstValue;
-        const CatalogXMLElement& keys  = draft.get( *listKeyIndex );
-        for ( const int32 keyIndex : keys._children )
+        float32                  time    = 0.0f;
+        float32                  value   = Internal::kNewKeyFirstValue;
+        const CatalogXMLElement& listKey = draft.get( *listKeyIndex );
+        for ( const int32 keyIndex : listKey._listChild )
         {
             const CatalogXMLElement& keyElement = draft.get( keyIndex );
             float32                  keyTime    = 0.0f;
@@ -381,65 +381,65 @@ namespace sw::editor
             return false;
         }
         // 곡선의 키는 부모 아래 곡선 모으기와 같은 길로 읽는다(읽지 못한 키 표시까지 같다).
-        vector<CatalogCurve>  siblings;
+        vector<CatalogCurve>  listSibling;
         const optional<int32> curveParent = parsed.getElement( curveElementIndex )._parent;
         if ( curveParent.has_value() )
-            collectCurves( parsed, *curveParent, siblings );
+            collectCurves( parsed, *curveParent, listSibling );
         const CatalogCurve* pCurve = nullptr;
-        for ( const CatalogCurve& sibling : siblings )
+        for ( const CatalogCurve& sibling : listSibling )
         {
             if ( sibling._elementIndex == curveElementIndex )
                 pCurve = &sibling;
         }
         if ( pCurve == nullptr )
         {
-            inoutDocument.setError( "the element is not a curve (it has no _keys)" );
+            inoutDocument.setError( "the element is not a curve (it has no _listKey)" );
             return false;
         }
         const CatalogCurve& curve = *pCurve;
         // 읽은 키를 시각 순으로 — `makeFloatCurve` 가 편집기에 준 순서와 같다(같은 시각은 문서 순서).
-        vector<const CatalogCurveKey*> readKeyList;
-        for ( const CatalogCurveKey& key : curve._keys )
+        vector<const CatalogCurveKey*> listReadKey;
+        for ( const CatalogCurveKey& key : curve._listKey )
         {
             if ( key._bValid )
-                readKeyList.push_back( &key );
+                listReadKey.push_back( &key );
         }
-        VectorUtil::sort<SortStability::Stable>( readKeyList, []( const CatalogCurveKey* pLeft, const CatalogCurveKey* pRight )
+        VectorUtil::sort<SortStability::Stable>( listReadKey, []( const CatalogCurveKey* pLeft, const CatalogCurveKey* pRight )
         { return pLeft->_time < pRight->_time; } );
 
         CatalogChildDraft draft{ inoutDocument.getText(), curveElementIndex, inoutDocument }; // 실패 이유는 초안이 문서의 상태 글에 남긴다
-        const size_t      sharedCount = MathUtil::min( readKeyList.size(), edited._keys.size() );
+        const size_t      sharedCount = MathUtil::min( listReadKey.size(), edited._listKey.size() );
         for ( size_t keyIndex = 0; keyIndex < sharedCount; ++keyIndex )
         {
             // 칸 값만 고치므로 원소 번호는 그대로다.
-            const FloatCurveKey& key     = edited._keys[keyIndex];
-            const int32          element = readKeyList[keyIndex]->_elementIndex;
+            const FloatCurveKey& key     = edited._listKey[keyIndex];
+            const int32          element = listReadKey[keyIndex]->_elementIndex;
             const bool           bSet    = draft.setAttribute( element, kKeyTimeName, Internal::writeNumber( key._time ) ) && draft.setAttribute( element, kKeyValueName, Internal::writeNumber( key._value ) ) &&
                                            draft.setAttribute( element, kKeyInterpolationName, Internal::getInterpolationName( key._interpolation ) );
             if ( bSet == false )
                 return false;
         }
-        if ( edited._keys.size() > readKeyList.size() )
+        if ( edited._listKey.size() > listReadKey.size() )
         {
             const optional<int32> listKeyIndex = Internal::getOrCreateKeyList( draft, curve._elementIndex );
             if ( listKeyIndex.has_value() == false )
                 return false;
-            for ( size_t keyIndex = sharedCount; keyIndex < edited._keys.size(); ++keyIndex )
+            for ( size_t keyIndex = sharedCount; keyIndex < edited._listKey.size(); ++keyIndex )
             {
-                const FloatCurveKey& key = edited._keys[keyIndex];
+                const FloatCurveKey& key = edited._listKey[keyIndex];
                 if ( Internal::appendKey( draft, *listKeyIndex, key._time, key._value, Internal::getInterpolationName( key._interpolation ) ) == false )
                     return false;
             }
         }
         // 남는 키는 뒤 원소부터 지운다 — 앞 원소의 번호가 당겨지지 않는다.
-        vector<int32> removedList;
-        for ( size_t keyIndex = sharedCount; keyIndex < readKeyList.size(); ++keyIndex )
+        vector<int32> listRemoved;
+        for ( size_t keyIndex = sharedCount; keyIndex < listReadKey.size(); ++keyIndex )
         {
-            removedList.push_back( readKeyList[keyIndex]->_elementIndex );
+            listRemoved.push_back( listReadKey[keyIndex]->_elementIndex );
         }
-        VectorUtil::sort( removedList, []( int32 left, int32 right )
+        VectorUtil::sort( listRemoved, []( int32 left, int32 right )
         { return left > right; } );
-        for ( const int32 element : removedList )
+        for ( const int32 element : listRemoved )
         {
             if ( draft.removeElement( element ) == false )
                 return false;

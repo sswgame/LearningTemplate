@@ -117,7 +117,7 @@ namespace sw
                 , _receiveBuffer{}
                 , _receiveOperation{}
                 , _sendOperation{}
-                , _sendBuffers{}
+                , _arrSendBuffer{}
                 , _socket{ INVALID_SOCKET }
                 , _pendingOperationCount{ 0 }
                 , _bReceivePosted{ SW_FALSE }
@@ -218,17 +218,17 @@ namespace sw
                     finishFlushedSendLocked( completionPort );
                     return;
                 }
-                StreamSendSpan spans[kMaxSendSpans];
-                const int32    spanCount = _sendQueue.collectSpans( spans, kMaxSendSpans, IocpStreamTransportInternal::kMaxPostedSendBytes );
+                StreamSendSpan arrSpan[kMaxSendSpans];
+                const int32    spanCount = _sendQueue.collectSpans( arrSpan, kMaxSendSpans, IocpStreamTransportInternal::kMaxPostedSendBytes );
                 for ( int32 index = 0; index < spanCount; ++index )
                 {
-                    _sendBuffers[index].len = static_cast<ULONG>( spans[index]._size );
-                    _sendBuffers[index].buf = reinterpret_cast<CHAR*>( const_cast<uint8*>( spans[index]._pData ) );
+                    _arrSendBuffer[index].len = static_cast<ULONG>( arrSpan[index]._size );
+                    _arrSendBuffer[index].buf = reinterpret_cast<CHAR*>( const_cast<uint8*>( arrSpan[index]._pData ) );
                 }
                 IocpOperation& operation = _sendOperation;
                 Memory::set( &operation._overlapped, 0, sizeof( operation._overlapped ) );
                 operation._type = IocpOperationType::Send;
-                if ( WSASend( _socket, _sendBuffers, static_cast<DWORD>( spanCount ), nullptr, 0, &operation._overlapped, nullptr ) == SOCKET_ERROR && WSAGetLastError() != WSA_IO_PENDING )
+                if ( WSASend( _socket, _arrSendBuffer, static_cast<DWORD>( spanCount ), nullptr, 0, &operation._overlapped, nullptr ) == SOCKET_ERROR && WSAGetLastError() != WSA_IO_PENDING )
                 {
                     closeSocketLocked( StreamCloseReason::Reset, true, completionPort );
                     return;
@@ -360,7 +360,7 @@ namespace sw
             StreamReceiveScratch _receiveBuffer;
             IocpOperation        _receiveOperation; ///< 연결 중에는 ConnectEx 가 같은 슬롯을 쓴다(받기는 연결이 열린 뒤에 건다).
             IocpOperation        _sendOperation;
-            WSABUF               _sendBuffers[kMaxSendSpans];
+            WSABUF               _arrSendBuffer[kMaxSendSpans];
             SOCKET               _socket;
             int32                _pendingOperationCount;
             uint8                _bReceivePosted : 1;
@@ -373,7 +373,7 @@ namespace sw
             IocpOperation _operation{};
             SOCKET        _socket{ INVALID_SOCKET };
             atomic<bool>  _bRetryDue{ false }; ///< 걸기가 바로 실패해 걸린 수락이 없다. 다음 쓸기(`sweepIfDue`)가 다시 건다 — 칸이 하나씩 죽어 연결을 못 받게 되지 않는다
-            uint8         _addresses[IocpStreamTransportInternal::kAcceptAddressBytes * 2]{};
+            uint8         _arrAddress[IocpStreamTransportInternal::kAcceptAddressBytes * 2]{};
         };
     } // namespace
 
@@ -381,10 +381,10 @@ namespace sw
     {
         using Internal = IocpStreamTransportInternal;
 
-        unique_ptr<IocpAcceptSlot[]> _acceptSlots;
-        vector<sw::thread>           _threads;
+        unique_ptr<IocpAcceptSlot[]> _arrAcceptSlot;
+        vector<sw::thread>           _listThread;
         ScopedWindowsHandle          _completionPort;                 ///< `shutdown` 이 I/O 스레드를 모두 합류한 뒤에 닫는다(스레드가 이 포트에서 완료를 기다린다)
-        atomic<SOCKET>               _listenSocket{ INVALID_SOCKET }; ///< I/O 스레드가 읽는 동안 `shutdown` 이 다른 스레드에서 비운다. 유효하게 보이면 `_acceptSlots` 도 보인다(`listen` 이 칸을 먼저 만든다)
+        atomic<SOCKET>               _listenSocket{ INVALID_SOCKET }; ///< I/O 스레드가 읽는 동안 `shutdown` 이 다른 스레드에서 비운다. 유효하게 보이면 `_arrAcceptSlot` 도 보인다(`listen` 이 칸을 먼저 만든다)
         LPFN_ACCEPTEX                _pAcceptEx{ nullptr };
         atomic<LPFN_CONNECTEX>       _pConnectEx{ nullptr };
         atomic<int64>                _nextSweepNanoseconds{ 0 }; // 원자 칸이라 정수 틱(MonotonicNanoseconds::count)으로 든다
@@ -491,7 +491,7 @@ namespace sw
         /** @brief 수락 칸 @p slotIndex 에 AcceptEx 를 겁니다. 바로 실패하면(일시 자원 부족 · 닫힌 리슨 소켓) 칸에 다시 걸기를 표시하고 다음 쓸기가 다시 겁니다. */
         void postAccept( uint32 slotIndex )
         {
-            IocpAcceptSlot& slot         = _acceptSlots[slotIndex];
+            IocpAcceptSlot& slot         = _arrAcceptSlot[slotIndex];
             const SOCKET    listenSocket = _listenSocket.load( std::memory_order_acquire );
             if ( listenSocket == INVALID_SOCKET || _stop.isStopRequested() )
                 return;
@@ -507,7 +507,7 @@ namespace sw
             slot._operation._index = slotIndex;
             DWORD bytes            = 0;
             _pendingAcceptCount.fetch_add( 1, std::memory_order_relaxed );
-            const BOOL bStarted = _pAcceptEx( listenSocket, slot._socket, slot._addresses, 0, Internal::kAcceptAddressBytes, Internal::kAcceptAddressBytes, &bytes,
+            const BOOL bStarted = _pAcceptEx( listenSocket, slot._socket, slot._arrAddress, 0, Internal::kAcceptAddressBytes, Internal::kAcceptAddressBytes, &bytes,
                                               &slot._operation._overlapped );
             if ( bStarted == FALSE )
             {
@@ -531,14 +531,14 @@ namespace sw
                 return;
             for ( uint32 index = 0; index < static_cast<uint32>( Internal::kAcceptPostCount ); ++index )
             {
-                if ( _acceptSlots[index]._bRetryDue.exchange( false, std::memory_order_acq_rel ) )
+                if ( _arrAcceptSlot[index]._bRetryDue.exchange( false, std::memory_order_acq_rel ) )
                     postAccept( index );
             }
         }
 
         void handleAccept( uint32 slotIndex, bool bSucceeded )
         {
-            IocpAcceptSlot& slot     = _acceptSlots[slotIndex];
+            IocpAcceptSlot& slot     = _arrAcceptSlot[slotIndex];
             const SOCKET    accepted = slot._socket;
             slot._socket             = INVALID_SOCKET;
             const bool bStopping     = _stop.isStopRequested();
@@ -636,9 +636,9 @@ namespace sw
         /** @brief 완료를 한 배치 기다려 처리합니다. 반환값은 처리한 수이고, 종료 키를 받으면 @p bOutStop 이 켜집니다. */
         int32 runOnce( int32 timeoutMilli, bool& bOutStop )
         {
-            OVERLAPPED_ENTRY entries[Internal::kCompletionBatch];
+            OVERLAPPED_ENTRY arrEntry[Internal::kCompletionBatch];
             ULONG            removed = 0;
-            const BOOL       bResult = GetQueuedCompletionStatusEx( _completionPort.get(), entries, Internal::kCompletionBatch, &removed, static_cast<DWORD>( timeoutMilli ), FALSE );
+            const BOOL       bResult = GetQueuedCompletionStatusEx( _completionPort.get(), arrEntry, Internal::kCompletionBatch, &removed, static_cast<DWORD>( timeoutMilli ), FALSE );
             if ( bResult == FALSE && GetLastError() != WAIT_TIMEOUT )
             {
                 // 포트 자체가 실패했다. 이 스레드는 더 받을 수 없다 — 나가고, 맡은 것은 마지막으로 나가는 쪽이 끝낸다(`failPort`).
@@ -650,7 +650,7 @@ namespace sw
             int32 handled = 0;
             for ( ULONG index = 0; bResult == TRUE && index < removed; ++index )
             {
-                const OVERLAPPED_ENTRY& entry = entries[index];
+                const OVERLAPPED_ENTRY& entry = arrEntry[index];
                 if ( entry.lpCompletionKey == Internal::kStopKey )
                 {
                     bOutStop = true;
@@ -722,9 +722,9 @@ namespace sw
             Deadline reportDeadline = Deadline::after( ClockReference::realTime(), Internal::kPortFailureReport );
             while ( hasOutstandingOperation() )
             {
-                for ( uint32 index = 0; _acceptSlots != nullptr && index < static_cast<uint32>( Internal::kAcceptPostCount ); ++index )
+                for ( uint32 index = 0; _arrAcceptSlot != nullptr && index < static_cast<uint32>( Internal::kAcceptPostCount ); ++index )
                 {
-                    IocpAcceptSlot& slot = _acceptSlots[index];
+                    IocpAcceptSlot& slot = _arrAcceptSlot[index];
                     if ( slot._socket != INVALID_SOCKET && HasOverlappedIoCompleted( &slot._operation._overlapped ) )
                         handleAccept( index, false ); // 멈추는 중이라 다시 걸지 않는다
                 }
@@ -794,7 +794,7 @@ namespace sw
         _state->_bInitialized = SW_TRUE;
         for ( int32 index = 0; index < settings._ioThreadCount; ++index )
         {
-            _state->_threads.emplace_back( FoundationThreadAccess::getKey(), "StreamIO", &State::runThread, _state.get() );
+            _state->_listThread.emplace_back( FoundationThreadAccess::getKey(), "StreamIO", &State::runThread, _state.get() );
         }
         return true;
     }
@@ -826,7 +826,7 @@ namespace sw
                 state._progressBroadcast.cancelWait();
                 break;
             }
-            if ( state._threads.empty() )
+            if ( state._listThread.empty() )
             {
                 state._progressBroadcast.cancelWait();
                 bool bStop = false;
@@ -842,20 +842,20 @@ namespace sw
         if ( state.hasOutstandingOperation() )
             SW_LOG_ERROR_ID( "IocpStreamTransport.IocpStreamTransportShutdownTimedOut", "IocpStreamTransport::shutdown timed out with %# connections and %# accepts outstanding", state._table.getOpenCount(), state._pendingAcceptCount.load() );
         state._bExitThreads.store( true, std::memory_order_release );
-        for ( size_t index = 0; index < state._threads.size(); ++index )
+        for ( size_t index = 0; index < state._listThread.size(); ++index )
         {
             (void)PostQueuedCompletionStatus( state._completionPort.get(), 0, IocpStreamTransportInternal::kStopKey, nullptr );
         }
-        for ( sw::thread& thread : state._threads )
+        for ( sw::thread& thread : state._listThread )
         {
             thread.join();
         }
-        state._threads.clear();
+        state._listThread.clear();
         // 멈춤을 보기 전에 시작한 다시 걸기(`retryFailedAccepts`)나 시한을 넘긴 것이 남았을 수 있다. 이제 이 스레드뿐이므로 포트가 실패했을 때처럼 직접 끝낸다(epoll 의 `shutdown` 꼬리와 같다).
         if ( state.hasOutstandingOperation() )
             state.failPort();
         state._completionPort.reset(); // I/O 스레드를 모두 합류한 뒤다
-        state._acceptSlots.reset();
+        state._arrAcceptSlot.reset();
         state.resetAfterShutdown();
     }
 
@@ -884,9 +884,9 @@ namespace sw
             closesocket( listenSocket );
             return false;
         }
-        state._listenPort   = NativeSocketAddress::fromNative( bound )._port;
-        state._listenFamily = bindAddress._family;
-        state._acceptSlots  = make_unique<IocpAcceptSlot[]>( IocpStreamTransportInternal::kAcceptPostCount );
+        state._listenPort    = NativeSocketAddress::fromNative( bound )._port;
+        state._listenFamily  = bindAddress._family;
+        state._arrAcceptSlot = make_unique<IocpAcceptSlot[]>( IocpStreamTransportInternal::kAcceptPostCount );
         state._listenSocket.store( listenSocket, std::memory_order_release ); // 칸 · 주소군을 다 정한 뒤에 공개한다 — 쓸기가 리슨 소켓을 보면 칸도 본다
         for ( uint32 index = 0; index < static_cast<uint32>( IocpStreamTransportInternal::kAcceptPostCount ); ++index )
         {
@@ -967,7 +967,7 @@ namespace sw
 
     int32 IocpStreamTransport::pollIO( int32 timeoutMilli )
     {
-        if ( _state->_bInitialized == SW_FALSE || _state->_threads.empty() == false )
+        if ( _state->_bInitialized == SW_FALSE || _state->_listThread.empty() == false )
             return 0;
         bool        bStop   = false;
         const int32 handled = _state->runOnce( timeoutMilli, bStop );

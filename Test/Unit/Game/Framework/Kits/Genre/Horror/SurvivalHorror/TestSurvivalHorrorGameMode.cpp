@@ -75,13 +75,13 @@ namespace
             key._item     = CatalogKey<ItemDef>{ hashed_string( "keyRed" ) };
             key._area     = "hall";
             key._position = float2{ 4.0f, 5.0f };
-            stage._spots.push_back( key );
+            stage._listSpot.push_back( key );
             SurvivalHorrorInteractionPoint monster;
             monster._id       = "zombie";
             monster._area     = "cellar";
             monster._position = float2{ 12.0f, 5.0f };
             monster._type     = SurvivalHorrorInteractionPointType::Monster;
-            stage._spots.push_back( monster );
+            stage._listSpot.push_back( monster );
             return stage;
         }
 
@@ -96,7 +96,7 @@ namespace
                               PropertyTestUtil::applyText( *pDirector, "_wonSound", "SurvivalHorrorWon" ) && PropertyTestUtil::applyText( *pDirector, "_lostSound", "SurvivalHorrorLost" );
             // 사건별 소리는 씬이 채우는 데이터다 — 코드로 지은 감독에는 테스트가 세는 칸만 씬과 같은 값으로 넣는다.
             using SoundTable              = EnumArray<SurvivalHorrorEventType, hashed_string>;
-            SoundTable* const pEventSound = bSet ? PropertyTestUtil::findValue<SoundTable>( *pDirector, "_eventSounds" ) : nullptr;
+            SoundTable* const pEventSound = bSet ? PropertyTestUtil::findValue<SoundTable>( *pDirector, "_arrEventSound" ) : nullptr;
             if ( pEventSound == nullptr || PropertyTestUtil::write( *pDirector, "_stage", stage ) == false )
                 return nullptr; // 결과 유지 시간이 길어 미니게임 흐름이 없는 테스트가 끝내기를 부르지 않는다
             ( *pEventSound )[SurvivalHorrorEventType::AreaEntered] = hashed_string( "SurvivalHorrorArea" );
@@ -143,7 +143,7 @@ SW_TEST_CASE( SurvivalHorrorGameModeTest, StageMustMatchTheCatalogAndTheGraph )
     SW_REQUIRE_TRUE( fixture.setUp() );
     game::ScopedGameScope scopedScope( fixture._scope );
     SurvivalHorrorMapLayout   stage = SurvivalGameModeFixture::makeStage();
-    stage._spots[0]._item    = CatalogKey<ItemDef>{ hashed_string( "keyBlue" ) };
+    stage._listSpot[0]._item    = CatalogKey<ItemDef>{ hashed_string( "keyBlue" ) };
     GameObjectManager                manager;
     SurvivalHorrorGameModeComponent* pDirector = SurvivalGameModeFixture::addDirector( manager, stage );
     SW_REQUIRE_NOT_NULL( pDirector );
@@ -197,10 +197,10 @@ SW_TEST_CASE( SurvivalHorrorGameModeTest, KeyFightAndExit )
     SW_EXPECT_EQUAL( 0, pDirector->countMonsters() );
     SurvivalGameModeFixture::walkEast( manager, *pDirector, 2.0f );
     SW_EXPECT_EQUAL( MatchResult::Win, pDirector->getMatchResult() );
-    vector<MinigameResultValue> values;
-    pDirector->collectMinigameResult( values );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, values.size() );
-    SW_EXPECT_EQUAL( int64{ 20 }, values[0]._amount );
+    vector<MinigameResultValue> listValue;
+    pDirector->collectMinigameResult( listValue );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, listValue.size() );
+    SW_EXPECT_EQUAL( int64{ 20 }, listValue[0]._amount );
     manager.endPlay();
 }
 
@@ -234,7 +234,7 @@ SW_TEST_CASE( SurvivalHorrorGameModeTest, RefusedFightKeepsTheAmmo )
     ammo._area     = "hall";
     ammo._position = float2{ 4.5f, 4.0f }; // 시작 자리(4,4)에서 열쇠보다 가깝다 — 첫 누름이 줍는다
     ammo._count    = 3;
-    stage._spots.push_back( ammo );
+    stage._listSpot.push_back( ammo );
     GameObjectManager                manager;
     SurvivalHorrorGameModeComponent* pDirector = SurvivalGameModeFixture::addDirector( manager, stage );
     SW_REQUIRE_NOT_NULL( pDirector );
@@ -270,7 +270,7 @@ SW_TEST_CASE( SurvivalHorrorGameModeTest, ShakyAimWeakensTheAmmoBonus )
     ammo._area     = "hall";
     ammo._position = float2{ 4.5f, 4.0f }; // 첫 누름이 줍는다
     ammo._count    = 3;
-    stage._spots.push_back( ammo );
+    stage._listSpot.push_back( ammo );
     GameObjectManager                manager;
     SurvivalHorrorGameModeComponent* pDirector = SurvivalGameModeFixture::addDirector( manager, stage );
     SW_REQUIRE_NOT_NULL( pDirector );
@@ -316,12 +316,12 @@ SW_TEST_CASE( SurvivalHorrorGameModeTest, ItemBoxHoldsMoreThanOneStack )
     herb._area     = "hall";
     herb._position = float2{ 4.2f, 4.0f };
     herb._count    = 2;
-    stage._spots.push_back( herb );
+    stage._listSpot.push_back( herb );
     SurvivalHorrorInteractionPoint box;
     box._type     = SurvivalHorrorInteractionPointType::ItemBox;
     box._area     = "hall";
     box._position = float2{ 3.4f, 4.0f };
-    stage._spots.push_back( box );
+    stage._listSpot.push_back( box );
     GameObjectManager                manager;
     SurvivalHorrorGameModeComponent* pDirector = SurvivalGameModeFixture::addDirector( manager, stage );
     SW_REQUIRE_NOT_NULL( pDirector );
@@ -362,7 +362,7 @@ SW_TEST_CASE( SurvivalHorrorGameModeTest, HealMixesHerbsBeforeUsingThem )
     herb._area     = "hall";
     herb._position = float2{ 4.2f, 4.0f };
     herb._count    = 2;
-    stage._spots.push_back( herb );
+    stage._listSpot.push_back( herb );
     GameObjectManager                manager;
     SurvivalHorrorGameModeComponent* pDirector = SurvivalGameModeFixture::addDirector( manager, stage );
     SW_REQUIRE_NOT_NULL( pDirector );
@@ -413,8 +413,8 @@ SW_TEST_CASE( SurvivalHorrorGameModeTest, PickupThatDoesNotFitStaysOnTheSpot )
     SW_REQUIRE_TRUE( fixture.setUp() );
     game::ScopedGameScope scopedScope( fixture._scope );
     SurvivalHorrorMapLayout   stage = SurvivalGameModeFixture::makeStage();
-    stage._spots[0]._item    = CatalogKey<ItemDef>{ hashed_string( "herb" ) };
-    stage._spots[0]._count   = 20; // 두 개씩 겹치는 약초 20 개는 열 칸인데 가방은 4 x 2 다
+    stage._listSpot[0]._item    = CatalogKey<ItemDef>{ hashed_string( "herb" ) };
+    stage._listSpot[0]._count   = 20; // 두 개씩 겹치는 약초 20 개는 열 칸인데 가방은 4 x 2 다
     GameObjectManager                manager;
     SurvivalHorrorGameModeComponent* pDirector = SurvivalGameModeFixture::addDirector( manager, stage );
     SW_REQUIRE_NOT_NULL( pDirector );

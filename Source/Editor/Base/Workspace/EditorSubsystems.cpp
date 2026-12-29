@@ -33,7 +33,7 @@ namespace sw::editor
 
         string                            _focusedPanelID;               ///< 앞 포커스 패널의 등록 id(Ctrl+Z 를 그 패널의 지금 스택으로 보낸다). 비면 메인 스택
         EditorSelectionSubsystem*         _pFocusedSelection{ nullptr }; ///< 겨누는 미리보기 선택(목록에 오른 것만 — 그 구독이 풀리면 비운다). nullptr 이면 메인 선택
-        vector<EditorSelectionSubsystem*> _previewSelections;            ///< 미리보기 씬에 묶인 선택(빌림 — 구독이 사는 동안만 오른다)
+        vector<EditorSelectionSubsystem*> _listPreviewSelection;         ///< 미리보기 씬에 묶인 선택(빌림 — 구독이 사는 동안만 오른다)
         /** @brief 미리보기 선택의 등록을 구독으로 내준다. 구독이 풀리면 `releasePreviewSelection` 이 목록 · 대상에서 뺀다. 소멸이 남은 구독을 무효로 만든다. */
         SubscriptionList<EditorSelectionSubsystem*> _previewSubscriptions{ SW_DELEGATE_METHOD( SubscriptionList<EditorSelectionSubsystem*>::ReleaseFunction, &EditorFocusSubsystem::releasePreviewSelection, this ) };
         /** @brief 겨누는 대상을 메인으로 돌립니다. 미리보기 선택 목록은 그 창의 구독이 풀릴 때 빠진다. */
@@ -46,7 +46,7 @@ namespace sw::editor
         /** @brief 미리보기 선택 @p pSelection 의 등록이 풀렸습니다. 목록에서 빼고, 대상 선택이었으면 메인으로 돌린다. */
         void releasePreviewSelection( EditorSelectionSubsystem* pSelection )
         {
-            VectorUtil::removeValue( _previewSelections, pSelection );
+            VectorUtil::removeValue( _listPreviewSelection, pSelection );
             if ( _pFocusedSelection == pSelection )
                 _pFocusedSelection = nullptr;
         }
@@ -92,9 +92,9 @@ namespace sw::editor
         if ( pPanels == nullptr )
             return pMain;
         uint32                          focusedWindowID{ 0 };
-        vector<EditorPanelCommandStack> panels;
-        pPanels->collectPanelCommandStacks( focusedWindowID, panels );
-        return IEditorPanelSubsystem::chooseFocusedCommandStack( focusedWindowID, panels, pFocus != nullptr ? string_view( pFocus->_focusedPanelID ) : string_view{}, pMain );
+        vector<EditorPanelCommandStack> listPanel;
+        pPanels->collectPanelCommandStacks( focusedWindowID, listPanel );
+        return IEditorPanelSubsystem::chooseFocusedCommandStack( focusedWindowID, listPanel, pFocus != nullptr ? string_view( pFocus->_focusedPanelID ) : string_view{}, pMain );
     }
 
     void EditorFocusUtil::setFocusedPanel( string_view panelID )
@@ -114,11 +114,11 @@ namespace sw::editor
 
     vector<GameObject*> EditorFocusUtil::getFocusedSelectedObjects()
     {
-        vector<GameObject*>             objects;
+        vector<GameObject*>             listObject;
         const EditorSelectionSubsystem* pSelection = EditorFocusUtil::getFocusedSelection();
         if ( pSelection != nullptr )
-            pSelection->getSelectedObjects( objects );
-        return objects;
+            pSelection->getSelectedObjects( listObject );
+        return listObject;
     }
 
     void EditorFocusUtil::setFocusedSelection( EditorSelectionSubsystem* pSelection )
@@ -127,7 +127,7 @@ namespace sw::editor
         if ( pFocus == nullptr )
             return;
         // 목록에 오른(구독이 사는) 미리보기 선택만 대상이 된다 — 풀린 선택을 가리키는 길이 없다.
-        pFocus->_pFocusedSelection = pSelection != nullptr && VectorUtil::contains( pFocus->_previewSelections, pSelection ) ? pSelection : nullptr;
+        pFocus->_pFocusedSelection = pSelection != nullptr && VectorUtil::contains( pFocus->_listPreviewSelection, pSelection ) ? pSelection : nullptr;
     }
 
     EditorSelectionSubsystem* EditorFocusUtil::findMainSceneSelection()
@@ -154,9 +154,9 @@ namespace sw::editor
 
     const vector<EditorSelectionSubsystem*>& EditorFocusUtil::getPreviewSelections()
     {
-        static const vector<EditorSelectionSubsystem*> s_emptyList; // 에디터 범위가 없을 때(테스트 · 종료)의 빈 목록
+        static const vector<EditorSelectionSubsystem*> s_listEmpty; // 에디터 범위가 없을 때(테스트 · 종료)의 빈 목록
         const EditorFocusSubsystem* const              pFocus = findSubsystem<EditorFocusSubsystem>();
-        return pFocus != nullptr ? pFocus->_previewSelections : s_emptyList;
+        return pFocus != nullptr ? pFocus->_listPreviewSelection : s_listEmpty;
     }
 
     Subscription EditorFocusUtil::registerPreviewSelection( EditorSelectionSubsystem& selection )
@@ -164,7 +164,7 @@ namespace sw::editor
         EditorFocusSubsystem* const pFocus = findSubsystem<EditorFocusSubsystem>();
         if ( pFocus == nullptr )
             return Subscription{};
-        VectorUtil::addUnique( pFocus->_previewSelections, &selection );
+        VectorUtil::addUnique( pFocus->_listPreviewSelection, &selection );
         return pFocus->_previewSubscriptions.issue( &selection );
     }
 
@@ -219,15 +219,15 @@ namespace sw::editor
         return pManager != nullptr ? pManager->createGameObject( hashed_string( "PreviewSubject" ) ) : nullptr;
     }
 
-    void EditorSceneUtil::collectObjectsByID( GameObjectManager& manager, span<const uint64> objectIDs, vector<GameObject*>& outObjects )
+    void EditorSceneUtil::collectObjectsByID( GameObjectManager& manager, span<const uint64> listObjectID, vector<GameObject*>& outListObject )
     {
-        outObjects.clear();
-        outObjects.reserve( objectIDs.size() );
-        for ( const uint64 objectID : objectIDs )
+        outListObject.clear();
+        outListObject.reserve( listObjectID.size() );
+        for ( const uint64 objectID : listObjectID )
         {
             GameObject* pObject = objectID != 0 ? manager.findGameObjectByID( objectID ) : nullptr;
             if ( pObject != nullptr )
-                outObjects.push_back( pObject );
+                outListObject.push_back( pObject );
         }
     }
 

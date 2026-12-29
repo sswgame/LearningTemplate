@@ -28,7 +28,7 @@ namespace
     constexpr float32 kTolerance = 1.0e-5f;
 
     // RhythmChart 의 PROPERTY( Transient ) 칸 이름
-    constexpr const char* kFieldTimingPoint = "_timingPoints";
+    constexpr const char* kFieldTimingPoint = "_listTimingPoint";
     constexpr const char* kFieldBaseBpm     = "_baseBpm";
 } // namespace
 
@@ -44,19 +44,19 @@ SW_TEST_CASE( RhythmChartTest, NotesAreSortedTimedAndCounted )
     SW_EXPECT_EQUAL( 3, chart.getLevel() );
     SW_EXPECT_EQUAL( 4, chart.getLaneCount() );
 
-    const sw::vector<sw::RhythmNote>& notes = chart.getNotes();
-    SW_REQUIRE_EQUAL( size_t( 4 ), notes.size() );
-    SW_EXPECT_EQUAL( 3, notes[0]._lane );
-    SW_EXPECT_NEAR( 1.5f, notes[0]._time, kTolerance );
-    SW_EXPECT_EQUAL( 0, notes[1]._lane );
-    SW_EXPECT_NEAR( 2.5f, notes[1]._time, kTolerance ); // 정지(2.5 ~ 3.5 초)가 시작될 때
-    SW_EXPECT_EQUAL( 1, notes[2]._lane );
-    SW_EXPECT_NEAR( 2.5f, notes[2]._time, kTolerance );
-    SW_EXPECT_EQUAL( 2, notes[3]._lane );
-    SW_EXPECT_TRUE( notes[3]._bLong == SW_TRUE );
-    SW_EXPECT_NEAR( 6.0f, notes[3]._time, kTolerance );
-    SW_EXPECT_NEAR( 6.5f, notes[3]._endTime, kTolerance );
-    SW_EXPECT_TRUE( notes[0]._bLong == SW_FALSE );
+    const sw::vector<sw::RhythmNote>& listNote = chart.getNotes();
+    SW_REQUIRE_EQUAL( size_t( 4 ), listNote.size() );
+    SW_EXPECT_EQUAL( 3, listNote[0]._lane );
+    SW_EXPECT_NEAR( 1.5f, listNote[0]._time, kTolerance );
+    SW_EXPECT_EQUAL( 0, listNote[1]._lane );
+    SW_EXPECT_NEAR( 2.5f, listNote[1]._time, kTolerance ); // 정지(2.5 ~ 3.5 초)가 시작될 때
+    SW_EXPECT_EQUAL( 1, listNote[2]._lane );
+    SW_EXPECT_NEAR( 2.5f, listNote[2]._time, kTolerance );
+    SW_EXPECT_EQUAL( 2, listNote[3]._lane );
+    SW_EXPECT_TRUE( listNote[3]._bLong == SW_TRUE );
+    SW_EXPECT_NEAR( 6.0f, listNote[3]._time, kTolerance );
+    SW_EXPECT_NEAR( 6.5f, listNote[3]._endTime, kTolerance );
+    SW_EXPECT_TRUE( listNote[0]._bLong == SW_FALSE );
     SW_EXPECT_EQUAL( 5, chart.getJudgmentCount() );
     SW_EXPECT_NEAR( 6.5f, chart.getEndTime(), kTolerance );
 }
@@ -107,13 +107,13 @@ SW_TEST_CASE( RhythmChartTest, MeasureLinesFollowMeasureChanges )
 {
     sw::RhythmChart chart;
     SW_REQUIRE_TRUE( chart.loadFromDetachedText( kChartText, "test" ) );
-    sw::vector<float32> beats;
-    chart.fillMeasureLineBeats( 14.0f, beats );
-    const float32 expectedArray[] = { 0.0f, 4.0f, 8.0f, 11.0f, 14.0f };
-    SW_REQUIRE_EQUAL( sizeof( expectedArray ) / sizeof( expectedArray[0] ), beats.size() );
-    for ( size_t index = 0; index < beats.size(); ++index )
+    sw::vector<float32> listBeat;
+    chart.fillMeasureLineBeats( 14.0f, listBeat );
+    const float32 arrExpected[] = { 0.0f, 4.0f, 8.0f, 11.0f, 14.0f };
+    SW_REQUIRE_EQUAL( sizeof( arrExpected ) / sizeof( arrExpected[0] ), listBeat.size() );
+    for ( size_t index = 0; index < listBeat.size(); ++index )
     {
-        SW_EXPECT_NEAR( expectedArray[index], beats[index], kTolerance );
+        SW_EXPECT_NEAR( arrExpected[index], listBeat[index], kTolerance );
     }
 }
 
@@ -124,10 +124,10 @@ SW_TEST_CASE( RhythmChartTest, MeasureLinesStopWhenTheBeatCannotAdvance )
 {
     sw::RhythmChart chart;
     SW_REQUIRE_TRUE( chart.loadFromDetachedText( R"(<Chart lanes="1"><Measure beat="40000" beatsPerMeasure="0.001"/><Note lane="0" beat="1"/></Chart>)", "test" ) );
-    sw::vector<float32> beats;
-    chart.fillMeasureLineBeats( 40001.0f, beats );
-    SW_REQUIRE_EQUAL( size_t( 10001 ), beats.size() ); // 0, 4, ..., 40000
-    SW_EXPECT_NEAR( 40000.0f, beats.back(), kTolerance );
+    sw::vector<float32> listBeat;
+    chart.fillMeasureLineBeats( 40001.0f, listBeat );
+    SW_REQUIRE_EQUAL( size_t( 10001 ), listBeat.size() ); // 0, 4, ..., 40000
+    SW_EXPECT_NEAR( 40000.0f, listBeat.back(), kTolerance );
 }
 
 /**

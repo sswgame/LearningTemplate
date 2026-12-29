@@ -28,8 +28,8 @@ namespace sw
 
         string _titleKey{};
         string _bodyKey{};
-        string _deepLink{};                  ///< 앱이 열 화면이다(예: "mailbox", "event/halloween")
-        string _arguments[kArgumentCount]{}; ///< 본문에 들어갈 인자이다
+        string _deepLink{};                    ///< 앱이 열 화면이다(예: "mailbox", "event/halloween")
+        string _arrArgument[kArgumentCount]{}; ///< 본문에 들어갈 인자이다
         int32  _badgeCount{ kBadgeUnchanged };
 
         /** @brief 문구(제목 · 본문 키)가 있어 보이는 알림이면 true 입니다. 없으면 조용한 알림(데이터만)입니다. */
@@ -38,7 +38,7 @@ namespace sw
         int32 countArguments() const
         {
             int32 count = 0;
-            while ( count < kArgumentCount && _arguments[count].empty() == false )
+            while ( count < kArgumentCount && _arrArgument[count].empty() == false )
             {
                 ++count;
             }
@@ -76,23 +76,23 @@ namespace sw
         /** @brief 배달 @p deliveryID 를 끝내고 결과를 쌓습니다. */
         void complete( uint64 deliveryID, PushDeliveryStatus status, Duration retryAfter = Duration::zero() ) { _resultBuffer.push( PushDeliveryResult{ deliveryID, retryAfter, status } ); }
         /** @brief HTTP 요청 @p requestID 의 응답이 배달 @p deliveryID 의 것임을 적어 둡니다. */
-        void trackRequest( uint64 requestID, uint64 deliveryID ) { _requestToDelivery[requestID] = deliveryID; }
+        void trackRequest( uint64 requestID, uint64 deliveryID ) { _mapRequestToDelivery[requestID] = deliveryID; }
         /** @brief 요청 @p requestID 에 이어 둔 배달 id 를 꺼내고 잇기를 지웁니다. 이 큐가 이은 요청이 아니면(토큰 요청 등) 빈 값입니다. */
         [[nodiscard]] optional<uint64> takeDelivery( uint64 requestID )
         {
-            const auto requestIt = _requestToDelivery.find( requestID );
-            if ( requestIt == _requestToDelivery.end() )
+            const auto requestIt = _mapRequestToDelivery.find( requestID );
+            if ( requestIt == _mapRequestToDelivery.end() )
                 return nullopt;
             const uint64 deliveryID = requestIt->second;
-            _requestToDelivery.erase( requestIt );
+            _mapRequestToDelivery.erase( requestIt );
             return deliveryID;
         }
-        /** @brief 쌓인 결과를 @p outResults 뒤에 붙이고 붙인 개수를 돌려줍니다(`IPushNotificationProvider::pollResults` 의 몸통). */
-        int32 pollResults( vector<PushDeliveryResult>& outResults ) { return static_cast<int32>( _resultBuffer.takeAll( outResults ) ); }
+        /** @brief 쌓인 결과를 @p outListResult 뒤에 붙이고 붙인 개수를 돌려줍니다(`IPushNotificationProvider::pollResults` 의 몸통). */
+        int32 pollResults( vector<PushDeliveryResult>& outListResult ) { return static_cast<int32>( _resultBuffer.takeAll( outListResult ) ); }
 
     private:
         EventBuffer<PushDeliveryResult> _resultBuffer{};
-        unordered_map<uint64, uint64>   _requestToDelivery{}; ///< HTTP 요청 id → 배달 id
+        unordered_map<uint64, uint64>   _mapRequestToDelivery{}; ///< HTTP 요청 id → 배달 id
     };
 
     /**
@@ -119,8 +119,8 @@ namespace sw
         }
         /** @brief 서비스 틱마다 한 번 불립니다. 제공자의 HTTP 전송과 인증 갱신을 돌립니다. */
         virtual void update( UnixMilliseconds /*now*/ ) {}
-        /** @brief 끝난 배달의 결과를 @p outResults 뒤에 붙이고 붙인 개수를 반환합니다. */
-        int32 pollResults( vector<PushDeliveryResult>& outResults ) { return _deliveryQueue.pollResults( outResults ); }
+        /** @brief 끝난 배달의 결과를 @p outListResult 뒤에 붙이고 붙인 개수를 반환합니다. */
+        int32 pollResults( vector<PushDeliveryResult>& outListResult ) { return _deliveryQueue.pollResults( outListResult ); }
 
     protected:
         PushDeliveryQueue _deliveryQueue{}; ///< 결과 쌓기 · 요청 잇기는 제공자마다 같아 기반이 든다

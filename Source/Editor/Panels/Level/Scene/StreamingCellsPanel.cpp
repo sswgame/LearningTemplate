@@ -47,7 +47,7 @@ namespace sw::editor
 
         const utf8* getPanelTitle() const override { return "Streaming Cells"; }
         /** @brief 마지막으로 그린 셀 줄 수입니다(나눠 보기 전에는 0). */
-        size_t getCellRowCount() const { return _viewState._cells.size(); }
+        size_t getCellRowCount() const { return _viewState._listCell.size(); }
 
     protected:
         void drawContent() override;
@@ -127,19 +127,19 @@ namespace sw::editor
     void StreamingCellsPanel::drawViolations()
     {
         ImGui::TextColored( EditorColorUtil::toImVec4( SW_THEME_COLOR( "Signal", "Error" ) ), "%s %u", SW_LOCKEY( "EditorStreamingCells", "ViolationHeader" ),
-                            static_cast<uint32>( _viewState._violations.size() ) );
+                            static_cast<uint32>( _viewState._listViolation.size() ) );
         constexpr ImGuiTableFlags kTableFlags = ImGuiTableFlags_Borders | ImGuiTableFlags_NoBordersInBody | ImGuiTableFlags_RowBg | ImGuiTableFlags_Resizable | ImGuiTableFlags_ScrollY; // 줄 전체가 고르기다 — 몸의 칸 경계가 누름을 먹지 않게 칸 폭은 머리에서만 끈다
         const ScopedEditorTable   table       = EditorWidgets::beginHeaderTable( "##world_cell_violations", { EditorTableColumn::stretch( "Object", 1.0f ), EditorTableColumn::stretch( "Refers to (another cell)", 1.0f ) },
                                                                                  kTableFlags, EditorSize::fill() );
         if ( table.isOpen() == false )
             return;
-        EditorVirtualList virtualList( static_cast<int32>( _viewState._violations.size() ) ); // 큰 월드는 위반이 수천 줄이다 — 보이는 줄만 그린다
+        EditorVirtualList virtualList( static_cast<int32>( _viewState._listViolation.size() ) ); // 큰 월드는 위반이 수천 줄이다 — 보이는 줄만 그린다
         while ( virtualList.step() )
         {
             for ( int32 rowPosition = virtualList.getBegin(); rowPosition < virtualList.getEnd(); ++rowPosition )
             {
                 const uint32                     rowIndex  = static_cast<uint32>( rowPosition );
-                const StreamingCellViolationRow& violation = _viewState._violations[rowIndex];
+                const StreamingCellViolationRow& violation = _viewState._listViolation[rowIndex];
                 const ScopedEditorID             idScope( rowPosition );
                 ImGui::TableNextRow();
                 ImGui::TableSetColumnIndex( 0 );
@@ -158,7 +158,7 @@ namespace sw::editor
             _viewModel.selectAlwaysLoadedObjects();
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorStreamingCells", "AlwaysLoadedTip" ) );
         ImGui::SameLine();
-        ImGui::TextUnformatted( SW_LOCKEYFORMAT( "EdFormat", "GameObjectsCells", TextArgumentList().addInteger( "alwaysLoadedIDCount", static_cast<int64>( _viewState._alwaysLoadedCount ) ).addInteger( "cellCount", static_cast<int64>( _viewState._cells.size() ) ) ).c_str() );
+        ImGui::TextUnformatted( SW_LOCKEYFORMAT( "EdFormat", "GameObjectsCells", TextArgumentList().addInteger( "alwaysLoadedIDCount", static_cast<int64>( _viewState._alwaysLoadedCount ) ).addInteger( "cellCount", static_cast<int64>( _viewState._listCell.size() ) ) ).c_str() );
         if ( _viewState._bHasGameCamera == SW_FALSE )
             EditorWidgets::drawEmptyHint( SW_LOCKEY( "EditorStreamingCells", "NoGameCamera" ) );
 
@@ -168,13 +168,13 @@ namespace sw::editor
                                                                          kTableFlags, EditorSize::fill() );
         if ( table.isOpen() == false )
             return;
-        EditorVirtualList virtualList( static_cast<int32>( _viewState._cells.size() ) ); // 셀은 월드 넓이의 제곱으로 는다 — 보이는 줄만 그린다
+        EditorVirtualList virtualList( static_cast<int32>( _viewState._listCell.size() ) ); // 셀은 월드 넓이의 제곱으로 는다 — 보이는 줄만 그린다
         while ( virtualList.step() )
         {
             for ( int32 rowPosition = virtualList.getBegin(); rowPosition < virtualList.getEnd(); ++rowPosition )
             {
                 const uint32            rowIndex = static_cast<uint32>( rowPosition );
-                const StreamingCellRow& cell     = _viewState._cells[rowIndex];
+                const StreamingCellRow& cell     = _viewState._listCell[rowIndex];
                 const ScopedEditorID    idScope( rowPosition );
                 ImGui::TableNextRow();
                 ImGui::TableSetColumnIndex( 0 );

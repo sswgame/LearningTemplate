@@ -34,11 +34,11 @@ namespace sw
             static void writeCommand( Archive& archive, const CommandStack::Command& cmd )
             {
                 archive.writeString( cmd._label );
-                const uint32 childCount = cmd._children != nullptr ? static_cast<uint32>( cmd._children->size() ) : 0u;
+                const uint32 childCount = cmd._listChild != nullptr ? static_cast<uint32>( cmd._listChild->size() ) : 0u;
                 archive << childCount;
                 if ( childCount > 0 )
                 {
-                    for ( const CommandStack::Command& child : *cmd._children )
+                    for ( const CommandStack::Command& child : *cmd._listChild )
                     {
                         writeCommand( archive, child );
                     }
@@ -63,34 +63,34 @@ namespace sw
                     return false;
                 if ( childCount > 0 )
                 {
-                    vector<CommandStack::Command> children( childCount );
-                    for ( CommandStack::Command& child : children )
+                    vector<CommandStack::Command> listChild( childCount );
+                    for ( CommandStack::Command& child : listChild )
                     {
                         if ( readCommand( archive, child ) == false )
                             return false;
                     }
-                    outCommand._children = sw::make_shared<const vector<CommandStack::Command>>( std::move( children ) );
+                    outCommand._listChild = sw::make_shared<const vector<CommandStack::Command>>( std::move( listChild ) );
                     return true;
                 }
                 return readStep( archive, outCommand._undo ) && readStep( archive, outCommand._redo );
             }
 
             /** @brief 맡길 수 있는 명령만 쓰고, 위치(@p index)는 그 앞에 남은 수로 맞춰 쓴다. */
-            static void writeList( Archive& archive, const vector<CommandStack::Command>& commands, size_t index,
+            static void writeList( Archive& archive, const vector<CommandStack::Command>& listCommand, size_t index,
                                    bool ( *isPersistable )( const CommandStack::Command& ) )
             {
                 uint32 keptCount{ 0 };
                 uint32 keptBeforeIndex{ 0 };
-                for ( size_t commandIndex = 0; commandIndex < commands.size(); ++commandIndex )
+                for ( size_t commandIndex = 0; commandIndex < listCommand.size(); ++commandIndex )
                 {
-                    if ( isPersistable( commands[commandIndex] ) == false )
+                    if ( isPersistable( listCommand[commandIndex] ) == false )
                         continue;
                     ++keptCount;
                     if ( commandIndex < index )
                         ++keptBeforeIndex;
                 }
                 archive << keptCount << keptBeforeIndex;
-                for ( const CommandStack::Command& cmd : commands )
+                for ( const CommandStack::Command& cmd : listCommand )
                 {
                     if ( isPersistable( cmd ) == false )
                         continue;
@@ -100,7 +100,7 @@ namespace sw
                 }
             }
 
-            [[nodiscard]] static bool readList( Archive& archive, vector<CommandStack::Command>& outCommands, size_t& outIndex )
+            [[nodiscard]] static bool readList( Archive& archive, vector<CommandStack::Command>& outListCommand, size_t& outIndex )
             {
                 uint32 count{ 0 };
                 uint32 index{ 0 };
@@ -110,8 +110,8 @@ namespace sw
                 archive >> index;
                 if ( archive.isOk() == false || index > count )
                     return false;
-                outCommands.resize( count );
-                for ( CommandStack::Command& cmd : outCommands )
+                outListCommand.resize( count );
+                for ( CommandStack::Command& cmd : outListCommand )
                 {
                     bool bOutsideDocument{ false };
                     if ( ( archive >> bOutsideDocument ).isOk() == false || readCommand( archive, cmd ) == false )
@@ -128,7 +128,7 @@ namespace sw
         : _limit{ limit }
         , _history{}
         , _suspended{}
-        , _pendingTransactionCommands{}
+        , _listPendingTransactionCommand{}
         , _objectEditListener{}
         , _transactionLabel{}
         , _empty{}
@@ -139,7 +139,7 @@ namespace sw
         , _bHistorySuspended{ SW_FALSE }
         , _bPendingDocumentEdit{ SW_FALSE }
         , _pAlive{ sw::make_shared<CommandStack*>( this ) }
-        , _ownerSubscriptions{}
+        , _listOwnerSubscription{}
     {
         SW_ASSERT( limit._maxCommandCount > 0 && limit._maxBytes > 0 ); // 0 이면 기록이 남지 않는다 — 설정 값이 틀렸다
     }
@@ -171,14 +171,14 @@ namespace sw
             if ( pStep->_pOwner == nullptr )
                 continue;
             const uint64 ownerID     = pStep->_ownerID;
-            const bool   bSubscribed = ContainerUtil::containsIf( _ownerSubscriptions, [ownerID]( const OwnerSubscription& subscription )
+            const bool   bSubscribed = ContainerUtil::containsIf( _listOwnerSubscription, [ownerID]( const OwnerSubscription& subscription )
             { return subscription._ownerID == ownerID; } );
             if ( bSubscribed == false )
-                _ownerSubscriptions.push_back( OwnerSubscription{ ownerID, pStep->_pOwner->subscribeReleased( SW_DELEGATE_METHOD( editor::UndoStepOwner::ReleasedDelegate, &CommandStack::onOwnerReleased, this ) ) } );
+                _listOwnerSubscription.push_back( OwnerSubscription{ ownerID, pStep->_pOwner->subscribeReleased( SW_DELEGATE_METHOD( editor::UndoStepOwner::ReleasedDelegate, &CommandStack::onOwnerReleased, this ) ) } );
         }
-        if ( cmd._children != nullptr )
+        if ( cmd._listChild != nullptr )
         {
-            for ( const Command& child : *cmd._children )
+            for ( const Command& child : *cmd._listChild )
             {
                 subscribeOwners( child );
             }
@@ -189,7 +189,7 @@ namespace sw
     {
         (void)removeOwnedBy( ownerID );
         // 알림 안에서 구독을 놓는다 — 이 주인은 다시 알리지 않는다(사라지는 중이다).
-        VectorUtil::removeIf( _ownerSubscriptions, [ownerID]( const OwnerSubscription& subscription )
+        VectorUtil::removeIf( _listOwnerSubscription, [ownerID]( const OwnerSubscription& subscription )
         { return subscription._ownerID == ownerID; } );
     }
 
@@ -225,7 +225,7 @@ namespace sw
 
         if ( _transactionDepth != 0 )
         {
-            _pendingTransactionCommands.push_back( std::move( cmd ) );
+            _listPendingTransactionCommand.push_back( std::move( cmd ) );
             if ( bDocumentEdit )
                 _bPendingDocumentEdit = SW_TRUE;
             return;
@@ -236,14 +236,14 @@ namespace sw
 
     void CommandStack::append( History& inoutHistory, Command cmd, bool bDocumentEdit )
     {
-        vector<Command>& inoutCommands = inoutHistory._commands;
-        if ( inoutHistory._index < inoutCommands.size() )
-            inoutCommands.erase( inoutCommands.begin() + static_cast<std::ptrdiff_t>( inoutHistory._index ), inoutCommands.end() );
+        vector<Command>& inoutListCommand = inoutHistory._listCommand;
+        if ( inoutHistory._index < inoutListCommand.size() )
+            inoutListCommand.erase( inoutListCommand.begin() + static_cast<std::ptrdiff_t>( inoutHistory._index ), inoutListCommand.end() );
 
         const uint64 version = bDocumentEdit ? _nextVersion++ : inoutHistory.getVersion();
-        inoutCommands.push_back( std::move( cmd ) );
-        inoutCommands.back()._version          = version;
-        inoutCommands.back()._bOutsideDocument = bDocumentEdit == false;
+        inoutListCommand.push_back( std::move( cmd ) );
+        inoutListCommand.back()._version          = version;
+        inoutListCommand.back()._bOutsideDocument = bDocumentEdit == false;
         ++inoutHistory._index;
         evictOverLimit( inoutHistory );
     }
@@ -268,9 +268,9 @@ namespace sw
     uint64 CommandStack::measureHeldBytes( const Command& cmd )
     {
         uint64 bytes = static_cast<uint64>( cmd._label.size() ) + cmd._undo.getHeldBytes() + cmd._redo.getHeldBytes();
-        if ( cmd._children != nullptr )
+        if ( cmd._listChild != nullptr )
         {
-            for ( const Command& child : *cmd._children )
+            for ( const Command& child : *cmd._listChild )
             {
                 bytes += measureHeldBytes( child );
             }
@@ -280,26 +280,26 @@ namespace sw
 
     void CommandStack::evictOverLimit( History& inoutHistory ) const
     {
-        vector<Command>& inoutCommands = inoutHistory._commands;
+        vector<Command>& inoutListCommand = inoutHistory._listCommand;
         // 기록 전체를 센다 — 명령 수가 한도(수백) 안이라 push 마다 세도 싸고, 따로 든 합계가 빼기 · 비우기 · 맡김 길과 어긋날 일이 없다.
         uint64 totalBytes{ 0 };
-        for ( const Command& cmd : inoutCommands )
+        for ( const Command& cmd : inoutListCommand )
         {
             totalBytes += measureHeldBytes( cmd );
         }
         size_t dropCount{ 0 };
         // 가장 새 명령 하나는 남긴다 — 그 하나가 바이트 한도보다 커도 방금 한 편집은 되돌릴 수 있어야 한다.
         const auto isOverLimit = [&]
-        { return inoutCommands.size() - dropCount > _limit._maxCommandCount || totalBytes > _limit._maxBytes; };
-        while ( inoutCommands.size() - dropCount > 1 && isOverLimit() )
+        { return inoutListCommand.size() - dropCount > _limit._maxCommandCount || totalBytes > _limit._maxBytes; };
+        while ( inoutListCommand.size() - dropCount > 1 && isOverLimit() )
         {
-            totalBytes -= measureHeldBytes( inoutCommands[dropCount] );
+            totalBytes -= measureHeldBytes( inoutListCommand[dropCount] );
             ++dropCount;
         }
         if ( dropCount == 0 )
             return;
-        inoutHistory._baseVersion = inoutCommands[dropCount - 1]._version; // 밀린 명령까지 적용한 상태가 이제 기록의 시작이다
-        inoutCommands.erase( inoutCommands.begin(), inoutCommands.begin() + static_cast<std::ptrdiff_t>( dropCount ) );
+        inoutHistory._baseVersion = inoutListCommand[dropCount - 1]._version; // 밀린 명령까지 적용한 상태가 이제 기록의 시작이다
+        inoutListCommand.erase( inoutListCommand.begin(), inoutListCommand.begin() + static_cast<std::ptrdiff_t>( dropCount ) );
         inoutHistory._index = inoutHistory._index > dropCount ? inoutHistory._index - dropCount : 0;
     }
 
@@ -309,7 +309,7 @@ namespace sw
         if ( _transactionDepth == 0 )
         {
             _transactionLabel = label;
-            _pendingTransactionCommands.clear();
+            _listPendingTransactionCommand.clear();
             _bPendingDocumentEdit = SW_FALSE;
         }
         else if ( _transactionLabel.empty() )
@@ -331,14 +331,14 @@ namespace sw
 
         const bool bDocumentEdit = _bPendingDocumentEdit;
         _bPendingDocumentEdit    = SW_FALSE;
-        if ( _pendingTransactionCommands.empty() )
+        if ( _listPendingTransactionCommand.empty() )
             return;
 
         // 트랜잭션 레이블은 명령이 몇 개든 그 트랜잭션의 이름이다("Move 3 objects" 로 묶었는데 명령이 하나여도 그 이름).
-        if ( _pendingTransactionCommands.size() == 1 )
+        if ( _listPendingTransactionCommand.size() == 1 )
         {
-            Command singleCommand = std::move( _pendingTransactionCommands[0] );
-            _pendingTransactionCommands.clear();
+            Command singleCommand = std::move( _listPendingTransactionCommand[0] );
+            _listPendingTransactionCommand.clear();
             if ( _transactionLabel.empty() == false )
                 singleCommand._label = _transactionLabel;
             pushVersioned( std::move( singleCommand ), bDocumentEdit );
@@ -346,11 +346,11 @@ namespace sw
         }
 
         Command compoundCommand;
-        compoundCommand._label    = _transactionLabel.empty() == false
-                                      ? _transactionLabel
-                                      : _pendingTransactionCommands[0]._label;
-        compoundCommand._children = sw::make_shared<const vector<Command>>( std::move( _pendingTransactionCommands ) );
-        _pendingTransactionCommands.clear();
+        compoundCommand._label     = _transactionLabel.empty() == false
+                                       ? _transactionLabel
+                                       : _listPendingTransactionCommand[0]._label;
+        compoundCommand._listChild = sw::make_shared<const vector<Command>>( std::move( _listPendingTransactionCommand ) );
+        _listPendingTransactionCommand.clear();
         pushVersioned( std::move( compoundCommand ), bDocumentEdit );
     }
 
@@ -359,7 +359,7 @@ namespace sw
         // 취소는 중첩 깊이와 무관하게 전체 트랜잭션을 버린다.
         _transactionDepth = 0;
         _transactionLabel.clear();
-        _pendingTransactionCommands.clear();
+        _listPendingTransactionCommand.clear();
         _bPendingDocumentEdit = SW_FALSE;
     }
 
@@ -377,7 +377,7 @@ namespace sw
 
     bool CommandStack::canRedo() const
     {
-        return _history._index < _history._commands.size() && isEditOpen() == false;
+        return _history._index < _history._listCommand.size() && isEditOpen() == false;
     }
 
     bool CommandStack::undo()
@@ -386,11 +386,11 @@ namespace sw
         if ( canUndo() == false || _bIsExecuting )
             return false;
         _bIsExecuting       = SW_TRUE;
-        const bool bApplied = execute( _history._commands[_history._index - 1], true );
+        const bool bApplied = execute( _history._listCommand[_history._index - 1], true );
         _bIsExecuting       = SW_FALSE;
         if ( bApplied == false )
         {
-            SW_LOG_ERROR_ID( "CommandStack.UndoNotApplied", "Undo of '%#' could not be applied - the history stays where it was", _history._commands[_history._index - 1]._label.c_str() );
+            SW_LOG_ERROR_ID( "CommandStack.UndoNotApplied", "Undo of '%#' could not be applied - the history stays where it was", _history._listCommand[_history._index - 1]._label.c_str() );
             return false;
         }
         --_history._index;
@@ -399,9 +399,9 @@ namespace sw
 
     void CommandStack::discardRedo()
     {
-        if ( _bIsExecuting || _history._index >= _history._commands.size() )
+        if ( _bIsExecuting || _history._index >= _history._listCommand.size() )
             return;
-        _history._commands.erase( _history._commands.begin() + static_cast<std::ptrdiff_t>( _history._index ), _history._commands.end() );
+        _history._listCommand.erase( _history._listCommand.begin() + static_cast<std::ptrdiff_t>( _history._index ), _history._listCommand.end() );
     }
 
     bool CommandStack::redo()
@@ -409,11 +409,11 @@ namespace sw
         if ( canRedo() == false || _bIsExecuting )
             return false;
         _bIsExecuting       = SW_TRUE;
-        const bool bApplied = execute( _history._commands[_history._index], false );
+        const bool bApplied = execute( _history._listCommand[_history._index], false );
         _bIsExecuting       = SW_FALSE;
         if ( bApplied == false )
         {
-            SW_LOG_ERROR_ID( "CommandStack.RedoNotApplied", "Redo of '%#' could not be applied - the history stays where it was", _history._commands[_history._index]._label.c_str() );
+            SW_LOG_ERROR_ID( "CommandStack.RedoNotApplied", "Redo of '%#' could not be applied - the history stays where it was", _history._listCommand[_history._index]._label.c_str() );
             return false;
         }
         ++_history._index;
@@ -431,31 +431,31 @@ namespace sw
         uint32 droppedCount = dropOwnedBy( _history, ownerID );
         droppedCount += dropOwnedBy( _suspended, ownerID );
         size_t keptPendingCount{ 0 };
-        for ( size_t pendingIndex = 0; pendingIndex < _pendingTransactionCommands.size(); ++pendingIndex )
+        for ( size_t pendingIndex = 0; pendingIndex < _listPendingTransactionCommand.size(); ++pendingIndex )
         {
-            if ( isOwnedBy( _pendingTransactionCommands[pendingIndex], ownerID ) )
+            if ( isOwnedBy( _listPendingTransactionCommand[pendingIndex], ownerID ) )
             {
                 ++droppedCount;
                 continue;
             }
             if ( keptPendingCount != pendingIndex )
-                _pendingTransactionCommands[keptPendingCount] = std::move( _pendingTransactionCommands[pendingIndex] );
+                _listPendingTransactionCommand[keptPendingCount] = std::move( _listPendingTransactionCommand[pendingIndex] );
             ++keptPendingCount;
         }
-        _pendingTransactionCommands.resize( keptPendingCount );
+        _listPendingTransactionCommand.resize( keptPendingCount );
         return droppedCount;
     }
 
     uint32 CommandStack::dropOwnedBy( History& inoutHistory, uint64 ownerID )
     {
-        vector<Command>& inoutCommands   = inoutHistory._commands;
-        const bool       bWasAtSavePoint = inoutHistory.getVersion() == inoutHistory._savedVersion;
+        vector<Command>& inoutListCommand = inoutHistory._listCommand;
+        const bool       bWasAtSavePoint  = inoutHistory.getVersion() == inoutHistory._savedVersion;
         uint32           droppedCount{ 0 };
         size_t           keptCount{ 0 };
         size_t           keptBeforeIndex{ 0 };
-        for ( size_t commandIndex = 0; commandIndex < inoutCommands.size(); ++commandIndex )
+        for ( size_t commandIndex = 0; commandIndex < inoutListCommand.size(); ++commandIndex )
         {
-            if ( isOwnedBy( inoutCommands[commandIndex], ownerID ) )
+            if ( isOwnedBy( inoutListCommand[commandIndex], ownerID ) )
             {
                 ++droppedCount;
                 continue;
@@ -463,10 +463,10 @@ namespace sw
             if ( commandIndex < inoutHistory._index )
                 ++keptBeforeIndex;
             if ( keptCount != commandIndex )
-                inoutCommands[keptCount] = std::move( inoutCommands[commandIndex] );
+                inoutListCommand[keptCount] = std::move( inoutListCommand[commandIndex] );
             ++keptCount;
         }
-        inoutCommands.resize( keptCount );
+        inoutListCommand.resize( keptCount );
         inoutHistory._index      = keptBeforeIndex;
         const uint64 keptVersion = inoutHistory.getVersion();
         if ( bWasAtSavePoint )
@@ -478,13 +478,13 @@ namespace sw
 
     bool CommandStack::execute( const Command& cmd, bool bUndo )
     {
-        if ( cmd._children != nullptr )
+        if ( cmd._listChild != nullptr )
         {
-            const vector<Command>& children = *cmd._children;
-            const size_t           count    = children.size();
+            const vector<Command>& listChild = *cmd._listChild;
+            const size_t           count     = listChild.size();
             // 차례: redo 는 앞에서 뒤로, undo 는 뒤에서 앞으로. step 번째 실행이 안쪽 명령 몇 번인지 푼다.
-            const auto childAt = [&children, count, bUndo]( size_t step ) -> const Command&
-            { return children[bUndo ? count - 1 - step : step]; };
+            const auto childAt = [&listChild, count, bUndo]( size_t step ) -> const Command&
+            { return listChild[bUndo ? count - 1 - step : step]; };
             for ( size_t step = 0; step < count; ++step )
             {
                 if ( execute( childAt( step ), bUndo ) )
@@ -511,9 +511,9 @@ namespace sw
     {
         if ( cmd._undo._ownerID == ownerID || cmd._redo._ownerID == ownerID )
             return true;
-        if ( cmd._children == nullptr )
+        if ( cmd._listChild == nullptr )
             return false;
-        for ( const Command& child : *cmd._children )
+        for ( const Command& child : *cmd._listChild )
         {
             if ( isOwnedBy( child, ownerID ) )
                 return true;
@@ -523,9 +523,9 @@ namespace sw
 
     bool CommandStack::isPersistable( const Command& cmd )
     {
-        if ( cmd._children != nullptr )
+        if ( cmd._listChild != nullptr )
         {
-            for ( const Command& child : *cmd._children )
+            for ( const Command& child : *cmd._listChild )
             {
                 if ( isPersistable( child ) == false )
                     return false;
@@ -538,9 +538,9 @@ namespace sw
     void CommandStack::save( Archive& outArchive ) const
     {
         outArchive.writeFormatHeader( CommandStackInternal::kSaveFormat );
-        CommandStackInternal::writeList( outArchive, _history._commands, _history._index, &CommandStack::isPersistable );
+        CommandStackInternal::writeList( outArchive, _history._listCommand, _history._index, &CommandStack::isPersistable );
         outArchive << _bHistorySuspended;
-        CommandStackInternal::writeList( outArchive, _suspended._commands, _suspended._index, &CommandStack::isPersistable );
+        CommandStackInternal::writeList( outArchive, _suspended._listCommand, _suspended._index, &CommandStack::isPersistable );
     }
 
     bool CommandStack::load( Archive& archive )
@@ -553,8 +553,8 @@ namespace sw
         History    suspended;
         bool       bSuspended{ false };
         const bool bLoaded = archive.validateFormatHeader( CommandStackInternal::kSaveFormat ).has_value() &&
-                             CommandStackInternal::readList( archive, history._commands, history._index ) && ( archive >> bSuspended ).isOk() &&
-                             CommandStackInternal::readList( archive, suspended._commands, suspended._index );
+                             CommandStackInternal::readList( archive, history._listCommand, history._index ) && ( archive >> bSuspended ).isOk() &&
+                             CommandStackInternal::readList( archive, suspended._listCommand, suspended._index );
         if ( bLoaded == false )
             return false;
         // 편집이 닫혀 있어 묶음 칸은 비었다. 남은 것은 `clear` 처럼 기록 시작을 새 저장 지점으로 삼는 일이다.
@@ -565,7 +565,7 @@ namespace sw
             pHistory->_baseVersion  = _nextVersion++;
             pHistory->_savedVersion = pHistory->_baseVersion;
             uint64 belowVersion     = pHistory->_baseVersion;
-            for ( Command& cmd : pHistory->_commands )
+            for ( Command& cmd : pHistory->_listCommand )
             {
                 cmd._version = cmd._bOutsideDocument ? belowVersion : _nextVersion++;
                 belowVersion = cmd._version;
@@ -580,13 +580,13 @@ namespace sw
     bool CommandStack::isExecutable( const Command& cmd )
     {
         const bool bHasBothSteps = cmd._undo.isBound() && cmd._redo.isBound();
-        const bool bIsCompound   = cmd._children != nullptr && cmd._children->empty() == false;
+        const bool bIsCompound   = cmd._listChild != nullptr && cmd._listChild->empty() == false;
         return bHasBothSteps || bIsCompound;
     }
 
     void CommandStack::clear()
     {
-        _pendingTransactionCommands.clear();
+        _listPendingTransactionCommand.clear();
         _transactionLabel.clear();
         _transactionDepth      = 0;
         _bPendingDocumentEdit  = SW_FALSE;
@@ -616,14 +616,14 @@ namespace sw
     {
         if ( _history._index == 0 ) // 이름은 열린 편집과 무관하다(메뉴 글이 끌기 동안 깜빡이지 않게)
             return _empty;
-        return _history._commands[_history._index - 1]._label;
+        return _history._listCommand[_history._index - 1]._label;
     }
 
     const string& CommandStack::peekRedoLabel() const
     {
-        if ( _history._index >= _history._commands.size() )
+        if ( _history._index >= _history._listCommand.size() )
             return _empty;
-        return _history._commands[_history._index]._label;
+        return _history._listCommand[_history._index]._label;
     }
 
     void CommandStack::jumpTo( size_t targetIndex )
@@ -633,7 +633,7 @@ namespace sw
         if ( _bIsExecuting || isEditOpen() )
             return;
 
-        targetIndex = MathUtil::min( targetIndex, _history._commands.size() );
+        targetIndex = MathUtil::min( targetIndex, _history._listCommand.size() );
 
         // 거절되면(단계가 편집을 열었다) 멈춘다 — `_history._index` 가 줄지 않으면 `while` 이 끝나지 않는다.
         while ( _history._index > targetIndex && undo() )

@@ -115,7 +115,7 @@ namespace sw
             : _pMessage{ pMessage }
             , _type{ type }
             , _detailSize{ 0 }
-            , _details{}
+            , _arrDetail{}
         {
             SW_ASSERT( pMessage != nullptr );
             appendDetail( detail );
@@ -138,7 +138,7 @@ namespace sw
             const size_t room  = kDetailCapacity - _detailSize;
             const size_t count = text.size() < room ? text.size() : room;
             if ( count > 0 )
-                std::memcpy( _details + _detailSize, text.data(), count );
+                std::memcpy( _arrDetail + _detailSize, text.data(), count );
             _detailSize = static_cast<uint16>( _detailSize + count );
             return *this;
         }
@@ -152,9 +152,9 @@ namespace sw
             const size_t count = text.size() < kDetailCapacity ? text.size() : kDetailCapacity;
             const size_t kept  = _detailSize + count <= kDetailCapacity ? _detailSize : kDetailCapacity - count;
             if ( kept > 0 )
-                std::memmove( _details + count, _details, kept );
+                std::memmove( _arrDetail + count, _arrDetail, kept );
             if ( count > 0 )
-                std::memcpy( _details, text.data(), count );
+                std::memcpy( _arrDetail, text.data(), count );
             _detailSize = static_cast<uint16>( count + kept );
             return *this;
         }
@@ -163,15 +163,15 @@ namespace sw
         [[nodiscard]] string_view message() const noexcept { return _pMessage; }
         /** @brief 문장을 널로 끝나는 글로 줍니다. 문장을 새 `Error` 로 옮기거나 C 문자열을 받는 함수에 넘길 때 쓴다(`message().data()` 는 널 끝을 형식이 보장하지 않는다). */
         [[nodiscard]] const utf8* messageText() const noexcept { return _pMessage; }
-        [[nodiscard]] string_view detail() const noexcept { return string_view{ _details, _detailSize }; }
+        [[nodiscard]] string_view detail() const noexcept { return string_view{ _arrDetail, _detailSize }; }
 
     private:
         static_assert( kDetailCapacity <= std::numeric_limits<uint16>::max(), "the detail size is stored in a uint16" );
 
-        const utf8* _pMessage;                     ///< 고정 문장(리터럴)
-        ErrorType   _type;                         ///< 실패의 종류
-        uint16      _detailSize;                   ///< `_details` 에 쓴 바이트 수
-        utf8        _details[kDetailCapacity + 1]; ///< 대상 사본(널 종료하지 않는다 — `detail()` 로 읽는다)
+        const utf8* _pMessage;                       ///< 고정 문장(리터럴)
+        ErrorType   _type;                           ///< 실패의 종류
+        uint16      _detailSize;                     ///< `_arrDetail` 에 쓴 바이트 수
+        utf8        _arrDetail[kDetailCapacity + 1]; ///< 대상 사본(널 종료하지 않는다 — `detail()` 로 읽는다)
     };
 
     // ------------------------------------------------------------------------------

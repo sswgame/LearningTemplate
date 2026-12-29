@@ -52,7 +52,7 @@ namespace sw
     };
 
     /** @brief 정적 샘플러 배열 칸(비교 샘플러 앞)의 서술입니다. 열거자 값이 셰이더 번호다(`StaticSampler` 의 static_assert). */
-    inline constexpr auto kStaticSamplerDescs = EnumArray<StaticSampler, RHIStaticSamplerDesc>::makeKeyed( {
+    inline constexpr auto kArrStaticSamplerDesc = EnumArray<StaticSampler, RHIStaticSamplerDesc>::makeKeyed( {
         {  StaticSampler::LinearWrap,      { RHISamplerFilter::Linear, RHISamplerAddress::Wrap, 1, 0 }},
         { StaticSampler::LinearClamp,     { RHISamplerFilter::Linear, RHISamplerAddress::Clamp, 1, 0 }},
         {   StaticSampler::PointWrap,       { RHISamplerFilter::Point, RHISamplerAddress::Wrap, 1, 0 }},
@@ -63,13 +63,13 @@ namespace sw
     } );
     /** @brief 그림자 비교 샘플러(s7, SW_SAMPLER_SHADOW_CMP)의 서술입니다. 에뮬 백엔드(DX11 · WebGPU)는 깊이를 직접 비교해 이 칸을 만들지 않는다. */
     inline constexpr RHIStaticSamplerDesc kShadowCompareSamplerDesc{ RHISamplerFilter::Linear, RHISamplerAddress::Clamp, 1, 1 };
-    static_assert( kStaticSamplerDescs.size() == shaderslot::kStaticSamplerArrayCount && shaderslot::kSamplerShadowCmp == shaderslot::kStaticSamplerArrayCount &&
+    static_assert( kArrStaticSamplerDesc.size() == shaderslot::kStaticSamplerArrayCount && shaderslot::kSamplerShadowCmp == shaderslot::kStaticSamplerArrayCount &&
                        shaderslot::kStaticSamplerCount == shaderslot::kStaticSamplerArrayCount + 1,
                    "정적 샘플러 서술 표의 칸 수가 셰이더의 샘플러 수(SW_STATIC_SAMPLER_ARRAY_COUNT · SW_STATIC_SAMPLER_COUNT)와 다르다" );
 
     // 표가 서술 형식 뒤에 있어 정적 함수 몸통은 표 뒤에 둔다.
     constexpr const RHIStaticSamplerDesc& RHIStaticSamplerDesc::get( uint32 samplerIndex )
     {
-        return samplerIndex == shaderslot::kSamplerShadowCmp ? kShadowCompareSamplerDesc : kStaticSamplerDescs[static_cast<StaticSampler>( samplerIndex )];
+        return samplerIndex == shaderslot::kSamplerShadowCmp ? kShadowCompareSamplerDesc : kArrStaticSamplerDesc[static_cast<StaticSampler>( samplerIndex )];
     }
 } // namespace sw

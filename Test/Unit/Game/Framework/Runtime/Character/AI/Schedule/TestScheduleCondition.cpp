@@ -18,7 +18,7 @@ SW_TEST_FILE_BEGIN( TestScheduleCondition )
 namespace
 {
     /** @brief 봄 3 일(월요일, 맑음, 낮)인 문맥입니다. 계절 순서는 봄 · 여름 · 가을 · 겨울입니다. */
-    sw::ScheduleConditionContext makeSpringContext( const sw::vector<sw::hashed_string>& seasonOrders )
+    sw::ScheduleConditionContext makeSpringContext( const sw::vector<sw::hashed_string>& listSeasonOrder )
     {
         sw::ScheduleConditionContext context;
         context._weekday      = sw::hashed_string( "Mon" );
@@ -26,7 +26,7 @@ namespace
         context._weather      = sw::hashed_string( "Sunny" );
         context._dayOfSeason  = 3;
         context._day          = 2;
-        context._pSeasonOrder = &seasonOrders;
+        context._pSeasonOrder = &listSeasonOrder;
         context._phase        = sw::DayPhase::Day;
         return context;
     }
@@ -47,9 +47,9 @@ namespace
 
     const sw::vector<sw::hashed_string>& getSeasonOrder()
     {
-        static const sw::vector<sw::hashed_string> s_seasons{ sw::hashed_string( "Spring" ), sw::hashed_string( "Summer" ), sw::hashed_string( "Fall" ),
+        static const sw::vector<sw::hashed_string> s_listSeason{ sw::hashed_string( "Spring" ), sw::hashed_string( "Summer" ), sw::hashed_string( "Fall" ),
                                                                  sw::hashed_string( "Winter" ) };
-        return s_seasons;
+        return s_listSeason;
     }
 } // namespace
 
@@ -176,14 +176,14 @@ SW_TEST_CASE( ScheduleConditionTest, AffinityRangeAndDeterministicChance )
 SW_TEST_CASE( ScheduleConditionTest, ReadsAttributesAndRejectsBrokenData )
 {
     sw::ScheduleConditionSchema conditionSchema;
-    conditionSchema._seasons = getSeasonOrder();
+    conditionSchema._listSeason = getSeasonOrder();
 
     sw::XMLDocument document;
     SW_EXPECT_TRUE( document.parse( R"(<Routine id="rainy" days="Sat,Sun" weathers="rain" daysOfSeason="1,2,5:9" weeks="1,3" fromSeason="Spring" fromDay="20" toSeason="Summer" toDay="5" phases="Dawn,Day" minAffinity="2"/>)" ) );
     sw::ScheduleCondition condition;
     sw::ValidationContext issues( "test" );
     SW_EXPECT_TRUE( condition.load( document.getRoot(), conditionSchema, issues, "rainy" ) );
-    SW_EXPECT_EQUAL( size_t( 7 ), condition._clauses.size() ); // 요일 · 날씨 · 계절의 날 · 주 · 날짜 · 때 · 호감도
+    SW_EXPECT_EQUAL( size_t( 7 ), condition._listClause.size() ); // 요일 · 날씨 · 계절의 날 · 주 · 날짜 · 때 · 호감도
 
     // 범위는 풀어서 읽는다(1, 2, 5 ~ 9) — 맨 끝 날 9 는 참이고 3 은 거짓이다.
     const sw::ScheduleCondition  daysOfSeason = readCondition( R"(daysOfSeason="1,2,5:9")" );
@@ -314,7 +314,7 @@ SW_TEST_CASE( ScheduleConditionTest, ShorthandCompilesToSharedConditions )
 SW_TEST_CASE( ScheduleConditionTest, ClockContextKnowsTheSeasonOrder )
 {
     sw::WorldClockRules rules;
-    rules._seasons    = getSeasonOrder();
+    rules._listSeason    = getSeasonOrder();
     rules._daysPerSeason = 10;
     sw::WorldClock clock;
     SW_REQUIRE_TRUE( clock.initialize( rules ) );

@@ -179,25 +179,25 @@ namespace sw
 
     uint32 HousingPlotComponent::getRoomCount() const
     {
-        vector<HousingRoom> rooms;
-        _layout.computeRooms( rooms );
-        return static_cast<uint32>( rooms.size() );
+        vector<HousingRoom> listRoom;
+        _layout.computeRooms( listRoom );
+        return static_cast<uint32>( listRoom.size() );
     }
 
     uint32 HousingPlotComponent::getBedroomCount() const
     {
-        vector<HousingRoom> rooms;
-        _layout.computeRooms( rooms );
-        return static_cast<uint32>( ContainerUtil::countIf( rooms, []( const HousingRoom& room )
+        vector<HousingRoom> listRoom;
+        _layout.computeRooms( listRoom );
+        return static_cast<uint32>( ContainerUtil::countIf( listRoom, []( const HousingRoom& room )
         { return room.hasFunction( HousingFurnitureFunction::Bed ); } ) );
     }
 
     int32 HousingPlotComponent::getBestRoomDecor() const
     {
-        vector<HousingRoom> rooms;
-        _layout.computeRooms( rooms );
+        vector<HousingRoom> listRoom;
+        _layout.computeRooms( listRoom );
         int32 best = 0;
-        for ( const HousingRoom& room : rooms )
+        for ( const HousingRoom& room : listRoom )
         {
             best = MathUtil::max( best, room._decor );
         }
@@ -256,28 +256,28 @@ namespace sw
         return amount;
     }
 
-    void HousingPlotComponent::computeResidents( vector<const HousingResidentDef*>& outResidentList ) const
+    void HousingPlotComponent::computeResidents( vector<const HousingResidentDef*>& outListResident ) const
     {
-        vector<hashed_string> petIDs;
+        vector<hashed_string> listPetID;
         const PartyComponent* pParty = findOnPlayerState<PartyComponent>();
         if ( pParty != nullptr )
         {
             for ( const PartyMember& member : pParty->getMembers() )
             {
-                petIDs.push_back( member._id );
+                listPetID.push_back( member._id );
             }
         }
-        _layout.computeResidents( petIDs, outResidentList );
+        _layout.computeResidents( listPetID, outListResident );
     }
 
     HousingUseResult HousingPlotComponent::visitResident( const hashed_string& residentID, const hashed_string& activityID, const hashed_string& giftItemID )
     {
         if ( _netRole == HousingNetRole::Client )
             return finishUse( HousingUseResult::ServerOnly );
-        vector<const HousingResidentDef*> residentList;
-        computeResidents( residentList );
+        vector<const HousingResidentDef*> listResident;
+        computeResidents( listResident );
         const HousingResidentDef* pResident = nullptr;
-        for ( const HousingResidentDef* pLiving : residentList )
+        for ( const HousingResidentDef* pLiving : listResident )
         {
             if ( pLiving->_id == residentID )
                 pResident = pLiving;
@@ -316,9 +316,9 @@ namespace sw
 
     uint32 HousingPlotComponent::getResidentCount() const
     {
-        vector<const HousingResidentDef*> residentList;
-        computeResidents( residentList );
-        return static_cast<uint32>( residentList.size() );
+        vector<const HousingResidentDef*> listResident;
+        computeResidents( listResident );
+        return static_cast<uint32>( listResident.size() );
     }
 
     HousingUseResult HousingPlotComponent::deposit( uint32 placementID, const hashed_string& itemID, int32 count )
@@ -575,9 +575,9 @@ namespace sw
         return pInventory != nullptr && pInventory->isOpen() ? &pInventory->requireInventory() : nullptr;
     }
 
-    void HousingPlotComponent::takeOutgoingEdits( vector<HousingEditRequest>& outRequests )
+    void HousingPlotComponent::takeOutgoingEdits( vector<HousingEditRequest>& outListRequest )
     {
-        _outgoingEditBuffer.takeAll( outRequests );
+        _outgoingEditBuffer.takeAll( outListRequest );
     }
 
     void HousingPlotComponent::receiveNetReply( HousingPlaceResult result )
@@ -609,7 +609,7 @@ namespace sw
     {
         // 베이스가 세운 것을 모두 지웠다 — 핸들만 비우고, 다음 플러시가 지금 배치와 미리보기대로 다시 세운다.
         _partViews.clear();
-        _viewPlacementIDs.clear();
+        _listViewPlacementID.clear();
         _ghost       = GameObjectHandle{};
         _bGhostDirty = _bGhostShown;
     }
@@ -623,11 +623,11 @@ namespace sw
         _partViews.respawnMissing( manager );
         assignViewSlots();
         _partViews.beginCollect();
-        const vector<HousingPlacement>& placements = _layout.getPlacements();
-        for ( size_t index = 0; index < placements.size(); ++index )
+        const vector<HousingPlacement>& listPlacement = _layout.getPlacements();
+        for ( size_t index = 0; index < listPlacement.size(); ++index )
         {
-            const HousingPlacement& placement = placements[index];
-            _partViews.show( _placementViewSlots[index], PartVisualSettings{ placement._partID, placement._transform, placement._placementID, placement._bSwitchedOn } );
+            const HousingPlacement& placement = listPlacement[index];
+            _partViews.show( _listPlacementViewSlot[index], PartVisualSettings{ placement._partID, placement._transform, placement._placementID, placement._bSwitchedOn } );
         }
         _partViews.endCollect();
         _partViews.flush( [&manager]( GameObjectHandle& inoutHandle )
@@ -639,38 +639,38 @@ namespace sw
     void HousingPlotComponent::assignViewSlots()
     {
         // 1. 사라진 배치의 슬롯을 놓고, 남은 슬롯을 배치 id 순으로 줄 세운다
-        _viewOrders.clear();
-        for ( uint32 slot = 0; slot < static_cast<uint32>( _viewPlacementIDs.size() ); ++slot )
+        _listViewOrder.clear();
+        for ( uint32 slot = 0; slot < static_cast<uint32>( _listViewPlacementID.size() ); ++slot )
         {
-            uint32& placementID = _viewPlacementIDs[slot];
+            uint32& placementID = _listViewPlacementID[slot];
             if ( placementID != 0 && _layout.findPlacement( placementID ) == nullptr )
                 placementID = 0;
             if ( placementID != 0 )
-                _viewOrders.push_back( slot );
+                _listViewOrder.push_back( slot );
         }
-        VectorUtil::sort( _viewOrders, [this]( uint32 left, uint32 right )
-        { return _viewPlacementIDs[left] < _viewPlacementIDs[right]; } );
+        VectorUtil::sort( _listViewOrder, [this]( uint32 left, uint32 right )
+        { return _listViewPlacementID[left] < _listViewPlacementID[right]; } );
         // 2. 배치(id 순)마다 쓰던 슬롯을 잇고, 새 배치는 빈 슬롯(없으면 끝에 하나 더)을 받는다. 남은 슬롯은 모두 선 배치의 것이라 같은 순서로 만난다.
-        _placementViewSlots.clear();
+        _listPlacementViewSlot.clear();
         size_t orderCursor = 0;
         uint32 freeSlot    = 0;
         for ( const HousingPlacement& placement : _layout.getPlacements() )
         {
-            const bool bKept = orderCursor < _viewOrders.size() && _viewPlacementIDs[_viewOrders[orderCursor]] == placement._placementID;
+            const bool bKept = orderCursor < _listViewOrder.size() && _listViewPlacementID[_listViewOrder[orderCursor]] == placement._placementID;
             if ( bKept )
             {
-                _placementViewSlots.push_back( _viewOrders[orderCursor] );
+                _listPlacementViewSlot.push_back( _listViewOrder[orderCursor] );
                 ++orderCursor;
                 continue;
             }
-            while ( freeSlot < _viewPlacementIDs.size() && _viewPlacementIDs[freeSlot] != 0 )
+            while ( freeSlot < _listViewPlacementID.size() && _listViewPlacementID[freeSlot] != 0 )
             {
                 ++freeSlot;
             }
-            if ( freeSlot == _viewPlacementIDs.size() )
-                _viewPlacementIDs.push_back( 0 );
-            _viewPlacementIDs[freeSlot] = placement._placementID;
-            _placementViewSlots.push_back( freeSlot );
+            if ( freeSlot == _listViewPlacementID.size() )
+                _listViewPlacementID.push_back( 0 );
+            _listViewPlacementID[freeSlot] = placement._placementID;
+            _listPlacementViewSlot.push_back( freeSlot );
         }
     }
 

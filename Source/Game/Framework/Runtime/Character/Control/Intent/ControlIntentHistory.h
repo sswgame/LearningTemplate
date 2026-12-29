@@ -99,15 +99,15 @@ namespace sw
          */
         [[nodiscard]] expected<void> loadFromBytes( const vector<uint8>& bytes, string_view label );
 
-        int32 getTrackCount() const { return static_cast<int32>( _tracks.size() ); }
+        int32 getTrackCount() const { return static_cast<int32>( _listTrack.size() ); }
         /** @brief 트랙 하나를 반환합니다. @p trackIndex 는 0 부터 `getTrackCount` 미만입니다. */
-        const ControlIntentTrack& getTrack( int32 trackIndex ) const { return _tracks[static_cast<size_t>( trackIndex )]; }
+        const ControlIntentTrack& getTrack( int32 trackIndex ) const { return _listTrack[static_cast<size_t>( trackIndex )]; }
         /** @brief 종류가 @p type 이고 이름이 @p name 인 트랙의 인덱스를 반환합니다. 없으면 비어 있습니다. */
         optional<int32> findTrack( ControlIntentTrackType type, const hashed_string& name ) const;
         /** @brief 그 틱의 의도를 반환합니다. 범위 밖이거나 고리가 덮었으면 nullptr 입니다. */
         const ControlIntent* findIntent( int32 trackIndex, uint32 tick ) const;
-        /** @brief 트랙의 남은 틱을 처음부터 순서대로 @p outIntents 에 담습니다. 먼저 비우며, 빈 틱이 있으면 false 입니다. */
-        [[nodiscard]] bool copyTrack( int32 trackIndex, vector<ControlIntent>& outIntents ) const;
+        /** @brief 트랙의 남은 틱을 처음부터 순서대로 @p outListIntent 에 담습니다. 먼저 비우며, 빈 틱이 있으면 false 입니다. */
+        [[nodiscard]] bool copyTrack( int32 trackIndex, vector<ControlIntent>& outListIntent ) const;
         int32              getCapacityTicks() const { return _capacityTicks; }
 
         /** @brief 고리에 남아 있는 가장 이른 틱을 반환합니다. */
@@ -118,8 +118,8 @@ namespace sw
         void appendTick( int32 trackIndex, uint32 tick, const ControlIntent& intent );
 
     private:
-        vector<ControlIntentTrack>   _tracks;
-        unordered_map<uint64, int32> _componentIDToTrack; ///< 기록한 폰의 컴포넌트 id 에서 트랙 인덱스로 가는 맵
+        vector<ControlIntentTrack>   _listTrack;
+        unordered_map<uint64, int32> _mapComponentIDToTrack; ///< 기록한 폰의 컴포넌트 id 에서 트랙 인덱스로 가는 맵
         int32                        _capacityTicks;
     };
 } // namespace sw

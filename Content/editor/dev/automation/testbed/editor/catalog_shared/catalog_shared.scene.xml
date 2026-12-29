@@ -6,7 +6,7 @@
 	<gameObjects>
 		<node id="1" name="Left">
 			<GameObject _schemaVersion="0" _name="Left" _bActive="true">
-				<_components>
+				<_listComponent>
 					<MeshComponent _localID="163493842152903304" _localPosition="-1.5,0.5,1"
 					               _localRotation="0,0,0"
 					               _localScale="1,1,1"
@@ -21,12 +21,12 @@
 					                       _catalogPath="guid:5ec249fb2500fb61e9529dcf371e3b3f"
 					                       _priority="0"
 					                       _bEnabled="true" />
-				</_components>
+				</_listComponent>
 			</GameObject>
 		</node>
 		<node id="2" name="Right">
 			<GameObject _schemaVersion="0" _name="Right" _bActive="true">
-				<_components>
+				<_listComponent>
 					<MeshComponent _localID="163493842152903304" _localPosition="1.5,0.5,1"
 					               _localRotation="0,0,0"
 					               _localScale="1,1,1"
@@ -41,7 +41,7 @@
 					                       _catalogPath="guid:5ec249fb2500fb61e9529dcf371e3b3f"
 					                       _priority="0"
 					                       _bEnabled="true" />
-				</_components>
+				</_listComponent>
 			</GameObject>
 		</node>
 	</gameObjects>

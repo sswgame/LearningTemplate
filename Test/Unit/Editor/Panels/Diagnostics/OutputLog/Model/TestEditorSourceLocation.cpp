@@ -20,7 +20,7 @@ SW_TEST_CASE( EditorSourceLocationTest, PercentInThePathIsRejected )
     constexpr string_view          kTemplate = "cmd /c code -g \"{file}:{line}\"";
     const expected<ProcessCommand> plain     = EditorSourceLocation::makeOpenCommand( kTemplate, EditorSourceLocation{ "Source/a b.cpp", 7 } );
     SW_REQUIRE_TRUE( plain.has_value() );
-    SW_EXPECT_TRUE( plain->_arguments.back() == "Source/a b.cpp:7" );
+    SW_EXPECT_TRUE( plain->_listArgument.back() == "Source/a b.cpp:7" );
 
     const expected<ProcessCommand> expanded = EditorSourceLocation::makeOpenCommand( kTemplate, EditorSourceLocation{ "x%COMSPEC%.cpp", 1 } );
     SW_REQUIRE_FALSE( expanded.has_value() );

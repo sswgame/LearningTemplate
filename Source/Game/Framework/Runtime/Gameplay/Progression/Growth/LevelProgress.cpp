@@ -21,7 +21,7 @@ namespace sw
     }
 
     ExperienceCurve::ExperienceCurve()
-        : _xpToNext{}
+        : _listXPToNext{}
         , _params{ 100.0f, 1.5f, 0.0f, 99 }
     {
     }
@@ -46,15 +46,15 @@ namespace sw
                              params._maxLevel );
             return false;
         }
-        _xpToNext.clear();
+        _listXPToNext.clear();
         _params = params;
         return true;
     }
 
-    void ExperienceCurve::setTable( const vector<int64>& xpToNextList )
+    void ExperienceCurve::setTable( const vector<int64>& listXPToNext )
     {
-        _xpToNext         = xpToNextList;
-        _params._maxLevel = static_cast<int32>( xpToNextList.size() ) + 1;
+        _listXPToNext     = listXPToNext;
+        _params._maxLevel = static_cast<int32>( listXPToNext.size() ) + 1;
     }
 
     bool ExperienceCurve::loadFromDetachedText( string_view xmlText, string_view sourceName )
@@ -67,20 +67,20 @@ namespace sw
         // 표(`<Level xp>`)가 있으면 표, 없으면 공식이다. 표의 xp 는 필수이고 1 이상, 공식의 빠진 칸은 생성자의 초기값이다.
         // 깨진 값 · 범위 밖 값은 오류이고 곡선을 바꾸지 않는다(자르지 않는다).
         bool          bValid = true;
-        vector<int64> xpToNextList;
+        vector<int64> listXPToNext;
         for ( const XMLNode child : node.children( "Level" ) )
         {
             auto [level, bLevelRead] = XMLFields::readProperties<ExperienceLevelParams>( child, context ); // xp 필수 · >= 1 은 PROPERTY 가 본다
             if ( bLevelRead )
-                xpToNextList.push_back( level._xp );
+                listXPToNext.push_back( level._xp );
             else
                 bValid = false;
         }
         if ( bValid == false )
             return false;
-        if ( xpToNextList.empty() == false )
+        if ( listXPToNext.empty() == false )
         {
-            setTable( xpToNextList );
+            setTable( listXPToNext );
             return true;
         }
         ExperienceCurveParams params = _params;
@@ -91,8 +91,8 @@ namespace sw
     {
         if ( level < 1 || level >= _params._maxLevel )
             return 0;
-        if ( _xpToNext.empty() == false )
-            return _xpToNext[static_cast<size_t>( level - 1 )];
+        if ( _listXPToNext.empty() == false )
+            return _listXPToNext[static_cast<size_t>( level - 1 )];
         const float32 value = _params.computeXP( level ); // `setFormula` 가 유한 · 범위를 보았다
         return MathUtil::max<int64>( 1, MathUtil::roundToInt<int64>( value ) );
     }

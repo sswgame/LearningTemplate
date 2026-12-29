@@ -225,11 +225,11 @@ namespace sw
         static constexpr int32   kUnlimitedTransfer  = -1; ///< `_transferLeft` 의 "제한 없음"
 
         PROPERTY( MaxCount = LedgerItemState::kMaxSockets )
-        vector<LedgerAssetID> _socketedList{}; ///< 어빌리티 칸에 끼운 아이템 정의 `item.<정의>`(칸 번호 순서, 빈 칸은 빈 id)
+        vector<LedgerAssetID> _listSocketed{}; ///< 어빌리티 칸에 끼운 아이템 정의 `item.<정의>`(칸 번호 순서, 빈 칸은 빈 id)
         PROPERTY( MaxCount = LedgerItemState::kMaxOptionLines )
-        vector<LedgerItemOption> _rolls{}; ///< 굴려 붙은 부옵션
+        vector<LedgerItemOption> _listRoll{}; ///< 굴려 붙은 부옵션
         PROPERTY( MaxCount = LedgerItemState::kMaxPastForms )
-        vector<LedgerAssetID> _pastForms{}; ///< 진화를 되돌릴 앞 아이템 정의 `item.<정의>`
+        vector<LedgerAssetID> _listPastForm{}; ///< 진화를 되돌릴 앞 아이템 정의 `item.<정의>`
         PROPERTY( Min = 0 )
         int32 _declinedLevel{ 0 }; ///< `EvolutionRecord::_declinedLevel`
         PROPERTY( Min = 0.0 )
@@ -375,7 +375,7 @@ namespace sw
      */
     struct SW_GAME_API LedgerTransferRequest
     {
-        vector<LedgerPosting> _postings;
+        vector<LedgerPosting> _listPosting;
         string                _journalKey;
         string                _reason; ///< 사유 코드 `[0-9a-z_.]`("shop.buy", "trade.settle", "mail.claim", "admin.grant", "refund.revoke")
         string                _memo;   ///< 자유 글(GM 메모 · 티켓 번호), UTF-8
@@ -384,7 +384,7 @@ namespace sw
         LedgerInstigatorType  _instigatorType;
         uint8                 _bAllowDebt;
         uint8                 _bOwnerStorage;  ///< 보낸 계정 본인의 보관함(개인 창고)에 맡기는 이동이다. 귀속 장비도 맡김(Escrow)으로 간다(WoW 은행). 창고 맡기기만 켠다
-        vector<LedgerItem>    _mintItems;      ///< 발행(Mint)에서 나가는 인스턴스 아이템 다리마다 그 상태 하나. 상태 없는 발행은 원장이 `Invalid` 로 거절한다
+        vector<LedgerItem>    _listMintItem;   ///< 발행(Mint)에서 나가는 인스턴스 아이템 다리마다 그 상태 하나. 상태 없는 발행은 원장이 `Invalid` 로 거절한다
         LedgerAssetID         _previousFormID; ///< 진화 · 되돌리기만. 같은 이동이 소각하는 앞 개체이며, 원장이 발행하는 개체 하나를 그 처음 개체에 잇는다(`LedgerStore::readItemTrace`)
 
         /** @brief @p policy 로 계정 상한을 보는 요청을 만듭니다. */
@@ -404,13 +404,13 @@ namespace sw
         /** @brief 플레이어 @p accountID 가 @p now 에 요청한 이동으로 적습니다(`_instigatorID` · `_instigatorType` · `_time`). */
         void setPlayerInstigator( uint64 accountID, UnixMilliseconds now );
         /**
-         * @brief 발행 다리 중 @p policy 가 개체로만 발행하는 자산(장비)을 한 개마다 새 개체 다리로 바꾸고 그 상태를 `_mintItems` 에 싣습니다.
+         * @brief 발행 다리 중 @p policy 가 개체로만 발행하는 자산(장비)을 한 개마다 새 개체 다리로 바꾸고 그 상태를 `_listMintItem` 에 싣습니다.
          * @details @p seed 는 서버 보안 난수이고 커밋 재시도 바깥에서 한 번 뽑는다(충돌 재시도가 같은 개체를 짠다). 0 은 뽑지 않은 것이라 발행할 장비가 있으면 거절한다 — 같은 id 를 다시 내지 않게. 같은 키의 다음 요청은 다른 개체를 뽑으므로 부르는 쪽이 저장된 답으로 재생한다.
          * @return @p seed 가 0 이거나 정책이 개체를 만들지 못하거나 다리가 `LedgerConstant::kMaxPostingCount` 를 넘으면 false 입니다. 그때 요청은 바뀌지 않습니다.
          */
         [[nodiscard]] bool issueInstances( const ILedgerPolicy& policy, uint64 seed );
         /** @brief 자산 목록을 발행할 때의 다리 수입니다. 장비는 한 개가 한 다리다. `LedgerConstant::kMaxPostingCount` 를 넘으면 그 상한 + 1 입니다 — 보내기 전에 받을 수 있는 양인지 본다. */
-        [[nodiscard]] static int32 computeIssuePostingCount( const ILedgerPolicy& policy, const vector<LedgerAssetAmount>& assets );
+        [[nodiscard]] static int32 computeIssuePostingCount( const ILedgerPolicy& policy, const vector<LedgerAssetAmount>& listAsset );
 
         /** @brief 계정 상한 정책입니다. `makeWithoutPolicy` 로 만든 요청만 null 입니다. */
         [[nodiscard]] const ILedgerPolicy* findPolicy() const { return _pPolicy; }
@@ -441,7 +441,7 @@ namespace sw
             LedgerBalance _balance{};
         };
 
-        vector<HolderBalance> _holderBalances{};
+        vector<HolderBalance> _listHolderBalance{};
         string                _journalKey{};
         UnixMilliseconds      _time{};
         optional<int32>       _failedPostingIndex; ///< 거절한 다리 번호(다리 하나를 가리킬 수 없으면 비어 있다)
@@ -449,13 +449,13 @@ namespace sw
         uint8                 _bReplayed{ SW_FALSE };
 
         bool isApplied() const { return _result == LedgerResult::Ok; }
-        /** @brief 계정 보유자의 이동 뒤 잔액을 @p outChanges 뒤에 붙입니다. 맡김 · 시스템 보유자는 알릴 계정이 없어 뺀다. */
-        void appendAccountChanges( vector<LedgerBalanceChange>& outChanges ) const
+        /** @brief 계정 보유자의 이동 뒤 잔액을 @p outListChange 뒤에 붙입니다. 맡김 · 시스템 보유자는 알릴 계정이 없어 뺀다. */
+        void appendAccountChanges( vector<LedgerBalanceChange>& outListChange ) const
         {
-            for ( const HolderBalance& holderBalance : _holderBalances )
+            for ( const HolderBalance& holderBalance : _listHolderBalance )
             {
                 if ( holderBalance._holder._type == LedgerHolderType::Account )
-                    outChanges.push_back( LedgerBalanceChange{ holderBalance._holder._accountID, holderBalance._balance } );
+                    outListChange.push_back( LedgerBalanceChange{ holderBalance._holder._accountID, holderBalance._balance } );
             }
         }
     };
@@ -463,7 +463,7 @@ namespace sw
     /** @brief 분개 한 건입니다. */
     struct LedgerJournalEntry
     {
-        vector<LedgerPosting> _postings{};
+        vector<LedgerPosting> _listPosting{};
         string                _journalKey{};
         string                _reason{};
         string                _memo{};
@@ -472,18 +472,18 @@ namespace sw
         uint64                _contentHash{ 0 }; ///< 레그, 사유, 빚 허용의 해시. 같은 키의 다른 내용을 판정한다
         LedgerInstigatorType  _instigatorType{ LedgerInstigatorType::System };
 
-        /** @brief 보유자 @p holder 의 자산별 증감(받으면 +, 내면 -)을 @p outChanges 에 더합니다. 그 보유자와 상관없는 다리는 건너뛴다(플레이어 내역 · GM 조회가 같은 셈을 쓴다). */
-        void collectChanges( const LedgerHolder& holder, vector<LedgerBalance>& outChanges ) const
+        /** @brief 보유자 @p holder 의 자산별 증감(받으면 +, 내면 -)을 @p outListChange 에 더합니다. 그 보유자와 상관없는 다리는 건너뛴다(플레이어 내역 · GM 조회가 같은 셈을 쓴다). */
+        void collectChanges( const LedgerHolder& holder, vector<LedgerBalance>& outListChange ) const
         {
-            for ( const LedgerPosting& posting : _postings )
+            for ( const LedgerPosting& posting : _listPosting )
             {
                 const int64 sign = posting._to == holder ? 1 : ( posting._from == holder ? -1 : 0 );
                 if ( sign == 0 )
                     continue;
-                LedgerBalance* pChange = VectorUtil::findBy<&LedgerBalance::_assetID>( outChanges, posting._assetID );
+                LedgerBalance* pChange = VectorUtil::findBy<&LedgerBalance::_assetID>( outListChange, posting._assetID );
                 if ( pChange == nullptr )
                 {
-                    pChange           = &outChanges.emplace_back();
+                    pChange           = &outListChange.emplace_back();
                     pChange->_assetID = posting._assetID;
                 }
                 pChange->_amount += sign * posting._amount;

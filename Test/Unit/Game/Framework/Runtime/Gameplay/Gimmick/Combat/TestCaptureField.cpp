@@ -39,7 +39,7 @@ namespace
         GameObject* const pObject = manager.createGameObject( hashed_string( "Field" ) );
         pObject->addComponent<SceneComponent>()->setLocalPosition( position );
         CaptureFieldComponent* const pField                              = pObject->addComponent<CaptureFieldComponent>();
-        test::ReflectedFieldRead::edit<vector<float3>>( *pField, "_pathPoints" ) = makeRingPath();
+        test::ReflectedFieldRead::edit<vector<float3>>( *pField, "_listPathPoint" ) = makeRingPath();
         return pField;
     }
 
@@ -57,20 +57,20 @@ namespace
 /** @brief [CaptureFieldTest] 궤도는 점을 지나는 닫힌 곡선이고, 놓는 방향은 방식마다 다르다 */
 SW_TEST_CASE( CaptureFieldTest, SeatFollowsPathAndPicksReleaseDirection )
 {
-    const vector<float3> points = makeRingPath();
-    SW_EXPECT_NEAR( 1.0f, CaptureSeat::samplePath( points, 0.0f )._x, 1.0e-4f );
-    SW_EXPECT_NEAR( 1.0f, CaptureSeat::samplePath( points, 1.0f )._z, 1.0e-4f );
-    SW_EXPECT_NEAR( 1.0f, CaptureSeat::samplePath( points, 4.0f )._x, 1.0e-4f ); // 한 바퀴
+    const vector<float3> listPoint = makeRingPath();
+    SW_EXPECT_NEAR( 1.0f, CaptureSeat::samplePath( listPoint, 0.0f )._x, 1.0e-4f );
+    SW_EXPECT_NEAR( 1.0f, CaptureSeat::samplePath( listPoint, 1.0f )._z, 1.0e-4f );
+    SW_EXPECT_NEAR( 1.0f, CaptureSeat::samplePath( listPoint, 4.0f )._x, 1.0e-4f ); // 한 바퀴
 
     const float3 center{ 0.0f, 0.0f, 10.0f };
     CaptureSeat  seat;
     seat._incomingVelocity = float3{ 0.0f, 0.0f, 6.0f };
-    seat.seatAt( points, center, float3{ 3.0f, 0.0f, 10.0f } );
-    seat.advance( points, center, 8.0f, 1.0f / 60.0f );
+    seat.seatAt( listPoint, center, float3{ 3.0f, 0.0f, 10.0f } );
+    seat.advance( listPoint, center, 8.0f, 1.0f / 60.0f );
     SW_EXPECT_TRUE( seat._position._x > 2.0f ); // 붙잡힌 자리에서 궤도로 옮겨 가는 중이다
     for ( int32 step = 0; step < 60; ++step )
     {
-        seat.advance( points, center, 8.0f, 1.0f / 60.0f );
+        seat.advance( listPoint, center, 8.0f, 1.0f / 60.0f );
     }
     SW_EXPECT_TRUE( float3::getDistance( seat._position, center ) < 1.5f );
 
@@ -207,10 +207,10 @@ SW_TEST_CASE( CaptureFieldTest, HeldBodyIDIsRecordedOnCapture )
     SW_REQUIRE_TRUE( pField->getHeldCount() == 1 );
 
     vector<uint8>  bytes;
-    vector<uint64> recordedList;
-    SW_REQUIRE_TRUE( ComponentStateCodec::captureObject( pField->getOwner(), bytes, &recordedList ) );
+    vector<uint64> listRecorded;
+    SW_REQUIRE_TRUE( ComponentStateCodec::captureObject( pField->getOwner(), bytes, &listRecorded ) );
     // 몸 기록의 id 와 쥔 자리의 열쇠, 두 번이다
-    SW_EXPECT_EQUAL( 2, ContainerUtil::countIf( recordedList, [pCrate]( const uint64 objectID )
+    SW_EXPECT_EQUAL( 2, ContainerUtil::countIf( listRecorded, [pCrate]( const uint64 objectID )
                         { return objectID == pCrate->getOwner().getObjectID(); } ) );
 }
 
@@ -218,11 +218,11 @@ SW_TEST_CASE( CaptureFieldTest, HomingShotPicksTheTargetAheadOfIt )
 {
     GameObjectManager              manager;
     const ScenePhysicsRaycastQuery sceneQuery{ manager };
-    const vector<TurretShotTarget> targets{
+    const vector<TurretShotTarget> listTarget{
         TurretShotTarget{ float3{ 0.0f, 0.0f, -10.0f }, 1 },
         TurretShotTarget{ float3{ 1.0f, 0.0f, 10.0f }, 2 }
     };
-    const TurretShotWorld world{ targets, 0.5f, sceneQuery, 0 };
+    const TurretShotWorld world{ listTarget, 0.5f, sceneQuery, 0 };
     ProjectileState       shot;
     shot._velocity   = float3{ 0.0f, 0.0f, 5.0f };
     shot._bReflected = SW_TRUE;

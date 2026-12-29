@@ -28,9 +28,9 @@ namespace sw
             {
                 // 꼬리가 칸을 넘으면 부르는 쪽의 결함이다 — 조용히 건너뛰면 받는 쪽 바이트가 사라진다.
                 SW_ASSERT( bodyBytes + kAlignment <= capacityBytes );
-                uint8 tails[kAlignment]{};
-                Memory::copy( tails, static_cast<const uint8*>( pData ) + bodyBytes, tailBytes );
-                write( bodyBytes, static_cast<const void*>( tails ), kAlignment );
+                uint8 arrTail[kAlignment]{};
+                Memory::copy( arrTail, static_cast<const uint8*>( pData ) + bodyBytes, tailBytes );
+                write( bodyBytes, static_cast<const void*>( arrTail ), kAlignment );
             }
         }
     };

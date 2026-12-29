@@ -73,12 +73,12 @@ namespace sw::editor
                         outDrawList.addLine( makeLine( origin + float3{ 0.0f, 0.0f, offset }, origin + float3{ sizeX, 0.0f, offset }, SW_THEME_COLOR_KEY( "Viewport", "HousingCell" ), kCellThickness ) );
                     }
                 }
-                const float3 corners[] = {
+                const float3 arrCorner[] = {
                     origin, origin + float3{sizeX, 0.0f,  0.0f},
                     origin + float3{sizeX, 0.0f, sizeZ},
                     origin + float3{ 0.0f, 0.0f, sizeZ}
                 };
-                outDrawList.addLoop( corners, 4, makeLine( origin, origin, SW_THEME_COLOR_KEY( "Viewport", "HousingPlot" ), kBoundsThickness ) );
+                outDrawList.addLoop( arrCorner, 4, makeLine( origin, origin, SW_THEME_COLOR_KEY( "Viewport", "HousingPlot" ), kBoundsThickness ) );
                 StringBuilder<constant::buffer::kMax256> labelBuilder;
                 labelBuilder.appendFormat( "%#  %# x %#", settings._plotID.c_str(), settings._sizeX, settings._sizeZ );
                 EditorVisualizerText label{};
@@ -87,7 +87,7 @@ namespace sw::editor
                 label._colorRole = EditorVisualizerColorRole::ThemeToken;
                 label._themeKey  = SW_THEME_COLOR_KEY( "Viewport", "Label" );
                 label._bShadow   = false;
-                outDrawList._texts.push_back( label );
+                outDrawList._listText.push_back( label );
             }
 
             /** @brief 활성 씬의 부지를 모두 모읍니다. 색은 테마 토큰 `Viewport.HousingPlot` · `Viewport.HousingCell` · `Viewport.Label` 입니다. */

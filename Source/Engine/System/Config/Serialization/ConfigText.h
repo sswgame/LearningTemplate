@@ -23,7 +23,7 @@ namespace sw
          */
         [[nodiscard]] static expected<string> extractSection( string_view jsonText, const utf8* pPathLabel, const utf8* pSection );
         /**
-         * @brief 설정 글 @p jsonText 에서 점으로 이은 경로 @p pDottedPath(`_kitMap.account._seedTestAccounts`)의 값만 JSON 글로 돌려줍니다. 값은 객체 · 배열 · 스칼라 무엇이든 된다.
+         * @brief 설정 글 @p jsonText 에서 점으로 이은 경로 @p pDottedPath(`_mapKit.account._listSeedTestAccount`)의 값만 JSON 글로 돌려줍니다. 값은 객체 · 배열 · 스칼라 무엇이든 된다.
          * @details 큰 설정의 안쪽 몫 하나만 자기 형식으로 읽는 쪽(다른 모듈의 설정 형식을 볼 수 없는 개발 명령)이 `JSONFields` 앞에서 쓴다.
          * @return 경로가 끊기면 `NotFound`, 글이 JSON 이 아니면 `InvalidArgument` 입니다. 오류 대상은 `경로:<점 경로>` 이고 값은 싣지 않는다(비밀번호가 들 수 있다).
          */

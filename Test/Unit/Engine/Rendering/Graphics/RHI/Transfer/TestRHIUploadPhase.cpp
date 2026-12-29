@@ -72,16 +72,16 @@ SW_TEST_CASE( RHIUploadPhaseTest, PreparePhaseUploadReachesTheFactory )
     RHIStructuredBuffer buffer;
     SW_REQUIRE_TRUE( buffer.ensureCapacity( &device, sizeof( uint32 ), 4, RHIBufferUsage::Structured | RHIBufferUsage::ShaderResource, true, false, nullptr ) );
 
-    const uint32                values[4]{ 1, 2, 3, 4 };
-    vector<RHIBufferCopyRegion> regions{
+    const uint32                arrValue[4]{ 1, 2, 3, 4 };
+    vector<RHIBufferCopyRegion> listRegion{
         RHIBufferCopyRegion{ 0,  0, sizeof( uint32 )},
         RHIBufferCopyRegion{12, 12, sizeof( uint32 )}
     };
     {
         const RHIUploadPhase phase = RHIUploadPhaseTestAccess::open( device );
         SW_EXPECT_TRUE( &phase.getDevice() == &device );
-        SW_EXPECT_TRUE( buffer.upload( phase, values, sizeof( values ) ) == RHISubmitResult::Accepted );
-        SW_EXPECT_TRUE( buffer.uploadDirtyRegions( phase, values, sizeof( values ), regions ) == RHISubmitResult::Accepted );
+        SW_EXPECT_TRUE( buffer.upload( phase, arrValue, sizeof( arrValue ) ) == RHISubmitResult::Accepted );
+        SW_EXPECT_TRUE( buffer.uploadDirtyRegions( phase, arrValue, sizeof( arrValue ), listRegion ) == RHISubmitResult::Accepted );
     }
     SW_EXPECT_EQUAL( 2u, device._bufferUpdateCount );
     buffer.release( &device );

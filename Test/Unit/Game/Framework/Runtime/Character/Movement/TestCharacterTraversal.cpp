@@ -23,31 +23,31 @@ namespace
     class BoxTraversalWorld final : public sw::ITraversalWorld
     {
     public:
-        void add( const sw::float3& min, const sw::float3& max ) { _boxes.push_back( TraversalTestBox{ min, max } ); }
+        void add( const sw::float3& min, const sw::float3& max ) { _listBox.push_back( TraversalTestBox{ min, max } ); }
 
         [[nodiscard]] bool tryRaycast( const sw::float3& origin, const sw::float3& direction, float32 maxDistance, sw::TraversalHit& outHit ) const override
         {
             bool bHit = false;
-            for ( const TraversalTestBox& box : _boxes )
+            for ( const TraversalTestBox& box : _listBox )
             {
-                const float32 origins[3]    = { origin._x, origin._y, origin._z };
-                const float32 directions[3] = { direction._x, direction._y, direction._z };
-                const float32 minArray[3]       = { box._min._x, box._min._y, box._min._z };
-                const float32 maxArray[3]       = { box._max._x, box._max._y, box._max._z };
+                const float32 arrOrigin[3]    = { origin._x, origin._y, origin._z };
+                const float32 arrDirection[3] = { direction._x, direction._y, direction._z };
+                const float32 arrMin[3]       = { box._min._x, box._min._y, box._min._z };
+                const float32 arrMax[3]       = { box._max._x, box._max._y, box._max._z };
                 float32       enter           = 0.0f;
                 float32       leave           = maxDistance;
                 int32         enterAxis       = -1;
                 bool          bMiss           = false;
                 for ( int32 axis = 0; axis < 3; ++axis )
                 {
-                    if ( sw::MathUtil::abs( directions[axis] ) <= sw::MathUtil::kEpsilon )
+                    if ( sw::MathUtil::abs( arrDirection[axis] ) <= sw::MathUtil::kEpsilon )
                     {
-                        const bool bOutside = origins[axis] < minArray[axis] || maxArray[axis] < origins[axis];
+                        const bool bOutside = arrOrigin[axis] < arrMin[axis] || arrMax[axis] < arrOrigin[axis];
                         bMiss               = bMiss || bOutside;
                         continue;
                     }
-                    const float32 first  = ( minArray[axis] - origins[axis] ) / directions[axis];
-                    const float32 second = ( maxArray[axis] - origins[axis] ) / directions[axis];
+                    const float32 first  = ( arrMin[axis] - arrOrigin[axis] ) / arrDirection[axis];
+                    const float32 second = ( arrMax[axis] - arrOrigin[axis] ) / arrDirection[axis];
                     const float32 nearer = sw::MathUtil::min( first, second );
                     if ( nearer > enter )
                     {
@@ -62,18 +62,18 @@ namespace
                     continue;
                 if ( bHit && enter >= outHit._distance )
                     continue;
-                float32 normals[3] = { 0.0f, 0.0f, 0.0f };
-                normals[enterAxis] = directions[enterAxis] > 0.0f ? -1.0f : 1.0f;
+                float32 arrNormal[3] = { 0.0f, 0.0f, 0.0f };
+                arrNormal[enterAxis] = arrDirection[enterAxis] > 0.0f ? -1.0f : 1.0f;
                 outHit._distance     = enter;
                 outHit._point        = origin + direction * enter;
-                outHit._normal       = sw::float3{ normals[0], normals[1], normals[2] };
+                outHit._normal       = sw::float3{ arrNormal[0], arrNormal[1], arrNormal[2] };
                 bHit                 = true;
             }
             return bHit;
         }
 
     private:
-        sw::vector<TraversalTestBox> _boxes;
+        sw::vector<TraversalTestBox> _listBox;
     };
 
 /** @brief 컨트롤러 자리를 흉내 냅니다 — 방식이 낸 속도로 몸을 옮깁니다. */
@@ -117,7 +117,7 @@ SW_TEST_CASE( CharacterTraversalTest, GearButtonCyclesWhileNotRiding )
     fixture._body._bGrounded = true;
     sw::RideGearDef inlineRide;
     inlineRide._footLift = 0.0f;
-    fixture._tuning._rideGears.push_back( inlineRide );
+    fixture._tuning._listRideGear.push_back( inlineRide );
 
     sw::TraversalInput pick;
     pick._bGearPressed = true;
@@ -269,7 +269,7 @@ SW_TEST_CASE( CharacterTraversalTest, SandSlopeSlidesWithoutTheButton )
     sw::SurfaceGripDef        sand;
     sand._surface       = sw::hashed_string( "sand" );
     sand._frictionScale = 0.1f;
-    tuning._slipSurfaces.push_back( sand );
+    tuning._listSlipSurface.push_back( sand );
 
     SandSlopeWorld    world;
     sw::TraversalBody body;
@@ -344,8 +344,8 @@ SW_TEST_CASE( CharacterTraversalTest, ZipPullsToTheAnchorAndPerchesOnALedge )
         float32 _ledgeReach;
         bool    _bOnTop;
     };
-    const ZipCase cases[]{ { 6.0f, 1.0f, true }, { 30.0f, 1.0f, false }, { 6.0f, 0.0f, false } };
-    for ( const ZipCase& zipCase : cases )
+    const ZipCase arrCase[]{ { 6.0f, 1.0f, true }, { 30.0f, 1.0f, false }, { 6.0f, 0.0f, false } };
+    for ( const ZipCase& zipCase : arrCase )
     {
         TraversalTestFixture fixture;
         fixture.addFloor();

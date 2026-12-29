@@ -30,9 +30,9 @@ namespace sw
                     // 크기가 다르면 셰이더가 다른 형식으로 읽는다(RAW 로 건 자리) — 틀린 이름을 붙이지 않는다.
                     if ( pSlot == nullptr || pSlot->_elementStride != entry._elementSize )
                         continue;
-                    for ( const ShaderVariableInfo& member : pSlot->_elementMembers )
+                    for ( const ShaderVariableInfo& member : pSlot->_listElementMember )
                     {
-                        result._members.push_back( RenderBufferEntry::Member{ member._name, member._scalar, member._offset, member._size } );
+                        result._listMember.push_back( RenderBufferEntry::Member{ member._name, member._scalar, member._offset, member._size } );
                     }
                     break;
                 }
@@ -60,13 +60,13 @@ namespace sw
             // 목록은 요청한 프레임에 곧바로, 원소 배치는 기록을 켠 뒤의 디스패치를 보고 다시 공개한다.
             if ( bRequested || loggingFrames == 1 )
             {
-                vector<RenderBufferEntry> entries;
+                vector<RenderBufferEntry> listEntry;
                 for ( const RenderGraphImportedResourceTable::Entry& entry : table.getEntries() )
                 {
                     if ( entry._viewable == RenderGraphViewableType::Buffer )
-                        entries.push_back( Internal::makeEntry( entry, *pDevice, psoCache ) );
+                        listEntry.push_back( Internal::makeEntry( entry, *pDevice, psoCache ) );
                 }
-                registry.publishBufferList( std::move( entries ) );
+                registry.publishBufferList( std::move( listEntry ) );
             }
             registry.setComputeBindingLogFrames( loggingFrames - 1 ); // 0 이 된 다음 프레임에 장치 기록을 끈다
         }
@@ -74,11 +74,11 @@ namespace sw
         // 읽는 중이면 도착을 본다 — 한 번에 하나만 읽는다(새 요청은 우편함에 남아 다음 차례를 기다린다).
         if ( _pendingSerial != 0 )
         {
-            vector<uint8> byteList;
+            vector<uint8> listByte;
             uint64        tag = 0;
-            if ( _readback.takeLatest( byteList, tag ) == false || tag != _tag )
+            if ( _readback.takeLatest( listByte, tag ) == false || tag != _tag )
                 return;
-            registry.publishBufferContent( RenderBufferContent{ _pendingEntry, std::move( byteList ), _pendingSerial } );
+            registry.publishBufferContent( RenderBufferContent{ _pendingEntry, std::move( listByte ), _pendingSerial } );
             _pendingSerial = 0;
             _readback.shutdown();
         }

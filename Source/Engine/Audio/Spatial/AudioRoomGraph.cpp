@@ -7,13 +7,13 @@
 namespace sw
 {
     AudioRoomGraph::AudioRoomGraph()
-        : _rooms{}
-        , _portals{}
+        : _listRoom{}
+        , _listPortal{}
         , _openPortalOcclusion{ 0.15f }
         , _wallLeak{ 0.0f }
-        , _transmittances{}
-        , _visitedList{}
-        , _viaPortals{}
+        , _listTransmittance{}
+        , _listVisited{}
+        , _listViaPortal{}
     {
     }
 
@@ -23,14 +23,14 @@ namespace sw
         room._center      = center;
         room._halfExtents = float3( MathUtil::abs( halfExtents._x ), MathUtil::abs( halfExtents._y ), MathUtil::abs( halfExtents._z ) );
         room._volume      = ( 2.0f * room._halfExtents._x ) * ( 2.0f * room._halfExtents._y ) * ( 2.0f * room._halfExtents._z );
-        _rooms.push_back( room );
-        return static_cast<uint32>( _rooms.size() - 1 );
+        _listRoom.push_back( room );
+        return static_cast<uint32>( _listRoom.size() - 1 );
     }
 
     uint32 AudioRoomGraph::addPortal( uint32 roomA, uint32 roomB, const float3& position, float32 openness )
     {
-        const bool bValidA             = roomA == kOutside || roomA < _rooms.size();
-        const bool bValidB             = roomB == kOutside || roomB < _rooms.size();
+        const bool bValidA             = roomA == kOutside || roomA < _listRoom.size();
+        const bool bValidB             = roomB == kOutside || roomB < _listRoom.size();
         const bool bInvalidPortalRooms = bValidA == false || bValidB == false || roomA == roomB;
         if ( bInvalidPortalRooms )
             return constant::invalid_index::kUint32;
@@ -39,15 +39,15 @@ namespace sw
         portal._roomA    = roomA;
         portal._roomB    = roomB;
         portal._openness = MathUtil::saturate( openness );
-        _portals.push_back( portal );
-        return static_cast<uint32>( _portals.size() - 1 );
+        _listPortal.push_back( portal );
+        return static_cast<uint32>( _listPortal.size() - 1 );
     }
 
     bool AudioRoomGraph::setPortalOpenness( uint32 portalIndex, float32 openness )
     {
-        if ( portalIndex >= _portals.size() )
+        if ( portalIndex >= _listPortal.size() )
             return false;
-        _portals[portalIndex]._openness = MathUtil::saturate( openness );
+        _listPortal[portalIndex]._openness = MathUtil::saturate( openness );
         return true;
     }
 
@@ -58,17 +58,17 @@ namespace sw
 
     void AudioRoomGraph::clear()
     {
-        _rooms.clear();
-        _portals.clear();
+        _listRoom.clear();
+        _listPortal.clear();
     }
 
     uint32 AudioRoomGraph::findRoom( const float3& point ) const
     {
         uint32  found       = kOutside;
         float32 foundVolume = 0.0f;
-        for ( uint32 roomIndex = 0; roomIndex < _rooms.size(); ++roomIndex )
+        for ( uint32 roomIndex = 0; roomIndex < _listRoom.size(); ++roomIndex )
         {
-            const Room&  room     = _rooms[roomIndex];
+            const Room&  room     = _listRoom[roomIndex];
             const float3 offset   = point - room._center;
             const bool   bInside  = MathUtil::abs( offset._x ) <= room._halfExtents._x && MathUtil::abs( offset._y ) <= room._halfExtents._y &&
                                     MathUtil::abs( offset._z ) <= room._halfExtents._z;
@@ -84,17 +84,17 @@ namespace sw
 
     uint32 AudioRoomGraph::toNode( uint32 room ) const
     {
-        return room == kOutside ? static_cast<uint32>( _rooms.size() ) : room;
+        return room == kOutside ? static_cast<uint32>( _listRoom.size() ) : room;
     }
 
     float32 AudioRoomGraph::computeBestTransmittance( uint32 fromNode, uint32 targetNode ) const
     {
-        const size_t nodeCount = _rooms.size() + 1;
-        _transmittances.assign( nodeCount, 0.0f );
-        _visitedList.assign( nodeCount, 0 );
-        _viaPortals.assign( nodeCount, constant::invalid_index::kUint32 );
-        _transmittances[fromNode] = 1.0f;
-        const float32 openFactor  = 1.0f - _openPortalOcclusion;
+        const size_t nodeCount = _listRoom.size() + 1;
+        _listTransmittance.assign( nodeCount, 0.0f );
+        _listVisited.assign( nodeCount, 0 );
+        _listViaPortal.assign( nodeCount, constant::invalid_index::kUint32 );
+        _listTransmittance[fromNode] = 1.0f;
+        const float32 openFactor     = 1.0f - _openPortalOcclusion;
         for ( size_t step = 0; step < nodeCount; ++step )
         {
             // 아직 안 본 노드 가운데 투과율이 가장 큰 것을 확정한다(곱이 줄기만 하므로 최대 곱 길 찾기가 맞다).
@@ -102,37 +102,37 @@ namespace sw
             float32 currentBest = 0.0f;
             for ( uint32 node = 0; node < nodeCount; ++node )
             {
-                if ( _visitedList[node] == 0 && currentBest < _transmittances[node] )
+                if ( _listVisited[node] == 0 && currentBest < _listTransmittance[node] )
                 {
                     current     = node;
-                    currentBest = _transmittances[node];
+                    currentBest = _listTransmittance[node];
                 }
             }
             if ( current == constant::invalid_index::kUint32 || current == targetNode )
                 break;
-            _visitedList[current] = 1;
-            for ( uint32 portalIndex = 0; portalIndex < _portals.size(); ++portalIndex )
+            _listVisited[current] = 1;
+            for ( uint32 portalIndex = 0; portalIndex < _listPortal.size(); ++portalIndex )
             {
-                const Portal& portal = _portals[portalIndex];
+                const Portal& portal = _listPortal[portalIndex];
                 const uint32  nodeA  = toNode( portal._roomA );
                 const uint32  nodeB  = toNode( portal._roomB );
                 if ( nodeA != current && nodeB != current )
                     continue;
                 const uint32  other         = nodeA == current ? nodeB : nodeA;
                 const float32 transmittance = currentBest * portal._openness * openFactor;
-                if ( _transmittances[other] < transmittance )
+                if ( _listTransmittance[other] < transmittance )
                 {
-                    _transmittances[other] = transmittance;
-                    _viaPortals[other]     = portalIndex;
+                    _listTransmittance[other] = transmittance;
+                    _listViaPortal[other]     = portalIndex;
                 }
             }
         }
-        return _transmittances[targetNode];
+        return _listTransmittance[targetNode];
     }
 
     AudioPropagation AudioRoomGraph::computePropagation( const float3& listener, const float3& emitter ) const
     {
-        if ( _rooms.empty() )
+        if ( _listRoom.empty() )
             return AudioPropagation::makeOcclusion( 0.0f );
         const uint32 listenerRoom = findRoom( listener );
         const uint32 emitterRoom  = findRoom( emitter );
@@ -154,12 +154,12 @@ namespace sw
         float32 pathLength    = 0.0f;
         float32 bendRadians   = 0.0f;
         uint32  node          = emitterNode;
-        for ( size_t hop = 0; hop <= _rooms.size() && node != listenerNode; ++hop )
+        for ( size_t hop = 0; hop <= _listRoom.size() && node != listenerNode; ++hop )
         {
-            const uint32 portalIndex = _viaPortals[node];
+            const uint32 portalIndex = _listViaPortal[node];
             if ( portalIndex == constant::invalid_index::kUint32 )
                 return propagation; // 길 기록이 끊겼다 — 길 찾기가 목표에 닿지 않은 경우라 회절을 내지 않는다
-            const Portal& portal  = _portals[portalIndex];
+            const Portal& portal  = _listPortal[portalIndex];
             float3        segment = previous - portal._position; // 문 → 소리 쪽(다음 점)
             const float32 length  = segment.getLength();
             pathLength += length;

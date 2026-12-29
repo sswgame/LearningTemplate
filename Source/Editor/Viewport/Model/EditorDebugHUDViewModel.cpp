@@ -25,7 +25,7 @@ namespace sw::editor
     } // namespace
 
     EditorDebugHUDViewModel::EditorDebugHUDViewModel()
-        : _slots{}
+        : _listSlot{}
         , _registryRevision{ UINT64_MAX }
         , _refreshTimer{}
         , _skippedProfilerSectionCount{ 0 }
@@ -53,19 +53,19 @@ namespace sw::editor
     void EditorDebugHUDViewModel::rebuildSlots()
     {
         // 남는 섹션의 쓰개(줄 문자열 용량)는 그대로 옮긴다.
-        vector<SectionSlot> oldList;
-        oldList.swap( _slots );
+        vector<SectionSlot> listOld;
+        listOld.swap( _listSlot );
         for ( const DebugHUDSectionRegistration* pSection : editor::getSubsystem<DebugHUDRegistrySubsystem>().getSections() )
         {
             SectionSlot slot{ pSection, nullptr };
-            for ( SectionSlot& old : oldList )
+            for ( SectionSlot& old : listOld )
             {
                 if ( old._pRegistration == pSection )
                     slot._pWriter = std::move( old._pWriter );
             }
             if ( slot._pWriter == nullptr )
                 slot._pWriter = make_unique<DebugHUDSectionWriter>( DevSceneIterationAccess::getKey() );
-            _slots.push_back( std::move( slot ) );
+            _listSlot.push_back( std::move( slot ) );
         }
         _registryRevision = editor::getSubsystem<DebugHUDRegistrySubsystem>().getRevision();
     }
@@ -86,7 +86,7 @@ namespace sw::editor
         followSelection();
         const bool bProfilerOn       = editor::getSubsystem<FrameProfilerSubsystem>().isEnabled();
         _skippedProfilerSectionCount = 0;
-        for ( SectionSlot& slot : _slots )
+        for ( SectionSlot& slot : _listSlot )
         {
             slot._pWriter->reset();
             if ( DebugHUDSubsystem::isSectionShown( *slot._pRegistration ) == false )

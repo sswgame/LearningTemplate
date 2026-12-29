@@ -56,7 +56,7 @@ namespace sw
     /** @brief 소포 하나입니다. */
     struct DeliveryParcel
     {
-        vector<InventorySlot> _pieces{};
+        vector<InventorySlot> _listPiece{};
         hashed_string         _origin{};
         hashed_string         _destination{};
         int64                 _feeDue{ 0 }; ///< 착불이면 받는 쪽이 낼 요금, 아니면 0
@@ -91,13 +91,13 @@ namespace sw
         /** @brief 하루를 넘깁니다. 도착 뒤 `_holdDays` 동안 안 받은 소포는 반송합니다(반송은 착불이 없습니다). */
         void advanceDay();
 
-        const vector<DeliveryParcel>& getParcels() const { return _parcels; }
+        const vector<DeliveryParcel>& getParcels() const { return _listParcel; }
         const DeliveryParcel*         findParcel( int32 parcelID ) const;
 
         SW_DECLARE_STATE_IO();
 
     private:
-        vector<DeliveryParcel> _parcels;
+        vector<DeliveryParcel> _listParcel;
         DeliveryRules          _rates;
         int32                  _nextID;
     };

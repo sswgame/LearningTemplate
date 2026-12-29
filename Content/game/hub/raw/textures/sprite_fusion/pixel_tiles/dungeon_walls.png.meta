@@ -1,8 +1,8 @@
 <AssetMeta _guid="0f2f1d4ba6204fe99b640fd1dd1b3fa4" _source="dungeon_walls.png">
-	<_importOverrides>
+	<_listImportOverride>
 		<AssetImportOverride _key="type" _value="&quot;&quot;PixelArt&quot;&quot;" />
-	</_importOverrides>
-	<_outputs>
+	</_listImportOverride>
+	<_listOutput>
 		<AssetImportOutput _name=".dds" _guid="2213a9aa04ad49dc8e636f03e02dd5a4" />
-	</_outputs>
+	</_listOutput>
 </AssetMeta>

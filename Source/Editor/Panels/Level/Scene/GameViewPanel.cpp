@@ -63,13 +63,13 @@ namespace sw::editor
         _model.forwardDetachedPointer( bDetached, ImGui::IsWindowHovered( ImGuiHoveredFlags_RootAndChildWindows ), EditorInputGUI::getPointerState(),
                                        float2{ pMainViewport->Pos.x, pMainViewport->Pos.y } );
         const bool            bForwardKeys = bDetached && ImGui::IsWindowFocused( ImGuiFocusedFlags_RootAndChildWindows );
-        vector<RawInputEvent> events;
+        vector<RawInputEvent> listEvent;
         if ( bForwardKeys )
         {
-            ImGuiKeyForward::appendKeyChanges( events );
-            ImGuiKeyForward::appendTextInput( events );
+            ImGuiKeyForward::appendKeyChanges( listEvent );
+            ImGuiKeyForward::appendTextInput( listEvent );
         }
-        _model.forwardDetachedKeyboard( bForwardKeys, events );
+        _model.forwardDetachedKeyboard( bForwardKeys, listEvent );
     }
 
     void GameViewPanel::onPanelCollapsed()
@@ -110,7 +110,7 @@ namespace sw::editor
             // 에디터에서는 ImGui 가 OS 커서를 쥐어 엔진이 창에 건 커서가 덮이므로, 게임 UI 가 호버한 위젯의 모양(손 · 글 상자 …)을 ImGui 커서로 낸다.
             CursorShape cursorShape{};
             if ( ImGui::IsItemHovered() && GameViewModel::tryGetGameCursorShape( cursorShape ) )
-                ImGui::SetMouseCursor( ImGuiCursorShape::kImGuiCursors[cursorShape] );
+                ImGui::SetMouseCursor( ImGuiCursorShape::kArrImGuiCursor[cursorShape] );
         }
         else
         {

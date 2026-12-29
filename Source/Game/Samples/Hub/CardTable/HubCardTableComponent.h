@@ -47,7 +47,7 @@ namespace sw
 
     /**
      * @brief 자리 하나가 보는 판입니다(서버 → 그 자리, 스키마 결합형). 자기 손패(포커는 홀 카드)만 있고 상대는 장수뿐이다.
-     * @details 게임마다 쓰는 칸이 다르다: 셰딩 카드 게임은 `_topCardID` · `_color`, 맞고는 바닥(`_tableCardIDs`) · 점수(`_myValue`), 포커는 보드(`_tableCardIDs`) · 칩(`_myValue`) · 팟(`_pot`).
+     * @details 게임마다 쓰는 칸이 다르다: 셰딩 카드 게임은 `_topCardID` · `_color`, 맞고는 바닥(`_listTableCardID`) · 점수(`_myValue`), 포커는 보드(`_listTableCardID`) · 칩(`_myValue`) · 팟(`_pot`).
      */
     REFLECT()
     struct HubCardSeatView
@@ -58,11 +58,11 @@ namespace sw
         PROPERTY()
         HubCardGameType _gameType{ HubCardGameType::Shedding };
         PROPERTY( MaxCount = SheddingCardGame::kDeckCardCount )
-        vector<uint16> _handCardIDs{};
+        vector<uint16> _listHandCardID{};
         PROPERTY( MaxCount = SheddingCardGame::kDeckCardCount )
-        vector<uint16> _playableCardIDs{}; ///< 지금 낼 수 있는 패(내 차례가 아니면 비었다)
+        vector<uint16> _listPlayableCardID{}; ///< 지금 낼 수 있는 패(내 차례가 아니면 비었다)
         PROPERTY( MaxCount = SheddingCardGame::kDeckCardCount )
-        vector<uint16> _tableCardIDs{}; ///< 맞고의 바닥 · 포커의 보드
+        vector<uint16> _listTableCardID{}; ///< 맞고의 바닥 · 포커의 보드
         PROPERTY()
         uint16 _topCardID{ 0 }; ///< 셰딩 카드 게임 버린 더미의 맨 위
         PROPERTY( Min = 0, Max = SheddingCardGame::kDeckCardCount )
@@ -177,7 +177,7 @@ namespace sw
         FUNCTION( Watch = "Hub.CardsMyTurn", Tooltip = "1 while it is this client's turn at the card table" )
         int32 getMyTurnValue() const;
         FUNCTION( Watch = "Hub.CardsHand", Tooltip = "Cards in this client's hand as dealt by the server" )
-        int32 getHandCount() const { return static_cast<int32>( _view._handCardIDs.size() ); }
+        int32 getHandCount() const { return static_cast<int32>( _view._listHandCardID.size() ); }
         FUNCTION( Watch = "Hub.CardsOpponentHand", Tooltip = "Number of cards the other seat holds (the cards themselves never reach this client)" )
         int32 getOpponentCardCount() const { return _view._opponentCardCount; }
         FUNCTION( Watch = "Hub.CardsActions", Tooltip = "Actions the server applied at this client's card table" )
@@ -215,7 +215,7 @@ namespace sw
         HubCardTurnPolicy _policy;
         Subscription      _routerSubscription; ///< 라우터에 단 `_server` 또는 `_client` 의 등록(처리기보다 뒤에 선언 — 먼저 풀린다)
         PROPERTY( Transient )
-        vector<TurnRelayEvent> _eventScratchList;
+        vector<TurnRelayEvent> _listEventScratch;
         PROPERTY( Transient )
         HubCardSeatView _view; ///< 클라이언트 — 서버가 마지막으로 보낸 내 자리의 모습
         PROPERTY( Transient )

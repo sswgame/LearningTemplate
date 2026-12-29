@@ -24,13 +24,13 @@ namespace sw
         request._method = HTTPMethod::Post;
         request._url    = _endpoint;
         request._bodyBytes.append( batch._content );
-        request._headers.push_back( HTTPHeader{ "Content-Type", "application/x-ndjson" } );
-        request._headers.push_back( HTTPHeader{ "X-Telemetry-Session", batch._sessionID } );
+        request._listHeader.push_back( HTTPHeader{ "Content-Type", "application/x-ndjson" } );
+        request._listHeader.push_back( HTTPHeader{ "X-Telemetry-Session", batch._sessionID } );
         string eventCount;
         StringUtil::appendNumber( eventCount, batch._eventCount );
-        request._headers.push_back( HTTPHeader{ "X-Telemetry-Events", std::move( eventCount ) } );
+        request._listHeader.push_back( HTTPHeader{ "X-Telemetry-Events", std::move( eventCount ) } );
         if ( _apiKey.empty() == false )
-            request._headers.push_back( HTTPHeader{ "X-Api-Key", string( _apiKey.reveal() ) } ); // 머리는 사라질 때 값을 지운다
+            request._listHeader.push_back( HTTPHeader{ "X-Api-Key", string( _apiKey.reveal() ) } ); // 머리는 사라질 때 값을 지운다
         const HTTPClientResponse response = _pClient->send( request );
         if ( response.isSuccess() )
             return TelemetryUploadResult::Sent;

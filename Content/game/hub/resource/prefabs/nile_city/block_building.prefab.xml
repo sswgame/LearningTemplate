@@ -1,6 +1,6 @@
 <Prefab formatVersion="0" name="NileBlock">
 	<GameObject _schemaVersion="0" _name="NileBlock" _bActive="true">
-		<_components>
+		<_listComponent>
 			<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
 			               _bActive="true"
 			               _localPosition="0,0,0"
@@ -15,6 +15,6 @@
 			               _gpuSpinSeed="0"
 			               _bVisible="false" />
 			<CityBuildingViewComponent _localID="1593519265945852497" _componentName="CityBuildingViewComponent" _bActive="true" _gameMode="0" _buildingIndex="-1" />
-		</_components>
+		</_listComponent>
 	</GameObject>
 </Prefab>

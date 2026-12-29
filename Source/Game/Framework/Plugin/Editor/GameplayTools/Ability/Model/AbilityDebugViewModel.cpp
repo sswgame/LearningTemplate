@@ -43,14 +43,14 @@ namespace sw::editor
         outState._bHasSnapshot = SW_TRUE;
     }
 
-    void AbilityDebugViewModel::gatherCandidates( vector<AbilityDebugCandidate>& outCandidates ) const
+    void AbilityDebugViewModel::gatherCandidates( vector<AbilityDebugCandidate>& outListCandidate ) const
     {
-        outCandidates.clear();
+        outListCandidate.clear();
         GameObjectManager* pObjects = EditorSceneUtil::getActiveObjectManager();
         if ( pObjects == nullptr )
             return;
         const GameObject* pCurrent = _pickedHandle.isValid() ? pObjects->resolveGameObject( _pickedHandle ) : nullptr;
-        pObjects->forEachGameObject( DevSceneIterationAccess::getKey(), [&outCandidates, pCurrent]( GameObject* pObject )
+        pObjects->forEachGameObject( DevSceneIterationAccess::getKey(), [&outListCandidate, pCurrent]( GameObject* pObject )
         {
             if ( pObject == nullptr || pObject->getComponent<AbilitySystemComponent>() == nullptr )
                 return;
@@ -59,7 +59,7 @@ namespace sw::editor
             candidate._handle   = pObject->getHandle();
             candidate._objectID = static_cast<uint32>( pObject->getObjectID() );
             candidate._bCurrent = pObject == pCurrent ? SW_TRUE : SW_FALSE;
-            outCandidates.push_back( std::move( candidate ) );
+            outListCandidate.push_back( std::move( candidate ) );
         } );
     }
 } // namespace sw::editor

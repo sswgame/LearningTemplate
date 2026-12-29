@@ -65,8 +65,8 @@ SW_TEST_CASE_F( BindlessIndexValidationLayerTest, OnlyDeadIndicesFail )
 {
     SW_EXPECT_LOG( "RHI.BindlessIndexDead" );
     test::FakeRHIDevice device;
-    device._liveTextureIndices.push_back( RHIDescriptorIndex{ 3 } );
-    device._liveBufferIndices.push_back( RHIDescriptorIndex{ 7 } );
+    device._listLiveTextureIndex.push_back( RHIDescriptorIndex{ 3 } );
+    device._listLiveBufferIndex.push_back( RHIDescriptorIndex{ 7 } );
 
     DecoratorChain<IBindlessIndexValidator> slot{ _base };
     BindlessIndexValidationLayer*          pLayer       = nullptr;
@@ -184,10 +184,10 @@ SW_TEST_CASE_F( BindlessIndexValidationLayerTest, ConcurrentReportsLogOnce )
     const hashed_string passName{ "ShadowAtlas" };
     const hashed_string field{ "g_ShadowMapIndex" };
     atomic<uint32>      failCount{ 0 };
-    vector<thread> threads;
+    vector<thread> listThread;
     for ( uint32 threadIndex = 0; threadIndex < kThreadCount; ++threadIndex )
     {
-        threads.emplace_back( ThreadTestAccess::getKey(), "TestWorker", [this, &device, &failCount, &passName, &field]()
+        listThread.emplace_back( ThreadTestAccess::getKey(), "TestWorker", [this, &device, &failCount, &passName, &field]()
         {
             for ( uint32 repeat = 0; repeat < 64; ++repeat )
             {
@@ -196,7 +196,7 @@ SW_TEST_CASE_F( BindlessIndexValidationLayerTest, ConcurrentReportsLogOnce )
             }
         } );
     }
-    for ( thread& worker : threads )
+    for ( thread& worker : listThread )
     {
         worker.join();
     }

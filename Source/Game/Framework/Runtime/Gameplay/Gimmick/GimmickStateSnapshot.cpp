@@ -18,7 +18,7 @@ namespace sw
 {
     void GimmickStateSnapshot::collect( const GameObjectManager& manager )
     {
-        _entries.clear();
+        _listEntry.clear();
         NameHashIndex<uint64> ownerIndex; // 같은 키의 다른 이름이면 되돌릴 때 엉뚱한 회로에 적용된다 — 공용 충돌 검사 색인으로 거절한다
         for ( GimmickComponent* pCircuit : manager.getComponentRegistry().getAll<GimmickComponent>() )
         {
@@ -36,10 +36,10 @@ namespace sw
             }
             pCircuit->getCircuit().saveState( entry._state ); // 컴포넌트의 `_state` 사본은 그 컴포넌트가 스텝할 때만 갱신된다 — 회로를 직접 돌린 뒤에도 지금 상태를 싣는다
             entry._checkpoint = pCircuit->getCheckpoint();
-            _entries.push_back( std::move( entry ) );
+            _listEntry.push_back( std::move( entry ) );
         }
         // 등록 순서에 기대지 않는다 — 키 순이라 같은 씬이면 늘 같은 묶음이다.
-        VectorUtil::sort( _entries, Ascending<&GimmickStateEntry::_ownerKey>{} );
+        VectorUtil::sort( _listEntry, Ascending<&GimmickStateEntry::_ownerKey>{} );
     }
 
     uint32 GimmickStateSnapshot::apply( GameObjectManager& manager, uint32* pOutSkippedCount ) const
@@ -50,20 +50,20 @@ namespace sw
             uint64            _ownerKey;
             GimmickComponent* _pCircuit;
         };
-        vector<Live> liveList;
+        vector<Live> listLive;
         for ( GimmickComponent* pCircuit : manager.getComponentRegistry().getAll<GimmickComponent>() )
         {
             const GameObject& owner = pCircuit->getOwner();
             if ( pCircuit->isPendingDestroy() == false )
-                liveList.push_back( Live{ makeOwnerKey( owner.getName() ), pCircuit } );
+                listLive.push_back( Live{ makeOwnerKey( owner.getName() ), pCircuit } );
         }
-        VectorUtil::sort<SortStability::Stable>( liveList, Ascending<&Live::_ownerKey>{} );
+        VectorUtil::sort<SortStability::Stable>( listLive, Ascending<&Live::_ownerKey>{} );
 
         uint32 applied = 0;
         uint32 skipped = 0;
-        for ( const GimmickStateEntry& entry : _entries )
+        for ( const GimmickStateEntry& entry : _listEntry )
         {
-            const Live* const pLive = VectorUtil::findSortedBy<&Live::_ownerKey>( liveList, entry._ownerKey );
+            const Live* const pLive = VectorUtil::findSortedBy<&Live::_ownerKey>( listLive, entry._ownerKey );
             if ( pLive != nullptr && pLive->_pCircuit->restoreState( entry._state, entry._checkpoint ) )
                 ++applied;
             else
@@ -104,6 +104,6 @@ namespace sw
 
     const GimmickStateEntry* GimmickStateSnapshot::findEntry( uint64 ownerKey ) const
     {
-        return VectorUtil::findBy<&GimmickStateEntry::_ownerKey>( _entries, ownerKey );
+        return VectorUtil::findBy<&GimmickStateEntry::_ownerKey>( _listEntry, ownerKey );
     }
 } // namespace sw

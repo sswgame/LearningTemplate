@@ -25,10 +25,10 @@ namespace sw
         /** @brief 케이스 앞의 상태를 찍습니다. */
         void beginCase();
         /**
-         * @brief 케이스가 띄운 태스크가 끝나기를 기다린 뒤(그 로그도 이 케이스의 것이다) 앞과 다른 상태를 @p outLeaks 에 한 줄씩 채웁니다.
+         * @brief 케이스가 띄운 태스크가 끝나기를 기다린 뒤(그 로그도 이 케이스의 것이다) 앞과 다른 상태를 @p outListLeak 에 한 줄씩 채웁니다.
          * @details 흘린 것은 다음 케이스의 기준이 된다 — 다음 케이스가 같은 것으로 또 지지 않는다.
          */
-        void endCase( vector<string>& outLeaks );
+        void endCase( vector<string>& outListLeak );
 
     private:
         /** @brief 늘면 샌 것인 수와, 다르면 샌 것인 해시입니다. */
@@ -48,21 +48,21 @@ namespace sw
 
         [[nodiscard]] Snapshot capture();
         [[nodiscard]] uint64   hashVariables();
-        /** @brief 전역 변수마다의 값 글을 지금 값으로 다시 찍고, 앞과 다른 변수를 @p pOutLeaks 에 채웁니다(nullptr 이면 찍기만). */
-        void refreshVariableTexts( vector<string>* pOutLeaks );
+        /** @brief 전역 변수마다의 값 글을 지금 값으로 다시 찍고, 앞과 다른 변수를 @p pOutListLeak 에 채웁니다(nullptr 이면 찍기만). */
+        void refreshVariableTexts( vector<string>* pOutListLeak );
         /** @brief 변수 목록을 다시 채웁니다. 앞 목록에 있던 이름은 기준 글을 이어 받고, 새 변수만 지금 값이 기준입니다. */
         void collectVariableList();
-        /** @brief 게임 인스턴스 상태가 남은 서브시스템(`Subsystem::findGameInstanceStateName`) 가운데 처음 본 것을 @p outStates 에 채웁니다. */
-        void collectNewStates( vector<string>& outStates );
+        /** @brief 게임 인스턴스 상태가 남은 서브시스템(`Subsystem::findGameInstanceStateName`) 가운데 처음 본 것을 @p outListState 에 채웁니다. */
+        void collectNewStates( vector<string>& outListState );
 
     private:
         Snapshot                    _before;
-        vector<GlobalVariableInfo*> _variables;            ///< `_variableGeneration` 때의 변수 목록
-        vector<string>              _variableNames;        ///< `_variables` 과 같은 차례의 이름(등록이 바뀌면 기준 글을 이름으로 잇는다 — 옛 포인터는 모듈이 내려가면 읽지 못한다)
-        vector<string>              _variableTexts;        ///< `_variables` 과 같은 차례의 값 글(기준)
-        vector<Subsystem*>          _subsystemScratchList; ///< 케이스마다 다시 채운다(용량을 남긴다)
-        vector<string>              _domainScratchList;    ///< 위와 같다
-        vector<string>              _knownStates;          ///< 이미 본 서브시스템 상태(`<이름>: <상태>`)
+        vector<GlobalVariableInfo*> _listVariable;         ///< `_variableGeneration` 때의 변수 목록
+        vector<string>              _listVariableName;     ///< `_listVariable` 과 같은 차례의 이름(등록이 바뀌면 기준 글을 이름으로 잇는다 — 옛 포인터는 모듈이 내려가면 읽지 못한다)
+        vector<string>              _listVariableText;     ///< `_listVariable` 과 같은 차례의 값 글(기준)
+        vector<Subsystem*>          _listSubsystemScratch; ///< 케이스마다 다시 채운다(용량을 남긴다)
+        vector<string>              _listDomainScratch;    ///< 위와 같다
+        vector<string>              _listKnownState;       ///< 이미 본 서브시스템 상태(`<이름>: <상태>`)
         uint64                      _variableGeneration;   ///< 변수 등록 세대 — 바뀌면 목록을 다시 채운다
         uint8                       _bStarted : 1;         ///< 첫 케이스 앞의 상태를 기준으로 잡았다
     };

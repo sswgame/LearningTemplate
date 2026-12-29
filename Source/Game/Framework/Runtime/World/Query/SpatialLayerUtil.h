@@ -37,16 +37,16 @@ namespace sw
 
         /**
          * @brief @p center 에서 평면 거리 @p radius 안일 수 있는 항목의 열쇠를 올린 순서로 담습니다(먼저 비운다). 꺼진 컴포넌트는 빠지고, 삭제 대기는 부르는 쪽이 거른다.
-         * @param outKeys `vector<Component*>` 나 `small_vector<Component*, N>`.
+         * @param outListKey `vector<Component*>` 나 `small_vector<Component*, N>`.
          */
         template <typename KeyList>
-        static void collectNear( const GameObjectManager& manager, const SpatialGridLayerDesc& layer, const float3& center, float32 radius, KeyList& outKeys )
+        static void collectNear( const GameObjectManager& manager, const SpatialGridLayerDesc& layer, const float3& center, float32 radius, KeyList& outListKey )
         {
-            outKeys.clear();
+            outListKey.clear();
             const SceneSpatialGridSubsystem& grid = manager.getSubsystem<SceneSpatialGridSubsystem>();
             if ( grid.isActive( layer ) == false )
                 return; // 오른 항목이 하나도 없던 층이다
-            grid.queryAround( layer, center, radius + kMoveMargin, outKeys );
+            grid.queryAround( layer, center, radius + kMoveMargin, outListKey );
         }
     };
 } // namespace sw

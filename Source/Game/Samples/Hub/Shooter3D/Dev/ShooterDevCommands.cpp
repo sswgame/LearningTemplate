@@ -72,75 +72,75 @@ namespace sw
                 GameObjectManager* const pManager = game::ActiveSceneUtil::findActiveObjectManager();
                 if ( pManager == nullptr )
                     return unexpected( Error{ ErrorType::NotFound, "cheat: no active scene" } );
-                vector<ShooterPlayerComponent*> players;
+                vector<ShooterPlayerComponent*> listPlayer;
                 for ( ShooterPlayerComponent* pPlayer : pManager->getComponentRegistry().getAll<ShooterPlayerComponent>() )
                 {
-                    players.push_back( pPlayer );
+                    listPlayer.push_back( pPlayer );
                 }
                 // 서버에서 아무도 조종하지 않는 씬의 몸은 판을 두는 사람이 아니다.
-                VectorUtil::removeIf( players, [pManager]( const ShooterPlayerComponent* pPlayer )
+                VectorUtil::removeIf( listPlayer, [pManager]( const ShooterPlayerComponent* pPlayer )
                 {
                     const ShooterGameModeComponent* const pGameMode = GameModeComponent::resolve<ShooterGameModeComponent>( *pManager, pPlayer->getGameMode() );
                     return pGameMode != nullptr && pGameMode->getPlayerViews().empty() == false &&
                            VectorUtil::findBy<&ShooterPlayerView::_object>( pGameMode->getPlayerViews(), pPlayer->getOwner().getHandle() ) == nullptr;
                 } );
-                if ( players.empty() )
+                if ( listPlayer.empty() )
                     return unexpected( Error{ ErrorType::NotFound, "cheat: no ShooterPlayerComponent in the active scene" } );
-                return players;
+                return listPlayer;
             }
 
             /** @brief `cheat.ammo` — 탄 보상과 같이 무기마다 탄창 두 개를 예비 탄에 더합니다. */
-            static DevCommandResult runAmmo( const vector<string>& /*arguments*/ )
+            static DevCommandResult runAmmo( const vector<string>& /*listArgument*/ )
             {
                 expected<vector<ShooterPlayerComponent*>> collected = collectPlayers();
                 if ( collected.has_value() == false )
                     return DevCommandFailure::make( collected.error() );
-                const vector<ShooterPlayerComponent*> players = std::move( *collected );
-                for ( ShooterPlayerComponent* pPlayer : players )
+                const vector<ShooterPlayerComponent*> listPlayer = std::move( *collected );
+                for ( ShooterPlayerComponent* pPlayer : listPlayer )
                 {
                     pPlayer->addWaveAmmo();
                 }
-                return DevCommandReply::okFormat( "cheat.ammo refilled %# player(s)", players.size() );
+                return DevCommandReply::okFormat( "cheat.ammo refilled %# player(s)", listPlayer.size() );
             }
 
             /** @brief `cheat.shooter.heal` — 살아 있는 슈터 플레이어의 체력을 가득 채웁니다(쓰러진 플레이어는 `HealthStateMachine` 가 회복을 받지 않는다). */
-            static DevCommandResult runHeal( const vector<string>& /*arguments*/ )
+            static DevCommandResult runHeal( const vector<string>& /*listArgument*/ )
             {
                 expected<vector<ShooterPlayerComponent*>> collected = collectPlayers();
                 if ( collected.has_value() == false )
                     return DevCommandFailure::make( collected.error() );
-                const vector<ShooterPlayerComponent*> players     = std::move( *collected );
+                const vector<ShooterPlayerComponent*> listPlayer  = std::move( *collected );
                 int32                                 healedCount = 0;
-                for ( ShooterPlayerComponent* pPlayer : players )
+                for ( ShooterPlayerComponent* pPlayer : listPlayer )
                 {
                     if ( pPlayer->isAlive() == false )
                         continue;
                     pPlayer->restoreHealth( pPlayer->getMaxHealth() ); // 최대 체력만큼 채우면 가득 찬다(heal 이 최대에서 자른다).
                     ++healedCount;
                 }
-                return DevCommandReply::okFormat( "cheat.shooter.heal healed %# of %# player(s)", healedCount, players.size() );
+                return DevCommandReply::okFormat( "cheat.shooter.heal healed %# of %# player(s)", healedCount, listPlayer.size() );
             }
 
             /**
              * @brief `cheat.shooter.god` — 슈터 플레이어의 피해 면역을 뒤집습니다. 첫 플레이어의 지금 값을 기준으로 모두 같은 값이 됩니다.
              * @details `cheat.god`(어빌리티 시스템 태그)은 `HealthStateMachine` 를 쓰는 슈터 플레이어에 닿지 않아 따로 둔다.
              */
-            static DevCommandResult runGod( const vector<string>& /*arguments*/ )
+            static DevCommandResult runGod( const vector<string>& /*listArgument*/ )
             {
                 expected<vector<ShooterPlayerComponent*>> collected = collectPlayers();
                 if ( collected.has_value() == false )
                     return DevCommandFailure::make( collected.error() );
-                const vector<ShooterPlayerComponent*> players = std::move( *collected );
-                const bool                            bImmune = players.front()->isDamageImmune() == false;
-                for ( ShooterPlayerComponent* pPlayer : players )
+                const vector<ShooterPlayerComponent*> listPlayer = std::move( *collected );
+                const bool                            bImmune    = listPlayer.front()->isDamageImmune() == false;
+                for ( ShooterPlayerComponent* pPlayer : listPlayer )
                 {
                     pPlayer->setDamageImmune( bImmune );
                 }
-                return DevCommandReply::okFormat( "%#%# player(s)", string( bImmune ? "cheat.shooter.god on for " : "cheat.shooter.god off for " ), players.size() );
+                return DevCommandReply::okFormat( "%#%# player(s)", string( bImmune ? "cheat.shooter.god on for " : "cheat.shooter.god off for " ), listPlayer.size() );
             }
 
             /** @brief `cheat.shooter.invade` — 처치 수를 기다리지 않고 난입 저격수를 부릅니다. */
-            static DevCommandResult runInvade( const vector<string>& /*arguments*/ )
+            static DevCommandResult runInvade( const vector<string>& /*listArgument*/ )
             {
                 expected<vector<ShooterPlayerComponent*>> collected = collectPlayers();
                 if ( collected.has_value() == false )
@@ -157,14 +157,14 @@ namespace sw
             }
 
             /** @brief `cheat.shooter.down` — 살아 있는 슈터 플레이어를 바로 쓰러뜨립니다(면역은 끈다). 쓰러짐 뒤 판 다시 열기 · 매치 끝내기를 적을 기다리지 않고 보는 시나리오의 손입니다. */
-            static DevCommandResult runDown( const vector<string>& /*arguments*/ )
+            static DevCommandResult runDown( const vector<string>& /*listArgument*/ )
             {
                 expected<vector<ShooterPlayerComponent*>> collected = collectPlayers();
                 if ( collected.has_value() == false )
                     return DevCommandFailure::make( collected.error() );
-                const vector<ShooterPlayerComponent*> players   = std::move( *collected );
-                int32                                 downCount = 0;
-                for ( ShooterPlayerComponent* pPlayer : players )
+                const vector<ShooterPlayerComponent*> listPlayer = std::move( *collected );
+                int32                                 downCount  = 0;
+                for ( ShooterPlayerComponent* pPlayer : listPlayer )
                 {
                     pPlayer->setDamageImmune( false );
                     pPlayer->takeDamage( pPlayer->getMaxHealth() );
@@ -172,7 +172,7 @@ namespace sw
                 }
                 if ( downCount == 0 )
                     return DevCommandFailure::make( "cheat.shooter.down: no shooter player went down" );
-                return DevCommandReply::okFormat( "cheat.shooter.down downed %# of %# player(s)", downCount, players.size() );
+                return DevCommandReply::okFormat( "cheat.shooter.down downed %# of %# player(s)", downCount, listPlayer.size() );
             }
 
             /** @brief 눈에서 겨눌 곳까지의 방향 @p toTarget 을 시점의 요 · 피치(위가 +)로 돌립니다. */
@@ -182,7 +182,7 @@ namespace sw
             }
 
             /** @brief `cheat.shooter.face` — 가장 가까운 남의 몸 가운데를 바라봅니다(접속한 클라이언트). 두 사람이 서로 쏘는 시나리오의 손입니다. */
-            static DevCommandResult runFace( const vector<string>& /*arguments*/ )
+            static DevCommandResult runFace( const vector<string>& /*listArgument*/ )
             {
                 expected<vector<ShooterPlayerComponent*>> collected = collectPlayers();
                 if ( collected.has_value() == false )
@@ -209,16 +209,16 @@ namespace sw
              * @brief `cheat.shooter.aim <object|enemy> [height]` — 슈터 플레이어를 이름 붙은 오브젝트의 자리(주 씬 컴포넌트, 위로 height m)로, `enemy` 면 가장 가까운 적의 가슴으로 돌립니다.
              * @details 정해진 벽 · 바닥 · 몸을 쏘는 시나리오의 손이다(`shooter_3d_hit_decals`). 겨눌 것이 없으면 그 까닭이 답이고 돌리지 않는다.
              */
-            static DevCommandResult runAim( const vector<string>& arguments )
+            static DevCommandResult runAim( const vector<string>& listArgument )
             {
                 float32    height     = 0.0f;
-                const bool bBadHeight = arguments.size() == 2 && StringUtil::parseFloat( arguments[1], height ) == false;
+                const bool bBadHeight = listArgument.size() == 2 && StringUtil::parseFloat( listArgument[1], height ) == false;
                 if ( bBadHeight )
                     return DevCommandFailure::invalidArguments();
                 expected<vector<ShooterPlayerComponent*>> collected = collectPlayers();
                 if ( collected.has_value() == false )
                     return DevCommandFailure::make( collected.error() );
-                const bool bEnemy = arguments.front() == "enemy";
+                const bool bEnemy = listArgument.front() == "enemy";
                 for ( ShooterPlayerComponent* pPlayer : *collected )
                 {
                     GameObject&                 owner    = pPlayer->getOwner();
@@ -246,7 +246,7 @@ namespace sw
                     }
                     else if ( bEnemy == false )
                     {
-                        const expected<GameObject*> found = AutomationTarget::find( engine::ActiveSceneUtil::findActiveObjectManager(), arguments.front() );
+                        const expected<GameObject*> found = AutomationTarget::find( engine::ActiveSceneUtil::findActiveObjectManager(), listArgument.front() );
                         if ( found.has_value() == false )
                             return DevCommandFailure::make( found.error() );
                         const SceneComponent* pScene = ( *found )->getPrimarySceneComponent();
@@ -254,42 +254,42 @@ namespace sw
                             target = origin.toAbsolute( pScene->getWorldPosition() ) + float3{ 0.0f, height, 0.0f };
                     }
                     if ( target.has_value() == false )
-                        return DevCommandFailure::makeFormat( "cheat.shooter.aim: nothing named '%#' to aim at", arguments.front() );
+                        return DevCommandFailure::makeFormat( "cheat.shooter.aim: nothing named '%#' to aim at", listArgument.front() );
                     aimCameraAlong( *pCamera, *target - eye );
                 }
-                return DevCommandReply::okFormat( "cheat.shooter.aim turned %# player(s) to '%#'", collected->size(), arguments.front() );
+                return DevCommandReply::okFormat( "cheat.shooter.aim turned %# player(s) to '%#'", collected->size(), listArgument.front() );
             }
 
             /** @brief `cheat.shooter.projectile [id]` — 슈터 플레이어의 지금 무기에 탄을 장전합니다. id 를 빼면 그 무기의 기본 탄입니다(무기 · 탄 조합 시나리오). */
-            static DevCommandResult runProjectile( const vector<string>& arguments )
+            static DevCommandResult runProjectile( const vector<string>& listArgument )
             {
                 expected<vector<ShooterPlayerComponent*>> collected = collectPlayers();
                 if ( collected.has_value() == false )
                     return DevCommandFailure::make( collected.error() );
-                const vector<ShooterPlayerComponent*> players      = std::move( *collected );
-                const hashed_string                   projectileID = arguments.empty() ? hashed_string{} : hashed_string( arguments.front() );
+                const vector<ShooterPlayerComponent*> listPlayer   = std::move( *collected );
+                const hashed_string                   projectileID = listArgument.empty() ? hashed_string{} : hashed_string( listArgument.front() );
                 int32                                 loadedCount  = 0;
-                for ( ShooterPlayerComponent* pPlayer : players )
+                for ( ShooterPlayerComponent* pPlayer : listPlayer )
                 {
                     loadedCount += pPlayer->loadProjectile( projectileID ) ? 1 : 0; // 거절한 까닭은 장전이 남겼다
                 }
-                return DevCommandReply::okFormat( "cheat.shooter.projectile loaded '%#' for %# of %# player(s)", projectileID.c_str(), loadedCount, players.size() );
+                return DevCommandReply::okFormat( "cheat.shooter.projectile loaded '%#' for %# of %# player(s)", projectileID.c_str(), loadedCount, listPlayer.size() );
             }
 
             /** @brief `cheat.shooter.attach <id>` — 슈터 플레이어의 지금 무기에 부착물을 붙입니다(부착물 시나리오). */
-            static DevCommandResult runAttach( const vector<string>& arguments )
+            static DevCommandResult runAttach( const vector<string>& listArgument )
             {
                 expected<vector<ShooterPlayerComponent*>> collected = collectPlayers();
                 if ( collected.has_value() == false )
                     return DevCommandFailure::make( collected.error() );
-                const vector<ShooterPlayerComponent*> players       = std::move( *collected );
-                const hashed_string                   attachmentID  = arguments.empty() ? hashed_string{} : hashed_string( arguments.front() );
+                const vector<ShooterPlayerComponent*> listPlayer    = std::move( *collected );
+                const hashed_string                   attachmentID  = listArgument.empty() ? hashed_string{} : hashed_string( listArgument.front() );
                 int32                                 attachedCount = 0;
-                for ( ShooterPlayerComponent* pPlayer : players )
+                for ( ShooterPlayerComponent* pPlayer : listPlayer )
                 {
                     attachedCount += pPlayer->attach( attachmentID ) ? 1 : 0; // 거절한 까닭은 부착이 남겼다
                 }
-                return DevCommandReply::okFormat( "cheat.shooter.attach attached '%#' for %# of %# player(s)", attachmentID.c_str(), attachedCount, players.size() );
+                return DevCommandReply::okFormat( "cheat.shooter.attach attached '%#' for %# of %# player(s)", attachmentID.c_str(), attachedCount, listPlayer.size() );
             }
 
             /** @brief 감시 값 `Shooter.EffectsShowing` 입니다. 지금 보이는 탄착 · 섬광 구와 탄도선 수입니다(수명이 다해 숨은 풀 인스턴스는 빠진다). */

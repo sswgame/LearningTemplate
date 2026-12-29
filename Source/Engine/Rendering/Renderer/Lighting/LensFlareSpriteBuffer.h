@@ -72,18 +72,18 @@ namespace sw
         /**
          * @brief 요청들을 스프라이트로 펼칩니다(빛마다 원소 수만큼, 화면 밖 · 카메라 뒤 · 감쇠 0 인 빛은 뺀다).
          * @param aspect 주 시점의 가로 / 세로 — 크기(화면 높이 비율)를 NDC 로 옮긴다
-         * @param outRanges 같은 텍스처의 구간들 — 절차적 모양이 먼저 한 구간, 그 뒤 Image 원소가 텍스처 경로 차례로 묶인다(구간마다 그리기 하나)
-         * @param inoutImages 임시 목록(호출 사이에 쥐어 용량을 다시 쓴다. 내용은 호출마다 비운다)
+         * @param outListRange 같은 텍스처의 구간들 — 절차적 모양이 먼저 한 구간, 그 뒤 Image 원소가 텍스처 경로 차례로 묶인다(구간마다 그리기 하나)
+         * @param inoutListImage 임시 목록(호출 사이에 쥐어 용량을 다시 쓴다. 내용은 호출마다 비운다)
          */
-        static void computeSprites( const vector<LensFlareRequest>& requests, const float4x4& viewProj, float32 aspect, vector<LensFlareSprite>& outSprites,
-                                    vector<LensFlareDrawRange>& outRanges, vector<LensFlareImageSprite>& inoutImages );
+        static void computeSprites( const vector<LensFlareRequest>& listRequest, const float4x4& viewProj, float32 aspect, vector<LensFlareSprite>& outListSprite,
+                                    vector<LensFlareDrawRange>& outListRange, vector<LensFlareImageSprite>& inoutListImage );
 
         /** @brief 기록 전에 부릅니다 — 스프라이트를 펼쳐 올립니다. 버퍼를 못 만들면 오류를 한 번 남기고 이번 프레임은 그리지 않는다. */
-        void prepare( const RHIUploadPhase& phase, const vector<LensFlareRequest>& requests, const float4x4& viewProj, float32 aspect );
+        void prepare( const RHIUploadPhase& phase, const vector<LensFlareRequest>& listRequest, const float4x4& viewProj, float32 aspect );
         /** @brief 이번 프레임에 그릴 스프라이트 수입니다(0 이면 패스가 그리지 않는다). */
         uint32 getSpriteCount() const { return _spriteCount; }
         /** @brief 이번 프레임의 그리기 구간입니다(`computeSprites` 의 차례). */
-        const vector<LensFlareDrawRange>& getDrawRanges() const { return _ranges; }
+        const vector<LensFlareDrawRange>& getDrawRanges() const { return _listRange; }
         /** @brief 스프라이트 구조 버퍼입니다(패스 버퍼 슬롯 `shaderslot::kPassBuffer` 로 건다). */
         const RHIStructuredBuffer& getBuffer() const { return _buffer; }
         /** @brief 버퍼를 놓습니다. */
@@ -91,9 +91,9 @@ namespace sw
 
     private:
         RHIStructuredBuffer          _buffer;
-        vector<LensFlareSprite>      _spriteScratchList;
-        vector<LensFlareImageSprite> _imageScratchList;
-        vector<LensFlareDrawRange>   _ranges;
+        vector<LensFlareSprite>      _listSpriteScratch;
+        vector<LensFlareImageSprite> _listImageScratch;
+        vector<LensFlareDrawRange>   _listRange;
         uint32                       _spriteCount{ 0 };
     };
 } // namespace sw

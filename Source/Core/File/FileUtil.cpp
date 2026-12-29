@@ -530,10 +530,10 @@ namespace sw
              */
             static size_t removeTree( const HeldFolder& folder )
             {
-                vector<FolderChild> children;
-                (void)PlatformFileSystem::forEachHeldChild( folder, collectChild, &children ); // 못 열면 폴더 지우기가 실패로 알린다 - 이유는 호출한 쪽이 로그
+                vector<FolderChild> listChild;
+                (void)PlatformFileSystem::forEachHeldChild( folder, collectChild, &listChild ); // 못 열면 폴더 지우기가 실패로 알린다 - 이유는 호출한 쪽이 로그
                 size_t removedCount = 0;
-                for ( const FolderChild& entry : children )
+                for ( const FolderChild& entry : listChild )
                 {
                     const bool bRealFolder = entry._status._type == PlatformFileSystem::FileType::Folder && entry._status._bLink == false;
                     HeldFolder child;
@@ -555,12 +555,12 @@ namespace sw
              */
             static bool walkSorted( WalkContext& walk )
             {
-                vector<FolderChild> children;
+                vector<FolderChild> listChild;
                 // 도중에 멈춘 폴더도 모은 데까지 걷는다(부분 목록과 false — 전과 같은 계약이다)
-                const bool bOpened = PlatformFileSystem::forEachChild( walk._folder, collectChild, &children );
-                VectorUtil::sort( children, []( const FolderChild& lhs, const FolderChild& rhs )
+                const bool bOpened = PlatformFileSystem::forEachChild( walk._folder, collectChild, &listChild );
+                VectorUtil::sort( listChild, []( const FolderChild& lhs, const FolderChild& rhs )
                 { return lhs._name < rhs._name; } );
-                for ( const FolderChild& child : children )
+                for ( const FolderChild& child : listChild )
                 {
                     if ( walkChild( &walk, child._name, child._status ) == false )
                         break;
@@ -715,10 +715,10 @@ namespace sw
         return FileUtilInternal::toIOResult( bFlushed && bClosed, "flushToStorage", path.str() );
     }
 
-    expected<void> FileUtil::moveToRecycleBin( const vector<AbsolutePath>& paths )
+    expected<void> FileUtil::moveToRecycleBin( const vector<AbsolutePath>& listPath )
     {
         // 휴지통은 셸 API 가 경로로 옮긴다(핸들 기준 꼴이 없다). 판정은 같은 입구(`FileWriteTarget::open`)를 지나되, 판정 뒤 링크를 바꾸는 경합은 이 입구에만 남는다.
-        for ( const AbsolutePath& path : paths )
+        for ( const AbsolutePath& path : listPath )
         {
             if ( FileUtilInternal::hasEntry( path ) == false )
                 continue;
@@ -726,9 +726,9 @@ namespace sw
             if ( target.has_value() == false )
                 return unexpected( target.error() );
         }
-        const bool bMoved = PlatformFileUtil::moveToRecycleBin( paths );
+        const bool bMoved = PlatformFileUtil::moveToRecycleBin( listPath );
         FileUtilInternal::bumpRemovalEpoch(); // 일부만 옮겼어도 옮긴 항목의 옛 경로는 낡았다
-        for ( const AbsolutePath& path : paths )
+        for ( const AbsolutePath& path : listPath )
         {
             PlatformFileUtil::recordFileWritten( path );
         }
@@ -746,7 +746,7 @@ namespace sw
     }
 
     template <typename PathType>
-    bool FileUtil::collectFilesInto( const DiskPath& folder, const string_view* pFilterExtension, const size_t filterCount, vector<PathType>& outFilePaths, const ScanDepth depth,
+    bool FileUtil::collectFilesInto( const DiskPath& folder, const string_view* pFilterExtension, const size_t filterCount, vector<PathType>& outListFilePath, const ScanDepth depth,
                                      const StopToken& stopToken )
     {
         if ( isFolder( folder ) == false )
@@ -761,13 +761,13 @@ namespace sw
             }
             return filterCount == 0;
         };
-        const bool bWalked  = forEachFolderEntry( folder, depth, [&outFilePaths, &isWanted, stopToken]( const FolderEntry& entry )
+        const bool bWalked  = forEachFolderEntry( folder, depth, [&outListFilePath, &isWanted, stopToken]( const FolderEntry& entry )
         {
             if ( stopToken.isStopRequested() )
                 return false;
             if ( entry._bFolder || isWanted( entry._path ) == false )
                 return true;
-            outFilePaths.push_back( PathType{ string( entry._path ) } ); // 절대 폴더 아래의 `/` 구분 항목이라 다시 검사하지 않는다
+            outListFilePath.push_back( PathType{ string( entry._path ) } ); // 절대 폴더 아래의 `/` 구분 항목이라 다시 검사하지 않는다
             return true;
         } );
         const bool bStopped = stopToken.isStopRequested();
@@ -777,15 +777,15 @@ namespace sw
     }
 
     template <typename PathType>
-    bool FileUtil::collectFoldersInto( const DiskPath& folder, vector<PathType>& outFolders, const ScanDepth depth )
+    bool FileUtil::collectFoldersInto( const DiskPath& folder, vector<PathType>& outListFolder, const ScanDepth depth )
     {
         if ( isFolder( folder ) == false )
             return false;
 
-        const bool bWalked = forEachFolderEntry( folder, depth, [&outFolders]( const FolderEntry& entry )
+        const bool bWalked = forEachFolderEntry( folder, depth, [&outListFolder]( const FolderEntry& entry )
         {
             if ( entry._bFolder )
-                outFolders.push_back( PathType{ string( entry._path ) } );
+                outListFolder.push_back( PathType{ string( entry._path ) } );
             return true;
         } );
         if ( bWalked == false )
@@ -793,36 +793,36 @@ namespace sw
         return bWalked;
     }
 
-    bool FileUtil::collectFiles( const AbsolutePath& folder, string_view filterExtension, vector<AbsolutePath>& outFilePaths, const ScanDepth depth, const StopToken& stopToken )
+    bool FileUtil::collectFiles( const AbsolutePath& folder, string_view filterExtension, vector<AbsolutePath>& outListFilePath, const ScanDepth depth, const StopToken& stopToken )
     {
-        return collectFilesInto( folder, &filterExtension, filterExtension.empty() ? 0u : 1u, outFilePaths, depth, stopToken );
+        return collectFilesInto( folder, &filterExtension, filterExtension.empty() ? 0u : 1u, outListFilePath, depth, stopToken );
     }
 
-    bool FileUtil::collectFiles( const DiskPath& folder, string_view filterExtension, vector<DiskPath>& outFilePaths, const ScanDepth depth, const StopToken& stopToken )
+    bool FileUtil::collectFiles( const DiskPath& folder, string_view filterExtension, vector<DiskPath>& outListFilePath, const ScanDepth depth, const StopToken& stopToken )
     {
-        return collectFilesInto( folder, &filterExtension, filterExtension.empty() ? 0u : 1u, outFilePaths, depth, stopToken );
+        return collectFilesInto( folder, &filterExtension, filterExtension.empty() ? 0u : 1u, outListFilePath, depth, stopToken );
     }
 
-    bool FileUtil::collectFiles( const AbsolutePath& folder, const string_view* pFilterExtension, const size_t filterCount, vector<AbsolutePath>& outFilePaths, const ScanDepth depth,
+    bool FileUtil::collectFiles( const AbsolutePath& folder, const string_view* pFilterExtension, const size_t filterCount, vector<AbsolutePath>& outListFilePath, const ScanDepth depth,
                                  const StopToken& stopToken )
     {
-        return collectFilesInto( folder, pFilterExtension, filterCount, outFilePaths, depth, stopToken );
+        return collectFilesInto( folder, pFilterExtension, filterCount, outListFilePath, depth, stopToken );
     }
 
-    bool FileUtil::collectFiles( const DiskPath& folder, const string_view* pFilterExtension, const size_t filterCount, vector<DiskPath>& outFilePaths, const ScanDepth depth,
+    bool FileUtil::collectFiles( const DiskPath& folder, const string_view* pFilterExtension, const size_t filterCount, vector<DiskPath>& outListFilePath, const ScanDepth depth,
                                  const StopToken& stopToken )
     {
-        return collectFilesInto( folder, pFilterExtension, filterCount, outFilePaths, depth, stopToken );
+        return collectFilesInto( folder, pFilterExtension, filterCount, outListFilePath, depth, stopToken );
     }
 
-    bool FileUtil::collectFolders( const AbsolutePath& folder, vector<AbsolutePath>& outFolders, const ScanDepth depth )
+    bool FileUtil::collectFolders( const AbsolutePath& folder, vector<AbsolutePath>& outListFolder, const ScanDepth depth )
     {
-        return collectFoldersInto( folder, outFolders, depth );
+        return collectFoldersInto( folder, outListFolder, depth );
     }
 
-    bool FileUtil::collectFolders( const DiskPath& folder, vector<DiskPath>& outFolders, const ScanDepth depth )
+    bool FileUtil::collectFolders( const DiskPath& folder, vector<DiskPath>& outListFolder, const ScanDepth depth )
     {
-        return collectFoldersInto( folder, outFolders, depth );
+        return collectFoldersInto( folder, outListFolder, depth );
     }
 
     bool FileUtil::tryMakeRelativePath( const DiskPath& rootDir, const DiskPath& path, string& outResult )
@@ -835,12 +835,12 @@ namespace sw
         string absolutePath;
         if ( PlatformFileSystem::tryMakeAbsolute( rootDir.str(), absoluteRoot ) == false || PlatformFileSystem::tryMakeAbsolute( path.str(), absolutePath ) == false )
             return false;
-        const vector<string_view> roots = StringUtil::split( absoluteRoot, "/", StringUtil::kSplitDropEmpty );
-        const vector<string_view> paths = StringUtil::split( absolutePath, "/", StringUtil::kSplitDropEmpty );
+        const vector<string_view> listRoot = StringUtil::split( absoluteRoot, "/", StringUtil::kSplitDropEmpty );
+        const vector<string_view> listPath = StringUtil::split( absolutePath, "/", StringUtil::kSplitDropEmpty );
 
-        const size_t shorterCount = MathUtil::min( roots.size(), paths.size() );
+        const size_t shorterCount = MathUtil::min( listRoot.size(), listPath.size() );
         size_t       commonCount  = 0;
-        while ( commonCount < shorterCount && PathUtil::isSameDiskPath( roots[commonCount], paths[commonCount] ) )
+        while ( commonCount < shorterCount && PathUtil::isSameDiskPath( listRoot[commonCount], listPath[commonCount] ) )
         {
             ++commonCount;
         }
@@ -848,17 +848,17 @@ namespace sw
             return false; // 드라이브 · 서버가 다르면 상대 경로가 없다
 
         outResult.clear();
-        for ( size_t index = commonCount; index < roots.size(); ++index )
+        for ( size_t index = commonCount; index < listRoot.size(); ++index )
         {
             if ( outResult.empty() == false )
                 outResult.push_back( '/' );
             outResult.append( ".." );
         }
-        for ( size_t index = commonCount; index < paths.size(); ++index )
+        for ( size_t index = commonCount; index < listPath.size(); ++index )
         {
             if ( outResult.empty() == false )
                 outResult.push_back( '/' );
-            outResult.append( paths[index].data(), paths[index].size() );
+            outResult.append( listPath[index].data(), listPath[index].size() );
         }
         if ( outResult.empty() )
             outResult = ".";
@@ -885,14 +885,14 @@ namespace sw
 
     optional<AbsolutePath> FileUtil::resolveRealPath( const AbsolutePath& path )
     {
-        vector<string> missingList; // 디스크에 없는 마디, 끝에서부터
+        vector<string> listMissing; // 디스크에 없는 마디, 끝에서부터
         AbsolutePath   existing = path;
         while ( existing.empty() == false )
         {
             optional<AbsolutePath> realPath = makeCanonicalPath( existing );
             if ( realPath.has_value() )
             {
-                for ( auto iter = missingList.rbegin(); iter != missingList.rend(); ++iter )
+                for ( auto iter = listMissing.rbegin(); iter != listMissing.rend(); ++iter )
                 {
                     realPath = realPath->join( *iter );
                 }
@@ -902,7 +902,7 @@ namespace sw
             PlatformFileSystem::FileStatus status{};
             if ( PlatformFileSystem::queryStatus( existing.str(), status ) || status._bLink )
                 return nullopt;
-            missingList.emplace_back( PathUtil::getFileNamePart( existing.str() ) );
+            listMissing.emplace_back( PathUtil::getFileNamePart( existing.str() ) );
             existing = existing.getParent();
         }
         return nullopt;
@@ -1034,10 +1034,10 @@ namespace sw
 
     AbsolutePath FileUtil::findLatestReservedFolder( const AbsolutePath& root )
     {
-        vector<AbsolutePath> folders;
-        if ( collectFolders( root, folders, ScanDepth::TopOnly ) == false || folders.empty() )
+        vector<AbsolutePath> listFolder;
+        if ( collectFolders( root, listFolder, ScanDepth::TopOnly ) == false || listFolder.empty() )
             return {};
-        return *std::max_element( folders.begin(), folders.end(), []( const AbsolutePath& left, const AbsolutePath& right )
+        return *std::max_element( listFolder.begin(), listFolder.end(), []( const AbsolutePath& left, const AbsolutePath& right )
         { return isReservedNameBefore( PathUtil::getFileNamePart( left.str() ), PathUtil::getFileNamePart( right.str() ) ); } );
     }
 

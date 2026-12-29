@@ -30,7 +30,7 @@ namespace sw
         static size_t getOverflowStorageCount( const TQueue& queue )
         {
             ScopedLock<mutex> lock{ queue._overflow._overflowMutex };
-            return queue._overflow._overflows.size();
+            return queue._overflow._listOverflow.size();
         }
     };
 
@@ -83,14 +83,14 @@ SW_TEST_CASE( ConcurrentQueueTest, OverflowConcurrentProducersAndConsumersLoseNo
     constexpr uint32                  kProducerCount = 4;
     constexpr uint32                  kPerProducer   = 5000;
     constexpr uint32                  kTotal         = kProducerCount * kPerProducer;
-    sw::vector<sw::atomic<uint32>>    seenList( kTotal );
+    sw::vector<sw::atomic<uint32>>    listSeen( kTotal );
     sw::atomic<uint32>                takenCount{ 0 };
-    sw::atomic<uint32>* const         pSeen = seenList.data(); // 스레드 전에 한 번 — vector 의 non-const 접근은 경쟁 감지에서 쓰기로 센다(원소는 atomic 이다)
+    sw::atomic<uint32>* const         pSeen = listSeen.data(); // 스레드 전에 한 번 — vector 의 non-const 접근은 경쟁 감지에서 쓰기로 센다(원소는 atomic 이다)
 
-    sw::vector<sw::thread> threads;
+    sw::vector<sw::thread> listThread;
     for ( uint32 producer = 0; producer < kProducerCount; ++producer )
     {
-        threads.emplace_back( sw::ThreadTestAccess::getKey(), "TestWorker", [&queue, producer]()
+        listThread.emplace_back( sw::ThreadTestAccess::getKey(), "TestWorker", [&queue, producer]()
         {
             for ( uint32 index = 0; index < kPerProducer; ++index )
             {
@@ -100,7 +100,7 @@ SW_TEST_CASE( ConcurrentQueueTest, OverflowConcurrentProducersAndConsumersLoseNo
     }
     for ( uint32 consumer = 0; consumer < 2; ++consumer )
     {
-        threads.emplace_back( sw::ThreadTestAccess::getKey(), "TestWorker", [&queue, pSeen, &takenCount]()
+        listThread.emplace_back( sw::ThreadTestAccess::getKey(), "TestWorker", [&queue, pSeen, &takenCount]()
         {
             uint32 item = 0;
             while ( takenCount.load( std::memory_order_acquire ) < kTotal )
@@ -117,7 +117,7 @@ SW_TEST_CASE( ConcurrentQueueTest, OverflowConcurrentProducersAndConsumersLoseNo
             }
         } );
     }
-    for ( sw::thread& worker : threads )
+    for ( sw::thread& worker : listThread )
     {
         worker.join();
     }
@@ -125,7 +125,7 @@ SW_TEST_CASE( ConcurrentQueueTest, OverflowConcurrentProducersAndConsumersLoseNo
     uint32 wrongCount = 0;
     for ( uint32 index = 0; index < kTotal; ++index )
     {
-        if ( seenList[index].load() != 1u )
+        if ( listSeen[index].load() != 1u )
             ++wrongCount;
     }
     SW_EXPECT_EQUAL( 0u, wrongCount );

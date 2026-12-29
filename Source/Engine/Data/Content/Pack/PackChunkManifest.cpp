@@ -29,14 +29,14 @@ namespace sw
             {
                 outPack._fileName  = reader.readString();
                 outPack._sizeBytes = reader.readUint64();
-                (void)reader.readBytes( outPack._sha256._byteArray, kPackDigestSize );      // 모자라면 읽기에 실패가 남고 끝 검사가 본다
-                (void)reader.readBytes( outPack._indexSHA256._byteArray, kPackDigestSize ); // 같다
+                (void)reader.readBytes( outPack._sha256._arrByte, kPackDigestSize );      // 모자라면 읽기에 실패가 남고 끝 검사가 본다
+                (void)reader.readBytes( outPack._indexSHA256._arrByte, kPackDigestSize ); // 같다
             }
 
             /** @brief 읽은 청크 @p files 가 쓸 수 있는 꼴인지 봅니다. 팩 이름이 폴더를 벗어나거나 이름 · 팩이 없으면 이유를 남기고 false 입니다. */
             [[nodiscard]] static bool validateChunk( const PackChunkFiles& files, string_view sourceLabel )
             {
-                for ( const PackChunkPackFile& pack : files._packs )
+                for ( const PackChunkPackFile& pack : files._listPack )
                 {
                     if ( PathUtil::isPlainFileName( pack._fileName ) == false ) // 팩은 목록과 같은 폴더의 파일이다
                     {
@@ -44,7 +44,7 @@ namespace sw
                         return false;
                     }
                 }
-                if ( files._name.empty() || files._packs.empty() )
+                if ( files._name.empty() || files._listPack.empty() )
                 {
                     SW_LOG_ERROR_ID( "PackChunkManifest.EmptyChunk", "Pack chunk manifest %#: a chunk needs a name and at least one pack ('%#')", sourceLabel, files._name );
                     return false;
@@ -52,13 +52,13 @@ namespace sw
                 return true;
             }
 
-            /** @brief @p rightSet 의 원소 가운데 열쇠 @p pKey 가 @p leftSet 에도 있는 첫 원소의 열쇠입니다. 없으면 nullptr 입니다. */
+            /** @brief @p uniqueRight 의 원소 가운데 열쇠 @p pKey 가 @p uniqueLeft 에도 있는 첫 원소의 열쇠입니다. 없으면 nullptr 입니다. */
             template <typename TSet, typename T>
-            [[nodiscard]] static const string* findSharedKey( const TSet& leftSet, const TSet& rightSet, string T::* pKey )
+            [[nodiscard]] static const string* findSharedKey( const TSet& uniqueLeft, const TSet& uniqueRight, string T::* pKey )
             {
-                for ( const T& element : rightSet )
+                for ( const T& element : uniqueRight )
                 {
-                    if ( leftSet.count( string_view{ element.*pKey } ) != 0 )
+                    if ( uniqueLeft.count( string_view{ element.*pKey } ) != 0 )
                         return &( element.*pKey );
                 }
                 return nullptr;
@@ -78,25 +78,25 @@ namespace sw
         outBytes.clear();
         kFormat.write( outBytes );
         ByteWriter writer{ outBytes };
-        writer.writeUint32( static_cast<uint32>( _chunkSet.size() ) );
-        for ( const PackChunkFiles& files : _chunkSet )
+        writer.writeUint32( static_cast<uint32>( _uniqueChunk.size() ) );
+        for ( const PackChunkFiles& files : _uniqueChunk )
         {
             writer.writeString( files._name );
-            writer.writeUint32( static_cast<uint32>( files._packs.size() ) );
-            for ( const PackChunkPackFile& pack : files._packs )
+            writer.writeUint32( static_cast<uint32>( files._listPack.size() ) );
+            for ( const PackChunkPackFile& pack : files._listPack )
             {
                 writer.writeString( pack._fileName );
                 writer.writeUint64( pack._sizeBytes );
-                writer.writeBytes( pack._sha256._byteArray, kPackDigestSize );
-                writer.writeBytes( pack._indexSHA256._byteArray, kPackDigestSize );
+                writer.writeBytes( pack._sha256._arrByte, kPackDigestSize );
+                writer.writeBytes( pack._indexSHA256._arrByte, kPackDigestSize );
             }
         }
-        writer.writeUint32( static_cast<uint32>( _sceneSet.size() ) );
-        for ( const PackSceneEntry& entry : _sceneSet )
+        writer.writeUint32( static_cast<uint32>( _uniqueScene.size() ) );
+        for ( const PackSceneEntry& entry : _uniqueScene )
         {
             writer.writeString( entry._sceneID );
-            writer.writeUint32( static_cast<uint32>( entry._chunks.size() ) );
-            for ( const string& chunkName : entry._chunks )
+            writer.writeUint32( static_cast<uint32>( entry._listChunk.size() ) );
+            for ( const string& chunkName : entry._listChunk )
             {
                 writer.writeString( chunkName );
             }
@@ -116,7 +116,7 @@ namespace sw
         {
             PackChunkFiles files;
             files._name           = reader.readString();
-            const bool bPacksRead = reader.readCountedList( files._packs, Internal::kPackMinBytes, [&reader]( PackChunkPackFile& pack )
+            const bool bPacksRead = reader.readCountedList( files._listPack, Internal::kPackMinBytes, [&reader]( PackChunkPackFile& pack )
             { Internal::readPack( reader, pack ); } );
             if ( bPacksRead == false )
                 break;
@@ -131,7 +131,7 @@ namespace sw
             // 씬의 청크는 다른 도메인의 청크일 수 있다. 합친 뒤 씬을 열 때 본다(`appendScenePackFiles`).
             PackSceneEntry entry;
             entry._sceneID             = reader.readString();
-            const bool bChunkNamesRead = reader.readCountedList( entry._chunks, Internal::kStringMinBytes, [&reader]( string& chunkName )
+            const bool bChunkNamesRead = reader.readCountedList( entry._listChunk, Internal::kStringMinBytes, [&reader]( string& chunkName )
             { chunkName = reader.readString(); } );
             if ( bChunkNamesRead == false )
                 break;
@@ -147,7 +147,7 @@ namespace sw
     bool PackChunkManifest::addChunk( PackChunkFiles files, string_view sourceName )
     {
         // 겹치면 넣지 않고 있던 원소를 가리킨다. 로그는 그 원소의 이름을 적는다(넘긴 값은 옮겨졌을 수 있다).
-        const auto inserted = _chunkSet.insert( std::move( files ) );
+        const auto inserted = _uniqueChunk.insert( std::move( files ) );
         if ( inserted.second == false )
         {
             SW_LOG_ERROR_ID( "PackChunkManifest.DuplicateChunk", "Pack chunk manifest %# lists chunk '%#' twice", sourceName, inserted.first->_name );
@@ -159,7 +159,7 @@ namespace sw
     bool PackChunkManifest::addScene( PackSceneEntry entry, string_view sourceName )
     {
         entry._sceneID      = PathUtil::normalizePath( entry._sceneID ).str();
-        const auto inserted = _sceneSet.insert( std::move( entry ) );
+        const auto inserted = _uniqueScene.insert( std::move( entry ) );
         if ( inserted.second == false )
         {
             SW_LOG_ERROR_ID( "PackChunkManifest.DuplicateScene", "Pack chunk manifest %# lists scene '%#' twice", sourceName, inserted.first->_sceneID );
@@ -172,18 +172,18 @@ namespace sw
     {
         // 겹침을 모두 본 뒤에 넣는다. 하나라도 겹치면 이 목록은 그대로다.
         using Internal = PackChunkManifestInternal;
-        if ( const string* pDuplicate = Internal::findSharedKey( _chunkSet, other._chunkSet, &PackChunkFiles::_name ) )
+        if ( const string* pDuplicate = Internal::findSharedKey( _uniqueChunk, other._uniqueChunk, &PackChunkFiles::_name ) )
         {
             SW_LOG_ERROR_ID( "PackChunkManifest.DuplicateChunk", "Pack chunk manifest %# lists chunk '%#' that the manifest of another mounted pack also lists", sourceName, *pDuplicate );
             return false;
         }
-        if ( const string* pDuplicate = Internal::findSharedKey( _sceneSet, other._sceneSet, &PackSceneEntry::_sceneID ) )
+        if ( const string* pDuplicate = Internal::findSharedKey( _uniqueScene, other._uniqueScene, &PackSceneEntry::_sceneID ) )
         {
             SW_LOG_ERROR_ID( "PackChunkManifest.DuplicateScene", "Pack chunk manifest %# lists scene '%#' that the manifest of another mounted pack also lists", sourceName, *pDuplicate );
             return false;
         }
-        _chunkSet.insert( other._chunkSet.begin(), other._chunkSet.end() );
-        _sceneSet.insert( other._sceneSet.begin(), other._sceneSet.end() );
+        _uniqueChunk.insert( other._uniqueChunk.begin(), other._uniqueChunk.end() );
+        _uniqueScene.insert( other._uniqueScene.begin(), other._uniqueScene.end() );
         return true;
     }
 
@@ -207,9 +207,9 @@ namespace sw
     const PackChunkPackFile* PackChunkManifest::findPackFile( string_view packFileName ) const
     {
         // 팩 파일 이름으로 찾는다. 청크마다 팩 몇 개뿐이고 기동 때 팩 하나에, 청크를 마운트할 때 팩 하나에 한 번 묻는다.
-        for ( const PackChunkFiles& files : _chunkSet )
+        for ( const PackChunkFiles& files : _uniqueChunk )
         {
-            for ( const PackChunkPackFile& pack : files._packs )
+            for ( const PackChunkPackFile& pack : files._listPack )
             {
                 if ( StringUtil::equals( pack._fileName, packFileName, TextCase::IgnoreCase ) )
                     return &pack;
@@ -218,21 +218,21 @@ namespace sw
         return nullptr;
     }
 
-    bool PackChunkManifest::appendScenePackFiles( string_view sceneID, vector<PackChunkPackFile>& outPacks ) const
+    bool PackChunkManifest::appendScenePackFiles( string_view sceneID, vector<PackChunkPackFile>& outListPack ) const
     {
         const string normalized = PathUtil::normalizePath( sceneID ).str();
-        const auto   sceneIter  = _sceneSet.find( string_view{ normalized } );
-        if ( sceneIter == _sceneSet.end() )
+        const auto   sceneIter  = _uniqueScene.find( string_view{ normalized } );
+        if ( sceneIter == _uniqueScene.end() )
             return true;
-        for ( const string& chunkName : sceneIter->_chunks )
+        for ( const string& chunkName : sceneIter->_listChunk )
         {
-            const auto chunkIter = _chunkSet.find( string_view{ chunkName } );
-            if ( chunkIter == _chunkSet.end() )
+            const auto chunkIter = _uniqueChunk.find( string_view{ chunkName } );
+            if ( chunkIter == _uniqueChunk.end() )
             {
                 SW_LOG_ERROR_ID( "PackChunkManifest.UnknownChunk", "Scene '%#' needs pack chunk '%#' that no chunk manifest in the pack folder lists - cook its domain again", normalized, chunkName );
                 return false;
             }
-            outPacks.insert( outPacks.end(), chunkIter->_packs.begin(), chunkIter->_packs.end() );
+            outListPack.insert( outListPack.end(), chunkIter->_listPack.begin(), chunkIter->_listPack.end() );
         }
         return true;
     }

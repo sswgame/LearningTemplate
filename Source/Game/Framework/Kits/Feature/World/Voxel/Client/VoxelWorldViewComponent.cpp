@@ -91,7 +91,7 @@ namespace sw
         PROPERTY( Transient )
         SimulationViewSync<uint32> _cartViews; ///< 칸 0 이 수레다
         PROPERTY( Transient )
-        vector<const VoxelChunk*> _residentChunks; ///< 이번 프레임 그릴 범위의 올라온 청크(없으면 nullptr, 칸은 z 행 × 한 변 + x). 다시 메싱 차례가 월드를 다시 찾지 않는다(용량 재사용)
+        vector<const VoxelChunk*> _listResidentChunk; ///< 이번 프레임 그릴 범위의 올라온 청크(없으면 nullptr, 칸은 z 행 × 한 변 + x). 다시 메싱 차례가 월드를 다시 찾지 않는다(용량 재사용)
         PROPERTY( Transient )
         int32 _pendingMeshCount; ///< 마지막 걸음에 아직 새 메시를 얻지 못한 청크 수
         PROPERTY( Transient )
@@ -106,7 +106,7 @@ namespace sw
         , _chunkViews{}
         , _mobViews{}
         , _cartViews{}
-        , _residentChunks{}
+        , _listResidentChunk{}
         , _pendingMeshCount{ 0 }
         , _atlasGate{}
         , _bPrefabInvalid{ SW_FALSE }
@@ -135,7 +135,7 @@ namespace sw
         // 보일 id 는 번호를 지은 청크 수 X 다(1 이상이라 "없음" 과 다르다). 월드를 다른 너비로 다시 열면 같은 번호가 다른 청크라 다시 세운다.
         const int32 chunkCountX = world.getChunkCountX();
         const int32 side        = radius * 2 + 1;
-        _residentChunks.clear();
+        _listResidentChunk.clear();
         _pendingMeshCount = 0;
         _chunkViews.beginCollect();
         for ( int32 chunkZ = centerZ - radius; chunkZ <= centerZ + radius; ++chunkZ )
@@ -143,7 +143,7 @@ namespace sw
             for ( int32 chunkX = centerX - radius; chunkX <= centerX + radius; ++chunkX )
             {
                 const VoxelChunk* const pChunk = world.findChunk( chunkX, chunkZ );
-                _residentChunks.push_back( pChunk );
+                _listResidentChunk.push_back( pChunk );
                 if ( pChunk == nullptr )
                     continue;
                 _chunkViews.show( computeChunkIndex( world, chunkX, chunkZ ), chunkCountX );
@@ -162,16 +162,16 @@ namespace sw
             return;
 
         // 몸에서 가까운 청크부터 본다 — 블록을 부순 곳이 먼저 다시 메싱된다. 처음 짓는 청크는 한도에 들지 않는다.
-        const vector<SimulationViewSync<int32>::Slot>& slots        = _chunkViews.getSlots();
+        const vector<SimulationViewSync<int32>::Slot>& listSlot     = _chunkViews.getSlots();
         int32                                          rebuiltCount = 0;
         for ( int32 ring = 0; ring <= radius; ++ring )
         {
             VoxelWorld::forEachRingChunk( centerX, centerZ, ring, [&]( int32 chunkX, int32 chunkZ )
             {
-                const VoxelChunk* const pChunk = _residentChunks[MathUtil::multiplySize( chunkZ - ( centerZ - radius ), side ) + static_cast<size_t>( chunkX - ( centerX - radius ) )]; // 위 수집과 같은 칸 순서
+                const VoxelChunk* const pChunk = _listResidentChunk[MathUtil::multiplySize( chunkZ - ( centerZ - radius ), side ) + static_cast<size_t>( chunkX - ( centerX - radius ) )]; // 위 수집과 같은 칸 순서
                 if ( pChunk == nullptr )
                     return true;
-                VoxelChunkComponent* const pViewChunk = findChunk( manager, slots[computeChunkIndex( world, chunkX, chunkZ )]._object ); // 올라온 청크는 위에서 보였다
+                VoxelChunkComponent* const pViewChunk = findChunk( manager, listSlot[computeChunkIndex( world, chunkX, chunkZ )]._object ); // 올라온 청크는 위에서 보였다
                 if ( pViewChunk == nullptr )
                     return true;
                 const optional<uint32>& requested   = pViewChunk->findRequestedRevision();
@@ -213,11 +213,11 @@ namespace sw
     void VoxelWorldViewComponent::updateMobViews( GameObjectManager& manager, const VoxelGameModeComponent& director )
     {
         const VoxelMobManager&  mobs    = director.getMobs();
-        const vector<VoxelMob>& mobList = mobs.getMobs();
+        const vector<VoxelMob>& listMob = mobs.getMobs();
         _mobViews.beginCollect();
-        for ( size_t index = 0; index < mobList.size(); ++index )
+        for ( size_t index = 0; index < listMob.size(); ++index )
         {
-            _mobViews.show( index, mobList[index]._spawnID );
+            _mobViews.show( index, listMob[index]._spawnID );
         }
         _mobViews.endCollect();
         _mobViews.flush( manager, [this, &manager]( size_t, uint32 )
@@ -227,9 +227,9 @@ namespace sw
         } );
         const VoxelBodySettings& body = mobs.getRules()._body;
         const float3             scale{ body._halfWidth * 2.0f, body._height, body._halfWidth * 2.0f };
-        for ( size_t index = 0; index < mobList.size(); ++index )
+        for ( size_t index = 0; index < listMob.size(); ++index )
         {
-            const float3 center = mobList[index]._body.getPosition() + float3{ 0.0f, body._height * 0.5f, 0.0f };
+            const float3 center = listMob[index]._body.getPosition() + float3{ 0.0f, body._height * 0.5f, 0.0f };
             placeRoot( manager, _mobViews.getSlots()[index]._object, AbsolutePosition{ center }, scale );
         }
     }

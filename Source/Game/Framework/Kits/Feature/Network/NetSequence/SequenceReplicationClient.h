@@ -59,7 +59,7 @@ namespace sw
         };
 
     private:
-        vector<Play>       _plays;
+        vector<Play>       _listPlay;
         NetMessageWriter   _writer;
         INetPeers*         _pHost;
         GameObjectManager* _pManager;

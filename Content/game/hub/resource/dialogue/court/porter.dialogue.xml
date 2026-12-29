@@ -3,18 +3,18 @@
 	문지기는 농담을 좋아하고 칭찬은 받아 주며, 자랑과 을러대기는 싫어한다. 호감이 8 이 되면 장부의 내용을 말한다.
 -->
 <DialogueGraphAsset>
-	<_speakers>
+	<_listSpeaker>
 		<DialogueSpeaker _id="1" _name="Porter" />
-	</_speakers>
-	<_nodes>
+	</_listSpeaker>
+	<_listNode>
 		<DialogueAssetNode _id="1" _type="Start" _position="40,200" />
 		<DialogueAssetNode _id="2" _type="Choice" _speaker="1" _text="Nobody reads the gate ledger. What do you want?" _position="220,200">
-			<_choices>
+			<_listChoice>
 				<item>Praise his watch.</item>
 				<item>Tell a joke.</item>
 				<item>Boast about your cases.</item>
 				<item>Threaten him.</item>
-			</_choices>
+			</_listChoice>
 		</DialogueAssetNode>
 		<DialogueAssetNode _id="3" _type="Action" _actionCommand="persuade.pick(court.porterFavor, court.porterRound, Admire, 1)" _position="460,40" />
 		<DialogueAssetNode _id="4" _type="Action" _actionCommand="persuade.pick(court.porterFavor, court.porterRound, Joke, 2)" _position="460,140" />
@@ -23,8 +23,8 @@
 		<DialogueAssetNode _id="7" _type="Branch" _condition="flag(court.porterFavor) >= 8" _position="700,200" />
 		<DialogueAssetNode _id="8" _type="Dialogue" _speaker="1" _text="Very well. The witness left by the side gate at eleven." _position="920,200" />
 		<DialogueAssetNode _id="9" _type="End" _position="1140,200" />
-	</_nodes>
-	<_links>
+	</_listNode>
+	<_listLink>
 		<DialogueAssetLink _id="1" _fromPin="102" _toPin="201" />
 		<DialogueAssetLink _id="2" _fromPin="210" _toPin="301" />
 		<DialogueAssetLink _id="3" _fromPin="211" _toPin="401" />
@@ -37,5 +37,5 @@
 		<DialogueAssetLink _id="10" _fromPin="703" _toPin="801" />
 		<DialogueAssetLink _id="11" _fromPin="704" _toPin="201" />
 		<DialogueAssetLink _id="12" _fromPin="802" _toPin="901" />
-	</_links>
+	</_listLink>
 </DialogueGraphAsset>

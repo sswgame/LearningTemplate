@@ -23,18 +23,18 @@ namespace sw
 
     SW_SERIALIZE_POST_READ( sw::TagContainer, TagContainer, &TagContainerInternal::normalizeRead );
 
-    TagContainer::TagContainer( std::initializer_list<TagID> tags )
+    TagContainer::TagContainer( std::initializer_list<TagID> listTag )
     {
-        _tags.reserve( tags.size() );
-        _tags.assign( tags.begin(), tags.end() );
+        _listTag.reserve( listTag.size() );
+        _listTag.assign( listTag.begin(), listTag.end() );
         (void)normalize();
     }
 
     uint32 TagContainer::normalize()
     {
-        const size_t invalidCount = VectorUtil::removeIf( _tags, []( const TagID& tag )
+        const size_t invalidCount = VectorUtil::removeIf( _listTag, []( const TagID& tag )
         { return tag.isValid() == false; } );
-        VectorUtil::sortUnique( _tags );
+        VectorUtil::sortUnique( _listTag );
         return static_cast<uint32>( invalidCount );
     }
 
@@ -50,31 +50,31 @@ namespace sw
         if ( tag.isValid() == false )
             return;
 
-        auto it = std::lower_bound( _tags.begin(), _tags.end(), tag );
-        if ( it == _tags.end() || *it != tag )
+        auto it = std::lower_bound( _listTag.begin(), _listTag.end(), tag );
+        if ( it == _listTag.end() || *it != tag )
         {
-            const std::ptrdiff_t insertIndex = std::distance( _tags.begin(), it );
-            _tags.insert( _tags.begin() + insertIndex, tag );
+            const std::ptrdiff_t insertIndex = std::distance( _listTag.begin(), it );
+            _listTag.insert( _listTag.begin() + insertIndex, tag );
         }
     }
 
     void TagContainer::removeTag( TagID tag )
     {
-        auto it = std::lower_bound( _tags.begin(), _tags.end(), tag );
-        if ( it != _tags.end() && *it == tag )
-            _tags.erase( it );
+        auto it = std::lower_bound( _listTag.begin(), _listTag.end(), tag );
+        if ( it != _listTag.end() && *it == tag )
+            _listTag.erase( it );
     }
 
     bool TagContainer::hasTag( TagID tag, TagMatch match ) const
     {
         if ( match == TagMatch::Exact )
-            return std::binary_search( _tags.begin(), _tags.end(), tag );
-        return TagRegistry::containsSelfOrDescendant( _tags, tag ); // 표 잠금 한 번으로 모든 태그를 본다
+            return std::binary_search( _listTag.begin(), _listTag.end(), tag );
+        return TagRegistry::containsSelfOrDescendant( _listTag, tag ); // 표 잠금 한 번으로 모든 태그를 본다
     }
 
     bool TagContainer::hasAllTags( const TagContainer& required ) const
     {
-        for ( const TagID& requiredTag : required._tags )
+        for ( const TagID& requiredTag : required._listTag )
         {
             if ( hasTag( requiredTag, TagMatch::Hierarchy ) == false )
                 return false;
@@ -84,13 +84,13 @@ namespace sw
 
     bool TagContainer::hasAnyTag( const TagContainer& other ) const
     {
-        return ContainerUtil::containsIf( other._tags, [this]( const TagID& otherTag )
+        return ContainerUtil::containsIf( other._listTag, [this]( const TagID& otherTag )
         { return hasTag( otherTag, TagMatch::Hierarchy ); } );
     }
 
     bool TagContainer::hasTagOrAncestor( TagID tag ) const
     {
-        return ContainerUtil::containsIf( _tags, [tag]( const TagID& parent )
+        return ContainerUtil::containsIf( _listTag, [tag]( const TagID& parent )
         { return tag.isSubtagOf( parent ); } );
     }
 

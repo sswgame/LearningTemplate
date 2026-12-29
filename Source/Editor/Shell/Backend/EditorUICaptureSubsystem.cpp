@@ -181,34 +181,34 @@ namespace sw::editor
         EditorUICaptureJob job{};
         job._ticket = _ticketAllocator.allocate();
         job._path   = path;
-        _queuedList.push_back( std::move( job ) );
-        return _queuedList.back()._ticket;
+        _listQueued.push_back( std::move( job ) );
+        return _listQueued.back()._ticket;
     }
 
     bool EditorUICaptureSubsystem::isWritingFiles() const
     {
         const ScopedLock<mutex> lock{ _resultMutex };
-        return _writeReadyList.empty() == false || _pWritesInFlight->load() > 0;
+        return _listWriteReady.empty() == false || _pWritesInFlight->load() > 0;
     }
 
     void EditorUICaptureSubsystem::dispatchWrites()
     {
-        vector<EditorUICaptureWrite> writes;
+        vector<EditorUICaptureWrite> listWrite;
         {
             const ScopedLock<mutex> lock{ _resultMutex };
-            writes.swap( _writeReadyList );
-            (void)_pWritesInFlight->fetch_add( static_cast<uint32>( writes.size() ) ); // 목록에서 빼는 것과 같은 잠금 안에서 세어 `isWritingFiles` 가 사이를 놓치지 않는다
+            listWrite.swap( _listWriteReady );
+            (void)_pWritesInFlight->fetch_add( static_cast<uint32>( listWrite.size() ) ); // 목록에서 빼는 것과 같은 잠금 안에서 세어 `isWritingFiles` 가 사이를 놓치지 않는다
         }
         // 끝난 쓰기는 기다릴 것이 없다 — 표가 찍은 파일 수만큼 자라지 않게 뺀다.
-        ContainerUtil::removeIf( _lastWriteByPath, []( const auto& entry )
+        ContainerUtil::removeIf( _mapLastWriteByPath, []( const auto& entry )
         { return entry.second.isCompleted(); } );
-        for ( EditorUICaptureWrite& write : writes )
+        for ( EditorUICaptureWrite& write : listWrite )
         {
             // 시작 인자 건의 끝 알림은 워커가 다 쓴 뒤 한다 - 장부는 서브시스템이라 여기(UI 스레드)서 찾아 넘긴다. 에디터 범위 종료가 에디터 잡 단계를 기다리므로 장부(엔진 기동 범위)보다 먼저 끝난다.
             if ( write._job._bFromStartupArgument )
                 write._pStartupCapture = EditorUICaptureSubsystemInternal::findStartupCaptureSubsystem( "cannot report its end" );
             // 같은 파일의 쓰기는 낸 차례대로 잇는다. 워커가 여럿이라 나란히 돌면 먼저 찍은 장이 나중에 끝나 새 장을 덮거나, 두 쓰기가 한 파일에 섞인다.
-            TaskHandle& lastWrite = _lastWriteByPath[string( write._job._path.c_str() )];
+            TaskHandle& lastWrite = _mapLastWriteByPath[string( write._job._path.c_str() )];
             lastWrite             = EditorBackgroundJobSubsystem::submitAfter( "EditorUICaptureWrite", SW_DELEGATE_FUNCTION( TaskArgsDelegate, EditorUICaptureSubsystemInternal::runWriteJob ),
                                                                                TaskArgs::make( make_shared<EditorUICaptureWrite>( std::move( write ) ), _pWritesInFlight ), lastWrite );
         }
@@ -226,14 +226,14 @@ namespace sw::editor
         {
             _bGlobalRequested = SW_TRUE;
             (void)request( gv_screenshotEditor.getPath() ); // 결과는 쓰기 워커(`runWriteJob`)가 로그로 남기고 우편함에 알린다
-            _queuedList.back()._bFromStartupArgument = true;
+            _listQueued.back()._bFromStartupArgument = true;
         }
-        if ( _queuedList.empty() )
+        if ( _listQueued.empty() )
             return false;
 
-        outJob = std::move( _queuedList.front() );
-        _queuedList.erase( _queuedList.begin() );
-        outJob._excludedTextures = _excludedTextures; // 렌더 스레드는 잡의 사본만 읽는다
+        outJob = std::move( _listQueued.front() );
+        _listQueued.erase( _listQueued.begin() );
+        outJob._listExcludedTexture = _listExcludedTexture; // 렌더 스레드는 잡의 사본만 읽는다
         EditorUICaptureSubsystemInternal::countClippedWindows( outJob );
         return true;
     }
@@ -243,15 +243,15 @@ namespace sw::editor
         if ( pTextureID == nullptr )
             return;
         const uint64 id = reinterpret_cast<uint64>( pTextureID );
-        (void)VectorUtil::removeValue( _excludedTextures, id );
+        (void)VectorUtil::removeValue( _listExcludedTexture, id );
         if ( bExcluded )
-            _excludedTextures.push_back( id );
+            _listExcludedTexture.push_back( id );
     }
 
     bool EditorUICaptureSubsystem::tryGetResult( uint32 ticket, EditorUICaptureResult& outResult ) const
     {
         const ScopedLock<mutex> lock{ _resultMutex };
-        for ( const EditorUICaptureResult& result : _results )
+        for ( const EditorUICaptureResult& result : _listResult )
         {
             if ( result._job._ticket == ticket )
             {
@@ -281,7 +281,7 @@ namespace sw::editor
         // 메인 UI 를 그린 백버퍼 패스를 먼저 닫는다. 열린 채로 다음 패스를 열면 Vulkan 은 대상 레이아웃 전이(배리어)를 그 서브패스 안에 기록한다(검증 오류).
         pStream->endRenderPass();
         pStream->beginRenderPass( RHIRenderPassBeginInfo::color( _texture._texture, RHIRenderPassLoadOp::Clear, float4{ 0.0f, 0.0f, 0.0f, 1.0f } ) );
-        renderer.render( device, drawData, job._excludedTextures ); // 개발 겹치기 텍스처(게임 뷰 위 디버그 HUD)는 다시 그리지 않는다
+        renderer.render( device, drawData, job._listExcludedTexture ); // 개발 겹치기 텍스처(게임 뷰 위 디버그 HUD)는 다시 그리지 않는다
         // 연 패스는 이 함수 안에서 닫는다. OpenGL 은 패스를 닫아야 기본 프레임버퍼가 다시 묶이는데, 닫지 않으면 이 뒤에 패스 없이 직접 그리는 코드(렌더 스레드가 그리는 플로팅 뷰포트 창)가
         // 캡처 텍스처에 그려 플로팅 창이 캡처에 두 번 나오고 제 창에는 그려지지 않는다. 읽기 전이는 패스 밖의 일이라 닫은 뒤에 낸다(열린 채로 내면 RHI.RenderPassInterrupted).
         pStream->endRenderPass();
@@ -314,7 +314,7 @@ namespace sw::editor
             result._pMagentaFraction = write._pMagentaFraction;
             result._bCaptured        = SW_TRUE;
             const ScopedLock<mutex> lock{ _resultMutex };
-            _writeReadyList.push_back( std::move( write ) );
+            _listWriteReady.push_back( std::move( write ) );
         }
         else
         {
@@ -347,8 +347,8 @@ namespace sw::editor
         if ( result._job._bFromStartupArgument && result._bCaptured == SW_FALSE )
             EditorUICaptureSubsystemInternal::reportStartupCaptureFailed();
         const ScopedLock<mutex> lock{ _resultMutex };
-        if ( _results.size() >= EditorUICaptureSubsystemInternal::kMaxResultCount )
-            _results.erase( _results.begin() );
-        _results.push_back( result );
+        if ( _listResult.size() >= EditorUICaptureSubsystemInternal::kMaxResultCount )
+            _listResult.erase( _listResult.begin() );
+        _listResult.push_back( result );
     }
 } // namespace sw::editor

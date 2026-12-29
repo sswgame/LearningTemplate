@@ -51,12 +51,12 @@ namespace sw
                 : UIScreen{ desc, std::move( root ) }
                 , _ownerScreen{ ownerScreen }
                 , _combo{ std::move( combo ) }
-                , _optionSubscriptions{}
+                , _listOptionSubscription{}
             {
             }
 
             /** @brief 항목 버튼의 클릭 구독을 듭니다. 버튼은 이 화면의 트리가 가지므로 구독도 화면과 함께 풀린다(멤버라 트리보다 먼저). */
-            void addOptionSubscription( Subscription subscription ) { _optionSubscriptions.push_back( std::move( subscription ) ); }
+            void addOptionSubscription( Subscription subscription ) { _listOptionSubscription.push_back( std::move( subscription ) ); }
 
             void choose( uint32 index )
             {
@@ -72,7 +72,7 @@ namespace sw
         private:
             UIScreenHandle       _ownerScreen;
             WidgetID             _combo;
-            vector<Subscription> _optionSubscriptions;
+            vector<Subscription> _listOptionSubscription;
         };
 
         struct ComboBoxWidgetInternal
@@ -80,9 +80,9 @@ namespace sw
             /** @brief 목록과 상자 사이 틈(UI 단위)입니다. */
             static constexpr float32 kPopupGap = 2.0f;
             /** @brief 화살표 삼각형 — 쌓는 가로 막대의 너비(위에서 아래)와 두께(UI 단위)입니다. */
-            static constexpr float32 kArrowWidths[]   = { 10.0f, 6.0f, 2.0f };
+            static constexpr float32 kArrArrowWidth[] = { 10.0f, 6.0f, 2.0f };
             static constexpr float32 kArrowStepHeight = 2.0f;
-            static constexpr float32 kArrowHalfHeight = kArrowStepHeight * static_cast<float32>( SW_COUNT_OF( kArrowWidths ) ) * 0.5f;
+            static constexpr float32 kArrowHalfHeight = kArrowStepHeight * static_cast<float32>( SW_COUNT_OF( kArrArrowWidth ) ) * 0.5f;
 
             static hashed_string makeOptionName( uint32 index )
             {
@@ -124,11 +124,11 @@ namespace sw
 
     void ComboBoxWidget::openPopup()
     {
-        WidgetTree* const     pTree   = getTree();
-        UIScreen* const       pScreen = pTree != nullptr ? pTree->getScreen() : nullptr; // 팝업이 돌아갈 화면
-        UISubsystem* const    pUI     = findUISubsystem();
-        const vector<string>& choices = getChoices();
-        if ( pUI == nullptr || choices.empty() )
+        WidgetTree* const     pTree      = getTree();
+        UIScreen* const       pScreen    = pTree != nullptr ? pTree->getScreen() : nullptr; // 팝업이 돌아갈 화면
+        UISubsystem* const    pUI        = findUISubsystem();
+        const vector<string>& listChoice = getChoices();
+        if ( pUI == nullptr || listChoice.empty() )
             return;
         if ( getPopupScreen() != kInvalidUIScreenHandle )
             return;
@@ -141,7 +141,7 @@ namespace sw
         // 뷰포트 높이가 0 이면(아직 크기를 모름) 자르지 않는다.
         const float32 viewportHeight = pUI->getViewport()._size._y;
         const float32 paddingHeight  = _popup._padding._y + _popup._padding._w;
-        const float32 contentHeight  = _popup._optionHeight * static_cast<float32>( choices.size() );
+        const float32 contentHeight  = _popup._optionHeight * static_cast<float32>( listChoice.size() );
         const float32 spaceBelow     = viewportHeight - rect.getBottom() - Internal::kPopupGap - paddingHeight;
         const float32 spaceAbove     = rect.getTop() - Internal::kPopupGap - paddingHeight;
         const bool    bOverflow      = viewportHeight > 0.0f && contentHeight > spaceBelow;
@@ -152,16 +152,16 @@ namespace sw
         list->setBackground( _popup._background );
         list->setContentPadding( _popup._padding );
         list->setShadow( _popup._shadowColor, _popup._shadowBlur, _popup._shadowOffset );
-        WidgetLayoutSlot slots = list->getLayoutSlot();
-        slots._offsetMin       = float2{ rect.getLeft(), bOpenAbove ? rect.getTop() - Internal::kPopupGap - paddingHeight - listHeight : rect.getBottom() + Internal::kPopupGap };
-        slots._bAutoSize       = true;
-        slots._widthOverride   = rect.getRight() - rect.getLeft();
-        list->setLayoutSlot( slots );
+        WidgetLayoutSlot listSlot = list->getLayoutSlot();
+        listSlot._offsetMin       = float2{ rect.getLeft(), bOpenAbove ? rect.getTop() - Internal::kPopupGap - paddingHeight - listHeight : rect.getBottom() + Internal::kPopupGap };
+        listSlot._bAutoSize       = true;
+        listSlot._widthOverride   = rect.getRight() - rect.getLeft();
+        list->setLayoutSlot( listSlot );
 
         unique_ptr<BoxPanel> column = make_unique<BoxPanel>();
         column->setOrientation( UIOrientation::Vertical );
-        vector<ButtonWidget*> buttons;
-        for ( uint32 index = 0; index < static_cast<uint32>( choices.size() ); ++index )
+        vector<ButtonWidget*> listButton;
+        for ( uint32 index = 0; index < static_cast<uint32>( listChoice.size() ); ++index )
         {
             unique_ptr<ButtonWidget> option = make_unique<ButtonWidget>();
             option->setName( Internal::makeOptionName( index ) );
@@ -171,9 +171,9 @@ namespace sw
             optionSlot._heightOverride  = _popup._optionHeight;
             option->setLayoutSlot( optionSlot );
             unique_ptr<TextWidget> text = make_unique<TextWidget>();
-            text->setText( choices[index] );
+            text->setText( listChoice[index] );
             (void)option->addChild( std::move( text ) );
-            buttons.push_back( static_cast<ButtonWidget*>( column->addChild( std::move( option ) ) ) );
+            listButton.push_back( static_cast<ButtonWidget*>( column->addChild( std::move( option ) ) ) );
         }
         if ( bOverflow )
         {
@@ -196,9 +196,9 @@ namespace sw
         desc._defaultFocus                     = Internal::makeOptionName( getSelectedIndex() != constant::invalid_index::kUint32 ? getSelectedIndex() : 0 );
         unique_ptr<ComboBoxPopupScreen> popup  = sw::make_unique<ComboBoxPopupScreen>( desc, std::move( root ), pScreen->getHandle(), getID() );
         ComboBoxPopupScreen* const      pPopup = popup.get();
-        for ( uint32 index = 0; index < static_cast<uint32>( buttons.size() ); ++index )
+        for ( uint32 index = 0; index < static_cast<uint32>( listButton.size() ); ++index )
         {
-            pPopup->addOptionSubscription( buttons[index]->getOnClicked().add( [pPopup, index]( const WidgetID& )
+            pPopup->addOptionSubscription( listButton[index]->getOnClicked().add( [pPopup, index]( const WidgetID& )
             { pPopup->choose( index ); } ) );
         }
         _popupScreen = pUI->pushScreen( std::move( popup ) );
@@ -214,9 +214,9 @@ namespace sw
         const float32              top     = size._y * 0.5f - Internal::kArrowHalfHeight;
         CanvasBrush                arrow{};
         arrow._color = UIWidgetSkin::makeStateColor( _arrowColor, isEnabledInHierarchy(), skin._disabledOpacity );
-        for ( size_t step = 0; step < SW_COUNT_OF( Internal::kArrowWidths ); ++step )
+        for ( size_t step = 0; step < SW_COUNT_OF( Internal::kArrArrowWidth ); ++step )
         {
-            const float32 width = Internal::kArrowWidths[step];
+            const float32 width = Internal::kArrArrowWidth[step];
             painter.fillRect( float2{ centerX - width * 0.5f, top + Internal::kArrowStepHeight * static_cast<float32>( step ) }, float2{ width, Internal::kArrowStepHeight }, arrow );
         }
     }

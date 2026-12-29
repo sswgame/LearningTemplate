@@ -81,8 +81,8 @@ namespace
             sceneText.appendFormat( "<MonsterCollectorGameModeComponent %#_elementChart=\"%#\" _starterLevel=\"10\" _area=\"glade\" _encounterRate=\"1\" _graceSteps=\"3\" _ballCount=\"3\" _ballMultiplier=\"3\" "
                                     "_captureGoal=\"2\" _captureReward=\"10\" _startPosition=\"0,0\" _stepLength=\"1\" _encounterSound=\"MonsterCollectorEncounter\" _evolvedSound=\"MonsterCollectorEvolved\" _restSound=\"MonsterCollectorRest\" _wonSound=\"MonsterCollectorWon\" _lostSound=\"MonsterCollectorLost\">"
                                     "<_walkSettings _moveSpeed=\"4\" _min=\"0,-1\" _max=\"40,1\" />"
-                                    "<_eventSounds><entry key=\"MoveUsed\"></entry><entry key=\"NoPp\">MonsterCollectorRefused</entry><entry key=\"Missed\">MonsterCollectorMissed</entry><entry key=\"Immune\">MonsterCollectorMissed</entry><entry key=\"Damage\">MonsterCollectorHit</entry><entry key=\"Critical\">MonsterCollectorCritical</entry><entry key=\"StatusApplied\">MonsterCollectorStatus</entry><entry key=\"StatusDamage\">MonsterCollectorHit</entry><entry key=\"StatChanged\">MonsterCollectorStat</entry><entry key=\"FullyParalyzed\">MonsterCollectorStatus</entry><entry key=\"Asleep\">MonsterCollectorStatus</entry><entry key=\"Woke\">MonsterCollectorRecovered</entry><entry key=\"Frozen\">MonsterCollectorStatus</entry><entry key=\"Thawed\">MonsterCollectorRecovered</entry><entry key=\"WeatherStarted\">MonsterCollectorWeather</entry><entry key=\"WeatherDamage\">MonsterCollectorHit</entry><entry key=\"WeatherEnded\">MonsterCollectorWeather</entry><entry key=\"Switched\">MonsterCollectorSwitched</entry><entry key=\"Fainted\">MonsterCollectorFainted</entry><entry key=\"ExpGained\"></entry><entry key=\"LevelUp\">MonsterCollectorLevelUp</entry><entry key=\"LearnedMove\">MonsterCollectorLearned</entry><entry key=\"MoveLearnBlocked\">MonsterCollectorRefused</entry><entry key=\"CaptureShake\">MonsterCollectorShake</entry><entry key=\"Captured\">MonsterCollectorCaptured</entry><entry key=\"BrokeFree\">MonsterCollectorBrokeFree</entry><entry key=\"Escaped\">MonsterCollectorEscaped</entry><entry key=\"EscapeFailed\">MonsterCollectorRefused</entry><entry key=\"TraitTriggered\"></entry></_eventSounds>"
-                                    "<_starters><item>fernling</item></_starters>%#</MonsterCollectorGameModeComponent>",
+                                    "<_arrEventSound><entry key=\"MoveUsed\"></entry><entry key=\"NoPp\">MonsterCollectorRefused</entry><entry key=\"Missed\">MonsterCollectorMissed</entry><entry key=\"Immune\">MonsterCollectorMissed</entry><entry key=\"Damage\">MonsterCollectorHit</entry><entry key=\"Critical\">MonsterCollectorCritical</entry><entry key=\"StatusApplied\">MonsterCollectorStatus</entry><entry key=\"StatusDamage\">MonsterCollectorHit</entry><entry key=\"StatChanged\">MonsterCollectorStat</entry><entry key=\"FullyParalyzed\">MonsterCollectorStatus</entry><entry key=\"Asleep\">MonsterCollectorStatus</entry><entry key=\"Woke\">MonsterCollectorRecovered</entry><entry key=\"Frozen\">MonsterCollectorStatus</entry><entry key=\"Thawed\">MonsterCollectorRecovered</entry><entry key=\"WeatherStarted\">MonsterCollectorWeather</entry><entry key=\"WeatherDamage\">MonsterCollectorHit</entry><entry key=\"WeatherEnded\">MonsterCollectorWeather</entry><entry key=\"Switched\">MonsterCollectorSwitched</entry><entry key=\"Fainted\">MonsterCollectorFainted</entry><entry key=\"ExpGained\"></entry><entry key=\"LevelUp\">MonsterCollectorLevelUp</entry><entry key=\"LearnedMove\">MonsterCollectorLearned</entry><entry key=\"MoveLearnBlocked\">MonsterCollectorRefused</entry><entry key=\"CaptureShake\">MonsterCollectorShake</entry><entry key=\"Captured\">MonsterCollectorCaptured</entry><entry key=\"BrokeFree\">MonsterCollectorBrokeFree</entry><entry key=\"Escaped\">MonsterCollectorEscaped</entry><entry key=\"EscapeFailed\">MonsterCollectorRefused</entry><entry key=\"TraitTriggered\"></entry></_arrEventSound>"
+                                    "<_listStarter><item>fernling</item></_listStarter>%#</MonsterCollectorGameModeComponent>",
                                     pExtraAttributes, test::ScopedScratchDomain::makeID( "glade/types.elementchart.xml" ).str(), pExtraChildren );
             _pGameMode = _manager.createGameObject( hashed_string( "Director" ) )->addComponent<MonsterCollectorGameModeComponent>();
             return _pGameMode != nullptr && XMLSerializer::deserialize( _pGameMode, *MonsterCollectorGameModeComponent::StaticType(), sceneText.view() ).isRead();
@@ -193,7 +193,7 @@ SW_TEST_CASE( MonsterCollectorGameModeTest, CampStoneAndTrainerCommandsFollowThe
     const test::ScopedScratchDomain domain;
     MonsterCollectorGameModeFixture fixture;
     SW_REQUIRE_TRUE( fixture.initialize( domain, "_restPosition=\"0,0\" _useRadius=\"1\" _stoneItem=\"leaf_stone\" _stoneCount=\"1\" _trainerPosition=\"0,0\" _trainerLevel=\"3\" _trainerReward=\"20\" ",
-                                         "<_trainerFoes><item>glintbug</item></_trainerFoes>" ) );
+                                         "<_listTrainerFoe><item>glintbug</item></_listTrainerFoe>" ) );
     game::ScopedGameScope scopedScope( fixture._scope );
     fixture.beginPlay();
     SW_REQUIRE_TRUE( fixture._pGameMode->isStarted() );
@@ -281,7 +281,7 @@ SW_TEST_CASE( MonsterCollectorGameModeTest, TrainerSendsTheNextMonsterAfterAFain
     const test::ScopedScratchDomain domain;
     MonsterCollectorGameModeFixture fixture;
     SW_REQUIRE_TRUE( fixture.initialize( domain, "_restPosition=\"0,0\" _useRadius=\"1\" _trainerPosition=\"0,0\" _trainerLevel=\"3\" ",
-                                         "<_trainerFoes><item>glintbug</item><item>glintbug</item></_trainerFoes>" ) );
+                                         "<_listTrainerFoe><item>glintbug</item><item>glintbug</item></_listTrainerFoe>" ) );
     game::ScopedGameScope scopedScope( fixture._scope );
     fixture.beginPlay();
     SW_REQUIRE_TRUE( fixture._pGameMode->submitChallenge() );
@@ -326,13 +326,13 @@ SW_TEST_CASE( MonsterCollectorGameModeTest, ReplaceMoveForgetsTheChosenSlot )
     SW_EXPECT_FALSE( fixture._pGameMode->hasPendingMove() );
     SW_EXPECT_FALSE( fixture._pGameMode->submitReplaceMove( 2 ) ); // 기다리는 기술이 없다
 
-    sw::test::ReflectedFieldRead::edit<vector<MonsterPendingMove>>( *fixture._pGameMode, "_pendingMoves" ).push_back( MonsterPendingMove{ hashed_string( "m5" ), 0 } );
+    sw::test::ReflectedFieldRead::edit<vector<MonsterPendingMove>>( *fixture._pGameMode, "_listPendingMove" ).push_back( MonsterPendingMove{ hashed_string( "m5" ), 0 } );
     SW_EXPECT_TRUE( fixture._pGameMode->hasPendingMove() );
     SW_EXPECT_FALSE( fixture._pGameMode->submitReplaceMove( MonsterInstance::kMoveSlotCount ) ); // 슬롯 밖은 거절하고 기다림은 그대로다
     SW_EXPECT_TRUE( fixture._pGameMode->hasPendingMove() );
     SW_REQUIRE_TRUE( fixture._pGameMode->submitReplaceMove( 2 ) );
-    SW_EXPECT_TRUE( fixture._pGameMode->findLead()->_moves[2]._moveID == hashed_string( "m5" ) );
-    SW_EXPECT_TRUE( fixture._pGameMode->findLead()->_moves[1]._moveID == hashed_string( "m2" ) );
+    SW_EXPECT_TRUE( fixture._pGameMode->findLead()->_arrMove[2]._moveID == hashed_string( "m5" ) );
+    SW_EXPECT_TRUE( fixture._pGameMode->findLead()->_arrMove[1]._moveID == hashed_string( "m2" ) );
     SW_EXPECT_FALSE( fixture._pGameMode->hasPendingMove() );
     SW_EXPECT_FALSE( fixture._pGameMode->submitReplaceMove( 2 ) );
     fixture._manager.endPlay();
@@ -364,7 +364,7 @@ SW_TEST_CASE( MonsterCollectorGameModeTest, TwoBlockedMovesBothWait )
     SW_REQUIRE_EQUAL( 11, fixture._pGameMode->findLead()->_level );
 
     SW_REQUIRE_TRUE( fixture._pGameMode->submitReplaceMove( 0 ) );
-    SW_EXPECT_TRUE( fixture._pGameMode->findLead()->_moves[0]._moveID == hashed_string( "m5" ) );
+    SW_EXPECT_TRUE( fixture._pGameMode->findLead()->_arrMove[0]._moveID == hashed_string( "m5" ) );
     SW_REQUIRE_TRUE( fixture._pGameMode->hasPendingMove() );
     SW_EXPECT_TRUE( fixture._pGameMode->submitSkipMove() );
     SW_EXPECT_FALSE( fixture._pGameMode->hasPendingMove() );
@@ -387,7 +387,7 @@ SW_TEST_CASE( MonsterCollectorGameModeTest, TradeKeepsTheHeldItem )
     const test::ScopedScratchDomain domain;
     MonsterCollectorGameModeFixture fixture;
     SW_REQUIRE_TRUE( fixture.initialize( domain, "_restPosition=\"0,0\" _useRadius=\"1\" _tradePosition=\"0,0\" _tradeWant=\"fernling\" _tradeGive=\"glintbug\" ",
-                                         "<_heldItems><item>berry</item></_heldItems>", kHeldItemXML ) );
+                                         "<_listHeldItem><item>berry</item></_listHeldItem>", kHeldItemXML ) );
     game::ScopedGameScope scopedScope( fixture._scope );
     fixture.beginPlay();
     SW_REQUIRE_TRUE( fixture._pGameMode->submitGiveItem() );
@@ -402,18 +402,18 @@ SW_TEST_CASE( MonsterCollectorGameModeTest, FaintedSwitchReportsRightAway )
 {
     const test::ScopedScratchDomain domain;
     MonsterCollectorGameModeFixture fixture;
-    SW_REQUIRE_TRUE( fixture.initialize( domain, "_trainerPosition=\"0,0\" _trainerLevel=\"60\" ", "<_trainerFoes><item>amberwing</item></_trainerFoes>" ) );
+    SW_REQUIRE_TRUE( fixture.initialize( domain, "_trainerPosition=\"0,0\" _trainerLevel=\"60\" ", "<_listTrainerFoe><item>amberwing</item></_listTrainerFoe>" ) );
     game::ScopedGameScope scopedScope( fixture._scope );
     fixture.beginPlay();
-    vector<MonsterInstance>& parties = const_cast<MonsterStorage&>( fixture._pGameMode->getStorage() ).getParty();
-    parties.push_back( parties.front() );
+    vector<MonsterInstance>& listParty = const_cast<MonsterStorage&>( fixture._pGameMode->getStorage() ).getParty();
+    listParty.push_back( listParty.front() );
     SW_REQUIRE_TRUE( fixture._pGameMode->submitChallenge() );
     SW_REQUIRE_TRUE( fixture._pGameMode->submitAttack( 0 ) );
     SW_REQUIRE_TRUE( fixture._pGameMode->isAwaitingSwitch() );
     SW_REQUIRE_TRUE( fixture._pGameMode->submitSwitch( 1 ) );
-    const vector<MonsterBattleEvent>& events = test::ReflectedFieldRead::readReference<vector<MonsterBattleEvent>>( *fixture._pGameMode, "_battleEvents" );
-    SW_REQUIRE_EQUAL( 1u, events.size() );
-    SW_EXPECT_EQUAL( MonsterBattleEvent::Type::Switched, events.front()._type );
+    const vector<MonsterBattleEvent>& listEvent = test::ReflectedFieldRead::readReference<vector<MonsterBattleEvent>>( *fixture._pGameMode, "_listBattleEvent" );
+    SW_REQUIRE_EQUAL( 1u, listEvent.size() );
+    SW_EXPECT_EQUAL( MonsterBattleEvent::Type::Switched, listEvent.front()._type );
     fixture._manager.endPlay();
 }
 

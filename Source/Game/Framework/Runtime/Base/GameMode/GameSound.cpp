@@ -85,7 +85,7 @@ namespace sw
     }
 
     GameSoundQueue::GameSoundQueue()
-        : _entries{}
+        : _listEntry{}
     {
     }
 
@@ -95,7 +95,7 @@ namespace sw
         Entry entry;
         entry._name = path;
         entry._type = Type::Clip;
-        _entries.push_back( entry );
+        _listEntry.push_back( entry );
     }
 
     void GameSoundQueue::queueEvent( const hashed_string& eventName, const optional<float3>& position )
@@ -106,12 +106,12 @@ namespace sw
         entry._position = position;
         entry._name     = eventName;
         entry._type     = Type::Event;
-        _entries.push_back( entry );
+        _listEntry.push_back( entry );
     }
 
     void GameSoundQueue::playAll()
     {
-        for ( const Entry& entry : _entries )
+        for ( const Entry& entry : _listEntry )
         {
             switch ( entry._type )
             {
@@ -127,6 +127,6 @@ namespace sw
                 }
             }
         }
-        _entries.clear();
+        _listEntry.clear();
     }
 } // namespace sw

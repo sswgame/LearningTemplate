@@ -118,7 +118,7 @@ namespace sw
         int32 _storageSlots{ 0 }; ///< 보관함 칸 수(`Storage` 면 1 이상)
         PROPERTY()
         bool                     _bFreePlacement{ false }; ///< 자유 배치(격자 · 90 도 밖)를 허락한다. 부지도 허락해야 한다
-        vector<HousingSocketDef> _sockets{};               ///< `<Socket>` 자식(손으로 읽는다)
+        vector<HousingSocketDef> _listSocket{};            ///< `<Socket>` 자식(손으로 읽는다)
         ItemStackList            _materials{};             ///< `<Material item count/>` 자식 — 놓을 때 가방에서 쓰고 치우면 `_refundRatio` 만큼(내림) 돌려준다
     };
 
@@ -194,7 +194,7 @@ namespace sw
         bool validatePart( const HousingPartDef& part, ValidationContext& context ) const;
 
         const vector<HousingPartDef>&     getParts() const { return _catalog.getAll(); }
-        const vector<HousingResidentDef>& getResidents() const { return _residentList; }
+        const vector<HousingResidentDef>& getResidents() const { return _listResident; }
         const HousingPartCatalogRootDef&  getRoot() const { return _root; }
         /**
          * @brief 두 부품의 가운데가 이보다 멀면 어떤 소켓 짝도 @p radius 안에 들 수 없는 거리입니다(m).
@@ -213,7 +213,7 @@ namespace sw
     private:
         GameCatalog<HousingPartDef> _catalog;
         HousingPartCatalogRootDef   _root;
-        vector<HousingResidentDef>  _residentList;
+        vector<HousingResidentDef>  _listResident;
         float32                     _maxPartDiagonal; ///< 가장 큰 부품의 점유 상자 대각선(칸). 두 부품의 반 대각선 합의 상한이다
     };
 

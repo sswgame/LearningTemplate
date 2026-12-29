@@ -104,9 +104,9 @@ namespace sw
     SW_GLOBAL_VARIABLE_RANGE( int32, gv_sceneRegisterBudgetMicroseconds, kRegisterBudgetMicrosecondsBase, "비동기로 지은 씬을 받을 때 프레임마다 컴포넌트 등록 · 로드 뒤 처리에 쓰는 시간 (마이크로초, 0 = 시간 한도 없음)", 0, MathUtil::kMaxInt32 );
 
     SceneSubsystem::SceneSubsystem()
-        : _loadedScenes{}
+        : _listLoadedScene{}
         , _pActiveScene{ nullptr }
-        , _previewScenes{}
+        , _listPreviewScene{}
         , _pFocusedScene{ nullptr }
         , _sceneSerialAllocator{}
         , _previewKeyAllocator{}
@@ -134,7 +134,7 @@ namespace sw
         , _netLink{}
         , _pScenePreload{}
         , _preloadHeldFrames{ 0 }
-        , _aheadPreloads{}
+        , _listAheadPreload{}
         , _leakCheck{}
         , _heldPlaySnapshot{}
         , _activeUpdateHolds{ SW_DELEGATE_LAMBDA( SubscriptionList<>::ReleaseFunction, [this]( uint64 )
@@ -190,12 +190,12 @@ namespace sw
     {
         // 끝난 게임의 영속 오브젝트(플레이어 · 음악)를 타이틀 · 다음 게임의 씬으로 옮기지 않는다 — 옮기면 새 게임이 세운 것과 겹친다.
         if ( boundary == GameInstanceBoundary::Ended )
-            _persistentObjectIDs.clear();
+            _listPersistentObjectID.clear();
     }
 
     const utf8* SceneSubsystem::findGameInstanceStateName() const
     {
-        return _persistentObjectIDs.empty() ? nullptr : "objects kept across scenes";
+        return _listPersistentObjectID.empty() ? nullptr : "objects kept across scenes";
     }
 
     /**
@@ -207,15 +207,15 @@ namespace sw
             return;
         _bShutDown = SW_TRUE;   // 세운 관리자는 늘 쓸 수 있다(생성자가 다 준비한다) — 초기화를 부르지 않은 관리자도 똑같이 로드를 거두고 씬을 내린다
         _pScenePreload.reset(); // 붙든 에셋을 에셋 매니저가 살아 있는 동안 놓는다
-        _aheadPreloads.clear();
+        _listAheadPreload.clear();
         // 도는 로드를 기다려 거두고 대기열 · 청크 대기의 약속을 빈 핸들로 채운다(기다리는 쪽이 끝나지 않는 future 를 쥐지 않는다). 그 뒤로는 새 로드를 받지 않는다.
         cancelPendingAsyncLoads();
         if ( _asyncLoad != nullptr )
             _asyncLoad->_bAccepting.store( false, std::memory_order_release );
         // 미리보기 씬이 먼저다 — 로드된 씬과 서비스를 공유하지 않지만, 내리는 순서를 만든 순서의 역으로 둔다.
-        while ( _previewScenes.empty() == false )
+        while ( _listPreviewScene.empty() == false )
         {
-            (void)destroyPreviewScene( _previewScenes.back()._scene.get() );
+            (void)destroyPreviewScene( _listPreviewScene.back()._scene.get() );
         }
         _pFocusedScene = nullptr;
         // 플레이는 알리는 길(`setScenePlaying`)로 끝낸다. 구독자가 끝 알림을 받고, 영속 표시도 여기서 잊는다(다시 연 매니저의 새 씬에서 같은 id 의 남의 오브젝트를 옮기지 않게).
@@ -223,11 +223,11 @@ namespace sw
         setScenePlaying( false );
         activateScene( nullptr );
         // 씬 정리는 소멸자 한 곳이 한다. 자리를 먼저 비운 채 소멸시켜, 소멸 중의 조회가 지우는 중인 목록을 보지 않게 한다.
-        for ( unique_ptr<Scene>& scene : _loadedScenes )
+        for ( unique_ptr<Scene>& scene : _listLoadedScene )
         {
             scene.reset();
         }
-        _loadedScenes.clear();
+        _listLoadedScene.clear();
         broadcastGameObjectsInvalidated();
         SW_LOG_INFO_ID( "SceneSubsystem.ShutDown", "Shut down." );
     }
@@ -247,17 +247,17 @@ namespace sw
     void SceneSubsystem::closeLoadedScenes()
     {
         cancelPendingAsyncLoads();
-        _aheadPreloads.clear();
-        _persistentObjectIDs.clear();
-        if ( _loadedScenes.empty() )
+        _listAheadPreload.clear();
+        _listPersistentObjectID.clear();
+        if ( _listLoadedScene.empty() )
             return;
         // 씬을 바꿀 때(`applyScene`)와 같은 순서 — 활성을 비우고 알린 뒤 내린다. 덧붙여 연 씬도 앞 게임의 것이다.
         activateScene( nullptr );
         ++_sceneGeneration;
         broadcastGameObjectsInvalidated();
-        while ( _loadedScenes.empty() == false )
+        while ( _listLoadedScene.empty() == false )
         {
-            unloadScene( _loadedScenes.back().get() );
+            unloadScene( _listLoadedScene.back().get() );
         }
         if ( _services._pAssetManager != nullptr )
         {
@@ -286,12 +286,12 @@ namespace sw
         }
         if ( role == SceneRole::Preview )
         {
-            _previewScenes.push_back( PreviewSceneEntry{ _previewKeyAllocator.allocate(), std::move( scene ), ScenePreviewPolicy{} } );
+            _listPreviewScene.push_back( PreviewSceneEntry{ _previewKeyAllocator.allocate(), std::move( scene ), ScenePreviewPolicy{} } );
             return pScene;
         }
 
         Scene* const pPrevious = _pActiveScene;
-        _loadedScenes.push_back( std::move( scene ) );
+        _listLoadedScene.push_back( std::move( scene ) );
         if ( role == SceneRole::Loaded && pPrevious != nullptr )
             return pScene;
 
@@ -448,17 +448,17 @@ namespace sw
         const string listPath = ScenePreloadList::makeListPath( path );
         if ( listPath.empty() || AssetIO::hasAsset( AssetID{ listPath } ) == false )
             return nullptr;
-        vector<string> assets;
-        if ( ScenePreloadList::read( AssetID{ listPath }, assets ) == false )
+        vector<string> listAsset;
+        if ( ScenePreloadList::read( AssetID{ listPath }, listAsset ) == false )
             return nullptr; // 읽지 못한 이유는 읽기가 남겼다. 로드는 그대로 간다
-        return createScenePreload( std::move( assets ) );
+        return createScenePreload( std::move( listAsset ) );
     }
 
-    unique_ptr<PreloadJob> SceneSubsystem::createScenePreload( vector<string> assets ) const
+    unique_ptr<PreloadJob> SceneSubsystem::createScenePreload( vector<string> listAsset ) const
     {
-        if ( assets.empty() )
+        if ( listAsset.empty() )
             return nullptr;
-        unique_ptr<PreloadJob> pPreload = make_unique<PreloadJob>( std::move( assets ), Priority::Normal, static_cast<uint32>( static_cast<int32>( gv_scenePreloadInFlight ) ) );
+        unique_ptr<PreloadJob> pPreload = make_unique<PreloadJob>( std::move( listAsset ), Priority::Normal, static_cast<uint32>( static_cast<int32>( gv_scenePreloadInFlight ) ) );
         if ( _services._pAssetManager != nullptr )
             pPreload->enablePinning( *_services._pAssetManager, static_cast<uint64>( static_cast<int32>( gv_scenePreloadPinMegabytes ) ) * constant::memory::kBytesPerMegabyte );
         return pPreload;
@@ -466,16 +466,16 @@ namespace sw
 
     void SceneSubsystem::beginCollectedScenePreload()
     {
-        vector<string> assets;
+        vector<string> listAsset;
         {
             ScopedLock<mutex> lock{ _asyncLoad->_mutex };
-            assets.swap( _asyncLoad->_preloadAssets );
+            listAsset.swap( _asyncLoad->_listPreloadAsset );
         }
         // 쿠킹 목록 · 앞선 미리 읽기가 이미 섰거나 다른 씬이 대기열에 들었으면(이 결과를 버린다) 세우지 않는다.
-        const bool bBegin = assets.empty() == false && _pScenePreload == nullptr && _queuedPath.empty();
+        const bool bBegin = listAsset.empty() == false && _pScenePreload == nullptr && _queuedPath.empty();
         if ( bBegin == false )
             return;
-        _pScenePreload     = createScenePreload( std::move( assets ) );
+        _pScenePreload     = createScenePreload( std::move( listAsset ) );
         _preloadHeldFrames = 0;
         // 첫 요청을 지금 낸다 — 등록을 한 프레임에 다 부르면(결정적 실행) 다음 프레임의 `updateScenePreload` 는 등록 훅의 동기 로드보다 늦다.
         AssetStreamingQueueSubsystem* const pQueue = engine::findSubsystem<AssetStreamingQueueSubsystem>();
@@ -488,50 +488,50 @@ namespace sw
         _preloadHeldFrames = 0;
         // 미리 읽던 씬이면 그 세트를 이어받고, 다른 씬이면 놓는다 — 붙든 파일이 새 씬의 몫을 밀어내지 않게.
         _pScenePreload.reset();
-        for ( AheadPreload& ahead : _aheadPreloads )
+        for ( AheadPreload& ahead : _listAheadPreload )
         {
             if ( ahead._path == path )
                 _pScenePreload = std::move( ahead._pJob );
         }
         if ( _pScenePreload == nullptr )
             _pScenePreload = createScenePreload( path );
-        _aheadPreloads.clear();
+        _listAheadPreload.clear();
     }
 
     ScenePreloadResult SceneSubsystem::preloadScene( string_view path )
     {
-        for ( AheadPreload& ahead : _aheadPreloads )
+        for ( AheadPreload& ahead : _listAheadPreload )
         {
             if ( ahead._path != path )
                 continue;
             ahead._heldFrames = 0;
             return ScenePreloadResult::Reading;
         }
-        const bool bFull = _aheadPreloads.size() >= static_cast<size_t>( static_cast<int32>( gv_scenePreloadAheadCount ) );
+        const bool bFull = _listAheadPreload.size() >= static_cast<size_t>( static_cast<int32>( gv_scenePreloadAheadCount ) );
         size_t     oldest{ 0 };
         if ( bFull )
         {
-            for ( size_t index = 1; index < _aheadPreloads.size(); ++index )
+            for ( size_t index = 1; index < _listAheadPreload.size(); ++index )
             {
-                if ( _aheadPreloads[index]._heldFrames > _aheadPreloads[oldest]._heldFrames )
+                if ( _listAheadPreload[index]._heldFrames > _listAheadPreload[oldest]._heldFrames )
                     oldest = index;
             }
             // 1 은 직전 프레임에 청했고 이번 프레임의 차례가 아직 오지 않은 칸이다. 목록을 열기 전에 거절해야 프레임마다 다시 읽지 않는다.
-            if ( _aheadPreloads[oldest]._heldFrames <= 1 )
+            if ( _listAheadPreload[oldest]._heldFrames <= 1 )
                 return ScenePreloadResult::NoSlot;
         }
         unique_ptr<PreloadJob> pJob = createScenePreload( path );
         if ( pJob == nullptr )
             return ScenePreloadResult::NoList;
         if ( bFull )
-            VectorUtil::removeAtSwap( _aheadPreloads, oldest );
-        _aheadPreloads.push_back( AheadPreload{ string( path ), std::move( pJob ), 0 } );
+            VectorUtil::removeAtSwap( _listAheadPreload, oldest );
+        _listAheadPreload.push_back( AheadPreload{ string( path ), std::move( pJob ), 0 } );
         return ScenePreloadResult::Reading;
     }
 
     bool SceneSubsystem::isScenePreloadDone( string_view path ) const
     {
-        for ( const AheadPreload& ahead : _aheadPreloads )
+        for ( const AheadPreload& ahead : _listAheadPreload )
         {
             if ( ahead._path == path )
                 return ahead._pJob->isComplete();
@@ -543,13 +543,13 @@ namespace sw
     {
         AssetStreamingQueueSubsystem* const pQueue    = engine::findSubsystem<AssetStreamingQueueSubsystem>();
         const uint32                        maxFrames = static_cast<uint32>( static_cast<int32>( gv_scenePreloadAheadFrames ) );
-        for ( AheadPreload& ahead : _aheadPreloads )
+        for ( AheadPreload& ahead : _listAheadPreload )
         {
             if ( pQueue != nullptr )
                 ahead._pJob->update( *pQueue );
             ++ahead._heldFrames;
         }
-        VectorUtil::removeIf( _aheadPreloads, [maxFrames]( const AheadPreload& ahead )
+        VectorUtil::removeIf( _listAheadPreload, [maxFrames]( const AheadPreload& ahead )
         { return ahead._heldFrames >= maxFrames; } );
         if ( _pScenePreload == nullptr )
             return;
@@ -592,7 +592,7 @@ namespace sw
         // 소스 문서는 셀이 없다 — 켜 두면 쿠커와 같은 나누기로 셀을 만든다(셀 내용은 메모리에 든다). 나누지 못하면 쿠킹과 같은 오류이고 씬을 짓지 않는다.
         // 쿠킹본은 나누지 않는다 — 셀 없이 구워진 씬을 여기서 나누면 쿠킹의 결함이 가려진다.
         const bool bFromSource       = AssetIO::getContentSource() == ContentSource::Source;
-        const bool bSplitSourceCells = bOk && bFromSource && gv_sceneStreamSourceCells && doc._sceneSettings._bStreaming && doc._streamingCells.empty();
+        const bool bSplitSourceCells = bOk && bFromSource && gv_sceneStreamSourceCells && doc._sceneSettings._bStreaming && doc._listStreamingCell.empty();
         if ( bSplitSourceCells && SceneCellSplitter::split( loadState->_services, doc, doc._name ) == false )
         {
             SW_LOG_ERROR_ID( "SceneSubsystem.SourceCellsNotSplit", "[SceneLoad] '%#' could not be split into streaming cells (gv_sceneStreamSourceCells) - it is not loaded", pathString );
@@ -617,7 +617,7 @@ namespace sw
         if ( bSuperseded )
             newScene.reset(); // 중간에 멈춘 부분 씬은 여기서 소멸하며 정리된다 — 게임 스레드는 빈 결과를 받고 대기열을 띄운다
 
-        SW_LOG_INFO_ID( "SceneSubsystem.Entities", "[SceneLoad] '%#' %# entities", pathString, static_cast<uint32>( doc._gameObjectNodes.size() ) );
+        SW_LOG_INFO_ID( "SceneSubsystem.Entities", "[SceneLoad] '%#' %# entities", pathString, static_cast<uint32>( doc._listGameObjectNode.size() ) );
 
         if ( loadState->_bAccepting.load( std::memory_order_acquire ) == false )
             return; // 지은 씬(중간에 멈춘 부분 씬 포함)은 여기서 소멸하며 정리된다
@@ -625,18 +625,18 @@ namespace sw
         const bool bSuccess = ( newScene != nullptr );
         // 쿠킹 목록이 없는 씬(소스 Dev 실행)은 지은 씬에서 쿠커와 같은 모음을 여기서 만든다 — 없으면 프리팹 · 메시가 등록 훅에서 하나씩 동기로 읽혔다.
         // 워커가 짓는 동안 씬은 워커 것이라 순회가 겹치지 않는다(등록은 쥐었다).
-        vector<string> preloadAssets;
+        vector<string> listPreloadAsset;
         const string   preloadListPath = ScenePreloadList::makeListPath( pathString );
         const bool     bCollectPreload = bSuccess && gv_scenePreload && preloadListPath.empty() == false && AssetIO::hasAsset( AssetID{ preloadListPath } ) == false;
         if ( bCollectPreload )
         {
             ScopedTimer collectTimer{ "Scene.load.preloadCollect" };
-            newScene->collectPreloadAssetPaths( preloadAssets );
+            newScene->collectPreloadAssetPaths( listPreloadAsset );
         }
         {
             ScopedLock<mutex> lock{ loadState->_mutex };
-            loadState->_scene         = std::move( newScene );
-            loadState->_preloadAssets = std::move( preloadAssets );
+            loadState->_scene            = std::move( newScene );
+            loadState->_listPreloadAsset = std::move( listPreloadAsset );
         }
         loadState->_bReady.store( true, std::memory_order_release );
         if ( bSuccess )
@@ -1010,20 +1010,20 @@ namespace sw
 
     bool SceneSubsystem::destroyPreviewScene( Scene* pScene )
     {
-        PreviewSceneEntry* const pEntry = findPreviewEntry( _previewScenes, pScene );
+        PreviewSceneEntry* const pEntry = findPreviewEntry( _listPreviewScene, pScene );
         if ( pEntry == nullptr )
             return false;
         if ( _pFocusedScene == pScene )
             _pFocusedScene = nullptr;
         syncPreviewPlay( *pScene, false ); // 씬이 살아 있는 동안 끝낸다
         pEntry->_scene.reset();            // 정리는 소멸자 한 곳이 한다. 목록을 옮기기 전에 소멸시킨다
-        VectorUtil::removeAt( _previewScenes, static_cast<size_t>( pEntry - _previewScenes.data() ) );
+        VectorUtil::removeAt( _listPreviewScene, static_cast<size_t>( pEntry - _listPreviewScene.data() ) );
         return true;
     }
 
     optional<SceneKey> SceneSubsystem::getPreviewSceneKey( const Scene* pScene ) const
     {
-        const PreviewSceneEntry* const pEntry = findPreviewEntry( _previewScenes, pScene );
+        const PreviewSceneEntry* const pEntry = findPreviewEntry( _listPreviewScene, pScene );
         if ( pEntry == nullptr )
             return nullopt;
         return SceneKey::makePreview( pEntry->_key );
@@ -1033,7 +1033,7 @@ namespace sw
     {
         if ( pManager == nullptr )
             return nullopt;
-        for ( const PreviewSceneEntry& entry : _previewScenes )
+        for ( const PreviewSceneEntry& entry : _listPreviewScene )
         {
             if ( entry._scene->getObjectManager() == pManager )
                 return SceneKey::makePreview( entry._key );
@@ -1048,19 +1048,19 @@ namespace sw
         return key.isActive() ? _pActiveScene : findPreviewScene( key );
     }
 
-    void SceneSubsystem::collectAllScenes( vector<Scene*>& outScenes ) const
+    void SceneSubsystem::collectAllScenes( vector<Scene*>& outListScene ) const
     {
-        outScenes.clear();
-        outScenes.reserve( _loadedScenes.size() + _previewScenes.size() );
-        for ( const unique_ptr<Scene>& scene : _loadedScenes )
+        outListScene.clear();
+        outListScene.reserve( _listLoadedScene.size() + _listPreviewScene.size() );
+        for ( const unique_ptr<Scene>& scene : _listLoadedScene )
         {
             if ( scene != nullptr )
-                outScenes.push_back( scene.get() );
+                outListScene.push_back( scene.get() );
         }
-        for ( const PreviewSceneEntry& entry : _previewScenes )
+        for ( const PreviewSceneEntry& entry : _listPreviewScene )
         {
             if ( entry._scene != nullptr )
-                outScenes.push_back( entry._scene.get() );
+                outListScene.push_back( entry._scene.get() );
         }
     }
 
@@ -1068,13 +1068,13 @@ namespace sw
     {
         if ( key.isActive() )
             return nullptr;
-        const PreviewSceneEntry* const pEntry = VectorUtil::findBy<&PreviewSceneEntry::_key>( _previewScenes, key.getPreviewKey() );
+        const PreviewSceneEntry* const pEntry = VectorUtil::findBy<&PreviewSceneEntry::_key>( _listPreviewScene, key.getPreviewKey() );
         return pEntry != nullptr ? pEntry->_scene.get() : nullptr;
     }
 
     bool SceneSubsystem::setPreviewPolicy( Scene* pScene, const ScenePreviewPolicy& policy )
     {
-        PreviewSceneEntry* const pEntry = findPreviewEntry( _previewScenes, pScene );
+        PreviewSceneEntry* const pEntry = findPreviewEntry( _listPreviewScene, pScene );
         if ( pEntry == nullptr )
             return false;
         pEntry->_policy = policy;
@@ -1085,19 +1085,19 @@ namespace sw
 
     const ScenePreviewPolicy* SceneSubsystem::findPreviewPolicy( const Scene* pScene ) const
     {
-        const PreviewSceneEntry* const pEntry = findPreviewEntry( _previewScenes, pScene );
+        const PreviewSceneEntry* const pEntry = findPreviewEntry( _listPreviewScene, pScene );
         return pEntry != nullptr ? &pEntry->_policy : nullptr;
     }
 
-    void SceneSubsystem::updatePreviewScenes( RealSeconds unscaledDeltaTime, vector_reference<const SceneKey> drawnSceneKeys )
+    void SceneSubsystem::updatePreviewScenes( RealSeconds unscaledDeltaTime, vector_reference<const SceneKey> listDrawnSceneKey )
     {
-        if ( _previewScenes.empty() )
+        if ( _listPreviewScene.empty() )
             return;
         const ScopedMemoryTag memoryScope{ kSubsystemMemoryTag };
-        for ( PreviewSceneEntry& entry : _previewScenes )
+        for ( PreviewSceneEntry& entry : _listPreviewScene )
         {
             const bool bManagerTicks = entry._policy._tick == ScenePreviewTick::WhenDrawn;
-            if ( bManagerTicks == false || VectorUtil::contains( drawnSceneKeys, SceneKey::makePreview( entry._key ) ) == false )
+            if ( bManagerTicks == false || VectorUtil::contains( listDrawnSceneKey, SceneKey::makePreview( entry._key ) ) == false )
                 continue;
             entry._scene->update( GameSeconds{ unscaledDeltaTime.count() } ); // 배속은 그 씬의 세계 시계가 곱한다
             ++entry._tickCount;
@@ -1109,12 +1109,12 @@ namespace sw
         if ( handle.isValid() == false )
             return nullptr;
         // 진행을 프레임마다 읽는 쪽(`readLoadProgress`)이 있어 목록 사본을 만들지 않고 두 목록을 바로 훑는다.
-        for ( const unique_ptr<Scene>& scene : _loadedScenes )
+        for ( const unique_ptr<Scene>& scene : _listLoadedScene )
         {
             if ( scene != nullptr && scene->getHandleSerial() == handle._serial )
                 return scene.get();
         }
-        for ( const PreviewSceneEntry& entry : _previewScenes )
+        for ( const PreviewSceneEntry& entry : _listPreviewScene )
         {
             if ( entry._scene != nullptr && entry._scene->getHandleSerial() == handle._serial )
                 return entry._scene.get();
@@ -1148,7 +1148,7 @@ namespace sw
         if ( pScene == nullptr )
             return false;
         bool bKnown = getPreviewSceneKey( pScene ).has_value();
-        for ( const unique_ptr<Scene>& loaded : _loadedScenes )
+        for ( const unique_ptr<Scene>& loaded : _listLoadedScene )
         {
             bKnown = bKnown || loaded.get() == pScene;
         }
@@ -1187,9 +1187,9 @@ namespace sw
         }
         if ( isPersistent( pRoot ) )
             return;
-        _persistentObjectIDs.push_back( pRoot->getObjectID() );
+        _listPersistentObjectID.push_back( pRoot->getObjectID() );
         // 씬이 내려도 남는 것이라 씬 안의 단위(스트리밍 셀 · 레이어 묶음 · 하위 레벨)와 함께 내려가지 않는다 — 내려가면 id 가 바뀌어 다음 전환에서 잃는다.
-        for ( const unique_ptr<Scene>& scene : _loadedScenes )
+        for ( const unique_ptr<Scene>& scene : _listLoadedScene )
         {
             if ( scene != nullptr && scene->getObjectManager() == pRoot->getManager() )
                 scene->releaseFromParts( *pRoot );
@@ -1199,14 +1199,14 @@ namespace sw
     bool SceneSubsystem::isPersistent( const GameObject* pObject ) const
     {
         return pObject != nullptr &&
-               VectorUtil::contains( _persistentObjectIDs, pObject->getObjectID() );
+               VectorUtil::contains( _listPersistentObjectID, pObject->getObjectID() );
     }
 
     void SceneSubsystem::carryPersistentObjects( Scene* pFrom, Scene* pTo )
     {
         GameObjectManager* pSource         = ( pFrom != nullptr ) ? pFrom->getObjectManager() : nullptr;
         GameObjectManager* pTarget         = ( pTo != nullptr ) ? pTo->getObjectManager() : nullptr;
-        const bool         bNothingToCarry = pSource == nullptr || pTarget == nullptr || _persistentObjectIDs.empty();
+        const bool         bNothingToCarry = pSource == nullptr || pTarget == nullptr || _listPersistentObjectID.empty();
         if ( bNothingToCarry )
             return;
 
@@ -1224,29 +1224,29 @@ namespace sw
         const float3   originShift{ static_cast<float32>( sourceOrigin._x - targetOrigin._x ), static_cast<float32>( sourceOrigin._y - targetOrigin._y ),
                                     static_cast<float32>( sourceOrigin._z - targetOrigin._z ) };
 
-        vector<uint64> keptList;
-        for ( const uint64 rootID : _persistentObjectIDs )
+        vector<uint64> listKept;
+        for ( const uint64 rootID : _listPersistentObjectID )
         {
             GameObject* pRoot = pSource->findGameObjectByID( rootID );
             if ( pRoot == nullptr )
                 continue; // 그새 파괴됐다
 
             // 루트와 자손(부모 먼저).
-            vector<CarriedObject> carriedList;
-            vector<GameObject*>   children;
-            carriedList.push_back( CarriedObject{ pRoot } );
-            for ( size_t cursor = 0; cursor < carriedList.size(); ++cursor )
+            vector<CarriedObject> listCarried;
+            vector<GameObject*>   listChild;
+            listCarried.push_back( CarriedObject{ pRoot } );
+            for ( size_t cursor = 0; cursor < listCarried.size(); ++cursor )
             {
-                carriedList[cursor]._pSource->getChildren( children );
-                for ( GameObject* pChild : children )
+                listCarried[cursor]._pSource->getChildren( listChild );
+                for ( GameObject* pChild : listChild )
                 {
                     if ( pChild->isTransient() == false ) // 세운 쪽이 상태에서 다시 세우는 파생이다 — 옮기면 다시 세운 것과 겹친다
-                        carriedList.push_back( CarriedObject{ pChild } );
+                        listCarried.push_back( CarriedObject{ pChild } );
                 }
             }
 
             // 상태를 모두 찍은 뒤에 만든다 — 만드는 동안 원본은 그대로다.
-            for ( CarriedObject& carried : carriedList )
+            for ( CarriedObject& carried : listCarried )
             {
                 carried._identity = ObjectStateSerializer::captureIdentity( carried._pSource );
                 if ( ObjectStateSerializer::save( carried._pSource, carried._bytes, ObjectSaveParams{ SerializePurpose::Snapshot } ) == false )
@@ -1261,7 +1261,7 @@ namespace sw
             // 옮겨 심은 것끼리의 부착(부모 · 소켓 · 오브젝트 안)은 묶음이 원래 id 로 잇는다. 이름으로 찾지 않는다 — 들어오는 씬에 같은
             // 이름이 있으면 옮긴 오브젝트의 이름이 바뀌어(`MusicPlayer_2`), 이름으로 찾으면 들어오는 씬의 것에 붙는다.
             ObjectStateBatch batch( ObjectIDSpace::Live );
-            for ( CarriedObject& carried : carriedList )
+            for ( CarriedObject& carried : listCarried )
             {
                 carried._pTarget = pTarget->createGameObjectWithID( carried._pSource->getName(), carried._identity._objectID );
                 ObjectLoadContext context{ SerializePurpose::Snapshot };
@@ -1272,10 +1272,10 @@ namespace sw
                     SW_LOG_WARNING_ID( "SceneSubsystem.PersistentObjectCouldNot", "Persistent object '%#' could not be carried into '%#'", carried._pSource->getName().c_str(), pTo->getName() );
             }
             batch.finishLive();
-            SceneComponent* const pRootScene = carriedList.front()._pTarget != nullptr ? carriedList.front()._pTarget->getPrimarySceneComponent() : nullptr;
+            SceneComponent* const pRootScene = listCarried.front()._pTarget != nullptr ? listCarried.front()._pTarget->getPrimarySceneComponent() : nullptr;
             if ( pRootScene != nullptr && originShift != float3{} )
                 pRootScene->setLocalPosition( pRootScene->getLocalPosition() + originShift );
-            for ( const CarriedObject& carried : carriedList )
+            for ( const CarriedObject& carried : listCarried )
             {
                 if ( carried._pTarget != nullptr && carried._componentStateBytes.empty() == false )
                     ComponentStateCodec::restoreObject( *carried._pTarget, carried._componentStateBytes );
@@ -1283,16 +1283,16 @@ namespace sw
             // 중첩 프리팹 부품 표시도 같은 id 로 옮긴다 — 없으면 들어온 씬을 저장할 때 부품이 따로 씬 오브젝트로 적혀 다음 로드에서 두 벌이 된다.
             const PrefabInstanceRegistrySubsystem& sourceParts = pSource->getSubsystem<PrefabInstanceRegistrySubsystem>();
             PrefabInstanceRegistrySubsystem&       targetParts = pTarget->getSubsystem<PrefabInstanceRegistrySubsystem>();
-            for ( const CarriedObject& carried : carriedList )
+            for ( const CarriedObject& carried : listCarried )
             {
                 const PrefabNestedPart* pPart = ( carried._pTarget != nullptr ) ? sourceParts.findNestedPart( carried._identity._objectID ) : nullptr;
                 if ( pPart != nullptr )
                     targetParts.registerNestedPart( carried._pTarget->getObjectID(), pPart->_ownerObjectID, pPart->_prefabPath, pPart->_partKey, pPart->_sourceHash );
             }
-            if ( carriedList.front()._pTarget != nullptr )
-                keptList.push_back( rootID );
+            if ( listCarried.front()._pTarget != nullptr )
+                listKept.push_back( rootID );
         }
-        _persistentObjectIDs = std::move( keptList );
+        _listPersistentObjectID = std::move( listKept );
     }
 
     void SceneSubsystem::activateScene( Scene* pScene )
@@ -1342,7 +1342,7 @@ namespace sw
         _bWorldPlaying = bPlaying;
         // 플레이를 멈추면 영속 표시를 잊는다(유니티는 플레이 모드를 나가면 영속 씬을 비운다). 편집 중 씬을 바꿀 때 옮겨 가면 안 된다.
         if ( bPlaying == false )
-            _persistentObjectIDs.clear();
+            _listPersistentObjectID.clear();
         if ( bPlaying )
             _onWorldPlayChanged.broadcast( true );
         GameObjectManager* const pObjects = ( _pActiveScene != nullptr ) ? _pActiveScene->getObjectManager() : nullptr;
@@ -1368,12 +1368,12 @@ namespace sw
             _pFocusedScene = nullptr;
 
         // 자리를 비운 채 소멸시킨 뒤(정리는 소멸자 한 곳) 빈 자리를 지운다 — 소멸 중의 조회가 지우는 중인 목록을 보지 않게.
-        for ( unique_ptr<Scene>& owned : _loadedScenes )
+        for ( unique_ptr<Scene>& owned : _listLoadedScene )
         {
             if ( owned.get() == pScene )
                 owned.reset();
         }
-        VectorUtil::removeIf( _loadedScenes, []( const unique_ptr<Scene>& owned )
+        VectorUtil::removeIf( _listLoadedScene, []( const unique_ptr<Scene>& owned )
         { return owned == nullptr; } );
     }
 
@@ -1386,9 +1386,9 @@ namespace sw
     {
         // 오디오 · 물리는 그쪽이 `getSubsystemDependents` 로 씬 매니저를 자기 뒤에 둔다(씬은 기능 이름을 모른다).
         // 엔진 기본 에셋: 초기화가 씬 서브시스템 묶음(`SceneEngineSubsystems::makeFromBoundEngine`)에 그 표를 담는다.
-        static constexpr const utf8* kDependencies[] = { AssetStreamingQueueSubsystem::kSubsystemName, AsyncFileIOSubsystem::kSubsystemName, InputSubsystem::kSubsystemName,
-                                                         AssetManager::kSubsystemName, EngineDefaultAssetsSubsystem::kSubsystemName, TaskSubsystem::kSubsystemName };
-        return kDependencies;
+        static constexpr const utf8* kArrDependency[] = { AssetStreamingQueueSubsystem::kSubsystemName, AsyncFileIOSubsystem::kSubsystemName, InputSubsystem::kSubsystemName,
+                                                          AssetManager::kSubsystemName, EngineDefaultAssetsSubsystem::kSubsystemName, TaskSubsystem::kSubsystemName };
+        return kArrDependency;
     }
 
     namespace engine

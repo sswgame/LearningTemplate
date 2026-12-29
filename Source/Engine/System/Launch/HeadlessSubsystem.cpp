@@ -68,16 +68,16 @@ namespace sw
     span<const utf8* const> HeadlessSubsystem::getSubsystemDependencies() const
     {
         // 2D 렌더 설정은 씬 쿠킹의 컴포넌트 검증(정렬 레이어 이름)이 읽는다.
-        static constexpr const utf8* kDependencies[] = { EngineDefaultAssetsSubsystem::kSubsystemName, ModuleLoadPhaseSubsystem::kSubsystemName, Render2DSettingsSubsystem::kSubsystemName,
-                                                         SceneSubsystem::kSubsystemName, ShaderCacheSubsystem::kSubsystemName };
-        return kDependencies;
+        static constexpr const utf8* kArrDependency[] = { EngineDefaultAssetsSubsystem::kSubsystemName, ModuleLoadPhaseSubsystem::kSubsystemName, Render2DSettingsSubsystem::kSubsystemName,
+                                                          SceneSubsystem::kSubsystemName, ShaderCacheSubsystem::kSubsystemName };
+        return kArrDependency;
     }
 
     span<const utf8* const> HeadlessSubsystem::getSubsystemDependents() const
     {
         // 스플래시도 막는다 — 창을 띄우지 않는 작업(단위 테스트 · 쿠킹 · 백엔드마다 시나리오를 자식으로 돌리는 조정 프로세스)에 스플래시가 서면 작업 내내 갱신되지 않은 채 떠 있었다.
-        static constexpr const utf8* kDependentArray[] = { FontSubsystem::kSubsystemName, kRHISubsystemName, UserSettingsSubsystem::kSubsystemName, SplashSubsystem::kSubsystemName };
-        return kDependentArray;
+        static constexpr const utf8* kArrDependent[] = { FontSubsystem::kSubsystemName, kRHISubsystemName, UserSettingsSubsystem::kSubsystemName, SplashSubsystem::kSubsystemName };
+        return kArrDependent;
     }
 
     // 헤드리스 작업(셰이더 · 씬 쿠킹, 임포트)이면 그에 기대는 단계(창 · RHI · 렌더러)를 건너뛴다 — 결과는 호스트가 준 상태에 적는다.

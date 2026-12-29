@@ -125,7 +125,7 @@ namespace sw
     const LightProbeGrid* LightProbeVolumeComponent::findProbeData() const
     {
         const LightProbeGrid& grid = _probeData.get();
-        if ( grid._probes.empty() )
+        if ( grid._listProbe.empty() )
             return nullptr;
         // 볼륨을 옮기거나 크기를 바꾸고 다시 베이크하지 않았으면 옛 격자의 빛이다 — 쓰지 않는다.
         if ( grid._layout.matches( computeLayout(), MathUtil::kCoarseEpsilon ) == false )

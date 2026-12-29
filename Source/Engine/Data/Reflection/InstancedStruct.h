@@ -101,7 +101,7 @@ namespace sw
          * @brief 글 인자를 칸에 읽습니다.
          * @return 칸이 모자라거나, 모르는 이름이거나, 읽지 못한 값 · 범위 밖 값 · 빠진 필수 칸이 있으면 그 까닭입니다.
          */
-        [[nodiscard]] static expected<void> read( void* pInstance, const TypeInfo& typeInfo, const vector<string_view>& tokens );
+        [[nodiscard]] static expected<void> read( void* pInstance, const TypeInfo& typeInfo, const vector<string_view>& listToken );
         /** @brief 기본값과 다른 칸을 `이름=값` 으로 이어 씁니다(`read` 의 짝). 필수 칸은 늘 씁니다. 편집기가 칸을 고친 뒤 글로 되돌립니다. */
         [[nodiscard]] static string write( const void* pInstance, const void* pDefaults, const TypeInfo& typeInfo );
     };

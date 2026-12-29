@@ -68,8 +68,8 @@ namespace sw
         void updateAudio( GameObjectManager& manager, const WeatherState& weather );
 
     private:
-        const WeatherCatalog* _pCatalog;    ///< 연 카탈로그(판 상태가 쥔 판 — 판 상태가 이 쓰개보다 오래 산다)
-        vector<SoundState>    _soundStates; ///< 소리 바인딩과 길이가 같다
+        const WeatherCatalog* _pCatalog;       ///< 연 카탈로그(판 상태가 쥔 판 — 판 상태가 이 쓰개보다 오래 산다)
+        vector<SoundState>    _listSoundState; ///< 소리 바인딩과 길이가 같다
         float32               _skyOpenness;
         uint8                 _boundTargetMask; ///< 바인딩이 있는 대상의 비트 — 없는 대상은 쓰지 않는다(다른 코드가 쓴 배율을 덮지 않게)
         uint8                 _bHasColorKey;    ///< 카탈로그에 색조 키가 있다 — 없으면 색조를 쓰지 않는다
@@ -124,8 +124,8 @@ namespace sw
         };
 
     private:
-        const WeatherCatalog*                   _pCatalog;    ///< 연 카탈로그(판 상태가 쥔 판 — 판 상태가 이 쓰개보다 오래 산다)
-        shared_ptr<MaterialParameterCollection> _pCollection; ///< 쓰는 묶음(열지 않았으면 nullptr)
-        vector<SlotState>                       _slotStates;  ///< 머티리얼 바인딩과 길이가 같다
+        const WeatherCatalog*                   _pCatalog;      ///< 연 카탈로그(판 상태가 쥔 판 — 판 상태가 이 쓰개보다 오래 산다)
+        shared_ptr<MaterialParameterCollection> _pCollection;   ///< 쓰는 묶음(열지 않았으면 nullptr)
+        vector<SlotState>                       _listSlotState; ///< 머티리얼 바인딩과 길이가 같다
     };
 } // namespace sw

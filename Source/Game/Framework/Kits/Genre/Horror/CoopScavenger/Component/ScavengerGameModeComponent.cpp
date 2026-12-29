@@ -43,7 +43,7 @@ namespace sw
         , _flags{}
         , _storage{}
         , _expedition{}
-        , _events{}
+        , _listEvent{}
     {
         constexpr uint32 kKitDefaultSeed = 11; // 씬이 `_seed` 를 적으면 그 값이다
         setSeed( kKitDefaultSeed );
@@ -124,10 +124,10 @@ namespace sw
         if ( initializeExpedition() == false )
             return false;
         updateClock();
-        _commands.assign( static_cast<size_t>( _crewCount ), ScavengerCommand{} );
-        _steps.assign( static_cast<size_t>( _crewCount ), Countdown{} );
-        _threats.clear();
-        _noises.clear();
+        _listCommand.assign( static_cast<size_t>( _crewCount ), ScavengerCommand{} );
+        _listStep.assign( static_cast<size_t>( _crewCount ), Countdown{} );
+        _listThreat.clear();
+        _listNoise.clear();
         _fine            = 0;
         _threatKillCount = 0;
         return true;
@@ -140,12 +140,12 @@ namespace sw
 
     bool ScavengerGameModeComponent::submitCrewCommand( int32 player, const ScavengerCommand& command )
     {
-        const bool bKnown = VectorUtil::isValidIndex( _commands, player );
+        const bool bKnown = VectorUtil::isValidIndex( _listCommand, player );
         if ( isAcceptingInput() == false || bKnown == false )
             return false;
         if ( player != ScavengerGameModeComponentInternal::kPlayer && command.isIdle() == false )
             SeatMaskUtil::claim( _humanMask, player );
-        ScavengerCommand& pending = _commands[static_cast<size_t>( player )];
+        ScavengerCommand& pending = _listCommand[static_cast<size_t>( player )];
         pending._moveTo           = command._moveTo;
         if ( command._buyItemID.empty() == false )
             pending._buyItemID = command._buyItemID;
@@ -172,19 +172,19 @@ namespace sw
 
     ScavengerCommand ScavengerGameModeComponent::takeCrewCommand( int32 player )
     {
-        if ( VectorUtil::isValidIndex( _commands, player ) == false )
+        if ( VectorUtil::isValidIndex( _listCommand, player ) == false )
             return ScavengerCommand{};
-        const ScavengerCommand command           = _commands[static_cast<size_t>( player )];
-        _commands[static_cast<size_t>( player )] = ScavengerCommand{};
+        const ScavengerCommand command              = _listCommand[static_cast<size_t>( player )];
+        _listCommand[static_cast<size_t>( player )] = ScavengerCommand{};
         return command;
     }
 
     void ScavengerGameModeComponent::releaseCrew( int32 player )
     {
-        if ( player == ScavengerGameModeComponentInternal::kPlayer || VectorUtil::isValidIndex( _commands, player ) == false )
+        if ( player == ScavengerGameModeComponentInternal::kPlayer || VectorUtil::isValidIndex( _listCommand, player ) == false )
             return;
         if ( SeatMaskUtil::releaseLocal( _humanMask, _remoteMask, player ) )
-            _commands[static_cast<size_t>( player )] = ScavengerCommand{};
+            _listCommand[static_cast<size_t>( player )] = ScavengerCommand{};
     }
 
     void ScavengerGameModeComponent::setRemoteSeats( uint32 mask )
@@ -286,7 +286,7 @@ namespace sw
         const bool bIndoor       = bInShip == false && pMember->_areaID != ScavengerFacility::getOutsideAreaID();
         const bool bWantsLight   = bIndoor && pMember->_bLightOn == SW_FALSE;
         command._bLightTriggered = bWantsLight && _storage->hasItem( _lightItem.key() ) ? SW_TRUE : SW_FALSE;
-        for ( const ScavengerThreat& threat : _threats )
+        for ( const ScavengerThreat& threat : _listThreat )
         {
             const ScavengerThreatDef& def      = *_pCatalog->findThreat( threat._entryID ); // 낼 때 · 읽을 때 본 id 다
             const bool                bInReach = def._health > 0 && threat._areaID == pMember->_areaID;
@@ -296,9 +296,9 @@ namespace sw
                 command._face = facility.computeDirection( pMember->_areaID, threat._areaID );
         }
         // 우주선에 남은 봇은 무전기가 있으면 위협 자리를 알린다(지도 · 카메라 안내).
-        const bool bGuide = bInShip && _threats.empty() == false && _storage->hasItem( _radioItem.key() );
+        const bool bGuide = bInShip && _listThreat.empty() == false && _storage->hasItem( _radioItem.key() );
         // 들은 이가 없으면 경고가 남지 않으므로, 우주선에서 낸 소리가 남은 동안은 되풀이하지 않는다.
-        const bool bSpoke       = ContainerUtil::containsIf( _noises, [&ship]( const ScavengerNoise& noise )
+        const bool bSpoke       = ContainerUtil::containsIf( _listNoise, [&ship]( const ScavengerNoise& noise )
         { return noise._areaID == ship; } );
         const bool bSilent      = bSpoke == false && countWarned() == 0;
         command._bTalkTriggered = bGuide && bSilent ? SW_TRUE : SW_FALSE;
@@ -407,7 +407,7 @@ namespace sw
     void ScavengerGameModeComponent::applyCommand( int32 player, const ScavengerCommand& command, GameSeconds frameTime )
     {
         const ScavengerCrewMember* const pMember = requireExpedition().findCrewMember( player );
-        Countdown&                       step    = _steps[static_cast<size_t>( player )];
+        Countdown&                       step    = _listStep[static_cast<size_t>( player )];
         (void)step.update( frameTime ); // 끝난 걸음인지는 아래 isActive 로 본다
         if ( pMember == nullptr || pMember->isDead() )
             return;
@@ -463,7 +463,7 @@ namespace sw
         noise._areaID = areaID;
         noise._reach  = reach;
         noise._remaining.start( _pCatalog->getSensesSettings()._noiseTime );
-        _noises.push_back( noise );
+        _listNoise.push_back( noise );
     }
 
     bool ScavengerGameModeComponent::hit( int32 player )
@@ -472,7 +472,7 @@ namespace sw
         if ( _storage->hasItem( _weaponItem.key() ) == false )
             return false;
         optional<ScavengerThreat> killed;
-        if ( ScavengerThreat::strike( _threats, *_pCatalog, member._areaID, killed ) == false )
+        if ( ScavengerThreat::strike( _listThreat, *_pCatalog, member._areaID, killed ) == false )
             return false;
         getSoundQueue().queueEvent( _hitSound );
         emitNoise( member._areaID, _pCatalog->getSensesSettings()._hitNoise );
@@ -491,16 +491,16 @@ namespace sw
         const ScavengerCrewMember* const pSpeaker   = expedition.findCrewMember( player );
         const bool                       bMonitor   = pSpeaker->_areaID == ScavengerFacility::getShipAreaID();
         const AreaRoutes                 routes     = expedition.getFacility().computeRoutes( pSpeaker->_areaID );
-        vector<hashed_string>            areas;
-        for ( const ScavengerThreat& threat : _threats )
+        vector<hashed_string>            listArea;
+        for ( const ScavengerThreat& threat : _listThreat )
         {
             const optional<int32> separation = routes.findStepCount( threat._areaID );
             const bool            bNearby    = separation.has_value() && *separation <= 1;
             if ( bMonitor || bNearby )
-                areas.push_back( threat._areaID );
+                listArea.push_back( threat._areaID );
         }
         const bool bRadio = _storage->hasItem( _radioItem.key() );
-        (void)requireExpedition().warnCrew( player, areas, bRadio );
+        (void)requireExpedition().warnCrew( player, listArea, bRadio );
         getSoundQueue().queueEvent( bRadio ? _radioSound : _talkSound );
         emitNoise( pSpeaker->_areaID, _pCatalog->getSensesSettings()._talkNoise );
     }
@@ -532,7 +532,7 @@ namespace sw
     hashed_string ScavengerGameModeComponent::findRemoteDoor() const
     {
         const ScavengerFacility& facility = requireExpedition().getFacility();
-        for ( const ScavengerThreat& threat : _threats )
+        for ( const ScavengerThreat& threat : _listThreat )
         {
             if ( facility.isSecurityDoor( threat._areaID ) )
                 return threat._areaID;
@@ -544,47 +544,47 @@ namespace sw
     {
         if ( requireExpedition().getPhase() != ScavengerPhase::Landed )
         {
-            _threats.clear(); // 떠났다 — 원정의 감독도 비었다
-            _noises.clear();
+            _listThreat.clear(); // 떠났다 — 원정의 감독도 비었다
+            _listNoise.clear();
             return;
         }
         uint32 movingMask = 0;
-        for ( size_t player = 0; player < _steps.size(); ++player )
+        for ( size_t player = 0; player < _listStep.size(); ++player )
         {
-            movingMask |= _steps[player].isActive() ? 1u << static_cast<uint32>( player ) : 0u;
+            movingMask |= _listStep[player].isActive() ? 1u << static_cast<uint32>( player ) : 0u;
         }
-        for ( ScavengerNoise& noise : _noises )
+        for ( ScavengerNoise& noise : _listNoise )
         {
             (void)noise._remaining.update( GameSeconds{ deltaTime } );
         }
-        VectorUtil::removeIf( _noises, []( const ScavengerNoise& noise )
+        VectorUtil::removeIf( _listNoise, []( const ScavengerNoise& noise )
         { return noise._remaining.isActive() == false; } );
-        vector<const ScavengerThreat*> steppedList; // 이번 프레임에 걸음을 마친 위협 — 걸음마다 한 번 해친다
-        for ( ScavengerThreat& threat : _threats )
+        vector<const ScavengerThreat*> listStepped; // 이번 프레임에 걸음을 마친 위협 — 걸음마다 한 번 해친다
+        for ( ScavengerThreat& threat : _listThreat )
         {
             const ScavengerThreatDef& def = *_pCatalog->findThreat( threat._entryID ); // 낼 때 · 읽을 때 본 id 다
             (void)threat._lifeRemaining.update( GameSeconds{ deltaTime } );            // 수명이 다한 위협은 아래에서 뺀다
             if ( threat._stepRemaining.updateRepeat( GameSeconds{ deltaTime }, def._step, true ) == false )
                 continue;
-            threat._areaID = threat.computeNextArea( def, requireExpedition(), _noises, movingMask );
-            steppedList.push_back( &threat );
+            threat._areaID = threat.computeNextArea( def, requireExpedition(), _listNoise, movingMask );
+            listStepped.push_back( &threat );
         }
         // 피해는 움직임이 끝난 뒤에 준다 — 모두 죽으면 원정이 떠나 위협 목록의 뜻이 바뀐다.
-        for ( const ScavengerThreat* const pThreat : steppedList )
+        for ( const ScavengerThreat* const pThreat : listStepped )
         {
             const ScavengerThreatDef& def = *_pCatalog->findThreat( pThreat->_entryID );
             for ( int32 player = 0; player < requireExpedition().getCrewCount(); ++player )
             {
-                if ( pThreat->canDamage( def, requireExpedition(), _noises, movingMask, player ) )
+                if ( pThreat->canDamage( def, requireExpedition(), _listNoise, movingMask, player ) )
                     (void)requireExpedition().applyDamage( player, def._damage ); // 떠난 뒤에는 0 이다
             }
         }
-        for ( const ScavengerThreat& threat : _threats )
+        for ( const ScavengerThreat& threat : _listThreat )
         {
             if ( threat._lifeRemaining.isActive() == false )
                 requireExpedition().notifyThreatDespawned( threat._bIndoor == SW_TRUE, threat._spawnID );
         }
-        VectorUtil::removeIf( _threats, []( const ScavengerThreat& threat )
+        VectorUtil::removeIf( _listThreat, []( const ScavengerThreat& threat )
         { return threat._lifeRemaining.isActive() == false; } );
     }
 
@@ -599,7 +599,7 @@ namespace sw
         threat._stepRemaining.start( def._step );
         threat._lifeRemaining.start( _threatLife );
         threat._bIndoor = bIndoor ? SW_TRUE : SW_FALSE;
-        _threats.push_back( threat );
+        _listThreat.push_back( threat );
     }
 
     bool ScavengerGameModeComponent::placeCrew( int32 player, const hashed_string& areaID )
@@ -630,7 +630,7 @@ namespace sw
 
     optional<bool> ScavengerGameModeComponent::findThreatFrozen( const hashed_string& typeID ) const
     {
-        const ScavengerThreat* const pThreat = VectorUtil::findBy<&ScavengerThreat::_entryID>( _threats, typeID );
+        const ScavengerThreat* const pThreat = VectorUtil::findBy<&ScavengerThreat::_entryID>( _listThreat, typeID );
         if ( pThreat == nullptr )
             return nullopt;
         return pThreat->isFrozen( *_pCatalog->findThreat( typeID ), requireExpedition() );
@@ -659,8 +659,8 @@ namespace sw
         const float32 deltaTime = frameTime.count();
         for ( int32 player = 0; player < requireExpedition().getCrewCount(); ++player )
         {
-            const ScavengerCommand command           = isHuman( player ) ? _commands[static_cast<size_t>( player )] : makeBotCommand( player );
-            _commands[static_cast<size_t>( player )] = ScavengerCommand{}; // 쓴 명령이다(클라이언트가 다음 프레임에 다시 넣는다)
+            const ScavengerCommand command              = isHuman( player ) ? _listCommand[static_cast<size_t>( player )] : makeBotCommand( player );
+            _listCommand[static_cast<size_t>( player )] = ScavengerCommand{}; // 쓴 명령이다(클라이언트가 다음 프레임에 다시 넣는다)
             applyCommand( player, command, frameTime );
         }
         requireExpedition().update( frameTime );
@@ -679,20 +679,20 @@ namespace sw
     {
         using Type         = ScavengerEvent::Type;
         MatchResult result = MatchResult::Ongoing;
-        _events.clear();
-        requireExpedition().pollEvents( _events );
-        for ( const ScavengerEvent& event : _events )
+        _listEvent.clear();
+        requireExpedition().pollEvents( _listEvent );
+        for ( const ScavengerEvent& event : _listEvent )
         {
-            getSoundQueue().queueEvent( _eventSounds[event._type] );
+            getSoundQueue().queueEvent( _arrEventSound[event._type] );
             switch ( event._type )
             {
                 case Type::ThreatSpawned:
                 {
-                    const vector<AreaDef>& areas = requireExpedition().getFacility().getGraph().getAreas();
-                    if ( areas.empty() )
+                    const vector<AreaDef>& listArea = requireExpedition().getFacility().getGraph().getAreas();
+                    if ( listArea.empty() )
                         break; // 낸 뒤 같은 걸음에 떠났다
                     const bool bIndoor = event._bIndoor == SW_TRUE;
-                    addThreat( event._id, bIndoor ? areas.back()._id : ScavengerFacility::getOutsideAreaID(), static_cast<uint32>( event._value ), bIndoor ); // 실내 위협은 가장 나중 방에서 나온다
+                    addThreat( event._id, bIndoor ? listArea.back()._id : ScavengerFacility::getOutsideAreaID(), static_cast<uint32>( event._value ), bIndoor ); // 실내 위협은 가장 나중 방에서 나온다
                     break;
                 }
                 case Type::Landed:
@@ -738,9 +738,9 @@ namespace sw
         SW_LOG_INFO_ID( "Scavenger.Ended", "[Scavenger] %# - credits %#", result == MatchResult::Win ? "quota met" : "quota missed", getCredits() );
     }
 
-    void ScavengerGameModeComponent::collectExtraResult( vector<MinigameResultValue>& outValues ) const
+    void ScavengerGameModeComponent::collectExtraResult( vector<MinigameResultValue>& outListValue ) const
     {
-        MinigameResultValue::addMoney( outValues, requireExpedition().getCredits() - _pCatalog->getQuotaSettings()._startCredits );
+        MinigameResultValue::addMoney( outListValue, requireExpedition().getCredits() - _pCatalog->getQuotaSettings()._startCredits );
     }
 
     bool ScavengerGameModeComponent::isPlayerInShip() const
@@ -809,12 +809,12 @@ namespace sw
         io.value( _flags );
         io.value( *_storage );    // 원정이 있으면 창고도 있다(`initializeExpedition`)
         io.value( *_expedition ); // 위협 · 사람 비트 · 받아 둔 명령 · 승무원 걸음 · 결과는 상태 칸이다(`GameModeComponent::serializeState`)
-        for ( const ScavengerThreat& threat : _threats )
+        for ( const ScavengerThreat& threat : _listThreat )
         {
             io.validate( io.isReading() == false || _pCatalog->findThreat( threat._entryID ) != nullptr ); // 모르는 괴물은 걸음에서 정의를 못 찾는다
         }
         const size_t crewCount = static_cast<size_t>( requireExpedition().getCrewCount() );
-        io.validate( isStarted() == false || ( _steps.size() == crewCount && _commands.size() == crewCount ) ); // 연 판의 걸음 · 받아 둔 명령은 승무원 번호로 짚는다(`startGame` 이 수를 맞춘다)
+        io.validate( isStarted() == false || ( _listStep.size() == crewCount && _listCommand.size() == crewCount ) ); // 연 판의 걸음 · 받아 둔 명령은 승무원 번호로 짚는다(`startGame` 이 수를 맞춘다)
         io.end();
     }
 } // namespace sw

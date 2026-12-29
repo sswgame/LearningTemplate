@@ -22,7 +22,7 @@ namespace sw
      */
     struct SW_API EditorMetadata
     {
-        unordered_map<hashed_string, string> _customMetaMap;
+        unordered_map<hashed_string, string> _mapCustomMeta;
 
         /** @brief 커스텀 메타데이터를 조회합니다. 없으면 nullptr 입니다. */
         const string* findCustomMeta( const hashed_string& key ) const noexcept;
@@ -117,10 +117,10 @@ namespace sw
     /** @brief `ENUM()` 에 적은 에디터 메타데이터(커스텀 메타)와 열거자마다의 표시 메타입니다. */
     struct SW_API EnumEditorMetadata : EditorMetadata
     {
-        unordered_map<hashed_string, EnumeratorEditorMetadata> _enumeratorMap; ///< 열거자 이름 → `ENUMERATOR( … )`. 적은 열거자만 있다
+        unordered_map<hashed_string, EnumeratorEditorMetadata> _mapEnumerator; ///< 열거자 이름 → `ENUMERATOR( … )`. 적은 열거자만 있다
 
         /** @brief 생성 코드가 열거자 줄을 채울 칸입니다. */
-        EnumeratorEditorMetadata& addEnumerator( const hashed_string& name ) { return _enumeratorMap[name]; }
+        EnumeratorEditorMetadata& addEnumerator( const hashed_string& name ) { return _mapEnumerator[name]; }
         /** @brief 열거자의 표시 메타입니다. 적지 않았으면 기본값입니다. */
         const EnumeratorEditorMetadata& findEnumerator( const hashed_string& name ) const noexcept;
     };
@@ -186,13 +186,13 @@ namespace sw
     struct SW_API TypeEditorMetadataSet
     {
         TypeEditorMetadata                                   _type;
-        unordered_map<hashed_string, PropertyEditorMetadata> _propertyMap;
-        unordered_map<hashed_string, PropertyEditorMetadata> _eventMap;
-        unordered_map<hashed_string, FunctionEditorMetadata> _functionMap;
+        unordered_map<hashed_string, PropertyEditorMetadata> _mapProperty;
+        unordered_map<hashed_string, PropertyEditorMetadata> _mapEvent;
+        unordered_map<hashed_string, FunctionEditorMetadata> _mapFunction;
 
-        PropertyEditorMetadata& addProperty( const hashed_string& name ) { return _propertyMap[name]; }
-        PropertyEditorMetadata& addEvent( const hashed_string& name ) { return _eventMap[name]; }
-        FunctionEditorMetadata& addFunction( const hashed_string& lookupName ) { return _functionMap[lookupName]; }
+        PropertyEditorMetadata& addProperty( const hashed_string& name ) { return _mapProperty[name]; }
+        PropertyEditorMetadata& addEvent( const hashed_string& name ) { return _mapEvent[name]; }
+        FunctionEditorMetadata& addFunction( const hashed_string& lookupName ) { return _mapFunction[lookupName]; }
     };
 
     /**

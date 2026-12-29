@@ -31,10 +31,10 @@ namespace sw::editor
             /** @brief 컴포넌트의 저장 목록 넷(비공개 PROPERTY)입니다. */
             struct Lists
             {
-                vector<GimmickNodeDesc>*  _pNodes{ nullptr };
-                vector<GameObjectHandle>* _pTargets{ nullptr };
-                vector<GimmickWireDesc>*  _pWires{ nullptr };
-                vector<GraphCommentBox>*  _pComments{ nullptr };
+                vector<GimmickNodeDesc>*  _pListNode{ nullptr };
+                vector<GameObjectHandle>* _pListTarget{ nullptr };
+                vector<GimmickWireDesc>*  _pListWire{ nullptr };
+                vector<GraphCommentBox>*  _pListComment{ nullptr };
             };
 
             /**
@@ -151,11 +151,11 @@ namespace sw::editor
         const TypeInfo& type      = *component.getTypeInfo();
         void* const     pInstance = &component;
         Lists           lists;
-        lists._pNodes            = type.requireCodeProperty( hashed_string( "_nodes" ) ).getValuePointer<vector<GimmickNodeDesc>>( pInstance );
-        lists._pTargets          = type.requireCodeProperty( hashed_string( "_nodeTargets" ) ).getValuePointer<vector<GameObjectHandle>>( pInstance );
-        lists._pWires            = type.requireCodeProperty( hashed_string( "_wires" ) ).getValuePointer<vector<GimmickWireDesc>>( pInstance );
-        lists._pComments         = type.requireCodeProperty( hashed_string( "_comments" ) ).getValuePointer<vector<GraphCommentBox>>( pInstance );
-        const bool bTypeMismatch = lists._pNodes == nullptr || lists._pTargets == nullptr || lists._pWires == nullptr || lists._pComments == nullptr;
+        lists._pListNode         = type.requireCodeProperty( hashed_string( "_listNode" ) ).getValuePointer<vector<GimmickNodeDesc>>( pInstance );
+        lists._pListTarget       = type.requireCodeProperty( hashed_string( "_listNodeTarget" ) ).getValuePointer<vector<GameObjectHandle>>( pInstance );
+        lists._pListWire         = type.requireCodeProperty( hashed_string( "_listWire" ) ).getValuePointer<vector<GimmickWireDesc>>( pInstance );
+        lists._pListComment      = type.requireCodeProperty( hashed_string( "_listComment" ) ).getValuePointer<vector<GraphCommentBox>>( pInstance );
+        const bool bTypeMismatch = lists._pListNode == nullptr || lists._pListTarget == nullptr || lists._pListWire == nullptr || lists._pListComment == nullptr;
         if ( bTypeMismatch )
             reportFatalError( "GimmickComponent 의 저장 목록 형식이 편집기가 아는 형식과 다르다" );
         return lists;
@@ -164,7 +164,7 @@ namespace sw::editor
     void GimmickGraphUtil::load( GimmickComponent& component, GimmickGraphEditModel& outModel )
     {
         const Lists lists = requireLists( component );
-        outModel.populate( *lists._pNodes, *lists._pTargets, *lists._pWires, *lists._pComments );
+        outModel.populate( *lists._pListNode, *lists._pListTarget, *lists._pListWire, *lists._pListComment );
     }
 
     uint64 GimmickGraphUtil::computeSignature( GimmickComponent& component )
@@ -177,7 +177,7 @@ namespace sw::editor
     void GimmickGraphUtil::apply( GimmickComponent& component, const GimmickGraphEditModel& model )
     {
         const Lists lists = requireLists( component );
-        model.exportTo( *lists._pNodes, *lists._pTargets, *lists._pWires, *lists._pComments );
-        component.onPropertyChanged( component.getTypeInfo()->requireCodeProperty( hashed_string( "_nodes" ) ).getPropertyName() ); // 인스펙터가 속성을 고쳤을 때와 같은 알림 - 회로를 다시 짓는다
+        model.exportTo( *lists._pListNode, *lists._pListTarget, *lists._pListWire, *lists._pListComment );
+        component.onPropertyChanged( component.getTypeInfo()->requireCodeProperty( hashed_string( "_listNode" ) ).getPropertyName() ); // 인스펙터가 속성을 고쳤을 때와 같은 알림 - 회로를 다시 짓는다
     }
 } // namespace sw::editor

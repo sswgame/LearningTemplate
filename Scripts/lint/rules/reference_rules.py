@@ -80,13 +80,13 @@ class IdentityPart(RulePart):
         assert parse_meta(make_meta_text("a/horse.glb", sample, overrides)) == (sample, "horse.glb", overrides, (), ())
         outputs = ((".mesh", other), ("/materials/mi_eyes.material", sample))
         with_outputs = make_meta_text("a/horse.glb", sample, overrides, outputs=outputs)
-        assert with_outputs.endswith(f'\t<_outputs>\n\t\t<AssetImportOutput _name=".mesh" _guid="{other}" />\n'
-                                     f'\t\t<AssetImportOutput _name="/materials/mi_eyes.material" _guid="{sample}" />\n\t</_outputs>\n</AssetMeta>'), with_outputs   # C++ `AssetMeta::toXML` 의 꼴
+        assert with_outputs.endswith(f'\t<_listOutput>\n\t\t<AssetImportOutput _name=".mesh" _guid="{other}" />\n'
+                                     f'\t\t<AssetImportOutput _name="/materials/mi_eyes.material" _guid="{sample}" />\n\t</_listOutput>\n</AssetMeta>'), with_outputs   # C++ `AssetMeta::toXML` 의 꼴
         assert parse_meta(with_outputs) == (sample, "horse.glb", overrides, outputs, ())
         assert parse_meta(make_meta_text("a/horse.glb", sample, outputs=outputs)) == (sample, "horse.glb", (), outputs, ())
         assert parse_meta(with_outputs.replace(f'_guid="{other}" />', '_guid="nope" />')) is None
         assert parse_meta(make_meta_text("a/horse.glb", sample, outputs=((".mesh", other), (".MESH", sample)))) is None   # 겹친 이름
-        swapped = f'<AssetMeta _guid="{sample}" _source="horse.glb">\n\t<_outputs>\n\t\t<AssetImportOutput _name=".mesh" _guid="{other}" />\n\t</_outputs>\n\t<_importOverrides />\n</AssetMeta>'
+        swapped = f'<AssetMeta _guid="{sample}" _source="horse.glb">\n\t<_listOutput>\n\t\t<AssetImportOutput _name=".mesh" _guid="{other}" />\n\t</_listOutput>\n\t<_listImportOverride />\n</AssetMeta>'
         assert parse_meta(swapped) is None   # 칸 순서도 리플렉션 직렬화와 같아야 한다
         assert parse_meta(make_meta_text("a/horse.glb", sample, overrides).replace('_value="raw"', '_value="raw" _note="x"')) is None
         assert parse_meta(f'<AssetMeta _guid="{sample}" _source="hit.ogg"><Other /></AssetMeta>') is None
@@ -99,7 +99,7 @@ class IdentityPart(RulePart):
             assert parse_meta(f'<AssetMeta _guid="{sample}" _source="{wrong}" />') is None, wrong
         remaps = (("Body", f"guid:{other}"),)   # 머티리얼 리맵 — C++ AssetMetaTest.MaterialRemapRoundTripsAndRejectsPaths 와 같은 사례
         with_remaps = make_meta_text("a/horse.glb", sample, overrides, outputs=outputs, remaps=remaps)
-        assert with_remaps.endswith(f'\t<_materialRemaps>\n\t\t<AssetMaterialRemap _slot="Body" _material="guid:{other}" />\n\t</_materialRemaps>\n</AssetMeta>'), with_remaps
+        assert with_remaps.endswith(f'\t<_listMaterialRemap>\n\t\t<AssetMaterialRemap _slot="Body" _material="guid:{other}" />\n\t</_listMaterialRemap>\n</AssetMeta>'), with_remaps
         assert parse_meta(with_remaps) == (sample, "horse.glb", overrides, outputs, remaps)
         assert parse_meta(make_meta_text("a/horse.glb", sample, remaps=(("Body", "common/materials/body.material"),))) is None   # 경로 글은 리맵이 아니다
         assert parse_meta(make_meta_text("a/horse.glb", sample, remaps=remaps * 2)) is None   # 겹친 슬롯
@@ -798,7 +798,7 @@ def _read_key_unit(label: str, name: str, node_id: str, prefab: str, holder: Ele
     """컴포넌트 목록 하나의 주인(씬 오브젝트 · 프리팹 루트 · 중첩 인스턴스) — 전체 상태(`<GameObject>`)의 id 목록과, 프리팹 위에 얹는 덮어쓰기의 키.
     적지 않은 것은 None 이다 — 바탕 씬(`_base`)의 같은 id 노드에서 물려받는다."""
     game_object, overrides = holder.find(OBJECT_TAG), holder.find(OVERRIDES_TAG)
-    list_full = None if game_object is None else list(game_object.iterfind(f"{_ObjectField._components}/*"))
+    list_full = None if game_object is None else list(game_object.iterfind(f"{_ObjectField._listComponent}/*"))
     list_entry = None if overrides is None else list(overrides)
     list_added = None if list_entry is None else _read_added_components(list_entry)
     # 가리키는 자리는 칸이 모두 적힌 컴포넌트에서만 읽는다 — `<Override>` 의 컴포넌트는 다른 칸만 적혀 부착의 부모 오브젝트 칸이 빠져 있을 수 있다.
@@ -1008,15 +1008,15 @@ class ComponentKeyPart(RulePart):
     def self_check(self) -> None:
         local_id, attach, attach_owner = _ComponentField._localID, _SceneField._attachComponent, _SceneField._attachOwnerID
         guid = "0123456789abcdef0011223344556677"
-        prefab = (f'<Prefab name="Lamp"><GameObject><{_ObjectField._components}><A {local_id}="1"/><B {local_id}="2" {attach}="#0000000000000001"/></{_ObjectField._components}></GameObject>'
+        prefab = (f'<Prefab name="Lamp"><GameObject><{_ObjectField._listComponent}><A {local_id}="1"/><B {local_id}="2" {attach}="#0000000000000001"/></{_ObjectField._listComponent}></GameObject>'
                   '<PrefabInstance name="L" prefab="x" localID="#0000000000000007"/><PrefabInstance name="R" prefab="x" localID="#0000000000000007"/></Prefab>')
         scene = ('<Scene><gameObjects>'
-                 f'<node id="1" name="Twin"><GameObject><{_ObjectField._components}><A {local_id}="5"/><B {local_id}="5"/><C {local_id}="6" {attach}="#0000000000000009" _target="0:#000000000000000a" _other="0:#0000000000000005"/></{_ObjectField._components}></GameObject></node>'
+                 f'<node id="1" name="Twin"><GameObject><{_ObjectField._listComponent}><A {local_id}="5"/><B {local_id}="5"/><C {local_id}="6" {attach}="#0000000000000009" _target="0:#000000000000000a" _other="0:#0000000000000005"/></{_ObjectField._listComponent}></GameObject></node>'
                  f'<node id="2" name="Placed" prefab="guid:{guid}"><PrefabOverrides><Override key="#0000000000000002"><B/></Override><Remove key="#00000000000000ff"/>'
                  f'<Add after="#0000000000000001"><C {local_id}="2"/></Add></PrefabOverrides></node>'
-                 f'<node id="3" name="Child"><GameObject><{_ObjectField._components}><A {local_id}="3" {attach_owner}="2" {attach}="#0000000000000003"/>'
-                 f'<B {local_id}="4" {attach_owner}="2" {attach}="#0000000000000001"/><C {attach}="#0000000000000004"/></{_ObjectField._components}></GameObject></node>'
-                 f'<node id="8" name="Full"><GameObject><{_ObjectField._components}><A {local_id}="8"/></{_ObjectField._components}></GameObject></node>'
+                 f'<node id="3" name="Child"><GameObject><{_ObjectField._listComponent}><A {local_id}="3" {attach_owner}="2" {attach}="#0000000000000003"/>'
+                 f'<B {local_id}="4" {attach_owner}="2" {attach}="#0000000000000001"/><C {attach}="#0000000000000004"/></{_ObjectField._listComponent}></GameObject></node>'
+                 f'<node id="8" name="Full"><GameObject><{_ObjectField._listComponent}><A {local_id}="8"/></{_ObjectField._listComponent}></GameObject></node>'
                  '</gameObjects></Scene>')
         map_fact = {"p.prefab.xml": _read_component_key_facts("p.prefab.xml", prefab), "p.prefab.xml.meta": _read_component_key_facts("p.prefab.xml.meta", make_meta_text("p.prefab.xml", guid)),
                     "s.scene.xml": _read_component_key_facts("s.scene.xml", scene)}
@@ -1046,7 +1046,7 @@ class ComponentKeyPart(RulePart):
             return f'<Override key="{_format_component_key(key)}"/>'
 
         wheel, cart, variant, inner = ("1" * 32, "2" * 32, "3" * 32, "4" * 32)
-        state = f'<GameObject><{_ObjectField._components}><A {local_id}="1"/></{_ObjectField._components}></GameObject>'
+        state = f'<GameObject><{_ObjectField._listComponent}><A {local_id}="1"/></{_ObjectField._listComponent}></GameObject>'
         first, second = _format_component_key(1), _format_component_key(2)
         texts = {
             "wheel.prefab.xml": (wheel, f'<Prefab name="Wheel">{state}</Prefab>'),
@@ -1823,7 +1823,7 @@ class NamePart(RulePart):
         return [problem for list_problem in found.values() for problem in list_problem]
 
     def self_check(self) -> None:
-        clean = ("#ifndef SW_COMMON_A_HLSLI\n#define SW_COMMON_A_HLSLI\nstruct InstanceData : Base\n{\n    float3 _position : POSITION;\n    float _weights[4];\n    uint _slot SW_VALUE_INIT;\n"
+        clean = ("#ifndef SW_COMMON_A_HLSLI\n#define SW_COMMON_A_HLSLI\nstruct InstanceData : Base\n{\n    float3 _position : POSITION;\n    float _arrWeight[4];\n    uint _slot SW_VALUE_INIT;\n"
                  "    static InstanceData load( uint slot );\n    float get()\n    {\n        float value = 1.0;\n        return value;\n    }\n    uint _count;\n};\n"
                  "InstanceData InstanceData::load( uint slot )\n{\n    if ( slot )\n    {\n    }\n}\nfloat4 PSMain( Varyings input ) : SV_Target\n{\n}\n#endif\n")
         assert _find_name_problems("a.hlsli", clean) == [], _find_name_problems("a.hlsli", clean)

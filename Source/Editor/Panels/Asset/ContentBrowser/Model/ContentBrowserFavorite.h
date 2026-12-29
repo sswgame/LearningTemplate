@@ -34,8 +34,8 @@ namespace sw::editor
         PROPERTY( Tooltip = "Pack the folder is in" )
         ContentBrowserFavoritePack _pack{ ContentBrowserFavoritePack::Game };
 
-        /** @brief 폴더의 디스크 자리입니다. 게임 폴더는 @p gamePackRoots(게임이 싣는 팩, `EditorPaths::collectGamePackRoots`) 차례로 처음 있는 자리이고, 어느 팩에도 없으면 빈 경로다. */
-        AbsolutePath findFolder( const vector<string>& gamePackRoots ) const;
+        /** @brief 폴더의 디스크 자리입니다. 게임 폴더는 @p listGamePackRoot(게임이 싣는 팩, `EditorPaths::collectGamePackRoots`) 차례로 처음 있는 자리이고, 어느 팩에도 없으면 빈 경로다. */
+        AbsolutePath findFolder( const vector<string>& listGamePackRoot ) const;
     };
 
     /** @brief 즐겨찾기 폴더 표 한 벌입니다. */
@@ -45,7 +45,7 @@ namespace sw::editor
         REFLECT_BODY();
 
         PROPERTY( Required, Tooltip = "Favorite folders in list order" )
-        vector<ContentBrowserFavorite> _favorites{};
+        vector<ContentBrowserFavorite> _listFavorite{};
     };
 
     /**
@@ -59,7 +59,7 @@ namespace sw::editor
         const vector<ContentBrowserFavorite>& load();
 
     private:
-        vector<ContentBrowserFavorite> _favorites{};
+        vector<ContentBrowserFavorite> _listFavorite{};
         uint32                         _revision{ 0 };       ///< 푼 때의 현지화 글 판
         uint8                          _bLoaded{ SW_FALSE }; ///< 표를 읽었다(실패해도 다시 읽지 않는다 — 오류는 한 번)
     };

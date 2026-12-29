@@ -43,13 +43,13 @@ namespace TerrainHeightLayerTestUtil
     {
         TerrainHeightLayer layer;
         layer._pSource = pSource;
-        layer._heights.assign( static_cast<size_t>( kResolution ) * kResolution, 0.0f );
-        layer._weights.assign( static_cast<size_t>( kResolution ) * kResolution, 0.0f );
+        layer._listHeight.assign( static_cast<size_t>( kResolution ) * kResolution, 0.0f );
+        layer._listWeight.assign( static_cast<size_t>( kResolution ) * kResolution, 0.0f );
         for ( uint32 sampleZ = 0; sampleZ < kResolution; ++sampleZ )
         {
             const size_t index       = static_cast<size_t>( sampleZ ) * kResolution + column;
-            layer._heights[index] = height;
-            layer._weights[index] = 1.0f;
+            layer._listHeight[index] = height;
+            layer._listWeight[index] = 1.0f;
             layer._rect.include( column, sampleZ );
         }
         return layer;
@@ -80,13 +80,13 @@ SW_TEST_CASE( TerrainHeightLayerTest, HeightLayersKeepTheOriginalGround )
     SW_EXPECT_FALSE( Stack::setLayer( *pTerrain, TerrainHeightLayer{} ) ); // 크기가 맞지 않는다
 
     // 브러시 쓰기(원본)는 레이어 아래로 들어간다. 덮인 자리는 레이어 높이 그대로다.
-    vector<float32> bases                                    = pTerrain->getBaseHeights();
-    bases[static_cast<size_t>( 10 ) * Util::kResolution + 4] = ground + 1.0f;
-    bases[static_cast<size_t>( 10 ) * Util::kResolution + 6] = ground + 1.0f;
+    vector<float32> listBase                                    = pTerrain->getBaseHeights();
+    listBase[static_cast<size_t>( 10 ) * Util::kResolution + 4] = ground + 1.0f;
+    listBase[static_cast<size_t>( 10 ) * Util::kResolution + 6] = ground + 1.0f;
     TerrainSampleRect brushRect{};
     brushRect.include( 4, 10 );
     brushRect.include( 6, 10 );
-    SW_REQUIRE_TRUE( pTerrain->writeHeights( bases, brushRect ) );
+    SW_REQUIRE_TRUE( pTerrain->writeHeights( listBase, brushRect ) );
     SW_EXPECT_NEAR( ground + 3.0f, pTerrain->getHeightfield().getSampleHeight( 4, 10 ), 1.0e-4f );
     SW_EXPECT_NEAR( ground + 1.0f, pTerrain->getHeightfield().getSampleHeight( 6, 10 ), 1.0e-4f );
 

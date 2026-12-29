@@ -94,26 +94,26 @@ SW_TEST_CASE( GameFeatureTest, ScopeDeactivateLeavesNothing )
     GameFeatureScopeFixture fixture;
     SW_REQUIRE_NOT_NULL( fixture._variables.findVariable( "gv_testGameFeatureVolume" ) );
     TestKitService service;
-    vector<int32>  orders;
+    vector<int32>  listOrder;
     {
         ScopedGameFeature scope( fixture._gameScope, fixture._variables, fixture._gamePack, &fixture._inputMap, hashed_string( "a" ), ScopedGameFeature::CatalogRule::OwnedData );
         SW_REQUIRE_TRUE( scope.registerService( &service ) );
         SW_REQUIRE_TRUE( scope.overrideGlobalVariable( "gv_testGameFeatureVolume", "3" ) );
-        scope.addCleanup( SW_DELEGATE_LAMBDA( Delegate<void()>, [&orders]()
-        { orders.push_back( 1 ); } ) );
-        scope.addCleanup( SW_DELEGATE_LAMBDA( Delegate<void()>, [&orders]()
-        { orders.push_back( 2 ); } ) );
+        scope.addCleanup( SW_DELEGATE_LAMBDA( Delegate<void()>, [&listOrder]()
+        { listOrder.push_back( 1 ); } ) );
+        scope.addCleanup( SW_DELEGATE_LAMBDA( Delegate<void()>, [&listOrder]()
+        { listOrder.push_back( 2 ); } ) );
         SW_EXPECT_TRUE( fixture._gameScope.find<TestKitService>() == &service );
         SW_EXPECT_EQUAL( 3, static_cast<int32>( fixture._volume ) );
 
         SW_EXPECT_EQUAL( 0u, scope.deactivate() ); // 해제 검사: 남은 것이 없다
         SW_EXPECT_NULL( fixture._gameScope.find<TestKitService>() );
         SW_EXPECT_EQUAL( 10, static_cast<int32>( fixture._volume ) );
-        SW_REQUIRE_TRUE( orders.size() == 2 );
-        SW_EXPECT_EQUAL( 2, orders[0] );
-        SW_EXPECT_EQUAL( 1, orders[1] );
+        SW_REQUIRE_TRUE( listOrder.size() == 2 );
+        SW_EXPECT_EQUAL( 2, listOrder[0] );
+        SW_EXPECT_EQUAL( 1, listOrder[1] );
     } // 끈 범위의 소멸은 아무것도 다시 부르지 않는다
-    SW_EXPECT_TRUE( orders.size() == 2 );
+    SW_EXPECT_TRUE( listOrder.size() == 2 );
 
     // 끄지 않고 사라진 범위도 거둔다.
     {
@@ -241,10 +241,10 @@ SW_TEST_CASE( GameFeatureTest, LeakCheckIgnoresScopedAndPriorState )
         pScope->finishActivation();
         SW_EXPECT_EQUAL( 0u, pScope->deactivate() );
     }
-    vector<hashed_string> stacks;
-    fixture._inputMap.collectLayerStack( stacks );
-    SW_REQUIRE_TRUE( stacks.size() == 1 );
-    SW_EXPECT_TRUE( stacks[0] == hashed_string( "town" ) );
+    vector<hashed_string> listStack;
+    fixture._inputMap.collectLayerStack( listStack );
+    SW_REQUIRE_TRUE( listStack.size() == 1 );
+    SW_EXPECT_TRUE( listStack[0] == hashed_string( "town" ) );
     SW_EXPECT_TRUE( fixture._gameScope.find<TestOtherService>() == &prior );
     fixture._gameScope.unregisterBorrowed<TestOtherService>();
 }

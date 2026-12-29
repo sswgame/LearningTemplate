@@ -739,10 +739,10 @@ namespace sw
         GlobalVariableInfo* findVariableByStorage( const void* pData );
 
         /**
-         * @brief 등록된 변수의 포인터를 @p outVariables 에 채웁니다(먼저 비운다, 순서 없음, 스레드 안전).
+         * @brief 등록된 변수의 포인터를 @p outListVariable 에 채웁니다(먼저 비운다, 순서 없음, 스레드 안전).
          * @details 포인터는 `findVariable` 과 같이 그 변수가 해제될 때까지 유효합니다. 들고 있는 쪽은 `getRegistrationGeneration` 이 바뀌면 다시 채웁니다.
          */
-        void collectVariables( vector<GlobalVariableInfo*>& outVariables ) const;
+        void collectVariables( vector<GlobalVariableInfo*>& outListVariable ) const;
 
         /**
          * @brief 등록 세대입니다. 변수를 등록하거나 해제(모듈 언로드)할 때마다 오릅니다.
@@ -754,15 +754,15 @@ namespace sw
         /** @brief 등록 칸 하나를 등록합니다(`registerVariable` · `registerPendingVariables`). 글 칸은 여기서 `GlobalVariableInfo` 로 복사한다. */
         [[nodiscard]] bool registerStorage( const GlobalVariableDesc& desc );
         /** @brief `collectVariables` 의 몸통입니다. 잠금은 부른 쪽이 쥐었다(`registerToCommandLine` 은 명령줄 포인터를 함께 바꾸려고 배타 잠금을 쥔다). */
-        void collectVariablesLocked( vector<GlobalVariableInfo*>& outVariables ) const SW_REQUIRES_SHARED_LOCK( _mutex );
+        void collectVariablesLocked( vector<GlobalVariableInfo*>& outListVariable ) const SW_REQUIRES_SHARED_LOCK( _mutex );
 
     private:
         mutable shared_mutex _mutex;
         /**
          * @brief 이름 → 변수 맵입니다. 값이 `unique_ptr` 인 이유는 주소 안정성입니다(`findVariable` 참고).
          */
-        unordered_map<string, unique_ptr<GlobalVariableInfo>> _variableMap SW_GUARDED_BY( _mutex );
-        /** @brief `_variableMap` 에 넣거나 뺄 때마다 오른다(`getRegistrationGeneration`). 쓰기는 배타 잠금 안에서만 한다. */
+        unordered_map<string, unique_ptr<GlobalVariableInfo>> _mapVariable SW_GUARDED_BY( _mutex );
+        /** @brief `_mapVariable` 에 넣거나 뺄 때마다 오른다(`getRegistrationGeneration`). 쓰기는 배타 잠금 안에서만 한다. */
         atomic<uint64> _registrationGeneration{ 1 };
         /**
          * @brief `registerToCommandLine` 이 넘겨준 파서입니다. 나중에 등록되는 변수의 보류값을 여기서 꺼냅니다.
@@ -771,7 +771,7 @@ namespace sw
          */
         class CommandLine* _pCommandLine{ nullptr };
         /** @brief 명령줄에서 글로 받아 파서를 기다리는 enum 변수 값입니다(이름 → 글). `applyPendingEnumText` 가 비웁니다. */
-        unordered_map<string, string> _pendingEnumTextMap SW_GUARDED_BY( _mutex );
+        unordered_map<string, string> _mapPendingEnumText SW_GUARDED_BY( _mutex );
         /**
          * @brief enum 변수의 글 값 파서입니다(`setEnumTextParser`). 등록한 enum 변수가 이 주소를 가리키므로 매니저는 옮겨지지 않습니다(복사 금지).
          * @details 잠금으로 지키지 않는다. 변수가 포인터(`_pEnumTextParser`)로 잠금 없이 읽으므로, 바꾸는 일은 다른 스레드가 값을 쓰지 않는 기동 · 종료 단계로 한정한다.

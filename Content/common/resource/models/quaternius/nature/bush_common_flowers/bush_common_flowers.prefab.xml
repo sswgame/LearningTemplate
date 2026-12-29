@@ -1,6 +1,6 @@
 <Prefab formatVersion="0" name="bush_common_flowers">
 	<GameObject _schemaVersion="0" _name="bush_common_flowers" _bActive="true">
-		<_components>
+		<_listComponent>
 			<MeshComponent _componentName="MeshComponent"
 			               _localID="1"
 			               _bActive="true"
@@ -13,6 +13,6 @@
 			                      _attachComponent="#0000000000000001"
 			                      _materialPath="guid:451183a49602986f9f64d40f9589ee1b"
 			                      _sectionName="flowers" />
-		</_components>
+		</_listComponent>
 	</GameObject>
 </Prefab>

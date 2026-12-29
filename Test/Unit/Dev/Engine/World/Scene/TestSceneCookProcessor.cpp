@@ -18,7 +18,7 @@ namespace
         return SceneCookProcessorResult::Unchanged;
     }
 
-    CookOutputResult writeNothing( const vector<SceneCookObject>& /*objects*/, const AbsolutePath& /*outputPath*/ )
+    CookOutputResult writeNothing( const vector<SceneCookObject>& /*listObject*/, const AbsolutePath& /*outputPath*/ )
     {
         return CookOutputResult::Skipped;
     }

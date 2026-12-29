@@ -14,7 +14,7 @@ namespace sw
 
     SmokeHoleQueueSubsystem::SmokeHoleQueueSubsystem( GameObjectManager& /*manager*/ )
         : _mutex{}
-        , _pendingList{}
+        , _listPending{}
     {
     }
 
@@ -26,23 +26,23 @@ namespace sw
     void SmokeHoleQueueSubsystem::push( const SmokeHole& hole ) const
     {
         ScopedLock<mutex> lock{ _mutex };
-        _pendingList.push_back( hole );
+        _listPending.push_back( hole );
     }
 
-    void SmokeHoleQueueSubsystem::take( vector<SmokeHole>& outHoles )
+    void SmokeHoleQueueSubsystem::take( vector<SmokeHole>& outListHole )
     {
-        outHoles.clear();
+        outListHole.clear();
         {
             ScopedLock<mutex> lock{ _mutex };
-            outHoles.swap( _pendingList );
+            outListHole.swap( _listPending );
         }
         // 쌓인 차례는 병렬 틱의 잠금 획득 순서라 값으로 다시 세운다(상한에서 버리는 구멍과 상태 비교가 스레드와 무관해진다).
-        VectorUtil::sort( outHoles, SmokeHole::isOrderedBefore );
+        VectorUtil::sort( outListHole, SmokeHole::isOrderedBefore );
     }
 
     void SmokeHoleQueueSubsystem::onSceneCleared()
     {
         ScopedLock<mutex> lock{ _mutex };
-        _pendingList.clear();
+        _listPending.clear();
     }
 } // namespace sw

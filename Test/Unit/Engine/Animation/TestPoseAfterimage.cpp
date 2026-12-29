@@ -29,17 +29,17 @@ namespace
     /** @brief 본 0 에 모두 매인 삼각형 스킨 메시입니다. */
     shared_ptr<Mesh> makeSkinnedMesh()
     {
-        vector<MeshVertex>     vertices( 3 );
-        vector<MeshSkinVertex> skins( 3 );
+        vector<MeshVertex>     listVertex( 3 );
+        vector<MeshSkinVertex> listSkin( 3 );
         for ( uint32 index = 0; index < 3; ++index )
         {
-            vertices[index]._positions[0] = static_cast<float32>( index );
-            vertices[index]._normals[2]   = 1.0f;
-            skins[index]._weights[0]     = 1.0f;
+            listVertex[index]._arrPosition[0] = static_cast<float32>( index );
+            listVertex[index]._arrNormal[2]   = 1.0f;
+            listSkin[index]._arrWeight[0]     = 1.0f;
         }
         shared_ptr<Mesh> mesh = Mesh::create( MeshCPUAccess::Keep );
-        mesh->setVertices( std::move( vertices ) );
-        SW_EXPECT_TRUE( mesh->setSkin( std::move( skins ), MeshSkinBinding::makeIdentity( 2u ) ) );
+        mesh->setVertices( std::move( listVertex ) );
+        SW_EXPECT_TRUE( mesh->setSkin( std::move( listSkin ), MeshSkinBinding::makeIdentity( 2u ) ) );
         return mesh;
     }
 } // namespace

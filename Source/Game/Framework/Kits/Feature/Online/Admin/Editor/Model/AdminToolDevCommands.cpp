@@ -26,28 +26,28 @@ namespace sw::editor
             static constexpr const utf8* kMaintenanceKey   = "maintenance.default";
             static constexpr int32       kMaxChannelNumber = 1000;
 
-            static DevCommandResult runConnect( const vector<string>& arguments )
+            static DevCommandResult runConnect( const vector<string>& listArgument )
             {
                 AdminToolSubsystem* const pTool = editor::findSubsystem<AdminToolSubsystem>();
                 if ( pTool == nullptr )
                     return DevCommandFailure::make( kNoToolReply );
-                const expected<void> opened = pTool->connectWithLogin( arguments[0], "editor", arguments[1], arguments[2] );
+                const expected<void> opened = pTool->connectWithLogin( listArgument[0], "editor", listArgument[1], listArgument[2] );
                 if ( opened.has_value() == false )
                     return DevCommandFailure::make( toString( opened.error() ) );
                 return DevCommandReply::ok( "admin.connect: connecting" );
             }
 
             /** @brief 계정 하나에 거는 명령입니다. */
-            static DevCommandResult runAccount( const vector<string>& arguments )
+            static DevCommandResult runAccount( const vector<string>& listArgument )
             {
                 AdminToolSubsystem* const pTool = editor::findSubsystem<AdminToolSubsystem>();
                 if ( pTool == nullptr )
                     return DevCommandFailure::make( kNoToolReply );
                 AccountID accountID = kInvalidAccountID;
-                if ( AdminToolSubsystem::parseAccountID( arguments[1], accountID ) == false )
+                if ( AdminToolSubsystem::parseAccountID( listArgument[1], accountID ) == false )
                     return DevCommandFailure::invalidArguments();
-                const string& verb     = arguments[0];
-                const bool    bAccount = arguments.size() == 2;
+                const string& verb     = listArgument[0];
+                const bool    bAccount = listArgument.size() == 2;
                 int32         number   = 0;
                 if ( verb == "lookup" && bAccount )
                 {
@@ -57,15 +57,15 @@ namespace sw::editor
                 {
                     pTool->requestRollbackPreview( accountID, {}, constant::time::kSecondsPerHour );
                 }
-                else if ( verb == "grant" && arguments.size() == 4 )
+                else if ( verb == "grant" && listArgument.size() == 4 )
                 {
-                    if ( DevCommandRegistrySubsystem::readIntArgument( arguments[3], 1, MathUtil::kMaxInt32, number ) == false )
+                    if ( DevCommandRegistrySubsystem::readIntArgument( listArgument[3], 1, MathUtil::kMaxInt32, number ) == false )
                         return DevCommandFailure::invalidArguments();
-                    pTool->requestAdjust( accountID, arguments[2], number, false, kMemo );
+                    pTool->requestAdjust( accountID, listArgument[2], number, false, kMemo );
                 }
-                else if ( verb == "operator" && arguments.size() == 3 )
+                else if ( verb == "operator" && listArgument.size() == 3 )
                 {
-                    if ( DevCommandRegistrySubsystem::readIntArgument( arguments[2], 1, kMaxChannelNumber, number ) == false )
+                    if ( DevCommandRegistrySubsystem::readIntArgument( listArgument[2], 1, kMaxChannelNumber, number ) == false )
                         return DevCommandFailure::invalidArguments();
                     pTool->requestChannelOperator( accountID, static_cast<uint32>( number ), true, kMemo );
                 }
@@ -77,20 +77,20 @@ namespace sw::editor
             }
 
             /** @brief 계정과 무관한 운영 명령입니다. */
-            static DevCommandResult runService( const vector<string>& arguments )
+            static DevCommandResult runService( const vector<string>& listArgument )
             {
                 AdminToolSubsystem* const pTool = editor::findSubsystem<AdminToolSubsystem>();
                 if ( pTool == nullptr )
                     return DevCommandFailure::make( kNoToolReply );
-                const string& verb = arguments[0];
-                if ( arguments.size() == 2 )
+                const string& verb = listArgument[0];
+                if ( listArgument.size() == 2 )
                 {
                     if ( verb == "close" )
-                        pTool->requestSetMaintenance( arguments[1], kMaintenanceKey, constant::time::kSecondsPerHour, kMemo );
+                        pTool->requestSetMaintenance( listArgument[1], kMaintenanceKey, constant::time::kSecondsPerHour, kMemo );
                     else if ( verb == "open" )
-                        pTool->requestClearMaintenance( arguments[1], kMemo );
+                        pTool->requestClearMaintenance( listArgument[1], kMemo );
                     else if ( verb == "announce" )
-                        pTool->requestPostAnnouncement( 1, arguments[1], 0, constant::time::kSecondsPerHour, kMemo );
+                        pTool->requestPostAnnouncement( 1, listArgument[1], 0, constant::time::kSecondsPerHour, kMemo );
                     else
                         return DevCommandFailure::invalidArguments();
                     return DevCommandReply::ok( "admin.service: sent" );
@@ -152,7 +152,7 @@ namespace sw::editor
                 const AdminToolSubsystem* const pTool = editor::findSubsystem<AdminToolSubsystem>();
                 if ( pTool == nullptr || pTool->hasLookup() == false )
                     return false;
-                const LedgerBalance* const pBalance = VectorUtil::findBy<&LedgerBalance::_assetID>( pTool->getLookup()._balances, LedgerAssetID::parseOrEmpty( query._key ) );
+                const LedgerBalance* const pBalance = VectorUtil::findBy<&LedgerBalance::_assetID>( pTool->getLookup()._listBalance, LedgerAssetID::parseOrEmpty( query._key ) );
                 outValue.setNumber( pBalance != nullptr ? static_cast<float64>( pBalance->_amount ) : 0.0 );
                 return true;
             }

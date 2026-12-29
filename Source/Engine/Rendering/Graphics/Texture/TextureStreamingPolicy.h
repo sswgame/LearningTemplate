@@ -61,9 +61,9 @@ namespace sw
     class SW_API TextureStreamingPolicy
     {
     public:
-        /** @brief @p candidates 를 보고 바꿀 것을 @p outDecisions 에 채웁니다(지우고 채운다). @p residentBytes 는 지금 풀에 든 바이트 합입니다. */
-        static void decide( vector_reference<const TextureStreamingCandidate> candidates, uint64 residentBytes, uint64 budgetBytes, const TextureStreamingSettings& config,
-                            vector<TextureStreamingDecision>& outDecisions );
+        /** @brief @p listCandidate 를 보고 바꿀 것을 @p outListDecision 에 채웁니다(지우고 채운다). @p residentBytes 는 지금 풀에 든 바이트 합입니다. */
+        static void decide( vector_reference<const TextureStreamingCandidate> listCandidate, uint64 residentBytes, uint64 budgetBytes, const TextureStreamingSettings& config,
+                            vector<TextureStreamingDecision>& outListDecision );
         /**
          * @brief 화면이 텍스처 가로에 요구하는 텍셀 수 @p requiredTexels 로 필요한 가장 큰 밉을 구합니다 — 너비가 그보다 작아지지 않는 가장 작은 밉이다(R6-6).
          * @details 밉 0 너비 @p topWidth, 밉 수 @p mipCount. 요구가 0 이하이면 가장 작은 밉이다. 언리얼 `FStreamingRenderAsset::GetWantedMipsFromSize` 자리(화면 텍셀 크기 → 밉 수).
@@ -73,6 +73,6 @@ namespace sw
          * @brief 밉 올리기 줄의 차례를 정합니다 — 내리기 먼저, 그다음 급한 우선순위(큰 값), 같으면 화면에서 큰 것. 같은 키끼리는 원래 차례를 지킨다(안정 정렬).
          * @details 내리기가 풀을 비워야 올리기가 들어온다. 우선순위는 셀 로드와 같은 값이다(언리얼 텍스처 스트리머의 wanted mip 앞에 스트리밍 소스 우선순위를 둔 꼴).
          */
-        static void sortUpgradeOrder( vector<TextureUpgradeOrderKey>& inoutKeys );
+        static void sortUpgradeOrder( vector<TextureUpgradeOrderKey>& inoutListKey );
     };
 } // namespace sw

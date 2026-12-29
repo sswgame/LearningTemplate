@@ -7,8 +7,8 @@ namespace sw
     HTTPServer::HTTPServer( ClockReference clock )
         : _clock{ clock }
         , _mutex{}
-        , _peerMap{}
-        , _readyList{}
+        , _mapPeer{}
+        , _listReady{}
         , _transport{}
         , _settings{}
         , _onRequest{}
@@ -58,8 +58,8 @@ namespace sw
         _transport.reset();
         _settings.reset(); // initialize 가 한 번 정한다 — 다시 시작할 수 있게 비운다
         ScopedLock<mutex> lock{ _mutex };
-        _peerMap.clear();
-        _readyList.clear();
+        _mapPeer.clear();
+        _listReady.clear();
         _onRequest.reset();
         _bInitialized.store( false, std::memory_order_release );
     }
@@ -70,13 +70,13 @@ namespace sw
             return;
         if ( _ioThreadCount == 0 )
             (void)_transport->pollIO( 0 );
-        vector<ReadyRequest> readyList;
+        vector<ReadyRequest> listReady;
         {
             ScopedLock<mutex> lock{ _mutex };
-            readyList.swap( _readyList );
-            collectExpiredLocked( readyList );
+            listReady.swap( _listReady );
+            collectExpiredLocked( listReady );
         }
-        for ( ReadyRequest& ready : readyList )
+        for ( ReadyRequest& ready : listReady )
         {
             respond( ready );
         }
@@ -98,17 +98,17 @@ namespace sw
             (void)HTTPServerResponse::write( failure, bytes ); // 사용자 머리가 없어 늘 쓴다
         }
         ScopedLock<mutex> lock{ _mutex };
-        const auto        peerIt = _peerMap.find( ready._handle.getPacked() );
-        if ( peerIt == _peerMap.end() )
+        const auto        peerIt = _mapPeer.find( ready._handle.getPacked() );
+        if ( peerIt == _mapPeer.end() )
             return; // 그새 끊겼다
         const bool bWritten = isQueued( peerIt->second->_link->writePlain( *_transport.get(), bytes.data(), bytes.size() ) );
         _transport->close( ready._handle, bWritten ? StreamCloseMode::Graceful : StreamCloseMode::Abort );
     }
 
-    void HTTPServer::collectExpiredLocked( vector<ReadyRequest>& outExpiredList )
+    void HTTPServer::collectExpiredLocked( vector<ReadyRequest>& outListExpired )
     {
         const MonotonicNanoseconds now = _clock.now();
-        for ( auto& entry : _peerMap )
+        for ( auto& entry : _mapPeer )
         {
             Peer& peer = *entry.second;
             if ( peer._bComplete == SW_TRUE || now < peer._deadline )
@@ -117,7 +117,7 @@ namespace sw
             ReadyRequest expired;
             expired._handle        = peer._link->getHandle();
             expired._failureStatus = HTTPConstant::kStatusRequestTimeout;
-            outExpiredList.push_back( std::move( expired ) );
+            outListExpired.push_back( std::move( expired ) );
         }
     }
 
@@ -140,7 +140,7 @@ namespace sw
         }
         peer->_parser.reset( HTTPMessageType::Request, _settings->_maxRequestBodyBytes, _settings->_maxRequestHeadBytes );
         peer->_deadline              = _clock.now() + _settings->_requestTimeout;
-        _peerMap[handle.getPacked()] = std::move( peer );
+        _mapPeer[handle.getPacked()] = std::move( peer );
     }
 
     void HTTPServer::onStreamReceived( StreamConnectionHandle handle, const uint8* pData, int32 size )
@@ -148,8 +148,8 @@ namespace sw
         ReadyRequest ready;
         {
             ScopedLock<mutex> lock{ _mutex };
-            const auto        peerIt = _peerMap.find( handle.getPacked() );
-            if ( peerIt == _peerMap.end() || peerIt->second->_bComplete == SW_TRUE )
+            const auto        peerIt = _mapPeer.find( handle.getPacked() );
+            if ( peerIt == _mapPeer.end() || peerIt->second->_bComplete == SW_TRUE )
                 return;
             Peer& peer = *peerIt->second;
             // 조금씩 흘리는 연결은 바이트가 올 때마다 idle 시한을 되살리므로 받을 때도 마감을 본다(조용한 연결은 `update` 가 본다)
@@ -178,7 +178,7 @@ namespace sw
                 ready._failureStatus = HTTPConstant::kStatusBadRequest;
             if ( _settings->_dispatch == HTTPServerDispatch::OnUpdate )
             {
-                _readyList.push_back( std::move( ready ) );
+                _listReady.push_back( std::move( ready ) );
                 return;
             }
         }
@@ -188,6 +188,6 @@ namespace sw
     void HTTPServer::onStreamClosed( StreamConnectionHandle handle, StreamCloseReason /*reason*/ )
     {
         ScopedLock<mutex> lock{ _mutex };
-        _peerMap.erase( handle.getPacked() );
+        _mapPeer.erase( handle.getPacked() );
     }
 } // namespace sw

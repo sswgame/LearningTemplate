@@ -35,24 +35,24 @@ SW_TEST_CASE( ReflectionInvokeTest, FunctionInfoCarriesParameterNamesAndDefaults
     const sw::FunctionInfo* pHeal = findInvokeDemoMethod( "heal" );
     SW_REQUIRE_NOT_NULL( pHeal );
     SW_REQUIRE_EQUAL( 2u, pHeal->getParameterCount() );
-    SW_EXPECT_EQUAL( sw::string( "amount" ), pHeal->_parameters[0]._name );
-    SW_EXPECT_EQUAL( sw::string( "int32" ), pHeal->_parameters[0]._typeName );
-    SW_EXPECT_FALSE( pHeal->_parameters[0].hasDefaultValue() );
-    SW_EXPECT_EQUAL( sw::string( "multiplier" ), pHeal->_parameters[1]._name );
-    SW_EXPECT_EQUAL( sw::string( "float32" ), pHeal->_parameters[1]._typeName );
-    SW_EXPECT_EQUAL( sw::string( "1.5f" ), pHeal->_parameters[1]._defaultValue );
+    SW_EXPECT_EQUAL( sw::string( "amount" ), pHeal->_listParameter[0]._name );
+    SW_EXPECT_EQUAL( sw::string( "int32" ), pHeal->_listParameter[0]._typeName );
+    SW_EXPECT_FALSE( pHeal->_listParameter[0].hasDefaultValue() );
+    SW_EXPECT_EQUAL( sw::string( "multiplier" ), pHeal->_listParameter[1]._name );
+    SW_EXPECT_EQUAL( sw::string( "float32" ), pHeal->_listParameter[1]._typeName );
+    SW_EXPECT_EQUAL( sw::string( "1.5f" ), pHeal->_listParameter[1]._defaultValue );
     SW_REQUIRE_NOT_NULL( pHeal->_pReturnType );
     SW_EXPECT_TRUE( pHeal->_pReturnType->_pGetTypeName() == sw::hashed_string( "int32" ) );
 
     const sw::FunctionInfo* pDescribe = findInvokeDemoMethod( "describe" );
     SW_REQUIRE_NOT_NULL( pDescribe );
     SW_REQUIRE_EQUAL( 1u, pDescribe->getParameterCount() );
-    SW_EXPECT_EQUAL( sw::string( "\"hp\"" ), pDescribe->_parameters[0]._defaultValue );
+    SW_EXPECT_EQUAL( sw::string( "\"hp\"" ), pDescribe->_listParameter[0]._defaultValue );
 
     const sw::FunctionInfo* pSetStatus = findInvokeDemoMethod( "setStatus" );
     SW_REQUIRE_NOT_NULL( pSetStatus );
     SW_REQUIRE_EQUAL( 1u, pSetStatus->getParameterCount() );
-    SW_EXPECT_EQUAL( sw::string( "SampleStatus::Moving" ), pSetStatus->_parameters[0]._defaultValue );
+    SW_EXPECT_EQUAL( sw::string( "SampleStatus::Moving" ), pSetStatus->_listParameter[0]._defaultValue );
     SW_EXPECT_NULL( pSetStatus->_pReturnType );
 }
 
@@ -70,10 +70,10 @@ SW_TEST_CASE( ReflectionInvokeTest, DefaultArgumentsAreEvaluatedValues )
     SW_REQUIRE_NOT_NULL( pDescribe );
     SW_REQUIRE_NOT_NULL( pSetStatus );
     SW_REQUIRE_NOT_NULL( pFormat );
-    SW_EXPECT_EQUAL( sw::string( "1.5" ), pHeal->_parameters[1]._defaultArgument );
-    SW_EXPECT_EQUAL( sw::string( "hp" ), pDescribe->_parameters[0]._defaultArgument );
-    SW_EXPECT_EQUAL( sw::string( "1" ), pSetStatus->_parameters[0]._defaultArgument );
-    SW_EXPECT_EQUAL( sw::string( "you" ), pFormat->_parameters[0]._defaultArgument );
+    SW_EXPECT_EQUAL( sw::string( "1.5" ), pHeal->_listParameter[1]._defaultArgument );
+    SW_EXPECT_EQUAL( sw::string( "hp" ), pDescribe->_listParameter[0]._defaultArgument );
+    SW_EXPECT_EQUAL( sw::string( "1" ), pSetStatus->_listParameter[0]._defaultArgument );
+    SW_EXPECT_EQUAL( sw::string( "you" ), pFormat->_listParameter[0]._defaultArgument );
 
     sw::InvokeDemoSubject subject;
     sw::ReflectedValue    result;
@@ -250,8 +250,8 @@ SW_TEST_CASE( ReflectionInvokeTest, TextViewArgumentAndOmittedCallable )
     const sw::FunctionInfo* pFormatName = findInvokeDemoMethod( "formatName" );
     SW_REQUIRE_NOT_NULL( pFormatName );
     SW_REQUIRE_EQUAL( 1u, pFormatName->getParameterCount() );
-    SW_REQUIRE_NOT_NULL( pFormatName->_parameters[0]._pType );
-    SW_EXPECT_TRUE( pFormatName->_parameters[0]._pType->_pGetTypeName() == sw::hashed_string( "string" ) );
+    SW_REQUIRE_NOT_NULL( pFormatName->_listParameter[0]._pType );
+    SW_EXPECT_TRUE( pFormatName->_listParameter[0]._pType->_pGetTypeName() == sw::hashed_string( "string" ) );
 
     sw::ReflectedValue result;
     SW_EXPECT_TRUE( sw::ReflectionInvoke::callWithText( *pFormatName, &subject, { "a long name that does not fit a small string buffer" }, &result ) == sw::ReflectCallResult::Ok );
@@ -262,7 +262,7 @@ SW_TEST_CASE( ReflectionInvokeTest, TextViewArgumentAndOmittedCallable )
     const sw::FunctionInfo* pHealThen = findInvokeDemoMethod( "healThen" );
     SW_REQUIRE_NOT_NULL( pHealThen );
     SW_REQUIRE_EQUAL( 1u, pHealThen->getParameterCount() );
-    SW_EXPECT_EQUAL( sw::string( "amount" ), pHealThen->_parameters[0]._name );
+    SW_EXPECT_EQUAL( sw::string( "amount" ), pHealThen->_listParameter[0]._name );
     SW_EXPECT_TRUE( sw::ReflectionInvoke::callWithText( *pHealThen, &subject, { "5" }, &result ) == sw::ReflectCallResult::Ok );
     SW_EXPECT_EQUAL( 105, subject._hp );
     SW_EXPECT_TRUE( sw::ReflectionInvoke::callWithText( *pHealThen, &subject, { "5", "extra" } ) == sw::ReflectCallResult::TooManyArguments );
@@ -278,11 +278,11 @@ SW_TEST_CASE( ReflectionInvokeTest, MulticastDelegatePropertyIsReflectedAsEvent 
     const sw::EventInfo* pEvent = pType->findEvent( "_onHpChanged" );
     SW_REQUIRE_NOT_NULL( pEvent );
     SW_REQUIRE_EQUAL( 2u, pEvent->getParameterCount() );
-    SW_EXPECT_EQUAL( sw::string( "newHp" ), pEvent->_parameters[0]._name );
-    SW_EXPECT_EQUAL( sw::string( "int32" ), pEvent->_parameters[0]._typeName );
-    SW_EXPECT_EQUAL( sw::string( "reason" ), pEvent->_parameters[1]._name );
-    SW_EXPECT_EQUAL( sw::string( "string" ), pEvent->_parameters[1]._typeName );
-    SW_EXPECT_NOT_NULL( pEvent->_parameters[1]._pType );
+    SW_EXPECT_EQUAL( sw::string( "newHp" ), pEvent->_listParameter[0]._name );
+    SW_EXPECT_EQUAL( sw::string( "int32" ), pEvent->_listParameter[0]._typeName );
+    SW_EXPECT_EQUAL( sw::string( "reason" ), pEvent->_listParameter[1]._name );
+    SW_EXPECT_EQUAL( sw::string( "string" ), pEvent->_listParameter[1]._typeName );
+    SW_EXPECT_NOT_NULL( pEvent->_listParameter[1]._pType );
     SW_EXPECT_EQUAL( sw::string( "Events" ), pEvent->_metadata->getEditor()._category );
 
     const sw::EventInfo* pDied = pType->findEvent( "_onDied", sw::TypeScope::Own );
@@ -304,12 +304,12 @@ SW_TEST_CASE( ReflectionInvokeTest, EventBindsBroadcastsAndUnbindsByName )
     const sw::EventInfo* pEvent = pType->findEvent( "_onHpChanged" );
     SW_REQUIRE_NOT_NULL( pEvent );
 
-    sw::vector<sw::ReflectedValue> receivedList;
+    sw::vector<sw::ReflectedValue> listReceived;
     uint32                         callCount    = 0;
     sw::Subscription               subscription = sw::ReflectionInvoke::registerEventHandler( *pEvent, &subject,
-                                                                                              SW_DELEGATE_LAMBDA( sw::ReflectEventHandler, [&receivedList, &callCount]( const sw::vector<sw::ReflectedValue>& arguments )
+                                                                                              SW_DELEGATE_LAMBDA( sw::ReflectEventHandler, [&listReceived, &callCount]( const sw::vector<sw::ReflectedValue>& listArgument )
                   {
-        receivedList = arguments;
+        listReceived = listArgument;
         ++callCount;
     } ) );
     SW_REQUIRE_TRUE( subscription.isActive() );
@@ -318,10 +318,10 @@ SW_TEST_CASE( ReflectionInvokeTest, EventBindsBroadcastsAndUnbindsByName )
     // 네이티브 broadcast 가 리플렉션 받는 쪽에 이름 붙은 값으로 닿는다
     subject._onHpChanged.broadcast( 42, sw::string( "potion" ) );
     SW_REQUIRE_EQUAL( 1u, callCount );
-    SW_REQUIRE_EQUAL( static_cast<size_t>( 2 ), receivedList.size() );
-    SW_REQUIRE_NOT_NULL( receivedList[0].findValue<int32>() );
-    SW_EXPECT_EQUAL( 42, *receivedList[0].findValue<int32>() );
-    SW_EXPECT_EQUAL( sw::string( "potion" ), receivedList[1].toText() );
+    SW_REQUIRE_EQUAL( static_cast<size_t>( 2 ), listReceived.size() );
+    SW_REQUIRE_NOT_NULL( listReceived[0].findValue<int32>() );
+    SW_EXPECT_EQUAL( 42, *listReceived[0].findValue<int32>() );
+    SW_EXPECT_EQUAL( sw::string( "potion" ), listReceived[1].toText() );
 
     // 리플렉션 broadcast 는 인자를 이벤트 타입으로 바꿔 네이티브 받는 쪽까지 부른다
     using HpChangedDelegate         = sw::Delegate<void( int32, const sw::string& )>;

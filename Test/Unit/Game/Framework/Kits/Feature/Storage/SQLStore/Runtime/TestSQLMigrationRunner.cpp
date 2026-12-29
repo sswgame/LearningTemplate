@@ -40,21 +40,21 @@ namespace
         void write( string_view fileName, string_view text ) const { SW_EXPECT_TRUE( FileUtil::writeFile( _diskFolder.join( fileName ), text ).has_value() ); }
 
         /** @brief `<Migration name="…" />` 를 이름마다 적은 목록 파일을 씁니다. */
-        void writeList( std::initializer_list<const utf8*> names )
+        void writeList( std::initializer_list<const utf8*> listName )
         {
             StringBuilder<constant::buffer::kMax1024> text;
             text.append( "<SQLMigrationList>" );
-            for ( const utf8* pName : names )
+            for ( const utf8* pName : listName )
             {
                 text.appendFormat( "<Migration name=\"%#\" compatibility=\"Backward\" />", pName );
             }
             text.append( "</SQLMigrationList>" );
-            write( SQLMigrationRunner::kFileNames, text.view() );
+            write( SQLMigrationRunner::kListFileName, text.view() );
         }
 
-        expected<void> load( string_view driverName, vector<SQLMigration>& outMigrations ) const
+        expected<void> load( string_view driverName, vector<SQLMigration>& outListMigration ) const
         {
-            return SQLMigrationRunner::loadMigrations( _folderID, driverName, outMigrations );
+            return SQLMigrationRunner::loadMigrations( _folderID, driverName, outListMigration );
         }
     };
 
@@ -62,16 +62,16 @@ namespace
     {
         static vector<SQLMigration> makeTwoMigrations()
         {
-            vector<SQLMigration> migrations;
-            SQLMigration&        first = migrations.emplace_back();
+            vector<SQLMigration> listMigration;
+            SQLMigration&        first = listMigration.emplace_back();
             first._version             = 1;
             first._name                = "first";
             first._sql                 = "CREATE FIRST {{blob}}";
-            SQLMigration& second       = migrations.emplace_back();
+            SQLMigration& second       = listMigration.emplace_back();
             second._version            = 2;
             second._name               = "second";
             second._sql                = "CREATE SECOND";
-            return migrations;
+            return listMigration;
         }
 
         static vector<SQLValue> makeHistoryRow( int32 version, string_view sql ) { return vector<SQLValue>{ SQLValue::makeInt64( version ), SQLValue::makeText( SQLMigrationRunner::computeChecksum( sql ) ) }; }
@@ -118,17 +118,17 @@ SW_TEST_CASE( SQLMigrationRunnerTest, AppliesEverythingInOneTransaction )
         const expected<void> result = SQLMigrationRunnerTestUtil::applyTwo( driver );
         SW_REQUIRE_TRUE_MSG( result.has_value(), result.has_value() ? string_view{} : result.error().message() );
     }
-    const vector<string> sqls = driver.getSQLLog();
-    SW_REQUIRE_EQUAL( size_t( 9 ), sqls.size() );
-    SW_EXPECT_TRUE( sqls[0].find( "CREATE TABLE IF NOT EXISTS sw_schema_migration" ) != string::npos );
-    SW_EXPECT_EQUAL( string( "BEGIN WRITE" ), sqls[1] );
-    SW_EXPECT_EQUAL( string( "LOCK HISTORY" ), sqls[2] );
-    SW_EXPECT_TRUE( sqls[3].find( "SELECT version, checksum" ) != string::npos );
-    SW_EXPECT_EQUAL( string( "CREATE FIRST BLOBTYPE" ), sqls[4] ); // 토큰을 치환한 글이 돈다
-    SW_EXPECT_TRUE( sqls[5].find( "INSERT INTO sw_schema_migration" ) != string::npos );
-    SW_EXPECT_EQUAL( string( "CREATE SECOND" ), sqls[6] );
-    SW_EXPECT_TRUE( sqls[7].find( "INSERT INTO sw_schema_migration" ) != string::npos );
-    SW_EXPECT_EQUAL( string( "COMMIT" ), sqls[8] );
+    const vector<string> listSQL = driver.getSQLLog();
+    SW_REQUIRE_EQUAL( size_t( 9 ), listSQL.size() );
+    SW_EXPECT_TRUE( listSQL[0].find( "CREATE TABLE IF NOT EXISTS sw_schema_migration" ) != string::npos );
+    SW_EXPECT_EQUAL( string( "BEGIN WRITE" ), listSQL[1] );
+    SW_EXPECT_EQUAL( string( "LOCK HISTORY" ), listSQL[2] );
+    SW_EXPECT_TRUE( listSQL[3].find( "SELECT version, checksum" ) != string::npos );
+    SW_EXPECT_EQUAL( string( "CREATE FIRST BLOBTYPE" ), listSQL[4] ); // 토큰을 치환한 글이 돈다
+    SW_EXPECT_TRUE( listSQL[5].find( "INSERT INTO sw_schema_migration" ) != string::npos );
+    SW_EXPECT_EQUAL( string( "CREATE SECOND" ), listSQL[6] );
+    SW_EXPECT_TRUE( listSQL[7].find( "INSERT INTO sw_schema_migration" ) != string::npos );
+    SW_EXPECT_EQUAL( string( "COMMIT" ), listSQL[8] );
 }
 
 /** @brief 기록은 치환 전 원문의 체크섬이다 — 드라이버가 달라도 같은 파일이면 같은 값이고, 값은 묶은 매개변수로만 간다. */
@@ -140,14 +140,14 @@ SW_TEST_CASE( SQLMigrationRunnerTest, HistoryRecordsTheOriginalChecksumAsParamet
         const expected<void> result = SQLMigrationRunnerTestUtil::applyTwo( driver );
         SW_REQUIRE_TRUE_MSG( result.has_value(), result.has_value() ? string_view{} : result.error().message() );
     }
-    const vector<test::FakeSQLDriver::Statement> statements = driver.getStatements();
-    SW_REQUIRE_TRUE( statements.size() > 5 );
-    const vector<SQLValue>& params = statements[5]._params;
-    SW_REQUIRE_EQUAL( size_t( 4 ), params.size() );
-    SW_EXPECT_EQUAL( int64( 1 ), params[0]._integer );
-    SW_EXPECT_TRUE( params[1].getText() == "first" );
-    SW_EXPECT_TRUE( params[2].getText() == SQLMigrationRunner::computeChecksum( "CREATE FIRST {{blob}}" ) );
-    SW_EXPECT_EQUAL( int64( 1234 ), params[3]._integer );
+    const vector<test::FakeSQLDriver::Statement> listStatement = driver.getStatements();
+    SW_REQUIRE_TRUE( listStatement.size() > 5 );
+    const vector<SQLValue>& listParam = listStatement[5]._listParam;
+    SW_REQUIRE_EQUAL( size_t( 4 ), listParam.size() );
+    SW_EXPECT_EQUAL( int64( 1 ), listParam[0]._integer );
+    SW_EXPECT_TRUE( listParam[1].getText() == "first" );
+    SW_EXPECT_TRUE( listParam[2].getText() == SQLMigrationRunner::computeChecksum( "CREATE FIRST {{blob}}" ) );
+    SW_EXPECT_EQUAL( int64( 1234 ), listParam[3]._integer );
 }
 
 SW_TEST_CASE( SQLMigrationRunnerTest, AppliedMigrationIsSkipped )
@@ -228,16 +228,16 @@ SW_TEST_CASE( SQLMigrationRunnerTest, BreakingMigrationIsRecorded )
     test::FakeSQLDriver                  driver;
     expected<unique_ptr<ISQLConnection>> connection = driver.openConnection( "", "" );
     SW_REQUIRE_TRUE( connection.has_value() );
-    vector<SQLMigration> migrations = SQLMigrationRunnerTestUtil::makeTwoMigrations();
-    migrations[1]._bBreaking        = SW_TRUE;
-    SW_REQUIRE_TRUE( SQLMigrationRunner::apply( **connection, migrations, UnixMilliseconds{ 1 } ) );
+    vector<SQLMigration> listMigration = SQLMigrationRunnerTestUtil::makeTwoMigrations();
+    listMigration[1]._bBreaking        = SW_TRUE;
+    SW_REQUIRE_TRUE( SQLMigrationRunner::apply( **connection, listMigration, UnixMilliseconds{ 1 } ) );
     SW_REQUIRE_EQUAL( 1, driver.countSQL( "INSERT INTO sw_schema_breaking" ) );
     for ( const test::FakeSQLDriver::Statement& statement : driver.getStatements() )
     {
         if ( statement._sql.find( "INSERT INTO sw_schema_breaking" ) == string::npos )
             continue;
-        SW_REQUIRE_EQUAL( size_t( 1 ), statement._params.size() );
-        SW_EXPECT_EQUAL( int64( 2 ), statement._params[0]._integer );
+        SW_REQUIRE_EQUAL( size_t( 1 ), statement._listParam.size() );
+        SW_EXPECT_EQUAL( int64( 2 ), statement._listParam[0]._integer );
     }
 }
 
@@ -246,18 +246,18 @@ SW_TEST_CASE( SQLMigrationRunnerTest, SQLiteRecordsBreakingAndRestarts )
 {
     unique_ptr<ISQLConnection> connection = SQLMigrationRunnerTestUtil::openSQLite();
     SW_REQUIRE_NOT_NULL( connection );
-    vector<SQLMigration> migrations;
-    SQLMigration&        first = migrations.emplace_back();
+    vector<SQLMigration> listMigration;
+    SQLMigration&        first = listMigration.emplace_back();
     first._version             = 1;
     first._name                = "first";
     first._sql                 = "CREATE TABLE made_by_first ( x INTEGER );";
     first._bBreaking           = SW_TRUE;
-    SW_REQUIRE_TRUE( SQLMigrationRunner::apply( *connection, migrations, UnixMilliseconds{ 1 } ) );
-    SW_REQUIRE_TRUE( SQLMigrationRunner::apply( *connection, migrations, UnixMilliseconds{ 2 } ) );
+    SW_REQUIRE_TRUE( SQLMigrationRunner::apply( *connection, listMigration, UnixMilliseconds{ 1 } ) );
+    SW_REQUIRE_TRUE( SQLMigrationRunner::apply( *connection, listMigration, UnixMilliseconds{ 2 } ) );
     SQLRowSet rowSet;
     SW_REQUIRE_TRUE( connection->execute( "SELECT version FROM sw_schema_breaking", nullptr, 0, &rowSet ) == SQLResult::Ok );
-    SW_REQUIRE_EQUAL( size_t( 1 ), rowSet._rows.size() );
-    SW_EXPECT_EQUAL( int64( 1 ), rowSet._rows[0][0]._integer );
+    SW_REQUIRE_EQUAL( size_t( 1 ), rowSet._listRow.size() );
+    SW_EXPECT_EQUAL( int64( 1 ), rowSet._listRow[0][0]._integer );
 }
 
 /**
@@ -282,7 +282,7 @@ SW_TEST_CASE( SQLMigrationRunnerTest, FailuresRollBackOnlyWhatWasOpened )
         int32       _expectedRollbackCount;
         int32       _expectedCommitCount;
     };
-    const FailureCase cases[] = {
+    const FailureCase arrCase[] = {
         {"CREATE TABLE IF NOT EXISTS", 0, 0},
         {               "BEGIN WRITE", 0, 0},
         {              "LOCK HISTORY", 1, 0},
@@ -291,7 +291,7 @@ SW_TEST_CASE( SQLMigrationRunnerTest, FailuresRollBackOnlyWhatWasOpened )
         {     "INSERT INTO sw_schema", 1, 0},
         {                    "COMMIT", 1, 1},
     };
-    for ( const FailureCase& failure : cases )
+    for ( const FailureCase& failure : arrCase )
     {
         test::FakeSQLDriver driver;
         driver.addResult( failure._pFragment, SQLResult::Error );
@@ -312,40 +312,40 @@ SW_TEST_CASE( SQLMigrationRunnerTest, FailedRunLeavesTheSQLiteDatabaseUntouched 
 {
     unique_ptr<ISQLConnection> connection = SQLMigrationRunnerTestUtil::openSQLite();
     SW_REQUIRE_NOT_NULL( connection );
-    vector<SQLMigration> migrations;
-    SQLMigration&        good = migrations.emplace_back();
+    vector<SQLMigration> listMigration;
+    SQLMigration&        good = listMigration.emplace_back();
     good._version             = 1;
     good._name                = "good";
     good._sql                 = "CREATE TABLE made_by_good ( x {{blob}} );";
-    SQLMigration& bad         = migrations.emplace_back();
+    SQLMigration& bad         = listMigration.emplace_back();
     bad._version              = 2;
     bad._name                 = "bad";
     bad._sql                  = "THIS IS NOT SQL;";
 
     string error;
-    error = test::describeError( SQLMigrationRunner::apply( *connection, migrations, UnixMilliseconds{ 1 } ) );
+    error = test::describeError( SQLMigrationRunner::apply( *connection, listMigration, UnixMilliseconds{ 1 } ) );
     SW_EXPECT_FALSE( error.empty() );
     SW_EXPECT_TRUE( error.empty() == false );
     SQLRowSet rowSet;
     SW_REQUIRE_TRUE( connection->execute( "SELECT count( * ) FROM sqlite_master WHERE name = 'made_by_good'", nullptr, 0, &rowSet ) == SQLResult::Ok );
-    SW_EXPECT_EQUAL( int64( 0 ), rowSet._rows[0][0]._integer );
+    SW_EXPECT_EQUAL( int64( 0 ), rowSet._listRow[0][0]._integer );
     SW_REQUIRE_TRUE( connection->execute( "SELECT count( * ) FROM sw_schema_migration", nullptr, 0, &rowSet ) == SQLResult::Ok );
-    SW_EXPECT_EQUAL( int64( 0 ), rowSet._rows[0][0]._integer );
+    SW_EXPECT_EQUAL( int64( 0 ), rowSet._listRow[0][0]._integer );
 
-    migrations.pop_back();
+    listMigration.pop_back();
     {
-        const expected<void> result = SQLMigrationRunner::apply( *connection, migrations, UnixMilliseconds{ 1 } );
+        const expected<void> result = SQLMigrationRunner::apply( *connection, listMigration, UnixMilliseconds{ 1 } );
         SW_REQUIRE_TRUE_MSG( result.has_value(), result.has_value() ? string_view{} : result.error().message() ); // 트랜잭션을 남기지 않았으니 다시 된다
     }
     {
-        const expected<void> result = SQLMigrationRunner::apply( *connection, migrations, UnixMilliseconds{ 2 } );
+        const expected<void> result = SQLMigrationRunner::apply( *connection, listMigration, UnixMilliseconds{ 2 } );
         SW_REQUIRE_TRUE_MSG( result.has_value(), result.has_value() ? string_view{} : result.error().message() ); // 두 번째는 할 일이 없다
     }
     SW_REQUIRE_TRUE( connection->execute( "SELECT count( * ) FROM sw_schema_migration", nullptr, 0, &rowSet ) == SQLResult::Ok );
-    SW_EXPECT_EQUAL( int64( 1 ), rowSet._rows[0][0]._integer );
+    SW_EXPECT_EQUAL( int64( 1 ), rowSet._listRow[0][0]._integer );
 
-    migrations[0]._sql += " -- edited";
-    SW_EXPECT_FALSE( SQLMigrationRunner::apply( *connection, migrations, UnixMilliseconds{ 3 } ) );
+    listMigration[0]._sql += " -- edited";
+    SW_EXPECT_FALSE( SQLMigrationRunner::apply( *connection, listMigration, UnixMilliseconds{ 3 } ) );
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
@@ -356,28 +356,28 @@ SW_TEST_CASE( SQLMigrationRunnerTest, FailedRunLeavesTheSQLiteDatabaseUntouched 
 SW_TEST_CASE( SQLMigrationRunnerTest, ShippedFoldersLoad )
 {
     string               error;
-    vector<SQLMigration> sqLites;
+    vector<SQLMigration> listSQLite;
     {
-        const expected<void> result = SQLMigrationRunner::loadMigrations( "common/sql/service_store", "sqlite", sqLites );
+        const expected<void> result = SQLMigrationRunner::loadMigrations( "common/sql/service_store", "sqlite", listSQLite );
         SW_REQUIRE_TRUE_MSG( result.has_value(), result.has_value() ? string_view{} : result.error().message() );
     }
-    vector<SQLMigration> postgres;
+    vector<SQLMigration> listPostgres;
     {
-        const expected<void> result = SQLMigrationRunner::loadMigrations( "common/sql/service_store", "postgres", postgres );
+        const expected<void> result = SQLMigrationRunner::loadMigrations( "common/sql/service_store", "postgres", listPostgres );
         SW_REQUIRE_TRUE_MSG( result.has_value(), result.has_value() ? string_view{} : result.error().message() );
     }
-    SW_REQUIRE_EQUAL( size_t( 1 ), sqLites.size() ); // 첫 판 하나
-    SW_REQUIRE_EQUAL( size_t( 1 ), postgres.size() );
-    SW_EXPECT_TRUE( sqLites[0]._sql != postgres[0]._sql ); // 방언 분기
+    SW_REQUIRE_EQUAL( size_t( 1 ), listSQLite.size() ); // 첫 판 하나
+    SW_REQUIRE_EQUAL( size_t( 1 ), listPostgres.size() );
+    SW_EXPECT_TRUE( listSQLite[0]._sql != listPostgres[0]._sql ); // 방언 분기
 
-    vector<SQLMigration> localList;
-    SW_EXPECT_TRUE( SQLMigrationRunner::loadMigrations( "common/sql/local_store", "sqlite", localList ) );
-    vector<string> driverNames;
+    vector<SQLMigration> listLocal;
+    SW_EXPECT_TRUE( SQLMigrationRunner::loadMigrations( "common/sql/local_store", "sqlite", listLocal ) );
+    vector<string> listDriverName;
     {
-        const expected<void> result = SQLMigrationRunner::collectDialectDriverNames( "common/sql/service_store", driverNames );
+        const expected<void> result = SQLMigrationRunner::collectDialectDriverNames( "common/sql/service_store", listDriverName );
         SW_REQUIRE_TRUE_MSG( result.has_value(), result.has_value() ? string_view{} : result.error().message() );
     }
-    SW_EXPECT_EQUAL( size_t( 2 ), driverNames.size() );
+    SW_EXPECT_EQUAL( size_t( 2 ), listDriverName.size() );
 }
 
 SW_TEST_CASE( SQLMigrationRunnerTest, ListPicksDialectFileAndNormalizesLineEnds )
@@ -389,24 +389,24 @@ SW_TEST_CASE( SQLMigrationRunnerTest, ListPicksDialectFileAndNormalizesLineEnds 
     fixture.write( "0001_b.sql", "COMMON B" );
 
     string               error;
-    vector<SQLMigration> alphaList;
+    vector<SQLMigration> listAlpha;
     {
-        const expected<void> result = fixture.load( "alpha", alphaList );
+        const expected<void> result = fixture.load( "alpha", listAlpha );
         SW_REQUIRE_TRUE_MSG( result.has_value(), result.has_value() ? string_view{} : result.error().message() );
     }
-    SW_REQUIRE_EQUAL( size_t( 2 ), alphaList.size() );
-    SW_EXPECT_EQUAL( string( "ALPHA A" ), alphaList[0]._sql );
-    SW_EXPECT_EQUAL( 0, alphaList[0]._version );
-    SW_EXPECT_EQUAL( string( "a" ), alphaList[0]._name );
-    SW_EXPECT_EQUAL( string( "COMMON B" ), alphaList[1]._sql );
+    SW_REQUIRE_EQUAL( size_t( 2 ), listAlpha.size() );
+    SW_EXPECT_EQUAL( string( "ALPHA A" ), listAlpha[0]._sql );
+    SW_EXPECT_EQUAL( 0, listAlpha[0]._version );
+    SW_EXPECT_EQUAL( string( "a" ), listAlpha[0]._name );
+    SW_EXPECT_EQUAL( string( "COMMON B" ), listAlpha[1]._sql );
 
-    vector<SQLMigration> betaList;
+    vector<SQLMigration> listBeta;
     {
-        const expected<void> result = fixture.load( "beta", betaList );
+        const expected<void> result = fixture.load( "beta", listBeta );
         SW_REQUIRE_TRUE_MSG( result.has_value(), result.has_value() ? string_view{} : result.error().message() );
     }
-    SW_REQUIRE_EQUAL( size_t( 2 ), betaList.size() );
-    SW_EXPECT_EQUAL( string( "COMMON\nA" ), betaList[0]._sql ); // 체크아웃의 줄 끝이 체크섬을 바꾸지 않는다
+    SW_REQUIRE_EQUAL( size_t( 2 ), listBeta.size() );
+    SW_EXPECT_EQUAL( string( "COMMON\nA" ), listBeta[0]._sql ); // 체크아웃의 줄 끝이 체크섬을 바꾸지 않는다
 }
 
 SW_TEST_CASE( SQLMigrationRunnerTest, ListRejectsBadShapes )
@@ -415,38 +415,38 @@ SW_TEST_CASE( SQLMigrationRunnerTest, ListRejectsBadShapes )
     MigrationFolderFixture fixture;
     fixture.write( "0000_a.sql", "A" );
     string               error;
-    vector<SQLMigration> migrations;
+    vector<SQLMigration> listMigration;
 
-    fixture.write( SQLMigrationRunner::kFileNames, "<Other />" );
-    error = test::describeError( fixture.load( "alpha", migrations ) );
+    fixture.write( SQLMigrationRunner::kListFileName, "<Other />" );
+    error = test::describeError( fixture.load( "alpha", listMigration ) );
     SW_EXPECT_FALSE( error.empty() );
-    fixture.write( SQLMigrationRunner::kFileNames, "<SQLMigrationList extra=\"1\"><Migration name=\"0000_a\" /></SQLMigrationList>" );
-    error = test::describeError( fixture.load( "alpha", migrations ) );
+    fixture.write( SQLMigrationRunner::kListFileName, "<SQLMigrationList extra=\"1\"><Migration name=\"0000_a\" /></SQLMigrationList>" );
+    error = test::describeError( fixture.load( "alpha", listMigration ) );
     SW_EXPECT_FALSE( error.empty() );
-    fixture.write( SQLMigrationRunner::kFileNames, "<SQLMigrationList></SQLMigrationList>" );
-    error = test::describeError( fixture.load( "alpha", migrations ) );
+    fixture.write( SQLMigrationRunner::kListFileName, "<SQLMigrationList></SQLMigrationList>" );
+    error = test::describeError( fixture.load( "alpha", listMigration ) );
     SW_EXPECT_FALSE( error.empty() );
-    fixture.write( SQLMigrationRunner::kFileNames, "<SQLMigrationList><Other name=\"0000_a\" /></SQLMigrationList>" );
-    error = test::describeError( fixture.load( "alpha", migrations ) );
+    fixture.write( SQLMigrationRunner::kListFileName, "<SQLMigrationList><Other name=\"0000_a\" /></SQLMigrationList>" );
+    error = test::describeError( fixture.load( "alpha", listMigration ) );
     SW_EXPECT_FALSE( error.empty() );
-    fixture.write( SQLMigrationRunner::kFileNames, "<SQLMigrationList><Migration name=\"0000_a\" more=\"x\" /></SQLMigrationList>" );
-    error = test::describeError( fixture.load( "alpha", migrations ) );
+    fixture.write( SQLMigrationRunner::kListFileName, "<SQLMigrationList><Migration name=\"0000_a\" more=\"x\" /></SQLMigrationList>" );
+    error = test::describeError( fixture.load( "alpha", listMigration ) );
     SW_EXPECT_FALSE( error.empty() );
     // 호환성은 기본값이 없다 — 빠지거나 모르는 값이면 오류다.
-    fixture.write( SQLMigrationRunner::kFileNames, "<SQLMigrationList><Migration name=\"0000_a\" /></SQLMigrationList>" );
-    error = test::describeError( fixture.load( "alpha", migrations ) );
+    fixture.write( SQLMigrationRunner::kListFileName, "<SQLMigrationList><Migration name=\"0000_a\" /></SQLMigrationList>" );
+    error = test::describeError( fixture.load( "alpha", listMigration ) );
     SW_EXPECT_TRUE( error.find( "compatibility" ) != string::npos );
-    fixture.write( SQLMigrationRunner::kFileNames, "<SQLMigrationList><Migration name=\"0000_a\" compatibility=\"Maybe\" /></SQLMigrationList>" );
-    error = test::describeError( fixture.load( "alpha", migrations ) );
+    fixture.write( SQLMigrationRunner::kListFileName, "<SQLMigrationList><Migration name=\"0000_a\" compatibility=\"Maybe\" /></SQLMigrationList>" );
+    error = test::describeError( fixture.load( "alpha", listMigration ) );
     SW_EXPECT_FALSE( error.empty() );
-    fixture.write( SQLMigrationRunner::kFileNames, "<SQLMigrationList><Migration name=\"0000_a\" compatibility=\"Backward\" more=\"x\" /></SQLMigrationList>" );
-    error = test::describeError( fixture.load( "alpha", migrations ) );
+    fixture.write( SQLMigrationRunner::kListFileName, "<SQLMigrationList><Migration name=\"0000_a\" compatibility=\"Backward\" more=\"x\" /></SQLMigrationList>" );
+    error = test::describeError( fixture.load( "alpha", listMigration ) );
     SW_EXPECT_FALSE( error.empty() );
     fixture.writeList( { "first" } ); // 번호가 없는 이름
-    error = test::describeError( fixture.load( "alpha", migrations ) );
+    error = test::describeError( fixture.load( "alpha", listMigration ) );
     SW_EXPECT_FALSE( error.empty() );
     fixture.writeList( { "0000_a.alpha" } ); // 목록에는 방언을 적지 않는다
-    SW_EXPECT_FALSE( fixture.load( "alpha", migrations ) );
+    SW_EXPECT_FALSE( fixture.load( "alpha", listMigration ) );
 }
 
 SW_TEST_CASE( SQLMigrationRunnerTest, NumbersMustRunWithoutGaps )
@@ -456,8 +456,8 @@ SW_TEST_CASE( SQLMigrationRunnerTest, NumbersMustRunWithoutGaps )
     fixture.write( "0000_a.sql", "A" );
     fixture.write( "0002_c.sql", "C" );
     string               error;
-    vector<SQLMigration> migrations;
-    error = test::describeError( fixture.load( "alpha", migrations ) );
+    vector<SQLMigration> listMigration;
+    error = test::describeError( fixture.load( "alpha", listMigration ) );
     SW_EXPECT_FALSE( error.empty() );
     SW_EXPECT_TRUE( error.find( "without gaps" ) != string::npos );
 }
@@ -470,8 +470,8 @@ SW_TEST_CASE( SQLMigrationRunnerTest, FileMissingFromTheListIsRefused )
     fixture.write( "0000_a.sql", "A" );
     fixture.write( "0001_forgotten.sql", "B" );
     string               error;
-    vector<SQLMigration> migrations;
-    error = test::describeError( fixture.load( "alpha", migrations ) );
+    vector<SQLMigration> listMigration;
+    error = test::describeError( fixture.load( "alpha", listMigration ) );
     SW_EXPECT_FALSE( error.empty() );
     SW_EXPECT_TRUE( error.find( "0001_forgotten" ) != string::npos );
 }
@@ -484,8 +484,8 @@ SW_TEST_CASE( SQLMigrationRunnerTest, BadlyNamedFileIsRefused )
     fixture.write( "0000_a.sql", "A" );
     fixture.write( "notes.sql", "B" );
     string               error;
-    vector<SQLMigration> migrations;
-    error = test::describeError( fixture.load( "alpha", migrations ) );
+    vector<SQLMigration> listMigration;
+    error = test::describeError( fixture.load( "alpha", listMigration ) );
     SW_EXPECT_FALSE( error.empty() );
     SW_EXPECT_TRUE( error.find( "notes.sql" ) != string::npos );
 }
@@ -497,17 +497,17 @@ SW_TEST_CASE( SQLMigrationRunnerTest, DriverWithoutItsFileIsRefusedAndNamesAreCo
     fixture.write( "0000_a.alpha.sql", "ALPHA" );
     fixture.write( "0000_a.beta.sql", "BETA" );
     string               error;
-    vector<SQLMigration> migrations;
-    error = test::describeError( fixture.load( "gamma", migrations ) ); // 공통 파일도 없다 — 다른 방언으로 대신하지 않는다
+    vector<SQLMigration> listMigration;
+    error = test::describeError( fixture.load( "gamma", listMigration ) ); // 공통 파일도 없다 — 다른 방언으로 대신하지 않는다
     SW_EXPECT_FALSE( error.empty() );
     SW_EXPECT_TRUE( error.find( "gamma" ) != string::npos );
 
-    vector<string> driverNames{ "alpha" };
+    vector<string> listDriverName{ "alpha" };
     {
-        const expected<void> result = SQLMigrationRunner::collectDialectDriverNames( fixture._folderID, driverNames );
+        const expected<void> result = SQLMigrationRunner::collectDialectDriverNames( fixture._folderID, listDriverName );
         SW_REQUIRE_TRUE_MSG( result.has_value(), result.has_value() ? string_view{} : result.error().message() );
     }
-    SW_EXPECT_EQUAL( size_t( 2 ), driverNames.size() ); // 겹치지 않게 더한다
+    SW_EXPECT_EQUAL( size_t( 2 ), listDriverName.size() ); // 겹치지 않게 더한다
 }
 
 SW_TEST_FILE_END()

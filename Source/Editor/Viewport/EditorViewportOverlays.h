@@ -60,7 +60,7 @@ namespace sw::editor
             float2            _size;
         };
         EditorOverlayBarInstance& getBarInstance( string_view barID );
-        /** @brief 바 하나를 그립니다. @p state 는 이번 프레임에 모은 사본(`_barStates`)이다 — 그리는 중의 명령(리셋 · 놓기)은 다음 프레임에 보인다. */
+        /** @brief 바 하나를 그립니다. @p state 는 이번 프레임에 모은 사본(`_listBarState`)이다 — 그리는 중의 명령(리셋 · 놓기)은 다음 프레임에 보인다. */
         void drawBar( const EditorOverlayBarState& state, const float2& canvasMin, const float2& canvasSize, EditorViewportOverlayBars& overlayBars, const EditorViewportOverlayViewState& toolbarState );
         void drawBarMenuItems();
         /**
@@ -73,8 +73,8 @@ namespace sw::editor
         float2 moveOutOfPlacedBars( EditorOverlayDock dock, const float2& position, const float2& size ) const;
 
     private:
-        vector<EditorOverlayBarState>    _barStates; ///< 이번 프레임에 모은 배치 사본(`EditorViewportOverlaysViewModel::gather`)
-        vector<EditorOverlayBarInstance> _barInstances;
-        vector<PlacedBar>                _placedList; ///< 이번 프레임에 놓인 바
+        vector<EditorOverlayBarState>    _listBarState; ///< 이번 프레임에 모은 배치 사본(`EditorViewportOverlaysViewModel::gather`)
+        vector<EditorOverlayBarInstance> _listBarInstance;
+        vector<PlacedBar>                _listPlaced; ///< 이번 프레임에 놓인 바
     };
 } // namespace sw::editor

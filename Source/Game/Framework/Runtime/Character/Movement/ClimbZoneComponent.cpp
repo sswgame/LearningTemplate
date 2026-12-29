@@ -34,11 +34,11 @@ namespace sw
     const ClimbZoneComponent* ClimbZoneComponent::findClimbZone( const GameObjectManager& manager, GameObjectHandle object )
     {
         // 겹친 것 쪽 색인에서 후보 원천만 받는다 — 구역 수 x 겹친 수를 훑지 않는다. 구역이 둘 이상이면 먼저 겹친 것이 이긴다.
-        const OccupantIndex*            pIndex   = OccupantIndex::find( manager );
-        const vector<GameObjectHandle>* pSources = pIndex != nullptr ? pIndex->findSources( OccupantRelation::Overlap, object ) : nullptr;
-        if ( pSources == nullptr )
+        const OccupantIndex*            pIndex      = OccupantIndex::find( manager );
+        const vector<GameObjectHandle>* pListSource = pIndex != nullptr ? pIndex->findSources( OccupantRelation::Overlap, object ) : nullptr;
+        if ( pListSource == nullptr )
             return nullptr;
-        for ( const GameObjectHandle& source : *pSources )
+        for ( const GameObjectHandle& source : *pListSource )
         {
             const GameObject*         pOwner           = manager.resolveGameObject( source );
             const ClimbZoneComponent* pZone            = pOwner != nullptr ? pOwner->getComponent<ClimbZoneComponent>() : nullptr;

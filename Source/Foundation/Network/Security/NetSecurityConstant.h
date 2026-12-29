@@ -56,8 +56,8 @@ namespace sw
     /** @brief X25519 키 쌍입니다. 비밀 키는 다 쓰면 `secureZero` 로 지웁니다. */
     struct NetX25519KeyPair
     {
-        uint8 _publicKeys[NetSecurityConstant::kX25519KeySize]{};
-        uint8 _privateKeys[NetSecurityConstant::kX25519KeySize]{};
+        uint8 _arrPublicKey[NetSecurityConstant::kX25519KeySize]{};
+        uint8 _arrPrivateKey[NetSecurityConstant::kX25519KeySize]{};
 
         /** @brief 비밀 키를 0으로 지웁니다. 컴파일러가 쓰기를 없애지 못하게 volatile 로 씁니다. */
         SW_API void secureZero();
@@ -92,7 +92,7 @@ namespace sw
     /** @brief 로그인 키트가 발급한 세션 비밀입니다. UDP 키 유도의 솔트가 되어 세션 키를 토큰에 묶습니다. 사라질 때 바이트를 지운다(핸드셰이크 스택 · 사본에 남지 않게). */
     struct NetSessionSecret
     {
-        uint8 _byteArray[NetSecurityConstant::kSHA256Size]{};
+        uint8 _arrByte[NetSecurityConstant::kSHA256Size]{};
 
         NetSessionSecret()                                     = default;
         NetSessionSecret( const NetSessionSecret& )            = default;
@@ -131,7 +131,7 @@ namespace sw
         string       _pinnedCertificateSHA256Hex{}; ///< 클라이언트 전용. 있으면 서버 끝 인증서의 SHA-256(소문자 16진 64자)이 같아야 한다.
         /// ALPN 프로토콜 이름(예: "h2", "http/1.1")을 좋아하는 순서로 적는다(RFC 7301 3.1). 비우면 협상하지 않는다.
         /// 클라이언트는 이 목록을 제시하고, 서버는 이 목록에서 클라이언트도 제시한 첫 이름을 고른다. 이름이 비었거나 255 바이트를 넘으면 컨텍스트를 만들지 않는다.
-        vector<string> _alpnProtocols{};
+        vector<string> _listALPNProtocol{};
         NetPeerRole    _role{ NetPeerRole::Server };
         TLSVersion     _minVersion{ TLSVersion::TLS13 }; ///< 1.3 만 쓴다. 낮추는 것은 다운그레이드 테스트 용도뿐이다.
         TLSVersion     _maxVersion{ TLSVersion::TLS13 };

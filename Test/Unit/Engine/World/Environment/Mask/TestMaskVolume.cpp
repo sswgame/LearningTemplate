@@ -92,10 +92,10 @@ SW_TEST_CASE( MaskVolumeTest, GPUElementsMatchTheQuery )
     SW_REQUIRE_NOT_NULL( MaskVolumeTestUtil::addMask( manager, VolumeShape::makeBox( float3{ 1.0f, 1.0f, 1.0f } ), MaskChannel::None, float3{} ) );
     SW_REQUIRE_NOT_NULL( MaskVolumeTestUtil::addMask( manager, VolumeShape::makeBox( float3{ 0.0f, 1.0f, 1.0f } ), MaskChannel::WaterSurface, float3{} ) );
 
-    vector<GPULight> elements;
-    MaskVolumeComponent::collectGPUElements( manager, elements );
-    SW_REQUIRE_EQUAL( static_cast<size_t>( 1 ), elements.size() );
-    const GPULight& element = elements[0];
+    vector<GPULight> listElement;
+    MaskVolumeComponent::collectGPUElements( manager, listElement );
+    SW_REQUIRE_EQUAL( static_cast<size_t>( 1 ), listElement.size() );
+    const GPULight& element = listElement[0];
     auto            toUnit  = []( const float4& row, const float3& point )
     { return row._x * point._x + row._y * point._y + row._z * point._z + row._w; };
     const float3 center{ 3.0f, 1.0f, -2.0f };
@@ -125,31 +125,31 @@ SW_TEST_CASE( MaskVolumeTest, PlacementChannelEmptiesFoliage )
     layer._rule._density = 0.5f;
     pFoliage->setLayers( { layer } );
 
-    vector<PlacementInstance> openList;
-    SW_REQUIRE_TRUE( pFoliage->tryComputeLayerPlacements( 0, openList ) );
-    SW_REQUIRE_TRUE( openList.empty() == false );
+    vector<PlacementInstance> listOpen;
+    SW_REQUIRE_TRUE( pFoliage->tryComputeLayerPlacements( 0, listOpen ) );
+    SW_REQUIRE_TRUE( listOpen.empty() == false );
 
     SW_REQUIRE_NOT_NULL( MaskVolumeTestUtil::addMask( manager, VolumeShape::makeBox( float3{ 4.0f, 3.0f, 6.0f } ), MaskChannel::Placement, float3{ 5.0f, 2.0f, -3.0f } ) );
     SW_REQUIRE_NOT_NULL( MaskVolumeTestUtil::addMask( manager, VolumeShape::makeBox( float3{ 6.0f, 2.0f, 6.0f } ), MaskChannel::Placement, float3{ -10.0f, 9.0f, -10.0f } ) );
     SW_REQUIRE_NOT_NULL( MaskVolumeTestUtil::addMask( manager, VolumeShape::makeUnbound(), MaskChannel::Water, float3{} ) );
-    vector<PlacementInstance> maskedList;
-    SW_REQUIRE_TRUE( pFoliage->tryComputeLayerPlacements( 0, maskedList ) );
+    vector<PlacementInstance> listMasked;
+    SW_REQUIRE_TRUE( pFoliage->tryComputeLayerPlacements( 0, listMasked ) );
 
     auto isInGroundBox = []( const PlacementInstance& instance )
     { return MathUtil::abs( instance._planePosition._x - 5.0f ) <= 4.0f && MathUtil::abs( instance._planePosition._y + 3.0f ) <= 6.0f; };
     size_t keptCount = 0;
-    for ( const PlacementInstance& instance : openList )
+    for ( const PlacementInstance& instance : listOpen )
     {
         keptCount += isInGroundBox( instance ) ? 0u : 1u;
     }
     bool bOutside = true;
-    for ( const PlacementInstance& instance : maskedList )
+    for ( const PlacementInstance& instance : listMasked )
     {
         bOutside = bOutside && isInGroundBox( instance ) == false && MathUtil::abs( instance._height - 2.0f ) <= 1.0e-5f;
     }
-    SW_EXPECT_TRUE( keptCount < openList.size() );
+    SW_EXPECT_TRUE( keptCount < listOpen.size() );
     SW_EXPECT_TRUE( bOutside );
-    SW_EXPECT_EQUAL( keptCount, maskedList.size() );
+    SW_EXPECT_EQUAL( keptCount, listMasked.size() );
 }
 
 /**

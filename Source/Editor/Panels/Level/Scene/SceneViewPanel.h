@@ -53,6 +53,6 @@ namespace sw::editor
 
     private:
         EditorViewportClient              _viewportClient;
-        vector<SceneViewDebugCategoryRow> _debugCategories; ///< 카테고리 팝업 재사용 버퍼
+        vector<SceneViewDebugCategoryRow> _listDebugCategory; ///< 카테고리 팝업 재사용 버퍼
     };
 } // namespace sw::editor

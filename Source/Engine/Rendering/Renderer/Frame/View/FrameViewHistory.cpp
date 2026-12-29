@@ -9,8 +9,8 @@ namespace sw
 {
     bool FrameViewHistory::ensure( IRHIDevice& device, const RHITextureDesc& desc, const utf8* pDebugName )
     {
-        const RHITextureEnsureResult first  = _textures[0].ensure( device, desc, pDebugName );
-        const RHITextureEnsureResult second = first == RHITextureEnsureResult::Failed || _layout == FrameViewHistoryLayout::Copy ? RHITextureEnsureResult::Kept : _textures[1].ensure( device, desc, pDebugName );
+        const RHITextureEnsureResult first  = _arrTexture[0].ensure( device, desc, pDebugName );
+        const RHITextureEnsureResult second = first == RHITextureEnsureResult::Failed || _layout == FrameViewHistoryLayout::Copy ? RHITextureEnsureResult::Kept : _arrTexture[1].ensure( device, desc, pDebugName );
         if ( first == RHITextureEnsureResult::Failed || second == RHITextureEnsureResult::Failed )
         {
             release( &device );
@@ -26,7 +26,7 @@ namespace sw
 
     void FrameViewHistory::release( IRHIDevice* pDevice )
     {
-        for ( RHITextureSlot& texture : _textures )
+        for ( RHITextureSlot& texture : _arrTexture )
         {
             texture.release( pDevice );
         }

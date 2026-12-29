@@ -74,7 +74,7 @@ namespace sw
         static float3 getConfiguredGravity();
         /** @brief `getConfiguredGravity()` 의 크기(m/s²)입니다. 아래(-Y) 방향만 쓰는 계산이 읽습니다. */
         static float32 getConfiguredGravityMagnitude();
-        /** @brief 땅 광선의 층 마스크입니다(`PhysicsSettings::_groundQueryLayers`). 설정을 적용할 때 한 번 만든다. 질의하는 쪽은 `ScenePhysicsSubsystem::getGroundQueryLayerMask` 로 읽는다. */
+        /** @brief 땅 광선의 층 마스크입니다(`PhysicsSettings::_listGroundQueryLayer`). 설정을 적용할 때 한 번 만든다. 질의하는 쪽은 `ScenePhysicsSubsystem::getGroundQueryLayerMask` 로 읽는다. */
         PhysicsLayerMask getGroundQueryLayerMask() const { return _groundQueryLayerMask; }
         /** @brief 트레이스 채널의 층 마스크입니다. 설정을 적용할 때 채널마다 한 번 만든다. 모르는 이름 · 오브젝트 채널이면 오류를 남기고 없음입니다. */
         [[nodiscard]] optional<PhysicsLayerMask> findTraceLayerMask( const hashed_string& traceChannel ) const;
@@ -95,7 +95,7 @@ namespace sw
     private:
         PhysicsSettings        _settings;
         PhysicsLayerMask       _groundQueryLayerMask; ///< `_settings` 에서 만든 값(`applySettings`)
-        vector<TraceLayerMask> _traceLayerMasks;      ///< 위와 같다 — 트레이스 채널마다 하나
+        vector<TraceLayerMask> _listTraceLayerMask;   ///< 위와 같다 — 트레이스 채널마다 하나
         uint8                  _bInitialized : 1;
 
         SW_SUBSYSTEM_SLOT( PhysicsSubsystem, Required, GameVisible );

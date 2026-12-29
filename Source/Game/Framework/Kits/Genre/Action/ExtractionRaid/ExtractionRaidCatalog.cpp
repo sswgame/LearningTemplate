@@ -59,21 +59,21 @@ namespace sw
         return bInX && Ray::clipSlab( from._y, span._y, _z - halfZ, _z + halfZ, nearRatio, farRatio );
     }
 
-    void ExtractionRaidWallDef::appendCorners( float32 margin, vector<float2>& inoutCorners ) const
+    void ExtractionRaidWallDef::appendCorners( float32 margin, vector<float2>& inoutListCorner ) const
     {
         const float32 halfX = _sizeX * 0.5f + margin;
         const float32 halfZ = _sizeZ * 0.5f + margin;
-        inoutCorners.push_back( float2{ _x - halfX, _z - halfZ } );
-        inoutCorners.push_back( float2{ _x + halfX, _z - halfZ } );
-        inoutCorners.push_back( float2{ _x + halfX, _z + halfZ } );
-        inoutCorners.push_back( float2{ _x - halfX, _z + halfZ } );
+        inoutListCorner.push_back( float2{ _x - halfX, _z - halfZ } );
+        inoutListCorner.push_back( float2{ _x + halfX, _z - halfZ } );
+        inoutListCorner.push_back( float2{ _x + halfX, _z + halfZ } );
+        inoutListCorner.push_back( float2{ _x - halfX, _z + halfZ } );
     }
 
     ExtractionRaidCatalog::ExtractionRaidCatalog() = default;
 
     bool ExtractionRaidCatalog::isBlocked( const float2& from, const float2& to ) const
     {
-        for ( const ExtractionRaidWallDef& wall : _walls )
+        for ( const ExtractionRaidWallDef& wall : _listWall )
         {
             if ( wall.isCrossedBy( from, to ) )
                 return true;
@@ -145,7 +145,7 @@ namespace sw
             SW_LOG_ERROR_ID( "ExtractionRaidCatalog.NoAmmo", "ExtractionRaidCatalog: 아이템 카탈로그에 탄(<%#>)이 하나도 없습니다", ExtractionRaidAmmoFragment::kFragmentName );
             bValid = false;
         }
-        for ( const ExtractionRaidSupplyDef& supply : _supplies )
+        for ( const ExtractionRaidSupplyDef& supply : _listSupply )
         {
             bValid = validateItem( items, "Supply", supply._item.key(), supply._item.key() ) && bValid;
         }
@@ -178,7 +178,7 @@ namespace sw
                 SW_LOG_ERROR_ID( "ExtractionRaidCatalog.UnknownShop", "ExtractionRaidCatalog: <Rules shop> '%#' 인 가게가 가게 카탈로그에 없습니다", _rules._shop.c_str() );
                 return false;
             }
-            for ( const ShopStockDef& stock : pShop->_stocks )
+            for ( const ShopStockDef& stock : pShop->_listStock )
             {
                 bValid = validateItem( items, "Stock", pShop->_id, stock._itemID.key() ) && bValid;
                 // 가게의 재고는 판과 함께 사라져 다시 들어오면 채워지고, 잠금 조건은 볼 깃발이 없어 늘 잠긴다.
@@ -216,18 +216,18 @@ namespace sw
         for ( const QuestDef& quest : counter._pQuests->getAll() )
         {
             bool bSupported = quest._requiredLevel == 0; // 판에는 레벨이 없다
-            for ( const QuestStep& stage : quest._stages )
+            for ( const QuestStep& stage : quest._listStage )
             {
                 // 시간은 세지 않고 선택지를 고를 곳이 없다
-                bSupported = bSupported && stage._timeLimit <= Duration::zero() && stage._branches.empty();
-                for ( const QuestObjective& objective : stage._objectives )
+                bSupported = bSupported && stage._timeLimit <= Duration::zero() && stage._listBranch.empty();
+                for ( const QuestObjective& objective : stage._listObjective )
                 {
                     const bool bKill    = objective._type == hashed_string( ExtractionRaidCounter::kKillObjective ) && _botCatalog.find( objective._target ) != nullptr;
                     const bool bDeliver = objective._type == hashed_string( ExtractionRaidCounter::kDeliverObjective ) && objective._item.empty() == false;
                     bSupported          = bSupported && ( bKill || bDeliver );
                 }
                 // 보상은 가게 통화의 돈뿐이다. 아이템은 보관함이 차 있으면 조용히 사라진다
-                bSupported = bSupported && stage._reward._items.isEmpty() && stage._reward._actions.empty();
+                bSupported = bSupported && stage._reward._items.isEmpty() && stage._reward._listAction.empty();
                 for ( const StatValue& value : stage._reward._values.getValues() )
                 {
                     bSupported = bSupported && value._name == pShop->_currency;

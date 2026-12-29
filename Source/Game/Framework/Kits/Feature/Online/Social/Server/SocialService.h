@@ -104,10 +104,10 @@ namespace sw
         void sendNotifications( OnlineServiceHost& host );
 
     private:
-        vector<SocialCompletion>     _socialScratchList;
-        vector<GuildCompletion>      _guildScratchList;
-        vector<SocialNotification>   _notificationScratchList;
-        vector<AccountID>            _joinedAccounts; ///< 다음 틱에 길드를 붙일 계정이다(붙이기에 시각이 필요하다)
+        vector<SocialCompletion>     _listSocialScratch;
+        vector<GuildCompletion>      _listGuildScratch;
+        vector<SocialNotification>   _listNotificationScratch;
+        vector<AccountID>            _listJoinedAccount; ///< 다음 틱에 길드를 붙일 계정이다(붙이기에 시각이 필요하다)
         SocialLogic*                 _pSocialLogic;
         GuildLogic*                  _pGuildLogic;
         AccountPresence*             _pPresence;

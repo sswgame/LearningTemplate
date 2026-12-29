@@ -75,7 +75,7 @@ namespace sw
         PROPERTY( Name = "breakButtons" )
         string _breakButtonsNotation{}; ///< 커맨드 표기("1" 또는 "1+2")
         PROPERTY( Name = "from" )
-        vector<FighterPosture> _fromList{ FighterPosture::Standing }; ///< 기술을 낼 수 있는 자세(`from="Standing,Crouching"`). `_stance` 를 적은 기술은 읽기가 `Stance` 하나로 바꾼다
+        vector<FighterPosture> _listFrom{ FighterPosture::Standing }; ///< 기술을 낼 수 있는 자세(`from="Standing,Crouching"`). `_stance` 를 적은 기술은 읽기가 `Stance` 하나로 바꾼다
         PROPERTY()
         bool _bStringOnly{ false }; ///< 스트링의 뒷부분이라 앞 기술의 캔슬 창 안에서만 나간다
         PROPERTY()
@@ -100,7 +100,7 @@ namespace sw
         int32 _meterGain{ 0 }; ///< 맞히거나 막히면 차는 게이지. 맞은 쪽은 `FightingRules::_meterTakenPercent` 만큼 함께 찬다
 
         /** @brief @p posture 에서 낼 수 있는지 반환합니다. 자세 이름은 따로 확인합니다. */
-        bool allowsPosture( FighterPosture posture ) const { return VectorUtil::contains( _fromList, posture ); }
+        bool allowsPosture( FighterPosture posture ) const { return VectorUtil::contains( _listFrom, posture ); }
         /** @brief 투사체를 쏘는 기술인지 반환합니다. */
         bool isProjectile() const { return _projectileSpeed > 0.0f; }
     };
@@ -135,8 +135,8 @@ namespace sw
         hashed_string _id{};
         PROPERTY( Required )
         string                _name{};
-        vector<FighterMove>   _moves{};
-        vector<hashed_string> _stances{};      ///< 기술들이 쓰는 고유 자세 이름(상태 저장은 이 목록의 인덱스를 쓴다)
+        vector<FighterMove>   _listMove{};
+        vector<hashed_string> _listStance{};   ///< 기술들이 쓰는 고유 자세 이름(상태 저장은 이 목록의 인덱스를 쓴다)
         InputCommand          _sidestepUp{};   ///< 화면 안쪽 횡이동(속성 `sidestep`, 평면이 아니면 반드시 적는다 — 보통 "u")
         InputCommand          _sidestepDown{}; ///< 화면 바깥쪽 횡이동(속성 `sidestepDown`, 평면이 아니면 반드시 적는다 — 보통 "d,n")
         InputCommand          _jump{};         ///< 앞 점프(속성 `jump`, 평면이 아니면 반드시 적는다 — 보통 "u/f")
@@ -146,7 +146,7 @@ namespace sw
          * @details 세 이동 커맨드(`sidestep` · `sidestepDown` · `jump`)를 받지 않는다. 평면 여부가 다른 두 캐릭터로는 대전을 열지 못한다(`FightingMatch::initialize`).
          */
         bool                     _bPlanar{ false };
-        vector<FighterWeaponDef> _weapons{}; ///< 장비나 시작 스타일(`<Weapon>`). 첫 것을 들고 라운드를 시작한다
+        vector<FighterWeaponDef> _listWeapon{}; ///< 장비나 시작 스타일(`<Weapon>`). 첫 것을 들고 라운드를 시작한다
         // 이동 커맨드의 표기입니다. 읽기가 `InputCommand` 로 옮긴다.
         PROPERTY( Name = "sidestep" )
         string _sidestepUpNotation{};
@@ -193,8 +193,8 @@ namespace sw
         [[nodiscard]] optional<int32> findStanceIndex( const hashed_string& stance ) const;
         /** @brief 기술 @p moveID 가 진입 기술인 장비의 인덱스를 반환합니다. 진입 기술이 아니면 비어 있습니다. */
         [[nodiscard]] optional<int32> findWeaponEnteredBy( const hashed_string& moveID ) const;
-        /** @brief 장비 줄이 시작 스타일인지 반환합니다(`_weapons`). */
-        bool isStyleFighter() const { return _weapons.empty() == false && _weapons.front()._switchMove.empty(); }
+        /** @brief 장비 줄이 시작 스타일인지 반환합니다(`_listWeapon`). */
+        bool isStyleFighter() const { return _listWeapon.empty() == false && _listWeapon.front()._switchMove.empty(); }
         /** @brief 장비 @p weaponIndex 를 들고 기술 @p move 를 낼 수 있는지 반환합니다. 진입 기술은 다른 장비를 들고 @p bSwitchReady 일 때만 냅니다. */
         [[nodiscard]] bool allowsWeaponMove( int32 weaponIndex, const FighterMove& move, bool bSwitchReady ) const;
     };
@@ -263,7 +263,7 @@ namespace sw
         /** @brief 캐릭터를 더하고 인덱스를 돌려줍니다. 빈 id · 겹친 id 는 더하지 않고 오류입니다(`GameCatalog::tryAdd`). */
         [[nodiscard]] expected<int32> addFighter( const FighterDef& fighter );
         /** @brief 읽은 순서의 무대입니다. 없으면 무대 투표를 열 수 없습니다. */
-        const vector<FighterStageDef>& getStages() const { return _stages; }
+        const vector<FighterStageDef>& getStages() const { return _listStage; }
         /** @brief id 의 무대입니다. 없으면 nullptr 입니다. */
         const FighterStageDef* findStage( const hashed_string& id ) const;
 
@@ -272,7 +272,7 @@ namespace sw
         XMLElementReadResult         loadRoot( const XMLCatalogRoot& root, ValidationContext& context );
 
     private:
-        vector<FighterStageDef> _stages{};
+        vector<FighterStageDef> _listStage{};
     };
 
     /** @brief 캐릭터 카탈로그를 경로마다 한 벌 나눠 줍니다("fighters", 인스턴스화는 `FighterCatalog.cpp`). 제자리에서 다시 읽습니다(쥔 쪽은 id 로 찾는다). */

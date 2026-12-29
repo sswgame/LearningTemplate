@@ -33,19 +33,19 @@ SW_TEST_CASE( BodyShapeChannelsTest, HeelChannelRotatesAndLifts )
 {
     sw::BodyShapeSet shapes;
     SW_REQUIRE_TRUE( shapes.loadFromDetachedText( kShapeText, "test" ) );
-    const sw::BodyShapeValue values[] = {
+    const sw::BodyShapeValue arrValue[] = {
         { sw::hashed_string( "Heel.Height" ), 0.05f }
     };
-    sw::vector<sw::BodyMorphWeight> morphs;
+    sw::vector<sw::BodyMorphWeight> listMorph;
     sw::BoneProportion              proportion;
     sw::ValidationContext           issues;
-    SW_REQUIRE_TRUE( shapes.evaluate( sw::vector_reference<const sw::BodyShapeValue>( values, 1 ), morphs, proportion, issues ) );
+    SW_REQUIRE_TRUE( shapes.evaluate( sw::vector_reference<const sw::BodyShapeValue>( arrValue, 1 ), listMorph, proportion, issues ) );
     const sw::BoneProportionEntry* pFoot   = proportion.findBone( sw::hashed_string( "foot_l" ) );
     const sw::BoneProportionEntry* pPelvis = proportion.findBone( sw::hashed_string( "pelvis" ) );
     SW_REQUIRE_TRUE( pFoot != nullptr && pPelvis != nullptr );
     SW_EXPECT_NEAR( -0.174533f, pFoot->_rotation.radians()._y, 1e-4f ); // 반 무게 — -10 도(라디안으로 쥔다)
     SW_EXPECT_NEAR( 0.05f, pPelvis->_offset._y, 1e-5f );
-    SW_EXPECT_NEAR( 0.05f, shapes.computeFootLift( sw::vector_reference<const sw::BodyShapeValue>( values, 1 ) ), 1e-6f );
+    SW_EXPECT_NEAR( 0.05f, shapes.computeFootLift( sw::vector_reference<const sw::BodyShapeValue>( arrValue, 1 ) ), 1e-6f );
 }
 
 /**
@@ -55,15 +55,15 @@ SW_TEST_CASE( BodyShapeChannelsTest, ResponseCurveShapesWeight )
 {
     sw::BodyShapeSet shapes;
     SW_REQUIRE_TRUE( shapes.loadFromDetachedText( kShapeText, "test" ) );
-    const sw::BodyShapeValue values[] = {
+    const sw::BodyShapeValue arrValue[] = {
         { sw::hashed_string( "Bust.Compression" ), 0.5f }
     };
-    sw::vector<sw::BodyMorphWeight> morphs;
+    sw::vector<sw::BodyMorphWeight> listMorph;
     sw::BoneProportion              proportion;
     sw::ValidationContext           issues;
-    SW_REQUIRE_TRUE( shapes.evaluate( sw::vector_reference<const sw::BodyShapeValue>( values, 1 ), morphs, proportion, issues ) );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, morphs.size() );
-    SW_EXPECT_NEAR( 0.25f, morphs[0]._weight, 1e-5f );
+    SW_REQUIRE_TRUE( shapes.evaluate( sw::vector_reference<const sw::BodyShapeValue>( arrValue, 1 ), listMorph, proportion, issues ) );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, listMorph.size() );
+    SW_EXPECT_NEAR( 0.25f, listMorph[0]._weight, 1e-5f );
     const sw::BoneProportionEntry* pBreast = proportion.findBone( sw::hashed_string( "breast_l" ) );
     SW_REQUIRE_TRUE( pBreast != nullptr );
     SW_EXPECT_NEAR( 0.95f, pBreast->_scale._y, 1e-5f ); // lerp(1, 0.8, 0.25)
@@ -76,18 +76,18 @@ SW_TEST_CASE( BodyShapeChannelsTest, UnsupportedChannelIsSilentUnknownIsError )
 {
     sw::BodyShapeSet shapes;
     SW_REQUIRE_TRUE( shapes.loadFromDetachedText( kShapeText, "test" ) );
-    sw::vector<sw::BodyMorphWeight> morphs;
+    sw::vector<sw::BodyMorphWeight> listMorph;
     sw::BoneProportion              proportion;
-    const sw::BodyShapeValue        declaredArray[] = {
+    const sw::BodyShapeValue        arrDeclared[] = {
         { sw::hashed_string( "Tail.Length" ), 1.0f }
     };
     sw::ValidationContext declaredIssues;
-    SW_EXPECT_TRUE( shapes.evaluate( sw::vector_reference<const sw::BodyShapeValue>( declaredArray, 1 ), morphs, proportion, declaredIssues ) );
-    const sw::BodyShapeValue unknownArray[] = {
+    SW_EXPECT_TRUE( shapes.evaluate( sw::vector_reference<const sw::BodyShapeValue>( arrDeclared, 1 ), listMorph, proportion, declaredIssues ) );
+    const sw::BodyShapeValue arrUnknown[] = {
         { sw::hashed_string( "Wing.Span" ), 1.0f }
     };
     sw::ValidationContext unknownIssues;
-    SW_EXPECT_FALSE( shapes.evaluate( sw::vector_reference<const sw::BodyShapeValue>( unknownArray, 1 ), morphs, proportion, unknownIssues ) );
+    SW_EXPECT_FALSE( shapes.evaluate( sw::vector_reference<const sw::BodyShapeValue>( arrUnknown, 1 ), listMorph, proportion, unknownIssues ) );
     SW_EXPECT_FALSE( unknownIssues.getIssues().empty() );
 }
 
@@ -118,9 +118,9 @@ SW_TEST_CASE( BodyShapeChannelsTest, ProportionScaleStaysOnItsSegment )
     SW_REQUIRE_EQUAL( size_t{ 2 }, pose.getSegmentScales().size() );
     SW_EXPECT_NEAR( 0.94f, pose.getSegmentScales()[1]._y, 1e-5f );
     SW_EXPECT_NEAR( 1.0f, pose.getBoneTransform( 0 )._scale._y, 1e-5f );
-    sw::vector<sw::float4x4> models;
-    pose.computeModelSpace( skeleton.getParentIndices(), models );
-    SW_EXPECT_NEAR( 0.94f, sw::BoneTransform::makeFromMatrix( models[1] )._scale._y, 1e-5f ); // 0.94 × 0.94 가 아니다
+    sw::vector<sw::float4x4> listModel;
+    pose.computeModelSpace( skeleton.getParentIndices(), listModel );
+    SW_EXPECT_NEAR( 0.94f, sw::BoneTransform::makeFromMatrix( listModel[1] )._scale._y, 1e-5f ); // 0.94 × 0.94 가 아니다
 }
 
 /**
@@ -137,19 +137,19 @@ SW_TEST_CASE( BodyShapeChannelsTest, UbcShoulderWidthSignFollowsTheSliderDirecti
 
     const auto measureWidth = [&]( float32 value )
     {
-        const sw::BodyShapeValue values[] = {
+        const sw::BodyShapeValue arrValue[] = {
             { sw::hashed_string( "Shoulder.Width" ), value }
         };
-        sw::vector<sw::BodyMorphWeight> morphs;
+        sw::vector<sw::BodyMorphWeight> listMorph;
         sw::BoneProportion              proportion;
         sw::ValidationContext           issues;
-        (void)pShapes->evaluate( sw::vector_reference<const sw::BodyShapeValue>( values, 1 ), morphs, proportion, issues );
+        (void)pShapes->evaluate( sw::vector_reference<const sw::BodyShapeValue>( arrValue, 1 ), listMorph, proportion, issues );
         sw::Pose pose;
         pose.setToReference( *pSkeleton );
         proportion.applyToPose( *pSkeleton, pose );
-        sw::vector<sw::float4x4> models;
-        pose.computeModelSpace( pSkeleton->getParentIndices(), models );
-        return ( models[*leftArm].getTranslation() - models[*rightArm].getTranslation() ).getLength();
+        sw::vector<sw::float4x4> listModel;
+        pose.computeModelSpace( pSkeleton->getParentIndices(), listModel );
+        return ( listModel[*leftArm].getTranslation() - listModel[*rightArm].getTranslation() ).getLength();
     };
     const float32 restWidth = measureWidth( 0.0f );
     SW_EXPECT_TRUE( measureWidth( 1.0f ) > restWidth + 0.05f );

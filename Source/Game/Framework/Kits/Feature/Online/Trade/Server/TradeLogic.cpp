@@ -28,7 +28,7 @@ namespace sw
         struct TradeCallResult
         {
             TradeCompletion       _completion{};
-            vector<TradeSnapshot> _changedList{};
+            vector<TradeSnapshot> _listChanged{};
         };
 
         /** @brief 저장소 스레드에서 도는 거래 일입니다. 서비스 멤버를 만지지 않고 인자로 받은 값만 씁니다. */
@@ -62,7 +62,7 @@ namespace sw
                     }
                     case TradeOperation::Recover:
                     {
-                        completion._result = logic.recoverOwned( now, done._changedList );
+                        completion._result = logic.recoverOwned( now, done._listChanged );
                         break;
                     }
                     default: // 나머지는 열린 거래에 내는 명령이다
@@ -74,7 +74,7 @@ namespace sw
                 const bool bChanged = input._operation != TradeOperation::Recover && completion._snapshot._tradeID != 0 &&
                                       ( completion._result == TradeResult::Ok || completion._snapshot.isClosed() );
                 if ( bChanged )
-                    done._changedList.push_back( completion._snapshot );
+                    done._listChanged.push_back( completion._snapshot );
                 return done;
             }
         };
@@ -136,12 +136,12 @@ namespace sw
         submitCommand( TradeOperation::Respond, tradeID, command, now, requestTag );
     }
 
-    void TradeLogic::setOffer( AccountID instigatorID, uint64 tradeID, const vector<LedgerAssetAmount>& legs, UnixMilliseconds now, uint64 requestTag )
+    void TradeLogic::setOffer( AccountID instigatorID, uint64 tradeID, const vector<LedgerAssetAmount>& listLeg, UnixMilliseconds now, uint64 requestTag )
     {
         TradeCommand command;
         command._instigatorID = instigatorID;
         command._type         = TradeCommandType::SetOffer;
-        command._legs         = legs;
+        command._listLeg      = listLeg;
         submitCommand( TradeOperation::SetOffer, tradeID, command, now, requestTag );
     }
 
@@ -184,9 +184,9 @@ namespace sw
     {
         if ( _recoverAt.count() != 0 && now >= _recoverAt )
             recoverOwnedTrades( now );
-        vector<uint64> dueList;
-        _deadlineQueue.takeDue( now, dueList ); // 꺼낸 거래는 결과가 닫힘이면 그대로 두고, 아직이면 다시 넣는다(`applyCompletion`)
-        for ( const uint64 tradeID : dueList )
+        vector<uint64> listDue;
+        _deadlineQueue.takeDue( now, listDue ); // 꺼낸 거래는 결과가 닫힘이면 그대로 두고, 아직이면 다시 넣는다(`applyCompletion`)
+        for ( const uint64 tradeID : listDue )
         {
             TradeCallInput job = makeCallInput( TradeOperation::Expire, uint64{ 0 }, now );
             job._tradeID       = tradeID;
@@ -221,13 +221,13 @@ namespace sw
                 retryExpiry( tradeID, now );
             if ( bRetryLater && done._completion._operation == TradeOperation::Recover )
                 _recoverAt = now + TradeConstant::kExpiryRetry;
-            applyCompletion( std::move( done._completion ), done._changedList );
+            applyCompletion( std::move( done._completion ), done._listChanged );
         } );
     }
 
-    void TradeLogic::applyCompletion( TradeCompletion&& completion, const vector<TradeSnapshot>& changedList )
+    void TradeLogic::applyCompletion( TradeCompletion&& completion, const vector<TradeSnapshot>& listChanged )
     {
-        for ( const TradeSnapshot& changed : changedList )
+        for ( const TradeSnapshot& changed : listChanged )
         {
             trackTrade( changed );
             _updateBuffer.push( changed );

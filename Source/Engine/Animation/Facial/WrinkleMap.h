@@ -37,7 +37,7 @@ namespace sw
     {
         REFLECT_BODY();
 
-        vector<WrinkleSourceDef> _sources{};
+        vector<WrinkleSourceDef> _listSource{};
         PROPERTY( Required, Tooltip = "Region name for the editor (Forehead, Brow, EyeCorner, Nose, Smile, Mouth)" )
         hashed_string _region{};
         PROPERTY( Required, Min = 0, Max = 7, Tooltip = "Mask channel: 0..3 = mask A RGBA, 4..7 = mask B RGBA" )
@@ -67,22 +67,22 @@ namespace sw
         static constexpr const utf8* kMaskBParameter = "_wrinkleWeightsB";
 
         WrinkleMap();
-        WrinkleMap( vector<WrinkleRegionDef> regions, float32 intensity );
+        WrinkleMap( vector<WrinkleRegionDef> listRegion, float32 intensity );
 
-        const vector<WrinkleRegionDef>& getRegions() const { return _regions; }
+        const vector<WrinkleRegionDef>& getRegions() const { return _listRegion; }
         float32                         getIntensity() const { return _intensity; }
-        bool                            isEmpty() const { return _regions.empty(); }
+        bool                            isEmpty() const { return _listRegion.empty(); }
 
         /**
-         * @brief 표정 가중치(@p expressionNames 과 같은 순서의 @p expressionWeights)로 마스크 가중치를 구합니다. 모르는 표정 이름의 출처는 0 이다(로드 검사가 막는다).
+         * @brief 표정 가중치(@p listExpressionName 과 같은 순서의 @p listExpressionWeight)로 마스크 가중치를 구합니다. 모르는 표정 이름의 출처는 0 이다(로드 검사가 막는다).
          * @details 같은 마스크 채널을 둘 이상의 영역이 쓰면 더한 뒤 자른다.
          */
-        void evaluate( span<const hashed_string> expressionNames, span<const float32> expressionWeights, WrinkleWeights& outWeights ) const;
-        /** @brief 출처의 표정 이름이 모두 @p expressionNames 에 있는지 봅니다. 없는 이름은 @p pOutMissing 에 담고 false 입니다. */
-        [[nodiscard]] bool validateExpressions( span<const hashed_string> expressionNames, vector<hashed_string>* pOutMissing ) const;
+        void evaluate( span<const hashed_string> listExpressionName, span<const float32> listExpressionWeight, WrinkleWeights& outWeights ) const;
+        /** @brief 출처의 표정 이름이 모두 @p listExpressionName 에 있는지 봅니다. 없는 이름은 @p pOutMissing 에 담고 false 입니다. */
+        [[nodiscard]] bool validateExpressions( span<const hashed_string> listExpressionName, vector<hashed_string>* pOutMissing ) const;
 
     private:
-        vector<WrinkleRegionDef> _regions;
+        vector<WrinkleRegionDef> _listRegion;
         float32                  _intensity;
     };
 } // namespace sw

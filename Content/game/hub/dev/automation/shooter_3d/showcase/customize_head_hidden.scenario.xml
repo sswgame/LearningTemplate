@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
   살펴보기 카메라의 머리 감추기 — 무대 maps/customizationshowcase 의 Hero. ViewCamera 의 프리셋 showcase(평소 자리) · face(얼굴 근접, hideTargetHead)를 오간다.
-  Hero 는 감춤 칸(_firstPersonHiddenSlots = Head · Hair)을 적었고 Twin 은 적지 않았다(음성 대조). 3인칭 0 → face 에서 1 이상 → 되돌리면 0.
+  Hero 는 감춤 칸(_listFirstPersonHiddenSlot = Head · Hair)을 적었고 Twin 은 적지 않았다(음성 대조). 3인칭 0 → face 에서 1 이상 → 되돌리면 0.
   판정 로직의 음성 대조 단위 테스트: CameraHeadHiddenTest.* · MeshLODSystemTest.ViewCutPicksStrictLevelInTheSameCall. 골든 face_hidden 은 통합 담당이 뜬다.
   실행: App -scenario=dev/game/automation/shooter_3d/showcase/customize_head_hidden.scenario.xml -unattended
 -->

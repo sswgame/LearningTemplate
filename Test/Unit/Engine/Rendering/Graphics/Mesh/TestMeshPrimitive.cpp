@@ -22,13 +22,13 @@ namespace
     /** @brief 메시의 삼각형을 인덱스 순서로 푼 모서리 정점입니다(셋이 삼각형 하나). 도형은 정점을 나눠 쓰므로 삼각형은 인덱스로 읽는다. */
     sw::vector<sw::MeshVertex> makeCornerVertices( const sw::Mesh& mesh )
     {
-        sw::vector<sw::MeshVertex> corners;
-        corners.reserve( mesh.getIndexCount() );
+        sw::vector<sw::MeshVertex> listCorner;
+        listCorner.reserve( mesh.getIndexCount() );
         for ( const uint32 index : mesh.getIndices() )
         {
-            corners.push_back( mesh.getCPUView().getVertices()[index] );
+            listCorner.push_back( mesh.getCPUView().getVertices()[index] );
         }
-        return corners;
+        return listCorner;
     }
 } // namespace
 
@@ -108,7 +108,7 @@ SW_TEST_CASE( MeshPrimitiveTest, PrimitivesAreClosedAndOutwardFacing )
         float32     _maxRadius; ///< 원점에서 가장 먼 정점까지의 허용 거리
     };
     // 큐브는 대각선이 가장 멀다(0.5 * sqrt(3)). 곡면은 반지름 0.5, 캡슐만 원통부 때문에 더 길다.
-    const PrimitiveCase cases[] = {
+    const PrimitiveCase arrCase[] = {
         {    "Cube", 0.8661f},
         {  "Sphere", 0.5001f},
         {"Cylinder", 0.7072f},
@@ -116,24 +116,24 @@ SW_TEST_CASE( MeshPrimitiveTest, PrimitivesAreClosedAndOutwardFacing )
         {    "Cone", 0.7072f},
     };
 
-    for ( const PrimitiveCase& testCase : cases )
+    for ( const PrimitiveCase& testCase : arrCase )
     {
         sw::shared_ptr<sw::Mesh> mesh = sw::PrimitiveMeshBuilder::createPrimitive( testCase._pID );
         SW_EXPECT_TRUE_MSG( mesh != nullptr, testCase._pID );
         SW_REQUIRE_TRUE( mesh != nullptr );
 
-        const sw::vector<sw::MeshVertex> vertices = makeCornerVertices( *mesh );
-        SW_EXPECT_TRUE_MSG( vertices.empty() == false, testCase._pID );
-        SW_REQUIRE_TRUE( vertices.size() >= 3 );
-        SW_EXPECT_TRUE_MSG( ( vertices.size() % 3 ) == 0, "the index list must hold whole triangles" );
+        const sw::vector<sw::MeshVertex> listVertex = makeCornerVertices( *mesh );
+        SW_EXPECT_TRUE_MSG( listVertex.empty() == false, testCase._pID );
+        SW_REQUIRE_TRUE( listVertex.size() >= 3 );
+        SW_EXPECT_TRUE_MSG( ( listVertex.size() % 3 ) == 0, "the index list must hold whole triangles" );
 
         uint32 inwardCount{ 0 };
         uint32 degenerateCount{ 0 };
-        for ( size_t base = 0; base + 2 < vertices.size(); base += 3 )
+        for ( size_t base = 0; base + 2 < listVertex.size(); base += 3 )
         {
-            const sw::float3 a = vertices[base + 0].getPosition();
-            const sw::float3 b = vertices[base + 1].getPosition();
-            const sw::float3 c = vertices[base + 2].getPosition();
+            const sw::float3 a = listVertex[base + 0].getPosition();
+            const sw::float3 b = listVertex[base + 1].getPosition();
+            const sw::float3 c = listVertex[base + 2].getPosition();
 
             for ( const sw::float3& point : { a, b, c } )
             {
@@ -166,19 +166,19 @@ SW_TEST_CASE( MeshPrimitiveTest, PrimitivesAreClosedAndOutwardFacing )
  */
 SW_TEST_CASE( MeshPrimitiveTest, PrimitiveNormalsAndUvsAreUsable )
 {
-    const utf8* primitiveIDs[] = { "Cube", "Sphere", "Cylinder", "Capsule", "Cone" };
+    const utf8* arrPrimitiveID[] = { "Cube", "Sphere", "Cylinder", "Capsule", "Cone" };
 
-    for ( const utf8* pID : primitiveIDs )
+    for ( const utf8* pID : arrPrimitiveID )
     {
         sw::shared_ptr<sw::Mesh> mesh = sw::PrimitiveMeshBuilder::createPrimitive( pID );
         SW_REQUIRE_TRUE( mesh != nullptr );
-        const sw::vector<sw::MeshVertex>& vertices = mesh->getCPUView().getVertices();
-        SW_REQUIRE_TRUE( vertices.size() >= 3 );
+        const sw::vector<sw::MeshVertex>& listVertex = mesh->getCPUView().getVertices();
+        SW_REQUIRE_TRUE( listVertex.size() >= 3 );
 
         uint32 badLengthCount = 0;
         uint32 inwardCount    = 0;
         uint32 badUVCount     = 0;
-        for ( const sw::MeshVertex& vertex : vertices )
+        for ( const sw::MeshVertex& vertex : listVertex )
         {
             const sw::float3 normal = vertex.getNormal();
             const sw::float3 position = vertex.getPosition();
@@ -190,8 +190,8 @@ SW_TEST_CASE( MeshPrimitiveTest, PrimitiveNormalsAndUvsAreUsable )
             // 안쪽을 향하는 노멀은 빛을 반대로 받는다 — 그림에서는 "저 면만 어둡다" 로만 보인다.
             if ( normal.dot( position ) < -0.001f )
                 ++inwardCount;
-            const bool bBadUV = vertex._uvs[0] < -0.001f || vertex._uvs[0] > 1.001f || vertex._uvs[1] < -0.001f ||
-                                vertex._uvs[1] > 1.001f;
+            const bool bBadUV = vertex._arrUV[0] < -0.001f || vertex._arrUV[0] > 1.001f || vertex._arrUV[1] < -0.001f ||
+                                vertex._arrUV[1] > 1.001f;
             if ( bBadUV )
                 ++badUVCount;
         }
@@ -204,9 +204,9 @@ SW_TEST_CASE( MeshPrimitiveTest, PrimitiveNormalsAndUvsAreUsable )
         if ( sw::StringUtil::equals( pID, "Sphere", sw::TextCase::IgnoreCase ) )
         {
             bool bFoundDifferent = false;
-            for ( const sw::MeshVertex& vertex : vertices )
+            for ( const sw::MeshVertex& vertex : listVertex )
             {
-                if ( sw::MathUtil::abs( vertex._normals[0] - vertices[0]._normals[0] ) > 0.01f )
+                if ( sw::MathUtil::abs( vertex._arrNormal[0] - listVertex[0]._arrNormal[0] ) > 0.01f )
                 {
                     bFoundDifferent = true;
                     break;
@@ -220,12 +220,12 @@ SW_TEST_CASE( MeshPrimitiveTest, PrimitiveNormalsAndUvsAreUsable )
     // 이것이 틀리면 바닥이 옆을 보는 것처럼 칠해진다(정점 노멀이 없던 시절의 그 증상이다).
     sw::shared_ptr<sw::Mesh> plane = sw::PrimitiveMeshBuilder::createPrimitive( "Plane" );
     SW_REQUIRE_TRUE( plane != nullptr );
-    const sw::vector<sw::MeshVertex>& planeVertices = plane->getCPUView().getVertices();
-    SW_REQUIRE_FALSE( planeVertices.empty() );
+    const sw::vector<sw::MeshVertex>& listPlaneVertex = plane->getCPUView().getVertices();
+    SW_REQUIRE_FALSE( listPlaneVertex.empty() );
     uint32 notUpCount = 0;
-    for ( const sw::MeshVertex& vertex : planeVertices )
+    for ( const sw::MeshVertex& vertex : listPlaneVertex )
     {
-        if ( vertex._normals[1] < 0.999f )
+        if ( vertex._arrNormal[1] < 0.999f )
             ++notUpCount;
     }
     SW_EXPECT_TRUE_MSG( notUpCount == 0, "the floor plane normal is not +Y" );
@@ -238,8 +238,8 @@ SW_TEST_CASE( MeshPrimitiveTest, PrimitiveNormalsAndUvsAreUsable )
  */
 SW_TEST_CASE( MeshPrimitiveTest, PrimitiveTangentsAreOrthonormalToNormals )
 {
-    const utf8* primitiveIDs[] = { "Cube", "Plane", "Sphere", "Cylinder", "Capsule", "Cone", "Sprite" };
-    for ( const utf8* pID : primitiveIDs )
+    const utf8* arrPrimitiveID[] = { "Cube", "Plane", "Sphere", "Cylinder", "Capsule", "Cone", "Sprite" };
+    for ( const utf8* pID : arrPrimitiveID )
     {
         sw::shared_ptr<sw::Mesh> mesh = sw::PrimitiveMeshBuilder::createPrimitive( pID );
         SW_REQUIRE_TRUE( mesh != nullptr );
@@ -247,10 +247,10 @@ SW_TEST_CASE( MeshPrimitiveTest, PrimitiveTangentsAreOrthonormalToNormals )
         for ( const sw::MeshVertex& vertex : mesh->getCPUView().getVertices() )
         {
             const sw::float3 normal = vertex.getNormal();
-            const sw::float3 tangent{ vertex._tangents[0], vertex._tangents[1], vertex._tangents[2] };
+            const sw::float3 tangent{ vertex._arrTangent[0], vertex._arrTangent[1], vertex._arrTangent[2] };
             const bool       bUnit       = sw::MathUtil::abs( tangent.getLength() - 1.0f ) <= 0.001f;
             const bool       bOrthogonal = sw::MathUtil::abs( tangent.dot( normal ) ) <= 0.001f;
-            const bool       bSign       = sw::MathUtil::abs( vertex._tangents[3] ) == ( vertex.isOnSeam() ? sw::MeshVertex::makeSeamTangentW( 1.0f, vertex.getSeamEdgeMask() ) : 1.0f );
+            const bool       bSign       = sw::MathUtil::abs( vertex._arrTangent[3] ) == ( vertex.isOnSeam() ? sw::MeshVertex::makeSeamTangentW( 1.0f, vertex.getSeamEdgeMask() ) : 1.0f );
             const bool       bValid      = bUnit && bOrthogonal && bSign;
             if ( bValid == false )
                 ++badCount;
@@ -265,19 +265,19 @@ SW_TEST_CASE( MeshPrimitiveTest, PrimitiveTangentsAreOrthonormalToNormals )
         SW_EXPECT_FALSE( vertex.isOnSeam() );
     }
     const sw::shared_ptr<sw::Mesh>    cube           = sw::PrimitiveMeshBuilder::createPrimitive( "Cube" );
-    const sw::vector<sw::MeshVertex>& cubeVertices = cube->getCPUView().getVertices();
-    const sw::vector<uint32>&         cubeIndices  = cube->getIndices();
-    for ( const sw::MeshVertex& vertex : cubeVertices )
+    const sw::vector<sw::MeshVertex>& listCubeVertex = cube->getCPUView().getVertices();
+    const sw::vector<uint32>&         listCubeIndex  = cube->getIndices();
+    for ( const sw::MeshVertex& vertex : listCubeVertex )
     {
         SW_EXPECT_TRUE( vertex.isOnSeam() );
     }
     // 이음매 변: 큐브의 모서리(길이 1)만 이음매다 — 면의 대각선은 두 끝이 이음매여도 아니다.
     uint32 wrongEdgeCount = 0;
-    for ( size_t corner = 0; corner < cubeIndices.size(); ++corner )
+    for ( size_t corner = 0; corner < listCubeIndex.size(); ++corner )
     {
         const size_t          next = corner % 3 == 2 ? corner - 2 : corner + 1;
-        const sw::MeshVertex& from = cubeVertices[cubeIndices[corner]];
-        const sw::MeshVertex& to   = cubeVertices[cubeIndices[next]];
+        const sw::MeshVertex& from = listCubeVertex[listCubeIndex[corner]];
+        const sw::MeshVertex& to   = listCubeVertex[listCubeIndex[next]];
         const sw::float3      edge      = to.getPosition() - from.getPosition();
         const bool            bCubeEdge = edge.getLength() < 1.2f;
         if ( sw::MeshVertex::isSeamEdge( from, to ) != bCubeEdge )
@@ -288,24 +288,24 @@ SW_TEST_CASE( MeshPrimitiveTest, PrimitiveTangentsAreOrthonormalToNormals )
     // 평면(XZ, 노멀 +Y): 탄젠트가 위치의 u 기울기 방향이고, 바이탄젠트가 v 가 줄어드는 쪽이다.
     sw::shared_ptr<sw::Mesh> plane = sw::PrimitiveMeshBuilder::createPrimitive( "Plane" );
     SW_REQUIRE_TRUE( plane != nullptr );
-    const sw::vector<sw::MeshVertex> vertices = makeCornerVertices( *plane );
-    SW_REQUIRE_TRUE( vertices.size() >= 3 );
-    const sw::MeshVertex& vertex0 = vertices[0];
-    const sw::MeshVertex& vertex1 = vertices[1];
-    const sw::MeshVertex& vertex2 = vertices[2];
+    const sw::vector<sw::MeshVertex> listVertex = makeCornerVertices( *plane );
+    SW_REQUIRE_TRUE( listVertex.size() >= 3 );
+    const sw::MeshVertex& vertex0 = listVertex[0];
+    const sw::MeshVertex& vertex1 = listVertex[1];
+    const sw::MeshVertex& vertex2 = listVertex[2];
     const sw::float3      edge1       = vertex1.getPosition() - vertex0.getPosition();
     const sw::float3      edge2       = vertex2.getPosition() - vertex0.getPosition();
-    const float32         du1         = vertex1._uvs[0] - vertex0._uvs[0];
-    const float32         dv1         = vertex1._uvs[1] - vertex0._uvs[1];
-    const float32         du2         = vertex2._uvs[0] - vertex0._uvs[0];
-    const float32         dv2         = vertex2._uvs[1] - vertex0._uvs[1];
+    const float32         du1         = vertex1._arrUV[0] - vertex0._arrUV[0];
+    const float32         dv1         = vertex1._arrUV[1] - vertex0._arrUV[1];
+    const float32         du2         = vertex2._arrUV[0] - vertex0._arrUV[0];
+    const float32         dv2         = vertex2._arrUV[1] - vertex0._arrUV[1];
     const float32         determinant = du1 * dv2 - du2 * dv1;
     SW_REQUIRE_TRUE( determinant != 0.0f );
     const sw::float3 expectedTangent   = ( ( edge1 * dv2 - edge2 * dv1 ) / determinant ).normalized();
     const sw::float3 expectedBitangent = ( ( edge1 * du2 - edge2 * du1 ) / determinant ).normalized();
     const sw::float3 normal = vertex0.getNormal();
-    const sw::float3 tangent{ vertex0._tangents[0], vertex0._tangents[1], vertex0._tangents[2] };
-    const sw::float3 bitangent = normal.cross( tangent ) * vertex0._tangents[3];
+    const sw::float3 tangent{ vertex0._arrTangent[0], vertex0._arrTangent[1], vertex0._arrTangent[2] };
+    const sw::float3 bitangent = normal.cross( tangent ) * vertex0._arrTangent[3];
     SW_EXPECT_NEAR( 1.0f, tangent.dot( expectedTangent ), 1e-4f );
     SW_EXPECT_NEAR( 1.0f, bitangent.dot( expectedBitangent ), 1e-4f );
 }
@@ -325,23 +325,23 @@ SW_TEST_CASE( MeshPrimitiveTest, SpriteQuadReadsTheSameFromBothSides )
     sw::shared_ptr<sw::Mesh> sharedSprite = sw::PrimitiveMeshBuilder::getOrCreatePrimitive( "Sprite" );
     SW_EXPECT_TRUE( sharedSprite != nullptr && sharedSprite == sw::PrimitiveMeshBuilder::getOrCreatePrimitive( "Sprite" ) );
     SW_EXPECT_TRUE( sw::PrimitiveMeshBuilder::getOrCreatePrimitive( "sprite" ) == nullptr ); // 철자는 정확히 맞춘다 — 소문자는 다른 이름이다
-    const sw::vector<sw::MeshVertex> vertices = makeCornerVertices( *sprite );
-    SW_REQUIRE_EQUAL( 12u, static_cast<uint32>( vertices.size() ) );
+    const sw::vector<sw::MeshVertex> listVertex = makeCornerVertices( *sprite );
+    SW_REQUIRE_EQUAL( 12u, static_cast<uint32>( listVertex.size() ) );
 
     uint32 frontCount{ 0 };
     uint32 backCount{ 0 };
-    for ( size_t base = 0; base + 2 < vertices.size(); base += 3 )
+    for ( size_t base = 0; base + 2 < listVertex.size(); base += 3 )
     {
-        const sw::MeshVertex& vertexA = vertices[base + 0];
-        const sw::MeshVertex& vertexB = vertices[base + 1];
-        const sw::MeshVertex& vertexC = vertices[base + 2];
+        const sw::MeshVertex& vertexA = listVertex[base + 0];
+        const sw::MeshVertex& vertexB = listVertex[base + 1];
+        const sw::MeshVertex& vertexC = listVertex[base + 2];
         const sw::float3      positionA = vertexA.getPosition();
         const sw::float3      positionB = vertexB.getPosition();
         const sw::float3      positionC = vertexC.getPosition();
         const sw::float3      faceNormal = ( positionB - positionA ).cross( positionC - positionA );
         // 감김의 노멀과 정점 노멀이 같은 쪽이다 — 컬링이 남기는 면이 정점 노멀이 말하는 면이다.
-        SW_EXPECT_TRUE( faceNormal._z * vertexA._normals[2] > 0.0f );
-        const bool bFront = vertexA._normals[2] < 0.0f;
+        SW_EXPECT_TRUE( faceNormal._z * vertexA._arrNormal[2] > 0.0f );
+        const bool bFront = vertexA._arrNormal[2] < 0.0f;
         if ( bFront )
             ++frontCount;
         else
@@ -350,9 +350,9 @@ SW_TEST_CASE( MeshPrimitiveTest, SpriteQuadReadsTheSameFromBothSides )
         for ( const sw::MeshVertex* pVertex : { &vertexA, &vertexB, &vertexC } )
         {
             // 화면 오른쪽: 노멀 -Z 면(+Z 를 보는 카메라)은 +X, 노멀 +Z 면(-Z 를 보는 카메라)은 -X.
-            const float32 screenRight = bFront ? pVertex->_positions[0] : -pVertex->_positions[0];
-            SW_EXPECT_NEAR( screenRight + 0.5f, pVertex->_uvs[0], 1e-6f );
-            SW_EXPECT_NEAR( 0.5f - pVertex->_positions[1], pVertex->_uvs[1], 1e-6f );
+            const float32 screenRight = bFront ? pVertex->_arrPosition[0] : -pVertex->_arrPosition[0];
+            SW_EXPECT_NEAR( screenRight + 0.5f, pVertex->_arrUV[0], 1e-6f );
+            SW_EXPECT_NEAR( 0.5f - pVertex->_arrPosition[1], pVertex->_arrUV[1], 1e-6f );
         }
     }
     SW_EXPECT_EQUAL( 2u, frontCount );
@@ -366,8 +366,8 @@ SW_TEST_CASE( MeshPrimitiveTest, SpriteQuadReadsTheSameFromBothSides )
  */
 SW_TEST_CASE( MeshPrimitiveTest, NamedPrimitivesAreWhiteUnlessDiagnosticIsAsked )
 {
-    const utf8* const ids[] = { "Cube", "Quad", "Sprite", "Plane", "PlaneDense", "Sphere", "Cylinder", "Capsule", "Cone" };
-    for ( const utf8* pID : ids )
+    const utf8* const arrID[] = { "Cube", "Quad", "Sprite", "Plane", "PlaneDense", "Sphere", "Cylinder", "Capsule", "Cone" };
+    for ( const utf8* pID : arrID )
     {
         const sw::shared_ptr<sw::Mesh> acquired = sw::PrimitiveMeshBuilder::getOrCreatePrimitive( pID );
         const sw::shared_ptr<sw::Mesh> created  = sw::PrimitiveMeshBuilder::createPrimitive( pID );
@@ -378,7 +378,7 @@ SW_TEST_CASE( MeshPrimitiveTest, NamedPrimitivesAreWhiteUnlessDiagnosticIsAsked 
             bool bAllWhite = true;
             for ( const sw::MeshVertex& vertex : pMesh->getCPUView().getVertices() )
             {
-                bAllWhite = bAllWhite && vertex._colors[0] == 1.0f && vertex._colors[1] == 1.0f && vertex._colors[2] == 1.0f && vertex._colors[3] == 1.0f;
+                bAllWhite = bAllWhite && vertex._arrColor[0] == 1.0f && vertex._arrColor[1] == 1.0f && vertex._arrColor[2] == 1.0f && vertex._arrColor[3] == 1.0f;
             }
             sw::fixed_string<sw::constant::buffer::kMax256> message;
             formatTruncated( message, "vertex colors are not white: %#", pID );
@@ -389,10 +389,10 @@ SW_TEST_CASE( MeshPrimitiveTest, NamedPrimitivesAreWhiteUnlessDiagnosticIsAsked 
     // 검증 색을 고르면 큐브의 면이 서로 다른 색이다(벤치 · 렌더 테스트가 면을 가려 본다).
     const sw::shared_ptr<sw::Mesh> diagnostic = sw::PrimitiveMeshBuilder::createPrimitive( "Cube", sw::PrimitiveVertexColor::Diagnostic );
     SW_REQUIRE_NOT_NULL( diagnostic.get() );
-    const sw::vector<sw::MeshVertex> vertices = makeCornerVertices( *diagnostic ); // 모서리 0 · 6 은 다른 면이다
-    SW_REQUIRE_TRUE( vertices.size() >= 12u );
-    SW_EXPECT_TRUE( vertices[0]._colors[0] != vertices[6]._colors[0] || vertices[0]._colors[1] != vertices[6]._colors[1] ||
-                    vertices[0]._colors[2] != vertices[6]._colors[2] );
+    const sw::vector<sw::MeshVertex> listVertex = makeCornerVertices( *diagnostic ); // 모서리 0 · 6 은 다른 면이다
+    SW_REQUIRE_TRUE( listVertex.size() >= 12u );
+    SW_EXPECT_TRUE( listVertex[0]._arrColor[0] != listVertex[6]._arrColor[0] || listVertex[0]._arrColor[1] != listVertex[6]._arrColor[1] ||
+                    listVertex[0]._arrColor[2] != listVertex[6]._arrColor[2] );
 }
 
 /**
@@ -410,10 +410,10 @@ SW_TEST_CASE( MeshPrimitiveTest, DensePlaneIsAFinelySplitFloor )
     uint32        offGrid = 0;
     for ( const sw::MeshVertex& vertex : dense->getCPUView().getVertices() )
     {
-        minX = sw::MathUtil::min( minX, vertex._positions[0] );
-        maxX = sw::MathUtil::max( maxX, vertex._positions[0] );
-        notUp += vertex._normals[1] < 0.999f || sw::MathUtil::abs( vertex._positions[1] ) > 1e-6f ? 1u : 0u;
-        const float32 cells = ( vertex._positions[0] + 0.5f ) / step;
+        minX = sw::MathUtil::min( minX, vertex._arrPosition[0] );
+        maxX = sw::MathUtil::max( maxX, vertex._arrPosition[0] );
+        notUp += vertex._arrNormal[1] < 0.999f || sw::MathUtil::abs( vertex._arrPosition[1] ) > 1e-6f ? 1u : 0u;
+        const float32 cells = ( vertex._arrPosition[0] + 0.5f ) / step;
         offGrid += sw::MathUtil::abs( cells - sw::MathUtil::round( cells ) ) > 1e-3f ? 1u : 0u;
     }
     SW_EXPECT_NEAR( -0.5f, minX, 1e-5f );
@@ -424,12 +424,12 @@ SW_TEST_CASE( MeshPrimitiveTest, DensePlaneIsAFinelySplitFloor )
 
 /**
  * @brief [MeshPrimitiveTest] 메시 칸(`AssetRef<MeshAssetFormat>`)은 메시 종류의 내장 이름을 받고 그 이름은 모두 만들 수 있는 도형이다 — 다른 철자 · 모르는 이름은 폴백 없이 로드 오류다
- * @details 내장 이름 표는 메시 종류(`MeshAssetFormat::kBuiltinNames`) 한 벌이고 `PrimitiveMeshBuilder` 이 같은 표로 만든다. 머티리얼 칸은 내장 이름이 없어, 빈 이름의 옛 철자 `None`
+ * @details 내장 이름 표는 메시 종류(`MeshAssetFormat::kArrBuiltinName`) 한 벌이고 `PrimitiveMeshBuilder` 이 같은 표로 만든다. 머티리얼 칸은 내장 이름이 없어, 빈 이름의 옛 철자 `None`
  *          (`hashed_string` 이 빈 이름을 그렇게 썼다)도 머티리얼이 아니라 로드 오류다.
  */
 SW_TEST_CASE( MeshPrimitiveTest, MeshReferenceTakesBuiltinShapesOnly )
 {
-    for ( const sw::string_view name : sw::MeshAssetFormat::kBuiltinNames )
+    for ( const sw::string_view name : sw::MeshAssetFormat::kArrBuiltinName )
     {
         sw::AssetRef<sw::MeshAssetFormat> mesh;
         mesh = name;

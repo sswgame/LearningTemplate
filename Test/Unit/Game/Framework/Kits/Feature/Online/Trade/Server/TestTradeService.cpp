@@ -44,14 +44,14 @@ namespace
     public:
         void add( string_view name, AccountID accountID )
         {
-            AccountIdentity& identity = _identities.emplace_back();
+            AccountIdentity& identity = _listIdentity.emplace_back();
             identity._displayName     = string( name );
             identity._accountID       = accountID;
         }
 
         [[nodiscard]] bool tryGetIdentity( AccountID accountID, AccountIdentity& outIdentity ) const override
         {
-            for ( const AccountIdentity& identity : _identities )
+            for ( const AccountIdentity& identity : _listIdentity )
             {
                 if ( identity._accountID != accountID )
                     continue;
@@ -62,7 +62,7 @@ namespace
         }
         [[nodiscard]] bool tryGetIdentityByDisplayName( string_view displayName, AccountIdentity& outIdentity ) const override
         {
-            for ( const AccountIdentity& identity : _identities )
+            for ( const AccountIdentity& identity : _listIdentity )
             {
                 if ( identity._displayName != displayName )
                     continue;
@@ -78,21 +78,21 @@ namespace
         }
 
     private:
-        vector<AccountIdentity> _identities{};
+        vector<AccountIdentity> _listIdentity{};
     };
 
     /** @brief 찾기를 들고 있다가 테스트가 답하는 가짜 접속 상태 관리자입니다. 원격 알림은 받는 계정만 적습니다. */
     class FakeTradePresence final : public AccountPresence
     {
     public:
-        vector<AccountID> _relayedAccounts{};
+        vector<AccountID> _listRelayedAccount{};
 
         uint64 submitFindByDisplayName( string_view displayName, const AccountPresenceDelegate& onFound, const Subscription& owner ) override
         {
             (void)displayName;
             (void)owner;
             const uint64 requestID = ++_lastRequestID;
-            _finds.push_back( PendingFind{ onFound, requestID } );
+            _listFind.push_back( PendingFind{ onFound, requestID } );
             return requestID;
         }
         uint64 submitFindByAccount( AccountID accountID, const AccountPresenceDelegate& onFound, const Subscription& owner ) override
@@ -102,11 +102,11 @@ namespace
         }
         bool relayRemotePush( const OnlinePushRelay& relay ) override
         {
-            _relayedAccounts.push_back( relay._accountID );
+            _listRelayedAccount.push_back( relay._accountID );
             return true;
         }
 
-        size_t getPendingCount() const { return _finds.size(); }
+        size_t getPendingCount() const { return _listFind.size(); }
 
         /** @brief 맨 앞 찾기에 @p accountID 로 답합니다(0 이면 접속해 있지 않음). */
         void answerFront( AccountID accountID ) { answerFrontWith( accountID, accountID == kInvalidAccountID ? ReadResult::Missing : ReadResult::Read ); }
@@ -126,8 +126,8 @@ namespace
     private:
         void answerFrontWith( AccountID accountID, ReadResult read )
         {
-            const PendingFind find = _finds.front();
-            _finds.erase( _finds.begin() );
+            const PendingFind find = _listFind.front();
+            _listFind.erase( _listFind.begin() );
             AccountPresenceResult result;
             result._requestID           = find._requestID;
             result._identity._accountID = accountID;
@@ -136,7 +136,7 @@ namespace
         }
 
     private:
-        vector<PendingFind> _finds{};
+        vector<PendingFind> _listFind{};
         uint64              _lastRequestID{ 0 };
     };
 
@@ -144,8 +144,8 @@ namespace
     class TradePushSink final : public OnlineClientService
     {
     public:
-        vector<uint16>            _types{};
-        vector<TradeNotification> _replies{};
+        vector<uint16>            _listType{};
+        vector<TradeNotification> _listReply{};
 
         const OnlineProtocolEntry& getProtocol() const override { return TradeProtocol::kOnlineEntry; }
         void onClientAccountChanged( OnlineServiceClient& /*client*/ ) override {}
@@ -153,8 +153,8 @@ namespace
         {
             TradeNotification reply;
             SW_EXPECT_TRUE( TradeProtocol::MessageTypes::read( body, reply ) == LayoutReadResult::Ok );
-            _types.push_back( type );
-            _replies.push_back( std::move( reply ) );
+            _listType.push_back( type );
+            _listReply.push_back( std::move( reply ) );
         }
     };
 
@@ -202,7 +202,7 @@ namespace
         FakeTradeDirectory                  _directory{};
         FakeTradePresence                   _presence{};
         TradeService                        _tradeService{};
-        TradePushSink                       _sinks[3]{};
+        TradePushSink                       _arrSink[3]{};
         TradeResponseSink                   _response{};
         unique_ptr<test::OnlineTestFixture> _pRig{};
 
@@ -224,7 +224,7 @@ namespace
                 startWithRemoteConfig();
             else
                 _pRig->_server.start();
-            for ( TradePushSink& sink : _sinks )
+            for ( TradePushSink& sink : _arrSink )
             {
                 (void)_pRig->_clients.connect( _pRig->_server._port, { &sink } );
             }
@@ -328,7 +328,7 @@ namespace
             leg._amount  = amount;
             TradeOfferRequest request;
             request._tradeID = tradeID;
-            request._legs.push_back( leg );
+            request._listLeg.push_back( leg );
             return call( slot, TradeMethod::SetOffer::kID, request );
         }
 
@@ -344,17 +344,17 @@ namespace
             const int32         sideIndex = snapshot.findSideIndex( accountID ).value();
             TradeConfirmRequest request;
             request._tradeID          = snapshot._tradeID;
-            request._seenOwnRevision  = snapshot._sides[sideIndex]._offerRevision;
-            request._seenPeerRevision = snapshot._sides[1 - sideIndex]._offerRevision;
+            request._seenOwnRevision  = snapshot._arrSide[sideIndex]._offerRevision;
+            request._seenPeerRevision = snapshot._arrSide[1 - sideIndex]._offerRevision;
             return call( slot, TradeMethod::Confirm::kID, request );
         }
 
         void clearPushes()
         {
-            for ( TradePushSink& sink : _sinks )
+            for ( TradePushSink& sink : _arrSink )
             {
-                sink._types.clear();
-                sink._replies.clear();
+                sink._listType.clear();
+                sink._listReply.clear();
             }
         }
     };
@@ -363,9 +363,9 @@ namespace
     struct TradeServiceTestUtil
     {
         /** @brief 잔액 목록에서 자산의 값입니다. 없으면 비어 있습니다. */
-        static optional<int64> findBalance( const vector<LedgerBalance>& balances, string_view assetID )
+        static optional<int64> findBalance( const vector<LedgerBalance>& listBalance, string_view assetID )
         {
-            for ( const LedgerBalance& balance : balances )
+            for ( const LedgerBalance& balance : listBalance )
             {
                 if ( balance._assetID.getText() == assetID )
                     return balance._amount;
@@ -383,14 +383,14 @@ SW_TEST_CASE( TradeServiceTest, InvitePushesOnlyToThePeer )
     SW_EXPECT_TRUE( reply._result == TradeResult::Ok );
     SW_EXPECT_TRUE( reply._snapshot._state == TradeState::Invited );
     SW_EXPECT_NOT_EQUAL( uint64( 0 ), reply._snapshot._tradeID );
-    SW_EXPECT_EQUAL( kAlice, reply._snapshot._sides[0]._accountID );
-    SW_EXPECT_EQUAL( kBob, reply._snapshot._sides[1]._accountID );
+    SW_EXPECT_EQUAL( kAlice, reply._snapshot._arrSide[0]._accountID );
+    SW_EXPECT_EQUAL( kBob, reply._snapshot._arrSide[1]._accountID );
 
-    SW_EXPECT_TRUE( fixture._sinks[kAliceSlot]._types.empty() );
-    SW_REQUIRE_EQUAL( size_t( 1 ), fixture._sinks[kBobSlot]._types.size() );
-    SW_EXPECT_EQUAL( TradeMethod::Invited::kType, fixture._sinks[kBobSlot]._types[0] );
-    SW_EXPECT_EQUAL( reply._snapshot._tradeID, fixture._sinks[kBobSlot]._replies[0]._snapshot._tradeID );
-    SW_EXPECT_TRUE( fixture._sinks[kCarolSlot]._types.empty() );
+    SW_EXPECT_TRUE( fixture._arrSink[kAliceSlot]._listType.empty() );
+    SW_REQUIRE_EQUAL( size_t( 1 ), fixture._arrSink[kBobSlot]._listType.size() );
+    SW_EXPECT_EQUAL( TradeMethod::Invited::kType, fixture._arrSink[kBobSlot]._listType[0] );
+    SW_EXPECT_EQUAL( reply._snapshot._tradeID, fixture._arrSink[kBobSlot]._listReply[0]._snapshot._tradeID );
+    SW_EXPECT_TRUE( fixture._arrSink[kCarolSlot]._listType.empty() );
 }
 
 /** @brief [TradeServiceTest] 찾지 못한 상대: 서버 한 대(접속 상태 없음)면 바로 PeerOffline 이다. 자기 자신 신청은 Invalid 다 */
@@ -420,7 +420,7 @@ SW_TEST_CASE( TradeServiceTest, MalformedBodiesAreRefused )
     SW_EXPECT_EQUAL( OnlineError::kInvalidRequest, fixture.send( kBobSlot, TradeMethod::Respond::kID, idRequest )._errorCode ); // 수락 칸이 없는 다른 메시지
     SW_EXPECT_EQUAL( OnlineError::kInvalidRequest, fixture.sendRaw( kBobSlot, static_cast<uint16>( OnlineMethodRange::kTrade + 0x70 ), BitWriter{} )._errorCode );
 
-    SW_EXPECT_TRUE( fixture._sinks[kAliceSlot]._types.empty() );
+    SW_EXPECT_TRUE( fixture._arrSink[kAliceSlot]._listType.empty() );
     SW_EXPECT_TRUE( fixture.respond( kBobSlot, tradeID )._snapshot._state == TradeState::Open ); // 앞의 어느 요청도 초대를 건드리지 않았다
 }
 
@@ -468,7 +468,7 @@ SW_TEST_CASE( TradeServiceTest, CraftedValuesAreRefused )
     tooMany._tradeID = tradeID;
     for ( int32 index = 0; index <= TradeConstant::kMaxLegsPerSide; ++index )
     {
-        LedgerAssetAmount&                      leg = tooMany._legs.emplace_back();
+        LedgerAssetAmount&                      leg = tooMany._listLeg.emplace_back();
         StringBuilder<constant::buffer::kMax64> assetID;
         assetID.appendFormat( "cur.c%#", index );
         leg._assetID = sw::LedgerAssetID::parseOrEmpty( assetID.toString() );
@@ -478,7 +478,7 @@ SW_TEST_CASE( TradeServiceTest, CraftedValuesAreRefused )
 
     const TradeReply same = fixture.lock( kAliceSlot, tradeID );
     SW_EXPECT_TRUE( same._result == TradeResult::Ok ); // 거절된 제시는 없던 일이라 빈 제시를 잠근다
-    SW_EXPECT_TRUE( same._snapshot._sides[0]._legs.empty() );
+    SW_EXPECT_TRUE( same._snapshot._arrSide[0]._listLeg.empty() );
     SW_EXPECT_EQUAL( int64( 100 ), fixture.getBalanceOf( kAlice, "cur.gold" ) );
 }
 
@@ -495,8 +495,8 @@ SW_TEST_CASE( TradeServiceTest, StaleConfirmMovesNothing )
 
     TradeConfirmRequest request;
     request._tradeID          = tradeID;
-    request._seenOwnRevision  = locked._sides[1]._offerRevision;
-    request._seenPeerRevision = locked._sides[0]._offerRevision + 1;
+    request._seenOwnRevision  = locked._arrSide[1]._offerRevision;
+    request._seenPeerRevision = locked._arrSide[0]._offerRevision + 1;
     SW_EXPECT_TRUE( fixture.call( kBobSlot, TradeMethod::Confirm::kID, request )._result == TradeResult::StaleOffer );
     SW_EXPECT_EQUAL( int64( 100 ), fixture.getBalanceOf( kAlice, "cur.gold" ) );
 }
@@ -520,19 +520,19 @@ SW_TEST_CASE( TradeServiceTest, SettlementCarriesOwnBalances )
     const TradeReply settled = fixture.confirm( kBobSlot, first, kBob );
     SW_REQUIRE_TRUE( settled._result == TradeResult::Ok );
     SW_EXPECT_TRUE( settled._snapshot._state == TradeState::Settled );
-    SW_EXPECT_TRUE( TradeServiceTestUtil::findBalance( settled._balances, "cur.gold" ) == int64( 40 ) );
-    SW_EXPECT_TRUE( TradeServiceTestUtil::findBalance( settled._balances, "cur.gem" ) == int64( 30 ) );
+    SW_EXPECT_TRUE( TradeServiceTestUtil::findBalance( settled._listBalance, "cur.gold" ) == int64( 40 ) );
+    SW_EXPECT_TRUE( TradeServiceTestUtil::findBalance( settled._listBalance, "cur.gem" ) == int64( 30 ) );
 
-    SW_REQUIRE_EQUAL( size_t( 1 ), fixture._sinks[kAliceSlot]._types.size() );
-    SW_EXPECT_EQUAL( TradeMethod::Closed::kType, fixture._sinks[kAliceSlot]._types[0] );
-    const TradeNotification& alicePush = fixture._sinks[kAliceSlot]._replies[0];
+    SW_REQUIRE_EQUAL( size_t( 1 ), fixture._arrSink[kAliceSlot]._listType.size() );
+    SW_EXPECT_EQUAL( TradeMethod::Closed::kType, fixture._arrSink[kAliceSlot]._listType[0] );
+    const TradeNotification& alicePush = fixture._arrSink[kAliceSlot]._listReply[0];
     SW_EXPECT_TRUE( alicePush._snapshot._state == TradeState::Settled );
-    SW_EXPECT_TRUE( TradeServiceTestUtil::findBalance( alicePush._balances, "cur.gold" ) == int64( 60 ) );
-    SW_EXPECT_TRUE( TradeServiceTestUtil::findBalance( alicePush._balances, "cur.gem" ) == int64( 20 ) );
+    SW_EXPECT_TRUE( TradeServiceTestUtil::findBalance( alicePush._listBalance, "cur.gold" ) == int64( 60 ) );
+    SW_EXPECT_TRUE( TradeServiceTestUtil::findBalance( alicePush._listBalance, "cur.gem" ) == int64( 20 ) );
 
-    SW_REQUIRE_EQUAL( size_t( 1 ), fixture._sinks[kBobSlot]._types.size() );
-    SW_EXPECT_TRUE( TradeServiceTestUtil::findBalance( fixture._sinks[kBobSlot]._replies[0]._balances, "cur.gold" ) == int64( 40 ) );
-    SW_EXPECT_TRUE( fixture._sinks[kCarolSlot]._types.empty() );
+    SW_REQUIRE_EQUAL( size_t( 1 ), fixture._arrSink[kBobSlot]._listType.size() );
+    SW_EXPECT_TRUE( TradeServiceTestUtil::findBalance( fixture._arrSink[kBobSlot]._listReply[0]._listBalance, "cur.gold" ) == int64( 40 ) );
+    SW_EXPECT_TRUE( fixture._arrSink[kCarolSlot]._listType.empty() );
 
     SW_EXPECT_EQUAL( int64( 60 ), fixture.getBalanceOf( kAlice, "cur.gold" ) );
     SW_EXPECT_EQUAL( int64( 40 ), fixture.getBalanceOf( kBob, "cur.gold" ) );
@@ -548,18 +548,18 @@ SW_TEST_CASE( TradeServiceTest, UpdatesAndClosePush )
     fixture.clearPushes();
 
     SW_EXPECT_TRUE( fixture.offer( kAliceSlot, tradeID, "cur.gold", 10 )._result == TradeResult::Ok );
-    SW_REQUIRE_EQUAL( size_t( 1 ), fixture._sinks[kBobSlot]._types.size() );
-    SW_EXPECT_EQUAL( TradeMethod::Update::kType, fixture._sinks[kBobSlot]._types[0] );
-    SW_EXPECT_EQUAL( size_t( 1 ), fixture._sinks[kBobSlot]._replies[0]._snapshot._sides[0]._legs.size() );
-    SW_EXPECT_EQUAL( size_t( 1 ), fixture._sinks[kAliceSlot]._types.size() );
+    SW_REQUIRE_EQUAL( size_t( 1 ), fixture._arrSink[kBobSlot]._listType.size() );
+    SW_EXPECT_EQUAL( TradeMethod::Update::kType, fixture._arrSink[kBobSlot]._listType[0] );
+    SW_EXPECT_EQUAL( size_t( 1 ), fixture._arrSink[kBobSlot]._listReply[0]._snapshot._arrSide[0]._listLeg.size() );
+    SW_EXPECT_EQUAL( size_t( 1 ), fixture._arrSink[kAliceSlot]._listType.size() );
     fixture.clearPushes();
 
     TradeIDRequest cancel;
     cancel._tradeID = tradeID;
     SW_EXPECT_TRUE( fixture.call( kBobSlot, TradeMethod::Cancel::kID, cancel )._result == TradeResult::Ok );
-    SW_REQUIRE_EQUAL( size_t( 1 ), fixture._sinks[kAliceSlot]._types.size() );
-    SW_EXPECT_EQUAL( TradeMethod::Closed::kType, fixture._sinks[kAliceSlot]._types[0] );
-    SW_EXPECT_TRUE( fixture._sinks[kAliceSlot]._replies[0]._snapshot._closeReason == TradeCloseReason::CancelledByParty );
+    SW_REQUIRE_EQUAL( size_t( 1 ), fixture._arrSink[kAliceSlot]._listType.size() );
+    SW_EXPECT_EQUAL( TradeMethod::Closed::kType, fixture._arrSink[kAliceSlot]._listType[0] );
+    SW_EXPECT_TRUE( fixture._arrSink[kAliceSlot]._listReply[0]._snapshot._closeReason == TradeCloseReason::CancelledByParty );
 }
 
 /** @brief [TradeServiceTest] 계정이 떠나면 그 계정의 열린 거래를 닫고 상대에게 PartyLeft 로 알린다 */
@@ -572,9 +572,9 @@ SW_TEST_CASE( TradeServiceTest, LeavingClosesTheTrade )
 
     fixture._pRig->_clients.drop( kBobSlot );
     fixture.poll();
-    SW_REQUIRE_EQUAL( size_t( 1 ), fixture._sinks[kAliceSlot]._types.size() );
-    SW_EXPECT_EQUAL( TradeMethod::Closed::kType, fixture._sinks[kAliceSlot]._types[0] );
-    SW_EXPECT_TRUE( fixture._sinks[kAliceSlot]._replies[0]._snapshot._closeReason == TradeCloseReason::PartyLeft );
+    SW_REQUIRE_EQUAL( size_t( 1 ), fixture._arrSink[kAliceSlot]._listType.size() );
+    SW_EXPECT_EQUAL( TradeMethod::Closed::kType, fixture._arrSink[kAliceSlot]._listType[0] );
+    SW_EXPECT_TRUE( fixture._arrSink[kAliceSlot]._listReply[0]._snapshot._closeReason == TradeCloseReason::PartyLeft );
     SW_EXPECT_EQUAL( 0, fixture._tradeLogic.getOpenTradeCount() );
 }
 
@@ -605,7 +605,7 @@ SW_TEST_CASE( TradeServiceTest, PresenceLookupFinishesTheInvite )
     SW_EXPECT_EQUAL( 1, fixture._response._count );
     const TradeReply reply = fixture._response.readReply();
     SW_EXPECT_TRUE( reply._result == TradeResult::Ok );
-    SW_EXPECT_EQUAL( kBob, reply._snapshot._sides[1]._accountID );
+    SW_EXPECT_EQUAL( kBob, reply._snapshot._arrSide[1]._accountID );
 }
 
 /** @brief [TradeServiceTest] 찾기를 기다리는 사이 신청한 계정이 떠나면 신청을 거둔다 — 뒤늦은 답으로 떠난 계정의 거래가 열려 아무도 닫지 못하면 상대가 시한까지 "거래 중" 이 된다 */
@@ -622,7 +622,7 @@ SW_TEST_CASE( TradeServiceTest, LookupOfADepartedAccountOpensNothing )
     fixture._presence.answerFront( kBob );
     fixture.poll();
     SW_EXPECT_EQUAL( 0, fixture._tradeLogic.getOpenTradeCount() );
-    SW_EXPECT_TRUE( fixture._sinks[kBobSlot]._types.empty() );
+    SW_EXPECT_TRUE( fixture._arrSink[kBobSlot]._listType.empty() );
 
     SW_EXPECT_TRUE( fixture.invite( kBobSlot, "carol" )._result == TradeResult::Ok ); // 밥은 묶이지 않았다
 }
@@ -633,8 +633,8 @@ SW_TEST_CASE( TradeServiceTest, PushForAnotherServerGoesThroughPresence )
     TradeServiceFixture fixture( true );
     const TradeReply    reply = fixture.invite( kAliceSlot, "remote" );
     SW_EXPECT_TRUE( reply._result == TradeResult::Ok );
-    SW_REQUIRE_EQUAL( size_t( 1 ), fixture._presence._relayedAccounts.size() );
-    SW_EXPECT_EQUAL( kRemote, fixture._presence._relayedAccounts[0] );
+    SW_REQUIRE_EQUAL( size_t( 1 ), fixture._presence._listRelayedAccount.size() );
+    SW_EXPECT_EQUAL( kRemote, fixture._presence._listRelayedAccount[0] );
 }
 
 /** @brief [TradeServiceTest] 저장소 실패는 kUnavailable 이고 같은 요청을 다시 하면 된다 */

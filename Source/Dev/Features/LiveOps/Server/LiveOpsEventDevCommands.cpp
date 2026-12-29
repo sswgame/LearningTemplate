@@ -44,62 +44,62 @@ namespace sw
                 return kits.has_value() ? kits->find<IServerDirectoryControl>() : nullptr;
             }
 
-            static DevCommandResult runMaintenance( const vector<string>& arguments )
+            static DevCommandResult runMaintenance( const vector<string>& listArgument )
             {
                 IServerDirectoryControl* const pControl = findServiceControl();
                 if ( pControl == nullptr )
                     return DevCommandFailure::make( "liveops.maintenance: needs a dedicated server with the server directory kit" );
                 const UnixMilliseconds now = DeterministicRunUtil::nowUnixMilliseconds();
-                if ( arguments[0] == "off" && arguments.size() == 2 )
+                if ( listArgument[0] == "off" && listArgument.size() == 2 )
                 {
-                    pControl->clearMaintenance( arguments[1], makeOperator(), "dev", now, ServiceControlCompletion::kUntrackedRequest );
+                    pControl->clearMaintenance( listArgument[1], makeOperator(), "dev", now, ServiceControlCompletion::kUntrackedRequest );
                     return DevCommandReply::ok( "liveops.maintenance: queued" );
                 }
                 int32      minutes  = 0;
-                const bool bOnShape = arguments[0] == "on" && arguments.size() == 3;
-                if ( bOnShape == false || DevCommandRegistrySubsystem::readIntArgument( arguments[2], 1, kMaxMinutes, minutes ) == false )
+                const bool bOnShape = listArgument[0] == "on" && listArgument.size() == 3;
+                if ( bOnShape == false || DevCommandRegistrySubsystem::readIntArgument( listArgument[2], 1, kMaxMinutes, minutes ) == false )
                     return DevCommandFailure::invalidArguments();
                 ServerDirectoryMaintenanceChange change;
-                change._scope = arguments[1];
+                change._scope = listArgument[1];
                 change._start = now;
                 change._end   = now + Duration::fromSeconds( static_cast<int64>( minutes ) * constant::time::kSecondsPerMinute );
                 pControl->setMaintenance( change, makeOperator(), "dev", now, ServiceControlCompletion::kUntrackedRequest );
                 return DevCommandReply::ok( "liveops.maintenance: queued" );
             }
 
-            static DevCommandResult runAnnounce( const vector<string>& arguments )
+            static DevCommandResult runAnnounce( const vector<string>& listArgument )
             {
                 IServerDirectoryControl* const pControl = findServiceControl();
                 if ( pControl == nullptr )
                     return DevCommandFailure::make( "liveops.announce: needs a dedicated server with the server directory kit" );
                 const UnixMilliseconds now = DeterministicRunUtil::nowUnixMilliseconds();
-                if ( arguments[0] == "off" )
+                if ( listArgument[0] == "off" )
                 {
                     pControl->removeAnnouncement( kAnnouncementID, makeOperator(), now, ServiceControlCompletion::kUntrackedRequest );
                     return DevCommandReply::ok( "liveops.announce: queued" );
                 }
                 ServerDirectoryAnnouncementChange change;
                 change._announcementID = kAnnouncementID;
-                change._text           = arguments[0];
+                change._text           = listArgument[0];
                 change._bLiteralText   = SW_TRUE;
                 change._start          = now;
                 pControl->postAnnouncement( change, makeOperator(), now, ServiceControlCompletion::kUntrackedRequest );
                 return DevCommandReply::ok( "liveops.announce: queued" );
             }
 
-            static DevCommandResult runOpenEvent( const vector<string>& arguments )
+            static DevCommandResult runOpenEvent( const vector<string>& listArgument )
             {
                 const optional<LiveOpsEventDevKits> kits     = LiveOpsEventDevKits::resolve( game::findSubsystem<IServerKitLocator>() );
                 ILiveEventControl* const            pControl = kits.has_value() ? kits->find<ILiveEventControl>() : nullptr;
                 if ( pControl == nullptr )
                     return DevCommandFailure::make( "liveops.openevent: needs a dedicated server with the live-ops kit" );
                 int32 minutes = 0;
-                if ( DevCommandRegistrySubsystem::readIntArgument( arguments[1], 1, kMaxMinutes, minutes ) == false )
+                if ( DevCommandRegistrySubsystem::readIntArgument( listArgument[1], 1, kMaxMinutes, minutes ) == false )
                     return DevCommandFailure::invalidArguments();
                 const UnixMilliseconds                   now = DeterministicRunUtil::nowUnixMilliseconds();
                 StringBuilder<constant::buffer::kMax512> json;
                 // id 는 라이브 운영 키트가 검사한다 — 규칙 밖 글자(따옴표 포함)는 정의가 거절된다
-                json.appendFormat( "{\"_eventID\":\"%#\",\"_type\":\"%#\",\"_startMs\":%#,\"_endMs\":%#}", arguments[0].c_str(), arguments[0].c_str(),
+                json.appendFormat( "{\"_eventID\":\"%#\",\"_type\":\"%#\",\"_startMs\":%#,\"_endMs\":%#}", listArgument[0].c_str(), listArgument[0].c_str(),
                                    ( now - Duration::fromSeconds( 1 ) ).count(), ( now + Duration::fromSeconds( static_cast<int64>( minutes ) * constant::time::kSecondsPerMinute ) ).count() );
                 pControl->setEventJSON( json.view(), makeOperator(), "dev", now, ServiceControlCompletion::kUntrackedRequest );
                 return DevCommandReply::ok( "liveops.openevent: queued" );

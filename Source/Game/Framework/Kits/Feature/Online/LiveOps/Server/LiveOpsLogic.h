@@ -72,7 +72,7 @@ namespace sw
     struct LiveEventStart
     {
         PushNotificationMessage _message{};
-        vector<string>          _regions{}; ///< 비면 모든 지역(전체 토픽)이다
+        vector<string>          _listRegion{}; ///< 비면 모든 지역(전체 토픽)이다
         string                  _eventID{};
         UnixMilliseconds        _windowEnd{}; ///< 이 창을 가르는 값이다(같은 창은 서버 여럿이 한 번만 알린다)
     };
@@ -115,14 +115,14 @@ namespace sw
         /** @brief 열린 이벤트 목록이 지난번 이후 바뀌었으면 true 입니다. 읽으면 표시를 지웁니다. */
         [[nodiscard]] bool takeStateChange();
         /**
-         * @brief 지난번 이후 새로 열린 이벤트 창 중 시작 푸시를 달아 둔 것(`push.title` 또는 `push.body`)을 @p outStarts 뒤에 붙이고 비웁니다.
+         * @brief 지난번 이후 새로 열린 이벤트 창 중 시작 푸시를 달아 둔 것(`push.title` 또는 `push.body`)을 @p outListStart 뒤에 붙이고 비웁니다.
          * @details 열린 지 `LiveOpsDependencies::_eventStartGrace` 가 지난 창은 알리지 않는다 — 서버가 다시 떠서 이미 열려 있던 이벤트를 새로 알리지 않는다.
          *          같은 창을 서버 여럿이 보지 않게 하는 일은 부르는 쪽이다(발송기의 `notifyTopicOnce`).
          */
-        void takeStartedEvents( vector<LiveEventStart>& outStarts );
+        void takeStartedEvents( vector<LiveEventStart>& outListStart );
 
         /** @brief 이 계정에 지금 열린 이벤트를 반환합니다. @p bClientOnly 이면 클라이언트에 보이는 것만 반환합니다. */
-        void computeActiveEvents( AccountID accountID, string_view region, uint32 buildVersion, UnixMilliseconds now, bool bClientOnly, vector<LiveEventState>& outEvents ) const;
+        void computeActiveEvents( AccountID accountID, string_view region, uint32 buildVersion, UnixMilliseconds now, bool bClientOnly, vector<LiveEventState>& outListEvent ) const;
         bool isEventActive( string_view eventID, AccountID accountID, string_view region, uint32 buildVersion, UnixMilliseconds now ) const;
         /** @brief 매개변수 값을 반환합니다. 원격 설정까지 해석한 값이며 이벤트나 키가 없으면 false 를 반환합니다. */
         [[nodiscard]] bool tryGetParameter( string_view eventID, string_view key, string& outValue ) const;
@@ -133,13 +133,13 @@ namespace sw
         void removeEvent( string_view eventID, const ServiceOperator& instigator, string_view memo, UnixMilliseconds now, uint64 requestTag ) override;
         // ILiveEventControl
         void  setEventJSON( string_view definitionJSON, const ServiceOperator& instigator, string_view memo, UnixMilliseconds now, uint64 requestTag ) override;
-        void  collectEventJSON( vector<string>& outJSONs ) const override;
-        void  pollControlCompletions( vector<ServiceControlCompletion>& outCompletions ) override { _writeQueue.pollControlCompletions( outCompletions ); }
-        void  takeCompletions( vector<LiveOpsCompletion>& outCompletions ) { _writeQueue.takeCompletions( outCompletions ); }
+        void  collectEventJSON( vector<string>& outListJSON ) const override;
+        void  pollControlCompletions( vector<ServiceControlCompletion>& outListCompletion ) override { _writeQueue.pollControlCompletions( outListCompletion ); }
+        void  takeCompletions( vector<LiveOpsCompletion>& outListCompletion ) { _writeQueue.takeCompletions( outListCompletion ); }
         int32 getPendingCount() const { return _store.getOpenCount(); }
 
         /** @brief 저장소 작업의 `complete` 가 호출합니다. 키트 안에서만 씁니다. */
-        void applyReload( vector<LiveEventDef>&& events, bool bReadOk, UnixMilliseconds now );
+        void applyReload( vector<LiveEventDef>&& listEvent, bool bReadOk, UnixMilliseconds now );
 
     private:
         /** @brief 지난번에 열려 있던 이벤트 창 하나입니다. 이벤트 id 는 해시로 둔다 — 매 틱 이 목록을 새로 쌓으므로 글을 복사하지 않는다(64 비트 해시, 이벤트는 256 개 이하). */
@@ -159,10 +159,10 @@ namespace sw
         void                submitWrite( ServiceAuditedWrite&& job, uint64 requestTag );
 
     private:
-        vector<LiveEventDef>                    _events;
-        vector<uint64>                          _eventHashes;     ///< `_events` 와 같은 차례의 정의 전체 해시(레코드 바이트)다. 다시 읽을 때 한 번 만든다
-        vector<OpenEventSpan>                   _openEventSpans;  ///< 지난번 판정에서 열려 있던 창
-        vector<OpenEventSpan>                   _openScratchList; ///< `collectStarts` 가 이번 판정을 쌓는 자리다(끝에 `_openEventSpans` 와 바꿔 용량을 이어 쓴다)
+        vector<LiveEventDef>                    _listEvent;
+        vector<uint64>                          _listEventHash;     ///< `_listEvent` 와 같은 차례의 정의 전체 해시(레코드 바이트)다. 다시 읽을 때 한 번 만든다
+        vector<OpenEventSpan>                   _listOpenEventSpan; ///< 지난번 판정에서 열려 있던 창
+        vector<OpenEventSpan>                   _listOpenScratch;   ///< `collectStarts` 가 이번 판정을 쌓는 자리다(끝에 `_listOpenEventSpan` 와 바꿔 용량을 이어 쓴다)
         EventBuffer<LiveEventStart>             _startedBuffer;
         ServiceAuditedWriteQueue<LiveOpsResult> _writeQueue;
         LiveOpsDependencies                     _dependencies;

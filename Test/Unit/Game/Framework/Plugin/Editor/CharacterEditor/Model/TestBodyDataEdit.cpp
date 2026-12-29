@@ -63,16 +63,16 @@ SW_TEST_CASE( BodyDataEditTest, JiggleOverrideCoalescesAndUndoes )
 
     SW_REQUIRE_TRUE( BodyCustomizationViewModel::setJiggleValue( profiles, hashed_string( "Hero" ), hashed_string( "Torso" ), "stiffness", 0.5f ) );
     SW_REQUIRE_TRUE( BodyCustomizationViewModel::setJiggleValue( profiles, hashed_string( "Hero" ), hashed_string( "Torso" ), "stiffness", 0.6f ) );
-    const BodyDataElementKey heroes[] = {
+    const BodyDataElementKey arrHero[] = {
         BodyDataElementKey{"BodyProfile",    "id",  "Hero"},
         BodyDataElementKey{     "Jiggle", "group", "Torso"}
     };
-    const BodyDataElementKey bases[] = {
+    const BodyDataElementKey arrBase[] = {
         BodyDataElementKey{"BodyProfile",    "id",  "Base"},
         BodyDataElementKey{     "Jiggle", "group", "Torso"}
     };
-    SW_EXPECT_NEAR( 0.6f, readNumber( profiles.readAttribute( heroes, "stiffness" ) ), 1e-5f );
-    SW_EXPECT_EQUAL( string( "0.35" ), profiles.readAttribute( bases, "stiffness" ) ); // 부모는 그대로다
+    SW_EXPECT_NEAR( 0.6f, readNumber( profiles.readAttribute( arrHero, "stiffness" ) ), 1e-5f );
+    SW_EXPECT_EQUAL( string( "0.35" ), profiles.readAttribute( arrBase, "stiffness" ) ); // 부모는 그대로다
     SW_EXPECT_TRUE( profiles.isUnsaved() );
     SW_EXPECT_TRUE( profiles.syncText().find( "설명 주석" ) != string::npos );
     // 같은 값은 기록하지 않는다.
@@ -83,11 +83,11 @@ SW_TEST_CASE( BodyDataEditTest, JiggleOverrideCoalescesAndUndoes )
     profiles.flushEdit();
     SW_EXPECT_EQUAL( size_t{ 1 }, profilesStack.getCommandCount() );
     SW_REQUIRE_TRUE( profilesStack.undo() ); // 끈 두 값이 한 단계다
-    SW_EXPECT_FALSE( profiles.hasElement( heroes ) );
+    SW_EXPECT_FALSE( profiles.hasElement( arrHero ) );
     SW_EXPECT_EQUAL( opened, profiles.syncText() );
     SW_EXPECT_FALSE( profiles.isUnsaved() );
     SW_REQUIRE_TRUE( profilesStack.redo() );
-    SW_EXPECT_NEAR( 0.6f, readNumber( profiles.readAttribute( heroes, "stiffness" ) ), 1e-5f );
+    SW_EXPECT_NEAR( 0.6f, readNumber( profiles.readAttribute( arrHero, "stiffness" ) ), 1e-5f );
 }
 
 /** @brief [BodyDataEditTest] "Don't Save" 는 몸 데이터의 편집을 버리고 연 글로 돌아간다(미저장이 남지 않는다) */
@@ -176,35 +176,35 @@ SW_TEST_CASE( BodyDataEditTest, FluidPathAxisAndAliasEdits )
     CommandStack      profilesStack{ kTestLimit };
     BodyDataEditModel profiles{ profilesStack };
     SW_REQUIRE_TRUE( profiles.openText( kProfilesText, {} ) );
-    const float2 points[] = {
+    const float2 arrPoint[] = {
         float2{0.25f,  0.5f},
         float2{ 0.5f, 0.75f},
         float2{ 0.5f,  1.0f}
     };
-    SW_REQUIRE_TRUE( BodyCustomizationViewModel::setFluidPath( profiles, hashed_string( "Base" ), hashed_string( "TearL" ), points ) );
-    const BodyDataElementKey fluids[] = {
+    SW_REQUIRE_TRUE( BodyCustomizationViewModel::setFluidPath( profiles, hashed_string( "Base" ), hashed_string( "TearL" ), arrPoint ) );
+    const BodyDataElementKey arrFluid[] = {
         BodyDataElementKey{"BodyProfile",   "id",  "Base"},
         BodyDataElementKey{      "Fluid", "name", "TearL"}
     };
-    const string path = profiles.readAttribute( fluids, "path" );
+    const string path = profiles.readAttribute( arrFluid, "path" );
     SW_EXPECT_EQUAL( 2, ContainerUtil::countIf( path, []( const utf8 character )
                         { return character == ';'; } ) ); // 점 셋 = 구분 둘
     SW_EXPECT_NEAR( 0.25f, readNumber( path.substr( 0, path.find( ' ' ) ) ), 1e-5f );
-    SW_EXPECT_FALSE( BodyCustomizationViewModel::setFluidPath( profiles, hashed_string( "Base" ), hashed_string( "TearL" ), vector_reference<const float2>( points, 1 ) ) );
+    SW_EXPECT_FALSE( BodyCustomizationViewModel::setFluidPath( profiles, hashed_string( "Base" ), hashed_string( "TearL" ), vector_reference<const float2>( arrPoint, 1 ) ) );
 
     CommandStack      shapesStack{ kTestLimit };
     BodyDataEditModel shapes{ shapesStack };
     SW_REQUIRE_TRUE( shapes.openText( R"(<BodyShapeSet><Axis name="Waist.Width" min="-1" max="1" default="0"/></BodyShapeSet>)", {} ) );
     SW_REQUIRE_TRUE( BodyCustomizationViewModel::addAxis( shapes, hashed_string( "Bust.Lift" ) ) );
-    const BodyDataElementKey axes[] = {
+    const BodyDataElementKey arrAxis[] = {
         BodyDataElementKey{ "Axis", "name", "Bust.Lift" }
     };
-    SW_EXPECT_NEAR( BodyCustomizationViewModel::kNewAxisMin, readNumber( shapes.readAttribute( axes, "min" ) ), 1e-5f );
+    SW_EXPECT_NEAR( BodyCustomizationViewModel::kNewAxisMin, readNumber( shapes.readAttribute( arrAxis, "min" ) ), 1e-5f );
     SW_REQUIRE_TRUE( BodyCustomizationViewModel::declareUnsupported( shapes, hashed_string( "Tail.Length" ) ) );
     SW_EXPECT_FALSE( BodyCustomizationViewModel::declareUnsupported( shapes, hashed_string( "Tail.Length" ) ) ); // 이미 있다
     SW_REQUIRE_TRUE( shapesStack.undo() );
     SW_REQUIRE_TRUE( shapesStack.undo() );
-    SW_EXPECT_FALSE( shapes.hasElement( axes ) );
+    SW_EXPECT_FALSE( shapes.hasElement( arrAxis ) );
 
     CommandStack      visualsStack{ kTestLimit };
     BodyDataEditModel visuals{ visualsStack };
@@ -215,14 +215,14 @@ SW_TEST_CASE( BodyDataEditTest, FluidPathAxisAndAliasEdits )
     row._section = hashed_string( "mi_cloth" );
     SW_REQUIRE_TRUE( BodyCustomizationViewModel::setSectionAlias( visuals, row, "cloth_main" ) );
     SW_REQUIRE_TRUE( BodyCustomizationViewModel::setSectionDyeable( visuals, row, false ) );
-    const BodyDataElementKey sectionArray[] = {
+    const BodyDataElementKey arrSection[] = {
         BodyDataElementKey{"ItemVisual",   "id",     "suit"},
         BodyDataElementKey{      "Part", "name",     "Body"},
         BodyDataElementKey{   "Section", "name", "mi_cloth"}
     };
-    SW_EXPECT_EQUAL( string( "cloth_main" ), visuals.readAttribute( sectionArray, "alias" ) );
-    SW_EXPECT_EQUAL( string( "false" ), visuals.readAttribute( sectionArray, "dyeable" ) );
-    SW_EXPECT_EQUAL( string( "cloth.material" ), visuals.readAttribute( sectionArray, "material" ) );
+    SW_EXPECT_EQUAL( string( "cloth_main" ), visuals.readAttribute( arrSection, "alias" ) );
+    SW_EXPECT_EQUAL( string( "false" ), visuals.readAttribute( arrSection, "dyeable" ) );
+    SW_EXPECT_EQUAL( string( "cloth.material" ), visuals.readAttribute( arrSection, "material" ) );
 }
 
 /**
@@ -237,14 +237,14 @@ SW_TEST_CASE( BodyDataEditTest, WrinkleEditsUseTheFileAttributeNames )
     SW_REQUIRE_TRUE( BodyCustomizationViewModel::setWrinkleIntensity( profiles, hashed_string( "Base" ), 0.5f ) );
     SW_REQUIRE_TRUE( BodyCustomizationViewModel::setWrinkleMask( profiles, hashed_string( "Base" ), hashed_string( "Brow" ), 3 ) );
     SW_REQUIRE_TRUE( BodyCustomizationViewModel::setWrinkleWeight( profiles, hashed_string( "Base" ), hashed_string( "Brow" ), hashed_string( "Smile" ), 0.25f ) );
-    const BodyDataElementKey sources[] = {
+    const BodyDataElementKey arrSource[] = {
         BodyDataElementKey{"BodyProfile",         "id",  "Base"},
         BodyDataElementKey{    "Wrinkle",     "region",  "Brow"},
         BodyDataElementKey{     "Source", "expression", "Smile"}
     };
-    SW_EXPECT_NEAR( 0.5f, readNumber( profiles.readAttribute( vector_reference<const BodyDataElementKey>( sources, 1 ), "wrinkleIntensity" ) ), 1e-5f );
-    SW_EXPECT_EQUAL( string( "3" ), profiles.readAttribute( vector_reference<const BodyDataElementKey>( sources, 2 ), "mask" ) );
-    SW_EXPECT_NEAR( 0.25f, readNumber( profiles.readAttribute( sources, "weight" ) ), 1e-5f );
+    SW_EXPECT_NEAR( 0.5f, readNumber( profiles.readAttribute( vector_reference<const BodyDataElementKey>( arrSource, 1 ), "wrinkleIntensity" ) ), 1e-5f );
+    SW_EXPECT_EQUAL( string( "3" ), profiles.readAttribute( vector_reference<const BodyDataElementKey>( arrSource, 2 ), "mask" ) );
+    SW_EXPECT_NEAR( 0.25f, readNumber( profiles.readAttribute( arrSource, "weight" ) ), 1e-5f );
 }
 
 /**
@@ -253,8 +253,8 @@ SW_TEST_CASE( BodyDataEditTest, WrinkleEditsUseTheFileAttributeNames )
  */
 SW_TEST_CASE( BodyDataEditTest, SurfacePickFindsNearestSectionAndUV )
 {
-    vector<MeshVertex> vertices( 8 );
-    const float32      corners[4][2] = {
+    vector<MeshVertex> listVertex( 8 );
+    const float32      arrCorner[4][2] = {
         {0.0f, 0.0f},
         {1.0f, 0.0f},
         {1.0f, 1.0f},
@@ -264,34 +264,34 @@ SW_TEST_CASE( BodyDataEditTest, SurfacePickFindsNearestSectionAndUV )
     {
         for ( uint32 corner = 0; corner < 4; ++corner )
         {
-            MeshVertex& vertex     = vertices[layer * 4 + corner];
-            vertex._positions[0] = corners[corner][0];
-            vertex._positions[1] = corners[corner][1];
-            vertex._positions[2] = static_cast<float32>( layer );
-            vertex._uvs[0]       = corners[corner][0];
-            vertex._uvs[1]       = corners[corner][1];
+            MeshVertex& vertex     = listVertex[layer * 4 + corner];
+            vertex._arrPosition[0] = arrCorner[corner][0];
+            vertex._arrPosition[1] = arrCorner[corner][1];
+            vertex._arrPosition[2] = static_cast<float32>( layer );
+            vertex._arrUV[0]       = arrCorner[corner][0];
+            vertex._arrUV[1]       = arrCorner[corner][1];
         }
     }
-    const vector<uint32>      indices{ 0, 1, 2, 0, 2, 3, 4, 5, 6, 4, 6, 7 };
-    const vector<MeshSection> sectionList{
+    const vector<uint32>      listIndex{ 0, 1, 2, 0, 2, 3, 4, 5, 6, 4, 6, 7 };
+    const vector<MeshSection> listSection{
         MeshSection{hashed_string( "front" ), 0, 6, MeshViewVisibility::Both},
         MeshSection{ hashed_string( "back" ), 6, 6, MeshViewVisibility::Both}
     };
 
-    vector<BodySurfacePick> surfaces( 1 );
-    BodySurfacePick::build( vertices, {}, {}, {}, {}, float4x4::Identity, surfaces[0] );
-    surfaces[0]._indices   = indices;
-    surfaces[0]._sections = sectionList;
+    vector<BodySurfacePick> listSurface( 1 );
+    BodySurfacePick::build( listVertex, {}, {}, {}, {}, float4x4::Identity, listSurface[0] );
+    listSurface[0]._listIndex   = listIndex;
+    listSurface[0]._listSection = listSection;
 
     BodySurfaceHit hit{};
-    SW_REQUIRE_TRUE( BodySurfaceHit::pick( surfaces, float3{ 0.25f, 0.75f, 5.0f }, float3{ 0.0f, 0.0f, -1.0f }, hit ) );
+    SW_REQUIRE_TRUE( BodySurfaceHit::pick( listSurface, float3{ 0.25f, 0.75f, 5.0f }, float3{ 0.0f, 0.0f, -1.0f }, hit ) );
     SW_EXPECT_EQUAL( 0u, hit._surface );
     SW_EXPECT_TRUE( hit._section == 1u );
     SW_EXPECT_NEAR( 4.0f, hit._distance, 1e-4f );
     SW_EXPECT_NEAR( 0.25f, hit._uv._x, 1e-4f );
     SW_EXPECT_NEAR( 0.75f, hit._uv._y, 1e-4f );
-    SW_EXPECT_FALSE( BodySurfaceHit::pick( surfaces, float3{ 3.0f, 3.0f, 5.0f }, float3{ 0.0f, 0.0f, -1.0f }, hit ) );
-    SW_EXPECT_TRUE( BodySurfaceHit::findSection( sectionList, 9 ).has_value() == false );
+    SW_EXPECT_FALSE( BodySurfaceHit::pick( listSurface, float3{ 3.0f, 3.0f, 5.0f }, float3{ 0.0f, 0.0f, -1.0f }, hit ) );
+    SW_EXPECT_TRUE( BodySurfaceHit::findSection( listSection, 9 ).has_value() == false );
 }
 
 /**
@@ -300,8 +300,8 @@ SW_TEST_CASE( BodyDataEditTest, SurfacePickFindsNearestSectionAndUV )
  */
 SW_TEST_CASE( BodyDataEditTest, SurfacePickFollowsPoseAndParts )
 {
-    vector<MeshVertex> vertices( 4 );
-    const float32      corners[4][2] = {
+    vector<MeshVertex> listVertex( 4 );
+    const float32      arrCorner[4][2] = {
         {0.0f, 0.0f},
         {1.0f, 0.0f},
         {1.0f, 1.0f},
@@ -309,38 +309,38 @@ SW_TEST_CASE( BodyDataEditTest, SurfacePickFollowsPoseAndParts )
     };
     for ( uint32 corner = 0; corner < 4; ++corner )
     {
-        vertices[corner]._positions[0] = corners[corner][0];
-        vertices[corner]._positions[1] = corners[corner][1];
-        vertices[corner]._uvs[0]       = corners[corner][0];
-        vertices[corner]._uvs[1]       = corners[corner][1];
+        listVertex[corner]._arrPosition[0] = arrCorner[corner][0];
+        listVertex[corner]._arrPosition[1] = arrCorner[corner][1];
+        listVertex[corner]._arrUV[0]       = arrCorner[corner][0];
+        listVertex[corner]._arrUV[1]       = arrCorner[corner][1];
     }
-    const vector<uint32>         indices{ 0, 1, 2, 0, 2, 3 };
-    const vector<MeshSkinVertex> skins( 4 ); // 기본 영향 — 본 0 에 가중치 1
-    const vector<float4x4>       palettes{ float4x4::makeTranslation( 2.0f, 0.0f, 0.0f ) };
+    const vector<uint32>         listIndex{ 0, 1, 2, 0, 2, 3 };
+    const vector<MeshSkinVertex> listSkin( 4 ); // 기본 영향 — 본 0 에 가중치 1
+    const vector<float4x4>       listPalette{ float4x4::makeTranslation( 2.0f, 0.0f, 0.0f ) };
 
-    vector<BodySurfacePick> surfaces( 1 );
-    BodySurfacePick::build( vertices, {}, {}, skins, palettes, float4x4::Identity, surfaces[0] );
-    surfaces[0]._indices = indices;
+    vector<BodySurfacePick> listSurface( 1 );
+    BodySurfacePick::build( listVertex, {}, {}, listSkin, listPalette, float4x4::Identity, listSurface[0] );
+    listSurface[0]._listIndex = listIndex;
 
     BodySurfaceHit hit{};
-    SW_EXPECT_FALSE( BodySurfaceHit::pick( surfaces, float3{ 0.25f, 0.5f, 5.0f }, float3{ 0.0f, 0.0f, -1.0f }, hit ) );
-    SW_REQUIRE_TRUE( BodySurfaceHit::pick( surfaces, float3{ 2.25f, 0.5f, 5.0f }, float3{ 0.0f, 0.0f, -1.0f }, hit ) );
+    SW_EXPECT_FALSE( BodySurfaceHit::pick( listSurface, float3{ 0.25f, 0.5f, 5.0f }, float3{ 0.0f, 0.0f, -1.0f }, hit ) );
+    SW_REQUIRE_TRUE( BodySurfaceHit::pick( listSurface, float3{ 2.25f, 0.5f, 5.0f }, float3{ 0.0f, 0.0f, -1.0f }, hit ) );
     SW_EXPECT_NEAR( 2.25f, hit._position._x, 1e-4f );
     SW_EXPECT_NEAR( 0.25f, hit._uv._x, 1e-4f );
 
     // 정점 마스크 — 윤곽선은 긋는 정점만 옮긴다. 마스크 0 인 정점 자리는 쓰지 않는다.
-    const vector<uint8> vertexMasks{ 0, 1, 0, 0 };
+    const vector<uint8> listVertexMask{ 0, 1, 0, 0 };
     BodySurfacePick     masked{};
-    BodySurfacePick::build( vertices, {}, {}, skins, palettes, float4x4::Identity, masked, vertexMasks );
-    SW_REQUIRE_TRUE( masked._positions.size() == 4u );
-    SW_EXPECT_NEAR( 3.0f, masked._positions[1]._x, 1e-4f );
-    SW_EXPECT_TRUE( MathUtil::abs( masked._positions[0]._x - 2.0f ) > 1e-4f ); // 마스크 0 인 정점은 스키닝한 자리(x 2)로 옮기지 않는다
+    BodySurfacePick::build( listVertex, {}, {}, listSkin, listPalette, float4x4::Identity, masked, listVertexMask );
+    SW_REQUIRE_TRUE( masked._listPosition.size() == 4u );
+    SW_EXPECT_NEAR( 3.0f, masked._listPosition[1]._x, 1e-4f );
+    SW_EXPECT_TRUE( MathUtil::abs( masked._listPosition[0]._x - 2.0f ) > 1e-4f ); // 마스크 0 인 정점은 스키닝한 자리(x 2)로 옮기지 않는다
 
     // 부품 표면 — 같은 사각형을 몸 앞(z = 1)에 단단하게 둔다.
-    surfaces.emplace_back();
-    BodySurfacePick::build( vertices, {}, {}, {}, {}, float4x4::makeTranslation( 2.0f, 0.0f, 1.0f ), surfaces[1] );
-    surfaces[1]._indices = indices;
-    SW_REQUIRE_TRUE( BodySurfaceHit::pick( surfaces, float3{ 2.25f, 0.5f, 5.0f }, float3{ 0.0f, 0.0f, -1.0f }, hit ) );
+    listSurface.emplace_back();
+    BodySurfacePick::build( listVertex, {}, {}, {}, {}, float4x4::makeTranslation( 2.0f, 0.0f, 1.0f ), listSurface[1] );
+    listSurface[1]._listIndex = listIndex;
+    SW_REQUIRE_TRUE( BodySurfaceHit::pick( listSurface, float3{ 2.25f, 0.5f, 5.0f }, float3{ 0.0f, 0.0f, -1.0f }, hit ) );
     SW_EXPECT_EQUAL( 1u, hit._surface );
     SW_EXPECT_NEAR( 4.0f, hit._distance, 1e-4f );
 }
@@ -351,8 +351,8 @@ SW_TEST_CASE( BodyDataEditTest, SurfacePickFollowsPoseAndParts )
  */
 SW_TEST_CASE( BodyDataEditTest, SurfacePickAppliesMorphWeights )
 {
-    vector<MeshVertex> vertices( 4 );
-    const float32      corners[4][2] = {
+    vector<MeshVertex> listVertex( 4 );
+    const float32      arrCorner[4][2] = {
         {0.0f, 0.0f},
         {1.0f, 0.0f},
         {1.0f, 1.0f},
@@ -362,27 +362,27 @@ SW_TEST_CASE( BodyDataEditTest, SurfacePickAppliesMorphWeights )
     target._name = hashed_string( "smile" );
     for ( uint32 corner = 0; corner < 4; ++corner )
     {
-        vertices[corner]._positions[0] = corners[corner][0];
-        vertices[corner]._positions[1] = corners[corner][1];
+        listVertex[corner]._arrPosition[0] = arrCorner[corner][0];
+        listVertex[corner]._arrPosition[1] = arrCorner[corner][1];
         MeshMorphDelta delta;
         delta._vertexIndex = corner;
         delta._position    = float3{ 4.0f, 0.0f, 0.0f };
-        target._deltas.push_back( delta );
+        target._listDelta.push_back( delta );
     }
-    const vector<MeshMorphTarget> targets{ target };
-    const vector<float32>         weights{ 0.5f };
-    const vector<uint32>          indices{ 0, 1, 2, 0, 2, 3 };
+    const vector<MeshMorphTarget> listTarget{ target };
+    const vector<float32>         listWeight{ 0.5f };
+    const vector<uint32>          listIndex{ 0, 1, 2, 0, 2, 3 };
 
-    vector<BodySurfacePick> surfaces( 1 );
-    BodySurfacePick::build( vertices, targets, weights, {}, {}, float4x4::Identity, surfaces[0] );
-    surfaces[0]._indices = indices;
+    vector<BodySurfacePick> listSurface( 1 );
+    BodySurfacePick::build( listVertex, listTarget, listWeight, {}, {}, float4x4::Identity, listSurface[0] );
+    listSurface[0]._listIndex = listIndex;
     BodySurfaceHit hit{};
-    SW_EXPECT_FALSE( BodySurfaceHit::pick( surfaces, float3{ 0.5f, 0.5f, 5.0f }, float3{ 0.0f, 0.0f, -1.0f }, hit ) );
-    SW_REQUIRE_TRUE( BodySurfaceHit::pick( surfaces, float3{ 2.5f, 0.5f, 5.0f }, float3{ 0.0f, 0.0f, -1.0f }, hit ) );
+    SW_EXPECT_FALSE( BodySurfaceHit::pick( listSurface, float3{ 0.5f, 0.5f, 5.0f }, float3{ 0.0f, 0.0f, -1.0f }, hit ) );
+    SW_REQUIRE_TRUE( BodySurfaceHit::pick( listSurface, float3{ 2.5f, 0.5f, 5.0f }, float3{ 0.0f, 0.0f, -1.0f }, hit ) );
     SW_EXPECT_NEAR( 2.5f, hit._position._x, 1e-4f );
 
-    BodySurfacePick::build( vertices, targets, {}, {}, {}, float4x4::Identity, surfaces[0] ); // 가중치가 없으면 레스트 그대로
-    SW_EXPECT_TRUE( BodySurfaceHit::pick( surfaces, float3{ 0.5f, 0.5f, 5.0f }, float3{ 0.0f, 0.0f, -1.0f }, hit ) );
+    BodySurfacePick::build( listVertex, listTarget, {}, {}, {}, float4x4::Identity, listSurface[0] ); // 가중치가 없으면 레스트 그대로
+    SW_EXPECT_TRUE( BodySurfaceHit::pick( listSurface, float3{ 0.5f, 0.5f, 5.0f }, float3{ 0.0f, 0.0f, -1.0f }, hit ) );
 }
 
 /**
@@ -392,34 +392,34 @@ SW_TEST_CASE( BodyDataEditTest, PickSurfaceRebuildsOnlyWhenItsInputChanges )
 {
     const shared_ptr<Mesh> mesh = Mesh::create( MeshCPUAccess::Keep );
     SW_REQUIRE_TRUE( mesh->setGeometry( vector<MeshVertex>( 3 ), vector<uint32>{ 0, 1, 2 } ) );
-    const vector<float32> noWeights{};
-    vector<float4x4>      palettes{};
+    const vector<float32> listNoWeight{};
+    vector<float4x4>      listPalette{};
     float4x4              world = float4x4::Identity;
-    vector<uint8>         vertexMasks{};
+    vector<uint8>         listVertexMask{};
     BodySurfacePick       surface{};
     // 다시 지었는지는 자리에 적어 둔 표식 값이 지워졌는지로 본다.
     constexpr float32 kMark     = 100.0f;
     const auto        isRebuilt = [&]()
     {
-        surface.refresh( *mesh, noWeights, palettes, world, vertexMasks );
-        const bool bRebuilt          = surface._positions[0]._y != kMark;
-        surface._positions[0]._y = kMark;
+        surface.refresh( *mesh, listNoWeight, listPalette, world, listVertexMask );
+        const bool bRebuilt          = surface._listPosition[0]._y != kMark;
+        surface._listPosition[0]._y = kMark;
         return bRebuilt;
     };
     SW_EXPECT_TRUE( isRebuilt() );
     SW_EXPECT_FALSE( isRebuilt() );
     world = float4x4::makeTranslation( 1.0f, 0.0f, 0.0f );
     SW_EXPECT_TRUE( isRebuilt() );
-    SW_EXPECT_NEAR( 1.0f, surface._positions[0]._x, 1e-6f );
-    palettes.push_back( float4x4::Identity );
+    SW_EXPECT_NEAR( 1.0f, surface._listPosition[0]._x, 1e-6f );
+    listPalette.push_back( float4x4::Identity );
     SW_EXPECT_TRUE( isRebuilt() );
     SW_REQUIRE_TRUE( mesh->setGeometry( vector<MeshVertex>( 3 ), vector<uint32>{ 0, 1, 2 } ) ); // 새 내용 토큰
     SW_EXPECT_TRUE( isRebuilt() );
     SW_EXPECT_FALSE( isRebuilt() );
-    vertexMasks = { 1, 0, 0 }; // 마스크만 바뀌어도 다시 짓는다 — 부분 표면을 전체 표면으로 쓰지 않는다
+    listVertexMask = { 1, 0, 0 }; // 마스크만 바뀌어도 다시 짓는다 — 부분 표면을 전체 표면으로 쓰지 않는다
     SW_EXPECT_TRUE( isRebuilt() );
     SW_EXPECT_FALSE( isRebuilt() );
-    vertexMasks.clear();
+    listVertexMask.clear();
     SW_EXPECT_TRUE( isRebuilt() );
 }
 
@@ -437,14 +437,14 @@ SW_TEST_CASE( BodyDataEditTest, PlaceSkinLayerFromPickedUV )
     interaction = EditInteraction::Continuous; // 눌렀다
     SW_REQUIRE_TRUE( BodyCustomizationViewModel::placeSkinLayer( model, 0, float2{ 0.3f, 0.4f } ) );
     SW_REQUIRE_TRUE( BodyCustomizationViewModel::placeSkinLayer( model, 0, float2{ 1.5f, 0.6f } ) );
-    SW_EXPECT_NEAR( 1.0f, model.getSelection()._skinLayers[0]._offset._x, 1e-6f );
-    SW_EXPECT_NEAR( 0.6f, model.getSelection()._skinLayers[0]._offset._y, 1e-4f );
+    SW_EXPECT_NEAR( 1.0f, model.getSelection()._listSkinLayer[0]._offset._x, 1e-6f );
+    SW_EXPECT_NEAR( 0.6f, model.getSelection()._listSkinLayer[0]._offset._y, 1e-4f );
     SW_EXPECT_FALSE( BodyCustomizationViewModel::placeSkinLayer( model, 3, float2{ 0.5f, 0.5f } ) );
     interaction = EditInteraction::Commit; // 놓았다
     model.flushEdit();
     SW_EXPECT_EQUAL( size_t{ 2 }, modelStack.getCommandCount() ); // 층 더하기 + 끌기 한 번
     SW_REQUIRE_TRUE( modelStack.undo() );                         // 끈 두 배치가 한 단계다
-    SW_EXPECT_NEAR( 0.5f, model.getSelection()._skinLayers[0]._offset._x, 1e-6f );
+    SW_EXPECT_NEAR( 0.5f, model.getSelection()._listSkinLayer[0]._offset._x, 1e-6f );
 }
 
 /** @brief [CharacterEditorViewModelTest] 몸 데이터 편집도 문서의 미저장이다 — 패널의 미저장 표시 · 닫기 확인이 보는 `isUnsaved` 에 빠져 있으면 창을 닫을 때 편집이 사라진다(감사 G-12) */

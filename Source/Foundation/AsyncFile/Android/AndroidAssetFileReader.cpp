@@ -35,7 +35,7 @@ namespace sw
         return AsyncFileHandle::openNativeRange( static_cast<NativeFileHandle>( fd ), static_cast<uint64>( start ), static_cast<uint64>( length ), name );
     }
 
-    bool AndroidAssetFileReader::collectFileNames( string_view bundledFolder, vector<string>& outFileNames ) const
+    bool AndroidAssetFileReader::collectFileNames( string_view bundledFolder, vector<string>& outListFileName ) const
     {
         const string folder( bundledFolder );
         AAssetDir*   pDir = AAssetManager_openDir( _pAssetManager, folder.c_str() );
@@ -49,7 +49,7 @@ namespace sw
         for ( const utf8* pName = AAssetDir_getNextFileName( pDir ); pName != nullptr; pName = AAssetDir_getNextFileName( pDir ) )
         {
             const string_view name{ pName };
-            outFileNames.emplace_back( name.compare( 0, prefix.size(), prefix ) == 0 ? name.substr( prefix.size() ) : name );
+            outListFileName.emplace_back( name.compare( 0, prefix.size(), prefix ) == 0 ? name.substr( prefix.size() ) : name );
         }
         AAssetDir_close( pDir );
         return true;

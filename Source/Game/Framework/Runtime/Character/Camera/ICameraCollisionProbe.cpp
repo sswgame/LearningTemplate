@@ -17,8 +17,8 @@ namespace sw
     SceneCameraProbe::SceneCameraProbe( const GameObjectManager& manager, uint64 ignoredObjectID )
         : _pManager{ &manager }
         , _ignoredObjectID{ ignoredObjectID }
-        , _hit3Ds{}
-        , _hit2Ds{}
+        , _listHit3D{}
+        , _listHit2D{}
     {
     }
 
@@ -28,14 +28,14 @@ namespace sw
         _ignoredObjectID = ignoredObjectID;
     }
 
-    PhysicsLayerMask SceneCameraProbe::computeLayerMask( const vector<hashed_string>& layers ) const
+    PhysicsLayerMask SceneCameraProbe::computeLayerMask( const vector<hashed_string>& listLayer ) const
     {
         // 프리셋이 적은 레이어(보통 세상의 막는 것)만 — 래그돌 뼈 · 파편 · 캐릭터 캡슐에 암이 걸리지 않게 한다. 물리 설정이 없는 씬은 바디도 없다.
         PhysicsLayerMask       layerMask = PhysicsLayerMask::makeEmpty();
         const PhysicsSettings* pSettings = _pManager->getSubsystem<sw::ScenePhysicsSubsystem>().findSettings();
         if ( pSettings == nullptr )
             return layerMask;
-        for ( const hashed_string& layerID : layers )
+        for ( const hashed_string& layerID : listLayer )
         {
             if ( const optional<PhysicsLayerMask> layer = pSettings->findLayerMask( layerID ) )
             {
@@ -48,13 +48,13 @@ namespace sw
         return layerMask;
     }
 
-    bool SceneCameraProbe::sweepSphere( const float3& from, const float3& to, float32 radius, const vector<hashed_string>& layers, float32& outDistance ) const
+    bool SceneCameraProbe::sweepSphere( const float3& from, const float3& to, float32 radius, const vector<hashed_string>& listLayer, float32& outDistance ) const
     {
         const float3  displacement = to - from;
         const float32 length       = displacement.getLength();
         if ( length <= MathUtil::kEpsilon )
             return false;
-        const PhysicsLayerMask layerMask = computeLayerMask( layers );
+        const PhysicsLayerMask layerMask = computeLayerMask( listLayer );
         if ( layerMask.isEmpty() )
             return false;
         float32            nearest = length;
@@ -81,37 +81,37 @@ namespace sw
         return bHit;
     }
 
-    void SceneCameraProbe::collectOccluders( const float3& from, const float3& to, float32 radius, const vector<hashed_string>& layers, vector<uint64>& inoutObjectIDs ) const
+    void SceneCameraProbe::collectOccluders( const float3& from, const float3& to, float32 radius, const vector<hashed_string>& listLayer, vector<uint64>& inoutListObjectID ) const
     {
         const float3  displacement = to - from;
         const float32 length       = displacement.getLength();
         if ( length <= MathUtil::kEpsilon )
             return;
-        PhysicsQueryFilter filter{ computeLayerMask( layers ) };
+        PhysicsQueryFilter filter{ computeLayerMask( listLayer ) };
         if ( filter._layerMask.isEmpty() )
             return;
         filter._ignoreUserData = _ignoredObjectID;
-        const size_t first     = inoutObjectIDs.size();
+        const size_t first     = inoutListObjectID.size();
         // 물리 질의가 바디마다 가장 가까운 닿음 하나를 가까운 순으로 남긴다. 오브젝트 하나가 바디 여럿이어도 한 번만 넣는다.
-        const auto addObject = [&inoutObjectIDs, first]( uint64 objectID )
+        const auto addObject = [&inoutListObjectID, first]( uint64 objectID )
         {
             if ( objectID == 0 )
                 return;
-            for ( size_t index = first; index < inoutObjectIDs.size(); ++index )
+            for ( size_t index = first; index < inoutListObjectID.size(); ++index )
             {
-                if ( inoutObjectIDs[index] == objectID )
+                if ( inoutListObjectID[index] == objectID )
                     return;
             }
-            inoutObjectIDs.push_back( objectID );
+            inoutListObjectID.push_back( objectID );
         };
         if ( const IPhysicsScene3D* pScene = _pManager->getSubsystem<sw::ScenePhysicsSubsystem>().findScene3D() )
         {
             PhysicsShapeDesc3D sphere;
             sphere._type   = PhysicsShapeType3D::Sphere;
             sphere._radius = MathUtil::max( radius, MathUtil::kEpsilon );
-            _hit3Ds.clear();
-            (void)pScene->shapeCastAll( sphere, from, quaternion::Identity, displacement * ( 1.0f / length ), length, filter, _hit3Ds );
-            for ( const PhysicsCastHit3D& hit : _hit3Ds )
+            _listHit3D.clear();
+            (void)pScene->shapeCastAll( sphere, from, quaternion::Identity, displacement * ( 1.0f / length ), length, filter, _listHit3D );
+            for ( const PhysicsCastHit3D& hit : _listHit3D )
             {
                 addObject( hit._userData );
             }
@@ -125,9 +125,9 @@ namespace sw
             PhysicsShapeDesc2D circle;
             circle._type   = PhysicsShapeType2D::Circle;
             circle._radius = MathUtil::max( radius, MathUtil::kEpsilon );
-            _hit2Ds.clear();
-            (void)pScene2D->shapeCastAll( circle, float2{ from._x, from._y }, 0.0f, planar * ( 1.0f / planarLength ), planarLength, filter, _hit2Ds );
-            for ( const PhysicsCastHit2D& hit : _hit2Ds )
+            _listHit2D.clear();
+            (void)pScene2D->shapeCastAll( circle, float2{ from._x, from._y }, 0.0f, planar * ( 1.0f / planarLength ), planarLength, filter, _listHit2D );
+            for ( const PhysicsCastHit2D& hit : _listHit2D )
             {
                 addObject( hit._userData );
             }

@@ -96,12 +96,12 @@ namespace sw
              * @brief 모드 팩 색인(`assetindex.xml`)이 모드 자기 에셋만 담는지 봅니다 — 경로는 `mods/<id>/` 아래 팩에 든 파일이고, GUID 는 이미 풀리는 것(기본 · 다른 모드)이 아니어야 한다.
              * @details 색인은 GUID → 경로를 바꾸므로, 검사 없이 받으면 모드가 밝히지 않은 덮어쓰기(`<Override>` 밖)로 기본 에셋을 자기 파일로 돌릴 수 있다.
              */
-            static bool isModIndexOwnContent( const AssetPackIndex& index, string_view packPath, string_view packRoot, const unordered_set<string>& entryPathSet,
-                                              vector<string>& outClaimedGUIDs )
+            static bool isModIndexOwnContent( const AssetPackIndex& index, string_view packPath, string_view packRoot, const unordered_set<string>& uniqueEntryPath,
+                                              vector<string>& outListClaimedGUID )
             {
-                for ( const AssetPackIndexEntry& entry : index._entries )
+                for ( const AssetPackIndexEntry& entry : index._listEntry )
                 {
-                    if ( AssetPaths::isUnderDomain( entry._path, packRoot ) == false || ContainerUtil::contains( entryPathSet, entry._path ) == false )
+                    if ( AssetPaths::isUnderDomain( entry._path, packRoot ) == false || ContainerUtil::contains( uniqueEntryPath, entry._path ) == false )
                     {
                         SW_LOG_ERROR_ID( "ModSession.IndexOutsideMod", "Mod pack '%#': index maps a GUID to '%#', which is not a file of this pack under '%#/'", packPath, entry._path, packRoot );
                         return false;
@@ -112,10 +112,10 @@ namespace sw
                                          packPath, entry._path );
                         return false;
                     }
-                    outClaimedGUIDs.push_back( AssetIndex::makeReferenceText( entry._guid ) );
+                    outListClaimedGUID.push_back( AssetIndex::makeReferenceText( entry._guid ) );
                 }
                 // 정체성 넘김(`from` → `to`)도 GUID 를 차지한다. 이미 풀리는 GUID 를 넘기면 밝히지 않은 덮어쓰기다.
-                for ( const AssetIdentityRedirect& redirect : index._redirects )
+                for ( const AssetIdentityRedirect& redirect : index._listRedirect )
                 {
                     if ( AssetIndex::resolve( redirect._from ).has_value() )
                     {
@@ -123,7 +123,7 @@ namespace sw
                                          packPath, redirect._from.toString() );
                         return false;
                     }
-                    outClaimedGUIDs.push_back( AssetIndex::makeReferenceText( redirect._from ) );
+                    outListClaimedGUID.push_back( AssetIndex::makeReferenceText( redirect._from ) );
                 }
                 return true;
             }
@@ -134,26 +134,26 @@ namespace sw
              *          GUID 참조는 이 팩의 에셋 색인 @p identity 에 든 것(자기 에셋)이나, 이미 풀리는 GUID 가 가리키는 밝힌 덮어쓰기여야 하고, 경로 참조는 팩에 든 자기 파일 · 밝힌 덮어쓰기여야 한다.
              */
             static bool isModMaterialIndexOwnContent( const MaterialTagIndex& index, const optional<AssetPackIndex>& identity, string_view packPath, string_view packRoot,
-                                                      const unordered_set<string>& entryPathSet, const unordered_set<string>& overrideSet )
+                                                      const unordered_set<string>& uniqueEntryPath, const unordered_set<string>& uniqueOverride )
             {
                 // 이 팩의 자기 에셋 GUID(참조 글). 에셋 색인은 `isModIndexOwnContent` 가 이미 검사했다.
-                unordered_set<string> ownReferenceSet;
-                for ( size_t entryIndex = 0; identity.has_value() && entryIndex < identity->_entries.size(); ++entryIndex )
+                unordered_set<string> uniqueOwnReference;
+                for ( size_t entryIndex = 0; identity.has_value() && entryIndex < identity->_listEntry.size(); ++entryIndex )
                 {
-                    ownReferenceSet.insert( AssetIndex::makeReferenceText( identity->_entries[entryIndex]._guid ) );
+                    uniqueOwnReference.insert( AssetIndex::makeReferenceText( identity->_listEntry[entryIndex]._guid ) );
                 }
-                for ( const MaterialTagEntry& entry : index._entries )
+                for ( const MaterialTagEntry& entry : index._listEntry )
                 {
                     const optional<AssetGUID> guid = AssetIndex::parseReferenceText( entry._reference );
                     bool                      bOwned{ false };
                     if ( guid.has_value() )
                     {
                         const optional<string> basePath = AssetIndex::resolve( *guid );
-                        bOwned                          = ContainerUtil::contains( ownReferenceSet, entry._reference ) || ( basePath.has_value() && ContainerUtil::contains( overrideSet, *basePath ) );
+                        bOwned                          = ContainerUtil::contains( uniqueOwnReference, entry._reference ) || ( basePath.has_value() && ContainerUtil::contains( uniqueOverride, *basePath ) );
                     }
                     else
                     {
-                        bOwned = ContainerUtil::contains( entryPathSet, entry._reference ) && ( AssetPaths::isUnderDomain( entry._reference, packRoot ) || ContainerUtil::contains( overrideSet, entry._reference ) );
+                        bOwned = ContainerUtil::contains( uniqueEntryPath, entry._reference ) && ( AssetPaths::isUnderDomain( entry._reference, packRoot ) || ContainerUtil::contains( uniqueOverride, entry._reference ) );
                     }
                     if ( bOwned == false )
                     {
@@ -179,20 +179,20 @@ namespace sw
                 if ( pProvider == nullptr )
                     return false;
                 vector<uint8> chunk;
-                vector<uint8> chunkDigestBytes;
+                vector<uint8> listChunkDigest;
                 for ( uint64 offset = 0; offset < fileSize; offset += kDigestChunkBytes )
                 {
                     const uint64 size = MathUtil::min( kDigestChunkBytes, fileSize - offset );
                     PackDigest   chunkDigest;
                     const bool   bHashed = FileUtil::readFile( packPath, chunk, ByteRange{ offset, size } ).has_value() && chunk.size() == size &&
-                                           pProvider->tryComputeSHA256( chunk.data(), static_cast<int32>( chunk.size() ), chunkDigest._byteArray );
+                                           pProvider->tryComputeSHA256( chunk.data(), static_cast<int32>( chunk.size() ), chunkDigest._arrByte );
                     if ( bHashed == false )
                         return false;
-                    chunkDigestBytes.insert( chunkDigestBytes.end(), chunkDigest._byteArray, chunkDigest._byteArray + kPackDigestSize );
+                    listChunkDigest.insert( listChunkDigest.end(), chunkDigest._arrByte, chunkDigest._arrByte + kPackDigestSize );
                 }
                 // 조각 요약 목록은 1 MiB 마다 32 바이트라 int32 를 넘으려면 팩이 64 TiB 를 넘어야 한다(크기 상한 `_maxPackBytes` 가 먼저 막는다).
-                return chunkDigestBytes.size() <= static_cast<size_t>( MathUtil::kMaxInt32 ) &&
-                       pProvider->tryComputeSHA256( chunkDigestBytes.data(), static_cast<int32>( chunkDigestBytes.size() ), outDigest._byteArray );
+                return listChunkDigest.size() <= static_cast<size_t>( MathUtil::kMaxInt32 ) &&
+                       pProvider->tryComputeSHA256( listChunkDigest.data(), static_cast<int32>( listChunkDigest.size() ), outDigest._arrByte );
             }
 
             /** @brief 게임 팩 @p packRoot 의 모드 지원 설정을 읽습니다. 설정 경로가 없거나 읽지 못하면 이유를 남기고 false 다. */
@@ -215,13 +215,13 @@ namespace sw
                 return storage.loadFromAsset( AssetID{ game::getSubsystem<EngineDefaultAssets>()._packStorage.get() } ) && ModPackBuilder::buildFromFolder( sourceFolder, packPath, settings, storage );
             }
 
-            /** @brief @p paths 를 처음 나온 순서로 훑어 @p inoutPathSet 에 없던 경로만 @p inoutPaths 끝에 더합니다. 집합으로 보므로 목록을 다시 훑지 않는다(경로 수의 제곱을 피한다). */
-            static void appendFirstSeen( const vector<string>& paths, unordered_set<string>& inoutPathSet, vector<string>& inoutPaths )
+            /** @brief @p listPath 를 처음 나온 순서로 훑어 @p inoutUniquePath 에 없던 경로만 @p inoutListPath 끝에 더합니다. 집합으로 보므로 목록을 다시 훑지 않는다(경로 수의 제곱을 피한다). */
+            static void appendFirstSeen( const vector<string>& listPath, unordered_set<string>& inoutUniquePath, vector<string>& inoutListPath )
             {
-                for ( const string& path : paths )
+                for ( const string& path : listPath )
                 {
-                    if ( inoutPathSet.insert( path ).second )
-                        inoutPaths.push_back( path );
+                    if ( inoutUniquePath.insert( path ).second )
+                        inoutListPath.push_back( path );
                 }
             }
         };
@@ -229,12 +229,12 @@ namespace sw
 
     ModSession::ModSession( AssetManager& assets )
         : _assets{ assets }
-        , _mountedPackPaths{}
-        , _builtPackPaths{}
-        , _overridePaths{}
-        , _layerPaths{}
-        , _previousLayerRoots{}
-        , _typePackRoots{}
+        , _listMountedPackPath{}
+        , _listBuiltPackPath{}
+        , _listOverridePath{}
+        , _listLayerPath{}
+        , _listPreviousLayerRoot{}
+        , _listTypePackRoot{}
         , _declaredNames{}
         , _digest{}
         , _bApplied{ 0 }
@@ -273,9 +273,9 @@ namespace sw
             return false;
         ModSessionRequest request;
         request._installFolder = getInstallFolder();
-        request._enabledIDs    = { string( id ) };
-        vector<ModManifest> manifests;
-        if ( loadManifests( request, settings, manifests ) == false ) // id 와 폴더 이름 · 매니페스트 크기 · 형식을 마운트와 같은 길로 본다
+        request._listEnabledID = { string( id ) };
+        vector<ModManifest> listManifest;
+        if ( loadManifests( request, settings, listManifest ) == false ) // id 와 폴더 이름 · 매니페스트 크기 · 형식을 마운트와 같은 길로 본다
             return false;
         const AbsolutePath modFolder    = request._installFolder.join( id );
         const AbsolutePath sourceFolder = modFolder.join( ModPackBuilder::kSourceFolderName );
@@ -304,8 +304,8 @@ namespace sw
     bool ModSession::applyForGame( const ContentPreparationKey& token, string_view packRoot )
     {
         ModSessionRequest request;
-        request._enabledIDs = StringUtil::splitToStrings( gv_modList.get(), ",", StringUtil::kSplitTrimDropEmpty ); // 쉼표 목록을 id 로 가른다(형식 검사는 `loadManifests` 가 한다)
-        if ( request._enabledIDs.empty() )
+        request._listEnabledID = StringUtil::splitToStrings( gv_modList.get(), ",", StringUtil::kSplitTrimDropEmpty ); // 쉼표 목록을 id 로 가른다(형식 검사는 `loadManifests` 가 한다)
+        if ( request._listEnabledID.empty() )
             return true;
         ModSupportSettings settings;
         if ( ModSessionInternal::loadSettings( packRoot, settings ) == false )
@@ -333,7 +333,7 @@ namespace sw
             return false;
         }
         _bApplied = 1;
-        if ( request._enabledIDs.empty() )
+        if ( request._listEnabledID.empty() )
             return true;
         if ( request._role == ModSessionRole::DedicatedServer && request._pAllowList == nullptr )
         {
@@ -341,30 +341,30 @@ namespace sw
             return false;
         }
 
-        vector<ModManifest> manifests;
-        vector<size_t>      orders;
-        if ( loadManifests( request, settings, manifests ) == false || ModResolver::tryResolveOrder( manifests, settings, orders ) == false )
+        vector<ModManifest> listManifest;
+        vector<size_t>      listOrder;
+        if ( loadManifests( request, settings, listManifest ) == false || ModResolver::tryResolveOrder( listManifest, settings, listOrder ) == false )
             return false;
 
         // 팩을 모두 준비 · 검사한 뒤에야 올린다 — 반쯤 올린 구성을 만들지 않는다.
-        vector<AbsolutePath>   packPaths;
-        vector<ModDigestEntry> entries;
+        vector<AbsolutePath>   listPackPath;
+        vector<ModDigestEntry> listEntry;
         // 검사는 마운트 전이라 `AssetIndex::resolve` 가 다른 모드의 GUID 를 보지 못한다. 두 모드가 같은 GUID 를 차지하면 색인을 다시 지을 때 뒤 팩이 말없이 이긴다.
-        unordered_set<string> claimedGUIDSet;
-        for ( const size_t manifestIndex : orders )
+        unordered_set<string> uniqueClaimedGUID;
+        for ( const size_t manifestIndex : listOrder )
         {
-            const ModManifest& manifest = manifests[manifestIndex];
+            const ModManifest& manifest = listManifest[manifestIndex];
             AbsolutePath       packPath;
             ModDigestEntry     entry;
-            vector<string>     claimedGUIDs;
-            if ( preparePack( request, manifest, settings, packPath ) == false || validatePack( packPath, manifest, settings, entry._contentHash, claimedGUIDs ) == false )
+            vector<string>     listClaimedGUID;
+            if ( preparePack( request, manifest, settings, packPath ) == false || validatePack( packPath, manifest, settings, entry._contentHash, listClaimedGUID ) == false )
             {
                 release();
                 return false;
             }
-            for ( const string& guid : claimedGUIDs )
+            for ( const string& guid : listClaimedGUID )
             {
-                if ( claimedGUIDSet.insert( guid ).second == false )
+                if ( uniqueClaimedGUID.insert( guid ).second == false )
                 {
                     SW_LOG_ERROR_ID( "ModSession.GUIDClaimedTwice", "Mod '%#' claims asset GUID '%#', which another enabled mod already claims", manifest._id, guid );
                     release();
@@ -373,10 +373,10 @@ namespace sw
             }
             entry._id      = manifest._id;
             entry._version = manifest._version;
-            entries.push_back( std::move( entry ) );
-            packPaths.push_back( std::move( packPath ) );
+            listEntry.push_back( std::move( entry ) );
+            listPackPath.push_back( std::move( packPath ) );
         }
-        const ModSetDigest digest = ModSetDigest::make( std::move( entries ) );
+        const ModSetDigest digest = ModSetDigest::make( std::move( listEntry ) );
         if ( request._pAllowList != nullptr && request._pAllowList->validateDigest( digest ) == false )
         {
             release();
@@ -385,23 +385,23 @@ namespace sw
 
         PackManager& packs        = _assets.getPackManager();
         const int32  basePriority = packs.getTopPriority();
-        for ( size_t orderIndex = 0; orderIndex < packPaths.size(); ++orderIndex )
+        for ( size_t orderIndex = 0; orderIndex < listPackPath.size(); ++orderIndex )
         {
             const int32 priority = basePriority + AssetSearchOrder::kStep * static_cast<int32>( orderIndex + 1 );
-            if ( packs.mountPatchPack( packPaths[orderIndex], priority, {} ) == false )
+            if ( packs.mountPatchPack( listPackPath[orderIndex], priority, {} ) == false )
             {
-                SW_LOG_ERROR_ID( "ModSession.MountFailed", "Mod pack '%#' could not be mounted", packPaths[orderIndex].str() );
+                SW_LOG_ERROR_ID( "ModSession.MountFailed", "Mod pack '%#' could not be mounted", listPackPath[orderIndex].str() );
                 release();
                 return false;
             }
-            _mountedPackPaths.push_back( packPaths[orderIndex] );
+            _listMountedPackPath.push_back( listPackPath[orderIndex] );
         }
         // 모드 팩의 매니페스트도 종류 표에 든다 — 색인을 다시 지을 때 표가 그 팩까지 다시 짓는다.
         IAssetTypeSource& types = game::getSubsystem<IAssetTypeSource>();
-        for ( const size_t manifestIndex : orders )
+        for ( const size_t manifestIndex : listOrder )
         {
-            _typePackRoots.push_back( ModManifest::makePackRoot( manifests[manifestIndex]._id ) );
-            types.addPackRoot( _typePackRoots.back() );
+            _listTypePackRoot.push_back( ModManifest::makePackRoot( listManifest[manifestIndex]._id ) );
+            types.addPackRoot( _listTypePackRoot.back() );
         }
         // 모드 팩이 덮은 도메인 색인까지 GUID 참조가 보게 색인을 다시 짓는다 — 못 지으면 모드를 들이지 않는다.
         if ( _assets.rebuildAssetIndex() == false )
@@ -411,31 +411,31 @@ namespace sw
             return false;
         }
         // 모드 팩의 선언 표를 게임 팩과 같은 이름(`*.tags.xml` · `*.flags.xml`)으로 올린다 — 층으로 얹는 표가 모드의 태그 · 플래그를 읽기 전에.
-        for ( const size_t manifestIndex : orders )
+        for ( const size_t manifestIndex : listOrder )
         {
-            if ( DeclarationCatalogSubsystem::declarePack( ModManifest::makePackRoot( manifests[manifestIndex]._id ), _declaredNames ) == false )
+            if ( DeclarationCatalogSubsystem::declarePack( ModManifest::makePackRoot( listManifest[manifestIndex]._id ), _declaredNames ) == false )
             {
                 release();
                 return false;
             }
         }
-        vector<string> layerRoots = game::getSubsystem<AssetComposition>().getLayers();
+        vector<string> listLayerRoot = game::getSubsystem<AssetComposition>().getLayers();
         // 경로마다 모은 목록을 훑지 않는다(켠 모드들의 덮어쓰기 · 층 수의 제곱). 목록은 처음 나온 순서다.
-        unordered_set<string> overridePathSet;
-        unordered_set<string> layerPathSet;
-        for ( const size_t manifestIndex : orders )
+        unordered_set<string> uniqueOverridePath;
+        unordered_set<string> uniqueLayerPath;
+        for ( const size_t manifestIndex : listOrder )
         {
-            const ModManifest& manifest = manifests[manifestIndex];
-            ModSessionInternal::appendFirstSeen( manifest._overrides, overridePathSet, _overridePaths );
-            ModSessionInternal::appendFirstSeen( manifest._layers, layerPathSet, _layerPaths );
-            if ( manifest._layers.empty() == false )
-                layerRoots.push_back( ModManifest::makeLayerRoot( manifest._id ) );
+            const ModManifest& manifest = listManifest[manifestIndex];
+            ModSessionInternal::appendFirstSeen( manifest._listOverride, uniqueOverridePath, _listOverridePath );
+            ModSessionInternal::appendFirstSeen( manifest._listLayer, uniqueLayerPath, _listLayerPath );
+            if ( manifest._listLayer.empty() == false )
+                listLayerRoot.push_back( ModManifest::makeLayerRoot( manifest._id ) );
         }
         // 모드 층은 게임 팩의 층 위에 모드 순서대로 얹는다 — 뒤(우선순위가 높은) 모드의 차이가 나중에 얹혀 이긴다.
-        if ( _layerPaths.empty() == false )
+        if ( _listLayerPath.empty() == false )
         {
-            _previousLayerRoots = game::getSubsystem<AssetComposition>().getLayers();
-            if ( game::getSubsystem<AssetComposition>().setLayers( layerRoots ) == false )
+            _listPreviousLayerRoot = game::getSubsystem<AssetComposition>().getLayers();
+            if ( game::getSubsystem<AssetComposition>().setLayers( listLayerRoot ) == false )
             {
                 release();
                 return false;
@@ -444,11 +444,11 @@ namespace sw
         }
 
         // 덮어쓰거나 층을 얹은 에셋을 이미 쥔 캐시는 다시 읽힌다. 제자리로 다시 읽지 못하는 캐시가 쥐었으면 옛 내용을 계속 내주므로 거절한다(모드를 더 일찍 적용해야 한다).
-        vector<string> staleList;
-        (void)_assets.reloadChangedPaths( makeChangedPaths(), staleList ); // 다시 읽은 수는 쓰지 않는다 — 못 읽은 것은 staleList 이 말한다
-        if ( staleList.empty() == false )
+        vector<string> listStale;
+        (void)_assets.reloadChangedPaths( makeChangedPaths(), listStale ); // 다시 읽은 수는 쓰지 않는다 — 못 읽은 것은 listStale 이 말한다
+        if ( listStale.empty() == false )
         {
-            for ( const string& path : staleList )
+            for ( const string& path : listStale )
             {
                 SW_LOG_ERROR_ID( "ModSession.OverrideAlreadyLoaded", "Mod override '%#' was already loaded by a cache that cannot reload it in place - apply mods before that resource loads",
                                  path );
@@ -458,80 +458,80 @@ namespace sw
         }
 
         _digest = digest;
-        SW_LOG_INFO_ID( "ModSession.Applied", "Mods applied: %# [%#] config %#", _digest._entries.size(), _digest.toText(), _digest._configHash );
+        SW_LOG_INFO_ID( "ModSession.Applied", "Mods applied: %# [%#] config %#", _digest._listEntry.size(), _digest.toText(), _digest._configHash );
         return true;
     }
 
     vector<string> ModSession::makeChangedPaths() const
     {
-        vector<string>        paths;
-        unordered_set<string> pathSet;
-        ModSessionInternal::appendFirstSeen( _overridePaths, pathSet, paths );
-        ModSessionInternal::appendFirstSeen( _layerPaths, pathSet, paths );
-        return paths;
+        vector<string>        listPath;
+        unordered_set<string> uniquePath;
+        ModSessionInternal::appendFirstSeen( _listOverridePath, uniquePath, listPath );
+        ModSessionInternal::appendFirstSeen( _listLayerPath, uniquePath, listPath );
+        return listPath;
     }
 
     void ModSession::release()
     {
         DeclarationCatalogSubsystem::removeNames( _declaredNames );
         // 층을 먼저 되돌린다 — 팩을 내린 뒤의 다시 읽기가 사라진 층 뿌리를 보지 않게.
-        if ( _bLayersSet != 0 && game::getSubsystem<AssetComposition>().setLayers( _previousLayerRoots ) == false )
+        if ( _bLayersSet != 0 && game::getSubsystem<AssetComposition>().setLayers( _listPreviousLayerRoot ) == false )
             SW_LOG_ERROR_ID( "ModSession.LayersNotRestored", "The asset layers before the mods could not be restored - the next session may still see mod layers" );
         _bLayersSet = 0;
-        _previousLayerRoots.clear();
+        _listPreviousLayerRoot.clear();
         PackManager& packs = _assets.getPackManager();
-        for ( auto it = _mountedPackPaths.rbegin(); it != _mountedPackPaths.rend(); ++it )
+        for ( auto it = _listMountedPackPath.rbegin(); it != _listMountedPackPath.rend(); ++it )
         {
             if ( packs.unmountPack( *it ) == false )
                 SW_LOG_ERROR_ID( "ModSession.UnmountFailed", "Mod pack '%#' was not mounted when the session released it", it->str() );
         }
-        const bool bHadMounts = _mountedPackPaths.empty() == false;
-        _mountedPackPaths.clear();
+        const bool bHadMounts = _listMountedPackPath.empty() == false;
+        _listMountedPackPath.clear();
         // 모드 팩 매니페스트를 종류 표에서 뺀다 — 아래 색인 다시 짓기가 표를 다시 짓게 한다.
         if ( IAssetTypeSource* const pTypes = game::findSubsystem<IAssetTypeSource>() )
         {
-            for ( const string& packRoot : _typePackRoots )
+            for ( const string& packRoot : _listTypePackRoot )
             {
                 pTypes->removePackRoot( packRoot );
             }
-            if ( bHadMounts == false && _typePackRoots.empty() == false )
+            if ( bHadMounts == false && _listTypePackRoot.empty() == false )
                 pTypes->invalidate(); // 색인을 다시 짓지 않는 길이다
         }
-        _typePackRoots.clear();
+        _listTypePackRoot.clear();
         // 모드 팩이 덮었던 색인 줄을 걷는다 — 다음 세션의 GUID 참조가 내린 팩의 경로로 풀리지 않게.
         if ( bHadMounts && _assets.rebuildAssetIndex() == false )
             SW_LOG_ERROR_ID( "ModSession.AssetIndexNotRestored", "The asset index could not be rebuilt after the mod packs were unmounted - GUID references may resolve to unmounted mod paths" );
         if ( bHadMounts )
         {
             // 덮어썼던 에셋을 쥔 캐시는 기본 내용으로 다시 읽힌다 — 다음 세션이 모드 내용을 보지 않게.
-            vector<string> staleList;
-            (void)_assets.reloadChangedPaths( makeChangedPaths(), staleList ); // 다시 읽은 수는 쓰지 않는다 — 못 읽은 것은 staleList 이 말한다
-            for ( const string& path : staleList )
+            vector<string> listStale;
+            (void)_assets.reloadChangedPaths( makeChangedPaths(), listStale ); // 다시 읽은 수는 쓰지 않는다 — 못 읽은 것은 listStale 이 말한다
+            for ( const string& path : listStale )
             {
                 SW_LOG_ERROR_ID( "ModSession.OverrideStillHeld", "Mod override '%#' is still held by a cache that cannot reload it - the next session would see the mod's content", path );
             }
         }
-        _overridePaths.clear();
-        _layerPaths.clear();
-        vector<uint8> builtRemovedList;
-        (void)engine::PathRemovalUtil::removePaths( _builtPackPaths, engine::PathRemovalType::File, builtRemovedList );
-        for ( size_t index = 0; index < _builtPackPaths.size(); ++index )
+        _listOverridePath.clear();
+        _listLayerPath.clear();
+        vector<uint8> listBuiltRemoved;
+        (void)engine::PathRemovalUtil::removePaths( _listBuiltPackPath, engine::PathRemovalType::File, listBuiltRemoved );
+        for ( size_t index = 0; index < _listBuiltPackPath.size(); ++index )
         {
-            if ( builtRemovedList[index] == SW_FALSE )
-                SW_LOG_WARNING_ID( "ModSession.BuiltPackKept", "The mod pack built for this session could not be removed: %#", _builtPackPaths[index].str() );
+            if ( listBuiltRemoved[index] == SW_FALSE )
+                SW_LOG_WARNING_ID( "ModSession.BuiltPackKept", "The mod pack built for this session could not be removed: %#", _listBuiltPackPath[index].str() );
         }
-        _builtPackPaths.clear();
+        _listBuiltPackPath.clear();
         _digest = ModSetDigest{};
     }
 
-    bool ModSession::loadManifests( const ModSessionRequest& request, const ModSupportSettings& settings, vector<ModManifest>& outManifests )
+    bool ModSession::loadManifests( const ModSessionRequest& request, const ModSupportSettings& settings, vector<ModManifest>& outListManifest )
     {
-        if ( request._enabledIDs.size() > settings._maxModCount )
+        if ( request._listEnabledID.size() > settings._maxModCount )
         {
-            SW_LOG_ERROR_ID( "ModSession.TooManyMods", "%# mods are requested, but the game allows at most %#", request._enabledIDs.size(), settings._maxModCount );
+            SW_LOG_ERROR_ID( "ModSession.TooManyMods", "%# mods are requested, but the game allows at most %#", request._listEnabledID.size(), settings._maxModCount );
             return false;
         }
-        for ( const string& id : request._enabledIDs )
+        for ( const string& id : request._listEnabledID )
         {
             // id 가 형식을 지켜야 경로를 만든다 — `..` · 구분자 · 드라이브가 든 id 는 설치 폴더 밖을 가리킬 수 있다.
             if ( ModManifest::isValidID( id ) == false )
@@ -565,7 +565,7 @@ namespace sw
                 SW_LOG_ERROR_ID( "ModSession.IDMismatch", "Mod folder '%#' holds a manifest for '%#' - the folder name is the mod id", id, manifest._id );
                 return false;
             }
-            outManifests.push_back( std::move( manifest ) );
+            outListManifest.push_back( std::move( manifest ) );
         }
         return true;
     }
@@ -610,12 +610,12 @@ namespace sw
             (void)FileUtil::tryRemoveFile( builtPath );
             return false;
         }
-        _builtPackPaths.push_back( builtPath );
+        _listBuiltPackPath.push_back( builtPath );
         outPackPath = builtPath;
         return true;
     }
 
-    bool ModSession::validatePack( const AbsolutePath& packPath, const ModManifest& manifest, const ModSupportSettings& settings, PackDigest& outContentHash, vector<string>& outClaimedGUIDs )
+    bool ModSession::validatePack( const AbsolutePath& packPath, const ModManifest& manifest, const ModSupportSettings& settings, PackDigest& outContentHash, vector<string>& outListClaimedGUID )
     {
         FileStat packStat{};
         if ( FileUtil::tryGetFileStat( packPath, packStat ) == false || packStat._sizeBytes > settings._maxPackBytes )
@@ -645,32 +645,32 @@ namespace sw
             SW_LOG_ERROR_ID( "ModSession.TooManyEntries", "Mod pack '%#' holds %# files, more than %#", packPath.str(), reader.getFileCount(), settings._maxEntryCount );
             return false;
         }
-        vector<string> entryPaths;
-        reader.collectAllEntryPaths( entryPaths );
+        vector<string> listEntryPath;
+        reader.collectAllEntryPaths( listEntryPath );
         const string packRoot  = ModManifest::makePackRoot( manifest._id );
         const string layerRoot = ModManifest::makeLayerRoot( manifest._id );
         // 팩 파일마다 밝힌 덮어쓰기 목록을, 밝힌 덮어쓰기 · 층마다 팩 파일 목록을 훑지 않는다(팩 파일 수 × 밝힌 수).
-        unordered_set<string> entryPathSet;
-        for ( const string& entryPath : entryPaths )
+        unordered_set<string> uniqueEntryPath;
+        for ( const string& entryPath : listEntryPath )
         {
-            entryPathSet.insert( entryPath );
+            uniqueEntryPath.insert( entryPath );
         }
-        unordered_set<string> overrideSet;
-        for ( const string& overridePath : manifest._overrides )
+        unordered_set<string> uniqueOverride;
+        for ( const string& overridePath : manifest._listOverride )
         {
-            overrideSet.insert( overridePath );
+            uniqueOverride.insert( overridePath );
         }
-        unordered_set<string> layerSet;
-        for ( const string& layerPath : manifest._layers )
+        unordered_set<string> uniqueLayer;
+        for ( const string& layerPath : manifest._listLayer )
         {
-            layerSet.insert( layerPath );
+            uniqueLayer.insert( layerPath );
         }
         uint64 unpackedBytes = 0; // 항목마다 상한 아래라 항목 수 상한(uint32) 안에서 합이 넘치지 않는다
-        for ( const string& entryPath : entryPaths )
+        for ( const string& entryPath : listEntryPath )
         {
             // 층 폴더의 파일은 엔진 층이 기본 에셋에 얹으므로 밝힌 층만 둔다(정책을 지나지 않은 차이를 막는다).
             const string_view layerPath = AssetPaths::findUnderDomain( entryPath, layerRoot );
-            if ( layerPath.empty() == false && ContainerUtil::contains( layerSet, string( layerPath ) ) == false )
+            if ( layerPath.empty() == false && ContainerUtil::contains( uniqueLayer, string( layerPath ) ) == false )
             {
                 SW_LOG_ERROR_ID( "ModSession.UndeclaredLayer", "Mod pack '%#': '%#' is in the layer folder but '%#' is not a declared <Layer>", packPath.str(), entryPath, layerPath );
                 return false;
@@ -693,7 +693,7 @@ namespace sw
                 return false;
             }
             const bool bIndexFile = entryPath == AssetPackIndex::kFileName || entryPath == MaterialTagIndex::kFileName; // 색인 둘은 훑기 뒤에 따로 본다
-            const bool bDeclared  = AssetPaths::isUnderDomain( entryPath, packRoot ) || ContainerUtil::contains( overrideSet, entryPath );
+            const bool bDeclared  = AssetPaths::isUnderDomain( entryPath, packRoot ) || ContainerUtil::contains( uniqueOverride, entryPath );
             if ( bIndexFile == false && bDeclared == false )
             {
                 SW_LOG_ERROR_ID( "ModSession.UndeclaredEntry", "Mod pack '%#': '%#' is neither under '%#/' nor a declared <Override>", packPath.str(), entryPath, packRoot );
@@ -711,19 +711,19 @@ namespace sw
         if ( reader.hasFile( AssetPackIndex::kFileName ) )
         {
             identity = ModSessionInternal::readPackIndex<AssetPackIndex>( reader, AssetPackIndex::kFileName, packPath.str() );
-            if ( identity.has_value() == false || ModSessionInternal::isModIndexOwnContent( *identity, packPath.str(), packRoot, entryPathSet, outClaimedGUIDs ) == false )
+            if ( identity.has_value() == false || ModSessionInternal::isModIndexOwnContent( *identity, packPath.str(), packRoot, uniqueEntryPath, outListClaimedGUID ) == false )
                 return false;
         }
         if ( reader.hasFile( MaterialTagIndex::kFileName ) )
         {
             const optional<MaterialTagIndex> materialIndex = ModSessionInternal::readPackIndex<MaterialTagIndex>( reader, MaterialTagIndex::kFileName, packPath.str() );
             if ( materialIndex.has_value() == false ||
-                 ModSessionInternal::isModMaterialIndexOwnContent( *materialIndex, identity, packPath.str(), packRoot, entryPathSet, overrideSet ) == false )
+                 ModSessionInternal::isModMaterialIndexOwnContent( *materialIndex, identity, packPath.str(), packRoot, uniqueEntryPath, uniqueOverride ) == false )
                 return false;
         }
-        for ( const string& overridePath : manifest._overrides )
+        for ( const string& overridePath : manifest._listOverride )
         {
-            if ( ContainerUtil::contains( entryPathSet, overridePath ) == false )
+            if ( ContainerUtil::contains( uniqueEntryPath, overridePath ) == false )
             {
                 SW_LOG_ERROR_ID( "ModSession.OverrideNotInPack", "Mod '%#' declares override '%#' but its pack does not hold it", manifest._id, overridePath );
                 return false;
@@ -735,10 +735,10 @@ namespace sw
                 return false;
             }
         }
-        for ( const string& layerPath : manifest._layers )
+        for ( const string& layerPath : manifest._listLayer )
         {
             const string layerEntry = AssetLayers::makeLayerAssetID( layerRoot, layerPath );
-            if ( ContainerUtil::contains( entryPathSet, layerEntry ) == false )
+            if ( ContainerUtil::contains( uniqueEntryPath, layerEntry ) == false )
             {
                 SW_LOG_ERROR_ID( "ModSession.LayerNotInPack", "Mod '%#' declares layer '%#' but its pack does not hold '%#'", manifest._id, layerPath, layerEntry );
                 return false;

@@ -67,9 +67,9 @@ namespace sw
                 writer.setRemainingLineLimit( GameplayDebugTarget::kMaxLines );
                 if ( pWorld != nullptr )
                 {
-                    vector<GameFlagEntry> flags;
-                    pWorld->getFlags().fillEntries( flags );
-                    for ( const GameFlagEntry& flag : flags )
+                    vector<GameFlagEntry> listFlag;
+                    pWorld->getFlags().fillEntries( listFlag );
+                    for ( const GameFlagEntry& flag : listFlag )
                     {
                         fixed_string<constant::buffer::kMax256> label;
                         formatTruncated( label, "flag %#", flag._name.c_str() );

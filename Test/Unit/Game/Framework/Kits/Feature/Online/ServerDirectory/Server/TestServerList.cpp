@@ -49,7 +49,7 @@ namespace
                 (void)host.respondError( context._token, OnlineError::kInvalidRequest );
                 return;
             }
-            _heldList.push_back( HeldRequest{ context._token, std::move( request._type ) } );
+            _listHeld.push_back( HeldRequest{ context._token, std::move( request._type ) } );
             if ( _bHoldAnswers == false )
                 answerHeld( host );
         }
@@ -89,7 +89,7 @@ namespace
 
         void answerHeld( OnlineServiceHost& host )
         {
-            for ( const HeldRequest& held : _heldList )
+            for ( const HeldRequest& held : _listHeld )
             {
                 if ( held._type != kKnownType )
                 {
@@ -97,14 +97,14 @@ namespace
                     continue;
                 }
                 ServerListReply reply;
-                reply._entries = makeKnownList();
+                reply._listEntry = makeKnownList();
                 (void)host.respondMessage<ServerDirectoryProtocol::MessageTypes>( held._token, reply );
             }
-            _heldList.clear();
+            _listHeld.clear();
         }
 
     private:
-        vector<HeldRequest> _heldList{};
+        vector<HeldRequest> _listHeld{};
     };
 
     /**
@@ -202,11 +202,11 @@ SW_TEST_CASE( ServerListTest, AnsweredListIsLoaded )
     SW_EXPECT_TRUE( fixture._model.getState() == AsyncLoadState::Ready );
     SW_EXPECT_EQUAL( OnlineError::kOk, fixture._model.getErrorCode() );
     SW_EXPECT_EQUAL( uint64{ 2 }, fixture._model.getRevision() );
-    const vector<ServerListEntry> expectedList = FakeServerDirectoryLogic::makeKnownList();
-    SW_REQUIRE_EQUAL( expectedList.size(), fixture._model.getEntries().size() );
-    for ( size_t index = 0; index < expectedList.size(); ++index )
+    const vector<ServerListEntry> listExpected = FakeServerDirectoryLogic::makeKnownList();
+    SW_REQUIRE_EQUAL( listExpected.size(), fixture._model.getEntries().size() );
+    for ( size_t index = 0; index < listExpected.size(); ++index )
     {
-        SW_EXPECT_TRUE( isSameEntry( expectedList[index], fixture._model.getEntries()[index] ) );
+        SW_EXPECT_TRUE( isSameEntry( listExpected[index], fixture._model.getEntries()[index] ) );
     }
 }
 

@@ -11,12 +11,12 @@ namespace sw
     SkirmishLockstepSession::SkirmishLockstepSession()
         : _session{}
         , _link{}
-        , _localCommands{}
-        , _pendingInputs{}
-        , _tickInputs{}
-        , _decodedList{}
+        , _listLocalCommand{}
+        , _listPendingInput{}
+        , _listTickInput{}
+        , _listDecoded{}
         , _accumulator{ 0.0f }
-        , _appliedCounts{ 0, 0 }
+        , _arrAppliedCount{ 0, 0 }
         , _bPendingInput{ SW_FALSE }
         , _bReportedDesync{ SW_FALSE }
         , _reserved{ 0 }
@@ -51,13 +51,13 @@ namespace sw
     void SkirmishLockstepSession::close()
     {
         _link.close();
-        _accumulator      = 0.0f;
-        _appliedCounts[0] = 0;
-        _appliedCounts[1] = 0;
-        _bPendingInput    = SW_FALSE;
-        _bReportedDesync  = SW_FALSE;
-        _localCommands.clear();
-        _pendingInputs.clear();
+        _accumulator        = 0.0f;
+        _arrAppliedCount[0] = 0;
+        _arrAppliedCount[1] = 0;
+        _bPendingInput      = SW_FALSE;
+        _bReportedDesync    = SW_FALSE;
+        _listLocalCommand.clear();
+        _listPendingInput.clear();
     }
 
     bool SkirmishLockstepSession::releaseLostSession()
@@ -70,33 +70,33 @@ namespace sw
     {
         if ( isActive() == false )
             return false;
-        _localCommands.push_back( std::move( command ) );
+        _listLocalCommand.push_back( std::move( command ) );
         return true;
     }
 
     int32 SkirmishLockstepSession::getAppliedCommandCount( int32 player ) const
     {
-        return 0 <= player && player < kPlayerCount ? _appliedCounts[player] : 0;
+        return 0 <= player && player < kPlayerCount ? _arrAppliedCount[player] : 0;
     }
 
     void SkirmishLockstepSession::takeStepInput()
     {
         // 상대를 기다리는 동안 명령이 쌓여 입력 상한을 넘으면 `submitLocalInput` 이 늘 거절해 판이 멈춘다 — 들어가는 만큼만 싣고 나머지는 다음 걸음이 싣는다.
         // 명령 하나는 상한 안에 든다(`RTSCommand::kMaxUnitCount`).
-        vector<RTSCommand> steps = _localCommands;
+        vector<RTSCommand> listStep = _listLocalCommand;
         for ( ;; )
         {
-            if ( RTSCommand::writeList( steps, _pendingInputs ) == false )
+            if ( RTSCommand::writeList( listStep, _listPendingInput ) == false )
             {
-                _pendingInputs.clear(); // 못 쓴 명령은 버리고 빈 입력(명령 없음)을 낸다 — 상대가 거절할 바이트는 보내지 않는다(까닭은 쓰기가 남겼다)
-                _localCommands.clear();
+                _listPendingInput.clear(); // 못 쓴 명령은 버리고 빈 입력(명령 없음)을 낸다 — 상대가 거절할 바이트는 보내지 않는다(까닭은 쓰기가 남겼다)
+                _listLocalCommand.clear();
                 return;
             }
-            if ( steps.size() <= 1 || _pendingInputs.size() <= static_cast<size_t>( NetLockstepMessage::kMaxInputBytes ) )
+            if ( listStep.size() <= 1 || _listPendingInput.size() <= static_cast<size_t>( NetLockstepMessage::kMaxInputBytes ) )
                 break;
-            steps.pop_back();
+            listStep.pop_back();
         }
-        _localCommands.erase( _localCommands.begin(), _localCommands.begin() + static_cast<ptrdiff_t>( steps.size() ) );
+        _listLocalCommand.erase( _listLocalCommand.begin(), _listLocalCommand.begin() + static_cast<ptrdiff_t>( listStep.size() ) );
     }
 
     int32 SkirmishLockstepSession::advance( float32 deltaTime, float32 step, SkirmishMatch& match )
@@ -112,26 +112,26 @@ namespace sw
                 takeStepInput();
                 _bPendingInput = SW_TRUE;
             }
-            if ( _session.submitLocalInput( _pendingInputs ) == false )
+            if ( _session.submitLocalInput( _listPendingInput ) == false )
                 break; // 앞선 틱이 다 찼다(상대가 늦다) - 같은 입력을 다음 프레임에 다시 낸다
             _bPendingInput = SW_FALSE;
             _accumulator -= step;
         }
         int32 advancedCount = 0;
-        while ( _session.tryAdvance( _tickInputs ) )
+        while ( _session.tryAdvance( _listTickInput ) )
         {
             const uint32 tick = _session.getCurrentTick() - 1;
-            for ( int32 player = 0; player < static_cast<int32>( _tickInputs.size() ); ++player )
+            for ( int32 player = 0; player < static_cast<int32>( _listTickInput.size() ); ++player )
             {
-                if ( RTSCommand::readList( _tickInputs[static_cast<size_t>( player )], _decodedList ) == false )
+                if ( RTSCommand::readList( _listTickInput[static_cast<size_t>( player )], _listDecoded ) == false )
                 {
                     // 같은 바이트가 모두에게 갔으므로 모두 같은 자리에서 버린다 - 판은 어긋나지 않는다.
                     SW_LOG_WARNING_ID( "SkirmishLockstep.InputUnreadable", "[Skirmish] lockstep input of player %# at tick %# is unreadable - dropped", player, tick );
                     continue;
                 }
-                for ( const RTSCommand& command : _decodedList )
+                for ( const RTSCommand& command : _listDecoded )
                 {
-                    _appliedCounts[player] += match.applyCommand( player, command ) > 0 ? 1 : 0;
+                    _arrAppliedCount[player] += match.applyCommand( player, command ) > 0 ? 1 : 0;
                 }
             }
             match.update( StepSeconds{ step }, 1.0f ); // 락스텝 한 걸음

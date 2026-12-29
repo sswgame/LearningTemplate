@@ -100,13 +100,13 @@ namespace sw
 
         static const Row& getRow( InteractionInputMode mode )
         {
-            static constexpr EnumArray<InteractionInputMode, Row> kRows = EnumArray<InteractionInputMode, Row>::makeKeyed( {
+            static constexpr EnumArray<InteractionInputMode, Row> kArrRow = EnumArray<InteractionInputMode, Row>::makeKeyed( {
                 {   InteractionInputMode::Press,          { &ModeOps::beginPress, &ModeOps::updatePress, &ModeOps::getPressProgress }},
                 {    InteractionInputMode::Hold,             { &ModeOps::beginHold, &ModeOps::updateHold, &ModeOps::getHoldProgress }},
                 {    InteractionInputMode::Mash,             { &ModeOps::beginMash, &ModeOps::updateMash, &ModeOps::getMashProgress }},
                 {InteractionInputMode::Reaction, { &ModeOps::beginReaction, &ModeOps::updateReaction, &ModeOps::getReactionProgress }},
             } );
-            return kRows[mode];
+            return kArrRow[mode];
         }
     };
 
@@ -125,7 +125,7 @@ namespace sw
 
     bool InteractionSession::begin( shared_ptr<const InteractionDef> pDef, uint32 participantID )
     {
-        if ( pDef == nullptr || pDef->_steps.empty() )
+        if ( pDef == nullptr || pDef->_listStep.empty() )
             return false;
         _pDef          = std::move( pDef );
         _participantID = participantID;
@@ -148,7 +148,7 @@ namespace sw
 
     void InteractionSession::beginStep()
     {
-        const InteractionStepDef& step = _pDef->_steps[static_cast<size_t>( _stepIndex )];
+        const InteractionStepDef& step = _pDef->_listStep[static_cast<size_t>( _stepIndex )];
         _mashProgress                  = 0.0f;
         ModeOps::getRow( step._mode )._begin( *this, step );
     }
@@ -170,7 +170,7 @@ namespace sw
     {
         if ( _state != InteractionSessionState::Active )
             return;
-        const InteractionStepDef& step = _pDef->_steps[static_cast<size_t>( _stepIndex )];
+        const InteractionStepDef& step = _pDef->_listStep[static_cast<size_t>( _stepIndex )];
         ModeOps::getRow( step._mode )._update( *this, step, frameTime, bHeld, bPressed );
     }
 
@@ -200,12 +200,12 @@ namespace sw
     {
         if ( _state != InteractionSessionState::Active || _pDef == nullptr )
             return nullptr;
-        return &_pDef->_steps[static_cast<size_t>( _stepIndex )];
+        return &_pDef->_listStep[static_cast<size_t>( _stepIndex )];
     }
 
-    void InteractionSession::pollEvents( vector<InteractionSessionEvent>& outEvents )
+    void InteractionSession::pollEvents( vector<InteractionSessionEvent>& outListEvent )
     {
-        _eventBuffer.takeAll( outEvents );
+        _eventBuffer.takeAll( outListEvent );
     }
 
     void InteractionSession::serializeState( StateIO& io, shared_ptr<const InteractionDef> def )
@@ -217,23 +217,23 @@ namespace sw
         io.value( _mashProgress );
         io.reflected( _reaction );
         // 꺼내지 않은 이벤트(틱 뒤 취소가 넣은 Cancelled 같은 것)는 다음 틱이 처리한다. 빠뜨리면 복원 뒤 그 처리가 사라진다.
-        vector<InteractionSessionEvent> events;
+        vector<InteractionSessionEvent> listEvent;
         if ( io.isWriting() )
-            events = _eventBuffer.getPending();
-        io.list( events, 1u, [&io]( InteractionSessionEvent& event )
+            listEvent = _eventBuffer.getPending();
+        io.list( listEvent, 1u, [&io]( InteractionSessionEvent& event )
         { io.enumValue( event ); } );
         if ( io.isReading() )
         {
             _pDef = std::move( def );
             _eventBuffer.clear();
-            for ( const InteractionSessionEvent event : events )
+            for ( const InteractionSessionEvent event : listEvent )
             {
                 _eventBuffer.push( event );
             }
             const bool bStepFits = _pDef != nullptr && 0 <= _stepIndex && _stepIndex < getStepCount();
             io.validate( _state != InteractionSessionState::Active || bStepFits );
             // 꺼내지 않은 완료 · 취소 이벤트는 다음 틱이 정의의 효과를 건다. 끝나고 이벤트도 비운 세션만 정의 없이 받는다.
-            io.validate( events.empty() || _pDef != nullptr );
+            io.validate( listEvent.empty() || _pDef != nullptr );
         }
         // 누르고 있기 진행은 그 단계에서만 쓴다. 규칙은 단계가 정하므로 읽기 전에 단계 시작과 같은 규칙으로 초기화한다.
         const InteractionStepDef* pStep = io.isOk() ? getStep() : nullptr;

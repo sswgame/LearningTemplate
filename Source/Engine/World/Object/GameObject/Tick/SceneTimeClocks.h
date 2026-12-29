@@ -91,7 +91,7 @@ namespace sw
         /** @brief 지금까지 돈 추가 걸음 수입니다. 걸음마다 오르는 번호에서 (이 값 - 그 시계의 `getExtraStepCount`)를 빼면 그 시계에 끊김 없는 번호입니다. */
         uint64 getExtraStepTotal() const { return _extraStepTotal; }
         /** @brief 지금 걸음의 시계별 시간입니다. 번호가 곧 자리입니다. 다음 `beginStep` 까지 유효합니다(`addClock` 은 건드리지 않는다). */
-        span<const TickFrameTime> getFrameTimes() const { return span<const TickFrameTime>{ _frameTimes.data(), _frameTimes.size() }; }
+        span<const TickFrameTime> getFrameTimes() const { return span<const TickFrameTime>{ _listFrameTime.data(), _listFrameTime.size() }; }
         /** @brief 지금 걸음에 그 시계로 흐른 시간입니다(0 이상). */
         GameSeconds getDelta( uint16 clock ) const;
         /** @brief 지금 걸음에 그 시계가 되감을 시간입니다(실효 배속이 음수일 때만 0 보다 크다). */
@@ -102,7 +102,7 @@ namespace sw
          */
         float32 getRelativeScale( uint16 clock ) const;
         /** @brief 이번 프레임에 세계 시계보다 빠르게 흐르는(`getRelativeScale` 이 1 초과) 시계를 번호순으로 채웁니다(비우고 채운다). */
-        void collectFasterClocks( vector<uint16>& outClocks ) const;
+        void collectFasterClocks( vector<uint16>& outListClock ) const;
 
     private:
         struct Clock
@@ -119,17 +119,17 @@ namespace sw
             uint8       _bUsed{ SW_FALSE };
         };
 
-        bool isUsed( uint16 clock ) const { return clock < _clocks.size() && _clocks[clock]._bUsed != SW_FALSE; }
+        bool isUsed( uint16 clock ) const { return clock < _listClock.size() && _listClock[clock]._bUsed != SW_FALSE; }
         /** @brief 시계 자리 수입니다(지운 자리 포함). 번호가 `uint16` 이라 같은 폭으로 돈다(`addClock` 이 `kInheritClock` 아래로 지킨다). */
-        uint16 getClockCount() const { return static_cast<uint16>( _clocks.size() ); }
+        uint16 getClockCount() const { return static_cast<uint16>( _listClock.size() ); }
         /** @brief 정지 요청의 구독이 풀렸습니다(@p token 은 세대와 시계 번호). */
         void releasePauseRequest( uint64 token );
         /** @brief 이번 프레임의 시계별 배속 · 걸음 수를 정합니다. @p bSplit 이 아니면 모두 한 걸음입니다. */
         void prepareSteps( GameSeconds hostDeltaTime, bool bSplit );
 
     private:
-        vector<Clock>         _clocks;
-        vector<TickFrameTime> _frameTimes;
+        vector<Clock>         _listClock;
+        vector<TickFrameTime> _listFrameTime;
         SubscriptionList<>    _pauseSubscriptions;
         GameSeconds           _hostDelta;      ///< 이번 프레임의 게임 시간
         uint64                _extraStepTotal; ///< 지금까지 돈 추가 걸음 수

@@ -48,9 +48,9 @@ namespace sw
 
     PositionWelder::PositionWelder( float32 tolerance )
         : _tolerance{ tolerance }
-        , _points{}
-        , _nextInCells{}
-        , _cellToChain{}
+        , _listPoint{}
+        , _listNextInCell{}
+        , _mapCellToChain{}
     {
         SW_ASSERT( tolerance > 0.0f );
     }
@@ -72,42 +72,42 @@ namespace sw
             {
                 for ( int64 probeX = lowerX; probeX <= lowerX + 1; ++probeX )
                 {
-                    const auto found = _cellToChain.find( Internal::makeCellKey( probeX, probeY, probeZ ) );
-                    if ( found == _cellToChain.end() )
+                    const auto found = _mapCellToChain.find( Internal::makeCellKey( probeX, probeY, probeZ ) );
+                    if ( found == _mapCellToChain.end() )
                         continue;
-                    for ( uint32 pointIndex = found->second._first; pointIndex != constant::invalid_index::kUint32; pointIndex = _nextInCells[pointIndex] )
+                    for ( uint32 pointIndex = found->second._first; pointIndex != constant::invalid_index::kUint32; pointIndex = _listNextInCell[pointIndex] )
                     {
-                        if ( float3::getDistanceSquared( _points[pointIndex], position ) <= toleranceSquared )
+                        if ( float3::getDistanceSquared( _listPoint[pointIndex], position ) <= toleranceSquared )
                             return pointIndex;
                     }
                 }
             }
         }
-        const uint32 newIndex = static_cast<uint32>( _points.size() );
-        _points.push_back( position );
-        _nextInCells.push_back( constant::invalid_index::kUint32 );
-        const auto [found, bNewCell] = _cellToChain.try_emplace( Internal::makeCellKey( cellX, cellY, cellZ ), CellChain{ newIndex, newIndex } );
+        const uint32 newIndex = static_cast<uint32>( _listPoint.size() );
+        _listPoint.push_back( position );
+        _listNextInCell.push_back( constant::invalid_index::kUint32 );
+        const auto [found, bNewCell] = _mapCellToChain.try_emplace( Internal::makeCellKey( cellX, cellY, cellZ ), CellChain{ newIndex, newIndex } );
         if ( bNewCell == false )
         {
-            _nextInCells[found->second._last] = newIndex;
-            found->second._last               = newIndex;
+            _listNextInCell[found->second._last] = newIndex;
+            found->second._last                  = newIndex;
         }
         return newIndex;
     }
 
-    void PositionWelder::weldAll( span<const float3> positions, vector<uint32>& outRemaps )
+    void PositionWelder::weldAll( span<const float3> listPosition, vector<uint32>& outListRemap )
     {
-        outRemaps.resize( positions.size() );
-        for ( size_t index = 0; index < positions.size(); ++index )
+        outListRemap.resize( listPosition.size() );
+        for ( size_t index = 0; index < listPosition.size(); ++index )
         {
-            outRemaps[index] = weld( positions[index] );
+            outListRemap[index] = weld( listPosition[index] );
         }
     }
 
     void PositionWelder::clear()
     {
-        _points.clear();
-        _nextInCells.clear();
-        _cellToChain.clear();
+        _listPoint.clear();
+        _listNextInCell.clear();
+        _mapCellToChain.clear();
     }
 } // namespace sw

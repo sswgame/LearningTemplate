@@ -46,9 +46,9 @@ namespace sw
         float32                            _gravityScale{ 1.0f }; ///< 중력(9.81 m/s^2)에 곱하는 값
         float32                            _repulsion{ 0.05f };   ///< 가닥끼리 밀어내는 세기(0..1). 0 이면 끈다
         uint16                             _teleportSerial{ 0 };  ///< 바뀌면 시뮬레이션을 쉬는 모양에서 다시 시작한다
-        uint32                             _capsuleCount{ 0 };    ///< `_capsules` 의 쓰인 수
+        uint32                             _capsuleCount{ 0 };    ///< `_arrCapsule` 의 쓰인 수
         /// @brief 몸 캡슐입니다. 컴포넌트가 아니라 패킷 수집(`StrandHairColliderUtil`)이 주인의 래그돌 바디에서 채운다.
-        StrandHairCapsule _capsules[SW_STRAND_HAIR_CAPSULE_CAPACITY]{};
+        StrandHairCapsule _arrCapsule[SW_STRAND_HAIR_CAPSULE_CAPACITY]{};
     };
 
     /**

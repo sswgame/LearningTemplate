@@ -75,7 +75,7 @@ namespace sw::editor
      * @brief 모델 원본 하나에 적용하는 임포트 규칙입니다. 규칙이 없는 원본은 기본값(옮기지 않음, 애니메이션 모두, ACL)을 씁니다.
      * @details 적용 순서는 `translation` 다음 `recenter` 이다. 스킨드 모델에는 둘 다 쓸 수 없다. 바인드 행렬이 어긋나기 때문이다.
      *          키는 `PROPERTY` 이고(`JSONFields`), 모르는 키나 틀린 값은 설정 오류다. 한 원본에 규칙이 둘 이상 맞으면 임포트 오류다(`excludePatterns` 로 풀어 쓴다).
-     *          한 파일만의 값은 규칙이 아니라 그 에셋의 서술(`.meta` 의 `_importOverrides`)에 같은 키로 적는다 — 우선순위는 규칙 < 서술(`ModelImportConfig::resolveRule`).
+     *          한 파일만의 값은 규칙이 아니라 그 에셋의 서술(`.meta` 의 `_listImportOverride`)에 같은 키로 적는다 — 우선순위는 규칙 < 서술(`ModelImportConfig::resolveRule`).
      */
     REFLECT()
     struct ModelImportRule
@@ -92,12 +92,12 @@ namespace sw::editor
         optional<ModelImportImpostorRule> _impostor{}; ///< 적으면 팔면체 임포스터를 굽는다(스킨 없는 메시만 — 식생의 먼 거리 단계)
         /** @brief 메시 LOD 1 이상(`lods`, 순서대로 단계 — 비율은 단계마다 줄어야 한다). 비면 LOD 0 하나입니다. 스킨 · 모프 · 머티리얼 구간이 없는 메시만 받는다(`Mesh::setLODs`). */
         PROPERTY( Name = "lods" )
-        vector<ModelImportLODRule> _lods{};
+        vector<ModelImportLODRule> _listLOD{};
         /** @brief 모든 노드의 월드 위치에 더하는 이동입니다. glTF 원본 공간이며 축 변환 전입니다. 원본이 배치 오프셋을 포함하고 있을 때 씁니다. */
         PROPERTY( Name = "translation" )
-        float32 _translations[3]{ 0.0f, 0.0f, 0.0f };
+        float32 _arrTranslation[3]{ 0.0f, 0.0f, 0.0f };
         PROPERTY( Name = "clips" )
-        vector<string> _clipNames{}; ///< 가져올 클립 이름(비면 모두 — 원본에 없는 이름은 임포트 오류)
+        vector<string> _listClipName{}; ///< 가져올 클립 이름(비면 모두 — 원본에 없는 이름은 임포트 오류)
         PROPERTY( DefaultName )
         string _animationCodec{ "acl" }; ///< `AnimationCodecRegistry` 에 없으면 설정 오류
         PROPERTY()
@@ -173,17 +173,17 @@ namespace sw::editor
         [[nodiscard]] ModelImportRuleMatch findMatchingRule( string_view relativePath ) const;
 
         /**
-         * @brief `findMatchingRule` 로 고른 규칙에 그 에셋 서술의 임포트 예외 @p overrides 를 마지막 층으로 읽습니다(규칙 파일과 같은 파서 — 같은 키 · 같은 검증).
+         * @brief `findMatchingRule` 로 고른 규칙에 그 에셋 서술의 임포트 예외 @p listOverride 를 마지막 층으로 읽습니다(규칙 파일과 같은 파서 — 같은 키 · 같은 검증).
          * @details 모르는 키 · 틀린 값 · 규칙을 고르는 칸(`name` · `filter`)은 `_error` 다(임포트 오류). 해석한 규칙이 원본 해시에 들어 예외를 고치면 그 에셋만 다시 임포트한다.
          */
-        [[nodiscard]] ModelImportRuleMatch resolveRule( string_view relativePath, const vector<AssetImportOverride>& overrides ) const;
+        [[nodiscard]] ModelImportRuleMatch resolveRule( string_view relativePath, const vector<AssetImportOverride>& listOverride ) const;
 
-        const vector<ModelImportRule>& getRules() const { return _rules; }
+        const vector<ModelImportRule>& getRules() const { return _listRule; }
         /**
-         * @brief 조건 있는 규칙 중 @p assetPaths(콘텐츠 루트 기준 원본 경로 — `findMatchingRule` 이 받는 경로) 어느 것에도 맞지 않는 규칙의 이름입니다.
+         * @brief 조건 있는 규칙 중 @p listAssetPath(콘텐츠 루트 기준 원본 경로 — `findMatchingRule` 이 받는 경로) 어느 것에도 맞지 않는 규칙의 이름입니다.
          * @details 그런 규칙은 죽은 패턴이다 — 원본 폴더를 옮기며 패턴만 남은 것이 조용히 기본 규칙으로 임포트된다. 일괄 임포트가 문제로 알려 설정을 고치게 한다. 조건 없는 규칙(나머지)은 보지 않는다.
          */
-        [[nodiscard]] vector<string> findRulesMatchingNothing( const vector<string>& assetPaths ) const;
+        [[nodiscard]] vector<string> findRulesMatchingNothing( const vector<string>& listAssetPath ) const;
 
         /** @brief 에디터 설정을 거치지 않은 기본 경로(`<프로젝트>/Config/Editor/ModelImportConfig.json`)를 반환합니다(프로젝트 루트는 기동 때 정한 값이라 워커에서 불러도 된다). */
         static AbsolutePath makeDefaultConfigPath();
@@ -195,6 +195,6 @@ namespace sw::editor
         /** @brief 읽은 `lods` 의 비율이 단계마다 줄어드는지 봅니다(칸 · 범위는 `ModelImportLODRule` 의 PROPERTY 가 본다). 앞 단계보다 크거나 같으면 오류를 남기고 false 입니다. */
         [[nodiscard]] static bool validateLODOrder( const ModelImportRule& rule );
 
-        vector<ModelImportRule> _rules;
+        vector<ModelImportRule> _listRule;
     };
 } // namespace sw::editor

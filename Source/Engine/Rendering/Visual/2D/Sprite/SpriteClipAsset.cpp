@@ -70,9 +70,9 @@ namespace sw
     {
         _atlasPath.clear();
         _atlasPixelSize = float2{ 0.0f, 0.0f };
-        _frames.clear();
-        _keys.clear();
-        _animations.clear();
+        _listFrame.clear();
+        _listKey.clear();
+        _listAnimation.clear();
     }
 
     bool SpriteClipAsset::postLoad( string_view sourceLabel )
@@ -84,9 +84,9 @@ namespace sw
             SW_LOG_ERROR_ID( "SpriteClip.SpriteClipAtlasPixelSizeMust", "Sprite clip '%#': _atlasPixelSize must not be negative", sourceLabel );
             bValid = false;
         }
-        for ( size_t frameIndex = 0; frameIndex < _frames.size(); ++frameIndex )
+        for ( size_t frameIndex = 0; frameIndex < _listFrame.size(); ++frameIndex )
         {
-            const SpriteClipFrame& frame = _frames[frameIndex];
+            const SpriteClipFrame& frame = _listFrame[frameIndex];
             if ( frame.usesLibrary() && frame._category.empty() )
             {
                 SW_LOG_ERROR_ID( "SpriteClip.SpriteClipLabelNeedsCategory", "Sprite clip '%#' frame %#: _label '%#' needs a _category", sourceLabel, frameIndex, frame._label.c_str() );
@@ -97,7 +97,7 @@ namespace sw
             SW_LOG_ERROR_ID( "SpriteClip.SpriteClipFrameBorderPixels", "Sprite clip '%#' frame %#: _borderPixels must not be negative", sourceLabel, frameIndex );
             bValid = false;
         }
-        for ( const SpriteClipAnimation& animation : _animations )
+        for ( const SpriteClipAnimation& animation : _listAnimation )
         {
             if ( animation._loopMode != LoopMode::PingPong )
                 continue;
@@ -119,9 +119,9 @@ namespace sw
         // 에디터는 구간 칸을 숫자로 바로 고치므로 프레임을 지운 뒤 저장한 파일에 프레임 밖 구간이 남을 수 있다.
         const int32                 frameCount   = getFrameCount();
         uint32                      clampedCount = 0;
-        vector<SpriteClipAnimation> keptList;
-        keptList.reserve( _animations.size() );
-        for ( SpriteClipAnimation& animation : _animations )
+        vector<SpriteClipAnimation> listKept;
+        listKept.reserve( _listAnimation.size() );
+        for ( SpriteClipAnimation& animation : _listAnimation )
         {
             const int64 requestedFirst = animation._firstFrame;
             const int64 requestedCount = animation._frameCount;
@@ -133,15 +133,15 @@ namespace sw
             if ( bRangeKept == false )
                 ++clampedCount;
             // 알림은 이름으로 찾으므로 이름이 빈 알림은 울릴 곳이 없다.
-            VectorUtil::removeIf( animation._notifies, []( const AnimationNotifyEvent& event )
+            VectorUtil::removeIf( animation._listNotify, []( const AnimationNotifyEvent& event )
             { return event._name.empty(); } );
             if ( animation._name.empty() || animation._frameCount <= 0 )
                 continue;
-            keptList.push_back( std::move( animation ) );
+            listKept.push_back( std::move( animation ) );
         }
-        _animations = std::move( keptList );
+        _listAnimation = std::move( listKept );
         // 이름으로 찾으므로(`findAnimation`) 같은 이름의 뒤쪽 구간은 재생할 길이 없다. 에디터는 막으니 손으로 고친 파일에서만 나온다.
-        for ( const SpriteClipAnimation& animation : _animations )
+        for ( const SpriteClipAnimation& animation : _listAnimation )
         {
             if ( findAnimation( animation._name ) != &animation )
                 SW_LOG_WARNING_ID( "SpriteClip.DuplicateAnimationName", "Sprite clip '%#': animation '%#' is listed twice - only the first can play", sourceLabel, animation._name );
@@ -174,7 +174,7 @@ namespace sw
     uint32 SpriteClipAsset::rebuildFrameBorders()
     {
         uint32 droppedCount{ 0 };
-        for ( SpriteClipFrame& frame : _frames )
+        for ( SpriteClipFrame& frame : _listFrame )
         {
             if ( SpriteClipFrame::tryMakeBorderFractions( frame._uvRect, frame._borderPixels, _atlasPixelSize, frame._border ) == false )
                 ++droppedCount;
@@ -189,7 +189,7 @@ namespace sw
 
     bool SpriteClipAsset::usesLibrary() const
     {
-        return ContainerUtil::containsIf( _frames, []( const SpriteClipFrame& frame )
+        return ContainerUtil::containsIf( _listFrame, []( const SpriteClipFrame& frame )
         { return frame.usesLibrary(); } );
     }
 
@@ -197,7 +197,7 @@ namespace sw
     {
         if ( frameIndex < 0 || frameIndex >= getFrameCount() )
             return nullptr;
-        return &_frames[static_cast<size_t>( frameIndex )];
+        return &_listFrame[static_cast<size_t>( frameIndex )];
     }
 
     float32 SpriteClipAsset::getFrameDurationSeconds( int32 frameIndex, float32 animatorFrameSeconds ) const
@@ -210,14 +210,14 @@ namespace sw
 
     const SpriteClipAnimation* SpriteClipAsset::findAnimation( string_view name ) const
     {
-        return VectorUtil::findBy<&SpriteClipAnimation::_name>( _animations, name );
+        return VectorUtil::findBy<&SpriteClipAnimation::_name>( _listAnimation, name );
     }
 
     bool SpriteClipAsset::tryGetFrameRange( string_view name, SpriteClipAnimation& outRange ) const
     {
-        if ( _animations.empty() )
+        if ( _listAnimation.empty() )
         {
-            if ( _frames.empty() )
+            if ( _listFrame.empty() )
                 return false;
             outRange._firstFrame = 0;
             outRange._frameCount = getFrameCount();
@@ -249,7 +249,7 @@ namespace sw
         // 앞 키 = 시각이 clipTime 이하인 것 중 가장 늦은 것, 뒤 키 = clipTime 보다 늦은 것 중 가장 이른 것. 순서가 없는 목록이라 한 번 훑는다.
         const SpriteClipKey* pBefore = nullptr;
         const SpriteClipKey* pAfter  = nullptr;
-        for ( const SpriteClipKey& key : _keys )
+        for ( const SpriteClipKey& key : _listKey )
         {
             if ( key._time <= clipTime )
             {

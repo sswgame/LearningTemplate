@@ -55,7 +55,7 @@ namespace sw
             static bool isValidSpan( const MaintenanceSpan& window )
             {
                 const bool bScopeOk  = window._scope == MaintenanceSpan::kScopeAll || ServerRecord::isValidName( window._scope );
-                const bool bSizesOk  = static_cast<int32>( window._allowedAccounts.size() ) <= ServerDirectoryLimit::kMaxAllowedAccountCount &&
+                const bool bSizesOk  = static_cast<int32>( window._listAllowedAccount.size() ) <= ServerDirectoryLimit::kMaxAllowedAccountCount &&
                                        static_cast<int32>( window._messageKey.size() ) <= ServerDirectoryLimit::kMaxMessageKeySize;
                 const bool bWindowOk = window._end.count() == 0 || window._start < window._end;
                 return bScopeOk && bSizesOk && bWindowOk;
@@ -89,8 +89,8 @@ namespace sw
     /** @brief 점검과 공지 두 테이블을 읽은 값입니다. 둘은 따로 성공한다 — 공지 표가 넘쳐도 점검(막는 규칙 · 기동 대기)은 적용한다. */
     struct ServerDirectoryTables
     {
-        vector<MaintenanceSpan>     _maintenances{};
-        vector<ServiceAnnouncement> _announcements{};
+        vector<MaintenanceSpan>     _listMaintenance{};
+        vector<ServiceAnnouncement> _listAnnouncement{};
         bool                        _bAnnouncementRead{ false }; ///< 공지를 읽었다. 아니면 있던 공지를 둔다
     };
 
@@ -103,11 +103,11 @@ namespace sw
             ServiceStoreRead<ServerDirectoryTables> read;
             // 점검은 막는 규칙이라 다 읽는다 — 첫 쪽만 읽으면 그 뒤 범위의 점검이 조용히 빠져 열렸다(감사 O-18 의 fail-open)
             read._result = ServiceRecordReader::readAllValid( connection, ServerDirectoryLogic::getMaintenanceTable(), Internal::kMaxMaintenanceRow, Internal::kMaxMaintenanceRowRead,
-                                                              &Internal::isValidSpan, read._value._maintenances );
+                                                              &Internal::isValidSpan, read._value._listMaintenance );
             if ( read._result != ServiceStoreResult::Ok )
                 return read;
             const ServiceStoreResult announcementRead = ServiceRecordReader::readAllValid( connection, ServerDirectoryLogic::getAnnouncementTable(), ServerDirectoryLimit::kMaxAnnouncementCount,
-                                                                                           Internal::kMaxAnnouncementRowRead, &Internal::isValidAnnouncement, read._value._announcements );
+                                                                                           Internal::kMaxAnnouncementRowRead, &Internal::isValidAnnouncement, read._value._listAnnouncement );
             read._value._bAnnouncementRead            = announcementRead == ServiceStoreResult::Ok;
             return read;
         }
@@ -115,24 +115,24 @@ namespace sw
 
     MaintenanceConnectAdmission::MaintenanceConnectAdmission()
         : _mutex{}
-        , _windows{}
+        , _listWindow{}
         , _type{}
         , _now{}
         , _bLoaded{ SW_FALSE }
     {
     }
 
-    void MaintenanceConnectAdmission::replaceSpans( const vector<MaintenanceSpan>& spans )
+    void MaintenanceConnectAdmission::replaceSpans( const vector<MaintenanceSpan>& listSpan )
     {
-        vector<MaintenanceSpan> applicableList;
-        for ( const MaintenanceSpan& window : spans )
+        vector<MaintenanceSpan> listApplicable;
+        for ( const MaintenanceSpan& window : listSpan )
         {
             if ( window.isApplicableTo( _type ) )
-                applicableList.push_back( window );
+                listApplicable.push_back( window );
         }
         ScopedLock<mutex> lock{ _mutex };
-        _windows = std::move( applicableList );
-        _bLoaded = SW_TRUE;
+        _listWindow = std::move( listApplicable );
+        _bLoaded    = SW_TRUE;
     }
 
     bool MaintenanceConnectAdmission::isAccepted( AccountID accountID ) const
@@ -141,7 +141,7 @@ namespace sw
         ScopedLock<mutex>      lock{ _mutex };
         if ( _bLoaded == SW_FALSE )
             return false;
-        return ContainerUtil::containsIf( _windows, [this, accountID, now]( const MaintenanceSpan& window )
+        return ContainerUtil::containsIf( _listWindow, [this, accountID, now]( const MaintenanceSpan& window )
         { return window.isBlocking( _type, accountID, now ); } ) == false;
     }
 
@@ -152,9 +152,9 @@ namespace sw
     }
 
     ServerDirectoryLogic::ServerDirectoryLogic()
-        : _readers{}
-        , _maintenances{}
-        , _announcements{}
+        : _listReader{}
+        , _listMaintenance{}
+        , _listAnnouncement{}
         , _writeQueue{}
         , _settings{}
         , _dependencies{}
@@ -178,9 +178,9 @@ namespace sw
         _dependencies = dependencies;
         _settings     = settings;
         _connectAdmission.setServerType( settings._connectType );
-        for ( const string& type : settings._serverTypes )
+        for ( const string& type : settings._listServerType )
         {
-            unique_ptr<ServerDirectoryReader>& reader = _readers.emplace_back( make_unique<ServerDirectoryReader>() );
+            unique_ptr<ServerDirectoryReader>& reader = _listReader.emplace_back( make_unique<ServerDirectoryReader>() );
             reader->initialize( dependencies._pRouter, type, settings._refresh._registryRefreshPeriod, settings._seatReservationTTL );
         }
         _store.linkStore( dependencies._pStore );
@@ -190,11 +190,11 @@ namespace sw
 
     void ServerDirectoryLogic::shutdown()
     {
-        for ( unique_ptr<ServerDirectoryReader>& reader : _readers )
+        for ( unique_ptr<ServerDirectoryReader>& reader : _listReader )
         {
             reader->shutdown();
         }
-        _readers.clear();
+        _listReader.clear();
         _store.linkStore( nullptr ); // 남은 일은 조립이 저장소 드레인으로 거둔다(예전과 같이 여기서 기다리지 않는다)
         _dependencies._pRouter = nullptr;
         _dependencies._pBus    = nullptr;
@@ -205,7 +205,7 @@ namespace sw
         _connectAdmission.setNow( now );
         if ( _store.hasStore() == false || _dependencies._pRouter == nullptr )
             return;
-        for ( unique_ptr<ServerDirectoryReader>& reader : _readers )
+        for ( unique_ptr<ServerDirectoryReader>& reader : _listReader )
         {
             reader->update( now );
         }
@@ -233,12 +233,12 @@ namespace sw
             _reloadJob.finish();
             if ( read.isOk() == false )
                 return; // 저장소에 문제가 있으므로 이전 값을 두고 다음 주기에 다시 읽는다
-            _maintenances = std::move( read._value._maintenances );
-            _connectAdmission.replaceSpans( _maintenances );
+            _listMaintenance = std::move( read._value._listMaintenance );
+            _connectAdmission.replaceSpans( _listMaintenance );
             if ( read._value._bAnnouncementRead )
             {
-                _announcements = std::move( read._value._announcements );
-                VectorUtil::sort( _announcements, ServerDirectoryLogicInternal::AnnouncementOrder{} );
+                _listAnnouncement = std::move( read._value._listAnnouncement );
+                VectorUtil::sort( _listAnnouncement, ServerDirectoryLogicInternal::AnnouncementOrder{} );
             }
             markStatusIfChanged( now );
         } );
@@ -260,7 +260,7 @@ namespace sw
     {
         using Internal = ServerDirectoryLogicInternal;
         Hasher hasher;
-        for ( const MaintenanceSpan& window : _maintenances )
+        for ( const MaintenanceSpan& window : _listMaintenance )
         {
             if ( window.isActive( now ) == false )
                 continue;
@@ -269,7 +269,7 @@ namespace sw
             hasher.add( static_cast<uint64>( window._start.count() ) );
             hasher.add( static_cast<uint64>( window._end.count() ) );
         }
-        for ( const ServiceAnnouncement& announcement : _announcements )
+        for ( const ServiceAnnouncement& announcement : _listAnnouncement )
         {
             if ( announcement.isActive( now ) == false )
                 continue;
@@ -296,23 +296,23 @@ namespace sw
     ServerDirectoryStatus ServerDirectoryLogic::makeStatus( UnixMilliseconds now ) const
     {
         ServerDirectoryStatus status;
-        for ( const MaintenanceSpan& window : _maintenances )
+        for ( const MaintenanceSpan& window : _listMaintenance )
         {
-            if ( window.isActive( now ) == false || static_cast<int32>( status._maintenances.size() ) >= ServerDirectoryLimit::kMaxWindowCount )
+            if ( window.isActive( now ) == false || static_cast<int32>( status._listMaintenance.size() ) >= ServerDirectoryLimit::kMaxWindowCount )
                 continue;
-            status._maintenances.push_back( window.makeView() ); // 보이는 타입에는 허용 목록이 없다
+            status._listMaintenance.push_back( window.makeView() ); // 보이는 타입에는 허용 목록이 없다
         }
-        for ( const ServiceAnnouncement& announcement : _announcements )
+        for ( const ServiceAnnouncement& announcement : _listAnnouncement )
         {
-            if ( announcement.isActive( now ) && static_cast<int32>( status._announcements.size() ) < ServerDirectoryLimit::kMaxAnnouncementCount )
-                status._announcements.push_back( announcement );
+            if ( announcement.isActive( now ) && static_cast<int32>( status._listAnnouncement.size() ) < ServerDirectoryLimit::kMaxAnnouncementCount )
+                status._listAnnouncement.push_back( announcement );
         }
         return status;
     }
 
     bool ServerDirectoryLogic::isBlockedByMaintenance( string_view type, AccountID accountID, UnixMilliseconds now, MaintenanceSpan* pOutSpan ) const
     {
-        const MaintenanceSpan* pWindow = VectorUtil::findIf( _maintenances, [type, accountID, now]( const MaintenanceSpan& window )
+        const MaintenanceSpan* pWindow = VectorUtil::findIf( _listMaintenance, [type, accountID, now]( const MaintenanceSpan& window )
         { return window.isBlocking( type, accountID, now ); } );
         if ( pWindow != nullptr && pOutSpan != nullptr )
             *pOutSpan = *pWindow;
@@ -334,7 +334,7 @@ namespace sw
             return outAssignment._result;
         }
         // 막히지 않았는데 이 종류에 점검이 걸려 있다면 허용 계정이다. 이때는 점검 상태의 서버도 후보가 된다.
-        const bool bAllowedDuringMaintenance = ContainerUtil::containsIf( _maintenances, [&request, now]( const MaintenanceSpan& active )
+        const bool bAllowedDuringMaintenance = ContainerUtil::containsIf( _listMaintenance, [&request, now]( const MaintenanceSpan& active )
         { return active.isActive( now ) && active.isApplicableTo( request._type ); } );
 
         ServerSelectionQuery query;
@@ -357,7 +357,7 @@ namespace sw
         return outAssignment._result;
     }
 
-    ServerDirectoryServiceResult ServerDirectoryLogic::listServers( string_view type, UnixMilliseconds now, vector<ServerListEntry>& outEntries ) const
+    ServerDirectoryServiceResult ServerDirectoryLogic::listServers( string_view type, UnixMilliseconds now, vector<ServerListEntry>& outListEntry ) const
     {
         const ServerDirectoryReader* pReader = findReader( type );
         if ( pReader == nullptr )
@@ -365,10 +365,10 @@ namespace sw
         for ( const ServerStatus& status : pReader->getSnapshot() )
         {
             const bool bStale      = now - status._heartbeat > _settings._refresh._stale;
-            const bool bSkipServer = bStale || status._state == ServerState::Starting || static_cast<int32>( outEntries.size() ) >= ServerDirectoryLimit::kMaxServerListCount;
+            const bool bSkipServer = bStale || status._state == ServerState::Starting || static_cast<int32>( outListEntry.size() ) >= ServerDirectoryLimit::kMaxServerListCount;
             if ( bSkipServer )
                 continue;
-            ServerListEntry& entry = outEntries.emplace_back();
+            ServerListEntry& entry = outListEntry.emplace_back();
             entry._serverID        = status._descriptor._serverID;
             entry._region          = status._descriptor._region;
             entry._address         = status._descriptor._address;
@@ -383,7 +383,7 @@ namespace sw
 
     ServerDirectoryReader* ServerDirectoryLogic::findReader( string_view type ) const
     {
-        return VectorUtil::findBy<&ServerDirectoryReader::getType>( _readers, type );
+        return VectorUtil::findBy<&ServerDirectoryReader::getType>( _listReader, type );
     }
 
     void ServerDirectoryLogic::setMaintenance( const MaintenanceSpan& window, const ServiceOperator& instigator, string_view memo, UnixMilliseconds now, uint64 requestTag )
@@ -431,8 +431,8 @@ namespace sw
             return;
         }
         // 읽기 상한에 닿은 표에 새 공지를 더하지 않는다. 끝이 없는 공지는 만료가 지우지 않아, 넘치면 공지 읽기가 계속 실패한다(고치기 · 지우기는 받는다)
-        const bool bNew = VectorUtil::containsBy<&ServiceAnnouncement::_announcementID>( _announcements, announcement._announcementID ) == false;
-        if ( bNew && static_cast<int32>( _announcements.size() ) >= Internal::kMaxAnnouncementRowRead )
+        const bool bNew = VectorUtil::containsBy<&ServiceAnnouncement::_announcementID>( _listAnnouncement, announcement._announcementID ) == false;
+        if ( bNew && static_cast<int32>( _listAnnouncement.size() ) >= Internal::kMaxAnnouncementRowRead )
         {
             _writeQueue.rejectInvalid( requestTag );
             return;
@@ -485,11 +485,11 @@ namespace sw
     void ServerDirectoryLogic::setMaintenance( const ServerDirectoryMaintenanceChange& change, const ServiceOperator& instigator, string_view memo, UnixMilliseconds now, uint64 requestTag )
     {
         MaintenanceSpan window;
-        window._allowedAccounts = change._allowedAccounts;
-        window._scope           = change._scope;
-        window._messageKey      = change._messageKey;
-        window._start           = change._start;
-        window._end             = change._end;
+        window._listAllowedAccount = change._listAllowedAccount;
+        window._scope              = change._scope;
+        window._messageKey         = change._messageKey;
+        window._start              = change._start;
+        window._end                = change._end;
         setMaintenance( window, instigator, memo, now, requestTag );
     }
 

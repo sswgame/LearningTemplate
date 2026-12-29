@@ -80,14 +80,14 @@ namespace sw::editor
     private:
         /** @brief 아직 등록 목록과 맞춘 적이 없다는 표시입니다. */
         static constexpr uint32 kNotSynced = constant::invalid_index::kUint32;
-        /** @brief 타입별 확장 목록을 버리고 그 기준 세대를 @p typeGeneration 으로 둡니다. `_entries` 를 바꾸는 곳은 모두 바꾸기 전에 부른다. */
+        /** @brief 타입별 확장 목록을 버리고 그 기준 세대를 @p typeGeneration 으로 둡니다. `_listEntry` 를 바꾸는 곳은 모두 바꾸기 전에 부른다. */
         void resetTypeCache( uint32 typeGeneration );
 
     private:
-        vector<ComponentInspectorEntry>                       _entries;             ///< 확장은 열 개 안팎이므로 선형 탐색으로 충분하다
-        unordered_map<const TypeInfo*, ComponentInspectorSet> _typeInspectorMap;    ///< 타입 → 걸리는 확장과 그 확장이 그리는 칸(`getOrCreateInspectorsForType`)
+        vector<ComponentInspectorEntry>                       _listEntry;           ///< 확장은 열 개 안팎이므로 선형 탐색으로 충분하다
+        unordered_map<const TypeInfo*, ComponentInspectorSet> _mapTypeInspector;    ///< 타입 → 걸리는 확장과 그 확장이 그리는 칸(`getOrCreateInspectorsForType`)
         uint32                                                _syncedGeneration;    ///< 마지막으로 맞춘 등록 세대
-        uint32                                                _cacheTypeGeneration; ///< `_typeInspectorMap` 를 모은 타입 레지스트리 세대
+        uint32                                                _cacheTypeGeneration; ///< `_mapTypeInspector` 를 모은 타입 레지스트리 세대
     };
 } // namespace sw::editor
 

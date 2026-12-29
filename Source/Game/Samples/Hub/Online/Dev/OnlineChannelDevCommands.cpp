@@ -22,48 +22,48 @@ namespace sw
             static constexpr int32 kMaxChannelNumber = 100000;
             static constexpr int32 kMaxMuteSeconds   = 86400;
 
-            static bool isModerationVerb( const vector<string>& arguments )
+            static bool isModerationVerb( const vector<string>& listArgument )
             {
-                const bool bKick = arguments[0] == "kick" && arguments.size() == 2;
-                const bool bMute = arguments[0] == "mute" && arguments.size() == 3;
+                const bool bKick = listArgument[0] == "kick" && listArgument.size() == 2;
+                const bool bMute = listArgument[0] == "mute" && listArgument.size() == 3;
                 return bKick || bMute;
             }
 
-            static DevCommandResult runChannel( const vector<string>& arguments )
+            static DevCommandResult runChannel( const vector<string>& listArgument )
             {
                 OnlineSessionSubsystem* pSession = nullptr;
                 HubOnlineFlow*          pFlow    = nullptr;
                 if ( HubOnlineDevContext::tryGetContext( pSession, pFlow ) == false )
                     return DevCommandFailure::make( HubOnlineDevContext::kNoGameReply );
                 ServerDirectoryClient& client = pSession->get<ServerDirectoryClient>();
-                const string&          verb   = arguments[0];
-                if ( verb == "list" && arguments.size() == 1 )
+                const string&          verb   = listArgument[0];
+                if ( verb == "list" && listArgument.size() == 1 )
                 {
                     (void)client.call<ServerDirectoryMethod::ListChannels>( OnlineReplyDelegate<ServerDirectoryMethod::ListChannels>{} );
                 }
-                else if ( verb == "leave" && arguments.size() == 1 )
+                else if ( verb == "leave" && listArgument.size() == 1 )
                 {
                     (void)client.call<ServerDirectoryMethod::LeaveChannel>( OnlineReplyDelegate<ServerDirectoryMethod::LeaveChannel>{} );
                 }
-                else if ( verb == "enter" && arguments.size() == 2 )
+                else if ( verb == "enter" && listArgument.size() == 2 )
                 {
                     int32 number = 0;
-                    if ( DevCommandRegistrySubsystem::readIntArgument( arguments[1], 1, kMaxChannelNumber, number ) == false )
+                    if ( DevCommandRegistrySubsystem::readIntArgument( listArgument[1], 1, kMaxChannelNumber, number ) == false )
                         return DevCommandFailure::invalidArguments();
                     ChannelRequest request;
                     request._number = static_cast<uint32>( number );
                     (void)client.call<ServerDirectoryMethod::EnterChannel>( request, OnlineReplyDelegate<ServerDirectoryMethod::EnterChannel>{} );
                 }
-                else if ( isModerationVerb( arguments ) )
+                else if ( isModerationVerb( listArgument ) )
                 {
                     ChannelModerateRequest request;
                     request._number = client.getChannelNumber();
                     request._action = verb == "kick" ? ChannelModerateAction::Kick : ChannelModerateAction::Mute;
                     request._memo   = "dev";
-                    if ( ServiceKeyUtil::parseHex64( arguments[1], request._targetID ) == false )
+                    if ( ServiceKeyUtil::parseHex64( listArgument[1], request._targetID ) == false )
                         return DevCommandFailure::invalidArguments();
                     if ( request._action == ChannelModerateAction::Mute &&
-                         DevCommandRegistrySubsystem::readIntArgument( arguments[2], 1, kMaxMuteSeconds, request._lengthSeconds ) == false )
+                         DevCommandRegistrySubsystem::readIntArgument( listArgument[2], 1, kMaxMuteSeconds, request._lengthSeconds ) == false )
                         return DevCommandFailure::invalidArguments();
                     (void)client.call<ServerDirectoryMethod::ModerateChannel>( request, OnlineReplyDelegate<ServerDirectoryMethod::ModerateChannel>{} );
                 }
@@ -104,7 +104,7 @@ namespace sw
                 const ServerDirectoryClient* const pClient = findDirectory();
                 if ( pClient == nullptr )
                     return false;
-                outValue = static_cast<float64>( pClient->getChannelList()._channels.size() );
+                outValue = static_cast<float64>( pClient->getChannelList()._listChannel.size() );
                 return true;
             }
 
@@ -127,7 +127,7 @@ namespace sw
                 if ( pClient == nullptr )
                     return false;
                 outValue = 0.0;
-                for ( const ChannelEntry& entry : pClient->getChannelList()._channels )
+                for ( const ChannelEntry& entry : pClient->getChannelList()._listChannel )
                 {
                     if ( entry._number == pClient->getChannelNumber() )
                         outValue = static_cast<float64>( entry.*pField );
@@ -172,9 +172,9 @@ namespace sw
     SW_AUTOMATION_WATCH( hubChannel, "Hub.Channel", "Game channel this player is in (0 when in none)", &OnlineChannelDevCommandsInternal::tryGetChannel, Simulation );
     SW_AUTOMATION_WATCH( hubQueuedChannel, "Hub.QueuedChannel", "Game channel this player waits for (0 when not waiting)", &OnlineChannelDevCommandsInternal::tryGetQueuedChannel, Simulation );
     SW_AUTOMATION_WATCH( hubAnnouncementCount, "Hub.AnnouncementCount", "Announcements in the last service status (asked or pushed)",
-                         &OnlineChannelDevCommandsInternal::tryGetStatusCount<&ServerDirectoryStatus::_announcements>, Simulation );
+                         &OnlineChannelDevCommandsInternal::tryGetStatusCount<&ServerDirectoryStatus::_listAnnouncement>, Simulation );
     SW_AUTOMATION_WATCH( hubMaintenanceCount, "Hub.MaintenanceCount", "Maintenance windows in the last service status (asked or pushed)",
-                         &OnlineChannelDevCommandsInternal::tryGetStatusCount<&ServerDirectoryStatus::_maintenances>, Simulation );
+                         &OnlineChannelDevCommandsInternal::tryGetStatusCount<&ServerDirectoryStatus::_listMaintenance>, Simulation );
     SW_AUTOMATION_WATCH( hubChannelCount, "Hub.ChannelCount", "Channels in the last channel list", &OnlineChannelDevCommandsInternal::tryGetChannelCount, Simulation );
     SW_AUTOMATION_WATCH( hubChannelPlayerKill, "Hub.ChannelPlayerKill", "1 when the channel this player is in allows player kill (from the last channel list)",
                          &OnlineChannelDevCommandsInternal::tryGetChannelPlayerKill, Simulation );

@@ -166,13 +166,13 @@ namespace sw
         static const Row& find( FarmTool tool )
         {
             // 괭이질 클립이 묶음에 없어 괭이는 씨앗 심기와 같은 웅크린 동작을 쓴다.
-            static constexpr EnumArray<FarmTool, Row> kRows = EnumArray<FarmTool, Row>::makeKeyed( {
+            static constexpr EnumArray<FarmTool, Row> kArrRow = EnumArray<FarmTool, Row>::makeKeyed( {
                 {        FarmTool::Hoe,                { FarmInputActions::kFarmTool1, "Sow", &FarmGameModeComponent::_hoeStaminaCost, &useHoe }},
                 {FarmTool::WateringCan, { FarmInputActions::kFarmTool2, "Water", &FarmGameModeComponent::_wateringStaminaCost, &useWateringCan }},
                 {      FarmTool::Seeds,             { FarmInputActions::kFarmTool3, "Sow", &FarmGameModeComponent::_handStaminaCost, &useSeeds }},
                 {       FarmTool::Hand,          { FarmInputActions::kFarmTool4, "Harvest", &FarmGameModeComponent::_handStaminaCost, &useHand }},
             } );
-            return kRows[tool];
+            return kArrRow[tool];
         }
     };
 
@@ -183,9 +183,9 @@ namespace sw
         , _itemCatalog{}
         , _field{}
         , _shipment{}
-        , _seeds{}
-        , _buttonNames{}
-        , _toolButtonNames{}
+        , _listSeed{}
+        , _arrButtonName{}
+        , _arrToolButtonName{}
         , _playerPosition{ _playerStart }
         , _shippingBinPosition{}
         , _shopPosition{}
@@ -201,12 +201,12 @@ namespace sw
     {
         for ( const utf8* const pButtonName : FarmButtonRows::view( kFarmButtons ) )
         {
-            _buttonNames.push_back( hashed_string( pButtonName ) );
+            _arrButtonName.push_back( hashed_string( pButtonName ) );
         }
         for ( size_t toolIndex = 0; toolIndex < kEnumCount<FarmTool>; ++toolIndex )
         {
-            const FarmTool tool    = static_cast<FarmTool>( toolIndex );
-            _toolButtonNames[tool] = hashed_string( ToolOps::find( tool )._pButton );
+            const FarmTool tool      = static_cast<FarmTool>( toolIndex );
+            _arrToolButtonName[tool] = hashed_string( ToolOps::find( tool )._pButton );
         }
     }
 
@@ -218,12 +218,12 @@ namespace sw
         logFarmStatus( true );
     }
 
-    void FarmGameModeComponent::collectMinigameResult( vector<MinigameResultValue>& outValues ) const
+    void FarmGameModeComponent::collectMinigameResult( vector<MinigameResultValue>& outListValue ) const
     {
         const GameObject* const      pPlayerState = findPlayerState();
         const WalletComponent* const pWallet      = pPlayerState != nullptr ? pPlayerState->getComponent<WalletComponent>() : nullptr;
         if ( pWallet != nullptr && _pCropCatalog.get() != nullptr ) // 밭이 열리지 못한 판은 카탈로그가 없다
-            MinigameResultValue::addMoney( outValues, pWallet->getWallet().getBalance( _pCropCatalog->getCurrency() ) - _startingGold );
+            MinigameResultValue::addMoney( outListValue, pWallet->getWallet().getBalance( _pCropCatalog->getCurrency() ) - _startingGold );
     }
 
     void FarmGameModeComponent::updateGame( GameSeconds frameTime )
@@ -280,7 +280,7 @@ namespace sw
             io.fail();
             return;
         }
-        _selectedSeedIndex = _seeds.empty() ? 0 : MathUtil::clamp( _selectedSeedIndex, 0, static_cast<int32>( _seeds.size() ) - 1 );
+        _selectedSeedIndex = _listSeed.empty() ? 0 : MathUtil::clamp( _selectedSeedIndex, 0, static_cast<int32>( _listSeed.size() ) - 1 );
     }
 
     hashed_string FarmGameModeComponent::getCurrency() const
@@ -323,10 +323,10 @@ namespace sw
     {
         _itemCatalog = _pGoods ? *_pGoods : ItemCatalog{}; // 가방이 주소를 빌린다 — 제자리에서 다시 채운다
         _pCropCatalog->fillItemCatalog( _itemCatalog, _itemStackSize );
-        _seeds.clear();
+        _listSeed.clear();
         for ( const CropDef& crop : _pCropCatalog->getCrops() )
         {
-            _seeds.push_back( crop._seedItem );
+            _listSeed.push_back( crop._seedItem );
         }
     }
 
@@ -344,7 +344,7 @@ namespace sw
             SW_LOG_ERROR_ID( "FarmGameMode.ReadButListsNo", "[Farm] %# was read but lists no crop - the farm cannot start", _cropDataPath.c_str() );
             return false;
         }
-        if ( _stateSettings._clock._seasons.empty() ) // 빈 목록은 계절 하나("Default")라 작물 계절과 맞지 않아 아무것도 자라지 않는다
+        if ( _stateSettings._clock._listSeason.empty() ) // 빈 목록은 계절 하나("Default")라 작물 계절과 맞지 않아 아무것도 자라지 않는다
         {
             SW_LOG_ERROR_ID( "FarmGameMode.NoSeasons", "[Farm] 게임 모드의 State Settings 시계에 계절이 없어 농장을 열지 않는다" );
             return false;
@@ -453,18 +453,18 @@ namespace sw
         movePlayer( float3{ move._x, 0.0f, move._z }, deltaTime );
 
         // 버튼은 도구를 먼저 바꾸고 쓴다(같은 틱에 둘 다 누를 수 있다).
-        optional<int32> buttonIndices[FarmButtonRows::kCount];
+        optional<int32> arrButtonIndex[FarmButtonRows::kCount];
         for ( size_t buttonIndex = 0; buttonIndex < FarmButtonRows::kCount; ++buttonIndex )
         {
-            buttonIndices[buttonIndex] = pawn.findButton( _buttonNames[buttonIndex] );
+            arrButtonIndex[buttonIndex] = pawn.findButton( _arrButtonName[buttonIndex] );
         }
-        const auto wasTriggered = [&intent, &buttonIndices]( const utf8* FarmButtons::* pButton )
-        { return intent.wasTriggered( buttonIndices[FarmButtonRows::getIndex( kFarmButtons, pButton )] ); };
+        const auto wasTriggered = [&intent, &arrButtonIndex]( const utf8* FarmButtons::* pButton )
+        { return intent.wasTriggered( arrButtonIndex[FarmButtonRows::getIndex( kFarmButtons, pButton )] ); };
 
         for ( size_t toolIndex = 0; toolIndex < kEnumCount<FarmTool>; ++toolIndex )
         {
             const FarmTool tool = static_cast<FarmTool>( toolIndex );
-            if ( intent.wasTriggered( pawn.findButton( _toolButtonNames[tool] ) ) )
+            if ( intent.wasTriggered( pawn.findButton( _arrToolButtonName[tool] ) ) )
             {
                 _tool = tool;
                 if ( isAutoPlayOn() == false )
@@ -683,7 +683,7 @@ namespace sw
         requireField().advanceDay( clock.getSeasonName(), bRaining );
         if ( _sprinklerFlag.isValid() && pState->getFlags().hasFlag( _sprinklerFlag ) )
         {
-            for ( const int2& cell : _sprinklerTiles )
+            for ( const int2& cell : _listSprinklerTile )
             {
                 requireField().waterAround( cell );
             }
@@ -700,9 +700,9 @@ namespace sw
 
     void FarmGameModeComponent::selectSeed( int32 offset )
     {
-        if ( _seeds.empty() )
+        if ( _listSeed.empty() )
             return;
-        const int32 count  = static_cast<int32>( _seeds.size() );
+        const int32 count  = static_cast<int32>( _listSeed.size() );
         _selectedSeedIndex = MathUtil::wrapIndex( _selectedSeedIndex + offset, count );
         if ( isAutoPlayOn() )
             return; // 자동 농부는 씨앗을 하나씩 넘겨 가며 고른다. 그 줄은 로그에 남기지 않는다.
@@ -749,9 +749,9 @@ namespace sw
     const hashed_string& FarmGameModeComponent::getSelectedSeed() const
     {
         static const hashed_string kNoSeed{};
-        if ( _seeds.empty() )
+        if ( _listSeed.empty() )
             return kNoSeed;
-        return _seeds[static_cast<size_t>( MathUtil::clamp( _selectedSeedIndex, 0, static_cast<int32>( _seeds.size() ) - 1 ) )];
+        return _listSeed[static_cast<size_t>( MathUtil::clamp( _selectedSeedIndex, 0, static_cast<int32>( _listSeed.size() ) - 1 ) )];
     }
 
     int32 FarmGameModeComponent::getToolStaminaCost( FarmTool tool ) const

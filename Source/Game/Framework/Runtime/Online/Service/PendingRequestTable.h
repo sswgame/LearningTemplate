@@ -55,7 +55,7 @@ namespace sw
         template <typename TComplete>
         bool track( const TKey& key, uint64 ownerTag, TComplete&& complete )
         {
-            const auto [entryIt, bInserted] = _keyToEntry.try_emplace( key ); // 조회와 삽입을 한 번에 — 열린 열쇠면 완료를 만들지 않는다
+            const auto [entryIt, bInserted] = _mapKeyToEntry.try_emplace( key ); // 조회와 삽입을 한 번에 — 열린 열쇠면 완료를 만들지 않는다
             if ( bInserted == false )
                 return false;
             entryIt->second._pCompletion = make_unique<Completion<std::decay_t<TComplete>>>( std::forward<TComplete>( complete ) );
@@ -66,11 +66,11 @@ namespace sw
         /** @brief 요청 @p key 의 답 @p result 로 완료를 부릅니다. 모르는 열쇠(취소했거나 남의 답)면 false 입니다. */
         bool answer( const TKey& key, const TResult& result )
         {
-            const auto entryIt = _keyToEntry.find( key );
-            if ( entryIt == _keyToEntry.end() )
+            const auto entryIt = _mapKeyToEntry.find( key );
+            if ( entryIt == _mapKeyToEntry.end() )
                 return false;
             unique_ptr<ICompletion> pCompletion = std::move( entryIt->second._pCompletion );
-            _keyToEntry.erase( entryIt );
+            _mapKeyToEntry.erase( entryIt );
             pCompletion->invoke( result, PendingRequestEndReason::Answered );
             return true;
         }
@@ -78,35 +78,35 @@ namespace sw
         /** @brief 주인 @p ownerTag 의 요청을 모두 취소로 끝냅니다. */
         void cancelOwnedBy( uint64 ownerTag )
         {
-            vector<unique_ptr<ICompletion>> cancelledList;
-            for ( auto entryIt = _keyToEntry.begin(); entryIt != _keyToEntry.end(); )
+            vector<unique_ptr<ICompletion>> listCancelled;
+            for ( auto entryIt = _mapKeyToEntry.begin(); entryIt != _mapKeyToEntry.end(); )
             {
                 if ( entryIt->second._ownerTag != ownerTag )
                 {
                     ++entryIt;
                     continue;
                 }
-                cancelledList.push_back( std::move( entryIt->second._pCompletion ) );
-                entryIt = _keyToEntry.erase( entryIt );
+                listCancelled.push_back( std::move( entryIt->second._pCompletion ) );
+                entryIt = _mapKeyToEntry.erase( entryIt );
             }
-            notifyCancelled( cancelledList );
+            notifyCancelled( listCancelled );
         }
 
         /** @brief 주인 @p ownerTag 의 요청을 완료를 부르지 않고 버립니다 — 완료가 잡은 주인이 이미 사라지는 중이다(부르면 사라진 객체에 닿는다). */
         void discardOwnedBy( uint64 ownerTag )
         {
-            ContainerUtil::removeIf( _keyToEntry, [ownerTag]( const auto& entry )
+            ContainerUtil::removeIf( _mapKeyToEntry, [ownerTag]( const auto& entry )
             { return entry.second._ownerTag == ownerTag; } );
         }
         /** @brief 열린 요청을 완료를 부르지 않고 모두 버립니다. 주인이 내려가며 답을 볼 곳이 없을 때입니다. */
-        void discardAll() { _keyToEntry.clear(); }
+        void discardAll() { _mapKeyToEntry.clear(); }
 
         /** @brief 열린 요청을 모두 같은 답 @p result 로 끝냅니다(앞이 내려가 모두 "닿지 못함" 이다). */
         void answerAll( const TResult& result )
         {
-            unordered_map<TKey, Entry, THash> answeredMap = std::move( _keyToEntry );
-            _keyToEntry.clear();
-            for ( auto& [key, entry] : answeredMap )
+            unordered_map<TKey, Entry, THash> mapAnswered = std::move( _mapKeyToEntry );
+            _mapKeyToEntry.clear();
+            for ( auto& [key, entry] : mapAnswered )
             {
                 entry._pCompletion->invoke( result, PendingRequestEndReason::Answered );
             }
@@ -115,25 +115,25 @@ namespace sw
         /** @brief 열린 요청을 모두 취소로 끝냅니다. 서비스가 내려갈 때 부릅니다(완료가 잡은 객체가 아직 살아 있어야 한다). */
         void cancelAll()
         {
-            vector<unique_ptr<ICompletion>> cancelledList;
-            cancelledList.reserve( _keyToEntry.size() );
-            for ( auto& [key, entry] : _keyToEntry )
+            vector<unique_ptr<ICompletion>> listCancelled;
+            listCancelled.reserve( _mapKeyToEntry.size() );
+            for ( auto& [key, entry] : _mapKeyToEntry )
             {
-                cancelledList.push_back( std::move( entry._pCompletion ) );
+                listCancelled.push_back( std::move( entry._pCompletion ) );
             }
-            _keyToEntry.clear();
-            notifyCancelled( cancelledList );
+            _mapKeyToEntry.clear();
+            notifyCancelled( listCancelled );
         }
 
         /** @brief 주인 @p ownerTag 가 답을 기다리는 요청 수입니다. */
         int32 getOpenCountOf( uint64 ownerTag ) const
         {
-            return ContainerUtil::countIf( _keyToEntry, [ownerTag]( const auto& keyAndEntry )
+            return ContainerUtil::countIf( _mapKeyToEntry, [ownerTag]( const auto& keyAndEntry )
             { return keyAndEntry.second._ownerTag == ownerTag; } );
         }
         /** @brief 답을 기다리는 요청 수입니다. */
-        int32 getOpenCount() const { return static_cast<int32>( _keyToEntry.size() ); }
-        bool  isIdle() const { return _keyToEntry.empty(); }
+        int32 getOpenCount() const { return static_cast<int32>( _mapKeyToEntry.size() ); }
+        bool  isIdle() const { return _mapKeyToEntry.empty(); }
 
     private:
         /** @brief 완료 하나입니다(람다를 지운 형식). */
@@ -172,16 +172,16 @@ namespace sw
         };
 
         /** @brief 지운 줄들의 완료를 취소로 부릅니다(표를 다 고친 뒤 — 완료가 새 요청을 맡겨도 된다). */
-        static void notifyCancelled( vector<unique_ptr<ICompletion>>& cancelledList )
+        static void notifyCancelled( vector<unique_ptr<ICompletion>>& listCancelled )
         {
             const TResult none{};
-            for ( unique_ptr<ICompletion>& pCompletion : cancelledList )
+            for ( unique_ptr<ICompletion>& pCompletion : listCancelled )
             {
                 pCompletion->invoke( none, PendingRequestEndReason::Cancelled );
             }
         }
 
     private:
-        unordered_map<TKey, Entry, THash> _keyToEntry;
+        unordered_map<TKey, Entry, THash> _mapKeyToEntry;
     };
 } // namespace sw

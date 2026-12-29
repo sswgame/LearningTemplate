@@ -64,7 +64,7 @@ namespace sw
     {
         REFLECT_BODY();
 
-        vector<AIDirectorSignalDef> _signals{};
+        vector<AIDirectorSignalDef> _listSignal{};
         PROPERTY( Min = 0.0 )
         float32 _max{ 1.0f };
         PROPERTY( Min = 0.0, Tooltip = "Decay per second" )
@@ -104,9 +104,9 @@ namespace sw
         PROPERTY( Required )
         hashed_string _id{};
         PROPERTY( Name = "spawnTags" )
-        vector<TagID>             _spawnTags{};  ///< 이 단계에서 낼 스폰 항목의 태그(`SpawnDirector::setAllowedTags`). 비면 모두. 태그 등록 표에 선언된 태그만 읽힌다
-        vector<AIDirectorExitDef> _exits{};      ///< 적은 순서로 본다 — 먼저 맞는 길로 나간다
-        FloatCurve                _spawnCurve{}; ///< 단계 안 시간 → 스폰 배율(곡선이 없으면 1)
+        vector<TagID>             _listSpawnTag{}; ///< 이 단계에서 낼 스폰 항목의 태그(`SpawnDirector::setAllowedTags`). 비면 모두. 태그 등록 표에 선언된 태그만 읽힌다
+        vector<AIDirectorExitDef> _listExit{};     ///< 적은 순서로 본다 — 먼저 맞는 길로 나간다
+        FloatCurve                _spawnCurve{};   ///< 단계 안 시간 → 스폰 배율(곡선이 없으면 1)
         PROPERTY( Min = 0.0 )
         float32 _spawnScale{ 1.0f };
         PROPERTY( Min = 0.0 )
@@ -142,9 +142,9 @@ namespace sw
         hashed_string     _effect{};
         ScheduleCondition _condition{}; ///< 요일, 계절, 날씨, 하루의 때(`phases`), 플래그 식, 태그(플레이어 상태), 확률
         PROPERTY( Name = "areas" )
-        vector<hashed_string> _areas{}; ///< 지금 지역 태그 중 하나가 이것이어야 한다. 비면 어디서나
+        vector<hashed_string> _listArea{}; ///< 지금 지역 태그 중 하나가 이것이어야 한다. 비면 어디서나
         PROPERTY( Name = "pacing" )
-        vector<hashed_string> _pacingList{}; ///< 이 페이싱 단계에서만. 비면 늘
+        vector<hashed_string> _listPacing{}; ///< 이 페이싱 단계에서만. 비면 늘
         PROPERTY( Min = 0.0 )
         float32 _weight{ 1.0f };
         PROPERTY( Min = 0.0, Tooltip = "Cost in a budget pool" )
@@ -180,9 +180,9 @@ namespace sw
 
         PROPERTY( Required )
         hashed_string                  _id{};
-        vector<AIDirectorEncounterDef> _encounters{};
+        vector<AIDirectorEncounterDef> _listEncounter{};
         PROPERTY( Name = "pacing" )
-        vector<hashed_string> _pacingList{}; ///< 이 페이싱 단계에서만 돈다(시계 · 예산도 멈춘다). 비면 늘
+        vector<hashed_string> _listPacing{}; ///< 이 페이싱 단계에서만 돈다(시계 · 예산도 멈춘다). 비면 늘
         PROPERTY( Tooltip = "Phase of a PhaseEnter pool" )
         hashed_string _phase{};
         PROPERTY( Name = "need", Tooltip = "Need signal a Budget pool reads (a signal of the intensity model)" )
@@ -264,12 +264,12 @@ namespace sw
         [[nodiscard]] optional<int32> findPhaseIndex( const hashed_string& phaseID ) const;
 
         const AIDirectorIntensityDef&     getIntensity() const { return _intensity; }
-        const vector<AIDirectorPhaseDef>& getPhases() const { return _phases; }
-        const vector<AIDirectorPoolDef>&  getPools() const { return _pools; }
+        const vector<AIDirectorPhaseDef>& getPhases() const { return _listPhase; }
+        const vector<AIDirectorPoolDef>&  getPools() const { return _listPool; }
         /** @brief 시작 단계 번호입니다. 읽은 프로필이면 늘 있다(없으면 읽기 실패) — 읽지 않은 프로필이면 비어 있다. */
         optional<int32> getStartPhaseIndex() const { return _startPhaseIndex; }
-        /** @brief 이 프로필이 내는 모든 조우와 보상 id 를 @p outIDs 에 겹치지 않게 붙입니다. 게임이 아는 id 인지 검사할 때 씁니다. */
-        void collectEncounterIDs( vector<hashed_string>& outIDs ) const;
+        /** @brief 이 프로필이 내는 모든 조우와 보상 id 를 @p outListID 에 겹치지 않게 붙입니다. 게임이 아는 id 인지 검사할 때 씁니다. */
+        void collectEncounterIDs( vector<hashed_string>& outListID ) const;
 
     private:
         /** @brief 에셋 경로의 프로필을 읽습니다. 종류의 로더(공유 캐시)만 부른다 — 쓰는 쪽은 `SharedAssetCache<AIDirectorProfile>::load` 로 한 벌을 쥔다. */
@@ -279,12 +279,12 @@ namespace sw
         [[nodiscard]] bool readPhase( const XMLNode& node, ValidationContext& context );
         [[nodiscard]] bool readPool( const XMLNode& node, const ScheduleConditionSchema& conditionSchema, ValidationContext& context );
         [[nodiscard]] bool resolveReferences( ValidationContext& context );
-        bool               validatePacingNames( const vector<hashed_string>& pacingList, const hashed_string& ownerID, ValidationContext& context ) const;
+        bool               validatePacingNames( const vector<hashed_string>& listPacing, const hashed_string& ownerID, ValidationContext& context ) const;
 
     private:
         AIDirectorIntensityDef     _intensity;
-        vector<AIDirectorPhaseDef> _phases;
-        vector<AIDirectorPoolDef>  _pools;
+        vector<AIDirectorPhaseDef> _listPhase;
+        vector<AIDirectorPoolDef>  _listPool;
         hashed_string              _startPhase;
         optional<int32>            _startPhaseIndex;
     };

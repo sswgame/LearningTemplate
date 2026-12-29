@@ -36,7 +36,7 @@ namespace sw
             FrameRecorder& recorder = input._recorder;
             if ( recorder.prepareGenericFullscreenPass( input ) == false )
                 return;
-            const hashed_string& target = input._declaredColors[0]._attachment;
+            const hashed_string& target = input._listDeclaredColor[0]._attachment;
             // 디퍼드 조명은 타일 분류를 쓸 수 있으면 종류마다 타일 사각형만 그린다 — 아니면 아래 풀스크린 한 장(모든 엽)이다(능력이 정한 길, 같은 그림).
             if ( executeTiledLighting( input, target ) )
                 return;

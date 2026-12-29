@@ -65,10 +65,10 @@ namespace sw
         /** @brief 귓속말 채널 · 날짜가 참여자 색인에 남기는 쓰기입니다. 기록 쓰기와 백필이 같은 꼴로 모은다. */
         struct ChatWhisperIndexWrites
         {
-            vector<string> _participantKeys{}; ///< 참여자 둘의 줄
-            vector<string> _expiryKeys{};      ///< 참여자 · 날짜마다 TTL 색인 줄(묶음 안에서 겹치지 않는다)
+            vector<string> _listParticipantKey{}; ///< 참여자 둘의 줄
+            vector<string> _listExpiryKey{};      ///< 참여자 · 날짜마다 TTL 색인 줄(묶음 안에서 겹치지 않는다)
 
-            size_t getWriteCount() const { return _participantKeys.size() + _expiryKeys.size(); }
+            size_t getWriteCount() const { return _listParticipantKey.size() + _listExpiryKey.size(); }
 
             static string makeExpiryKey( AccountID participantID, UnixMilliseconds dayEnd )
             {
@@ -78,25 +78,25 @@ namespace sw
             /** @brief 채널 (@p low, @p high) 의 날짜 @p dayEnd 줄을 더하면 늘어날 쓰기 수입니다. */
             size_t countNewWrites( AccountID low, AccountID high, UnixMilliseconds dayEnd ) const
             {
-                return 2 + ( VectorUtil::contains( _expiryKeys, makeExpiryKey( low, dayEnd ) ) ? 0 : 1 ) + ( VectorUtil::contains( _expiryKeys, makeExpiryKey( high, dayEnd ) ) ? 0 : 1 );
+                return 2 + ( VectorUtil::contains( _listExpiryKey, makeExpiryKey( low, dayEnd ) ) ? 0 : 1 ) + ( VectorUtil::contains( _listExpiryKey, makeExpiryKey( high, dayEnd ) ) ? 0 : 1 );
             }
 
             void add( AccountID low, AccountID high, UnixMilliseconds dayEnd )
             {
-                _participantKeys.push_back( ChatWhisperParticipantKey{ low, dayEnd, high }.str() );
-                _participantKeys.push_back( ChatWhisperParticipantKey{ high, dayEnd, low }.str() );
-                VectorUtil::addUnique( _expiryKeys, makeExpiryKey( low, dayEnd ) );
-                VectorUtil::addUnique( _expiryKeys, makeExpiryKey( high, dayEnd ) );
+                _listParticipantKey.push_back( ChatWhisperParticipantKey{ low, dayEnd, high }.str() );
+                _listParticipantKey.push_back( ChatWhisperParticipantKey{ high, dayEnd, low }.str() );
+                VectorUtil::addUnique( _listExpiryKey, makeExpiryKey( low, dayEnd ) );
+                VectorUtil::addUnique( _listExpiryKey, makeExpiryKey( high, dayEnd ) );
             }
 
             /** @brief 줄을 조건 없이 덮어씁니다(서버 여럿 · 백필이 같은 줄을 넣어도 한 줄이다). */
             void stage( ServiceTransaction& inoutTransaction ) const
             {
-                for ( const string& participantKey : _participantKeys )
+                for ( const string& participantKey : _listParticipantKey )
                 {
                     inoutTransaction.put( ChatLogic::getWhisperParticipantTable(), participantKey, ServiceRecord::kAnyVersion );
                 }
-                for ( const string& expiryKey : _expiryKeys )
+                for ( const string& expiryKey : _listExpiryKey )
                 {
                     inoutTransaction.put( ChatLogic::getWhisperParticipantIndexTable(), expiryKey, ServiceRecord::kAnyVersion );
                 }
@@ -213,11 +213,11 @@ namespace sw
                 outPage._bHasMore = true;
                 while ( outPage._scannedCount < maxCount )
                 {
-                    vector<ServiceRecord>    firstList;
-                    const ServiceStoreResult listed = ServiceRecordReader::readPage( connection, ChatLogic::getHistoryTable(), whisperPrefix, next, 1, SortOrder::Ascending, firstList )._result;
+                    vector<ServiceRecord>    listFirst;
+                    const ServiceStoreResult listed = ServiceRecordReader::readPage( connection, ChatLogic::getHistoryTable(), whisperPrefix, next, 1, SortOrder::Ascending, listFirst )._result;
                     if ( listed != ServiceStoreResult::Ok )
                         return listed;
-                    if ( firstList.empty() )
+                    if ( listFirst.empty() )
                     {
                         outPage._bHasMore = false;
                         break;
@@ -225,9 +225,9 @@ namespace sw
                     ChatHistoryKeyParts parts;
                     AccountID           low  = kInvalidAccountID;
                     AccountID           high = kInvalidAccountID;
-                    if ( parts.tryParse( firstList[0]._key ) == false || ChatChannelID::tryParseWhisper( parts._channelID, low, high ) == false )
+                    if ( parts.tryParse( listFirst[0]._key ) == false || ChatChannelID::tryParseWhisper( parts._channelID, low, high ) == false )
                     {
-                        next = firstList[0]._key; // 기록 키 모양이 아닌 줄은 건너뛴다
+                        next = listFirst[0]._key; // 기록 키 모양이 아닌 줄은 건너뛴다
                         continue;
                     }
                     // 읽은 채널 id 는 '/' 앞까지라 접두 · 끝 키를 늘 만든다
@@ -236,13 +236,13 @@ namespace sw
                                                                                             std::numeric_limits<uint64>::max(), std::numeric_limits<uint64>::max() );
                     if ( channelPrefix.has_value() == false || channelEnd.has_value() == false )
                         return ServiceStoreResult::Invalid;
-                    vector<ServiceRecord>    lastList;
+                    vector<ServiceRecord>    listLast;
                     const ServiceStoreResult lastListed =
-                        ServiceRecordReader::readPage( connection, ChatLogic::getHistoryTable(), *channelPrefix, "", 1, SortOrder::Descending, lastList )._result;
+                        ServiceRecordReader::readPage( connection, ChatLogic::getHistoryTable(), *channelPrefix, "", 1, SortOrder::Descending, listLast )._result;
                     if ( lastListed != ServiceStoreResult::Ok )
                         return lastListed;
                     ChatHistoryKeyParts lastParts;
-                    const bool          bLastRead = lastList.empty() == false && lastParts.tryParse( lastList[0]._key );
+                    const bool          bLastRead = listLast.empty() == false && lastParts.tryParse( listLast[0]._key );
                     writes.add( low, high, ChatLogicInternal::getDayEnd( bLastRead ? lastParts._sent : parts._sent ) );
                     ++outPage._scannedCount;
                     next = channelEnd->str();
@@ -270,7 +270,7 @@ namespace sw
         /** @brief 기록 읽기가 완료로 넘기는 값입니다. */
         struct ChatHistoryReadResult
         {
-            vector<ChatMessage> _messages{};
+            vector<ChatMessage> _listMessage{};
             string              _nextCursor{};
             ChatServiceResult   _result{ ChatServiceResult::fail( OnlineError::kUnavailable ) };
         };
@@ -293,13 +293,13 @@ namespace sw
              * @details 기록마다 보낸 사람 색인 줄과, 묶음 안의 보낸 사람 · 날짜마다 그 TTL 색인 줄, 새 귓속말 채널 · 날짜의 참여자 색인 줄을 함께 넣는다.
              *          탈퇴 정리가 계정의 기록과 귓속말 채널을 찾는다(쓰기 수는 `update` 가 묶음을 자를 때 잰다).
              */
-            static ChatHistoryWriteResult writeHistory( IServiceStoreConnection& connection, const vector<ChatMessage>& messages, const vector<string>& indexKeys,
+            static ChatHistoryWriteResult writeHistory( IServiceStoreConnection& connection, const vector<ChatMessage>& listMessage, const vector<string>& listIndexKey,
                                                         const ChatWhisperIndexWrites& whisperWrites )
             {
                 ChatHistoryWriteResult write;
                 ServiceTransaction     transaction;
-                vector<string>         senderIndexKeys;
-                for ( const ChatMessage& message : messages )
+                vector<string>         listSenderIndexKey;
+                for ( const ChatMessage& message : listMessage )
                 {
                     const optional<ChatHistoryKey> historyKey = ChatHistoryKey::tryMake( message._channelID, message._sent, message._serverID, message._sequence );
                     if ( historyKey.has_value() == false || transaction.tryPut( ChatLogic::getHistoryTable(), historyKey->view(), message ) == false )
@@ -311,13 +311,13 @@ namespace sw
                         continue; // 시스템 메시지다
                     transaction.put( ChatLogic::getSenderTable(), ChatSenderKey{ message._senderID, message._sent, historyKey->view() }.view() );
                     const string senderIndexKey = ChatLogicInternal::makeSenderIndexKey( message._senderID, message._sent );
-                    VectorUtil::addUnique( senderIndexKeys, senderIndexKey );
+                    VectorUtil::addUnique( listSenderIndexKey, senderIndexKey );
                 }
-                for ( const string& senderIndexKey : senderIndexKeys )
+                for ( const string& senderIndexKey : listSenderIndexKey )
                 {
                     transaction.put( ChatLogic::getSenderIndexTable(), senderIndexKey, ServiceRecord::kAnyVersion );
                 }
-                for ( const string& indexKey : indexKeys )
+                for ( const string& indexKey : listIndexKey )
                 {
                     transaction.put( ChatLogic::getHistoryIndexTable(), indexKey, ServiceRecord::kAnyVersion );
                 }
@@ -337,22 +337,22 @@ namespace sw
                     read._result = ChatServiceResult::fail( OnlineError::kInvalidRequest ); // '/' 든 채널 id 의 접두는 다른 채널의 기록까지 고른다
                     return read;
                 }
-                vector<ServiceRecord> records;
-                if ( ServiceRecordReader::readPage( connection, ChatLogic::getHistoryTable(), *historyPrefix, cursor, maxCount, SortOrder::Descending, records )._result !=
+                vector<ServiceRecord> listRecord;
+                if ( ServiceRecordReader::readPage( connection, ChatLogic::getHistoryTable(), *historyPrefix, cursor, maxCount, SortOrder::Descending, listRecord )._result !=
                      ServiceStoreResult::Ok )
                     return read;
-                for ( const ServiceRecord& record : records )
+                for ( const ServiceRecord& record : listRecord )
                 {
                     ChatMessage message;
                     if ( ChatLogic::getHistoryTable().decode( record, message ) == false )
                     {
-                        read._messages.clear();
+                        read._listMessage.clear();
                         return read;
                     }
-                    read._messages.push_back( std::move( message ) );
+                    read._listMessage.push_back( std::move( message ) );
                 }
-                if ( static_cast<int32>( records.size() ) == maxCount )
-                    read._nextCursor = records.back()._key;
+                if ( static_cast<int32>( listRecord.size() ) == maxCount )
+                    read._nextCursor = listRecord.back()._key;
                 read._result = ChatResult::Ok;
                 return read;
             }
@@ -371,25 +371,25 @@ namespace sw
                 const bool                     bKeysMade     = messageKey.has_value() && cursorKey.has_value() && historyPrefix.has_value();
                 if ( bKeysMade == false )
                     return ChatServiceResult::fail( OnlineError::kInvalidRequest ); // 신고 요청의 채널 id 는 바깥 입력이다
-                vector<ServiceRecord> records;
-                if ( ServiceRecordReader::readPage( connection, ChatLogic::getHistoryTable(), *historyPrefix, cursorKey->view(), contextCount, SortOrder::Descending, records )._result !=
+                vector<ServiceRecord> listRecord;
+                if ( ServiceRecordReader::readPage( connection, ChatLogic::getHistoryTable(), *historyPrefix, cursorKey->view(), contextCount, SortOrder::Descending, listRecord )._result !=
                      ServiceStoreResult::Ok )
                     return ChatServiceResult::fail( OnlineError::kUnavailable );
-                if ( records.empty() || records.front()._key != messageKey->str() )
+                if ( listRecord.empty() || listRecord.front()._key != messageKey->str() )
                     return ChatServiceResult::fail( OnlineError::kNotFound );
                 ServiceReport report;
-                for ( auto recordIt = records.rbegin(); recordIt != records.rend(); ++recordIt )
+                for ( auto recordIt = listRecord.rbegin(); recordIt != listRecord.rend(); ++recordIt )
                 {
                     ChatMessage message;
                     if ( ChatLogic::getHistoryTable().decode( *recordIt, message ) == false )
                         return ChatServiceResult::fail( OnlineError::kUnavailable ); // 손상된 영속 기록은 건너뛰지 않고 이 신고를 실패로 돌려준다
-                    ServiceReportLine& line = report._lines.emplace_back();
+                    ServiceReportLine& line = report._listLine.emplace_back();
                     line._senderName        = std::move( message._senderName );
                     line._text              = std::move( message._text );
                     line._senderID          = message._senderID;
                     line._sent              = message._sent;
                 }
-                report._targetID = report._lines.back()._senderID;
+                report._targetID = report._listLine.back()._senderID;
                 if ( report._targetID == reporterID )
                     return ChatServiceResult::fail( OnlineError::kInvalidRequest ); // 자기 메시지는 신고하지 않는다
                 report._category   = "chat";
@@ -403,8 +403,8 @@ namespace sw
                 const ServiceIdempotentRequest idempotent{ reporterID, ChatLogicInternal::kReportScope, messageID, Hasher{}.add( request._channelID, TextCase::Exact ).finish() };
                 return ServiceCommitRunner::run<ChatServiceResult>( connection, "Chat.Report", [&]( ServiceCommitAttempt& attempt ) -> optional<ChatServiceResult>
                 {
-                    vector<uint8>            replies;
-                    const ServiceStoreResult found = ServiceIdempotency::findReply( attempt, idempotent, replies );
+                    vector<uint8>            listReply;
+                    const ServiceStoreResult found = ServiceIdempotency::findReply( attempt, idempotent, listReply );
                     if ( found == ServiceStoreResult::Ok )
                         return ChatServiceResult( ChatResult::Ok ); // 이미 낸 신고다
                     if ( found == ServiceStoreResult::Invalid )
@@ -443,9 +443,9 @@ namespace sw
     } // namespace
 
     ChatLogic::ChatLogic()
-        : _accountToMember{}
-        , _channelToMember{}
-        , _historyQueues{}
+        : _mapAccountToMember{}
+        , _mapChannelToMember{}
+        , _listHistoryQueue{}
         , _completionBuffer{}
         , _deliveryBuffer{}
         , _busTopicBuffer{}
@@ -460,7 +460,7 @@ namespace sw
         , _reportSequence{ 0 }
         , _store{}
         , _participantBackfill{}
-        , _indexedGroupKeysSet{}
+        , _uniqueIndexedGroupKeys{}
         , _indexedDayEnd{}
         , _historyWriteCount{ 0 }
         , _droppedHistoryCount{ 0 }
@@ -539,9 +539,9 @@ namespace sw
         // 맡긴 찾기를 회수한다(기다리던 귓속말은 답 없이 버린다). 접속 상태 관리자가 이 객체보다 오래 살아도 이 객체를 부르지 않게 하려는 것이다. 저장 작업을 회수한 뒤에 한다. 그 완료가 찾기를 낼 수 있기 때문이다
         _presenceFinds.unlink();
         _rateWindow.shutdown(); // 저장 완료가 말하기를 처리하며 창을 셀 수 있어 저장 작업을 회수한 뒤에 뗀다. 기다리던 셈의 말하기는 답 없이 버린다
-        _accountToMember.clear();
-        _channelToMember.clear();
-        _historyQueues.clear();
+        _mapAccountToMember.clear();
+        _mapChannelToMember.clear();
+        _listHistoryQueue.clear();
         _participantBackfill.shutdown();
         _dependencies = ChatLogicDependencies{};
         _store.linkStore( nullptr );
@@ -549,19 +549,19 @@ namespace sw
 
     int32 ChatLogic::getLocalMemberCount( string_view channelID ) const
     {
-        const auto channelIt = ContainerUtil::find( _channelToMember, channelID );
-        return channelIt != _channelToMember.end() ? static_cast<int32>( channelIt->second.size() ) : 0;
+        const auto channelIt = ContainerUtil::find( _mapChannelToMember, channelID );
+        return channelIt != _mapChannelToMember.end() ? static_cast<int32>( channelIt->second.size() ) : 0;
     }
 
     ChatLogic::Member* ChatLogic::ensureMember( AccountID accountID, UnixMilliseconds now )
     {
-        const auto memberIt = _accountToMember.find( accountID );
-        if ( memberIt != _accountToMember.end() )
+        const auto memberIt = _mapAccountToMember.find( accountID );
+        if ( memberIt != _mapAccountToMember.end() )
             return &memberIt->second;
         AccountIdentity identity;
         if ( _dependencies._pDirectory == nullptr || _dependencies._pDirectory->tryGetIdentity( accountID, identity ) == false )
             return nullptr; // 이 서버에 접속하지 않은 계정이다. 호스트가 인증했다면 생기지 않는다
-        Member& member      = _accountToMember[accountID];
+        Member& member      = _mapAccountToMember[accountID];
         member._displayName = identity._displayName;
         startSanctionRead( accountID, member, now );
         return &member;
@@ -585,8 +585,8 @@ namespace sw
 
     void ChatLogic::applySanction( AccountID accountID, const ServiceSanctionState& state, bool bReadOk, UnixMilliseconds now )
     {
-        const auto memberIt = _accountToMember.find( accountID );
-        if ( memberIt == _accountToMember.end() )
+        const auto memberIt = _mapAccountToMember.find( accountID );
+        if ( memberIt == _mapAccountToMember.end() )
             return; // 그사이 떠났다
         Member& member           = memberIt->second;
         member._bSanctionReading = SW_FALSE;
@@ -601,9 +601,9 @@ namespace sw
             member._sanction     = state;
             member._sanctionRead = now;
         }
-        vector<PendingSend> pendingList;
-        pendingList.swap( member._pendingSends );
-        for ( const PendingSend& send : pendingList )
+        vector<PendingSend> listPending;
+        listPending.swap( member._listPendingSend );
+        for ( const PendingSend& send : listPending )
         {
             if ( member._sanctionRead.has_value() == false )
             {
@@ -616,8 +616,8 @@ namespace sw
 
     void ChatLogic::invalidateSanctionCache( AccountID accountID )
     {
-        const auto memberIt = _accountToMember.find( accountID );
-        if ( memberIt == _accountToMember.end() )
+        const auto memberIt = _mapAccountToMember.find( accountID );
+        if ( memberIt == _mapAccountToMember.end() )
             return;
         memberIt->second._sanctionRead.reset();
         memberIt->second._bSanctionChanged = memberIt->second._bSanctionReading;
@@ -644,23 +644,23 @@ namespace sw
 
     void ChatLogic::addLocalMember( AccountID accountID, Member& member, const string& channelID )
     {
-        member._channels.push_back( channelID );
-        unordered_set<AccountID>& memberSet = _channelToMember[channelID];
-        memberSet.insert( accountID );
-        if ( memberSet.size() == 1 && _dependencies._pBus != nullptr )
+        member._listChannel.push_back( channelID );
+        unordered_set<AccountID>& uniqueMember = _mapChannelToMember[channelID];
+        uniqueMember.insert( accountID );
+        if ( uniqueMember.size() == 1 && _dependencies._pBus != nullptr )
             _busTopicBuffer.push( ServerBusTopicChange{ ChatProtocol::makeChannelTopic( channelID ), SW_TRUE } );
     }
 
     void ChatLogic::removeLocalMember( AccountID accountID, Member& member, const string& channelID )
     {
-        VectorUtil::removeValue( member._channels, channelID );
-        const auto channelIt = _channelToMember.find( channelID );
-        if ( channelIt == _channelToMember.end() )
+        VectorUtil::removeValue( member._listChannel, channelID );
+        const auto channelIt = _mapChannelToMember.find( channelID );
+        if ( channelIt == _mapChannelToMember.end() )
             return;
         const bool bRemoved = channelIt->second.erase( accountID ) > 0;
         if ( bRemoved == false || channelIt->second.empty() == false )
             return;
-        _channelToMember.erase( channelIt );
+        _mapChannelToMember.erase( channelIt );
         if ( _dependencies._pBus != nullptr )
             _busTopicBuffer.push( ServerBusTopicChange{ ChatProtocol::makeChannelTopic( channelID ), SW_FALSE } );
     }
@@ -674,9 +674,9 @@ namespace sw
         if ( pMember == nullptr )
             return ChatResult::TargetOffline;
         const string id( channelID );
-        if ( VectorUtil::contains( pMember->_channels, id ) )
+        if ( VectorUtil::contains( pMember->_listChannel, id ) )
             return ChatResult::Ok;
-        if ( static_cast<int32>( pMember->_channels.size() ) >= _settings._maxChannelPerMember )
+        if ( static_cast<int32>( pMember->_listChannel.size() ) >= _settings._maxChannelPerMember )
             return ChatResult::TooManyChannels;
         addLocalMember( accountID, *pMember, id );
         return ChatResult::Ok;
@@ -684,8 +684,8 @@ namespace sw
 
     void ChatLogic::removeMember( AccountID accountID, string_view channelID )
     {
-        const auto memberIt = _accountToMember.find( accountID );
-        if ( memberIt != _accountToMember.end() )
+        const auto memberIt = _mapAccountToMember.find( accountID );
+        if ( memberIt != _mapAccountToMember.end() )
             removeLocalMember( accountID, memberIt->second, string( channelID ) );
     }
 
@@ -702,19 +702,19 @@ namespace sw
 
     void ChatLogic::removeAccount( AccountID accountID )
     {
-        const auto memberIt = _accountToMember.find( accountID );
-        if ( memberIt == _accountToMember.end() )
+        const auto memberIt = _mapAccountToMember.find( accountID );
+        if ( memberIt == _mapAccountToMember.end() )
             return;
-        const vector<string> channels = memberIt->second._channels;
-        for ( const string& channelID : channels )
+        const vector<string> listChannel = memberIt->second._listChannel;
+        for ( const string& channelID : listChannel )
         {
             removeLocalMember( accountID, memberIt->second, channelID );
         }
-        for ( const PendingSend& send : memberIt->second._pendingSends )
+        for ( const PendingSend& send : memberIt->second._listPendingSend )
         {
             completeSimple( ChatLogicInternal::toMethod( send._recipientID != kInvalidAccountID ), send._requestTag, ChatServiceResult::fail( OnlineError::kUnavailable ) );
         }
-        _accountToMember.erase( memberIt );
+        _mapAccountToMember.erase( memberIt );
         _spamGuard.remove( accountID );
     }
 
@@ -762,13 +762,13 @@ namespace sw
         }
         if ( pMember->_sanctionRead.has_value() == false )
         {
-            if ( static_cast<int32>( pMember->_pendingSends.size() ) >= _settings._maxPendingSendPerMember )
+            if ( static_cast<int32>( pMember->_listPendingSend.size() ) >= _settings._maxPendingSendPerMember )
             {
                 completeSimple( method, send._requestTag, ChatResult::RateLimited, _settings._pendingSendRetryAfter );
                 return;
             }
             const UnixMilliseconds now = send._now;
-            pMember->_pendingSends.push_back( std::move( send ) );
+            pMember->_listPendingSend.push_back( std::move( send ) );
             startSanctionRead( accountID, *pMember, now );
             return;
         }
@@ -785,8 +785,8 @@ namespace sw
         // 전체 금지, 이 서버 범위 금지, 이 대화방(채널 포함) 금지 가운데 가장 늦게 끝나는 것이다. 귓속말은 서버 · 전체 금지만 걸린다
         const ServiceKey<ServiceServerScopeFormat> serverScope{ _dependencies._serverID };
         UnixMilliseconds                           muteUntil = ServiceSanctionStore::getScopedUntil( member._sanction, ServiceScopedSanctionType::ChatMute, channelID, serverScope.view(), now );
-        if ( ServiceSanctionStore::isActive( member._sanction, ServiceSanctionType::ChatMute, now ) && muteUntil < member._sanction._untilByType[ServiceSanctionType::ChatMute] )
-            muteUntil = member._sanction._untilByType[ServiceSanctionType::ChatMute];
+        if ( ServiceSanctionStore::isActive( member._sanction, ServiceSanctionType::ChatMute, now ) && muteUntil < member._sanction._arrUntilByType[ServiceSanctionType::ChatMute] )
+            muteUntil = member._sanction._arrUntilByType[ServiceSanctionType::ChatMute];
         if ( muteUntil.count() != 0 )
         {
             outRetryAfter = muteUntil - now;
@@ -807,7 +807,7 @@ namespace sw
         ChatChannelType type     = ChatChannelType::Whisper;
         if ( bWhisper == false )
         {
-            const bool bMember = VectorUtil::contains( member._channels, send._channelID );
+            const bool bMember = VectorUtil::contains( member._listChannel, send._channelID );
             if ( ChatChannelID::tryParse( send._channelID, type ) == false || bMember == false )
             {
                 completeSimple( method, send._requestTag, ChatResult::NotMember );
@@ -843,15 +843,15 @@ namespace sw
             completeRejected( method, send._requestTag, windowReply );
             return;
         }
-        const auto memberIt = _accountToMember.find( accountID );
-        if ( memberIt == _accountToMember.end() )
+        const auto memberIt = _mapAccountToMember.find( accountID );
+        if ( memberIt == _mapAccountToMember.end() )
         {
             completeSimple( method, send._requestTag, ChatServiceResult::fail( OnlineError::kUnavailable ) ); // 셈을 기다리는 사이 떠났다
             return;
         }
         const Member&   member     = memberIt->second;
         ChatChannelType type       = ChatChannelType::Whisper;
-        const bool      bInChannel = bWhisper || ( ChatChannelID::tryParse( send._channelID, type ) && VectorUtil::contains( member._channels, send._channelID ) );
+        const bool      bInChannel = bWhisper || ( ChatChannelID::tryParse( send._channelID, type ) && VectorUtil::contains( member._listChannel, send._channelID ) );
         if ( bInChannel == false )
         {
             completeSimple( method, send._requestTag, ChatResult::NotMember ); // 셈을 기다리는 사이 채널에서 빠졌다
@@ -930,18 +930,18 @@ namespace sw
 
     void ChatLogic::deliverToChannel( const ChatMessage& message )
     {
-        const auto channelIt = _channelToMember.find( message._channelID );
-        if ( channelIt == _channelToMember.end() )
+        const auto channelIt = _mapChannelToMember.find( message._channelID );
+        if ( channelIt == _mapChannelToMember.end() )
             return;
         ChatDelivery delivery{ message, {} };
-        delivery._recipientIDs.reserve( channelIt->second.size() );
+        delivery._listRecipientID.reserve( channelIt->second.size() );
         for ( const AccountID recipientID : channelIt->second )
         {
             if ( recipientID != message._senderID && isLiveDeliveryAllowed( recipientID, message._senderID ) == false )
                 continue; // 막은 사람의 채널 말은 받는 쪽에게 보이지 않는다
-            delivery._recipientIDs.push_back( recipientID );
+            delivery._listRecipientID.push_back( recipientID );
         }
-        if ( delivery._recipientIDs.empty() == false )
+        if ( delivery._listRecipientID.empty() == false )
             _deliveryBuffer.push( std::move( delivery ) );
     }
 
@@ -992,28 +992,28 @@ namespace sw
 
     void ChatLogic::queueHistory( const ChatMessage& message )
     {
-        if ( static_cast<int32>( _historyQueues.size() ) >= _settings._maxQueuedHistory )
+        if ( static_cast<int32>( _listHistoryQueue.size() ) >= _settings._maxQueuedHistory )
         {
             ++_droppedHistoryCount; // 넘치는 동안 말마다 적으면 로그가 부하를 더한다. `update` 가 묶어 알린다
-            _historyQueues.pop_front();
+            _listHistoryQueue.pop_front();
         }
-        _historyQueues.push_back( message );
+        _listHistoryQueue.push_back( message );
     }
 
     void ChatLogic::dropDeletedAccountHistory()
     {
-        vector<AccountID> deletedAccounts;
-        _deletedAccountQueue.takeAll( deletedAccounts );
-        if ( deletedAccounts.empty() )
+        vector<AccountID> listDeletedAccount;
+        _deletedAccountQueue.takeAll( listDeletedAccount );
+        if ( listDeletedAccount.empty() )
             return;
         // 귓속말은 받은 쪽이 탈퇴해도 뺀다. 저장소 정리가 참여자인 귓속말 채널을 통째로 지우기 때문이다
-        (void)VectorUtil::removeIf( _historyQueues, [&deletedAccounts]( const ChatMessage& message )
+        (void)VectorUtil::removeIf( _listHistoryQueue, [&listDeletedAccount]( const ChatMessage& message )
         {
             AccountID  low      = kInvalidAccountID;
             AccountID  high     = kInvalidAccountID;
             const bool bWhisper = ChatChannelID::tryParseWhisper( message._channelID, low, high );
-            return VectorUtil::contains( deletedAccounts, message._senderID ) ||
-                   ( bWhisper && ( VectorUtil::contains( deletedAccounts, low ) || VectorUtil::contains( deletedAccounts, high ) ) );
+            return VectorUtil::contains( listDeletedAccount, message._senderID ) ||
+                   ( bWhisper && ( VectorUtil::contains( listDeletedAccount, low ) || VectorUtil::contains( listDeletedAccount, high ) ) );
         } );
     }
 
@@ -1030,15 +1030,15 @@ namespace sw
             _droppedHistoryCount = 0;
         }
         dropDeletedAccountHistory();
-        if ( _store.hasStore() == false || _historyQueues.empty() )
+        if ( _store.hasStore() == false || _listHistoryQueue.empty() )
             return;
         const UnixMilliseconds dayEnd = ChatLogicInternal::getDayEnd( now );
         if ( dayEnd != _indexedDayEnd )
         {
-            _indexedGroupKeysSet.clear(); // 지난 날짜의 줄은 이미 넣었다. 늦게 온 지난 날짜 기록은 줄을 다시 넣어도 된다(덮어쓴다)
+            _uniqueIndexedGroupKeys.clear(); // 지난 날짜의 줄은 이미 넣었다. 늦게 온 지난 날짜 기록은 줄을 다시 넣어도 된다(덮어쓴다)
             _indexedDayEnd = dayEnd;
         }
-        for ( int32 batch = _historyWriteCount; batch < ChatLogicInternal::kMaxHistoryWritesInFlight && _historyQueues.empty() == false; ++batch )
+        for ( int32 batch = _historyWriteCount; batch < ChatLogicInternal::kMaxHistoryWritesInFlight && _listHistoryQueue.empty() == false; ++batch )
         {
             submitHistoryBatch();
         }
@@ -1048,47 +1048,47 @@ namespace sw
     {
         // 기록 하나는 쓰기 둘(기록 · 보낸 사람 색인), 이 서버가 아직 넣지 않은 채널 · 날짜는 색인 줄 하나, 묶음 안의 보낸 사람 · 날짜마다 그 TTL 색인 줄 하나가 더 든다.
         // 새 채널 · 날짜가 귓속말이면 참여자 색인 줄 둘과 그 TTL 색인 줄이 더 든다(`ChatWhisperIndexWrites::countNewWrites`). 합이 트랜잭션 상한을 넘지 않게 자른다.
-        vector<string>         indexKeys;
-        vector<string>         senderIndexKeys;
+        vector<string>         listIndexKey;
+        vector<string>         listSenderIndexKey;
         ChatWhisperIndexWrites whisperWrites;
         size_t                 takeCount = 0;
-        while ( takeCount < _historyQueues.size() && takeCount < static_cast<size_t>( _settings._historyFlushMax ) )
+        while ( takeCount < _listHistoryQueue.size() && takeCount < static_cast<size_t>( _settings._historyFlushMax ) )
         {
-            const ChatMessage&     message      = _historyQueues[takeCount];
+            const ChatMessage&     message      = _listHistoryQueue[takeCount];
             const optional<string> indexKey     = ChatLogicInternal::makeGroupIndexKey( message._channelID, message._sent ); // 없으면 `writeHistory` 도 그 기록을 뺀다
-            const bool             bNewGroup    = indexKey.has_value() && _indexedGroupKeysSet.count( *indexKey ) == 0 && VectorUtil::contains( indexKeys, *indexKey ) == false;
+            const bool             bNewGroup    = indexKey.has_value() && _uniqueIndexedGroupKeys.count( *indexKey ) == 0 && VectorUtil::contains( listIndexKey, *indexKey ) == false;
             const string           senderKey    = message._senderID == kInvalidAccountID ? string() : ChatLogicInternal::makeSenderIndexKey( message._senderID, message._sent );
-            const bool             bNewSender   = senderKey.empty() == false && VectorUtil::contains( senderIndexKeys, senderKey ) == false;
+            const bool             bNewSender   = senderKey.empty() == false && VectorUtil::contains( listSenderIndexKey, senderKey ) == false;
             const UnixMilliseconds sentDayEnd   = ChatLogicInternal::getDayEnd( message._sent );
             AccountID              low          = kInvalidAccountID;
             AccountID              high         = kInvalidAccountID;
             const bool             bNewWhisper  = bNewGroup && ChatChannelID::tryParseWhisper( message._channelID, low, high );
             const size_t           whisperCount = bNewWhisper ? whisperWrites.countNewWrites( low, high, sentDayEnd ) : 0;
-            const size_t           writeCount   = ( takeCount + 1 ) * 2 + indexKeys.size() + senderIndexKeys.size() + whisperWrites.getWriteCount() + ( bNewGroup ? 1 : 0 ) +
+            const size_t           writeCount   = ( takeCount + 1 ) * 2 + listIndexKey.size() + listSenderIndexKey.size() + whisperWrites.getWriteCount() + ( bNewGroup ? 1 : 0 ) +
                                                   ( bNewSender ? 1 : 0 ) + whisperCount;
             if ( writeCount > static_cast<size_t>( ServiceTransaction::kMaxWriteCount ) )
                 break;
             if ( bNewGroup )
-                indexKeys.push_back( *indexKey );
+                listIndexKey.push_back( *indexKey );
             if ( bNewSender )
-                senderIndexKeys.push_back( senderKey );
+                listSenderIndexKey.push_back( senderKey );
             if ( bNewWhisper )
                 whisperWrites.add( low, high, sentDayEnd );
             ++takeCount;
         }
-        vector<ChatMessage> messages;
-        messages.reserve( takeCount );
+        vector<ChatMessage> listMessage;
+        listMessage.reserve( takeCount );
         for ( size_t index = 0; index < takeCount; ++index )
         {
-            messages.push_back( std::move( _historyQueues.front() ) );
-            _historyQueues.pop_front();
+            listMessage.push_back( std::move( _listHistoryQueue.front() ) );
+            _listHistoryQueue.pop_front();
         }
         ++_historyWriteCount;
-        const int32 messageCount = static_cast<int32>( messages.size() );
-        _store.submit( [messages = std::move( messages ), indexKeys, whisperWrites = std::move( whisperWrites )]( IServiceStoreConnection& connection )
-        { return ChatStoreJobs::writeHistory( connection, messages, indexKeys, whisperWrites ); },
-                       [this, messageCount, indexKeys]( const ChatHistoryWriteResult& write, ServiceStoreCompletion completion )
-        { applyHistoryWrite( write._bCommitted == SW_TRUE, messageCount - write._rejectedCount, write._rejectedCount, indexKeys, completion ); } );
+        const int32 messageCount = static_cast<int32>( listMessage.size() );
+        _store.submit( [listMessage = std::move( listMessage ), listIndexKey, whisperWrites = std::move( whisperWrites )]( IServiceStoreConnection& connection )
+        { return ChatStoreJobs::writeHistory( connection, listMessage, listIndexKey, whisperWrites ); },
+                       [this, messageCount, listIndexKey]( const ChatHistoryWriteResult& write, ServiceStoreCompletion completion )
+        { applyHistoryWrite( write._bCommitted == SW_TRUE, messageCount - write._rejectedCount, write._rejectedCount, listIndexKey, completion ); } );
     }
 
     ServiceTTLRule ChatLogic::makeTTLRule( Duration expireAfter )
@@ -1153,15 +1153,15 @@ namespace sw
         static_assert( kPage * 3 <= ServiceTransaction::kMaxWriteCount, "a page of sender rows must fit one transaction" );
         while ( true )
         {
-            vector<ServiceRecord>    senders;
-            const ServiceStoreResult listed = ServiceRecordReader::readPage( connection, ChatLogic::getSenderTable(), prefix, "", kPage, SortOrder::Ascending, senders )._result;
+            vector<ServiceRecord>    listSender;
+            const ServiceStoreResult listed = ServiceRecordReader::readPage( connection, ChatLogic::getSenderTable(), prefix, "", kPage, SortOrder::Ascending, listSender )._result;
             if ( listed != ServiceStoreResult::Ok )
                 return listed;
-            if ( senders.empty() )
+            if ( listSender.empty() )
                 break;
             ServiceTransaction transaction;
-            vector<string>     senderIndexKeys; // 같은 날짜의 줄이 쪽 안에 여럿이어도 TTL 색인 줄은 한 번만 지운다(같은 키를 두 번 쓰는 트랜잭션은 거절된다)
-            for ( const ServiceRecord& record : senders )
+            vector<string>     listSenderIndexKey; // 같은 날짜의 줄이 쪽 안에 여럿이어도 TTL 색인 줄은 한 번만 지운다(같은 키를 두 번 쓰는 트랜잭션은 거절된다)
+            for ( const ServiceRecord& record : listSender )
             {
                 transaction.erase( ChatLogic::getSenderTable(), record._key, record._version );
                 AccountID        senderID = kInvalidAccountID;
@@ -1171,7 +1171,7 @@ namespace sw
                     continue; // 깨진 색인 줄이다. 지우기만 한다
                 transaction.erase( ChatLogic::getHistoryTable(), historyKey );
                 const string senderIndexKey = Internal::makeSenderIndexKey( accountID, sent );
-                if ( VectorUtil::addUnique( senderIndexKeys, senderIndexKey ) )
+                if ( VectorUtil::addUnique( listSenderIndexKey, senderIndexKey ) )
                     transaction.erase( ChatLogic::getSenderIndexTable(), senderIndexKey );
             }
             const ServiceStoreResult committed = ServiceCommitRunner::commitOnce( connection, transaction );
@@ -1184,16 +1184,16 @@ namespace sw
         constexpr int32 kParticipantPage  = ServiceTransaction::kMaxWriteCount / 2; ///< 줄 하나에 지우기 둘(내 줄 · 상대 짝 줄)
         while ( true )
         {
-            vector<ServiceRecord>    participants;
+            vector<ServiceRecord>    listParticipant;
             const ServiceStoreResult listed =
-                ServiceRecordReader::readPage( connection, ChatLogic::getWhisperParticipantTable(), participantPrefix, "", kParticipantPage, SortOrder::Ascending, participants )._result;
+                ServiceRecordReader::readPage( connection, ChatLogic::getWhisperParticipantTable(), participantPrefix, "", kParticipantPage, SortOrder::Ascending, listParticipant )._result;
             if ( listed != ServiceStoreResult::Ok )
                 return listed;
-            if ( participants.empty() )
+            if ( listParticipant.empty() )
                 break;
             ServiceTransaction transaction;
-            vector<AccountID>  erasedCounterparts; // 같은 상대의 다른 날짜 줄이 쪽 안에 있어도 채널은 한 번만 지운다
-            for ( const ServiceRecord& record : participants )
+            vector<AccountID>  listErasedCounterpart; // 같은 상대의 다른 날짜 줄이 쪽 안에 있어도 채널은 한 번만 지운다
+            for ( const ServiceRecord& record : listParticipant )
             {
                 transaction.erase( ChatLogic::getWhisperParticipantTable(), record._key, record._version );
                 AccountID        participantID = kInvalidAccountID;
@@ -1202,7 +1202,7 @@ namespace sw
                 if ( ChatWhisperParticipantKey::tryParse( record._key, participantID, dayEnd, counterpartID ) == false || counterpartID == accountID )
                     continue; // 깨진 색인 줄이다. 지우기만 한다
                 transaction.erase( ChatLogic::getWhisperParticipantTable(), ChatWhisperParticipantKey{ counterpartID, dayEnd, accountID }.view() );
-                if ( VectorUtil::contains( erasedCounterparts, counterpartID ) )
+                if ( VectorUtil::contains( listErasedCounterpart, counterpartID ) )
                     continue;
                 const optional<string> whisperPrefix = ChatHistoryKey::tryMakePrefix( ChatChannelID::makeWhisper( accountID, counterpartID ) );
                 if ( whisperPrefix.has_value() == false )
@@ -1210,7 +1210,7 @@ namespace sw
                 const ServiceStoreResult erased = ServiceCommitRunner::erasePrefix( connection, ChatLogic::getHistoryTable(), *whisperPrefix );
                 if ( erased != ServiceStoreResult::Ok )
                     return erased;
-                erasedCounterparts.push_back( counterpartID );
+                listErasedCounterpart.push_back( counterpartID );
             }
             const ServiceStoreResult committed = ServiceCommitRunner::commitOnce( connection, transaction );
             if ( committed != ServiceStoreResult::Ok )
@@ -1220,15 +1220,15 @@ namespace sw
         return ServiceIdempotency::deleteAccount( connection, accountID );
     }
 
-    void ChatLogic::applyHistoryWrite( bool bCommitted, int32 messageCount, int32 rejectedCount, const vector<string>& indexKeys, ServiceStoreCompletion completion )
+    void ChatLogic::applyHistoryWrite( bool bCommitted, int32 messageCount, int32 rejectedCount, const vector<string>& listIndexKey, ServiceStoreCompletion completion )
     {
         --_historyWriteCount;
         if ( bCommitted )
         {
             // 커밋한 줄만 넣었다고 적는다 - 실패한 쓰기의 줄을 적으면 같은 날짜의 다음 기록이 색인 없이 남는다
-            for ( const string& indexKey : indexKeys )
+            for ( const string& indexKey : listIndexKey )
             {
-                _indexedGroupKeysSet.insert( indexKey );
+                _uniqueIndexedGroupKeys.insert( indexKey );
             }
         }
         if ( bCommitted == false && completion.isCancelled() == false ) // 종료 때문에 취소된 쓰기는 경고하지 않는다(기록은 어느 쪽이든 버려진다)
@@ -1262,15 +1262,15 @@ namespace sw
         _store.submit( [channel = string( channelID ), from = string( cursor ), maxCount]( IServiceStoreConnection& connection )
         { return ChatStoreJobs::readHistory( connection, channel, from, maxCount ); },
                        [this, accountID, requestTag]( ChatHistoryReadResult& read )
-        { applyHistoryRead( accountID, requestTag, read._result, std::move( read._messages ), std::move( read._nextCursor ) ); } );
+        { applyHistoryRead( accountID, requestTag, read._result, std::move( read._listMessage ), std::move( read._nextCursor ) ); } );
     }
 
-    void ChatLogic::applyHistoryRead( AccountID readerID, uint64 requestTag, ChatServiceResult result, vector<ChatMessage>&& messages, string&& nextCursor )
+    void ChatLogic::applyHistoryRead( AccountID readerID, uint64 requestTag, ChatServiceResult result, vector<ChatMessage>&& listMessage, string&& nextCursor )
     {
         if ( _dependencies._pBlockList != nullptr )
         {
             bool bUnknown = false;
-            VectorUtil::removeIf( messages, [this, readerID, &bUnknown]( const ChatMessage& message )
+            VectorUtil::removeIf( listMessage, [this, readerID, &bUnknown]( const ChatMessage& message )
             {
                 if ( message._senderID == readerID )
                     return false;
@@ -1282,16 +1282,16 @@ namespace sw
             {
                 // 관계를 아직 읽지 않았다. 걸러 낸 쪽을 주면 커서가 넘어가 막지 않은 사람의 글을 영영 못 본다 — 다시 묻게 한다
                 result = ChatServiceResult::fail( OnlineError::kUnavailable );
-                messages.clear();
+                listMessage.clear();
                 nextCursor.clear();
             }
         }
         ChatCompletion completion;
-        completion._method     = ChatMethod::History::kID;
-        completion._requestTag = requestTag;
-        completion._result     = result;
-        completion._histories  = std::move( messages );
-        completion._nextCursor = std::move( nextCursor );
+        completion._method      = ChatMethod::History::kID;
+        completion._requestTag  = requestTag;
+        completion._result      = result;
+        completion._listHistory = std::move( listMessage );
+        completion._nextCursor  = std::move( nextCursor );
         _completionBuffer.push( std::move( completion ) );
     }
 
@@ -1299,11 +1299,11 @@ namespace sw
     {
         if ( type == ChatChannelType::Whisper )
             return isWhisperParticipant( accountID, channelID );
-        const auto memberIt = _accountToMember.find( accountID );
-        if ( memberIt == _accountToMember.end() )
+        const auto memberIt = _mapAccountToMember.find( accountID );
+        if ( memberIt == _mapAccountToMember.end() )
             return false;
-        const vector<string>& channels = memberIt->second._channels;
-        return VectorUtil::contains( channels, channelID );
+        const vector<string>& listChannel = memberIt->second._listChannel;
+        return VectorUtil::contains( listChannel, channelID );
     }
 
     void ChatLogic::reportMessage( AccountID accountID, const ChatReportRequest& request, UnixMilliseconds now, uint64 requestTag )

@@ -27,12 +27,12 @@ namespace
 {
     struct NavMeshAssetTestUtil
     {
-        static NavTileData makeTile( int32 tileX, int32 tileZ, const vector<uint8>& byteList )
+        static NavTileData makeTile( int32 tileX, int32 tileZ, const vector<uint8>& listByte )
         {
             NavTileData tile;
             tile._tileX = tileX;
             tile._tileZ = tileZ;
-            tile._bytes = byteList;
+            tile._bytes = listByte;
             return tile;
         }
 
@@ -46,8 +46,8 @@ namespace
                 float3{-1.0f, -2.0f, -3.0f},
                 float3{ 1.0f,  2.0f,  3.0f}
             };
-            entry._tiles.push_back( makeTile( 1, -2, { 10, 20, 30 } ) );
-            entry._tiles.push_back( makeTile( -3, 4, vector<uint8>{} ) ); // 바이트가 빈 타일은 "걸을 곳 없음" 이다
+            entry._listTile.push_back( makeTile( 1, -2, { 10, 20, 30 } ) );
+            entry._listTile.push_back( makeTile( -3, 4, vector<uint8>{} ) ); // 바이트가 빈 타일은 "걸을 곳 없음" 이다
             return entry;
         }
 
@@ -57,9 +57,9 @@ namespace
             NavMeshAsset asset;
             asset.setEntry( makeEntry( hashed_string{ "Walker" }, 100 ) );
             asset.setEntry( makeEntry( hashed_string{ "Crawler" }, 200 ) );
-            vector<uint8> byteList;
-            SW_EXPECT_TRUE( asset.writeBytes( byteList ) );
-            return byteList;
+            vector<uint8> listByte;
+            SW_EXPECT_TRUE( asset.writeBytes( listByte ) );
+            return listByte;
         }
 
         static void patchUint32( vector<uint8>& inoutBytes, size_t offset, uint32 value ) { Memory::copy( inoutBytes.data() + offset, &value, sizeof( value ) ); }
@@ -81,9 +81,9 @@ namespace
 /** @brief [NavMeshAssetTest] 쓴 바이트를 그대로 읽는다 — 해시 · 경계 · 음수 타일 좌표 · 빈 타일 바이트 포함 */
 SW_TEST_CASE( NavMeshAssetTest, BytesRoundTrip )
 {
-    const vector<uint8> byteList = Util::makeBytes();
+    const vector<uint8> listByte = Util::makeBytes();
     NavMeshAsset        asset;
-    SW_REQUIRE_TRUE( asset.readBytes( byteList.data(), byteList.size(), "test" ) );
+    SW_REQUIRE_TRUE( asset.readBytes( listByte.data(), listByte.size(), "test" ) );
     SW_REQUIRE_EQUAL( 2u, static_cast<uint32>( asset.getEntries().size() ) );
 
     const NavMeshAssetEntry* pEntry = asset.findEntry( hashed_string{ "Crawler" } );
@@ -92,23 +92,23 @@ SW_TEST_CASE( NavMeshAssetTest, BytesRoundTrip )
     SW_EXPECT_EQUAL( 201ull, pEntry->_inputHash );
     SW_EXPECT_NEAR( -2.0f, pEntry->_bounds._min._y, 0.0f );
     SW_EXPECT_NEAR( 3.0f, pEntry->_bounds._max._z, 0.0f );
-    SW_REQUIRE_EQUAL( 2u, static_cast<uint32>( pEntry->_tiles.size() ) );
-    SW_EXPECT_EQUAL( 1, pEntry->_tiles[0]._tileX );
-    SW_EXPECT_EQUAL( -2, pEntry->_tiles[0]._tileZ );
-    SW_REQUIRE_EQUAL( 3u, static_cast<uint32>( pEntry->_tiles[0]._bytes.size() ) );
-    SW_EXPECT_EQUAL( 30u, static_cast<uint32>( pEntry->_tiles[0]._bytes[2] ) );
-    SW_EXPECT_EQUAL( -3, pEntry->_tiles[1]._tileX );
-    SW_EXPECT_TRUE( pEntry->_tiles[1]._bytes.empty() );
+    SW_REQUIRE_EQUAL( 2u, static_cast<uint32>( pEntry->_listTile.size() ) );
+    SW_EXPECT_EQUAL( 1, pEntry->_listTile[0]._tileX );
+    SW_EXPECT_EQUAL( -2, pEntry->_listTile[0]._tileZ );
+    SW_REQUIRE_EQUAL( 3u, static_cast<uint32>( pEntry->_listTile[0]._bytes.size() ) );
+    SW_EXPECT_EQUAL( 30u, static_cast<uint32>( pEntry->_listTile[0]._bytes[2] ) );
+    SW_EXPECT_EQUAL( -3, pEntry->_listTile[1]._tileX );
+    SW_EXPECT_TRUE( pEntry->_listTile[1]._bytes.empty() );
 }
 
 /** @brief [NavMeshAssetTest] 항목이 없는 쿠킹본도 올바른 파일이다 */
 SW_TEST_CASE( NavMeshAssetTest, EmptyAssetRoundTrips )
 {
     const NavMeshAsset empty;
-    vector<uint8>      byteList;
-    SW_REQUIRE_TRUE( empty.writeBytes( byteList ) );
+    vector<uint8>      listByte;
+    SW_REQUIRE_TRUE( empty.writeBytes( listByte ) );
     NavMeshAsset asset;
-    SW_EXPECT_TRUE( asset.readBytes( byteList.data(), byteList.size(), "test" ) );
+    SW_EXPECT_TRUE( asset.readBytes( listByte.data(), listByte.size(), "test" ) );
     SW_EXPECT_TRUE( asset.getEntries().empty() );
     SW_EXPECT_NULL( asset.findEntry( hashed_string{ "Walker" } ) );
 }
@@ -118,14 +118,14 @@ SW_TEST_CASE( NavMeshAssetTest, EveryTruncatedLengthIsRejected )
 {
     SW_EXPECT_LOG( "Format.HeadRefused" );
     SW_EXPECT_LOG( "NavMeshAsset.Truncated" );
-    const vector<uint8> byteList = Util::makeBytes();
+    const vector<uint8> listByte = Util::makeBytes();
     NavMeshAsset        asset;
-    for ( size_t length = 0; length < byteList.size(); ++length )
+    for ( size_t length = 0; length < listByte.size(); ++length )
     {
-        SW_EXPECT_FALSE( asset.readBytes( byteList.data(), length, "test" ) );
+        SW_EXPECT_FALSE( asset.readBytes( listByte.data(), length, "test" ) );
         SW_EXPECT_TRUE( asset.getEntries().empty() );
     }
-    SW_EXPECT_TRUE( asset.readBytes( byteList.data(), byteList.size(), "test" ) );
+    SW_EXPECT_TRUE( asset.readBytes( listByte.data(), listByte.size(), "test" ) );
 }
 
 /** @brief [NavMeshAssetTest] 바이트가 없어도(nullptr) 오류일 뿐이다 */
@@ -140,19 +140,19 @@ SW_TEST_CASE( NavMeshAssetTest, NullBytesAreRejected )
 SW_TEST_CASE( NavMeshAssetTest, WrongMagicOrVersionClearsTheAsset )
 {
     SW_EXPECT_LOG( "Format.HeadRefused" );
-    const vector<uint8> byteList = Util::makeBytes();
+    const vector<uint8> listByte = Util::makeBytes();
     NavMeshAsset        asset;
-    SW_REQUIRE_TRUE( asset.readBytes( byteList.data(), byteList.size(), "test" ) );
+    SW_REQUIRE_TRUE( asset.readBytes( listByte.data(), listByte.size(), "test" ) );
 
-    vector<uint8> magicBytes = byteList;
-    magicBytes[0]            = 'X';
-    SW_EXPECT_FALSE( asset.readBytes( magicBytes.data(), magicBytes.size(), "test" ) );
+    vector<uint8> listMagic = listByte;
+    listMagic[0]            = 'X';
+    SW_EXPECT_FALSE( asset.readBytes( listMagic.data(), listMagic.size(), "test" ) );
     SW_EXPECT_TRUE( asset.getEntries().empty() );
 
-    SW_REQUIRE_TRUE( asset.readBytes( byteList.data(), byteList.size(), "test" ) );
-    vector<uint8> versions = byteList;
-    Util::patchUint32( versions, Util::kVersionOffset, NavMeshAsset::kFormat._version + 1u );
-    SW_EXPECT_FALSE( asset.readBytes( versions.data(), versions.size(), "test" ) );
+    SW_REQUIRE_TRUE( asset.readBytes( listByte.data(), listByte.size(), "test" ) );
+    vector<uint8> listVersion = listByte;
+    Util::patchUint32( listVersion, Util::kVersionOffset, NavMeshAsset::kFormat._version + 1u );
+    SW_EXPECT_FALSE( asset.readBytes( listVersion.data(), listVersion.size(), "test" ) );
     SW_EXPECT_TRUE( asset.getEntries().empty() );
 }
 
@@ -161,17 +161,17 @@ SW_TEST_CASE( NavMeshAssetTest, OtherBackendIsRejected )
 {
     SW_EXPECT_LOG( "NavMeshAsset.CookedNavmeshBackendV" );
     SW_REQUIRE_TRUE( Util::getBackendNameSize() > 0u );
-    const vector<uint8> byteList = Util::makeBytes();
+    const vector<uint8> listByte = Util::makeBytes();
     NavMeshAsset        asset;
 
-    vector<uint8> names             = byteList;
-    names[Util::kBackendNameOffset] = static_cast<uint8>( names[Util::kBackendNameOffset] ^ 0x20u );
-    SW_EXPECT_FALSE( asset.readBytes( names.data(), names.size(), "test" ) );
+    vector<uint8> listName             = listByte;
+    listName[Util::kBackendNameOffset] = static_cast<uint8>( listName[Util::kBackendNameOffset] ^ 0x20u );
+    SW_EXPECT_FALSE( asset.readBytes( listName.data(), listName.size(), "test" ) );
     SW_EXPECT_TRUE( asset.getEntries().empty() );
 
-    vector<uint8> versions = byteList;
-    Util::patchUint32( versions, Util::getBackendVersionOffset(), NavMeshBackend::getBackendFormatVersion() + 1u );
-    SW_EXPECT_FALSE( asset.readBytes( versions.data(), versions.size(), "test" ) );
+    vector<uint8> listVersion = listByte;
+    Util::patchUint32( listVersion, Util::getBackendVersionOffset(), NavMeshBackend::getBackendFormatVersion() + 1u );
+    SW_EXPECT_FALSE( asset.readBytes( listVersion.data(), listVersion.size(), "test" ) );
     SW_EXPECT_TRUE( asset.getEntries().empty() );
 }
 
@@ -179,29 +179,29 @@ SW_TEST_CASE( NavMeshAssetTest, OtherBackendIsRejected )
 SW_TEST_CASE( NavMeshAssetTest, HugeCountsAreRejectedBeforeAllocating )
 {
     SW_EXPECT_LOG( "NavMeshAsset.Truncated" );
-    const vector<uint8> byteList = Util::makeBytes();
+    const vector<uint8> listByte = Util::makeBytes();
     NavMeshAsset        asset;
 
-    vector<uint8> entryCounts = byteList;
-    Util::patchUint32( entryCounts, Util::getEntryCountOffset(), 0xFFFFFFFFu );
-    SW_EXPECT_FALSE( asset.readBytes( entryCounts.data(), entryCounts.size(), "test" ) );
+    vector<uint8> listEntryCount = listByte;
+    Util::patchUint32( listEntryCount, Util::getEntryCountOffset(), 0xFFFFFFFFu );
+    SW_EXPECT_FALSE( asset.readBytes( listEntryCount.data(), listEntryCount.size(), "test" ) );
     SW_EXPECT_TRUE( asset.getEntries().empty() );
 
-    vector<uint8> tileCounts = byteList;
-    Util::patchUint32( tileCounts, Util::getFirstTileCountOffset(), 0xFFFFFFFFu );
-    SW_EXPECT_FALSE( asset.readBytes( tileCounts.data(), tileCounts.size(), "test" ) );
+    vector<uint8> listTileCount = listByte;
+    Util::patchUint32( listTileCount, Util::getFirstTileCountOffset(), 0xFFFFFFFFu );
+    SW_EXPECT_FALSE( asset.readBytes( listTileCount.data(), listTileCount.size(), "test" ) );
     SW_EXPECT_TRUE( asset.getEntries().empty() );
 
     // 첫 타일의 내용 구간 시작 자리: 타일 수 뒤의 x · z 다음이다(구간이 빈틈없이 잇지 않으면 깨진 파일이다).
-    vector<uint8> tileLengths = byteList;
-    Util::patchUint32( tileLengths, Util::getFirstTileCountOffset() + sizeof( uint32 ) * 3u, 0xFFFFFFFFu );
-    SW_EXPECT_FALSE( asset.readBytes( tileLengths.data(), tileLengths.size(), "test" ) );
+    vector<uint8> listTileLength = listByte;
+    Util::patchUint32( listTileLength, Util::getFirstTileCountOffset() + sizeof( uint32 ) * 3u, 0xFFFFFFFFu );
+    SW_EXPECT_FALSE( asset.readBytes( listTileLength.data(), listTileLength.size(), "test" ) );
     SW_EXPECT_TRUE( asset.getEntries().empty() );
 
     // 종류 이름 길이도 같다.
-    vector<uint8> nameLengths = byteList;
-    Util::patchUint32( nameLengths, Util::getFirstEntryOffset(), 0xFFFFFFFFu );
-    SW_EXPECT_FALSE( asset.readBytes( nameLengths.data(), nameLengths.size(), "test" ) );
+    vector<uint8> listNameLength = listByte;
+    Util::patchUint32( listNameLength, Util::getFirstEntryOffset(), 0xFFFFFFFFu );
+    SW_EXPECT_FALSE( asset.readBytes( listNameLength.data(), listNameLength.size(), "test" ) );
     SW_EXPECT_TRUE( asset.getEntries().empty() );
 }
 
@@ -209,17 +209,17 @@ SW_TEST_CASE( NavMeshAssetTest, HugeCountsAreRejectedBeforeAllocating )
 SW_TEST_CASE( NavMeshAssetTest, TrailingBytesAndNonFiniteBoundsAreRejected )
 {
     SW_EXPECT_LOG( "NavMeshAsset.Truncated" );
-    const vector<uint8> byteList = Util::makeBytes();
+    const vector<uint8> listByte = Util::makeBytes();
     NavMeshAsset        asset;
 
-    vector<uint8> longerBytes = byteList;
-    longerBytes.push_back( 0 );
-    SW_EXPECT_FALSE( asset.readBytes( longerBytes.data(), longerBytes.size(), "test" ) );
+    vector<uint8> listLonger = listByte;
+    listLonger.push_back( 0 );
+    SW_EXPECT_FALSE( asset.readBytes( listLonger.data(), listLonger.size(), "test" ) );
     SW_EXPECT_TRUE( asset.getEntries().empty() );
 
-    vector<uint8> boundsList = byteList;
-    Util::patchUint32( boundsList, Util::getFirstTileCountOffset() - sizeof( AABB ), 0x7FC00000u );
-    SW_EXPECT_FALSE( asset.readBytes( boundsList.data(), boundsList.size(), "test" ) );
+    vector<uint8> listBounds = listByte;
+    Util::patchUint32( listBounds, Util::getFirstTileCountOffset() - sizeof( AABB ), 0x7FC00000u );
+    SW_EXPECT_FALSE( asset.readBytes( listBounds.data(), listBounds.size(), "test" ) );
     SW_EXPECT_TRUE( asset.getEntries().empty() );
 }
 
@@ -227,19 +227,19 @@ SW_TEST_CASE( NavMeshAssetTest, TrailingBytesAndNonFiniteBoundsAreRejected )
 SW_TEST_CASE( NavMeshAssetTest, TileCountExactlyFittingTheRestIsAccepted )
 {
     NavMeshAssetEntry entry = Util::makeEntry( hashed_string{ "Walker" }, 1 );
-    entry._tiles.clear();
+    entry._listTile.clear();
     for ( int32 tileIndex = 0; tileIndex < 4; ++tileIndex )
     {
-        entry._tiles.push_back( Util::makeTile( tileIndex, 0, vector<uint8>{} ) );
+        entry._listTile.push_back( Util::makeTile( tileIndex, 0, vector<uint8>{} ) );
     }
     NavMeshAsset source;
     source.setEntry( entry );
-    vector<uint8> byteList;
-    SW_REQUIRE_TRUE( source.writeBytes( byteList ) );
+    vector<uint8> listByte;
+    SW_REQUIRE_TRUE( source.writeBytes( listByte ) );
 
     NavMeshAsset asset;
-    SW_REQUIRE_TRUE( asset.readBytes( byteList.data(), byteList.size(), "test" ) );
-    SW_EXPECT_EQUAL( 4u, static_cast<uint32>( asset.getEntries()[0]._tiles.size() ) );
+    SW_REQUIRE_TRUE( asset.readBytes( listByte.data(), listByte.size(), "test" ) );
+    SW_EXPECT_EQUAL( 4u, static_cast<uint32>( asset.getEntries()[0]._listTile.size() ) );
 }
 
 /** @brief [NavMeshAssetTest] 같은 종류의 항목은 바꾸고, 다른 종류는 더한다 */
@@ -275,11 +275,11 @@ SW_TEST_CASE( NavMeshAssetTest, SaveToFileCreatesTheFolder )
     const AbsolutePath absPath = test::makeScratchPath( "nested/folder/level.navmesh" );
     SW_REQUIRE_TRUE( asset.saveToFile( absPath ) );
 
-    vector<uint8> reads;
-    SW_REQUIRE_TRUE( FileUtil::readFile( absPath, reads ).has_value() );
-    vector<uint8> expectedList;
-    SW_REQUIRE_TRUE( asset.writeBytes( expectedList ) );
-    SW_EXPECT_TRUE( reads == expectedList );
+    vector<uint8> listRead;
+    SW_REQUIRE_TRUE( FileUtil::readFile( absPath, listRead ).has_value() );
+    vector<uint8> listExpected;
+    SW_REQUIRE_TRUE( asset.writeBytes( listExpected ) );
+    SW_EXPECT_TRUE( listRead == listExpected );
 }
 
 /** @brief [NavMeshAssetTest] 베이크 경계는 입력 경계이고, 입력이 비면 원점의 작은 상자다 */
@@ -301,7 +301,7 @@ SW_TEST_CASE( NavMeshAssetTest, BakeBoundsFollowTheGeometry )
 SW_TEST_CASE( NavMeshAssetTest, BakedTilesSurviveTheCookedFile )
 {
     const NavMeshSettings  settings  = test::NavTestSettings::makeSingleAgent();
-    const NavAgentTypeDef& agentType = settings._agentTypes[0];
+    const NavAgentTypeDef& agentType = settings._listAgentType[0];
 
     NavMeshGeometry geometry;
     SW_REQUIRE_TRUE( geometry.addBox( float3{ 8.0f, 0.5f, 8.0f }, float4x4{}, 0 ) );
@@ -320,22 +320,22 @@ SW_TEST_CASE( NavMeshAssetTest, BakedTilesSurviveTheCookedFile )
     NavMeshAssetEntry entry;
     entry._agentType = agentType._name;
     entry._bounds    = bounds;
-    pBaked->collectTiles( entry._tiles );
-    SW_EXPECT_EQUAL( stats._filledTileCount, static_cast<uint32>( entry._tiles.size() ) );
+    pBaked->collectTiles( entry._listTile );
+    SW_EXPECT_EQUAL( stats._filledTileCount, static_cast<uint32>( entry._listTile.size() ) );
     NavMeshAsset cooked;
     cooked.setEntry( entry );
-    vector<uint8> byteList;
-    SW_REQUIRE_TRUE( cooked.writeBytes( byteList ) );
+    vector<uint8> listByte;
+    SW_REQUIRE_TRUE( cooked.writeBytes( listByte ) );
 
     NavMeshAsset loaded;
-    SW_REQUIRE_TRUE( loaded.readBytes( byteList.data(), byteList.size(), "test" ) );
+    SW_REQUIRE_TRUE( loaded.readBytes( listByte.data(), listByte.size(), "test" ) );
     const NavMeshAssetEntry* pEntry = loaded.findEntry( agentType._name );
     SW_REQUIRE_NOT_NULL( pEntry );
 
     unique_ptr<INavMesh> pInstalled = NavMeshBackend::createNavMesh();
     SW_REQUIRE_NOT_NULL( pInstalled );
     SW_REQUIRE_TRUE( pInstalled->initialize( agentType, settings, pEntry->_bounds ) );
-    SW_EXPECT_TRUE( NavMeshAsset::installTiles( *pInstalled, pEntry->_tiles ) );
+    SW_EXPECT_TRUE( NavMeshAsset::installTiles( *pInstalled, pEntry->_listTile ) );
     SW_EXPECT_EQUAL( pBaked->getLoadedTileCount(), pInstalled->getLoadedTileCount() );
     SW_EXPECT_EQUAL( pBaked->getPolygonCount(), pInstalled->getPolygonCount() );
 }
@@ -352,9 +352,9 @@ SW_TEST_CASE( NavMeshAssetTest, HeadOnlyAssetIsNotWritten )
     NavMeshAsset head;
     SW_REQUIRE_TRUE( head.loadHeadFromAsset( test::ScopedScratchDomain::makeID( "level.navmesh" ) ) );
     SW_REQUIRE_FALSE( head.hasTileBytes() );
-    vector<uint8> byteList{ 1, 2, 3 };
-    SW_EXPECT_FALSE( head.writeBytes( byteList ) );
-    SW_EXPECT_TRUE( byteList.empty() );
+    vector<uint8> listByte{ 1, 2, 3 };
+    SW_EXPECT_FALSE( head.writeBytes( listByte ) );
+    SW_EXPECT_TRUE( listByte.empty() );
     const AbsolutePath copyPath = domain.makeDiskPath( "copy.navmesh" );
     SW_EXPECT_FALSE( head.saveToFile( copyPath ) );
     SW_EXPECT_FALSE( FileUtil::exists( copyPath ) );
@@ -369,7 +369,7 @@ SW_TEST_CASE( NavMeshAssetTest, OversizedOrNonFiniteBoundsFailToInitialize )
     agentType._name         = hashed_string{ "Walker" };
     agentType._maxTileCount = 4;
     NavMeshSettings settings;
-    settings._agentTypes.push_back( agentType );
+    settings._listAgentType.push_back( agentType );
 
     unique_ptr<INavMesh> pNavMesh = NavMeshBackend::createNavMesh();
     SW_REQUIRE_NOT_NULL( pNavMesh );
@@ -410,23 +410,23 @@ SW_TEST_CASE( NavMeshAssetTest, NonFiniteOrBadIndexInputIsLeftOut )
     const uint32 triangleCount = geometry.getTriangleCount();
 
     const float32 nan          = std::numeric_limits<float32>::quiet_NaN();
-    const float3  points[3]  = { float3{ 0.0f, 0.0f, 0.0f }, float3{ nan, 0.0f, 0.0f }, float3{ 0.0f, 0.0f, 1.0f } };
-    const uint32  indices[3]  = { 0, 1, 2 };
-    SW_EXPECT_FALSE( geometry.addTriangles( points, 3, sizeof( float3 ), indices, 3, float4x4{}, 0 ) );
-    const float3 farArray[3]     = { float3{ 0.0f, 0.0f, 0.0f }, float3{ 1.0e6f, 0.0f, 0.0f }, float3{ 0.0f, 0.0f, 1.0f } };
-    const uint32 badIndices[3] = { 0, 1, 3 };
-    SW_EXPECT_FALSE( geometry.addTriangles( farArray, 3, sizeof( float3 ), badIndices, 3, float4x4{}, 0 ) );
-    const float32 heights[4] = { 0.0f, std::numeric_limits<float32>::infinity(), 0.0f, 0.0f };
-    SW_EXPECT_FALSE( geometry.addHeightfield( heights, 2, float3{}, float2{ 1.0f, 1.0f }, nullptr, 0 ) );
+    const float3  arrPoint[3]  = { float3{ 0.0f, 0.0f, 0.0f }, float3{ nan, 0.0f, 0.0f }, float3{ 0.0f, 0.0f, 1.0f } };
+    const uint32  arrIndex[3]  = { 0, 1, 2 };
+    SW_EXPECT_FALSE( geometry.addTriangles( arrPoint, 3, sizeof( float3 ), arrIndex, 3, float4x4{}, 0 ) );
+    const float3 arrFar[3]     = { float3{ 0.0f, 0.0f, 0.0f }, float3{ 1.0e6f, 0.0f, 0.0f }, float3{ 0.0f, 0.0f, 1.0f } };
+    const uint32 arrBadIndex[3] = { 0, 1, 3 };
+    SW_EXPECT_FALSE( geometry.addTriangles( arrFar, 3, sizeof( float3 ), arrBadIndex, 3, float4x4{}, 0 ) );
+    const float32 arrHeight[4] = { 0.0f, std::numeric_limits<float32>::infinity(), 0.0f, 0.0f };
+    SW_EXPECT_FALSE( geometry.addHeightfield( arrHeight, 2, float3{}, float2{ 1.0f, 1.0f }, nullptr, 0 ) );
 
     SW_EXPECT_EQUAL( vertexCount, geometry.getVertices().size() );
     SW_EXPECT_EQUAL( triangleCount, geometry.getTriangleCount() );
     SW_EXPECT_NEAR( before._max._x, geometry.getBounds()._max._x, 0.0f );
     SW_EXPECT_NEAR( before._max._y, geometry.getBounds()._max._y, 0.0f );
     geometry.rebuildSpatialIndex( 0.25f );
-    vector<uint32> triangles;
-    geometry.collectTriangles( float2{ -1.0f, -1.0f }, float2{ 1.0f, 1.0f }, triangles );
-    SW_EXPECT_EQUAL( triangleCount, static_cast<uint32>( triangles.size() ) );
+    vector<uint32> listTriangle;
+    geometry.collectTriangles( float2{ -1.0f, -1.0f }, float2{ 1.0f, 1.0f }, listTriangle );
+    SW_EXPECT_EQUAL( triangleCount, static_cast<uint32>( listTriangle.size() ) );
 }
 
 /** @brief [NavMeshAssetTest] 건너 읽는 점(위치 뒤에 다른 칸이 붙은 구조체)도 위치만 읽고, 입력을 여럿 이어 더해도 경계가 모든 점을 덮는다 */
@@ -435,13 +435,13 @@ SW_TEST_CASE( NavMeshAssetTest, StridedPointsReadPositionOnly )
     struct PaddedPoint
     {
         float3  _position{};
-        float32 _otherArray[5]{ 9.0f, 9.0f, 9.0f, 9.0f, 9.0f };
+        float32 _arrOther[5]{ 9.0f, 9.0f, 9.0f, 9.0f, 9.0f };
     };
-    const PaddedPoint points[3] = { PaddedPoint{ float3{ 0.0f, 0.0f, 0.0f } }, PaddedPoint{ float3{ 2.0f, 0.0f, 0.0f } }, PaddedPoint{ float3{ 0.0f, 1.0f, 3.0f } } };
-    const uint32      indices[3] = { 0, 1, 2 };
+    const PaddedPoint arrPoint[3] = { PaddedPoint{ float3{ 0.0f, 0.0f, 0.0f } }, PaddedPoint{ float3{ 2.0f, 0.0f, 0.0f } }, PaddedPoint{ float3{ 0.0f, 1.0f, 3.0f } } };
+    const uint32      arrIndex[3] = { 0, 1, 2 };
     NavMeshGeometry   geometry;
-    SW_REQUIRE_TRUE( geometry.addTriangles( &points[0]._position, 3, sizeof( PaddedPoint ), indices, 3, float4x4{}, 0 ) );
-    SW_REQUIRE_TRUE( geometry.addTriangles( &points[0]._position, 3, sizeof( PaddedPoint ), indices, 3, float4x4::makeTranslation( float3{ -4.0f, 0.0f, 0.0f } ), 0 ) );
+    SW_REQUIRE_TRUE( geometry.addTriangles( &arrPoint[0]._position, 3, sizeof( PaddedPoint ), arrIndex, 3, float4x4{}, 0 ) );
+    SW_REQUIRE_TRUE( geometry.addTriangles( &arrPoint[0]._position, 3, sizeof( PaddedPoint ), arrIndex, 3, float4x4::makeTranslation( float3{ -4.0f, 0.0f, 0.0f } ), 0 ) );
     SW_REQUIRE_EQUAL( size_t{ 6 }, geometry.getVertices().size() );
     SW_EXPECT_NEAR( 2.0f, geometry.getVertices()[1]._x, 0.0f );
     SW_EXPECT_NEAR( 3.0f, geometry.getVertices()[2]._z, 0.0f );
@@ -455,21 +455,21 @@ SW_TEST_CASE( NavMeshAssetTest, StridedPointsReadPositionOnly )
 /** @brief [NavMeshAssetTest] 메시 정점 목록 입구는 위치만 읽고, 빈 목록 · 셋 미만 목록은 첫 위치를 짚지 않은 채 빈 입력(false)이다 */
 SW_TEST_CASE( NavMeshAssetTest, MeshVertexRangeReadsPositionsAndRejectsShortInput )
 {
-    const vector<MeshVertex> emptyList;
-    const uint32             indices[3] = { 0, 1, 2 };
+    const vector<MeshVertex> listEmpty;
+    const uint32             arrIndex[3] = { 0, 1, 2 };
     NavMeshGeometry          geometry;
-    SW_EXPECT_FALSE( geometry.addTriangles( emptyList, indices, 3, float4x4{}, 0 ) );
-    SW_EXPECT_FALSE( geometry.addTriangleList( emptyList, float4x4{}, 0 ) );
+    SW_EXPECT_FALSE( geometry.addTriangles( listEmpty, arrIndex, 3, float4x4{}, 0 ) );
+    SW_EXPECT_FALSE( geometry.addTriangleList( listEmpty, float4x4{}, 0 ) );
 
-    vector<MeshVertex> vertices;
-    vertices.push_back( MeshVertex::make( float3{ 0.0f, 0.0f, 0.0f }, float3{ 0.0f, 1.0f, 0.0f }, float2{} ) );
-    vertices.push_back( MeshVertex::make( float3{ 2.0f, 0.0f, 0.0f }, float3{ 0.0f, 1.0f, 0.0f }, float2{} ) );
-    SW_EXPECT_FALSE( geometry.addTriangleList( vertices, float4x4{}, 0 ) );
+    vector<MeshVertex> listVertex;
+    listVertex.push_back( MeshVertex::make( float3{ 0.0f, 0.0f, 0.0f }, float3{ 0.0f, 1.0f, 0.0f }, float2{} ) );
+    listVertex.push_back( MeshVertex::make( float3{ 2.0f, 0.0f, 0.0f }, float3{ 0.0f, 1.0f, 0.0f }, float2{} ) );
+    SW_EXPECT_FALSE( geometry.addTriangleList( listVertex, float4x4{}, 0 ) );
     SW_EXPECT_TRUE( geometry.isEmpty() );
 
-    vertices.push_back( MeshVertex::make( float3{ 0.0f, 1.0f, 3.0f }, float3{ 0.0f, 1.0f, 0.0f }, float2{} ) );
-    SW_REQUIRE_TRUE( geometry.addTriangleList( vertices, float4x4{}, 0 ) );
-    SW_REQUIRE_TRUE( geometry.addTriangles( vertices, indices, 3, float4x4::makeTranslation( float3{ -4.0f, 0.0f, 0.0f } ), 0 ) );
+    listVertex.push_back( MeshVertex::make( float3{ 0.0f, 1.0f, 3.0f }, float3{ 0.0f, 1.0f, 0.0f }, float2{} ) );
+    SW_REQUIRE_TRUE( geometry.addTriangleList( listVertex, float4x4{}, 0 ) );
+    SW_REQUIRE_TRUE( geometry.addTriangles( listVertex, arrIndex, 3, float4x4::makeTranslation( float3{ -4.0f, 0.0f, 0.0f } ), 0 ) );
     SW_REQUIRE_EQUAL( size_t{ 6 }, geometry.getVertices().size() );
     SW_EXPECT_NEAR( 3.0f, geometry.getVertices()[2]._z, 0.0f );
     SW_EXPECT_NEAR( -2.0f, geometry.getVertices()[4]._x, 0.0f );

@@ -32,7 +32,7 @@ namespace
         {
         }
 
-        bool sweepSphere( const float3& /*from*/, const float3& /*to*/, float32 /*radius*/, const vector<hashed_string>& /*layers*/, float32& outDistance ) const override
+        bool sweepSphere( const float3& /*from*/, const float3& /*to*/, float32 /*radius*/, const vector<hashed_string>& /*listLayer*/, float32& outDistance ) const override
         {
             if ( _hitDistance < 0.0f )
                 return false;
@@ -88,12 +88,12 @@ SW_TEST_CASE( CameraModeTest, LookAnglesPointTheCameraAtTheTarget )
 
 SW_TEST_CASE( CameraModeTest, GroupTargetWrapsAllPoints )
 {
-    const float3 points[]{
+    const float3 arrPoint[]{
         float3{-2.0f, 0.0f, 0.0f},
         float3{ 4.0f, 0.0f, 0.0f},
         float3{ 1.0f, 0.0f, 0.0f}
     };
-    const CameraTarget target = CameraTarget::makeGroup( points, 3 );
+    const CameraTarget target = CameraTarget::makeGroup( arrPoint, 3 );
     CameraModeTestUtil::expectPoint( target._focus, float3{ 1.0f, 0.0f, 0.0f } );
     SW_EXPECT_NEAR( target._groupRadius, 3.0f, CameraModeTestUtil::kNear );
 
@@ -410,7 +410,7 @@ SW_TEST_CASE( CameraModeTest, FollowXYStaysOnItsCameraPlane )
 SW_TEST_CASE( CameraModeTest, DollyStandsOnTheRailNearestTheTarget )
 {
     CameraPresetDef def   = CameraModeTestUtil::makePreset( CameraPresetMode::Dolly );
-    def._dolly._points = {
+    def._dolly._listPoint = {
         float3{ 0.0f, 0.0f, 0.0f},
         float3{ 5.0f, 0.0f, 0.0f},
         float3{10.0f, 0.0f, 0.0f}

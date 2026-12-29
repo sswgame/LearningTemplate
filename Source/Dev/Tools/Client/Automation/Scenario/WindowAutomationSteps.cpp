@@ -182,19 +182,19 @@ namespace sw
                     runner.endScenarioFormat( AutomationStepEnd::Skip, "%#: SendInput reaches only the foreground window and this window is not it", step.describe() );
                     return true;
                 }
-                vector<INPUT> inputs( params._count );
-                for ( INPUT& input : inputs )
+                vector<INPUT> listInput( params._count );
+                for ( INPUT& input : listInput )
                 {
                     input.type       = INPUT_MOUSE;
                     input.mi.dx      = static_cast<LONG>( params._dx );
                     input.mi.dy      = static_cast<LONG>( params._dy );
                     input.mi.dwFlags = MOUSEEVENTF_MOVE | MOUSEEVENTF_MOVE_NOCOALESCE;
                 }
-                const UINT sentCount = SendInput( static_cast<UINT>( inputs.size() ), inputs.data(), sizeof( INPUT ) );
-                if ( sentCount != inputs.size() )
+                const UINT sentCount = SendInput( static_cast<UINT>( listInput.size() ), listInput.data(), sizeof( INPUT ) );
+                if ( sentCount != listInput.size() )
                 {
                     runner.endScenarioFormat( AutomationStepEnd::Skip, "%#: SendInput inserted %# of %# events (error %#) - another thread blocked the input", step.describe().c_str(),
-                                              static_cast<uint32>( sentCount ), static_cast<uint32>( inputs.size() ), static_cast<uint32>( GetLastError() ) );
+                                              static_cast<uint32>( sentCount ), static_cast<uint32>( listInput.size() ), static_cast<uint32>( GetLastError() ) );
                 }
                 return true;
             }
@@ -240,7 +240,7 @@ namespace sw
             {
                 HWND         _mainWindow{ nullptr };
                 DWORD        _processID{ 0 };
-                vector<RECT> _rects;
+                vector<RECT> _listRect;
             };
 
             static BOOL CALLBACK collectPopupWindow( HWND hwnd, LPARAM param )
@@ -257,7 +257,7 @@ namespace sw
                 const bool bHasArea = bOwnRect && rect.right > rect.left && rect.bottom > rect.top;
                 if ( bHasArea == false )
                     return TRUE;
-                context._rects.push_back( rect );
+                context._listRect.push_back( rect );
                 return TRUE;
             }
 
@@ -305,10 +305,10 @@ namespace sw
                 PopupCollectContext context;
                 context._mainWindow = hwnd;
                 context._processID  = GetCurrentProcessId();
-                context._rects.push_back( RECT{ origin.x, origin.y, origin.x + clientWidth, origin.y + clientHeight } );
+                context._listRect.push_back( RECT{ origin.x, origin.y, origin.x + clientWidth, origin.y + clientHeight } );
                 EnumWindows( &WindowAutomationStepsInternal::collectPopupWindow, reinterpret_cast<LPARAM>( &context ) );
-                RECT bounds = context._rects.front();
-                for ( const RECT& rect : context._rects )
+                RECT bounds = context._listRect.front();
+                for ( const RECT& rect : context._listRect )
                 {
                     bounds.left   = MathUtil::min( bounds.left, rect.left );
                     bounds.top    = MathUtil::min( bounds.top, rect.top );
@@ -353,14 +353,14 @@ namespace sw
                     bytes[offset + 3] = kOpaqueAlpha;
                 }
                 // 어느 창에도 속하지 않는 픽셀은 다른 프로그램 화면이 찍혔을 수 있어 지운다(알파 0, 색 0). 사각형이 클라이언트 하나면 경계 상자와 같아 지울 픽셀이 없다(픽셀마다 목록을 도는 비용을 건너뛴다).
-                for ( int32 y = 0; context._rects.size() > 1 && y < height; ++y )
+                for ( int32 y = 0; context._listRect.size() > 1 && y < height; ++y )
                 {
                     for ( int32 x = 0; x < width; ++x )
                     {
                         const int32 screenX = bounds.left + x;
                         const int32 screenY = bounds.top + y;
                         bool        bInside = false;
-                        for ( const RECT& rect : context._rects )
+                        for ( const RECT& rect : context._listRect )
                         {
                             const bool bInColumns = rect.left <= screenX && screenX < rect.right;
                             const bool bInRows    = rect.top <= screenY && screenY < rect.bottom;
@@ -380,7 +380,7 @@ namespace sw
                     runner.endScenarioFormat( AutomationStepEnd::Fail, "%#: could not write %#", step.describe(), path.str() );
                     return true;
                 }
-                SW_LOG_INFO_ID( "AutomationWindowSteps.WindowCaptureXWindows", "[Scenario] window capture %#x%# (%# windows) -> %#", width, height, static_cast<int32>( context._rects.size() ), path.c_str() );
+                SW_LOG_INFO_ID( "AutomationWindowSteps.WindowCaptureXWindows", "[Scenario] window capture %#x%# (%# windows) -> %#", width, height, static_cast<int32>( context._listRect.size() ), path.c_str() );
                 return true;
             }
 #elif defined( SW_PLATFORM_POSIX )

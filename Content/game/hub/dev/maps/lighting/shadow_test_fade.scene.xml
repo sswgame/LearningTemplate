@@ -4,7 +4,7 @@
 	<gameObjects>
 		<node id="2" name="Sun">
 			<GameObject _schemaVersion="0" _name="Sun" _bActive="true">
-				<_components>
+				<_listComponent>
 					<DirectionalLightComponent _localID="51927904365891271" _localPosition="0,0,0"
 					                           _localRotation="0.717128,0.767598,0"
 					                           _localScale="1,1,1"
@@ -21,7 +21,7 @@
 					                           _bCastShadow="true">
 						<_shadowSettings _sourceSize="3" />
 					</DirectionalLightComponent>
-				</_components>
+				</_listComponent>
 			</GameObject>
 		</node>
 	</gameObjects>

@@ -57,7 +57,7 @@ namespace sw
         /** @brief 끝난 쓰기를 거두고, 바뀐 업적 · 통계를 슬롯에 맡깁니다. */
         void update() override;
 
-        const vector<string>& getUnlockedAchievements() const { return _unlockedList; }
+        const vector<string>& getUnlockedAchievements() const { return _listUnlocked; }
 
     private:
         /** @brief 슬롯 하나를 읽고 완료를 기다립니다. 그동안 온 쓰기 완료는 `handleWriteCompletion` 으로 넘긴다. 저장소가 요청을 잃었거나 시한이 지나면 IOError 완료입니다. */
@@ -81,9 +81,9 @@ namespace sw
 
     private:
         unique_ptr<ILocalStore> _store;
-        vector<string>          _unlockedList;
+        vector<string>          _listUnlocked;
         PROPERTY( Transient ) ///< 통계 이름 → 값. 테스트만 개발 구성 칸으로 읽는다
-        map<string, int64>     _statMap;
+        map<string, int64>     _mapStat;
         uint8                  _bAchievementsDirty : 1;
         uint8                  _bStatsDirty        : 1;
         uint8                  _bAchievementsKept  : 1; ///< 업적 슬롯을 읽었거나 없었다(0 이면 있는데 읽지 못해 쓰지 않는다)

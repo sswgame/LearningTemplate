@@ -93,7 +93,7 @@ namespace sw
         , _basket{}
         , _currency{}
         , _lastResult{}
-        , _counterRows{}
+        , _listCounterRow{}
         , _counterType{}
         , _counterPlace{}
         , _bShelvesDirty{ SW_TRUE }
@@ -110,41 +110,41 @@ namespace sw
             return false;
         _counterType  = type;
         _counterPlace = place;
-        vector<CommerceKioskRow> rows;
-        collectKioskRows( rows );
-        return rows.empty() == false;
+        vector<CommerceKioskRow> listRow;
+        collectKioskRows( listRow );
+        return listRow.empty() == false;
     }
 
     bool CommerceDemoComponent::pickRow( int32 row )
     {
-        vector<CommerceKioskRow> rows;
-        collectKioskRows( rows ); // 누른 때의 상태로 줄과 명령을 다시 맞춘다
-        const bool bInRange = 0 <= row && row < static_cast<int32>( rows.size() );
-        if ( bInRange == false || rows[static_cast<size_t>( row )]._bEnabled == false )
+        vector<CommerceKioskRow> listRow;
+        collectKioskRows( listRow ); // 누른 때의 상태로 줄과 명령을 다시 맞춘다
+        const bool bInRange = 0 <= row && row < static_cast<int32>( listRow.size() );
+        if ( bInRange == false || listRow[static_cast<size_t>( row )]._bEnabled == false )
             return false;
-        const BitWriter command = rows[static_cast<size_t>( row )]._command; // 사본 — 명령이 줄을 다시 만들 수 있다
-        return submitCommand( command );                                     // 거절된 까닭은 `Commerce.LastResult` 다
+        const BitWriter command = listRow[static_cast<size_t>( row )]._command; // 사본 — 명령이 줄을 다시 만들 수 있다
+        return submitCommand( command );                                        // 거절된 까닭은 `Commerce.LastResult` 다
     }
 
     string CommerceDemoComponent::describePanelRow( int32 row ) const
     {
-        const bool bInRange = 0 <= row && row < static_cast<int32>( _counterRows.size() );
-        return bInRange ? _counterRows[static_cast<size_t>( row )]._label : string{};
+        const bool bInRange = 0 <= row && row < static_cast<int32>( _listCounterRow.size() );
+        return bInRange ? _listCounterRow[static_cast<size_t>( row )]._label : string{};
     }
 
     void CommerceDemoComponent::addHeaderRow( string label )
     {
-        _counterRows.push_back( CommerceKioskRow{ std::move( label ) } );
+        _listCounterRow.push_back( CommerceKioskRow{ std::move( label ) } );
     }
 
-    void CommerceDemoComponent::collectKioskRows( vector<CommerceKioskRow>& outRows )
+    void CommerceDemoComponent::collectKioskRows( vector<CommerceKioskRow>& outListRow )
     {
-        _counterRows.clear();
+        _listCounterRow.clear();
         GameObjectManager* const           pManager   = findMutableManager();
         CharacterEquipmentComponent* const pCharacter = pManager != nullptr ? CharacterEquipmentComponent::findStarted( *pManager, _characterName ) : nullptr;
         if ( isStarted() == false || pCharacter == nullptr )
         {
-            outRows.clear();
+            outListRow.clear();
             return;
         }
         refreshConditionContext(); // 진열 값이 점원 호감 할인을 읽는다
@@ -165,7 +165,7 @@ namespace sw
             collectGuildKioskRows();
         else if ( _counterType == hashed_string( CommerceDemoComponentInternal::kBoxPanel ) )
             collectBoxKioskRows();
-        outRows = _counterRows;
+        outListRow = _listCounterRow;
     }
 
     void CommerceDemoComponent::collectShopKioskRows( const Inventory& bag, const CharacterEquipmentComponent& character )
@@ -174,7 +174,7 @@ namespace sw
         if ( pShop == nullptr )
             return;
         const ItemCatalog& catalog = bag.getCatalog();
-        for ( const ShopStockDef& stock : pShop->_stocks )
+        for ( const ShopStockDef& stock : pShop->_listStock )
         {
             const hashed_string   itemID  = stock._itemID.key();
             const ItemDef* const  pItem   = catalog.find( itemID );
@@ -203,7 +203,7 @@ namespace sw
             addCommandRow( line.toString(), SW_FUNCTION_NAME_TEXT( CommerceDemoComponent, pick ), itemID, 1 );
         }
         int64 total = 0;
-        for ( const ShopStockDef& stock : pShop->_stocks )
+        for ( const ShopStockDef& stock : pShop->_listStock )
         {
             const hashed_string   itemID = stock._itemID.key();
             const int32           picked = countPicked( itemID );
@@ -356,7 +356,7 @@ namespace sw
         if ( pTable == nullptr )
             return;
         // 확률 표시: 살 때 굴리는 표의 가중치에서 그대로 셈한다
-        for ( const LootEntry& entry : pTable->_entries )
+        for ( const LootEntry& entry : pTable->_listEntry )
         {
             addHeaderRow( SW_LOCALIZED_MESSAGE( "Commerce", "BoxOdds" ).addText( "item", entry._itemID.c_str() ).addDecimal( "percent", getBoxOdds( entry._itemID ), CommerceDemoComponentInternal::kOddsDigits ).str() );
         }
@@ -971,7 +971,7 @@ namespace sw
         if ( bNoScene || bNoShop )
             return;
         refreshConditionContext(); // 진열 잠금 조건을 읽는다(시계의 날 넘김은 `run` 을 지나지 않는다)
-        for ( const ShopStockDef& stock : pShop->_stocks )
+        for ( const ShopStockDef& stock : pShop->_listStock )
         {
             const int32 displayed = countDisplayed( stock._itemID.key() );
             for ( int32 index = 0;; ++index )

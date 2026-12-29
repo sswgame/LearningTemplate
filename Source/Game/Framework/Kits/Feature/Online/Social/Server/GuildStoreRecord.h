@@ -121,13 +121,13 @@ namespace sw
     {
         REFLECT_BODY();
         PROPERTY( MaxCount = GuildLimit::kMaxQuest )
-        vector<GuildQuestProgress> _quests{};
+        vector<GuildQuestProgress> _listQuest{};
         PROPERTY( MaxCount = GuildLimit::kMaxBuff )
-        vector<GuildBuffState> _buffs{};
+        vector<GuildBuffState> _listBuff{};
         PROPERTY( Min = 0 )
         int64 _funds{ 0 };
         PROPERTY( Min = 0 )
-        int64 _questPeriod{ 0 }; ///< `_quests` 가 속한 기간 번호
+        int64 _questPeriod{ 0 }; ///< `_listQuest` 가 속한 기간 번호
 
         ServiceRecordUnknownFields _unknownProperties{};
     };

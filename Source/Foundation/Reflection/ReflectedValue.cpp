@@ -210,7 +210,7 @@ namespace sw
                     // 성분이 하나인 압축 타입(half · unorm · snorm)만 숫자로 읽힌다. 무한대 · NaN 은 정수 변환이 정의되지 않으므로 숫자로 읽지 않는다(인자 변환이 거절).
                     if constexpr ( PackedValueTraits<T>::kComponentCount == 1 )
                     {
-                        const float32 asFloat = PackedValueTraits<T>::toFloats( value )._values[0];
+                        const float32 asFloat = PackedValueTraits<T>::toFloats( value )._arrValue[0];
                         if ( PackedFloats{ { asFloat } }.isInRange<T>() )
                             outValue.setFloatNumber( static_cast<float64>( asFloat ) );
                     }
@@ -281,18 +281,18 @@ namespace sw
                 else if constexpr ( kIsFloatVector<T> )
                 {
                     constexpr uint32 kCount = sizeof( T ) / sizeof( float32 );
-                    float32          values[4]{};
-                    if ( source._bText == SW_FALSE || StringUtil::parseExactFloats( source._text, kVectorSeparators, values, kCount ) == false )
+                    float32          arrValue[4]{};
+                    if ( source._bText == SW_FALSE || StringUtil::parseExactFloats( source._text, kVectorSeparators, arrValue, kCount ) == false )
                         return false;
-                    outValue = TaskValue{ T( values ) };
+                    outValue = TaskValue{ T( arrValue ) };
                     return true;
                 }
                 else if constexpr ( std::is_same_v<T, quaternion> )
                 {
-                    float32 values[4]{};
-                    if ( source._bText == SW_FALSE || StringUtil::parseExactFloats( source._text, kVectorSeparators, values, 4 ) == false )
+                    float32 arrValue[4]{};
+                    if ( source._bText == SW_FALSE || StringUtil::parseExactFloats( source._text, kVectorSeparators, arrValue, 4 ) == false )
                         return false;
-                    outValue = TaskValue{ quaternion( values[0], values[1], values[2], values[3] ) };
+                    outValue = TaskValue{ quaternion( arrValue[0], arrValue[1], arrValue[2], arrValue[3] ) };
                     return true;
                 }
                 else if constexpr ( kIsPackedValue<T> )
@@ -305,9 +305,9 @@ namespace sw
                     {
                         if ( isInPackedRange<T>( source._floatValue ) == false )
                             return false;
-                        floats._values[0] = static_cast<float32>( source._floatValue );
+                        floats._arrValue[0] = static_cast<float32>( source._floatValue );
                     }
-                    else if ( source._bText == SW_FALSE || StringUtil::parseExactFloats( source._text, kVectorSeparators, floats._values, Traits::kComponentCount ) == false )
+                    else if ( source._bText == SW_FALSE || StringUtil::parseExactFloats( source._text, kVectorSeparators, floats._arrValue, Traits::kComponentCount ) == false )
                     {
                         return false;
                     }
@@ -441,12 +441,12 @@ namespace sw
              */
             static const array<hashed_string, kBuiltinTypeCount>& getNameTable()
             {
-                static const array<hashed_string, kBuiltinTypeCount> s_names{ {
+                static const array<hashed_string, kBuiltinTypeCount> s_arrName{ {
 #define SW_REFLECT_BUILTIN_TYPE( Canon, ... ) hashed_string( #Canon ),
 #include "Core/ReflectionSchema/ReflectBuiltins.xxx"
 #undef SW_REFLECT_BUILTIN_TYPE
                 } };
-                return s_names;
+                return s_arrName;
             }
 
             /** @brief 내장 타입 값 하나를 사람이 읽는 글로 씁니다. */
@@ -516,13 +516,13 @@ namespace sw
                     // 저장된 값을 정확히 나타내는 성분 실수입니다(`PackedValueTraits`). 옥타헤드럴 법선은 방향이 아니라 저장된 좌표 (u, v) 입니다.
                     const PackedFloats floats = PackedValueTraits<T>::toFloats( value );
                     if constexpr ( PackedValueTraits<T>::kComponentCount == 1 )
-                        formatstring( textBuffer, "%#", floats._values[0] );
+                        formatstring( textBuffer, "%#", floats._arrValue[0] );
                     else if constexpr ( PackedValueTraits<T>::kComponentCount == 2 )
-                        formatstring( textBuffer, "%#, %#", floats._values[0], floats._values[1] );
+                        formatstring( textBuffer, "%#, %#", floats._arrValue[0], floats._arrValue[1] );
                     else if constexpr ( PackedValueTraits<T>::kComponentCount == 3 )
-                        formatstring( textBuffer, "%#, %#, %#", floats._values[0], floats._values[1], floats._values[2] );
+                        formatstring( textBuffer, "%#, %#, %#", floats._arrValue[0], floats._arrValue[1], floats._arrValue[2] );
                     else
-                        formatstring( textBuffer, "%#, %#, %#, %#", floats._values[0], floats._values[1], floats._values[2], floats._values[3] );
+                        formatstring( textBuffer, "%#, %#, %#, %#", floats._arrValue[0], floats._arrValue[1], floats._arrValue[2], floats._arrValue[3] );
                 }
                 else
                 {
@@ -543,7 +543,7 @@ namespace sw
                 else if constexpr ( kIsPackedValue<T> )
                 {
                     static_assert( PackedValueTraits<T>::kComponentCount == 1, "ReflectedValue: Number packed type must have one component" );
-                    outValue = static_cast<float64>( PackedValueTraits<T>::toFloats( *static_cast<const T*>( pValue ) )._values[0] );
+                    outValue = static_cast<float64>( PackedValueTraits<T>::toFloats( *static_cast<const T*>( pValue ) )._arrValue[0] );
                     return true;
                 }
                 else
@@ -612,8 +612,8 @@ namespace sw
                     {
                         using Traits = PackedValueTraits<T>;
                         PackedFloats floats{};
-                        floats._values[0] = static_cast<float32>( MathUtil::clamp( value, static_cast<float64>( Traits::kRangeMin ), static_cast<float64>( Traits::kRangeMax ) ) );
-                        field             = Traits::fromFloats( floats );
+                        floats._arrValue[0] = static_cast<float32>( MathUtil::clamp( value, static_cast<float64>( Traits::kRangeMin ), static_cast<float64>( Traits::kRangeMax ) ) );
+                        field               = Traits::fromFloats( floats );
                     }
                     else if constexpr ( std::is_integral_v<T> )
                     {
@@ -672,7 +672,7 @@ namespace sw
                 uint8                 _bInteger : 1;   ///< `ReflectBuiltinInfo::isBuiltinInteger`
             };
 
-            static constexpr BuiltinRow kBuiltinRows[] = {
+            static constexpr BuiltinRow kArrBuiltinRow[] = {
 #define SW_REFLECT_BUILTIN_TYPE( Canon, CppType, ... )                                           \
     { &ReflectSourceValue::readBuiltin<CppType>, &ReflectSourceValue::convertToBuiltin<CppType>, \
       &formatBuiltin<CppType>, &readNumberAs<CppType>,                                           \
@@ -687,7 +687,7 @@ namespace sw
             {
                 if ( ReflectBuiltinIndex::kCount <= builtinIndex )
                     return nullptr;
-                return &kBuiltinRows[static_cast<size_t>( builtinIndex )];
+                return &kArrBuiltinRow[static_cast<size_t>( builtinIndex )];
             }
 
             /** @brief @p builtinIndex 가 표 안 자리이고 @p pValue 가 있으면 그 줄, 아니면 nullptr 입니다(값 하나를 읽는 공개 함수의 입구). */
@@ -729,9 +729,9 @@ namespace sw
 
     const hashed_string& ReflectBuiltinInfo::getBuiltinTypeName( const ReflectBuiltinIndex builtinIndex )
     {
-        const array<hashed_string, ReflectedValueInternal::kBuiltinTypeCount>& listNames = ReflectedValueInternal::getNameTable();
+        const array<hashed_string, ReflectedValueInternal::kBuiltinTypeCount>& arrListName = ReflectedValueInternal::getNameTable();
         SW_ASSERT( builtinIndex < ReflectBuiltinIndex::kCount );
-        return listNames[static_cast<size_t>( builtinIndex )];
+        return arrListName[static_cast<size_t>( builtinIndex )];
     }
 
     ReflectBuiltinType ReflectBuiltinInfo::getBuiltinType( const ReflectBuiltinIndex builtinIndex )

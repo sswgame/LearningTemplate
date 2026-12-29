@@ -152,13 +152,13 @@ namespace sw
         [[nodiscard]] FUNCTION( Category = "Demo", Exec )
         bool selectKiosk( const hashed_string& type, const hashed_string& place );
         /** @brief 창구의 줄을 다시 만듭니다. 머리 줄은 누를 수 없습니다. */
-        void collectKioskRows( vector<CommerceKioskRow>& outRows );
+        void collectKioskRows( vector<CommerceKioskRow>& outListRow );
         /** @brief 지금 창구의 @p row 번째 줄을 누릅니다(화면의 줄 단추와 같은 길). 머리 줄이면 false 입니다. */
         [[nodiscard]] FUNCTION( Category = "Demo", Exec )
         bool pickRow( int32 row );
 
         FUNCTION( Watch = "Commerce.PanelRows", Tooltip = "Rows of the commerce panel as last built" )
-        int32 countPanelRows() const { return static_cast<int32>( _counterRows.size() ); }
+        int32 countPanelRows() const { return static_cast<int32>( _listCounterRow.size() ); }
         FUNCTION( Watch = "Commerce.PanelLabel", Tooltip = "Text of the panel row index" )
         string describePanelRow( int32 row ) const;
         FUNCTION( Watch = "Commerce.CargoShown", Tooltip = "Whether the carrier shows the delivery cargo" )
@@ -241,7 +241,7 @@ namespace sw
         {
             CommerceKioskRow row{ std::move( label ) };
             row._bEnabled = GameCommandCall::write( row._command, pFunction, args... );
-            _counterRows.push_back( std::move( row ) );
+            _listCounterRow.push_back( std::move( row ) );
         }
         /** @brief 진열대 · 종이가방 · 화물 메시의 보임을 재고 · 의뢰에 맞춥니다. */
         void refreshShelves();
@@ -396,7 +396,7 @@ namespace sw
         PROPERTY( Transient )
         hashed_string _lastResult;
         PROPERTY( Transient )
-        vector<CommerceKioskRow> _counterRows; ///< 마지막에 만든 창구 줄
+        vector<CommerceKioskRow> _listCounterRow; ///< 마지막에 만든 창구 줄
         PROPERTY( Transient )
         hashed_string _counterType;
         PROPERTY( Transient )

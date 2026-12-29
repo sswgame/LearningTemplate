@@ -37,6 +37,6 @@ namespace sw
          * @param use 요청을 쓰는 곳입니다. 훑는 에셋과 define 규칙은 같고 곱하는 축만 다르다.
          * @return 엔진 기본 에셋(`EngineDefaultAssets`)을 읽지 못하면 false 입니다. 엔진 셰이더 경로가 그 데이터에만 있기 때문입니다.
          */
-        [[nodiscard]] static bool collectAllRequests( const AbsolutePath& rootDir, vector<ShaderCookRequest>& outRequests, ShaderRequestUse use = ShaderRequestUse::Shipping );
+        [[nodiscard]] static bool collectAllRequests( const AbsolutePath& rootDir, vector<ShaderCookRequest>& outListRequest, ShaderRequestUse use = ShaderRequestUse::Shipping );
     };
 } // namespace sw

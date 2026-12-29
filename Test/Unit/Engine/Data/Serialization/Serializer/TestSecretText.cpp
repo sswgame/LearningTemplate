@@ -83,10 +83,10 @@ SW_TEST_CASE( SecretValueTest, UnreadableSecretOrphanCarriesNoValue )
     text += whole.substr( redacted + string_view( kSecretRedactedText ).size() );
 
     SecretValueSample         read;
-    vector<SchemaOrphanValue> orphans;
-    (void)JSONSerializer::deserialize( &read, *SecretValueSample::StaticType(), text, SerializeReadParams::soft( orphans ) );
-    SW_REQUIRE_TRUE( orphans.empty() == false );
-    for ( const SchemaOrphanValue& orphan : orphans )
+    vector<SchemaOrphanValue> listOrphan;
+    (void)JSONSerializer::deserialize( &read, *SecretValueSample::StaticType(), text, SerializeReadParams::soft( listOrphan ) );
+    SW_REQUIRE_TRUE( listOrphan.empty() == false );
+    for ( const SchemaOrphanValue& orphan : listOrphan )
     {
         SW_EXPECT_TRUE( orphan._text.find( "hunter2" ) == string::npos );
     }
@@ -102,15 +102,15 @@ SW_TEST_CASE( SecretValueTest, StructHoldingASecretOrphansWithoutTheValue )
     const string_view kInner = R"({"_visible":7,"_digest":"[redacted]","_password":"hunter2-plain"})";
     string            text   = "{\"_inner\":";
     text += kInner;
-    text += ",\"_innerList\":[";
+    text += ",\"_listInner\":[";
     text += kInner;
     text += "]}";
 
     SecretHolderSample        read;
-    vector<SchemaOrphanValue> orphans;
-    (void)JSONSerializer::deserialize( &read, *SecretHolderSample::StaticType(), text, SerializeReadParams::soft( orphans ) );
-    SW_REQUIRE_TRUE( orphans.empty() == false );
-    for ( const SchemaOrphanValue& orphan : orphans )
+    vector<SchemaOrphanValue> listOrphan;
+    (void)JSONSerializer::deserialize( &read, *SecretHolderSample::StaticType(), text, SerializeReadParams::soft( listOrphan ) );
+    SW_REQUIRE_TRUE( listOrphan.empty() == false );
+    for ( const SchemaOrphanValue& orphan : listOrphan )
     {
         SW_EXPECT_TRUE( orphan._text.find( "hunter2" ) == string::npos );
     }
@@ -123,16 +123,16 @@ SW_TEST_CASE( SecretValueTest, StructHoldingASecretOrphansWithoutTheValue )
 SW_TEST_CASE( SecretValueTest, JSONReadsASecretTextFieldButNotTheRedactedText )
 {
     SecretValueSample         read;
-    vector<SchemaOrphanValue> orphans;
-    (void)JSONSerializer::deserialize( &read, *SecretValueSample::StaticType(), R"({"_visible":7,"_password":"hunter2-plain"})", SerializeReadParams::soft( orphans ) );
+    vector<SchemaOrphanValue> listOrphan;
+    (void)JSONSerializer::deserialize( &read, *SecretValueSample::StaticType(), R"({"_visible":7,"_password":"hunter2-plain"})", SerializeReadParams::soft( listOrphan ) );
     SW_EXPECT_TRUE( read._password.reveal() == "hunter2-plain" );
-    SW_EXPECT_TRUE( orphans.empty() );
+    SW_EXPECT_TRUE( listOrphan.empty() );
 
     SecretValueSample redacted;
-    orphans.clear();
-    (void)JSONSerializer::deserialize( &redacted, *SecretValueSample::StaticType(), R"({"_password":"[redacted]"})", SerializeReadParams::soft( orphans ) );
+    listOrphan.clear();
+    (void)JSONSerializer::deserialize( &redacted, *SecretValueSample::StaticType(), R"({"_password":"[redacted]"})", SerializeReadParams::soft( listOrphan ) );
     SW_EXPECT_TRUE( redacted._password.empty() );
-    SW_EXPECT_TRUE( orphans.size() == 1 );
+    SW_EXPECT_TRUE( listOrphan.size() == 1 );
 }
 
 /**
@@ -143,12 +143,12 @@ SW_TEST_CASE( SecretValueTest, JSONLeavesByteSecretsUntouched )
 {
     const SecretValueSample   sample = makeSample();
     SecretValueSample         read   = sample;
-    vector<SchemaOrphanValue> orphans;
+    vector<SchemaOrphanValue> listOrphan;
     (void)JSONSerializer::deserialize( &read, *SecretValueSample::StaticType(), R"({"_digest":"plain-digest-text-longer-than-a-small-buffer","_ticket":"plain-ticket"})",
-                                       SerializeReadParams::soft( orphans ) );
+                                       SerializeReadParams::soft( listOrphan ) );
     SW_EXPECT_TRUE( read._digest.isEqual( sample._digest ) );
     SW_EXPECT_TRUE( read._ticket.isEqual( sample._ticket ) );
-    SW_EXPECT_TRUE( orphans.size() == 2 );
+    SW_EXPECT_TRUE( listOrphan.size() == 2 );
 }
 
 /** @brief [SecretValueTest] 바이너리와 고정 배치는 값을 그대로 왕복한다 */

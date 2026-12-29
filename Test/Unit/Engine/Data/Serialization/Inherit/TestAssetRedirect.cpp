@@ -22,13 +22,13 @@ SW_TEST_CASE( AssetRedirectTest, IdentityRowsAreParsedAndChecked )
     SW_EXPECT_TRUE( ( *rows )[0]._from == *AssetGUID::tryParse( "0000000000000000000000000000000a" ) );
     SW_EXPECT_TRUE( ( *rows )[0]._to == *AssetGUID::tryParse( "0000000000000000000000000000000b" ) );
 
-    const utf8* const badArray[] = {
+    const utf8* const arrBad[] = {
         "<Redirects><IdentityRedirect from=\"common/a.xml\" to=\"0000000000000000000000000000000b\"/></Redirects>",
         "<Redirects><IdentityRedirect from=\"0000000000000000000000000000000a\" to=\"0000000000000000000000000000000a\"/></Redirects>",
         ( "<Redirects><IdentityRedirect from=\"0000000000000000000000000000000a\" to=\"0000000000000000000000000000000b\"/>"
           "<IdentityRedirect from=\"0000000000000000000000000000000a\" to=\"0000000000000000000000000000000c\"/></Redirects>" ),
     };
-    for ( const utf8* pBad : badArray )
+    for ( const utf8* pBad : arrBad )
     {
         SW_EXPECT_LOG( "AssetRedirect.IdentityRowInvalid" );
         SW_EXPECT_FALSE( AssetRedirect::parseIdentityRows( pBad, "common/redirects.xml" ).has_value() );

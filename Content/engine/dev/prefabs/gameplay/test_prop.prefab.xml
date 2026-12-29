@@ -1,6 +1,6 @@
 <Prefab formatVersion="0" name="TestProp">
 	<GameObject _schemaVersion="0" _name="TestProp" _bActive="true">
-		<_components>
+		<_listComponent>
 			<SpriteComponent _localID="9079621422701466312" _localPosition="3,0.5,0"
 			                 _localRotation="0,0,0"
 			                 _localScale="1,1,1"
@@ -20,6 +20,6 @@
 			                        _offsetPosition="0,0"
 			                        _halfExtents="0.5,0.5"
 			                        _layer="Default" />
-		</_components>
+		</_listComponent>
 	</GameObject>
 </Prefab>

@@ -44,11 +44,11 @@ SW_TEST_CASE( LoginTicketMasterKeyTest, ParseHex )
         text.push_back( kDigits[( index >> 4 ) & 0xF] );
         text.push_back( kDigits[index & 0xF] );
     }
-    uint8 keys[LoginTicketAuthority::kMasterKeySize]{};
-    SW_REQUIRE_TRUE( LoginTicketAuthority::parseMasterKeyHex( text, keys ) );
+    uint8 arrKey[LoginTicketAuthority::kMasterKeySize]{};
+    SW_REQUIRE_TRUE( LoginTicketAuthority::parseMasterKeyHex( text, arrKey ) );
     for ( int32 index = 0; index < LoginTicketAuthority::kMasterKeySize; ++index )
     {
-        SW_EXPECT_EQUAL( static_cast<uint8>( index ), keys[index] );
+        SW_EXPECT_EQUAL( static_cast<uint8>( index ), arrKey[index] );
     }
 
     fixed_string<constant::buffer::kMax128> upper;
@@ -57,26 +57,26 @@ SW_TEST_CASE( LoginTicketMasterKeyTest, ParseHex )
     {
         character = CharUtil::toUpper( character );
     }
-    uint8 upperArray[LoginTicketAuthority::kMasterKeySize]{};
-    SW_EXPECT_TRUE( LoginTicketAuthority::parseMasterKeyHex( upper.view(), upperArray ) );
-    SW_EXPECT_EQUAL( uint8( 31 ), upperArray[31] );
+    uint8 arrUpper[LoginTicketAuthority::kMasterKeySize]{};
+    SW_EXPECT_TRUE( LoginTicketAuthority::parseMasterKeyHex( upper.view(), arrUpper ) );
+    SW_EXPECT_EQUAL( uint8( 31 ), arrUpper[31] );
 
-    uint8 badArray[LoginTicketAuthority::kMasterKeySize]{};
-    SW_EXPECT_FALSE( LoginTicketAuthority::parseMasterKeyHex( "", badArray ) );
-    SW_EXPECT_FALSE( LoginTicketAuthority::parseMasterKeyHex( text.substr( 2 ), badArray ) );
+    uint8 arrBad[LoginTicketAuthority::kMasterKeySize]{};
+    SW_EXPECT_FALSE( LoginTicketAuthority::parseMasterKeyHex( "", arrBad ) );
+    SW_EXPECT_FALSE( LoginTicketAuthority::parseMasterKeyHex( text.substr( 2 ), arrBad ) );
     fixed_string<constant::buffer::kMax128> tooLong;
     formatTruncated( tooLong, "%#00", text );
-    SW_EXPECT_FALSE( LoginTicketAuthority::parseMasterKeyHex( tooLong.view(), badArray ) );
+    SW_EXPECT_FALSE( LoginTicketAuthority::parseMasterKeyHex( tooLong.view(), arrBad ) );
     string notHex = text;
     notHex[10]    = 'g';
-    SW_EXPECT_FALSE( LoginTicketAuthority::parseMasterKeyHex( notHex, badArray ) );
+    SW_EXPECT_FALSE( LoginTicketAuthority::parseMasterKeyHex( notHex, arrBad ) );
 
     // 뒤쪽 글자가 틀리면 앞에서 채운 바이트도 지운다 — 반쪽 키가 남지 않는다.
     string lateBad = text;
     lateBad[40]    = 'z';
-    uint8 partialArray[LoginTicketAuthority::kMasterKeySize]{};
-    SW_EXPECT_FALSE( LoginTicketAuthority::parseMasterKeyHex( lateBad, partialArray ) );
-    for ( const uint8 value : partialArray )
+    uint8 arrPartial[LoginTicketAuthority::kMasterKeySize]{};
+    SW_EXPECT_FALSE( LoginTicketAuthority::parseMasterKeyHex( lateBad, arrPartial ) );
+    for ( const uint8 value : arrPartial )
     {
         SW_EXPECT_EQUAL( uint8( 0 ), value );
     }
@@ -90,7 +90,7 @@ SW_TEST_CASE( PlatformLoginProviderConfigTest, ReadsEachType )
         SW_REQUIRE_TRUE( AccountConfigTestUtil::readProvider( R"({"name":"google","type":"OIDC","issuer":"https://i","jwksUrl":"https://j","clientIds":["a","b"],"requireNonce":true})", settings ) );
         SW_EXPECT_TRUE( settings._type == PlatformLoginProviderType::OIDC );
         SW_EXPECT_EQUAL( string( "sub" ), settings._subjectPath );
-        SW_EXPECT_EQUAL( size_t( 2 ), settings._clientIDs.size() );
+        SW_EXPECT_EQUAL( size_t( 2 ), settings._listClientID.size() );
         SW_EXPECT_TRUE( settings._bRequireNonce == SW_TRUE );
     }
     {
@@ -184,7 +184,7 @@ SW_TEST_CASE( PlatformLoginProviderConfigTest, FactoryRefusesWhatItCannotBuild )
     settings._profileURL = SecureURL::parse( "https://p" ).value();
     SW_EXPECT_FALSE( PlatformLoginProviderConfig::isValidSettings( settings ) ); // 받은 앱 확인이 없다
     settings._audiencePath = "app_id";
-    settings._clientIDs = { "1234" };
+    settings._listClientID = { "1234" };
     SW_EXPECT_TRUE( PlatformLoginProviderConfig::isValidSettings( settings ) );
     SW_EXPECT_NULL( PlatformLoginProviderConfig::create( settings, nullptr, nullptr ) );
 

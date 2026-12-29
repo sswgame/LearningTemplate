@@ -31,7 +31,7 @@ namespace sw
     class BitWriter;
 
     /**
-     * @brief 외형 선택 하나입니다. `_categories` 가 비어 있으면 전체 프리셋이고, 아니면 그 카테고리만 담은 부분 프리셋입니다. 머리만, 얼굴만, 염색만, 장비 구성만 담는 식입니다.
+     * @brief 외형 선택 하나입니다. `_listCategory` 가 비어 있으면 전체 프리셋이고, 아니면 그 카테고리만 담은 부분 프리셋입니다. 머리만, 얼굴만, 염색만, 장비 구성만 담는 식입니다.
      * @details 카테고리 이름은 스키마 매개변수의 `category` 이고, 장비 구성의 카테고리는 `kLoadoutCategory` 이다.
      *          반사는 캐릭터 편집 창 되돌리기 단계의 바이트 셈(`EditSnapshotBytes`)이 쓴다. 저장 · 공유 · 네트워크는 아래 비트 형식(`writeSelection`)이다(이름을 해시로 줄이고 콘텐츠로 판을 올린다).
      */
@@ -45,11 +45,11 @@ namespace sw
         PROPERTY()
         CustomizationValueSet _customization{};
         PROPERTY()
-        vector<AppearanceSlotRequest> _slots{};
+        vector<AppearanceSlotRequest> _listSlot{};
         PROPERTY()
-        vector<SkinLayerValue> _skinLayers{}; ///< 피부 층(화장 · 문신) — 순서가 그리기 순서. 카테고리는 층 종류의 `category`
+        vector<SkinLayerValue> _listSkinLayer{}; ///< 피부 층(화장 · 문신) — 순서가 그리기 순서. 카테고리는 층 종류의 `category`
         PROPERTY()
-        vector<hashed_string> _categories{};
+        vector<hashed_string> _listCategory{};
         PROPERTY()
         hashed_string _basePresetID{};
         PROPERTY()
@@ -63,14 +63,14 @@ namespace sw
         PROPERTY()
         uint32 _seed{ 0 };
 
-        bool isPartial() const { return _categories.empty() == false; }
+        bool isPartial() const { return _listCategory.empty() == false; }
         /** @brief 카테고리를 담고 있으면 true 입니다. 전체 프리셋은 모든 카테고리를 담습니다. */
         bool includesCategory( const hashed_string& category ) const;
 
         /** @brief 지금 모습을 전체 선택으로 담습니다. 모든 슬롯을 담고, 빈 슬롯도 "비움" 으로 담습니다. */
         static void captureSelection( const ExpandedAppearance& spec, AppearanceSelection& outSelection );
-        /** @brief @p selection 에서 @p categories 카테고리만 남긴 부분 선택입니다. */
-        static void makePartial( const AppearanceSelection& selection, const AppearanceDatabase& database, const vector<hashed_string>& categories, AppearanceSelection& outPartial );
+        /** @brief @p selection 에서 @p listCategory 카테고리만 남긴 부분 선택입니다. */
+        static void makePartial( const AppearanceSelection& selection, const AppearanceDatabase& database, const vector<hashed_string>& listCategory, AppearanceSelection& outPartial );
 
         /**
          * @brief 선택을 지금 콘텐츠에 맞춰 펼칩니다. 전체 선택은 기준 프리셋을 시드로 펼친 결과 위에 덮고, 부분 선택은 @p current 위에 덮습니다.
@@ -128,11 +128,11 @@ namespace sw
             AppearanceFallbackReason _reason{ AppearanceFallbackReason::MissingItem };
         };
 
-        vector<hashed_string> _droppedParameters{}; ///< 지워진 매개변수와 항목(이름 또는 `#해시`)
-        vector<hashed_string> _clampedParameters{}; ///< 지금 범위 밖이라 끝에 붙인 슬라이더(저장한 판보다 범위가 좁아졌다)
-        vector<SlotFallback>  _slotFallbacks{};
+        vector<hashed_string> _listDroppedParameter{}; ///< 지워진 매개변수와 항목(이름 또는 `#해시`)
+        vector<hashed_string> _listClampedParameter{}; ///< 지금 범위 밖이라 끝에 붙인 슬라이더(저장한 판보다 범위가 좁아졌다)
+        vector<SlotFallback>  _listSlotFallback{};
         uint8                 _bUnknownBasePreset{ SW_FALSE };
 
-        bool isClean() const { return _droppedParameters.empty() && _clampedParameters.empty() && _slotFallbacks.empty() && _bUnknownBasePreset == SW_FALSE; }
+        bool isClean() const { return _listDroppedParameter.empty() && _listClampedParameter.empty() && _listSlotFallback.empty() && _bUnknownBasePreset == SW_FALSE; }
     };
 } // namespace sw

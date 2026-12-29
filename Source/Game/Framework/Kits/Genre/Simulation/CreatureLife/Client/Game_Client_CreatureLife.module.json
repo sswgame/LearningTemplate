@@ -2,7 +2,7 @@
     "_name": "Game_Client_CreatureLife",
     "_type": "Kit",
     "_description": "생물 생활 키트(클라이언트) — 디렉터의 마을 오브젝트 · 생물을 모습으로 세우고 대화 입력을 디렉터 명령으로 바꾼다(뷰 · 입력). 규칙 · 디렉터는 Game_CreatureLife",
-    "_dependencies": [
+    "_listDependency": [
         {
             "_name": "GameFramework"
         },
@@ -10,11 +10,11 @@
             "_name": "Game_CreatureLife"
         }
     ],
-    "_configurations": [
+    "_listConfiguration": [
         "Dev",
         "Shipping"
     ],
-    "_targets": [
+    "_listTarget": [
         "Client"
     ]
 }

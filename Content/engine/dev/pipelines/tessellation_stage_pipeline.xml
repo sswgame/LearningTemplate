@@ -3,7 +3,7 @@
 -->
 <RenderPipelineDesc _name="TessellationStagePipeline" _shadingModel="Forward" _requiredCapabilities="TessellationStages">
 	<!-- 스테이지 시험용 최소 파이프라인이라 화면 효과를 그리지 않는다(이 파일을 바탕으로 삼는 시험 파이프라인도 물려받는다). -->
-	<_unsupportedFeatures>
+	<_listUnsupportedFeature>
 		<item>DBufferDecal</item>
 		<item>DepthPrepass</item>
 		<item>AmbientOcclusion</item>
@@ -16,42 +16,42 @@
 		<item>VolumetricClouds</item>
 		<item>VolumetricFog</item>
 		<item>PostProcessMaterial</item>
-	</_unsupportedFeatures>
-	<_attachments>
+	</_listUnsupportedFeature>
+	<_listAttachment>
 		<RenderPassAttachment _name="SceneColor" _role="SourceColor" _format="R16G16B16A16_FLOAT" _clearColor="0.12,0.15,0.18,1" _loadOp="Clear" />
 		<RenderPassAttachment _name="TonemapColor" _role="SourceColor" _format="R16G16B16A16_FLOAT" _clearColor="0.15,0.4,0.35,1" _loadOp="Clear" />
-	</_attachments>
-	<_passes>
+	</_listAttachment>
+	<_listPass>
 		<RenderGraphPassDesc _name="ForwardOpaque" _type="ForwardOpaque" _depthAttachment="SceneDepth" _cullMode="Back" _bEnableDepthTest="true" _bEnableDepthWrite="true">
-			<_outputs>
+			<_listOutput>
 				<item>SceneColor</item>
 				<item>SceneDepth</item>
-			</_outputs>
+			</_listOutput>
 		</RenderGraphPassDesc>
 		<RenderGraphPassDesc _name="Tonemap" _type="Tonemap" _shaderPath="guid:196d33b31093e843d7ad8f2e73e2b262" _vertexEntryPoint="VSPatchMain" _hullEntryPoint="HSMain" _domainEntryPoint="DSMain" _cullMode="None" _bEnableDepthTest="false" _bEnableDepthWrite="false">
-			<_inputs>
+			<_listInput>
 				<item>SceneColor</item>
-			</_inputs>
-			<_outputs>
+			</_listInput>
+			<_listOutput>
 				<item>TonemapColor</item>
-			</_outputs>
+			</_listOutput>
 		</RenderGraphPassDesc>
 		<RenderGraphPassDesc _name="Present" _type="Present" _cullMode="None" _bEnableDepthTest="false" _bEnableDepthWrite="false">
-			<_inputs>
+			<_listInput>
 				<item>TonemapColor</item>
-			</_inputs>
-			<_outputs>
+			</_listInput>
+			<_listOutput>
 				<item>Swapchain</item>
-			</_outputs>
+			</_listOutput>
 		</RenderGraphPassDesc>
 		<RenderGraphPassDesc _name="Canvas" _type="Canvas" _cullMode="None" _bEnableDepthTest="false" _bEnableDepthWrite="false" _blendPreset="Premultiplied">
-			<_outputs>
+			<_listOutput>
 				<item>Swapchain</item>
-			</_outputs>
+			</_listOutput>
 		</RenderGraphPassDesc>
-	</_passes>
-	<_renderFeatureRefs>
+	</_listPass>
+	<_listRenderFeatureRef>
 		<item>guid:57bd09488b11feda78cbced691b416fe</item>
 		<item>guid:3bbe483ea09c587a0612ffacd7007d3d</item>
-	</_renderFeatureRefs>
+	</_listRenderFeatureRef>
 </RenderPipelineDesc>

@@ -68,7 +68,7 @@ namespace sw
         REFLECT_BODY();
 
         PROPERTY( ExtraAttributes )
-        vector<NamedText> _attributes{};
+        vector<NamedText> _listAttribute{};
     };
 
     class ValidationContext;
@@ -172,7 +172,7 @@ namespace sw
         [[nodiscard]] expected<void> readPropertiesOf( void* pParams, const void* pDefaults, const TypeInfo& typeInfo, AttributeScope scope ) const;
 
     private:
-        vector<NamedText> _attributes{};
+        vector<NamedText> _listAttribute{};
     };
 
     /** @brief `read` 가 붙잡은 단계의 상태로 맡기는 스키마 구조체입니다. */
@@ -287,12 +287,12 @@ namespace sw
      */
     struct SW_DEV_ENGINE_API AutomationTestParams
     {
-        vector<AutomationScratchFolder> _scratchFolders{};  ///< 루트 아래 `<Scratch from as>`(여럿 가능). 실행기가 시작할 때 사본을 새로 만든다(`AutomationScratchWorkspace::prepare` — 개발 도구)
-        vector<NamedText>               _allowedLogs{};     ///< 루트 아래 `<AllowLog id reason>`(여럿 가능) — 이 시나리오에서 나와도 되는 로그 id(`_name`)와 사유(`_value`). 사유는 필수다
-        vector<NamedText>               _launchVariables{}; ///< 루트 아래 `<Launch variable value>`(여럿 가능). 첫 씬 · 렌더 파이프라인처럼 시작한 뒤에는 바꿀 수 없는 기동 때 값
-        vector<string>                  _requiredModules{}; ///< 루트 `needsModule="A,B"` — 이 모듈이 모두 켜진 빌드에서만 돈다. 하나라도 없으면 건너뜀이다(언리얼에서 끈 플러그인의 테스트가 없는 것과 같다)
-        optional<AutomationLoad>        _load{};            ///< 부하 선언(`<Load>`), 없으면 부하 시나리오가 아니다. 부하 시나리오는 `<Pass/>` 를 두지 않고 측정 창과 단계가 둘 다 끝나면 끝나며 `timeoutFrames` 를 보지 않는다
-        uint32                          _loadScale{ 0 };    ///< 이번 실행의 규모(`AutomationLoad::selectScale`), 부하 시나리오가 아니면 0
+        vector<AutomationScratchFolder> _listScratchFolder{};  ///< 루트 아래 `<Scratch from as>`(여럿 가능). 실행기가 시작할 때 사본을 새로 만든다(`AutomationScratchWorkspace::prepare` — 개발 도구)
+        vector<NamedText>               _listAllowedLog{};     ///< 루트 아래 `<AllowLog id reason>`(여럿 가능) — 이 시나리오에서 나와도 되는 로그 id(`_name`)와 사유(`_value`). 사유는 필수다
+        vector<NamedText>               _listLaunchVariable{}; ///< 루트 아래 `<Launch variable value>`(여럿 가능). 첫 씬 · 렌더 파이프라인처럼 시작한 뒤에는 바꿀 수 없는 기동 때 값
+        vector<string>                  _listRequiredModule{}; ///< 루트 `needsModule="A,B"` — 이 모듈이 모두 켜진 빌드에서만 돈다. 하나라도 없으면 건너뜀이다(언리얼에서 끈 플러그인의 테스트가 없는 것과 같다)
+        optional<AutomationLoad>        _load{};               ///< 부하 선언(`<Load>`), 없으면 부하 시나리오가 아니다. 부하 시나리오는 `<Pass/>` 를 두지 않고 측정 창과 단계가 둘 다 끝나면 끝나며 `timeoutFrames` 를 보지 않는다
+        uint32                          _loadScale{ 0 };       ///< 이번 실행의 규모(`AutomationLoad::selectScale`), 부하 시나리오가 아니면 0
         /** @brief 에디터를 켠 실행(`-EnableEditor`)에서 도는 시나리오입니다(루트 `editor="true"`). 띄우는 쪽이 인자를 고른다. `dev/editor/automation/engine/editor/` 의 시나리오는 폴더가 이미 에디터 실행이라 적지 않는다. */
         bool _bRequiresEditor{ false };
         /**
@@ -317,7 +317,7 @@ namespace sw
          */
         bool _bRequiresForeground{ false };
 
-        /** @brief `_launchVariables` 을 명령줄 인자(`-gv_a=1 -gv_b=x`)로 씁니다. 선언이 없으면 빈 글입니다. 띄우는 쪽(ctest, 손 실행)이 명령줄에 붙이고, 실행기는 시작할 때 값이 같은지 보고 다르면 읽기 오류로 멈춘다. */
+        /** @brief `_listLaunchVariable` 을 명령줄 인자(`-gv_a=1 -gv_b=x`)로 씁니다. 선언이 없으면 빈 글입니다. 띄우는 쪽(ctest, 손 실행)이 명령줄에 붙이고, 실행기는 시작할 때 값이 같은지 보고 다르면 읽기 오류로 멈춘다. */
         string makeLaunchArguments() const;
     };
 
@@ -355,7 +355,7 @@ namespace sw
         Duration                      getWallTimeout() const { return _wallTimeout; }
         AutomationStartCondition      getStartCondition() const { return _startCondition; }
         VirtualInputMode              getInputMode() const { return _inputMode; }
-        const vector<AutomationStep>& getSteps() const { return _steps; }
+        const vector<AutomationStep>& getSteps() const { return _listStep; }
         /** @brief 시나리오 프레임 @p frameIndex 가 `<AdvanceSimulation>` 이 흘리는 프레임이면 true 입니다(실행기가 그 프레임을 시뮬레이션 진행으로 돌린다 — `AutomationRunner::advanceSimulation`). */
         bool isAdvanceSimulationFrame( uint32 frameIndex ) const;
         /** @brief 시나리오 프레임 @p frameIndex 에서 시작하는 `<AdvanceSimulation>` 진행 구간의 프레임 수입니다. 그 프레임에서 시작하는 구간이 없으면 0 입니다. */
@@ -432,9 +432,9 @@ namespace sw
         };
 
     private:
-        vector<AutomationStep>   _steps;
-        vector<AdvanceSpan>      _advanceSpans;         ///< 그리지 않는 `<AdvanceSimulation>` 구간(적은 순서 — 프레임 순이다)
-        vector<AdvanceSpan>      _renderedAdvanceSpans; ///< 모두 그리는 `<AdvanceSimulation render="true">` 구간. 보통 실행에서는 보통 프레임이다
+        vector<AutomationStep>   _listStep;
+        vector<AdvanceSpan>      _listAdvanceSpan;         ///< 그리지 않는 `<AdvanceSimulation>` 구간(적은 순서 — 프레임 순이다)
+        vector<AdvanceSpan>      _listRenderedAdvanceSpan; ///< 모두 그리는 `<AdvanceSimulation render="true">` 구간. 보통 실행에서는 보통 프레임이다
         AutomationTestParams     _testParams;
         string                   _name;
         string                   _sourcePath;

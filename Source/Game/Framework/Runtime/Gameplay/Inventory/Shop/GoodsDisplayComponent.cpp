@@ -60,40 +60,40 @@ namespace sw
         return count;
     }
 
-    void GoodsDisplayComponent::computeShown( const ItemStackList& items, const vector<string>& names, vector<int8>& outShownList )
+    void GoodsDisplayComponent::computeShown( const ItemStackList& items, const vector<string>& listName, vector<int8>& outListShown )
     {
-        outShownList.clear();
+        outListShown.clear();
         ItemStackList used; // 앞 자리에 이미 쓴 수
-        for ( const string& name : names )
+        for ( const string& name : listName )
         {
             const hashed_string itemID = GoodsDisplayComponentInternal::parseSlotItem( name );
             if ( itemID.empty() )
             {
-                outShownList.push_back( kNotSlot );
+                outListShown.push_back( kNotSlot );
                 continue;
             }
             const bool bShown = used.getItemCount( itemID ) < items.getItemCount( itemID );
             if ( bShown )
                 used.addItem( itemID, 1 );
-            outShownList.push_back( bShown ? 1 : 0 );
+            outListShown.push_back( bShown ? 1 : 0 );
         }
     }
 
     void GoodsDisplayComponent::apply()
     {
-        vector<MeshComponent*> meshes;
-        vector<string>         names;
-        getOwner().forEachComponentOfType<MeshComponent>( [&meshes, &names]( MeshComponent* pMesh )
+        vector<MeshComponent*> listMesh;
+        vector<string>         listName;
+        getOwner().forEachComponentOfType<MeshComponent>( [&listMesh, &listName]( MeshComponent* pMesh )
         {
-            meshes.push_back( pMesh );
-            names.push_back( string( pMesh->getComponentName().c_str() ) );
+            listMesh.push_back( pMesh );
+            listName.push_back( string( pMesh->getComponentName().c_str() ) );
         } );
-        vector<int8> shownList;
-        computeShown( _items, names, shownList );
-        for ( size_t index = 0; index < meshes.size(); ++index )
+        vector<int8> listShown;
+        computeShown( _items, listName, listShown );
+        for ( size_t index = 0; index < listMesh.size(); ++index )
         {
-            if ( shownList[index] != kNotSlot )
-                meshes[index]->setVisible( shownList[index] == 1 );
+            if ( listShown[index] != kNotSlot )
+                listMesh[index]->setVisible( listShown[index] == 1 );
         }
     }
 } // namespace sw

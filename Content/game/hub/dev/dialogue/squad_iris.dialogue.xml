@@ -1,23 +1,23 @@
 <!-- 분대전 일러스트 터치 대화: 인사 → 상담 선택(이야기 · 선물) → 호감. -->
 <DialogueGraphAsset>
-	<_speakers>
+	<_listSpeaker>
 		<DialogueSpeaker _id="1" _name="Iris" />
-	</_speakers>
-	<_nodes>
+	</_listSpeaker>
+	<_listNode>
 		<DialogueAssetNode _id="1" _type="Start" _position="40,200" />
 		<DialogueAssetNode _id="2" _type="Dialogue" _speaker="1" _text="Oh. You tapped me. Is the squad ready?" _position="220,200" />
 		<DialogueAssetNode _id="3" _type="Choice" _speaker="1" _text="Since you are here, what will it be?" _position="460,200">
-			<_choices>
+			<_listChoice>
 				<item>Ask how she is doing.</item>
 				<item>Hand her a gift.</item>
-			</_choices>
+			</_listChoice>
 		</DialogueAssetNode>
 		<DialogueAssetNode _id="4" _type="Action" _actionCommand="reputation.act(squad.iris, talk)" _position="700,120" />
 		<DialogueAssetNode _id="5" _type="Action" _actionCommand="reputation.act(squad.iris, gift)" _position="700,280" />
 		<DialogueAssetNode _id="6" _type="Dialogue" _speaker="1" _text="Thanks, commander. I will remember that." _position="940,200" />
 		<DialogueAssetNode _id="7" _type="End" _position="1180,200" />
-	</_nodes>
-	<_links>
+	</_listNode>
+	<_listLink>
 		<DialogueAssetLink _id="1" _fromPin="102" _toPin="201" />
 		<DialogueAssetLink _id="2" _fromPin="202" _toPin="301" />
 		<DialogueAssetLink _id="3" _fromPin="310" _toPin="401" />
@@ -25,5 +25,5 @@
 		<DialogueAssetLink _id="5" _fromPin="402" _toPin="601" />
 		<DialogueAssetLink _id="6" _fromPin="502" _toPin="601" />
 		<DialogueAssetLink _id="7" _fromPin="602" _toPin="701" />
-	</_links>
+	</_listLink>
 </DialogueGraphAsset>

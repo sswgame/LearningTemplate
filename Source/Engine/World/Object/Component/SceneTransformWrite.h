@@ -38,16 +38,16 @@ namespace sw
         /** @brief 쓸 값의 비트 조합을 반환합니다(`SceneTransformPage::LocalValueBit`). */
         SceneTransformPage::LocalValueBit getValueMask() const { return _valueMask; }
         /** @brief 비트 하나가 가리키는 값을 반환합니다. */
-        const float3& getValue( SceneTransformPage::LocalValueBit bit ) const { return _values[SceneTransformPage::getLocalValueIndex( bit )]; }
+        const float3& getValue( SceneTransformPage::LocalValueBit bit ) const { return _arrValue[SceneTransformPage::getLocalValueIndex( bit )]; }
         /** @brief 비트 하나의 값을 넣고 쓸 값으로 표시합니다. */
         void setValue( SceneTransformPage::LocalValueBit bit, const float3& value )
         {
-            _values[SceneTransformPage::getLocalValueIndex( bit )] = value;
-            _valueMask                                             = EnumUtil::setFlag( _valueMask, bit );
+            _arrValue[SceneTransformPage::getLocalValueIndex( bit )] = value;
+            _valueMask                                               = EnumUtil::setFlag( _valueMask, bit );
         }
 
     private:
-        float3                            _values[SceneTransformPage::kLocalValueCount]{};       ///< 비트 차례(`getLocalValueIndex`)의 로컬 값입니다
+        float3                            _arrValue[SceneTransformPage::kLocalValueCount]{};     ///< 비트 차례(`getLocalValueIndex`)의 로컬 값입니다
         SceneTransformPage::LocalValueBit _valueMask{ SceneTransformPage::LocalValueBit::None }; ///< 쓸 값의 비트 조합입니다
     };
 } // namespace sw

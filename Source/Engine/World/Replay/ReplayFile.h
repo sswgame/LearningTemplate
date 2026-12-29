@@ -101,10 +101,10 @@ namespace sw
         [[nodiscard]] expected<void> writeFile( const AbsolutePath& path ) const;
 
         uint64                     getBuildID() const { return _buildID; }
-        const vector<ReplayChunk>& getChunks() const { return _chunks; }
+        const vector<ReplayChunk>& getChunks() const { return _listChunk; }
 
     private:
-        vector<ReplayChunk> _chunks;
+        vector<ReplayChunk> _listChunk;
         uint64              _buildID;
     };
 } // namespace sw

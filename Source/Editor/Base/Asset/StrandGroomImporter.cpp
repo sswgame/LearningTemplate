@@ -35,8 +35,8 @@ namespace sw::editor
             /** @brief 파일에서 모은 곡선입니다(엔진 공간). */
             struct CurveSet
             {
-                vector<float3> _points;
-                vector<uint32> _vertexCounts; ///< 곡선마다 정점 수
+                vector<float3> _listPoint;
+                vector<uint32> _listVertexCount; ///< 곡선마다 정점 수
             };
 
             /**
@@ -92,21 +92,21 @@ namespace sw::editor
                 }
                 for ( size_t curveIndex = 0; curveIndex < pVertexCount->size(); ++curveIndex )
                 {
-                    outCurves._vertexCounts.push_back( static_cast<uint32>( ( *pVertexCount )[curveIndex] ) );
+                    outCurves._listVertexCount.push_back( static_cast<uint32>( ( *pVertexCount )[curveIndex] ) );
                 }
                 for ( size_t pointIndex = 0; pointIndex < pPositions->size(); ++pointIndex )
                 {
                     Alembic::Abc::V3d world;
                     toWorld.multVecMatrix( Alembic::Abc::V3d( ( *pPositions )[pointIndex] ), world );
-                    outCurves._points.push_back( float3{ static_cast<float32>( -world.x ), static_cast<float32>( world.y ), static_cast<float32>( world.z ) } );
+                    outCurves._listPoint.push_back( float3{ static_cast<float32>( -world.x ), static_cast<float32>( world.y ), static_cast<float32>( world.z ) } );
                 }
                 return true;
             }
 
             /** @brief 곡선 하나를 호 길이로 고르게 나눈 @p pointCount 점으로 더합니다. 양 끝은 그대로입니다. */
-            static void appendResampled( const float3* pPoint, uint32 vertexCount, float32 length, uint32 pointCount, vector<float3>& outPoints )
+            static void appendResampled( const float3* pPoint, uint32 vertexCount, float32 length, uint32 pointCount, vector<float3>& outListPoint )
             {
-                outPoints.push_back( pPoint[0] );
+                outListPoint.push_back( pPoint[0] );
                 uint32  segment       = 0;
                 float32 segmentStart  = 0.0f;
                 float32 segmentLength = float3::getDistance( pPoint[0], pPoint[1] );
@@ -120,9 +120,9 @@ namespace sw::editor
                         segmentLength = float3::getDistance( pPoint[segment], pPoint[segment + 1] );
                     }
                     const float32 ratio = segmentLength > 0.0f ? MathUtil::saturate( ( target - segmentStart ) / segmentLength ) : 0.0f;
-                    outPoints.push_back( float3::lerp( pPoint[segment], pPoint[segment + 1], ratio ) );
+                    outListPoint.push_back( float3::lerp( pPoint[segment], pPoint[segment + 1], ratio ) );
                 }
-                outPoints.push_back( pPoint[vertexCount - 1] );
+                outListPoint.push_back( pPoint[vertexCount - 1] );
             }
 
             static float32 computeLength( const float3* pPoint, uint32 vertexCount )
@@ -190,10 +190,10 @@ namespace sw::editor
         try
         {
             std::istringstream                          stream{ std::string( reinterpret_cast<const utf8*>( bytes.data() ), bytes.size() ), std::ios::in | std::ios::binary };
-            const std::vector<std::istream*>            streams{ &stream };
+            const std::vector<std::istream*>            listStream{ &stream };
             Alembic::AbcCoreFactory::IFactory           factory;
             Alembic::AbcCoreFactory::IFactory::CoreType coreType = Alembic::AbcCoreFactory::IFactory::kUnknown;
-            const Alembic::Abc::IArchive                archive  = factory.getArchive( streams, coreType );
+            const Alembic::Abc::IArchive                archive  = factory.getArchive( listStream, coreType );
             if ( Internal::collectCurves( archive.getTop(), Alembic::Abc::M44d(), sourceLabel, curves ) == false )
                 return false;
         }
@@ -203,23 +203,23 @@ namespace sw::editor
             return false;
         }
 
-        const size_t strandCount = curves._vertexCounts.size();
+        const size_t strandCount = curves._listVertexCount.size();
         if ( strandCount == 0 || StrandHairShape::kMaxStrandCount < strandCount )
         {
             SW_LOG_ERROR_ID( "StrandGroomImporter.StrandCount", "머리카락 원본 '%#' 의 곡선이 %# 개다(1 ~ %# 개)", sourceLabel, static_cast<uint64>( strandCount ), StrandHairShape::kMaxStrandCount );
             return false;
         }
         uint32 longestVertexCount = 0;
-        for ( const uint32 vertexCount : curves._vertexCounts )
+        for ( const uint32 vertexCount : curves._listVertexCount )
         {
             longestVertexCount = MathUtil::max( longestVertexCount, vertexCount );
         }
 
         StrandGroomAsset staged;
         staged._pointCount = MathUtil::clamp( longestVertexCount, StrandHairShape::kMinPointCount, StrandHairShape::kMaxPointCount );
-        staged._points.reserve( strandCount * staged._pointCount );
-        const float3* pPoint = curves._points.data();
-        for ( const uint32 vertexCount : curves._vertexCounts )
+        staged._listPoint.reserve( strandCount * staged._pointCount );
+        const float3* pPoint = curves._listPoint.data();
+        for ( const uint32 vertexCount : curves._listVertexCount )
         {
             const float32 length = Internal::computeLength( pPoint, vertexCount );
             if ( ( length > 0.0f ) == false || MathUtil::isFinite( length ) == false )
@@ -228,9 +228,9 @@ namespace sw::editor
                 return false;
             }
             if ( vertexCount == staged._pointCount )
-                staged._points.insert( staged._points.end(), pPoint, pPoint + vertexCount );
+                staged._listPoint.insert( staged._listPoint.end(), pPoint, pPoint + vertexCount );
             else
-                Internal::appendResampled( pPoint, vertexCount, length, staged._pointCount, staged._points );
+                Internal::appendResampled( pPoint, vertexCount, length, staged._pointCount, staged._listPoint );
             pPoint += vertexCount;
         }
         SW_ASSERT( staged.isValid() ); // 개수와 유한함은 위에서 걸렀다
@@ -251,8 +251,8 @@ namespace sw::editor
 
     void StrandGroomImporter::importChangedSources( AssetSourceBatch& batch )
     {
-        const vector<AssetSourceBatchEntry> entries = batch.collectSourceEntries( &isRawGroomPath );
+        const vector<AssetSourceBatchEntry> listEntry = batch.collectSourceEntries( &isRawGroomPath );
         const StrandGroomSourceImporter     importer;
-        AssetImportPipeline::importChangedSources( batch, entries, importer );
+        AssetImportPipeline::importChangedSources( batch, listEntry, importer );
     }
 } // namespace sw::editor

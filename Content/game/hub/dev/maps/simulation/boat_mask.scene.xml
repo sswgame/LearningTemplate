@@ -8,7 +8,7 @@
 	<gameObjects>
 		<node id="1" name="Camera">
 			<GameObject _schemaVersion="0" _name="Camera" _bActive="true">
-				<_components>
+				<_listComponent>
 					<CameraComponent _localID="17709685451340727998" _localPosition="0,12,-2"
 					                 _localRotation="1.4,0,0"
 					                 _localScale="1,1,1"
@@ -21,12 +21,12 @@
 					                 _priority="0"
 					                 _role="Game"
 					                 _bOrthographic="false" />
-				</_components>
+				</_listComponent>
 			</GameObject>
 		</node>
 		<node id="2" name="Sun">
 			<GameObject _schemaVersion="0" _name="Sun" _bActive="true">
-				<_components>
+				<_listComponent>
 					<DirectionalLightComponent _localID="51927904365891271" _localPosition="0,10,0"
 					                           _localRotation="0.9,-2.2,0"
 					                           _localScale="1,1,1"
@@ -38,12 +38,12 @@
 					                           _shadowExtent="40"
 					                           _shadowDistance="80"
 					                           _bCastShadow="false" />
-				</_components>
+				</_listComponent>
 			</GameObject>
 		</node>
 		<node id="3" name="Sea">
 			<GameObject _schemaVersion="0" _name="Sea" _bActive="true">
-				<_components>
+				<_listComponent>
 					<WaterBodyComponent _localID="5729965392566960456" _localPosition="20,0,0"
 					                    _localRotation="0,0,0"
 					                    _localScale="1,1,1"
@@ -65,9 +65,9 @@
 					                    _bUnderwaterFog="true"
 					                    _fogColor="0.05,0.2,0.25,1"
 					                    _fogDensity="0.15">
-						<_waves />
+						<_listWave />
 					</WaterBodyComponent>
-				</_components>
+				</_listComponent>
 			</GameObject>
 		</node>
 		<node id="10" name="Sunk" prefab="guid:f637b3e64fda9f78df809910d04ba2aa">
@@ -82,7 +82,7 @@
 		</node>
 		<node id="11" name="PlainHull">
 			<GameObject _schemaVersion="0" _name="PlainHull" _bActive="true">
-				<_components>
+				<_listComponent>
 					<MeshComponent _localID="163493842152903304" _localPosition="40,-0.5,0"
 					               _localRotation="0,0,0"
 					               _localScale="2,0.7,6"
@@ -93,7 +93,7 @@
 					               _boundsRadius="0.866"
 					               _gpuSpinSeed="0"
 					               _bVisible="true" />
-				</_components>
+				</_listComponent>
 			</GameObject>
 		</node>
 	</gameObjects>

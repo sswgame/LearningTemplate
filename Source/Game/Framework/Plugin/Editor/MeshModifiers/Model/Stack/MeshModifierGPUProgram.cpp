@@ -24,8 +24,8 @@ namespace sw::editor
             /** @brief 프로그램을 쓰는 동안의 상태입니다. 입력 상자는 CPU 적용이 깊이 우선으로 모은 순서(묶음 자신 → 하위)로 하나씩 소비한다. */
             struct Emitter
             {
-                const vector<AABB>*            _pBounds{ nullptr };
-                const vector<vector<float32>>* _pWeights{ nullptr };
+                const vector<AABB>*            _pListBound{ nullptr };
+                const vector<vector<float32>>* _pListWeight{ nullptr };
                 vector<float4>*                _pProgram{ nullptr };
                 size_t                         _cursor{ 0 };
                 uint32                         _vertexCount{ 0 };
@@ -72,17 +72,17 @@ namespace sw::editor
              */
             static bool appendStack( const MeshModifierStack& stack, const MeshModifierEvaluation& evaluation, const float4x4& localToLevel, Emitter& emitter )
             {
-                vector<float4>& programs = *emitter._pProgram;
+                vector<float4>& listProgram = *emitter._pProgram;
                 for ( int32 index = 0; index < stack.getModifierCount(); ++index )
                 {
                     const MeshModifier* pModifier = stack.findModifier( index );
                     if ( pModifier == nullptr || pModifier->isEnabled() == false )
                         continue;
-                    if ( emitter._cursor >= emitter._pBounds->size() )
+                    if ( emitter._cursor >= emitter._pListBound->size() )
                         return false;
                     // MeshModifier::apply 와 같은 행렬 - 공간은 거기 한 곳의 규칙을 그대로 옮긴다
                     const size_t             entry           = emitter._cursor++;
-                    const AABB&              bounds          = ( *emitter._pBounds )[entry];
+                    const AABB&              bounds          = ( *emitter._pListBound )[entry];
                     const float4x4           levelToModifier = pModifier->computeLocalToModifier( evaluation );
                     const float4x4           modifierToLevel = levelToModifier.inverse();
                     const MeshModifierStack* pChild          = pModifier->getGPUChildStack();
@@ -95,28 +95,28 @@ namespace sw::editor
                             return false;
                         continue;
                     }
-                    const size_t recordStart = MeshDeformProgram::appendRecord( programs, static_cast<uint32>( pModifier->getGPUType().value() ),
+                    const size_t recordStart = MeshDeformProgram::appendRecord( listProgram, static_cast<uint32>( pModifier->getGPUType().value() ),
                                                                                 MathUtil::min( pModifier->getGizmo()._axisIndex, 2u ), bounds, localToLevel * levelToModifier );
 
-                    const size_t paramStart = programs.size();
-                    (void)pModifier->packGPUParams( programs );
+                    const size_t paramStart = listProgram.size();
+                    (void)pModifier->packGPUParams( listProgram );
                     // 외부 입력은 매개변수 뒤에 인라인으로 싣는다 - CPU `apply` 가 만드는 것과 같은 문맥(상자 · 주축 · 월드 ↔ 모디파이어 행렬)에서 얻는다
                     MeshModifierContext context = pModifier->makeContext( evaluation, modifierToLevel, emitter._vertexCount );
                     context._bounds             = bounds;
-                    if ( pModifier->packGPUInputs( context, programs ) == false )
+                    if ( pModifier->packGPUInputs( context, listProgram ) == false )
                         return false;
                     emitter._bNeedsUV = emitter._bNeedsUV || pModifier->needsGPUVertexUV();
                     // 이 모디파이어에 들어오는 정점별 선택 가중치 - 기록 길이에 포함해 뒤에 싣고, 상자 최대 float4 의 w 에 기록 시작부터의 거리를 둔다(0 = 가중치 없음, 모두 1)
-                    if ( emitter._pWeights != nullptr && entry < emitter._pWeights->size() )
+                    if ( emitter._pListWeight != nullptr && entry < emitter._pListWeight->size() )
                     {
-                        const vector<float32>& weights = ( *emitter._pWeights )[entry];
-                        if ( weights.empty() == false && weights.size() == emitter._vertexCount )
+                        const vector<float32>& listWeight = ( *emitter._pListWeight )[entry];
+                        if ( listWeight.empty() == false && listWeight.size() == emitter._vertexCount )
                         {
-                            programs[recordStart + 2]._w = static_cast<float32>( programs.size() - recordStart );
-                            MeshModifier::packFloats( weights.data(), weights.size(), programs );
+                            listProgram[recordStart + 2]._w = static_cast<float32>( listProgram.size() - recordStart );
+                            MeshModifier::packFloats( listWeight.data(), listWeight.size(), listProgram );
                         }
                     }
-                    programs[recordStart]._y = static_cast<float32>( programs.size() - paramStart );
+                    listProgram[recordStart]._y = static_cast<float32>( listProgram.size() - paramStart );
                     ++emitter._recordCount;
                 }
                 return true;
@@ -136,43 +136,43 @@ namespace sw::editor
         return MeshModifierGPUProgramInternal::canMakeStack( stack, pOutBlockingIndex, 0 );
     }
 
-    bool MeshModifierGPUProgram::tryMake( const MeshModifierStack& stack, const MeshModifierEvaluation& evaluation, const vector<AABB>& inputBoundsList,
-                                          const vector<vector<float32>>* pInputWeights, uint32 vertexCount, const vector<float2>* pUVs, vector<float4>& outPrograms )
+    bool MeshModifierGPUProgram::tryMake( const MeshModifierStack& stack, const MeshModifierEvaluation& evaluation, const vector<AABB>& listInputBounds,
+                                          const vector<vector<float32>>* pListInputWeight, uint32 vertexCount, const vector<float2>* pListUV, vector<float4>& outListProgram )
     {
-        outPrograms.clear();
+        outListProgram.clear();
         if ( canMake( stack ) == false )
             return false;
 
-        outPrograms.push_back( float4{ 0.0f, evaluation._time, 0.0f, 0.0f } );
+        outListProgram.push_back( float4{ 0.0f, evaluation._time, 0.0f, 0.0f } );
         MeshModifierGPUProgramInternal::Emitter emitter{};
-        emitter._pBounds     = &inputBoundsList;
-        emitter._pWeights    = pInputWeights;
-        emitter._pProgram    = &outPrograms;
+        emitter._pListBound  = &listInputBounds;
+        emitter._pListWeight = pListInputWeight;
+        emitter._pProgram    = &outListProgram;
         emitter._vertexCount = vertexCount;
         const float4x4 identity{};
         // 입력 상자는 켜진 모디파이어(묶음 포함)마다 하나씩 깊이 우선으로 모였다 - 다 소비해야 스택과 상자가 같은 것이다
-        if ( MeshModifierGPUProgramInternal::appendStack( stack, evaluation, identity, emitter ) == false || emitter._cursor != inputBoundsList.size() )
+        if ( MeshModifierGPUProgramInternal::appendStack( stack, evaluation, identity, emitter ) == false || emitter._cursor != listInputBounds.size() )
         {
-            outPrograms.clear();
+            outListProgram.clear();
             return false;
         }
-        outPrograms[0]._x = static_cast<float32>( emitter._recordCount );
+        outListProgram[0]._x = static_cast<float32>( emitter._recordCount );
         if ( emitter._bNeedsUV )
         {
             // 정점 UV 표 - 프로그램 맨 끝, float4 하나에 UV 둘. 머리 z 가 표의 시작(프로그램 시작 기준 float4 번호)이고 w 가 정점 수다.
             // 셰이더는 풀 안의 메시 정점 번호(칸 표 y 의 구간 시작을 뺀 값)로 읽는다.
-            if ( pUVs == nullptr || pUVs->empty() )
+            if ( pListUV == nullptr || pListUV->empty() )
             {
-                outPrograms.clear();
+                outListProgram.clear();
                 return false;
             }
-            outPrograms[0]._z = static_cast<float32>( outPrograms.size() );
-            outPrograms[0]._w = static_cast<float32>( pUVs->size() );
-            for ( size_t vertex = 0; vertex < pUVs->size(); vertex += 2 )
+            outListProgram[0]._z = static_cast<float32>( outListProgram.size() );
+            outListProgram[0]._w = static_cast<float32>( pListUV->size() );
+            for ( size_t vertex = 0; vertex < pListUV->size(); vertex += 2 )
             {
-                const float2& first  = ( *pUVs )[vertex];
-                const float2& second = vertex + 1 < pUVs->size() ? ( *pUVs )[vertex + 1] : first;
-                outPrograms.push_back( float4{ first._x, first._y, second._x, second._y } );
+                const float2& first  = ( *pListUV )[vertex];
+                const float2& second = vertex + 1 < pListUV->size() ? ( *pListUV )[vertex + 1] : first;
+                outListProgram.push_back( float4{ first._x, first._y, second._x, second._y } );
             }
         }
         return true;

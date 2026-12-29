@@ -52,9 +52,9 @@ namespace
 
     struct RunSink
     {
-        vector<ScheduledRun> _runs{};
+        vector<ScheduledRun> _listRun{};
 
-        void onRun( const ScheduledRun& run ) { _runs.push_back( run ); }
+        void onRun( const ScheduledRun& run ) { _listRun.push_back( run ); }
     };
 
     ScheduleDef makeDaily( int32 minuteOfDay = 0 )
@@ -161,11 +161,11 @@ namespace
     };
 
     /** @brief 지우는 레코드마다 이월 줄 하나를 같은 트랜잭션에 붙입니다(원장 분개 → 이월 모양). */
-    ServiceStoreResult stageCarryPerRecord( IServiceStoreConnection& connection, const vector<const ServiceRecord*>& erasedList, ServiceTransaction& inoutTransaction )
+    ServiceStoreResult stageCarryPerRecord( IServiceStoreConnection& connection, const vector<const ServiceRecord*>& listErased, ServiceTransaction& inoutTransaction )
     {
         (void)connection;
         const ServiceIndexTable carryTable{ "ttl_test_carry" };
-        for ( const ServiceRecord* pRecord : erasedList )
+        for ( const ServiceRecord* pRecord : listErased )
         {
             inoutTransaction.put( carryTable, pRecord->_key, ServiceRecord::kAnyVersion );
         }
@@ -261,9 +261,9 @@ SW_TEST_CASE( ServiceSchedulerTest, ExactlyOneServerRunsAnOccurrence )
 {
     SchedulerFixture fixture;
     fixture.updateBoth( kNow );
-    SW_REQUIRE_EQUAL( size_t( 1 ), fixture._firstSink._runs.size() );
-    SW_EXPECT_TRUE( fixture._secondSink._runs.empty() );
-    const ScheduledRun run = fixture._firstSink._runs[0];
+    SW_REQUIRE_EQUAL( size_t( 1 ), fixture._firstSink._listRun.size() );
+    SW_EXPECT_TRUE( fixture._secondSink._listRun.empty() );
+    const ScheduledRun run = fixture._firstSink._listRun[0];
     SW_EXPECT_EQUAL( kDayStart.count(), run._occurrence.count() );
 
     fixture._first.completeRun( run, true );
@@ -272,11 +272,11 @@ SW_TEST_CASE( ServiceSchedulerTest, ExactlyOneServerRunsAnOccurrence )
 
     const UnixMilliseconds afterLease = kNow + ScheduleDef{}._lease + Duration::fromMilliseconds( 1 );
     fixture.updateBoth( afterLease );
-    SW_EXPECT_EQUAL( size_t( 1 ), fixture._firstSink._runs.size() );
-    SW_EXPECT_TRUE( fixture._secondSink._runs.empty() );
+    SW_EXPECT_EQUAL( size_t( 1 ), fixture._firstSink._listRun.size() );
+    SW_EXPECT_TRUE( fixture._secondSink._listRun.empty() );
 
     fixture.updateBoth( kNow + kDay );
-    SW_EXPECT_EQUAL( size_t( 2 ), fixture._firstSink._runs.size() + fixture._secondSink._runs.size() );
+    SW_EXPECT_EQUAL( size_t( 2 ), fixture._firstSink._listRun.size() + fixture._secondSink._listRun.size() );
 }
 
 /** @brief [ServiceSchedulerTest] 실행하던 서버가 끝을 적지 못하면 임대가 지난 뒤 다른 서버가 이어받는다. 옛 서버의 끝 기록은 이어받은 레코드를 덮지 않는다 */
@@ -285,20 +285,20 @@ SW_TEST_CASE( ServiceSchedulerTest, ExpiredLeaseIsTakenOver )
     SW_EXPECT_LOG( "ServiceScheduler.CouldNotRecordEnd" );
     SchedulerFixture fixture;
     fixture.updateBoth( kNow );
-    SW_REQUIRE_EQUAL( size_t( 1 ), fixture._firstSink._runs.size() );
+    SW_REQUIRE_EQUAL( size_t( 1 ), fixture._firstSink._listRun.size() );
 
     fixture._second.update( kNow + Duration::fromMilliseconds( 1000 ) ); // 아직 임대 안이다
     fixture.poll();
-    SW_EXPECT_TRUE( fixture._secondSink._runs.empty() );
+    SW_EXPECT_TRUE( fixture._secondSink._listRun.empty() );
 
     const UnixMilliseconds afterLease = kNow + ScheduleDef{}._lease;
     fixture._second.update( UnixMilliseconds{ afterLease } );
     fixture.poll();
-    SW_REQUIRE_EQUAL( size_t( 1 ), fixture._secondSink._runs.size() );
-    const ScheduledRun taken = fixture._secondSink._runs[0];
+    SW_REQUIRE_EQUAL( size_t( 1 ), fixture._secondSink._listRun.size() );
+    const ScheduledRun taken = fixture._secondSink._listRun[0];
     SW_EXPECT_EQUAL( kDayStart.count(), taken._occurrence.count() );
 
-    fixture._first.completeRun( fixture._firstSink._runs[0], true ); // 옛 서버가 뒤늦게 끝을 적는다
+    fixture._first.completeRun( fixture._firstSink._listRun[0], true ); // 옛 서버가 뒤늦게 끝을 적는다
     fixture.poll();
     fixture._second.completeRun( taken, true );
     fixture.poll();
@@ -310,11 +310,11 @@ SW_TEST_CASE( ServiceSchedulerTest, MissedOccurrencesRunOnce )
     SchedulerFixture fixture;
     fixture._first.update( kNow + 5 * kDay );
     fixture.poll();
-    SW_REQUIRE_EQUAL( size_t( 1 ), fixture._firstSink._runs.size() );
-    SW_EXPECT_EQUAL( ( kDayStart + 5 * kDay ).count(), fixture._firstSink._runs[0]._occurrence.count() );
+    SW_REQUIRE_EQUAL( size_t( 1 ), fixture._firstSink._listRun.size() );
+    SW_EXPECT_EQUAL( ( kDayStart + 5 * kDay ).count(), fixture._firstSink._listRun[0]._occurrence.count() );
     fixture._first.update( kNow + 5 * kDay + Duration::fromMilliseconds( 1 ) );
     fixture.poll();
-    SW_EXPECT_EQUAL( size_t( 1 ), fixture._firstSink._runs.size() );
+    SW_EXPECT_EQUAL( size_t( 1 ), fixture._firstSink._listRun.size() );
 }
 
 /** @brief [ServiceSchedulerTest] 저장소가 실패하면 처리기를 부르지 않고, 백오프 전에는 다시 묻지 않으며, 그 뒤에 돈다 */
@@ -326,20 +326,20 @@ SW_TEST_CASE( ServiceSchedulerTest, StoreFailureRetriesLater )
     fixture._database.armFault( ServiceStoreFault::RejectCommit );
     fixture._first.update( now );
     fixture.poll();
-    SW_EXPECT_TRUE( fixture._firstSink._runs.empty() );
+    SW_EXPECT_TRUE( fixture._firstSink._listRun.empty() );
 
     fixture._database.armFault( ServiceStoreFault::RejectCommit );
     fixture._first.update( now + kFirstDelay );
     SW_EXPECT_EQUAL( 1, ServiceSchedulerTestAccess::getPendingJobCount( fixture._first ) );
     fixture.poll();
-    SW_EXPECT_TRUE( fixture._firstSink._runs.empty() );
+    SW_EXPECT_TRUE( fixture._firstSink._listRun.empty() );
 
     fixture._first.update( now + kFirstDelay + kFirstDelay / 2 - Duration::fromMilliseconds( 1 ) );
     SW_EXPECT_EQUAL( 0, ServiceSchedulerTestAccess::getPendingJobCount( fixture._first ) );
 
     fixture._first.update( now + kFirstDelay * 2 );
     fixture.poll();
-    SW_EXPECT_EQUAL( size_t( 1 ), fixture._firstSink._runs.size() );
+    SW_EXPECT_EQUAL( size_t( 1 ), fixture._firstSink._listRun.size() );
 }
 
 /** @brief [ServiceSchedulerTest] 실패로 끝낸 회차도 끝난 것이다 - 처리기가 멱등이어도 다른 서버가 다시 돌지 않고 다음 회차를 기다린다 */
@@ -348,12 +348,12 @@ SW_TEST_CASE( ServiceSchedulerTest, FailedRunIsFinished )
     SchedulerFixture fixture;
     fixture._first.update( kNow );
     fixture.poll();
-    SW_REQUIRE_EQUAL( size_t( 1 ), fixture._firstSink._runs.size() );
-    fixture._first.completeRun( fixture._firstSink._runs[0], false );
+    SW_REQUIRE_EQUAL( size_t( 1 ), fixture._firstSink._listRun.size() );
+    fixture._first.completeRun( fixture._firstSink._listRun[0], false );
     fixture.poll();
     fixture._second.update( kNow + Duration::fromMilliseconds( 1 ) );
     fixture.poll();
-    SW_EXPECT_TRUE( fixture._secondSink._runs.empty() );
+    SW_EXPECT_TRUE( fixture._secondSink._listRun.empty() );
 }
 
 /**
@@ -365,34 +365,34 @@ SW_TEST_CASE( ServiceSchedulerTest, FinishKeepsClaimStartAndUnknownProperties )
     SchedulerFixture fixture;
     fixture._first.update( kNow );
     fixture.poll();
-    SW_REQUIRE_EQUAL( size_t( 1 ), fixture._firstSink._runs.size() );
+    SW_REQUIRE_EQUAL( size_t( 1 ), fixture._firstSink._listRun.size() );
 
     // 새 빌드가 차지 레코드에 칸을 더해 둔 것처럼 모르는 칸을 붙여 다시 쓴다(같은 버전 위).
-    vector<ServiceRecord> records;
-    SW_REQUIRE_TRUE( ServiceRecordReader::readPage( fixture._database, ServiceScheduler::getTable(), string_view{}, string_view{}, 10, SortOrder::Ascending, records )._result == ServiceStoreResult::Ok );
-    SW_REQUIRE_EQUAL( size_t( 1 ), records.size() );
+    vector<ServiceRecord> listRecord;
+    SW_REQUIRE_TRUE( ServiceRecordReader::readPage( fixture._database, ServiceScheduler::getTable(), string_view{}, string_view{}, 10, SortOrder::Ascending, listRecord )._result == ServiceStoreResult::Ok );
+    SW_REQUIRE_EQUAL( size_t( 1 ), listRecord.size() );
     ServiceScheduleRunRecord claimed;
-    SW_REQUIRE_TRUE( ServiceScheduler::getTable().decode( records[0], claimed ) );
+    SW_REQUIRE_TRUE( ServiceScheduler::getTable().decode( listRecord[0], claimed ) );
     vector<uint8> fieldBytes;
     ByteOrderCodec::appendUint32( fieldBytes, 7u );
-    claimed._unknownProperties._values.push_back(
+    claimed._unknownProperties._listValue.push_back(
         SchemaOrphanValue::makeBinary( {}, hashed_string( "_newerField" ).getHash(), 0, fieldBytes.data(), static_cast<uint32>( fieldBytes.size() ), kCurrentBinaryWireVersion ) );
     ServiceTransaction rewrite;
-    rewrite.put( ServiceScheduler::getTable(), records[0]._key, claimed, records[0]._version );
+    rewrite.put( ServiceScheduler::getTable(), listRecord[0]._key, claimed, listRecord[0]._version );
     ServiceCommitResult info;
     SW_REQUIRE_TRUE( ServiceCommitRunner::commitOnce( fixture._database, rewrite, &info ) == ServiceStoreResult::Ok );
-    ScheduledRun run = fixture._firstSink._runs[0];
+    ScheduledRun run = fixture._firstSink._listRun[0];
     run._runToken    = info._commitVersion;
 
     fixture._first.update( kNow + Duration::fromSeconds( 30 ) ); // 끝 시각이 차지 시각과 달라지게
     fixture._first.completeRun( run, true );
     fixture.poll();
     ServiceScheduleRunRecord finished;
-    SW_REQUIRE_TRUE( ServiceScheduler::getTable().read( fixture._database, records[0]._key, finished ) == ServiceStoreResult::Ok );
+    SW_REQUIRE_TRUE( ServiceScheduler::getTable().read( fixture._database, listRecord[0]._key, finished ) == ServiceStoreResult::Ok );
     SW_EXPECT_TRUE( finished._state == ServiceScheduleRunState::Succeeded );
     SW_EXPECT_EQUAL( kNow.count(), finished._start.count() );
     SW_EXPECT_EQUAL( ( kNow + Duration::fromSeconds( 30 ) ).count(), finished._end.count() );
-    SW_EXPECT_EQUAL( size_t( 1 ), finished._unknownProperties._values.size() );
+    SW_EXPECT_EQUAL( size_t( 1 ), finished._unknownProperties._listValue.size() );
 }
 
 /** @brief [ServiceSchedulerTest] TTL: 회차마다 쌓이는 차지 레코드를 끝난 뒤 기간이 지나면 지운다. 레코드보다 긴 구간 작업은 등록을 거절한다(감사 O-9) */
@@ -401,9 +401,9 @@ SW_TEST_CASE( ServiceSchedulerTest, RunRecordsExpireAndLongWindowsAreRefused )
     SW_EXPECT_LOG( "ServiceScheduler.WindowOutlivesRunRecord" );
     SchedulerFixture fixture;
     fixture.updateBoth( kNow );
-    SW_REQUIRE_EQUAL( size_t( 1 ), fixture._firstSink._runs.size() + fixture._secondSink._runs.size() );
-    ServiceScheduler&  winner = fixture._firstSink._runs.empty() ? fixture._second : fixture._first;
-    const ScheduledRun run    = fixture._firstSink._runs.empty() ? fixture._secondSink._runs[0] : fixture._firstSink._runs[0];
+    SW_REQUIRE_EQUAL( size_t( 1 ), fixture._firstSink._listRun.size() + fixture._secondSink._listRun.size() );
+    ServiceScheduler&  winner = fixture._firstSink._listRun.empty() ? fixture._second : fixture._first;
+    const ScheduledRun run    = fixture._firstSink._listRun.empty() ? fixture._secondSink._listRun[0] : fixture._firstSink._listRun[0];
     winner.update( kNow + Duration::fromMilliseconds( 10 ) );
     winner.completeRun( run, true );
     fixture.poll();

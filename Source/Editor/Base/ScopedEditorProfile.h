@@ -61,7 +61,7 @@ namespace sw::editor
     struct EditorRegistrationScopes
     {
         uint32                 _generation{ constant::invalid_index::kUint32 };
-        vector<ProfileScopeID> _scopeIDs;
+        vector<ProfileScopeID> _listScopeID;
 
         /** @brief 순서대로 @p index 번째 줄의 구간입니다. 목록이 바뀌었으면 그 자리에서 다시 받는다. */
         const ProfileScopeID& getOrCreate( const utf8* pPrefix, uint32 index )
@@ -71,13 +71,13 @@ namespace sw::editor
             if ( generation != _generation )
             {
                 _generation = generation;
-                _scopeIDs.clear();
+                _listScopeID.clear();
                 for ( uint32 scopeIndex = 0; scopeIndex < Registry::getCount(); ++scopeIndex )
                 {
-                    _scopeIDs.push_back( ScopedEditorProfile::registerNamedScope( pPrefix, Registry::getAt( scopeIndex )._pID ) );
+                    _listScopeID.push_back( ScopedEditorProfile::registerNamedScope( pPrefix, Registry::getAt( scopeIndex )._pID ) );
                 }
             }
-            return _scopeIDs[index];
+            return _listScopeID[index];
         }
     };
 } // namespace sw::editor

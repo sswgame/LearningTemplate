@@ -47,9 +47,9 @@ namespace sw::editor
      */
     struct CharacterPreviewViewState
     {
-        vector<EditorVisualizerLine> _socketAxisLines;      ///< 소켓 파일의 소켓 축(고른 소켓은 길고 밝다)
-        vector<EditorVisualizerLine> _penetrationLines;     ///< 피팅 관통 점의 십자(점마다 셋)
-        vector<EditorVisualizerLine> _pickLines;            ///< 몸 집기 — 강조 구간 윤곽과 집은 자리 십자
+        vector<EditorVisualizerLine> _listSocketAxisLine;   ///< 소켓 파일의 소켓 축(고른 소켓은 길고 밝다)
+        vector<EditorVisualizerLine> _listPenetrationLine;  ///< 피팅 관통 점의 십자(점마다 셋)
+        vector<EditorVisualizerLine> _listPickLine;         ///< 몸 집기 — 강조 구간 윤곽과 집은 자리 십자
         uint32                       _assembleCount{ 0 };   ///< 미리보기 몸이 외형을 조립한 수
         uint32                       _pickVertexCount{ 0 }; ///< 집기 오브젝트(몸 + 부품) 메시의 정점 수 합
         bool                         _bHasBody{ false };
@@ -136,7 +136,7 @@ namespace sw::editor
         void pickBodySurface( Scene* pScene, const Ray& ray );
         /** @brief 표면을 맞힌 집기 수입니다(감시 값). */
         uint32 getPickCount() const { return _pickCount; }
-        /** @brief 강조할 드라이브의 `BodyCustomizationViewState::_drives` 번호입니다(무효면 강조 없음). */
+        /** @brief 강조할 드라이브의 `BodyCustomizationViewState::_listDrive` 번호입니다(무효면 강조 없음). */
         uint32 getHighlightDrive() const { return _bodyHighlightDrive; }
         void   setHighlightDrive( uint32 driveRow ) { _bodyHighlightDrive = driveRow; }
         /** @brief 고른 구간 줄입니다(뷰포트에서 집었거나 표에서 눌렀다). 고르지 않았으면 비어 있습니다. */
@@ -163,11 +163,11 @@ namespace sw::editor
         [[nodiscard]] bool tryGetSocketGizmoFrame( const GameObject& body, float4x4& outWorld, float4x4& outParentWorld ) const;
         /** @brief 소켓 파일의 소켓 축(편집 중 정의를 몸의 지금 포즈에 얹은 자리)을 선 값으로 모읍니다. 고른 소켓은 길고 밝다. 풀지 못하면 상태 줄에 알린다. */
         void gatherSocketAxes( const GameObject& body );
-        /** @brief 피팅이 찾은 관통 점(`FitPenetration::_points`, 바인드 공간)을 몸의 월드 변환으로 옮겨 빨간 십자 선 값으로 모읍니다. 관통이 없으면 비어 있다. */
+        /** @brief 피팅이 찾은 관통 점(`FitPenetration::_listPoint`, 바인드 공간)을 몸의 월드 변환으로 옮겨 빨간 십자 선 값으로 모읍니다. 관통이 없으면 비어 있다. */
         void gatherPenetrationPoints( const GameObject& body );
         /** @brief 강조 구간 · 고른 구간의 윤곽과 집은 자리 십자를 선 값으로 모으고, 집기 정점 수를 셉니다. */
         void gatherBodyPickOutline( Scene* pScene, const GameObject& body );
-        /** @brief 집기 오브젝트 — 몸(첫 것)과 외형 조립이 스폰한 부품 오브젝트(옷 · 머리카락 · 소켓 부품)를 `_pickObjectScratchList` 에 담습니다. */
+        /** @brief 집기 오브젝트 — 몸(첫 것)과 외형 조립이 스폰한 부품 오브젝트(옷 · 머리카락 · 소켓 부품)를 `_listPickObjectScratch` 에 담습니다. */
         void collectPickObjects( Scene* pScene, const GameObject& body );
 
     private:
@@ -181,15 +181,15 @@ namespace sw::editor
         uint32                        _previewDatabaseRevision;   ///< 몸에 마지막으로 입힌 외형 데이터의 세대(`AppearanceDatabase::getRevision`)
         uint32                        _seenFitRevision;           ///< 확인 표시에 올린 피팅 결과의 세대(`CharacterAppearanceComponent::getFitResultRevision`)
         uint32                        _pickCount;                 ///< 표면을 맞힌 집기 수
-        uint32                        _bodyHighlightDrive;        ///< 강조할 드라이브의 `_drives` 번호(무효면 강조 없음)
+        uint32                        _bodyHighlightDrive;        ///< 강조할 드라이브의 `_listDrive` 번호(무효면 강조 없음)
         uint32                        _bodyPickLayer;             ///< 배치 집기 중인 층 번호(무효면 구간 고르기)
         optional<uint32>              _bodySelectedSection;       ///< 고른 구간 줄. 고르지 않았으면 비어 있다
         hashed_string                 _bodyPickLayerID;           ///< 배치 집기 중인 층의 이름. 번호가 다른 층을 가리키게 되면 집기를 끝낸다(`dropStalePickLayer`)
         float3                        _bodyPickMarker;            ///< 마지막으로 집은 월드 자리
-        vector<const GameObject*>     _pickObjectScratchList;     ///< 집기 오브젝트 목록(`collectPickObjects`) — 프레임마다 저장 공간을 다시 쓴다
-        vector<GameObjectHandle>      _pickPartScratchList;       ///< 외형 조립이 스폰한 부품 핸들(`collectPickObjects`)
-        vector<BodySurfacePick>       _pickSurfaceScratchList;    ///< 광선 집기 표면(정점 목록이 표면마다 크다) — 저장 공간과 스키닝 결과를 다시 쓴다
-        vector<BodySurfacePick>       _outlineSurfaceScratchList; ///< 구간 윤곽 표면. 칸 순서 · 정점 마스크가 집기와 달라 나눠 둔다(같이 쓰면 서로의 칸을 덮어 다시 스키닝한다)
+        vector<const GameObject*>     _listPickObjectScratch;     ///< 집기 오브젝트 목록(`collectPickObjects`) — 프레임마다 저장 공간을 다시 쓴다
+        vector<GameObjectHandle>      _listPickPartScratch;       ///< 외형 조립이 스폰한 부품 핸들(`collectPickObjects`)
+        vector<BodySurfacePick>       _listPickSurfaceScratch;    ///< 광선 집기 표면(정점 목록이 표면마다 크다) — 저장 공간과 스키닝 결과를 다시 쓴다
+        vector<BodySurfacePick>       _listOutlineSurfaceScratch; ///< 구간 윤곽 표면. 칸 순서 · 정점 마스크가 집기와 달라 나눠 둔다(같이 쓰면 서로의 칸을 덮어 다시 스키닝한다)
         string                        _socketResolveError;        ///< 미리보기가 지난 프레임에 상태 줄에 올린 소켓 풀기 오류(풀리면 지운다)
         unique_ptr<SocketPreviewPose> _socketFrame;               ///< 미리보기 몸의 포즈 뼈 배열과 푼 소켓 표(`gatherPreview` 가 포즈를 옮기고 `gatherSocketAxes` · `tryGetSocketGizmoFrame` 이 쓴다)
         string                        _thumbnailCapturePreset;    ///< 썸네일 캡처를 붙일 프리셋 이름

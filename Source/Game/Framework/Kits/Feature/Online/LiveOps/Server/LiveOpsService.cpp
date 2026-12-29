@@ -13,8 +13,8 @@
 namespace sw
 {
     LiveOpsService::LiveOpsService()
-        : _deviceCompletionScratchList{}
-        , _startScratchList{}
+        : _listDeviceCompletionScratch{}
+        , _listStartScratch{}
         , _pService{ nullptr }
         , _pDispatcher{ nullptr }
     {
@@ -39,7 +39,7 @@ namespace sw
     void LiveOpsService::handleCall( OnlineServerCall<LiveOpsMethod::GetLiveState> call, const OnlineCallContext& context, const LiveOpsStateRequest& request )
     {
         LiveOpsStateReply reply;
-        _pService->computeActiveEvents( context._accountID, request._region, request._buildVersion, context._now, true, reply._events );
+        _pService->computeActiveEvents( context._accountID, request._region, request._buildVersion, context._now, true, reply._listEvent );
         (void)respond( call, reply );
     }
 
@@ -62,9 +62,9 @@ namespace sw
         if ( _pService == nullptr )
             return; // 잇기 전 · 내린 뒤. 로직과 발송기는 `initialize` 가 함께 잇는다
         _pDispatcher->update( now );
-        _deviceCompletionScratchList.clear();
-        _pDispatcher->takeCompletions( _deviceCompletionScratchList );
-        for ( const LiveOpsCompletion& completion : _deviceCompletionScratchList )
+        _listDeviceCompletionScratch.clear();
+        _pDispatcher->takeCompletions( _listDeviceCompletionScratch );
+        for ( const LiveOpsCompletion& completion : _listDeviceCompletionScratch )
         {
             (void)finishCall( completion._requestTag, completion._result, OnlineNoBody{} );
         }
@@ -83,19 +83,19 @@ namespace sw
 
     void LiveOpsService::announceStarts( UnixMilliseconds now )
     {
-        _startScratchList.clear();
-        _pService->takeStartedEvents( _startScratchList );
-        for ( const LiveEventStart& start : _startScratchList )
+        _listStartScratch.clear();
+        _pService->takeStartedEvents( _listStartScratch );
+        for ( const LiveEventStart& start : _listStartScratch )
         {
             // 지역마다 토픽 하나, 지역 제한이 없으면 전체 토픽 하나. 같은 창은 표(`liveops_push`)로 서버 여럿 중 하나만 보낸다.
-            vector<string> topics;
-            for ( const string& region : start._regions )
+            vector<string> listTopic;
+            for ( const string& region : start._listRegion )
             {
-                topics.push_back( LiveOpsPushConstant::makeRegionTopic( region ) );
+                listTopic.push_back( LiveOpsPushConstant::makeRegionTopic( region ) );
             }
-            if ( topics.empty() )
-                topics.push_back( LiveOpsPushConstant::kAllTopic );
-            for ( const string& topic : topics )
+            if ( listTopic.empty() )
+                listTopic.push_back( LiveOpsPushConstant::kAllTopic );
+            for ( const string& topic : listTopic )
             {
                 // 토픽 이름은 키 규칙 밖의 글자(대문자)를 가질 수 있어 키에는 해시를 쓴다.
                 const PushTopicClaimKey claimKey{ start._eventID, start._windowEnd, Hash::compute( topic.data(), topic.size(), TextCase::Exact ) };

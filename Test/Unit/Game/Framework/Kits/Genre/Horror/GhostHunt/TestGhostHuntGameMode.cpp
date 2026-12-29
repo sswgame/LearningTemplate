@@ -150,10 +150,10 @@ SW_TEST_CASE( GhostHuntGameModeTest, HunterLightsEveryRoom )
 
     GhostHuntGameModeFixture::hold( manager, *pDirector, tools, 8.0f );
     SW_EXPECT_EQUAL( MatchResult::Win, pDirector->getMatchResult() );
-    vector<MinigameResultValue> values;
-    pDirector->collectMinigameResult( values );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, values.size() );
-    SW_EXPECT_EQUAL( int64{ 20 }, values[0]._amount );
+    vector<MinigameResultValue> listValue;
+    pDirector->collectMinigameResult( listValue );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, listValue.size() );
+    SW_EXPECT_EQUAL( int64{ 20 }, listValue[0]._amount );
     manager.endPlay();
 }
 

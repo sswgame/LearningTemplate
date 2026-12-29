@@ -38,33 +38,33 @@ namespace sw
             static bool isMeasureChangeBefore( const RhythmMeasureChange& lhs, const RhythmMeasureChange& rhs ) { return lhs._beat < rhs._beat; }
 
             /** @brief `_beat` 가 @p beat 보다 작은 점의 수를 반환합니다(이분 탐색). */
-            static size_t countPointsBeforeBeat( const vector<RhythmTimingPoint>& points, float32 beat )
+            static size_t countPointsBeforeBeat( const vector<RhythmTimingPoint>& listPoint, float32 beat )
             {
-                const auto found = VectorUtil::lowerBoundBy<&RhythmTimingPoint::_beat>( points, beat );
-                return static_cast<size_t>( found - points.begin() );
+                const auto found = VectorUtil::lowerBoundBy<&RhythmTimingPoint::_beat>( listPoint, beat );
+                return static_cast<size_t>( found - listPoint.begin() );
             }
 
             /** @brief `_beat` 가 @p beat 이하인 점의 수를 반환합니다(이분 탐색). 그 박에서 시작하는 구간을 고를 때 씁니다. */
-            static size_t countPointsUpToBeat( const vector<RhythmTimingPoint>& points, float32 beat )
+            static size_t countPointsUpToBeat( const vector<RhythmTimingPoint>& listPoint, float32 beat )
             {
-                const auto found = std::upper_bound( points.begin(), points.end(), beat, []( float32 value, const RhythmTimingPoint& point )
+                const auto found = std::upper_bound( listPoint.begin(), listPoint.end(), beat, []( float32 value, const RhythmTimingPoint& point )
                 { return value < point._beat; } );
-                return static_cast<size_t>( found - points.begin() );
+                return static_cast<size_t>( found - listPoint.begin() );
             }
 
             /** @brief `_time` 이 @p seconds 이하인 점의 수를 반환합니다(이분 탐색). */
-            static size_t countPointsUpToTime( const vector<RhythmTimingPoint>& points, float32 seconds )
+            static size_t countPointsUpToTime( const vector<RhythmTimingPoint>& listPoint, float32 seconds )
             {
-                const auto found = std::upper_bound( points.begin(), points.end(), seconds, []( float32 value, const RhythmTimingPoint& point )
+                const auto found = std::upper_bound( listPoint.begin(), listPoint.end(), seconds, []( float32 value, const RhythmTimingPoint& point )
                 { return value < point._time; } );
-                return static_cast<size_t>( found - points.begin() );
+                return static_cast<size_t>( found - listPoint.begin() );
             }
 
             /**
-             * @brief `<Note>` 하나를 읽어 @p outNotes 끝에 붙입니다. `endBeat` 를 적지 않으면 탭 노트입니다.
+             * @brief `<Note>` 하나를 읽어 @p outListNote 끝에 붙입니다. `endBeat` 를 적지 않으면 탭 노트입니다.
              * @return 필드가 틀렸거나, 레인이 @p laneCount 밖이거나, 끝이 시작보다 앞이면 붙이지 않고 false 입니다(이유는 로그로 남긴다).
              */
-            [[nodiscard]] static bool readNote( const XMLNode& node, ValidationContext& context, int32 laneCount, vector<RhythmNote>& outNotes )
+            [[nodiscard]] static bool readNote( const XMLNode& node, ValidationContext& context, int32 laneCount, vector<RhythmNote>& outListNote )
             {
                 // 노트 하나의 판정은 문맥에 적고 바로 낸다.
                 const auto [noteDef, bProperties] = XMLFields::readProperties<RhythmNoteDef>( node, context );
@@ -83,16 +83,16 @@ namespace sw
                 note._beat    = noteDef._beat;
                 note._endBeat = endBeat.has_value() ? *endBeat : noteDef._beat;
                 note._bLong   = note._endBeat > note._beat ? SW_TRUE : SW_FALSE;
-                outNotes.push_back( note );
+                outListNote.push_back( note );
                 return true;
             }
         };
     } // namespace
 
     RhythmChart::RhythmChart()
-        : _notes{}
-        , _timingPoints{}
-        , _measureChanges{}
+        : _listNote{}
+        , _listTimingPoint{}
+        , _listMeasureChange{}
         , _title{}
         , _artist{}
         , _offset{ 0.0f }
@@ -118,25 +118,25 @@ namespace sw
 
     float32 RhythmChart::convertBeatToSeconds( float32 beat ) const
     {
-        const size_t pointCount = RhythmChartInternal::countPointsBeforeBeat( _timingPoints, beat );
+        const size_t pointCount = RhythmChartInternal::countPointsBeforeBeat( _listTimingPoint, beat );
         if ( pointCount == 0 )
         {
-            const RhythmTimingPoint& first = _timingPoints.front();
+            const RhythmTimingPoint& first = _listTimingPoint.front();
             return first._time + ( beat - first._beat ) * first._secondsPerBeat;
         }
-        const RhythmTimingPoint& point = _timingPoints[pointCount - 1];
+        const RhythmTimingPoint& point = _listTimingPoint[pointCount - 1];
         return point._time + point._stop.toSecondsFloat32() + ( beat - point._beat ) * point._secondsPerBeat; // 박 축 시각이 float 초다
     }
 
     float32 RhythmChart::convertSecondsToBeat( float32 seconds ) const
     {
-        const size_t pointCount = RhythmChartInternal::countPointsUpToTime( _timingPoints, seconds );
+        const size_t pointCount = RhythmChartInternal::countPointsUpToTime( _listTimingPoint, seconds );
         if ( pointCount == 0 )
         {
-            const RhythmTimingPoint& first = _timingPoints.front();
+            const RhythmTimingPoint& first = _listTimingPoint.front();
             return first._beat + ( seconds - first._time ) / first._secondsPerBeat;
         }
-        const RhythmTimingPoint& point        = _timingPoints[pointCount - 1];
+        const RhythmTimingPoint& point        = _listTimingPoint[pointCount - 1];
         const float32            localSeconds = seconds - point._time;
         if ( localSeconds <= point._stop.toSecondsFloat32() )
             return point._beat;
@@ -146,8 +146,8 @@ namespace sw
     float32 RhythmChart::findBpmAt( float32 beat ) const
     {
         // 변화가 놓인 박은 새 BPM 이다(초 변환은 이어지므로 앞 구간을 써도 같지만 BPM 은 갈린다)
-        const size_t             pointCount = RhythmChartInternal::countPointsUpToBeat( _timingPoints, beat );
-        const RhythmTimingPoint& point      = _timingPoints[pointCount == 0 ? 0 : pointCount - 1];
+        const size_t             pointCount = RhythmChartInternal::countPointsUpToBeat( _listTimingPoint, beat );
+        const RhythmTimingPoint& point      = _listTimingPoint[pointCount == 0 ? 0 : pointCount - 1];
         return static_cast<float32>( constant::time::kSecondsPerMinute ) / point._secondsPerBeat;
     }
 
@@ -163,23 +163,23 @@ namespace sw
         return 0.0f;
     }
 
-    void RhythmChart::fillMeasureLineBeats( float32 endBeat, vector<float32>& outBeats ) const
+    void RhythmChart::fillMeasureLineBeats( float32 endBeat, vector<float32>& outListBeat ) const
     {
-        outBeats.clear();
+        outListBeat.clear();
         float32 beat            = 0.0f;
         float32 beatsPerMeasure = RhythmChartInternal::kDefaultBeatsPerMeasure;
         size_t  changeIndex     = 0;
         while ( beat <= endBeat )
         {
-            while ( changeIndex < _measureChanges.size() && _measureChanges[changeIndex]._beat <= beat )
+            while ( changeIndex < _listMeasureChange.size() && _listMeasureChange[changeIndex]._beat <= beat )
             {
-                beatsPerMeasure = _measureChanges[changeIndex]._beatsPerMeasure;
+                beatsPerMeasure = _listMeasureChange[changeIndex]._beatsPerMeasure;
                 ++changeIndex;
             }
-            outBeats.push_back( beat );
+            outListBeat.push_back( beat );
             const float32 nextBeat     = beat + beatsPerMeasure;
-            const bool    bChangeFirst = changeIndex < _measureChanges.size() && _measureChanges[changeIndex]._beat < nextBeat;
-            const float32 followBeat   = bChangeFirst ? _measureChanges[changeIndex]._beat : nextBeat;
+            const bool    bChangeFirst = changeIndex < _listMeasureChange.size() && _listMeasureChange[changeIndex]._beat < nextBeat;
+            const float32 followBeat   = bChangeFirst ? _listMeasureChange[changeIndex]._beat : nextBeat;
             // 마디 길이가 이 박의 float 간격의 반보다 짧으면 더해도 박이 그대로라, 멈추지 않으면 같은 박을 끝없이 넣는다.
             if ( followBeat <= beat )
                 break;
@@ -203,45 +203,45 @@ namespace sw
         {
             RhythmChart&                             _chart;
             XMLCatalogFieldList<RhythmElementReader> _elementRows{};
-            vector<RhythmBpmChange>                  _bpmChanges{ _elementRows.addUncounted<&RhythmElementReader::_bpmChanges>( "Bpm" ) };
-            vector<RhythmStop>                       _stops{ _elementRows.addUncounted<&RhythmElementReader::_stops>( "Stop" ) };
+            vector<RhythmBpmChange>                  _listBpmChange{ _elementRows.addUncounted<&RhythmElementReader::_listBpmChange>( "Bpm" ) };
+            vector<RhythmStop>                       _listStop{ _elementRows.addUncounted<&RhythmElementReader::_listStop>( "Stop" ) };
 
-            bool loadMeasure( const XMLNode& node, ValidationContext& context ) { return GameDataXML::readInto( node, context, _chart._measureChanges ); }
-            bool loadNote( const XMLNode& node, ValidationContext& context ) { return RhythmChartInternal::readNote( node, context, _chart._laneCount, _chart._notes ); }
+            bool loadMeasure( const XMLNode& node, ValidationContext& context ) { return GameDataXML::readInto( node, context, _chart._listMeasureChange ); }
+            bool loadNote( const XMLNode& node, ValidationContext& context ) { return RhythmChartInternal::readNote( node, context, _chart._laneCount, _chart._listNote ); }
         };
-        using Element                        = XMLCatalogElement<RhythmElementReader>;
-        static constexpr Element kElements[] = {
+        using Element                          = XMLCatalogElement<RhythmElementReader>;
+        static constexpr Element kArrElement[] = {
             Element::of<&RhythmElementReader::loadMeasure>( "Measure" ).uncounted(),
             Element::of<&RhythmElementReader::loadNote>( "Note" ).uncounted(),
         };
         RhythmElementReader reader{ *this };
-        bValid                               = XMLCatalogLoader::readInDocumentOrder( reader, root, context, reader._elementRows.with( kElements ) ).isClean() && bValid;
-        vector<RhythmBpmChange>&  bpmChanges = reader._bpmChanges;
-        const vector<RhythmStop>& stops      = reader._stops;
+        bValid                                  = XMLCatalogLoader::readInDocumentOrder( reader, root, context, reader._elementRows.with( kArrElement ) ).isClean() && bValid;
+        vector<RhythmBpmChange>&  listBpmChange = reader._listBpmChange;
+        const vector<RhythmStop>& listStop      = reader._listStop;
         // `<Bpm>` 이 없으면 루트의 bpm 하나가 처음부터 끝까지의 빠르기다.
-        if ( bpmChanges.empty() )
+        if ( listBpmChange.empty() )
         {
             RhythmBpmChange change;
             change._bpm = rootDef._bpm;
-            bpmChanges.push_back( change );
+            listBpmChange.push_back( change );
         }
-        makeTimingPoints( bpmChanges, stops );
+        makeTimingPoints( listBpmChange, listStop );
         // 스크롤 기준 BPM 은 적지 않으면 0 박의 BPM 이다(곡의 첫 빠르기를 기준으로 흐른다).
         _baseBpm = rootDef._baseBpm.has_value() ? *rootDef._baseBpm : findBpmAt( 0.0f );
-        VectorUtil::sort<SortStability::Stable>( _measureChanges, &RhythmChartInternal::isMeasureChangeBefore );
+        VectorUtil::sort<SortStability::Stable>( _listMeasureChange, &RhythmChartInternal::isMeasureChangeBefore );
 
-        VectorUtil::sort<SortStability::Stable>( _notes, &RhythmChartInternal::isNoteBefore );
+        VectorUtil::sort<SortStability::Stable>( _listNote, &RhythmChartInternal::isNoteBefore );
 
         // 같은 레인에서 앞 노트(롱노트면 그 끝)와 겹치는 노트는 칠 수 없다.
-        vector<float32> laneFreeBeats;
-        laneFreeBeats.resize( static_cast<size_t>( _laneCount ), -RhythmChartInternal::kFarPast );
-        vector<RhythmNote> keptNotes;
-        keptNotes.reserve( _notes.size() );
+        vector<float32> listLaneFreeBeat;
+        listLaneFreeBeat.resize( static_cast<size_t>( _laneCount ), -RhythmChartInternal::kFarPast );
+        vector<RhythmNote> listKeptNote;
+        listKeptNote.reserve( _listNote.size() );
         _judgmentCount = 0;
         _endTime       = _offset;
-        for ( RhythmNote& note : _notes )
+        for ( RhythmNote& note : _listNote )
         {
-            float32& freeBeat = laneFreeBeats[static_cast<size_t>( note._lane )];
+            float32& freeBeat = listLaneFreeBeat[static_cast<size_t>( note._lane )];
             if ( note._beat <= freeBeat )
             {
                 context.addError( "RhythmChart.NoteOverlap", "note at beat %# on lane %# overlaps the previous note", note._beat, note._lane );
@@ -253,58 +253,58 @@ namespace sw
             note._endTime = convertBeatToSeconds( note._endBeat );
             _endTime      = MathUtil::max( _endTime, note._endTime );
             _judgmentCount += note._bLong == SW_TRUE ? 2 : 1;
-            keptNotes.push_back( note );
+            listKeptNote.push_back( note );
         }
-        _notes.swap( keptNotes );
-        if ( _notes.empty() )
+        _listNote.swap( listKeptNote );
+        if ( _listNote.empty() )
             context.addError( "RhythmChart.NoNotes", "chart has no playable notes" );
-        return bValid && _notes.empty() == false;
+        return bValid && _listNote.empty() == false;
     }
 
-    void RhythmChart::makeTimingPoints( const vector<RhythmBpmChange>& bpmChanges, const vector<RhythmStop>& stops )
+    void RhythmChart::makeTimingPoints( const vector<RhythmBpmChange>& listBpmChange, const vector<RhythmStop>& listStop )
     {
-        vector<RhythmBpmChange> sortedBpms = bpmChanges;
-        VectorUtil::sort<SortStability::Stable>( sortedBpms, &RhythmChartInternal::isBpmChangeBefore );
-        vector<RhythmStop> sortedStops = stops;
-        VectorUtil::sort<SortStability::Stable>( sortedStops, &RhythmChartInternal::isStopBefore );
+        vector<RhythmBpmChange> listSortedBpm = listBpmChange;
+        VectorUtil::sort<SortStability::Stable>( listSortedBpm, &RhythmChartInternal::isBpmChangeBefore );
+        vector<RhythmStop> listSortedStop = listStop;
+        VectorUtil::sort<SortStability::Stable>( listSortedStop, &RhythmChartInternal::isStopBefore );
 
         // 박 0 의 BPM 은 박 0 이하의 마지막 변화이고, 없으면 첫 변화이다.
-        float32 bpm = sortedBpms.empty() ? RhythmChartRootDef{}._bpm : sortedBpms.front()._bpm;
-        _timingPoints.clear();
+        float32 bpm = listSortedBpm.empty() ? RhythmChartRootDef{}._bpm : listSortedBpm.front()._bpm;
+        _listTimingPoint.clear();
         RhythmTimingPoint first;
         first._beat = 0.0f;
         first._time = _offset;
-        _timingPoints.push_back( first );
+        _listTimingPoint.push_back( first );
 
         size_t bpmIndex  = 0;
         size_t stopIndex = 0;
         while ( true )
         {
-            RhythmTimingPoint& point = _timingPoints.back();
-            while ( bpmIndex < sortedBpms.size() && sortedBpms[bpmIndex]._beat <= point._beat )
+            RhythmTimingPoint& point = _listTimingPoint.back();
+            while ( bpmIndex < listSortedBpm.size() && listSortedBpm[bpmIndex]._beat <= point._beat )
             {
-                bpm = sortedBpms[bpmIndex]._bpm;
+                bpm = listSortedBpm[bpmIndex]._bpm;
                 ++bpmIndex;
             }
-            while ( stopIndex < sortedStops.size() && sortedStops[stopIndex]._beat <= point._beat )
+            while ( stopIndex < listSortedStop.size() && listSortedStop[stopIndex]._beat <= point._beat )
             {
-                point._stop += Duration::fromSeconds( sortedStops[stopIndex]._seconds );
+                point._stop += Duration::fromSeconds( listSortedStop[stopIndex]._seconds );
                 ++stopIndex;
             }
             point._secondsPerBeat = static_cast<float32>( constant::time::kSecondsPerMinute ) / bpm;
 
-            const bool bHasBpm  = bpmIndex < sortedBpms.size();
-            const bool bHasStop = stopIndex < sortedStops.size();
+            const bool bHasBpm  = bpmIndex < listSortedBpm.size();
+            const bool bHasStop = stopIndex < listSortedStop.size();
             if ( bHasBpm == false && bHasStop == false )
                 break;
-            float32 nextBeat = bHasBpm ? sortedBpms[bpmIndex]._beat : sortedStops[stopIndex]._beat;
+            float32 nextBeat = bHasBpm ? listSortedBpm[bpmIndex]._beat : listSortedStop[stopIndex]._beat;
             if ( bHasStop )
-                nextBeat = MathUtil::min( nextBeat, sortedStops[stopIndex]._beat );
+                nextBeat = MathUtil::min( nextBeat, listSortedStop[stopIndex]._beat );
 
             RhythmTimingPoint next;
             next._beat = nextBeat;
             next._time = point._time + point._stop.toSecondsFloat32() + ( nextBeat - point._beat ) * point._secondsPerBeat;
-            _timingPoints.push_back( next );
+            _listTimingPoint.push_back( next );
         }
     }
 

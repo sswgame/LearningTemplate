@@ -7,7 +7,7 @@
 	<gameObjects>
 		<node id="1" name="Camera2D">
 			<GameObject _schemaVersion="0" _name="Camera2D" _bActive="true">
-				<_components>
+				<_listComponent>
 					<CameraComponent _localID="17709685451340727998" _localPosition="0,0,-10"
 					                 _localRotation="0,0,0"
 					                 _localScale="1,1,1"
@@ -20,12 +20,12 @@
 					                 _priority="0"
 					                 _role="Game"
 					                 _bOrthographic="true" />
-				</_components>
+				</_listComponent>
 			</GameObject>
 		</node>
 		<node id="2" name="Wall">
 			<GameObject _schemaVersion="0" _name="Wall" _bActive="true">
-				<_components>
+				<_listComponent>
 					<SpriteComponent _localID="9079621422701466312" _localPosition="0,0,2"
 					                 _localRotation="0,0,0"
 					                 _localScale="20,12,1"
@@ -35,12 +35,12 @@
 					                 _materialPath="guid:39c05fe22138bb5dc3f0ba06404fe9e4"
 					                 _sortingLayer="Background"
 					                 _orderInLayer="0" />
-				</_components>
+				</_listComponent>
 			</GameObject>
 		</node>
 		<node id="3" name="CookieLight">
 			<GameObject _schemaVersion="0" _name="CookieLight" _bActive="true">
-				<_components>
+				<_listComponent>
 					<PointLight2DComponent _localID="4720189430416931043" _localPosition="-4.5,0,0"
 					                       _localRotation="0,0,0"
 					                       _localScale="1,1,1"
@@ -56,12 +56,12 @@
 					                       _normalMapHeight="1"
 					                       _bCastShadows="false"
 					                       _cookieTexturePath="guid:1ffd69eb3bb88ed8a0184d72f734e724" />
-				</_components>
+				</_listComponent>
 			</GameObject>
 		</node>
 		<node id="4" name="PlainLight">
 			<GameObject _schemaVersion="0" _name="PlainLight" _bActive="true">
-				<_components>
+				<_listComponent>
 					<PointLight2DComponent _localID="4720189430416931043" _localPosition="4.5,0,0"
 					                       _localRotation="0,0,0"
 					                       _localScale="1,1,1"
@@ -76,12 +76,12 @@
 					                       _outerAngle="360"
 					                       _normalMapHeight="1"
 					                       _bCastShadows="false" />
-				</_components>
+				</_listComponent>
 			</GameObject>
 		</node>
 		<node id="5" name="Ambient">
 			<GameObject _schemaVersion="0" _name="Ambient" _bActive="true">
-				<_components>
+				<_listComponent>
 					<GlobalLight2DComponent _localID="4005188986196261016" _localPosition="0,0,0"
 					                        _localRotation="0,0,0"
 					                        _localScale="1,1,1"
@@ -89,7 +89,7 @@
 					                        _attachComponent="None"
 					                        _color="0.6,0.65,0.8,1"
 					                        _intensity="0.2" />
-				</_components>
+				</_listComponent>
 			</GameObject>
 		</node>
 	</gameObjects>

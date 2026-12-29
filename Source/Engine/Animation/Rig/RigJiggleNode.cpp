@@ -14,8 +14,8 @@ namespace sw
 {
     RigJiggleNode::RigJiggleNode()
         : RigNode{}
-        , _boneNames{}
-        , _bones{}
+        , _listBoneName{}
+        , _listBone{}
         , _chain{}
         , _group{}
         , _bUseSharedColliders{ SW_FALSE }
@@ -36,13 +36,13 @@ namespace sw
             return false;
         _group               = params._group;
         _bUseSharedColliders = params._bUseSharedColliders ? SW_TRUE : SW_FALSE;
-        _boneNames           = params._bones;
-        return _boneNames.size() >= 2 || failParse( issues, "'bones' needs at least two bones (root and tip)" );
+        _listBoneName        = params._listBone;
+        return _listBoneName.size() >= 2 || failParse( issues, "'bones' needs at least two bones (root and tip)" );
     }
 
     bool RigJiggleNode::bind( const RigBindContext& context )
     {
-        return context.tryGetBones( _boneNames, _bones, true );
+        return context.tryGetBones( _listBoneName, _listBone, true );
     }
 
     RigSpringSettings RigJiggleNode::makeSettings( const RigJiggleGroupParams& group, float32 motionScale )
@@ -67,14 +67,14 @@ namespace sw
         const float3            impulse  = input.getFrameImpulse() * ( pGroup->_impulseScale * input.getMotionScale() );
         if ( impulse.getLengthSquared() > 0.0f )
             _chain.addVelocity( impulse, settings._fixedStep.toSecondsFloat32() );
-        const vector<RigSpringCollider>&    sharedList = context._pInstance->getSharedColliders();
-        const span<const RigSpringCollider> colliders  = _bUseSharedColliders == SW_TRUE ? span<const RigSpringCollider>( sharedList.data(), sharedList.size() ) : span<const RigSpringCollider>{};
-        _chain.simulate( _bones, settings, colliders, context );
+        const vector<RigSpringCollider>&    listShared   = context._pInstance->getSharedColliders();
+        const span<const RigSpringCollider> listCollider = _bUseSharedColliders == SW_TRUE ? span<const RigSpringCollider>( listShared.data(), listShared.size() ) : span<const RigSpringCollider>{};
+        _chain.simulate( _listBone, settings, listCollider, context );
     }
 
-    void RigJiggleNode::collectWrittenBones( vector<uint32>& inoutBones ) const
+    void RigJiggleNode::collectWrittenBones( vector<uint32>& inoutListBone ) const
     {
-        inoutBones.insert( inoutBones.end(), _bones.begin(), _bones.end() );
+        inoutListBone.insert( inoutListBone.end(), _listBone.begin(), _listBone.end() );
     }
 
     bool RigJiggleNode::validateGroups( const RigInstance& instance, string_view label )
@@ -96,9 +96,9 @@ namespace sw
 
     bool RigJiggleNode::registerNodes( RigNodeRegistrySubsystem& registry )
     {
-        static constexpr RigNodeType kTypes[] = {
+        static constexpr RigNodeType kArrType[] = {
             { kTypeName, &RigNodeType::create<RigJiggleNode> }  // 새 노드 틀이 없다. 묶음 이름(`group`)이 몸 프로필의 것이라 리그 창이 고를 수 없다(`validateGroups`)
         };
-        return registry.registerNodes( kTypes );
+        return registry.registerNodes( kArrType );
     }
 } // namespace sw

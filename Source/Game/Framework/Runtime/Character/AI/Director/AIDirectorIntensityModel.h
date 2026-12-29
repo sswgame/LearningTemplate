@@ -95,7 +95,7 @@ namespace sw
 
     private:
         PROPERTY( RuntimeState )
-        vector<float32>               _signalValues{}; ///< 신호마다(Impulse 는 마지막에 넣은 양)
+        vector<float32>               _listSignalValue{}; ///< 신호마다(Impulse 는 마지막에 넣은 양)
         const AIDirectorIntensityDef* _pDef;
         PROPERTY( RuntimeState, Min = 0 )
         float32 _stress{ 0.0f };

@@ -241,9 +241,9 @@ SW_TEST_CASE( AudioOcclusionTest, SceneRaysSkipCharactersAndHitWalls )
     using EmitterMap              = sw::unordered_map<sw::AudioEmitterID, sw::AudioEngine::EmitterRecord>;
     const auto readOcclusionTarget = [&offline, pEmitter]()
     {
-        const EmitterMap& emitterMap = sw::test::ReflectedFieldRead::readReference<EmitterMap>( offline.getEngine(), "_emitterMap" );
-        const auto        it         = emitterMap.find( pEmitter->getEmitterID() );
-        return it != emitterMap.end() ? it->second._state._occlusionTarget : -1.0f;
+        const EmitterMap& mapEmitter = sw::test::ReflectedFieldRead::readReference<EmitterMap>( offline.getEngine(), "_mapEmitter" );
+        const auto        it         = mapEmitter.find( pEmitter->getEmitterID() );
+        return it != mapEmitter.end() ? it->second._state._occlusionTarget : -1.0f;
     };
     SW_EXPECT_NEAR( 0.0f, readOcclusionTarget(), 1e-6f );
 

@@ -36,13 +36,13 @@ namespace sw
 
     void SeatNetSessionComponent::onEndPlay()
     {
-        _heardList.clear();
+        _listHeard.clear();
         NetSessionComponent::onEndPlay();
     }
 
     void SeatNetSessionComponent::onNetSessionBegin( const SceneNetContext& link, GameObjectManager& /*manager*/, const SceneIterationKey& /*key*/ )
     {
-        _heardList.clear();
+        _listHeard.clear();
         _sentStateIndex = 0;
         _lastUpdateTime = game::getSubsystem<DeterministicRunSubsystem>().getClock().now();
         if ( isServer() )
@@ -111,9 +111,9 @@ namespace sw
 
     vector<SeatVoiceBlock> SeatNetSessionComponent::takeHeard()
     {
-        vector<SeatVoiceBlock> heardList = std::move( _heardList );
-        _heardList.clear();
-        return heardList;
+        vector<SeatVoiceBlock> listHeard = std::move( _listHeard );
+        _listHeard.clear();
+        return listHeard;
     }
 
     bool SeatNetSessionComponent::feedVoiceTone( float32 speakerSeat )
@@ -125,12 +125,12 @@ namespace sw
         GameObjectManager* pManager  = findMutableManager();
         if ( bCanSpeak == false || pManager == nullptr )
             return false;
-        using Internal             = SeatNetSessionComponentInternal;
-        const vector<int16> frames = VoiceChatEncoder::makeToneFrame( Internal::kToneHertz, _toneSequence * VoiceChatFormat::kFrameSamples );
+        using Internal                = SeatNetSessionComponentInternal;
+        const vector<int16> listFrame = VoiceChatEncoder::makeToneFrame( Internal::kToneHertz, _toneSequence * VoiceChatFormat::kFrameSamples );
         SeatVoiceBlock      block;
         block._seat  = seat;
         block._epoch = Internal::kToneEpoch;
-        if ( _toneEncoder.encode( frames.data(), block._bytes ) == false )
+        if ( _toneEncoder.encode( listFrame.data(), block._bytes ) == false )
             return false;
         block._sequence = ++_toneSequence;
         if ( isReplica() )
@@ -165,6 +165,6 @@ namespace sw
     void SeatNetSessionComponent::pushHeard( SeatVoiceBlock&& block )
     {
         ++_heardCount;
-        VectorUtil::pushKeepingLast( _heardList, std::move( block ), SeatSessionMessage::kMaxQueuedVoice ); // 재생하는 쪽이 없으면(전용 서버) 낡은 것부터 버린다
+        VectorUtil::pushKeepingLast( _listHeard, std::move( block ), SeatSessionMessage::kMaxQueuedVoice ); // 재생하는 쪽이 없으면(전용 서버) 낡은 것부터 버린다
     }
 } // namespace sw

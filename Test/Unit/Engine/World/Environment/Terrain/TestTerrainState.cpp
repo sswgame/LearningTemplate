@@ -83,12 +83,12 @@ SW_TEST_CASE( TerrainStateTest, UnsavedHeightEditsRoundTrip )
     constexpr uint32 kSampleX    = 7;
     constexpr uint32 kSampleZ    = 5;
     const size_t     sampleIndex = static_cast<size_t>( kSampleZ ) * Util::kResolution + kSampleX;
-    vector<float32>  heights  = pEdited->getHeightfield().getHeightSamples();
-    const float32    diskHeight  = heights[sampleIndex];
-    heights[sampleIndex]      = diskHeight + 4.5f;
+    vector<float32>  listHeight  = pEdited->getHeightfield().getHeightSamples();
+    const float32    diskHeight  = listHeight[sampleIndex];
+    listHeight[sampleIndex]      = diskHeight + 4.5f;
     TerrainSampleRect editedRect{};
     editedRect.include( kSampleX, kSampleZ );
-    SW_REQUIRE_TRUE( pEdited->writeHeights( heights, editedRect ) );
+    SW_REQUIRE_TRUE( pEdited->writeHeights( listHeight, editedRect ) );
     SW_REQUIRE_TRUE( pEdited->hasWrittenEdits() );
 
     Archive written;

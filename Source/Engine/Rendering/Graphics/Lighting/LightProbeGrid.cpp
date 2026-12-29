@@ -57,7 +57,7 @@ namespace sw
     {
         const bool bPositiveSpacing   = _layout._spacing._x > 0.0f && _layout._spacing._y > 0.0f && _layout._spacing._z > 0.0f;
         const bool bHasProbe          = _layout.getProbeCount() > 0;
-        const bool bMatchesProbeCount = _probes.size() == static_cast<size_t>( _layout.getProbeCount() );
+        const bool bMatchesProbeCount = _listProbe.size() == static_cast<size_t>( _layout.getProbeCount() );
         if ( bPositiveSpacing == false )
         {
             context.addError( "LightProbeGrid.Invalid", "probe spacing must be positive on every axis" );
@@ -78,14 +78,14 @@ namespace sw
     void LightProbeGrid::clear()
     {
         _layout = LightProbeGridLayout{};
-        _probes.clear();
+        _listProbe.clear();
     }
 
     void LightProbeGrid::makeBytes( vector<uint8>& outBytes ) const
     {
         using Internal = LightProbeGridInternal;
         outBytes.clear();
-        outBytes.reserve( Internal::kHeaderBytes + Internal::kProbeBytes * _probes.size() );
+        outBytes.reserve( Internal::kHeaderBytes + Internal::kProbeBytes * _listProbe.size() );
         ByteWriter writer{ outBytes };
         Internal::kFormat.write( outBytes );
         writer.writeFloat3( _layout._origin );
@@ -93,9 +93,9 @@ namespace sw
         writer.writeUint32( _layout._countX );
         writer.writeUint32( _layout._countY );
         writer.writeUint32( _layout._countZ );
-        for ( const SH9Color& probe : _probes )
+        for ( const SH9Color& probe : _listProbe )
         {
-            for ( const float32 coefficient : probe._coefficients )
+            for ( const float32 coefficient : probe._arrCoefficient )
             {
                 writer.writeFloat32( coefficient );
             }
@@ -121,9 +121,9 @@ namespace sw
         uint64         probeCount = 0;
         LightProbeGrid staged{};
         const bool     bCountOk = ByteReader::tryMultiplyCounts( { layout._countX, layout._countY, layout._countZ }, probeCount ) && probeCount <= LightProbeGridLayout::kMaxProbeCount;
-        const bool     bRead    = bCountOk && reader.readList( staged._probes, probeCount, Internal::kProbeBytes, [&]( SH9Color& probe )
+        const bool     bRead    = bCountOk && reader.readList( staged._listProbe, probeCount, Internal::kProbeBytes, [&]( SH9Color& probe )
         {
-            for ( float32& coefficient : probe._coefficients )
+            for ( float32& coefficient : probe._arrCoefficient )
             {
                 coefficient = reader.readFloat32();
             }

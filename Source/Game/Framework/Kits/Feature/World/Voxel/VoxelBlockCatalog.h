@@ -31,7 +31,7 @@ namespace sw
     /** @brief 공기 블록 번호입니다. */
     constexpr VoxelBlockIndex kVoxelAirBlock = 0;
 
-    /** @brief 블록 면입니다. 순서가 곧 `VoxelBlockDef::_faceTiles` 의 인덱스입니다. */
+    /** @brief 블록 면입니다. 순서가 곧 `VoxelBlockDef::_arrFaceTile` 의 인덱스입니다. */
     ENUM()
     enum class VoxelFace : uint8
     {
@@ -97,8 +97,8 @@ namespace sw
         hashed_string _id{};
         PROPERTY( Required )
         string          _name{};
-        VoxelBlockIndex _index{ kVoxelAirBlock };      ///< 카탈로그가 붙인다(읽은 순서)
-        int32           _faceTiles[kVoxelFaceCount]{}; ///< 읽기가 아래 네 칸에서 만든다
+        VoxelBlockIndex _index{ kVoxelAirBlock };        ///< 카탈로그가 붙인다(읽은 순서)
+        int32           _arrFaceTile[kVoxelFaceCount]{}; ///< 읽기가 아래 네 칸에서 만든다
         // 면 타일은 `tile` 하나 또는 나머지 셋을 모두 적는다(섞거나 빼면 오류).
         PROPERTY( Min = 0 )
         optional<int32> _tile{};

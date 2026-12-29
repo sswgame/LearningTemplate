@@ -44,7 +44,7 @@ namespace sw
         /** @brief 글리프 하나의 덮임 비율(0 ~ 255) 비트맵과 배치입니다. 글꼴에 없는 글자는 `_bAvailable` 이 false 다. */
         struct Glyph
         {
-            vector<uint8> _coverages{};
+            vector<uint8> _listCoverage{};
             int32         _left{ 0 }; ///< 원점에서 비트맵 왼쪽까지
             int32         _top{ 0 };  ///< 기준선에서 비트맵 위쪽까지(위가 +)
             uint32        _width{ 0 };
@@ -56,8 +56,8 @@ namespace sw
         const Glyph& getOrCreateGlyph( uint32 codepoint, uint32 maxSidePx );
         /** @brief 글리프를 구워 덮임 비트맵으로 바꿉니다. 윤곽이 한 변 @p maxSidePx(그리는 버퍼)를 넘으면 굽지 않고 false 입니다. */
         bool rasterizeGlyph( uint32 codepoint, uint32 maxSidePx, Glyph& outGlyph );
-        /** @brief 후보 파일 이름 @p fileNames 가운데 시스템 글꼴 폴더에서 처음 열리는 것을 연다. 못 열면 `kInvalidFontFaceID` 다. */
-        FontFaceID openFirstFace( vector_reference<const string_view> fileNames );
+        /** @brief 후보 파일 이름 @p listFileName 가운데 시스템 글꼴 폴더에서 처음 열리는 것을 연다. 못 열면 `kInvalidFontFaceID` 다. */
+        FontFaceID openFirstFace( vector_reference<const string_view> listFileName );
 
     private:
         unique_ptr<IFontRasterizer>  _pRasterizer;
@@ -65,7 +65,7 @@ namespace sw
         FontFaceID                   _fallbackFace; ///< 한글 후보(`SystemFontCandidates::kKorean`)
         FontFaceID                   _kanaFace;     ///< 가나 · 한자 후보(`kJapanese`) — 한글 글꼴에 없는 글자를 채운다(에디터의 한글 다음 일본어 병합과 같다)
         uint32                       _pixelSize;
-        unordered_map<uint32, Glyph> _glyphMap;
+        unordered_map<uint32, Glyph> _mapGlyph;
         SystemFontLocator            _systemFontLocator; ///< 후보 글꼴 파일 찾기(리눅스 하위 폴더 색인을 이 그리기가 든다)
     };
 } // namespace sw

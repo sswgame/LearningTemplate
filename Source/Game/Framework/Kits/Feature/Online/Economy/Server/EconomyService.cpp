@@ -102,7 +102,7 @@ namespace sw
         struct EconomyRefundResult
         {
             ReceiptRefundNotification   _notification{};
-            vector<LedgerBalanceChange> _changes{};
+            vector<LedgerBalanceChange> _listChange{};
             EconomyServiceResult        _serviceResult{ EconomyServiceResult::fail( OnlineError::kUnavailable ) };
         };
 
@@ -110,7 +110,7 @@ namespace sw
         struct EconomyMarketPurchase
         {
             EconomyPurchaseReply  _reply{};
-            vector<LedgerBalance> _sellerBalances{};
+            vector<LedgerBalance> _listSellerBalance{};
             uint64                _sellerID{ 0 };
             EconomyServiceResult  _serviceResult{ EconomyServiceResult::fail( OnlineError::kUnavailable ) };
         };
@@ -120,11 +120,11 @@ namespace sw
 
     EconomyService::EconomyService( MetricRegistry& metricRegistry )
         : _localCalls{}
-        , _ticketToCall{}
+        , _mapTicketToCall{}
         , _settings{}
         , _presenceFinds{}
-        , _deliveryInFlightSet{}
-        , _deliveryAlarmedSet{}
+        , _uniqueSetDeliveryInFlight{}
+        , _uniqueSetDeliveryAlarmed{}
         , _deliveryScanCursor{}
         , _balanceNotification{ *this }
         , _metricRegistry{ metricRegistry }
@@ -220,7 +220,7 @@ namespace sw
         { return pollReceipts(); } );
         _calls.abandonAll();
         _localCalls.clear();
-        _ticketToCall.clear();
+        _mapTicketToCall.clear();
         setReady( false );
         _presenceFinds.unlink(); // 잔액 알림 찾기가 이 객체를 부르지 않게 한다(저장 작업을 회수한 뒤 — 그 완료가 찾기를 낼 수 있다). 기다리던 알림은 버린다
         _store.linkStore( nullptr );
@@ -383,7 +383,7 @@ namespace sw
     {
         _listingExpiryJob.finish();
         _listingExpiryPass = stats._pass;
-        _balanceNotification.notifyChanges( stats._changes );
+        _balanceNotification.notifyChanges( stats._listChange );
         if ( _listingExpiryPass.hasMore() )
         {
             _listingExpiryJob.request(); // 바퀴가 남았으므로 다음 틱에 바로 잇는다
@@ -402,11 +402,11 @@ namespace sw
 
     void EconomyService::startDelivery( const ReceiptDeliveryTask& task )
     {
-        if ( _settings._pReceiptRegistry == nullptr || _deliveryInFlightSet.insert( task._recordKey ).second == false )
+        if ( _settings._pReceiptRegistry == nullptr || _uniqueSetDeliveryInFlight.insert( task._recordKey ).second == false )
             return; // 이미 날아가는 중이다
         if ( _settings._pReceiptRegistry->confirmDelivery( task, _now ) )
             return;
-        _deliveryInFlightSet.erase( task._recordKey );
+        _uniqueSetDeliveryInFlight.erase( task._recordKey );
         SW_LOG_WARNING_ID( "EconomyService.DeliveryStoreNotConfigured", "EconomyService: a delivery record belongs to store '%#' which this server does not have - it stays until a server with that store sends it", task._storeName.c_str() );
     }
 
@@ -414,14 +414,14 @@ namespace sw
     {
         if ( _settings._pReceiptRegistry == nullptr || _settings._pReceiptRegistry->usesDeliveryConfirmation() == false )
             return;
-        vector<ReceiptDeliveryResult> deliveries;
-        _settings._pReceiptRegistry->pollDeliveryResults( deliveries );
-        for ( const ReceiptDeliveryResult& delivery : deliveries )
+        vector<ReceiptDeliveryResult> listDelivery;
+        _settings._pReceiptRegistry->pollDeliveryResults( listDelivery );
+        for ( const ReceiptDeliveryResult& delivery : listDelivery )
         {
-            _deliveryInFlightSet.erase( delivery._recordKey );
+            _uniqueSetDeliveryInFlight.erase( delivery._recordKey );
             if ( delivery._status == ReceiptDeliveryStatus::Retry )
                 continue; // 레코드가 남아 다음 훑기가 다시 보낸다
-            _deliveryAlarmedSet.erase( delivery._recordKey );
+            _uniqueSetDeliveryAlarmed.erase( delivery._recordKey );
             _store.submit( [recordKey = delivery._recordKey]( IServiceStoreConnection& connection )
             { return EconomyStoreLogic::removeDelivery( connection, recordKey ); },
                            [this, recordKey = delivery._recordKey]( ServiceStoreResult result, ServiceStoreCompletion completion )
@@ -449,10 +449,10 @@ namespace sw
             return;
         }
         _deliveryScanCursor = page._nextCursor; // 비면 다음 훑기는 처음부터다
-        for ( const ReceiptDeliveryTask& task : page._items )
+        for ( const ReceiptDeliveryTask& task : page._listItem )
         {
             const bool bLate = _now >= task._deadline - _settings._policy._deliveryAlarmMargin;
-            if ( bLate && _deliveryAlarmedSet.insert( task._recordKey ).second )
+            if ( bLate && _uniqueSetDeliveryAlarmed.insert( task._recordKey ).second )
                 SW_LOG_ERROR_ID( "EconomyService.DeliveryNearDeadline", "EconomyService: store '%#' has not taken the delivery confirmation '%#' and its deadline is %# (now %#) - past it the store refunds the purchase and the refund poll takes the grant back", task._storeName.c_str(), task._recordKey.c_str(), task._deadline.count(), _now.count() );
             startDelivery( task );
         }
@@ -485,35 +485,35 @@ namespace sw
         }
         if ( _refundCursorJob.tryStart( now ) == false )
             return;
-        vector<EconomyRefundCursor> cursors;
+        vector<EconomyRefundCursor> listCursor;
         for ( const IReceiptValidator* pValidator : _settings._pReceiptRegistry->getValidators() )
         {
             if ( pValidator->usesRefundCursor() )
-                cursors.push_back( EconomyRefundCursor{ pValidator->getStoreName(), UnixMilliseconds{} } );
+                listCursor.push_back( EconomyRefundCursor{ pValidator->getStoreName(), UnixMilliseconds{} } );
         }
-        if ( cursors.empty() )
+        if ( listCursor.empty() )
         {
             _refundCursorJob.finish();
             _bRefundCursorsRestored = SW_TRUE;
             return;
         }
-        _store.submit( [cursors = std::move( cursors )]( IServiceStoreConnection& connection ) mutable
+        _store.submit( [listCursor = std::move( listCursor )]( IServiceStoreConnection& connection ) mutable
         {
             ServiceStoreRead<vector<EconomyRefundCursor>> read;
             read._result = ServiceStoreResult::Ok;
-            for ( EconomyRefundCursor& cursor : cursors )
+            for ( EconomyRefundCursor& cursor : listCursor )
             {
                 read._result = EconomyStoreLogic::readRefundCursor( connection, cursor._storeName, cursor._lastRead );
                 if ( read._result != ServiceStoreResult::Ok )
                     break; // 하나라도 못 읽으면 다시 읽는다 — 그 스토어를 기준 없이 시작하면 구간을 건너뛴다
             }
-            read._value = std::move( cursors );
+            read._value = std::move( listCursor );
             return read;
         }, [this]( const ServiceStoreRead<vector<EconomyRefundCursor>>& read, ServiceStoreCompletion completion )
         { completeRefundCursorRead( read._value, read._result, completion ); } );
     }
 
-    void EconomyService::completeRefundCursorRead( const vector<EconomyRefundCursor>& cursors, ServiceStoreResult result, ServiceStoreCompletion completion )
+    void EconomyService::completeRefundCursorRead( const vector<EconomyRefundCursor>& listCursor, ServiceStoreResult result, ServiceStoreCompletion completion )
     {
         _refundCursorJob.finish(); // 못 읽었으면 다음 주기(`_refundCursorRetry`)에 다시 읽는다
         if ( result != ServiceStoreResult::Ok )
@@ -522,7 +522,7 @@ namespace sw
                 SW_LOG_WARNING_ID( "EconomyService.RefundCursorReadFailed", "EconomyService: the refund cursors could not be read - refund polling waits and reads them again" );
             return;
         }
-        for ( const EconomyRefundCursor& cursor : cursors )
+        for ( const EconomyRefundCursor& cursor : listCursor )
         {
             IReceiptValidator* pValidator = _settings._pReceiptRegistry->findValidator( cursor._storeName );
             if ( pValidator != nullptr )
@@ -570,7 +570,7 @@ namespace sw
                         return result;
                     if ( EconomyStoreLogic::readMonthPaid( connection, accountID, now, outReply._monthPaid ) == false )
                         return EconomyServiceResult::fail( OnlineError::kUnavailable );
-                    if ( pOffers != nullptr && EconomyStoreLogic::readPurchaseUse( connection, *pOffers, accountID, now, outReply._purchaseUses ) == false )
+                    if ( pOffers != nullptr && EconomyStoreLogic::readPurchaseUse( connection, *pOffers, accountID, now, outReply._listPurchaseUse ) == false )
                         return EconomyServiceResult::fail( OnlineError::kUnavailable );
                     outReply._maxWearPerReport = maxWear;
                     return result;
@@ -764,11 +764,11 @@ namespace sw
         _store.submit( [pCurrencies, policy = _settings._market, input]( IServiceStoreConnection& connection )
         {
             EconomyMarketPurchase done;
-            done._serviceResult = EconomyMarketLogic::buy( connection, *pCurrencies, policy, input, done._reply, done._sellerID, done._sellerBalances );
+            done._serviceResult = EconomyMarketLogic::buy( connection, *pCurrencies, policy, input, done._reply, done._sellerID, done._listSellerBalance );
             return done;
         }, [this, callID]( const EconomyMarketPurchase& done )
         {
-            notifyBalancesChanged( done._sellerID, done._sellerBalances );
+            notifyBalancesChanged( done._sellerID, done._listSellerBalance );
             completeCall( callID, done._serviceResult, done._reply );
         } );
     }
@@ -790,7 +790,7 @@ namespace sw
             completeCall( callID, EconomyServiceResult{ EconomyResult::ReceiptInvalid }, invalid );
             return;
         }
-        _ticketToCall[ticket] = EconomyReceiptCall{ callID, accountID }; // 지급 작업은 검증 결과가 오면 맡긴다(pollReceipts)
+        _mapTicketToCall[ticket] = EconomyReceiptCall{ callID, accountID }; // 지급 작업은 검증 결과가 오면 맡긴다(pollReceipts)
     }
 
     void EconomyService::auditRedeemRejection( AccountID accountID, UnixMilliseconds now )
@@ -821,15 +821,15 @@ namespace sw
     {
         if ( _settings._pReceiptRegistry == nullptr )
             return 0;
-        vector<ReceiptValidationResult> results;
-        _settings._pReceiptRegistry->pollCompletions( results );
-        for ( ReceiptValidationResult& result : results )
+        vector<ReceiptValidationResult> listResult;
+        _settings._pReceiptRegistry->pollCompletions( listResult );
+        for ( ReceiptValidationResult& result : listResult )
         {
-            const auto callIt = _ticketToCall.find( result._ticket );
-            if ( callIt == _ticketToCall.end() )
+            const auto callIt = _mapTicketToCall.find( result._ticket );
+            if ( callIt == _mapTicketToCall.end() )
                 continue;
             const EconomyReceiptCall receiptCall = callIt->second;
-            _ticketToCall.erase( callIt );
+            _mapTicketToCall.erase( callIt );
             EconomyRedeemInput redeem;
             redeem._receipt                                  = std::move( result );
             redeem._pExternalLinks                           = _settings._pExternalLinks;
@@ -853,7 +853,7 @@ namespace sw
                 completeCall( callID, done._serviceResult, done._reply );
             } );
         }
-        return static_cast<int32>( results.size() );
+        return static_cast<int32>( listResult.size() );
     }
 
     void EconomyService::onScheduledRun( const ScheduledRun& run )
@@ -895,15 +895,15 @@ namespace sw
         }
         if ( bRead )
         {
-            for ( const LedgerAssetAudit& asset : report._assets )
+            for ( const LedgerAssetAudit& asset : report._listAsset )
             {
-                const vector<MetricLabel> labels = {
+                const vector<MetricLabel> listLabel = {
                     { "asset", asset._assetID.getText() }
                 };
-                MetricGauge* pIssued    = _metricRegistry.registerGauge( "economy_issued_total", "Amount minted per asset (ledger audit)", labels );
-                MetricGauge* pBurned    = _metricRegistry.registerGauge( "economy_burned_total", "Amount burned per asset (ledger audit)", labels );
-                MetricGauge* pHeld      = _metricRegistry.registerGauge( "economy_held_total", "Amount held by accounts and escrows per asset (ledger audit)", labels );
-                MetricGauge* pImbalance = _metricRegistry.registerGauge( "economy_ledger_imbalance", "held - (issued - burned) per asset; must be 0", labels );
+                MetricGauge* pIssued    = _metricRegistry.registerGauge( "economy_issued_total", "Amount minted per asset (ledger audit)", listLabel );
+                MetricGauge* pBurned    = _metricRegistry.registerGauge( "economy_burned_total", "Amount burned per asset (ledger audit)", listLabel );
+                MetricGauge* pHeld      = _metricRegistry.registerGauge( "economy_held_total", "Amount held by accounts and escrows per asset (ledger audit)", listLabel );
+                MetricGauge* pImbalance = _metricRegistry.registerGauge( "economy_ledger_imbalance", "held - (issued - burned) per asset; must be 0", listLabel );
                 if ( pIssued != nullptr )
                     pIssued->set( static_cast<float64>( asset._issued ) );
                 if ( pBurned != nullptr )
@@ -925,14 +925,14 @@ namespace sw
         _presenceFinds.unlink(); // 접속 상태 답은 호스트가 이미 회수했다 — 기다리던 알림은 버린다
     }
 
-    void EconomyService::notifyBalancesChanged( AccountID accountID, const vector<LedgerBalance>& balances )
+    void EconomyService::notifyBalancesChanged( AccountID accountID, const vector<LedgerBalance>& listBalance )
     {
         OnlineServiceHost* const pHost          = getAttachedHost();
-        const bool               bNothingToSend = pHost == nullptr || accountID == kInvalidAccountID || balances.empty();
+        const bool               bNothingToSend = pHost == nullptr || accountID == kInvalidAccountID || listBalance.empty();
         if ( bNothingToSend )
             return;
         EconomyBalanceChanged changed;
-        changed._balances = balances;
+        changed._listBalance = listBalance;
         BitWriter body;
         if ( EconomyProtocol::MessageTypes::write( body, changed ) == false )
         {
@@ -954,9 +954,9 @@ namespace sw
     {
         if ( _settings._pReceiptRegistry == nullptr )
             return;
-        vector<ReceiptRefundNotification> notifications;
-        _settings._pReceiptRegistry->pollRefunds( notifications );
-        for ( ReceiptRefundNotification& notification : notifications )
+        vector<ReceiptRefundNotification> listNotification;
+        _settings._pReceiptRegistry->pollRefunds( listNotification );
+        for ( ReceiptRefundNotification& notification : listNotification )
         {
             const CurrencyCatalog*          pCurrencies = _settings._pCurrencyCatalog;
             const UnixMilliseconds          now         = _now;
@@ -965,16 +965,16 @@ namespace sw
             {
                 EconomyRefundResult done;
                 done._notification  = notification;
-                done._serviceResult = EconomyStoreLogic::revokeRefund( connection, *pCurrencies, notification, recovery, now, done._changes );
+                done._serviceResult = EconomyStoreLogic::revokeRefund( connection, *pCurrencies, notification, recovery, now, done._listChange );
                 return done;
             }, [this]( const EconomyRefundResult& done, ServiceStoreCompletion completion )
-            { completeRefund( done._notification, done._serviceResult, done._changes, completion ); } );
+            { completeRefund( done._notification, done._serviceResult, done._listChange, completion ); } );
         }
     }
 
-    void EconomyService::completeRefund( const ReceiptRefundNotification& notification, EconomyServiceResult result, const vector<LedgerBalanceChange>& changes, ServiceStoreCompletion completion )
+    void EconomyService::completeRefund( const ReceiptRefundNotification& notification, EconomyServiceResult result, const vector<LedgerBalanceChange>& listChange, ServiceStoreCompletion completion )
     {
-        _balanceNotification.notifyChanges( changes );
+        _balanceNotification.notifyChanges( listChange );
         const bool bFailed = result != EconomyResult::Ok && result != EconomyResult::AlreadyRefunded;
         if ( bFailed && completion.isCancelled() == false ) // 종료 때문에 취소된 회수는 오류가 아니다(다음 기동의 겹친 조회가 다시 읽는다)
         {
@@ -989,10 +989,10 @@ namespace sw
             pResultLabel = "revoked";
         else if ( result == EconomyResult::AlreadyRefunded )
             pResultLabel = "duplicate";
-        const vector<MetricLabel> labels = {
+        const vector<MetricLabel> listLabel = {
             { "result", pResultLabel }
         };
-        MetricCounter* pCounter = _metricRegistry.registerCounter( "economy_refund_total", "Store refunds revoked from accounts", labels );
+        MetricCounter* pCounter = _metricRegistry.registerCounter( "economy_refund_total", "Store refunds revoked from accounts", listLabel );
         if ( pCounter != nullptr )
             pCounter->add();
     }

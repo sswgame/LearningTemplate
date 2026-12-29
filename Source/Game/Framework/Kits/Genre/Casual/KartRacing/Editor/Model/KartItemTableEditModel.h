@@ -18,13 +18,13 @@ namespace sw::editor
     /** @brief 순위 구간 하나(`<RankTable from to>`)의 원소입니다. 번호는 런타임 표(`KartItemCatalog::getRankTables`)와 같다. */
     struct KartRankTableRow
     {
-        vector<int32> _entries;      ///< `<Entry>` 원소(문서 순서)
+        vector<int32> _listEntry;    ///< `<Entry>` 원소(문서 순서)
         int32         _element{ 0 }; ///< `<RankTable>` 원소 번호
     };
 
     /**
      * @class KartItemTableEditModel
-     * @brief 파일 머리말 참고. 줄 번호는 그 구간의 `_entries` 번호다.
+     * @brief 파일 머리말 참고. 줄 번호는 그 구간의 `_listEntry` 번호다.
      */
     class KartItemTableEditModel final : public CatalogRuntimeEditModel<KartItemCatalog>
     {
@@ -33,7 +33,7 @@ namespace sw::editor
 
         /** @brief 런타임 로더가 읽은 표입니다. `getRankRows` 가 비었으면(읽지 못한 문서) 보지 않는다. */
         const KartItemCatalog&          getCatalog() const { return _runtime; }
-        const vector<KartRankTableRow>& getRankRows() const { return _ranks; }
+        const vector<KartRankTableRow>& getRankRows() const { return _listRank; }
         /** @brief 구간 @p rank 의 범위입니다(반사 칸 줄이 읽는 값). 없는 번호는 정의의 기본값입니다. */
         KartRankRangeDef makeRange( uint32 rank ) const;
         /** @brief 줄의 `<Entry>` 원소 번호입니다. 없는 구간 · 줄이면 비어 있습니다. */
@@ -56,6 +56,6 @@ namespace sw::editor
         void rebuildRows() override;
 
     private:
-        vector<KartRankTableRow> _ranks; ///< 순위 구간(표 순서 = 문서 순서)
+        vector<KartRankTableRow> _listRank; ///< 순위 구간(표 순서 = 문서 순서)
     };
 } // namespace sw::editor

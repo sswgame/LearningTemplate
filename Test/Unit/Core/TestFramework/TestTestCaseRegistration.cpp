@@ -72,9 +72,9 @@ SW_TEST_CHILD_ROLE( TestFrameworkTest, ChildEchoesOrHangs, ._timeout = Duration:
  */
 SW_TEST_CASE( TestFrameworkTest, ChildRolesStayOutOfTheCaseList )
 {
-    const vector<string> names = test::TestRunner::collectCaseNames();
-    SW_EXPECT_TRUE( VectorUtil::contains( names, "TestFrameworkTest.ChildEchoesOrHangs" ) == false );
-    SW_EXPECT_TRUE( VectorUtil::contains( names, "TestFrameworkTest.ChildRolesStayOutOfTheCaseList" ) );
+    const vector<string> listName = test::TestRunner::collectCaseNames();
+    SW_EXPECT_TRUE( VectorUtil::contains( listName, "TestFrameworkTest.ChildEchoesOrHangs" ) == false );
+    SW_EXPECT_TRUE( VectorUtil::contains( listName, "TestFrameworkTest.ChildRolesStayOutOfTheCaseList" ) );
 }
 
 /**
@@ -111,14 +111,14 @@ namespace
         const utf8* _pTestName;
         int32       _value;
     };
-    constexpr NamedTestParam kNamedParams[] = {
+    constexpr NamedTestParam kArrNamedParam[] = {
         {"alpha", 1},
         { "beta", 2}
     };
 } // namespace
 
 /** @brief 매개변수 원소가 `_pTestName` 을 가지면 케이스 이름이 번호가 아니라 그 이름이다 — 배열 순서를 바꿔도 같은 입력을 가리킨다 */
-SW_TEST_CASE_EACH( TestFrameworkTest, NamedParam, kNamedParams )
+SW_TEST_CASE_EACH( TestFrameworkTest, NamedParam, kArrNamedParam )
 {
     SW_EXPECT_TRUE( param._value > 0 );
 }
@@ -126,10 +126,10 @@ SW_TEST_CASE_EACH( TestFrameworkTest, NamedParam, kNamedParams )
 /** @brief 안정 이름으로 등록된 케이스가 목록에 이름으로 있다(번호 이름은 없다) */
 SW_TEST_CASE( TestFrameworkTest, NamedParamsRegisterByName )
 {
-    const vector<string> names = test::TestRunner::collectCaseNames();
-    SW_EXPECT_TRUE( VectorUtil::contains( names, string( "TestFrameworkTest.NamedParam/alpha" ) ) );
-    SW_EXPECT_TRUE( VectorUtil::contains( names, string( "TestFrameworkTest.NamedParam/beta" ) ) );
-    SW_EXPECT_TRUE( VectorUtil::contains( names, string( "TestFrameworkTest.NamedParam/0" ) ) == false );
+    const vector<string> listName = test::TestRunner::collectCaseNames();
+    SW_EXPECT_TRUE( VectorUtil::contains( listName, string( "TestFrameworkTest.NamedParam/alpha" ) ) );
+    SW_EXPECT_TRUE( VectorUtil::contains( listName, string( "TestFrameworkTest.NamedParam/beta" ) ) );
+    SW_EXPECT_TRUE( VectorUtil::contains( listName, string( "TestFrameworkTest.NamedParam/0" ) ) == false );
 }
 
 /** @brief 격리 케이스는 자식 프로세스에서 돈다(부모 실행기가 `--test-isolated-case` 로 띄운다). 자식의 판정이 부모 실행의 이 케이스 결과다 */

@@ -50,7 +50,7 @@ SW_TEST_CASE( SkillTreeEditModelTest, RowsComeFromTheRuntime )
     SkillTreeEditModel model{ modelStack };
     SW_REQUIRE_TRUE( model.load( kSkillXML ) );
     SW_REQUIRE_EQUAL( size_t( 2 ), model.getTreeRows().size() );
-    SW_REQUIRE_EQUAL( size_t( 4 ), model.getTreeRows()[kCombat]._skills.size() );
+    SW_REQUIRE_EQUAL( size_t( 4 ), model.getTreeRows()[kCombat]._listSkill.size() );
 
     const SkillRow* pPower = model.findSkill( kCombat, kPower );
     SW_REQUIRE_NOT_NULL( pPower );
@@ -61,11 +61,11 @@ SW_TEST_CASE( SkillTreeEditModelTest, RowsComeFromTheRuntime )
     SW_EXPECT_EQUAL( 2, pPower->_cost );
     SW_EXPECT_EQUAL( 4, pPower->_requiredLevel );
     SW_EXPECT_EQUAL( 3, pPower->_requiredSpent );
-    SW_REQUIRE_EQUAL( size_t( 2 ), pPower->_requirements.size() );
-    SW_EXPECT_EQUAL( kBasic, pPower->_requirements[0]._skill );
-    SW_EXPECT_EQUAL( 2, pPower->_requirements[0]._rank );
-    SW_EXPECT_EQUAL( kStance, pPower->_requirements[1]._skill );
-    SW_EXPECT_EQUAL( 1, pPower->_requirements[1]._rank );
+    SW_REQUIRE_EQUAL( size_t( 2 ), pPower->_listRequirement.size() );
+    SW_EXPECT_EQUAL( kBasic, pPower->_listRequirement[0]._skill );
+    SW_EXPECT_EQUAL( 2, pPower->_listRequirement[0]._rank );
+    SW_EXPECT_EQUAL( kStance, pPower->_listRequirement[1]._skill );
+    SW_EXPECT_EQUAL( 1, pPower->_listRequirement[1]._rank );
 
     SW_EXPECT_EQUAL( 1, pPower->_depth );
     SW_EXPECT_EQUAL( 2, model.findSkill( kCombat, kBurst )->_depth );
@@ -94,8 +94,8 @@ SW_TEST_CASE( SkillTreeEditModelTest, RequirementsRoundTrip )
     SW_REQUIRE_NOT_NULL( pTree );
     const SkillDef* pBurst = pTree->findSkill( hashed_string( "burst" ) );
     SW_REQUIRE_NOT_NULL( pBurst );
-    SW_REQUIRE_EQUAL( size_t( 2 ), pBurst->_requirements.size() );
-    SW_EXPECT_EQUAL( 3, pBurst->_requirements[1]._rank );
+    SW_REQUIRE_EQUAL( size_t( 2 ), pBurst->_listRequirement.size() );
+    SW_EXPECT_EQUAL( 3, pBurst->_listRequirement[1]._rank );
 
     SW_REQUIRE_TRUE( model.removeRequirements( kCombat, { SkillRequirementLink{ kBurst, kPower } } ) );
     SW_EXPECT_TRUE( model.getDocument().getText().find( "requires=\"basic:3\"" ) != string::npos );
@@ -124,7 +124,7 @@ SW_TEST_CASE( SkillTreeEditModelTest, UnlearnableEditsAreRefused )
     SW_EXPECT_FALSE( model.setSkillInteger( kCombat, kBasic, XMLFields::getFieldAttributeName( &SkillDef::_maxRank ), 1 ) ); // power 가 랭크 2 를 요구한다
     SW_EXPECT_EQUAL( string( kSkillXML ), model.getDocument().getText() );
     SW_REQUIRE_NOT_NULL( model.findSkill( kCombat, kBasic ) );
-    SW_EXPECT_TRUE( model.findSkill( kCombat, kBasic )->_requirements.empty() );
+    SW_EXPECT_TRUE( model.findSkill( kCombat, kBasic )->_listRequirement.empty() );
     SW_EXPECT_FALSE( modelStack.undo() );
 }
 
@@ -136,7 +136,7 @@ SW_TEST_CASE( SkillTreeEditModelTest, RemovingASkillTakesItsRequirementsInOneSte
     SW_REQUIRE_TRUE( model.load( kSkillXML ) );
 
     SW_REQUIRE_TRUE( model.removeSkills( kCombat, { kStance } ) );
-    SW_REQUIRE_EQUAL( size_t( 3 ), model.getTreeRows()[kCombat]._skills.size() );
+    SW_REQUIRE_EQUAL( size_t( 3 ), model.getTreeRows()[kCombat]._listSkill.size() );
     SW_EXPECT_TRUE( model.getDocument().getText().find( "requires=\"basic:2\"" ) != string::npos );
     SW_EXPECT_TRUE( model.getDocument().getText().find( "<Stats attack=\"5\"/>" ) != string::npos );
     SW_REQUIRE_TRUE( modelStack.undo() );
@@ -157,17 +157,17 @@ SW_TEST_CASE( SkillTreeEditModelTest, RemovingSeveralIsOneStep )
     SW_REQUIRE_TRUE( model.load( kSkillXML ) );
 
     SW_REQUIRE_TRUE( model.removeSkills( kCombat, { kBasic, kStance } ) );
-    SW_REQUIRE_EQUAL( size_t( 2 ), model.getTreeRows()[kCombat]._skills.size() );
-    SW_EXPECT_TRUE( model.findSkill( kCombat, 0 )->_requirements.empty() ); // power 의 선행 둘이 함께 빠졌다
-    SW_EXPECT_EQUAL( size_t( 1 ), model.findSkill( kCombat, 1 )->_requirements.size() );
+    SW_REQUIRE_EQUAL( size_t( 2 ), model.getTreeRows()[kCombat]._listSkill.size() );
+    SW_EXPECT_TRUE( model.findSkill( kCombat, 0 )->_listRequirement.empty() ); // power 의 선행 둘이 함께 빠졌다
+    SW_EXPECT_EQUAL( size_t( 1 ), model.findSkill( kCombat, 1 )->_listRequirement.size() );
     SW_REQUIRE_TRUE( modelStack.undo() );
     SW_EXPECT_EQUAL( string( kSkillXML ), model.getDocument().getText() );
     SW_EXPECT_FALSE( modelStack.undo() );
 
     SW_EXPECT_FALSE( model.removeRequirements( kCombat, { SkillRequirementLink{ kPower, kBasic }, SkillRequirementLink{ kBurst, kStance } } ) );
     SW_REQUIRE_TRUE( model.removeRequirements( kCombat, { SkillRequirementLink{ kPower, kBasic }, SkillRequirementLink{ kBurst, kPower } } ) );
-    SW_EXPECT_EQUAL( size_t( 1 ), model.findSkill( kCombat, kPower )->_requirements.size() );
-    SW_EXPECT_TRUE( model.findSkill( kCombat, kBurst )->_requirements.empty() );
+    SW_EXPECT_EQUAL( size_t( 1 ), model.findSkill( kCombat, kPower )->_listRequirement.size() );
+    SW_EXPECT_TRUE( model.findSkill( kCombat, kBurst )->_listRequirement.empty() );
     SW_REQUIRE_TRUE( modelStack.undo() );
     SW_EXPECT_EQUAL( string( kSkillXML ), model.getDocument().getText() );
 }
@@ -182,7 +182,7 @@ SW_TEST_CASE( SkillTreeEditModelTest, AddedSkillTakesItsValues )
     const optional<uint32> added = model.addSkill( kCraft );
     SW_REQUIRE_TRUE( added.has_value() );
     SW_EXPECT_EQUAL( 1u, *added );
-    SW_EXPECT_EQUAL( size_t( 4 ), model.getTreeRows()[kCombat]._skills.size() );
+    SW_EXPECT_EQUAL( size_t( 4 ), model.getTreeRows()[kCombat]._listSkill.size() );
     SW_REQUIRE_TRUE( model.setSkillInteger( kCraft, *added, XMLFields::getFieldAttributeName( &SkillDef::_maxRank ), 5 ) );
     SW_REQUIRE_TRUE( model.setSkillText( kCraft, *added, XMLFields::getFieldAttributeName( &SkillDef::_name ), "Temper" ) );
     SW_EXPECT_EQUAL( 5, model.findSkill( kCraft, *added )->_maxRank );

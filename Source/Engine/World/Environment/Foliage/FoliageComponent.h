@@ -52,7 +52,7 @@ namespace sw
 
     /**
      * @brief 식생 레이어가 고르는 메시 하나입니다. `_meshID` 는 `.mesh` 경로이거나 내장 도형 이름(`GrassClump` 포함)입니다.
-     * @details 구간이 없는 메시는 메시 전체를 레이어 머티리얼로 그린다. 구간이 있는 메시(나무의 줄기 · 잎)는 `_sections` 에 구간마다 머티리얼을 적고, 구간마다
+     * @details 구간이 없는 메시는 메시 전체를 레이어 머티리얼로 그린다. 구간이 있는 메시(나무의 줄기 · 잎)는 `_listSection` 에 구간마다 머티리얼을 적고, 구간마다
      *          인스턴스 배치 하나로 그린다 — 언리얼 Foliage(HISM)가 메시의 머티리얼 슬롯마다 그리는 것과 같다. 구간을 빠뜨리거나 메시에 없는 구간을 적으면
      *          그 메시는 그리지 않고 오류다(`FoliageComponent::validateMeshSections`).
      */
@@ -66,7 +66,7 @@ namespace sw
         PROPERTY( Min = 0.0 )
         float32 _weight{ 1.0f };
         PROPERTY( Tooltip = "Section materials of a multi-material mesh (every mesh section once); empty draws a section-less mesh with the layer material" )
-        vector<MeshSectionMaterial> _sections{};
+        vector<MeshSectionMaterial> _listSection{};
     };
 
     /** @brief 식생 레이어 하나입니다. 배치 규칙, 메시, 머티리얼, 그리기 값(페이드, 바람 반응, 색 흔들기)을 담습니다. */
@@ -80,7 +80,7 @@ namespace sw
         PROPERTY()
         PlacementRule _rule{};
         PROPERTY()
-        vector<FoliageMesh> _meshes{};
+        vector<FoliageMesh> _listMesh{};
         PROPERTY( Required, Tooltip = "Material of section-less meshes: foliage.material (casts shadows) or grass.material (no shadows)" )
         AssetRef<Material> _materialPath; ///< 구간 없는 메시의 머티리얼
         PROPERTY( Tooltip = "Tint" )
@@ -163,7 +163,7 @@ namespace sw
          * @brief 레이어 @p layerIndex 의 배치를 계산합니다(그리지는 않으며 테스트와 도구용입니다). 표면은 오너 아래 지형입니다.
          * @return 레이어가 없으면 false 를 반환합니다.
          */
-        bool tryComputeLayerPlacements( uint32 layerIndex, vector<PlacementInstance>& outInstances ) const;
+        bool tryComputeLayerPlacements( uint32 layerIndex, vector<PlacementInstance>& outListInstance ) const;
         /**
          * @brief 지형 위에 지었는데 지형이 그 뒤에 바뀌어 아직 다시 계산하지 않았으면 true 입니다(편집이 가라앉기를 기다리는 동안 포함).
          * @details 런타임 상태 질의다(바뀐 지형 위의 배치가 아직 옛것이다). 캡처 차단 조건 `FoliageFollowingTerrain`(`FoliageTerrainFollowerSubsystem.cpp`)이 이것으로 화면 캡처를 미룬다.
@@ -211,15 +211,15 @@ namespace sw
          */
         [[nodiscard]] static expected<void> validateMeshSections( const FoliageMesh& foliageMesh, const Mesh& mesh );
 
-        void setLayers( const vector<FoliageLayer>& layers ) { _layers = layers; }
+        void setLayers( const vector<FoliageLayer>& listLayer ) { _listLayer = listLayer; }
         /** @brief 레이어 수입니다. */
-        uint32 getLayerCount() const { return static_cast<uint32>( _layers.size() ); }
+        uint32 getLayerCount() const { return static_cast<uint32>( _listLayer.size() ); }
         /** @brief 레이어 @p layerIndex 입니다(`getLayerCount` 보다 작아야 한다). */
-        const FoliageLayer& getLayer( uint32 layerIndex ) const { return _layers[layerIndex]; }
+        const FoliageLayer& getLayer( uint32 layerIndex ) const { return _listLayer[layerIndex]; }
         void                setRegionSize( const float2& size ) { _regionSize = size; }
         void                setCellSize( float32 cellSize ) { _cellSize = cellSize; }
 
-        /** @brief 벤 자리 하나입니다. 상태 칸(`_cutAreas`)의 원소라 리플렉션 생성 코드가 보도록 공개한다. */
+        /** @brief 벤 자리 하나입니다. 상태 칸(`_listCutArea`)의 원소라 리플렉션 생성 코드가 보도록 공개한다. */
         REFLECT()
         struct CutArea
         {
@@ -247,30 +247,30 @@ namespace sw
          */
         struct Cell
         {
-            vector<unique_ptr<MeshInstanceBatch>> _batches;
+            vector<unique_ptr<MeshInstanceBatch>> _listBatch;
             float3                                _center{};
             float32                               _radius{ 0.0f };
             FoliageCellKey                        _key{};            ///< 레이어 안에서 하나
             uint64                                _contentHash{ 0 }; ///< 셀 인스턴스들의 내용 해시 — 같으면 다시 만들지 않는다
             uint32                                _layerIndex{ 0 };
             uint32                                _instanceCount{ 0 };
-            uint8                                 _bHasImpostor{ SW_FALSE };  ///< `_batches` 의 마지막이 임포스터 배치다
+            uint8                                 _bHasImpostor{ SW_FALSE };  ///< `_listBatch` 의 마지막이 임포스터 배치다
             uint8                                 _bShowImpostor{ SW_FALSE }; ///< 지금 임포스터를 그린다(바꾸는 거리에 여유를 두는 상태)
         };
 
         /**
          * @brief 레이어 하나의 머티리얼들입니다. 바람 · 페이드 값이 레이어 값이라 레이어마다 자기 인스턴스를 가진다.
-         * @details `_layer` 는 구간 없는 메시가, `_meshSections[메시][구간]` 은 그 메시의 `_sections` 순서대로 구간이 쓴다.
-         *          `_meshImpostors[메시]` 는 그 메시의 임포스터 머티리얼(아틀라스 · 경계 구 · 프레임 수를 싣는다)과 카드 메시다 — 임포스터가 없으면 비어 있다.
-         *          `_builtImpostors[메시]` 는 지을 때 메시가 가진 임포스터 서술이다. 메시를 다시 읽으면 같은 메시 객체의 서술만 바뀌므로 카드 · 머티리얼은 이 값과 견줘 다시 짓는다(`hasStaleImpostor`).
+         * @details `_layer` 는 구간 없는 메시가, `_listMeshSection[메시][구간]` 은 그 메시의 `_listSection` 순서대로 구간이 쓴다.
+         *          `_listMeshImpostor[메시]` 는 그 메시의 임포스터 머티리얼(아틀라스 · 경계 구 · 프레임 수를 싣는다)과 카드 메시다 — 임포스터가 없으면 비어 있다.
+         *          `_listBuiltImpostor[메시]` 는 지을 때 메시가 가진 임포스터 서술이다. 메시를 다시 읽으면 같은 메시 객체의 서술만 바뀌므로 카드 · 머티리얼은 이 값과 견줘 다시 짓는다(`hasStaleImpostor`).
          */
         struct LayerMaterials
         {
             unique_ptr<EnvironmentMaterial>                 _layer;
-            vector<vector<unique_ptr<EnvironmentMaterial>>> _meshSections;
-            vector<unique_ptr<EnvironmentMaterial>>         _meshImpostors;
-            vector<shared_ptr<Mesh>>                        _impostorCards;
-            vector<MeshImpostor>                            _builtImpostors;
+            vector<vector<unique_ptr<EnvironmentMaterial>>> _listMeshSection;
+            vector<unique_ptr<EnvironmentMaterial>>         _listMeshImpostor;
+            vector<shared_ptr<Mesh>>                        _listImpostorCard;
+            vector<MeshImpostor>                            _listBuiltImpostor;
         };
 
         /** @brief 구(@p center, @p radius)가 셀 @p cell 의 바운드 구에 닿는지입니다. 벤 자리가 손대는 셀을 이것 하나로 고른다. */
@@ -309,24 +309,24 @@ namespace sw
         /** @brief 지형 편집 뒤의 다시 계산입니다. 들고 있는 후보 판정을 쓸 수 있으면 편집 사각형 안만 다시 판정하고, 아니면 `rebuildFoliage` 로 통째로 계산합니다. 틱 밖에서만 부른다. */
         void refreshFromTerrainEdits();
         /**
-         * @brief 레이어 @p layerIndex 의 배치를 계산합니다. 지형 위면 후보 판정을 @p pCandidates(그 레이어의 `_layerCandidates` 칸)에 들고, @p pDirtyArea 가 있으면 그 안의 후보만 다시 판정합니다.
+         * @brief 레이어 @p layerIndex 의 배치를 계산합니다. 지형 위면 후보 판정을 @p pCandidates(그 레이어의 `_listLayerCandidate` 칸)에 들고, @p pDirtyArea 가 있으면 그 안의 후보만 다시 판정합니다.
          * @param pTerrain 표면 지형입니다. nullptr 이면 오너 높이의 평면이고 후보 판정을 들지 않습니다.
-         * @param exclusions 부르는 쪽이 게임 스레드에서 모은 제외 모양입니다(`collectExclusionShapes`). 워커가 씬 레지스트리를 읽지 않게 넘겨받는다.
+         * @param listExclusion 부르는 쪽이 게임 스레드에서 모은 제외 모양입니다(`collectExclusionShapes`). 워커가 씬 레지스트리를 읽지 않게 넘겨받는다.
          */
-        void computeLayerInstances( uint32 layerIndex, const TerrainComponent* pTerrain, const AABB2D* pDirtyArea, const vector<PlacedVolumeShape>& exclusions,
-                                    vector<PlacementCandidate>* pCandidates, vector<PlacementInstance>& outInstances ) const;
+        void computeLayerInstances( uint32 layerIndex, const TerrainComponent* pTerrain, const AABB2D* pDirtyArea, const vector<PlacedVolumeShape>& listExclusion,
+                                    vector<PlacementCandidate>* pListCandidate, vector<PlacementInstance>& outListInstance ) const;
         /** @brief 레이어마다 `computeLayerInstances` 를 워커에 나눠 돌리고 모두 끝날 때까지 기다립니다(레이어끼리 독립이다). 결과는 레이어 순서다. */
-        void computeAllLayerInstances( const TerrainComponent* pTerrain, const AABB2D* pDirtyArea, vector<vector<PlacementInstance>>& outLayerInstances );
+        void computeAllLayerInstances( const TerrainComponent* pTerrain, const AABB2D* pDirtyArea, vector<vector<PlacementInstance>>& outListLayerInstance );
         /** @brief 레이어 @p layerIndex 의 배치를 셀로 나눠, 내용이 바뀐 셀만 배치를 새로 만들고 없어진 셀은 놓습니다. */
-        void applyLayerInstances( uint32 layerIndex, const vector<PlacementInstance>& instances );
+        void applyLayerInstances( uint32 layerIndex, const vector<PlacementInstance>& listInstance );
         /**
-         * @brief 셀 하나(@p indices 의 인스턴스들, 모두 레이어 메시 `key._meshIndex`)의 배치를 만들어 레지스트리에 더합니다 — 구간이 있으면 구간마다 하나다.
+         * @brief 셀 하나(@p listIndex 의 인스턴스들, 모두 레이어 메시 `key._meshIndex`)의 배치를 만들어 레지스트리에 더합니다 — 구간이 있으면 구간마다 하나다.
          *        바운드는 인스턴스 위치 상자에 메시 반지름 × 최대 크기를 더한 구입니다.
          */
-        Cell makeCell( uint32 layerIndex, const FoliageCellKey& key, uint64 contentHash, const vector<PlacementInstance>& instances, const vector<uint32>& indices,
+        Cell makeCell( uint32 layerIndex, const FoliageCellKey& key, uint64 contentHash, const vector<PlacementInstance>& listInstance, const vector<uint32>& listIndex,
                        const shared_ptr<Mesh>& mesh, float32 meshRadius );
-        /** @brief 레이어 @p layerIndex 의 셀 중 @p keeps 이 참이 아닌 것을 놓습니다(배치의 소멸자가 레지스트리에서 뺀다). 다른 레이어의 셀은 그대로입니다. */
-        void releaseLayerCells( uint32 layerIndex, const vector<uint8>& keeps );
+        /** @brief 레이어 @p layerIndex 의 셀 중 @p listKeep 이 참이 아닌 것을 놓습니다(배치의 소멸자가 레지스트리에서 뺀다). 다른 레이어의 셀은 그대로입니다. */
+        void releaseLayerCells( uint32 layerIndex, const vector<uint8>& listKeep );
         /** @brief 셀 배치를 모두 레지스트리에서 빼고 놓습니다. */
         void releaseCells();
         /**
@@ -339,7 +339,7 @@ namespace sw
 
     private:
         PROPERTY( Category = "Foliage", DisplayName = "Layers" )
-        vector<FoliageLayer> _layers{};
+        vector<FoliageLayer> _listLayer{};
         PROPERTY( Category = "Foliage", DisplayName = "Region Size", Units = m, Tooltip = "Extent around the owner; zero covers the terrain below" )
         float2 _regionSize{ 0.0f, 0.0f };
         PROPERTY( Category = "Foliage", DisplayName = "Cell Size", Min = 4.0, Units = m, Tooltip = "Culling cell (one instance batch per mesh and cell)" )
@@ -350,17 +350,17 @@ namespace sw
         PrimitiveRenderFlags _renderFlags;
 
         PROPERTY( RuntimeState )
-        vector<CutArea> _cutAreas{}; ///< 벤 자리들(상태 스냅샷이 싣는다)
+        vector<CutArea> _listCutArea{}; ///< 벤 자리들(상태 스냅샷이 싣는다)
         PROPERTY( Transient )
-        vector<Cell> _cells;
+        vector<Cell> _listCell;
         PROPERTY( Transient )
-        vector<LayerMaterials> _layerMaterials; ///< 레이어마다 하나다(바람 값을 레이어마다 싣는다).
+        vector<LayerMaterials> _listLayerMaterial; ///< 레이어마다 하나다(바람 값을 레이어마다 싣는다).
         PROPERTY( Transient )
-        vector<vector<PlacementCandidate>> _layerCandidates; ///< 레이어마다 후보의 표면 판정(지형 위일 때만, 지형 편집 뒤 부분 계산용)
+        vector<vector<PlacementCandidate>> _listLayerCandidate; ///< 레이어마다 후보의 표면 판정(지형 위일 때만, 지형 편집 뒤 부분 계산용)
         PROPERTY( Transient )
-        vector<string> _builtLayerShapes; ///< 지을 때의 레이어마다 배치에 닿는 칸들(직렬화한 글, `tryApplyLayerValues`)
+        vector<string> _listBuiltLayerShape; ///< 지을 때의 레이어마다 배치에 닿는 칸들(직렬화한 글, `tryApplyLayerValues`)
         PROPERTY( Transient )
-        vector<vector<MeshHandle>> _layerMeshLoads; ///< 레이어마다 메시 로드(레이어의 `_meshes` 순서, 내장 도형은 빈 핸들). 준비된 메시를 쥐어 다음 짓기가 다시 읽지 않는다
+        vector<vector<MeshHandle>> _listLayerMeshLoad; ///< 레이어마다 메시 로드(레이어의 `_listMesh` 순서, 내장 도형은 빈 핸들). 준비된 메시를 쥐어 다음 짓기가 다시 읽지 않는다
         PROPERTY( Transient )
         AABB2D             _builtRegion;        ///< 배치를 계산한 영역 — 바뀌면 후보 판정을 버린다
         PrimitiveRegistry* _pPrimitiveRegistry; ///< 등록된 매니저의 레지스트리다(구조 링크라 생포인터를 쓴다).

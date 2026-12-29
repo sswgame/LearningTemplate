@@ -88,10 +88,10 @@ SW_TEST_CASE( SeqlockCellTest, MultipleWritersNeverMixValues )
     SeqlockCell<Internal::CheckedValue, SeqlockWriters::Multiple> cell;
     atomic<uint32>                                                writerDoneCount{ 0 };
     atomic<uint32>                                                writtenCount{ 0 };
-    vector<thread>                                           threads;
+    vector<thread>                                           listThread;
     for ( uint32 threadIndex = 0; threadIndex < Internal::kThreadCount; ++threadIndex )
     {
-        threads.emplace_back( ThreadTestAccess::getKey(), "TestWorker", [&cell, &writerDoneCount, &writtenCount, threadIndex]()
+        listThread.emplace_back( ThreadTestAccess::getKey(), "TestWorker", [&cell, &writerDoneCount, &writtenCount, threadIndex]()
         {
             for ( uint32 writeIndex = 0; writeIndex < Internal::kWriteCount; ++writeIndex )
             {
@@ -112,7 +112,7 @@ SW_TEST_CASE( SeqlockCellTest, MultipleWritersNeverMixValues )
         if ( cell.tryRead( value ) && value.isWhole() == false )
             ++mixedCount;
     }
-    for ( thread& worker : threads )
+    for ( thread& worker : listThread )
     {
         worker.join();
     }
@@ -172,10 +172,10 @@ SW_TEST_CASE( SeqlockCellTest, MultipleWritersWriteRetryingKeepsEveryWrite )
     using Internal = SeqlockCellTestInternal;
     SeqlockCell<Internal::CheckedValue, SeqlockWriters::Multiple> cell;
     atomic<uint32>                                                writerDoneCount{ 0 };
-    vector<thread>                                           threads;
+    vector<thread>                                           listThread;
     for ( uint32 threadIndex = 0; threadIndex < Internal::kThreadCount; ++threadIndex )
     {
-        threads.emplace_back( ThreadTestAccess::getKey(), "TestWorker", [&cell, &writerDoneCount, threadIndex]()
+        listThread.emplace_back( ThreadTestAccess::getKey(), "TestWorker", [&cell, &writerDoneCount, threadIndex]()
         {
             for ( uint32 writeIndex = 0; writeIndex < Internal::kWriteCount; ++writeIndex )
             {
@@ -195,7 +195,7 @@ SW_TEST_CASE( SeqlockCellTest, MultipleWritersWriteRetryingKeepsEveryWrite )
         if ( cell.readRetrying( value ) && value.isWhole() == false )
             ++mixedCount;
     }
-    for ( thread& worker : threads )
+    for ( thread& worker : listThread )
     {
         worker.join();
     }

@@ -29,11 +29,11 @@
 
   <!-- sw::basic_fixed_string<T, N> (fixed_string · fixed_wstring) — 길이 필드가 없다. 길이는 첫 널까지다 -->
   <Type Name="sw::basic_fixed_string&lt;*,*&gt;">
-    <DisplayString>{_dataArray,na}</DisplayString>
-    <StringView>_dataArray,na</StringView>
+    <DisplayString>{_arrData,na}</DisplayString>
+    <StringView>_arrData,na</StringView>
     <Expand>
       <Item Name="Capacity">$T2</Item>
-      <Item Name="Data">_dataArray</Item>
+      <Item Name="Data">_arrData</Item>
     </Expand>
   </Type>
 
@@ -67,31 +67,31 @@
     </Expand>
   </Type>
 
-  <!-- sw::unordered_map<K, V, ...> — 밀집 배열(_denseDataList)의 노드를 넣은 순서로 [키] = 값 으로 보인다 -->
+  <!-- sw::unordered_map<K, V, ...> — 밀집 배열(_listDenseData)의 노드를 넣은 순서로 [키] = 값 으로 보인다 -->
   <Type Name="sw::unordered_map&lt;*,*,*,*,*&gt;">
-    <DisplayString>{{ size={_denseDataList._size} }}</DisplayString>
+    <DisplayString>{{ size={_listDenseData._size} }}</DisplayString>
     <Expand>
-      <Item Name="[bucket_count]" ExcludeView="simple">_index._buckets._size</Item>
+      <Item Name="[bucket_count]" ExcludeView="simple">_index._listBucket._size</Item>
       <CustomListItems MaxItemsPerView="5000">
         <Variable Name="i" InitialValue="0"/>
-        <Size>_denseDataList._size</Size>
+        <Size>_listDenseData._size</Size>
         <Loop>
-          <Break Condition="i == _denseDataList._size"/>
-          <Item Name="[{_denseDataList._pData[i]._keyValuePair.first}]">_denseDataList._pData[i]._keyValuePair.second</Item>
+          <Break Condition="i == _listDenseData._size"/>
+          <Item Name="[{_listDenseData._pData[i]._keyValuePair.first}]">_listDenseData._pData[i]._keyValuePair.second</Item>
           <Exec>i++</Exec>
         </Loop>
       </CustomListItems>
     </Expand>
   </Type>
 
-  <!-- sw::unordered_set<K, ...> — 밀집 배열(_denseDataList)의 키를 넣은 순서로 보인다 -->
+  <!-- sw::unordered_set<K, ...> — 밀집 배열(_listDenseData)의 키를 넣은 순서로 보인다 -->
   <Type Name="sw::unordered_set&lt;*,*,*,*&gt;">
-    <DisplayString>{{ size={_denseDataList._size} }}</DisplayString>
+    <DisplayString>{{ size={_listDenseData._size} }}</DisplayString>
     <Expand>
-      <Item Name="[bucket_count]" ExcludeView="simple">_index._buckets._size</Item>
+      <Item Name="[bucket_count]" ExcludeView="simple">_index._listBucket._size</Item>
       <IndexListItems>
-        <Size>_denseDataList._size</Size>
-        <ValueNode>_denseDataList._pData[$i]._key</ValueNode>
+        <Size>_listDenseData._size</Size>
+        <ValueNode>_listDenseData._pData[$i]._key</ValueNode>
       </IndexListItems>
     </Expand>
   </Type>
@@ -107,9 +107,9 @@
   <Type Name="sw::internal::StringStorage&lt;char,*,*&gt;">
     <Intrinsic Name="isHeap" Expression="(((unsigned char*)&amp;_heap)[sizeof(_heap) - 1] &amp; 0x80) != 0"/>
     <Intrinsic Name="lastIndex" Expression="sizeof(_heap) / sizeof(char) - 1"/>
-    <Intrinsic Name="size" Expression="isHeap() ? _heap._size : lastIndex() - (size_t)_smallArray[lastIndex()]"/>
+    <Intrinsic Name="size" Expression="isHeap() ? _heap._size : lastIndex() - (size_t)_arrSmall[lastIndex()]"/>
     <DisplayString Condition="isHeap()">{_heap._pData,[_heap._size]s8}</DisplayString>
-    <DisplayString>{_smallArray,[size()]s8}</DisplayString>
+    <DisplayString>{_arrSmall,[size()]s8}</DisplayString>
     <Expand>
       <Item Name="[size]" ExcludeView="simple">size()</Item>
       <Item Name="[capacity]" ExcludeView="simple">isHeap() ? (_heap._capacityAndFlag &amp; (((size_t)-1) &gt;&gt; 1)) : lastIndex()</Item>
@@ -119,9 +119,9 @@
   <Type Name="sw::internal::StringStorage&lt;wchar_t,*,*&gt;">
     <Intrinsic Name="isHeap" Expression="(((unsigned char*)&amp;_heap)[sizeof(_heap) - 1] &amp; 0x80) != 0"/>
     <Intrinsic Name="lastIndex" Expression="sizeof(_heap) / sizeof(wchar_t) - 1"/>
-    <Intrinsic Name="size" Expression="isHeap() ? _heap._size : lastIndex() - (size_t)_smallArray[lastIndex()]"/>
+    <Intrinsic Name="size" Expression="isHeap() ? _heap._size : lastIndex() - (size_t)_arrSmall[lastIndex()]"/>
     <DisplayString Condition="isHeap()">{_heap._pData,[_heap._size]su}</DisplayString>
-    <DisplayString>{_smallArray,[size()]su}</DisplayString>
+    <DisplayString>{_arrSmall,[size()]su}</DisplayString>
     <Expand>
       <Item Name="[size]" ExcludeView="simple">size()</Item>
       <Item Name="[capacity]" ExcludeView="simple">isHeap() ? (_heap._capacityAndFlag &amp; (((size_t)-1) &gt;&gt; 1)) : lastIndex()</Item>
@@ -196,7 +196,7 @@
       <Item Name="[capacity]" ExcludeView="simple">$T2</Item>
       <IndexListItems>
         <Size>_count</Size>
-        <ValueNode>_items._elems[(_head + $i) &amp; ($T2 - 1)]</ValueNode>
+        <ValueNode>_arrItem._elems[(_head + $i) &amp; ($T2 - 1)]</ValueNode>
       </IndexListItems>
     </Expand>
   </Type>
@@ -212,7 +212,7 @@
       <Item Name="[write index]" ExcludeView="simple">writeIndex()</Item>
       <IndexListItems>
         <Size>writeIndex() - readIndex()</Size>
-        <ValueNode>(*($T1**)&amp;_values)[(readIndex() + $i) &amp; _mask]</ValueNode>
+        <ValueNode>(*($T1**)&amp;_arrValue)[(readIndex() + $i) &amp; _mask]</ValueNode>
       </IndexListItems>
     </Expand>
   </Type>
@@ -227,8 +227,8 @@
         <Variable Name="r" InitialValue="written() &gt; $T2 ? written() - $T2 : 0"/>
         <Loop>
           <Break Condition="r &gt;= written()"/>
-          <If Condition="*(unsigned __int64*)&amp;_cells[r &amp; ($T2 - 1)]._sequence == r + 1">
-            <Item Name="[{r}]">*($T1*)&amp;_cells[r &amp; ($T2 - 1)]._words</Item>
+          <If Condition="*(unsigned __int64*)&amp;_arrCell[r &amp; ($T2 - 1)]._sequence == r + 1">
+            <Item Name="[{r}]">*($T1*)&amp;_arrCell[r &amp; ($T2 - 1)]._arrWord</Item>
           </If>
           <Exec>r++</Exec>
         </Loop>
@@ -241,14 +241,14 @@
     <DisplayString>{{ size={_count} }}</DisplayString>
     <Expand>
       <Item Name="[size]" ExcludeView="simple">_count</Item>
-      <Item Name="[capacity]" ExcludeView="simple">_keys._size</Item>
+      <Item Name="[capacity]" ExcludeView="simple">_listKey._size</Item>
       <Item Name="[newest]" Condition="_bHasNewest != 0" ExcludeView="simple">_newest</Item>
       <CustomListItems MaxItemsPerView="5000">
         <Variable Name="i" InitialValue="0"/>
         <Loop>
-          <Break Condition="i == _keys._size"/>
-          <If Condition="_keys._pData[i] != 0xFFFFFFFF">
-            <Item Name="[{_keys._pData[i]}]">_entries._pData[i]</Item>
+          <Break Condition="i == _listKey._size"/>
+          <If Condition="_listKey._pData[i] != 0xFFFFFFFF">
+            <Item Name="[{_listKey._pData[i]}]">_listEntry._pData[i]</Item>
           </If>
           <Exec>i++</Exec>
         </Loop>
@@ -267,7 +267,7 @@
         <Variable Name="pChunk" InitialValue="($T1*)0"/>
         <Loop>
           <Break Condition="c == $T3"/>
-          <Exec>pChunk = *($T1**)&amp;_chunks[c]</Exec>
+          <Exec>pChunk = *($T1**)&amp;_arrChunk[c]</Exec>
           <If Condition="pChunk != 0">
             <Exec>j = 0</Exec>
             <Loop>
@@ -288,10 +288,10 @@
     <DisplayString>{{ size={_size} }}</DisplayString>
     <Expand>
       <Item Name="[size]" ExcludeView="simple">_size</Item>
-      <Item Name="[chunk count]" ExcludeView="simple">_chunks._size</Item>
+      <Item Name="[chunk count]" ExcludeView="simple">_listChunk._size</Item>
       <IndexListItems>
         <Size>_size</Size>
-        <ValueNode>_chunks._pData[$i / perChunk()][$i % perChunk()]</ValueNode>
+        <ValueNode>_listChunk._pData[$i / perChunk()][$i % perChunk()]</ValueNode>
       </IndexListItems>
     </Expand>
   </Type>
@@ -321,14 +321,14 @@
 
   <!-- sw::EnumArray<E, T> — 열거자 이름을 칸 이름으로 보인다 -->
   <Type Name="sw::EnumArray&lt;*,*&gt;">
-    <DisplayString>{{ size={sizeof(_values) / sizeof(_values[0])} }}</DisplayString>
+    <DisplayString>{{ size={sizeof(_arrValue) / sizeof(_arrValue[0])} }}</DisplayString>
     <Expand>
-      <Item Name="[size]" ExcludeView="simple">sizeof(_values) / sizeof(_values[0])</Item>
+      <Item Name="[size]" ExcludeView="simple">sizeof(_arrValue) / sizeof(_arrValue[0])</Item>
       <CustomListItems MaxItemsPerView="5000">
         <Variable Name="i" InitialValue="0"/>
         <Loop>
-          <Break Condition="i == sizeof(_values) / sizeof(_values[0])"/>
-          <Item Name="[{($T1)i}]">_values[i]</Item>
+          <Break Condition="i == sizeof(_arrValue) / sizeof(_arrValue[0])"/>
+          <Item Name="[{($T1)i}]">_arrValue[i]</Item>
           <Exec>i++</Exec>
         </Loop>
       </CustomListItems>
@@ -342,24 +342,24 @@
       <Item Name="[size]" ExcludeView="simple">_bitCount</Item>
       <IndexListItems>
         <Size>_bitCount</Size>
-        <ValueNode>(bool)((_blocks._pData[$i &gt;&gt; 6] &gt;&gt; ($i &amp; 63)) &amp; 1)</ValueNode>
+        <ValueNode>(bool)((_listBlock._pData[$i &gt;&gt; 6] &gt;&gt; ($i &amp; 63)) &amp; 1)</ValueNode>
       </IndexListItems>
     </Expand>
   </Type>
 
   <!-- sw::LRUCache<K, V, Hash> — 가장 오래 안 쓴 엔트리(_oldest)부터 _newer 를 따라 [키] = 값 으로 보인다 -->
   <Type Name="sw::LRUCache&lt;*,*,*&gt;">
-    <DisplayString>{{ size={_denseDataList._size} }}</DisplayString>
+    <DisplayString>{{ size={_listDenseData._size} }}</DisplayString>
     <Expand>
-      <Item Name="[size]" ExcludeView="simple">_denseDataList._size</Item>
+      <Item Name="[size]" ExcludeView="simple">_listDenseData._size</Item>
       <CustomListItems MaxItemsPerView="5000">
         <Variable Name="i" InitialValue="_oldest"/>
         <Variable Name="n" InitialValue="0"/>
         <Loop>
           <!-- 고리가 깨졌어도 크기만큼에서 멈춘다 -->
-          <Break Condition="i == 0xFFFFFFFF || n == _denseDataList._size"/>
-          <Item Name="[{_denseDataList._pData[i]._key}]">_denseDataList._pData[i]._value</Item>
-          <Exec>i = _denseDataList._pData[i]._newer</Exec>
+          <Break Condition="i == 0xFFFFFFFF || n == _listDenseData._size"/>
+          <Item Name="[{_listDenseData._pData[i]._key}]">_listDenseData._pData[i]._value</Item>
+          <Exec>i = _listDenseData._pData[i]._newer</Exec>
           <Exec>n++</Exec>
         </Loop>
       </CustomListItems>
@@ -383,8 +383,8 @@
   <Type Name="sw::SlotHandleTable&lt;*,*,*,sw::SlotKeyedBy&lt;*&gt; &gt;">
     <DisplayString>{{ overflow={*(unsigned int*)&amp;_overflowCount} }}</DisplayString>
     <Expand>
-      <Item Name="[slots]">_slots</Item>
-      <Item Name="[overflow]">_overflowMap</Item>
+      <Item Name="[slots]">_listSlot</Item>
+      <Item Name="[overflow]">_mapOverflow</Item>
     </Expand>
   </Type>
   <!-- Internal: 칸은 PagedArray 라 칸 배열을 그대로 보인다. 슬롯 수에는 빈 칸 · 세워 둔 칸도 든다 -->
@@ -393,21 +393,21 @@
     <Expand>
       <Item Name="[slot count]" ExcludeView="simple">_slotCount</Item>
       <Item Name="[retired]" ExcludeView="simple">_retiredCount</Item>
-      <Item Name="[slots]">_slots</Item>
+      <Item Name="[slots]">_listSlot</Item>
     </Expand>
   </Type>
   <!-- External: 점유한 칸만 [index:generation] = 값 으로 보인다 -->
   <Type Name="sw::SlotHandleTable&lt;*,*,*,*&gt;" Priority="Medium">
-    <DisplayString>{{ slots={_slots._size} }}</DisplayString>
+    <DisplayString>{{ slots={_listSlot._size} }}</DisplayString>
     <Expand>
-      <Item Name="[slot count]" ExcludeView="simple">_slots._size</Item>
+      <Item Name="[slot count]" ExcludeView="simple">_listSlot._size</Item>
       <Item Name="[retired]" ExcludeView="simple">_retiredCount</Item>
       <CustomListItems MaxItemsPerView="5000">
         <Variable Name="i" InitialValue="0"/>
         <Loop>
-          <Break Condition="i == _slots._size"/>
-          <If Condition="(_slots._pData[i]._state &amp; 0x80000000) != 0">
-            <Item Name="[{i}:{_slots._pData[i]._state &amp; 0x7FFFFFFF}]">_slots._pData[i]._value</Item>
+          <Break Condition="i == _listSlot._size"/>
+          <If Condition="(_listSlot._pData[i]._state &amp; 0x80000000) != 0">
+            <Item Name="[{i}:{_listSlot._pData[i]._state &amp; 0x7FFFFFFF}]">_listSlot._pData[i]._value</Item>
           </If>
           <Exec>i++</Exec>
         </Loop>
@@ -438,17 +438,17 @@
 
   <!-- sw::UnionFind — 칸 i 가 원소 i 의 부모다(루트는 자기 자신) -->
   <Type Name="sw::UnionFind">
-    <DisplayString>{_parents}</DisplayString>
+    <DisplayString>{_listParent}</DisplayString>
     <Expand>
-      <ExpandedItem>_parents</ExpandedItem>
+      <ExpandedItem>_listParent</ExpandedItem>
     </Expand>
   </Type>
 
   <!-- sw::DependencyGraph — 칸 i 가 노드 i 가 기다리는 노드 번호 목록이다 -->
   <Type Name="sw::DependencyGraph">
-    <DisplayString>{_dependencies}</DisplayString>
+    <DisplayString>{_listDependency}</DisplayString>
     <Expand>
-      <ExpandedItem>_dependencies</ExpandedItem>
+      <ExpandedItem>_listDependency</ExpandedItem>
     </Expand>
   </Type>
 
@@ -457,9 +457,9 @@
     Reuse 는 빈 슬롯 스택(끝이 다음에 나간다), Monotonic · AtomicMonotonic 은 다음에 내줄 값을 원자 칸의 주소로 읽는다.
   -->
   <Type Name="sw::IDAllocator&lt;*,*&gt;" Priority="High">
-    <DisplayString>free {_indices}</DisplayString>
+    <DisplayString>free {_listIndex}</DisplayString>
     <Expand>
-      <ExpandedItem>_indices</ExpandedItem>
+      <ExpandedItem>_listIndex</ExpandedItem>
     </Expand>
   </Type>
   <Type Name="sw::IDAllocator&lt;*,*&gt;" Priority="Medium">

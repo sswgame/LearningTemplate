@@ -228,7 +228,7 @@ namespace sw
         PROPERTY( Transient )
         NetSelfPose _selfPose{}; ///< 클라이언트: 내 공격대원의 예측 자리
         PROPERTY( Transient )
-        array<NetInputAck, BossRaidEncounter::kPartySize> _inputAcks{}; ///< 호스트: 원격 공격대원의 입력을 어디까지 치렀는가
+        array<NetInputAck, BossRaidEncounter::kPartySize> _arrInputAck{}; ///< 호스트: 원격 공격대원의 입력을 어디까지 치렀는가
         PROPERTY( Transient )
         int32 _localMember; ///< `getLocalMember`
         PROPERTY( Transient )

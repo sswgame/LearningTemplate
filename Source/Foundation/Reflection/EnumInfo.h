@@ -14,7 +14,7 @@ namespace sw
     struct EnumInfoDesc;
     struct EnumeratorEditorMetadata;
 
-    /** @brief 열거자 하나(이름 · 값 · 고정 글)입니다. `EnumInfo::_enumerators` 의 원소입니다. */
+    /** @brief 열거자 하나(이름 · 값 · 고정 글)입니다. `EnumInfo::_listEnumerator` 의 원소입니다. */
     struct EnumeratorInfo
     {
         hashed_string _name;
@@ -31,17 +31,17 @@ namespace sw
     {
         static constexpr int32 kFlagTextReserve = 64;
 
-        unordered_map<hashed_string, int64> _nameToValue; ///< 지금 열거자 이름만 담습니다. 옛 이름은 `_redirectNameToValue` 에 있습니다
-        unordered_map<int64, hashed_string> _valueToName;
+        unordered_map<hashed_string, int64> _mapNameToValue; ///< 지금 열거자 이름만 담습니다. 옛 이름은 `_mapRedirectNameToValue` 에 있습니다
+        unordered_map<int64, hashed_string> _mapValueToName;
         /**
          * @brief 옛 열거자 이름에서 지금 값으로 가는 리다이렉트 표입니다. 이름 변경(`ENUM( ValueAlias = "Old:New" )`)과 지운 열거자의 대체
          *        (`ENUM( Removed = "Old:Replacement" )`)를 생성기가 채웁니다.
-         * @details 텍스트 이름 읽기는 지금 이름에서 찾지 못했을 때만 이 표를 봅니다(바이너리 이름 해시는 `_nameHashToValue`). 쓰기는 이 이름을 쓰지 않습니다.
+         * @details 텍스트 이름 읽기는 지금 이름에서 찾지 못했을 때만 이 표를 봅니다(바이너리 이름 해시는 `_mapNameHashToValue`). 쓰기는 이 이름을 쓰지 않습니다.
          *          선언이 없는 옛 이름은 여기 없으므로 읽기가 실패합니다(조용히 기본값으로 읽지 않습니다).
          */
-        unordered_map<hashed_string, int64> _redirectNameToValue;
+        unordered_map<hashed_string, int64> _mapRedirectNameToValue;
         /** @brief 위 두 이름 표를 이름 해시로 여는 표입니다(바이너리 읽기). `createFromDesc` 가 지금 이름을 먼저 넣어 같은 해시의 옛 이름을 이깁니다. */
-        unordered_map<uint32, int64> _nameHashToValue;
+        unordered_map<uint32, int64> _mapNameHashToValue;
         /** @brief 에디터 메타데이터(`PropertyEditorMetadata.h` — 커스텀 메타)입니다. 열거형을 등록할 때 `TypeRegistry` 가 붙이고, 없으면(배포 · 적은 것 없음) nullptr 입니다. */
         const EnumEditorMetadata* _pEditor;
         hashed_string             _name;
@@ -49,16 +49,16 @@ namespace sw
         hashed_string             _moduleName;
         /**
          * @brief 값이 곧 인덱스인 이름 목록입니다. 열거자 값이 `0..N-1` 로 빈틈없는 열거형에만 생성기가 채우고, 그 밖에는 비어 있습니다.
-         * @details `getCStringByValue` 이 해시 맵 대신 이 목록을 봅니다. 원소는 `_valueToName` 과 같은 intern 된 이름이라 돌려주는 포인터도 같습니다.
+         * @details `getCStringByValue` 이 해시 맵 대신 이 목록을 봅니다. 원소는 `_mapValueToName` 과 같은 intern 된 이름이라 돌려주는 포인터도 같습니다.
          *          `EnumInfo` 가 값으로 가진다. 모듈의 정적 배열을 가리키면 핫 리로드 해제와 겹친 렌더 · 오디오 · 로거 스레드의 `getEnumName` 이
-         *          해제된 저장소를 읽는다. intern 된 이름은 모듈보다 오래 살므로 묘비에도 그대로 둔다(`_valueToName` 과 같은 규칙).
+         *          해제된 저장소를 읽는다. intern 된 이름은 모듈보다 오래 살므로 묘비에도 그대로 둔다(`_mapValueToName` 과 같은 규칙).
          */
-        vector<hashed_string> _denseNames;
+        vector<hashed_string> _listDenseName;
         /**
          * @brief 선언 순서의 열거자 목록입니다. `Count` 표식 열거자는 빠진다(에디터 선택지 · 반복은 이 목록을 돈다). 생성기가 채운 등록(`createFromDesc`)에만 있습니다.
-         * @details 이름 표(`_nameToValue`)에는 표식 열거자도 남는다 — 필드에 든 표식 값을 이름으로 쓰고 읽는 왕복(`tryParseText`)이 그 이름을 본다.
+         * @details 이름 표(`_mapNameToValue`)에는 표식 열거자도 남는다 — 필드에 든 표식 값을 이름으로 쓰고 읽는 왕복(`tryParseText`)이 그 이름을 본다.
          */
-        vector<EnumeratorInfo> _enumerators;
+        vector<EnumeratorInfo> _listEnumerator;
         int64                  _invalidValue{ 0 };
         int64                  _countValue{ 0 };
         uint8                  _size{ sizeof( int32 ) };
@@ -74,7 +74,7 @@ namespace sw
         /**
          * @brief 항목 표에서 이름 표 · 값 표 · 리다이렉트 표 · 열거자 목록 · 인덱스 목록을 짓습니다.
          * @details 같은 값의 이름이 여럿이면 값 → 이름은 먼저 적은 열거자다. 표식(`Invalid` · `Count`)을 뺀 열거자 값이 `0..N-1` 로 빈틈없고 겹치지 않으면
-         *          값이 곧 인덱스인 이름 목록(`_denseNames`)을 채운다(비트 플래그 제외). 표식 이름이 표에 없으면 멈춘다 — 생성기가 이미 확인한다.
+         *          값이 곧 인덱스인 이름 목록(`_listDenseName`)을 채운다(비트 플래그 제외). 표식 이름이 표에 없으면 멈춘다 — 생성기가 이미 확인한다.
          */
         [[nodiscard]] static EnumInfo createFromDesc( const EnumInfoDesc& desc );
 
@@ -85,7 +85,7 @@ namespace sw
 
         /**
          * @brief 메모리 포인터에서 실제 enum 크기만큼 안전하게 읽어 int64 로 반환합니다.
-         * @details 기반 타입의 부호에 따라 확장한다. 이름 맵(`_valueToName`)의 값도 같은 규칙으로 만든다(생성 코드의 `static_cast<int64>( 열거자 )`).
+         * @details 기반 타입의 부호에 따라 확장한다. 이름 맵(`_mapValueToName`)의 값도 같은 규칙으로 만든다(생성 코드의 `static_cast<int64>( 열거자 )`).
          *          둘이 어긋나면 `uint8` 의 0x80 이나 `int8` 의 -1 같은 값이 이름을 잃는다.
          */
         int64 readValueFromMemory( const void* pPointer ) const noexcept
@@ -161,15 +161,15 @@ namespace sw
             if ( isValidValue( value ) == false )
                 return false;
             if ( _bIsBitFlag == SW_FALSE )
-                return ContainerUtil::contains( _valueToName, value );
+                return ContainerUtil::contains( _mapValueToName, value );
             return ( value & ~collectDeclaredBits() ) == 0;
         }
 
         /** @brief 값의 이름입니다(해시 · 맵 키용, 언리얼 `UEnum::GetNameByValue`). 열거자 `None` 은 빈 이름이다 — 글로 쓸 때는 `toString` 을 쓴다. */
         hashed_string getNameByValue( int64 rawValue ) const
         {
-            auto iter = _valueToName.find( rawValue );
-            return iter != _valueToName.end() ? iter->second : hashed_string();
+            auto iter = _mapValueToName.find( rawValue );
+            return iter != _mapValueToName.end() ? iter->second : hashed_string();
         }
 
         /** @brief 비트플래그 값의 이름(`A | B`)입니다. 비트플래그가 아니면 `getNameByValue` 와 같다. 글로 쓸 때는 `getFlagsStringByValue` 를 쓴다. */
@@ -180,15 +180,15 @@ namespace sw
 
             if ( rawValue == 0 )
             {
-                auto iter = _valueToName.find( 0 );
-                return iter != _valueToName.end() ? iter->second : hashed_string( constant::reflection::kNone );
+                auto iter = _mapValueToName.find( 0 );
+                return iter != _mapValueToName.end() ? iter->second : hashed_string( constant::reflection::kNone );
             }
 
-            vector<hashed_string> names;
-            (void)collectFlagNames( rawValue, names ); // 이름이 덮지 못한 비트는 텍스트에 적지 않는다
+            vector<hashed_string> listName;
+            (void)collectFlagNames( rawValue, listName ); // 이름이 덮지 못한 비트는 텍스트에 적지 않는다
             string result;
             result.reserve( kFlagTextReserve );
-            for ( const hashed_string& name : names )
+            for ( const hashed_string& name : listName )
             {
                 if ( result.empty() == false )
                     result += constant::reflection::kFlagSeparator;
@@ -201,8 +201,8 @@ namespace sw
         /** @brief 값의 표시 글입니다(언리얼 `UEnum::GetNameStringByValue`) — 열거자 `None` 도 "None" 이다. 모르는 값은 빈 글이다. 글은 이름 표의 영구 글이다. */
         string_view toString( int64 rawValue ) const
         {
-            const auto iter = _valueToName.find( rawValue );
-            return iter != _valueToName.end() ? iter->second.toString() : string_view{}; // 모르는 값을 "None"(0 으로 읽힌다)으로 적지 않는다
+            const auto iter = _mapValueToName.find( rawValue );
+            return iter != _mapValueToName.end() ? iter->second.toString() : string_view{}; // 모르는 값을 "None"(0 으로 읽힌다)으로 적지 않는다
         }
 
         /** @brief 비트플래그 값의 표시 글(`A | B`, 0 은 `None`)입니다. 텍스트 직렬화가 적는 글과 같다. */
@@ -218,22 +218,22 @@ namespace sw
          * @brief 비트플래그 값에서 켜진 열거자의 이름을 모으고, 이름이 덮지 못한 비트를 반환합니다.
          * @details 단일 비트 열거자의 이름만 쓴다 — 조합 열거자(`All = A | B`)는 `A | B` 로 풀어 적는다(magic_enum 플래그 글과 같은 규칙). 조합 이름을 겹쳐 적으면
          *          같은 값이 `A | B | All` 처럼 길어지고, 조합을 바꾸면 옛 글의 뜻이 바뀐다. 단일 비트 이름이 없는 비트만 그 비트를 덮는 조합 이름으로 적는다(값을 잃지 않는다).
-         *          `_valueToName` 만 쓰고 ValueAlias 는 겹쳐 적지 않는다. 텍스트(`getFlagsStringByValue`)와 바이너리(`ValueSerializer` 의 열거자 식별 인코딩)가
+         *          `_mapValueToName` 만 쓰고 ValueAlias 는 겹쳐 적지 않는다. 텍스트(`getFlagsStringByValue`)와 바이너리(`ValueSerializer` 의 열거자 식별 인코딩)가
          *          같은 이름을 적도록 이 규칙을 한 곳에 둔다. 읽기(`tryParseFlags`)는 `A | B` 의 토큰마다 이름을 받는다 — 조합 이름(`All`)도 받는다(손으로 쓴 데이터).
          */
-        int64 collectFlagNames( int64 value, vector<hashed_string>& outNames ) const
+        int64 collectFlagNames( int64 value, vector<hashed_string>& outListName ) const
         {
-            outNames.clear();
+            outListName.clear();
             int64 coveredBits{ 0 };
-            for ( const auto& [bitValue, name] : _valueToName )
+            for ( const auto& [bitValue, name] : _mapValueToName )
             {
                 if ( isSingleBit( bitValue ) && ( value & bitValue ) == bitValue )
                 {
-                    outNames.push_back( name );
+                    outListName.push_back( name );
                     coveredBits |= bitValue;
                 }
             }
-            for ( const auto& [bitValue, name] : _valueToName )
+            for ( const auto& [bitValue, name] : _mapValueToName )
             {
                 const int64 uncoveredBits = value & ~coveredBits;
                 if ( uncoveredBits == 0 )
@@ -242,7 +242,7 @@ namespace sw
                 const bool bCoversNewBits = ( value & bitValue ) == bitValue && ( bitValue & uncoveredBits ) != 0;
                 if ( bComposite && bCoversNewBits )
                 {
-                    outNames.push_back( name );
+                    outListName.push_back( name );
                     coveredBits |= bitValue;
                 }
             }
@@ -259,8 +259,8 @@ namespace sw
          */
         [[nodiscard]] bool tryGetValueByNameHash( uint32 nameHash, int64& outValue ) const
         {
-            const auto foundIt = _nameHashToValue.find( nameHash );
-            if ( foundIt == _nameHashToValue.end() )
+            const auto foundIt = _mapNameHashToValue.find( nameHash );
+            if ( foundIt == _mapNameHashToValue.end() )
                 return false;
             outValue = foundIt->second;
             return true;
@@ -271,10 +271,10 @@ namespace sw
         {
             if ( isValidValue( value ) == false )
                 return nullptr;
-            if ( _denseNames.empty() == false )
+            if ( _listDenseName.empty() == false )
             {
-                const bool bInRange = 0 <= value && value < static_cast<int64>( _denseNames.size() );
-                return bInRange ? _denseNames[static_cast<size_t>( value )].toString().data() : nullptr;
+                const bool bInRange = 0 <= value && value < static_cast<int64>( _listDenseName.size() );
+                return bInRange ? _listDenseName[static_cast<size_t>( value )].toString().data() : nullptr;
             }
             // 열거자 `None` 의 이름은 빈 이름이라 표시 글(`toString`)로 꺼낸다. 그 `data()` 는 널로 끝나는 영구 글이다.
             if ( _bIsBitFlag != SW_FALSE )
@@ -282,8 +282,8 @@ namespace sw
                 const hashed_string name = getFlagsNameByValue( value );
                 return ( name.empty() && value != 0 ) ? nullptr : name.toString().data();
             }
-            const auto iter = _valueToName.find( value );
-            return iter != _valueToName.end() ? iter->second.toString().data() : nullptr;
+            const auto iter = _mapValueToName.find( value );
+            return iter != _mapValueToName.end() ? iter->second.toString().data() : nullptr;
         }
 
         /**
@@ -292,7 +292,7 @@ namespace sw
          */
         [[nodiscard]] const utf8* findTextByValue( int64 value ) const noexcept
         {
-            for ( const EnumeratorInfo& enumerator : _enumerators )
+            for ( const EnumeratorInfo& enumerator : _listEnumerator )
             {
                 if ( enumerator._value == value )
                     return enumerator._text.empty() ? nullptr : enumerator._text.c_str();
@@ -303,7 +303,7 @@ namespace sw
         /** @brief 고정 글 @p text(철자 그대로)의 열거자 값을 @p outValue 에 씁니다. 그런 글이 없으면 false 이고 @p outValue 는 그대로입니다. 열거자 이름은 받지 않는다(`tryParse`). */
         [[nodiscard]] bool tryParseDeclaredText( string_view text, int64& outValue ) const noexcept
         {
-            for ( const EnumeratorInfo& enumerator : _enumerators )
+            for ( const EnumeratorInfo& enumerator : _listEnumerator )
             {
                 if ( enumerator._text.empty() == false && string_view( enumerator._text ) == text )
                 {
@@ -362,7 +362,7 @@ namespace sw
             {
                 if ( StringUtil::parseInt64( trimmed, parsed ) == false )
                     return false;
-                const bool bDeclared = _bIsBitFlag != SW_FALSE ? ( parsed & ~collectDeclaredBits() ) == 0 : ContainerUtil::contains( _valueToName, parsed );
+                const bool bDeclared = _bIsBitFlag != SW_FALSE ? ( parsed & ~collectDeclaredBits() ) == 0 : ContainerUtil::contains( _mapValueToName, parsed );
                 if ( bDeclared == false )
                     return false;
             }
@@ -379,7 +379,7 @@ namespace sw
         [[nodiscard]] string_view findCaseVariantName( string_view text ) const
         {
             const string_view trimmed = StringUtil::trim( text );
-            for ( const auto& [nameKey, enumValue] : _nameToValue )
+            for ( const auto& [nameKey, enumValue] : _mapNameToValue )
             {
                 // 끝 표식은 읽히지 않는 이름이라 제안하지 않는다(`count` 에 `Count` 를 권하면 또 거절된다).
                 if ( isEndMarker( enumValue ) == false && StringUtil::equals( trimmed, nameKey.toString(), TextCase::IgnoreCase ) )
@@ -393,7 +393,7 @@ namespace sw
         int64 collectDeclaredBits() const noexcept
         {
             int64 declaredBits = 0;
-            for ( const auto& [bitValue, name] : _valueToName )
+            for ( const auto& [bitValue, name] : _mapValueToName )
             {
                 declaredBits |= bitValue;
             }
@@ -412,10 +412,10 @@ namespace sw
          * @details 열거자 이름은 등록할 때 intern 됐으므로 찾기만 해도 같은 키가 나오고, 에셋의 모르는 글은 전역 이름 표에 들어가지 않는다.
          *          `hashed_string` 같음은 대소문자를 무시하므로 찾은 키의 철자를 한 번 더 견준다(대소문자 무시는 이름마다 별칭을 만든다).
          */
-        [[nodiscard]] static bool tryGetValueInMapByText( const unordered_map<hashed_string, int64>& nameToValue, string_view text, int64& outValue )
+        [[nodiscard]] static bool tryGetValueInMapByText( const unordered_map<hashed_string, int64>& mapNameToValue, string_view text, int64& outValue )
         {
-            const auto foundIt = nameToValue.find( hashed_string::findInterned( text ) );
-            if ( foundIt == nameToValue.end() || foundIt->first.toString() != text )
+            const auto foundIt = mapNameToValue.find( hashed_string::findInterned( text ) );
+            if ( foundIt == mapNameToValue.end() || foundIt->first.toString() != text )
                 return false;
             outValue = foundIt->second;
             return true;
@@ -427,9 +427,9 @@ namespace sw
          */
         [[nodiscard]] bool tryGetValueByText( string_view text, int64& outValue ) const
         {
-            if ( tryGetValueInMapByText( _nameToValue, text, outValue ) )
+            if ( tryGetValueInMapByText( _mapNameToValue, text, outValue ) )
                 return true;
-            return tryGetValueInMapByText( _redirectNameToValue, text, outValue );
+            return tryGetValueInMapByText( _mapRedirectNameToValue, text, outValue );
         }
 
         /** @brief `A | B` 를 읽습니다. 토큰마다 알려진 이름(철자 그대로)이어야 하며, 하나라도 모르면 false 입니다. 표식 값 검사는 부르는 쪽이 합니다. */

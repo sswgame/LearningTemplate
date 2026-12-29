@@ -18,10 +18,10 @@ namespace
     struct CommandMoveTestUtil
     {
         /** @brief 러너에 기술과 그 프레임 표를 겁니다. */
-        [[nodiscard]] static bool setMoves( sw::CommandMoveRunner& outRunner, const sw::vector<sw::CommandMoveDef>& moveList )
+        [[nodiscard]] static bool setMoves( sw::CommandMoveRunner& outRunner, const sw::vector<sw::CommandMoveDef>& listMove )
         {
             sw::MoveCatalog frames;
-            return frames.loadFromDetachedText( kCommandFrameXML, "CommandMoveRunnerTest" ) && outRunner.setMoves( moveList, frames );
+            return frames.loadFromDetachedText( kCommandFrameXML, "CommandMoveRunnerTest" ) && outRunner.setMoves( listMove, frames );
         }
 
         static sw::vector<sw::CommandMoveDef> makeMoves()
@@ -84,15 +84,15 @@ SW_TEST_CASE( CommandMoveRunnerTest, ButtonsOneStepApartCountAsTogether )
 /** @brief [CommandMoveRunnerTest] 무기 교체는 후딜 캔슬 목록에 든 평타의 후딜만 끊는다 */
 SW_TEST_CASE( CommandMoveRunnerTest, SwapCancelsOnlyListedRecovery )
 {
-    sw::vector<sw::CommandMoveDef> moveList = CommandMoveTestUtil::makeMoves();
+    sw::vector<sw::CommandMoveDef> listMove = CommandMoveTestUtil::makeMoves();
     sw::CommandMoveDef             swap;
     swap._id      = sw::hashed_string( "swap" );
     swap._command = "3";
     swap._effect  = sw::CommandMoveEffect::SwapWeapon;
-    moveList.push_back( swap );
+    listMove.push_back( swap );
 
     sw::CommandMoveRunner runner;
-    SW_REQUIRE_TRUE( CommandMoveTestUtil::setMoves( runner, moveList ) );
+    SW_REQUIRE_TRUE( CommandMoveTestUtil::setMoves( runner, listMove ) );
     (void)runner.step( CommandMoveTestUtil::makeFrame( 5, 1 ), 1 );
     (void)runner.step( CommandMoveTestUtil::makeFrame( 5 ), 1 );
     (void)runner.step( CommandMoveTestUtil::makeFrame( 5 ), 1 );
@@ -117,10 +117,10 @@ SW_TEST_CASE( CommandMoveRunnerTest, SwapCancelsOnlyListedRecovery )
 SW_TEST_CASE( CommandMoveRunnerTest, UnreadableCommandRejectsTheList )
 {
     SW_EXPECT_LOG( "CommandMove.BadCommand" );
-    sw::vector<sw::CommandMoveDef> moveList = CommandMoveTestUtil::makeMoves();
-    moveList[1]._command                    = "zz";
+    sw::vector<sw::CommandMoveDef> listMove = CommandMoveTestUtil::makeMoves();
+    listMove[1]._command                    = "zz";
     sw::CommandMoveRunner runner;
-    SW_EXPECT_FALSE( CommandMoveTestUtil::setMoves( runner, moveList ) );
+    SW_EXPECT_FALSE( CommandMoveTestUtil::setMoves( runner, listMove ) );
     SW_EXPECT_FALSE( runner.hasMoves() );
 }
 
@@ -128,10 +128,10 @@ SW_TEST_CASE( CommandMoveRunnerTest, UnreadableCommandRejectsTheList )
 SW_TEST_CASE( CommandMoveRunnerTest, MoveMissingFromTheTableRejectsTheList )
 {
     SW_EXPECT_LOG( "CommandMove.UnknownMove" );
-    sw::vector<sw::CommandMoveDef> moveList = CommandMoveTestUtil::makeMoves();
-    moveList[1]._id                         = sw::hashed_string( "nothing" );
+    sw::vector<sw::CommandMoveDef> listMove = CommandMoveTestUtil::makeMoves();
+    listMove[1]._id                         = sw::hashed_string( "nothing" );
     sw::CommandMoveRunner runner;
-    SW_EXPECT_FALSE( CommandMoveTestUtil::setMoves( runner, moveList ) );
+    SW_EXPECT_FALSE( CommandMoveTestUtil::setMoves( runner, listMove ) );
     SW_EXPECT_FALSE( runner.hasMoves() );
 }
 

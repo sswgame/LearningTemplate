@@ -41,19 +41,19 @@ namespace sw
 
         /**
          * @brief 굽기 열쇠입니다 — 같으면 다시 굽지 않는다. 층 값은 전송 정밀도로 맞춘 뒤 넣는다(`SkinLayerValue::quantize`).
-         * @param smearRevisions 층마다 쓰는 번짐 텍스처의 번호(번짐이 없는 층은 0)입니다. 하나라도 0 이 아니면 @p ownerKey 가 들어 다른 캐릭터와 나누지 않는다.
+         * @param listSmearRevision 층마다 쓰는 번짐 텍스처의 번호(번짐이 없는 층은 0)입니다. 하나라도 0 이 아니면 @p ownerKey 가 들어 다른 캐릭터와 나누지 않는다.
          */
-        static uint64 computeStackKey( vector_reference<const ResolvedSkinLayer> layers, vector_reference<const uint32> smearRevisions, string_view basePath, uint32 resolution, uint64 ownerKey );
+        static uint64 computeStackKey( vector_reference<const ResolvedSkinLayer> listLayer, vector_reference<const uint32> listSmearRevision, string_view basePath, uint32 resolution, uint64 ownerKey );
         /** @brief 열쇠의 결과 경로(`rendertarget/skinlayer/<열쇠>_<이름>`)입니다. */
         static string makeTargetPath( uint64 stackKey, string_view name );
 
         /**
          * @brief 층 목록을 굽고(열쇠가 바뀌었거나 결과가 디바이스 교체로 비었으면) 굽기가 끝난 결과를 @p instance 에 겁니다. 층이 없으면 덮어쓰기를 지우고 모두 놓습니다.
-         * @param smears 층마다의 번짐 상태(해석 순서 — 몸 동작 컴포넌트)입니다. 비면 번짐 없음.
+         * @param listSmear 층마다의 번짐 상태(해석 순서 — 몸 동작 컴포넌트)입니다. 비면 번짐 없음.
          * @param ownerKey 이 캐릭터의 키(오브젝트 번호)입니다. 번짐 텍스처 경로와 번짐 굽기의 열쇠를 가른다.
          * @param resolvedSerial `CharacterAppearanceState::getResolvedSerial` 입니다. 층 목록 · 번짐 번호 · 밑 경로 · 해상도가 지난 틱과 같으면 열쇠를 다시 해시하지 않는다.
          */
-        void apply( uint64 ownerKey, uint32 resolvedSerial, vector_reference<const ResolvedSkinLayer> layers, vector_reference<const SkinLayerSmearState> smears, uint32 resolution, MaterialInstance& instance );
+        void apply( uint64 ownerKey, uint32 resolvedSerial, vector_reference<const ResolvedSkinLayer> listLayer, vector_reference<const SkinLayerSmearState> listSmear, uint32 resolution, MaterialInstance& instance );
         /** @brief 덮어쓰기를 지우고 쥔 텍스처를 모두 놓습니다. */
         void release( MaterialInstance* pInstance );
         /** @brief 머티리얼에 건 결과의 열쇠입니다(0 이면 걸지 않았다 — 테스트 · 감시 값). */
@@ -76,7 +76,7 @@ namespace sw
             uint64                  _key{ 0 };
             string                  _albedoPath{};
             string                  _surfacePath{};
-            vector<TextureHandle>   _handles{}; ///< 결과 둘 · 작업 둘 · 밑 · 마스크들
+            vector<TextureHandle>   _listHandle{}; ///< 결과 둘 · 작업 둘 · 밑 · 마스크들
             TextureLayerBakeRequest _request{};
             uint64                  _bakedHandle{ 0 };  ///< 굽기를 맡긴 때의 결과 텍스처 정체 — 바뀌면(디바이스 교체) 다시 굽는다
             uint32                  _submitSerial{ 0 }; ///< 맡길 때의 굽기 번호(`TextureCache::wasLayerBakedAfter`)
@@ -91,8 +91,8 @@ namespace sw
         static bool isEveryInputReady( const BakeSet& set );
 
     private:
-        vector<SmearTexture> _smearTextures{};
-        vector<uint32>       _smearRevisions{}; ///< `apply` 의 층마다 번짐 번호 — 틱마다 다시 쓰는 칸(할당하지 않게)
+        vector<SmearTexture> _listSmearTexture{};
+        vector<uint32>       _listSmearRevision{}; ///< `apply` 의 층마다 번짐 번호 — 틱마다 다시 쓰는 칸(할당하지 않게)
         /** @brief 지난 틱에 연 열쇠와 그 입력입니다. 입력이 같으면 열쇠를 다시 계산하지 않는다. */
         struct KeyCache
         {
@@ -101,7 +101,7 @@ namespace sw
             uint32         _resolvedSerial{ 0 };
             uint32         _resolution{ 0 };
             string         _basePath{};
-            vector<uint32> _smearRevisions{};
+            vector<uint32> _listSmearRevision{};
             uint8          _bValid{ SW_FALSE };
         };
 

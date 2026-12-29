@@ -58,7 +58,7 @@ namespace sw
         PROPERTY( Tooltip = "Model of the ready crop; empty keeps the growing model tinted with the crop colour" )
         AssetRef<MeshAssetFormat> _readyModel;
         PROPERTY( Tooltip = "Growing models by stage: the first for stages 0 and 1, then one per stage, the last repeats; empty uses the default growing models" )
-        vector<AssetRef<MeshAssetFormat>> _growingModels{};
+        vector<AssetRef<MeshAssetFormat>> _listGrowingModel{};
     };
 
     /**
@@ -124,7 +124,7 @@ namespace sw
         bool syncCrop( GameObjectManager& manager, const FarmField& field, int32 x, int32 y, const FarmTile& tile, TileView& inoutView ) const;
         /** @brief 작물 모습입니다. 시든 것은 갈색이고, @p bCropColored 면 작물 색(제 모델이 없는 다 자란 작물), 아니면 정점 색 그대로(흰색)입니다. */
         const shared_ptr<MaterialInstance>& findCropVisual( const hashed_string& cropID, bool bWithered, bool bCropColored ) const;
-        /** @brief 다 자란 작물이 따로 모델을 가졌으면 그 경로, 아니면 nullptr 입니다(자라는 모델에 작물 색을 입힌다). 표는 `_cropModels` 이다. */
+        /** @brief 다 자란 작물이 따로 모델을 가졌으면 그 경로, 아니면 nullptr 입니다(자라는 모델에 작물 색을 입힌다). 표는 `_listCropModel` 이다. */
         const string* findReadyModel( const hashed_string& cropID ) const;
         /** @brief 자라는 중인 작물의 단계 @p stage 모델 경로입니다(작물 줄의 자라는 모델, 없으면 기본 자라는 모델). 칸을 세우기 전에 기본 목록이 비지 않았음을 확인했다. */
         const string& findGrowingModel( const hashed_string& cropID, int32 stage ) const;
@@ -158,10 +158,10 @@ namespace sw
         PROPERTY( Category = "Camera", DisplayName = "Camera Follow", Tooltip = "How far the camera focus moves from the field centre towards the farmer", Min = 0.0, Max = 1.0, Units = ratio )
         float32 _cameraFollow{ 0.4f };
         PROPERTY( Category = "Crop Models", DisplayName = "Crop Models", Tooltip = "Ready and growing models per crop id" )
-        vector<FarmCropModel> _cropModels{};
+        vector<FarmCropModel> _listCropModel{};
         PROPERTY( Category = "Crop Models", DisplayName = "Default Growing Models",
                   Tooltip = "Growing models of crops without their own (the first for stages 0 and 1, then one per stage); required" )
-        vector<AssetRef<MeshAssetFormat>> _defaultGrowingModels{};
+        vector<AssetRef<MeshAssetFormat>> _listDefaultGrowingModel{};
         /**
          * @brief Kenney Nature Kit 모델은 키트 1 칸이 밭 1 칸이지만, 비스듬히 내려다보는 직교 카메라에서는 작물이 작아 보여 기본 1.6 배로 키운다(작물 폭 0.35 → 0.56 m).
          * @details 키트 모델의 바닥은 원점보다 0.05 아래다(Model Floor). 흙 윗면(Soil Top)에 얹을 때 배율만큼 올린다.
@@ -174,17 +174,17 @@ namespace sw
         float32 _soilTop{ 0.08f };
 
         PROPERTY( Transient )
-        vector<GameObjectHandle> _tileObjects; ///< 세운 칸 오브젝트(흙 · 작물) — 걷을 목록
+        vector<GameObjectHandle> _listTileObject; ///< 세운 칸 오브젝트(흙 · 작물) — 걷을 목록
         PROPERTY( Transient )
-        vector<TileView> _tileViews; ///< 칸 번호(`GridTopology::toIndex`) 차례
+        vector<TileView> _listTileView; ///< 칸 번호(`GridTopology::toIndex`) 차례
         PROPERTY( Transient )
         MaterialTintCache _tintCache; ///< 흙과 작물 색(같은 색은 나눠 쓴다).
         PROPERTY( Transient )
-        vector<CropVisual> _cropVisualList;
+        vector<CropVisual> _listCropVisual;
         PROPERTY( Transient )
-        vector<MeshHandle> _cropMeshes; ///< 작물 모델 로드를 계속 쥔다(준비되면 메시를 참조한다 — 단계가 바뀔 때 뷰가 다시 읽지 않게 한다).
+        vector<MeshHandle> _listCropMesh; ///< 작물 모델 로드를 계속 쥔다(준비되면 메시를 참조한다 — 단계가 바뀔 때 뷰가 다시 읽지 않게 한다).
         PROPERTY( Transient )
-        shared_ptr<MaterialInstance> _soilLooks[static_cast<size_t>( FarmSoilState::Count )];
+        shared_ptr<MaterialInstance> _arrSoilLook[static_cast<size_t>( FarmSoilState::Count )];
         PROPERTY( Transient )
         shared_ptr<MaterialInstance> _plainCropLook;
         PROPERTY( Transient )
@@ -198,12 +198,12 @@ namespace sw
 
     FarmFieldViewComponent::FarmFieldViewComponent( GameObject& owner )
         : GameModeViewComponent( owner, GameModeViewBinding::of<&FarmFieldViewComponent::updateView>() )
-        , _tileObjects{}
-        , _tileViews{}
+        , _listTileObject{}
+        , _listTileView{}
         , _tintCache{}
-        , _cropVisualList{}
-        , _cropMeshes{}
-        , _soilLooks{}
+        , _listCropVisual{}
+        , _listCropMesh{}
+        , _arrSoilLook{}
         , _plainCropLook{}
         , _witheredCropLook{}
         , _bSpawned{ SW_FALSE }
@@ -216,9 +216,9 @@ namespace sw
 
     void FarmFieldViewComponent::destroyViews( GameObjectManager& manager )
     {
-        manager.destroyGameObjects( _tileObjects );
-        _tileObjects.clear();
-        _tileViews.clear();
+        manager.destroyGameObjects( _listTileObject );
+        _listTileObject.clear();
+        _listTileView.clear();
         _bSpawned = SW_FALSE;
     }
 
@@ -226,7 +226,7 @@ namespace sw
     {
         if ( bWithered )
             return _witheredCropLook;
-        const CropVisual* pLook = bCropColored ? VectorUtil::findIf( _cropVisualList, [&cropID]( const CropVisual& look )
+        const CropVisual* pLook = bCropColored ? VectorUtil::findIf( _listCropVisual, [&cropID]( const CropVisual& look )
         { return look._cropID == cropID; } )
                                                : nullptr;
         return pLook != nullptr ? pLook->_instance : _plainCropLook;
@@ -234,18 +234,18 @@ namespace sw
 
     const string* FarmFieldViewComponent::findReadyModel( const hashed_string& cropID ) const
     {
-        const FarmCropModel* pModel = VectorUtil::findIf( _cropModels, [&cropID]( const FarmCropModel& model )
+        const FarmCropModel* pModel = VectorUtil::findIf( _listCropModel, [&cropID]( const FarmCropModel& model )
         { return model._cropID.key() == cropID; } );
         return pModel != nullptr && pModel->_readyModel.empty() == false ? &pModel->_readyModel.path() : nullptr;
     }
 
     const string& FarmFieldViewComponent::findGrowingModel( const hashed_string& cropID, int32 stage ) const
     {
-        const vector<AssetRef<MeshAssetFormat>>* pList = &_defaultGrowingModels;
-        for ( const FarmCropModel& model : _cropModels )
+        const vector<AssetRef<MeshAssetFormat>>* pList = &_listDefaultGrowingModel;
+        for ( const FarmCropModel& model : _listCropModel )
         {
-            if ( model._cropID.key() == cropID && model._growingModels.empty() == false )
-                pList = &model._growingModels;
+            if ( model._cropID.key() == cropID && model._listGrowingModel.empty() == false )
+                pList = &model._listGrowingModel;
         }
         // 첫 모델이 0 · 1 단계, 그다음부터 한 단계에 하나, 모자라면 마지막을 쓴다.
         const int32 index = MathUtil::clamp( stage - 1, 0, static_cast<int32>( pList->size() ) - 1 );
@@ -278,23 +278,23 @@ namespace sw
         RunHUDViewModel&                hud    = ensureHUDViewModel<RunHUDViewModel>();
         const GameStateComponent* const pState = GameStateComponent::findOnOwner( director );
         // 글은 현지화 키 · 메시지로 넣고 글 위젯이 그릴 때 푼다. 도구 이름은 열거자의 보일 글이다.
-        vector<string> statuses;
+        vector<string> listStatus;
         if ( pState != nullptr )
-            statuses.push_back( SW_LOCALIZED_MESSAGE( "Farming", "Clock" ).addInteger( "day", pState->getClock().getDay() + 1 ).addInteger( "hour", pState->getClock().getWholeHour() ).str() );
-        statuses.push_back( SW_LOCALIZED_MESSAGE( "Farming", "Stamina" ).addInteger( "stamina", director.getStamina() ).addKey( "tool", LocalizedText::makeEnumKey( director.getTool() ) ).str() );
+            listStatus.push_back( SW_LOCALIZED_MESSAGE( "Farming", "Clock" ).addInteger( "day", pState->getClock().getDay() + 1 ).addInteger( "hour", pState->getClock().getWholeHour() ).str() );
+        listStatus.push_back( SW_LOCALIZED_MESSAGE( "Farming", "Stamina" ).addInteger( "stamina", director.getStamina() ).addKey( "tool", LocalizedText::makeEnumKey( director.getTool() ) ).str() );
 
-        vector<string>                         choices;
+        vector<string>                         listChoice;
         string                                 dialogue;
         const GameObject* const                pPlayer = director.findPlayerState();
         const LifeCareerComponent* const       pCareer = pPlayer != nullptr ? pPlayer->getComponent<LifeCareerComponent>() : nullptr;
         const FarmLifeGameModeComponent* const pLife   = director.getOwner().getComponent<FarmLifeGameModeComponent>();
         if ( pCareer != nullptr )
-            choices.push_back( pCareer->makeSummary() );
+            listChoice.push_back( pCareer->makeSummary() );
         if ( pLife != nullptr )
         {
             const hashed_string held = pLife->getHeldItem();
             if ( held.empty() == false )
-                choices.push_back( SW_LOCALIZED_MESSAGE( "Farming", "Held" ).addText( "item", held.c_str() ).addInteger( "count", pLife->findItemCount( held ) ).str() );
+                listChoice.push_back( SW_LOCALIZED_MESSAGE( "Farming", "Held" ).addText( "item", held.c_str() ).addInteger( "count", pLife->findItemCount( held ) ).str() );
             // 입질은 1.5 초라 화면에 뜨지 않으면 챌 수 없다
             if ( pLife->getFishPhase() == TimedReactionPhase::Open )
                 dialogue = SW_LOCKEYREF( "Farming", "Bite" );
@@ -303,7 +303,7 @@ namespace sw
             else if ( pLife->getMineFloor() > 0 )
                 dialogue = SW_LOCALIZED_MESSAGE( "Farming", "MineFloor" ).addInteger( "floor", pLife->getMineFloor() ).str();
         }
-        hud.setLines( LocalizedMessage::join( "  ", statuses ), LocalizedMessage::join( "  ", choices ), dialogue );
+        hud.setLines( LocalizedMessage::join( "  ", listStatus ), LocalizedMessage::join( "  ", listChoice ), dialogue );
     }
 
     bool FarmFieldViewComponent::syncTiles( GameObjectManager& manager, const FarmGameModeComponent& director )
@@ -316,11 +316,11 @@ namespace sw
             {
                 const size_t    tileIndex = static_cast<size_t>( field.getTopology().toIndex( x, y ) );
                 const FarmTile* pTile     = field.findTile( x, y );
-                if ( pTile == nullptr || _tileViews.size() <= tileIndex )
+                if ( pTile == nullptr || _listTileView.size() <= tileIndex )
                     continue; // 칸을 세운 뒤 밭이 커졌다 — 세운 칸만 맞춘다
-                TileView&                           view      = _tileViews[tileIndex];
+                TileView&                           view      = _listTileView[tileIndex];
                 MeshComponent* const                pSoilMesh = findMesh( manager, view._soil );
-                const shared_ptr<MaterialInstance>& soilLook  = _soilLooks[static_cast<size_t>( pTile->getSoilState() )];
+                const shared_ptr<MaterialInstance>& soilLook  = _arrSoilLook[static_cast<size_t>( pTile->getSoilState() )];
                 if ( pSoilMesh != nullptr && soilLook != nullptr )
                     pSoilMesh->setMaterialInstance( soilLook ); // 같은 모습이면 메시가 거른다
                 else
@@ -368,12 +368,12 @@ namespace sw
     bool FarmFieldViewComponent::validateModels( const FarmGameModeComponent& director ) const
     {
         // 작물 모델 표는 씬 데이터다. 기본 자라는 모델이 없으면 칸 뷰가 고를 모델이 없다 — 세우지 않는다.
-        if ( _defaultGrowingModels.empty() )
+        if ( _listDefaultGrowingModel.empty() )
         {
             SW_LOG_ERROR_ID( "FarmFieldView.DefaultGrowingModelsMissing", "[Farm] the field view's Default Growing Models is empty - the field is not shown" );
             return false;
         }
-        for ( const FarmCropModel& model : _cropModels )
+        for ( const FarmCropModel& model : _listCropModel )
         {
             if ( director.getCropCatalog().findCrop( model._cropID.key() ) == nullptr )
             {
@@ -389,7 +389,7 @@ namespace sw
     {
         // 타일마다 흙과 작물을 하나씩 둔다. 모습은 `syncTiles` 가 칸마다 맞춘다.
         const FarmField& field = director.getField();
-        _tileViews.assign( static_cast<size_t>( field.getTopology().getCellCount() ), TileView{} );
+        _listTileView.assign( static_cast<size_t>( field.getTopology().getCellCount() ), TileView{} );
         for ( int32 y = 0; y < field.getHeight(); ++y )
         {
             for ( int32 x = 0; x < field.getWidth(); ++x )
@@ -402,14 +402,14 @@ namespace sw
                     continue;
                 MeshComponent* pSoilMesh           = pSoil->getComponent<MeshComponent>();
                 MeshComponent* pCropMesh           = pCrop->getComponent<MeshComponent>();
-                const bool     bShouldPrepareLooks = _soilLooks[0] == nullptr && pSoilMesh != nullptr && pCropMesh != nullptr;
+                const bool     bShouldPrepareLooks = _arrSoilLook[0] == nullptr && pSoilMesh != nullptr && pCropMesh != nullptr;
                 if ( bShouldPrepareLooks )
                     prepareLooks( director, pSoilMesh->getMaterial(), pCropMesh->getMaterial() );
                 if ( pSoilMesh != nullptr )
                     pSoilMesh->setLocalPosition( center + float3{ 0.0f, pSoilMesh->getLocalScale()._y * 0.5f, 0.0f } );
                 if ( pCropMesh != nullptr )
                     pCropMesh->setLocalPosition( center );
-                TileView& view = _tileViews[static_cast<size_t>( tileIndex )];
+                TileView& view = _listTileView[static_cast<size_t>( tileIndex )];
                 view._soil     = pSoil->getHandle();
                 view._crop     = pCrop->getHandle();
             }
@@ -422,7 +422,7 @@ namespace sw
             return nullptr;
         GameObject* const pObject = PrefabCache::spawnInScene( manager, prefab.path(), SpawnLifetime::Derived, pName );
         if ( pObject != nullptr )
-            _tileObjects.push_back( pObject->getHandle() );
+            _listTileObject.push_back( pObject->getHandle() );
         return pObject;
     }
 
@@ -435,39 +435,39 @@ namespace sw
         } );
         for ( size_t soilState = 0; soilState < kSoilColorMember.size(); ++soilState )
         {
-            _soilLooks[soilState] = _tintCache.getOrCreateInstance( pSoilMaterial, this->*kSoilColorMember.data()[soilState] );
+            _arrSoilLook[soilState] = _tintCache.getOrCreateInstance( pSoilMaterial, this->*kSoilColorMember.data()[soilState] );
         }
         _plainCropLook    = _tintCache.getOrCreateInstance( pCropMaterial, SRGBColor{} );
         _witheredCropLook = _tintCache.getOrCreateInstance( pCropMaterial, _witheredCropColor );
-        _cropVisualList.clear();
+        _listCropVisual.clear();
         for ( const CropDef& crop : director.getCropCatalog().getCrops() )
         {
             CropVisual look;
             look._cropID   = crop._id;
             look._instance = _tintCache.getOrCreateInstance( pCropMaterial, crop._color );
-            _cropVisualList.push_back( look );
+            _listCropVisual.push_back( look );
         }
-        _cropMeshes.clear();
+        _listCropMesh.clear();
         // 작물 모델 표(씬 데이터)의 모델을 모두 미리 잡는다.
-        vector<string> modelPaths;
-        for ( const AssetRef<MeshAssetFormat>& growing : _defaultGrowingModels )
+        vector<string> listModelPath;
+        for ( const AssetRef<MeshAssetFormat>& growing : _listDefaultGrowingModel )
         {
-            modelPaths.push_back( growing.path() );
+            listModelPath.push_back( growing.path() );
         }
-        for ( const FarmCropModel& model : _cropModels )
+        for ( const FarmCropModel& model : _listCropModel )
         {
             if ( model._readyModel.empty() == false )
-                modelPaths.push_back( model._readyModel.path() );
-            for ( const AssetRef<MeshAssetFormat>& growing : model._growingModels )
+                listModelPath.push_back( model._readyModel.path() );
+            for ( const AssetRef<MeshAssetFormat>& growing : model._listGrowingModel )
             {
-                modelPaths.push_back( growing.path() );
+                listModelPath.push_back( growing.path() );
             }
         }
         // 게임 스레드가 디스크를 기다리지 않게 워커가 읽는다 — 미리 쥐는 것이 목적이라 지금 쓰지 않는다(뷰의 `MeshComponent` 가 같은 로드를 받는다).
         // 읽지 못한 모델은 캐시가 경로마다 한 번 경고한다.
-        for ( const string& path : modelPaths )
+        for ( const string& path : listModelPath )
         {
-            _cropMeshes.push_back( MeshCache::request( path, MeshCPUAccess::ReleaseAfterUpload ) );
+            _listCropMesh.push_back( MeshCache::request( path, MeshCPUAccess::ReleaseAfterUpload ) );
         }
     }
 

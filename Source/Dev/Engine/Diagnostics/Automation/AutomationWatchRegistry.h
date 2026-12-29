@@ -155,7 +155,7 @@ namespace sw
     {
     public:
         /** @brief 이름이 `<group>.` 으로 시작하는 씬 감시 값(대상이 필요 없고 바깥 일을 따르지 않는 것)을 등록 순서로 모읍니다. 디버그 HUD 범주가 보인다. */
-        SW_DEV_ENGINE_API static void collectSceneWatches( string_view group, vector<const AutomationWatchRegistration*>& outWatches );
+        SW_DEV_ENGINE_API static void collectSceneWatches( string_view group, vector<const AutomationWatchRegistration*>& outListWatch );
         /** @brief 감시 값 하나를 읽습니다. 씬 감시 값은 `_pManager` 만 쓰고 수를 냅니다. 값이 없으면 false 입니다. */
         [[nodiscard]] SW_DEV_ENGINE_API static bool read( const AutomationWatchRegistration& registration, const AutomationWatchQuery& query, AutomationWatchValue& outValue );
         /** @brief 단계의 `watch` 칸이 가리키는 등록입니다. 칸이 없거나 그 이름의 등록이 없으면 nullptr 입니다. */

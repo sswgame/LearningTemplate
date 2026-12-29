@@ -37,10 +37,10 @@ namespace sw::editor
     {
         struct EditorCommandSubsystemInternal
         {
-            /** @brief 코드가 경로로 그리는 메뉴(`commandmenu::kHostedMenuPaths`)면 true 입니다. */
+            /** @brief 코드가 경로로 그리는 메뉴(`commandmenu::kArrHostedMenuPath`)면 true 입니다. */
             static bool isHostedMenuPath( const string& menuPath )
             {
-                for ( const utf8* pHostedPath : commandmenu::kHostedMenuPaths )
+                for ( const utf8* pHostedPath : commandmenu::kArrHostedMenuPath )
                 {
                     if ( menuPath == pHostedPath )
                         return true;
@@ -51,12 +51,12 @@ namespace sw::editor
             /** @brief 메뉴에 놓인 커맨드의 정렬 기준 — (메뉴 순서, 등록 순서). */
             struct MenuOrderLess
             {
-                const vector<EditorCommandDesc>* _pCommands;
+                const vector<EditorCommandDesc>* _pListCommand;
 
                 bool operator()( uint32 lhsIndex, uint32 rhsIndex ) const
                 {
-                    const int32 lhsOrder = ( *_pCommands )[lhsIndex]._menuOrder;
-                    const int32 rhsOrder = ( *_pCommands )[rhsIndex]._menuOrder;
+                    const int32 lhsOrder = ( *_pListCommand )[lhsIndex]._menuOrder;
+                    const int32 rhsOrder = ( *_pListCommand )[rhsIndex]._menuOrder;
                     if ( lhsOrder != rhsOrder )
                         return lhsOrder < rhsOrder;
                     return lhsIndex < rhsIndex;
@@ -69,22 +69,22 @@ namespace sw::editor
                 return ( previousOrder / commandmenu::kGroupSpan ) != ( order / commandmenu::kGroupSpan );
             }
 
-            static DevCommandResult runEditorCommand( const vector<string>& arguments )
+            static DevCommandResult runEditorCommand( const vector<string>& listArgument )
             {
                 EditorCommandSubsystem* const pCommands = editor::findSubsystem<EditorCommandSubsystem>();
                 if ( pCommands == nullptr )
                     return DevCommandFailure::invalidArguments();
                 EditorCommandTarget target = EditorCommandTarget::none();
-                if ( arguments.size() > 1 )
+                if ( listArgument.size() > 1 )
                 {
-                    const expected<string, DevCommandFailure> assetID = DevCommandRegistrySubsystem::readAssetArgument( arguments[1] );
+                    const expected<string, DevCommandFailure> assetID = DevCommandRegistrySubsystem::readAssetArgument( listArgument[1] );
                     if ( assetID.has_value() == false )
                         return DevCommandFailure::make( assetID.error() );
                     target = EditorCommandSubsystem::makeAssetTarget( *assetID );
                 }
-                if ( pCommands->execute( arguments[0], target ) == false )
-                    return DevCommandFailure::makeFormat( "no enabled editor command '%#'", arguments[0] );
-                return DevCommandReply::okFormat( "ran %#", arguments[0] );
+                if ( pCommands->execute( listArgument[0], target ) == false )
+                    return DevCommandFailure::makeFormat( "no enabled editor command '%#'", listArgument[0] );
+                return DevCommandReply::okFormat( "ran %#", listArgument[0] );
             }
 
             /** @brief 게임 단계 — UI 가 넘긴 씬 편집 명령을 실행합니다(거래 · 되돌리기 기록은 게임 스레드가 연다). */
@@ -94,24 +94,24 @@ namespace sw::editor
 
     void EditorCommandSubsystem::clear()
     {
-        _commands.clear();
-        _commandIndexMap.clear();
-        _menus.clear();
-        _menuIndexMap.clear();
+        _listCommand.clear();
+        _mapCommandIndex.clear();
+        _listMenu.clear();
+        _mapMenuIndex.clear();
         ++_commandRevision;
     }
 
-    void EditorCommandSubsystem::registerCommands( vector<EditorCommandDesc> descs )
+    void EditorCommandSubsystem::registerCommands( vector<EditorCommandDesc> listDesc )
     {
-        for ( EditorCommandDesc& desc : descs )
+        for ( EditorCommandDesc& desc : listDesc )
         {
             if ( desc._id.empty() )
             {
                 SW_LOG_WARNING_ID( "Editor.EditorCommandRegistryNotRegisteringCommand", "EditorCommandSubsystem: not registering a command with an empty id (label=%#)", desc._label.c_str() );
                 continue;
             }
-            _commandIndexMap.emplace( desc._id, static_cast<uint32>( _commands.size() ) ); // 같은 id 가 또 오면 앞 것이 남는다(`validate` 가 겹침을 알린다)
-            _commands.push_back( std::move( desc ) );
+            _mapCommandIndex.emplace( desc._id, static_cast<uint32>( _listCommand.size() ) ); // 같은 id 가 또 오면 앞 것이 남는다(`validate` 가 겹침을 알린다)
+            _listCommand.push_back( std::move( desc ) );
         }
         ++_commandRevision;
         rebuildMenus();
@@ -119,33 +119,33 @@ namespace sw::editor
 
     const EditorMenu* EditorCommandSubsystem::findMenu( string_view menuPath ) const
     {
-        const auto itMenu = ContainerUtil::find( _menuIndexMap, menuPath );
-        return itMenu != _menuIndexMap.end() ? &_menus[itMenu->second] : nullptr;
+        const auto itMenu = ContainerUtil::find( _mapMenuIndex, menuPath );
+        return itMenu != _mapMenuIndex.end() ? &_listMenu[itMenu->second] : nullptr;
     }
 
     void EditorCommandSubsystem::rebuildMenus()
     {
-        _menus.clear();
-        _menuIndexMap.clear();
+        _listMenu.clear();
+        _mapMenuIndex.clear();
 
-        vector<uint32> placedIndices;
-        for ( uint32 index = 0; index < static_cast<uint32>( _commands.size() ); ++index )
+        vector<uint32> listPlacedIndex;
+        for ( uint32 index = 0; index < static_cast<uint32>( _listCommand.size() ); ++index )
         {
-            if ( _commands[index]._menuPath.empty() == false )
-                placedIndices.push_back( index );
+            if ( _listCommand[index]._menuPath.empty() == false )
+                listPlacedIndex.push_back( index );
         }
-        VectorUtil::sort<SortStability::Stable>( placedIndices, EditorCommandSubsystemInternal::MenuOrderLess{ &_commands } );
+        VectorUtil::sort<SortStability::Stable>( listPlacedIndex, EditorCommandSubsystemInternal::MenuOrderLess{ &_listCommand } );
 
         // 순서대로 훑으므로 메뉴는 자기 가장 작은 순서의 항목을 만날 때 생긴다 — 메뉴끼리의 순서가 저절로 맞는다.
-        for ( const uint32 commandIndex : placedIndices )
+        for ( const uint32 commandIndex : listPlacedIndex )
         {
-            const EditorCommandDesc& desc   = _commands[commandIndex];
-            const auto               itMenu = _menuIndexMap.find( desc._menuPath ); // 명령마다 메뉴 목록을 훑으면 명령 수 × 메뉴 수다
-            EditorMenu*              pMenu  = itMenu != _menuIndexMap.end() ? &_menus[itMenu->second] : nullptr;
+            const EditorCommandDesc& desc   = _listCommand[commandIndex];
+            const auto               itMenu = _mapMenuIndex.find( desc._menuPath ); // 명령마다 메뉴 목록을 훑으면 명령 수 × 메뉴 수다
+            EditorMenu*              pMenu  = itMenu != _mapMenuIndex.end() ? &_listMenu[itMenu->second] : nullptr;
             if ( pMenu == nullptr )
             {
-                _menuIndexMap.emplace( desc._menuPath, static_cast<uint32>( _menus.size() ) );
-                EditorMenu& menu        = _menus.emplace_back();
+                _mapMenuIndex.emplace( desc._menuPath, static_cast<uint32>( _listMenu.size() ) );
+                EditorMenu& menu        = _listMenu.emplace_back();
                 menu._path              = desc._menuPath;
                 const size_t slashIndex = desc._menuPath.rfind( '/' );
                 if ( slashIndex == string::npos )
@@ -161,29 +161,29 @@ namespace sw::editor
             }
 
             const bool bSeparatorBefore =
-                pMenu->_items.empty() == false &&
-                EditorCommandSubsystemInternal::isGroupBoundary( _commands[pMenu->_items.back()._commandIndex]._menuOrder, desc._menuOrder );
-            pMenu->_items.push_back( EditorMenuItem{ commandIndex, bSeparatorBefore } );
+                pMenu->_listItem.empty() == false &&
+                EditorCommandSubsystemInternal::isGroupBoundary( _listCommand[pMenu->_listItem.back()._commandIndex]._menuOrder, desc._menuOrder );
+            pMenu->_listItem.push_back( EditorMenuItem{ commandIndex, bSeparatorBefore } );
         }
     }
 
     void EditorCommandSubsystem::applyMenuLabels( const EditorCommandInfoSet& texts )
     {
-        for ( EditorMenu& menu : _menus )
+        for ( EditorMenu& menu : _listMenu )
         {
             const bool bOnMenuBar = menu._parentPath == commandmenu::kMainMenuBar;
             if ( texts.tryGetMenuLabel( menu._path, menu._label ) )
                 continue;
             menu._label = menu._name;
             if ( bOnMenuBar )
-                SW_LOG_ERROR_ID( "EditorCommand.MenuNoName", "Menu '%#' has no name row (_menus) in any *.commands.xml - the path segment is shown", menu._path.c_str() );
+                SW_LOG_ERROR_ID( "EditorCommand.MenuNoName", "Menu '%#' has no name row (_listMenu) in any *.commands.xml - the path segment is shown", menu._path.c_str() );
         }
     }
 
     const EditorCommandDesc* EditorCommandSubsystem::find( string_view commandID ) const
     {
-        const auto itCommand = ContainerUtil::find( _commandIndexMap, commandID );
-        return itCommand != _commandIndexMap.end() ? &_commands[itCommand->second] : nullptr;
+        const auto itCommand = ContainerUtil::find( _mapCommandIndex, commandID );
+        return itCommand != _mapCommandIndex.end() ? &_listCommand[itCommand->second] : nullptr;
     }
 
     bool EditorCommandSubsystem::isEnabled( const EditorCommandDesc& desc, const EditorCommandTarget& target )
@@ -205,18 +205,18 @@ namespace sw::editor
     {
         SW_EDITOR_PROFILE_SCOPE( "GT.Editor.commandEnabledState" );                     // 확장 모듈의 판정 함수가 무거워도 여기서 보인다
         const bool bSceneEditsAllowed = EditorPlaySessionSubsystem::allowsSceneEdits(); // 판정 함수는 세션을 바꾸지 않는다 — 묶음 안에서 답이 같다
-        _enabledSnapshotBytes.resize( _commands.size() );
+        _listEnabledSnapshot.resize( _listCommand.size() );
         const bool bTimed = gv_editorCommandTimes > 0 && _timedPublishCount < static_cast<uint32>( gv_editorCommandTimes );
         if ( bTimed )
-            _enabledNanosList.resize( _commands.size() );
+            _listEnabledNanos.resize( _listCommand.size() );
         Stopwatch stopwatch; // 명령마다의 시계 읽기는 `-gv_editorCommandTimes` 를 켠 동안만
-        for ( size_t index = 0; index < _commands.size(); ++index )
+        for ( size_t index = 0; index < _listCommand.size(); ++index )
         {
             if ( bTimed )
                 stopwatch.restart();
-            _enabledSnapshotBytes[index] = isEnabledWithSceneEdits( _commands[index], EditorCommandTarget::none(), bSceneEditsAllowed ) ? uint8{ 1 } : uint8{ 0 };
+            _listEnabledSnapshot[index] = isEnabledWithSceneEdits( _listCommand[index], EditorCommandTarget::none(), bSceneEditsAllowed ) ? uint8{ 1 } : uint8{ 0 };
             if ( bTimed )
-                _enabledNanosList[index] += static_cast<uint64>( stopwatch.getElapsed().toNanoseconds() );
+                _listEnabledNanos[index] += static_cast<uint64>( stopwatch.getElapsed().toNanoseconds() );
         }
         _snapshotRevision = _commandRevision;
         if ( bTimed && ++_timedPublishCount == static_cast<uint32>( gv_editorCommandTimes ) )
@@ -225,25 +225,25 @@ namespace sw::editor
 
     void EditorCommandSubsystem::reportEnabledTimes() const
     {
-        vector<uint32> indices;
-        for ( uint32 index = 0; index < static_cast<uint32>( _enabledNanosList.size() ); ++index )
+        vector<uint32> listIndex;
+        for ( uint32 index = 0; index < static_cast<uint32>( _listEnabledNanos.size() ); ++index )
         {
-            if ( _commands[index]._enabledPredicate.isBound() )
-                indices.push_back( index );
+            if ( _listCommand[index]._enabledPredicate.isBound() )
+                listIndex.push_back( index );
         }
-        VectorUtil::sort( indices, [this]( uint32 lhsIndex, uint32 rhsIndex )
-        { return _enabledNanosList[lhsIndex] > _enabledNanosList[rhsIndex]; } );
-        for ( const uint32 index : indices )
+        VectorUtil::sort( listIndex, [this]( uint32 lhsIndex, uint32 rhsIndex )
+        { return _listEnabledNanos[lhsIndex] > _listEnabledNanos[rhsIndex]; } );
+        for ( const uint32 index : listIndex )
         {
-            SW_LOG_INFO_ID( "EditorCommandSubsystem.EditorCommandTime", "EditorCommandTime|%#|avg %# ns", _commands[index]._id.c_str(), _enabledNanosList[index] / _timedPublishCount );
+            SW_LOG_INFO_ID( "EditorCommandSubsystem.EditorCommandTime", "EditorCommandTime|%#|avg %# ns", _listCommand[index]._id.c_str(), _listEnabledNanos[index] / _timedPublishCount );
         }
     }
 
     bool EditorCommandSubsystem::isEnabledInSnapshot( uint32 commandIndex ) const
     {
-        if ( _snapshotRevision != _commandRevision || commandIndex >= _enabledSnapshotBytes.size() )
+        if ( _snapshotRevision != _commandRevision || commandIndex >= _listEnabledSnapshot.size() )
             return false;
-        return _enabledSnapshotBytes[commandIndex] != 0;
+        return _listEnabledSnapshot[commandIndex] != 0;
     }
 
     bool EditorCommandSubsystem::execute( string_view commandID, const EditorCommandTarget& target ) const
@@ -262,7 +262,7 @@ namespace sw::editor
         if ( assetID.empty() == false )
         {
             target._hoveredID = EditorDragPayload::registerAssetID( assetID );
-            target._selectedIDs.push_back( target._hoveredID );
+            target._listSelectedID.push_back( target._hoveredID );
         }
         return target;
     }
@@ -330,8 +330,8 @@ namespace sw::editor
 
     void EditorCommandSubsystem::runRequestedSceneCommands()
     {
-        (void)_requestedQueue.takeAll( _runningList );
-        for ( const RequestedCommand& requested : _runningList )
+        (void)_requestedQueue.takeAll( _listRunning );
+        for ( const RequestedCommand& requested : _listRunning )
         {
             if ( requested._moveHistory.isBound() )
             {
@@ -346,38 +346,38 @@ namespace sw::editor
             }
             (void)execute( requested._commandID, requested._target ); // 그 사이 꺼졌으면 아무 일도 없다(메뉴의 회색과 같은 조건)
         }
-        _runningList.clear();
+        _listRunning.clear();
     }
 
-    void EditorCommandSubsystem::collectContextMenuItems( EditorCommandTargetType type, vector<EditorMenuItem>& outItems ) const
+    void EditorCommandSubsystem::collectContextMenuItems( EditorCommandTargetType type, vector<EditorMenuItem>& outListItem ) const
     {
-        outItems.clear();
+        outListItem.clear();
         if ( type == EditorCommandTargetType::None )
             return;
-        vector<uint32> indices;
-        for ( uint32 index = 0; index < static_cast<uint32>( _commands.size() ); ++index )
+        vector<uint32> listIndex;
+        for ( uint32 index = 0; index < static_cast<uint32>( _listCommand.size() ); ++index )
         {
-            if ( _commands[index]._contextMenu == type )
-                indices.push_back( index );
+            if ( _listCommand[index]._contextMenu == type )
+                listIndex.push_back( index );
         }
-        VectorUtil::sort<SortStability::Stable>( indices, [this]( uint32 lhsIndex, uint32 rhsIndex )
-        { return _commands[lhsIndex]._contextMenuOrder < _commands[rhsIndex]._contextMenuOrder; } );
-        for ( const uint32 commandIndex : indices )
+        VectorUtil::sort<SortStability::Stable>( listIndex, [this]( uint32 lhsIndex, uint32 rhsIndex )
+        { return _listCommand[lhsIndex]._contextMenuOrder < _listCommand[rhsIndex]._contextMenuOrder; } );
+        for ( const uint32 commandIndex : listIndex )
         {
-            const bool bSeparatorBefore = outItems.empty() == false &&
-                                          EditorCommandSubsystemInternal::isGroupBoundary( _commands[outItems.back()._commandIndex]._contextMenuOrder,
-                                                                                           _commands[commandIndex]._contextMenuOrder );
-            outItems.push_back( EditorMenuItem{ commandIndex, bSeparatorBefore } );
+            const bool bSeparatorBefore = outListItem.empty() == false &&
+                                          EditorCommandSubsystemInternal::isGroupBoundary( _listCommand[outListItem.back()._commandIndex]._contextMenuOrder,
+                                                                                           _listCommand[commandIndex]._contextMenuOrder );
+            outListItem.push_back( EditorMenuItem{ commandIndex, bSeparatorBefore } );
         }
     }
 
     void EditorCommandSubsystem::gatherContextMenu( const EditorCommandTarget& target, EditorContextMenuState& outState ) const
     {
-        collectContextMenuItems( target._type, outState._items );
-        outState._enabledList.resize( outState._items.size() );
-        for ( size_t index = 0; index < outState._items.size(); ++index )
+        collectContextMenuItems( target._type, outState._listItem );
+        outState._listEnabled.resize( outState._listItem.size() );
+        for ( size_t index = 0; index < outState._listItem.size(); ++index )
         {
-            outState._enabledList[index] = isEnabled( _commands[outState._items[index]._commandIndex], target ) ? uint8{ 1 } : uint8{ 0 };
+            outState._listEnabled[index] = isEnabled( _listCommand[outState._listItem[index]._commandIndex], target ) ? uint8{ 1 } : uint8{ 0 };
         }
     }
 
@@ -385,14 +385,14 @@ namespace sw::editor
     {
         outReport.clear();
 
-        const size_t commandCount = _commands.size();
+        const size_t commandCount = _listCommand.size();
         for ( size_t index = 0; index < commandCount; ++index )
         {
-            const EditorCommandDesc& desc = _commands[index];
+            const EditorCommandDesc& desc = _listCommand[index];
 
             for ( size_t otherIndex = index + 1; otherIndex < commandCount; ++otherIndex )
             {
-                const EditorCommandDesc& other = _commands[otherIndex];
+                const EditorCommandDesc& other = _listCommand[otherIndex];
 
                 if ( desc._id == other._id )
                 {
@@ -440,7 +440,7 @@ namespace sw::editor
         }
 
         // 메인 메뉴바는 한 단계 메뉴만 그리고, 그 밖의 메뉴는 코드가 경로로 부를 때만 그려진다 — 둘 다 아니면 그 항목은 어디에도 나오지 않는다.
-        for ( const EditorMenu& menu : _menus )
+        for ( const EditorMenu& menu : _listMenu )
         {
             if ( menu._parentPath == commandmenu::kMainMenuBar || EditorCommandSubsystemInternal::isHostedMenuPath( menu._path ) )
                 continue;
@@ -448,8 +448,8 @@ namespace sw::editor
             outReport += menu._path;
             outReport += " (부모가 ";
             outReport += commandmenu::kMainMenuBar;
-            outReport += " 도 아니고 commandmenu::kHostedMenuPaths 에도 없다): ";
-            outReport += _commands[menu._items.front()._commandIndex]._id;
+            outReport += " 도 아니고 commandmenu::kArrHostedMenuPath 에도 없다): ";
+            outReport += _listCommand[menu._listItem.front()._commandIndex]._id;
             outReport += "\n";
         }
 
@@ -470,8 +470,8 @@ namespace sw::editor
     void EditorCommandSubsystem::appendRegistrations( EditorCommandSubsystem& registry, EditorCommandInfoSet& texts )
     {
         using CommandRegistry = NamedEntryRegistry<EditorCommandRegistration>;
-        vector<EditorCommandDesc> descs;
-        descs.reserve( CommandRegistry::getCount() );
+        vector<EditorCommandDesc> listDesc;
+        listDesc.reserve( CommandRegistry::getCount() );
         for ( uint32 index = 0; index < CommandRegistry::getCount(); ++index )
         {
             const EditorCommandRegistration& row = CommandRegistry::getAt( index );
@@ -488,9 +488,9 @@ namespace sw::editor
             desc._edit = row._edit;
             if ( row._pfnSubmenu != nullptr )
                 desc._submenu = row._pfnSubmenu;
-            descs.push_back( std::move( desc ) );
+            listDesc.push_back( std::move( desc ) );
         }
-        registry.registerCommands( std::move( descs ) ); // 메뉴는 끝에 한 번 다시 만든다
+        registry.registerCommands( std::move( listDesc ) ); // 메뉴는 끝에 한 번 다시 만든다
     }
 
     // 에디터 코어의 명령 표시 파일. 코어 파일들의 등록 줄이 쓰고, 확장 모듈은 자기 파일을 등록한다.

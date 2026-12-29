@@ -23,10 +23,10 @@ namespace sw::test
         return declared.has_value() ? declared->_name : FlagName{};
     }
 
-    /** @brief @p names 의 플래그를 수명 @p lifetime 으로 선언합니다. */
-    inline void declareTestFlags( std::initializer_list<const utf8*> names, FlagLifetime lifetime = FlagLifetime::Permanent )
+    /** @brief @p listName 의 플래그를 수명 @p lifetime 으로 선언합니다. */
+    inline void declareTestFlags( std::initializer_list<const utf8*> listName, FlagLifetime lifetime = FlagLifetime::Permanent )
     {
-        for ( const utf8* pName : names )
+        for ( const utf8* pName : listName )
         {
             (void)declareTestFlag( pName, lifetime );
         }

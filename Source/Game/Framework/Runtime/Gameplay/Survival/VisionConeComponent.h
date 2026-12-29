@@ -47,7 +47,7 @@ namespace sw
 
     private:
         PROPERTY( Transient )
-        vector<ComponentHandle> _scratchList;
+        vector<ComponentHandle> _listScratch;
         PROPERTY( Category = "Vision", DisplayName = "Range", Min = 0.0, Units = m )
         float32 _range{ 20.0f };
         PROPERTY( Category = "Vision", DisplayName = "Half Angle", Min = 1.0, Max = 180.0 )

@@ -52,14 +52,14 @@ namespace sw
     XMLElementReadResult ConquestCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
     {
         // 칸의 기본값은 Def 의 초기값, 범위는 `PROPERTY( Min · Max )` 다. 범위 밖 · 모르는 속성 · 깨진 값은 그 원소를 넣지 않고 오류다(readProperties 가 남긴다).
-        using Element                        = XMLCatalogElement<ConquestCatalog>;
-        static constexpr Element kElements[] = {
+        using Element                          = XMLCatalogElement<ConquestCatalog>;
+        static constexpr Element kArrElement[] = {
             Element::of<&ConquestCatalog::loadStart>( "Start" ).uncounted(),
             Element::of<&ConquestCatalog::loadUnit>( "Unit" ),
             Element::of<&ConquestCatalog::loadBuilding>( "Building" ),
             Element::of<&ConquestCatalog::loadSite>( "Site" ),
         };
-        const XMLElementReadResult result = XMLCatalogLoader::readInTableOrder( *this, root, context, _elementRows.with( kElements ) );
+        const XMLElementReadResult result = XMLCatalogLoader::readInTableOrder( *this, root, context, _elementRows.with( kArrElement ) );
 
         // 서로 가리키는 id 는 데이터 표(`engine/settings/data_catalog_references.xml`)가 정하고 카탈로그 읽기가 이 뒤에 본다(반격 병종 `waveUnit` 포함) — 쿠커도 같은 표로 본다.
         return result;
@@ -89,7 +89,7 @@ namespace sw
     bool ConquestCatalog::loadSite( const XMLNode& node, ValidationContext& context )
     {
         auto [site, bValid] = XMLFields::readProperties<ConquestSiteDef>( node, context ); // 판이 중립 병사를 만들지 않는다(`spawnUnit`) — 중립 거점의 주둔군은 말없이 사라진다.
-        if ( site._owner == kNoTeam && site._garrisons.empty() == false )
+        if ( site._owner == kNoTeam && site._listGarrison.empty() == false )
         {
             context.addError( "ConquestCatalog.NeutralSiteGarrison", "neutral site '%#' cannot have a garrison", site._id.c_str() );
             bValid = false;

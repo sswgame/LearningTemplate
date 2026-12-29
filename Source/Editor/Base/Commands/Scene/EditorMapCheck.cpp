@@ -31,25 +31,25 @@ namespace sw::editor
             /** @brief 검사할 팩입니다: 활성 게임이 싣는 팩과, 그 의존 줄에 없지만 늘 함께 실리는 엔진 팩. 활성 게임이 없으면 비어 있습니다. */
             static vector<string> collectCheckedPackRoots()
             {
-                vector<string> packRoots = EditorPaths::collectGamePackRoots();
-                if ( packRoots.empty() == false )
-                    VectorUtil::addUnique( packRoots, string_view{ constant::path::kEnginePack } );
-                return packRoots;
+                vector<string> listPackRoot = EditorPaths::collectGamePackRoots();
+                if ( listPackRoot.empty() == false )
+                    VectorUtil::addUnique( listPackRoot, string_view{ constant::path::kEnginePack } );
+                return listPackRoot;
             }
         };
     } // namespace
 
     SW_DEFINE_EDITOR_EXTENSION_TYPE( EditorMapCheckRegistration );
 
-    EditorMapCheckReport::EditorMapCheckReport( const vector<string>& packAssets )
-        : _pPackAssets{ &packAssets }
-        , _issues{}
+    EditorMapCheckReport::EditorMapCheckReport( const vector<string>& listPackAsset )
+        : _pListPackAsset{ &listPackAsset }
+        , _listIssue{}
     {
     }
 
     void EditorMapCheckReport::add( LogLevel severity, string_view label, string_view message )
     {
-        ValidationIssue& issue = _issues.emplace_back();
+        ValidationIssue& issue = _listIssue.emplace_back();
         issue._severity        = severity;
         issue._sourceLabel     = string( label );
         issue._message         = string( message );
@@ -65,40 +65,40 @@ namespace sw::editor
         return ( sourceID & EditorMapCheckInternal::kCheckSourceBit ) != 0;
     }
 
-    vector<string> EditorMapCheck::collectPackAssets( const vector<string>& packRoots )
+    vector<string> EditorMapCheck::collectPackAssets( const vector<string>& listPackRoot )
     {
         const AssetPaths& assetPaths = editor::getSubsystem<AssetPaths>();
-        vector<string>    assets;
-        vector<DiskPath>  files;
-        for ( const string& packRoot : packRoots )
+        vector<string>    listAsset;
+        vector<DiskPath>  listFile;
+        for ( const string& packRoot : listPackRoot )
         {
             const DiskPath packFolder = EditorPaths::findContentFolder( packRoot );
             if ( packFolder.empty() )
                 continue;
-            files.clear();
-            (void)EditorContentScan::collectFiles( packFolder, ".xml", files, ScanDepth::Recursive );
-            for ( const DiskPath& file : files )
+            listFile.clear();
+            (void)EditorContentScan::collectFiles( packFolder, ".xml", listFile, ScanDepth::Recursive );
+            for ( const DiskPath& file : listFile )
             {
                 string     assetID  = assetPaths.toAssetID( file );
                 const bool bChecked = assetID.empty() == false && EditorContentScan::isAutomationAsset( assetID ) == false;
                 if ( bChecked )
-                    assets.push_back( std::move( assetID ) );
+                    listAsset.push_back( std::move( assetID ) );
             }
         }
-        return assets;
+        return listAsset;
     }
 
     uint32 EditorMapCheck::runAll( GameObjectManager& manager )
     {
         using MapCheckRegistry = NamedEntryRegistry<EditorMapCheckRegistration>;
         const Stopwatch                 stopwatch;
-        const vector<string>            packAssets = collectPackAssets( EditorMapCheckInternal::collectCheckedPackRoots() );
-        SceneValidationIssuesSubsystem& log        = manager.getSubsystem<SceneValidationIssuesSubsystem>();
-        uint32                          count      = 0;
+        const vector<string>            listPackAsset = collectPackAssets( EditorMapCheckInternal::collectCheckedPackRoots() );
+        SceneValidationIssuesSubsystem& log           = manager.getSubsystem<SceneValidationIssuesSubsystem>();
+        uint32                          count         = 0;
         for ( uint32 index = 0; index < MapCheckRegistry::getCount(); ++index )
         {
             const EditorMapCheckRegistration& registration = MapCheckRegistry::getAt( index );
-            EditorMapCheckReport              report{ packAssets };
+            EditorMapCheckReport              report{ listPackAsset };
             registration._pfnCheck( manager, report );
             log.replaceIssues( makeSourceID( registration._pID ), report.getIssues() );
             count += static_cast<uint32>( report.getIssues().size() );

@@ -63,15 +63,15 @@ namespace sw
         /** @brief 페이지 하나입니다. 닫힌 페이지는 `_slotBytes` 0 이다. */
         struct Page
         {
-            IDAllocator<uint32, IDPolicy::Reuse> _freeSlot;                                     ///< 빈 칸 번호(오프셋 / 등급). 낮은 번호가 먼저 나간다
-            uint64                               _usedMasks[kMaxSlotsPerPage / kBitsPerMask]{}; ///< 칸 번호(오프셋 / 등급)마다 나가 있으면 켜진다. 두 번 돌려주기를 거른다(헤더 fan-in 상한 때문에 DynamicBitset 대신 고정 배열)
+            IDAllocator<uint32, IDPolicy::Reuse> _freeSlot;                                       ///< 빈 칸 번호(오프셋 / 등급). 낮은 번호가 먼저 나간다
+            uint64                               _arrUsedMask[kMaxSlotsPerPage / kBitsPerMask]{}; ///< 칸 번호(오프셋 / 등급)마다 나가 있으면 켜진다. 두 번 돌려주기를 거른다(헤더 fan-in 상한 때문에 DynamicBitset 대신 고정 배열)
             uint32                               _slotBytes{ 0 };
             uint32                               _usedCount{ 0 };
 
-            bool isUsed( const uint32 slotIndex ) const { return ( _usedMasks[slotIndex / kBitsPerMask] & ( uint64{ 1 } << ( slotIndex % kBitsPerMask ) ) ) != 0; }
+            bool isUsed( const uint32 slotIndex ) const { return ( _arrUsedMask[slotIndex / kBitsPerMask] & ( uint64{ 1 } << ( slotIndex % kBitsPerMask ) ) ) != 0; }
             void markUsed( const uint32 slotIndex, const bool bUsed )
             {
-                uint64&      word = _usedMasks[slotIndex / kBitsPerMask];
+                uint64&      word = _arrUsedMask[slotIndex / kBitsPerMask];
                 const uint64 bit  = uint64{ 1 } << ( slotIndex % kBitsPerMask );
                 word              = bUsed ? ( word | bit ) : ( word & ~bit );
             }
@@ -82,8 +82,8 @@ namespace sw
         static_assert( ( kMinSlotBytes << ( kClassCount - 1 ) ) == kMaxSlotBytes, "kClassCount 가 최소 · 최대 등급과 다르다" );
 
     private:
-        vector<Page> _pages;
+        vector<Page> _listPage;
         /// 등급마다 "빈 칸이 있는 그 등급 페이지는 모두 이 번호 이상이다" 의 하한. 같은 등급 페이지를 매번 처음부터 훑지 않게 한다.
-        uint32 _freeHints[kClassCount]{};
+        uint32 _arrFreeHint[kClassCount]{};
     };
 } // namespace sw

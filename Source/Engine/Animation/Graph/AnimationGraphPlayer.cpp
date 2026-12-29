@@ -69,12 +69,12 @@ namespace sw
         _currentStateName = hashed_string{};
     }
 
-    void AnimationGraphPlayer::update( float32 deltaSeconds, AnimationParameterSet* pParameter, vector<AnimationFiredNotify>* pOutFiredList )
+    void AnimationGraphPlayer::update( float32 deltaSeconds, AnimationParameterSet* pParameter, vector<AnimationFiredNotify>* pOutListFired )
     {
         const bool bCanEvaluateLinks = _pGraph != nullptr && _currentNodeID != 0 && pParameter != nullptr;
         if ( bCanEvaluateLinks )
         {
-            for ( const AnimationStateTransition& link : _pGraph->_links )
+            for ( const AnimationStateTransition& link : _pGraph->_listLink )
             {
                 if ( link._fromNode != _currentNodeID || link._condition == AnimationConditionType::None )
                     continue;
@@ -89,7 +89,7 @@ namespace sw
             }
         }
 
-        _player.update( deltaSeconds, pOutFiredList );
+        _player.update( deltaSeconds, pOutListFired );
 
         const bool bStateNotFinished = _pGraph == nullptr || _currentNodeID == 0 || _player.hasFinished() == false;
         if ( bStateNotFinished )

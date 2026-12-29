@@ -61,22 +61,22 @@ namespace sw
         TStatement* find( string_view sql )
         {
             _lookupKey.assign( sql );
-            const auto statementIt = _statementMap.find( _lookupKey );
-            return statementIt != _statementMap.end() ? &statementIt->second : nullptr;
+            const auto statementIt = _mapStatement.find( _lookupKey );
+            return statementIt != _mapStatement.end() ? &statementIt->second : nullptr;
         }
 
         /** @brief 새 문장을 올립니다. @p sql 은 `find` 가 못 찾은 글입니다. */
         TStatement& insert( string_view sql, TStatement statement )
         {
             _lookupKey.assign( sql );
-            return _statementMap.emplace( _lookupKey, std::move( statement ) ).first->second;
+            return _mapStatement.emplace( _lookupKey, std::move( statement ) ).first->second;
         }
 
-        auto begin() { return _statementMap.begin(); }
-        auto end() { return _statementMap.end(); }
+        auto begin() { return _mapStatement.begin(); }
+        auto end() { return _mapStatement.end(); }
 
     private:
-        unordered_map<string, TStatement> _statementMap{};
+        unordered_map<string, TStatement> _mapStatement{};
         string                            _lookupKey{};
     };
 } // namespace sw

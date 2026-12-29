@@ -23,29 +23,29 @@ using namespace sw;
 SW_TEST_CASE( RHITimestampTest, OriginIsEarliestTickAndUnwrittenSlotsAreNegative )
 {
     constexpr uint32 kLastSlot = constant::render::kMaxGPUTimestampSlot - 1u;
-    uint64           ticks[constant::render::kMaxGPUTimestampSlot]{};
-    ticks[0]         = 1000; // 낮은 번호지만 늦은 시각 — 이것을 기준으로 삼으면 슬롯 5 가 음수(→ 0)가 된다
-    ticks[5]         = 400;
-    ticks[kLastSlot] = 1600;
+    uint64           arrTick[constant::render::kMaxGPUTimestampSlot]{};
+    arrTick[0]         = 1000; // 낮은 번호지만 늦은 시각 — 이것을 기준으로 삼으면 슬롯 5 가 음수(→ 0)가 된다
+    arrTick[5]         = 400;
+    arrTick[kLastSlot] = 1600;
     GPUTimestampSlotMask readyMask;
     readyMask.set( 0 );
     readyMask.set( 5 );
     readyMask.set( kLastSlot ); // 64 를 넘는 칸 — 둘째 단어의 비트다
 
     RHITimestampFrame frame;
-    SW_REQUIRE_TRUE( RHITimestampFrame::tryResolve( ticks, readyMask, GPUTimestampSlotMask{}, 500.0, frame ) ); // 틱 하나 = 500 ns = 0.5 us
-    const vector<float32>& micros = frame._micros;
-    SW_REQUIRE_EQUAL( size_t( constant::render::kMaxGPUTimestampSlot ), micros.size() );
+    SW_REQUIRE_TRUE( RHITimestampFrame::tryResolve( arrTick, readyMask, GPUTimestampSlotMask{}, 500.0, frame ) ); // 틱 하나 = 500 ns = 0.5 us
+    const vector<float32>& listMicro = frame._listMicro;
+    SW_REQUIRE_EQUAL( size_t( constant::render::kMaxGPUTimestampSlot ), listMicro.size() );
     SW_EXPECT_EQUAL( int64( 400 * 500 ), frame._originNanos );
     SW_EXPECT_EQUAL( int64( 1000 * 500 ), RHITimestampFrame::convertTickToNanos( 1000, 500.0 ) );
-    SW_EXPECT_NEAR( 300.0f, micros[0], 1e-3f );
-    SW_EXPECT_NEAR( 0.0f, micros[5], 1e-3f );
-    SW_EXPECT_NEAR( 600.0f, micros[kLastSlot], 1e-3f );
-    SW_EXPECT_TRUE( micros[1] < 0.0f && micros[kLastSlot - 1u] < 0.0f );
+    SW_EXPECT_NEAR( 300.0f, listMicro[0], 1e-3f );
+    SW_EXPECT_NEAR( 0.0f, listMicro[5], 1e-3f );
+    SW_EXPECT_NEAR( 600.0f, listMicro[kLastSlot], 1e-3f );
+    SW_EXPECT_TRUE( listMicro[1] < 0.0f && listMicro[kLastSlot - 1u] < 0.0f );
 
     // 준비된 칸이 없으면 비운다 — 호출자는 빈 목록을 "이번 프레임 없음" 으로 읽는다.
-    SW_EXPECT_FALSE( RHITimestampFrame::tryResolve( ticks, GPUTimestampSlotMask{}, GPUTimestampSlotMask{}, 500.0, frame ) );
-    SW_EXPECT_TRUE( frame._micros.empty() );
+    SW_EXPECT_FALSE( RHITimestampFrame::tryResolve( arrTick, GPUTimestampSlotMask{}, GPUTimestampSlotMask{}, 500.0, frame ) );
+    SW_EXPECT_TRUE( frame._listMicro.empty() );
 }
 
 /**
@@ -58,19 +58,19 @@ SW_TEST_CASE( RHITimestampTest, ComputeQueueClockOffsetSurvivesOneBadSample )
     constexpr uint64   kCPUFrequency = 10000000u;  // 틱 하나 = 100 ns
     constexpr Duration kTolerance    = Duration::fromMicroseconds( 100 );
     // 두 큐의 카운터가 같다: CPU 20 틱(2 us) 뒤의 컴퓨트 표본은 GPU 200 틱 뒤다.
-    vector<RHIQueueClockSample> sameList( 5, RHIQueueClockSample{ 1000000, 5000, 1000200, 5020 } );
-    sameList[2]._computeCPUTick += 50000; // GPU 틱과 CPU 틱을 읽는 사이에 5 ms 선점됐다
-    SW_EXPECT_EQUAL( int64{ 0 }, RHITimestampFrame::computeComputeQueueTickOffset( sameList, kGPUFrequency, kCPUFrequency, kTolerance ) );
+    vector<RHIQueueClockSample> listSame( 5, RHIQueueClockSample{ 1000000, 5000, 1000200, 5020 } );
+    listSame[2]._computeCPUTick += 50000; // GPU 틱과 CPU 틱을 읽는 사이에 5 ms 선점됐다
+    SW_EXPECT_EQUAL( int64{ 0 }, RHITimestampFrame::computeComputeQueueTickOffset( listSame, kGPUFrequency, kCPUFrequency, kTolerance ) );
 
     // 컴퓨트 큐의 카운터가 1 초(1e8 틱) 앞선다 — 옮긴 틱은 그래픽스 큐의 1000200 이다.
-    vector<RHIQueueClockSample> apartList( 5, RHIQueueClockSample{ 1000000, 5000, 1000200 + kGPUFrequency, 5020 } );
-    apartList[0]._computeCPUTick += 50000;
-    const int64 offset = RHITimestampFrame::computeComputeQueueTickOffset( apartList, kGPUFrequency, kCPUFrequency, kTolerance );
+    vector<RHIQueueClockSample> listApart( 5, RHIQueueClockSample{ 1000000, 5000, 1000200 + kGPUFrequency, 5020 } );
+    listApart[0]._computeCPUTick += 50000;
+    const int64 offset = RHITimestampFrame::computeComputeQueueTickOffset( listApart, kGPUFrequency, kCPUFrequency, kTolerance );
     SW_EXPECT_EQUAL( -static_cast<int64>( kGPUFrequency ), offset );
     SW_EXPECT_EQUAL( uint64{ 1000200 }, 1000200u + kGPUFrequency + static_cast<uint64>( offset ) );
     // 반대로 뒤처진 카운터도 같다(부호).
-    const vector<RHIQueueClockSample> behindList( 3, RHIQueueClockSample{ 1000000 + kGPUFrequency, 5000, 1000200, 5020 } );
-    SW_EXPECT_EQUAL( static_cast<int64>( kGPUFrequency ), RHITimestampFrame::computeComputeQueueTickOffset( behindList, kGPUFrequency, kCPUFrequency, kTolerance ) );
+    const vector<RHIQueueClockSample> listBehind( 3, RHIQueueClockSample{ 1000000 + kGPUFrequency, 5000, 1000200, 5020 } );
+    SW_EXPECT_EQUAL( static_cast<int64>( kGPUFrequency ), RHITimestampFrame::computeComputeQueueTickOffset( listBehind, kGPUFrequency, kCPUFrequency, kTolerance ) );
 }
 
 SW_TEST_FILE_END()

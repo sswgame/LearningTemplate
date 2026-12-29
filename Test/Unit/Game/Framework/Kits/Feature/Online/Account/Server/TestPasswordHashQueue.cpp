@@ -91,17 +91,17 @@ SW_TEST_CASE( PasswordHashQueueTest, TicketBoundsInFlightAndQueued )
     SW_EXPECT_EQUAL( 1, Internal::getRunningCount( queue ) ); // 동시 상한 1 — 둘째는 기다린다
     SW_EXPECT_FALSE( queue.tryReserve().has_value() );
 
-    vector<PasswordHashCompletion> completions;
+    vector<PasswordHashCompletion> listCompletion;
     SW_REQUIRE_TRUE( test::LoginTestUtil::waitForPasswordHashes( *pTaskManager, Internal::kWait ) );
-    SW_EXPECT_EQUAL( 1, queue.pollCompletions( completions ) ); // 동시 상한 1 — 둘째는 첫째가 끝난 뒤에야 돌 자리에 올라온다
+    SW_EXPECT_EQUAL( 1, queue.pollCompletions( listCompletion ) ); // 동시 상한 1 — 둘째는 첫째가 끝난 뒤에야 돌 자리에 올라온다
     SW_REQUIRE_TRUE( test::LoginTestUtil::waitForPasswordHashes( *pTaskManager, Internal::kWait ) );
-    SW_EXPECT_EQUAL( 1, queue.pollCompletions( completions ) );
-    SW_REQUIRE_EQUAL( size_t( 2 ), completions.size() );
-    SW_EXPECT_EQUAL( firstJob, completions[0]._jobID );
-    SW_EXPECT_EQUAL( thirdJob, completions[1]._jobID );
-    SW_EXPECT_TRUE( completions[0]._bComputed == SW_TRUE && completions[1]._bComputed == SW_TRUE );
-    SW_EXPECT_EQUAL( 3, static_cast<int32>( completions[0]._hashes[0][0] ) );
-    SW_EXPECT_EQUAL( 6, static_cast<int32>( completions[1]._hashes[0][0] ) );
+    SW_EXPECT_EQUAL( 1, queue.pollCompletions( listCompletion ) );
+    SW_REQUIRE_EQUAL( size_t( 2 ), listCompletion.size() );
+    SW_EXPECT_EQUAL( firstJob, listCompletion[0]._jobID );
+    SW_EXPECT_EQUAL( thirdJob, listCompletion[1]._jobID );
+    SW_EXPECT_TRUE( listCompletion[0]._bComputed == SW_TRUE && listCompletion[1]._bComputed == SW_TRUE );
+    SW_EXPECT_EQUAL( 3, static_cast<int32>( listCompletion[0]._arrHash[0][0] ) );
+    SW_EXPECT_EQUAL( 6, static_cast<int32>( listCompletion[1]._arrHash[0][0] ) );
     SW_EXPECT_EQUAL( 0, queue.getOpenCount() );
     SW_EXPECT_EQUAL( 2, hasher._callCount.load() );
 }
@@ -123,13 +123,13 @@ SW_TEST_CASE( PasswordHashQueueTest, ShutdownFinishesRunningAndCancelsQueued )
     running.reset();
     waiting.reset();
 
-    vector<PasswordHashCompletion> completions;
-    queue.shutdown( completions );
-    SW_REQUIRE_EQUAL( size_t( 2 ), completions.size() );
-    SW_EXPECT_EQUAL( runningJob, completions[0]._jobID );
-    SW_EXPECT_TRUE( completions[0]._bComputed == SW_TRUE );
-    SW_EXPECT_EQUAL( waitingJob, completions[1]._jobID );
-    SW_EXPECT_TRUE( completions[1]._bCancelled == SW_TRUE && completions[1]._bComputed == SW_FALSE );
+    vector<PasswordHashCompletion> listCompletion;
+    queue.shutdown( listCompletion );
+    SW_REQUIRE_EQUAL( size_t( 2 ), listCompletion.size() );
+    SW_EXPECT_EQUAL( runningJob, listCompletion[0]._jobID );
+    SW_EXPECT_TRUE( listCompletion[0]._bComputed == SW_TRUE );
+    SW_EXPECT_EQUAL( waitingJob, listCompletion[1]._jobID );
+    SW_EXPECT_TRUE( listCompletion[1]._bCancelled == SW_TRUE && listCompletion[1]._bComputed == SW_FALSE );
     SW_EXPECT_EQUAL( 1, hasher._callCount.load() ); // 기다리던 해시는 돌지 않았다
     SW_EXPECT_EQUAL( 0, queue.getOpenCount() );
 }
@@ -154,8 +154,8 @@ SW_TEST_CASE( PasswordHashQueueTest, FixedStepRunFinishesHashesInOnePoll )
         SW_REQUIRE_TRUE( ticket.has_value() );
         (void)queue.submit( std::move( *ticket ), Internal::makeRequest( "abc" ) );
     }
-    vector<PasswordHashCompletion> completions;
-    SW_EXPECT_EQUAL( 2, queue.pollCompletions( completions ) );
+    vector<PasswordHashCompletion> listCompletion;
+    SW_EXPECT_EQUAL( 2, queue.pollCompletions( listCompletion ) );
     SW_EXPECT_EQUAL( 0, queue.getOpenCount() );
 }
 

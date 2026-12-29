@@ -51,28 +51,28 @@ SW_TEST_CASE( EvolutionRulesTest, BagChoiceConsumesAndReverts )
     SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<ItemCatalog><Item id="core" maxStack="10"/><Item id="shard" maxStack="10"/></ItemCatalog>)", "EvolutionRulesTest" ) );
     sw::Inventory bag( catalog, 4 );
 
-    sw::vector<sw::EvolutionDef> evolutions( 2 );
-    evolutions[0]._targetID      = sw::hashed_string( "flame" );
-    evolutions[0]._itemID        = sw::CatalogKey<sw::ItemDef>( sw::hashed_string( "core" ) );
-    evolutions[0]._materialID    = sw::CatalogKey<sw::ItemDef>( sw::hashed_string( "shard" ) );
-    evolutions[0]._materialCount = 2;
-    evolutions[0]._bRevertible   = true;
-    evolutions[1]._targetID      = sw::hashed_string( "stone" );
-    evolutions[1]._level         = 5;
+    sw::vector<sw::EvolutionDef> listEvolution( 2 );
+    listEvolution[0]._targetID      = sw::hashed_string( "flame" );
+    listEvolution[0]._itemID        = sw::CatalogKey<sw::ItemDef>( sw::hashed_string( "core" ) );
+    listEvolution[0]._materialID    = sw::CatalogKey<sw::ItemDef>( sw::hashed_string( "shard" ) );
+    listEvolution[0]._materialCount = 2;
+    listEvolution[0]._bRevertible   = true;
+    listEvolution[1]._targetID      = sw::hashed_string( "stone" );
+    listEvolution[1]._level         = 5;
 
     sw::EvolutionContext context{};
     context._level = 5;
-    sw::vector<sw::hashed_string> targets;
-    sw::EvolutionDef::collectMet( evolutions, context, &bag, targets );
-    SW_REQUIRE_EQUAL( 1u, targets.size() );
-    SW_EXPECT_TRUE( targets[0] == sw::hashed_string( "stone" ) );
+    sw::vector<sw::hashed_string> listTarget;
+    sw::EvolutionDef::collectMet( listEvolution, context, &bag, listTarget );
+    SW_REQUIRE_EQUAL( 1u, listTarget.size() );
+    SW_EXPECT_TRUE( listTarget[0] == sw::hashed_string( "stone" ) );
 
     SW_EXPECT_EQUAL( 1, bag.addItem( sw::hashed_string( "core" ), 1 ) );
     SW_EXPECT_EQUAL( 2, bag.addItem( sw::hashed_string( "shard" ), 2 ) );
-    sw::EvolutionDef::collectMet( evolutions, context, &bag, targets );
-    SW_EXPECT_EQUAL( 2u, targets.size() );
+    sw::EvolutionDef::collectMet( listEvolution, context, &bag, listTarget );
+    SW_EXPECT_EQUAL( 2u, listTarget.size() );
 
-    const sw::EvolutionDef* const pChosen = sw::EvolutionDef::findChoice( evolutions, context, sw::hashed_string( "flame" ), &bag );
+    const sw::EvolutionDef* const pChosen = sw::EvolutionDef::findChoice( listEvolution, context, sw::hashed_string( "flame" ), &bag );
     SW_REQUIRE_NOT_NULL( pChosen );
     sw::EvolutionRecord record{};
     SW_EXPECT_TRUE( record.commit( *pChosen, sw::hashed_string( "ember" ), &bag, true ) );
@@ -87,16 +87,16 @@ SW_TEST_CASE( EvolutionRulesTest, BagChoiceConsumesAndReverts )
 /** @brief [EvolutionRulesTest] 분기가 하나면 연출 뒤에 대상이 나오고, 여럿이면 고를 때까지 기다리며 취소하면 비운다 */
 SW_TEST_CASE( EvolutionRulesTest, PendingWaitsForChoiceOrShowTime )
 {
-    sw::vector<sw::EvolutionDef> evolutions( 1 );
-    evolutions[0]._targetID = sw::hashed_string( "a" );
+    sw::vector<sw::EvolutionDef> listEvolution( 1 );
+    listEvolution[0]._targetID = sw::hashed_string( "a" );
     sw::PendingEvolution pending{};
-    SW_REQUIRE_TRUE( pending.start( evolutions, sw::EvolutionContext{}, nullptr ) );
+    SW_REQUIRE_TRUE( pending.start( listEvolution, sw::EvolutionContext{}, nullptr ) );
     SW_EXPECT_FALSE( pending.advance( 0.5f, sw::Duration::fromSeconds( 1 ) ).has_value() );
     SW_EXPECT_TRUE( pending.advance( 0.5f, sw::Duration::fromSeconds( 1 ) ).value() == sw::hashed_string( "a" ) );
 
-    evolutions.resize( 2 );
-    evolutions[1]._targetID = sw::hashed_string( "b" );
-    SW_REQUIRE_TRUE( pending.start( evolutions, sw::EvolutionContext{}, nullptr ) );
+    listEvolution.resize( 2 );
+    listEvolution[1]._targetID = sw::hashed_string( "b" );
+    SW_REQUIRE_TRUE( pending.start( listEvolution, sw::EvolutionContext{}, nullptr ) );
     SW_EXPECT_FALSE( pending.advance( 10.0f, sw::Duration::fromSeconds( 1 ) ).has_value() );
     pending.cancel();
     SW_EXPECT_FALSE( pending.isActive() );

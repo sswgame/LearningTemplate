@@ -45,7 +45,7 @@ namespace sw
         REFLECT_BODY();
 
         /** @brief @p position 에서 `_pairRange` 안의 가장 가까운 후보 번호입니다. 없으면 비어 있습니다. */
-        static optional<int32> findPartner( const StrangerBondRules& rules, const float3& position, const vector<float3>& candidates );
+        static optional<int32> findPartner( const StrangerBondRules& rules, const float3& position, const vector<float3>& listCandidate );
 
         /** @brief 가까우면 두 사람의 에너지를 채웁니다. */
         void update( const StrangerBondRules& rules, float32 distance, GameSeconds frameTime );
@@ -105,7 +105,7 @@ namespace sw
     {
     public:
         /** @brief 짝을 정리하고, 짝 없는 후보를 가장 가까운 짝 없는 후보와 맺고, 에너지를 채웁니다. */
-        void update( const StrangerBondRules& rules, const vector<StrangerCandidate>& candidates, GameSeconds frameTime );
+        void update( const StrangerBondRules& rules, const vector<StrangerCandidate>& listCandidate, GameSeconds frameTime );
         /** @brief @p id 가 짝에게 신호를 냅니다. 짝이 없거나 `_pingCooldown` 이 지나지 않았으면 false 입니다. */
         [[nodiscard]] bool  ping( const StrangerBondRules& rules, int32 id );
         StrangerPartnerView describe( int32 id ) const;
@@ -124,6 +124,6 @@ namespace sw
         const Pair* findPair( int32 id ) const;
 
     private:
-        vector<Pair> _pairs{};
+        vector<Pair> _listPair{};
     };
 } // namespace sw

@@ -16,9 +16,9 @@ namespace sw
         : _pDevice{ nullptr }
         , _buffer{}
         , _readback{}
-        , _slotNames{}
-        , _previousCounts{}
-        , _pollBytes{}
+        , _listSlotName{}
+        , _listPreviousCount{}
+        , _listPollByte{}
         , _frameSerial{ 0 }
         , _badTexelCount{ 0 }
         , _bScannedThisFrame{ SW_FALSE }
@@ -67,8 +67,8 @@ namespace sw
             return false;
         }
         _pDevice = pDevice;
-        _slotNames.clear();
-        _previousCounts.assign( static_cast<size_t>( kMaxSlot ) * 2, 0u );
+        _listSlotName.clear();
+        _listPreviousCount.assign( static_cast<size_t>( kMaxSlot ) * 2, 0u );
         _frameSerial       = 0;
         _badTexelCount     = 0; // 껐다 켠 감시가 앞 구간의 수를 이어 세지 않는다
         _bScannedThisFrame = SW_FALSE;
@@ -86,15 +86,15 @@ namespace sw
 
     uint32 GPUNanCheck::getOrCreateSlot( string_view name )
     {
-        for ( uint32 slot = 0; slot < static_cast<uint32>( _slotNames.size() ); ++slot )
+        for ( uint32 slot = 0; slot < static_cast<uint32>( _listSlotName.size() ); ++slot )
         {
-            if ( string_view( _slotNames[slot] ) == name )
+            if ( string_view( _listSlotName[slot] ) == name )
                 return slot;
         }
-        if ( _slotNames.size() >= kMaxSlot )
+        if ( _listSlotName.size() >= kMaxSlot )
             return kMaxSlot;
-        _slotNames.push_back( string( name ) );
-        return static_cast<uint32>( _slotNames.size() - 1 );
+        _listSlotName.push_back( string( name ) );
+        return static_cast<uint32>( _listSlotName.size() - 1 );
     }
 
     void GPUNanCheck::scan( IRHICommandList& commands, const ComputePipeline& pipeline, string_view name, RHITextureSRVIndex srv, uint32 width, uint32 height )
@@ -136,7 +136,7 @@ namespace sw
     {
         if ( isActive() == false )
             return;
-        vector<uint8>& bytes = _pollBytes;
+        vector<uint8>& bytes = _listPollByte;
         uint64         frame = 0;
         if ( _readback.takeLatest( bytes, frame ) == false )
             return;
@@ -145,7 +145,7 @@ namespace sw
             SW_LOG_ERROR_ONCE_ID( "GPUNanCheck.NaNCheckReadbackSmaller", "NaN check readback is smaller than the counter buffer (%# bytes)", static_cast<uint32>( bytes.size() ) );
             return;
         }
-        for ( uint32 slot = 0; slot < static_cast<uint32>( _slotNames.size() ); ++slot )
+        for ( uint32 slot = 0; slot < static_cast<uint32>( _listSlotName.size() ); ++slot )
         {
             const size_t nanIndex = static_cast<size_t>( slot ) * 2;
             uint32       nanTotal = 0; // 바이트 버퍼의 정렬이 보장되지 않아 쓰는 칸만 복사해 읽는다(매 프레임 전체 사본을 만들지 않는다)
@@ -153,14 +153,14 @@ namespace sw
             Memory::copy( &nanTotal, bytes.data() + nanIndex * sizeof( uint32 ), sizeof( uint32 ) );
             Memory::copy( &infTotal, bytes.data() + ( nanIndex + 1 ) * sizeof( uint32 ), sizeof( uint32 ) );
             // 부호 없는 뺄셈이라 카운터가 한 바퀴 돌아도 맞는다.
-            const uint32 nanCount         = nanTotal - _previousCounts[nanIndex];
-            const uint32 infCount         = infTotal - _previousCounts[nanIndex + 1];
-            _previousCounts[nanIndex]     = nanTotal;
-            _previousCounts[nanIndex + 1] = infTotal;
+            const uint32 nanCount            = nanTotal - _listPreviousCount[nanIndex];
+            const uint32 infCount            = infTotal - _listPreviousCount[nanIndex + 1];
+            _listPreviousCount[nanIndex]     = nanTotal;
+            _listPreviousCount[nanIndex + 1] = infTotal;
             if ( nanCount == 0 && infCount == 0 )
                 continue;
             _badTexelCount += static_cast<uint64>( nanCount ) + infCount;
-            SW_LOG_ERROR_ID( "GPUNanCheck.NaNInfOutputFrames", "NaN/Inf in the output of %# (frames up to %#): %# NaN texels, %# Inf texels", _slotNames[slot].c_str(), frame, nanCount, infCount );
+            SW_LOG_ERROR_ID( "GPUNanCheck.NaNInfOutputFrames", "NaN/Inf in the output of %# (frames up to %#): %# NaN texels, %# Inf texels", _listSlotName[slot].c_str(), frame, nanCount, infCount );
         }
     }
 } // namespace sw

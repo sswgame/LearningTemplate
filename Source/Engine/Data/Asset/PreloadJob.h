@@ -48,7 +48,7 @@ namespace sw
         /** @brief 그 경로를 붙들고 있으면 true 입니다. */
         bool contains( string_view path ) const;
         /** @brief 붙든 경로 수입니다. */
-        size_t getCount() const { return _entryMap.size(); }
+        size_t getCount() const { return _mapEntry.size(); }
         /** @brief 붙든 비용의 합입니다. */
         uint64 getPinnedBytes() const { return _pinnedBytes; }
         /** @brief 예산입니다. */
@@ -65,7 +65,7 @@ namespace sw
         void evictOverBudget();
 
     private:
-        LRUCache<string, Entry> _entryMap; ///< 정규화한 경로 → 항목(쓴 순서를 함께 든다)
+        LRUCache<string, Entry> _mapEntry; ///< 정규화한 경로 → 항목(쓴 순서를 함께 든다)
         uint64                  _budgetBytes;
         uint64                  _pinnedBytes;
     };
@@ -88,7 +88,7 @@ namespace sw
         /**
          * @param maxInFlight 한 번에 걸어 둘 요청의 상한(1 이상)입니다 — 한 프레임에 IO 를 몰지 않는 예산이다.
          */
-        PreloadJob( vector<string> assetPaths, Priority priority, uint32 maxInFlight );
+        PreloadJob( vector<string> listAssetPath, Priority priority, uint32 maxInFlight );
         /** @brief 붙든 에셋을 놓습니다. 늦게 온 콜백은 더 붙들지 않습니다. */
         ~PreloadJob();
         PreloadJob( const PreloadJob& )            = delete;
@@ -117,7 +117,7 @@ namespace sw
         bool isComplete() const;
         /** @brief 읽지 못한 경로들입니다. */
         const vector<string>& getFailedAssets() const;
-        uint32                getTotalCount() const { return static_cast<uint32>( _assetPaths.size() ); }
+        uint32                getTotalCount() const { return static_cast<uint32>( _listAssetPath.size() ); }
         /** @brief 붙든 에셋 세트입니다. 고정을 켜지 않았으면 nullptr 입니다. */
         const AssetPinSet* findPins() const { return _state->_pPins.get(); }
 
@@ -132,7 +132,7 @@ namespace sw
         /** @brief 콜백이 고치는 상태입니다. 세트보다 오래 살 수 있어 공유한다. */
         struct State
         {
-            vector<string>          _failedList;
+            vector<string>          _listFailed;
             unique_ptr<AssetPinSet> _pPins{};                ///< 고정을 켰으면 붙든 에셋(`enablePinning`)
             AssetManager*           _pPinManager{ nullptr }; ///< 고정을 켰으면 토큰을 내줄 매니저
             uint32                  _completedCount{ 0 };
@@ -150,9 +150,9 @@ namespace sw
         void pollPendingPins();
 
     private:
-        vector<string>           _assetPaths;
-        vector<StreamingRequest> _requests;    ///< 낸 요청(취소가 이 세트의 요청만 거둔다)
-        vector<PendingPin>       _pendingPins; ///< 캐시의 로드를 기다리는 고정(게임 스레드에서만 고친다)
+        vector<string>           _listAssetPath;
+        vector<StreamingRequest> _listRequest;    ///< 낸 요청(취소가 이 세트의 요청만 거둔다)
+        vector<PendingPin>       _listPendingPin; ///< 캐시의 로드를 기다리는 고정(게임 스레드에서만 고친다)
         shared_ptr<State>        _state;
         size_t                   _nextIndex;
         uint32                   _maxInFlight;

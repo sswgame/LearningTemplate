@@ -46,7 +46,7 @@ namespace sw
         [[nodiscard]] FUNCTION( Category = "UI", Exec )
         bool pickEstateRow( int32 row );
         /** @brief 지금 줄 목록을 만듭니다. */
-        void populateRows( vector<PanelRow>& outRows );
+        void populateRows( vector<PanelRow>& outListRow );
 
         FUNCTION( Watch = "EstateScreen.Open", Tooltip = "Whether the estate screen of the target is open" )
         bool isScreenOpen() const { return _screen.find() != nullptr; }

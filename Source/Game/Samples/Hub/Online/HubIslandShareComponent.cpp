@@ -87,21 +87,21 @@ namespace sw
         /** @brief 받은 목록에서 지금 고른 섬의 다음 것을 고릅니다(고른 것이 없거나 목록에서 빠졌으면 가장 최근 것). 빈 목록이면 고른 것을 지웁니다. */
         void acceptList( const UserContentListReply& reply )
         {
-            const vector<UserContentView>& contents = reply._contents;
-            _listedCount                            = static_cast<int32>( contents.size() );
-            if ( contents.empty() )
+            const vector<UserContentView>& listContent = reply._listContent;
+            _listedCount                               = static_cast<int32>( listContent.size() );
+            if ( listContent.empty() )
             {
                 _selectedKey.clear();
                 _notification = SW_LOCALIZED_MESSAGE( "HubIsland", "NoneShared" ).str();
                 return;
             }
-            const optional<size_t> selected = VectorUtil::findIndexBy<&UserContentView::_contentKey>( contents, _selectedKey );
-            const size_t           next     = selected.has_value() ? ( *selected + 1 ) % contents.size() : 0;
-            _selectedKey                    = contents[next]._contentKey;
+            const optional<size_t> selected = VectorUtil::findIndexBy<&UserContentView::_contentKey>( listContent, _selectedKey );
+            const size_t           next     = selected.has_value() ? ( *selected + 1 ) % listContent.size() : 0;
+            _selectedKey                    = listContent[next]._contentKey;
             _notification                   = SW_LOCALIZED_MESSAGE( "HubIsland", "Browsed" )
                                                   .addInteger( "index", static_cast<int64>( next ) + 1 )
                                                   .addInteger( "count", _listedCount )
-                                                  .addText( "author", contents[next]._authorName )
+                                                  .addText( "author", listContent[next]._authorName )
                                                   .str();
         }
 

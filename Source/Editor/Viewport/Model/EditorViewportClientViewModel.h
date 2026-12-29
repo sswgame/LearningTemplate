@@ -52,7 +52,7 @@ namespace sw::editor
         /** @brief 메인 선택의 기즈모 대상을 모읍니다(`EditorGizmoViewModel::gather`). */
         static void gatherGizmo( EditorGizmoViewState& outState );
         /** @brief 기즈모 명령을 메인 선택에 적용합니다(`EditorGizmoViewModel::apply`). */
-        static void applyGizmo( EditorGizmoViewModel& edit, const vector<EditorGizmoCommand>& commands );
+        static void applyGizmo( EditorGizmoViewModel& edit, const vector<EditorGizmoCommand>& listCommand );
         /** @brief 씬 뷰가 포커스면 인스펙터 · 전역 명령이 다시 메인 선택을 겨눈다 — 미리보기 창이 걸어 둔 것을 푼다(`editor::EditorFocusUtil::getFocusedSelection`). */
         static void focusMainSelection();
         /** @brief 워크스페이스 기즈모 조작입니다. */

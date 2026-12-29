@@ -7,18 +7,18 @@
 		<node id="37" _op="Remove" />
 		<node id="202" name="SnowPatch">
 			<GameObject _schemaVersion="0" _name="SnowPatch" _bActive="true">
-				<_components>
+				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _localPosition="0,0,-7.5" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
 					<DeformableGroundComponent _localID="2938471150467120533" _halfExtents="2,2,1.5" _depth="0.4" _burstEffect="guid:ec621ac7a096485c8dc855a2d40cfe1e">
 						<_footprint _shape="Print" _size="0.6,0.6" _depth="0.15" _rimHeight="0.04" _rimWidth="0.12" _fillSpeed="0.005" />
-						<_targetTags><_tags><item>Tread.Walker</item></_tags></_targetTags>
+						<_targetTags><_listTag><item>Tread.Walker</item></_listTag></_targetTags>
 					</DeformableGroundComponent>
-				</_components>
+				</_listComponent>
 			</GameObject>
 		</node>
 		<node id="200" name="FootStepLow">
 			<GameObject _schemaVersion="0" _name="FootStepLow" _bActive="true">
-				<_components>
+				<_listComponent>
 					<RigidBodyComponent _localID="7198733165449302788" _componentName="RigidBodyComponent"
 					                    _bActive="true"
 					                    _localPosition="0,0.06,-13.5"
@@ -38,7 +38,7 @@
 					                    _bContinuous="false"
 					                    _bLockRotation="false"
 					                    _bInterpolate="false">
-						<_shapes>
+						<_listShape>
 							<PhysicsShapeDesc3D _type="Box"
 							                    _halfExtents="0.8,0.06,1.1"
 							                    _radius="0.5"
@@ -46,10 +46,10 @@
 							                    _localPosition="0,0,0"
 							                    _localRotation="0,0,0"
 							                    _material="None">
-								<_points />
-								<_indices />
+								<_listPoint />
+								<_listIndex />
 							</PhysicsShapeDesc3D>
-						</_shapes>
+						</_listShape>
 					</RigidBodyComponent>
 					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
 					               _bActive="true"
@@ -64,12 +64,12 @@
 					               _boundsRadius="0.866"
 					               _gpuSpinSeed="0"
 					               _bVisible="true" />
-				</_components>
+				</_listComponent>
 			</GameObject>
 		</node>
 		<node id="201" name="FootStepHigh">
 			<GameObject _schemaVersion="0" _name="FootStepHigh" _bActive="true">
-				<_components>
+				<_listComponent>
 					<RigidBodyComponent _localID="7198733165449302788" _componentName="RigidBodyComponent"
 					                    _bActive="true"
 					                    _localPosition="0,0.12,-11.3"
@@ -89,7 +89,7 @@
 					                    _bContinuous="false"
 					                    _bLockRotation="false"
 					                    _bInterpolate="false">
-						<_shapes>
+						<_listShape>
 							<PhysicsShapeDesc3D _type="Box"
 							                    _halfExtents="0.8,0.12,1.1"
 							                    _radius="0.5"
@@ -97,10 +97,10 @@
 							                    _localPosition="0,0,0"
 							                    _localRotation="0,0,0"
 							                    _material="None">
-								<_points />
-								<_indices />
+								<_listPoint />
+								<_listIndex />
 							</PhysicsShapeDesc3D>
-						</_shapes>
+						</_listShape>
 					</RigidBodyComponent>
 					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
 					               _bActive="true"
@@ -115,7 +115,7 @@
 					               _boundsRadius="0.866"
 					               _gpuSpinSeed="0"
 					               _bVisible="true" />
-				</_components>
+				</_listComponent>
 			</GameObject>
 		</node>
 	</gameObjects>

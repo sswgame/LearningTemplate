@@ -5,7 +5,7 @@
 	<gameObjects>
 		<node id="2" name="Sun">
 			<GameObject _schemaVersion="0" _name="Sun" _bActive="true">
-				<_components>
+				<_listComponent>
 					<DirectionalLightComponent _localID="51927904365891271" _componentName="DirectionalLightComponent"
 					                           _bActive="true"
 					                           _localPosition="0,0,0"
@@ -23,12 +23,12 @@
 					<DaylightComponent _localID="5190374628150937461" _componentName="DaylightComponent" _bActive="true" _gameMode="5"
 					                   _nightIntensity="0.15" _sunriseHour="5" _sunsetHour="20" _nightEndHour="5" _horizonIntensity="0.3" _noonIntensity="1.4"
 					                   _horizonPitch="14.323945" _noonPitch="77.349304" _morningYaw="-68.75494" _eveningYaw="68.75494" />
-				</_components>
+				</_listComponent>
 			</GameObject>
 		</node>
 		<node id="3" name="Player">
 			<GameObject _schemaVersion="0" _name="Player" _bActive="true">
-				<_components>
+				<_listComponent>
 					<CameraComponent _localID="17709685451340727998" _componentName="CameraComponent"
 					                 _bActive="true"
 					                 _localPosition="64.5,40,64.5"
@@ -53,7 +53,7 @@
 					               _maxPitch="85"
 					               _autoPossess="Player0"
 					               _bLockMouse="true">
-						<_buttons>
+						<_listButton>
 							<item>Voxel.Jump</item>
 							<item>Sprint</item>
 							<item>Voxel.Break</item>
@@ -81,10 +81,10 @@
 							<item>Voxel.Slot7</item>
 							<item>Voxel.Slot8</item>
 							<item>Voxel.Slot9</item>
-						</_buttons>
-						<_analogList>
+						</_listButton>
+						<_listAnalog>
 							<item>Voxel.HotbarScroll</item>
-						</_analogList>
+						</_listAnalog>
 					</PawnComponent>
 					<FirstPersonCameraComponent _localID="17347683538408078309" _componentName="FirstPersonCameraComponent"
 					                            _bActive="true"
@@ -132,7 +132,7 @@
 					                      _cartItem="rail_cart"
 					                      _waterBlock="water">
 						<_bodySettings _halfWidth="0.3" _height="1.8" _eyeHeight="1.62" _gravity="28" _jumpSpeed="8.4" _walkSpeed="4.3" _sprintSpeed="5.6" _maxFallSpeed="50" _groundAcceleration="40" _airAcceleration="10" _swimSpeed="3" _maxStep="0.008333334" />
-						<_slotButtons>
+						<_listSlotButton>
 							<item>Voxel.Slot1</item>
 							<item>Voxel.Slot2</item>
 							<item>Voxel.Slot3</item>
@@ -142,9 +142,9 @@
 							<item>Voxel.Slot7</item>
 							<item>Voxel.Slot8</item>
 							<item>Voxel.Slot9</item>
-						</_slotButtons>
+						</_listSlotButton>
 						<!-- 앞 아홉 칸이 핫바, 나머지는 가방(B 로 고른 칸과 맞바꾼다) -->
-						<_startItems>
+						<_listStartItem>
 							<item>planks</item>
 							<item>cobblestone</item>
 							<item>piston</item>
@@ -166,9 +166,9 @@
 							<item>iron_ingot</item>
 							<item>iron_ore</item>
 								<item>bed</item>
-						</_startItems>
+						</_listStartItem>
 					</VoxelPlayerComponent>
-					<!-- 만든 섬의 온라인 공유: U 올리기 · I 다음 공유 섬 · O 받기 · P 신고 · Y 내리기. 종류는 서버 설정(usercontent 키트의 _types)과 같아야 한다 -->
+					<!-- 만든 섬의 온라인 공유: U 올리기 · I 다음 공유 섬 · O 받기 · P 신고 · Y 내리기. 종류는 서버 설정(usercontent 키트의 _listType)과 같아야 한다 -->
 					<HubIslandShareComponent _localID="9152046738215560417" _componentName="HubIslandShareComponent"
 					                         _bActive="true"
 					                         _gameMode="5"
@@ -178,12 +178,12 @@
 					                         _fetchButton="Voxel.FetchIsland"
 					                         _reportButton="Voxel.ReportIsland"
 					                         _removeButton="Voxel.RemoveIsland" />
-				</_components>
+				</_listComponent>
 			</GameObject>
 		</node>
 		<node id="4" name="BlockHighlight">
 			<GameObject _schemaVersion="0" _name="BlockHighlight" _bActive="true">
-				<_components>
+				<_listComponent>
 					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
 					               _bActive="true"
 					               _localPosition="0,0,0"
@@ -200,12 +200,12 @@
 					<VoxelHighlightComponent _localID="15788862186009154187" _componentName="VoxelHighlightComponent" _bActive="true" _player="3"
 					                         _outlinePrefab="guid:f6418ed33e7a72367fdefc36aae0f8d5"
 					                         _outlineColor="0.05,0.05,0.05,1" />
-				</_components>
+				</_listComponent>
 			</GameObject>
 		</node>
 		<node id="5" name="VoxelGameMode">
 			<GameObject _schemaVersion="0" _name="VoxelGameMode" _bActive="true">
-				<_components>
+				<_listComponent>
 					<!-- 공유 땅 128 x 128 칸(칸 1 m = 청크 8 x 8 의 블록 발자국). 월드 전체를 땅 칸 0,0 부터 차지한다(`VoxelGameModeComponent::startGame` 이 땅 원점 칸을 쓴다) -->
 					<GameStateComponent _localID="6673597520240684436" _componentName="GameStateComponent" _bActive="true" _bOpenAtBeginPlay="true">
 						<_openSettings _landWidth="128" _landHeight="128" _landCellSize="1" _landOrigin="0,0,0">
@@ -230,10 +230,10 @@
 								<_body _halfWidth="0.3" _height="1.8" _eyeHeight="1.62" _gravity="28" _jumpSpeed="8.4" _walkSpeed="2.4" _sprintSpeed="2.4" _maxFallSpeed="50" _groundAcceleration="30" _airAcceleration="8" _swimSpeed="2" _maxStep="0.008333334" />
 							</_mobRules>
 						<_terrain _seed="20261003" _baseHeight="18" _heightAmplitude="18" _waterLevel="22" _dirtDepth="3" _noiseScale="0.020833334" _octaveCount="4" _treeChance="0.012" _grassBlock="grass" _dirtBlock="dirt" _stoneBlock="stone" _sandBlock="sand" _waterBlock="water" _bedrockBlock="bedrock" _logBlock="log" _leavesBlock="leaves" _snowBlock="snow" _snowHeight="34" _biomeScale="0.012" _desertBelow="0.42" _snowyAbove="0.6" _caveScale="0.035" _caveWidth="0.04" _ruinChance="0.08" _dungeonChance="0.15" _ruinWallBlock="cobblestone" _ruinFloorBlock="brick">
-							<_oreLayers>
+							<_listOreLayer>
 								<VoxelOreLayer _block="coal_ore" _chance="0.012" _maxHeight="64" />
 								<VoxelOreLayer _block="iron_ore" _chance="0.006" _maxHeight="12" />
-							</_oreLayers>
+							</_listOreLayer>
 						</_terrain>
 					</VoxelGameModeComponent>
 					<VoxelWorldViewComponent _localID="7325518840021963471" _componentName="VoxelWorldViewComponent"
@@ -241,7 +241,7 @@
 					                         _chunkPrefab="guid:333f65062919d2c3fff424c45f4b7986"
 					                         _cartPrefab="guid:a3f0c8d1752b4e6f9d1c5b8a2e7f0416" _mobPrefab="guid:c47e19a0d5f34b2e8a6c70b9e1d2f483"
 					                         _chunkBuildsPerFrame="4" />
-				</_components>
+				</_listComponent>
 			</GameObject>
 		</node>
 	</gameObjects>

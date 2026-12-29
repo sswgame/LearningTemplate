@@ -41,14 +41,14 @@ namespace sw
                 sockaddr_in6& ipv6 = reinterpret_cast<sockaddr_in6&>( native._storage );
                 ipv6.sin6_family   = AF_INET6;
                 ipv6.sin6_port     = htons( address._port );
-                Memory::copy( &ipv6.sin6_addr, address._byteArray, NetAddress::kByteCount );
+                Memory::copy( &ipv6.sin6_addr, address._arrByte, NetAddress::kByteCount );
                 native._length = static_cast<int32>( sizeof( sockaddr_in6 ) );
                 return native;
             }
             sockaddr_in& ipv4 = reinterpret_cast<sockaddr_in&>( native._storage );
             ipv4.sin_family   = AF_INET;
             ipv4.sin_port     = htons( address._port );
-            Memory::copy( &ipv4.sin_addr, address._byteArray, 4 ); // 바이트가 이미 네트워크 순서다
+            Memory::copy( &ipv4.sin_addr, address._arrByte, 4 ); // 바이트가 이미 네트워크 순서다
             native._length = static_cast<int32>( sizeof( sockaddr_in ) );
             return native;
         }
@@ -59,16 +59,16 @@ namespace sw
             if ( native.ss_family == AF_INET6 )
             {
                 const sockaddr_in6& ipv6 = reinterpret_cast<const sockaddr_in6&>( native );
-                uint8               byteArray[NetAddress::kByteCount];
-                Memory::copy( byteArray, &ipv6.sin6_addr, NetAddress::kByteCount );
-                return NetAddress::makeIpv6( byteArray, ntohs( ipv6.sin6_port ) ).toUnmapped();
+                uint8               arrByte[NetAddress::kByteCount];
+                Memory::copy( arrByte, &ipv6.sin6_addr, NetAddress::kByteCount );
+                return NetAddress::makeIpv6( arrByte, ntohs( ipv6.sin6_port ) ).toUnmapped();
             }
             if ( native.ss_family == AF_INET )
             {
                 const sockaddr_in& ipv4 = reinterpret_cast<const sockaddr_in&>( native );
-                uint8              octets[4];
-                Memory::copy( octets, &ipv4.sin_addr, 4 );
-                return NetAddress::make( octets[0], octets[1], octets[2], octets[3], ntohs( ipv4.sin_port ) );
+                uint8              arrOctet[4];
+                Memory::copy( arrOctet, &ipv4.sin_addr, 4 );
+                return NetAddress::make( arrOctet[0], arrOctet[1], arrOctet[2], arrOctet[3], ntohs( ipv4.sin_port ) );
             }
             return NetAddress{};
         }

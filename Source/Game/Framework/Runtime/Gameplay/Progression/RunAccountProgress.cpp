@@ -12,9 +12,9 @@ namespace sw
     {
         struct RunAccountProgressInternal
         {
-            static void serializeRankList( StateIO& io, vector<SkillRank>& inoutRanks )
+            static void serializeRankList( StateIO& io, vector<SkillRank>& inoutListRank )
             {
-                io.list( inoutRanks, []( StateIO& element, SkillRank& rank )
+                io.list( inoutListRank, []( StateIO& element, SkillRank& rank )
                 {
                     element.value( rank._id );
                     element.value( rank._rank );
@@ -24,11 +24,11 @@ namespace sw
             /** @brief 랭크가 모두 카탈로그의 @p type 선택지이고, 겹치지 않고, 1 ~ 최대 안이면 true 입니다. */
             static bool isAllowedBuild( const RunUpgradeCatalog& catalog, const RunBuild& build, RunUpgradeType type )
             {
-                for ( const SkillRank& rank : build._ranks )
+                for ( const SkillRank& rank : build._listRank )
                 {
                     const RunUpgradeDef* const pDef = catalog.find( rank._id );
                     int32                      same = 0;
-                    for ( const SkillRank& other : build._ranks )
+                    for ( const SkillRank& other : build._listRank )
                     {
                         same += other._id == rank._id ? 1 : 0;
                     }
@@ -51,12 +51,12 @@ namespace sw
         io.value( _deathCount );
         io.value( _heatCleared );
         io.value( _keepsakeID );
-        Internal::serializeRankList( io, _permanent._ranks );
-        Internal::serializeRankList( io, _conditions._ranks );
-        Internal::serializeRankList( io, _bondBuild._ranks );
-        io.list( _rescuedList );
+        Internal::serializeRankList( io, _permanent._listRank );
+        Internal::serializeRankList( io, _conditions._listRank );
+        Internal::serializeRankList( io, _bondBuild._listRank );
+        io.list( _listRescued );
         const bool bNonNegative = 0 <= _gold && 0 <= _runCount && 0 <= _deathCount && 0 <= _heatCleared;
-        const bool bRescued     = VectorUtil::contains( _rescuedList, hashed_string{} ) == false && VectorUtil::findDuplicate( _rescuedList ) == nullptr;
+        const bool bRescued     = VectorUtil::contains( _listRescued, hashed_string{} ) == false && VectorUtil::findDuplicate( _listRescued ) == nullptr;
         (void)io.validate( bNonNegative && bRescued );
         io.end();
     }

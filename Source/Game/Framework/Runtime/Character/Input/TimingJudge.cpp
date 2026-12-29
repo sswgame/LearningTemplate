@@ -15,17 +15,17 @@
 
 namespace sw
 {
-    void TimingJudge::setWindows( const vector<TimingWindow>& windows )
+    void TimingJudge::setWindows( const vector<TimingWindow>& listWindow )
     {
-        _windows = windows;
-        VectorUtil::sort<SortStability::Stable>( _windows, []( const TimingWindow& lhs, const TimingWindow& rhs )
+        _listWindow = listWindow;
+        VectorUtil::sort<SortStability::Stable>( _listWindow, []( const TimingWindow& lhs, const TimingWindow& rhs )
         {
             return lhs._earlyWidth + lhs._lateWidth < rhs._earlyWidth + rhs._lateWidth;
         } );
         // 창은 두 폭의 합으로 줄 세웠다. 이른 쪽 · 늦은 쪽을 따로 둔 창이면 맨 뒤 창의 폭이 가장 넓지 않을 수 있어 한 쪽씩 가장 넓은 것을 본다.
         _widestEarly = Duration::zero();
         _widestLate  = Duration::zero();
-        for ( const TimingWindow& window : _windows )
+        for ( const TimingWindow& window : _listWindow )
         {
             _widestEarly = MathUtil::max( _widestEarly, window._earlyWidth );
             _widestLate  = MathUtil::max( _widestLate, window._lateWidth );
@@ -38,10 +38,10 @@ namespace sw
         // 깨진 값 · 음수 폭은 오류이고 창 표를 바꾸지 않는다(자르지 않는다).
         const auto readWindow = [&]( const XMLNode& child )
         { return XMLFields::readProperties<TimingWindow>( child, context, pfnOtherSchema ); };
-        vector<TimingWindow> windows;
-        if ( GameDataXML::readChildrenInto( node, "Window", windows, readWindow ) == false )
+        vector<TimingWindow> listWindow;
+        if ( GameDataXML::readChildrenInto( node, "Window", listWindow, readWindow ) == false )
             return false;
-        setWindows( windows );
+        setWindows( listWindow );
         return true;
     }
 
@@ -49,7 +49,7 @@ namespace sw
     {
         TimingResult result;
         result._offset = pressTime - _offset - targetTime;
-        for ( const TimingWindow& window : _windows )
+        for ( const TimingWindow& window : _listWindow )
         {
             const bool bInside = result._offset < 0.0f ? -result._offset <= window._earlyWidth.toSecondsFloat32() * _scale : result._offset <= window._lateWidth.toSecondsFloat32() * _scale;
             if ( bInside )

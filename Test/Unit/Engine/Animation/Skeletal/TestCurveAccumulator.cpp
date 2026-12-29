@@ -18,37 +18,37 @@ using namespace sw;
  */
 SW_TEST_CASE( CurveAccumulatorTest, MatchesLinearFindAccumulation )
 {
-    const utf8* names[] = { "Smile", "Blink", "Jaw", "Smile", "Brow", "Blink", "Smile", "Jaw" };
+    const utf8* arrName[] = { "Smile", "Blink", "Jaw", "Smile", "Brow", "Blink", "Smile", "Jaw" };
 
-    vector<hashed_string> oldNames;
-    vector<float32>       oldValues;
+    vector<hashed_string> listOldName;
+    vector<float32>       listOldValue;
     CurveAccumulator      accumulator;
     float32               value = 0.25f;
-    for ( const utf8* pName : names )
+    for ( const utf8* pName : arrName )
     {
         const hashed_string name( pName );
         value += 0.5f;
         accumulator.add( name, value );
 
-        const optional<size_t> found = VectorUtil::findIndex( oldNames, name );
+        const optional<size_t> found = VectorUtil::findIndex( listOldName, name );
         if ( found.has_value() == false )
         {
-            oldNames.push_back( name );
-            oldValues.push_back( value );
+            listOldName.push_back( name );
+            listOldValue.push_back( value );
         }
         else
         {
-            oldValues[*found] += value;
+            listOldValue[*found] += value;
         }
     }
 
-    SW_REQUIRE_EQUAL( oldNames.size(), accumulator.getNames().size() );
-    SW_REQUIRE_EQUAL( oldValues.size(), accumulator.getValues().size() );
-    for ( size_t index = 0; index < oldNames.size(); ++index )
+    SW_REQUIRE_EQUAL( listOldName.size(), accumulator.getNames().size() );
+    SW_REQUIRE_EQUAL( listOldValue.size(), accumulator.getValues().size() );
+    for ( size_t index = 0; index < listOldName.size(); ++index )
     {
-        SW_EXPECT_TRUE( oldNames[index] == accumulator.getNames()[index] );
-        SW_EXPECT_EQUAL( oldValues[index], accumulator.getValues()[index] );
-        SW_EXPECT_EQUAL( oldValues[index], accumulator.getValue( oldNames[index] ) );
+        SW_EXPECT_TRUE( listOldName[index] == accumulator.getNames()[index] );
+        SW_EXPECT_EQUAL( listOldValue[index], accumulator.getValues()[index] );
+        SW_EXPECT_EQUAL( listOldValue[index], accumulator.getValue( listOldName[index] ) );
     }
     SW_EXPECT_EQUAL( 0.0f, accumulator.getValue( hashed_string( "Missing" ) ) );
 }

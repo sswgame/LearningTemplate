@@ -63,13 +63,13 @@ namespace sw
 
         /**
          * @brief 이번 프레임의 걸음(창 · 원천 · 계수)을 정합니다. 장치를 건드리지 않는다 — 엔진 상수 시드보다 먼저 부릅니다.
-         * @param sources    패킷이 실은 항적 원천
+         * @param listSource    패킷이 실은 항적 원천
          * @param sceneIdentity 원천이 든 씬의 정체성(`SceneEnvironmentSubsystem::getIdentity`). 지난번과 다르면 지난 씬의 물결 · 거품을 잇지 않는다
          * @param viewPosition  창이 따라갈 시점 자리(월드)
          * @param time          환경 시간(초). 지난번과의 차가 이번 걸음 길이다(멈춘 프레임은 걷지 않는다)
          * @param bSupported    설정이 켜져 있고 장치가 컴퓨트를 갖췄다
          */
-        void beginFrame( const vector<WaterWakeDrawData>& sources, const IdentityToken& sceneIdentity, const float3& viewPosition, float32 time, bool bSupported );
+        void beginFrame( const vector<WaterWakeDrawData>& listSource, const IdentityToken& sceneIdentity, const float3& viewPosition, float32 time, bool bSupported );
         /** @brief 정한 걸음이 있으면 버퍼 · 텍스처를 갖추고 원천을 올립니다. 못 갖추면 걸음을 버리고 층을 끕니다. 기록 시작 전에 부릅니다. */
         void prepareFrame( const RHIUploadPhase& phase );
         /** @brief 정한 걸음을 디스패치합니다(프레임 시작, 렌더 패스 밖). 디스패치하지 못한 걸음은 남아 다음 `beginFrame` 이 빈 물에서 다시 시작합니다. */
@@ -107,20 +107,20 @@ namespace sw
         };
 
         /** @brief 원천마다 속력을 재어 이번 걸음의 원천 원소를 채우고 그 수를 돌려줍니다. 목록에 없는 원천의 지난 자리는 잊는다. */
-        uint32             writeSources( const vector<WaterWakeDrawData>& sources, float32 deltaTime );
+        uint32             writeSources( const vector<WaterWakeDrawData>& listSource, float32 deltaTime );
         [[nodiscard]] bool ensureResources( IRHIDevice& device );
         /** @brief 지난 상태 · 원천 자리를 잇지 않게 합니다. 다음 걸음은 빈 물에서 시작한다. */
         void discardState();
 
     private:
-        RHIStructuredBuffer                  _states[2];      ///< 상태(텍셀마다 float4) 둘 — 걸음마다 읽는 쪽과 쓰는 쪽을 바꾼다
-        RHIStructuredBuffer                  _sources;        ///< 원천 원소(원천마다 둘, 상한 `SW_WATER_RIPPLE_SOURCE_CAPACITY`)
-        RHITextureSlot                       _output;         ///< 물 셰이더가 샘플하는 상태 텍스처(RGBA16F)
-        vector<TrackedSource>                _trackedList;    ///< 지난 프레임의 원천 자리
-        vector<float4>                       _sourceElements; ///< 이번 걸음의 원천 원소(다시 쓰는 버퍼)
-        shadermath::WaterRippleRootConstants _constants;      ///< 이번 걸음의 루트 상수(출력 번호는 디스패치가 채운다)
-        IdentityToken                        _sceneIdentity;  ///< 상태가 든 씬(토큰을 쥐어 주소가 다시 쓰이지 않는다)
-        int32                                _originCellX;    ///< 텍스처가 담은 창의 첫 텍셀(월드 격자)
+        RHIStructuredBuffer                  _arrState[2];       ///< 상태(텍셀마다 float4) 둘 — 걸음마다 읽는 쪽과 쓰는 쪽을 바꾼다
+        RHIStructuredBuffer                  _sources;           ///< 원천 원소(원천마다 둘, 상한 `SW_WATER_RIPPLE_SOURCE_CAPACITY`)
+        RHITextureSlot                       _output;            ///< 물 셰이더가 샘플하는 상태 텍스처(RGBA16F)
+        vector<TrackedSource>                _listTracked;       ///< 지난 프레임의 원천 자리
+        vector<float4>                       _listSourceElement; ///< 이번 걸음의 원천 원소(다시 쓰는 버퍼)
+        shadermath::WaterRippleRootConstants _constants;         ///< 이번 걸음의 루트 상수(출력 번호는 디스패치가 채운다)
+        IdentityToken                        _sceneIdentity;     ///< 상태가 든 씬(토큰을 쥐어 주소가 다시 쓰이지 않는다)
+        int32                                _originCellX;       ///< 텍스처가 담은 창의 첫 텍셀(월드 격자)
         int32                                _originCellZ;
         float32                              _previousTime;
         uint32                               _readIndex;        ///< 가장 새 상태가 든 버퍼(다음 걸음의 지난 상태)

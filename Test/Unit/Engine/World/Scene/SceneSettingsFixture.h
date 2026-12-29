@@ -54,13 +54,13 @@ namespace sw::test
             return builder.toString();
         }
 
-        /** @brief 씬 오브젝트 글 @p gameObjects 를 차례로 `<gameObjects>` 에 담은 씬 글을 짓습니다(`SceneXMLTestUtil::makeMinimal` 과 같은 설정 · 루트 칸). */
-        static string makeGameObjectsXML( string_view name, std::initializer_list<string_view> gameObjects, const SceneSettingsFixture& settings = {},
+        /** @brief 씬 오브젝트 글 @p listGameObject 를 차례로 `<gameObjects>` 에 담은 씬 글을 짓습니다(`SceneXMLTestUtil::makeMinimal` 과 같은 설정 · 루트 칸). */
+        static string makeGameObjectsXML( string_view name, std::initializer_list<string_view> listGameObject, const SceneSettingsFixture& settings = {},
                                           string_view rootExtraAttributes = {} )
         {
             StringBuilder<constant::buffer::kMax4096> builder;
             builder.append( "<gameObjects>" );
-            for ( const string_view gameObjectNode : gameObjects )
+            for ( const string_view gameObjectNode : listGameObject )
             {
                 builder.append( gameObjectNode );
             }

@@ -104,13 +104,13 @@ namespace sw
                     replay.stopPlayback();
                     return DevCommandFailure::makeFormat( "replay: %# did not reach tick %# (it diverged from its own record or the scene went away - see the log)", pLabel, tick );
                 }
-                vector<GameObjectHash> objects;
-                ControlSystem::collectStateObjects( *pManager, objects );
+                vector<GameObjectHash> listObject;
+                ControlSystem::collectStateObjects( *pManager, listObject );
                 replay.stopPlayback();
-                return objects;
+                return listObject;
             }
 
-            static DevCommandResult runSeek( const vector<string>& arguments )
+            static DevCommandResult runSeek( const vector<string>& listArgument )
             {
                 const expected<ReplaySubsystem*, DevCommandFailure> replay = findReplay();
                 if ( replay.has_value() == false )
@@ -120,7 +120,7 @@ namespace sw
                 if ( pPlayer == nullptr )
                     return DevCommandFailure::make( "replay: nothing is playing (open one from the replay bar or launch with -replay)" );
                 uint32 tick = 0;
-                if ( parseSeekTarget( arguments[0], *pPlayer, tick ) == false )
+                if ( parseSeekTarget( listArgument[0], *pPlayer, tick ) == false )
                     return DevCommandFailure::invalidArguments();
                 const expected<void> sought = pReplay->seekPlayback( tick );
                 if ( sought.has_value() == false )
@@ -128,10 +128,10 @@ namespace sw
                 return DevCommandReply::okFormat( "replay: seeking to tick %#", tick );
             }
 
-            static DevCommandResult runSpeed( const vector<string>& arguments )
+            static DevCommandResult runSpeed( const vector<string>& listArgument )
             {
                 uint32 ticksPerFrame = 0;
-                if ( DevCommandRegistrySubsystem::readCountArgument( arguments[0], ticksPerFrame ) == false )
+                if ( DevCommandRegistrySubsystem::readCountArgument( listArgument[0], ticksPerFrame ) == false )
                     return DevCommandFailure::invalidArguments();
                 const expected<ReplaySubsystem*, DevCommandFailure> replay = findReplay();
                 if ( replay.has_value() == false )
@@ -142,10 +142,10 @@ namespace sw
                 return DevCommandReply::okFormat( "replay: %# recorded tick(s) per frame", ticksPerFrame );
             }
 
-            static DevCommandResult runFreeCamera( const vector<string>& arguments )
+            static DevCommandResult runFreeCamera( const vector<string>& listArgument )
             {
                 bool bOn = false;
-                if ( DevCommandRegistrySubsystem::readOptionalBoolArgument( arguments, 0, bOn ) == false )
+                if ( DevCommandRegistrySubsystem::readOptionalBoolArgument( listArgument, 0, bOn ) == false )
                     return DevCommandFailure::invalidArguments();
                 const expected<ReplaySubsystem*, DevCommandFailure> replay = findReplay();
                 if ( replay.has_value() == false )
@@ -156,11 +156,11 @@ namespace sw
                 return DevCommandReply::ok( bOn ? "replay: free camera on" : "replay: free camera off" );
             }
 
-            static DevCommandResult runKillcam( const vector<string>& arguments )
+            static DevCommandResult runKillcam( const vector<string>& listArgument )
             {
                 float32    seconds = 0.0f;
                 Duration   length;
-                const bool bLengthRead = DevCommandRegistrySubsystem::readPositiveFloatArgument( arguments[0], seconds ) && Duration::fromKeyUnit( seconds, constant::time::kNanosecondsPerSecond, length );
+                const bool bLengthRead = DevCommandRegistrySubsystem::readPositiveFloatArgument( listArgument[0], seconds ) && Duration::fromKeyUnit( seconds, constant::time::kNanosecondsPerSecond, length );
                 if ( bLengthRead == false )
                     return DevCommandFailure::invalidArguments();
                 const expected<ReplaySubsystem*, DevCommandFailure> replay = findReplay();
@@ -175,15 +175,15 @@ namespace sw
                 return DevCommandReply::okFormat( "replay: killcam from tick %# back to death tick %#", player.findTickBeforeEnd( length ), player.getEndTick() );
             }
 
-            static DevCommandResult runDiff( const vector<string>& arguments )
+            static DevCommandResult runDiff( const vector<string>& listArgument )
             {
                 const expected<ReplaySubsystem*, DevCommandFailure> replay = findReplay();
                 if ( replay.has_value() == false )
                     return DevCommandFailure::make( replay.error() );
-                expected<ReplayFile, DevCommandFailure> left = readReplay( arguments[0] );
+                expected<ReplayFile, DevCommandFailure> left = readReplay( listArgument[0] );
                 if ( left.has_value() == false )
                     return DevCommandFailure::make( left.error() );
-                expected<ReplayFile, DevCommandFailure> right = readReplay( arguments[1] );
+                expected<ReplayFile, DevCommandFailure> right = readReplay( listArgument[1] );
                 if ( right.has_value() == false )
                     return DevCommandFailure::make( right.error() );
                 const expected<optional<uint32>> mismatch = ReplayPlayer::findFirstHashMismatch( *left, *right );
@@ -192,20 +192,20 @@ namespace sw
                 if ( mismatch->has_value() == false )
                     return DevCommandReply::ok( "replay: no tick differs where both records have a state hash" );
                 const uint32                                              tick     = **mismatch;
-                const expected<vector<GameObjectHash>, DevCommandFailure> leftList = collectObjectsAt( **replay, std::move( *left ), tick, "play the first record" );
-                if ( leftList.has_value() == false )
-                    return DevCommandFailure::make( leftList.error() );
-                const expected<vector<GameObjectHash>, DevCommandFailure> rightList = collectObjectsAt( **replay, std::move( *right ), tick, "play the second record" );
-                if ( rightList.has_value() == false )
-                    return DevCommandFailure::make( rightList.error() );
-                vector<string> names;
-                (void)GameObjectHash::tryGetDifferingObjects( *leftList, *rightList, names );
+                const expected<vector<GameObjectHash>, DevCommandFailure> listLeft = collectObjectsAt( **replay, std::move( *left ), tick, "play the first record" );
+                if ( listLeft.has_value() == false )
+                    return DevCommandFailure::make( listLeft.error() );
+                const expected<vector<GameObjectHash>, DevCommandFailure> listRight = collectObjectsAt( **replay, std::move( *right ), tick, "play the second record" );
+                if ( listRight.has_value() == false )
+                    return DevCommandFailure::make( listRight.error() );
+                vector<string> listName;
+                (void)GameObjectHash::tryGetDifferingObjects( *listLeft, *listRight, listName );
                 DevCommandReply reply = DevCommandReply::ok();
                 reply.appendFormat( "replay: the records first differ at tick %#; ", tick );
-                if ( names.empty() )
+                if ( listName.empty() )
                     reply.append( "no object differs at the start of that tick (the difference arose inside the tick before the control step)" );
                 else
-                    reply.appendFormat( "%# object(s) differ: %#", names.size(), StringUtil::join( names, " " ) );
+                    reply.appendFormat( "%# object(s) differ: %#", listName.size(), StringUtil::join( listName, " " ) );
                 reply.append( ". The scene now stands at that tick of the second record" );
                 return reply;
             }

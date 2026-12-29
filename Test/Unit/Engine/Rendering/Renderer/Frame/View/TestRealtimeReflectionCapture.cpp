@@ -53,16 +53,16 @@ namespace
         {
             constexpr uint32       kSize      = 8;
             const half             value      = half::fromFloat( brightness );
-            const half             halves[4] = { value, value, value, half::fromFloat( 1.0f ) };
+            const half             arrHalf[4] = { value, value, value, half::fromFloat( 1.0f ) };
             FrameViewCaptureResult result;
             result._serial   = _request._captureSerial;
             result._width    = kSize;
             result._height   = kSize;
-            result._rowBytes = kSize * static_cast<uint32>( sizeof( halves ) );
+            result._rowBytes = kSize * static_cast<uint32>( sizeof( arrHalf ) );
             result._bytes.resize( static_cast<size_t>( result._rowBytes ) * kSize );
-            for ( size_t offset = 0; offset < result._bytes.size(); offset += sizeof( halves ) )
+            for ( size_t offset = 0; offset < result._bytes.size(); offset += sizeof( arrHalf ) )
             {
-                Memory::copy( result._bytes.data() + offset, halves, sizeof( halves ) );
+                Memory::copy( result._bytes.data() + offset, arrHalf, sizeof( arrHalf ) );
             }
             _mailbox.setDrawnSerial( result._serial );
             _mailbox.publish( std::move( result ) );

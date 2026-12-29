@@ -31,7 +31,7 @@ namespace sw
     } // namespace
 
     OccupantIndex::OccupantIndex()
-        : _sourceMaps{}
+        : _arrMapSource{}
     {
     }
 
@@ -52,25 +52,25 @@ namespace sw
 
     void OccupantIndex::add( OccupantRelation relation, GameObjectHandle occupant, GameObjectHandle source )
     {
-        (void)VectorUtil::addUnique( _sourceMaps[static_cast<size_t>( relation )][occupant], source );
+        (void)VectorUtil::addUnique( _arrMapSource[static_cast<size_t>( relation )][occupant], source );
     }
 
     void OccupantIndex::remove( OccupantRelation relation, GameObjectHandle occupant, GameObjectHandle source )
     {
-        unordered_map<GameObjectHandle, vector<GameObjectHandle>>& sourceMap = _sourceMaps[static_cast<size_t>( relation )];
-        const auto                                                 found     = sourceMap.find( occupant );
-        if ( found == sourceMap.end() )
+        unordered_map<GameObjectHandle, vector<GameObjectHandle>>& mapSource = _arrMapSource[static_cast<size_t>( relation )];
+        const auto                                                 found     = mapSource.find( occupant );
+        if ( found == mapSource.end() )
             return;
         VectorUtil::removeSingle( found->second, source );
         if ( found->second.empty() )
-            (void)sourceMap.erase( occupant );
+            (void)mapSource.erase( occupant );
     }
 
     const vector<GameObjectHandle>* OccupantIndex::findSources( OccupantRelation relation, GameObjectHandle occupant ) const
     {
-        const unordered_map<GameObjectHandle, vector<GameObjectHandle>>& sourceMap = _sourceMaps[static_cast<size_t>( relation )];
-        const auto                                                       found     = sourceMap.find( occupant );
-        return found != sourceMap.end() ? &found->second : nullptr;
+        const unordered_map<GameObjectHandle, vector<GameObjectHandle>>& mapSource = _arrMapSource[static_cast<size_t>( relation )];
+        const auto                                                       found     = mapSource.find( occupant );
+        return found != mapSource.end() ? &found->second : nullptr;
     }
 
     void OccupantIndex::requireOverlapSensor( const GameObject& source, const utf8* pReader )

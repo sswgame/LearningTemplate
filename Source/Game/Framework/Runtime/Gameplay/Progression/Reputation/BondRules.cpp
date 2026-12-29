@@ -18,26 +18,26 @@ namespace sw
 
     const BondActivityDef* BondRules::findActivity( const hashed_string& activityID ) const
     {
-        return VectorUtil::findBy<&BondActivityDef::_id>( _activities, activityID );
+        return VectorUtil::findBy<&BondActivityDef::_id>( _listActivity, activityID );
     }
 
     const BondTasteDef* BondRules::findTaste( const ItemDef& gift, int32 giftQuality ) const
     {
-        const BondTasteDef* pByItem = VectorUtil::findBy<&BondTasteDef::_itemID>( _tastes, CatalogKey<ItemDef>{ gift._id } );
+        const BondTasteDef* pByItem = VectorUtil::findBy<&BondTasteDef::_itemID>( _listTaste, CatalogKey<ItemDef>{ gift._id } );
         if ( pByItem != nullptr )
             return pByItem;
-        return VectorUtil::findIf( _tastes, [&gift, giftQuality]( const BondTasteDef& taste )
+        return VectorUtil::findIf( _listTaste, [&gift, giftQuality]( const BondTasteDef& taste )
         { return taste._tag.isValid() && gift.matchesTag( taste._tag, taste._minQuality, giftQuality ); } );
     }
 
     optional<int32> BondRules::computeTierIndex( int32 value ) const
     {
-        if ( _tiers.empty() )
+        if ( _listTier.empty() )
             return nullopt;
         int32 tierIndex = 0;
-        for ( size_t index = 0; index < _tiers.size(); ++index )
+        for ( size_t index = 0; index < _listTier.size(); ++index )
         {
-            if ( value >= _tiers[index]._minValue )
+            if ( value >= _listTier[index]._minValue )
                 tierIndex = static_cast<int32>( index );
         }
         return tierIndex;
@@ -48,7 +48,7 @@ namespace sw
         const BondActivityDef* pActivity = findActivity( activityID );
         if ( pActivity == nullptr )
             return BondResult::UnknownActivity;
-        const BondActivityRecord* pUse = VectorUtil::findBy<&BondActivityRecord::_activityID>( bond._uses, activityID );
+        const BondActivityRecord* pUse = VectorUtil::findBy<&BondActivityRecord::_activityID>( bond._listUse, activityID );
         if ( pUse != nullptr )
         {
             const bool bUsedToday = pUse->_day == day && pUse->_dayCount >= pActivity->_perDay;
@@ -73,12 +73,12 @@ namespace sw
         if ( result != BondResult::Ok || pActivity == nullptr ) // 모르는 활동은 `canPerform` 이 거절했다
             return result;
 
-        BondActivityRecord* pUse   = VectorUtil::findBy<&BondActivityRecord::_activityID>( bond._uses, activityID );
+        BondActivityRecord* pUse   = VectorUtil::findBy<&BondActivityRecord::_activityID>( bond._listUse, activityID );
         const bool          bFirst = pUse == nullptr;
         if ( bFirst )
         {
-            bond._uses.push_back( BondActivityRecord{} );
-            pUse              = &bond._uses.back();
+            bond._listUse.push_back( BondActivityRecord{} );
+            pUse              = &bond._listUse.back();
             pUse->_activityID = activityID;
             pUse->_day        = day;
         }

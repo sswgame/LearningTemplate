@@ -43,13 +43,13 @@ namespace sw
             static bool hasBodyShape( const GameplayContext& context, const ConditionNameListParams& args )
             {
                 const hashed_string* pShape = context.find<BodyShapeContextKey>();
-                return pShape != nullptr && VectorUtil::contains( args._names, *pShape );
+                return pShape != nullptr && VectorUtil::contains( args._listName, *pShape );
             }
 
             static bool hasBodyType( const GameplayContext& context, const ConditionNameListParams& args )
             {
                 const hashed_string* pType = context.find<BodyTypeContextKey>();
-                return pType != nullptr && VectorUtil::contains( args._names, *pType );
+                return pType != nullptr && VectorUtil::contains( args._listName, *pType );
             }
 
             static ActionResult runSetFlag( ActionContext& context, const GameFlagSetParams& params )
@@ -81,16 +81,16 @@ namespace sw
     {
         for ( uint32 index = 0; index < _count; ++index )
         {
-            if ( _names[index] == name )
+            if ( _arrName[index] == name )
             {
-                _values[index] = value;
+                _arrValue[index] = value;
                 return true;
             }
         }
         if ( _count >= kCapacity )
             return false;
-        _names[_count]  = name;
-        _values[_count] = value;
+        _arrName[_count]  = name;
+        _arrValue[_count] = value;
         ++_count;
         return true;
     }
@@ -99,8 +99,8 @@ namespace sw
     {
         for ( uint32 index = 0; index < _count; ++index )
         {
-            if ( _names[index] == name )
-                return _values[index];
+            if ( _arrName[index] == name )
+                return _arrValue[index];
         }
         return nullopt;
     }

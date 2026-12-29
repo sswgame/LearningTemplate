@@ -16,10 +16,10 @@ namespace sw::test
         static uint32 countLiveNamed( GameObjectManager& objects, const utf8* pName )
         {
             objects.processDeferredDestruction( ObjectDestructionTestAccess::getKey() );
-            vector<GameObject*> objectList;
-            objects.collectGameObjectsByBaseName( pName, objectList );
+            vector<GameObject*> listObject;
+            objects.collectGameObjectsByBaseName( pName, listObject );
             uint32 count = 0;
-            for ( const GameObject* pObject : objectList )
+            for ( const GameObject* pObject : listObject )
             {
                 count += pObject->isPendingDestroy() ? 0u : 1u;
             }

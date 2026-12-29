@@ -37,7 +37,7 @@ namespace sw
         return float2{ shaped._x * _settings._speed, -shaped._y * _settings._speed };
     }
 
-    void VirtualCursor::emitFrame( const GamepadDevice* pPad, int2 mousePosition, const InputViewRect& view, float32 deltaSeconds, vector<RawInputEvent>& outEvents )
+    void VirtualCursor::emitFrame( const GamepadDevice* pPad, int2 mousePosition, const InputViewRect& view, float32 deltaSeconds, vector<RawInputEvent>& outListEvent )
     {
         _bEmittedLastFrame         = SW_FALSE;
         const bool bCursorInactive = _bEnabled == false || pPad == nullptr || pPad->isConnected() == false || view.isEmpty();
@@ -48,7 +48,7 @@ namespace sw
         // 실제 마우스가 움직였으면(지난 프레임에 낸 위치와 다르면) 거기서 이어 움직인다.
         if ( _bHasEmitted == false || mousePosition != _lastEmitted )
             _position = mousePosition.toFloat2();
-        const size_t eventCountBefore = outEvents.size();
+        const size_t eventCountBefore = outListEvent.size();
 
         const float2 stick    = _settings._bRightStick ? pPad->getRightStick() : pPad->getLeftStick();
         const float2 velocity = computeVelocity( stick );
@@ -60,26 +60,26 @@ namespace sw
             _position._y           = MathUtil::clamp( _position._y + velocity._y * deltaSeconds, minCorner._y, minCorner._y + static_cast<float32>( view._size._y - 1 ) );
             target                 = int2{ MathUtil::roundToInt<int32>( _position._x ), MathUtil::roundToInt<int32>( _position._y ) };
             if ( target != mousePosition )
-                outEvents.push_back( RawInputEvent::makeMouseMove( target._x, target._y ) );
+                outListEvent.push_back( RawInputEvent::makeMouseMove( target._x, target._y ) );
         }
 
         const bool bPrimaryDown = pPad->isButtonDown( VirtualCursorSettings::kPrimaryButton );
         if ( bPrimaryDown != _bPrimaryDown )
         {
-            outEvents.push_back( bPrimaryDown ? RawInputEvent::makeMouseButtonDown( MouseButton::Left, target._x, target._y )
-                                              : RawInputEvent::makeMouseButtonUp( MouseButton::Left, target._x, target._y ) );
+            outListEvent.push_back( bPrimaryDown ? RawInputEvent::makeMouseButtonDown( MouseButton::Left, target._x, target._y )
+                                                 : RawInputEvent::makeMouseButtonUp( MouseButton::Left, target._x, target._y ) );
             _bPrimaryDown = bPrimaryDown;
         }
         const bool bSecondaryDown = pPad->isButtonDown( VirtualCursorSettings::kSecondaryButton );
         if ( bSecondaryDown != _bSecondaryDown )
         {
-            outEvents.push_back( bSecondaryDown ? RawInputEvent::makeMouseButtonDown( MouseButton::Right, target._x, target._y )
-                                                : RawInputEvent::makeMouseButtonUp( MouseButton::Right, target._x, target._y ) );
+            outListEvent.push_back( bSecondaryDown ? RawInputEvent::makeMouseButtonDown( MouseButton::Right, target._x, target._y )
+                                                   : RawInputEvent::makeMouseButtonUp( MouseButton::Right, target._x, target._y ) );
             _bSecondaryDown = bSecondaryDown;
         }
 
         _lastEmitted       = target;
         _bHasEmitted       = SW_TRUE;
-        _bEmittedLastFrame = outEvents.size() > eventCountBefore;
+        _bEmittedLastFrame = outListEvent.size() > eventCountBefore;
     }
 } // namespace sw

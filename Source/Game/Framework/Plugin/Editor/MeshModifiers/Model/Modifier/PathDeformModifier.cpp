@@ -48,21 +48,21 @@ namespace sw::editor
          *          직교화한다(CPU 는 스플라인을 정확히 표본하고 바로 앞 표본에서 한 걸음 옮긴다 - 차이는 곡률이 큰 곳에서 표본 간격 제곱 정도다).
          *          못 얻으면 셰이더가 항등으로 둔다(CPU 와 같다).
          */
-        bool packGPUInputs( const MeshModifierContext& context, vector<float4>& outValues ) const final
+        bool packGPUInputs( const MeshModifierContext& context, vector<float4>& outListValue ) const final
         {
             PathFrameCache cache;
             cache.populate( context, getText( _pathParam ), _space );
-            if ( cache._positions.empty() )
+            if ( cache._listPosition.empty() )
             {
-                outValues.push_back( float4{ 0.0f, 0.0f, 0.0f, 0.0f } );
+                outListValue.push_back( float4{ 0.0f, 0.0f, 0.0f, 0.0f } );
                 return true;
             }
-            outValues.push_back( float4{ 1.0f, cache._length, 0.0f, 0.0f } );
-            for ( size_t index = 0; index < cache._positions.size(); ++index )
+            outListValue.push_back( float4{ 1.0f, cache._length, 0.0f, 0.0f } );
+            for ( size_t index = 0; index < cache._listPosition.size(); ++index )
             {
-                outValues.push_back( float4{ cache._positions[index]._x, cache._positions[index]._y, cache._positions[index]._z, 0.0f } );
-                outValues.push_back( float4{ cache._tangents[index]._x, cache._tangents[index]._y, cache._tangents[index]._z, 0.0f } );
-                outValues.push_back( float4{ cache._axisVs[index]._x, cache._axisVs[index]._y, cache._axisVs[index]._z, 0.0f } );
+                outListValue.push_back( float4{ cache._listPosition[index]._x, cache._listPosition[index]._y, cache._listPosition[index]._z, 0.0f } );
+                outListValue.push_back( float4{ cache._listTangent[index]._x, cache._listTangent[index]._y, cache._listTangent[index]._z, 0.0f } );
+                outListValue.push_back( float4{ cache._listAxisV[index]._x, cache._listAxisV[index]._y, cache._listAxisV[index]._z, 0.0f } );
             }
             return true;
         }
@@ -121,7 +121,7 @@ namespace sw::editor
             pPath->sample( clamped / length, position, tangent );
             float3 axisU{ 1.0f, 0.0f, 0.0f };
             float3 axisV{ 0.0f, 0.0f, 1.0f };
-            if ( pPath->_axisVs.empty() )
+            if ( pPath->_listAxisV.empty() )
                 makeFrame( tangent, context._axisIndex, axisU, axisV );
             else
                 pPath->findFrame( clamped / length, position, tangent, axisU, axisV );
@@ -135,10 +135,10 @@ namespace sw::editor
             static constexpr uint32 kSegmentCount = MeshModifier::kGPUPathSegmentCount; ///< 표본 구간 수(표본은 하나 더). GPU 표와 같은 수다
 
             MeshModifierCurve _curve{};
-            vector<float3>    _positions;
-            vector<float3>    _tangents;
-            vector<float3>    _axisUs;
-            vector<float3>    _axisVs;
+            vector<float3>    _listPosition;
+            vector<float3>    _listTangent;
+            vector<float3>    _listAxisU;
+            vector<float3>    _listAxisV;
             float4x4          _worldToSpace{}; ///< 월드 → 표본 좌표. 경로 자기 공간이면 경로 오브젝트 월드 행렬의 역
             float32           _length{ 0.0f };
 
@@ -165,26 +165,26 @@ namespace sw::editor
                 clear();
                 if ( resolve( context, reference, space ) == false )
                     return;
-                _positions.reserve( kSegmentCount + 1 );
-                _tangents.reserve( kSegmentCount + 1 );
+                _listPosition.reserve( kSegmentCount + 1 );
+                _listTangent.reserve( kSegmentCount + 1 );
                 for ( uint32 index = 0; index <= kSegmentCount; ++index )
                 {
                     float3 position{ 0.0f, 0.0f, 0.0f };
                     float3 tangent{ 0.0f, 1.0f, 0.0f };
                     sample( static_cast<float32>( index ) / static_cast<float32>( kSegmentCount ), position, tangent );
-                    _positions.push_back( position );
-                    _tangents.push_back( tangent );
+                    _listPosition.push_back( position );
+                    _listTangent.push_back( tangent );
                 }
-                computeRotationMinimizingFrames( _positions, _tangents, context._axisIndex, _axisUs, _axisVs );
+                computeRotationMinimizingFrames( _listPosition, _listTangent, context._axisIndex, _listAxisU, _listAxisV );
             }
 
             void clear()
             {
                 _curve = MeshModifierCurve{};
-                _positions.clear();
-                _tangents.clear();
-                _axisUs.clear();
-                _axisVs.clear();
+                _listPosition.clear();
+                _listTangent.clear();
+                _listAxisU.clear();
+                _listAxisV.clear();
             }
 
             /** @brief 곡선을 비율 [0,1] 에서 표본해 표본 좌표의 위치 · 단위 접선을 냅니다. `resolve` 가 성공한 뒤에만 부릅니다. */
@@ -202,8 +202,8 @@ namespace sw::editor
             void findFrame( float32 fraction, const float3& position, const float3& tangent, float3& outAxisU, float3& outAxisV ) const
             {
                 const float32 scaled = MathUtil::saturate( fraction ) * static_cast<float32>( kSegmentCount );
-                const size_t  index  = MathUtil::min( static_cast<size_t>( MathUtil::max( MathUtil::floor( scaled ), 0.0f ) ), _axisVs.size() - 1 );
-                transportFrame( _positions[index], _tangents[index], _axisVs[index], position, tangent, outAxisU, outAxisV );
+                const size_t  index  = MathUtil::min( static_cast<size_t>( MathUtil::max( MathUtil::floor( scaled ), 0.0f ) ), _listAxisV.size() - 1 );
+                transportFrame( _listPosition[index], _listTangent[index], _listAxisV[index], position, tangent, outAxisU, outAxisV );
             }
         };
 
@@ -261,19 +261,19 @@ namespace sw::editor
         }
 
         /** @brief 표본 (위치, 단위 접선) 목록을 따라 회전 최소화 프레임을 전파합니다. 첫 프레임은 `makeFrame` 이고 두 목록의 크기는 같습니다. */
-        static void computeRotationMinimizingFrames( const vector<float3>& positions, const vector<float3>& tangents, uint32 axisIndex, vector<float3>& outAxisUs,
-                                                     vector<float3>& outAxisVs )
+        static void computeRotationMinimizingFrames( const vector<float3>& listPosition, const vector<float3>& listTangent, uint32 axisIndex, vector<float3>& outListAxisU,
+                                                     vector<float3>& outListAxisV )
         {
-            const size_t count = positions.size();
-            outAxisUs.assign( count, float3{ 1.0f, 0.0f, 0.0f } );
-            outAxisVs.assign( count, float3{ 0.0f, 0.0f, 1.0f } );
+            const size_t count = listPosition.size();
+            outListAxisU.assign( count, float3{ 1.0f, 0.0f, 0.0f } );
+            outListAxisV.assign( count, float3{ 0.0f, 0.0f, 1.0f } );
             if ( count == 0 )
                 return;
-            makeFrame( tangents[0], axisIndex, outAxisUs[0], outAxisVs[0] );
+            makeFrame( listTangent[0], axisIndex, outListAxisU[0], outListAxisV[0] );
             for ( size_t index = 1; index < count; ++index )
             {
-                transportFrame( positions[index - 1], tangents[index - 1], outAxisVs[index - 1], positions[index], tangents[index], outAxisUs[index],
-                                outAxisVs[index] );
+                transportFrame( listPosition[index - 1], listTangent[index - 1], outListAxisV[index - 1], listPosition[index], listTangent[index], outListAxisU[index],
+                                outListAxisV[index] );
             }
         }
 

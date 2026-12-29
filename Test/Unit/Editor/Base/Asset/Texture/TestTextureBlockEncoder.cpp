@@ -40,31 +40,31 @@ namespace
         /** @brief 8x8 RGBA 그라디언트입니다(x · y 로 따로 변하는 매끈한 색 — 블록 압축이 잘 맞는 입력). */
         static vector<uint8> makeGradient()
         {
-            vector<uint8> byteList( MathUtil::multiplySize( kSize, kSize, 4 ) );
+            vector<uint8> listByte( MathUtil::multiplySize( kSize, kSize, 4 ) );
             for ( uint32 y = 0; y < kSize; ++y )
             {
                 for ( uint32 x = 0; x < kSize; ++x )
                 {
-                    uint8* pPixel = byteList.data() + static_cast<size_t>( y * kSize + x ) * 4;
+                    uint8* pPixel = listByte.data() + static_cast<size_t>( y * kSize + x ) * 4;
                     pPixel[0]     = static_cast<uint8>( 40 + x * 20 );
                     pPixel[1]     = static_cast<uint8>( 200 - y * 20 );
                     pPixel[2]     = static_cast<uint8>( 100 + x * 5 + y * 5 );
                     pPixel[3]     = static_cast<uint8>( 255 - x * 15 );
                 }
             }
-            return byteList;
+            return listByte;
         }
 
         /** @brief astcenc 로 ASTC 4x4 블록을 RGBA8 로 풉니다. 실패하면 빈 벡터입니다. */
-        static vector<uint8> decodeASTC( const vector<uint8>& blocks, uint32 width, uint32 height )
+        static vector<uint8> decodeASTC( const vector<uint8>& listBlock, uint32 width, uint32 height )
         {
-            vector<uint8>    pixels( static_cast<size_t>( width ) * height * 4 );
+            vector<uint8>    listPixel( static_cast<size_t>( width ) * height * 4 );
             astcenc_config   config{};
             astcenc_context* pContext = nullptr;
             if ( astcenc_config_init( ASTCENC_PRF_LDR, 4, 4, 1, ASTCENC_PRE_FASTEST, ASTCENC_FLG_DECOMPRESS_ONLY, &config ) != ASTCENC_SUCCESS ||
                  astcenc_context_alloc( &config, 1, &pContext, nullptr ) != ASTCENC_SUCCESS )
                 return {};
-            void*         pSlice = pixels.data();
+            void*         pSlice = listPixel.data();
             astcenc_image image{};
             image.dim_x     = width;
             image.dim_y     = height;
@@ -72,58 +72,58 @@ namespace
             image.data_type = ASTCENC_TYPE_U8;
             image.data      = &pSlice;
             const astcenc_swizzle swizzle{ ASTCENC_SWZ_R, ASTCENC_SWZ_G, ASTCENC_SWZ_B, ASTCENC_SWZ_A };
-            const astcenc_error   status = astcenc_decompress_image( pContext, blocks.data(), blocks.size(), &image, &swizzle, 0 );
+            const astcenc_error   status = astcenc_decompress_image( pContext, listBlock.data(), listBlock.size(), &image, &swizzle, 0 );
             astcenc_context_free( pContext );
-            return status == ASTCENC_SUCCESS ? pixels : vector<uint8>{};
+            return status == ASTCENC_SUCCESS ? listPixel : vector<uint8>{};
         }
 
         /** @brief etcpak 으로 ETC2 RGBA8 · EAC R11 · RG11 블록을 RGBA8 로 풉니다(크기는 4 의 배수). */
-        static vector<uint8> decodeETC( RHIFormat format, const vector<uint8>& blocks, uint32 width, uint32 height )
+        static vector<uint8> decodeETC( RHIFormat format, const vector<uint8>& listBlock, uint32 width, uint32 height )
         {
-            vector<uint64> words( blocks.size() / sizeof( uint64 ) );
-            Memory::copy( words.data(), blocks.data(), blocks.size() );
-            vector<uint32> pixels( static_cast<size_t>( width ) * height );
+            vector<uint64> listWord( listBlock.size() / sizeof( uint64 ) );
+            Memory::copy( listWord.data(), listBlock.data(), listBlock.size() );
+            vector<uint32> listPixel( static_cast<size_t>( width ) * height );
             if ( format == RHIFormat::ETC2_RGBA8_UNORM )
-                DecodeRGBA( words.data(), pixels.data(), static_cast<int32_t>( width ), static_cast<int32_t>( height ) );
+                DecodeRGBA( listWord.data(), listPixel.data(), static_cast<int32_t>( width ), static_cast<int32_t>( height ) );
             else if ( format == RHIFormat::EAC_RG11_UNORM )
-                DecodeRG( words.data(), pixels.data(), static_cast<int32_t>( width ), static_cast<int32_t>( height ) );
+                DecodeRG( listWord.data(), listPixel.data(), static_cast<int32_t>( width ), static_cast<int32_t>( height ) );
             else
-                DecodeR( words.data(), pixels.data(), static_cast<int32_t>( width ), static_cast<int32_t>( height ) );
-            vector<uint8> byteList( pixels.size() * 4 );
-            for ( size_t index = 0; index < pixels.size(); ++index )
+                DecodeR( listWord.data(), listPixel.data(), static_cast<int32_t>( width ), static_cast<int32_t>( height ) );
+            vector<uint8> listByte( listPixel.size() * 4 );
+            for ( size_t index = 0; index < listPixel.size(); ++index )
             {
                 for ( uint32 channel = 0; channel < 4; ++channel )
                 {
-                    byteList[index * 4 + channel] = static_cast<uint8>( pixels[index] >> ( channel * 8 ) ); // 디코더는 R 이 아래 바이트다
+                    listByte[index * 4 + channel] = static_cast<uint8>( listPixel[index] >> ( channel * 8 ) ); // 디코더는 R 이 아래 바이트다
                 }
             }
-            return byteList;
+            return listByte;
         }
 
         /** @brief 두 RGBA8 그림의 채널 @p firstChannel ~ @p lastChannel 에서 가장 큰 차이입니다. */
-        static int32 measureMaxError( const vector<uint8>& sources, const vector<uint8>& decodedList, uint32 firstChannel, uint32 lastChannel )
+        static int32 measureMaxError( const vector<uint8>& listSource, const vector<uint8>& listDecoded, uint32 firstChannel, uint32 lastChannel )
         {
             int32 maxError = 0;
-            for ( size_t pixel = 0; pixel * 4 < sources.size(); ++pixel )
+            for ( size_t pixel = 0; pixel * 4 < listSource.size(); ++pixel )
             {
                 for ( uint32 channel = firstChannel; channel <= lastChannel; ++channel )
                 {
-                    maxError = MathUtil::max( maxError, MathUtil::abs( static_cast<int32>( sources[pixel * 4 + channel] ) - static_cast<int32>( decodedList[pixel * 4 + channel] ) ) );
+                    maxError = MathUtil::max( maxError, MathUtil::abs( static_cast<int32>( listSource[pixel * 4 + channel] ) - static_cast<int32>( listDecoded[pixel * 4 + channel] ) ) );
                 }
             }
             return maxError;
         }
 
         /** @brief 채널 @p firstChannel ..@p lastChannel 의 PSNR(dB)입니다. 블록 압축 품질은 화소 하나의 최대 오차가 아니라 평균 제곱 오차로 잰다(astcenc · etcpak 의 품질 보고와 같은 척도). */
-        static float64 measurePSNR( const vector<uint8>& sources, const vector<uint8>& decodedList, uint32 firstChannel, uint32 lastChannel )
+        static float64 measurePSNR( const vector<uint8>& listSource, const vector<uint8>& listDecoded, uint32 firstChannel, uint32 lastChannel )
         {
             float64 sumSquared = 0.0;
             size_t  count      = 0;
-            for ( size_t pixel = 0; pixel * 4 < sources.size(); ++pixel )
+            for ( size_t pixel = 0; pixel * 4 < listSource.size(); ++pixel )
             {
                 for ( uint32 channel = firstChannel; channel <= lastChannel; ++channel )
                 {
-                    const float64 difference = static_cast<float64>( sources[pixel * 4 + channel] ) - static_cast<float64>( decodedList[pixel * 4 + channel] );
+                    const float64 difference = static_cast<float64>( listSource[pixel * 4 + channel] ) - static_cast<float64>( listDecoded[pixel * 4 + channel] );
                     sumSquared += difference * difference;
                     ++count;
                 }
@@ -140,17 +140,17 @@ namespace
 SW_TEST_CASE( TextureBlockEncoderTest, ASTCRoundTripsNearTheSourceDeterministically )
 {
     using Util                     = TextureBlockEncoderTestUtil;
-    const vector<uint8> sources = Util::makeGradient();
-    vector<uint8>       blocks;
-    SW_REQUIRE_TRUE( TextureBlockEncoder::encodeMip( RHIFormat::ASTC_4x4_UNORM, sources.data(), Util::kSize, Util::kSize, blocks ) );
-    SW_REQUIRE_EQUAL( size_t( 4 * 16 ), blocks.size() );
-    const vector<uint8> decodedList = Util::decodeASTC( blocks, Util::kSize, Util::kSize );
-    SW_REQUIRE_EQUAL( sources.size(), decodedList.size() );
-    SW_EXPECT_TRUE_MSG( Util::measurePSNR( sources, decodedList, 0, 3 ) >= 36.0, "ASTC is far from the source" ); // -medium 은 이 그라디언트에서 약 38 dB
+    const vector<uint8> listSource = Util::makeGradient();
+    vector<uint8>       listBlock;
+    SW_REQUIRE_TRUE( TextureBlockEncoder::encodeMip( RHIFormat::ASTC_4x4_UNORM, listSource.data(), Util::kSize, Util::kSize, listBlock ) );
+    SW_REQUIRE_EQUAL( size_t( 4 * 16 ), listBlock.size() );
+    const vector<uint8> listDecoded = Util::decodeASTC( listBlock, Util::kSize, Util::kSize );
+    SW_REQUIRE_EQUAL( listSource.size(), listDecoded.size() );
+    SW_EXPECT_TRUE_MSG( Util::measurePSNR( listSource, listDecoded, 0, 3 ) >= 36.0, "ASTC is far from the source" ); // -medium 은 이 그라디언트에서 약 38 dB
 
-    vector<uint8> againList;
-    SW_REQUIRE_TRUE( TextureBlockEncoder::encodeMip( RHIFormat::ASTC_4x4_UNORM, sources.data(), Util::kSize, Util::kSize, againList ) );
-    SW_EXPECT_TRUE( againList == blocks );
+    vector<uint8> listAgain;
+    SW_REQUIRE_TRUE( TextureBlockEncoder::encodeMip( RHIFormat::ASTC_4x4_UNORM, listSource.data(), Util::kSize, Util::kSize, listAgain ) );
+    SW_EXPECT_TRUE( listAgain == listBlock );
 }
 
 /**
@@ -159,28 +159,28 @@ SW_TEST_CASE( TextureBlockEncoderTest, ASTCRoundTripsNearTheSourceDeterministica
 SW_TEST_CASE( TextureBlockEncoderTest, ETC2AndEACRoundTripNearTheSourceDeterministically )
 {
     using Util                     = TextureBlockEncoderTestUtil;
-    const vector<uint8> sources = Util::makeGradient();
-    vector<uint8>       blocks;
-    SW_REQUIRE_TRUE( TextureBlockEncoder::encodeMip( RHIFormat::ETC2_RGBA8_UNORM, sources.data(), Util::kSize, Util::kSize, blocks ) );
-    SW_REQUIRE_EQUAL( size_t( 4 * 16 ), blocks.size() );
-    vector<uint8> decodedList = Util::decodeETC( RHIFormat::ETC2_RGBA8_UNORM, blocks, Util::kSize, Util::kSize );
-    SW_EXPECT_TRUE_MSG( Util::measurePSNR( sources, decodedList, 0, 2 ) >= 40.0, "ETC2 color is far from the source" ); // 모든 모드(planar 포함) 약 47 dB, 빠른 휴리스틱은 26 dB 라 여기서 진다
-    SW_EXPECT_TRUE_MSG( Util::measureMaxError( sources, decodedList, 3, 3 ) <= 8, "ETC2 alpha is far from the source" );
-    vector<uint8> againList;
-    SW_REQUIRE_TRUE( TextureBlockEncoder::encodeMip( RHIFormat::ETC2_RGBA8_UNORM, sources.data(), Util::kSize, Util::kSize, againList ) );
-    SW_EXPECT_TRUE( againList == blocks );
+    const vector<uint8> listSource = Util::makeGradient();
+    vector<uint8>       listBlock;
+    SW_REQUIRE_TRUE( TextureBlockEncoder::encodeMip( RHIFormat::ETC2_RGBA8_UNORM, listSource.data(), Util::kSize, Util::kSize, listBlock ) );
+    SW_REQUIRE_EQUAL( size_t( 4 * 16 ), listBlock.size() );
+    vector<uint8> listDecoded = Util::decodeETC( RHIFormat::ETC2_RGBA8_UNORM, listBlock, Util::kSize, Util::kSize );
+    SW_EXPECT_TRUE_MSG( Util::measurePSNR( listSource, listDecoded, 0, 2 ) >= 40.0, "ETC2 color is far from the source" ); // 모든 모드(planar 포함) 약 47 dB, 빠른 휴리스틱은 26 dB 라 여기서 진다
+    SW_EXPECT_TRUE_MSG( Util::measureMaxError( listSource, listDecoded, 3, 3 ) <= 8, "ETC2 alpha is far from the source" );
+    vector<uint8> listAgain;
+    SW_REQUIRE_TRUE( TextureBlockEncoder::encodeMip( RHIFormat::ETC2_RGBA8_UNORM, listSource.data(), Util::kSize, Util::kSize, listAgain ) );
+    SW_EXPECT_TRUE( listAgain == listBlock );
 
-    blocks.clear();
-    SW_REQUIRE_TRUE( TextureBlockEncoder::encodeMip( RHIFormat::EAC_RG11_UNORM, sources.data(), Util::kSize, Util::kSize, blocks ) );
-    SW_REQUIRE_EQUAL( size_t( 4 * 16 ), blocks.size() );
-    decodedList = Util::decodeETC( RHIFormat::EAC_RG11_UNORM, blocks, Util::kSize, Util::kSize );
-    SW_EXPECT_TRUE_MSG( Util::measureMaxError( sources, decodedList, 0, 1 ) <= 8, "EAC RG11 is far from the source" );
+    listBlock.clear();
+    SW_REQUIRE_TRUE( TextureBlockEncoder::encodeMip( RHIFormat::EAC_RG11_UNORM, listSource.data(), Util::kSize, Util::kSize, listBlock ) );
+    SW_REQUIRE_EQUAL( size_t( 4 * 16 ), listBlock.size() );
+    listDecoded = Util::decodeETC( RHIFormat::EAC_RG11_UNORM, listBlock, Util::kSize, Util::kSize );
+    SW_EXPECT_TRUE_MSG( Util::measureMaxError( listSource, listDecoded, 0, 1 ) <= 8, "EAC RG11 is far from the source" );
 
-    blocks.clear();
-    SW_REQUIRE_TRUE( TextureBlockEncoder::encodeMip( RHIFormat::EAC_R11_UNORM, sources.data(), Util::kSize, Util::kSize, blocks ) );
-    SW_REQUIRE_EQUAL( size_t( 4 * 8 ), blocks.size() );
-    decodedList = Util::decodeETC( RHIFormat::EAC_R11_UNORM, blocks, Util::kSize, Util::kSize );
-    SW_EXPECT_TRUE_MSG( Util::measureMaxError( sources, decodedList, 0, 0 ) <= 8, "EAC R11 is far from the source" );
+    listBlock.clear();
+    SW_REQUIRE_TRUE( TextureBlockEncoder::encodeMip( RHIFormat::EAC_R11_UNORM, listSource.data(), Util::kSize, Util::kSize, listBlock ) );
+    SW_REQUIRE_EQUAL( size_t( 4 * 8 ), listBlock.size() );
+    listDecoded = Util::decodeETC( RHIFormat::EAC_R11_UNORM, listBlock, Util::kSize, Util::kSize );
+    SW_EXPECT_TRUE_MSG( Util::measureMaxError( listSource, listDecoded, 0, 0 ) <= 8, "EAC R11 is far from the source" );
 }
 
 /**
@@ -191,24 +191,24 @@ SW_TEST_CASE( TextureBlockEncoderTest, BandsDoNotChangeTheBytes )
     constexpr uint32 kWidth  = 8;
     constexpr uint32 kHeight = 138; // 띠 셋 — 마지막 띠와 마지막 블록 행이 짧다
     constexpr uint32 kRows   = 4;
-    vector<uint8>    sources( static_cast<size_t>( kWidth ) * kHeight * 4 );
-    for ( size_t index = 0; index < sources.size(); ++index )
+    vector<uint8>    listSource( static_cast<size_t>( kWidth ) * kHeight * 4 );
+    for ( size_t index = 0; index < listSource.size(); ++index )
     {
-        sources[index] = static_cast<uint8>( index * 37 + index / 91 );
+        listSource[index] = static_cast<uint8>( index * 37 + index / 91 );
     }
     for ( const RHIFormat format : { RHIFormat::ASTC_4x4_UNORM, RHIFormat::ETC2_RGBA8_UNORM, RHIFormat::EAC_RG11_UNORM, RHIFormat::EAC_R11_UNORM } )
     {
-        vector<uint8> rows;
+        vector<uint8> listRow;
         for ( uint32 firstRow = 0; firstRow < kHeight; firstRow += kRows )
         {
-            SW_REQUIRE_TRUE( TextureBlockEncoder::encodeMip( format, sources.data() + static_cast<size_t>( firstRow ) * kWidth * 4, kWidth, MathUtil::min( kRows, kHeight - firstRow ), rows ) );
+            SW_REQUIRE_TRUE( TextureBlockEncoder::encodeMip( format, listSource.data() + static_cast<size_t>( firstRow ) * kWidth * 4, kWidth, MathUtil::min( kRows, kHeight - firstRow ), listRow ) );
         }
-        vector<uint8> serials;
-        vector<uint8> parallelList;
-        SW_REQUIRE_TRUE( TextureBlockEncoder::encodeMip( format, sources.data(), kWidth, kHeight, serials ) );
-        SW_REQUIRE_TRUE( TextureBlockEncoder::encodeMip( format, sources.data(), kWidth, kHeight, parallelList, editor::findSubsystem<TaskSubsystem>() ) );
-        SW_EXPECT_TRUE( serials == rows );
-        SW_EXPECT_TRUE( parallelList == rows );
+        vector<uint8> listSerial;
+        vector<uint8> listParallel;
+        SW_REQUIRE_TRUE( TextureBlockEncoder::encodeMip( format, listSource.data(), kWidth, kHeight, listSerial ) );
+        SW_REQUIRE_TRUE( TextureBlockEncoder::encodeMip( format, listSource.data(), kWidth, kHeight, listParallel, editor::findSubsystem<TaskSubsystem>() ) );
+        SW_EXPECT_TRUE( listSerial == listRow );
+        SW_EXPECT_TRUE( listParallel == listRow );
     }
 }
 
@@ -218,13 +218,13 @@ SW_TEST_CASE( TextureBlockEncoderTest, BandsDoNotChangeTheBytes )
 SW_TEST_CASE( TextureBlockEncoderTest, MipSizesMatchTheRHILayout )
 {
     SW_EXPECT_LOG( "TextureBlockEncoder.UnknownFormat" );
-    const vector<uint8> sources( static_cast<size_t>( 6 ) * 5 * 4, 0x80 );
-    vector<uint8>       blocks;
-    SW_REQUIRE_TRUE( TextureBlockEncoder::encodeMip( RHIFormat::ETC2_RGBA8_UNORM, sources.data(), 6, 5, blocks ) );
+    const vector<uint8> listSource( static_cast<size_t>( 6 ) * 5 * 4, 0x80 );
+    vector<uint8>       listBlock;
+    SW_REQUIRE_TRUE( TextureBlockEncoder::encodeMip( RHIFormat::ETC2_RGBA8_UNORM, listSource.data(), 6, 5, listBlock ) );
     RHITextureMipSpan span{};
     SW_REQUIRE_TRUE( RHITextureMipSpan::tryComputeLayout( RHIFormat::ETC2_RGBA8_UNORM, 6, 5, 0, span ) );
-    SW_EXPECT_EQUAL( static_cast<size_t>( span._sizeBytes ), blocks.size() );
-    SW_EXPECT_FALSE( TextureBlockEncoder::encodeMip( RHIFormat::BC7_UNORM, sources.data(), 6, 5, blocks ) );
+    SW_EXPECT_EQUAL( static_cast<size_t>( span._sizeBytes ), listBlock.size() );
+    SW_EXPECT_FALSE( TextureBlockEncoder::encodeMip( RHIFormat::BC7_UNORM, listSource.data(), 6, 5, listBlock ) );
 }
 
 /**
@@ -308,7 +308,7 @@ SW_TEST_CASE( TextureBlockEncoderTest, ImageVariantLeavesTheImageForTheBCImport 
     image._sourceChannelCount = RawImageData::kChannelCount;
     image._bytes.assign( MathUtil::multiplySize( 6, 5, RawImageData::kChannelCount ), 0x40 );
     image._bytes[0]                = 0x10; // 첫 화소 R — BGRA 스위즐이 받은 이미지에 얹히면 B 자리로 간다
-    const vector<uint8> beforeList = image._bytes;
+    const vector<uint8> listBefore = image._bytes;
 
     const AbsolutePath root       = test::makeScratchPath( "TextureImageVariantCook" );
     const AbsolutePath outputPath = root.join( "outfit_atlases/a/basecolor.astc.dds" );
@@ -325,7 +325,7 @@ SW_TEST_CASE( TextureBlockEncoderTest, ImageVariantLeavesTheImageForTheBCImport 
     rule._swizzle = TextureSwizzle::BGRA;
 
     SW_REQUIRE_TRUE( TextureImporter::cookTextureVariantImage( image, root.join( "outfit_atlases/a.mesh" ), outputPath, rule, family ) );
-    SW_EXPECT_TRUE( image._bytes == beforeList );
+    SW_EXPECT_TRUE( image._bytes == listBefore );
     vector<uint8> output;
     SW_REQUIRE_TRUE( FileUtil::readFile( outputPath, output ).has_value() );
     DDSImageData loaded;
@@ -347,16 +347,16 @@ SW_TEST_CASE( TextureBlockEncoderTest, ImpostorAtlasVariantKeepsTheFrameMipChain
     impostor._radius          = 1.0f;
     MeshImpostorAtlas atlas{};
     atlas._size = impostor.getAtlasSize();
-    atlas._albedos.assign( static_cast<size_t>( atlas._size ) * atlas._size * 4, 0x80 );
-    atlas._normalDepths = atlas._albedos;
+    atlas._listAlbedo.assign( static_cast<size_t>( atlas._size ) * atlas._size * 4, 0x80 );
+    atlas._listNormalDepth = atlas._listAlbedo;
 
-    const vector<vector<uint8>> mipBytes = impostor.makeAtlasMipChain( atlas, true );
-    SW_REQUIRE_EQUAL( impostor.getMipCount(), static_cast<uint32>( mipBytes.size() ) );
-    SW_EXPECT_EQUAL( static_cast<size_t>( 16 * 16 * 4 ), mipBytes.back().size() ); // 64 → 32 → 16, 프레임 한 변 4
-    vector<const uint8*> mips;
-    for ( const vector<uint8>& level : mipBytes )
+    const vector<vector<uint8>> listMipBytes = impostor.makeAtlasMipChain( atlas, true );
+    SW_REQUIRE_EQUAL( impostor.getMipCount(), static_cast<uint32>( listMipBytes.size() ) );
+    SW_EXPECT_EQUAL( static_cast<size_t>( 16 * 16 * 4 ), listMipBytes.back().size() ); // 64 → 32 → 16, 프레임 한 변 4
+    vector<const uint8*> listMip;
+    for ( const vector<uint8>& level : listMipBytes )
     {
-        mips.push_back( level.data() );
+        listMip.push_back( level.data() );
     }
 
     const AbsolutePath root       = test::makeScratchPath( "TextureImpostorVariantCook" );
@@ -371,7 +371,7 @@ SW_TEST_CASE( TextureBlockEncoderTest, ImpostorAtlasVariantKeepsTheFrameMipChain
     family._hdr    = RHIFormat::R16G16B16A16_FLOAT;
 
     const AbsolutePath sourcePath = root.join( "Content/engine/raw/models/tree.glb" );
-    SW_REQUIRE_TRUE( TextureImporter::writeVariantMipChain( mips, atlas._size, atlas._size, family, TextureFormatUsage::Color, true, sourcePath, outputPath ) );
+    SW_REQUIRE_TRUE( TextureImporter::writeVariantMipChain( listMip, atlas._size, atlas._size, family, TextureFormatUsage::Color, true, sourcePath, outputPath ) );
     vector<uint8> output;
     SW_REQUIRE_TRUE( FileUtil::readFile( outputPath, output ).has_value() );
     DDSImageData loaded;
@@ -381,7 +381,7 @@ SW_TEST_CASE( TextureBlockEncoderTest, ImpostorAtlasVariantKeepsTheFrameMipChain
     SW_EXPECT_EQUAL( 64u, loaded._width );
     SW_EXPECT_EQUAL( impostor.getMipCount(), loaded._mipCount );
     SW_EXPECT_LOG( "TextureImporter.VariantNoEncoder" );
-    SW_EXPECT_FALSE( TextureImporter::writeVariantMipChain( mips, atlas._size, atlas._size, family, TextureFormatUsage::HDR, false, sourcePath, outputPath ) ); // HDR 은 선형이다
+    SW_EXPECT_FALSE( TextureImporter::writeVariantMipChain( listMip, atlas._size, atlas._size, family, TextureFormatUsage::HDR, false, sourcePath, outputPath ) ); // HDR 은 선형이다
     SW_EXPECT_TRUE( FileUtil::removeFolder( root ).has_value() );
 }
 

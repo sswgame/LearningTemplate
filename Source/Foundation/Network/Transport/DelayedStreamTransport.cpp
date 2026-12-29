@@ -16,7 +16,7 @@ namespace sw
         , _delay{ sendDelay > Duration::zero() ? sendDelay : Duration::zero() }
         , _clock{ clock }
         , _mutex{}
-        , _items{}
+        , _listItem{}
         , _queuedBytes{ 0 }
         , _maxQueuedBytes{ StreamLimit::kDefaultMaxQueuedSendBytes }
         , _stop{}
@@ -58,7 +58,7 @@ namespace sw
         {
             // 아직 지연 중인 보내기는 버린다 — 전송을 내리면 연결이 모두 닫힌다.
             ScopedLock<mutex> lock{ _mutex };
-            _items.clear();
+            _listItem.clear();
             _queuedBytes = 0;
         }
         if ( _pInner != nullptr )
@@ -77,7 +77,7 @@ namespace sw
         if ( _queuedBytes + size > _maxQueuedBytes )
             return StreamSendResult::QueueFull; // 지연 중인 줄이 상한이다 — 안쪽의 상한은 지연 뒤에야 걸린다
         _queuedBytes += size;
-        _items.push_back( std::move( item ) );
+        _listItem.push_back( std::move( item ) );
         return StreamSendResult::Queued; // 한계: 안쪽 줄의 물금은 지연이 끝난 뒤에야 안다(머리말)
     }
 
@@ -90,7 +90,7 @@ namespace sw
         item._closeMode = mode;
         item._bClose    = SW_TRUE;
         ScopedLock<mutex> lock{ _mutex };
-        _items.push_back( std::move( item ) );
+        _listItem.push_back( std::move( item ) );
     }
 
     int32 DelayedStreamTransport::pollIO( int32 timeoutMilli )
@@ -111,10 +111,10 @@ namespace sw
             DelayedItem item;
             {
                 ScopedLock<mutex> lock{ _mutex };
-                if ( _items.empty() || _items.front()._dueTime > now )
+                if ( _listItem.empty() || _listItem.front()._dueTime > now )
                     break;
-                item = std::move( _items.front() );
-                _items.pop_front();
+                item = std::move( _listItem.front() );
+                _listItem.pop_front();
                 _queuedBytes -= static_cast<int64>( item._bytes.size() );
             }
             if ( item._bClose == SW_TRUE )

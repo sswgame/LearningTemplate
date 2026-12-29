@@ -67,12 +67,12 @@ namespace sw
             };
 
             /** @brief 셰이프 점들의 로컬 경계 상자의 반 크기와 중심을 구합니다. 점이 없으면 false 를 반환합니다. */
-            static bool tryComputePointBox( const vector<float3>& points, float3& outCenter, float3& outHalfExtents )
+            static bool tryComputePointBox( const vector<float3>& listPoint, float3& outCenter, float3& outHalfExtents )
             {
-                if ( points.empty() )
+                if ( listPoint.empty() )
                     return false;
                 AABB box = AABB::empty();
-                for ( const float3& point : points )
+                for ( const float3& point : listPoint )
                 {
                     box = box.unionWith( point );
                 }
@@ -86,7 +86,7 @@ namespace sw
     AABB NavConvexVolume::computeBounds() const
     {
         AABB bounds = AABB::empty();
-        for ( const float3& point : _points )
+        for ( const float3& point : _listPoint )
         {
             bounds._min = float3{ MathUtil::min( bounds._min._x, point._x ), _minY, MathUtil::min( bounds._min._z, point._z ) };
             bounds._max = float3{ MathUtil::max( bounds._max._x, point._x ), _maxY, MathUtil::max( bounds._max._z, point._z ) };
@@ -96,10 +96,10 @@ namespace sw
 
     bool NavConvexVolume::isValid() const
     {
-        bool bValid = _points.size() >= 3 && MathUtil::isFinite( _minY ) && MathUtil::isFinite( _maxY ) && _minY <= _maxY;
-        for ( size_t index = 0; bValid && index < _points.size(); ++index )
+        bool bValid = _listPoint.size() >= 3 && MathUtil::isFinite( _minY ) && MathUtil::isFinite( _maxY ) && _minY <= _maxY;
+        for ( size_t index = 0; bValid && index < _listPoint.size(); ++index )
         {
-            bValid = _points[index].isFinite();
+            bValid = _listPoint[index].isFinite();
         }
         return bValid;
     }
@@ -111,13 +111,13 @@ namespace sw
     }
 
     NavMeshGeometry::NavMeshGeometry()
-        : _vertices{}
-        , _indices{}
-        , _triangleAreas{}
-        , _links{}
+        : _listVertex{}
+        , _listIndex{}
+        , _listTriangleArea{}
+        , _listLink{}
         , _worldOrigin{}
-        , _cellStarts{}
-        , _cellTriangles{}
+        , _listCellStart{}
+        , _listCellTriangle{}
         , _bounds{ AABB::empty() }
         , _indexOrigin{ 0.0f, 0.0f }
         , _indexCellSize{ 0.0f }
@@ -127,12 +127,12 @@ namespace sw
 
     void NavMeshGeometry::clear()
     {
-        _vertices.clear();
-        _indices.clear();
-        _triangleAreas.clear();
-        _links.clear();
-        _cellStarts.clear();
-        _cellTriangles.clear();
+        _listVertex.clear();
+        _listIndex.clear();
+        _listTriangleArea.clear();
+        _listLink.clear();
+        _listCellStart.clear();
+        _listCellTriangle.clear();
         _bounds        = AABB::empty();
         _indexCellSize = 0.0f;
         _indexGrid     = GridTopology{};
@@ -147,15 +147,15 @@ namespace sw
     {
         // 한 번 훑으며 유한한지 보고 경계를 따로 모은다. 거절하면 경계를 건드리지 않은 채 점만 되돌린다.
         AABB addedBounds = AABB::empty();
-        for ( size_t vertexIndex = base; vertexIndex < _vertices.size(); ++vertexIndex )
+        for ( size_t vertexIndex = base; vertexIndex < _listVertex.size(); ++vertexIndex )
         {
-            if ( _vertices[vertexIndex].isFinite() == false )
+            if ( _listVertex[vertexIndex].isFinite() == false )
             {
                 SW_LOG_ERROR_ID( "NavMeshGeometry.NonFiniteInput", "Navmesh input %# has a non-finite point (vertex %#) - the whole input is left out", pWhat, vertexIndex - base );
-                _vertices.resize( base );
+                _listVertex.resize( base );
                 return false;
             }
-            addedBounds = addedBounds.unionWith( _vertices[vertexIndex] );
+            addedBounds = addedBounds.unionWith( _listVertex[vertexIndex] );
         }
         if ( addedBounds.isValid() )
             _bounds = _bounds.unionWith( addedBounds );
@@ -165,17 +165,17 @@ namespace sw
     // 정점 목록은 reserve 하지 않는다. 입력마다 `reserve( size() + n )` 하면 그 크기만큼만 잡아 입력 수에 대해 제곱으로 옮겨 쓴다(push_back 은 두 배씩 자란다).
     bool NavMeshGeometry::appendPoints( const void* pFirstPoint, size_t pointCount, uint32 stride, const float4x4& world, const utf8* pWhat )
     {
-        if ( NavMeshGeometryInternal::canIndexVertices( _vertices.size(), pointCount ) == false )
+        if ( NavMeshGeometryInternal::canIndexVertices( _listVertex.size(), pointCount ) == false )
             return false;
         // 정점마다가 아니라 행렬의 이동을 절대로 옮긴다. 원점을 옮긴 씬도 쿠킹(원점 0)과 같은 정점이 나와 타일의 입력 해시가 맞는다.
         const float4x4 absoluteWorld = _worldOrigin.isZero() ? world : _worldOrigin.toAbsolute( world );
-        const size_t   base          = _vertices.size();
+        const size_t   base          = _listVertex.size();
         const uint8*   pBytes        = static_cast<const uint8*>( pFirstPoint );
         for ( size_t pointIndex = 0; pointIndex < pointCount; ++pointIndex )
         {
             float3 localPoint{};
             Memory::copy( &localPoint, pBytes + pointIndex * stride, sizeof( float3 ) );
-            _vertices.push_back( float3::transform( localPoint, absoluteWorld ) );
+            _listVertex.push_back( float3::transform( localPoint, absoluteWorld ) );
         }
         return commitVerticesFrom( base, pWhat );
     }
@@ -194,47 +194,47 @@ namespace sw
                 return false;
             }
         }
-        const uint32 base32 = static_cast<uint32>( _vertices.size() );
+        const uint32 base32 = static_cast<uint32>( _listVertex.size() );
         if ( appendPoints( pFirstPoint, pointCount, stride, world, "triangles" ) == false )
             return false;
         for ( uint32 indexIndex = 0; indexIndex < usedIndexCount; indexIndex += 3 )
         {
-            _indices.push_back( base32 + pIndex[indexIndex + 0] );
-            _indices.push_back( base32 + pIndex[indexIndex + 1] );
-            _indices.push_back( base32 + pIndex[indexIndex + 2] );
-            _triangleAreas.push_back( area );
+            _listIndex.push_back( base32 + pIndex[indexIndex + 0] );
+            _listIndex.push_back( base32 + pIndex[indexIndex + 1] );
+            _listIndex.push_back( base32 + pIndex[indexIndex + 2] );
+            _listTriangleArea.push_back( area );
         }
         return true;
     }
 
-    bool NavMeshGeometry::addTriangles( vector_reference<const MeshVertex> vertices, const uint32* pIndex, uint32 indexCount, const float4x4& world, uint8 area )
+    bool NavMeshGeometry::addTriangles( vector_reference<const MeshVertex> listVertex, const uint32* pIndex, uint32 indexCount, const float4x4& world, uint8 area )
     {
-        const void* pFirstPoint = vertices.empty() ? nullptr : static_cast<const void*>( &vertices[0]._positions[0] );
-        return addTriangles( pFirstPoint, static_cast<uint32>( vertices.size() ), sizeof( MeshVertex ), pIndex, indexCount, world, area );
+        const void* pFirstPoint = listVertex.empty() ? nullptr : static_cast<const void*>( &listVertex[0]._arrPosition[0] );
+        return addTriangles( pFirstPoint, static_cast<uint32>( listVertex.size() ), sizeof( MeshVertex ), pIndex, indexCount, world, area );
     }
 
-    bool NavMeshGeometry::addTriangleList( vector_reference<const MeshVertex> vertices, const float4x4& world, uint8 area )
+    bool NavMeshGeometry::addTriangleList( vector_reference<const MeshVertex> listVertex, const float4x4& world, uint8 area )
     {
-        if ( vertices.size() < 3 )
+        if ( listVertex.size() < 3 )
             return false;
-        const size_t usableCount = vertices.size() - vertices.size() % 3;
-        const uint32 base32      = static_cast<uint32>( _vertices.size() );
-        if ( appendPoints( &vertices[0]._positions[0], usableCount, sizeof( MeshVertex ), world, "triangle list" ) == false )
+        const size_t usableCount = listVertex.size() - listVertex.size() % 3;
+        const uint32 base32      = static_cast<uint32>( _listVertex.size() );
+        if ( appendPoints( &listVertex[0]._arrPosition[0], usableCount, sizeof( MeshVertex ), world, "triangle list" ) == false )
             return false;
         const uint32 usable = static_cast<uint32>( usableCount ); // appendPoints 의 번호 상한 검사가 uint32 안을 보였다
         for ( uint32 vertexIndex = 0; vertexIndex < usable; vertexIndex += 3 )
         {
-            _indices.push_back( base32 + vertexIndex );
-            _indices.push_back( base32 + vertexIndex + 1 );
-            _indices.push_back( base32 + vertexIndex + 2 );
-            _triangleAreas.push_back( area );
+            _listIndex.push_back( base32 + vertexIndex );
+            _listIndex.push_back( base32 + vertexIndex + 1 );
+            _listIndex.push_back( base32 + vertexIndex + 2 );
+            _listTriangleArea.push_back( area );
         }
         return true;
     }
 
     bool NavMeshGeometry::addBox( const float3& halfExtents, const float4x4& world, uint8 area )
     {
-        const float3 corners[8] = {
+        const float3 arrCorner[8] = {
             float3{-halfExtents._x, -halfExtents._y, -halfExtents._z},
             float3{ halfExtents._x, -halfExtents._y, -halfExtents._z},
             float3{ halfExtents._x, -halfExtents._y,  halfExtents._z},
@@ -247,7 +247,7 @@ namespace sw
         // 바깥을 보는 면이다(위에서 보아 시계 반대 방향이며, 윗면의 법선이 +Y 다). 베이크하는 쪽은 법선으로 경사를 측정한다.
         // 서식기를 끈다. 한 줄이 한 면이다.
         // clang-format off
-        const uint32 indices[NavMeshGeometryInternal::kBoxIndexCount] = {
+        const uint32 arrIndex[NavMeshGeometryInternal::kBoxIndexCount] = {
             4, 7, 6, 4, 6, 5, // 위
             0, 1, 2, 0, 2, 3, // 아래
             0, 4, 5, 0, 5, 1, // -Z
@@ -256,7 +256,7 @@ namespace sw
             1, 5, 6, 1, 6, 2, // +X
         };
         // clang-format on
-        return addTriangles( corners, 8, sizeof( float3 ), indices, NavMeshGeometryInternal::kBoxIndexCount, world, area );
+        return addTriangles( arrCorner, 8, sizeof( float3 ), arrIndex, NavMeshGeometryInternal::kBoxIndexCount, world, area );
     }
 
     bool NavMeshGeometry::addPhysicsShape( const PhysicsShapeDesc3D& shape, const float4x4& bodyWorld, uint8 area )
@@ -270,13 +270,13 @@ namespace sw
             return addBox( *primitiveHalfExtents, world, area );
         if ( shape.isTriangleSurface() )
         {
-            return addTriangles( shape._points.data(), static_cast<uint32>( shape._points.size() ), sizeof( float3 ), shape._indices.data(), static_cast<uint32>( shape._indices.size() ),
+            return addTriangles( shape._listPoint.data(), static_cast<uint32>( shape._listPoint.size() ), sizeof( float3 ), shape._listIndex.data(), static_cast<uint32>( shape._listIndex.size() ),
                                  world, area );
         }
         // 볼록 껍질은 점들의 경계 상자로 넣는다.
         float3 center{};
         float3 halfExtents{};
-        if ( Internal::tryComputePointBox( shape._points, center, halfExtents ) == false )
+        if ( Internal::tryComputePointBox( shape._listPoint, center, halfExtents ) == false )
             return false;
         return addBox( halfExtents, float4x4::makeTrs( center, float3{}, float3{ 1.0f, 1.0f, 1.0f } ) * world, area );
     }
@@ -289,17 +289,17 @@ namespace sw
             return false;
         // 샘플 수(해상도²)는 uint64 로 센다. uint32 곱은 해상도 65536 에서 넘쳐 번호가 다른 정점을 짚는다.
         const uint64 sampleCount = static_cast<uint64>( resolution ) * resolution;
-        if ( Internal::canIndexVertices( _vertices.size(), sampleCount ) == false )
+        if ( Internal::canIndexVertices( _listVertex.size(), sampleCount ) == false )
             return false;
         const float3 absoluteOrigin = _worldOrigin.toAbsolute( origin );
-        const size_t base           = _vertices.size();
+        const size_t base           = _listVertex.size();
         const uint32 cellPerRow     = resolution - 1;
         for ( uint32 sampleZ = 0; sampleZ < resolution; ++sampleZ )
         {
             for ( uint32 sampleX = 0; sampleX < resolution; ++sampleX )
             {
-                _vertices.push_back( float3{ absoluteOrigin._x + static_cast<float32>( sampleX ) * cellSize._x, pHeight[static_cast<size_t>( sampleZ ) * resolution + sampleX],
-                                             absoluteOrigin._z + static_cast<float32>( sampleZ ) * cellSize._y } );
+                _listVertex.push_back( float3{ absoluteOrigin._x + static_cast<float32>( sampleX ) * cellSize._x, pHeight[static_cast<size_t>( sampleZ ) * resolution + sampleX],
+                                               absoluteOrigin._z + static_cast<float32>( sampleZ ) * cellSize._y } );
             }
         }
         if ( commitVerticesFrom( base, "heightfield" ) == false )
@@ -316,14 +316,14 @@ namespace sw
                 const uint32 corner10 = corner00 + 1;
                 const uint32 corner01 = corner00 + resolution;
                 const uint32 corner11 = corner01 + 1;
-                _indices.push_back( corner00 );
-                _indices.push_back( corner01 );
-                _indices.push_back( corner11 );
-                _triangleAreas.push_back( area );
-                _indices.push_back( corner00 );
-                _indices.push_back( corner11 );
-                _indices.push_back( corner10 );
-                _triangleAreas.push_back( area );
+                _listIndex.push_back( corner00 );
+                _listIndex.push_back( corner01 );
+                _listIndex.push_back( corner11 );
+                _listTriangleArea.push_back( area );
+                _listIndex.push_back( corner00 );
+                _listIndex.push_back( corner11 );
+                _listIndex.push_back( corner10 );
+                _listTriangleArea.push_back( area );
             }
         }
         return true;
@@ -344,7 +344,7 @@ namespace sw
         }
         expandBounds( absoluteLink._start );
         expandBounds( absoluteLink._end );
-        _links.push_back( absoluteLink );
+        _listLink.push_back( absoluteLink );
         return true;
     }
 
@@ -362,8 +362,8 @@ namespace sw
     void NavMeshGeometry::rebuildSpatialIndex( float32 cellSize )
     {
         using Internal = NavMeshGeometryInternal;
-        _cellStarts.clear();
-        _cellTriangles.clear();
+        _listCellStart.clear();
+        _listCellTriangle.clear();
         _indexGrid                = GridTopology{};
         const bool bCellSizeValid = cellSize > 0.0f && MathUtil::isFinite( cellSize );
         if ( isEmpty() || bCellSizeValid == false )
@@ -388,58 +388,58 @@ namespace sw
         const size_t cellCount = static_cast<size_t>( _indexGrid.getCellCount() );
 
         // 두 번 훑는다. 셀마다 수를 세고(앞 셀들의 합으로 시작), 다시 훑으며 채운다. 셀마다 vector 를 두지 않는다.
-        _cellStarts.assign( cellCount + 1, 0 );
+        _listCellStart.assign( cellCount + 1, 0 );
         const uint32                triangleCount = getTriangleCount();
-        vector<Internal::CellRange> cellRanges( triangleCount );
+        vector<Internal::CellRange> listCellRange( triangleCount );
         for ( uint32 triangleIndex = 0; triangleIndex < triangleCount; ++triangleIndex )
         {
-            const float3& a           = _vertices[_indices[triangleIndex * 3 + 0]];
-            const float3& b           = _vertices[_indices[triangleIndex * 3 + 1]];
-            const float3& c           = _vertices[_indices[triangleIndex * 3 + 2]];
-            const float3  boxMin      = float3::min( a, float3::min( b, c ) );
-            const float3  boxMax      = float3::max( a, float3::max( b, c ) );
-            const int32   cellX0      = MathUtil::clamp( static_cast<int32>( ( boxMin._x - _indexOrigin._x ) / size ), 0, _indexGrid._width - 1 );
-            const int32   cellX1      = MathUtil::clamp( static_cast<int32>( ( boxMax._x - _indexOrigin._x ) / size ), 0, _indexGrid._width - 1 );
-            const int32   cellZ0      = MathUtil::clamp( static_cast<int32>( ( boxMin._z - _indexOrigin._y ) / size ), 0, _indexGrid._height - 1 );
-            const int32   cellZ1      = MathUtil::clamp( static_cast<int32>( ( boxMax._z - _indexOrigin._y ) / size ), 0, _indexGrid._height - 1 );
-            cellRanges[triangleIndex] = Internal::CellRange{ cellX0, cellZ0, cellX1, cellZ1 };
+            const float3& a              = _listVertex[_listIndex[triangleIndex * 3 + 0]];
+            const float3& b              = _listVertex[_listIndex[triangleIndex * 3 + 1]];
+            const float3& c              = _listVertex[_listIndex[triangleIndex * 3 + 2]];
+            const float3  boxMin         = float3::min( a, float3::min( b, c ) );
+            const float3  boxMax         = float3::max( a, float3::max( b, c ) );
+            const int32   cellX0         = MathUtil::clamp( static_cast<int32>( ( boxMin._x - _indexOrigin._x ) / size ), 0, _indexGrid._width - 1 );
+            const int32   cellX1         = MathUtil::clamp( static_cast<int32>( ( boxMax._x - _indexOrigin._x ) / size ), 0, _indexGrid._width - 1 );
+            const int32   cellZ0         = MathUtil::clamp( static_cast<int32>( ( boxMin._z - _indexOrigin._y ) / size ), 0, _indexGrid._height - 1 );
+            const int32   cellZ1         = MathUtil::clamp( static_cast<int32>( ( boxMax._z - _indexOrigin._y ) / size ), 0, _indexGrid._height - 1 );
+            listCellRange[triangleIndex] = Internal::CellRange{ cellX0, cellZ0, cellX1, cellZ1 };
             for ( int32 cellZ = cellZ0; cellZ <= cellZ1; ++cellZ )
             {
                 for ( int32 cellX = cellX0; cellX <= cellX1; ++cellX )
                 {
-                    ++_cellStarts[_indexGrid.toOffset( cellX, cellZ ) + 1]; // 셀 i 의 수를 i + 1 에 세어, 아래 누적합이 i 의 시작이 된다
+                    ++_listCellStart[_indexGrid.toOffset( cellX, cellZ ) + 1]; // 셀 i 의 수를 i + 1 에 세어, 아래 누적합이 i 의 시작이 된다
                 }
             }
         }
         for ( size_t cellIndex = 1; cellIndex <= cellCount; ++cellIndex )
         {
-            _cellStarts[cellIndex] += _cellStarts[cellIndex - 1];
+            _listCellStart[cellIndex] += _listCellStart[cellIndex - 1];
         }
-        _cellTriangles.assign( _cellStarts[cellCount], 0 );
-        vector<uint32> cursors( _cellStarts.begin(), _cellStarts.end() - 1 );
+        _listCellTriangle.assign( _listCellStart[cellCount], 0 );
+        vector<uint32> listCursor( _listCellStart.begin(), _listCellStart.end() - 1 );
         for ( uint32 triangleIndex = 0; triangleIndex < triangleCount; ++triangleIndex )
         {
-            const Internal::CellRange& range = cellRanges[triangleIndex];
+            const Internal::CellRange& range = listCellRange[triangleIndex];
             for ( int32 cellZ = range._minZ; cellZ <= range._maxZ; ++cellZ )
             {
                 for ( int32 cellX = range._minX; cellX <= range._maxX; ++cellX )
                 {
-                    _cellTriangles[cursors[_indexGrid.toOffset( cellX, cellZ )]++] = triangleIndex;
+                    _listCellTriangle[listCursor[_indexGrid.toOffset( cellX, cellZ )]++] = triangleIndex;
                 }
             }
         }
     }
 
-    void NavMeshGeometry::collectTriangles( const float2& min, const float2& max, vector<uint32>& outTriangles ) const
+    void NavMeshGeometry::collectTriangles( const float2& min, const float2& max, vector<uint32>& outListTriangle ) const
     {
-        outTriangles.clear();
+        outListTriangle.clear();
         const uint32 triangleCount = getTriangleCount();
         if ( _indexGrid.getCellCount() == 0 )
         {
-            outTriangles.resize( triangleCount );
+            outListTriangle.resize( triangleCount );
             for ( uint32 triangleIndex = 0; triangleIndex < triangleCount; ++triangleIndex )
             {
-                outTriangles[triangleIndex] = triangleIndex;
+                outListTriangle[triangleIndex] = triangleIndex;
             }
             return;
         }
@@ -454,14 +454,14 @@ namespace sw
             for ( int32 cellX = cellX0; cellX <= cellX1; ++cellX )
             {
                 const size_t cellIndex = _indexGrid.toOffset( cellX, cellZ );
-                for ( uint32 slot = _cellStarts[cellIndex]; slot < _cellStarts[cellIndex + 1]; ++slot )
+                for ( uint32 slot = _listCellStart[cellIndex]; slot < _listCellStart[cellIndex + 1]; ++slot )
                 {
-                    outTriangles.push_back( _cellTriangles[slot] );
+                    outListTriangle.push_back( _listCellTriangle[slot] );
                 }
             }
         }
         // 여러 셀에 걸친 삼각형은 한 번만 남긴다. 정렬한 뒤 겹친 것을 지운다.
-        VectorUtil::sortUnique( outTriangles );
+        VectorUtil::sortUnique( outListTriangle );
     }
 
     uint64 NavMeshGeometry::computeRegionHash( const AABB& region ) const
@@ -469,13 +469,13 @@ namespace sw
         const auto overlapsRegionXZ = [&region]( const float3& boxMin, const float3& boxMax )
         { return boxMin._x <= region._max._x && boxMax._x >= region._min._x && boxMin._z <= region._max._z && boxMax._z >= region._min._z; };
         uint64         hash = Hash::kSeed64;
-        vector<uint32> triangles;
-        collectTriangles( float2{ region._min._x, region._min._z }, float2{ region._max._x, region._max._z }, triangles );
-        for ( const uint32 triangleIndex : triangles )
+        vector<uint32> listTriangle;
+        collectTriangles( float2{ region._min._x, region._min._z }, float2{ region._max._x, region._max._z }, listTriangle );
+        for ( const uint32 triangleIndex : listTriangle )
         {
-            const float3& point0 = _vertices[_indices[static_cast<size_t>( triangleIndex ) * 3u]];
-            const float3& point1 = _vertices[_indices[static_cast<size_t>( triangleIndex ) * 3u + 1u]];
-            const float3& point2 = _vertices[_indices[static_cast<size_t>( triangleIndex ) * 3u + 2u]];
+            const float3& point0 = _listVertex[_listIndex[static_cast<size_t>( triangleIndex ) * 3u]];
+            const float3& point1 = _listVertex[_listIndex[static_cast<size_t>( triangleIndex ) * 3u + 1u]];
+            const float3& point2 = _listVertex[_listIndex[static_cast<size_t>( triangleIndex ) * 3u + 2u]];
             const float3  boxMin = float3::min( point0, float3::min( point1, point2 ) );
             const float3  boxMax = float3::max( point0, float3::max( point1, point2 ) );
             if ( overlapsRegionXZ( boxMin, boxMax ) == false )
@@ -484,10 +484,10 @@ namespace sw
             NavMeshGeometryInternal::addPoints( hasher, &point0, 1 );
             NavMeshGeometryInternal::addPoints( hasher, &point1, 1 );
             NavMeshGeometryInternal::addPoints( hasher, &point2, 1 );
-            hasher.add( _triangleAreas[triangleIndex] );
+            hasher.add( _listTriangleArea[triangleIndex] );
             hash += hasher.finish(); // 더하기라 순서와 상관없다
         }
-        for ( const NavOffMeshLink& link : _links )
+        for ( const NavOffMeshLink& link : _listLink )
         {
             const AABB bounds = link.computeBounds();
             if ( overlapsRegionXZ( bounds._min, bounds._max ) == false )
@@ -502,10 +502,10 @@ namespace sw
     uint64 NavMeshGeometry::computeHash() const
     {
         Hasher hasher;
-        NavMeshGeometryInternal::addPoints( hasher, _vertices.data(), _vertices.size() );
-        hasher.add( reinterpret_cast<const uint8*>( _indices.data() ), _indices.size() * sizeof( uint32 ) );
-        hasher.add( reinterpret_cast<const uint8*>( _triangleAreas.data() ), _triangleAreas.size() );
-        for ( const NavOffMeshLink& link : _links )
+        NavMeshGeometryInternal::addPoints( hasher, _listVertex.data(), _listVertex.size() );
+        hasher.add( reinterpret_cast<const uint8*>( _listIndex.data() ), _listIndex.size() * sizeof( uint32 ) );
+        hasher.add( reinterpret_cast<const uint8*>( _listTriangleArea.data() ), _listTriangleArea.size() );
+        for ( const NavOffMeshLink& link : _listLink )
         {
             NavMeshGeometryInternal::addLink( hasher, link );
         }

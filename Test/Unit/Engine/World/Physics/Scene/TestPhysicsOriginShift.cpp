@@ -31,7 +31,7 @@ SW_TEST_CASE( PhysicsOriginShiftTest, BodiesWithoutComponentsMoveWithTheOrigin )
     box._type        = PhysicsShapeType3D::Box;
     box._halfExtents = float3{ 0.5f, 0.5f, 0.5f };
     PhysicsBodyDesc3D desc;
-    desc._shapes.push_back( box );
+    desc._listShape.push_back( box );
     desc._position               = float3{ 10.0f, 5.0f, 3.0f };
     desc._type                   = PhysicsBodyType::Dynamic;
     const PhysicsBodyHandle body = pScene->createBody( desc );
@@ -199,7 +199,7 @@ SW_TEST_CASE( PhysicsOriginShiftTest, WorldJointPointsMoveWithTheOrigin )
     box._type        = PhysicsShapeType3D::Box;
     box._halfExtents = float3{ 0.5f, 0.5f, 0.5f };
     PhysicsBodyDesc3D body3D;
-    body3D._shapes.push_back( box );
+    body3D._listShape.push_back( box );
     body3D._type                  = PhysicsBodyType::Dynamic;
     body3D._position              = float3{ 10.0f, 5.0f, 3.0f };
     const PhysicsBodyHandle weight  = pScene3D->createBody( body3D );
@@ -229,7 +229,7 @@ SW_TEST_CASE( PhysicsOriginShiftTest, WorldJointPointsMoveWithTheOrigin )
     square._type        = PhysicsShapeType2D::Box;
     square._halfExtents = float2{ 0.5f, 0.5f };
     PhysicsBodyDesc2D body2D;
-    body2D._shapes.push_back( square );
+    body2D._listShape.push_back( square );
     body2D._type                   = PhysicsBodyType::Dynamic;
     body2D._position               = float2{ 10.0f, 5.0f };
     const PhysicsBodyHandle planar = pScene2D->createBody( body2D );

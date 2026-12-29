@@ -42,19 +42,19 @@ SW_TEST_CASE( AudioGraphViewModelTest, AddNodeNotifiesOnceWithItsName )
  */
 SW_TEST_CASE( AudioGraphViewModelTest, NodeNameClipboardRoundTripsAnyName )
 {
-    const vector<hashed_string> names = { hashed_string( "Mix,Left" ), hashed_string( "Sine2" ), hashed_string( "Two\nLines" ) };
-    vector<hashed_string>       reads;
-    SW_REQUIRE_TRUE( AudioGraphViewModel::readNodeNames( AudioGraphViewModel::writeNodeNames( names ), reads ) );
-    SW_REQUIRE_EQUAL( reads.size(), names.size() );
-    for ( size_t index = 0; index < names.size(); ++index )
+    const vector<hashed_string> listName = { hashed_string( "Mix,Left" ), hashed_string( "Sine2" ), hashed_string( "Two\nLines" ) };
+    vector<hashed_string>       listRead;
+    SW_REQUIRE_TRUE( AudioGraphViewModel::readNodeNames( AudioGraphViewModel::writeNodeNames( listName ), listRead ) );
+    SW_REQUIRE_EQUAL( listRead.size(), listName.size() );
+    for ( size_t index = 0; index < listName.size(); ++index )
     {
-        SW_EXPECT_TRUE( reads[index] == names[index] );
+        SW_EXPECT_TRUE( listRead[index] == listName[index] );
     }
-    SW_EXPECT_FALSE( AudioGraphViewModel::readNodeNames( "Mix,Left", reads ) );
-    SW_EXPECT_TRUE( reads.empty() );
-    SW_EXPECT_FALSE( AudioGraphViewModel::readNodeNames( "9:short", reads ) );
-    SW_EXPECT_TRUE( AudioGraphViewModel::readNodeNames( "", reads ) );
-    SW_EXPECT_TRUE( reads.empty() );
+    SW_EXPECT_FALSE( AudioGraphViewModel::readNodeNames( "Mix,Left", listRead ) );
+    SW_EXPECT_TRUE( listRead.empty() );
+    SW_EXPECT_FALSE( AudioGraphViewModel::readNodeNames( "9:short", listRead ) );
+    SW_EXPECT_TRUE( AudioGraphViewModel::readNodeNames( "", listRead ) );
+    SW_EXPECT_TRUE( listRead.empty() );
 }
 
 /** @brief [AudioGraphViewModelTest] 검사를 아직 통과하지 못하는 편집 중 상태(입력 없는 처리 노드 · 출력 없음)도 되돌리면 그 노드들이 돌아온다 — 검사에 져서 그래프가 비면 안 된다 */
@@ -67,7 +67,7 @@ SW_TEST_CASE( AudioGraphViewModelTest, RestoreKeepsUnfinishedGraph )
     SW_REQUIRE_TRUE( model.addNode( AudioGraphNodeType::Sine, float2{ 0.0f, 100.0f } ) );
 
     SW_REQUIRE_TRUE( model.restore( unfinishedText ) );
-    SW_EXPECT_EQUAL( static_cast<size_t>( 2 ), model.getGraph()._nodes.size() );
+    SW_EXPECT_EQUAL( static_cast<size_t>( 2 ), model.getGraph()._listNode.size() );
 }
 
 /** @brief [AudioGraphViewModelTest] 앞 노드를 지우거나 이름을 바꾸거나 다른 순서로 되돌려도 남은 노드의 캔버스 id 는 그대로이고, 지운 id 는 다른 노드에 가지 않는다 */
@@ -79,17 +79,17 @@ SW_TEST_CASE( AudioGraphViewModelTest, NodeIDSurvivesRemovalRenameAndRestore )
     SW_REQUIRE_TRUE( model.addNode( AudioGraphNodeType::Gain, float2{ 200.0f, 0.0f } ) );
     SW_REQUIRE_TRUE( AudioGraphViewModel::connect( model.editGraph(), 0, 2 ) );
     SW_REQUIRE_TRUE( AudioGraphViewModel::connect( model.editGraph(), 1, 2 ) );
-    model.editGraph()._output   = model.getGraph()._nodes[2]._name;
+    model.editGraph()._output   = model.getGraph()._listNode[2]._name;
     model.editGraph()._duration = Duration::fromSeconds( 1 );
     const string firstText      = model.captureText();
     const uint32 firstID        = model.makeNodeID( 0 );
     const uint32 secondID       = model.makeNodeID( 1 );
     const uint32 gainID         = model.makeNodeID( 2 );
 
-    vector<uint32> linkIDs;
-    vector<uint32> nodeIDs{ firstID };
-    model.applyDeletions( linkIDs, nodeIDs );
-    SW_REQUIRE_EQUAL( static_cast<size_t>( 2 ), model.getGraph()._nodes.size() );
+    vector<uint32> listLinkID;
+    vector<uint32> listNodeID{ firstID };
+    model.applyDeletions( listLinkID, listNodeID );
+    SW_REQUIRE_EQUAL( static_cast<size_t>( 2 ), model.getGraph()._listNode.size() );
     SW_EXPECT_EQUAL( secondID, model.makeNodeID( 0 ) );
     SW_EXPECT_EQUAL( gainID, model.makeNodeID( 1 ) );
     SW_EXPECT_FALSE( model.findNodeIndexByID( firstID ).has_value() );
@@ -105,7 +105,7 @@ SW_TEST_CASE( AudioGraphViewModelTest, NodeIDSurvivesRemovalRenameAndRestore )
     SW_EXPECT_TRUE( model.makeNodeID( 2 ) != firstID ); // 지운 id 를 새 노드에 다시 주면 캔버스가 지운 노드의 위치 · 고름을 붙인다
 
     SW_REQUIRE_TRUE( model.restore( firstText ) ); // 되돌리기: 지운 노드가 앞 번호로 돌아와 남은 노드의 번호가 밀린다
-    SW_REQUIRE_EQUAL( static_cast<size_t>( 3 ), model.getGraph()._nodes.size() );
+    SW_REQUIRE_EQUAL( static_cast<size_t>( 3 ), model.getGraph()._listNode.size() );
     SW_EXPECT_EQUAL( secondID, model.makeNodeID( 1 ) );
     SW_EXPECT_EQUAL( static_cast<uint32>( 1 ), model.findNodeIndexByID( secondID ).value_or( 0 ) );
 }
@@ -124,19 +124,19 @@ SW_TEST_CASE( AudioGraphViewModelTest, DuplicateKeepsInnerInputsOnly )
     SW_REQUIRE_TRUE( AudioGraphViewModel::addNode( def, AudioGraphNodeType::Gain, float2{ 200.0f, 0.0f }, gainIndex ) );
     SW_REQUIRE_TRUE( AudioGraphViewModel::connect( def, sineIndex, gainIndex ) );
     SW_REQUIRE_TRUE( AudioGraphViewModel::connect( def, secondSineIndex, gainIndex ) );
-    const hashed_string sineName = def._nodes[sineIndex]._name;
-    const hashed_string gainName = def._nodes[gainIndex]._name;
+    const hashed_string sineName = def._listNode[sineIndex]._name;
+    const hashed_string gainName = def._listNode[gainIndex]._name;
 
-    const vector<hashed_string> newList = AudioGraphViewModel::duplicateNodes( def, { sineName, gainName }, float2{ 40.0f, 40.0f } );
-    SW_REQUIRE_EQUAL( static_cast<size_t>( 2 ), newList.size() );
-    SW_EXPECT_EQUAL( static_cast<size_t>( 5 ), def._nodes.size() );
-    const optional<uint32> copyGain = def.findNodeIndex( newList[1] );
+    const vector<hashed_string> listNew = AudioGraphViewModel::duplicateNodes( def, { sineName, gainName }, float2{ 40.0f, 40.0f } );
+    SW_REQUIRE_EQUAL( static_cast<size_t>( 2 ), listNew.size() );
+    SW_EXPECT_EQUAL( static_cast<size_t>( 5 ), def._listNode.size() );
+    const optional<uint32> copyGain = def.findNodeIndex( listNew[1] );
     SW_REQUIRE_TRUE( copyGain.has_value() );
-    const AudioGraphNodeDef& gainCopy = def._nodes[*copyGain];
-    SW_REQUIRE_EQUAL( static_cast<size_t>( 1 ), gainCopy._inputs.size() ); // 둘째 Sine 은 복제하지 않았다 — 그 입력은 버린다
-    SW_EXPECT_TRUE( gainCopy._inputs[0] == newList[0] );
+    const AudioGraphNodeDef& gainCopy = def._listNode[*copyGain];
+    SW_REQUIRE_EQUAL( static_cast<size_t>( 1 ), gainCopy._listInput.size() ); // 둘째 Sine 은 복제하지 않았다 — 그 입력은 버린다
+    SW_EXPECT_TRUE( gainCopy._listInput[0] == listNew[0] );
     SW_EXPECT_NEAR( 240.0f, gainCopy._editorPosition._x, 1e-4f );
-    SW_EXPECT_EQUAL( static_cast<size_t>( 2 ), def._nodes[gainIndex]._inputs.size() ); // 원본은 그대로
+    SW_EXPECT_EQUAL( static_cast<size_t>( 2 ), def._listNode[gainIndex]._listInput.size() ); // 원본은 그대로
 }
 
 /** @brief [AudioGraphViewModelTest] 처음 배치는 그래프만으로 정해진다 — 첫 노드는 원점 그대로이고, 한 번 놓은 그래프는 다시 놓지 않는다 */
@@ -150,9 +150,9 @@ SW_TEST_CASE( AudioGraphViewModelTest, LayoutKeepsTheFirstNodeAtTheOrigin )
     SW_REQUIRE_TRUE( AudioGraphViewModel::connect( def, sineIndex, gainIndex ) );
 
     SW_REQUIRE_TRUE( AudioGraphViewModel::layoutIfUnplaced( def ) );
-    SW_EXPECT_NEAR( 0.0f, def._nodes[sineIndex]._editorPosition._x, 1e-6f );
-    SW_EXPECT_NEAR( 0.0f, def._nodes[sineIndex]._editorPosition._y, 1e-6f );
-    SW_EXPECT_TRUE( def._nodes[gainIndex]._editorPosition._x > 0.0f );
+    SW_EXPECT_NEAR( 0.0f, def._listNode[sineIndex]._editorPosition._x, 1e-6f );
+    SW_EXPECT_NEAR( 0.0f, def._listNode[sineIndex]._editorPosition._y, 1e-6f );
+    SW_EXPECT_TRUE( def._listNode[gainIndex]._editorPosition._x > 0.0f );
     SW_EXPECT_FALSE( AudioGraphViewModel::layoutIfUnplaced( def ) );
 }
 
@@ -162,13 +162,13 @@ SW_TEST_CASE( AudioGraphViewModelTest, CountIsNotANodeType )
     AudioGraphDef def;
     uint32        sineIndex = 0;
     SW_REQUIRE_TRUE( AudioGraphViewModel::addNode( def, AudioGraphNodeType::Sine, float2{ 0.0f, 0.0f }, sineIndex ) );
-    def._output   = def._nodes[sineIndex]._name;
+    def._output   = def._listNode[sineIndex]._name;
     def._duration = Duration::fromSeconds( 1 );
     ValidationContext validContext;
     def.validate( validContext );
     SW_EXPECT_FALSE( validContext.hasError() );
 
-    def._nodes[sineIndex]._type = AudioGraphNodeType::Count;
+    def._listNode[sineIndex]._type = AudioGraphNodeType::Count;
     ValidationContext context;
     def.validate( context );
     SW_EXPECT_EQUAL( 1u, ValidationContextTestAccess::countWithLogID( context, "AudioGraphDef.NodeUnknownType" ) );

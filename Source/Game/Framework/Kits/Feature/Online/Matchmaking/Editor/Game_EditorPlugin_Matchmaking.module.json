@@ -2,7 +2,7 @@
     "_name": "Game_EditorPlugin_Matchmaking",
     "_type": "EditorExtension",
     "_description": "Matchmaking 키트의 에디터 확장 — 매칭 규칙(*.matchmodes.xml)의 모드를 서버와 같은 규칙으로 검사하며 고치고, 기다린 시간에 따라 넓어지는 실력 범위를 그래프로 보이는 Match Rule Editor 패널",
-    "_dependencies": [
+    "_listDependency": [
         {
             "_name": "EditorModule"
         },
@@ -10,10 +10,10 @@
             "_name": "Game_Matchmaking"
         }
     ],
-    "_configurations": [
+    "_listConfiguration": [
         "Dev"
     ],
-    "_targets": [
+    "_listTarget": [
         "Client"
     ]
 }

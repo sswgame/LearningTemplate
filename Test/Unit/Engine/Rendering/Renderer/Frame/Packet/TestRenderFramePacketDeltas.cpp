@@ -22,26 +22,26 @@ SW_TEST_CASE( RenderFramePacketDeltasTest, DeltasMoveWholeAndSurviveUndrawnPacke
     RenderFramePacketDeltas pending;
 
     RenderFramePacket first; // 그리지 않고 끝나는 패킷(시점 없음)
-    first._deltas._retiredSceneKeys.push_back( SceneKey::makePreview( 7u ) );
-    first._deltas._atlasUploads.emplace_back()._sequence = 1;
+    first._deltas._listRetiredSceneKey.push_back( SceneKey::makePreview( 7u ) );
+    first._deltas._listAtlasUpload.emplace_back()._sequence = 1;
     pending.appendFrom( first._deltas );
-    SW_EXPECT_TRUE( first._deltas._retiredSceneKeys.empty() );
-    SW_EXPECT_TRUE( first._deltas._atlasUploads.empty() );
+    SW_EXPECT_TRUE( first._deltas._listRetiredSceneKey.empty() );
+    SW_EXPECT_TRUE( first._deltas._listAtlasUpload.empty() );
 
     RenderFramePacket second;
-    second._deltas._retiredSceneKeys.push_back( SceneKey::makePreview( 9u ) );
-    second._deltas._atlasUploads.emplace_back()._sequence = 2;
+    second._deltas._listRetiredSceneKey.push_back( SceneKey::makePreview( 9u ) );
+    second._deltas._listAtlasUpload.emplace_back()._sequence = 2;
     pending.appendFrom( second._deltas );
 
-    SW_REQUIRE_EQUAL( size_t{ 2 }, pending._retiredSceneKeys.size() );
-    SW_EXPECT_EQUAL( 7u, pending._retiredSceneKeys[0].getPreviewKey() );
-    SW_EXPECT_EQUAL( 9u, pending._retiredSceneKeys[1].getPreviewKey() );
-    SW_REQUIRE_EQUAL( size_t{ 2 }, pending._atlasUploads.size() );
-    SW_EXPECT_EQUAL( uint64{ 1 }, pending._atlasUploads[0]._sequence ); // 묶음 번호 순서가 남는다(거울이 이어진 묶음으로 받는다)
-    SW_EXPECT_EQUAL( uint64{ 2 }, pending._atlasUploads[1]._sequence );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, pending._listRetiredSceneKey.size() );
+    SW_EXPECT_EQUAL( 7u, pending._listRetiredSceneKey[0].getPreviewKey() );
+    SW_EXPECT_EQUAL( 9u, pending._listRetiredSceneKey[1].getPreviewKey() );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, pending._listAtlasUpload.size() );
+    SW_EXPECT_EQUAL( uint64{ 1 }, pending._listAtlasUpload[0]._sequence ); // 묶음 번호 순서가 남는다(거울이 이어진 묶음으로 받는다)
+    SW_EXPECT_EQUAL( uint64{ 2 }, pending._listAtlasUpload[1]._sequence );
 
     pending.appendFrom( first._deltas ); // 이미 옮긴 패킷을 다시 받아도 늘지 않는다
-    SW_EXPECT_EQUAL( size_t{ 2 }, pending._retiredSceneKeys.size() );
+    SW_EXPECT_EQUAL( size_t{ 2 }, pending._listRetiredSceneKey.size() );
 }
 
 /**

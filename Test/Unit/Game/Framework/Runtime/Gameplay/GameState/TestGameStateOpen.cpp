@@ -112,7 +112,7 @@ SW_TEST_CASE( GameStateOpenTest, ContentRuleFlagMirrorsIntoWorldFlags )
     rule._id           = hashed_string( "mirrored" );
     rule._defaultValue = 1;
     rule._flag         = test::declareTestFlag( "rules.mirrored" );
-    test::ReflectedFieldRead::edit<vector<ContentRuleDef>>( *pRules, "_rules" ).push_back( rule );
+    test::ReflectedFieldRead::edit<vector<ContentRuleDef>>( *pRules, "_listRule" ).push_back( rule );
 
     test::ReflectedMethod<void()>::call( *pRules, "mirrorFlags" );
     SW_EXPECT_EQUAL( 1, pState->getFlags().getFlag( rule._flag ) );

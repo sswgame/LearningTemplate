@@ -97,7 +97,7 @@ namespace sw
         iterator end() noexcept
         {
             SW_SCOPED_RACE_READ();
-            return iterator( this, this->_denseDataList.size() );
+            return iterator( this, this->_listDenseData.size() );
         }
 
         const_iterator begin() const noexcept
@@ -109,7 +109,7 @@ namespace sw
         const_iterator end() const noexcept
         {
             SW_SCOPED_RACE_READ();
-            return const_iterator( this, this->_denseDataList.size() );
+            return const_iterator( this, this->_listDenseData.size() );
         }
 
         const_iterator cbegin() const noexcept
@@ -121,7 +121,7 @@ namespace sw
         const_iterator cend() const noexcept
         {
             SW_SCOPED_RACE_READ();
-            return const_iterator( this, this->_denseDataList.size() );
+            return const_iterator( this, this->_listDenseData.size() );
         }
 
         iterator find( const Key& key )
@@ -176,7 +176,7 @@ namespace sw
             SW_SCOPED_RACE_WRITE();
             const pair<uint32, bool> slot = this->getOrCreateNode( key, [&key]( uint32 next, uint32 tag )
             { return Node{ pair<Key, T>( key, T{} ), next, tag }; } );
-            return this->_denseDataList[slot.first]._keyValuePair.second;
+            return this->_listDenseData[slot.first]._keyValuePair.second;
         }
 
         T& operator[]( Key&& key )
@@ -184,7 +184,7 @@ namespace sw
             SW_SCOPED_RACE_WRITE();
             const pair<uint32, bool> slot = this->getOrCreateNode( key, [&key]( uint32 next, uint32 tag )
             { return Node{ pair<Key, T>( std::move( key ), T{} ), next, tag }; } );
-            return this->_denseDataList[slot.first]._keyValuePair.second;
+            return this->_listDenseData[slot.first]._keyValuePair.second;
         }
 
         pair<iterator, bool> insert( const value_type& value )
@@ -227,7 +227,7 @@ namespace sw
             this->reserveForInsert();
             // 키를 알려면 일단 만들어야 한다(표준 emplace 도 제자리에서 생성한다).
             // 밀집 배열 끝에 만든 뒤, 키가 이미 있으면 뗀다(`linkAppendedNode`).
-            this->_denseDataList.push_back( { pair<Key, T>( std::forward<Args>( args )... ), Base::kEmptySlot, 0 } );
+            this->_listDenseData.push_back( { pair<Key, T>( std::forward<Args>( args )... ), Base::kEmptySlot, 0 } );
             const pair<uint32, bool> slot = this->linkAppendedNode();
             return { iterator( this, slot.first ), slot.second };
         }
@@ -247,7 +247,7 @@ namespace sw
             const pair<uint32, bool> slot = this->getOrCreateNode( key, [&]( uint32 next, uint32 tag )
             { return Node{ pair<Key, T>( key, std::forward<M>( mappedValue ) ), next, tag }; } );
             if ( slot.second == false )
-                this->_denseDataList[slot.first]._keyValuePair.second = std::forward<M>( mappedValue );
+                this->_listDenseData[slot.first]._keyValuePair.second = std::forward<M>( mappedValue );
             return { iterator( this, slot.first ), slot.second };
         }
 
@@ -259,7 +259,7 @@ namespace sw
             const pair<uint32, bool> slot = this->getOrCreateNode( key, [&]( uint32 next, uint32 tag )
             { return Node{ pair<Key, T>( std::move( key ), std::forward<M>( mappedValue ) ), next, tag }; } );
             if ( slot.second == false )
-                this->_denseDataList[slot.first]._keyValuePair.second = std::forward<M>( mappedValue );
+                this->_listDenseData[slot.first]._keyValuePair.second = std::forward<M>( mappedValue );
             return { iterator( this, slot.first ), slot.second };
         }
     };

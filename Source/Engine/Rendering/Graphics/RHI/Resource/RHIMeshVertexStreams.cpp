@@ -29,30 +29,30 @@ namespace sw
         for ( uint32 vertexIndex = 0; vertexIndex < count; ++vertexIndex )
         {
             const MeshVertex& vertex = pSource[vertexIndex];
-            Memory::copy( pOutPosition + static_cast<size_t>( vertexIndex ) * constant::render::kMeshPositionStride, vertex._positions, constant::render::kMeshPositionStride );
+            Memory::copy( pOutPosition + static_cast<size_t>( vertexIndex ) * constant::render::kMeshPositionStride, vertex._arrPosition, constant::render::kMeshPositionStride );
             if ( format == MeshVertexFormat::HighPrecision )
             {
                 RHIHighPrecisionMeshAttributes attributes{};
-                Memory::copy( attributes._normals, vertex._normals, sizeof( attributes._normals ) );
-                Memory::copy( attributes._uvs, vertex._uvs, sizeof( attributes._uvs ) );
-                Memory::copy( attributes._colors, vertex._colors, sizeof( attributes._colors ) );
-                Memory::copy( attributes._tangents, vertex._tangents, sizeof( attributes._tangents ) );
+                Memory::copy( attributes._arrNormal, vertex._arrNormal, sizeof( attributes._arrNormal ) );
+                Memory::copy( attributes._arrUV, vertex._arrUV, sizeof( attributes._arrUV ) );
+                Memory::copy( attributes._arrColor, vertex._arrColor, sizeof( attributes._arrColor ) );
+                Memory::copy( attributes._arrTangent, vertex._arrTangent, sizeof( attributes._arrTangent ) );
                 Memory::copy( pOutAttribute + static_cast<size_t>( vertexIndex ) * sizeof( RHIHighPrecisionMeshAttributes ), &attributes, sizeof( attributes ) );
                 continue;
             }
             RHIPackedMeshAttributes attributes{};
             for ( uint32 axis = 0; axis < 3; ++axis )
             {
-                attributes._normals[axis]  = snorm8::fromFloat( vertex._normals[axis] ).getRaw();
-                attributes._tangents[axis] = snorm8::fromFloat( vertex._tangents[axis] ).getRaw();
+                attributes._arrNormal[axis]  = snorm8::fromFloat( vertex._arrNormal[axis] ).getRaw();
+                attributes._arrTangent[axis] = snorm8::fromFloat( vertex._arrTangent[axis] ).getRaw();
             }
             // 바이탄젠트 부호(0 은 + 로 둔다. MikkTSpace 가 0 을 내지 않는다) × 이음매 표시 크기(`MeshVertex::makeSeamTangentW`, snorm8 에서 정확하다).
-            const float32 handedness = vertex._tangents[3] < 0.0f ? -1.0f : 1.0f;
-            attributes._tangents[3]  = snorm8::fromFloat( vertex.isOnSeam() ? vertex._tangents[3] : handedness ).getRaw();
-            Memory::copy( attributes._uvs, vertex._uvs, sizeof( attributes._uvs ) );
+            const float32 handedness  = vertex._arrTangent[3] < 0.0f ? -1.0f : 1.0f;
+            attributes._arrTangent[3] = snorm8::fromFloat( vertex.isOnSeam() ? vertex._arrTangent[3] : handedness ).getRaw();
+            Memory::copy( attributes._arrUV, vertex._arrUV, sizeof( attributes._arrUV ) );
             for ( uint32 channel = 0; channel < 4; ++channel )
             {
-                attributes._colors[channel] = half::fromFloat( vertex._colors[channel] ); // R-15 — 정점 색은 half(65504 넘는 값은 무한대가 된다)
+                attributes._arrColor[channel] = half::fromFloat( vertex._arrColor[channel] ); // R-15 — 정점 색은 half(65504 넘는 값은 무한대가 된다)
             }
             Memory::copy( pOutAttribute + static_cast<size_t>( vertexIndex ) * sizeof( RHIPackedMeshAttributes ), &attributes, sizeof( attributes ) );
         }

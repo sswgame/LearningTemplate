@@ -102,7 +102,7 @@ namespace sw
          */
         float32 getContentScale() const override;
         /** @brief RandR 의 모니터와 `_NET_WORKAREA` 를 읽습니다(`X11Monitors`). 창이 없으면 false 입니다. */
-        [[nodiscard]] bool tryGetMonitors( vector<WindowMonitor>& outMonitors ) const override;
+        [[nodiscard]] bool tryGetMonitors( vector<WindowMonitor>& outListMonitor ) const override;
         /** @brief 데스크톱 창은 가려지는 가장자리가 없다. */
         float4 getSafeAreaInsets() const override { return float4{}; }
         /** @brief 창이 묶지 않는다 — X11 포인터 묶기(`XGrabPointer`)는 입력 관리자가 `tryGetX11Surface` 로 직접 한다. 풀기는 할 일이 없어 늘 된다. */
@@ -186,7 +186,7 @@ namespace sw
         /** @brief 진행 중인 INCR 보내기가 기다리던 `PropertyNotify`(상대가 조각을 지움)면 다음 조각을 적고 true 입니다. @p pEvent 는 `XEvent*` 입니다. */
         bool handleIncrPropertyEvent( const void* pEvent );
         /**
-         * @brief 들고 있는 글을 큰 글로 보내기로 하고 @p property 에 INCR 표지를 적습니다. 건은 `_clipboardIncrs` 에 들어간다. 첫 조각은 상대가 표지를 지울 때 간다.
+         * @brief 들고 있는 글을 큰 글로 보내기로 하고 @p property 에 INCR 표지를 적습니다. 건은 `_listClipboardIncr` 에 들어간다. 첫 조각은 상대가 표지를 지울 때 간다.
          * @return 건마다 글을 복사해 들므로 진행 중인 건이 `kClipboardIncrMaxTransfers` 개면 받지 않고 false 입니다(요청은 거절로 답한다).
          */
         [[nodiscard]] bool beginClipboardIncr( uint64 requestor, uint64 property );
@@ -202,26 +202,26 @@ namespace sw
          */
         bool                    handleDragAndDropEvent( const void* pEvent );
         static constexpr uint32 kXdndDataWordCount = 4; ///< XDND 클라이언트 메시지에서 `l[0]`(보낸 창) 뒤의 값 수
-        /** @brief 끌기 원천 창에 XDND 클라이언트 메시지를 보냅니다(@p dataArray 는 `data.l[1..4]`, `l[0]` 은 이 창). */
-        void sendDragAndDropMessage( const utf8* pMessageName, const int64 ( &dataArray )[kXdndDataWordCount] );
+        /** @brief 끌기 원천 창에 XDND 클라이언트 메시지를 보냅니다(@p arrData 는 `data.l[1..4]`, `l[0]` 은 이 창). */
+        void sendDragAndDropMessage( const utf8* pMessageName, const int64 ( &arrData )[kXdndDataWordCount] );
 #endif
 
     private:
         static constexpr size_t kCursorShapeCount = kEnumCount<CursorShape>;
 
-        string                           _clipboardText;  ///< CLIPBOARD 주인일 때 내주는 글(UTF-8). 주인인지는 서버에 묻는다(`XGetSelectionOwner`) — 따로 표시하지 않는다
-        vector<X11ClipboardIncrTransfer> _clipboardIncrs; ///< 큰 글을 조각으로 보내는 중인 건
-        X11Monitors                      _monitors;       ///< 이 연결의 모니터 질의
-        X11InputMethod                   _inputMethod;    ///< 이 연결의 입력기와 문맥
+        string                           _clipboardText;     ///< CLIPBOARD 주인일 때 내주는 글(UTF-8). 주인인지는 서버에 묻는다(`XGetSelectionOwner`) — 따로 표시하지 않는다
+        vector<X11ClipboardIncrTransfer> _listClipboardIncr; ///< 큰 글을 조각으로 보내는 중인 건
+        X11Monitors                      _monitors;          ///< 이 연결의 모니터 질의
+        X11InputMethod                   _inputMethod;       ///< 이 연결의 입력기와 문맥
         [[maybe_unused]] void*           _pX11Display;
         [[maybe_unused]] uint64          _x11Window;
         [[maybe_unused]] uint64          _x11WmDelete;
-        [[maybe_unused]] uint64          _invisibleCursor;                 ///< 숨길 때 거는 투명 커서(0 이면 아직 없음)
-        [[maybe_unused]] uint64          _shapeCursors[kCursorShapeCount]; ///< 모양마다 만든 글꼴 커서(0 이면 아직 없음)
-        [[maybe_unused]] uint64          _xdndSource;                      ///< 지금 끌고 있는 XDND 원천 창(0 이면 끌기 없음)
-        [[maybe_unused]] int32           _xdndX;                           ///< 마지막 위치(창 좌표) — 놓기 사건의 자리
-        [[maybe_unused]] int32           _xdndY;                           ///< 위와 같다
-        [[maybe_unused]] uint8           _bXdndURIList : 1;                ///< 원천이 `text/uri-list` 를 내놓는다(받는 끌기)
+        [[maybe_unused]] uint64          _invisibleCursor;                   ///< 숨길 때 거는 투명 커서(0 이면 아직 없음)
+        [[maybe_unused]] uint64          _arrShapeCursor[kCursorShapeCount]; ///< 모양마다 만든 글꼴 커서(0 이면 아직 없음)
+        [[maybe_unused]] uint64          _xdndSource;                        ///< 지금 끌고 있는 XDND 원천 창(0 이면 끌기 없음)
+        [[maybe_unused]] int32           _xdndX;                             ///< 마지막 위치(창 좌표) — 놓기 사건의 자리
+        [[maybe_unused]] int32           _xdndY;                             ///< 위와 같다
+        [[maybe_unused]] uint8           _bXdndURIList : 1;                  ///< 원천이 `text/uri-list` 를 내놓는다(받는 끌기)
         [[maybe_unused]] uint8           _reservedX11  : 7;
         [[maybe_unused]] uint16          _padding;
     };

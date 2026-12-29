@@ -844,12 +844,12 @@ namespace sw
         using Category = typename std::iterator_traits<InputIt>::iterator_category;
         if constexpr ( std::is_base_of_v<std::forward_iterator_tag, Category> == false )
         {
-            vector<T> gatheredList;
+            vector<T> listGathered;
             for ( ; first != last; ++first )
             {
-                gatheredList.emplace_back( *first );
+                listGathered.emplace_back( *first );
             }
-            assign( std::make_move_iterator( gatheredList.begin() ), std::make_move_iterator( gatheredList.end() ) );
+            assign( std::make_move_iterator( listGathered.begin() ), std::make_move_iterator( listGathered.end() ) );
         }
         else
         {
@@ -1232,12 +1232,12 @@ namespace sw
         // 입력 반복자는 한 번만 읽을 수 있어 개수를 미리 모른다 — 임시 벡터로 모은 뒤 전방 반복자 길로 옮겨 넣는다.
         if constexpr ( std::is_base_of_v<std::forward_iterator_tag, Category> == false )
         {
-            vector<T> gatheredList;
+            vector<T> listGathered;
             for ( ; first != last; ++first )
             {
-                gatheredList.emplace_back( *first );
+                listGathered.emplace_back( *first );
             }
-            return insert( position, std::make_move_iterator( gatheredList.begin() ), std::make_move_iterator( gatheredList.end() ) );
+            return insert( position, std::make_move_iterator( listGathered.begin() ), std::make_move_iterator( listGathered.end() ) );
         }
         else
         {
@@ -1250,8 +1250,8 @@ namespace sw
                 const bool bInsideSelf = _pData <= pFirst && pFirst < _pData + _size;
                 if ( _size > 0 && bInsideSelf )
                 {
-                    vector<T> copies( first, last );
-                    return insert( makeIterator( _pData + offset ), std::make_move_iterator( copies.begin() ), std::make_move_iterator( copies.end() ) );
+                    vector<T> listCopy( first, last );
+                    return insert( makeIterator( _pData + offset ), std::make_move_iterator( listCopy.begin() ), std::make_move_iterator( listCopy.end() ) );
                 }
             }
 

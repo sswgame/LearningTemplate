@@ -35,7 +35,7 @@ namespace sw
         : UIModelScreen{ desc, std::move( root ) }
         , _channelID{}
         , _model{}
-        , _rowTexts{}
+        , _listRowText{}
     {
     }
 
@@ -133,7 +133,7 @@ namespace sw
         if ( pLines == nullptr )
             return;
         // 줄 글은 판마다 이 채널 줄로 다시 만든다. 줄 위젯은 목록이 보이는 만큼만 있고 글은 묶을 때 넣는다(기록은 ChatLog::kMaxLines 줄까지다).
-        _rowTexts.clear();
+        _listRowText.clear();
         for ( const ChatMessage& line : pModel->getLines() )
         {
             if ( line._channelID != _channelID )
@@ -141,13 +141,13 @@ namespace sw
             // 보낸 이름(32 바이트)과 본문(ChatLimit::kMaxTextSize = 512 바이트)이 다 들어가는 크기다.
             fixed_string<constant::buffer::kMax1024> rowText;
             formatTruncated( rowText, "[%#] %#", line._senderName, line._text );
-            _rowTexts.emplace_back( rowText.view() );
+            _listRowText.emplace_back( rowText.view() );
         }
         pLines->setRowFactory( SW_DELEGATE_LAMBDA( ListViewWidget::RowFactoryDelegate, []()
         { return Internal::makeRow(); } ) );
         pLines->setRowBinder( SW_DELEGATE_LAMBDA( ListViewWidget::RowBinderDelegate, [this]( Widget& row, uint32 itemIndex )
-        { static_cast<TextWidget&>( row ).setText( _rowTexts[itemIndex] ); } ) );
-        const uint32 lineCount = static_cast<uint32>( _rowTexts.size() );
+        { static_cast<TextWidget&>( row ).setText( _listRowText[itemIndex] ); } ) );
+        const uint32 lineCount = static_cast<uint32>( _listRowText.size() );
         pLines->setItemCount( lineCount );
         if ( lineCount > 0 )
             pLines->scrollToItem( lineCount - 1 ); // 새 줄이 보이게 맨 아래로 내린다

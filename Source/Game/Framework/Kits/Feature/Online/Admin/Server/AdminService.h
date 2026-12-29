@@ -121,7 +121,7 @@ namespace sw
 
     private:
         LocalCallTable                         _localCalls;
-        unordered_map<uint64, AdminCallRecord> _callToRecord; ///< 응답을 기다리는 명령의 칸이다
+        unordered_map<uint64, AdminCallRecord> _mapCallToRecord; ///< 응답을 기다리는 명령의 칸이다
         AdminServiceDesc                       _settings;
         const ILedgerPolicy*                   _pLedgerPolicy; ///< `initialize` 의 원장 정책이다. 그 전에만 null 이다
     };

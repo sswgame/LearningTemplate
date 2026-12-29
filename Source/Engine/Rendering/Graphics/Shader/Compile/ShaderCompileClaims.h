@@ -44,8 +44,8 @@ namespace sw
         void release( uint64 textKey );
 
     private:
-        mutex                             _mutex;
-        condition_variable                _cvReleased;
-        unordered_set<uint64> _textKeySet SW_GUARDED_BY( _mutex ); ///< 지금 컴파일하는 글
+        mutex                                _mutex;
+        condition_variable                   _cvReleased;
+        unordered_set<uint64> _uniqueTextKey SW_GUARDED_BY( _mutex ); ///< 지금 컴파일하는 글
     };
 } // namespace sw

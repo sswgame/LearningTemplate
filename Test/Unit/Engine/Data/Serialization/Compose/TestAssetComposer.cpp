@@ -25,9 +25,9 @@ namespace
         /** @brief 두 규칙이 합치는 데 쓰는 칸(이름 · 열쇠 · 자식)이 같으면 true 입니다. 칸 순서는 보지 않습니다. */
         static bool isSameMergeRule( const DataInheritanceSchema& left, const DataInheritanceSchema& right )
         {
-            if ( left._keyAttribute != right._keyAttribute || left._children.size() != right._children.size() )
+            if ( left._keyAttribute != right._keyAttribute || left._listChild.size() != right._listChild.size() )
                 return false;
-            for ( const DataInheritanceSchema& field : left._children )
+            for ( const DataInheritanceSchema& field : left._listChild )
             {
                 const DataInheritanceSchema* pOther = right.findField( field._name );
                 if ( pOther == nullptr || isSameMergeRule( field, *pOther ) == false )
@@ -125,17 +125,17 @@ SW_TEST_CASE( AssetComposerTest, ChainIsCollectedFromTheTop )
     source.add( "mid.xml", R"(<Mid _base="top.xml" />)" );
     source.add( "loop.xml", R"(<Mid _base="loop.xml" />)" );
 
-    vector<DataInheritanceLayer> layers;
-    SW_REQUIRE_TRUE( DataInheritance::collectChain( R"(<Leaf _base="mid.xml" />)", "leaf", source, layers ) );
-    SW_REQUIRE_EQUAL( static_cast<size_t>( 3 ), layers.size() );
-    SW_EXPECT_EQUAL( string( "top.xml" ), layers[0]._id );
-    SW_EXPECT_EQUAL( string( "mid.xml" ), layers[1]._id );
-    SW_EXPECT_EQUAL( string( "leaf" ), layers[2]._id );
+    vector<DataInheritanceLayer> listLayer;
+    SW_REQUIRE_TRUE( DataInheritance::collectChain( R"(<Leaf _base="mid.xml" />)", "leaf", source, listLayer ) );
+    SW_REQUIRE_EQUAL( static_cast<size_t>( 3 ), listLayer.size() );
+    SW_EXPECT_EQUAL( string( "top.xml" ), listLayer[0]._id );
+    SW_EXPECT_EQUAL( string( "mid.xml" ), listLayer[1]._id );
+    SW_EXPECT_EQUAL( string( "leaf" ), listLayer[2]._id );
 
     SW_EXPECT_LOG( "DataInheritance.Cycle" );
-    SW_EXPECT_FALSE( DataInheritance::collectChain( R"(<Leaf _base="loop.xml" />)", "leaf", source, layers ) );
+    SW_EXPECT_FALSE( DataInheritance::collectChain( R"(<Leaf _base="loop.xml" />)", "leaf", source, listLayer ) );
     SW_EXPECT_LOG( "DataInheritance.BaseNotFound" );
-    SW_EXPECT_FALSE( DataInheritance::collectChain( R"(<Leaf _base="none.xml" />)", "leaf", source, layers ) );
+    SW_EXPECT_FALSE( DataInheritance::collectChain( R"(<Leaf _base="none.xml" />)", "leaf", source, listLayer ) );
 }
 
 SW_TEST_FILE_END()

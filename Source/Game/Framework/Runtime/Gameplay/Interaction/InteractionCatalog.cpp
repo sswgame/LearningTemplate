@@ -41,7 +41,7 @@ namespace sw
                                       step._delayMin.toSeconds() );
                     return false;
                 }
-                if ( step._pairedAnimationPaths.empty() )
+                if ( step._listPairedAnimationPath.empty() )
                     return true;
                 bool bValid = true;
                 if ( step._interactorRole.empty() || step._interactableRole.empty() )
@@ -67,7 +67,7 @@ namespace sw
                 {
                     InteractionStepDef step  = _rootStep;
                     const bool         bRead = readStep( node, step, context, nullptr );
-                    _def._steps.push_back( step );
+                    _def._listStep.push_back( step );
                     return bRead;
                 }
             };
@@ -80,7 +80,7 @@ namespace sw
                                   InteractionCatalog::kAssetType.withLoader( AssetTypeLoader::of<InteractionCatalog>( MemoryTag::Game ) ) );
 
     InteractionDef::InteractionDef()
-        : _steps{}
+        : _listStep{}
         , _bLineOfSight{ SW_TRUE }
         , _bEndStartEffect{ SW_TRUE }
     {
@@ -88,12 +88,12 @@ namespace sw
 
     bool InteractionCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
     {
-        using Element                        = XMLCatalogElement<InteractionCatalog>;
-        static constexpr Element kElements[] = {
+        using Element                          = XMLCatalogElement<InteractionCatalog>;
+        static constexpr Element kArrElement[] = {
             Element::of<&InteractionCatalog::loadInteraction>( "Interaction" ).uncounted(),
             Element::of<&InteractionCatalog::loadSmartObject>( "SmartObject" ).uncounted(),
         };
-        return XMLCatalogLoader::readInDocumentOrder( *this, root, context, kElements ).isClean();
+        return XMLCatalogLoader::readInDocumentOrder( *this, root, context, kArrElement ).isClean();
     }
 
     bool InteractionCatalog::loadInteraction( const XMLNode& node, ValidationContext& context )
@@ -105,15 +105,15 @@ namespace sw
         InteractionStepDef rootStep;
         bValid = Internal::readStep( node, rootStep, context, &Internal::isInteractionField ) && bValid;
 
-        using Element                        = XMLCatalogElement<Internal::InteractionReader>;
-        static constexpr Element kElements[] = {
+        using Element                          = XMLCatalogElement<Internal::InteractionReader>;
+        static constexpr Element kArrElement[] = {
             Element::of<&Internal::InteractionReader::readStepElement>( "Step" ),
         };
         Internal::InteractionReader reader{ def, rootStep };
-        bValid = XMLElementReadResult::readChildren( reader, node, context, kElements, XMLSourceText{} ).isClean() && bValid;
-        if ( def._steps.empty() )
-            def._steps.push_back( rootStep );
-        for ( const InteractionStepDef& step : def._steps )
+        bValid = XMLElementReadResult::readChildren( reader, node, context, kArrElement, XMLSourceText{} ).isClean() && bValid;
+        if ( def._listStep.empty() )
+            def._listStep.push_back( rootStep );
+        for ( const InteractionStepDef& step : def._listStep )
         {
             bValid = Internal::validateStep( step, def._id, context ) && bValid;
         }

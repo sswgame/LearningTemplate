@@ -36,9 +36,9 @@ namespace
     CatalogFieldRow findFieldRow( const KartItemTableEditModel& model, int32 element, string_view name )
     {
         const TDef              defaults{};
-        vector<CatalogFieldRow> rows;
-        model.collectFieldRows( element, *TDef::StaticType(), &defaults, rows );
-        for ( const CatalogFieldRow& row : rows )
+        vector<CatalogFieldRow> listRow;
+        model.collectFieldRows( element, *TDef::StaticType(), &defaults, listRow );
+        for ( const CatalogFieldRow& row : listRow )
         {
             if ( row._name == name )
                 return row;
@@ -54,7 +54,7 @@ SW_TEST_CASE( KartItemTableEditModelTest, EntriesAreAddedEditedAndRemoved )
     KartItemTableEditModel model{ modelStack };
     SW_REQUIRE_TRUE( model.load( kItemsXML ) );
     SW_REQUIRE_EQUAL( size_t( 2 ), model.getRankRows().size() );
-    SW_REQUIRE_EQUAL( size_t( 2 ), model.getRankRows()[kLead]._entries.size() );
+    SW_REQUIRE_EQUAL( size_t( 2 ), model.getRankRows()[kLead]._listEntry.size() );
     SW_EXPECT_TRUE( model.getEntryItem( kLead, 0 ) == "banana" );
     SW_EXPECT_NEAR( 0.75f, model.computeEntryChance( kLead, 0 ), kTolerance );
     SW_EXPECT_NEAR( 0.25f, model.computeEntryChance( kLead, 1 ), kTolerance );
@@ -64,7 +64,7 @@ SW_TEST_CASE( KartItemTableEditModelTest, EntriesAreAddedEditedAndRemoved )
 
     // 방패 줄을 복사한다 — 같은 아이템 두 줄의 확률은 합이다(3 : 1 : 1)
     SW_REQUIRE_TRUE( model.addEntry( kLead, 1 ) );
-    SW_REQUIRE_EQUAL( size_t( 3 ), model.getRankRows()[kLead]._entries.size() );
+    SW_REQUIRE_EQUAL( size_t( 3 ), model.getRankRows()[kLead]._listEntry.size() );
     SW_EXPECT_TRUE( model.getEntryItem( kLead, 2 ) == "shield" );
     SW_EXPECT_NEAR( 0.6f, model.computeEntryChance( kLead, 0 ), kTolerance );
     SW_EXPECT_NEAR( 0.4f, model.computeEntryChance( kLead, 2 ), kTolerance );
@@ -89,7 +89,7 @@ SW_TEST_CASE( KartItemTableEditModelTest, EntriesAreAddedEditedAndRemoved )
     SW_EXPECT_NEAR( 0.6f, model.computeEntryChance( kLead, 2 ), kTolerance );
 
     SW_REQUIRE_TRUE( model.removeEntry( kLead, 2 ) );
-    SW_EXPECT_EQUAL( size_t( 2 ), model.getRankRows()[kLead]._entries.size() );
+    SW_EXPECT_EQUAL( size_t( 2 ), model.getRankRows()[kLead]._listEntry.size() );
     SW_EXPECT_NEAR( 0.75f, model.computeEntryChance( kLead, 0 ), kTolerance );
     SW_EXPECT_FALSE( model.removeEntry( kLead, 9 ) ); // 없는 줄
     SW_EXPECT_FALSE( model.addEntry( 9, 0 ) );        // 없는 구간
@@ -97,7 +97,7 @@ SW_TEST_CASE( KartItemTableEditModelTest, EntriesAreAddedEditedAndRemoved )
     // 구간의 마지막 줄은 뺄 수 없다 — 빈 표를 로더가 거절한다(틀린 후보를 로더가 읽어 보며 내는 오류가 이 테스트가 보려는 판정이다)
     SW_EXPECT_LOG( "KartItems.RankTableNeedsEntryChildren" );
     SW_EXPECT_FALSE( model.removeEntry( kBack, 0 ) );
-    SW_EXPECT_EQUAL( size_t( 1 ), model.getRankRows()[kBack]._entries.size() );
+    SW_EXPECT_EQUAL( size_t( 1 ), model.getRankRows()[kBack]._listEntry.size() );
 }
 
 // 구간은 줄째 복사해 더한다 — 새 구간의 범위는 가장 뒤 순위 다음 한 자리다. 범위는 반사 칸 줄로 고치고, 뒤집힌 범위는 로더가 거절한다. 마지막 구간은 빼지 않는다.
@@ -113,7 +113,7 @@ SW_TEST_CASE( KartItemTableEditModelTest, RanksAreAddedRangedAndRemoved )
     SW_REQUIRE_EQUAL( size_t( 3 ), model.getRankRows().size() );
     SW_EXPECT_EQUAL( 5, model.makeRange( 1 )._fromPlace );
     SW_EXPECT_EQUAL( 5, model.makeRange( 1 )._toPlace );
-    SW_EXPECT_EQUAL( size_t( 2 ), model.getRankRows()[1]._entries.size() );
+    SW_EXPECT_EQUAL( size_t( 2 ), model.getRankRows()[1]._listEntry.size() );
     SW_EXPECT_NEAR( 0.75f, model.computeEntryChance( 1, 0 ), kTolerance );
     SW_EXPECT_EQUAL( 2, model.makeRange( 2 )._fromPlace ); // 뒤 구간은 한 칸 밀렸다
 

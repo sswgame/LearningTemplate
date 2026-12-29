@@ -65,33 +65,33 @@ namespace sw::editor
              */
             static void expandToTriangleList( MeshAssetData& inoutData )
             {
-                vector<MeshVertex>     vertices;
-                vector<MeshSkinVertex> skins;
-                vertices.reserve( inoutData._indices.size() );
-                for ( const uint32 index : inoutData._indices )
+                vector<MeshVertex>     listVertex;
+                vector<MeshSkinVertex> listSkin;
+                listVertex.reserve( inoutData._listIndex.size() );
+                for ( const uint32 index : inoutData._listIndex )
                 {
-                    vertices.push_back( inoutData._vertices[index] );
-                    if ( inoutData._skinVertices.empty() == false )
-                        skins.push_back( inoutData._skinVertices[index] );
+                    listVertex.push_back( inoutData._listVertex[index] );
+                    if ( inoutData._listSkinVertex.empty() == false )
+                        listSkin.push_back( inoutData._listSkinVertex[index] );
                 }
-                inoutData._indices      = Mesh::makeTriangleListIndices( static_cast<uint32>( vertices.size() ) );
-                inoutData._vertices     = std::move( vertices );
-                inoutData._skinVertices = std::move( skins );
+                inoutData._listIndex      = Mesh::makeTriangleListIndices( static_cast<uint32>( listVertex.size() ) );
+                inoutData._listVertex     = std::move( listVertex );
+                inoutData._listSkinVertex = std::move( listSkin );
             }
 
-            /** @brief 원본 정점 @p sources 에 스택 결과 @p mesh 의 위치 · 법선 · UV · 색을 덮은 정점을 만듭니다(베이크와 CPU 미리보기가 같이 쓴다). */
-            static vector<MeshVertex> makeVertices( const vector<MeshVertex>& sources, const MeshModifierMesh& mesh )
+            /** @brief 원본 정점 @p listSource 에 스택 결과 @p mesh 의 위치 · 법선 · UV · 색을 덮은 정점을 만듭니다(베이크와 CPU 미리보기가 같이 쓴다). */
+            static vector<MeshVertex> makeVertices( const vector<MeshVertex>& listSource, const MeshModifierMesh& mesh )
             {
-                vector<MeshVertex> vertices = sources;
-                for ( size_t index = 0; index < vertices.size(); ++index )
+                vector<MeshVertex> listVertex = listSource;
+                for ( size_t index = 0; index < listVertex.size(); ++index )
                 {
-                    MeshVertex& vertex = vertices[index];
-                    vertex.setPosition( mesh._positions[index] );
-                    vertex.setNormal( mesh._normals[index] );
-                    vertex.setUV( mesh._uvs[index] );
-                    vertex.setColor( mesh._colors[index] );
+                    MeshVertex& vertex = listVertex[index];
+                    vertex.setPosition( mesh._listPosition[index] );
+                    vertex.setNormal( mesh._listNormal[index] );
+                    vertex.setUV( mesh._listUV[index] );
+                    vertex.setColor( mesh._listColor[index] );
                 }
-                return vertices;
+                return listVertex;
             }
 
             /** @brief 켜진 모디파이어(묶음 안 포함) 중 정점 색을 칠하는 것이 있으면 true 입니다. */
@@ -112,14 +112,14 @@ namespace sw::editor
             }
 
             /** @brief 원본 정점에 스택 결과의 색만 덮은 정점입니다(GPU 가 위치 · 법선을 바꾸므로 나머지는 원본 그대로). */
-            static vector<MeshVertex> makeColoredVertices( const vector<MeshVertex>& sources, const MeshModifierMesh& mesh )
+            static vector<MeshVertex> makeColoredVertices( const vector<MeshVertex>& listSource, const MeshModifierMesh& mesh )
             {
-                vector<MeshVertex> vertices = sources;
-                for ( size_t index = 0; index < vertices.size() && index < mesh._colors.size(); ++index )
+                vector<MeshVertex> listVertex = listSource;
+                for ( size_t index = 0; index < listVertex.size() && index < mesh._listColor.size(); ++index )
                 {
-                    vertices[index].setColor( mesh._colors[index] );
+                    listVertex[index].setColor( mesh._listColor[index] );
                 }
-                return vertices;
+                return listVertex;
             }
         };
 
@@ -203,9 +203,9 @@ namespace sw::editor
                 if ( pValue == nullptr )
                     return false;
                 size_t keyCount = 0;
-                for ( const FloatCurve& curve : pValue->_curves )
+                for ( const FloatCurve& curve : pValue->_listCurve )
                 {
-                    keyCount += curve._keys.size();
+                    keyCount += curve._listKey.size();
                 }
                 outValue = static_cast<float64>( keyCount );
                 return true;
@@ -216,7 +216,7 @@ namespace sw::editor
                 const editor::MeshModifierParamValue* pValue = findSelectedParam( editor::MeshModifierParamType::CurveList );
                 if ( pValue == nullptr )
                     return false;
-                outValue = static_cast<float64>( pValue->_curves.size() );
+                outValue = static_cast<float64>( pValue->_listCurve.size() );
                 return true;
             }
 
@@ -227,7 +227,7 @@ namespace sw::editor
                 if ( pValue == nullptr )
                     return false;
                 size_t count = 0;
-                for ( const string& text : pValue->_texts )
+                for ( const string& text : pValue->_listText )
                 {
                     count += text.empty() ? 0u : 1u;
                 }
@@ -242,15 +242,15 @@ namespace sw::editor
         return setTarget( editor::EditorFocusUtil::getMainSceneSelection().getPrimaryObject() );
     }
 
-    void MeshModifierEditorSubsystem::collectReferenceCandidates( const utf8* pRequiredComponentHint, vector<string>& outNames, bool& bOutAnyMatch ) const
+    void MeshModifierEditorSubsystem::collectReferenceCandidates( const utf8* pRequiredComponentHint, vector<string>& outListName, bool& bOutAnyMatch ) const
     {
-        outNames.clear();
+        outListName.clear();
         bOutAnyMatch                 = false;
         GameObjectManager*  pManager = EditorSceneUtil::getActiveObjectManager();
-        vector<GameObject*> objects;
+        vector<GameObject*> listObject;
         if ( pManager != nullptr )
-            pManager->getAllGameObjects( DevSceneIterationAccess::getKey(), objects );
-        for ( const GameObject* pObject : objects )
+            pManager->getAllGameObjects( DevSceneIterationAccess::getKey(), listObject );
+        for ( const GameObject* pObject : listObject )
         {
             if ( pObject != nullptr && MeshModifierParamUtil::matchesComponentHint( *pObject, pRequiredComponentHint ) )
             {
@@ -258,7 +258,7 @@ namespace sw::editor
                 break;
             }
         }
-        for ( const GameObject* pObject : objects )
+        for ( const GameObject* pObject : listObject )
         {
             if ( pObject == nullptr )
                 continue;
@@ -267,7 +267,7 @@ namespace sw::editor
             const utf8* pName = pObject->getName().c_str();
             if ( pName == nullptr || pName[0] == '\0' )
                 continue; // 참조는 이름으로 찾으므로 이름 없는 오브젝트는 고를 수 없다
-            outNames.emplace_back( pName );
+            outListName.emplace_back( pName );
         }
     }
 
@@ -302,25 +302,25 @@ namespace sw::editor
         , _bPreviewPlaying{ SW_FALSE }
         , _cpuPreviewMesh{}
         , _originalMesh{}
-        , _gpuPrograms{}
+        , _listGPUProgram{}
         , _gpuBlockingIndex{ constant::invalid_index::kInt32 }
         , _previewMesh{}
         , _stagePreviewMesh{}
         , _prefixMesh{}
-        , _prefixInputBoundsList{}
-        , _prefixInputWeights{}
-        , _previewSegments{}
+        , _listPrefixInputBounds{}
+        , _listPrefixInputWeight{}
+        , _listPreviewSegment{}
         , _previewSegmentMeshToWorld{}
-        , _stageSegments{}
+        , _listStageSegment{}
         , _stageSegmentMeshToWorld{}
-        , _previewInputBoundsList{}
-        , _previewInputWeights{}
+        , _listPreviewInputBounds{}
+        , _listPreviewInputWeight{}
         , _prefixKey{}
         , _prefixMeshToWorld{}
         , _prefixTime{ 0.0f }
         , _prefixEnd{ constant::invalid_index::kInt32 }
         , _sourceData{}
-        , _sourcePositions{}
+        , _listSourcePosition{}
         , _pDocument{ make_unique<EditorDocument>( EditorUndoHistorySubsystem::makeConfiguredLimit( editor::getSubsystem<EditorToolDefaults>() ) ) }
         , _history{ _pDocument->getStack() }
         , _readWidgetInteraction{}
@@ -393,12 +393,12 @@ namespace sw::editor
         _meshPath = string( meshPath );
         _target   = target;
 
-        _sourcePositions.reserve( _sourceData._vertices.size() );
-        for ( const MeshVertex& vertex : _sourceData._vertices )
+        _listSourcePosition.reserve( _sourceData._listVertex.size() );
+        for ( const MeshVertex& vertex : _sourceData._listVertex )
         {
-            _sourcePositions.push_back( vertex.getPosition() );
+            _listSourcePosition.push_back( vertex.getPosition() );
         }
-        _sourceBounds                = AABB::fromPoints( _sourcePositions );
+        _sourceBounds                = AABB::fromPoints( _listSourcePosition );
         const expected<bool> sidecar = loadSidecar(); // 사이드카가 없으면 빈 스택으로 시작한다
         if ( sidecar.has_value() == false )
         {
@@ -479,12 +479,12 @@ namespace sw::editor
         _prefixMesh           = MeshModifierMesh{};
         _bPreviewSegmentDirty = SW_TRUE;
         _bStageSegmentDirty   = SW_TRUE;
-        _prefixInputBoundsList.clear();
-        _prefixInputWeights.clear();
+        _listPrefixInputBounds.clear();
+        _listPrefixInputWeight.clear();
         _prefixKey.clear();
         _prefixEnd  = constant::invalid_index::kInt32; // 다음 refreshPreview 가 앞부분 캐시를 새로 건다
         _sourceData = MeshAssetData{};
-        _sourcePositions.clear();
+        _listSourcePosition.clear();
         _meshPath.clear();
         _sourceBounds = AABB::empty();
         _target       = GameObjectHandle{};
@@ -543,19 +543,19 @@ namespace sw::editor
         updatePrefixCache( evaluation, true );
         // 고른 모디파이어 앞까지는 캐시를 이어 쓰고 그 뒤만 다시 건다 - 끌기 · 입력 중에는 보통 고른 것만 바뀐다
         _previewMesh                                   = _prefixMesh;
-        _previewInputBoundsList                        = _prefixInputBoundsList; // 복사 대입이라 멤버가 쥔 저장 공간을 다시 쓴다
-        _previewInputWeights                           = _prefixInputWeights;
-        const vector<AABB>&            inputBoundsList = _previewInputBoundsList;
-        const vector<vector<float32>>& inputWeights    = _previewInputWeights;
-        evaluation._pInputBoundsList                   = &_previewInputBoundsList; // GPU 프로그램이 싣는 입력 상자 - 이 적용에서 공짜로 모은다
-        evaluation._pInputWeights                      = &_previewInputWeights;    // 모디파이어별 입력 가중치(정점별 세기 표) - 같은 적용에서 모은다
+        _listPreviewInputBounds                        = _listPrefixInputBounds; // 복사 대입이라 멤버가 쥔 저장 공간을 다시 쓴다
+        _listPreviewInputWeight                        = _listPrefixInputWeight;
+        const vector<AABB>&            listInputBounds = _listPreviewInputBounds;
+        const vector<vector<float32>>& listInputWeight = _listPreviewInputWeight;
+        evaluation._pListInputBounds                   = &_listPreviewInputBounds; // GPU 프로그램이 싣는 입력 상자 - 이 적용에서 공짜로 모은다
+        evaluation._pListInputWeight                   = &_listPreviewInputWeight; // 모디파이어별 입력 가중치(정점별 세기 표) - 같은 적용에서 모은다
         {
             SW_PROFILE_SCOPE( "Editor.MeshModifiers.Apply" );
             _stack.applyRange( _previewMesh, evaluation, _prefixEnd, _stack.getModifierCount() );
             _stack.finishApply( _previewMesh );
         }
         _bPreviewSegmentDirty = SW_TRUE;
-        updateShadedPreview( evaluation, inputBoundsList, inputWeights );
+        updateShadedPreview( evaluation, listInputBounds, listInputWeight );
     }
 
     MeshModifierEvaluation MeshModifierEditorSubsystem::makeEvaluation() const
@@ -567,7 +567,7 @@ namespace sw::editor
         evaluation._pTaskManager = editor::findSubsystem<TaskSubsystem>(); // 변형 적용(미리보기 · 베이크)을 병렬로 돌린다
         // 나눠 걸어도 스택 입력은 원본 위치다(`MeshModifierStack::apply` 가 복사해 넘기는 것과 같은 값)
         if ( _stack.needsStackInputPosition() )
-            evaluation._pStackInputPositions = &_sourcePositions;
+            evaluation._pListStackInputPosition = &_listSourcePosition;
         return evaluation;
     }
 
@@ -587,11 +587,11 @@ namespace sw::editor
         _prefixTime        = evaluation._time;
         _prefixMeshToWorld = evaluation._meshToWorld;
         makeSourceMesh( _prefixMesh );
-        _prefixInputBoundsList.clear();
-        _prefixInputWeights.clear();
+        _listPrefixInputBounds.clear();
+        _listPrefixInputWeight.clear();
         MeshModifierEvaluation prefixEvaluation = evaluation;
-        prefixEvaluation._pInputBoundsList      = &_prefixInputBoundsList;
-        prefixEvaluation._pInputWeights         = &_prefixInputWeights;
+        prefixEvaluation._pListInputBounds      = &_listPrefixInputBounds;
+        prefixEvaluation._pListInputWeight      = &_listPrefixInputWeight;
         _stack.applyRange( _prefixMesh, prefixEvaluation, 0, prefixEnd );
         _bInputBoundsDirty  = SW_TRUE;
         _bStagePreviewDirty = SW_TRUE;
@@ -607,8 +607,8 @@ namespace sw::editor
             restoreOriginalMesh();
     }
 
-    void MeshModifierEditorSubsystem::updateShadedPreview( const MeshModifierEvaluation& evaluation, const vector<AABB>& inputBoundsList,
-                                                           const vector<vector<float32>>& inputWeights )
+    void MeshModifierEditorSubsystem::updateShadedPreview( const MeshModifierEvaluation& evaluation, const vector<AABB>& listInputBounds,
+                                                           const vector<vector<float32>>& listInputWeight )
     {
         (void)MeshModifierGPUProgram::canMake( _stack, &_gpuBlockingIndex );
         GameObject*    pObject   = findTarget();
@@ -619,8 +619,8 @@ namespace sw::editor
             return;
         }
         // 텍스처를 읽는 모디파이어가 있으면 프로그램이 정점 UV 표를 싣는다(원본 UV 와 같다 - UV 를 바꾸는 모디파이어는 GPU 로 못 옮기는 쪽이다)
-        const vector<float2>* pUVs = _previewMesh.hasUV() ? &_previewMesh._uvs : nullptr;
-        if ( MeshModifierGPUProgram::tryMake( _stack, evaluation, inputBoundsList, &inputWeights, static_cast<uint32>( _previewMesh._positions.size() ), pUVs, _gpuPrograms ) )
+        const vector<float2>* pListUV = _previewMesh.hasUV() ? &_previewMesh._listUV : nullptr;
+        if ( MeshModifierGPUProgram::tryMake( _stack, evaluation, listInputBounds, &listInputWeight, static_cast<uint32>( _previewMesh._listPosition.size() ), pListUV, _listGPUProgram ) )
         {
             // 정점 색을 칠하는 모디파이어(Paint 색 대상)가 있으면 GPU 메시의 정점 스트림 색을 CPU 결과로 덮는다 - 모프 풀은 위치 · 법선 · 탄젠트만 바꾸고 색은 정점 스트림에서 읽는다.
             // 메시 하나를 동적 메시로 만들어 두고 색만 갱신한다(모프의 레스트는 처음 정점 그대로다). 색을 안 칠하는 스택이 되면 원본 색으로 한 번 되돌린다.
@@ -629,9 +629,9 @@ namespace sw::editor
             const bool bWriteColors = bFresh || bPaintsColor || _bGPUPreviewColored;
             if ( bWriteColors )
             {
-                shared_ptr<Mesh>   gpuMesh  = bFresh ? Mesh::create( MeshCPUAccess::Keep ) : _gpuPreviewMesh;
-                vector<MeshVertex> vertices = bPaintsColor ? MeshModifierEditorSubsystemInternal::makeColoredVertices( _sourceData._vertices, _previewMesh ) : _sourceData._vertices;
-                if ( gpuMesh->setDynamicVertices( std::move( vertices ) ) == false )
+                shared_ptr<Mesh>   gpuMesh    = bFresh ? Mesh::create( MeshCPUAccess::Keep ) : _gpuPreviewMesh;
+                vector<MeshVertex> listVertex = bPaintsColor ? MeshModifierEditorSubsystemInternal::makeColoredVertices( _sourceData._listVertex, _previewMesh ) : _sourceData._listVertex;
+                if ( gpuMesh->setDynamicVertices( std::move( listVertex ) ) == false )
                     return; // 빈 원본 - 그릴 것이 없다
                 if ( bFresh )
                     gpuMesh->setGPUMorphEnabled( true );
@@ -640,7 +640,7 @@ namespace sw::editor
                 _gpuPreviewMesh     = std::move( gpuMesh );
                 _bGPUPreviewColored = bPaintsColor;
             }
-            _gpuPreviewMesh->setGPUDeformProgram( _gpuPrograms );
+            _gpuPreviewMesh->setGPUDeformProgram( _listGPUProgram );
             mountPreviewMesh( *pMeshComp, _gpuPreviewMesh );
             _cpuPreviewMesh = nullptr;
             return;
@@ -648,11 +648,11 @@ namespace sw::editor
         // GPU 표에 없는 모디파이어가 있다 - 방금 건 CPU 결과를 정점으로 올린다. 동적 메시 하나를 두고 정점만 바꾼다(`Mesh::setDynamicVertices`)
         // - 끌기 중 프레임마다 메시를 새로 만들지 않는다. 원본이 삼각형 목록이라(`expandToTriangleList`) 인덱스가 그대로 맞는다.
         SW_PROFILE_SCOPE( "Editor.MeshModifiers.CPUMesh" );
-        SW_PROFILE_COUNT( "Editor.MeshModifiers.CPUMeshVertices", static_cast<uint32>( _previewMesh._positions.size() ) );
-        vector<MeshVertex> vertices = MeshModifierEditorSubsystemInternal::makeVertices( _sourceData._vertices, _previewMesh );
-        const bool         bReuse   = _cpuPreviewMesh != nullptr && _cpuPreviewMesh->getVertexCount() == vertices.size();
-        shared_ptr<Mesh>   cpuMesh  = bReuse ? _cpuPreviewMesh : Mesh::create( MeshCPUAccess::Keep );
-        if ( cpuMesh->setDynamicVertices( std::move( vertices ) ) == false )
+        SW_PROFILE_COUNT( "Editor.MeshModifiers.CPUMeshVertices", static_cast<uint32>( _previewMesh._listPosition.size() ) );
+        vector<MeshVertex> listVertex = MeshModifierEditorSubsystemInternal::makeVertices( _sourceData._listVertex, _previewMesh );
+        const bool         bReuse     = _cpuPreviewMesh != nullptr && _cpuPreviewMesh->getVertexCount() == listVertex.size();
+        shared_ptr<Mesh>   cpuMesh    = bReuse ? _cpuPreviewMesh : Mesh::create( MeshCPUAccess::Keep );
+        if ( cpuMesh->setDynamicVertices( std::move( listVertex ) ) == false )
             return; // 빈 원본 - 그릴 것이 없다
         if ( pMeshComp->getMesh() == cpuMesh )
             pMeshComp->markMeshGeometryDirty();
@@ -693,9 +693,9 @@ namespace sw::editor
         {
             _bPreviewSegmentDirty      = SW_FALSE;
             _previewSegmentMeshToWorld = meshToWorld;
-            makeSegments( _previewMesh, meshToWorld, _previewSegments );
+            makeSegments( _previewMesh, meshToWorld, _listPreviewSegment );
         }
-        return _previewSegments;
+        return _listPreviewSegment;
     }
 
     const vector<float3>& MeshModifierEditorSubsystem::getOrCreateStagePreviewSegments()
@@ -705,9 +705,9 @@ namespace sw::editor
         const bool  bNoNextModifier = hasTarget() == false || lastIndex < 0 || lastIndex + 1 >= _stack.getModifierCount();
         if ( bNoNextModifier )
         {
-            _stageSegments.clear();
+            _listStageSegment.clear();
             _bStageSegmentDirty = SW_TRUE;
-            return _stageSegments;
+            return _listStageSegment;
         }
         const MeshModifierEvaluation evaluation = makeEvaluation();
         updatePrefixCache( evaluation, false ); // 고른 번호만 바뀌었으면 앞부분 캐시를 그 번호로 옮긴다
@@ -724,9 +724,9 @@ namespace sw::editor
         {
             _bStageSegmentDirty      = SW_FALSE;
             _stageSegmentMeshToWorld = evaluation._meshToWorld;
-            makeSegments( _stagePreviewMesh, evaluation._meshToWorld, _stageSegments );
+            makeSegments( _stagePreviewMesh, evaluation._meshToWorld, _listStageSegment );
         }
-        return _stageSegments;
+        return _listStageSegment;
     }
 
     const AABB& MeshModifierEditorSubsystem::updateSelectedModifierInputBounds()
@@ -741,30 +741,30 @@ namespace sw::editor
         if ( _bInputBoundsDirty )
         {
             _bInputBoundsDirty = SW_FALSE;
-            _inputBounds       = AABB::fromPoints( _prefixMesh._positions );
+            _inputBounds       = AABB::fromPoints( _prefixMesh._listPosition );
         }
         return _inputBounds.isValid() ? _inputBounds : _sourceBounds;
     }
 
-    void MeshModifierEditorSubsystem::makeSegments( const MeshModifierMesh& mesh, const float4x4& meshToWorld, vector<float3>& outSegmentPoints )
+    void MeshModifierEditorSubsystem::makeSegments( const MeshModifierMesh& mesh, const float4x4& meshToWorld, vector<float3>& outListSegmentPoint )
     {
-        outSegmentPoints.clear();
-        const size_t triangleCount = mesh._positions.size() / 3;
+        outListSegmentPoint.clear();
+        const size_t triangleCount = mesh._listPosition.size() / 3;
         if ( triangleCount == 0 )
             return;
         const size_t stride = ( triangleCount + kMaxPreviewTriangleCount - 1 ) / kMaxPreviewTriangleCount;
-        outSegmentPoints.reserve( ( triangleCount / stride + 1 ) * 6 );
+        outListSegmentPoint.reserve( ( triangleCount / stride + 1 ) * 6 );
         for ( size_t triangle = 0; triangle < triangleCount; triangle += stride )
         {
-            const float3 pointA = float3::transform( mesh._positions[triangle * 3], meshToWorld );
-            const float3 pointB = float3::transform( mesh._positions[triangle * 3 + 1], meshToWorld );
-            const float3 pointC = float3::transform( mesh._positions[triangle * 3 + 2], meshToWorld );
-            outSegmentPoints.push_back( pointA );
-            outSegmentPoints.push_back( pointB );
-            outSegmentPoints.push_back( pointB );
-            outSegmentPoints.push_back( pointC );
-            outSegmentPoints.push_back( pointC );
-            outSegmentPoints.push_back( pointA );
+            const float3 pointA = float3::transform( mesh._listPosition[triangle * 3], meshToWorld );
+            const float3 pointB = float3::transform( mesh._listPosition[triangle * 3 + 1], meshToWorld );
+            const float3 pointC = float3::transform( mesh._listPosition[triangle * 3 + 2], meshToWorld );
+            outListSegmentPoint.push_back( pointA );
+            outListSegmentPoint.push_back( pointB );
+            outListSegmentPoint.push_back( pointB );
+            outListSegmentPoint.push_back( pointC );
+            outListSegmentPoint.push_back( pointC );
+            outListSegmentPoint.push_back( pointA );
         }
     }
 
@@ -841,19 +841,19 @@ namespace sw::editor
 
     bool MeshModifierEditorSubsystem::bake( string* pOutPath ) const
     {
-        if ( hasTarget() == false || _sourceData._vertices.empty() )
+        if ( hasTarget() == false || _sourceData._listVertex.empty() )
             return false;
         MeshModifierMesh mesh{};
         makeSourceMesh( mesh );
         _stack.apply( mesh, makeEvaluation() ); // 스택 입력 위치는 원본 위치라 `makeSourceMesh` 의 위치와 같다
 
         MeshAssetData baked{};
-        baked._vertices     = MeshModifierEditorSubsystemInternal::makeVertices( _sourceData._vertices, mesh );
-        baked._indices      = _sourceData._indices;
-        baked._skinVertices = _sourceData._skinVertices;
-        baked._skinBinding  = _sourceData._skinBinding;
-        if ( _sourceData._morphTargets.empty() == false )
-            SW_LOG_WARNING_ID( "MeshModifierEditorSubsystem.MeshMorphTargetsThey", "Mesh '%#' has %# morph targets - they are dropped from the baked mesh", _meshPath.c_str(), _sourceData._morphTargets.size() );
+        baked._listVertex     = MeshModifierEditorSubsystemInternal::makeVertices( _sourceData._listVertex, mesh );
+        baked._listIndex      = _sourceData._listIndex;
+        baked._listSkinVertex = _sourceData._listSkinVertex;
+        baked._skinBinding    = _sourceData._skinBinding;
+        if ( _sourceData._listMorphTarget.empty() == false )
+            SW_LOG_WARNING_ID( "MeshModifierEditorSubsystem.MeshMorphTargetsThey", "Mesh '%#' has %# morph targets - they are dropped from the baked mesh", _meshPath.c_str(), _sourceData._listMorphTarget.size() );
 
         // 구운 메시도 원본 메시 파일 곁이다
         const optional<DiskPath> path = editor::getSubsystem<AssetPaths>().toDiskPath( _meshPath ).transform( []( const DiskPath& meshPath )
@@ -926,9 +926,9 @@ namespace sw::editor
         return MeshModifierCurve{ &pSpline->getLocalPath(), MeshModifierEditorSubsystemInternal::getWorldMatrix( *pObject ) };
     }
 
-    bool MeshModifierEditorSubsystem::tryGetMeshTriangles( string_view reference, vector<float3>& outPositions ) const
+    bool MeshModifierEditorSubsystem::tryGetMeshTriangles( string_view reference, vector<float3>& outListPosition ) const
     {
-        outPositions.clear();
+        outListPosition.clear();
         const GameObject*    pObject = MeshModifierEditorSubsystemInternal::findObjectByName( reference );
         const MeshComponent* pMesh   = pObject != nullptr ? pObject->getComponent<MeshComponent>() : nullptr;
         if ( pMesh == nullptr || MeshAssetFormat::isMeshAssetPath( pMesh->getMeshID() ) == false )
@@ -937,31 +937,31 @@ namespace sw::editor
         const shared_ptr<Mesh> pShared = MeshCache::load( pMesh->getMeshID(), MeshCPUAccess::Keep );
         if ( pShared == nullptr )
             return false;
-        const vector<MeshVertex>& vertices = pShared->getCPUView().getVertices();
-        const float4x4            world    = pMesh->getWorldMatrix();
-        outPositions.reserve( pShared->getIndices().size() );
+        const vector<MeshVertex>& listVertex = pShared->getCPUView().getVertices();
+        const float4x4            world      = pMesh->getWorldMatrix();
+        outListPosition.reserve( pShared->getIndices().size() );
         for ( const uint32 index : pShared->getIndices() ) // 삼각형 꼭짓점마다 한 점(셋씩) — 메시를 만들 때 번호 범위를 봤다
         {
-            outPositions.push_back( float3::transform( vertices[index].getPosition(), world ) );
+            outListPosition.push_back( float3::transform( listVertex[index].getPosition(), world ) );
         }
         return true;
     }
 
     void MeshModifierEditorSubsystem::makeSourceMesh( MeshModifierMesh& outMesh ) const
     {
-        const size_t count = _sourceData._vertices.size();
-        outMesh._positions.resize( count );
-        outMesh._normals.resize( count );
-        outMesh._uvs.resize( count );
-        outMesh._colors.resize( count );
-        outMesh._weights.clear();
+        const size_t count = _sourceData._listVertex.size();
+        outMesh._listPosition.resize( count );
+        outMesh._listNormal.resize( count );
+        outMesh._listUV.resize( count );
+        outMesh._listColor.resize( count );
+        outMesh._listWeight.clear();
         for ( size_t index = 0; index < count; ++index )
         {
-            const MeshVertex& vertex  = _sourceData._vertices[index];
-            outMesh._positions[index] = vertex.getPosition();
-            outMesh._normals[index]   = vertex.getNormal();
-            outMesh._uvs[index]       = vertex.getUV();
-            outMesh._colors[index]    = float4{ vertex._colors[0], vertex._colors[1], vertex._colors[2], vertex._colors[3] };
+            const MeshVertex& vertex     = _sourceData._listVertex[index];
+            outMesh._listPosition[index] = vertex.getPosition();
+            outMesh._listNormal[index]   = vertex.getNormal();
+            outMesh._listUV[index]       = vertex.getUV();
+            outMesh._listColor[index]    = float4{ vertex._arrColor[0], vertex._arrColor[1], vertex._arrColor[2], vertex._arrColor[3] };
         }
     }
 

@@ -77,8 +77,8 @@ namespace sw::editor
     {
         string                _name;
         hashed_string         _id;
-        vector<float3>        _trackPoints; ///< 코스터의 트랙 점(닫힌 회로면 첫 점으로 돌아온다). 평지 놀이기구는 비어 있다
-        vector<ParkRideIssue> _issues;      ///< 배치 검사가 찾은 문제
+        vector<float3>        _listTrackPoint; ///< 코스터의 트랙 점(닫힌 회로면 첫 점으로 돌아온다). 평지 놀이기구는 비어 있다
+        vector<ParkRideIssue> _listIssue;      ///< 배치 검사가 찾은 문제
         float3                _position{};
         float3                _size{};      ///< 바닥 영역과 높이. 코스터는 스테이션 상자다(`ParkLayoutViewModel::kStationSize`)
         float3                _entrance{};  ///< 줄 입구(평지 놀이기구만 — 코스터의 입구는 테스트 운행 뒤에 정해진다)
@@ -131,7 +131,7 @@ namespace sw::editor
         void setFailed();
 
         ParkLayoutLoadState            getState() const { return _state; }
-        const vector<ParkRidePreview>& getRides() const { return _rides; }
+        const vector<ParkRidePreview>& getRides() const { return _listRide; }
         const float3&                  getGatePosition() const { return _gatePosition; }
         int32                          getStartingCash() const { return _startingCash; }
         int32                          getEntryFee() const { return _entryFee; }
@@ -141,8 +141,8 @@ namespace sw::editor
         uint32 countIssues() const;
 
         // --- 표 ---------------------------------------------------------------
-        /** @brief @p filter 를 통과한 놀이기구 번호를 @p column 순서(같으면 파일 순서)로 @p outRides 에 담습니다. */
-        void collectRows( const EditorListFilter& filter, ParkRideSortColumn column, SortOrder order, vector<uint32>& outRides ) const;
+        /** @brief @p filter 를 통과한 놀이기구 번호를 @p column 순서(같으면 파일 순서)로 @p outListRide 에 담습니다. */
+        void collectRows( const EditorListFilter& filter, ParkRideSortColumn column, SortOrder order, vector<uint32>& outListRide ) const;
         /** @brief 놀이기구 @p rideIndex 를 고릅니다. 범위 밖이면 고름을 비웁니다. */
         void   selectRide( uint32 rideIndex );
         uint32 getSelectedRide() const { return _selectedRide.isSet() ? static_cast<uint32>( _selectedRide.get() ) : kNoRide; }
@@ -161,7 +161,7 @@ namespace sw::editor
         void clearPreview( ParkLayoutLoadState state );
 
     private:
-        vector<ParkRidePreview> _rides;
+        vector<ParkRidePreview> _listRide;
         float3                  _gatePosition;
         uint64                  _contentHash;  ///< 지난번 글(배치 + 코스터)의 해시
         ListSelection           _selectedRide; ///< 고른 놀이기구 번호

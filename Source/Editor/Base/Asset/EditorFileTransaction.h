@@ -38,16 +38,16 @@ namespace sw::editor
             Move,      ///< `_path` 를 `_target` 으로 옮겼다(`_target` 은 없던 자리)
             Overwrite, ///< `_path` 를 덮어쓰거나 만들었다. 있던 파일이면 `_backup` 이 원본이다
             Remove,    ///< `_path` 를 지웠다. `_backup` 이 원본이다
-            Fill,      ///< 폴더 `_path` 아래에 이름을 미리 모르는 파일을 만든다. `_keeps` 의 자취(남의 결과) 밖은 이 트랜잭션이 만든 것이다
+            Fill,      ///< 폴더 `_path` 아래에 이름을 미리 모르는 파일을 만든다. `_listKeep` 의 자취(남의 결과) 밖은 이 트랜잭션이 만든 것이다
             Count,
         };
         struct Step
         {
             StepType       _type{ StepType::Move };
             AbsolutePath   _path;
-            AbsolutePath   _target; ///< Move 의 대상
-            AbsolutePath   _backup; ///< Overwrite · Remove 의 원본 사본(없던 파일을 만든 Overwrite 는 빈 경로)
-            vector<string> _keeps;  ///< Fill 이 건드리지 않는 자취(확장자를 뗀 소문자 경로 — 그 이름의 파일과 그 이름의 폴더 아래)
+            AbsolutePath   _target;   ///< Move 의 대상
+            AbsolutePath   _backup;   ///< Overwrite · Remove 의 원본 사본(없던 파일을 만든 Overwrite 는 빈 경로)
+            vector<string> _listKeep; ///< Fill 이 건드리지 않는 자취(확장자를 뗀 소문자 경로 — 그 이름의 파일과 그 이름의 폴더 아래)
         };
         /** @brief 트랜잭션을 끝낸 결과입니다(`finish`). */
         ENUM()
@@ -82,16 +82,16 @@ namespace sw::editor
         /** @brief 저널 파일 하나를 되돌립니다(주인이 끝났는지는 보지 않는다 — `recoverAbandoned` 가 본다). 다 되돌렸으면 저널 · 백업을 지우고 true 입니다. */
         [[nodiscard]] static bool recoverJournal( const AbsolutePath& journalPath );
         /**
-         * @brief 결과 경로 @p path 의 자취(`_keeps` 의 원소, 확장자를 뗀 `PathUtil::normalizePath` 글)입니다. 결과 파일 `<자취>.<확장자>` 와 옆 폴더 `<자취>/` 가 그 원본의 것이다.
+         * @brief 결과 경로 @p path 의 자취(`_listKeep` 의 원소, 확장자를 뗀 `PathUtil::normalizePath` 글)입니다. 결과 파일 `<자취>.<확장자>` 와 옆 폴더 `<자취>/` 가 그 원본의 것이다.
          * @details 저널에 그대로 적히고, 임포터가 같은 자리에 쓰는 원본을 묶을 때(`AssetImportPipeline`)도 이 글로 견준다. 만드는 곳은 여기 하나다.
          */
         [[nodiscard]] static string makeStemKey( string_view path );
         /**
-         * @brief 결과 경로 @p path 를 덮는 자취를 @p stemKeySet(`makeStemKey` 글의 집합)에서 찾습니다. 옆 폴더(`Folder`)를 먼저 본다.
+         * @brief 결과 경로 @p path 를 덮는 자취를 @p uniqueStemKey(`makeStemKey` 글의 집합)에서 찾습니다. 옆 폴더(`Folder`)를 먼저 본다.
          *        그래서 결과 파일 일치를 일부 종류에만 받는 쪽(모델 임포터의 `.mesh`)도 폴더 안의 파일은 놓치지 않는다.
          * @details 접은 경로를 한 번만 만들고 조상 폴더와 자취는 그 뷰로 찾는다. Fill 되돌리기와 커밋 전 내리기가 폴더의 파일마다 부르는 자리다.
          */
-        [[nodiscard]] static StemMatch findStemMatch( string_view path, const unordered_set<string>& stemKeySet );
+        [[nodiscard]] static StemMatch findStemMatch( string_view path, const unordered_set<string>& uniqueStemKey );
 
         /** @brief @p journalRoot 아래에 저널을 열 준비를 합니다. @p label 은 로그 · 저널 머리에 적는 연산 이름입니다. */
         EditorFileTransaction( AbsolutePath journalRoot, string_view label );
@@ -124,11 +124,11 @@ namespace sw::editor
          */
         [[nodiscard]] bool setAside( const AbsolutePath& path );
         /**
-         * @brief 곧 폴더 @p folder 아래에 이름을 미리 모르는 파일을 만든다고 적습니다(임포터의 옆 폴더). 되돌리기는 @p keeps 자취 밖의 파일을 모두 지운다.
+         * @brief 곧 폴더 @p folder 아래에 이름을 미리 모르는 파일을 만든다고 적습니다(임포터의 옆 폴더). 되돌리기는 @p listKeep 자취 밖의 파일을 모두 지운다.
          * @details 앞 판의 파일은 먼저 `setAside` 로 옮겨 둔다 — 그러면 되돌릴 때 폴더에 남은 것(자취 밖)은 이 트랜잭션이 만든 것이다. 자취는 확장자를 뗀 소문자 경로다
          *          (`<자취>.<확장자>` 파일과 `<자취>/` 아래). 같은 폴더 아래에 결과를 두는 다른 원본의 것을 지키는 데 쓴다.
          */
-        [[nodiscard]] bool recordFill( const AbsolutePath& folder, vector<string> keeps );
+        [[nodiscard]] bool recordFill( const AbsolutePath& folder, vector<string> listKeep );
         /** @brief @p path 를 백업 자리로 옮겨 지웁니다. 없는 파일이면 할 일이 없고 true 입니다. */
         [[nodiscard]] bool remove( const AbsolutePath& path );
         /**
@@ -149,10 +149,10 @@ namespace sw::editor
         /** @brief 저널 파일 경로입니다(`begin` 전에는 빈 경로). */
         const AbsolutePath& getJournalPath() const { return _journalPath; }
         /** @brief 적은 단계입니다. */
-        const vector<Step>& getSteps() const { return _steps; }
+        const vector<Step>& getSteps() const { return _listStep; }
 
     private:
-        /** @brief 단계를 저널에 덧붙이고 목록에 옮겨 넣습니다. 적은 단계는 `_steps.back()` 이다. */
+        /** @brief 단계를 저널에 덧붙이고 목록에 옮겨 넣습니다. 적은 단계는 `_listStep.back()` 이다. */
         [[nodiscard]] bool record( Step step );
         /** @brief 다음 백업 자리입니다(`<저널 이름>/<번호>`). */
         AbsolutePath makeBackupPath() const;
@@ -173,10 +173,10 @@ namespace sw::editor
         AbsolutePath           _journalPath;
         AbsolutePath           _backupFolder; ///< 번호를 잡은 폴더(`begin` 이 만들고 끝낼 때 저널 다음에 지운다). 저널은 이 이름 + `.journal`
         string                 _label;
-        vector<Step>           _steps;
-        unordered_set<string>  _touchedSet;   ///< 덮어쓸 자리의 `PathUtil::makeComparableDiskPath` 글(같은 파일을 두 번 백업하지 않는다)
-        vector<WrittenFile>    _writtenList;  ///< `writeFile` 로 쓴 파일
-        uint8                  _bOpen    : 1; ///< 저널을 열었고 아직 끝내지 않았다
+        vector<Step>           _listStep;
+        unordered_set<string>  _uniqueTouched; ///< 덮어쓸 자리의 `PathUtil::makeComparableDiskPath` 글(같은 파일을 두 번 백업하지 않는다)
+        vector<WrittenFile>    _listWritten;   ///< `writeFile` 로 쓴 파일
+        uint8                  _bOpen    : 1;  ///< 저널을 열었고 아직 끝내지 않았다
         [[maybe_unused]] uint8 _reserved : 7;
     };
 } // namespace sw::editor

@@ -4,28 +4,28 @@
 	     지형 정점 셰이더(엔진 텍스처 칸 SurfaceDeform · g_SurfaceDeformParams)가 정점을 내리고 픽셀이 법선을 기울인다. 낮은 해가 홈의 그늘을 드러낸다. -->
 	<SceneSettings _bStreaming="false" _unloadMargin="0" _maxCellLoadsPerFrame="0" _addToWorldBudgetMicroseconds="0">
 		<_cellGrid _cellSize="0" _loadingRadius="0" />
-		<_dataLayers>
+		<_listDataLayer>
 			<SceneDataLayerDef _name="Stamp" _bInitiallyActive="false" />
-		</_dataLayers>
+		</_listDataLayer>
 	</SceneSettings>
 	<gameObjects>
 		<node id="1" name="GameCamera">
 			<GameObject _schemaVersion="0" _name="GameCamera" _bActive="true">
-				<_components>
+				<_listComponent>
 					<CameraComponent _localID="17709685451340727998" _localPosition="0,3,-5" _localRotation="0.55,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _fovY="51.5662" _nearZ="0.1" _farZ="300" _orthoHeight="10" _priority="0" _role="Game" _bOrthographic="false" />
-				</_components>
+				</_listComponent>
 			</GameObject>
 		</node>
 		<node id="2" name="Sun">
 			<GameObject _schemaVersion="0" _name="Sun" _bActive="true">
-				<_components>
+				<_listComponent>
 					<DirectionalLightComponent _localID="51927904365891271" _localPosition="0,0,0" _localRotation="0.356582,-2.338715,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _color="1,1,1,1" _intensity="1.2" _ambient="0.4" _shadowExtent="12" _shadowDistance="30" _bCastShadow="true" />
-				</_components>
+				</_listComponent>
 			</GameObject>
 		</node>
 		<node id="3" name="Terrain">
 			<GameObject _schemaVersion="0" _name="Terrain" _bActive="true">
-				<_components>
+				<_listComponent>
 					<TerrainComponent _localID="1728601763249011038" _localPosition="-128,0,-128" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None"
 					                  _heightfieldPath="guid:75518446e6f8ea20de63ef832da69631"
 					                  _materialPath="guid:f8349c02da55a1d5c28265c9247af3a9"
@@ -41,24 +41,24 @@
 					                  _snowSparkle="0"
 					                  _chunkCells="32"
 					                  _lodDistance="48">
-						<_layers>
+						<_listLayer>
 							<TerrainLayer _name="Sand" _color="0.832284,0.785777,0.665185,1" _detailStrength="0.2" _bTriplanar="false" _roughness="0.95" _porosity="0.9" _wetness="0.0" _sparkle="0.0" />
 							<TerrainLayer _name="Dirt" _color="0.832284,0.785777,0.665185,1" _detailStrength="0.2" _bTriplanar="false" _roughness="0.95" _porosity="0.9" _wetness="0.0" _sparkle="0.0" />
 							<TerrainLayer _name="Rock" _color="0.832284,0.785777,0.665185,1" _detailStrength="0.2" _bTriplanar="false" _roughness="0.95" _porosity="0.9" _wetness="0.0" _sparkle="0.0" />
 							<TerrainLayer _name="Gravel" _color="0.832284,0.785777,0.665185,1" _detailStrength="0.2" _bTriplanar="false" _roughness="0.95" _porosity="0.9" _wetness="0.0" _sparkle="0.0" />
-						</_layers>
+						</_listLayer>
 					</TerrainComponent>
-				</_components>
+				</_listComponent>
 			</GameObject>
 		</node>
 		<node id="4" name="Stamper" layers="Stamp">
 			<GameObject _schemaVersion="0" _name="Stamper" _bActive="true">
-				<_components>
+				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
 					<SurfaceStampComponent _localID="15240485055355734893" _mode="Hold" _trailStep="0.1" _trailBreak="2">
 						<_stamp _shape="Funnel" _size="3,0" _depth="0.14" _rimHeight="0.03" _rimWidth="0.3" _fillSpeed="0.05" _spinSpeed="0" _armCount="3" />
 					</SurfaceStampComponent>
-				</_components>
+				</_listComponent>
 			</GameObject>
 		</node>
 	</gameObjects>

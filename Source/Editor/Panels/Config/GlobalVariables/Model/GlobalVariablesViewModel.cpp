@@ -42,11 +42,11 @@ namespace sw::editor
     GlobalVariablesViewModel::GlobalVariablesViewModel( EditorStateTextHistory& history )
         : _history{ history }
         , _editName{}
-        , _pinnedVarSet{}
+        , _uniquePinnedVar{}
         , _pendingPinToggle{}
         , _presetFiles{}
-        , _filteredVariables{}
-        , _moduleRanges{}
+        , _listFilteredVariable{}
+        , _listModuleRange{}
         , _listFilterText{}
         , _listGeneration{ 0 }
         , _totalVariableCount{ 0 }
@@ -62,15 +62,15 @@ namespace sw::editor
         if ( _pendingPinToggle.empty() == false )
         {
             if ( isPinned( _pendingPinToggle ) )
-                _pinnedVarSet.erase( _pendingPinToggle );
+                _uniquePinnedVar.erase( _pendingPinToggle );
             else
-                _pinnedVarSet.insert( _pendingPinToggle );
+                _uniquePinnedVar.insert( _pendingPinToggle );
             _pendingPinToggle.clear();
         }
 
         const bool bListStale = _listGeneration != gvm.getRegistrationGeneration() || string_view{ _listFilterText } != filterText;
         if ( bListStale == false )
-            return _filteredVariables;
+            return _listFilteredVariable;
 
         // 세대를 먼저 읽는다 — 채우는 사이에 등록이 바뀌면 다음 프레임에 다시 짓는다.
         _listGeneration = gvm.getRegistrationGeneration();
@@ -78,11 +78,11 @@ namespace sw::editor
         ++_listRebuildCount;
 
         const EditorListFilter       filter{ _listFilterText.c_str() };
-        vector<GlobalVariableInfo*>& allList = _filteredVariables;
-        gvm.collectVariables( allList );
+        vector<GlobalVariableInfo*>& listAll = _listFilteredVariable;
+        gvm.collectVariables( listAll );
         _totalVariableCount = 0;
         // 테스트용(`SW_TEST_GLOBAL_VARIABLE`)은 벤치와 자동화 스위치이므로 여기 두지 않는다. 실행 인자로만 준다. 개수에서도 뺀다.
-        (void)VectorUtil::removeIf( allList, [this, &filter]( const GlobalVariableInfo* pInfo ) // 지운 수는 쓰지 않는다 — 남은 목록이 결과다
+        (void)VectorUtil::removeIf( listAll, [this, &filter]( const GlobalVariableInfo* pInfo ) // 지운 수는 쓰지 않는다 — 남은 목록이 결과다
         {
             if ( pInfo->_bTestOnly )
                 return true;
@@ -93,19 +93,19 @@ namespace sw::editor
         // 포인터를 담은 컨테이너를 정렬하지만 비교는 포인터 값이 아니라 (모듈, 이름) 으로 한다.
         // 전역 변수 이름은 GlobalVariableManager 의 키이므로 유일하고, 순서가 매번 같다.
         // NOLINTNEXTLINE(bugprone-nondeterministic-pointer-iteration-order)
-        VectorUtil::sort( allList, GlobalVariablesViewModelInternal::compareVariableInfo );
+        VectorUtil::sort( listAll, GlobalVariablesViewModelInternal::compareVariableInfo );
 
-        _moduleRanges.clear();
-        for ( uint32 index = 0; index < static_cast<uint32>( allList.size() ); ++index )
+        _listModuleRange.clear();
+        for ( uint32 index = 0; index < static_cast<uint32>( listAll.size() ); ++index )
         {
-            const GlobalVariableInfo& info       = *allList[index];
+            const GlobalVariableInfo& info       = *listAll[index];
             const string_view         moduleName = info._moduleName.empty() ? string_view{ "Global / Core" } : string_view{ info._moduleName };
-            const bool                bNewRange  = _moduleRanges.empty() || string_view{ _moduleRanges.back()._name } != moduleName;
+            const bool                bNewRange  = _listModuleRange.empty() || string_view{ _listModuleRange.back()._name } != moduleName;
             if ( bNewRange )
-                _moduleRanges.push_back( GlobalVariableModuleRange{ string{ moduleName }, index, index } );
-            _moduleRanges.back()._end = index + 1;
+                _listModuleRange.push_back( GlobalVariableModuleRange{ string{ moduleName }, index, index } );
+            _listModuleRange.back()._end = index + 1;
         }
-        return _filteredVariables;
+        return _listFilteredVariable;
     }
 
     bool GlobalVariablesViewModel::savePreset( string_view presetName )
@@ -173,18 +173,18 @@ namespace sw::editor
 
     void GlobalVariablesViewModel::resetAllToDefault()
     {
-        vector<GlobalVariableInfo*> variables;
-        getVariableManager().collectVariables( variables );
+        vector<GlobalVariableInfo*> listVariable;
+        getVariableManager().collectVariables( listVariable );
         // 테스트용(실행 스위치)은 이 창에 없다 — 보이지 않는 값을 바꾸지 않는다.
-        (void)VectorUtil::removeIf( variables, []( const GlobalVariableInfo* pInfo )
+        (void)VectorUtil::removeIf( listVariable, []( const GlobalVariableInfo* pInfo )
         { return pInfo->_pData == nullptr || pInfo->_bTestOnly || pInfo->isAtDefault(); } );
-        vector<string> names;
-        for ( const GlobalVariableInfo* pInfo : variables )
+        vector<string> listName;
+        for ( const GlobalVariableInfo* pInfo : listVariable )
         {
-            names.push_back( pInfo->_name );
+            listName.push_back( pInfo->_name );
         }
-        selectEdit( names );
-        for ( GlobalVariableInfo* pInfo : variables )
+        selectEdit( listName );
+        for ( GlobalVariableInfo* pInfo : listVariable )
         {
             pInfo->resetToDefault();
         }
@@ -235,12 +235,12 @@ namespace sw::editor
         return bMoved;
     }
 
-    void GlobalVariablesViewModel::selectEdit( const vector<string>& names )
+    void GlobalVariablesViewModel::selectEdit( const vector<string>& listName )
     {
         EditorStateTextSource source;
         // 목록은 델리게이트 인라인 버퍼(40 B)에 들지 않으므로 공유 상태로 붙잡는다.
-        source._capture = SW_DELEGATE_LAMBDA( Delegate<string()>, [pNames = sw::make_shared<const vector<string>>( names )]()
-        { return EditorGlobalVariableCommands::captureValues( *pNames ); } );
+        source._capture = SW_DELEGATE_LAMBDA( Delegate<string()>, [pListName = sw::make_shared<const vector<string>>( listName )]()
+        { return EditorGlobalVariableCommands::captureValues( *pListName ); } );
         source._restore = SW_DELEGATE_LAMBDA( Delegate<bool( string_view )>, [this]( string_view text )
         {
             if ( EditorGlobalVariableCommands::applyPresetText( text ) == false )
@@ -268,9 +268,9 @@ namespace sw::editor
         return EditorGlobalVariableCommands::saveSessionPreset( writer ) == AssetWriteResult::Written; // 문서 패널 저장 길이라 거절은 패널이 먼저 본다
     }
 
-    void GlobalVariablesViewModel::collectFilesToSave( vector<DiskPath>& outPaths )
+    void GlobalVariablesViewModel::collectFilesToSave( vector<DiskPath>& outListPath )
     {
-        outPaths.push_back( EditorGlobalVariableCommands::getSessionPresetPath() );
+        outListPath.push_back( EditorGlobalVariableCommands::getSessionPresetPath() );
     }
 
     bool GlobalVariablesViewModel::isSessionFile( const DiskPath& absolutePath )

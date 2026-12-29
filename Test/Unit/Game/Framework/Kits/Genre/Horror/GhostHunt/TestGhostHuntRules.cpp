@@ -143,7 +143,7 @@ namespace
     {
         GhostCatalog             _catalog{};
         optional<GhostEncounter> _encounter{};
-        vector<GhostEvent>       _events{};
+        vector<GhostEvent>       _listEvent{};
 
         GhostHuntTest()
         {
@@ -152,11 +152,11 @@ namespace
             SW_REQUIRE_TRUE( _encounter.has_value() );
         }
 
-        /** @brief 쌓인 이벤트를 `_events` 뒤로 모으고 @p type 의 수를 셉니다. */
+        /** @brief 쌓인 이벤트를 `_listEvent` 뒤로 모으고 @p type 의 수를 셉니다. */
         int32 countEvents( GhostEventType type )
         {
-            _encounter->pollEvents( _events );
-            return VectorUtil::countBy<&GhostEvent::_type>( _events, type );
+            _encounter->pollEvents( _listEvent );
+            return VectorUtil::countBy<&GhostEvent::_type>( _listEvent, type );
         }
 
         /** @brief 유령을 앞 2 m 에 내어 공격 동작까지 시간을 흘립니다. */
@@ -189,7 +189,7 @@ namespace
         Inventory                 _bag{ _items, 4 };
         Wallet                    _wallet{};
         optional<GhostMansion>    _mansion{};
-        vector<GhostMansionEvent> _events{};
+        vector<GhostMansionEvent> _listEvent{};
 
         GhostHuntRulesTest()
         {
@@ -214,11 +214,11 @@ namespace
             return GhostMansion::make( _catalog, _loot, _graph, _flags, _bag, _wallet, seed );
         }
 
-        /** @brief 쌓인 이벤트를 `_events` 뒤로 모으고 @p type 의 수를 셉니다. */
+        /** @brief 쌓인 이벤트를 `_listEvent` 뒤로 모으고 @p type 의 수를 셉니다. */
         int32 countEvents( GhostMansionEventType type )
         {
-            _mansion->pollEvents( _events );
-            return VectorUtil::countBy<&GhostMansionEvent::_type>( _events, type );
+            _mansion->pollEvents( _listEvent );
+            return VectorUtil::countBy<&GhostMansionEvent::_type>( _listEvent, type );
         }
 
         /** @brief 지금 방의 유령을 모두 잡습니다. 잡은 이벤트는 다음 `update` 나 방 옮기기가 처리합니다. */
@@ -228,8 +228,8 @@ namespace
             _mansion->update( GameSeconds{ 1.0f } );
             GhostEncounter& encounter = _mansion->getEncounter();
             (void)encounter.shineBeam( float3{ 0.0f, 0.0f, -1.0f }, float3{ 0.0f, 0.0f, 1.0f } );
-            const vector<GhostInstance> ghosts = encounter.getGhosts();
-            for ( const GhostInstance& ghost : ghosts )
+            const vector<GhostInstance> listGhost = encounter.getGhosts();
+            for ( const GhostInstance& ghost : listGhost )
             {
                 SW_EXPECT_TRUE( encounter.startSuction( ghost._id, ghost._position ) );
                 const GhostSuctionResult result = encounter.updateSuction( float3{}, GameSeconds{ 5.0f } );
@@ -280,14 +280,14 @@ SW_TEST_CASE_F( GhostHuntTest, CatalogReadsEveryElement )
     SW_EXPECT_TRUE( _catalog.getCurrency() == hashed_string( "Souls" ) );
     SW_EXPECT_NEAR( 8.0f, _catalog.getFlashlight()._range, kGhostTolerance );
     SW_EXPECT_NEAR( 1.0f, _catalog.getFlashlight()._strobeChargeTime.toSecondsFloat32(), kGhostTolerance );
-    SW_REQUIRE_EQUAL( size_t{ 2 }, _catalog.getVacuum()._stagePowers.size() );
-    SW_EXPECT_NEAR( 20.0f, _catalog.getVacuum()._stagePowers[1], kGhostTolerance );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, _catalog.getVacuum()._listStagePower.size() );
+    SW_EXPECT_NEAR( 20.0f, _catalog.getVacuum()._listStagePower[1], kGhostTolerance );
 
     SW_REQUIRE_TRUE( _catalog.findGhost( "shy" ) != nullptr );
     SW_EXPECT_TRUE( _catalog.findGhost( "shy" )->_bStrobeOnly );
     SW_EXPECT_TRUE( _catalog.findGhost( "nobody" ) == nullptr );
     SW_REQUIRE_TRUE( _catalog.findRoom( "parlor" ) != nullptr );
-    SW_EXPECT_EQUAL( size_t{ 2 }, _catalog.findRoom( "parlor" )->_ghosts.size() );
+    SW_EXPECT_EQUAL( size_t{ 2 }, _catalog.findRoom( "parlor" )->_listGhost.size() );
     SW_REQUIRE_TRUE( _catalog.findDoor( "parlorDoor" ) != nullptr );
     SW_EXPECT_TRUE( _catalog.findDoor( "parlorDoor" )->_keyItem == hashed_string( "parlorKey" ) );
 
@@ -437,7 +437,7 @@ SW_TEST_CASE( GhostHuntTest, CatalogRefusesVacuumWithoutStages )
     SW_EXPECT_LOG( "GhostCatalog.VacuumNeedsStages" );
     GhostCatalog catalog;
     SW_EXPECT_FALSE( catalog.loadFromDetachedText( R"(<GhostHunt><Vacuum stages=""/></GhostHunt>)", "GhostHuntTest" ) );
-    SW_EXPECT_FALSE( catalog.getVacuum()._stagePowers.empty() );
+    SW_EXPECT_FALSE( catalog.getVacuum()._listStagePower.empty() );
 }
 
 // ── 싸움 ──────────────────────────────────────────────────────────────
@@ -487,7 +487,7 @@ SW_TEST_CASE_F( GhostHuntTest, GhostCycles )
     _encounter->update( GameSeconds{ 1.0f } );
     SW_EXPECT_TRUE( _encounter->findGhost( ghostID )->_state == GhostState::Hidden );
     SW_EXPECT_EQUAL( 1, countEvents( GhostEventType::AttackLanded ) );
-    SW_EXPECT_NEAR( 8.0f, _events.back()._amount, kGhostTolerance );
+    SW_EXPECT_NEAR( 8.0f, _listEvent.back()._amount, kGhostTolerance );
 }
 
 /**
@@ -620,7 +620,7 @@ SW_TEST_CASE_F( GhostHuntTest, SurgeNeedsFullGaugeAndCatches )
     SW_EXPECT_FALSE( _encounter->triggerSurge() );
     SW_EXPECT_EQUAL( 1, countEvents( GhostEventType::Surge ) );
     SW_EXPECT_EQUAL( 1, countEvents( GhostEventType::Caught ) );
-    SW_EXPECT_EQUAL( 10, _events.back()._coins );
+    SW_EXPECT_EQUAL( 10, _listEvent.back()._coins );
 
     _encounter->update( GameSeconds{ 99.0f } ); // 잡힌 유령은 깨어나지 않는다
     SW_EXPECT_TRUE( _encounter->findGhost( ghostID )->_state == GhostState::Caught );
@@ -696,9 +696,9 @@ SW_TEST_CASE_F( GhostHuntTest, EncounterStateRoundTrip )
     SW_EXPECT_EQUAL( ghostID, restored->getSuctionTarget() );
     SW_EXPECT_EQUAL( 1, readVacuumStage( *restored ) );
     SW_EXPECT_NEAR( 0.25f, readStrobeCharge( *restored ), kGhostTolerance );
-    vector<GhostEvent> events;
-    restored->pollEvents( events );
-    SW_EXPECT_TRUE( events.empty() );
+    vector<GhostEvent> listEvent;
+    restored->pollEvents( listEvent );
+    SW_EXPECT_TRUE( listEvent.empty() );
 
     // 복원한 쪽도 같은 싸움을 잇는다.
     (void)_encounter->updateSuction( float3{ 0.0f, 0.0f, -1.0f }, GameSeconds{ 1.0f } );
@@ -844,9 +844,9 @@ SW_TEST_CASE_F( GhostHuntRulesTest, ClearingRoomLightsItAndGivesKey )
     SW_EXPECT_EQUAL( 1, countEvents( GhostMansionEventType::RoomLit ) );
     SW_EXPECT_EQUAL( 1, countEvents( GhostMansionEventType::KeyAwarded ) );
     SW_EXPECT_EQUAL( 1, countEvents( GhostMansionEventType::CoinsCollected ) );
-    vector<GhostEvent> ghostEvents;
-    _mansion->pollGhostEvents( ghostEvents );
-    SW_EXPECT_EQUAL( 1, VectorUtil::countBy<&GhostEvent::_type>( ghostEvents, GhostEventType::Caught ) );
+    vector<GhostEvent> listGhostEvent;
+    _mansion->pollGhostEvents( listGhostEvent );
+    SW_EXPECT_EQUAL( 1, VectorUtil::countBy<&GhostEvent::_type>( listGhostEvent, GhostEventType::Caught ) );
 
     SW_EXPECT_EQUAL( 0, _mansion->enterRoom( "foyer" ) );
     SW_EXPECT_EQUAL( 2, _mansion->enterRoom( "parlor" ) );
@@ -865,9 +865,9 @@ SW_TEST_CASE_F( GhostHuntRulesTest, LeavingRightAfterCatchKeepsTheCatch )
     SW_EXPECT_TRUE( _mansion->isRoomLit( "foyer" ) );
     SW_EXPECT_EQUAL( int64{ 10 }, _wallet.getBalance( "Souls" ) );
     SW_EXPECT_EQUAL( 1, _bag.getItemCount( "parlorKey" ) );
-    vector<GhostEvent> ghostEvents;
-    _mansion->pollGhostEvents( ghostEvents );
-    SW_EXPECT_EQUAL( 1, VectorUtil::countBy<&GhostEvent::_type>( ghostEvents, GhostEventType::Caught ) );
+    vector<GhostEvent> listGhostEvent;
+    _mansion->pollGhostEvents( listGhostEvent );
+    SW_EXPECT_EQUAL( 1, VectorUtil::countBy<&GhostEvent::_type>( listGhostEvent, GhostEventType::Caught ) );
 }
 
 /**
@@ -1116,9 +1116,9 @@ SW_TEST_CASE_F( GhostHuntRulesTest, MansionStateRoundTrip )
     SW_EXPECT_TRUE( restored->isSearched( "curtain" ) );
     SW_EXPECT_TRUE( restored->findHidingGhost( "booA" )->_state == HidingGhostState::Revealed );
     SW_EXPECT_EQUAL( size_t{ 1 }, restored->getEncounter().getGhosts().size() );
-    vector<GhostMansionEvent> events;
-    restored->pollEvents( events );
-    SW_EXPECT_TRUE( events.empty() );
+    vector<GhostMansionEvent> listEvent;
+    restored->pollEvents( listEvent );
+    SW_EXPECT_TRUE( listEvent.empty() );
 
     _mansion->update( GameSeconds{ 9.0f } );
     restored->update( GameSeconds{ 9.0f } );

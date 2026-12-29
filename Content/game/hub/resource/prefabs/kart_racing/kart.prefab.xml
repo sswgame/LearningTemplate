@@ -1,7 +1,7 @@
 <!-- 카트 한 대(원시 도형) — 앞이 +Z. 자리 · 방향 · 색은 뷰(KartRaceViewComponent)가 정한다. -->
 <Prefab formatVersion="0" name="Kart">
 	<GameObject _schemaVersion="0" _name="Kart" _bActive="true">
-		<_components>
+		<_listComponent>
 			<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
 			               _bActive="true"
 			               _localPosition="0,0.35,0"
@@ -15,6 +15,6 @@
 			               _boundsRadius="0.866"
 			               _gpuSpinSeed="0"
 			               _bVisible="true" />
-		</_components>
+		</_listComponent>
 	</GameObject>
 </Prefab>

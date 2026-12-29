@@ -47,6 +47,6 @@ namespace sw
 
     private:
         NetSessionSubsystem*           _pSession;
-        vector<NetEmulationTransport*> _issuedList; ///< 샤드 번호마다 마지막으로 만든 흉내(세션이 든 것과 같을 때만 쓴다 — 다시 열면 바뀐다). 상한 없이 늘어 모든 샤드를 감싼다
+        vector<NetEmulationTransport*> _listIssued; ///< 샤드 번호마다 마지막으로 만든 흉내(세션이 든 것과 같을 때만 쓴다 — 다시 열면 바뀐다). 상한 없이 늘어 모든 샤드를 감싼다
     };
 } // namespace sw

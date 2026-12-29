@@ -127,13 +127,13 @@ namespace sw
         PROPERTY( Category = "Ward", DisplayName = "Otherworld Wall", Tooltip = "Blocker that stands only in the otherworld (placed sunk)" )
         GameObjectHandle _otherWall{};
         PROPERTY( Category = "Ward", DisplayName = "Element Objects", Tooltip = "Objects with ElementStatusComponent that the powers hit" )
-        vector<GameObjectHandle> _elementObjects{};
+        vector<GameObjectHandle> _listElementObject{};
         PROPERTY( Category = "Ward", DisplayName = "Hack Dials", Tooltip = "One object per dial; its height shows the position" )
-        vector<GameObjectHandle> _dials{};
+        vector<GameObjectHandle> _listDial{};
         PROPERTY( Category = "Ward", DisplayName = "Spine Segments", Tooltip = "Health segments worn on the body, bottom first" )
-        vector<GameObjectHandle> _spines{};
+        vector<GameObjectHandle> _listSpine{};
         PROPERTY( Category = "Ward", DisplayName = "Hack Targets", Tooltip = "Dial positions (0..3) that open the door" )
-        vector<int32> _hackTargets{};
+        vector<int32> _listHackTarget{};
         PROPERTY( Category = "Ward", DisplayName = "Hack Time", Min = 0.1, Units = s )
         Duration _hackTime{ Duration::fromSeconds( 20 ) };
         PROPERTY( Category = "Ward", DisplayName = "Finisher" )

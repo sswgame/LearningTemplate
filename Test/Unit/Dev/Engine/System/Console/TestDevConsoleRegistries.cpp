@@ -16,7 +16,7 @@ using namespace sw;
 
 namespace
 {
-    DevCommandResult doNothingCommand( const vector<string>& /*arguments*/ )
+    DevCommandResult doNothingCommand( const vector<string>& /*listArgument*/ )
     {
         return DevCommandReply::ok( string{} );
     }
@@ -34,14 +34,14 @@ namespace
     /// 개수 집합을 견줄 때 0 부터 이 개수까지 넣어 본다(가변 인자가 한 칸으로 모이는 31 을 넘긴다).
     constexpr size_t kProbeCount = 40;
 
-    /** @brief 명령 `cmd` 의 사용법 글 @p pUsage 가 받는 개수가 0..`kProbeCount` 에서 @p acceptedList 와 꼭 같으면 true 입니다. */
-    bool hasExactCounts( const utf8* pUsage, std::initializer_list<size_t> acceptedList )
+    /** @brief 명령 `cmd` 의 사용법 글 @p pUsage 가 받는 개수가 0..`kProbeCount` 에서 @p listAccepted 와 꼭 같으면 true 입니다. */
+    bool hasExactCounts( const utf8* pUsage, std::initializer_list<size_t> listAccepted )
     {
         const DevCommandArgumentCounts counts = DevCommandArgumentCounts::parse( "cmd", pUsage );
         for ( size_t count = 0; count <= kProbeCount; ++count )
         {
             bool bWanted = false;
-            for ( const size_t accepted : acceptedList )
+            for ( const size_t accepted : listAccepted )
             {
                 bWanted = bWanted || accepted == count;
             }
@@ -173,9 +173,9 @@ SW_TEST_CASE( DevConsoleRegistryTest, RunRejectsWrongArgumentCountBeforeTheBody 
     const DevCommandRegistration teleport{ "teleport", "teleport <object> <x> [y]", "help", &doNothingCommand, nullptr };
     SW_EXPECT_TRUE( DevCommandRegistrySubsystem::run( teleport, { "Player", "1" } ).has_value() );
     SW_EXPECT_TRUE( DevCommandRegistrySubsystem::run( teleport, { "Player", "1", "2" } ).has_value() );
-    for ( const vector<string>& wrongList : { vector<string>{}, vector<string>{ "Player" }, vector<string>{ "Player", "1", "2", "3" } } )
+    for ( const vector<string>& listWrong : { vector<string>{}, vector<string>{ "Player" }, vector<string>{ "Player", "1", "2", "3" } } )
     {
-        const DevCommandResult refused = DevCommandRegistrySubsystem::run( teleport, wrongList );
+        const DevCommandResult refused = DevCommandRegistrySubsystem::run( teleport, listWrong );
         SW_REQUIRE_TRUE( refused.has_value() == false );
         SW_EXPECT_TRUE( refused.error()._reason.empty() ); // 까닭이 비면 콘솔 · `<DevCommand>` 단계가 사용법 글을 답한다
     }
@@ -203,13 +203,13 @@ SW_TEST_CASE( DevConsoleRegistryTest, CollectNamesByPrefix )
     const Subscription           otherRegistration = registry.subscribeEntry( &other );
     SW_REQUIRE_TRUE( zebraRegistration.isActive() && alphaRegistration.isActive() && otherRegistration.isActive() );
 
-    vector<string> names{ "stale" };
-    registry.collectNames( "NET.", names );
-    SW_REQUIRE_EQUAL( size_t( 2 ), names.size() );
-    SW_EXPECT_EQUAL( string( "net.alpha" ), names[0] );
-    SW_EXPECT_EQUAL( string( "net.zebra" ), names[1] );
-    registry.collectNames( "", names );
-    SW_EXPECT_EQUAL( size_t( 3 ), names.size() );
+    vector<string> listName{ "stale" };
+    registry.collectNames( "NET.", listName );
+    SW_REQUIRE_EQUAL( size_t( 2 ), listName.size() );
+    SW_EXPECT_EQUAL( string( "net.alpha" ), listName[0] );
+    SW_EXPECT_EQUAL( string( "net.zebra" ), listName[1] );
+    registry.collectNames( "", listName );
+    SW_EXPECT_EQUAL( size_t( 3 ), listName.size() );
 }
 
 /** @brief [DevConsoleRegistryTest] 개수 인자: 숫자만, 상한 1000000 까지다. 부호 · 공백 · 소수 · 빈 글 · 상한을 넘는 수는 거절한다 */
@@ -300,9 +300,9 @@ SW_TEST_CASE( DevConsoleRegistryTest, PathAndBoolArguments )
 SW_TEST_CASE( DevConsoleRegistryTest, AssetArgumentResolvesGUIDReferences )
 {
     const AssetGUID         guid = *AssetGUID::tryParse( "0000000000000000000000000000c0de" );
-    vector<AssetIndexLayer> layers;
-    layers.push_back( AssetIndexLayer{ "test", { AssetIndexEntry{ guid, "dev/game/maps/a.scene.xml" } } } );
-    const test::ScopedAssetIndex scope{ std::move( *AssetIndex::merge( layers ) ) };
+    vector<AssetIndexLayer> listLayer;
+    listLayer.push_back( AssetIndexLayer{ "test", { AssetIndexEntry{ guid, "dev/game/maps/a.scene.xml" } } } );
+    const test::ScopedAssetIndex scope{ std::move( *AssetIndex::merge( listLayer ) ) };
 
     const expected<string, DevCommandFailure> byGUID  = DevCommandRegistrySubsystem::readAssetArgument( "guid:0000000000000000000000000000c0de" );
     const expected<string, DevCommandFailure> byPath  = DevCommandRegistrySubsystem::readAssetArgument( "scratch/assetmove/renamed.scene.xml" );
@@ -346,11 +346,11 @@ SW_TEST_CASE( DevConsoleRegistryTest, HUDSectionRegistration )
     SW_EXPECT_FALSE( twinRegistration.isActive() );
     SW_EXPECT_EQUAL( revision, registry.getRevision() );
 
-    const vector<const DebugHUDSectionRegistration*> sections = registry.getSections();
-    SW_REQUIRE_EQUAL( size_t( 3 ), sections.size() );
-    SW_EXPECT_TRUE( sections[0] == &alpha );
-    SW_EXPECT_TRUE( sections[1] == &bravo );
-    SW_EXPECT_TRUE( sections[2] == &late );
+    const vector<const DebugHUDSectionRegistration*> listSection = registry.getSections();
+    SW_REQUIRE_EQUAL( size_t( 3 ), listSection.size() );
+    SW_EXPECT_TRUE( listSection[0] == &alpha );
+    SW_EXPECT_TRUE( listSection[1] == &bravo );
+    SW_EXPECT_TRUE( listSection[2] == &late );
     SW_EXPECT_TRUE( registry.findSection( "Bravo" ) == &bravo );
 
     twinRegistration.reset();

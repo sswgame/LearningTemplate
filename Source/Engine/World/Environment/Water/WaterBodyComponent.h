@@ -44,7 +44,7 @@ namespace sw
     enum class WaterBodyShape : uint8
     {
         Lake = 0, ///< 오너 위치를 중심으로 한 사각 수면이다(`_size`).
-        River,    ///< `_riverPoints` 를 이은 띠다(폭 `_riverWidth`). 점마다 수면 높이가 다르다.
+        River,    ///< `_listRiverPoint` 를 이은 띠다(폭 `_riverWidth`). 점마다 수면 높이가 다르다.
         Ocean,    ///< 끝없는 바다다. 어디든 덮고(호수 · 강이 겹치면 그쪽이 이긴다), 그리는 LOD 격자가 시점을 따라간다. `_size` 는 그리는 폭이다.
     };
 
@@ -86,7 +86,7 @@ namespace sw
      *          (`WaterWaveMath` 가 셰이더와 같은 글 `gerstner_math.hlsli` 를 컴파일한다). 파도 시간은 이 컴포넌트가 틱마다 쌓아 머티리얼에 싣고,
      *          질의도 그 시간을 쓴다.
      *          수면 메시는 쿠킹이 굽는다(`_bakedSurface` 의 구간 `_bakedSection`, 씬마다 파일 하나). 구운 수면이 없으면 미리보기 창구(`IWaterSurfacePreview`, 개발 전용)가 짓고,
-     *          둘 다 없으면(배포의 쿠킹하지 않은 물) 오류를 남기고 그리지 않는다. 질의(높이 · 흐름)는 메시가 아니라 저장된 모양(`_size` · `_riverPoints`)과 파도 식으로 답한다.
+     *          둘 다 없으면(배포의 쿠킹하지 않은 물) 오류를 남기고 그리지 않는다. 질의(높이 · 흐름)는 메시가 아니라 저장된 모양(`_size` · `_listRiverPoint`)과 파도 식으로 답한다.
      *          수면 아래 깊이는 메시를 만들 때 지형(`TerrainComponent`)을 읽어 정점 색 알파에 베이크한다. 반투명 패스에는 장면 깊이 입력이 없어
      *          화면 공간에서 두께를 측정할 수 없기 때문이다. 지형이 없으면 깊은 물이다. 강은 정점 색 rg 에 흐름 방향(× 빠르기 배율), b 에 거친 정도를 싣는다(물결 · 거품).
      *          강 경로가 내려가면 그만큼 빨라지고 거칠어지며(`_rapidSpeedScale`), 가파른 낙수의 발치는 아래로 누르며 밀어낸다.
@@ -173,7 +173,7 @@ namespace sw
         /** @brief 이 물이 덮는 위치(파도 없는 기준면 기준)면 true 를 반환합니다. */
         bool containsPosition( float32 worldX, float32 worldZ ) const;
         /** @brief 파도 값 넷(방향, 파장, 진폭 × 진폭 배율, 가파름)을 반환합니다. 셰이더에 싣는 값과 같습니다. */
-        void getWaveVectors( float4 ( &outWaves )[WaterWaveMath::kMaxWaveCount] ) const;
+        void getWaveVectors( float4 ( &outArrWave )[WaterWaveMath::kMaxWaveCount] ) const;
         /** @brief 지금 파도 시간(초)입니다. */
         float32 getWaveTime() const { return _waveTime; }
         /** @brief 파도 시간을 정합니다(테스트와 시퀀서용). 다음 틱부터 그 값에서 쌓입니다. */
@@ -210,32 +210,32 @@ namespace sw
 
         void setShape( WaterBodyShape shape ) { _shape = shape; }
         void setSize( const float2& size ) { _size = size; }
-        void setWaves( const vector<GerstnerWave>& waves ) { _waves = waves; }
+        void setWaves( const vector<GerstnerWave>& listWave ) { _listWave = listWave; }
         /** @brief 흐름을 정하고 머티리얼에 바로 싣습니다. @p direction 은 호수만 읽습니다(라디안, +x 에서 +z 쪽으로). */
         void setFlow( float32 speed, float32 direction );
-        void setRiverPath( const vector<float3>& points, float32 width );
+        void setRiverPath( const vector<float3>& listPoint, float32 width );
         /**
          * @brief 지형 없이 놓인 물가(섬 · 암초)를 원으로 알립니다. 항목은 (월드 x, 월드 z, 반지름, 물가에서 1 m 멀어질 때의 깊이)이고 `kMaxShoreCircleCount` 를 넘는 항목은 오류를 남기고 버립니다.
          * @details 그리기만 바꾼다(얕은 색 · 물가 거품). 깊이는 원 밖 거리 × 기울기와 정점에 구운 지형 깊이 중 작은 값이다. 저장하지 않는 값이라 쓰는 쪽이 판을 열 때마다 넣는다.
          */
-        void setShoreCircle( const vector<float4>& circles );
+        void setShoreCircle( const vector<float4>& listCircle );
         /** @brief 물가 원을 모두 지웁니다. 시나리오가 원이 그림에 닿는지 견줄 때 씁니다. */
         FUNCTION( DevCommand = "water.clearShore", Tooltip = "Remove the shore circles of the target's water body" )
         void clearShoreCircle() { setShoreCircle( {} ); }
         /**
          * @brief 강 경로를 다른 곳(스플라인 어댑터, GameFramework `SplineRiverPathComponent`)이 정한 값으로 덮고 수면을 다시 만듭니다.
-         * @details 경로의 정본이 그 어댑터 하나가 되도록 `_bRiverPathDriven` 을 켠다 — 직렬화된 점 목록 `_riverPoints` 는 인스펙터가 막고 어댑터가 읽을 때마다 덮는다.
+         * @details 경로의 정본이 그 어댑터 하나가 되도록 `_bRiverPathDriven` 을 켠다 — 직렬화된 점 목록 `_listRiverPoint` 는 인스펙터가 막고 어댑터가 읽을 때마다 덮는다.
          *          Engine 은 GameFramework 의 스플라인을 읽을 수 없어(층 방향) 어댑터가 점을 만들어 이 함수로 넘긴다. 수면 다시 만들기는 틱 밖으로 미룬다.
-         * @param localPoints 이 물의 오너 위치 기준 점(월드 위치 − 오너 월드 위치, 회전 없음 — `_riverPoints` 와 같은 좌표). y 가 수면 높이다.
+         * @param listLocalPoint 이 물의 오너 위치 기준 점(월드 위치 − 오너 월드 위치, 회전 없음 — `_listRiverPoint` 와 같은 좌표). y 가 수면 높이다.
          */
-        void setRiverPathFromSource( const vector<float3>& localPoints );
+        void setRiverPathFromSource( const vector<float3>& listLocalPoint );
         /** @brief 어댑터가 없어졌을 때 부릅니다 — 경로를 다시 손으로 고칠 수 있게 되고(점 목록은 마지막 값 그대로) 수면은 그대로 둡니다. */
         void clearRiverPathSource();
         /** @brief 강 경로를 어댑터가 정하는가? */
         bool                  isRiverPathDriven() const { return _bRiverPathDriven; }
-        const vector<float3>& getRiverPoints() const { return _riverPoints; }
+        const vector<float3>& getRiverPoints() const { return _listRiverPoint; }
         FUNCTION( Watch = "Water.RiverPointCount", Tooltip = "River path points of the target's water body" )
-        uint32  getRiverPointCount() const { return static_cast<uint32>( _riverPoints.size() ); }
+        uint32  getRiverPointCount() const { return static_cast<uint32>( _listRiverPoint.size() ); }
         float32 getRiverWidth() const { return _riverWidth; }
         void    setMaterialPath( string_view path ) { _materialPath = path; }
         /** @brief 이 액체가 내는 표면 종류 이름입니다. 비면 표의 물 종류다(`SurfaceSample`) — 용암 호수는 같은 물 질의에 `Lava` 를 낸다. */
@@ -294,11 +294,11 @@ namespace sw
         float32 _cellSize{ 1.0f };
         PROPERTY( Category = "Water", DisplayName = "River Points", Units = m, EditCondition = "!_bRiverPathDriven", Meta = "Shape=Points,ShapeAxes=World",
                   Tooltip = "River centerline relative to the owner; y is the surface height (a path adapter on the same object overwrites it)" )
-        vector<float3> _riverPoints{};
+        vector<float3> _listRiverPoint{};
         PROPERTY( Category = "Water", DisplayName = "River Width", Min = 0.1, Units = m )
         float32 _riverWidth{ 6.0f };
         PROPERTY( Category = "Waves", DisplayName = "Waves", Tooltip = "Up to four Gerstner waves" )
-        vector<GerstnerWave> _waves{};
+        vector<GerstnerWave> _listWave{};
         PROPERTY( Category = "Flow", DisplayName = "Flow Speed", Min = 0.0, Units = "m/s", Tooltip = "Current that floating bodies, boats and the drawn ripples drift with (rivers: along the path, first point to last)" )
         float32 _flowSpeed{ 0.0f };
         PROPERTY( Category = "Flow", DisplayName = "Rapid Speed Scale", Min = 1.0, Tooltip = "Flow speed multiplier where the river path drops at 45 degrees or more (rapids and waterfalls)" )
@@ -346,7 +346,7 @@ namespace sw
         PROPERTY( Transient )
         float32 _surfaceBoundsRadius; ///< 파도를 뺀 수면 바운드 반지름(메시를 만들 때)
         PROPERTY( Transient )
-        float4 _shoreCircles[kMaxShoreCircleCount]; ///< 물가 원(x, z, 반지름, 기울기). 반지름 0 은 빈 칸(`setShoreCircle`)
+        float4 _arrShoreCircle[kMaxShoreCircleCount]; ///< 물가 원(x, z, 반지름, 기울기). 반지름 0 은 빈 칸(`setShoreCircle`)
         PROPERTY( Transient, ReadOnly, Watch = "Water.ShoreCircleCount", Tooltip = "Shore circles the target's water body draws foam around" )
         uint32 _shoreCircleCount{ 0 };
         PROPERTY( Transient )

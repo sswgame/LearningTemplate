@@ -51,14 +51,14 @@ namespace sw::editor
     {
         hashed_string           _id{};
         string                  _label{}; ///< 탭에 보일 이름(`UserSettingsViewModel::getCategoryLabel`)
-        vector<UserSettingsRow> _rows{};
+        vector<UserSettingsRow> _listRow{};
     };
 
     /** @brief 사용자 설정 창이 한 프레임 그릴 값입니다. 포인터 · 참조를 두지 않는다(MVVM 계약). */
     struct UserSettingsViewState
     {
-        vector<UserSettingsCategoryRow> _categories{}; ///< 비면 스키마를 읽지 않은 것이다
-        string                          _status{};     ///< 마지막 명령이 실패했을 때의 한 줄
+        vector<UserSettingsCategoryRow> _listCategory{}; ///< 비면 스키마를 읽지 않은 것이다
+        string                          _status{};       ///< 마지막 명령이 실패했을 때의 한 줄
         float32                         _confirmSecondsLeft{ 0.0f };
         bool                            _bPending{ false };
         bool                            _bRestartRequired{ false };
@@ -77,7 +77,7 @@ namespace sw::editor
          */
         void gather( UserSettingsViewState& outState );
         /** @brief 열거형 설정 @p id 의 선택지를 모읍니다. 콤보가 열리는 프레임에만 부른다(닫힌 줄은 선택지를 짓지 않는다). */
-        void collectChoices( const hashed_string& id, vector<UserSettingsChoiceRow>& outChoices );
+        void collectChoices( const hashed_string& id, vector<UserSettingsChoiceRow>& outListChoice );
 
         void setPendingBool( const hashed_string& id, bool bValue );
         void setPendingInt( const hashed_string& id, int32 value );
@@ -105,8 +105,8 @@ namespace sw::editor
         void reportSetResult( const hashed_string& id, UserSettingSetResult result );
 
     private:
-        string                        _status;  ///< 마지막 명령의 실패 한 줄(성공하면 빈다)
-        vector<const UserSettingDef*> _defs;    ///< gather 가 범주마다 다시 쓰는 저장 공간
-        vector<UserSettingOption>     _choices; ///< gather 가 열거형마다 다시 쓰는 저장 공간
+        string                        _status;     ///< 마지막 명령의 실패 한 줄(성공하면 빈다)
+        vector<const UserSettingDef*> _listDef;    ///< gather 가 범주마다 다시 쓰는 저장 공간
+        vector<UserSettingOption>     _listChoice; ///< gather 가 열거형마다 다시 쓰는 저장 공간
     };
 } // namespace sw::editor

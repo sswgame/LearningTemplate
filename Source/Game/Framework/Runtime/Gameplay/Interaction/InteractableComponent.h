@@ -210,6 +210,6 @@ namespace sw
         PROPERTY( Transient )
         uint8 _bHasOverride;
         PROPERTY( Transient )
-        SlotHandle _spatialEntries[2]; ///< 공간(3D · 2D)마다의 색인 항목(등록 ~ 해제)
+        SlotHandle _arrSpatialEntry[2]; ///< 공간(3D · 2D)마다의 색인 항목(등록 ~ 해제)
     };
 } // namespace sw

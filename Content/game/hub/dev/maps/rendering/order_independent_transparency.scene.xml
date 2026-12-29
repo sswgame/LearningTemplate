@@ -6,7 +6,7 @@
 	<gameObjects>
 		<node id="1" name="GameCamera">
 			<GameObject _schemaVersion="0" _name="GameCamera" _bActive="true">
-				<_components>
+				<_listComponent>
 					<CameraComponent _localID="17709685451340727998" _localPosition="0,1.6,-6"
 					                 _localRotation="0,0,0"
 					                 _localScale="1,1,1"
@@ -19,12 +19,12 @@
 					                 _priority="0"
 					                 _role="Game"
 					                 _bOrthographic="false" />
-				</_components>
+				</_listComponent>
 			</GameObject>
 		</node>
 		<node id="2" name="Sun">
 			<GameObject _schemaVersion="0" _name="Sun" _bActive="true">
-				<_components>
+				<_listComponent>
 					<DirectionalLightComponent _localID="51927904365891271" _localPosition="0,0,0"
 					                           _localRotation="0.628882,0.93002,0"
 					                           _localScale="1,1,1"
@@ -36,13 +36,13 @@
 					                           _shadowExtent="8"
 					                           _shadowDistance="20"
 					                           _bCastShadow="false" />
-				</_components>
+				</_listComponent>
 			</GameObject>
 		</node>
 		<!-- 카메라를 보는 무늬 벽 — 바닥 판을 세웠다(x 축으로 -90 도). -->
 		<node id="3" name="Wall">
 			<GameObject _schemaVersion="0" _name="Wall" _bActive="true">
-				<_components>
+				<_listComponent>
 					<MeshComponent _localID="163493842152903304" _localPosition="0,1.6,3"
 					               _localRotation="-1.5708,0,0"
 					               _localScale="12,1,12"
@@ -51,13 +51,13 @@
 					               _meshID="Plane"
 					               _materialPath="guid:dfaba5e4e90c56c03c3fc20561f2ce9b"
 					               _boundsRadius="9" />
-				</_components>
+				</_listComponent>
 			</GameObject>
 		</node>
 		<!-- 화면 가운데에서 X 자로 뚫고 지나가는 두 유리판 — 왼쪽은 한 판이, 오른쪽은 다른 판이 앞이라 배치 정렬로는 어느 순서도 맞지 않는다. -->
 		<node id="4" name="RedPane">
 			<GameObject _schemaVersion="0" _name="RedPane" _bActive="true">
-				<_components>
+				<_listComponent>
 					<MeshComponent _localID="163493842152903304" _localPosition="0,1.6,-1.02"
 					               _localRotation="0,0.6,0"
 					               _localScale="2.6,2.2,0.02"
@@ -66,12 +66,12 @@
 					               _meshID="Cube"
 					               _materialPath="guid:137e2b7cabcc5208a4c600fff2b3f541"
 					               _boundsRadius="1.8" />
-				</_components>
+				</_listComponent>
 			</GameObject>
 		</node>
 		<node id="5" name="BluePane">
 			<GameObject _schemaVersion="0" _name="BluePane" _bActive="true">
-				<_components>
+				<_listComponent>
 					<MeshComponent _localID="163493842152903304" _localPosition="0,1.6,-1"
 					               _localRotation="0,-0.6,0"
 					               _localScale="2.6,2.2,0.02"
@@ -80,7 +80,7 @@
 					               _meshID="Cube"
 					               _materialPath="guid:7a7c2b815d912cfad8bc428a5463ed03"
 					               _boundsRadius="1.8" />
-				</_components>
+				</_listComponent>
 			</GameObject>
 		</node>
 	</gameObjects>

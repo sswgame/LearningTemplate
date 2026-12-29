@@ -69,7 +69,7 @@ namespace sw
         /** @brief 음식을 먹습니다. 모르는 음식이면 false 를 반환합니다. */
         bool eat( const hashed_string& foodID );
         /** @brief 입은 옷을 통째로 바꿉니다. 모르는 옷이 있으면 바꾸지 않고 false 를 반환합니다. */
-        [[nodiscard]] bool setClothing( const vector<hashed_string>& clothingList );
+        [[nodiscard]] bool setClothing( const vector<hashed_string>& listClothing );
         float32            computeWarmth() const;
         float32            computeFeltTemperature( float32 airTemperature ) const { return airTemperature + computeWarmth(); }
         /** @brief 입은 옷 가운데 복면(`WesternClothingFragment::_bMask`)이 있으면 true 입니다. */
@@ -80,7 +80,7 @@ namespace sw
         void               deactivateSlowAim()
         {
             _bSlowAimActive = SW_FALSE;
-            _marks.clear();
+            _listMark.clear();
         }
         /** @brief 데드아이로 대상을 표시합니다. 꺼졌거나 단계의 표시 개수를 채웠으면 false 를 반환합니다. */
         [[nodiscard]] bool markTarget( uint64 targetID );
@@ -94,9 +94,9 @@ namespace sw
 
         float32               getCore( WesternCore core ) const;
         void                  setCore( WesternCore core, float32 value );
-        RegenGauge&           getGauge( WesternCore core ) { return _gauges[static_cast<size_t>( core )]; }
-        const RegenGauge&     getGauge( WesternCore core ) const { return _gauges[static_cast<size_t>( core )]; }
-        const vector<uint64>& getMarks() const { return _marks; }
+        RegenGauge&           getGauge( WesternCore core ) { return _arrGauge[static_cast<size_t>( core )]; }
+        const RegenGauge&     getGauge( WesternCore core ) const { return _arrGauge[static_cast<size_t>( core )]; }
+        const vector<uint64>& getMarks() const { return _listMark; }
         /** @brief 표시한 오브젝트 id 를 아카이브의 표로 옮깁니다. 리플렉션 코덱은 id 를 모르므로 상태를 싣는 쪽이 뒤에 부릅니다. */
         void remapObjectIDs( const StateIO& io );
         /**
@@ -112,9 +112,9 @@ namespace sw
         static constexpr size_t kCoreCount = kEnumCount<WesternCore>;
 
         PROPERTY( RuntimeState )
-        vector<hashed_string> _clothingList{};
+        vector<hashed_string> _listClothing{};
         PROPERTY( RuntimeState )
-        vector<uint64> _marks{};
+        vector<uint64> _listMark{};
         PROPERTY( Transient )
         NeedCatalog _coreNeeds; ///< 코어 세 개의 욕구 표(시간 단위는 게임 시간). 생존 수치로 짓고 싣지 않는다
         PROPERTY( RuntimeState )
@@ -126,6 +126,6 @@ namespace sw
         PROPERTY( RuntimeState, Min = 0, Max = 1 )
         uint8 _bSlowAimActive{ SW_FALSE };
         PROPERTY( RuntimeState )
-        RegenGauge _gauges[kCoreCount]{};
+        RegenGauge _arrGauge[kCoreCount]{};
     };
 } // namespace sw

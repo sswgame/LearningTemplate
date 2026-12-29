@@ -50,7 +50,7 @@ namespace
 
         static bool readAny( const GameplayContext& /*context*/, const ConditionNameListParams& args )
         {
-            return args._names.empty() == false;
+            return args._listName.empty() == false;
         }
 
         static float64 readFixed( const GameplayContext& /*context*/, const EmptyParams& /*args*/ )
@@ -266,13 +266,13 @@ SW_TEST_CASE( ConditionExprTest, BareNamesNeedTheResolver )
     // 조건 하나만 부르는 식(`only`): 그냥 이름은 인자 없는 등록 이름(`testFixed`)이어도 그 조건의 인자다. 인자 대조는 그 조건의 칸 형식이 한다(`testName` 의 칸은 `hashed_string` 이라 무엇이든 받는다).
     const ConditionNameResolver onlyName = ConditionNameResolver::only( "testName" );
     SW_REQUIRE_TRUE( ConditionExpr::tryCompile( "anything || testFixed || testName(other)", expr, onlyName ).has_value() );
-    vector<hashed_string> arguments;
+    vector<hashed_string> listArgument;
     expr.forEachCall( [&]( ConditionFunction /*function*/, const void* pArgs )
-    { arguments.push_back( static_cast<const ConditionNameParams*>( pArgs )->_name ); } );
-    SW_REQUIRE_EQUAL( size_t( 3 ), arguments.size() );
-    SW_EXPECT_TRUE( arguments[0] == hashed_string( "anything" ) );
-    SW_EXPECT_TRUE( arguments[1] == hashed_string( "testFixed" ) );
-    SW_EXPECT_TRUE( arguments[2] == hashed_string( "other" ) );
+    { listArgument.push_back( static_cast<const ConditionNameParams*>( pArgs )->_name ); } );
+    SW_REQUIRE_EQUAL( size_t( 3 ), listArgument.size() );
+    SW_EXPECT_TRUE( listArgument[0] == hashed_string( "anything" ) );
+    SW_EXPECT_TRUE( listArgument[1] == hashed_string( "testFixed" ) );
+    SW_EXPECT_TRUE( listArgument[2] == hashed_string( "other" ) );
     // 다른 조건을 부르면 컴파일 오류다(에셋 조건 `_when` 이 게임 조건을 부르지 못하는 길)
     SW_EXPECT_FALSE( ConditionExpr::tryCompile( "anything && testFixed() == 7", expr, onlyName ).has_value() );
     SW_EXPECT_FALSE( ConditionExpr::tryCompile( "testAny(a, b)", expr, onlyName ).has_value() );
@@ -305,11 +305,11 @@ SW_TEST_CASE( ConditionExprTest, ActionCallsByName )
 /** @brief [ConditionExprTest] 따옴표 글 안의 `,` · `;` · `=` · 괄호는 인자 · 동작 목록을 나누지 않고, 칸을 글로 되돌리면 다시 따옴표를 친다. 닫지 않은 따옴표는 읽기 오류다 */
 SW_TEST_CASE( ConditionExprTest, QuotedArgumentsKeepSeparators )
 {
-    const vector<string_view> calls = GameActionCall::splitCallList( R"(test.count; test.name(name="a, b; c=(d) \"e\""); )" );
-    SW_REQUIRE_EQUAL( size_t( 2 ), calls.size() );
+    const vector<string_view> listCall = GameActionCall::splitCallList( R"(test.count; test.name(name="a, b; c=(d) \"e\""); )" );
+    SW_REQUIRE_EQUAL( size_t( 2 ), listCall.size() );
     const ActionEntry* pEntry = nullptr;
     InstancedStruct    params;
-    SW_REQUIRE_TRUE( GameActionCall::tryReadProperties( calls[1], pEntry, params ).has_value() );
+    SW_REQUIRE_TRUE( GameActionCall::tryReadProperties( listCall[1], pEntry, params ).has_value() );
     SW_EXPECT_TRUE( static_cast<const ConditionNameParams*>( params.getInstance() )->_name == hashed_string( R"(a, b; c=(d) "e")" ) );
     SW_EXPECT_EQUAL( string( R"(test.name(name="a, b; c=(d) \"e\""))" ), GameActionCall::formatText( *pEntry, params ) );
 
@@ -322,18 +322,18 @@ SW_TEST_CASE( ConditionExprTest, QuotedArgumentsKeepSeparators )
 SW_TEST_CASE( ConditionExprTest, ListFieldTextRoundTrip )
 {
     const TypeInfo& type = *SerializerSampleGroup::StaticType();
-    for ( const vector<string>& texts : { vector<string>{ "a", "b, c", "" }, vector<string>{} } )
+    for ( const vector<string>& listText : { vector<string>{ "a", "b, c", "" }, vector<string>{} } )
     {
         SerializerSampleGroup written;
-        written._texts = texts;
+        written._listText = listText;
         written._count    = 3;
         SerializerSampleGroup defaults;
-        defaults._texts      = { "default" };
+        defaults._listText      = { "default" };
         const string        text = InstancedStructText::write( &written, &defaults, type );
         SerializerSampleGroup read;
-        read._texts = { "default" };
+        read._listText = { "default" };
         SW_REQUIRE_TRUE( InstancedStructText::read( &read, type, InstancedStructText::splitList( text, ',' ) ).has_value() );
-        SW_EXPECT_TRUE( read._texts == texts );
+        SW_EXPECT_TRUE( read._listText == listText );
         SW_EXPECT_EQUAL( 3, read._count );
     }
 }
@@ -414,15 +414,15 @@ SW_TEST_CASE( ConditionExprTest, ParamsOfAnUnregisteredEntryAreNotReleased )
 {
     static const ActionEntry          s_heldAction{ "test.heldParams", &InstancedStructOps::of<EmptyParams>(), &ActionThunk<EmptyParams, &XTestUtil::runCount>::call };
     constexpr size_t                  kBlockSize = 256;
-    alignas( std::max_align_t ) uint8 aliveBlocks[kBlockSize];
-    alignas( std::max_align_t ) uint8 staleBlocks[kBlockSize];
+    alignas( std::max_align_t ) uint8 arrAliveBlock[kBlockSize];
+    alignas( std::max_align_t ) uint8 arrStaleBlock[kBlockSize];
     int32                             value       = 0;
     int32                             deleteCount = 0;
     {
         unique_ptr<ActionAutoRegister>  pAutoRegister = make_unique<ActionAutoRegister>( &s_heldAction );
         const uint32                 generation = ActionRegistry::getRemovalGeneration();
-        const shared_ptr<const void> pAlive( &value, CountingDeleter{ &deleteCount }, BufferAllocator<uint8>( aliveBlocks, kBlockSize ) );
-        const shared_ptr<const void> pStale( &value, CountingDeleter{ &deleteCount }, BufferAllocator<uint8>( staleBlocks, kBlockSize ) );
+        const shared_ptr<const void> pAlive( &value, CountingDeleter{ &deleteCount }, BufferAllocator<uint8>( arrAliveBlock, kBlockSize ) );
+        const shared_ptr<const void> pStale( &value, CountingDeleter{ &deleteCount }, BufferAllocator<uint8>( arrStaleBlock, kBlockSize ) );
         RegisteredParams             alive{ pAlive, &s_heldAction, ActionEntry::getEntries(), generation };
         RegisteredParams             stale{ pStale, &s_heldAction, ActionEntry::getEntries(), generation };
         RegisteredParams             aliveCopy = alive;

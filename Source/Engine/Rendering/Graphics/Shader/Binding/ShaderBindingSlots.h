@@ -135,7 +135,7 @@ namespace sw
 
     /**
      * @brief 엔진 상수 버퍼입니다. 갱신 빈도로 나눈다(binding_slots.hlsli 1 절 — 언리얼 View · 패스 유니폼 버퍼, 유니티 SRP UnityPerFrame · UnityPerCamera).
-     * @details 선언 이름 · 레지스터는 `shaderslot::kEngineConstantBuffers` 가 든다. 바인더는 셰이더 리플렉션의 버퍼 이름으로 칸을 이 열거자에 나눈다(`ShaderBindingLayout::getEngineCbPlan`).
+     * @details 선언 이름 · 레지스터는 `shaderslot::kArrEngineConstantBuffer` 가 든다. 바인더는 셰이더 리플렉션의 버퍼 이름으로 칸을 이 열거자에 나눈다(`ShaderBindingLayout::getEngineCbPlan`).
      */
     ENUM()
     enum class EngineConstantBuffer : uint8
@@ -151,7 +151,7 @@ namespace sw
      *        셰이더와 함께 읽는 목록 engine_constants.hlsli 의 한 줄이 정한다. 칸을 더하는 곳은 그 목록 하나다(값 차례는 Frame → 전역 머티리얼 값 → View → Pass 목록의 줄 차례).
      *        전역 머티리얼 값의 칸 `MaterialGlobal<이름>` 은 그 목록(`MaterialGlobal` 과 같은 줄)에서 나오고 FrameCB 에 든다.
      * @details 이름 문자열을 곳곳에 적으면 셰이더 필드와 어긋나도 값이 조용히 빠진다(바인더가 모르는 이름은 건너뛴다). 그래서 열거자로만 고르고, 열거자 · 셰이더 필드 · 표
-     *          (`shaderslot::kEngineConstants`)를 한 목록에서 편다. 번호가 붙은 필드(캐스케이드 · 그레이딩)는 열거자가 이어져 있어 첫 열거자와 서수로 고르고,
+     *          (`shaderslot::kArrEngineConstant`)를 한 목록에서 편다. 번호가 붙은 필드(캐스케이드 · 그레이딩)는 열거자가 이어져 있어 첫 열거자와 서수로 고르고,
      *          묶음 크기는 `EngineConstantInfo::getRunLength` 로 맞춘다. `g_<역할>Index` 는 엔진 텍스처 표에서 나와 여기 없다.
      */
     ENUM()
@@ -206,9 +206,9 @@ namespace sw
             {
                 utf8 _text[kNameCapacity]{};
             };
-            Name _names[kEnumCount<E>]{};
+            Name _arrName[kEnumCount<E>]{};
 
-            constexpr const utf8* operator[]( E key ) const { return _names[static_cast<size_t>( key )]._text; }
+            constexpr const utf8* operator[]( E key ) const { return _arrName[static_cast<size_t>( key )]._text; }
 
             /** @brief 열거자마다 @p pPrefix 뒤에 열거자 값(십진)을 붙여 채웁니다. */
             static constexpr NumberedNameTable make( const utf8* pPrefix )
@@ -216,7 +216,7 @@ namespace sw
                 NumberedNameTable table{};
                 for ( size_t index = 0; index < kEnumCount<E>; ++index )
                 {
-                    utf8*  pText  = table._names[index]._text;
+                    utf8*  pText  = table._arrName[index]._text;
                     size_t length = 0;
                     for ( const utf8* pLetter = pPrefix; *pLetter != '\0'; ++pLetter )
                     {
@@ -268,7 +268,7 @@ namespace sw
          *          같은 샘플러를 바인딩한다(언리얼 후처리 입력의 Bilinear, Clamp 정적 샘플러). 랩이면 화면 가장자리의 탭이 반대편을 읽는다.
          */
         inline constexpr uint32 kEngineTextureSampler = SW_ENGINE_TEXTURE_SAMPLER;
-        /// @brief SRV 띠의 첫 칸(t4, 인스턴스 버퍼)입니다. 엔진 구조 버퍼마다의 칸은 `kEngineStructuredBufferSlots` 가 든다(목록 engine_structured_buffers.hlsli).
+        /// @brief SRV 띠의 첫 칸(t4, 인스턴스 버퍼)입니다. 엔진 구조 버퍼마다의 칸은 `kArrEngineStructuredBufferSlot` 가 든다(목록 engine_structured_buffers.hlsli).
         inline constexpr uint32 kInstanceBuffer = SW_SLOT_INSTANCE_SRV;
         /**
          * @brief 네이티브 bindless 가 없는 백엔드(DX11, GL)의 머티리얼 텍스처 슬롯 t16..t31(16 칸)입니다. 머티리얼 하나가 받는 텍스처 수의 상한이기도 합니다(네 백엔드 공통).
@@ -652,7 +652,7 @@ namespace sw
             const utf8* _pName;
             uint32      _slot;
         };
-        inline constexpr EnumArray<EngineConstantBuffer, EngineConstantBufferRow> kEngineConstantBuffers = EnumArray<EngineConstantBuffer, EngineConstantBufferRow>::makeKeyed( {
+        inline constexpr EnumArray<EngineConstantBuffer, EngineConstantBufferRow> kArrEngineConstantBuffer = EnumArray<EngineConstantBuffer, EngineConstantBufferRow>::makeKeyed( {
             { EngineConstantBuffer::Pass,   { cbname::kPass, kPassConstantBuffer }},
             { EngineConstantBuffer::View,   { cbname::kView, kViewConstantBuffer }},
             {EngineConstantBuffer::Frame, { cbname::kFrame, kFrameConstantBuffer }},
@@ -661,7 +661,7 @@ namespace sw
         [[nodiscard]] inline bool tryGetEngineConstantBuffer( string_view name, EngineConstantBuffer& outBuffer )
         {
             return EnumTableUtil::tryGetEnumIf( [name]( EngineConstantBuffer buffer )
-            { return name == string_view( kEngineConstantBuffers[buffer]._pName ); }, outBuffer );
+            { return name == string_view( kArrEngineConstantBuffer[buffer]._pName ); }, outBuffer );
         }
 
         /**
@@ -687,7 +687,7 @@ namespace sw
 #define SW_ENGINE_VIEW_CONSTANT_ROW( type, name ) { EngineConstant::name, { "g_" #name, EngineConstantBuffer::View } },
 #define SW_ENGINE_PASS_CONSTANT_ROW( type, name ) { EngineConstant::name, { "g_" #name, EngineConstantBuffer::Pass } },
 #define SW_MATERIAL_GLOBAL_CONSTANT_ROW( name ) { EngineConstant::MaterialGlobal##name, { "g_MaterialGlobal" #name, EngineConstantBuffer::Frame } },
-        inline constexpr EnumArray<EngineConstant, EngineConstantRow> kEngineConstants = EnumArray<EngineConstant, EngineConstantRow>::makeKeyed( {
+        inline constexpr EnumArray<EngineConstant, EngineConstantRow> kArrEngineConstant = EnumArray<EngineConstant, EngineConstantRow>::makeKeyed( {
             SW_ENGINE_FRAME_CONSTANTS( SW_ENGINE_FRAME_CONSTANT_ROW )
             SW_MATERIAL_COLLECTION_GLOBALS( SW_MATERIAL_GLOBAL_CONSTANT_ROW )
             SW_MATERIAL_SCENE_GLOBALS( SW_MATERIAL_GLOBAL_CONSTANT_ROW )
@@ -707,21 +707,21 @@ namespace sw
          * @details 굽기 검사의 예약 목록, 렌더러의 등록 키, PassCB 번호 칸(`BindlessIndexField`)이 함께 읽는다.
          */
 #define SW_ENGINE_STRUCTURED_BUFFER_NAME( name, slot, elementBytes ) { EngineStructuredBuffer::name, "g_Sw" #name },
-        inline constexpr EnumArray<EngineStructuredBuffer, const utf8*> kEngineStructuredBufferNames = EnumArray<EngineStructuredBuffer, const utf8*>::makeKeyed( {
+        inline constexpr EnumArray<EngineStructuredBuffer, const utf8*> kArrEngineStructuredBufferName = EnumArray<EngineStructuredBuffer, const utf8*>::makeKeyed( {
             SW_ENGINE_INDEXED_BUFFERS( SW_ENGINE_STRUCTURED_BUFFER_NAME )
             SW_ENGINE_UNINDEXED_BUFFERS( SW_ENGINE_STRUCTURED_BUFFER_NAME )
         } );
 #undef SW_ENGINE_STRUCTURED_BUFFER_NAME
         /** @brief 엔진 구조 버퍼의 레지스터 t# 입니다(같은 목록의 칸). 굽기 검사가 셰이더 선언의 자리를 이 값과 견준다. 패스 전용 칸(`kPassBuffer`)은 여러 버퍼가 나눠 쓴다. */
 #define SW_ENGINE_STRUCTURED_BUFFER_SLOT( name, slot, elementBytes ) { EngineStructuredBuffer::name, slot },
-        inline constexpr EnumArray<EngineStructuredBuffer, uint32> kEngineStructuredBufferSlots = EnumArray<EngineStructuredBuffer, uint32>::makeKeyed( {
+        inline constexpr EnumArray<EngineStructuredBuffer, uint32> kArrEngineStructuredBufferSlot = EnumArray<EngineStructuredBuffer, uint32>::makeKeyed( {
             SW_ENGINE_INDEXED_BUFFERS( SW_ENGINE_STRUCTURED_BUFFER_SLOT )
             SW_ENGINE_UNINDEXED_BUFFERS( SW_ENGINE_STRUCTURED_BUFFER_SLOT )
         } );
 #undef SW_ENGINE_STRUCTURED_BUFFER_SLOT
         // clang-format on
 
-        /// @brief 엔진 예약 리소스 이름입니다. binding.hlsli 와 gpu_cull.hlsl 의 선언과 같아야 합니다(계약 검증 키). 엔진 구조 버퍼는 `kEngineStructuredBufferNames` 에 있다.
+        /// @brief 엔진 예약 리소스 이름입니다. binding.hlsli 와 gpu_cull.hlsl 의 선언과 같아야 합니다(계약 검증 키). 엔진 구조 버퍼는 `kArrEngineStructuredBufferName` 에 있다.
         namespace resname
         {
             inline constexpr const utf8* kBindlessTextures   = "g_SwBindlessTex2D";
@@ -736,7 +736,7 @@ namespace sw
         } // namespace resname
 
         /**
-         * @brief 셰이더가 선언한 구조체 하나(구조 버퍼 원소는 버퍼 이름, 컴퓨트 상수 버퍼는 cbuffer 이름이 열쇠)와 C++ 형식의 바이트 수입니다. 줄은 `kGPUStructSizes` 에 둔다.
+         * @brief 셰이더가 선언한 구조체 하나(구조 버퍼 원소는 버퍼 이름, 컴퓨트 상수 버퍼는 cbuffer 이름이 열쇠)와 C++ 형식의 바이트 수입니다. 줄은 `kArrGPUStructSize` 에 둔다.
          * @details 굽기의 계약 검사(ShaderBindingValidator)가 줄마다 리플렉션 크기를 대조하고, 표에 없는 원소 구조체 · 상수 버퍼가 DX 리플렉션에 나오면 그것도 위반이다.
          *          새 구조체는 셰이더와 C++ 가 함께 컴파일하는 헤더(shader_shared.hlsli 뼈대, `sw::shadermath`)에 한 번 선언하고 줄의 바이트 수를 그 sizeof 로 채운다.
          *          그러면 구조체를 고칠 때 이 표를 손댈 일이 없고, 셰이더 쪽 실제 배치(16 바이트 칸 · std430)만 굽기 검사가 리플렉션으로 본다.
@@ -783,7 +783,7 @@ namespace sw
         };
 
         /** @brief 셰이더 구조체 → C++ 바이트 수 표입니다(`GPUStructSize`). 같은 구조체를 여러 이름으로 선언하면 이름마다 줄이 하나다. */
-        inline constexpr GPUStructSize kGPUStructSizes[] = {
+        inline constexpr GPUStructSize kArrGPUStructSize[] = {
         // 엔진 구조 버퍼의 원소 — 목록 engine_structured_buffers.hlsli 의 줄마다 하나(인스턴스 · 배치 · 빛 · 데칼 · 지역 안개는 두 언어 공유 선언의 sizeof,
         // 그림자 타일 · 지난 월드 행렬은 float4x4, 머티리얼은 패커가 리플렉션 오프셋으로 채운다. 기본형 원소의 줄은 굽기 검사가 읽지 않는다)
         // clang-format off
@@ -814,7 +814,7 @@ namespace sw
             { "g_LensFlareSprites", sizeof( shadermath::LensFlareSprite ) },
             // ComputeData(Content/engine sample_compute.hlsl): 읽는 C++ 형식이 없는 예제 셰이더라 sizeof 로 채울 형식이 없어 숫자로 둔다
             { "g_OutputBuffer", 32 },
-            // 상수 버퍼 — 엔진 상수 버퍼(kEngineConstantBuffers)는 표에 두지 않는다. 검사기가 필드 이름으로 따로 대조한다(validateEngineConstants). MaterialCB 는 리플렉션 오프셋으로 채운다
+            // 상수 버퍼 — 엔진 상수 버퍼(kArrEngineConstantBuffer)는 표에 두지 않는다. 검사기가 필드 이름으로 따로 대조한다(validateEngineConstants). MaterialCB 는 리플렉션 오프셋으로 채운다
             { cbname::kMaterial, GPUStructSize::kLayoutFromReflection },
             // 컴퓨트 상수 버퍼(scene_compute_params.hlsli, 두 언어 공유 선언)
             { cbname::kCull, sizeof( shadermath::GPUCullParams ) },
@@ -850,7 +850,7 @@ namespace sw
 
         constexpr const GPUStructSize* GPUStructSize::find( const utf8* pShader, const utf8* pName )
         {
-            for ( const GPUStructSize& row : kGPUStructSizes )
+            for ( const GPUStructSize& row : kArrGPUStructSize )
             {
                 if ( isSameText( row._pShader, pShader ) && isSameText( row._pName, pName ) )
                     return &row;
@@ -877,13 +877,13 @@ namespace sw
                            SW_SLOT_MATERIAL_TEX15 == SW_SLOT_MATERIAL_TEX0 + 15 && kMaterialTextureCount == 16,
                        "머티리얼 텍스처 슬롯은 연속 16 칸이어야 한다 (셰이더가 서수로 고른다 — binding.hlsli 의 선언 16 줄과 같다)" );
         static_assert( kCanvasTextureCount <= kMaterialTextureCount, "캔버스 텍스처는 머티리얼 텍스처 슬롯의 앞 칸을 빌려 쓴다" );
-        /** @brief SRV 띠(`kInstanceBuffer` 부터 `kSRVSlotCount` 앞까지)를 엔진 구조 버퍼의 칸(`kEngineStructuredBufferSlots`)이 빈틈없이 채우는지 컴파일 때 봅니다. */
+        /** @brief SRV 띠(`kInstanceBuffer` 부터 `kSRVSlotCount` 앞까지)를 엔진 구조 버퍼의 칸(`kArrEngineStructuredBufferSlot`)이 빈틈없이 채우는지 컴파일 때 봅니다. */
         struct SRVBandCheck
         {
             /** @brief 엔진 구조 버퍼 가운데 칸 @p slot 을 쓰는 것이 있으면 true 입니다. */
             [[nodiscard]] static constexpr bool isUsed( uint32 slot )
             {
-                for ( const uint32 bufferSlot : kEngineStructuredBufferSlots )
+                for ( const uint32 bufferSlot : kArrEngineStructuredBufferSlot )
                 {
                     if ( bufferSlot == slot )
                         return true;
@@ -898,7 +898,7 @@ namespace sw
                     if ( isUsed( slot ) == false )
                         return false;
                 }
-                for ( const uint32 bufferSlot : kEngineStructuredBufferSlots )
+                for ( const uint32 bufferSlot : kArrEngineStructuredBufferSlot )
                 {
                     if ( bufferSlot < kInstanceBuffer || kSRVSlotCount <= bufferSlot )
                         return false;
@@ -954,7 +954,7 @@ namespace sw
              * @details 쿠킹의 계약 검사(ShaderBindingValidator)가 이 표로 예약 자리를 만들고, 그 자리를 표에 없는 이름이 차지하면 오류로 멈춘다(셰이더 쪽 이름이 바뀌면 거기서 걸린다).
              */
 #define SW_ENGINE_TEXTURE_SLOT_NAME( role, slot ) { EngineTextureRole::role, "g_SwEngineTex" #role },
-            inline constexpr EnumArray<EngineTextureRole, const utf8*> kEngineTextureSlotNames = EnumArray<EngineTextureRole, const utf8*>::makeKeyed( { SW_ENGINE_TEXTURE_ROLES( SW_ENGINE_TEXTURE_SLOT_NAME ) } );
+            inline constexpr EnumArray<EngineTextureRole, const utf8*> kArrEngineTextureSlotName = EnumArray<EngineTextureRole, const utf8*>::makeKeyed( { SW_ENGINE_TEXTURE_ROLES( SW_ENGINE_TEXTURE_SLOT_NAME ) } );
 #undef SW_ENGINE_TEXTURE_SLOT_NAME
 
             /** @brief 머티리얼 텍스처 칸의 셰이더 선언 이름입니다(binding_texture.hlsli 의 `SW_DECLARE_TEXTURE2D( g_SwMaterialTex<n>, SW_SLOT_MATERIAL_TEX<n> )` 16 줄). */
@@ -970,7 +970,7 @@ namespace sw
 
         /**
          * @brief 엔진 상수 버퍼의 bindless 번호 칸 하나의 선언입니다. 패스가 값을 넣지 않으면 바인더가 프레임 레지스트리에서 찾은 번호를 쓴다(출처에 맞는 열거자 `_ordinal` 로 찾는다).
-         * @details 칸은 엔진 텍스처 역할(`EngineTextureRole`)과 엔진 구조 버퍼(`kEngineStructuredBufferNames`)마다 하나씩이고, 이 두 표에 없는 필드는 대상이 아니다.
+         * @details 칸은 엔진 텍스처 역할(`EngineTextureRole`)과 엔진 구조 버퍼(`kArrEngineStructuredBufferName`)마다 하나씩이고, 이 두 표에 없는 필드는 대상이 아니다.
          *          셰이더는 텍스처 필드를 역할 목록(engine_texture_roles.hlsli)으로, 버퍼 필드를 버퍼 목록(engine_structured_buffers.hlsli 의 번호 칸이 있는 목록)으로만 펴 이름이 표와 어긋나지 않는다.
          *          표 밖 필드를 엔진 버퍼에 두면 채우는 쪽이 없어 굽기 검사(`validateEngineConstants`)가 멈춘다. 언리얼 `SHADER_PARAMETER_*` 처럼 C++ 선언이 칸을 정한다.
          *          셰이더 형식(`typedef uint BindlessIndex`)으로 가르지 않는 까닭: FXC · DXC 리플렉션은 형식 이름을 성분 형식에서 다시 지어 `uint` 만 남기고(DXC
@@ -1036,7 +1036,7 @@ namespace sw
         [[nodiscard]] inline bool tryGetEngineStructuredBuffer( string_view declaredName, EngineStructuredBuffer& outBuffer )
         {
             return EnumTableUtil::tryGetEnumIf( [declaredName]( EngineStructuredBuffer buffer )
-            { return declaredName == string_view( kEngineStructuredBufferNames[buffer] ); }, outBuffer );
+            { return declaredName == string_view( kArrEngineStructuredBufferName[buffer] ); }, outBuffer );
         }
 
         /** @brief DX12 정적 샘플러의 선언 이름입니다(binding_texture.hlsli 의 `SamplerState g_SwSampler<n> : register( s<n> )` 일곱 줄). 레지스터 s# 가 열거자 값입니다. */
@@ -1073,6 +1073,6 @@ namespace sw
 
     constexpr EngineConstantBuffer EngineConstantInfo::getBuffer( EngineConstant constant )
     {
-        return shaderslot::kEngineConstants[constant]._buffer;
+        return shaderslot::kArrEngineConstant[constant]._buffer;
     }
 } // namespace sw

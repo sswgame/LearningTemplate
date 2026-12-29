@@ -25,18 +25,18 @@ namespace sw
                     inoutBase._condition = over._condition;
                 if ( over._target != ZoneTargetRole::Inherit )
                     inoutBase._target = over._target;
-                for ( const ZoneParamDef& param : over._params )
+                for ( const ZoneParamDef& param : over._listParam )
                 {
-                    ZoneParamDef* pExisting = VectorUtil::findBy<&ZoneParamDef::_name>( inoutBase._params, param._name );
+                    ZoneParamDef* pExisting = VectorUtil::findBy<&ZoneParamDef::_name>( inoutBase._listParam, param._name );
                     if ( pExisting != nullptr )
                         pExisting->_value = param._value;
                     else
-                        inoutBase._params.push_back( param );
+                        inoutBase._listParam.push_back( param );
                 }
                 bool bOk = true;
-                for ( const ZoneCaseDef& caseDef : over._cases )
+                for ( const ZoneCaseDef& caseDef : over._listCase )
                 {
-                    const optional<size_t> found  = VectorUtil::findIndexBy<&ZoneCaseDef::_name>( inoutBase._cases, caseDef._name );
+                    const optional<size_t> found  = VectorUtil::findIndexBy<&ZoneCaseDef::_name>( inoutBase._listCase, caseDef._name );
                     const bool             bFound = found.has_value();
                     if ( caseDef._op != ZoneOverrideOp::Merge && bFound == false )
                     {
@@ -46,22 +46,22 @@ namespace sw
                     }
                     if ( caseDef._op == ZoneOverrideOp::Remove )
                     {
-                        VectorUtil::removeAt( inoutBase._cases, *found );
+                        VectorUtil::removeAt( inoutBase._listCase, *found );
                         continue;
                     }
                     ZoneCaseDef merged = caseDef;
                     merged._op         = ZoneOverrideOp::Merge;
                     if ( bFound == false )
                     {
-                        inoutBase._cases.push_back( merged );
+                        inoutBase._listCase.push_back( merged );
                         continue;
                     }
                     if ( caseDef._op == ZoneOverrideOp::Merge )
                     {
-                        merged._condition = caseDef._condition.empty() ? inoutBase._cases[*found]._condition : caseDef._condition;
-                        merged._do        = caseDef._do.empty() ? inoutBase._cases[*found]._do : caseDef._do;
+                        merged._condition = caseDef._condition.empty() ? inoutBase._listCase[*found]._condition : caseDef._condition;
+                        merged._do        = caseDef._do.empty() ? inoutBase._listCase[*found]._do : caseDef._do;
                     }
-                    inoutBase._cases[*found] = merged;
+                    inoutBase._listCase[*found] = merged;
                 }
                 return bOk;
             }
@@ -80,15 +80,15 @@ namespace sw
 
     const ZoneParamDef* ZoneBehaviorDef::findParam( const hashed_string& name ) const
     {
-        return VectorUtil::findBy<&ZoneParamDef::_name>( _params, name );
+        return VectorUtil::findBy<&ZoneParamDef::_name>( _listParam, name );
     }
 
     bool ZoneProfile::postLoad( string_view path )
     {
         bool bOk = true;
-        for ( size_t moduleIndex = 0; bOk && moduleIndex < _modules.size(); ++moduleIndex )
+        for ( size_t moduleIndex = 0; bOk && moduleIndex < _listModule.size(); ++moduleIndex )
         {
-            ZoneBehaviorDef& module = _modules[moduleIndex];
+            ZoneBehaviorDef& module = _listModule[moduleIndex];
             // 파일 층의 `_op` 는 합치기가 먼저 소비한다 — 남아 있으면 부모 없는 파일에 적은 것이다(뺄 것이 없다).
             if ( module._op != ZoneOverrideOp::Merge )
             {
@@ -112,7 +112,7 @@ namespace sw
                 bOk                    = ZoneProfileInternal::mergeModule( merged, module, path );
                 module                 = merged;
             }
-            const optional<size_t> firstIndex = VectorUtil::findIndexBy<&ZoneBehaviorDef::_name>( _modules, module._name );
+            const optional<size_t> firstIndex = VectorUtil::findIndexBy<&ZoneBehaviorDef::_name>( _listModule, module._name );
             const bool             bRepeated  = firstIndex.has_value() && *firstIndex < moduleIndex;
             if ( bOk && bRepeated )
             {
@@ -130,24 +130,24 @@ namespace sw
 
     bool ZoneBehaviorDef::isEmptyOverride() const
     {
-        return _op == ZoneOverrideOp::Merge && _type.empty() && _modulePath.isSet() == false && _condition.empty() && _target == ZoneTargetRole::Inherit && _params.empty() &&
-               _cases.empty();
+        return _op == ZoneOverrideOp::Merge && _type.empty() && _modulePath.isSet() == false && _condition.empty() && _target == ZoneTargetRole::Inherit && _listParam.empty() &&
+               _listCase.empty();
     }
 
-    bool ZoneBehaviorDef::setOverrideParam( vector<ZoneBehaviorDef>& inoutOverrides, const hashed_string& moduleName, const hashed_string& paramName, string_view value )
+    bool ZoneBehaviorDef::setOverrideParam( vector<ZoneBehaviorDef>& inoutListOverride, const hashed_string& moduleName, const hashed_string& paramName, string_view value )
     {
-        ZoneBehaviorDef* pOver = VectorUtil::findBy<&ZoneBehaviorDef::_name>( inoutOverrides, moduleName );
+        ZoneBehaviorDef* pOver = VectorUtil::findBy<&ZoneBehaviorDef::_name>( inoutListOverride, moduleName );
         if ( pOver == nullptr )
         {
             ZoneBehaviorDef over;
             over._name = moduleName;
             over._op   = ZoneOverrideOp::Merge;
-            inoutOverrides.push_back( std::move( over ) );
-            pOver = &inoutOverrides.back();
+            inoutListOverride.push_back( std::move( over ) );
+            pOver = &inoutListOverride.back();
         }
         if ( pOver->_op != ZoneOverrideOp::Merge )
             return false; // 통째로 바꾸기 · 빼기는 매개변수 하나를 얹는 항목이 아니다
-        ZoneParamDef* const pParam = VectorUtil::findBy<&ZoneParamDef::_name>( pOver->_params, paramName );
+        ZoneParamDef* const pParam = VectorUtil::findBy<&ZoneParamDef::_name>( pOver->_listParam, paramName );
         if ( pParam != nullptr )
         {
             pParam->_value = string( value );
@@ -156,31 +156,31 @@ namespace sw
         ZoneParamDef param;
         param._name  = paramName;
         param._value = string( value );
-        pOver->_params.push_back( std::move( param ) );
+        pOver->_listParam.push_back( std::move( param ) );
         return true;
     }
 
-    bool ZoneBehaviorDef::revertOverrideParam( vector<ZoneBehaviorDef>& inoutOverrides, const hashed_string& moduleName, const hashed_string& paramName )
+    bool ZoneBehaviorDef::revertOverrideParam( vector<ZoneBehaviorDef>& inoutListOverride, const hashed_string& moduleName, const hashed_string& paramName )
     {
-        const optional<size_t> overIndex = VectorUtil::findIndexBy<&ZoneBehaviorDef::_name>( inoutOverrides, moduleName );
-        if ( overIndex.has_value() == false || VectorUtil::removeSingleBy<&ZoneParamDef::_name>( inoutOverrides[*overIndex]._params, paramName ) == 0 )
+        const optional<size_t> overIndex = VectorUtil::findIndexBy<&ZoneBehaviorDef::_name>( inoutListOverride, moduleName );
+        if ( overIndex.has_value() == false || VectorUtil::removeSingleBy<&ZoneParamDef::_name>( inoutListOverride[*overIndex]._listParam, paramName ) == 0 )
             return false;
-        if ( inoutOverrides[*overIndex].isEmptyOverride() )
-            VectorUtil::removeAt( inoutOverrides, *overIndex ); // 빈 합치기 항목은 남기지 않는다 — "바꿈" 으로 보이면 안 된다
+        if ( inoutListOverride[*overIndex].isEmptyOverride() )
+            VectorUtil::removeAt( inoutListOverride, *overIndex ); // 빈 합치기 항목은 남기지 않는다 — "바꿈" 으로 보이면 안 된다
         return true;
     }
 
-    bool ZoneBehaviorDef::revertOverrideModule( vector<ZoneBehaviorDef>& inoutOverrides, const hashed_string& moduleName )
+    bool ZoneBehaviorDef::revertOverrideModule( vector<ZoneBehaviorDef>& inoutListOverride, const hashed_string& moduleName )
     {
-        return VectorUtil::removeSingleBy<&ZoneBehaviorDef::_name>( inoutOverrides, moduleName ) > 0;
+        return VectorUtil::removeSingleBy<&ZoneBehaviorDef::_name>( inoutListOverride, moduleName ) > 0;
     }
 
-    bool ZoneProfile::applyOverrides( const vector<ZoneBehaviorDef>& overrides, string_view sourceName )
+    bool ZoneProfile::applyOverrides( const vector<ZoneBehaviorDef>& listOverride, string_view sourceName )
     {
         bool bOk = true;
-        for ( const ZoneBehaviorDef& over : overrides )
+        for ( const ZoneBehaviorDef& over : listOverride )
         {
-            const optional<size_t> found  = VectorUtil::findIndexBy<&ZoneBehaviorDef::_name>( _modules, over._name );
+            const optional<size_t> found  = VectorUtil::findIndexBy<&ZoneBehaviorDef::_name>( _listModule, over._name );
             const bool             bFound = found.has_value();
             if ( over._op != ZoneOverrideOp::Merge && bFound == false )
             {
@@ -190,10 +190,10 @@ namespace sw
             }
             if ( over._op == ZoneOverrideOp::Remove )
             {
-                VectorUtil::removeAt( _modules, *found );
+                VectorUtil::removeAt( _listModule, *found );
                 continue;
             }
-            ZoneBehaviorDef base = ( bFound && over._op == ZoneOverrideOp::Merge ) ? _modules[*found] : ZoneBehaviorDef{};
+            ZoneBehaviorDef base = ( bFound && over._op == ZoneOverrideOp::Merge ) ? _listModule[*found] : ZoneBehaviorDef{};
             base._name           = over._name;
             // 바꾸는 모듈 · 더하는 모듈도 모듈 에셋을 가리킬 수 있다 — 에셋이 출발이고 적은 칸이 얹힌다.
             const DataPath& assetPath     = over._modulePath.isSet() ? over._modulePath : base._modulePath;
@@ -213,11 +213,11 @@ namespace sw
             bOk      = ZoneProfileInternal::mergeModule( base, over, sourceName ) && bOk;
             base._op = ZoneOverrideOp::Merge;
             if ( bFound )
-                _modules[*found] = base;
+                _listModule[*found] = base;
             else
-                _modules.push_back( base );
+                _listModule.push_back( base );
         }
-        for ( const ZoneBehaviorDef& module : _modules )
+        for ( const ZoneBehaviorDef& module : _listModule )
         {
             if ( module._type.empty() )
             {

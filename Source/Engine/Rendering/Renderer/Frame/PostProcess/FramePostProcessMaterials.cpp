@@ -21,9 +21,9 @@ namespace sw
         : _pDevice{ pDevice }
         , _pipeline{ pipeline }
         , _psoManager{ psoManager }
-        , _elementBufferMap{}
+        , _mapElementBuffer{}
         , _frame{ 1 }
-        , _scratchWarmDescs{}
+        , _listScratchWarmDesc{}
     {
     }
 
@@ -36,7 +36,7 @@ namespace sw
     {
         // 원소 stride 는 셰이더 리플렉션의 구조 버퍼 원소 크기다(다르면 DX11 이 SRV stride 를 거절한다).
         const uint32   stride  = data->getBufferElementStride();
-        ElementBuffer& element = _elementBufferMap[materialPath];
+        ElementBuffer& element = _mapElementBuffer[materialPath];
         element._lastUsedFrame = _frame;
         const bool bFits       = element._buffer.isValid() && element._buffer._elementSize == stride;
         if ( bFits == false && element._buffer.ensureCapacity( _pDevice, stride, 1u, kRHIStructuredReadUsage, true, false, nullptr ) == false )
@@ -57,10 +57,10 @@ namespace sw
 
     void FramePostProcessMaterials::prepareView( const RHIUploadPhase& phase, FrameViewTarget& view )
     {
-        view._postProcessMaterialPasses.clear();
+        view._listPostProcessMaterialPass.clear();
         if ( _pDevice == nullptr )
             return;
-        if ( view._settings._postProcessMaterials.empty() )
+        if ( view._settings._listPostProcessMaterial.empty() )
         {
             view._postProcessChainBeforeTonemap.release( _pDevice );
             view._postProcessChainAfterTonemap.release( _pDevice );
@@ -74,17 +74,17 @@ namespace sw
             return program.makePSODesc( outputFormat, false );
         };
         // 이 뷰가 쓰는 블렌더블의 앞단(컴파일 · 리플렉션 · 레이아웃)을 한 번에 데운다 — PSO 마다 렌더 스레드가 셰이더 로드 스레드를 기다리지 않는다. PSO 는 아래에서 같은 서술로 차례로 만든다.
-        vector<RHIPipelineStateDesc>& descs = _scratchWarmDescs;
-        descs.clear();
-        for ( const PostProcessMaterialDraw& draw : view._settings._postProcessMaterials )
+        vector<RHIPipelineStateDesc>& listDesc = _listScratchWarmDesc;
+        listDesc.clear();
+        for ( const PostProcessMaterialDraw& draw : view._settings._listPostProcessMaterial )
         {
             const RenderPassAttachment* pOutput = findOutputAttachment( draw._location );
             if ( pOutput != nullptr && draw._shaderPath.empty() == false )
-                descs.push_back( makePSODesc( draw, pOutput->_format ) );
+                listDesc.push_back( makePSODesc( draw, pOutput->_format ) );
         }
-        _psoManager.warmGraphicsShaders( descs );
+        _psoManager.warmGraphicsShaders( listDesc );
         size_t descIndex = 0; // 서술은 위 조건(출력 있음 · 셰이더 경로 있음)을 채운 그리기마다 차례로 하나다
-        for ( const PostProcessMaterialDraw& draw : view._settings._postProcessMaterials )
+        for ( const PostProcessMaterialDraw& draw : view._settings._listPostProcessMaterial )
         {
             // 그 자리를 맡는 패스의 출력 형식이 PSO 의 타깃 형식이다(자리마다 패스는 하나 — 검증 3-8). 패스가 없는 자리(포워드 계열의 톤맵 뒤 · 대신)는 그릴 수 없다.
             const RenderPassAttachment* pOutput = findOutputAttachment( draw._location );
@@ -94,30 +94,30 @@ namespace sw
                                       draw._materialPath.c_str(), getEnumName( draw._location ) );
                 continue;
             }
-            const RHIPipelineStateHandle             pso      = draw._shaderPath.empty() ? RHIPipelineStateHandle{ 0 } : _psoManager.getOrCreateGlobalPSO( descs[descIndex++], "post process material" );
+            const RHIPipelineStateHandle             pso      = draw._shaderPath.empty() ? RHIPipelineStateHandle{ 0 } : _psoManager.getOrCreateGlobalPSO( listDesc[descIndex++], "post process material" );
             const RHIStructuredBuffer*               pElement = ensureElementBuffer( phase, draw._materialPath, draw._binding._data );
             FrameViewTarget::PostProcessMaterialPass drawPass;
             drawPass._pso         = pso;
             drawPass._buffer      = pElement != nullptr ? pElement->_buffer : nullptr;
             drawPass._srv         = pElement != nullptr ? pElement->_srv : kInvalidDescriptorIndex;
-            drawPass._pTextureSRV = draw._binding._data->_textureSRVs;
+            drawPass._pTextureSRV = draw._binding._data->_arrTextureSRV;
             drawPass._weight      = draw._weight;
             drawPass._location    = draw._location;
-            view._postProcessMaterialPasses.push_back( drawPass );
+            view._listPostProcessMaterialPass.push_back( drawPass );
         }
         // 같은 자리의 둘째 머티리얼부터 앞 결과를 이어 읽는다(언리얼 블렌더블의 PostProcessInput0) — 출력에 그리며 같은 출력을 읽을 수 없어 뷰의 사본으로 옮겨 읽는다.
         prepareChain( view, PostProcessBlendableLocation::BeforeTonemap, view._postProcessChainBeforeTonemap );
         prepareChain( view, PostProcessBlendableLocation::AfterTonemap, view._postProcessChainAfterTonemap );
     }
 
-    bool FramePostProcessMaterials::isChainedDraw( const vector<FrameViewTarget::PostProcessMaterialPass>& draws, size_t drawIndex )
+    bool FramePostProcessMaterials::isChainedDraw( const vector<FrameViewTarget::PostProcessMaterialPass>& listDraw, size_t drawIndex )
     {
-        const PostProcessBlendableLocation location = draws[drawIndex]._location;
-        if ( location == PostProcessBlendableLocation::ReplacingTonemap || draws[drawIndex]._pso == nullptr )
+        const PostProcessBlendableLocation location = listDraw[drawIndex]._location;
+        if ( location == PostProcessBlendableLocation::ReplacingTonemap || listDraw[drawIndex]._pso == nullptr )
             return false;
         for ( size_t index = 0; index < drawIndex; ++index )
         {
-            if ( draws[index]._location == location && draws[index]._pso != nullptr )
+            if ( listDraw[index]._location == location && listDraw[index]._pso != nullptr )
                 return true;
         }
         return false;
@@ -125,11 +125,11 @@ namespace sw
 
     void FramePostProcessMaterials::prepareChain( FrameViewTarget& view, PostProcessBlendableLocation location, RHITextureSlot& chain )
     {
-        vector<FrameViewTarget::PostProcessMaterialPass>& draws    = view._postProcessMaterialPasses;
+        vector<FrameViewTarget::PostProcessMaterialPass>& listDraw = view._listPostProcessMaterialPass;
         bool                                              bChained = false;
-        for ( size_t index = 0; index < draws.size(); ++index )
+        for ( size_t index = 0; index < listDraw.size(); ++index )
         {
-            bChained = bChained || ( draws[index]._location == location && isChainedDraw( draws, index ) );
+            bChained = bChained || ( listDraw[index]._location == location && isChainedDraw( listDraw, index ) );
         }
         if ( bChained == false )
         {
@@ -150,10 +150,10 @@ namespace sw
                                   desc._height );
             return; // 그 자리는 모두 원본을 읽는다
         }
-        for ( size_t index = 0; index < draws.size(); ++index )
+        for ( size_t index = 0; index < listDraw.size(); ++index )
         {
-            if ( draws[index]._location == location && isChainedDraw( draws, index ) )
-                draws[index]._pChainSource = &chain;
+            if ( listDraw[index]._location == location && isChainedDraw( listDraw, index ) )
+                listDraw[index]._pChainSource = &chain;
         }
     }
 
@@ -161,16 +161,16 @@ namespace sw
     {
         // 자리마다 패스 하나라 종류 칸 조회 한 번이다(뷰 · 그리기마다 패스 목록을 훑지 않는다).
         const RenderGraphPassDesc* pPass = _pipeline.findPostProcessMaterialPass( location );
-        if ( pPass == nullptr || pPass->_resolvedColorOutputs.empty() )
+        if ( pPass == nullptr || pPass->_listResolvedColorOutput.empty() )
             return nullptr;
-        const optional<uint32>& declaredIndex = pPass->_resolvedColorOutputs[0]._declaredIndex; // 로드 때 정한 선언 번호라 이름을 찾지 않는다
-        return declaredIndex.has_value() ? &_pipeline.getDesc()._attachments[*declaredIndex] : nullptr;
+        const optional<uint32>& declaredIndex = pPass->_listResolvedColorOutput[0]._declaredIndex; // 로드 때 정한 선언 번호라 이름을 찾지 않는다
+        return declaredIndex.has_value() ? &_pipeline.getDesc()._listAttachment[*declaredIndex] : nullptr;
     }
 
     void FramePostProcessMaterials::pruneUnused()
     {
         // 이번 프레임에 어느 뷰도 그리지 않은 머티리얼의 버퍼는 놓는다(볼륨을 나가면 버퍼도 사라진다).
-        for ( auto it = _elementBufferMap.begin(); it != _elementBufferMap.end(); )
+        for ( auto it = _mapElementBuffer.begin(); it != _mapElementBuffer.end(); )
         {
             if ( it->second._lastUsedFrame == _frame )
             {
@@ -178,17 +178,17 @@ namespace sw
                 continue;
             }
             it->second._buffer.release( _pDevice );
-            it = _elementBufferMap.erase( it );
+            it = _mapElementBuffer.erase( it );
         }
         ++_frame;
     }
 
     void FramePostProcessMaterials::release()
     {
-        for ( [[maybe_unused]] auto& [path, element] : _elementBufferMap )
+        for ( [[maybe_unused]] auto& [path, element] : _mapElementBuffer )
         {
             element._buffer.release( _pDevice );
         }
-        _elementBufferMap.clear();
+        _mapElementBuffer.clear();
     }
 } // namespace sw

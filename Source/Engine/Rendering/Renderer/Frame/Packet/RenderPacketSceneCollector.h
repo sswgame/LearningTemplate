@@ -90,7 +90,7 @@ namespace sw
         /** @brief 주 시점 카메라에 매인 씬 내용입니다 — 안개(카메라가 물속이면 물의 안개)와 투명 정렬 축(*.render2d.xml). */
         void applyMainCamera( RenderFramePacket& packet, Scene& activeScene, CameraComponent& camera );
         /**
-         * @brief 렌즈 플레어를 단 3D 빛(`LightComponent::getLensFlarePath`)마다 요청을 패킷에 싣습니다. 플레어 파일은 경로마다 공유 캐시 참조로 쥔다(`_lensFlareAssets`).
+         * @brief 렌즈 플레어를 단 3D 빛(`LightComponent::getLensFlarePath`)마다 요청을 패킷에 싣습니다. 플레어 파일은 경로마다 공유 캐시 참조로 쥔다(`_listLensFlareAsset`).
          * @details 못 읽은 파일은 로더가 오류를 남기고 그 빛은 플레어가 없다 — 다른 플레어로 대신하지 않는다. 파일을 고치면 캐시가 다시 읽고 참조(`SharedAssetRef`)가
          *          새 판을 보므로 다음 프레임 요청은 새 내용이다(언리얼 · 유니티 에셋 핫 리로드와 같다).
          */
@@ -116,7 +116,7 @@ namespace sw
          */
         void fillSceneView( RenderFramePacket& outPacket, Scene& scene, const RenderSceneViewDesc& view, GPUUploadQueue* pUploadQueue );
         /**
-         * @brief 패킷의 GPU 투영 마커(`CanvasFrameData::_markers`) 중 활성 씬의 메시에 붙은 것에 GPUScene 인스턴스 칸을 풉니다(스냅샷 · 캔버스를 채운 뒤).
+         * @brief 패킷의 GPU 투영 마커(`CanvasFrameData::_listMarker`) 중 활성 씬의 메시에 붙은 것에 GPUScene 인스턴스 칸을 풉니다(스냅샷 · 캔버스를 채운 뒤).
          * @details 마커가 속한 관리자가 활성 씬의 것이 아니거나 칸을 못 찾으면 기록은 월드 점을 쓴다(`_instanceSlot` 이 비어 있다).
          */
         void resolveMarkerInstanceSlots( RenderFramePacket& packet, const UISubsystem* pUISystem, const Scene* pActiveScene ) const;
@@ -124,28 +124,28 @@ namespace sw
     private:
         /** @brief 스냅샷을 짓고(추가 뷰의 투명 순서 포함) 업로드를 요청한 뒤 패킷에 내보냅니다. 인스턴스 LOD 설정은 부르는 쪽이 먼저 정한다. */
         void populateSnapshot( RenderFramePacket& packet, Scene* pScene, GPUUploadQueue* pUploadQueue );
-        /** @brief 실시간 프로브의 복셀에 칠할 메시(패킷의 `_realtimeProbes`)의 GPU 버퍼 만들기를 요청합니다. 장면이 바뀐 볼륨만 훑는다. */
+        /** @brief 실시간 프로브의 복셀에 칠할 메시(패킷의 `_listRealtimeProbe`)의 GPU 버퍼 만들기를 요청합니다. 장면이 바뀐 볼륨만 훑는다. */
         void requestVoxelMeshUploads( const RenderFramePacket& packet, GPUUploadQueue& queue );
 
     private:
         /** @brief GT 쪽 씬 스냅샷 빌더입니다. populateFromScene 의 재구축 판단 캐시가 프레임을 넘어 유지되도록 여기서 소유합니다. */
         unique_ptr<GPUSceneBuilder> _gpuSceneBuilder;
         /** @brief 애니메이션 LOD · 메시 LOD 에 넘기는 이번 프레임의 뷰(주 시점 + 그리는 추가 뷰)입니다. 프레임마다 재사용합니다. */
-        vector<LODView> _lodViews;
+        vector<LODView> _listLODView;
         /** @brief 뷰 컷 때 지형 · 식생 컴포넌트를 도는 임시 목록입니다(재사용). */
-        vector<ComponentHandle> _cutScratchList;
+        vector<ComponentHandle> _listCutScratch;
         /** @brief 그림자를 켠 점광과 스폿의 라이트 원소 번호와 정체입니다(`GPULightBuffer::collectSceneLights` → `FrameShadowData::populateFrame`). 프레임마다 재사용합니다. */
-        vector<LocalShadowLight> _shadowLights;
+        vector<LocalShadowLight> _listShadowLight;
         /** @brief 점광 · 스폿 아틀라스 할당기입니다. 서 있는 빛의 칸을 지키도록 프레임을 넘어 유지합니다(`LocalShadowAtlas`). */
         LocalShadowAtlas _localShadowAtlas;
         /** @brief 프로브 버퍼 원소 묶음입니다(`GPULightBuffer::collectSceneLights`). 내용이 그대로면 지난 묶음을 다시 주도록 프레임을 넘어 유지합니다. */
         LightProbeElementBuilder _lightProbeElement;
         /** @brief 지난번에 GPU 버퍼 만들기를 요청한 복셀 장면들(실시간 프로브 요청 차례)입니다(`requestVoxelMeshUploads`). */
-        vector<shared_ptr<const SceneVoxelizeInput>> _voxelUploadScenes;
+        vector<shared_ptr<const SceneVoxelizeInput>> _listVoxelUploadScene;
         /** @brief 이 수집기가 보는 씬의 스카이 라이트입니다. 하늘이 바뀔 때만 다시 거르도록 프레임을 넘어 유지합니다(`collectLights`). */
         SkyLightCache _skyLight;
         /** @brief 읽은 렌즈 플레어 파일(경로 → 공유 캐시 참조, 못 읽은 경로는 빈 참조)입니다. 프레임을 넘어 유지하고, 다시 읽히면 새 판을 본다. */
-        vector<pair<string, SharedAssetRef<LensFlareAsset>>> _lensFlareAssets;
+        vector<pair<string, SharedAssetRef<LensFlareAsset>>> _listLensFlareAsset;
         /** @brief 디바이스가 GPU 컬링 컴퓨트를 돌릴 수 있어 인스턴스 LOD 를 GPU 가 고를 수 있는지입니다(`initialize` 가 정한다). `fillSceneView` 는 쓰지 않는다. */
         uint8 _bGPUInstanceLODCapable : 1;
     };

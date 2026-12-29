@@ -45,11 +45,11 @@ SW_TEST_CASE( TagIDTest, SubtagFollowsParentLinks )
     SW_EXPECT_FALSE( TagRegistry::getParent( TagRegistry::getParent( weapon ) ).isValid() );
 
     // 목록 판정(잠금 한 번)은 태그마다 `isSubtagOf` 를 부른 것과 같다
-    const vector<TagID> tags{ scoped, weapons };
-    SW_EXPECT_TRUE( TagRegistry::containsSelfOrDescendant( tags, weapon ) );
-    SW_EXPECT_TRUE( TagRegistry::containsSelfOrDescendant( tags, weapons ) );
+    const vector<TagID> listTag{ scoped, weapons };
+    SW_EXPECT_TRUE( TagRegistry::containsSelfOrDescendant( listTag, weapon ) );
+    SW_EXPECT_TRUE( TagRegistry::containsSelfOrDescendant( listTag, weapons ) );
     SW_EXPECT_FALSE( TagRegistry::containsSelfOrDescendant( vector<TagID>{ weapons }, weapon ) );
-    SW_EXPECT_FALSE( TagRegistry::containsSelfOrDescendant( tags, TagID{} ) );
+    SW_EXPECT_FALSE( TagRegistry::containsSelfOrDescendant( listTag, TagID{} ) );
 }
 
 /** @brief [TagIDTest] 선언 한 칸은 비지 않고 점을 담지 못한다 — 계층은 이름 글자가 아니라 선언의 나무(부모 태그)로 적는다 */

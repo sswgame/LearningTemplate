@@ -62,12 +62,12 @@ namespace
     class FakeOnlineService final : public IOnlineServerService
     {
     public:
-        vector<NetRequestToken>    _lateTokens{};
-        vector<uint8>              _lateAnswers{};
-        vector<AccountID>          _joinedAccounts{};
-        vector<AccountID>          _leftAccounts{};
-        vector<ServerBusMessage>   _busMessages{};
-        vector<CacheReply>         _cacheReplies{};
+        vector<NetRequestToken>    _listLateToken{};
+        vector<uint8>              _listLateAnswer{};
+        vector<AccountID>          _listJoinedAccount{};
+        vector<AccountID>          _listLeftAccount{};
+        vector<ServerBusMessage>   _listBusMessage{};
+        vector<CacheReply>         _listCacheReply{};
         string                     _cacheKeyToRead{};
         Subscription               _cacheReplyOwner{}; ///< 캐시 답의 주인 몫(틱에서 읽을 때 연다)
         LogContext                 _lastLogContext{};  ///< 마지막 요청을 처리할 때의 로그 문맥
@@ -122,7 +122,7 @@ namespace
                 }
                 case Internal::kLate:
                 {
-                    _lateTokens.push_back( context._token );
+                    _listLateToken.push_back( context._token );
                     break;
                 }
                 case Internal::kFail:
@@ -144,11 +144,11 @@ namespace
             (void)now;
             if ( _bHoldLateAnswers )
                 return;
-            for ( const NetRequestToken& token : _lateTokens )
+            for ( const NetRequestToken& token : _listLateToken )
             {
-                _lateAnswers.push_back( host.respondOk( token, BitWriter{}, NetResponseRetention::Keep ) ? SW_TRUE : SW_FALSE );
+                _listLateAnswer.push_back( host.respondOk( token, BitWriter{}, NetResponseRetention::Keep ) ? SW_TRUE : SW_FALSE );
             }
-            _lateTokens.clear();
+            _listLateToken.clear();
             if ( _bReadCacheOnTick )
             {
                 _bReadCacheOnTick = SW_FALSE;
@@ -162,37 +162,37 @@ namespace
         void onAccountJoined( OnlineServiceHost& host, AccountID accountID ) override
         {
             (void)host;
-            _joinedAccounts.push_back( accountID );
+            _listJoinedAccount.push_back( accountID );
         }
 
         void onAccountLeft( OnlineServiceHost& host, AccountID accountID ) override
         {
             (void)host;
-            _leftAccounts.push_back( accountID );
+            _listLeftAccount.push_back( accountID );
         }
 
         void onServerBusMessage( OnlineServiceHost& host, const ServerBus& bus, const ServerBusMessage& message ) override
         {
             (void)host;
             (void)bus;
-            _busMessages.push_back( message );
+            _listBusMessage.push_back( message );
         }
 
         void onHostShutdown( OnlineServiceHost& host ) override
         {
             (void)host;
             ++_hostShutdownCount;
-            _cacheReplyCountAtHostShutdown = static_cast<int32>( _cacheReplies.size() );
+            _cacheReplyCountAtHostShutdown = static_cast<int32>( _listCacheReply.size() );
         }
 
-        void onCacheReply( const CacheReply& reply ) { _cacheReplies.push_back( CacheStoreTestAccess::copyReply( reply ) ); }
+        void onCacheReply( const CacheReply& reply ) { _listCacheReply.push_back( CacheStoreTestAccess::copyReply( reply ) ); }
     };
 
     /** @brief 클라이언트 쪽 가짜 키트 — 알림을 적는다. */
     class FakeClientService final : public OnlineClientService
     {
     public:
-        vector<uint16>             _pushTypes{};
+        vector<uint16>             _listPushType{};
         const OnlineProtocolEntry* _pProtocol;
         int32                      _readyCount{ 0 };
         explicit FakeClientService( const OnlineProtocolEntry& protocol )
@@ -205,7 +205,7 @@ namespace
         void                       onServicePush( uint16 type, BitReader& body ) override
         {
             (void)body;
-            _pushTypes.push_back( type );
+            _listPushType.push_back( type );
         }
         void onClientReady( OnlineServiceClient& client ) override
         {
@@ -272,7 +272,7 @@ namespace
         FakeOnlineService            _serviceB;
         test::MemoryCacheFixture         _cache; ///< 설정이 캐시를 주지 않으면 쓴다. 호스트보다 먼저 만들어 나중에 사라진다
         OnlineServiceHost            _host;
-        vector<ClientSide*>          _clients;
+        vector<ClientSide*>          _listClient;
         test::OnlineTestClock        _clock;
 
         explicit HostFixture( OnlineServiceHostDesc settings = makeSettings(), bool bAdminListener = false )
@@ -283,7 +283,7 @@ namespace
             , _serviceB{ kProtocolB }
             , _cache{}
             , _host{}
-            , _clients{}
+            , _listClient{}
             , _clock{ UnixMilliseconds{ 1000 } }
         {
             SW_EXPECT_TRUE( _host.registerServerService( &_serviceA ) );
@@ -317,7 +317,7 @@ namespace
             for ( int32 index = 0; index < count; ++index )
             {
                 _clock.advance( Duration::fromMilliseconds( 10 ) );
-                for ( ClientSide* pClient : _clients )
+                for ( ClientSide* pClient : _listClient )
                 {
                     pClient->_client.update( _clock._clientTime );
                 }
@@ -445,9 +445,9 @@ namespace
         unique_ptr<IStreamTransport> _transport;
         StreamMessageEndpoint        _endpoint;
         NetRequestClient             _requestClient;
-        FakeClientService            _services[2]{ FakeClientService{ kProtocolA }, FakeClientService{ kProtocolA } };
-        OnlineServiceClient          _clients[2]{};
-        StreamConnectionHandle       _handles[2]{};
+        FakeClientService            _arrService[2]{ FakeClientService{ kProtocolA }, FakeClientService{ kProtocolA } };
+        OnlineServiceClient          _arrClient[2]{};
+        StreamConnectionHandle       _arrHandle[2]{};
 
         SharedEndpointBots( LoopbackStreamNetwork& network, uint16 port )
             : _transport{ network.createTransport() }
@@ -461,14 +461,14 @@ namespace
             _requestClient.initialize( &_endpoint );
             for ( int32 index = 0; index < 2; ++index )
             {
-                SW_EXPECT_TRUE( _clients[index].registerClientService( &_services[index] ) );
-                _handles[index] = _endpoint.connect( NetAddress::makeLoopback( port ) );
+                SW_EXPECT_TRUE( _arrClient[index].registerClientService( &_arrService[index] ) );
+                _arrHandle[index] = _endpoint.connect( NetAddress::makeLoopback( port ) );
             }
         }
 
         ~SharedEndpointBots() override
         {
-            for ( OnlineServiceClient& client : _clients )
+            for ( OnlineServiceClient& client : _arrClient )
             {
                 client.shutdown();
             }
@@ -490,8 +490,8 @@ namespace
             (void)origin;
             for ( int32 index = 0; index < 2; ++index )
             {
-                if ( _handles[index] == handle )
-                    SW_EXPECT_TRUE( _clients[index].initializeOnSharedEndpoint( &_endpoint, &_requestClient, handle, OnlineServiceClientDesc{ OnlineClientSecurity::sharedEndpoint(), OnlineRetryPolicy::none() } ) );
+                if ( _arrHandle[index] == handle )
+                    SW_EXPECT_TRUE( _arrClient[index].initializeOnSharedEndpoint( &_endpoint, &_requestClient, handle, OnlineServiceClientDesc{ OnlineClientSecurity::sharedEndpoint(), OnlineRetryPolicy::none() } ) );
             }
         }
         void onEndpointFrame( StreamConnectionHandle handle, StreamFrameType type, const uint8* pBody, int32 bodySize ) override
@@ -500,8 +500,8 @@ namespace
                 return;
             for ( int32 index = 0; index < 2; ++index )
             {
-                if ( _handles[index] == handle )
-                    _clients[index].handleFrame( type, pBody, bodySize );
+                if ( _arrHandle[index] == handle )
+                    _arrClient[index].handleFrame( type, pBody, bodySize );
             }
         }
         void onEndpointClosed( StreamConnectionHandle handle, StreamCloseReason reason ) override
@@ -509,8 +509,8 @@ namespace
             _requestClient.onConnectionClosed( handle );
             for ( int32 index = 0; index < 2; ++index )
             {
-                if ( _handles[index] == handle )
-                    _clients[index].handleClosed( reason );
+                if ( _arrHandle[index] == handle )
+                    _arrClient[index].handleClosed( reason );
             }
         }
     };
@@ -593,8 +593,8 @@ SW_TEST_CASE( OnlineServiceHostTest, HelloRefusalsReadOnlyTheFixedHashFieldFirst
     }
 
     // 8 바이트보다 짧다(옛 형식의 varuint 몸 같은 것)
-    const uint8 shortBodies[4] = { 1, 2, 3, 4 };
-    shortHello.sendBytes( OnlineHostMethod::kHello, shortBodies, 4 );
+    const uint8 arrShortBody[4] = { 1, 2, 3, 4 };
+    shortHello.sendBytes( OnlineHostMethod::kHello, arrShortBody, 4 );
     shortHello.waitAnswer( fixture );
     SW_REQUIRE_TRUE( shortHello._bAnswered );
     SW_EXPECT_EQUAL( OnlineError::kVersionMismatch, shortHello.getErrorCode() );
@@ -667,7 +667,7 @@ SW_TEST_CASE( OnlineServiceHostTest, SameSchemaHashConnects )
 {
     HostFixture fixture;
     ClientSide  client( fixture._network, fixture.getPort() );
-    fixture._clients.push_back( &client );
+    fixture._listClient.push_back( &client );
     client._client.unregisterClientService( &client._serviceB ); // 서버가 맡은 키트 둘 가운데 하나만 쓴다
     fixture.step( 10 );
     SW_REQUIRE_TRUE( client._client.isReady() );
@@ -683,7 +683,7 @@ SW_TEST_CASE( OnlineServiceHostTest, SchemaHashMismatchStopsTheClientWithoutReco
     HostFixture               fixture;
     const OnlineProtocolEntry clientOnlyProtocol{ "OnlineServiceHostTest.ClientOnly", test::TestEmptyProtocolTable<Internal::kRangeB + OnlineMethodRange::kSize>{} };
     ClientSide                client( fixture._network, fixture.getPort() ); // 이 클라이언트의 해시에는 위 항목이 섞인다
-    fixture._clients.push_back( &client );
+    fixture._listClient.push_back( &client );
     SW_EXPECT_LOG( "OnlineClient.SchemaMismatch" ); // 클라이언트가 업데이트가 필요하다고 알린다
     fixture.step( 10 );
     SW_EXPECT_TRUE( client._client.getState() == OnlineClientState::VersionMismatch );
@@ -697,7 +697,7 @@ SW_TEST_CASE( OnlineServiceHostTest, SchemaHashMismatchStopsTheClientWithoutReco
     }
     SW_EXPECT_TRUE( client._client.getState() == OnlineClientState::VersionMismatch );
     SW_EXPECT_EQUAL( 0, fixture._host.getConnectionCount() );
-    SW_EXPECT_EQUAL( uint64( 1 ), fixture._hostTransport->getStats()._totals[StreamTransportStat::AcceptedCount] ); // 서버가 받은 연결은 처음 하나뿐이다
+    SW_EXPECT_EQUAL( uint64( 1 ), fixture._hostTransport->getStats()._arrTotal[StreamTransportStat::AcceptedCount] ); // 서버가 받은 연결은 처음 하나뿐이다
     const ResponseRecord record = fixture.call( client, Internal::kRangeA + Internal::kEcho, 1 );
     SW_EXPECT_EQUAL( OnlineError::kVersionMismatch, record._errorCode );
 }
@@ -706,7 +706,7 @@ SW_TEST_CASE( OnlineServiceHostTest, AnonymousMethodsPassAndOthersNeedALogin )
 {
     HostFixture fixture;
     ClientSide  client( fixture._network, fixture.getPort() );
-    fixture._clients.push_back( &client );
+    fixture._listClient.push_back( &client );
     fixture.step( 10 );
     SW_REQUIRE_TRUE( client._client.isReady() );
     SW_EXPECT_EQUAL( 1, client._serviceA._readyCount );
@@ -737,8 +737,8 @@ SW_TEST_CASE( OnlineServiceHostTest, AdminListenerSplitsServicesByExposure )
     SW_EXPECT_TRUE( fixture._host.getAdminListenPort() != fixture.getPort() );
     ClientSide player( fixture._network, fixture.getPort() );
     ClientSide admin( fixture._network, fixture._host.getAdminListenPort() );
-    fixture._clients.push_back( &player );
-    fixture._clients.push_back( &admin );
+    fixture._listClient.push_back( &player );
+    fixture._listClient.push_back( &admin );
     fixture.step( 10 );
     SW_REQUIRE_TRUE( player._client.isReady() ); // Hello 는 두 리슨 모두
     SW_REQUIRE_TRUE( admin._client.isReady() );
@@ -798,7 +798,7 @@ SW_TEST_CASE( OnlineServiceHostTest, AdminServiceWithoutAnAdminListenerFailsToSt
     HostFixture fixture;
     fixture._serviceB._exposure = OnlineServiceExposure::Admin;
     ClientSide client( fixture._network, fixture.getPort() );
-    fixture._clients.push_back( &client );
+    fixture._listClient.push_back( &client );
     fixture.step( 10 );
     SW_REQUIRE_TRUE( client._client.isReady() );
     SW_EXPECT_EQUAL( OnlineError::kInvalidRequest, fixture.call( client, Internal::kRangeB + Internal::kEcho, 1 )._errorCode );
@@ -812,7 +812,7 @@ SW_TEST_CASE( OnlineServiceHostTest, OversizedBodiesAndFloodsAreRefused )
     settings._requestRefillIntervalPerRemote = Duration::fromSeconds( 10 );
     HostFixture fixture( settings );
     ClientSide  client( fixture._network, fixture.getPort() );
-    fixture._clients.push_back( &client );
+    fixture._listClient.push_back( &client );
     fixture.step( 10 );
     SW_REQUIRE_TRUE( client._client.isReady() );
 
@@ -838,22 +838,22 @@ SW_TEST_CASE( OnlineServiceHostTest, LateAnswersUseTheTokenAndAnswersAfterCloseA
 {
     HostFixture fixture;
     ClientSide  client( fixture._network, fixture.getPort() );
-    fixture._clients.push_back( &client );
+    fixture._listClient.push_back( &client );
     fixture.step( 10 );
     (void)fixture.call( client, Internal::kRangeA + Internal::kLogin, 5 );
     const ResponseRecord late = fixture.call( client, Internal::kRangeA + Internal::kLate, 0 );
     SW_EXPECT_TRUE( late._status == NetRequestStatus::Ok );
-    SW_REQUIRE_EQUAL( size_t( 1 ), fixture._serviceA._lateAnswers.size() );
-    SW_EXPECT_EQUAL( SW_TRUE, fixture._serviceA._lateAnswers[0] );
+    SW_REQUIRE_EQUAL( size_t( 1 ), fixture._serviceA._listLateAnswer.size() );
+    SW_EXPECT_EQUAL( SW_TRUE, fixture._serviceA._listLateAnswer[0] );
 
     // 답하기 전에 연결이 닫히면 그 답은 버려진다.
     fixture._serviceA._bHoldLateAnswers = SW_TRUE;
     ResponseRecord orphan;
     (void)client._client.sendRequest( Internal::kRangeA + Internal::kLate, BitWriter{}, OnlineRequestParams{}, SW_DELEGATE_METHOD( OnlineResponseDelegate, &ResponseRecord::onResponse, &orphan ) );
     fixture.step( 6 );
-    SW_REQUIRE_EQUAL( size_t( 1 ), fixture._serviceA._lateTokens.size() );
-    const NetRequestToken held = fixture._serviceA._lateTokens[0];
-    fixture._clients.clear();
+    SW_REQUIRE_EQUAL( size_t( 1 ), fixture._serviceA._listLateToken.size() );
+    const NetRequestToken held = fixture._serviceA._listLateToken[0];
+    fixture._listClient.clear();
     client._client.shutdown();
     fixture.step( 4 );
     SW_EXPECT_EQUAL( 0, fixture._host.getConnectionCount() );
@@ -866,23 +866,23 @@ SW_TEST_CASE( OnlineServiceHostTest, UnbindAccountClosesTheConnectionAndTellsEve
 {
     HostFixture fixture;
     ClientSide  client( fixture._network, fixture.getPort() );
-    fixture._clients.push_back( &client );
+    fixture._listClient.push_back( &client );
     fixture.step( 10 );
     (void)fixture.call( client, Internal::kRangeA + Internal::kLogin, 9 );
     (void)fixture.call( client, Internal::kRangeA + Internal::kLogin, 9 ); // 같은 계정을 다시 붙여도 다시 알리지 않는다
-    SW_REQUIRE_EQUAL( size_t( 1 ), fixture._serviceA._joinedAccounts.size() );
-    SW_REQUIRE_EQUAL( size_t( 1 ), fixture._serviceB._joinedAccounts.size() );
-    SW_EXPECT_EQUAL( AccountID( 9 ), fixture._serviceB._joinedAccounts[0] );
+    SW_REQUIRE_EQUAL( size_t( 1 ), fixture._serviceA._listJoinedAccount.size() );
+    SW_REQUIRE_EQUAL( size_t( 1 ), fixture._serviceB._listJoinedAccount.size() );
+    SW_EXPECT_EQUAL( AccountID( 9 ), fixture._serviceB._listJoinedAccount[0] );
     StreamConnectionHandle connection;
     SW_REQUIRE_TRUE( fixture._host.tryGetConnection( 9, connection ) );
     fixture._host.unlinkAccount( 9 );
     SW_EXPECT_FALSE( fixture._host.tryGetConnection( 9, connection ) );
-    SW_REQUIRE_EQUAL( size_t( 1 ), fixture._serviceA._leftAccounts.size() );
-    SW_REQUIRE_EQUAL( size_t( 1 ), fixture._serviceB._leftAccounts.size() );
-    SW_EXPECT_EQUAL( AccountID( 9 ), fixture._serviceB._leftAccounts[0] );
+    SW_REQUIRE_EQUAL( size_t( 1 ), fixture._serviceA._listLeftAccount.size() );
+    SW_REQUIRE_EQUAL( size_t( 1 ), fixture._serviceB._listLeftAccount.size() );
+    SW_EXPECT_EQUAL( AccountID( 9 ), fixture._serviceB._listLeftAccount[0] );
     fixture.step( 6 );
     SW_EXPECT_TRUE( client._client.isReady() == false || client._client.getConnection() != connection ); // 닫혔다(다시 걸 수는 있다)
-    SW_EXPECT_EQUAL( size_t( 1 ), fixture._serviceA._leftAccounts.size() );                               // 닫힘이 또 알리지 않는다
+    SW_EXPECT_EQUAL( size_t( 1 ), fixture._serviceA._listLeftAccount.size() );                               // 닫힘이 또 알리지 않는다
 }
 
 SW_TEST_CASE( OnlineServiceHostTest, PushReachesOnlyTheBoundAccountAndPushToAllEveryBoundAccount )
@@ -891,7 +891,7 @@ SW_TEST_CASE( OnlineServiceHostTest, PushReachesOnlyTheBoundAccountAndPushToAllE
     ClientSide  first( fixture._network, fixture.getPort() );
     ClientSide  second( fixture._network, fixture.getPort() );
     ClientSide  anonymous( fixture._network, fixture.getPort() );
-    fixture._clients = { &first, &second, &anonymous };
+    fixture._listClient = { &first, &second, &anonymous };
     fixture.step( 10 );
     (void)fixture.call( first, Internal::kRangeA + Internal::kLogin, 1 );
     (void)fixture.call( second, Internal::kRangeA + Internal::kLogin, 2 );
@@ -902,29 +902,29 @@ SW_TEST_CASE( OnlineServiceHostTest, PushReachesOnlyTheBoundAccountAndPushToAllE
     SW_EXPECT_TRUE( fixture._host.sendPush( 1, Internal::kRangeA + 0x80, body ) );
     SW_EXPECT_FALSE( fixture._host.sendPush( 3, Internal::kRangeA + 0x80, body ) );
     fixture.step( 6 );
-    SW_REQUIRE_EQUAL( size_t( 1 ), first._serviceA._pushTypes.size() );
-    SW_EXPECT_EQUAL( uint16( Internal::kRangeA + 0x80 ), first._serviceA._pushTypes[0] );
-    SW_EXPECT_TRUE( second._serviceA._pushTypes.empty() );
+    SW_REQUIRE_EQUAL( size_t( 1 ), first._serviceA._listPushType.size() );
+    SW_EXPECT_EQUAL( uint16( Internal::kRangeA + 0x80 ), first._serviceA._listPushType[0] );
+    SW_EXPECT_TRUE( second._serviceA._listPushType.empty() );
 
     SW_EXPECT_EQUAL( 2, fixture._host.sendPushToAll( Internal::kRangeB + 0x81, body ) );
     fixture.step( 6 );
-    SW_EXPECT_EQUAL( size_t( 1 ), first._serviceB._pushTypes.size() );
-    SW_EXPECT_EQUAL( size_t( 1 ), second._serviceB._pushTypes.size() );
-    SW_EXPECT_TRUE( anonymous._serviceB._pushTypes.empty() );
+    SW_EXPECT_EQUAL( size_t( 1 ), first._serviceB._listPushType.size() );
+    SW_EXPECT_EQUAL( size_t( 1 ), second._serviceB._listPushType.size() );
+    SW_EXPECT_TRUE( anonymous._serviceB._listPushType.empty() );
 }
 
 SW_TEST_CASE( OnlineServiceHostTest, PushFromAnAccountHonorsTheRecipientsBlockList )
 {
     // 받는 계정 1 은 2 를 막았고, 계정 3 의 관계는 아직 읽지 않았다(Unknown). 막은 사람의 초대 알림(파티 초대)이 가지 않아야 한다.
     test::FakeAccountBlockList blockList;
-    blockList._blockedList.push_back( make_pair( AccountID( 1 ), AccountID( 2 ) ) );
-    blockList._unknownOwners.push_back( 3 );
+    blockList._listBlocked.push_back( make_pair( AccountID( 1 ), AccountID( 2 ) ) );
+    blockList._listUnknownOwner.push_back( 3 );
     blockList._bReadFails = true; // 알림은 저장소 읽기를 쓰지 않는다 — 부르면 실패로 드러난다
 
     HostFixture fixture;
     ClientSide  first( fixture._network, fixture.getPort() );
     ClientSide  third( fixture._network, fixture.getPort() );
-    fixture._clients = { &first, &third };
+    fixture._listClient = { &first, &third };
     fixture.step( 10 );
     (void)fixture.call( first, Internal::kRangeA + Internal::kLogin, 1 );
     (void)fixture.call( third, Internal::kRangeA + Internal::kLogin, 3 );
@@ -936,8 +936,8 @@ SW_TEST_CASE( OnlineServiceHostTest, PushFromAnAccountHonorsTheRecipientsBlockLi
     SW_EXPECT_TRUE( fixture._host.sendPushFrom( 2, 3, Internal::kRangeA + 0x80, body ) );  // 관계를 모른다 — 막힌 것처럼
     SW_EXPECT_FALSE( fixture._host.sendPushFrom( 2, 4, Internal::kRangeA + 0x80, body ) ); // 이 서버에 없다 — 부르는 쪽이 중계한다
     fixture.step( 6 );
-    SW_EXPECT_TRUE( first._serviceA._pushTypes.empty() );
-    SW_EXPECT_TRUE( third._serviceA._pushTypes.empty() );
+    SW_EXPECT_TRUE( first._serviceA._listPushType.empty() );
+    SW_EXPECT_TRUE( third._serviceA._listPushType.empty() );
 
     // 음성 대조: 막지 않은 사람 · 시스템 알림(보낸 계정 없음)은 간다. 목록을 떼면 막음을 보지 않는다.
     SW_EXPECT_TRUE( fixture._host.sendPushFrom( 5, 1, Internal::kRangeA + 0x80, body ) );
@@ -945,15 +945,15 @@ SW_TEST_CASE( OnlineServiceHostTest, PushFromAnAccountHonorsTheRecipientsBlockLi
     fixture._host.setBlockList( nullptr );
     SW_EXPECT_TRUE( fixture._host.sendPushFrom( 2, 1, Internal::kRangeA + 0x80, body ) );
     fixture.step( 6 );
-    SW_EXPECT_EQUAL( size_t( 2 ), first._serviceA._pushTypes.size() );
-    SW_EXPECT_EQUAL( size_t( 1 ), third._serviceA._pushTypes.size() );
+    SW_EXPECT_EQUAL( size_t( 2 ), first._serviceA._listPushType.size() );
+    SW_EXPECT_EQUAL( size_t( 1 ), third._serviceA._listPushType.size() );
 }
 
 SW_TEST_CASE( OnlineServiceHostTest, RetryWithTheSameIdempotencyKeyRunsTheHandlerOnce )
 {
     HostFixture fixture;
     ClientSide  client( fixture._network, fixture.getPort() );
-    fixture._clients.push_back( &client );
+    fixture._listClient.push_back( &client );
     fixture.step( 10 );
     (void)fixture.call( client, Internal::kRangeA + Internal::kLogin, 11 );
     OnlineRequestParams params;
@@ -969,7 +969,7 @@ SW_TEST_CASE( OnlineServiceHostTest, RetryableErrorIsNotRememberedForTheSameKey 
 {
     HostFixture fixture;
     ClientSide  client( fixture._network, fixture.getPort() );
-    fixture._clients.push_back( &client );
+    fixture._listClient.push_back( &client );
     fixture.step( 10 );
     (void)fixture.call( client, Internal::kRangeA + Internal::kLogin, 11 );
     OnlineRequestParams params;
@@ -1001,10 +1001,10 @@ SW_TEST_CASE( OnlineServiceHostTest, CacheRepliesReachOnlyTheSubmittingService )
     fixture._serviceA._bReadCacheOnTick = SW_TRUE;
     fixture._serviceB._bReadCacheOnTick = SW_TRUE;
     fixture.step( 2 );
-    SW_REQUIRE_EQUAL( size_t( 1 ), fixture._serviceA._cacheReplies.size() );
-    SW_REQUIRE_EQUAL( size_t( 1 ), fixture._serviceB._cacheReplies.size() );
-    SW_EXPECT_TRUE( sw::CacheStoreTestAccess::getBytes( fixture._serviceA._cacheReplies[0] ) == vector<uint8>{ 1 } );
-    SW_EXPECT_TRUE( ( sw::CacheStoreTestAccess::getBytes( fixture._serviceB._cacheReplies[0] ) == vector<uint8>{ 2, 2 } ) );
+    SW_REQUIRE_EQUAL( size_t( 1 ), fixture._serviceA._listCacheReply.size() );
+    SW_REQUIRE_EQUAL( size_t( 1 ), fixture._serviceB._listCacheReply.size() );
+    SW_EXPECT_TRUE( sw::CacheStoreTestAccess::getBytes( fixture._serviceA._listCacheReply[0] ) == vector<uint8>{ 1 } );
+    SW_EXPECT_TRUE( ( sw::CacheStoreTestAccess::getBytes( fixture._serviceB._listCacheReply[0] ) == vector<uint8>{ 2, 2 } ) );
     SW_EXPECT_EQUAL( 0, fixture._host.getCacheRouter().getPendingCount() );
     writer.shutdown();
 }
@@ -1024,20 +1024,20 @@ SW_TEST_CASE( OnlineServiceHostTest, ServerBusMessagesFanOutToSubscribedServices
     const Subscription subscriptionB = fixture._host.subscribeServerBus( "sd.changed", &fixture._serviceB );
     SW_EXPECT_LOG( "OnlineHost.BusSubscribeTwice" );
     SW_EXPECT_FALSE( fixture._host.subscribeServerBus( "sd.changed", &fixture._serviceB ).isActive() ); // 두 번 — 받지 않는다(한 번만 받는다)
-    const uint8 payloads[1] = { 4 };
-    busOfOther.publish( "sd.changed", payloads, 1 );
+    const uint8 arrPayload[1] = { 4 };
+    busOfOther.publish( "sd.changed", arrPayload, 1 );
     fixture.step( 1 );
-    SW_REQUIRE_EQUAL( size_t( 1 ), fixture._serviceA._busMessages.size() );
-    SW_REQUIRE_EQUAL( size_t( 1 ), fixture._serviceB._busMessages.size() );
-    SW_EXPECT_EQUAL( uint64( 2 ), fixture._serviceA._busMessages[0].getOriginServerID() );
+    SW_REQUIRE_EQUAL( size_t( 1 ), fixture._serviceA._listBusMessage.size() );
+    SW_REQUIRE_EQUAL( size_t( 1 ), fixture._serviceB._listBusMessage.size() );
+    SW_EXPECT_EQUAL( uint64( 2 ), fixture._serviceA._listBusMessage[0].getOriginServerID() );
     SW_REQUIRE_TRUE( fixture._host.getServerBus() != nullptr ); // 키트는 전송이 아니라 타입 있는 앞을 받는다
     SW_EXPECT_EQUAL( uint64( 1 ), fixture._host.getServerBus()->getServerID() );
 
     subscriptionA.reset();
-    busOfOther.publish( "sd.changed", payloads, 1 );
+    busOfOther.publish( "sd.changed", arrPayload, 1 );
     fixture.step( 1 );
-    SW_EXPECT_EQUAL( size_t( 1 ), fixture._serviceA._busMessages.size() );
-    SW_EXPECT_EQUAL( size_t( 2 ), fixture._serviceB._busMessages.size() ); // 주제는 아직 열려 있다
+    SW_EXPECT_EQUAL( size_t( 1 ), fixture._serviceA._listBusMessage.size() );
+    SW_EXPECT_EQUAL( size_t( 2 ), fixture._serviceB._listBusMessage.size() ); // 주제는 아직 열려 있다
 }
 
 /** @brief [OnlineServiceHostTest] 버스 없는 호스트에 구독을 거는 것은 조립 오류다 — 조용히 넘기면 그 주제의 다른 서버 알림이 영영 오지 않는다 */
@@ -1073,8 +1073,8 @@ SW_TEST_CASE( OnlineServiceHostTest, ShutdownTellsEveryServiceOnceAfterPendingCa
     fixture._host.shutdown();
     SW_EXPECT_EQUAL( 1, fixture._serviceA._hostShutdownCount );
     SW_EXPECT_EQUAL( 1, fixture._serviceB._hostShutdownCount );
-    SW_REQUIRE_EQUAL( size_t( 1 ), fixture._serviceA._cacheReplies.size() );
-    SW_EXPECT_TRUE( fixture._serviceA._cacheReplies[0]._result == ServiceStoreResult::Unavailable );
+    SW_REQUIRE_EQUAL( size_t( 1 ), fixture._serviceA._listCacheReply.size() );
+    SW_EXPECT_TRUE( fixture._serviceA._listCacheReply[0]._result == ServiceStoreResult::Unavailable );
     SW_EXPECT_EQUAL( 1, fixture._serviceA._cacheReplyCountAtHostShutdown ); // 답이 먼저
     fixture._host.shutdown();                                               // 두 번째는 아무것도 하지 않는다
     SW_EXPECT_EQUAL( 1, fixture._serviceA._hostShutdownCount );
@@ -1089,36 +1089,36 @@ SW_TEST_CASE( OnlineServiceHostTest, SharedEndpointClientsEachHelloAndGetTheirOw
         bots.poll();
         fixture.step( 1 );
     }
-    SW_REQUIRE_TRUE( bots._clients[0].isReady() && bots._clients[1].isReady() );
-    ResponseRecord records[2];
+    SW_REQUIRE_TRUE( bots._arrClient[0].isReady() && bots._arrClient[1].isReady() );
+    ResponseRecord arrRecord[2];
     for ( int32 index = 0; index < 2; ++index )
     {
         BitWriter body;
         body.writeVarUint( 100u + static_cast<uint64>( index ) );
-        (void)bots._clients[index].sendRequest( Internal::kRangeA + Internal::kLogin, body, OnlineRequestParams{},
-                                                  SW_DELEGATE_METHOD( OnlineResponseDelegate, &ResponseRecord::onResponse, &records[index] ) );
+        (void)bots._arrClient[index].sendRequest( Internal::kRangeA + Internal::kLogin, body, OnlineRequestParams{},
+                                                  SW_DELEGATE_METHOD( OnlineResponseDelegate, &ResponseRecord::onResponse, &arrRecord[index] ) );
     }
     for ( int32 index = 0; index < 10; ++index )
     {
         bots.poll();
         fixture.step( 1 );
     }
-    SW_EXPECT_TRUE( records[0]._status == NetRequestStatus::Ok && records[1]._status == NetRequestStatus::Ok );
+    SW_EXPECT_TRUE( arrRecord[0]._status == NetRequestStatus::Ok && arrRecord[1]._status == NetRequestStatus::Ok );
     SW_EXPECT_TRUE( fixture._host.sendPush( 101, Internal::kRangeA + 0x90, BitWriter{} ) );
     for ( int32 index = 0; index < 4; ++index )
     {
         fixture.step( 1 );
         bots.poll();
     }
-    SW_EXPECT_TRUE( bots._services[0]._pushTypes.empty() );
-    SW_EXPECT_EQUAL( size_t( 1 ), bots._services[1]._pushTypes.size() );
+    SW_EXPECT_TRUE( bots._arrService[0]._listPushType.empty() );
+    SW_EXPECT_EQUAL( size_t( 1 ), bots._arrService[1]._listPushType.size() );
 }
 
 SW_TEST_CASE( OnlineServiceHostTest, TraceIDReachesTheServiceLogContextWithTheAccount )
 {
     HostFixture fixture;
     ClientSide  client( fixture._network, fixture.getPort() );
-    fixture._clients.push_back( &client );
+    fixture._listClient.push_back( &client );
     fixture.step( 10 );
     (void)fixture.call( client, Internal::kRangeA + Internal::kLogin, 21 );
     LogContext caller;
@@ -1183,7 +1183,7 @@ SW_TEST_CASE( OnlineServiceHostTest, RequestsAreRefusedWhenTheCacheCannotCount )
 {
     HostFixture fixture;
     ClientSide  client( fixture._network, fixture.getPort() );
-    fixture._clients.push_back( &client );
+    fixture._listClient.push_back( &client );
     fixture.step( 10 );
     SW_REQUIRE_TRUE( client._client.isReady() );
     SW_REQUIRE_TRUE( fixture.call( client, Internal::kRangeA + Internal::kEcho, 1 )._status == NetRequestStatus::Ok );
@@ -1209,8 +1209,8 @@ SW_TEST_CASE( OnlineServiceHostTest, TwoHostsShareOneAccountRequestWindow )
     HostFixture second( settings );
     ClientSide  clientOfFirst( first._network, first.getPort() );
     ClientSide  clientOfSecond( second._network, second.getPort() );
-    first._clients.push_back( &clientOfFirst );
-    second._clients.push_back( &clientOfSecond );
+    first._listClient.push_back( &clientOfFirst );
+    second._listClient.push_back( &clientOfSecond );
     first.step( 10 );
     second.step( 10 );
     SW_REQUIRE_TRUE( clientOfFirst._client.isReady() && clientOfSecond._client.isReady() );
@@ -1229,7 +1229,7 @@ SW_TEST_CASE( OnlineServiceHostTest, ClientRetriesBusyWithBackoffUpToTheLimit )
 {
     HostFixture fixture;
     ClientSide  client( fixture._network, fixture.getPort(), OnlineRetryPolicy::make( 2 ) );
-    fixture._clients.push_back( &client );
+    fixture._listClient.push_back( &client );
     fixture.step( 10 );
     (void)fixture.call( client, Internal::kRangeA + Internal::kLogin, 12 );
 
@@ -1261,7 +1261,7 @@ SW_TEST_CASE( OnlineServiceHostTest, ClientWaitsForTheRateLimitWindow )
     settings._requestBurstPerAccount = 6; // 창은 3 개 · 0.3 초다(기본 보충 간격 100 ms)
     HostFixture fixture( settings );
     ClientSide  client( fixture._network, fixture.getPort(), OnlineRetryPolicy::make( 1 ) ); // 첫 백오프는 0.1 초 안이다
-    fixture._clients.push_back( &client );
+    fixture._listClient.push_back( &client );
     fixture.step( 10 );
     (void)fixture.call( client, Internal::kRangeA + Internal::kLogin, 12 );
     for ( int32 index = 0; index < 3; ++index )
@@ -1295,10 +1295,10 @@ SW_TEST_CASE( OnlineServiceHostTest, StreamMetricsCountDisconnectsByReasonAndRef
     { return registry.registerCounter( pName, "" )->getValue(); };
     const auto readDisconnectCount = [&registry]( StreamCloseReason reason )
     {
-        const vector<MetricLabel> labels{
+        const vector<MetricLabel> listLabel{
             MetricLabel{ "reason", getEnumName( reason ) }
         };
-        return registry.registerCounter( "service_stream_disconnects_total", "", labels )->getValue();
+        return registry.registerCounter( "service_stream_disconnects_total", "", listLabel )->getValue();
     };
 
     // 다른 빌드의 Hello 는 서버가 답한 뒤 닫는다 — 이쪽이 닫은 사유로 센다.
@@ -1322,7 +1322,7 @@ SW_TEST_CASE( OnlineServiceHostTest, StreamMetricsCountDisconnectsByReasonAndRef
     SW_EXPECT_EQUAL( uint64{ 1 }, readCounter( "service_stream_accepted_total" ) );
 
     ClientSide client( fixture._network, fixture.getPort() );
-    fixture._clients.push_back( &client );
+    fixture._listClient.push_back( &client );
     fixture.step( 10 );
     SW_REQUIRE_EQUAL( 1, fixture._host.getConnectionCount() );
 
@@ -1338,7 +1338,7 @@ SW_TEST_CASE( OnlineServiceHostTest, StreamMetricsCountDisconnectsByReasonAndRef
     SW_EXPECT_EQUAL( 1, fixture._host.getConnectionCount() );
 
     // 클라이언트가 내려가면 저쪽이 닫은 사유(끊김 · 닫힘) 가운데 하나로 센다.
-    fixture._clients.clear();
+    fixture._listClient.clear();
     client._client.shutdown();
     fixture.step( 4 );
     SW_REQUIRE_EQUAL( 0, fixture._host.getConnectionCount() );
@@ -1360,18 +1360,18 @@ SW_TEST_CASE( OnlineServiceHostTest, StreamMetricsCloseOutOnShutdownAndDoNotReco
     ClientSide     client( fixture._network, fixture.getPort() );
     MetricCounter* pAccepted = registry.registerCounter( "service_stream_accepted_total", "" );
     MetricGauge*   pOpen     = registry.registerGauge( "service_stream_open_connections", "" );
-    fixture._clients.push_back( &client );
+    fixture._listClient.push_back( &client );
     fixture.step( 10 );
     SW_REQUIRE_EQUAL( 1, fixture._host.getConnectionCount() );
     SW_EXPECT_EQUAL( uint64{ 1 }, pAccepted->getValue() );
     SW_EXPECT_TRUE( pOpen->getValue() > 0.5 );
 
-    fixture._clients.clear();
+    fixture._listClient.clear();
     fixture._host.shutdown();
-    const vector<MetricLabel> shutdownLabels{
+    const vector<MetricLabel> listShutdownLabel{
         MetricLabel{ "reason", getEnumName( StreamCloseReason::Shutdown ) }
     };
-    SW_EXPECT_EQUAL( uint64{ 1 }, registry.registerCounter( "service_stream_disconnects_total", "", shutdownLabels )->getValue() );
+    SW_EXPECT_EQUAL( uint64{ 1 }, registry.registerCounter( "service_stream_disconnects_total", "", listShutdownLabel )->getValue() );
     SW_EXPECT_TRUE( pOpen->getValue() < 0.5 );
     SW_EXPECT_EQUAL( uint64{ 1 }, pAccepted->getValue() );
 

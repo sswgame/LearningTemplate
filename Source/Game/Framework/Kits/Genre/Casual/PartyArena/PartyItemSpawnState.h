@@ -67,7 +67,7 @@ namespace sw
         void update( GameSeconds frameTime );
         /** @brief @p position 에서 @p radius 안의 가장 가까운 아이템을 줍습니다. 없으면 false 를 반환합니다. */
         [[nodiscard]] bool tryPickUp( const float3& position, float32 radius, PartyItemInstance& outItem );
-        void               pollEvents( vector<PartyItemEvent>& outEvents );
+        void               pollEvents( vector<PartyItemEvent>& outListEvent );
 
         /**
          * @brief 놓인 아이템(위치, 정의 id, 나이, 스폰 번호), 위치 난수, 감독 상태를 씁니다. 카탈로그 · 원판은 저장하지 않고, 이벤트는 읽을 때 비웁니다.
@@ -76,7 +76,7 @@ namespace sw
          */
         SW_DECLARE_STATE_IO();
 
-        const vector<PartyItemInstance>& getInstances() const { return _instances; }
+        const vector<PartyItemInstance>& getInstances() const { return _listInstance; }
 
     private:
         bool hasItem( const hashed_string& itemID ) const { return _pCatalog->hasItem( itemID ); }
@@ -86,7 +86,7 @@ namespace sw
         const PartyItemSpawner* _pCatalog; ///< 만들 때 빌린 정의
         PROPERTY( Transient )
         SpawnDirector                      _director; ///< 카탈로그의 표를 빌려 읽는다
-        vector<PartyItemInstance>          _instances;
+        vector<PartyItemInstance>          _listInstance;
         NotificationBuffer<PartyItemEvent> _eventBuffer;
         float3                             _center;
         float32                            _spawnRadius;     ///< 가운데에서 이 반지름의 원판 안에 고르게 나온다

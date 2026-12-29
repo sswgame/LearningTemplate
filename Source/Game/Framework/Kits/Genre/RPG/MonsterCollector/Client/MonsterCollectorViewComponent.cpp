@@ -306,7 +306,7 @@ namespace sw
         hud.set( hud._foeName, findSpeciesName( *pCatalog, foe ) );
         hud.set( hud._foeLevel, foe._level );
         hud.set( hud._foeHP, foe._hp );
-        const MonsterMoveDef* const pMove = pCatalog->findMove( pLead->_moves[_moveSlot]._moveID );
+        const MonsterMoveDef* const pMove = pCatalog->findMove( pLead->_arrMove[_moveSlot]._moveID );
         hud.set( hud._moveName, pMove != nullptr ? string_view{ pMove->_name } : string_view{} );
     }
 

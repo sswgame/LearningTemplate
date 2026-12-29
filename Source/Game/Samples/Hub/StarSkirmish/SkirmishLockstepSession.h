@@ -67,18 +67,18 @@ namespace sw
         int32 getAppliedCommandCount( int32 player ) const;
 
     private:
-        /** @brief 쌓인 명령 가운데 입력 하나에 들어가는 앞쪽을 `_pendingInputs` 에 쓰고 목록에서 뺍니다. */
+        /** @brief 쌓인 명령 가운데 입력 하나에 들어가는 앞쪽을 `_listPendingInput` 에 쓰고 목록에서 뺍니다. */
         void takeStepInput();
 
     private:
         LockstepSession        _session;
         NetLockstepDuelLink    _link; ///< `_session` 의 주소를 구독하므로 그 뒤에 둔다
-        vector<RTSCommand>     _localCommands;
-        vector<uint8>          _pendingInputs; ///< 내려다 막힌 입력(앞선 틱이 다 찼다). 다음 걸음에 그대로 다시 낸다
-        vector<vector<uint8>>  _tickInputs;
-        vector<RTSCommand>     _decodedList;
+        vector<RTSCommand>     _listLocalCommand;
+        vector<uint8>          _listPendingInput; ///< 내려다 막힌 입력(앞선 틱이 다 찼다). 다음 걸음에 그대로 다시 낸다
+        vector<vector<uint8>>  _listTickInput;
+        vector<RTSCommand>     _listDecoded;
         float32                _accumulator;
-        int32                  _appliedCounts[kPlayerCount];
+        int32                  _arrAppliedCount[kPlayerCount];
         uint8                  _bPendingInput   : 1;
         uint8                  _bReportedDesync : 1;
         [[maybe_unused]] uint8 _reserved        : 6;

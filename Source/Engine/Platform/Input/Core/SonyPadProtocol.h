@@ -80,7 +80,7 @@ namespace sw
         float3               _gyroScale{};
         float32              _lowMotor{ 0.0f };
         float32              _highMotor{ 0.0f };
-        GamepadTriggerEffect _triggerEffects[2]{}; ///< `GamepadTrigger` 순서
+        GamepadTriggerEffect _arrTriggerEffect[2]{}; ///< `GamepadTrigger` 순서
 
         uint8  getCalibrationReportID() const;
         uint32 getCalibrationReportSize() const;

@@ -13,7 +13,7 @@ namespace sw::editor
 {
     void RecoveredSceneViewModel::gather( RecoveredSceneViewState& outState )
     {
-        outState._rows.clear();
+        outState._listRow.clear();
         const int64 nowTicks = FileUtil::getCurrentFileWriteTime();
         for ( const EditorAutosaveEntry& entry : EditorAutosaveCommands::getRecoverable() )
         {
@@ -23,9 +23,9 @@ namespace sw::editor
             row._copyCount  = entry._generationCount;
             row._refusal    = entry._refusal;
             row._snapshotID = entry._snapshotID;
-            outState._rows.push_back( std::move( row ) );
+            outState._listRow.push_back( std::move( row ) );
         }
-        outState._documentRows.clear();
+        outState._listDocumentRow.clear();
         for ( const EditorDocumentAutosaveEntry& entry : EditorAutosaveCommands::getRecoverableDocuments() )
         {
             RecoveredDocumentRow row{};
@@ -33,7 +33,7 @@ namespace sw::editor
             row._savedAge     = formatSavedAge( entry._savedTicks, nowTicks );
             row._refusal      = entry._refusal;
             row._copyPath     = string( entry._textAbs.str() );
-            outState._documentRows.push_back( std::move( row ) );
+            outState._listDocumentRow.push_back( std::move( row ) );
         }
     }
 

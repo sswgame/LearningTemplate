@@ -8,26 +8,26 @@
 namespace sw
 {
     PlacementTileSurface::PlacementTileSurface()
-        : _tiles{}
+        : _listTile{}
         , _tileSize{ 1.0f }
         , _width{ 0 }
         , _height{ 0 }
     {
     }
 
-    bool PlacementTileSurface::setTiles( uint32 width, uint32 height, float32 tileSize, const vector<uint8>& tiles )
+    bool PlacementTileSurface::setTiles( uint32 width, uint32 height, float32 tileSize, const vector<uint8>& listTile )
     {
         // 크기가 맞지 않거나 타일 크기가 0 이하이면 맞추지 않고 거절한다(빈 표면 · 작은 값으로 고쳐 쓰지 않는다).
-        const bool bValid = static_cast<size_t>( width ) * height == tiles.size() && tileSize > 0.0f;
+        const bool bValid = static_cast<size_t>( width ) * height == listTile.size() && tileSize > 0.0f;
         if ( bValid == false )
         {
-            SW_LOG_ERROR_ID( "Placement.TilesRefused", "PlacementTileSurface: refused %# x %# tiles of size %# with %# entries", width, height, tileSize, static_cast<uint32>( tiles.size() ) );
+            SW_LOG_ERROR_ID( "Placement.TilesRefused", "PlacementTileSurface: refused %# x %# tiles of size %# with %# entries", width, height, tileSize, static_cast<uint32>( listTile.size() ) );
             return false;
         }
         _width    = width;
         _height   = height;
         _tileSize = tileSize;
-        _tiles    = tiles;
+        _listTile = listTile;
         return true;
     }
 
@@ -39,7 +39,7 @@ namespace sw
         if ( bInside == false )
             return kBlockedTile;
         const GridTopology grid( static_cast<int32>( _width ), static_cast<int32>( _height ) );
-        return _tiles[grid.toOffset( static_cast<int32>( tileX ), static_cast<int32>( tileY ) )];
+        return _listTile[grid.toOffset( static_cast<int32>( tileX ), static_cast<int32>( tileY ) )];
     }
 
     bool PlacementTileSurface::trySampleSurface( const float2& planePosition, PlacementSurfaceSample& outSample ) const

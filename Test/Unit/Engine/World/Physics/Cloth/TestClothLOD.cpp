@@ -74,12 +74,12 @@ SW_TEST_CASE( ClothLODTest, RestGridHangsFromThePinPose )
     using Util = ClothLODTestUtil;
     GameObject clothOwner;
     ClothComponent cloth{ clothOwner }; // 폭 1 · 높이 1 · 11 × 11
-    vector<float3> vertices;
-    cloth.makeRestVertices( float3{ 1.0f, 2.0f, 3.0f }, quaternion{}, vertices );
-    SW_REQUIRE_EQUAL( size_t( 121 ), vertices.size() );
-    SW_EXPECT_TRUE( Util::isNear( float3{ 0.5f, 2.0f, 3.0f }, vertices[0] ) );   // 윗줄 왼쪽
-    SW_EXPECT_TRUE( Util::isNear( float3{ 1.5f, 2.0f, 3.0f }, vertices[10] ) );  // 윗줄 오른쪽
-    SW_EXPECT_TRUE( Util::isNear( float3{ 1.5f, 1.0f, 3.0f }, vertices[120] ) ); // 아랫줄 오른쪽
+    vector<float3> listVertex;
+    cloth.makeRestVertices( float3{ 1.0f, 2.0f, 3.0f }, quaternion{}, listVertex );
+    SW_REQUIRE_EQUAL( size_t( 121 ), listVertex.size() );
+    SW_EXPECT_TRUE( Util::isNear( float3{ 0.5f, 2.0f, 3.0f }, listVertex[0] ) );   // 윗줄 왼쪽
+    SW_EXPECT_TRUE( Util::isNear( float3{ 1.5f, 2.0f, 3.0f }, listVertex[10] ) );  // 윗줄 오른쪽
+    SW_EXPECT_TRUE( Util::isNear( float3{ 1.5f, 1.0f, 3.0f }, listVertex[120] ) ); // 아랫줄 오른쪽
 }
 
 /**
@@ -121,8 +121,8 @@ SW_TEST_CASE( ClothLODTest, RenderMeshIsCreatedOnce )
     ClothComponent*   pCloth  = pObject->addComponent<ClothComponent>();
     SW_REQUIRE_NOT_NULL( pMesh );
     SW_REQUIRE_NOT_NULL( pCloth );
-    vector<float3>& vertices = test::ReflectedFieldRead::edit<vector<float3>>( *pCloth, "_vertices" );
-    pCloth->makeRestVertices( float3{}, quaternion{}, vertices );
+    vector<float3>& listVertex = test::ReflectedFieldRead::edit<vector<float3>>( *pCloth, "_listVertex" );
+    pCloth->makeRestVertices( float3{}, quaternion{}, listVertex );
     test::ReflectedMethod<void()>::call( *pCloth, "updateRenderMesh" );
     const Mesh* const pFirst = pMesh->getRawMesh();
     SW_REQUIRE_NOT_NULL( pFirst );
@@ -134,7 +134,7 @@ SW_TEST_CASE( ClothLODTest, RenderMeshIsCreatedOnce )
     test::ReflectedMethod<void()>::call( *pCloth, "updateRenderMesh" );
     SW_EXPECT_TRUE( pFirst->getDynamicVertices() == pBefore ); // 정점이 그대로면(잠든 천 · LOD 로 내린 천) 다시 올리지 않는다
 
-    for ( float3& vertex : vertices )
+    for ( float3& vertex : listVertex )
     {
         vertex._x += 1.0f;
     }
@@ -146,7 +146,7 @@ SW_TEST_CASE( ClothLODTest, RenderMeshIsCreatedOnce )
     SW_EXPECT_TRUE( Util::isNear( centerBefore + float3{ 1.0f, 0.0f, 0.0f }, pFirst->getLocalBoundsCenter() ) );
 
     test::ReflectedFieldRead::edit<uint32>( *pCloth, "_columnCount" ) = 5;
-    pCloth->makeRestVertices( float3{}, quaternion{}, vertices );
+    pCloth->makeRestVertices( float3{}, quaternion{}, listVertex );
     test::ReflectedMethod<void()>::call( *pCloth, "updateRenderMesh" );
     SW_EXPECT_TRUE( pMesh->getRawMesh() != pFirst );
 }
@@ -164,42 +164,42 @@ SW_TEST_CASE( ClothLODTest, RenderMeshTangentsMatchTheFullComputation )
     ClothComponent*   pCloth  = pObject->addComponent<ClothComponent>();
     SW_REQUIRE_NOT_NULL( pMesh );
     SW_REQUIRE_NOT_NULL( pCloth );
-    vector<float3>& vertices = test::ReflectedFieldRead::edit<vector<float3>>( *pCloth, "_vertices" );
-    pCloth->makeRestVertices( float3{}, quaternion{}, vertices );
-    const vector<float3> rests = vertices;
+    vector<float3>& listVertex = test::ReflectedFieldRead::edit<vector<float3>>( *pCloth, "_listVertex" );
+    pCloth->makeRestVertices( float3{}, quaternion{}, listVertex );
+    const vector<float3> listRest = listVertex;
     for ( uint32 frame = 0; frame < 4; ++frame )
     {
         // 갱신마다 다른 만큼 휜다(z 가 x 의 제곱을 따른다) — 위치와 노멀이 함께 바뀐다. 첫 갱신은 쉬는 격자다.
-        for ( size_t index = 0; index < vertices.size(); ++index )
+        for ( size_t index = 0; index < listVertex.size(); ++index )
         {
-            vertices[index]._z = rests[index]._x * rests[index]._x * static_cast<float32>( frame );
+            listVertex[index]._z = listRest[index]._x * listRest[index]._x * static_cast<float32>( frame );
         }
         test::ReflectedMethod<void()>::call( *pCloth, "updateRenderMesh" );
         SW_REQUIRE_NOT_NULL( pMesh->getRawMesh() );
         const shared_ptr<const MeshDynamicVertices> pVertices = pMesh->getRawMesh()->getDynamicVertices();
         SW_REQUIRE_TRUE( pVertices != nullptr );
         // 탄젠트는 위치 · 노멀 · UV 만으로 정해진다 — 올린 정점에서 다시 구하면 올린 값 그대로여야 한다.
-        vector<MeshVertex> expectedList = pVertices->_vertices;
-        Mesh::computeTangents( expectedList );
-        SW_EXPECT_TRUE( Memory::compare( expectedList.data(), pVertices->_vertices.data(), expectedList.size() * sizeof( MeshVertex ) ) == 0 );
+        vector<MeshVertex> listExpected = pVertices->_listVertex;
+        Mesh::computeTangents( listExpected );
+        SW_EXPECT_TRUE( Memory::compare( listExpected.data(), pVertices->_listVertex.data(), listExpected.size() * sizeof( MeshVertex ) ) == 0 );
     }
 
     // UV — 정점의 위치가 가리키는 격자 정점(행 우선 11 × 11)의 열 · 행이다.
     constexpr uint32          kGridSize    = 11;
-    const vector<MeshVertex>& renderedList = pMesh->getRawMesh()->getDynamicVertices()->_vertices;
-    SW_REQUIRE_EQUAL( size_t( 1200 ), renderedList.size() );
+    const vector<MeshVertex>& listRendered = pMesh->getRawMesh()->getDynamicVertices()->_listVertex;
+    SW_REQUIRE_EQUAL( size_t( 1200 ), listRendered.size() );
     uint32 mismatchCount = 0;
-    for ( const MeshVertex& vertex : renderedList )
+    for ( const MeshVertex& vertex : listRendered )
     {
         size_t gridIndex = 0;
-        while ( gridIndex < vertices.size() && Util::isNear( vertices[gridIndex], vertex.getPosition() ) == false )
+        while ( gridIndex < listVertex.size() && Util::isNear( listVertex[gridIndex], vertex.getPosition() ) == false )
         {
             ++gridIndex;
         }
         const float32 expectedU = static_cast<float32>( gridIndex % kGridSize ) / static_cast<float32>( kGridSize - 1 );
         const float32 expectedV = static_cast<float32>( gridIndex / kGridSize ) / static_cast<float32>( kGridSize - 1 );
-        const bool    bSameUV   = MathUtil::abs( expectedU - vertex._uvs[0] ) <= Util::kTolerance && MathUtil::abs( expectedV - vertex._uvs[1] ) <= Util::kTolerance;
-        if ( gridIndex >= vertices.size() || bSameUV == false )
+        const bool    bSameUV   = MathUtil::abs( expectedU - vertex._arrUV[0] ) <= Util::kTolerance && MathUtil::abs( expectedV - vertex._arrUV[1] ) <= Util::kTolerance;
+        if ( gridIndex >= listVertex.size() || bSameUV == false )
             ++mismatchCount;
     }
     SW_EXPECT_EQUAL( 0u, mismatchCount );

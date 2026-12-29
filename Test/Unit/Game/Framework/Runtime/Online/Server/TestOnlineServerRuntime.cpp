@@ -37,8 +37,8 @@ namespace
     /** @brief 키트가 남기는 사건 줄입니다. 픽스처가 케이스 앞뒤로 비운다(케이스 순서는 섞인다). */
     vector<string>& getKitEventLog()
     {
-        static vector<string> s_lines;
-        return s_lines;
+        static vector<string> s_listLine;
+        return s_listLine;
     }
 
     void addKitEvent( const utf8* pName, const utf8* pEvent )
@@ -323,9 +323,9 @@ namespace
         {
             (void)context;
             (void)entry;
-            static constexpr const utf8* kEvents[] = { "init-0", "init-1", "init-2" };
+            static constexpr const utf8* kArrEvent[] = { "init-0", "init-1", "init-2" };
             const size_t                 count       = interfaces.getImplementationList<const ITestImplementation>().size();
-            addKitEvent( kName, kEvents[count < 2 ? count : 2] );
+            addKitEvent( kName, kArrEvent[count < 2 ? count : 2] );
             return {};
         }
         expected<void> start( OnlineServerKitContext& context, const Dependencies&, const UnorderedDependencies& ) override
@@ -345,7 +345,7 @@ namespace
         void  onReply( const CacheReply& reply )
         {
             ++_replyCount;
-            _memberCount = static_cast<int32>( reply._members.size() );
+            _memberCount = static_cast<int32>( reply._listMember.size() );
         }
     };
 
@@ -386,7 +386,7 @@ namespace
         ~OnlineServerRuntimeTest() { getKitEventLog().clear(); }
 
         /** @brief 런타임 설정입니다. 전송은 루프백, TLS 는 끈다. */
-        OnlineServerRuntimeDesc makeSettings( std::initializer_list<const utf8*> kitNames )
+        OnlineServerRuntimeDesc makeSettings( std::initializer_list<const utf8*> listKitName )
         {
             OnlineServerRuntimeDesc settings;
             settings._bTLS                                    = SW_FALSE;
@@ -414,9 +414,9 @@ namespace
             settings._config._maxHTTP2ControlRepliesPerSecond = 32;
             settings._store._driver                           = OnlineServerStoreDesc::kMemoryDriverName;
             settings._cache._driver                           = OnlineServerStoreDesc::kMemoryDriverName;
-            for ( const utf8* pName : kitNames )
+            for ( const utf8* pName : listKitName )
             {
-                settings._config._kitMap[string( pName )] = string(); // 설정을 적지 않은 키트는 빈 객체로 읽는다
+                settings._config._mapKit[string( pName )] = string(); // 설정을 적지 않은 키트는 빈 객체로 읽는다
             }
             return settings;
         }
@@ -454,10 +454,10 @@ SW_TEST_CASE_F( OnlineServerRuntimeTest, KitsStartInOrderShareInterfacesAndStopI
             SW_REQUIRE_TRUE_MSG( result.has_value(), result.has_value() ? string_view{} : result.error().message() );
         }
         SW_EXPECT_EQUAL( runtime.getListenPort(), uint16( 7451 ) );
-        vector<string> kitNames;
-        runtime.collectKitNames( kitNames );
-        SW_REQUIRE_EQUAL( kitNames.size(), size_t( 2 ) );
-        SW_EXPECT_EQUAL( kitNames[0], string( ProviderTestKit::kName ) );
+        vector<string> listKitName;
+        runtime.collectKitNames( listKitName );
+        SW_REQUIRE_EQUAL( listKitName.size(), size_t( 2 ) );
+        SW_EXPECT_EQUAL( listKitName[0], string( ProviderTestKit::kName ) );
         SW_EXPECT_TRUE( runtime.getContext()._pBus != nullptr && runtime.getContext()._pRouter != nullptr );
         health.markTick( MonotonicNanoseconds{} + Duration::fromMilliseconds( 10 ) );
         SW_EXPECT_TRUE( health.isReady( MonotonicNanoseconds{} + Duration::fromMilliseconds( 10 ) ) ); // 조립이 끝나면 online_services 검사가 Ok
@@ -465,16 +465,16 @@ SW_TEST_CASE_F( OnlineServerRuntimeTest, KitsStartInOrderShareInterfacesAndStopI
         runtime.shutdown();
         SW_EXPECT_FALSE( health.isReady( MonotonicNanoseconds{} + Duration::fromMilliseconds( 10 ) ) ); // 내리면 다시 Failing
     }
-    const vector<string>& lines = getKitEventLog();
-    SW_REQUIRE_EQUAL( lines.size(), size_t( 8 ) );
-    SW_EXPECT_EQUAL( lines[0], string( "test.provider:init" ) );
-    SW_EXPECT_EQUAL( lines[1], string( "test.consumer:init" ) );
-    SW_EXPECT_EQUAL( lines[2], string( "test.provider:start" ) );
-    SW_EXPECT_EQUAL( lines[3], string( "test.consumer:start" ) );
-    SW_EXPECT_EQUAL( lines[4], string( "test.consumer:stop" ) );
-    SW_EXPECT_EQUAL( lines[5], string( "test.provider:stop" ) );
-    SW_EXPECT_EQUAL( lines[6], string( "test.consumer:shutdown" ) ); // 저장소를 내리고 남은 완료를 돌린 뒤
-    SW_EXPECT_EQUAL( lines[7], string( "test.provider:shutdown" ) );
+    const vector<string>& listLine = getKitEventLog();
+    SW_REQUIRE_EQUAL( listLine.size(), size_t( 8 ) );
+    SW_EXPECT_EQUAL( listLine[0], string( "test.provider:init" ) );
+    SW_EXPECT_EQUAL( listLine[1], string( "test.consumer:init" ) );
+    SW_EXPECT_EQUAL( listLine[2], string( "test.provider:start" ) );
+    SW_EXPECT_EQUAL( listLine[3], string( "test.consumer:start" ) );
+    SW_EXPECT_EQUAL( listLine[4], string( "test.consumer:stop" ) );
+    SW_EXPECT_EQUAL( listLine[5], string( "test.provider:stop" ) );
+    SW_EXPECT_EQUAL( listLine[6], string( "test.consumer:shutdown" ) ); // 저장소를 내리고 남은 완료를 돌린 뒤
+    SW_EXPECT_EQUAL( listLine[7], string( "test.provider:shutdown" ) );
 }
 
 /** @brief [OnlineServerRuntimeTest] 필수 인터페이스를 내놓을 키트가 설정에 없으면 기동 오류다(빈 칸으로 돌지 않는다) */
@@ -511,24 +511,24 @@ SW_TEST_CASE_F( OnlineServerRuntimeTest, MemoryCacheLinkDelayStopsStartup )
 SW_TEST_CASE_F( OnlineServerRuntimeTest, ProviderKitNamesComeFromTheInterfaceTypeList )
 {
     TypeListTestKit               kit; // 조립에 올리지 않고 이름 목록만 본다
-    const span<const utf8* const> requiredList = kit.getRequiredKits();
-    SW_REQUIRE_EQUAL( requiredList.size(), size_t( 2 ) );
-    SW_EXPECT_EQUAL( string_view( requiredList[0] ), string_view( "test.provider" ) );
-    SW_EXPECT_EQUAL( string_view( requiredList[1] ), string_view( OnlineServerKitName::kAccount ) );
-    const span<const utf8* const> optionalList = kit.getOptionalKits();
-    SW_REQUIRE_EQUAL( optionalList.size(), size_t( 2 ) );
-    SW_EXPECT_EQUAL( string_view( optionalList[0] ), string_view( OnlineServerKitName::kSocial ) );
-    SW_EXPECT_EQUAL( string_view( optionalList[1] ), string_view( OnlineServerKitName::kLiveOps ) );
+    const span<const utf8* const> listRequired = kit.getRequiredKits();
+    SW_REQUIRE_EQUAL( listRequired.size(), size_t( 2 ) );
+    SW_EXPECT_EQUAL( string_view( listRequired[0] ), string_view( "test.provider" ) );
+    SW_EXPECT_EQUAL( string_view( listRequired[1] ), string_view( OnlineServerKitName::kAccount ) );
+    const span<const utf8* const> listOptional = kit.getOptionalKits();
+    SW_REQUIRE_EQUAL( listOptional.size(), size_t( 2 ) );
+    SW_EXPECT_EQUAL( string_view( listOptional[0] ), string_view( OnlineServerKitName::kSocial ) );
+    SW_EXPECT_EQUAL( string_view( listOptional[1] ), string_view( OnlineServerKitName::kLiveOps ) );
 
     ProviderTestKit noDependency;
     SW_EXPECT_EQUAL( noDependency.getRequiredKits().size(), size_t( 0 ) );
     SW_EXPECT_EQUAL( noDependency.getOptionalKits().size(), size_t( 0 ) );
 
     ImplementationListTestKit     receiver; // 구현 목록의 제공 키트는 선택 의존처럼 먼저 선다
-    const span<const utf8* const> implementationKits = receiver.getOptionalKits();
-    SW_REQUIRE_EQUAL( implementationKits.size(), size_t( 2 ) );
-    SW_EXPECT_EQUAL( string_view( implementationKits[0] ), string_view( "test.implA" ) );
-    SW_EXPECT_EQUAL( string_view( implementationKits[1] ), string_view( "test.implB" ) );
+    const span<const utf8* const> listImplementationKit = receiver.getOptionalKits();
+    SW_REQUIRE_EQUAL( listImplementationKit.size(), size_t( 2 ) );
+    SW_EXPECT_EQUAL( string_view( listImplementationKit[0] ), string_view( "test.implA" ) );
+    SW_EXPECT_EQUAL( string_view( listImplementationKit[1] ), string_view( "test.implB" ) );
 }
 
 /** @brief [OnlineServerRuntimeTest] 여러 키트가 내는 인터페이스는 설정에 있는 제공 키트가 건 것을 모두 받고(설정 순서와 상관없이 먼저 선다), 없는 키트 몫은 빠진다 */
@@ -549,13 +549,13 @@ SW_TEST_CASE_F( OnlineServerRuntimeTest, ImplementationListCollectsEveryListedPr
         SW_REQUIRE_TRUE_MSG( result.has_value(), result.has_value() ? string_view{} : result.error().message() );
         runtime.shutdown();
     }
-    const vector<string>& lines = getKitEventLog();
-    SW_REQUIRE_EQUAL( lines.size(), size_t( 5 ) );
-    SW_EXPECT_EQUAL( lines[0], string( "test.implA:init" ) );
-    SW_EXPECT_EQUAL( lines[1], string( "test.implB:init" ) );
-    SW_EXPECT_EQUAL( lines[2], string( "test.receiver:init-2" ) );
-    SW_EXPECT_EQUAL( lines[3], string( "test.implA:init" ) );
-    SW_EXPECT_EQUAL( lines[4], string( "test.receiver:init-1" ) );
+    const vector<string>& listLine = getKitEventLog();
+    SW_REQUIRE_EQUAL( listLine.size(), size_t( 5 ) );
+    SW_EXPECT_EQUAL( listLine[0], string( "test.implA:init" ) );
+    SW_EXPECT_EQUAL( listLine[1], string( "test.implB:init" ) );
+    SW_EXPECT_EQUAL( listLine[2], string( "test.receiver:init-2" ) );
+    SW_EXPECT_EQUAL( listLine[3], string( "test.implA:init" ) );
+    SW_EXPECT_EQUAL( listLine[4], string( "test.receiver:init-1" ) );
 }
 
 /** @brief [OnlineServerRuntimeTest] 제공 키트 목록에 없는 키트가 구현을 걸면 기동 오류다 — 받는 쪽보다 늦게 서서 몰래 빠지는 구현을 남기지 않는다 */
@@ -589,11 +589,11 @@ SW_TEST_CASE_F( OnlineServerRuntimeTest, RequiredInterfaceTheProviderDidNotExpos
         SW_EXPECT_TRUE( error1.find( "did not expose" ) != string::npos && error1.find( "test.silent" ) != string::npos );
         runtime.shutdown();
     }
-    const vector<string>& lines = getKitEventLog();
-    SW_REQUIRE_EQUAL( lines.size(), size_t( 3 ) ); // 받는 키트는 init 을 받지 않았으므로 stop 도 받지 않는다
-    SW_EXPECT_EQUAL( lines[0], string( "test.silent:init" ) );
-    SW_EXPECT_EQUAL( lines[1], string( "test.silent:stop" ) );
-    SW_EXPECT_EQUAL( lines[2], string( "test.silent:shutdown" ) );
+    const vector<string>& listLine = getKitEventLog();
+    SW_REQUIRE_EQUAL( listLine.size(), size_t( 3 ) ); // 받는 키트는 init 을 받지 않았으므로 stop 도 받지 않는다
+    SW_EXPECT_EQUAL( listLine[0], string( "test.silent:init" ) );
+    SW_EXPECT_EQUAL( listLine[1], string( "test.silent:stop" ) );
+    SW_EXPECT_EQUAL( listLine[2], string( "test.silent:shutdown" ) );
 }
 
 /** @brief [OnlineServerRuntimeTest] 순서 없는 목록은 의존이 아니어서 이름 역순으로 제공 키트보다 먼저 서도 start 에서는 그 인터페이스를 받는다 */
@@ -610,12 +610,12 @@ SW_TEST_CASE_F( OnlineServerRuntimeTest, UnorderedInterfaceIsFoundAtStartWithout
         }
         runtime.shutdown();
     }
-    const vector<string>& lines = getKitEventLog();
-    SW_REQUIRE_TRUE( lines.size() >= size_t( 4 ) );
-    SW_EXPECT_EQUAL( lines[0], string( "test.unordered:init" ) );
-    SW_EXPECT_EQUAL( lines[1], string( "test.provider:init" ) );
-    SW_EXPECT_EQUAL( lines[2], string( "test.unordered:start" ) );
-    SW_EXPECT_EQUAL( lines[3], string( "test.provider:start" ) );
+    const vector<string>& listLine = getKitEventLog();
+    SW_REQUIRE_TRUE( listLine.size() >= size_t( 4 ) );
+    SW_EXPECT_EQUAL( listLine[0], string( "test.unordered:init" ) );
+    SW_EXPECT_EQUAL( listLine[1], string( "test.provider:init" ) );
+    SW_EXPECT_EQUAL( listLine[2], string( "test.unordered:start" ) );
+    SW_EXPECT_EQUAL( listLine[3], string( "test.provider:start" ) );
 }
 
 /** @brief [OnlineServerRuntimeTest] 초기화에 실패한 키트는 스스로 되돌리므로 종료를 받지 않고, 먼저 선 키트만 역순으로 내린다 */
@@ -623,7 +623,7 @@ SW_TEST_CASE_F( OnlineServerRuntimeTest, KitInitializeFailureSkipsItsOwnShutdown
 {
     {
         OnlineServerRuntimeDesc settings                           = makeSettings( { ProviderTestKit::kName, ConsumerTestKit::kName } );
-        settings._config._kitMap[string( ConsumerTestKit::kName )] = R"({ "_failStage": "init" })";
+        settings._config._mapKit[string( ConsumerTestKit::kName )] = R"({ "_failStage": "init" })";
         OnlineServerRuntime runtime;
         const expected<void> failed1 = runtime.initialize( settings, UnixMilliseconds{ 1000 } );
         SW_REQUIRE_FALSE( failed1.has_value() );
@@ -633,11 +633,11 @@ SW_TEST_CASE_F( OnlineServerRuntimeTest, KitInitializeFailureSkipsItsOwnShutdown
         SW_EXPECT_TRUE( error1.find( "test.consumer" ) != string::npos && error1.find( "test init failure" ) != string::npos );
         runtime.shutdown();
     }
-    const vector<string>& lines = getKitEventLog();
-    SW_REQUIRE_EQUAL( lines.size(), size_t( 3 ) );
-    SW_EXPECT_EQUAL( lines[0], string( "test.provider:init" ) );
-    SW_EXPECT_EQUAL( lines[1], string( "test.provider:stop" ) );
-    SW_EXPECT_EQUAL( lines[2], string( "test.provider:shutdown" ) );
+    const vector<string>& listLine = getKitEventLog();
+    SW_REQUIRE_EQUAL( listLine.size(), size_t( 3 ) );
+    SW_EXPECT_EQUAL( listLine[0], string( "test.provider:init" ) );
+    SW_EXPECT_EQUAL( listLine[1], string( "test.provider:stop" ) );
+    SW_EXPECT_EQUAL( listLine[2], string( "test.provider:shutdown" ) );
 }
 
 /** @brief [OnlineServerRuntimeTest] 빌드에 없는 키트 이름은 기동 오류이고 반쯤 만든 것도 내린다(두 번 불러도 된다) */
@@ -660,7 +660,7 @@ SW_TEST_CASE_F( OnlineServerRuntimeTest, KitStartFailureUnwindsEveryKit )
 {
     {
         OnlineServerRuntimeDesc settings                           = makeSettings( { ProviderTestKit::kName, ConsumerTestKit::kName } );
-        settings._config._kitMap[string( ConsumerTestKit::kName )] = R"({ "_failStage": "start" })";
+        settings._config._mapKit[string( ConsumerTestKit::kName )] = R"({ "_failStage": "start" })";
         settings._listenAddress                                    = NetAddress::makeLoopback( 7452 );
         OnlineServerRuntime runtime;
         const expected<void> failed1 = runtime.initialize( settings, UnixMilliseconds{ 1000 } );
@@ -671,13 +671,13 @@ SW_TEST_CASE_F( OnlineServerRuntimeTest, KitStartFailureUnwindsEveryKit )
         SW_EXPECT_TRUE( error1.find( "test.consumer" ) != string::npos && error1.find( "test start failure" ) != string::npos );
         runtime.shutdown();
     }
-    const vector<string>& lines = getKitEventLog();
-    SW_REQUIRE_EQUAL( lines.size(), size_t( 7 ) );
-    SW_EXPECT_EQUAL( lines[2], string( "test.provider:start" ) );
-    SW_EXPECT_EQUAL( lines[3], string( "test.consumer:stop-unstarted" ) );
-    SW_EXPECT_EQUAL( lines[4], string( "test.provider:stop" ) );
-    SW_EXPECT_EQUAL( lines[5], string( "test.consumer:shutdown" ) );
-    SW_EXPECT_EQUAL( lines[6], string( "test.provider:shutdown" ) );
+    const vector<string>& listLine = getKitEventLog();
+    SW_REQUIRE_EQUAL( listLine.size(), size_t( 7 ) );
+    SW_EXPECT_EQUAL( listLine[2], string( "test.provider:start" ) );
+    SW_EXPECT_EQUAL( listLine[3], string( "test.consumer:stop-unstarted" ) );
+    SW_EXPECT_EQUAL( listLine[4], string( "test.provider:stop" ) );
+    SW_EXPECT_EQUAL( listLine[5], string( "test.consumer:shutdown" ) );
+    SW_EXPECT_EQUAL( listLine[6], string( "test.provider:shutdown" ) );
 }
 
 /** @brief [OnlineServerRuntimeTest] 지표 레지스트리가 없으면 아무것도 만들지 않고 기동 오류다(세지 않고 서는 길은 없다) */
@@ -775,9 +775,9 @@ SW_TEST_CASE_F( OnlineServerRuntimeTest, EmptyDriverStopsStartup )
 SW_TEST_CASE_F( OnlineServerRuntimeTest, ResolveStoresNeedsNamedEntries )
 {
     ServerConfig serverConfig;
-    serverConfig._storeMap["first"]._driver = "sqlite";
-    serverConfig._storeMap["local"]._driver = OnlineServerStoreDesc::kMemoryDriverName;
-    serverConfig._cacheMap["local"]._driver = OnlineServerStoreDesc::kMemoryDriverName;
+    serverConfig._mapStore["first"]._driver = "sqlite";
+    serverConfig._mapStore["local"]._driver = OnlineServerStoreDesc::kMemoryDriverName;
+    serverConfig._mapCache["local"]._driver = OnlineServerStoreDesc::kMemoryDriverName;
 
     OnlineServerConfig      onlineConfig;
     OnlineServerRuntimeDesc settings;
@@ -811,7 +811,7 @@ SW_TEST_CASE_F( OnlineServerRuntimeTest, ResolveStoresNeedsNamedEntries )
     SW_EXPECT_EQUAL( string( OnlineServerStoreDesc::kMemoryDriverName ), settings._store._driver );
     SW_EXPECT_EQUAL( string( OnlineServerStoreDesc::kMemoryDriverName ), settings._cache._driver );
 
-    serverConfig._cacheMap["local"]._linkDelay = Duration::fromMilliseconds( 40 ); // memory 캐시에는 늦출 링크가 없다 — 말없이 버리지 않고 거절한다
+    serverConfig._mapCache["local"]._linkDelay = Duration::fromMilliseconds( 40 ); // memory 캐시에는 늦출 링크가 없다 — 말없이 버리지 않고 거절한다
     const expected<void> failed4               = OnlineServerRuntime::resolveStores( serverConfig, onlineConfig, settings );
     SW_REQUIRE_FALSE( failed4.has_value() );
     StringBuilder<constant::buffer::kMax512> error4Builder;

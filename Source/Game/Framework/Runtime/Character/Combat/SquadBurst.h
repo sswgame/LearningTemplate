@@ -52,9 +52,9 @@ namespace sw
         int32              getStage() const { return _stage; }
 
         /** @brief 동기화 장치입니다 — 상위 @p topCount 명의 가장 낮은 레벨까지 낮은 캐릭터가 따라갑니다. */
-        static int32 computeSyncedLevel( const vector<int32>& levels, int32 ownLevel, int32 topCount );
+        static int32 computeSyncedLevel( const vector<int32>& listLevel, int32 ownLevel, int32 topCount );
         /** @brief 같은 기업 · 속성이 셋 이상이면 +5%, 모두 같으면 +10% 인 편성 보너스 배율입니다. */
-        static float32 computeFormationBonus( const vector<hashed_string>& tags );
+        static float32 computeFormationBonus( const vector<hashed_string>& listTag );
 
     private:
         PROPERTY( RuntimeState )

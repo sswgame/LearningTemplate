@@ -104,10 +104,10 @@ namespace sw::editor
          * @brief 이 세션을 엽니다 — 자기 폴더 · 주인 기록과 파일 세션 기록(@p sessionsRoot 아래)을 쓰고, 주인이 끝난 파일 세션의 기록에 적힌 @p root 아래 폴더를 넘겨받는다
          *        (주인을 이 세션으로 고쳐 쓴다). 넘겨받기는 그 세션의 잠금을 쥔 채 한다 — 잠금을 잡지 못한 쪽(동시에 기동한 다른 에디터)은 넘겨받지 않는다.
          *        주인 기록이 그 끝난 세션이거나 없는(열다 · 지우다 끊긴) 폴더만 넘겨받는다. 끝난 기록에 남은 옛 줄이 이미 다른 세션에 넘어간 폴더를 가리켜도 건드리지 않는다.
-         * @param outRecoveredFolders 넘겨받은 폴더(앞서 이 세션이 넘겨받은 것 포함 — 리로드 뒤에도 복구 후보를 다시 보인다). 살아 있는 다른 세션은 넣지 않는다.
+         * @param outListRecoveredFolder 넘겨받은 폴더(앞서 이 세션이 넘겨받은 것 포함 — 리로드 뒤에도 복구 후보를 다시 보인다). 살아 있는 다른 세션은 넣지 않는다.
          * @return 자기 폴더 · 주인 기록 · 파일 세션 기록을 쓰지 못했거나 끝난 세션의 기록을 지우거나 고쳐 쓰지 못하면 false 입니다.
          */
-        [[nodiscard]] bool open( const AbsolutePath& root, const AbsolutePath& sessionsRoot, vector<AbsolutePath>& outRecoveredFolders ) const;
+        [[nodiscard]] bool open( const AbsolutePath& root, const AbsolutePath& sessionsRoot, vector<AbsolutePath>& outListRecoveredFolder ) const;
         /** @brief 편집기 종료입니다 — 주인이 이 세션인 폴더(자기 것 + 넘겨받은 것)와 파일 세션 기록(@p sessionsRoot 아래)을 지운다. 다른 에디터의 폴더는 그대로다.
          *  폴더를 하나라도 못 지우면 기록을 남겨 다음 기동이 넘겨받는다.
          *  `open` 이 끝나지 않은 세션(자기 폴더의 주인 기록이 없다)은 아무것도 지우지 않는다 — 넘겨받은 폴더를 다음 기동이 다시 넘겨받는다. */
@@ -162,8 +162,8 @@ namespace sw::editor
          * @details 요청은 번호가 아니라 사본 id 로 붙잡는다 — 실행 전에 다른 줄을 지우면 번호가 당겨진다. 번호가 범위 밖이면 false 입니다.
          */
         static bool requestRestore( uint32 index );
-        /** @brief @p entries 에서 사본 id(`normalizeAssetID` 로 견준다)가 @p snapshotID 인 후보의 번호를 찾습니다. 없으면 false 입니다(그 사이 지웠거나 복원했다). */
-        [[nodiscard]] static bool tryGetRecoverableIndex( const vector<EditorAutosaveEntry>& entries, string_view snapshotID, uint32& outIndex );
+        /** @brief @p listEntry 에서 사본 id(`normalizeAssetID` 로 견준다)가 @p snapshotID 인 후보의 번호를 찾습니다. 없으면 false 입니다(그 사이 지웠거나 복원했다). */
+        [[nodiscard]] static bool tryGetRecoverableIndex( const vector<EditorAutosaveEntry>& listEntry, string_view snapshotID, uint32& outIndex );
         /**
          * @brief 사본 id 가 @p snapshotID 인 후보의 사본 폴더를 지웁니다. 없으면(그 사이 지웠거나 복원했다) 아무것도 지우지 않고 false 입니다.
          * @details 번호로 짚지 않는다. 줄을 그린 뒤 자동 저장 · 다시 훑기가 목록을 바꾸면 번호는 다른 사본을 가리킨다.

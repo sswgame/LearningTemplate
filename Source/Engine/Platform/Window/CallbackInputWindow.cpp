@@ -10,11 +10,11 @@ namespace sw
     CallbackInputWindow::CallbackInputWindow()
         : GenericWindow{}
         , _inputQueue{}
-        , _touchIDs{}
+        , _arrTouchID{}
         , _safeInsets{}
         , _contentScale{ 1.0f }
     {
-        for ( int64& touchID : _touchIDs )
+        for ( int64& touchID : _arrTouchID )
         {
             touchID = kFreeTouchSlot;
         }
@@ -25,19 +25,19 @@ namespace sw
         optional<uint16> freeSlot;
         for ( uint16 slot = 0; slot < kMaxTouchPointerCount; ++slot )
         {
-            if ( _touchIDs[slot] == platformID )
+            if ( _arrTouchID[slot] == platformID )
             {
                 if ( type == PlatformInputType::TouchUp )
-                    _touchIDs[slot] = kFreeTouchSlot;
+                    _arrTouchID[slot] = kFreeTouchSlot;
                 return slot;
             }
-            if ( freeSlot.has_value() == false && _touchIDs[slot] == kFreeTouchSlot )
+            if ( freeSlot.has_value() == false && _arrTouchID[slot] == kFreeTouchSlot )
                 freeSlot = slot;
         }
         // 받은 칸이 없는 손가락은 누름만 칸을 받는다(움직임 · 뗌은 누름을 놓친 손가락이다). 칸이 다 차면 그 손가락은 버린다.
         if ( type != PlatformInputType::TouchDown || freeSlot.has_value() == false )
             return nullopt;
-        _touchIDs[*freeSlot] = platformID;
+        _arrTouchID[*freeSlot] = platformID;
         return freeSlot;
     }
 
@@ -53,9 +53,9 @@ namespace sw
         return _bShouldClose == SW_FALSE;
     }
 
-    void CallbackInputWindow::queueTextActions( const vector<AndroidTextAction>& actions )
+    void CallbackInputWindow::queueTextActions( const vector<AndroidTextAction>& listAction )
     {
-        for ( const AndroidTextAction& action : actions )
+        for ( const AndroidTextAction& action : listAction )
         {
             switch ( action._type )
             {
@@ -93,7 +93,7 @@ namespace sw
         if ( bFocused == false )
         {
             // 입력 관리자가 포커스를 잃을 때 손가락을 모두 놓는다(장치 리셋). 칸도 비워 맞춘다 — 뗌을 놓친 손가락이 칸을 영영 쥐지 않는다(웹 식별자는 다시 쓰이지 않는다).
-            for ( int64& touchID : _touchIDs )
+            for ( int64& touchID : _arrTouchID )
             {
                 touchID = kFreeTouchSlot;
             }
@@ -103,9 +103,9 @@ namespace sw
         queueInput( event );
     }
 
-    bool CallbackInputWindow::tryGetMonitors( vector<WindowMonitor>& outMonitors ) const
+    bool CallbackInputWindow::tryGetMonitors( vector<WindowMonitor>& outListMonitor ) const
     {
-        outMonitors.clear();
+        outListMonitor.clear();
         return false;
     }
 

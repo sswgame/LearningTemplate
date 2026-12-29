@@ -19,18 +19,18 @@ namespace sw
         struct GameplayDebugTargetDevCommandsInternal
         {
             /** @brief `debug.target [이름|#id|clear]` — 인자가 없으면 지금 대상을 알린다. 저장은 핸들이다(이름은 고르는 입구일 뿐). */
-            static DevCommandResult runTarget( const vector<string>& arguments )
+            static DevCommandResult runTarget( const vector<string>& listArgument )
             {
                 const GameObjectManager* const pManager = engine::ActiveSceneUtil::findActiveObjectManager();
-                if ( arguments.empty() == false && arguments[0] == "clear" )
+                if ( listArgument.empty() == false && listArgument[0] == "clear" )
                 {
                     GameplayDebugTarget::setTarget( GameObjectHandle{} );
                 }
-                else if ( arguments.empty() == false )
+                else if ( listArgument.empty() == false )
                 {
                     if ( pManager == nullptr )
                         return DevCommandFailure::noActiveScene();
-                    const expected<GameObjectHandle> target = GameplayDebugTarget::resolveTargetArgument( *pManager, arguments[0] );
+                    const expected<GameObjectHandle> target = GameplayDebugTarget::resolveTargetArgument( *pManager, listArgument[0] );
                     if ( target.has_value() == false )
                         return DevCommandFailure::makeFormat( "debug.target: %#", target.error() );
                     GameplayDebugTarget::setTarget( *target );

@@ -41,10 +41,10 @@ namespace sw
     {
         if ( section._pWatchGroup == nullptr )
             return;
-        vector<const AutomationWatchRegistration*> watches;
-        AutomationWatchRegistry::collectSceneWatches( section._pWatchGroup, watches );
+        vector<const AutomationWatchRegistration*> listWatch;
+        AutomationWatchRegistry::collectSceneWatches( section._pWatchGroup, listWatch );
         const AutomationWatchQuery query = AutomationWatchQuery::make( engine::ActiveSceneUtil::findActiveObjectManager(), {}, {} );
-        for ( const AutomationWatchRegistration* pWatch : watches )
+        for ( const AutomationWatchRegistration* pWatch : listWatch )
         {
             AutomationWatchValue value;
             if ( AutomationWatchRegistry::read( *pWatch, query, value ) == false )
@@ -76,13 +76,13 @@ namespace sw
              * @brief `hud.print <섹션>` — 섹션 줄을 한 번 지어 줄마다 로그(`DebugHUDSubsystem.PrintLine`)와 답으로 낸다. HUD 를 켜지 않고 Output Log · 시나리오가 읽는다.
              * @details 본문은 HUD 가 부를 때와 같다(읽기만 한다). 게임 스레드에서 돈다(개발 명령은 게임 스레드에서 실행된다).
              */
-            static DevCommandResult runPrint( const SceneIterationKey& key, const vector<string>& arguments )
+            static DevCommandResult runPrint( const SceneIterationKey& key, const vector<string>& listArgument )
             {
-                const expected<const DebugHUDSectionRegistration*, DevCommandFailure> section = findSection( "hud.print", arguments[0] );
+                const expected<const DebugHUDSectionRegistration*, DevCommandFailure> section = findSection( "hud.print", listArgument[0] );
                 if ( section.has_value() == false )
                     return DevCommandFailure::make( section.error() );
                 const DebugHUDSectionRegistration* const pSection = *section;
-                const string_view                        filter   = arguments.size() > 1 ? string_view( arguments[1] ) : string_view{};
+                const string_view                        filter   = listArgument.size() > 1 ? string_view( listArgument[1] ) : string_view{};
                 DebugHUDSectionWriter                    writer{ key };
                 writer.showAllLines();
                 DebugHUDSectionLines::write( *pSection, writer );
@@ -101,29 +101,29 @@ namespace sw
             }
 
             /** @brief `hud.sort <섹션> <label|value> <asc|desc> [거르기]` — 개발 창과 같은 정렬 · 거르기 결과를 로그로 냅니다. */
-            static DevCommandResult runSort( const SceneIterationKey& key, const vector<string>& arguments )
+            static DevCommandResult runSort( const SceneIterationKey& key, const vector<string>& listArgument )
             {
-                const expected<const DebugHUDSectionRegistration*, DevCommandFailure> section = findSection( "hud.sort", arguments[0] );
+                const expected<const DebugHUDSectionRegistration*, DevCommandFailure> section = findSection( "hud.sort", listArgument[0] );
                 if ( section.has_value() == false )
                     return DevCommandFailure::make( section.error() );
                 const DebugHUDSectionRegistration* const pSection   = *section;
-                const bool                               bByLabel   = arguments[1] == "label";
-                const bool                               bAscending = arguments[2] == "asc";
-                const bool                               bBadSort   = bByLabel == false && arguments[1] != "value";
-                const bool                               bBadOrder  = bAscending == false && arguments[2] != "desc";
+                const bool                               bByLabel   = listArgument[1] == "label";
+                const bool                               bAscending = listArgument[2] == "asc";
+                const bool                               bBadSort   = bByLabel == false && listArgument[1] != "value";
+                const bool                               bBadOrder  = bAscending == false && listArgument[2] != "desc";
                 if ( bBadSort || bBadOrder )
                     return DevCommandFailure::invalidArguments();
 
-                const string_view     filter = arguments.size() > 3 ? string_view( arguments[3] ) : string_view{};
+                const string_view     filter = listArgument.size() > 3 ? string_view( listArgument[3] ) : string_view{};
                 DebugHUDSectionWriter writer{ key };
                 writer.showAllLines();
                 DebugHUDSectionLines::write( *pSection, writer );
-                const DebugHUDRowSort     sort  = bByLabel ? DebugHUDRowSort::Label : DebugHUDRowSort::Value;
-                const vector<DebugHUDRow> rows  = DebugHUDSectionLines::makeRows( writer, filter, sort, bAscending ? SortOrder::Ascending : SortOrder::Descending );
-                DevCommandReply           reply = DevCommandReply::ok();
-                for ( uint32 index = 0; index < static_cast<uint32>( rows.size() ); ++index )
+                const DebugHUDRowSort     sort    = bByLabel ? DebugHUDRowSort::Label : DebugHUDRowSort::Value;
+                const vector<DebugHUDRow> listRow = DebugHUDSectionLines::makeRows( writer, filter, sort, bAscending ? SortOrder::Ascending : SortOrder::Descending );
+                DevCommandReply           reply   = DevCommandReply::ok();
+                for ( uint32 index = 0; index < static_cast<uint32>( listRow.size() ); ++index )
                 {
-                    const DebugHUDRow& row = rows[index];
+                    const DebugHUDRow& row = listRow[index];
                     SW_LOG_INFO_ID( "DebugStats.Row", "[%#] row %# %#: %#", pSection->_pName, index, row._label, row._value );
                     reply.appendFormat( "\n  %#: %#", row._label, row._value );
                 }
@@ -131,48 +131,48 @@ namespace sw
             }
 
             /** @brief `hud.csv <섹션> <파일> [거르기]` — 섹션 줄을 CSV 로 `DebugStats/` 아래에 씁니다. */
-            static DevCommandResult runCSV( const SceneIterationKey& key, const vector<string>& arguments )
+            static DevCommandResult runCSV( const SceneIterationKey& key, const vector<string>& listArgument )
             {
-                const expected<const DebugHUDSectionRegistration*, DevCommandFailure> section = findSection( "hud.csv", arguments[0] );
+                const expected<const DebugHUDSectionRegistration*, DevCommandFailure> section = findSection( "hud.csv", listArgument[0] );
                 if ( section.has_value() == false )
                     return DevCommandFailure::make( section.error() );
                 const DebugHUDSectionRegistration* const pSection = *section;
-                const string_view                        filter   = arguments.size() > 2 ? string_view( arguments[2] ) : string_view{};
+                const string_view                        filter   = listArgument.size() > 2 ? string_view( listArgument[2] ) : string_view{};
                 DebugHUDSectionWriter                    writer{ key };
                 writer.showAllLines();
                 DebugHUDSectionLines::write( *pSection, writer );
                 const CSVTable         table = DebugHUDSectionLines::makeTable( pSection->_pName, writer, filter );
-                const expected<string> path  = DebugHUDSectionLines::writeCSVFile( pSection->_pName, table, arguments[1] );
+                const expected<string> path  = DebugHUDSectionLines::writeCSVFile( pSection->_pName, table, listArgument[1] );
                 if ( path.has_value() == false )
                     return DevCommandFailure::make( path.error() );
-                return DevCommandReply::okFormat( "%# rows -> %#", table._rows.size(), *path );
+                return DevCommandReply::okFormat( "%# rows -> %#", table._listRow.size(), *path );
             }
 
             /** @brief `hud.budget <섹션> <줄> <상한>` · `hud.budget clear` · `hud.budget reset`(데이터 예산). */
-            static DevCommandResult runBudget( const vector<string>& arguments )
+            static DevCommandResult runBudget( const vector<string>& listArgument )
             {
                 DebugHUDRegistrySubsystem* const pRegistry = engine::findSubsystem<DebugHUDRegistrySubsystem>();
                 if ( pRegistry == nullptr )
                     return DevCommandFailure::make( "hud.budget: no debug HUD registry" );
-                if ( arguments.size() == 1 && arguments[0] == "clear" )
+                if ( listArgument.size() == 1 && listArgument[0] == "clear" )
                 {
                     pRegistry->clearBudgets();
                     return DevCommandReply::ok( "hud.budget: cleared" );
                 }
-                if ( arguments.size() == 1 && arguments[0] == "reset" )
+                if ( listArgument.size() == 1 && listArgument[0] == "reset" )
                 {
                     if ( DebugHUDSectionLines::applyDataBudgets( *pRegistry ) == false )
                         return DevCommandFailure::make( "hud.budget: the data budgets could not be read (see the log)" );
                     return DevCommandReply::ok( "hud.budget: reset to the data budgets" );
                 }
                 float32 maxValue{ 0.0f };
-                if ( arguments.size() != 3 || StringUtil::parseFloat( arguments[2], maxValue ) == false )
+                if ( listArgument.size() != 3 || StringUtil::parseFloat( listArgument[2], maxValue ) == false )
                     return DevCommandFailure::invalidArguments();
-                const expected<const DebugHUDSectionRegistration*, DevCommandFailure> section = findSection( "hud.budget", arguments[0] );
+                const expected<const DebugHUDSectionRegistration*, DevCommandFailure> section = findSection( "hud.budget", listArgument[0] );
                 if ( section.has_value() == false )
                     return DevCommandFailure::make( section.error() );
-                pRegistry->setBudget( ( *section )->_pName, arguments[1], maxValue );
-                return DevCommandReply::okFormat( "hud.budget: %# %# <= %#", arguments[0], arguments[1], maxValue );
+                pRegistry->setBudget( ( *section )->_pName, listArgument[1], maxValue );
+                return DevCommandReply::okFormat( "hud.budget: %# %# <= %#", listArgument[0], listArgument[1], maxValue );
             }
         };
     } // namespace
@@ -186,7 +186,7 @@ namespace sw
 
     void DebugHUDSectionLines::applyBudgets( DebugHUDRegistrySubsystem& registry, const DebugHUDBudgetPolicy& policy )
     {
-        for ( const DebugHUDBudgetEntry& entry : policy._budgets )
+        for ( const DebugHUDBudgetEntry& entry : policy._listBudget )
         {
             registry.setBudget( entry._section, entry._label, entry._maxValue );
         }
@@ -202,7 +202,7 @@ namespace sw
         }
         registry.clearBudgets();
         applyBudgets( registry, *policy );
-        SW_LOG_INFO_ID( "DebugStats.BudgetsApplied", "debug stats budgets applied: count=%#", policy->_budgets.size() );
+        SW_LOG_INFO_ID( "DebugStats.BudgetsApplied", "debug stats budgets applied: count=%#", policy->_listBudget.size() );
         return true;
     }
 
@@ -219,19 +219,19 @@ namespace sw
 
     vector<DebugHUDRow> DebugHUDSectionLines::makeRows( const DebugHUDSectionWriter& writer, string_view filter, DebugHUDRowSort sort, SortOrder order )
     {
-        vector<DebugHUDRow> rows;
+        vector<DebugHUDRow> listRow;
         for ( uint32 index = 0; index < writer.getLineCount(); ++index )
         {
             const DebugHUDLine& line = writer.getLineAt( index );
             if ( matchesFilter( line._label, filter ) == false )
                 continue;
             const uint8 bWarning = line._style == DebugHUDLineStyle::Warning ? SW_TRUE : SW_FALSE;
-            rows.push_back( { line._label, line._value, line._object, index, bWarning } );
+            listRow.push_back( { line._label, line._value, line._object, index, bWarning } );
         }
         if ( sort == DebugHUDRowSort::None )
-            return rows;
+            return listRow;
         const bool bAscending = order == SortOrder::Ascending;
-        VectorUtil::sort( rows, [sort, bAscending]( const DebugHUDRow& lhs, const DebugHUDRow& rhs )
+        VectorUtil::sort( listRow, [sort, bAscending]( const DebugHUDRow& lhs, const DebugHUDRow& rhs )
         {
             if ( sort == DebugHUDRowSort::Label )
             {
@@ -248,7 +248,7 @@ namespace sw
                 return bAscending ? *lhsNumber < *rhsNumber : *lhsNumber > *rhsNumber;
             return lhs._sourceIndex < rhs._sourceIndex;
         } );
-        return rows;
+        return listRow;
     }
 
     GameObjectHandle DebugHUDSectionLines::findLineObject( const DebugHUDSectionWriter& writer, string_view label )
@@ -274,20 +274,20 @@ namespace sw
         const AbsolutePath path = folder.join( fileName );
         if ( table.writeFile( path ) == false )
             return unexpected( Error{ ErrorType::ExternalFailure, "could not write the CSV file", string( path.str() ) } );
-        SW_LOG_INFO_ID( "DebugStats.CSVWritten", "debug stats: [%#] rows=%# %#", sectionName, table._rows.size(), path.str() );
+        SW_LOG_INFO_ID( "DebugStats.CSVWritten", "debug stats: [%#] rows=%# %#", sectionName, table._listRow.size(), path.str() );
         return string( path.str() );
     }
 
     CSVTable DebugHUDSectionLines::makeTable( string_view sectionName, const DebugHUDSectionWriter& writer, string_view filter )
     {
         CSVTable table{};
-        table._headers = { "Section", "Line", "Value", "Warning" };
+        table._listHeader = { "Section", "Line", "Value", "Warning" };
         for ( uint32 index = 0; index < writer.getLineCount(); ++index )
         {
             const DebugHUDLine& line = writer.getLineAt( index );
             if ( matchesFilter( line._label, filter ) == false )
                 continue;
-            table._rows.push_back( { string( sectionName ), line._label, line._value, line._style == DebugHUDLineStyle::Warning ? "1" : "0" } );
+            table._listRow.push_back( { string( sectionName ), line._label, line._value, line._style == DebugHUDLineStyle::Warning ? "1" : "0" } );
         }
         return table;
     }

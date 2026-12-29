@@ -10,8 +10,8 @@
  *     prioritizer.beginAccumulate();
  *     for ( each relevant netObject ) prioritizer.accumulate( id, policy.computePriority( ... ), deltaTime );
  *     prioritizer.removeUntouched();                       // 더는 관련 없는 복제 객체를 잊는다
- *     prioritizer.collectOrder( orders );               // 큰 것부터
- *     for ( id in orders ) if ( fits ) { write( id ); prioritizer.markSentUnconfirmed( id, tick ); }   // 확인이 오면 resolveSend
+ *     prioritizer.collectOrder( listOrder );               // 큰 것부터
+ *     for ( id in listOrder ) if ( fits ) { write( id ); prioritizer.markSentUnconfirmed( id, tick ); }   // 확인이 오면 resolveSend
  * @endcode
  */
 #pragma once
@@ -34,7 +34,7 @@ namespace sw
         /** @brief 마지막 `beginAccumulate` 이후 쌓이지 않은 복제 객체를 지웁니다. */
         void removeUntouched();
         /** @brief 쌓인 값이 큰 순서(같으면 ID 오름차순)로 복제 객체 ID 를 채웁니다. */
-        void collectOrder( vector<uint32>& outNetObjects );
+        void collectOrder( vector<uint32>& outListNetObject );
         /** @brief 받는 쪽이 이미 현재 상태를 가지고 있음을 알립니다. 쌓인 값과 확인 대기 값을 모두 0으로 되돌리며, 없는 복제 객체는 무시합니다. */
         void markSent( uint32 netObjectID );
         /**
@@ -51,7 +51,7 @@ namespace sw
 
         /** @brief 쌓인 우선도를 반환합니다. 없는 복제 객체는 0입니다. */
         float32 getAccumulated( uint32 netObjectID ) const;
-        int32   getCount() const { return static_cast<int32>( _entries.size() ); }
+        int32   getCount() const { return static_cast<int32>( _listEntry.size() ); }
 
     private:
         struct Entry
@@ -70,7 +70,7 @@ namespace sw
         const Entry* findEntry( uint32 netObjectID ) const;
 
     private:
-        vector<Entry> _entries;         ///< ID 오름차순.
-        vector<Entry> _rankScratchList; ///< `collectOrder` 의 정렬용 스크래치 버퍼(틱마다 다시 쓴다).
+        vector<Entry> _listEntry;       ///< ID 오름차순.
+        vector<Entry> _listRankScratch; ///< `collectOrder` 의 정렬용 스크래치 버퍼(틱마다 다시 쓴다).
     };
 } // namespace sw

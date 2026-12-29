@@ -122,7 +122,7 @@ namespace sw
          */
         uint64 getContentSerial() const { return _contentSerial; }
         /** @brief 하위 레벨 수입니다(빼는 중 포함). */
-        uint32 getSubLevelCount() const { return static_cast<uint32>( _subLevels.size() ); }
+        uint32 getSubLevelCount() const { return static_cast<uint32>( _listSubLevel.size() ); }
         /** @brief 다 지어 드러난 하위 레벨 수입니다. */
         uint32 getLoadedSubLevelCount() const;
         /** @brief 이름 @p name 의 하위 레벨 단계입니다. 없으면 false 입니다. */
@@ -132,7 +132,7 @@ namespace sw
         [[nodiscard]] optional<Duration> findSubLevelLoadDuration( string_view name ) const;
 #endif
         /** @brief 하위 레벨 이름을 더한 순서로 채웁니다(비우고 채운다). */
-        void collectSubLevelNames( vector<string>& outNames ) const;
+        void collectSubLevelNames( vector<string>& outListName ) const;
         /** @brief 오브젝트(또는 그 조상)가 하위 레벨의 앵커 · 멤버면 true 입니다 — 세이브의 씬 섹션 · 씬 문서 쓰기가 빼는 오브젝트입니다. */
         bool isSubLevelObject( uint64 objectID ) const { return findAnchorObjectID( objectID ).has_value(); }
         /** @brief 오브젝트(또는 그 조상)가 이름 @p name 의 하위 레벨의 앵커 · 멤버면 true 입니다. 그 하위 레벨이 없거나 아직 서지 않았으면 false 입니다. */
@@ -147,12 +147,12 @@ namespace sw
         /** @brief 이름 @p name 의 하위 레벨 앵커의 파일 id 입니다 — 넓은 값이라 씬 파일의 작은 id 와 겹치지 않고, 프로세스가 달라도 같다. */
         [[nodiscard]] static uint64 computeAnchorFileID( string_view name );
         /**
-         * @brief 씬 문서 @p doc 의 씬 오브젝트를 앵커 @p anchorFileID 아래의 멤버로 옮깁니다(파일 id · 글 상태 범위 · 쿠킹 상태 범위 · 앵커 · 이름). 문서를 다시 쓰지 않고 @p outNodes 를 채운다.
+         * @brief 씬 문서 @p doc 의 씬 오브젝트를 앵커 @p anchorFileID 아래의 멤버로 옮깁니다(파일 id · 글 상태 범위 · 쿠킹 상태 범위 · 앵커 · 이름). 문서를 다시 쓰지 않고 @p outListNode 를 채운다.
          * @details 파일 안 씬 인스턴스를 펼치는 규칙(`SceneDocument::expandSceneInstances`)과 같다 — 앵커 없는 멤버는 이 앵커에, 안쪽 인스턴스의 멤버는 안쪽 앵커에 붙는다.
          */
-        static void makeMemberNodes( const SceneDocument& doc, string_view name, uint64 anchorFileID, vector<SceneDocument::GameObjectNode>& outNodes );
+        static void makeMemberNodes( const SceneDocument& doc, string_view name, uint64 anchorFileID, vector<SceneDocument::GameObjectNode>& outListNode );
         /** @brief 노드 목록을 그 자리에서 멤버로 옮깁니다(`makeMemberNodes` · 셀 내용이 같은 규칙). */
-        static void rebaseMembers( vector<SceneDocument::GameObjectNode>& inoutNodes, string_view name, uint64 anchorFileID );
+        static void rebaseMembers( vector<SceneDocument::GameObjectNode>& inoutListNode, string_view name, uint64 anchorFileID );
 
         /** @brief 세이브에 싣는 하위 레벨 하나입니다. */
         struct SW_API SavedSubLevel
@@ -160,7 +160,7 @@ namespace sw
             string                                _name;
             string                                _scenePath; ///< 바이트에는 GUID 참조로 놓인다. 읽을 때 콘텐츠에 없는 씬이면 비운다(`readSaveState` 가 그 하위 레벨만 뺀다)
             Placement                             _placement{};
-            vector<SceneDocument::GameObjectNode> _nodes;             ///< 지을 씬 오브젝트 — 다 지었으면 떠 둔 상태(앵커 포함, `Snapshot`), 아니면 멤버 내용(앵커는 세울 때 만든다)
+            vector<SceneDocument::GameObjectNode> _listNode;          ///< 지을 씬 오브젝트 — 다 지었으면 떠 둔 상태(앵커 포함, `Snapshot`), 아니면 멤버 내용(앵커는 세울 때 만든다)
             bool                                  _bRead{ false };    ///< 지을 씬 오브젝트가 있다 — 읽는 중에 저장했으면 false 이고 복원이 문서를 다시 읽는다
             bool                                  _bHeld{ false };    ///< 내려가 상태만 들고 있다 — 복원이 짓지 않고 떠 둔 목록에 넣는다
             Duration                              _awayTime{};        ///< 찍을 때 상태를 뜬 채 내려가 있던 세계 시간
@@ -173,7 +173,7 @@ namespace sw
         /** @brief 세이브의 하위 레벨 몫입니다. 바이트 하나를 다 차지한다(읽기 끝에 남은 바이트가 없어야 한다). */
         struct SW_API SaveState
         {
-            vector<SavedSubLevel> _subLevels;
+            vector<SavedSubLevel> _listSubLevel;
 
             SW_DECLARE_STATE_IO();
         };
@@ -199,14 +199,14 @@ namespace sw
         /** @brief 워커와 나누는 읽기 결과입니다. 워커가 노드를 채운 뒤 단계를 올리고, 게임 스레드는 단계를 본 뒤에만 가져간다. */
         struct DocumentContent
         {
-            vector<SceneDocument::GameObjectNode> _nodes; ///< 상시 멤버
-            vector<SceneDocument::StreamingCell>  _cells;
+            vector<SceneDocument::GameObjectNode> _listNode; ///< 상시 멤버
+            vector<SceneDocument::StreamingCell>  _listCell;
             SceneSettings                         _settings;
             string                                _contentPath;
         };
         using DocumentRead = AsyncLoadResult<DocumentContent>;
 
-        /** @brief 하위 레벨 하나입니다. `Scene::CellBuild` 가 `_nodes` 를 가리키므로 따로 든다(`unique_ptr`). */
+        /** @brief 하위 레벨 하나입니다. `Scene::CellBuild` 가 `_listNode` 를 가리키므로 따로 든다(`unique_ptr`). */
         struct SubLevel
         {
             string                                _name;
@@ -214,20 +214,20 @@ namespace sw
             Placement                             _placement{};
             uint64                                _anchorFileID{ 0 };
             uint64                                _anchorObjectID{ 0 };
-            vector<SceneDocument::GameObjectNode> _nodes;     ///< 지을 씬 오브젝트(짓는 동안 바꾸지 않는다)
-            shared_ptr<DocumentRead>              _pRead;     ///< 읽는 중인 결과(`Loading` 일 때만)
-            shared_ptr<Scene::CellBuild>          _pBuild;    ///< 짓는 중인 진행(`Building` 일 때만)
-            vector<uint64>                        _objectIDs; ///< 앵커와 지은 멤버(씬 오브젝트마다 하나, 부품 제외). 내릴 때 자식까지 지운다
+            vector<SceneDocument::GameObjectNode> _listNode;     ///< 지을 씬 오브젝트(짓는 동안 바꾸지 않는다)
+            shared_ptr<DocumentRead>              _pRead;        ///< 읽는 중인 결과(`Loading` 일 때만)
+            shared_ptr<Scene::CellBuild>          _pBuild;       ///< 짓는 중인 진행(`Building` 일 때만)
+            vector<uint64>                        _listObjectID; ///< 앵커와 지은 멤버(씬 오브젝트마다 하나, 부품 제외). 내릴 때 자식까지 지운다
             SubLevelState                         _state{ SubLevelState::Queued };
             SubLevelBuildStart                    _start{ SubLevelBuildStart::WhenRead }; ///< `OnRelease` 인 동안 짓지 않는다
             optional<Duration>                    _heldSince;                             ///< 떠 둔 상태로 짓는 중이면 그 상태를 뜬 세계 시간 — 다 지으면 따라잡고 비운다
             float32                               _timeScale{ 1.0f };                     ///< 내려가 있는 동안의 배속
             bool                                  _bHold{ false };                        ///< 빼는 중이며 상태를 떠 둔다(`stashSubLevel`)
-            vector<SceneDocument::StreamingCell>  _cells;                                 ///< 셀을 나눈 씬의 셀(색인)
+            vector<SceneDocument::StreamingCell>  _listCell;                              ///< 셀을 나눈 씬의 셀(색인)
             SceneSettings                         _cellSettings;
             string                                _contentPath;
             SceneStreamingSubsystem::SaveState    _cellState;           ///< 격자를 더하면 얹을 상태
-            bool                                  _bKeepNodes{ false }; ///< `_nodes` 가 떠 둔 상태다 — 읽은 문서에서는 셀만 쓴다
+            bool                                  _bKeepNodes{ false }; ///< `_listNode` 가 떠 둔 상태다 — 읽은 문서에서는 셀만 쓴다
 #if defined( SW_DO_CHECKS )
             MonotonicNanoseconds _loadStart{};  ///< `requestDocument` 를 부른 시각
             optional<Duration>   _loadDuration; ///< `_loadStart` 부터 다 지은 때까지
@@ -240,14 +240,14 @@ namespace sw
             string                                _name;
             string                                _scenePath;
             Placement                             _placement{};
-            vector<SceneDocument::GameObjectNode> _nodes;
+            vector<SceneDocument::GameObjectNode> _listNode;
             Duration                              _heldSince{};
             float32                               _timeScale{ 1.0f };
             SceneStreamingSubsystem::SaveState    _cells;
             bool                                  _bHasCells{ false };
         };
 
-        /** @brief 빼는 하위 레벨의 상태를 `_heldSubLevels` 에 남깁니다(내리기 전에 부른다). */
+        /** @brief 빼는 하위 레벨의 상태를 `_listHeldSubLevel` 에 남깁니다(내리기 전에 부른다). */
         void stashState( SubLevel& subLevel );
         /**
          * @brief 같은 이름의 떠 둔 상태를 목록에서 꺼냅니다. 씬 · 자리가 같으면 @p subLevel 이 그 상태로 짓고(`Queued`, 읽던 문서는 버린다) true 입니다.
@@ -258,7 +258,7 @@ namespace sw
         SubLevel*       findSubLevel( string_view name );
         const SubLevel* findSubLevel( string_view name ) const;
         /** @brief 이름 · 씬 · 자리 · 지을 씬 오브젝트로 하위 레벨을 목록 끝에 더합니다(`Queued`). */
-        SubLevel& addSubLevel( string_view name, string_view scenePath, const Placement& placement, vector<SceneDocument::GameObjectNode> nodes );
+        SubLevel& addSubLevel( string_view name, string_view scenePath, const Placement& placement, vector<SceneDocument::GameObjectNode> listNode );
         /** @brief 씬 문서 읽기를 워커에 겁니다(`Loading`). 워커가 없으면(도구 · 테스트) 이 자리에서 읽습니다 — 거두는 것은 그래도 갱신이다. */
         void requestDocument( SubLevel& subLevel );
         /** @brief 읽기가 끝났으면 거둡니다(`Loading` → `Queued` · `Failed`). 끝나지 않았으면 그대로입니다. */
@@ -289,9 +289,9 @@ namespace sw
         Scene*                       _pScene;        ///< 하위 레벨을 받은 씬(빌림). 첫 더하기 · 복원이 정하고 `endScene` 이 놓는다
         GameObjectManager*           _pManager;      ///< 이 서비스의 매니저(빌림)
         TaskGroupHandle              _readTaskGroup; ///< 이 서비스가 낸 문서 읽기 전부(결정적 실행 · 소멸이 기다린다)
-        vector<unique_ptr<SubLevel>> _subLevels;
-        vector<HeldSubLevel>         _heldSubLevels;   ///< 내려가 상태만 남은 것(이름마다 하나)
-        GameObjectGroupTable<uint64> _objectSubLevels; ///< 앵커 · 멤버 오브젝트 id → 앵커 오브젝트 id(`isSubLevelObject`)
-        uint64                       _contentSerial;   ///< `getContentSerial`
+        vector<unique_ptr<SubLevel>> _listSubLevel;
+        vector<HeldSubLevel>         _listHeldSubLevel; ///< 내려가 상태만 남은 것(이름마다 하나)
+        GameObjectGroupTable<uint64> _objectSubLevels;  ///< 앵커 · 멤버 오브젝트 id → 앵커 오브젝트 id(`isSubLevelObject`)
+        uint64                       _contentSerial;    ///< `getContentSerial`
     };
 } // namespace sw

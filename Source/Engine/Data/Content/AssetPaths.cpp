@@ -42,8 +42,8 @@ namespace sw
         struct AssetPathTable
         {
             AbsolutePath          _contentRootFolderPath{}; ///< Content/ 최상위 루트(유일한 기준점)
-            vector<string>        _searchPriorities{};      ///< 검색 우선순위 토큰 목록
-            vector<AbsolutePath>  _assetFolders{};          ///< findLooseFile 의 검색 루트 목록
+            vector<string>        _listSearchPriority{};    ///< 검색 우선순위 토큰 목록
+            vector<AbsolutePath>  _listAssetFolder{};       ///< findLooseFile 의 검색 루트 목록
             optional<BuildTarget> _excludingHostTarget{};   ///< 읽지 않는 에셋 묶음이 있는 호스트 대상(`isExcludedForTarget` 로 판정한다). 빼는 묶음이 없으면 비어 판정을 건너뛴다
             AbsolutePath          _cookedOverlayFolder{};   ///< 쿠킹 세션이 콘텐츠 루트 위에 덮는 쿠킹 폴더(`openCookSession`). 비면 덮지 않는다
         };
@@ -99,7 +99,7 @@ namespace sw
         // --- 푼 경로 캐시 ---
         mutex                                                 _cacheMutex{};
         uint64 _layoutGeneration                              SW_GUARDED_BY( _cacheMutex ){ 0 }; ///< 검색 목록 · 루트 · 마운트가 바뀔 때마다 오른다(`clearPathCache`)
-        unordered_map<string, ResolvedEntry> _resolvedPathMap SW_GUARDED_BY( _cacheMutex ){};
+        unordered_map<string, ResolvedEntry> _mapResolvedPath SW_GUARDED_BY( _cacheMutex ){};
         uint32 _missingEntryCount                             SW_GUARDED_BY( _cacheMutex ){ 0 }; ///< 캐시의 "없음" 칸 수(`kMaxMissingEntries` 까지만 쌓는다)
 
         // --- 경로 표 ---
@@ -107,18 +107,18 @@ namespace sw
          * @brief 지금 경로 표와 지난 표들입니다. 지난 표는 놓지 않는다 — 읽는 쪽이 잡은 표의 참조(`getRootFolderPath` 의 `const string&` 따위)가 이 객체가 사는 동안 유효해야 한다.
          * @details 표는 기동 · 설정 로드 · 호스트 타깃 때만 새로 생겨 몇 개뿐이다.
          */
-        AssetPathTable                                      _initialTable{};
-        atomic<const AssetPathTable*>                       _pCurrentTable{ &_initialTable };
-        mutex                                               _publishMutex{};
-        vector<unique_ptr<AssetPathTable>> _publishedTables SW_GUARDED_BY( _publishMutex ){};
-        bool                                                _bInitialized{ SW_FALSE }; ///< `initialize()` 가 성공했는지(소유자가 직렬 구간에서만 쓴다)
+        AssetPathTable                                         _initialTable{};
+        atomic<const AssetPathTable*>                          _pCurrentTable{ &_initialTable };
+        mutex                                                  _publishMutex{};
+        vector<unique_ptr<AssetPathTable>> _listPublishedTable SW_GUARDED_BY( _publishMutex ){};
+        bool                                                   _bInitialized{ SW_FALSE }; ///< `initialize()` 가 성공했는지(소유자가 직렬 구간에서만 쓴다)
 
         // --- 붙인 디스크 도메인 ---
-        mutex                                  _diskDomainMutex{};
-        vector<MountedDiskDomain> _diskDomains SW_GUARDED_BY( _diskDomainMutex ){};
-        atomic<uint64>                         _diskDomainGeneration{ 0 }; ///< 붙이고 뗄 때마다 오른다(`getDiskDomainGeneration`)
-        atomic<uint32>                         _diskDomainCount{ 0 };      ///< `_diskDomains` 의 크기. 0 이면 id 정규화 · 잠금 없이 "없음" 이다
-        DiskDomainUnmountedEvent               _onDiskDomainUnmounted{};   ///< 떼기 알림(`unmountDiskDomain` 이 잠금 밖에서 부른다)
+        mutex                                     _diskDomainMutex{};
+        vector<MountedDiskDomain> _listDiskDomain SW_GUARDED_BY( _diskDomainMutex ){};
+        atomic<uint64>                            _diskDomainGeneration{ 0 }; ///< 붙이고 뗄 때마다 오른다(`getDiskDomainGeneration`)
+        atomic<uint32>                            _diskDomainCount{ 0 };      ///< `_listDiskDomain` 의 크기. 0 이면 id 정규화 · 잠금 없이 "없음" 이다
+        DiskDomainUnmountedEvent                  _onDiskDomainUnmounted{};   ///< 떼기 알림(`unmountDiskDomain` 이 잠금 밖에서 부른다)
 
         // --- 콘텐츠 소스 ---
         DiskContentFileSource                  _diskFileSource{}; ///< 데스크톱의 기본 소스
@@ -128,9 +128,9 @@ namespace sw
         atomic<int32> _cookSessionDepth{ 0 }; ///< 열린 `CookSession` 수(`openCookSession`)
 
         // --- 읽기 문맥 ---
-        atomic<uint64>                                      _readContextRevision{ 0 }; ///< 같은 id 가 다른 결과로 읽히게 바뀐 횟수(`markReadContextChanged`)
-        mutex                                               _readContextMutex{};
-        unordered_map<string, uint64> _changedKeyToRevision SW_GUARDED_BY( _readContextMutex ){}; ///< 문맥 키 → 마지막으로 바뀐 번호
+        atomic<uint64>                                         _readContextRevision{ 0 }; ///< 같은 id 가 다른 결과로 읽히게 바뀐 횟수(`markReadContextChanged`)
+        mutex                                                  _readContextMutex{};
+        unordered_map<string, uint64> _mapChangedKeyToRevision SW_GUARDED_BY( _readContextMutex ){}; ///< 문맥 키 → 마지막으로 바뀐 번호
 
         // --- 쓰기 정책 ---
         FileWritePolicy::RuleSubscription         _createRuleSubscription{};   ///< 콘텐츠 트리의 새 이름은 소문자(`initialize` 가 건다, 이 객체와 함께 걷힌다)
@@ -173,24 +173,24 @@ namespace sw
             };
 
 #define SW_CONTENT_TYPE_ROW( type, folder, prefix ) TypeRow{ ContentRootType::type, folder, prefix },
-            static constexpr TypeRow kTypeRows[] = { SW_CONTENT_TYPE_TABLE( SW_CONTENT_TYPE_ROW ) };
+            static constexpr TypeRow kArrTypeRow[] = { SW_CONTENT_TYPE_TABLE( SW_CONTENT_TYPE_ROW ) };
 #undef SW_CONTENT_TYPE_ROW
 
 #define SW_CONTENT_DOMAIN_ROW( name, folder ) DomainRow{ name, folder },
-            static constexpr DomainRow kDomainRows[] = { SW_CONTENT_DOMAIN_TABLE( SW_CONTENT_DOMAIN_ROW ) };
+            static constexpr DomainRow kArrDomainRow[] = { SW_CONTENT_DOMAIN_TABLE( SW_CONTENT_DOMAIN_ROW ) };
 #undef SW_CONTENT_DOMAIN_ROW
 
 #define SW_ASSET_DOMAIN_ROLE_ROW( role, name ) RoleRow{ AssetDomainRole::role, name },
-            static constexpr RoleRow kRoleRows[] = { SW_ASSET_DOMAIN_ROLE_TABLE( SW_ASSET_DOMAIN_ROLE_ROW ) };
+            static constexpr RoleRow kArrRoleRow[] = { SW_ASSET_DOMAIN_ROLE_TABLE( SW_ASSET_DOMAIN_ROLE_ROW ) };
 #undef SW_ASSET_DOMAIN_ROLE_ROW
 
             static constexpr const TypeRow& getTypeRow( ContentRootType type )
-            { return kTypeRows[static_cast<size_t>( type )]; }
+            { return kArrTypeRow[static_cast<size_t>( type )]; }
 
             static constexpr bool isOrderedByType()
-            { return SW_COUNT_OF( kTypeRows ) == kEnumCount<ContentRootType> && EnumTableUtil::isEnumKeyedTableOrdered( kTypeRows, &TypeRow::_type ); }
+            { return SW_COUNT_OF( kArrTypeRow ) == kEnumCount<ContentRootType> && EnumTableUtil::isEnumKeyedTableOrdered( kArrTypeRow, &TypeRow::_type ); }
             static constexpr bool isOrderedByRole()
-            { return SW_COUNT_OF( kRoleRows ) == kEnumCount<AssetDomainRole> && EnumTableUtil::isEnumKeyedTableOrdered( kRoleRows, &RoleRow::_role ); }
+            { return SW_COUNT_OF( kArrRoleRow ) == kEnumCount<AssetDomainRole> && EnumTableUtil::isEnumKeyedTableOrdered( kArrRoleRow, &RoleRow::_role ); }
 
             /** @brief @p rest 의 첫 마디를 떼어 돌려줍니다. 마지막 마디였으면 @p rest 는 빈 글이 됩니다. */
             static string_view popComponent( string_view& rest )
@@ -217,7 +217,7 @@ namespace sw
 
             static const DomainRow* findDomainRow( string_view name )
             {
-                for ( const DomainRow& row : kDomainRows )
+                for ( const DomainRow& row : kArrDomainRow )
                 {
                     if ( isMark( name, row._name ) )
                         return &row;
@@ -288,14 +288,14 @@ namespace sw
                 }
                 else
                 {
-                    const DomainRow* const pRow = VectorUtil::findIf( kDomainRows, [&rest]( const DomainRow& row )
+                    const DomainRow* const pRow = VectorUtil::findIf( kArrDomainRow, [&rest]( const DomainRow& row )
                     { return tryStripFolder( rest, row._folder ); } );
                     if ( pRow == nullptr )
                         return {};
                     domain = pRow->_name;
                 }
                 const string_view    typeFolder = popComponent( rest );
-                const TypeRow* const pType      = VectorUtil::findIf( kTypeRows, [typeFolder]( const TypeRow& row )
+                const TypeRow* const pType      = VectorUtil::findIf( kArrTypeRow, [typeFolder]( const TypeRow& row )
                 { return PathRules::isSameFoldedDiskText( typeFolder, row._folder ); } );
                 if ( pType == nullptr )
                     return {};
@@ -309,16 +309,16 @@ namespace sw
             /** @brief 콘텐츠 뿌리 @p contentRoot 의 디스크에 있는 DLC 이름입니다(이름 차례 — `FileUtil::collectFolders` 의 차례). */
             static vector<string> collectDLCNames( const AbsolutePath& contentRoot )
             {
-                vector<string> names;
+                vector<string> listName;
                 if ( contentRoot.empty() )
-                    return names;
-                vector<AbsolutePath> folders;
-                (void)FileUtil::collectFolders( contentRoot.join( SW_CONTENT_DLC_FOLDER ), folders, ScanDepth::TopOnly ); // DLC 폴더가 없으면 DLC 가 없는 게임이다
-                for ( const AbsolutePath& folder : folders )
+                    return listName;
+                vector<AbsolutePath> listFolder;
+                (void)FileUtil::collectFolders( contentRoot.join( SW_CONTENT_DLC_FOLDER ), listFolder, ScanDepth::TopOnly ); // DLC 폴더가 없으면 DLC 가 없는 게임이다
+                for ( const AbsolutePath& folder : listFolder )
                 {
-                    names.emplace_back( PathUtil::getFileNamePart( folder.str() ) );
+                    listName.emplace_back( PathUtil::getFileNamePart( folder.str() ) );
                 }
-                return names;
+                return listName;
             }
 
             using State = AssetPaths::State;
@@ -345,15 +345,15 @@ namespace sw
                 // 같은 내용의 표가 이미 있으면 그것으로 되돌린다 — 같은 설정을 다시 넣을 때 표가 쌓이지 않게. 지난 표를 놓지 않는 대신 늘어나는 것은
                 // 서로 다른 내용뿐이다. 놓는 훅은 두지 않는다 — 읽는 쪽이 쥔 참조를 끊는 길이 된다.
                 const AssetPathTable* pNext = isSameTable( state._initialTable, *next ) ? &state._initialTable : nullptr;
-                for ( size_t index = 0; pNext == nullptr && index < state._publishedTables.size(); ++index )
+                for ( size_t index = 0; pNext == nullptr && index < state._listPublishedTable.size(); ++index )
                 {
-                    if ( isSameTable( *state._publishedTables[index], *next ) )
-                        pNext = state._publishedTables[index].get();
+                    if ( isSameTable( *state._listPublishedTable[index], *next ) )
+                        pNext = state._listPublishedTable[index].get();
                 }
                 if ( pNext == nullptr )
                 {
                     pNext = next.get();
-                    state._publishedTables.push_back( std::move( next ) );
+                    state._listPublishedTable.push_back( std::move( next ) );
                 }
                 state._pCurrentTable.store( pNext, std::memory_order_release );
                 return *pNext;
@@ -363,7 +363,7 @@ namespace sw
             static bool isSameTable( const AssetPathTable& left, const AssetPathTable& right )
             {
                 return left._contentRootFolderPath == right._contentRootFolderPath &&
-                       left._searchPriorities == right._searchPriorities && left._assetFolders == right._assetFolders &&
+                       left._listSearchPriority == right._listSearchPriority && left._listAssetFolder == right._listAssetFolder &&
                        left._excludingHostTarget == right._excludingHostTarget && left._cookedOverlayFolder == right._cookedOverlayFolder;
             }
 
@@ -393,23 +393,23 @@ namespace sw
                 return FileUtil::isFolder( domainDir ) ? domainDir : AbsolutePath{};
             }
 
-            /** @brief @p root 와 우선순위 @p priorities 로 검색 루트 목록을 짓습니다(디스크를 본다 — 잠금 밖에서 부른다). 도메인을 이름으로 풀고 `dlc` · `dev/dlc` 는 디스크의 DLC 전부로 펼친다. */
-            static vector<AbsolutePath> makeAssetFolders( const AbsolutePath& root, const vector<string>& priorities )
+            /** @brief @p root 와 우선순위 @p listPriority 로 검색 루트 목록을 짓습니다(디스크를 본다 — 잠금 밖에서 부른다). 도메인을 이름으로 풀고 `dlc` · `dev/dlc` 는 디스크의 DLC 전부로 펼친다. */
+            static vector<AbsolutePath> makeAssetFolders( const AbsolutePath& root, const vector<string>& listPriority )
             {
                 using Layout = AssetPathsInternal;
-                vector<AbsolutePath> folders;
+                vector<AbsolutePath> listFolder;
                 if ( root.empty() )
-                    return folders;
-                const vector<string> dlcs = Layout::collectDLCNames( root );
-                folders.reserve( priorities.size() + dlcs.size() );
+                    return listFolder;
+                const vector<string> listDLC = Layout::collectDLCNames( root );
+                listFolder.reserve( listPriority.size() + listDLC.size() );
                 // 순서는 우선순위 그대로 두고 같은 폴더는 한 번만 넣는다.
-                const auto addDomain = [&root, &folders]( string_view domain )
+                const auto addDomain = [&root, &listFolder]( string_view domain )
                 {
                     const AbsolutePath domainDir = findDomainFolderUnder( root, domain );
                     if ( domainDir.empty() == false )
-                        VectorUtil::addUnique( folders, domainDir );
+                        VectorUtil::addUnique( listFolder, domainDir );
                 };
-                for ( const string& tokenRaw : priorities )
+                for ( const string& tokenRaw : listPriority )
                 {
                     const string token = PathUtil::normalizePath( tokenRaw ).str();
                     if ( Layout::isMark( Layout::stripDevelopmentPrefix( token ), SW_CONTENT_DLC_DOMAIN ) == false )
@@ -417,12 +417,12 @@ namespace sw
                         addDomain( token );
                         continue;
                     }
-                    for ( const string& name : dlcs )
+                    for ( const string& name : listDLC )
                     {
                         addDomain( PathUtil::joinPath( token, name ) );
                     }
                 }
-                return folders;
+                return listFolder;
             }
 
             /** @brief 칸이 믿을 만한지 가르는 에포크입니다. 음성 칸(@p path 가 빔)은 만든 횟수, 양성 칸은 지운 횟수입니다. */
@@ -454,8 +454,8 @@ namespace sw
                 const uint64      creationEpoch = FileUtil::getCreationEpoch();
                 const uint64      removalEpoch  = FileUtil::getRemovalEpoch();
                 ScopedLock<mutex> lock( state._cacheMutex );
-                const auto        it = state._resolvedPathMap.find( cacheKey );
-                if ( it == state._resolvedPathMap.end() )
+                const auto        it = state._mapResolvedPath.find( cacheKey );
+                if ( it == state._mapResolvedPath.end() )
                     return false;
                 if ( it->second._epoch != selectEpoch( it->second._path, creationEpoch, removalEpoch ) )
                     return false; // 기억한 뒤 파일이 만들어지거나 지워졌다 — 다시 훑는다
@@ -472,12 +472,12 @@ namespace sw
                 if ( generation._layoutGeneration != state._layoutGeneration )
                     return;
                 const bool bMissing = path.empty();
-                auto       it       = state._resolvedPathMap.find( cacheKey );
-                if ( it == state._resolvedPathMap.end() )
+                auto       it       = state._mapResolvedPath.find( cacheKey );
+                if ( it == state._mapResolvedPath.end() )
                 {
                     if ( bMissing && state._missingEntryCount >= kMaxMissingEntries )
                         return;
-                    it = state._resolvedPathMap.try_emplace( std::move( cacheKey ) ).first;
+                    it = state._mapResolvedPath.try_emplace( std::move( cacheKey ) ).first;
                     stats.addItemCount( 1 );
                 }
                 else if ( it->second._path.empty() )
@@ -514,7 +514,7 @@ namespace sw
                 const string_view domain = lowerRel.substr( 0, firstSlash );
                 const string      key    = firstSlash == string_view::npos ? string{} : string( lowerRel.substr( firstSlash + 1 ) );
                 ScopedLock<mutex> lock{ state._diskDomainMutex };
-                for ( const MountedDiskDomain& mounted : state._diskDomains )
+                for ( const MountedDiskDomain& mounted : state._listDiskDomain )
                 {
                     if ( mounted._domain == domain )
                         return DomainLocation{ mounted._folder, key };
@@ -526,7 +526,7 @@ namespace sw
             [[nodiscard]] static bool tryGetDiskDomainID( State& state, const DiskPath& absolutePath, string& outID )
             {
                 ScopedLock<mutex> lock{ state._diskDomainMutex };
-                for ( const MountedDiskDomain& mounted : state._diskDomains )
+                for ( const MountedDiskDomain& mounted : state._listDiskDomain )
                 {
                     string relative;
                     if ( PathUtil::tryMakePathUnderRoot( mounted._folder.str(), absolutePath.str(), relative ) == false ) // 대소문자는 OS 규칙
@@ -602,13 +602,13 @@ namespace sw
 
             /**
              * @brief 검색 루트 목록을 돌며 findUnderRoot 를 부릅니다.
-             * @param roots findLooseFile 검색 루트들
+             * @param listRoot findLooseFile 검색 루트들
              * @param relFile 상대 파일 키
              * @return 처음 찾은 절대 경로입니다. 없으면 빈 경로입니다.
              */
-            static AbsolutePath findAmongRoots( const vector<AbsolutePath>& roots, string_view relFile )
+            static AbsolutePath findAmongRoots( const vector<AbsolutePath>& listRoot, string_view relFile )
             {
-                for ( const AbsolutePath& root : roots )
+                for ( const AbsolutePath& root : listRoot )
                 {
                     AbsolutePath hit = findUnderRoot( root, relFile );
                     if ( hit.empty() == false )
@@ -656,7 +656,7 @@ namespace sw
 #endif
                     return found;
                 }
-                for ( const AbsolutePath& root : table._assetFolders )
+                for ( const AbsolutePath& root : table._listAssetFolder )
                 {
                     found = bCookedOverlay ? findInCookedOverlay( table, root, lowerFile ) : AbsolutePath{};
                     if ( found.empty() )
@@ -666,7 +666,7 @@ namespace sw
                 }
 #if defined( SW_PLATFORM_POSIX )
                 if ( lowerFile != assetID )
-                    found = rejectUppercaseContentFile( assetID, findAmongRoots( table._assetFolders, assetID ) );
+                    found = rejectUppercaseContentFile( assetID, findAmongRoots( table._listAssetFolder, assetID ) );
 #endif
                 return found;
             }
@@ -689,7 +689,7 @@ namespace sw
         };
         static_assert( AssetPathsInternal::isOrderedByType(), "SW_CONTENT_TYPE_TABLE needs one row per ContentRootType in enum order (ContentFolders.json _typeFolders)" );
         static_assert( AssetPathsInternal::isOrderedByRole(), "SW_ASSET_DOMAIN_ROLE_TABLE needs one row per AssetDomainRole in enum order (ContentFolders.json _domainRoles)" );
-        static_assert( AssetPathsInternal::kRoleRows[static_cast<size_t>( AssetDomainRole::ImportSource )]._name == AssetPathsInternal::getTypeRow( ContentRootType::Source )._prefix,
+        static_assert( AssetPathsInternal::kArrRoleRow[static_cast<size_t>( AssetDomainRole::ImportSource )]._name == AssetPathsInternal::getTypeRow( ContentRootType::Source )._prefix,
                        "the ImportSource role must name the source type of ContentFolders.json _typeFolders" );
         // Core 는 엔진 표를 읽기 전에 이 폴더로 빌드에 적힌 소스 트리 루트를 확인하고 콘텐츠 뿌리를 정한다(`ProcessRoots::findSourceTreeRoot` · `ProcessRoots::_content`).
         static_assert( string_view{ SW_CONTENT_FOLDER } == string_view{ constant::path::kContentFolder }, "Core's kContentFolder must match _contentFolder of ContentFolders.json" );
@@ -765,17 +765,17 @@ namespace sw
     bool AssetPaths::isReadContextChanged( const string& key, uint64 sinceRevision ) const
     {
         ScopedLock<mutex> lock{ _pState->_readContextMutex };
-        const auto        it = _pState->_changedKeyToRevision.find( key );
-        return it != _pState->_changedKeyToRevision.end() && it->second > sinceRevision;
+        const auto        it = _pState->_mapChangedKeyToRevision.find( key );
+        return it != _pState->_mapChangedKeyToRevision.end() && it->second > sinceRevision;
     }
 
-    void AssetPaths::markReadContextChanged( const vector<string>& keys )
+    void AssetPaths::markReadContextChanged( const vector<string>& listKey )
     {
         ScopedLock<mutex> lock{ _pState->_readContextMutex };
         const uint64      revision = _pState->_readContextRevision.fetch_add( 1, std::memory_order_acq_rel ) + 1;
-        for ( const string& key : keys )
+        for ( const string& key : listKey )
         {
-            _pState->_changedKeyToRevision[key] = revision;
+            _pState->_mapChangedKeyToRevision[key] = revision;
         }
     }
 
@@ -784,9 +784,9 @@ namespace sw
         return CharUtil::isIdentifierChar( ch ) || CharUtil::isAnyOf( ch, "./-" );
     }
 
-    bool AssetPaths::startsWithDomain( string_view path, const vector<string>& domains )
+    bool AssetPaths::startsWithDomain( string_view path, const vector<string>& listDomain )
     {
-        return ContainerUtil::containsIf( domains, [path]( const string& domain )
+        return ContainerUtil::containsIf( listDomain, [path]( const string& domain )
         { return isUnderDomain( path, domain ); } );
     }
 
@@ -803,8 +803,8 @@ namespace sw
 
     string_view AssetPaths::getDomainName( AssetDomainRole role )
     {
-        SW_ASSERT( static_cast<size_t>( role ) < SW_COUNT_OF( AssetPathsInternal::kRoleRows ) );
-        return AssetPathsInternal::kRoleRows[static_cast<size_t>( role )]._name;
+        SW_ASSERT( static_cast<size_t>( role ) < SW_COUNT_OF( AssetPathsInternal::kArrRoleRow ) );
+        return AssetPathsInternal::kArrRoleRow[static_cast<size_t>( role )]._name;
     }
 
     bool AssetPaths::isScratchAssetID( string_view assetID )
@@ -856,21 +856,21 @@ namespace sw
         const string_view            scratchRest = findUnderDomain( assetID, getDomainName( AssetDomainRole::Scratch ) );
         string_view                  rest        = scratchRest.empty() ? assetID : scratchRest;
         const string_view            head        = Layout::popComponent( rest );
-        const Layout::TypeRow* const pType       = VectorUtil::findIf( Layout::kTypeRows, [head]( const Layout::TypeRow& row )
+        const Layout::TypeRow* const pType       = VectorUtil::findIf( Layout::kArrTypeRow, [head]( const Layout::TypeRow& row )
         { return Layout::isMark( head, row._prefix ); } );
         return pType == nullptr ? ContentRootType::Authored : pType->_type;
     }
 
     vector<string> AssetPaths::collectReferenceDomains()
     {
-        vector<string> domains;
-        for ( const AssetPathsInternal::DomainRow& row : AssetPathsInternal::kDomainRows )
+        vector<string> listDomain;
+        for ( const AssetPathsInternal::DomainRow& row : AssetPathsInternal::kArrDomainRow )
         {
-            domains.emplace_back( row._name );
+            listDomain.emplace_back( row._name );
         }
-        domains.emplace_back( SW_CONTENT_DLC_DOMAIN );
-        domains.emplace_back( AssetPathsInternal::getTypeRow( ContentRootType::Development )._prefix );
-        return domains;
+        listDomain.emplace_back( SW_CONTENT_DLC_DOMAIN );
+        listDomain.emplace_back( AssetPathsInternal::getTypeRow( ContentRootType::Development )._prefix );
+        return listDomain;
     }
 
     bool AssetPaths::isSearchDomain( string_view domain )
@@ -942,7 +942,7 @@ namespace sw
         return PathUtil::isPathUnderRoot( ProcessRoots::get()._content.str(), diskPath, RootInclusion::IncludeRoot ); // 밖(산출물 · 빌드 · 임시 폴더)의 읽기 전용은 잠금이 아니다
     }
 
-    bool AssetPaths::initialize( const vector<string>& basePriorities )
+    bool AssetPaths::initialize( const vector<string>& listBasePriority )
     {
         // 콘텐츠 트리에 새로 생기는 이름은 소문자 — 쓰기 경로 하나가 막는다(입구마다 접는 것을 잊어도 대문자 파일이 생기지 않는다). 다시 불려도 한 번만 건다.
         if ( _pState->_createRuleSubscription.isActive() == false )
@@ -963,25 +963,25 @@ namespace sw
         // 패키지에는 `Content` 가 없다(팩만) - 그때 느슨한 콘텐츠 루트는 비어 있다.
         const AbsolutePath contentRootFolderPath = FileUtil::isFolder( ProcessRoots::get()._content ) ? ProcessRoots::get()._content : AbsolutePath{};
 
-        vector<string> searchPriorities = AssetPathsInternal::getTable( *_pState )._searchPriorities;
-        if ( searchPriorities.empty() )
+        vector<string> listSearchPriority = AssetPathsInternal::getTable( *_pState )._listSearchPriority;
+        if ( listSearchPriority.empty() )
         {
             // 설정을 읽기 전이라 소유자가 베이크한 설정 사본의 검색 순서를 넘긴다. 실행 중 값은 `AssetManager::mountContent` 가 다시 넣는다.
-            if ( basePriorities.empty() )
+            if ( listBasePriority.empty() )
             {
                 SW_LOG_ERROR_ID( "AssetPaths.SearchPriorityMissing", "AssetPaths::initialize got no asset search priority - no asset can be found" );
                 return false; // 플래그를 켜지 않고 false 를 반환한다.
             }
-            searchPriorities = basePriorities;
+            listSearchPriority = listBasePriority;
         }
 
         // 루트 · 우선순위 · 검색 루트를 한 표로 한 번에 갈아 끼운다(읽는 쪽이 새 루트와 옛 검색 루트를 섞어 보지 않는다). 기동 때는 게임 프리셋 전이라 활성 팩이 없다.
-        vector<AbsolutePath> assetFolders = AssetPathsInternal::makeAssetFolders( contentRootFolderPath, searchPriorities );
+        vector<AbsolutePath> listAssetFolder = AssetPathsInternal::makeAssetFolders( contentRootFolderPath, listSearchPriority );
         (void)AssetPathsInternal::publishTable( *_pState, [&]( AssetPathTable& table )
         {
             table._contentRootFolderPath = contentRootFolderPath;
-            table._searchPriorities      = std::move( searchPriorities );
-            table._assetFolders          = std::move( assetFolders );
+            table._listSearchPriority    = std::move( listSearchPriority );
+            table._listAssetFolder       = std::move( listAssetFolder );
         } );
         clearPathCache();
 
@@ -1033,9 +1033,9 @@ namespace sw
         return found.empty() ? nullopt : optional<DiskPath>{ std::move( found ) };
     }
 
-    void AssetPaths::collectLooseFolders( string_view folderID, vector<DiskPath>& outFolders ) const
+    void AssetPaths::collectLooseFolders( string_view folderID, vector<DiskPath>& outListFolder ) const
     {
-        outFolders.clear();
+        outListFolder.clear();
         const bool bUnderRoot = folderID.empty() == false && PathUtil::isAbsolutePath( folderID ) == false && PathUtil::hasParentComponent( folderID ) == false;
         if ( bUnderRoot == false || AssetPathsInternal::hasForbiddenIDChar( folderID ) )
             return;
@@ -1046,18 +1046,18 @@ namespace sw
             // 도메인이 정해진 id 는 폴더가 하나다 — 대소문자 처리까지 하는 `findLooseFile` 로 푼다.
             const optional<DiskPath> found = findLooseFile( folderID );
             if ( found.has_value() && FileUtil::isFolder( *found ) )
-                outFolders.push_back( *found );
+                outListFolder.push_back( *found );
             return;
         }
         const string rawFolder = PathUtil::normalizeSeparators( folderID );
-        for ( const AbsolutePath& root : AssetPathsInternal::getTable( state )._assetFolders )
+        for ( const AbsolutePath& root : AssetPathsInternal::getTable( state )._listAssetFolder )
         {
             // 콘텐츠 트리는 소문자 규칙이다. 원래 표기는 대소문자를 가리는 파일시스템에서 소문자로 못 찾았을 때만 본다.
             AbsolutePath found = AssetPathsInternal::findUnderRoot( root, lowerFolder );
             if ( found.empty() && rawFolder != lowerFolder )
                 found = AssetPathsInternal::findUnderRoot( root, rawFolder );
             if ( found.empty() == false && FileUtil::isFolder( found ) )
-                outFolders.push_back( std::move( found ) );
+                outListFolder.push_back( std::move( found ) );
         }
     }
 
@@ -1172,7 +1172,7 @@ namespace sw
         bool         bConflict{ false };
         {
             ScopedLock<mutex> lock{ state._diskDomainMutex };
-            for ( const MountedDiskDomain& mounted : state._diskDomains )
+            for ( const MountedDiskDomain& mounted : state._listDiskDomain )
             {
                 if ( mounted._domain != domain )
                     continue;
@@ -1184,8 +1184,8 @@ namespace sw
             }
             if ( bConflict == false )
             {
-                state._diskDomains.push_back( MountedDiskDomain{ domain, folder } );
-                state._diskDomainCount.store( static_cast<uint32>( state._diskDomains.size() ), std::memory_order_release );
+                state._listDiskDomain.push_back( MountedDiskDomain{ domain, folder } );
+                state._diskDomainCount.store( static_cast<uint32>( state._listDiskDomain.size() ), std::memory_order_release );
                 state._diskDomainGeneration.fetch_add( 1, std::memory_order_release );
             }
         }
@@ -1205,12 +1205,12 @@ namespace sw
         bool         bFound{ false };
         {
             ScopedLock<mutex> lock{ state._diskDomainMutex };
-            for ( auto it = state._diskDomains.begin(); it != state._diskDomains.end(); ++it )
+            for ( auto it = state._listDiskDomain.begin(); it != state._listDiskDomain.end(); ++it )
             {
                 if ( it->_domain == domain )
                 {
-                    state._diskDomains.erase( it );
-                    state._diskDomainCount.store( static_cast<uint32>( state._diskDomains.size() ), std::memory_order_release );
+                    state._listDiskDomain.erase( it );
+                    state._diskDomainCount.store( static_cast<uint32>( state._listDiskDomain.size() ), std::memory_order_release );
                     state._diskDomainGeneration.fetch_add( 1, std::memory_order_release );
                     bFound = true;
                     break;
@@ -1266,13 +1266,13 @@ namespace sw
         return _pState->_diskDomainGeneration.load( std::memory_order_acquire );
     }
 
-    void AssetPaths::collectMountedDiskDomains( vector<string>& outDomains ) const
+    void AssetPaths::collectMountedDiskDomains( vector<string>& outListDomain ) const
     {
-        outDomains.clear();
+        outListDomain.clear();
         ScopedLock<mutex> lock{ _pState->_diskDomainMutex };
-        for ( const MountedDiskDomain& mounted : _pState->_diskDomains )
+        for ( const MountedDiskDomain& mounted : _pState->_listDiskDomain )
         {
-            outDomains.push_back( mounted._domain );
+            outListDomain.push_back( mounted._domain );
         }
     }
 
@@ -1293,9 +1293,9 @@ namespace sw
         return isScratchAssetID( assetID ) ? ProcessRoots::get()._run : getRootFolderPath();
     }
 
-    bool AssetPaths::setSearchPriority( const vector<string>& priorities )
+    bool AssetPaths::setSearchPriority( const vector<string>& listPriority )
     {
-        if ( priorities.empty() )
+        if ( listPriority.empty() )
             return false;
 
         // 첫 `initialize()` 는 소유자의 기동(직렬)에서 표를 짓는다 — 성공 표시가 서기 전의 호출은 단언 대상이 아니다.
@@ -1303,12 +1303,12 @@ namespace sw
             AssetPathsInternal::assertSerialPhase( "setSearchPriority" );
 
         // 검색 루트는 디스크를 보고 짓는다 — 잠금 밖에서 지은 뒤 우선순위와 함께 한 표로 갈아 끼운다.
-        vector<AbsolutePath> assetFolders = AssetPathsInternal::makeAssetFolders( AssetPathsInternal::getTable( *_pState )._contentRootFolderPath, priorities );
+        vector<AbsolutePath> listAssetFolder = AssetPathsInternal::makeAssetFolders( AssetPathsInternal::getTable( *_pState )._contentRootFolderPath, listPriority );
         (void)AssetPathsInternal::publishTable( *_pState, [&]( AssetPathTable& table )
         {
-            table._searchPriorities = priorities;
+            table._listSearchPriority = listPriority;
             if ( table._contentRootFolderPath.empty() == false )
-                table._assetFolders = std::move( assetFolders );
+                table._listAssetFolder = std::move( listAssetFolder );
         } );
         clearPathCache();
         return true;
@@ -1316,7 +1316,7 @@ namespace sw
 
     const vector<string>& AssetPaths::getSearchPriority() const
     {
-        return AssetPathsInternal::getTable( *_pState )._searchPriorities;
+        return AssetPathsInternal::getTable( *_pState )._listSearchPriority;
     }
 
     void AssetPaths::clearPathCache()
@@ -1327,9 +1327,9 @@ namespace sw
         // `clear()` 는 버킷 · 밀집 배열을 남긴다 — 검색 목록이 바뀐 뒤의 캐시가 자란 만큼 남지 않게 저장소까지 놓는다. 끝의 반납은 이 객체의 소멸이 한다.
         // 세대를 올려, 이 순간 이전의 검색 목록으로 풀던 호출이 결과를 새 캐시에 넣지 못하게 한다(`storeResolved`).
         ++state._layoutGeneration;
-        stats.addItemCount( -static_cast<int64>( state._resolvedPathMap.size() ) );
+        stats.addItemCount( -static_cast<int64>( state._mapResolvedPath.size() ) );
         stats.recordClear();
-        state._resolvedPathMap   = unordered_map<string, ResolvedEntry>{};
+        state._mapResolvedPath   = unordered_map<string, ResolvedEntry>{};
         state._missingEntryCount = 0;
     }
 
@@ -1366,64 +1366,64 @@ namespace sw
         return false;
     }
 
-    vector<string> AssetPaths::collectContentDomains( const AbsolutePath& contentRoot, const vector<ContentRootType>& types )
+    vector<string> AssetPaths::collectContentDomains( const AbsolutePath& contentRoot, const vector<ContentRootType>& listType )
     {
         using Layout = AssetPathsInternal;
-        vector<string> layers;
-        for ( const Layout::DomainRow& row : Layout::kDomainRows )
+        vector<string> listLayer;
+        for ( const Layout::DomainRow& row : Layout::kArrDomainRow )
         {
-            layers.emplace_back( row._name );
+            listLayer.emplace_back( row._name );
         }
         for ( const string& name : Layout::collectDLCNames( contentRoot ) )
         {
-            layers.push_back( PathUtil::joinPath( SW_CONTENT_DLC_DOMAIN, name ) );
+            listLayer.push_back( PathUtil::joinPath( SW_CONTENT_DLC_DOMAIN, name ) );
         }
-        vector<string> domains;
-        for ( const string& layer : layers )
+        vector<string> listDomain;
+        for ( const string& layer : listLayer )
         {
-            for ( const ContentRootType type : types )
+            for ( const ContentRootType type : listType )
             {
                 const string_view prefix = Layout::getTypeRow( type )._prefix;
                 string            domain = prefix.empty() ? layer : PathUtil::joinPath( prefix, layer );
                 if ( FileUtil::isFolder( joinContentPath( contentRoot, domain ) ) ) // 개발 전용 · 원본 폴더는 배포 체크아웃에 없을 수 있다
-                    domains.push_back( std::move( domain ) );
+                    listDomain.push_back( std::move( domain ) );
             }
         }
-        return domains;
+        return listDomain;
     }
 
     vector<string> AssetPaths::collectProjectDomains( const AbsolutePath& contentRoot )
     {
-        vector<string> domains = collectContentDomains( contentRoot, { ContentRootType::Authored, ContentRootType::Development } );
-        VectorUtil::removeIf( domains, []( const string& domain )
+        vector<string> listDomain = collectContentDomains( contentRoot, { ContentRootType::Authored, ContentRootType::Development } );
+        VectorUtil::removeIf( listDomain, []( const string& domain )
         {
             const bool bProject = domain == constant::path::kGamePack || isUnderDomain( domain, SW_CONTENT_DLC_DOMAIN ) || findRootType( domain ) == ContentRootType::Development;
             return bProject == false;
         } );
-        return domains;
+        return listDomain;
     }
 
-    bool AssetPaths::collectContentFiles( const AbsolutePath& contentRoot, string_view extension, vector<AbsolutePath>& outFiles )
+    bool AssetPaths::collectContentFiles( const AbsolutePath& contentRoot, string_view extension, vector<AbsolutePath>& outListFile )
     {
         if ( FileUtil::isFolder( contentRoot ) == false )
             return false;
         for ( const string& domain : collectContentDomains( contentRoot, { ContentRootType::Authored, ContentRootType::Development } ) )
         {
-            vector<AbsolutePath> domainFiles;
-            if ( FileUtil::collectFiles( joinContentPath( contentRoot, domain ), extension, domainFiles, ScanDepth::Recursive ) == false )
+            vector<AbsolutePath> listDomainFile;
+            if ( FileUtil::collectFiles( joinContentPath( contentRoot, domain ), extension, listDomainFile, ScanDepth::Recursive ) == false )
                 return false;
-            outFiles.insert( outFiles.end(), domainFiles.begin(), domainFiles.end() );
+            outListFile.insert( outListFile.end(), listDomainFile.begin(), listDomainFile.end() );
         }
         return true;
     }
 
-    bool AssetPaths::collectContentAssetIDs( const AbsolutePath& contentRoot, string_view extension, vector<string>& outAssetIDs )
+    bool AssetPaths::collectContentAssetIDs( const AbsolutePath& contentRoot, string_view extension, vector<string>& outListAssetID )
     {
-        vector<AbsolutePath> files;
-        if ( FileUtil::isFolder( contentRoot ) && collectContentFiles( contentRoot, extension, files ) == false )
+        vector<AbsolutePath> listFile;
+        if ( FileUtil::isFolder( contentRoot ) && collectContentFiles( contentRoot, extension, listFile ) == false )
             return false;
         bool bAllUnderRoot = true;
-        for ( const AbsolutePath& filePath : files )
+        for ( const AbsolutePath& filePath : listFile )
         {
             string assetID = toContentAssetID( contentRoot, filePath.str() );
             if ( assetID.empty() )
@@ -1432,7 +1432,7 @@ namespace sw
                 bAllUnderRoot = false;
                 continue;
             }
-            outAssetIDs.push_back( std::move( assetID ) );
+            outListAssetID.push_back( std::move( assetID ) );
         }
         return bAllUnderRoot;
     }

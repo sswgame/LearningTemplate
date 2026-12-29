@@ -1,7 +1,7 @@
 {
     "_render": {
         "_rainOcclusionResolution": 0,
-        "_renderPipelines": [ "engine/pipelines/forward/forward_mobile_pipeline.xml", "engine/pipelines/forward/forward_mobile_prepass_pipeline.xml" ],
+        "_listRenderPipeline": [ "engine/pipelines/forward/forward_mobile_pipeline.xml", "engine/pipelines/forward/forward_mobile_prepass_pipeline.xml" ],
         "_defaultRenderPipeline": "engine/pipelines/forward/forward_mobile_pipeline.xml",
         "_materialQualityLevel": "Medium",
         "_skyClouds": {

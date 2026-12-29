@@ -63,11 +63,11 @@ namespace sw
                 }
                 const GameObject* pTarget = GameplayDebugTarget::findTargetObject( *pManager );
                 writer.addLine( "target", pTarget != nullptr ? pTarget->getName().view() : string_view( "all objects" ) );
-                vector<PhysicsContactLogEntry> entries;
-                pManager->getSubsystem<ScenePhysicsSubsystem>().collectContactLog( entries );
+                vector<PhysicsContactLogEntry> listEntry;
+                pManager->getSubsystem<ScenePhysicsSubsystem>().collectContactLog( listEntry );
                 writer.setRemainingLineLimit( GameplayDebugTarget::kMaxLines );
                 bool bAnyContact = false;
-                for ( auto it = entries.rbegin(); it != entries.rend(); ++it )
+                for ( auto it = listEntry.rbegin(); it != listEntry.rend(); ++it )
                 {
                     const bool bInvolvesTarget = pTarget == nullptr || it->_objectA == pTarget->getObjectID() || it->_objectB == pTarget->getObjectID();
                     if ( bInvolvesTarget == false )
@@ -122,15 +122,15 @@ namespace sw
                 writer.addLineFormat( "carried", "(%#, %#, %#) yaw rate %#", state._carriedVelocity._x, state._carriedVelocity._y, state._carriedVelocity._z, state._groundYawRate );
                 writer.addLineFormat( "capsule", "r %# half %# step %#", controller.getRadius(), controller.getHalfHeight(), controller.getStepHeight() );
                 const CharacterMoveHistorySubsystem&              history = game::getSubsystem<CharacterMoveHistorySubsystem>();
-                vector<CharacterMoveHistorySubsystem::MoveRecord> records;
-                history.collect( controller, records );
-                if ( records.empty() )
+                vector<CharacterMoveHistorySubsystem::MoveRecord> listRecord;
+                history.collect( controller, listRecord );
+                if ( listRecord.empty() )
                 {
                     writer.addLine( "history", history.isEnabled() ? "recording (no step yet)" : "off (movement.history on)" );
                     return;
                 }
                 int32 age = 0;
-                for ( auto it = records.rbegin(); it != records.rend(); ++it, --age )
+                for ( auto it = listRecord.rbegin(); it != listRecord.rend(); ++it, --age )
                 {
                     LineText value;
                     value.append( "in " );

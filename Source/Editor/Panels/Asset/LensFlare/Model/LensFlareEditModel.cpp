@@ -14,7 +14,7 @@ namespace sw::editor
         struct LensFlareEditModelInternal
         {
             // 원소 · 칸 이름은 런타임 정의(`LensFlareAsset` · `LensFlareElement`)의 PROPERTY 이름이다.
-            static constexpr const utf8* kElementContainer = SW_PROPERTY_NAME_TEXT( LensFlareAsset, _elements );
+            static constexpr const utf8* kElementContainer = SW_PROPERTY_NAME_TEXT( LensFlareAsset, _listElement );
             static constexpr const utf8* kShapeAttribute   = SW_PROPERTY_NAME_TEXT( LensFlareElement, _shape );
             static constexpr const utf8* kAxisAttribute    = SW_PROPERTY_NAME_TEXT( LensFlareElement, _axisPosition );
             static constexpr const utf8* kTextureAttribute = SW_PROPERTY_NAME_TEXT( LensFlareElement, _texture );
@@ -27,53 +27,53 @@ namespace sw::editor
 
     LensFlareEditModel::LensFlareEditModel( CommandStack& stack )
         : CatalogRuntimeEditModel<LensFlareAsset>{ stack, {}, CatalogFieldNaming::Member }
-        , _flareElements{}
-        , _soloFlares{}
+        , _listFlareElement{}
+        , _listSoloFlare{}
     {
     }
 
     void LensFlareEditModel::rebuildRows()
     {
-        _flareElements.clear();
-        _soloFlares.clear();
+        _listFlareElement.clear();
+        _listSoloFlare.clear();
         if ( isRuntimeLoaded() == false )
         {
             _runtime = LensFlareAsset{};
             return;
         }
-        collectItems( getDocument().getParsed().getRootIndex(), LensFlareEditModelInternal::kElementContainer, _flareElements );
-        if ( matchRuntimeCount( _flareElements.size(), _runtime._elements.size() ) == false )
+        collectItems( getDocument().getParsed().getRootIndex(), LensFlareEditModelInternal::kElementContainer, _listFlareElement );
+        if ( matchRuntimeCount( _listFlareElement.size(), _runtime._listElement.size() ) == false )
         {
-            _flareElements.clear();
+            _listFlareElement.clear();
             return;
         }
-        _soloFlares.reserve( _runtime._elements.size() );
-        for ( const LensFlareElement& element : _runtime._elements )
+        _listSoloFlare.reserve( _runtime._listElement.size() );
+        for ( const LensFlareElement& element : _runtime._listElement )
         {
             shared_ptr<LensFlareAsset> pSolo = make_shared<LensFlareAsset>( _runtime );
-            pSolo->_elements.clear();
-            pSolo->_elements.push_back( element );
-            _soloFlares.push_back( std::move( pSolo ) );
+            pSolo->_listElement.clear();
+            pSolo->_listElement.push_back( element );
+            _listSoloFlare.push_back( std::move( pSolo ) );
         }
     }
 
     string LensFlareEditModel::getShapeText( uint32 index ) const
     {
-        if ( index >= _flareElements.size() )
+        if ( index >= _listFlareElement.size() )
             return {};
-        return string( getDocument().getParsed().getElement( _flareElements[index] ).getAttributeValue( LensFlareEditModelInternal::kShapeAttribute ) );
+        return string( getDocument().getParsed().getElement( _listFlareElement[index] ).getAttributeValue( LensFlareEditModelInternal::kShapeAttribute ) );
     }
 
     bool LensFlareEditModel::addFlareElement( uint32 index )
     {
-        if ( index >= _flareElements.size() )
+        if ( index >= _listFlareElement.size() )
             return false;
-        return duplicateElement( _flareElements[index], { makeNumber( LensFlareEditModelInternal::kAxisAttribute, _runtime._elements[index]._axisPosition + kNewElementAxisStep ) } );
+        return duplicateElement( _listFlareElement[index], { makeNumber( LensFlareEditModelInternal::kAxisAttribute, _runtime._listElement[index]._axisPosition + kNewElementAxisStep ) } );
     }
 
     bool LensFlareEditModel::removeFlareElement( uint32 index )
     {
-        return index < _flareElements.size() && removeElement( _flareElements[index] );
+        return index < _listFlareElement.size() && removeElement( _listFlareElement[index] );
     }
 
     bool LensFlareEditModel::setField( int32 element, string_view name, string_view text )
@@ -98,41 +98,41 @@ namespace sw::editor
         const bool bDropTexture  = bClearTexture || bLeaveImage;
         if ( bHasTexture && bDropTexture )
         {
-            vector<CatalogElementAttribute> edits;
-            edits.push_back( CatalogElementAttribute{ element, Internal::kShapeAttribute, bLeaveImage ? string( text ) : string( Internal::kPlainShape ) } );
-            edits.push_back( CatalogElementAttribute{ element, Internal::kTextureAttribute, nullopt } );
-            return editElements( edits, {} );
+            vector<CatalogElementAttribute> listEdit;
+            listEdit.push_back( CatalogElementAttribute{ element, Internal::kShapeAttribute, bLeaveImage ? string( text ) : string( Internal::kPlainShape ) } );
+            listEdit.push_back( CatalogElementAttribute{ element, Internal::kTextureAttribute, nullopt } );
+            return editElements( listEdit, {} );
         }
         return setText( element, name, text );
     }
 
-    void LensFlareEditModel::collectSprites( const float2& light, float32 aspect, vector<LensFlarePreviewSprite>& outSprites ) const
+    void LensFlareEditModel::collectSprites( const float2& light, float32 aspect, vector<LensFlarePreviewSprite>& outListSprite ) const
     {
-        outSprites.clear();
+        outListSprite.clear();
         if ( aspect <= 0.0f )
             return;
-        vector<LensFlareRequest> requests( 1 );
-        LensFlareRequest&        request = requests.front();
+        vector<LensFlareRequest> listRequest( 1 );
+        LensFlareRequest&        request = listRequest.front();
         request._position                = float3{ light._x / aspect, light._y, LensFlareEditModelInternal::kLightDepth }; // 단위 행렬로 투영하므로 월드 자리가 곧 NDC 다
         request._color                   = float3{ 1.0f, 1.0f, 1.0f };
 
-        vector<LensFlareSprite>      computedList;
-        vector<LensFlareDrawRange>   ranges;
-        vector<LensFlareImageSprite> images;
-        outSprites.reserve( _soloFlares.size() );
-        for ( const shared_ptr<const LensFlareAsset>& pSolo : _soloFlares )
+        vector<LensFlareSprite>      listComputed;
+        vector<LensFlareDrawRange>   listRange;
+        vector<LensFlareImageSprite> listImage;
+        outListSprite.reserve( _listSoloFlare.size() );
+        for ( const shared_ptr<const LensFlareAsset>& pSolo : _listSoloFlare )
         {
             request._pAsset = pSolo;
-            LensFlareSpriteBuffer::computeSprites( requests, float4x4::Identity, aspect, computedList, ranges, images );
-            for ( const LensFlareSprite& computed : computedList )
+            LensFlareSpriteBuffer::computeSprites( listRequest, float4x4::Identity, aspect, listComputed, listRange, listImage );
+            for ( const LensFlareSprite& computed : listComputed )
             {
                 const float32          fade = computed._depthFade._y;
                 LensFlarePreviewSprite sprite;
                 sprite._center   = float2{ computed._centerHalfSize._x * aspect, computed._centerHalfSize._y };
                 sprite._halfSize = float2{ computed._centerHalfSize._z * aspect, computed._centerHalfSize._w };
                 sprite._color    = float3{ computed._colorShape._x * fade, computed._colorShape._y * fade, computed._colorShape._z * fade };
-                sprite._shape    = pSolo->_elements.front()._shape;
-                outSprites.push_back( sprite );
+                sprite._shape    = pSolo->_listElement.front()._shape;
+                outListSprite.push_back( sprite );
             }
         }
     }

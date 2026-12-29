@@ -56,7 +56,7 @@ namespace sw::editor
 
         EditorExplorerRecord& getExplorerRecord() { return _explorerRecord; }
         /** @brief `asset.snapshotScratch` 가 붙잡은 사본 파일의 글입니다(id → 글). */
-        unordered_map<string, string>& getScratchSnapshots() { return _scratchSnapshotMap; }
+        unordered_map<string, string>& getScratchSnapshots() { return _mapScratchSnapshot; }
         /** @brief 마지막으로 `asset.open` 한 임시 에셋의 절대 경로입니다. 연 적이 없으면 비어 있다. */
         AbsolutePath& getLastTempAssetPath() { return _lastTempAssetPath; }
         /** @brief 거절 시나리오가 잠근 저장 파일입니다. 되돌리기 · 소멸이 쓰기를 푼다. */
@@ -67,7 +67,7 @@ namespace sw::editor
 
     private:
         EditorExplorerRecord          _explorerRecord{};
-        unordered_map<string, string> _scratchSnapshotMap{};
+        unordered_map<string, string> _mapScratchSnapshot{};
         AbsolutePath                  _lastTempAssetPath{};
         EditorSaveFileLock            _saveFileLock{};
         EditorPreviewMaterialHandle   _previewMaterial{};

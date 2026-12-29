@@ -51,25 +51,25 @@ namespace sw::engine
     class EngineSubsystemPhaseState
     {
     public:
-        EngineSubsystemPhaseState( const EngineRegistrationList& list, EngineSubsystemPhase stage, vector<const EngineSubsystemRegistration*> records, SubsystemCollection& scope,
+        EngineSubsystemPhaseState( const EngineRegistrationList& list, EngineSubsystemPhase stage, vector<const EngineSubsystemRegistration*> listRecord, SubsystemCollection& scope,
                                    EngineSubsystemFactoryContext& build )
             : _list{ list }
             , _stage{ stage }
-            , _records{ std::move( records ) }
-            , _runs{}
-            , _claimedList{}
+            , _listRecord{ std::move( listRecord ) }
+            , _listRun{}
+            , _listClaimed{}
             , _scope{ scope }
             , _build{ build }
         {
-            _runs.resize( _records.size() );
+            _listRun.resize( _listRecord.size() );
         }
 
         /** @brief 아직 돌지 않은 공장을 이름 순으로 모두 돌립니다. */
         void runAll()
         {
-            for ( uint32 recordIndex = 0; recordIndex < static_cast<uint32>( _records.size() ); ++recordIndex )
+            for ( uint32 recordIndex = 0; recordIndex < static_cast<uint32>( _listRecord.size() ); ++recordIndex )
             {
-                if ( _runs[recordIndex]._state == RunState::Pending )
+                if ( _listRun[recordIndex]._state == RunState::Pending )
                     runFactory( recordIndex );
             }
         }
@@ -77,7 +77,7 @@ namespace sw::engine
         /** @brief 공장 @p recordIndex 가 받는 타입의 판정입니다(`ScopedEngineSubsystemFactory::get`). 같은 단계의 공장이면 먼저 돌리고 받은 주인을 적는다. */
         expected<void> resolve( uint32 recordIndex, uint64 typeHash, uint64 lookupHash )
         {
-            const EngineSubsystemRegistration& record  = *_records[recordIndex];
+            const EngineSubsystemRegistration& record  = *_listRecord[recordIndex];
             const EngineSubsystemRegistration* pTarget = _list.findSubsystemRegistration( typeHash );
             if ( pTarget == nullptr )
             {
@@ -103,18 +103,18 @@ namespace sw::engine
                                        .appendDetail( " <- " )
                                        .appendDetail( pTarget->_pTypeName ) );
             }
-            const optional<uint32> targetIndex = VectorUtil::findIndex<uint32>( _records, pTarget );
+            const optional<uint32> targetIndex = VectorUtil::findIndex<uint32>( _listRecord, pTarget );
             if ( targetIndex.has_value() == false || *targetIndex == recordIndex )
                 return {}; // 제가 넣은 것을 다시 받는다
-            if ( _runs[*targetIndex]._state == RunState::Running )
+            if ( _listRun[*targetIndex]._state == RunState::Running )
                 return unexpected( Error{ ErrorType::Cycle, "엔진 서브시스템 공장이 서로를 받는다", record._pTypeName }.appendDetail( " <- " ).appendDetail( pTarget->_pTypeName ) );
-            if ( _runs[*targetIndex]._state == RunState::Pending )
+            if ( _listRun[*targetIndex]._state == RunState::Pending )
                 runFactory( *targetIndex );
             const Subsystem* pOwner = _scope.findOwnerInScope( lookupHash );
             if ( pOwner == nullptr )
                 pOwner = _scope.findOwnerInScope( typeHash );
             if ( pOwner != nullptr )
-                VectorUtil::addUnique( _runs[recordIndex]._dependencies, pOwner );
+                VectorUtil::addUnique( _listRun[recordIndex]._listDependency, pOwner );
             return {};
         }
 
@@ -131,15 +131,15 @@ namespace sw::engine
         struct FactoryRun
         {
             RunState                 _state{ RunState::Pending };
-            vector<const Subsystem*> _dependencies{}; ///< 받은 서브시스템의 주인(이 공장이 만든 서브시스템이 기댄다)
+            vector<const Subsystem*> _listDependency{}; ///< 받은 서브시스템의 주인(이 공장이 만든 서브시스템이 기댄다)
         };
 
         /** @brief 공장 @p recordIndex 를 돌리고, 그 공장이 더한 서브시스템을 받은 주인들에 기대게 적습니다. */
         void runFactory( uint32 recordIndex )
         {
-            const EngineSubsystemRegistration& record     = *_records[recordIndex];
+            const EngineSubsystemRegistration& record     = *_listRecord[recordIndex];
             const uint32                       countStart = _scope.getSubsystemCount();
-            _runs[recordIndex]._state                     = RunState::Running;
+            _listRun[recordIndex]._state                  = RunState::Running;
             {
                 ScopedEngineSubsystemFactory factoryScope{ *this, _scope, recordIndex };
                 const ScopedMemoryTag        factoryMemoryTag{ record._memoryTag }; // 공장 본문(형식 밖 객체 · 노출 칸)도 그 서브시스템의 용도로 센다 — 공장이 태그를 적지 않는다
@@ -147,28 +147,28 @@ namespace sw::engine
             }
             // 이 공장 안에서 먼저 돈 공장은 제 몫을 이미 가져갔다. 남은 자리가 이 공장의 것이다.
             const uint32 countEnd = _scope.getSubsystemCount();
-            _claimedList.resize( countEnd, SW_FALSE );
+            _listClaimed.resize( countEnd, SW_FALSE );
             for ( uint32 index = countStart; index < countEnd; ++index )
             {
-                if ( _claimedList[index] == SW_TRUE )
+                if ( _listClaimed[index] == SW_TRUE )
                     continue;
-                _claimedList[index]             = SW_TRUE;
+                _listClaimed[index]             = SW_TRUE;
                 const Subsystem& builtSubsystem = _scope.getSubsystem( index );
-                for ( const Subsystem* const pDependency : _runs[recordIndex]._dependencies )
+                for ( const Subsystem* const pDependency : _listRun[recordIndex]._listDependency )
                 {
                     if ( pDependency != &builtSubsystem )
                         _scope.addDependency( builtSubsystem, *pDependency );
                 }
             }
-            _runs[recordIndex]._state = RunState::Done;
+            _listRun[recordIndex]._state = RunState::Done;
         }
 
     private:
         const EngineRegistrationList&              _list;        ///< 다른 단계의 등록을 찾는 목록
         EngineSubsystemPhase                       _stage;       ///< 짓는 단계
-        vector<const EngineSubsystemRegistration*> _records;     ///< 이 단계의 등록(이름 순)
-        vector<FactoryRun>                         _runs;        ///< 등록마다 공장 상태
-        vector<uint8>                              _claimedList; ///< 범위의 서브시스템 자리마다 이미 어느 공장의 것으로 셌는지
+        vector<const EngineSubsystemRegistration*> _listRecord;  ///< 이 단계의 등록(이름 순)
+        vector<FactoryRun>                         _listRun;     ///< 등록마다 공장 상태
+        vector<uint8>                              _listClaimed; ///< 범위의 서브시스템 자리마다 이미 어느 공장의 것으로 셌는지
         SubsystemCollection&                       _scope;       ///< 넣는 범위
         EngineSubsystemFactoryContext&             _build;       ///< 공장이 받는 값
     };
@@ -297,33 +297,33 @@ namespace sw::engine
         return nullptr;
     }
 
-    expected<void> EngineRegistrationList::collectStageSubsystems( EngineSubsystemPhase stage, vector<const EngineSubsystemRegistration*>& outRecords ) const
+    expected<void> EngineRegistrationList::collectStageSubsystems( EngineSubsystemPhase stage, vector<const EngineSubsystemRegistration*>& outListRecord ) const
     {
-        outRecords.clear();
+        outListRecord.clear();
         for ( const EngineSubsystemRegistration* pRecord = _subsystemChain.getHead(); pRecord != nullptr; pRecord = pRecord->_pNext )
         {
             if ( findSubsystemRegistration( pRecord->_typeHash ) != pRecord )
                 return unexpected( Error{ ErrorType::AlreadyExists, "엔진 서브시스템을 두 줄이 등록했다", pRecord->_pTypeName } );
             if ( pRecord->_stage == stage )
-                outRecords.push_back( pRecord );
+                outListRecord.push_back( pRecord );
         }
-        VectorUtil::sort( outRecords, []( const EngineSubsystemRegistration* pLeft, const EngineSubsystemRegistration* pRight )
+        VectorUtil::sort( outListRecord, []( const EngineSubsystemRegistration* pLeft, const EngineSubsystemRegistration* pRight )
         { return EngineSubsystemRegistrationInternal::isNameBefore( pLeft->_pTypeName, pRight->_pTypeName ); } );
         return {};
     }
 
     void EngineRegistrationList::createSubsystems( EngineSubsystemPhase stage, SubsystemCollection& scope, EngineSubsystemFactoryContext& build ) const
     {
-        vector<const EngineSubsystemRegistration*> records;
-        const expected<void>                       collected = collectStageSubsystems( stage, records );
+        vector<const EngineSubsystemRegistration*> listRecord;
+        const expected<void>                       collected = collectStageSubsystems( stage, listRecord );
         if ( collected.has_value() == false )
             reportFatalError( "엔진 서브시스템 등록: %#", collected.error() );
         if ( build._host == SubsystemHostMask::None )
             reportFatalError( "엔진 서브시스템 등록: 호스트가 비어 있다(EngineSubsystemFactoryContext::_host)" );
         // 이 호스트에서 서지 않는 형식은 공장을 부르지 않는다(공장이 역할을 보고 거르지 않는다). 받는 쪽은 `resolve` 가 막는다.
-        VectorUtil::removeIf( records, [&build]( const EngineSubsystemRegistration* pRecord )
+        VectorUtil::removeIf( listRecord, [&build]( const EngineSubsystemRegistration* pRecord )
         { return overlapsHostMask( pRecord->_host, build._host ) == false; } );
-        EngineSubsystemPhaseState state{ *this, stage, std::move( records ), scope, build };
+        EngineSubsystemPhaseState state{ *this, stage, std::move( listRecord ), scope, build };
         state.runAll();
     }
 } // namespace sw::engine

@@ -1,8 +1,8 @@
 <UIDocument _schemaVersion="0">
 	<UIScreenDef _layer="Overlay" _bTakesFocus="false" _bShowCursor="false" />
-	<_styleSheets>
+	<_listStyleSheet>
 		<item>guid:9734f709e1c5798e62f259405550df05</item>
-	</_styleSheets>
+	</_listStyleSheet>
 	<SafeZonePanel>
 		<CanvasPanel _visibility="SelfHitTestInvisible">
 			<BoxPanel _name="Stack" _spacing="8" _orientation="Vertical" _visibility="HitTestInvisible">

@@ -91,8 +91,8 @@ namespace sw::editor
                     if ( context.expect( ModelImporter::importModel( editor::getSubsystem<AssetPaths>(), _sourcePath, ModelImportRule{}, meshPath ), "the probe glTF did not import" ) == false )
                         return finish();
                     (void)_model.refresh( kSourceID );
-                    const vector<ModelMaterialSlot>& slots = _model.getMaterialSlots();
-                    const bool                       bTwoEmptySlots = slots.size() == 2 && slots[0]._material.empty() && slots[1]._material.empty();
+                    const vector<ModelMaterialSlot>& listSlot = _model.getMaterialSlots();
+                    const bool                       bTwoEmptySlots = listSlot.size() == 2 && listSlot[0]._material.empty() && listSlot[1]._material.empty();
                     if ( context.expect( bTwoEmptySlots, "the material table does not show the two generated slots" ) == false )
                         return finish();
                     if ( context.expect( _model.extractMaterials(), "Extract Materials failed" ) == false )
@@ -123,8 +123,8 @@ namespace sw::editor
                     typeOverride._value = R"("Color")";
                     if ( bImageCopied == false || AssetMeta::saveSidecar( imagePath, AssetGUID::create(), { typeOverride } ) == false )
                         return false;
-                    const float32 positions[18]{ 0, 0, 0, 1, 0, 0, 0, 0, 1, 1, 0, 0, 1, 0, 1, 0, 0, 1 };
-                    if ( FileUtil::writeFile( modelFolder.join( "pair.bin" ), reinterpret_cast<const uint8*>( positions ), sizeof( positions ) ).has_value() == false )
+                    const float32 arrPosition[18]{ 0, 0, 0, 1, 0, 0, 0, 0, 1, 1, 0, 0, 1, 0, 1, 0, 0, 1 };
+                    if ( FileUtil::writeFile( modelFolder.join( "pair.bin" ), reinterpret_cast<const uint8*>( arrPosition ), sizeof( arrPosition ) ).has_value() == false )
                         return false;
                     const string_view json = R"({ "asset": { "version": "2.0" }, "scene": 0, "scenes": [ { "nodes": [ 0 ] } ], "nodes": [ { "mesh": 0 } ],
                         "buffers": [ { "uri": "pair.bin", "byteLength": 72 } ],

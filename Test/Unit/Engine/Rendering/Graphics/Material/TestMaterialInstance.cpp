@@ -26,11 +26,11 @@ namespace
 {
     struct MaterialInstanceTestUtil
     {
-        /** @brief define 목록 @p defines 에 @p text 가 있는지 봅니다(글 형식이 달라도 내용으로 견준다 — `sw::string` 과 표준 글의 `==` 는 모호하다). */
+        /** @brief define 목록 @p listDefine 에 @p text 가 있는지 봅니다(글 형식이 달라도 내용으로 견준다 — `sw::string` 과 표준 글의 `==` 는 모호하다). */
         template <typename DefineList>
-        static bool hasDefine( const DefineList& defines, string_view text )
+        static bool hasDefine( const DefineList& listDefine, string_view text )
         {
-            for ( const auto& define : defines )
+            for ( const auto& define : listDefine )
             {
                 if ( string_view( define.c_str() ) == text )
                     return true;
@@ -66,9 +66,9 @@ namespace
 		<item name="_useDetail" type="Keyword" defaultValue="0" shaderKeyword="MATERIAL_DETAIL"/>
 	</_properties>
 	<_permutations quality="High" shaderLOD="300" usage="StaticMesh">
-		<_alwaysDefines>
+		<_listAlwaysDefine>
 			<item>MATERIAL_TAG_OUTLINE=1</item>
-		</_alwaysDefines>
+		</_listAlwaysDefine>
 	</_permutations>
 </MaterialDef>
 )";
@@ -83,13 +83,13 @@ namespace
 		<item name="_color" type="Color" defaultValue="1 1 1 1"/>
 	</_properties>
 	<_permutations quality="High" shaderLOD="300" usage="StaticMesh">
-		<_alwaysDefines>
+		<_listAlwaysDefine>
 			<item>MATERIAL_QUALITY_SWITCH</item>
-		</_alwaysDefines>
-		<_staticSwitches>
+		</_listAlwaysDefine>
+		<_listStaticSwitch>
 			<item name="Detail" keyword="MATERIAL_DETAIL" keywordOff="MATERIAL_PLAIN" bEnabled="0" bShaderFeature="0"/>
 			<item name="Wet" keyword="MATERIAL_WET" bEnabled="0" bShaderFeature="1"/>
-		</_staticSwitches>
+		</_listStaticSwitch>
 	</_permutations>
 </MaterialDef>
 )";
@@ -120,9 +120,9 @@ namespace
 		<item name="_roughness" type="Range" defaultValue="1" min="0.0" max="1.0"/>
 	</_properties>
 	<_permutations quality="High" shaderLOD="300" usage="StaticMesh">
-		<_staticSwitches>
+		<_listStaticSwitch>
 			<item name="Detail" keyword="%#" bEnabled="0" bShaderFeature="0"/>
-		</_staticSwitches>
+		</_listStaticSwitch>
 	</_permutations>
 </MaterialDef>
 )",
@@ -289,7 +289,7 @@ SW_TEST_CASE( MaterialInstanceTest, TextureSlotCountReachesShaderDefine )
     SW_EXPECT_EQUAL( size_t( 1 ), textured->getShaderLayoutDefines().size() );
     SW_EXPECT_TRUE( MaterialInstanceTestUtil::hasDefine( textured->getShaderLayoutDefines(), expected ) );
     // 늘 붙는 define 은 원소 구조체의 칸을 바꾸므로(팀 색 마스크 · UV 이동) 레이아웃 리플렉션도 같이 정의한다. 빠지면 선언한 프로퍼티가 셰이더에 없다고 나온다.
-    textured->getPermutations()._alwaysDefines.push_back( "MATERIAL_TEAM_MASK" );
+    textured->getPermutations()._listAlwaysDefine.push_back( "MATERIAL_TEAM_MASK" );
     SW_EXPECT_TRUE( MaterialInstanceTestUtil::hasDefine( textured->getShaderLayoutDefines(), "MATERIAL_TEAM_MASK" ) );
 
     shared_ptr<Material> plain = Material::create();
@@ -307,12 +307,12 @@ SW_TEST_CASE( MaterialInstanceTest, TextureSlotCountReachesShaderDefine )
  */
 SW_TEST_CASE( MaterialInstanceTest, TextureCountDefineReplacesPassValue )
 {
-    vector<string> defines{ "SW_PASS_FORWARD", MaterialPermutation::makeTextureCountDefine( 0 ), "SW_PASS_VELOCITY" };
-    MaterialPermutation::mergeDefine( defines, MaterialPermutation::makeTextureCountDefine( 3 ) );
-    MaterialPermutation::mergeDefine( defines, "MATERIAL_ALPHA_CUTOFF" );
-    SW_REQUIRE_EQUAL( size_t( 4 ), defines.size() );
-    SW_EXPECT_EQUAL( MaterialPermutation::makeTextureCountDefine( 3 ), defines[1] );
-    SW_EXPECT_EQUAL( string( "MATERIAL_ALPHA_CUTOFF" ), defines[3] );
+    vector<string> listDefine{ "SW_PASS_FORWARD", MaterialPermutation::makeTextureCountDefine( 0 ), "SW_PASS_VELOCITY" };
+    MaterialPermutation::mergeDefine( listDefine, MaterialPermutation::makeTextureCountDefine( 3 ) );
+    MaterialPermutation::mergeDefine( listDefine, "MATERIAL_ALPHA_CUTOFF" );
+    SW_REQUIRE_EQUAL( size_t( 4 ), listDefine.size() );
+    SW_EXPECT_EQUAL( MaterialPermutation::makeTextureCountDefine( 3 ), listDefine[1] );
+    SW_EXPECT_EQUAL( string( "MATERIAL_ALPHA_CUTOFF" ), listDefine[3] );
 }
 
 /**
@@ -374,9 +374,9 @@ SW_TEST_CASE( MaterialInstanceTest, QueriesAnswerFromTheVariantDefines )
     SW_EXPECT_TRUE( material->isDrawnByPass( excluded ) );
     SW_EXPECT_TRUE( material->isDrawnByPass( MaterialPassFilter{} ) );
 
-    const vector<string> defines{ "MATERIAL_TEXTURE_COUNT=3", "MATERIAL_X" };
-    SW_EXPECT_TRUE( MaterialPermutation::hasDefineName( defines, kMaterialTextureCountDefine ) ); // NAME=VALUE 는 이름으로 본다
-    SW_EXPECT_FALSE( MaterialPermutation::hasDefineName( defines, "MATERIAL_TEXTURE" ) );         // 앞부분만 같은 이름은 다른 키워드다
+    const vector<string> listDefine{ "MATERIAL_TEXTURE_COUNT=3", "MATERIAL_X" };
+    SW_EXPECT_TRUE( MaterialPermutation::hasDefineName( listDefine, kMaterialTextureCountDefine ) ); // NAME=VALUE 는 이름으로 본다
+    SW_EXPECT_FALSE( MaterialPermutation::hasDefineName( listDefine, "MATERIAL_TEXTURE" ) );         // 앞부분만 같은 이름은 다른 키워드다
 }
 
 /**
@@ -405,17 +405,17 @@ SW_TEST_CASE( MaterialInstanceTest, QualityDefineFollowsTheLowerOfAssetAndPlatfo
     SW_EXPECT_TRUE( MaterialInstanceTestUtil::hasDefine( instance->getCachedShaderDefines(), "MATERIAL_QUALITY=1" ) );
 
     // 3) 런타임 스위치 조합(쿠커 · PSO 미리 만들기)과 기본 변형도 같은 상한이다.
-    vector<vector<string>> variants;
-    vector<uint64>         hashes;
-    material->collectRuntimeSwitchVariants( variants, hashes );
-    SW_REQUIRE_TRUE( variants.size() == 2 );
-    for ( const vector<string>& defines : variants )
+    vector<vector<string>> listVariant;
+    vector<uint64>         listHash;
+    material->collectRuntimeSwitchVariants( listVariant, listHash );
+    SW_REQUIRE_TRUE( listVariant.size() == 2 );
+    for ( const vector<string>& listDefine : listVariant )
     {
-        SW_EXPECT_TRUE( MaterialInstanceTestUtil::hasDefine( defines, "MATERIAL_QUALITY=1" ) );
+        SW_EXPECT_TRUE( MaterialInstanceTestUtil::hasDefine( listDefine, "MATERIAL_QUALITY=1" ) );
     }
-    vector<string> baseDefines;
-    material->computeBaseShaderDefines( baseDefines );
-    SW_EXPECT_TRUE( MaterialInstanceTestUtil::hasDefine( baseDefines, "MATERIAL_QUALITY=1" ) );
+    vector<string> listBaseDefine;
+    material->computeBaseShaderDefines( listBaseDefine );
+    SW_EXPECT_TRUE( MaterialInstanceTestUtil::hasDefine( listBaseDefine, "MATERIAL_QUALITY=1" ) );
 
     // 4) 상한이 에셋 품질보다 높아도 올리지 않는다.
     material->getPermutations()._quality = MaterialQualityLevel::Low;
@@ -458,17 +458,17 @@ SW_TEST_CASE( MaterialInstanceTest, ShaderLODDefineFollowsTheLowerOfAssetAndPlat
     SW_EXPECT_TRUE( MaterialInstanceTestUtil::hasDefine( instance->getCachedShaderDefines(), "SHADER_LOD=200" ) );
 
     // 3) 런타임 스위치 조합(쿠커 · PSO 미리 만들기)과 기본 변형도 같은 상한이다.
-    vector<vector<string>> variants;
-    vector<uint64>         hashes;
-    material->collectRuntimeSwitchVariants( variants, hashes );
-    SW_REQUIRE_TRUE( variants.size() == 2 );
-    for ( const vector<string>& defines : variants )
+    vector<vector<string>> listVariant;
+    vector<uint64>         listHash;
+    material->collectRuntimeSwitchVariants( listVariant, listHash );
+    SW_REQUIRE_TRUE( listVariant.size() == 2 );
+    for ( const vector<string>& listDefine : listVariant )
     {
-        SW_EXPECT_TRUE( MaterialInstanceTestUtil::hasDefine( defines, "SHADER_LOD=200" ) );
+        SW_EXPECT_TRUE( MaterialInstanceTestUtil::hasDefine( listDefine, "SHADER_LOD=200" ) );
     }
-    vector<string> baseDefines;
-    material->computeBaseShaderDefines( baseDefines );
-    SW_EXPECT_TRUE( MaterialInstanceTestUtil::hasDefine( baseDefines, "SHADER_LOD=200" ) );
+    vector<string> listBaseDefine;
+    material->computeBaseShaderDefines( listBaseDefine );
+    SW_EXPECT_TRUE( MaterialInstanceTestUtil::hasDefine( listBaseDefine, "SHADER_LOD=200" ) );
 
     // 4) 상한이 에셋 값보다 높아도 올리지 않는다(바탕 설정 600).
     material->setQualityCap( MaterialQualityLevel::Epic, 600 );
@@ -532,11 +532,11 @@ SW_TEST_CASE( MaterialInstanceTest, ParentReloadRefreshesInstanceCaches )
     const MaterialProperty* pColor     = material->findProperty( hashed_string( "_color" ) );
     const MaterialProperty* pRoughness = material->findProperty( hashed_string( "_roughness" ) );
     SW_REQUIRE_TRUE( pColor != nullptr && pRoughness != nullptr );
-    float32 colors[4]{};
+    float32 arrColor[4]{};
     float32 roughness{ 0.0f };
-    Memory::copy( colors, after._data->_bytes.data() + pColor->_offset, sizeof( colors ) );
+    Memory::copy( arrColor, after._data->_bytes.data() + pColor->_offset, sizeof( arrColor ) );
     Memory::copy( &roughness, after._data->_bytes.data() + pRoughness->_offset, sizeof( roughness ) );
-    SW_EXPECT_NEAR( Color::decodeSRGB( float3{ 0.5f, 0.5f, 0.5f } )._x, colors[0], 1e-6f ); // 덮지 않은 칸은 새 부모 값(sRGB 색을 선형으로 푼 값)
+    SW_EXPECT_NEAR( Color::decodeSRGB( float3{ 0.5f, 0.5f, 0.5f } )._x, arrColor[0], 1e-6f ); // 덮지 않은 칸은 새 부모 값(sRGB 색을 선형으로 푼 값)
     SW_EXPECT_NEAR( 0.25f, roughness, 1e-6f );                                                // 덮은 칸은 인스턴스 값
 }
 

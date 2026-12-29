@@ -1,5 +1,5 @@
 <AssetMeta _guid="295726d32d3b268add927a75e68bc37a" _source="craft_miner.glb">
-	<_outputs>
+	<_listOutput>
 		<AssetImportOutput _name=".mesh" _guid="f4885382ce9e08ebbe6b436e4bfaaa7b" />
 		<AssetImportOutput _name="/craft_miner.impostor_albedo.astc.dds" _guid="3c3980b5a3c66b63f98f965370e62e13" />
 		<AssetImportOutput _name="/craft_miner.impostor_albedo.dds" _guid="27c95fca8723ef253fed489b00dd2a14" />
@@ -7,5 +7,5 @@
 		<AssetImportOutput _name="/craft_miner.impostor_normal.astc.dds" _guid="2aa02e2e144f98da7346efa8039dc3d7" />
 		<AssetImportOutput _name="/craft_miner.impostor_normal.dds" _guid="3ab5fea3aebc9b373b68c5f52e69244b" />
 		<AssetImportOutput _name="/craft_miner.impostor_normal.etc2.dds" _guid="6089663a5812df441471179652ad3a0c" />
-	</_outputs>
+	</_listOutput>
 </AssetMeta>

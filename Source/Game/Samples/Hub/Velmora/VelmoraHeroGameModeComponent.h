@@ -87,8 +87,8 @@ namespace sw
         // ---- 읽기(클라이언트 · 감시 값) ----
         const ReturningWeapon&               getWeapon() const { return _weapon; }
         const float2&                        getCompanionPosition() const { return _companionPosition; }
-        const vector<float2>&                getHeardPositions() const { return _heardPositions; }
-        const vector<VelmoraCollectibleDef>& getCollectibleDefs() const { return _collectibles; }
+        const vector<float2>&                getHeardPositions() const { return _listHeardPosition; }
+        const vector<VelmoraCollectibleDef>& getCollectibleDefs() const { return _listCollectible; }
         const CollectibleLog&                getCollected() const { return _collected; }
         const float2&                        getWorkbenchPosition() const { return _workbenchPosition; }
         const float2&                        getLeverPosition() const { return _leverPosition; }
@@ -104,7 +104,7 @@ namespace sw
         FUNCTION( Watch = "VelmoraHero.Finishers", Tooltip = "Finishers performed" )
         int32 getFinisherCount() const { return _finisherCount; }
         FUNCTION( Watch = "VelmoraHero.Heard", Tooltip = "Enemies shown by listen mode" )
-        int32 getHeardCount() const { return static_cast<int32>( _heardPositions.size() ); }
+        int32 getHeardCount() const { return static_cast<int32>( _listHeardPosition.size() ); }
         FUNCTION( Watch = "VelmoraHero.Awake", Tooltip = "Living enemies that noticed the player" )
         int32 getAwakeCount() const { return _awakeCount; }
         FUNCTION( Watch = "VelmoraHero.Calls", Tooltip = "Enemies woken by another enemy's call" )
@@ -157,9 +157,9 @@ namespace sw
         PROPERTY( Required, Category = "Data", DisplayName = "Wood Haptic" )
         AssetRef<HapticEffectDef> _woodHaptic{};
         PROPERTY( Category = "Data", DisplayName = "Bark Lines", Tooltip = "Speaker and line id are the subtitle text, or localization keys" )
-        vector<BarkLineDef> _barkLines{};
+        vector<BarkLineDef> _listBarkLine{};
         PROPERTY( Category = "World", DisplayName = "Collectibles" )
-        vector<VelmoraCollectibleDef> _collectibles{};
+        vector<VelmoraCollectibleDef> _listCollectible{};
         PROPERTY( Category = "World", DisplayName = "Collection Gold", Tooltip = "Paid once when every collectible is found", Min = 0 )
         int32 _collectionGold{ 30 };
         PROPERTY( Category = "World", DisplayName = "Workbench", Units = m )
@@ -253,11 +253,11 @@ namespace sw
         PROPERTY( Transient )
         VelmoraHeroCommand _command;
         PROPERTY( Transient )
-        vector<ActionCombatRoomEnemy> _enemies; ///< 걸음마다 다시 채우는 룸의 적
+        vector<ActionCombatRoomEnemy> _listEnemy; ///< 걸음마다 다시 채우는 룸의 적
         PROPERTY( Transient )
-        vector<float2> _heardPositions;
+        vector<float2> _listHeardPosition;
         PROPERTY( RuntimeState )
-        vector<uint32> _newlyAwakeList{}; ///< 다음 걸음에 외칠 적
+        vector<uint32> _listNewlyAwake{}; ///< 다음 걸음에 외칠 적
         PROPERTY( RuntimeState )
         Countdown _finisherShot{};
         PROPERTY( RuntimeState )

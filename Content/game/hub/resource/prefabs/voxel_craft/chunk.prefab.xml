@@ -1,6 +1,6 @@
 <Prefab formatVersion="0" name="VoxelChunk">
 	<GameObject _schemaVersion="0" _name="VoxelChunk" _bActive="true">
-		<_components>
+		<_listComponent>
 			<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
 			               _bActive="true"
 			               _localPosition="0,0,0"
@@ -33,6 +33,6 @@
 			                     _chunkX="0"
 			                     _chunkZ="0"
 			                     _waterMeshName="Water" />
-		</_components>
+		</_listComponent>
 	</GameObject>
 </Prefab>

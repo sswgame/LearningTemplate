@@ -32,7 +32,7 @@ using namespace sw;
  */
 SW_TEST_CASE( DeterministicMathTest, SinCosMatchRecordedBits )
 {
-    constexpr DeterministicMathTestSample kSamples[] = {
+    constexpr DeterministicMathTestSample kArrSample[] = {
         {       0.0f,        0x0u, 0x3f800000u},
         {       0.5f, 0x3ef57744u, 0x3f60a940u},
         {-0.6981317f, 0xbf248dbau, 0x3f441b7du},
@@ -43,7 +43,7 @@ SW_TEST_CASE( DeterministicMathTest, SinCosMatchRecordedBits )
         {    100.25f, 0xbe8df805u, 0x3f75f639u},
         {   -1234.5f, 0xbe14e299u, 0xbf7d4796u},
     };
-    for ( const DeterministicMathTestSample& sample : kSamples )
+    for ( const DeterministicMathTestSample& sample : kArrSample )
     {
         SW_EXPECT_EQUAL( sample._first, BitUtil::floatToBits( MathUtil::sin( sample._input ) ) );
         SW_EXPECT_EQUAL( sample._second, BitUtil::floatToBits( MathUtil::cos( sample._input ) ) );
@@ -56,8 +56,8 @@ SW_TEST_CASE( DeterministicMathTest, SinCosMatchRecordedBits )
  */
 SW_TEST_CASE( DeterministicMathTest, SinCosStayAccurateForLargeAngles )
 {
-    constexpr float32 kInputs[] = { 1.7e6f, -1.0e7f, 3.0e8f, 123456789.0f, 1.0e20f, -1.0e20f, 1.0e30f, 3.4e38f };
-    for ( const float32 input : kInputs )
+    constexpr float32 kArrInput[] = { 1.7e6f, -1.0e7f, 3.0e8f, 123456789.0f, 1.0e20f, -1.0e20f, 1.0e30f, 3.4e38f };
+    for ( const float32 input : kArrInput )
     {
         const float64 expectedSin = std::sin( static_cast<float64>( input ) );
         const float64 expectedCos = std::cos( static_cast<float64>( input ) );
@@ -71,7 +71,7 @@ SW_TEST_CASE( DeterministicMathTest, SinCosStayAccurateForLargeAngles )
  */
 SW_TEST_CASE( DeterministicMathTest, AcosMatchesRecordedBits )
 {
-    constexpr DeterministicMathTestSample kSamples[] = {
+    constexpr DeterministicMathTestSample kArrSample[] = {
         { -1.0f, 0x40490fdbu, 0u},
         {-0.75f, 0x401ace93u, 0u},
         {-0.25f, 0x3fe967aeu, 0u},
@@ -80,7 +80,7 @@ SW_TEST_CASE( DeterministicMathTest, AcosMatchesRecordedBits )
         {  0.9f, 0x3ee6ecfeu, 0u},
         {  1.0f,        0x0u, 0u},
     };
-    for ( const DeterministicMathTestSample& sample : kSamples )
+    for ( const DeterministicMathTestSample& sample : kArrSample )
     {
         SW_EXPECT_EQUAL( sample._first, BitUtil::floatToBits( MathUtil::acos( sample._input ) ) );
     }
@@ -93,7 +93,7 @@ SW_TEST_CASE( DeterministicMathTest, AcosMatchesRecordedBits )
  */
 SW_TEST_CASE( DeterministicMathTest, AsinMatchesRecordedBits )
 {
-    constexpr DeterministicMathTestSample kSamples[] = {
+    constexpr DeterministicMathTestSample kArrSample[] = {
         { -1.0f, 0xbfc90fdbu, 0u},
         {-0.75f, 0xbf591a99u, 0u},
         {-0.25f, 0xbe815f4eu, 0u},
@@ -103,7 +103,7 @@ SW_TEST_CASE( DeterministicMathTest, AsinMatchesRecordedBits )
         {  0.9f, 0x3f8f549bu, 0u},
         {  1.0f, 0x3fc90fdbu, 0u},
     };
-    for ( const DeterministicMathTestSample& sample : kSamples )
+    for ( const DeterministicMathTestSample& sample : kArrSample )
     {
         SW_EXPECT_EQUAL( sample._first, BitUtil::floatToBits( MathUtil::asin( sample._input ) ) );
     }
@@ -122,7 +122,7 @@ SW_TEST_CASE( DeterministicMathTest, Atan2MatchesRecordedBits )
         float32 _x;
         uint32  _bits;
     };
-    constexpr Atan2Sample kSamples[] = {
+    constexpr Atan2Sample kArrSample[] = {
         {  0.0f,   1.0f,        0x0u},
         {  1.0f,   0.0f, 0x3fc90fdbu},
         {  1.0f,   1.0f, 0x3f490fdbu},
@@ -133,7 +133,7 @@ SW_TEST_CASE( DeterministicMathTest, Atan2MatchesRecordedBits )
         { -0.0f,  -1.0f, 0xc0490fdbu},
         {0.001f,   2.0f, 0x3a03126eu},
     };
-    for ( const Atan2Sample& sample : kSamples )
+    for ( const Atan2Sample& sample : kArrSample )
     {
         SW_EXPECT_EQUAL( sample._bits, BitUtil::floatToBits( MathUtil::atan2( sample._y, sample._x ) ) );
     }
@@ -145,10 +145,10 @@ SW_TEST_CASE( DeterministicMathTest, Atan2MatchesRecordedBits )
 SW_TEST_CASE( DeterministicMathTest, Atan2MatchesLibmForInfinity )
 {
     constexpr float32 kInfinity      = std::numeric_limits<float32>::infinity();
-    constexpr float32 kValues[]    = { kInfinity, -kInfinity, 1.0f, -1.0f, 0.0f, -0.0f };
-    for ( const float32 y : kValues )
+    constexpr float32 kArrValue[]    = { kInfinity, -kInfinity, 1.0f, -1.0f, 0.0f, -0.0f };
+    for ( const float32 y : kArrValue )
     {
-        for ( const float32 x : kValues )
+        for ( const float32 x : kArrValue )
         {
             const float32 expected = static_cast<float32>( std::atan2( static_cast<float64>( y ), static_cast<float64>( x ) ) );
             SW_EXPECT_EQUAL( BitUtil::floatToBits( expected ), BitUtil::floatToBits( MathUtil::atan2( y, x ) ) );
@@ -162,8 +162,8 @@ SW_TEST_CASE( DeterministicMathTest, Atan2MatchesLibmForInfinity )
  */
 SW_TEST_CASE( DeterministicMathTest, TanStaysAccurate )
 {
-    constexpr float32 kInputs[] = { 0.0f, 0.5f, -0.6981317f, 1.5f, 1.6f, 2.5f, -3.0f, 10.0f, -1234.5f, 1.7e6f, 1.0e20f };
-    for ( const float32 input : kInputs )
+    constexpr float32 kArrInput[] = { 0.0f, 0.5f, -0.6981317f, 1.5f, 1.6f, 2.5f, -3.0f, 10.0f, -1234.5f, 1.7e6f, 1.0e20f };
+    for ( const float32 input : kArrInput )
     {
         const float64 expected = std::tan( static_cast<float64>( input ) );
         const float64 actual   = static_cast<float64>( MathUtil::tan( input ) );

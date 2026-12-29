@@ -39,9 +39,9 @@ namespace
 SW_TEST_CASE( UndoAssetRefTest, ResolvesToTheCurrentPathAfterMove )
 {
     const AssetGUID         guid = AssetGUID::create();
-    vector<AssetIndexLayer> layers;
-    layers.push_back( AssetIndexLayer{ "test", { AssetIndexEntry{ guid, "common/prefabs/old.prefab.xml" } } } );
-    expected<AssetIndex> registry = AssetIndex::merge( layers );
+    vector<AssetIndexLayer> listLayer;
+    listLayer.push_back( AssetIndexLayer{ "test", { AssetIndexEntry{ guid, "common/prefabs/old.prefab.xml" } } } );
+    expected<AssetIndex> registry = AssetIndex::merge( listLayer );
     SW_REQUIRE_TRUE( registry.has_value() );
     const test::ScopedAssetIndex scope{ std::move( *registry ) };
 

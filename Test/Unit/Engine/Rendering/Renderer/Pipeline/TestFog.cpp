@@ -76,13 +76,13 @@ SW_TEST_CASE( FogTest, HeightFogClosedFormMatchesNumericIntegration )
     fog._baseHeight    = 1.0f;
     fog._startDistance = 3.0f;
     const float3 eye{ 0.0f, 4.0f, 0.0f };
-    const float3 points[] = {
+    const float3 arrPoint[] = {
         float3{20.0f,  25.0f,  5.0f}, // 오르막
         float3{15.0f,  -6.0f, 10.0f}, // 내리막
         float3{40.0f,   4.0f, 30.0f}, // 수평 — 지수 인자가 0
         float3{30.0f, 4.001f,  0.0f}, // 거의 수평 — 테일러 갈래
     };
-    for ( const float3& point : points )
+    for ( const float3& point : arrPoint )
     {
         const float32 expected = FogTestUtil::integrateNumerically( fog, eye, point );
         SW_EXPECT_NEAR( expected, fog.computeOpticalDepth( eye, point ), expected * 2.0e-3f + 1.0e-5f );

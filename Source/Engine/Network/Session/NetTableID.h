@@ -62,15 +62,15 @@ namespace sw
 
         /** @brief 번호들이 모두 정책 범위(`kMin` ~ `kMax`) 안이고 서로 다르면 true 입니다. */
         template <size_t N>
-        static constexpr bool isValidTable( const uint32 ( &values )[N] )
+        static constexpr bool isValidTable( const uint32 ( &arrValue )[N] )
         {
             for ( size_t left = 0; left < N; ++left )
             {
-                if ( values[left] < TPolicy::kMin || values[left] > TPolicy::kMax )
+                if ( arrValue[left] < TPolicy::kMin || arrValue[left] > TPolicy::kMax )
                     return false;
                 for ( size_t right = left + 1; right < N; ++right )
                 {
-                    if ( values[left] == values[right] )
+                    if ( arrValue[left] == arrValue[right] )
                         return false;
                 }
             }
@@ -129,12 +129,12 @@ namespace sw
         using Policy = TPolicy;
         using ID     = NetTableID<TPolicy>;
 
-        static constexpr uint32 kIDs[] = { TDesc::kValue... };
-        static_assert( ID::isValidTable( kIDs ), "번호가 겹치거나 정책 범위 밖이다" );
+        static constexpr uint32 kArrID[] = { TDesc::kValue... };
+        static_assert( ID::isValidTable( kArrID ), "번호가 겹치거나 정책 범위 밖이다" );
 
         static constexpr bool contains( uint32 value )
         {
-            for ( const uint32 listed : kIDs )
+            for ( const uint32 listed : kArrID )
             {
                 if ( listed == value )
                     return true;
@@ -165,7 +165,7 @@ namespace sw
         static constexpr bool isDisjointWith()
         {
             static_assert( std::is_same_v<typename TOther::Policy, TPolicy>, "다른 번호 공간의 표와는 견주지 않는다" );
-            for ( const uint32 listed : kIDs )
+            for ( const uint32 listed : kArrID )
             {
                 if ( TOther::contains( listed ) )
                     return false;
@@ -190,16 +190,16 @@ namespace sw
     public:
         using ID = NetTableID<TPolicy>;
 
-        constexpr NetTableIDSet( std::initializer_list<ID> ids )
-            : _masks{}
+        constexpr NetTableIDSet( std::initializer_list<ID> listID )
+            : _arrMask{}
         {
-            for ( const ID id : ids )
+            for ( const ID id : listID )
             {
                 add( id );
             }
         }
 
-        constexpr void add( ID id ) { _masks[id._value / kWordBits] |= 1u << ( id._value % kWordBits ); }
+        constexpr void add( ID id ) { _arrMask[id._value / kWordBits] |= 1u << ( id._value % kWordBits ); }
         constexpr bool contains( ID id ) const { return containsValue( id._value ); }
 
         /** @brief 와이어에서 읽은 @p wireValue 가 모음에 있으면 그 번호, 없으면 nullopt 입니다. 거절 로그는 무엇을 읽다 거절했는지 아는 부르는 쪽이 남긴다. */
@@ -211,10 +211,10 @@ namespace sw
         }
 
     private:
-        constexpr bool containsValue( uint32 value ) const { return value <= TPolicy::kMax && ( ( _masks[value / kWordBits] >> ( value % kWordBits ) ) & 1u ) != 0; }
+        constexpr bool containsValue( uint32 value ) const { return value <= TPolicy::kMax && ( ( _arrMask[value / kWordBits] >> ( value % kWordBits ) ) & 1u ) != 0; }
 
     private:
-        uint32 _masks[kWordCount];
+        uint32 _arrMask[kWordCount];
     };
 
     using NetObjectTypeID   = NetTableID<NetObjectTypePolicy>;
@@ -226,7 +226,7 @@ namespace sw
     template <typename... TDesc>
     using NetMessageTypeTable = NetIDTable<NetMessageTypePolicy, TDesc...>;
 
-    /** @brief 복제 오브젝트 id 구간 `[_first, _end)` 입니다. 한 복제 서버의 구간들은 구조체 하나의 멤버로 선언하고 `isDisjoint( StructRows<…>::copy( … )._rows )` 를 static_assert 로 건다(구간을 더할 때 목록을 따로 고치지 않는다). */
+    /** @brief 복제 오브젝트 id 구간 `[_first, _end)` 입니다. 한 복제 서버의 구간들은 구조체 하나의 멤버로 선언하고 `isDisjoint( StructRows<…>::copy( … )._arrRow )` 를 static_assert 로 건다(구간을 더할 때 목록을 따로 고치지 않는다). */
     struct NetObjectIDRange
     {
         uint32 _first;
@@ -238,15 +238,15 @@ namespace sw
 
         /** @brief 구간마다 비지 않았고 서로 겹치지 않으면 true 입니다. */
         template <size_t N>
-        static constexpr bool isDisjoint( const NetObjectIDRange ( &ranges )[N] )
+        static constexpr bool isDisjoint( const NetObjectIDRange ( &arrRange )[N] )
         {
             for ( size_t left = 0; left < N; ++left )
             {
-                if ( ranges[left]._first >= ranges[left]._end )
+                if ( arrRange[left]._first >= arrRange[left]._end )
                     return false;
                 for ( size_t right = left + 1; right < N; ++right )
                 {
-                    if ( ranges[left].overlaps( ranges[right] ) )
+                    if ( arrRange[left].overlaps( arrRange[right] ) )
                         return false;
                 }
             }

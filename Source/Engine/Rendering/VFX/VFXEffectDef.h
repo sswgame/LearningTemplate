@@ -417,7 +417,7 @@ namespace sw
         PROPERTY( Min = 0.0, Tooltip = "Particles per second while emitting" )
         float32 _spawnRate{ 0.0f };
         PROPERTY( Tooltip = "Particle bursts at fixed emitter times" )
-        vector<VFXBurstDef> _bursts{};
+        vector<VFXBurstDef> _listBurst{};
 
         PROPERTY( Min = 0.0, Tooltip = "Shortest particle life (required)", Units = s )
         Duration _lifetimeMin{};
@@ -490,13 +490,13 @@ namespace sw
      *          변형은 루트의 `_base="<부모 효과>"` 로 적고 다른 칸만 쓴다. 방출기는 이름으로 합친다(언리얼 Niagara 부모 이미터 — 합치기는 `DataInheritance`, 규칙은 `InheritKey` 한 줄이다).
      * @code
      *     <VFXEffectDef>
-     *       <_emitters>
+     *       <_listEmitter>
      *         <VFXEmitterDef _name="Sparks" _texturePath="game/vfx/spark.dds" _blendMode="Additive" _maxParticles="64" _duration="1"
      *                        _spawnRate="40" _lifetimeMin="0.4" _lifetimeMax="0.8" _velocityMin="-1, 2, -1" _velocityMax="1, 4, 1" _gravity="0, -9.8, 0">
-     *           <_sizeOverLife><_keys><FloatCurveKey _time="0" _value="0.1"/><FloatCurveKey _time="1" _value="0"/></_keys></_sizeOverLife>
+     *           <_sizeOverLife><_listKey><FloatCurveKey _time="0" _value="0.1"/><FloatCurveKey _time="1" _value="0"/></_listKey></_sizeOverLife>
      *           ...
      *         </VFXEmitterDef>
-     *       </_emitters>
+     *       </_listEmitter>
      *     </VFXEffectDef>
      * @endcode
      */
@@ -509,16 +509,16 @@ namespace sw
         /** @brief 효과 파일의 접미사입니다. 데이터 종류 표(`SW_ASSET_TYPE`)가 이 값으로 파일을 찾습니다. */
         static constexpr string_view kExtension = ".vfx.xml";
         /** @brief 이 에셋 종류의 접미사입니다(종류 표 `AssetTypeRegistry`). */
-        static constexpr AssetSuffix kAssetSuffixes[] = {
+        static constexpr AssetSuffix kArrAssetSuffix[] = {
             { kExtension, AssetSuffixRole::Plain },
         };
         /** @brief 이 에셋 종류입니다(등록은 `VFXEffectDef.cpp` 의 캐시 등록 줄 `SW_SHARED_ASSET_CACHE`). */
-        static constexpr AssetTypeDesc kAssetType{ "VFXEffectDef", kAssetSuffixes, static_cast<uint32>( SW_COUNT_OF( kAssetSuffixes ) ), {}, 0, {} };
+        static constexpr AssetTypeDesc kAssetType{ "VFXEffectDef", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} };
 
         PROPERTY( Tooltip = "Emitters; each one is a separate transparent sort candidate" )
-        vector<VFXEmitterDef> _emitters{};
+        vector<VFXEmitterDef> _listEmitter{};
         PROPERTY( Tooltip = "User parameters the emitters bind by name and the component overrides at run time" )
-        vector<VFXUserParameterDef> _userParameters{};
+        vector<VFXUserParameterDef> _listUserParameter{};
 
         /** @brief XML 글의 효과입니다(에디터가 저장하지 않은 편집을 미리 본다 — `VFXComponent::setEffect`). 읽기 규칙은 파일과 같고 실패하면 오류를 남기고 nullptr 입니다. */
         [[nodiscard]] static shared_ptr<const VFXEffectDef> createFromXMLText( string_view xmlText, string_view sourceLabel );

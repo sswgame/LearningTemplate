@@ -103,7 +103,7 @@ namespace sw
 
     ContentHashCacheSubsystem::ContentHashCacheSubsystem()
         : _mutex{}
-        , _entryMap{}
+        , _mapEntry{}
         , _writeSerial{ 0 }
         , _cachePath{}
         , _hashedByteCount{ 0 }
@@ -144,8 +144,8 @@ namespace sw
         if ( bHasFileStat )
         {
             ScopedLock<mutex> lock{ _mutex };
-            const auto        iter = _entryMap.find( key );
-            bHadEntry              = iter != _entryMap.end();
+            const auto        iter = _mapEntry.find( key );
+            bHadEntry              = iter != _mapEntry.end();
             if ( bHadEntry )
             {
                 serialSeen = iter->second._writeSerial;
@@ -161,10 +161,10 @@ namespace sw
             return hash;
         ScopedLock<mutex> lock{ _mutex };
         // 읽는 사이에 자기 쓰기가 끼었으면(번호가 바뀌었거나 새 표가 생겼다) 읽은 내용이 어느 쓰기의 것인지 모른다 — 남기지 않는다. 바깥 쓰기가 끼었으면 다음 조회의 도장이 달라 다시 읽는다.
-        const auto iter             = _entryMap.find( key );
-        const bool bOwnWriteBetween = iter != _entryMap.end() ? ( bHadEntry == false || iter->second._writeSerial != serialSeen ) : bHadEntry;
+        const auto iter             = _mapEntry.find( key );
+        const bool bOwnWriteBetween = iter != _mapEntry.end() ? ( bHadEntry == false || iter->second._writeSerial != serialSeen ) : bHadEntry;
         if ( bOwnWriteBetween == false )
-            _entryMap[key] = Entry{ fileStat, *hash, serialSeen };
+            _mapEntry[key] = Entry{ fileStat, *hash, serialSeen };
         return hash;
     }
 
@@ -182,9 +182,9 @@ namespace sw
         ScopedLock<mutex> lock{ _mutex };
         ++_writeSerial;
         if ( bFile )
-            _entryMap[key] = Entry{ fileStat, 0, _writeSerial }; // 해시는 다음 조회가 읽어 채운다(쓰는 길에서 해시하지 않는다 — 수십 MB 팩도 이 길로 쓴다)
+            _mapEntry[key] = Entry{ fileStat, 0, _writeSerial }; // 해시는 다음 조회가 읽어 채운다(쓰는 길에서 해시하지 않는다 — 수십 MB 팩도 이 길로 쓴다)
         else
-            _entryMap.erase( key ); // 지웠거나 폴더다
+            _mapEntry.erase( key ); // 지웠거나 폴더다
     }
 
     AbsolutePath ContentHashCacheSubsystem::makeLocalCachePath()
@@ -203,9 +203,9 @@ namespace sw
         const expected<void> loaded = file.load( cachePath );
         if ( loaded.has_value() == false )
             return unexpected( Error{ ErrorType::InvalidArgument, "content hash cache cannot be loaded", cachePath.str() } );
-        vector<pair<string, Entry>> loadedList;
+        vector<pair<string, Entry>> listLoaded;
         bool                        bMalformed = false;
-        file.forEachEntry( [&loadedList, &bMalformed]( const string& key, const FileStat& fileStat, const vector<uint8>& payload )
+        file.forEachEntry( [&listLoaded, &bMalformed]( const string& key, const FileStat& fileStat, const vector<uint8>& payload )
         {
             uint64 hash = 0;
             if ( payload.size() == sizeof( hash ) )
@@ -215,15 +215,15 @@ namespace sw
                 bMalformed = true;
                 return;
             }
-            loadedList.emplace_back( key, Entry{ fileStat, hash, 0 } );
+            listLoaded.emplace_back( key, Entry{ fileStat, hash, 0 } );
         } );
         if ( bMalformed )
             return unexpected( Error{ ErrorType::InvalidArgument, "content hash cache is truncated or malformed", cachePath.str() } );
         ScopedLock<mutex> lock{ _mutex };
-        for ( const auto& [key, entry] : loadedList )
+        for ( const auto& [key, entry] : listLoaded )
         {
             // 이 프로세스가 이미 구한 항목이 이긴다. 키는 다시 접는다 — 접는 규칙이 바뀌기 전 파일의 키가 영영 맞지 않는 죽은 항목으로 남지 않게.
-            _entryMap.emplace( makeKey( key ), entry );
+            _mapEntry.emplace( makeKey( key ), entry );
         }
         return {};
     }
@@ -237,7 +237,7 @@ namespace sw
             if ( _cachePath.empty() )
                 return unexpected( Error{ ErrorType::InvalidArgument, "content hash cache has no path - call load first" } );
             cachePath = _cachePath;
-            for ( const auto& [key, entry] : _entryMap )
+            for ( const auto& [key, entry] : _mapEntry )
             {
                 // 해시가 아직 없는 자기 쓰기 표는 싣지 않는다. 저장 시각의 시간 창 안에 고쳐진 도장은 `record` 가 거른다 — 다음 프로세스는 도장만 믿는다.
                 if ( entry._hash == 0 )
@@ -255,7 +255,7 @@ namespace sw
     void ContentHashCacheSubsystem::clear()
     {
         ScopedLock<mutex> lock{ _mutex };
-        _entryMap = unordered_map<string, Entry>{};
+        _mapEntry = unordered_map<string, Entry>{};
         ++_writeSerial; // "전부 다시 본다"(수동 리로드)는 해시를 기억해 둔 쪽(`ShaderCompileSession`)도 버리게 한다 — 바깥 편집기가 고친 헤더를 시간 창 안에서도 곧바로 본다
     }
 

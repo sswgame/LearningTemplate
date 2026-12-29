@@ -8,7 +8,7 @@
 namespace sw
 {
     RigCharacterInput::RigCharacterInput()
-        : _jiggleGroups{}
+        : _listJiggleGroup{}
         , _pendingImpulse{}
         , _frameImpulse{}
         , _footLift{ 0.0f }
@@ -44,6 +44,6 @@ namespace sw
 
     const RigJiggleGroupParams* RigCharacterInput::findJiggleGroup( const hashed_string& group ) const
     {
-        return VectorUtil::findBy<&RigJiggleGroupParams::_group>( _jiggleGroups, group );
+        return VectorUtil::findBy<&RigJiggleGroupParams::_group>( _listJiggleGroup, group );
     }
 } // namespace sw

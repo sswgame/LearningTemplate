@@ -67,9 +67,9 @@ namespace sw
         {
             const utf8* const         pScheme = swWebSocketIsSecurePage() != 0 ? "wss" : "ws";
             const NativeSocketAddress native  = NativeSocketAddress::toNative( remote );
-            utf8                      hosts[NI_MAXHOST];
-            const bool                bNamed = getnameinfo( native.get(), static_cast<socklen_t>( native._length ), hosts, sizeof( hosts ), nullptr, 0, NI_NAMEREQD ) == 0;
-            const FormatResult        result = bNamed ? formatInto( outURL, "%#://%#:%#/", pScheme, hosts, remote._port )
+            utf8                      arrHost[NI_MAXHOST];
+            const bool                bNamed = getnameinfo( native.get(), static_cast<socklen_t>( native._length ), arrHost, sizeof( arrHost ), nullptr, 0, NI_NAMEREQD ) == 0;
+            const FormatResult        result = bNamed ? formatInto( outURL, "%#://%#:%#/", pScheme, arrHost, remote._port )
                                                       : formatInto( outURL, "%#://%#/", pScheme, remote.toString() ); // IPv6 는 대괄호를 두른다
             return result.isTruncated() == false;
         }
@@ -155,26 +155,26 @@ namespace sw
 
     void WebSocketStreamTransport::shutdown()
     {
-        vector<StreamConnectionHandle> closedList;
-        vector<EMSCRIPTEN_WEBSOCKET_T> sockets; // 닫고 지우기는 잠금 밖에서 한다(`send` 의 위임 교착과 같은 까닭)
+        vector<StreamConnectionHandle> listClosed;
+        vector<EMSCRIPTEN_WEBSOCKET_T> listSocket; // 닫고 지우기는 잠금 밖에서 한다(`send` 의 위임 교착과 같은 까닭)
         {
             ScopedLock<mutex> lock{ _mutex };
             _slotTable.forEachHandle( [&]( StreamConnectionHandle handle, const Slot& slot )
             {
-                closedList.push_back( handle );
-                sockets.push_back( slot._socket );
+                listClosed.push_back( handle );
+                listSocket.push_back( slot._socket );
             } );
-            for ( const StreamConnectionHandle handle : closedList )
+            for ( const StreamConnectionHandle handle : listClosed )
             {
                 (void)releaseSlotLocked( handle, true ); // 도는 동안 표를 고치지 않는다(`forEachHandle` 의 계약)
             }
         }
-        for ( const EMSCRIPTEN_WEBSOCKET_T socket : sockets )
+        for ( const EMSCRIPTEN_WEBSOCKET_T socket : listSocket )
         {
             (void)emscripten_websocket_close( socket, WebSocketProtocol::kCloseCodeNormal, "shutdown" );
             (void)emscripten_websocket_delete( socket );
         }
-        for ( const StreamConnectionHandle handle : closedList )
+        for ( const StreamConnectionHandle handle : listClosed )
         {
             _pHandler->onStreamClosed( handle, StreamCloseReason::Shutdown );
         }
@@ -263,8 +263,8 @@ namespace sw
         if ( emscripten_websocket_send_binary( socket, const_cast<uint8*>( pData ), static_cast<uint32_t>( size ) ) != EMSCRIPTEN_RESULT_SUCCESS )
             return StreamSendResult::Closed;
         ScopedLock<mutex> lock{ _mutex };
-        _stats._totals[StreamTransportStat::SentBytes] += static_cast<uint64>( size );
-        ++_stats._totals[StreamTransportStat::SendCallCount];
+        _stats._arrTotal[StreamTransportStat::SentBytes] += static_cast<uint64>( size );
+        ++_stats._arrTotal[StreamTransportStat::SendCallCount];
         return StreamSendResult::Queued;
     }
 
@@ -308,7 +308,7 @@ namespace sw
             StreamConnectionHandle _handle;
             SecretBuffer           _bytes;
         };
-        vector<HeldChunk> releasedList;
+        vector<HeldChunk> listReleased;
         {
             ScopedLock<mutex> lock{ _mutex };
             _slotTable.forEachHandle( [&]( StreamConnectionHandle handle, Slot& slot )
@@ -317,14 +317,14 @@ namespace sw
                     return;
                 SecretBuffer bytes = slot._receiveHold.takeReleasable();
                 if ( bytes.empty() == false )
-                    releasedList.push_back( HeldChunk{ handle, std::move( bytes ) } );
+                    listReleased.push_back( HeldChunk{ handle, std::move( bytes ) } );
             } );
         }
-        for ( const HeldChunk& released : releasedList )
+        for ( const HeldChunk& released : listReleased )
         {
             _pHandler->onStreamReceived( released._handle, released._bytes.data(), static_cast<int32>( released._bytes.size() ) );
         }
-        return static_cast<int32>( releasedList.size() );
+        return static_cast<int32>( listReleased.size() );
     }
 
     NetAddress WebSocketStreamTransport::getRemoteAddress( StreamConnectionHandle handle ) const
@@ -352,7 +352,7 @@ namespace sw
                 return;
             pSlot->_bOpen = SW_TRUE;
             remote        = pSlot->_remote;
-            ++_stats._totals[StreamTransportStat::ConnectedCount];
+            ++_stats._arrTotal[StreamTransportStat::ConnectedCount];
             ++_stats._openCount;
         }
         _pHandler->onStreamOpened( handle, remote, StreamOpenOrigin::Connected );
@@ -368,8 +368,8 @@ namespace sw
             Slot* const pSlot = _slotTable.find( handle );
             if ( pSlot == nullptr )
                 return;
-            _stats._totals[StreamTransportStat::ReceivedBytes] += static_cast<uint64>( size );
-            ++_stats._totals[StreamTransportStat::ReceiveCallCount];
+            _stats._arrTotal[StreamTransportStat::ReceivedBytes] += static_cast<uint64>( size );
+            ++_stats._arrTotal[StreamTransportStat::ReceiveCallCount];
             if ( bText == false )
                 holdResult = pSlot->_receiveHold.accept( pData, size, _settings._maxHeldReceiveBytes );
         }
@@ -423,7 +423,7 @@ namespace sw
             reason = StreamCloseReason::Reset;
         if ( slot._bOpen != SW_FALSE )
             --_stats._openCount;
-        ++_stats._totals[StreamTransportStat::ClosedCount];
+        ++_stats._arrTotal[StreamTransportStat::ClosedCount];
         return reason; // 꺼낸 칸의 든 바이트는 `SecretBuffer` 가 지우며 놓는다
     }
 

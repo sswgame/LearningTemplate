@@ -63,7 +63,7 @@ namespace sw
             return false;
         if ( pBagOwner->isFreshGame() )
         {
-            for ( const hashed_string& itemID : _startItems )
+            for ( const hashed_string& itemID : _listStartItem )
             {
                 (void)pBagOwner->requireInventory().addItem( itemID, 1 );
             }
@@ -71,7 +71,7 @@ namespace sw
         const bool bStamina = _stamina.initialize( _staminaRules );
         if ( bStamina == false || loadRequired( _moveDataPath, _pMoves ) == false )
             return false;
-        if ( _moveRunner.setMoves( _combos, *_pMoves ) == false )
+        if ( _moveRunner.setMoves( _listCombo, *_pMoves ) == false )
             return false;
         _crafter.emplace( *_pRecipes );
         _moveTimer.reset();
@@ -109,7 +109,7 @@ namespace sw
                 ++_saveCount;
         }
 
-        _wornCount                   = static_cast<int32>( _wornList.size() );
+        _wornCount                   = static_cast<int32>( _listWorn.size() );
         const optional<int32> weapon = bag.findFirstSlot( _weaponItem );
         _durability                  = weapon.has_value() ? MathUtil::roundToInt<int32>( bag.getSlot( *weapon )._durability ) : 0;
     }
@@ -177,11 +177,11 @@ namespace sw
 
         if ( pawn.wasNamedButtonTriggered( s_equipButton ) )
         {
-            for ( const hashed_string& itemID : _outfits )
+            for ( const hashed_string& itemID : _listOutfit )
             {
                 const Equipment equipment = makeEquipment( bag.getCatalog() );
                 if ( equipment.canEquip( equipment.findSlotFor( itemID ), itemID ) && bag.consumeItem( itemID, 1 ) )
-                    _wornList.push_back( itemID );
+                    _listWorn.push_back( itemID );
             }
         }
         if ( pawn.wasNamedButtonTriggered( s_dirtButton ) )
@@ -266,13 +266,13 @@ namespace sw
     Equipment MedievalDemoComponent::makeEquipment( const ItemCatalog& catalog ) const
     {
         Equipment             equipment{ catalog, _slotLayout, nullptr, nullptr };
-        vector<InventorySlot> removedList;
-        for ( const hashed_string& itemID : _wornList )
+        vector<InventorySlot> listRemoved;
+        for ( const hashed_string& itemID : _listWorn )
         {
             InventorySlot item{};
             item._itemID = itemID;
             item._count  = 1;
-            (void)equipment.equip( equipment.findSlotFor( itemID ), item, removedList );
+            (void)equipment.equip( equipment.findSlotFor( itemID ), item, listRemoved );
         }
         return equipment;
     }

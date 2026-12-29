@@ -26,7 +26,7 @@ namespace sw::editor
         REFLECT_BODY();
 
         PROPERTY()
-        map<string, bool> _openMap; ///< 패널 id(`EditorPanelEntry::_id`) → 열려 있는가
+        map<string, bool> _mapOpen; ///< 패널 id(`EditorPanelEntry::_id`) → 열려 있는가
 
         /** @brief @p absPath 에 JSON 으로 씁니다(원자적). */
         [[nodiscard]] bool saveToFile( const AbsolutePath& absPath ) const;

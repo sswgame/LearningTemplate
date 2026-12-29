@@ -37,14 +37,14 @@ namespace
         /** @brief 줄 명령(함수 이름) @p pCommand 의 첫 줄 번호입니다. */
         int32 findRow( const utf8* pCommand ) const
         {
-            vector<PanelRow> rows;
-            _pEditor->populateRows( rows );
-            for ( size_t index = 0; index < rows.size(); ++index )
+            vector<PanelRow> listRow;
+            _pEditor->populateRows( listRow );
+            for ( size_t index = 0; index < listRow.size(); ++index )
             {
-                if ( rows[index]._command == hashed_string( pCommand ) )
+                if ( listRow[index]._command == hashed_string( pCommand ) )
                     return static_cast<int32>( index );
             }
-            return static_cast<int32>( rows.size() );
+            return static_cast<int32>( listRow.size() );
         }
     };
 } // namespace
@@ -58,13 +58,13 @@ SW_TEST_CASE( GameMacroEditorTest, CreatesAndReordersSteps )
     const hashed_string name = fixture._pMacros->getMacros().front()._name;
 
     SW_REQUIRE_TRUE( fixture._pEditor->pickMacroRow( fixture.findRow( "addStep" ) + 1 ) ); // 두 번째 칸(회복 스킬)
-    SW_REQUIRE_TRUE( fixture._pMacros->findMacro( name )->_steps.size() == 2 );
+    SW_REQUIRE_TRUE( fixture._pMacros->findMacro( name )->_listStep.size() == 2 );
     SW_EXPECT_FALSE( fixture._pEditor->pickMacroRow( fixture.findRow( "moveStepUp" ) ) ); // 첫 단계는 위로 못 간다
     SW_REQUIRE_TRUE( fixture._pEditor->pickMacroRow( fixture.findRow( "moveStepDown" ) ) );
-    SW_EXPECT_TRUE( fixture._pMacros->findMacro( name )->_steps.front()._action._entryID == hashed_string( "GA_Heal" ) );
+    SW_EXPECT_TRUE( fixture._pMacros->findMacro( name )->_listStep.front()._action._entryID == hashed_string( "GA_Heal" ) );
 
     SW_REQUIRE_TRUE( fixture._pEditor->pickMacroRow( fixture.findRow( "removeStep" ) ) );
-    SW_EXPECT_TRUE( fixture._pMacros->findMacro( name )->_steps.size() == 1 );
+    SW_EXPECT_TRUE( fixture._pMacros->findMacro( name )->_listStep.size() == 1 );
     SW_EXPECT_FALSE( fixture._pEditor->pickMacroRow( fixture.findRow( "removeStep" ) ) ); // 마지막 단계는 남는다
 
     SW_REQUIRE_TRUE( fixture._pEditor->pickMacroRow( fixture.findRow( "newMacro" ) ) ); // 둘째 매크로
@@ -92,16 +92,16 @@ SW_TEST_CASE( GameMacroEditorTest, CyclesHealthConditions )
     const hashed_string name = fixture._pMacros->getMacros().front()._name;
 
     SW_REQUIRE_TRUE( fixture._pEditor->pickMacroRow( fixture.findRow( "cycleStepHealth" ) ) );
-    SW_EXPECT_EQUAL( 0.75f, fixture._pMacros->findMacro( name )->_steps.front()._maxHealthRatio );
+    SW_EXPECT_EQUAL( 0.75f, fixture._pMacros->findMacro( name )->_listStep.front()._maxHealthRatio );
     SW_REQUIRE_TRUE( fixture._pEditor->pickMacroRow( fixture.findRow( "cycleStopHealth" ) ) );
     SW_EXPECT_EQUAL( 0.25f, fixture._pMacros->findMacro( name )->_stopHealthRatio );
     const optional<GameMacro> shared = GameMacro::fromText( fixture._pMacros->findMacro( name )->toText() );
     SW_REQUIRE_TRUE( shared.has_value() );
-    SW_EXPECT_EQUAL( 0.75f, shared->_steps.front()._maxHealthRatio );
+    SW_EXPECT_EQUAL( 0.75f, shared->_listStep.front()._maxHealthRatio );
     // 정책에 자원 속성이 없으면 자원 줄이 없다
-    vector<PanelRow> rows;
-    fixture._pEditor->populateRows( rows );
-    SW_EXPECT_TRUE( fixture.findRow( "cycleStepAttribute" ) == static_cast<int32>( rows.size() ) );
+    vector<PanelRow> listRow;
+    fixture._pEditor->populateRows( listRow );
+    SW_EXPECT_TRUE( fixture.findRow( "cycleStepAttribute" ) == static_cast<int32>( listRow.size() ) );
     SW_EXPECT_FALSE( fixture._pMacros->cycleStepAttribute( name, 0 ) );
 }
 

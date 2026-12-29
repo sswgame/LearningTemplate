@@ -42,22 +42,22 @@ namespace sw
 
     optional<float32> FloatCurve::evaluate( float32 time ) const
     {
-        if ( _keys.empty() )
+        if ( _listKey.empty() )
             return nullopt;
         // `!( time > 첫 키 )` 로 묻는다 — NaN 시간은 어느 비교에도 지므로 `<=` · `>=` 둘을 빠져나가 아래 구간 찾기가 키 하나짜리 커브에서 범위 밖을 읽었다.
-        if ( ( time > _keys.front()._time ) == false )
-            return _keys.front()._value;
-        if ( time >= _keys.back()._time )
-            return _keys.back()._value;
+        if ( ( time > _listKey.front()._time ) == false )
+            return _listKey.front()._value;
+        if ( time >= _listKey.back()._time )
+            return _listKey.back()._value;
         // time 보다 늦은 첫 키 — 그 앞 키와 구간을 이룬다(위 두 줄이 양 끝을 걸렀으므로 [1, 끝-1) 안에 있다).
-        const auto next = std::upper_bound( _keys.begin() + 1, _keys.end() - 1, time, []( float32 value, const FloatCurveKey& key )
+        const auto next = std::upper_bound( _listKey.begin() + 1, _listKey.end() - 1, time, []( float32 value, const FloatCurveKey& key )
         { return value < key._time; } );
         return ( next - 1 )->interpolateTo( *next, time );
     }
 
     bool FloatCurve::isSorted() const
     {
-        return std::is_sorted( _keys.begin(), _keys.end(), &FloatCurveKey::isBefore );
+        return std::is_sorted( _listKey.begin(), _listKey.end(), &FloatCurveKey::isBefore );
     }
 
     uint32 FloatCurve::addKey( float32 time, float32 value, CurveInterpolation interpolation )
@@ -67,29 +67,29 @@ namespace sw
         key._value         = value;
         key._interpolation = interpolation;
         size_t index       = 0;
-        while ( index < _keys.size() && _keys[index]._time <= time )
+        while ( index < _listKey.size() && _listKey[index]._time <= time )
         {
             ++index;
         }
-        _keys.insert( _keys.begin() + static_cast<ptrdiff_t>( index ), key );
+        _listKey.insert( _listKey.begin() + static_cast<ptrdiff_t>( index ), key );
         sortAndComputeAutoTangents();
         return static_cast<uint32>( index );
     }
 
     void FloatCurve::sortAndComputeAutoTangents()
     {
-        VectorUtil::sort<SortStability::Stable>( _keys, &FloatCurveKey::isBefore );
-        const size_t keyCount = _keys.size();
+        VectorUtil::sort<SortStability::Stable>( _listKey, &FloatCurveKey::isBefore );
+        const size_t keyCount = _listKey.size();
         for ( size_t index = 0; index < keyCount; ++index )
         {
-            FloatCurveKey& key = _keys[index];
+            FloatCurveKey& key = _listKey[index];
             if ( key._bAutoTangent == false )
                 continue;
             float32 slope{ 0.0f }; // 끝 키는 평평하다
             if ( index > 0 && index + 1 < keyCount )
             {
-                const FloatCurveKey& previous   = _keys[index - 1];
-                const FloatCurveKey& next       = _keys[index + 1];
+                const FloatCurveKey& previous   = _listKey[index - 1];
+                const FloatCurveKey& next       = _listKey[index + 1];
                 const float32        span       = next._time - previous._time;
                 const float32        spanBefore = key._time - previous._time;
                 const float32        spanAfter  = next._time - key._time;

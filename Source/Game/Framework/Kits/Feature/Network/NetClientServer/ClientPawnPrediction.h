@@ -56,7 +56,7 @@ namespace sw
             _accumulatedNanoseconds = 0;
             _reconciledTick         = 0;
             _prediction             = ClientPrediction<TState, TInput>{};
-            _pendingTriggers.clear();
+            _listPendingTrigger.clear();
         }
 
         /** @brief 예측 기록만 새로 시작합니다(예측할 몸을 새로 잡을 때). 입력 틱 번호 · 맞춘 틱은 이어 간다 — 줄이면 서버의 입력 창이 낡은 틱으로 본다. */
@@ -92,23 +92,23 @@ namespace sw
         }
 
         /** @brief 이번 프레임 의도의 발동을 모읍니다. 발동은 한 프레임만 참이라 입력 틱이 없던 프레임의 것도 다음 입력 틱에 실어야 한다(프레임마다 부른다). */
-        void collectTriggers( const vector<ControlTrigger>& triggers )
+        void collectTriggers( const vector<ControlTrigger>& listTrigger )
         {
-            for ( const ControlTrigger& trigger : triggers )
+            for ( const ControlTrigger& trigger : listTrigger )
             {
-                if ( _pendingTriggers.size() < kMaxPendingTrigger )
-                    _pendingTriggers.push_back( trigger );
+                if ( _listPendingTrigger.size() < kMaxPendingTrigger )
+                    _listPendingTrigger.push_back( trigger );
             }
         }
         /** @brief 모은 발동을 @p inoutIntent 에 싣고 실은 만큼 비웁니다. 선에 싣는 상한(`ControlIntent::kMaxTriggers`)을 넘는 것은 다음 입력 틱이 싣는다. */
         void takeTriggers( ControlIntent& inoutIntent )
         {
-            const size_t triggerCount = MathUtil::min( _pendingTriggers.size(), static_cast<size_t>( ControlIntent::kMaxTriggers ) );
-            inoutIntent._triggers.assign( _pendingTriggers.begin(), _pendingTriggers.begin() + static_cast<std::ptrdiff_t>( triggerCount ) );
-            _pendingTriggers.erase( _pendingTriggers.begin(), _pendingTriggers.begin() + static_cast<std::ptrdiff_t>( triggerCount ) );
+            const size_t triggerCount = MathUtil::min( _listPendingTrigger.size(), static_cast<size_t>( ControlIntent::kMaxTriggers ) );
+            inoutIntent._listTrigger.assign( _listPendingTrigger.begin(), _listPendingTrigger.begin() + static_cast<std::ptrdiff_t>( triggerCount ) );
+            _listPendingTrigger.erase( _listPendingTrigger.begin(), _listPendingTrigger.begin() + static_cast<std::ptrdiff_t>( triggerCount ) );
         }
         /** @brief 모은 발동을 버립니다(발동을 낸 폰이 바뀌었다 — 앞 폰 스키마의 버튼을 새 폰에 보내지 않는다). */
-        void clearTriggers() { _pendingTriggers.clear(); }
+        void clearTriggers() { _listPendingTrigger.clear(); }
 
         /** @brief 이 틱에 이 입력을 적용해 나온 상태를 기억합니다. 마지막으로 기록한 틱의 다음 틱이 아니면 false 입니다(`ClientPrediction::record`). */
         [[nodiscard]] bool record( uint32 tick, const TInput& input, const TState& stateAfter ) { return _prediction.record( tick, input, stateAfter ); }
@@ -146,7 +146,7 @@ namespace sw
     private:
         ClientPrediction<TState, TInput> _prediction{};
         PredictionSmoother               _smoother{};
-        vector<ControlTrigger>           _pendingTriggers{}; ///< 다음 입력 틱에 실을 발동 사건
+        vector<ControlTrigger>           _listPendingTrigger{}; ///< 다음 입력 틱에 실을 발동 사건
         /** @brief 초를 가장 가까운 정수 나노초로 바꿉니다. 0 이하 · NaN 은 0 입니다. */
         static int64 toNanoseconds( float32 seconds )
         {

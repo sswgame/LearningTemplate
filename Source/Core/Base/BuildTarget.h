@@ -27,7 +27,7 @@ namespace sw
     struct BuildTargetInfo
     {
         /** @brief 열거자 순서의 이름입니다(대소문자 그대로). */
-        static constexpr const utf8* kNames[] = {
+        static constexpr const utf8* kArrName[] = {
 #define SW_BUILD_TARGET_NAME( Target ) #Target,
             SW_BUILD_TARGET_TABLE( SW_BUILD_TARGET_NAME )
 #undef SW_BUILD_TARGET_NAME
@@ -37,7 +37,7 @@ namespace sw
         [[nodiscard]] static constexpr const utf8* getName( BuildTarget target )
         {
             const size_t index = static_cast<size_t>( target );
-            return index < SW_COUNT_OF( kNames ) ? kNames[index] : "Unknown";
+            return index < SW_COUNT_OF( kArrName ) ? kArrName[index] : "Unknown";
         }
     };
 } // namespace sw

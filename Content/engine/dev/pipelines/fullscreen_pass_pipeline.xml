@@ -3,32 +3,32 @@
 	고르는 법: `-gv_renderPipeline=dev/engine/pipelines/fullscreen_pass_pipeline.xml`.
 -->
 <RenderPipelineDesc _base="guid:c755b53333008817343dd6bd2fea1ed9" _name="FullscreenPassPipeline" _requiredCapabilities="">
-	<_attachments>
+	<_listAttachment>
 		<RenderPassAttachment _name="TonemapColor" _op="Remove" />
 		<RenderPassAttachment _name="TrailColor" _format="R16G16B16A16_FLOAT" _clearColor="0,0,0,1" _loadOp="Load" _role="SourceColor" _resolutionDivisor="1" _history="Feedback" />
-	</_attachments>
-	<_passes>
+	</_listAttachment>
+	<_listPass>
 		<RenderGraphPassDesc _name="Tonemap" _op="Remove" />
 		<RenderGraphPassDesc _name="Trail" _after="ForwardOpaque" _type="Fullscreen" _inputBinding="Name" _depthAttachment="" _shaderPath="guid:86380c90847e43efbe56ccc587e6342d" _vertexEntryPoint="VSMain" _pixelEntryPoint="PSMain" _computeEntryPoint="" _geometryEntryPoint="" _hullEntryPoint="" _domainEntryPoint="" _cullMode="None" _bEnableDepthTest="false" _bEnableDepthWrite="false" _minPostQuality="0">
-			<_inputs>
+			<_listInput>
 				<item>SceneColor</item>
-			</_inputs>
-			<_outputs>
+			</_listInput>
+			<_listOutput>
 				<item>TrailColor</item>
-			</_outputs>
-			<_values>
+			</_listOutput>
+			<_listValue>
 				<RenderPassValue _name="TrailBlend" _value="0.5" />
 				<RenderPassValue _name="GreenScale" _value="0.25" />
-			</_values>
-			<_permutations />
+			</_listValue>
+			<_listPermutation />
 		</RenderGraphPassDesc>
 		<RenderGraphPassDesc _name="Present" _shaderPath="guid:1596bb5708612b810adf07569f2a2936">
-			<_inputs>
+			<_listInput>
 				<item>TrailColor</item>
-			</_inputs>
-			<_permutations>
+			</_listInput>
+			<_listPermutation>
 				<item>SW_POST_TONEMAP=1</item>
-			</_permutations>
+			</_listPermutation>
 		</RenderGraphPassDesc>
-	</_passes>
+	</_listPass>
 </RenderPipelineDesc>

@@ -54,7 +54,7 @@ namespace sw
         /** @brief 에디터 전용 에셋 팩입니다. */
         inline constexpr const utf8* kEditorPack = "editor";
         /** @brief 게임 팩(`game`) 앞에 오는 공용 팩입니다. 쿠커 · 셰이더 include 루트 · 개발 명령이 이 목록 하나를 쓴다. */
-        inline constexpr const utf8* kSharedPacks[] = { kEnginePack, kCommonPack };
+        inline constexpr const utf8* kArrSharedPack[] = { kEnginePack, kCommonPack };
 
         /** @brief 셰이더 폴더 이름입니다. */
         inline constexpr const utf8* kShaderFolder = "shaders";

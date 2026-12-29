@@ -2,7 +2,7 @@
     "_name": "Game_Client_Farming",
     "_type": "Kit",
     "_description": "농장 생활 키트(클라이언트) — 밭 칸 흙 · 작물 · 농부 · 바라보는 칸의 모습과 카메라 초점(뷰). 규칙 · 디렉터는 Game_Farming",
-    "_dependencies": [
+    "_listDependency": [
         {
             "_name": "GameFramework"
         },
@@ -10,11 +10,11 @@
             "_name": "Game_Farming"
         }
     ],
-    "_configurations": [
+    "_listConfiguration": [
         "Dev",
         "Shipping"
     ],
-    "_targets": [
+    "_listTarget": [
         "Client"
     ]
 }

@@ -131,7 +131,7 @@ SW_TEST_CASE( AbsolutePathTest, MakeNormalizesSeparatorsDotSegmentsAndSlashes )
         string_view _input;
         string_view _expected; ///< 뿌리 뒤 기대 글
     };
-    const Row rows[] = {
+    const Row arrRow[] = {
         {            "Work/Out", "Work/Out"}, // 이미 정규형
         {           "Work//Out", "Work/Out"}, // 중복 구분자
         {           "Work/Out/", "Work/Out"}, // 끝 구분자
@@ -141,7 +141,7 @@ SW_TEST_CASE( AbsolutePathTest, MakeNormalizesSeparatorsDotSegmentsAndSlashes )
         {                    "",         ""}, // 뿌리뿐
         {                "a/..",         ""}, // 뿌리로 돌아온다
     };
-    for ( const Row& row : rows )
+    for ( const Row& row : arrRow )
     {
         const optional<AbsolutePath> path = AbsolutePath::tryMake( concat( root, row._input ) );
         SW_REQUIRE_TRUE( path.has_value() );
@@ -245,7 +245,7 @@ SW_TEST_CASE( AbsolutePathTest, IsSamePathFollowsTheDiskRule )
 #else
     #error "Unsupported platform"
 #endif
-    const string_view pairs[][2] = {
+    const string_view arrPair[][2] = {
         { "Work/Out", "work/out" },
         { "Work/Out", "Work/Out/" },
         { "Work/Out", "Work\\Out" },
@@ -253,7 +253,7 @@ SW_TEST_CASE( AbsolutePathTest, IsSamePathFollowsTheDiskRule )
         { "Work/Out", "Work/Ouu" },
         {         "",        "a/.." },
     };
-    for ( const auto& pair : pairs )
+    for ( const auto& pair : arrPair )
     {
         const optional<AbsolutePath> left  = AbsolutePath::tryMake( concat( root, pair[0] ) );
         const optional<AbsolutePath> right = AbsolutePath::tryMake( concat( root, pair[1] ) );

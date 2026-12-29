@@ -39,7 +39,7 @@ namespace sw
 {
     /**
      * @class RTSUnitSpatialGrid
-     * @brief 버킷마다 첫 슬롯(`_heads`)과 슬롯마다 다음 슬롯(`_nextList`)을 듭니다. 할당 없이 걸음마다 다시 짓습니다(`rebuild`).
+     * @brief 버킷마다 첫 슬롯(`_listHead`)과 슬롯마다 다음 슬롯(`_listNext`)을 듭니다. 할당 없이 걸음마다 다시 짓습니다(`rebuild`).
      * @details 유닛 슬롯 번호만 알고 유닛 모양은 모른다 — 위치를 주는 쪽(`RTSSimulation`)이 넣고 거른다. 훑는 순서는 버킷 행 · 열, 버킷 안은 나중에 넣은 슬롯부터다
      *          (결정적 시뮬레이션이라 순서가 결과에 들어간다). 해시 격자(`SpatialHashGrid2D`)는 맵 크기가 정해진 판에 비해 무겁고 결과를 정렬해 순서가 달라진다.
      */
@@ -51,15 +51,15 @@ namespace sw
         {
             _bucketSize = bucketSize;
             _topology   = GridTopology{ ( gridWidth + bucketSize - 1 ) / bucketSize, ( gridHeight + bucketSize - 1 ) / bucketSize };
-            _heads.assign( static_cast<size_t>( _topology.getCellCount() ), constant::invalid_index::kInt32 );
-            _nextList.clear();
+            _listHead.assign( static_cast<size_t>( _topology.getCellCount() ), constant::invalid_index::kInt32 );
+            _listNext.clear();
         }
 
         /** @brief 비우고 슬롯 @p slotCount 개를 받을 준비를 합니다. 이어서 살아 있는 슬롯마다 `insert` 를 부릅니다. */
         void beginRebuild( size_t slotCount )
         {
-            std::fill( _heads.begin(), _heads.end(), constant::invalid_index::kInt32 );
-            _nextList.assign( slotCount, constant::invalid_index::kInt32 );
+            std::fill( _listHead.begin(), _listHead.end(), constant::invalid_index::kInt32 );
+            _listNext.assign( slotCount, constant::invalid_index::kInt32 );
         }
         /** @brief 슬롯 @p slot 을 @p cell(격자 셀)이 속한 버킷에 넣습니다. 격자 밖 셀은 가장자리 버킷에 넣습니다. */
         void insert( int32 slot, const int2& cell )
@@ -67,15 +67,15 @@ namespace sw
             const int32  bucketX                   = MathUtil::clamp( cell._x / _bucketSize, 0, _topology._width - 1 );
             const int32  bucketY                   = MathUtil::clamp( cell._y / _bucketSize, 0, _topology._height - 1 );
             const size_t bucket                    = static_cast<size_t>( _topology.toIndex( bucketX, bucketY ) );
-            _nextList[static_cast<size_t>( slot )] = _heads[bucket];
-            _heads[bucket]                         = slot;
+            _listNext[static_cast<size_t>( slot )] = _listHead[bucket];
+            _listHead[bucket]                      = slot;
         }
 
         /** @brief @p center 둘레 @p reach(월드 거리) 사각형에 걸린 버킷의 슬롯마다 @p function( slot ) 을 부릅니다. 걸러 내기는 부르는 쪽이 합니다. */
         template <typename TFunction>
         void forEachSlotNear( const NavGrid& grid, const float3& center, float32 reach, TFunction&& function ) const
         {
-            if ( _heads.empty() )
+            if ( _listHead.empty() )
                 return;
             const float32 bucketLength = grid.getCellSize() * static_cast<float32>( _bucketSize );
             const int32   lastBucketX  = _topology._width - 1;
@@ -88,7 +88,7 @@ namespace sw
             {
                 for ( int32 bucketX = minBucketX; bucketX <= maxBucketX; ++bucketX )
                 {
-                    for ( int32 slot = _heads[static_cast<size_t>( _topology.toIndex( bucketX, bucketY ) )]; slot >= 0; slot = _nextList[static_cast<size_t>( slot )] )
+                    for ( int32 slot = _listHead[static_cast<size_t>( _topology.toIndex( bucketX, bucketY ) )]; slot >= 0; slot = _listNext[static_cast<size_t>( slot )] )
                     {
                         function( slot );
                     }
@@ -97,8 +97,8 @@ namespace sw
         }
 
     private:
-        vector<int32> _heads;           ///< 버킷마다 첫 슬롯(-1 이면 끝)
-        vector<int32> _nextList;        ///< 슬롯마다 다음 슬롯
+        vector<int32> _listHead;        ///< 버킷마다 첫 슬롯(-1 이면 끝)
+        vector<int32> _listNext;        ///< 슬롯마다 다음 슬롯
         GridTopology  _topology{};      ///< 버킷 격자
         int32         _bucketSize{ 1 }; ///< 버킷 한 변의 셀 수
     };
@@ -186,8 +186,8 @@ namespace sw
     struct RTSUnit
     {
         NavAgent                                 _agent{};
-        deque<RTSOrder>                          _orders{};      ///< 맨 앞이 현재 명령이다(쉬프트 입력은 뒤에 붙인다)
-        deque<hashed_string>                     _productions{}; ///< 생산 대기열이다(비용은 넣을 때 낸다)
+        deque<RTSOrder>                          _listOrder{};      ///< 맨 앞이 현재 명령이다(쉬프트 입력은 뒤에 붙인다)
+        deque<hashed_string>                     _listProduction{}; ///< 생산 대기열이다(비용은 넣을 때 낸다)
         const RTSUnitDef*                        _pDef{ nullptr };
         float3                                   _position{};
         float3                                   _rallyPoint{};
@@ -221,8 +221,8 @@ namespace sw
         RTSUnitID                                _container{};       ///< 타고 있는 건물 · 수송. 있으면 판 위에 없다(고를 수 · 맞을 수 · 볼 수 없다)
         uint8                                    _bOpen{ SW_FALSE }; ///< 성문이 열려 있다
         // 아래 둘은 저장하지 않는 캐시다(`restoreUnits` 가 다시 만든다).
-        RTSResearchBonus  _bonus{};      ///< 주인의 연구가 바뀌거나 주인이 바뀔 때만 다시 더한다(`applyResearch`)
-        vector<RTSUnitID> _passengers{}; ///< 태우고 있는 유닛(슬롯 순서). `_container` 의 반대쪽이고 `setContainer` 만 바꾼다
+        RTSResearchBonus  _bonus{};         ///< 주인의 연구가 바뀌거나 주인이 바뀔 때만 다시 더한다(`applyResearch`)
+        vector<RTSUnitID> _listPassenger{}; ///< 태우고 있는 유닛(슬롯 순서). `_container` 의 반대쪽이고 `setContainer` 만 바꾼다
 
         bool isContained() const { return _container.isValid(); }
         bool isConstructed() const { return _buildProgress >= 1.0f; }
@@ -232,8 +232,8 @@ namespace sw
         bool isGroundUnit() const { return _pDef != nullptr && _pDef->_bAir == SW_FALSE && _pDef->_bNaval == SW_FALSE; }
         /** @brief 일꾼이 아니고 공격할 수 있는 움직이는 유닛(군대)이면 true 입니다. */
         bool            isArmy() const { return isMobile() && _pDef->_bWorker == SW_FALSE && _pDef->canAttack(); }
-        bool            isIdle() const { return _orders.empty(); }
-        const RTSOrder* findOrder() const { return _orders.empty() ? nullptr : &_orders.front(); }
+        bool            isIdle() const { return _listOrder.empty(); }
+        const RTSOrder* findOrder() const { return _listOrder.empty() ? nullptr : &_listOrder.front(); }
     };
 
     struct RTSStepTag;
@@ -251,9 +251,9 @@ namespace sw
         int32                  _powerUsed{ 0 };     ///< 위와 같다
         int32                  _team{ 0 };
         optional<RTSStepCount> _lastUnderAttackAlert{}; ///< "공격받고 있다" 를 마지막으로 알린 걸음(알린 적 없으면 비어 있다)
-        vector<RTSUnitID>      _depots{};               ///< 걸음 시작에 `computeSupply` 가 모은 본진 후보(슬롯 순서). 저장하지 않는 캐시다
-        vector<RTSUnitID>      _heroes{};               ///< `_depots` 처럼 걸음 시작에 모은 영웅. 저장하지 않는 캐시다
-        vector<hashed_string>  _researches{};           ///< 끝낸 연구 · 시대 · 진영 보너스 id(끝낸 순서)
+        vector<RTSUnitID>      _listDepot{};            ///< 걸음 시작에 `computeSupply` 가 모은 본진 후보(슬롯 순서). 저장하지 않는 캐시다
+        vector<RTSUnitID>      _listHero{};             ///< `_listDepot` 처럼 걸음 시작에 모은 영웅. 저장하지 않는 캐시다
+        vector<hashed_string>  _listResearch{};         ///< 끝낸 연구 · 시대 · 진영 보너스 id(끝낸 순서)
         hashed_string          _faction{};              ///< 진영 id(비면 진영 없음)
         Countdown              _blackout{};             ///< 첩보원이 끊은 전력이 돌아오기까지
         uint8                  _bDefeated{ SW_FALSE };
@@ -408,7 +408,7 @@ namespace sw
          * @brief 여러 유닛에게 같은 이동이나 공격 이동을 시킵니다. 무리가 크면 흐름장 하나를 함께 씁니다. 명령을 받은 유닛 수를 반환합니다.
          * @details @p bFormation 이면 목표 둘레에 대형 자리를 나눠 준다(사거리가 짧은 유닛이 앞줄, 흐름장 대신 유닛마다 경로).
          */
-        int32 issueGroupMove( const vector<RTSUnitID>& units, const float3& target, bool bAttackMove, bool bQueue = false, bool bFormation = false );
+        int32 issueGroupMove( const vector<RTSUnitID>& listUnit, const float3& target, bool bAttackMove, bool bQueue = false, bool bFormation = false );
         /** @brief 지금 자리와 @p target 사이를 오가게 합니다. 두 곳이 한 칸보다 가까우면 `CannotDo` 입니다. */
         RTSCommandResult issuePatrol( RTSUnitID unitID, const float3& target, bool bQueue = false );
         RTSCommandResult issueStance( RTSUnitID unitID, RTSStance stance );
@@ -450,32 +450,32 @@ namespace sw
         // 조회
         const RTSUnit*   findUnit( RTSUnitID unitID ) const;
         const RTSPlayer* findPlayer( int32 player ) const;
-        int32            getPlayerCount() const { return static_cast<int32>( _players.size() ); }
+        int32            getPlayerCount() const { return static_cast<int32>( _listPlayer.size() ); }
         /** @brief 그 플레이어 지갑의 광물과 가스를 반환합니다. 지갑이 없으면 0 입니다. */
         int64 getBalance( int32 player, const hashed_string& resource ) const;
         /** @brief 살아 있는 유닛마다 @p function 을 호출합니다. */
         template <typename TFunction>
         void forEachUnit( TFunction&& function ) const
         {
-            for ( const RTSUnit& unit : _units )
+            for ( const RTSUnit& unit : _listUnit )
             {
                 if ( unit._bAlive )
                     function( unit );
             }
         }
-        /** @brief @p predicate 를 채우는 살아 있는 유닛의 id 를 @p outUnits 에 담습니다(앞 내용은 비운다). */
+        /** @brief @p predicate 를 채우는 살아 있는 유닛의 id 를 @p outListUnit 에 담습니다(앞 내용은 비운다). */
         template <typename TPredicate>
-        void collectUnits( TPredicate&& predicate, vector<RTSUnitID>& outUnits ) const
+        void collectUnits( TPredicate&& predicate, vector<RTSUnitID>& outListUnit ) const
         {
-            outUnits.clear();
+            outListUnit.clear();
             forEachUnit( [&]( const RTSUnit& unit )
             {
                 if ( predicate( unit ) )
-                    outUnits.push_back( unit._id );
+                    outListUnit.push_back( unit._id );
             } );
         }
         /** @brief @p center 둘레 @p radius 안(몸 가장자리 기준)에 있는 살아 있는 유닛을 모읍니다. */
-        void queryUnits( const float3& center, float32 radius, vector<RTSUnitID>& outUnits ) const;
+        void queryUnits( const float3& center, float32 radius, vector<RTSUnitID>& outListUnit ) const;
         /** @brief 그 위치를 덮는 유닛을 반환합니다. 건물과 자원은 셀, 유닛은 몸 기준이며 클릭 선택에 씁니다. */
         RTSUnitID pickUnit( const float3& position ) const;
         int32     countUnits( int32 player, const hashed_string& defID, bool bIncludeUnfinished ) const;
@@ -545,8 +545,8 @@ namespace sw
         void      stepFixed( StepSeconds step );
         void      computeSupply();
         void      rebuildBuckets();
-        /** @brief 읽은 뒤 저장하지 않는 칸(연구 보너스 · 탄 유닛 목록 · 길찾기 에이전트)을 다시 만들고, 흐름장을 쓰던 명령(@p flowFieldOrders, 유닛 · 명령 순서)에 흐름장을 다시 빌립니다. */
-        void restoreUnits( const vector<uint8>& flowFieldOrders );
+        /** @brief 읽은 뒤 저장하지 않는 칸(연구 보너스 · 탄 유닛 목록 · 길찾기 에이전트)을 다시 만들고, 흐름장을 쓰던 명령(@p listFlowFieldOrder, 유닛 · 명령 순서)에 흐름장을 다시 빌립니다. */
+        void restoreUnits( const vector<uint8>& listFlowFieldOrder );
         void updateUnit( RTSUnit& unit, StepSeconds step );
         void updateOrder( RTSUnit& unit, float32 deltaTime );
         void updateGather( RTSUnit& unit, RTSOrder& order, float32 deltaTime );
@@ -572,12 +572,12 @@ namespace sw
         float32 computeEdgeDistance( const RTSUnit& unit, const RTSUnit& target ) const;
         bool    canAttack( const RTSUnit& attacker, const RTSUnit& target ) const;
         /**
-         * @brief 반경 안의 가장 먼저 칠 목표입니다. 후보는 `_queryScratchList` 에 모은다(프레임마다 유닛마다 불려 지역 목록이면 그만큼 할당한다).
+         * @brief 반경 안의 가장 먼저 칠 목표입니다. 후보는 `_listQueryScratch` 에 모은다(프레임마다 유닛마다 불려 지역 목록이면 그만큼 할당한다).
          * @details 이 유닛이 찾을 걸음이 아니면(`RTSRules::_autoTargetInterval`) 무효 id 입니다. 부르는 쪽은 목표가 없는 것과 똑같이 다룬다.
          */
         RTSUnitID selectAutoTarget( const RTSUnit& unit, float32 radius );
         /** @brief `queryUnits` 의 몸통입니다. @p maxExtent 는 찾을 상대의 몸 크기 상한이라 그만큼 떨어진 버킷까지 봅니다(더 큰 상대는 빠질 수 있다). */
-        void collectUnitsNear( const float3& center, float32 radius, float32 maxExtent, vector<RTSUnitID>& outUnits ) const;
+        void collectUnitsNear( const float3& center, float32 radius, float32 maxExtent, vector<RTSUnitID>& outListUnit ) const;
         void dealDamage( RTSUnit& attacker, RTSUnit& target );
         /** @brief 이미 계산한 피해를 넣고 알림 · 반격 · 처치 수 · 진급을 처리합니다. */
         void applyDamage( RTSUnit& attacker, RTSUnit& target, float32 damage );
@@ -604,7 +604,7 @@ namespace sw
         /** @brief 건물 발자국이 격자 안의 빈 땅이고 필요한 물가에 닿았는지입니다. 유닛 · 열린 성문은 보지 않습니다. */
         [[nodiscard]] bool isGroundFree( const hashed_string& buildingID, const int2& cell, int32 footprint ) const;
         /** @brief 땅 유닛이 서 있거나 열린 성문이 있어 건물을 놓지 못하는 칸을 SW_TRUE 로 채웁니다(격자 크기). 자리를 여럿 볼 때 자리마다 유닛을 훑지 않게 한다. */
-        void               collectOccupiedCells( vector<uint8>& outOccupiedList ) const;
+        void               collectOccupiedCells( vector<uint8>& outListOccupied ) const;
         [[nodiscard]] bool tryGetSpawnPosition( const RTSUnit& building, const NavGrid& grid, float3& outPosition ) const;
         /** @brief 정의가 다니는 격자(땅 · 하늘 · 물)입니다. */
         const NavGrid& getDomainGrid( const RTSUnitDef& def ) const;
@@ -624,18 +624,18 @@ namespace sw
         GridPathfinder                          _waterPathfinder; ///< 해상 유닛은 수가 적어 요청 줄 없이 그 자리에서 경로를 구한다
         GridPathSolver                          _pathSolver;      ///< 땅 격자 경로 풀이(레인마다 탐색기) — `_pathQueue` 보다 먼저 선언한다
         PathRequestQueue<GridPathSolver>        _pathQueue;       ///< 이번 걸음의 땅 경로 요청 — 걸음 끝에 한 번 워커로 풀고 요청 순서대로 적용한다
-        PagedArray<RTSUnit, PagedArraySequence> _units;           ///< 슬롯 번호가 id 의 index 이다(주소가 고정된 줄이라 걸음 중에 유닛이 생겨도 다른 유닛 참조가 유지된다)
-        vector<uint32>                          _generations;     ///< 슬롯마다의 세대
+        PagedArray<RTSUnit, PagedArraySequence> _listUnit;        ///< 슬롯 번호가 id 의 index 이다(주소가 고정된 줄이라 걸음 중에 유닛이 생겨도 다른 유닛 참조가 유지된다)
+        vector<uint32>                          _listGeneration;  ///< 슬롯마다의 세대
         IDAllocator<uint32, IDPolicy::Reuse>    _freeSlot;
-        vector<RTSPlayer>                       _players;
+        vector<RTSPlayer>                       _listPlayer;
         NotificationBuffer<RTSEvent>            _eventBuffer;
-        vector<uint8>                           _terrainBlockedList;
-        vector<uint8>                           _waterList; ///< 칸마다 물이면 SW_TRUE
+        vector<uint8>                           _listTerrainBlocked;
+        vector<uint8>                           _listWater; ///< 칸마다 물이면 SW_TRUE
         FogOfWar                                _vision;    ///< 팀 시야(안개)와 다시 칠하기 타이머
         RTSUnitSpatialGrid                      _buckets;   ///< 이웃 탐색 버킷(버킷 하나는 `_settings._bucketSize` 셀)
-        vector<float3>                          _neighborScratchList;
-        vector<RTSUnitID>                       _queryScratchList;
-        vector<int32>                           _buildingCountScratchList; ///< `updateDefeat` 가 걸음마다 쓰는 플레이어별 건물 수
+        vector<float3>                          _listNeighborScratch;
+        vector<RTSUnitID>                       _listQueryScratch;
+        vector<int32>                           _listBuildingCountScratch; ///< `updateDefeat` 가 걸음마다 쓰는 플레이어별 건물 수
         FlowFieldCache                          _flowParams;               ///< 무리 이동이 목적지마다 나눠 쓰는 흐름장(땅 격자)
         const RTSCatalog*                       _pCatalog;
         RTSRules                                _settings;

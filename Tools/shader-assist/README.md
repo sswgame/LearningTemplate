@@ -21,7 +21,7 @@
 | `Inherited` | 부모(`_base`)가 적은 값입니다. 줄 아래에 부모의 파일:줄이 있습니다 |
 | `Engine default` | 부모까지 아무도 적지 않아 엔진 기본값이 갑니다 |
 | `Declared but off` | 스위치나 멀티 컴파일 선택지로 선언했지만 꺼져 있습니다. 켠 수에 넣지 않습니다. `runtime switch` 면 켬 · 끔을 모두 쿠킹해 인스턴스가 켤 수 있습니다 |
-| `Set outside materials` | 켠 머티리얼이 없는 이름을 정하는 곳입니다: 렌더 파이프라인 XML 의 `_permutations`, C++ 의 define, 셰이더의 `#define` |
+| `Set outside materials` | 켠 머티리얼이 없는 이름을 정하는 곳입니다: 렌더 파이프라인 XML 의 `_listPermutation`, C++ 의 define, 셰이더의 `#define` |
 
 상태 표시줄 왼쪽의 `Shader` 가 마지막 검사의 결과입니다. 누르면 출력 창 `Shader Assist` 가 열립니다.
 

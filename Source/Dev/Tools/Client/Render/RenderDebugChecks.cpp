@@ -70,7 +70,7 @@ namespace sw
             bool isNanCheckActive() const override { return _nanCheck.isActive(); }
             void pollNanCheck() override { _nanCheck.poll(); }
 
-            void recordNanCheck( IRHIDevice& device, const vector<RenderGraphPassDesc>& passes, const TransientAttachmentPool& pool, const ComputePipeline& pipeline ) override
+            void recordNanCheck( IRHIDevice& device, const vector<RenderGraphPassDesc>& listPass, const TransientAttachmentPool& pool, const ComputePipeline& pipeline ) override
             {
                 if ( pipeline.isValid() == false )
                 {
@@ -84,14 +84,14 @@ namespace sw
                     return;
 
                 pCmd->beginCommandList();
-                _scannedTextures.clear(); // 같은 텍스처를 가리키는 출력은 한 번만 훑는다
-                for ( const RenderGraphPassDesc& pass : passes )
+                _listScannedTexture.clear(); // 같은 텍스처를 가리키는 출력은 한 번만 훑는다
+                for ( const RenderGraphPassDesc& pass : listPass )
                 {
-                    for ( const RenderGraphPassDesc::ResolvedAttachment& output : pass._resolvedColorOutputs )
+                    for ( const RenderGraphPassDesc::ResolvedAttachment& output : pass._listResolvedColorOutput )
                     {
                         const TransientAttachmentPool::Attachment& attachment = pool.find( output._attachment );
                         const bool                                 bScannable = attachment._texture != nullptr && attachment._srv != kInvalidDescriptorIndex && RHIFormatInfo::isFloatTexel( attachment._format );
-                        if ( bScannable == false || VectorUtil::addUnique( _scannedTextures, attachment._texture ) == false )
+                        if ( bScannable == false || VectorUtil::addUnique( _listScannedTexture, attachment._texture ) == false )
                             continue;
 
                         StringBuilder<constant::buffer::kMax64> name; // 슬롯을 이름으로 찾는다(GPUNanCheck::getOrCreateSlot)
@@ -106,11 +106,11 @@ namespace sw
                 device.executeCommandList( pCmd->closeCommandList() );
             }
 
-            void publishRenderTargets( RenderTargetRegistrySubsystem& registry, const TransientAttachmentPool& pool, const vector<RenderGraphPassDesc>& passes, const hashed_string& presented,
-                                       vector<RenderTargetInfo> extraTargets ) override
+            void publishRenderTargets( RenderTargetRegistrySubsystem& registry, const TransientAttachmentPool& pool, const vector<RenderGraphPassDesc>& listPass, const hashed_string& presented,
+                                       vector<RenderTargetInfo> listExtraTarget ) override
             {
-                vector<RenderTargetInfo> targets;
-                targets.reserve( pool.getAll().size() + extraTargets.size() );
+                vector<RenderTargetInfo> listTarget;
+                listTarget.reserve( pool.getAll().size() + listExtraTarget.size() );
                 for ( const auto& [name, attachment] : pool.getAll() )
                 {
                     if ( attachment._texture == nullptr || attachment.isShaderReadable() == false ) // 메모리 없는 첨부 · 멀티샘플 첨부는 셰이더로 읽을 수 없어 목록 창이 그리지 못한다
@@ -123,7 +123,7 @@ namespace sw
                     info._height     = attachment._height;
                     info._format     = attachment._format;
                     info._bDepth     = RHIFormatInfo::isDepth( info._format ) ? SW_TRUE : SW_FALSE;
-                    targets.push_back( std::move( info ) );
+                    listTarget.push_back( std::move( info ) );
                 }
 
                 // 생산자 · 소비자 · 수명 — 패스의 입출력 이름을 실제 첨부로 풀어(꺼진 효과의 출력은 원본으로) 붙인다. 순서는 파이프라인 선언 순서다.
@@ -132,7 +132,7 @@ namespace sw
                     const hashed_string resolved = pool.resolveName( attachmentName );
                     if ( resolved.empty() )
                         return;
-                    RenderTargetInfo* const pInfo = VectorUtil::findIf( targets, [&]( const RenderTargetInfo& info )
+                    RenderTargetInfo* const pInfo = VectorUtil::findIf( listTarget, [&]( const RenderTargetInfo& info )
                     { return info._name == resolved.c_str(); } );
                     if ( pInfo == nullptr )
                         return;
@@ -140,33 +140,33 @@ namespace sw
                     pInfo->_firstPass = pInfo->_firstPass.has_value() ? *pInfo->_firstPass : passIndex;
                     pInfo->_lastPass  = passIndex;
                 };
-                for ( int32 passIndex = 0; passIndex < static_cast<int32>( passes.size() ); ++passIndex )
+                for ( int32 passIndex = 0; passIndex < static_cast<int32>( listPass.size() ); ++passIndex )
                 {
-                    const RenderGraphPassDesc& pass = passes[static_cast<size_t>( passIndex )];
-                    for ( const hashed_string& input : pass._inputs )
+                    const RenderGraphPassDesc& pass = listPass[static_cast<size_t>( passIndex )];
+                    for ( const hashed_string& input : pass._listInput )
                     {
-                        link( input, pass._name.view(), &RenderTargetInfo::_consumers, passIndex );
+                        link( input, pass._name.view(), &RenderTargetInfo::_listConsumer, passIndex );
                     }
-                    for ( const hashed_string& output : pass._outputs )
+                    for ( const hashed_string& output : pass._listOutput )
                     {
-                        link( output, pass._name.view(), &RenderTargetInfo::_producers, passIndex );
+                        link( output, pass._name.view(), &RenderTargetInfo::_listProducer, passIndex );
                     }
                     if ( pass._depthAttachment.empty() == false )
                     {
                         StringBuilder<constant::buffer::kMax128> producer;
                         producer.appendFormat( "%# (depth)", pass._name );
-                        link( pass._depthAttachment, producer.view(), &RenderTargetInfo::_producers, passIndex );
+                        link( pass._depthAttachment, producer.view(), &RenderTargetInfo::_listProducer, passIndex );
                     }
                 }
-                for ( RenderTargetInfo& extra : extraTargets )
+                for ( RenderTargetInfo& extra : listExtraTarget )
                 {
-                    targets.push_back( std::move( extra ) );
+                    listTarget.push_back( std::move( extra ) );
                 }
 
                 // 이름순으로 정렬해 둔다. 해시맵 순서는 실행마다 달라서, 정렬하지 않으면 목록이 프레임마다 흔들리는 것처럼 보인다.
-                VectorUtil::sort( targets, []( const RenderTargetInfo& lhs, const RenderTargetInfo& rhs )
+                VectorUtil::sort( listTarget, []( const RenderTargetInfo& lhs, const RenderTargetInfo& rhs )
                 { return lhs._name < rhs._name; } );
-                registry.publish( std::move( targets ) );
+                registry.publish( std::move( listTarget ) );
             }
 
             void serviceAfterFrameEnd( IRHIDevice& device ) override
@@ -295,10 +295,10 @@ namespace sw
                 string attachment;
                 if ( inspector.takeAttachmentDump( x, y, attachment ) == false )
                     return;
-                vector<RenderTargetInfo> targets;
-                registry.snapshot( targets );
+                vector<RenderTargetInfo> listTarget;
+                registry.snapshot( listTarget );
                 uint32 reported = 0;
-                for ( const RenderTargetInfo& target : targets )
+                for ( const RenderTargetInfo& target : listTarget )
                 {
                     const bool bDepth   = target._bDepth != SW_FALSE;
                     const bool bSkipped = ( attachment.empty() == false && target._name != attachment ) || RenderTargetReadback::isDecodableFormat( target._format, bDepth ) == false;
@@ -352,15 +352,15 @@ namespace sw
                     return;
                 }
                 const uint32 count = static_cast<uint32>( gv_stressTestBindlessChurn );
-                _churnTestIndices.reserve( count );
+                _listChurnTestIndex.reserve( count );
                 for ( uint32 at = 0; at < count; ++at )
                 {
                     const RHITextureSRVIndex index = device.registerBindlessTexture( _churnTestTexture._texture );
                     if ( index == kInvalidDescriptorIndex )
                         break; // 표가 찼다 — 공통 입구가 이유를 남겼다
-                    _churnTestIndices.push_back( index );
+                    _listChurnTestIndex.push_back( index );
                 }
-                SW_PROFILE_COUNT( "RT.Bindless.stormRegistered", _churnTestIndices.size() );
+                SW_PROFILE_COUNT( "RT.Bindless.stormRegistered", _listChurnTestIndex.size() );
             }
 
             /** @brief 쥔 폭주 번호를 모두 놓고 목록을 비웁니다. @p pDevice 가 없으면 목록만 비운다. */
@@ -368,12 +368,12 @@ namespace sw
             {
                 if ( pDevice != nullptr )
                 {
-                    for ( const RHITextureSRVIndex index : _churnTestIndices )
+                    for ( const RHITextureSRVIndex index : _listChurnTestIndex )
                     {
                         pDevice->unregisterBindlessTexture( index );
                     }
                 }
-                _churnTestIndices.clear();
+                _listChurnTestIndex.clear();
             }
 
             /** @brief 폭주 번호와 텍스처를 놓습니다. 여러 번 불러도 된다. */
@@ -389,10 +389,10 @@ namespace sw
             RenderBufferInspector               _bufferInspector;
             GPUNanCheck                         _nanCheck;
             unique_ptr<IRHICommandList>         _nanCheckCommandList;
-            vector<RHITextureHandle>            _scannedTextures;    ///< 이번 프레임에 훑은 텍스처(용량을 프레임 사이에 다시 쓴다)
-            unique_ptr<PendingRenderTargetRead> _pPendingTargetRead; ///< 요청을 받았고 읽기가 끝나지 않은 렌더 타깃 읽기(렌더 스레드만 쓴다)
-            RHITextureSlot                      _churnTestTexture{}; ///< 폭주 번호가 가리킬 1x1 텍스처 하나(번호만 늘린다 — 텍스처를 만들고 부수는 비용은 재지 않는다)
-            vector<RHITextureSRVIndex>          _churnTestIndices{}; ///< 앞 프레임에 폭주가 등록한 번호
+            vector<RHITextureHandle>            _listScannedTexture;   ///< 이번 프레임에 훑은 텍스처(용량을 프레임 사이에 다시 쓴다)
+            unique_ptr<PendingRenderTargetRead> _pPendingTargetRead;   ///< 요청을 받았고 읽기가 끝나지 않은 렌더 타깃 읽기(렌더 스레드만 쓴다)
+            RHITextureSlot                      _churnTestTexture{};   ///< 폭주 번호가 가리킬 1x1 텍스처 하나(번호만 늘린다 — 텍스처를 만들고 부수는 비용은 재지 않는다)
+            vector<RHITextureSRVIndex>          _listChurnTestIndex{}; ///< 앞 프레임에 폭주가 등록한 번호
         };
 
         const IRenderDebugHook::AutoRegister s_renderDebugChecksAutoRegister{ &RenderDebugChecks::create };

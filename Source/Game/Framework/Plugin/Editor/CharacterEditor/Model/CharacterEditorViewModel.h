@@ -3,7 +3,7 @@
  * @brief 캐릭터 편집 창의 모델 — 팩 데이터 경로, 소켓 파일 읽기 · 저장, 스켈레톤(읽기 전용 본 트리), 외형 데이터 · 프리셋 · 데이터 프리셋 내보내기, 고른 소켓 · 클립, 규칙 설명 풀이. ImGui 와 미리보기 씬을 모릅니다.
  * @details 패널(`CharacterEditorPanel`)은 그리기와 미리보기 씬 동기화만 하고, 상태와 명령은 모두 이것이 든다 — 인스펙터의 `Model/` 과 같은 선이다(언리얼의 에셋 편집기 툴킷이
  *          `FAssetEditorToolkit`(화면)과 편집 대상 객체(데이터)를 나누는 것과 같다). 결과는 상태 줄(`getStatus`)에 남기고, 실패 이유를 화면이 따로 만들지 않는다.
- *          편집 모델(`SocketEditModel` · `AppearanceEditModel` · 몸 데이터)의 편집 기록은 그 모델 안에 있다. 본 비율 · 레퍼런스 포즈 바꾸기는 스켈레톤 변형(`SkeletonVariant::_boneOverrides`)이 정본이다.
+ *          편집 모델(`SocketEditModel` · `AppearanceEditModel` · 몸 데이터)의 편집 기록은 그 모델 안에 있다. 본 비율 · 레퍼런스 포즈 바꾸기는 스켈레톤 변형(`SkeletonVariant::_listBoneOverride`)이 정본이다.
  */
 #pragma once
 #include "Core/Base/Constants.h"
@@ -68,20 +68,20 @@ namespace sw::editor
         hashed_string  _partB{};
         uint32         _vertexCount{ 0 };
         float32        _maxDepth{ 0.0f };
-        vector<float3> _points{}; ///< 파고든 정점의 바인드 공간 위치(앞쪽 일부) — 뷰포트에 점으로 찍는다
+        vector<float3> _listPoint{}; ///< 파고든 정점의 바인드 공간 위치(앞쪽 일부) — 뷰포트에 점으로 찍는다
     };
 
     /** @brief 피팅 요약 전체입니다. */
     struct FitCheckSummary
     {
-        vector<FitPartSummary>        _parts{};
-        vector<FitPenetrationSummary> _penetrations{};
-        vector<string>                _messages{};
+        vector<FitPartSummary>        _listPart{};
+        vector<FitPenetrationSummary> _listPenetration{};
+        vector<string>                _listMessage{};
         uint32                        _penetrationVertexCount{ 0 }; ///< 모든 관통의 점 수 합
         float32                       _maxPenetrationDepth{ 0.0f };
 
         /** @brief 관통이 하나라도 있으면 true 입니다. */
-        bool hasPenetration() const { return _penetrations.empty() == false; }
+        bool hasPenetration() const { return _listPenetration.empty() == false; }
 
         /** @brief 푼 결과를 요약합니다. 관통의 부품 번호가 범위 밖이면 빈 이름으로 둡니다. */
         static FitCheckSummary fromResult( const FitResult& result );
@@ -186,7 +186,7 @@ namespace sw::editor
          */
         [[nodiscard]] bool saveFiles( AssetWriter& writer );
         /** @brief `saveFiles` 가 쓸 파일입니다(소켓은 에셋 id, 몸 데이터는 디스크 경로). */
-        void collectFilesToSave( vector<string>& outAssetIDs ) const;
+        void collectFilesToSave( vector<string>& outListAssetID ) const;
         /** @brief 소켓과 몸 데이터 셋을 마지막으로 읽거나 저장한 상태로 돌립니다. 외형 선택은 파일 문서가 아니라 건드리지 않습니다. */
         void revert();
         /** @brief 소켓 표와 경로 칸을 비웁니다("New"). 새 문서라 저장할 자리를 칸에 새로 적어야 하고, 연 문서가 아닌 자리면 없는 자리에만 만든다. */
@@ -328,7 +328,7 @@ namespace sw::editor
         BodyDataEditModel                       _bodyShapes;              ///< 몸 부품의 채널 매핑(`*.bodyshape.xml`)
         BodyDataEditModel                       _bodyProfiles;            ///< 외형 폴더의 `*.bodyprofiles.xml`(지글 · 주름 · 체액)
         BodyDataEditModel                       _visuals;                 ///< 외형 폴더의 `*.itemvisuals.xml`(구간 별칭 · 묶음 · 염색 여부)
-        BodyDataEditModel*                      _bodyDataModels[3];       ///< 위 셋. 셋 모두에 하는 일(미저장 판정 · 저장 · 버리기)은 이 목록을 돈다
+        BodyDataEditModel*                      _arrBodyDataModel[3];     ///< 위 셋. 셋 모두에 하는 일(미저장 판정 · 저장 · 버리기)은 이 목록을 돈다
         string                                  _bodyShapesOpenedAsset;   ///< `_bodyShapes` 를 열었거나 열기에 실패한 에셋 id — 같은 id 로 다시 불리면 아무것도 하지 않는다(`openBodyData` 가 그리기마다 불린다)
         string                                  _bodyProfilesOpenedAsset; ///< `_bodyProfiles` 의 것
         string                                  _visualsOpenedAsset;      ///< `_visuals` 의 것
@@ -347,7 +347,7 @@ namespace sw::editor
         Subscription                            _thumbnailRequest;    ///< 썸네일 슬롯 쓰기
         CharacterEditorPaths                    _paths;
         hashed_string                           _selectedSocket;
-        vector<hashed_string>                   _clipNames;        ///< 애니메이션 셋의 클립 이름들(콤보 목록, 이름순)
+        vector<hashed_string>                   _listClipName;     ///< 애니메이션 셋의 클립 이름들(콤보 목록, 이름순)
         hashed_string                           _selectedClip;     ///< 콤보에서 고른 클립
         ResolvedAppearance                      _preview;          ///< 입혀 본 결과(규칙 설명). 선택이 바뀔 때만 다시 푼다
         AppearanceSelectionReport               _previewReport;    ///< `_preview` 와 같이 푼 보고

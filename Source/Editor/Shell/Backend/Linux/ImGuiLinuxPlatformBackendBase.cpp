@@ -86,8 +86,8 @@ namespace sw::editor
 
     int32 ImGuiLinuxPlatformBackendBase::mapButton( uint8 button )
     {
-        static constexpr int32 kImGuiMouseButtons[]{ ImGuiMouseButton_Left, ImGuiMouseButton_Middle, ImGuiMouseButton_Right, kImGuiMouseBack, kImGuiMouseForward };
-        return button < SW_COUNT_OF( kImGuiMouseButtons ) ? kImGuiMouseButtons[button] : int32{ constant::invalid_index::kInt32 };
+        static constexpr int32 kArrImGuiMouseButton[]{ ImGuiMouseButton_Left, ImGuiMouseButton_Middle, ImGuiMouseButton_Right, kImGuiMouseBack, kImGuiMouseForward };
+        return button < SW_COUNT_OF( kArrImGuiMouseButton ) ? kArrImGuiMouseButton[button] : int32{ constant::invalid_index::kInt32 };
     }
 
     float32 ImGuiLinuxPlatformBackendBase::getDPIScale() const

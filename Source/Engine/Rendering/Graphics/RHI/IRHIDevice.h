@@ -547,7 +547,7 @@ namespace sw
         [[nodiscard]] bool readTimestamps( RHITimestampFrame& outFrame )
         {
             outFrame = _timestampFrame;
-            return outFrame._micros.empty() == false;
+            return outFrame._listMicro.empty() == false;
         }
         /**
          * @brief GPU 시계의 현재 값을 타임스탬프와 같은 영역의 나노초로 읽습니다. 외부 프로파일러가 GPU 시각을 CPU 시계에 맞출 때 씁니다.
@@ -619,9 +619,9 @@ namespace sw
 
         /**
          * @brief 컴퓨트 PSO 의 앞단(컴파일 · 리플렉션 · 장치 기능 · groupshared 대조)입니다. 작업 풀에서 불러도 된다(`compilePipelineStages` 와 같은 까닭). 빈 경로 · 실패면 false 다.
-         * @param defines 컴파일 매크로("NAME" 또는 "NAME=VALUE")입니다 — 그래픽스 PSO 의 `RHIPipelineStateDesc::_shaderDefines` 과 같은 퍼뮤테이션입니다(셰이더 assert 변형이 쓴다).
+         * @param listDefine 컴파일 매크로("NAME" 또는 "NAME=VALUE")입니다 — 그래픽스 PSO 의 `RHIPipelineStateDesc::_listShaderDefine` 과 같은 퍼뮤테이션입니다(셰이더 assert 변형이 쓴다).
          */
-        [[nodiscard]] bool compileComputeStage( string_view shaderPath, string_view entryPoint, const vector<string>& defines, RHICompiledShaderStage& outStage ) const;
+        [[nodiscard]] bool compileComputeStage( string_view shaderPath, string_view entryPoint, const vector<string>& listDefine, RHICompiledShaderStage& outStage ) const;
         /** @brief 앞단을 마친 @p stage 로 컴퓨트 PSO 를 만듭니다(@p label 은 셰이더 경로 — 라벨 · 로그). 차례는 `createPipelineState` 와 같은 규칙이다. */
         RHIPipelineStateHandle createComputePipelineState( const RHIResourceCreateKey&, const RHICompiledShaderStage& stage, string_view label );
         /** @brief PSO @p pso 의 셰이더 사실(컴퓨트 그룹 크기 · 루트 상수 바이트)입니다. 이 장치가 만든 PSO 가 아니면 모두 0 입니다(`IRHICommandContext` 가 PSO 를 걸 때 읽는다). */
@@ -1711,25 +1711,25 @@ namespace sw
         {
             RHIBufferHandle             _buffer{ 0 };
             vector<uint8>               _bytes;
-            vector<RHIBufferCopyRegion> _regions;
+            vector<RHIBufferCopyRegion> _listRegion;
         };
 
         static constexpr uint32 kFillBlockBytes = 16;
         /** @brief 임시 배열의 원소입니다. 채우는 본문이 받는 포인터의 16 바이트 정렬을 지킵니다. */
         struct alignas( kFillBlockBytes ) FillBlock
         {
-            uint8 _byteArray[kFillBlockBytes];
+            uint8 _arrByte[kFillBlockBytes];
         };
 
-        mutex                                        _fillScratchMutex;                  ///< `_fillScratchList` 를 꺼내고 돌려놓는 동안만 쥔다
-        vector<FillBlock> _fillScratchList           SW_GUARDED_BY( _fillScratchMutex ); ///< `fillBufferNative` 기본 구현의 임시 배열. 용량을 남긴다
+        mutex                                        _fillScratchMutex;                  ///< `_listFillScratch` 를 꺼내고 돌려놓는 동안만 쥔다
+        vector<FillBlock> _listFillScratch           SW_GUARDED_BY( _fillScratchMutex ); ///< `fillBufferNative` 기본 구현의 임시 배열. 용량을 남긴다
         mutex                                        _queuedUploadMutex;                 ///< 갱신을 넣는 스레드들과 비우는 렌더 스레드가 함께 본다
-        vector<QueuedBufferUpload>                   _queuedUploads;                     ///< 다음 `beginFrame` 이 낼 갱신(넣은 순서)
-        vector<QueuedBufferUpload>                   _flushingUploads;                   ///< `flushQueuedBufferUploads` 가 꺼내 내는 동안의 목록(렌더 스레드만). 비워도 용량을 남겨 큐와 맞바꾼다
+        vector<QueuedBufferUpload>                   _listQueuedUpload;                  ///< 다음 `beginFrame` 이 낼 갱신(넣은 순서)
+        vector<QueuedBufferUpload>                   _listFlushingUpload;                ///< `flushQueuedBufferUploads` 가 꺼내 내는 동안의 목록(렌더 스레드만). 비워도 용량을 남겨 큐와 맞바꾼다
         mutex                                        _uploadedTextureMutex;              ///< 전송을 내는 스레드들과 놓는 스레드가 함께 본다
-        unordered_set<RHITextureHandle>              _uploadedTextureSet;                ///< 받아들인 전송이 있는 산 텍스처(배포 구성에서도 다시 쓰기를 가린다)
+        unordered_set<RHITextureHandle>              _uniqueUploadedTexture;             ///< 받아들인 전송이 있는 산 텍스처(배포 구성에서도 다시 쓰기를 가린다)
         mutable shared_mutex                         _pipelineShaderInfoMutex;           ///< 만드는 스레드(PSO 워커)와 기록 스레드들이 함께 본다(기록은 읽기만 한다)
-        unordered_map<uint64, RHIPipelineShaderInfo> _pipelineShaderInfoMap;             ///< PSO 핸들(packed) → 셰이더 사실
+        unordered_map<uint64, RHIPipelineShaderInfo> _mapPipelineShaderInfo;             ///< PSO 핸들(packed) → 셰이더 사실
         PagedArray<atomic<uint64>>                   _listBufferType;                    ///< 버퍼 핸들의 칸 번호 → (세대, 만든 입구의 종류). 만드는 스레드가 쓰고 기록 워커(복사 · 간접 인자 입구)가 잠금 없이 읽는다(`tryGetBufferType`)
         RHIBackend                                   _shaderTargetFormat{};              ///< 기동 때 묶은 셰이더 형식(`bindResourceFront`)
     };

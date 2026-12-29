@@ -24,7 +24,7 @@ namespace
             ShaderBufferInfo     buffer;
             buffer._name      = string( bufferName );
             buffer._totalSize = 64;
-            reflection._constantBuffers.push_back( std::move( buffer ) );
+            reflection._listConstantBuffer.push_back( std::move( buffer ) );
             reflection._groupSize._x      = 8;
             reflection._groupSharedBytes  = 4096;
             reflection._pushConstantBytes = 12;
@@ -32,7 +32,7 @@ namespace
             input._semantic      = "TEXCOORD";
             input._semanticIndex = 1;
             input._location      = 3;
-            reflection._vertexInputs.push_back( std::move( input ) );
+            reflection._listVertexInput.push_back( std::move( input ) );
             return reflection;
         }
     };
@@ -44,32 +44,32 @@ namespace
 SW_TEST_CASE( ShaderReflectionLibraryTest, EqualReflectionsAreWrittenOnce )
 {
     using Util = ShaderReflectionLibraryTestUtil;
-    ShaderReflectionLibrary::EntryMap entryMap;
-    entryMap.emplace( "b_ps.dxil", sw::make_shared<const ShaderReflectionData>( Util::makeReflection( "PassCB" ) ) );
-    entryMap.emplace( "a_vs.dxil", sw::make_shared<const ShaderReflectionData>( Util::makeReflection( "PassCB" ) ) );
-    entryMap.emplace( "c_cs.dxil", sw::make_shared<const ShaderReflectionData>( Util::makeReflection( "Other" ) ) );
+    ShaderReflectionLibrary::EntryMap mapEntry;
+    mapEntry.emplace( "b_ps.dxil", sw::make_shared<const ShaderReflectionData>( Util::makeReflection( "PassCB" ) ) );
+    mapEntry.emplace( "a_vs.dxil", sw::make_shared<const ShaderReflectionData>( Util::makeReflection( "PassCB" ) ) );
+    mapEntry.emplace( "c_cs.dxil", sw::make_shared<const ShaderReflectionData>( Util::makeReflection( "Other" ) ) );
     const AbsolutePath folder = test::makeScratchPath( "reflection_manifest" );
-    SW_REQUIRE_TRUE( ShaderReflectionLibrary::save( entryMap, folder ) );
+    SW_REQUIRE_TRUE( ShaderReflectionLibrary::save( mapEntry, folder ) );
     const AbsolutePath path = folder.join( ShaderReflectionLibrary::getManifestFileName() );
     vector<uint8>      firstBytes;
     SW_REQUIRE_TRUE( FileUtil::readFile( path, firstBytes ).has_value() );
 
-    ShaderReflectionLibrary::EntryMap loadedMap;
-    SW_REQUIRE_TRUE( ShaderReflectionLibrary::loadManifestFile( path, loadedMap ) );
-    SW_REQUIRE_TRUE( loadedMap.size() == 3 );
-    SW_EXPECT_TRUE( loadedMap["a_vs.dxil"] == loadedMap["b_ps.dxil"] );
-    SW_EXPECT_TRUE( loadedMap["a_vs.dxil"] != loadedMap["c_cs.dxil"] );
-    SW_EXPECT_EQUAL( string( "Other" ), loadedMap["c_cs.dxil"]->_constantBuffers.front()._name );
-    SW_EXPECT_EQUAL( 8u, loadedMap["c_cs.dxil"]->_groupSize._x );
-    SW_EXPECT_EQUAL( 4096u, loadedMap["c_cs.dxil"]->_groupSharedBytes );
-    SW_EXPECT_EQUAL( 12u, loadedMap["c_cs.dxil"]->_pushConstantBytes );
+    ShaderReflectionLibrary::EntryMap mapLoaded;
+    SW_REQUIRE_TRUE( ShaderReflectionLibrary::loadManifestFile( path, mapLoaded ) );
+    SW_REQUIRE_TRUE( mapLoaded.size() == 3 );
+    SW_EXPECT_TRUE( mapLoaded["a_vs.dxil"] == mapLoaded["b_ps.dxil"] );
+    SW_EXPECT_TRUE( mapLoaded["a_vs.dxil"] != mapLoaded["c_cs.dxil"] );
+    SW_EXPECT_EQUAL( string( "Other" ), mapLoaded["c_cs.dxil"]->_listConstantBuffer.front()._name );
+    SW_EXPECT_EQUAL( 8u, mapLoaded["c_cs.dxil"]->_groupSize._x );
+    SW_EXPECT_EQUAL( 4096u, mapLoaded["c_cs.dxil"]->_groupSharedBytes );
+    SW_EXPECT_EQUAL( 12u, mapLoaded["c_cs.dxil"]->_pushConstantBytes );
     // 정점 입력을 빠뜨리면 배포본의 입력 레이아웃이 비어 PSO 가 서지 않는다
-    SW_REQUIRE_TRUE( loadedMap["c_cs.dxil"]->_vertexInputs.size() == 1 );
-    SW_EXPECT_EQUAL( string( "TEXCOORD" ), loadedMap["c_cs.dxil"]->_vertexInputs.front()._semantic );
-    SW_EXPECT_EQUAL( 1u, loadedMap["c_cs.dxil"]->_vertexInputs.front()._semanticIndex );
-    SW_EXPECT_EQUAL( 3u, loadedMap["c_cs.dxil"]->_vertexInputs.front()._location );
+    SW_REQUIRE_TRUE( mapLoaded["c_cs.dxil"]->_listVertexInput.size() == 1 );
+    SW_EXPECT_EQUAL( string( "TEXCOORD" ), mapLoaded["c_cs.dxil"]->_listVertexInput.front()._semantic );
+    SW_EXPECT_EQUAL( 1u, mapLoaded["c_cs.dxil"]->_listVertexInput.front()._semanticIndex );
+    SW_EXPECT_EQUAL( 3u, mapLoaded["c_cs.dxil"]->_listVertexInput.front()._location );
 
-    SW_REQUIRE_TRUE( ShaderReflectionLibrary::save( loadedMap, folder ) );
+    SW_REQUIRE_TRUE( ShaderReflectionLibrary::save( mapLoaded, folder ) );
     vector<uint8> secondBytes;
     SW_REQUIRE_TRUE( FileUtil::readFile( path, secondBytes ).has_value() );
     SW_EXPECT_TRUE( firstBytes == secondBytes );
@@ -79,17 +79,17 @@ SW_TEST_CASE( ShaderReflectionLibraryTest, EqualReflectionsAreWrittenOnce )
 SW_TEST_CASE( ShaderReflectionLibraryTest, TruncatedManifestIsRejected )
 {
     using Util = ShaderReflectionLibraryTestUtil;
-    ShaderReflectionLibrary::EntryMap entryMap;
-    entryMap.emplace( "a_vs.dxil", sw::make_shared<const ShaderReflectionData>( Util::makeReflection( "PassCB" ) ) );
+    ShaderReflectionLibrary::EntryMap mapEntry;
+    mapEntry.emplace( "a_vs.dxil", sw::make_shared<const ShaderReflectionData>( Util::makeReflection( "PassCB" ) ) );
     const AbsolutePath folder = test::makeScratchPath( "reflection_manifest" );
-    SW_REQUIRE_TRUE( ShaderReflectionLibrary::save( entryMap, folder ) );
+    SW_REQUIRE_TRUE( ShaderReflectionLibrary::save( mapEntry, folder ) );
     const AbsolutePath path = folder.join( ShaderReflectionLibrary::getManifestFileName() );
     vector<uint8>      bytes;
     SW_REQUIRE_TRUE( FileUtil::readFile( path, bytes ).has_value() );
     SW_REQUIRE_TRUE( FileUtil::writeFile( path, bytes.data(), bytes.size() - 1 ).has_value() );
     SW_EXPECT_LOG( "ShaderReflectionLibrary.ReflectionManifestCorrupt" );
-    SW_EXPECT_FALSE( ShaderReflectionLibrary::loadManifestFile( path, entryMap ) );
-    SW_EXPECT_TRUE( entryMap.empty() );
+    SW_EXPECT_FALSE( ShaderReflectionLibrary::loadManifestFile( path, mapEntry ) );
+    SW_EXPECT_TRUE( mapEntry.empty() );
 }
 
 /**
@@ -99,30 +99,30 @@ SW_TEST_CASE( ShaderReflectionLibraryTest, TruncatedManifestIsRejected )
 SW_TEST_CASE( ShaderReflectionLibraryTest, FilteredManifestEqualsTheManifestOfTheChosenEntries )
 {
     using Util = ShaderReflectionLibraryTestUtil;
-    const auto saveAndRead = []( const ShaderReflectionLibrary::EntryMap& entryMap, const utf8* pFolderName, vector<uint8>& outBytes )
+    const auto saveAndRead = []( const ShaderReflectionLibrary::EntryMap& mapEntry, const utf8* pFolderName, vector<uint8>& outBytes )
     {
         const AbsolutePath folder = test::makeScratchPath( pFolderName );
-        return ShaderReflectionLibrary::save( entryMap, folder ) && FileUtil::readFile( folder.join( ShaderReflectionLibrary::getManifestFileName() ), outBytes ).has_value();
+        return ShaderReflectionLibrary::save( mapEntry, folder ) && FileUtil::readFile( folder.join( ShaderReflectionLibrary::getManifestFileName() ), outBytes ).has_value();
     };
-    ShaderReflectionLibrary::EntryMap baseMap;
-    baseMap.emplace( "a_vs.dxil", sw::make_shared<const ShaderReflectionData>( Util::makeReflection( "PassCB" ) ) );
-    baseMap.emplace( "b_ps.dxil", sw::make_shared<const ShaderReflectionData>( Util::makeReflection( "Other" ) ) );
-    ShaderReflectionLibrary::EntryMap dlcMap;
-    dlcMap.emplace( "b_ps_0000000000000ice.dxil", sw::make_shared<const ShaderReflectionData>( Util::makeReflection( "IceCB" ) ) );
-    ShaderReflectionLibrary::EntryMap allMap = baseMap;
-    allMap.emplace( "b_ps_0000000000000ice.dxil", dlcMap.begin()->second );
+    ShaderReflectionLibrary::EntryMap mapBase;
+    mapBase.emplace( "a_vs.dxil", sw::make_shared<const ShaderReflectionData>( Util::makeReflection( "PassCB" ) ) );
+    mapBase.emplace( "b_ps.dxil", sw::make_shared<const ShaderReflectionData>( Util::makeReflection( "Other" ) ) );
+    ShaderReflectionLibrary::EntryMap mapDLC;
+    mapDLC.emplace( "b_ps_0000000000000ice.dxil", sw::make_shared<const ShaderReflectionData>( Util::makeReflection( "IceCB" ) ) );
+    ShaderReflectionLibrary::EntryMap mapAll = mapBase;
+    mapAll.emplace( "b_ps_0000000000000ice.dxil", mapDLC.begin()->second );
     vector<uint8> allBytes;
     vector<uint8> baseBytes;
     vector<uint8> dlcBytes;
-    SW_REQUIRE_TRUE( saveAndRead( allMap, "reflection_filter_all", allBytes ) );
-    SW_REQUIRE_TRUE( saveAndRead( baseMap, "reflection_filter_base", baseBytes ) );
-    SW_REQUIRE_TRUE( saveAndRead( dlcMap, "reflection_filter_dlc", dlcBytes ) );
+    SW_REQUIRE_TRUE( saveAndRead( mapAll, "reflection_filter_all", allBytes ) );
+    SW_REQUIRE_TRUE( saveAndRead( mapBase, "reflection_filter_base", baseBytes ) );
+    SW_REQUIRE_TRUE( saveAndRead( mapDLC, "reflection_filter_dlc", dlcBytes ) );
 
-    const vector<string> dlcKeys = { "b_ps_0000000000000ice.dxil" };
+    const vector<string> listDLCKey = { "b_ps_0000000000000ice.dxil" };
     vector<uint8>        droppedBytes;
     vector<uint8>        keptBytes;
-    SW_REQUIRE_TRUE( ShaderReflectionLibrary::filterManifest( allBytes, dlcKeys, ShaderReflectionLibrary::KeyFilter::Drop, "all", droppedBytes ) );
-    SW_REQUIRE_TRUE( ShaderReflectionLibrary::filterManifest( allBytes, dlcKeys, ShaderReflectionLibrary::KeyFilter::Keep, "all", keptBytes ) );
+    SW_REQUIRE_TRUE( ShaderReflectionLibrary::filterManifest( allBytes, listDLCKey, ShaderReflectionLibrary::KeyFilter::Drop, "all", droppedBytes ) );
+    SW_REQUIRE_TRUE( ShaderReflectionLibrary::filterManifest( allBytes, listDLCKey, ShaderReflectionLibrary::KeyFilter::Keep, "all", keptBytes ) );
     SW_EXPECT_TRUE( droppedBytes == baseBytes );
     SW_EXPECT_TRUE( keptBytes == dlcBytes );
     SW_EXPECT_TRUE( allBytes != baseBytes );
@@ -134,7 +134,7 @@ SW_TEST_CASE( ShaderReflectionLibraryTest, FilteredManifestEqualsTheManifestOfTh
     {
         SW_EXPECT_LOG( "ShaderReflectionLibrary.ReflectionManifestCorrupt" );
         allBytes.pop_back();
-        SW_EXPECT_FALSE( ShaderReflectionLibrary::filterManifest( allBytes, dlcKeys, ShaderReflectionLibrary::KeyFilter::Drop, "truncated", droppedBytes ) );
+        SW_EXPECT_FALSE( ShaderReflectionLibrary::filterManifest( allBytes, listDLCKey, ShaderReflectionLibrary::KeyFilter::Drop, "truncated", droppedBytes ) );
     }
 }
 
@@ -146,14 +146,14 @@ SW_TEST_CASE( ShaderReflectionLibraryTest, RootConstantBytesAreTheLastMemberEnd 
 
     ShaderBufferInfo pass;
     pass._name = "PassCB";
-    pass._variables.push_back( ShaderVariableInfo{ "g_Far", 60, 4 } );
-    reflection._constantBuffers.push_back( pass );
+    pass._listVariable.push_back( ShaderVariableInfo{ "g_Far", 60, 4 } );
+    reflection._listConstantBuffer.push_back( pass );
     ShaderBufferInfo root;
     root._name      = shaderslot::cbname::kRootConstants;
     root._totalSize = 16;
-    root._variables.push_back( ShaderVariableInfo{ "g_Count", 0, 4 } );
-    root._variables.push_back( ShaderVariableInfo{ "g_Slot", 8, 4 } );
-    reflection._constantBuffers.push_back( root );
+    root._listVariable.push_back( ShaderVariableInfo{ "g_Count", 0, 4 } );
+    root._listVariable.push_back( ShaderVariableInfo{ "g_Slot", 8, 4 } );
+    reflection._listConstantBuffer.push_back( root );
     SW_EXPECT_EQUAL( 12u, reflection.findRootConstantBytes() );
 }
 

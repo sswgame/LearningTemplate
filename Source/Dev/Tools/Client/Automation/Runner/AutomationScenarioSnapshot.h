@@ -26,7 +26,7 @@ namespace sw
      */
     struct AutomationScenarioSnapshot
     {
-        vector<AutomationScenarioSnapshotEntry> _entries;
+        vector<AutomationScenarioSnapshotEntry> _listEntry;
 
         /**
          * @brief 지금 프로세스 상태를 찍습니다. 게임 스레드에서, 게임 인스턴스가 없을 때 부릅니다.

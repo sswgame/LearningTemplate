@@ -64,9 +64,9 @@ namespace
         static void onChanged( const EditorPreferencesRegistration& /*registration*/ ) { ++s_changedCount; }
         static void drawPage() {}
 
-        static bool contains( const vector<const EditorPreferencesRegistration*>& sections, const EditorPreferencesRegistration& section )
+        static bool contains( const vector<const EditorPreferencesRegistration*>& listSection, const EditorPreferencesRegistration& section )
         {
-            for ( const EditorPreferencesRegistration* pSection : sections )
+            for ( const EditorPreferencesRegistration* pSection : listSection )
             {
                 if ( pSection == &section )
                     return true;
@@ -78,29 +78,29 @@ namespace
 
 SW_TEST_CASE_F( PreferencesViewModelTest, EmptyFilterShowsEverySectionAndSelectsOne )
 {
-    const vector<const EditorPreferencesRegistration*>& visibleList = _model.refreshVisibleSections( "" );
+    const vector<const EditorPreferencesRegistration*>& listVisible = _model.refreshVisibleSections( "" );
 
     SW_EXPECT_EQUAL( NamedEntryRegistry<EditorPreferencesRegistration>::getCount(), _model.getVisibleSectionCount() );
-    SW_EXPECT_TRUE( contains( visibleList, _section ) );
-    SW_EXPECT_TRUE( contains( visibleList, _page ) );
-    SW_EXPECT_TRUE( _model.findSelected() == visibleList.front() );
+    SW_EXPECT_TRUE( contains( listVisible, _section ) );
+    SW_EXPECT_TRUE( contains( listVisible, _page ) );
+    SW_EXPECT_TRUE( _model.findSelected() == listVisible.front() );
 }
 
 SW_TEST_CASE_F( PreferencesViewModelTest, FilterMatchesLabelCaseInsensitively )
 {
-    const vector<const EditorPreferencesRegistration*>& visibleList = _model.refreshVisibleSections( "zztest/section" );
+    const vector<const EditorPreferencesRegistration*>& listVisible = _model.refreshVisibleSections( "zztest/section" );
 
     SW_REQUIRE_EQUAL( 1u, _model.getVisibleSectionCount() );
-    SW_EXPECT_TRUE( visibleList.front() == &_section );
+    SW_EXPECT_TRUE( listVisible.front() == &_section );
     SW_EXPECT_TRUE( _model.findSelected() == &_section );
 }
 
 SW_TEST_CASE_F( PreferencesViewModelTest, FilterMatchesPropertyNameOfValueSectionOnly )
 {
-    const vector<const EditorPreferencesRegistration*>& visibleList = _model.refreshVisibleSections( "_bEnabled" );
+    const vector<const EditorPreferencesRegistration*>& listVisible = _model.refreshVisibleSections( "_bEnabled" );
 
-    SW_EXPECT_TRUE( contains( visibleList, _section ) );
-    SW_EXPECT_FALSE( contains( visibleList, _page ) ); // 그리기 함수 쪽은 이름으로만 찾는다
+    SW_EXPECT_TRUE( contains( listVisible, _section ) );
+    SW_EXPECT_FALSE( contains( listVisible, _page ) ); // 그리기 함수 쪽은 이름으로만 찾는다
 }
 
 SW_TEST_CASE_F( PreferencesViewModelTest, NoMatchSelectsNothing )
@@ -139,33 +139,33 @@ SW_TEST_CASE_F( PreferencesViewModelTest, SectionRemovedByModuleUnloadIsNotHeld 
 
 SW_TEST_CASE_F( PreferencesViewModelTest, ModifiedOnlyHidesPropertiesAtDefault )
 {
-    vector<hashed_string> hiddenList;
+    vector<hashed_string> listHidden;
     _model.selectSection( _section );
 
-    _model.collectHiddenProperties( hiddenList );
-    SW_EXPECT_TRUE( hiddenList.empty() ); // 체크칸을 켜지 않았다
+    _model.collectHiddenProperties( listHidden );
+    SW_EXPECT_TRUE( listHidden.empty() ); // 체크칸을 켜지 않았다
 
     _model.editModifiedOnly() = SW_TRUE;
-_model.collectHiddenProperties( hiddenList );
-    SW_EXPECT_EQUAL( size_t{ 2 }, hiddenList.size() );
+_model.collectHiddenProperties( listHidden );
+    SW_EXPECT_EQUAL( size_t{ 2 }, listHidden.size() );
 
     _instance._name = "changed";
-    _model.collectHiddenProperties( hiddenList );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, hiddenList.size() );
-    SW_EXPECT_TRUE( hiddenList[0] == hashed_string( "_bEnabled" ) );
+    _model.collectHiddenProperties( listHidden );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, listHidden.size() );
+    SW_EXPECT_TRUE( listHidden[0] == hashed_string( "_bEnabled" ) );
 }
 
 SW_TEST_CASE_F( PreferencesViewModelTest, ModifiedOnlyHidesNothingOnAPageOrWithoutSelection )
 {
-    vector<hashed_string> hiddenList;
+    vector<hashed_string> listHidden;
     _model.editModifiedOnly() = SW_TRUE;
 
-    _model.collectHiddenProperties( hiddenList );
-    SW_EXPECT_TRUE( hiddenList.empty() );
+    _model.collectHiddenProperties( listHidden );
+    SW_EXPECT_TRUE( listHidden.empty() );
 
     _model.selectSection( _page );
-    _model.collectHiddenProperties( hiddenList );
-    SW_EXPECT_TRUE( hiddenList.empty() );
+    _model.collectHiddenProperties( listHidden );
+    SW_EXPECT_TRUE( listHidden.empty() );
 }
 
 SW_TEST_CASE_F( PreferencesViewModelTest, EditCallsTheHookAndWaitsBeforeSaving )

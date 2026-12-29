@@ -23,7 +23,7 @@ namespace sw
         , _stats{}
         , _achievements{}
         , _unlockSubscription{}
-        , _refusedProgressFiles{}
+        , _listRefusedProgressFile{}
     {
     }
 
@@ -137,15 +137,15 @@ namespace sw
 
     bool PlayerStatsSubsystem::isProgressFileRefused( string_view fileName ) const
     {
-        return VectorUtil::contains( _refusedProgressFiles, string( fileName ) );
+        return VectorUtil::contains( _listRefusedProgressFile, string( fileName ) );
     }
 
     void PlayerStatsSubsystem::recordProgressRead( string_view fileName, bool bRead )
     {
         const string name( fileName );
-        (void)VectorUtil::removeSingle( _refusedProgressFiles, name );
+        (void)VectorUtil::removeSingle( _listRefusedProgressFile, name );
         if ( bRead == false )
-            _refusedProgressFiles.push_back( name );
+            _listRefusedProgressFile.push_back( name );
     }
 
     void PlayerStatsSubsystem::refuseProgress( const GameModeComponent& gameMode, const utf8* pReason )
@@ -160,7 +160,7 @@ namespace sw
     {
         PlayerStatsSubsystem* const pStats = game::findSubsystem<PlayerStatsSubsystem>();
         if ( pStats != nullptr )
-            (void)VectorUtil::removeSingle( pStats->_refusedProgressFiles, string( gameMode.getProgressFile() ) );
+            (void)VectorUtil::removeSingle( pStats->_listRefusedProgressFile, string( gameMode.getProgressFile() ) );
     }
 
     void PlayerStatsSubsystem::reportProgressNotStored( string_view fileName )
@@ -181,8 +181,8 @@ namespace sw
 
     void PlayerStatsSubsystem::discardRefusedStats()
     {
-        (void)VectorUtil::removeSingle( _refusedProgressFiles, string( kStatsCloudFile ) );
-        (void)VectorUtil::removeSingle( _refusedProgressFiles, string( kAchievementsCloudFile ) );
+        (void)VectorUtil::removeSingle( _listRefusedProgressFile, string( kStatsCloudFile ) );
+        (void)VectorUtil::removeSingle( _listRefusedProgressFile, string( kAchievementsCloudFile ) );
     }
 
     string_view PlayerStatsSubsystem::findProgressFileName( const GameModeComponent& gameMode )

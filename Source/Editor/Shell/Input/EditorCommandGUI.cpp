@@ -51,7 +51,7 @@ namespace sw::editor
             /** @brief 메뉴 하나의 항목을 구분선과 함께 그립니다. */
             static void drawMenu( const EditorCommandSubsystem& registry, const EditorMenu& menu )
             {
-                for ( const EditorMenuItem& item : menu._items )
+                for ( const EditorMenuItem& item : menu._listItem )
                 {
                     if ( item._bSeparatorBefore )
                         ImGui::Separator();
@@ -186,19 +186,19 @@ namespace sw::editor
                 SW_LOG_ERROR_ID( "Editor.CommandNamesInputAction", "Command '%#' names input action '%#' that the editor input map does not have", desc._id.c_str(), desc._inputAction.c_str() );
         }
         // 단축키 데이터의 액션은 명령의 액션이거나 코드 액션이어야 한다 — 둘 다 아니면 오타 · 지운 명령의 남은 줄이라 그 키가 조용히 아무 일도 하지 않는다.
-        vector<string> unknownActions;
-        vector<string> missingActions;
-        EditorShortcutMap::collectActionMismatches( inputMap.getActionNames(), registry.getCommands(), unknownActions, missingActions );
-        for ( const string& action : unknownActions )
+        vector<string> listUnknownAction;
+        vector<string> listMissingAction;
+        EditorShortcutMap::collectActionMismatches( inputMap.getActionNames(), registry.getCommands(), listUnknownAction, listMissingAction );
+        for ( const string& action : listUnknownAction )
         {
             SW_LOG_ERROR_ID( "Editor.InputActionNotCommand", "editor.input.xml action '%#' is neither a command's input action nor a code action (EditorInputAction.h)", action.c_str() );
         }
-        for ( const string& action : missingActions )
+        for ( const string& action : listMissingAction )
         {
             SW_LOG_ERROR_ID( "Editor.CodeActionNotInInputMap", "Code input action '%#' (EditorInputAction.h) is missing from editor.input.xml", action.c_str() );
         }
         // 코드가 그리는 메뉴 경로에 테이블의 항목이 하나도 없으면 그 메뉴(툴바 팝업)가 비어 있는 채로 뜬다.
-        for ( const utf8* pHostedPath : commandmenu::kHostedMenuPaths )
+        for ( const utf8* pHostedPath : commandmenu::kArrHostedMenuPath )
         {
             if ( registry.findMenu( pHostedPath ) == nullptr )
                 SW_LOG_ERROR_ID( "Editor.MenuPathDrawnCode", "Menu path '%#' is drawn by code but no command row uses it - the menu is empty", pHostedPath );

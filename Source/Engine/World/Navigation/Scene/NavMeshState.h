@@ -107,18 +107,18 @@ namespace sw
         unique_ptr<INavCrowd>                     _pCrowd;
         shared_ptr<const NavMeshGeometry>         _pGeometry;
         shared_ptr<const vector<NavConvexVolume>> _pVolume;
-        vector<int2>                              _dirtyTiles;   ///< 재베이크할 타일(알린 차례)
-        unordered_set<uint64>                     _dirtyTileSet; ///< `_dirtyTiles` 에 든 타일 — 중복 검사가 줄 길이에 비례하지 않게
-        vector<unique_ptr<NavTileBakeJob>>        _jobs;
+        vector<int2>                              _listDirtyTile;   ///< 재베이크할 타일(알린 차례)
+        unordered_set<uint64>                     _uniqueDirtyTile; ///< `_listDirtyTile` 에 든 타일 — 중복 검사가 줄 길이에 비례하지 않게
+        vector<unique_ptr<NavTileBakeJob>>        _listJob;
         /** @brief 이 줄이 낸 베이크 태스크 전부입니다(일마다 태스크 그룹을 따로 만들지 않는다 — 언리얼 FGraphEventArray 처럼 주인 하나가 묶는다). 게임 스레드만 넣는다. */
         TaskGroupHandle                _bakeTaskGroup;
-        vector<NavCacheObstacleEntry>  _cacheObstacles; ///< 장애물 캐시에 든 장애물(캐시 모드에서만 — 다시 베이크 모드는 `_pVolume` 이다)
+        vector<NavCacheObstacleEntry>  _listCacheObstacle; ///< 장애물 캐시에 든 장애물(캐시 모드에서만 — 다시 베이크 모드는 `_pVolume` 이다)
         NavQueryFilter                 _filter{};
         NavMeshBakeStats               _bakeStats{};
         AABB                           _bounds{};
         float3                         _searchExtent{ 1.0f, 2.0f, 1.0f };
         float32                        _crowdDeltaTime{ 0.0f }; ///< 워커에 넘긴 군중 진행의 시간(`SceneNavigationSubsystem::launchCrowdUpdates` 가 넘기기 전에 적는다)
-        vector<NavStreamTile>          _streamTiles;            ///< 스트리밍 씬에서 쿠킹본의 타일들((Z, X) 순 — `findStreamTile`). 비면 모든 타일이 늘 끼워져 있다
+        vector<NavStreamTile>          _listStreamTile;         ///< 스트리밍 씬에서 쿠킹본의 타일들((Z, X) 순 — `findStreamTile`). 비면 모든 타일이 늘 끼워져 있다
         NavClusterGraph                _clusterGraph;           ///< 스트리밍 씬의 대략 그래프(쿠킹본). 오르지 않은 구역을 지나는 먼 경로를 정한다(`NavStreamRoute`)
         uint64                         _routeReplanCount{ 0 };  ///< 먼 경로의 중간 목표 · 가상 이동을 새로 정한 수(누적, 진단)
         shared_ptr<const NavMeshAsset> _pStreamAsset;           ///< 타일 자리 · 구간을 준 쿠킹본(메모리 쿠킹본이면 타일 바이트도 여기 있다)
@@ -140,7 +140,7 @@ namespace sw
         /** @brief 낸 베이크가 모두 끝날 때까지 기다립니다. 남은 일이 있을 때만 매니저를 부른다 — 인라인 경로 · 엔진 종료(`waitAll`) 뒤에는 매니저가 없어도 된다. */
         void waitBakes() const
         {
-            for ( const unique_ptr<NavTileBakeJob>& pJob : _jobs )
+            for ( const unique_ptr<NavTileBakeJob>& pJob : _listJob )
             {
                 if ( pJob->_task.isCompleted() )
                     continue;
@@ -164,28 +164,28 @@ namespace sw
         /** @brief 장애물 하나의 캐시 장애물을 뺍니다(없으면 할 일이 없다). */
         void removeCacheObstacle( const NavMeshObstacleComponent* pObstacle )
         {
-            const optional<size_t> index = VectorUtil::findIndexBy<&NavCacheObstacleEntry::_pObstacle>( _cacheObstacles, pObstacle );
+            const optional<size_t> index = VectorUtil::findIndexBy<&NavCacheObstacleEntry::_pObstacle>( _listCacheObstacle, pObstacle );
             if ( index.has_value() == false )
                 return;
-            _pNavMesh->removeCacheObstacle( _cacheObstacles[*index]._ref );
-            VectorUtil::removeAtSwap( _cacheObstacles, *index );
+            _pNavMesh->removeCacheObstacle( _listCacheObstacle[*index]._ref );
+            VectorUtil::removeAtSwap( _listCacheObstacle, *index );
         }
         /** @brief 장애물 하나를 캐시에 넣고, 내비 메시가 받았으면(0 이 아닌 참조) 뺄 때 쓰도록 적는다. */
         void addCacheObstacle( const NavMeshObstacleComponent* pObstacle, const NavCacheObstacleDesc& desc )
         {
             const NavObstacleRef ref = _pNavMesh->addCacheObstacle( desc );
             if ( ref != 0 )
-                _cacheObstacles.push_back( NavCacheObstacleEntry{ pObstacle, ref } );
+                _listCacheObstacle.push_back( NavCacheObstacleEntry{ pObstacle, ref } );
         }
 
-        /** @brief 스트리밍 타일 자리입니다(이분 찾기 — `_streamTiles` 은 (Z, X) 순). 걸을 곳이 없는 자리 · 스트리밍하지 않으면 nullptr 입니다. */
+        /** @brief 스트리밍 타일 자리입니다(이분 찾기 — `_listStreamTile` 은 (Z, X) 순). 걸을 곳이 없는 자리 · 스트리밍하지 않으면 nullptr 입니다. */
         const NavStreamTile* findStreamTile( int32 tileX, int32 tileZ ) const
         {
-            const auto found = std::lower_bound( _streamTiles.begin(), _streamTiles.end(), int2{ tileX, tileZ }, []( const NavStreamTile& tile, const int2& key )
+            const auto found = std::lower_bound( _listStreamTile.begin(), _listStreamTile.end(), int2{ tileX, tileZ }, []( const NavStreamTile& tile, const int2& key )
             {
                 return tile._tileZ != key._y ? tile._tileZ < key._y : tile._tileX < key._x;
             } );
-            return found != _streamTiles.end() && found->_tileX == tileX && found->_tileZ == tileZ ? &*found : nullptr;
+            return found != _listStreamTile.end() && found->_tileX == tileX && found->_tileZ == tileZ ? &*found : nullptr;
         }
         /** @brief 타일을 원점 둘레로 올리고 내리는 중인데 이 타일이 지금 내려가 있으면 true 입니다 — 다시 베이크 결과를 끼우지 않는다(내린 구역에 타일이 되살아나지 않게). */
         bool isTileStreamedOut( const int2& tile ) const
@@ -195,23 +195,23 @@ namespace sw
         }
         bool isTileInFlight( const int2& tile ) const
         {
-            return ContainerUtil::containsIf( _jobs, [&tile]( const unique_ptr<NavTileBakeJob>& pJob )
+            return ContainerUtil::containsIf( _listJob, [&tile]( const unique_ptr<NavTileBakeJob>& pJob )
             { return pJob->_tileX == tile._x && pJob->_tileZ == tile._y; } );
         }
 
         /** @brief 타일을 재베이크 줄에 넣습니다. 이미 줄에 있으면 넣지 않습니다. */
         void addDirtyTile( const int2& tile )
         {
-            if ( _dirtyTileSet.insert( makeTileKey( tile ) ).second )
-                _dirtyTiles.push_back( tile );
+            if ( _uniqueDirtyTile.insert( makeTileKey( tile ) ).second )
+                _listDirtyTile.push_back( tile );
         }
-        /** @brief `_dirtyTileSet` 의 키입니다. */
+        /** @brief `_uniqueDirtyTile` 의 키입니다. */
         static uint64 makeTileKey( const int2& tile ) { return ( static_cast<uint64>( static_cast<uint32>( tile._x ) ) << 32 ) | static_cast<uint32>( tile._y ); }
-        /** @brief 상자 @p area 에 걸친 타일을 모두 재베이크 줄에 넣는다. @p scratchTiles 은 부르는 쪽이 되풀이해 쓰는 임시 목록이다. */
-        void addDirtyTilesOverlapping( const AABB& area, vector<int2>& scratchTiles )
+        /** @brief 상자 @p area 에 걸친 타일을 모두 재베이크 줄에 넣는다. @p listScratchTile 은 부르는 쪽이 되풀이해 쓰는 임시 목록이다. */
+        void addDirtyTilesOverlapping( const AABB& area, vector<int2>& listScratchTile )
         {
-            _pNavMesh->collectTilesOverlapping( area, scratchTiles );
-            for ( const int2& tile : scratchTiles )
+            _pNavMesh->collectTilesOverlapping( area, listScratchTile );
+            for ( const int2& tile : listScratchTile )
             {
                 addDirtyTile( tile );
             }

@@ -6,9 +6,9 @@ namespace sw::test
 {
     LoopbackCluster::LoopbackCluster( uint32 seed )
         : _network{}
-        , _emulations{}
-        , _endpoints{}
-        , _threads{}
+        , _listEmulation{}
+        , _listEndpoint{}
+        , _listThread{}
         , _time{}
         , _seed{ seed }
     {
@@ -21,7 +21,7 @@ namespace sw::test
 
     optional<int32> LoopbackCluster::addEndpoint( uint16 port, const NetEndpointDesc& settings )
     {
-        SW_ASSERT( _threads.empty() && "LoopbackCluster::addEndpoint called while endpoint threads run" );
+        SW_ASSERT( _listThread.empty() && "LoopbackCluster::addEndpoint called while endpoint threads run" );
         LoopbackTransport* pTransport = _network.createEndpoint( port );
         if ( pTransport == nullptr )
         {
@@ -29,12 +29,12 @@ namespace sw::test
             return nullopt;
         }
         const int32 endpointIndex = getEndpointCount();
-        _emulations.emplace_back( pTransport, _seed + static_cast<uint32>( endpointIndex ) );
-        _endpoints.emplace_back();
-        if ( _endpoints.back().initialize( &_emulations.back(), settings ) == false )
+        _listEmulation.emplace_back( pTransport, _seed + static_cast<uint32>( endpointIndex ) );
+        _listEndpoint.emplace_back();
+        if ( _listEndpoint.back().initialize( &_listEmulation.back(), settings ) == false )
         {
-            _endpoints.pop_back(); // 틀린 송신 속도 계수 — initialize 가 알렸다
-            _emulations.pop_back();
+            _listEndpoint.pop_back(); // 틀린 송신 속도 계수 — initialize 가 알렸다
+            _listEmulation.pop_back();
             return nullopt;
         }
         return endpointIndex;
@@ -42,13 +42,13 @@ namespace sw::test
 
     bool LoopbackCluster::connectClients( int32 stepCount, float64 deltaTime )
     {
-        if ( _endpoints.empty() || _endpoints.front().listen() == false )
+        if ( _listEndpoint.empty() || _listEndpoint.front().listen() == false )
             return false;
-        const NetAddress serverAddress = _emulations.front().getLocalAddress();
+        const NetAddress serverAddress = _listEmulation.front().getLocalAddress();
         bool             bStarted      = true;
-        for ( size_t index = 1; index < _endpoints.size(); ++index )
+        for ( size_t index = 1; index < _listEndpoint.size(); ++index )
         {
-            bStarted = _endpoints[index].connect( NetConnectDesc{ serverAddress } ) && bStarted;
+            bStarted = _listEndpoint[index].connect( NetConnectDesc{ serverAddress } ) && bStarted;
         }
         for ( int32 index = 0; index < stepCount; ++index )
         {
@@ -61,9 +61,9 @@ namespace sw::test
     {
         constexpr uint8 kGeneration = 1;
         getServer().setWorldGeneration( kGeneration );
-        vector<int32> connections;
-        getServer().collectConnected( connections );
-        for ( const int32 connectionID : connections )
+        vector<int32> listConnection;
+        getServer().collectConnected( listConnection );
+        for ( const int32 connectionID : listConnection )
         {
             getServer().setInWorld( connectionID, true );
         }
@@ -75,35 +75,35 @@ namespace sw::test
 
     bool LoopbackCluster::startThreads( const NetEndpointThreadDesc& settings )
     {
-        SW_ASSERT( _threads.empty() && "LoopbackCluster::startThreads called twice" );
+        SW_ASSERT( _listThread.empty() && "LoopbackCluster::startThreads called twice" );
         bool bStarted = true;
-        for ( NetEndpoint& endpoint : _endpoints )
+        for ( NetEndpoint& endpoint : _listEndpoint )
         {
-            _threads.emplace_back();
-            bStarted = _threads.back().start( &endpoint, settings ) && bStarted;
+            _listThread.emplace_back();
+            bStarted = _listThread.back().start( &endpoint, settings ) && bStarted;
         }
         return bStarted;
     }
 
     void LoopbackCluster::stopThreads()
     {
-        for ( NetEndpointThread& thread : _threads )
+        for ( NetEndpointThread& thread : _listThread )
         {
             thread.stop();
         }
-        _threads.clear();
+        _listThread.clear();
     }
 
     void LoopbackCluster::step( float64 deltaTime )
     {
-        SW_ASSERT( _threads.empty() && "LoopbackCluster::step called while endpoint threads run" );
+        SW_ASSERT( _listThread.empty() && "LoopbackCluster::step called while endpoint threads run" );
         _time += Duration::fromSeconds( deltaTime ); // 프레임 길이(실수 초)를 시계에 더한다
         // 흉내 줄을 먼저 모두 비운다 — 이 시각까지 닿을 패킷이 어느 엔드포인트가 받기 전에 배달된다.
-        for ( NetEmulationTransport& emulation : _emulations )
+        for ( NetEmulationTransport& emulation : _listEmulation )
         {
             emulation.update( _time );
         }
-        for ( NetEndpoint& endpoint : _endpoints )
+        for ( NetEndpoint& endpoint : _listEndpoint )
         {
             endpoint.update( _time );
         }
@@ -119,7 +119,7 @@ namespace sw::test
 
     void LoopbackCluster::setConditions( const NetEmulationConditions& conditions )
     {
-        for ( NetEmulationTransport& emulation : _emulations )
+        for ( NetEmulationTransport& emulation : _listEmulation )
         {
             emulation.setDefaultConditions( conditions );
         }
@@ -128,20 +128,20 @@ namespace sw::test
     NetEndpoint& LoopbackCluster::getEndpoint( int32 endpointIndex )
     {
         SW_ASSERT( 0 <= endpointIndex && endpointIndex < getEndpointCount() && "LoopbackCluster: no such endpoint" );
-        return _endpoints[static_cast<size_t>( endpointIndex )];
+        return _listEndpoint[static_cast<size_t>( endpointIndex )];
     }
 
     NetEndpointThread& LoopbackCluster::getThread( int32 endpointIndex )
     {
-        SW_ASSERT( 0 <= endpointIndex && endpointIndex < static_cast<int32>( _threads.size() ) && "LoopbackCluster: no such endpoint thread" );
-        return _threads[static_cast<size_t>( endpointIndex )];
+        SW_ASSERT( 0 <= endpointIndex && endpointIndex < static_cast<int32>( _listThread.size() ) && "LoopbackCluster: no such endpoint thread" );
+        return _listThread[static_cast<size_t>( endpointIndex )];
     }
 
     bool LoopbackCluster::isEveryLoopbackClientConnected() const
     {
-        for ( size_t index = 1; index < _endpoints.size(); ++index )
+        for ( size_t index = 1; index < _listEndpoint.size(); ++index )
         {
-            if ( _endpoints[index].getConnectionState( 0 ) != NetConnectionState::Connected )
+            if ( _listEndpoint[index].getConnectionState( 0 ) != NetConnectionState::Connected )
                 return false;
         }
         return true;

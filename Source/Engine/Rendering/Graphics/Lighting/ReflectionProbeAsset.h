@@ -41,10 +41,10 @@ namespace sw
     {
         static constexpr string_view kExtension = ".radiancemap";
         /** @brief 참조(`AssetRef<OctahedralRadianceMap>`)의 대상 종류입니다. 공유 캐시가 없어 표에 올리지 않고 참조의 검사에만 쓴다. */
-        static constexpr AssetSuffix kAssetSuffixes[] = {
+        static constexpr AssetSuffix kArrAssetSuffix[] = {
             { kExtension, AssetSuffixRole::Plain },
         };
-        static constexpr AssetTypeDesc kAssetType{ "RadianceMap", kAssetSuffixes, static_cast<uint32>( SW_COUNT_OF( kAssetSuffixes ) ), {}, 0, {} };
+        static constexpr AssetTypeDesc kAssetType{ "RadianceMap", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} };
         /// @brief 밉 0 한 변 텍셀 수의 범위 — 깨진 머리말이 큰 할당을 일으키지 않게 막는다.
         static constexpr uint32 kMinResolution = 4;
         static constexpr uint32 kMaxResolution = 1024;
@@ -53,19 +53,19 @@ namespace sw
         struct Mip
         {
             uint32         _resolution{ 0 }; ///< 한 변 텍셀 수
-            vector<float3> _texels;          ///< 선형 RGB 빛, 행 → 열
+            vector<float3> _listTexel;       ///< 선형 RGB 빛, 행 → 열
         };
-        vector<Mip> _mips; ///< 밉 0 이 원본, 뒤로 갈수록 한 변이 반
+        vector<Mip> _listMip; ///< 밉 0 이 원본, 뒤로 갈수록 한 변이 반
 
         /** @brief 비웁니다. */
-        void clear() { _mips.clear(); }
+        void clear() { _listMip.clear(); }
         /** @brief 밉 수입니다(비었으면 0). */
-        uint32 getMipCount() const { return static_cast<uint32>( _mips.size() ); }
+        uint32 getMipCount() const { return static_cast<uint32>( _listMip.size() ); }
         /** @brief 밉 0 의 한 변 텍셀 수입니다(비었으면 0). */
-        uint32 getResolution() const { return _mips.empty() ? 0u : _mips[0]._resolution; }
+        uint32 getResolution() const { return _listMip.empty() ? 0u : _listMip[0]._resolution; }
 
-        /** @brief 밉 0 을 @p texelList(한 변 @p resolution, 행 → 열)로 정하고 밉 사슬을 비웁니다. 크기가 범위 밖이거나 텍셀 수가 틀리면 그 까닭이고 앞 값은 그대로다. */
-        [[nodiscard]] expected<void> assignBase( uint32 resolution, vector<float3>&& texelList );
+        /** @brief 밉 0 을 @p listTexel(한 변 @p resolution, 행 → 열)로 정하고 밉 사슬을 비웁니다. 크기가 범위 밖이거나 텍셀 수가 틀리면 그 까닭이고 앞 값은 그대로다. */
+        [[nodiscard]] expected<void> assignBase( uint32 resolution, vector<float3>&& listTexel );
         /**
          * @brief 밉 0 을 2×2 입체각 가중 평균으로 줄여 밉을 @p mipCount 개까지 만듭니다(밉 0 포함). 한 변이 홀수이거나 1 이면 거기서 멈춘다 — 텍스처 밉 수가 크기로 막히는 것과 같다.
          * @return 밉 0 이 없거나 @p mipCount 가 0 이면 그 까닭입니다.
@@ -89,10 +89,10 @@ namespace sw
     {
         static constexpr string_view kExtension = ".reflprobe";
         /** @brief 참조(`AssetRef<ReflectionProbeAsset>`)의 대상 종류입니다. 공유 캐시가 없어 표에 올리지 않고 참조의 검사에만 쓴다. */
-        static constexpr AssetSuffix kAssetSuffixes[] = {
+        static constexpr AssetSuffix kArrAssetSuffix[] = {
             { kExtension, AssetSuffixRole::Plain },
         };
-        static constexpr AssetTypeDesc kAssetType{ "ReflectionProbe", kAssetSuffixes, static_cast<uint32>( SW_COUNT_OF( kAssetSuffixes ) ), {}, 0, {} };
+        static constexpr AssetTypeDesc kAssetType{ "ReflectionProbe", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} };
         /// @brief 한 변 텍셀 수의 범위 — 깨진 머리말이 큰 할당을 일으키지 않게 막는다.
         static constexpr uint32 kMinResolution = 4;
         static constexpr uint32 kMaxResolution = 256;
@@ -103,7 +103,7 @@ namespace sw
         float3         _capturePosition{}; ///< 찍은 월드 위치
         uint32         _resolution{ 0 };   ///< 옥타헤드럴 한 변 텍셀 수
         uint32         _levelCount{ 0 };   ///< 거칠기 단계 수
-        vector<float3> _texels;            ///< 선형 RGB 빛, 단계 → 행 → 열(`computeTexelIndex`)
+        vector<float3> _listTexel;         ///< 선형 RGB 빛, 단계 → 행 → 열(`computeTexelIndex`)
 
         /** @brief 단계 @p level 의 텍셀 (@p x, @p y) 번호입니다. */
         uint32 computeTexelIndex( uint32 level, uint32 x, uint32 y ) const { return ( level * _resolution + y ) * _resolution + x; }
@@ -164,7 +164,7 @@ namespace sw
          * @param capturePosition 찍은 위치(면 카메라의 위치와 같다)
          * @return 면이 비었거나 크기가 다르거나 범위 밖이면 그 까닭입니다.
          */
-        [[nodiscard]] static expected<void> makeFromFaces( const float3& capturePosition, const ReflectionProbeFace* pFaces, uint32 resolution, uint32 levelCount,
+        [[nodiscard]] static expected<void> makeFromFaces( const float3& capturePosition, const ReflectionProbeFace* pArrFace, uint32 resolution, uint32 levelCount,
                                                            uint32 sampleCount, uint32 mipCount, ReflectionProbeAsset& outData );
     };
 
@@ -175,7 +175,7 @@ namespace sw
      */
     struct SW_API ReflectionProbeFace
     {
-        vector<float3> _pixels;    ///< 행 0 이 위
+        vector<float3> _listPixel; ///< 행 0 이 위
         uint32         _size{ 0 }; ///< 한 변 픽셀 수
         float4x4       _viewProj{};
         float3         _forward{}; ///< 그 카메라가 보는 방향(길이 1) — 방향마다 면을 고를 때 쓴다

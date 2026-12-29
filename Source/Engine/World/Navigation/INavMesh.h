@@ -143,22 +143,22 @@ namespace sw
         virtual const NavTileGrid& getTileGrid() const = 0;
         /** @brief 베이크하는 에이전트 종류입니다. */
         virtual const NavAgentTypeDef& getAgentType() const = 0;
-        /** @brief XZ 상자에 닿는 타일 위치를 @p outTiles 에 채웁니다(바깥 기하가 그 타일 가장자리를 바꾸므로 베이크 테두리만큼 넓힙니다). */
-        virtual void collectTilesOverlapping( const AABB& bounds, vector<int2>& outTiles ) const = 0;
+        /** @brief XZ 상자에 닿는 타일 위치를 @p outListTile 에 채웁니다(바깥 기하가 그 타일 가장자리를 바꾸므로 베이크 테두리만큼 넓힙니다). */
+        virtual void collectTilesOverlapping( const AABB& bounds, vector<int2>& outListTile ) const = 0;
         /** @brief 타일 하나의 베이크가 읽는 XZ 영역입니다(타일 상자 + 베이크 테두리, Y 는 끝없음). 그 타일의 입력 해시(`NavMeshGeometry::computeRegionHash`)를 이 영역으로 잰다. */
         virtual AABB computeTileBakeRegion( int32 tileX, int32 tileZ ) const = 0;
         /**
          * @brief 타일 하나를 베이크합니다. 입력만 읽고 내비메시를 바꾸지 않으므로 워커 여럿이 같이 돌 수 있습니다.
-         * @details @p geometry 는 색인(`rebuildSpatialIndex`)을 만들어 둔 것이어야 빠르다. @p pExtraVolumes(없어도 된다)은 깎은 높이장에 덧칠하는
+         * @details @p geometry 는 색인(`rebuildSpatialIndex`)을 만들어 둔 것이어야 빠르다. @p pListExtraVolume(없어도 된다)은 깎은 높이장에 덧칠하는
          *          부피다(움직이는 장애물은 정적 입력과 따로 든다). 걸을 곳이 없으면 바이트가 빈 결과로 true 를 반환한다.
          * @return 베이크하다가 실패(메모리나 정점 상한)하면 false 를 반환합니다.
          */
-        [[nodiscard]] virtual bool bakeTile( const NavMeshGeometry& geometry, const vector<NavConvexVolume>* pExtraVolumes, int32 tileX, int32 tileZ,
+        [[nodiscard]] virtual bool bakeTile( const NavMeshGeometry& geometry, const vector<NavConvexVolume>* pListExtraVolume, int32 tileX, int32 tileZ,
                                              NavTileData& outTile ) const = 0;
         /** @brief 타일을 바꿔 끼웁니다(바이트가 비면 그 타일을 뺀다). 게임 스레드에서, 질의가 없는 동안만 부릅니다. 옛 폴리곤 참조는 무효가 됩니다. */
         [[nodiscard]] virtual bool replaceTile( const NavTileData& tile ) = 0;
         /** @brief 든 타일을 모두 베껴 냅니다(쿠킹). */
-        virtual void collectTiles( vector<NavTileData>& outTiles ) const = 0;
+        virtual void collectTiles( vector<NavTileData>& outListTile ) const = 0;
         /**
          * @brief 든 타일에서 대략 그래프(`NavClusterGraph`: 타일 안 이어진 덩어리 · 타일 경계와 오프 메시 링크의 이음)를 짓습니다(쿠킹, 모든 타일을 끼운 뒤).
          * @details 끼우지 않은 타일 쪽 이음은 없다. 스트리밍 런타임이 아니라 다 끼운 쿠킹이 부른다.
@@ -198,7 +198,7 @@ namespace sw
 
         /**
          * @brief 움직이는 장애물을 다루는 방식입니다(`initialize` 의 에이전트 종류 `_obstacleMode`).
-         * @details `TileCache` 면 타일 바이트(`bakeTile` · `replaceTile` · `collectTiles`)가 높이 층 묶음이고, `bakeTile` 은 덧칠 부피(@p pExtraVolumes)를 받지 않는다 —
+         * @details `TileCache` 면 타일 바이트(`bakeTile` · `replaceTile` · `collectTiles`)가 높이 층 묶음이고, `bakeTile` 은 덧칠 부피(@p pListExtraVolume)를 받지 않는다 —
          *          장애물은 `addCacheObstacle` 로 넣는다. `RebakeTiles` 면 장애물 부피를 덧칠해 타일을 다시 베이크하고, 아래 세 함수는 오류다.
          */
         virtual NavObstacleMode getObstacleMode() const = 0;
@@ -215,10 +215,10 @@ namespace sw
         /** @brief 폴리곤 테두리와 오프 메시 링크(활 모양, 막힌 링크는 빨강)를 선으로 냅니다. */
         virtual void drawDebug( IPhysicsDebugRenderer& renderer, const float4& color ) const = 0;
         /**
-         * @brief 걷는 면을 삼각형으로 냅니다(높이 디테일까지 반영하므로 바닥에 붙습니다). 삼각형마다 점 셋을 @p outCorners 에, 그 폴리곤의 영역 번호를
-         *        @p outAreas 에 하나씩 추가합니다. 그리는 쪽(디버그 메시)이 색을 고릅니다.
+         * @brief 걷는 면을 삼각형으로 냅니다(높이 디테일까지 반영하므로 바닥에 붙습니다). 삼각형마다 점 셋을 @p outListCorner 에, 그 폴리곤의 영역 번호를
+         *        @p outListArea 에 하나씩 추가합니다. 그리는 쪽(디버그 메시)이 색을 고릅니다.
          */
-        virtual void collectDebugTriangles( vector<float3>& outCorners, vector<uint8>& outAreas ) const = 0;
+        virtual void collectDebugTriangles( vector<float3>& outListCorner, vector<uint8>& outListArea ) const = 0;
     };
 
     /** @brief 쓰는 백엔드를 고르는 곳입니다. 바꾸려면 여기 한 줄을 바꿉니다. */

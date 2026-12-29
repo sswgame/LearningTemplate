@@ -61,9 +61,9 @@ namespace sw
     {
         if ( gv_ioLogReads == false )
             return;
-        utf8 threadNames[constant::buffer::kMax64]{};
-        if ( ThreadName::tryGetCurrentThreadName( threadNames, static_cast<uint32>( sizeof( threadNames ) ) ) == false )
-            threadNames[0] = '\0';
-        SW_LOG_INFO_ID( "FileReadDiagnostics.OpenBytesThread", "[IO] open %# bytes=%# thread=%#", filePath.str(), byteCount, static_cast<const utf8*>( threadNames ) );
+        utf8 arrThreadName[constant::buffer::kMax64]{};
+        if ( ThreadName::tryGetCurrentThreadName( arrThreadName, static_cast<uint32>( sizeof( arrThreadName ) ) ) == false )
+            arrThreadName[0] = '\0';
+        SW_LOG_INFO_ID( "FileReadDiagnostics.OpenBytesThread", "[IO] open %# bytes=%# thread=%#", filePath.str(), byteCount, static_cast<const utf8*>( arrThreadName ) );
     }
 } // namespace sw

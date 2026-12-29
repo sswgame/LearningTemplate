@@ -45,7 +45,7 @@ namespace sw
         /** @brief 마커 앵커를 배율 @p uiScale 의 물리 픽셀 정수로 바꿔 `getCanvasAnchors` 표로 냅니다. */
         void publishCanvasAnchors( float32 uiScale );
         /** @brief 그리기 단계가 낸 앵커입니다(번호 = 마커 위젯의 그리기 앵커, 물리 픽셀 정수). */
-        const vector<CanvasAnchor>& getCanvasAnchors() const { return _canvasAnchors; }
+        const vector<CanvasAnchor>& getCanvasAnchors() const { return _listCanvasAnchor; }
         /**
          * @brief 앵커 @p anchor 를 GPU 가 투영하는 마커로 올립니다(`CanvasMarkerRecord::_bActive` 를 켠다). 월드 점과 보이기 규칙만 적고 화면 좌표는 렌더러의 컴퓨트가 낸다.
          * @details 마커 위젯이 살아 있는 동안만 부른다. 같은 값이면 아무것도 하지 않는다(활성 수가 컴퓨트를 돌릴지 정한다).
@@ -66,7 +66,7 @@ namespace sw
         /** @brief 켜진 GPU 마커 수입니다. 0 이면 패킷에 아무것도 싣지 않는다. */
         uint32 getGPUMarkerCount() const { return _activeMarkerCount; }
         /** @brief 패킷에 실을 GPU 마커 기록입니다(앵커 번호가 인덱스). 켜진 것이 없으면 빈 목록입니다. */
-        const vector<CanvasMarkerRecord>& getGPUMarkers() const { return _markers; }
+        const vector<CanvasMarkerRecord>& getGPUMarkers() const { return _listMarker; }
         /** @brief 패킷에 실을 공용 값입니다(`publishCanvasAnchors` 가 배율을 채운다). */
         const CanvasMarkerView& getGPUMarkerView() const { return _markerView; }
         /** @brief 마커 화면을 잊고 앵커 번호를 모두 버립니다(마지막 마커를 뗐을 때). 낸 앵커 표는 다음 `publishCanvasAnchors` 가 맞춘다. */
@@ -75,13 +75,13 @@ namespace sw
         void clear();
 
     private:
-        vector<CanvasAnchor>                 _anchors;           ///< 화면 마커의 앵커입니다(번호 = 마커 위젯의 그리기 앵커, UI 단위).
-        vector<CanvasMarkerRecord>           _markers;           ///< GPU 가 투영하는 마커의 입력입니다(앵커 번호가 인덱스, 비활성은 `_bActive` 0).
+        vector<CanvasAnchor>                 _listAnchor;        ///< 화면 마커의 앵커입니다(번호 = 마커 위젯의 그리기 앵커, UI 단위).
+        vector<CanvasMarkerRecord>           _listMarker;        ///< GPU 가 투영하는 마커의 입력입니다(앵커 번호가 인덱스, 비활성은 `_bActive` 0).
         CanvasMarkerView                     _markerView;        ///< 위 기록이 쓰는 공용 값입니다.
-        uint32                               _activeMarkerCount; ///< `_markers` 중 켜진 기록 수입니다.
+        uint32                               _activeMarkerCount; ///< `_listMarker` 중 켜진 기록 수입니다.
         const GameObjectManager*             _pGPUManager;       ///< `_markerView` 를 구한 관리자입니다(빌린 포인터).
-        vector<CanvasAnchor>                 _canvasAnchors;     ///< 그리기 단계가 낸 앵커입니다(물리 픽셀 정수).
-        IDAllocator<uint32, IDPolicy::Reuse> _freeAnchor;        ///< 뗀 마커가 돌려준 앵커 번호입니다(`_anchors` 의 빈 칸).
+        vector<CanvasAnchor>                 _listCanvasAnchor;  ///< 그리기 단계가 낸 앵커입니다(물리 픽셀 정수).
+        IDAllocator<uint32, IDPolicy::Reuse> _freeAnchor;        ///< 뗀 마커가 돌려준 앵커 번호입니다(`_listAnchor` 의 빈 칸).
         UIOwnedScreen                        _screen;            ///< 화면 마커를 담는 HUD 화면입니다(없으면 무효).
     };
 } // namespace sw

@@ -212,22 +212,22 @@ namespace sw::editor
             template <typename Visit>
             static void forEachReferrerLink( const EditorAssetIndexData& data, const string& targetID, const optional<AssetGUID>& guid, Visit&& visit )
             {
-                if ( ContainerUtil::contains( data._entryMap, targetID ) == false )
+                if ( ContainerUtil::contains( data._mapEntry, targetID ) == false )
                     return;
-                string keys[2] = { targetID, {} };
+                string arrKey[2] = { targetID, {} };
                 if ( guid.has_value() )
-                    keys[1] = AssetIndex::makeReferenceText( *guid );
-                for ( const string& key : keys )
+                    arrKey[1] = AssetIndex::makeReferenceText( *guid );
+                for ( const string& key : arrKey )
                 {
-                    const auto itReferrer = key.empty() ? data._referrerMap.end() : data._referrerMap.find( key );
-                    if ( itReferrer == data._referrerMap.end() )
+                    const auto itReferrer = key.empty() ? data._mapReferrer.end() : data._mapReferrer.find( key );
+                    if ( itReferrer == data._mapReferrer.end() )
                         continue;
                     for ( const string& referrerID : itReferrer->second )
                     {
-                        const auto itEntry = data._entryMap.find( referrerID );
-                        if ( itEntry == data._entryMap.end() )
+                        const auto itEntry = data._mapEntry.find( referrerID );
+                        if ( itEntry == data._mapEntry.end() )
                             continue;
-                        for ( const EditorAssetLink& link : itEntry->second._links )
+                        for ( const EditorAssetLink& link : itEntry->second._listLink )
                         {
                             if ( link._target == key )
                                 visit( referrerID, link );
@@ -302,8 +302,8 @@ namespace sw::editor
                 writer.writeUint64( sidecarStat._sizeBytes );
                 writer.writeUint64( sidecarStat._writeTime );
                 writer.writeString( content._guid.has_value() ? content._guid->toString() : string{} );
-                writer.writeUint32( static_cast<uint32>( content._links.size() ) );
-                for ( const EditorAssetLink& link : content._links )
+                writer.writeUint32( static_cast<uint32>( content._listLink.size() ) );
+                for ( const EditorAssetLink& link : content._listLink )
                 {
                     writer.writeString( link._target );
                     writer.writeUint32( link._line );
@@ -323,7 +323,7 @@ namespace sw::editor
                 const uint64       sidecarTime = reader.readUint64();
                 const string       guidText    = reader.readString();
                 EditorAssetContent content;
-                const bool         bLinks     = reader.readCountedList( content._links, kMinLinkBytes, [&reader]( EditorAssetLink& outLink )
+                const bool         bLinks     = reader.readCountedList( content._listLink, kMinLinkBytes, [&reader]( EditorAssetLink& outLink )
                 {
                     outLink._target   = reader.readString();
                     outLink._line     = reader.readUint32();
@@ -362,15 +362,15 @@ namespace sw::editor
             return false;
         if ( ShaderSourceAsset::isRawSource( lowerPath ) )
             return true;
-        return AssetReferenceFields::getLoaded( getSubsystemFrom<EngineDefaultAssetsSubsystem>( editor::findHostSubsystems() ) ).isTextAsset( lowerPath ); // 확장자 목록의 정본은 `_textExtensions` 하나다
+        return AssetReferenceFields::getLoaded( getSubsystemFrom<EngineDefaultAssetsSubsystem>( editor::findHostSubsystems() ) ).isTextAsset( lowerPath ); // 확장자 목록의 정본은 `_listTextExtension` 하나다
     }
 
-    void EditorAssetIndex::extractLinks( string_view text, vector<EditorAssetLink>& outLinks, const vector<string>& mountedDomains )
+    void EditorAssetIndex::extractLinks( string_view text, vector<EditorAssetLink>& outListLink, const vector<string>& listMountedDomain )
     {
-        using Internal                      = EditorAssetIndexInternal;
-        const vector<string>&       domains = AssetReferenceFields::getLoaded( getSubsystemFrom<EngineDefaultAssetsSubsystem>( editor::findHostSubsystems() ) ).getDomains();
-        uint32                      line    = 1;
-        size_t                      offset  = 0;
+        using Internal                         = EditorAssetIndexInternal;
+        const vector<string>&       listDomain = AssetReferenceFields::getLoaded( getSubsystemFrom<EngineDefaultAssetsSubsystem>( editor::findHostSubsystems() ) ).getDomains();
+        uint32                      line       = 1;
+        size_t                      offset     = 0;
         Internal::XMLCommentTracker comment;
         Internal::XMLElementTracker element;
         while ( offset < text.size() )
@@ -392,12 +392,12 @@ namespace sw::editor
                 const optional<AssetGUID> guid  = AssetIndex::parseReferenceText( token );
                 if ( guid.has_value() )
                 {
-                    outLinks.push_back( Internal::makeLink( AssetIndex::makeReferenceText( *guid ), line, text, offset, comment, element ) );
+                    outListLink.push_back( Internal::makeLink( AssetIndex::makeReferenceText( *guid ), line, text, offset, comment, element ) );
                     offset += token.size();
                     continue;
                 }
             }
-            const bool bDomainPath = bAtBoundary && ( AssetPaths::startsWithDomain( rest, domains ) || AssetPaths::startsWithDomain( rest, mountedDomains ) );
+            const bool bDomainPath = bAtBoundary && ( AssetPaths::startsWithDomain( rest, listDomain ) || AssetPaths::startsWithDomain( rest, listMountedDomain ) );
             if ( bDomainPath == false )
             {
                 ++offset;
@@ -408,47 +408,47 @@ namespace sw::editor
             {
                 ++endOffset;
             }
-            outLinks.push_back( Internal::makeLink( PathUtil::normalizePath( text.substr( offset, endOffset - offset ) ).str(), line, text, offset, comment, element ) );
+            outListLink.push_back( Internal::makeLink( PathUtil::normalizePath( text.substr( offset, endOffset - offset ) ).str(), line, text, offset, comment, element ) );
             offset = endOffset;
         }
     }
 
     void EditorAssetIndex::removeEntry( EditorAssetIndexData& inoutData, const string& assetID )
     {
-        const auto itEntry = inoutData._entryMap.find( assetID );
-        if ( itEntry != inoutData._entryMap.end() )
+        const auto itEntry = inoutData._mapEntry.find( assetID );
+        if ( itEntry != inoutData._mapEntry.end() )
         {
-            for ( const EditorAssetLink& link : itEntry->second._links )
+            for ( const EditorAssetLink& link : itEntry->second._listLink )
             {
-                const auto itReferrer = inoutData._referrerMap.find( link._target );
-                if ( itReferrer == inoutData._referrerMap.end() )
+                const auto itReferrer = inoutData._mapReferrer.find( link._target );
+                if ( itReferrer == inoutData._mapReferrer.end() )
                     continue; // 같은 대상을 두 번 적은 파일 — 앞 줄이 이미 뺐다
                 VectorUtil::removeIf( itReferrer->second, [&assetID]( const string& referrer )
                 { return referrer == assetID; } );
                 if ( itReferrer->second.empty() )
-                    inoutData._referrerMap.erase( itReferrer );
+                    inoutData._mapReferrer.erase( itReferrer );
             }
-            inoutData._entryMap.erase( itEntry );
+            inoutData._mapEntry.erase( itEntry );
         }
         // 정체성 줄 — GUID 쪽은 이 경로만 뺀다(옮긴 새 자리 · 같은 GUID 를 든 복사본은 남는다).
-        const auto itGUID = inoutData._pathToGUID.find( assetID );
-        if ( itGUID == inoutData._pathToGUID.end() )
+        const auto itGUID = inoutData._mapPathToGUID.find( assetID );
+        if ( itGUID == inoutData._mapPathToGUID.end() )
             return;
-        const auto itPath = inoutData._guidToPath.find( itGUID->second );
-        if ( itPath != inoutData._guidToPath.end() )
+        const auto itPath = inoutData._mapGUIDToPath.find( itGUID->second );
+        if ( itPath != inoutData._mapGUIDToPath.end() )
         {
             VectorUtil::removeValue( itPath->second, assetID );
             if ( itPath->second.empty() )
-                inoutData._guidToPath.erase( itPath );
+                inoutData._mapGUIDToPath.erase( itPath );
         }
-        inoutData._pathToGUID.erase( itGUID );
+        inoutData._mapPathToGUID.erase( itGUID );
     }
 
-    EditorAssetContent EditorAssetIndex::makeContent( const string* pText, const string* pMetaText, const vector<string>& mountedDomains )
+    EditorAssetContent EditorAssetIndex::makeContent( const string* pText, const string* pMetaText, const vector<string>& listMountedDomain )
     {
         EditorAssetContent content;
         if ( pText != nullptr )
-            extractLinks( *pText, content._links, mountedDomains );
+            extractLinks( *pText, content._listLink, listMountedDomain );
         if ( pMetaText != nullptr )
             content._guid = AssetMeta::findGUID( *pMetaText ); // 엄격한 읽기 · 결함 알림은 `asset-ids` · `AssetDatabase` 가 한다
         return content;
@@ -458,24 +458,24 @@ namespace sw::editor
     {
         const string assetID = EditorAssetIndexInternal::makeKey( displayPath );
         removeEntry( inoutData, assetID );
-        EditorAssetEntry& entry = inoutData._entryMap[assetID];
+        EditorAssetEntry& entry = inoutData._mapEntry[assetID];
         entry._displayPath      = string( displayPath );
         entry._fileStat         = fileStat;
-        entry._links            = std::move( content._links );
-        for ( const EditorAssetLink& link : entry._links )
+        entry._listLink         = std::move( content._listLink );
+        for ( const EditorAssetLink& link : entry._listLink )
         {
-            vector<string>& referrers = inoutData._referrerMap[link._target];
-            if ( referrers.empty() || referrers.back() != assetID ) // 이 파일의 줄은 방금 넣은 것이 맨 뒤다 — 같은 대상을 여러 번 적어도 한 번만
-                referrers.push_back( assetID );
+            vector<string>& listReferrer = inoutData._mapReferrer[link._target];
+            if ( listReferrer.empty() || listReferrer.back() != assetID ) // 이 파일의 줄은 방금 넣은 것이 맨 뒤다 — 같은 대상을 여러 번 적어도 한 번만
+                listReferrer.push_back( assetID );
         }
         if ( content._guid.has_value() )
         {
-            inoutData._pathToGUID.insert_or_assign( assetID, *content._guid ); // AssetGUID 는 기본 생성이 없다(무효 GUID 는 optional 로만) — operator[] 대신
-            inoutData._guidToPath[*content._guid].push_back( assetID );        // 이 경로의 옛 줄은 위 removeEntry 가 뺐다
+            inoutData._mapPathToGUID.insert_or_assign( assetID, *content._guid ); // AssetGUID 는 기본 생성이 없다(무효 GUID 는 optional 로만) — operator[] 대신
+            inoutData._mapGUIDToPath[*content._guid].push_back( assetID );        // 이 경로의 옛 줄은 위 removeEntry 가 뺐다
         }
     }
 
-    void EditorAssetIndex::readFromDisk( const AbsolutePath& contentRoot, string_view displayPath, const EditorAssetIndexChangeRequest* pKnown, vector<EditorAssetIndexChange>& outChanges )
+    void EditorAssetIndex::readFromDisk( const AbsolutePath& contentRoot, string_view displayPath, const EditorAssetIndexChangeRequest* pKnown, vector<EditorAssetIndexChange>& outListChange )
     {
         const AbsolutePath     absPath = AssetPaths::joinContentPath( contentRoot, displayPath );
         EditorAssetIndexChange change{};
@@ -483,7 +483,7 @@ namespace sw::editor
         if ( FileUtil::tryGetFileStat( absPath, change._fileStat ) == false )
         {
             change._bGone = SW_TRUE;
-            outChanges.push_back( std::move( change ) );
+            outListChange.push_back( std::move( change ) );
             return;
         }
         const bool bKnownFile = pKnown != nullptr && pKnown->_bKnown;
@@ -492,7 +492,7 @@ namespace sw::editor
             return; // 크기 · 시각 · 표기가 같다 — 열지 않는다
         // 읽지 못한 글은 참조가 없는 것과 같다. isTextAsset 은 안에서 소문자 경로로 다듬는다.
         (void)EditorAssetIndexInternal::readContent( absPath, isTextAsset( displayPath ), change._content );
-        outChanges.push_back( std::move( change ) );
+        outListChange.push_back( std::move( change ) );
     }
 
     void EditorAssetIndex::scan( const AbsolutePath& contentRoot, const AbsolutePath& scratchFolder, EditorAssetIndexData& outData, TaskSubsystem* pTaskManager, const StopToken& stopToken, AssetScanCache* pCache )
@@ -500,30 +500,30 @@ namespace sw::editor
         using Internal = EditorAssetIndexInternal;
         const Stopwatch stopwatch;
         outData = EditorAssetIndexData{};
-        vector<EditorContentFile> files;
+        vector<EditorContentFile> listFile;
         // `.meta` 는 목록의 파일이 아니다(EditorContentScan::isListedFile — 한 파일 갱신과 같은 규칙). 작업 도메인(시나리오 사본)은 실행 뿌리 아래라 따로 훑는다.
         // 임포트 원본(도메인 폴더의 `raw/`)도 든다 — 원본도 참조 찾기 · 빠른 열기 · 에셋 선택기에 보인다.
-        if ( contentRoot.empty() || EditorContentScan::collectTreeFiles( contentRoot, scratchFolder, files, stopToken ) == false )
+        if ( contentRoot.empty() || EditorContentScan::collectTreeFiles( contentRoot, scratchFolder, listFile, stopToken ) == false )
             return;
 
-        vector<Internal::ScanFile> scans;
-        scans.reserve( files.size() );
-        for ( const EditorContentFile& file : files )
+        vector<Internal::ScanFile> listScan;
+        listScan.reserve( listFile.size() );
+        for ( const EditorContentFile& file : listFile )
         {
             string displayPath = AssetPaths::toContentAssetID( contentRoot, file._path );
             if ( displayPath.empty() == false )
-                scans.push_back( Internal::ScanFile{ std::move( displayPath ), file._fileStat, file._sidecarStat } );
+                listScan.push_back( Internal::ScanFile{ std::move( displayPath ), file._fileStat, file._sidecarStat } );
         }
         // 같은 GUID 를 든 두 파일(복사본)의 승자가 실행마다 같게 — 파일 순서로 합친다
-        VectorUtil::sort( scans, []( const Internal::ScanFile& left, const Internal::ScanFile& right )
+        VectorUtil::sort( listScan, []( const Internal::ScanFile& left, const Internal::ScanFile& right )
         { return left._displayPath < right._displayPath; } );
 
-        const uint32               fileCount = static_cast<uint32>( scans.size() );
-        vector<Internal::FileRead> reads( fileCount );
+        const uint32               fileCount = static_cast<uint32>( listScan.size() );
+        vector<Internal::FileRead> listRead( fileCount );
         for ( uint32 fileIndex = 0; fileIndex < fileCount; ++fileIndex )
         {
-            const Internal::ScanFile& file = scans[fileIndex];
-            Internal::FileRead&       read = reads[fileIndex];
+            const Internal::ScanFile& file = listScan[fileIndex];
+            Internal::FileRead&       read = listRead[fileIndex];
             read._bTextAsset               = isTextAsset( file._displayPath ) ? SW_TRUE : SW_FALSE;
             const vector<uint8>* pCached   = pCache != nullptr ? pCache->find( file._displayPath, file._fileStat ) : nullptr;
             if ( pCached == nullptr )
@@ -537,16 +537,16 @@ namespace sw::editor
         }
         Internal::ScanJob job{};
         job._contentRoot = contentRoot;
-        job._pFile       = scans.data();
+        job._pFile       = listScan.data();
         job._stopToken   = stopToken;
         // 호출 스레드가 워커여도 된다: `parallelFor` 은 호출 스레드가 첫 청크부터 직접 돌고, 합류를 기다리는 동안 다른 일을 돕는다. 작업 시스템이 없으면 이 스레드가 차례로 돈다.
-        TaskSubsystem::parallelFor( pTaskManager, span<Internal::FileRead>( reads ), ParallelSchedule::serialBelow( Internal::kSerialFileThreshold ), job );
+        TaskSubsystem::parallelFor( pTaskManager, span<Internal::FileRead>( listRead ), ParallelSchedule::serialBelow( Internal::kSerialFileThreshold ), job );
 
-        outData._entryMap.reserve( fileCount );
+        outData._mapEntry.reserve( fileCount );
         for ( uint32 fileIndex = 0; fileIndex < fileCount; ++fileIndex )
         {
-            const Internal::ScanFile& file = scans[fileIndex];
-            Internal::FileRead&       read = reads[fileIndex];
+            const Internal::ScanFile& file = listScan[fileIndex];
+            Internal::FileRead&       read = listRead[fileIndex];
             if ( read._bTextAsset == SW_TRUE && read._bRead == SW_TRUE )
                 ++outData._scannedFileCount;
             // 읽는 동안 멈춘 스캔의 칸은 비어 있다 — 캐시에 빈 줄을 적지 않는다. 작업 도메인은 실행마다 새 사본이고, 막 쓴 서술은 도장으로 가릴 수 없다(파일 자신의 도장은 `record` 가 본다).
@@ -564,26 +564,26 @@ namespace sw::editor
         _bReady = SW_TRUE;
     }
 
-    void EditorAssetIndex::applyChanges( const AbsolutePath& contentRoot, const vector<string>& changedIDs )
+    void EditorAssetIndex::applyChanges( const AbsolutePath& contentRoot, const vector<string>& listChangedID )
     {
-        vector<EditorAssetIndexChangeRequest> requests;
-        makeChangeRequests( changedIDs, requests );
-        vector<EditorAssetIndexChange> changes;
-        readChanges( contentRoot, requests, changes );
-        applyReadChanges( std::move( changes ) );
+        vector<EditorAssetIndexChangeRequest> listRequest;
+        makeChangeRequests( listChangedID, listRequest );
+        vector<EditorAssetIndexChange> listChange;
+        readChanges( contentRoot, listRequest, listChange );
+        applyReadChanges( std::move( listChange ) );
     }
 
-    void EditorAssetIndex::makeChangeRequests( const vector<string>& changedIDs, vector<EditorAssetIndexChangeRequest>& outRequests ) const
+    void EditorAssetIndex::makeChangeRequests( const vector<string>& listChangedID, vector<EditorAssetIndexChangeRequest>& outListRequest ) const
     {
-        outRequests.clear();
-        outRequests.reserve( changedIDs.size() );
-        for ( const string& changed : changedIDs )
+        outListRequest.clear();
+        outListRequest.reserve( listChangedID.size() );
+        for ( const string& changed : listChangedID )
         {
             EditorAssetIndexChangeRequest request{};
             request._displayPath = PathUtil::normalizeSeparators( changed );
             const string assetID = EditorAssetIndexInternal::makeKey( request._displayPath );
-            const auto   itEntry = _data._entryMap.find( assetID );
-            if ( itEntry != _data._entryMap.end() )
+            const auto   itEntry = _data._mapEntry.find( assetID );
+            if ( itEntry != _data._mapEntry.end() )
             {
                 request._bKnown           = SW_TRUE;
                 request._knownStat        = itEntry->second._fileStat;
@@ -591,27 +591,27 @@ namespace sw::editor
             }
             // `.meta` 가 바뀌면 원본을 다시 읽는다 — 색인이 원본을 알 때만(목록 밖의 원본은 줄이 없다).
             if ( AssetMeta::isSidecarPath( assetID ) )
-                request._bSourceKnown = ContainerUtil::contains( _data._entryMap, string( AssetMeta::getSourcePath( assetID ) ) ) ? SW_TRUE : SW_FALSE;
-            outRequests.push_back( std::move( request ) );
+                request._bSourceKnown = ContainerUtil::contains( _data._mapEntry, string( AssetMeta::getSourcePath( assetID ) ) ) ? SW_TRUE : SW_FALSE;
+            outListRequest.push_back( std::move( request ) );
         }
     }
 
-    void EditorAssetIndex::readChanges( const AbsolutePath& contentRoot, const vector<EditorAssetIndexChangeRequest>& requests, vector<EditorAssetIndexChange>& outChanges )
+    void EditorAssetIndex::readChanges( const AbsolutePath& contentRoot, const vector<EditorAssetIndexChangeRequest>& listRequest, vector<EditorAssetIndexChange>& outListChange )
     {
-        for ( const EditorAssetIndexChangeRequest& request : requests )
+        for ( const EditorAssetIndexChangeRequest& request : listRequest )
         {
             const string&      displayPath = request._displayPath;
             const AbsolutePath absPath     = AssetPaths::joinContentPath( contentRoot, displayPath );
             if ( FileUtil::isFolder( absPath ) )
             {
                 // 폴더가 생겼다(옮겨 왔다) — 그 아래 파일을 하나씩 넣는다. `.meta` 는 전체 훑기와 같은 규칙으로 빠진다(EditorContentScan).
-                vector<AbsolutePath> files;
-                (void)EditorContentScan::collectFiles( absPath, "", files, ScanDepth::Recursive );
-                for ( const AbsolutePath& filePath : files )
+                vector<AbsolutePath> listFile;
+                (void)EditorContentScan::collectFiles( absPath, "", listFile, ScanDepth::Recursive );
+                for ( const AbsolutePath& filePath : listFile )
                 {
                     const string fileDisplayPath = AssetPaths::toContentAssetID( contentRoot, filePath.str() );
                     if ( fileDisplayPath.empty() == false )
-                        readFromDisk( contentRoot, fileDisplayPath, nullptr, outChanges );
+                        readFromDisk( contentRoot, fileDisplayPath, nullptr, outListChange );
                 }
                 continue;
             }
@@ -622,17 +622,17 @@ namespace sw::editor
                 {
                     const string sourceDisplayPath( AssetMeta::getSourcePath( displayPath ) );
                     if ( EditorContentScan::isListedFile( sourceDisplayPath ) )
-                        readFromDisk( contentRoot, sourceDisplayPath, nullptr, outChanges );
+                        readFromDisk( contentRoot, sourceDisplayPath, nullptr, outListChange );
                 }
                 continue;
             }
-            readFromDisk( contentRoot, displayPath, &request, outChanges ); // 없으면 사라진 줄 — 모르는 이름이면 사라진 폴더다(넣을 때 가린다)
+            readFromDisk( contentRoot, displayPath, &request, outListChange ); // 없으면 사라진 줄 — 모르는 이름이면 사라진 폴더다(넣을 때 가린다)
         }
     }
 
-    void EditorAssetIndex::applyReadChanges( vector<EditorAssetIndexChange> changes )
+    void EditorAssetIndex::applyReadChanges( vector<EditorAssetIndexChange> listChange )
     {
-        for ( EditorAssetIndexChange& change : changes )
+        for ( EditorAssetIndexChange& change : listChange )
         {
             if ( change._bGone == SW_FALSE )
             {
@@ -640,19 +640,19 @@ namespace sw::editor
                 continue;
             }
             const string assetID = EditorAssetIndexInternal::makeKey( change._displayPath );
-            if ( ContainerUtil::contains( _data._entryMap, assetID ) )
+            if ( ContainerUtil::contains( _data._mapEntry, assetID ) )
             {
                 removeEntry( _data, assetID );
                 continue;
             }
             // 모르는 이름이 없다 — 사라진 폴더다. 그 아래 줄을 모두 뺀다(폴더 하나라 전체를 한 번 훑는다).
-            vector<string> removedList;
-            for ( const auto& [entryID, entry] : _data._entryMap )
+            vector<string> listRemoved;
+            for ( const auto& [entryID, entry] : _data._mapEntry )
             {
                 if ( AssetPaths::isUnderDomain( entryID, assetID ) )
-                    removedList.push_back( entryID );
+                    listRemoved.push_back( entryID );
             }
-            for ( const string& removedID : removedList )
+            for ( const string& removedID : listRemoved )
             {
                 removeEntry( _data, removedID );
             }
@@ -664,52 +664,52 @@ namespace sw::editor
         const string displayPath = PathUtil::normalizeSeparators( assetID );
         const string copy{ text };
         // 붙인 디스크 도메인(테스트 · 도구)의 글도 넣으므로 그 도메인 이름을 참조 앞머리로 함께 본다 — 이 함수는 에디터 스레드에서만 부른다.
-        vector<string> mountedDomains;
-        editor::getSubsystem<AssetPaths>().collectMountedDiskDomains( mountedDomains );
-        EditorAssetContent content = makeContent( isTextAsset( displayPath ) ? &copy : nullptr, nullptr, mountedDomains );
+        vector<string> listMountedDomain;
+        editor::getSubsystem<AssetPaths>().collectMountedDiskDomains( listMountedDomain );
+        EditorAssetContent content = makeContent( isTextAsset( displayPath ) ? &copy : nullptr, nullptr, listMountedDomain );
         content._guid              = findGUID( displayPath ); // 글만 바뀐다 — 정체성은 곁 `.meta` 의 것이라 있던 값을 지킨다
         insertEntry( _data, displayPath, fileStat, std::move( content ) );
     }
 
     const EditorAssetEntry* EditorAssetIndex::find( string_view assetID ) const
     {
-        const auto itEntry = _data._entryMap.find( PathUtil::normalizePath( assetID ).str() );
-        return itEntry == _data._entryMap.end() ? nullptr : &itEntry->second;
+        const auto itEntry = _data._mapEntry.find( PathUtil::normalizePath( assetID ).str() );
+        return itEntry == _data._mapEntry.end() ? nullptr : &itEntry->second;
     }
 
     optional<string> EditorAssetIndex::findPath( const AssetGUID& guid ) const
     {
-        const auto itPath = _data._guidToPath.find( guid );
-        if ( itPath == _data._guidToPath.end() )
+        const auto itPath = _data._mapGUIDToPath.find( guid );
+        if ( itPath == _data._mapGUIDToPath.end() )
             return AssetIndex::resolve( guid ); // 임포트 산출물은 파일에 정체성이 없다 — 줄은 런타임 색인이 원본에서 만든다
         return itPath->second.front();
     }
 
     optional<AssetGUID> EditorAssetIndex::findGUID( string_view assetID ) const
     {
-        const auto itGUID = _data._pathToGUID.find( PathUtil::normalizePath( assetID ).str() );
-        if ( itGUID == _data._pathToGUID.end() )
+        const auto itGUID = _data._mapPathToGUID.find( PathUtil::normalizePath( assetID ).str() );
+        if ( itGUID == _data._mapPathToGUID.end() )
             return AssetIndex::resolveGUID( assetID ); // 임포트 산출물(위와 같다)
         return itGUID->second;
     }
 
-    void EditorAssetIndex::findReferrers( string_view targetPath, vector<EditorAssetReference>& outReferences ) const
+    void EditorAssetIndex::findReferrers( string_view targetPath, vector<EditorAssetReference>& outListReference ) const
     {
-        outReferences.clear();
+        outListReference.clear();
         const string targetID = PathUtil::normalizePath( targetPath ).str();
-        EditorAssetIndexInternal::forEachReferrerLink( _data, targetID, findGUID( targetID ), [&outReferences, &targetID]( const string& referrerID, const EditorAssetLink& link )
-        { outReferences.push_back( EditorAssetIndexInternal::makeReference( referrerID, targetID, link ) ); } );
-        VectorUtil::sort( outReferences, &EditorAssetIndexInternal::lessByReferrerLine );
+        EditorAssetIndexInternal::forEachReferrerLink( _data, targetID, findGUID( targetID ), [&outListReference, &targetID]( const string& referrerID, const EditorAssetLink& link )
+        { outListReference.push_back( EditorAssetIndexInternal::makeReference( referrerID, targetID, link ) ); } );
+        VectorUtil::sort( outListReference, &EditorAssetIndexInternal::lessByReferrerLine );
     }
 
-    void EditorAssetIndex::findDependencies( string_view referrerPath, vector<EditorAssetReference>& outReferences ) const
+    void EditorAssetIndex::findDependencies( string_view referrerPath, vector<EditorAssetReference>& outListReference ) const
     {
-        outReferences.clear();
+        outListReference.clear();
         const string referrerID = PathUtil::normalizePath( referrerPath ).str();
-        const auto   itEntry    = _data._entryMap.find( referrerID );
-        if ( itEntry == _data._entryMap.end() )
+        const auto   itEntry    = _data._mapEntry.find( referrerID );
+        if ( itEntry == _data._mapEntry.end() )
             return;
-        for ( const EditorAssetLink& link : itEntry->second._links )
+        for ( const EditorAssetLink& link : itEntry->second._listLink )
         {
             string targetID = link._target;
             if ( AssetIndex::isReferenceText( targetID ) )
@@ -720,54 +720,54 @@ namespace sw::editor
                     continue; // 이 트리에 없는 정체성 — 대상 없음
                 targetID = *path;
             }
-            if ( ContainerUtil::contains( _data._entryMap, targetID ) )
-                outReferences.push_back( EditorAssetIndexInternal::makeReference( referrerID, targetID, link ) );
+            if ( ContainerUtil::contains( _data._mapEntry, targetID ) )
+                outListReference.push_back( EditorAssetIndexInternal::makeReference( referrerID, targetID, link ) );
         }
     }
 
     uint32 EditorAssetIndex::countReferrerFiles( string_view targetPath ) const
     {
         // 삭제 확인 창이 열린 동안 프레임마다 부른다 — 참조 목록을 만들고 정렬하지 않고 참조자 id 만 모은다.
-        unordered_set<string_view> referrerSet;
+        unordered_set<string_view> uniqueReferrer;
         const string               targetID = PathUtil::normalizePath( targetPath ).str();
-        EditorAssetIndexInternal::forEachReferrerLink( _data, targetID, findGUID( targetID ), [&referrerSet]( const string& referrerID, const EditorAssetLink& )
-        { referrerSet.insert( referrerID ); } );
-        return static_cast<uint32>( referrerSet.size() );
+        EditorAssetIndexInternal::forEachReferrerLink( _data, targetID, findGUID( targetID ), [&uniqueReferrer]( const string& referrerID, const EditorAssetLink& )
+        { uniqueReferrer.insert( referrerID ); } );
+        return static_cast<uint32>( uniqueReferrer.size() );
     }
 
     uint64 EditorAssetIndex::computeDependencyDigest( string_view assetID ) const
     {
         // 0 번이 자신이고 나머지는 사슬로 적은 대상이다. 방문 집합이 같은 대상을 두 번 넣지 않고 순환에서도 끝나게 한다.
-        vector<string>               nodes{ PathUtil::normalizePath( assetID ).str() };
-        unordered_set<string>        nodeSet;
-        vector<EditorAssetReference> references;
+        vector<string>               listNode{ PathUtil::normalizePath( assetID ).str() };
+        unordered_set<string>        uniqueNode;
+        vector<EditorAssetReference> listReference;
         Hasher                       hasher;
-        nodeSet.insert( nodes[0] );
-        for ( size_t cursor = 0; cursor < nodes.size(); ++cursor )
+        uniqueNode.insert( listNode[0] );
+        for ( size_t cursor = 0; cursor < listNode.size(); ++cursor )
         {
-            const auto itEntry = _data._entryMap.find( nodes[cursor] );
-            if ( itEntry == _data._entryMap.end() )
+            const auto itEntry = _data._mapEntry.find( listNode[cursor] );
+            if ( itEntry == _data._mapEntry.end() )
                 continue;
             hasher.add( EditorAssetIndexInternal::computeEntryDigest( itEntry->first, itEntry->second._fileStat ) );
-            findDependencies( nodes[cursor], references );
-            for ( const EditorAssetReference& reference : references )
+            findDependencies( listNode[cursor], listReference );
+            for ( const EditorAssetReference& reference : listReference )
             {
-                if ( nodeSet.insert( reference._targetPath ).second )
-                    nodes.push_back( reference._targetPath );
+                if ( uniqueNode.insert( reference._targetPath ).second )
+                    listNode.push_back( reference._targetPath );
             }
         }
         return hasher.finish();
     }
 
-    void EditorAssetIndex::collectDisplayPaths( vector<string>& outPaths ) const
+    void EditorAssetIndex::collectDisplayPaths( vector<string>& outListPath ) const
     {
-        outPaths.clear();
-        outPaths.reserve( _data._entryMap.size() );
-        for ( const auto& [assetID, entry] : _data._entryMap )
+        outListPath.clear();
+        outListPath.reserve( _data._mapEntry.size() );
+        for ( const auto& [assetID, entry] : _data._mapEntry )
         {
-            outPaths.push_back( entry._displayPath );
+            outListPath.push_back( entry._displayPath );
         }
-        VectorUtil::sort( outPaths );
+        VectorUtil::sort( outListPath );
     }
 
     optional<EditorAssetIndexData> EditorAssetIndexScanInput::scan( const EditorAssetIndexScanInput& input, const StopToken& stopToken )
@@ -790,74 +790,74 @@ namespace sw::editor
 
     optional<vector<EditorAssetIndexChange>> EditorAssetIndexChangeInput::read( const EditorAssetIndexChangeInput& input, const StopToken& /*stopToken*/ )
     {
-        vector<EditorAssetIndexChange> changes;
-        EditorAssetIndex::readChanges( input._contentRoot, input._requests, changes );
-        return changes;
+        vector<EditorAssetIndexChange> listChange;
+        EditorAssetIndex::readChanges( input._contentRoot, input._listRequest, listChange );
+        return listChange;
     }
 
-    bool EditorAssetIndex::planDependents( string_view changedID, AssetInlinesReferencesFunction pfnInlinesReferences, vector<string>& outOrders ) const
+    bool EditorAssetIndex::planDependents( string_view changedID, AssetInlinesReferencesFunction pfnInlinesReferences, vector<string>& outListOrder ) const
     {
-        outOrders.clear();
+        outListOrder.clear();
         // 0 번이 바뀐 에셋이고, 나머지는 그것을 (사슬로) 펼쳐 넣는 참조자다. 방문 집합이 같은 참조자를 두 번 넣지 않고 순환에서도 끝나게 한다.
-        vector<string>                nodes{ PathUtil::normalizePath( changedID ).str() };
-        unordered_map<string, uint32> nodeIndexMap{
-            { nodes[0], 0u }
+        vector<string>                listNode{ PathUtil::normalizePath( changedID ).str() };
+        unordered_map<string, uint32> mapNodeIndex{
+            { listNode[0], 0u }
         };
-        vector<EditorAssetReference> references;
-        for ( size_t cursor = 0; cursor < nodes.size(); ++cursor )
+        vector<EditorAssetReference> listReference;
+        for ( size_t cursor = 0; cursor < listNode.size(); ++cursor )
         {
-            findReferrers( nodes[cursor], references );
-            for ( const EditorAssetReference& reference : references )
+            findReferrers( listNode[cursor], listReference );
+            for ( const EditorAssetReference& reference : listReference )
             {
-                const bool bNewReferrer = reference._bInlined && ContainerUtil::contains( nodeIndexMap, reference._referrerPath ) == false;
+                const bool bNewReferrer = reference._bInlined && ContainerUtil::contains( mapNodeIndex, reference._referrerPath ) == false;
                 if ( bNewReferrer == false || pfnInlinesReferences( reference._referrerPath ) == false )
                     continue;
-                nodeIndexMap.emplace( reference._referrerPath, static_cast<uint32>( nodes.size() ) );
-                nodes.push_back( reference._referrerPath );
+                mapNodeIndex.emplace( reference._referrerPath, static_cast<uint32>( listNode.size() ) );
+                listNode.push_back( reference._referrerPath );
             }
         }
-        if ( nodes.size() == 1 )
+        if ( listNode.size() == 1 )
             return true;
 
         // 노드마다 집합 안에서 그것이 펼쳐 넣는 대상이 먼저 온다. 바뀐 에셋 자신의 의존도 넣어야 그것을 거쳐 도는 순환이 드러난다.
-        DependencyGraph graph{ static_cast<uint32>( nodes.size() ) };
-        for ( uint32 nodeIndex = 0; nodeIndex < nodes.size(); ++nodeIndex )
+        DependencyGraph graph{ static_cast<uint32>( listNode.size() ) };
+        for ( uint32 nodeIndex = 0; nodeIndex < listNode.size(); ++nodeIndex )
         {
-            findDependencies( nodes[nodeIndex], references );
-            for ( const EditorAssetReference& reference : references )
+            findDependencies( listNode[nodeIndex], listReference );
+            for ( const EditorAssetReference& reference : listReference )
             {
-                const auto itTarget   = nodeIndexMap.find( reference._targetPath );
-                const bool bOtherNode = reference._bInlined && itTarget != nodeIndexMap.end() && itTarget->second != nodeIndex;
+                const auto itTarget   = mapNodeIndex.find( reference._targetPath );
+                const bool bOtherNode = reference._bInlined && itTarget != mapNodeIndex.end() && itTarget->second != nodeIndex;
                 if ( bOtherNode == false || VectorUtil::contains( graph.getDependencies( nodeIndex ), itTarget->second ) )
                     continue;
                 graph.addDependency( nodeIndex, itTarget->second );
             }
         }
 
-        vector<string_view> names;
-        names.reserve( nodes.size() );
-        for ( const string& node : nodes )
+        vector<string_view> listName;
+        listName.reserve( listNode.size() );
+        for ( const string& node : listNode )
         {
-            names.push_back( node );
+            listName.push_back( node );
         }
-        const DependencyOrder order = graph.sortByName( names );
+        const DependencyOrder order = graph.sortByName( listName );
         if ( order.isSorted() == false )
         {
             string cycleText;
-            for ( const uint32 nodeIndex : order._cycles )
+            for ( const uint32 nodeIndex : order._listCycle )
             {
                 cycleText += cycleText.empty() ? "" : " -> ";
-                cycleText += nodes[nodeIndex];
+                cycleText += listNode[nodeIndex];
             }
-            SW_LOG_ERROR_ID( "AssetReloadCascade.ReferenceCycle", "Asset references loop (%#) - assets that inline %# are not reloaded", cycleText.c_str(), nodes[0].c_str() );
+            SW_LOG_ERROR_ID( "AssetReloadCascade.ReferenceCycle", "Asset references loop (%#) - assets that inline %# are not reloaded", cycleText.c_str(), listNode[0].c_str() );
             return false;
         }
 
-        outOrders.reserve( order._orders.size() - 1 );
-        for ( const uint32 nodeIndex : order._orders )
+        outListOrder.reserve( order._listOrder.size() - 1 );
+        for ( const uint32 nodeIndex : order._listOrder )
         {
             if ( nodeIndex != 0 )
-                outOrders.push_back( nodes[nodeIndex] );
+                outListOrder.push_back( listNode[nodeIndex] );
         }
         return true;
     }

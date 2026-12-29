@@ -214,6 +214,6 @@ namespace sw
         optional<PlayerStats>             _stats;        ///< 카탈로그가 열려 있는 동안만 있다. 다시 읽힌 카탈로그는 새로 만든다
         optional<AchievementTracker>      _achievements; ///< `_stats` 를 듣는다 - 뒤에 선언해 먼저 사라진다
         Subscription                      _unlockSubscription;
-        vector<string>                    _refusedProgressFiles; ///< 이 실행이 거절한 파일 이름(진행 파일 · 통계 · 업적) — `writeStateFile` 이 덮지 않는다
+        vector<string>                    _listRefusedProgressFile; ///< 이 실행이 거절한 파일 이름(진행 파일 · 통계 · 업적) — `writeStateFile` 이 덮지 않는다
     };
 } // namespace sw

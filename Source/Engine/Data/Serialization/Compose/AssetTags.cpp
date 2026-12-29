@@ -22,22 +22,22 @@ namespace sw
     {
         struct AssetTagsInternal
         {
-            static constexpr const utf8* kScreenValues[]      = { AssetTags::kRegularScreen, AssetTags::kCompactScreen };              ///< UI 뷰포트 너비가 `UIScaleSettings::_compactMaxWidth` 보다 좁으면 compact(`UISubsystem::syncScreenTags`)
-            static constexpr const utf8* kOrientationValues[] = { AssetTags::kLandscapeOrientation, AssetTags::kPortraitOrientation }; ///< UI 뷰포트가 세로로 길면 portrait
-            static constexpr const utf8* kTargetValues[]      = { AssetTags::kClientTarget, AssetTags::kServerTarget };                ///< 팩 쿠킹 대상(`PackCookParams::_buildTarget`)과 같은 둘
+            static constexpr const utf8* kArrScreenValue[]      = { AssetTags::kRegularScreen, AssetTags::kCompactScreen };              ///< UI 뷰포트 너비가 `UIScaleSettings::_compactMaxWidth` 보다 좁으면 compact(`UISubsystem::syncScreenTags`)
+            static constexpr const utf8* kArrOrientationValue[] = { AssetTags::kLandscapeOrientation, AssetTags::kPortraitOrientation }; ///< UI 뷰포트가 세로로 길면 portrait
+            static constexpr const utf8* kArrTargetValue[]      = { AssetTags::kClientTarget, AssetTags::kServerTarget };                ///< 팩 쿠킹 대상(`PackCookParams::_buildTarget`)과 같은 둘
 
             /** @brief 축 표입니다. 순서는 오류 문장 · 편집기 목록의 순서입니다. */
-            static constexpr AssetTagAxis kAxes[] = {
-                {   AssetTags::kPlatformAxis, AssetTagTiming::Cook, AssetTagArity::Single, build::kPlatformIDs, static_cast<uint32>( SW_COUNT_OF( build::kPlatformIDs ) ),    AssetTagScope::Shared},
-                {     AssetTags::kTargetAxis, AssetTagTiming::Cook, AssetTagArity::Single,       kTargetValues,       static_cast<uint32>( SW_COUNT_OF( kTargetValues ) ),    AssetTagScope::Shared},
-                {                  "quality", AssetTagTiming::Load, AssetTagArity::Single,             nullptr,                                                         0, AssetTagScope::PerClient}, ///< 사용자 설정 `graphics.quality`(핸들러 `asset.tag`)
-                {     AssetTags::kLocaleAxis, AssetTagTiming::Load, AssetTagArity::Single,             nullptr,                                                         0, AssetTagScope::PerClient}, ///< 현지화의 지금 언어
-                {                   "region", AssetTagTiming::Load, AssetTagArity::Single,             nullptr,                                                         0,    AssetTagScope::Shared}, ///< 출시 지역(게임 코드가 넣는다)
-                {      AssetTags::kLayerAxis, AssetTagTiming::Load,  AssetTagArity::Multi,             nullptr,                                                         0,    AssetTagScope::Shared}, ///< 켜진 씬 데이터 레이어(`SceneDataLayerSubsystem`)
-                {                  "feature", AssetTagTiming::Load,  AssetTagArity::Multi,             nullptr,                                                         0,    AssetTagScope::Shared}, ///< 게임이 켜는 기능 태그(행사 · 계절)
-                {                     "flag", AssetTagTiming::Load,  AssetTagArity::Multi,             nullptr,                                                         0,    AssetTagScope::Shared}, ///< 게임 플래그를 에셋에 비추는 태그(게임 코드가 켠다)
-                {     AssetTags::kScreenAxis, AssetTagTiming::Load, AssetTagArity::Single,       kScreenValues,       static_cast<uint32>( SW_COUNT_OF( kScreenValues ) ), AssetTagScope::PerClient}, ///< 좁은 화면 재배치(UI 문서의 `_when="screen.compact"`)
-                {AssetTags::kOrientationAxis, AssetTagTiming::Load, AssetTagArity::Single,  kOrientationValues,  static_cast<uint32>( SW_COUNT_OF( kOrientationValues ) ), AssetTagScope::PerClient}, ///< 가로 · 세로 배치
+            static constexpr AssetTagAxis kArrAxis[] = {
+                {   AssetTags::kPlatformAxis, AssetTagTiming::Cook, AssetTagArity::Single, build::kArrPlatformID, static_cast<uint32>( SW_COUNT_OF( build::kArrPlatformID ) ),    AssetTagScope::Shared},
+                {     AssetTags::kTargetAxis, AssetTagTiming::Cook, AssetTagArity::Single,       kArrTargetValue,       static_cast<uint32>( SW_COUNT_OF( kArrTargetValue ) ),    AssetTagScope::Shared},
+                {                  "quality", AssetTagTiming::Load, AssetTagArity::Single,               nullptr,                                                           0, AssetTagScope::PerClient}, ///< 사용자 설정 `graphics.quality`(핸들러 `asset.tag`)
+                {     AssetTags::kLocaleAxis, AssetTagTiming::Load, AssetTagArity::Single,               nullptr,                                                           0, AssetTagScope::PerClient}, ///< 현지화의 지금 언어
+                {                   "region", AssetTagTiming::Load, AssetTagArity::Single,               nullptr,                                                           0,    AssetTagScope::Shared}, ///< 출시 지역(게임 코드가 넣는다)
+                {      AssetTags::kLayerAxis, AssetTagTiming::Load,  AssetTagArity::Multi,               nullptr,                                                           0,    AssetTagScope::Shared}, ///< 켜진 씬 데이터 레이어(`SceneDataLayerSubsystem`)
+                {                  "feature", AssetTagTiming::Load,  AssetTagArity::Multi,               nullptr,                                                           0,    AssetTagScope::Shared}, ///< 게임이 켜는 기능 태그(행사 · 계절)
+                {                     "flag", AssetTagTiming::Load,  AssetTagArity::Multi,               nullptr,                                                           0,    AssetTagScope::Shared}, ///< 게임 플래그를 에셋에 비추는 태그(게임 코드가 켠다)
+                {     AssetTags::kScreenAxis, AssetTagTiming::Load, AssetTagArity::Single,       kArrScreenValue,       static_cast<uint32>( SW_COUNT_OF( kArrScreenValue ) ), AssetTagScope::PerClient}, ///< 좁은 화면 재배치(UI 문서의 `_when="screen.compact"`)
+                {AssetTags::kOrientationAxis, AssetTagTiming::Load, AssetTagArity::Single,  kArrOrientationValue,  static_cast<uint32>( SW_COUNT_OF( kArrOrientationValue ) ), AssetTagScope::PerClient}, ///< 가로 · 세로 배치
             };
 
             /** @brief 태그 조건입니다. 문맥의 태그 칸이 없으면 "모름" 이라 거짓입니다. */
@@ -80,14 +80,14 @@ namespace sw
                 return false;
             }
 
-            /** @brief 값 목록 @p values 를 모두 대조해 `축.값` 태그로 만듭니다. 하나라도 틀리면 오류를 남기고 false 이고 @p outTags 는 쓰다 만 것이다. */
-            [[nodiscard]] static bool tryMakeTags( const AssetTagAxis& axis, const vector<string>& values, vector<string>& outTags )
+            /** @brief 값 목록 @p listValue 를 모두 대조해 `축.값` 태그로 만듭니다. 하나라도 틀리면 오류를 남기고 false 이고 @p outListTag 는 쓰다 만 것이다. */
+            [[nodiscard]] static bool tryMakeTags( const AssetTagAxis& axis, const vector<string>& listValue, vector<string>& outListTag )
             {
-                for ( const string& value : values )
+                for ( const string& value : listValue )
                 {
                     if ( acceptValue( axis, value ) == false )
                         return false;
-                    outTags.push_back( makeTag( axis._pName, value ) );
+                    outListTag.push_back( makeTag( axis._pName, value ) );
                 }
                 return true;
             }
@@ -125,9 +125,9 @@ namespace sw
         expected<AssetTagName> tag = AssetTags::resolveTag( trimmed );
         if ( tag.has_value() == false )
         {
-            vector<string> axes;
-            AssetTags::collectAxisNames( axes );
-            SW_LOG_ERROR_ID( "AssetTags.InvalidTag", "'%#' 는 에셋 태그(축.값)가 아니다: %# (축: %#)", trimmed, tag.error(), StringUtil::join( axes, ", " ).c_str() );
+            vector<string> listAxis;
+            AssetTags::collectAxisNames( listAxis );
+            SW_LOG_ERROR_ID( "AssetTags.InvalidTag", "'%#' 는 에셋 태그(축.값)가 아니다: %# (축: %#)", trimmed, tag.error(), StringUtil::join( listAxis, ", " ).c_str() );
             return false;
         }
         *this = std::move( *tag );
@@ -135,7 +135,7 @@ namespace sw
     }
 
     AssetTagSet::AssetTagSet()
-        : _tags{}
+        : _listTag{}
         , _bCaptured{ SW_FALSE }
     {
     }
@@ -171,7 +171,7 @@ namespace sw
         if ( VectorUtil::contains( _tags, tag ) )
             return; // 쓰기는 묻는 것이 아니다 — 읽기 기록에 남기지 않는다
         _tags.emplace_back( tag );
-        VectorUtil::sort( _tags );
+        VectorUtil::sort( _listTag );
     }
 
     void AssetTagSet::add( string_view axisName, string_view value )
@@ -181,13 +181,13 @@ namespace sw
 
     void AssetTagSet::remove( string_view tag )
     {
-        (void)VectorUtil::removeIf( _tags, [tag]( const string& existing )
+        (void)VectorUtil::removeIf( _listTag, [tag]( const string& existing )
         { return existing == tag; } );
     }
 
     void AssetTagSet::removeAxis( string_view axisName )
     {
-        (void)VectorUtil::removeIf( _tags, [axisName]( const string& existing )
+        (void)VectorUtil::removeIf( _listTag, [axisName]( const string& existing )
         {
             string_view existingAxis;
             string_view value;
@@ -197,7 +197,7 @@ namespace sw
 
     void AssetTagSet::overrideAxes( const AssetTagSet& overrideTags )
     {
-        for ( const string& tag : overrideTags._tags )
+        for ( const string& tag : overrideTags._listTag )
         {
             string_view axisName;
             string_view value;
@@ -217,7 +217,7 @@ namespace sw
 
     const AssetTagAxis* AssetTags::findAxis( string_view axisName )
     {
-        for ( const AssetTagAxis& axis : AssetTagsInternal::kAxes )
+        for ( const AssetTagAxis& axis : AssetTagsInternal::kArrAxis )
         {
             if ( axisName == axis._pName )
                 return &axis;
@@ -236,11 +236,11 @@ namespace sw
         return findAxis( axisName );
     }
 
-    void AssetTags::collectAxisNames( vector<string>& outNames )
+    void AssetTags::collectAxisNames( vector<string>& outListName )
     {
-        for ( const AssetTagAxis& axis : AssetTagsInternal::kAxes )
+        for ( const AssetTagAxis& axis : AssetTagsInternal::kArrAxis )
         {
-            outNames.emplace_back( axis._pName );
+            outListName.emplace_back( axis._pName );
         }
     }
 
@@ -272,18 +272,18 @@ namespace sw
         return true;
     }
 
-    bool AssetTags::setAxisValues( string_view axisName, const vector<string>& values )
+    bool AssetTags::setAxisValues( string_view axisName, const vector<string>& listValue )
     {
         const AssetTagAxis* pAxis = AssetTagsInternal::findAxisFor( axisName, AssetTagArity::Multi );
         if ( pAxis == nullptr )
             return false;
-        vector<string> tagList;
-        if ( AssetTagsInternal::tryMakeTags( *pAxis, values, tagList ) == false )
+        vector<string> listTag;
+        if ( AssetTagsInternal::tryMakeTags( *pAxis, listValue, listTag ) == false )
             return false;
-        mutateStored( [axisName, &tagList]( AssetTagSet& stored )
+        mutateStored( [axisName, &listTag]( AssetTagSet& stored )
         {
             stored.removeAxis( axisName );
-            for ( const string& tag : tagList )
+            for ( const string& tag : listTag )
             {
                 stored.add( tag );
             }
@@ -313,7 +313,7 @@ namespace sw
         : _composition{ composition }
         , _mutex{}
         , _storedTags{}
-        , _contributions{}
+        , _listContribution{}
         , _tags{}
         , _contributionIDAllocator{}
         , _pSubscriptions{ make_unique<SubscriptionList<>>( SW_DELEGATE_METHOD( SubscriptionList<>::ReleaseFunction, &AssetTags::releaseContribution, this ) ) }
@@ -371,76 +371,76 @@ namespace sw
     template <typename TMutate>
     void AssetTags::mutateStored( const TMutate& mutate )
     {
-        vector<string> changedList;
+        vector<string> listChanged;
         {
             ScopedLock<mutex> lock{ _mutex };
             mutate( _storedTags );
             _storedTags._bCaptured = SW_FALSE; // 뜬 사본을 넣어도 든 값은 뜬 사본이 아니다
-            changedList            = rebuildTags();
+            listChanged            = rebuildTags();
         }
-        if ( changedList.empty() == false )
-            _composition.notifyTagsChanged( changedList );
+        if ( listChanged.empty() == false )
+            _composition.notifyTagsChanged( listChanged );
     }
 
     vector<string> AssetTags::rebuildTags()
     {
         AssetTagSet next = _storedTags;
-        for ( const Contribution& contribution : _contributions )
+        for ( const Contribution& contribution : _listContribution )
         {
-            for ( const string& tag : contribution._tags )
+            for ( const string& tag : contribution._listTag )
             {
                 next.add( tag );
             }
         }
-        vector<string> changedList;
+        vector<string> listChanged;
         for ( const string& tag : _tags.getTags() )
         {
             if ( next.contains( tag ) == false )
-                changedList.push_back( tag );
+                listChanged.push_back( tag );
         }
         for ( const string& tag : next.getTags() )
         {
             if ( _tags.contains( tag ) == false )
-                changedList.push_back( tag );
+                listChanged.push_back( tag );
         }
         _tags = std::move( next );
-        return changedList;
+        return listChanged;
     }
 
-    Subscription AssetTags::addAxisValues( string_view axisName, const vector<string>& values )
+    Subscription AssetTags::addAxisValues( string_view axisName, const vector<string>& listValue )
     {
         const AssetTagAxis* pAxis = AssetTagsInternal::findAxisFor( axisName, AssetTagArity::Multi );
-        if ( pAxis == nullptr || values.empty() )
+        if ( pAxis == nullptr || listValue.empty() )
             return {};
         Contribution contribution;
-        if ( AssetTagsInternal::tryMakeTags( *pAxis, values, contribution._tags ) == false )
+        if ( AssetTagsInternal::tryMakeTags( *pAxis, listValue, contribution._listTag ) == false )
             return {};
-        vector<string> changedList;
+        vector<string> listChanged;
         uint64         id{ 0 };
         {
             ScopedLock<mutex> lock{ _mutex };
             id               = _contributionIDAllocator.allocate();
             contribution._id = id;
-            _contributions.push_back( std::move( contribution ) );
-            changedList = rebuildTags();
+            _listContribution.push_back( std::move( contribution ) );
+            listChanged = rebuildTags();
         }
         Subscription subscription = _pSubscriptions->issue( id );
-        if ( changedList.empty() == false )
-            _composition.notifyTagsChanged( changedList );
+        if ( listChanged.empty() == false )
+            _composition.notifyTagsChanged( listChanged );
         return subscription;
     }
 
     void AssetTags::releaseContribution( uint64 id )
     {
-        vector<string> changedList;
+        vector<string> listChanged;
         {
             ScopedLock<mutex> lock{ _mutex };
-            (void)VectorUtil::removeIf( _contributions, [id]( const Contribution& contribution )
+            (void)VectorUtil::removeIf( _listContribution, [id]( const Contribution& contribution )
             { return contribution._id == id; } );
-            changedList = rebuildTags();
+            listChanged = rebuildTags();
         }
-        if ( changedList.empty() == false )
-            _composition.notifyTagsChanged( changedList );
+        if ( listChanged.empty() == false )
+            _composition.notifyTagsChanged( listChanged );
     }
 
     bool AssetTags::compileTest( string_view text, string_view sourceName, AssetTagTest& outTest )
@@ -465,7 +465,7 @@ namespace sw
             if ( tag.getAxis()->_timing == AssetTagTiming::Load )
             {
                 compiled._timing = AssetTagTiming::Load;
-                VectorUtil::addUnique( compiled._loadTags, tag.getTag() );
+                VectorUtil::addUnique( compiled._listLoadTag, tag.getTag() );
             }
         } );
         outTest = std::move( compiled );

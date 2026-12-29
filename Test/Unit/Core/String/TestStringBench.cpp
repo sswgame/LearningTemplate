@@ -39,14 +39,14 @@ using namespace sw;
 SW_TEST_CASE( StringBenchTest, HashedStringCost, ._pTags = "bench", ._pDisabledReason = "bench - Release 에서 --test-run-disabled 로 돌린다", ._timeout = Duration::fromSeconds( 600 ) )
 {
     using Internal = StringBenchInternal;
-    vector<hashed_string> names;
-    names.reserve( Internal::kNameCount );
+    vector<hashed_string> listName;
+    listName.reserve( Internal::kNameCount );
     static constexpr uint32 kTextSize = 32;
-    utf8                    texts[kTextSize];
+    utf8                    arrText[kTextSize];
     for ( uint32 index = 0; index < Internal::kNameCount; ++index )
     {
-        formatTruncated( texts, kTextSize, "StringBench_Name_%#", index );
-        names.emplace_back( string_view{ texts } );
+        formatTruncated( arrText, kTextSize, "StringBench_Name_%#", index );
+        listName.emplace_back( string_view{ arrText } );
     }
 
     uint64 checksum = 0;
@@ -54,31 +54,31 @@ SW_TEST_CASE( StringBenchTest, HashedStringCost, ._pTags = "bench", ._pDisabledR
         const Stopwatch watch;
         for ( uint32 round = 0; round < Internal::kRepeatCount; ++round )
         {
-            checksum += names[round % Internal::kNameCount].size();
+            checksum += listName[round % Internal::kNameCount].size();
         }
         const int64     sizeNanos = watch.getElapsed().toNanoseconds();
         const Stopwatch cstrWatch;
         for ( uint32 round = 0; round < Internal::kRepeatCount; ++round )
         {
-            checksum += static_cast<uint64>( static_cast<uint8>( names[round % Internal::kNameCount].c_str()[0] ) );
+            checksum += static_cast<uint64>( static_cast<uint8>( listName[round % Internal::kNameCount].c_str()[0] ) );
         }
         const int64     cstrNanos = cstrWatch.getElapsed().toNanoseconds();
         const Stopwatch hashWatch;
         for ( uint32 round = 0; round < Internal::kRepeatCount; ++round )
         {
-            checksum += names[round % Internal::kNameCount].getHash();
+            checksum += listName[round % Internal::kNameCount].getHash();
         }
         const int64     hashNanos = hashWatch.getElapsed().toNanoseconds();
         const Stopwatch viewWatch;
         for ( uint32 round = 0; round < Internal::kRepeatCount; ++round )
         {
-            checksum += names[round % Internal::kNameCount].view().size();
+            checksum += listName[round % Internal::kNameCount].view().size();
         }
         const int64     viewNanos = viewWatch.getElapsed().toNanoseconds();
         const Stopwatch emptyWatch;
         for ( uint32 round = 0; round < Internal::kRepeatCount; ++round )
         {
-            checksum += names[round % Internal::kNameCount].empty() ? 0u : 1u;
+            checksum += listName[round % Internal::kNameCount].empty() ? 0u : 1u;
         }
         SW_LOG_INFO_ID( "StringBenchTest.HashedStringCost", "hashed_string read: size %# / c_str %# / getHash %# / view %# / empty %# ns per 1000",
                         Internal::toNanosPer1000( sizeNanos, Internal::kRepeatCount ), Internal::toNanosPer1000( cstrNanos, Internal::kRepeatCount ),
@@ -103,7 +103,7 @@ SW_TEST_CASE( StringBenchTest, HashedStringCost, ._pTags = "bench", ._pDisabledR
         SW_LOG_INFO_ID( "StringBenchTest.HashedStringCost", "hashed_string literal: short %# / long %# ns per 1000 (checksum %#)",
                         Internal::toNanosPer1000( shortNanos, Internal::kRepeatCount ), Internal::toNanosPer1000( longWatch.getElapsed().toNanoseconds(), Internal::kRepeatCount ), checksum );
     }
-    SW_EXPECT_EQUAL( names.size(), static_cast<size_t>( Internal::kNameCount ) );
+    SW_EXPECT_EQUAL( listName.size(), static_cast<size_t>( Internal::kNameCount ) );
 }
 
 /**
@@ -162,28 +162,28 @@ SW_TEST_CASE( StringBenchTest, FormatPrefixCost, ._pTags = "bench", ._pDisabledR
 {
     using Internal                      = StringBenchInternal;
     static constexpr uint32 kBufferSize = 256;
-    utf8                    buffers[kBufferSize];
+    utf8                    arrBuffer[kBufferSize];
     uint64                  checksum = 0;
 
     const Stopwatch prefixWatch;
     for ( uint32 round = 0; round < Internal::kRepeatCount; ++round )
     {
-        formatTruncated( buffers, kBufferSize, "a fairly long literal prefix that a log line carries before the value %# and a tail", round );
-        checksum += static_cast<uint64>( static_cast<uint8>( buffers[70] ) );
+        formatTruncated( arrBuffer, kBufferSize, "a fairly long literal prefix that a log line carries before the value %# and a tail", round );
+        checksum += static_cast<uint64>( static_cast<uint8>( arrBuffer[70] ) );
     }
     const int64     prefixNanos = prefixWatch.getElapsed().toNanoseconds();
     const Stopwatch plainWatch;
     for ( uint32 round = 0; round < Internal::kRepeatCount; ++round )
     {
-        formatTruncated( buffers, kBufferSize, "a fairly long literal text without any placeholder that a log line carries" );
-        checksum += static_cast<uint64>( static_cast<uint8>( buffers[round % 64] ) );
+        formatTruncated( arrBuffer, kBufferSize, "a fairly long literal text without any placeholder that a log line carries" );
+        checksum += static_cast<uint64>( static_cast<uint8>( arrBuffer[round % 64] ) );
     }
     const int64     plainNanos = plainWatch.getElapsed().toNanoseconds();
     const Stopwatch percentWatch;
     for ( uint32 round = 0; round < Internal::kRepeatCount; ++round )
     {
-        formatTruncated( buffers, kBufferSize, "progress %# %% of the long literal tail that follows the escaped percent sign", round % 100 );
-        checksum += static_cast<uint64>( static_cast<uint8>( buffers[12] ) );
+        formatTruncated( arrBuffer, kBufferSize, "progress %# %% of the long literal tail that follows the escaped percent sign", round % 100 );
+        checksum += static_cast<uint64>( static_cast<uint8>( arrBuffer[12] ) );
     }
     SW_LOG_INFO_ID( "StringBenchTest.FormatPrefixCost", "formatTruncated: prefix+int %# / plain %# / escaped percent %# ns per 1000 (checksum %#)",
                     Internal::toNanosPer1000( prefixNanos, Internal::kRepeatCount ), Internal::toNanosPer1000( plainNanos, Internal::kRepeatCount ),

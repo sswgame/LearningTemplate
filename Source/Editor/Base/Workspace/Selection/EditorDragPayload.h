@@ -64,14 +64,14 @@ namespace sw::editor
     {
     public:
         SW_SUBSYSTEM_NAME( "EditorDragPayloadSubsystem", MemoryTag::Editor );
-        void resetToFreshEditor() override { _mapNames = NameTable{}; }
+        void resetToFreshEditor() override { _arrMapName = NameTable{}; }
 
-        unordered_map<uint64, string>& getNames( EditorPayloadType type ) { return _mapNames[type]; }
+        unordered_map<uint64, string>& getNames( EditorPayloadType type ) { return _arrMapName[type]; }
 
     private:
         using NameTable = EnumArray<EditorPayloadType, unordered_map<uint64, string>>;
 
-        NameTable _mapNames{};
+        NameTable _arrMapName{};
     };
 
     /**
@@ -83,9 +83,9 @@ namespace sw::editor
         uint32 _bits{ 0 };
 
         constexpr EditorPayloadTypeSet() = default;
-        constexpr EditorPayloadTypeSet( std::initializer_list<EditorPayloadType> types )
+        constexpr EditorPayloadTypeSet( std::initializer_list<EditorPayloadType> listType )
         {
-            for ( const EditorPayloadType type : types )
+            for ( const EditorPayloadType type : listType )
             {
                 _bits |= makeBit( type );
             }

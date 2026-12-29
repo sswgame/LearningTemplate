@@ -45,7 +45,7 @@ namespace sw::editor
     struct DataLayersViewState
     {
         DataLayersContent    _content{ DataLayersContent::NoActiveScene };
-        vector<DataLayerRow> _rows{};
+        vector<DataLayerRow> _listRow{};
     };
 
     /** @brief 데이터 레이어 창의 ViewModel 입니다. */
@@ -62,11 +62,11 @@ namespace sw::editor
         void setLayerInitiallyActive( const string& name, bool bInitiallyActive );
 
         /**
-         * @brief 레이어 @p name 을 감춥니다. @p objects 와 그 자손을 이 레이어가 덮은 것으로 적고, 그 가운데 보이던 오브젝트만 에디터에서 숨깁니다.
+         * @brief 레이어 @p name 을 감춥니다. @p listObject 와 그 자손을 이 레이어가 덮은 것으로 적고, 그 가운데 보이던 오브젝트만 에디터에서 숨깁니다.
          * @details 하이어라키 눈 토글과 레이어는 같은 렌더 숨김 비트를 쓴다. 레이어가 숨긴 오브젝트를 따로 적어야 레이어를 켤 때 눈으로 숨긴 오브젝트가 되살아나지 않는다
          *          (언리얼 액터의 `bHiddenEd` 와 `bHiddenEdLayer` 가 따로인 것과 같은 구분). 이미 감춘 레이어면 아무것도 하지 않는다.
          */
-        void hideLayerObjects( const string& name, const vector<GameObject*>& objects );
+        void hideLayerObjects( const string& name, const vector<GameObject*>& listObject );
         /**
          * @brief 레이어 @p name 을 켭니다. 레이어가 숨긴 오브젝트 가운데 이 레이어가 덮었고 아직 감춘 다른 레이어는 덮지 않는 것만 다시 보입니다.
          * @details 두 레이어에 든 오브젝트는 어느 차례로 켜든 마지막 레이어를 켤 때 보인다(언리얼은 `bHiddenEdLayer` 를 모든 레이어에서 다시 계산한다).
@@ -75,13 +75,13 @@ namespace sw::editor
 
     private:
         /** @brief @p scene 의 줄을 채웁니다(비우고 채운다). */
-        void collectRows( const Scene& scene, vector<DataLayerRow>& outRows );
+        void collectRows( const Scene& scene, vector<DataLayerRow>& outListRow );
 
     private:
-        unordered_map<string, vector<uint64>> _layerCoveredMap;     ///< 편집 중에 감춘 레이어와 그 레이어가 덮는 오브젝트 id(자손 포함)
-        unordered_map<string, uint32>         _layerObjectCountMap; ///< 레이어마다 지어진 오브젝트 수(`_countedRevision` 이 바뀔 때만 다시 센다)
-        uint64                                _countedRevision;     ///< `_layerObjectCountMap` 를 센 때의 `Scene::getObjectDataLayerRevision`. 0 은 아직 세지 않음
-        vector<uint64>                        _layerHiddenIDs;      ///< 레이어가 숨긴 오브젝트 id. 눈으로 먼저 숨긴 오브젝트는 들지 않는다
+        unordered_map<string, vector<uint64>> _mapLayerCovered;     ///< 편집 중에 감춘 레이어와 그 레이어가 덮는 오브젝트 id(자손 포함)
+        unordered_map<string, uint32>         _mapLayerObjectCount; ///< 레이어마다 지어진 오브젝트 수(`_countedRevision` 이 바뀔 때만 다시 센다)
+        uint64                                _countedRevision;     ///< `_mapLayerObjectCount` 를 센 때의 `Scene::getObjectDataLayerRevision`. 0 은 아직 세지 않음
+        vector<uint64>                        _listLayerHiddenID;   ///< 레이어가 숨긴 오브젝트 id. 눈으로 먼저 숨긴 오브젝트는 들지 않는다
         uint64                                _sceneGeneration;     ///< 숨긴 기록이 속한 씬 세대(`SceneSubsystem::getSceneGeneration`)
     };
 } // namespace sw::editor

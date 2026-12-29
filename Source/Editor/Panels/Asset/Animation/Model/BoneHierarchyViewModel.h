@@ -45,7 +45,7 @@ namespace sw::editor
     {
         BoneHierarchyContent     _content{ BoneHierarchyContent::NothingSelected };
         string                   _selectedName{};
-        vector<BoneHierarchyRow> _rows{};
+        vector<BoneHierarchyRow> _listRow{};
     };
 
     /** @brief 본 계층 팝업의 ViewModel 입니다. 접은 오브젝트와, 마지막으로 줄을 편 오브젝트 · 구조 세대를 든다. */
@@ -59,12 +59,12 @@ namespace sw::editor
 
     private:
         /** @brief 오브젝트 @p object 와, 펼쳐져 있으면 그 아래(주 씬 컴포넌트 계층, 자식 오브젝트)를 @p depth 에서 줄로 붙입니다. */
-        void collectObjectRows( const GameObject& object, uint32 depth, vector<BoneHierarchyRow>& outRows ) const;
+        void collectObjectRows( const GameObject& object, uint32 depth, vector<BoneHierarchyRow>& outListRow ) const;
         /** @brief 씬 컴포넌트 @p component 와 그 자식들을 @p depth 의 잎 줄로 붙입니다. */
-        static void collectComponentRows( const SceneComponent& component, uint32 depth, vector<BoneHierarchyRow>& outRows );
+        static void collectComponentRows( const SceneComponent& component, uint32 depth, vector<BoneHierarchyRow>& outListRow );
 
     private:
-        vector<uint64> _collapsedObjectIDs{};
+        vector<uint64> _listCollapsedObjectID{};
         uint64         _gatheredObjectID{ 0 };   ///< 줄을 편 오브젝트(0 이면 편 줄이 없다)
         uint64         _gatheredGeneration{ 0 }; ///< 그때의 `GameObjectManager::getStructureGeneration`
     };

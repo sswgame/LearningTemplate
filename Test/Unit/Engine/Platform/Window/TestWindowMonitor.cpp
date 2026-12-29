@@ -31,19 +31,19 @@ namespace
  */
 SW_TEST_CASE( WindowMonitorTest, NetWorkAreaReadsTheCurrentDesktop )
 {
-    const vector<int64> values{ 0, 27, 1920, 1053, 0, 0, 3840, 1080, 0, 0, 0, 0 };
+    const vector<int64> listValue{ 0, 27, 1920, 1053, 0, 0, 3840, 1080, 0, 0, 0, 0 };
     WindowMonitorRect   area;
 
-    SW_REQUIRE_TRUE( WindowMonitor::tryParseNetWorkArea( values, 0, area ) );
+    SW_REQUIRE_TRUE( WindowMonitor::tryParseNetWorkArea( listValue, 0, area ) );
     SW_EXPECT_EQUAL( 27, area._position._y );
     SW_EXPECT_EQUAL( 1053, area._size._y );
 
-    SW_REQUIRE_TRUE( WindowMonitor::tryParseNetWorkArea( values, 1, area ) );
+    SW_REQUIRE_TRUE( WindowMonitor::tryParseNetWorkArea( listValue, 1, area ) );
     SW_EXPECT_EQUAL( 3840, area._size._x );
 
-    SW_EXPECT_FALSE( WindowMonitor::tryParseNetWorkArea( values, 2, area ) ); // 크기 0
-    SW_EXPECT_FALSE( WindowMonitor::tryParseNetWorkArea( values, 3, area ) ); // 그 데스크톱의 칸이 없다
-    SW_EXPECT_FALSE( WindowMonitor::tryParseNetWorkArea( values, -1, area ) );
+    SW_EXPECT_FALSE( WindowMonitor::tryParseNetWorkArea( listValue, 2, area ) ); // 크기 0
+    SW_EXPECT_FALSE( WindowMonitor::tryParseNetWorkArea( listValue, 3, area ) ); // 그 데스크톱의 칸이 없다
+    SW_EXPECT_FALSE( WindowMonitor::tryParseNetWorkArea( listValue, -1, area ) );
     SW_EXPECT_FALSE( WindowMonitor::tryParseNetWorkArea( vector<int64>{ 0, 0, 1920 }, 0, area ) );
 }
 
@@ -82,28 +82,28 @@ SW_TEST_CASE( WindowMonitorTest, WorkAreaIsTheOverlapWithTheMonitor )
  */
 SW_TEST_CASE( WindowMonitorTest, ModeIdsBecomeSortedUniqueResolutions )
 {
-    const vector<WindowMonitorMode> modes{
+    const vector<WindowMonitorMode> listMode{
         {10, int2{ 1920, 1080 }},
         {11, int2{ 1920, 1080 }},
         {12,  int2{ 1280, 720 }},
         {13,   int2{ 640, 480 }},
         {14, int2{ 3840, 2160 }}
     };
-    const vector<uint64> modeIDs{ 11, 10, 12, 13, 99 }; // 14 는 이 출력이 내지 않고, 99 는 표에 없다
+    const vector<uint64> listModeID{ 11, 10, 12, 13, 99 }; // 14 는 이 출력이 내지 않고, 99 는 표에 없다
 
     WindowMonitor monitor;
-    monitor.appendModeResolutions( modes, modeIDs, false );
+    monitor.appendModeResolutions( listMode, listModeID, false );
     monitor.normalizeResolutions();
-    SW_REQUIRE_EQUAL( size_t{ 2 }, monitor._resolutions.size() );
-    SW_EXPECT_EQUAL( 1280, monitor._resolutions[0]._x );
-    SW_EXPECT_EQUAL( 1920, monitor._resolutions[1]._x );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, monitor._listResolution.size() );
+    SW_EXPECT_EQUAL( 1280, monitor._listResolution[0]._x );
+    SW_EXPECT_EQUAL( 1920, monitor._listResolution[1]._x );
 
     WindowMonitor rotated;
-    rotated.appendModeResolutions( modes, vector<uint64>{ 12 }, true );
+    rotated.appendModeResolutions( listMode, vector<uint64>{ 12 }, true );
     rotated.normalizeResolutions();
-    SW_REQUIRE_EQUAL( size_t{ 1 }, rotated._resolutions.size() );
-    SW_EXPECT_EQUAL( 720, rotated._resolutions[0]._x );
-    SW_EXPECT_EQUAL( 1280, rotated._resolutions[0]._y );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, rotated._listResolution.size() );
+    SW_EXPECT_EQUAL( 720, rotated._listResolution[0]._x );
+    SW_EXPECT_EQUAL( 1280, rotated._listResolution[0]._y );
 }
 
 /**
@@ -112,12 +112,12 @@ SW_TEST_CASE( WindowMonitorTest, ModeIdsBecomeSortedUniqueResolutions )
 SW_TEST_CASE( WindowMonitorTest, SmallCurrentResolutionStaysListed )
 {
     WindowMonitor monitor = WindowMonitorTestUtil::makeMonitor( "handheld", int2{ 0, 0 }, int2{ 480, 800 }, true );
-    monitor._resolutions.push_back( int2{ 480, 800 } );
-    monitor._resolutions.push_back( int2{ 320, 240 } );
+    monitor._listResolution.push_back( int2{ 480, 800 } );
+    monitor._listResolution.push_back( int2{ 320, 240 } );
     monitor.normalizeResolutions();
-    SW_REQUIRE_EQUAL( size_t{ 1 }, monitor._resolutions.size() );
-    SW_EXPECT_EQUAL( 480, monitor._resolutions[0]._x );
-    SW_EXPECT_EQUAL( 800, monitor._resolutions[0]._y );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, monitor._listResolution.size() );
+    SW_EXPECT_EQUAL( 480, monitor._listResolution[0]._x );
+    SW_EXPECT_EQUAL( 800, monitor._listResolution[0]._y );
 }
 
 /**
@@ -126,21 +126,21 @@ SW_TEST_CASE( WindowMonitorTest, SmallCurrentResolutionStaysListed )
 SW_TEST_CASE( WindowMonitorTest, PrimaryComesFirst )
 {
     using Util = WindowMonitorTestUtil;
-    vector<WindowMonitor> monitors;
-    SW_EXPECT_TRUE( WindowMonitor::findPrimary( monitors ) == nullptr );
-    WindowMonitor::orderPrimaryFirst( monitors );
-    SW_EXPECT_TRUE( monitors.empty() );
+    vector<WindowMonitor> listMonitor;
+    SW_EXPECT_TRUE( WindowMonitor::findPrimary( listMonitor ) == nullptr );
+    WindowMonitor::orderPrimaryFirst( listMonitor );
+    SW_EXPECT_TRUE( listMonitor.empty() );
 
-    monitors.push_back( Util::makeMonitor( "a", int2{ 0, 0 }, int2{ 1920, 1080 }, false ) );
-    monitors.push_back( Util::makeMonitor( "b", int2{ 1920, 0 }, int2{ 1920, 1080 }, true ) );
-    WindowMonitor::orderPrimaryFirst( monitors );
-    SW_EXPECT_TRUE( monitors[0]._name == "b" );
-    SW_EXPECT_TRUE( WindowMonitor::findPrimary( monitors ) == &monitors[0] );
+    listMonitor.push_back( Util::makeMonitor( "a", int2{ 0, 0 }, int2{ 1920, 1080 }, false ) );
+    listMonitor.push_back( Util::makeMonitor( "b", int2{ 1920, 0 }, int2{ 1920, 1080 }, true ) );
+    WindowMonitor::orderPrimaryFirst( listMonitor );
+    SW_EXPECT_TRUE( listMonitor[0]._name == "b" );
+    SW_EXPECT_TRUE( WindowMonitor::findPrimary( listMonitor ) == &listMonitor[0] );
 
-    vector<WindowMonitor> unmarkedList;
-    unmarkedList.push_back( Util::makeMonitor( "a", int2{ 0, 0 }, int2{ 1920, 1080 }, false ) );
-    WindowMonitor::orderPrimaryFirst( unmarkedList );
-    SW_EXPECT_TRUE( unmarkedList[0]._bPrimary );
+    vector<WindowMonitor> listUnmarked;
+    listUnmarked.push_back( Util::makeMonitor( "a", int2{ 0, 0 }, int2{ 1920, 1080 }, false ) );
+    WindowMonitor::orderPrimaryFirst( listUnmarked );
+    SW_EXPECT_TRUE( listUnmarked[0]._bPrimary );
 }
 
 SW_TEST_FILE_END()

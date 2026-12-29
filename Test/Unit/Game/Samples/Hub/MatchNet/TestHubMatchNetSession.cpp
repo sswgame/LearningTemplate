@@ -78,12 +78,12 @@ SW_TEST_CASE( HubMatchNetSessionTest, RaidInputGoesToTheSeatOfItsConnection )
 
     HubMatchNetSession link;
     SW_REQUIRE_TRUE( link.open() );
-    vector<HubRaidMemberInput> inputs;
+    vector<HubRaidMemberInput> listInput;
     session.getPeers().setInWorld( 0, true );
     session.getPeers().setInWorld( 1, true );
     receiveSkill( link, 1, 1 ); // 아직 판을 받지 못해 자리가 없다
-    link.takeRaidInputs( inputs );
-    SW_EXPECT_TRUE( inputs.empty() );
+    link.takeRaidInputs( listInput );
+    SW_EXPECT_TRUE( listInput.empty() );
 
     link.sendRaid( BossRaidSnapshot{}, vector<uint32>( kMemberCount, 0u ), false );
     SW_EXPECT_FALSE( link.isRaidMemberSeated( 0 ) ); // 호스트 몫
@@ -97,10 +97,10 @@ SW_TEST_CASE( HubMatchNetSessionTest, RaidInputGoesToTheSeatOfItsConnection )
     receiveSkill( link, 1, 5 );
     receiveSkill( link, 3, 6 ); // 자리가 다 찼다 — 구경만 한다
     receiveSkill( link, 0, 7 );
-    link.takeRaidInputs( inputs );
-    SW_REQUIRE_EQUAL( 2u, inputs.size() );
-    SW_EXPECT_TRUE( inputs[0]._member == 2 && inputs[0]._input._skill == 5 );
-    SW_EXPECT_TRUE( inputs[1]._member == 1 && inputs[1]._input._skill == 7 );
+    link.takeRaidInputs( listInput );
+    SW_REQUIRE_EQUAL( 2u, listInput.size() );
+    SW_EXPECT_TRUE( listInput[0]._member == 2 && listInput[0]._input._skill == 5 );
+    SW_EXPECT_TRUE( listInput[1]._member == 1 && listInput[1]._input._skill == 7 );
 
     link.close();
     session.shutdown();
@@ -133,26 +133,26 @@ SW_TEST_CASE( HubMatchNetSessionTest, LeavingFreesTheRaidSeatAndPendingInputIsBo
     session.getPeers().setInWorld( 0, false );
     link.onPeerLeftWorld( 0 );
     SW_EXPECT_FALSE( link.isRaidMemberSeated( 1 ) );
-    vector<HubRaidMemberInput> inputs;
-    link.takeRaidInputs( inputs );
-    SW_REQUIRE_EQUAL( 1u, inputs.size() );
-    SW_EXPECT_TRUE( inputs[0]._member == 2 && inputs[0]._input._skill == 2 );
+    vector<HubRaidMemberInput> listInput;
+    link.takeRaidInputs( listInput );
+    SW_REQUIRE_EQUAL( 1u, listInput.size() );
+    SW_EXPECT_TRUE( listInput[0]._member == 2 && listInput[0]._input._skill == 2 );
 
     session.getPeers().setInWorld( 2, true );
     link.sendRaid( BossRaidSnapshot{}, vector<uint32>( kMemberCount, 0u ), false );
     receiveSkill( link, 2, 3 );
     receiveSkill( link, 1, 4 );
-    link.takeRaidInputs( inputs );
-    SW_REQUIRE_EQUAL( 2u, inputs.size() );
-    SW_EXPECT_EQUAL( 1, inputs[0]._member );
-    SW_EXPECT_EQUAL( 2, inputs[1]._member );
+    link.takeRaidInputs( listInput );
+    SW_REQUIRE_EQUAL( 2u, listInput.size() );
+    SW_EXPECT_EQUAL( 1, listInput[0]._member );
+    SW_EXPECT_EQUAL( 2, listInput[1]._member );
 
     for ( size_t count = 0; count < kMaxPending + 10; ++count )
     {
         receiveSkill( link, 1, 1 );
     }
-    link.takeRaidInputs( inputs );
-    SW_EXPECT_EQUAL( kMaxPending, inputs.size() );
+    link.takeRaidInputs( listInput );
+    SW_EXPECT_EQUAL( kMaxPending, listInput.size() );
 
     link.close();
     session.shutdown();
@@ -171,11 +171,11 @@ SW_TEST_CASE( HubMatchNetSessionTest, SeaInputKeepsItsConnection )
         SW_EXPECT_TRUE( link.receive( NetMessageKey<HubMatchNetSeaInputMessage>{}, context, input ) == NetHandleResult::Handled );
     }
     link.onPeerLeftWorld( 0 );
-    vector<HubSeaCrewInput> inputs;
-    link.takeSeaInputs( inputs );
-    SW_REQUIRE_EQUAL( 2u, inputs.size() );
-    SW_EXPECT_TRUE( inputs[0]._connection == 1 && inputs[0]._bLeft == SW_FALSE && inputs[0]._input._walkX == 1.0f );
-    SW_EXPECT_TRUE( inputs[1]._connection == 0 && inputs[1]._bLeft == SW_TRUE );
+    vector<HubSeaCrewInput> listInput;
+    link.takeSeaInputs( listInput );
+    SW_REQUIRE_EQUAL( 2u, listInput.size() );
+    SW_EXPECT_TRUE( listInput[0]._connection == 1 && listInput[0]._bLeft == SW_FALSE && listInput[0]._input._walkX == 1.0f );
+    SW_EXPECT_TRUE( listInput[1]._connection == 0 && listInput[1]._bLeft == SW_TRUE );
 }
 
 /** @brief [HubMatchNetSessionTest] 첫 조작은 바로 올리고, 바뀐 조작은 50 ms 를 띄우고, 바뀌지 않은 조작도 1 초마다 다시 올린다. 넣지 못한 조작은 다음 걸음에 다시 올린다 */

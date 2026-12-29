@@ -46,10 +46,10 @@ namespace sw
         /// @brief 이 뷰를 그리는 카메라의 후처리 값(노출 · 블룸 배율 · 비네트 · 채도 · 대비 · 레터박스)입니다. 후처리를 끈 뷰와 표면 값을 보이는 보기 모드는 읽지 않습니다.
         PostProcessSettings _postProcess{};
         /**
-         * @brief 이 뷰가 그릴 후처리 머티리얼입니다 — `_postProcess._blendableList` 가운데 머티리얼 읽기를 마친 것만, 같은 차례로(`PostProcessMaterialManager::resolve`, 게임 스레드).
+         * @brief 이 뷰가 그릴 후처리 머티리얼입니다 — `_postProcess._listBlendable` 가운데 머티리얼 읽기를 마친 것만, 같은 차례로(`PostProcessMaterialManager::resolve`, 게임 스레드).
          * @details 자리마다의 PostProcessMaterial 패스가 자기 자리의 것을 그리고, 그 자리에 하나도 없으면 패스가 빠진다(`shouldDrawPostProcessMaterial`).
          */
-        vector<PostProcessMaterialDraw> _postProcessMaterials;
+        vector<PostProcessMaterialDraw> _listPostProcessMaterial;
         /// @brief 이 뷰를 그리는 카메라의 피사계 심도 렌즈 값(초점 거리 · 조리개 · 센서 높이)입니다. 피사계 심도 패스가 `g_CameraLens` 로 읽습니다(`FrameRecorder::applyViewEngineConstants`).
         DepthOfFieldSettings _depthOfField{};
         /// @brief 카메라 가림 구멍(xy 중심 — 뷰 UV, z 반지름 · w 가장자리 폭 — 화면 높이 비율)입니다. 반지름 0 이면 없다. 엔진 상수 `g_CameraOcclusionHole` 로 간다(`CameraComponent::setOcclusionHole`).
@@ -86,7 +86,7 @@ namespace sw
         /** @brief @p location 자리에 그릴 후처리 머티리얼이 있는지 나타냅니다. 후처리를 끈 뷰는 없다고 답한다(효과 패스와 같은 규칙). */
         bool shouldDrawPostProcessMaterial( PostProcessBlendableLocation location ) const
         {
-            return usesPostProcess() && ContainerUtil::containsIf( _postProcessMaterials, [location]( const PostProcessMaterialDraw& draw )
+            return usesPostProcess() && ContainerUtil::containsIf( _listPostProcessMaterial, [location]( const PostProcessMaterialDraw& draw )
             { return draw._location == location && draw._weight > 0.0f; } );
         }
     };

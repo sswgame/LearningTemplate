@@ -100,10 +100,10 @@ namespace sw
         url.appendFormat( "%#/stat?path=%#", _baseURL.str(), PercentUtil::encode( relative, &PercentUtil::isUnreservedOrSlash ) );
         if ( fetch( url.toString(), body, bMissing ) )
         {
-            const vector<string_view> tokens      = StringUtil::split( StringUtil::trim( FileServeContentSourceInternal::toText( body ) ), " " );
-            const bool                bFolder     = tokens.size() == 1 && tokens[0] == "folder";
-            const bool                bFileLine   = tokens.size() == 3 && tokens[0] == "file";
-            const bool                bFileParsed = bFileLine && StringUtil::parseUint64( tokens[1], stat._sizeBytes ) && StringUtil::parseUint64( tokens[2], stat._modifiedNanos );
+            const vector<string_view> listToken   = StringUtil::split( StringUtil::trim( FileServeContentSourceInternal::toText( body ) ), " " );
+            const bool                bFolder     = listToken.size() == 1 && listToken[0] == "folder";
+            const bool                bFileLine   = listToken.size() == 3 && listToken[0] == "file";
+            const bool                bFileParsed = bFileLine && StringUtil::parseUint64( listToken[1], stat._sizeBytes ) && StringUtil::parseUint64( listToken[2], stat._modifiedNanos );
             if ( bFolder )
                 stat._type = RemoteType::Folder;
             else if ( bFileParsed && stat._sizeBytes <= kMaxFileBytes )
@@ -141,17 +141,17 @@ namespace sw
             return false;
         {
             UniqueLock<mutex> lock{ _mutex };
-            while ( ContainerUtil::contains( _mirroringSet, relative ) )
+            while ( ContainerUtil::contains( _uniqueMirroring, relative ) )
             {
                 _mirrorCv.wait( lock );
             }
-            _mirroringSet.insert( relative );
+            _uniqueMirroring.insert( relative );
         }
         const AbsolutePath mirrorPath = _mirrorRoot.join( relative );
         const bool         bMirrored  = refreshMirror( relative, mirrorPath );
         {
             ScopedLock<mutex> lock{ _mutex };
-            _mirroringSet.erase( relative );
+            _uniqueMirroring.erase( relative );
         }
         _mirrorCv.notify_all();
         if ( bMirrored )
@@ -199,7 +199,7 @@ namespace sw
         return tryMapToRelative( path.str(), relative ) && requestRemoteStat( relative )._type == RemoteType::Folder;
     }
 
-    bool FileServeContentSource::collectFiles( const DiskPath& folder, vector<DiskPath>& outPaths ) const
+    bool FileServeContentSource::collectFiles( const DiskPath& folder, vector<DiskPath>& outListPath ) const
     {
         string relative;
         if ( tryMapToRelative( folder.str(), relative ) == false )
@@ -210,9 +210,9 @@ namespace sw
         url.appendFormat( "%#/list?path=%#", _baseURL.str(), PercentUtil::encode( relative, &PercentUtil::isUnreservedOrSlash ) );
         if ( fetch( url.toString(), body, bMissing ) == false )
             return false;
-        const vector<string_view> names = StringUtil::split( FileServeContentSourceInternal::toText( body ), "\n" );
-        vector<DiskPath>          paths;
-        for ( const string_view name : names )
+        const vector<string_view> listName = StringUtil::split( FileServeContentSourceInternal::toText( body ), "\n" );
+        vector<DiskPath>          listPath;
+        for ( const string_view name : listName )
         {
             if ( name.empty() )
                 continue;
@@ -221,9 +221,9 @@ namespace sw
                 SW_LOG_WARNING_ID( "FileServe.BadListName", "Fileserve listed '%#' under '%#' - the listing is refused", name, folder.str() );
                 return false;
             }
-            paths.push_back( folder.join( name ) );
+            listPath.push_back( folder.join( name ) );
         }
-        outPaths.insert( outPaths.end(), paths.begin(), paths.end() );
+        outListPath.insert( outListPath.end(), listPath.begin(), listPath.end() );
         return true;
     }
 

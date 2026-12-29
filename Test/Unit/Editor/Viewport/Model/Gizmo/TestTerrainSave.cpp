@@ -49,11 +49,11 @@ namespace
         /** @brief 샘플 하나를 @p delta 만큼 올립니다. */
         static bool raiseSample( TerrainComponent& terrain, float32 delta )
         {
-            vector<float32> heights = terrain.getBaseHeights();
-            heights[static_cast<size_t>( 5 ) * kResolution + 7] += delta;
+            vector<float32> listHeight = terrain.getBaseHeights();
+            listHeight[static_cast<size_t>( 5 ) * kResolution + 7] += delta;
             TerrainSampleRect rect{};
             rect.include( 7, 5 );
-            return terrain.writeHeights( heights, rect );
+            return terrain.writeHeights( listHeight, rect );
         }
 
         /** @brief 밖의 도구가 다시 뽑은 높이장 흉내입니다 — 모든 샘플이 @p height 인 파일로 바꾸고 그 바이트를 돌려줍니다. */
@@ -61,7 +61,7 @@ namespace
         {
             HeightfieldAsset asset;
             asset._resolution = kResolution;
-            asset._heights.assign( static_cast<size_t>( kResolution ) * kResolution, height );
+            asset._listHeight.assign( static_cast<size_t>( kResolution ) * kResolution, height );
             vector<uint8> bytes;
             asset.saveToMemory( bytes );
             SW_EXPECT_TRUE( FileUtil::writeFile( path, bytes ).has_value() );

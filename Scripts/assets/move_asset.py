@@ -569,7 +569,7 @@ def rewrite_tracked_files(root: Path, config: FieldConfig, plan: MovePlan, dry_r
             rewritten, edit_count = rewrite_golden_meta_scenario(text, rules)
         elif is_field_file:
             rewritten, edit_count = _rewrite_references(relative_path, text, rules, config)
-            # 설정의 에셋 id glob 패턴 칸(`_configPatterns`)도 옮긴 자리로.
+            # 설정의 에셋 id glob 패턴 칸(`_listConfigPattern`)도 옮긴 자리로.
             rewritten, pattern_count = rewrite_config_patterns(relative_path, rewritten, rules, config)
             edit_count += pattern_count
         elif is_code_file:

@@ -1,9 +1,9 @@
 <AssetMeta _guid="0cc5a9722fee51e01bf5c6ee9be3588c" _source="kaykit_dungeon.png">
-	<_importOverrides>
+	<_listImportOverride>
 		<AssetImportOverride _key="type" _value="&quot;&quot;Color&quot;&quot;" />
 		<AssetImportOverride _key="format" _value="&quot;&quot;BC1&quot;&quot;" />
-	</_importOverrides>
-	<_outputs>
+	</_listImportOverride>
+	<_listOutput>
 		<AssetImportOutput _name=".dds" _guid="f7f65edfd2a660c716dde07d37b5c46b" />
-	</_outputs>
+	</_listOutput>
 </AssetMeta>

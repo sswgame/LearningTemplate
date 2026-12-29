@@ -23,7 +23,7 @@ namespace
      */
     struct FakeGame
     {
-        sw::vector<sw::string>                           _savedStates{};
+        sw::vector<sw::string>                           _listSavedState{};
         sw::string                                       _loadedState{};
         sw::SaveBlockList                                     _saveBlockList{};
         sw::Subscription                                 _brokenRestoreBlock{};
@@ -46,9 +46,9 @@ namespace
             {
                 outPlayTime = _playTime;
                 sw::StringBuilder<sw::constant::buffer::kMax256> stateBuilder;
-                stateBuilder.appendFormat( "state%#", _savedStates.size() );
+                stateBuilder.appendFormat( "state%#", _listSavedState.size() );
                 const sw::string state{ stateBuilder.view() };
-                _savedStates.push_back( state );
+                _listSavedState.push_back( state );
                 outBytes.assign( state.begin(), state.end() );
                 return true;
             } );
@@ -129,7 +129,7 @@ SW_TEST_CASE( AutosaveTest, RestoredProgressForgetsThePreviousRun )
     manager.reachCheckpoint( sw::hashed_string( "Gate" ) );
     SW_REQUIRE_TRUE( manager.restoreLatest() );
     manager.update( sw::GameSeconds{ 60.0f } ); // 되돌리는 중에는 쌓인 요청을 저장하지 않는다(버릴 진행이다)
-    SW_EXPECT_EQUAL( size_t{ 1 }, game._savedStates.size() );
+    SW_EXPECT_EQUAL( size_t{ 1 }, game._listSavedState.size() );
     store->update();
     SW_REQUIRE_FALSE( manager.isRestoring() );
     SW_EXPECT_TRUE( manager.getLastCheckpointID().empty() );
@@ -155,7 +155,7 @@ SW_TEST_CASE( AutosaveTest, SaveCapturedWritesGivenBytesWithoutCapturing )
     SW_EXPECT_FALSE( manager.saveCaptured( sw::AutosaveTrigger::AreaChanged, sw::hashed_string{}, sw::SaveEnvelope{ sw::vector<uint8>( captured.begin(), captured.end() ), 43.0 } ) );
     SW_EXPECT_FALSE( manager.saveNow( sw::AutosaveTrigger::Manual ) );
     store->update();
-    SW_EXPECT_TRUE( game._savedStates.empty() ); // 델리게이트로 다시 찍지 않았다
+    SW_EXPECT_TRUE( game._listSavedState.empty() ); // 델리게이트로 다시 찍지 않았다
     SW_REQUIRE_EQUAL( 1u, manager.getSaveCount() );
     SW_REQUIRE_TRUE( manager.findLatestSlot() != nullptr );
     SW_EXPECT_NEAR( 42.0, manager.findLatestSlot()->_playTime, 1.0e-9 );
@@ -208,7 +208,7 @@ SW_TEST_CASE( AutosaveTest, RotatesSlotsAndContinuesAcrossRuns )
 
     SW_REQUIRE_TRUE( next.restoreLatest() );
     store->update();
-    SW_EXPECT_EQUAL( game._savedStates.back(), game._loadedState ); // 슬롯 바이트가 그대로 돌아온다
+    SW_EXPECT_EQUAL( game._listSavedState.back(), game._loadedState ); // 슬롯 바이트가 그대로 돌아온다
 }
 
 /**
@@ -254,11 +254,11 @@ SW_TEST_CASE( AutosaveTest, MergesWaitsAndBlocks )
     SW_EXPECT_TRUE( manager.findLatestSlot()->_trigger == sw::AutosaveTrigger::BeforeBoss );
 }
 
-/** @brief [AutosaveTest] 정책 데이터의 skippedTriggers 에 적은 까닭만 저장하지 않고, 없는 까닭 이름은 읽기 실패다 */
+/** @brief [AutosaveTest] 정책 데이터의 listSkippedTrigger 에 적은 까닭만 저장하지 않고, 없는 까닭 이름은 읽기 실패다 */
 SW_TEST_CASE( AutosaveTest, SkipsOnlyListedTriggers )
 {
     sw::AutosaveRules settings;
-    SW_REQUIRE_TRUE( settings.loadFromDetachedText( R"(<Autosave interval="0" skippedTriggers="AreaChanged,Quit"/>)", "AutosaveTest" ) );
+    SW_REQUIRE_TRUE( settings.loadFromDetachedText( R"(<Autosave interval="0" listSkippedTrigger="AreaChanged,Quit"/>)", "AutosaveTest" ) );
     sw::MemoryLocalStoreBackend                   database;
     const sw::unique_ptr<sw::LocalStoreSubsystem> store = makeStore( database );
     FakeGame                                      game;
@@ -274,7 +274,7 @@ SW_TEST_CASE( AutosaveTest, SkipsOnlyListedTriggers )
 
     SW_EXPECT_LOG( "XMLFields.ValueUnreadable" );
     SW_EXPECT_LOG( "Serialization.UnknownEnumerator" );
-    SW_EXPECT_FALSE( settings.loadFromDetachedText( R"(<Autosave skippedTriggers="NoSuchTrigger"/>)", "AutosaveTest" ) );
+    SW_EXPECT_FALSE( settings.loadFromDetachedText( R"(<Autosave listSkippedTrigger="NoSuchTrigger"/>)", "AutosaveTest" ) );
 }
 
 /**
@@ -294,7 +294,7 @@ SW_TEST_CASE( AutosaveTest, RestoresTheLatestCheckpoint )
 
     manager.reachCheckpoint( sw::hashed_string( "gate" ) );
     step( manager, *store, 1.0f );
-    const sw::string checkpointState = game._savedStates.back();
+    const sw::string checkpointState = game._listSavedState.back();
     manager.requestSave( sw::AutosaveTrigger::AreaChanged, sw::hashed_string( "cave" ) );
     step( manager, *store, 1.0f );
     SW_REQUIRE_EQUAL( 2u, manager.getSaveCount() );
@@ -308,7 +308,7 @@ SW_TEST_CASE( AutosaveTest, RestoresTheLatestCheckpoint )
 
     SW_REQUIRE_TRUE( manager.restoreLatest() );
     store->update();
-    SW_EXPECT_EQUAL( game._savedStates.back(), game._loadedState );
+    SW_EXPECT_EQUAL( game._listSavedState.back(), game._loadedState );
 }
 
 /**
@@ -375,7 +375,7 @@ SW_TEST_CASE( AutosaveTest, FailedRestoreBlocksSaving )
     SW_EXPECT_FALSE( manager.notifyQuit() );
     store->update();
     SW_EXPECT_EQUAL( 1u, manager.getSaveCount() );
-    SW_EXPECT_EQUAL( 1u, static_cast<uint32>( game._savedStates.size() ) ); // 상태를 찍지도 않았다
+    SW_EXPECT_EQUAL( 1u, static_cast<uint32>( game._listSavedState.size() ) ); // 상태를 찍지도 않았다
 
     game._bBreakRestore = SW_FALSE;
     SW_REQUIRE_TRUE( manager.restoreLatest() );
@@ -404,7 +404,7 @@ SW_TEST_CASE( AutosaveTest, DeferredRestoreMarksCheckpointOnCompletion )
     store->update();
     manager.reachCheckpoint( sw::hashed_string( "gate" ) );
     step( manager, *store, 1.0f );
-    const sw::string checkpointState = game._savedStates.back();
+    const sw::string checkpointState = game._listSavedState.back();
     manager.requestSave( sw::AutosaveTrigger::AreaChanged, sw::hashed_string( "cave" ) );
     step( manager, *store, 1.0f );
     SW_REQUIRE_EQUAL( 2u, manager.getSaveCount() );

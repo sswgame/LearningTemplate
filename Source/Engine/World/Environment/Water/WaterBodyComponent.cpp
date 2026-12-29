@@ -54,8 +54,8 @@ namespace sw
                 hashed_string _deepColor{ "_deepColor" };
                 hashed_string _skyColor{ "_skyColor" };
                 hashed_string _waveParams{ "_waveParams" };
-                hashed_string _shores[WaterBodyComponent::kMaxShoreCircleCount]{ hashed_string( "_shore0" ), hashed_string( "_shore1" ),
-                                                                                 hashed_string( "_shore2" ), hashed_string( "_shore3" ) };
+                hashed_string _arrShore[WaterBodyComponent::kMaxShoreCircleCount]{ hashed_string( "_shore0" ), hashed_string( "_shore1" ),
+                                                                                   hashed_string( "_shore2" ), hashed_string( "_shore3" ) };
             };
 
             static const MaterialNames& getMaterialNames()
@@ -66,9 +66,9 @@ namespace sw
 
             static const hashed_string& getWaveName( uint32 waveIndex )
             {
-                static const hashed_string s_names[WaterWaveMath::kMaxWaveCount] = { hashed_string( "_wave0" ), hashed_string( "_wave1" ), hashed_string( "_wave2" ),
-                                                                                     hashed_string( "_wave3" ) };
-                return s_names[waveIndex];
+                static const hashed_string s_arrName[WaterWaveMath::kMaxWaveCount] = { hashed_string( "_wave0" ), hashed_string( "_wave1" ), hashed_string( "_wave2" ),
+                                                                                       hashed_string( "_wave3" ) };
+                return s_arrName[waveIndex];
             }
 
             /** @brief 폰툰을 적지 않은 강체의 물 저항 계수(N·s/m³, 폰툰 단면적 π r² 에 곱한다). 사과(r 0.15 m)가 0.3 초쯤에 흐름을 따라잡는다. */
@@ -77,15 +77,15 @@ namespace sw
             /** @brief 고정 스텝 하나에서 강체마다 다시 쓰는 목록입니다. */
             struct FloatingScratch
             {
-                vector<PlacedVolumeShape> _dryShapes; ///< 물속을 끈 마스크 볼륨. 스텝에 한 번 모은다
-                vector<BuoyancyPontoon>   _pontoons;
+                vector<PlacedVolumeShape> _listDryShape; ///< 물속을 끈 마스크 볼륨. 스텝에 한 번 모은다
+                vector<BuoyancyPontoon>   _listPontoon;
             };
 
             /** @brief 다 잠겼고 밀어낸 물보다 무거운 바디인지 봅니다. 잠든 이런 바디는 바닥에 앉아 있어 힘이 필요 없다. */
-            static bool isSubmergedAndHeavy( const WaterForceStep& step, const vector<BuoyancyPontoon>& pontoonList )
+            static bool isSubmergedAndHeavy( const WaterForceStep& step, const vector<BuoyancyPontoon>& listPontoon )
             {
                 float32 waterMass = 0.0f;
-                for ( const BuoyancyPontoon& pontoon : pontoonList )
+                for ( const BuoyancyPontoon& pontoon : listPontoon )
                 {
                     const float3 center = step._bodyPosition + float3::transform( pontoon._localPosition, step._bodyRotation );
                     float32      surfaceHeight{ 0.0f };
@@ -118,7 +118,7 @@ namespace sw
                 const bool        bInFluid  = rigid.getPhysicsField()._fluidDensity > 0.0f && rigid.getPhysicsField()._immersion > 0.0f;
                 if ( bOwnFloat || bInFluid )
                     return;
-                for ( const PlacedVolumeShape& dryShape : scratch._dryShapes )
+                for ( const PlacedVolumeShape& dryShape : scratch._listDryShape )
                 {
                     if ( dryShape.contains( bodyPosition ) )
                         return;
@@ -129,28 +129,28 @@ namespace sw
                 if ( PhysicsComponent::readWorldPose( rigid, worldPosition, worldRotation, worldScale ) == false )
                     return;
 
-                vector<BuoyancyPontoon>& pontoonList = scratch._pontoons;
-                pontoonList.clear();
+                vector<BuoyancyPontoon>& listPontoon = scratch._listPontoon;
+                listPontoon.clear();
                 for ( const PhysicsShapeDesc3D& shape : rigid.getShapes() )
                 {
-                    BuoyancyPontoon pontoonArray[PhysicsShapeVolumeSamples::kMaxCount]{};
-                    const uint32    count = BuoyancyPontoon::makeShapePontoons( PhysicsComponent::makeScaledShape( shape, worldScale ), pontoonArray );
-                    pontoonList.insert( pontoonList.end(), pontoonArray, pontoonArray + count );
+                    BuoyancyPontoon arrPontoon[PhysicsShapeVolumeSamples::kMaxCount]{};
+                    const uint32    count = BuoyancyPontoon::makeShapePontoons( PhysicsComponent::makeScaledShape( shape, worldScale ), arrPontoon );
+                    listPontoon.insert( listPontoon.end(), arrPontoon, arrPontoon + count );
                 }
                 WaterForceStep step{ &scene, &manager, body, bodyPosition, bodyRotation };
                 step._fixedDeltaTime = context.getFixedDeltaTime().count();
-                if ( step.initialize( context.getPhysics(), rigid.getGravityFactor(), pontoonList.size() ) == false )
+                if ( step.initialize( context.getPhysics(), rigid.getGravityFactor(), listPontoon.size() ) == false )
                     return;
                 // 충격량은 잠든 바디를 깨운다. 뜨는 바디는 물결을 따라야 하니 깨우고, 가라앉은 바디는 재워 둔다.
-                if ( scene.isBodySleeping( body ) && isSubmergedAndHeavy( step, pontoonList ) )
+                if ( scene.isBodySleeping( body ) && isSubmergedAndHeavy( step, listPontoon ) )
                     return;
                 float32 radiusSquare = 0.0f;
-                for ( const BuoyancyPontoon& pontoon : pontoonList )
+                for ( const BuoyancyPontoon& pontoon : listPontoon )
                 {
                     radiusSquare += pontoon._radius * pontoon._radius;
                 }
-                const float32 linearDrag = kShapeDragPerArea * MathUtil::kPi * radiusSquare / static_cast<float32>( pontoonList.size() );
-                (void)step.applyPontoons( pontoonList.data(), pontoonList.size(), PhysicsMaterialDef::kWaterDensity, linearDrag ); // 잠긴 수는 컴포넌트의 감시 값만 쓴다
+                const float32 linearDrag = kShapeDragPerArea * MathUtil::kPi * radiusSquare / static_cast<float32>( listPontoon.size() );
+                (void)step.applyPontoons( listPontoon.data(), listPontoon.size(), PhysicsMaterialDef::kWaterDensity, linearDrag ); // 잠긴 수는 컴포넌트의 감시 값만 쓴다
             }
 
             static constexpr float32 kPlungeMinDrop    = 0.5f; ///< 발치를 밀어내는 낙수의 최소 높이(m)
@@ -160,18 +160,18 @@ namespace sw
             static constexpr float32 kRoughSpeed       = 2.0f; ///< 가파른 물이 이 속력(m/s)이면 다 거칠다
 
             /** @brief 떨어지는 구간의 발치 가까이면 @p sample 에 누르며 밀어내는 흐름과 거품을 더합니다. */
-            static void addPlunge( const vector<float3>& points, float32 width, float32 localX, float32 localZ, WaterFlowSample& sample )
+            static void addPlunge( const vector<float3>& listPoint, float32 width, float32 localX, float32 localZ, WaterFlowSample& sample )
             {
                 const float2  flow{ sample._velocity._x, sample._velocity._z };
                 const float32 flowLength = flow.getLength();
                 const float2  direction  = flowLength > MathUtil::kEpsilon ? flow * ( 1.0f / flowLength ) : float2{};
-                for ( size_t segment = 0; segment + 1 < points.size(); ++segment )
+                for ( size_t segment = 0; segment + 1 < listPoint.size(); ++segment )
                 {
-                    const float3  delta = points[segment + 1] - points[segment];
+                    const float3  delta = listPoint[segment + 1] - listPoint[segment];
                     const float32 drop  = MathUtil::abs( delta._y );
                     if ( drop <= kPlungeMinDrop || WaterBodyComponent::computeSteepness( delta ) < 1.0f )
                         continue;
-                    const float3  foot     = points[delta._y < 0.0f ? segment + 1 : segment];
+                    const float3  foot     = listPoint[delta._y < 0.0f ? segment + 1 : segment];
                     const float32 distance = float2{ localX - foot._x, localZ - foot._z }.getLength();
                     const bool    bAtFoot  = distance < width && MathUtil::abs( sample._baseHeight - foot._y ) < kPlungeHeightBand;
                     if ( bAtFoot == false )
@@ -184,31 +184,31 @@ namespace sw
             }
 
             /** @brief 강 경로의 @p segment 번 구간의 수평 진행 방향(정규화)입니다. 길이 0 구간은 (0, 0) 입니다. */
-            static float2 computeSegmentDirection( const vector<float3>& points, size_t segment )
+            static float2 computeSegmentDirection( const vector<float3>& listPoint, size_t segment )
             {
-                const float3  delta = points[segment + 1] - points[segment];
+                const float3  delta = listPoint[segment + 1] - listPoint[segment];
                 const float2  axis{ delta._x, delta._z };
                 const float32 length = axis.getLength();
                 return length > MathUtil::kEpsilon ? axis * ( 1.0f / length ) : float2{};
             }
 
             /** @brief @p segment 앞의 길이 있는 구간입니다. 겹친 점이 만든 길이 0 구간은 건너뜁니다. */
-            static optional<size_t> findPreviousSegment( const vector<float3>& points, size_t segment )
+            static optional<size_t> findPreviousSegment( const vector<float3>& listPoint, size_t segment )
             {
                 for ( size_t index = segment; index > 0; --index )
                 {
-                    if ( computeSegmentDirection( points, index - 1 ) != float2{} )
+                    if ( computeSegmentDirection( listPoint, index - 1 ) != float2{} )
                         return index - 1;
                 }
                 return {};
             }
 
             /** @brief @p segment 뒤의 길이 있는 구간입니다. */
-            static optional<size_t> findNextSegment( const vector<float3>& points, size_t segment )
+            static optional<size_t> findNextSegment( const vector<float3>& listPoint, size_t segment )
             {
-                for ( size_t index = segment + 1; index + 1 < points.size(); ++index )
+                for ( size_t index = segment + 1; index + 1 < listPoint.size(); ++index )
                 {
-                    if ( computeSegmentDirection( points, index ) != float2{} )
+                    if ( computeSegmentDirection( listPoint, index ) != float2{} )
                         return index;
                 }
                 return {};
@@ -239,7 +239,7 @@ namespace sw
         , _waveAmplitudeScale{ 1.0f }
         , _boundsWaveScale{ 1.0f }
         , _surfaceBoundsRadius{ 0.0f }
-        , _shoreCircles{}
+        , _arrShoreCircle{}
         , _spatialEntry{}
         , _bOriginDirty{ false }
         , _bBuiltOnTerrain{ SW_FALSE }
@@ -293,7 +293,7 @@ namespace sw
             break;
         }
         WaterBodyComponentInternal::FloatingScratch scratch;
-        MaskVolumeComponent::collectPlacedShapes( *pManager, MaskChannel::Underwater, scratch._dryShapes );
+        MaskVolumeComponent::collectPlacedShapes( *pManager, MaskChannel::Underwater, scratch._listDryShape );
         for ( const RigidBodyComponent* pRigid : pManager->getComponentRegistry().getAll<RigidBodyComponent>() )
         {
             if ( pRigid != nullptr && context.getClockGroup().contains( pRigid->getOwner().getTimeClock() ) )
@@ -356,8 +356,8 @@ namespace sw
         _drawCenter += delta;
         for ( uint32 index = 0; index < _shoreCircleCount; ++index )
         {
-            _shoreCircles[index]._x += delta._x;
-            _shoreCircles[index]._y += delta._z; // y 칸이 월드 z 다
+            _arrShoreCircle[index]._x += delta._x;
+            _arrShoreCircle[index]._y += delta._z; // y 칸이 월드 z 다
         }
         if ( _shoreCircleCount > 0 )
             writeMaterialValues();
@@ -414,30 +414,30 @@ namespace sw
         writeMaterialValues(); // 틱이 멈춘 동안(일시 정지 · 에디터)에도 화면이 질의(부력)와 같은 흐름을 그린다
     }
 
-    void WaterBodyComponent::setShoreCircle( const vector<float4>& circles )
+    void WaterBodyComponent::setShoreCircle( const vector<float4>& listCircle )
     {
-        if ( circles.size() > kMaxShoreCircleCount )
+        if ( listCircle.size() > kMaxShoreCircleCount )
         {
             SW_LOG_ERROR_ID( "Water.ShoreCircleLimit", "'%#' 는 물가 원을 %# 개까지 그립니다(%# 개를 받음)", getOwnerName().c_str(), kMaxShoreCircleCount,
-                             static_cast<uint32>( circles.size() ) );
+                             static_cast<uint32>( listCircle.size() ) );
         }
-        _shoreCircleCount = static_cast<uint32>( MathUtil::min( circles.size(), static_cast<size_t>( kMaxShoreCircleCount ) ) );
+        _shoreCircleCount = static_cast<uint32>( MathUtil::min( listCircle.size(), static_cast<size_t>( kMaxShoreCircleCount ) ) );
         for ( uint32 index = 0; index < kMaxShoreCircleCount; ++index )
         {
-            _shoreCircles[index] = index < _shoreCircleCount ? circles[index] : float4{};
+            _arrShoreCircle[index] = index < _shoreCircleCount ? listCircle[index] : float4{};
         }
         writeMaterialValues();
     }
 
-    void WaterBodyComponent::setRiverPath( const vector<float3>& points, float32 width )
+    void WaterBodyComponent::setRiverPath( const vector<float3>& listPoint, float32 width )
     {
-        _riverPoints = points;
-        _riverWidth  = width;
+        _listRiverPoint = listPoint;
+        _riverWidth     = width;
     }
 
-    void WaterBodyComponent::setRiverPathFromSource( const vector<float3>& localPoints )
+    void WaterBodyComponent::setRiverPathFromSource( const vector<float3>& listLocalPoint )
     {
-        _riverPoints      = localPoints;
+        _listRiverPoint   = listLocalPoint;
         _bRiverPathDriven = true;
         // 수면 다시 만들기는 배치를 레지스트리에서 빼고 넣는 구조 변경이다 — 틱 중이면 틱 뒤로 미룬다(onTick 의 원점 갱신과 같은 길).
         const GameObjectManager* pManager = findManager();
@@ -454,12 +454,12 @@ namespace sw
         _bRiverPathDriven = false;
     }
 
-    void WaterBodyComponent::getWaveVectors( float4 ( &outWaves )[WaterWaveMath::kMaxWaveCount] ) const
+    void WaterBodyComponent::getWaveVectors( float4 ( &outArrWave )[WaterWaveMath::kMaxWaveCount] ) const
     {
         for ( uint32 waveIndex = 0; waveIndex < WaterWaveMath::kMaxWaveCount; ++waveIndex )
         {
-            outWaves[waveIndex] = waveIndex < _waves.size() ? _waves[waveIndex].toVector() : float4{ 0.0f, 1.0f, 0.0f, 0.0f };
-            outWaves[waveIndex]._z *= _waveAmplitudeScale; // 진폭 칸 — 화면과 질의가 같은 배율을 본다
+            outArrWave[waveIndex] = waveIndex < _listWave.size() ? _listWave[waveIndex].toVector() : float4{ 0.0f, 1.0f, 0.0f, 0.0f };
+            outArrWave[waveIndex]._z *= _waveAmplitudeScale; // 진폭 칸 — 화면과 질의가 같은 배율을 본다
         }
     }
 
@@ -473,11 +473,11 @@ namespace sw
             outBox = AABB::fromCenterHalfSize( origin, float3::fromHorizontal( _size * 0.5f ) );
             return true;
         }
-        if ( _riverPoints.empty() )
+        if ( _listRiverPoint.empty() )
             return false;
         const float3 half{ 0.5f * _riverWidth, 0.0f, 0.5f * _riverWidth };
         outBox = AABB::empty();
-        for ( const float3& point : _riverPoints )
+        for ( const float3& point : _listRiverPoint )
         {
             outBox = outBox.unionWith( AABB::fromCenterHalfSize( origin + point, half ) );
         }
@@ -487,7 +487,7 @@ namespace sw
     float32 WaterBodyComponent::computeBoundsRadius() const
     {
         float32 boundsRadius = _surfaceBoundsRadius;
-        for ( const GerstnerWave& wave : _waves )
+        for ( const GerstnerWave& wave : _listWave )
         {
             boundsRadius += wave._amplitude * _waveAmplitudeScale * 2.0f;
         }
@@ -499,11 +499,11 @@ namespace sw
         using Internal = WaterBodyComponentInternal;
         if ( _material.getInstance() == nullptr )
             return;
-        float4 waves[WaterWaveMath::kMaxWaveCount];
-        getWaveVectors( waves );
+        float4 arrWave[WaterWaveMath::kMaxWaveCount];
+        getWaveVectors( arrWave );
         for ( uint32 waveIndex = 0; waveIndex < WaterWaveMath::kMaxWaveCount; ++waveIndex )
         {
-            _material.setVector( Internal::getWaveName( waveIndex ), waves[waveIndex] );
+            _material.setVector( Internal::getWaveName( waveIndex ), arrWave[waveIndex] );
         }
         // x = 파도 시간, y = 깊은 물 깊이, z = 거품 폭, w = 잔물결 세기
         const Internal::MaterialNames& names = Internal::getMaterialNames();
@@ -520,7 +520,7 @@ namespace sw
         _material.setVector( names._waveParams, float4{ PhysicsSubsystem::getConfiguredGravityMagnitude(), riverSpeed, lakeVelocity._x, lakeVelocity._z } );
         for ( uint32 index = 0; index < kMaxShoreCircleCount; ++index )
         {
-            _material.setVector( names._shores[index], _shoreCircles[index] );
+            _material.setVector( names._arrShore[index], _arrShoreCircle[index] );
         }
     }
 
@@ -593,7 +593,7 @@ namespace sw
         if ( pPreview->buildSurface( *this, _surfaceOrigin, pField, data ) == false )
             return nullptr;
         shared_ptr<Mesh> mesh = Mesh::create( MeshCPUAccess::Keep );
-        if ( mesh->setGeometryWithTangents( std::move( data._vertices ), std::move( data._indices ) ) == false )
+        if ( mesh->setGeometryWithTangents( std::move( data._listVertex ), std::move( data._listIndex ) ) == false )
             return nullptr; // 까닭은 메시가 남겼다
         return mesh;
     }
@@ -604,7 +604,7 @@ namespace sw
             return 0.5f * MathUtil::sqrt( _size._x * _size._x + _size._y * _size._y );
         // 띠의 중심은 점 사이 선분 위라 원점에서 가장 먼 중심은 점 하나다.
         float32 radius{ 0.0f };
-        for ( const float3& point : _riverPoints )
+        for ( const float3& point : _listRiverPoint )
         {
             radius = MathUtil::max( radius, point.getLength() + 0.5f * _riverWidth );
         }
@@ -619,10 +619,10 @@ namespace sw
         float32       bestDistance = MathUtil::kMaxFloat;
         float32       bestRatio    = 0.0f;
         size_t        bestSegment  = 0;
-        for ( size_t segment = 0; segment + 1 < _riverPoints.size(); ++segment )
+        for ( size_t segment = 0; segment + 1 < _listRiverPoint.size(); ++segment )
         {
-            const float3  start = _riverPoints[segment];
-            const float3  end   = _riverPoints[segment + 1];
+            const float3  start = _listRiverPoint[segment];
+            const float3  end   = _listRiverPoint[segment + 1];
             const float2  axis{ end._x - start._x, end._z - start._z };
             const float32 lengthSquare = axis.getLengthSquared();
             if ( axis.getLength() <= MathUtil::kEpsilon )
@@ -643,34 +643,34 @@ namespace sw
         if ( bestDistance > halfWidth )
             return false;
         // 띠는 양 끝에서 평평하게 끝난다(그리는 수면과 같다). 끝 너머까지 물이면 폭포 위 강이 아래 웅덩이를 덮어, 웅덩이의 물체가 위 수면으로 솟고 떨어질 물체는 허공에 뜬다.
-        const optional<size_t> previous     = WaterBodyComponentInternal::findPreviousSegment( _riverPoints, bestSegment );
-        const optional<size_t> next         = WaterBodyComponentInternal::findNextSegment( _riverPoints, bestSegment );
+        const optional<size_t> previous     = WaterBodyComponentInternal::findPreviousSegment( _listRiverPoint, bestSegment );
+        const optional<size_t> next         = WaterBodyComponentInternal::findNextSegment( _listRiverPoint, bestSegment );
         const bool             bBeforeStart = previous.has_value() == false && bestRatio < 0.0f;
         const bool             bPastEnd     = next.has_value() == false && bestRatio > 1.0f;
         if ( bBeforeStart || bPastEnd )
             return false;
 
-        float2 direction = WaterBodyComponentInternal::computeSegmentDirection( _riverPoints, bestSegment );
+        float2 direction = WaterBodyComponentInternal::computeSegmentDirection( _listRiverPoint, bestSegment );
         // 최근접점이 꺾인 점이면 두 구간의 평균 방향이다. 굽이 바깥쪽은 두 구간의 거리가 같아, 앞 구간만 쓰면 상류 방향이 남아 뜬 물체가 강 밖으로 밀려난다.
         const bool bAtEndJoint   = bestRatio >= 1.0f && next.has_value();
         const bool bAtStartJoint = bestRatio <= 0.0f && previous.has_value();
         if ( bAtEndJoint || bAtStartJoint )
         {
             const size_t  other  = bAtEndJoint ? *next : *previous;
-            const float2  sum    = direction + WaterBodyComponentInternal::computeSegmentDirection( _riverPoints, other );
+            const float2  sum    = direction + WaterBodyComponentInternal::computeSegmentDirection( _listRiverPoint, other );
             const float32 length = sum.getLength();
             if ( length > MathUtil::kEpsilon ) // 되꺾이는 경로는 평균이 없어 한쪽 방향을 둔다
                 direction = sum * ( 1.0f / length );
         }
         // 비탈은 수평 성분을 줄이고 그만큼 아래로 흐른다(속력은 비탈 방향).
-        const float3  delta     = _riverPoints[bestSegment + 1] - _riverPoints[bestSegment];
+        const float3  delta     = _listRiverPoint[bestSegment + 1] - _listRiverPoint[bestSegment];
         const float32 steepness = computeSteepness( delta );
         const float32 speed     = computeRapidSpeed( steepness );
         const float32 slope     = delta._y / float2{ delta._x, delta._z }.getLength();
         const float32 level     = speed / MathUtil::sqrt( 1.0f + slope * slope );
         outSample._velocity     = float3{ direction._x * level, slope * level, direction._y * level };
         outSample._turbulence   = computeRapidTurbulence( steepness, speed );
-        WaterBodyComponentInternal::addPlunge( _riverPoints, _riverWidth, localX, localZ, outSample );
+        WaterBodyComponentInternal::addPlunge( _listRiverPoint, _riverWidth, localX, localZ, outSample );
         return true;
     }
 
@@ -716,9 +716,9 @@ namespace sw
 
     float32 WaterBodyComponent::computeWaveHeight( float32 worldX, float32 worldZ, float32 time ) const
     {
-        float4 waves[WaterWaveMath::kMaxWaveCount];
-        getWaveVectors( waves );
-        return WaterWaveMath::computeSurfaceHeight( float2{ worldX, worldZ }, time < 0.0f ? _waveTime : time, PhysicsSubsystem::getConfiguredGravityMagnitude(), waves );
+        float4 arrWave[WaterWaveMath::kMaxWaveCount];
+        getWaveVectors( arrWave );
+        return WaterWaveMath::computeSurfaceHeight( float2{ worldX, worldZ }, time < 0.0f ? _waveTime : time, PhysicsSubsystem::getConfiguredGravityMagnitude(), arrWave );
     }
 
     optional<float3> WaterBodyComponent::computeSurfaceNormal( float32 worldX, float32 worldZ, float32 time ) const
@@ -726,13 +726,13 @@ namespace sw
         float32 baseHeight{ 0.0f };
         if ( tryGetBaseHeight( worldX, worldZ, baseHeight ) == false )
             return nullopt;
-        float4 waves[WaterWaveMath::kMaxWaveCount];
-        getWaveVectors( waves );
+        float4 arrWave[WaterWaveMath::kMaxWaveCount];
+        getWaveVectors( arrWave );
         const float32 waveTime = time < 0.0f ? _waveTime : time;
         float2        origin{};
         const float32 gravity = PhysicsSubsystem::getConfiguredGravityMagnitude();
-        (void)WaterWaveMath::computeSurfaceHeight( float2{ worldX, worldZ }, waveTime, gravity, waves, 4u, &origin );
-        return WaterWaveMath::computeNormal( origin, waveTime, gravity, waves );
+        (void)WaterWaveMath::computeSurfaceHeight( float2{ worldX, worldZ }, waveTime, gravity, arrWave, 4u, &origin );
+        return WaterWaveMath::computeNormal( origin, waveTime, gravity, arrWave );
     }
 
     bool WaterBodyComponent::tryComputeFlowVelocity( float32 worldX, float32 worldZ, float3& outVelocity ) const

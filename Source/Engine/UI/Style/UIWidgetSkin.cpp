@@ -101,16 +101,16 @@ namespace sw
                 void applyRules( Slot& inoutSlot, UIStyleState states ) const
                 {
                     const hashed_string typeName( inoutSlot._pTypeName );
-                    for ( const UIStyleRule& rule : _sheet._rules )
+                    for ( const UIStyleRule& rule : _sheet._listRule )
                     {
-                        if ( rule._selector._parts.size() != 1 )
+                        if ( rule._selector._listPart.size() != 1 )
                             continue;
-                        const UIStyleSelectorPart& part        = rule._selector._parts[0];
-                        const bool                 bPart       = inoutSlot._pPart == nullptr ? part._classes.empty() : part._classes.size() == 1 && part._classes[0] == hashed_string( inoutSlot._pPart );
+                        const UIStyleSelectorPart& part        = rule._selector._listPart[0];
+                        const bool                 bPart       = inoutSlot._pPart == nullptr ? part._listClass.empty() : part._listClass.size() == 1 && part._listClass[0] == hashed_string( inoutSlot._pPart );
                         const bool                 bSameTarget = part._typeName == typeName && part._name.empty() && bPart;
                         if ( bSameTarget == false || part._stateMask != states )
                             continue;
-                        for ( const UIStyleAssignment& assignment : rule._assignments )
+                        for ( const UIStyleAssignment& assignment : rule._listAssignment )
                         {
                             UIStyleSheetAsset::applyAssignment( assignment, inoutSlot._value );
                             inoutSlot._setMask |= UIStyleFieldTable::makeBit( assignment._field );
@@ -270,8 +270,8 @@ namespace sw
 
     span<const utf8* const> UIWidgetSkinSubsystem::getSubsystemDependencies() const
     {
-        static constexpr const utf8* kDependencies[] = { AssetManager::kSubsystemName, EngineDefaultAssetsSubsystem::kSubsystemName };
-        return kDependencies;
+        static constexpr const utf8* kArrDependency[] = { AssetManager::kSubsystemName, EngineDefaultAssetsSubsystem::kSubsystemName };
+        return kArrDependency;
     }
 
     const UIWidgetSkin& UIWidgetSkinSubsystem::loadSkin()

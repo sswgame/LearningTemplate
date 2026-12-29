@@ -1,9 +1,9 @@
 <AssetMeta _guid="402fe9442c0b9aa4d6a6aca339a04b5a" _source="bow.glb">
-	<_outputs>
+	<_listOutput>
 		<AssetImportOutput _name=".mesh" _guid="3c24e2f6ce9838fbe20d7d168845e45a" />
 		<AssetImportOutput _name="/animation/bow_idle.animclip" _guid="a5fbe8dd27ececfe6be3ae6617f4fffc" />
 		<AssetImportOutput _name="/animation/bow_shoot_bow.animclip" _guid="90727fa41f7b24b832e9ddcdb05ea389" />
 		<AssetImportOutput _name="/bow.animset.xml" _guid="fa0311628483579e2bef4594f26749cf" />
 		<AssetImportOutput _name="/rigs/bow.skeleton.xml" _guid="fca30cf4114de0c2d1501df3ea6e88b1" />
-	</_outputs>
+	</_listOutput>
 </AssetMeta>

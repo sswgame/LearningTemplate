@@ -114,12 +114,12 @@ namespace sw
         /** @brief 그릴 파이프라인을 고르는 입력입니다(게임 스레드가 변수 · 설정에서 뜬다). */
         struct Choice
         {
-            string_view                       _commandLinePath{};  ///< `-gv_renderPipeline` — 이 파일 그대로 그린다(요구 기능을 보지 않는 측정 · 검증 스위치)
-            string_view                       _deferredPath{};     ///< 엔진 기본 디퍼드 — `_bDeferred` 면 계열이 이 파일 하나다
-            vector<string_view>               _familyPaths{};      ///< 엔진 렌더 설정의 계열(`RenderSettings::_renderPipelines`, 플랫폼 · 품질 단계)
-            string_view                       _defaultPath{};      ///< 계열의 기본 파일(`RenderSettings::_defaultRenderPipeline`)이고 계열에서 먼저 본다
-            span<const RenderPipelineFeature> _requiredFeatures{}; ///< 팩이 요구한 기능(`PackEngineSettings::_requiredRenderFeatures`)
-            bool                              _bDeferred{ false }; ///< `-gv_deferredShading`
+            string_view                       _commandLinePath{};     ///< `-gv_renderPipeline` — 이 파일 그대로 그린다(요구 기능을 보지 않는 측정 · 검증 스위치)
+            string_view                       _deferredPath{};        ///< 엔진 기본 디퍼드 — `_bDeferred` 면 계열이 이 파일 하나다
+            vector<string_view>               _listFamilyPath{};      ///< 엔진 렌더 설정의 계열(`RenderSettings::_listRenderPipeline`, 플랫폼 · 품질 단계)
+            string_view                       _defaultPath{};         ///< 계열의 기본 파일(`RenderSettings::_defaultRenderPipeline`)이고 계열에서 먼저 본다
+            span<const RenderPipelineFeature> _listRequiredFeature{}; ///< 팩이 요구한 기능(`PackEngineSettings::_listRequiredRenderFeature`)
+            bool                              _bDeferred{ false };    ///< `-gv_deferredShading`
         };
         /**
          * @brief 계열에서 요구 기능을 모두 받는 파일을 기본 파일, 그다음 목록 차례로 찾아 읽습니다(파일을 연다 — 렌더 스레드에서 부르지 않는다). 명령줄 파일이 있으면 그것을 그대로 읽습니다.
@@ -273,7 +273,7 @@ namespace sw
         const GPUScene& getGPUScene() const { return _state._gpuScene; }
         GPUScene&       getGPUScene() { return _state._gpuScene; }
         /** @brief 셰이더 핫 리로드를 알립니다(렌더 스레드, 프레임 기록 전 — `ShaderHotReloadSubsystem::onShaderRecompiled`). 그 셰이더를 쓰는 PSO 만 빼고 빠진 패스 PSO 를 한 번 다시 만듭니다(패스 자원은 그대로). 다시 만들지 못한 칸은 리로드 앞의 PSO 로 계속 그립니다. */
-        void onShaderRecompiled( const vector<string>& shaderPaths );
+        void onShaderRecompiled( const vector<string>& listShaderPath );
         /**
          * @brief 셰이더 리로드 뒤 다시 만들지 못한 PSO 를 앞의 것으로 되돌렸다는 알림을 겁니다(`RenderPSOCache::subscribeKeptPrevious` — 어느 스레드에서나 걸고, 알림은 렌더 스레드에서 온다).
          * @details 미리보기 씬 렌더러도 이 저장소를 빌려 써 함께 알린다. 개발 도구의 셰이더 리로드 알림(`ShaderHotReloadSubsystem`)이 건다.
@@ -402,7 +402,7 @@ namespace sw
         /** @brief 주 시점 GPU 컬링 통계(그린 · 후보 인스턴스 수, 몇 프레임 늦게 되읽은 값)입니다. 어느 스레드에서 불러도 됩니다(렌더 디버거). */
         RenderCullStats getCullStats() const { return _state._passVisibility.getCullStats(); }
         /** @brief 시점(주 시점 · 추가 뷰 · 그림자 · 비 가림)마다의 컬링 수를 복사합니다. `requestCullReasons` 를 부르는 동안만 채워진다. 어느 스레드에서 불러도 됩니다. */
-        void copyViewCullStats( vector<RenderViewCullStats>& outViews ) const { _state._passVisibility.copyViewCullStats( outViews ); }
+        void copyViewCullStats( vector<RenderViewCullStats>& outListView ) const { _state._passVisibility.copyViewCullStats( outListView ); }
         /** @brief 컬링 통계의 빠진 수를 절두체 밖 · 가림으로 나눠 세 달라고 합니다(렌더 디버거 · 감시 값). 어느 스레드에서 불러도 됩니다. */
         void requestCullReasons() { _state._passVisibility.requestCullReasons(); }
         /** @brief 패스 빼기 판정의 누적 수를 읽는 자리입니다(감시 값 `Render.VisibilityFrustumOverrides` · `Render.VisibilityHiddenDrawnFrames`). 누적 칸은 원자라 어느 스레드에서 읽어도 됩니다. */
@@ -477,7 +477,7 @@ namespace sw
          * @brief 이번 프레임의 추가 뷰 요청을 뷰 상태에 반영합니다. 새 뷰를 만들고, 사라진 뷰를 해제하고, 출력 텍스처, 풀 크기, 컬링 입력을 맞추고,
          *        GPUScene 의 컬링 슬롯 수를 정합니다. 업로드 전에(셋업 단계) 불러야 합니다. 버퍼와 텍스처 생성은 기록 중에 할 수 없습니다.
          */
-        void prepareExtraViews( const RHIUploadPhase& phase, const vector<RenderViewRequest>& requests, const FrameViewResources::ViewPassSceneState& sceneState );
+        void prepareExtraViews( const RHIUploadPhase& phase, const vector<RenderViewRequest>& listRequest, const FrameViewResources::ViewPassSceneState& sceneState );
         /**
          * @brief 주 시점의 캐스케이드별 컬링 슬롯 수를 정하고 상수 버퍼를 맞춥니다(캐스케이드가 둘 이상이고, `RenderFrameSettings::_bShadowCascadeCulling` 이거나 점광 · 스폿 타일이 슬롯 상한을 넘을 때 켭니다).
          * @return 슬롯 수(0 이면 쓰지 않음)
@@ -534,7 +534,7 @@ namespace sw
         /** @brief 이번 프레임의 하늘(`_state._frameSky` · `_state._bHasFrameSky`)을 정합니다. 씬 직접 경로와 패킷 경로가 같은 규칙으로 부릅니다. */
         void applyFrameSky( bool bHasSky, const SkyGradient& sky, const SkyLightConstants& skyLight );
         /**
-         * @brief 실시간 라이트 프로브 갱신의 버퍼와 입력을 갖춥니다(`_state._frameRealtimeProbes`). 기록 전에 부릅니다 - 라이트 버퍼가 올라간 뒤(프로브 버퍼의 UAV가 정해진 뒤)다.
+         * @brief 실시간 라이트 프로브 갱신의 버퍼와 입력을 갖춥니다(`_state._listFrameRealtimeProbe`). 기록 전에 부릅니다 - 라이트 버퍼가 올라간 뒤(프로브 버퍼의 UAV가 정해진 뒤)다.
          * @details 못 켜는 이유(컴퓨트 PSO · 프로브 버퍼 UAV · 버퍼 할당)는 갱신기가 한 번만 오류로 남기고, 실시간 볼륨은 검게 남는다(베이크로 대신하지 않는다).
          */
         void prepareRealtimeProbes( const RHIUploadPhase& phase );
@@ -566,7 +566,7 @@ namespace sw
          */
         void updateLightBuffer( const RHIUploadPhase& phase );
         /**
-         * @brief (셋업) 이번 프레임 데칼의 텍스처를 풀어(`_pathTextures` — 읽는 중이면 그 데칼은 빠진다) 그리기 목록(`_frameDecalDraws`)을 만들고, 원소를 데칼 구조 버퍼(`FrameRenderState::_decalBuffer`)에 한 번 올립니다.
+         * @brief (셋업) 이번 프레임 데칼의 텍스처를 풀어(`_pathTextures` — 읽는 중이면 그 데칼은 빠진다) 그리기 목록(`_listFrameDecalDraw`)을 만들고, 원소를 데칼 구조 버퍼(`FrameRenderState::_decalBuffer`)에 한 번 올립니다.
          * @details 데칼이 있는데 파이프라인에 Decal 패스가 없으면(포워드) 한 번 경고한다 — 덮을 G버퍼가 없다. 버퍼를 못 만들거나 못 올리면 그리기 목록을 비운다.
          *          @p packet 의 주 시점과 그리는 추가 뷰 어디에도 닿지 않는 데칼(`GPUDecal::overlapsAny`)은 목록에 넣지 않는다 — 올리는 바이트와 그리는 인스턴스가 씬의 데칼 수가 아니라
          *          보이는 수를 따른다(언리얼이 뷰마다 보이는 데칼 목록을 만드는 자리). 텍스처는 거르기 전에 청해, 카메라가 돌 때 다시 읽느라 데칼이 늦게 뜨지 않는다.
@@ -628,11 +628,11 @@ namespace sw
         uint32           _lastBuildingPSOBatchCount; ///< 마지막 프레임의 값입니다(getLastBuildingPSOBatchCount).
         uint32           _lastFailedBatchCount;      ///< 마지막 프레임의 값입니다(getLastFailedBatchCount).
         uint8            _bOffscreenRenderer;        ///< 화면이 없는 미리보기 렌더러다(`initializeOffscreen`) — 화면 출력(HDR 의 두 RT)을 짓지 않는다
-        vector<float4x4> _scratchGridViewProjs;      ///< 라이트 그리드를 만들 뷰의 뷰-투영(프레임마다 다시 쓴다)
+        vector<float4x4> _listScratchGridViewProj;   ///< 라이트 그리드를 만들 뷰의 뷰-투영(프레임마다 다시 쓴다)
         /// @brief GPU 방출기의 파티클 라이트 슬롯 범위입니다. 라이트 버퍼의 GPU 구간 크기를 정하는 데만 쓴다(범위는 시뮬레이션이 같은 함수로 다시 얻는다).
-        vector<VFXGPULightRange> _scratchGPULightRanges;
+        vector<VFXGPULightRange> _listScratchGPULightRange;
         /// @brief 컬링이 없는 백엔드에서 추가 뷰의 꼬리 슬롯을 만드는 임시 배열입니다(`applyViewTransparentOrder`, 뷰마다 다시 쓴다).
-        vector<uint32> _scratchTailSlots;
+        vector<uint32> _listScratchTailSlot;
 
         /// @brief 캡처 · 되읽기입니다(개발 도구가 없는 구성은 nullptr). `_pDevice` · 주 시점 풀 · 파이프라인을 빌려 쓰므로 그 셋보다 뒤에 선언한다.
         unique_ptr<IFrameCapture> _pCapture;

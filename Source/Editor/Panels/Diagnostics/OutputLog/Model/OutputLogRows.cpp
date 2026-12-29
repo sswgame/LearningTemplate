@@ -24,25 +24,25 @@ namespace sw::editor
         return full;
     }
 
-    void OutputLogRows::populate( const vector<const OutputLogEntry*>& visibleList, bool bCollapse, vector<OutputLogRow>& outRows )
+    void OutputLogRows::populate( const vector<const OutputLogEntry*>& listVisible, bool bCollapse, vector<OutputLogRow>& outListRow )
     {
-        outRows.clear();
-        outRows.reserve( visibleList.size() );
+        outListRow.clear();
+        outListRow.reserve( listVisible.size() );
         if ( bCollapse == false )
         {
-            for ( const OutputLogEntry* pEntry : visibleList )
+            for ( const OutputLogEntry* pEntry : listVisible )
             {
                 if ( pEntry != nullptr )
-                    outRows.push_back( OutputLogRow{ pEntry, 1 } );
+                    outListRow.push_back( OutputLogRow{ pEntry, 1 } );
             }
             return;
         }
 
         // 수준 · 태그 · 카테고리 · 메시지를 이은 글이 키다. 글 사이에 넣는 0 바이트는 메시지에 나오지 않는다.
-        unordered_map<string, uint32> rowByKey;
-        rowByKey.reserve( visibleList.size() );
+        unordered_map<string, uint32> mapRowByKey;
+        mapRowByKey.reserve( listVisible.size() );
         string key;
-        for ( const OutputLogEntry* pEntry : visibleList )
+        for ( const OutputLogEntry* pEntry : listVisible )
         {
             if ( pEntry == nullptr )
                 continue;
@@ -55,14 +55,14 @@ namespace sw::editor
             key += pEntry->getCategory();
             key += '\0';
             key += pEntry->_message;
-            const auto found = rowByKey.find( key );
-            if ( found != rowByKey.end() )
+            const auto found = mapRowByKey.find( key );
+            if ( found != mapRowByKey.end() )
             {
-                ++outRows[found->second]._repeatCount;
+                ++outListRow[found->second]._repeatCount;
                 continue;
             }
-            rowByKey.emplace( key, static_cast<uint32>( outRows.size() ) );
-            outRows.push_back( OutputLogRow{ pEntry, 1 } );
+            mapRowByKey.emplace( key, static_cast<uint32>( outListRow.size() ) );
+            outListRow.push_back( OutputLogRow{ pEntry, 1 } );
         }
     }
 

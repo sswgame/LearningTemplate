@@ -35,7 +35,7 @@ namespace sw
     /** @brief 한 몸으로 움직이는 활성 노드들입니다. */
     struct DestructionGroup
     {
-        vector<uint32> _nodes;                 ///< 활성 노드다(오름차순).
+        vector<uint32> _listNode;              ///< 활성 노드다(오름차순).
         uint32         _id{ 0 };               ///< 늘기만 하는 번호다.
         uint32         _parentID{ 0 };         ///< 갈라져 나온 그룹이다(처음 그룹은 0).
         uint32         _leafCount{ 0 };        ///< 포함한 잎 수다.
@@ -45,18 +45,18 @@ namespace sw
     /** @brief 한 번의 변경(파괴, 끊김, 피해)이 낸 결과입니다. 런타임은 이 결과로 바디와 렌더링을 고칩니다. */
     struct DestructionChange
     {
-        vector<uint32> _removedGroups; ///< 사라진 그룹 번호다(갈라졌다).
-        vector<uint32> _createdGroups; ///< 새 그룹 번호다(만든 순서).
+        vector<uint32> _listRemovedGroup; ///< 사라진 그룹 번호다(갈라졌다).
+        vector<uint32> _listCreatedGroup; ///< 새 그룹 번호다(만든 순서).
         uint32         _brokenNodeCount{ 0 };
         uint32         _brokenLinkCount{ 0 };
         uint32         _overloadedLinkCount{ 0 }; ///< 무게로 끊긴 연결 수(`_brokenLinkCount` 에 포함)
 
         /** @brief 그룹이 바뀌었으면(떨어진 것이 있다) true 입니다. */
-        bool hasGroupChange() const { return _removedGroups.empty() == false || _createdGroups.empty() == false; }
+        bool hasGroupChange() const { return _listRemovedGroup.empty() == false || _listCreatedGroup.empty() == false; }
         void clear()
         {
-            _removedGroups.clear();
-            _createdGroups.clear();
+            _listRemovedGroup.clear();
+            _listCreatedGroup.clear();
             _brokenNodeCount     = 0;
             _brokenLinkCount     = 0;
             _overloadedLinkCount = 0;
@@ -78,9 +78,9 @@ namespace sw
         /**
          * @brief 그래프, 테이블, 중력, 앵커로 시작합니다(루트 하나가 활성이고 그룹은 하나). 그래프는 참조만 하므로 이 상태보다 오래 살아야 합니다.
          * @param gravity 무너짐 하중에 쓰는 중력 크기(m/s²)입니다. 프로필처럼 시작할 때 얼려 해시 · 스냅숏에 싣는다. 실행 중 물리 설정이 바뀌거나 서버와 클라이언트 설정이 달라도 판정이 갈리지 않는다.
-         * @param anchoredLeaves 잎마다 0 이 아니면 앵커입니다. 비어 있으면 앵커가 없고 통째로 동적입니다.
+         * @param listAnchoredLeaf 잎마다 0 이 아니면 앵커입니다. 비어 있으면 앵커가 없고 통째로 동적입니다.
          */
-        void initialize( const FractureGraph& graph, const DestructionProfile& profile, float32 gravity, vector_reference<const uint8> anchoredLeaves );
+        void initialize( const FractureGraph& graph, const DestructionProfile& profile, float32 gravity, vector_reference<const uint8> listAnchoredLeaf );
         /** @brief 처음 상태로 되돌립니다(같은 그래프, 테이블, 앵커). */
         void reset();
         /** @brief 시작했으면 true 입니다. */
@@ -103,18 +103,18 @@ namespace sw
          */
         [[nodiscard]] bool applyDamage( const DestructionDamageEvent& event, DestructionChange& outChange );
 
-        const vector<DestructionGroup>& getGroups() const { return _groups; }
+        const vector<DestructionGroup>& getGroups() const { return _listGroup; }
         /** @brief 번호에 해당하는 그룹을 반환합니다. 없으면 nullptr 입니다. */
         const DestructionGroup* findGroup( uint32 groupID ) const;
         /** @brief 잎이 속한 그룹 번호입니다. */
-        uint32 getGroupOfLeaf( uint32 leaf ) const { return _leafGroups[leaf]; }
+        uint32 getGroupOfLeaf( uint32 leaf ) const { return _listLeafGroup[leaf]; }
         /** @brief 잎을 포함한 활성 노드를 반환합니다. */
-        uint32                    getActiveNodeOfLeaf( uint32 leaf ) const { return _leafActiveList[leaf]; }
-        bool                      isNodeBroken( uint32 node ) const { return _nodeBrokenList[node] != SW_FALSE; }
-        bool                      isLinkBroken( uint32 link ) const { return _linkBrokenList[link] != SW_FALSE; }
-        bool                      isLeafAnchored( uint32 leaf ) const { return _leafAnchoredList[leaf] != SW_FALSE; }
-        float32                   getNodeStrain( uint32 node ) const { return _nodeStrains[node]; }
-        float32                   getLinkStrain( uint32 link ) const { return _linkStrains[link]; }
+        uint32                    getActiveNodeOfLeaf( uint32 leaf ) const { return _listLeafActive[leaf]; }
+        bool                      isNodeBroken( uint32 node ) const { return _listNodeBroken[node] != SW_FALSE; }
+        bool                      isLinkBroken( uint32 link ) const { return _listLinkBroken[link] != SW_FALSE; }
+        bool                      isLeafAnchored( uint32 leaf ) const { return _listLeafAnchored[leaf] != SW_FALSE; }
+        float32                   getNodeStrain( uint32 node ) const { return _listNodeStrain[node]; }
+        float32                   getLinkStrain( uint32 link ) const { return _listLinkStrain[link]; }
         const FractureGraph&      getGraph() const { return *_pGraph; }
         const DestructionProfile& getProfile() const { return _profile; }
         float32                   getGravity() const { return _gravity; }
@@ -146,11 +146,11 @@ namespace sw
         /** @brief 잎의 연결을 모두 끊고 앵커에서 분리합니다. */
         void severLeaf( uint32 leaf, DestructionChange& outChange );
         /** @brief 표시된 그룹들을 연결로 다시 나누고, 붙은 덩어리의 지지를 계산해 무너뜨린 뒤 그룹을 바꿉니다. */
-        void regroup( vector<uint32>& inoutDirtyGroupIDs, DestructionChange& outChange );
+        void regroup( vector<uint32>& inoutListDirtyGroupID, DestructionChange& outChange );
         /** @brief 활성 노드들을 연결로 이어진 덩어리들로 나눕니다. 덩어리마다 가장 작은 노드 순으로 정렬합니다. */
-        void splitComponents( const vector<uint32>& nodes, vector<vector<uint32>>& outComponents ) const;
+        void splitComponents( const vector<uint32>& listNode, vector<vector<uint32>>& outListComponent ) const;
         /** @brief 붙은 덩어리의 하중을 앵커 쪽으로 흘려 지지 세기를 넘는 연결을 끊습니다. 끊었으면 true 입니다. */
-        bool breakOverloadedLinks( const vector<uint32>& nodes, DestructionChange& outChange );
+        bool breakOverloadedLinks( const vector<uint32>& listNode, DestructionChange& outChange );
         /** @brief 이웃한 활성 노드 하나와 맞닿은 지지 세기입니다. 같은 쌍의 연결들은 `_pairIndex` 로 묶입니다. */
         struct OverloadNeighbor
         {
@@ -158,19 +158,19 @@ namespace sw
             float32 _capacity;
             uint32  _pairIndex;
         };
-        /** @brief 붙은 덩어리의 노드 사이 이웃 관계(인덱스는 `nodes` 안의 위치)와, 쌍마다 연결들 · 지지 세기입니다. */
+        /** @brief 붙은 덩어리의 노드 사이 이웃 관계(인덱스는 `listNode` 안의 위치)와, 쌍마다 연결들 · 지지 세기입니다. */
         struct OverloadGraph
         {
-            vector<vector<OverloadNeighbor>> _neighbors;
-            vector<vector<uint32>>           _pairLinks;
-            vector<float32>                  _pairCapacities;
+            vector<vector<OverloadNeighbor>> _listNeighbor;
+            vector<vector<uint32>>           _listPairLink;
+            vector<float32>                  _listPairCapacity;
         };
         /** @brief 이웃 쌍(작은 인덱스에서 큰 인덱스로)마다 맞닿은 넓이와 그 사이의 연결들을 구합니다. */
-        void computeOverloadGraph( const vector<uint32>& nodes, OverloadGraph& outGraph ) const;
+        void computeOverloadGraph( const vector<uint32>& listNode, OverloadGraph& outGraph ) const;
         /** @brief 앵커에서 너비 우선으로 깊이(앵커까지 몇 단계인지)를 구합니다. 큐는 너비 우선 방문 순서입니다. */
-        void measureAnchorDepth( const vector<uint32>& nodes, const OverloadGraph& graph, vector<uint32>& outDepths, vector<uint32>& outQueues ) const;
+        void measureAnchorDepth( const vector<uint32>& listNode, const OverloadGraph& graph, vector<uint32>& outListDepth, vector<uint32>& outListQueue ) const;
         /** @brief 깊은 노드부터 자기 무게와 받은 하중을 얕은 이웃에게 세기 비율로 넘기고, 세기를 넘으면 그 사이를 끊습니다. 끊었으면 true 입니다. */
-        bool spreadLoad( const vector<uint32>& nodes, const OverloadGraph& graph, const vector<uint32>& depths, const vector<uint32>& queues, DestructionChange& outChange );
+        bool spreadLoad( const vector<uint32>& listNode, const OverloadGraph& graph, const vector<uint32>& listDepth, const vector<uint32>& listQueue, DestructionChange& outChange );
         /** @brief 활성 노드가 앵커 잎을 포함하는지 반환합니다. */
         bool hasAnchoredLeaf( uint32 node ) const;
         /** @brief 그룹 번호의 인덱스를 반환합니다. 없으면 비어 있습니다. */
@@ -180,21 +180,21 @@ namespace sw
         const FractureGraph* _pGraph;
         DestructionProfile   _profile;
         float32              _gravity; ///< 시작할 때 받은 중력 크기다(해시 · 스냅숏에 싣는다).
-        vector<uint8>        _initialAnchors;
-        vector<float32>      _nodeStrains;
-        vector<uint8>        _nodeBrokenList;
-        vector<uint32>       _leafActiveList;
-        vector<uint32>       _leafGroups;
-        vector<uint8>        _leafAnchoredList;
-        vector<float32>      _linkStrains;
+        vector<uint8>        _listInitialAnchor;
+        vector<float32>      _listNodeStrain;
+        vector<uint8>        _listNodeBroken;
+        vector<uint32>       _listLeafActive;
+        vector<uint32>       _listLeafGroup;
+        vector<uint8>        _listLeafAnchored;
+        vector<float32>      _listLinkStrain;
         PROPERTY( Transient )
-        vector<float32>          _linkLoads;
-        vector<uint8>            _linkBrokenList;
-        vector<uint32>           _leafLinkStarts; ///< 잎마다 `_leafLinkIndices` 의 시작 위치다(잎 수 + 1).
-        vector<uint32>           _leafLinkIndices;
-        vector<DestructionGroup> _groups;           ///< 번호 오름차순이다.
-        IDAllocator<uint32>      _groupIDAllocator; ///< 그룹 번호(스냅숏에 다음 값이 실린다)
-        uint32                   _eventCount;       ///< 적용한 피해 사건 수다(해시에 포함한다).
-        vector<float32>          _scratchStrains;   ///< applyDamage 가 잎별 변형을 담는 버퍼다(재사용한다).
+        vector<float32>          _listLinkLoad;
+        vector<uint8>            _listLinkBroken;
+        vector<uint32>           _listLeafLinkStart; ///< 잎마다 `_listLeafLinkIndex` 의 시작 위치다(잎 수 + 1).
+        vector<uint32>           _listLeafLinkIndex;
+        vector<DestructionGroup> _listGroup;         ///< 번호 오름차순이다.
+        IDAllocator<uint32>      _groupIDAllocator;  ///< 그룹 번호(스냅숏에 다음 값이 실린다)
+        uint32                   _eventCount;        ///< 적용한 피해 사건 수다(해시에 포함한다).
+        vector<float32>          _listScratchStrain; ///< applyDamage 가 잎별 변형을 담는 버퍼다(재사용한다).
     };
 } // namespace sw

@@ -113,7 +113,7 @@ namespace sw::editor
             static constexpr float32 kFallbackGlyphSizeRatio = 0.5f;
             /** @brief 참조 결과 테이블이 스크롤 없이 보이는 최대 행 수입니다. */
             static constexpr size_t kReferenceVisibleRowCount = 12;
-            /** @brief 이미지 미리보기 경로 캐시(`_previewPathMap`)의 상한입니다. 넘으면 비우고 보이는 카드부터 다시 채운다. */
+            /** @brief 이미지 미리보기 경로 캐시(`_mapPreviewPath`)의 상한입니다. 넘으면 비우고 보이는 카드부터 다시 채운다. */
             static constexpr size_t kPreviewPathCacheLimit = 4096;
             /** @brief 공 모양 썸네일(머티리얼)의 반지름입니다. 썸네일 짧은 변에 대한 비율입니다. */
             static constexpr float32 kRoundImageRadiusRatio = 0.42f;
@@ -294,18 +294,18 @@ namespace sw::editor
         const uint32 generation     = EditorAssetTypeRegistry::getGeneration();
         const uint64 sourceRevision = _model.getPreviewSourceRevision();
         const bool   bStale         = generation != _previewPathGeneration || sourceRevision != _previewSourceRevision;
-        if ( bStale || _previewPathMap.size() > ContentBrowserPanelInternal::kPreviewPathCacheLimit )
+        if ( bStale || _mapPreviewPath.size() > ContentBrowserPanelInternal::kPreviewPathCacheLimit )
         {
             // 종류가 바뀌면 같은 경로의 미리보기도 바뀐다. 색인이 `Content/` 변경을 따라오면 색인에서 고른 그림(머티리얼의 알베도)도 다시 고른다.
             // 폴더를 오래 돌아다닌 뒤의 부풀음도 같은 길로 비운다.
-            _previewPathMap.clear();
+            _mapPreviewPath.clear();
             _previewPathGeneration = generation;
             _previewSourceRevision = sourceRevision;
         }
-        const auto found = _previewPathMap.find( entry._relativePath );
-        if ( found != _previewPathMap.end() )
+        const auto found = _mapPreviewPath.find( entry._relativePath );
+        if ( found != _mapPreviewPath.end() )
             return found->second;
-        return _previewPathMap.emplace( entry._relativePath, actions.findImagePreviewPath( entry._relativePath, ContentBrowserViewModel::getReferenceIndex() ) ).first->second;
+        return _mapPreviewPath.emplace( entry._relativePath, actions.findImagePreviewPath( entry._relativePath, ContentBrowserViewModel::getReferenceIndex() ) ).first->second;
     }
 
     void ContentBrowserPanel::drawFolderThumbnail( ImDrawList* pDrawList, const float2& minPosition, const float2& maxPosition )
@@ -411,11 +411,11 @@ namespace sw::editor
         subject._pPopupID  = "AssetCtx";
         subject._type      = EditorCommandTargetType::Asset;
         subject._hoveredID = EditorDragPayload::registerAssetID( entry._relativePath );
-        vector<uint64> selectedIDs;
+        vector<uint64> listSelectedID;
         if ( _model.getSelectedAssetPath().empty() == false )
-            selectedIDs.push_back( EditorDragPayload::registerAssetID( EditorPaths::getAssetPaths().toAssetID( _model.getSelectedAssetPath() ) ) );
-        subject._pSelectedIDs = &selectedIDs;
-        subject._selectOnly   = &ContentBrowserPanelInternal::selectOnlyAsset;
+            listSelectedID.push_back( EditorDragPayload::registerAssetID( EditorPaths::getAssetPaths().toAssetID( _model.getSelectedAssetPath() ) ) );
+        subject._pListSelectedID = &listSelectedID;
+        subject._selectOnly      = &ContentBrowserPanelInternal::selectOnlyAsset;
         (void)EditorInputGUI::drawContextMenu( subject ); // 열렸는지는 쓰지 않는다
     }
 
@@ -423,7 +423,7 @@ namespace sw::editor
         : _model{}
         , _thumbnailCache{}
         , _renderedThumbnailCache{}
-        , _previewPathMap{}
+        , _mapPreviewPath{}
         , _searchBuffer{}
         , _renameBuffer{}
         , _previewSourceRevision{ 0 }
@@ -451,7 +451,7 @@ namespace sw::editor
         , _activeCollectionName{}
         , _collectionNameBuffer{}
         , _syncedAssetID{}
-        , _folderDropRects{}
+        , _listFolderDropRect{}
         , _assetViewMin{}
         , _assetViewMax{}
     {
@@ -492,10 +492,10 @@ namespace sw::editor
         {
             _searchBuffer.assignTruncated( pApplySearch->_searchText.c_str() );
             ContentBrowserTypeFilter&               typeFilter = _model.getTypeFilter();
-            const vector<EditorAssetBrowserFilter>& filters    = typeFilter.getFilters();
-            for ( uint32 filterIndex = 0; filterIndex < static_cast<uint32>( filters.size() ); ++filterIndex )
+            const vector<EditorAssetBrowserFilter>& listFilter = typeFilter.getFilters();
+            for ( uint32 filterIndex = 0; filterIndex < static_cast<uint32>( listFilter.size() ); ++filterIndex )
             {
-                if ( pApplySearch->_typeFilterLabel.empty() ? filterIndex == 0 : pApplySearch->_typeFilterLabel == filters[filterIndex]._pLabel )
+                if ( pApplySearch->_typeFilterLabel.empty() ? filterIndex == 0 : pApplySearch->_typeFilterLabel == listFilter[filterIndex]._pLabel )
                     typeFilter.select( filterIndex );
             }
             _activeCollectionName.clear();
@@ -768,7 +768,7 @@ namespace sw::editor
             // 색만으로 알리지 않는다 — 왜 옮길 수 없는지 글로 적는다
             ImGui::TextColored( EditorColorUtil::toImVec4( SW_THEME_COLOR( "Signal", "Error" ) ), "%s",
                                 SW_LOCKEYFORMAT( "EdFormat", "MoveRefused", TextArgumentList().addText( "reason", plan._failure.c_str() ) ).c_str() );
-            for ( const string& unfixed : plan._unfixedReferrers )
+            for ( const string& unfixed : plan._listUnfixedReferrer )
             {
                 ImGui::BulletText( "%s", unfixed.c_str() );
             }
@@ -780,12 +780,12 @@ namespace sw::editor
                                                          .addInteger( "assetCount", static_cast<int64>( plan._assetCount ) )
                                                          .addText( "destination", EditorPaths::getAssetPaths().toAssetID( _model.getMoveRequestFolderPath() ).c_str() ) )
                                         .c_str() );
-            ImGui::TextUnformatted( SW_LOCKEYFORMAT( "EdFormat", "MoveFixesReferrers", TextArgumentList().addInteger( "referrerCount", static_cast<int64>( plan._referrerIDs.size() ) ) ).c_str() );
-            if ( plan._outsideDomains.empty() == false )
+            ImGui::TextUnformatted( SW_LOCKEYFORMAT( "EdFormat", "MoveFixesReferrers", TextArgumentList().addInteger( "referrerCount", static_cast<int64>( plan._listReferrerID.size() ) ) ).c_str() );
+            if ( plan._listOutsideDomain.empty() == false )
             {
                 // 게임 전용 에셋을 common 으로, 공통 에셋을 한 팩 아래로 옮길 때 누가 쓰는지 본다
                 ImGui::TextDisabled( "%s", SW_LOCKEY( "EdText", "UsedOutsideTheMovedFilesBy" ) );
-                for ( const string& domain : plan._outsideDomains )
+                for ( const string& domain : plan._listOutsideDomain )
                 {
                     ImGui::BulletText( "%s", domain.c_str() );
                 }
@@ -829,9 +829,9 @@ namespace sw::editor
             (void)_model.createNewFolder(); // 실패는 createFolder 가 알린다
         EditorAutomationTags::record( "contentBrowser.add.folder" );
         ImGui::Separator();
-        vector<const EditorNewAssetTemplate*> templates;
-        EditorAssetTypeRegistry::collectNewAssetTemplates( templates );
-        for ( const EditorNewAssetTemplate* pTemplate : templates )
+        vector<const EditorNewAssetTemplate*> listTemplate;
+        EditorAssetTypeRegistry::collectNewAssetTemplates( listTemplate );
+        for ( const EditorNewAssetTemplate* pTemplate : listTemplate )
         {
             // 항목 앞의 아이콘은 그 틀이 만드는 종류의 것이다(만들 파일 이름으로 종류를 찾는다 — 종류 등록의 아이콘 하나가 메뉴에도 보인다).
             StringBuilder<constant::buffer::kMax128> fileName;
@@ -861,9 +861,9 @@ namespace sw::editor
             if ( popupScope.isOpen() == false )
                 return;
 
-            const ContentBrowserReferenceSearch& referenceSearch  = _model.getReferenceSearch();
-            const bool                           bDependencies    = referenceSearch.isDependencyQuery();
-            const vector<EditorAssetReference>&  referenceResults = referenceSearch.getResultList();
+            const ContentBrowserReferenceSearch& referenceSearch     = _model.getReferenceSearch();
+            const bool                           bDependencies       = referenceSearch.isDependencyQuery();
+            const vector<EditorAssetReference>&  listReferenceResult = referenceSearch.getResultList();
             ImGui::TextUnformatted( bDependencies ? "Dependencies of" : "References to" );
             ImGui::SameLine();
             ImGui::TextColored( EditorColorUtil::toImVec4( SW_THEME_COLOR( "Signal", "Info" ) ), "%s", referenceSearch.getQueryID().c_str() );
@@ -872,14 +872,14 @@ namespace sw::editor
                 ImGui::TextDisabled( "%s", SW_LOCKEY( "EditorContentBrowser", "IndexingReferences" ) );
                 return;
             }
-            if ( referenceResults.empty() )
+            if ( listReferenceResult.empty() )
             {
                 EditorWidgets::drawEmptyHint( bDependencies ? SW_LOCKEY( "EditorContentBrowser", "NoDependencies" ) : SW_LOCKEY( "EditorContentBrowser", "NoReferencers" ) );
                 return;
             }
 
             constexpr ImGuiTableFlags kTableFlags  = ImGuiTableFlags_Borders | ImGuiTableFlags_RowBg | ImGuiTableFlags_ScrollY | ImGuiTableFlags_SizingStretchProp;
-            const size_t              visibleCount = MathUtil::min( referenceResults.size(), ContentBrowserPanelInternal::kReferenceVisibleRowCount );
+            const size_t              visibleCount = MathUtil::min( listReferenceResult.size(), ContentBrowserPanelInternal::kReferenceVisibleRowCount );
             const float32             tableHeight  = ImGui::GetTextLineHeightWithSpacing() * static_cast<float32>( visibleCount + 2 );
             if ( const ScopedEditorTable table = EditorWidgets::beginHeaderTable( "##cb_references", {
                                                                                                          { "Asset", ImGuiTableColumnFlags_WidthStretch },
@@ -889,12 +889,12 @@ namespace sw::editor
                                                                                   kTableFlags, EditorSize{ EditorWidth::columns( ContentBrowserPanelInternal::kUsageTableColumns ), EditorHeight::measured( tableHeight ) } ) )
             {
                 // 많이 쓰이는 에셋은 참조가 수천 줄이다 — 보이는 줄만 그린다(`EditorVirtualList`).
-                EditorVirtualList virtualList( static_cast<int32>( referenceResults.size() ) );
+                EditorVirtualList virtualList( static_cast<int32>( listReferenceResult.size() ) );
                 while ( virtualList.step() )
                 {
                     for ( int32 rowIndex = virtualList.getBegin(); rowIndex < virtualList.getEnd(); ++rowIndex )
                     {
-                        const EditorAssetReference& reference = referenceResults[static_cast<size_t>( rowIndex )];
+                        const EditorAssetReference& reference = listReferenceResult[static_cast<size_t>( rowIndex )];
                         const string&               shownPath = bDependencies ? reference._targetPath : reference._referrerPath;
                         const ScopedEditorID        idScope( rowIndex );
                         ImGui::TableNextRow();
@@ -967,7 +967,7 @@ namespace sw::editor
 
         drawSourcesSection();
         ImGui::SameLine();
-        _folderDropRects.clear();
+        _listFolderDropRect.clear();
         drawAssetView();
         handleOSFileDrop();
         drawDeleteConfirmModal();
@@ -1030,14 +1030,14 @@ namespace sw::editor
         ImGui::SameLine();
         ContentBrowserTypeFilter& typeFilter = _model.getTypeFilter();
         typeFilter.sync();
-        const vector<EditorAssetBrowserFilter>& filters = typeFilter.getFilters();
+        const vector<EditorAssetBrowserFilter>& listFilter = typeFilter.getFilters();
         EditorChrome::setNextItemWidthColumns( ContentBrowserPanelInternal::kTypeFilterColumns );
         if ( const ScopedEditorMenu combo = EditorWidgets::beginCombo( "##cb_type", typeFilter.getSelectedLabel() ) )
         {
             // 줄마다 그 종류의 아이콘을 앞에 둔다(All · Other 는 일반 파일 아이콘) — 종류 등록의 아이콘 하나가 타일 · 목록 · 필터에 같이 보인다.
-            for ( uint32 filterButtonIndex = 0; filterButtonIndex < static_cast<uint32>( filters.size() ); ++filterButtonIndex )
+            for ( uint32 filterButtonIndex = 0; filterButtonIndex < static_cast<uint32>( listFilter.size() ); ++filterButtonIndex )
             {
-                const EditorAssetBrowserFilter& filter    = filters[filterButtonIndex];
+                const EditorAssetBrowserFilter& filter    = listFilter[filterButtonIndex];
                 const bool                      bSelected = ( typeFilter.getSelectedIndex() == filterButtonIndex );
                 if ( EditorWidgets::drawSelectable( { EditorThemeUtil::makeIconLabel( EditorThemeUtil::getAssetTypeIcon( filter._type ), filter._pLabel ), bSelected } ) )
                     typeFilter.select( filterButtonIndex );
@@ -1092,20 +1092,20 @@ namespace sw::editor
         const ScopedEditorChild sources = EditorChrome::beginSection( sourcesDesc );
 
         EditorWidgets::drawSectionHeader( SW_LOCKEY( "EdWidget", "Favorites" ) );
-        const vector<ContentBrowserFavorite>& favorites       = _model.loadFavorites();
-        const vector<AbsolutePath>&           favoriteFolders = _model.getFavoriteFolders(); // 루트를 읽을 때 한 번 푼다(그릴 때마다 디스크를 찾지 않는다)
-        for ( size_t favoriteIndex = 0; favoriteIndex < favorites.size() && favoriteIndex < favoriteFolders.size(); ++favoriteIndex )
+        const vector<ContentBrowserFavorite>& listFavorite       = _model.loadFavorites();
+        const vector<AbsolutePath>&           listFavoriteFolder = _model.getFavoriteFolders(); // 루트를 읽을 때 한 번 푼다(그릴 때마다 디스크를 찾지 않는다)
+        for ( size_t favoriteIndex = 0; favoriteIndex < listFavorite.size() && favoriteIndex < listFavoriteFolder.size(); ++favoriteIndex )
         {
-            const ContentBrowserFavorite& favorite     = favorites[favoriteIndex];
-            const AbsolutePath&           favoritePath = favoriteFolders[favoriteIndex];
+            const ContentBrowserFavorite& favorite     = listFavorite[favoriteIndex];
+            const AbsolutePath&           favoritePath = listFavoriteFolder[favoriteIndex];
             const bool                    bSelected    = favoritePath.isSamePath( _model.getSelectedFolderPath() );
 
             const ScopedEditorID idScope( static_cast<int32>( favoriteIndex ) );
             if ( EditorWidgets::drawSelectable( { EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "Star" ), favorite._label.c_str() ), bSelected } ) )
             {
-                vector<ContentBrowserBreadcrumb> breadcrumbs;
-                ContentBrowserBreadcrumb::makeFavoriteTrail( favorite._label, favoritePath, breadcrumbs );
-                _model.selectFolder( favoritePath, breadcrumbs );
+                vector<ContentBrowserBreadcrumb> listBreadcrumb;
+                ContentBrowserBreadcrumb::makeFavoriteTrail( favorite._label, favoritePath, listBreadcrumb );
+                _model.selectFolder( favoritePath, listBreadcrumb );
             }
         }
 
@@ -1130,8 +1130,8 @@ namespace sw::editor
         const bool bDefaultOpen = depth == 0;
 
         // 하위 폴더는 처음 그릴 때 한 번만 디스크에서 읽는다. Refresh 와 파일 감시가 캐시를 비운다. 참조는 재귀 중에도 유효하다.
-        const vector<AbsolutePath>& children      = _model.loadChildFolders( absPath );
-        const bool                  bHasChildDirs = children.empty() == false;
+        const vector<AbsolutePath>& listChild     = _model.loadChildFolders( absPath );
+        const bool                  bHasChildDirs = listChild.empty() == false;
 
         const ScopedEditorID idScope( absPath.c_str() );
         {
@@ -1161,7 +1161,7 @@ namespace sw::editor
 
             if ( node.isOpen() && bHasChildDirs )
             {
-                for ( const AbsolutePath& child : children )
+                for ( const AbsolutePath& child : listChild )
                 {
                     drawFolderTreeNode( child, PathUtil::getFileNamePart( child.str() ), depth + 1 );
                 }
@@ -1174,7 +1174,7 @@ namespace sw::editor
         // 엔트리를 복사하지 않는다. `AssetEntry` 는 `string` 이 네 개라서 복사하면 애셋이
         // 수백 개일 때 프레임마다 문자열 수천 개를 복사한다. 이 목록을 쓰는 두 곳은 읽기만 하므로 포인터로
         // 충분하고, 버퍼도 멤버로 두면 첫 프레임 이후로는 할당이 없다.
-        const vector<const AssetEntry*>& visibleList = _model.collectVisibleEntries( _searchBuffer.view() );
+        const vector<const AssetEntry*>& listVisible = _model.collectVisibleEntries( _searchBuffer.view() );
 
         editor::EditorSectionDesc assetsDesc{};
         assetsDesc._pID   = "##cb_assets";
@@ -1202,17 +1202,17 @@ namespace sw::editor
             // 필터에 걸러져서 0건인 것과 폴더가 정말 비어 있는 것은 다르게 안내한다.
             const EditorListFilter filter{ _searchBuffer.c_str() };
             const bool             bCanFillFolder = _model.canImport() && _model.isFolderRefreshPending() == false;
-            if ( visibleList.empty() && filter.isActive() )
+            if ( listVisible.empty() && filter.isActive() )
                 EditorWidgets::drawNoSearchResultHint( filter.getText() );
-            else if ( visibleList.empty() && bCanFillFolder )
+            else if ( listVisible.empty() && bCanFillFolder )
                 drawEmptyFolder();
             else if ( _viewMode == ViewMode::Tiles )
-                drawTilesView( visibleList );
+                drawTilesView( listVisible );
             else
-                drawListView( visibleList );
+                drawListView( listVisible );
         }
 
-        EditorWidgets::drawCountLabel( static_cast<uint32>( visibleList.size() ), 0, SW_LOCKEY( "EdWidget", "Items" ) );
+        EditorWidgets::drawCountLabel( static_cast<uint32>( listVisible.size() ), 0, SW_LOCKEY( "EdWidget", "Items" ) );
         if ( ContentBrowserViewModel::isReferenceScanPending() && ContentBrowserViewModel::getReferenceIndex().isReady() == false )
         {
             ImGui::SameLine();
@@ -1229,7 +1229,7 @@ namespace sw::editor
     {
         const ImVec2 itemMin = ImGui::GetItemRectMin();
         const ImVec2 itemMax = ImGui::GetItemRectMax();
-        _folderDropRects.push_back( ContentBrowserFolderDropRect{
+        _listFolderDropRect.push_back( ContentBrowserFolderDropRect{
             float2{itemMin.x, itemMin.y},
             float2{itemMax.x, itemMax.y},
             entry._absolutePath
@@ -1244,7 +1244,7 @@ namespace sw::editor
         };
         const auto findFolder = [this, &isInside]( const float2& point ) -> const AbsolutePath&
         {
-            for ( const ContentBrowserFolderDropRect& rect : _folderDropRects )
+            for ( const ContentBrowserFolderDropRect& rect : _listFolderDropRect )
             {
                 if ( isInside( point, rect._min, rect._max ) )
                     return rect._folderAbs;
@@ -1262,7 +1262,7 @@ namespace sw::editor
             const float32 thickness   = ContentBrowserPanelInternal::kDropOutlineThickness;
             float2        minPosition = _assetViewMin;
             float2        maxPosition = _assetViewMax;
-            for ( const ContentBrowserFolderDropRect& rect : _folderDropRects )
+            for ( const ContentBrowserFolderDropRect& rect : _listFolderDropRect )
             {
                 if ( isInside( hoverPosition, rect._min, rect._max ) )
                 {
@@ -1277,9 +1277,9 @@ namespace sw::editor
         float2 dropPosition{};
         if ( EditorFileDrop::peekDrop( dropPosition ) == false || isInside( dropPosition, _assetViewMin, _assetViewMax ) == false )
             return;
-        vector<string> paths;
-        (void)EditorFileDrop::takeDrop( paths, dropPosition );                // 위에서 놓인 것을 확인했다
-        (void)_model.importDroppedFiles( paths, findFolder( dropPosition ) ); // 받은 수 · 거른 사유는 모델이 로그로 남긴다
+        vector<string> listPath;
+        (void)EditorFileDrop::takeDrop( listPath, dropPosition );                // 위에서 놓인 것을 확인했다
+        (void)_model.importDroppedFiles( listPath, findFolder( dropPosition ) ); // 받은 수 · 거른 사유는 모델이 로그로 남긴다
     }
 
     void ContentBrowserPanel::drawEmptyFolder()
@@ -1293,18 +1293,18 @@ namespace sw::editor
 
     void ContentBrowserPanel::drawBreadcrumbs()
     {
-        const vector<ContentBrowserBreadcrumb>& breadcrumbs = _model.getBreadcrumbs();
-        if ( breadcrumbs.empty() )
+        const vector<ContentBrowserBreadcrumb>& listBreadcrumb = _model.getBreadcrumbs();
+        if ( listBreadcrumb.empty() )
         {
             EditorWidgets::drawEmptyHint( SW_LOCKEY( "EditorContentBrowser", "SelectFolder" ) );
             return;
         }
 
         // 조각마다 절대 경로를 가진다. 누르면 그 조각까지의 브레드크럼 경로와 함께 그 폴더로 이동한다. 경로가 비어 있는 조각("Favorites")은 누를 수 없다.
-        size_t clickedIndex = breadcrumbs.size();
-        for ( size_t breadcrumbIndex = 0; breadcrumbIndex < breadcrumbs.size(); ++breadcrumbIndex )
+        size_t clickedIndex = listBreadcrumb.size();
+        for ( size_t breadcrumbIndex = 0; breadcrumbIndex < listBreadcrumb.size(); ++breadcrumbIndex )
         {
-            const ContentBrowserBreadcrumb& breadcrumb = breadcrumbs[breadcrumbIndex];
+            const ContentBrowserBreadcrumb& breadcrumb = listBreadcrumb[breadcrumbIndex];
             if ( breadcrumbIndex > 0 )
             {
                 ImGui::SameLine();
@@ -1313,7 +1313,7 @@ namespace sw::editor
             }
 
             const ScopedEditorID idScope( static_cast<int32>( breadcrumbIndex ) );
-            const bool           bIsLast = ( breadcrumbIndex + 1 == breadcrumbs.size() );
+            const bool           bIsLast = ( breadcrumbIndex + 1 == listBreadcrumb.size() );
             if ( bIsLast )
             {
                 const Color accentColor = SW_THEME_COLOR( "Base", "Accent" );
@@ -1331,11 +1331,11 @@ namespace sw::editor
             }
         }
 
-        if ( clickedIndex < breadcrumbs.size() )
-            _model.selectBreadcrumb( clickedIndex ); // 그리기가 끝난 뒤라 breadcrumbs 가 바뀌어도 된다
+        if ( clickedIndex < listBreadcrumb.size() )
+            _model.selectBreadcrumb( clickedIndex ); // 그리기가 끝난 뒤라 listBreadcrumb 가 바뀌어도 된다
     }
 
-    void ContentBrowserPanel::drawTilesView( const vector<const AssetEntry*>& visibleList )
+    void ContentBrowserPanel::drawTilesView( const vector<const AssetEntry*>& listVisible )
     {
         const float32 cell       = _tileSize;
         const float32 paddingX   = ImGui::GetStyle().ItemSpacing.x;
@@ -1343,7 +1343,7 @@ namespace sw::editor
         const float32 panelWidth = ImGui::GetContentRegionAvail().x;
         const int32   columns    = MathUtil::max( static_cast<int32>( ( panelWidth + paddingX ) / ( cell + paddingX ) ), 1 );
 
-        const int32 itemCount = static_cast<int32>( visibleList.size() );
+        const int32 itemCount = static_cast<int32>( listVisible.size() );
         const int32 rowCount  = ( itemCount + columns - 1 ) / columns;
         // 버튼과 이름 행이다. 셀 높이에 이름 줄 수를 더한 크기이며, drawClampedLabel 은 항상 그 줄 수만큼 공간을 잡는다
         const float32 rowHeight = cell + ImGui::GetTextLineHeight() * static_cast<float32>( ContentBrowserPanelInternal::kTileLabelLineCount ) +
@@ -1362,7 +1362,7 @@ namespace sw::editor
                     if ( index >= itemCount )
                         break;
 
-                    const AssetEntry&    entry = *visibleList[static_cast<size_t>( index )];
+                    const AssetEntry&    entry = *listVisible[static_cast<size_t>( index )];
                     const ScopedEditorID idScope( entry._absolutePath.c_str() );
 
                     if ( column > 0 )
@@ -1443,7 +1443,7 @@ namespace sw::editor
         return ImGui::GetFrameHeight() + ImGui::GetStyle().ItemSpacing.x;
     }
 
-    void ContentBrowserPanel::drawListView( const vector<const AssetEntry*>& visibleList )
+    void ContentBrowserPanel::drawListView( const vector<const AssetEntry*>& listVisible )
     {
         constexpr ImGuiTableFlags flags =
             ImGuiTableFlags_Borders | ImGuiTableFlags_NoBordersInBody | ImGuiTableFlags_RowBg | ImGuiTableFlags_Resizable | ImGuiTableFlags_ScrollY | ImGuiTableFlags_SizingStretchProp; // 줄 전체가 고르기다 — 몸의 칸 경계가 누름을 먹지 않게 칸 폭은 머리에서만 끈다
@@ -1458,12 +1458,12 @@ namespace sw::editor
                                                                               flags, EditorSize::fill() ) )
         {
 
-            EditorVirtualList virtualList( static_cast<int32>( visibleList.size() ) );
+            EditorVirtualList virtualList( static_cast<int32>( listVisible.size() ) );
             while ( virtualList.step() )
             {
                 for ( int32 itemIndex = virtualList.getBegin(); itemIndex < virtualList.getEnd(); ++itemIndex )
                 {
-                    const AssetEntry&    entry = *visibleList[static_cast<size_t>( itemIndex )];
+                    const AssetEntry&    entry = *listVisible[static_cast<size_t>( itemIndex )];
                     const ScopedEditorID idScope( entry._absolutePath.c_str() );
                     ImGui::TableNextRow();
 

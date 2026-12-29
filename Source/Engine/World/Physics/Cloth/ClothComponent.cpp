@@ -22,10 +22,10 @@ namespace sw
 
     ClothComponent::ClothComponent( GameObject& owner )
         : PhysicsComponent{ owner, PhysicsComponentPhase::Body }
-        , _vertices{}
-        , _renderPositions{}
-        , _renderNormals{}
-        , _pinBoneWorlds{}
+        , _listVertex{}
+        , _listRenderPosition{}
+        , _listRenderNormal{}
+        , _listPinBoneWorld{}
         , _renderMesh{}
         , _softBody{}
         , _bPinBoneErrorReported{ SW_FALSE }
@@ -35,16 +35,16 @@ namespace sw
     {
     }
 
-    void ClothComponent::setLOD( int32 maxLOD, const vector<uint32>& lodIterationCounts )
+    void ClothComponent::setLOD( int32 maxLOD, const vector<uint32>& listLODIterationCount )
     {
-        _maxLOD             = maxLOD;
-        _lodIterationCounts = lodIterationCounts;
+        _maxLOD                = maxLOD;
+        _listLODIterationCount = listLODIterationCount;
     }
 
     uint32 ClothComponent::computeLODIterationCount( uint8 lodGrade ) const
     {
-        const uint32 count = lodGrade == 0 || _lodIterationCounts.empty() ? _iterationCount
-                                                                          : _lodIterationCounts[MathUtil::min( static_cast<size_t>( lodGrade ) - 1u, _lodIterationCounts.size() - 1u )];
+        const uint32 count = lodGrade == 0 || _listLODIterationCount.empty() ? _iterationCount
+                                                                             : _listLODIterationCount[MathUtil::min( static_cast<size_t>( lodGrade ) - 1u, _listLODIterationCount.size() - 1u )];
         return MathUtil::clamp( count, kMinIterationCount, kMaxIterationCount );
     }
 
@@ -86,18 +86,18 @@ namespace sw
         }
     }
 
-    void ClothComponent::makeRestVertices( const float3& position, const quaternion& rotation, vector<float3>& outVertices ) const
+    void ClothComponent::makeRestVertices( const float3& position, const quaternion& rotation, vector<float3>& outListVertex ) const
     {
-        outVertices.clear();
+        outListVertex.clear();
         if ( _columnCount < 2 || _rowCount < 2 )
             return;
         const float4x4 pose = float4x4::makeTrs( position, rotation, float3{ 1.0f, 1.0f, 1.0f } );
-        outVertices.reserve( static_cast<size_t>( _columnCount ) * _rowCount );
+        outListVertex.reserve( static_cast<size_t>( _columnCount ) * _rowCount );
         for ( uint32 row = 0; row < _rowCount; ++row )
         {
             for ( uint32 column = 0; column < _columnCount; ++column )
             {
-                outVertices.push_back( float3::transform( computeGridVertex( row, column ), pose ) );
+                outListVertex.push_back( float3::transform( computeGridVertex( row, column ), pose ) );
             }
         }
     }
@@ -125,9 +125,9 @@ namespace sw
         requestRebuild();
     }
 
-    void ClothComponent::setPinBones( const vector<hashed_string>& boneNames )
+    void ClothComponent::setPinBones( const vector<hashed_string>& listBoneName )
     {
-        _pinBones              = boneNames;
+        _listPinBone           = listBoneName;
         _bPinBoneErrorReported = SW_FALSE;
         requestRebuild();
     }
@@ -144,16 +144,16 @@ namespace sw
         return true;
     }
 
-    bool ClothComponent::tryGetPinBoneWorlds( vector<float4x4>& outBoneWorlds ) const
+    bool ClothComponent::tryGetPinBoneWorlds( vector<float4x4>& outListBoneWorld ) const
     {
-        outBoneWorlds.clear();
-        outBoneWorlds.reserve( _pinBones.size() );
-        for ( const hashed_string& boneName : _pinBones )
+        outListBoneWorld.clear();
+        outListBoneWorld.reserve( _listPinBone.size() );
+        for ( const hashed_string& boneName : _listPinBone )
         {
             float4x4 boneWorld;
             if ( tryGetBoneWorld( boneName, boneWorld ) == false )
                 return false;
-            outBoneWorlds.push_back( boneWorld );
+            outListBoneWorld.push_back( boneWorld );
         }
         return true;
     }
@@ -161,11 +161,11 @@ namespace sw
     bool ClothComponent::tryGetPinPose( float3& outPosition, quaternion& outRotation ) const
     {
         // 본이 없거나 둘 이상(스킨 — 몸은 오브젝트 자리에 서고 고정 정점을 뼈 가중으로 따른다)이면 오브젝트 자세다. 둘 이상이면 뼈가 모두 있어야 한다.
-        if ( _pinBones.size() != 1 )
+        if ( _listPinBone.size() != 1 )
         {
             // 뼈가 있는지만 본다 — 행렬 목록은 스킨을 걸 때(`applySkinningPose`) 한 번만 만든다(프레임마다 불린다).
             float4x4 boneWorld;
-            for ( const hashed_string& boneName : _pinBones )
+            for ( const hashed_string& boneName : _listPinBone )
             {
                 if ( tryGetBoneWorld( boneName, boneWorld ) == false )
                     return false;
@@ -174,7 +174,7 @@ namespace sw
             return PhysicsComponent::readWorldPose( *this, outPosition, outRotation, scale );
         }
         float4x4 boneWorld;
-        if ( tryGetBoneWorld( _pinBones[0], boneWorld ) == false )
+        if ( tryGetBoneWorld( _listPinBone[0], boneWorld ) == false )
             return false;
         float3 scale;
         return boneWorld.decomposeLossy( scale, outRotation, outPosition );
@@ -182,13 +182,13 @@ namespace sw
 
     bool ClothComponent::isSkinnedPin() const
     {
-        return _pinBones.size() >= 2 && _pinMode != ClothPinMode::None;
+        return _listPinBone.size() >= 2 && _pinMode != ClothPinMode::None;
     }
 
     void ClothComponent::computePinSkinWeights( uint32 column, PhysicsSoftBodySkinnedVertex& outSkinned ) const
     {
         // 뼈 i 는 윗변의 열 비율 i / (뼈 수 - 1) 자리에 선다(망토: 왼 어깨 · 등 · 오른 어깨). 열은 이웃한 두 뼈 사이를 선형으로 나눈다.
-        const uint32  boneCount = static_cast<uint32>( _pinBones.size() );
+        const uint32  boneCount = static_cast<uint32>( _listPinBone.size() );
         const float32 fraction  = _columnCount > 1 ? static_cast<float32>( column ) / static_cast<float32>( _columnCount - 1 ) : 0.0f;
         const float32 span      = fraction * static_cast<float32>( boneCount - 1 );
         const uint32  lowBone   = MathUtil::min( static_cast<uint32>( span ), boneCount - 2 );
@@ -196,9 +196,9 @@ namespace sw
         // 가중 0 은 넣지 않는다 — Jolt 는 처음 만난 가중 0 을 목록의 끝으로 읽는다.
         outSkinned._weightCount = 0;
         if ( highShare < 1.0f )
-            outSkinned._weights[outSkinned._weightCount++] = PhysicsSoftBodySkinWeight{ lowBone, 1.0f - highShare };
+            outSkinned._arrWeight[outSkinned._weightCount++] = PhysicsSoftBodySkinWeight{ lowBone, 1.0f - highShare };
         if ( highShare > 0.0f )
-            outSkinned._weights[outSkinned._weightCount++] = PhysicsSoftBodySkinWeight{ lowBone + 1, highShare };
+            outSkinned._arrWeight[outSkinned._weightCount++] = PhysicsSoftBodySkinWeight{ lowBone + 1, highShare };
     }
 
     PhysicsSoftBodyDesc ClothComponent::makeSoftBodyDesc( const float3& position, const quaternion& rotation, uint8 layer ) const
@@ -224,17 +224,17 @@ namespace sw
         }
 
         // 격자 — 행 우선, 윗줄(y = 0)부터 아래(−Y)로. 윗변 가운데가 오브젝트 자리다.
-        desc._vertices.reserve( static_cast<size_t>( _columnCount ) * _rowCount );
+        desc._listVertex.reserve( static_cast<size_t>( _columnCount ) * _rowCount );
         for ( uint32 row = 0; row < _rowCount; ++row )
         {
             for ( uint32 column = 0; column < _columnCount; ++column )
             {
-                desc._vertices.push_back( computeGridVertex( row, column ) );
+                desc._listVertex.push_back( computeGridVertex( row, column ) );
             }
         }
-        desc._triangleIndices.reserve( static_cast<size_t>( _columnCount - 1 ) * ( _rowCount - 1 ) * 6 );
+        desc._listTriangleIndex.reserve( static_cast<size_t>( _columnCount - 1 ) * ( _rowCount - 1 ) * 6 );
         forEachGridCell( [&desc]( uint32 topLeft, uint32 bottomLeft, uint32 topRight, uint32 bottomRight )
-        { desc._triangleIndices.insert( desc._triangleIndices.end(), { topLeft, bottomLeft, topRight, topRight, bottomLeft, bottomRight } ); } );
+        { desc._listTriangleIndex.insert( desc._listTriangleIndex.end(), { topLeft, bottomLeft, topRight, topRight, bottomLeft, bottomRight } ); } );
         switch ( _pinMode )
         {
             case ClothPinMode::None:
@@ -245,44 +245,44 @@ namespace sw
             {
                 for ( uint32 column = 0; column < _columnCount; ++column )
                 {
-                    desc._pinnedVertices.push_back( column );
+                    desc._listPinnedVertex.push_back( column );
                 }
                 break;
             }
             case ClothPinMode::TopCorners:
             {
-                desc._pinnedVertices.insert( desc._pinnedVertices.end(), { 0u, _columnCount - 1 } );
+                desc._listPinnedVertex.insert( desc._listPinnedVertex.end(), { 0u, _columnCount - 1 } );
                 break;
             }
         }
-        const size_t freeVertexCount = desc._vertices.size() - desc._pinnedVertices.size();
+        const size_t freeVertexCount = desc._listVertex.size() - desc._listPinnedVertex.size();
         desc._vertexMass             = _mass / static_cast<float32>( freeVertexCount );
         if ( isSkinnedPin() == false )
             return desc;
 
         // 뼈 둘 이상 — 고정 정점을 질량 없는 고정 대신 뼈 가중 스킨 구속(최대 거리 0)으로 바꾼다. 바인드 자세는 지금 뼈 자세다(만드는 순간의 자세에 매달린다).
-        vector<float4x4> boneWorlds;
-        if ( tryGetPinBoneWorlds( boneWorlds ) == false )
+        vector<float4x4> listBoneWorld;
+        if ( tryGetPinBoneWorlds( listBoneWorld ) == false )
         {
             SW_LOG_ERROR_ID( "ClothComponent.ClothPinBonesNot", "Cloth pin bones are not all on the skeletal mesh - the cloth is not created" );
             return PhysicsSoftBodyDesc{}; // 빈 서술자는 `createSoftBody` 가 오류로 거절한다
         }
         const float4x4 worldToBody = float4x4::makeTrs( position, rotation, float3{ 1.0f, 1.0f, 1.0f } ).inverse();
-        desc._inverseBinds.reserve( boneWorlds.size() );
-        for ( const float4x4& boneWorld : boneWorlds )
+        desc._listInverseBind.reserve( listBoneWorld.size() );
+        for ( const float4x4& boneWorld : listBoneWorld )
         {
-            desc._inverseBinds.push_back( ( boneWorld * worldToBody ).inverse() ); // 서술자 로컬 → 뼈 로컬(행-벡터: 뼈의 몸 기준 자세의 역)
+            desc._listInverseBind.push_back( ( boneWorld * worldToBody ).inverse() ); // 서술자 로컬 → 뼈 로컬(행-벡터: 뼈의 몸 기준 자세의 역)
         }
-        desc._skinnedVertices.reserve( desc._pinnedVertices.size() );
-        for ( const uint32 vertexIndex : desc._pinnedVertices )
+        desc._listSkinnedVertex.reserve( desc._listPinnedVertex.size() );
+        for ( const uint32 vertexIndex : desc._listPinnedVertex )
         {
             PhysicsSoftBodySkinnedVertex skinned;
             skinned._vertex      = vertexIndex;
             skinned._maxDistance = 0.0f;
             computePinSkinWeights( vertexIndex % _columnCount, skinned );
-            desc._skinnedVertices.push_back( skinned );
+            desc._listSkinnedVertex.push_back( skinned );
         }
-        desc._pinnedVertices.clear();
+        desc._listPinnedVertex.clear();
         return desc;
     }
 
@@ -315,7 +315,7 @@ namespace sw
         {
             // 정한 본이 없다 — 오브젝트 자세로 대신 걸면 엉뚱한 자리에서 흔들린다. 천을 내리고 한 번 알린다.
             if ( _bPinBoneErrorReported == SW_FALSE )
-                SW_LOG_ERROR_ID( "ClothComponent.ClothPinBonesNamed", "Cloth pin bones (%# named) are not all on this object's skeletal mesh - the cloth is not simulated", static_cast<uint64>( _pinBones.size() ) );
+                SW_LOG_ERROR_ID( "ClothComponent.ClothPinBonesNamed", "Cloth pin bones (%# named) are not all on this object's skeletal mesh - the cloth is not simulated", static_cast<uint64>( _listPinBone.size() ) );
             _bPinBoneErrorReported = SW_TRUE;
             releasePhysics( physics );
             return;
@@ -327,7 +327,7 @@ namespace sw
         {
             releasePhysics( physics );
             _bLODSuspended = SW_TRUE;
-            makeRestVertices( position, rotation, _vertices );
+            makeRestVertices( position, rotation, _listVertex );
             return;
         }
         _bLODSuspended      = SW_FALSE;
@@ -379,71 +379,71 @@ namespace sw
     void ClothComponent::applySkinningPose( ScenePhysicsSubsystem& physics, bool bHardSkinAll )
     {
         IPhysicsScene3D* const pScene = physics.getScene3D();
-        if ( pScene == nullptr || tryGetPinBoneWorlds( _pinBoneWorlds ) == false )
+        if ( pScene == nullptr || tryGetPinBoneWorlds( _listPinBoneWorld ) == false )
             return; // `onPhysicsFrameBegin` 이 같은 프레임에 씬과 뼈를 이미 확인했다
-        pScene->setSoftBodySkinningPose( _softBody, _pinBoneWorlds, bHardSkinAll );
+        pScene->setSoftBodySkinningPose( _softBody, _listPinBoneWorld, bHardSkinAll );
     }
 
-    bool ClothComponent::tryMakeRenderVertices( const vector<float3>& worldVertices, const float4x4& worldToLocal, vector<MeshVertex>& outVertices )
+    bool ClothComponent::tryMakeRenderVertices( const vector<float3>& listWorldVertex, const float4x4& worldToLocal, vector<MeshVertex>& outListVertex )
     {
-        outVertices.clear();
+        outListVertex.clear();
         const size_t vertexCount   = static_cast<size_t>( _columnCount ) * _rowCount;
-        const bool   bGridMismatch = _columnCount < 2 || _rowCount < 2 || worldVertices.size() != vertexCount;
+        const bool   bGridMismatch = _columnCount < 2 || _rowCount < 2 || listWorldVertex.size() != vertexCount;
         if ( bGridMismatch )
             return false;
 
         // 메시 공간 위치와, 격자 삼각형(`forEachGridCell` 의 둘)의 면 노멀을 정점마다 더한 매끈한 노멀.
-        _renderPositions.resize( vertexCount );
+        _listRenderPosition.resize( vertexCount );
         for ( size_t index = 0; index < vertexCount; ++index )
         {
-            _renderPositions[index] = float3::transform( worldVertices[index], worldToLocal );
+            _listRenderPosition[index] = float3::transform( listWorldVertex[index], worldToLocal );
         }
-        _renderNormals.assign( vertexCount, float3{ 0.0f, 0.0f, 0.0f } );
-        const vector<float3>& positions = _renderPositions;
-        vector<float3>&       normals   = _renderNormals;
-        forEachGridCell( [&positions, &normals]( uint32 topLeft, uint32 bottomLeft, uint32 topRight, uint32 bottomRight )
+        _listRenderNormal.assign( vertexCount, float3{ 0.0f, 0.0f, 0.0f } );
+        const vector<float3>& listPosition = _listRenderPosition;
+        vector<float3>&       listNormal   = _listRenderNormal;
+        forEachGridCell( [&listPosition, &listNormal]( uint32 topLeft, uint32 bottomLeft, uint32 topRight, uint32 bottomRight )
         {
-            const float3 firstFace  = ( positions[bottomLeft] - positions[topLeft] ).cross( positions[topRight] - positions[topLeft] );
-            const float3 secondFace = ( positions[bottomLeft] - positions[topRight] ).cross( positions[bottomRight] - positions[topRight] );
-            normals[topLeft] += firstFace;
-            normals[bottomLeft] += firstFace + secondFace;
-            normals[topRight] += firstFace + secondFace;
-            normals[bottomRight] += secondFace;
+            const float3 firstFace  = ( listPosition[bottomLeft] - listPosition[topLeft] ).cross( listPosition[topRight] - listPosition[topLeft] );
+            const float3 secondFace = ( listPosition[bottomLeft] - listPosition[topRight] ).cross( listPosition[bottomRight] - listPosition[topRight] );
+            listNormal[topLeft] += firstFace;
+            listNormal[bottomLeft] += firstFace + secondFace;
+            listNormal[topRight] += firstFace + secondFace;
+            listNormal[bottomRight] += secondFace;
         } );
-        for ( float3& normal : normals )
+        for ( float3& normal : listNormal )
         {
             normal = normal.normalized(); // 넓이가 0 인 곳(접혀 겹친 정점)은 0 노멀이다
         }
 
         const float32 uStep = 1.0f / static_cast<float32>( _columnCount - 1 );
         const float32 vStep = 1.0f / static_cast<float32>( _rowCount - 1 );
-        outVertices.reserve( static_cast<size_t>( _columnCount - 1 ) * ( _rowCount - 1 ) * kClothVertexReservePerCell );
+        outListVertex.reserve( static_cast<size_t>( _columnCount - 1 ) * ( _rowCount - 1 ) * kClothVertexReservePerCell );
         forEachGridCell( [&]( uint32 topLeft, uint32 bottomLeft, uint32 topRight, uint32 bottomRight )
         {
             // UV 는 격자 자리에만 달렸다 — 정점마다(칸에 12) 나누지 않고 칸의 네 귀에서 한 번 구한다.
-            const uint32  column         = topLeft % _columnCount;
-            const uint32  row            = topLeft / _columnCount;
-            const float32 uValues[2]     = { static_cast<float32>( column ) * uStep, static_cast<float32>( column + 1 ) * uStep };
-            const float32 vValues[2]     = { static_cast<float32>( row ) * vStep, static_cast<float32>( row + 1 ) * vStep };
-            const uint32  cellIndices[4] = { topLeft, bottomLeft, topRight, bottomRight };
-            const float2  cellUVs[4]     = {
-                float2{uValues[0], vValues[0]},
-                float2{uValues[0], vValues[1]},
-                float2{uValues[1], vValues[0]},
-                float2{uValues[1], vValues[1]}
+            const uint32  column          = topLeft % _columnCount;
+            const uint32  row             = topLeft / _columnCount;
+            const float32 arrUValue[2]    = { static_cast<float32>( column ) * uStep, static_cast<float32>( column + 1 ) * uStep };
+            const float32 arrVValue[2]    = { static_cast<float32>( row ) * vStep, static_cast<float32>( row + 1 ) * vStep };
+            const uint32  arrCellIndex[4] = { topLeft, bottomLeft, topRight, bottomRight };
+            const float2  arrCellUV[4]    = {
+                float2{arrUValue[0], arrVValue[0]},
+                float2{arrUValue[0], arrVValue[1]},
+                float2{arrUValue[1], arrVValue[0]},
+                float2{arrUValue[1], arrVValue[1]}
             };
-            // 앞면은 격자 삼각형 그대로(정면에서 바깥을 향한 감김). 뒷면은 감김과 노멀을 뒤집는다. 값은 칸의 귀 번호(`cellIndices` 의 자리)다.
-            const uint32 faceCorners[2][6] = {
+            // 앞면은 격자 삼각형 그대로(정면에서 바깥을 향한 감김). 뒷면은 감김과 노멀을 뒤집는다. 값은 칸의 귀 번호(`arrCellIndex` 의 자리)다.
+            const uint32 arrFaceCorner[2][6] = {
                 {0, 1, 2, 2, 1, 3},
                 {0, 2, 1, 2, 3, 1}
             };
-            const float32 faceSigns[2] = { 1.0f, -1.0f };
+            const float32 arrFaceSign[2] = { 1.0f, -1.0f };
             for ( uint32 face = 0; face < 2; ++face )
             {
-                for ( const uint32 corner : faceCorners[face] )
+                for ( const uint32 corner : arrFaceCorner[face] )
                 {
-                    const uint32 index = cellIndices[corner];
-                    outVertices.push_back( MeshVertex::make( positions[index], normals[index] * faceSigns[face], cellUVs[corner] ) );
+                    const uint32 index = arrCellIndex[corner];
+                    outListVertex.push_back( MeshVertex::make( listPosition[index], listNormal[index] * arrFaceSign[face], arrCellUV[corner] ) );
                 }
             }
         } );
@@ -461,18 +461,18 @@ namespace sw
         const IPhysicsScene3D* pScene = physics.findScene3D();
         if ( pScene != nullptr && _softBody.isValid() )
         {
-            (void)pScene->tryGetSoftBodyVertices( _softBody, _vertices );
+            (void)pScene->tryGetSoftBodyVertices( _softBody, _listVertex );
             updateRenderMesh();
         }
     }
 
     bool ClothComponent::isRenderPositionCurrent( const float4x4& worldToLocal ) const
     {
-        if ( _renderPositions.size() != _vertices.size() )
+        if ( _listRenderPosition.size() != _listVertex.size() )
             return false;
-        for ( size_t index = 0; index < _vertices.size(); ++index )
+        for ( size_t index = 0; index < _listVertex.size(); ++index )
         {
-            if ( float3::transform( _vertices[index], worldToLocal ) != _renderPositions[index] )
+            if ( float3::transform( _listVertex[index], worldToLocal ) != _listRenderPosition[index] )
                 return false; // 움직이는 천은 고정 정점 다음에서 바로 끝난다
         }
         return true;
@@ -482,7 +482,7 @@ namespace sw
     {
         GameObject&    owner = getOwner();
         MeshComponent* pMesh = getOwner().getComponent<MeshComponent>();
-        if ( pMesh == nullptr || _vertices.empty() )
+        if ( pMesh == nullptr || _listVertex.empty() )
             return;
         // 스켈레탈 메시는 캐릭터 몸이다 — 천 메시로 덮어쓰지 않는다(천 오브젝트를 캐릭터의 자식으로 두고 거기에 메시 컴포넌트를 둔다).
         if ( owner.getComponent<SkeletalMeshComponent>() == pMesh )
@@ -497,17 +497,17 @@ namespace sw
         const bool     bOwnMesh     = _renderMesh != nullptr && pMesh->getRawMesh() == _renderMesh.get();
         if ( bOwnMesh && isRenderPositionCurrent( worldToLocal ) )
             return; // 잠든 천 · LOD 로 내린 천의 쉬는 격자 — 같은 정점을 다시 올리지 않는다
-        vector<MeshVertex> vertices;
-        if ( tryMakeRenderVertices( _vertices, worldToLocal, vertices ) == false )
+        vector<MeshVertex> listVertex;
+        if ( tryMakeRenderVertices( _listVertex, worldToLocal, listVertex ) == false )
         {
-            SW_LOG_ERROR_ID( "ClothComponent.ClothVerticesDoNot", "Cloth vertices (%#) do not match the %# x %# grid - the cloth mesh is not updated", static_cast<uint64>( _vertices.size() ), _columnCount, _rowCount );
+            SW_LOG_ERROR_ID( "ClothComponent.ClothVerticesDoNot", "Cloth vertices (%#) do not match the %# x %# grid - the cloth mesh is not updated", static_cast<uint64>( _listVertex.size() ), _columnCount, _rowCount );
             return;
         }
         // 메시는 한 번 만든다. 렌더 스냅샷은 정점 벌을 붙들므로 정점을 바꿔도 앞 프레임이 읽는 값은 그대로다.
-        const bool bReuse = bOwnMesh && _renderMesh->getVertexCount() == vertices.size();
+        const bool bReuse = bOwnMesh && _renderMesh->getVertexCount() == listVertex.size();
         if ( bReuse == false )
             _renderMesh = Mesh::create( MeshCPUAccess::Keep );
-        if ( _renderMesh->setDynamicVertices( std::move( vertices ) ) == false )
+        if ( _renderMesh->setDynamicVertices( std::move( listVertex ) ) == false )
             return; // 양면 삼각형 목록이라 빈 격자가 아니면 지지 않는다
         if ( bReuse )
             pMesh->markMeshGeometryDirty(); // 경계가 바뀌었다
@@ -526,6 +526,6 @@ namespace sw
         _softBody              = PhysicsSoftBodyHandle{};
         _appliedIterationCount = 0;
         _bLODSuspended         = SW_FALSE;
-        _vertices.clear();
+        _listVertex.clear();
     }
 } // namespace sw

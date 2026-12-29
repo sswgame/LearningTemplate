@@ -33,7 +33,7 @@ namespace sw
         , _completedCount{ 0 }
         , _highlightSources{ 0 }
         , _bHasOverride{ SW_FALSE }
-        , _spatialEntries{}
+        , _arrSpatialEntry{}
     {
     }
 
@@ -58,7 +58,7 @@ namespace sw
     void InteractableComponent::syncSpatialExtent()
     {
         const GameObjectManager* pManager = findManager();
-        if ( pManager == nullptr || _spatialEntries[0].isValid() == false )
+        if ( pManager == nullptr || _arrSpatialEntry[0].isValid() == false )
             return;
         // 테이블을 다시 읽은 틱(워커)에서도 불린다 — 색인은 게임 스레드에서만 고친다.
         pManager->executeOrDeferPostTickOnComponent( *this, []( InteractableComponent& component )
@@ -67,7 +67,7 @@ namespace sw
             if ( pTarget == nullptr )
                 return;
             SceneSpatialGridSubsystem& grid = pTarget->getSubsystem<SceneSpatialGridSubsystem>();
-            for ( const SlotHandle entry : component._spatialEntries )
+            for ( const SlotHandle entry : component._arrSpatialEntry )
             {
                 if ( entry.isValid() )
                     grid.setExtent( entry, component.getSpatialExtent() );
@@ -112,14 +112,14 @@ namespace sw
         if ( pScene == nullptr )
             return;
         SceneSpatialGridSubsystem& grid = manager.getSubsystem<SceneSpatialGridSubsystem>();
-        _spatialEntries[0]              = grid.add( kSpatialLayer3D, *this, *pScene, getSpatialExtent() );
-        _spatialEntries[1]              = grid.add( kSpatialLayer2D, *this, *pScene, getSpatialExtent() );
+        _arrSpatialEntry[0]             = grid.add( kSpatialLayer3D, *this, *pScene, getSpatialExtent() );
+        _arrSpatialEntry[1]             = grid.add( kSpatialLayer2D, *this, *pScene, getSpatialExtent() );
     }
 
     void InteractableComponent::onUnregister( GameObjectManager& manager )
     {
         SceneSpatialGridSubsystem& grid = manager.getSubsystem<SceneSpatialGridSubsystem>();
-        for ( SlotHandle& entry : _spatialEntries )
+        for ( SlotHandle& entry : _arrSpatialEntry )
         {
             grid.remove( entry );
         }

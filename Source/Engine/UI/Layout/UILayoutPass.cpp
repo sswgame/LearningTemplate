@@ -95,9 +95,9 @@ namespace sw
         {
             tree._layoutTextRevision  = context._textRevision;
             tree._layoutGlyphRevision = context._glyphRevision;
-            vector<Widget*> widgets;
-            tree.collectWidgetsInDocumentOrder( widgets );
-            for ( Widget* pWidget : widgets )
+            vector<Widget*> listWidget;
+            tree.collectWidgetsInDocumentOrder( listWidget );
+            for ( Widget* pWidget : listWidget )
             {
                 if ( bTextChanged )
                     pWidget->onTextRevisionChanged();
@@ -109,7 +109,7 @@ namespace sw
         Widget* const pRoot = tree.getRoot();
         if ( pRoot == nullptr )
         {
-            tree._layoutDirtyRoots.clear();
+            tree._listLayoutDirtyRoot.clear();
             return 0;
         }
         // 문화권 방향이 바뀌어 루트의 방향이 달라지면 트리 전체를 다시 배치한다(크기는 그대로이며 measure 는 캐시를 쓴다).
@@ -119,9 +119,9 @@ namespace sw
         // 루트 목록을 먼저 떼어 둔다. 순회하는 동안에는 arrange 의 기하 변경으로 그리기 더티만 생긴다. 목록 순서대로 처리하고, 이미 위에서 다시 측정한 루트는
         // 비트가 지워져 건너뛴다. 처리 순서와 상관없이 마지막에 배치한 쪽이 맞다. 조상이 나중이면 조상이 다시 배치한다.
         // 지역 벡터와 바꾸면 더티가 생긴 프레임마다 두 목록의 용량을 버리고 다시 잡는다 — 트리가 든 버퍼와 맞바꿔 용량을 지킨다.
-        vector<WidgetID>& roots = tree._layoutPassScratchList;
-        roots.clear();
-        roots.swap( tree._layoutDirtyRoots );
+        vector<WidgetID>& listRoot = tree._listLayoutPassScratch;
+        listRoot.clear();
+        listRoot.swap( tree._listLayoutDirtyRoot );
 
         const bool bInsetsChanged = tree._layoutSafeInsets != context._safeInsets;
         tree._layoutSafeInsets    = context._safeInsets;
@@ -130,7 +130,7 @@ namespace sw
         if ( bRootPending )
             layoutTreeRoot( *pRoot, context );
 
-        for ( const WidgetID& id : roots )
+        for ( const WidgetID& id : listRoot )
         {
             Widget* const pWidget        = tree.findWidgetByID( id );
             const bool    bNotLayoutRoot = pWidget == nullptr || pWidget == pRoot || EnumUtil::hasAnyFlag( pWidget->_dirtyFlags, WidgetDirty::LayoutRoot ) == false;
@@ -231,7 +231,7 @@ namespace sw
 
     void UILayoutPass::invalidateAllLayout( WidgetTree& tree )
     {
-        for ( const auto& [id, pWidget] : tree._idToWidget )
+        for ( const auto& [id, pWidget] : tree._mapIDToWidget )
         {
             pWidget->_dirtyFlags |= UILayoutPassInternal::kLayoutBits;
         }

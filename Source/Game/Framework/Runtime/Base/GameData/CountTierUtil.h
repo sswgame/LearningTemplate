@@ -29,9 +29,9 @@ namespace sw
     {
         /** @brief 모은 수 @p count 로 채운 단계마다 @p visit( 단계 ) 를 적은 순서로 부릅니다. */
         template <typename TTier, typename TVisit>
-        static void forEachReached( const vector<TTier>& tiers, int32 count, TVisit&& visit )
+        static void forEachReached( const vector<TTier>& listTier, int32 count, TVisit&& visit )
         {
-            for ( const TTier& tier : tiers )
+            for ( const TTier& tier : listTier )
             {
                 const CountTierDef& countTier = tier;
                 if ( countTier._count <= count )
@@ -44,15 +44,15 @@ namespace sw
          * @details 까닭은 둘이다: 다 모아도(@p maxCount) 채울 수 없는 개수, 뒤에 또 적은 개수(둘 다 걸려 한 줄로 적은 것과 구별되지 않는다).
          */
         template <typename TTier, typename TVisit>
-        static void forEachProblem( const vector<TTier>& tiers, int32 maxCount, TVisit&& visit )
+        static void forEachProblem( const vector<TTier>& listTier, int32 maxCount, TVisit&& visit )
         {
-            for ( size_t index = 0; index < tiers.size(); ++index )
+            for ( size_t index = 0; index < listTier.size(); ++index )
             {
-                const CountTierDef& countTier = tiers[index];
+                const CountTierDef& countTier = listTier[index];
                 if ( maxCount < countTier._count )
-                    visit( tiers[index], "다 모아도 채울 수 없는 개수다" );
-                if ( VectorUtil::hasLaterDuplicateBy<&CountTierDef::_count>( tiers, index ) )
-                    visit( tiers[index], "같은 개수의 단계가 둘이다" );
+                    visit( listTier[index], "다 모아도 채울 수 없는 개수다" );
+                if ( VectorUtil::hasLaterDuplicateBy<&CountTierDef::_count>( listTier, index ) )
+                    visit( listTier[index], "같은 개수의 단계가 둘이다" );
             }
         }
     };

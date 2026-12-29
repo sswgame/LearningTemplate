@@ -23,7 +23,7 @@ namespace
     struct StrandGroomImporterTestUtil
     {
         /** @brief (0, 1, 0) 만큼 옮긴 변환 아래에 곡선을 둔 Alembic 바이트입니다. 목록이 비면 변환만 있다. */
-        static vector<uint8> makeArchive( const vector<Alembic::Abc::V3f>& points, const vector<int32>& vertexCounts )
+        static vector<uint8> makeArchive( const vector<Alembic::Abc::V3f>& listPoint, const vector<int32>& listVertexCount )
         {
             std::ostringstream stream{ std::ios::out | std::ios::binary };
             {
@@ -35,11 +35,11 @@ namespace
                 transformSample.setMatrix( matrix );
                 transform.getSchema().set( transformSample );
 
-                if ( vertexCounts.empty() == false )
+                if ( listVertexCount.empty() == false )
                 {
                     Alembic::AbcGeom::OCurves                    curves( transform, "hair" );
-                    const Alembic::AbcGeom::OCurvesSchema::Sample curveSample( Alembic::Abc::P3fArraySample( points.data(), points.size() ),
-                                                                               Alembic::Abc::Int32ArraySample( vertexCounts.data(), vertexCounts.size() ), Alembic::AbcGeom::kLinear );
+                    const Alembic::AbcGeom::OCurvesSchema::Sample curveSample( Alembic::Abc::P3fArraySample( listPoint.data(), listPoint.size() ),
+                                                                               Alembic::Abc::Int32ArraySample( listVertexCount.data(), listVertexCount.size() ), Alembic::AbcGeom::kLinear );
                     curves.getSchema().set( curveSample );
                 }
             } // 아카이브가 사라질 때 머리를 마저 쓴다
@@ -60,10 +60,10 @@ SW_TEST_CASE( StrandGroomImporterTest, AppliesTransformMirrorsXAndResamples )
     SW_REQUIRE_EQUAL( groom.getStrandCount(), 2u );
     SW_EXPECT_TRUE( groom.isValid() );
 
-    const float3 expectedArray[] = { { -1.0f, 1.0f, 2.0f }, { -1.0f, 2.0f, 2.0f }, { -1.0f, 4.0f, 2.0f }, { 0.0f, 1.0f, 0.0f }, { 0.0f, 1.0f, 1.0f }, { 0.0f, 1.0f, 2.0f } };
-    for ( size_t pointIndex = 0; pointIndex < SW_COUNT_OF( expectedArray ); ++pointIndex )
+    const float3 arrExpected[] = { { -1.0f, 1.0f, 2.0f }, { -1.0f, 2.0f, 2.0f }, { -1.0f, 4.0f, 2.0f }, { 0.0f, 1.0f, 0.0f }, { 0.0f, 1.0f, 1.0f }, { 0.0f, 1.0f, 2.0f } };
+    for ( size_t pointIndex = 0; pointIndex < SW_COUNT_OF( arrExpected ); ++pointIndex )
     {
-        SW_EXPECT_NEAR( float3::getDistance( groom._points[pointIndex], expectedArray[pointIndex] ), 0.0f, 1e-5f );
+        SW_EXPECT_NEAR( float3::getDistance( groom._listPoint[pointIndex], arrExpected[pointIndex] ), 0.0f, 1e-5f );
     }
 }
 
@@ -76,7 +76,7 @@ SW_TEST_CASE( StrandGroomImporterTest, RefusesBrokenSourcesAndKeepsTheOldGroom )
 
     StrandGroomAsset groom;
     groom._pointCount = 2;
-    groom._points  = { float3::Zero, float3::Up };
+    groom._listPoint  = { float3::Zero, float3::Up };
 
     const vector<uint8> garbage( 64, uint8{ 7 } );
     SW_EXPECT_FALSE( StrandGroomImporter::readGroom( garbage, "garbage", groom ) );
@@ -86,7 +86,7 @@ SW_TEST_CASE( StrandGroomImporterTest, RefusesBrokenSourcesAndKeepsTheOldGroom )
     SW_EXPECT_FALSE( StrandGroomImporter::readGroom( zeroLength, "zero length", groom ) );
     const vector<uint8> countMismatch = StrandGroomImporterTestUtil::makeArchive( { { 0.0f, 0.0f, 0.0f }, { 0.0f, 1.0f, 0.0f } }, { 3 } );
     SW_EXPECT_FALSE( StrandGroomImporter::readGroom( countMismatch, "count mismatch", groom ) );
-    SW_EXPECT_EQUAL( groom._points.size(), size_t{ 2 } );
+    SW_EXPECT_EQUAL( groom._listPoint.size(), size_t{ 2 } );
 }
 
 SW_TEST_FILE_END()

@@ -138,15 +138,15 @@ SW_TEST_CASE( RegistrationListTest, GrowthReturnsToTheKeptStorageWhenLaterItemsL
     const bool bWasKeeping = RegistrationListBase::setStorageKeptOnGrowth( false );
     const ScopeExit restoreKeeping{ [bWasKeeping]() { (void)RegistrationListBase::setStorageKeptOnGrowth( bWasKeeping ); } };
 
-    RegistrationTestItem earlyArray[4]{};
+    RegistrationTestItem arrEarly[4]{};
     RegistrationTestItem late{};
     RegistrationTestItem lateSecond{};
 
     RegistrationList<RegistrationTestItem> list{ "TestList" };
-    const string                        nameArray[4] = { "early zero with a name longer than the small buffer", "early one", "early two", "early three" };
+    const string                        arrName[4] = { "early zero with a name longer than the small buffer", "early one", "early two", "early three" };
     for ( uint32 index = 0; index < 4; ++index )
     {
-        SW_EXPECT_TRUE( list.add( &earlyArray[index], nameArray[index] ) == RegistrationResult::Added );
+        SW_EXPECT_TRUE( list.add( &arrEarly[index], arrName[index] ) == RegistrationResult::Added );
     }
     SW_REQUIRE_EQUAL( list.getItems().size(), list.getItems().capacity() ); // 다음 넣기가 키운다
     RegistrationTestItem* const* const pEarlyStorage = list.getItems().data();
@@ -156,25 +156,25 @@ SW_TEST_CASE( RegistrationListTest, GrowthReturnsToTheKeptStorageWhenLaterItemsL
     SW_EXPECT_TRUE( list.add( &lateSecond, "late second" ) == RegistrationResult::Added );
     SW_EXPECT_TRUE( pEarlyStorage != list.getItems().data() );
 
-    SW_EXPECT_TRUE( list.remove( &earlyArray[1] ) );
+    SW_EXPECT_TRUE( list.remove( &arrEarly[1] ) );
     SW_EXPECT_TRUE( list.remove( &late ) );
     SW_EXPECT_TRUE( pEarlyStorage != list.getItems().data() ); // 키운 뒤 오른 항목이 아직 남았다
     SW_EXPECT_TRUE( list.remove( &lateSecond ) );
     SW_EXPECT_EQUAL( pEarlyStorage, list.getItems().data() );
 
     SW_REQUIRE_EQUAL( 3u, list.getCount() );
-    SW_EXPECT_EQUAL( &earlyArray[0], list.getAt( 0 ) );
-    SW_EXPECT_EQUAL( &earlyArray[2], list.getAt( 1 ) );
-    SW_EXPECT_EQUAL( &earlyArray[3], list.getAt( 2 ) );
-    SW_EXPECT_EQUAL( &earlyArray[0], list.findByName( nameArray[0] ) );
-    SW_EXPECT_EQUAL( &earlyArray[3], list.findByName( "early three" ) );
+    SW_EXPECT_EQUAL( &arrEarly[0], list.getAt( 0 ) );
+    SW_EXPECT_EQUAL( &arrEarly[2], list.getAt( 1 ) );
+    SW_EXPECT_EQUAL( &arrEarly[3], list.getAt( 2 ) );
+    SW_EXPECT_EQUAL( &arrEarly[0], list.findByName( arrName[0] ) );
+    SW_EXPECT_EQUAL( &arrEarly[3], list.findByName( "early three" ) );
     SW_EXPECT_TRUE( list.findByName( "late" ) == nullptr );
 
     // 돌아간 뒤에 다시 키워도 같은 규칙이다.
     SW_EXPECT_TRUE( list.add( &late, "late" ) == RegistrationResult::Added );
-    SW_EXPECT_TRUE( list.add( &earlyArray[1], "early one" ) == RegistrationResult::Added );
+    SW_EXPECT_TRUE( list.add( &arrEarly[1], "early one" ) == RegistrationResult::Added );
     SW_EXPECT_TRUE( list.remove( &late ) );
-    SW_EXPECT_TRUE( list.remove( &earlyArray[1] ) );
+    SW_EXPECT_TRUE( list.remove( &arrEarly[1] ) );
     SW_EXPECT_EQUAL( pEarlyStorage, list.getItems().data() );
 }
 
@@ -227,10 +227,10 @@ SW_TEST_CASE( RegistrationListTest, LockedListCallsMatchTheListOnes )
     SW_EXPECT_EQUAL( &first, list.findByName( "First" ) );
     SW_EXPECT_TRUE( list.joinNames() == "First, Second" );
 
-    vector<string> nameList{ "Kept" };
-    list.collectNames( nameList ); // 뒤에 붙인다 — 있던 것은 둔다
-    SW_REQUIRE_EQUAL( static_cast<size_t>( 3 ), nameList.size() );
-    SW_EXPECT_TRUE( nameList[0] == "Kept" && nameList[2] == "Second" );
+    vector<string> listName{ "Kept" };
+    list.collectNames( listName ); // 뒤에 붙인다 — 있던 것은 둔다
+    SW_REQUIRE_EQUAL( static_cast<size_t>( 3 ), listName.size() );
+    SW_EXPECT_TRUE( listName[0] == "Kept" && listName[2] == "Second" );
 
     // 같은 항목을 다시 올리면 빈 구독이고, 구독이 범위를 벗어나면 그 항목만 빠진다.
     const Subscription again = list.subscribe( &first, "Probe", "Again" );
@@ -367,12 +367,12 @@ SW_TEST_CASE( RegistrationListTest, ListAppearsInTheGlobalEnumerationWhileAlive 
         SW_EXPECT_TRUE( list.add( &second, "second" ) == RegistrationResult::Added );
         SW_EXPECT_EQUAL( listCountBefore + 1u, RegistrationListBase::getListCount() );
 
-        vector<const RegistrationListBase*> registrations;
-        RegistrationListBase::collect( registrations );
-        SW_REQUIRE_EQUAL( static_cast<size_t>( listCountBefore + 1u ), registrations.size() );
+        vector<const RegistrationListBase*> listRegistration;
+        RegistrationListBase::collect( listRegistration );
+        SW_REQUIRE_EQUAL( static_cast<size_t>( listCountBefore + 1u ), listRegistration.size() );
 
         const RegistrationListBase* pFound = nullptr;
-        for ( const RegistrationListBase* pList : registrations )
+        for ( const RegistrationListBase* pList : listRegistration )
         {
             if ( string_view{ pList->getListName() } == "EnumerationProbeList" )
                 pFound = pList;
@@ -383,14 +383,14 @@ SW_TEST_CASE( RegistrationListTest, ListAppearsInTheGlobalEnumerationWhileAlive 
         SW_EXPECT_TRUE( string_view{ pFound->getNameAt( 1 ) } == "second" );
 
         // 살아 있는 모든 목록에서 같은 이름이 둘 오르지 않았다(리로드 표지 밖의 중복은 목록이 거절한다).
-        for ( const RegistrationListBase* pList : registrations )
+        for ( const RegistrationListBase* pList : listRegistration )
         {
-            unordered_set<string> nameSet; // 테스트 케이스 목록만 1 만 줄이 넘는다 — 이름 쌍마다 견주지 않는다
+            unordered_set<string> uniqueName; // 테스트 케이스 목록만 1 만 줄이 넘는다 — 이름 쌍마다 견주지 않는다
             for ( uint32 index = 0; index < pList->getCount(); ++index )
             {
                 const string& name = pList->getNameAt( index );
                 if ( name.empty() == false )
-                    SW_EXPECT_TRUE_MSG( nameSet.insert( name ).second, pList->getListName() );
+                    SW_EXPECT_TRUE_MSG( uniqueName.insert( name ).second, pList->getListName() );
             }
         }
     }

@@ -338,11 +338,11 @@ SW_TEST_CASE( ExtractionRaidTest, ItemIDsAreCatalogKeysTheCookSees )
     SW_REQUIRE_TRUE( document.parse( R"(<ExtractionRaidCatalog><Rules/><Base/><Supply item="round_soft"/><Exit id="out"/><Crate id="locker" item="vest_plate"/>
         <Bot id="guard" ammo="round_hard" loot="copper_coil"/></ExtractionRaidCatalog>)",
                                      "ExtractionRaidTest" ) );
-    vector<DataCatalogKeyUse> uses;
-    pRules->collectKeyUses( document.getRoot(), uses );
+    vector<DataCatalogKeyUse> listUse;
+    pRules->collectKeyUses( document.getRoot(), listUse );
     for ( const utf8* const pItemID : { "round_soft", "vest_plate", "round_hard", "copper_coil" } )
     {
-        const bool bSeen = ContainerUtil::containsIf( uses, [pItemID]( const DataCatalogKeyUse& use )
+        const bool bSeen = ContainerUtil::containsIf( listUse, [pItemID]( const DataCatalogKeyUse& use )
         { return use._id == pItemID && use._pField->_tag == "ItemDef"; } );
         SW_EXPECT_TRUE_MSG( bSeen, pItemID );
     }

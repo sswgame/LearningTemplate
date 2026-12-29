@@ -15,11 +15,11 @@ namespace
 {
     struct LoginSecretVaultTestUtil
     {
-        static void fillKey( uint8 ( &keys )[LoginSecretVault::kKeySize], uint8 seed )
+        static void fillKey( uint8 ( &arrKey )[LoginSecretVault::kKeySize], uint8 seed )
         {
             for ( int32 index = 0; index < LoginSecretVault::kKeySize; ++index )
             {
-                keys[index] = static_cast<uint8>( seed + index );
+                arrKey[index] = static_cast<uint8>( seed + index );
             }
         }
     };
@@ -34,9 +34,9 @@ namespace
         {
             _security._bRandomOk = SW_TRUE;
             _security._bAEADOk   = SW_TRUE;
-            uint8 keys[LoginSecretVault::kKeySize];
-            LoginSecretVaultTestUtil::fillKey( keys, keySeed );
-            _vault.initialize( &_security, keys );
+            uint8 arrKey[LoginSecretVault::kKeySize];
+            LoginSecretVaultTestUtil::fillKey( arrKey, keySeed );
+            _vault.initialize( &_security, arrKey );
         }
     };
 } // namespace
@@ -45,35 +45,35 @@ namespace
 SW_TEST_CASE( LoginSecretVaultTest, SealThenOpenRoundTrips )
 {
     VaultFixture  fixture;
-    vector<uint8> sealedList;
-    SW_REQUIRE_TRUE( fixture._vault.seal( "refresh-token-abc", "apple", sealedList ) );
-    SW_EXPECT_EQUAL( sealedList.size(), size_t( LoginSecretVault::kNonceOffset + NetSecurityConstant::kAEADNonceSize + 17 + NetSecurityConstant::kAEADTagSize ) );
-    vector<uint8> heads;
-    LoginSecretVault::kFormat.write( heads );
-    SW_EXPECT_TRUE( vector<uint8>( sealedList.begin(), sealedList.begin() + static_cast<ptrdiff_t>( heads.size() ) ) == heads );
+    vector<uint8> listSealed;
+    SW_REQUIRE_TRUE( fixture._vault.seal( "refresh-token-abc", "apple", listSealed ) );
+    SW_EXPECT_EQUAL( listSealed.size(), size_t( LoginSecretVault::kNonceOffset + NetSecurityConstant::kAEADNonceSize + 17 + NetSecurityConstant::kAEADTagSize ) );
+    vector<uint8> listHead;
+    LoginSecretVault::kFormat.write( listHead );
+    SW_EXPECT_TRUE( vector<uint8>( listSealed.begin(), listSealed.begin() + static_cast<ptrdiff_t>( listHead.size() ) ) == listHead );
 
     SecretText plain;
-    SW_REQUIRE_TRUE( fixture._vault.open( sealedList, "apple", plain ) );
+    SW_REQUIRE_TRUE( fixture._vault.open( listSealed, "apple", plain ) );
     SW_EXPECT_TRUE( plain.reveal() == "refresh-token-abc" );
-    SW_EXPECT_FALSE( fixture._vault.open( sealedList, "google", plain ) );
+    SW_EXPECT_FALSE( fixture._vault.open( listSealed, "google", plain ) );
     SW_EXPECT_TRUE( plain.empty() ); // 실패한 풀기는 앞 값을 남기지 않는다
 
-    vector<uint8> seconds;
-    SW_REQUIRE_TRUE( fixture._vault.seal( "refresh-token-abc", "apple", seconds ) );
-    SW_EXPECT_TRUE( seconds != sealedList ); // 같은 평문이라도 nonce 가 달라 봉인이 다르다
+    vector<uint8> listSecond;
+    SW_REQUIRE_TRUE( fixture._vault.seal( "refresh-token-abc", "apple", listSecond ) );
+    SW_EXPECT_TRUE( listSecond != listSealed ); // 같은 평문이라도 nonce 가 달라 봉인이 다르다
 }
 
 /** @brief [LoginSecretVaultTest] 다른 제공자 이름(문맥)이나 다른 키로는 풀리지 않는다 — 다른 제공자의 레코드를 바꿔 끼울 수 없다 */
 SW_TEST_CASE( LoginSecretVaultTest, OtherContextOrKeyDoesNotOpen )
 {
     VaultFixture  fixture;
-    vector<uint8> sealedList;
-    SW_REQUIRE_TRUE( fixture._vault.seal( "secret", "apple", sealedList ) );
+    vector<uint8> listSealed;
+    SW_REQUIRE_TRUE( fixture._vault.seal( "secret", "apple", listSealed ) );
 
     SecretText plain;
-    SW_EXPECT_FALSE( fixture._vault.open( sealedList, "google", plain ) );
+    SW_EXPECT_FALSE( fixture._vault.open( listSealed, "google", plain ) );
     VaultFixture otherKey( 99 );
-    SW_EXPECT_FALSE( otherKey._vault.open( sealedList, "apple", plain ) );
+    SW_EXPECT_FALSE( otherKey._vault.open( listSealed, "apple", plain ) );
     SW_EXPECT_TRUE( plain.empty() );
 }
 
@@ -81,21 +81,21 @@ SW_TEST_CASE( LoginSecretVaultTest, OtherContextOrKeyDoesNotOpen )
 SW_TEST_CASE( LoginSecretVaultTest, TamperedOrShortIsRejected )
 {
     VaultFixture  fixture;
-    vector<uint8> sealedList;
-    SW_REQUIRE_TRUE( fixture._vault.seal( "secret", "apple", sealedList ) );
+    vector<uint8> listSealed;
+    SW_REQUIRE_TRUE( fixture._vault.seal( "secret", "apple", listSealed ) );
     SecretText plain;
 
-    vector<uint8> tamperedBytes = sealedList;
-    tamperedBytes[LoginSecretVault::kNonceOffset + NetSecurityConstant::kAEADNonceSize] ^= 0x01; // 암호문 첫 바이트
-    SW_EXPECT_FALSE( fixture._vault.open( tamperedBytes, "apple", plain ) );
+    vector<uint8> listTampered = listSealed;
+    listTampered[LoginSecretVault::kNonceOffset + NetSecurityConstant::kAEADNonceSize] ^= 0x01; // 암호문 첫 바이트
+    SW_EXPECT_FALSE( fixture._vault.open( listTampered, "apple", plain ) );
 
-    const vector<uint8> shortList( sealedList.begin(), sealedList.begin() + static_cast<ptrdiff_t>( LoginSecretVault::kNonceOffset + NetSecurityConstant::kAEADNonceSize + NetSecurityConstant::kAEADTagSize - 1 ) );
-    SW_EXPECT_FALSE( fixture._vault.open( shortList, "apple", plain ) );
+    const vector<uint8> listShort( listSealed.begin(), listSealed.begin() + static_cast<ptrdiff_t>( LoginSecretVault::kNonceOffset + NetSecurityConstant::kAEADNonceSize + NetSecurityConstant::kAEADTagSize - 1 ) );
+    SW_EXPECT_FALSE( fixture._vault.open( listShort, "apple", plain ) );
     SW_EXPECT_FALSE( fixture._vault.open( vector<uint8>{}, "apple", plain ) );
 
-    vector<uint8> emptyPlainBytes; // 빈 평문도 봉인되고 태그만 남는다
-    SW_REQUIRE_TRUE( fixture._vault.seal( "", "apple", emptyPlainBytes ) );
-    SW_EXPECT_TRUE( fixture._vault.open( emptyPlainBytes, "apple", plain ) );
+    vector<uint8> listEmptyPlain; // 빈 평문도 봉인되고 태그만 남는다
+    SW_REQUIRE_TRUE( fixture._vault.seal( "", "apple", listEmptyPlain ) );
+    SW_EXPECT_TRUE( fixture._vault.open( listEmptyPlain, "apple", plain ) );
     SW_EXPECT_TRUE( plain.empty() );
 }
 
@@ -103,18 +103,18 @@ SW_TEST_CASE( LoginSecretVaultTest, TamperedOrShortIsRejected )
 SW_TEST_CASE( LoginSecretVaultTest, WrongHeadIsRefused )
 {
     VaultFixture  fixture;
-    vector<uint8> sealedList;
-    SW_REQUIRE_TRUE( fixture._vault.seal( "secret", "apple", sealedList ) );
+    vector<uint8> listSealed;
+    SW_REQUIRE_TRUE( fixture._vault.seal( "secret", "apple", listSealed ) );
     SecretText plain;
-    SW_REQUIRE_TRUE( fixture._vault.open( sealedList, "apple", plain ) );
+    SW_REQUIRE_TRUE( fixture._vault.open( listSealed, "apple", plain ) );
 
-    const auto withHead = [&sealedList]( const FormatDesc& format )
+    const auto withHead = [&listSealed]( const FormatDesc& format )
     {
-        vector<uint8> heads;
-        format.write( heads );
-        vector<uint8> bytesList = sealedList;
-        std::copy( heads.begin(), heads.end(), bytesList.begin() );
-        return bytesList;
+        vector<uint8> listHead;
+        format.write( listHead );
+        vector<uint8> listBytes = listSealed;
+        std::copy( listHead.begin(), listHead.end(), listBytes.begin() );
+        return listBytes;
     };
     SW_EXPECT_FALSE( fixture._vault.open( withHead( FormatDesc{ "NOPE" } ), "apple", plain ) );
     SW_EXPECT_FALSE( fixture._vault.open( withHead( FormatDesc{ "SWSV", LoginSecretVault::kFormat._version + 1 } ), "apple", plain ) );
@@ -125,24 +125,24 @@ SW_TEST_CASE( LoginSecretVaultTest, WrongHeadIsRefused )
 SW_TEST_CASE( LoginSecretVaultTest, NotReadyOrMissingCryptoRefuses )
 {
     LoginSecretVault idle;
-    vector<uint8>    sealedList;
+    vector<uint8>    listSealed;
     SecretText       plain;
     SW_EXPECT_FALSE( idle.isReady() );
-    SW_EXPECT_FALSE( idle.seal( "secret", "apple", sealedList ) );
-    SW_EXPECT_TRUE( sealedList.empty() );
+    SW_EXPECT_FALSE( idle.seal( "secret", "apple", listSealed ) );
+    SW_EXPECT_TRUE( listSealed.empty() );
 
     VaultFixture fixture;
-    SW_REQUIRE_TRUE( fixture._vault.seal( "secret", "apple", sealedList ) );
+    SW_REQUIRE_TRUE( fixture._vault.seal( "secret", "apple", listSealed ) );
     fixture._security._bRandomOk = SW_FALSE;
-    vector<uint8> noRandomBytes;
-    SW_EXPECT_FALSE( fixture._vault.seal( "secret", "apple", noRandomBytes ) );
+    vector<uint8> listNoRandom;
+    SW_EXPECT_FALSE( fixture._vault.seal( "secret", "apple", listNoRandom ) );
     fixture._security._bAEADOk = SW_FALSE;
-    SW_EXPECT_FALSE( fixture._vault.open( sealedList, "apple", plain ) );
+    SW_EXPECT_FALSE( fixture._vault.open( listSealed, "apple", plain ) );
 
     fixture._security._bAEADOk = SW_TRUE;
     fixture._vault.shutdown();
     SW_EXPECT_FALSE( fixture._vault.isReady() );
-    SW_EXPECT_FALSE( fixture._vault.open( sealedList, "apple", plain ) );
+    SW_EXPECT_FALSE( fixture._vault.open( listSealed, "apple", plain ) );
 }
 
 SW_TEST_FILE_END()

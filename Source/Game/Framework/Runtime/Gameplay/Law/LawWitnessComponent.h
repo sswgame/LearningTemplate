@@ -37,7 +37,7 @@ namespace sw
         ~LawWitnessComponent() override = default;
 
         /** @brief 씬의 목격자 후보를 오브젝트 id 순서로 모읍니다(방문 순서를 결과에 내지 않는다). 쓰러진 사람(`State.Dead`)은 뺍니다. */
-        static void collect( const GameObjectManager& manager, vector<LawWitness>& outWitnesses );
+        static void collect( const GameObjectManager& manager, vector<LawWitness>& outListWitness );
 
     private:
         PROPERTY( Category = "Witness", DisplayName = "Lawman", Tooltip = "Reports what he sees at once and keeps the wanted level from cooling while he sees the player" )

@@ -11,16 +11,16 @@
   },
   "_split": {
     "_maxPackBytes": 4294967040,
-    "_chunkRules": [],
-    "_scenePatterns": [ "game/maps/*/*.scene.xml", "dev/*/maps/*/*.scene.xml" ]
+    "_listChunkRule": [],
+    "_listScenePattern": [ "game/maps/*/*.scene.xml", "dev/*/maps/*/*.scene.xml" ]
   },
   "_bExcludeRawShaderSource": true,
-  "_globalExcludeFolders": [
+  "_listGlobalExcludeFolder": [
     "docs",
     ".git",
     ".vs"
   ],
-  "_globalExcludePatterns": [
+  "_listGlobalExcludePattern": [
     "*.psd",
     "*.blend",
     "*.blend1",
@@ -36,11 +36,11 @@
     "desktop.ini",
     "*.swp"
   ],
-  "_rules": [
+  "_listRule": [
     {
       "_name": "Exclude_Localization_Authoring_Tables",
-      "_excludeFolders": [],
-      "_excludePatterns": [
+      "_listExcludeFolder": [],
+      "_listExcludePattern": [
         "*.strings.xml",
         "*.translation.xml"
       ],
@@ -48,18 +48,18 @@
     }
   ],
   "_cookRules": {
-    "_alwaysCooks": [
-      { "_name": "EngineLocalizationTables_NamedRelativeToTheProject", "_patterns": [ "engine/localization/*" ], "_bAutomationOnly": false },
-      { "_name": "KitLocalizationTables_MountedByKitModules", "_patterns": [ "common/localization/kits/**" ], "_bAutomationOnly": false },
-      { "_name": "GameData_FoundByTypePathRule", "_patterns": [ "game/definitions/**" ], "_bAutomationOnly": false },
-      { "_name": "GameMaps_OpenedByName", "_patterns": [ "game/maps/**" ], "_bAutomationOnly": false },
-      { "_name": "Scenarios_RunByName", "_patterns": [ "dev/*/automation/**" ], "_bAutomationOnly": true, "_excludePatterns": [ "dev/*/automation/*/editor/**", "dev/*/automation/*/desktop/editor/**" ] },
-      { "_name": "DevContent_ReadByScenarios", "_patterns": [ "dev/*/definitions/**", "dev/*/maps/**", "dev/*/input/**", "dev/*/pipelines/**", "dev/*/ui/**" ], "_bAutomationOnly": true },
-      { "_name": "InputUIPipelineDialogue_ReadByName", "_patterns": [ "game/input/**", "game/ui/**", "game/dialogue/**", "common/input/**", "common/ui/**" ], "_bAutomationOnly": false },
-      { "_name": "CommonSql_ReadByLiteralPath", "_patterns": [ "common/sql/**" ], "_bAutomationOnly": false }
+    "_listAlwaysCook": [
+      { "_name": "EngineLocalizationTables_NamedRelativeToTheProject", "_listPattern": [ "engine/localization/*" ], "_bAutomationOnly": false },
+      { "_name": "KitLocalizationTables_MountedByKitModules", "_listPattern": [ "common/localization/kits/**" ], "_bAutomationOnly": false },
+      { "_name": "GameData_FoundByTypePathRule", "_listPattern": [ "game/definitions/**" ], "_bAutomationOnly": false },
+      { "_name": "GameMaps_OpenedByName", "_listPattern": [ "game/maps/**" ], "_bAutomationOnly": false },
+      { "_name": "Scenarios_RunByName", "_listPattern": [ "dev/*/automation/**" ], "_bAutomationOnly": true, "_listExcludePattern": [ "dev/*/automation/*/editor/**", "dev/*/automation/*/desktop/editor/**" ] },
+      { "_name": "DevContent_ReadByScenarios", "_listPattern": [ "dev/*/definitions/**", "dev/*/maps/**", "dev/*/input/**", "dev/*/pipelines/**", "dev/*/ui/**" ], "_bAutomationOnly": true },
+      { "_name": "InputUIPipelineDialogue_ReadByName", "_listPattern": [ "game/input/**", "game/ui/**", "game/dialogue/**", "common/input/**", "common/ui/**" ], "_bAutomationOnly": false },
+      { "_name": "CommonSql_ReadByLiteralPath", "_listPattern": [ "common/sql/**" ], "_bAutomationOnly": false }
     ],
-    "_unfollowedProperties": [ "assetRoots" ],
-    "_entryCatalogs": [
+    "_listUnfollowedProperty": [ "assetRoots" ],
+    "_listEntryCatalog": [
       { "_type": "item", "_suffix": ".items.xml", "_entryElement": "Item", "_idAttribute": "id", "_catalogKeyTag": "ItemDef" },
       { "_type": "visual", "_suffix": ".itemvisuals.xml", "_entryElement": "ItemVisual", "_idAttribute": "id", "_catalogKeyTag": "" },
       { "_type": "set", "_suffix": ".equipmentsets.xml", "_entryElement": "Set", "_idAttribute": "id", "_catalogKeyTag": "" },
@@ -67,7 +67,7 @@
       { "_type": "preset", "_suffix": ".characterpresets.xml", "_entryElement": "CharacterAppearance", "_idAttribute": "id", "_catalogKeyTag": "CharacterAppearanceDef" },
       { "_type": "bodyprofile", "_suffix": ".bodyprofiles.xml", "_entryElement": "BodyProfile", "_idAttribute": "id", "_catalogKeyTag": "" }
     ],
-    "_entryIDProperties": [
+    "_listEntryIDProperty": [
       { "_field": "item", "_type": "item" },
       { "_field": "items", "_type": "item" },
       { "_field": "visual", "_type": "visual" },
@@ -95,7 +95,7 @@
       { "_field": "_material", "_type": "item" },
       { "_field": "_enchantStation", "_type": "item" },
       { "_field": "_bedStation", "_type": "item" },
-      { "_field": "_startItems", "_type": "item" },
+      { "_field": "_listStartItem", "_type": "item" },
       { "_field": "_guildItem", "_type": "item" },
       { "_field": "_bookItem", "_type": "item" },
       { "_field": "_alchemyTool", "_type": "item" },
@@ -103,8 +103,8 @@
       { "_field": "_sharpenTool", "_type": "item" },
       { "_field": "_weaponItem", "_type": "item" },
       { "_field": "_saveItem", "_type": "item" },
-      { "_field": "_outfits", "_type": "item" },
-      { "_field": "_checkInRewards", "_type": "item" },
+      { "_field": "_listOutfit", "_type": "item" },
+      { "_field": "_listCheckInReward", "_type": "item" },
       { "_field": "produce", "_type": "item" }
     ]
   }

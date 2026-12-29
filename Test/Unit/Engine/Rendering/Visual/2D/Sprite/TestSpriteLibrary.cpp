@@ -16,14 +16,14 @@ using namespace sw;
 namespace
 {
     constexpr string_view kBaseLibrary = R"(<SpriteLibrary _atlasPath="dev/engine/textures/test/quadrants.dds" _atlasPixelSize="64,64">
-        <_categories>
+        <_listCategory>
             <SpriteLibraryCategory _name="Body">
-                <_labels>
+                <_listLabel>
                     <SpriteLibraryLabel _name="Idle" _uvRect="0,0,0.5,0.5" />
                     <SpriteLibraryLabel _name="Run" _uvRect="0.5,0,0.5,0.5" _borderPixels="4,0,0,0" />
-                </_labels>
+                </_listLabel>
             </SpriteLibraryCategory>
-        </_categories>
+        </_listCategory>
     </SpriteLibrary>)";
 } // namespace
 
@@ -47,9 +47,9 @@ SW_TEST_CASE( SpriteLibraryTest, ChildChangesOnlyWhatItNames )
     const string baseID = test::ScopedScratchDomain::makeID( "base.spritelib.xml" ).str();
 
     StringBuilder<constant::buffer::kMax1024> text;
-    text.appendFormat( "<SpriteLibrary _base=\"%#\"><_categories><SpriteLibraryCategory _name=\"Body\"><_labels>"
-                       "<SpriteLibraryLabel _name=\"Idle\" _uvRect=\"0,0.5,0.5,0.5\" /><SpriteLibraryLabel _name=\"Run\" _op=\"Remove\" /></_labels></SpriteLibraryCategory>"
-                       "<SpriteLibraryCategory _name=\"Head\"><_labels><SpriteLibraryLabel _name=\"Hat\" /></_labels></SpriteLibraryCategory></_categories></SpriteLibrary>",
+    text.appendFormat( "<SpriteLibrary _base=\"%#\"><_listCategory><SpriteLibraryCategory _name=\"Body\"><_listLabel>"
+                       "<SpriteLibraryLabel _name=\"Idle\" _uvRect=\"0,0.5,0.5,0.5\" /><SpriteLibraryLabel _name=\"Run\" _op=\"Remove\" /></_listLabel></SpriteLibraryCategory>"
+                       "<SpriteLibraryCategory _name=\"Head\"><_listLabel><SpriteLibraryLabel _name=\"Hat\" /></_listLabel></SpriteLibraryCategory></_listCategory></SpriteLibrary>",
                        baseID );
     SpriteLibrary library;
     SW_REQUIRE_TRUE( library.loadFromDetachedText( text.view(), "<test>" ) );
@@ -68,35 +68,35 @@ SW_TEST_CASE( SpriteLibraryTest, RejectsBrokenFiles )
     SW_EXPECT_LOG( "SpriteLibrary.NoAtlas" );
     SW_EXPECT_FALSE( library.loadFromDetachedText( R"(<SpriteLibrary />)", "<test>" ) );
     SW_EXPECT_LOG( "SpriteLibrary.LabelRepeated" );
-    SW_EXPECT_FALSE( library.loadFromDetachedText( R"(<SpriteLibrary _atlasPath="a.dds"><_categories><SpriteLibraryCategory _name="B"><_labels><SpriteLibraryLabel _name="X" /><SpriteLibraryLabel _name="X" /></_labels></SpriteLibraryCategory></_categories></SpriteLibrary>)", "<test>" ) );
+    SW_EXPECT_FALSE( library.loadFromDetachedText( R"(<SpriteLibrary _atlasPath="a.dds"><_listCategory><SpriteLibraryCategory _name="B"><_listLabel><SpriteLibraryLabel _name="X" /><SpriteLibraryLabel _name="X" /></_listLabel></SpriteLibraryCategory></_listCategory></SpriteLibrary>)", "<test>" ) );
     SW_EXPECT_LOG( "SpriteLibrary.BorderNeedsAtlasSize" );
-    SW_EXPECT_FALSE( library.loadFromDetachedText( R"(<SpriteLibrary _atlasPath="a.dds"><_categories><SpriteLibraryCategory _name="B"><_labels><SpriteLibraryLabel _name="X" _borderPixels="1,0,0,0" /></_labels></SpriteLibraryCategory></_categories></SpriteLibrary>)", "<test>" ) );
+    SW_EXPECT_FALSE( library.loadFromDetachedText( R"(<SpriteLibrary _atlasPath="a.dds"><_listCategory><SpriteLibraryCategory _name="B"><_listLabel><SpriteLibraryLabel _name="X" _borderPixels="1,0,0,0" /></_listLabel></SpriteLibraryCategory></_listCategory></SpriteLibrary>)", "<test>" ) );
     SW_EXPECT_LOG( "Serialization.OrphanValue" );
     SW_EXPECT_FALSE( library.loadFromDetachedText( R"(<SpriteLibrary _atlasPath="a.dds" _colour="red" />)", "<test>" ) );
-    SW_EXPECT_TRUE( library._categories.empty() );
+    SW_EXPECT_TRUE( library._listCategory.empty() );
 }
 
 /** @brief [SpriteLibraryTest] 클립 프레임의 라벨은 왕복하고 라벨을 쓰지 않는 클립의 글은 그대로이며, 분류 없는 라벨은 읽지 않는다 */
 SW_TEST_CASE( SpriteLibraryTest, ClipFrameLabelsRoundTrip )
 {
     SpriteClipAsset clip;
-    SW_REQUIRE_TRUE( clip.loadFromDetachedText( R"(<SpriteClipAsset><_frames><SpriteClipFrame _category="Body" _label="Idle" _durationMs="50" /><SpriteClipFrame _uvRect="0,0,1,1" /></_frames></SpriteClipAsset>)" ) );
+    SW_REQUIRE_TRUE( clip.loadFromDetachedText( R"(<SpriteClipAsset><_listFrame><SpriteClipFrame _category="Body" _label="Idle" _durationMs="50" /><SpriteClipFrame _uvRect="0,0,1,1" /></_listFrame></SpriteClipAsset>)" ) );
     SW_EXPECT_TRUE( clip.usesLibrary() );
-    SW_EXPECT_TRUE( clip._frames[0].usesLibrary() );
-    SW_EXPECT_FALSE( clip._frames[1].usesLibrary() );
+    SW_EXPECT_TRUE( clip._listFrame[0].usesLibrary() );
+    SW_EXPECT_FALSE( clip._listFrame[1].usesLibrary() );
     const string    written = clip.toXML();
     SpriteClipAsset reread;
     SW_REQUIRE_TRUE( reread.loadFromDetachedText( written ) );
-    SW_EXPECT_TRUE( reread._frames[0]._label == "Idle" );
-    SW_EXPECT_EQUAL( int32{ 50 }, reread._frames[0]._durationMs );
+    SW_EXPECT_TRUE( reread._listFrame[0]._label == "Idle" );
+    SW_EXPECT_EQUAL( int32{ 50 }, reread._listFrame[0]._durationMs );
 
     SpriteClipAsset plain;
-    plain._frames.resize( 1 );
+    plain._listFrame.resize( 1 );
     SW_EXPECT_FALSE( plain.usesLibrary() );
     SW_EXPECT_TRUE( plain.toXML().find( "_label" ) == string::npos );
 
     SW_EXPECT_LOG( "SpriteClip.SpriteClipLabelNeedsCategory" );
-    SW_EXPECT_FALSE( clip.loadFromDetachedText( R"(<SpriteClipAsset><_frames><SpriteClipFrame _label="Idle" /></_frames></SpriteClipAsset>)" ) );
+    SW_EXPECT_FALSE( clip.loadFromDetachedText( R"(<SpriteClipAsset><_listFrame><SpriteClipFrame _label="Idle" /></_listFrame></SpriteClipAsset>)" ) );
 }
 
 SW_TEST_FILE_END()

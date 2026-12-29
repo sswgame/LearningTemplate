@@ -14,7 +14,7 @@ namespace sw
 {
     GameFeatureReceiverComponent::GameFeatureReceiverComponent( GameObject& owner )
         : Component{ owner }
-        , _addedList{}
+        , _listAdded{}
         , _pComponents{ nullptr }
     {
     }
@@ -32,7 +32,7 @@ namespace sw
         if ( _pComponents != nullptr )
             _pComponents->removeReceiver( *this );
         _pComponents = nullptr;
-        _addedList.clear();
+        _listAdded.clear();
         Component::onUnregister( manager );
     }
 
@@ -49,7 +49,7 @@ namespace sw
         pAdded->setTransient( true );
         if ( rule._pConfigure != nullptr )
             rule._pConfigure( *pAdded ); // 형식은 규칙이 정했다(`ScopedGameFeature::addComponent< T, Configure >`)
-        AddedEntry& added = _addedList.emplace_back();
+        AddedEntry& added = _listAdded.emplace_back();
         added._ruleID     = rule._ruleID;
         added._component  = pAdded->getHandle();
     }
@@ -58,13 +58,13 @@ namespace sw
     {
         GameObject&        owner    = getOwner();
         GameObjectManager* pManager = findMutableManager();
-        for ( const AddedEntry& added : _addedList )
+        for ( const AddedEntry& added : _listAdded )
         {
             Component* pComponent = added._ruleID == ruleID && pManager != nullptr ? pManager->resolveComponent( added._component ) : nullptr;
             if ( pComponent != nullptr )
                 (void)owner.removeComponent( pComponent ); // 이 오브젝트의 것이다(핸들로 찾았다)
         }
-        (void)VectorUtil::removeIf( _addedList, [ruleID]( const AddedEntry& added ) // 붙인 적이 없으면 뺄 것도 없다
+        (void)VectorUtil::removeIf( _listAdded, [ruleID]( const AddedEntry& added ) // 붙인 적이 없으면 뺄 것도 없다
         { return added._ruleID == ruleID; } );
     }
 } // namespace sw

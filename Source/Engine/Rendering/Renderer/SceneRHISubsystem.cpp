@@ -91,8 +91,8 @@ namespace sw
     span<const utf8* const> SceneRHISubsystem::getSubsystemDependencies() const
     {
         // RHI 는 공장이 받아 의존이 적힌다. 엔진 기본 에셋은 받지 않고 초기화에서 읽는다(자리 텍스처 경로 — `ensurePlaceholderTextures`) — 만드는 순서가 아니라 초기화 순서가 필요하다.
-        static constexpr const utf8* kDependencies[] = { EngineDefaultAssetsSubsystem::kSubsystemName, SceneSubsystem::kSubsystemName };
-        return kDependencies;
+        static constexpr const utf8* kArrDependency[] = { EngineDefaultAssetsSubsystem::kSubsystemName, SceneSubsystem::kSubsystemName };
+        return kArrDependency;
     }
 
     SubsystemHostMask SceneRHISubsystem::getSubsystemHost() const

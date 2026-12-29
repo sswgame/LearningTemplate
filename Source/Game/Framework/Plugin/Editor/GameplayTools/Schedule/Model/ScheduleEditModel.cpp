@@ -59,20 +59,20 @@ namespace sw::editor
 
     ScheduleEditModel::ScheduleEditModel( CommandStack& stack, CatalogDocument::InteractionDelegate readInteraction )
         : CatalogRuntimeEditModel<ScheduleCatalog>{ stack, std::move( readInteraction ) }
-        , _owners{}
-        , _places{}
+        , _listOwner{}
+        , _listPlace{}
     {
     }
 
     void ScheduleEditModel::rebuildRows()
     {
         using Internal = ScheduleEditModelInternal;
-        _owners.clear();
-        _places.clear();
+        _listOwner.clear();
+        _listPlace.clear();
         if ( isRuntimeLoaded() == false )
             return;
         const CatalogXMLText& parsed = getDocument().getParsed();
-        vector<int32>         routines;
+        vector<int32>         listRoutine;
         const string          rowIDName     = XMLFields::getFieldAttributeName( &ScheduleElementIDParams::_id ); // 장소 · 대상 · 행사의 id
         const string          routineIDName = XMLFields::getFieldAttributeName( &ScheduleRoutineDef::_id );
         for ( const int32 element : parsed.getRowIndices() )
@@ -84,7 +84,7 @@ namespace sw::editor
                 // 값은 런타임이 읽은 것이다(좌표 글을 여기서 다시 풀지 않는다). 로더가 읽은 문서라 id 는 표에 있다.
                 const SchedulePlaceDef* pPlace = _runtime.findPlace( hashed_string( id ) );
                 if ( pPlace != nullptr )
-                    _places.push_back( SchedulePlaceRow{ string( id ), pPlace->_position, pPlace->_radius, element } );
+                    _listPlace.push_back( SchedulePlaceRow{ string( id ), pPlace->_position, pPlace->_radius, element } );
                 continue;
             }
             for ( const ScheduleOwnerType type : { ScheduleOwnerType::NPC, ScheduleOwnerType::Archetype, ScheduleOwnerType::Event } )
@@ -97,40 +97,40 @@ namespace sw::editor
                 if ( type == ScheduleOwnerType::Event )
                 {
                     // 행사는 칸이 루틴 없이 바로 달린다 — 행사 자신을 한 줄로 둔다
-                    owner._routines.emplace_back();
-                    owner._routines.back()._id      = owner._id;
-                    owner._routines.back()._element = element;
-                    collectBlocks( element, owner._routines.back()._blocks );
+                    owner._listRoutine.emplace_back();
+                    owner._listRoutine.back()._id      = owner._id;
+                    owner._listRoutine.back()._element = element;
+                    collectBlocks( element, owner._listRoutine.back()._listBlock );
                 }
                 else
                 {
-                    collectChildren( element, Internal::kRoutineElement, routines );
-                    for ( const int32 routineElement : routines )
+                    collectChildren( element, Internal::kRoutineElement, listRoutine );
+                    for ( const int32 routineElement : listRoutine )
                     {
-                        owner._routines.emplace_back();
-                        owner._routines.back()._id      = string( parsed.getElement( routineElement ).getAttributeValue( routineIDName ) );
-                        owner._routines.back()._element = routineElement;
-                        collectBlocks( routineElement, owner._routines.back()._blocks );
+                        owner._listRoutine.emplace_back();
+                        owner._listRoutine.back()._id      = string( parsed.getElement( routineElement ).getAttributeValue( routineIDName ) );
+                        owner._listRoutine.back()._element = routineElement;
+                        collectBlocks( routineElement, owner._listRoutine.back()._listBlock );
                     }
                 }
-                _owners.push_back( std::move( owner ) );
+                _listOwner.push_back( std::move( owner ) );
             }
         }
     }
 
-    void ScheduleEditModel::collectBlocks( int32 parent, vector<ScheduleBlockRow>& outBlocks ) const
+    void ScheduleEditModel::collectBlocks( int32 parent, vector<ScheduleBlockRow>& outListBlock ) const
     {
         using Internal = ScheduleEditModelInternal;
-        outBlocks.clear();
-        vector<int32> blocks;
-        collectChildren( parent, Internal::kBlockElement, blocks );
+        outListBlock.clear();
+        vector<int32> listBlock;
+        collectChildren( parent, Internal::kBlockElement, listBlock );
         const CatalogXMLText& parsed        = getDocument().getParsed();
         const string          startName     = XMLFields::getFieldAttributeName( &ScheduleBlockDef::_startText );
         const string          endName       = XMLFields::getFieldAttributeName( &ScheduleBlockDef::_endText );
         const string          overnightName = XMLFields::getFieldAttributeName( &ScheduleBlockDef::_bOvernight );
         const string          activityName  = XMLFields::getFieldAttributeName( &ScheduleBlockDef::_activity );
         const string          placeName     = XMLFields::getFieldAttributeName( &ScheduleBlockDef::_place );
-        for ( const int32 element : blocks )
+        for ( const int32 element : listBlock )
         {
             const CatalogXMLElement& block = parsed.getElement( element );
             const optional<int32>    start = Internal::findClock( block, startName );
@@ -146,18 +146,18 @@ namespace sw::editor
             row._startMinute = *start;
             row._endMinute   = *end;
             row._bOvernight  = bOvernight && *end < *start;
-            outBlocks.push_back( std::move( row ) );
+            outListBlock.push_back( std::move( row ) );
         }
     }
 
     const ScheduleBlockRow* ScheduleEditModel::findBlock( const ScheduleBlockRef& block ) const
     {
-        if ( block._owner >= _owners.size() )
+        if ( block._owner >= _listOwner.size() )
             return nullptr;
-        const vector<ScheduleRoutineRow>& routines = _owners[block._owner]._routines;
-        if ( block._routine >= routines.size() || block._block >= routines[block._routine]._blocks.size() )
+        const vector<ScheduleRoutineRow>& listRoutine = _listOwner[block._owner]._listRoutine;
+        if ( block._routine >= listRoutine.size() || block._block >= listRoutine[block._routine]._listBlock.size() )
             return nullptr;
-        return &routines[block._routine]._blocks[block._block];
+        return &listRoutine[block._routine]._listBlock[block._block];
     }
 
     bool ScheduleEditModel::moveBlockEdge( const ScheduleBlockRef& block, EditorTimelineDragTarget target, int32 deltaMinutes )
@@ -182,12 +182,12 @@ namespace sw::editor
         }
         // 바뀐 칸만 적는다 — 끌지 않은 끝의 표기(`09:00`)를 다시 쓰지 않는다
         using Internal = ScheduleEditModelInternal;
-        vector<CatalogXMLNewAttribute> attributes;
+        vector<CatalogXMLNewAttribute> listAttribute;
         if ( start != pBlock->_startMinute )
-            attributes.push_back( Internal::makeClock( XMLFields::getFieldAttributeName( &ScheduleBlockDef::_startText ), start ) );
+            listAttribute.push_back( Internal::makeClock( XMLFields::getFieldAttributeName( &ScheduleBlockDef::_startText ), start ) );
         if ( end != pBlock->_endMinute )
-            attributes.push_back( Internal::makeClock( XMLFields::getFieldAttributeName( &ScheduleBlockDef::_endText ), end ) );
-        return attributes.empty() == false && setAttributes( pBlock->_element, attributes );
+            listAttribute.push_back( Internal::makeClock( XMLFields::getFieldAttributeName( &ScheduleBlockDef::_endText ), end ) );
+        return listAttribute.empty() == false && setAttributes( pBlock->_element, listAttribute );
     }
 
     bool ScheduleEditModel::setBlockActivity( const ScheduleBlockRef& block, string_view activity )
@@ -207,14 +207,14 @@ namespace sw::editor
     bool ScheduleEditModel::addBlock( uint32 owner, uint32 routine )
     {
         using Internal = ScheduleEditModelInternal;
-        if ( owner >= _owners.size() || routine >= _owners[owner]._routines.size() )
+        if ( owner >= _listOwner.size() || routine >= _listOwner[owner]._listRoutine.size() )
             return false;
-        const ScheduleRoutineRow& row = _owners[owner]._routines[routine];
+        const ScheduleRoutineRow& row = _listOwner[owner]._listRoutine[routine];
         // 하루의 처음부터 맞춤 걸음으로 훑어 어느 칸과도 겹치지 않는 첫 한 시간을 고른다(겹치는 칸은 로더가 경고해 넣지 못한다).
         for ( int32 start = 0; start + Internal::kNewBlockMinutes <= constant::time::kMinutesPerDay; start += kSnapMinutes )
         {
             const int32 end   = start + Internal::kNewBlockMinutes;
-            const bool  bFree = ContainerUtil::containsIf( row._blocks, [start, end]( const ScheduleBlockRow& block )
+            const bool  bFree = ContainerUtil::containsIf( row._listBlock, [start, end]( const ScheduleBlockRow& block )
             { return Internal::isOverlapping( block, start, end ); } ) == false;
             if ( bFree )
             {
@@ -237,9 +237,9 @@ namespace sw::editor
 
     bool ScheduleEditModel::setPlacePosition( uint32 place, float32 x, float32 z )
     {
-        if ( place >= _places.size() )
+        if ( place >= _listPlace.size() )
             return false;
-        const SchedulePlaceRow& row = _places[place];
+        const SchedulePlaceRow& row = _listPlace[place];
         // 좌표 글은 이 형식의 데이터가 쓰는 대로 빈칸으로 가른 x y z 다. 높이는 그대로 둔다.
         StringBuilder<constant::buffer::kMax128> text;
         text.appendFormat( "%# %# %#", makeNumber( {}, x )._value, makeNumber( {}, row._position._y )._value, makeNumber( {}, z )._value );
@@ -250,8 +250,8 @@ namespace sw::editor
 
     bool ScheduleEditModel::setPlaceRadius( uint32 place, float32 radius )
     {
-        if ( place >= _places.size() )
+        if ( place >= _listPlace.size() )
             return false;
-        return setAttributes( _places[place]._element, { makeNumber( XMLFields::getFieldAttributeName( &SchedulePlaceDef::_radius ), MathUtil::max( radius, 0.0f ) ) } );
+        return setAttributes( _listPlace[place]._element, { makeNumber( XMLFields::getFieldAttributeName( &SchedulePlaceDef::_radius ), MathUtil::max( radius, 0.0f ) ) } );
     }
 } // namespace sw::editor

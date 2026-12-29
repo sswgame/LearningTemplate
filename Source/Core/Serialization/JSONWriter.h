@@ -133,7 +133,7 @@ namespace sw
         uint32        _capacity;
         int32         _indent;
         size_t        _writtenSize;
-        ScopedElement _scopes[WriteLimits::kMaxWriterDepth];
+        ScopedElement _arrScope[WriteLimits::kMaxWriterDepth];
         uint32        _depth;
         uint8         _bAfterKey    : 1;
         uint8         _bRootWritten : 1;

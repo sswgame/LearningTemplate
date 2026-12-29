@@ -21,7 +21,7 @@ namespace sw
     }
 
     ServiceTransaction::ServiceTransaction()
-        : _writes{}
+        : _listWrite{}
     {
     }
 
@@ -45,7 +45,7 @@ namespace sw
 
     void ServiceTransaction::putBytes( const hashed_string& table, string_view key, SecretBytes bytes, uint64 expectedVersion )
     {
-        ServiceWrite& write    = _writes.emplace_back();
+        ServiceWrite& write    = _listWrite.emplace_back();
         write._bytes           = std::move( bytes );
         write._key             = string{ key };
         write._table           = table;
@@ -55,7 +55,7 @@ namespace sw
 
     void ServiceTransaction::erase( const hashed_string& table, string_view key, uint64 expectedVersion )
     {
-        ServiceWrite& write    = _writes.emplace_back();
+        ServiceWrite& write    = _listWrite.emplace_back();
         write._key             = string{ key };
         write._table           = table;
         write._expectedVersion = expectedVersion;
@@ -64,7 +64,7 @@ namespace sw
 
     void ServiceTransaction::requireVersion( const hashed_string& table, string_view key, uint64 expectedVersion )
     {
-        ServiceWrite& write    = _writes.emplace_back();
+        ServiceWrite& write    = _listWrite.emplace_back();
         write._key             = string{ key };
         write._table           = table;
         write._expectedVersion = expectedVersion;
@@ -73,7 +73,7 @@ namespace sw
 
     void ServiceTransaction::requireRange( const hashed_string& table, const ServiceListQuery& query, uint64 digest )
     {
-        ServiceWrite& write     = _writes.emplace_back();
+        ServiceWrite& write     = _listWrite.emplace_back();
         write._key              = string{ query._keyPrefix };
         write._table            = table;
         write._range._cursorKey = string{ query._cursorKey };
@@ -85,16 +85,16 @@ namespace sw
 
     bool ServiceTransaction::isWellFormed() const
     {
-        const int32 conditionCount = ContainerUtil::countIf( _writes, []( const ServiceWrite& write )
+        const int32 conditionCount = ContainerUtil::countIf( _listWrite, []( const ServiceWrite& write )
         { return write._type == ServiceWrite::Type::Require || write._type == ServiceWrite::Type::RequireRange; } );
-        const int32 writeCount     = static_cast<int32>( _writes.size() ) - conditionCount;
-        const bool  bHasWrites     = _bMalformed != SW_TRUE && _writes.empty() == false;
+        const int32 writeCount     = static_cast<int32>( _listWrite.size() ) - conditionCount;
+        const bool  bHasWrites     = _bMalformed != SW_TRUE && _listWrite.empty() == false;
         const bool  bCountsInLimit = writeCount <= kMaxWriteCount && conditionCount <= kMaxConditionCount;
         if ( bHasWrites == false || bCountsInLimit == false )
             return false;
-        for ( size_t writeIndex = 0; writeIndex < _writes.size(); ++writeIndex )
+        for ( size_t writeIndex = 0; writeIndex < _listWrite.size(); ++writeIndex )
         {
-            const ServiceWrite& write = _writes[writeIndex];
+            const ServiceWrite& write = _listWrite[writeIndex];
             if ( write._type == ServiceWrite::Type::RequireRange )
             {
                 // 읽기 입구(`listRecords`)와 같은 판정이다 — 읽을 수 없는 질의를 조건으로 걸 수 없다
@@ -109,7 +109,7 @@ namespace sw
                 return false;
             for ( size_t otherIndex = 0; otherIndex < writeIndex; ++otherIndex )
             {
-                const ServiceWrite& other    = _writes[otherIndex];
+                const ServiceWrite& other    = _listWrite[otherIndex];
                 const bool          bSameKey = other._type != ServiceWrite::Type::RequireRange && other._table == write._table && other._key == write._key;
                 if ( bSameKey )
                     return false;
@@ -118,14 +118,14 @@ namespace sw
         return true;
     }
 
-    uint64 ServiceTransaction::computeRangeDigest( const vector<ServiceRecord>& records, size_t first )
+    uint64 ServiceTransaction::computeRangeDigest( const vector<ServiceRecord>& listRecord, size_t first )
     {
-        const uint64 count = first < records.size() ? static_cast<uint64>( records.size() - first ) : 0;
+        const uint64 count = first < listRecord.size() ? static_cast<uint64>( listRecord.size() - first ) : 0;
         Hasher       hasher;
         hasher.add( count );
-        for ( size_t index = first; index < records.size(); ++index )
+        for ( size_t index = first; index < listRecord.size(); ++index )
         {
-            const ServiceRecord& record = records[index];
+            const ServiceRecord& record = listRecord[index];
             // 키는 길이를 앞에 두어 경계가 섞이지 않는다. 길이 칸은 8 바이트 그대로라 지난 값과 같다.
             hasher.add( static_cast<uint64>( record._key.size() ) ).add( reinterpret_cast<const uint8*>( record._key.data() ), record._key.size() );
             hasher.add( reinterpret_cast<const uint8*>( &record._version ), sizeof( record._version ) );

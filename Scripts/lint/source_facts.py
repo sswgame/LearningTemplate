@@ -429,7 +429,7 @@ LETTERS = re.compile(r"[A-Za-z]+")
 # 선언 앞 낱말로 받지 않는 것 — `NOT_NAME` 에서 선언 앞에 올 수 있는 한정어를 뺀다
 NOT_BEFORE_FUNCTION = NOT_NAME - {"const", "constexpr", "static", "inline", "virtual", "explicit", "friend", "auto", "void", "extern"}
 NOT_BEFORE_VARIABLE = NOT_NAME - {"const", "constexpr", "static", "inline", "auto", "mutable", "volatile", "extern"}
-PARAMETER_PREFIXES = ("out", "inout")   # `bOutChanged` · `pOutBuffer` 는 `split_words` 가 `b` · `p` 를 뗀 뒤 여기서 `Out` 을 뗀다
+PARAMETER_PREFIXES = ("out", "inout", "outb", "inoutb", "arr", "list", "map", "set")   # `pOutListItem` · `kArrRange` 는 `split_words` 가 `p` · `k` 를 뗀 뒤 여기서 뗀다
 DECLARATION_TYPES = ("type", "enumerator", "alias", "function", "member", "constant", "variable", "macro", "command", "file", "folder")
 
 
@@ -472,16 +472,27 @@ def collect_declarations(code: str) -> list[tuple[str, str]]:
     return list_declaration
 
 
-# 컨테이너 형식으로 선언한 이름 — 이름의 형식 접두어 판정(naming-words 의 prefix)이 본다. 꺾쇠는 세 겹까지 맞춘다(`map<K, vector<pair<A, B>>>`).
+# 컨테이너 · bool 출력으로 선언한 이름 — 형식 접두어 판정(naming-words 의 prefix)이 본다. 꺾쇠는 세 겹까지 맞춘다(`map<K, vector<pair<A, B>>>`).
 _ANGLE_GROUP = r"<(?:[^<>;{}]|<(?:[^<>;{}]|<(?:[^<>;{}]|<[^<>;{}]*>)*>)*>)*>"
-CONTAINER_PREFIXES = {"vector": "list", "span": "list", "deque": "list", "initializer_list": "list", "unordered_map": "map", "map": "map", "multimap": "map",
-                      "unordered_set": "unique", "set": "unique", "multiset": "unique"}   # 형식 머리 → 예전에 붙이던 형식 접두어
-CONTAINER_DECLARATION = re.compile(r"\b(" + "|".join(CONTAINER_PREFIXES) + r")\s*" + _ANGLE_GROUP + r"\s*(?:const\s*)?[&*\s]*([A-Za-z_]\w*)\s*(?=[;=,{)\[])")
+CONTAINER_PREFIXES = {"vector": "list", "vector_reference": "list", "small_vector": "list", "span": "list", "deque": "list", "initializer_list": "list", "array": "arr", "EnumArray": "arr",
+                      "FixedCountArray": "arr", "unordered_map": "map", "map": "map", "multimap": "map", "unordered_set": "unique", "set": "unique", "multiset": "unique"}   # 형식 머리 → 형식 접두어
+BYTE_ELEMENT = re.compile(r"<\s*(?:const\s+)?(?:std::|sw::)?(?:uint8|int8|utf8|char|byte)\s*[,>]")   # 바이트 버퍼는 목록이 아니라 글 · 바이트 덩어리다
+CONTAINER_DECLARATION = re.compile(r"\b(" + "|".join(CONTAINER_PREFIXES) + r")\s*(" + _ANGLE_GROUP + r")\s*(?:const\s*)?[&*\s]*([A-Za-z_]\w*)\s*(?=[;=,{)\[]|SW_[A-Z_]+\s*\()")
+ARRAY_DECLARATION = re.compile(r"([\w>])(?:\s*[&*]\s*|\s+)(?:const\s+)?([A-Za-z_]\w*)\s*\[[^\[\]]*\](?:\s*\[[^\[\]]*\])*\s*(?=[;={,)])")   # `float32 _arrCorner[4];` · `kArrRange[] = {`
+ARRAY_REFERENCE = re.compile(r"[\w>]\s*\(\s*&\s*([A-Za-z_]\w*)\s*\)\s*\[[^\[\]]*\]")   # `FixedChange ( &outArrChange )[3]`
+BOOL_OUTPUT = re.compile(r"\bbool\s*[&*]\s*(b(?:In)?Out(?!Of[A-Z])[A-Z]\w+)")
 
 
 def collect_container_declarations(code: str) -> list[tuple[str, str]]:
-    """주석 · 문자열을 뺀 코드에서 컨테이너 형식으로 선언한 (예전 형식 접두어, 이름) — 칸 · 지역 · 인자. `auto` 로 받은 이름은 형식을 몰라 빠진다."""
-    return [(CONTAINER_PREFIXES[match.group(1)], match.group(2)) for match in CONTAINER_DECLARATION.finditer(code) if match.group(2) not in NOT_NAME]
+    """주석 · 문자열을 뺀 코드에서 컨테이너 형식으로 선언한 (형식 접두어, 이름) — 칸 · 지역 · 인자, 그리고 `bOut…` 꼴의 bool 출력. `auto` 로 받은 이름과 바이트 버퍼는 빠진다."""
+    list_declaration = [(CONTAINER_PREFIXES[match.group(1)], match.group(3)) for match in CONTAINER_DECLARATION.finditer(code)
+                        if match.group(3) not in NOT_NAME and BYTE_ELEMENT.match(match.group(2)) is None]
+    for match in ARRAY_DECLARATION.finditer(code):
+        before = re.search(r"[A-Za-z_]\w*$", code[max(0, match.start(1) - 60):match.end(1)])
+        if match.group(2) not in NOT_NAME and (before is None or before.group(0) not in NOT_BEFORE_VARIABLE | {"uint8", "int8", "utf8", "char", "byte"}):
+            list_declaration.append(("arr", match.group(2)))
+    list_declaration += [("arr", match.group(1)) for match in ARRAY_REFERENCE.finditer(code)]
+    return list_declaration
 
 
 def collect_path_names(relative: str, root_depth: int = 1) -> list[tuple[str, str]]:
@@ -529,7 +540,7 @@ def split_lower_words(name: str, category: str) -> list[str]:
     words: list[str] = []
     for word in split_words(name, function=category == "function"):
         words.extend(piece.lower() for piece in LETTERS.findall(word) if len(piece) > 1)
-    while category != "function" and len(words) > 1 and words[0] in PARAMETER_PREFIXES:   # 출력 인자 머리(`bOutChanged` · `inoutCrumbs`)
+    while category != "function" and len(words) > 1 and words[0] in PARAMETER_PREFIXES:   # 출력 인자 머리(`outbChanged` · `inoutListCrumb`)
         words = words[1:]
     return words
 

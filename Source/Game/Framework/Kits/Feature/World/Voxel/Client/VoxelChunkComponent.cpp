@@ -17,11 +17,11 @@ namespace sw
         struct VoxelChunkComponentInternal
         {
             /** @brief 메시 컴포넌트 하나에 정점으로 지은 메시를 답니다(비면 숨긴다). GPU 정점 칸으로 옮기는 일은 메시가 한다(`Mesh::setBuildVertices`). */
-            static void applyVertices( MeshComponent* pMeshComponent, const vector<MeshBuildVertex>& vertices )
+            static void applyVertices( MeshComponent* pMeshComponent, const vector<MeshBuildVertex>& listVertex )
             {
                 if ( pMeshComponent == nullptr )
                     return;
-                if ( vertices.empty() )
+                if ( listVertex.empty() )
                 {
                     pMeshComponent->setVisible( false );
                     return;
@@ -29,7 +29,7 @@ namespace sw
                 shared_ptr<Mesh> mesh = Mesh::create( MeshCPUAccess::Keep );
                 if ( mesh == nullptr )
                     return;
-                mesh->setBuildVertices( vertices );
+                mesh->setBuildVertices( listVertex );
                 pMeshComponent->setMesh( mesh );
                 pMeshComponent->setVisible( true );
             }
@@ -85,8 +85,8 @@ namespace sw
         MeshComponent* pOpaque = nullptr;
         MeshComponent* pWater  = nullptr;
         findMeshes( pOpaque, pWater );
-        VoxelChunkComponentInternal::applyVertices( pOpaque, _scratchMesh._opaqueVertices );
-        VoxelChunkComponentInternal::applyVertices( pWater, _scratchMesh._translucentVertices );
+        VoxelChunkComponentInternal::applyVertices( pOpaque, _scratchMesh._listOpaqueVertex );
+        VoxelChunkComponentInternal::applyVertices( pWater, _scratchMesh._listTranslucentVertex );
     }
 
     MeshComponent* VoxelChunkComponent::findWaterMesh() const

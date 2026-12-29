@@ -79,30 +79,30 @@ namespace
         class PhaseRecorder
         {
         public:
-            vector<ModulePhase> _phases{};
-            Subscription        _subscriptions[static_cast<uint32>( ModulePhase::Count )]{};
+            vector<ModulePhase> _listPhase{};
+            Subscription        _arrSubscription[static_cast<uint32>( ModulePhase::Count )]{};
 
             void subscribeAll( ModuleRegistrationHostSubsystem& host )
             {
                 using PhaseDelegate = ModuleRegistrationHostSubsystem::ModulePhaseDelegate;
-                _subscriptions[static_cast<uint32>( ModulePhase::TypesRegistered )] =
+                _arrSubscription[static_cast<uint32>( ModulePhase::TypesRegistered )] =
                     host.subscribeModulePhase( ModulePhase::TypesRegistered, SW_DELEGATE_METHOD( PhaseDelegate, &PhaseRecorder::onTypesRegistered, this ) );
-                _subscriptions[static_cast<uint32>( ModulePhase::Unloading )] = host.subscribeModulePhase( ModulePhase::Unloading, SW_DELEGATE_METHOD( PhaseDelegate, &PhaseRecorder::onUnloading, this ) );
-                _subscriptions[static_cast<uint32>( ModulePhase::ObjectsDetached )] =
+                _arrSubscription[static_cast<uint32>( ModulePhase::Unloading )] = host.subscribeModulePhase( ModulePhase::Unloading, SW_DELEGATE_METHOD( PhaseDelegate, &PhaseRecorder::onUnloading, this ) );
+                _arrSubscription[static_cast<uint32>( ModulePhase::ObjectsDetached )] =
                     host.subscribeModulePhase( ModulePhase::ObjectsDetached, SW_DELEGATE_METHOD( PhaseDelegate, &PhaseRecorder::onObjectsDetached, this ) );
-                _subscriptions[static_cast<uint32>( ModulePhase::ImagesChanged )] =
+                _arrSubscription[static_cast<uint32>( ModulePhase::ImagesChanged )] =
                     host.subscribeModulePhase( ModulePhase::ImagesChanged, SW_DELEGATE_METHOD( PhaseDelegate, &PhaseRecorder::onImagesChanged, this ) );
             }
 
-            /** @brief 적은 차례가 @p expectedArray 와 같으면 true 입니다. */
+            /** @brief 적은 차례가 @p arrExpected 와 같으면 true 입니다. */
             template <size_t kCount>
-            bool matches( const ModulePhase ( &expectedArray )[kCount] ) const
+            bool matches( const ModulePhase ( &arrExpected )[kCount] ) const
             {
-                if ( _phases.size() != kCount )
+                if ( _listPhase.size() != kCount )
                     return false;
                 for ( size_t index = 0; index < kCount; ++index )
                 {
-                    if ( _phases[index] != expectedArray[index] )
+                    if ( _listPhase[index] != arrExpected[index] )
                         return false;
                 }
                 return true;
@@ -112,7 +112,7 @@ namespace
             void record( ModulePhase phase, string_view moduleName )
             {
                 if ( moduleName == string_view{ kModuleName } )
-                    _phases.push_back( phase );
+                    _listPhase.push_back( phase );
             }
             void onTypesRegistered( string_view moduleName ) { record( ModulePhase::TypesRegistered, moduleName ); }
             void onUnloading( string_view moduleName ) { record( ModulePhase::Unloading, moduleName ); }
@@ -207,15 +207,15 @@ SW_TEST_CASE( ModuleAutoRegisterHeadsTest, PhasesArePublishedInOrderAndStopAfter
 
     SW_REQUIRE_TRUE( engine::ModuleRegistrationUtil::registerModuleTypes( Util::kModuleName, heads ) );
     engine::ModuleRegistrationUtil::unregisterModuleTypes( Util::kModuleName );
-    const ModulePhase kFullCycles[] = { ModulePhase::TypesRegistered, ModulePhase::ImagesChanged, ModulePhase::Unloading, ModulePhase::ObjectsDetached, ModulePhase::ImagesChanged };
-    SW_EXPECT_TRUE( recorder.matches( kFullCycles ) );
+    const ModulePhase kArrFullCycle[] = { ModulePhase::TypesRegistered, ModulePhase::ImagesChanged, ModulePhase::Unloading, ModulePhase::ObjectsDetached, ModulePhase::ImagesChanged };
+    SW_EXPECT_TRUE( recorder.matches( kArrFullCycle ) );
 
-    recorder._phases.clear();
-    recorder._subscriptions[static_cast<uint32>( ModulePhase::Unloading )].reset();
+    recorder._listPhase.clear();
+    recorder._arrSubscription[static_cast<uint32>( ModulePhase::Unloading )].reset();
     SW_REQUIRE_TRUE( engine::ModuleRegistrationUtil::registerModuleTypes( Util::kModuleName, heads ) );
     engine::ModuleRegistrationUtil::unregisterModuleTypes( Util::kModuleName ); // 엔진 상태를 처음대로 둔다
-    const ModulePhase kWithoutUnloadingArray[] = { ModulePhase::TypesRegistered, ModulePhase::ImagesChanged, ModulePhase::ObjectsDetached, ModulePhase::ImagesChanged };
-    SW_EXPECT_TRUE( recorder.matches( kWithoutUnloadingArray ) );
+    const ModulePhase kArrWithoutUnloading[] = { ModulePhase::TypesRegistered, ModulePhase::ImagesChanged, ModulePhase::ObjectsDetached, ModulePhase::ImagesChanged };
+    SW_EXPECT_TRUE( recorder.matches( kArrWithoutUnloading ) );
 }
 
 SW_TEST_FILE_END()

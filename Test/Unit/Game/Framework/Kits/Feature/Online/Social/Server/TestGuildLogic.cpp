@@ -108,9 +108,9 @@ namespace
     /** @brief 이벤트를 모읍니다. */
     struct GuildEventSink
     {
-        vector<GuildEvent> _events{};
+        vector<GuildEvent> _listEvent{};
 
-        void onEvent( const GuildEvent& event ) { _events.push_back( event ); }
+        void onEvent( const GuildEvent& event ) { _listEvent.push_back( event ); }
     };
 
     struct GuildFixture
@@ -157,7 +157,7 @@ namespace
         }
 
         /** @brief 창고 한 쪽을 읽습니다. @p cursor 는 앞 쪽의 `_storageNextCursor` 이고 처음은 빈 커서입니다. */
-        GuildCompletion storages( AccountID accountID, const GuildStorageCursor& cursor = GuildStorageCursor{}, int32 maxCount = GuildLimit::kMaxStoragePage )
+        GuildCompletion listStorage( AccountID accountID, const GuildStorageCursor& cursor = GuildStorageCursor{}, int32 maxCount = GuildLimit::kMaxStoragePage )
         {
             GuildRequest request;
             request._operation       = GuildOperation::ListStorage;
@@ -226,8 +226,8 @@ namespace
         /** @brief 완료가 알린 잔액 변경이 @p accountID 하나이고 그 값이 원장의 지금 잔액과 같은지 봅니다. */
         bool isOnlyBalanceChange( const GuildCompletion& completion, AccountID accountID, string_view assetID = "cur.gold" )
         {
-            return completion._balanceChanges.size() == 1 && completion._balanceChanges[0]._accountID == accountID &&
-                   completion._balanceChanges[0]._balance._amount == getBalanceOf( accountID, assetID );
+            return completion._listBalanceChange.size() == 1 && completion._listBalanceChange[0]._accountID == accountID &&
+                   completion._listBalanceChange[0]._balance._amount == getBalanceOf( accountID, assetID );
         }
 
         SocialServiceResult setOpen( AccountID accountID, bool bOpen )
@@ -284,9 +284,9 @@ namespace
 
         void clearSignals()
         {
-            vector<SocialNotification> notifications;
-            _service.pollNotifications( notifications );
-            _sink._events.clear();
+            vector<SocialNotification> listNotification;
+            _service.pollNotifications( listNotification );
+            _sink._listEvent.clear();
         }
 
         void grant( AccountID accountID, int64 amount, string_view assetID = "cur.gold" )
@@ -315,12 +315,12 @@ namespace
     /** @brief @p table 의 키 중 `/` 로 나뉜 칸 하나가 계정 @p accountID(16진)와 같은 것의 수입니다(길드 id 와 계정 id 의 16진이 같아도 칸 위치로 가린다). */
     int32 countAccountField( MemoryServiceDatabase& database, const hashed_string& table, AccountID accountID, int32 fieldIndex )
     {
-        vector<ServiceRecord> records;
-        SW_EXPECT_TRUE( ServiceStoreTestAccess::listRecords( database, table, { "", "", 1000 }, records ) == ServiceStoreResult::Ok );
+        vector<ServiceRecord> listRecord;
+        SW_EXPECT_TRUE( ServiceStoreTestAccess::listRecords( database, table, { "", "", 1000 }, listRecord ) == ServiceStoreResult::Ok );
         const string     accountHex = ServiceKeyUtil::makeHex64( accountID );
         constexpr size_t kWidth     = static_cast<size_t>( ServiceKeyUtil::kHexWidth );
         int32            count      = 0;
-        for ( const ServiceRecord& record : records )
+        for ( const ServiceRecord& record : listRecord )
         {
             const size_t offset = static_cast<size_t>( fieldIndex ) * ( kWidth + 1 );
             count += record._key.size() >= offset + kWidth && record._key.compare( offset, kWidth, accountHex ) == 0 ? 1 : 0;
@@ -343,24 +343,24 @@ namespace
         void submit( unique_ptr<ServiceStoreJob> job ) override
         {
             job->execute( _connection, _commitStats );
-            _doneList.push_back( std::move( job ) );
+            _listDone.push_back( std::move( job ) );
         }
         int32 pollCompletions() override
         {
-            vector<unique_ptr<ServiceStoreJob>> doneList = std::move( _doneList );
-            _doneList.clear();
-            for ( const unique_ptr<ServiceStoreJob>& job : doneList )
+            vector<unique_ptr<ServiceStoreJob>> listDone = std::move( _listDone );
+            _listDone.clear();
+            for ( const unique_ptr<ServiceStoreJob>& job : listDone )
             {
                 job->complete();
             }
-            return static_cast<int32>( doneList.size() );
+            return static_cast<int32>( listDone.size() );
         }
-        int32 getPendingCount() const override { return static_cast<int32>( _doneList.size() ); }
+        int32 getPendingCount() const override { return static_cast<int32>( _listDone.size() ); }
         void  shutdown() override {}
 
     private:
         IServiceStoreConnection&            _connection;
-        vector<unique_ptr<ServiceStoreJob>> _doneList{};
+        vector<unique_ptr<ServiceStoreJob>> _listDone{};
     };
 
     /** @brief 첫 커밋 바로 앞에 다른 서버(같은 데이터베이스에 붙은 @p otherServer)의 일 @p cut 을 한 번 끼워 넣는 연결입니다. */
@@ -380,9 +380,9 @@ namespace
         }
 
     protected:
-        ServiceStoreResult listRecords( const hashed_string& table, const ServiceListQuery& query, vector<ServiceRecord>& outRecords ) override
+        ServiceStoreResult listRecords( const hashed_string& table, const ServiceListQuery& query, vector<ServiceRecord>& outListRecord ) override
         {
-            return ServiceStoreTestAccess::listRecords( _otherServer._database, table, query, outRecords );
+            return ServiceStoreTestAccess::listRecords( _otherServer._database, table, query, outListRecord );
         }
         ServiceStoreResult commit( const ServiceTransaction& transaction, ServiceCommitResult* pOutInfo ) override
         {
@@ -410,11 +410,11 @@ namespace
         while ( store.pollCompletions() > 0 )
         {
         }
-        vector<GuildCompletion> completions;
-        service.takeCompletions( completions );
+        vector<GuildCompletion> listCompletion;
+        service.takeCompletions( listCompletion );
         service.shutdown();
-        SW_EXPECT_EQUAL( size_t( 1 ), completions.size() );
-        return completions.empty() ? GuildCompletion{} : std::move( completions[0] );
+        SW_EXPECT_EQUAL( size_t( 1 ), listCompletion.size() );
+        return listCompletion.empty() ? GuildCompletion{} : std::move( listCompletion[0] );
     }
 
     /** @brief 서비스 레코드를 저장소에 바로 씁니다 — API 로는 만들 수 없는 "상한 한 쪽보다 많은" 상태를 세운다(옛 데이터 · 다른 판 서버 · 불변식이 깨진 뒤). */
@@ -492,15 +492,15 @@ SW_TEST_CASE( GuildLogicTest, CreateRegistersUniqueNames )
     SW_EXPECT_TRUE( created._result == SocialResult::Ok );
     SW_EXPECT_EQUAL( uint64( 1 ), created._info._guildID );
     SW_EXPECT_EQUAL( string( "Dragons" ), created._info._name );
-    SW_REQUIRE_EQUAL( size_t( 1 ), fixture._sink._events.size() );
-    SW_EXPECT_TRUE( fixture._sink._events[0]._type == GuildEvent::Type::Joined );
+    SW_REQUIRE_EQUAL( size_t( 1 ), fixture._sink._listEvent.size() );
+    SW_EXPECT_TRUE( fixture._sink._listEvent[0]._type == GuildEvent::Type::Joined );
 
     const GuildCompletion got = fixture.run( GuildOperation::Get, kMaster );
     SW_EXPECT_EQUAL( kMaster, got._info._masterID );
     SW_EXPECT_EQUAL( 1, got._info._memberCount );
-    SW_REQUIRE_EQUAL( size_t( 1 ), got._info._members.size() );
-    SW_EXPECT_TRUE( got._info._members[0]._role == GuildRole::Master );
-    SW_EXPECT_EQUAL( kNow.count(), got._info._members[0]._joined.count() );
+    SW_REQUIRE_EQUAL( size_t( 1 ), got._info._listMember.size() );
+    SW_EXPECT_TRUE( got._info._listMember[0]._role == GuildRole::Master );
+    SW_EXPECT_EQUAL( kNow.count(), got._info._listMember[0]._joined.count() );
 
     SW_EXPECT_TRUE( fixture.run( GuildOperation::Create, kMaster, kInvalidAccountID, "Other" )._result == SocialResult::AlreadyInGuild );
     SW_EXPECT_TRUE( fixture.run( GuildOperation::Create, kMember, kInvalidAccountID, "dRAGONS" )._result == SocialResult::GuildNameTaken );
@@ -599,23 +599,23 @@ SW_TEST_CASE( GuildLogicTest, InviteAndAccept )
     SW_EXPECT_TRUE( fixture.run( GuildOperation::Accept, kOutside, kInvalidAccountID, "", guildID )._result.hasError( OnlineError::kNotFound ) );
 
     SW_EXPECT_TRUE( fixture.run( GuildOperation::Invite, kOfficer, kOutside )._result == SocialResult::Ok );
-    vector<SocialNotification> notifications;
-    fixture._service.pollNotifications( notifications );
-    SW_REQUIRE_EQUAL( size_t( 1 ), notifications.size() );
-    SW_EXPECT_TRUE( notifications[0]._type == SocialNotificationType::GuildInvited );
-    SW_EXPECT_EQUAL( kOutside, notifications[0]._recipientID );
-    SW_EXPECT_EQUAL( guildID, notifications[0]._guildID );
+    vector<SocialNotification> listNotification;
+    fixture._service.pollNotifications( listNotification );
+    SW_REQUIRE_EQUAL( size_t( 1 ), listNotification.size() );
+    SW_EXPECT_TRUE( listNotification[0]._type == SocialNotificationType::GuildInvited );
+    SW_EXPECT_EQUAL( kOutside, listNotification[0]._recipientID );
+    SW_EXPECT_EQUAL( guildID, listNotification[0]._guildID );
 
     const UnixMilliseconds expired = kNow + test::SocialTestPolicy::kWeek;
     SW_EXPECT_TRUE( fixture.run( GuildOperation::Accept, kOutside, kInvalidAccountID, "", guildID, expired )._result == SocialResult::InviteExpired );
     SW_EXPECT_TRUE( fixture.run( GuildOperation::Accept, kOutside, kInvalidAccountID, "", guildID, expired - Duration::fromMilliseconds( 1 ) )._result == SocialResult::Ok );
-    SW_REQUIRE_EQUAL( size_t( 1 ), fixture._sink._events.size() );
-    SW_EXPECT_TRUE( fixture._sink._events[0]._type == GuildEvent::Type::Joined );
-    SW_EXPECT_EQUAL( kOutside, fixture._sink._events[0]._accountID );
+    SW_REQUIRE_EQUAL( size_t( 1 ), fixture._sink._listEvent.size() );
+    SW_EXPECT_TRUE( fixture._sink._listEvent[0]._type == GuildEvent::Type::Joined );
+    SW_EXPECT_EQUAL( kOutside, fixture._sink._listEvent[0]._accountID );
 
-    notifications.clear();
-    fixture._service.pollNotifications( notifications );
-    SW_EXPECT_EQUAL( size_t( 3 ), notifications.size() ); // 들어온 사람을 뺀 멤버 셋이 GuildChanged 를 받는다
+    listNotification.clear();
+    fixture._service.pollNotifications( listNotification );
+    SW_EXPECT_EQUAL( size_t( 3 ), listNotification.size() ); // 들어온 사람을 뺀 멤버 셋이 GuildChanged 를 받는다
     SW_EXPECT_EQUAL( 4, fixture.run( GuildOperation::Get, kMaster )._info._memberCount );
 
     SW_EXPECT_TRUE( fixture.run( GuildOperation::Accept, kOutside, kInvalidAccountID, "", guildID )._result == SocialResult::AlreadyInGuild );
@@ -636,9 +636,9 @@ SW_TEST_CASE( GuildLogicTest, InviteHonorsTheBlockList )
 
     SW_EXPECT_TRUE( fixture.run( GuildOperation::Invite, kOfficer, kOutside )._result == SocialResult::Ok );
     SW_EXPECT_EQUAL( 0, fixture._database.countRecords( GuildLogic::getInviteTable().getName() ) );
-    vector<SocialNotification> notifications;
-    fixture._service.pollNotifications( notifications );
-    SW_EXPECT_TRUE( notifications.empty() );
+    vector<SocialNotification> listNotification;
+    fixture._service.pollNotifications( listNotification );
+    SW_EXPECT_TRUE( listNotification.empty() );
 
     SW_EXPECT_TRUE( fixture.run( GuildOperation::Invite, kOfficer, kBlocker )._result == SocialResult::YouBlocked );
     SW_EXPECT_EQUAL( 0, fixture._database.countRecords( GuildLogic::getInviteTable().getName() ) );
@@ -716,7 +716,7 @@ SW_TEST_CASE( GuildLogicTest, GuildCapacityIsEnforced )
     SW_EXPECT_TRUE( fixture.run( GuildOperation::Accept, nLast, kInvalidAccountID, "", guildID )._result == SocialResult::GuildFull );
     const GuildCompletion full = fixture.run( GuildOperation::Get, kMaster );
     SW_EXPECT_EQUAL( GuildLimit::kMaxMember, full._info._memberCount );
-    SW_EXPECT_EQUAL( static_cast<size_t>( GuildLimit::kMaxMember ), full._info._members.size() );
+    SW_EXPECT_EQUAL( static_cast<size_t>( GuildLimit::kMaxMember ), full._info._listMember.size() );
 
     SW_EXPECT_TRUE( fixture.run( GuildOperation::Leave, 11 )._result == SocialResult::Ok );
     SW_EXPECT_TRUE( fixture.run( GuildOperation::Accept, nLast, kInvalidAccountID, "", guildID )._result == SocialResult::Ok );
@@ -734,8 +734,8 @@ SW_TEST_CASE( GuildLogicTest, LeaveAndDissolve )
 
     fixture.clearSignals();
     SW_EXPECT_TRUE( fixture.run( GuildOperation::Leave, kMember )._result == SocialResult::Ok );
-    SW_REQUIRE_EQUAL( size_t( 1 ), fixture._sink._events.size() );
-    SW_EXPECT_TRUE( fixture._sink._events[0]._type == GuildEvent::Type::Left );
+    SW_REQUIRE_EQUAL( size_t( 1 ), fixture._sink._listEvent.size() );
+    SW_EXPECT_TRUE( fixture._sink._listEvent[0]._type == GuildEvent::Type::Left );
     SW_EXPECT_TRUE( fixture.run( GuildOperation::Get, kMember )._result == SocialResult::NotInGuild );
     SW_EXPECT_EQUAL( 2, fixture.run( GuildOperation::Get, kMaster )._info._memberCount );
 
@@ -759,18 +759,18 @@ SW_TEST_CASE( GuildLogicTest, KickFollowsRoleOrder )
 
     fixture.clearSignals();
     SW_EXPECT_TRUE( fixture.run( GuildOperation::Kick, kOfficer, kMember )._result == SocialResult::Ok );
-    vector<SocialNotification> notifications;
-    fixture._service.pollNotifications( notifications );
+    vector<SocialNotification> listNotification;
+    fixture._service.pollNotifications( listNotification );
     bool bKickedNotified = false;
-    for ( const SocialNotification& notification : notifications )
+    for ( const SocialNotification& notification : listNotification )
     {
         if ( notification._recipientID == kMember && notification._type == SocialNotificationType::GuildChanged )
             bKickedNotified = true;
     }
     SW_EXPECT_TRUE( bKickedNotified );
-    SW_REQUIRE_EQUAL( size_t( 1 ), fixture._sink._events.size() );
-    SW_EXPECT_EQUAL( kMember, fixture._sink._events[0]._accountID );
-    SW_EXPECT_TRUE( fixture._sink._events[0]._type == GuildEvent::Type::Left );
+    SW_REQUIRE_EQUAL( size_t( 1 ), fixture._sink._listEvent.size() );
+    SW_EXPECT_EQUAL( kMember, fixture._sink._listEvent[0]._accountID );
+    SW_EXPECT_TRUE( fixture._sink._listEvent[0]._type == GuildEvent::Type::Left );
     SW_EXPECT_EQUAL( 2, fixture.run( GuildOperation::Get, kMaster )._info._memberCount );
     SW_EXPECT_TRUE( fixture.run( GuildOperation::Create, kMember, kInvalidAccountID, "Fresh" )._result == SocialResult::Ok );
 }
@@ -790,7 +790,7 @@ SW_TEST_CASE( GuildLogicTest, RoleChangesAndMasterTransfer )
     SW_EXPECT_TRUE( fixture.setRole( kMaster, kMember, GuildRole::Master ) == SocialResult::Ok );
     const GuildCompletion got = fixture.run( GuildOperation::Get, kMember );
     SW_EXPECT_EQUAL( kMember, got._info._masterID );
-    for ( const GuildMember& member : got._info._members )
+    for ( const GuildMember& member : got._info._listMember )
     {
         if ( member._accountID == kMember )
             SW_EXPECT_TRUE( member._role == GuildRole::Master );
@@ -821,16 +821,16 @@ SW_TEST_CASE( GuildLogicTest, StorageMovesFundsOnce )
 
     const GuildCompletion deposited = fixture.transfer( GuildOperation::Deposit, kMember, 60, "test/dep.1" );
     SW_EXPECT_TRUE( deposited._result == SocialResult::Ok );
-    SW_REQUIRE_EQUAL( size_t( 1 ), deposited._storages.size() );
-    SW_EXPECT_EQUAL( int64( 60 ), deposited._storages[0]._amount );
+    SW_REQUIRE_EQUAL( size_t( 1 ), deposited._listStorage.size() );
+    SW_EXPECT_EQUAL( int64( 60 ), deposited._listStorage[0]._amount );
     SW_EXPECT_EQUAL( int64( 40 ), fixture.getBalanceOf( kMember ) );
     SW_EXPECT_TRUE( fixture.isOnlyBalanceChange( deposited, kMember ) ); // 서비스가 이 목록을 경제 키트의 잔액 변경 알림으로 보낸다
 
     const GuildCompletion replayed = fixture.transfer( GuildOperation::Deposit, kMember, 60, "test/dep.1" );
     SW_EXPECT_TRUE( replayed._result == SocialResult::Ok );
-    SW_REQUIRE_EQUAL( size_t( 1 ), replayed._storages.size() );
-    SW_EXPECT_EQUAL( int64( 60 ), replayed._storages[0]._amount );
-    SW_EXPECT_TRUE( replayed._balanceChanges.empty() ); // 다시 온 요청의 잔액은 그때 값이라 알리지 않는다
+    SW_REQUIRE_EQUAL( size_t( 1 ), replayed._listStorage.size() );
+    SW_EXPECT_EQUAL( int64( 60 ), replayed._listStorage[0]._amount );
+    SW_EXPECT_TRUE( replayed._listBalanceChange.empty() ); // 다시 온 요청의 잔액은 그때 값이라 알리지 않는다
     SW_EXPECT_EQUAL( int64( 40 ), fixture.getBalanceOf( kMember ) );
 
     SW_EXPECT_TRUE( fixture.transfer( GuildOperation::Deposit, kMember, 61, "test/dep.1" )._result.hasError( OnlineError::kInvalidRequest ) ); // 같은 키에 다른 내용
@@ -842,16 +842,16 @@ SW_TEST_CASE( GuildLogicTest, StorageMovesFundsOnce )
     SW_EXPECT_TRUE( fixture.transfer( GuildOperation::Withdraw, kMember, 1, "test/wd.1" )._result == SocialResult::NotAllowed );
     SW_EXPECT_TRUE( fixture.transfer( GuildOperation::Withdraw, kOfficer, 61, "test/wd.2" )._result.hasError( OnlineError::kInsufficientFunds ) );
     const GuildCompletion withdrawn = fixture.transfer( GuildOperation::Withdraw, kOfficer, 10, "test/wd.3" );
-    SW_REQUIRE_EQUAL( size_t( 1 ), withdrawn._storages.size() );
-    SW_EXPECT_EQUAL( int64( 50 ), withdrawn._storages[0]._amount );
+    SW_REQUIRE_EQUAL( size_t( 1 ), withdrawn._listStorage.size() );
+    SW_EXPECT_EQUAL( int64( 50 ), withdrawn._listStorage[0]._amount );
     SW_EXPECT_EQUAL( int64( 10 ), fixture.getBalanceOf( kOfficer ) );
     SW_EXPECT_TRUE( fixture.isOnlyBalanceChange( withdrawn, kOfficer ) );
 
     const GuildCompletion listed = fixture.storages( kMember );
-    SW_REQUIRE_EQUAL( size_t( 1 ), listed._storages.size() );
-    SW_EXPECT_TRUE( listed._balanceChanges.empty() );
-    SW_EXPECT_EQUAL( string( "cur.gold" ), listed._storages[0]._assetID.getText() );
-    SW_EXPECT_EQUAL( int64( 50 ), listed._storages[0]._amount );
+    SW_REQUIRE_EQUAL( size_t( 1 ), listed._listStorage.size() );
+    SW_EXPECT_TRUE( listed._listBalanceChange.empty() );
+    SW_EXPECT_EQUAL( string( "cur.gold" ), listed._listStorage[0]._assetID.getText() );
+    SW_EXPECT_EQUAL( int64( 50 ), listed._listStorage[0]._amount );
 }
 
 /** @brief [GuildLogicTest] 창고에 남은 것이 있으면 해산할 수 없고, 다 꺼내면 해산된다 — 재화가 사라지지 않는다 */
@@ -886,20 +886,20 @@ SW_TEST_CASE( GuildLogicTest, ApplicationsFlow )
 
     SW_EXPECT_TRUE( fixture.run( GuildOperation::ListApplications, kMember )._result == SocialResult::NotAllowed );
     const GuildCompletion listed = fixture.run( GuildOperation::ListApplications, kOfficer );
-    SW_REQUIRE_EQUAL( size_t( 2 ), listed._applications.size() );
-    SW_EXPECT_EQUAL( kNow.count(), listed._applications[0]._applied.count() );
+    SW_REQUIRE_EQUAL( size_t( 2 ), listed._listApplication.size() );
+    SW_EXPECT_EQUAL( kNow.count(), listed._listApplication[0]._applied.count() );
 
     SW_EXPECT_TRUE( fixture.run( GuildOperation::Approve, kMember, kOutside )._result == SocialResult::NotAllowed );
     SW_EXPECT_TRUE( fixture.run( GuildOperation::Approve, kOfficer, 77 )._result.hasError( OnlineError::kNotFound ) );
     fixture.clearSignals();
     SW_EXPECT_TRUE( fixture.run( GuildOperation::Approve, kOfficer, kOutside )._result == SocialResult::Ok );
-    SW_REQUIRE_EQUAL( size_t( 1 ), fixture._sink._events.size() );
-    SW_EXPECT_EQUAL( kOutside, fixture._sink._events[0]._accountID );
+    SW_REQUIRE_EQUAL( size_t( 1 ), fixture._sink._listEvent.size() );
+    SW_EXPECT_EQUAL( kOutside, fixture._sink._listEvent[0]._accountID );
     SW_EXPECT_EQUAL( 4, fixture.run( GuildOperation::Get, kOutside )._info._memberCount );
 
     SW_EXPECT_TRUE( fixture.run( GuildOperation::Reject, kOfficer, kOther )._result == SocialResult::Ok );
     SW_EXPECT_TRUE( fixture.run( GuildOperation::Get, kOther )._result == SocialResult::NotInGuild );
-    SW_EXPECT_TRUE( fixture.run( GuildOperation::ListApplications, kOfficer )._applications.empty() );
+    SW_EXPECT_TRUE( fixture.run( GuildOperation::ListApplications, kOfficer )._listApplication.empty() );
 }
 
 /** @brief [GuildLogicTest] 신청 만료와 상한: 죽은 신청은 받아들이지 못하고 목록에서 빠지며, 살아 있는 신청이 50 개면 PendingLimit, 죽으면 새 신청이 자리를 얻는다. 그사이 다른 길드에 든 사람은 받을 수 없다 */
@@ -931,7 +931,7 @@ SW_TEST_CASE( GuildLogicTest, ApplicationsExpireAndAreCapped )
     requests._accountID = kOfficer;
     requests._now       = deadAt;
     dead                   = fixture.runRequest( requests );
-    SW_EXPECT_TRUE( dead._applications.empty() );
+    SW_EXPECT_TRUE( dead._listApplication.empty() );
 
     GuildRequest approveRequest = requests;
     approveRequest._operation   = GuildOperation::Approve;
@@ -940,7 +940,7 @@ SW_TEST_CASE( GuildLogicTest, ApplicationsExpireAndAreCapped )
 
     SW_EXPECT_TRUE( fixture.run( GuildOperation::Apply, kLate, kInvalidAccountID, "", guildID, deadAt )._result == SocialResult::Ok );
     requests._now = deadAt;
-    SW_EXPECT_EQUAL( size_t( 1 ), fixture.runRequest( requests )._applications.size() );
+    SW_EXPECT_EQUAL( size_t( 1 ), fixture.runRequest( requests )._listApplication.size() );
 }
 
 /** @brief [GuildLogicTest] 경험치와 레벨: 서버 시스템이 늘리고 레벨은 표로 응답 때 정한다 — 표를 바꾸면 저장값 그대로 레벨이 따라간다. 상한에서 멈추고, 틀린 표는 받지 않는다 */
@@ -961,12 +961,12 @@ SW_TEST_CASE( GuildLogicTest, ExperienceDrivesLevels )
     fixture.clearSignals();
     fixture._service.addExperience( guildID, 15, kNow );
     SW_EXPECT_EQUAL( 1, fixture._store.pollCompletions() );
-    vector<SocialNotification> notifications;
-    fixture._service.pollNotifications( notifications );
-    SW_EXPECT_EQUAL( size_t( 3 ), notifications.size() ); // 멤버 모두
-    vector<GuildCompletion> completions;
-    fixture._service.takeCompletions( completions );
-    SW_EXPECT_TRUE( completions.empty() );
+    vector<SocialNotification> listNotification;
+    fixture._service.pollNotifications( listNotification );
+    SW_EXPECT_EQUAL( size_t( 3 ), listNotification.size() ); // 멤버 모두
+    vector<GuildCompletion> listCompletion;
+    fixture._service.takeCompletions( listCompletion );
+    SW_EXPECT_TRUE( listCompletion.empty() );
 
     const GuildCompletion got = fixture.run( GuildOperation::Get, kMember );
     SW_EXPECT_EQUAL( int64( 15 ), got._info._experience );
@@ -995,13 +995,13 @@ SW_TEST_CASE( GuildLogicTest, AttachRaisesEventOnly )
     while ( fixture._store.pollCompletions() > 0 )
     {
     }
-    SW_REQUIRE_EQUAL( size_t( 1 ), fixture._sink._events.size() );
-    SW_EXPECT_TRUE( fixture._sink._events[0]._type == GuildEvent::Type::MemberAttached );
-    SW_EXPECT_EQUAL( kMember, fixture._sink._events[0]._accountID );
-    SW_EXPECT_EQUAL( guildID, fixture._sink._events[0]._guildID );
-    vector<GuildCompletion> completions;
-    fixture._service.takeCompletions( completions );
-    SW_EXPECT_TRUE( completions.empty() );
+    SW_REQUIRE_EQUAL( size_t( 1 ), fixture._sink._listEvent.size() );
+    SW_EXPECT_TRUE( fixture._sink._listEvent[0]._type == GuildEvent::Type::MemberAttached );
+    SW_EXPECT_EQUAL( kMember, fixture._sink._listEvent[0]._accountID );
+    SW_EXPECT_EQUAL( guildID, fixture._sink._listEvent[0]._guildID );
+    vector<GuildCompletion> listCompletion;
+    fixture._service.takeCompletions( listCompletion );
+    SW_EXPECT_TRUE( listCompletion.empty() );
 }
 
 /** @brief [GuildLogicTest] 저장소 실패: Unavailable 이고 데이터 · 알림 · 이벤트가 그대로다. 다시 하면 된다. 읽기 실패도 NotInGuild 로 속이지 않는다 */
@@ -1014,10 +1014,10 @@ SW_TEST_CASE( GuildLogicTest, StoreFailuresChangeNothing )
     fixture._database.armFault( ServiceStoreFault::RejectCommit );
     SW_EXPECT_TRUE( fixture.run( GuildOperation::Leave, kMember )._result.hasError( OnlineError::kUnavailable ) );
     SW_EXPECT_EQUAL( hashBefore, fixture._database.computeContentHash() );
-    SW_EXPECT_TRUE( fixture._sink._events.empty() );
-    vector<SocialNotification> notifications;
-    fixture._service.pollNotifications( notifications );
-    SW_EXPECT_TRUE( notifications.empty() );
+    SW_EXPECT_TRUE( fixture._sink._listEvent.empty() );
+    vector<SocialNotification> listNotification;
+    fixture._service.pollNotifications( listNotification );
+    SW_EXPECT_TRUE( listNotification.empty() );
 
     fixture._database.armFault( ServiceStoreFault::RejectRead );
     SW_EXPECT_TRUE( fixture.run( GuildOperation::Get, kMember )._result.hasError( OnlineError::kUnavailable ) );
@@ -1039,9 +1039,9 @@ SW_TEST_CASE( GuildLogicTest, NonTransferableShareNeedsDepositorGrant )
 
     const GuildCompletion deposited = fixture.transfer( GuildOperation::Deposit, kMember, 30, "test/gem.dep", "cur.gem" );
     SW_EXPECT_TRUE( deposited._result == SocialResult::Ok );
-    SW_REQUIRE_EQUAL( size_t( 1 ), deposited._storages.size() );
-    SW_EXPECT_EQUAL( int64( 30 ), deposited._storages[0]._amount );
-    SW_EXPECT_EQUAL( kMember, deposited._storages[0]._depositorID );
+    SW_REQUIRE_EQUAL( size_t( 1 ), deposited._listStorage.size() );
+    SW_EXPECT_EQUAL( int64( 30 ), deposited._listStorage[0]._amount );
+    SW_EXPECT_EQUAL( kMember, deposited._listStorage[0]._depositorID );
     SW_EXPECT_EQUAL( int64( 70 ), fixture.getBalanceOf( kMember, "cur.gem" ) );
     SW_EXPECT_TRUE( fixture.transfer( GuildOperation::Deposit, kMember, 1, "test/gem.dep2", "cur.gem", kMember )._result.hasError( OnlineError::kInvalidRequest ) ); // 몫 주인은 서버가 정한다
 
@@ -1060,17 +1060,17 @@ SW_TEST_CASE( GuildLogicTest, NonTransferableShareNeedsDepositorGrant )
     SW_EXPECT_TRUE( fixture.setGrant( GuildOperation::GrantWithdrawal, kMember, kOfficer, 10, 1 ) == SocialResult::Ok );
     const GuildCompletion withdrawn = fixture.transfer( GuildOperation::Withdraw, kOfficer, 6, "test/gem.wd4", "cur.gem", kMember );
     SW_EXPECT_TRUE( withdrawn._result == SocialResult::Ok );
-    SW_REQUIRE_EQUAL( size_t( 1 ), withdrawn._storages.size() );
-    SW_EXPECT_EQUAL( int64( 24 ), withdrawn._storages[0]._amount );
-    SW_EXPECT_EQUAL( kMember, withdrawn._storages[0]._depositorID );
+    SW_REQUIRE_EQUAL( size_t( 1 ), withdrawn._listStorage.size() );
+    SW_EXPECT_EQUAL( int64( 24 ), withdrawn._listStorage[0]._amount );
+    SW_EXPECT_EQUAL( kMember, withdrawn._listStorage[0]._depositorID );
     SW_EXPECT_EQUAL( int64( 6 ), fixture.getBalanceOf( kOfficer, "cur.gem" ) );
     SW_EXPECT_TRUE( fixture.setGrant( GuildOperation::GrantWithdrawal, kMember, kOfficer, 10, 1 ) == SocialResult::Ok );
     SW_EXPECT_TRUE( fixture.transfer( GuildOperation::Withdraw, kOfficer, 5, "test/gem.wd5", "cur.gem", kMember )._result == SocialResult::NotAllowed ); // 남은 한도 4
     const GuildCompletion ownGrants = fixture.storages( kMember );                                                                                    // 준 사람의 목록에만 남은 한도가 실린다
-    SW_REQUIRE_EQUAL( size_t( 1 ), ownGrants._grants.size() );
-    SW_EXPECT_EQUAL( kOfficer, ownGrants._grants[0]._otherID );
-    SW_EXPECT_EQUAL( int64( 4 ), ownGrants._grants[0]._remaining );
-    SW_EXPECT_TRUE( fixture.storages( kOfficer )._grants.empty() );
+    SW_REQUIRE_EQUAL( size_t( 1 ), ownGrants._listGrant.size() );
+    SW_EXPECT_EQUAL( kOfficer, ownGrants._listGrant[0]._otherID );
+    SW_EXPECT_EQUAL( int64( 4 ), ownGrants._listGrant[0]._remaining );
+    SW_EXPECT_TRUE( fixture.storages( kOfficer )._listGrant.empty() );
     SW_EXPECT_TRUE( fixture.transfer( GuildOperation::Withdraw, kOfficer, 4, "test/gem.wd6", "cur.gem", kMember )._result == SocialResult::Ok );
     SW_EXPECT_TRUE( fixture.transfer( GuildOperation::Withdraw, kOfficer, 4, "test/gem.wd6", "cur.gem", kMember )._result == SocialResult::Ok ); // 한도를 다 쓴 뒤 다시 온 같은 요청
     SW_EXPECT_EQUAL( int64( 10 ), fixture.getBalanceOf( kOfficer, "cur.gem" ) );
@@ -1092,13 +1092,13 @@ SW_TEST_CASE( GuildLogicTest, NonTransferableShareNeedsDepositorGrant )
     SW_EXPECT_TRUE( fixture.transfer( GuildOperation::Withdraw, kOfficer, 1, "test/gold.wd" )._result == SocialResult::Ok );
 
     const GuildCompletion listed = fixture.storages( kOfficer );
-    SW_REQUIRE_EQUAL( size_t( 2 ), listed._storages.size() );
-    SW_EXPECT_EQUAL( string( "cur.gold" ), listed._storages[0]._assetID.getText() );
-    SW_EXPECT_EQUAL( int64( 9 ), listed._storages[0]._amount );
-    SW_EXPECT_EQUAL( kInvalidAccountID, listed._storages[0]._depositorID );
-    SW_EXPECT_EQUAL( string( "cur.gem" ), listed._storages[1]._assetID.getText() );
-    SW_EXPECT_EQUAL( int64( 15 ), listed._storages[1]._amount );
-    SW_EXPECT_EQUAL( kMember, listed._storages[1]._depositorID );
+    SW_REQUIRE_EQUAL( size_t( 2 ), listed._listStorage.size() );
+    SW_EXPECT_EQUAL( string( "cur.gold" ), listed._listStorage[0]._assetID.getText() );
+    SW_EXPECT_EQUAL( int64( 9 ), listed._listStorage[0]._amount );
+    SW_EXPECT_EQUAL( kInvalidAccountID, listed._listStorage[0]._depositorID );
+    SW_EXPECT_EQUAL( string( "cur.gem" ), listed._listStorage[1]._assetID.getText() );
+    SW_EXPECT_EQUAL( int64( 15 ), listed._listStorage[1]._amount );
+    SW_EXPECT_EQUAL( kMember, listed._listStorage[1]._depositorID );
 }
 
 /** @brief [GuildLogicTest] 정책이 이전 불가로 답한 자산은 공용 창고에 들지 않는다 — 허용 없는 임원은 몫을 적든 안 적든 꺼내지 못하고 잔액도 그대로다 */
@@ -1110,8 +1110,8 @@ SW_TEST_CASE( GuildLogicTest, PolicyRefusedAssetDoesNotMoveToAnotherAccount )
     fixture.grant( kMember, 50 );
     const GuildCompletion deposited = fixture.transfer( GuildOperation::Deposit, kMember, 20, "test/deny.dep" );
     SW_EXPECT_TRUE( deposited._result == SocialResult::Ok );
-    SW_REQUIRE_EQUAL( size_t( 1 ), deposited._storages.size() );
-    SW_EXPECT_EQUAL( kMember, deposited._storages[0]._depositorID );
+    SW_REQUIRE_EQUAL( size_t( 1 ), deposited._listStorage.size() );
+    SW_EXPECT_EQUAL( kMember, deposited._listStorage[0]._depositorID );
     SW_EXPECT_TRUE( fixture.transfer( GuildOperation::Withdraw, kOfficer, 5, "test/deny.wd1" )._result.hasError( OnlineError::kInvalidRequest ) );
     SW_EXPECT_TRUE( fixture.transfer( GuildOperation::Withdraw, kOfficer, 5, "test/deny.wd2", "cur.gold", kMember )._result == SocialResult::NotAllowed );
     SW_EXPECT_EQUAL( int64( 0 ), fixture.getBalanceOf( kOfficer, "cur.gold" ) );
@@ -1120,10 +1120,10 @@ SW_TEST_CASE( GuildLogicTest, PolicyRefusedAssetDoesNotMoveToAnotherAccount )
 /** @brief [GuildLogicTest] 친구 키트는 원장 정책(경제 키트)을 필수로 받는다 — 경제 키트 없는 설정은 기동 오류다. 정책 없이 서면 모든 자산이 이전 가능으로 보인다 */
 SW_TEST_CASE( GuildLogicTest, SocialKitWithoutEconomyKitStopsStartup )
 {
-    constexpr const utf8*      kServerJSON = R"({ "_storeMap": { "local": { "_driver": "memory" } }, "_cacheMap": { "local": { "_driver": "memory" } } })";
+    constexpr const utf8*      kServerJSON = R"({ "_mapStore": { "local": { "_driver": "memory" } }, "_mapCache": { "local": { "_driver": "memory" } } })";
     test::OnlineRuntimeFixture fixture;
     const expected<void>       failed = fixture.fromConfig( test::OnlineRuntimeFixture::withServerBaseSettings( kServerJSON ),
-                                                        test::OnlineRuntimeFixture::withBaseSettings( R"({ "_storeName": "local", "_cacheName": "local", "_kitMap": { "social": {} } })" ), kNow );
+                                                        test::OnlineRuntimeFixture::withBaseSettings( R"({ "_storeName": "local", "_cacheName": "local", "_mapKit": { "social": {} } })" ), kNow );
     SW_REQUIRE_FALSE( failed.has_value() );
     StringBuilder<constant::buffer::kMax512> errorBuilder;
     errorBuilder.appendFormat( "%#", failed.error() );
@@ -1166,7 +1166,7 @@ SW_TEST_CASE( GuildLogicTest, DepositorShareReturnsOnLeaveAndKick )
     SW_EXPECT_TRUE( kicked._result == SocialResult::Ok );
     SW_EXPECT_EQUAL( int64( 20 ), fixture.getBalanceOf( kOfficer, "cur.gem" ) );
     SW_EXPECT_TRUE( fixture.isOnlyBalanceChange( kicked, kOfficer, "cur.gem" ) ); // 알림은 내보낸 사람이 아니라 몫을 돌려받은 사람에게 간다
-    SW_EXPECT_TRUE( fixture.storages( kMaster )._storages.empty() );
+    SW_EXPECT_TRUE( fixture.storages( kMaster )._listStorage.empty() );
     SW_EXPECT_TRUE( fixture.runKeyed( GuildOperation::Leave, kMaster, kInvalidAccountID, "test/leave.2" ) == SocialResult::Ok ); // 남은 몫 · 허용이 없어 해산된다
 }
 
@@ -1237,12 +1237,12 @@ SW_TEST_CASE( GuildLogicTest, AccountDeletionHandsOverTheGuild )
     SW_EXPECT_EQUAL( 0, countAccountField( fixture._database, GuildLogic::getMemberTable(), kMaster, 1 ) );
     SW_EXPECT_EQUAL( 0, countAccountField( fixture._database, GuildLogic::getDepositorTable(), kMaster, 1 ) );
     SW_EXPECT_EQUAL( 0, countAccountField( fixture._database, GuildLogic::getGrantTable(), kMaster, 1 ) );
-    vector<LedgerBalance>                   shares;
+    vector<LedgerBalance>                   listShare;
     StringBuilder<constant::buffer::kMax64> shareToken;
     shareToken.appendFormat( "%#.%#", ServiceKeyUtil::makeHex64( guildID ), ServiceKeyUtil::makeHex64( kMaster ) );
-    SW_REQUIRE_TRUE( LedgerStore::listBalances( fixture._database, LedgerHolder::makeEscrow( "guild", shareToken.view() ), shares ) ==
+    SW_REQUIRE_TRUE( LedgerStore::listBalances( fixture._database, LedgerHolder::makeEscrow( "guild", shareToken.view() ), listShare ) ==
                      ServiceStoreResult::Ok );
-    SW_EXPECT_TRUE( shares.empty() ); // 돌려줄 계정이 없다 — 소각이다
+    SW_EXPECT_TRUE( listShare.empty() ); // 돌려줄 계정이 없다 — 소각이다
     const GuildCompletion got = fixture.run( GuildOperation::Get, kOfficer );
     SW_EXPECT_EQUAL( kOfficer, got._info._masterID );
     SW_EXPECT_EQUAL( 2, got._info._memberCount );
@@ -1279,9 +1279,9 @@ SW_TEST_CASE( GuildLogicTest, AccountDeletionDissolvesASoloGuild )
     SW_EXPECT_EQUAL( 0, fixture._database.countRecords( GuildLogic::getNameTable() ) );
     SW_EXPECT_EQUAL( 0, fixture._database.countRecords( GuildLogic::getMemberTable() ) );
     SW_EXPECT_EQUAL( 0, fixture._database.countRecords( GuildLogic::getAccountGuildTable() ) );
-    vector<LedgerBalance> storages;
-    SW_REQUIRE_TRUE( LedgerStore::listBalances( fixture._database, LedgerHolder::makeEscrow( "guild", ServiceKeyUtil::makeHex64( guildID ) ), storages ) == ServiceStoreResult::Ok );
-    SW_EXPECT_TRUE( storages.empty() );
+    vector<LedgerBalance> listStorage;
+    SW_REQUIRE_TRUE( LedgerStore::listBalances( fixture._database, LedgerHolder::makeEscrow( "guild", ServiceKeyUtil::makeHex64( guildID ) ), listStorage ) == ServiceStoreResult::Ok );
+    SW_EXPECT_TRUE( listStorage.empty() );
 }
 
 /** @brief [GuildLogicTest] 역할을 읽은 뒤 커밋 전에 멤버로 내려간 임원의 공지는 들어가지 않는다 — 멤버 역할 읽기가 커밋 조건이라 다시 읽고 NotAllowed 다(감사 "다음 할 일" 5 번) */
@@ -1388,38 +1388,38 @@ SW_TEST_CASE( GuildLogicTest, StoragePagesReachEveryItem )
         }
     }
 
-    vector<GuildStorageItem> allList;
+    vector<GuildStorageItem> listAll;
     GuildStorageCursor       cursor;
     int32                    pageCount = 0;
     while ( true )
     {
         GuildCompletion page = fixture.storages( kMember, cursor, 7 );
         SW_REQUIRE_TRUE( page._result == SocialResult::Ok );
-        SW_REQUIRE_TRUE( page._storages.size() <= size_t( 7 ) );
-        allList.insert( allList.end(), page._storages.begin(), page._storages.end() );
+        SW_REQUIRE_TRUE( page._listStorage.size() <= size_t( 7 ) );
+        listAll.insert( listAll.end(), page._listStorage.begin(), page._listStorage.end() );
         ++pageCount;
         SW_REQUIRE_TRUE( pageCount <= 50 ); // 커서가 나아가지 않으면 멈춘다
         if ( page._storageNextCursor.isEnd() )
             break;
         cursor = page._storageNextCursor;
     }
-    SW_REQUIRE_EQUAL( size_t( 300 ), allList.size() );
-    for ( size_t index = 1; index < allList.size(); ++index ) // 키 순서로 엄격히 늘어난다 — 겹침이 없다
+    SW_REQUIRE_EQUAL( size_t( 300 ), listAll.size() );
+    for ( size_t index = 1; index < listAll.size(); ++index ) // 키 순서로 엄격히 늘어난다 — 겹침이 없다
     {
-        const GuildStorageItem& before     = allList[index - 1];
-        const GuildStorageItem& after      = allList[index];
+        const GuildStorageItem& before     = listAll[index - 1];
+        const GuildStorageItem& after      = listAll[index];
         const bool              bAscending = before._depositorID < after._depositorID || ( before._depositorID == after._depositorID && before._assetID < after._assetID );
         SW_EXPECT_TRUE( bAscending );
     }
     for ( int32 index = 0; index < kCommonCount; ++index ) // 공용 창고가 먼저, 양까지 그대로
     {
-        SW_EXPECT_EQUAL( kInvalidAccountID, allList[static_cast<size_t>( index )]._depositorID );
-        SW_EXPECT_EQUAL( int64( 1 + index ), allList[static_cast<size_t>( index )]._amount );
+        SW_EXPECT_EQUAL( kInvalidAccountID, listAll[static_cast<size_t>( index )]._depositorID );
+        SW_EXPECT_EQUAL( int64( 1 + index ), listAll[static_cast<size_t>( index )]._amount );
     }
-    SW_EXPECT_EQUAL( kMaster, allList[static_cast<size_t>( kCommonCount )]._depositorID );
-    SW_EXPECT_EQUAL( string( "gem.blue" ), allList[static_cast<size_t>( kCommonCount )]._assetID.getText() );
-    SW_EXPECT_EQUAL( kMember, allList.back()._depositorID );
-    SW_EXPECT_EQUAL( string( "gem.red" ), allList.back()._assetID.getText() );
+    SW_EXPECT_EQUAL( kMaster, listAll[static_cast<size_t>( kCommonCount )]._depositorID );
+    SW_EXPECT_EQUAL( string( "gem.blue" ), listAll[static_cast<size_t>( kCommonCount )]._assetID.getText() );
+    SW_EXPECT_EQUAL( kMember, listAll.back()._depositorID );
+    SW_EXPECT_EQUAL( string( "gem.red" ), listAll.back()._assetID.getText() );
 }
 
 /**
@@ -1446,10 +1446,10 @@ SW_TEST_CASE( GuildLogicTest, StoragePageSizeIsCappedByTheServer )
 
     const GuildCompletion capped = fixture.storages( kMember, GuildStorageCursor{}, 1000000 );
     SW_REQUIRE_TRUE( capped._result == SocialResult::Ok );
-    SW_EXPECT_EQUAL( size_t( GuildLimit::kMaxStoragePage ), capped._storages.size() );
+    SW_EXPECT_EQUAL( size_t( GuildLimit::kMaxStoragePage ), capped._listStorage.size() );
     SW_REQUIRE_FALSE( capped._storageNextCursor.isEnd() );
     const GuildCompletion rest = fixture.storages( kMember, capped._storageNextCursor, 1000000 );
-    SW_EXPECT_EQUAL( size_t( 10 ), rest._storages.size() );
+    SW_EXPECT_EQUAL( size_t( 10 ), rest._listStorage.size() );
     SW_EXPECT_TRUE( rest._storageNextCursor.isEnd() );
 
     SW_EXPECT_TRUE( fixture.storages( kMember, GuildStorageCursor{}, 0 )._result.hasError( OnlineError::kInvalidRequest ) );
@@ -1479,7 +1479,7 @@ SW_TEST_CASE( GuildLogicTest, ApplicationCapCountsPastDeadApplications )
     SW_EXPECT_TRUE( fixture.run( GuildOperation::Apply, 5000, kInvalidAccountID, "", guildID )._result == SocialResult::PendingLimit );
     const GuildCompletion listed = fixture.run( GuildOperation::ListApplications, kOfficer );
     SW_REQUIRE_TRUE( listed._result == SocialResult::Ok );
-    SW_EXPECT_EQUAL( size_t( GuildLimit::kMaxApplication ), listed._applications.size() );
+    SW_EXPECT_EQUAL( size_t( GuildLimit::kMaxApplication ), listed._listApplication.size() );
 }
 
 /**
@@ -1547,9 +1547,9 @@ SW_TEST_CASE( GuildLogicTest, AccountDeletionBurnsEveryShareRecordPastOnePage )
 
     SW_REQUIRE_TRUE( GuildLogic::deleteAccount( fixture._database, kOutside, kNow ) == ServiceStoreResult::Ok );
     SW_EXPECT_EQUAL( 0, fixture._database.countRecords( GuildLogic::getDepositorTable() ) );
-    vector<LedgerBalance> shares;
-    SW_REQUIRE_TRUE( LedgerStore::listBalances( fixture._database, LedgerHolder::makeEscrow( "guild", token ), shares ) == ServiceStoreResult::Ok );
-    SW_EXPECT_TRUE( shares.empty() );
+    vector<LedgerBalance> listShare;
+    SW_REQUIRE_TRUE( LedgerStore::listBalances( fixture._database, LedgerHolder::makeEscrow( "guild", token ), listShare ) == ServiceStoreResult::Ok );
+    SW_EXPECT_TRUE( listShare.empty() );
 }
 
 /**
@@ -1650,9 +1650,9 @@ SW_TEST_CASE( GuildLogicTest, BaseWarGoesToTheHigherScoreThenIsProtected )
     SW_EXPECT_TRUE( fixture.act( GuildOperation::ClaimBase, kMaster, "harbor" )._result == SocialResult::AlreadyHoldsBase );
     const GuildCompletion declared = fixture.act( GuildOperation::ClaimBase, kOutside, "harbor" );
     SW_REQUIRE_TRUE( declared._result == SocialResult::Ok );
-    SW_REQUIRE_EQUAL( size_t( 3 ), declared._activity._bases.size() );
-    SW_EXPECT_EQUAL( guildID, declared._activity._bases[0]._ownerGuildID );
-    SW_EXPECT_EQUAL( otherID, declared._activity._bases[0]._attackerGuildID );
+    SW_REQUIRE_EQUAL( size_t( 3 ), declared._activity._listBase.size() );
+    SW_EXPECT_EQUAL( guildID, declared._activity._listBase[0]._ownerGuildID );
+    SW_EXPECT_EQUAL( otherID, declared._activity._listBase[0]._attackerGuildID );
 
     SW_REQUIRE_TRUE( fixture.donate( kOutside, 100, "test/war.b2" )._result == SocialResult::Ok );
     SW_REQUIRE_TRUE( fixture.donate( kMaster, 50, "test/war.a2" )._result == SocialResult::Ok );
@@ -1660,14 +1660,14 @@ SW_TEST_CASE( GuildLogicTest, BaseWarGoesToTheHigherScoreThenIsProtected )
     const UnixMilliseconds ended = kNow + Duration::fromSeconds( 11 );
     const GuildCompletion  after = fixture.act( GuildOperation::ViewActivity, kMaster, "", ended );
     SW_REQUIRE_TRUE( after._result == SocialResult::Ok );
-    SW_EXPECT_EQUAL( otherID, after._activity._bases[0]._ownerGuildID );
-    SW_EXPECT_EQUAL( uint64( 0 ), after._activity._bases[0]._attackerGuildID );
+    SW_EXPECT_EQUAL( otherID, after._activity._listBase[0]._ownerGuildID );
+    SW_EXPECT_EQUAL( uint64( 0 ), after._activity._listBase[0]._attackerGuildID );
     SW_EXPECT_TRUE( fixture.act( GuildOperation::ClaimBase, kMaster, "harbor", ended )._result == SocialResult::BaseProtected );
 
     const UnixMilliseconds later = ended + Duration::fromHours( 2 );
     SW_REQUIRE_TRUE( fixture.act( GuildOperation::ClaimBase, kMaster, "harbor", later )._result == SocialResult::Ok );
     const GuildCompletion tied = fixture.act( GuildOperation::ViewActivity, kMaster, "", later + Duration::fromSeconds( 11 ) );
-    SW_EXPECT_EQUAL( otherID, tied._activity._bases[0]._ownerGuildID ); // 아무도 점수를 못 냈다
+    SW_EXPECT_EQUAL( otherID, tied._activity._listBase[0]._ownerGuildID ); // 아무도 점수를 못 냈다
 }
 
 /** @brief [GuildLogicTest] 성은 거점을 가진 길드만 노리고, 거점과 성은 함께 가진다 */
@@ -1682,9 +1682,9 @@ SW_TEST_CASE( GuildLogicTest, CastleNeedsAHeldNode )
     SW_REQUIRE_TRUE( fixture.act( GuildOperation::ClaimBase, kMaster, "harbor" )._result == SocialResult::Ok );
     const GuildCompletion both = fixture.act( GuildOperation::ClaimBase, kMaster, "castle" );
     SW_REQUIRE_TRUE( both._result == SocialResult::Ok );
-    SW_REQUIRE_EQUAL( size_t( 3 ), both._activity._bases.size() );
-    SW_EXPECT_EQUAL( guildID, both._activity._bases[0]._ownerGuildID );
-    SW_EXPECT_EQUAL( guildID, both._activity._bases[2]._ownerGuildID );
+    SW_REQUIRE_EQUAL( size_t( 3 ), both._activity._listBase.size() );
+    SW_EXPECT_EQUAL( guildID, both._activity._listBase[0]._ownerGuildID );
+    SW_EXPECT_EQUAL( guildID, both._activity._listBase[2]._ownerGuildID );
 }
 
 /** @brief [GuildLogicTest] 거점전과 공성전에 함께 끼인 길드의 납품은 두 전쟁의 점수에 모두 더한다 */
@@ -1708,12 +1708,12 @@ SW_TEST_CASE( GuildLogicTest, DonationScoresBothNodeAndSiegeWar )
     SW_REQUIRE_TRUE( fixture.act( GuildOperation::ClaimBase, kMaster, "harbor", later )._result == SocialResult::Ok );
     const GuildCompletion scored = fixture.donate( kMaster, 40, "test/both.a2", later );
     SW_REQUIRE_TRUE( scored._result == SocialResult::Ok );
-    SW_REQUIRE_EQUAL( size_t( 3 ), scored._activity._bases.size() );
-    SW_EXPECT_EQUAL( otherID, scored._activity._bases[0]._ownerGuildID );
-    SW_EXPECT_EQUAL( guildID, scored._activity._bases[0]._attackerGuildID );
-    SW_EXPECT_EQUAL( int64( 48 ), scored._activity._bases[0]._attackerScore ); // 40 에 성(castle)의 전쟁 점수 +20%
-    SW_EXPECT_EQUAL( otherID, scored._activity._bases[2]._attackerGuildID );
-    SW_EXPECT_EQUAL( int64( 48 ), scored._activity._bases[2]._ownerScore );
+    SW_REQUIRE_EQUAL( size_t( 3 ), scored._activity._listBase.size() );
+    SW_EXPECT_EQUAL( otherID, scored._activity._listBase[0]._ownerGuildID );
+    SW_EXPECT_EQUAL( guildID, scored._activity._listBase[0]._attackerGuildID );
+    SW_EXPECT_EQUAL( int64( 48 ), scored._activity._listBase[0]._attackerScore ); // 40 에 성(castle)의 전쟁 점수 +20%
+    SW_EXPECT_EQUAL( otherID, scored._activity._listBase[2]._attackerGuildID );
+    SW_EXPECT_EQUAL( int64( 48 ), scored._activity._listBase[2]._ownerScore );
 }
 
 /** @brief [GuildLogicTest] 해산한 길드의 거점은 빈 거점이 된다 */
@@ -1731,7 +1731,7 @@ SW_TEST_CASE( GuildLogicTest, DissolvedGuildFreesItsBase )
 
     const GuildCompletion claimed = fixture.act( GuildOperation::ClaimBase, kMaster, "harbor" );
     SW_REQUIRE_TRUE( claimed._result == SocialResult::Ok );
-    SW_EXPECT_EQUAL( uint64( 0 ), claimed._activity._bases[0]._attackerGuildID ); // 전쟁 없이 점령했다
+    SW_EXPECT_EQUAL( uint64( 0 ), claimed._activity._listBase[0]._attackerGuildID ); // 전쟁 없이 점령했다
 }
 
 /** @brief [GuildLogicTest] 찾기는 가입을 받는 길드와 살아 있는 초대를 길드 없는 계정에 준다 */
@@ -1739,15 +1739,15 @@ SW_TEST_CASE( GuildLogicTest, BrowseListsOpenGuildsAndInvites )
 {
     GuildFixture fixture;
     const uint64 guildID = fixture.makeGuild();
-    SW_EXPECT_TRUE( fixture.act( GuildOperation::Browse, kOutside )._browse._openList.empty() );
+    SW_EXPECT_TRUE( fixture.act( GuildOperation::Browse, kOutside )._browse._listOpen.empty() );
     SW_REQUIRE_TRUE( fixture.setOpen( kOfficer, true ) == SocialResult::Ok );
     SW_REQUIRE_TRUE( fixture.run( GuildOperation::Invite, kMaster, kOutside )._result == SocialResult::Ok );
 
     const GuildCompletion listed = fixture.act( GuildOperation::Browse, kOutside );
     SW_REQUIRE_TRUE( listed._result == SocialResult::Ok );
-    SW_REQUIRE_EQUAL( size_t( 1 ), listed._browse._openList.size() );
-    SW_REQUIRE_EQUAL( size_t( 1 ), listed._browse._invites.size() );
-    SW_EXPECT_EQUAL( guildID, listed._browse._invites[0]._guildID );
+    SW_REQUIRE_EQUAL( size_t( 1 ), listed._browse._listOpen.size() );
+    SW_REQUIRE_EQUAL( size_t( 1 ), listed._browse._listInvite.size() );
+    SW_EXPECT_EQUAL( guildID, listed._browse._listInvite[0]._guildID );
     SW_EXPECT_EQUAL( uint64( 0 ), listed._browse._myGuildID );
 }
 
@@ -1756,7 +1756,7 @@ SW_TEST_CASE( GuildLogicTest, ActivityPolicyRejectsBadData )
 {
     GuildActivitySettings policy = test::SocialTestPolicy::makeActivity();
     SW_EXPECT_TRUE( policy.validate().has_value() );
-    policy._bases[1]._id = "harbor";
+    policy._listBase[1]._id = "harbor";
     SW_EXPECT_TRUE( policy.validate().has_value() == false );
     policy           = test::SocialTestPolicy::makeActivity();
     policy._currency = "item.ore";

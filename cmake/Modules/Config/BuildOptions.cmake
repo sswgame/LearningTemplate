@@ -76,7 +76,7 @@ option(SW_ENABLE_UNITY_BUILD "라이브러리 · 모듈 타깃에 CMake UNITY_BU
 set(SW_UNITY_BATCH_SIZE 12 CACHE STRING "유니티 파일 하나에 묶는 소스 수(모든 타깃 한 값)")
 
 # 2-2) 이 구성의 낱말 — 플랫폼 · 구성 · 빌드 타깃. project() 앞에 정한다: configure 생성기 한 프로세스(run-generators)가 이 값으로 모듈을 해석한다
-#      (GenerateConfigConstants.cmake). 매니페스트(`_excludedPlatforms` · `_configurations` · `_targets`) · 런타임 ModuleCatalog 와 같은 낱말이다.
+#      (GenerateConfigConstants.cmake). 매니페스트(`_listExcludedPlatform` · `_listConfiguration` · `_listTarget`) · 런타임 ModuleCatalog 와 같은 낱말이다.
 # 빌드 타깃 종류 — 언리얼 TargetType(Game · Client · Server)과 같은 자리. 코드 상수(`sw::build::kWithClientCode` · `kWithServerCode` — `SW_TARGET_NAME`,
 # cmake/Modules/Build/OutputLayout.cmake)가 이 값을 따른다.
 # Game   — 클라이언트 + 서버 코드 전부(개발 · 에디터 · 한 프로세스 서버/클라 테스트 · 리슨 서버). App 과 Server 를 짓는다.

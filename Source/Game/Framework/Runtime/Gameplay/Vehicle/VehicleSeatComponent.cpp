@@ -663,12 +663,12 @@ namespace sw
     VehicleSeatComponent* VehicleSeatComponent::findSeatOf( const GameObjectManager& manager, const GameObjectHandle& rider )
     {
         // 탑승자 쪽 역색인에서 탈것만 받는다 — 좌석 수만큼 칸을 견주지 않는다.
-        const OccupantIndex*            pIndex    = OccupantIndex::find( manager );
-        const vector<GameObjectHandle>* pVehicles = pIndex != nullptr ? pIndex->findSources( OccupantRelation::Seat, rider ) : nullptr;
-        if ( pVehicles == nullptr )
+        const OccupantIndex*            pIndex       = OccupantIndex::find( manager );
+        const vector<GameObjectHandle>* pListVehicle = pIndex != nullptr ? pIndex->findSources( OccupantRelation::Seat, rider ) : nullptr;
+        if ( pListVehicle == nullptr )
             return nullptr;
         VehicleSeatComponent* pFound = nullptr;
-        for ( const GameObjectHandle& vehicle : *pVehicles )
+        for ( const GameObjectHandle& vehicle : *pListVehicle )
         {
             const GameObject* pVehicle = manager.resolveGameObject( vehicle );
             if ( pVehicle == nullptr )

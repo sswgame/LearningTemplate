@@ -108,8 +108,8 @@ namespace sw
          * @details 셰이더 핫 리로드가 부른다: 만드는 중인 작업이 옛 바이트코드를 이미 집었을 수 있어 그 PSO 를 받으면 안 된다.
          */
         void discardPending();
-        /** @brief 완료된 결과를 @p outResults 로 옮깁니다(앞의 내용은 지웁니다). */
-        void takeResults( vector<Result>& outResults );
+        /** @brief 완료된 결과를 @p outListResult 로 옮깁니다(앞의 내용은 지웁니다). */
+        void takeResults( vector<Result>& outListResult );
         /**
          * @brief 줄의 작업을 부른 스레드에서 만듭니다. 급한 것부터 @p budget 이 다 찰 때까지 하고(쓴 시간은 @p budget 에 더한다), 줄이 있으면 최소 하나는 만듭니다(무제한이면 전부).
          * @details 앞단(스테이지 · 레이아웃)은 작업 풀이 먼저 나눠 짓고(무제한이면 줄 전부, 예산 길은 한 창) PSO 는 꺼낸 차례로 이 스레드가 만든다. 예산에 밀려 앞단만 지은 작업은 다음 호출이 이어 만든다.
@@ -128,24 +128,24 @@ namespace sw
     private:
         /** @brief 전용 스레드의 처리 함수입니다. 신호 하나에 줄의 작업 하나를 만든다(멈추는 중이면 만들지 않는다 — `shutdown` 이 줄을 버린다). */
         void createOneOnWorker( uint8& signal, bool bStopping );
-        /** @brief 줄의 작업을 급한 줄 → 미리 만들기 줄 차례로 @p maxCount 개까지 @p outJobs 뒤에 옮깁니다. 꺼낸 수만큼 만드는 중으로 셉니다(`_inFlight`). 꺼낸 것이 없으면 false 입니다. */
-        bool popJobs( vector<Job>& outJobs, IRHIDevice*& pOutDevice, size_t maxCount );
+        /** @brief 줄의 작업을 급한 줄 → 미리 만들기 줄 차례로 @p maxCount 개까지 @p outListJob 뒤에 옮깁니다. 꺼낸 수만큼 만드는 중으로 셉니다(`_inFlight`). 꺼낸 것이 없으면 false 입니다. */
+        bool popJobs( vector<Job>& outListJob, IRHIDevice*& pOutDevice, size_t maxCount );
         /** @brief 앞단만 지어 둔 미리 만들기 작업이 있고 급한 줄에 새 작업이 있으면, 남은 작업을 줄 앞으로 돌려 급한 것이 먼저 나가게 합니다(`_inFlight` 에서 뺀다). */
         void returnCarriedBehindUrgent();
         /** @brief 결과를 받은 차례로 완료 목록에 붙이고 만드는 중에서 뺍니다. */
-        void pushResults( vector<Result>& results );
+        void pushResults( vector<Result>& listResult );
 
     private:
         ShaderBindingLayoutCache&   _layoutCache;
-        vector<Job>                 _callerJobs;         ///< `createOnCaller` 가 꺼낸 작업(부른 스레드만 쓴다, 용량 재사용). `_callerCursor` 앞은 이미 만들었다
-        vector<PreparedGraphicsPSO> _callerPreparedList; ///< `_callerJobs` 과 같은 자리의 앞단 결과
-        size_t                      _callerCursor;       ///< 다음에 만들 `_callerJobs` 자리(예산에 밀린 작업은 다음 호출이 이어 만든다)
-        IRHIDevice*                 _pCallerDevice;      ///< `_callerJobs` 을 꺼낸 디바이스
-        vector<Result>              _callerResults;      ///< `createOnCaller` 가 만든 결과(부른 스레드만 쓴다, 용량 재사용)
+        vector<Job>                 _listCallerJob;      ///< `createOnCaller` 가 꺼낸 작업(부른 스레드만 쓴다, 용량 재사용). `_callerCursor` 앞은 이미 만들었다
+        vector<PreparedGraphicsPSO> _listCallerPrepared; ///< `_listCallerJob` 과 같은 자리의 앞단 결과
+        size_t                      _callerCursor;       ///< 다음에 만들 `_listCallerJob` 자리(예산에 밀린 작업은 다음 호출이 이어 만든다)
+        IRHIDevice*                 _pCallerDevice;      ///< `_listCallerJob` 을 꺼낸 디바이스
+        vector<Result>              _listCallerResult;   ///< `createOnCaller` 가 만든 결과(부른 스레드만 쓴다, 용량 재사용)
         mutable mutex               _mutex;
-        deque<Job> _urgentList      SW_GUARDED_BY( _mutex ); ///< 앞에서 하나씩 꺼내는 줄이라 deque 다(vector 의 앞 erase 는 남은 서술 · 문자열을 모두 옮겨 꺼낼수록 드레인이 제곱이 된다)
-        deque<Job> _lowList         SW_GUARDED_BY( _mutex );
-        vector<Result> _results     SW_GUARDED_BY( _mutex );
+        deque<Job> _listUrgent      SW_GUARDED_BY( _mutex ); ///< 앞에서 하나씩 꺼내는 줄이라 deque 다(vector 의 앞 erase 는 남은 서술 · 문자열을 모두 옮겨 꺼낼수록 드레인이 제곱이 된다)
+        deque<Job> _listLow         SW_GUARDED_BY( _mutex );
+        vector<Result> _listResult  SW_GUARDED_BY( _mutex );
         IRHIDevice* _pDevice        SW_GUARDED_BY( _mutex ){ nullptr };
         uint32 _inFlight            SW_GUARDED_BY( _mutex ){ 0 };
         uint64 _generation          SW_GUARDED_BY( _mutex ){ 0 }; ///< `discardPending` 이 올린다. 앞 세대의 결과는 버린다

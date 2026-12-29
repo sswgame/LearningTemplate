@@ -62,11 +62,11 @@ namespace sw::editor
     /** @brief 컴포넌트 하나의 한 순간 상태입니다. */
     struct AbilityDebugSnapshot
     {
-        vector<AbilityDebugAttributeRow> _attributes;
-        vector<AbilityDebugEffectRow>    _effects;
-        vector<AbilityDebugTagRow>       _tags;
-        vector<AbilityDebugAbilityRow>   _abilities;
-        vector<AbilityDebugLogRow>       _logs; ///< 늦은 것부터
+        vector<AbilityDebugAttributeRow> _listAttribute;
+        vector<AbilityDebugEffectRow>    _listEffect;
+        vector<AbilityDebugTagRow>       _listTag;
+        vector<AbilityDebugAbilityRow>   _listAbility;
+        vector<AbilityDebugLogRow>       _listLog; ///< 늦은 것부터
         float32                          _time{ 0.0f };
 
         void clear();

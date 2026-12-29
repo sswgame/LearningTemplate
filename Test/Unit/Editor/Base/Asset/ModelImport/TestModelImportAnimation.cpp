@@ -27,7 +27,7 @@ namespace
     /** @brief 실수 배열 하나를 가리키는 glTF 접근자입니다. 칸끼리 주소로 이어지므로 `bindFloats` 로 자리에서 묶고 옮기지 않는다. */
     struct FloatAccessor
     {
-        vector<float32>   _values;
+        vector<float32>   _listValue;
         cgltf_buffer      _buffer{};
         cgltf_buffer_view _view{};
         cgltf_accessor    _accessor{};
@@ -36,26 +36,26 @@ namespace
     /** @brief @p inoutAccessor 의 값 목록을 원소당 @p componentCount 개(@p type)인 접근자로 묶습니다. */
     void bindFloats( FloatAccessor& inoutAccessor, cgltf_type type, cgltf_size componentCount )
     {
-        const cgltf_size byteCount              = inoutAccessor._values.size() * sizeof( float32 );
-        inoutAccessor._buffer.data              = inoutAccessor._values.data();
+        const cgltf_size byteCount              = inoutAccessor._listValue.size() * sizeof( float32 );
+        inoutAccessor._buffer.data              = inoutAccessor._listValue.data();
         inoutAccessor._buffer.size              = byteCount;
         inoutAccessor._view.buffer              = &inoutAccessor._buffer;
         inoutAccessor._view.size                = byteCount;
         inoutAccessor._accessor.component_type  = cgltf_component_type_r_32f;
         inoutAccessor._accessor.type            = type;
-        inoutAccessor._accessor.count           = inoutAccessor._values.size() / componentCount;
+        inoutAccessor._accessor.count           = inoutAccessor._listValue.size() / componentCount;
         inoutAccessor._accessor.stride          = sizeof( float32 ) * componentCount;
         inoutAccessor._accessor.buffer_view     = &inoutAccessor._view;
     }
 
-    /** @brief 키 시각 @p times 과 이동 값(키마다 0 벡터)으로 선형 채널 하나를 읽은 결과입니다. */
-    bool readTranslation( vector<float32> times )
+    /** @brief 키 시각 @p listTime 과 이동 값(키마다 0 벡터)으로 선형 채널 하나를 읽은 결과입니다. */
+    bool readTranslation( vector<float32> listTime )
     {
         FloatAccessor input;
-        input._values = std::move( times );
+        input._listValue = std::move( listTime );
         bindFloats( input, cgltf_type_scalar, 1 );
         FloatAccessor output;
-        output._values.assign( input._values.size() * 3, 0.0f );
+        output._listValue.assign( input._listValue.size() * 3, 0.0f );
         bindFloats( output, cgltf_type_vec3, 3 );
         cgltf_animation_sampler sampler{};
         sampler.input         = &input._accessor;
@@ -65,15 +65,15 @@ namespace
         return ModelImportAnimation::readChannel( sampler, 3, channel );
     }
 
-    /** @brief 타깃 둘인 메시의 모프 가중치 채널 하나(키 시각 {0, @p lastTime}, 보간 @p interpolation)를 @p weights 로 읽습니다. */
-    bool readMorphWeights( vector<float32> weights, vector<AnimationClipCurve>& outCurves, cgltf_interpolation_type interpolation = cgltf_interpolation_type_linear,
+    /** @brief 타깃 둘인 메시의 모프 가중치 채널 하나(키 시각 {0, @p lastTime}, 보간 @p interpolation)를 @p listWeight 로 읽습니다. */
+    bool readMorphWeights( vector<float32> listWeight, vector<AnimationClipCurve>& outListCurve, cgltf_interpolation_type interpolation = cgltf_interpolation_type_linear,
                            float32 lastTime = 1.0f )
     {
         FloatAccessor input;
-        input._values = vector<float32>{ 0.0f, lastTime };
+        input._listValue = vector<float32>{ 0.0f, lastTime };
         bindFloats( input, cgltf_type_scalar, 1 );
         FloatAccessor output;
-        output._values = std::move( weights );
+        output._listValue = std::move( listWeight );
         bindFloats( output, cgltf_type_scalar, 1 );
 
         cgltf_primitive primitive{};
@@ -97,17 +97,17 @@ namespace
         animation.samplers       = &sampler;
         animation.samplers_count = 1;
         float32 duration = 0.0f;
-        return ModelImportAnimation::readMorphWeightCurves( animation, 30.0f, outCurves, duration );
+        return ModelImportAnimation::readMorphWeightCurves( animation, 30.0f, outListCurve, duration );
     }
 
     /** @brief 본 하나의 계단(STEP) 이동 채널(키 시각 {0, @p lastTime}, X 값 0 → 1)을 30 Hz 로 다시 뽑고 마지막 표본의 X 크기를 반환합니다. 읽지 못하면 -1 입니다. */
     float32 resampleStepEnd( float32 lastTime )
     {
         FloatAccessor input;
-        input._values = vector<float32>{ 0.0f, lastTime };
+        input._listValue = vector<float32>{ 0.0f, lastTime };
         bindFloats( input, cgltf_type_scalar, 1 );
         FloatAccessor output;
-        output._values = vector<float32>{ 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f };
+        output._listValue = vector<float32>{ 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f };
         bindFloats( output, cgltf_type_vec3, 3 );
 
         cgltf_node              node{};
@@ -128,10 +128,10 @@ namespace
         Skeleton skeleton;
         if ( skeleton.addBone( hashed_string( "root" ), -1, BoneTransform{} ).has_value() == false )
             return -1.0f;
-        unordered_map<const cgltf_node*, int32> jointBoneMap;
-        jointBoneMap.emplace( &node, 0 );
+        unordered_map<const cgltf_node*, int32> mapJointBone;
+        mapJointBone.emplace( &node, 0 );
         AnimationRawClip rawClip;
-        const bool       bRead = ModelImportAnimation::resampleAnimation( animation, skeleton, jointBoneMap, vector<BoneTransform>( 1 ), vector<float4x4>{ float4x4::Identity }, 30.0f, Duration{}, rawClip );
+        const bool       bRead = ModelImportAnimation::resampleAnimation( animation, skeleton, mapJointBone, vector<BoneTransform>( 1 ), vector<float4x4>{ float4x4::Identity }, 30.0f, Duration{}, rawClip );
         return bRead ? MathUtil::abs( rawClip.getSample( rawClip._sampleCount - 1, 0 )._translation._x ) : -1.0f; // 엔진 공간으로 옮기며 부호가 바뀔 수 있다
     }
 
@@ -143,7 +143,7 @@ namespace
         const utf8* _pLogID;
     };
 
-    constexpr MalformedClipData kMalformedClipDataArray[] = {
+    constexpr MalformedClipData kArrMalformedClipData[] = {
         {     "NotifiesNotArray",                         R"({ "clips": { "walk": { "notifies": { "name": "step" } } } })",    "JSONFields.ValueUnreadable"},
         {     "NotifyNeedsTime",                         R"({ "clips": { "walk": { "notifies": [ { "name": "step" } ] } } })",    "JSONFields.RequiredFieldMissing"},
         {     "CurvesNotObject",                                     R"({ "clips": { "walk": { "curves": [ [ 0, 1 ] ] } } })",  "JSONFields.ValueUnreadable"},
@@ -190,17 +190,17 @@ SW_TEST_CASE( ModelImportAnimationTest, SampleIntervalsAreBounded )
  */
 SW_TEST_CASE( ModelImportAnimationTest, MorphWeightCurvesFollowTheKeys )
 {
-    vector<AnimationClipCurve> curves;
-    SW_REQUIRE_TRUE( readMorphWeights( vector<float32>{ 0.0f, 1.0f, 0.5f, 0.25f }, curves ) );
-    SW_REQUIRE_EQUAL( size_t{ 2 }, curves.size() );
-    SW_EXPECT_TRUE( curves[1]._name == hashed_string( "target1" ) );
-    SW_REQUIRE_EQUAL( size_t{ 2 }, curves[1]._keys.size() );
-    SW_EXPECT_NEAR( 1.0f, curves[1]._keys[0]._value, 1e-6f );
-    SW_EXPECT_NEAR( 1.0f, curves[1]._keys[1]._time, 1e-6f );
-    SW_EXPECT_NEAR( 0.25f, curves[1]._keys[1]._value, 1e-6f );
+    vector<AnimationClipCurve> listCurve;
+    SW_REQUIRE_TRUE( readMorphWeights( vector<float32>{ 0.0f, 1.0f, 0.5f, 0.25f }, listCurve ) );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, listCurve.size() );
+    SW_EXPECT_TRUE( listCurve[1]._name == hashed_string( "target1" ) );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, listCurve[1]._listKey.size() );
+    SW_EXPECT_NEAR( 1.0f, listCurve[1]._listKey[0]._value, 1e-6f );
+    SW_EXPECT_NEAR( 1.0f, listCurve[1]._listKey[1]._time, 1e-6f );
+    SW_EXPECT_NEAR( 0.25f, listCurve[1]._listKey[1]._value, 1e-6f );
 
     SW_EXPECT_LOG( "ModelImporter.MorphWeightValuesShort" );
-    SW_EXPECT_FALSE( readMorphWeights( vector<float32>{ 0.0f, 1.0f }, curves ) );
+    SW_EXPECT_FALSE( readMorphWeights( vector<float32>{ 0.0f, 1.0f }, listCurve ) );
 }
 
 /**
@@ -211,21 +211,21 @@ SW_TEST_CASE( ModelImportAnimationTest, MorphWeightCurvesFollowTheKeys )
  */
 SW_TEST_CASE( ModelImportAnimationTest, StepMorphWeightCurvesHoldUntilTheNextKey )
 {
-    vector<AnimationClipCurve> curves;
-    SW_REQUIRE_TRUE( readMorphWeights( vector<float32>{ 0.0f, 1.0f, 0.0f, 0.25f }, curves, cgltf_interpolation_type_step ) );
-    SW_REQUIRE_EQUAL( size_t{ 2 }, curves.size() );
-    SW_EXPECT_EQUAL( size_t{ 2 }, curves[0]._keys.size() ); // 0 → 0: 바뀌지 않았다
-    SW_REQUIRE_EQUAL( size_t{ 3 }, curves[1]._keys.size() );
-    SW_EXPECT_NEAR( 1.0f, curves[1].evaluate( 0.5f ), 1e-6f );
-    SW_EXPECT_NEAR( 1.0f, curves[1].evaluate( 0.99f ), 1e-6f );
-    SW_EXPECT_NEAR( 0.25f, curves[1].evaluate( 2.0f ), 1e-6f ); // 마지막 키 뒤는 새 값이다
-    SW_EXPECT_NEAR( 0.25f, curves[1]._keys[2]._value, 1e-6f );
-    SW_EXPECT_NEAR( 0.25f, curves[1].evaluate( 1.0f ), 1e-6f ); // `Once` 재생이 멈추는 시각
+    vector<AnimationClipCurve> listCurve;
+    SW_REQUIRE_TRUE( readMorphWeights( vector<float32>{ 0.0f, 1.0f, 0.0f, 0.25f }, listCurve, cgltf_interpolation_type_step ) );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, listCurve.size() );
+    SW_EXPECT_EQUAL( size_t{ 2 }, listCurve[0]._listKey.size() ); // 0 → 0: 바뀌지 않았다
+    SW_REQUIRE_EQUAL( size_t{ 3 }, listCurve[1]._listKey.size() );
+    SW_EXPECT_NEAR( 1.0f, listCurve[1].evaluate( 0.5f ), 1e-6f );
+    SW_EXPECT_NEAR( 1.0f, listCurve[1].evaluate( 0.99f ), 1e-6f );
+    SW_EXPECT_NEAR( 0.25f, listCurve[1].evaluate( 2.0f ), 1e-6f ); // 마지막 키 뒤는 새 값이다
+    SW_EXPECT_NEAR( 0.25f, listCurve[1]._listKey[2]._value, 1e-6f );
+    SW_EXPECT_NEAR( 0.25f, listCurve[1].evaluate( 1.0f ), 1e-6f ); // `Once` 재생이 멈추는 시각
 
     constexpr float32 kLongTime = 3000.0f;
-    SW_REQUIRE_TRUE( readMorphWeights( vector<float32>{ 0.0f, 1.0f, 0.0f, 0.25f }, curves, cgltf_interpolation_type_step, kLongTime ) );
-    SW_EXPECT_NEAR( 0.25f, curves[1].evaluate( kLongTime ), 1e-6f );
-    SW_EXPECT_NEAR( 1.0f, curves[1].evaluate( kLongTime - 0.01f ), 1e-6f );
+    SW_REQUIRE_TRUE( readMorphWeights( vector<float32>{ 0.0f, 1.0f, 0.0f, 0.25f }, listCurve, cgltf_interpolation_type_step, kLongTime ) );
+    SW_EXPECT_NEAR( 0.25f, listCurve[1].evaluate( kLongTime ), 1e-6f );
+    SW_EXPECT_NEAR( 1.0f, listCurve[1].evaluate( kLongTime - 0.01f ), 1e-6f );
 }
 
 /**
@@ -244,13 +244,13 @@ SW_TEST_CASE( ModelImportAnimationTest, ResampledStepChannelEndsOnTheLastKey )
  * @brief [ModelImportAnimationTest] 클립 곁 데이터의 형식이 틀린 칸(배열이 아닌 notifies · 객체가 아닌 curves · 객체가 아닌 곡선 · 빠진 알림 시각 · 모르는 키 · 순증가하지 않는 곡선 시각)과 왕복 반복이 읽기 오류인지 검증
  * @details 조용히 건너뛰면 적은 알림 · 곡선이 임포트 결과에서 말없이 빠진다.
  */
-SW_TEST_CASE_EACH( ModelImportAnimationTest, MalformedClipDataIsAnError, kMalformedClipDataArray )
+SW_TEST_CASE_EACH( ModelImportAnimationTest, MalformedClipDataIsAnError, kArrMalformedClipData )
 {
     const AbsolutePath sourcePath = test::makeScratchPath( "ModelImportClipData" ).join( "hero.glb" );
     SW_REQUIRE_TRUE( FileUtil::writeFile( ModelImporter::makeClipDataPath( sourcePath ), string_view{ param._pText } ).has_value() );
-    unordered_map<string, ModelImportAnimation::ClipExtra> extraMap;
+    unordered_map<string, ModelImportAnimation::ClipExtra> mapExtra;
     SW_EXPECT_LOG( param._pLogID );
-    SW_EXPECT_FALSE( ModelImportAnimation::readClipData( sourcePath, extraMap ) );
+    SW_EXPECT_FALSE( ModelImportAnimation::readClipData( sourcePath, mapExtra ) );
     SW_EXPECT_TRUE( FileUtil::removeFolder( sourcePath.getParent() ).has_value() );
 }
 
@@ -266,20 +266,20 @@ SW_TEST_CASE( ModelImportAnimationTest, ClipDataIsRead )
         "curves": { "foot": { "keys": [ { "time": 0, "value": 1 }, { "time": 0.5, "value": 0.25 } ] } }
     } } })" } )
                          .has_value() );
-    unordered_map<string, ModelImportAnimation::ClipExtra> extraMap;
-    SW_REQUIRE_TRUE( ModelImportAnimation::readClipData( sourcePath, extraMap ) );
-    const auto it = extraMap.find( string( "walk" ) );
-    SW_REQUIRE_TRUE( it != extraMap.end() );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, it->second._curves.size() );
-    SW_EXPECT_TRUE( it->second._curves[0]._name == hashed_string( "foot" ) );
-    SW_REQUIRE_EQUAL( size_t{ 2 }, it->second._curves[0]._keys.size() );
-    SW_EXPECT_NEAR( 0.5f, it->second._curves[0]._keys[1]._time, 1e-6f );
-    SW_EXPECT_NEAR( 0.25f, it->second._curves[0]._keys[1]._value, 1e-6f );
+    unordered_map<string, ModelImportAnimation::ClipExtra> mapExtra;
+    SW_REQUIRE_TRUE( ModelImportAnimation::readClipData( sourcePath, mapExtra ) );
+    const auto it = mapExtra.find( string( "walk" ) );
+    SW_REQUIRE_TRUE( it != mapExtra.end() );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, it->second._listCurve.size() );
+    SW_EXPECT_TRUE( it->second._listCurve[0]._name == hashed_string( "foot" ) );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, it->second._listCurve[0]._listKey.size() );
+    SW_EXPECT_NEAR( 0.5f, it->second._listCurve[0]._listKey[1]._time, 1e-6f );
+    SW_EXPECT_NEAR( 0.25f, it->second._listCurve[0]._listKey[1]._value, 1e-6f );
     SW_EXPECT_TRUE( it->second._loopMode == LoopMode::Loop );
-    SW_REQUIRE_EQUAL( size_t{ 2 }, it->second._notifies.size() );
-    SW_EXPECT_TRUE( it->second._notifies[0]._name == hashed_string( "Swing" ) );
-    SW_EXPECT_NEAR( 0.2f, it->second._notifies[0]._time, 1e-6f );
-    SW_EXPECT_NEAR( 0.25f, it->second._notifies[0]._duration.toSecondsFloat32(), 1e-6f );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, it->second._listNotify.size() );
+    SW_EXPECT_TRUE( it->second._listNotify[0]._name == hashed_string( "Swing" ) );
+    SW_EXPECT_NEAR( 0.2f, it->second._listNotify[0]._time, 1e-6f );
+    SW_EXPECT_NEAR( 0.25f, it->second._listNotify[0]._duration.toSecondsFloat32(), 1e-6f );
     SW_EXPECT_TRUE( FileUtil::removeFolder( sourcePath.getParent() ).has_value() );
 }
 

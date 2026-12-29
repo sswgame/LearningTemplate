@@ -140,7 +140,7 @@ namespace
         server.populate( type );
         client.populate( type );
         ClientPrediction<CharacterMoveState, FloorTestInput> prediction;
-        vector<test::PredictionOwnerState>         inFlightList;
+        vector<test::PredictionOwnerState>         listInFlight;
         uint32                                               serverTick = 0;
         float3                                               firstLocal{};
         outSlip = 0.0f;
@@ -159,9 +159,9 @@ namespace
                 ++serverTick;
                 server.step( makeInput( serverTick, walkFromTick ) );
                 if ( serverTick % 4u != 0u )
-                    inFlightList.push_back( test::PredictionOwnerState{ server._state, serverTick, tick + kDelayTicks } );
+                    listInFlight.push_back( test::PredictionOwnerState{ server._state, serverTick, tick + kDelayTicks } );
             }
-            test::PredictionOwnerState::reconcileArrived( inFlightList, tick, prediction, client._state, [&client]( const CharacterMoveState& state, const FloorTestInput& input )
+            test::PredictionOwnerState::reconcileArrived( listInFlight, tick, prediction, client._state, [&client]( const CharacterMoveState& state, const FloorTestInput& input )
             { return client.simulate( state, input, CharacterMotionPass::Replay ); } );
         }
         while ( serverTick < tickCount )
@@ -177,8 +177,8 @@ namespace
 /** @brief [MovingFloorPredictionTest] 왕복 발판 · 승강기 · 회전판 위에 서 있으면 보정이 없고 바닥과 함께 실려 간다 — 입력이 몰려 와도 같다 */
 SW_TEST_CASE( MovingFloorPredictionTest, StandingRiderIsCarriedWithoutCorrections )
 {
-    constexpr FloorTestType kTypes[] = { FloorTestType::PingPong, FloorTestType::Lift, FloorTestType::Rotation };
-    for ( const FloorTestType type : kTypes )
+    constexpr FloorTestType kArrType[] = { FloorTestType::PingPong, FloorTestType::Lift, FloorTestType::Rotation };
+    for ( const FloorTestType type : kArrType )
     {
         uint32  correctionCount = 0;
         float32 error           = 0.0f;
@@ -193,8 +193,8 @@ SW_TEST_CASE( MovingFloorPredictionTest, StandingRiderIsCarriedWithoutCorrection
 /** @brief [MovingFloorPredictionTest] 바닥 위를 걷다가 내려와 땅으로 옮겨도 예측이 맞는다 */
 SW_TEST_CASE( MovingFloorPredictionTest, WalkingOffTheFloorStaysPredicted )
 {
-    constexpr FloorTestType kTypes[] = { FloorTestType::PingPong, FloorTestType::Rotation };
-    for ( const FloorTestType type : kTypes )
+    constexpr FloorTestType kArrType[] = { FloorTestType::PingPong, FloorTestType::Rotation };
+    for ( const FloorTestType type : kArrType )
     {
         uint32  correctionCount = 0;
         float32 error           = 0.0f;

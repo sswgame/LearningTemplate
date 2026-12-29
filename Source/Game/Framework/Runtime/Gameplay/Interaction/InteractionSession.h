@@ -67,7 +67,7 @@ namespace sw
         InteractionSessionState getState() const { return _state; }
         bool                    isActive() const { return _state == InteractionSessionState::Active; }
         int32                   getStepIndex() const { return _stepIndex; }
-        int32                   getStepCount() const { return _pDef != nullptr ? static_cast<int32>( _pDef->_steps.size() ) : 0; }
+        int32                   getStepCount() const { return _pDef != nullptr ? static_cast<int32>( _pDef->_listStep.size() ) : 0; }
         /** @brief 지금 단계의 진행량(0..1)입니다. */
         float32 getStepProgress() const;
         /** @brief 반응 단계가 지금 열려 있으면 true 입니다(이때 누르면 그 단계를 끝낸다 — 입질). */
@@ -75,8 +75,8 @@ namespace sw
         /** @brief 지금 단계의 정의입니다. 진행 중이 아니면 nullptr 입니다. */
         const InteractionStepDef* getStep() const;
         const InteractionDef*     getDefinition() const { return _pDef.get(); }
-        /** @brief 쌓인 이벤트를 @p outEvents 뒤에 추가하고 비웁니다. */
-        void pollEvents( vector<InteractionSessionEvent>& outEvents );
+        /** @brief 쌓인 이벤트를 @p outListEvent 뒤에 추가하고 비웁니다. */
+        void pollEvents( vector<InteractionSessionEvent>& outListEvent );
         /**
          * @brief 진행(상태 · 단계 · 연타 · 반응 판정 · 누르고 있기 진행 · 아직 꺼내지 않은 이벤트)을 쓰고 읽습니다. 정의는 싣지 않고, 읽을 때 부르는 쪽이 id 로 다시 찾은 @p def 를 쥡니다.
          * @details 진행 중인데 정의가 없거나 단계 번호가 정의 밖이면 거절한다. 꺼내지 않은 이벤트가 남았는데 정의가 없어도 거절한다. 끝난 세션은 정의 없이 받는다. 읽다 실패하면 값이 섞이므로 부르는 쪽은 새 세션에 읽어 맞을 때만 옮긴다.

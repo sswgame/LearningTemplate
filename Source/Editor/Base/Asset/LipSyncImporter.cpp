@@ -111,15 +111,15 @@ namespace sw::editor
             }
             [[nodiscard]] bool importSource( const AbsolutePath& sourcePath, const AbsolutePath& importedPath, string_view assetPath ) const override
             {
-                vector<float32> samples;
+                vector<float32> listSample;
                 uint32          sampleRate = 0;
-                if ( _decoder.decodeMono( AssetID{ assetPath }, samples, sampleRate ) == false )
+                if ( _decoder.decodeMono( AssetID{ assetPath }, listSample, sampleRate ) == false )
                 {
                     SW_LOG_ERROR_ID( "LipSyncImporter.DecodeFailed", "Lip sync import could not decode '%#'", sourcePath.c_str() );
                     return false;
                 }
                 VisemeTrack track;
-                VisemeTrack::analyze( samples, sampleRate, _table, track );
+                VisemeTrack::analyze( listSample, sampleRate, _table, track );
                 // 산출물은 문서 저장 입구(`saveToFile`)가 아니라 산출물 쓰기 입구로 쓴다(`.meta` 없음 · DDC 풀기와 같은 길).
                 if ( FileUtil::writeFile( importedPath, track.toXML() ).has_value() )
                     return true;
@@ -162,7 +162,7 @@ namespace sw::editor
             bAllDecodable = bAllDecodable && AudioClipAssetType::isDecodable( extension );
         } );
         uint32 decodableCount = 0;
-        for ( const AssetSuffix& suffix : AudioClipAssetType::kAssetSuffixes )
+        for ( const AssetSuffix& suffix : AudioClipAssetType::kArrAssetSuffix )
         {
             if ( AudioClipAssetType::isDecodable( suffix._text ) )
                 ++decodableCount;
@@ -174,8 +174,8 @@ namespace sw::editor
     void LipSyncImporter::importChangedSources( AssetSourceBatch& batch )
     {
         // 바뀐 음성의 트랙만 다시 굽는다. 스탬프를 적는 길은 `importAllLipSync` 와 같은 `AssetImportPipeline` 한 곳이다.
-        const vector<AssetSourceBatchEntry> entries = batch.collectSourceEntries( &isRawVoicePath );
-        if ( entries.empty() )
+        const vector<AssetSourceBatchEntry> listEntry = batch.collectSourceEntries( &isRawVoicePath );
+        if ( listEntry.empty() )
             return;
         LipSyncImportInputs          inputs;
         const string                 problem = inputs.load();
@@ -187,6 +187,6 @@ namespace sw::editor
             return;
         }
         const LipSyncSourceImporter importer{ *pTable, inputs._tablePath, inputs._tableHash, *inputs._pDecoder };
-        AssetImportPipeline::importChangedSources( batch, entries, importer );
+        AssetImportPipeline::importChangedSources( batch, listEntry, importer );
     }
 } // namespace sw::editor

@@ -31,9 +31,9 @@ namespace sw::editor
          */
         void applyTo( EditorSelectionSubsystem& selection );
         /** @brief 입힐 알림이 없으면 true 입니다. */
-        bool isEmpty() const { return _pendingList.empty(); }
+        bool isEmpty() const { return _listPending.empty(); }
 
     private:
-        vector<CommandStack::ObjectEditEvent> _pendingList; ///< 넣은 순서
+        vector<CommandStack::ObjectEditEvent> _listPending; ///< 넣은 순서
     };
 } // namespace sw::editor

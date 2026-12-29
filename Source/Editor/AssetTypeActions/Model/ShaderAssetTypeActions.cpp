@@ -24,12 +24,12 @@ namespace sw::editor
          *          머티리얼 그래프의 입력인 `.hlsli`(CustomFunction 이 붙여 넣는다)와 팩 노드 선언(`.matnodes.xml`)은 바뀌면 생성물을 다시 맞춘다(언리얼 · 유니티의 Custom HLSL 자동 리임포트).
          *          `.hlsl` 은 감시하지 않는다 — 셰이더 재컴파일은 손으로 한다(`ShaderRecompiler`, 언리얼 RecompileShaders).
          */
-        const EditorAssetMatchRule kShaderRules[] = {
+        const EditorAssetMatchRule kArrShaderRule[] = {
             EditorAssetMatchRule::engineType( ShaderSourceAsset::kAssetType ),
             EditorAssetMatchRule::engineType( ShaderIncludeAsset::kAssetType, { nullptr, &MaterialGraphCooker::refreshForChangedSource, nullptr, AssetReferenceUse::ResolvedAtUse } ),
             EditorAssetMatchRule::engineType( MaterialGraphNodeLibraryDef::kAssetType, { nullptr, &MaterialGraphCooker::refreshForChangedSource, nullptr, AssetReferenceUse::ResolvedAtUse } ),
         };
     } // namespace
 
-    SW_EDITOR_ASSET_TYPE( Shader, EditorAssetTypeIDs::kShader, 400, "Shader", "Shaders", nullptr, SW_EDITOR_ICON_NAME( "Shader" ), SW_THEME_COLOR_KEY( "Asset", "Shader" ), true, true, kShaderRules, nullptr, &s_shaderActions );
+    SW_EDITOR_ASSET_TYPE( Shader, EditorAssetTypeIDs::kShader, 400, "Shader", "Shaders", nullptr, SW_EDITOR_ICON_NAME( "Shader" ), SW_THEME_COLOR_KEY( "Asset", "Shader" ), true, true, kArrShaderRule, nullptr, &s_shaderActions );
 } // namespace sw::editor

@@ -36,8 +36,8 @@ namespace sw
     public:
         MessageBroker()
             : _mutex{}
-            , _subscriberMap{}
-            , _topicSubscriberMap{}
+            , _mapSubscriber{}
+            , _mapTopicSubscriber{}
             , _subscriberIDAllocator{}
             , _droppedMessageCount{}
         {
@@ -52,7 +52,7 @@ namespace sw
             {
                 ScopedLock<mutex> lock{ _mutex };
                 outSubscriberID                 = _subscriberIDAllocator.allocate();
-                _subscriberMap[outSubscriberID] = Subscriber{};
+                _mapSubscriber[outSubscriberID] = Subscriber{};
             }
             return _subscriptions.issue( outSubscriberID );
         }
@@ -60,20 +60,20 @@ namespace sw
         void subscribe( uint64 subscriberID, string_view topic )
         {
             ScopedLock<mutex> lock{ _mutex };
-            const auto        subscriberIt = _subscriberMap.find( subscriberID );
-            if ( subscriberIt == _subscriberMap.end() )
+            const auto        subscriberIt = _mapSubscriber.find( subscriberID );
+            if ( subscriberIt == _mapSubscriber.end() )
                 return;
-            if ( VectorUtil::addUnique( subscriberIt->second._topics, topic ) )
-                _topicSubscriberMap[string{ topic }].push_back( subscriberID );
+            if ( VectorUtil::addUnique( subscriberIt->second._listTopic, topic ) )
+                _mapTopicSubscriber[string{ topic }].push_back( subscriberID );
         }
 
         void unsubscribe( uint64 subscriberID, string_view topic )
         {
             ScopedLock<mutex> lock{ _mutex };
-            const auto        subscriberIt = _subscriberMap.find( subscriberID );
-            if ( subscriberIt == _subscriberMap.end() )
+            const auto        subscriberIt = _mapSubscriber.find( subscriberID );
+            if ( subscriberIt == _mapSubscriber.end() )
                 return;
-            const size_t removedCount = VectorUtil::removeIf( subscriberIt->second._topics, [&topic]( const string& subscribed )
+            const size_t removedCount = VectorUtil::removeIf( subscriberIt->second._listTopic, [&topic]( const string& subscribed )
             { return subscribed == topic; } );
             if ( removedCount != 0 )
                 removeFromTopic( topic, subscriberID );
@@ -88,14 +88,14 @@ namespace sw
         int32 deliver( string_view topic, const TMakeMessage& makeMessage )
         {
             ScopedLock<mutex> lock{ _mutex };
-            const auto        topicIt = ContainerUtil::find( _topicSubscriberMap, topic );
-            if ( topicIt == _topicSubscriberMap.end() )
+            const auto        topicIt = ContainerUtil::find( _mapTopicSubscriber, topic );
+            if ( topicIt == _mapTopicSubscriber.end() )
                 return 0;
             int32 receiverCount = 0;
             for ( const uint64 subscriberID : topicIt->second )
             {
-                const auto subscriberIt = _subscriberMap.find( subscriberID );
-                if ( subscriberIt == _subscriberMap.end() )
+                const auto subscriberIt = _mapSubscriber.find( subscriberID );
+                if ( subscriberIt == _mapSubscriber.end() )
                     continue;
                 NotificationBuffer<TMessage>& buffer      = subscriberIt->second._messageBuffer;
                 const size_t                  countBefore = buffer.getCount();
@@ -107,14 +107,14 @@ namespace sw
             return receiverCount;
         }
 
-        /** @brief 구독자 @p subscriberID 에 온 메시지를 @p outMessages 뒤에 붙이고 비웁니다. 붙인 수입니다(없는 구독자이면 0). */
-        int32 takeMessages( uint64 subscriberID, vector<TMessage>& outMessages )
+        /** @brief 구독자 @p subscriberID 에 온 메시지를 @p outListMessage 뒤에 붙이고 비웁니다. 붙인 수입니다(없는 구독자이면 0). */
+        int32 takeMessages( uint64 subscriberID, vector<TMessage>& outListMessage )
         {
             ScopedLock<mutex> lock{ _mutex };
-            const auto        subscriberIt = _subscriberMap.find( subscriberID );
-            if ( subscriberIt == _subscriberMap.end() )
+            const auto        subscriberIt = _mapSubscriber.find( subscriberID );
+            if ( subscriberIt == _mapSubscriber.end() )
                 return 0;
-            return static_cast<int32>( subscriberIt->second._messageBuffer.takeAll( outMessages ) );
+            return static_cast<int32>( subscriberIt->second._messageBuffer.takeAll( outListMessage ) );
         }
 
     private:
@@ -123,38 +123,38 @@ namespace sw
         struct Subscriber
         {
             NotificationBuffer<TMessage> _messageBuffer{};
-            vector<string>               _topics{}; ///< 이 구독자가 구독한 주제. `_topicSubscriberMap` 의 짝이고 구독자를 지울 때 색인에서 뺄 주제다
+            vector<string>               _listTopic{}; ///< 이 구독자가 구독한 주제. `_mapTopicSubscriber` 의 짝이고 구독자를 지울 때 색인에서 뺄 주제다
         };
 
         /** @brief 주제 @p topic 의 색인에서 구독자 @p subscriberID 를 뺍니다. 구독자가 없어진 주제는 지웁니다. */
         void removeFromTopic( string_view topic, uint64 subscriberID ) SW_REQUIRES_LOCK( _mutex )
         {
-            const auto topicIt = ContainerUtil::find( _topicSubscriberMap, topic );
-            if ( topicIt == _topicSubscriberMap.end() )
+            const auto topicIt = ContainerUtil::find( _mapTopicSubscriber, topic );
+            if ( topicIt == _mapTopicSubscriber.end() )
                 return;
             VectorUtil::removeSingle( topicIt->second, subscriberID ); // 남은 구독자의 차례를 지킨다
             if ( topicIt->second.empty() )
-                _topicSubscriberMap.erase( topicIt );
+                _mapTopicSubscriber.erase( topicIt );
         }
 
         /** @brief 구독자 @p id 의 구독이 풀렸습니다. 구독자와 그 주제 색인을 지웁니다. */
         void releaseSubscription( uint64 id )
         {
             ScopedLock<mutex> lock{ _mutex };
-            const auto        subscriberIt = _subscriberMap.find( id );
-            if ( subscriberIt == _subscriberMap.end() )
+            const auto        subscriberIt = _mapSubscriber.find( id );
+            if ( subscriberIt == _mapSubscriber.end() )
                 return;
-            for ( const string& topic : subscriberIt->second._topics )
+            for ( const string& topic : subscriberIt->second._listTopic )
             {
                 removeFromTopic( topic, id );
             }
-            _subscriberMap.erase( subscriberIt );
+            _mapSubscriber.erase( subscriberIt );
         }
 
     private:
         mutable mutex                                             _mutex;
-        unordered_map<uint64, Subscriber> _subscriberMap          SW_GUARDED_BY( _mutex );
-        unordered_map<string, vector<uint64>> _topicSubscriberMap SW_GUARDED_BY( _mutex ); ///< 주제 → 구독한 쪽(구독한 차례). 전달이 구독자 전부를 훑지 않는다
+        unordered_map<uint64, Subscriber> _mapSubscriber          SW_GUARDED_BY( _mutex );
+        unordered_map<string, vector<uint64>> _mapTopicSubscriber SW_GUARDED_BY( _mutex ); ///< 주제 → 구독한 쪽(구독한 차례). 전달이 구독자 전부를 훑지 않는다
         IDAllocator<uint64> _subscriberIDAllocator                SW_GUARDED_BY( _mutex );
         DevCounter                                                _droppedMessageCount; ///< 상한에서 버린 메시지 수(개발 구성)
         /** @brief 이 객체가 내준 구독입니다(믹스인 상속 대신 합성). 풀리면 `releaseSubscription` 이 불린다. 맨 끝 멤버라 먼저 사라져 남은 구독을 무효화한다. */

@@ -48,7 +48,7 @@ namespace sw::editor
     void DebugStatsPanel::drawContent()
     {
         gatherViewState( _viewModel, _viewState, ImGui::GetIO().DeltaTime );
-        if ( _viewState._sections.empty() )
+        if ( _viewState._listSection.empty() )
         {
             drawEmptyState( SW_LOCKEY( "EditorDebugStats", "NoRows" ) );
             return;
@@ -68,16 +68,16 @@ namespace sw::editor
         const uint32 sectionIndex = _viewState._sectionIndex;
         EditorChrome::setNextItemWidthColumns( DebugStatsPanelInternal::kSectionColumns );
         // 섹션이 기본 목록 높이(8 줄)보다 많다 — 접힌 줄 없이 고르게 펼친다.
-        const ScopedEditorMenu combo = EditorWidgets::beginCombo( "##debugStatsSection", _viewState._sections[sectionIndex].c_str(), ImGuiComboFlags_HeightLargest );
+        const ScopedEditorMenu combo = EditorWidgets::beginCombo( "##debugStatsSection", _viewState._listSection[sectionIndex].c_str(), ImGuiComboFlags_HeightLargest );
         EditorAutomationTags::record( "debugStats.section" );
         if ( combo.isOpen() == false )
             return;
-        for ( uint32 index = 0; index < static_cast<uint32>( _viewState._sections.size() ); ++index )
+        for ( uint32 index = 0; index < static_cast<uint32>( _viewState._listSection.size() ); ++index )
         {
             const ScopedEditorID idScope( static_cast<int32>( index ) );
-            if ( EditorWidgets::drawSelectable( { _viewState._sections[index].c_str(), index == sectionIndex } ) )
+            if ( EditorWidgets::drawSelectable( { _viewState._listSection[index].c_str(), index == sectionIndex } ) )
                 _viewModel.selectSection( index );
-            EditorAutomationTags::recordFormat( "debugStats.section.%#", _viewState._sections[index] );
+            EditorAutomationTags::recordFormat( "debugStats.section.%#", _viewState._listSection[index] );
         }
     }
 
@@ -96,19 +96,19 @@ namespace sw::editor
 
     void DebugStatsPanel::drawGraph()
     {
-        if ( _viewState._graphs.empty() )
+        if ( _viewState._listGraph.empty() )
             return;
         fixed_string<constant::buffer::kMax256> overlay;
         formatTruncated( overlay, "%# min %.2f avg %.2f max %.2f", _viewState._graphTitle.c_str(), _viewState._graphMin, _viewState._graphAverage, _viewState._graphMax );
         const float32    height = EditorChrome::measureTextExtent( EditorTextExtent::ofText( 0.0f, DebugStatsPanelInternal::kGraphLines ) ).y;
         const float32    top    = _viewState._graphMax > 0.0f ? _viewState._graphMax : 1.0f;
         const EditorSize size{ EditorWidth::fill(), EditorHeight::measured( height ) };
-        EditorWidgets::plotLines( "##debugStatsGraph", _viewState._graphs.data(), static_cast<int32>( _viewState._graphs.size() ), 0, overlay.c_str(), 0.0f, top, size );
+        EditorWidgets::plotLines( "##debugStatsGraph", _viewState._listGraph.data(), static_cast<int32>( _viewState._listGraph.size() ), 0, overlay.c_str(), 0.0f, top, size );
     }
 
     void DebugStatsPanel::drawMap()
     {
-        if ( _viewState._mapDots.empty() )
+        if ( _viewState._listMapDot.empty() )
             return;
         const float32 side = MathUtil::min( ImGui::GetContentRegionAvail().x, ImGui::GetFontSize() * DebugStatsPanelInternal::kMapColumns );
         if ( side <= 0.0f )
@@ -117,7 +117,7 @@ namespace sw::editor
         const bool        bClicked  = EditorWidgets::invisibleButton( "##debugStatsMap", EditorSize::measured( side, side ) );
         ImDrawList* const pDrawList = ImGui::GetWindowDrawList();
         pDrawList->AddRect( origin, ImVec2( origin.x + side, origin.y + side ), ImGui::GetColorU32( ImGuiCol_Border ) );
-        for ( const DebugStatsMapPoint& dot : _viewState._mapDots )
+        for ( const DebugStatsMapPoint& dot : _viewState._listMapDot )
         {
             const ImVec2 center( origin.x + dot._position._x * side, origin.y + dot._position._y * side );
             pDrawList->AddCircleFilled( center, DebugStatsPanelInternal::kDotRadius, ImGui::GetColorU32( dot._levelIndex == 0 ? ImGuiCol_Text : ImGuiCol_PlotHistogram ) );
@@ -131,7 +131,7 @@ namespace sw::editor
 
     void DebugStatsPanel::drawTable()
     {
-        if ( _viewState._rows.empty() )
+        if ( _viewState._listRow.empty() )
         {
             EditorWidgets::drawEmptyHint( SW_LOCKEY( "EditorDebugStats", "NoRows" ) );
             return;
@@ -159,12 +159,12 @@ namespace sw::editor
             }
             pSortSpecs->SpecsDirty = false;
         }
-        EditorVirtualList virtualList( static_cast<int32>( _viewState._rows.size() ) );
+        EditorVirtualList virtualList( static_cast<int32>( _viewState._listRow.size() ) );
         while ( virtualList.step() )
         {
             for ( int32 rowIndex = virtualList.getBegin(); rowIndex < virtualList.getEnd(); ++rowIndex )
             {
-                const DebugStatsTableRow& row = _viewState._rows[static_cast<size_t>( rowIndex )];
+                const DebugStatsTableRow& row = _viewState._listRow[static_cast<size_t>( rowIndex )];
                 const ScopedEditorID      idScope( rowIndex );
                 ImGui::TableNextRow();
                 ImGui::TableNextColumn();

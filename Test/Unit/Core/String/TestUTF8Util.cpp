@@ -29,10 +29,10 @@ namespace
             if ( bValid == false || bBecomesReplacement )
                 ++replaceable;
         }
-        vector<uint16> units;
-        StringUtil::utf8ToUTF16Units( bytes, units, UTF16Plane::BasicPlaneOnly );
+        vector<uint16> listUnit;
+        StringUtil::utf8ToUTF16Units( bytes, listUnit, UTF16Plane::BasicPlaneOnly );
         size_t replacementCount = 0;
-        for ( const uint16 unit : units )
+        for ( const uint16 unit : listUnit )
         {
             if ( unit == 0xFFFD )
                 ++replacementCount;
@@ -70,15 +70,15 @@ SW_TEST_CASE( UTF8UtilTest, ValidatorAndDecoderAgreeOnEverySmallInputAndBoundary
         }
     }
 
-    const uint8 threeLeads[]    = { 0xE0, 0xE1, 0xEC, 0xED, 0xEE, 0xEF };
-    const uint8 fourLeads[]     = { 0xF0, 0xF1, 0xF3, 0xF4, 0xF5, 0xF7, 0xF8 };
-    const uint8 seconds[]       = { 0x7F, 0x80, 0x8F, 0x90, 0x9F, 0xA0, 0xBF, 0xC0 };
-    const uint8 continuations[] = { 0x7F, 0x80, 0xBF, 0xC0 };
-    for ( const uint8 lead : threeLeads )
+    const uint8 arrThreeLead[]    = { 0xE0, 0xE1, 0xEC, 0xED, 0xEE, 0xEF };
+    const uint8 arrFourLead[]     = { 0xF0, 0xF1, 0xF3, 0xF4, 0xF5, 0xF7, 0xF8 };
+    const uint8 arrSecond[]       = { 0x7F, 0x80, 0x8F, 0x90, 0x9F, 0xA0, 0xBF, 0xC0 };
+    const uint8 arrContinuation[] = { 0x7F, 0x80, 0xBF, 0xC0 };
+    for ( const uint8 lead : arrThreeLead )
     {
-        for ( const uint8 second : seconds )
+        for ( const uint8 second : arrSecond )
         {
-            for ( const uint8 third : continuations )
+            for ( const uint8 third : arrContinuation )
             {
                 string bytes;
                 bytes += static_cast<utf8>( lead );
@@ -88,13 +88,13 @@ SW_TEST_CASE( UTF8UtilTest, ValidatorAndDecoderAgreeOnEverySmallInputAndBoundary
             }
         }
     }
-    for ( const uint8 lead : fourLeads )
+    for ( const uint8 lead : arrFourLead )
     {
-        for ( const uint8 second : seconds )
+        for ( const uint8 second : arrSecond )
         {
-            for ( const uint8 third : continuations )
+            for ( const uint8 third : arrContinuation )
             {
-                for ( const uint8 fourth : continuations )
+                for ( const uint8 fourth : arrContinuation )
                 {
                     string bytes;
                     bytes += static_cast<utf8>( lead );
@@ -195,35 +195,35 @@ SW_TEST_CASE( UTF8UtilTest, DecodeReportsValidityAndSingleCharacters )
  */
 SW_TEST_CASE( UTF8UtilTest, Ucs2ReplacesWhatItCannotHold )
 {
-    vector<uint16> units;
+    vector<uint16> listUnit;
     StringUtil::utf8ToUTF16Units( "a가😀\x80"
                                   "b",
-                                  units, UTF16Plane::BasicPlaneOnly ); // 끊은 리터럴: `\x80b` 로 붙으면 `b` 까지 16진 이스케이프가 된다
-    SW_REQUIRE_EQUAL( units.size(), size_t{ 5 } );
-    SW_EXPECT_EQUAL( units[0], uint16{ 'a' } );
-    SW_EXPECT_EQUAL( units[1], uint16{ 0xAC00 } );
-    SW_EXPECT_EQUAL( units[2], uint16{ 0xFFFD } );
-    SW_EXPECT_EQUAL( units[3], uint16{ 0xFFFD } );
-    SW_EXPECT_EQUAL( units[4], uint16{ 'b' } );
+                                  listUnit, UTF16Plane::BasicPlaneOnly ); // 끊은 리터럴: `\x80b` 로 붙으면 `b` 까지 16진 이스케이프가 된다
+    SW_REQUIRE_EQUAL( listUnit.size(), size_t{ 5 } );
+    SW_EXPECT_EQUAL( listUnit[0], uint16{ 'a' } );
+    SW_EXPECT_EQUAL( listUnit[1], uint16{ 0xAC00 } );
+    SW_EXPECT_EQUAL( listUnit[2], uint16{ 0xFFFD } );
+    SW_EXPECT_EQUAL( listUnit[3], uint16{ 0xFFFD } );
+    SW_EXPECT_EQUAL( listUnit[4], uint16{ 'b' } );
 }
 
 SW_TEST_CASE( UTF8UtilTest, UTF16UnitsRoundTripWithSurrogatePairs )
 {
     // JNI 글 변환(`AndroidJNIString`)의 정본 — 한글(기본 평면) · 이모지 U+1F600(평면 밖, 서로게이트 쌍) · 빈 글.
     const string   text = "a\xED\x95\x9C\xF0\x9F\x98\x80";
-    vector<uint16> units;
-    StringUtil::utf8ToUTF16Units( text, units, UTF16Plane::SurrogatePair );
-    SW_REQUIRE_EQUAL( size_t{ 4 }, units.size() );
-    SW_REQUIRE_EQUAL( uint16{ 0x0061 }, units[0] );
-    SW_REQUIRE_EQUAL( uint16{ 0xD55C }, units[1] );
-    SW_REQUIRE_EQUAL( uint16{ 0xD83D }, units[2] );
-    SW_REQUIRE_EQUAL( uint16{ 0xDE00 }, units[3] );
+    vector<uint16> listUnit;
+    StringUtil::utf8ToUTF16Units( text, listUnit, UTF16Plane::SurrogatePair );
+    SW_REQUIRE_EQUAL( size_t{ 4 }, listUnit.size() );
+    SW_REQUIRE_EQUAL( uint16{ 0x0061 }, listUnit[0] );
+    SW_REQUIRE_EQUAL( uint16{ 0xD55C }, listUnit[1] );
+    SW_REQUIRE_EQUAL( uint16{ 0xD83D }, listUnit[2] );
+    SW_REQUIRE_EQUAL( uint16{ 0xDE00 }, listUnit[3] );
     string back;
-    StringUtil::utf16UnitsToUTF8( units.data(), units.size(), back );
+    StringUtil::utf16UnitsToUTF8( listUnit.data(), listUnit.size(), back );
     SW_REQUIRE_TRUE( back == text );
 
-    StringUtil::utf8ToUTF16Units( string_view{}, units, UTF16Plane::SurrogatePair );
-    SW_REQUIRE_TRUE( units.empty() );
+    StringUtil::utf8ToUTF16Units( string_view{}, listUnit, UTF16Plane::SurrogatePair );
+    SW_REQUIRE_TRUE( listUnit.empty() );
     back = "stale";
     StringUtil::utf16UnitsToUTF8( nullptr, 0, back );
     SW_REQUIRE_TRUE( back.empty() );
@@ -233,28 +233,28 @@ SW_TEST_CASE( UTF8UtilTest, UTF16UnitsReplaceLoneSurrogatesAndBadBytes )
 {
     const string kReplacement = "\xEF\xBF\xBD"; // 아래 이어 붙인 비교 글은 끊은 리터럴로 쓴다(`\xBDA` 처럼 뒤 글자가 16진 이스케이프에 먹히지 않게)
     string       text;
-    const uint16 loneHighArray[] = { 0xD83D, 0x0041 }; // 높은 서로게이트 뒤에 낮은 것이 없다
-    StringUtil::utf16UnitsToUTF8( loneHighArray, 2, text );
+    const uint16 arrLoneHigh[] = { 0xD83D, 0x0041 }; // 높은 서로게이트 뒤에 낮은 것이 없다
+    StringUtil::utf16UnitsToUTF8( arrLoneHigh, 2, text );
     SW_REQUIRE_TRUE( text == "\xEF\xBF\xBD"
                              "A" );
-    const uint16 loneLowArray[] = { 0xDE00 }; // 낮은 서로게이트 홀로
-    StringUtil::utf16UnitsToUTF8( loneLowArray, 1, text );
+    const uint16 arrLoneLow[] = { 0xDE00 }; // 낮은 서로게이트 홀로
+    StringUtil::utf16UnitsToUTF8( arrLoneLow, 1, text );
     SW_REQUIRE_TRUE( text == kReplacement );
-    const uint16 highAtEnds[] = { 0x0041, 0xD83D }; // 끝에서 끊긴 쌍
-    StringUtil::utf16UnitsToUTF8( highAtEnds, 2, text );
+    const uint16 arrHighAtEnd[] = { 0x0041, 0xD83D }; // 끝에서 끊긴 쌍
+    StringUtil::utf16UnitsToUTF8( arrHighAtEnd, 2, text );
     SW_REQUIRE_TRUE( text == "A\xEF\xBF\xBD" );
-    const uint16 swappedArray[] = { 0xDE00, 0xD83D }; // 순서가 뒤집힌 쌍은 둘 다 대체
-    StringUtil::utf16UnitsToUTF8( swappedArray, 2, text );
+    const uint16 arrSwapped[] = { 0xDE00, 0xD83D }; // 순서가 뒤집힌 쌍은 둘 다 대체
+    StringUtil::utf16UnitsToUTF8( arrSwapped, 2, text );
     SW_REQUIRE_TRUE( text == "\xEF\xBF\xBD\xEF\xBF\xBD" );
 
     // 반대 방향: 잘못된 UTF-8 · 수정 UTF-8 의 서로게이트 3 바이트(CESU-8)는 U+FFFD 한 단위다.
-    vector<uint16> units;
-    StringUtil::utf8ToUTF16Units( "\xFF", units, UTF16Plane::SurrogatePair );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, units.size() );
-    SW_REQUIRE_EQUAL( uint16{ 0xFFFD }, units[0] );
-    StringUtil::utf8ToUTF16Units( "\xED\xA0\xBD", units, UTF16Plane::SurrogatePair );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, units.size() );
-    SW_REQUIRE_EQUAL( uint16{ 0xFFFD }, units[0] );
+    vector<uint16> listUnit;
+    StringUtil::utf8ToUTF16Units( "\xFF", listUnit, UTF16Plane::SurrogatePair );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, listUnit.size() );
+    SW_REQUIRE_EQUAL( uint16{ 0xFFFD }, listUnit[0] );
+    StringUtil::utf8ToUTF16Units( "\xED\xA0\xBD", listUnit, UTF16Plane::SurrogatePair );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, listUnit.size() );
+    SW_REQUIRE_EQUAL( uint16{ 0xFFFD }, listUnit[0] );
 }
 
 SW_TEST_FILE_END()

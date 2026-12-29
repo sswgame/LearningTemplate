@@ -46,18 +46,18 @@ namespace sw::editor
              * @brief 표의 `resolve` 명령에 `--preview <모듈>=on|off` 를 붙여 생성기를 돌리고, 바꾼 뒤의 `module` 줄을 @p outTable 에 모읍니다.
              * @return 띄우지 못했거나 해석이 실패하면(순환 · 꺼진 의존) 생성기의 출력을 담은 오류입니다.
              */
-            static expected<void> runPreview( const vector<string>& commands, const string& moduleName, bool bEnabled, string& outTable )
+            static expected<void> runPreview( const vector<string>& listCommand, const string& moduleName, bool bEnabled, string& outTable )
             {
-                if ( commands.empty() )
+                if ( listCommand.empty() )
                     return unexpected( Error{ ErrorType::NotFound, "the module table has no resolve command", moduleName } );
-                const optional<AbsolutePath> program = AbsolutePath::tryResolve( commands[0], ProcessRoots::get()._project );
+                const optional<AbsolutePath> program = AbsolutePath::tryResolve( listCommand[0], ProcessRoots::get()._project );
                 if ( program.has_value() == false )
-                    return unexpected( Error{ ErrorType::InvalidArgument, "the resolve command has a bad program path", commands[0] } );
-                vector<string> arguments( commands.begin() + 1, commands.end() );
-                arguments.push_back( "--preview" );
+                    return unexpected( Error{ ErrorType::InvalidArgument, "the resolve command has a bad program path", listCommand[0] } );
+                vector<string> listArgument( listCommand.begin() + 1, listCommand.end() );
+                listArgument.push_back( "--preview" );
                 string toggle = moduleName;
                 toggle += bEnabled ? "=on" : "=off";
-                arguments.push_back( std::move( toggle ) );
+                listArgument.push_back( std::move( toggle ) );
 
                 ProcessParams params;
                 params._workingFolder = ProcessRoots::get()._project.str();
@@ -68,7 +68,7 @@ namespace sw::editor
                     target += line;
                     target += '\n';
                 };
-                const expected<int32> exitCode = Process::execute( ProcessCommand::at( *program, std::move( arguments ) ), params, SW_DELEGATE_LAMBDA( ProcessOutputDelegate, collectLine ) );
+                const expected<int32> exitCode = Process::execute( ProcessCommand::at( *program, std::move( listArgument ) ), params, SW_DELEGATE_LAMBDA( ProcessOutputDelegate, collectLine ) );
                 if ( exitCode.has_value() == false )
                     return unexpected( exitCode.error() );
                 if ( *exitCode != 0 )
@@ -81,8 +81,8 @@ namespace sw::editor
     ModulesViewModel::ModulesViewModel()
         : _catalog{}
         , _resolution{}
-        , _rows{}
-        , _shownRows{}
+        , _listRow{}
+        , _arrShownRow{}
         , _shownFilterText{}
         , _shownStateFilter{ ModuleStateFilter::All }
         , _shownRebuildCount{ 0 }
@@ -91,8 +91,8 @@ namespace sw::editor
         , _pendingModule{}
         , _typeFilter{ constant::invalid_index::kInt32 }
         , _stateFilter{ ModuleStateFilter::All }
-        , _newlyInactiveList{}
-        , _newlyActiveList{}
+        , _listNewlyInactive{}
+        , _listNewlyActive{}
         , _bPendingEnabled{ SW_FALSE }
         , _bChangedSinceStart{ SW_FALSE }
         , _bLoaded{ SW_FALSE }
@@ -117,12 +117,12 @@ namespace sw::editor
             SW_LOG_WARNING_ID( "ModulesPanel.ModulesCatalogCouldNot", "Modules: the module table could not be read - %#", _loadError.c_str() );
         }
         _bLoaded     = SW_TRUE;
-        _bShownStale = SW_TRUE; // 거른 줄은 `_rows` 를 가리킨다
-        _rows.clear();
-        _rows.reserve( _catalog.getManifests().size() );
+        _bShownStale = SW_TRUE; // 거른 줄은 `_listRow` 를 가리킨다
+        _listRow.clear();
+        _listRow.reserve( _catalog.getManifests().size() );
         for ( const ModuleManifest& manifest : _catalog.getManifests() )
         {
-            ModuleRow& row      = _rows.emplace_back();
+            ModuleRow& row      = _listRow.emplace_back();
             row._pManifest      = &manifest;
             row._version        = manifest._version.toString();
             row._bActive        = _resolution.isActive( manifest._name );
@@ -132,7 +132,7 @@ namespace sw::editor
 
     string ModulesViewModel::findInactiveReason( const string& name ) const
     {
-        for ( const ModuleInactiveEntry& entry : _resolution._inactiveList )
+        for ( const ModuleInactiveEntry& entry : _resolution._listInactive )
         {
             if ( entry._name == name )
                 return entry._reason;
@@ -165,19 +165,19 @@ namespace sw::editor
             _shownFilterText  = string{ filterText };
             ++_shownRebuildCount;
             const EditorListFilter filter{ _shownFilterText.c_str() };
-            for ( uint32 index = 0; index < SW_COUNT_OF( kTypeOrders ); ++index )
+            for ( uint32 index = 0; index < SW_COUNT_OF( kArrTypeOrder ); ++index )
             {
-                _shownRows[index].clear();
-                for ( const ModuleRow& row : _rows )
+                _arrShownRow[index].clear();
+                for ( const ModuleRow& row : _listRow )
                 {
                     const ModuleManifest& manifest = *row._pManifest;
-                    const bool            bListed  = manifest._type == kTypeOrders[index] && filter.matchesAny( { manifest._name, manifest._description } ) && matchesStateFilter( row._bActive );
+                    const bool            bListed  = manifest._type == kArrTypeOrder[index] && filter.matchesAny( { manifest._name, manifest._description } ) && matchesStateFilter( row._bActive );
                     if ( bListed )
-                        _shownRows[index].push_back( &row );
+                        _arrShownRow[index].push_back( &row );
                 }
             }
         }
-        return _shownRows[typeIndex];
+        return _arrShownRow[typeIndex];
     }
 
     bool ModulesViewModel::tryMakeSelectedDetail( EditorModuleDetail& outDetail )
@@ -216,7 +216,7 @@ namespace sw::editor
         _bPendingEnabled = bEnabled;
         ModuleResolution afterResolution;
         after.select( ModuleCatalog::getBuildTargetMask(), afterResolution );
-        EditorModuleDetail::diffResolution( _resolution, afterResolution, _newlyInactiveList, _newlyActiveList );
+        EditorModuleDetail::diffResolution( _resolution, afterResolution, _listNewlyInactive, _listNewlyActive );
     }
 
     void ModulesViewModel::applyPending()

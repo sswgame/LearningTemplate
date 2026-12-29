@@ -57,7 +57,7 @@ namespace sw::editor
          * @details 표는 내용 높이다(문서 표가 아래에 이어진다). 고른 줄 번호를 돌려주고 명령은 부른 쪽이 그린 뒤에 부른다(명령이 목록을 바꾼다).
          */
         template <typename TRow>
-        static void drawTable( const vector<TRow>& rows, const TableDesc& desc, uint32& outRestoreIndex, uint32& outDiscardIndex )
+        static void drawTable( const vector<TRow>& listRow, const TableDesc& desc, uint32& outRestoreIndex, uint32& outDiscardIndex )
         {
             constexpr bool            kCopies     = std::is_same_v<TRow, RecoveredSceneRow>; // 문서는 가장 새 사본 하나만 둔다
             constexpr ImGuiTableFlags kTableFlags = ImGuiTableFlags_BordersInnerH | ImGuiTableFlags_Resizable | ImGuiTableFlags_SizingStretchProp;
@@ -76,13 +76,13 @@ namespace sw::editor
                                                                                                kTableFlags );
             if ( table.isOpen() == false )
                 return;
-            EditorVirtualList virtualList( static_cast<int32>( rows.size() ) ); // 후보 수는 남은 사본이 정한다 — 보이는 줄만 그린다
+            EditorVirtualList virtualList( static_cast<int32>( listRow.size() ) ); // 후보 수는 남은 사본이 정한다 — 보이는 줄만 그린다
             while ( virtualList.step() )
             {
                 for ( int32 visibleIndex = virtualList.getBegin(); visibleIndex < virtualList.getEnd(); ++visibleIndex )
                 {
                     const uint32         rowIndex = static_cast<uint32>( visibleIndex );
-                    const TRow&          row      = rows[rowIndex];
+                    const TRow&          row      = listRow[rowIndex];
                     const ScopedEditorID idScope( visibleIndex );
                     ImGui::TableNextRow();
                     ImGui::TableNextColumn();
@@ -149,7 +149,7 @@ namespace sw::editor
     void RecoveredScenePanel::drawContent()
     {
         RecoveredSceneViewModel::gather( _viewState );
-        if ( _viewState._rows.empty() && _viewState._documentRows.empty() )
+        if ( _viewState._listRow.empty() && _viewState._listDocumentRow.empty() )
         {
             // 빈 칸은 틀을 두고 왜 비었는지 한 문장으로 말한다
             drawEmptyState( SW_LOCKEY( "EditorAutosave", "NothingToRecover" ) );
@@ -158,29 +158,29 @@ namespace sw::editor
         ImGui::TextWrapped( "%s", SW_LOCKEY( "EditorAutosave", "RecoveryIntro" ) );
         uint32 restoreIndex = MathUtil::kMaxUInt32;
         uint32 discardIndex = MathUtil::kMaxUInt32;
-        if ( _viewState._rows.empty() == false )
+        if ( _viewState._listRow.empty() == false )
         {
-            drawTable( _viewState._rows,
+            drawTable( _viewState._listRow,
                        { "##recovered_rows", "Scene", SW_LOCKEY( "EditorAutosave", "RestoreTooltip" ), SW_LOCKEY( "EditorAutosave", "DiscardTooltip" ), "recoveredWork.restore.%#", "recoveredWork.discard.%#" },
                        restoreIndex, discardIndex );
             if ( restoreIndex != MathUtil::kMaxUInt32 )
                 RecoveredSceneViewModel::restore( restoreIndex );
             else if ( discardIndex != MathUtil::kMaxUInt32 )
-                RecoveredSceneViewModel::discard( _viewState._rows[discardIndex] );
+                RecoveredSceneViewModel::discard( _viewState._listRow[discardIndex] );
         }
-        if ( _viewState._documentRows.empty() == false )
+        if ( _viewState._listDocumentRow.empty() == false )
         {
             ImGui::SeparatorText( SW_LOCKEY( "EditorAutosave", "DocumentsHeading" ) );
             restoreIndex = MathUtil::kMaxUInt32;
             discardIndex = MathUtil::kMaxUInt32;
-            drawTable( _viewState._documentRows,
+            drawTable( _viewState._listDocumentRow,
                        { "##recovered_documents", "Document", SW_LOCKEY( "EditorAutosave", "RestoreDocumentTooltip" ), SW_LOCKEY( "EditorAutosave", "DiscardDocumentTooltip" ),
                          "recoveredWork.restoreDocument.%#", "recoveredWork.discardDocument.%#" },
                        restoreIndex, discardIndex );
             if ( restoreIndex != MathUtil::kMaxUInt32 )
                 RecoveredSceneViewModel::restoreDocument( restoreIndex );
             else if ( discardIndex != MathUtil::kMaxUInt32 )
-                RecoveredSceneViewModel::discardDocument( _viewState._documentRows[discardIndex] );
+                RecoveredSceneViewModel::discardDocument( _viewState._listDocumentRow[discardIndex] );
         }
     }
 } // namespace sw::editor

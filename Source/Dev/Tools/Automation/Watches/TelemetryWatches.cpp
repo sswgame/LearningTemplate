@@ -41,14 +41,14 @@ namespace sw
             const TelemetrySubsystem* const pTelemetry = findInitializedTelemetry();
             if ( pTelemetry == nullptr )
                 return false;
-            vector<AbsolutePath> filePaths;
-            pTelemetry->collectSpoolFiles( filePaths );
-            outValue = static_cast<float64>( filePaths.size() );
+            vector<AbsolutePath> listFilePath;
+            pTelemetry->collectSpoolFiles( listFilePath );
+            outValue = static_cast<float64>( listFilePath.size() );
             return true;
         }
 
         /** @brief `telemetry.flush` — 모인 사건을 쓰고 스풀 워커가 앞서 받은 일(동의를 거둬 지우기 포함)을 마칠 때까지 기다립니다. */
-        DevCommandResult runFlushTelemetry( const vector<string>& /*arguments*/ )
+        DevCommandResult runFlushTelemetry( const vector<string>& /*listArgument*/ )
         {
             TelemetrySubsystem* const pTelemetry = findInitializedTelemetry();
             if ( pTelemetry == nullptr )

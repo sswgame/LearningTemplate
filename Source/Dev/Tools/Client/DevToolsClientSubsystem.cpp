@@ -126,12 +126,12 @@ namespace sw
                 return sw::make_unique<DevConsoleScreen>( desc, std::move( root ), columnID );
             }
 
-            void present( const vector<DevConsoleLine>& lines )
+            void present( const vector<DevConsoleLine>& listLine )
             {
                 PanelWidget* pColumn = static_cast<PanelWidget*>( getTree().findWidgetByID( _column ) );
                 if ( pColumn == nullptr )
                     return;
-                const uint32 lineCount = static_cast<uint32>( lines.size() );
+                const uint32 lineCount = static_cast<uint32>( listLine.size() );
                 if ( pColumn->getChildCount() != lineCount )
                 {
                     pColumn->clearChildren();
@@ -149,10 +149,10 @@ namespace sw
                 {
                     TextWidget*   pText  = static_cast<TextWidget*>( pColumn->getChild( index ) );
                     const bool    bInput = index + 1 == lineCount;
-                    const bool    bError = lines[index]._bError == SW_TRUE;
+                    const bool    bError = listLine[index]._bError == SW_TRUE;
                     const float4& color  = bInput ? kInputColor : ( bError ? kErrorColor : kLineColor );
                     pText->setColor( color );
-                    pText->setText( lines[index]._text );
+                    pText->setText( listLine[index]._text );
                 }
             }
 
@@ -191,10 +191,10 @@ namespace sw
             }
 
             /** @brief 그릴 줄(위에서 아래로)을 넘깁니다. `_bError` 인 줄은 오류 색, 마지막 줄(입력 줄)은 입력 색으로 그립니다. */
-            void present( const vector<DevConsoleLine>& lines ) override
+            void present( const vector<DevConsoleLine>& listLine ) override
             {
                 if ( UIScreen* pScreen = _screen.find() ) // 닫혔으면 아무것도 하지 않는다
-                    static_cast<DevConsoleScreen*>( pScreen )->present( lines );
+                    static_cast<DevConsoleScreen*>( pScreen )->present( listLine );
             }
 
         private:
@@ -272,8 +272,8 @@ namespace sw
             }
             span<const utf8* const> getSubsystemDependencies() const override
             {
-                static constexpr const utf8* kDependencies[] = { EngineRendererSubsystem::kSubsystemName };
-                return kDependencies;
+                static constexpr const utf8* kArrDependency[] = { EngineRendererSubsystem::kSubsystemName };
+                return kArrDependency;
             }
             SubsystemHostMask getSubsystemHost() const override { return EngineSubsystemHost::kClient; }
 

@@ -15,7 +15,7 @@ namespace sw::editor
     struct EditorTestGroup
     {
         string         _name;
-        vector<uint32> _caseIndices; ///< 이 묶음에서 검색에 맞는 케이스(`EditorTestSelection::getCases` 의 번호, 목록 순서)
+        vector<uint32> _listCaseIndex; ///< 이 묶음에서 검색에 맞는 케이스(`EditorTestSelection::getCases` 의 번호, 목록 순서)
     };
 
     /**
@@ -28,16 +28,16 @@ namespace sw::editor
     {
     public:
         /** @brief 케이스 목록을 바꿉니다. 체크는 이름으로 남습니다. */
-        void setCases( vector<string> cases );
+        void setCases( vector<string> listCase );
         /** @brief 검색 글을 바꿉니다. 앞뒤 공백은 보지 않고 대소문자를 가리지 않습니다(`EditorListFilter`). 글이 같으면 아무것도 하지 않습니다. */
         void setFilter( string_view filter );
         void setSelected( string_view name, bool bSelected );
         /** @brief 목록의 글을 그대로 받는다. `string_view` 를 받으면 줄마다 임시 글을 만든다(C++17 `unordered_set` 은 다른 형식으로 찾지 못한다). */
-        bool isSelected( const string& name ) const { return _selectedSet.count( name ) != 0; }
+        bool isSelected( const string& name ) const { return _uniqueSelected.count( name ) != 0; }
 
-        const vector<string>& getCases() const { return _cases; }
+        const vector<string>& getCases() const { return _listCase; }
         /** @brief 검색에 맞는 케이스의 묶음입니다. 목록에서 떨어져 있는 같은 스위트도 한 묶음입니다(묶음은 처음 나온 순서). */
-        const vector<EditorTestGroup>& getGroups() const { return _groups; }
+        const vector<EditorTestGroup>& getGroups() const { return _listGroup; }
         /** @brief 체크했고 검색에 맞는 케이스를 쉼표로 이은 실행 패턴입니다. 비면 돌릴 것이 없습니다. */
         const string& getSelectedPattern() const { return _selectedPattern; }
         /** @brief 검색에 맞는 모든 케이스를 쉼표로 이은 실행 패턴입니다. 비면 돌릴 것이 없습니다. */
@@ -51,9 +51,9 @@ namespace sw::editor
         void rebuildSelectedPattern();
 
     private:
-        vector<string>          _cases;
-        vector<EditorTestGroup> _groups;
-        unordered_set<string>   _selectedSet;
+        vector<string>          _listCase;
+        vector<EditorTestGroup> _listGroup;
+        unordered_set<string>   _uniqueSelected;
         string                  _filter;
         string                  _selectedPattern;
         string                  _visiblePattern;
@@ -68,15 +68,15 @@ namespace sw::editor
     {
     public:
         /** @brief 파일 목록에서 시나리오(`dev/<도메인>/automation/<묶음>/<이름>.scenario.xml`)만 콘텐츠 루트 @p root 의 에셋 id(`AssetPaths::toContentAssetID`)로 담아 정렬합니다. 고른 것이 사라졌으면 고르지 않은 것이 됩니다. */
-        void setFromFiles( const vector<AbsolutePath>& filePaths, const AbsolutePath& root );
+        void setFromFiles( const vector<AbsolutePath>& listFilePath, const AbsolutePath& root );
         void choose( string_view path ) { _chosen = string( path ); }
 
-        const vector<string>& getPaths() const { return _paths; }
+        const vector<string>& getPaths() const { return _listPath; }
         /** @brief 고른 시나리오입니다. 비면 고르지 않았습니다. */
         const string& getSelectedScenario() const { return _chosen; }
 
     private:
-        vector<string> _paths;
+        vector<string> _listPath;
         string         _chosen;
     };
 } // namespace sw::editor

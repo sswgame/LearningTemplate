@@ -74,7 +74,7 @@ namespace sw
         PROPERTY( Transient )
         SeatSessionClient _client{};
         PROPERTY( Transient )
-        vector<SeatVoiceBlock> _heardList{};
+        vector<SeatVoiceBlock> _listHeard{};
         PROPERTY( Transient )
         MonotonicNanoseconds _lastUpdateTime{};
         PROPERTY( Transient )

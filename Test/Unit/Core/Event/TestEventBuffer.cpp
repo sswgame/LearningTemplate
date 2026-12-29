@@ -14,9 +14,9 @@ using namespace sw;
 SW_TEST_CASE( EventBufferTest, SwapsIntoAnEmptyListAndAppendsToAFullOne )
 {
     EventBuffer<int32> buffer;
-    vector<int32>      events;
-    events.reserve( 8 );
-    const int32* pReceiving = events.data();
+    vector<int32>      listEvent;
+    listEvent.reserve( 8 );
+    const int32* pReceiving = listEvent.data();
     buffer.push( 1 );
     buffer.push( 2 );
     buffer.getLast() = 3; // 쌓은 뒤 칸을 고친다
@@ -24,26 +24,26 @@ SW_TEST_CASE( EventBufferTest, SwapsIntoAnEmptyListAndAppendsToAFullOne )
     const int32* pPending = buffer.getPending().data();
 
     // 빈 목록 — 맞바꾼다. 받는 쪽은 쌓던 저장소를, 쌓는 쪽은 받는 쪽이 쓰던(비운) 저장소를 갖는다.
-    SW_EXPECT_EQUAL( static_cast<size_t>( 2 ), buffer.takeAll( events ) ); // 넘긴 개수를 돌려준다(받는 목록 크기가 아니다)
-    SW_REQUIRE_EQUAL( static_cast<size_t>( 2 ), events.size() );
-    SW_EXPECT_EQUAL( 1, events[0] );
-    SW_EXPECT_EQUAL( 3, events[1] );
-    SW_EXPECT_TRUE( events.data() == pPending );
+    SW_EXPECT_EQUAL( static_cast<size_t>( 2 ), buffer.takeAll( listEvent ) ); // 넘긴 개수를 돌려준다(받는 목록 크기가 아니다)
+    SW_REQUIRE_EQUAL( static_cast<size_t>( 2 ), listEvent.size() );
+    SW_EXPECT_EQUAL( 1, listEvent[0] );
+    SW_EXPECT_EQUAL( 3, listEvent[1] );
+    SW_EXPECT_TRUE( listEvent.data() == pPending );
     SW_EXPECT_TRUE( buffer.isEmpty() );
     buffer.push( 4 );
     SW_EXPECT_TRUE( buffer.getPending().data() == pReceiving );
 
     // 찬 목록 — 뒤에 붙이고 비운다(여러 곳의 알림을 한 목록에 모으는 쪽).
-    SW_EXPECT_EQUAL( static_cast<size_t>( 1 ), buffer.takeAll( events ) ); // 붙인 것만 센다(받는 목록에 있던 둘은 빼고)
-    SW_REQUIRE_EQUAL( static_cast<size_t>( 3 ), events.size() );
-    SW_EXPECT_EQUAL( 4, events[2] );
+    SW_EXPECT_EQUAL( static_cast<size_t>( 1 ), buffer.takeAll( listEvent ) ); // 붙인 것만 센다(받는 목록에 있던 둘은 빼고)
+    SW_REQUIRE_EQUAL( static_cast<size_t>( 3 ), listEvent.size() );
+    SW_EXPECT_EQUAL( 4, listEvent[2] );
     SW_EXPECT_TRUE( buffer.isEmpty() );
 
     buffer.push( 5 );
     buffer.clear();
-    vector<int32> otherList;
-    SW_EXPECT_EQUAL( static_cast<size_t>( 0 ), buffer.takeAll( otherList ) );
-    SW_EXPECT_TRUE( otherList.empty() );
+    vector<int32> listOther;
+    SW_EXPECT_EQUAL( static_cast<size_t>( 0 ), buffer.takeAll( listOther ) );
+    SW_EXPECT_TRUE( listOther.empty() );
 }
 
 /**
@@ -52,12 +52,12 @@ SW_TEST_CASE( EventBufferTest, SwapsIntoAnEmptyListAndAppendsToAFullOne )
 SW_TEST_CASE( EventBufferTest, AppendsToAFullListByMoving )
 {
     EventBuffer<unique_ptr<int32>> buffer;
-    vector<unique_ptr<int32>>      events;
-    events.push_back( make_unique<int32>( 1 ) );
+    vector<unique_ptr<int32>>      listEvent;
+    listEvent.push_back( make_unique<int32>( 1 ) );
     buffer.push( make_unique<int32>( 2 ) );
-    buffer.takeAll( events );
-    SW_REQUIRE_EQUAL( static_cast<size_t>( 2 ), events.size() );
-    SW_EXPECT_EQUAL( 2, *events[1] );
+    buffer.takeAll( listEvent );
+    SW_REQUIRE_EQUAL( static_cast<size_t>( 2 ), listEvent.size() );
+    SW_EXPECT_EQUAL( 2, *listEvent[1] );
     SW_EXPECT_TRUE( buffer.isEmpty() );
 }
 
@@ -74,9 +74,9 @@ SW_TEST_CASE( EventBufferTest, LeaseHolderDrainsAndCopiesCarryNoLease )
 
     buffer.push( 1 );
     buffer.push( 2 );
-    vector<int32> events;
-    SW_EXPECT_EQUAL( static_cast<size_t>( 2 ), buffer.takeAll( first, events ) );
-    SW_REQUIRE_EQUAL( static_cast<size_t>( 2 ), events.size() );
+    vector<int32> listEvent;
+    SW_EXPECT_EQUAL( static_cast<size_t>( 2 ), buffer.takeAll( first, listEvent ) );
+    SW_REQUIRE_EQUAL( static_cast<size_t>( 2 ), listEvent.size() );
     SW_EXPECT_TRUE( buffer.isEmpty() );
 
     // 복사본은 쌓인 알림만 물려받고 표는 아무도 안 쥔다.
@@ -84,16 +84,16 @@ SW_TEST_CASE( EventBufferTest, LeaseHolderDrainsAndCopiesCarryNoLease )
     EventBuffer<int32> copy = buffer;
     ConsumerToken      copyToken;
     SW_REQUIRE_TRUE( copy.claim( copyToken ) );
-    events.clear();
-    copy.takeAll( copyToken, events );
-    SW_EXPECT_EQUAL( static_cast<size_t>( 1 ), events.size() );
+    listEvent.clear();
+    copy.takeAll( copyToken, listEvent );
+    SW_EXPECT_EQUAL( static_cast<size_t>( 1 ), listEvent.size() );
     SW_EXPECT_EQUAL( static_cast<size_t>( 1 ), buffer.getCount() ); // 원본은 그대로
 
     first.release();
     SW_REQUIRE_TRUE( buffer.claim( second ) );
-    events.clear();
-    buffer.takeAll( second, events );
-    SW_EXPECT_EQUAL( 3, events[0] );
+    listEvent.clear();
+    buffer.takeAll( second, listEvent );
+    SW_EXPECT_EQUAL( 3, listEvent[0] );
 }
 
 /** @brief [EventBufferTest] 꺼내기 창구는 표를 받은 쪽만 버퍼를 비우고, 다른 표는 거절한다. */
@@ -105,10 +105,10 @@ SW_TEST_CASE( EventBufferTest, PollerGatesTheBufferByLease )
     ConsumerToken             second;
     SW_REQUIRE_TRUE( poller.claim( first ) );
     buffer.push( 7 );
-    vector<int32> events;
-    SW_EXPECT_EQUAL( static_cast<size_t>( 1 ), poller.takeAll( first, events ) );
-    SW_REQUIRE_EQUAL( static_cast<size_t>( 1 ), events.size() );
-    SW_EXPECT_EQUAL( 7, events[0] );
+    vector<int32> listEvent;
+    SW_EXPECT_EQUAL( static_cast<size_t>( 1 ), poller.takeAll( first, listEvent ) );
+    SW_REQUIRE_EQUAL( static_cast<size_t>( 1 ), listEvent.size() );
+    SW_EXPECT_EQUAL( 7, listEvent[0] );
     first.release();
     SW_EXPECT_TRUE( poller.claim( second ) );
 }
@@ -118,16 +118,16 @@ SW_TEST_CASE( EventBufferTest, TakeAllReturnsPendingAndKeepsLaterPushes )
 {
     EventBuffer<int32> buffer;
     buffer.push( 1 );
-    const vector<int32>& firstList = buffer.takeAll();
-    SW_REQUIRE_EQUAL( static_cast<size_t>( 1 ), firstList.size() );
+    const vector<int32>& listFirst = buffer.takeAll();
+    SW_REQUIRE_EQUAL( static_cast<size_t>( 1 ), listFirst.size() );
     SW_EXPECT_TRUE( buffer.isEmpty() );
 
     buffer.push( 2 ); // 순회 중에 쌓는 자리다
-    SW_EXPECT_EQUAL( 1, firstList[0] );
+    SW_EXPECT_EQUAL( 1, listFirst[0] );
 
-    const vector<int32>& seconds = buffer.takeAll();
-    SW_REQUIRE_EQUAL( static_cast<size_t>( 1 ), seconds.size() );
-    SW_EXPECT_EQUAL( 2, seconds[0] );
+    const vector<int32>& listSecond = buffer.takeAll();
+    SW_REQUIRE_EQUAL( static_cast<size_t>( 1 ), listSecond.size() );
+    SW_EXPECT_EQUAL( 2, listSecond[0] );
     SW_EXPECT_TRUE( buffer.takeAll().empty() );
 }
 
@@ -142,10 +142,10 @@ SW_TEST_CASE( EventBufferTest, BoundedBufferKeepsTheLatestWhenNobodyDrains )
         buffer.push( value );
         SW_REQUIRE_TRUE( buffer.getCount() <= 8u );
     }
-    const vector<int32>& pendingList = buffer.getPending();
-    SW_REQUIRE_FALSE( pendingList.empty() );
-    SW_EXPECT_EQUAL( 99, pendingList.back() );
-    SW_EXPECT_EQUAL( 99 - static_cast<int32>( pendingList.size() ) + 1, pendingList.front() );
+    const vector<int32>& listPending = buffer.getPending();
+    SW_REQUIRE_FALSE( listPending.empty() );
+    SW_EXPECT_EQUAL( 99, listPending.back() );
+    SW_EXPECT_EQUAL( 99 - static_cast<int32>( listPending.size() ) + 1, listPending.front() );
 }
 
 SW_TEST_FILE_END()

@@ -128,17 +128,17 @@ namespace sw::editor
              * @brief 그룹(`beginTransaction` …)을 걸 스택들 — 전역 스택과 미리보기 창의 스택입니다.
              * @details 그룹은 어느 씬의 기록이 들어올지 모른다(기록마다 오브젝트의 씬이 스택을 고른다). 모두에 걸고, 기록이 들지 않은 빈 그룹은 스택이 버린다.
              */
-            static void collectRecordStacks( vector<CommandStack*>& outStacks )
+            static void collectRecordStacks( vector<CommandStack*>& outListStack )
             {
-                outStacks.clear();
+                outListStack.clear();
                 CommandStack* pGlobal = editor::findSubsystem<CommandStack>(); // 서비스가 풀린 뒤(종료 · 테스트)에는 nullptr
                 if ( pGlobal != nullptr )
-                    outStacks.push_back( pGlobal );
+                    outListStack.push_back( pGlobal );
                 for ( EditorSelectionSubsystem* pSelection : editor::EditorFocusUtil::getPreviewSelections() )
                 {
                     CommandStack* pStack = pSelection->findPreviewCommandStack();
                     if ( pStack != nullptr && pStack != pGlobal )
-                        outStacks.push_back( pStack );
+                        outListStack.push_back( pStack );
                 }
             }
         };
@@ -152,11 +152,11 @@ namespace sw::editor
     }
 
     EditorTransaction::EditorTransaction( string_view label )
-        : _stacks{}
+        : _listStack{}
         , _bCanceled{ SW_FALSE }
     {
-        EditorTransactionInternal::collectRecordStacks( _stacks );
-        for ( CommandStack* pStack : _stacks )
+        EditorTransactionInternal::collectRecordStacks( _listStack );
+        for ( CommandStack* pStack : _listStack )
         {
             pStack->beginTransaction( label );
         }
@@ -166,7 +166,7 @@ namespace sw::editor
     {
         if ( _bCanceled == SW_TRUE )
             return;
-        for ( CommandStack* pStack : _stacks )
+        for ( CommandStack* pStack : _listStack )
         {
             pStack->endTransaction();
         }
@@ -177,7 +177,7 @@ namespace sw::editor
         if ( _bCanceled == SW_TRUE )
             return;
         _bCanceled = SW_TRUE;
-        for ( CommandStack* pStack : _stacks )
+        for ( CommandStack* pStack : _listStack )
         {
             pStack->cancelTransaction();
         }
@@ -188,9 +188,9 @@ namespace sw::editor
         if ( stack.hasObjectEditListener() )
             return;
         // 사라진 스택의 구독(무효)은 걷는다 — 미리보기 창을 여닫아도 목록이 자라지 않는다.
-        (void)VectorUtil::removeIf( _subscriptions, []( const Subscription& subscription )
+        (void)VectorUtil::removeIf( _listSubscription, []( const Subscription& subscription )
         { return subscription.isActive() == false; } );
-        _subscriptions.push_back( stack.registerObjectEditListener( SW_DELEGATE_FUNCTION( CommandStack::ObjectEditListener, EditorTransactionInternal::onObjectEdit ) ) );
+        _listSubscription.push_back( stack.registerObjectEditListener( SW_DELEGATE_FUNCTION( CommandStack::ObjectEditListener, EditorTransactionInternal::onObjectEdit ) ) );
     }
 
     expected<ObjectSnapshot> EditorTransaction::captureSnapshot( const GameObject* pObject )

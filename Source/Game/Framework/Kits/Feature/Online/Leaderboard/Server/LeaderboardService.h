@@ -62,8 +62,8 @@ namespace sw
         static void fillReply( LeaderboardSeasonReply& reply, LeaderboardCompletion& completion );
 
     private:
-        vector<LeaderboardCompletion> _completionScratchList;
-        vector<AchievementUnlock>     _unlockScratchList;
+        vector<LeaderboardCompletion> _listCompletionScratch;
+        vector<AchievementUnlock>     _listUnlockScratch;
         LeaderboardLogic*             _pService;
         const IAccountDirectory*      _pDirectory;
         AccountPresence*              _pPresence;

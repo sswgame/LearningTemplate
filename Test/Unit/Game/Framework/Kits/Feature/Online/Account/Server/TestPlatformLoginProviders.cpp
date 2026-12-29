@@ -47,7 +47,7 @@ namespace
         INetSecurityProvider&     _security{ game::getSubsystem<INetSecurityProvider>() };
         string                    _issuerKeyPEM{}; ///< 가짜 발급자의 RS256 비밀 키. 공개 키는 JWKS 의 `kid-1` 이다
         NetPublicKey              _issuerKey{};
-        vector<HTTPServerRequest> _requests{};
+        vector<HTTPServerRequest> _listRequest{};
         string                    _baseURL{};
         string                    _jwksBody{};
         string                    _profileBody{};
@@ -78,9 +78,9 @@ namespace
 
         void onRequest( const HTTPServerRequest& request, HTTPServerResponse& outResponse )
         {
-            HTTPServerRequest& record = _requests.emplace_back(); // 몸은 복사되지 않는 형식이라 칸마다 옮겨 적는다
-            record._headers        = request._headers;
-            record._queries         = request._queries;
+            HTTPServerRequest& record = _listRequest.emplace_back(); // 몸은 복사되지 않는 형식이라 칸마다 옮겨 적는다
+            record._listHeader        = request._listHeader;
+            record._listQuery         = request._listQuery;
             record._bodyBytes.assign( request._bodyBytes.data(), request._bodyBytes.size() );
             record._path   = request._path;
             record._method = request._method;
@@ -123,19 +123,19 @@ namespace
         {
             const uint64 verificationID = provider.submitVerification( SecretBytes( ticket.data(), ticket.size() ), now );
             poll( provider, now );
-            vector<PlatformLoginVerification> verifications;
-            (void)provider.pollVerifications( verifications );
-            SW_EXPECT_EQUAL( size_t( 1 ), verifications.size() );
-            if ( verifications.empty() )
+            vector<PlatformLoginVerification> listVerification;
+            (void)provider.pollVerifications( listVerification );
+            SW_EXPECT_EQUAL( size_t( 1 ), listVerification.size() );
+            if ( listVerification.empty() )
                 return PlatformLoginVerification{};
-            SW_EXPECT_EQUAL( verificationID, verifications[0]._verificationID );
-            return verifications[0];
+            SW_EXPECT_EQUAL( verificationID, listVerification[0]._verificationID );
+            return listVerification[0];
         }
 
         int32 countRequests( string_view path ) const
         {
             int32 count = 0;
-            for ( const HTTPServerRequest& request : _requests )
+            for ( const HTTPServerRequest& request : _listRequest )
             {
                 count += request._path == path ? 1 : 0;
             }
@@ -144,10 +144,10 @@ namespace
 
         const HTTPServerRequest* findLastRequest( string_view path ) const
         {
-            for ( size_t index = _requests.size(); index > 0; --index )
+            for ( size_t index = _listRequest.size(); index > 0; --index )
             {
-                if ( _requests[index - 1]._path == path )
-                    return &_requests[index - 1];
+                if ( _listRequest[index - 1]._path == path )
+                    return &_listRequest[index - 1];
             }
             return nullptr;
         }
@@ -213,7 +213,7 @@ namespace
             StringBuilder<constant::buffer::kMax128> jwksURL;
             jwksURL.appendFormat( "%#/jwks", fixture._baseURL );
             settings._jwksURL         = SecureURL::parseFromConfig( jwksURL.view() ).value(); // 평문 루프백은 개발 빌드만 받는다
-            settings._clientIDs    = { kClientID };
+            settings._listClientID    = { kClientID };
             settings._displayNamePath = "name";
             return settings;
         }
@@ -221,10 +221,10 @@ namespace
         /** @brief 폼 몸(`이름=값&…`)에서 값 하나를 찾습니다. 없으면 빈 글입니다. */
         static string findForm( const HTTPServerRequest& request, string_view name )
         {
-            vector<HTTPHeader> pairs;
-            if ( HTTPHeader::decodeForm( request.getBodyText(), pairs ) == false )
+            vector<HTTPHeader> listPair;
+            if ( HTTPHeader::decodeForm( request.getBodyText(), listPair ) == false )
                 return {};
-            for ( const HTTPHeader& pair : pairs )
+            for ( const HTTPHeader& pair : listPair )
             {
                 if ( pair._name == name )
                     return pair._value;
@@ -257,7 +257,7 @@ namespace
             settings                              = TestUtil::makeOIDCSettings( _http );
             settings._name                        = "apple";
             settings._type                        = PlatformLoginProviderType::AppleSignIn;
-            settings._clientIDs                = { "com.example.game", "com.example.web" };
+            settings._listClientID                = { "com.example.game", "com.example.web" };
             settings._teamID                      = "TEAM123";
             settings._signingKeyID                = "KEY456";
             StringBuilder<constant::buffer::kMax128> tokenURL;
@@ -281,13 +281,13 @@ namespace
         {
             const uint64 revocationID = _pProvider->submitRevocation( linkSecret, kNow );
             _http.poll( *_pProvider );
-            vector<PlatformLoginRevocation> revocations;
-            (void)_pProvider->pollRevocations( revocations );
-            SW_EXPECT_EQUAL( size_t( 1 ), revocations.size() );
-            if ( revocations.empty() )
+            vector<PlatformLoginRevocation> listRevocation;
+            (void)_pProvider->pollRevocations( listRevocation );
+            SW_EXPECT_EQUAL( size_t( 1 ), listRevocation.size() );
+            if ( listRevocation.empty() )
                 return PlatformLoginRevocation{};
-            SW_EXPECT_EQUAL( revocationID, revocations[0]._revocationID );
-            return revocations[0];
+            SW_EXPECT_EQUAL( revocationID, listRevocation[0]._revocationID );
+            return listRevocation[0];
         }
     };
 } // namespace
@@ -408,7 +408,7 @@ SW_TEST_CASE( ProfileAPILoginProviderTest, ReadsSubjectFromTheProfile )
     settings._subjectPath     = "response.id";
     settings._displayNamePath = "response.nickname";
     settings._audiencePath    = "app_id";
-    settings._clientIDs    = { "1234" };
+    settings._listClientID    = { "1234" };
     ProfileAPILoginProvider provider( settings, &fixture._client );
     fixture._profileBody = R"({"app_id":1234,"response":{"id":"naver-9","nickname":"Lee"}})";
 
@@ -435,7 +435,7 @@ SW_TEST_CASE( ProfileAPILoginProviderTest, MapsStatusAndBodyToRejectedOrUnavaila
     settings._profileURL   = SecureURL::parseFromConfig( profileURL.view() ).value();
     settings._subjectPath  = "response.id";
     settings._audiencePath = "app_id";
-    settings._clientIDs = { "1234" };
+    settings._listClientID = { "1234" };
     ProfileAPILoginProvider provider( settings, &fixture._client );
 
     fixture._profileStatus = HTTPConstant::kStatusOk;
@@ -531,7 +531,7 @@ SW_TEST_CASE( ProfileAPILoginProviderTest, TicketQueryUnsafeTicketAndMissingKeyA
     settings._resultValue   = "OK";
     ProfileAPILoginProvider provider( settings, &fixture._client, "K" );
     SW_EXPECT_TRUE( fixture.verify( provider, "AB&key=evil" )._bRejected == SW_TRUE );
-    SW_EXPECT_TRUE( fixture._requests.empty() );
+    SW_EXPECT_TRUE( fixture._listRequest.empty() );
 
     settings._keySecretEnvironment = "SW_TEST_LOGIN_KEY_THAT_IS_NEVER_SET_3F7A";
     SW_EXPECT_LOG( "Server.SecretNotSet" );
@@ -563,7 +563,7 @@ SW_TEST_CASE( ProfileAPILoginProviderTest, TicketQueryURLOutsideTheProfileURLIsN
     const PlatformLoginVerification verification = fixture.verify( provider, "AB12" );
     SW_EXPECT_TRUE( verification._bUnavailable == SW_TRUE );
     SW_EXPECT_FALSE( verification.isVerified() );
-    SW_EXPECT_TRUE( fixture._requests.empty() );
+    SW_EXPECT_TRUE( fixture._listRequest.empty() );
 }
 
 /** @brief [AppleLoginProviderTest] 공식 주소와 audience 가 애플 문서의 글과 같다(경로 한 글자도 틀리면 운영에서만 실패한다) */

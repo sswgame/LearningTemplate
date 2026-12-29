@@ -27,7 +27,7 @@ namespace
     sw::ServiceMailMessage makeReward( sw::string_view idempotencyKey, int64 amount )
     {
         sw::ServiceMailMessage message;
-        message._attachments.push_back( sw::LedgerAssetAmount{ *sw::LedgerAssetID::tryParse( "gold" ), amount } );
+        message._listAttachment.push_back( sw::LedgerAssetAmount{ *sw::LedgerAssetID::tryParse( "gold" ), amount } );
         message._titleKey           = "mail.reward";
         message._idempotencyKey     = sw::string( idempotencyKey );
         message._fundingHolder      = sw::LedgerHolder::makeMint();
@@ -73,19 +73,19 @@ SW_TEST_CASE( ServiceMailTest, RewardMailIsSentOnce )
     sw::ServiceMailRecord record;
     SW_REQUIRE_TRUE( sw::ServiceMailStore::decodeRecord( stored, record ) );
     SW_EXPECT_EQUAL( reward._titleKey, record._message._titleKey );
-    SW_REQUIRE_EQUAL( size_t( 1 ), record._message._attachments.size() );
-    SW_EXPECT_EQUAL( int64( 50 ), record._message._attachments[0]._amount );
+    SW_REQUIRE_EQUAL( size_t( 1 ), record._message._listAttachment.size() );
+    SW_EXPECT_EQUAL( int64( 50 ), record._message._listAttachment[0]._amount );
 
     sw::string again;
     SW_REQUIRE_TRUE( send( database, reward, again, bReplayed ) == sw::LedgerResult::Ok );
     SW_EXPECT_TRUE( bReplayed );
     SW_EXPECT_EQUAL( mailCount, database.countRecords( sw::ServiceMailStore::getMailTable() ) );
 
-    sw::vector<sw::ServiceMailNotification> notifications;
-    SW_REQUIRE_TRUE( sw::ServiceMailStore::claimNotifications( database, kNow, 10, notifications ) == sw::ServiceStoreResult::Ok );
-    SW_EXPECT_EQUAL( size_t( 1 ), notifications.size() );
-    SW_REQUIRE_TRUE( sw::ServiceMailStore::claimNotifications( database, kNow, 10, notifications ) == sw::ServiceStoreResult::Ok );
-    SW_EXPECT_TRUE( notifications.empty() );
+    sw::vector<sw::ServiceMailNotification> listNotification;
+    SW_REQUIRE_TRUE( sw::ServiceMailStore::claimNotifications( database, kNow, 10, listNotification ) == sw::ServiceStoreResult::Ok );
+    SW_EXPECT_EQUAL( size_t( 1 ), listNotification.size() );
+    SW_REQUIRE_TRUE( sw::ServiceMailStore::claimNotifications( database, kNow, 10, listNotification ) == sw::ServiceStoreResult::Ok );
+    SW_EXPECT_TRUE( listNotification.empty() );
 }
 
 /**
@@ -100,7 +100,7 @@ SW_TEST_CASE( ServiceMailTest, RewriteKeepsUnknownProperties )
     newer._message                      = reward;
     sw::vector<uint8> fieldBytes;
     sw::ByteOrderCodec::appendUint32( fieldBytes, 7u );
-    newer._unknownProperties._values.push_back( sw::SchemaOrphanValue::makeBinary( {}, sw::hashed_string( "_newerField" ).getHash(), 0, fieldBytes.data(),
+    newer._unknownProperties._listValue.push_back( sw::SchemaOrphanValue::makeBinary( {}, sw::hashed_string( "_newerField" ).getHash(), 0, fieldBytes.data(),
                                                                                        static_cast<uint32>( fieldBytes.size() ), sw::kCurrentBinaryWireVersion ) );
     sw::ServiceTransaction write;
     write.put( sw::ServiceMailStore::getMailTable(), "mail/1", newer, sw::ServiceRecord::kAbsentVersion );
@@ -118,7 +118,7 @@ SW_TEST_CASE( ServiceMailTest, RewriteKeepsUnknownProperties )
     sw::ServiceMailStoreRecord rewritten;
     SW_REQUIRE_TRUE( sw::ServiceMailStore::getMailTable().read( database, "mail/1", rewritten ) == sw::ServiceStoreResult::Ok );
     SW_EXPECT_TRUE( rewritten._state == sw::ServiceMailState::Read );
-    SW_EXPECT_EQUAL( size_t( 1 ), rewritten._unknownProperties._values.size() );
+    SW_EXPECT_EQUAL( size_t( 1 ), rewritten._unknownProperties._listValue.size() );
 }
 
 /**
@@ -136,11 +136,11 @@ SW_TEST_CASE( ServiceMailTest, UnreadableNotificationDoesNotBlockTheRest )
     bool       bReplayed = false;
     SW_REQUIRE_TRUE( send( database, makeReward( "reward.quest2.22", 5 ), mailKey, bReplayed ) == sw::LedgerResult::Ok );
 
-    sw::vector<sw::ServiceMailNotification> notifications;
-    SW_REQUIRE_TRUE( sw::ServiceMailStore::claimNotifications( database, kNow, 10, notifications ) == sw::ServiceStoreResult::Ok );
-    SW_REQUIRE_EQUAL( size_t( 1 ), notifications.size() );
-    SW_EXPECT_EQUAL( mailKey, notifications[0]._mailKey );
-    SW_EXPECT_EQUAL( kRecipient, notifications[0]._recipientAccountID );
+    sw::vector<sw::ServiceMailNotification> listNotification;
+    SW_REQUIRE_TRUE( sw::ServiceMailStore::claimNotifications( database, kNow, 10, listNotification ) == sw::ServiceStoreResult::Ok );
+    SW_REQUIRE_EQUAL( size_t( 1 ), listNotification.size() );
+    SW_EXPECT_EQUAL( mailKey, listNotification[0]._mailKey );
+    SW_EXPECT_EQUAL( kRecipient, listNotification[0]._recipientAccountID );
     SW_EXPECT_EQUAL( 0, database.countRecords( sw::ServiceMailStore::getNotificationTable() ) );
 }
 
@@ -186,12 +186,12 @@ SW_TEST_CASE( ServiceMailTest, RejectsInvalidMessages )
     SW_EXPECT_FALSE( sw::ServiceMailStore::isValidMessage( makeReward( "", 1 ) ) );
     SW_EXPECT_FALSE( sw::ServiceMailStore::isValidMessage( makeReward( "ok.2", 0 ) ) );
     sw::ServiceMailMessage crowded = makeReward( "ok.3", 1 );
-    crowded._attachments.resize( static_cast<size_t>( sw::ServiceMailConstant::kMaxAttachmentCount ) + 1, sw::LedgerAssetAmount{ *sw::LedgerAssetID::tryParse( "gold" ), 1 } );
+    crowded._listAttachment.resize( static_cast<size_t>( sw::ServiceMailConstant::kMaxAttachmentCount ) + 1, sw::LedgerAssetAmount{ *sw::LedgerAssetID::tryParse( "gold" ), 1 } );
     SW_EXPECT_FALSE( sw::ServiceMailStore::isValidMessage( crowded ) );
 
     // 장비 개체는 상태 없이 발행할 수 없어 발행 우편에 못 싣고, 플레이어가 가진 것을 맡기는 우편에는 싣는다
     sw::ServiceMailMessage equipment = makeReward( "ok.4", 1 );
-    equipment._attachments[0]     = sw::LedgerAssetAmount{ *sw::LedgerAssetID::tryParse( "item.blade_rune-0000000000000001" ), 1 };
+    equipment._listAttachment[0]     = sw::LedgerAssetAmount{ *sw::LedgerAssetID::tryParse( "item.blade_rune-0000000000000001" ), 1 };
     SW_EXPECT_FALSE( sw::ServiceMailStore::isValidMessage( equipment ) );
     equipment._fundingHolder = sw::LedgerHolder::makeAccount( kSender );
     SW_EXPECT_TRUE( sw::ServiceMailStore::isValidMessage( equipment ) );

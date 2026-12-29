@@ -33,7 +33,7 @@ namespace sw
         : _keyProvider{}
         , _sealContext{}
         , _store{}
-        , _pendingRequests{}
+        , _listPendingRequest{}
     {
         linkLive();
     }
@@ -42,7 +42,7 @@ namespace sw
         : _keyProvider{}
         , _sealContext{}
         , _store{ std::move( store ) }
-        , _pendingRequests{}
+        , _listPendingRequest{}
     {
         SW_ASSERT( _store != nullptr );
         linkLive();
@@ -128,7 +128,7 @@ namespace sw
     void LocalStoreChannel::close()
     {
         _subscriptions.detachAll();
-        _pendingRequests.clear();
+        _listPendingRequest.clear();
         _store.reset();
         _sealContext = LocalSealContext{};
         _keyProvider.reset();
@@ -152,13 +152,13 @@ namespace sw
     Subscription LocalStoreChannel::track( uint64 requestID, const CompletionFunction& onComplete )
     {
         SW_ASSERT( requestID != 0 && onComplete.isBound() );
-        _pendingRequests.push_back( PendingRequest{ onComplete, requestID } );
+        _listPendingRequest.push_back( PendingRequest{ onComplete, requestID } );
         return _subscriptions.issue( requestID );
     }
 
     void LocalStoreChannel::releaseRequest( uint64 requestID )
     {
-        (void)VectorUtil::removeSingleBy<&PendingRequest::_requestID>( _pendingRequests, requestID );
+        (void)VectorUtil::removeSingleBy<&PendingRequest::_requestID>( _listPendingRequest, requestID );
     }
 
     void LocalStoreChannel::update()
@@ -166,11 +166,11 @@ namespace sw
         if ( _store == nullptr )
             return;
         // 콜백이 새 요청을 맡길 수 있으므로 회수한 완료는 지역 목록에 둔다.
-        vector<LocalStoreCompletion> completions;
-        _store->pollCompletions( completions );
-        for ( const LocalStoreCompletion& completion : completions )
+        vector<LocalStoreCompletion> listCompletion;
+        _store->pollCompletions( listCompletion );
+        for ( const LocalStoreCompletion& completion : listCompletion )
         {
-            optional<PendingRequest> pending = VectorUtil::extractBy<&PendingRequest::_requestID>( _pendingRequests, completion._requestID );
+            optional<PendingRequest> pending = VectorUtil::extractBy<&PendingRequest::_requestID>( _listPendingRequest, completion._requestID );
             if ( pending.has_value() == false )
                 continue;                                   // 주인이 구독을 놓은 요청이다 - 완료를 버린다
             _subscriptions.detach( completion._requestID ); // 끝난 요청 - 주인이 든 구독을 끈다(그 뒤 풀어도 아무것도 하지 않는다)

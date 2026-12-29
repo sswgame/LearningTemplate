@@ -14,33 +14,33 @@ namespace sw
 {
     void FontCatalogDef::validate( ValidationContext& context ) const
     {
-        vector<string> names;
-        for ( const FontFamilyDef& family : _families )
+        vector<string> listName;
+        for ( const FontFamilyDef& family : _listFamily )
         {
-            names.push_back( family._name );
+            listName.push_back( family._name );
         }
-        for ( const SystemFontFamilyDef& family : _systemFamilies )
+        for ( const SystemFontFamilyDef& family : _listSystemFamily )
         {
-            names.push_back( family._name );
+            listName.push_back( family._name );
         }
-        for ( size_t index = 0; index < names.size(); ++index )
+        for ( size_t index = 0; index < listName.size(); ++index )
         {
-            if ( names[index].empty() )
+            if ( listName[index].empty() )
             {
                 context.addError( "FontCatalog.FontCatalogFamilyWithout", "[Text] Font catalog has a family without a name" );
                 continue;
             }
-            for ( size_t other = index + 1; other < names.size(); ++other )
+            for ( size_t other = index + 1; other < listName.size(); ++other )
             {
-                if ( StringUtil::equals( names[index], names[other], TextCase::IgnoreCase ) )
-                    context.addError( "FontCatalog.FontCatalogNamesFamily", "[Text] Font catalog names family '%#' twice", names[index].c_str() );
+                if ( StringUtil::equals( listName[index], listName[other], TextCase::IgnoreCase ) )
+                    context.addError( "FontCatalog.FontCatalogNamesFamily", "[Text] Font catalog names family '%#' twice", listName[index].c_str() );
             }
         }
-        for ( const FontFamilyDef& family : _families )
+        for ( const FontFamilyDef& family : _listFamily )
         {
-            if ( family._faces.empty() )
+            if ( family._listFace.empty() )
                 context.addError( "FontCatalog.FontFamilyNoFaces", "[Text] Font family '%#' has no faces", family._name.c_str() );
-            for ( const FontFaceDef& face : family._faces )
+            for ( const FontFaceDef& face : family._listFace )
             {
                 if ( face._path.empty() )
                     context.addError( "FontCatalog.FontFamilyFaceWithout", "[Text] Font family '%#' has a face without a path", family._name.c_str() );
@@ -55,18 +55,18 @@ namespace sw
 
     const FontFamilyDef* FontCatalogDef::findFamily( string_view name ) const
     {
-        return VectorUtil::findIf( _families, [&]( const FontFamilyDef& family )
+        return VectorUtil::findIf( _listFamily, [&]( const FontFamilyDef& family )
         { return StringUtil::equals( family._name, name, TextCase::IgnoreCase ); } );
     }
 
     const SystemFontFaceDef* SystemFontFamilyDef::findPlatformFace( string_view platformName ) const
     {
-        return VectorUtil::findBy<&SystemFontFaceDef::_platform>( _platformFaces, platformName );
+        return VectorUtil::findBy<&SystemFontFaceDef::_platform>( _listPlatformFace, platformName );
     }
 
     const SystemFontFamilyDef* FontCatalogDef::findSystemFamily( string_view name ) const
     {
-        return VectorUtil::findIf( _systemFamilies, [&]( const SystemFontFamilyDef& family )
+        return VectorUtil::findIf( _listSystemFamily, [&]( const SystemFontFamilyDef& family )
         { return StringUtil::equals( family._name, name, TextCase::IgnoreCase ); } );
     }
 

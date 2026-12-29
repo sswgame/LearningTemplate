@@ -39,16 +39,16 @@ namespace sw
             return desc;
         }
 
-        /** @brief @p entries 를 경로 해시 순으로 세워 @p packPath 에 씁니다. 실패하면 이유를 테스트 로그에 남기고 false 입니다. */
-        static bool writePack( const AbsolutePath& packPath, const PackWriterDesc& desc, vector<pair<string, vector<uint8>>> entries )
+        /** @brief @p listEntry 를 경로 해시 순으로 세워 @p packPath 에 씁니다. 실패하면 이유를 테스트 로그에 남기고 false 입니다. */
+        static bool writePack( const AbsolutePath& packPath, const PackWriterDesc& desc, vector<pair<string, vector<uint8>>> listEntry )
         {
-            VectorUtil::sort( entries, []( const pair<string, vector<uint8>>& left, const pair<string, vector<uint8>>& right )
+            VectorUtil::sort( listEntry, []( const pair<string, vector<uint8>>& left, const pair<string, vector<uint8>>& right )
             { return PackStreamWriter::makePathHash( left.first ) < PackStreamWriter::makePathHash( right.first ); } );
             PackStreamWriter writer;
             expected<void>   step = writer.open( packPath, desc );
-            for ( size_t index = 0; index < entries.size() && step.has_value(); ++index )
+            for ( size_t index = 0; index < listEntry.size() && step.has_value(); ++index )
             {
-                step = writer.append( entries[index].first, PackEntryStorage::Blocks, std::move( entries[index].second ) );
+                step = writer.append( listEntry[index].first, PackEntryStorage::Blocks, std::move( listEntry[index].second ) );
             }
             const expected<PackWriteResult> closed = step.has_value() ? writer.close() : expected<PackWriteResult>( unexpected( step.error() ) );
             if ( closed.has_value() == false )
@@ -57,26 +57,26 @@ namespace sw
         }
 
         /** @brief 글 항목으로 압축 없는 팩을 씁니다. @p mountDomain 이 비면 패치 팩이다(항목이 전체 경로). */
-        static bool writeTextPack( const AbsolutePath& packPath, string_view mountDomain, const vector<pair<string, string>>& entries )
+        static bool writeTextPack( const AbsolutePath& packPath, string_view mountDomain, const vector<pair<string, string>>& listEntry )
         {
-            vector<pair<string, vector<uint8>>> byteEntries;
-            for ( const pair<string, string>& entry : entries )
+            vector<pair<string, vector<uint8>>> listByteEntry;
+            for ( const pair<string, string>& entry : listEntry )
             {
-                byteEntries.emplace_back( entry.first, vector<uint8>( entry.second.begin(), entry.second.end() ) );
+                listByteEntry.emplace_back( entry.first, vector<uint8>( entry.second.begin(), entry.second.end() ) );
             }
-            return writePack( packPath, makeDesc( mountDomain ), std::move( byteEntries ) );
+            return writePack( packPath, makeDesc( mountDomain ), std::move( listByteEntry ) );
         }
 
         /** @brief 청크 목록 바이트(@p signatureHex 가 있으면 그 서명도)를 항목으로 담은 도메인 기본 팩을 씁니다. `data/a.txt` 하나를 함께 담는다. */
         static bool writeManifestPack( const AbsolutePath& packPath, string_view mountDomain, const vector<uint8>& manifestBytes, string_view signatureHex = {} )
         {
-            vector<pair<string, vector<uint8>>> entries{
+            vector<pair<string, vector<uint8>>> listEntry{
                 {                             "data/a.txt", vector<uint8>{ 'a' } },
                 { string{ PackChunkManifest::kEntryName },          manifestBytes }
             };
             if ( signatureHex.empty() == false )
-                entries.emplace_back( string{ PackChunkManifest::kSignatureEntryName }, vector<uint8>( signatureHex.begin(), signatureHex.end() ) );
-            return writePack( packPath, makeDesc( mountDomain ), std::move( entries ) );
+                listEntry.emplace_back( string{ PackChunkManifest::kSignatureEntryName }, vector<uint8>( signatureHex.begin(), signatureHex.end() ) );
+            return writePack( packPath, makeDesc( mountDomain ), std::move( listEntry ) );
         }
     };
 } // namespace sw

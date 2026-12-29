@@ -21,33 +21,33 @@ namespace sw
     } // namespace
 
     ShaderSourceRecord::ShaderSourceRecord()
-        : _inputLists{}
-        , _entryMap{}
+        : _listInputList{}
+        , _mapEntry{}
     {
     }
 
-    void ShaderSourceRecord::add( uint64 actionKey, uint64 bytecodeHash, const vector<CookInput>& inputs )
+    void ShaderSourceRecord::add( uint64 actionKey, uint64 bytecodeHash, const vector<CookInput>& listInput )
     {
         // 목록이 몇 개뿐이라 내용을 바로 견준다. 해시 색인을 두면 read 뒤에 다시 지어야 하는 파생 값이 생긴다.
-        const optional<uint32> found = VectorUtil::findIndex<uint32>( _inputLists, inputs );
+        const optional<uint32> found = VectorUtil::findIndex<uint32>( _listInputList, listInput );
         if ( found.has_value() == false )
-            _inputLists.push_back( inputs );
-        _entryMap.insert_or_assign( actionKey, Entry{ bytecodeHash, found.has_value() ? *found : static_cast<uint32>( _inputLists.size() - 1 ) } );
+            _listInputList.push_back( listInput );
+        _mapEntry.insert_or_assign( actionKey, Entry{ bytecodeHash, found.has_value() ? *found : static_cast<uint32>( _listInputList.size() - 1 ) } );
     }
 
-    void ShaderSourceRecord::addFresh( const ShaderSourceRecord& other, const vector<uint8>& freshList )
+    void ShaderSourceRecord::addFresh( const ShaderSourceRecord& other, const vector<uint8>& listFresh )
     {
-        for ( const auto& [actionKey, entry] : other._entryMap )
+        for ( const auto& [actionKey, entry] : other._mapEntry )
         {
-            if ( freshList[entry._inputListIndex] != 0 )
-                add( actionKey, entry._bytecodeHash, other._inputLists[entry._inputListIndex] );
+            if ( listFresh[entry._inputListIndex] != 0 )
+                add( actionKey, entry._bytecodeHash, other._listInputList[entry._inputListIndex] );
         }
     }
 
     const ShaderSourceRecord::Entry* ShaderSourceRecord::find( uint64 actionKey ) const
     {
-        const auto iter = _entryMap.find( actionKey );
-        return iter != _entryMap.end() ? &iter->second : nullptr;
+        const auto iter = _mapEntry.find( actionKey );
+        return iter != _mapEntry.end() ? &iter->second : nullptr;
     }
 
     void ShaderSourceRecord::write( vector<uint8>& outBytes ) const
@@ -55,24 +55,24 @@ namespace sw
         outBytes.clear();
         ShaderSourceRecordInternal::kFormat.write( outBytes );
         ByteWriter writer{ outBytes };
-        writer.writeUint32( static_cast<uint32>( _inputLists.size() ) );
-        for ( const vector<CookInput>& inputs : _inputLists )
+        writer.writeUint32( static_cast<uint32>( _listInputList.size() ) );
+        for ( const vector<CookInput>& listInput : _listInputList )
         {
-            writer.writeUint32( static_cast<uint32>( inputs.size() ) );
-            for ( const CookInput& input : inputs )
+            writer.writeUint32( static_cast<uint32>( listInput.size() ) );
+            for ( const CookInput& input : listInput )
             {
                 input.write( writer );
             }
         }
-        vector<uint64> actionKeys;
-        actionKeys.reserve( _entryMap.size() );
-        for ( const auto& [actionKey, entry] : _entryMap )
+        vector<uint64> listActionKey;
+        listActionKey.reserve( _mapEntry.size() );
+        for ( const auto& [actionKey, entry] : _mapEntry )
         {
-            actionKeys.push_back( actionKey );
+            listActionKey.push_back( actionKey );
         }
-        VectorUtil::sort( actionKeys );
-        writer.writeUint32( static_cast<uint32>( actionKeys.size() ) );
-        for ( const uint64 actionKey : actionKeys )
+        VectorUtil::sort( listActionKey );
+        writer.writeUint32( static_cast<uint32>( listActionKey.size() ) );
+        for ( const uint64 actionKey : listActionKey )
         {
             const Entry& entry = *find( actionKey );
             writer.writeUint64( actionKey );
@@ -90,7 +90,7 @@ namespace sw
             // 캐시라 다른 판은 로그 없이 미스다(쿠킹 기록과 같다).
             if ( Internal::kFormat.check( reader ).has_value() == false )
                 return false;
-            const bool   bLists     = reader.readCountedList( staged._inputLists, sizeof( uint32 ), [&reader]( vector<CookInput>& outList )
+            const bool   bLists     = reader.readCountedList( staged._listInputList, sizeof( uint32 ), [&reader]( vector<CookInput>& outList )
             { return reader.readCountedList( outList, CookInput::kMinBinaryBytes, [&reader]( CookInput& outInput )
               { return outInput.read( reader ); } ); } );
             const uint32 entryCount = bLists ? reader.readCount( Internal::kEntryBytes ) : 0;
@@ -100,9 +100,9 @@ namespace sw
                 Entry        entry;
                 entry._bytecodeHash   = reader.readUint64();
                 entry._inputListIndex = reader.readUint32();
-                if ( entry._inputListIndex >= staged._inputLists.size() )
+                if ( entry._inputListIndex >= staged._listInputList.size() )
                     return false;
-                staged._entryMap.emplace( actionKey, entry );
+                staged._mapEntry.emplace( actionKey, entry );
             }
             return bLists && reader.isFullyRead();
         } );

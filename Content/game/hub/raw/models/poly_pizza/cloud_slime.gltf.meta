@@ -1,5 +1,5 @@
 <AssetMeta _guid="a26ebfad8d17c17885646d2f02c59b49" _source="cloud_slime.gltf">
-	<_outputs>
+	<_listOutput>
 		<AssetImportOutput _name=".mesh" _guid="85a72d6e14a524cce54031b8fc66bce3" />
-	</_outputs>
+	</_listOutput>
 </AssetMeta>

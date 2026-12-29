@@ -40,7 +40,7 @@ namespace sw
         virtual ~ISceneParticleSink() = default;
 
         /** @brief CPU 로 시뮬레이션한 입자 배열 하나를 싣습니다. 배열은 공유합니다(방출기가 단계마다 새 배열을 낸다). */
-        virtual void addCPUParticles( const shared_ptr<const vector<GPUParticle>>& pParticles, const SceneParticleBatchDesc& desc ) = 0;
+        virtual void addCPUParticles( const shared_ptr<const vector<GPUParticle>>& pListParticle, const SceneParticleBatchDesc& desc ) = 0;
         /** @brief GPU 로 시뮬레이션하는 방출기의 요청 하나를 싣습니다. */
         virtual void addGPUParticles( const VFXGPUEmitterRequest& request, const SceneParticleBatchDesc& desc ) = 0;
         /** @brief GPU 메시 방출기 하나를 싣습니다 — 인스턴스 칸은 받는 쪽이 찾습니다. */

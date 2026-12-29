@@ -29,8 +29,8 @@ namespace sw
         Box = 0,
         Sphere,
         Capsule,      ///< 로컬 Y 축으로 선 캡슐이다. 원기둥 반 높이(`_halfHeight`)와 반지름으로 정한다.
-        ConvexHull,   ///< `_points`(비었으면 `_meshPath` 메시의 정점)를 감싸는 볼록 껍질이다.
-        TriangleMesh, ///< `_points` 와 `_indices`(비었으면 `_meshPath` 메시)의 삼각형이다. Static 과 Kinematic 바디만 쓸 수 있다(움직이는 메시 충돌은 백엔드가 막는다).
+        ConvexHull,   ///< `_listPoint`(비었으면 `_meshPath` 메시의 정점)를 감싸는 볼록 껍질이다.
+        TriangleMesh, ///< `_listPoint` 와 `_listIndex`(비었으면 `_meshPath` 메시)의 삼각형이다. Static 과 Kinematic 바디만 쓸 수 있다(움직이는 메시 충돌은 백엔드가 막는다).
         Count,
     };
 
@@ -40,8 +40,8 @@ namespace sw
         static constexpr uint32  kMaxCount           = 4;
         static constexpr float32 kSphereVolumeFactor = 4.0f / 3.0f * MathUtil::kPi; ///< 반지름³ 에 곱하는 구 부피 계수
 
-        float3  _offsets[kMaxCount]{}; ///< 셰이프 로컬
-        float32 _volume{ 0.0f };       ///< 0 이면 부피가 없는 모양이다(삼각 메시)
+        float3  _arrOffset[kMaxCount]{}; ///< 셰이프 로컬
+        float32 _volume{ 0.0f };         ///< 0 이면 부피가 없는 모양이다(삼각 메시)
         uint32  _count{ 0 };
     };
 
@@ -52,8 +52,8 @@ namespace sw
         Box = 0,
         Circle,
         Capsule, ///< 로컬 Y 축으로 선 캡슐이다.
-        Polygon, ///< `_points` 의 볼록 다각형이다(`PhysicsShapeDesc2D::kMaxPolygonPointCount` 점까지, 넘으면 오류다. 오목하면 볼록 껍질을 쓴다).
-        Chain,   ///< `_points` 를 이은 선분 체인이다(지형). 한쪽 면만 막고, `_bLoop` 면 닫는다.
+        Polygon, ///< `_listPoint` 의 볼록 다각형이다(`PhysicsShapeDesc2D::kMaxPolygonPointCount` 점까지, 넘으면 오류다. 오목하면 볼록 껍질을 쓴다).
+        Chain,   ///< `_listPoint` 를 이은 선분 체인이다(지형). 한쪽 면만 막고, `_bLoop` 면 닫는다.
     };
 
     /**
@@ -81,11 +81,11 @@ namespace sw
         PROPERTY( Tooltip = "Rotation relative to the body (pitch, yaw, roll)", Units = rad )
         float3 _localRotation{};
         PROPERTY( Tooltip = "Convex hull points / triangle mesh vertices (body local)" )
-        vector<float3> _points;
+        vector<float3> _listPoint;
         PROPERTY( Tooltip = "Triangle mesh: three vertex indices per triangle" )
-        vector<uint32> _indices;
+        vector<uint32> _listIndex;
         /** @brief 볼록 껍질 · 삼각 메시를 채울 메시 에셋입니다. 점을 직접 적지 않았을 때만 쓴다(`PhysicsMeshShapeCache`). 메시 로컬 좌표가 셰이프 로컬이다. */
-        PROPERTY( Tooltip = "Convex hull / triangle mesh: .mesh asset to fill the points from when _points is empty" )
+        PROPERTY( Tooltip = "Convex hull / triangle mesh: .mesh asset to fill the points from when _listPoint is empty" )
         AssetRef<MeshAssetFormat> _meshPath;
         /** @brief `_meshPath` 메시에서 이 이름의 구간 삼각형만 씁니다(비었으면 메시 전체). 오브젝트 여럿의 기하를 파일 하나에 담는 쿠킹 산출물(씬의 구운 길 메시)이 쓴다. */
         PROPERTY( Tooltip = "Convex hull / triangle mesh: only this mesh section of _meshPath (empty: the whole mesh)" )
@@ -98,7 +98,7 @@ namespace sw
 
         /**
          * @brief 크기 칸으로 정해지는 도형(상자 · 구 · 캡슐)의 셰이프 로컬 경계 상자 반 크기입니다. 점으로 정해지는 모양(볼록 껍질 · 삼각 메시)은 nullopt 입니다.
-         * @details 경계 상자가 필요한 쪽(스트리밍 경계 · 내비 지오메트리)이 종류를 다시 가르지 않는다. 점 모양은 부르는 쪽이 `_points` 로 잰다.
+         * @details 경계 상자가 필요한 쪽(스트리밍 경계 · 내비 지오메트리)이 종류를 다시 가르지 않는다. 점 모양은 부르는 쪽이 `_listPoint` 로 잰다.
          */
         [[nodiscard]] optional<float3> findPrimitiveHalfExtents() const;
         /**
@@ -110,7 +110,7 @@ namespace sw
         [[nodiscard]] PhysicsShapeVolumeSamples makeVolumeSamples() const;
         /** @brief 셰이프 자세 @p frame 에 와이어프레임 선을 그립니다. */
         void drawWireframe( IPhysicsDebugRenderer& renderer, const RigidTransform& frame, const float4& color ) const;
-        /** @brief 부피 없는 삼각형 면인가입니다. 움직이는(Dynamic) 바디와 질의 모양으로 쓰지 못하고, 기하는 `_indices` 의 삼각형입니다. */
+        /** @brief 부피 없는 삼각형 면인가입니다. 움직이는(Dynamic) 바디와 질의 모양으로 쓰지 못하고, 기하는 `_listIndex` 의 삼각형입니다. */
         [[nodiscard]] bool isTriangleSurface() const;
         /** @brief 반지름이 세 축 배율의 최댓값을 따르는가입니다(구). 아니면 X · Z 배율을 따른다. */
         [[nodiscard]] bool hasUniformRadius() const;
@@ -138,7 +138,7 @@ namespace sw
         PROPERTY( Tooltip = "Rotation relative to the body" )
         Radians _localAngle{};
         PROPERTY( Tooltip = "Polygon / chain points (body local)" )
-        vector<float2> _points;
+        vector<float2> _listPoint;
         PROPERTY( Tooltip = "Physics material name (empty: the body's material)", NameSource = PhysicsMaterial )
         hashed_string _material{};
         PROPERTY( Tooltip = "Chain: connect the last point back to the first" )

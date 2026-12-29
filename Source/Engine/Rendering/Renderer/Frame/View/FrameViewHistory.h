@@ -39,7 +39,7 @@ namespace sw
     {
     public:
         FrameViewHistory( FrameViewHistoryLayout layout, FrameViewHistoryIdleRule idleRule )
-            : _textures{}
+            : _arrTexture{}
             , _layout{ layout }
             , _idleRule{ idleRule }
             , _writeIndex{ 0 }
@@ -72,7 +72,7 @@ namespace sw
         /** @brief 지금 텍스처에 한 번이라도 썼으면 true 입니다 — 새 텍스처의 값은 읽지 않는다(NaN 일 수 있다). */
         bool hasContent() const { return _bHasContent == SW_TRUE; }
         /** @brief 텍스처가 모두 있으면 true 입니다. */
-        bool isValid() const { return _textures[0].isValid() && ( _layout == FrameViewHistoryLayout::Copy || _textures[1].isValid() ); }
+        bool isValid() const { return _arrTexture[0].isValid() && ( _layout == FrameViewHistoryLayout::Copy || _arrTexture[1].isValid() ); }
         /**
          * @brief 이번 프레임에 지난 기록(`getPrevious`)을 읽어 섞어도 되면 true 입니다. 버리지 않는 프레임이고 텍스처도 있어야 한다.
          * @details 텍스처 없이 `markWritten` 만 받은 기록은 다음 프레임에 버리지 않지만 읽을 텍스처가 없다. 두 조건을 따로 묻던 자리 넷 중 둘이 텍스처 검사를 빠뜨렸다.
@@ -81,12 +81,12 @@ namespace sw
         /** @brief 텍스처를 RW 로도 쓸 수 있으면(만들 때 청했으면) true 입니다. */
         bool supportsUnorderedAccess() const
         {
-            return _textures[0]._uav != kInvalidDescriptorIndex && ( _layout == FrameViewHistoryLayout::Copy || _textures[1]._uav != kInvalidDescriptorIndex );
+            return _arrTexture[0]._uav != kInvalidDescriptorIndex && ( _layout == FrameViewHistoryLayout::Copy || _arrTexture[1]._uav != kInvalidDescriptorIndex );
         }
         /** @brief 이번 프레임에 쓰는(쓰지 않는 프레임은 마지막으로 쓴) 텍스처입니다. */
-        const RHITextureSlot& getCurrent() const { return _textures[_writeIndex]; }
+        const RHITextureSlot& getCurrent() const { return _arrTexture[_writeIndex]; }
         /** @brief 이번 프레임에 읽는 지난 기록입니다. */
-        const RHITextureSlot& getPrevious() const { return _textures[_layout == FrameViewHistoryLayout::PingPong ? 1u - _writeIndex : 0u]; }
+        const RHITextureSlot& getPrevious() const { return _arrTexture[_layout == FrameViewHistoryLayout::PingPong ? 1u - _writeIndex : 0u]; }
 
         /** @brief 텍스처를 @p desc 로 갖춥니다. 하나라도 못 만들면 모두 놓고 false 입니다. 모양이 바뀌어 다시 만들면 내용도 없어집니다. */
         [[nodiscard]] bool ensure( IRHIDevice& device, const RHITextureDesc& desc, const utf8* pDebugName );
@@ -94,7 +94,7 @@ namespace sw
         void release( IRHIDevice* pDevice );
 
     private:
-        RHITextureSlot           _textures[2];
+        RHITextureSlot           _arrTexture[2];
         FrameViewHistoryLayout   _layout;
         FrameViewHistoryIdleRule _idleRule;
         uint8                    _writeIndex; ///< 쓰는 텍스처 — 번갈아 쓰지 않으면 늘 0

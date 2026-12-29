@@ -140,19 +140,19 @@ namespace sw
         {
             const UIScreenMarkers& markers  = engine::getSubsystem<UIWidgetComponentSubsystem>().getMarkers();
             packet._canvas._pMainOutput     = pUISystem->getPaintState().getSharedCanvas(); // 포인터만 싣는다(베끼지 않는다)
-            packet._canvas._anchors         = markers.getCanvasAnchors();                   // 화면 마커 위치 — 사각형과 달리 프레임마다 바뀐다
+            packet._canvas._listAnchor      = markers.getCanvasAnchors();                   // 화면 마커 위치 — 사각형과 달리 프레임마다 바뀐다
             packet._canvas._contentRevision = pUISystem->getPaintState().getCanvasRevision();
             // GPU 가 투영하는 마커 — 월드 점만 싣고 화면 좌표는 렌더러의 컴퓨트(`CanvasMarkerProjection::record`)가 앵커 원소에 쓴다. 켜진 마커가 없으면 싣지 않는다.
             if ( markers.getGPUMarkerCount() > 0 )
             {
-                packet._canvas._markers    = markers.getGPUMarkers();
+                packet._canvas._listMarker = markers.getGPUMarkers();
                 packet._canvas._markerView = markers.getGPUMarkerView();
             }
         }
         if ( bUIReady )
         {
-            engine::getSubsystem<UIWidgetComponentSubsystem>().appendWorldCanvases( packet._canvas._targets ); // 월드 공간 UI 의 렌더 텍스처
-            engine::getSubsystem<UIOffscreenScreensSubsystem>().appendCanvases( packet._canvas._targets );     // 화면 스택 밖 화면(에디터 UI 미리보기)
+            engine::getSubsystem<UIWidgetComponentSubsystem>().appendWorldCanvases( packet._canvas._listTarget ); // 월드 공간 UI 의 렌더 텍스처
+            engine::getSubsystem<UIOffscreenScreensSubsystem>().appendCanvases( packet._canvas._listTarget );     // 화면 스택 밖 화면(에디터 UI 미리보기)
         }
         // 개발 겹치기(디버그 HUD · 디버그 드로우 · 테스트 그림 — 개발 도구가 `SW_CANVAS_OVERLAY` 로 등록한다)를 등록이 밝힌 층(주 출력 UI 위 · 개발 겹치기 층)에 칠한다. 등록이 없으면(배포본) 값도 만들지 않는다.
         // 글리프 캐시의 프레임 시계다(프로파일러 프레임 수는 꺼지면 늘 0 이라 래스터화 예산이 되살아나지 않는다). 캐시가 없으면 글리프를 그리지 않으므로 값이 쓰이지 않는다.
@@ -172,7 +172,7 @@ namespace sw
         if ( pFontSubsystem != nullptr && pFontSubsystem->isInitialized() )
         {
             packet._deltas._pAtlasSource = &pFontSubsystem->getGlyphCache().getAtlas();
-            packet._deltas._pAtlasSource->takeUploads( packet._deltas._atlasUploads );
+            packet._deltas._pAtlasSource->takeUploads( packet._deltas._listAtlasUpload );
         }
         // 색각 보정 — UI 는 톤맵 뒤라 캔버스 셰이더가 직접 건다(사용자 설정 accessibility.colorVision, 범위 밖은 끔).
         packet._canvas._colorVisionMode = static_cast<uint32>( gv_colorVisionMode ); // 0..3 은 정의가 지킨다(`SW_GLOBAL_VARIABLE_RANGE`)

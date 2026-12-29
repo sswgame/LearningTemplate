@@ -75,10 +75,10 @@ namespace sw
 
     bool WesternInteractionComponent::perform( GameObjectManager& manager, WesternOutlaw& outlaw, WesternStore* pStore )
     {
-        vector<LawWitness> witnesses;
-        LawWitnessComponent::collect( manager, witnesses );
+        vector<LawWitness> listWitness;
+        LawWitnessComponent::collect( manager, listWitness );
         const WesternInteraction deed = makeInteraction( getOwner().getPrimarySceneComponent()->getWorldPosition() );
-        if ( outlaw.performInteraction( deed, witnesses, pStore ) == false )
+        if ( outlaw.performInteraction( deed, listWitness, pStore ) == false )
             return false;
         // 사체를 들어 옮기는 규칙이면 잡은 사체가 이 자리의 몸에 눕는다. 몸이 있는지는 판을 열 때 디렉터가 보았다.
         const optional<WesternCarcass> dropped     = outlaw.takeDroppedCarcass();
@@ -132,28 +132,28 @@ namespace sw
         return bMarked ? pPicked : nullptr;
     }
 
-    void WesternInteractionComponent::fireMarked( GameObjectManager& manager, const vector<uint64>& marks, WesternOutlaw& outlaw, vector<const WesternInteractionComponent*>& outUsedList )
+    void WesternInteractionComponent::fireMarked( GameObjectManager& manager, const vector<uint64>& listMark, WesternOutlaw& outlaw, vector<const WesternInteractionComponent*>& outListUsed )
     {
         // 행하면 오브젝트가 꺼질 수 있어(`_bHideWhenUsed`) 등록부를 도는 중에 행하지 않고 표시한 차례로 먼저 모은다.
-        vector<WesternInteractionComponent*> targets;
-        for ( const uint64 targetID : marks )
+        vector<WesternInteractionComponent*> listTarget;
+        for ( const uint64 targetID : listMark )
         {
             for ( WesternInteractionComponent* pDeed : manager.getComponentRegistry().getAll<WesternInteractionComponent>() )
             {
                 const GameObject& owner  = pDeed->getOwner();
                 const bool        bMatch = owner.getObjectID() == targetID && owner.getPrimarySceneComponent() != nullptr;
                 if ( bMatch )
-                    targets.push_back( pDeed );
+                    listTarget.push_back( pDeed );
             }
         }
-        for ( WesternInteractionComponent* pDeed : targets )
+        for ( WesternInteractionComponent* pDeed : listTarget )
         {
             if ( pDeed->canUse() && pDeed->perform( manager, outlaw, nullptr ) )
-                outUsedList.push_back( pDeed );
+                outListUsed.push_back( pDeed );
         }
     }
 
-    WesternInteractionComponent* WesternInteractionComponent::findNearest( GameObjectManager& manager, const float3& position, bool bHuntOnly, bool bSkipCargo, const vector<uint64>& skipIDs )
+    WesternInteractionComponent* WesternInteractionComponent::findNearest( GameObjectManager& manager, const float3& position, bool bHuntOnly, bool bSkipCargo, const vector<uint64>& listSkipID )
     {
         NearestReachPicker<WesternInteractionComponent> picker;
         for ( WesternInteractionComponent* pDeed : manager.getComponentRegistry().getAll<WesternInteractionComponent>() )
@@ -162,7 +162,7 @@ namespace sw
             const SceneComponent* pScene = owner.isActiveInHierarchy() ? owner.getPrimarySceneComponent() : nullptr;
             if ( pScene == nullptr || pDeed->canUse() == false )
                 continue;
-            const bool                 bSkipped      = bHuntOnly && ( pDeed->_type != WesternInteractionType::Hunt || VectorUtil::contains( skipIDs, owner.getObjectID() ) );
+            const bool                 bSkipped      = bHuntOnly && ( pDeed->_type != WesternInteractionType::Hunt || VectorUtil::contains( listSkipID, owner.getObjectID() ) );
             const bool                 bCargoSkipped = bSkipCargo && pDeed->_type == WesternInteractionType::Cargo;
             const DamageMarkComponent* pTrace        = owner.getComponent<DamageMarkComponent>();
             const bool                 bBroken       = pTrace != nullptr && pTrace->isActive(); // 흔적이 남은 것은 다시 부술 수 없다

@@ -65,7 +65,7 @@ namespace sw
     {
         REFLECT_BODY();
         PROPERTY( MaxCount = ServerDirectoryLimit::kMaxServerListCount )
-        vector<ServerListEntry> _entries{}; ///< 상한은 `ServerDirectoryLimit::kMaxServerListCount` 와 같다
+        vector<ServerListEntry> _listEntry{}; ///< 상한은 `ServerDirectoryLimit::kMaxServerListCount` 와 같다
     };
 
     /** @brief ServerDirectory 메서드 표입니다. 번호는 열거자 순서에서 나오고, 요청 · 응답의 짝과 호출 규칙은 서술자가 정합니다. */

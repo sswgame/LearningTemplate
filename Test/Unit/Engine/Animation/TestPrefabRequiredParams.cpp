@@ -32,12 +32,12 @@ namespace
  */
 SW_TEST_CASE( PrefabRequiredPropertiesTest, RequiredPropertiesAreCheckedOnTheMergedState )
 {
-    static constexpr const utf8* kWritten = R"(<GameObject _schemaVersion="0" _name="Walker" _bActive="true"><_components>)"
+    static constexpr const utf8* kWritten = R"(<GameObject _schemaVersion="0" _name="Walker" _bActive="true"><_listComponent>)"
                                             R"(<LocomotionWarpingComponent _componentName="LocomotionWarpingComponent" _bStrideWarping="true" _speedCurve="Speed"/>)"
-                                            R"(</_components></GameObject>)";
-    static constexpr const utf8* kMissing = R"(<GameObject _schemaVersion="0" _name="Walker" _bActive="true"><_components>)"
+                                            R"(</_listComponent></GameObject>)";
+    static constexpr const utf8* kMissing = R"(<GameObject _schemaVersion="0" _name="Walker" _bActive="true"><_listComponent>)"
                                             R"(<LocomotionWarpingComponent _componentName="LocomotionWarpingComponent" _bStrideWarping="true"/>)"
-                                            R"(</_components></GameObject>)";
+                                            R"(</_listComponent></GameObject>)";
     string                       instance = kWritten;
     instance.replace( instance.find( "_bStrideWarping=\"true\"" ), 22, "_bStrideWarping=\"false\"" );
     const string overrides = makeOverrides( instance, kWritten );
@@ -60,16 +60,16 @@ SW_TEST_CASE( PrefabRequiredPropertiesTest, RequiredPropertiesAreCheckedOnTheMer
     string empty = kWritten;
     empty.replace( empty.find( "_speedCurve=\"Speed\"" ), 19, "_speedCurve=\"\"" );
     SW_EXPECT_FALSE( ObjectStateSerializer::load( pObject, empty, SerializeFormat::XML, ObjectLoadContext{ SerializePurpose::Authoring } ) );
-    SW_EXPECT_FALSE( ObjectStateSerializer::load( pObject, R"({"_schemaVersion":0,"_name":"Walker","_components":[{"LocomotionWarpingComponent":{"_speedCurve":""}}]})", SerializeFormat::JSON,
+    SW_EXPECT_FALSE( ObjectStateSerializer::load( pObject, R"({"_schemaVersion":0,"_name":"Walker","_listComponent":[{"LocomotionWarpingComponent":{"_speedCurve":""}}]})", SerializeFormat::JSON,
                                                   ObjectLoadContext{ SerializePurpose::Authoring } ) );
 }
 
 /** @brief [PrefabRequiredPropertiesTest] 필수 칸이 빈 상태는 에셋 읽기(`ObjectStateSerializer::load`)가 거절하고, 떠 둔 상태의 복원(`ObjectStateSerializer::restore`)은 읽는다(되돌리기 · 인스턴스 갱신 · 떠 둔 셀) */
 SW_TEST_CASE( PrefabRequiredPropertiesTest, RestorePathReadsEmptyRequiredAssetPathRefuses )
 {
-    static constexpr const utf8* kEmpty = R"(<GameObject _schemaVersion="0" _name="Walker" _bActive="true"><_components>)"
+    static constexpr const utf8* kEmpty = R"(<GameObject _schemaVersion="0" _name="Walker" _bActive="true"><_listComponent>)"
                                           R"(<LocomotionWarpingComponent _componentName="LocomotionWarpingComponent" _bStrideWarping="false" _speedCurve=""/>)"
-                                          R"(</_components></GameObject>)";
+                                          R"(</_listComponent></GameObject>)";
     GameObjectManager            manager;
     GameObject*                  pObject = manager.createGameObject( hashed_string( "Walker" ) );
     SW_REQUIRE_NOT_NULL( pObject );

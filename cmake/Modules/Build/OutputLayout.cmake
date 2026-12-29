@@ -83,7 +83,7 @@ target_compile_definitions(sw_global_options INTERFACE "SW_BUILD_CONFIG_NAME=\"$
 
 # 빌드 타깃 종류(SW_TARGET_TYPE) — 코드는 이름 글(`SW_TARGET_NAME`)에서 만든 상수 `sw::build::kTargetName` · `kWithClientCode` · `kWithServerCode` 만 읽는다
 # (`Core/Base/BuildConfig.h`). 전처리 갈래용 매크로(예전 `SW_WITH_CLIENT_CODE` · `SW_WITH_SERVER_CODE`)는 두지 않는다 — `#if` 구역은 서버가 짓지 않는
-# 헤더를 서버 가드(`serverbuild`) 밖에 숨겨, 클라이언트 일은 폴더(`Client/` · `SW_EXCLUDED_ENGINE_FOLDERS`)와 모듈(`_targets`)로 가른다. 상수 갈래(`if constexpr`)는
+# 헤더를 서버 가드(`serverbuild`) 밖에 숨겨, 클라이언트 일은 폴더(`Client/` · `SW_EXCLUDED_ENGINE_FOLDERS`)와 모듈(`_listTarget`)로 가른다. 상수 갈래(`if constexpr`)는
 # 두 갈래가 모든 구성에서 컴파일되므로 가드를 비켜 가지 못한다. 옛 이름은 GCC · Clang 이 독으로 막는다(`TargetMacroCheck.h`).
 target_compile_definitions(sw_global_options INTERFACE "SW_TARGET_NAME=\"${SW_TARGET_TYPE}\"")
 sw_log(Build STATUS "BuildConfig: Target type: ${SW_TARGET_TYPE}")

@@ -24,20 +24,20 @@ namespace sw
 
     float32 ScavengerCatalog::computeBuyRate( int32 daysLeft ) const
     {
-        if ( _buyRates.empty() )
+        if ( _listBuyRate.empty() )
             return 1.0f;
-        if ( daysLeft <= _buyRates.front()._daysLeft )
-            return _buyRates.front()._rate;
-        for ( size_t index = 1; index < _buyRates.size(); ++index )
+        if ( daysLeft <= _listBuyRate.front()._daysLeft )
+            return _listBuyRate.front()._rate;
+        for ( size_t index = 1; index < _listBuyRate.size(); ++index )
         {
-            const ScavengerBuyRatePoint& upper = _buyRates[index];
+            const ScavengerBuyRatePoint& upper = _listBuyRate[index];
             if ( daysLeft > upper._daysLeft )
                 continue;
-            const ScavengerBuyRatePoint& lower = _buyRates[index - 1];
+            const ScavengerBuyRatePoint& lower = _listBuyRate[index - 1];
             const float32                ratio = static_cast<float32>( daysLeft - lower._daysLeft ) / static_cast<float32>( upper._daysLeft - lower._daysLeft );
             return MathUtil::lerp( lower._rate, upper._rate, ratio );
         }
-        return _buyRates.back()._rate;
+        return _listBuyRate.back()._rate;
     }
 
     XMLElementReadResult ScavengerCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
@@ -50,16 +50,16 @@ namespace sw
             _currency       = rootDef._currency;
             _crewHealth     = rootDef._crewHealth;
         }
-        _buyRates.clear();
+        _listBuyRate.clear();
         const XMLElementReadResult result = XMLCatalogLoader::readInDocumentOrder( *this, root, context, _elementRows );
 
         // 매입률 점은 남은 날 순서로 둔다. 같은 날이 두 번이면 어느 값인지 모르므로 오류다.
-        VectorUtil::sort<SortStability::Stable>( _buyRates, []( const ScavengerBuyRatePoint& lhs, const ScavengerBuyRatePoint& rhs )
+        VectorUtil::sort<SortStability::Stable>( _listBuyRate, []( const ScavengerBuyRatePoint& lhs, const ScavengerBuyRatePoint& rhs )
         { return lhs._daysLeft < rhs._daysLeft; } );
-        for ( size_t index = 1; index < _buyRates.size(); ++index )
+        for ( size_t index = 1; index < _listBuyRate.size(); ++index )
         {
-            if ( _buyRates[index]._daysLeft == _buyRates[index - 1]._daysLeft )
-                context.addError( "ScavengerCatalog.BuyRateDaysLeft", "buy rate for %# days left is given twice", _buyRates[index]._daysLeft );
+            if ( _listBuyRate[index]._daysLeft == _listBuyRate[index - 1]._daysLeft )
+                context.addError( "ScavengerCatalog.BuyRateDaysLeft", "buy rate for %# days left is given twice", _listBuyRate[index]._daysLeft );
         }
 
         if ( _moonCatalog.isEmpty() )
@@ -68,10 +68,10 @@ namespace sw
         if ( _facility.hasUnlockFlagForEveryRoom() == false )
         {
             context.addError( "ScavengerCatalog.FacilityUnlockFlagsMissing", "<Facility lockedChance> is above 0 but unlockFlags lists %# flags for %# lockable rooms (rooms 1..roomsMax-1)",
-                              static_cast<uint64>( _facility._unlockFlags.size() ), _facility._maxRooms - 1 );
+                              static_cast<uint64>( _facility._listUnlockFlag.size() ), _facility._maxRooms - 1 );
         }
         // 하루가 끝나면 시설이 판 수명 플래그를 지운다(`ScavengerFacility::clear`). 다른 수명의 플래그로 연 문은 다음 날의 새 시설에서도 열린 채 남는다.
-        for ( const FlagName& flag : _facility._unlockFlags )
+        for ( const FlagName& flag : _facility._listUnlockFlag )
         {
             const optional<FlagLifetime> lifetime = FlagRegistry::findLifetime( flag );
             if ( lifetime.has_value() == false || *lifetime != FlagLifetime::Run )

@@ -75,18 +75,18 @@ SW_TEST_CASE( PredictedPawnReplicatorTest, TriggersCarryOverTheWireLimit )
 {
     ClientPawnPrediction<LineState, float32> replicator;
     SW_REQUIRE_TRUE( replicator.initialize( Duration::fromSeconds( 0.1f ), PredictionSmootherDesc{} ) );
-    vector<ControlTrigger> triggers;
+    vector<ControlTrigger> listTrigger;
     for ( int32 index = 0; index < ControlIntent::kMaxTriggers + 2; ++index )
     {
-        triggers.emplace_back( 0, 0.0f, 0.0f, ControlViewTick::makePresent() );
+        listTrigger.emplace_back( 0, 0.0f, 0.0f, ControlViewTick::makePresent() );
     }
-    replicator.collectTriggers( triggers );
+    replicator.collectTriggers( listTrigger );
     ControlIntent first;
     replicator.takeTriggers( first );
-    SW_EXPECT_EQUAL( static_cast<size_t>( ControlIntent::kMaxTriggers ), first._triggers.size() );
+    SW_EXPECT_EQUAL( static_cast<size_t>( ControlIntent::kMaxTriggers ), first._listTrigger.size() );
     ControlIntent second;
     replicator.takeTriggers( second );
-    SW_EXPECT_EQUAL( size_t( 2 ), second._triggers.size() );
+    SW_EXPECT_EQUAL( size_t( 2 ), second._listTrigger.size() );
 }
 
 /**

@@ -33,24 +33,24 @@ namespace
         static bool measureImage( uint32 width, uint32 height )
         {
             AutomationImage actual = test::AutomationTestImage::makeFilled( width, height, 0 );
-            for ( size_t byteIndex = 0; byteIndex < actual._rgbs.size(); ++byteIndex )
+            for ( size_t byteIndex = 0; byteIndex < actual._listRGB.size(); ++byteIndex )
             {
-                actual._rgbs[byteIndex] = static_cast<uint8>( byteIndex % 64 );
+                actual._listRGB[byteIndex] = static_cast<uint8>( byteIndex % 64 );
             }
             AutomationImage changed = actual;
             for ( uint32 y = height / 2; y < height; ++y )
             {
                 for ( size_t byteIndex = ( static_cast<size_t>( y ) * width + width / 2 ) * 3; byteIndex < ( static_cast<size_t>( y ) + 1 ) * width * 3; ++byteIndex )
                 {
-                    changed._rgbs[byteIndex] = 255;
+                    changed._listRGB[byteIndex] = 255;
                 }
             }
             StringBuilder<constant::buffer::kMax64> fileName;
             fileName.appendFormat( "bench_%#x%#.ppm", width, height );
             const AbsolutePath path = test::makeScratchPath( fileName.view() );
-            vector<uint8>      byteList;
-            AutomationImage::encodePpm( actual, byteList );
-            if ( FileUtil::writeFile( path, byteList ).has_value() == false )
+            vector<uint8>      listByte;
+            AutomationImage::encodePpm( actual, listByte );
+            if ( FileUtil::writeFile( path, listByte ).has_value() == false )
                 return false;
             const expected<AutomationImage> golden = AutomationImage::reduce( changed, AutomationImageRegion{}, AutomationImage::kGoldenMaxWidth );
 

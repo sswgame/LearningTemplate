@@ -137,8 +137,8 @@ namespace
             SW_EXPECT_TRUE( selection._customization.getSchemaVersion() == uint32{ 1 } );
             expectColorNear( selection._customization, "HairColor", kGreen );
             SW_EXPECT_NULL( selection._customization.findValue( hashed_string( "HairTint" ) ) );
-            SW_REQUIRE_EQUAL( size_t{ 1 }, selection._slots.size() );
-            const CustomizationValueSet& item = selection._slots.front()._customization;
+            SW_REQUIRE_EQUAL( size_t{ 1 }, selection._listSlot.size() );
+            const CustomizationValueSet& item = selection._listSlot.front()._customization;
             SW_EXPECT_TRUE( item.getSchemaVersion() == uint32{ 3 } );
             expectColorNear( item, "Primary", kRed );
             expectColorNear( item, "Outer", kBlue );
@@ -158,7 +158,7 @@ SW_TEST_CASE_F( CustomizationShareCodeMigrationTest, OlderCodesReachCurrentSchem
     SW_EXPECT_LOG( "AppearanceSelection.SavedValueDropped" ); // 판 1 의 HairTint · 판 2 의 Tint · Dye 는 그 판에 없는 이름이다
     AppearanceSelection decoded;
     SW_REQUIRE_TRUE( AppearanceSelection::decode( makeCode( 1, 2 ), _database, decoded ).has_value() );
-    SW_EXPECT_NULL( decoded._slots.front()._customization.findValue( hashed_string( "Outer" ) ) );
+    SW_EXPECT_NULL( decoded._listSlot.front()._customization.findValue( hashed_string( "Outer" ) ) );
 }
 
 /** @brief [CustomizationShareCodeMigrationTest] 지금 판으로 쓰고 읽으면 값과 판이 그대로다. 옛 판 값을 든 선택도 쓸 때 지금 판으로 올려 쓴다 */
@@ -172,7 +172,7 @@ SW_TEST_CASE_F( CustomizationShareCodeMigrationTest, RoundTripWritesCurrentSchem
 
     // 옛 판 값을 그대로 든 선택(옛 세이브의 장비 인스턴스를 담은 모습)
     AppearanceSelection    stale = fromOld;
-    CustomizationValueSet& item  = stale._slots.front()._customization;
+    CustomizationValueSet& item  = stale._listSlot.front()._customization;
     item.clear();
     item.setColor( hashed_string( "Tint" ), kRed );
     item.setColor( hashed_string( "Dye" ), kBlue );
@@ -254,7 +254,7 @@ SW_TEST_CASE_F( CustomizationShareCodeMigrationTest, ApplySelectionUpgradesBefor
     SW_EXPECT_LOG( "AppearanceSelection.SavedValueDropped" );
     AppearanceSelection selection;
     SW_REQUIRE_TRUE( AppearanceSelection::decode( makeCode( 1, 3 ), _database, selection ).has_value() );
-    CustomizationValueSet& item = selection._slots.front()._customization;
+    CustomizationValueSet& item = selection._listSlot.front()._customization;
     item.clear();
     item.setColor( hashed_string( "Tint" ), kRed );
     item.setSchemaVersion( 0 );
@@ -290,7 +290,7 @@ SW_TEST_CASE_F( CustomizationShareCodeMigrationTest, OrphanValueIsDroppedAlone )
     const expected<void> result = AppearanceSelection::decode( makeCode( 0, 0, true ), _database, decoded );
     SW_REQUIRE_TRUE( result.has_value() );
     expectUpgraded( decoded );
-    SW_EXPECT_NULL( decoded._slots.front()._customization.findValue( hashed_string( "Bogus" ) ) );
+    SW_EXPECT_NULL( decoded._listSlot.front()._customization.findValue( hashed_string( "Bogus" ) ) );
 }
 
 /** @brief [CustomizationShareCodeMigrationTest] 세이브의 장비 인스턴스(`upgradeSavedItem` — 세이브 길의 입구): 옛 판 값은 올리고 뜻이 없는 값만 빼며 알린다. 더 새 판은 읽지 않고 값을 그대로 둔다 */

@@ -71,11 +71,11 @@ namespace sw::editor
         void drawRecordingControls( ProfilerRecordingView view );
         /**
          * @brief 타임라인을 시간축 위젯(`EditorTimeline`, 끌기 = 이동)으로 그립니다. 스레드마다 한 행이고, 구간 · 프레임 경계선은 행 그래프로, 마우스 아래 구간은 툴팁으로 보인다.
-         * @param threads 그릴 스레드 목록입니다. 살아 있는 기록에 불러온 트레이스를 겹친 것입니다. 구간 이름은 `ProfilerTimelineViewModel::findSlotName` 이 찾는다.
+         * @param listThread 그릴 스레드 목록입니다. 살아 있는 기록에 불러온 트레이스를 겹친 것입니다. 구간 이름은 `ProfilerTimelineViewModel::findSlotName` 이 찾는다.
          */
-        void drawTimelineCanvas( const vector<ProfilerTimelineThread>& threads );
+        void drawTimelineCanvas( const vector<ProfilerTimelineThread>& listThread );
         /** @brief 마우스 아래 구간의 이름 · 길이 · 같은 구간의 횟수 · 합계 · 최대를 툴팁으로 보입니다. */
-        void drawTimelineTooltip( const vector<ProfilerTimelineThread>& threads, const ProfilerTimelineRect& hoveredRect );
+        void drawTimelineTooltip( const vector<ProfilerTimelineThread>& listThread, const ProfilerTimelineRect& hoveredRect );
         /** @brief 저장한 트레이스를 불러오고 지우는 행과 구간 이름 검색란을 그립니다. */
         void drawTraceControls();
 
@@ -122,10 +122,10 @@ namespace sw::editor
         ProfilerViewModel            _viewModel;     ///< 서비스 · 활성 씬 · Tracy 열기
         ProfilerSceneViewState       _sceneState;    ///< 활성 씬 분포(섹션을 펼쳤을 때 `gatherScene` 이 채운다)
         /** @brief 프레임 그래프의 줄(게임 스레드 · 렌더 스레드 · GPU)입니다. 같은 축(ms)으로 그려야 어느 쪽이 프레임 시간을 정하는지 보인다. */
-        static constexpr const utf8* kFrameSeriesNames[] = { ProfileKey::kGameFrame.c_str(), ProfileKey::kRenderFrame.c_str(), ProfileKey::kGPUFrame.c_str() };
-        static constexpr uint32      kFrameSeriesCount   = static_cast<uint32>( SW_COUNT_OF( kFrameSeriesNames ) );
-        vector<float32>              _scratchSeriesArray[kFrameSeriesCount]; ///< 그래프 값(프레임마다 다시 채운다)
-        utf8                         _filters[constant::buffer::kMax128];
+        static constexpr const utf8* kArrFrameSeriesName[] = { ProfileKey::kGameFrame.c_str(), ProfileKey::kRenderFrame.c_str(), ProfileKey::kGPUFrame.c_str() };
+        static constexpr uint32      kFrameSeriesCount     = static_cast<uint32>( SW_COUNT_OF( kArrFrameSeriesName ) );
+        vector<float32>              _arrScratchSeries[kFrameSeriesCount]; ///< 그래프 값(프레임마다 다시 채운다)
+        utf8                         _arrFilter[constant::buffer::kMax128];
         ProfilerMemoryViewState      _memoryState;    ///< Memory 탭의 값(벡터 재사용 — `ProfilerViewModel::gatherMemory`)
         LeakSpanReport               _leakReport;     ///< Memory 탭이 마지막으로 닫은 누수 창의 보고서(`_bValid` 가 false 이면 아직 없다)
         ProfilerGPUMemoryViewState   _gpuMemoryState; ///< GPU Memory 탭의 값(벡터 재사용 — `ProfilerViewModel::gatherGPUMemory`)

@@ -30,17 +30,17 @@ SW_TEST_CASE( MaterialChangeLogTest, CollectsOnlyOwnersChangedSinceGeneration )
     const uint64 end = log.getGeneration();
     SW_EXPECT_EQUAL( start + 4u, end );
 
-    vector<const void*> owners;
-    SW_REQUIRE_TRUE( log.collectChangedOwners( start, middle, owners ) );
-    SW_REQUIRE_EQUAL( static_cast<size_t>( 2 ), owners.size() );
-    SW_EXPECT_FALSE( VectorUtil::contains( owners, static_cast<const void*>( &ownerC ) ) );
+    vector<const void*> listOwner;
+    SW_REQUIRE_TRUE( log.collectChangedOwners( start, middle, listOwner ) );
+    SW_REQUIRE_EQUAL( static_cast<size_t>( 2 ), listOwner.size() );
+    SW_EXPECT_FALSE( VectorUtil::contains( listOwner, static_cast<const void*>( &ownerC ) ) );
 
-    SW_REQUIRE_TRUE( log.collectChangedOwners( middle, end, owners ) );
-    SW_REQUIRE_EQUAL( static_cast<size_t>( 1 ), owners.size() );
-    SW_EXPECT_TRUE( owners[0] == static_cast<const void*>( &ownerC ) );
+    SW_REQUIRE_TRUE( log.collectChangedOwners( middle, end, listOwner ) );
+    SW_REQUIRE_EQUAL( static_cast<size_t>( 1 ), listOwner.size() );
+    SW_EXPECT_TRUE( listOwner[0] == static_cast<const void*>( &ownerC ) );
 
-    SW_REQUIRE_TRUE( log.collectChangedOwners( end, end, owners ) );
-    SW_EXPECT_TRUE( owners.empty() );
+    SW_REQUIRE_TRUE( log.collectChangedOwners( end, end, listOwner ) );
+    SW_EXPECT_TRUE( listOwner.empty() );
 }
 
 /**
@@ -51,21 +51,21 @@ SW_TEST_CASE( MaterialChangeLogTest, UnknownOwnerOrOverflowAsksForFullRefresh )
 {
     MaterialChangeLog   log;
     int32               owner = 0;
-    vector<const void*> owners;
+    vector<const void*> listOwner;
 
     const uint64 beforeUnknown = log.getGeneration();
     log.record( &owner );
     log.record( nullptr );
-    SW_EXPECT_FALSE( log.collectChangedOwners( beforeUnknown, log.getGeneration(), owners ) );
-    SW_EXPECT_TRUE( log.collectChangedOwners( beforeUnknown, beforeUnknown + 1u, owners ) ); // 모르는 변경 앞까지는 주인을 안다
+    SW_EXPECT_FALSE( log.collectChangedOwners( beforeUnknown, log.getGeneration(), listOwner ) );
+    SW_EXPECT_TRUE( log.collectChangedOwners( beforeUnknown, beforeUnknown + 1u, listOwner ) ); // 모르는 변경 앞까지는 주인을 안다
 
     const uint64 beforeOverflow = log.getGeneration();
     for ( uint32 index = 0; index < MaterialChangeLog::kCapacity + 1u; ++index )
     {
         log.record( &owner );
     }
-    SW_EXPECT_FALSE( log.collectChangedOwners( beforeOverflow, log.getGeneration(), owners ) );
-    SW_EXPECT_TRUE( log.collectChangedOwners( log.getGeneration() - 1u, log.getGeneration(), owners ) );
+    SW_EXPECT_FALSE( log.collectChangedOwners( beforeOverflow, log.getGeneration(), listOwner ) );
+    SW_EXPECT_TRUE( log.collectChangedOwners( log.getGeneration() - 1u, log.getGeneration(), listOwner ) );
 }
 
 namespace
@@ -120,10 +120,10 @@ SW_TEST_CASE( MaterialChangeLogTest, CompletedLoadRecordsItsOwnerOnce )
 
     owner._bDone = true;
     SW_EXPECT_EQUAL( 1u, watch.pollAll( log ) );
-    vector<const void*> owners;
-    SW_REQUIRE_TRUE( log.collectChangedOwners( start, log.getGeneration(), owners ) );
-    SW_REQUIRE_EQUAL( static_cast<size_t>( 1 ), owners.size() );
-    SW_EXPECT_TRUE( owners[0] == static_cast<const void*>( &owner ) );
+    vector<const void*> listOwner;
+    SW_REQUIRE_TRUE( log.collectChangedOwners( start, log.getGeneration(), listOwner ) );
+    SW_REQUIRE_EQUAL( static_cast<size_t>( 1 ), listOwner.size() );
+    SW_EXPECT_TRUE( listOwner[0] == static_cast<const void*>( &owner ) );
     SW_EXPECT_EQUAL( 1u, watch.getTrackedCount() );
 
     // 끝난 주인은 다시 적지 않고, 사라지는 주인(소멸자)은 끝나기 전에 빠진다.

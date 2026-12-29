@@ -56,8 +56,8 @@ namespace sw
     /** @brief 전장의 유닛 하나입니다. 번호는 `addUnit` 이 반환한 슬롯이며, 격파되어도 슬롯은 남습니다. */
     struct SRPGUnit
     {
-        vector<const SRPGWeaponDef*> _weapons{};  ///< 기체 정의의 무기 순서를 따른다
-        vector<int32>                _ammoList{}; ///< 무기마다 남은 탄이다(탄 없는 무기는 0)
+        vector<const SRPGWeaponDef*> _listWeapon{}; ///< 기체 정의의 무기 순서를 따른다
+        vector<int32>                _listAmmo{};   ///< 무기마다 남은 탄이다(탄 없는 무기는 0)
         LevelProgress                _pilotLevel{};
         LevelProgress                _unitLevel{}; ///< 기체 레벨이다(개발 조건에 쓴다)
         const SRPGUnitDef*           _pDef{ nullptr };
@@ -181,7 +181,7 @@ namespace sw
         int32 countBurningCells() const;
 
         /** @brief 위협 범위("빨간 칸")를 모읍니다. 이동 후 쓸 수 있는 무기는 갈 수 있는 모든 셀에서, 나머지는 지금 셀에서 닿는 셀을 기준으로 합니다. */
-        void collectThreatCells( int32 unitIndex, vector<int2>& outCells ) const;
+        void collectThreatCells( int32 unitIndex, vector<int2>& outListCell ) const;
 
         // --- 무기 ---
         const SRPGWeaponDef* findWeapon( const SRPGUnit& unit, int32 weaponIndex ) const;
@@ -194,7 +194,7 @@ namespace sw
          * @brief MAP 병기가 덮는 셀을 모읍니다(격자 밖은 뺍니다). `Self` 는 @p aimCell 쪽으로 패턴을 돌리고, `Target` 은 @p aimCell 이 사거리 안이어야 합니다.
          * @return 겨눌 수 없으면 false 를 반환한다.
          */
-        [[nodiscard]] bool collectMapCells( int32 unitIndex, int32 weaponIndex, const int2& aimCell, vector<int2>& outCells ) const;
+        [[nodiscard]] bool collectMapCells( int32 unitIndex, int32 weaponIndex, const int2& aimCell, vector<int2>& outListCell ) const;
 
         // --- 상태 변화(전투 계산이 호출한다) ---
         /** @brief 피해를 줍니다. 격파하면 true 를 반환하고, 제 차례에 공격을 건 @p attackerIndex 는 추가 행동을 얻습니다(`SRPGRules::_extraActionLimit`, 반격 · 지원 · 동기 타격과 밀치기 낙하는 얻지 못한다). */
@@ -216,7 +216,7 @@ namespace sw
 
         // --- 개발 ---
         /** @brief 기체 레벨 조건을 채운 개발 분기를 모읍니다. 격파된 유닛은 분기가 없습니다. */
-        void collectDevelopChoices( int32 unitIndex, vector<hashed_string>& outUnitIDs ) const;
+        void collectDevelopChoices( int32 unitIndex, vector<hashed_string>& outListUnitID ) const;
         /** @brief 다른 기체로 개발합니다. 파일럿과 위치는 그대로이고 기체 레벨은 1 이 되며 HP, EN, 탄이 가득 찹니다. 조건이 안 되면 false 를 반환합니다. */
         [[nodiscard]] bool upgradeUnit( int32 unitIndex, const hashed_string& targetUnitID );
 
@@ -239,7 +239,7 @@ namespace sw
         /** @brief 유닛을 고치려고 받습니다. 받는 순간 개정 번호를 올리므로 읽기만 할 때는 `findUnit` 을 씁니다. */
         SRPGUnit*               getMutableUnit( int32 unitIndex );
         const SRPGUnit*         findUnit( int32 unitIndex ) const;
-        const vector<SRPGUnit>& getUnits() const { return _units; }
+        const vector<SRPGUnit>& getUnits() const { return _listUnit; }
         const SRPGRules&        getSettings() const { return _settings; }
         DeterministicRandom32&  getRandom() { return _random; }
         int32                   getWidth() const { return _topology._width; }
@@ -279,7 +279,7 @@ namespace sw
         /** @brief 턴이 오를 때 불타는 칸의 유닛에 피해를 주고 원소 격자를 한 스텝 진행합니다. */
         void stepSurfaces();
         /** @brief 무기의 원소를 셀들의 표면에 가합니다. 원소 없는 무기면 아무것도 하지 않습니다. */
-        void applyElement( const SRPGWeaponDef& weapon, const vector<int2>& cells );
+        void applyElement( const SRPGWeaponDef& weapon, const vector<int2>& listCell );
         void advancePhase();
         /** @brief 공격 중인 유닛이 격파했을 때 이동 · 공격을 다시 열어 줍니다(차례당 `_extraActionLimit` 번까지). */
         void grantExtraAction( int32 unitIndex );
@@ -292,9 +292,9 @@ namespace sw
 
     private:
         PROPERTY( CustomState )
-        vector<const SRPGTerrainDef*> _terrains; ///< 셀마다의 지형이다
+        vector<const SRPGTerrainDef*> _listTerrain; ///< 셀마다의 지형이다
         PROPERTY( CustomState )
-        vector<SRPGUnit> _units;
+        vector<SRPGUnit> _listUnit;
         PROPERTY( Transient )
         NotificationBuffer<SRPGEvent> _eventBuffer;
         PROPERTY( Transient )

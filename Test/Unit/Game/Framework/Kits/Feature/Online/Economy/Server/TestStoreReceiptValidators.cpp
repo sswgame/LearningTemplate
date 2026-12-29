@@ -89,9 +89,9 @@ namespace
         template <typename TRig>
         static vector<ReceiptRefundNotification> takeRefunds( const TRig& fixture )
         {
-            vector<ReceiptRefundNotification> notifications;
-            fixture._pValidator->pollRefunds( notifications );
-            return notifications;
+            vector<ReceiptRefundNotification> listNotification;
+            fixture._pValidator->pollRefunds( listNotification );
+            return listNotification;
         }
 
         /** @brief 요청 하나를 맡기고 왕복을 돌린 뒤 결과 하나를 받습니다. */
@@ -100,10 +100,10 @@ namespace
         {
             fixture._pValidator->submitValidation( makeRequest( storeName, payload ), fixture._now );
             fixture.poll();
-            vector<ReceiptValidationResult> results;
-            fixture._pValidator->pollCompletions( results );
-            SW_EXPECT_EQUAL( size_t( 1 ), results.size() );
-            return results.empty() ? ReceiptValidationResult{} : results.front();
+            vector<ReceiptValidationResult> listResult;
+            fixture._pValidator->pollCompletions( listResult );
+            SW_EXPECT_EQUAL( size_t( 1 ), listResult.size() );
+            return listResult.empty() ? ReceiptValidationResult{} : listResult.front();
         }
     };
 
@@ -114,9 +114,9 @@ namespace
         INetSecurityProvider&              _security{ game::getSubsystem<INetSecurityProvider>() };
         unique_ptr<GoogleReceiptValidator> _pValidator{};
         string                             _productBody{};
-        vector<string>                     _voidedBodies{}; ///< 쪽마다의 답. 순서대로 쓰고 다 쓰면 빈 답이다
-        vector<string>                     _voidedStarts{};
-        vector<string>                     _voidedTokens{};
+        vector<string>                     _listVoidedBody{}; ///< 쪽마다의 답. 순서대로 쓰고 다 쓰면 빈 답이다
+        vector<string>                     _listVoidedStart{};
+        vector<string>                     _listVoidedToken{};
         int32                              _productStatus{ HTTPConstant::kStatusOk };
         int32                              _voidedStatus{ HTTPConstant::kStatusOk };
         int32                              _tokenRequestCount{ 0 };
@@ -158,12 +158,12 @@ namespace
             {
                 const HTTPHeader* pStart = request.findQuery( "startTime" );
                 const HTTPHeader* pToken = request.findQuery( "token" );
-                _voidedStarts.push_back( pStart != nullptr ? pStart->_value : string() );
-                _voidedTokens.push_back( pToken != nullptr ? pToken->_value : string() );
-                if ( _voidedBodies.empty() == false )
+                _listVoidedStart.push_back( pStart != nullptr ? pStart->_value : string() );
+                _listVoidedToken.push_back( pToken != nullptr ? pToken->_value : string() );
+                if ( _listVoidedBody.empty() == false )
                 {
-                    body = _voidedBodies.front();
-                    _voidedBodies.erase( _voidedBodies.begin() );
+                    body = _listVoidedBody.front();
+                    _listVoidedBody.erase( _listVoidedBody.begin() );
                 }
                 else
                 {
@@ -197,14 +197,14 @@ namespace
             task._deliveryKey = string( deliveryKey );
             _pValidator->confirmDelivery( task, _now );
             poll();
-            vector<ReceiptDeliveryResult> serviceResults;
-            _pValidator->pollDeliveryResults( serviceResults );
-            SW_EXPECT_EQUAL( size_t( 1 ), serviceResults.size() );
-            if ( serviceResults.empty() )
+            vector<ReceiptDeliveryResult> listServiceResult;
+            _pValidator->pollDeliveryResults( listServiceResult );
+            SW_EXPECT_EQUAL( size_t( 1 ), listServiceResult.size() );
+            if ( listServiceResult.empty() )
                 return ReceiptDeliveryStatus::Retry;
-            SW_EXPECT_EQUAL( string( "google" ), serviceResults[0]._storeName );
-            SW_EXPECT_EQUAL( string( "rcpt.google/rec" ), serviceResults[0]._recordKey );
-            return serviceResults[0]._status;
+            SW_EXPECT_EQUAL( string( "google" ), listServiceResult[0]._storeName );
+            SW_EXPECT_EQUAL( string( "rcpt.google/rec" ), listServiceResult[0]._recordKey );
+            return listServiceResult[0]._status;
         }
 
         vector<ReceiptRefundNotification> takeRefunds() const { return StoreTestUtil::takeRefunds( *this ); }
@@ -218,10 +218,10 @@ namespace
         test::AppleJWSTestSigner          _signer{}; ///< 애플 표지 OID 를 단 테스트 사슬이다. 루트가 검증기의 신뢰 루트다
         unique_ptr<AppleReceiptValidator> _pValidator{};
         string                            _transactionBody{};
-        vector<string>                    _historyBodies{}; ///< 쪽마다의 답. 순서대로 쓰고 다 쓰면 빈 답이다
-        vector<int64>                     _historyStarts{};
-        vector<string>                    _historyTokens{};
-        vector<string>                    _transactionPaths{};
+        vector<string>                    _listHistoryBody{}; ///< 쪽마다의 답. 순서대로 쓰고 다 쓰면 빈 답이다
+        vector<int64>                     _listHistoryStart{};
+        vector<string>                    _listHistoryToken{};
+        vector<string>                    _listTransactionPath{};
         int32                             _transactionStatus{ HTTPConstant::kStatusOk };
         int32                             _historyStatus{ HTTPConstant::kStatusOk };
         const UnixMilliseconds            _start{ WallClock::nowUnixMilliseconds() }; ///< 사슬이 지금부터 하루 유효하므로 시계는 벽시계에서 출발한다
@@ -259,13 +259,13 @@ namespace
                 int64        startMs = 0;
                 SW_EXPECT_TRUE( document.tryParse( request.getBodyText() ) );
                 SW_EXPECT_TRUE( document.getRoot().readMember( "startDate", Requirement::Optional, startMs ) );
-                _historyStarts.push_back( startMs );
+                _listHistoryStart.push_back( startMs );
                 const HTTPHeader* pToken = request.findQuery( "paginationToken" );
-                _historyTokens.push_back( pToken != nullptr ? pToken->_value : string() );
-                if ( _historyBodies.empty() == false )
+                _listHistoryToken.push_back( pToken != nullptr ? pToken->_value : string() );
+                if ( _listHistoryBody.empty() == false )
                 {
-                    body = _historyBodies.front();
-                    _historyBodies.erase( _historyBodies.begin() );
+                    body = _listHistoryBody.front();
+                    _listHistoryBody.erase( _listHistoryBody.begin() );
                 }
                 else
                 {
@@ -275,7 +275,7 @@ namespace
             }
             else
             {
-                _transactionPaths.push_back( request._path );
+                _listTransactionPath.push_back( request._path );
                 body                    = _transactionBody;
                 outResponse._statusCode = _transactionStatus;
             }
@@ -385,7 +385,7 @@ SW_TEST_CASE( StoreReceiptValidatorTest, ApplyOrderFactsComparesWithTheAsk )
     info._status        = ReceiptStatus::Valid;
     info._transactionID = "1";
     info._storeBuyerID  = "b";
-    info._items.push_back( ReceiptLineItem{ "p", 1 } );
+    info._listItem.push_back( ReceiptLineItem{ "p", 1 } );
     SW_EXPECT_TRUE( apply( queryOrder, info )._status == ReceiptStatus::Valid );
     SW_EXPECT_EQUAL( string( "b" ), apply( queryOrder, info )._storeBuyerID );
 
@@ -403,13 +403,13 @@ SW_TEST_CASE( StoreReceiptValidatorTest, ApplyOrderFactsComparesWithTheAsk )
     SW_EXPECT_TRUE( apply( queryOrder, noOrder )._status == ReceiptStatus::Invalid );
 
     ReceiptOrderInfo noProduct = info;
-    noProduct._items.clear();
+    noProduct._listItem.clear();
     SW_EXPECT_TRUE( apply( queryOrder, noProduct )._status == ReceiptStatus::Invalid );
     ReceiptOrderInfo oneBadItem = info;
-    oneBadItem._items.push_back( ReceiptLineItem{ "q", 0 } ); // 수를 모르는 줄 하나가 주문 전체를 거절한다
+    oneBadItem._listItem.push_back( ReceiptLineItem{ "q", 0 } ); // 수를 모르는 줄 하나가 주문 전체를 거절한다
     SW_EXPECT_TRUE( apply( queryOrder, oneBadItem )._status == ReceiptStatus::Invalid );
     ReceiptOrderInfo oneNameless = info;
-    oneNameless._items.push_back( ReceiptLineItem{ "", 1 } );
+    oneNameless._listItem.push_back( ReceiptLineItem{ "", 1 } );
     SW_EXPECT_TRUE( apply( queryOrder, oneNameless )._status == ReceiptStatus::Invalid );
     ReceiptOrderInfo refundedNoProduct = noProduct;
     refundedNoProduct._status          = ReceiptStatus::Refunded;
@@ -421,13 +421,13 @@ SW_TEST_CASE( StoreReceiptValidatorTest, ApplyOrderFactsComparesWithTheAsk )
     ReceiptOrderInfo silent;
     silent._status        = ReceiptStatus::Valid;
     silent._transactionID = "9";
-    silent._items.push_back( ReceiptLineItem{ "", 2 } );
+    silent._listItem.push_back( ReceiptLineItem{ "", 2 } );
     SW_EXPECT_TRUE( apply( queryProduct, silent )._status == ReceiptStatus::Valid );
-    SW_EXPECT_EQUAL( string( "p" ), apply( queryProduct, silent )._items[0]._productID );
-    SW_EXPECT_EQUAL( int64( 2 ), apply( queryProduct, silent )._items[0]._quantity );
+    SW_EXPECT_EQUAL( string( "p" ), apply( queryProduct, silent )._listItem[0]._productID );
+    SW_EXPECT_EQUAL( int64( 2 ), apply( queryProduct, silent )._listItem[0]._quantity );
     SW_EXPECT_EQUAL( string( "9" ), apply( queryProduct, silent )._transactionID );
     ReceiptOrderInfo otherProduct        = silent;
-    otherProduct._items[0]._productID = "q";
+    otherProduct._listItem[0]._productID = "q";
     SW_EXPECT_TRUE( apply( queryProduct, otherProduct )._status == ReceiptStatus::Invalid );
     ReceiptOrderInfo otherKey = silent;
     otherKey._answeredKey     = "x";
@@ -528,15 +528,15 @@ SW_TEST_CASE( GoogleReceiptValidatorTest, RefundQueryWaitsForTheStoredCursor )
 {
     GoogleFixture fixture( false );
     fixture.poll();
-    SW_EXPECT_TRUE( fixture._voidedStarts.empty() );
+    SW_EXPECT_TRUE( fixture._listVoidedStart.empty() );
 
     UnixMilliseconds cursor;
     SW_EXPECT_FALSE( fixture._pValidator->takeRefundCursor( cursor ) );
     const UnixMilliseconds stored = kNow - kPoll * 5; // 다섯 주기 동안 꺼져 있었다 — 겹침(두 주기)보다 길다
     fixture._pValidator->restoreRefundCursor( stored );
     fixture.poll();
-    SW_REQUIRE_EQUAL( size_t( 1 ), fixture._voidedStarts.size() );
-    SW_EXPECT_EQUAL( to_string( ( stored - kLookback ).count() ), fixture._voidedStarts[0] );
+    SW_REQUIRE_EQUAL( size_t( 1 ), fixture._listVoidedStart.size() );
+    SW_EXPECT_EQUAL( to_string( ( stored - kLookback ).count() ), fixture._listVoidedStart[0] );
 
     SW_EXPECT_TRUE( fixture._pValidator->takeRefundCursor( cursor ) );
     SW_EXPECT_EQUAL( kNow.count(), cursor.count() );
@@ -551,8 +551,8 @@ SW_TEST_CASE( GoogleReceiptValidatorTest, GapBeyondTheStoreLimitWarns )
     GoogleFixture      fixture( false );
     fixture._pValidator->restoreRefundCursor( kNow - 40 * kDay );
     fixture.poll();
-    SW_REQUIRE_EQUAL( size_t( 1 ), fixture._voidedStarts.size() );
-    SW_EXPECT_EQUAL( to_string( ( kNow - kDay * 29 ).count() ), fixture._voidedStarts[0] );
+    SW_REQUIRE_EQUAL( size_t( 1 ), fixture._listVoidedStart.size() );
+    SW_EXPECT_EQUAL( to_string( ( kNow - kDay * 29 ).count() ), fixture._listVoidedStart[0] );
 }
 
 /** @brief [StoreReceiptValidatorTest] 설정의 구매자 규칙: 필수이고, 그 스토어가 줄 수 없는 묶기 · 모르는 값은 오류이며, `none` 은 적어야 받는다 */
@@ -605,9 +605,9 @@ SW_TEST_CASE( GoogleReceiptValidatorTest, PurchasedIsValidAndWaitsForTheGrant )
     SW_EXPECT_TRUE( result._status == ReceiptStatus::Valid );
     SW_EXPECT_EQUAL( string( "google" ), result._storeName );
     SW_EXPECT_EQUAL( string( "GPA.1" ), result._transactionID );
-    SW_REQUIRE_EQUAL( size_t( 1 ), result._items.size() );
-    SW_EXPECT_EQUAL( string( "gem100" ), result._items[0]._productID );
-    SW_EXPECT_EQUAL( int64( 1 ), result._items[0]._quantity ); // 구글 문서: 수를 말하지 않으면 하나다
+    SW_REQUIRE_EQUAL( size_t( 1 ), result._listItem.size() );
+    SW_EXPECT_EQUAL( string( "gem100" ), result._listItem[0]._productID );
+    SW_EXPECT_EQUAL( int64( 1 ), result._listItem[0]._quantity ); // 구글 문서: 수를 말하지 않으면 하나다
     SW_EXPECT_EQUAL( string( "tok" ), result._storeBuyerID );
     SW_EXPECT_EQUAL( kNow.count(), result._purchaseTime.count() );
     SW_EXPECT_EQUAL( kTicket, result._ticket );
@@ -676,8 +676,8 @@ SW_TEST_CASE( GoogleReceiptValidatorTest, BodyThatIsNotJSONIsRetry )
         fixture._productBody                     = pBody;
         const ReceiptValidationResult result = fixture.validate();
         SW_EXPECT_TRUE_MSG( result._status == ReceiptStatus::Retry, pBody );
-        SW_REQUIRE_EQUAL( size_t( 1 ), result._items.size() ); // 물은 상품이다
-        SW_EXPECT_EQUAL( string( "gem100" ), result._items[0]._productID );
+        SW_REQUIRE_EQUAL( size_t( 1 ), result._listItem.size() ); // 물은 상품이다
+        SW_EXPECT_EQUAL( string( "gem100" ), result._listItem[0]._productID );
     }
     SW_EXPECT_EQUAL( 0, fixture._acknowledgeCount );
 }
@@ -696,8 +696,8 @@ SW_TEST_CASE( GoogleReceiptValidatorTest, StateAndEchoDecideTheResult )
     fixture._productBody                           = R"({"orderId":"GPA.1","purchaseState":0,"quantity":3})";
     const ReceiptValidationResult multipleItem = fixture.validate();
     SW_EXPECT_TRUE( multipleItem._status == ReceiptStatus::Valid );
-    SW_REQUIRE_EQUAL( size_t( 1 ), multipleItem._items.size() );
-    SW_EXPECT_EQUAL( int64( 3 ), multipleItem._items[0]._quantity );
+    SW_REQUIRE_EQUAL( size_t( 1 ), multipleItem._listItem.size() );
+    SW_EXPECT_EQUAL( int64( 3 ), multipleItem._listItem[0]._quantity );
     for ( const utf8* pBody : {
               R"({"orderId":"GPA.1","purchaseState":0,"quantity":0})",
               R"({"orderId":"GPA.1","purchaseState":0,"quantity":-1})",
@@ -759,41 +759,41 @@ SW_TEST_CASE( GoogleReceiptValidatorTest, MalformedReceiptNeverReachesGoogle )
 SW_TEST_CASE( GoogleReceiptValidatorTest, VoidedFollowsPagesThenMovesTheWindow )
 {
     GoogleFixture fixture;
-    fixture._voidedBodies.push_back( R"({"tokenPagination":{"nextPageToken":"P2"},"voidedPurchases":[{"orderId":"A","voidedTimeMillis":"1700000000000"},{"voidedTimeMillis":"1"}]})" );
-    fixture._voidedBodies.push_back( R"({"voidedPurchases":[{"orderId":"B"},{"orderId":"A"}]})" );
+    fixture._listVoidedBody.push_back( R"({"tokenPagination":{"nextPageToken":"P2"},"voidedPurchases":[{"orderId":"A","voidedTimeMillis":"1700000000000"},{"voidedTimeMillis":"1"}]})" );
+    fixture._listVoidedBody.push_back( R"({"voidedPurchases":[{"orderId":"B"},{"orderId":"A"}]})" );
     fixture.poll();
-    const vector<ReceiptRefundNotification> notifications = fixture.takeRefunds();
-    SW_REQUIRE_EQUAL( size_t( 2 ), notifications.size() );
-    SW_EXPECT_EQUAL( string( "A" ), notifications[0]._transactionID );
-    SW_EXPECT_EQUAL( kNow.count(), notifications[0]._refunded.count() );
-    SW_EXPECT_EQUAL( string( "B" ), notifications[1]._transactionID );
-    SW_EXPECT_EQUAL( kNow.count(), notifications[1]._refunded.count() ); // 시각이 없으면 지금이다
-    SW_REQUIRE_EQUAL( size_t( 2 ), fixture._voidedTokens.size() );
-    SW_EXPECT_TRUE( fixture._voidedTokens[0].empty() );
-    SW_EXPECT_EQUAL( string( "P2" ), fixture._voidedTokens[1] );
+    const vector<ReceiptRefundNotification> listNotification = fixture.takeRefunds();
+    SW_REQUIRE_EQUAL( size_t( 2 ), listNotification.size() );
+    SW_EXPECT_EQUAL( string( "A" ), listNotification[0]._transactionID );
+    SW_EXPECT_EQUAL( kNow.count(), listNotification[0]._refunded.count() );
+    SW_EXPECT_EQUAL( string( "B" ), listNotification[1]._transactionID );
+    SW_EXPECT_EQUAL( kNow.count(), listNotification[1]._refunded.count() ); // 시각이 없으면 지금이다
+    SW_REQUIRE_EQUAL( size_t( 2 ), fixture._listVoidedToken.size() );
+    SW_EXPECT_TRUE( fixture._listVoidedToken[0].empty() );
+    SW_EXPECT_EQUAL( string( "P2" ), fixture._listVoidedToken[1] );
 
     fixture._now += kPoll;
     fixture.poll();
-    SW_REQUIRE_EQUAL( size_t( 3 ), fixture._voidedStarts.size() );
-    SW_EXPECT_EQUAL( to_string( ( kNow - kLookback ).count() ), fixture._voidedStarts[2] );
+    SW_REQUIRE_EQUAL( size_t( 3 ), fixture._listVoidedStart.size() );
+    SW_EXPECT_EQUAL( to_string( ( kNow - kLookback ).count() ), fixture._listVoidedStart[2] );
 }
 
 /** @brief [GoogleReceiptValidatorTest] 수량 부분 환불(`voidedQuantity`)은 건마다 그 수의 Units 알림이고, 같은 주문의 다른 건은 따로 알린다. 수가 없으면 주문 전체다 */
 SW_TEST_CASE( GoogleReceiptValidatorTest, VoidedQuantityIsAPartialRefund )
 {
     GoogleFixture fixture;
-    fixture._voidedBodies.push_back(
+    fixture._listVoidedBody.push_back(
         R"({"voidedPurchases":[{"orderId":"A","voidedTimeMillis":"1700000000000","voidedQuantity":1},{"orderId":"A","voidedTimeMillis":"1700000000500","voidedQuantity":2},{"orderId":"B","voidedTimeMillis":"1700000000000"}]})" );
     fixture.poll();
-    const vector<ReceiptRefundNotification> notifications = fixture.takeRefunds();
-    SW_REQUIRE_EQUAL( size_t( 3 ), notifications.size() );
-    SW_EXPECT_TRUE( notifications[0]._extent == ReceiptRefundExtent::Units );
-    SW_EXPECT_EQUAL( int64( 1 ), notifications[0]._quantity );
-    SW_EXPECT_TRUE( notifications[0]._productID.empty() ); // 구글은 상품을 말하지 않는다
-    SW_EXPECT_TRUE( notifications[0]._refundID != notifications[1]._refundID );
-    SW_EXPECT_EQUAL( int64( 2 ), notifications[1]._quantity );
-    SW_EXPECT_TRUE( notifications[2]._extent == ReceiptRefundExtent::WholeOrder );
-    SW_EXPECT_EQUAL( string( "B" ), notifications[2]._transactionID );
+    const vector<ReceiptRefundNotification> listNotification = fixture.takeRefunds();
+    SW_REQUIRE_EQUAL( size_t( 3 ), listNotification.size() );
+    SW_EXPECT_TRUE( listNotification[0]._extent == ReceiptRefundExtent::Units );
+    SW_EXPECT_EQUAL( int64( 1 ), listNotification[0]._quantity );
+    SW_EXPECT_TRUE( listNotification[0]._productID.empty() ); // 구글은 상품을 말하지 않는다
+    SW_EXPECT_TRUE( listNotification[0]._refundID != listNotification[1]._refundID );
+    SW_EXPECT_EQUAL( int64( 2 ), listNotification[1]._quantity );
+    SW_EXPECT_TRUE( listNotification[2]._extent == ReceiptRefundExtent::WholeOrder );
+    SW_EXPECT_EQUAL( string( "B" ), listNotification[2]._transactionID );
 }
 
 /** @brief [GoogleReceiptValidatorTest] 무효 구매 목록을 읽지 못하면(5xx · JSON 아님) 구간을 옮기지 않는다 */
@@ -806,13 +806,13 @@ SW_TEST_CASE( GoogleReceiptValidatorTest, FailedVoidedKeepsTheWindow )
     fixture._now += kPoll;
     fixture.poll();
     fixture._voidedStatus = HTTPConstant::kStatusOk;
-    fixture._voidedBodies.push_back( "not json" );
+    fixture._listVoidedBody.push_back( "not json" );
     fixture._now += kPoll;
     fixture.poll();
     fixture._now += kPoll;
     fixture.poll();
-    SW_REQUIRE_EQUAL( size_t( 4 ), fixture._voidedStarts.size() );
-    for ( const string& start : fixture._voidedStarts )
+    SW_REQUIRE_EQUAL( size_t( 4 ), fixture._listVoidedStart.size() );
+    for ( const string& start : fixture._listVoidedStart )
     {
         SW_EXPECT_EQUAL( to_string( ( kNow - kLookback ).count() ), start );
     }
@@ -827,14 +827,14 @@ SW_TEST_CASE( AppleReceiptValidatorTest, SignedTransactionIsValid )
     SW_EXPECT_TRUE( result._status == ReceiptStatus::Valid );
     SW_EXPECT_EQUAL( string( "apple" ), result._storeName );
     SW_EXPECT_EQUAL( string( "1234" ), result._transactionID );
-    SW_REQUIRE_EQUAL( size_t( 1 ), result._items.size() );
-    SW_EXPECT_EQUAL( string( "gem100" ), result._items[0]._productID );
-    SW_EXPECT_EQUAL( int64( 2 ), result._items[0]._quantity );
+    SW_REQUIRE_EQUAL( size_t( 1 ), result._listItem.size() );
+    SW_EXPECT_EQUAL( string( "gem100" ), result._listItem[0]._productID );
+    SW_EXPECT_EQUAL( int64( 2 ), result._listItem[0]._quantity );
     SW_EXPECT_EQUAL( string( "tok" ), result._storeBuyerID );
     SW_EXPECT_EQUAL( kNow.count(), result._purchaseTime.count() );
     SW_EXPECT_TRUE( result._bSandbox == SW_FALSE );
-    SW_REQUIRE_EQUAL( size_t( 1 ), fixture._transactionPaths.size() );
-    SW_EXPECT_EQUAL( string( "/inApps/v1/transactions/1234" ), fixture._transactionPaths[0] );
+    SW_REQUIRE_EQUAL( size_t( 1 ), fixture._listTransactionPath.size() );
+    SW_EXPECT_EQUAL( string( "/inApps/v1/transactions/1234" ), fixture._listTransactionPath[0] );
 }
 
 /** @brief [AppleReceiptValidatorTest] 읽지 못한 답은 영수증을 버리지 않는다: JSON 아님 · 서명 글 없음 · 사슬 확인 실패는 Retry 다(전에는 모두 Invalid 였다) */
@@ -851,7 +851,7 @@ SW_TEST_CASE( AppleReceiptValidatorTest, UnreadableAnswersAreRetry )
     }
     const test::AppleJWSTestSigner good  = fixture._signer;
     const test::AppleJWSTestSigner other = fixture.makeOtherSigner();
-    fixture._signer._x5cPEMs.erase( fixture._signer._x5cPEMs.begin() + 1 ); // 중간 인증서가 빠져 사슬이 끊긴다
+    fixture._signer._listX5cPEM.erase( fixture._signer._listX5cPEM.begin() + 1 ); // 중간 인증서가 빠져 사슬이 끊긴다
     fixture.setTransaction( AppleBodyTestUtil::kGoodTransaction );
     SW_EXPECT_TRUE_MSG( fixture.validate()._status == ReceiptStatus::Retry, "broken chain" );
     fixture._signer                = good;
@@ -927,9 +927,9 @@ SW_TEST_CASE( AppleReceiptValidatorTest, StatusSplitsRetryFromInvalid )
     }
     fixture._transactionStatus = 404;
     SW_EXPECT_TRUE( fixture.validate()._status == ReceiptStatus::Invalid );
-    const size_t asked = fixture._transactionPaths.size();
+    const size_t asked = fixture._listTransactionPath.size();
     SW_EXPECT_TRUE( fixture.validate( "1/../2" )._status == ReceiptStatus::Invalid );
-    SW_EXPECT_EQUAL( asked, fixture._transactionPaths.size() );
+    SW_EXPECT_EQUAL( asked, fixture._listTransactionPath.size() );
 }
 
 /** @brief [AppleReceiptValidatorTest] 환불 기록: 우리 번들 · 환경의 환불만 알린다. 다른 번들의 알림 · 다른 번들의 거래 · 샌드박스 알림 · 숫자가 아닌 거래는 버린다 */
@@ -939,13 +939,13 @@ SW_TEST_CASE( AppleReceiptValidatorTest, RefundHistoryFilters )
     StringBuilder<constant::buffer::kMax8192> items;
     items.appendFormat( "%#,%#,%#,%#,%#,%#", fixture.makeRefundItem( "1" ), fixture.makeRefundItem( "2", "Sandbox" ), fixture.makeRefundItem( "3", "Production", "com.other" ),
                         fixture.makeRefundItem( "4", "Production", kAppID, "com.other" ), fixture.makeRefundItem( "x5" ), fixture.makeRefundItem( "1" ) );
-    fixture._historyBodies.push_back( AppleBodyTestUtil::makeHistory( items.toString() ) );
+    fixture._listHistoryBody.push_back( AppleBodyTestUtil::makeHistory( items.toString() ) );
     fixture.poll();
-    const vector<ReceiptRefundNotification> notifications = fixture.takeRefunds();
-    SW_REQUIRE_EQUAL( size_t( 1 ), notifications.size() );
-    SW_EXPECT_EQUAL( string( "apple" ), notifications[0]._storeName );
-    SW_EXPECT_EQUAL( string( "1" ), notifications[0]._transactionID );
-    SW_EXPECT_EQUAL( kNow.count(), notifications[0]._refunded.count() );
+    const vector<ReceiptRefundNotification> listNotification = fixture.takeRefunds();
+    SW_REQUIRE_EQUAL( size_t( 1 ), listNotification.size() );
+    SW_EXPECT_EQUAL( string( "apple" ), listNotification[0]._storeName );
+    SW_EXPECT_EQUAL( string( "1" ), listNotification[0]._transactionID );
+    SW_EXPECT_EQUAL( kNow.count(), listNotification[0]._refunded.count() );
 }
 
 /** @brief [AppleReceiptValidatorTest] 확인하지 못한 환불 알림이 있으면 구간을 옮기지 않아 다음 조회가 다시 읽는다 — 전에는 건너뛰고 구간을 옮겨 그 환불을 영영 놓쳤다 */
@@ -955,24 +955,24 @@ SW_TEST_CASE( AppleReceiptValidatorTest, UnverifiedNotificationKeepsTheWindow )
     AppleFixture fixture;
     using Body                          = AppleBodyTestUtil;
     const test::AppleJWSTestSigner good = fixture._signer;
-    fixture._signer._x5cPEMs.erase( fixture._signer._x5cPEMs.begin() + 1 ); // 중간 인증서가 빠져 사슬이 끊긴다
-    fixture._historyBodies.push_back( Body::makeHistory( fixture.makeRefundItem( "1" ) ) );
+    fixture._signer._listX5cPEM.erase( fixture._signer._listX5cPEM.begin() + 1 ); // 중간 인증서가 빠져 사슬이 끊긴다
+    fixture._listHistoryBody.push_back( Body::makeHistory( fixture.makeRefundItem( "1" ) ) );
     fixture.poll();
     SW_EXPECT_TRUE( fixture.takeRefunds().empty() );
 
     fixture._signer = good;
-    fixture._historyBodies.push_back( Body::makeHistory( fixture.makeRefundItem( "1" ) ) );
+    fixture._listHistoryBody.push_back( Body::makeHistory( fixture.makeRefundItem( "1" ) ) );
     fixture._now += kPoll;
     fixture.poll();
     SW_EXPECT_EQUAL( size_t( 1 ), fixture.takeRefunds().size() );
-    SW_REQUIRE_EQUAL( size_t( 2 ), fixture._historyStarts.size() );
-    SW_EXPECT_EQUAL( ( fixture._start - kLookback ).count(), fixture._historyStarts[1] ); // 그대로다
+    SW_REQUIRE_EQUAL( size_t( 2 ), fixture._listHistoryStart.size() );
+    SW_EXPECT_EQUAL( ( fixture._start - kLookback ).count(), fixture._listHistoryStart[1] ); // 그대로다
 
     const UnixMilliseconds readAt = fixture._now;
     fixture._now += kPoll;
     fixture.poll();
-    SW_REQUIRE_EQUAL( size_t( 3 ), fixture._historyStarts.size() );
-    SW_EXPECT_EQUAL( ( readAt - kLookback ).count(), fixture._historyStarts[2] ); // 다 읽은 뒤에 옮겨진다
+    SW_REQUIRE_EQUAL( size_t( 3 ), fixture._listHistoryStart.size() );
+    SW_EXPECT_EQUAL( ( readAt - kLookback ).count(), fixture._listHistoryStart[2] ); // 다 읽은 뒤에 옮겨진다
 }
 
 /** @brief [AppleReceiptValidatorTest] 환불 기록의 쪽은 끝까지 따라간다 — 전에는 열 쪽에서 멈추고도 구간을 옮겨 뒤쪽 환불을 놓쳤다 */
@@ -984,35 +984,35 @@ SW_TEST_CASE( AppleReceiptValidatorTest, RefundHistoryFollowsEveryPage )
     for ( int32 page = 0; page < kPageCount; ++page )
     {
         const string nextToken = to_string( page + 1 );
-        fixture._historyBodies.push_back( Body::makeHistory( fixture.makeRefundItem( to_string( page + 100 ).c_str() ), page + 1 < kPageCount ? nextToken.c_str() : nullptr ) );
+        fixture._listHistoryBody.push_back( Body::makeHistory( fixture.makeRefundItem( to_string( page + 100 ).c_str() ), page + 1 < kPageCount ? nextToken.c_str() : nullptr ) );
     }
     for ( int32 round = 0; round < kPageCount; ++round )
     {
         fixture.poll();
     }
     SW_EXPECT_EQUAL( static_cast<size_t>( kPageCount ), fixture.takeRefunds().size() );
-    SW_REQUIRE_EQUAL( static_cast<size_t>( kPageCount ), fixture._historyTokens.size() );
-    SW_EXPECT_EQUAL( string( "11" ), fixture._historyTokens[11] );
+    SW_REQUIRE_EQUAL( static_cast<size_t>( kPageCount ), fixture._listHistoryToken.size() );
+    SW_EXPECT_EQUAL( string( "11" ), fixture._listHistoryToken[11] );
 
     fixture._now += kPoll;
     fixture.poll();
-    SW_REQUIRE_EQUAL( static_cast<size_t>( kPageCount + 1 ), fixture._historyStarts.size() );
-    SW_EXPECT_EQUAL( ( fixture._start - kLookback ).count(), fixture._historyStarts[kPageCount] ); // 끝까지 읽은 조회가 시작한 시각이 기준이다
+    SW_REQUIRE_EQUAL( static_cast<size_t>( kPageCount + 1 ), fixture._listHistoryStart.size() );
+    SW_EXPECT_EQUAL( ( fixture._start - kLookback ).count(), fixture._listHistoryStart[kPageCount] ); // 끝까지 읽은 조회가 시작한 시각이 기준이다
 }
 
 /** @brief [AppleReceiptValidatorTest] 쪽이 더 있다는데 토큰이 없으면 구간을 옮기지 않는다 */
 SW_TEST_CASE( AppleReceiptValidatorTest, MoreWithoutTokenKeepsTheWindow )
 {
     AppleFixture fixture;
-    fixture._historyBodies.push_back( R"({"hasMore":true,"notificationHistory":[]})" );
+    fixture._listHistoryBody.push_back( R"({"hasMore":true,"notificationHistory":[]})" );
     fixture.poll();
     fixture._now += kPoll;
     fixture.poll();
     fixture._now += kPoll;
     fixture.poll();
-    SW_REQUIRE_EQUAL( size_t( 3 ), fixture._historyStarts.size() );
-    SW_EXPECT_EQUAL( ( fixture._start - kLookback ).count(), fixture._historyStarts[1] );
-    SW_EXPECT_EQUAL( ( fixture._start + kPoll - kLookback ).count(), fixture._historyStarts[2] );
+    SW_REQUIRE_EQUAL( size_t( 3 ), fixture._listHistoryStart.size() );
+    SW_EXPECT_EQUAL( ( fixture._start - kLookback ).count(), fixture._listHistoryStart[1] );
+    SW_EXPECT_EQUAL( ( fixture._start + kPoll - kLookback ).count(), fixture._listHistoryStart[2] );
 }
 
 /** @brief [AppleReceiptValidatorTest] 알림 이력의 시작점 한계는 환경을 따른다(애플 문서: 운영 180 일, 샌드박스 30 일, 코드는 하루 여유) — 샌드박스에 180 일을 쓰면 긴 중단 뒤 조회가 영원히 거절된다 */
@@ -1031,8 +1031,8 @@ SW_TEST_CASE( AppleReceiptValidatorTest, HistoryLimitFollowsTheEnvironment )
     fixture.poll();
     fixture._now += kDay * 40; // 샌드박스 한계를 넘은 중단
     fixture.poll();
-    SW_REQUIRE_EQUAL( size_t( 2 ), fixture._historyStarts.size() );
-    SW_EXPECT_EQUAL( ( fixture._now - kDay * 29 ).count(), fixture._historyStarts[1] );
+    SW_REQUIRE_EQUAL( size_t( 2 ), fixture._listHistoryStart.size() );
+    SW_EXPECT_EQUAL( ( fixture._now - kDay * 29 ).count(), fixture._listHistoryStart[1] );
 }
 
 /** @brief [AppleReceiptValidatorTest] 종료: 날아가던 검증은 한 번만 Retry 로 끝나고 새 조회를 보내지 않는다 */
@@ -1044,15 +1044,15 @@ SW_TEST_CASE( AppleReceiptValidatorTest, ShutdownFinishesInFlightAsRetry )
     fixture._pValidator->submitValidation( StoreTestUtil::makeRequest( "apple", "1234" ), fixture._now );
     fixture._pValidator->shutdown();
     fixture.poll();
-    vector<ReceiptValidationResult> results;
-    fixture._pValidator->pollCompletions( results );
-    SW_REQUIRE_EQUAL( size_t( 1 ), results.size() );
-    SW_EXPECT_TRUE( results[0]._status == ReceiptStatus::Retry );
-    SW_EXPECT_EQUAL( string( "1234" ), results[0]._transactionID );
-    const size_t polled = fixture._historyStarts.size();
+    vector<ReceiptValidationResult> listResult;
+    fixture._pValidator->pollCompletions( listResult );
+    SW_REQUIRE_EQUAL( size_t( 1 ), listResult.size() );
+    SW_EXPECT_TRUE( listResult[0]._status == ReceiptStatus::Retry );
+    SW_EXPECT_EQUAL( string( "1234" ), listResult[0]._transactionID );
+    const size_t polled = fixture._listHistoryStart.size();
     fixture._now += kPoll * 2;
     fixture.poll();
-    SW_EXPECT_EQUAL( polled, fixture._historyStarts.size() );
+    SW_EXPECT_EQUAL( polled, fixture._listHistoryStart.size() );
 }
 
 /** @brief [AppleReceiptValidatorTest] 서버 API 토큰을 서명하지 못하면 요청을 보내지 않고 Retry 다. 빈 `Authorization` 으로 보내면 401 이 "애플이 우리 자격을 거절" 로 읽혀 원인이 가려진다 */
@@ -1072,7 +1072,7 @@ SW_TEST_CASE( AppleReceiptValidatorTest, UnsignableTokenSendsNothing )
     fixture._pValidator                      = make_unique<AppleReceiptValidator>( std::move( settings ), &fixture._security, &fixture._http._client );
     const ReceiptValidationResult result = StoreTestUtil::validate( fixture, "apple", "1234" );
     SW_EXPECT_TRUE( result._status == ReceiptStatus::Retry );
-    SW_EXPECT_TRUE( fixture._transactionPaths.empty() );
+    SW_EXPECT_TRUE( fixture._listTransactionPath.empty() );
 }
 
 SW_TEST_FILE_END()

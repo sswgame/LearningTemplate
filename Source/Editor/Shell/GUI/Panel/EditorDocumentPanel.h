@@ -76,7 +76,7 @@ namespace sw::editor
          * @brief 연 문서가 dirty 이고 지난 사본과 글이 다르면 그 id 와 글을 꺼냅니다. 상호작용 구간 중이면 미룹니다. 읽지 못한 문서 · 문서 글이 없는 패널은 사본이 없다.
          * @details 글은 주기(`EditorToolDefaults::_documentAutosave`)마다 한 번만 만든다 — 편집 알림마다 직렬화하지 않는다(감사 E-9).
          */
-        [[nodiscard]] DocumentAutosaveResult takeAutosaveCopies( vector<EditorDocumentAutosaveEntry>& inoutEntries ) final;
+        [[nodiscard]] DocumentAutosaveResult takeAutosaveCopies( vector<EditorDocumentAutosaveEntry>& inoutListEntry ) final;
         /** @brief @p documentPath 가 지금 연 문서면 쓴 사본의 글 해시를 기억합니다. */
         void confirmAutosaveCopy( string_view documentPath, uint64 textHash ) final;
 
@@ -84,23 +84,23 @@ namespace sw::editor
         // 어떤 문서를 열지 정하는 판정 — "Open..." 후보 · 최근 목록 · 포커스 교체(ImGui 없음). 팝업과 콤보를 그리는 일은 패널이 한다.
         // ------------------------------------------------------------------------------
         /**
-         * @brief 색인 항목(`EditorAssetIndexEntry` — 패널 View 가 모델 헤더를 보지 않게 항목 형식은 템플릿 인자다)에서 종류가 @p type 이고 @p accept 가 받는 경로만 골라, 이름순 · 중복 없이 @p outPaths 에 씁니다(이전 내용은 지운다).
+         * @brief 색인 항목(`EditorAssetIndexEntry` — 패널 View 가 모델 헤더를 보지 않게 항목 형식은 템플릿 인자다)에서 종류가 @p type 이고 @p accept 가 받는 경로만 골라, 이름순 · 중복 없이 @p outListPath 에 씁니다(이전 내용은 지운다).
          * @details 후보의 경로가 ImGui ID 이기도 해서 같은 경로가 둘이면 한 줄만 눌린다. @p accept 는 패널의 `canAcceptDocumentPath` 이고 포커스 매칭과 같은 판정이다.
          */
         template <typename TEntry, typename TAccept>
-        static void collectCandidates( const vector<TEntry>& entries, const EditorAssetType& type, TAccept&& accept, vector<string>& outPaths )
+        static void collectCandidates( const vector<TEntry>& listEntry, const EditorAssetType& type, TAccept&& accept, vector<string>& outListPath )
         {
-            outPaths.clear();
-            for ( const TEntry& entry : entries )
+            outListPath.clear();
+            for ( const TEntry& entry : listEntry )
             {
                 if ( entry._type == type && accept( string_view{ entry._path } ) )
-                    outPaths.push_back( entry._path );
+                    outListPath.push_back( entry._path );
             }
-            VectorUtil::sortUnique( outPaths );
+            VectorUtil::sortUnique( outListPath );
         }
 
         /** @brief 최근 문서 목록 맨 앞에 @p assetPath 를 둡니다. 중복은 빼고 @p maxCount 개까지 남깁니다. 빈 경로는 무시합니다. */
-        static void rememberRecent( vector<string>& inoutPaths, string_view assetPath, size_t maxCount );
+        static void rememberRecent( vector<string>& inoutListPath, string_view assetPath, size_t maxCount );
 
         /** @brief 포커스(@p focused, 이 패널이 받는 경로 또는 빈 글)가 지금 문서(@p loaded)와 다른 새 문서이면 true 입니다. */
         [[nodiscard]] static bool isNewFocus( string_view focused, string_view loaded );
@@ -115,10 +115,10 @@ namespace sw::editor
         static void restoreFocusAfterCancel( EditorWorkspaceSubsystem& workspace, const string& loaded );
 
         /**
-         * @brief 에셋 옮김 @p event 로 연 문서 경로 @p inoutLoaded 와 최근 목록 @p inoutRecentList 를 새 id 로 고칩니다(감사 P0-4).
+         * @brief 에셋 옮김 @p event 로 연 문서 경로 @p inoutLoaded 와 최근 목록 @p inoutListRecent 를 새 id 로 고칩니다(감사 P0-4).
          * @return 고친 뒤의 연 문서가 글을 고친 참조 파일이면 true 입니다 — 패널은 깨끗하면 디스크에서 다시 읽는다(미저장 참조자는 계획이 거절했다, `findDirtyReferrerDocument`).
          */
-        [[nodiscard]] static bool applyAssetMove( const EditorAssetMoveEvent& event, string& inoutLoaded, vector<string>& inoutRecentList );
+        [[nodiscard]] static bool applyAssetMove( const EditorAssetMoveEvent& event, string& inoutLoaded, vector<string>& inoutListRecent );
 
         /** @brief 종류가 맞고 `canAcceptDocumentPath` 가 받는 경로면 true 입니다. 포커스 매칭과 같은 판정이다. */
         [[nodiscard]] bool isDocumentPathAccepted( string_view assetPath ) const final;
@@ -126,7 +126,7 @@ namespace sw::editor
         // 기반(`EditorDocumentPanelBase`)이 공개로 선언한 순수 가상이라 같은 공개로 겹쳐 쓴다.
         [[nodiscard]] string_view getDocumentAssetPath() const final { return _loadedAssetPath; }
         /** @brief 저장이 쓸 문서(`getSaveAssetPath`)의 디스크 자리입니다. 여러 파일을 쓰는 패널(캐릭터 · 데이터 테이블)이 재정의한다. 풀지 못하면 더하지 않는다 — 저장 자신이 이유를 남기고 진다. */
-        void collectFilesToSave( vector<DiskPath>& outPaths ) const override;
+        void collectFilesToSave( vector<DiskPath>& outListPath ) const override;
         /** @brief 문서 글(`captureDocumentText`)입니다 — 저장하지 않은 편집까지 담는다. */
         string captureUnsavedText() const override { return captureDocumentText(); }
 
@@ -181,7 +181,7 @@ namespace sw::editor
          */
         bool drawDocumentFileButton( EditorDocumentFileAction action, const utf8* pMarkPrefix, const utf8* pTooltip, EditorButtonType shape = EditorButtonType::Text );
         /** @brief 최근에 연 문서 목록을 반환합니다. 새 것이 앞이고 최대 `kMaxRecentDocumentCount` 개입니다. */
-        const vector<string>& getRecentDocumentPaths() const { return _recentPaths; }
+        const vector<string>& getRecentDocumentPaths() const { return _listRecentPath; }
 
         const string& getLoadedAssetPath() const { return _loadedAssetPath; }
         /**
@@ -242,8 +242,8 @@ namespace sw::editor
          * @details 저장 앞(`prepareDocumentForSave`)에 기반이 `getSaveAssetPath` 로 부른다.
          */
         [[nodiscard]] bool validateSaveAsTarget( string_view assetPath ) const;
-        /** @brief @p path(에셋 id 또는 절대 경로)의 쓸 자리를 @p outPaths 에 더합니다 — 쓰기와 같은 해석(`AssetPaths::toDiskPath`)이다. 비었거나 풀지 못하면 더하지 않는다. */
-        static void appendFileToSave( string_view path, vector<DiskPath>& outPaths );
+        /** @brief @p path(에셋 id 또는 절대 경로)의 쓸 자리를 @p outListPath 에 더합니다 — 쓰기와 같은 해석(`AssetPaths::toDiskPath`)이다. 비었거나 풀지 못하면 더하지 않는다. */
+        static void appendFileToSave( string_view path, vector<DiskPath>& outListPath );
         /** @brief 끌기 · 글 칸 구간을 쥐고 있으면(아직 단계로 올리지 않았다) true 입니다(`EditorStateTextHistory::isHolding`). */
         bool hasUnsavedEditsOutsideStack() const override;
         /**
@@ -326,8 +326,8 @@ namespace sw::editor
         void applyPendingAutosaveRestore();
         /** @brief 글 기록의 대상(문서 글을 만들고 적용하는 법)을 겁니다. 만들 때와 다른 문서를 받아들일 때(`acceptFocusedDocument` — 앞 문서의 단계를 뺀 뒤) 부른다. */
         void bindTextSource();
-        /** @brief 읽었거나 새 문서임을 표시합니다. 저장을 허용하고 되돌리기 기준을 맞추며, 읽기 앞에 잰 @p baselines 을 디스크 기준으로 받습니다(자리를 풀지 못한 문서면 비었다). */
-        void markDocumentLoaded( const vector<AssetReadBaseline>& baselines );
+        /** @brief 읽었거나 새 문서임을 표시합니다. 저장을 허용하고 되돌리기 기준을 맞추며, 읽기 앞에 잰 @p listBaseline 을 디스크 기준으로 받습니다(자리를 풀지 못한 문서면 비었다). */
+        void markDocumentLoaded( const vector<AssetReadBaseline>& listBaseline );
         /** @brief 읽지 못했음을 표시합니다. 다시 읽으려 하지 않고(`isDocumentLoaded`) 저장을 막습니다(`canSaveDocument`). 다른 문서로 바꾸거나 다시 읽어 성공하면 풀립니다. */
         void markDocumentLoadFailed( string_view reason, string_view path );
 
@@ -340,11 +340,11 @@ namespace sw::editor
         string                                  _lastSavedDocumentText;
         Subscription                            _assetsMovedSubscription; ///< 작업 공간의 에셋 옮김 알림 — 열린 문서의 경로를 새 id 로 고친다
         unique_ptr<EditorStateTextHistory>      _pTextHistory;            ///< 문서 글 되돌리기(알림 창구 · 쥔 구간 · 단계). 패널이 사라지면 그 단계가 스택에서 빠진다. 작업 공간 형식이라 GUI 헤더는 앞 선언만 본다
-        vector<string>                          _recentPaths;
-        vector<string>                          _openCandidates; ///< 열기 팝업을 열 때 모은 이 종류의 에셋(에셋 id)
+        vector<string>                          _listRecentPath;
+        vector<string>                          _listOpenCandidate; ///< 열기 팝업을 열 때 모은 이 종류의 에셋(에셋 id)
         fixed_string<constant::buffer::kMax128> _openFilter;
-        vector<uint32>                          _openShownList;    ///< `_openFilter` 를 통과한 `_openCandidates` 번호(프레임마다 다시 거르지 않는다)
-        optional<string>                        _openShownFilter;  ///< `_openShownList` 을 만든 필터 글. 비면 후보를 다시 모은 것이라 다시 건다
+        vector<uint32>                          _listOpenShown;    ///< `_openFilter` 를 통과한 `_listOpenCandidate` 번호(프레임마다 다시 거르지 않는다)
+        optional<string>                        _openShownFilter;  ///< `_listOpenShown` 을 만든 필터 글. 비면 후보를 다시 모은 것이라 다시 건다
         string                                  _movedText;        ///< 문서를 옮길 때의 글 — 새 자리에서 다시 읽은 뒤 미저장이던 편집을 얹고, 글이 같으면 되돌리기 기록을 잇는다(`markDocumentLoaded`)
         uint64                                  _lastCopyTextHash; ///< 디스크에 쓴 마지막 자동 저장 사본의 글 해시(`confirmAutosaveCopy`). 0 은 사본 없음이고 읽기 · 저장이 비운다
         uint8                                   _bLoaded        : 1;

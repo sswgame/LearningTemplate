@@ -173,9 +173,9 @@ namespace
     /** @brief @p collection 의 초기화된 서브시스템을 늘어놓습니다(`ControlSceneRewindTarget` 가 엔진 · 게임 범위를 걷는 길). 선언은 컬렉션이 넣을 때 붙였다. */
     vector<Subsystem*> collectScopeEntries( const SubsystemCollection& collection )
     {
-        vector<Subsystem*> subsystems;
-        collection.collectInitializedSubsystems( subsystems );
-        return subsystems;
+        vector<Subsystem*> listSubsystem;
+        collection.collectInitializedSubsystems( listSubsystem );
+        return listSubsystem;
     }
 
     SceneSubsystemRegistration makeTestLine( uint32 version )
@@ -207,8 +207,8 @@ SW_TEST_CASE( SceneSimulationStateTest, RegisteredChunkRoundTrips )
     const Subscription scope = SceneSubsystemRegistry::subscribeEntry( &line );
     SW_REQUIRE_TRUE( scope.isActive() );
     GameObjectManager                   manager;
-    const unordered_map<uint64, uint64> objectIDMap;
-    SW_REQUIRE_TRUE( manager.restoreSimulationState( span<const uint8>{ bytes.data(), bytes.size() }, SubsystemSimulationRestoreContext{ objectIDMap } ) );
+    const unordered_map<uint64, uint64> mapObjectID;
+    SW_REQUIRE_TRUE( manager.restoreSimulationState( span<const uint8>{ bytes.data(), bytes.size() }, SubsystemSimulationRestoreContext{ mapObjectID } ) );
     SW_EXPECT_EQUAL( 0x5eedu, manager.getSubsystem<StateTestSubsystem>()._value );
 }
 
@@ -218,9 +218,9 @@ SW_TEST_CASE( SceneSimulationStateTest, UnknownChunkIsRejected )
     vector<uint8> bytes;
     SW_REQUIRE_TRUE( captureWithTestSubsystem( 7u, bytes ) );
     GameObjectManager                   manager; // 탐침이 없다
-    const unordered_map<uint64, uint64> objectIDMap;
+    const unordered_map<uint64, uint64> mapObjectID;
     SW_EXPECT_LOG( "SubsystemSimulationChunks.Unknown" );
-    SW_EXPECT_FALSE( manager.restoreSimulationState( span<const uint8>{ bytes.data(), bytes.size() }, SubsystemSimulationRestoreContext{ objectIDMap } ) );
+    SW_EXPECT_FALSE( manager.restoreSimulationState( span<const uint8>{ bytes.data(), bytes.size() }, SubsystemSimulationRestoreContext{ mapObjectID } ) );
 }
 
 /** @brief [SceneSimulationStateTest] 싣는 서브시스템의 덩이가 키에 없으면 빠진 덩이로 거절하고, 아무것도 바꾸지 않는다 */
@@ -236,9 +236,9 @@ SW_TEST_CASE( SceneSimulationStateTest, MissingChunkIsRejected )
     SW_REQUIRE_TRUE( scope.isActive() );
     GameObjectManager                 manager;
     manager.getSubsystem<StateTestSubsystem>()._value = 3u;
-    const unordered_map<uint64, uint64> objectIDMap;
+    const unordered_map<uint64, uint64> mapObjectID;
     SW_EXPECT_LOG( "SubsystemSimulationChunks.Missing" );
-    SW_EXPECT_FALSE( manager.restoreSimulationState( span<const uint8>{ bytes.data(), bytes.size() }, SubsystemSimulationRestoreContext{ objectIDMap } ) );
+    SW_EXPECT_FALSE( manager.restoreSimulationState( span<const uint8>{ bytes.data(), bytes.size() }, SubsystemSimulationRestoreContext{ mapObjectID } ) );
     SW_EXPECT_EQUAL( 3u, manager.getSubsystem<StateTestSubsystem>()._value );
 }
 
@@ -256,8 +256,8 @@ SW_TEST_CASE( SceneSimulationStateTest, ScopeCarriedChunkRoundTrips )
     InstanceStateTestSubsystem& subsystem = restored.emplaceSubsystem<InstanceStateTestSubsystem>();
     SW_REQUIRE_TRUE( restored.initializeAll( SubsystemHostMask::All ) );
     SW_EXPECT_TRUE( subsystem.getSimulationState().isCarried() );
-    const unordered_map<uint64, uint64> objectIDMap;
-    SW_REQUIRE_TRUE( SubsystemSimulationChunks::restore( span<const uint8>{ bytes.data(), bytes.size() }, collectScopeEntries( restored ), SubsystemSimulationRestoreContext{ objectIDMap } ) );
+    const unordered_map<uint64, uint64> mapObjectID;
+    SW_REQUIRE_TRUE( SubsystemSimulationChunks::restore( span<const uint8>{ bytes.data(), bytes.size() }, collectScopeEntries( restored ), SubsystemSimulationRestoreContext{ mapObjectID } ) );
     SW_EXPECT_EQUAL( 0xbeefu, subsystem._value );
 }
 
@@ -268,14 +268,14 @@ SW_TEST_CASE( SceneSimulationStateTest, RefusedRestoreLeavesNoPartialState )
     SubsystemCollection                 scope;
     InstanceStateTestSubsystem&        applied   = scope.emplaceSubsystem<InstanceStateTestSubsystem>();
     RejectingStateTestSubsystem&       rejecting = scope.emplaceSubsystem<RejectingStateTestSubsystem>();
-    const vector<Subsystem*>            subsystems{ &applied, &rejecting };
+    const vector<Subsystem*>            listSubsystem{ &applied, &rejecting };
     applied._value = 0xbeefu;
     vector<uint8> bytes;
-    SW_REQUIRE_TRUE( SubsystemSimulationChunks::write( subsystems, bytes ) );
+    SW_REQUIRE_TRUE( SubsystemSimulationChunks::write( listSubsystem, bytes ) );
 
     applied._value = 5u;
-    const unordered_map<uint64, uint64> objectIDMap;
-    SW_EXPECT_FALSE( SubsystemSimulationChunks::restore( span<const uint8>{ bytes.data(), bytes.size() }, subsystems, SubsystemSimulationRestoreContext{ objectIDMap } ) );
+    const unordered_map<uint64, uint64> mapObjectID;
+    SW_EXPECT_FALSE( SubsystemSimulationChunks::restore( span<const uint8>{ bytes.data(), bytes.size() }, listSubsystem, SubsystemSimulationRestoreContext{ mapObjectID } ) );
     SW_EXPECT_EQUAL( 5u, applied._value );
 }
 
@@ -288,9 +288,9 @@ SW_TEST_CASE( SceneSimulationStateTest, OtherVersionIsRejected )
     const Subscription scope = SceneSubsystemRegistry::subscribeEntry( &line );
     SW_REQUIRE_TRUE( scope.isActive() );
     GameObjectManager                   manager;
-    const unordered_map<uint64, uint64> objectIDMap;
+    const unordered_map<uint64, uint64> mapObjectID;
     SW_EXPECT_LOG( "SubsystemSimulationChunks.Version" );
-    SW_EXPECT_FALSE( manager.restoreSimulationState( span<const uint8>{ bytes.data(), bytes.size() }, SubsystemSimulationRestoreContext{ objectIDMap } ) );
+    SW_EXPECT_FALSE( manager.restoreSimulationState( span<const uint8>{ bytes.data(), bytes.size() }, SubsystemSimulationRestoreContext{ mapObjectID } ) );
 }
 
 SW_TEST_FILE_END()

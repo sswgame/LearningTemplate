@@ -24,9 +24,9 @@ namespace
         /** @brief @p state 에서 설정 @p id 의 줄입니다. 없으면 nullptr 입니다. */
         static const sw::editor::UserSettingsRow* findRow( const sw::editor::UserSettingsViewState& state, const sw::hashed_string& id )
         {
-            for ( const sw::editor::UserSettingsCategoryRow& category : state._categories )
+            for ( const sw::editor::UserSettingsCategoryRow& category : state._listCategory )
             {
-                for ( const sw::editor::UserSettingsRow& row : category._rows )
+                for ( const sw::editor::UserSettingsRow& row : category._listRow )
                 {
                     if ( row._id == id )
                         return &row;
@@ -51,8 +51,8 @@ SW_TEST_CASE( UserSettingsViewModelTest, PendingThenApplyCommits )
     sw::editor::UserSettingsViewState state;
     const sw::hashed_string           flagID( "test.flag" );
     viewModel.gather( state );
-    SW_REQUIRE_EQUAL( state._categories.size(), size_t{ 1 } );
-    SW_EXPECT_TRUE( state._categories[0]._label == "test" ); // 현지화 키가 없으면 id 다
+    SW_REQUIRE_EQUAL( state._listCategory.size(), size_t{ 1 } );
+    SW_EXPECT_TRUE( state._listCategory[0]._label == "test" ); // 현지화 키가 없으면 id 다
     SW_EXPECT_FALSE( state._bPending );
 
     viewModel.setPendingBool( flagID, false );
@@ -93,10 +93,10 @@ SW_TEST_CASE( UserSettingsViewModelTest, RevertDropsPending )
     SW_REQUIRE_NOT_NULL( pRow );
     SW_EXPECT_TRUE( pRow->_value == "high" );
     SW_EXPECT_TRUE( pRow->_valueLabel == "high" );
-    sw::vector<sw::editor::UserSettingsChoiceRow> choices;
-    viewModel.collectChoices( modeID, choices );
-    SW_REQUIRE_EQUAL( choices.size(), size_t{ 2 } );
-    SW_EXPECT_TRUE( choices[1]._value == "high" );
+    sw::vector<sw::editor::UserSettingsChoiceRow> listChoice;
+    viewModel.collectChoices( modeID, listChoice );
+    SW_REQUIRE_EQUAL( listChoice.size(), size_t{ 2 } );
+    SW_EXPECT_TRUE( listChoice[1]._value == "high" );
 
     viewModel.revertPending();
     SW_EXPECT_FALSE( manager.hasPendingChanges() );

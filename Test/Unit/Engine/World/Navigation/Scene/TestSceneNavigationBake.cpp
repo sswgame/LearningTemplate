@@ -75,7 +75,7 @@ namespace
             SceneDocument doc{};
             doc._name   = "NavBake";
             doc._bValid = true;
-            doc._gameObjectNodes.push_back( test::SceneTestNode::make( 1, "Ground", "0,0,0", {}, bSurface ? "<NavMeshSurfaceComponent _geometrySource=\"Both\" />" : "" ) );
+            doc._listGameObjectNode.push_back( test::SceneTestNode::make( 1, "Ground", "0,0,0", {}, bSurface ? "<NavMeshSurfaceComponent _geometrySource=\"Both\" />" : "" ) );
             return doc;
         }
     };
@@ -85,7 +85,7 @@ namespace
 SW_TEST_CASE( SceneNavigationBakeTest, RebakeOnFloorSceneBuildsNavMesh )
 {
     const NavMeshSettings settings  = test::NavTestSettings::makeSingleAgent();
-    const hashed_string   agentName = settings._agentTypes[0]._name;
+    const hashed_string   agentName = settings._listAgentType[0]._name;
 
     Scene scene{ "NavBake" };
     SW_REQUIRE_TRUE( scene.instantiate( Util::makeDocument() ) );
@@ -105,10 +105,10 @@ SW_TEST_CASE( SceneNavigationBakeTest, RebakeOnFloorSceneBuildsNavMesh )
     const INavMesh* pRebaked = navigation.findNavMesh( agentName );
     SW_REQUIRE_NOT_NULL( pRebaked );
     SW_EXPECT_TRUE( pRebaked->getPolygonCount() > 0 );
-    vector<hashed_string> agentTypes;
-    navigation.collectBakedAgentTypes( agentTypes );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, agentTypes.size() );
-    SW_EXPECT_TRUE( agentTypes[0] == agentName );
+    vector<hashed_string> listAgentType;
+    navigation.collectBakedAgentTypes( listAgentType );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, listAgentType.size() );
+    SW_EXPECT_TRUE( listAgentType[0] == agentName );
 }
 
 /**
@@ -118,15 +118,15 @@ SW_TEST_CASE( SceneNavigationBakeTest, RebakeOnFloorSceneBuildsNavMesh )
 SW_TEST_CASE( SceneNavigationBakeTest, SameSceneInputReusesBakedTiles )
 {
     const NavMeshSettings             settings  = test::NavTestSettings::makeSingleAgent();
-    const hashed_string               agentName = settings._agentTypes[0]._name;
+    const hashed_string               agentName = settings._listAgentType[0]._name;
     const CacheStatsCounters* const   pStats    = CacheStats::getOrCreate( "NavMeshBake" ).getCounters();
     SW_REQUIRE_NOT_NULL( pStats );
     const uint64 hitCount  = pStats->getHitCount();
     const uint64 missCount = pStats->getMissCount();
 
     // 1: 처음(굽기) · 2: 같은 입력(재사용) · 3: 바닥이 좁아짐(굽기)
-    const float32 halfWidths[3]{ 8.0f, 8.0f, 4.0f };
-    uint32        polygonCounts[3]{};
+    const float32 arrHalfWidth[3]{ 8.0f, 8.0f, 4.0f };
+    uint32        arrPolygonCount[3]{};
     for ( uint32 runIndex = 0; runIndex < 3; ++runIndex )
     {
         Scene scene{ "NavBake" };
@@ -134,19 +134,19 @@ SW_TEST_CASE( SceneNavigationBakeTest, SameSceneInputReusesBakedTiles )
         GameObjectManager&        objects    = *scene.getObjectManager();
         SceneNavigationSubsystem& navigation = objects.getSubsystem<SceneNavigationSubsystem>();
         navigation.setSourcePath( "test/navbake_reuse.scene.xml" );
-        FloorGeometrySource floor{ objects.findGameObjectByName( hashed_string{ "Ground" } ), float3{}, float3{ halfWidths[runIndex], 0.5f, 8.0f } };
+        FloorGeometrySource floor{ objects.findGameObjectByName( hashed_string{ "Ground" } ), float3{}, float3{ arrHalfWidth[runIndex], 0.5f, 8.0f } };
         const Subscription  floorSubscription = navigation.registerGeometrySource( &floor );
         navigation.setSettings( settings );
         const INavMesh* pNavMesh = navigation.ensureNavMesh( agentName );
         SW_REQUIRE_NOT_NULL( pNavMesh );
-        polygonCounts[runIndex] = pNavMesh->getPolygonCount();
+        arrPolygonCount[runIndex] = pNavMesh->getPolygonCount();
         NavPath path;
         SW_EXPECT_TRUE( navigation.findPath( agentName, float3{ -3.0f, 0.5f, 0.0f }, float3{ 3.0f, 0.5f, 0.0f }, path ) == NavPathStatus::Complete );
     }
     SW_EXPECT_EQUAL( hitCount + 1, pStats->getHitCount() );
     SW_EXPECT_EQUAL( missCount + 2, pStats->getMissCount() );
-    SW_EXPECT_TRUE( polygonCounts[0] > 0u );
-    SW_EXPECT_EQUAL( polygonCounts[0], polygonCounts[1] );
+    SW_EXPECT_TRUE( arrPolygonCount[0] > 0u );
+    SW_EXPECT_EQUAL( arrPolygonCount[0], arrPolygonCount[1] );
 }
 
 /**
@@ -158,10 +158,10 @@ SW_TEST_CASE( SceneNavigationBakeTest, StaleCookedNavMeshIsRefusedInCookedConten
     SW_EXPECT_LOG( "SceneNavigationSubsystem.CookedNavmeshRefused" );
     SW_EXPECT_LOG( "SceneNavigationSubsystem.CookedNavmeshBakedAtRuntime" );
     const NavMeshSettings settings  = test::NavTestSettings::makeSingleAgent();
-    const hashed_string   agentName = settings._agentTypes[0]._name;
+    const hashed_string   agentName = settings._listAgentType[0]._name;
     NavMeshAssetEntry     staleEntry;
     staleEntry._agentType    = agentName;
-    staleEntry._settingsHash = NavMeshSettings::computeAgentTypeHash( settings._agentTypes[0] ) + 1u;
+    staleEntry._settingsHash = NavMeshSettings::computeAgentTypeHash( settings._listAgentType[0] ) + 1u;
     shared_ptr<NavMeshAsset> pStale = make_shared<NavMeshAsset>();
     pStale->setEntry( staleEntry );
     PackManager* pPacks = engine::findSubsystem<PackManager>(); // 테스트 호스트는 에셋 매니저가 팩 매니저를 건다
@@ -195,10 +195,10 @@ SW_TEST_CASE( SceneNavigationBakeTest, CookedNavMeshWithOtherInputIsRefusedInCoo
     SW_EXPECT_LOG( "SceneNavigationSubsystem.CookedNavmeshRefused" );
     SW_EXPECT_LOG( "SceneNavigationSubsystem.CookedNavmeshBakedAtRuntime" );
     const NavMeshSettings settings  = test::NavTestSettings::makeSingleAgent();
-    const hashed_string   agentName = settings._agentTypes[0]._name;
+    const hashed_string   agentName = settings._listAgentType[0]._name;
     NavMeshAssetEntry     staleEntry;
     staleEntry._agentType    = agentName;
-    staleEntry._settingsHash = NavMeshSettings::computeAgentTypeHash( settings._agentTypes[0] );
+    staleEntry._settingsHash = NavMeshSettings::computeAgentTypeHash( settings._listAgentType[0] );
     staleEntry._inputHash    = 1u; // 바닥 기하의 해시가 아니다
     shared_ptr<NavMeshAsset> pStale = make_shared<NavMeshAsset>();
     pStale->setEntry( staleEntry );
@@ -232,7 +232,7 @@ SW_TEST_CASE( SceneNavigationBakeTest, SceneWithoutSurfaceHasNoNavMeshInEitherRu
 {
     SW_EXPECT_LOG( "SceneNavigationSubsystem.NavmeshNoSurface" );
     const NavMeshSettings settings  = test::NavTestSettings::makeSingleAgent();
-    const hashed_string   agentName = settings._agentTypes[0]._name;
+    const hashed_string   agentName = settings._listAgentType[0]._name;
     PackManager*          pPacks    = engine::findSubsystem<PackManager>();
     SW_REQUIRE_NOT_NULL( pPacks );
 
@@ -259,7 +259,7 @@ SW_TEST_CASE( SceneNavigationBakeTest, SurfaceAddedLaterBuildsTheFailedAgentType
 {
     SW_EXPECT_LOG( "SceneNavigationSubsystem.NavmeshNoSurface" );
     const NavMeshSettings settings  = test::NavTestSettings::makeSingleAgent();
-    const hashed_string   agentName = settings._agentTypes[0]._name;
+    const hashed_string   agentName = settings._listAgentType[0]._name;
 
     Scene scene{ "NavBake" };
     SW_REQUIRE_TRUE( scene.instantiate( Util::makeDocument( false ) ) );
@@ -289,14 +289,14 @@ SW_TEST_CASE( SceneNavigationBakeTest, SurfaceAddedLaterBuildsTheFailedAgentType
 SW_TEST_CASE( SceneNavigationBakeTest, DataLayerGeometryRebakesOnlyTheTilesItTouches )
 {
     const NavMeshSettings settings  = test::NavTestSettings::makeSingleAgent();
-    const hashed_string   agentName = settings._agentTypes[0]._name;
+    const hashed_string   agentName = settings._listAgentType[0]._name;
     SceneDocument         doc       = Util::makeDocument();
     SceneDataLayerDef     night{}; // 처음 꺼져 있다
     night._name = "Night";
-    doc._sceneSettings._dataLayers.push_back( night );
+    doc._sceneSettings._listDataLayer.push_back( night );
     SceneDocument::GameObjectNode wall = test::SceneTestNode::make( 2, "Wall", "0,0,0" );
-    wall._dataLayers.push_back( "Night" );
-    doc._gameObjectNodes.push_back( wall );
+    wall._listDataLayer.push_back( "Night" );
+    doc._listGameObjectNode.push_back( wall );
 
     Scene scene{ "NavLayer" };
     SW_REQUIRE_TRUE( scene.instantiate( doc ) );
@@ -353,14 +353,14 @@ SW_TEST_CASE( SceneNavigationBakeTest, DataLayerGeometryRebakesOnlyTheTilesItTou
 SW_TEST_CASE( SceneNavigationBakeTest, CookedNavMeshWithOtherLayersRebakesOnlyTheChangedTiles )
 {
     const NavMeshSettings settings  = test::NavTestSettings::makeSingleAgent();
-    const hashed_string   agentName = settings._agentTypes[0]._name;
+    const hashed_string   agentName = settings._listAgentType[0]._name;
     SceneDocument         doc       = Util::makeDocument();
     SceneDataLayerDef     night{};
     night._name = "Night";
-    doc._sceneSettings._dataLayers.push_back( night );
+    doc._sceneSettings._listDataLayer.push_back( night );
     SceneDocument::GameObjectNode wall = test::SceneTestNode::make( 2, "Wall", "0,0,0" );
-    wall._dataLayers.push_back( "Night" );
-    doc._gameObjectNodes.push_back( wall );
+    wall._listDataLayer.push_back( "Night" );
+    doc._listGameObjectNode.push_back( wall );
     PackManager* pPacks = engine::findSubsystem<PackManager>();
     SW_REQUIRE_NOT_NULL( pPacks );
 
@@ -414,11 +414,11 @@ SW_TEST_CASE( SceneNavigationBakeTest, SubLevelGeometryRebakesTheTilesItTouches 
     const test::ScopedScratchDomain          domain;
     const test::ScopedDeterministicRunPolicy finishJobs{ true }; // 문서 읽기를 갱신이 기다린다
     const NavMeshSettings                    settings  = test::NavTestSettings::makeSingleAgent();
-    const hashed_string                      agentName = settings._agentTypes[0]._name;
+    const hashed_string                      agentName = settings._listAgentType[0]._name;
     SceneDocument                            shop{};
     shop._name   = "Shop";
     shop._bValid = true;
-    shop._gameObjectNodes.push_back( test::SceneTestNode::make( 1, "Wall", "0,0,0" ) );
+    shop._listGameObjectNode.push_back( test::SceneTestNode::make( 1, "Wall", "0,0,0" ) );
     SW_REQUIRE_TRUE( shop.save( domain.makeDiskPath( "shop.scene.bin" ), SerializeFormat::Binary ) );
 
     Scene scene{ "NavSubLevel" };
@@ -467,8 +467,8 @@ SW_TEST_CASE( SceneNavigationBakeTest, ModifierWithUnknownAreaIsLeftOut )
 {
     SW_EXPECT_LOG( "SceneNavigationSubsystem.NavMeshModifierNamesUnknown" );
     const NavMeshSettings settings  = test::NavTestSettings::makeSingleAgent();
-    const hashed_string   agentName = settings._agentTypes[0]._name;
-    uint32                polygonCounts[2]{};
+    const hashed_string   agentName = settings._listAgentType[0]._name;
+    uint32                arrPolygonCount[2]{};
     for ( uint32 caseIndex = 0; caseIndex < 2; ++caseIndex )
     {
         const bool bWithPool = caseIndex == 1;
@@ -493,10 +493,10 @@ SW_TEST_CASE( SceneNavigationBakeTest, ModifierWithUnknownAreaIsLeftOut )
         navigation.setSettings( settings );
         const INavMesh* pNavMesh = navigation.ensureNavMesh( agentName );
         SW_REQUIRE_NOT_NULL( pNavMesh );
-        polygonCounts[caseIndex] = pNavMesh->getPolygonCount();
+        arrPolygonCount[caseIndex] = pNavMesh->getPolygonCount();
     }
-    SW_EXPECT_TRUE( polygonCounts[0] > 0u );
-    SW_EXPECT_EQUAL( polygonCounts[0], polygonCounts[1] );
+    SW_EXPECT_TRUE( arrPolygonCount[0] > 0u );
+    SW_EXPECT_EQUAL( arrPolygonCount[0], arrPolygonCount[1] );
 }
 
 /**
@@ -505,7 +505,7 @@ SW_TEST_CASE( SceneNavigationBakeTest, ModifierWithUnknownAreaIsLeftOut )
 SW_TEST_CASE( SceneNavigationBakeTest, MovedLinkStaysDisabled )
 {
     const NavMeshSettings settings  = test::NavTestSettings::makeSingleAgent();
-    const hashed_string   agentName = settings._agentTypes[0]._name;
+    const hashed_string   agentName = settings._listAgentType[0]._name;
 
     Scene scene{ "NavBake" };
     SW_REQUIRE_TRUE( scene.instantiate( Util::makeDocument() ) );
@@ -535,11 +535,11 @@ SW_TEST_CASE( SceneNavigationBakeTest, MovedLinkStaysDisabled )
 SW_TEST_CASE( SceneNavigationBakeTest, ChangedAgentTypeMovesTheAgentToItsCrowd )
 {
     NavMeshSettings     settings = test::NavTestSettings::makeSingleAgent();
-    const hashed_string oldType  = settings._agentTypes[0]._name;
+    const hashed_string oldType  = settings._listAgentType[0]._name;
     const hashed_string runner{ "Runner" };
-    NavAgentTypeDef     runnerType = settings._agentTypes[0];
+    NavAgentTypeDef     runnerType = settings._listAgentType[0];
     runnerType._name               = runner;
-    settings._agentTypes.push_back( runnerType );
+    settings._listAgentType.push_back( runnerType );
 
     Scene scene{ "NavBake" };
     SW_REQUIRE_TRUE( scene.instantiate( Util::makeDocument() ) );
@@ -582,7 +582,7 @@ SW_TEST_CASE( SceneNavigationBakeTest, ChangedAgentTypeMovesTheAgentToItsCrowd )
 SW_TEST_CASE( SceneNavigationBakeTest, ModifierOnParentRebakesTheChildTiles )
 {
     const NavMeshSettings settings  = test::NavTestSettings::makeSingleAgent();
-    const hashed_string   agentName = settings._agentTypes[0]._name;
+    const hashed_string   agentName = settings._listAgentType[0]._name;
     const float3          childCenter{ 30.0f, 0.0f, 0.0f };
 
     Scene scene{ "NavBake" };

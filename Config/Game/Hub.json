@@ -2,8 +2,8 @@
     "_packRoot": "game",
     "_gameName": "hub",
     "_cookRules": {
-        "_alwaysCooks": [
-            { "_name": "UnitModels_JoinedFromName", "_patterns": [ "game/models/star_skirmish/**", "game/models/nile_city/**" ], "_bAutomationOnly": false }
+        "_listAlwaysCook": [
+            { "_name": "UnitModels_JoinedFromName", "_listPattern": [ "game/models/star_skirmish/**", "game/models/nile_city/**" ], "_bAutomationOnly": false }
         ]
     }
 }

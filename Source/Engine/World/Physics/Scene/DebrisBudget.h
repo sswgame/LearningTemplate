@@ -33,14 +33,14 @@ namespace sw
         /** @brief 바디를 내립니다(주인이 지웠다). 넘긴 몫에 있었으면 거기서도 빠진다. */
         void removeBody( DebrisOwnerID owner, uint32 groupID );
         /** @brief 올라 있는 바디 수입니다. */
-        uint32 getBodyCount() const { return static_cast<uint32>( _records.size() ); }
+        uint32 getBodyCount() const { return static_cast<uint32>( _listRecord.size() ); }
         /**
          * @brief 바디 수가 @p maxBodyCount 를 넘으면 넘친 만큼을 씬 전체에서 고릅니다 — 작은 것 먼저, 그다음 오래된 것 먼저. 이미 넘긴 몫은 지워질 것으로 셉니다.
          * @details 고른 바디는 주인이 `takeRemovals` 로 꺼내 지울 때까지 장부에 남는다(그동안 바디가 아직 있다).
          */
         void planRemovals( uint32 maxBodyCount );
-        /** @brief 주인 @p owner 에게 넘긴 그룹 번호를 @p outGroupIDs 에 더합니다. 주인은 그 바디를 지우고 `removeBody` 를 부른다 — 그때 장부에서 빠진다(부르지 않으면 다음에 또 넘긴다). */
-        void takeRemovals( DebrisOwnerID owner, vector<uint32>& outGroupIDs );
+        /** @brief 주인 @p owner 에게 넘긴 그룹 번호를 @p outListGroupID 에 더합니다. 주인은 그 바디를 지우고 `removeBody` 를 부른다 — 그때 장부에서 빠진다(부르지 않으면 다음에 또 넘긴다). */
+        void takeRemovals( DebrisOwnerID owner, vector<uint32>& outListGroupID );
 
     private:
         struct Record
@@ -62,8 +62,8 @@ namespace sw
         pair<size_t, size_t> findOwnerRange( DebrisOwnerID owner ) const;
 
     private:
-        vector<Record>             _records;      ///< (주인, 그룹) 키 오름차순 — 찾기 · 주인 몫 훑기가 이진 탐색이고 따로 둔 색인은 없다
-        vector<uint32>             _orders;       ///< 고르기의 작업 목록(재사용)
+        vector<Record>             _listRecord;   ///< (주인, 그룹) 키 오름차순 — 찾기 · 주인 몫 훑기가 이진 탐색이고 따로 둔 색인은 없다
+        vector<uint32>             _listOrder;    ///< 고르기의 작업 목록(재사용)
         uint64                     _nextAge{ 0 }; ///< 견주는 차례라 0 부터 센다(id 가 아니다)
         IDAllocator<DebrisOwnerID> _ownerIDs{};
         uint32                     _pendingRemovalCount{ 0 };

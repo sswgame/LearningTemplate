@@ -47,7 +47,7 @@ namespace sw
         return waterDensity * gravityMagnitude * sphereVolume * submergedFraction;
     }
 
-    uint32 BuoyancyPontoon::makeShapePontoons( const PhysicsShapeDesc3D& shape, BuoyancyPontoon ( &outPontoons )[PhysicsShapeVolumeSamples::kMaxCount] )
+    uint32 BuoyancyPontoon::makeShapePontoons( const PhysicsShapeDesc3D& shape, BuoyancyPontoon ( &outArrPontoon )[PhysicsShapeVolumeSamples::kMaxCount] )
     {
         const PhysicsShapeVolumeSamples samples = shape.makeVolumeSamples();
         if ( samples._volume <= 0.0f || samples._count == 0 )
@@ -56,8 +56,8 @@ namespace sw
         const float4x4 shapeLocal = float4x4::makeTrs( shape._localPosition, shape._localRotation, float3{ 1, 1, 1 } );
         for ( uint32 index = 0; index < samples._count; ++index )
         {
-            outPontoons[index]._localPosition = float3::transform( samples._offsets[index], shapeLocal );
-            outPontoons[index]._radius        = radius;
+            outArrPontoon[index]._localPosition = float3::transform( samples._arrOffset[index], shapeLocal );
+            outArrPontoon[index]._radius        = radius;
         }
         return samples._count;
     }
@@ -138,18 +138,18 @@ namespace sw
             return;
         WaterForceStep step{ pScene, pManager, body, bodyPosition, bodyRotation };
         step._fixedDeltaTime = fixedDeltaTime;
-        if ( step.initialize( physics, 1.0f, _pontoons.size() ) == false )
+        if ( step.initialize( physics, 1.0f, _listPontoon.size() ) == false )
             return;
-        const float32* pFlood  = _floods.size() == _pontoons.size() ? _floods.data() : nullptr;
-        _submergedPontoonCount = step.applyPontoons( _pontoons.data(), _pontoons.size(), _waterDensity, _linearDrag, pFlood );
+        const float32* pFlood  = _listFlood.size() == _listPontoon.size() ? _listFlood.data() : nullptr;
+        _submergedPontoonCount = step.applyPontoons( _listPontoon.data(), _listPontoon.size(), _waterDensity, _linearDrag, pFlood );
     }
 
     void BuoyancyComponent::setPontoonFlood( uint32 index, float32 ratio )
     {
-        if ( index >= _pontoons.size() )
+        if ( index >= _listPontoon.size() )
             return;
-        _floods.resize( _pontoons.size(), 0.0f );
-        _floods[index] = MathUtil::saturate( ratio );
+        _listFlood.resize( _listPontoon.size(), 0.0f );
+        _listFlood[index] = MathUtil::saturate( ratio );
     }
 
     void BuoyancyComponent::releasePhysics( ScenePhysicsSubsystem& /*physics*/ )

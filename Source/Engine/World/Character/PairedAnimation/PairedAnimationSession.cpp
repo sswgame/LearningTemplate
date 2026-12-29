@@ -32,7 +32,7 @@ namespace sw
 
     PairedAnimationSession::PairedAnimationSession( uint32 sessionID, shared_ptr<const PairedAnimationDef> def )
         : _def{ std::move( def ) }
-        , _roles{}
+        , _listRole{}
         , _sessionID{ sessionID }
         , _nextNotifyIndex{ 0 }
         , _anchorTime{ 0.0f }
@@ -68,7 +68,7 @@ namespace sw
 
     bool PairedAnimationSession::hasParticipant( const TComponentHandle<SkeletalAnimatorComponent>& animator ) const
     {
-        for ( const RoleState& role : _roles )
+        for ( const RoleState& role : _listRole )
         {
             const bool bActive = role._phase == PairedAnimationRolePhase::Waiting || role._phase == PairedAnimationRolePhase::Playing;
             if ( bActive && role._animator == animator )
@@ -79,7 +79,7 @@ namespace sw
 
     uint32 PairedAnimationSession::getPlayingRoleCount() const
     {
-        return static_cast<uint32>( ContainerUtil::countIf( _roles, []( const RoleState& role )
+        return static_cast<uint32>( ContainerUtil::countIf( _listRole, []( const RoleState& role )
         { return role._phase == PairedAnimationRolePhase::Playing; } ) );
     }
 
@@ -87,12 +87,12 @@ namespace sw
     {
         // 묻는 함수다 — 없는 역할은 "재생 중 아님" 이 답이다.
         const optional<uint32> roleIndex = _def->findRoleIndex( roleName );
-        return roleIndex.has_value() && *roleIndex < _roles.size() && _roles[*roleIndex]._phase == PairedAnimationRolePhase::Playing;
+        return roleIndex.has_value() && *roleIndex < _listRole.size() && _listRole[*roleIndex]._phase == PairedAnimationRolePhase::Playing;
     }
 
     bool PairedAnimationSession::tryComputeAlignTarget( GameObjectManager& manager, const PairedAnimationRoleDef& roleDef, float3& outPosition, float32& outYaw ) const
     {
-        const SkeletalAnimatorComponent* pAnchor = resolveAnimator( manager, _roles[_def->getAnchorRoleIndex()] );
+        const SkeletalAnimatorComponent* pAnchor = resolveAnimator( manager, _listRole[_def->getAnchorRoleIndex()] );
         const SceneComponent*            pRoot   = pAnchor != nullptr ? pAnchor->findOwnerScene() : nullptr;
         if ( pRoot == nullptr )
             return false;
@@ -105,7 +105,7 @@ namespace sw
         const PairedAnimationRoleDef& roleDef = _def->getRoles()[roleIndex];
         if ( roleDef._align == PairedAnimationAlign::None )
             return true;
-        const SkeletalAnimatorComponent* pAnimator = resolveAnimator( manager, _roles[roleIndex] );
+        const SkeletalAnimatorComponent* pAnimator = resolveAnimator( manager, _listRole[roleIndex] );
         const SceneComponent*            pRoot     = pAnimator != nullptr ? pAnimator->findOwnerScene() : nullptr;
         float3                           target{};
         float32                          targetYaw = 0.0f;
@@ -114,10 +114,10 @@ namespace sw
         return ( target - pRoot->getWorldPosition() ).getLength() <= roleDef._maxAlignDistance;
     }
 
-    PairedAnimationStartResult PairedAnimationSession::assignRoles( const vector<PairedAnimationBinding>& bindings )
+    PairedAnimationStartResult PairedAnimationSession::assignRoles( const vector<PairedAnimationBinding>& listBinding )
     {
         const PairedAnimationDef& def = *_def;
-        for ( const PairedAnimationBinding& binding : bindings )
+        for ( const PairedAnimationBinding& binding : listBinding )
         {
             const optional<uint32> foundRoleIndex = def.findRoleIndex( binding._role );
             if ( foundRoleIndex.has_value() == false )
@@ -126,12 +126,12 @@ namespace sw
                 return PairedAnimationStartResult::InvalidBinding;
             }
             const uint32 roleIndex = *foundRoleIndex;
-            if ( _roles[roleIndex]._animator.isValid() )
+            if ( _listRole[roleIndex]._animator.isValid() )
             {
                 SW_LOG_ERROR_ID( "PairedAnimation.PairedAnimationBindsRole", "Paired animation binds role '%#' twice", binding._role.c_str() );
                 return PairedAnimationStartResult::InvalidBinding;
             }
-            for ( const RoleState& other : _roles )
+            for ( const RoleState& other : _listRole )
             {
                 if ( other._animator == binding._animator )
                 {
@@ -139,7 +139,7 @@ namespace sw
                     return PairedAnimationStartResult::InvalidBinding;
                 }
             }
-            _roles[roleIndex]._animator = binding._animator;
+            _listRole[roleIndex]._animator = binding._animator;
         }
         return PairedAnimationStartResult::Started;
     }
@@ -148,7 +148,7 @@ namespace sw
     {
         const PairedAnimationDef&     def     = *_def;
         const PairedAnimationRoleDef& roleDef = def.getRoles()[roleIndex];
-        RoleState&                    role    = _roles[roleIndex];
+        RoleState&                    role    = _listRole[roleIndex];
         if ( role._animator.isValid() == false )
         {
             if ( roleDef._bRequired == false )
@@ -216,7 +216,7 @@ namespace sw
                 SW_LOG_ERROR_ID( "PairedAnimation.NotifyRoleUnknown", "Paired animation notify '%#' names unknown role '%#'", notify._name.c_str(), notify._role.c_str() );
                 return PairedAnimationStartResult::NotifyTargetMissing;
             }
-            const RoleState& role = _roles[*roleIndex];
+            const RoleState& role = _listRole[*roleIndex];
             if ( role._phase == PairedAnimationRolePhase::Unbound )
                 continue;
             const SkeletalAnimatorComponent* pAnimator = resolveAnimator( manager, role );
@@ -231,18 +231,18 @@ namespace sw
         return PairedAnimationStartResult::Started;
     }
 
-    PairedAnimationStartResult PairedAnimationSession::assignParticipants( GameObjectManager& manager, const vector<PairedAnimationBinding>& bindings )
+    PairedAnimationStartResult PairedAnimationSession::assignParticipants( GameObjectManager& manager, const vector<PairedAnimationBinding>& listBinding )
     {
         SW_ASSERT( _state == PairedAnimationSessionState::Idle );
-        _roles.assign( _def->getRoles().size(), RoleState{} );
+        _listRole.assign( _def->getRoles().size(), RoleState{} );
 
         // 1) 바인딩 — 모르는 역할, 같은 역할 두 번, 같은 애니메이터 두 번은 부르는 쪽의 결함이다.
-        const PairedAnimationStartResult bound = assignRoles( bindings );
+        const PairedAnimationStartResult bound = assignRoles( listBinding );
         if ( bound != PairedAnimationStartResult::Started )
             return bound;
 
         // 2) 참가자 — 해석, 스켈레톤, 클립과 길이, 워핑.
-        for ( uint32 roleIndex = 0; roleIndex < static_cast<uint32>( _roles.size() ); ++roleIndex )
+        for ( uint32 roleIndex = 0; roleIndex < static_cast<uint32>( _listRole.size() ); ++roleIndex )
         {
             const PairedAnimationStartResult checked = validateParticipant( manager, roleIndex );
             if ( checked != PairedAnimationStartResult::Started )
@@ -253,19 +253,19 @@ namespace sw
         return validateNotifyTargets( manager );
     }
 
-    PairedAnimationStartResult PairedAnimationSession::start( GameObjectManager& manager, const vector<PairedAnimationBinding>& bindings )
+    PairedAnimationStartResult PairedAnimationSession::start( GameObjectManager& manager, const vector<PairedAnimationBinding>& listBinding )
     {
         // 1) ~ 3) 바인딩 · 참가자 · 공유 알림 대상 — 아무것도 바꾸지 않는 검사다.
-        const PairedAnimationStartResult bound = assignParticipants( manager, bindings );
+        const PairedAnimationStartResult bound = assignParticipants( manager, listBinding );
         if ( bound != PairedAnimationStartResult::Started )
             return bound;
-        const PairedAnimationDef&             def      = *_def;
-        const vector<PairedAnimationRoleDef>& roleDefs = def.getRoles();
+        const PairedAnimationDef&             def         = *_def;
+        const vector<PairedAnimationRoleDef>& listRoleDef = def.getRoles();
 
         // 4) 진입 조건 — 처음부터 들어오는 정렬 역할이 목표 가까이 있어야 한다.
-        for ( size_t roleIndex = 0; roleIndex < roleDefs.size(); ++roleIndex )
+        for ( size_t roleIndex = 0; roleIndex < listRoleDef.size(); ++roleIndex )
         {
-            const bool bEntersNow = _roles[roleIndex]._phase == PairedAnimationRolePhase::Waiting && roleDefs[roleIndex]._startSeconds <= 0.0f;
+            const bool bEntersNow = _listRole[roleIndex]._phase == PairedAnimationRolePhase::Waiting && listRoleDef[roleIndex]._startSeconds <= 0.0f;
             if ( bEntersNow && isWithinAlignDistance( manager, static_cast<uint32>( roleIndex ) ) == false )
                 return PairedAnimationStartResult::TooFarToAlign;
         }
@@ -273,9 +273,9 @@ namespace sw
         // 5) 바꾼다 — 앵커 먼저(정렬 목표가 앵커 루트를 읽는다), 그다음 0 초에 들어오는 역할.
         _state = PairedAnimationSessionState::Playing;
         enterRole( manager, def.getAnchorRoleIndex(), 0.0f );
-        for ( size_t roleIndex = 0; roleIndex < roleDefs.size(); ++roleIndex )
+        for ( size_t roleIndex = 0; roleIndex < listRoleDef.size(); ++roleIndex )
         {
-            const bool bEntersNow = _roles[roleIndex]._phase == PairedAnimationRolePhase::Waiting && roleDefs[roleIndex]._startSeconds <= 0.0f;
+            const bool bEntersNow = _listRole[roleIndex]._phase == PairedAnimationRolePhase::Waiting && listRoleDef[roleIndex]._startSeconds <= 0.0f;
             if ( bEntersNow )
                 enterRole( manager, static_cast<uint32>( roleIndex ), 0.0f );
         }
@@ -290,11 +290,11 @@ namespace sw
         outSnapshot._sessionID       = _sessionID;
         outSnapshot._anchorTime      = _anchorTime;
         outSnapshot._nextNotifyIndex = _nextNotifyIndex;
-        outSnapshot._roles.resize( _roles.size() );
-        for ( size_t roleIndex = 0; roleIndex < _roles.size(); ++roleIndex )
+        outSnapshot._listRole.resize( _listRole.size() );
+        for ( size_t roleIndex = 0; roleIndex < _listRole.size(); ++roleIndex )
         {
-            outSnapshot._roles[roleIndex]._phase           = _roles[roleIndex]._phase;
-            outSnapshot._roles[roleIndex]._entryAnchorTime = _roles[roleIndex]._entryAnchorTime;
+            outSnapshot._listRole[roleIndex]._phase           = _listRole[roleIndex]._phase;
+            outSnapshot._listRole[roleIndex]._entryAnchorTime = _listRole[roleIndex]._entryAnchorTime;
         }
         return true;
     }
@@ -309,33 +309,33 @@ namespace sw
         return true;
     }
 
-    PairedAnimationStartResult PairedAnimationSession::restore( GameObjectManager& manager, const vector<PairedAnimationBinding>& bindings, const PairedAnimationSessionSnapshot& snapshot )
+    PairedAnimationStartResult PairedAnimationSession::restore( GameObjectManager& manager, const vector<PairedAnimationBinding>& listBinding, const PairedAnimationSessionSnapshot& snapshot )
     {
         // 1) 바인딩 · 참가자 · 공유 알림 대상 — `start` 와 같은 검사다.
-        const PairedAnimationStartResult bound = assignParticipants( manager, bindings );
+        const PairedAnimationStartResult bound = assignParticipants( manager, listBinding );
         if ( bound != PairedAnimationStartResult::Started )
             return bound;
         const PairedAnimationDef&             def         = *_def;
-        const vector<PairedAnimationRoleDef>& roleDefs    = def.getRoles();
+        const vector<PairedAnimationRoleDef>& listRoleDef = def.getRoles();
         const uint32                          anchorIndex = def.getAnchorRoleIndex();
 
         // 2) 스냅샷 — 에셋과 맞아야 한다. 맞지 않는 것은 복제 계층의 결함이라 조용히 고치지 않는다.
-        const bool bShapeValid       = snapshot._roles.size() == roleDefs.size() && snapshot._nextNotifyIndex <= def.getNotifies().size();
-        const bool bAnchorStageValid = bShapeValid && snapshot._roles[anchorIndex]._phase == PairedAnimationRolePhase::Playing;
+        const bool bShapeValid       = snapshot._listRole.size() == listRoleDef.size() && snapshot._nextNotifyIndex <= def.getNotifies().size();
+        const bool bAnchorStageValid = bShapeValid && snapshot._listRole[anchorIndex]._phase == PairedAnimationRolePhase::Playing;
         const bool bAnchorTimeFinite = MathUtil::isFinite( snapshot._anchorTime );
         const bool bAnchorTimeInside = 0.0f <= snapshot._anchorTime && snapshot._anchorTime < def.getDuration().toSecondsFloat32();
         const bool bAnchorTimeValid  = bAnchorTimeFinite && bAnchorTimeInside;
         if ( bAnchorStageValid == false || bAnchorTimeValid == false )
         {
-            SW_LOG_ERROR_ID( "PairedAnimation.PairedAnimationSnapshotDoes", "Paired animation %# snapshot does not fit the asset (roles %#/%#, notify cursor %#, anchor time %#)", snapshot._sessionID, static_cast<uint32>( snapshot._roles.size() ),
-                             static_cast<uint32>( roleDefs.size() ), snapshot._nextNotifyIndex, snapshot._anchorTime );
+            SW_LOG_ERROR_ID( "PairedAnimation.PairedAnimationSnapshotDoes", "Paired animation %# snapshot does not fit the asset (roles %#/%#, notify cursor %#, anchor time %#)", snapshot._sessionID, static_cast<uint32>( snapshot._listRole.size() ),
+                             static_cast<uint32>( listRoleDef.size() ), snapshot._nextNotifyIndex, snapshot._anchorTime );
             return PairedAnimationStartResult::InvalidSnapshot;
         }
-        for ( size_t roleIndex = 0; roleIndex < _roles.size(); ++roleIndex )
+        for ( size_t roleIndex = 0; roleIndex < _listRole.size(); ++roleIndex )
         {
-            if ( _roles[roleIndex]._phase == PairedAnimationRolePhase::Unbound )
+            if ( _listRole[roleIndex]._phase == PairedAnimationRolePhase::Unbound )
                 continue; // 바인딩이 없는 선택 역할은 스냅샷이 무엇을 말하든 비워 둔다
-            const PairedAnimationRoleSnapshot& saved = snapshot._roles[roleIndex];
+            const PairedAnimationRoleSnapshot& saved = snapshot._listRole[roleIndex];
             // 들어와 있던 역할의 진입 시각은 지금 앵커 시각 이전이다(앵커는 진입 시각 0 으로 보고 읽지 않는다).
             const bool bEntryFinite = MathUtil::isFinite( saved._entryAnchorTime );
             const bool bEntryInside = 0.0f <= saved._entryAnchorTime && saved._entryAnchorTime <= snapshot._anchorTime + MathUtil::kCoarseEpsilon;
@@ -344,7 +344,7 @@ namespace sw
             const bool bPlayingBad  = saved._phase == PairedAnimationRolePhase::Playing && bEntryValid == false;
             if ( bStageValid == false || bPlayingBad )
             {
-                SW_LOG_ERROR_ID( "PairedAnimation.PairedAnimationSnapshotInvalid", "Paired animation %# snapshot has an invalid state for role '%#' (entry anchor time %#)", snapshot._sessionID, roleDefs[roleIndex]._name.c_str(), saved._entryAnchorTime );
+                SW_LOG_ERROR_ID( "PairedAnimation.PairedAnimationSnapshotInvalid", "Paired animation %# snapshot has an invalid state for role '%#' (entry anchor time %#)", snapshot._sessionID, listRoleDef[roleIndex]._name.c_str(), saved._entryAnchorTime );
                 return PairedAnimationStartResult::InvalidSnapshot;
             }
         }
@@ -354,22 +354,22 @@ namespace sw
         _anchorTime          = snapshot._anchorTime;
         _predictedAnchorTime = snapshot._anchorTime;
         _nextNotifyIndex     = snapshot._nextNotifyIndex;
-        for ( size_t roleIndex = 0; roleIndex < _roles.size(); ++roleIndex )
+        for ( size_t roleIndex = 0; roleIndex < _listRole.size(); ++roleIndex )
         {
-            RoleState& role = _roles[roleIndex];
-            if ( role._phase == PairedAnimationRolePhase::Unbound || snapshot._roles[roleIndex]._phase == PairedAnimationRolePhase::Waiting )
+            RoleState& role = _listRole[roleIndex];
+            if ( role._phase == PairedAnimationRolePhase::Unbound || snapshot._listRole[roleIndex]._phase == PairedAnimationRolePhase::Waiting )
                 continue; // 기다리는 역할은 다음 갱신이 `start` 를 보고 들여보낸다
             // `assignParticipants` 가 해석했다.
             SkeletalAnimatorComponent& animator  = internal::LowLevelReportUtil::requireNonNull( resolveAnimator( manager, role ), SW_FUNCTION_SIGNATURE );
             const bool                 bAnchor   = roleIndex == anchorIndex;
-            const float32              entryTime = bAnchor ? 0.0f : snapshot._roles[roleIndex]._entryAnchorTime;
+            const float32              entryTime = bAnchor ? 0.0f : snapshot._listRole[roleIndex]._entryAnchorTime;
             const float32              roleTime  = MathUtil::max( snapshot._anchorTime - entryTime, 0.0f );
             // 앵커는 끝나지 않았다(앵커 시각 < 타임라인 길이). 다른 역할은 클립이 이미 끝났거나 서버가 내보낸 것이다.
-            const bool bClipDone = snapshot._roles[roleIndex]._phase == PairedAnimationRolePhase::Exited || roleTime + MathUtil::kCoarseEpsilon >= role._clipLength.toSecondsFloat32();
+            const bool bClipDone = snapshot._listRole[roleIndex]._phase == PairedAnimationRolePhase::Exited || roleTime + MathUtil::kCoarseEpsilon >= role._clipLength.toSecondsFloat32();
             if ( bAnchor == false && bClipDone )
             {
                 role._phase = PairedAnimationRolePhase::Exited;
-                (void)animator.crossfade( roleDefs[roleIndex]._exitState, LoopMode::Loop, Duration::zero() ); // 못 찾은 종료 상태는 `play` 가 오류로 남긴다
+                (void)animator.crossfade( listRoleDef[roleIndex]._exitState, LoopMode::Loop, Duration::zero() ); // 못 찾은 종료 상태는 `play` 가 오류로 남긴다
                 continue;
             }
             startRolePlayback( animator, static_cast<uint32>( roleIndex ), Duration::zero() );
@@ -387,7 +387,7 @@ namespace sw
         LocomotionWarpingComponent* pLocomotion = animator.getOwner().getComponent<LocomotionWarpingComponent>();
         if ( pLocomotion != nullptr )
             pLocomotion->setPlayRateHeld( true );
-        RoleState& role        = _roles[roleIndex];
+        RoleState& role        = _listRole[roleIndex];
         role._previousPlayRate = animator.getPlayRate();
         animator.setPlayRate( 1.0f );
         // 클립은 시작 검사에서 읽어 두었다 — 여기서 못 찾으면 `play` 가 오류를 남긴다.
@@ -398,7 +398,7 @@ namespace sw
     void PairedAnimationSession::enterRole( GameObjectManager& manager, uint32 roleIndex, float32 anchorTime )
     {
         const PairedAnimationRoleDef& roleDef   = _def->getRoles()[roleIndex];
-        RoleState&                    role      = _roles[roleIndex];
+        RoleState&                    role      = _listRole[roleIndex];
         SkeletalAnimatorComponent*    pAnimator = &::sw::internal::LowLevelReportUtil::requireNonNull( resolveAnimator( manager, role ), SW_FUNCTION_SIGNATURE );
         startRolePlayback( *pAnimator, roleIndex, roleDef._enterBlend );
         role._entryAnchorTime = anchorTime;
@@ -429,7 +429,7 @@ namespace sw
 
     void PairedAnimationSession::refreshWarpTarget( GameObjectManager& manager, uint32 roleIndex )
     {
-        const SkeletalAnimatorComponent* pAnimator = resolveAnimator( manager, _roles[roleIndex] );
+        const SkeletalAnimatorComponent* pAnimator = resolveAnimator( manager, _listRole[roleIndex] );
         MotionWarpingComponent*          pWarping  = pAnimator != nullptr ? pAnimator->getOwner().getComponent<MotionWarpingComponent>() : nullptr;
         float3                           target{};
         float32                          targetYaw = 0.0f;
@@ -439,7 +439,7 @@ namespace sw
 
     void PairedAnimationSession::closeWarpWindow( GameObjectManager& manager, uint32 roleIndex, bool bCheckReached )
     {
-        RoleState& role = _roles[roleIndex];
+        RoleState& role = _listRole[roleIndex];
         if ( role._bWarpOpen == false )
             return;
         role._bWarpOpen                            = false;
@@ -462,7 +462,7 @@ namespace sw
 
     void PairedAnimationSession::exitRole( GameObjectManager& manager, uint32 roleIndex )
     {
-        RoleState& role = _roles[roleIndex];
+        RoleState& role = _listRole[roleIndex];
         if ( role._phase != PairedAnimationRolePhase::Playing )
         {
             if ( role._phase == PairedAnimationRolePhase::Waiting )
@@ -488,7 +488,7 @@ namespace sw
 
     void PairedAnimationSession::end( GameObjectManager& manager, PairedAnimationSessionState state, PairedAnimationAbortReason abortReason )
     {
-        for ( size_t roleIndex = 0; roleIndex < _roles.size(); ++roleIndex )
+        for ( size_t roleIndex = 0; roleIndex < _listRole.size(); ++roleIndex )
         {
             exitRole( manager, static_cast<uint32>( roleIndex ) );
         }
@@ -528,7 +528,7 @@ namespace sw
             SW_LOG_ERROR_ID( "PairedAnimation.NotifyRoleUnknown", "Paired animation notify '%#' names unknown role '%#'", notify._name.c_str(), notify._role.c_str() );
             return;
         }
-        const RoleState&                 role      = _roles[*roleIndex];
+        const RoleState&                 role      = _listRole[*roleIndex];
         const bool                       bBound    = role._phase == PairedAnimationRolePhase::Waiting || role._phase == PairedAnimationRolePhase::Playing;
         const SkeletalAnimatorComponent* pAnimator = bBound ? resolveAnimator( manager, role ) : nullptr;
         IAnimationNotifyListener*        pListener = pAnimator != nullptr ? pAnimator->getNotifyListener() : nullptr;
@@ -548,9 +548,9 @@ namespace sw
 
     bool PairedAnimationSession::loseVanishedRoles( GameObjectManager& manager )
     {
-        for ( size_t roleIndex = 0; roleIndex < _roles.size(); ++roleIndex )
+        for ( size_t roleIndex = 0; roleIndex < _listRole.size(); ++roleIndex )
         {
-            RoleState& role = _roles[roleIndex];
+            RoleState& role = _listRole[roleIndex];
             if ( role._phase != PairedAnimationRolePhase::Waiting && role._phase != PairedAnimationRolePhase::Playing )
                 continue;
             const SkeletalAnimatorComponent* pAnimator = resolveAnimator( manager, role );
@@ -573,9 +573,9 @@ namespace sw
     bool PairedAnimationSession::abortOnRoleClockDrift( GameObjectManager& manager, float32 anchorTime )
     {
         const uint32 anchorIndex = _def->getAnchorRoleIndex();
-        for ( size_t roleIndex = 0; roleIndex < _roles.size(); ++roleIndex )
+        for ( size_t roleIndex = 0; roleIndex < _listRole.size(); ++roleIndex )
         {
-            const RoleState& role = _roles[roleIndex];
+            const RoleState& role = _listRole[roleIndex];
             if ( role._phase != PairedAnimationRolePhase::Playing || roleIndex == anchorIndex )
                 continue;
             float32 clipTime = 0.0f;
@@ -593,12 +593,12 @@ namespace sw
 
     bool PairedAnimationSession::advanceRoles( GameObjectManager& manager, float32 anchorTime )
     {
-        const vector<PairedAnimationRoleDef>& roleDefs    = _def->getRoles();
+        const vector<PairedAnimationRoleDef>& listRoleDef = _def->getRoles();
         const uint32                          anchorIndex = _def->getAnchorRoleIndex();
-        for ( size_t roleIndex = 0; roleIndex < _roles.size(); ++roleIndex )
+        for ( size_t roleIndex = 0; roleIndex < _listRole.size(); ++roleIndex )
         {
-            const PairedAnimationRoleDef& roleDef = roleDefs[roleIndex];
-            RoleState&                    role    = _roles[roleIndex];
+            const PairedAnimationRoleDef& roleDef = listRoleDef[roleIndex];
+            RoleState&                    role    = _listRole[roleIndex];
             const uint32                  index   = static_cast<uint32>( roleIndex );
             if ( role._phase == PairedAnimationRolePhase::Waiting && roleDef._startSeconds <= anchorTime + MathUtil::kCoarseEpsilon )
             {
@@ -639,9 +639,9 @@ namespace sw
             return;
 
         // 2) 시계 — 앵커 시각이 기준이다. 지난 갱신의 예측과 다르면 누가 속도 · 시각을 바꾼 것이다.
-        const SkeletalAnimatorComponent* pAnchor    = resolveAnimator( manager, _roles[anchorIndex] );
+        const SkeletalAnimatorComponent* pAnchor    = resolveAnimator( manager, _listRole[anchorIndex] );
         float32                          anchorTime = 0.0f;
-        if ( pAnchor == nullptr || tryGetClipTime( *pAnchor, _roles[anchorIndex], anchorTime ) == false )
+        if ( pAnchor == nullptr || tryGetClipTime( *pAnchor, _listRole[anchorIndex], anchorTime ) == false )
         {
             (void)loseRole( manager, anchorIndex, PairedAnimationAbortReason::RoleLost, "lost its clock" ); // 앵커는 필수라 늘 중단한다
             return;

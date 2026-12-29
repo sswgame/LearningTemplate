@@ -48,6 +48,6 @@ namespace sw::editor
     private:
         EditorPropertyGrid    _grid; ///< 검색 칸(`getFilterText`)도 든다
         PreferencesViewModel  _model;
-        vector<hashed_string> _hiddenList; ///< "Modified only" 가 숨길 프로퍼티(멤버로 두어 프레임마다 할당하지 않는다)
+        vector<hashed_string> _listHidden; ///< "Modified only" 가 숨길 프로퍼티(멤버로 두어 프레임마다 할당하지 않는다)
     };
 } // namespace sw::editor

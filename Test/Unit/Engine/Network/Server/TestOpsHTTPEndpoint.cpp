@@ -191,7 +191,7 @@ SW_TEST_CASE( OpsHTTPEndpointTest, HostMustNameThisMachineOnALoopbackBind )
     HTTPServerRequest request;
     request._method          = HTTPMethod::Get;
     request._path            = "/healthz";
-    HTTPHeader& host         = request._headers.emplace_back();
+    HTTPHeader& host         = request._listHeader.emplace_back();
     host._name               = "Host";
     host._value              = "gameserver.internal:9100";
     HTTPServerResponse privateBind;
@@ -359,8 +359,8 @@ SW_TEST_CASE( OpsHTTPEndpointTest, NetSessionMetricsReachTheMetricsPath )
 
     UDPNetTransport stranger; // 다른 게임 · 위조 — 헤더의 프로토콜 ID 가 맞지 않는다
     SW_REQUIRE_TRUE( stranger.open( 0, true ) );
-    const uint8 junkArray[16] = {};
-    SW_REQUIRE_TRUE( stranger.send( NetAddress::makeLoopback( session.getListenPort() ), junkArray, static_cast<int32>( sizeof( junkArray ) ) ) );
+    const uint8 arrJunk[16] = {};
+    SW_REQUIRE_TRUE( stranger.send( NetAddress::makeLoopback( session.getListenPort() ), arrJunk, static_cast<int32>( sizeof( arrJunk ) ) ) );
 
     string     response;
     const bool bRejectedSeen = test::waitUntil( [&session, &metrics, &response]()

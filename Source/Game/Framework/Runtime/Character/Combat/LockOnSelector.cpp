@@ -43,12 +43,12 @@ namespace sw
         return rules._maxAngle >= LockOnRules::kAllAngles || LockOnSelectorInternal::computeAngle( eye, forward, position ) <= rules._maxAngle;
     }
 
-    uint64 LockOnSelector::findBest( const LockOnRules& rules, const float3& eye, const float3& forward, const vector<LockOnCandidate>& candidates )
+    uint64 LockOnSelector::findBest( const LockOnRules& rules, const float3& eye, const float3& forward, const vector<LockOnCandidate>& listCandidate )
     {
         uint64  bestID    = 0;
         float32 bestScore = MathUtil::kMaxFloat;
         bool    bVisible  = false;
-        for ( const LockOnCandidate& candidate : candidates )
+        for ( const LockOnCandidate& candidate : listCandidate )
         {
             const bool bCandidateVisible = candidate._bVisible == SW_TRUE;
             const bool bHiddenRefused    = bCandidateVisible == false && ( rules._bHiddenWhenNoneVisible == false || bVisible );
@@ -69,20 +69,20 @@ namespace sw
         return bestID;
     }
 
-    uint64 LockOnSelector::pickBest( const float3& eye, const float3& forward, const vector<LockOnCandidate>& candidates )
+    uint64 LockOnSelector::pickBest( const float3& eye, const float3& forward, const vector<LockOnCandidate>& listCandidate )
     {
-        _target     = findBest( _settings, eye, forward, candidates );
+        _target     = findBest( _settings, eye, forward, listCandidate );
         _hiddenTime = 0.0f;
         return _target;
     }
 
-    uint64 LockOnSelector::cycle( const float3& eye, const float3& forward, const vector<LockOnCandidate>& candidates, int32 direction )
+    uint64 LockOnSelector::cycle( const float3& eye, const float3& forward, const vector<LockOnCandidate>& listCandidate, int32 direction )
     {
-        const LockOnCandidate* pCurrent   = VectorUtil::findBy<&LockOnCandidate::_id>( candidates, _target );
+        const LockOnCandidate* pCurrent   = VectorUtil::findBy<&LockOnCandidate::_id>( listCandidate, _target );
         const float32          currentYaw = pCurrent != nullptr ? computeYawOffset( eye, forward, pCurrent->_position ) : 0.0f;
         uint64                 bestID     = 0;
         float32                bestGap    = MathUtil::kMaxFloat;
-        for ( const LockOnCandidate& candidate : candidates )
+        for ( const LockOnCandidate& candidate : listCandidate )
         {
             const bool bSkipCandidate = candidate._id == _target || candidate._id == 0 || candidate._bVisible == SW_FALSE ||
                                         isInReach( _settings, eye, forward, candidate._position ) == false;
@@ -103,11 +103,11 @@ namespace sw
         return _target;
     }
 
-    bool LockOnSelector::update( const float3& eye, const vector<LockOnCandidate>& candidates, float32 deltaTime )
+    bool LockOnSelector::update( const float3& eye, const vector<LockOnCandidate>& listCandidate, float32 deltaTime )
     {
         if ( _target == 0 )
             return false;
-        const LockOnCandidate* pTarget = VectorUtil::findBy<&LockOnCandidate::_id>( candidates, _target );
+        const LockOnCandidate* pTarget = VectorUtil::findBy<&LockOnCandidate::_id>( listCandidate, _target );
         if ( pTarget == nullptr || float3::getDistance( eye, pTarget->_position ) > _settings._breakDistance )
         {
             release();

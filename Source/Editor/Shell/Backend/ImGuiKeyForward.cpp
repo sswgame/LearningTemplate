@@ -29,14 +29,14 @@ namespace sw::editor
                 int32    _count;
             };
 
-            static constexpr ImGuiKeyRange kRanges[] = {
+            static constexpr ImGuiKeyRange kArrRange[] = {
                 {      ImGuiKey_A,       Key::A, 26},
                 {      ImGuiKey_0,  Key::Digit0, 10},
                 {     ImGuiKey_F1,      Key::F1, 12},
                 {ImGuiKey_Keypad0, Key::Numpad0, 10},
             };
 
-            static constexpr ImGuiKeyPair kNamedKeys[] = {
+            static constexpr ImGuiKeyPair kArrNamedKey[] = {
                 {           ImGuiKey_Tab,            Key::Tab},
                 {     ImGuiKey_LeftArrow,           Key::Left},
                 {    ImGuiKey_RightArrow,          Key::Right},
@@ -105,13 +105,13 @@ namespace sw::editor
     ImGuiKey ImGuiKeyForward::toImGuiKey( Key key )
     {
         const int32 keyIndex = static_cast<int32>( key );
-        for ( const ImGuiKeyForwardInternal::ImGuiKeyRange& range : ImGuiKeyForwardInternal::kRanges )
+        for ( const ImGuiKeyForwardInternal::ImGuiKeyRange& range : ImGuiKeyForwardInternal::kArrRange )
         {
             const int32 firstIndex = static_cast<int32>( range._firstKey );
             if ( firstIndex <= keyIndex && keyIndex < firstIndex + range._count )
                 return static_cast<ImGuiKey>( range._firstImGuiKey + ( keyIndex - firstIndex ) );
         }
-        for ( const ImGuiKeyForwardInternal::ImGuiKeyPair& pair : ImGuiKeyForwardInternal::kNamedKeys )
+        for ( const ImGuiKeyForwardInternal::ImGuiKeyPair& pair : ImGuiKeyForwardInternal::kArrNamedKey )
         {
             if ( pair._key == key )
                 return pair._imguiKey;
@@ -170,7 +170,7 @@ namespace sw::editor
         return true;
     }
 
-    void ImGuiKeyForward::appendKeyChanges( vector<RawInputEvent>& outEvents )
+    void ImGuiKeyForward::appendKeyChanges( vector<RawInputEvent>& outListEvent )
     {
         for ( int32 keyIndex = static_cast<int32>( Key::Unknown ) + 1; keyIndex < static_cast<int32>( Key::Count ); ++keyIndex )
         {
@@ -180,20 +180,20 @@ namespace sw::editor
                 continue;
             // 첫 누름과 ImGui 의 자동 반복을 같은 누름으로 넘긴다. 반복인지는 입력 관리자가 키 상태로 가른다(`InputSubsystem::beginFrame`).
             if ( ImGui::IsKeyPressed( imguiKey, true ) )
-                outEvents.push_back( RawInputEvent::makeKeyDown( key ) );
+                outListEvent.push_back( RawInputEvent::makeKeyDown( key ) );
             else if ( ImGui::IsKeyReleased( imguiKey ) )
-                outEvents.push_back( RawInputEvent::makeKeyUp( key ) );
+                outListEvent.push_back( RawInputEvent::makeKeyUp( key ) );
         }
     }
 
-    void ImGuiKeyForward::appendTextInput( vector<RawInputEvent>& outEvents )
+    void ImGuiKeyForward::appendTextInput( vector<RawInputEvent>& outListEvent )
     {
         const ImGuiIO& io = ImGui::GetIO();
         for ( int32 index = 0; index < io.InputQueueCharacters.Size; ++index )
         {
             string character;
             StringUtil::appendUTF8( character, static_cast<uint32>( io.InputQueueCharacters[index] ) );
-            outEvents.push_back( RawInputEvent::makeTextInput( character ) );
+            outListEvent.push_back( RawInputEvent::makeTextInput( character ) );
         }
     }
 } // namespace sw::editor

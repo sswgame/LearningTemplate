@@ -56,7 +56,7 @@ namespace sw
         /**
          * @brief 다음 `update` 한 번에만 쓰는 원천 자리를 더합니다. 곧장 잰 거리가 틀리는 곳(링크 경계 너머, `SceneLinkSubsystem`)이며 프레임마다 다시 넣습니다.
          */
-        void addFrameSource( const float3& position ) { _frameSources.push_back( position ); }
+        void addFrameSource( const float3& position ) { _listFrameSource.push_back( position ); }
 
         void update( GameSeconds deltaTime ) override;
         void onSceneCleared() override;
@@ -85,11 +85,11 @@ namespace sw
 
     private:
         GameObjectManager&   _manager;
-        vector<Registration> _policies;
-        vector<float3>       _sources;      ///< 프레임 안에서만 쓰는 작업 목록
-        vector<float3>       _frameSources; ///< `addFrameSource` 로 받아 다음 갱신이 가져간다
-        vector<Entry>        _entries;
-        vector<uint32>       _tierCounts;
+        vector<Registration> _listPolicy;
+        vector<float3>       _listSource;      ///< 프레임 안에서만 쓰는 작업 목록
+        vector<float3>       _listFrameSource; ///< `addFrameSource` 로 받아 다음 갱신이 가져간다
+        vector<Entry>        _listEntry;
+        vector<uint32>       _listTierCount;
         uint64               _nextPolicyID;
         SubscriptionList<>   _subscriptions; ///< 맨 끝에 둔다 — 먼저 닫혀 해제 함수가 산 멤버만 본다
     };

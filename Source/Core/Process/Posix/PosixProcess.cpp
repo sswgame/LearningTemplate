@@ -103,12 +103,12 @@ namespace sw
          * @details 예전에는 자식이 `_exit( 127 )` 만 하고 부모는 true 를 돌려 없는 실행 파일도 "띄웠다" 였다(Process.h 계약 · Windows 와 갈렸다).
          *          언리얼 Unix `CreateProc`(posix_spawn) · Chromium 의 CLOEXEC 오류 파이프와 같은 자리다.
          */
-        [[nodiscard]] bool openExecErrorPipe( int32 ( &outFds )[2] )
+        [[nodiscard]] bool openExecErrorPipe( int32 ( &outArrFd )[2] )
         {
-            if ( pipe2( outFds, O_CLOEXEC ) == 0 )
+            if ( pipe2( outArrFd, O_CLOEXEC ) == 0 )
                 return true;
-            outFds[0] = -1;
-            outFds[1] = -1;
+            outArrFd[0] = -1;
+            outArrFd[1] = -1;
             return false;
         }
 
@@ -147,20 +147,20 @@ namespace sw
         }
 
         /**
-         * @brief @p pids 가운데 하나라도 끝나거나(좀비가 되면 끝난 것이다) @p timeout 이 지날 때까지 잠듭니다. 끝난 것이 있으면 true 입니다(거두지 않는다).
+         * @brief @p listPid 가운데 하나라도 끝나거나(좀비가 되면 끝난 것이다) @p timeout 이 지날 때까지 잠듭니다. 끝난 것이 있으면 true 입니다(거두지 않는다).
          * @details pidfd(Linux 5.3)는 그 프로세스가 끝나면 읽을 수 있게 된다. 제 자식이 아니어도(분리 실행한 손자) 열리므로 `kill( pid, 0 )` 을 간격마다 묻지 않는다.
          *          이미 사라진 pid(ESRCH)는 끝난 것이다. pidfd 를 열지 못한 pid(옛 커널 · seccomp)는 오류를 남기고 빼며, 남은 것이 없으면 시한까지 자고 false 다.
          */
-        [[nodiscard]] bool waitForAnyProcessExit( const vector<pid_t>& pids, Duration timeout )
+        [[nodiscard]] bool waitForAnyProcessExit( const vector<pid_t>& listPid, Duration timeout )
         {
-            vector<pollfd> polls;
-            polls.reserve( pids.size() );
+            vector<pollfd> listPoll;
+            listPoll.reserve( listPid.size() );
             bool bExited = false;
-            for ( const pid_t pid : pids )
+            for ( const pid_t pid : listPid )
             {
                 const int32 pidFd = static_cast<int32>( syscall( SYS_pidfd_open, pid, 0 ) );
                 if ( pidFd >= 0 )
-                    polls.push_back( pollfd{ pidFd, POLLIN, 0 } );
+                    listPoll.push_back( pollfd{ pidFd, POLLIN, 0 } );
                 else if ( errno == ESRCH )
                     bExited = true;
                 else
@@ -169,13 +169,13 @@ namespace sw
             const MonotonicNanoseconds deadline = MonotonicClock::now() + timeout;
             while ( bExited == false )
             {
-                const int32 readyCount = poll( polls.data(), static_cast<nfds_t>( polls.size() ), ( deadline - MonotonicClock::now() ).toWaitMilliseconds() );
+                const int32 readyCount = poll( listPoll.data(), static_cast<nfds_t>( listPoll.size() ), ( deadline - MonotonicClock::now() ).toWaitMilliseconds() );
                 if ( readyCount > 0 )
                     bExited = true;
                 else if ( readyCount == 0 || errno != EINTR )
                     break; // 시한이 지났거나 poll 이 실패했다
             }
-            for ( const pollfd& entry : polls )
+            for ( const pollfd& entry : listPoll )
             {
                 close( entry.fd );
             }
@@ -186,27 +186,27 @@ namespace sw
         struct PosixExecImage
         {
             string              _path;
-            vector<const utf8*> _argumentPointers;               ///< `ProcessCommand` 의 글을 가리킨다 — 그 명령이 exec 까지 살아 있어야 한다
-            vector<string>      _environmentTexts;               ///< 덮어쓴 환경의 `이름=값` 글(`_bOverridesEnvironment` 일 때만 쓴다)
-            vector<const utf8*> _environmentPointers;            ///< `_environmentTexts` 를 가리키는 `execve` 의 envp(nullptr 로 끝난다)
+            vector<const utf8*> _listArgumentPointer;            ///< `ProcessCommand` 의 글을 가리킨다 — 그 명령이 exec 까지 살아 있어야 한다
+            vector<string>      _listEnvironmentText;            ///< 덮어쓴 환경의 `이름=값` 글(`_bOverridesEnvironment` 일 때만 쓴다)
+            vector<const utf8*> _listEnvironmentPointer;         ///< `_listEnvironmentText` 를 가리키는 `execve` 의 envp(nullptr 로 끝난다)
             bool                _bOverridesEnvironment{ false }; ///< false 면 `execv` 로 이 프로세스의 환경을 그대로 물려준다
         };
 
         /**
-         * @brief 이 프로세스의 환경에 @p entries 를 덮어쓴 envp 를 fork 전에 @p inoutImage 에 만듭니다. 이름은 `Process::validateLaunchRequest` 가 먼저 검사했다.
+         * @brief 이 프로세스의 환경에 @p listEntry 를 덮어쓴 envp 를 fork 전에 @p inoutImage 에 만듭니다. 이름은 `Process::validateLaunchRequest` 가 먼저 검사했다.
          * @details `environ` 을 읽는 곳은 여기뿐이다(`getenv` 계열은 `Process::tryReadEnvironment` 가 맡는다) — 환경 전체를 복사해야 하는 일이라 이름 하나를 묻는 그쪽 API 로는 못 한다.
          */
-        void prepareEnvironmentOverride( const vector<ProcessEnvironmentEntry>& entries, PosixExecImage& inoutImage )
+        void prepareEnvironmentOverride( const vector<ProcessEnvironmentEntry>& listEntry, PosixExecImage& inoutImage )
         {
             inoutImage._bOverridesEnvironment = false;
-            if ( entries.empty() )
+            if ( listEntry.empty() )
                 return;
-            inoutImage._environmentTexts.clear();
+            inoutImage._listEnvironmentText.clear();
             for ( const utf8* const* ppLine = environ; ppLine != nullptr && *ppLine != nullptr; ++ppLine )
             {
                 const string line( *ppLine );
                 bool         bOverridden = false;
-                for ( const ProcessEnvironmentEntry& entry : entries )
+                for ( const ProcessEnvironmentEntry& entry : listEntry )
                 {
                     const size_t nameLength   = entry._name.size();
                     const bool   bLongEnough  = line.size() > nameLength;
@@ -215,21 +215,21 @@ namespace sw
                         bOverridden = true;
                 }
                 if ( bOverridden == false )
-                    inoutImage._environmentTexts.push_back( line );
+                    inoutImage._listEnvironmentText.push_back( line );
             }
-            for ( const ProcessEnvironmentEntry& entry : entries )
+            for ( const ProcessEnvironmentEntry& entry : listEntry )
             {
                 string text = entry._name; // 고정 버퍼로 지으면 긴 값(PATH · LD_LIBRARY_PATH)이 말없이 잘린 채 자식에게 간다
                 text += '=';
                 text += entry._value;
-                inoutImage._environmentTexts.push_back( std::move( text ) );
+                inoutImage._listEnvironmentText.push_back( std::move( text ) );
             }
-            inoutImage._environmentPointers.clear();
-            for ( const string& line : inoutImage._environmentTexts )
+            inoutImage._listEnvironmentPointer.clear();
+            for ( const string& line : inoutImage._listEnvironmentText )
             {
-                inoutImage._environmentPointers.push_back( line.c_str() );
+                inoutImage._listEnvironmentPointer.push_back( line.c_str() );
             }
-            inoutImage._environmentPointers.push_back( nullptr );
+            inoutImage._listEnvironmentPointer.push_back( nullptr );
             inoutImage._bOverridesEnvironment = true;
         }
 
@@ -247,9 +247,9 @@ namespace sw
         void execImage( const PosixExecImage& image )
         {
             restoreDefaultPipeSignalInChild();
-            utf8* const* ppArgument = const_cast<utf8* const*>( image._argumentPointers.data() );
+            utf8* const* ppArgument = const_cast<utf8* const*>( image._listArgumentPointer.data() );
             if ( image._bOverridesEnvironment )
-                execve( image._path.c_str(), ppArgument, const_cast<utf8* const*>( image._environmentPointers.data() ) );
+                execve( image._path.c_str(), ppArgument, const_cast<utf8* const*>( image._listEnvironmentPointer.data() ) );
             else
                 execv( image._path.c_str(), ppArgument );
         }
@@ -261,7 +261,7 @@ namespace sw
          */
         [[nodiscard]] bool preparePosixExec( const ProcessCommand& command, PosixExecImage& outImage )
         {
-            outImage._argumentPointers.clear();
+            outImage._listArgumentPointer.clear();
             outImage._path.clear();
             if ( command._bSearchPath == false )
             {
@@ -286,25 +286,25 @@ namespace sw
                     return false;
                 }
             }
-            outImage._argumentPointers.reserve( command._arguments.size() + 2 );
-            outImage._argumentPointers.push_back( command._executable.c_str() );
-            for ( const string& argument : command._arguments )
+            outImage._listArgumentPointer.reserve( command._listArgument.size() + 2 );
+            outImage._listArgumentPointer.push_back( command._executable.c_str() );
+            for ( const string& argument : command._listArgument )
             {
-                outImage._argumentPointers.push_back( argument.c_str() );
+                outImage._listArgumentPointer.push_back( argument.c_str() );
             }
-            outImage._argumentPointers.push_back( nullptr );
+            outImage._listArgumentPointer.push_back( nullptr );
             return true;
         }
 
         /** @brief 파이프 서술자 한 쌍에서 열린 것을 닫습니다(열리지 않은 쌍은 -1 이다). */
-        void closeLaunchPipePair( int32 ( &inoutFds )[2] )
+        void closeLaunchPipePair( int32 ( &inoutArrFd )[2] )
         {
-            if ( inoutFds[0] >= 0 )
-                close( inoutFds[0] );
-            if ( inoutFds[1] >= 0 )
-                close( inoutFds[1] );
-            inoutFds[0] = -1;
-            inoutFds[1] = -1;
+            if ( inoutArrFd[0] >= 0 )
+                close( inoutArrFd[0] );
+            if ( inoutArrFd[1] >= 0 )
+                close( inoutArrFd[1] );
+            inoutArrFd[0] = -1;
+            inoutArrFd[1] = -1;
         }
 
         /**
@@ -313,23 +313,23 @@ namespace sw
          *          끝나도 EOF 를 못 받고 남의 자식이 끝날 때까지 막힌다. 자식 쪽에서 쓸 끝은 `runLaunchedChild` 의 `dup2` 가 표준 출력으로 옮기며
          *          CLOEXEC 를 해제하므로 그대로 넘어간다. 표준 입력은 끄면 자식이 /dev/null 을 받는다 — 서버 같은 자식이 이 프로세스의 표준 입력을 가로채지 않게.
          */
-        [[nodiscard]] bool openLaunchPipes( bool bPipeInput, const utf8* pCommand, int32 ( &outOutputFds )[2], int32 ( &outInputFds )[2] )
+        [[nodiscard]] bool openLaunchPipes( bool bPipeInput, const utf8* pCommand, int32 ( &outArrOutputFd )[2], int32 ( &outArrInputFd )[2] )
         {
-            outOutputFds[0]        = -1;
-            outOutputFds[1]        = -1;
-            outInputFds[0]         = -1;
-            outInputFds[1]         = -1;
-            const bool bPipeOpened = pipe2( outOutputFds, O_CLOEXEC ) == 0;
+            outArrOutputFd[0]      = -1;
+            outArrOutputFd[1]      = -1;
+            outArrInputFd[0]       = -1;
+            outArrInputFd[1]       = -1;
+            const bool bPipeOpened = pipe2( outArrOutputFd, O_CLOEXEC ) == 0;
             if ( bPipeOpened == false )
             {
-                outOutputFds[0] = -1;
-                outOutputFds[1] = -1;
+                outArrOutputFd[0] = -1;
+                outArrOutputFd[1] = -1;
                 SW_LOG_ERROR_ID( "PosixProcess.PipeFailedCommand", "pipe() failed for command: %#", pCommand );
                 return false;
             }
-            if ( bPipeInput && pipe2( outInputFds, O_CLOEXEC ) != 0 )
+            if ( bPipeInput && pipe2( outArrInputFd, O_CLOEXEC ) != 0 )
             {
-                closeLaunchPipePair( outOutputFds );
+                closeLaunchPipePair( outArrOutputFd );
                 SW_LOG_ERROR_ID( "PosixProcess.PipeStdinFailedCommand", "pipe() (stdin) failed for command: %#", pCommand );
                 return false;
             }
@@ -342,7 +342,7 @@ namespace sw
          *          뮤텍스는 통째로 복사되므로, 다른 스레드가 잡고 있던 락(로거의 락이 대표적이다)은 영원히 잠긴 채로 남는다.
          *          여기서 로그를 찍거나 할당을 하면 그대로 멈춘다.
          */
-        [[noreturn]] void runLaunchedChild( const int32 ( &pipeFds )[2], const int32 ( &inputFds )[2], int32 errorFd, int32 descriptorMax, const utf8* pWorkingFolder,
+        [[noreturn]] void runLaunchedChild( const int32 ( &arrPipeFd )[2], const int32 ( &arrInputFd )[2], int32 errorFd, int32 descriptorMax, const utf8* pWorkingFolder,
                                             const PosixExecImage& image, pid_t endWithParentPid )
         {
             // 부모와 함께 끝낼 자식이다(감사 E-15) — 부모가 죽으면 커널이 SIGKILL 을 보낸다. fork 와 이 줄 사이에 부모가 이미 죽었으면 신호가 오지 않으니 스스로 끝낸다.
@@ -351,17 +351,17 @@ namespace sw
                 if ( prctl( PR_SET_PDEATHSIG, SIGKILL ) != 0 || getppid() != endWithParentPid )
                     _exit( 1 );
             }
-            close( pipeFds[0] );
+            close( arrPipeFd[0] );
             // 표준 에러를 표준 출력에 합친다. `ProcessOutputDelegate` 가 약속한 대로다(빌드 로그는 두 스트림이 원래 순서대로
             // 섞여야 읽을 수 있다).
-            dup2( pipeFds[1], STDOUT_FILENO );
-            dup2( pipeFds[1], STDERR_FILENO );
-            close( pipeFds[1] );
-            if ( inputFds[0] >= 0 )
+            dup2( arrPipeFd[1], STDOUT_FILENO );
+            dup2( arrPipeFd[1], STDERR_FILENO );
+            close( arrPipeFd[1] );
+            if ( arrInputFd[0] >= 0 )
             {
-                dup2( inputFds[0], STDIN_FILENO );
-                close( inputFds[0] );
-                close( inputFds[1] );
+                dup2( arrInputFd[0], STDIN_FILENO );
+                close( arrInputFd[0] );
+                close( arrInputFd[1] );
             }
             else
             {
@@ -448,21 +448,21 @@ namespace sw
         PosixExecImage image;
         if ( preparePosixExec( command, image ) == false )
             return false;
-        prepareEnvironmentOverride( params._environments, image );
+        prepareEnvironmentOverride( params._listEnvironment, image );
         const string commandLine    = command.toCommandLine(); // 로그용
         const utf8*  pCommand       = commandLine.c_str();
         const utf8*  pWorkingFolder = params._workingFolder.empty() ? nullptr : params._workingFolder.c_str();
 
-        int32 pipeFds[2];
-        int32 inputFds[2];
-        if ( openLaunchPipes( params._bPipeStandardInput, pCommand, pipeFds, inputFds ) == false )
+        int32 arrPipeFd[2];
+        int32 arrInputFd[2];
+        if ( openLaunchPipes( params._bPipeStandardInput, pCommand, arrPipeFd, arrInputFd ) == false )
             return false;
 
-        int32 errorFds[2];
-        if ( openExecErrorPipe( errorFds ) == false )
+        int32 arrErrorFd[2];
+        if ( openExecErrorPipe( arrErrorFd ) == false )
         {
-            closeLaunchPipePair( pipeFds );
-            closeLaunchPipePair( inputFds );
+            closeLaunchPipePair( arrPipeFd );
+            closeLaunchPipePair( arrInputFd );
             SW_LOG_ERROR_ID( "PosixProcess.PipeFailedCommand", "pipe() failed for command: %#", pCommand );
             return false;
         }
@@ -473,44 +473,44 @@ namespace sw
         const pid_t childPid = fork();
         if ( childPid < 0 )
         {
-            closeLaunchPipePair( pipeFds );
-            closeLaunchPipePair( inputFds );
-            closeLaunchPipePair( errorFds );
+            closeLaunchPipePair( arrPipeFd );
+            closeLaunchPipePair( arrInputFd );
+            closeLaunchPipePair( arrErrorFd );
             SW_LOG_ERROR_ID( "PosixProcess.ForkFailedCommand", "fork() failed for command: %#", pCommand );
             return false;
         }
 
         if ( childPid == 0 )
         {
-            close( errorFds[0] );
-            runLaunchedChild( pipeFds, inputFds, errorFds[1], descriptorMax, pWorkingFolder, image, endWithParentPid );
+            close( arrErrorFd[0] );
+            runLaunchedChild( arrPipeFd, arrInputFd, arrErrorFd[1], descriptorMax, pWorkingFolder, image, endWithParentPid );
         }
 
         // ---- 부모 ----
-        close( errorFds[1] );
-        const int32 execError = readExecError( errorFds[0] ); // exec 가 되거나 질 때까지만 막힌다
+        close( arrErrorFd[1] );
+        const int32 execError = readExecError( arrErrorFd[0] ); // exec 가 되거나 질 때까지만 막힌다
         if ( execError != 0 )
         {
-            closeLaunchPipePair( pipeFds );
-            closeLaunchPipePair( inputFds );
+            closeLaunchPipePair( arrPipeFd );
+            closeLaunchPipePair( arrInputFd );
             int32 status = 0;
             (void)retryOnInterrupt( [&]()
             { return waitpid( childPid, &status, 0 ); } );
             SW_LOG_ERROR_ID( "Process.LaunchFailed", "Could not start '%#' (%#): %#", image._path, strerror( execError ), pCommand );
             return false;
         }
-        close( pipeFds[1] );
-        if ( inputFds[0] >= 0 )
+        close( arrPipeFd[1] );
+        if ( arrInputFd[0] >= 0 )
         {
-            close( inputFds[0] );
-            _pStdInWrite = encodeDescriptor( inputFds[1] );
+            close( arrInputFd[0] );
+            _pStdInWrite = encodeDescriptor( arrInputFd[1] );
         }
 
         // 자식과 부모 중 누가 먼저 도는지는 정해져 있지 않다. 그래서 그룹 설정은 양쪽에서 부른다(먼저 도는 쪽이
         // 이기고, 나중 것은 조용히 실패한다). POSIX 가 권하는 관용구다.
         setpgid( childPid, childPid );
 
-        _pStdOutRead    = encodeDescriptor( pipeFds[0] );
+        _pStdOutRead    = encodeDescriptor( arrPipeFd[0] );
         _bEndWithParent = params._bEndWithParent;
         _pNativeHandle  = reinterpret_cast<void*>( static_cast<uintptr_t>( childPid ) );
         _processID.store( static_cast<int32>( childPid ) );
@@ -527,17 +527,17 @@ namespace sw
         const utf8*  pWorkingFolder = params._workingFolder.empty() ? nullptr : params._workingFolder.c_str();
         const int32  descriptorMax  = getDescriptorLimit();
 
-        int32 errorFds[2];
-        if ( openExecErrorPipe( errorFds ) == false )
+        int32 arrErrorFd[2];
+        if ( openExecErrorPipe( arrErrorFd ) == false )
         {
             SW_LOG_ERROR_ID( "PosixProcess.PipeFailedCommand", "pipe() failed for command: %#", pCommand );
             return nullopt;
         }
         // 가운데가 손자의 pid 를 부모에게 넘기는 관 — 손자는 표준 입출력 위의 서술자를 모두 닫아 물려받지 않는다.
-        int32 pidFds[2];
-        if ( openExecErrorPipe( pidFds ) == false )
+        int32 arrPidFd[2];
+        if ( openExecErrorPipe( arrPidFd ) == false )
         {
-            closeLaunchPipePair( errorFds );
+            closeLaunchPipePair( arrErrorFd );
             SW_LOG_ERROR_ID( "PosixProcess.PipeFailedCommand", "pipe() failed for command: %#", pCommand );
             return nullopt;
         }
@@ -547,8 +547,8 @@ namespace sw
         const pid_t middlePid = fork();
         if ( middlePid < 0 )
         {
-            closeLaunchPipePair( errorFds );
-            closeLaunchPipePair( pidFds );
+            closeLaunchPipePair( arrErrorFd );
+            closeLaunchPipePair( arrPidFd );
             SW_LOG_ERROR_ID( "PosixProcess.ForkFailedDetachedCommand", "fork() failed for detached command: %#", pCommand );
             return nullopt;
         }
@@ -557,13 +557,13 @@ namespace sw
         {
             // ---- 가운데 · 손자: exec 까지 async-signal-safe 한 함수만 ----
             setsid();
-            close( errorFds[0] );
-            close( pidFds[0] );
+            close( arrErrorFd[0] );
+            close( arrPidFd[0] );
             const pid_t grandchildPid = fork();
             if ( grandchildPid != 0 )
             {
                 (void)retryOnInterrupt( [&]()
-                { return write( pidFds[1], &grandchildPid, sizeof( grandchildPid ) ); } );
+                { return write( arrPidFd[1], &grandchildPid, sizeof( grandchildPid ) ); } );
                 _exit( grandchildPid < 0 ? kExecFailedExitCode : 0 );
             }
 
@@ -574,15 +574,15 @@ namespace sw
                 dup2( nullFd, STDOUT_FILENO );
                 dup2( nullFd, STDERR_FILENO );
             }
-            closeDescriptorsAboveStandardInChild( descriptorMax, errorFds[1] );
+            closeDescriptorsAboveStandardInChild( descriptorMax, arrErrorFd[1] );
 
             if ( pWorkingFolder != nullptr && chdir( pWorkingFolder ) != 0 )
-                exitWithExecError( errorFds[1] );
+                exitWithExecError( arrErrorFd[1] );
             execImage( image );
-            exitWithExecError( errorFds[1] );
+            exitWithExecError( arrErrorFd[1] );
         }
-        close( errorFds[1] );
-        close( pidFds[1] );
+        close( arrErrorFd[1] );
+        close( arrPidFd[1] );
 
         int32         status        = 0;
         const pid_t   reaped        = retryOnInterrupt( [&]()
@@ -590,9 +590,9 @@ namespace sw
         const bool    bForked       = reaped == middlePid && WIFEXITED( status ) && WEXITSTATUS( status ) == 0;
         pid_t         grandchildPid = 0;
         const ssize_t pidBytes      = retryOnInterrupt( [&]()
-        { return read( pidFds[0], &grandchildPid, sizeof( grandchildPid ) ); } );
-        close( pidFds[0] );
-        const int32 execError = readExecError( errorFds[0] ); // 손자가 exec 하거나 질 때까지 — 가운데는 이미 끝나 쓰는 끝을 놓았다
+        { return read( arrPidFd[0], &grandchildPid, sizeof( grandchildPid ) ); } );
+        close( arrPidFd[0] );
+        const int32 execError = readExecError( arrErrorFd[0] ); // 손자가 exec 하거나 질 때까지 — 가운데는 이미 끝나 쓰는 끝을 놓았다
         const bool  bLaunched = bForked && execError == 0;
         const bool  bPidRead  = pidBytes == static_cast<ssize_t>( sizeof( grandchildPid ) ) && grandchildPid > 0;
         if ( bLaunched == false || bPidRead == false )
@@ -730,20 +730,20 @@ namespace sw
         return childPid > 0 && ( kill( -childPid, SIGTERM ) == 0 || kill( childPid, SIGTERM ) == 0 );
     }
 
-    bool Process::waitForAnyExit( const vector<const Process*>& processes, Duration timeout )
+    bool Process::waitForAnyExit( const vector<const Process*>& listProcess, Duration timeout )
     {
-        if ( processes.empty() )
+        if ( listProcess.empty() )
             return false;
-        vector<pid_t> pids;
-        pids.reserve( processes.size() );
-        for ( const Process* pProcess : processes )
+        vector<pid_t> listPid;
+        listPid.reserve( listProcess.size() );
+        for ( const Process* pProcess : listProcess )
         {
             const pid_t childPid = static_cast<pid_t>( pProcess->_processID.load() );
             if ( childPid <= 0 )
                 return true; // 띄우지 않았거나 이미 거뒀다
-            pids.push_back( childPid );
+            listPid.push_back( childPid );
         }
-        return waitForAnyProcessExit( pids, timeout );
+        return waitForAnyProcessExit( listPid, timeout );
     }
 
     bool Process::isRunning() const
@@ -774,10 +774,10 @@ namespace sw
 
     string Process::getHostName()
     {
-        utf8 buffers[constant::buffer::kMax256]{};
-        if ( ::gethostname( buffers, sizeof( buffers ) - 1 ) != 0 )
+        utf8 arrBuffer[constant::buffer::kMax256]{};
+        if ( ::gethostname( arrBuffer, sizeof( arrBuffer ) - 1 ) != 0 )
             return {};
-        return string( buffers );
+        return string( arrBuffer );
     }
 
     uint32 Process::getUsableProcessorCount()
@@ -811,17 +811,17 @@ namespace sw
         { return ::open( pathText.c_str(), O_RDONLY | O_CLOEXEC ); } );
         if ( descriptor < 0 )
             return ReadResult::Missing;
-        utf8 chunks[constant::buffer::kMax4096];
+        utf8 arrChunk[constant::buffer::kMax4096];
         bool bFailed = false;
         for ( ;; )
         {
-            const ssize_t readSize = ::read( descriptor, chunks, sizeof( chunks ) );
+            const ssize_t readSize = ::read( descriptor, arrChunk, sizeof( arrChunk ) );
             if ( readSize < 0 && errno == EINTR )
                 continue;
             bFailed = readSize < 0 || ( readSize > 0 && outText.size() + static_cast<size_t>( readSize ) > kMaxKernelFileBytes );
             if ( readSize <= 0 || bFailed )
                 break;
-            outText.append( chunks, static_cast<size_t>( readSize ) );
+            outText.append( arrChunk, static_cast<size_t>( readSize ) );
         }
         ::close( descriptor );
         if ( bFailed )
@@ -886,8 +886,8 @@ namespace sw
             const int32 ready = poll( &descriptor, 1, kPosixInputPollTimeoutMilliseconds );
             if ( ready <= 0 )
                 continue; // 시한(멈춤 요청을 다시 본다) · EINTR
-            utf8          buffers[constant::buffer::kMax512];
-            const ssize_t count = read( STDIN_FILENO, buffers, sizeof( buffers ) );
+            utf8          arrBuffer[constant::buffer::kMax512];
+            const ssize_t count = read( STDIN_FILENO, arrBuffer, sizeof( arrBuffer ) );
             if ( count <= 0 )
             {
                 if ( Process::takeBufferedLine( _partialLine, true, outLine ) )
@@ -895,7 +895,7 @@ namespace sw
                 _endOfInput.store( 1 );
                 return false;
             }
-            _partialLine.append( buffers, static_cast<size_t>( count ) );
+            _partialLine.append( arrBuffer, static_cast<size_t>( count ) );
         }
     }
 

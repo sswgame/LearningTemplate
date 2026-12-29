@@ -27,22 +27,22 @@ namespace sw
     {
         // 서비스가 없으면(엔진 없는 테스트) 슬롯 하나 + 넘침이다.
         const uint32                                       slotCount = engine::getParallelScratchSlotCount() + 1;
-        vector<unique_ptr<LockedSwapQueue<KeyedCallback>>> slots;
-        slots.reserve( slotCount );
+        vector<unique_ptr<LockedSwapQueue<KeyedCallback>>> listSlot;
+        listSlot.reserve( slotCount );
         for ( uint32 slot = 0; slot < slotCount; ++slot )
         {
-            slots.push_back( make_unique<LockedSwapQueue<KeyedCallback>>() );
+            listSlot.push_back( make_unique<LockedSwapQueue<KeyedCallback>>() );
         }
-        return slots;
+        return listSlot;
     }
 
     DeferredDelegateQueue::DeferredDelegateQueue()
-        : _slots{ makeSlotList() }
+        : _listSlot{ makeSlotList() }
         , _sequence{ 0 }
-        , _takenList{}
-        , _processingList{}
+        , _listTaken{}
+        , _listProcessing{}
     {
-        _processingList.reserve( constant::buffer::kMax128 );
+        _listProcessing.reserve( constant::buffer::kMax128 );
     }
 
     void DeferredDelegateQueue::push( Callback callback )
@@ -90,28 +90,28 @@ namespace sw
     {
         keyed._key = StructuralChangeBuffer::getThreadState().computeOrderKey( _sequence.fetch_add( 1, std::memory_order_relaxed ) );
         // 슬롯을 받지 못한 스레드(도우미 칸이 다 찬 드문 경우)는 끝의 넘침 큐로 간다 — 같은 키로 정렬되므로 순서는 같다.
-        const uint32 slot = MathUtil::min( engine::getParallelScratchSlot(), static_cast<uint32>( _slots.size() - 1 ) );
-        _slots[slot]->push( std::move( keyed ) );
+        const uint32 slot = MathUtil::min( engine::getParallelScratchSlot(), static_cast<uint32>( _listSlot.size() - 1 ) );
+        _listSlot[slot]->push( std::move( keyed ) );
     }
 
     void DeferredDelegateQueue::flush()
     {
         _flushThread.assertHeld(); // drain 은 한 스레드(게임 스레드)만 부른다
-        for ( const unique_ptr<LockedSwapQueue<KeyedCallback>>& pSlot : _slots )
+        for ( const unique_ptr<LockedSwapQueue<KeyedCallback>>& pSlot : _listSlot )
         {
-            if ( pSlot->takeAll( _takenList ) == false )
+            if ( pSlot->takeAll( _listTaken ) == false )
                 continue;
-            for ( KeyedCallback& keyed : _takenList )
+            for ( KeyedCallback& keyed : _listTaken )
             {
-                _processingList.push_back( std::move( keyed ) );
+                _listProcessing.push_back( std::move( keyed ) );
             }
-            _takenList.clear();
+            _listTaken.clear();
         }
-        if ( _processingList.empty() )
+        if ( _listProcessing.empty() )
             return;
-        VectorUtil::sort( _processingList, []( const KeyedCallback& left, const KeyedCallback& right )
+        VectorUtil::sort( _listProcessing, []( const KeyedCallback& left, const KeyedCallback& right )
         { return left._key.isBefore( right._key ); } );
-        for ( KeyedCallback& keyed : _processingList )
+        for ( KeyedCallback& keyed : _listProcessing )
         {
             Callback*          pCallback          = std::get_if<Callback>( &keyed._callback );
             ComponentCallback* pComponentCallback = std::get_if<ComponentCallback>( &keyed._callback );
@@ -138,12 +138,12 @@ namespace sw
                 ( *pSceneCallback )( *keyed._pTargetManager );
             }
         }
-        _processingList.clear();
+        _listProcessing.clear();
     }
 
     bool DeferredDelegateQueue::isEmpty() const
     {
-        for ( const unique_ptr<LockedSwapQueue<KeyedCallback>>& pSlot : _slots )
+        for ( const unique_ptr<LockedSwapQueue<KeyedCallback>>& pSlot : _listSlot )
         {
             if ( pSlot->isEmpty() == false )
                 return false;
@@ -154,7 +154,7 @@ namespace sw
     void DeferredDelegateQueue::clear()
     {
         // 처리 목록은 건드리지 않는다. 비우기 밖에서는 늘 비어 있고, 비우는 중(콜백이 씬을 비우는 경우)이면 지금 도는 목록이다.
-        for ( const unique_ptr<LockedSwapQueue<KeyedCallback>>& pSlot : _slots )
+        for ( const unique_ptr<LockedSwapQueue<KeyedCallback>>& pSlot : _listSlot )
         {
             pSlot->clear();
         }
@@ -179,7 +179,7 @@ namespace sw
                 const ScopedRollback<TickThreadState> stateScope{ t_tickThreadState, _state };
                 t_tickThreadState._parallelBlockStart = start;
                 if ( _state._pHierarchy != nullptr )
-                    t_tickThreadState._pPendingSlotList = _state._pHierarchy->findPendingSlotList(); // 목록은 스레드마다 하나다
+                    t_tickThreadState._pListPendingSlot = _state._pHierarchy->findPendingSlotList(); // 목록은 스레드마다 하나다
                 const ScopedParallelForHook hook{ &StructuralChangeBuffer::runParallelWithTickState };
                 ( *_pBody )( start, end );
             }

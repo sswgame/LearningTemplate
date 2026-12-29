@@ -23,22 +23,22 @@ namespace
     class LinuxSplashThreadTestPipePair
     {
     public:
-        LinuxSplashThreadTestPipePair() { _bOpened = ::pipe( _fds ) == 0; }
+        LinuxSplashThreadTestPipePair() { _bOpened = ::pipe( _arrFD ) == 0; }
         ~LinuxSplashThreadTestPipePair()
         {
             if ( _bOpened == false )
                 return;
-            (void)::close( _fds[0] );
-            (void)::close( _fds[1] );
+            (void)::close( _arrFD[0] );
+            (void)::close( _arrFD[1] );
         }
         LinuxSplashThreadTestPipePair( const LinuxSplashThreadTestPipePair& )            = delete;
         LinuxSplashThreadTestPipePair& operator=( const LinuxSplashThreadTestPipePair& ) = delete;
 
         bool  isOpened() const { return _bOpened; }
-        int32 getReadFD() const { return _fds[0]; }
+        int32 getReadFD() const { return _arrFD[0]; }
 
     private:
-        int  _fds[2]{};
+        int  _arrFD[2]{};
         bool _bOpened{ false }; ///< NOLINT(sw-bool-flag): 테스트 도우미의 칸 하나다
     };
 
@@ -56,7 +56,7 @@ SW_TEST_CASE( LinuxSplashThreadTest, ThreadDrawsRequestedStatesUntilStopped )
 
     mutex                         drawnMutex;
     condition_variable   drawnCondition;
-    vector<string>                drawnList;
+    vector<string>                listDrawn;
     LinuxSplashThread             splashThread;
     const int32                   connectionFD = connection.getReadFD();
     LinuxSplashThread::PaintState initialState;
@@ -75,7 +75,7 @@ SW_TEST_CASE( LinuxSplashThreadTest, ThreadDrawsRequestedStatesUntilStopped )
                 continue;
             {
                 const ScopedLock<mutex> lock{ drawnMutex };
-                drawnList.push_back( state._status );
+                listDrawn.push_back( state._status );
             }
             drawnCondition.notify_all();
         }
@@ -86,7 +86,7 @@ SW_TEST_CASE( LinuxSplashThreadTest, ThreadDrawsRequestedStatesUntilStopped )
     {
         UniqueLock<mutex> lock{ drawnMutex };
         drawnCondition.wait( lock, [&]()
-        { return drawnList.size() >= count; } );
+        { return listDrawn.size() >= count; } );
     };
     waitForDrawCount( 1 ); // 첫 그림은 기동 스레드가 깨우지 않아도 온다
     LinuxSplashThread::PaintState next;
@@ -95,9 +95,9 @@ SW_TEST_CASE( LinuxSplashThreadTest, ThreadDrawsRequestedStatesUntilStopped )
     waitForDrawCount( 2 );
     splashThread.stop();
 
-    SW_REQUIRE_EQUAL( size_t{ 2 }, drawnList.size() );
-    SW_EXPECT_TRUE( drawnList[0] == "first" );
-    SW_EXPECT_TRUE( drawnList[1] == "second" );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, listDrawn.size() );
+    SW_EXPECT_TRUE( listDrawn[0] == "first" );
+    SW_EXPECT_TRUE( listDrawn[1] == "second" );
 }
 
 /**

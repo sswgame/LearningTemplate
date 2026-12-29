@@ -86,7 +86,7 @@ namespace sw
         [[nodiscard]] Archive makeReadView() const;
 
         /** @brief 아카이브의 버퍼 데이터를 대상 벡터에 복사합니다. */
-        void writeData( vector<uint8>& outDestinations ) const;
+        void writeData( vector<uint8>& outListDestination ) const;
         /** @brief 쓴 바이트를 복사 없이 넘겨주고 비웁니다(버퍼째 옮긴다. `BitWriter::releaseBytes` 와 같다). 빌린 바이트면 복사해 넘깁니다. 비밀 아카이브(`makeSecret`)에는 쓸 수 없습니다. */
         [[nodiscard]] vector<uint8> releaseBytes();
 

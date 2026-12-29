@@ -236,7 +236,7 @@ namespace sw
             const bool                   bShown = frame.has_value() && bAway == false;
             if ( bShown )
             {
-                for ( size_t index = 0; index < state._crews.size(); ++index )
+                for ( size_t index = 0; index < state._listCrew.size(); ++index )
                 {
                     (void)showPerson( manager, bOwn ? _crewViews : _enemyViews, bOwn ? _crewBody : _enemyBody, *frame, director.makeShownCrew( ship, index ) );
                 }
@@ -338,31 +338,31 @@ namespace sw
             chart               = SW_LOCALIZED_MESSAGE( "SeaVoyage", "Chart" ).addKey( "site", site._name ).addInteger( "bearing", bearing ).addInteger( "distance", static_cast<int32>( distance ) ).str();
         }
 
-        vector<string> lines;
+        vector<string> listLine;
         if ( simulation.isDiving() )
         {
-            lines.push_back( SW_LOCALIZED_MESSAGE( "SeaVoyage", "Dive" )
-                                 .addInteger( "breath", static_cast<int32>( simulation.getBreath() * constant::ratio::kPercent<float32> ) )
-                                 .addInteger( "depth", static_cast<int32>( simulation.getDiveDepth() ) )
-                                 .str() );
+            listLine.push_back( SW_LOCALIZED_MESSAGE( "SeaVoyage", "Dive" )
+                                    .addInteger( "breath", static_cast<int32>( simulation.getBreath() * constant::ratio::kPercent<float32> ) )
+                                    .addInteger( "depth", static_cast<int32>( simulation.getDiveDepth() ) )
+                                    .str() );
         }
         else if ( simulation.isBoarding() )
         {
-            const size_t foeCount = simulation.isRaided() ? simulation.getBoarders().size() : enemy._crews.size();
-            lines.push_back( SW_LOCALIZED_MESSAGE( "SeaVoyage", "Boarding" ).addInteger( "foes", static_cast<int32>( foeCount ) ).str() );
+            const size_t foeCount = simulation.isRaided() ? simulation.getBoarders().size() : enemy._listCrew.size();
+            listLine.push_back( SW_LOCALIZED_MESSAGE( "SeaVoyage", "Boarding" ).addInteger( "foes", static_cast<int32>( foeCount ) ).str() );
         }
         else
         {
-            lines.push_back( SW_LOCALIZED_MESSAGE( "SeaVoyage", "Crew" ).addInteger( "crew", static_cast<int32>( player._crews.size() ) ).addInteger( "fish", simulation.getFishCount() ).str() );
+            listLine.push_back( SW_LOCALIZED_MESSAGE( "SeaVoyage", "Crew" ).addInteger( "crew", static_cast<int32>( player._listCrew.size() ) ).addInteger( "fish", simulation.getFishCount() ).str() );
             if ( simulation.isBiting() )
-                lines.push_back( SW_LOCKEYREF( "SeaVoyage", "Bite" ) );
+                listLine.push_back( SW_LOCKEYREF( "SeaVoyage", "Bite" ) );
             if ( simulation.isAground( SeaVoyageSimulation::kPlayerShip ) )
-                lines.push_back( SW_LOCKEYREF( "SeaVoyage", "Aground" ) );
+                listLine.push_back( SW_LOCKEYREF( "SeaVoyage", "Aground" ) );
             const SeaUpgradeDef* const pUpgrade = simulation.findNextUpgrade();
             if ( simulation.isInPort() && pUpgrade != nullptr )
-                lines.push_back( SW_LOCALIZED_MESSAGE( "SeaVoyage", "Upgrade" ).addKey( "name", pUpgrade->_name ).addInteger( "cost", pUpgrade->_cost ).str() );
+                listLine.push_back( SW_LOCALIZED_MESSAGE( "SeaVoyage", "Upgrade" ).addKey( "name", pUpgrade->_name ).addInteger( "cost", pUpgrade->_cost ).str() );
         }
-        hud.setLines( status, chart, LocalizedMessage::join( "  ", lines ) );
+        hud.setLines( status, chart, LocalizedMessage::join( "  ", listLine ) );
     }
 } // namespace sw
 

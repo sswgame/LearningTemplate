@@ -82,14 +82,14 @@ namespace sw
         PROPERTY( CustomState )
         SpawnDirector _director;
         PROPERTY( Transient )
-        vector<SpawnedView> _views;
+        vector<SpawnedView> _listView;
     };
 
     SpawnDirectorDemoComponent::SpawnDirectorDemoComponent( GameObject& owner )
         : GameModeComponent{ owner }
         , _pTable{}
         , _director{}
-        , _views{}
+        , _listView{}
     {
     }
 
@@ -114,7 +114,7 @@ namespace sw
     {
         const float32 deltaTime = frameTime.count();
         // 사라진 것(파괴 · 죽음)을 먼저 알린다 — 그 자리가 이번 갱신의 동시 상한에 든다.
-        for ( SpawnedView& view : _views )
+        for ( SpawnedView& view : _listView )
         {
             if ( findGameObject( view._object ) != nullptr )
                 continue;
@@ -122,7 +122,7 @@ namespace sw
                 ++_despawnedTotal;
             view._spawnID = 0;
         }
-        VectorUtil::removeIf( _views, []( const SpawnedView& view )
+        VectorUtil::removeIf( _listView, []( const SpawnedView& view )
         { return view._spawnID == 0; } );
 
         _spawnedTotal += _director.update( deltaTime );
@@ -134,29 +134,29 @@ namespace sw
 
     bool SpawnDirectorDemoComponent::hasPendingSpawn() const
     {
-        return _views.size() < static_cast<size_t>( _director.getTotalAliveCount() );
+        return _listView.size() < static_cast<size_t>( _director.getTotalAliveCount() );
     }
 
     void SpawnDirectorDemoComponent::onFlush( GameObjectManager& manager, bool /*bRespawnViews*/ )
     {
         // 처음이든 걷은 뒤든 살아 있는 것 가운데 세우지 않은 것을 세운다
-        vector<uint32> aliveList;
-        _director.collectAliveSpawnIDs( aliveList );
-        for ( const uint32 spawnID : aliveList )
+        vector<uint32> listAlive;
+        _director.collectAliveSpawnIDs( listAlive );
+        for ( const uint32 spawnID : listAlive )
         {
-            if ( VectorUtil::containsBy<&SpawnedView::_spawnID>( _views, spawnID ) )
+            if ( VectorUtil::containsBy<&SpawnedView::_spawnID>( _listView, spawnID ) )
                 continue;
             fixed_string<constant::buffer::kMax64> name;
             formatstring( name, "Spawn.%#", spawnID );
             const GameObject* pObject = spawnPrefab( manager, _spawnPrefab.path(), SpawnedChildKey::make( 0, spawnID ), name.c_str() ); // 감독의 스폰 id 는 상태에 실리고 다시 쓰지 않는다
             if ( pObject != nullptr )
-                _views.push_back( SpawnedView{ pObject->getHandle(), spawnID } );
+                _listView.push_back( SpawnedView{ pObject->getHandle(), spawnID } );
         }
     }
 
     void SpawnDirectorDemoComponent::onViewsDespawned()
     {
-        _views.clear(); // 걷은 것은 죽은 것이 아니다 — 다음 플러시가 다시 세운다
+        _listView.clear(); // 걷은 것은 죽은 것이 아니다 — 다음 플러시가 다시 세운다
     }
 
     void SpawnDirectorDemoComponent::serializeGameState( StateIO& io )

@@ -61,7 +61,7 @@ namespace sw
         [[nodiscard]] bool tryRemoveAll( const ItemStackList& cost );
         /** @brief 이 목록의 @p count 개를 @p target 으로 옮깁니다. 모자라거나 받는 쪽 개수가 넘치면 둘 다 그대로 두고 false 를 반환합니다. */
         [[nodiscard]] bool moveItemTo( ItemStackList& target, const hashed_string& itemID, int32 count );
-        void               clear() { _stacks.clear(); }
+        void               clear() { _listStack.clear(); }
 
         int32 getItemCount( const hashed_string& itemID ) const;
         bool  hasItem( const hashed_string& itemID, int32 count = 1 ) const { return getItemCount( itemID ) >= count; }
@@ -69,10 +69,10 @@ namespace sw
         int32 getTotalCount() const;
         /** @brief @p other 와 아이템 종류 · 개수가 모두 같은지 반환합니다. 추가한 순서는 보지 않습니다. */
         bool hasSameItems( const ItemStackList& other ) const;
-        bool isEmpty() const { return _stacks.empty(); }
+        bool isEmpty() const { return _listStack.empty(); }
         /** @brief 가지고 있는 아이템 id 목록입니다. 처음 추가한 순서입니다. */
-        void                     getItemIDs( vector<hashed_string>& outItems ) const;
-        const vector<ItemStack>& getItems() const { return _stacks; }
+        void                     getItemIDs( vector<hashed_string>& outListItem ) const;
+        const vector<ItemStack>& getItems() const { return _listStack; }
         /** @brief @p node 의 자식 `<pChildName item count/>`(`ItemStackParams`)를 더합니다. 깨진 줄은 넣지 않고 오류는 @p context 에 남으며 false 입니다. */
         [[nodiscard]] bool readLines( const XMLNode& node, const utf8* pChildName, ValidationContext& context );
 
@@ -86,6 +86,6 @@ namespace sw
         ItemStack* findStack( const hashed_string& itemID );
 
     private:
-        vector<ItemStack> _stacks;
+        vector<ItemStack> _listStack;
     };
 } // namespace sw

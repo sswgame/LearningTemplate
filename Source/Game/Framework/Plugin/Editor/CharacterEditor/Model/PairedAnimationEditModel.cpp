@@ -125,10 +125,10 @@ namespace sw::editor
         { return PairedAnimationEditModelInternal::validateNonNegative( seconds, "Start" ); } );
         if ( check.has_value() == false )
             return check;
-        if ( _content._roles[roleIndex]._bAnchor )
-            return unexpected( Error{ ErrorType::InvalidArgument, "The anchor role starts at 0", _content._roles[roleIndex]._name.view() } );
+        if ( _content._listRole[roleIndex]._bAnchor )
+            return unexpected( Error{ ErrorType::InvalidArgument, "The anchor role starts at 0", _content._listRole[roleIndex]._name.view() } );
         _state.getEditRecorder().edit( "Set Role Start", [this, roleIndex, seconds]
-        { _content._roles[roleIndex]._startSeconds = seconds; } );
+        { _content._listRole[roleIndex]._startSeconds = seconds; } );
         return {};
     }
 
@@ -143,8 +143,8 @@ namespace sw::editor
             return check;
         _state.getEditRecorder().edit( "Set Role Blend", [this, roleIndex, enterSeconds, exitSeconds]
         {
-            _content._roles[roleIndex]._enterBlend = enterSeconds;
-            _content._roles[roleIndex]._exitBlend  = exitSeconds;
+            _content._listRole[roleIndex]._enterBlend = enterSeconds;
+            _content._listRole[roleIndex]._exitBlend  = exitSeconds;
         } );
         return {};
     }
@@ -154,7 +154,7 @@ namespace sw::editor
         expected<void> check = validateRoleIndex( roleIndex );
         if ( check.has_value() == false )
             return check;
-        PairedAnimationRoleDef& role     = _content._roles[roleIndex];
+        PairedAnimationRoleDef& role     = _content._listRole[roleIndex];
         const bool              bAligned = role._bAnchor == false && role._align != PairedAnimationAlign::None;
         if ( bAligned == false )
             return unexpected( Error{ ErrorType::InvalidArgument, "Role does not align (align is none or it is the anchor)", role._name.view() } );
@@ -184,7 +184,7 @@ namespace sw::editor
         { return PairedAnimationEditModelInternal::validateNonNegative( seconds, "Warp end" ); } );
         if ( check.has_value() == false )
             return check;
-        PairedAnimationRoleDef& role = _content._roles[roleIndex];
+        PairedAnimationRoleDef& role = _content._listRole[roleIndex];
         if ( role._bAnchor || role._align != PairedAnimationAlign::Warp )
             return unexpected( Error{ ErrorType::InvalidArgument, "Role does not warp", role._name.view() } );
         _state.getEditRecorder().edit( "Set Role Warp End", [&role, seconds]
@@ -201,8 +201,8 @@ namespace sw::editor
         if ( check.has_value() == false )
             return check;
         _state.getEditRecorder().edit( "Add Notify", [this, &name, &role, time]
-        { _content._notifies.push_back( PairedAnimationNotifyDef{ name, role, time } ); } );
-        _selectedNotify = static_cast<int32>( _content._notifies.size() ) - 1;
+        { _content._listNotify.push_back( PairedAnimationNotifyDef{ name, role, time } ); } );
+        _selectedNotify = static_cast<int32>( _content._listNotify.size() ) - 1;
         return {};
     }
 
@@ -212,19 +212,19 @@ namespace sw::editor
         if ( check.has_value() == false )
             return check;
         _state.getEditRecorder().edit( "Remove Notify", [this, notifyIndex]
-        { VectorUtil::removeAt( _content._notifies, notifyIndex ); } );
+        { VectorUtil::removeAt( _content._listNotify, notifyIndex ); } );
         _selectedNotify = constant::invalid_index::kInt32; // 뒤 알림의 번호가 당겨진다
         return {};
     }
 
     void PairedAnimationEditModel::selectNotify( int32 notifyIndex )
     {
-        _selectedNotify = VectorUtil::isValidIndex( _content._notifies, notifyIndex ) ? notifyIndex : constant::invalid_index::kInt32;
+        _selectedNotify = VectorUtil::isValidIndex( _content._listNotify, notifyIndex ) ? notifyIndex : constant::invalid_index::kInt32;
     }
 
     int32 PairedAnimationEditModel::getSelectedNotify() const
     {
-        return VectorUtil::isValidIndex( _content._notifies, _selectedNotify ) ? _selectedNotify : constant::invalid_index::kInt32;
+        return VectorUtil::isValidIndex( _content._listNotify, _selectedNotify ) ? _selectedNotify : constant::invalid_index::kInt32;
     }
 
     expected<void> PairedAnimationEditModel::setNotifyTime( uint32 notifyIndex, float32 time )
@@ -234,7 +234,7 @@ namespace sw::editor
         if ( check.has_value() == false )
             return check;
         _state.getEditRecorder().edit( "Set Notify Time", [this, notifyIndex, time]
-        { _content._notifies[notifyIndex]._time = time; } );
+        { _content._listNotify[notifyIndex]._time = time; } );
         return {};
     }
 
@@ -245,7 +245,7 @@ namespace sw::editor
         if ( check.has_value() == false )
             return check;
         _state.getEditRecorder().edit( "Set Notify Role", [this, notifyIndex, &role]
-        { _content._notifies[notifyIndex]._role = role; } );
+        { _content._listNotify[notifyIndex]._role = role; } );
         return {};
     }
 
@@ -259,9 +259,9 @@ namespace sw::editor
     {
         const float32              clipLengthSeconds = clipLength.toSecondsFloat32(); // 스크럽 시각이 float 초다
         PairedAnimationRolePreview preview{};
-        if ( roleIndex >= _content._roles.size() )
+        if ( roleIndex >= _content._listRole.size() )
             return preview;
-        const PairedAnimationRoleDef& role = _content._roles[roleIndex];
+        const PairedAnimationRoleDef& role = _content._listRole[roleIndex];
         if ( role._bAnchor )
         {
             preview._phase    = PairedAnimationRolePhase::Playing;
@@ -277,14 +277,14 @@ namespace sw::editor
         return preview;
     }
 
-    void PairedAnimationEditModel::collectNotifiesBetween( float32 fromSeconds, float32 toSeconds, vector<uint32>& outNotifyIndices ) const
+    void PairedAnimationEditModel::collectNotifiesBetween( float32 fromSeconds, float32 toSeconds, vector<uint32>& outListNotifyIndex ) const
     {
-        for ( uint32 notifyIndex = 0; notifyIndex < static_cast<uint32>( _content._notifies.size() ); ++notifyIndex )
+        for ( uint32 notifyIndex = 0; notifyIndex < static_cast<uint32>( _content._listNotify.size() ); ++notifyIndex )
         {
-            const float32 time     = _content._notifies[notifyIndex]._time;
+            const float32 time     = _content._listNotify[notifyIndex]._time;
             const bool    bCrossed = fromSeconds < time && time <= toSeconds;
             if ( bCrossed )
-                outNotifyIndices.push_back( notifyIndex );
+                outListNotifyIndex.push_back( notifyIndex );
         }
     }
 
@@ -292,9 +292,9 @@ namespace sw::editor
     {
         outPosition = anchorPosition;
         outYaw      = anchorYaw;
-        if ( roleIndex >= _content._roles.size() )
+        if ( roleIndex >= _content._listRole.size() )
             return;
-        const PairedAnimationRoleDef& role     = _content._roles[roleIndex];
+        const PairedAnimationRoleDef& role     = _content._listRole[roleIndex];
         const bool                    bAligned = role._bAnchor == false && role._align != PairedAnimationAlign::None;
         if ( bAligned )
             PairedAnimationDef::computeAlignTarget( anchorPosition, anchorYaw, role, outPosition, outYaw );
@@ -302,14 +302,14 @@ namespace sw::editor
 
     expected<void> PairedAnimationEditModel::validateRoleIndex( uint32 roleIndex ) const
     {
-        if ( roleIndex < _content._roles.size() )
+        if ( roleIndex < _content._listRole.size() )
             return {};
         return unexpected( Error{ ErrorType::InvalidArgument, "Role index is out of range" } );
     }
 
     expected<void> PairedAnimationEditModel::validateNotifyIndex( uint32 notifyIndex ) const
     {
-        if ( notifyIndex < _content._notifies.size() )
+        if ( notifyIndex < _content._listNotify.size() )
             return {};
         return unexpected( Error{ ErrorType::InvalidArgument, "Notify index is out of range" } );
     }
@@ -324,7 +324,7 @@ namespace sw::editor
 
     expected<void> PairedAnimationEditModel::validateNotifyRole( const hashed_string& role ) const
     {
-        if ( VectorUtil::containsBy<&PairedAnimationRoleDef::_name>( _content._roles, role ) )
+        if ( VectorUtil::containsBy<&PairedAnimationRoleDef::_name>( _content._listRole, role ) )
             return {};
         return unexpected( Error{ ErrorType::NotFound, "Role is not in this paired animation", role.view() } );
     }

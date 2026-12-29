@@ -16,7 +16,7 @@
 #include "Engine/Gameplay/Behavior/FlagName.h"
 
 // 팩 매니페스트가 적는 선언 표의 목록이다(이름 · 매니페스트의 종류 이름 `<Data type="…">` · 엔진 팩에 없으면 기동과 쿠킹이 멈추는지).
-// 표를 더하면 여기 한 줄과 그 표의 코드다 — 카탈로그 `<이름>Catalog`, 더한 이름을 담는 `DeclaredNameSet::_added<이름>Names` 와 그것을 빼는 `removeNames`.
+// 표를 더하면 여기 한 줄과 그 표의 코드다 — 카탈로그 `<이름>Catalog`, 더한 이름을 담는 `DeclaredNameSet::_list<이름>Names` 와 그것을 빼는 `removeNames`.
 #define SW_DECLARATION_TABLE_LIST( X ) \
     X( Tag, "tags", true )             \
     X( Flag, "flags", false )
@@ -33,10 +33,10 @@ namespace sw
     /** @brief 팩들이 선언 표로 새로 더한 이름입니다(이미 다른 팩이 선언한 이름은 들지 않는다). 더한 차례대로다(태그는 부모가 자식보다 앞). */
     struct DeclaredNameSet
     {
-        vector<TagID>    _addedTagNames; ///< 이름은 `SW_DECLARATION_TABLE_LIST` 의 `_added<이름>Names` 꼴이다(읽는 매크로가 붙여 만든다)
-        vector<FlagName> _addedFlagNames;
+        vector<TagID>    _listTag; ///< 이름은 `SW_DECLARATION_TABLE_LIST` 의 `_list<이름>Names` 꼴이다(읽는 매크로가 붙여 만든다)
+        vector<FlagName> _listFlag;
 
-        bool isEmpty() const { return _addedTagNames.empty() && _addedFlagNames.empty(); }
+        bool isEmpty() const { return _listTag.empty() && _listFlag.empty(); }
     };
 
     /**
@@ -53,7 +53,7 @@ namespace sw
         SW_DECLARATION_TABLE_LIST( SW_DECLARATION_TABLE_FILE )
 #undef SW_DECLARATION_TABLE_FILE
         /** @brief 팩마다 읽는 선언 표의 종류입니다. 아무 참조도 표를 가리키지 않으므로 팩 쿠커도 이 목록으로 굽는 팩마다 매니페스트의 그 줄을 담는다. */
-        static constexpr DeclarationCatalogFile kTableFiles[] = {
+        static constexpr DeclarationCatalogFile kArrTableFile[] = {
 #define SW_DECLARATION_TABLE_ROW( id, type, bRequiredInEnginePack ) k##id##TableFile,
             SW_DECLARATION_TABLE_LIST( SW_DECLARATION_TABLE_ROW )
 #undef SW_DECLARATION_TABLE_ROW

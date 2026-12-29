@@ -128,8 +128,8 @@ namespace sw
         int32 getVacuumStage() const { return _vacuumStage; }
         /** @brief 시간을 진행합니다. 숨음, 나타남, 공격, 기절 시간과 흡입 중 도망 방향 바꾸기를 처리합니다. */
         void update( GameSeconds frameTime );
-        /** @brief 쌓인 이벤트를 @p outEvents 뒤에 붙이고 비웁니다. */
-        void pollEvents( vector<GhostEvent>& outEvents );
+        /** @brief 쌓인 이벤트를 @p outListEvent 뒤에 붙이고 비웁니다. */
+        void pollEvents( vector<GhostEvent>& outListEvent );
 
         /**
          * @brief 난수, 유령(정의 id, 위치, 도망 방향, 체력, 상태 시간, 번호, 상태), 스트로브 충전, 서지, 흡입 대상, 다음 번호, 강화 단계를 씁니다. 카탈로그는 저장하지 않고, 이벤트는 읽을 때 비웁니다.
@@ -139,7 +139,7 @@ namespace sw
         SW_DECLARE_STATE_IO();
 
         const GhostInstance*         findGhost( uint32 ghostID ) const;
-        const vector<GhostInstance>& getGhosts() const { return _ghosts; }
+        const vector<GhostInstance>& getGhosts() const { return _listGhost; }
         int32                        countRemaining() const;
         uint32                       getSuctionTarget() const { return _suctionTarget; }
         /** @brief 스트로브를 모은 시간(초)입니다. 카탈로그의 `strobeCharge` 에 닿으면 다 모였습니다. */
@@ -158,7 +158,7 @@ namespace sw
     private:
         const GhostCatalog* _pCatalog; ///< 빌린 카탈로그(생성 때 정해져 늘 있다)
         PROPERTY( CustomState )
-        vector<GhostInstance> _ghosts; ///< 정의 포인터 ↔ id 라 손 본문이 싣는다
+        vector<GhostInstance> _listGhost; ///< 정의 포인터 ↔ id 라 손 본문이 싣는다
         PROPERTY( Transient )
         NotificationBuffer<GhostEvent> _eventBuffer;
         PROPERTY( RuntimeState, Min = 0 )

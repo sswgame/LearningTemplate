@@ -45,9 +45,9 @@ namespace sw
     {
         MSDFEdgeType _type{ MSDFEdgeType::Linear };
         MSDFChannel  _channels{ MSDFChannel::White }; ///< 속한 채널(`colorEdges` 가 정한다).
-        float2       _points[4]{};
+        float2       _arrPoint[4]{};
 
-        /** @brief 종류 @p type 의 간선이 쓰는 `_points` 의 점 수입니다. */
+        /** @brief 종류 @p type 의 간선이 쓰는 `_arrPoint` 의 점 수입니다. */
         static constexpr uint32 getPointCount( MSDFEdgeType type )
         {
             switch ( type )
@@ -72,7 +72,7 @@ namespace sw
     /** @brief 닫힌 윤곽 하나입니다. 간선은 이어지고 마지막 끝이 처음 시작과 같다. */
     struct MSDFContour
     {
-        vector<MSDFEdge> _edges{};
+        vector<MSDFEdge> _listEdge{};
     };
 
     struct MSDFParams;
@@ -80,7 +80,7 @@ namespace sw
     /** @brief 글리프 모양입니다(윤곽 여럿). 좌표는 래스터 픽셀이고 y 가 위입니다. */
     struct MSDFShape
     {
-        vector<MSDFContour> _contours{};
+        vector<MSDFContour> _listContour{};
 
         // MSDF 만들기입니다.
         /** @brief 간선을 채널로 칠하기 전에 모서리로 보는 각도의 기본값(라디안)입니다(msdfgen 의 3.0). */

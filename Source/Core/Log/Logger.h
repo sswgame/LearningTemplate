@@ -257,9 +257,9 @@ namespace sw::internal
         template <typename... Args>
         static SW_NOINLINE void writeFormattedLog( LogLevel level, const utf8* pTag, const source_location location, const utf8* pID, string_view format, Args&&... args ) noexcept
         {
-            utf8 buffers[constant::buffer::kMax8192];
-            formatTruncated( buffers, constant::buffer::kMax8192, format, std::forward<Args>( args )... );
-            Logger::writeLogGlobal( level, pTag, buffers, location, pID );
+            utf8 arrBuffer[constant::buffer::kMax8192];
+            formatTruncated( arrBuffer, constant::buffer::kMax8192, format, std::forward<Args>( args )... );
+            Logger::writeLogGlobal( level, pTag, arrBuffer, location, pID );
         }
 
         /**
@@ -271,9 +271,9 @@ namespace sw::internal
         static SW_NOINLINE bool reportFormattedAssert( const utf8* pTag, const utf8* pExpression, const source_location location, const utf8* pFunction, string_view format,
                                                        Args&&... args ) noexcept
         {
-            utf8 messages[constant::buffer::kMax8192];
-            formatTruncated( messages, constant::buffer::kMax8192, format, std::forward<Args>( args )... );
-            return Logger::reportAssertFailure( pTag, pExpression, messages, location, pFunction );
+            utf8 arrMessage[constant::buffer::kMax8192];
+            formatTruncated( arrMessage, constant::buffer::kMax8192, format, std::forward<Args>( args )... );
+            return Logger::reportAssertFailure( pTag, pExpression, arrMessage, location, pFunction );
         }
     };
 

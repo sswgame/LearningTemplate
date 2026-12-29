@@ -136,34 +136,34 @@ namespace sw::editor
 
             /**
              * @brief 실제로 감시할 확장자 목록을 정합니다.
-             * @details `EditorToolDefaults.json` 의 `_hotReloadExtensions` 이 정책이고, 다시 읽을 캐시가 있는 종류(`EditorAssetTypeRegistry`)가 한계입니다.
+             * @details `EditorToolDefaults.json` 의 `_listHotReloadExtension` 이 정책이고, 다시 읽을 캐시가 있는 종류(`EditorAssetTypeRegistry`)가 한계입니다.
              *          설정이 비어 있으면 그 종류 전부를 봅니다. 설정에 처리할 수 없는 확장자가 있으면 경고하고 뺍니다.
              */
             static vector<string> resolveWatchExtensions()
             {
                 // 반환 객체는 하나다 — 두 지역 변수를 각각 return 하면 NRVO 가 빠진다(`-Wnrvo`).
-                vector<string>        extensions{};
-                const vector<string>& configuredList = editor::getSubsystem<EditorToolDefaults>()._hotReloadExtensions;
-                if ( configuredList.empty() )
+                vector<string>        listExtension{};
+                const vector<string>& listConfigured = editor::getSubsystem<EditorToolDefaults>()._listHotReloadExtension;
+                if ( listConfigured.empty() )
                 {
-                    EditorAssetTypeRegistry::appendReloadableSuffixes( extensions );
-                    return extensions;
+                    EditorAssetTypeRegistry::appendReloadableSuffixes( listExtension );
+                    return listExtension;
                 }
 
-                vector<string> handledList{};
-                EditorAssetTypeRegistry::appendReloadableSuffixes( handledList );
-                extensions.reserve( configuredList.size() );
-                for ( const string& extension : configuredList )
+                vector<string> listHandled{};
+                EditorAssetTypeRegistry::appendReloadableSuffixes( listHandled );
+                listExtension.reserve( listConfigured.size() );
+                for ( const string& extension : listConfigured )
                 {
-                    if ( ContainerUtil::containsIf( handledList, [&extension]( const string& handled )
+                    if ( ContainerUtil::containsIf( listHandled, [&extension]( const string& handled )
                     { return StringUtil::equals( handled, extension, TextCase::IgnoreCase ); } ) )
                     {
-                        extensions.push_back( extension );
+                        listExtension.push_back( extension );
                         continue;
                     }
                     SW_LOG_WARNING_ID( "AssetHotReloadSubsystem.IgnoringHotReloadExtension", "Ignoring hot-reload extension '%#' because it has no handler (EditorToolDefaults.json)", extension.c_str() );
                 }
-                return extensions;
+                return listExtension;
             }
         };
 
@@ -185,40 +185,40 @@ namespace sw::editor
     struct AssetIdentityReadInput
     {
         shared_ptr<const AssetIdentityRules> _pRules;
-        vector<AssetIdentityRead>            _reads;
+        vector<AssetIdentityRead>            _listRead;
 
         /** @brief 읽기 본문입니다(아무 스레드). */
-        static void readAll( const AssetIdentityReadInput& input, vector<AssetIndexEntry>& outRecords )
+        static void readAll( const AssetIdentityReadInput& input, vector<AssetIndexEntry>& outListRecord )
         {
-            for ( const AssetIdentityRead& read : input._reads )
+            for ( const AssetIdentityRead& read : input._listRead )
             {
                 if ( FileUtil::isRegularFile( read._absPath ) == false )
                     continue;
                 const optional<AssetGUID> guid = input._pRules->readIdentity( read._absPath, read._assetID );
                 if ( guid.has_value() )
-                    outRecords.push_back( AssetIndexEntry{ *guid, read._assetID } );
+                    outListRecord.push_back( AssetIndexEntry{ *guid, read._assetID } );
             }
         }
 
         /** @brief 워커 본문(`EditorBackgroundJob::start`)입니다. 종료 신호를 보지 않고 늘 싣는다. */
         static optional<vector<AssetIndexEntry>> runReadJob( const AssetIdentityReadInput& input, const StopToken& /*stopToken*/ )
         {
-            vector<AssetIndexEntry> records;
-            readAll( input, records );
-            return records;
+            vector<AssetIndexEntry> listRecord;
+            readAll( input, listRecord );
+            return listRecord;
         }
     };
 
     AssetHotReloadSubsystem::AssetHotReloadSubsystem()
         : _pReferenceTracker{ make_unique<AssetReferenceTracker>() }
-        , _appliedContentHashMap{}
+        , _mapAppliedContentHash{}
         , _cascadeReloadCount{ 0 }
         , _pImportJob{ make_unique<EditorAssetImportJob>() }
         , _queuedImport{}
         , _runningImport{}
         , _deferredFile{}
         , _pendingCascade{}
-        , _overwriteQuestions{}
+        , _listOverwriteQuestion{}
         , _overwriteQuestionGeneration{ 0 }
         , _bImportInFlight{ SW_FALSE }
         , _bChangedPathsUnknown{ SW_FALSE }
@@ -252,8 +252,8 @@ namespace sw::editor
         // 죽은 에디터 · 도구가 끝내지 못한 여러 파일 연산(옮기기 · 산출물 교체)을 감시 · 색인보다 먼저 되돌린다 — 색인이 반쯤 옮긴 트리를 읽지 않게.
         EditorFileTransaction::recoverAbandoned();
 
-        const vector<string> extensions = AssetHotReloadSubsystemInternal::resolveWatchExtensions();
-        if ( extensions.empty() )
+        const vector<string> listExtension = AssetHotReloadSubsystemInternal::resolveWatchExtensions();
+        if ( listExtension.empty() )
         {
             SW_LOG_INFO_ID( "AssetHotReloadSubsystem.AssetHotReloadNo", "Asset hot reload: no extensions to watch, not enabling it." );
             return false;
@@ -268,7 +268,7 @@ namespace sw::editor
         const FileChangeDelegate treeWatchDelegate{ SW_DELEGATE_METHOD( FileChangeDelegate, &AssetHotReloadSubsystem::onAssetTreeChanged, this ) };
         const AbsolutePath&      rootFolder = editor::getSubsystem<AssetPaths>().getRootFolderPath();
         // 임포트 원본(도메인 폴더의 `raw/`)도 이 아래다. 원본은 언리얼 Auto Reimport 처럼 다시 임포트하고, 그 산출물의 변경은 같은 감시가 다시 알린다.
-        _assetWatch = fileWatch.watch( rootFolder, ScanDepth::Recursive, extensions, fileWatchDelegate );
+        _assetWatch = fileWatch.watch( rootFolder, ScanDepth::Recursive, listExtension, fileWatchDelegate );
         if ( _assetWatch.isActive() == false )
             return false; // 감시 창구가 이유를 남겼다
         // 디스크 목록을 가진 화면(콘텐츠 브라우저)이 다시 읽을 때를 알도록, 종류와 무관하게 모든 변경을 센다.
@@ -277,16 +277,16 @@ namespace sw::editor
         const AbsolutePath& scratchFolder = AssetPaths::getScratchFolderPath();
         if ( FileUtil::ensureFolderExists( scratchFolder ).has_value() )
         {
-            _scratchAssetWatch   = fileWatch.watch( scratchFolder, ScanDepth::Recursive, extensions, fileWatchDelegate );
+            _scratchAssetWatch   = fileWatch.watch( scratchFolder, ScanDepth::Recursive, listExtension, fileWatchDelegate );
             _scratchContentWatch = fileWatch.watch( scratchFolder, ScanDepth::Recursive, {}, treeWatchDelegate );
         }
         // 선택 조회(②): 맡김 칸이 없는 호스트(테스트 · 도구)는 이어받을 것이 없다.
         IModuleStateTable* const pStore = editor::findSubsystem<IModuleStateTable>();
         if ( pStore != nullptr )
         {
-            vector<string> pendingPaths;
-            takePendingPaths( *pStore, pendingPaths );
-            for ( string& pendingPath : pendingPaths )
+            vector<string> listPendingPath;
+            takePendingPaths( *pStore, listPendingPath );
+            for ( string& pendingPath : listPendingPath )
             {
                 routeChangedFile( std::move( pendingPath ) );
             }
@@ -294,26 +294,26 @@ namespace sw::editor
         return _assetWatch.isActive();
     }
 
-    void AssetHotReloadSubsystem::storePendingPaths( IModuleStateTable& store, const vector<string>& paths )
+    void AssetHotReloadSubsystem::storePendingPaths( IModuleStateTable& store, const vector<string>& listPath )
     {
-        if ( paths.empty() )
+        if ( listPath.empty() )
             return;
         Archive archive;
         archive.writeFormatHeader( AssetHotReloadSubsystemInternal::kPendingFormat );
-        writeUndoArgument( archive, paths );
+        writeUndoArgument( archive, listPath );
         store.store( AssetHotReloadSubsystemInternal::kPendingStoreKey, archive.releaseBytes() );
     }
 
-    void AssetHotReloadSubsystem::takePendingPaths( IModuleStateTable& store, vector<string>& outPaths )
+    void AssetHotReloadSubsystem::takePendingPaths( IModuleStateTable& store, vector<string>& outListPath )
     {
-        outPaths.clear();
+        outListPath.clear();
         vector<uint8> bytes;
         if ( store.take( AssetHotReloadSubsystemInternal::kPendingStoreKey, bytes ) == false )
             return;
         Archive archive( bytes.data(), bytes.size() );
-        if ( archive.validateFormatHeader( AssetHotReloadSubsystemInternal::kPendingFormat ).has_value() == false || readUndoArgument( archive, outPaths ) == false )
+        if ( archive.validateFormatHeader( AssetHotReloadSubsystemInternal::kPendingFormat ).has_value() == false || readUndoArgument( archive, outListPath ) == false )
         {
-            outPaths.clear();
+            outListPath.clear();
             SW_LOG_WARNING_ID( "AssetHotReloadSubsystem.PendingPathsUnreadable", "The changed files the previous editor instance left could not be read - they are handled when they change again" );
         }
     }
@@ -322,12 +322,12 @@ namespace sw::editor
     {
         // 끝내지 못한 것을 먼저 적는다 — 아래 취소가 도는 원본의 나머지를 건너뛴다(끝난 원본을 다시 올려도 내용 해시가 같아 할 일이 없다).
         // 대기 원본은 파일 수만큼 늘 수 있다(대량 변경 뒤). 선형 검사로 하면 종료가 N^2 이므로 집합으로 한 번씩만 센다.
-        vector<string>        pendingPaths;
-        unordered_set<string> pendingPathSet;
+        vector<string>        listPendingPath;
+        unordered_set<string> uniquePendingPath;
         const auto            addPending = [&]( const string& relativePath )
         {
-            if ( pendingPathSet.insert( relativePath ).second )
-                pendingPaths.push_back( relativePath );
+            if ( uniquePendingPath.insert( relativePath ).second )
+                listPendingPath.push_back( relativePath );
         };
         for ( const EditorAssetImportItem& request : _runningImport )
         {
@@ -345,12 +345,12 @@ namespace sw::editor
         {
             addPending( cascadePath );
         }
-        appendQuestionPaths( _overwriteQuestions, pendingPaths );
-        _overwriteQuestions.clear();
+        appendQuestionPaths( _listOverwriteQuestion, listPendingPath );
+        _listOverwriteQuestion.clear();
         ++_overwriteQuestionGeneration;
-        IModuleStateTable* const pStore = pendingPaths.empty() ? nullptr : editor::findSubsystem<IModuleStateTable>(); // 종료 경로라 이미 없을 수 있다
+        IModuleStateTable* const pStore = listPendingPath.empty() ? nullptr : editor::findSubsystem<IModuleStateTable>(); // 종료 경로라 이미 없을 수 있다
         if ( pStore != nullptr )
-            storePendingPaths( *pStore, pendingPaths );
+            storePendingPaths( *pStore, listPendingPath );
 
         // 도는 임포트 잡은 모듈이 내려가기 전에 끝낸다 — 내려간 모듈의 코드를 도는 워커를 남기지 않는다. 진행 중인 원본 하나만 끝까지 가고 나머지는 건너뛴다.
         if ( _pImportJob != nullptr )
@@ -412,9 +412,9 @@ namespace sw::editor
         return _pReferenceTracker->isScanPending();
     }
 
-    void AssetHotReloadSubsystem::onAssetTreeChanged( const vector<FileChangeEvent>& events )
+    void AssetHotReloadSubsystem::onAssetTreeChanged( const vector<FileChangeEvent>& listEvent )
     {
-        for ( const FileChangeEvent& changeEvent : events )
+        for ( const FileChangeEvent& changeEvent : listEvent )
         {
             const string treePath = AssetHotReloadSubsystemInternal::makeEventPath( changeEvent );
             if ( treePath.empty() )
@@ -453,27 +453,27 @@ namespace sw::editor
 
     void AssetHotReloadSubsystem::pollIdentityJob( bool bFlush )
     {
-        vector<AssetIndexEntry> records;
-        const EditorJobPoll     poll = bFlush ? _pIdentityJob->waitAndTake( records ) : _pIdentityJob->take( records );
+        vector<AssetIndexEntry> listRecord;
+        const EditorJobPoll     poll = bFlush ? _pIdentityJob->waitAndTake( listRecord ) : _pIdentityJob->take( listRecord );
         if ( poll == EditorJobPoll::Running && bFlush == false )
             return;
         if ( _pIdentityRules != nullptr && _pendingIdentity.empty() == false )
         {
             AssetIdentityReadInput input{};
             input._pRules = _pIdentityRules;
-            input._reads.reserve( _pendingIdentity.size() );
+            input._listRead.reserve( _pendingIdentity.size() );
             const AbsolutePath& contentRoot = editor::getSubsystem<AssetPaths>().getRootFolderPath();
             for ( string& targetID : _pendingIdentity.takeAll() )
             {
                 AbsolutePath absPath = AssetPaths::joinContentPath( contentRoot, targetID ); // 글 잇기만 한다 — 디스크는 워커가 본다
-                input._reads.push_back( AssetIdentityRead{ std::move( absPath ), std::move( targetID ) } );
+                input._listRead.push_back( AssetIdentityRead{ std::move( absPath ), std::move( targetID ) } );
             }
             if ( bFlush )
-                AssetIdentityReadInput::readAll( input, records ); // 종료 길이라 프레임이 없다 — 다음 인스턴스가 이어받지 않으므로 여기서 읽는다
+                AssetIdentityReadInput::readAll( input, listRecord ); // 종료 길이라 프레임이 없다 — 다음 인스턴스가 이어받지 않으므로 여기서 읽는다
             else
                 _pIdentityJob->start<&AssetIdentityReadInput::runReadJob>( "AssetIdentityRead", std::move( input ) );
         }
-        for ( const AssetIndexEntry& record : records )
+        for ( const AssetIndexEntry& record : listRecord )
         {
             AssetIndex::record( record._guid, record._assetID );
         }
@@ -502,13 +502,13 @@ namespace sw::editor
         return true;
     }
 
-    bool AssetHotReloadSubsystem::takeChangedPaths( vector<string>& outPaths )
+    bool AssetHotReloadSubsystem::takeChangedPaths( vector<string>& outListPath )
     {
-        outPaths.clear();
+        outListPath.clear();
         const bool     bKnown      = _bChangedPathsUnknown == false;
-        vector<string> changedList = _changedPath.takeAll();
+        vector<string> listChanged = _changedPath.takeAll();
         if ( bKnown )
-            outPaths = std::move( changedList );
+            outListPath = std::move( listChanged );
         _bChangedPathsUnknown = SW_FALSE;
         return bKnown;
     }
@@ -567,9 +567,9 @@ namespace sw::editor
         return false;
     }
 
-    void AssetHotReloadSubsystem::onAssetFileChanged( const vector<FileChangeEvent>& events )
+    void AssetHotReloadSubsystem::onAssetFileChanged( const vector<FileChangeEvent>& listEvent )
     {
-        for ( const FileChangeEvent& changeEvent : events )
+        for ( const FileChangeEvent& changeEvent : listEvent )
         {
             // 저장은 원자적이다(임시 파일 → 이름 바꿔 끼우기, `FileUtil::writeFile`) — 그 저장은 Modified 가 아니라 새 이름(RenamedNewName)으로 온다.
             // 바깥 편집기의 "안전한 저장" 도 같다. 새로 생긴 파일(Added)은 아직 가진 캐시가 없어 할 일이 없지만 검증은 돈다.
@@ -606,7 +606,7 @@ namespace sw::editor
     {
         if ( isAlreadyApplied( relativePath ) )
             return;                                                                    // 에디터가 저장하며 이미 반영했다(`applySavedAsset`) — 같은 저장의 늦은 사건이다
-        _appliedContentHashMap.erase( PathUtil::normalizePath( relativePath ).str() ); // 저장 뒤 바깥에서 또 바뀌었다. 기억을 지워 다음 같은 내용도 반영한다
+        _mapAppliedContentHash.erase( PathUtil::normalizePath( relativePath ).str() ); // 저장 뒤 바깥에서 또 바뀌었다. 기억을 지워 다음 같은 내용도 반영한다
         applyChangedFile( relativePath );
     }
 
@@ -652,14 +652,14 @@ namespace sw::editor
         }
         const expected<uint64> contentHash = ContentHash::computeFile( *diskPath );
         if ( contentHash.has_value() ) // 읽지 못하면 적용 기록을 두지 않는다 — 감시가 알리는 다음 변경을 다시 적용한다
-            _appliedContentHashMap[PathUtil::normalizePath( relativePath ).str()] = *contentHash;
+            _mapAppliedContentHash[PathUtil::normalizePath( relativePath ).str()] = *contentHash;
         applyChangedFile( relativePath );
     }
 
     bool AssetHotReloadSubsystem::isAlreadyApplied( const string& relativePath ) const
     {
-        const auto itApplied = _appliedContentHashMap.find( PathUtil::normalizePath( relativePath ).str() );
-        if ( itApplied == _appliedContentHashMap.end() )
+        const auto itApplied = _mapAppliedContentHash.find( PathUtil::normalizePath( relativePath ).str() );
+        if ( itApplied == _mapAppliedContentHash.end() )
             return false;
         const expected<uint64> contentHash = ContentHash::computeFile( AssetPaths::joinContentPath( editor::getSubsystem<AssetPaths>().getRootFolderPath(), relativePath ) );
         return contentHash.has_value() && *contentHash == itApplied->second; // 읽지 못한 파일은 적용했다고 보지 않는다
@@ -674,11 +674,11 @@ namespace sw::editor
             (void)_pendingCascade.add( relativePath ); // `update` 가 스캔 뒤에 돌린다
             return;
         }
-        vector<string> dependentList;
-        if ( index.planDependents( assetID, &AssetHotReloadSubsystem::shouldInlineReferences, dependentList ) == false )
+        vector<string> listDependent;
+        if ( index.planDependents( assetID, &AssetHotReloadSubsystem::shouldInlineReferences, listDependent ) == false )
             return; // 순환 — 계획이 오류를 남겼다
         // 로드된 참조자가 없으면 연쇄할 것이 없다 — 이 파일은 열지 않고 색인은 워커 읽기가 맞춘다(묶음 수천 개에도 에디터 스레드에서 파일을 읽지 않는다).
-        const bool bAnyHeld = ContainerUtil::containsIf( dependentList, []( const string& dependentID )
+        const bool bAnyHeld = ContainerUtil::containsIf( listDependent, []( const string& dependentID )
         { return isHeldInCaches( EditorAssetTypeRegistry::findReloadRoute( dependentID ), AssetID{ dependentID } ); } );
         if ( bAnyHeld == false )
             return;
@@ -686,10 +686,10 @@ namespace sw::editor
         if ( shouldInlineReferences( assetID ) )
         {
             _pReferenceTracker->refreshFile( assetID );
-            if ( index.planDependents( assetID, &AssetHotReloadSubsystem::shouldInlineReferences, dependentList ) == false )
+            if ( index.planDependents( assetID, &AssetHotReloadSubsystem::shouldInlineReferences, listDependent ) == false )
                 return;
         }
-        for ( const string& dependentID : dependentList )
+        for ( const string& dependentID : listDependent )
         {
             const AssetReloadRoute route = EditorAssetTypeRegistry::findReloadRoute( dependentID );
             const AssetID          dependentAssetID{ dependentID };
@@ -762,10 +762,10 @@ namespace sw::editor
 
     void AssetHotReloadSubsystem::startQueuedImport()
     {
-        vector<EditorAssetImportItem> items       = _queuedImport.getList();
-        const size_t                  sourceCount = items.size();
+        vector<EditorAssetImportItem> listItem    = _queuedImport.getList();
+        const size_t                  sourceCount = listItem.size();
         // 경로 상태 · 작업 시스템은 여기(에디터 스레드)서 찾아 워커에 넘긴다 — 워커는 에디터 서비스 범위를 읽지 않는다.
-        if ( _pImportJob->request( std::move( items ), editor::getSubsystem<AssetPaths>(), editor::findSubsystem<TaskSubsystem>() ) == false )
+        if ( _pImportJob->request( std::move( listItem ), editor::getSubsystem<AssetPaths>(), editor::findSubsystem<TaskSubsystem>() ) == false )
         {
             SW_LOG_ERROR_ID( "AssetHotReloadSubsystem.AssetImportJobStill", "Asset import job is still running - %# source(s) wait for the next frame", sourceCount );
             return;
@@ -780,9 +780,9 @@ namespace sw::editor
     {
         _bImportInFlight = SW_FALSE;
         size_t skippedCount{ 0 };
-        for ( size_t index = 0; index < result._items.size(); ++index )
+        for ( size_t index = 0; index < result._listItem.size(); ++index )
         {
-            const AssetSourceBatchItem& itemResult = result._items[index];
+            const AssetSourceBatchItem& itemResult = result._listItem[index];
             if ( itemResult._bRan == false )
             {
                 // 취소로 건너뛴 원본 — 다시 올린다(그 사이 같은 원본이 또 올라왔으면 합쳐진다).
@@ -795,12 +795,12 @@ namespace sw::editor
                 continue; // 바뀐 입력(역참조만 찾았다)은 원본 임포트로 세지 않는다
             ++_finishedImportCount;
             // 손 에셋을 덮게 되어 멈춘 원본 — 사람이 있는 실행이면 확인 창이 묻는다. 자동 실행은 잡이 남긴 오류 로그가 실패 보고다.
-            const bool bAskOverwrite = itemResult._overwriteTargets.empty() == false && index < _runningImport.size() && getSubsystem<CommandLine>().isAutomatedRun() == false &&
-                                       ContainerUtil::containsIf( _overwriteQuestions, [&itemResult]( const OverwriteQuestion& question )
+            const bool bAskOverwrite = itemResult._listOverwriteTarget.empty() == false && index < _runningImport.size() && getSubsystem<CommandLine>().isAutomatedRun() == false &&
+                                       ContainerUtil::containsIf( _listOverwriteQuestion, [&itemResult]( const OverwriteQuestion& question )
             { return question._item._relativePath == itemResult._relativePath; } ) == false;
             if ( bAskOverwrite )
             {
-                _overwriteQuestions.push_back( OverwriteQuestion{ _runningImport[index], itemResult._overwriteTargets } );
+                _listOverwriteQuestion.push_back( OverwriteQuestion{ _runningImport[index], itemResult._listOverwriteTarget } );
                 ++_overwriteQuestionGeneration;
             }
             if ( itemResult._bHandled == false )
@@ -811,10 +811,10 @@ namespace sw::editor
                     SW_LOG_WARNING_ID( "AssetHotReloadSubsystem.HotReloadSkippedRunning", "Hot reload skipped %# - the running scene keeps the previous content", itemResult._relativePath.c_str() );
             }
         }
-        SW_LOG_INFO_ID( "AssetHotReloadSubsystem.AssetImportFinishedSource", "Asset import finished: %# source(s)%#", result._items.size() - skippedCount, result._bCanceled ? " (canceled; the rest runs again)" : "" );
+        SW_LOG_INFO_ID( "AssetHotReloadSubsystem.AssetImportFinishedSource", "Asset import finished: %# source(s)%#", result._listItem.size() - skippedCount, result._bCanceled ? " (canceled; the rest runs again)" : "" );
         _runningImport.clear();
         // 바뀐 파일을 입력으로 적은 원본 — 그 원본의 임포터로 다음 잡에 올린다(대조가 입력 바이트로 어긋남을 잡는다).
-        for ( const string& dependent : result._dependentList )
+        for ( const string& dependent : result._listDependent )
         {
             const AssetReloadRoute route = EditorAssetTypeRegistry::findReloadRoute( dependent );
             if ( route._pfnImportBatch != nullptr )
@@ -824,33 +824,33 @@ namespace sw::editor
 
     void AssetHotReloadSubsystem::answerOverwrite( bool bOverwrite )
     {
-        vector<OverwriteQuestion> questions = std::move( _overwriteQuestions );
-        _overwriteQuestions.clear();
+        vector<OverwriteQuestion> listQuestion = std::move( _listOverwriteQuestion );
+        _listOverwriteQuestion.clear();
         ++_overwriteQuestionGeneration;
-        for ( const OverwriteQuestion& question : questions )
+        for ( const OverwriteQuestion& question : listQuestion )
         {
             if ( bOverwrite == false )
             {
-                SW_LOG_INFO_ID( "AssetHotReloadSubsystem.OverwriteDeclined", "Kept %# file(s) - '%#' stays unimported", question._targets.size(), question._item._relativePath.c_str() );
+                SW_LOG_INFO_ID( "AssetHotReloadSubsystem.OverwriteDeclined", "Kept %# file(s) - '%#' stays unimported", question._listTarget.size(), question._item._relativePath.c_str() );
                 continue;
             }
             // 지우지 못한 파일이 남으면 다시 거절된다 — 까닭은 지우기가 오류로 남겼다.
-            if ( AssetImportPipeline::removeOverwriteTargets( question._targets ) )
+            if ( AssetImportPipeline::removeOverwriteTargets( question._listTarget ) )
                 requestSourceImport( question._item._relativePath, question._item._pfnImport );
         }
     }
 
-    void AssetHotReloadSubsystem::appendQuestionPaths( const vector<OverwriteQuestion>& questions, vector<string>& inoutPaths )
+    void AssetHotReloadSubsystem::appendQuestionPaths( const vector<OverwriteQuestion>& listQuestion, vector<string>& inoutListPath )
     {
-        unordered_set<string> pathSet; // 목록은 대량 변경 뒤 파일 수만큼 길 수 있어 질문마다 훑지 않는다
-        for ( const string& path : inoutPaths )
+        unordered_set<string> uniquePath; // 목록은 대량 변경 뒤 파일 수만큼 길 수 있어 질문마다 훑지 않는다
+        for ( const string& path : inoutListPath )
         {
-            pathSet.insert( path );
+            uniquePath.insert( path );
         }
-        for ( const OverwriteQuestion& question : questions )
+        for ( const OverwriteQuestion& question : listQuestion )
         {
-            if ( pathSet.insert( question._item._relativePath ).second )
-                inoutPaths.push_back( question._item._relativePath );
+            if ( uniquePath.insert( question._item._relativePath ).second )
+                inoutListPath.push_back( question._item._relativePath );
         }
     }
 
@@ -858,8 +858,8 @@ namespace sw::editor
     {
         if ( _deferredFile.empty() )
             return;
-        const vector<string> files = _deferredFile.takeAll();
-        for ( const string& relativePath : files )
+        const vector<string> listFile = _deferredFile.takeAll();
+        for ( const string& relativePath : listFile )
         {
             handleChangedFile( relativePath );
         }

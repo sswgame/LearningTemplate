@@ -25,7 +25,7 @@ namespace sw
             /** @brief 이보다 긴 프레임(30 FPS 아래)은 끊김으로 남깁니다. */
             static constexpr Duration kHitchDuration = Duration::fromMicroseconds( 33400 );
             /** @brief 명령 `hud` 의 낱말이라 섹션 이름으로 쓰지 않는 것입니다(켬 · 끔 철자는 `isReservedName` 이 불리언 표로 따로 막는다). */
-            static constexpr const utf8* kReservedNames[] = { "list", "corner", "opacity", "window" };
+            static constexpr const utf8* kArrReservedName[] = { "list", "corner", "opacity", "window" };
 
             /** @brief 섹션 상태 글(`hud a -b`)의 낱말 구분자입니다. 섹션 이름에는 올 수 없다. */
             static constexpr string_view kSeparators = " ,\t";
@@ -44,8 +44,8 @@ namespace sw
     } // namespace
 
     DebugHUDSectionWriter::DebugHUDSectionWriter( const SceneIterationKey& /*key*/ )
-        : _lines{}
-        , _graphs{}
+        : _listLine{}
+        , _listGraph{}
         , _graphMax{ 0.0f }
         , _lineCount{ 0 }
         , _lineLimit{ kNoLineLimit }
@@ -64,7 +64,7 @@ namespace sw
         _lineCount        = 0;
         _lineLimit        = kNoLineLimit;
         _skippedLineCount = 0;
-        _graphs.clear();
+        _listGraph.clear();
         _graphMax = 0.0f;
     }
 
@@ -93,14 +93,14 @@ namespace sw
     {
         addLine( label, value );
         if ( _skippedLineCount == 0 && _lineCount > 0 )
-            _lines[_lineCount - 1]._object = object;
+            _listLine[_lineCount - 1]._object = object;
     }
 
     void DebugHUDSectionWriter::storeLine( string_view label, string_view value, DebugHUDLineStyle style )
     {
-        if ( _lineCount == _lines.size() )
-            _lines.emplace_back();
-        DebugHUDLine& line = _lines[_lineCount];
+        if ( _lineCount == _listLine.size() )
+            _listLine.emplace_back();
+        DebugHUDLine& line = _listLine[_lineCount];
         line._label.assign( label.data(), label.size() );
         line._value.assign( value.data(), value.size() );
         line._style  = style;
@@ -110,7 +110,7 @@ namespace sw
 
     void DebugHUDSectionWriter::addGraph( const float32* pValue, uint32 count, float32 maxValue )
     {
-        _graphs.assign( pValue, pValue + count );
+        _listGraph.assign( pValue, pValue + count );
         _graphMax = maxValue;
     }
 
@@ -118,10 +118,10 @@ namespace sw
         : _mutex{}
         , _revision{ 0 }
         , _target{}
-        , _renderHiddenList{}
-        , _budgets{}
-        , _frameSeconds{}
-        , _hitches{}
+        , _listRenderHidden{}
+        , _listBudget{}
+        , _listFrameSecond{}
+        , _listHitch{}
         , _frameNumber{ 0 }
         , _registration{ "DebugHUDRegistrySubsystem", RegistrationOrder::ByOrderThenName, TextCase::IgnoreCase,
                          SW_DELEGATE_METHOD( RegistrationList<const DebugHUDSectionRegistration>::ReleaseFunction, &DebugHUDRegistrySubsystem::releaseEntry, this ) }
@@ -133,7 +133,7 @@ namespace sw
         bool bIgnoredValue{ false };
         if ( StringUtil::tryParseBool( name, bIgnoredValue ) ) // `hud <낱말>` 의 첫 낱말은 불리언 철자 표(on · off · 1 · true …)로 먼저 읽히므로 섹션 이름이 될 수 없다
             return true;
-        for ( const utf8* pReserved : DebugHUDRegistrySubsystemInternal::kReservedNames )
+        for ( const utf8* pReserved : DebugHUDRegistrySubsystemInternal::kArrReservedName )
         {
             if ( StringUtil::equals( name, pReserved, TextCase::IgnoreCase ) )
                 return true;
@@ -213,49 +213,49 @@ namespace sw
     void DebugHUDRegistrySubsystem::addRenderHidden( GameObjectHandle object )
     {
         ScopedLock<mutex> lock{ _mutex };
-        _renderHiddenList.push_back( object );
+        _listRenderHidden.push_back( object );
     }
 
     vector<GameObjectHandle> DebugHUDRegistrySubsystem::takeRenderHidden()
     {
         ScopedLock<mutex> lock{ _mutex };
-        return std::exchange( _renderHiddenList, {} );
+        return std::exchange( _listRenderHidden, {} );
     }
 
     void DebugHUDRegistrySubsystem::recordFrameSeconds( float32 seconds )
     {
         ScopedLock<mutex> lock{ _mutex };
         ++_frameNumber;
-        if ( _frameSeconds.size() >= kFrameHistoryCount )
-            VectorUtil::removeAt( _frameSeconds, 0 );
-        _frameSeconds.push_back( seconds );
+        if ( _listFrameSecond.size() >= kFrameHistoryCount )
+            VectorUtil::removeAt( _listFrameSecond, 0 );
+        _listFrameSecond.push_back( seconds );
         if ( seconds <= DebugHUDRegistrySubsystemInternal::kHitchDuration.toSecondsFloat32() )
             return;
-        if ( _hitches.size() >= kMaxHitchCount )
-            VectorUtil::removeAt( _hitches, 0 );
-        _hitches.push_back( FrameHitch{ _frameNumber, seconds } );
+        if ( _listHitch.size() >= kMaxHitchCount )
+            VectorUtil::removeAt( _listHitch, 0 );
+        _listHitch.push_back( FrameHitch{ _frameNumber, seconds } );
     }
 
-    uint32 DebugHUDRegistrySubsystem::copyFrameHistory( float32 ( &secondArray )[kFrameHistoryCount] ) const
+    uint32 DebugHUDRegistrySubsystem::copyFrameHistory( float32 ( &arrSecond )[kFrameHistoryCount] ) const
     {
         ScopedLock<mutex> lock{ _mutex };
-        for ( size_t index = 0; index < _frameSeconds.size(); ++index )
+        for ( size_t index = 0; index < _listFrameSecond.size(); ++index )
         {
-            secondArray[index] = _frameSeconds[index];
+            arrSecond[index] = _listFrameSecond[index];
         }
-        return static_cast<uint32>( _frameSeconds.size() );
+        return static_cast<uint32>( _listFrameSecond.size() );
     }
 
     vector<DebugHUDRegistrySubsystem::FrameHitch> DebugHUDRegistrySubsystem::getHitches() const
     {
         ScopedLock<mutex> lock{ _mutex };
-        return _hitches;
+        return _listHitch;
     }
 
     void DebugHUDRegistrySubsystem::setBudget( string_view section, string_view label, float32 maxValue )
     {
         ScopedLock<mutex> lock{ _mutex };
-        for ( Budget& budget : _budgets )
+        for ( Budget& budget : _listBudget )
         {
             if ( string_view( budget._section ) == section && StringUtil::equals( budget._label, label, TextCase::IgnoreCase ) )
             {
@@ -263,13 +263,13 @@ namespace sw
                 return;
             }
         }
-        _budgets.push_back( Budget{ string( section ), string( label ), maxValue } );
+        _listBudget.push_back( Budget{ string( section ), string( label ), maxValue } );
     }
 
     void DebugHUDRegistrySubsystem::clearBudgets()
     {
         ScopedLock<mutex> lock{ _mutex };
-        _budgets.clear();
+        _listBudget.clear();
     }
 
     optional<float32> DebugHUDRegistrySubsystem::parseValueNumber( string_view value )
@@ -286,7 +286,7 @@ namespace sw
         if ( number.has_value() == false )
             return false;
         ScopedLock<mutex> lock{ _mutex };
-        for ( const Budget& budget : _budgets )
+        for ( const Budget& budget : _listBudget )
         {
             if ( string_view( budget._section ) == section && StringUtil::equals( budget._label, label, TextCase::IgnoreCase ) )
                 return *number > budget._maxValue;

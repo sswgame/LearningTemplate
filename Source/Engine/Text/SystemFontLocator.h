@@ -72,9 +72,9 @@ namespace sw
         AbsolutePath findInRecursiveIndex( string_view fileName ) const SW_EXCLUDES_LOCK( _mutex );
 
     private:
-        mutable mutex                                               _mutex;
-        mutable bool _bIndexBuilt                                   SW_GUARDED_BY( _mutex ){ false };
-        mutable unordered_map<string, AbsolutePath> _fileNameToPath SW_GUARDED_BY( _mutex ); ///< 소문자 파일 이름 → 경로(앞 폴더가 이긴다)
+        mutable mutex                                                  _mutex;
+        mutable bool _bIndexBuilt                                      SW_GUARDED_BY( _mutex ){ false };
+        mutable unordered_map<string, AbsolutePath> _mapFileNameToPath SW_GUARDED_BY( _mutex ); ///< 소문자 파일 이름 → 경로(앞 폴더가 이긴다)
 #endif
     };
 } // namespace sw

@@ -50,10 +50,10 @@ namespace sw
         {
             if ( index >= constant::render::kVertexAttributeCount )
                 return true;
-            if ( _knownArray[index] != SW_FALSE && _entries[index] == desired )
+            if ( _arrKnown[index] != SW_FALSE && _arrEntry[index] == desired )
                 return false;
-            _entries[index]    = desired;
-            _knownArray[index] = SW_TRUE;
+            _arrEntry[index] = desired;
+            _arrKnown[index] = SW_TRUE;
             return true;
         }
 
@@ -62,22 +62,22 @@ namespace sw
         {
             for ( uint32 index = 0; index < constant::render::kVertexAttributeCount; ++index )
             {
-                if ( _entries[index]._buffer == glBuffer )
-                    _knownArray[index] = SW_FALSE;
+                if ( _arrEntry[index]._buffer == glBuffer )
+                    _arrKnown[index] = SW_FALSE;
             }
         }
 
         /** @brief 모든 칸을 모른다고 둡니다(VAO 를 새로 만들거나 지울 때). */
         void reset()
         {
-            for ( uint8& known : _knownArray )
+            for ( uint8& known : _arrKnown )
             {
                 known = SW_FALSE;
             }
         }
 
     private:
-        Entry _entries[constant::render::kVertexAttributeCount]{};
-        uint8 _knownArray[constant::render::kVertexAttributeCount]{};
+        Entry _arrEntry[constant::render::kVertexAttributeCount]{};
+        uint8 _arrKnown[constant::render::kVertexAttributeCount]{};
     };
 } // namespace sw

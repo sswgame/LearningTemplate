@@ -23,9 +23,9 @@ namespace
 
     struct CommandLog
     {
-        vector<string> _commands{};
+        vector<string> _listCommand{};
 
-        void onCommand( const hashed_string& command, Widget& /*source*/ ) { _commands.push_back( command.c_str() ); }
+        void onCommand( const hashed_string& command, Widget& /*source*/ ) { _listCommand.push_back( command.c_str() ); }
     };
 
     /** @brief 잎 "leaf" 하나를 가진 화면과 그 재생기입니다. 명령은 "tick" · "up" · "down" 을 받아 적습니다. */
@@ -34,20 +34,20 @@ namespace
         UIScreen             _screen;
         Widget*              _pLeaf;
         CommandLog           _log;
-        vector<Subscription> _subscriptions;
+        vector<Subscription> _listSubscription;
 
         AnimationFixture()
             : _screen{ UIScreenDef{}, make_unique<CanvasPanel>() }
             , _pLeaf{ nullptr }
             , _log{}
-            , _subscriptions{}
+            , _listSubscription{}
         {
             UITestLeaf& leaf = UITestUtil::addLeaf( *castTo<PanelWidget>( _screen.getTree().getRoot() ), float2{ 10.0f, 10.0f } );
             leaf.setName( "leaf" );
             _pLeaf = &leaf;
             for ( const utf8* pCommand : { "tick", "up", "down" } )
             {
-                _subscriptions.push_back( _screen.registerCommand( hashed_string( pCommand ), SW_DELEGATE_METHOD( UICommandDelegate, &CommandLog::onCommand, &_log ) ) );
+                _listSubscription.push_back( _screen.registerCommand( hashed_string( pCommand ), SW_DELEGATE_METHOD( UICommandDelegate, &CommandLog::onCommand, &_log ) ) );
             }
         }
 
@@ -68,12 +68,12 @@ namespace
             second._time   = 1.0f;
             second._value  = "1";
             second._curve  = BlendCurve::Linear;
-            track._keys = { first, second };
-            animation._tracks.push_back( track );
+            track._listKey = { first, second };
+            animation._listTrack.push_back( track );
             UIAnimationEvent event;
             event._time    = 0.5f;
             event._command = "tick";
-            animation._events.push_back( event );
+            animation._listEvent.push_back( event );
             return animation;
         }
 
@@ -126,21 +126,21 @@ SW_TEST_CASE( UIAnimationPlayerTest, EventsFireOncePerPass )
     fixture.player().setAnimations( { AnimationFixture::makeFade() } );
     SW_REQUIRE_TRUE( fixture.player().play( "fade" ) );
     fixture.player().update( 0.4f );
-    SW_EXPECT_TRUE( fixture._log._commands.empty() );
+    SW_EXPECT_TRUE( fixture._log._listCommand.empty() );
     fixture.player().update( 0.1f ); // 0.5 에 정확히 닿았다 - 끝을 넣지 않으므로 다음 틱에 나간다
-    SW_EXPECT_TRUE( fixture._log._commands.empty() );
+    SW_EXPECT_TRUE( fixture._log._listCommand.empty() );
     fixture.player().update( 0.1f );
-    SW_EXPECT_EQUAL( size_t( 1 ), fixture._log._commands.size() );
+    SW_EXPECT_EQUAL( size_t( 1 ), fixture._log._listCommand.size() );
     fixture.player().update( 0.1f );
-    SW_EXPECT_EQUAL( size_t( 1 ), fixture._log._commands.size() );
+    SW_EXPECT_EQUAL( size_t( 1 ), fixture._log._listCommand.size() );
 
-    fixture._log._commands.clear();
+    fixture._log._listCommand.clear();
     SW_REQUIRE_TRUE( fixture.player().play( "fade", 1.0f, 3 ) );
     fixture.player().update( 2.5f ); // 세 바퀴째의 중간
-    SW_EXPECT_EQUAL( size_t( 2 ), fixture._log._commands.size() );
+    SW_EXPECT_EQUAL( size_t( 2 ), fixture._log._listCommand.size() );
     SW_EXPECT_TRUE( fixture.player().isPlaying( "fade" ) );
     fixture.player().update( 1.0f );
-    SW_EXPECT_EQUAL( size_t( 3 ), fixture._log._commands.size() );
+    SW_EXPECT_EQUAL( size_t( 3 ), fixture._log._listCommand.size() );
     SW_EXPECT_FALSE( fixture.player().isPlaying( "fade" ) );
 
     SW_REQUIRE_TRUE( fixture.player().play( "fade", 2.0f, 0 ) ); // 끝없이, 두 배속
@@ -181,7 +181,7 @@ SW_TEST_CASE( UIAnimationPlayerTest, SeekPausesWithoutEvents )
     SW_EXPECT_NEAR( 0.75f, fixture.opacity(), kTolerance );
     fixture.player().update( 1.0f );
     SW_EXPECT_NEAR( 0.75f, fixture.opacity(), kTolerance );
-    SW_EXPECT_TRUE( fixture._log._commands.empty() );
+    SW_EXPECT_TRUE( fixture._log._listCommand.empty() );
 
     SW_REQUIRE_TRUE( fixture.player().seek( "fade", 99.0f ) ); // 길이로 자른다
     SW_EXPECT_NEAR( 1.0f, fixture.opacity(), kTolerance );
@@ -189,7 +189,7 @@ SW_TEST_CASE( UIAnimationPlayerTest, SeekPausesWithoutEvents )
     fixture.player().setPaused( "fade", false );
     fixture.player().update( 0.5f );
     SW_EXPECT_NEAR( 0.75f, fixture.opacity(), kTolerance );
-    SW_EXPECT_EQUAL( size_t( 1 ), fixture._log._commands.size() );
+    SW_EXPECT_EQUAL( size_t( 1 ), fixture._log._listCommand.size() );
 }
 
 /** @brief [UIAnimationPlayerTest] 곡선 위 사건: 값이 임계값을 지나는 방향에 맞을 때만 나간다. 거꾸로 재생에서는 내려가는 쪽이다 */
@@ -198,7 +198,7 @@ SW_TEST_CASE( UIAnimationPlayerTest, CurveEventsFollowDirection )
     const ScopedMotion motion( false );
     AnimationFixture       fixture;
     UIAnimation        animation = AnimationFixture::makeFade();
-    animation._events.clear();
+    animation._listEvent.clear();
     UIAnimationCurveEvent rising;
     rising._threshold                       = 0.5f;
     rising._crossing                        = UICurveCrossing::Rising;
@@ -206,23 +206,23 @@ SW_TEST_CASE( UIAnimationPlayerTest, CurveEventsFollowDirection )
     UIAnimationCurveEvent falling           = rising;
     falling._crossing                       = UICurveCrossing::Falling;
     falling._command                        = "down";
-    animation._tracks[0]._curveEvents = { rising, falling };
+    animation._listTrack[0]._listCurveEvent = { rising, falling };
     fixture.player().setAnimations( { animation } );
 
     SW_REQUIRE_TRUE( fixture.player().play( "fade" ) );
     fixture.player().update( 0.4f );
-    SW_EXPECT_TRUE( fixture._log._commands.empty() );
+    SW_EXPECT_TRUE( fixture._log._listCommand.empty() );
     fixture.player().update( 0.2f );
-    SW_REQUIRE_EQUAL( size_t( 1 ), fixture._log._commands.size() );
-    SW_EXPECT_EQUAL( string( "up" ), fixture._log._commands[0] );
+    SW_REQUIRE_EQUAL( size_t( 1 ), fixture._log._listCommand.size() );
+    SW_EXPECT_EQUAL( string( "up" ), fixture._log._listCommand[0] );
     fixture.player().update( 1.0f );
-    SW_EXPECT_EQUAL( size_t( 1 ), fixture._log._commands.size() );
+    SW_EXPECT_EQUAL( size_t( 1 ), fixture._log._listCommand.size() );
 
-    fixture._log._commands.clear();
+    fixture._log._listCommand.clear();
     SW_REQUIRE_TRUE( fixture.player().play( "fade", 1.0f, 1, PlayDirection::Reverse ) );
     fixture.player().update( 1.5f );
-    SW_REQUIRE_EQUAL( size_t( 1 ), fixture._log._commands.size() );
-    SW_EXPECT_EQUAL( string( "down" ), fixture._log._commands[0] );
+    SW_REQUIRE_EQUAL( size_t( 1 ), fixture._log._listCommand.size() );
+    SW_EXPECT_EQUAL( string( "down" ), fixture._log._listCommand[0] );
 }
 
 /** @brief [UIAnimationPlayerTest] 트윈: 지금 값에서 끝값으로 옮기고, 같은 칸의 새 트윈은 앞의 것을 대신한다. 위젯이 사라지면 빠진다. 틀린 경로와 값은 거절한다 */
@@ -273,7 +273,7 @@ SW_TEST_CASE( UIAnimationPlayerTest, ReduceMotionJumpsToEnd )
         SW_REQUIRE_TRUE( fixture.player().play( "fade" ) );
         SW_EXPECT_NEAR( 1.0f, fixture.opacity(), kTolerance );
         SW_EXPECT_FALSE( fixture.player().isPlaying( "fade" ) );
-        SW_EXPECT_EQUAL( size_t( 1 ), fixture._log._commands.size() );
+        SW_EXPECT_EQUAL( size_t( 1 ), fixture._log._listCommand.size() );
 
         SW_REQUIRE_TRUE( fixture.player().tween( fixture._pLeaf->getID(), "_opacity", "0", Duration::fromSeconds( 5.0 ) ) );
         SW_EXPECT_NEAR( 0.0f, fixture.opacity(), kTolerance );
@@ -301,17 +301,17 @@ SW_TEST_CASE( UIAnimationPlayerTest, BadTracksAreSkipped )
     const ScopedMotion     motion( false );
     AnimationFixture           fixture;
     UIAnimation            animation = AnimationFixture::makeFade();
-    const UIAnimationTrack good      = animation._tracks[0];
+    const UIAnimationTrack good      = animation._listTrack[0];
 
     UIAnimationTrack noWidget   = good;
     noWidget._widget            = "gone";
     UIAnimationTrack noPath     = good;
     noPath._property            = "_nothing";
     UIAnimationTrack badValue   = good;
-    badValue._keys[0]._value = "abc";
+    badValue._listKey[0]._value = "abc";
     UIAnimationTrack badOrder   = good;
-    badOrder._keys[1]._time  = -1.0f;
-    animation._tracks        = { noWidget, noPath, badValue, badOrder, good };
+    badOrder._listKey[1]._time  = -1.0f;
+    animation._listTrack        = { noWidget, noPath, badValue, badOrder, good };
     fixture.player().setAnimations( { animation } );
 
     SW_REQUIRE_TRUE( fixture.player().play( "fade" ) );
@@ -336,8 +336,8 @@ SW_TEST_CASE( UIAnimationPlayerTest, RadiansTrackBlendsDegreeKeys )
     second._time   = 1.0f;
     second._value  = "90";
     second._curve  = BlendCurve::Linear;
-    track._keys = { first, second };
-    animation._tracks.push_back( track );
+    track._listKey = { first, second };
+    animation._listTrack.push_back( track );
     fixture.player().setAnimations( { animation } );
 
     SW_REQUIRE_TRUE( fixture.player().play( "spin" ) );

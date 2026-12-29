@@ -90,7 +90,7 @@ SW_TEST_CASE( MaterialRenderStateTest, MergeFollowsThePassScope )
         state._cullMode     = CullMode::None;
         state._depthCompare = CompareOp::Always;
     } );
-    material._blendTargets[0]  = BlendTargetState::makePremultipliedAlpha();
+    material._arrBlendTarget[0]  = BlendTargetState::makePremultipliedAlpha();
     material._blendTargetCount   = 1;
 
     const RenderState pass{};
@@ -109,7 +109,7 @@ SW_TEST_CASE( MaterialRenderStateTest, MergeFollowsThePassScope )
 
     // 포워드 · 반투명은 블렌드까지 받는다. 타깃 하나면 모든 타깃에 같은 값이다.
     const RenderState forward = material.applyTo( pass, Scope::FixedAndBlend );
-    SW_EXPECT_TRUE( forward._blendTargets[3] == BlendTargetState::makePremultipliedAlpha() );
+    SW_EXPECT_TRUE( forward._arrBlendTarget[3] == BlendTargetState::makePremultipliedAlpha() );
 
     // 뒤집은 껍질(앞면 컬링)은 양면 머티리얼도 앞면을 자른다.
     RenderState hull{};
@@ -156,7 +156,7 @@ SW_TEST_CASE( MaterialRenderStateTest, HashFollowsEveryField )
     changed._bEnableDepthClip = SW_FALSE;
     expectDifferent( changed );
     changed                                    = RenderState{};
-    changed._blendTargets[3]._colorWriteMask = ColorWriteMask::RGB;
+    changed._arrBlendTarget[3]._colorWriteMask = ColorWriteMask::RGB;
     expectDifferent( changed );
 
     const RenderStateOverride cullNone = RenderStateTestUtil::makeOverride( []( FixedRenderState& state )
@@ -218,7 +218,7 @@ SW_TEST_CASE( MaterialRenderStateTest, PropertiesReachBatchAndDefines )
     SW_EXPECT_TRUE( blended->getBlendMode() == BlendMode::Transparent );
     SW_EXPECT_EQUAL( 5, blended->getRenderQueue() );
     SW_EXPECT_EQUAL( 1, static_cast<int32>( blended->getRenderStateOverride()._blendTargetCount ) );
-    SW_EXPECT_TRUE( blended->getRenderStateOverride()._blendTargets[0]._destinationColor == BlendFactor::One );
+    SW_EXPECT_TRUE( blended->getRenderStateOverride()._arrBlendTarget[0]._destinationColor == BlendFactor::One );
     SW_EXPECT_TRUE( blended->getPermutationHash() != plain->getPermutationHash() );
 
     shared_ptr<Material> queued = Material::create();
@@ -227,9 +227,9 @@ SW_TEST_CASE( MaterialRenderStateTest, PropertiesReachBatchAndDefines )
 
     shared_ptr<Material> masked = Material::create();
     SW_REQUIRE_TRUE( RenderStateTestUtil::load( *masked, "alphaMode=\"Mask\" cullMode=\"None\" twoSidedLighting=\"true\"" ) );
-    const vector<string>& defines = masked->getCachedShaderDefines();
-    SW_EXPECT_TRUE( VectorUtil::contains( defines, string( kMaterialAlphaCutoffDefine ) ) );
-    SW_EXPECT_TRUE( VectorUtil::contains( defines, string( kMaterialTwoSidedDefine ) ) );
+    const vector<string>& listDefine = masked->getCachedShaderDefines();
+    SW_EXPECT_TRUE( VectorUtil::contains( listDefine, string( kMaterialAlphaCutoffDefine ) ) );
+    SW_EXPECT_TRUE( VectorUtil::contains( listDefine, string( kMaterialTwoSidedDefine ) ) );
     SW_EXPECT_TRUE( masked->getBlendMode() == BlendMode::Opaque );
 }
 
@@ -247,7 +247,7 @@ SW_TEST_CASE( MaterialRenderStateTest, PropertiesSurviveSaving )
     SW_EXPECT_EQUAL( -2, reloaded->getRenderQueue() );
     SW_EXPECT_EQUAL( material->getRenderStateOverride().computeHash(), reloaded->getRenderStateOverride().computeHash() );
     SW_EXPECT_EQUAL( material->getPermutationHash(), reloaded->getPermutationHash() );
-    SW_EXPECT_TRUE( saved.find( "_blendTargets" ) == string::npos ); // 프리셋의 블렌드는 프리셋 이름으로만 쓴다
+    SW_EXPECT_TRUE( saved.find( "_listBlendTarget" ) == string::npos ); // 프리셋의 블렌드는 프리셋 이름으로만 쓴다
 }
 
 /** @brief [MaterialRenderStateTest] 타깃마다 적은 블렌드는 덮어쓰기의 칸에서 다시 쓰여 저장 뒤에도 같다 */
@@ -255,10 +255,10 @@ SW_TEST_CASE( MaterialRenderStateTest, BlendTargetListSurvivesSaving )
 {
     shared_ptr<Material> material = Material::create();
     SW_REQUIRE_TRUE( RenderStateTestUtil::load( *material, "alphaMode=\"Opaque\"",
-                                                "<_blendTargets><BlendTargetState colorWriteMask=\"RGB\"/><BlendTargetState colorWriteMask=\"R\"/></_blendTargets>" ) );
+                                                "<_listBlendTarget><BlendTargetState colorWriteMask=\"RGB\"/><BlendTargetState colorWriteMask=\"R\"/></_listBlendTarget>" ) );
     SW_EXPECT_EQUAL( 2, static_cast<int32>( material->getRenderStateOverride()._blendTargetCount ) );
     const string saved = material->saveToString();
-    SW_EXPECT_TRUE( saved.find( "_blendTargets" ) != string::npos );
+    SW_EXPECT_TRUE( saved.find( "_listBlendTarget" ) != string::npos );
 
     shared_ptr<Material> reloaded = Material::create();
     SW_REQUIRE_TRUE( reloaded->loadFromDetachedText( saved ) );
@@ -288,8 +288,8 @@ SW_TEST_CASE( MaterialRenderStateTest, ImpossibleCombinationsAreLoadErrors )
     expectRejected( "enableDepthTest=\"false\"" );
     expectRejected( "alphaMode=\"Opaque\" blendPreset=\"Transparent\"" );
     expectRejected( "alphaMode=\"Blend\" blendPreset=\"Plasma\"" );
-    expectRejected( "alphaMode=\"Blend\" blendPreset=\"Additive\"", "<_blendTargets><BlendTargetState enableBlend=\"true\"/></_blendTargets>" );
-    expectRejected( "alphaMode=\"Blend\"", "<_blendTargets><BlendTargetState enableBlend=\"true\" sourceAlpha=\"SrcColor\"/></_blendTargets>" );
+    expectRejected( "alphaMode=\"Blend\" blendPreset=\"Additive\"", "<_listBlendTarget><BlendTargetState enableBlend=\"true\"/></_listBlendTarget>" );
+    expectRejected( "alphaMode=\"Blend\"", "<_listBlendTarget><BlendTargetState enableBlend=\"true\" sourceAlpha=\"SrcColor\"/></_listBlendTarget>" );
     expectRejected( "twoSidedLighting=\"true\"" );
     expectRejected( "alphaMode=\"Opaque\" alphaCutoff=\"0.25\"" );
     expectRejected( "alphaMode=\"Opaque\"", "<_permutations><_alwaysDefines><item>MATERIAL_TWO_SIDED</item></_alwaysDefines></_permutations>" );
@@ -299,7 +299,7 @@ SW_TEST_CASE( MaterialRenderStateTest, ImpossibleCombinationsAreLoadErrors )
 
     // 쓰기 마스크만 바꾸는 것은 불투명도 받는다.
     shared_ptr<Material> writeMask = Material::create();
-    SW_EXPECT_TRUE( RenderStateTestUtil::load( *writeMask, "alphaMode=\"Opaque\"", "<_blendTargets><BlendTargetState colorWriteMask=\"RGB\"/></_blendTargets>" ) );
+    SW_EXPECT_TRUE( RenderStateTestUtil::load( *writeMask, "alphaMode=\"Opaque\"", "<_listBlendTarget><BlendTargetState colorWriteMask=\"RGB\"/></_listBlendTarget>" ) );
 }
 
 /**
@@ -334,18 +334,18 @@ SW_TEST_CASE( MaterialRenderStateTest, OrderDependentStatesDrawInALaterBand )
         const utf8*    _pChildren;
         OpaqueDrawOrder _expected;
     };
-    const BandCase cases[] = {
+    const BandCase arrCase[] = {
         {                                                                                                                           "","",     OpaqueDrawOrder::Ordinary                                                                                                                                       },
         {                                                                                                          "cullMode=\"None\"",                                                                                "",     OpaqueDrawOrder::Ordinary},
-        {                                                                                                                           "", "<_blendTargets><BlendTargetState colorWriteMask=\"RGB\"/></_blendTargets>",     OpaqueDrawOrder::Ordinary}, // 알파만 빼는 것은 덮어쓰기다
-        {                                                                                                                           "",   "<_blendTargets><BlendTargetState colorWriteMask=\"R\"/></_blendTargets>",  OpaqueDrawOrder::ReadsTarget}, // 초록 · 파랑은 뒤의 색이 남는다
+        {                                                                                                                           "", "<_listBlendTarget><BlendTargetState colorWriteMask=\"RGB\"/></_listBlendTarget>",     OpaqueDrawOrder::Ordinary}, // 알파만 빼는 것은 덮어쓰기다
+        {                                                                                                                           "",   "<_listBlendTarget><BlendTargetState colorWriteMask=\"R\"/></_listBlendTarget>",  OpaqueDrawOrder::ReadsTarget}, // 초록 · 파랑은 뒤의 색이 남는다
         {                                                                                                    "depthCompare=\"Always\"",                                                                                "",  OpaqueDrawOrder::ReadsTarget},
         {                                                                                                 "enableDepthWrite=\"false\"",                                                                                "",  OpaqueDrawOrder::ReadsTarget},
         {"enableDepthWrite=\"false\" enableStencil=\"true\" stencilRef=\"1\" stencilFrontPass=\"Replace\" stencilBackPass=\"Replace\"",
-         "<_blendTargets><BlendTargetState colorWriteMask=\"None\"/></_blendTargets>", OpaqueDrawOrder::StencilWrite                                                                                                                              },
+         "<_listBlendTarget><BlendTargetState colorWriteMask=\"None\"/></_listBlendTarget>", OpaqueDrawOrder::StencilWrite                                                                                                                              },
         {                         "enableStencil=\"true\" stencilRef=\"1\" stencilFrontCompare=\"Equal\" stencilBackCompare=\"Equal\"",                                                                                "",  OpaqueDrawOrder::ReadsTarget},
     };
-    for ( const BandCase& bandCase : cases )
+    for ( const BandCase& bandCase : arrCase )
     {
         shared_ptr<Material> material = Material::create();
         SW_REQUIRE_TRUE( RenderStateTestUtil::load( *material, bandCase._pAttributes, bandCase._pChildren ) );
@@ -437,7 +437,7 @@ SW_TEST_CASE( MaterialRenderStateTest, RenamedTagNamesAreLoadErrors )
     const utf8* const kValued       = "<_permutations><_alwaysDefines><item>MATERIAL_MESHLET_CULLING=1</item></_alwaysDefines></_permutations>";
     const utf8* const kKeyword      = "<_permutations><_staticSwitches><item name=\"Outline\" keyword=\"MATERIAL_OUTLINE\"/></_staticSwitches></_permutations>";
     const utf8* const kKeywordOff   = "<_permutations><_staticSwitches><item name=\"Outline\" keywordOff=\"MATERIAL_OUTLINE\"/></_staticSwitches></_permutations>";
-    const utf8* const kMultiCompile = "<_permutations><_multiCompiles><item name=\"Order\"><_choices><item>MATERIAL_ORDER_INDEPENDENT</item></_choices></item></_multiCompiles></_permutations>";
+    const utf8* const kMultiCompile = "<_permutations><_listMultiCompile><item name=\"Order\"><_listChoice><item>MATERIAL_ORDER_INDEPENDENT</item></_listChoice></item></_listMultiCompile></_permutations>";
     const utf8* const kProperty     = "<_properties><item name=\"_outline\" type=\"Bool\" defaultValue=\"0\" shaderKeyword=\"MATERIAL_OUTLINE\"/></_properties>";
     for ( const utf8* const pChildren : { kAlways, kValued, kKeyword, kKeywordOff, kMultiCompile, kProperty } )
     {
@@ -494,7 +494,7 @@ SW_TEST_CASE( MaterialRenderStateTest, SurfaceModelEmitsItsDefines )
         const utf8* _pDefine;
         bool        _bForwardOnly; ///< NOLINT(sw-bool-flag): 집합체다 — 표의 한 줄
     };
-    const ModelCase cases[] = {
+    const ModelCase arrCase[] = {
         {      "Lit",       "MATERIAL_SURFACE_MODEL_LIT", false},
         {    "Unlit",     "MATERIAL_SURFACE_MODEL_UNLIT", false},
         { "Emissive",  "MATERIAL_SURFACE_MODEL_EMISSIVE", false},
@@ -502,15 +502,15 @@ SW_TEST_CASE( MaterialRenderStateTest, SurfaceModelEmitsItsDefines )
         {     "Hair",      "MATERIAL_SURFACE_MODEL_HAIR",  true},
         {"CustomLit", "MATERIAL_SURFACE_MODEL_CUSTOMLIT",  true},
     };
-    for ( const ModelCase& modelCase : cases )
+    for ( const ModelCase& modelCase : arrCase )
     {
         shared_ptr<Material>                    material = Material::create();
         StringBuilder<constant::buffer::kMax64> rootAttributes;
         rootAttributes.appendFormat( "surfaceModel=\"%#\"", modelCase._pModel );
         SW_REQUIRE_TRUE_MSG( RenderStateTestUtil::loadRoot( *material, rootAttributes.view() ), modelCase._pModel );
-        const vector<string>& defines = material->getCachedShaderDefines();
-        SW_EXPECT_TRUE_MSG( VectorUtil::contains( defines, string( modelCase._pDefine ) ), modelCase._pModel );
-        SW_EXPECT_TRUE_MSG( VectorUtil::contains( defines, string( kMaterialForwardOnlyDefine ) ) == modelCase._bForwardOnly, modelCase._pModel );
+        const vector<string>& listDefine = material->getCachedShaderDefines();
+        SW_EXPECT_TRUE_MSG( VectorUtil::contains( listDefine, string( modelCase._pDefine ) ), modelCase._pModel );
+        SW_EXPECT_TRUE_MSG( VectorUtil::contains( listDefine, string( kMaterialForwardOnlyDefine ) ) == modelCase._bForwardOnly, modelCase._pModel );
 
         shared_ptr<Material> reloaded = Material::create();
         SW_REQUIRE_TRUE_MSG( reloaded->loadFromDetachedText( material->saveToString() ), modelCase._pModel );

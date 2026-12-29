@@ -191,12 +191,12 @@ namespace sw
         hud.set( hud._hour, simulation.getCurrentHour() );
         hud.set( hud._servedCount, simulation.getToday()._served );
         hud.set( hud._seatedCount, simulation.countOccupiedSeats() );
-        const vector<DishDef>& dishes          = pCatalog->getDishes();
+        const vector<DishDef>& listDish        = pCatalog->getDishes();
         const size_t           row             = static_cast<size_t>( _row );
         const int32            ingredientCount = row < director.getIngredients().size() ? director.requirePantry().getItemCount( director.getIngredients()[row].key() ) : 0;
-        const bool             bDishRow        = row < dishes.size();
-        hud.set( hud._dishName, bDishRow ? string_view{ dishes[row]._name } : string_view{} );
-        hud.set( hud._price, bDishRow ? static_cast<int32>( simulation.getMenuPrice( dishes[row]._id ) ) : 0 );
+        const bool             bDishRow        = row < listDish.size();
+        hud.set( hud._dishName, bDishRow ? string_view{ listDish[row]._name } : string_view{} );
+        hud.set( hud._price, bDishRow ? static_cast<int32>( simulation.getMenuPrice( listDish[row]._id ) ) : 0 );
         hud.set( hud._ingredientCount, ingredientCount );
     }
 

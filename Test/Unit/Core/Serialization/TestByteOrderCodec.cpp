@@ -15,33 +15,33 @@ using namespace sw;
 
 SW_TEST_CASE( ByteOrderCodecTest, ReadsLowByteFirst )
 {
-    const uint8 byteArray[8] = { 0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07, 0x08 };
-    SW_EXPECT_EQUAL( static_cast<uint16>( 0x0201u ), ByteReader( byteArray, sizeof( byteArray ) ).readUint16() );
-    SW_EXPECT_EQUAL( 0x04030201u, ByteReader( byteArray, sizeof( byteArray ) ).readUint32() );
-    SW_EXPECT_EQUAL( 0x0807060504030201ull, ByteReader( byteArray, sizeof( byteArray ) ).readUint64() );
-    SW_EXPECT_EQUAL( 0x05040302u, ByteReader( byteArray + 1, sizeof( byteArray ) - 1 ).readUint32() ); // 정렬되지 않은 주소
+    const uint8 arrByte[8] = { 0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07, 0x08 };
+    SW_EXPECT_EQUAL( static_cast<uint16>( 0x0201u ), ByteReader( arrByte, sizeof( arrByte ) ).readUint16() );
+    SW_EXPECT_EQUAL( 0x04030201u, ByteReader( arrByte, sizeof( arrByte ) ).readUint32() );
+    SW_EXPECT_EQUAL( 0x0807060504030201ull, ByteReader( arrByte, sizeof( arrByte ) ).readUint64() );
+    SW_EXPECT_EQUAL( 0x05040302u, ByteReader( arrByte + 1, sizeof( arrByte ) - 1 ).readUint32() ); // 정렬되지 않은 주소
 }
 
 SW_TEST_CASE( ByteOrderCodecTest, WriteAndAppendProduceSameBytes )
 {
-    uint8 writtenArray[14] = {};
-    ByteOrderCodec::writeUint16( writtenArray, 0xBEEFu );
-    ByteOrderCodec::writeUint32( writtenArray + 2, 0xDEADBEEFu );
-    ByteOrderCodec::writeUint64( writtenArray + 6, 0x0123456789ABCDEFull );
+    uint8 arrWritten[14] = {};
+    ByteOrderCodec::writeUint16( arrWritten, 0xBEEFu );
+    ByteOrderCodec::writeUint32( arrWritten + 2, 0xDEADBEEFu );
+    ByteOrderCodec::writeUint64( arrWritten + 6, 0x0123456789ABCDEFull );
 
     vector<uint8> appendedBytes;
     ByteOrderCodec::appendUint16( appendedBytes, 0xBEEFu );
     ByteOrderCodec::appendUint32( appendedBytes, 0xDEADBEEFu );
     ByteOrderCodec::appendUint64( appendedBytes, 0x0123456789ABCDEFull );
 
-    SW_REQUIRE_EQUAL( sizeof( writtenArray ), appendedBytes.size() );
+    SW_REQUIRE_EQUAL( sizeof( arrWritten ), appendedBytes.size() );
     for ( size_t index = 0; index < appendedBytes.size(); ++index )
     {
-        SW_EXPECT_EQUAL( writtenArray[index], appendedBytes[index] );
+        SW_EXPECT_EQUAL( arrWritten[index], appendedBytes[index] );
     }
-    SW_EXPECT_EQUAL( static_cast<uint8>( 0xEF ), writtenArray[0] );
-    SW_EXPECT_EQUAL( static_cast<uint8>( 0xEF ), writtenArray[2] );
-    SW_EXPECT_EQUAL( static_cast<uint8>( 0x01 ), writtenArray[13] );
+    SW_EXPECT_EQUAL( static_cast<uint8>( 0xEF ), arrWritten[0] );
+    SW_EXPECT_EQUAL( static_cast<uint8>( 0xEF ), arrWritten[2] );
+    SW_EXPECT_EQUAL( static_cast<uint8>( 0x01 ), arrWritten[13] );
 }
 
 // 네 글자 표식은 첫 글자가 낮은 바이트다 — 리틀 엔디언으로 쓰면 파일 앞 네 바이트가 글자 순서 그대로다(DDS 표식과 같은 값).
@@ -55,9 +55,9 @@ SW_TEST_CASE( ByteOrderCodecTest, SignedValuesRoundTrip )
     SW_EXPECT_EQUAL( static_cast<uint8>( 0xFE ), bytes[0] );
     SW_EXPECT_EQUAL( static_cast<int16>( -2 ), ByteReader( bytes.data(), bytes.size() ).readInt16() );
 
-    uint8 byteArray[8] = {};
-    ByteOrderCodec::writeInt64( byteArray, -1234567890123ll );
-    SW_EXPECT_EQUAL( -1234567890123ll, ByteReader( byteArray, sizeof( byteArray ) ).readInt64() );
+    uint8 arrByte[8] = {};
+    ByteOrderCodec::writeInt64( arrByte, -1234567890123ll );
+    SW_EXPECT_EQUAL( -1234567890123ll, ByteReader( arrByte, sizeof( arrByte ) ).readInt64() );
 
     constexpr int64 kLowest = std::numeric_limits<int64>::min(); // 부호 비트 하나만 선 값
     vector<uint8>   appendedBytes;
@@ -70,10 +70,10 @@ SW_TEST_CASE( ByteOrderCodecTest, SignedValuesRoundTrip )
 
 SW_TEST_CASE( ByteOrderCodecTest, BigEndianPutsHighByteFirst )
 {
-    const uint8 byteArray[8] = { 0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07, 0x08 };
-    SW_EXPECT_EQUAL( static_cast<uint16>( 0x0102u ), ByteReader( byteArray, sizeof( byteArray ) ).readUint16<ByteOrder::Big>() );
-    SW_EXPECT_EQUAL( 0x01020304u, ByteReader( byteArray, sizeof( byteArray ) ).readUint32<ByteOrder::Big>() );
-    SW_EXPECT_EQUAL( 0x0102030405060708ull, ByteReader( byteArray, sizeof( byteArray ) ).readUint64<ByteOrder::Big>() );
+    const uint8 arrByte[8] = { 0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07, 0x08 };
+    SW_EXPECT_EQUAL( static_cast<uint16>( 0x0102u ), ByteReader( arrByte, sizeof( arrByte ) ).readUint16<ByteOrder::Big>() );
+    SW_EXPECT_EQUAL( 0x01020304u, ByteReader( arrByte, sizeof( arrByte ) ).readUint32<ByteOrder::Big>() );
+    SW_EXPECT_EQUAL( 0x0102030405060708ull, ByteReader( arrByte, sizeof( arrByte ) ).readUint64<ByteOrder::Big>() );
 
     vector<uint8> bytes;
     ByteOrderCodec::appendUint16<ByteOrder::Big>( bytes, 0xBEEFu );

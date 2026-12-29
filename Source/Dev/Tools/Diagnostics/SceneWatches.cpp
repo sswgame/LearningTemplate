@@ -115,9 +115,9 @@ namespace sw
         {
             if ( pManager == nullptr )
                 return false;
-            vector<SceneStreamingSubsystem::LoadQueueEntry> entries;
-            pManager->getSubsystem<SceneStreamingSubsystem>().collectLoadQueue( entries );
-            outValue = static_cast<float64>( entries.size() );
+            vector<SceneStreamingSubsystem::LoadQueueEntry> listEntry;
+            pManager->getSubsystem<SceneStreamingSubsystem>().collectLoadQueue( listEntry );
+            outValue = static_cast<float64>( listEntry.size() );
             return true;
         }
 

@@ -44,6 +44,6 @@ namespace sw
         void writeLines() const;
 
     private:
-        mutable vector<Line> _lines; ///< 가드처럼 const 지역으로 두고 쓴다 — 줄은 스레드 변수를 거쳐 담긴다
+        mutable vector<Line> _listLine; ///< 가드처럼 const 지역으로 두고 쓴다 — 줄은 스레드 변수를 거쳐 담긴다
     };
 } // namespace sw

@@ -27,21 +27,21 @@ namespace
     {
         static constexpr const utf8* kEffect = "<VFXEffectDef>\n"
                                                "\t<!-- 불꽃 -->\n"
-                                               "\t<_emitters>\n"
+                                               "\t<_listEmitter>\n"
                                                "\t\t<VFXEmitterDef _name=\"Fire\" _maxParticles=\"8\" _duration=\"1\" _lifetimeMin=\"1\" _lifetimeMax=\"1\" _velocityMin=\"0, -0.04, 0.01\">\n"
                                                "\t\t\t<_light _maxLights=\"1\" _radius=\"2\" _intensity=\"3\" />\n"
                                                "\t\t</VFXEmitterDef>\n"
                                                "\t\t<VFXEmitterDef _name=\"Smoke\" _maxParticles=\"4\" _duration=\"1\" _lifetimeMin=\"1\" _lifetimeMax=\"1\" />\n"
-                                               "\t</_emitters>\n"
+                                               "\t</_listEmitter>\n"
                                                "</VFXEffectDef>\n";
-        static constexpr const utf8* kList   = "_emitters";
+        static constexpr const utf8* kList   = "_listEmitter";
 
         static VFXEffectDef& getEffect( ReflectedXMLDocument& document ) { return *static_cast<VFXEffectDef*>( document.getInstance() ); }
 
         static bool commit( ReflectedXMLDocument& document, uint32 index, const utf8* pProperty )
         {
             const PropertyInfo* pProp = VFXEmitterDef::StaticType()->findProperty( hashed_string( pProperty ) );
-            return pProp != nullptr && document.commitItemProperty( kList, index, &getEffect( document )._emitters[index], *VFXEmitterDef::StaticType(), *pProp );
+            return pProp != nullptr && document.commitItemProperty( kList, index, &getEffect( document )._listEmitter[index], *VFXEmitterDef::StaticType(), *pProp );
         }
 
         static VFXEffectDef read( const ReflectedXMLDocument& document )
@@ -64,9 +64,9 @@ namespace
 
         static optional<uint32> findEmitter( const VFXEffectDef& effect, string_view name )
         {
-            for ( uint32 index = 0; index < static_cast<uint32>( effect._emitters.size() ); ++index )
+            for ( uint32 index = 0; index < static_cast<uint32>( effect._listEmitter.size() ); ++index )
             {
-                if ( string_view{ effect._emitters[index]._name } == name )
+                if ( string_view{ effect._listEmitter[index]._name } == name )
                     return index;
             }
             return nullopt;
@@ -83,25 +83,25 @@ SW_TEST_CASE( ReflectedXMLDocumentTest, CommitsOnlyTheEditedProperty )
     SW_REQUIRE_TRUE( document.load( *VFXEffectDef::StaticType(), Internal::kEffect, "test" ).has_value() );
     SW_REQUIRE_TRUE( document.isEditable() );
 
-    Internal::getEffect( document )._emitters[0]._maxParticles = 32;
+    Internal::getEffect( document )._listEmitter[0]._maxParticles = 32;
     SW_EXPECT_TRUE( Internal::commit( document, 0, "_maxParticles" ) );
     SW_EXPECT_TRUE( StringUtil::contains( document.getText(), "_maxParticles=\"32\"", TextCase::IgnoreCase ) );
     SW_EXPECT_TRUE( StringUtil::contains( document.getText(), "<!-- 불꽃 -->", TextCase::IgnoreCase ) );
     SW_EXPECT_TRUE( StringUtil::contains( document.getText(), "_velocityMin=\"0, -0.04, 0.01\"", TextCase::IgnoreCase ) ); // 고치지 않은 칸은 손 배치 그대로
     SW_EXPECT_FALSE( Internal::commit( document, 0, "_maxParticles" ) );                                                   // 같은 글이면 쓰지 않는다
 
-    Internal::getEffect( document )._emitters[0]._light._radius = 5.0f;
+    Internal::getEffect( document )._listEmitter[0]._light._radius = 5.0f;
     SW_EXPECT_TRUE( Internal::commit( document, 0, "_light" ) );
     // 적혀 있지 않고 기본값이면 적지 않는다
     SW_EXPECT_FALSE( Internal::commit( document, 1, "_spawnRate" ) );
-    Internal::getEffect( document )._emitters[1]._spawnRate = 12.0f;
+    Internal::getEffect( document )._listEmitter[1]._spawnRate = 12.0f;
     SW_EXPECT_TRUE( Internal::commit( document, 1, "_spawnRate" ) );
 
     const VFXEffectDef read = Internal::read( document );
-    SW_REQUIRE_EQUAL( size_t{ 2 }, read._emitters.size() );
-    SW_EXPECT_EQUAL( 32u, read._emitters[0]._maxParticles );
-    SW_EXPECT_NEAR( 5.0f, read._emitters[0]._light._radius, 1.0e-4f );
-    SW_EXPECT_NEAR( 12.0f, read._emitters[1]._spawnRate, 1.0e-4f );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, read._listEmitter.size() );
+    SW_EXPECT_EQUAL( 32u, read._listEmitter[0]._maxParticles );
+    SW_EXPECT_NEAR( 5.0f, read._listEmitter[0]._light._radius, 1.0e-4f );
+    SW_EXPECT_NEAR( 12.0f, read._listEmitter[1]._spawnRate, 1.0e-4f );
 }
 
 /** @brief [ReflectedXMLDocumentTest] 깨진 원문을 열면 이유를 내고 앞 문서는 그대로다(진 다시 열기가 고치던 문서를 지우지 않는다) */
@@ -147,17 +147,17 @@ SW_TEST_CASE( ReflectedXMLDocumentTest, DuplicateRemoveAndUndoText )
     document.setDocumentEditRecorder( test::EditorTestWorkspace::getIgnoredRecorder() );
     SW_REQUIRE_TRUE( document.load( *VFXEffectDef::StaticType(), Internal::kEffect, "test" ).has_value() );
     SW_EXPECT_TRUE( document.duplicateItem( Internal::kList, 0, "_name" ) );
-    SW_REQUIRE_EQUAL( size_t{ 3 }, Internal::getEffect( document )._emitters.size() );
-    SW_EXPECT_EQUAL( string( "Fire_copy" ), Internal::getEffect( document )._emitters[1]._name );
+    SW_REQUIRE_EQUAL( size_t{ 3 }, Internal::getEffect( document )._listEmitter.size() );
+    SW_EXPECT_EQUAL( string( "Fire_copy" ), Internal::getEffect( document )._listEmitter[1]._name );
     SW_EXPECT_TRUE( document.duplicateItem( Internal::kList, 0, "_name" ) );
-    SW_EXPECT_EQUAL( string( "Fire_copy_copy" ), Internal::getEffect( document )._emitters[1]._name );
+    SW_EXPECT_EQUAL( string( "Fire_copy_copy" ), Internal::getEffect( document )._listEmitter[1]._name );
     SW_EXPECT_TRUE( document.removeItem( Internal::kList, 3 ) );
-    SW_EXPECT_EQUAL( size_t{ 3 }, Internal::getEffect( document )._emitters.size() );
+    SW_EXPECT_EQUAL( size_t{ 3 }, Internal::getEffect( document )._listEmitter.size() );
     SW_EXPECT_FALSE( document.removeItem( Internal::kList, 9 ) );
 
     SW_REQUIRE_TRUE( document.applyText( Internal::kEffect ) );
     SW_EXPECT_TRUE( string_view{ document.getText() } == string_view{ Internal::kEffect } );
-    SW_EXPECT_EQUAL( size_t{ 2 }, Internal::getEffect( document )._emitters.size() );
+    SW_EXPECT_EQUAL( size_t{ 2 }, Internal::getEffect( document )._listEmitter.size() );
 }
 
 /** @brief [ReflectedXMLDocumentTest] `_base` 로 물려받은 문서는 부모를 펼친 값을 고치고 다른 칸만 적으며, 부모 값으로 되돌린 칸은 글에서 빠진다 */
@@ -172,20 +172,20 @@ SW_TEST_CASE( ReflectedXMLDocumentTest, InheritedDocumentWritesOnlyTheDifference
     const optional<uint32> emitterIndex = Internal::findEmitter( Internal::getEffect( document ), "Sparks" );
     SW_REQUIRE_TRUE( emitterIndex.has_value() );
     SW_EXPECT_TRUE( document.isInheritedItem( Internal::kList, *emitterIndex ) );
-    const uint32 parentCount = Internal::getEffect( document )._emitters[*emitterIndex]._maxParticles;
+    const uint32 parentCount = Internal::getEffect( document )._listEmitter[*emitterIndex]._maxParticles;
 
     SW_EXPECT_FALSE( Internal::commit( document, *emitterIndex, "_maxParticles" ) ); // 부모와 같으면 적지 않는다
-    Internal::getEffect( document )._emitters[*emitterIndex]._maxParticles = parentCount + 8;
+    Internal::getEffect( document )._listEmitter[*emitterIndex]._maxParticles = parentCount + 8;
     SW_EXPECT_TRUE( Internal::commit( document, *emitterIndex, "_maxParticles" ) );
     SW_EXPECT_TRUE( StringUtil::contains( document.getText(), "_name=\"Sparks\"", TextCase::IgnoreCase ) );
     SW_EXPECT_FALSE( StringUtil::contains( document.getText(), "_duration", TextCase::IgnoreCase ) ); // 고치지 않은 칸은 물려받는다
     const VFXEffectDef     read      = Internal::readInherited( document );
     const optional<uint32> readIndex = Internal::findEmitter( read, "Sparks" );
     SW_REQUIRE_TRUE( readIndex.has_value() );
-    SW_EXPECT_EQUAL( parentCount + 8, read._emitters[*readIndex]._maxParticles );
-    SW_EXPECT_EQUAL( Internal::getEffect( document )._emitters.size(), read._emitters.size() );
+    SW_EXPECT_EQUAL( parentCount + 8, read._listEmitter[*readIndex]._maxParticles );
+    SW_EXPECT_EQUAL( Internal::getEffect( document )._listEmitter.size(), read._listEmitter.size() );
 
-    Internal::getEffect( document )._emitters[*emitterIndex]._maxParticles = parentCount;
+    Internal::getEffect( document )._listEmitter[*emitterIndex]._maxParticles = parentCount;
     SW_EXPECT_TRUE( Internal::commit( document, *emitterIndex, "_maxParticles" ) );
     SW_EXPECT_FALSE( StringUtil::contains( document.getText(), "_maxParticles", TextCase::IgnoreCase ) );
 }
@@ -197,13 +197,13 @@ SW_TEST_CASE( ReflectedXMLDocumentTest, InheritedItemsDuplicateAndRemove )
     ReflectedXMLDocument document;
     document.setDocumentEditRecorder( test::EditorTestWorkspace::getIgnoredRecorder() );
     SW_REQUIRE_TRUE( document.load( *VFXEffectDef::StaticType(), "<VFXEffectDef _base=\"engine/vfx/sparks/default.vfx.xml\" />", "test" ).has_value() );
-    const size_t           parentCount  = Internal::getEffect( document )._emitters.size();
+    const size_t           parentCount  = Internal::getEffect( document )._listEmitter.size();
     const optional<uint32> emitterIndex = Internal::findEmitter( Internal::getEffect( document ), "Sparks" );
     SW_REQUIRE_TRUE( emitterIndex.has_value() );
 
     SW_REQUIRE_TRUE( document.duplicateItem( Internal::kList, *emitterIndex, "_name" ) );
-    SW_REQUIRE_EQUAL( parentCount + 1, Internal::getEffect( document )._emitters.size() );
-    SW_EXPECT_EQUAL( string( "Sparks_copy" ), Internal::getEffect( document )._emitters[*emitterIndex + 1]._name );
+    SW_REQUIRE_EQUAL( parentCount + 1, Internal::getEffect( document )._listEmitter.size() );
+    SW_EXPECT_EQUAL( string( "Sparks_copy" ), Internal::getEffect( document )._listEmitter[*emitterIndex + 1]._name );
     SW_EXPECT_FALSE( document.isInheritedItem( Internal::kList, *emitterIndex + 1 ) );
 
     SW_EXPECT_TRUE( document.removeItem( Internal::kList, *emitterIndex + 1 ) );

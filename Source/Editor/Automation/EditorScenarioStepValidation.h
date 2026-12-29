@@ -213,7 +213,7 @@ namespace sw::editor
         /** @brief 수정자 글(`ctrl` · `shift` · `ctrl+shift` 등)을 `ModifierKey` 마스크로 읽습니다. 비면 `None` 이고, 모르는 낱말이면 false 입니다. */
         [[nodiscard]] static bool parseModifiers( string_view mods, ModifierKey& outMask );
         /** @brief "Ctrl+Z" 를 '+' 로 갈라 낱말로 나눕니다(낱말은 @p chord 의 조각입니다). 빈 낱말이 있거나 비었으면 false 입니다. 낱말이 키 이름인지는 보지 않습니다. */
-        [[nodiscard]] static bool splitKeyChord( string_view chord, vector<string_view>& outTokens );
+        [[nodiscard]] static bool splitKeyChord( string_view chord, vector<string_view>& outListToken );
 
         // 단계 등록의 검사 함수(`AutomationStepValidateFunction`)입니다.
         [[nodiscard]] static expected<void> validateClick( const AutomationStep& step );

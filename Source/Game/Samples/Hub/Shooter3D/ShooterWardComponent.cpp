@@ -180,14 +180,14 @@ namespace sw
         {
             if ( bRunning )
                 _hack.rotate();
-            else if ( _hack.start( _hackTargets, _hackTime ) == false )
-                SW_LOG_ERROR_ID( "ShooterWard.HackRejected", "해킹 목표(_hackTargets)가 비었거나 0..3 밖이다" );
+            else if ( _hack.start( _listHackTarget, _hackTime ) == false )
+                SW_LOG_ERROR_ID( "ShooterWard.HackRejected", "해킹 목표(_listHackTarget)가 비었거나 0..3 밖이다" );
         }
         if ( _hack.update( GameSeconds{ _step } ) )
             _bHostile = SW_TRUE; // 시간을 넘기면 경보가 울려 수호자가 온다
-        for ( int32 index = 0; index < _hack.getDialCount() && index < static_cast<int32>( _dials.size() ); ++index )
+        for ( int32 index = 0; index < _hack.getDialCount() && index < static_cast<int32>( _listDial.size() ); ++index )
         {
-            SceneComponent* pDial = Internal::findScene( *pManager, _dials[static_cast<size_t>( index )] );
+            SceneComponent* pDial = Internal::findScene( *pManager, _listDial[static_cast<size_t>( index )] );
             if ( pDial == nullptr )
                 continue;
             float3 position = pDial->getWorldPosition();
@@ -213,7 +213,7 @@ namespace sw
         const hashed_string&  stimulus     = _power == ShooterWardPower::Electric ? _electricStimulus : ( _power == ShooterWardPower::Fire ? _fireStimulus : _iceStimulus );
         const SceneComponent* pGuardian    = Internal::findScene( *pManager, _guardian );
         bool                  bHasReaction = false;
-        for ( const GameObjectHandle handle : _elementObjects )
+        for ( const GameObjectHandle handle : _listElementObject )
         {
             GameObject*             pObject   = pManager->resolveGameObject( handle );
             ElementStatusComponent* pStatus   = pObject != nullptr ? pObject->getComponent<ElementStatusComponent>() : nullptr;
@@ -333,14 +333,14 @@ namespace sw
         GameObjectManager* pManager = findMutableManager();
         if ( pManager == nullptr )
             return;
-        const int32  segmentCount = static_cast<int32>( _spines.size() );
+        const int32  segmentCount = static_cast<int32>( _listSpine.size() );
         const int32  lit          = ShooterWardRules::computeLitSegments( player.getHealth() / player.getMaxHealth(), segmentCount );
         const float3 forward      = OrientationUtil::computeForward( player.getLookYaw() );
         const float3 right        = OrientationUtil::computeRight( player.getLookYaw() );
         const float3 base         = player.getEyePosition() + forward * Internal::kGaugeForward + right * Internal::kGaugeSide - float3{ 0.0f, Internal::kGaugeDrop, 0.0f };
         for ( int32 index = 0; index < segmentCount; ++index )
         {
-            GameObject*     pObject = pManager->resolveGameObject( _spines[static_cast<size_t>( index )] );
+            GameObject*     pObject = pManager->resolveGameObject( _listSpine[static_cast<size_t>( index )] );
             SceneComponent* pScene  = pObject != nullptr ? pObject->getPrimarySceneComponent() : nullptr;
             if ( pScene == nullptr )
                 continue;

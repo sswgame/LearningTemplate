@@ -60,7 +60,7 @@ namespace
         {
             const vector<uint8>   payload = NetTestUtil::makePatternMessage( 7u, kMessageSize );
             RunResult             result;
-            vector<vector<uint8>> receivedList;
+            vector<vector<uint8>> listReceived;
             for ( int32 frameIndex = 0; static_cast<float64>( frameIndex ) * kStep < seconds; ++frameIndex )
             {
                 int32 queuedCount = 0;
@@ -69,9 +69,9 @@ namespace
                     ++queuedCount; // 창이 차면 false — 늘 꽉 채워 둔다
                 }
                 cluster.step( kStep );
-                receivedList.clear();
-                NetTestUtil::pollServerMessages( cluster, receivedList );
-                for ( const vector<uint8>& message : receivedList )
+                listReceived.clear();
+                NetTestUtil::pollServerMessages( cluster, listReceived );
+                for ( const vector<uint8>& message : listReceived )
                 {
                     result._deliveredBytes += static_cast<int64>( message.size() );
                 }

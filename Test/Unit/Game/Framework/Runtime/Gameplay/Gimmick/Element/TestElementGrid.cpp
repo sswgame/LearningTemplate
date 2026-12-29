@@ -116,11 +116,11 @@ SW_TEST_CASE( ElementGridTest, StimulusAppliesTheFirstMatchingRule )
     SW_EXPECT_EQUAL( 0, grid.applyStimulus( int2{ 0, 0 }, rules._fire ) );
     SW_EXPECT_EQUAL( 0, grid.applyStimulus( int2{ 5, 0 }, rules._fire ) );
     SW_EXPECT_EQUAL( 0, grid.applyStimulus( int2{ 0, 0 }, 99 ) );
-    vector<ElementEvent> events;
-    grid.pollEvents( events );
-    SW_REQUIRE_EQUAL( size_t{ 2 }, events.size() );
-    SW_EXPECT_TRUE( events[0]._name == hashed_string( "Melted" ) && events[0]._cell == int2( 1, 0 ) );
-    SW_EXPECT_TRUE( events[1]._name == hashed_string( "Ignited" ) && events[1]._cell == int2( 0, 0 ) );
+    vector<ElementEvent> listEvent;
+    grid.pollEvents( listEvent );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, listEvent.size() );
+    SW_EXPECT_TRUE( listEvent[0]._name == hashed_string( "Melted" ) && listEvent[0]._cell == int2( 1, 0 ) );
+    SW_EXPECT_TRUE( listEvent[1]._name == hashed_string( "Ignited" ) && listEvent[1]._cell == int2( 0, 0 ) );
 }
 
 /** @brief [ElementGridTest] 바람이 없으면 네 이웃으로, 바람이 있으면 바람 쪽과 그 양옆으로만 번진다. 번진 칸은 그 스텝에 다시 번지지 않는다 */

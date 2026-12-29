@@ -27,8 +27,8 @@ namespace sw
     HarborGunnerComponent::HarborGunnerComponent( GameObject& owner )
         : Component{ owner }
         , _soundQueue{}
-        , _taggedList{}
-        , _candidates{}
+        , _listTagged{}
+        , _listCandidate{}
         , _bArmed{ SW_FALSE }
         , _bHeld{ SW_FALSE }
         , _bPressed{ SW_FALSE }
@@ -119,9 +119,9 @@ namespace sw
         InteractionView   viewer;
         viewer._position = eye;
         viewer._objectID = owner.getObjectID();
-        _candidates.clear();
-        manager.getTagIndex().findObjectsWithTags( _targetTags, _taggedList );
-        for ( const GameObject* const pObject : _taggedList )
+        _listCandidate.clear();
+        manager.getTagIndex().findObjectsWithTags( _targetTags, _listTagged );
+        for ( const GameObject* const pObject : _listTagged )
         {
             const optional<float3> position = pObject->findWorldPosition();
             if ( position.has_value() == false || TargetFilter::isSelectableBy( owner, *pObject ) == false )
@@ -130,10 +130,10 @@ namespace sw
             candidate._position    = *position + float3{ 0.0f, _eyeHeight, 0.0f };
             candidate._objectID    = pObject->getObjectID();
             candidate._maxDistance = _aimRange;
-            _candidates.push_back( candidate );
+            _listCandidate.push_back( candidate );
         }
-        const optional<int32> pick = InteractionView::selectBest( viewer, _candidates, &manager );
-        return pick.has_value() ? manager.findGameObjectByID( _candidates[static_cast<size_t>( *pick )]._objectID ) : nullptr;
+        const optional<int32> pick = InteractionView::selectBest( viewer, _listCandidate, &manager );
+        return pick.has_value() ? manager.findGameObjectByID( _listCandidate[static_cast<size_t>( *pick )]._objectID ) : nullptr;
     }
 
     void HarborGunnerComponent::updateBodyPose( bool bStanding )

@@ -64,7 +64,7 @@ namespace
 SW_TEST_CASE( OctahedralNormalTest, AxisDirectionsAreExact )
 {
     using sw::OctahedralNormal;
-    const sw::float3 axes[6]{
+    const sw::float3 arrAxis[6]{
         sw::float3{ 1.0f,  0.0f,  0.0f},
         sw::float3{-1.0f,  0.0f,  0.0f},
         sw::float3{ 0.0f,  1.0f,  0.0f},
@@ -72,20 +72,20 @@ SW_TEST_CASE( OctahedralNormalTest, AxisDirectionsAreExact )
         sw::float3{ 0.0f,  0.0f,  1.0f},
         sw::float3{ 0.0f,  0.0f, -1.0f}
     };
-    for ( const sw::float3& axis : axes )
+    for ( const sw::float3& axis : arrAxis )
     {
         SW_EXPECT_TRUE( OctahedralNormalTestInternal::measureError( axis ) <= 1.0e-6f );
     }
 
-    SW_EXPECT_EQUAL( 0, OctahedralNormal::fromNormal( axes[4] )._u.getRaw() );
-    SW_EXPECT_EQUAL( 0, OctahedralNormal::fromNormal( axes[4] )._v.getRaw() );
-    SW_EXPECT_EQUAL( 32767, OctahedralNormal::fromNormal( axes[5] )._u.getRaw() );
-    SW_EXPECT_EQUAL( 32767, OctahedralNormal::fromNormal( axes[5] )._v.getRaw() );
-    SW_EXPECT_EQUAL( 32767, OctahedralNormal::fromNormal( axes[0] )._u.getRaw() );
-    SW_EXPECT_EQUAL( 0, OctahedralNormal::fromNormal( axes[0] )._v.getRaw() );
-    SW_EXPECT_EQUAL( -32767, OctahedralNormal::fromNormal( axes[1] )._u.getRaw() );
-    SW_EXPECT_EQUAL( 32767, OctahedralNormal::fromNormal( axes[2] )._v.getRaw() );
-    SW_EXPECT_EQUAL( -32767, OctahedralNormal::fromNormal( axes[3] )._v.getRaw() );
+    SW_EXPECT_EQUAL( 0, OctahedralNormal::fromNormal( arrAxis[4] )._u.getRaw() );
+    SW_EXPECT_EQUAL( 0, OctahedralNormal::fromNormal( arrAxis[4] )._v.getRaw() );
+    SW_EXPECT_EQUAL( 32767, OctahedralNormal::fromNormal( arrAxis[5] )._u.getRaw() );
+    SW_EXPECT_EQUAL( 32767, OctahedralNormal::fromNormal( arrAxis[5] )._v.getRaw() );
+    SW_EXPECT_EQUAL( 32767, OctahedralNormal::fromNormal( arrAxis[0] )._u.getRaw() );
+    SW_EXPECT_EQUAL( 0, OctahedralNormal::fromNormal( arrAxis[0] )._v.getRaw() );
+    SW_EXPECT_EQUAL( -32767, OctahedralNormal::fromNormal( arrAxis[1] )._u.getRaw() );
+    SW_EXPECT_EQUAL( 32767, OctahedralNormal::fromNormal( arrAxis[2] )._v.getRaw() );
+    SW_EXPECT_EQUAL( -32767, OctahedralNormal::fromNormal( arrAxis[3] )._v.getRaw() );
 }
 
 /**
@@ -93,7 +93,7 @@ SW_TEST_CASE( OctahedralNormalTest, AxisDirectionsAreExact )
  */
 SW_TEST_CASE( OctahedralNormalTest, EveryOctantRoundTripsWithinTheErrorLimit )
 {
-    const float32 magnitudes[]{ 0.0f, 0.001f, 0.02f, 0.3f, 0.6f, 1.0f };
+    const float32 arrMagnitude[]{ 0.0f, 0.001f, 0.02f, 0.3f, 0.6f, 1.0f };
     float32       worstError     = 0.0f;
     uint32        directionCount = 0;
     for ( const float32 signX : { 1.0f, -1.0f } )
@@ -102,11 +102,11 @@ SW_TEST_CASE( OctahedralNormalTest, EveryOctantRoundTripsWithinTheErrorLimit )
         {
             for ( const float32 signZ : { 1.0f, -1.0f } )
             {
-                for ( const float32 magnitudeX : magnitudes )
+                for ( const float32 magnitudeX : arrMagnitude )
                 {
-                    for ( const float32 magnitudeY : magnitudes )
+                    for ( const float32 magnitudeY : arrMagnitude )
                     {
-                        for ( const float32 magnitudeZ : magnitudes )
+                        for ( const float32 magnitudeZ : arrMagnitude )
                         {
                             const sw::float3 direction{ signX * magnitudeX, signY * magnitudeY, signZ * magnitudeZ };
                             if ( direction.getLengthSquared() <= 0.0f )
@@ -181,7 +181,7 @@ SW_TEST_CASE( OctahedralNormalTest, ShaderPairHasSameFormula )
 {
     const string text = test::EngineShaderText::read( "common/octahedral.hlsli" );
     SW_REQUIRE_FALSE( text.empty() );
-    const utf8* const lines[] = {
+    const utf8* const arrLine[] = {
         "float3( coordinate, 1.0f - abs( coordinate.x ) - abs( coordinate.y ) )",
         "float2( normal.x >= 0.0f ? 1.0f : -1.0f, normal.y >= 0.0f ? 1.0f : -1.0f )",
         "( 1.0f - abs( normal.yx ) ) * signs",
@@ -191,7 +191,7 @@ SW_TEST_CASE( OctahedralNormalTest, ShaderPairHasSameFormula )
         "sum > 0.0f ? direction.xy / sum : float2( 0.0f, 0.0f )",
         "( direction.z < 0.0f ) ? folded : plane",
     };
-    for ( const utf8* pLine : lines )
+    for ( const utf8* pLine : arrLine )
     {
         SW_EXPECT_TRUE( text.find( pLine ) != string::npos );
     }
@@ -235,10 +235,10 @@ SW_TEST_CASE( OctahedralNormalTest, EncodingIsDeterministic )
 SW_TEST_CASE( OctahedralNormalTest, MemoryLayoutIsTwoSnorm16 )
 {
     const sw::OctahedralNormal encoded{ sw::snorm16::fromRaw( 1234 ), sw::snorm16::fromRaw( -4321 ) };
-    int16                      words[2]{};
-    sw::Memory::copy( words, &encoded, sizeof( encoded ) );
-    SW_EXPECT_EQUAL( 1234, words[0] );
-    SW_EXPECT_EQUAL( -4321, words[1] );
+    int16                      arrWord[2]{};
+    sw::Memory::copy( arrWord, &encoded, sizeof( encoded ) );
+    SW_EXPECT_EQUAL( 1234, arrWord[0] );
+    SW_EXPECT_EQUAL( -4321, arrWord[1] );
 }
 
 SW_TEST_FILE_END()

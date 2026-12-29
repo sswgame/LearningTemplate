@@ -29,9 +29,9 @@ namespace
         static constexpr uint32 kFirstParticle = 0;
         static constexpr uint32 kFarParticle   = kColumnCount + 1;
 
-        vector<float3> _positions;
-        vector<float3> _normals;
-        vector<float2> _uvs;
+        vector<float3> _listPosition;
+        vector<float3> _listNormal;
+        vector<float2> _listUV;
 
         /** @brief @p phase 만큼 휜 격자입니다(0 이면 평면). 높이가 열의 제곱을 따라 면마다 기울기가 다르다. */
         static TangentTestGrid makeBent( float32 phase )
@@ -43,9 +43,9 @@ namespace
                 {
                     const float32 x = static_cast<float32>( column );
                     const float32 y = static_cast<float32>( row );
-                    grid._positions.push_back( float3{ x, y, phase * ( x * x + y ) * 0.125f } );
-                    grid._normals.push_back( float3{ -phase * x * 0.25f, -phase * 0.125f, 1.0f }.normalized() );
-                    grid._uvs.push_back( float2{ x / static_cast<float32>( kColumnCount - 1 ), y / static_cast<float32>( kRowCount - 1 ) } );
+                    grid._listPosition.push_back( float3{ x, y, phase * ( x * x + y ) * 0.125f } );
+                    grid._listNormal.push_back( float3{ -phase * x * 0.25f, -phase * 0.125f, 1.0f }.normalized() );
+                    grid._listUV.push_back( float2{ x / static_cast<float32>( kColumnCount - 1 ), y / static_cast<float32>( kRowCount - 1 ) } );
                 }
             }
             return grid;
@@ -54,40 +54,40 @@ namespace
         /** @brief 삼각형 목록입니다. @p faceCount 가 2 면 뒷면(감김 · 노멀 반대)을 칸마다 함께 냅니다. */
         vector<MeshVertex> makeTriangleList( uint32 faceCount ) const
         {
-            vector<MeshVertex> vertices;
+            vector<MeshVertex> listVertex;
             for ( uint32 row = 0; row + 1 < kRowCount; ++row )
             {
                 for ( uint32 column = 0; column + 1 < kColumnCount; ++column )
                 {
                     const uint32 topLeft            = row * kColumnCount + column;
                     const uint32 bottomLeft         = topLeft + kColumnCount;
-                    const uint32 faceIndices[2][6] = {
+                    const uint32 arrFaceIndex[2][6] = {
                         {topLeft,  bottomLeft, topLeft + 1, topLeft + 1,     bottomLeft, bottomLeft + 1},
                         {topLeft, topLeft + 1,  bottomLeft, topLeft + 1, bottomLeft + 1,     bottomLeft}
                     };
                     for ( uint32 face = 0; face < faceCount; ++face )
                     {
-                        for ( const uint32 index : faceIndices[face] )
+                        for ( const uint32 index : arrFaceIndex[face] )
                         {
-                            const float3 normal = face == 0 ? _normals[index] : _normals[index] * -1.0f;
-                            vertices.push_back( MeshVertex::make( _positions[index], normal, _uvs[index] ) );
+                            const float3 normal = face == 0 ? _listNormal[index] : _listNormal[index] * -1.0f;
+                            listVertex.push_back( MeshVertex::make( _listPosition[index], normal, _listUV[index] ) );
                         }
                     }
                 }
             }
-            return vertices;
+            return listVertex;
         }
     };
 
     /** @brief @p vertices 로 한 번 갱신하고, 메시가 든 정점이 같은 입력을 정렬부터 다시 구한 값(`Mesh::computeTangents`)과 비트까지 같은가입니다. */
-    bool updateMatchesFullTangents( Mesh& mesh, vector<MeshVertex> vertices )
+    bool updateMatchesFullTangents( Mesh& mesh, vector<MeshVertex> listVertex )
     {
-        vector<MeshVertex> expectedList = vertices;
-        Mesh::computeTangents( expectedList );
-        if ( mesh.setDynamicVertices( std::move( vertices ) ) == false )
+        vector<MeshVertex> listExpected = listVertex;
+        Mesh::computeTangents( listExpected );
+        if ( mesh.setDynamicVertices( std::move( listVertex ) ) == false )
             return false;
-        const vector<MeshVertex>& actualList = mesh.getDynamicVertices()->_vertices;
-        return actualList.size() == expectedList.size() && Memory::compare( actualList.data(), expectedList.data(), expectedList.size() * sizeof( MeshVertex ) ) == 0;
+        const vector<MeshVertex>& listActual = mesh.getDynamicVertices()->_listVertex;
+        return listActual.size() == listExpected.size() && Memory::compare( listActual.data(), listExpected.data(), listExpected.size() * sizeof( MeshVertex ) ) == 0;
     }
 } // namespace
 
@@ -99,16 +99,16 @@ SW_TEST_CASE( MeshDynamicTangentsTest, MovingClothKeepsFullTangents )
 {
     using Grid = TangentTestGrid;
     const shared_ptr<Mesh> mesh       = Mesh::create( MeshCPUAccess::Keep );
-    const float32          phases[] = { 0.0f, 0.5f, 1.0f, 1.5f };
-    for ( const float32 phase : phases )
+    const float32          arrPhase[] = { 0.0f, 0.5f, 1.0f, 1.5f };
+    for ( const float32 phase : arrPhase )
     {
         SW_EXPECT_TRUE( updateMatchesFullTangents( *mesh, Grid::makeBent( phase ).makeTriangleList( 2 ) ) );
     }
     // 평면 격자의 탄젠트는 +X 다(UV 의 u 가 x 를 따른다) — 견주는 두 값이 함께 비어 있지 않다.
-    SW_EXPECT_NEAR( 1.0f, mesh->getCPUView().getVertices()[0]._tangents[0], 1e-5f );
+    SW_EXPECT_NEAR( 1.0f, mesh->getCPUView().getVertices()[0]._arrTangent[0], 1e-5f );
 
     Grid folded                            = Grid::makeBent( 2.0f );
-    folded._normals[Grid::kFarParticle] = float3{ 0.0f, 0.0f, 0.0f };
+    folded._listNormal[Grid::kFarParticle] = float3{ 0.0f, 0.0f, 0.0f };
     SW_EXPECT_TRUE( updateMatchesFullTangents( *mesh, folded.makeTriangleList( 2 ) ) );
     SW_EXPECT_TRUE( updateMatchesFullTangents( *mesh, Grid::makeBent( 2.5f ).makeTriangleList( 2 ) ) );
     SW_EXPECT_TRUE( updateMatchesFullTangents( *mesh, Grid::makeBent( 3.0f ).makeTriangleList( 2 ) ) );
@@ -122,8 +122,8 @@ SW_TEST_CASE( MeshDynamicTangentsTest, WeldsThatAppearAndLeaveAreFollowed )
 {
     using Grid = TangentTestGrid;
     const shared_ptr<Mesh> mesh       = Mesh::create( MeshCPUAccess::Keep );
-    const float32          phases[] = { 0.0f, 1.0f, 1.5f }; // 둘째 갱신이 순서를 세우고 셋째가 다시 쓴다
-    for ( const float32 phase : phases )
+    const float32          arrPhase[] = { 0.0f, 1.0f, 1.5f }; // 둘째 갱신이 순서를 세우고 셋째가 다시 쓴다
+    for ( const float32 phase : arrPhase )
     {
         SW_EXPECT_TRUE( updateMatchesFullTangents( *mesh, Grid::makeBent( phase ).makeTriangleList( 1 ) ) );
     }
@@ -131,7 +131,7 @@ SW_TEST_CASE( MeshDynamicTangentsTest, WeldsThatAppearAndLeaveAreFollowed )
 
     // 떨어진 두 입자가 한 자리에 온다 — 노멀 · UV 가 다른 정점이 한 위치에 모여 그 정점들이 이음매가 된다.
     Grid touching                              = Grid::makeBent( 2.0f );
-    touching._positions[Grid::kFarParticle] = touching._positions[Grid::kFirstParticle];
+    touching._listPosition[Grid::kFarParticle] = touching._listPosition[Grid::kFirstParticle];
     SW_EXPECT_TRUE( updateMatchesFullTangents( *mesh, touching.makeTriangleList( 1 ) ) );
     SW_EXPECT_TRUE( mesh->getCPUView().getCurrentVertices()[0].isOnSeam() );
     SW_EXPECT_TRUE( updateMatchesFullTangents( *mesh, Grid::makeBent( 2.5f ).makeTriangleList( 1 ) ) );
@@ -139,9 +139,9 @@ SW_TEST_CASE( MeshDynamicTangentsTest, WeldsThatAppearAndLeaveAreFollowed )
 
     // 위치 · 노멀 · UV 가 모두 같아진다 — 두 입자의 정점이 한 묶음으로 더해진다.
     Grid merged                              = Grid::makeBent( 3.0f );
-    merged._positions[Grid::kFarParticle] = merged._positions[Grid::kFirstParticle];
-    merged._normals[Grid::kFarParticle]   = merged._normals[Grid::kFirstParticle];
-    merged._uvs[Grid::kFarParticle]       = merged._uvs[Grid::kFirstParticle];
+    merged._listPosition[Grid::kFarParticle] = merged._listPosition[Grid::kFirstParticle];
+    merged._listNormal[Grid::kFarParticle]   = merged._listNormal[Grid::kFirstParticle];
+    merged._listUV[Grid::kFarParticle]       = merged._listUV[Grid::kFirstParticle];
     SW_EXPECT_TRUE( updateMatchesFullTangents( *mesh, merged.makeTriangleList( 1 ) ) );
     SW_EXPECT_TRUE( updateMatchesFullTangents( *mesh, Grid::makeBent( 3.5f ).makeTriangleList( 1 ) ) );
 }

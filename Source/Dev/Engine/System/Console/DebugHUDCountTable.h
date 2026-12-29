@@ -19,12 +19,12 @@ namespace sw
     {
     public:
         /** @brief 키 하나를 @p count 만큼 셉니다. */
-        void add( string_view key, uint32 count = 1 ) { _countMap[string{ key }] += count; }
+        void add( string_view key, uint32 count = 1 ) { _mapCount[string{ key }] += count; }
 
         /** @brief 키마다 `<@p prefix> <키>` 줄 하나를 적습니다. */
         void write( DebugHUDSectionWriter& writer, string_view prefix ) const
         {
-            for ( const auto& [key, count] : _countMap )
+            for ( const auto& [key, count] : _mapCount )
             {
                 string label{ prefix };
                 label += " ";
@@ -34,6 +34,6 @@ namespace sw
         }
 
     private:
-        map<string, uint32> _countMap;
+        map<string, uint32> _mapCount;
     };
 } // namespace sw

@@ -38,7 +38,7 @@ namespace sw
      * @class ClothComponent
      * @brief 물리 천입니다(유니티 `Cloth` · 언리얼 Chaos Cloth 의 자리). 오브젝트 로컬의 XY 평면에 폭 × 높이 격자를 걸고(윗변이 오브젝트 자리,
      *        아래로 −Y), 고정 정점(`_pinMode`)은 프레임마다 오브젝트의 월드 자세를 따르며 나머지는 중력 · 충돌 · 구속으로 움직입니다.
-     *        `_pinBones` 을 정하면 이 오브젝트나 조상의 스켈레탈 메시 뼈를 따릅니다 — 하나면 그 뼈를 단단히, 둘 이상이면 윗변을 왼쪽부터 그 뼈들에
+     *        `_listPinBone` 을 정하면 이 오브젝트나 조상의 스켈레탈 메시 뼈를 따릅니다 — 하나면 그 뼈를 단단히, 둘 이상이면 윗변을 왼쪽부터 그 뼈들에
      *        나눠 가중한 스킨 구속(Jolt `Skinned`, 최대 거리 0)으로(망토: 왼 어깨 · 등 · 오른 어깨).
      * @details 시작한 뒤 첫 물리 프레임에 소프트 바디를 만들고, 값이 바뀌거나 순간이동하면 다시 만듭니다. 정점 위치(`getVertices`)는 물리 프레임 끝의
      *          월드 위치이고 격자 순서(행 우선, 윗줄부터)입니다. 오브젝트 배율은 쓰지 않습니다(크기는 `_width` · `_height`). 2D 물리에는 없습니다.
@@ -49,7 +49,7 @@ namespace sw
      * @note 프레임마다 정점 (열 − 1) × (행 − 1) × 12 개를 같은 구간에 덮어 올린다(기본 11 × 11 은 1200 개).
      *
      *          LOD: 조상 스켈레탈 메시의 애니메이션 LOD 등급(`AnimationLODState::_lodGrade` — 그래프 · 리그 노드의 `max_lod` 와 같은 한 축)으로 반복 수를 낮추고
-     *          (`_lodIterationCounts`), `_maxLOD` 를 넘으면 천을 내린다. 내린 동안은 고정 자세에 걸린 쉬는 격자(`makeRestVertices`)를 그린다 — 언리얼 Chaos Cloth 가
+     *          (`_listLODIterationCount`), `_maxLOD` 를 넘으면 천을 내린다. 내린 동안은 고정 자세에 걸린 쉬는 격자(`makeRestVertices`)를 그린다 — 언리얼 Chaos Cloth 가
      *          시뮬레이션을 끈 LOD 에서 스킨 메시를 그리는 것과 같은 자리다(그쪽은 LOD 마다 시뮬레이션 메시를 따로 두고, 반복 수는 LOD 와 따로다 — 기억에 의존한 비교).
      *          여기서는 격자가 하나라 LOD 는 반복 수와 켜고 끄기만 바꾼다. 다시 켜면 지금 고정 자세에서 새로 만든다(스킨이면 그 프레임에 스킨 위치에 바로 둔다) —
      *          옛 정점에서 이어 가면 내린 동안 옮겨 간 고정점이 천을 잡아채 튄다. 스켈레탈 메시 조상이 없는 천은 등급 0 이다.
@@ -64,7 +64,7 @@ namespace sw
         ~ClothComponent() override = default;
 
         /** @brief 마지막 물리 프레임의 정점 월드 위치입니다(격자 순서 — 행 우선, 윗줄부터). 천이 없으면 비어 있습니다. */
-        const vector<float3>& getVertices() const { return _vertices; }
+        const vector<float3>& getVertices() const { return _listVertex; }
         /** @brief 가로 정점 수입니다. */
         uint32 getColumnCount() const { return _columnCount; }
         /** @brief 세로 정점 수입니다. */
@@ -83,21 +83,21 @@ namespace sw
         /**
          * @brief 격자 정점(월드, `getVertices` 순서)으로 그릴 양면 삼각형 목록을 만듭니다. 위치와 노멀은 @p worldToLocal 로 메시 공간에 옮깁니다.
          * @details 앞면은 격자 삼각형의 감김(윗줄이 위인 정면에서 +Z), 뒷면은 감김과 노멀을 뒤집는다 — 이 엔진의 앞면 규약(바깥을 향한 감김)이다.
-         * @return 정점 수가 열 × 행이 아니면 false 이고 @p outVertices 는 비어 있습니다.
+         * @return 정점 수가 열 × 행이 아니면 false 이고 @p outListVertex 는 비어 있습니다.
          */
-        [[nodiscard]] bool tryMakeRenderVertices( const vector<float3>& worldVertices, const float4x4& worldToLocal, vector<MeshVertex>& outVertices );
+        [[nodiscard]] bool tryMakeRenderVertices( const vector<float3>& listWorldVertex, const float4x4& worldToLocal, vector<MeshVertex>& outListVertex );
 
-        /** @brief LOD 를 정합니다(`_maxLOD` · `_lodIterationCounts`, 클래스 설명의 LOD). 다음 물리 프레임부터 따릅니다. */
-        void setLOD( int32 maxLOD, const vector<uint32>& lodIterationCounts );
+        /** @brief LOD 를 정합니다(`_maxLOD` · `_listLODIterationCount`, 클래스 설명의 LOD). 다음 물리 프레임부터 따릅니다. */
+        void setLOD( int32 maxLOD, const vector<uint32>& listLODIterationCount );
         /** @brief LOD 등급 @p lodGrade 에서 천을 시뮬레이션하는지입니다(`_maxLOD` 가 음수면 모든 등급). */
         bool isSimulatedAtLOD( uint8 lodGrade ) const { return _maxLOD < 0 || static_cast<int32>( lodGrade ) <= _maxLOD; }
-        /** @brief LOD 등급 @p lodGrade 의 반복 수입니다. 등급 0 은 `_iterationCount`, 등급 g 는 `_lodIterationCounts[g - 1]`(목록 끝을 넘으면 마지막 값)이고 1..32 로 자릅니다. */
+        /** @brief LOD 등급 @p lodGrade 의 반복 수입니다. 등급 0 은 `_iterationCount`, 등급 g 는 `_listLODIterationCount[g - 1]`(목록 끝을 넘으면 마지막 값)이고 1..32 로 자릅니다. */
         uint32 computeLODIterationCount( uint8 lodGrade ) const;
         /** @brief 조상 스켈레탈 메시의 LOD 등급입니다. 스켈레탈 메시 조상이 없으면 0 입니다. */
         FUNCTION( Watch = "Cloth.LODGrade", Tooltip = "Animation LOD grade the first cloth reads from its ancestor skeletal mesh" )
         uint8 readLODGrade() const;
         /** @brief 천을 내린 LOD 에서 쓰는 정점입니다 — 격자의 쉬는 자세(`makeSoftBodyDesc` 의 정점)를 월드 자세 @p position · @p rotation 으로 옮긴 것(`getVertices` 순서)입니다. */
-        void makeRestVertices( const float3& position, const quaternion& rotation, vector<float3>& outVertices ) const;
+        void makeRestVertices( const float3& position, const quaternion& rotation, vector<float3>& outListVertex ) const;
         /** @brief 격자 정점 (@p row, @p column) 의 쉬는 자리입니다(서술자 로컬 — 윗변 가운데가 원점, 아래로 −Y). 정점 순서는 행 우선이다. */
         float3 computeGridVertex( uint32 row, uint32 column ) const;
         /** @brief 격자 칸마다 @p function( topLeft, bottomLeft, topRight, bottomRight ) 를 정점 번호로 부릅니다. 칸의 두 삼각형은 (tl, bl, tr) · (tr, bl, br) 이다. */
@@ -115,8 +115,8 @@ namespace sw
         void releasePhysics( ScenePhysicsSubsystem& physics ) override;
 
     public:
-        /** @brief 고정 정점이 따를 본들을 정합니다(`_pinBones`). 다음 물리 프레임에 천을 다시 만듭니다. */
-        void setPinBones( const vector<hashed_string>& boneNames );
+        /** @brief 고정 정점이 따를 본들을 정합니다(`_listPinBone`). 다음 물리 프레임에 천을 다시 만듭니다. */
+        void setPinBones( const vector<hashed_string>& listBoneName );
         /**
          * @brief 천 몸이 서는 월드 자세입니다. 본이 하나면 그 본(고정 정점이 본을 단단히 따른다), 없거나 둘 이상이면 오브젝트 자세입니다.
          * @return 정한 본 가운데 스켈레탈 메시나 본이 없는 것이 있으면 false 입니다(천을 만들지 않는다 — 오브젝트 자세로 대신하지 않는다).
@@ -126,8 +126,8 @@ namespace sw
         bool isSkinnedPin() const;
         /** @brief 윗변 열 @p column 의 고정 정점이 따를 뼈 가중입니다(뼈 i 는 열 비율 i / (뼈 수 - 1) 자리, 이웃한 두 뼈 사이를 선형으로). 본이 둘 이상일 때만 뜻이 있습니다. */
         void computePinSkinWeights( uint32 column, PhysicsSoftBodySkinnedVertex& outSkinned ) const;
-        /** @brief LOD 등급 1 부터의 반복 수 목록(`_lodIterationCounts`)입니다. */
-        const vector<uint32>& getLODIterationCounts() const { return _lodIterationCounts; }
+        /** @brief LOD 등급 1 부터의 반복 수 목록(`_listLODIterationCount`)입니다. */
+        const vector<uint32>& getLODIterationCounts() const { return _listLODIterationCount; }
 
         /// @brief 솔버 반복 수의 범위입니다. 솔버는 0 반복을 받지 않아 범위 밖은 자르고(`computeLODIterationCount`) 데이터 검증(EngineDev `ClothDataValidators.cpp`)이 알린다.
         static constexpr uint32 kMinIterationCount = 1;
@@ -140,11 +140,11 @@ namespace sw
         [[nodiscard]] bool tryGetBoneWorld( const hashed_string& boneName, float4x4& outBoneWorld ) const;
         /** @brief 이번 등급의 반복 수를 소프트 바디에 줍니다(바뀐 때만). */
         void applyLODIterationCount( ScenePhysicsSubsystem& physics, uint8 lodGrade );
-        /** @brief `_pinBones` 순서대로 본 월드 행렬을 채웁니다. 하나라도 없으면 false 입니다. */
-        [[nodiscard]] bool tryGetPinBoneWorlds( vector<float4x4>& outBoneWorlds ) const;
+        /** @brief `_listPinBone` 순서대로 본 월드 행렬을 채웁니다. 하나라도 없으면 false 입니다. */
+        [[nodiscard]] bool tryGetPinBoneWorlds( vector<float4x4>& outListBoneWorld ) const;
         /** @brief 스킨 구속에 이번 뼈 자세를 줍니다. @p bHardSkinAll 이면 스킨 위치에 바로 둡니다(만든 프레임). */
         void applySkinningPose( ScenePhysicsSubsystem& physics, bool bHardSkinAll );
-        /** @brief 이번 정점을 메시 공간으로 옮긴 값이 마지막에 올린 값(`_renderPositions`)과 모두 같은지입니다. */
+        /** @brief 이번 정점을 메시 공간으로 옮긴 값이 마지막에 올린 값(`_listRenderPosition`)과 모두 같은지입니다. */
         bool isRenderPositionCurrent( const float4x4& worldToLocal ) const;
         /** @brief 같은 오브젝트의 `MeshComponent` 에 건 동적 메시(`_renderMesh`)의 정점을 이번 값으로 바꿉니다(없으면 만들어 겁니다). 메시 컴포넌트나 정점이 없거나 정점이 그대로면 아무것도 하지 않습니다. */
         FUNCTION( DevOnly )
@@ -162,7 +162,7 @@ namespace sw
         PROPERTY( Category = "Cloth", Tooltip = "Which vertices follow this object" )
         ClothPinMode _pinMode{ ClothPinMode::TopEdge };
         PROPERTY( Category = "Cloth", Tooltip = "Skeletal mesh bones the pinned vertices follow: none follows the object, one follows that bone rigidly, two or more skin the top edge across them (left to right)" )
-        vector<hashed_string> _pinBones{};
+        vector<hashed_string> _listPinBone{};
         PROPERTY( Category = "Cloth", Min = 0.001, Tooltip = "Total mass of the free vertices", Units = kg )
         float32 _mass{ 1.0f };
         PROPERTY( Category = "Stiffness", Min = 0.0, Tooltip = "Edge stretch compliance (inverse stiffness); 0 does not stretch" )
@@ -188,16 +188,16 @@ namespace sw
         PROPERTY( Category = "LOD", Tooltip = "Highest animation LOD grade of the ancestor skeletal mesh that still simulates the cloth (-1: every grade). Above it the cloth shows its rest grid" )
         int32 _maxLOD{ constant::invalid_index::kInt32 };
         PROPERTY( Category = "LOD", Tooltip = "Solver iterations from LOD grade 1 upward (grade 0 uses Iteration Count; past the end the last entry holds; empty: Iteration Count at every grade)" )
-        vector<uint32> _lodIterationCounts{};
+        vector<uint32> _listLODIterationCount{};
 
         PROPERTY( Transient )
-        vector<float3> _vertices; ///< 마지막 물리 프레임 끝의 정점 월드 위치(게임 스레드가 쓴다). LOD 로 내린 동안은 쉬는 격자다
+        vector<float3> _listVertex; ///< 마지막 물리 프레임 끝의 정점 월드 위치(게임 스레드가 쓴다). LOD 로 내린 동안은 쉬는 격자다
         PROPERTY( Transient )
-        vector<float3> _renderPositions; ///< `tryMakeRenderVertices` 가 마지막에 쓴 메시 공간 위치. 그대로면 다시 올리지 않는다
+        vector<float3> _listRenderPosition; ///< `tryMakeRenderVertices` 가 마지막에 쓴 메시 공간 위치. 그대로면 다시 올리지 않는다
         PROPERTY( Transient )
-        vector<float3> _renderNormals; ///< `tryMakeRenderVertices` 작업 버퍼(정점 노멀)
+        vector<float3> _listRenderNormal; ///< `tryMakeRenderVertices` 작업 버퍼(정점 노멀)
         PROPERTY( Transient )
-        vector<float4x4> _pinBoneWorlds; ///< 스킨 고정이 프레임마다 넘기는 뼈 월드 행렬(`applySkinningPose` 의 임시 — 할당을 재사용한다)
+        vector<float4x4> _listPinBoneWorld; ///< 스킨 고정이 프레임마다 넘기는 뼈 월드 행렬(`applySkinningPose` 의 임시 — 할당을 재사용한다)
         PROPERTY( Transient )
         shared_ptr<Mesh> _renderMesh; ///< 메시 컴포넌트에 건 동적 메시(`updateRenderMesh`)
         PROPERTY( Transient )

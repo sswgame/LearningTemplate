@@ -34,15 +34,15 @@ SW_TEST_CASE( WebSocketStreamTransportTest, ShutdownClosesAPendingConnectionOnce
     const StreamConnectionHandle handle = transport->connect( remote );
     SW_REQUIRE_TRUE( handle.isValid() );
     SW_EXPECT_TRUE( transport->getRemoteAddress( handle ) == remote );
-    const uint8 byteArray[] = { 1, 2, 3 };
-    SW_EXPECT_TRUE( transport->send( handle, byteArray, 3 ) == StreamSendResult::Closed );
+    const uint8 arrByte[] = { 1, 2, 3 };
+    SW_EXPECT_TRUE( transport->send( handle, arrByte, 3 ) == StreamSendResult::Closed );
 
     transport->shutdown();
     transport->shutdown();
     SW_REQUIRE_EQUAL( 1, recorder.getClosedCount() );
     SW_EXPECT_TRUE( recorder.getClosedReason( 0 ) == StreamCloseReason::Shutdown );
     SW_EXPECT_EQUAL( 0, recorder.getOpenedCount() );
-    SW_EXPECT_TRUE( transport->send( handle, byteArray, 3 ) == StreamSendResult::Closed ); // 옛 핸들
+    SW_EXPECT_TRUE( transport->send( handle, arrByte, 3 ) == StreamSendResult::Closed ); // 옛 핸들
 }
 
 SW_TEST_FILE_END()

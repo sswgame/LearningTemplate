@@ -43,8 +43,8 @@ namespace sw
                         (void)rejected.remove( pDef );
                         return;
                     }
-                    const vector<const AssetTypeDesc*> retries = rejected.getItems(); // 올리면서 거절 목록에서 빼므로 사본을 훑는다
-                    for ( const AssetTypeDesc* pRejected : retries )
+                    const vector<const AssetTypeDesc*> listRetry = rejected.getItems(); // 올리면서 거절 목록에서 빼므로 사본을 훑는다
+                    for ( const AssetTypeDesc* pRejected : listRetry )
                     {
                         if ( tryAdd( types, *pRejected ) )
                             (void)rejected.remove( pRejected );
@@ -174,11 +174,11 @@ namespace sw
         return AssetTypeRegistryInternal::getTypes().findByName( name );
     }
 
-    void AssetTypeRegistry::collectPathMatches( string_view assetID, vector<const AssetTypeDesc*>& outTypes )
+    void AssetTypeRegistry::collectPathMatches( string_view assetID, vector<const AssetTypeDesc*>& outListType )
     {
-        outTypes.clear();
+        outListType.clear();
         AssetTypeRegistryInternal::forEachPathMatch( assetID, [&]( const AssetTypeDesc* pType )
-        { outTypes.push_back( pType ); } );
+        { outListType.push_back( pType ); } );
     }
 
     const AssetTypeDesc* AssetTypeRegistry::findSingleMatch( string_view assetID )
@@ -221,21 +221,21 @@ namespace sw
         { return true; } );
     }
 
-    const AssetSuffix* AssetTypeDesc::findSuffix( string_view path, std::initializer_list<AssetSuffixRole> roles ) const
+    const AssetSuffix* AssetTypeDesc::findSuffix( string_view path, std::initializer_list<AssetSuffixRole> listRole ) const
     {
-        return AssetTypeRegistryInternal::findLongestSuffix( *this, path, [roles]( const AssetSuffix& suffix )
-        { return VectorUtil::contains( roles, suffix._role ); } );
+        return AssetTypeRegistryInternal::findLongestSuffix( *this, path, [listRole]( const AssetSuffix& suffix )
+        { return VectorUtil::contains( listRole, suffix._role ); } );
     }
 
-    string_view AssetTypeDesc::findStem( string_view path, std::initializer_list<AssetSuffixRole> roles ) const
+    string_view AssetTypeDesc::findStem( string_view path, std::initializer_list<AssetSuffixRole> listRole ) const
     {
-        const AssetSuffix* pSuffix = findSuffix( path, roles );
+        const AssetSuffix* pSuffix = findSuffix( path, listRole );
         return pSuffix == nullptr ? string_view{} : path.substr( 0, path.size() - pSuffix->_text.size() );
     }
 
-    string AssetTypeDesc::makeCompanionPath( string_view path, std::initializer_list<AssetSuffixRole> roles, string_view companionSuffix ) const
+    string AssetTypeDesc::makeCompanionPath( string_view path, std::initializer_list<AssetSuffixRole> listRole, string_view companionSuffix ) const
     {
-        const string_view stem = findStem( path, roles );
+        const string_view stem = findStem( path, listRole );
         if ( stem.empty() )
             return {};
         StringBuilder<constant::buffer::kMax512> builder;
@@ -271,10 +271,10 @@ namespace sw
         return match.isMatched() ? match._pType->_excludeGroup : string_view{};
     }
 
-    void AssetTypeRegistry::collectProblems( vector<string>& outProblems )
+    void AssetTypeRegistry::collectProblems( vector<string>& outListProblem )
     {
         using Internal = AssetTypeRegistryInternal;
-        Internal::getTypes().withLock( [&outProblems]( const Internal::TypeList& types, const Internal::TypeList& rejected )
+        Internal::getTypes().withLock( [&outListProblem]( const Internal::TypeList& types, const Internal::TypeList& rejected )
         {
             for ( const AssetTypeDesc* pDef : rejected.getItems() )
             {
@@ -282,15 +282,15 @@ namespace sw
                 const AssetTypeDesc* const pOwner      = pDisallowed == nullptr ? Internal::findSuffixOwner( types, *pDef ) : nullptr;
                 const AssetTypeDesc* const pSameName   = types.findByName( pDef->_name );
                 if ( pDisallowed != nullptr && Internal::startsWithDot( *pDisallowed ) == false )
-                    outProblems.push_back( Internal::makeProblem( "asset suffix must start with '.'", pDef->_name, pDisallowed->_text ) );
+                    outListProblem.push_back( Internal::makeProblem( "asset suffix must start with '.'", pDef->_name, pDisallowed->_text ) );
                 else if ( pDisallowed != nullptr )
-                    outProblems.push_back( Internal::makeProblem( "asset suffix read as-is must be XML or binary, not JSON", pDef->_name, pDisallowed->_text ) );
+                    outListProblem.push_back( Internal::makeProblem( "asset suffix read as-is must be XML or binary, not JSON", pDef->_name, pDisallowed->_text ) );
                 else if ( pOwner != nullptr )
-                    outProblems.push_back( Internal::makeProblem( "asset suffix claimed by two types", pOwner->_name, pDef->_name ) );
+                    outListProblem.push_back( Internal::makeProblem( "asset suffix claimed by two types", pOwner->_name, pDef->_name ) );
                 else if ( pSameName != nullptr )
-                    outProblems.push_back( Internal::makeProblem( "asset type name registered twice", pSameName->_name, pDef->_name ) );
+                    outListProblem.push_back( Internal::makeProblem( "asset type name registered twice", pSameName->_name, pDef->_name ) );
                 else
-                    outProblems.push_back( Internal::makeProblem( "asset type has no name", pDef->_name, pDef->_name ) );
+                    outListProblem.push_back( Internal::makeProblem( "asset type has no name", pDef->_name, pDef->_name ) );
             }
         } );
     }

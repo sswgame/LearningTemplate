@@ -21,7 +21,7 @@ namespace sw
     {
         struct OnlineSessionSubsystemDevCommandsInternal
         {
-            static DevCommandResult runStatus( const vector<string>& /*arguments*/ )
+            static DevCommandResult runStatus( const vector<string>& /*listArgument*/ )
             {
                 const OnlineSessionSubsystem* const pSession = game::findSubsystem<OnlineSessionSubsystem>();
                 if ( pSession == nullptr )

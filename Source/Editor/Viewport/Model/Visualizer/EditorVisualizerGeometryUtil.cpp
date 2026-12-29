@@ -13,7 +13,7 @@
 
 namespace sw::editor
 {
-    void EditorVisualizerGeometryUtil::computeColliderCorners( const BoxCollider2DComponent& collider, float3 ( &outCorners )[4] )
+    void EditorVisualizerGeometryUtil::computeColliderCorners( const BoxCollider2DComponent& collider, float3 ( &outArrCorner )[4] )
     {
         const BoxCollider2DShape shape  = collider.getWorldShape();
         const float2             sideX  = shape._axisX * MathUtil::max( shape._halfExtents._x, kMinColliderHalfExtent );
@@ -24,13 +24,13 @@ namespace sw::editor
             const float2 point = shape._center + sideX * signX + sideY * signY;
             return float3{ point._x, point._y, worldZ };
         };
-        outCorners[0] = corner( -1.0f, -1.0f );
-        outCorners[1] = corner( 1.0f, -1.0f );
-        outCorners[2] = corner( 1.0f, 1.0f );
-        outCorners[3] = corner( -1.0f, 1.0f );
+        outArrCorner[0] = corner( -1.0f, -1.0f );
+        outArrCorner[1] = corner( 1.0f, -1.0f );
+        outArrCorner[2] = corner( 1.0f, 1.0f );
+        outArrCorner[3] = corner( -1.0f, 1.0f );
     }
 
-    void EditorVisualizerGeometryUtil::appendArc( vector<EditorVisualizerLine>& outLines, const float3& center, float32 radius, float32 startYaw, float32 sweep,
+    void EditorVisualizerGeometryUtil::appendArc( vector<EditorVisualizerLine>& outListLine, const float3& center, float32 radius, float32 startYaw, float32 sweep,
                                                   uint32 segmentCount, const EditorVisualizerLine& prototype )
     {
         if ( radius <= 0.0f || segmentCount == 0 )
@@ -45,34 +45,34 @@ namespace sw::editor
             EditorVisualizerLine line = prototype;
             line._from                = pointAt( step );
             line._to                  = pointAt( step + 1 );
-            outLines.push_back( line );
+            outListLine.push_back( line );
         }
     }
 
-    void EditorVisualizerGeometryUtil::appendAxes( vector<EditorVisualizerLine>& outLines, const float3& origin, const quaternion& rotation, float32 length,
+    void EditorVisualizerGeometryUtil::appendAxes( vector<EditorVisualizerLine>& outListLine, const float3& origin, const quaternion& rotation, float32 length,
                                                    const EditorVisualizerLine& prototype )
     {
-        static constexpr EditorVisualizerColorRole kAxisRoles[] = { EditorVisualizerColorRole::AxisX, EditorVisualizerColorRole::AxisY, EditorVisualizerColorRole::AxisZ };
-        const float3                               axes[]       = { float3::UnitX, float3::UnitY, float3::UnitZ };
+        static constexpr EditorVisualizerColorRole kArrAxisRole[] = { EditorVisualizerColorRole::AxisX, EditorVisualizerColorRole::AxisY, EditorVisualizerColorRole::AxisZ };
+        const float3                               arrAxis[]      = { float3::UnitX, float3::UnitY, float3::UnitZ };
         for ( uint32 axis = 0; axis < 3; ++axis )
         {
             EditorVisualizerLine line = prototype;
             line._from                = origin;
-            line._to                  = origin + float3::transform( axes[axis], rotation ) * length;
-            line._colorRole           = kAxisRoles[axis];
-            outLines.push_back( line );
+            line._to                  = origin + float3::transform( arrAxis[axis], rotation ) * length;
+            line._colorRole           = kArrAxisRole[axis];
+            outListLine.push_back( line );
         }
     }
 
-    void EditorVisualizerGeometryUtil::appendCross( vector<EditorVisualizerLine>& outLines, const float3& center, float32 arm, const EditorVisualizerLine& prototype )
+    void EditorVisualizerGeometryUtil::appendCross( vector<EditorVisualizerLine>& outListLine, const float3& center, float32 arm, const EditorVisualizerLine& prototype )
     {
-        const float3 axes[] = { float3::UnitX, float3::UnitY, float3::UnitZ };
-        for ( const float3& axis : axes )
+        const float3 arrAxis[] = { float3::UnitX, float3::UnitY, float3::UnitZ };
+        for ( const float3& axis : arrAxis )
         {
             EditorVisualizerLine line = prototype;
             line._from                = center - axis * arm;
             line._to                  = center + axis * arm;
-            outLines.push_back( line );
+            outListLine.push_back( line );
         }
     }
 } // namespace sw::editor

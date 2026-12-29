@@ -86,11 +86,11 @@ namespace sw
         if ( paramCount != placeholderCount ) // 예전에는 모자란 칸을 NULL 로 채우고 남는 값을 버렸다
             return unexpected( Error{ ErrorType::InvalidArgument, "the statement and the parameter list differ in length" } );
         const size_t count = static_cast<size_t>( placeholderCount );
-        StringUtil::wipeSecret( outParameters._texts ); // 앞 호출의 글(비밀 칸 사본)을 지우고 놓는다
-        outParameters._texts.resize( count );           // 크기를 먼저 정한다 — `_values` 가 원소를 가리킨다
-        outParameters._values.assign( count, nullptr );
-        outParameters._lengths.assign( count, 0 );
-        outParameters._formats.assign( count, kFormatText );
+        StringUtil::wipeSecret( outParameters._listText ); // 앞 호출의 글(비밀 칸 사본)을 지우고 놓는다
+        outParameters._listText.resize( count );           // 크기를 먼저 정한다 — `_listValue` 가 원소를 가리킨다
+        outParameters._listValue.assign( count, nullptr );
+        outParameters._listLength.assign( count, 0 );
+        outParameters._listFormat.assign( count, kFormatText );
         for ( size_t index = 0; index < count; ++index )
         {
             const SQLValue& value = pParam[index];
@@ -104,25 +104,25 @@ namespace sw
                 {
                     StringBuilder<constant::buffer::kMax32> number;
                     number.append( value._integer );
-                    outParameters._texts[index].assign( number.view() );
-                    outParameters._values[index] = outParameters._texts[index].c_str();
+                    outParameters._listText[index].assign( number.view() );
+                    outParameters._listValue[index] = outParameters._listText[index].c_str();
                     break;
                 }
                 case SQLValueType::Text:
                 {
                     if ( value.getText().find( '\0' ) != string_view::npos )
                         return unexpected( Error{ ErrorType::InvalidArgument, "a text parameter holds a NUL byte" } );
-                    outParameters._texts[index].assign( value.getText() ); // 임시 string 을 거치면 짧은 글이 그 작은 글 버퍼에 남는다
-                    outParameters._values[index] = outParameters._texts[index].c_str();
+                    outParameters._listText[index].assign( value.getText() ); // 임시 string 을 거치면 짧은 글이 그 작은 글 버퍼에 남는다
+                    outParameters._listValue[index] = outParameters._listText[index].c_str();
                     break;
                 }
                 case SQLValueType::Blob:
                 {
                     if ( value._bytes.size() > static_cast<size_t>( std::numeric_limits<int32>::max() ) ) // libpq 의 길이 칸은 int 다
                         return unexpected( Error{ ErrorType::InvalidArgument, "a byte parameter is longer than libpq takes (int32 length)" } );
-                    outParameters._values[index]  = value._bytes.empty() ? "" : value._bytes.revealText().data(); // 빈 바이트도 NULL 이 아니다
-                    outParameters._lengths[index] = static_cast<int32>( value._bytes.size() );
-                    outParameters._formats[index] = kFormatBinary;
+                    outParameters._listValue[index]  = value._bytes.empty() ? "" : value._bytes.revealText().data(); // 빈 바이트도 NULL 이 아니다
+                    outParameters._listLength[index] = static_cast<int32>( value._bytes.size() );
+                    outParameters._listFormat[index] = kFormatBinary;
                     break;
                 }
             }

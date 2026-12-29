@@ -28,7 +28,7 @@ namespace sw
         PROPERTY( Required, Tooltip = "Item id in the ItemCatalog" )
         hashed_string _item{};
         PROPERTY( Name = "effects", Tooltip = "Effects hidden in the ingredient; tasting shows the first one" )
-        vector<hashed_string> _effects{};
+        vector<hashed_string> _listEffect{};
     };
 
     /** @brief 효과 하나가 빚어 내는 물약입니다. */
@@ -100,7 +100,7 @@ namespace sw
     /**
      * @class ArcanaComponent
      * @brief 가방(`InventoryComponent`)의 아이템으로 물약을 빚고 장비에 마법을 겁니다. 대화가 `arcana.*` 행동으로 부릅니다.
-     * @details 건 마법은 장비 개체의 부옵션(`InventorySlot::_rolls`)이라 `Equipment::computeStats` 가 그대로 더한다. 부옵션이 이미 있거나 재설정하는
+     * @details 건 마법은 장비 개체의 부옵션(`InventorySlot::_listRoll`)이라 `Equipment::computeStats` 가 그대로 더한다. 부옵션이 이미 있거나 재설정하는
      *          아이템(`ItemDef::_optionCount`)에는 걸지 않는다(스카이림: 마법 걸린 물건에는 다시 못 건다, 재설정이 마법을 지우지 않는다).
      *          분해로 배운 마법은 뽑아낼 수 있는 아이템이 아니다.
      */
@@ -120,11 +120,11 @@ namespace sw
         SW_DECLARE_STATE_IO_OR_REVERT();
 
         /** @brief 데이터를 더합니다(코드 · 테스트). 장면은 같은 목록에 적습니다. */
-        void addIngredient( const ArcanaIngredient& ingredient ) { _ingredients.push_back( ingredient ); }
-        void addPotion( const ArcanaPotion& potion ) { _potions.push_back( potion ); }
-        void addEnchantment( const ArcanaEnchantment& enchantment ) { _enchantments.push_back( enchantment ); }
-        void addSoulGem( const ArcanaSoulGem& gem ) { _soulGems.push_back( gem ); }
-        void addSupply( const ArcanaSupply& supply ) { _supplies.push_back( supply ); }
+        void addIngredient( const ArcanaIngredient& ingredient ) { _listIngredient.push_back( ingredient ); }
+        void addPotion( const ArcanaPotion& potion ) { _listPotion.push_back( potion ); }
+        void addEnchantment( const ArcanaEnchantment& enchantment ) { _listEnchantment.push_back( enchantment ); }
+        void addSoulGem( const ArcanaSoulGem& gem ) { _listSoulGem.push_back( gem ); }
+        void addSupply( const ArcanaSupply& supply ) { _listSupply.push_back( supply ); }
 
         /** @brief 재료 상자를 @p bag 에 한 번만 넣습니다. 이미 받았거나 다 못 넣으면 false 이고 가방은 그대로입니다. */
         bool takeSupplies( Inventory& bag );
@@ -140,9 +140,9 @@ namespace sw
         bool enchant( Inventory& bag, const hashed_string& item, const hashed_string& enchantmentID, const hashed_string& gem );
 
         FUNCTION( Watch = "Arcana.KnownEnchantments", Tooltip = "Enchantments learned" )
-        float32 getKnownEnchantmentCount() const { return static_cast<float32>( _knownEnchantments.size() ); }
+        float32 getKnownEnchantmentCount() const { return static_cast<float32>( _listKnownEnchantment.size() ); }
         FUNCTION( Watch = "Arcana.RevealedEffects", Tooltip = "Ingredient effects revealed" )
-        float32 getRevealedCount() const { return static_cast<float32>( _revealedList.size() ); }
+        float32 getRevealedCount() const { return static_cast<float32>( _listRevealed.size() ); }
         FUNCTION( Watch = "Arcana.Enchanted", Tooltip = "Pieces enchanted" )
         float32 getEnchantedCount() const { return static_cast<float32>( _enchantedCount ); }
 
@@ -151,20 +151,20 @@ namespace sw
 
     private:
         PROPERTY( Category = "Alchemy", DisplayName = "Ingredients", Tooltip = "Ingredients and their effects" )
-        vector<ArcanaIngredient> _ingredients{};
+        vector<ArcanaIngredient> _listIngredient{};
         PROPERTY( Category = "Alchemy", DisplayName = "Potions", Tooltip = "Potion made per effect" )
-        vector<ArcanaPotion> _potions{};
+        vector<ArcanaPotion> _listPotion{};
         PROPERTY( Category = "Enchanting", DisplayName = "Enchantments", Tooltip = "Enchantments that can be learned" )
-        vector<ArcanaEnchantment> _enchantments{};
+        vector<ArcanaEnchantment> _listEnchantment{};
         PROPERTY( Category = "Enchanting", DisplayName = "Soul Gems", Tooltip = "Gems that power an enchantment" )
-        vector<ArcanaSoulGem> _soulGems{};
+        vector<ArcanaSoulGem> _listSoulGem{};
         PROPERTY( Category = "Supplies", DisplayName = "Supplies", Tooltip = "Items given once by arcana.takeSupplies" )
-        vector<ArcanaSupply> _supplies{};
+        vector<ArcanaSupply> _listSupply{};
 
         PROPERTY( RuntimeState )
-        vector<hashed_string> _knownEnchantments{};
+        vector<hashed_string> _listKnownEnchantment{};
         PROPERTY( RuntimeState )
-        vector<ArcanaReveal> _revealedList{};
+        vector<ArcanaReveal> _listRevealed{};
         PROPERTY( RuntimeState )
         int32 _enchantedCount{ 0 };
         PROPERTY( RuntimeState )

@@ -19,38 +19,38 @@ SW_TEST_CASE( TileGridUtilTest, MergedRectanglesCoverEverySolidCellOnce )
     // X X X
     // X . .
     // X . X
-    const sw::vector<uint8>  solidList = { 1, 1, 1, 1, 0, 0, 1, 0, 1 };
-    sw::vector<sw::TileRect> rects;
-    sw::TileGridUtil::mergeSolidRectangles( solidList, 3, 3, rects );
-    SW_EXPECT_EQUAL( 3u, static_cast<uint32>( rects.size() ) );
-    sw::vector<uint32> covers( 9, 0 );
-    for ( const sw::TileRect& rect : rects )
+    const sw::vector<uint8>  listSolid = { 1, 1, 1, 1, 0, 0, 1, 0, 1 };
+    sw::vector<sw::TileRect> listRect;
+    sw::TileGridUtil::mergeSolidRectangles( listSolid, 3, 3, listRect );
+    SW_EXPECT_EQUAL( 3u, static_cast<uint32>( listRect.size() ) );
+    sw::vector<uint32> listCover( 9, 0 );
+    for ( const sw::TileRect& rect : listRect )
     {
         for ( int32 y = rect._y; y < rect._y + rect._height; ++y )
         {
             for ( int32 x = rect._x; x < rect._x + rect._width; ++x )
             {
-                ++covers[sw::MathUtil::multiplySize( y, 3 ) + static_cast<size_t>( x )];
+                ++listCover[sw::MathUtil::multiplySize( y, 3 ) + static_cast<size_t>( x )];
             }
         }
     }
     for ( size_t cellIndex = 0; cellIndex < 9; ++cellIndex )
     {
-        SW_EXPECT_EQUAL( static_cast<uint32>( solidList[cellIndex] ), covers[cellIndex] );
+        SW_EXPECT_EQUAL( static_cast<uint32>( listSolid[cellIndex] ), listCover[cellIndex] );
     }
 
     // 테두리 벽: 칸 60 개 → 사각형 4 개.
     constexpr int32   kSize = 16;
-    sw::vector<uint8> borders( sw::MathUtil::multiplySize( kSize, kSize ), 0 );
+    sw::vector<uint8> listBorder( sw::MathUtil::multiplySize( kSize, kSize ), 0 );
     for ( int32 index = 0; index < kSize; ++index )
     {
-        borders[static_cast<size_t>( index )]                           = 1;
-        borders[static_cast<size_t>( ( kSize - 1 ) * kSize + index )]   = 1;
-        borders[sw::MathUtil::multiplySize( index, kSize )]             = 1;
-        borders[sw::MathUtil::multiplySize( index, kSize ) + kSize - 1] = 1;
+        listBorder[static_cast<size_t>( index )]                           = 1;
+        listBorder[static_cast<size_t>( ( kSize - 1 ) * kSize + index )]   = 1;
+        listBorder[sw::MathUtil::multiplySize( index, kSize )]             = 1;
+        listBorder[sw::MathUtil::multiplySize( index, kSize ) + kSize - 1] = 1;
     }
-    sw::TileGridUtil::mergeSolidRectangles( borders, kSize, kSize, rects );
-    SW_EXPECT_EQUAL( 4u, static_cast<uint32>( rects.size() ) );
+    sw::TileGridUtil::mergeSolidRectangles( listBorder, kSize, kSize, listRect );
+    SW_EXPECT_EQUAL( 4u, static_cast<uint32>( listRect.size() ) );
 }
 
 /**
@@ -62,13 +62,13 @@ SW_TEST_CASE( TileGridUtilTest, OutlineJoinsEdgesAndPointsOutward )
     // . . . .
     // X X X .
     // X X X .
-    const sw::vector<uint8>  blocks = { 0, 0, 0, 0, 1, 1, 1, 0, 1, 1, 1, 0 };
-    sw::vector<sw::TileEdge> edges;
-    sw::TileGridUtil::traceSolidOutline( blocks, 4, 3, edges );
-    SW_REQUIRE_EQUAL( 4u, static_cast<uint32>( edges.size() ) );
+    const sw::vector<uint8>  listBlock = { 0, 0, 0, 0, 1, 1, 1, 0, 1, 1, 1, 0 };
+    sw::vector<sw::TileEdge> listEdge;
+    sw::TileGridUtil::traceSolidOutline( listBlock, 4, 3, listEdge );
+    SW_REQUIRE_EQUAL( 4u, static_cast<uint32>( listEdge.size() ) );
     bool bTop   = false;
     bool bRight = false;
-    for ( const sw::TileEdge& edge : edges )
+    for ( const sw::TileEdge& edge : listEdge )
     {
         if ( edge._outward._y == -1 )
             bTop = edge._start._x == 0 && edge._start._y == 1 && edge._end._x == 3 && edge._end._y == 1;
@@ -80,9 +80,9 @@ SW_TEST_CASE( TileGridUtilTest, OutlineJoinsEdgesAndPointsOutward )
 
     // X X
     // X .   — 오목한 ㄱ 자: 위 · 왼 · 아래 둘 · 오른 둘 = 여섯.
-    const sw::vector<uint8> corners = { 1, 1, 1, 0 };
-    sw::TileGridUtil::traceSolidOutline( corners, 2, 2, edges );
-    SW_EXPECT_EQUAL( 6u, static_cast<uint32>( edges.size() ) );
+    const sw::vector<uint8> listCorner = { 1, 1, 1, 0 };
+    sw::TileGridUtil::traceSolidOutline( listCorner, 2, 2, listEdge );
+    SW_EXPECT_EQUAL( 6u, static_cast<uint32>( listEdge.size() ) );
 }
 
 /**
@@ -107,7 +107,7 @@ SW_TEST_CASE( TileGridUtilTest, ChunkGridSplitsTheMapRowMajorWithShorterEdgeChun
     SW_EXPECT_EQUAL( 33u, grid.computeEntryIndex( 33, 1 ) ); // 청크 1 의 (1, 1) — 폭 32
     // 모든 칸이 꼭 한 청크의 한 번호에 들어간다(청크 안 번호는 그 청크의 칸 수보다 작고, 겹치지 않는다).
     constexpr uint32  kEntryStride = 32u * 32u;
-    sw::vector<uint8> seenList( static_cast<size_t>( grid.getChunkCount() ) * kEntryStride, 0 );
+    sw::vector<uint8> listSeen( static_cast<size_t>( grid.getChunkCount() ) * kEntryStride, 0 );
     uint32            duplicateCount{ 0 };
     uint32            outsideCount{ 0 };
     for ( int32 y = 0; y < 40; ++y )
@@ -120,9 +120,9 @@ SW_TEST_CASE( TileGridUtilTest, ChunkGridSplitsTheMapRowMajorWithShorterEdgeChun
             if ( entry >= static_cast<uint32>( rect._width * rect._height ) )
                 ++outsideCount;
             const size_t slot = static_cast<size_t>( chunkIndex ) * kEntryStride + entry;
-            if ( seenList[slot] != 0 )
+            if ( listSeen[slot] != 0 )
                 ++duplicateCount;
-            seenList[slot] = 1;
+            listSeen[slot] = 1;
         }
     }
     SW_EXPECT_EQUAL( 0u, outsideCount );

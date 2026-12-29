@@ -55,7 +55,7 @@ namespace sw
         explicit KartGameModeComponent( GameObject& owner );
         ~KartGameModeComponent() override;
 
-        void               collectExtraResult( vector<MinigameResultValue>& outValues ) const override;
+        void               collectExtraResult( vector<MinigameResultValue>& outListValue ) const override;
         [[nodiscard]] bool tryGetCameraFocus( GameObjectHandle& outFocusObject, float3& outFocusPosition ) const;
 
         // ---- 명령(게임 스레드) ----
@@ -190,7 +190,7 @@ namespace sw
         PROPERTY( Category = "Race", DisplayName = "Reward Step", Tooltip = "Money less for every place after the first (never below 0)", Min = 0 )
         int32 _rewardStep{ 0 };
         PROPERTY( Required, Category = "Sound", DisplayName = "KartRaceEventType Sounds", Tooltip = "Sound event per KartRaceEventType; an empty value is silent (every key must be written)" )
-        EnumArray<KartRaceEventType, hashed_string> _eventSounds;
+        EnumArray<KartRaceEventType, hashed_string> _arrEventSound;
         PROPERTY( Required, Category = "Sound", DisplayName = "Go Sound" )
         hashed_string _goSound;
         PROPERTY( Required, Category = "Sound", DisplayName = "Wrong Way Sound" )
@@ -218,9 +218,9 @@ namespace sw
         Subscription    _ghostReadRequest;
         Subscription    _ghostWriteRequest;
         PROPERTY( Transient )
-        vector<KartRaceEvent> _events;
+        vector<KartRaceEvent> _listEvent;
         PROPERTY( Transient )
-        EnumArray<KartRaceEventType, int32> _playerEventCounts{}; ///< 사람 차의 알림을 종류마다 센 수
+        EnumArray<KartRaceEventType, int32> _arrPlayerEventCount{}; ///< 사람 차의 알림을 종류마다 센 수
 
     private:
         PROPERTY( Interface = ICameraFocusSource )

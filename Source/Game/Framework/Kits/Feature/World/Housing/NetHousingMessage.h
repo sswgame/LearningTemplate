@@ -187,9 +187,9 @@ namespace sw
         PROPERTY()
         uint32 _nextPlacementID{ 0 };
         PROPERTY( MaxCount = NetHousingMessage::kMaxDeltaEntries )
-        vector<uint32> _removedIDs{}; ///< 사라진 배치
+        vector<uint32> _listRemovedID{}; ///< 사라진 배치
         PROPERTY( MaxCount = NetHousingMessage::kMaxDeltaEntries )
-        vector<HousingDeltaPlacement> _upserts{}; ///< 새로 놓이거나 바뀐 배치
+        vector<HousingDeltaPlacement> _listUpsert{}; ///< 새로 놓이거나 바뀐 배치
     };
 
     /** @brief 하우징 키트의 메시지 표입니다. 종류 · 마스크 · 와이어 버전은 표에서 나온다(`NetMessageTable`). */
@@ -297,7 +297,7 @@ namespace sw
      * @code
      *     (void)server.initialize( &host, config );
      *     _subscription = router.registerHandler( &server );
-     *     server.update( plots ); // 씬 틱 뒤(게임 스레드)
+     *     server.update( listPlot ); // 씬 틱 뒤(게임 스레드)
      * @endcode
      */
     REFLECT( DevOnly )
@@ -313,7 +313,7 @@ namespace sw
         [[nodiscard]] bool initialize( INetPeers* pHost, const HousingServerDesc& config );
         void               setCallerLocator( const HousingCallerLocator& locator ) { _config._callerLocator = locator; }
         /** @brief 줄의 요청을 판정해 적용하고 답한 뒤, 바뀐 부지의 델타 · 조각 전송을 보냅니다. */
-        void update( const vector<HousingNetPlotRef>& plots );
+        void update( const vector<HousingNetPlotRef>& listPlot );
 
         NetHandleResult receive( NetMessageKey<NetHousingEditMessage>, const NetMessageContext& context, const HousingEditBody& body );
         NetHandleResult receive( NetMessageKey<NetHousingSnapshotRequestMessage>, const NetMessageContext& context, const HousingSnapshotRequestBody& body );
@@ -334,7 +334,7 @@ namespace sw
     private:
         struct PlotEntry
         {
-            vector<HousingPlacement> _sentPlacements{}; ///< 마지막으로 보낸 배치(id 오름차순) — 델타의 기준
+            vector<HousingPlacement> _listSentPlacement{}; ///< 마지막으로 보낸 배치(id 오름차순) — 델타의 기준
             uint64                   _plotHash{ 0 };
             uint64                   _sentOwner{ HousingOwnerID::kNone };
             int64                    _sentFunds{ 0 };
@@ -374,13 +374,13 @@ namespace sw
         /** @brief 이번 틱에 이 연결이 넣을 수 있는 요청이면 셈을 올리고 true 입니다. */
         [[nodiscard]] bool acceptRequest( int32 connectionID );
         uint64             findCallerOwner( int32 connectionID ) const;
-        HousingPlaceResult evaluateEdit( const PendingEdit& pending, const vector<HousingNetPlotRef>& plots, uint32& outPlacementID );
-        /** @brief 부지의 `_maxReach` 를 봅니다. 제한이 없거나 모든 자리가 안이면 true 입니다. @p localList 은 부지 기준 3D 자리들입니다. */
-        bool isWithinReach( PlotEntry& entry, const HousingNetPlotRef& plot, int32 connectionID, const vector<float3>& localList ) const;
+        HousingPlaceResult evaluateEdit( const PendingEdit& pending, const vector<HousingNetPlotRef>& listPlot, uint32& outPlacementID );
+        /** @brief 부지의 `_maxReach` 를 봅니다. 제한이 없거나 모든 자리가 안이면 true 입니다. @p listLocal 은 부지 기준 3D 자리들입니다. */
+        bool isWithinReach( PlotEntry& entry, const HousingNetPlotRef& plot, int32 connectionID, const vector<float3>& listLocal ) const;
         /** @brief 세션 주체의 주인이 닫힌 연결이면 주인 없음으로 돌리고 이력을 비웁니다. */
-        void releaseClosedOwners( const vector<HousingNetPlotRef>& plots );
+        void releaseClosedOwners( const vector<HousingNetPlotRef>& listPlot );
         void reply( int32 connectionID, uint32 requestID, uint64 plotHash, HousingPlaceResult result, uint32 placementID );
-        void sendPlotChanges( PlotEntry& entry, const HousingNetPlotRef& plot, const vector<int32>& freshList );
+        void sendPlotChanges( PlotEntry& entry, const HousingNetPlotRef& plot, const vector<int32>& listFresh );
         /** @brief @p connectionID 에 부지 상태 조각 전송을 (다시) 시작합니다. 보내던 같은 부지의 전송은 새 상태로 바꾼다. */
         void startTransfer( const HousingNetPlotRef& plot, uint64 plotHash, int32 connectionID, const shared_ptr<const vector<uint8>>& pBytes );
         /** @brief 조각 전송들을 신뢰 창이 받는 만큼 보냅니다. */
@@ -388,16 +388,16 @@ namespace sw
         bool hasTransfer( uint64 plotHash, int32 connectionID ) const;
 
     private:
-        vector<PlotEntry>            _plots;
-        vector<PendingEdit>          _pendingList;
-        vector<SnapshotRequestEntry> _snapshotRequests;
+        vector<PlotEntry>            _listPlot;
+        vector<PendingEdit>          _listPending;
+        vector<SnapshotRequestEntry> _listSnapshotRequest;
         PROPERTY( Transient )
-        vector<Transfer>       _transfers;  ///< 아직 다 보내지 못한 조각 전송(신뢰 창이 차 다음 틱으로 넘긴 것 포함)
-        vector<ConnectionLoad> _loads;      ///< 이번 틱에 줄에 넣은 요청 수(연결마다) — `update` 가 비운다
-        vector<int32>          _joinedList; ///< 다음 `update` 에서 모든 부지의 상태를 받을 연결
-        vector<int32>          _closedList; ///< 다음 `update` 에서 세션 주인을 풀 연결
-        vector<int32>          _connectedList;
-        vector<float3>         _reachTargets;
+        vector<Transfer>       _listTransfer; ///< 아직 다 보내지 못한 조각 전송(신뢰 창이 차 다음 틱으로 넘긴 것 포함)
+        vector<ConnectionLoad> _listLoad;     ///< 이번 틱에 줄에 넣은 요청 수(연결마다) — `update` 가 비운다
+        vector<int32>          _listJoined;   ///< 다음 `update` 에서 모든 부지의 상태를 받을 연결
+        vector<int32>          _listClosed;   ///< 다음 `update` 에서 세션 주인을 풀 연결
+        vector<int32>          _listConnected;
+        vector<float3>         _listReachTarget;
         HousingServerDesc      _config;
         PROPERTY( Transient )
         HousingReplicationStats _stats;
@@ -412,7 +412,7 @@ namespace sw
      *     client.initialize( &host );
      *     _subscription = router.registerHandler( &client );
      *     (void)client.sendEdit( plotID, request );
-     *     client.update( plots, replies ); // 받은 메시지를 나눈 뒤(게임 스레드)
+     *     client.update( listPlot, listReply ); // 받은 메시지를 나눈 뒤(게임 스레드)
      * @endcode
      */
     REFLECT( DevOnly )
@@ -433,8 +433,8 @@ namespace sw
         void onWorldOpened( uint32 generation ) override;
         /** @brief 들어갔던 서버의 월드와 떨어져 있으면(끊김 · 다른 씬) true 입니다 — 보낸 요청의 답이 오지 않는다. */
         bool isServerLost() const { return _bServerReached == SW_TRUE && ( _pHost == nullptr || _pHost->isInWorld( 0 ) == false ); }
-        /** @brief 받은 상태 · 델타를 받은 순서대로 적용하고 판정을 @p outReplies 에 더합니다. 목록에 아직 없는 부지의 것은 들고 있다가 그 부지가 생기면 적용한다. */
-        void update( const vector<HousingNetPlotRef>& plots, vector<HousingEditReply>& outReplies );
+        /** @brief 받은 상태 · 델타를 받은 순서대로 적용하고 판정을 @p outListReply 에 더합니다. 목록에 아직 없는 부지의 것은 들고 있다가 그 부지가 생기면 적용한다. */
+        void update( const vector<HousingNetPlotRef>& listPlot, vector<HousingEditReply>& outListReply );
         /** @brief 마지막으로 받은 부지의 주인입니다(받은 적이 없으면 `None`). */
         HousingPlotOwner findOwner( const hashed_string& plotID ) const;
 
@@ -454,8 +454,8 @@ namespace sw
         struct PendingOp
         {
             vector<uint8>                 _snapshotBytes{};
-            vector<uint32>                _removedIDs{};
-            vector<HousingDeltaPlacement> _upserts{};
+            vector<uint32>                _listRemovedID{};
+            vector<HousingDeltaPlacement> _listUpsert{};
             uint64                        _plotHash{ 0 };
             int64                         _funds{ 0 };
             uint32                        _nextPlacementID{ 0 };
@@ -492,12 +492,12 @@ namespace sw
         void setOwner( uint64 plotHash, HousingPlotOwner owner );
 
     private:
-        vector<PendingOp>        _ops;
-        vector<Assembly>         _assemblies;
-        vector<AwaitingSnapshot> _awaitingSnapshots; ///< 다시 맞추기를 요청한 부지 — 상태가 올 때까지 그 부지의 델타는 버린다
-        vector<uint64>           _stalePlots;        ///< 쌓인 일을 상한에서 버린, 아직 없는 부지 — 생기면 상태를 다시 받는다
-        vector<HousingReplyBody> _replies;           ///< 받은 판정 — 등록 열거자 밖 결과는 본문 읽기가 거절했다
-        vector<OwnerEntry>       _owners;
+        vector<PendingOp>        _listOp;
+        vector<Assembly>         _listAssembly;
+        vector<AwaitingSnapshot> _listAwaitingSnapshot; ///< 다시 맞추기를 요청한 부지 — 상태가 올 때까지 그 부지의 델타는 버린다
+        vector<uint64>           _listStalePlot;        ///< 쌓인 일을 상한에서 버린, 아직 없는 부지 — 생기면 상태를 다시 받는다
+        vector<HousingReplyBody> _listReply;            ///< 받은 판정 — 등록 열거자 밖 결과는 본문 읽기가 거절했다
+        vector<OwnerEntry>       _listOwner;
         PROPERTY( Transient )
         HousingReplicationStats _stats;
         NetMessageWriter        _writer;

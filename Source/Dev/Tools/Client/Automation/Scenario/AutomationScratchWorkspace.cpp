@@ -36,12 +36,12 @@ namespace sw
              * @brief 자동화 실행이 쓰면 안 되는 추적 폴더(프로젝트 루트 기준)입니다 — `docs/` 와 `Config/`.
              * @details 언리얼 · 유니티의 자동화 실행도 소스 관리 아래 폴더(`Config/` · `ProjectSettings/`)는 쓰기를 막고 `Saved/` · 임시 폴더로 보낸다. 같은 이유로 둔다.
              */
-            static constexpr string_view kTrackedFolders[] = { "docs", "Config" };
+            static constexpr string_view kArrTrackedFolder[] = { "docs", "Config" };
             /**
-             * @brief `kTrackedFolders` 안에서 쓰기를 허락하는 하위 폴더입니다(프로젝트 루트 기준). 에디터 설정을 저장하는 길이 쓰는 `Config/Editor/` 하나다.
+             * @brief `kArrTrackedFolder` 안에서 쓰기를 허락하는 하위 폴더입니다(프로젝트 루트 기준). 에디터 설정을 저장하는 길이 쓰는 `Config/Editor/` 하나다.
              * @details 프로젝트 설정 창(`Config/Game` · `Config/Engine`)의 저장은 허락하지 않는다 — 시나리오가 그 파일을 고치려면 사본으로 돌려야 한다.
              */
-            static constexpr string_view kAllowedConfigWrites[] = { "Config/Editor" };
+            static constexpr string_view kArrAllowedConfigWrite[] = { "Config/Editor" };
 
             /** @brief 사본 폴더의 디스크 자리입니다 — 실행 뿌리 아래(`AssetPaths::getScratchFolderPath`)라 콘텐츠가 아니다. id 가 아니면 빈 경로입니다. */
             static AbsolutePath makeScratchPath( const AutomationScratchFolder& folder )
@@ -51,14 +51,14 @@ namespace sw
             }
 
             /**
-             * @brief 원본 파일들의 GUID 마다 사본의 GUID 를 정해 @p outGUIDMap(원본 → 사본) · @p outIdentities(사본 → 사본 id)에 담습니다.
+             * @brief 원본 파일들의 GUID 마다 사본의 GUID 를 정해 @p outMapGUID(원본 → 사본) · @p outListIdentity(사본 → 사본 id)에 담습니다.
              * @details 사본 GUID 는 원본 GUID 와 사본 폴더 id 에서 난다(`AssetGUID::fromName`). 원본 `.meta` 의 산출물 표 줄도 같은 규칙으로 바꾼다 — 사본 `.meta` 의 글을 이 표로
              *          다시 쓰므로(`rebaseIdentities`) 사본 산출물을 디스크에서 읽을 때(`readIdentity`)와 같은 GUID 이고, 산출물이 사본 폴더에 없어도 원본 산출물과 GUID 가 겹치지 않는다.
              */
-            static void collectIdentities( const AssetIdentityRules& rules, const AbsolutePath& sourceDir, const vector<AbsolutePath>& sourceFiles, const AutomationScratchFolder& folder,
-                                           unordered_map<AssetGUID, AssetGUID>& outGUIDMap, vector<AssetIndexEntry>& outIdentities )
+            static void collectIdentities( const AssetIdentityRules& rules, const AbsolutePath& sourceDir, const vector<AbsolutePath>& listSourceFile, const AutomationScratchFolder& folder,
+                                           unordered_map<AssetGUID, AssetGUID>& outMapGUID, vector<AssetIndexEntry>& outListIdentity )
             {
-                for ( const AbsolutePath& sourceFile : sourceFiles )
+                for ( const AbsolutePath& sourceFile : listSourceFile )
                 {
                     string relative;
                     if ( FileUtil::tryMakeRelativePath( sourceDir, sourceFile, relative ) == false )
@@ -68,7 +68,7 @@ namespace sw
                     if ( guid.has_value() == false )
                         continue;
                     const AssetGUID copy = AssetGUID::fromName( *guid, folder._scratchID );
-                    outGUIDMap.insert_or_assign( *guid, copy );
+                    outMapGUID.insert_or_assign( *guid, copy );
                     // 원본이면 그 `.meta` 의 산출물 표 줄도 — 사본 `.meta` 를 다시 쓰는 표에 든다(산출물 사본은 디스크에서 이 줄을 읽는다).
                     // 임포트 산출물은 제 `.meta` 가 없다(정체성은 원본의 `.meta` 에 있다).
                     string             metaText;
@@ -78,14 +78,14 @@ namespace sw
                                                          FileUtil::readTextFile( metaPath, metaText ).has_value() && meta.parseXML( metaText, AssetMeta::makePath( sourceID ) ).has_value();
                     if ( bSourceMetaRead )
                     {
-                        for ( const AssetImportOutput& output : meta._outputs )
+                        for ( const AssetImportOutput& output : meta._listOutput )
                         {
                             const optional<AssetGUID> outputGUID = AssetGUID::tryParse( output._guid );
                             if ( outputGUID.has_value() )
-                                outGUIDMap.insert_or_assign( *outputGUID, AssetGUID::fromName( *outputGUID, folder._scratchID ) );
+                                outMapGUID.insert_or_assign( *outputGUID, AssetGUID::fromName( *outputGUID, folder._scratchID ) );
                         }
                     }
-                    outIdentities.push_back( AssetIndexEntry{ copy, PathUtil::joinPath( folder._scratchID, PathUtil::normalizeSeparators( relative ) ) } );
+                    outListIdentity.push_back( AssetIndexEntry{ copy, PathUtil::joinPath( folder._scratchID, PathUtil::normalizeSeparators( relative ) ) } );
                 }
             }
 
@@ -114,13 +114,13 @@ namespace sw
         guard._bHasContentRoot = FileUtil::isFolder( contentRoot );
         if ( guard._bHasContentRoot == false )
             return guard;
-        for ( const string_view folder : Internal::kTrackedFolders )
+        for ( const string_view folder : Internal::kArrTrackedFolder )
         {
-            guard._trackedFolders.push_back( TrackedFolder{ folder, ResolvedFolder::resolve( projectRoot.join( folder ) ) } );
+            guard._listTrackedFolder.push_back( TrackedFolder{ folder, ResolvedFolder::resolve( projectRoot.join( folder ) ) } );
         }
-        for ( const string_view allowed : Internal::kAllowedConfigWrites )
+        for ( const string_view allowed : Internal::kArrAllowedConfigWrite )
         {
-            guard._allowedFolders.push_back( ResolvedFolder::resolve( projectRoot.join( allowed ) ) );
+            guard._listAllowedFolder.push_back( ResolvedFolder::resolve( projectRoot.join( allowed ) ) );
         }
         const AbsolutePath fixtureRoot = projectRoot.join( kAutomationFixtureFolder );
         guard._fixtureRoot             = ResolvedFolder::resolve( fixtureRoot );
@@ -142,11 +142,11 @@ namespace sw
         // 글만 보면 사본 · 산출물 폴더 안 링크(아직 없는 파일의 조상 포함)가 원본을 가리켜도 연다. 대상과 지킬 뿌리를 링크를 푼 자리로도 본다.
 
         // 프로젝트 루트의 추적 폴더 — 허용 목록에 든 하위 폴더만 연다(글과 실제 자리가 모두 그 안이어야 한다).
-        for ( const TrackedFolder& tracked : _trackedFolders )
+        for ( const TrackedFolder& tracked : _listTrackedFolder )
         {
             if ( target.canReach( tracked._folder, RootInclusion::IncludeRoot ) == false )
                 continue;
-            const bool bAllowed = ContainerUtil::containsIf( _allowedFolders, [&target]( const ResolvedFolder& allowed )
+            const bool bAllowed = ContainerUtil::containsIf( _listAllowedFolder, [&target]( const ResolvedFolder& allowed )
             { return target.isUnder( allowed, RootInclusion::IncludeRoot ); } );
             if ( bAllowed )
                 return {};
@@ -211,16 +211,16 @@ namespace sw
         // 지난 실행(중단된 것 포함)이 남긴 사본을 통째로 지운다 — 잔여 파일이 다음 실행의 이름을 바꾸지 않게 한다.
         if ( FileUtil::removeFolder( scratchDir ).has_value() == false || FileUtil::ensureFolderExists( scratchDir ).has_value() == false )
             return unexpected( Error{ ErrorType::ExternalFailure, "could not reset the scratch folder", scratchDir.str() } );
-        vector<AbsolutePath> sourceFiles;
-        if ( FileUtil::collectFiles( sourceDir, "", sourceFiles, ScanDepth::Recursive ) == false )
+        vector<AbsolutePath> listSourceFile;
+        if ( FileUtil::collectFiles( sourceDir, "", listSourceFile, ScanDepth::Recursive ) == false )
             return unexpected( Error{ ErrorType::ExternalFailure, "could not list the scratch source folder", sourceDir.str() } );
         AssetIdentityRules identityRules;
         if ( AssetIdentityProjectRules::load( ProcessRoots::get()._project, identityRules ) == false )
             return unexpected( Error{ ErrorType::InvalidArgument, "the asset identity rules could not be read", AssetIdentityRules::kConfigFile } );
-        unordered_map<AssetGUID, AssetGUID> guidMap;
-        vector<AssetIndexEntry>             identities;
-        AutomationScratchWorkspaceInternal::collectIdentities( identityRules, sourceDir, sourceFiles, folder, guidMap, identities );
-        for ( const AbsolutePath& sourceFile : sourceFiles )
+        unordered_map<AssetGUID, AssetGUID> mapGUID;
+        vector<AssetIndexEntry>             listIdentity;
+        AutomationScratchWorkspaceInternal::collectIdentities( identityRules, sourceDir, listSourceFile, folder, mapGUID, listIdentity );
+        for ( const AbsolutePath& sourceFile : listSourceFile )
         {
             string relative;
             if ( FileUtil::tryMakeRelativePath( sourceDir, sourceFile, relative ) == false )
@@ -239,11 +239,11 @@ namespace sw
             }
             const string_view sourceText( reinterpret_cast<const utf8*>( bytes.data() ), bytes.size() );
             // 픽스처가 시나리오의 별칭(`as=` — `scratch/tilesetedit/…`)으로 서로를 가리키면 그 id 는 사본 id 그대로라 바꿀 것이 없다(tileset_edit · ui_audit).
-            const string text = rebaseIdentities( AutomationScratch::rebaseText( sourceText, folder._sourceID, folder._scratchID ), guidMap );
+            const string text = rebaseIdentities( AutomationScratch::rebaseText( sourceText, folder._sourceID, folder._scratchID ), mapGUID );
             if ( FileUtil::writeFile( targetFile, text ).has_value() == false )
                 return unexpected( Error{ ErrorType::ExternalFailure, "could not write a scratch file", targetFile.str() } );
         }
-        for ( const AssetIndexEntry& identity : identities )
+        for ( const AssetIndexEntry& identity : listIdentity )
         {
             AssetIndex::record( identity._guid, identity._assetID ); // 사본끼리의 GUID 참조가 파일 감시를 기다리지 않고 풀린다
         }
@@ -252,7 +252,7 @@ namespace sw
         return {};
     }
 
-    string AutomationScratchWorkspace::rebaseIdentities( string_view text, const unordered_map<AssetGUID, AssetGUID>& guidMap )
+    string AutomationScratchWorkspace::rebaseIdentities( string_view text, const unordered_map<AssetGUID, AssetGUID>& mapGUID )
     {
         string result;
         result.reserve( text.size() );
@@ -266,8 +266,8 @@ namespace sw
             }
             const string_view         word = text.substr( cursor, end - cursor );
             const optional<AssetGUID> guid = AssetGUID::tryParse( word );
-            const auto                copy = guid.has_value() ? guidMap.find( *guid ) : guidMap.end();
-            if ( copy != guidMap.end() )
+            const auto                copy = guid.has_value() ? mapGUID.find( *guid ) : mapGUID.end();
+            if ( copy != mapGUID.end() )
                 result.append( copy->second.toString() );
             else
                 result.append( word );

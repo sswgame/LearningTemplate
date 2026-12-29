@@ -1,33 +1,33 @@
 <UIDocument _schemaVersion="0">
 	<UIScreenDef _bPausesGame="true" _defaultFocus="Resume" />
-	<_animations>
+	<_listAnimation>
 		<UIAnimation _name="Open">
-			<_tracks>
+			<_listTrack>
 				<UIAnimationTrack _widget="Window" _property="_opacity">
-					<_keys>
+					<_listKey>
 						<UIAnimationKey _time="0" _value="0" _curve="Linear" />
 						<UIAnimationKey _time="0.15" _value="1" _curve="EaseOut" />
-					</_keys>
+					</_listKey>
 				</UIAnimationTrack>
 				<UIAnimationTrack _widget="Window" _property="_renderTransform._translation">
-					<_keys>
+					<_listKey>
 						<UIAnimationKey _time="0" _value="0,24" _curve="Linear" />
 						<UIAnimationKey _time="0.2" _value="0,0" _curve="EaseOut" />
-					</_keys>
+					</_listKey>
 				</UIAnimationTrack>
-			</_tracks>
+			</_listTrack>
 		</UIAnimation>
 		<UIAnimation _name="Close">
-			<_tracks>
+			<_listTrack>
 				<UIAnimationTrack _widget="Window" _property="_opacity">
-					<_keys>
+					<_listKey>
 						<UIAnimationKey _time="0" _value="1" _curve="Linear" />
 						<UIAnimationKey _time="0.12" _value="0" _curve="EaseIn" />
-					</_keys>
+					</_listKey>
 				</UIAnimationTrack>
-			</_tracks>
+			</_listTrack>
 		</UIAnimation>
-	</_animations>
+	</_listAnimation>
 	<SafeZonePanel>
 		<CanvasPanel>
 			<BorderPanel _name="Window" _styleClass="window">

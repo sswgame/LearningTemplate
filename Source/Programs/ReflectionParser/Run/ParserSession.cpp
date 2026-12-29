@@ -65,14 +65,14 @@ namespace sw
                 ContainerCategory  _category;
             };
 
-            static constexpr TypeRow kTypeRows[] = {
+            static constexpr TypeRow kArrTypeRow[] = {
 #define SW_REFLECT_BUILTIN_TYPE( Canon, CppType, TextConv, Ns, Widget, Layout, Members, Roles, ... ) \
     { #Canon, #CppType, #TextConv, #Ns, #Widget, SW_BUILTIN_LAYOUT_MEMBERS_TEXT Members, #__VA_ARGS__, Roles, ReflectBuiltinLayoutSpelling::Layout },
 #include "Core/ReflectionSchema/ReflectBuiltins.xxx"
 #undef SW_REFLECT_BUILTIN_TYPE
             };
 
-            static constexpr ContainerRow kContainerRows[] = {
+            static constexpr ContainerRow kArrContainerRow[] = {
 #define SW_REFLECT_BUILTIN_TYPE( ... )
 #define SW_REFLECT_BUILTIN_CONTAINER( Match, Type, WrapperStem, Roles ) { #Match, #WrapperStem, Roles, ContainerCategory::Type },
 #include "Core/ReflectionSchema/ReflectBuiltins.xxx"
@@ -106,14 +106,14 @@ namespace sw
 
             /** @brief 같은 래퍼 줄기의 줄은 종류 · 역할이 같은지입니다 — 래퍼 하나가 두 모양을 가질 수 없다. */
             template <size_t N>
-            static constexpr bool isOneShapePerWrapper( const ContainerRow ( &rows )[N] )
+            static constexpr bool isOneShapePerWrapper( const ContainerRow ( &arrRow )[N] )
             {
                 for ( size_t first = 0; first < N; ++first )
                 {
                     for ( size_t second = first + 1; second < N; ++second )
                     {
-                        const bool bSameStem  = isSame( rows[first]._pWrapperStem, rows[second]._pWrapperStem );
-                        const bool bSameShape = rows[first]._category == rows[second]._category && rows[first]._roles == rows[second]._roles;
+                        const bool bSameStem  = isSame( arrRow[first]._pWrapperStem, arrRow[second]._pWrapperStem );
+                        const bool bSameShape = arrRow[first]._category == arrRow[second]._category && arrRow[first]._roles == arrRow[second]._roles;
                         if ( bSameStem && bSameShape == false )
                             return false;
                     }
@@ -123,9 +123,9 @@ namespace sw
 
             /** @brief C 고정 배열(`T _arr[N]`)이 타는 `array` 줄이 고정 시퀀스인지입니다(`PropertyResolver`). 아니면 C 배열이 다른 래퍼로 실린다. */
             template <size_t N>
-            static constexpr bool hasFixedArrayRow( const ContainerRow ( &rows )[N] )
+            static constexpr bool hasFixedArrayRow( const ContainerRow ( &arrRow )[N] )
             {
-                for ( const ContainerRow& row : rows )
+                for ( const ContainerRow& row : arrRow )
                 {
                     if ( isSame( row._pMatch, annotation::kFixedArrayTypeName ) )
                         return row._category == ContainerCategory::Sequence && EnumUtil::hasAnyFlag( row._roles, Fixed );
@@ -134,9 +134,9 @@ namespace sw
             }
 
             template <typename TRow, size_t N>
-            static constexpr bool areAllValid( const TRow ( &rows )[N], bool ( *isValid )( const TRow& ) )
+            static constexpr bool areAllValid( const TRow ( &arrRow )[N], bool ( *isValid )( const TRow& ) )
             {
-                for ( const TRow& row : rows )
+                for ( const TRow& row : arrRow )
                 {
                     if ( isValid( row ) == false )
                         return false;
@@ -147,10 +147,10 @@ namespace sw
             /** @brief 쉼표로 이은 칸 글(`"_x,_y"` · `"signed char, int8_t"`)을 나눕니다. 꺾쇠 안의 쉼표는 나누지 않고, 빈 자리 표시 `_` 는 뺍니다. */
             static vector<string> splitList( const utf8* pText )
             {
-                vector<string> items = TypeSpelling::splitCommaRespectingAngles( pText );
-                VectorUtil::removeIf( items, []( const string& item )
+                vector<string> listItem = TypeSpelling::splitCommaRespectingAngles( pText );
+                VectorUtil::removeIf( listItem, []( const string& item )
                 { return item.empty() || item == kSkipAlias; } );
-                return items;
+                return listItem;
             }
 
             static string_view getNamespace( const TypeRow& row ) { return isSame( row._pNamespace, kSkipNamespace ) ? string_view{} : string_view( row._pNamespace ); }
@@ -162,26 +162,26 @@ namespace sw
             static vector<string> makeRegistryAliases( const TypeRow& row )
             {
                 const string_view nameSpace = getNamespace( row );
-                vector<string>    aliases;
+                vector<string>    listAlias;
                 if ( nameSpace.empty() == false )
-                    aliases.push_back( TypeSpelling::joinScope( nameSpace, row._pCanonical ) );
+                    listAlias.push_back( TypeSpelling::joinScope( nameSpace, row._pCanonical ) );
                 for ( const string& alias : splitList( row._pAlias ) )
                 {
-                    aliases.push_back( alias );
+                    listAlias.push_back( alias );
                     const bool bQualifiable = nameSpace.empty() == false && TypeSpelling::isQualified( alias ) == false && alias.find( ' ' ) == string::npos;
                     if ( bQualifiable )
-                        aliases.push_back( TypeSpelling::joinScope( nameSpace, alias ) );
+                        listAlias.push_back( TypeSpelling::joinScope( nameSpace, alias ) );
                 }
-                return aliases;
+                return listAlias;
             }
         };
 
         using Builtins = ParserSessionInternal;
 
-        static_assert( Builtins::areAllValid( Builtins::kTypeRows, &Builtins::isValidTypeRow ), "a ReflectBuiltins.xxx TYPE row breaks a column rule (isValidTypeRow)" );
-        static_assert( Builtins::areAllValid( Builtins::kContainerRows, &Builtins::isValidContainerRow ), "a ReflectBuiltins.xxx CONTAINER row breaks a column rule (isValidContainerRow)" );
-        static_assert( Builtins::isOneShapePerWrapper( Builtins::kContainerRows ), "two ReflectBuiltins.xxx CONTAINER rows share a wrapper but differ in category or roles - one wrapper has one shape" );
-        static_assert( Builtins::hasFixedArrayRow( Builtins::kContainerRows ), "ReflectBuiltins.xxx needs a CONTAINER row 'array' with category Sequence and the Fixed role (C arrays use it)" );
+        static_assert( Builtins::areAllValid( Builtins::kArrTypeRow, &Builtins::isValidTypeRow ), "a ReflectBuiltins.xxx TYPE row breaks a column rule (isValidTypeRow)" );
+        static_assert( Builtins::areAllValid( Builtins::kArrContainerRow, &Builtins::isValidContainerRow ), "a ReflectBuiltins.xxx CONTAINER row breaks a column rule (isValidContainerRow)" );
+        static_assert( Builtins::isOneShapePerWrapper( Builtins::kArrContainerRow ), "two ReflectBuiltins.xxx CONTAINER rows share a wrapper but differ in category or roles - one wrapper has one shape" );
+        static_assert( Builtins::hasFixedArrayRow( Builtins::kArrContainerRow ), "ReflectBuiltins.xxx needs a CONTAINER row 'array' with category Sequence and the Fixed role (C arrays use it)" );
 
         // 검사가 틀린 줄을 진짜 거절하는지 본다. 모르는 Layout 철자는 `ReflectBuiltinLayoutSpelling` 에 그 이름이 없어 표가 컴파일되지 않는다.
         static_assert( Builtins::isValidTypeRow( { "bool", "bool", "none", "-", "Checkbox", "", "_", Builtins::Interp | Builtins::State, ReflectBuiltinLayout::None } ) == false,
@@ -189,30 +189,30 @@ namespace sw
         static_assert( Builtins::isValidTypeRow( { "TagID", "sw::TagID", "none", "sw", "Packed", "", "_", Builtins::State, ReflectBuiltinLayout::None } ) == false,
                        "the Packed widget needs the packed text converter" );
         static_assert( Builtins::isValidContainerRow( { "map", "Map", Builtins::State, ContainerCategory::Map } ) == false, "State needs a Sequence" );
-        constexpr Builtins::ContainerRow kSplitWrapperRows[] = {
+        constexpr Builtins::ContainerRow kArrSplitWrapperRow[] = {
             {"vector", "Vector", Builtins::State, ContainerCategory::Sequence},
             {"TArray", "Vector",  Builtins::None, ContainerCategory::Sequence},
         };
-        static_assert( Builtins::isOneShapePerWrapper( kSplitWrapperRows ) == false, "one wrapper has one shape" );
+        static_assert( Builtins::isOneShapePerWrapper( kArrSplitWrapperRow ) == false, "one wrapper has one shape" );
     } // namespace
 
     void ParserSession::loadReflectBuiltins()
     {
         TypeNameMap      typeNameMap;
         ContainerTypeMap containerTypeMap;
-        typeNameMap.setStripPrefixes( _config._typeStripPrefixes );
+        typeNameMap.setStripPrefixes( _config._listTypeStripPrefix );
 
-        for ( const Builtins::TypeRow& row : Builtins::kTypeRows )
+        for ( const Builtins::TypeRow& row : Builtins::kArrTypeRow )
         {
             BuiltinTypeTraits traits;
-            traits._layout  = row._layout;
-            traits._roles   = row._roles;
-            traits._bPacked = Builtins::isSame( row._pTextConv, Builtins::kTextConvPacked ) ? SW_TRUE : SW_FALSE;
-            traits._members = Builtins::splitList( row._pLayoutMember );
+            traits._layout     = row._layout;
+            traits._roles      = row._roles;
+            traits._bPacked    = Builtins::isSame( row._pTextConv, Builtins::kTextConvPacked ) ? SW_TRUE : SW_FALSE;
+            traits._listMember = Builtins::splitList( row._pLayoutMember );
             typeNameMap.registerEntry( row._pCanonical, string( Builtins::getNamespace( row ) ), Builtins::splitList( row._pAlias ) );
             typeNameMap.registerTraits( row._pCanonical, traits );
         }
-        for ( const Builtins::ContainerRow& row : Builtins::kContainerRows )
+        for ( const Builtins::ContainerRow& row : Builtins::kArrContainerRow )
         {
             ContainerTypeRule rule;
             rule._match    = row._pMatch;
@@ -225,15 +225,15 @@ namespace sw
 
         _typeNameMap      = std::move( typeNameMap );
         _containerTypeMap = std::move( containerTypeMap );
-        SW_LOG_TRACE_ID( "ReflectBuiltinsLoader.TypesContainers", "types=%# containers=%#", static_cast<uint32>( SW_COUNT_OF( Builtins::kTypeRows ) ),
-                         static_cast<uint32>( SW_COUNT_OF( Builtins::kContainerRows ) ) );
+        SW_LOG_TRACE_ID( "ReflectBuiltinsLoader.TypesContainers", "types=%# containers=%#", static_cast<uint32>( SW_COUNT_OF( Builtins::kArrTypeRow ) ),
+                         static_cast<uint32>( SW_COUNT_OF( Builtins::kArrContainerRow ) ) );
     }
 
     vector<BuiltinTypeRegistration> ParserSession::collectBuiltinTypeRegistrations()
     {
-        vector<BuiltinTypeRegistration> registrations;
-        registrations.reserve( SW_COUNT_OF( Builtins::kTypeRows ) );
-        for ( const Builtins::TypeRow& row : Builtins::kTypeRows )
+        vector<BuiltinTypeRegistration> listRegistration;
+        listRegistration.reserve( SW_COUNT_OF( Builtins::kArrTypeRow ) );
+        for ( const Builtins::TypeRow& row : Builtins::kArrTypeRow )
         {
             BuiltinTypeRegistration registration;
             registration._canonical = row._pCanonical;
@@ -241,11 +241,11 @@ namespace sw
             for ( string& alias : Builtins::makeRegistryAliases( row ) )
             {
                 if ( alias != registration._canonical )
-                    registration._aliases.push_back( std::move( alias ) );
+                    registration._listAlias.push_back( std::move( alias ) );
             }
-            registrations.push_back( std::move( registration ) );
+            listRegistration.push_back( std::move( registration ) );
         }
-        return registrations;
+        return listRegistration;
     }
 } // namespace sw
 

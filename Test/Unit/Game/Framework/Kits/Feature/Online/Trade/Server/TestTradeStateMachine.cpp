@@ -21,8 +21,8 @@ namespace
     TradeSnapshot makeTrade( TradeState state )
     {
         TradeSnapshot trade;
-        trade._sides[0]._accountID = kInviter;
-        trade._sides[1]._accountID = kInvitee;
+        trade._arrSide[0]._accountID = kInviter;
+        trade._arrSide[1]._accountID = kInvitee;
         trade._state                 = state;
         return trade;
     }
@@ -35,10 +35,10 @@ namespace
         return command;
     }
 
-    TradeCommand tryMakeOffer( AccountID instigatorID, vector<LedgerAssetAmount> legs )
+    TradeCommand tryMakeOffer( AccountID instigatorID, vector<LedgerAssetAmount> listLeg )
     {
         TradeCommand command = makeCommand( TradeCommandType::SetOffer, instigatorID );
-        command._legs     = std::move( legs );
+        command._listLeg     = std::move( listLeg );
         return command;
     }
 
@@ -46,8 +46,8 @@ namespace
     {
         const int32  sideIndex    = trade.findSideIndex( instigatorID ).value();
         TradeCommand command      = makeCommand( TradeCommandType::Confirm, instigatorID );
-        command._seenOwnRevision  = trade._sides[sideIndex]._offerRevision;
-        command._seenPeerRevision = trade._sides[1 - sideIndex]._offerRevision;
+        command._seenOwnRevision  = trade._arrSide[sideIndex]._offerRevision;
+        command._seenPeerRevision = trade._arrSide[1 - sideIndex]._offerRevision;
         return command;
     }
 
@@ -118,8 +118,8 @@ SW_TEST_CASE( TradeStateMachineTest, ChangingAnOfferUnlocksBothSidesAndStalesCon
     const TradeCommand seenBefore = makeConfirm( trade, kInvitee );
 
     SW_EXPECT_TRUE( TradeStateMachine::apply( trade, tryMakeOffer( kInviter, { makeLeg( "cur.gold", 1 ) } ), getPolicy(), UnixMilliseconds{ 4 } ) == TradeResult::Ok );
-    SW_EXPECT_EQUAL( trade._sides[0]._offerRevision, 2u );
-    for ( const TradeSide& side : trade._sides )
+    SW_EXPECT_EQUAL( trade._arrSide[0]._offerRevision, 2u );
+    for ( const TradeSide& side : trade._arrSide )
     {
         SW_EXPECT_TRUE( side._bLocked == SW_FALSE && side._bConfirmed == SW_FALSE );
     }
@@ -127,20 +127,20 @@ SW_TEST_CASE( TradeStateMachineTest, ChangingAnOfferUnlocksBothSidesAndStalesCon
     SW_EXPECT_TRUE( TradeStateMachine::apply( trade, makeCommand( TradeCommandType::Lock, kInviter ), getPolicy(), UnixMilliseconds{ 5 } ) == TradeResult::Ok );
     SW_EXPECT_TRUE( TradeStateMachine::apply( trade, makeCommand( TradeCommandType::Lock, kInvitee ), getPolicy(), UnixMilliseconds{ 6 } ) == TradeResult::Ok );
     SW_EXPECT_TRUE( TradeStateMachine::apply( trade, seenBefore, getPolicy(), UnixMilliseconds{ 7 } ) == TradeResult::StaleOffer );
-    SW_EXPECT_TRUE( trade._sides[1]._bConfirmed == SW_FALSE );
+    SW_EXPECT_TRUE( trade._arrSide[1]._bConfirmed == SW_FALSE );
 }
 
 /** @brief [TradeStateMachineTest] 제시 규칙 — 항목 수 상한, 수량 1 이상, 인스턴스 아이템은 1 개, 정책 밖 자산, 같은 자산 두 항목. 거절된 제시는 거래를 바꾸지 않는다 */
 SW_TEST_CASE( TradeStateMachineTest, OfferRulesRejectBadLegs )
 {
-    vector<LedgerAssetAmount> tooManyList;
+    vector<LedgerAssetAmount> listTooMany;
     for ( int32 index = 0; index <= TradeConstant::kMaxLegsPerSide; ++index )
     {
         StringBuilder<constant::buffer::kMax64> assetID;
         assetID.appendFormat( "item.gem%#", index );
-        tooManyList.push_back( makeLeg( assetID.toString(), 1 ) );
+        listTooMany.push_back( makeLeg( assetID.toString(), 1 ) );
     }
-    SW_EXPECT_TRUE( TradeStateMachine::validateOffer( tooManyList, getPolicy() ) == TradeResult::TooManyLegs );
+    SW_EXPECT_TRUE( TradeStateMachine::validateOffer( listTooMany, getPolicy() ) == TradeResult::TooManyLegs );
     SW_EXPECT_TRUE( TradeStateMachine::validateOffer( { makeLeg( "cur.gold", 0 ) }, getPolicy() ).hasError( OnlineError::kInvalidRequest ) );
     SW_EXPECT_TRUE( TradeStateMachine::validateOffer( { makeLeg( "cur.gold", LedgerConstant::kMaxAmount + 1 ) }, getPolicy() ).hasError( OnlineError::kInvalidRequest ) );
     SW_EXPECT_TRUE( TradeStateMachine::validateOffer( { makeLeg( "xp.level", 1 ) }, getPolicy() ) == TradeResult::NotTradable );
@@ -154,7 +154,7 @@ SW_TEST_CASE( TradeStateMachineTest, OfferRulesRejectBadLegs )
 
     TradeSnapshot trade = makeTrade( TradeState::Open );
     SW_EXPECT_TRUE( TradeStateMachine::apply( trade, tryMakeOffer( kInviter, { makeLeg( "xp.level", 1 ) } ), getPolicy(), UnixMilliseconds{ 9 } ) == TradeResult::NotTradable );
-    SW_EXPECT_EQUAL( trade._sides[0]._offerRevision, 0u );
+    SW_EXPECT_EQUAL( trade._arrSide[0]._offerRevision, 0u );
     SW_EXPECT_EQUAL( trade._updated.count(), 0 );
 }
 

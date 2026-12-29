@@ -72,10 +72,10 @@ SW_TEST_CASE( PseudoLocalizerTest, MessageSyntaxSurvives )
     const sw::string pseudo = sw::PseudoLocalizer::transform( "Hello {name}, {n, plural, one {# item} other {# items}} left", sw::PseudoLocaleMode::Accented );
     SW_EXPECT_TRUE( sw::TextFormatter::validatePattern( pseudo ) );
 
-    sw::vector<sw::string> names;
-    sw::TextFormatter::collectArgumentNames( pseudo, names );
-    SW_REQUIRE_EQUAL( size_t( 2 ), names.size() );
-    SW_EXPECT_EQUAL( sw::string( "n" ), names[0] );
+    sw::vector<sw::string> listName;
+    sw::TextFormatter::collectArgumentNames( pseudo, listName );
+    SW_REQUIRE_EQUAL( size_t( 2 ), listName.size() );
+    SW_EXPECT_EQUAL( sw::string( "n" ), listName[0] );
 
     sw::string formatted;
     SW_EXPECT_TRUE( sw::TextFormatter::format( pseudo, sw::TextArgumentList().addText( "name", "Bob" ).addInteger( "n", 3 ), sw::CultureInfo{}, formatted ) );
@@ -105,16 +105,16 @@ SW_TEST_CASE( PseudoLocalizerTest, FontFallbackComesFromCultureData )
 {
     sw::LocalizationSubsystem loc;
     SW_REQUIRE_TRUE( loc.loadCultureTable( sw::AssetID{ "engine/localization/engine.cultures.xml" } ) );
-    const sw::vector<sw::string> koreanList = loc.getFontFallback( "ko-KR" );
-    SW_REQUIRE_TRUE( koreanList.empty() == false );
-    SW_EXPECT_EQUAL( sw::string( "Pretendard" ), koreanList[0] );
-    const sw::vector<sw::string> japaneseList = loc.getFontFallback( "ja" );
-    const sw::vector<sw::string> arabicList   = loc.getFontFallback( "ar" );
-    const sw::vector<sw::string> unknownList  = loc.getFontFallback( "xx-unknown" );
-    SW_REQUIRE_TRUE( japaneseList.empty() == false && arabicList.empty() == false && unknownList.empty() == false );
-    SW_EXPECT_EQUAL( sw::string( "Noto Sans JP" ), japaneseList[0] );
-    SW_EXPECT_EQUAL( sw::string( "Noto Sans Arabic" ), arabicList[0] );
-    SW_EXPECT_EQUAL( sw::string( "Noto Sans" ), unknownList[0] ); // 폴백(en)의 목록
+    const sw::vector<sw::string> listKorean = loc.getFontFallback( "ko-KR" );
+    SW_REQUIRE_TRUE( listKorean.empty() == false );
+    SW_EXPECT_EQUAL( sw::string( "Pretendard" ), listKorean[0] );
+    const sw::vector<sw::string> listJapanese = loc.getFontFallback( "ja" );
+    const sw::vector<sw::string> listArabic   = loc.getFontFallback( "ar" );
+    const sw::vector<sw::string> listUnknown  = loc.getFontFallback( "xx-unknown" );
+    SW_REQUIRE_TRUE( listJapanese.empty() == false && listArabic.empty() == false && listUnknown.empty() == false );
+    SW_EXPECT_EQUAL( sw::string( "Noto Sans JP" ), listJapanese[0] );
+    SW_EXPECT_EQUAL( sw::string( "Noto Sans Arabic" ), listArabic[0] );
+    SW_EXPECT_EQUAL( sw::string( "Noto Sans" ), listUnknown[0] ); // 폴백(en)의 목록
 }
 
 /**
@@ -131,7 +131,7 @@ SW_TEST_CASE( PseudoLocalizerTest, PseudoLocalizerKeepsTags )
     sw::RichTextParseResult parsed{};
     sw::RichTextParseResult::parse( pseudo, parsed );
     SW_EXPECT_EQUAL( 0u, parsed._problemCount );
-    SW_EXPECT_EQUAL( 2u, static_cast<uint32>( parsed._spans.size() ) );
+    SW_EXPECT_EQUAL( 2u, static_cast<uint32>( parsed._listSpan.size() ) );
     SW_EXPECT_TRUE( parsed._plainText.empty() == false && parsed._plainText.front() == '[' );
 }
 

@@ -55,9 +55,9 @@ namespace sw
     {
     }
 
-    void FakeReceiptValidator::pollRefunds( vector<ReceiptRefundNotification>& outNotifications )
+    void FakeReceiptValidator::pollRefunds( vector<ReceiptRefundNotification>& outListNotification )
     {
-        _refundBuffer.takeAll( outNotifications );
+        _refundBuffer.takeAll( outListNotification );
     }
 
     void FakeReceiptValidator::pushRefund( string_view transactionID, UnixMilliseconds refunded )
@@ -69,26 +69,26 @@ namespace sw
     {
         // 결과가 영수증 글로 정해진다 — 시각을 보지 않는다
         _completionBuffer.push( ReceiptValidationResult{} );
-        ReceiptValidationResult& result    = _completionBuffer.getLast();
-        result._storeName                  = request._storeName;
-        result._ticket                     = request._ticket;
-        result._accountID                  = request._accountID;
-        const vector<string_view> columns  = StringUtil::split( request._payload, "|" );
-        const bool                bSplit   = columns.size() == FakeReceiptValidatorInternal::kFieldCount;
-        const bool                bShapeOk = bSplit && columns[0] == "fake" && columns[1].empty() == false && columns[2].empty() == false;
+        ReceiptValidationResult& result      = _completionBuffer.getLast();
+        result._storeName                    = request._storeName;
+        result._ticket                       = request._ticket;
+        result._accountID                    = request._accountID;
+        const vector<string_view> listColumn = StringUtil::split( request._payload, "|" );
+        const bool                bSplit     = listColumn.size() == FakeReceiptValidatorInternal::kFieldCount;
+        const bool                bShapeOk   = bSplit && listColumn[0] == "fake" && listColumn[1].empty() == false && listColumn[2].empty() == false;
         if ( bShapeOk == false )
         {
             result._status      = ReceiptStatus::Invalid;
             result._failureText = "fake receipt must be fake|product|transaction|status";
             return;
         }
-        result._items.push_back( ReceiptLineItem{ string( columns[1] ), 1 } );
-        result._transactionID = string( columns[2] );
-        result._status        = FakeReceiptValidatorInternal::parseStatus( columns[3], result._bSandbox );
+        result._listItem.push_back( ReceiptLineItem{ string( listColumn[1] ), 1 } );
+        result._transactionID = string( listColumn[2] );
+        result._status        = FakeReceiptValidatorInternal::parseStatus( listColumn[3], result._bSandbox );
     }
 
-    void FakeReceiptValidator::pollCompletions( vector<ReceiptValidationResult>& outResults )
+    void FakeReceiptValidator::pollCompletions( vector<ReceiptValidationResult>& outListResult )
     {
-        _completionBuffer.takeAll( outResults );
+        _completionBuffer.takeAll( outListResult );
     }
 } // namespace sw

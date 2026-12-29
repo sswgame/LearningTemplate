@@ -33,8 +33,8 @@ namespace sw
         /** @brief UTF-8 BOM 입니다 — 엑셀이 글자 코드를 UTF-8 로 읽는다(없으면 시스템 코드 페이지로 읽어 한글이 깨진다). */
         static constexpr string_view kByteOrderMark = "\xEF\xBB\xBF";
 
-        vector<string>         _headers{};
-        vector<vector<string>> _rows{};
+        vector<string>         _listHeader{};
+        vector<vector<string>> _listRow{};
 
         /** @brief 칸 하나를 @p outText 뒤에 씁니다. 쉼표 · 따옴표 · 줄바꿈이 있으면 따옴표로 감싸고 안의 따옴표는 두 번 쓴다. */
         static void appendField( string& outText, string_view field );
@@ -72,7 +72,7 @@ namespace sw
     struct MemoryExportResult
     {
         string                   _folder{};
-        vector<MemoryExportFile> _files{};
+        vector<MemoryExportFile> _listFile{};
     };
 
     /**

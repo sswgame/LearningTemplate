@@ -31,7 +31,7 @@ namespace sw::editor
             EditorMouseButton _editorButton;
             MouseButton       _button;
         };
-        constexpr ForwardedButton kForwardedButtons[] = {
+        constexpr ForwardedButton kArrForwardedButton[] = {
             {  EditorMouseButton::Left,   MouseButton::Left},
             { EditorMouseButton::Right,  MouseButton::Right},
             {EditorMouseButton::Middle, MouseButton::Middle}
@@ -54,11 +54,11 @@ namespace sw::editor
         _bNoCameraHintShown                = CameraRegistry::isUsableCamera( pGameCamera ) == false;
     }
 
-    void GameViewModel::forwardDetachedKeyboard( bool bForward, const vector<RawInputEvent>& events )
+    void GameViewModel::forwardDetachedKeyboard( bool bForward, const vector<RawInputEvent>& listEvent )
     {
         InputSubsystem& input = editor::getSubsystem<InputSubsystem>();
         // 포커스를 잃었거나 패널을 주 창에 되돌렸으면 누른 채 남은 키를 놓는다(`HeldKeyForwarder`).
-        _keyForwarder.forward( bForward, events, [&input]( const RawInputEvent& event )
+        _keyForwarder.forward( bForward, listEvent, [&input]( const RawInputEvent& event )
         { return input.postRawEvent( event ); } );
     }
 
@@ -73,9 +73,9 @@ namespace sw::editor
         const bool      bMoved   = pointer._delta._x != 0.0f || pointer._delta._y != 0.0f;
         if ( bForward && bMoved )
             (void)input.postRawEvent( RawInputEvent::makeMouseMove( x, y ) ); // 큐가 차면 이 프레임의 이동만 잃는다 — 다음 이동이 위치를 다시 준다
-        for ( uint32 index = 0; index < static_cast<uint32>( SW_COUNT_OF( kForwardedButtons ) ); ++index )
+        for ( uint32 index = 0; index < static_cast<uint32>( SW_COUNT_OF( kArrForwardedButton ) ); ++index )
         {
-            const ForwardedButton& button       = kForwardedButtons[index];
+            const ForwardedButton& button       = kArrForwardedButton[index];
             const uint8            bit          = static_cast<uint8>( 1u << index );
             const bool             bPressedHere = bForward && pointer.wasPressed( button._editorButton );
             if ( bPressedHere && input.postRawEvent( RawInputEvent::makeMouseButtonDown( button._button, x, y ) ) )

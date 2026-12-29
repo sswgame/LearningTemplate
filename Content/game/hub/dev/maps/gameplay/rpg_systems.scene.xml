@@ -6,89 +6,89 @@
 	<gameObjects>
 		<node id="1" name="GameCamera">
 			<GameObject _schemaVersion="0" _name="GameCamera" _bActive="true">
-				<_components>
+				<_listComponent>
 					<CameraComponent _localID="17709685451340727998" _localPosition="0,2,-6" _localRotation="0.3,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _fovY="51.5662" _nearZ="0.05" _farZ="100" _orthoHeight="10" _priority="0" _role="Game" _bOrthographic="false" />
-				</_components>
+				</_listComponent>
 			</GameObject>
 		</node>
 		<node id="2" name="Demo">
 			<GameObject _schemaVersion="0" _name="Demo" _bActive="true">
-				<_components>
+				<_listComponent>
 					<RPGSystemsDemoComponent _localID="6013498221174433801" _optionCount="2" _fullBurstDuration="10" _seed="7" _elementChart="guid:3bfe8629c189f66bac7263017ff470aa">
 						<_liveRules _resetHour="5" _idlePerHour="100" _idleCapHours="8">
-							<_allowances>
+							<_listAllowance>
 								<AllowanceDef _id="Fatigue" _limit="2" _period="Daily" />
 								<AllowanceDef _id="Dungeon" _limit="1" _period="Weekly" />
-							</_allowances>
-							<_missions>
+							</_listAllowance>
+							<_listMission>
 								<MissionDef _id="DailyKill" _statID="kill" _goal="3" _period="Daily" />
 								<MissionDef _id="Slayer" _statID="kill" _title="Slayer" _goal="5" _period="Once" />
-							</_missions>
-							<_checkInRewards>
+							</_listMission>
+							<_listCheckInReward>
 								<item>potion</item>
 								<item>gem</item>
-							</_checkInRewards>
+							</_listCheckInReward>
 						</_liveRules>
 						<_storyRules>
-							<_characters>
+							<_listCharacter>
 								<StoryCharacterDef _id="Ari">
-									<_chapters>
+									<_listChapter>
 										<item>ari_1</item>
 										<item>ari_2</item>
-									</_chapters>
+									</_listChapter>
 								</StoryCharacterDef>
 								<StoryCharacterDef _id="Bom">
-									<_chapters>
+									<_listChapter>
 										<item>bom_1</item>
-									</_chapters>
+									</_listChapter>
 								</StoryCharacterDef>
-							</_characters>
-							<_chats>
+							</_listCharacter>
+							<_listChat>
 								<PartyChatDef _id="meet">
-									<_members>
+									<_listMember>
 										<item>Ari</item>
 										<item>Bom</item>
-									</_members>
-									<_chapters>
+									</_listMember>
+									<_listChapter>
 										<item>ari_1</item>
 										<item>bom_1</item>
-									</_chapters>
+									</_listChapter>
 								</PartyChatDef>
-							</_chats>
+							</_listChat>
 						</_storyRules>
 						<_jobRules>
-							<_jobs>
+							<_listJob>
 								<JobDef _id="Squire" />
 								<JobDef _id="Scholar" />
 								<JobDef _id="Knight">
-									<_requires>
+									<_listRequire>
 										<JobRequirement _job="Squire" _level="3" />
-									</_requires>
+									</_listRequire>
 								</JobDef>
-							</_jobs>
+							</_listJob>
 						</_jobRules>
 						<_passiveRules _budget="3">
-							<_passiveList>
+							<_listPassive>
 								<PassiveDef _id="Guard" _cost="2" _battlesToLearn="2" />
 								<PassiveDef _id="Haste" _cost="2" _battlesToLearn="2" />
-							</_passiveList>
+							</_listPassive>
 						</_passiveRules>
-						<_wornPassiveList>
+						<_listWornPassive>
 							<item>Guard</item>
 							<item>Haste</item>
-						</_wornPassiveList>
+						</_listWornPassive>
 						<_banner _pityCount="3" _maxLimitBreak="6">
-							<_entries>
+							<_listEntry>
 								<DrawEntryDef _id="Common" _weight="1000000" />
 								<DrawEntryDef _id="Star" _weight="1" _bTopRarity="true" />
-							</_entries>
+							</_listEntry>
 						</_banner>
-						<_optionDefs>
+						<_listOptionDef>
 							<ItemOptionDef _id="Attack" _weight="1" _min="5" _max="5" />
 							<ItemOptionDef _id="Speed" _weight="1" _min="3" _max="3" />
-						</_optionDefs>
+						</_listOptionDef>
 					</RPGSystemsDemoComponent>
-				</_components>
+				</_listComponent>
 			</GameObject>
 		</node>
 	</gameObjects>

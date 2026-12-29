@@ -96,7 +96,7 @@ namespace sw
 
     bool NavMeshObstacleComponent::tryMakeVolume( NavConvexVolume& outVolume ) const
     {
-        outVolume._points.clear();
+        outVolume._listPoint.clear();
         const SceneComponent* pScene = findOwnerScene();
         if ( pScene == nullptr )
             return false;
@@ -109,12 +109,12 @@ namespace sw
         if ( _shape == NavObstacleShape::Box )
         {
             // 발자국 네 모서리 — 오브젝트 회전 · 배율을 따른다(기울면 XZ 로 눌린 사각형).
-            const float32 signXs[4] = { -1.0f, 1.0f, 1.0f, -1.0f };
-            const float32 signZs[4] = { -1.0f, -1.0f, 1.0f, 1.0f };
+            const float32 arrSignX[4] = { -1.0f, 1.0f, 1.0f, -1.0f };
+            const float32 arrSignZ[4] = { -1.0f, -1.0f, 1.0f, 1.0f };
             for ( uint32 cornerIndex = 0; cornerIndex < 4; ++cornerIndex )
             {
-                const float3 local{ _center._x + signXs[cornerIndex] * _halfExtents._x, _center._y, _center._z + signZs[cornerIndex] * _halfExtents._z };
-                outVolume._points.push_back( float3::transform( local, world ) );
+                const float3 local{ _center._x + arrSignX[cornerIndex] * _halfExtents._x, _center._y, _center._z + arrSignZ[cornerIndex] * _halfExtents._z };
+                outVolume._listPoint.push_back( float3::transform( local, world ) );
             }
         }
         else
@@ -123,13 +123,13 @@ namespace sw
             for ( uint32 sideIndex = 0; sideIndex < NavMeshObstacleComponentInternal::kCylinderSideCount; ++sideIndex )
             {
                 const float32 angle = 2.0f * MathUtil::kPi * static_cast<float32>( sideIndex ) / static_cast<float32>( NavMeshObstacleComponentInternal::kCylinderSideCount );
-                outVolume._points.push_back( float3{ worldCenter._x + MathUtil::cos( angle ) * radius, worldCenter._y, worldCenter._z + MathUtil::sin( angle ) * radius } );
+                outVolume._listPoint.push_back( float3{ worldCenter._x + MathUtil::cos( angle ) * radius, worldCenter._y, worldCenter._z + MathUtil::sin( angle ) * radius } );
             }
         }
         // 무한 · NaN 변환(폭주한 물리 · 0 배율의 역행렬)이면 부피를 내지 않는다. 내면 그 장애물이 베이크 칠하기까지 간다.
         if ( outVolume.isValid() )
             return true;
-        outVolume._points.clear();
+        outVolume._listPoint.clear();
         return false;
     }
 
@@ -139,7 +139,7 @@ namespace sw
         const SceneComponent* pScene = findOwnerScene();
         if ( pScene == nullptr )
         {
-            _volume._points.clear();
+            _volume._listPoint.clear();
             _pSeenScene = nullptr;
             return false;
         }
@@ -153,7 +153,7 @@ namespace sw
             return false;
         // 든 부피는 내비메시와 같은 절대 자리다 — 원점을 옮겨도(루트가 옮겨져 변경 번호가 바뀐다) 같은 값이라 다시 뚫지 않는다.
         const WorldOrigin& origin = owner.getManager()->getWorldOrigin();
-        for ( float3& point : _volume._points )
+        for ( float3& point : _volume._listPoint )
         {
             point = origin.toAbsolute( point );
         }

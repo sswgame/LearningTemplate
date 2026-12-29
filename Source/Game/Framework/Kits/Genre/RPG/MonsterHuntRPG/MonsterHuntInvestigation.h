@@ -74,14 +74,14 @@ namespace sw
         /** @brief 계약으로 시작합니다. 맨 앞의 단서 없는 단계는 바로 넘깁니다(단계가 하나도 없으면 바로 끝납니다). 계약이 없으면 빈 값을 반환합니다. */
         [[nodiscard]] static optional<MonsterHuntInvestigation> make( const MonsterHuntCatalog& catalog, const hashed_string& contractID, QuestLog& questLog );
         /** @brief 위쳐 감각입니다. @p position 에서 @p senseRadius 안에 있는 단서 중 지금 찾을 수 있고(순서가 열려 있고) 아직 못 찾은 것을 반환합니다. */
-        void senseClues( const float3& position, float32 senseRadius, vector<const MonsterHuntClueDef*>& outClues ) const;
+        void senseClues( const float3& position, float32 senseRadius, vector<const MonsterHuntClueDef*>& outListClue ) const;
         /** @brief @p position 에서 단서를 조사합니다. */
         MonsterHuntClueResult investigate( const hashed_string& clueID, const float3& position );
 
         bool          isClueFound( const hashed_string& clueID ) const;
         bool          isSolved() const;
         hashed_string getStepID() const;
-        void          pollEvents( vector<MonsterHuntInvestigationEvent>& outEvents );
+        void          pollEvents( vector<MonsterHuntInvestigationEvent>& outListEvent );
         /**
          * @brief 계약 id, 단계, 지금 단계에서 찾은 단서를 씁니다. 빌려 온 퀘스트 일지와 카탈로그는 싣지 않습니다.
          *        `writeState` 가 쓴 바이트로 상태를 바꿉니다. 계약이 카탈로그에 없거나 단계가 계약 밖이거나 바이트가 깨졌으면 상태를 바꾸지 않고 false 를 반환합니다.

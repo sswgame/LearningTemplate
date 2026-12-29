@@ -39,13 +39,13 @@ namespace sw
          * @details 로캘 맞추기다(CLDR 의 잘라 내기 폴백) — 문화권 데이터의 `_base` 상속과 다르다. `_base` 는 표를 읽을 때 합쳐 사라지고(쿠킹본도 같다), 읽은 값을 따라
          *          사슬이 갈리면 개발 실행과 쿠킹 실행이 다른 사슬을 본다.
          */
-        void appendWithParents( string code, vector<string>& inoutChains )
+        void appendWithParents( string code, vector<string>& inoutListChain )
         {
             uint32 guard{ 0 };
             while ( code.empty() == false && guard < 8 )
             {
                 ++guard;
-                VectorUtil::addUnique( inoutChains, code );
+                VectorUtil::addUnique( inoutListChain, code );
                 code = CultureTable::makeParentCode( code );
             }
         }
@@ -58,14 +58,14 @@ namespace sw
         , _startupLanguage{}
         , _cultureTable{}
         , _currentCulture{ make_shared<const CultureInfo>() }
-        , _projects{}
-        , _looseTable{}
+        , _listProject{}
+        , _mapLooseTable{}
         , _pTextArena{ make_unique<LocalizedTextArena>() }
-        , _languageTable{}
-        , _lookupCultures{}
+        , _mapLanguageTable{}
+        , _listLookupCulture{}
         , _pCheckKeyHash{ &LocalizationKeyIndex::computeHash }
         , _missingMutex{}
-        , _missingKeySet{}
+        , _uniqueMissingKey{}
         , _textRevision{ 0 }
         , _syncedModuleProjectGeneration{ 0 }
         , _bEngineInstance{ SW_FALSE }
@@ -88,9 +88,9 @@ namespace sw
     {
         {
             UniqueLock<shared_mutex> lock{ _mutex };
-            _projects.clear();
+            _listProject.clear();
             _bModuleProjectsSynced = SW_FALSE; // 탑재가 비었으니 다음 맞추기는 등록 번호와 상관없이 다시 올린다
-            _looseTable.clear();
+            _mapLooseTable.clear();
             _currentLanguage.clear();
             rebuildTablesLocked();
             rebuildLookupChainLocked();
@@ -180,8 +180,8 @@ namespace sw
             return false;
         }
         outProject._projectPath = string( projectPath );
-        outProject._filePaths.clear();
-        outProject._filePaths.push_back( outProject._projectPath );
+        outProject._listFilePath.clear();
+        outProject._listFilePath.push_back( outProject._projectPath );
         return true;
     }
 
@@ -200,14 +200,14 @@ namespace sw
             return false;
         const string_view projectPath = assetID.view();
         string            text;
-        outProject._sourceMap.clear();
-        outProject._translations.clear();
+        outProject._mapSource.clear();
+        outProject._listTranslation.clear();
 
         bool bAllRead{ true };
-        for ( const string& tableName : outProject._project._stringTables )
+        for ( const string& tableName : outProject._project._listStringTable )
         {
             const string tablePath = LocalizationProject::makeSiblingPath( projectPath, tableName );
-            outProject._filePaths.push_back( tablePath );
+            outProject._listFilePath.push_back( tablePath );
             SourceStringTable    table;
             const bool           bTextRead = AssetIO::readTextAsset( AssetID{ tablePath }, text );
             const expected<void> read      = bTextRead
@@ -221,20 +221,20 @@ namespace sw
             }
             for ( const auto& [key, entry] : table.getEntries() )
             {
-                if ( ContainerUtil::contains( outProject._sourceMap, key ) )
+                if ( ContainerUtil::contains( outProject._mapSource, key ) )
                 {
                     SW_LOG_ERROR_ID( "LocalizationSubsystem.StringTableKeyAlready", "String table '%#': key '%#' is already defined by another table of project '%#'", tablePath.c_str(), key.c_str(),
                                      outProject._project._name.c_str() );
                     continue;
                 }
-                outProject._sourceMap[key] = entry;
+                outProject._mapSource[key] = entry;
             }
         }
 
-        for ( const string& culture : outProject._project._cultures )
+        for ( const string& culture : outProject._project._listCulture )
         {
             const string translationPath = LocalizationProject::makeTranslationPath( projectPath, culture );
-            outProject._filePaths.push_back( translationPath );
+            outProject._listFilePath.push_back( translationPath );
             const bool bExists   = AssetIO::hasAsset( AssetID{ translationPath } );
             const bool bTextRead = bExists && AssetIO::readTextAsset( AssetID{ translationPath }, text );
             if ( bExists == false )
@@ -260,7 +260,7 @@ namespace sw
                 bAllRead = false;
                 continue;
             }
-            outProject._translations.push_back( std::move( translation ) );
+            outProject._listTranslation.push_back( std::move( translation ) );
         }
         return bAllRead;
     }
@@ -269,7 +269,7 @@ namespace sw
     {
         if ( readProjectFile( assetID, outProject ) == false )
             return false;
-        outProject._cookedCultures = outProject._project.collectCookedCultures();
+        outProject._listCookedCulture = outProject._project.collectCookedCultures();
         return true;
     }
 
@@ -280,21 +280,21 @@ namespace sw
 
     bool LocalizationSubsystem::mountProjectFrom( const AssetID& assetID, LocalizationScope scope, ContentSource source )
     {
-        vector<MountedProject> incomingList( 1 );
-        MountedProject&        mounted = incomingList.front();
+        vector<MountedProject> listIncoming( 1 );
+        MountedProject&        mounted = listIncoming.front();
         mounted._scope                 = scope;
         // 일부 표만 읽힌 프로젝트는 올리지 않는다(못 읽은 파일은 읽기가 오류로 남겼다). 올리면 빠진 문화권의 글이 폴백으로 조용히 나온다.
-        return readProject( assetID, source, mounted ) && mountReadProjects( std::move( incomingList ) );
+        return readProject( assetID, source, mounted ) && mountReadProjects( std::move( listIncoming ) );
     }
 
-    bool LocalizationSubsystem::mountReadProjects( vector<MountedProject> incomingList )
+    bool LocalizationSubsystem::mountReadProjects( vector<MountedProject> listIncoming )
     {
-        if ( incomingList.empty() )
+        if ( listIncoming.empty() )
             return true;
-        vector<string> paths;
-        for ( const MountedProject& incoming : incomingList )
+        vector<string> listPath;
+        for ( const MountedProject& incoming : listIncoming )
         {
-            paths.push_back( incoming._projectPath );
+            listPath.push_back( incoming._projectPath );
         }
 
         string oldLanguage;
@@ -303,34 +303,34 @@ namespace sw
             const ScopedDeferredLog  deferredLog;
             UniqueLock<shared_mutex> lock{ _mutex };
             {
-                const expected<void> checked = validateKeyHashesLocked( incomingList, nullptr );
+                const expected<void> checked = validateKeyHashesLocked( listIncoming, nullptr );
                 if ( checked.has_value() == false )
                 {
-                    for ( const string& path : paths )
+                    for ( const string& path : listPath )
                     {
                         SW_LOG_ERROR_ID( "LocalizationSubsystem.KeyHashCollision", "Localization project '%#' is not mounted: %#", path, checked.error() );
                     }
                     return false;
                 }
             }
-            for ( MountedProject& incoming : incomingList )
+            for ( MountedProject& incoming : listIncoming )
             {
-                MountedProject* const pExisting = VectorUtil::findIf( _projects, [&incoming]( const MountedProject& existing )
+                MountedProject* const pExisting = VectorUtil::findIf( _listProject, [&incoming]( const MountedProject& existing )
                 { return existing._project._name == incoming._project._name; } );
                 if ( pExisting != nullptr )
                     *pExisting = std::move( incoming );
                 else
-                    _projects.push_back( std::move( incoming ) );
+                    _listProject.push_back( std::move( incoming ) );
             }
             oldLanguage = _currentLanguage;
             if ( _currentLanguage.empty() )
-                _currentLanguage = _projects.back()._project._sourceCulture;
+                _currentLanguage = _listProject.back()._project._sourceCulture;
             newLanguage = _currentLanguage;
             rebuildTablesLocked();
             rebuildLookupChainLocked();
         }
         syncCookedTables();
-        for ( const string& path : paths )
+        for ( const string& path : listPath )
         {
             SW_LOG_INFO_ID( "LocalizationSubsystem.MountedLocalizationProject", "Mounted localization project '%#'.", path );
         }
@@ -342,12 +342,12 @@ namespace sw
     {
         return getEntries().withLock( []( const RegistrationList<const LocalizationModuleProject>& list )
         {
-            vector<string> paths;
+            vector<string> listPath;
             for ( const LocalizationModuleProject* pProject : list.getItems() )
             {
-                paths.push_back( string( pProject->_pProjectPath ) );
+                listPath.push_back( string( pProject->_pProjectPath ) );
             }
-            return paths;
+            return listPath;
         } );
     }
 
@@ -372,20 +372,20 @@ namespace sw
 
     bool LocalizationSubsystem::syncModuleProjectsInternal()
     {
-        const vector<string> registeredList = LocalizationModuleProject::collectProjectPaths();
-        vector<string>       toMountList;
+        const vector<string> listRegistered = LocalizationModuleProject::collectProjectPaths();
+        vector<string>       listToMount;
         string               language;
         bool                 bRemoved{ false };
         {
             UniqueLock<shared_mutex> lock{ _mutex };
-            bRemoved = VectorUtil::removeIf( _projects, [&registeredList]( const MountedProject& mounted )
-            { return mounted._scope == LocalizationScope::Module && VectorUtil::contains( registeredList, mounted._projectPath ) == false; } ) > 0;
-            for ( const string& path : registeredList )
+            bRemoved = VectorUtil::removeIf( _listProject, [&listRegistered]( const MountedProject& mounted )
+            { return mounted._scope == LocalizationScope::Module && VectorUtil::contains( listRegistered, mounted._projectPath ) == false; } ) > 0;
+            for ( const string& path : listRegistered )
             {
-                const bool bMounted = ContainerUtil::containsIf( _projects, [&]( const MountedProject& mounted )
+                const bool bMounted = ContainerUtil::containsIf( _listProject, [&]( const MountedProject& mounted )
                 { return mounted._scope == LocalizationScope::Module && mounted._projectPath == path; } );
                 if ( bMounted == false )
-                    toMountList.push_back( path );
+                    listToMount.push_back( path );
             }
             if ( bRemoved )
             {
@@ -399,8 +399,8 @@ namespace sw
         // 모두 읽은 뒤 한 번에 올린다. 키 충돌 검사와 실행 표 다시 짓기는 올린 프로젝트 전부를 훑어, 하나씩 올리면 모듈 수의 제곱으로 는다(키트 15 개에 2 초).
         const ContentSource    source = AssetIO::usesSource() ? ContentSource::Source : ContentSource::Cooked;
         bool                   bAllMounted{ true };
-        vector<MountedProject> incomingList;
-        for ( const string& path : toMountList )
+        vector<MountedProject> listIncoming;
+        for ( const string& path : listToMount )
         {
             MountedProject mounted;
             mounted._scope = LocalizationScope::Module;
@@ -410,9 +410,9 @@ namespace sw
                 bAllMounted = false;
                 continue;
             }
-            incomingList.push_back( std::move( mounted ) );
+            listIncoming.push_back( std::move( mounted ) );
         }
-        return mountReadProjects( std::move( incomingList ) ) && bAllMounted;
+        return mountReadProjects( std::move( listIncoming ) ) && bAllMounted;
     }
 
     void LocalizationSubsystem::unmountProjects( LocalizationScope scope )
@@ -422,7 +422,7 @@ namespace sw
         string language;
         {
             UniqueLock<shared_mutex> lock{ _mutex };
-            const size_t             removedCount = VectorUtil::removeIf( _projects, [scope]( const MountedProject& project )
+            const size_t             removedCount = VectorUtil::removeIf( _listProject, [scope]( const MountedProject& project )
             { return project._scope == scope; } );
             if ( removedCount == 0 )
                 return;
@@ -436,12 +436,12 @@ namespace sw
     vector<string> LocalizationSubsystem::getMountedProjectNames() const
     {
         ScopedSharedLock<shared_mutex> lock{ _mutex };
-        vector<string>                 names;
-        for ( const MountedProject& project : _projects )
+        vector<string>                 listName;
+        for ( const MountedProject& project : _listProject )
         {
-            names.push_back( project._project._name );
+            listName.push_back( project._project._name );
         }
-        return names;
+        return listName;
     }
 
     void LocalizationSubsystem::copyStateFrom( const LocalizationSubsystem& source )
@@ -450,16 +450,16 @@ namespace sw
             return;
         CultureTable                  cultureTable;
         TimeZoneTable                 timeZoneTable;
-        vector<MountedProject>        projects;
-        map<string, TranslationTable> looseTable;
+        vector<MountedProject>        listProject;
+        map<string, TranslationTable> mapLooseTable;
         string                        currentLanguage;
         string                        fallbackLanguage;
         {
             ScopedSharedLock<shared_mutex> lock{ source._mutex };
             cultureTable     = source._cultureTable;
             timeZoneTable    = source._timeZoneTable;
-            projects         = source._projects;
-            looseTable       = source._looseTable;
+            listProject      = source._listProject;
+            mapLooseTable    = source._mapLooseTable;
             currentLanguage  = source._currentLanguage;
             fallbackLanguage = source._fallbackLanguage;
         }
@@ -469,8 +469,8 @@ namespace sw
             oldLanguage       = _currentLanguage;
             _cultureTable     = std::move( cultureTable );
             _timeZoneTable    = std::move( timeZoneTable );
-            _projects         = std::move( projects );
-            _looseTable       = std::move( looseTable );
+            _listProject      = std::move( listProject );
+            _mapLooseTable    = std::move( mapLooseTable );
             _currentLanguage  = currentLanguage;
             _fallbackLanguage = fallbackLanguage;
             rebuildTablesLocked();
@@ -515,7 +515,7 @@ namespace sw
                 }
             }
             const string      code  = CultureTable::normalizeCode( languageCode );
-            TranslationTable& loose = _looseTable[code];
+            TranslationTable& loose = _mapLooseTable[code];
             loose.setCulture( code );
             for ( const auto& [key, entry] : incoming.getEntries() )
             {
@@ -538,7 +538,7 @@ namespace sw
         string language;
         {
             UniqueLock<shared_mutex> lock{ _mutex };
-            if ( _looseTable.erase( CultureTable::normalizeCode( languageCode ) ) == 0 )
+            if ( _mapLooseTable.erase( CultureTable::normalizeCode( languageCode ) ) == 0 )
                 return;
             rebuildTablesLocked();
             language = _currentLanguage;
@@ -553,11 +553,11 @@ namespace sw
         const ScopedDeferredLog        deferredLog;
         ScopedSharedLock<shared_mutex> lock{ _mutex };
         table.setCulture( code );
-        for ( const MountedProject& project : _projects )
+        for ( const MountedProject& project : _listProject )
         {
             if ( project._project._sourceCulture == code )
             {
-                for ( const auto& [key, entry] : project._sourceMap )
+                for ( const auto& [key, entry] : project._mapSource )
                 {
                     const expected<void> added = table.setText( key, entry._source );
                     if ( added.has_value() == false )
@@ -567,14 +567,14 @@ namespace sw
                     }
                 }
             }
-            for ( const TranslationTable& translation : project._translations )
+            for ( const TranslationTable& translation : project._listTranslation )
             {
                 if ( translation.getCulture() != code )
                     continue;
                 for ( const auto& [key, entry] : translation.getEntries() )
                 {
-                    const auto                   sourceIt = project._sourceMap.find( key );
-                    const SourceTextEntry* const pSource  = sourceIt != project._sourceMap.end() ? &sourceIt->second : nullptr;
+                    const auto                   sourceIt = project._mapSource.find( key );
+                    const SourceTextEntry* const pSource  = sourceIt != project._mapSource.end() ? &sourceIt->second : nullptr;
                     if ( translation.computeState( key, pSource ) != TranslationState::Current )
                         continue;
                     const expected<void> added = table.setText( key, entry._text );
@@ -614,9 +614,9 @@ namespace sw
             preferredLanguage = hasLanguage( fallbackLanguage ) ? string( fallbackLanguage ) : string{};
         if ( preferredLanguage.empty() )
         {
-            const vector<string> languages = getAvailableLanguages();
-            if ( languages.empty() == false )
-                preferredLanguage = languages.front();
+            const vector<string> listLanguage = getAvailableLanguages();
+            if ( listLanguage.empty() == false )
+                preferredLanguage = listLanguage.front();
         }
         if ( preferredLanguage.empty() == false )
         {
@@ -633,7 +633,7 @@ namespace sw
         bool            bMounted{ false };
         {
             ScopedSharedLock<shared_mutex> lock{ _mutex };
-            for ( const MountedProject& project : _projects )
+            for ( const MountedProject& project : _listProject )
             {
                 if ( project._scope != LocalizationScope::Game )
                     continue;
@@ -649,7 +649,7 @@ namespace sw
     // ------------------------------------------------------------------------------
     // 실행 테이블 다시 채우기
     // ------------------------------------------------------------------------------
-    expected<void> LocalizationSubsystem::validateKeyHashesLocked( const span<const MountedProject> incomingList, const TranslationTable* pIncomingLoose ) const
+    expected<void> LocalizationSubsystem::validateKeyHashesLocked( const span<const MountedProject> listIncoming, const TranslationTable* pIncomingLoose ) const
     {
         LocalizationKeyIndex index{ _pCheckKeyHash };
         const auto           addTable = [&index]( const TranslationTable& table ) -> expected<void>
@@ -664,13 +664,13 @@ namespace sw
         };
         const auto addProject = [&index, &addTable]( const MountedProject& project ) -> expected<void>
         {
-            for ( const auto& [key, entry] : project._sourceMap )
+            for ( const auto& [key, entry] : project._mapSource )
             {
                 const expected<uint64> added = index.add( key );
                 if ( added.has_value() == false )
                     return unexpected( added.error() );
             }
-            for ( const TranslationTable& translation : project._translations )
+            for ( const TranslationTable& translation : project._listTranslation )
             {
                 const expected<void> added = addTable( translation );
                 if ( added.has_value() == false )
@@ -679,9 +679,9 @@ namespace sw
             return {};
         };
 
-        for ( const MountedProject& project : _projects )
+        for ( const MountedProject& project : _listProject )
         {
-            const bool bReplaced = ContainerUtil::containsIf( incomingList, [&project]( const MountedProject& incoming )
+            const bool bReplaced = ContainerUtil::containsIf( listIncoming, [&project]( const MountedProject& incoming )
             { return project._project._name == incoming._project._name || project._projectPath == incoming._projectPath; } );
             if ( bReplaced )
                 continue;
@@ -689,13 +689,13 @@ namespace sw
             if ( added.has_value() == false )
                 return added;
         }
-        for ( const MountedProject& incoming : incomingList )
+        for ( const MountedProject& incoming : listIncoming )
         {
             const expected<void> added = addProject( incoming );
             if ( added.has_value() == false )
                 return added;
         }
-        for ( const auto& [code, loose] : _looseTable )
+        for ( const auto& [code, loose] : _mapLooseTable )
         {
             const expected<void> added = addTable( loose );
             if ( added.has_value() == false )
@@ -708,7 +708,7 @@ namespace sw
 
     StringTable& LocalizationSubsystem::getOrCreateTableLocked( const string& code )
     {
-        unique_ptr<StringTable>& pTable = _languageTable[code];
+        unique_ptr<StringTable>& pTable = _mapLanguageTable[code];
         if ( pTable == nullptr )
             pTable = make_unique<StringTable>( *_pTextArena );
         return *pTable;
@@ -716,26 +716,26 @@ namespace sw
 
     void LocalizationSubsystem::rebuildTablesLocked()
     {
-        for ( auto& [code, pTable] : _languageTable )
+        for ( auto& [code, pTable] : _mapLanguageTable )
         {
             pTable->clear();
         }
 
-        for ( const MountedProject& project : _projects )
+        for ( const MountedProject& project : _listProject )
         {
             StringTable& sourceTable = getOrCreateTableLocked( project._project._sourceCulture );
-            for ( const auto& [key, entry] : project._sourceMap )
+            for ( const auto& [key, entry] : project._mapSource )
             {
                 sourceTable.setStringByHash( LocalizationKeyIndex::computeHash( key ), entry._source );
             }
 
-            for ( const TranslationTable& translation : project._translations )
+            for ( const TranslationTable& translation : project._listTranslation )
             {
                 StringTable& table = getOrCreateTableLocked( translation.getCulture() );
                 for ( const auto& [key, entry] : translation.getEntries() )
                 {
-                    const auto                   sourceIt = project._sourceMap.find( key );
-                    const SourceTextEntry* const pSource  = sourceIt != project._sourceMap.end() ? &sourceIt->second : nullptr;
+                    const auto                   sourceIt = project._mapSource.find( key );
+                    const SourceTextEntry* const pSource  = sourceIt != project._mapSource.end() ? &sourceIt->second : nullptr;
                     // 낡은 · 검토 · 원문 없는 번역은 화면에 내지 않는다.
                     if ( translation.computeState( key, pSource ) == TranslationState::Current )
                         table.setStringByHash( LocalizationKeyIndex::computeHash( key ), entry._text );
@@ -744,9 +744,9 @@ namespace sw
         }
 
         // 쿠킹본으로 올린 프로젝트는 이미 가려낸 이진 표를 그대로 넣는다(낡은 · 검토 번역은 쿠킹이 뺐다).
-        for ( const MountedProject& project : _projects )
+        for ( const MountedProject& project : _listProject )
         {
-            for ( const auto& [culture, cooked] : project._cookedTable )
+            for ( const auto& [culture, cooked] : project._mapCookedTable )
             {
                 StringTable& table = getOrCreateTableLocked( culture );
                 for ( const auto& [keyHash, text] : cooked.getTexts() )
@@ -757,25 +757,25 @@ namespace sw
         }
 
         // 의사 문화권: 프로젝트 원문을 변환한다(길이와 하드코딩 찾기의 기준은 원문이다). 배포는 고르지 못하는 언어라(`hasLanguage`) 표를 짓지 않는다.
-        vector<string> cultureCodes;
+        vector<string> listCultureCode;
         if constexpr ( kPseudoCultures )
-            _cultureTable.collectCultureCodes( cultureCodes );
-        for ( const string& code : cultureCodes )
+            _cultureTable.collectCultureCodes( listCultureCode );
+        for ( const string& code : listCultureCode )
         {
             const CultureInfo* pCulture              = _cultureTable.findCulture( code );
-            const bool         bSkipNonPseudoCulture = pCulture == nullptr || pCulture->isPseudo() == false || _projects.empty();
+            const bool         bSkipNonPseudoCulture = pCulture == nullptr || pCulture->isPseudo() == false || _listProject.empty();
             if ( bSkipNonPseudoCulture )
                 continue;
             StringTable& pseudoTable = getOrCreateTableLocked( code );
-            for ( const MountedProject& project : _projects )
+            for ( const MountedProject& project : _listProject )
             {
-                for ( const auto& [key, entry] : project._sourceMap )
+                for ( const auto& [key, entry] : project._mapSource )
                 {
                     pseudoTable.setStringByHash( LocalizationKeyIndex::computeHash( key ), PseudoLocalizer::transform( entry._source, pCulture->_pseudoMode ) );
                 }
                 // 쿠킹본은 원문 문화권의 이진 표가 원문이다(원문 문화권은 늘 조회 사슬에 있어 읽혀 있다).
-                const auto sourceIt = project._cookedTable.find( project._project._sourceCulture );
-                if ( sourceIt == project._cookedTable.end() )
+                const auto sourceIt = project._mapCookedTable.find( project._project._sourceCulture );
+                if ( sourceIt == project._mapCookedTable.end() )
                     continue;
                 for ( const auto& [keyHash, text] : sourceIt->second.getTexts() )
                 {
@@ -785,7 +785,7 @@ namespace sw
         }
 
         // 낱개 테이블이 마지막이다. 프로젝트 위에 덮어쓴다.
-        for ( const auto& [code, loose] : _looseTable )
+        for ( const auto& [code, loose] : _mapLooseTable )
         {
             StringTable& table = getOrCreateTableLocked( code );
             for ( const auto& [key, entry] : loose.getEntries() )
@@ -805,27 +805,27 @@ namespace sw
             string                  _tablePath;
             LocalizationBinaryTable _table;
         };
-        vector<CookedRead> reads;
+        vector<CookedRead> listRead;
         bool               bAnyOutsideChain{ false };
         {
             const ScopedDeferredLog        deferredLog;
             ScopedSharedLock<shared_mutex> lock{ _mutex };
-            for ( const MountedProject& project : _projects )
+            for ( const MountedProject& project : _listProject )
             {
-                for ( const string& culture : project._cookedCultures )
+                for ( const string& culture : project._listCookedCulture )
                 {
-                    const bool bInChain = VectorUtil::contains( _lookupCultures, culture );
-                    const bool bLoaded  = ContainerUtil::contains( project._cookedTable, culture );
+                    const bool bInChain = VectorUtil::contains( _listLookupCulture, culture );
+                    const bool bLoaded  = ContainerUtil::contains( project._mapCookedTable, culture );
                     bAnyOutsideChain    = bAnyOutsideChain || ( bLoaded && bInChain == false );
                     if ( bInChain && bLoaded == false )
-                        reads.push_back( CookedRead{ project._project._name, project._projectPath, culture, project._project.makeCookedTablePath( project._projectPath, culture ), {} } );
+                        listRead.push_back( CookedRead{ project._project._name, project._projectPath, culture, project._project.makeCookedTablePath( project._projectPath, culture ), {} } );
                 }
             }
         }
-        if ( reads.empty() && bAnyOutsideChain == false )
+        if ( listRead.empty() && bAnyOutsideChain == false )
             return;
 
-        for ( CookedRead& read : reads )
+        for ( CookedRead& read : listRead )
         {
             vector<uint8> bytes;
             if ( AssetIO::readBinaryAsset( AssetID{ read._tablePath }, ByteRange::whole(), bytes ) == false )
@@ -849,36 +849,36 @@ namespace sw
         }
 
         UniqueLock<shared_mutex> lock{ _mutex };
-        for ( CookedRead& read : reads )
+        for ( CookedRead& read : listRead )
         {
             if ( read._table.getCulture().empty() )
                 continue; // 읽지 못했다 — 사슬의 다음 문화권이 낸다
-            for ( MountedProject& project : _projects )
+            for ( MountedProject& project : _listProject )
             {
                 // 잠금을 놓은 사이 같은 이름의 프로젝트가 바뀌었으면 옛 경로의 표를 넣지 않는다.
                 if ( project._project._name == read._projectName && project._projectPath == read._projectPath )
-                    project._cookedTable[read._culture] = std::move( read._table );
+                    project._mapCookedTable[read._culture] = std::move( read._table );
             }
         }
         // 잠금을 놓은 사이 사슬이 다시 바뀌었을 수 있다 — 지금 사슬 밖의 표는 내린다(메모리는 사슬만큼).
         // 람다 안에서는 잠금 분석이 쥔 잠금을 몰라 참조로 잡지 못한다(-Wthread-safety-reference). 언어를 바꿀 때만 도는 길이라 복사한다.
-        const vector<string> cultures = _lookupCultures;
-        for ( MountedProject& project : _projects )
+        const vector<string> listCulture = _listLookupCulture;
+        for ( MountedProject& project : _listProject )
         {
-            ContainerUtil::removeIf( project._cookedTable, [&cultures]( const auto& entry )
-            { return VectorUtil::contains( cultures, entry.first ) == false; } );
+            ContainerUtil::removeIf( project._mapCookedTable, [&listCulture]( const auto& entry )
+            { return VectorUtil::contains( listCulture, entry.first ) == false; } );
         }
         rebuildTablesLocked();
     }
 
     void LocalizationSubsystem::rebuildLookupChainLocked()
     {
-        _lookupCultures.clear();
-        appendWithParents( _currentLanguage, _lookupCultures );
-        appendWithParents( _fallbackLanguage, _lookupCultures );
-        for ( const MountedProject& project : _projects )
+        _listLookupCulture.clear();
+        appendWithParents( _currentLanguage, _listLookupCulture );
+        appendWithParents( _fallbackLanguage, _listLookupCulture );
+        for ( const MountedProject& project : _listProject )
         {
-            appendWithParents( project._project._sourceCulture, _lookupCultures );
+            appendWithParents( project._project._sourceCulture, _listLookupCulture );
         }
 
         const CultureInfo* pCulture = _cultureTable.resolveCulture( _currentLanguage );
@@ -949,11 +949,11 @@ namespace sw
     {
         const string                   code = CultureTable::normalizeCode( languageCode );
         ScopedSharedLock<shared_mutex> lock{ _mutex };
-        const auto                     it      = _languageTable.find( code );
-        const bool                     bLoaded = it != _languageTable.end() && it->second->empty() == false;
+        const auto                     it      = _mapLanguageTable.find( code );
+        const bool                     bLoaded = it != _mapLanguageTable.end() && it->second->empty() == false;
         // 쿠킹본은 사슬에 든 문화권만 읽어 두므로 고를 수 있는 문화권은 프로젝트가 적은 쿠킹된 문화권이다.
-        const bool bCooked = ContainerUtil::containsIf( _projects, [&code]( const MountedProject& project )
-        { return VectorUtil::contains( project._cookedCultures, code ); } );
+        const bool bCooked = ContainerUtil::containsIf( _listProject, [&code]( const MountedProject& project )
+        { return VectorUtil::contains( project._listCookedCulture, code ); } );
         if ( bLoaded == false && bCooked == false )
             return false;
         if constexpr ( kPseudoCultures == false )
@@ -967,11 +967,11 @@ namespace sw
 
     vector<string> LocalizationSubsystem::getAvailableLanguages() const
     {
-        vector<string> languages;
+        vector<string> listLanguage;
         {
             ScopedSharedLock<shared_mutex> lock{ _mutex };
-            languages.reserve( _languageTable.size() );
-            for ( const auto& [code, pTable] : _languageTable )
+            listLanguage.reserve( _mapLanguageTable.size() );
+            for ( const auto& [code, pTable] : _mapLanguageTable )
             {
                 if ( pTable->empty() )
                     continue;
@@ -981,24 +981,24 @@ namespace sw
                     if ( pCulture != nullptr && pCulture->isPseudo() )
                         continue;
                 }
-                languages.push_back( code );
+                listLanguage.push_back( code );
             }
-            for ( const MountedProject& project : _projects )
+            for ( const MountedProject& project : _listProject )
             {
-                for ( const string& culture : project._cookedCultures )
+                for ( const string& culture : project._listCookedCulture )
                 {
-                    VectorUtil::addUnique( languages, culture );
+                    VectorUtil::addUnique( listLanguage, culture );
                 }
             }
         }
-        VectorUtil::sort( languages );
-        return languages;
+        VectorUtil::sort( listLanguage );
+        return listLanguage;
     }
 
     vector<string> LocalizationSubsystem::getLookupChain() const
     {
         ScopedSharedLock<shared_mutex> lock{ _mutex };
-        return _lookupCultures;
+        return _listLookupCulture;
     }
 
     TextDirection LocalizationSubsystem::getTextDirection() const
@@ -1010,15 +1010,15 @@ namespace sw
     vector<string> LocalizationSubsystem::getFontFallback( string_view languageCode ) const
     {
         ScopedSharedLock<shared_mutex> lock{ _mutex };
-        vector<string>                 chains;
+        vector<string>                 listChain;
         const string                   code = languageCode.empty() ? _currentLanguage : CultureTable::normalizeCode( languageCode );
-        appendWithParents( code, chains );
-        appendWithParents( _fallbackLanguage, chains );
-        for ( const string& candidate : chains )
+        appendWithParents( code, listChain );
+        appendWithParents( _fallbackLanguage, listChain );
+        for ( const string& candidate : listChain )
         {
             const CultureInfo* pCulture = _cultureTable.findCulture( candidate );
-            if ( pCulture != nullptr && pCulture->_fonts.empty() == false )
-                return pCulture->_fonts;
+            if ( pCulture != nullptr && pCulture->_listFont.empty() == false )
+                return pCulture->_listFont;
         }
         return {};
     }
@@ -1059,10 +1059,10 @@ namespace sw
     const utf8* LocalizationSubsystem::findByHash( uint64 keyHash ) const
     {
         ScopedSharedLock<shared_mutex> lock{ _mutex };
-        for ( const string& code : _lookupCultures )
+        for ( const string& code : _listLookupCulture )
         {
-            const auto it = _languageTable.find( code );
-            if ( it == _languageTable.end() )
+            const auto it = _mapLanguageTable.find( code );
+            if ( it == _mapLanguageTable.end() )
                 continue;
             const utf8* pFound = it->second->findByHash( keyHash );
             if ( StringUtil::isNullOrEmpty( pFound ) == false )
@@ -1103,7 +1103,7 @@ namespace sw
         string language;
         {
             ScopedSharedLock<shared_mutex> lock{ _mutex };
-            const bool                     bNoTextLoaded = _projects.empty() && _looseTable.empty();
+            const bool                     bNoTextLoaded = _listProject.empty() && _mapLooseTable.empty();
             if ( bNoTextLoaded )
                 return; // 텍스트를 하나도 로드하지 않은 실행(로컬라이제이션 없는 게임, 테스트)은 모든 키가 빠지므로 알릴 필요가 없다
             language = _currentLanguage;
@@ -1111,7 +1111,7 @@ namespace sw
         bool bFirst{ false };
         {
             ScopedLock<mutex> lock{ _missingMutex };
-            bFirst = _missingKeySet.insert( string( key ) ).second;
+            bFirst = _uniqueMissingKey.insert( string( key ) ).second;
         }
         if ( bFirst )
             SW_LOG_WARNING_ID( "Localization.MissingKey", "Missing localized text for key '%#' (culture '%#')", key, language.c_str() );
@@ -1120,7 +1120,7 @@ namespace sw
     vector<string> LocalizationSubsystem::getMissingKeys() const
     {
         ScopedLock<mutex> lock{ _missingMutex };
-        return vector<string>( _missingKeySet.begin(), _missingKeySet.end() );
+        return vector<string>( _uniqueMissingKey.begin(), _uniqueMissingKey.end() );
     }
 
     void LocalizationSubsystem::resetGameInstanceState( GameInstanceBoundary boundary )
@@ -1132,13 +1132,13 @@ namespace sw
     const utf8* LocalizationSubsystem::findGameInstanceStateName() const
     {
         ScopedLock<mutex> lock{ _missingMutex };
-        return _missingKeySet.empty() ? nullptr : "missing localization keys";
+        return _uniqueMissingKey.empty() ? nullptr : "missing localization keys";
     }
 
     void LocalizationSubsystem::clearMissingKeys()
     {
         ScopedLock<mutex> lock{ _missingMutex };
-        _missingKeySet.clear();
+        _uniqueMissingKey.clear();
     }
 
     // ------------------------------------------------------------------------------
@@ -1171,9 +1171,9 @@ namespace sw
         LocalizationScope scope{ LocalizationScope::Game };
         {
             ScopedSharedLock<shared_mutex> lock{ _mutex };
-            for ( const MountedProject& project : _projects )
+            for ( const MountedProject& project : _listProject )
             {
-                for ( const string& filePath : project._filePaths )
+                for ( const string& filePath : project._listFilePath )
                 {
                     // 둘 다 에셋 id 다 — 정규화한 id 가 같은지만 본다(꼬리 글자로 같다고 보면 다른 폴더의 같은 이름 파일 저장이 엉뚱한 프로젝트를 다시 읽는다).
                     const bool bSameFile = filePath.empty() == false && PathUtil::isSameAssetID( filePath, changedID.view() );
@@ -1210,7 +1210,7 @@ namespace sw
                     return ReloadResult::Failed;
                 }
             }
-            for ( MountedProject& project : _projects )
+            for ( MountedProject& project : _listProject )
             {
                 if ( project._projectPath == projectPath )
                 {
@@ -1232,9 +1232,9 @@ namespace sw
     bool LocalizationSubsystem::isProjectFile( string_view path ) const
     {
         ScopedSharedLock<shared_mutex> lock{ _mutex };
-        for ( const MountedProject& project : _projects )
+        for ( const MountedProject& project : _listProject )
         {
-            for ( const string& filePath : project._filePaths )
+            for ( const string& filePath : project._listFilePath )
             {
                 if ( filePath.empty() == false && PathUtil::isSameAssetID( filePath, path ) )
                     return true;

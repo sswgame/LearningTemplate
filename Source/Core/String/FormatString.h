@@ -874,9 +874,9 @@ namespace sw
                 return;
             }
 
-            utf8         temps[kTempBufferSize];
-            const uint32 valueLength = valueToString( temps, std::forward<T>( value ), convertFormat );
-            writePadded( sink, string_view{ temps, valueLength }, padFormat );
+            utf8         arrTemp[kTempBufferSize];
+            const uint32 valueLength = valueToString( arrTemp, std::forward<T>( value ), convertFormat );
+            writePadded( sink, string_view{ arrTemp, valueLength }, padFormat );
         }
 
         /** @brief 값을 문자열로 바꿉니다. */

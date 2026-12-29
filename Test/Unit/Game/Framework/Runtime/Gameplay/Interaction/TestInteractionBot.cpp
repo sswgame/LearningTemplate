@@ -34,7 +34,7 @@ SW_TEST_CASE( InteractionBotTest, HoldsAfterTheReactionDelay )
     InteractionStepDef step;
     step._mode     = InteractionInputMode::Hold;
     step._duration = Duration::fromSeconds( 0.5 );
-    def._steps.push_back( step );
+    def._listStep.push_back( step );
     InteractableComponent* pInteractable = pSite->addComponent<InteractableComponent>();
     pInteractable->setDefinition( def );
     manager.beginPlay();
@@ -71,7 +71,7 @@ SW_TEST_CASE( InteractionBotTest, KeepsHoldingWithTwoStepsPerFrame )
     InteractionStepDef step;
     step._mode     = InteractionInputMode::Hold;
     step._duration = Duration::fromSeconds( 0.5 );
-    def._steps.push_back( step );
+    def._listStep.push_back( step );
     InteractableComponent* pInteractable = pSite->addComponent<InteractableComponent>();
     pInteractable->setDefinition( def );
     manager.beginPlay();

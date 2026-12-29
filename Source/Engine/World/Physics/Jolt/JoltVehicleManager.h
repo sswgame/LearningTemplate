@@ -29,10 +29,10 @@ namespace sw
     class JoltVehicleManager
     {
     public:
-        /** @param surfaceVelocityMap 씬의 면 속도 표(컨베이어)입니다. 차의 제어기가 스텝 중에 읽습니다. */
-        JoltVehicleManager( JPH::PhysicsSystem& system, const JoltSurfaceVelocityMap& surfaceVelocityMap )
+        /** @param mapSurfaceVelocity 씬의 면 속도 표(컨베이어)입니다. 차의 제어기가 스텝 중에 읽습니다. */
+        JoltVehicleManager( JPH::PhysicsSystem& system, const JoltSurfaceVelocityMap& mapSurfaceVelocity )
             : _system{ system }
-            , _surfaceVelocityMap{ surfaceVelocityMap }
+            , _mapSurfaceVelocity{ mapSurfaceVelocity }
         {
         }
         ~JoltVehicleManager() { clear(); }
@@ -53,8 +53,8 @@ namespace sw
         bool              tryGetState( PhysicsVehicleHandle vehicle, PhysicsVehicleState& outState ) const;
         /** @brief 차가 하나도 없는지입니다(바디 파괴가 차 표를 훑을지 정한다). */
         bool empty() const { return _vehicles.empty(); }
-        /** @brief 차체(`PhysicsBodyHandle::packed`)가 @p bodySet 에 든 차를 지웁니다(바디를 지우기 전에 씬이 부른다). */
-        void destroyAttachedTo( const unordered_set<uint64>& bodySet );
+        /** @brief 차체(`PhysicsBodyHandle::packed`)가 @p uniqueBody 에 든 차를 지웁니다(바디를 지우기 전에 씬이 부른다). */
+        void destroyAttachedTo( const unordered_set<uint64>& uniqueBody );
         /** @brief 차체가 @p body 인 차가 있는지입니다(구속이 그 바디를 붙들고 있어 다시 지을 수 없다). */
         bool isAttachedTo( PhysicsBodyHandle body ) const
         {
@@ -88,7 +88,7 @@ namespace sw
 
     private:
         JPH::PhysicsSystem&           _system;
-        const JoltSurfaceVelocityMap& _surfaceVelocityMap;
+        const JoltSurfaceVelocityMap& _mapSurfaceVelocity;
         SlotHandleTable<Record>       _vehicles;
     };
 } // namespace sw

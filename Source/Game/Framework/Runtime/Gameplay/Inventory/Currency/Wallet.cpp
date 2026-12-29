@@ -79,14 +79,14 @@ namespace sw
 
     void Wallet::clear()
     {
-        _balances.clear();
+        _listBalance.clear();
         _eventBuffer.clear();
         ++_revision;
     }
 
-    void Wallet::pollEvents( vector<WalletEvent>& outEvents )
+    void Wallet::pollEvents( vector<WalletEvent>& outListEvent )
     {
-        _eventBuffer.takeAll( outEvents );
+        _eventBuffer.takeAll( outListEvent );
     }
 
     void Wallet::serializeState( StateIO& io )
@@ -96,11 +96,11 @@ namespace sw
 
     void Wallet::validateRead( ValidationContext& context ) const
     {
-        if ( ContainerUtil::containsIf( _balances, []( const WalletBalance& balance )
+        if ( ContainerUtil::containsIf( _listBalance, []( const WalletBalance& balance )
         { return balance._currency.empty(); } ) )
             context.addError( "wallet holds a currency without a name" );
         // 잔액을 읽고 바꾸는 길은 같은 이름의 첫 칸만 본다 — 뒤 칸은 화면 · 세이브에만 남는 둘째 잔액이 된다.
-        if ( VectorUtil::findDuplicateBy<&WalletBalance::_currency>( _balances ) != nullptr )
+        if ( VectorUtil::findDuplicateBy<&WalletBalance::_currency>( _listBalance ) != nullptr )
             context.addError( "wallet holds the same currency twice" );
     }
 
@@ -117,16 +117,16 @@ namespace sw
 
     int64 Wallet::getBalance( const hashed_string& currency ) const
     {
-        const WalletBalance* pBalance = VectorUtil::findBy<&WalletBalance::_currency>( _balances, currency );
+        const WalletBalance* pBalance = VectorUtil::findBy<&WalletBalance::_currency>( _listBalance, currency );
         return pBalance != nullptr ? pBalance->_amount : 0;
     }
 
     WalletBalance& Wallet::getOrCreateBalance( const hashed_string& currency )
     {
-        WalletBalance* pBalance = VectorUtil::findBy<&WalletBalance::_currency>( _balances, currency );
+        WalletBalance* pBalance = VectorUtil::findBy<&WalletBalance::_currency>( _listBalance, currency );
         if ( pBalance != nullptr )
             return *pBalance;
-        _balances.push_back( WalletBalance{ currency, 0 } );
-        return _balances.back();
+        _listBalance.push_back( WalletBalance{ currency, 0 } );
+        return _listBalance.back();
     }
 } // namespace sw

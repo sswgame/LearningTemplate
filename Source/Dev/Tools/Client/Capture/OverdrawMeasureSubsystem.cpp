@@ -31,10 +31,10 @@ namespace sw
             static AbsolutePath makeShotPath() { return ProcessRoots::get()._output.join( constant::path::kScreenshotsFolder ).join( "overdraw_measure.ppm" ); }
 
             /** @brief `overdraw.measure [layers]`: 다음 프레임의 화면에서 겹침을 잽니다. 보기 모드는 `gv_viewMode Overdraw` 로 먼저 바꿉니다. */
-            static DevCommandResult runMeasure( const vector<string>& arguments )
+            static DevCommandResult runMeasure( const vector<string>& listArgument )
             {
                 uint64 threshold = kDefaultThreshold;
-                if ( arguments.empty() == false && StringUtil::parseUint64( arguments[0], threshold ) == false )
+                if ( listArgument.empty() == false && StringUtil::parseUint64( listArgument[0], threshold ) == false )
                     return DevCommandFailure::make( "overdraw.measure: the layer count must be a number" );
                 OverdrawMeasureSubsystem* const pMeasure = engine::findSubsystem<OverdrawMeasureSubsystem>();
                 if ( pMeasure == nullptr || pMeasure->request( static_cast<uint32>( threshold ) ) == false )
@@ -79,13 +79,13 @@ namespace sw
         OverdrawStats statistics;
         statistics._threshold   = threshold;
         const size_t pixelCount = static_cast<size_t>( image._width ) * image._height;
-        if ( pixelCount == 0 || image._rgbs.size() < pixelCount * 3u )
+        if ( pixelCount == 0 || image._listRGB.size() < pixelCount * 3u )
             return statistics;
         uint64 layerSum  = 0;
         size_t overCount = 0;
         for ( size_t pixel = 0; pixel < pixelCount; ++pixel )
         {
-            const uint8  red    = image._rgbs[pixel * 3u];
+            const uint8  red    = image._listRGB[pixel * 3u];
             const uint32 layers = MathUtil::roundToInt<uint32>( static_cast<float32>( red ) / kRedPerLayer );
             layerSum += layers;
             overCount += layers > threshold ? 1u : 0u;

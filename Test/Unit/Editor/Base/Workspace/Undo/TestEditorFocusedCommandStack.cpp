@@ -34,13 +34,13 @@ SW_TEST_CASE( EditorFocusedCommandStackTest, FocusedPanelWinsOverTheRegisteredSt
         sw::UndoBufferLimit{ 128u, 1ull << 20 }
     };
 
-    const vector<EditorPanelCommandStack> panels{
+    const vector<EditorPanelCommandStack> listPanel{
         EditorPanelCommandStack{Internal::kDocumentWindow, &documentStack, false,   "document"},
         EditorPanelCommandStack{   Internal::kSceneWindow,        nullptr, false, "scene_view"},
         EditorPanelCommandStack{ Internal::kHistoryWindow,        nullptr,  true,    "history"},
     };
-    SW_EXPECT_TRUE( IEditorPanelSubsystem::chooseFocusedCommandStack( Internal::kDocumentWindow, panels, "other_document", &mainStack ) == &documentStack );
-    SW_EXPECT_TRUE( IEditorPanelSubsystem::chooseFocusedCommandStack( Internal::kSceneWindow, panels, "other_document", &mainStack ) == &mainStack );
+    SW_EXPECT_TRUE( IEditorPanelSubsystem::chooseFocusedCommandStack( Internal::kDocumentWindow, listPanel, "other_document", &mainStack ) == &documentStack );
+    SW_EXPECT_TRUE( IEditorPanelSubsystem::chooseFocusedCommandStack( Internal::kSceneWindow, listPanel, "other_document", &mainStack ) == &mainStack );
 }
 
 /** @brief [EditorFocusedCommandStackTest] History · 메뉴 · 포커스 없음은 걸어 둔 스택(앞 포커스 패널)을 쓰고, 그것도 없으면 메인이다 */
@@ -54,14 +54,14 @@ SW_TEST_CASE( EditorFocusedCommandStackTest, NonPanelFocusKeepsTheRegisteredStac
         sw::UndoBufferLimit{ 128u, 1ull << 20 }
     };
 
-    const vector<EditorPanelCommandStack> panels{
+    const vector<EditorPanelCommandStack> listPanel{
         EditorPanelCommandStack{Internal::kDocumentWindow, &documentStack, false, "document"},
         EditorPanelCommandStack{ Internal::kHistoryWindow,        nullptr,  true,  "history"},
     };
-    SW_EXPECT_TRUE( IEditorPanelSubsystem::chooseFocusedCommandStack( Internal::kHistoryWindow, panels, "document", &mainStack ) == &documentStack );
-    SW_EXPECT_TRUE( IEditorPanelSubsystem::chooseFocusedCommandStack( Internal::kMenuWindow, panels, "document", &mainStack ) == &documentStack );
-    SW_EXPECT_TRUE( IEditorPanelSubsystem::chooseFocusedCommandStack( 0, panels, "document", &mainStack ) == &documentStack );
-    SW_EXPECT_TRUE( IEditorPanelSubsystem::chooseFocusedCommandStack( Internal::kMenuWindow, panels, "", &mainStack ) == &mainStack );
+    SW_EXPECT_TRUE( IEditorPanelSubsystem::chooseFocusedCommandStack( Internal::kHistoryWindow, listPanel, "document", &mainStack ) == &documentStack );
+    SW_EXPECT_TRUE( IEditorPanelSubsystem::chooseFocusedCommandStack( Internal::kMenuWindow, listPanel, "document", &mainStack ) == &documentStack );
+    SW_EXPECT_TRUE( IEditorPanelSubsystem::chooseFocusedCommandStack( 0, listPanel, "document", &mainStack ) == &documentStack );
+    SW_EXPECT_TRUE( IEditorPanelSubsystem::chooseFocusedCommandStack( Internal::kMenuWindow, listPanel, "", &mainStack ) == &mainStack );
 }
 
 /** @brief [EditorFocusedCommandStackTest] 앞 포커스 패널이 닫혀 목록에 없으면 메인이다 — 스택 포인터를 기억하지 않아 닫힌 문서 · 사라진 스택을 겨누지 않는다 */
@@ -71,11 +71,11 @@ SW_TEST_CASE( EditorFocusedCommandStackTest, ClosedRememberedPanelFallsBackToMai
     CommandStack mainStack{
         sw::UndoBufferLimit{ 128u, 1ull << 20 }
     };
-    const vector<EditorPanelCommandStack> panels{
+    const vector<EditorPanelCommandStack> listPanel{
         EditorPanelCommandStack{ Internal::kHistoryWindow, nullptr, true, "history" },
     };
-    SW_EXPECT_TRUE( IEditorPanelSubsystem::chooseFocusedCommandStack( Internal::kHistoryWindow, panels, "document", &mainStack ) == &mainStack );
-    SW_EXPECT_TRUE( IEditorPanelSubsystem::chooseFocusedCommandStack( Internal::kMenuWindow, panels, "document", &mainStack ) == &mainStack );
+    SW_EXPECT_TRUE( IEditorPanelSubsystem::chooseFocusedCommandStack( Internal::kHistoryWindow, listPanel, "document", &mainStack ) == &mainStack );
+    SW_EXPECT_TRUE( IEditorPanelSubsystem::chooseFocusedCommandStack( Internal::kMenuWindow, listPanel, "document", &mainStack ) == &mainStack );
 }
 
 SW_TEST_FILE_END()

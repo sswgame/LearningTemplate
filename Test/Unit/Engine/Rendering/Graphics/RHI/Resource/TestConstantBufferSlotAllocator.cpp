@@ -35,7 +35,7 @@ SW_TEST_CASE( ConstantBufferSlotAllocatorTest, SizeClassIsTheSmallestFittingPowe
 SW_TEST_CASE( ConstantBufferSlotAllocatorTest, PacksManySmallBuffersIntoFewPages )
 {
     ConstantBufferSlotAllocator allocator;
-    vector<ConstantBufferSlot>  slots;
+    vector<ConstantBufferSlot>  listSlot;
     uint32                      newPageCount = 0;
     for ( uint32 index = 0; index < 300; ++index )
     {
@@ -44,14 +44,14 @@ SW_TEST_CASE( ConstantBufferSlotAllocatorTest, PacksManySmallBuffersIntoFewPages
         SW_REQUIRE_TRUE( slot.isValid() );
         SW_EXPECT_EQUAL( 0u, slot._offset % ConstantBufferSlotAllocator::kMinSlotBytes );
         newPageCount += bNewPage ? 1u : 0u;
-        slots.push_back( slot );
+        listSlot.push_back( slot );
     }
     SW_EXPECT_EQUAL( 2u, newPageCount );
     SW_EXPECT_EQUAL( 2u, allocator.getOpenPageCount() );
-    SW_EXPECT_EQUAL( 0u, slots[0]._pageIndex );
-    SW_EXPECT_EQUAL( 0u, slots[0]._offset );
-    SW_EXPECT_EQUAL( 256u, slots[1]._offset );
-    SW_EXPECT_EQUAL( 1u, slots[256]._pageIndex ); // 257 번째가 새 페이지의 첫 칸
+    SW_EXPECT_EQUAL( 0u, listSlot[0]._pageIndex );
+    SW_EXPECT_EQUAL( 0u, listSlot[0]._offset );
+    SW_EXPECT_EQUAL( 256u, listSlot[1]._offset );
+    SW_EXPECT_EQUAL( 1u, listSlot[256]._pageIndex ); // 257 번째가 새 페이지의 첫 칸
 }
 
 /**

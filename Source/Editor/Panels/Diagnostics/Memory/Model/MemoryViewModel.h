@@ -43,7 +43,7 @@ namespace sw::editor
     /** @brief 표 한 줄입니다(그릴 글만). */
     struct MemoryTableRow
     {
-        vector<string>   _cells{};
+        vector<string>   _listCell{};
         string           _assetPath{}; ///< 에셋 시트의 경로(콘텐츠 브라우저로 갈 수 있다). 다른 시트는 비어 있다
         MemoryDiffStatus _status{};    ///< 비교 표의 상태(비교 표를 지을 때 채운다 — 비교가 아니면 쓰지 않는다)
     };
@@ -63,25 +63,25 @@ namespace sw::editor
     /** @brief Memory 창이 한 프레임 그릴 값입니다. 포인터 · 참조를 두지 않는다(MVVM 계약). */
     struct MemoryViewState
     {
-        vector<string>            _snapshotLabels{};
+        vector<string>            _listSnapshotLabel{};
         int32                     _currentIndex{ ListSelection::kNone }; ///< 보는 스냅숏(없으면 -1)
         int32                     _compareIndex{ ListSelection::kNone }; ///< 비교의 앞 스냅숏(비교하지 않으면 -1)
         string                    _cpuText{};                            ///< CPU 태그 합
         string                    _gpuText{};                            ///< GPU 자원 합
         string                    _gpuDescription{};                     ///< GPU 백엔드 · 바이트 기준
         string                    _source{};                             ///< 원천(local · 원격 주소)
-        vector<MemoryTagBar>      _tagBars{};
-        vector<MemoryHeapRow>     _heapRows{}; ///< 보는 스냅숏을 찍을 때의 GPU 힙(빈 목록이면 할당기 통계가 없다)
+        vector<MemoryTagBar>      _listTagBar{};
+        vector<MemoryHeapRow>     _listHeapRow{}; ///< 보는 스냅숏을 찍을 때의 GPU 힙(빈 목록이면 할당기 통계가 없다)
         MemorySheetType           _sheet{ MemorySheetType::Tags };
-        vector<MemoryTableColumn> _columns{};
-        vector<MemoryTableRow>    _rows{};
+        vector<MemoryTableColumn> _listColumn{};
+        vector<MemoryTableRow>    _listRow{};
         uint32                    _sheetRowCount{ 0 }; ///< 거르기 전 줄 수
         uint32                    _sortColumn{ 0 };
         SortOrder                 _sortOrder{ SortOrder::Descending };
         uint8                     _bCompareMode{ SW_FALSE };
         uint8                     _bRemoteAvailable{ SW_FALSE }; ///< Multiplayer 창 Inspector 가 원격 서버에 붙어 있다
         uint8                     _bExportPending{ SW_FALSE };
-        vector<string>            _filterChoices{}; ///< 형식 거르기 값(0 번은 모두). 거르기 칸이 없는 시트는 비어 있다
+        vector<string>            _listFilterChoice{}; ///< 형식 거르기 값(0 번은 모두). 거르기 칸이 없는 시트는 비어 있다
         uint32                    _filterIndex{ 0 };
         string                    _statusLine{};         ///< 마지막 내보내기 · 원격 결과
         uint64                    _builtGeneration{ 0 }; ///< 표 · 막대 · 힙 · 라벨을 지은 때의 `MemoryViewModel` 세대. 같으면 `gather` 가 다시 짓지 않는다(0 은 아직 짓지 않음)
@@ -148,7 +148,7 @@ namespace sw::editor
         void exportSnapshot();
 
         /** @brief 들고 있는 스냅숏 수입니다(감시 값). */
-        uint32 getSnapshotCount() const { return static_cast<uint32>( _snapshots.size() ); }
+        uint32 getSnapshotCount() const { return static_cast<uint32>( _listSnapshot.size() ); }
         /** @brief 끝난 내보내기 수(성공 · 실패)입니다 — 시나리오가 비동기 CSV 쓰기를 기다리는 값입니다. */
         uint32 getFinishedExportCount() const { return _finishedExportCount; }
         /** @brief 마지막 `gather` 의 표 줄 수입니다(감시 값). */
@@ -161,25 +161,25 @@ namespace sw::editor
          * @param filterText 형식 거르기 값(비면 모두)
          */
         static void populateSheetTable( const MemorySnapshot& snapshot, MemorySheetType sheet, uint32 sortColumn, SortOrder order, string_view nameFilter, string_view filterText,
-                                        vector<MemoryTableColumn>& outColumns, vector<MemoryTableRow>& outRows );
+                                        vector<MemoryTableColumn>& outListColumn, vector<MemoryTableRow>& outListRow );
         /** @brief 비교 @p diff 를 정렬 · 거르기한 표로 짓습니다(키 칸 · Before · After · Delta · Status). */
         static void populateDiffTable( const MemorySheetDiff& diff, uint32 sortColumn, SortOrder order, string_view nameFilter, string_view filterText,
-                                       vector<MemoryTableColumn>& outColumns, vector<MemoryTableRow>& outRows );
+                                       vector<MemoryTableColumn>& outListColumn, vector<MemoryTableRow>& outListRow );
         /** @brief 부호 있는 바이트(비교의 차이)를 `+` · `-` 를 붙인 글로 씁니다. */
         static string formatSignedBytes( int64 bytes );
         /** @brief 힙 통계를 그릴 줄로 옮깁니다(단위 테스트가 부른다). 예산을 모르는 힙은 "-" 다. */
-        static void populateHeapRows( const vector<RHIMemoryHeapStats>& heapList, vector<MemoryHeapRow>& outRows );
+        static void populateHeapRows( const vector<RHIMemoryHeapStats>& listHeap, vector<MemoryHeapRow>& outListRow );
 
     private:
         /** @brief 시트의 형식 거르기 값을 모읍니다(보는 스냅숏의 거르기 칸 글, 이름 순). */
-        void collectFilterChoices( vector<string>& outChoices ) const;
+        void collectFilterChoices( vector<string>& outListChoice ) const;
         /** @brief 내보내기 폴더를 잡습니다. 못 잡으면 이유를 상태 줄에 두고 빈 글입니다. */
         AbsolutePath reserveExportFolder();
 
     private:
-        vector<shared_ptr<const MemorySnapshot>> _snapshots;
+        vector<shared_ptr<const MemorySnapshot>> _listSnapshot;
         /// 스냅숏과 같은 차례의 GPU 힙 통계 — 이 프로세스를 찍을 때 장치에 물은 값이다(원격 · 할당기 없는 백엔드는 nullopt). 스냅숏 형식(원격 · CSV)에는 싣지 않는다.
-        vector<optional<vector<RHIMemoryHeapStats>>> _snapshotHeaps;
+        vector<optional<vector<RHIMemoryHeapStats>>> _listSnapshotHeap;
         ListSelection                                _currentIndex;
         ListSelection                                _compareIndex;
         MemorySheetType                              _sheet;

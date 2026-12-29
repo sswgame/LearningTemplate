@@ -188,10 +188,10 @@ SW_TEST_CASE( GameFlagsTest, StateIsCanonical )
     second.setFlag( alpha, 1 );
     second.setFlag( beta, 2 );
 
-    vector<GameFlagEntry> entries;
-    first.fillEntries( entries );
-    SW_REQUIRE_EQUAL( size_t( 2 ), entries.size() );
-    SW_EXPECT_TRUE( entries[0]._name == alpha );
+    vector<GameFlagEntry> listEntry;
+    first.fillEntries( listEntry );
+    SW_REQUIRE_EQUAL( size_t( 2 ), listEntry.size() );
+    SW_EXPECT_TRUE( listEntry[0]._name == alpha );
 
     Archive firstBytes;
     first.writeState( firstBytes );

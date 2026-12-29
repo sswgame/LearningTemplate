@@ -55,26 +55,26 @@ namespace sw
                 if ( kitConfig._serverName.empty() )
                     return unexpected( Error{ ErrorType::InvalidArgument, "gameConnect needs _serverName - the name game tickets are issued for" } );
                 _serverName = std::move( kitConfig._serverName );
-                uint8          ticketKeys[LoginTicketAuthority::kMasterKeySize];
-                expected<void> readMasterKeyResult = LoginTicketAuthority::readMasterKey( kitConfig._ticketKeySecretEnvironment, ticketKeys );
+                uint8          arrTicketKey[LoginTicketAuthority::kMasterKeySize];
+                expected<void> readMasterKeyResult = LoginTicketAuthority::readMasterKey( kitConfig._ticketKeySecretEnvironment, arrTicketKey );
                 if ( readMasterKeyResult.has_value() == false )
                     return readMasterKeyResult;
-                _ticketAuthority.initialize( &_crypto, ticketKeys );
-                Memory::secureZero( ticketKeys, sizeof( ticketKeys ) );
+                _ticketAuthority.initialize( &_crypto, arrTicketKey );
+                Memory::secureZero( arrTicketKey, sizeof( arrTicketKey ) );
                 return {};
             }
 
             expected<void> start( OnlineServerKitContext& context, const Dependencies& interfaces, const UnorderedDependencies& ) override
             {
                 // 받아들이기 정책은 매칭 키트(`gameServer`)와 서버 디렉터리 키트가 `initialize` 에서 내놓는다 — 없으면 티켓이 맞는 계정은 모두 받는 서버다.
-                const span<const IConnectAdmission* const> admissions = interfaces.getImplementationList<const IConnectAdmission>();
-                for ( const IConnectAdmission* pAdmission : admissions )
+                const span<const IConnectAdmission* const> listAdmission = interfaces.getImplementationList<const IConnectAdmission>();
+                for ( const IConnectAdmission* pAdmission : listAdmission )
                 {
                     // 매칭이 배정하는 서버의 티켓 이름은 서버 id 다. 다르면 받은 티켓이 모두 거절되므로 기동을 멈춘다.
                     if ( pAdmission->needsServerIDTicketName() && _serverName != ServiceKeyUtil::makeHex64( context._serverID ) )
                         return unexpected( Error{ ErrorType::InvalidArgument, "gameConnect _serverName of a matchmaking game server must be its _serverID as 16 hex digits", _serverName } );
                 }
-                _pAuthenticator = make_unique<AccountConnectAuthenticator>( &_ticketAuthority, hashed_string( _serverName.c_str() ), admissions );
+                _pAuthenticator = make_unique<AccountConnectAuthenticator>( &_ticketAuthority, hashed_string( _serverName.c_str() ), listAdmission );
                 _pAuthenticator->setNow( context._now );
                 // 접속 보안 자리는 엔진의 네트워크 세션이 들고 있다(서비스).
                 NetSessionSubsystem* pNetSession = game::findSubsystem<NetSessionSubsystem>();

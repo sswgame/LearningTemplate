@@ -43,30 +43,30 @@ namespace sw
                 writer.addLine( "frame", frameText.c_str() );
 
                 writer.setRemainingLineLimit( GameplayDebugTarget::kMaxLines - writer.getLineCount() );
-                vector<const SequenceTrackItem*> activeList;
-                asset.collectActiveItems( pPlayer->getCurrentFrame(), activeList );
-                for ( const SequenceTrackItem* pItem : activeList )
+                vector<const SequenceTrackItem*> listActive;
+                asset.collectActiveItems( pPlayer->getCurrentFrame(), listActive );
+                for ( const SequenceTrackItem* pItem : listActive )
                 {
                     writer.addLine( "item", string_view{ pItem->_name.c_str() } );
                 }
                 uint32 unboundCount = 0;
-                for ( const SequenceBinding& binding : asset._bindings )
+                for ( const SequenceBinding& binding : asset._listBinding )
                 {
                     if ( pPlayer->findBoundObject( binding._id ) == nullptr && asset.findSpawnItem( binding._id ) == nullptr )
                         ++unboundCount;
                 }
                 fixed_string<constant::buffer::kMax64> bindings;
                 if ( unboundCount > 0 )
-                    formatstring( bindings, "%#, %# unbound", static_cast<uint64>( asset._bindings.size() ), unboundCount );
+                    formatstring( bindings, "%#, %# unbound", static_cast<uint64>( asset._listBinding.size() ), unboundCount );
                 else
-                    formatstring( bindings, "%#", static_cast<uint64>( asset._bindings.size() ) );
+                    formatstring( bindings, "%#", static_cast<uint64>( asset._listBinding.size() ) );
                 writer.addLine( "bindings", bindings.view(), unboundCount > 0 ? DebugHUDLineStyle::Warning : DebugHUDLineStyle::Neutral );
 
                 // 키트의 해석 — 그 키트 모듈이 올라와 있을 때만 제공자가 목록에 있다(창과 같은 등록표).
-                vector<const SequenceDiagnosticRegistration*> providers;
-                SequenceDiagnosticRegistry::collectProviders( providers );
+                vector<const SequenceDiagnosticRegistration*> listProvider;
+                SequenceDiagnosticRegistry::collectProviders( listProvider );
                 string text;
-                for ( const SequenceDiagnosticRegistration* pProvider : providers )
+                for ( const SequenceDiagnosticRegistration* pProvider : listProvider )
                 {
                     text.clear();
                     if ( pProvider->_pDescribe( *pPlayer, text ) )

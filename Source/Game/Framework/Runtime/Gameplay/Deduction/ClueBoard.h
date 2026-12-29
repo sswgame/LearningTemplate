@@ -66,26 +66,26 @@ namespace sw
         bool hasClue( const hashed_string& clueID ) const { return findClue( clueID ) != nullptr; }
         /** @brief 가진 단서의 개정 번호입니다. 없으면 비어 있습니다. */
         [[nodiscard]] optional<int32> findRevision( const hashed_string& clueID ) const;
-        const vector<ClueEntry>&      getClues() const { return _clues; }
+        const vector<ClueEntry>&      getClues() const { return _listClue; }
 
         /** @brief 두 단서를 잇습니다. 가지지 않았거나 같은 단서이거나 이미 이었으면 false 입니다. */
         [[nodiscard]] bool      link( const hashed_string& first, const hashed_string& second );
         bool                    unlink( const hashed_string& first, const hashed_string& second );
         bool                    isLinked( const hashed_string& first, const hashed_string& second ) const;
-        void                    clearLinks() { _links.clear(); }
-        const vector<ClueLink>& getLinks() const { return _links; }
+        void                    clearLinks() { _listLink.clear(); }
+        const vector<ClueLink>& getLinks() const { return _listLink; }
         /** @brief 단서와 연결을 모두 지웁니다. */
         void clear();
 
-        /** @brief 결론을 냅니다. @p requiredList 의 단서를 모두 가지고 모두 이었고 @p answer 가 @p expected 이면 `Correct` 입니다. 상태는 바꾸지 않습니다. */
-        ClueAnswerResult evaluate( const vector<ClueLink>& requiredList, const hashed_string& expected, const hashed_string& answer ) const;
+        /** @brief 결론을 냅니다. @p listRequired 의 단서를 모두 가지고 모두 이었고 @p answer 가 @p expected 이면 `Correct` 입니다. 상태는 바꾸지 않습니다. */
+        ClueAnswerResult evaluate( const vector<ClueLink>& listRequired, const hashed_string& expected, const hashed_string& answer ) const;
 
-        /** @brief 순서 있는 조사에서 지금 열린 순서(아직 안 가진 단서 중 가장 작은 `_order`)입니다. 다 가졌으면 비어 있습니다. @p clues 의 원소는 `_id` · `_order` 를 가집니다. */
+        /** @brief 순서 있는 조사에서 지금 열린 순서(아직 안 가진 단서 중 가장 작은 `_order`)입니다. 다 가졌으면 비어 있습니다. @p listClue 의 원소는 `_id` · `_order` 를 가집니다. */
         template <typename TClue>
-        [[nodiscard]] optional<int32> findOpenOrder( const vector<TClue>& clues ) const
+        [[nodiscard]] optional<int32> findOpenOrder( const vector<TClue>& listClue ) const
         {
             optional<int32> openOrder;
-            for ( const TClue& clue : clues )
+            for ( const TClue& clue : listClue )
             {
                 const bool bEarlier = openOrder.has_value() == false || clue._order < *openOrder;
                 if ( bEarlier && hasClue( clue._id ) == false )
@@ -102,8 +102,8 @@ namespace sw
 
     private:
         PROPERTY( RuntimeState )
-        vector<ClueEntry> _clues{};
+        vector<ClueEntry> _listClue{};
         PROPERTY( RuntimeState )
-        vector<ClueLink> _links{};
+        vector<ClueLink> _listLink{};
     };
 } // namespace sw

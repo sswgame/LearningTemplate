@@ -72,9 +72,9 @@ namespace sw
     {
         REFLECT_BODY();
 
-        vector<LedgerAssetAmount> _prices{};   ///< `<Price asset amount>` 자식에서 읽는다. 화폐(가상이면 재원 순서로)와 양이다
-        vector<LedgerAssetAmount> _grants{};   ///< `<Grant asset amount>` 자식에서 읽는다
-        vector<OfferProduct>      _products{}; ///< `<Product>` 자식에서 읽는다
+        vector<LedgerAssetAmount> _listPrice{};   ///< `<Price asset amount>` 자식에서 읽는다. 화폐(가상이면 재원 순서로)와 양이다
+        vector<LedgerAssetAmount> _listGrant{};   ///< `<Grant asset amount>` 자식에서 읽는다
+        vector<OfferProduct>      _listProduct{}; ///< `<Product>` 자식에서 읽는다
         PROPERTY( Required )
         string _id{};
         PROPERTY( Name = "startMs" )
@@ -87,7 +87,7 @@ namespace sw
         int32 _maxCountPerPurchase{ 1 };
         PROPERTY( Name = "period" )
         OfferLimitPeriod  _limitPeriod{ OfferLimitPeriod::None };
-        vector<OfferDrop> _drops{}; ///< `<Drop>` 자식에서 읽는다. 있으면 확률 상품(한 번에 하나)입니다
+        vector<OfferDrop> _listDrop{}; ///< `<Drop>` 자식에서 읽는다. 있으면 확률 상품(한 번에 하나)입니다
         PROPERTY( Name = "category" )
         string _category{}; ///< 캐시 상점의 진열 분류 이름. 비면 진열하지 않는다
         PROPERTY( Name = "tryOnSlot" )
@@ -104,9 +104,9 @@ namespace sw
         /** @brief 1970-01 부터 센 UTC 달 번호입니다(월 한도 · 월 결제 합). */
         static int64 computeMonthIndex( UnixMilliseconds now );
 
-        bool isRealMoney() const { return _products.empty() == false; }
+        bool isRealMoney() const { return _listProduct.empty() == false; }
         /** @brief 확률 상품이면 true 입니다. */
-        bool isRandom() const { return _drops.empty() == false; }
+        bool isRandom() const { return _listDrop.empty() == false; }
         /** @brief 추첨 가중치의 합입니다. */
         int64 computeTotalWeight() const;
         /** @brief 가중치 굴림 @p roll 이 가리키는 항목입니다. 항목이 없으면 nullptr 입니다. 뽑기와 공시가 같은 표를 씁니다. */
@@ -125,15 +125,15 @@ namespace sw
 
     public:
         /** @brief 이 에셋 종류의 접미사입니다(종류 표 `AssetTypeRegistry`). 타입 있는 참조 `AssetRef<OfferCatalog>` 가 접미사로 가른다. */
-        static constexpr AssetSuffix kAssetSuffixes[] = {
+        static constexpr AssetSuffix kArrAssetSuffix[] = {
             { ".offers.xml", AssetSuffixRole::Plain },
         };
         /** @brief 이 에셋 종류입니다(등록은 `OfferCatalog.cpp` 의 줄이 로더를 더한다). */
-        static constexpr AssetTypeDesc kAssetType{ "OfferCatalog", kAssetSuffixes, static_cast<uint32>( SW_COUNT_OF( kAssetSuffixes ) ), {}, 0, {} };
+        static constexpr AssetTypeDesc kAssetType{ "OfferCatalog", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} };
 
         const OfferDef*         findOffer( string_view id ) const;
         const OfferDef*         findOfferByProduct( string_view storeName, string_view productID ) const;
-        const vector<OfferDef>& getOffers() const { return _offers; }
+        const vector<OfferDef>& getOffers() const { return _listOffer; }
         /**
          * @brief 가격 · 지급 자산 중 정의가 없는 첫 것을 찾습니다. 화폐(`cur.`)는 @p currencies 에서, 아이템(`item.`, 인스턴스는 그 정의)은 @p pItems 에서 찾습니다.
          *        찾으면 상품과 자산을 적은 글이고, 없으면 비어 있습니다.
@@ -158,7 +158,7 @@ namespace sw
         [[nodiscard]] static bool isEquipmentShapeValid( const OfferDef& def, const CurrencyCatalog& currencies, const ItemCatalog* pItems );
 
     private:
-        vector<OfferDef> _offers{};
+        vector<OfferDef> _listOffer{};
     };
 
     /** @brief 공유 캐시는 이 카탈로그의 .cpp 가 인스턴스화합니다. 쓰는 쪽은 사본을 읽지 않고 `SharedAssetCache<OfferCatalog>::load` 로 한 벌을 받습니다. */

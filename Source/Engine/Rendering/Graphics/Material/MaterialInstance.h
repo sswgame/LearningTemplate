@@ -177,9 +177,9 @@ namespace sw
         struct ValueOverride
         {
             hashed_string           _name;
-            string                  _text;        ///< `ValueType::Text` 일 때만 쓴다
-            float32                 _values[4]{}; ///< `Scalar` 는 앞 한 칸, `Vector` 는 네 칸
-            MaterialParameterHandle _handle{};    ///< 부모 프로퍼티의 자리(패킹 때 찾는다 — 부모의 배치가 바뀔 때만 다시 찾는다)
+            string                  _text;          ///< `ValueType::Text` 일 때만 쓴다
+            float32                 _arrValue[4]{}; ///< `Scalar` 는 앞 한 칸, `Vector` 는 네 칸
+            MaterialParameterHandle _handle{};      ///< 부모 프로퍼티의 자리(패킹 때 찾는다 — 부모의 배치가 바뀔 때만 다시 찾는다)
             ValueType               _type{ ValueType::Text };
             uint8                   _bDirty{ SW_TRUE }; ///< 마지막 사본 뒤에 바뀌었다 — 다음 사본이 이 칸만 다시 쓴다
 
@@ -245,9 +245,9 @@ namespace sw
     private:
         Material* _pParentMaterial;
 
-        vector<ValueOverride>             _valueOverrides;
-        vector<TextureOverride>           _textureOverrides;
-        vector<pair<hashed_string, bool>> _keywordOverrides; ///< 덮은 런타임 스위치(부모 스위치 이름, 켬)
+        vector<ValueOverride>             _listValueOverride;
+        vector<TextureOverride>           _listTextureOverride;
+        vector<pair<hashed_string, bool>> _listKeywordOverride; ///< 덮은 런타임 스위치(부모 스위치 이름, 켬)
 
         /** @brief 렌더 스레드 쪽 객체(인스턴스 상수 버퍼)입니다. 렌더 스레드만 고친다. */
         shared_ptr<MaterialRenderProxy> _renderProxy;

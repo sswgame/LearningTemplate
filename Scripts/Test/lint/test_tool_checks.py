@@ -313,7 +313,7 @@ class ResultCacheTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temporary:
             project = Path(temporary).resolve()
             shaders = project / make_source_disk_path("engine/shaders")
-            write(Path(temporary) / "Config/Dev/DevConfig.json", json.dumps({"_comment": "테스트 표", DevConfigSection._shaderWarning: {ScriptMember.ShaderWarningPolicy._allowedList: []}}))
+            write(Path(temporary) / "Config/Dev/DevConfig.json", json.dumps({"_comment": "테스트 표", DevConfigSection._shaderWarning: {ScriptMember.ShaderWarningPolicy._listAllowed: []}}))
             header = write(shaders / "inc.hlsli", "float4 f() { return 1; }\n")
             write(shaders / "unused.hlsli", "\n")
             source = write(shaders / "a.hlsl", '#include "inc.hlsli"\nfloat4 VSMain() : SV_Position { return f(); }\n')
@@ -374,7 +374,7 @@ class ReportTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temporary:
             project = Path(temporary).resolve()
             shaders = project / make_source_disk_path("engine/shaders")
-            write(project / "Config/Dev/DevConfig.json", json.dumps({"_comment": "테스트 표", DevConfigSection._shaderWarning: {ScriptMember.ShaderWarningPolicy._allowedList: []}}))
+            write(project / "Config/Dev/DevConfig.json", json.dumps({"_comment": "테스트 표", DevConfigSection._shaderWarning: {ScriptMember.ShaderWarningPolicy._listAllowed: []}}))
             plan_file = write(project / "plan.json", json.dumps(plan))
             header = write(shaders / "inc.hlsli", "float4 f()\n{\n    return undefined_thing;\n}\n")
             lonely = write(shaders / "lonely.hlsli")

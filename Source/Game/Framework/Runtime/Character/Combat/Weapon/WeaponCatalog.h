@@ -95,7 +95,7 @@ namespace sw
 
         ConditionExpr _fitsExpr;
         PROPERTY( RepeatedElement, Name = "Modifier" )
-        vector<ShotModifierDef> _modifiers{};
+        vector<ShotModifierDef> _listModifier{};
 
         WeaponAttachmentDef();
         /** @brief `_fits` 를 컴파일합니다. 틀린 식이면 오류를 남기고 false 입니다. */
@@ -203,13 +203,13 @@ namespace sw
 
         ConditionExpr _acceptsExpr; ///< `_accepts` 를 읽을 때 컴파일한 것
         PROPERTY( RepeatedElement, Name = "Modifier" )
-        vector<ShotModifierDef> _modifiers{}; ///< `<Modifier>` 줄 — 탄 값에 이 무기가 얹는 배율 · 합
+        vector<ShotModifierDef> _listModifier{}; ///< `<Modifier>` 줄 — 탄 값에 이 무기가 얹는 배율 · 합
         PROPERTY( RepeatedElement, Name = "Recoil" )
-        vector<WeaponRecoilStep> _recoils{}; ///< `<Recoil>` 줄 — 발마다의 반동. 비면 `_recoilPitch` 와 좌우 번갈아
+        vector<WeaponRecoilStep> _listRecoil{}; ///< `<Recoil>` 줄 — 발마다의 반동. 비면 `_recoilPitch` 와 좌우 번갈아
         /// `<TriggerEffect trigger="Right" mode="Weapon" …/>` 줄 — 이 총을 든 사람의 패드 방아쇠에 거는 적응형 효과(방아쇠마다 한 줄까지). 없으면 효과가 없다.
         /// 거는 것은 총을 든 화면 쪽이다(`InputSubsystem::claimTriggerEffects`). 무기 상태 · 서버는 읽지 않는다.
         PROPERTY( RepeatedElement, Name = "TriggerEffect" )
-        vector<TriggerEffectDef> _triggerEffects{};
+        vector<TriggerEffectDef> _listTriggerEffect{};
 
         WeaponDef();
 
@@ -249,22 +249,22 @@ namespace sw
         WeaponCatalog();
 
         /**
-         * @brief 무기가 가리키는 아이템 id(`item` · `ammo`) 가운데 @p items 에 없는 것을 @p outUnknownList 에 담고, 모두 있으면 true 를 반환합니다.
+         * @brief 무기가 가리키는 아이템 id(`item` · `ammo`) 가운데 @p items 에 없는 것을 @p outListUnknown 에 담고, 모두 있으면 true 를 반환합니다.
          * @details 두 필드는 이름 없이 id 만 들고 있어 오타가 로드에서는 드러나지 않는다. 아이템 표(`find( id )` 가 null 을 돌려주는 카탈로그)를 읽은 뒤 게임이 한 번 부르고,
          *          비어 있지 않은 목록이면 오류로 남기고 멈춘다. 아이템 표는 위층(Gameplay)이라 형식을 템플릿으로 받는다.
          */
         template <typename TItemCatalog>
-        [[nodiscard]] bool tryGetUnknownItems( const TItemCatalog& items, vector<WeaponItemReference>& outUnknownList ) const
+        [[nodiscard]] bool tryGetUnknownItems( const TItemCatalog& items, vector<WeaponItemReference>& outListUnknown ) const
         {
-            outUnknownList.clear();
+            outListUnknown.clear();
             for ( const WeaponDef& weapon : getAll() )
             {
                 if ( weapon._itemID.empty() == false && items.find( weapon._itemID.key() ) == nullptr )
-                    outUnknownList.push_back( WeaponItemReference{ weapon._id, weapon._itemID.key(), "item" } );
+                    outListUnknown.push_back( WeaponItemReference{ weapon._id, weapon._itemID.key(), "item" } );
                 if ( weapon._ammoID.empty() == false && items.find( weapon._ammoID.key() ) == nullptr )
-                    outUnknownList.push_back( WeaponItemReference{ weapon._id, weapon._ammoID.key(), "ammo" } );
+                    outListUnknown.push_back( WeaponItemReference{ weapon._id, weapon._ammoID.key(), "ammo" } );
             }
-            return outUnknownList.empty();
+            return outListUnknown.empty();
         }
         /**
          * @brief 무기마다 기본 탄(`projectile`)이 @p projectiles 에 있고 그 무기가 받는 탄(`accepts`)인지 봅니다. 아니면 무기마다 오류를 남기고 false 입니다.
@@ -282,7 +282,7 @@ namespace sw
         [[nodiscard]] bool           loadAttachment( const XMLNode& node, ValidationContext& context );
 
     private:
-        vector<WeaponAttachmentDef> _attachments;
+        vector<WeaponAttachmentDef> _listAttachment;
     };
 
     /** @brief 공유 캐시는 이 카탈로그의 .cpp 가 인스턴스화합니다. 쓰는 쪽은 사본을 읽지 않고 `SharedAssetCache<WeaponCatalog>::load` 로 한 벌을 받습니다. */
@@ -314,7 +314,7 @@ namespace sw
     /** @brief 한 번 쏜 결과입니다. 알마다의 광선과 조준에 더할 반동을 담습니다. */
     struct WeaponShot
     {
-        vector<Ray> _rays{};
+        vector<Ray> _listRay{};
         Radians     _spreadAtFire{}; ///< 이번 발사의 퍼짐(원뿔 반각)
         Radians     _recoilPitch{};  ///< 이번 발의 반동(위로)
         Radians     _recoilYaw{};    ///< 이번 발의 반동(오른쪽)
@@ -348,7 +348,7 @@ namespace sw
          * @details 오브젝트 스냅숏(리플레이 키 · 세이브)은 상태 칸만 싣고 정의는 데이터라 싣지 않는다. 그래서 되살린 주인이 `equip` 대신 이것을 부른다.
          * @return 무기가 그 탄을 받지 않으면 `equip` 과 같이 오류를 남기고 false 이며 상태는 그대로입니다.
          */
-        [[nodiscard]] bool replaceDefinition( const WeaponDef& weapon, const ProjectileDef& projectile, const vector<WeaponAttachmentDef>& attachments = {} );
+        [[nodiscard]] bool replaceDefinition( const WeaponDef& weapon, const ProjectileDef& projectile, const vector<WeaponAttachmentDef>& listAttachment = {} );
         /**
          * @brief 탄을 바꿔 조합을 다시 계산합니다(탄창 · 쿨다운 · 부착물은 그대로). 장전이 바뀔 때 한 번 부르고, 쏠 때는 든 결과를 씁니다.
          * @return 무기가 그 탄을 받지 않으면 오류를 남기고 false 이며 조합은 그대로입니다.
@@ -399,7 +399,7 @@ namespace sw
         float32                      getReloadProgress() const;
         float32                      getHeat() const { return _heat; }
         float32                      getZeroDistance() const { return _zeroDistance; }
-        const vector<hashed_string>& getAttachmentIDs() const { return _attachmentIDs; }
+        const vector<hashed_string>& getAttachmentIDs() const { return _listAttachmentID; }
 
         /** @brief 읽기 전에 쌓인 소리를 버립니다. `queueSound` 와 상태를 읽은 뒤 처리기가 부른다. */
         void discardQueuedSound();
@@ -433,9 +433,9 @@ namespace sw
         PROPERTY( Transient )
         ProjectileDef _baseProjectile; ///< 부착물을 바꿀 때 조합을 다시 만드는 탄 정의
         PROPERTY( Transient )
-        vector<WeaponAttachmentDef> _attachments; ///< `_attachmentIDs` 로 다시 묶는 정의
+        vector<WeaponAttachmentDef> _listAttachment; ///< `_listAttachmentID` 로 다시 묶는 정의
         PROPERTY( RuntimeState )
-        vector<hashed_string> _attachmentIDs{};
+        vector<hashed_string> _listAttachmentID{};
         PROPERTY( RuntimeState )
         Countdown _recoilWindow{}; ///< 남아 있는 동안은 반동 패턴이 이어진다
         PROPERTY( RuntimeState, Min = 0 )

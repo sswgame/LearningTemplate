@@ -42,7 +42,7 @@ namespace sw
         , _pLaw{}
         , _pCustody{}
         , _wallet{}
-        , _witnesses{}
+        , _listWitness{}
     {
     }
 
@@ -84,10 +84,10 @@ namespace sw
         if ( pManager == nullptr || pScene == nullptr )
             return;
         if ( TargetFilter::isSelectable( *pPlayer ) == false ) // 숨었거나 쓰러진 사람은 보이지 않는다
-            _witnesses.clear();
+            _listWitness.clear();
         else
-            LawWitnessComponent::collect( *pManager, _witnesses );
-        _pLaw->updateSeenByLaw( _regionID, pScene->getWorldPosition(), _witnesses, LawPerceptionSight{ AIPerceptionSettings{}, nullptr } );
+            LawWitnessComponent::collect( *pManager, _listWitness );
+        _pLaw->updateSeenByLaw( _regionID, pScene->getWorldPosition(), _listWitness, LawPerceptionSight{ AIPerceptionSettings{}, nullptr } );
     }
 
     void StealthDemoComponent::dispatchPursuit()
@@ -147,10 +147,10 @@ namespace sw
         const SceneComponent*    pScene   = pPlayer != nullptr ? pPlayer->getPrimarySceneComponent() : nullptr;
         if ( _pLaw == nullptr || pScene == nullptr )
             return false;
-        LawWitnessComponent::collect( *pManager, _witnesses );
+        LawWitnessComponent::collect( *pManager, _listWitness );
         const LawPerceptionSight sight{ AIPerceptionSettings{}, nullptr };
         const hashed_string&     crimeRegionID = regionID.empty() ? _regionID : regionID;
-        const bool               bCommitted    = _pLaw->commitCrime( crimeID, crimeRegionID, pScene->getWorldPosition(), _witnesses, sight, false ) != 0;
+        const bool               bCommitted    = _pLaw->commitCrime( crimeID, crimeRegionID, pScene->getWorldPosition(), _listWitness, sight, false ) != 0;
         refreshRecord();
         return bCommitted;
     }

@@ -108,10 +108,10 @@ namespace sw
         {
             if ( _fracture.isLeafInAnchoredGroup( leaf ) == false )
                 continue;
-            const vector_reference<const MeshVertex> vertices = pAsset->getPieceVertices( leaf );
-            if ( vertices.size() < 3 )
+            const vector_reference<const MeshVertex> listVertex = pAsset->getPieceVertices( leaf );
+            if ( listVertex.size() < 3 )
                 continue;
-            if ( outGeometry.addTriangleList( vertices, world, area ) == false )
+            if ( outGeometry.addTriangleList( listVertex, world, area ) == false )
                 NavMeshGeometry::reportLeftOut( _fracture.getOwnerName().view(), "fracture piece" );
         }
     }

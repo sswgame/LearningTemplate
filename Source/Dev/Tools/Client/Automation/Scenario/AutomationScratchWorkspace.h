@@ -37,8 +37,8 @@ namespace sw
             ResolvedFolder _folder{};
         };
 
-        vector<TrackedFolder>  _trackedFolders{};         ///< 프로젝트의 추적 폴더(`docs` · `Config`) — 허용 목록 밖은 막는다
-        vector<ResolvedFolder> _allowedFolders{};         ///< 추적 폴더 안에서 여는 폴더(`Config/Editor`)
+        vector<TrackedFolder>  _listTrackedFolder{};      ///< 프로젝트의 추적 폴더(`docs` · `Config`) — 허용 목록 밖은 막는다
+        vector<ResolvedFolder> _listAllowedFolder{};      ///< 추적 폴더 안에서 여는 폴더(`Config/Editor`)
         ResolvedFolder         _fixtureRoot{};            ///< 시나리오 픽스처 뿌리
         ResolvedFolder         _goldenFolder{};           ///< 그 안의 골든 폴더(골든 기록 실행만 쓴다)
         ResolvedFolder         _contentRoot{};            ///< 콘텐츠 뿌리 — 그 아래(배포 · 원본 · 개발 전용)는 모두 추적한다
@@ -109,7 +109,7 @@ namespace sw
          *          지킬 폴더의 실제 자리는 여기서 한 번 풀어 `AutomationScratchSubsystem` 에 둔다(`AutomationWriteGuard`) — 실행 중에 지킬 폴더의 링크를 바꾸는 일은 없다.
          */
         [[nodiscard]] static FileWritePolicy::WriteFilterSubscription registerWriteFilter();
-        /** @brief 글 @p text 안의 GUID 글 표기(앞뒤가 글자 · 숫자가 아닌 소문자 16진 32 자) 가운데 @p guidMap 에 있는 것을 바꿉니다. */
-        static string rebaseIdentities( string_view text, const unordered_map<AssetGUID, AssetGUID>& guidMap );
+        /** @brief 글 @p text 안의 GUID 글 표기(앞뒤가 글자 · 숫자가 아닌 소문자 16진 32 자) 가운데 @p mapGUID 에 있는 것을 바꿉니다. */
+        static string rebaseIdentities( string_view text, const unordered_map<AssetGUID, AssetGUID>& mapGUID );
     };
 } // namespace sw

@@ -70,8 +70,8 @@ SW_TEST_CASE( SkeletonVariantTest, AddedBonesKeepBaseNumbersAndLayout )
 
     SkeletonVariant variant{};
     variant._base = "base.skeleton.xml";
-    variant._addedBones.push_back( Util::makeAdded( "hair0", "bone2" ) );
-    variant._addedBones.push_back( Util::makeAdded( "hair1", "hair0" ) ); // 앞서 더한 본도 부모가 된다
+    variant._listAddedBone.push_back( Util::makeAdded( "hair0", "bone2" ) );
+    variant._listAddedBone.push_back( Util::makeAdded( "hair1", "hair0" ) ); // 앞서 더한 본도 부모가 된다
 
     Skeleton merged;
     SW_REQUIRE_TRUE( merged.applyVariant( variant, base, "test" ) );
@@ -102,7 +102,7 @@ SW_TEST_CASE( SkeletonVariantTest, MeshFitsByBoneLayoutNotByCount )
     using Util           = SkeletonVariantTestUtil;
     const Skeleton  base = Util::makeBase();
     SkeletonVariant variant{};
-    variant._addedBones.push_back( Util::makeAdded( "hair0", "bone2" ) );
+    variant._listAddedBone.push_back( Util::makeAdded( "hair0", "bone2" ) );
     Skeleton merged;
     SW_REQUIRE_TRUE( merged.applyVariant( variant, base, "test" ) );
 
@@ -140,21 +140,21 @@ SW_TEST_CASE( SkeletonVariantTest, BadDifferencesAreRejected )
     Skeleton       merged;
 
     SkeletonVariant unknownBone{};
-    unknownBone._boneOverrides.push_back( Util::makeOverride( "nope", 2.0f, RetargetTranslationMode::None ) );
+    unknownBone._listBoneOverride.push_back( Util::makeOverride( "nope", 2.0f, RetargetTranslationMode::None ) );
     SW_EXPECT_LOG( "Skeleton.VariantOverrideUnknownBone" );
     SW_EXPECT_FALSE( merged.applyVariant( unknownBone, base, "test" ) );
     SW_EXPECT_EQUAL( 0u, merged.getBoneCount() );
 
     SkeletonVariant duplicate{};
-    duplicate._addedBones.push_back( Util::makeAdded( "bone1", "bone0" ) );
+    duplicate._listAddedBone.push_back( Util::makeAdded( "bone1", "bone0" ) );
     SkeletonVariant unknownParent{};
-    unknownParent._addedBones.push_back( Util::makeAdded( "hair0", "nope" ) );
+    unknownParent._listAddedBone.push_back( Util::makeAdded( "hair0", "nope" ) );
     SW_EXPECT_LOG( "Skeleton.VariantAddedBoneInvalid" );
     SW_EXPECT_FALSE( merged.applyVariant( duplicate, base, "test" ) );
     SW_EXPECT_FALSE( merged.applyVariant( unknownParent, base, "test" ) );
 
     SkeletonVariant noPelvis{};
-    noPelvis._boneOverrides.push_back( Util::makeOverride( "bone1", 2.0f, RetargetTranslationMode::ScaleByPelvisHeight ) );
+    noPelvis._listBoneOverride.push_back( Util::makeOverride( "bone1", 2.0f, RetargetTranslationMode::ScaleByPelvisHeight ) );
     SW_EXPECT_LOG( "Skeleton.VariantPelvisInvalid" );
     SW_EXPECT_FALSE( merged.applyVariant( noPelvis, base, "test" ) );
 
@@ -162,7 +162,7 @@ SW_TEST_CASE( SkeletonVariantTest, BadDifferencesAreRejected )
     SkeletonSocket  socket{};
     socket._name       = hashed_string( "Hand" );
     socket._parentBone = hashed_string( "nope" );
-    badSocket._sockets.push_back( socket );
+    badSocket._listSocket.push_back( socket );
     SW_EXPECT_LOG( "Skeleton.SocketNamesUnknownBone" );
     SW_EXPECT_FALSE( merged.applyVariant( badSocket, base, "test" ) );
 }
@@ -177,11 +177,11 @@ SW_TEST_CASE( SkeletonVariantTest, ClipRulesFollowTranslationMode )
 
     SkeletonVariant variant{};
     variant._pelvisBone = hashed_string( "bone1" );
-    variant._boneOverrides.push_back( Util::makeOverride( "bone1", 2.0f, RetargetTranslationMode::ScaleByPelvisHeight ) ); // 골반 높이 1 → 2
-    variant._boneOverrides.push_back( Util::makeOverride( "bone2", 3.0f, RetargetTranslationMode::None ) );
+    variant._listBoneOverride.push_back( Util::makeOverride( "bone1", 2.0f, RetargetTranslationMode::ScaleByPelvisHeight ) ); // 골반 높이 1 → 2
+    variant._listBoneOverride.push_back( Util::makeOverride( "bone2", 3.0f, RetargetTranslationMode::None ) );
     SkeletonBoneOverride scaled = Util::makeOverride( "bone3", 1.0f, RetargetTranslationMode::Copy ); // 끝 본이라 골반 높이에 들지 않는다
     scaled._scale               = float3{ 2.0f, 2.0f, 2.0f };
-    variant._boneOverrides.push_back( scaled );
+    variant._listBoneOverride.push_back( scaled );
     Skeleton merged;
     SW_REQUIRE_TRUE( merged.applyVariant( variant, base, "test" ) );
     SW_EXPECT_TRUE( merged.hasClipRules() );
@@ -213,31 +213,31 @@ SW_TEST_CASE( SkeletonVariantTest, BaseClipPlaysOnVariant )
     Util::makeClip( base, clip );
 
     SkeletonVariant variant{};
-    variant._boneOverrides.push_back( Util::makeOverride( "bone1", 2.0f, RetargetTranslationMode::None ) );
-    variant._addedBones.push_back( Util::makeAdded( "hair0", "bone2" ) );
+    variant._listBoneOverride.push_back( Util::makeOverride( "bone1", 2.0f, RetargetTranslationMode::None ) );
+    variant._listAddedBone.push_back( Util::makeAdded( "hair0", "bone2" ) );
     Skeleton merged;
     SW_REQUIRE_TRUE( merged.applyVariant( variant, base, "test" ) );
 
-    vector<optional<uint32>> trackToBone;
-    SW_REQUIRE_TRUE( clip.tryMakeTrackToBoneMap( merged, trackToBone ) );
+    vector<optional<uint32>> listTrackToBone;
+    SW_REQUIRE_TRUE( clip.tryMakeTrackToBoneMap( merged, listTrackToBone ) );
     Pose pose;
     Pose scratchTrackPose;
     pose.setToReference( merged );
-    SW_REQUIRE_TRUE( clip.samplePose( merged, 0.5f, trackToBone, pose, scratchTrackPose, false ) );
+    SW_REQUIRE_TRUE( clip.samplePose( merged, 0.5f, listTrackToBone, pose, scratchTrackPose, false ) );
     SW_EXPECT_NEAR( 2.0f, pose.getBoneTransform( 1u )._translation._y, 1e-5f );  // 트랙이 부모 길이(1 m)를 줘도 변형의 뼈 길이다
     SW_EXPECT_NEAR( -0.5f, pose.getBoneTransform( 3u )._translation._y, 1e-5f ); // 더한 본은 클립에 없어 기준 포즈 그대로다
 
     // 부모 비율로 저작한 메시 한 벌을 변형에 그린다 — 레퍼런스 포즈의 팔레트가 비율 차이(본 2 가 1 m 더 높다)를 낸다.
-    vector<float4x4> inverseBinds;
-    base.computeReferenceInverseBinds( inverseBinds );
+    vector<float4x4> listInverseBind;
+    base.computeReferenceInverseBinds( listInverseBind );
     pose.setToReference( merged );
-    vector<float4x4> models;
-    pose.computeModelSpace( merged.getParentIndices(), models );
-    vector<float4x4> palettes;
-    Pose::computeSkinPalette( inverseBinds, models, palettes );
-    SW_REQUIRE_EQUAL( size_t{ 3 }, palettes.size() ); // 메시가 쓰는 본만 — 더한 본은 팔레트에 들지 않는다
-    SW_EXPECT_NEAR( 0.0f, palettes[0].getTranslation()._y, 1e-5f );
-    SW_EXPECT_NEAR( 1.0f, palettes[2].getTranslation()._y, 1e-5f );
+    vector<float4x4> listModel;
+    pose.computeModelSpace( merged.getParentIndices(), listModel );
+    vector<float4x4> listPalette;
+    Pose::computeSkinPalette( listInverseBind, listModel, listPalette );
+    SW_REQUIRE_EQUAL( size_t{ 3 }, listPalette.size() ); // 메시가 쓰는 본만 — 더한 본은 팔레트에 들지 않는다
+    SW_EXPECT_NEAR( 0.0f, listPalette[0].getTranslation()._y, 1e-5f );
+    SW_EXPECT_NEAR( 1.0f, listPalette[2].getTranslation()._y, 1e-5f );
 }
 
 /**
@@ -250,16 +250,16 @@ SW_TEST_CASE( SkeletonVariantTest, ClipTracksMissingFromSkeletonAreReported )
     Util::makeClip( Util::makeBase(), clip );
 
     Skeleton                 shorter = test::PlayableTestUtil::makeChainSkeleton( 2u );
-    vector<optional<uint32>> trackToBone;
+    vector<optional<uint32>> listTrackToBone;
     SW_EXPECT_LOG( "AnimationClip.TracksNotInSkeleton" );
-    SW_EXPECT_FALSE( clip.tryMakeTrackToBoneMap( shorter, trackToBone ) );
-    SW_REQUIRE_EQUAL( size_t{ 3 }, trackToBone.size() );
-    SW_EXPECT_TRUE( trackToBone[1] == 1u );
-    SW_EXPECT_FALSE( trackToBone[2].has_value() );
+    SW_EXPECT_FALSE( clip.tryMakeTrackToBoneMap( shorter, listTrackToBone ) );
+    SW_REQUIRE_EQUAL( size_t{ 3 }, listTrackToBone.size() );
+    SW_EXPECT_TRUE( listTrackToBone[1] == 1u );
+    SW_EXPECT_FALSE( listTrackToBone[2].has_value() );
 
     shorter.setPartial( true );
-    SW_EXPECT_TRUE( clip.tryMakeTrackToBoneMap( shorter, trackToBone ) );
-    SW_EXPECT_FALSE( trackToBone[2].has_value() );
+    SW_EXPECT_TRUE( clip.tryMakeTrackToBoneMap( shorter, listTrackToBone ) );
+    SW_EXPECT_FALSE( listTrackToBone[2].has_value() );
 }
 
 /**
@@ -278,7 +278,7 @@ SW_TEST_CASE( SkeletonVariantTest, FilesRoundTrip )
     SkeletonSocket  socket{};
     socket._name       = hashed_string( "Hand" );
     socket._parentBone = hashed_string( "bone2" );
-    withSocket._sockets.push_back( socket );
+    withSocket._listSocket.push_back( socket );
     withSocket._bPartial = SW_TRUE;
     Skeleton merged;
     SW_REQUIRE_TRUE( merged.applyVariant( withSocket, Util::makeBase(), "test" ) );
@@ -294,8 +294,8 @@ SW_TEST_CASE( SkeletonVariantTest, FilesRoundTrip )
 
     // 소켓의 본이 없는 파일은 읽기 오류다.
     Skeleton     bad;
-    const string badXML = "<Skeleton><_bones><SkeletonBone _name=\"a\" _parentIndex=\"-1\"><_referencePose _translation=\"0,0,0\" _rotation=\"0,0,0,1\" _scale=\"1,1,1\" /></SkeletonBone></_bones><_attachments />"
-                          "<_sockets><SkeletonSocket _name=\"s\" _parentBone=\"nope\"><_localTransform _translation=\"0,0,0\" _rotation=\"0,0,0,1\" _scale=\"1,1,1\" /></SkeletonSocket></_sockets></Skeleton>";
+    const string badXML = "<Skeleton><_listBone><SkeletonBone _name=\"a\" _parentIndex=\"-1\"><_referencePose _translation=\"0,0,0\" _rotation=\"0,0,0,1\" _scale=\"1,1,1\" /></SkeletonBone></_listBone><_listAttachment />"
+                          "<_listSocket><SkeletonSocket _name=\"s\" _parentBone=\"nope\"><_localTransform _translation=\"0,0,0\" _rotation=\"0,0,0,1\" _scale=\"1,1,1\" /></SkeletonSocket></_listSocket></Skeleton>";
     SW_EXPECT_LOG( "Skeleton.SocketNamesUnknownBone" );
     SW_EXPECT_FALSE( bad.loadFromDetachedText( badXML, "test" ) );
 }
@@ -319,7 +319,7 @@ SW_TEST_CASE( SkeletonVariantTest, ChainStacksThroughCommonBase )
         boneOverride._bone             = hashed_string( "bone1" );
         boneOverride._translationScale = 2.0f;
         variant._base                  = baseID;
-        variant._boneOverrides.push_back( boneOverride );
+        variant._listBoneOverride.push_back( boneOverride );
         return FileUtil::writeFile( domain.makeDiskPath( pFile ), variant.toXML() ).has_value();
     };
     SW_REQUIRE_TRUE( writeScaled( "chain_mid.skeleton.xml", idBase ) );
@@ -359,8 +359,8 @@ SW_TEST_CASE( SkeletonVariantTest, CookFlattensToAPlainSkeleton )
     added._name       = hashed_string( "tail" );
     added._parentBone = hashed_string( "bone2" );
     variant._base     = idBase;
-    variant._boneOverrides.push_back( boneOverride );
-    variant._addedBones.push_back( added );
+    variant._listBoneOverride.push_back( boneOverride );
+    variant._listAddedBone.push_back( added );
 
     DataInheritanceAssetSource source;
     string                     flatText;
@@ -384,7 +384,7 @@ SW_TEST_CASE( SkeletonVariantTest, CookFlattensToAPlainSkeleton )
     SW_EXPECT_NEAR( fromSource.applyClipRule( 1, sampled )._translation._x, fromCooked.applyClipRule( 1, sampled )._translation._x, 0.0001f );
 
     // 평범한 스켈레톤의 글에는 이 칸이 없다 — 변형을 합친 결과에만 쓴다.
-    SW_EXPECT_TRUE( Util::makeBase().toXML().find( "_variantStates" ) == string::npos );
+    SW_EXPECT_TRUE( Util::makeBase().toXML().find( "_listVariantState" ) == string::npos );
 }
 
 SW_TEST_FILE_END()

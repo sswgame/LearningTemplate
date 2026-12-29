@@ -33,8 +33,8 @@ namespace sw::editor
     /** @brief 복구 창이 한 프레임 그릴 값입니다. 복원은 줄 번호, 폐기는 줄의 사본 키가 대상이다. 포인터 · 참조를 두지 않는다(MVVM 계약). */
     struct RecoveredSceneViewState
     {
-        vector<RecoveredSceneRow>    _rows{};
-        vector<RecoveredDocumentRow> _documentRows{}; ///< 문서 패널의 사본(씬 줄 아래에 따로 보인다)
+        vector<RecoveredSceneRow>    _listRow{};
+        vector<RecoveredDocumentRow> _listDocumentRow{}; ///< 문서 패널의 사본(씬 줄 아래에 따로 보인다)
     };
 
     /** @brief 복구 창의 ViewModel 입니다. 상태가 없다(후보는 `EditorAutosaveCommands` 가 든다). */

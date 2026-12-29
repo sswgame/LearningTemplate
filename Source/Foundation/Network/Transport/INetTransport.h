@@ -111,11 +111,11 @@ namespace sw
         // 망이 부릅니다 — 망의 잠금을 잡은 채로.
         void deliver( const NetAddress& from, SecretBuffer&& buffer );
         bool popInbox( NetAddress& outFrom, SecretBuffer& outBuffer );
-        bool hasInbox() const { return _inboxes.empty() == false; }
+        bool hasInbox() const { return _listInbox.empty() == false; }
 
     private:
         LoopbackNetwork*           _pNetwork;
-        deque<NetReceivedDatagram> _inboxes;
+        deque<NetReceivedDatagram> _listInbox;
         NetAddress                 _address;
         atomic<bool>               _bWakeRequested; ///< `wake` 가 켜고 `waitForReceive` 가 끈다(아무 스레드)
         atomic<uint32>             _activityEpoch;  ///< `notifyActivity` 가 올리는 세대 — `waitForReceive` 가 이 워드에서 잠든다
@@ -160,8 +160,8 @@ namespace sw
             NetAddress   _to{};
         };
 
-        mutable mutex                                                _mutex;
-        PagedArray<LoopbackTransport, PagedArraySequence> _endpoints SW_GUARDED_BY( _mutex ); ///< 엔드포인트 주소가 움직이지 않는다
-        vector<InFlight> _inFlightList                               SW_GUARDED_BY( _mutex ); ///< 보낸 순서
+        mutable mutex                                                   _mutex;
+        PagedArray<LoopbackTransport, PagedArraySequence> _listEndpoint SW_GUARDED_BY( _mutex ); ///< 엔드포인트 주소가 움직이지 않는다
+        vector<InFlight> _listInFlight                                  SW_GUARDED_BY( _mutex ); ///< 보낸 순서
     };
 } // namespace sw

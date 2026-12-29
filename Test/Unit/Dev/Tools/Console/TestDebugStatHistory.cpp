@@ -28,28 +28,28 @@ SW_TEST_CASE( DebugStatHistoryTest, HistoryKeepsNumericLines )
     writer.addLine( "draws", "7" );
     history.record( writer );
 
-    sw::vector<float32> values;
-    SW_EXPECT_TRUE( history.collectSeries( "frame", values ) );
-    SW_REQUIRE_EQUAL( size_t{ 2 }, values.size() );
-    SW_EXPECT_EQUAL( 18.0f, values[1] );
-    SW_EXPECT_TRUE( history.collectSeries( "draws", values ) );
-    SW_EXPECT_EQUAL( size_t{ 1 }, values.size() );
-    SW_EXPECT_FALSE( history.collectSeries( "state", values ) );
+    sw::vector<float32> listValue;
+    SW_EXPECT_TRUE( history.collectSeries( "frame", listValue ) );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, listValue.size() );
+    SW_EXPECT_EQUAL( 18.0f, listValue[1] );
+    SW_EXPECT_TRUE( history.collectSeries( "draws", listValue ) );
+    SW_EXPECT_EQUAL( size_t{ 1 }, listValue.size() );
+    SW_EXPECT_FALSE( history.collectSeries( "state", listValue ) );
 
     const sw::CSVTable table = history.makeTable();
-    SW_REQUIRE_EQUAL( size_t{ 3 }, table._headers.size() );
-    SW_REQUIRE_EQUAL( size_t{ 2 }, table._rows.size() );
-    SW_EXPECT_EQUAL( sw::string( "" ), table._rows[0][2] );
-    SW_EXPECT_EQUAL( sw::string( "7.000" ), table._rows[1][2] );
+    SW_REQUIRE_EQUAL( size_t{ 3 }, table._listHeader.size() );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, table._listRow.size() );
+    SW_EXPECT_EQUAL( sw::string( "" ), table._listRow[0][2] );
+    SW_EXPECT_EQUAL( sw::string( "7.000" ), table._listRow[1][2] );
 
     for ( uint32 index = 0; index < sw::DebugStatHistory::kMaxSamples; ++index )
     {
         history.record( writer );
     }
     SW_EXPECT_EQUAL( sw::DebugStatHistory::kMaxSamples, history.getSampleCount() );
-    SW_EXPECT_TRUE( history.collectSeries( "frame", values ) );
-    SW_EXPECT_EQUAL( static_cast<size_t>( sw::DebugStatHistory::kMaxSamples ), values.size() );
-    SW_EXPECT_EQUAL( 18.0f, values[0] );
+    SW_EXPECT_TRUE( history.collectSeries( "frame", listValue ) );
+    SW_EXPECT_EQUAL( static_cast<size_t>( sw::DebugStatHistory::kMaxSamples ), listValue.size() );
+    SW_EXPECT_EQUAL( 18.0f, listValue[0] );
 }
 
 /** @brief [DebugStatHistoryTest] `showAllLines` 면 줄 상한과 항목 상한을 두지 않습니다. */

@@ -12,20 +12,20 @@
 
 namespace sw
 {
-    ModSetDigest ModSetDigest::make( vector<ModDigestEntry> entries )
+    ModSetDigest ModSetDigest::make( vector<ModDigestEntry> listEntry )
     {
         ModSetDigest digest;
-        digest._entries = std::move( entries );
-        if ( digest._entries.empty() )
+        digest._listEntry = std::move( listEntry );
+        if ( digest._listEntry.empty() )
             return digest;
         Hasher hasher;
-        for ( const ModDigestEntry& entry : digest._entries )
+        for ( const ModDigestEntry& entry : digest._listEntry )
         {
             hasher.add( entry._id, TextCase::Exact )
                 .add( entry._version._major )
                 .add( entry._version._minor )
                 .add( entry._version._patch )
-                .add( entry._contentHash._byteArray, sizeof( entry._contentHash._byteArray ) );
+                .add( entry._contentHash._arrByte, sizeof( entry._contentHash._arrByte ) );
         }
         const uint64 hash  = hasher.finish();
         digest._configHash = hash != 0 ? hash : 1; // 0 은 빈 구성의 값이다
@@ -34,7 +34,7 @@ namespace sw
 
     bool ModSetDigest::validateSaveCompatible( const ModSetDigest& saved ) const
     {
-        for ( const ModDigestEntry& savedEntry : saved._entries )
+        for ( const ModDigestEntry& savedEntry : saved._listEntry )
         {
             const ModDigestEntry* pActive = findEntry( savedEntry._id );
             if ( pActive == nullptr )
@@ -58,10 +58,10 @@ namespace sw
     string ModSetDigest::toText() const
     {
         StringBuilder<constant::buffer::kMax1024> text;
-        for ( const ModDigestEntry& entry : _entries )
+        for ( const ModDigestEntry& entry : _listEntry )
         {
             // 해시는 16 진수 64 자리(소문자)다.
-            text.appendFormat( "%#%#@%##%#", text.size() == 0 ? "" : ";", entry._id, entry._version.toString(), HexUtil::encodeBytes( entry._contentHash._byteArray, sizeof( entry._contentHash._byteArray ) ) );
+            text.appendFormat( "%#%#@%##%#", text.size() == 0 ? "" : ";", entry._id, entry._version.toString(), HexUtil::encodeBytes( entry._contentHash._arrByte, sizeof( entry._contentHash._arrByte ) ) );
         }
         return text.toString();
     }
@@ -69,14 +69,14 @@ namespace sw
     bool ModSetDigest::parseText( string_view text, ModSetDigest& outDigest )
     {
         // 세이브 머리는 신뢰하지 않는 글이다 — 항목 수 · 중복도 허용 목록 읽기와 같은 기준으로 거절한다.
-        const vector<string_view> parts = StringUtil::split( text, ";", StringSplitParams{ false, true } );
-        if ( parts.size() > kMaxEntryCount )
+        const vector<string_view> listPart = StringUtil::split( text, ";", StringSplitParams{ false, true } );
+        if ( listPart.size() > kMaxEntryCount )
         {
-            SW_LOG_ERROR_ID( "ModSetDigest.TooManyEntries", "Mod set text lists %# mods, more than %#", parts.size(), kMaxEntryCount );
+            SW_LOG_ERROR_ID( "ModSetDigest.TooManyEntries", "Mod set text lists %# mods, more than %#", listPart.size(), kMaxEntryCount );
             return false;
         }
         ModSetDigest parsed;
-        for ( const string_view part : parts )
+        for ( const string_view part : listPart )
         {
             const size_t   at   = part.find( '@' );
             const size_t   hash = part.find( '#' );
@@ -92,21 +92,21 @@ namespace sw
                 SW_LOG_ERROR_ID( "ModSetDigest.DuplicateID", "Mod set text lists mod '%#' twice", entry._id );
                 return false;
             }
-            parsed._entries.push_back( std::move( entry ) );
+            parsed._listEntry.push_back( std::move( entry ) );
         }
-        outDigest = make( std::move( parsed._entries ) );
+        outDigest = make( std::move( parsed._listEntry ) );
         return true;
     }
 
     bool ModSetDigest::readEntry( string_view idText, string_view versionText, string_view contentHashText, ModDigestEntry& outEntry )
     {
         ModDigestEntry entry;
-        vector<uint8>  hashBytes;
+        vector<uint8>  listHashByte;
         const bool     bRead = ModManifest::isValidID( idText ) && ModuleVersion::parse( versionText, entry._version ) && contentHashText.size() == kHashTextLength &&
-                               HexUtil::decodeBytes( contentHashText, hashBytes ) && hashBytes.size() == sizeof( entry._contentHash._byteArray );
+                               HexUtil::decodeBytes( contentHashText, listHashByte ) && listHashByte.size() == sizeof( entry._contentHash._arrByte );
         if ( bRead == false )
             return false;
-        Memory::copy( entry._contentHash._byteArray, hashBytes.data(), hashBytes.size() );
+        Memory::copy( entry._contentHash._arrByte, listHashByte.data(), listHashByte.size() );
         entry._id = string{ idText };
         outEntry  = std::move( entry );
         return true;
@@ -114,6 +114,6 @@ namespace sw
 
     const ModDigestEntry* ModSetDigest::findEntry( string_view id ) const
     {
-        return VectorUtil::findBy<&ModDigestEntry::_id>( _entries, id );
+        return VectorUtil::findBy<&ModDigestEntry::_id>( _listEntry, id );
     }
 } // namespace sw

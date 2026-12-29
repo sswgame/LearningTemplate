@@ -99,32 +99,32 @@ namespace sw
         /** @brief @p layer 의 앞 버퍼 격자가 지어져 있으면 true 입니다. false 면 읽는 쪽이 자기 목록을 돈다. */
         bool isActive( const SpatialGridLayerDesc& layer ) const;
         /**
-         * @brief @p layer 의 평면 사각형 [@p minX, @p maxX] × [@p minY, @p maxY] 에 걸린 항목의 열쇠를 올린 순서로 @p outKeys 에 담습니다(먼저 비운다).
+         * @brief @p layer 의 평면 사각형 [@p minX, @p maxX] × [@p minY, @p maxY] 에 걸린 항목의 열쇠를 올린 순서로 @p outListKey 에 담습니다(먼저 비운다).
          * @details `isActive( layer )` 일 때만 부릅니다. 질의마다 자기 버퍼를 쓰므로 동시에 불러도 됩니다. 꺼진 열쇠(`Component::isActiveInHierarchy` — 주인의 계층 활성 포함)는 담지 않습니다.
-         *          @p outKeys 는 `vector<Component*>` 나 `small_vector<Component*, N>` 이다 — 고정 걸음마다 묻는 점 질의는 인라인 버퍼로 받아 힙을 건드리지 않는다.
+         *          @p outListKey 는 `vector<Component*>` 나 `small_vector<Component*, N>` 이다 — 고정 걸음마다 묻는 점 질의는 인라인 버퍼로 받아 힙을 건드리지 않는다.
          */
         template <typename KeyList>
-        void query( const SpatialGridLayerDesc& layer, float32 minX, float32 minY, float32 maxX, float32 maxY, KeyList& outKeys ) const
+        void query( const SpatialGridLayerDesc& layer, float32 minX, float32 minY, float32 maxX, float32 maxY, KeyList& outListKey ) const
         {
-            outKeys.clear();
-            HandleList handles;
-            collectHandles( layer, minX, minY, maxX, maxY, handles );
-            outKeys.reserve( handles.size() );
-            for ( const SlotHandle handle : handles )
+            outListKey.clear();
+            HandleList listHandle;
+            collectHandles( layer, minX, minY, maxX, maxY, listHandle );
+            outListKey.reserve( listHandle.size() );
+            for ( const SlotHandle handle : listHandle )
             {
-                Component* const pKey = _entries[handle.index()]._pKey;
+                Component* const pKey = _listEntry[handle.index()]._pKey;
                 if ( isActiveKey( *pKey ) )
-                    outKeys.push_back( pKey );
+                    outListKey.push_back( pKey );
             }
         }
         /** @brief 월드 자리 @p center 를 @p layer 의 평면에 내린 점 둘레 반 크기 @p halfSize 상자로 `query` 합니다(0 이면 점 질의). 계약은 `query` 와 같습니다. */
         template <typename KeyList>
-        void queryAround( const SpatialGridLayerDesc& layer, const float3& center, float32 halfSize, KeyList& outKeys ) const
+        void queryAround( const SpatialGridLayerDesc& layer, const float3& center, float32 halfSize, KeyList& outListKey ) const
         {
             float32 planeX{ 0.0f };
             float32 planeY{ 0.0f };
             projectToPlane( layer, center, planeX, planeY );
-            query( layer, planeX - halfSize, planeY - halfSize, planeX + halfSize, planeY + halfSize, outKeys );
+            query( layer, planeX - halfSize, planeY - halfSize, planeX + halfSize, planeY + halfSize, outListKey );
         }
         /**
          * @brief @p layer 에서 평면 점 (@p planeX, @p planeY) 를 덮을 수 있는 T 가운데 @p isMatch 가 참인 첫 것입니다(올린 순서). 없으면 nullptr 입니다.
@@ -144,9 +144,9 @@ namespace sw
                 }
                 return nullptr;
             }
-            small_vector<Component*, kInlinePointKeyCount> keys;
-            query( layer, planeX, planeY, planeX, planeY, keys );
-            for ( Component* pKey : keys )
+            small_vector<Component*, kInlinePointKeyCount> listKey;
+            query( layer, planeX, planeY, planeX, planeY, listKey );
+            for ( Component* pKey : listKey )
             {
                 T* const pCandidate = static_cast<T*>( pKey );
                 if ( pCandidate->isPendingDestroy() == false && isMatch( static_cast<const T&>( *pCandidate ) ) )
@@ -190,11 +190,11 @@ namespace sw
         static constexpr size_t kInlinePointKeyCount = 4;
 
         /** @brief @p layer 의 앞 버퍼에서 사각형에 걸린 핸들을 올린 순서로 하나씩 모읍니다(먼저 비운다). */
-        void collectHandles( const SpatialGridLayerDesc& layer, float32 minX, float32 minY, float32 maxX, float32 maxY, HandleList& outHandles ) const;
+        void collectHandles( const SpatialGridLayerDesc& layer, float32 minX, float32 minY, float32 maxX, float32 maxY, HandleList& outListHandle ) const;
         /** @brief 질의가 돌려줄 열쇠면 true 입니다 — 꺼진 열쇠는 뺀다(이 헤더는 `Component` 를 전방 선언만 한다). */
         static bool isActiveKey( const Component& key );
 
-        /** @brief 항목 하나입니다. 핸들의 인덱스가 `_entries` 의 번호입니다. */
+        /** @brief 항목 하나입니다. 핸들의 인덱스가 `_listEntry` 의 번호입니다. */
         struct Entry
         {
             Component*            _pKey{ nullptr };    ///< nullptr 이면 빈 칸이거나 뒤 버퍼에서 빼기를 기다린다
@@ -203,10 +203,10 @@ namespace sw
             float32               _extent{ 0.0f };
             uint32                _layerIndex{ 0 };
             uint32                _sourceSlot{ 0 };                                  ///< 소스의 트랜스폼 칸(살아 있는지 본다)
-            uint32                _positionInLayer{ 0 };                             ///< 층의 `_entryIndices` 안 자리
+            uint32                _positionInLayer{ 0 };                             ///< 층의 `_listEntryIndex` 안 자리
             uint32                _generation{ 1 };                                  ///< 핸들 세대(0 은 무효)
-            uint32                _nextOfSource{ constant::invalid_index::kUint32 }; ///< 같은 소스의 다음 항목(`_sourceEntryMap` 의 줄)
-            uint32                _seenVersions[2]{};                                ///< 버퍼마다 마지막에 넣은 월드 변경 번호. 0 이면 넣지 않았다(번호는 1 부터 오른다)
+            uint32                _nextOfSource{ constant::invalid_index::kUint32 }; ///< 같은 소스의 다음 항목(`_mapSourceEntry` 의 줄)
+            uint32                _arrSeenVersion[2]{};                              ///< 버퍼마다 마지막에 넣은 월드 변경 번호. 0 이면 넣지 않았다(번호는 1 부터 오른다)
         };
         /** @brief 층 하나입니다. */
         struct Layer
@@ -215,17 +215,17 @@ namespace sw
             uint64            _key{ 0 };
             WorldPlane        _plane{ WorldPlane::XY };
             uint32            _minUserCount{ 0 };
-            SpatialHashGrid2D _grids[2];         ///< 앞 · 뒤 버퍼(기본 생성자가 explicit 이라 `{}` 로 복사 목록 초기화하지 않는다)
-            float32           _builtCells[2]{};  ///< 버퍼마다 지은 셀 크기. 0 이면 짓지 않았다
-            float32           _cellSize{ 0.0f }; ///< 받은 셀 크기와 항목 반 크기 두 배 중 큰 값
+            SpatialHashGrid2D _arrGrid[2];        ///< 앞 · 뒤 버퍼(기본 생성자가 explicit 이라 `{}` 로 복사 목록 초기화하지 않는다)
+            float32           _arrBuiltCell[2]{}; ///< 버퍼마다 지은 셀 크기. 0 이면 짓지 않았다
+            float32           _cellSize{ 0.0f };  ///< 받은 셀 크기와 항목 반 크기 두 배 중 큰 값
             uint32            _userCount{ 0 };
-            vector<uint32>    _entryIndices{};
+            vector<uint32>    _listEntryIndex{};
             uint8             _bRebuildBack{ SW_FALSE }; ///< 넘긴 일이 뒤 버퍼를 새 셀로 다시 짓는다
 
             bool needsGrid() const { return _userCount >= _minUserCount && _cellSize > 0.0f; }
             /**
              * @brief 지금 셀 크기로 빈 그리드를 만듭니다. 1 이하(작은 항목)는 그리드 기본 셀로 짓는다.
-             * @details 작은 셀은 질의마다 훑는 셀이 늘어 바꾸기 전에 장면 질의 비용을 재야 한다. `_builtCells` 은 받은 값 그대로라 다시 짓는 판정은 같다.
+             * @details 작은 셀은 질의마다 훑는 셀이 늘어 바꾸기 전에 장면 질의 비용을 재야 한다. `_arrBuiltCell` 은 받은 값 그대로라 다시 짓는 판정은 같다.
              */
             SpatialHashGrid2D makeGrid() const { return SpatialHashGrid2D{ _cellSize > 1.0f ? _cellSize : SpatialHashGrid2D::kDefaultCellSize }; }
         };
@@ -270,14 +270,14 @@ namespace sw
     private:
         GameObjectManager&                           _manager;
         SceneMoveListener                            _moves;
-        unordered_map<const SceneComponent*, uint32> _sourceEntryMap;    ///< 소스 → 첫 항목 번호(나머지는 `Entry::_nextOfSource`). 열쇠는 견주기만 한다
-        vector<SceneComponent*>                      _movedSources;      ///< 이번에 꺼낸 움직인 소스(재사용)
-        vector<uint32>                               _pendingEntries[2]; ///< 버퍼마다 고쳐 넣을지 볼 항목 번호(겹쳐 설 수 있다 — 본 번호가 거른다)
-        vector<Entry>                                _entries;
-        IDAllocator<uint32, IDPolicy::Reuse>         _freeEntry;      ///< 뒤 버퍼에서도 뺀 칸(`_entries` 의 빈 칸)
-        vector<uint32>                               _removedEntries; ///< 앞 버퍼에서 뺐고 뒤 버퍼에서 빼기를 기다리는 칸(넘긴 일이 끝나면 비운다)
-        vector<Layer>                                _layers;
-        vector<Change>                               _changes;       ///< 이번에 넘긴 일의 몫
+        unordered_map<const SceneComponent*, uint32> _mapSourceEntry;     ///< 소스 → 첫 항목 번호(나머지는 `Entry::_nextOfSource`). 열쇠는 견주기만 한다
+        vector<SceneComponent*>                      _listMovedSource;    ///< 이번에 꺼낸 움직인 소스(재사용)
+        vector<uint32>                               _arrPendingEntry[2]; ///< 버퍼마다 고쳐 넣을지 볼 항목 번호(겹쳐 설 수 있다 — 본 번호가 거른다)
+        vector<Entry>                                _listEntry;
+        IDAllocator<uint32, IDPolicy::Reuse>         _freeEntry;        ///< 뒤 버퍼에서도 뺀 칸(`_listEntry` 의 빈 칸)
+        vector<uint32>                               _listRemovedEntry; ///< 앞 버퍼에서 뺐고 뒤 버퍼에서 빼기를 기다리는 칸(넘긴 일이 끝나면 비운다)
+        vector<Layer>                                _listLayer;
+        vector<Change>                               _listChange;    ///< 이번에 넘긴 일의 몫
         Layer*                                       _pJobLayer;     ///< 넘긴 일이 보는 층 배열(일을 띄울 때 잡는다 — 일이 도는 동안 층 벡터는 자라지 않는다)
         uint32                                       _jobLayerCount; ///< 위 배열의 수
         uint64                                       _nextSequence;

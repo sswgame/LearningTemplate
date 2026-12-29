@@ -91,15 +91,15 @@ namespace sw
         /** @brief 칸 가운데의 월드 자리입니다. */
         float3 computeCellCenter( int32 x, int32 y ) const;
         /** @brief 병합된 충돌 사각형(칸 단위)입니다. */
-        const vector<TileRect>& getSolidRects() const { return _solidRects; }
-        /** @brief 외곽선 토막을 월드 (x0, y0, x1, y1) 로 옮깁니다. 바깥쪽 방향은 @p outOutwardList 에 같은 순서로 넣습니다. */
-        void computeWorldOutline( vector<float4>& outSegments, vector<float2>& outOutwardList ) const;
+        const vector<TileRect>& getSolidRects() const { return _listSolidRect; }
+        /** @brief 외곽선 토막을 월드 (x0, y0, x1, y1) 로 옮깁니다. 바깥쪽 방향은 @p outListOutward 에 같은 순서로 넣습니다. */
+        void computeWorldOutline( vector<float4>& outListSegment, vector<float2>& outListOutward ) const;
         /** @brief 칸마다 이동 비용(`NavGrid` 와 같은 값)을 만듭니다. */
-        void computeNavCosts( vector<uint8>& outCosts ) const;
+        void computeNavCosts( vector<uint8>& outListCost ) const;
         /** @brief 청크마다 정적 바디입니다(청크 번호 순, 단단한 칸이 없는 청크는 무효 핸들). 바디 하나에 그 청크의 병합 사각형마다 셰이프 하나입니다. */
-        const vector<PhysicsBodyHandle>& getChunkBodies() const { return _chunkBodies; }
+        const vector<PhysicsBodyHandle>& getChunkBodies() const { return _listChunkBody; }
         /** @brief 청크 수입니다(배치를 만들지 않은 빈 청크 포함). */
-        uint32 getChunkCount() const { return static_cast<uint32>( _chunkBatches.size() ); }
+        uint32 getChunkCount() const { return static_cast<uint32>( _listChunkBatch.size() ); }
         /** @brief 맵 데이터입니다. */
         const TileMapData& getTileMap() const { return _map; }
         /** @brief 타일셋입니다. 읽기 전에는 빈 타일셋(브러시 없음)입니다. */
@@ -138,9 +138,9 @@ namespace sw
         /** @brief 표시된 청크 바디만 다시 만들고 외곽선 · 병합 사각형을 다시 구합니다. 한 프레임에 여러 칸을 칠해도 한 번이다. */
         void flushCollision();
         /** @brief 청크 하나의 정적 바디(셰이프 여럿, 맵 원점 기준)를 맞춥니다. 바디가 있으면 셰이프만 가고, 없으면 만들고, 단단한 칸이 없으면 놓습니다. */
-        void rebuildChunkBody( int32 chunkIndex, const vector<uint8>& solidList, IPhysicsScene2D& scene );
-        /** @brief 청크 하나의 병합 사각형 셰이프를 지금 축 배율(`_colliderScale`)로 @p outShapes 에 붙입니다(맵 원점 기준). */
-        void appendChunkShapes( int32 chunkIndex, const vector<uint8>& solidList, vector<PhysicsShapeDesc2D>& outShapes ) const;
+        void rebuildChunkBody( int32 chunkIndex, const vector<uint8>& listSolid, IPhysicsScene2D& scene );
+        /** @brief 청크 하나의 병합 사각형 셰이프를 지금 축 배율(`_colliderScale`)로 @p outListShape 에 붙입니다(맵 원점 기준). */
+        void appendChunkShapes( int32 chunkIndex, const vector<uint8>& listSolid, vector<PhysicsShapeDesc2D>& outListShape ) const;
         /**
          * @brief 오브젝트가 움직였으면 바디들을 그 자리 · 회전으로 옮깁니다. 배율이 바뀌었으면 바디는 두고 셰이프만 갑니다(`IPhysicsScene::setBodyShape` —
          *        다시 만들면 맵에 닿아 있던 쌍마다 끝 → 시작이 난다, 감사 S-4).
@@ -176,25 +176,25 @@ namespace sw
         PROPERTY( Transient )
         TileChunkGrid _chunkGrid; ///< 칸 → 청크 배치
         PROPERTY( CustomState )
-        vector<uint8> _paintedFlags; ///< 칸마다 맵을 읽은 뒤 칠했는지(`serializeState` 가 그 칸의 브러시 이름을 싣는다)
+        vector<uint8> _listPaintedFlag; ///< 칸마다 맵을 읽은 뒤 칠했는지(`serializeState` 가 그 칸의 브러시 이름을 싣는다)
         PROPERTY( Transient )
-        vector<uint16> _brushIndices; ///< 칸마다 타일셋 브러시 번호 + 1 (0 = 빈 칸)
+        vector<uint16> _listBrushIndex; ///< 칸마다 타일셋 브러시 번호 + 1 (0 = 빈 칸)
         PROPERTY( Transient )
-        vector<uint8> _animatedFlags; ///< 칸마다 `_animatedCells` 에 들었는지(찾기를 선형 탐색으로 하지 않는다)
+        vector<uint8> _listAnimatedFlag; ///< 칸마다 `_listAnimatedCell` 에 들었는지(찾기를 선형 탐색으로 하지 않는다)
         PROPERTY( Transient )
-        vector<uint32> _animatedCells; ///< 애니메이션 모습을 보이는 칸 번호
+        vector<uint32> _listAnimatedCell; ///< 애니메이션 모습을 보이는 칸 번호
         PROPERTY( Transient )
-        vector<TileRect> _solidRects; ///< 병합한 충돌 사각형
+        vector<TileRect> _listSolidRect; ///< 병합한 충돌 사각형
         PROPERTY( Transient )
-        vector<TileEdge> _outlineEdges; ///< 외곽선 토막
+        vector<TileEdge> _listOutlineEdge; ///< 외곽선 토막
         PROPERTY( Transient )
-        vector<PhysicsBodyHandle> _chunkBodies; ///< 청크마다 2D 물리 정적 바디 하나(셰이프 여럿, 빈 청크는 무효 핸들) — 맵 원점에 놓아 오브젝트를 따라 옮긴다
+        vector<PhysicsBodyHandle> _listChunkBody; ///< 청크마다 2D 물리 정적 바디 하나(셰이프 여럿, 빈 청크는 무효 핸들) — 맵 원점에 놓아 오브젝트를 따라 옮긴다
         PROPERTY( Transient )
-        vector<uint8> _chunkDirtyList; ///< 칠해서 바디를 다시 만들 청크(`flushCollision`)
+        vector<uint8> _listChunkDirty; ///< 칠해서 바디를 다시 만들 청크(`flushCollision`)
         PROPERTY( Transient )
         float2 _colliderScale; ///< 바디 셰이프를 만든 배율 — 바뀌면 다시 만든다
         PROPERTY( Transient )
-        vector<unique_ptr<SpriteInstanceBatch>> _chunkBatches; ///< 청크마다 배치(빈 청크는 nullptr). 청크 안 칸마다 항목 하나
+        vector<unique_ptr<SpriteInstanceBatch>> _listChunkBatch; ///< 청크마다 배치(빈 청크는 nullptr). 청크 안 칸마다 항목 하나
         PROPERTY( Transient )
         float4x4 _lastOwnerWorld; ///< 마지막으로 칸을 놓은 월드 행렬
         PROPERTY( Transient )

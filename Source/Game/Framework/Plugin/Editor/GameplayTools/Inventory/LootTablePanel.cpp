@@ -99,8 +99,8 @@ namespace sw::editor
 
     const LootEntryRow* LootTablePanel::findFirstEntry() const
     {
-        const bool bFound = _selectedTable < getTableCount() && _model.getTableRows()[_selectedTable]._entries.empty() == false;
-        return bFound ? &_model.getTableRows()[_selectedTable]._entries.front() : nullptr;
+        const bool bFound = _selectedTable < getTableCount() && _model.getTableRows()[_selectedTable]._listEntry.empty() == false;
+        return bFound ? &_model.getTableRows()[_selectedTable]._listEntry.front() : nullptr;
     }
 
     bool LootTablePanel::tryGetFirstShare( float32& outValue ) const
@@ -166,9 +166,9 @@ namespace sw::editor
 
         optional<ValueEdit> edit;
         bool                bAlwaysHeader = false;
-        for ( uint32 entry = 0; entry < static_cast<uint32>( row._entries.size() ); ++entry )
+        for ( uint32 entry = 0; entry < static_cast<uint32>( row._listEntry.size() ); ++entry )
         {
-            const LootEntryRow& item = row._entries[entry];
+            const LootEntryRow& item = row._listEntry[entry];
             if ( item._bAlways && bAlwaysHeader == false )
             {
                 ImGui::SeparatorText( SW_LOCKEY( "EdLootTable", "Always" ) );

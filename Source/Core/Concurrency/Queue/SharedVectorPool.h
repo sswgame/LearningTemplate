@@ -25,7 +25,7 @@ namespace sw
         /** @brief 비어 있고 아무도 쥐지 않은 배열을 돌려줍니다. 없으면 새로 만듭니다. */
         [[nodiscard]] shared_ptr<vector<T>> allocate()
         {
-            for ( const shared_ptr<vector<T>>& pList : _slots )
+            for ( const shared_ptr<vector<T>>& pList : _listSlot )
             {
                 if ( pList.use_count() != 1 )
                     continue;
@@ -34,13 +34,13 @@ namespace sw
                 pList->clear();
                 return pList;
             }
-            _slots.push_back( sw::make_shared<vector<T>>() );
-            return _slots.back();
+            _listSlot.push_back( sw::make_shared<vector<T>>() );
+            return _listSlot.back();
         }
 
     private:
         friend struct SharedVectorPoolTestAccess; ///< 테스트가 만든 칸 수를 읽는다
 
-        vector<shared_ptr<vector<T>>> _slots;
+        vector<shared_ptr<vector<T>>> _listSlot;
     };
 } // namespace sw

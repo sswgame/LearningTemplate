@@ -28,9 +28,9 @@ namespace sw::editor
         static constexpr uint32 kNoParent = 0xFFFFFFFFu;
 
         /** @brief 형제를 합 시간이 큰 순으로 다시 잇습니다(노드 번호는 그대로, `_firstChild` · `_nextSibling` 만 바뀐다). */
-        static void sortChildrenByTotal( vector<ProfilerCallNode>& inoutNodes );
-        /** @brief 루트 노드 번호(불린 적이 있는 것만)를 스레드 순 · 합 시간이 큰 순으로 @p outRoots 에 담습니다. */
-        static void collectRoots( const vector<ProfilerCallNode>& nodes, vector<uint32>& outRoots );
+        static void sortChildrenByTotal( vector<ProfilerCallNode>& inoutListNode );
+        /** @brief 루트 노드 번호(불린 적이 있는 것만)를 스레드 순 · 합 시간이 큰 순으로 @p outListRoot 에 담습니다. */
+        static void collectRoots( const vector<ProfilerCallNode>& listNode, vector<uint32>& outListRoot );
     };
 
     /**
@@ -49,17 +49,17 @@ namespace sw::editor
          * @details 유니티 Profiler Hierarchy · 언리얼 Insights Callers/Callees 처럼 같은 부모 아래 같은 구간은 한 노드로 접고, 자기 시간은 자식 구간을 뺀 값이다.
          *          사건은 스레드마다 시작 시각 순이고 겹 d 의 사건은 바로 앞의 겹 d - 1 사건 안에 있다.
          */
-        void addFrame( const vector<ProfilerTimelineThread>& threads );
+        void addFrame( const vector<ProfilerTimelineThread>& listThread );
         /** @brief 형제를 합 시간 큰 순으로 다시 잇고 루트 목록을 다시 짓습니다. 표시 갱신 주기에만 부릅니다. */
         void refreshOrder();
 
-        const vector<ProfilerCallNode>& getNodes() const { return _nodes; }
+        const vector<ProfilerCallNode>& getNodes() const { return _listNode; }
         /** @brief 마지막 `refreshOrder` 의 루트(스레드 순, 큰 것 먼저)입니다. */
-        const vector<uint32>& getRoots() const { return _roots; }
+        const vector<uint32>& getRoots() const { return _listRoot; }
         /** @brief 노드의 `_threadIndex` 가 가리키는 스레드 이름입니다. */
-        const vector<string>& getThreadNames() const { return _threadNames; }
+        const vector<string>& getThreadNames() const { return _listThreadName; }
         /** @brief 지금 창에 든 프레임 수입니다(채워지는 동안은 창 크기보다 작다). 프레임당 평균의 분모입니다. */
-        uint32 getFrameCount() const { return static_cast<uint32>( _frames.size() ); }
+        uint32 getFrameCount() const { return static_cast<uint32>( _listFrame.size() ); }
         /** @brief 창 크기(프레임 수)입니다. */
         uint32 getFrameCapacity() const { return _frameCapacity; }
         /** @brief 창 안에서 불린 적이 있는 노드 수입니다. */
@@ -79,17 +79,17 @@ namespace sw::editor
         uint32 getOrCreateNode( uint32 parent, uint32 threadIndex, uint32 slot, uint16 depth );
         /** @brief 이름 @p name 인 스레드 번호입니다. 없으면 더합니다. */
         uint32 getOrCreateThread( const string& name );
-        /** @brief 이번 프레임 몫 @p inoutContributions 에서 노드 @p node 의 몫 번호입니다. 없으면 빈 몫을 더합니다. */
-        uint32 getOrCreateContribution( vector<Contribution>& inoutContributions, uint32 node );
+        /** @brief 이번 프레임 몫 @p inoutListContribution 에서 노드 @p node 의 몫 번호입니다. 없으면 빈 몫을 더합니다. */
+        uint32 getOrCreateContribution( vector<Contribution>& inoutListContribution, uint32 node );
 
     private:
-        vector<ProfilerCallNode>    _nodes;
-        vector<uint32>              _rootNodes;         ///< 모든 루트 노드(만든 순서). 합칠 때 찾는 곳이다
-        vector<uint32>              _roots;             ///< 표시용 루트(`refreshOrder` 가 정렬한다)
-        vector<string>              _threadNames;       ///< 창 안의 스레드 번호 → 이름
-        deque<vector<Contribution>> _frames;            ///< 창 안의 프레임마다 더한 몫(오래된 것 먼저)
-        vector<uint32>              _nodeContributions; ///< 창 노드 → 이번 프레임 몫 번호(없으면 `kNoParent`, 프레임마다 되돌리는 버퍼)
-        vector<uint32>              _paths;             ///< `addFrame` 이 도는 스레드의 지금 경로(창 노드, 겹 순) — 프레임마다 다시 쓰는 저장 공간
+        vector<ProfilerCallNode>    _listNode;
+        vector<uint32>              _listRootNode;         ///< 모든 루트 노드(만든 순서). 합칠 때 찾는 곳이다
+        vector<uint32>              _listRoot;             ///< 표시용 루트(`refreshOrder` 가 정렬한다)
+        vector<string>              _listThreadName;       ///< 창 안의 스레드 번호 → 이름
+        deque<vector<Contribution>> _listFrame;            ///< 창 안의 프레임마다 더한 몫(오래된 것 먼저)
+        vector<uint32>              _listNodeContribution; ///< 창 노드 → 이번 프레임 몫 번호(없으면 `kNoParent`, 프레임마다 되돌리는 버퍼)
+        vector<uint32>              _listPath;             ///< `addFrame` 이 도는 스레드의 지금 경로(창 노드, 겹 순) — 프레임마다 다시 쓰는 저장 공간
         uint32                      _frameCapacity{ 1 };
     };
 } // namespace sw::editor

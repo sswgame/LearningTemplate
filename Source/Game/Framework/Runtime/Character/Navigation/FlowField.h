@@ -30,7 +30,7 @@ namespace sw
         FlowField();
 
         /** @brief 거리장과 방향장을 구합니다. 닿은 셀 수를 돌려줍니다. */
-        int32 build( const NavGrid& grid, const vector<int2>& goals );
+        int32 build( const NavGrid& grid, const vector<int2>& listGoal );
         /** @brief 목적지 하나로 구합니다. 막혀 있으면 가장 가까운 걸을 수 있는 셀로 옮겨 구합니다. */
         int32 buildToCell( const NavGrid& grid, const int2& goal );
 
@@ -52,9 +52,9 @@ namespace sw
     private:
         using OpenEntry = GridOpenEntry<float32>;
 
-        vector<float32>   _distances;
-        vector<int8>      _directions;
-        vector<OpenEntry> _openList;
+        vector<float32>   _listDistance;
+        vector<int8>      _listDirection;
+        vector<OpenEntry> _listOpen;
         GridTopology      _topology; ///< 구한 격자의 너비, 높이, 셀 번호
         const NavGrid*    _pGrid;    ///< 구한 격자. 리비전만으로는 다른 격자를 구별하지 못한다
         uint32            _gridRevision;
@@ -76,7 +76,7 @@ namespace sw
         /** @brief 누군가 쓰는 흐름장 가운데 @p grid 가 바뀌어 낡은 것을 다시 구합니다. */
         void refreshStale( const NavGrid& grid );
         /** @brief 슬롯을 모두 버립니다. 빌려 간 포인터는 모두 무효가 됩니다. */
-        void clear() { _slots.clear(); }
+        void clear() { _listSlot.clear(); }
 
     private:
         static constexpr int2 kNoGoal{ -1, -1 }; ///< 아직 아무 목적지도 구하지 않은 슬롯
@@ -88,6 +88,6 @@ namespace sw
             int32     _userCount{ 0 };
         };
 
-        PagedArray<Slot, PagedArraySequence> _slots;
+        PagedArray<Slot, PagedArraySequence> _listSlot;
     };
 } // namespace sw

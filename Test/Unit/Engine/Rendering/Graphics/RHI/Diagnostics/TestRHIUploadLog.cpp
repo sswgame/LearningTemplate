@@ -186,15 +186,15 @@ SW_TEST_CASE( RHIBufferUploadQueueTest, OtherThreadUpdatesWaitForBeginFrame )
     device.setRenderThreadFlush( []( void* ) {}, nullptr, ThreadUtil::getCurrentThreadID() ); // 이 스레드가 렌더 스레드다
 
     const uint32    value = 1;
-    RHISubmitResult results[2]{ RHISubmitResult::Busy, RHISubmitResult::Busy };
+    RHISubmitResult arrResult[2]{ RHISubmitResult::Busy, RHISubmitResult::Busy };
     thread     worker{ ThreadTestAccess::getKey(), "TestWorker", [&]()
     {
-        results[0] = device.updateBuffer( buffer, &value, sizeof( value ) );
-        results[1] = device.updateBuffer( released, &value, sizeof( value ) );
+        arrResult[0] = device.updateBuffer( buffer, &value, sizeof( value ) );
+        arrResult[1] = device.updateBuffer( released, &value, sizeof( value ) );
     } };
     worker.join();
-    SW_EXPECT_TRUE( results[0] == RHISubmitResult::Accepted );
-    SW_EXPECT_TRUE( results[1] == RHISubmitResult::Accepted );
+    SW_EXPECT_TRUE( arrResult[0] == RHISubmitResult::Accepted );
+    SW_EXPECT_TRUE( arrResult[1] == RHISubmitResult::Accepted );
     SW_EXPECT_EQUAL( 0u, device._bufferUpdateCount );
 
     device.releaseHandle( released ); // 렌더 스레드의 해제는 바로 내린다 — 큐의 갱신도 함께 버린다
@@ -207,7 +207,7 @@ SW_TEST_CASE( RHIBufferUploadQueueTest, OtherThreadUpdatesWaitForBeginFrame )
 
     device._bufferUpdateResult = RHISubmitResult::Busy;
     thread busyWorker{ ThreadTestAccess::getKey(), "TestWorker", [&]()
-    { results[0] = device.updateBuffer( buffer, &value, sizeof( value ) ); } };
+    { arrResult[0] = device.updateBuffer( buffer, &value, sizeof( value ) ); } };
     busyWorker.join();
     device.beginFrame();
     SW_EXPECT_EQUAL( 2u, device._bufferUpdateCount );
@@ -293,7 +293,7 @@ SW_TEST_CASE( RHIUploadLogTest, TextureEntryPointsFeedTheLog )
     constexpr RHITextureHandle kTarget{ 0x100000003ull };
     constexpr RHITextureHandle kDepth{ 0x100000004ull };
     constexpr RHITextureHandle kUntouched{ 0x100000005ull };
-    device._depthTextures = { kDepth }; // 깊이 용도가 없으면 패스가 열리지 않는다
+    device._listDepthTexture = { kDepth }; // 깊이 용도가 없으면 패스가 열리지 않는다
     SW_EXPECT_LOG( "RHI.TextureUploadRejected" ); // 빈 업로드다 — 순서 기록은 바이트 검사보다 먼저다
     (void)device.submitTextureUpload( kUploaded, RHITextureUploadDesc{} );
 
@@ -386,20 +386,20 @@ SW_TEST_CASE( RHITextureUploadRouteTest, OffRenderThreadOnlyUploadsFirstContent 
     const vector<uint8>        part( 2 * 2 * 4, 2 );
     device.setRenderThreadFlush( []( void* ) {}, nullptr, ThreadUtil::getCurrentThreadID() ); // 이 스레드가 렌더 스레드다
 
-    RHISubmitResult results[3]{ RHISubmitResult::Accepted, RHISubmitResult::Accepted, RHISubmitResult::Accepted };
+    RHISubmitResult arrResult[3]{ RHISubmitResult::Accepted, RHISubmitResult::Accepted, RHISubmitResult::Accepted };
     device._textureUploadResult = RHISubmitResult::Busy;
     SW_EXPECT_LOG( "RHI.TextureRewriteOffRenderThread" );
     thread loader{ ThreadTestAccess::getKey(), "TestWorker", [&]()
     {
-        results[0]                = device.submitTextureUpload( kTexture, makeWholeUpload( whole ) )._result;
+        arrResult[0]                = device.submitTextureUpload( kTexture, makeWholeUpload( whole ) )._result;
         device._textureUploadResult = RHISubmitResult::Accepted;
-        results[1]                = device.submitTextureUpload( kTexture, makeWholeUpload( whole ) )._result; // 동기 로드의 재시도
-        results[2]                = device.submitTextureRegionUpload( kTexture, makeRegionUpload( part ) )._result;
+        arrResult[1]                = device.submitTextureUpload( kTexture, makeWholeUpload( whole ) )._result; // 동기 로드의 재시도
+        arrResult[2]                = device.submitTextureRegionUpload( kTexture, makeRegionUpload( part ) )._result;
     } };
     loader.join();
-    SW_EXPECT_TRUE( results[0] == RHISubmitResult::Busy );
-    SW_EXPECT_TRUE( results[1] == RHISubmitResult::Accepted );
-    SW_EXPECT_TRUE( results[2] == RHISubmitResult::Rejected );
+    SW_EXPECT_TRUE( arrResult[0] == RHISubmitResult::Busy );
+    SW_EXPECT_TRUE( arrResult[1] == RHISubmitResult::Accepted );
+    SW_EXPECT_TRUE( arrResult[2] == RHISubmitResult::Rejected );
     SW_EXPECT_EQUAL( 2u, device._textureUploadCount );
 
     SW_EXPECT_TRUE( device.submitTextureRegionUpload( kTexture, makeRegionUpload( part ) ).isAccepted() ); // 렌더 스레드의 다시 쓰기
@@ -407,9 +407,9 @@ SW_TEST_CASE( RHITextureUploadRouteTest, OffRenderThreadOnlyUploadsFirstContent 
 
     device.releaseHandle( kTexture ); // 렌더 스레드의 해제는 바로 내린다
     thread nextLoader{ ThreadTestAccess::getKey(), "TestWorker", [&]()
-    { results[0] = device.submitTextureUpload( kTexture, makeWholeUpload( whole ) )._result; } };
+    { arrResult[0] = device.submitTextureUpload( kTexture, makeWholeUpload( whole ) )._result; } };
     nextLoader.join();
-    SW_EXPECT_TRUE( results[0] == RHISubmitResult::Accepted );
+    SW_EXPECT_TRUE( arrResult[0] == RHISubmitResult::Accepted );
     device.setRenderThreadFlush( nullptr, nullptr, thread::id{} );
 }
 

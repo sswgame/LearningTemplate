@@ -1,6 +1,6 @@
 <Prefab formatVersion="0" name="PushBlock">
 	<GameObject _schemaVersion="0" _name="PushBlock" _bActive="true">
-		<_components>
+		<_listComponent>
 			<BoxCollider2DComponent _localID="17134987369502387536" _componentName="BoxCollider2DComponent"
 			                        _bActive="true"
 			                        _localPosition="0,0,0"
@@ -39,15 +39,15 @@
 			                        _defaultWeight="1"
 			                        _bCountTriggers="false">
 				<_requiredTags>
-					<_tags />
+					<_listTag />
 				</_requiredTags>
-				<_occupants />
+				<_listOccupant />
 			</GimmickTriggerComponent>
 			<PushBlockComponent _localID="9641762837265305338" _componentName="PushBlockComponent"
 			                    _bActive="true"
 			                    _cellSize="1"
 			                    _moveTime="0.3"
 			                    _bPlanar2D="false" />
-		</_components>
+		</_listComponent>
 	</GameObject>
 </Prefab>

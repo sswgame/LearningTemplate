@@ -38,8 +38,8 @@ namespace sw
         PROPERTY()
         float32 _value{ 0.0f };
 
-        /** @brief 맵 @p valueMap 를 이름 차례의 목록 @p outValues 로 옮깁니다(비우고 채운다). 해시 맵 순회 순서는 실행마다 달라 같은 상태가 다른 바이트가 된다. */
-        static void collectSorted( const unordered_map<hashed_string, float32>& valueMap, vector<SavedAttributeValue>& outValues );
+        /** @brief 맵 @p mapValue 를 이름 차례의 목록 @p outListValue 로 옮깁니다(비우고 채운다). 해시 맵 순회 순서는 실행마다 달라 같은 상태가 다른 바이트가 된다. */
+        static void collectSorted( const unordered_map<hashed_string, float32>& mapValue, vector<SavedAttributeValue>& outListValue );
     };
 
     /**
@@ -60,11 +60,11 @@ namespace sw
         PROPERTY( RuntimeState )
         int32 _level{ 1 };
         PROPERTY( RuntimeState )
-        vector<SavedAttributeValue> _setByCallers{};
+        vector<SavedAttributeValue> _listSetByCaller{};
         PROPERTY( RuntimeState )
-        vector<SavedAttributeValue> _sourceAttributes{};
+        vector<SavedAttributeValue> _listSourceAttribute{};
         PROPERTY( RuntimeState )
-        vector<TagID> _dynamicGrantedTags{};
+        vector<TagID> _listDynamicGrantedTag{};
 
         /** @brief 스펙 @p spec 의 저장 칸을 모읍니다. 맵은 이름 차례로 놓는다(`SavedAttributeValue::collectSorted`). */
         static SavedAbilityEffectSpec capture( const AbilityEffectSpec& spec );
@@ -95,7 +95,7 @@ namespace sw
         PROPERTY( Min = 0 )
         float32 _startTime{ 0.0f };
         PROPERTY()
-        vector<EvaluatedModifier> _modifiers{}; ///< 적용 순간 계산해 둔 모디파이어(활성 이펙트가 든 값 그대로)
+        vector<EvaluatedModifier> _listModifier{}; ///< 적용 순간 계산해 둔 모디파이어(활성 이펙트가 든 값 그대로)
         PROPERTY()
         hashed_string _sourceAbility{}; ///< 자기에게 건 어빌리티(`AbilityEffectContext::_sourceAbility`)
     };
@@ -145,8 +145,8 @@ namespace sw
 
     /**
      * @brief 어빌리티 컴포넌트 하나의 상태 본문입니다.
-     * @details 어빌리티 세트(`_abilitySetID`)가 주는 것은 플레이 시작에 다시 준다. 레벨과 배운 것(`learnAbility`)은 `_abilities` 가 싣는다.
-     *          실행 중이던 어빌리티는 세이브 · 키 모두 이어 간다(`_activeAbilities`). 그 발동이 건 이펙트 · 쿨다운은 이미 이어 가므로 발동만 끊으면
+     * @details 어빌리티 세트(`_abilitySetID`)가 주는 것은 플레이 시작에 다시 준다. 레벨과 배운 것(`learnAbility`)은 `_listAbility` 가 싣는다.
+     *          실행 중이던 어빌리티는 세이브 · 키 모두 이어 간다(`_listActiveAbility`). 그 발동이 건 이펙트 · 쿨다운은 이미 이어 가므로 발동만 끊으면
      *          막기 태그와 끝날 때의 일 없이 이펙트만 남는 반쪽 상태가 된다. 언리얼 GAS 도 클라이언트가 서버의 발동을 `ActivateAbility` 로 다시 돌려 세운다.
      *          칸은 리플렉션 상태 칸(`StateIO::reflected` — 안쪽 구조체까지, 실수의 유한은 아카이브가 · 개수 하한은 칸의 `PROPERTY( Min )` 이 본다)이다.
      *          빈 이름은 읽기 검사(`validateRead`)가 거절한다.
@@ -161,15 +161,15 @@ namespace sw
         PROPERTY( RuntimeState, Min = 0 )
         float32 _time{ 0.0f };
         PROPERTY( RuntimeState )
-        vector<SavedAttributeValue> _baseValues{}; ///< 붙인 세트 순서
+        vector<SavedAttributeValue> _listBaseValue{}; ///< 붙인 세트 순서
         PROPERTY( RuntimeState )
-        vector<SavedAbilityEffect> _effects{}; ///< 적용 순서
+        vector<SavedAbilityEffect> _listEffect{}; ///< 적용 순서
         PROPERTY( RuntimeState )
-        vector<SavedAbilityTag> _looseTags{};
+        vector<SavedAbilityTag> _listLooseTag{};
         PROPERTY( RuntimeState )
-        vector<SavedActiveAbility> _activeAbilities{}; ///< 스펙 순서
+        vector<SavedActiveAbility> _listActiveAbility{}; ///< 스펙 순서
         PROPERTY( RuntimeState )
-        vector<SavedGrantedAbility> _abilities{}; ///< 스펙 순서
+        vector<SavedGrantedAbility> _listAbility{}; ///< 스펙 순서
 
         void serializeState( StateIO& io );
         /** @brief 읽기 검사입니다(어트리뷰트 · 이펙트 · 모디파이어 · 태그 · 어빌리티의 빈 이름). */

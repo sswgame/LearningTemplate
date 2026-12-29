@@ -51,7 +51,7 @@ namespace sw
         void               updateMatch( GameSeconds frameTime ) override;
         void               advanceStep( bool bAutoPlay ) override;
         bool               isSetupExternal() const override { return _rollback.isActive(); }
-        void               pollMatchEvents( vector<FightingEvent>& outEvents ) override;
+        void               pollMatchEvents( vector<FightingEvent>& outListEvent ) override;
 
     private:
         /** @brief 지금 차례가 내 것이면 고른 후보의 입력 바이트를 냅니다(자동 플레이면 고를 수 있는 첫 후보). 아니면 빈 고르기입니다. */
@@ -125,10 +125,10 @@ namespace sw
         const FightingMatchSetup& setup = getSetup();
         if ( setup.isAvailable( _rollback.getLocalPlayer(), choice ) == false )
             return false;
-        const vector<hashed_string>& choices = setup.getChoices();
-        for ( int32 index = 0; index < static_cast<int32>( choices.size() ); ++index )
+        const vector<hashed_string>& listChoice = setup.getChoices();
+        for ( int32 index = 0; index < static_cast<int32>( listChoice.size() ); ++index )
         {
-            if ( choices[static_cast<size_t>( index )] != choice )
+            if ( listChoice[static_cast<size_t>( index )] != choice )
                 continue;
             _pendingChoice = index;
             _pendingTurn   = setup.computeTurnKey();
@@ -156,12 +156,12 @@ namespace sw
         return FightingRollbackSession::makeDraftByte( _pendingTurn == turnKey ? _pendingChoice : constant::invalid_index::kInt32 );
     }
 
-    void RollbackFightingGameModeComponent::pollMatchEvents( vector<FightingEvent>& outEvents )
+    void RollbackFightingGameModeComponent::pollMatchEvents( vector<FightingEvent>& outListEvent )
     {
         if ( _rollback.isActive() )
-            _rollback.collectConfirmedEvents( outEvents );
+            _rollback.collectConfirmedEvents( outListEvent );
         else
-            FightingGameModeComponent::pollMatchEvents( outEvents );
+            FightingGameModeComponent::pollMatchEvents( outListEvent );
     }
 
     optional<int32> RollbackFightingGameModeComponent::findRollbackFrame() const

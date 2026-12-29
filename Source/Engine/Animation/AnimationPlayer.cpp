@@ -25,7 +25,7 @@ namespace sw
     } // namespace
 
     AnimationPlayer::AnimationPlayer()
-        : _slots{}
+        : _arrSlot{}
         , _fadeDuration{}
         , _fadeElapsed{ 0.0f }
         , _speed{ 1.0f }
@@ -39,35 +39,35 @@ namespace sw
     {
         if ( acceptLoopMode( loopMode ) == false )
             return false;
-        _slots[0]            = Slot{};
-        _slots[0]._pPlayable = pPlayable;
-        _slots[0]._name      = pPlayable != nullptr ? name : hashed_string{};
-        _slots[0]._loopMode  = loopMode;
-        _slots[1]            = Slot{};
-        _fadeDuration        = Duration::zero();
-        _fadeElapsed         = 0.0f;
+        _arrSlot[0]            = Slot{};
+        _arrSlot[0]._pPlayable = pPlayable;
+        _arrSlot[0]._name      = pPlayable != nullptr ? name : hashed_string{};
+        _arrSlot[0]._loopMode  = loopMode;
+        _arrSlot[1]            = Slot{};
+        _fadeDuration          = Duration::zero();
+        _fadeElapsed           = 0.0f;
         return true;
     }
 
     bool AnimationPlayer::crossfade( const IAnimationPlayable* pPlayable, Duration fadeSeconds, LoopMode loopMode, const hashed_string& name )
     {
-        const bool bPlayWithoutCrossfade = pPlayable == nullptr || _slots[0]._pPlayable == nullptr || fadeSeconds <= Duration::zero();
+        const bool bPlayWithoutCrossfade = pPlayable == nullptr || _arrSlot[0]._pPlayable == nullptr || fadeSeconds <= Duration::zero();
         if ( bPlayWithoutCrossfade )
             return play( pPlayable, loopMode, name );
         if ( acceptLoopMode( loopMode ) == false )
             return false;
         // 페이드 중에 또 넘어가면 지금 섞이던 다음 슬롯이 새 출발점이다(가중치가 더 큰 쪽을 남긴다). 버린 슬롯만큼 포즈가 튀므로 끊긴 횟수를 센다.
         // 포즈를 내는 쪽(스켈레탈 애니메이터)이 직전 포즈에서 이어서 섞는다.
-        if ( _slots[1]._pPlayable != nullptr )
+        if ( _arrSlot[1]._pPlayable != nullptr )
             ++_interruptCount;
-        if ( _slots[1]._pPlayable != nullptr && getBlendAlpha() >= 0.5f )
-            _slots[0] = _slots[1];
-        _slots[1]            = Slot{};
-        _slots[1]._pPlayable = pPlayable;
-        _slots[1]._name      = name;
-        _slots[1]._loopMode  = loopMode;
-        _fadeDuration        = fadeSeconds;
-        _fadeElapsed         = 0.0f;
+        if ( _arrSlot[1]._pPlayable != nullptr && getBlendAlpha() >= 0.5f )
+            _arrSlot[0] = _arrSlot[1];
+        _arrSlot[1]            = Slot{};
+        _arrSlot[1]._pPlayable = pPlayable;
+        _arrSlot[1]._name      = name;
+        _arrSlot[1]._loopMode  = loopMode;
+        _fadeDuration          = fadeSeconds;
+        _fadeElapsed           = 0.0f;
         return true;
     }
 
@@ -86,11 +86,11 @@ namespace sw
     AnimationPlayerState AnimationPlayer::captureState() const
     {
         AnimationPlayerState state;
-        AnimationSlotState*  savedArray[2] = { &state._current, &state._next };
+        AnimationSlotState*  arrSaved[2] = { &state._current, &state._next };
         for ( uint32 slotIndex = 0; slotIndex < 2; ++slotIndex )
         {
-            const Slot&         slot  = _slots[slotIndex];
-            AnimationSlotState& saved = *savedArray[slotIndex];
+            const Slot&         slot  = _arrSlot[slotIndex];
+            AnimationSlotState& saved = *arrSaved[slotIndex];
             saved._name               = slot._pPlayable != nullptr ? slot._name : hashed_string{};
             saved._time               = slot._cursor.getTime();
             saved._loopMode           = slot._loopMode;
@@ -107,26 +107,26 @@ namespace sw
         const bool bFadeValid = MathUtil::isFinite( state._fadeElapsed ) && state._fadeElapsed >= 0.0f && state._fade >= Duration::zero();
         if ( bFadeValid == false )
             return false;
-        Slot                      restoredArray[2];
-        const AnimationSlotState* savedArray[2] = { &state._current, &state._next };
+        Slot                      arrRestored[2];
+        const AnimationSlotState* arrSaved[2] = { &state._current, &state._next };
         for ( uint32 slotIndex = 0; slotIndex < 2; ++slotIndex )
         {
-            const AnimationSlotState& saved = *savedArray[slotIndex];
+            const AnimationSlotState& saved = *arrSaved[slotIndex];
             if ( saved._name.empty() )
                 continue;
             const IAnimationPlayable* pPlayable = source.findPlayable( saved._name );
             if ( pPlayable == nullptr || acceptLoopMode( saved._loopMode ) == false )
                 return false;
-            Slot& slot      = restoredArray[slotIndex];
+            Slot& slot      = arrRestored[slotIndex];
             slot._pPlayable = pPlayable;
             slot._name      = saved._name;
             slot._loopMode  = saved._loopMode;
             if ( slot._cursor.restore( saved._time, saved._bFresh == SW_TRUE ) == false )
                 return false;
         }
-        const bool bFading = restoredArray[1]._pPlayable != nullptr;
-        _slots[0]          = restoredArray[0];
-        _slots[1]          = restoredArray[1];
+        const bool bFading = arrRestored[1]._pPlayable != nullptr;
+        _arrSlot[0]        = arrRestored[0];
+        _arrSlot[1]        = arrRestored[1];
         _fadeDuration      = bFading ? state._fade : Duration::zero();
         _fadeElapsed       = bFading ? state._fadeElapsed : 0.0f;
         return true;
@@ -136,67 +136,67 @@ namespace sw
     {
         if ( acceptLoopMode( loopMode ) == false )
             return false;
-        _slots[0]._loopMode = loopMode;
+        _arrSlot[0]._loopMode = loopMode;
         return true;
     }
 
-    void AnimationPlayer::update( float32 deltaSeconds, vector<AnimationFiredNotify>* pOutFiredList )
+    void AnimationPlayer::update( float32 deltaSeconds, vector<AnimationFiredNotify>* pOutListFired )
     {
         const float32 delta = MathUtil::max( deltaSeconds, 0.0f ) * _speed;
         const float32 alpha = getBlendAlpha();
         for ( uint32 slotIndex = 0; slotIndex < 2; ++slotIndex )
         {
-            Slot& slot = _slots[slotIndex];
+            Slot& slot = _arrSlot[slotIndex];
             if ( slot._pPlayable == nullptr )
                 continue;
             slot._lastStep = slot._cursor.advance( delta, slot._pPlayable->getPlayLength(), slot._loopMode );
-            if ( pOutFiredList != nullptr )
-                slot._pPlayable->collectFiredNotifies( slot._lastStep, slotIndex == 0 ? 1.0f - alpha : alpha, *pOutFiredList );
+            if ( pOutListFired != nullptr )
+                slot._pPlayable->collectFiredNotifies( slot._lastStep, slotIndex == 0 ? 1.0f - alpha : alpha, *pOutListFired );
         }
 
-        if ( _slots[1]._pPlayable == nullptr )
+        if ( _arrSlot[1]._pPlayable == nullptr )
             return;
         _fadeElapsed += delta;
         if ( _fadeElapsed < _fadeDuration.toSecondsFloat32() ) // 누적기 _fadeElapsed 가 float 라 견줄 때만 초로 바꾼다
             return;
-        _slots[0]     = _slots[1];
-        _slots[1]     = Slot{};
+        _arrSlot[0]   = _arrSlot[1];
+        _arrSlot[1]   = Slot{};
         _fadeDuration = Duration::zero();
         _fadeElapsed  = 0.0f;
     }
 
     bool AnimationPlayer::hasFinished() const
     {
-        const Slot& current = _slots[0];
+        const Slot& current = _arrSlot[0];
         if ( current._pPlayable == nullptr )
             return true;
-        if ( current._loopMode == LoopMode::Loop || _slots[1]._pPlayable != nullptr )
+        if ( current._loopMode == LoopMode::Loop || _arrSlot[1]._pPlayable != nullptr )
             return false;
         return current._cursor.getTime() >= current._pPlayable->getPlayLength();
     }
 
     float32 AnimationPlayer::getBlendAlpha() const
     {
-        if ( _slots[1]._pPlayable == nullptr || _fadeDuration <= Duration::zero() )
+        if ( _arrSlot[1]._pPlayable == nullptr || _fadeDuration <= Duration::zero() )
             return 0.0f;
         return MathUtil::clamp( _fadeElapsed / _fadeDuration.toSecondsFloat32(), 0.0f, 1.0f );
     }
 
     void AnimationPlayer::setCurrentTime( float32 time )
     {
-        const float32 playLength = _slots[0]._pPlayable != nullptr ? _slots[0]._pPlayable->getPlayLength() : 0.0f;
-        _slots[0]._cursor.reset( MathUtil::clamp( time, 0.0f, MathUtil::max( playLength, 0.0f ) ) );
+        const float32 playLength = _arrSlot[0]._pPlayable != nullptr ? _arrSlot[0]._pPlayable->getPlayLength() : 0.0f;
+        _arrSlot[0]._cursor.reset( MathUtil::clamp( time, 0.0f, MathUtil::max( playLength, 0.0f ) ) );
     }
 
     float32 AnimationPlayer::getCurrentNormalizedTime() const
     {
-        const Slot& current = _slots[0];
+        const Slot& current = _arrSlot[0];
         return current._pPlayable != nullptr ? current._cursor.computeNormalizedTime( current._pPlayable->getPlayLength() ) : 0.0f;
     }
 
     void AnimationPlayer::setNormalizedTime( float32 normalizedTime )
     {
-        for ( Slot& slot : _slots )
+        for ( Slot& slot : _arrSlot )
         {
             if ( slot._pPlayable != nullptr )
                 slot._cursor.setNormalizedTime( normalizedTime, slot._pPlayable->getPlayLength() );
@@ -229,14 +229,14 @@ namespace sw
         return leaderIndex;
     }
 
-    bool AnimationParameterSet::declare( const vector<AnimationParameterEntry>& declaredList )
+    bool AnimationParameterSet::declare( const vector<AnimationParameterEntry>& listDeclared )
     {
         bool                            bValid = true;
-        vector<AnimationParameterEntry> mergedList;
-        mergedList.reserve( declaredList.size() );
-        for ( const AnimationParameterEntry& declared : declaredList )
+        vector<AnimationParameterEntry> listMerged;
+        listMerged.reserve( listDeclared.size() );
+        for ( const AnimationParameterEntry& declared : listDeclared )
         {
-            const AnimationParameterEntry* pSame = VectorUtil::findBy<&AnimationParameterEntry::_name>( mergedList, declared._name );
+            const AnimationParameterEntry* pSame = VectorUtil::findBy<&AnimationParameterEntry::_name>( listMerged, declared._name );
             if ( pSame != nullptr )
             {
                 if ( pSame->_type != declared._type )
@@ -247,22 +247,22 @@ namespace sw
                 }
                 continue;
             }
-            mergedList.push_back( declared );
+            listMerged.push_back( declared );
         }
-        _declaredList = mergedList;
+        _listDeclared = listMerged;
         _bDeclared    = SW_TRUE;
         // 되살린 값(시작 전에 읽은 상태)은 같은 이름 · 종류의 키에 남긴다.
-        for ( AnimationParameterEntry& merged : mergedList )
+        for ( AnimationParameterEntry& merged : listMerged )
         {
-            const AnimationParameterEntry* pCurrent = VectorUtil::findBy<&AnimationParameterEntry::_name>( _entries, merged._name );
+            const AnimationParameterEntry* pCurrent = VectorUtil::findBy<&AnimationParameterEntry::_name>( _listEntry, merged._name );
             if ( pCurrent != nullptr && pCurrent->_type == merged._type )
                 merged._value = pCurrent->_value;
         }
-        _entries = std::move( mergedList );
+        _listEntry = std::move( listMerged );
         // 선언 전에 이름으로 쓴 값을 이제 적용한다 — 모르는 이름 · 트리거는 선언 뒤에 쓴 것과 같은 오류다.
-        vector<AnimationParameterEntry> pendingList = std::move( _pendingByNames );
-        _pendingByNames.clear();
-        for ( const AnimationParameterEntry& pending : pendingList )
+        vector<AnimationParameterEntry> listPending = std::move( _listPendingByName );
+        _listPendingByName.clear();
+        for ( const AnimationParameterEntry& pending : listPending )
         {
             bValid = setNumberByName( pending._name, pending._value ) && bValid;
         }
@@ -271,9 +271,9 @@ namespace sw
 
     optional<uint32> AnimationParameterSet::findIndex( NameHash hash, AnimationParameterType type ) const
     {
-        for ( uint32 index = 0; index < static_cast<uint32>( _entries.size() ); ++index )
+        for ( uint32 index = 0; index < static_cast<uint32>( _listEntry.size() ); ++index )
         {
-            const AnimationParameterEntry& entry = _entries[index];
+            const AnimationParameterEntry& entry = _listEntry[index];
             if ( entry._name.getHash() == hash && entry._type == type )
                 return index;
         }
@@ -282,7 +282,7 @@ namespace sw
 
     AnimationParameterEntry* AnimationParameterSet::findEntryByName( const hashed_string& name )
     {
-        return VectorUtil::findBy<&AnimationParameterEntry::_name>( _entries, name );
+        return VectorUtil::findBy<&AnimationParameterEntry::_name>( _listEntry, name );
     }
 
     void AnimationParameterSet::store( NameHash hash, const utf8* pName, AnimationParameterType type, float32 value )
@@ -294,7 +294,7 @@ namespace sw
             SW_LOG_ERROR_ID( "AnimationParameter.Undeclared", "animation parameter '%#' (%#) is written but the animation graph does not declare it with that type", pName, getEnumName( type ) );
         SW_ASSERT( index.has_value() );
         if ( index.has_value() )
-            _entries[*index]._value = value;
+            _listEntry[*index]._value = value;
     }
 
     float32 AnimationParameterSet::load( NameHash hash, const utf8* pName, AnimationParameterType type ) const
@@ -305,12 +305,12 @@ namespace sw
         if ( index.has_value() == false )
             SW_LOG_ERROR_ID( "AnimationParameter.Undeclared", "animation parameter '%#' (%#) is read but the animation graph does not declare it with that type", pName, getEnumName( type ) );
         SW_ASSERT( index.has_value() );
-        return index.has_value() ? _entries[*index]._value : 0.0f;
+        return index.has_value() ? _listEntry[*index]._value : 0.0f;
     }
 
     float32 AnimationParameterSet::getValueByName( const hashed_string& name ) const
     {
-        const AnimationParameterEntry* pEntry = VectorUtil::findBy<&AnimationParameterEntry::_name>( _entries, name );
+        const AnimationParameterEntry* pEntry = VectorUtil::findBy<&AnimationParameterEntry::_name>( _listEntry, name );
         if ( pEntry == nullptr )
             SW_LOG_ERROR_ID( "AnimationParameter.UndeclaredName", "animation parameter '%#' is read by name but the animation graph does not declare it", name.c_str() );
         SW_ASSERT( pEntry != nullptr );
@@ -330,11 +330,11 @@ namespace sw
         if ( _bDeclared == SW_FALSE )
         {
             // 그래프를 읽는 중이다 — 이름 쓰기는 한 번 쓰는 값이라 보관했다가 `declare` 가 적용한다(같은 이름은 나중 값).
-            AnimationParameterEntry* pPending = VectorUtil::findBy<&AnimationParameterEntry::_name>( _pendingByNames, name );
+            AnimationParameterEntry* pPending = VectorUtil::findBy<&AnimationParameterEntry::_name>( _listPendingByName, name );
             if ( pPending != nullptr )
                 pPending->_value = value;
             else
-                _pendingByNames.push_back( AnimationParameterEntry{ name, value, AnimationParameterType::Float } );
+                _listPendingByName.push_back( AnimationParameterEntry{ name, value, AnimationParameterType::Float } );
             return true;
         }
         AnimationParameterEntry* pEntry = findEntryByName( name );

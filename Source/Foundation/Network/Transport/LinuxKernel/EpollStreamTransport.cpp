@@ -189,16 +189,16 @@ namespace sw
                 bool        bWritable = false;
                 while ( _fd >= 0 && _sendQueue.isEmpty() == false )
                 {
-                    StreamSendSpan spans[kMaxSendSpans];
-                    iovec          vectors[kMaxSendSpans];
-                    const int32    spanCount = _sendQueue.collectSpans( spans, kMaxSendSpans, kMaxSendBytes );
+                    StreamSendSpan arrSpan[kMaxSendSpans];
+                    iovec          arrVector[kMaxSendSpans];
+                    const int32    spanCount = _sendQueue.collectSpans( arrSpan, kMaxSendSpans, kMaxSendBytes );
                     for ( int32 index = 0; index < spanCount; ++index )
                     {
-                        vectors[index].iov_base = const_cast<uint8*>( spans[index]._pData );
-                        vectors[index].iov_len  = static_cast<size_t>( spans[index]._size );
+                        arrVector[index].iov_base = const_cast<uint8*>( arrSpan[index]._pData );
+                        arrVector[index].iov_len  = static_cast<size_t>( arrSpan[index]._size );
                     }
                     msghdr message{};
-                    message.msg_iov    = vectors;
+                    message.msg_iov    = arrVector;
                     message.msg_iovlen = static_cast<size_t>( spanCount );
                     const ssize_t sent = sendmsg( _fd, &message, MSG_NOSIGNAL );
                     if ( sent < 0 )
@@ -383,11 +383,11 @@ namespace sw
         struct EpollLoop
         {
             mutex                          _commandMutex;
-            vector<uint32>                 _commandIndices; ///< 다른 스레드가 맡긴 할 일(닫기, 읽기 재개, 열기).
-            vector<uint32>                 _jobIndices;     ///< 루프 스레드 전용. 할 일을 맞바꿔서 꺼낸다.
-            vector<StreamConnectionHandle> _readyHandles;   ///< 루프 스레드 전용. 읽기 예산을 다 써 다음 차례에 이어 읽을 연결(epoll(7) 의 준비 목록)
-            vector<StreamConnectionHandle> _readyJobs;      ///< 루프 스레드 전용. 이번 차례에 읽을 준비 목록(맞바꿔서 꺼낸다)
-            StreamReceiveScratch           _receiveScratch; ///< 루프 스레드 전용 읽기 버퍼(`_receiveChunkBytes`). 넘긴 바이트를 지운다
+            vector<uint32>                 _listCommandIndex; ///< 다른 스레드가 맡긴 할 일(닫기, 읽기 재개, 열기).
+            vector<uint32>                 _listJobIndex;     ///< 루프 스레드 전용. 할 일을 맞바꿔서 꺼낸다.
+            vector<StreamConnectionHandle> _listReadyHandle;  ///< 루프 스레드 전용. 읽기 예산을 다 써 다음 차례에 이어 읽을 연결(epoll(7) 의 준비 목록)
+            vector<StreamConnectionHandle> _listReadyJob;     ///< 루프 스레드 전용. 이번 차례에 읽을 준비 목록(맞바꿔서 꺼낸다)
+            StreamReceiveScratch           _receiveScratch;   ///< 루프 스레드 전용 읽기 버퍼(`_receiveChunkBytes`). 넘긴 바이트를 지운다
             sw::thread                     _thread;
             int32                          _epollFd{ -1 };
             int32                          _wakeFd{ -1 };
@@ -398,7 +398,7 @@ namespace sw
     {
         using Internal = EpollStreamTransportInternal;
 
-        vector<unique_ptr<EpollLoop>> _loops;
+        vector<unique_ptr<EpollLoop>> _listLoop;
         int32                         _loopCount{ 0 };
         MonotonicNanoseconds          _manualNextSweep{}; ///< `pollIO` 로 도는 루프 0 의 다음 시한 점검 시각.
         int32                         _listenFd{ -1 };
@@ -409,10 +409,10 @@ namespace sw
         uint8                         _bThreaded{ SW_FALSE };
 
         /**
-         * @brief 루프 하나를 반환합니다. 루프 테이블(`_loops`)은 initialize 뒤 바뀌지 않으므로 const 로 읽습니다.
+         * @brief 루프 하나를 반환합니다. 루프 테이블(`_listLoop`)은 initialize 뒤 바뀌지 않으므로 const 로 읽습니다.
          * @note 비 const `operator[]` 는 경합 검출기에 쓰기로 잡힌다. 루프 스레드 여럿과 부르는 스레드가 함께 읽으면 경합 보고가 난다.
          */
-        EpollLoop& getLoop( int32 loopIndex ) const { return *_loops[static_cast<size_t>( loopIndex )]; }
+        EpollLoop& getLoop( int32 loopIndex ) const { return *_listLoop[static_cast<size_t>( loopIndex )]; }
 
         /** @brief fd @p fd 의 연결 슬롯을 돌림차례 루프에 엽니다. nullptr 이면 부르는 쪽이 fd 를 닫는다(`allocateConnection`). */
         EpollConnection* openFdConnection( int32 fd, const NetAddress& remote, StreamConnectionPhase phase, StreamConnectionHandle& outHandle )
@@ -441,7 +441,7 @@ namespace sw
             {
                 EpollLoop&        loop = getLoop( loopIndex );
                 ScopedLock<mutex> lock{ loop._commandMutex };
-                loop._commandIndices.push_back( index );
+                loop._listCommandIndex.push_back( index );
             }
             wakeLoop( loopIndex );
         }
@@ -492,7 +492,7 @@ namespace sw
                     if ( readCount >= _settings->_maxReadsPerEvent || readBytes >= _settings->_maxReadBytesPerEvent )
                     {
                         if ( connection.markReadyQueuedLocked() )
-                            loop._readyHandles.push_back( handle );
+                            loop._listReadyHandle.push_back( handle );
                         return;
                     }
                 }
@@ -696,12 +696,12 @@ namespace sw
         {
             EpollLoop& loop = getLoop( loopIndex );
             // 앞 차례에 예산을 다 쓴 연결이 있으면 기다리지 않는다. 이번 차례 사건이 예산을 다 쓴 연결은 다음 차례 목록으로 간다.
-            loop._readyJobs.clear();
-            loop._readyJobs.swap( loop._readyHandles );
+            loop._listReadyJob.clear();
+            loop._listReadyJob.swap( loop._listReadyHandle );
             const bool  bAcceptContinue = loopIndex == 0 && _bAcceptContinue.exchange( false, std::memory_order_acq_rel );
-            const bool  bHasReadyJob    = loop._readyJobs.empty() == false || bAcceptContinue;
-            epoll_event eventArray[Internal::kEventBatch];
-            const int32 count   = epoll_wait( loop._epollFd, eventArray, Internal::kEventBatch, bHasReadyJob ? 0 : timeoutMilli );
+            const bool  bHasReadyJob    = loop._listReadyJob.empty() == false || bAcceptContinue;
+            epoll_event arrEvent[Internal::kEventBatch];
+            const int32 count   = epoll_wait( loop._epollFd, arrEvent, Internal::kEventBatch, bHasReadyJob ? 0 : timeoutMilli );
             int32       handled = 0;
             if ( bAcceptContinue && _listenFd >= 0 )
             {
@@ -710,7 +710,7 @@ namespace sw
             }
             for ( int32 index = 0; index < count; ++index )
             {
-                const uint64 tag = eventArray[index].data.u64;
+                const uint64 tag = arrEvent[index].data.u64;
                 if ( tag == Internal::kWakeTag )
                 {
                     uint64 value = 0;
@@ -721,23 +721,23 @@ namespace sw
                 if ( tag == Internal::kListenTag )
                     acceptAvailable();
                 else
-                    handleConnectionEvent( StreamConnectionHandle::fromPacked( tag ), eventArray[index].events, loopIndex );
+                    handleConnectionEvent( StreamConnectionHandle::fromPacked( tag ), arrEvent[index].events, loopIndex );
             }
             {
                 ScopedLock<mutex> lock{ loop._commandMutex };
-                loop._jobIndices.clear();
-                loop._jobIndices.swap( loop._commandIndices );
+                loop._listJobIndex.clear();
+                loop._listJobIndex.swap( loop._listCommandIndex );
             }
-            for ( const uint32 index : loop._jobIndices )
+            for ( const uint32 index : loop._listJobIndex )
             {
                 handleCommand( index, loopIndex );
             }
-            handled += static_cast<int32>( loop._jobIndices.size() );
-            for ( const StreamConnectionHandle readyHandle : loop._readyJobs )
+            handled += static_cast<int32>( loop._listJobIndex.size() );
+            for ( const StreamConnectionHandle readyHandle : loop._listReadyJob )
             {
                 handleReadyTurn( readyHandle, loopIndex );
             }
-            handled += static_cast<int32>( loop._readyJobs.size() );
+            handled += static_cast<int32>( loop._listReadyJob.size() );
             const MonotonicNanoseconds now = MonotonicClock::now();
             if ( now >= inoutNextSweep )
             {
@@ -795,7 +795,7 @@ namespace sw
         state._bThreaded = settings._ioThreadCount > 0 ? SW_TRUE : SW_FALSE;
         for ( int32 index = 0; index < state._loopCount; ++index )
         {
-            state._loops.push_back( make_unique<EpollLoop>() );
+            state._listLoop.push_back( make_unique<EpollLoop>() );
         }
         for ( int32 index = 0; index < state._loopCount; ++index )
         {
@@ -825,7 +825,7 @@ namespace sw
     void EpollStreamTransport::shutdown()
     {
         State& state = *_state;
-        if ( state._loops.empty() )
+        if ( state._listLoop.empty() )
             return;
         // 리슨 소켓은 루프를 모두 멈춘 뒤에 닫는다. 루프 0 이 acceptAvailable 에서 `_listenFd` 를 읽고 있기 때문이다. 멈추는 동안 받은 연결은 acceptAvailable 이 바로 끊는다.
         state._stop.requestStop();
@@ -841,7 +841,7 @@ namespace sw
             {
                 EpollLoop&        loop = state.getLoop( connection.getLoopIndex() );
                 ScopedLock<mutex> commandLock{ loop._commandMutex };
-                loop._commandIndices.push_back( index );
+                loop._listCommandIndex.push_back( index );
             }
         } );
         for ( int32 index = 0; index < state._loopCount; ++index )
@@ -894,7 +894,7 @@ namespace sw
             if ( loop._wakeFd >= 0 )
                 ::close( loop._wakeFd );
         }
-        state._loops.clear();
+        state._listLoop.clear();
         state.resetAfterShutdown(); // I/O 스레드를 모두 합류한 뒤다
     }
 

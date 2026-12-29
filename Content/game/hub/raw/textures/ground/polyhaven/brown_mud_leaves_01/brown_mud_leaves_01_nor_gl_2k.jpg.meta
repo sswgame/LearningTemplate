@@ -1,8 +1,8 @@
 <AssetMeta _guid="ac5628537af945539cc04729fb4b901f" _source="brown_mud_leaves_01_nor_gl_2k.jpg">
-	<_importOverrides>
+	<_listImportOverride>
 		<AssetImportOverride _key="type" _value="&quot;&quot;Normal&quot;&quot;" />
-	</_importOverrides>
-	<_outputs>
+	</_listImportOverride>
+	<_listOutput>
 		<AssetImportOutput _name=".dds" _guid="1c4cac7858aa42d2837fe8a8265eaad5" />
-	</_outputs>
+	</_listOutput>
 </AssetMeta>

@@ -15,16 +15,16 @@ using namespace sw;
  */
 SW_TEST_CASE( StandardInputCommandsTest, DispatchRunsAtMostOneBatchPerCall )
 {
-    vector<string> lines( StandardInputCommands::kMaxLinesPerPoll + 3, string( "status" ) );
+    vector<string> listLine( StandardInputCommands::kMaxLinesPerPoll + 3, string( "status" ) );
     size_t         runCount  = 0;
     const StandardInputCommandDelegate onCommand = SW_DELEGATE_LAMBDA( StandardInputCommandDelegate, [&runCount]( string_view ) { ++runCount; } );
 
-    SW_EXPECT_FALSE( StandardInputCommands::dispatchLines( lines, onCommand ) );
+    SW_EXPECT_FALSE( StandardInputCommands::dispatchLines( listLine, onCommand ) );
     SW_EXPECT_EQUAL( StandardInputCommands::kMaxLinesPerPoll, runCount );
-    SW_EXPECT_EQUAL( size_t( 3 ), lines.size() );
-    SW_EXPECT_FALSE( StandardInputCommands::dispatchLines( lines, onCommand ) );
+    SW_EXPECT_EQUAL( size_t( 3 ), listLine.size() );
+    SW_EXPECT_FALSE( StandardInputCommands::dispatchLines( listLine, onCommand ) );
     SW_EXPECT_EQUAL( StandardInputCommands::kMaxLinesPerPoll + 3, runCount );
-    SW_EXPECT_TRUE( lines.empty() );
+    SW_EXPECT_TRUE( listLine.empty() );
 }
 
 /**
@@ -36,24 +36,24 @@ SW_TEST_CASE( StandardInputCommandsTest, OversizedAndTrailingLinesAreReported )
     size_t     runCount  = 0;
     const StandardInputCommandDelegate onCommand = SW_DELEGATE_LAMBDA( StandardInputCommandDelegate, [&runCount]( string_view ) { ++runCount; } );
 
-    vector<string> longList{ string( StandardInputCommands::kMaxLineBytes + 1, 'x' ) };
+    vector<string> listLong{ string( StandardInputCommands::kMaxLineBytes + 1, 'x' ) };
     SW_EXPECT_LOG( "StandardInput.LineTooLong" );
-    SW_EXPECT_FALSE( StandardInputCommands::dispatchLines( longList, onCommand ) );
+    SW_EXPECT_FALSE( StandardInputCommands::dispatchLines( listLong, onCommand ) );
     SW_EXPECT_EQUAL( size_t( 0 ), runCount );
-    SW_EXPECT_TRUE( longList.empty() );
+    SW_EXPECT_TRUE( listLong.empty() );
 
-    vector<string> floods( StandardInputCommands::kMaxPendingLines + 5, string( "status" ) );
+    vector<string> listFlood( StandardInputCommands::kMaxPendingLines + 5, string( "status" ) );
     SW_EXPECT_LOG( "StandardInput.LinesDropped" );
-    SW_EXPECT_FALSE( StandardInputCommands::dispatchLines( floods, onCommand ) );
-    SW_EXPECT_EQUAL( StandardInputCommands::kMaxPendingLines - StandardInputCommands::kMaxLinesPerPoll, floods.size() );
+    SW_EXPECT_FALSE( StandardInputCommands::dispatchLines( listFlood, onCommand ) );
+    SW_EXPECT_EQUAL( StandardInputCommands::kMaxPendingLines - StandardInputCommands::kMaxLinesPerPoll, listFlood.size() );
 
     runCount                 = 0;
-    vector<string> quits = { string( "status" ), string( " quit " ), string( "status" ), string( "status" ) };
+    vector<string> listQuit = { string( "status" ), string( " quit " ), string( "status" ), string( "status" ) };
     SW_EXPECT_LOG( "App.QuitRequested" );
     SW_EXPECT_LOG( "StandardInput.LinesAfterQuit" );
-    SW_EXPECT_TRUE( StandardInputCommands::dispatchLines( quits, onCommand ) );
+    SW_EXPECT_TRUE( StandardInputCommands::dispatchLines( listQuit, onCommand ) );
     SW_EXPECT_EQUAL( size_t( 1 ), runCount );
-    SW_EXPECT_TRUE( quits.empty() );
+    SW_EXPECT_TRUE( listQuit.empty() );
 }
 
 /**
@@ -62,19 +62,19 @@ SW_TEST_CASE( StandardInputCommandsTest, OversizedAndTrailingLinesAreReported )
  */
 SW_TEST_CASE( StandardInputCommandsTest, QuitBeyondPendingLimitIsKept )
 {
-    vector<string> lines( StandardInputCommands::kMaxPendingLines + 5, string( "status" ) );
-    lines.back()                              = string( "stop" );
+    vector<string> listLine( StandardInputCommands::kMaxPendingLines + 5, string( "status" ) );
+    listLine.back()                              = string( "stop" );
     const StandardInputCommandDelegate onCommand = SW_DELEGATE_LAMBDA( StandardInputCommandDelegate, []( string_view ) {} );
 
     SW_EXPECT_LOG( "StandardInput.LinesDropped" );
     SW_EXPECT_LOG( "App.QuitRequested" );
     bool bQuit = false;
-    while ( lines.empty() == false && bQuit == false )
+    while ( listLine.empty() == false && bQuit == false )
     {
-        bQuit = StandardInputCommands::dispatchLines( lines, onCommand );
+        bQuit = StandardInputCommands::dispatchLines( listLine, onCommand );
     }
     SW_EXPECT_TRUE( bQuit );
-    SW_EXPECT_TRUE( lines.empty() );
+    SW_EXPECT_TRUE( listLine.empty() );
 }
 
 SW_TEST_FILE_END()

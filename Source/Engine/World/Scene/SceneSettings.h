@@ -11,7 +11,7 @@
  * 격자 · 내리는 여유 반경 · 프레임당 읽기 시작하는 셀 수 · 짓기 시간 예산은 모두 이 데이터에서 온다. 코드에는 기본값이 없다 — 맞지 않으면 `validate` 가 오류로 멈춘다.
  *
  * [데이터 레이어]
- * 씬이 쓰는 레이어 이름과 처음 상태입니다(`_dataLayers`, 언리얼 Data Layers). 씬 오브젝트는 `layers="Winter,Night"` 로 붙고, 켜진 레이어의 오브젝트만 오른다(`SceneDataLayerSubsystem`).
+ * 씬이 쓰는 레이어 이름과 처음 상태입니다(`_listDataLayer`, 언리얼 Data Layers). 씬 오브젝트는 `layers="Winter,Night"` 로 붙고, 켜진 레이어의 오브젝트만 오른다(`SceneDataLayerSubsystem`).
  * 적지 않은 씬은 레이어가 없다 — 이미 있는 씬은 그대로 읽힌다. 형식 판을 올리지 않는 까닭이다.
  */
 #pragma once
@@ -72,7 +72,7 @@ namespace sw
         PROPERTY( Min = 0, Units = us, Tooltip = "Game thread time per frame for adding loaded cells to the world; a streaming scene needs a positive value" )
         uint32 _addToWorldBudgetMicroseconds{ 0 };
         PROPERTY( SkipIfEmpty, Tooltip = "Data layers objects of this scene can belong to (seasons, events, night)" )
-        vector<SceneDataLayerDef> _dataLayers{};
+        vector<SceneDataLayerDef> _listDataLayer{};
         /**
          * @brief 이 씬을 씬 인스턴스로 넣거나 하위 레벨로 더할 때 쿠킹이 무엇을 묶는지입니다(언리얼 Packed Level Actor). 비면 묶지 않는다 — 이미 있는 씬은 그대로 읽힌다.
          * @details `StaticMeshes`(`kPackStaticMeshes`) 면 쿠커가 이 씬의 정적 메시 씬 오브젝트(메시 컴포넌트 하나뿐 · `_bStatic` · 아무도 가리키지 않음)를 메시 · 머티리얼 · 구간마다
@@ -120,9 +120,9 @@ namespace sw
         /** @brief 이름 @p name 의 레이어를 선언했으면 그 정의입니다. 없으면 nullptr 입니다. */
         [[nodiscard]] const SceneDataLayerDef* findDataLayer( string_view name ) const;
         /**
-         * @brief @p layers 중 선언하지 않은 첫 이름입니다. 모두 선언했으면 nullptr 입니다.
+         * @brief @p listLayer 중 선언하지 않은 첫 이름입니다. 모두 선언했으면 nullptr 입니다.
          * @details 선언하지 않은 레이어는 켤 수 없어 그 레이어의 씬 오브젝트 · 셀이 영영 오르지 않는다. 문서 읽기 · 레이어 묶음 · 스트리밍 셀이 모두 이것으로 거른다.
          */
-        [[nodiscard]] const string* findUndeclaredDataLayer( const vector<string>& layers ) const;
+        [[nodiscard]] const string* findUndeclaredDataLayer( const vector<string>& listLayer ) const;
     };
 } // namespace sw

@@ -58,7 +58,7 @@ namespace sw
     };
 
     /**
-     * @brief 몬스터가 한 번 쏠 때 나가는 탄 하나입니다. 한 번에 여러 발을 쏘려면 `MonsterDef::_shots` 에 여러 개를 적습니다(겨냥한 한 발과 옆으로 한 발 같은 패턴).
+     * @brief 몬스터가 한 번 쏠 때 나가는 탄 하나입니다. 한 번에 여러 발을 쏘려면 `MonsterDef::_listShot` 에 여러 개를 적습니다(겨냥한 한 발과 옆으로 한 발 같은 패턴).
      * @details *.monsters.xml 의 `<Shot angle="90" projectile="boss_orb"/>` 한 줄에 해당한다. 쏘는 법(각도)만 여기 두고, 탄속 · 수명 · 반지름 · 피해는 탄 정의
      *          (`ProjectileCatalog`, 게임 서비스)다 — 같은 탄을 여러 종이 나눠 쓰고 탄 하나의 변형은 탄 항목 `_base` 로 차이만 적는다(무기와 탄을 나눈 것과 같은 까닭).
      */
@@ -136,7 +136,7 @@ namespace sw
     /**
      * @brief 몬스터 한 종의 데이터 정의입니다(이름과 행동 유형, 스탯, AI, 사격, 드롭 보상).
      * @details 스탯(`_stats`)과 AI(`_ai`)는 각자의 스키마로 읽는다 — 원소 하나가 스키마 하나다(언리얼 DataTable 행의 하위 구조체 자리).
-     *          액션 룸(`ActionCombatRoom`)은 스탯과 사격(`_ai._attackCoolTime`, `_ai._firstAttackDelay`, `_shots`)을 읽는다.
+     *          액션 룸(`ActionCombatRoom`)은 스탯과 사격(`_ai._attackCoolTime`, `_ai._firstAttackDelay`, `_listShot`)을 읽는다.
      */
     REFLECT()
     struct SW_KIT_BASE_API MonsterDef
@@ -158,7 +158,7 @@ namespace sw
         PROPERTY( ChildElement, Name = "AI" )
         MonsterAIDef _ai{}; ///< `<AI>`
         PROPERTY( RepeatedElement, Name = "Shot" )
-        vector<MonsterShotDef> _shots{}; ///< 한 번 쏠 때 나가는 탄 목록. 비어 있으면 쏘지 않는다
+        vector<MonsterShotDef> _listShot{}; ///< 한 번 쏠 때 나가는 탄 목록. 비어 있으면 쏘지 않는다
 
         /** @brief 모습 프리팹입니다(`<Monster prefab="guid:...">`). 프리팹의 첫 메시가 몸 반지름으로 늘어 보입니다. 비면 뷰의 공통 프리팹을 씁니다. */
         PROPERTY( Name = "prefab" )
@@ -166,13 +166,13 @@ namespace sw
 
         /** @brief 처치 보상입니다. 적은 차례대로 줍니다. */
         PROPERTY( Name = "drop" )
-        vector<MonsterDropDef> _drops{};
+        vector<MonsterDropDef> _listDrop{};
 
         /** @brief 보상 수량의 합입니다. 적지 않은 보상은 주지 않으므로 0 입니다. */
         int32 getDrop( const hashed_string& rewardID ) const
         {
             int32 amount = 0;
-            for ( const MonsterDropDef& drop : _drops )
+            for ( const MonsterDropDef& drop : _listDrop )
             {
                 amount += drop._rewardID == rewardID ? drop._amount : 0;
             }

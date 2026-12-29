@@ -26,7 +26,7 @@ namespace sw
 {
     ShopScreen::ShopScreen( const UIScreenDef& desc, unique_ptr<Widget> root )
         : UIScreen{ desc, std::move( root ) }
-        , _offers{}
+        , _listOffer{}
         , _lastReceipt{}
         , _pProvider{ nullptr }
         , _shownRevision{ 0 }
@@ -83,12 +83,12 @@ namespace sw
         if ( _bBusy == SW_TRUE || _pProvider->isPurchasePending() )
             return; // 확인 · 답을 기다리는 중의 누름은 버린다(중복 누름)
         const optional<uint32> index = findCommandRow( kOffersName );
-        if ( index.has_value() == false || *index >= _offers.size() )
+        if ( index.has_value() == false || *index >= _listOffer.size() )
         {
             refuseCommand(); // 목록의 줄이 아닌 단추가 냈다
             return;
         }
-        const ShopOffer& offer = _offers[*index];
+        const ShopOffer& offer = _listOffer[*index];
         int64            total = 0;
         if ( offer.tryComputeTotal( 1, total ) == false )
         {
@@ -121,9 +121,9 @@ namespace sw
             _bBusy = SW_TRUE;
     }
 
-    const ShopOffer* ShopScreen::findConfirmedOffer( const vector<ShopOffer>& offers, const ShopOffer& confirmed )
+    const ShopOffer* ShopScreen::findConfirmedOffer( const vector<ShopOffer>& listOffer, const ShopOffer& confirmed )
     {
-        const ShopOffer* const pOffer = VectorUtil::findBy<&ShopOffer::_offerID>( offers, confirmed._offerID );
+        const ShopOffer* const pOffer = VectorUtil::findBy<&ShopOffer::_offerID>( listOffer, confirmed._offerID );
         const bool             bSame  = pOffer != nullptr && pOffer->_unitPrice == confirmed._unitPrice && pOffer->_currency == confirmed._currency;
         return bSame ? pOffer : nullptr;
     }
@@ -138,7 +138,7 @@ namespace sw
         screen.rebuild(); // 확인 창이 떠 있던 동안의 공급자 목록으로 맞춘다
         if ( result != ConfirmDialogResult::Accepted || screen._pProvider == nullptr )
             return;
-        const ShopOffer* pOffer = findConfirmedOffer( screen._offers, confirmed );
+        const ShopOffer* pOffer = findConfirmedOffer( screen._listOffer, confirmed );
         if ( pOffer == nullptr )
         {
             screen.setStatus( LocalizedText::makeEnumKey( ShopPurchaseStatus::Rejected ) ); // 확인한 상품 · 값이 목록에서 바뀌었다. 다시 고르게 한다
@@ -198,13 +198,13 @@ namespace sw
             _bBuilt        = SW_TRUE;
             return;
         }
-        _pProvider->collectOffers( _offers );
+        _pProvider->collectOffers( _listOffer );
         pOffers->setRowFactory( SW_DELEGATE_LAMBDA( ListViewWidget::RowFactoryDelegate, []()
         { return ButtonWidget::makeTextButton( hashed_string( "Pick" ) ); } ) ); // 명령 함수 `pick`
         pOffers->setRowBinder( SW_DELEGATE_LAMBDA( ListViewWidget::RowBinderDelegate, [this]( Widget& row, uint32 itemIndex )
         {
             ButtonWidget&    button = static_cast<ButtonWidget&>( row );
-            const ShopOffer& offer  = _offers[itemIndex];
+            const ShopOffer& offer  = _listOffer[itemIndex];
             // 구매 중에도 줄은 켜 둔다 — 고르기는 `_bBusy` 가 버리고, 끄면 확인 창이 닫힐 때 덮였던 줄로 포커스가 돌아오지 못한다(패드 사용자가 자리를 잃는다).
             button.setEnabled( offer._stock != 0 );
             // 줄 이름은 상품 순번이다(`Offer0` …) — 가상 목록이 줄을 다시 써도 포커스 · 시나리오가 상품으로 가리킨다.
@@ -213,17 +213,17 @@ namespace sw
             button.setName( hashed_string( nameBuilder.view() ) );
             static_cast<TextWidget*>( button.getChild( 0 ) )->setText( makeRowText( offer ) );
         } ) );
-        pOffers->setItemCount( static_cast<uint32>( _offers.size() ) );
+        pOffers->setItemCount( static_cast<uint32>( _listOffer.size() ) );
         // 잔액은 상품이 쓰는 재화마다 한 번(진열 순서).
-        vector<string>        balances;
-        vector<hashed_string> shownList;
-        for ( const ShopOffer& offer : _offers )
+        vector<string>        listBalance;
+        vector<hashed_string> listShown;
+        for ( const ShopOffer& offer : _listOffer )
         {
-            if ( VectorUtil::addUnique( shownList, offer._currency ) == false )
+            if ( VectorUtil::addUnique( listShown, offer._currency ) == false )
                 continue;
-            balances.push_back( SW_LOCALIZED_MESSAGE( "Shop", "BalanceLine" ).addInteger( "amount", _pProvider->getBalance( offer._currency ) ).addKey( "currency", offer._currency.c_str() ).str() );
+            listBalance.push_back( SW_LOCALIZED_MESSAGE( "Shop", "BalanceLine" ).addInteger( "amount", _pProvider->getBalance( offer._currency ) ).addKey( "currency", offer._currency.c_str() ).str() );
         }
-        _viewModel.setBalance( LocalizedMessage::join( "  ", balances ) );
+        _viewModel.setBalance( LocalizedMessage::join( "  ", listBalance ) );
         _shownRevision = _pProvider->getRevision();
         _bBuilt        = SW_TRUE;
     }

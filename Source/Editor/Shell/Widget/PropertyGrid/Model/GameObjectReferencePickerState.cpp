@@ -74,7 +74,7 @@ namespace sw::editor
         : _preview{}
         , _currentText{}
         , _noneText{}
-        , _scenes{}
+        , _listScene{}
         , _bWarn{ SW_FALSE }
     {
     }
@@ -139,7 +139,7 @@ namespace sw::editor
 
     void GameObjectReferencePickerState::gatherScenes( const PropertyGridViewModel& model, uint32 rowID, GameObjectReferencePickerState& inoutChoices )
     {
-        inoutChoices._scenes.clear();
+        inoutChoices._listScene.clear();
         const PropertyInfo*        pProp  = nullptr;
         const GameObjectReference* pValue = GameObjectReferencePickerStateInternal::findRowReference( model, rowID, pProp );
         if ( pValue == nullptr )
@@ -148,8 +148,8 @@ namespace sw::editor
         {
             if ( scene == nullptr || scene->getObjectManager() == nullptr )
                 continue;
-            inoutChoices._scenes.push_back( GameObjectReferenceScene{} );
-            collectSceneChoices( *scene, *pValue, inoutChoices._scenes.back() );
+            inoutChoices._listScene.push_back( GameObjectReferenceScene{} );
+            collectSceneChoices( *scene, *pValue, inoutChoices._listScene.back() );
         }
     }
 
@@ -164,8 +164,8 @@ namespace sw::editor
         if ( GameObjectReference::resolveInScene( scene, current, currentID ) == GameObjectResolveResult::Resolved )
             outRow._currentObjectID = currentID;
         scene.getObjectManager()->forEachGameObject( DevSceneIterationAccess::getKey(), [&outRow]( GameObject* pObject )
-        { outRow._choices.push_back( GameObjectReferenceChoice{ string( pObject->getName().c_str() ), pObject->getObjectID() } ); } );
-        VectorUtil::sort( outRow._choices, []( const GameObjectReferenceChoice& lhs, const GameObjectReferenceChoice& rhs )
+        { outRow._listChoice.push_back( GameObjectReferenceChoice{ string( pObject->getName().c_str() ), pObject->getObjectID() } ); } );
+        VectorUtil::sort( outRow._listChoice, []( const GameObjectReferenceChoice& lhs, const GameObjectReferenceChoice& rhs )
         { return lhs._label < rhs._label; } );
     }
 

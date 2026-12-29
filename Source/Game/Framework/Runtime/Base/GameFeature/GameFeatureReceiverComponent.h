@@ -45,7 +45,7 @@ namespace sw
         /** @brief 규칙 @p ruleID 가 붙인 컴포넌트를 뗍니다(이미 사라졌으면 할 일이 없다). */
         void removeFeatureComponent( uint32 ruleID );
         /** @brief 지금 붙어 있는 기능 컴포넌트 수입니다. */
-        uint32 getAddedCount() const { return static_cast<uint32>( _addedList.size() ); }
+        uint32 getAddedCount() const { return static_cast<uint32>( _listAdded.size() ); }
 
     protected:
         void onUnregister( GameObjectManager& manager ) override;
@@ -62,7 +62,7 @@ namespace sw
         hashed_string _receiver{};
 
         PROPERTY( Transient )
-        vector<AddedEntry>             _addedList;   ///< 실행 중 상태 — 저장하지 않는다
+        vector<AddedEntry>             _listAdded;   ///< 실행 중 상태 — 저장하지 않는다
         GameFeatureComponentSubsystem* _pComponents; ///< 시작할 때 든 목록(빌림). 시작 전이거나 목록이 사라졌으면 nullptr
     };
 } // namespace sw

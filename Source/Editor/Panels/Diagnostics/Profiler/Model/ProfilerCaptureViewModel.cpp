@@ -23,7 +23,7 @@ namespace sw::editor
         : _scopeHistory{}
         , _rowQuery{}
         , _builtQuery{}
-        , _rows{}
+        , _listRow{}
         , _builtFrameCount{ 0 }
         , _clock{ clock }
         , _builtTime{}
@@ -117,13 +117,13 @@ namespace sw::editor
         const bool                 bWaiting   = _bCapturePaused == SW_FALSE && now - _builtTime < kRowRefreshInterval;
         const bool                 bKeepRows  = bSameQuery && ( _builtFrameCount == frameCount || bWaiting );
         if ( bKeepRows )
-            return _rows;
-        _scopeHistory.makeRows( _rowQuery, _rows );
+            return _listRow;
+        _scopeHistory.makeRows( _rowQuery, _listRow );
         _builtQuery      = _rowQuery;
         _builtFrameCount = frameCount;
         _builtTime       = now;
         _bRowsStale      = SW_FALSE;
-        return _rows;
+        return _listRow;
     }
 
     void ProfilerCaptureViewModel::pauseOnSpike()

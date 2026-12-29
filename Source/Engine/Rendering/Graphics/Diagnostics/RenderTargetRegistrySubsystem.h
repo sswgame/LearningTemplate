@@ -55,7 +55,7 @@ namespace sw
         RenderTargetRegistrySubsystem& operator=( const RenderTargetRegistrySubsystem& ) = delete;
 
         /** @brief 목록을 통째로 교체합니다(렌더 스레드). */
-        void publish( vector<RenderTargetInfo> targets );
+        void publish( vector<RenderTargetInfo> listTarget );
         /** @brief 목록을 비웁니다. 트랜지언트를 놓을 때 부릅니다. */
         void clear();
 
@@ -95,9 +95,9 @@ namespace sw
         [[nodiscard]] bool copyReadback( RenderTargetReadback& outReadback ) const;
 
     private:
-        mutable mutex                     _mutex;
-        vector<RenderTargetInfo> _targets SW_GUARDED_BY( _mutex );
-        atomic<uint64>                    _generation{ 0 };
+        mutable mutex                        _mutex;
+        vector<RenderTargetInfo> _listTarget SW_GUARDED_BY( _mutex );
+        atomic<uint64>                       _generation{ 0 };
 
         mutable mutex                            _readbackMutex;
         RenderTargetReadback _readback           SW_GUARDED_BY( _readbackMutex );          ///< 마지막 결과(`_readbackMutex`)

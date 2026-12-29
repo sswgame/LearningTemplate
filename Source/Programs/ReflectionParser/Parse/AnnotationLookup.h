@@ -19,9 +19,9 @@ namespace sw
     /** @brief 필드 줄들이 모은 코드젠 값입니다 — 생성 코드의 상수 표(플래그 비트 · 글 줄)가 된다. 플래그 이름은 엔진 쪽 상수 이름이다(멤버 `_b<X>` 의 X). */
     struct AnnotationOutput
     {
-        vector<string>               _flags; ///< 켜진 플래그의 이름
-        vector<pair<string, string>> _texts; ///< 글 칸 → 글. 칸은 Runtime 이면 `PropertyMetadata` 의 멤버 이름(`_x`), Editor 면 `EditorMetadataField` 의 이름(X)
-        vector<pair<string, string>> _customMetas;
+        vector<string>               _listFlag; ///< 켜진 플래그의 이름
+        vector<pair<string, string>> _listText; ///< 글 칸 → 글. 칸은 Runtime 이면 `PropertyMetadata` 의 멤버 이름(`_x`), Editor 면 `EditorMetadataField` 의 이름(X)
+        vector<pair<string, string>> _listCustomMeta;
         FunctionNetRole              _netRole{ FunctionNetRole::Local };
 
         /** @brief Runtime 필드를 표 순서대로 모읍니다(등록 단위 .gen.cpp 의 상수 표). 프로퍼티 · 메서드만 Runtime 필드를 갖는다(AnnotationLookup.cpp 의 `static_assert`). */
@@ -114,10 +114,10 @@ namespace sw
 
         /**
          * @brief 애노테이션 문자열의 토큰을 대상 DTO 에 넣습니다. 스코프는 DTO 타입이 정합니다.
-         * @param outUnknownTokens 필드 표에 없는 토큰을 받습니다(조용히 버리지 않습니다). 호출하는 쪽이 어느 타입 · 멤버인지 붙여 오류로 알립니다.
+         * @param outListUnknownToken 필드 표에 없는 토큰을 받습니다(조용히 버리지 않습니다). 호출하는 쪽이 어느 타입 · 멤버인지 붙여 오류로 알립니다.
          */
         template <typename TParsed>
-        static void apply( string_view annotationSpelling, TParsed& target, vector<string>& outUnknownTokens );
+        static void apply( string_view annotationSpelling, TParsed& target, vector<string>& outListUnknownToken );
 
         /**
          * @brief 애노테이션 토큰을 DTO 에 넣고, 필드 표(PredefinedAnnotationField.xxx)에 없는 토큰이 있으면 알립니다.
@@ -136,7 +136,7 @@ namespace sw
 
     private:
         /** @brief 모르는 토큰을 알립니다. */
-        static void reportUnknownTokens( const ReflectAnnotationDesc& desc, string_view owner, string_view site, const vector<string>& unknownTokens );
+        static void reportUnknownTokens( const ReflectAnnotationDesc& desc, string_view owner, string_view site, const vector<string>& listUnknownToken );
     };
 
     // 정의는 AnnotationLookup.cpp 에 있고 이 DTO 들로만 인스턴스화합니다.

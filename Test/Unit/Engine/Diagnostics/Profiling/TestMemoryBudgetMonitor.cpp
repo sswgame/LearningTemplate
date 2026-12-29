@@ -38,7 +38,7 @@ SW_TEST_CASE( MemoryBudgetMonitorTest, AppliesBudgetsFromJSON )
     MemoryProfiler profiler;
     profiler.setBudget( MemoryTag::Physics, 123 ); // 표에 없으니 지워진다
 
-    SW_REQUIRE_TRUE( applyBudgetJSON( R"({ "_budgetMap": { "Texture": { "_megabytes": 2 }, "UI": { "_megabytes": 0.5 } } })", profiler ).has_value() );
+    SW_REQUIRE_TRUE( applyBudgetJSON( R"({ "_mapBudget": { "Texture": { "_megabytes": 2 }, "UI": { "_megabytes": 0.5 } } })", profiler ).has_value() );
     SW_EXPECT_EQUAL( uint64{ 2 } * 1024 * 1024, profiler.getBudget( MemoryTag::Texture ) );
     SW_EXPECT_EQUAL( uint64{ 512 * 1024 }, profiler.getBudget( MemoryTag::UI ) );
     SW_EXPECT_EQUAL( uint64{ 0 }, profiler.getBudget( MemoryTag::Physics ) );
@@ -54,12 +54,12 @@ SW_TEST_CASE( MemoryBudgetMonitorTest, RejectsMalformedBudgetsWithoutApplyingAny
     MemoryProfiler profiler;
     profiler.setBudget( MemoryTag::Mesh, 777 );
 
-    const utf8* const badJSONs[] = {
-        R"({ "_budgetMap": { "Textures": { "_megabytes": 1 } } })",
-        R"({ "_budgetMap": { "Mesh": { "_megabytes": 1 }, "MESH": { "_megabytes": 2 } } })", // 태그 이름은 대소문자를 무시한다
-        R"({ "_budgetMap": { "Texture": { "_megabytes": 0 } } })",
+    const utf8* const arrBadJSON[] = {
+        R"({ "_mapBudget": { "Textures": { "_megabytes": 1 } } })",
+        R"({ "_mapBudget": { "Mesh": { "_megabytes": 1 }, "MESH": { "_megabytes": 2 } } })", // 태그 이름은 대소문자를 무시한다
+        R"({ "_mapBudget": { "Texture": { "_megabytes": 0 } } })",
     };
-    for ( const utf8* pJSON : badJSONs )
+    for ( const utf8* pJSON : arrBadJSON )
     {
         const expected<void> applied = applyBudgetJSON( pJSON, profiler );
         SW_EXPECT_FALSE_MSG( applied.has_value(), pJSON );
@@ -68,15 +68,15 @@ SW_TEST_CASE( MemoryBudgetMonitorTest, RejectsMalformedBudgetsWithoutApplyingAny
 }
 
 /**
- * @brief [MemoryBudgetMonitorTest] 모르는 키와 옛 배열 꼴(`_budgets`)은 설정 읽기가 그 키를 알리고 거절한다
+ * @brief [MemoryBudgetMonitorTest] 모르는 키와 옛 배열 꼴(`_listBudget`)은 설정 읽기가 그 키를 알리고 거절한다
  */
 SW_TEST_CASE( MemoryBudgetMonitorTest, RejectsUnknownKey )
 {
     SW_EXPECT_LOG( "Serialization.OrphanValue" );
     MemoryProfiler profiler;
     profiler.setBudget( MemoryTag::Mesh, 777 );
-    SW_EXPECT_FALSE( applyBudgetJSON( R"({ "_budgetMap": { "Texture": { "_megabytes": 1, "_limit": 2 } } })", profiler ).has_value() );
-    SW_EXPECT_FALSE( applyBudgetJSON( R"({ "_budgets": [ { "_tag": "Texture", "_megabytes": 1 } ] })", profiler ).has_value() );
+    SW_EXPECT_FALSE( applyBudgetJSON( R"({ "_mapBudget": { "Texture": { "_megabytes": 1, "_limit": 2 } } })", profiler ).has_value() );
+    SW_EXPECT_FALSE( applyBudgetJSON( R"({ "_listBudget": [ { "_tag": "Texture", "_megabytes": 1 } ] })", profiler ).has_value() );
     SW_EXPECT_EQUAL( uint64{ 777 }, profiler.getBudget( MemoryTag::Mesh ) );
 }
 
@@ -86,8 +86,8 @@ SW_TEST_CASE( MemoryBudgetMonitorTest, RejectsUnknownKey )
 SW_TEST_CASE( MemoryBudgetMonitorTest, PlatformOverrideChangesOneTagOnly )
 {
     string merged;
-    SW_REQUIRE_TRUE( PlatformConfigOverride::apply( R"({ "_budgetMap": { "Texture": { "_megabytes": 2 }, "UI": { "_megabytes": 1 } } })",
-                                                    R"({ "_budgetMap": { "Texture": { "_megabytes": 4 } } })", "test override", merged ) );
+    SW_REQUIRE_TRUE( PlatformConfigOverride::apply( R"({ "_mapBudget": { "Texture": { "_megabytes": 2 }, "UI": { "_megabytes": 1 } } })",
+                                                    R"({ "_mapBudget": { "Texture": { "_megabytes": 4 } } })", "test override", merged ) );
     MemoryProfiler profiler;
     SW_REQUIRE_TRUE( applyBudgetJSON( merged, profiler ).has_value() );
     SW_EXPECT_EQUAL( uint64{ 4 * 1024 * 1024 }, profiler.getBudget( MemoryTag::Texture ) );

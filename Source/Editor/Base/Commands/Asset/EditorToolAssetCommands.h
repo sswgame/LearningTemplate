@@ -64,15 +64,15 @@ namespace sw::editor
          *          포커스된 프리팹과 다른 오브젝트를 비교하면 "모두 적용" 이 그 오브젝트로 프리팹 파일을 덮는다.
          */
         static void collectPrefabOverrides( sw::GameObject* pObject, string_view focusedPrefabPath, string& outPrefabPath,
-                                            string& outInstanceName, vector<PrefabOverrideItem>& outOverrides,
-                                            vector<string>& outNestedPrefabs );
+                                            string& outInstanceName, vector<PrefabOverrideItem>& outListOverride,
+                                            vector<string>& outListNestedPrefab );
 
         /**
          * @brief 인스턴스와 프리팹 기본값(CDO)의 컴포넌트 프로퍼티 차이를 모읍니다.
          * @details 컴포넌트는 안정 키(`타입#n`)로 짝짓고, 값은 `PropertySerializer` 한 벌로 비교하고 기록한다. 타입 이름으로 짝지으면 같은 타입의
          *          두 번째 컴포넌트가 첫 번째의 원형과 비교되고, 비트필드를 바이트째 비교하면 같은 바이트의 다른 플래그까지 오버라이드로 보이므로 주의한다.
          */
-        static void collectComponentOverrides( GameObject* pInstance, const GameObject* pCdo, vector<PrefabOverrideItem>& outOverrides );
+        static void collectComponentOverrides( GameObject* pInstance, const GameObject* pCdo, vector<PrefabOverrideItem>& outListOverride );
         /**
          * @brief 오버라이드 하나를 템플릿 기본값으로 되돌립니다. 원형은 `EditorDefaultObjectSubsystem::loadPrefabDefaultObject` 의 것입니다(`revertComponentOverride`).
          * @return 되돌렸으면 true 입니다. 프리팹 인스턴스가 아니거나 원형이 없거나 값을 옮기지 못하면 false 이고 항목은 그대로입니다.

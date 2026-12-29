@@ -51,7 +51,7 @@ namespace sw
 
     /**
      * @class WheeledVehicleComponent
-     * @brief 물리 차입니다(언리얼 Chaos Vehicle · 유니티 WheelCollider 의 자리). 바퀴는 차축 목록(`_axles`)이 정합니다(차체 기준, 앞 +Z, 붙는 높이
+     * @brief 물리 차입니다(언리얼 Chaos Vehicle · 유니티 WheelCollider 의 자리). 바퀴는 차축 목록(`_listAxle`)이 정합니다(차체 기준, 앞 +Z, 붙는 높이
      *        `_wheelMountHeight`). 승용차(차축 2), 트럭 · 버스(3 이상), 이륜차(외바퀴 차축 2 + `_maxLeanAngle`), 트레일러(구동 차축 없음)가 같은 컴포넌트입니다.
      *        트레일러는 이 컴포넌트를 단 동적 강체를 `JointComponent` 로 견인차에 잇고, 관절을 끄면 떨어집니다.
      * @details 차체 바디가 생긴 뒤 첫 물리 프레임에 차를 만들고, 바디가 다시 지어지면 차도 다시 짓습니다. 운전 입력(`setDriverInput`)은 어느 틱에서든
@@ -103,7 +103,7 @@ namespace sw
         PROPERTY( Category = "Wheels", DisplayName = "Wheel Width", Min = 0.01, Units = m )
         float32 _wheelWidth{ 0.25f };
         PROPERTY( Category = "Wheels", DisplayName = "Axles", Tooltip = "Front to back; a trailer has no driven axle" )
-        vector<VehicleAxle> _axles{
+        vector<VehicleAxle> _listAxle{
             VehicleAxle{ VehicleAxle::kCarAxleOffset, VehicleAxle::kCarHalfTrack,  true, false, false},
             VehicleAxle{-VehicleAxle::kCarAxleOffset, VehicleAxle::kCarHalfTrack, false,  true,  true}
         };
@@ -128,9 +128,9 @@ namespace sw
         PROPERTY( Category = "Engine", DisplayName = "Max RPM", Min = 1000.0 ) // 최저 회전수(`PhysicsWheeledVehicleDesc::_engineMinRpm`)보다 낮으면 차를 만들지 않는다
         float32 _engineMaxRpm{ 6000.0f };
         PROPERTY( Category = "Transmission", DisplayName = "Gear Ratios", Tooltip = "Forward gears from first, all positive" )
-        vector<float32> _gearRatios{ 2.66f, 1.78f, 1.3f, 1.0f, 0.74f };
+        vector<float32> _listGearRatio{ 2.66f, 1.78f, 1.3f, 1.0f, 0.74f };
         PROPERTY( Category = "Transmission", DisplayName = "Reverse Gear Ratios", Tooltip = "All negative" )
-        vector<float32> _reverseGearRatios{ -2.9f };
+        vector<float32> _listReverseGearRatio{ -2.9f };
         PROPERTY( Category = "Transmission", DisplayName = "Final Drive Ratio", Min = 0.01 )
         float32 _finalDriveRatio{ 3.42f };
         PROPERTY( Category = "Transmission", DisplayName = "Gear Switch Time", Min = 0.0, Units = s )

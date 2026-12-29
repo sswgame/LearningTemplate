@@ -50,7 +50,7 @@ namespace sw
         void appendMessage( ChatMessage&& message );
         void onSendReply( const OnlineResult<ChatSendReply>& reply );
 
-        const deque<ChatMessage>& getLines() const { return _lines; }
+        const deque<ChatMessage>& getLines() const { return _listLine; }
         /** @brief 마지막 보내기 결과입니다. 공통 범주(로그인 · 장애 · 버전 · 빈 글)는 `_errorCode` 로 온다. */
         const ChatServiceResult& getLastResult() const { return _lastResult; }
         Duration                 getRetryAfter() const { return _retryAfter; }
@@ -59,9 +59,9 @@ namespace sw
         WeakRefSource& getWeakRefSource() { return _weakRefSource; }
 
     private:
-        deque<ChatMessage>  _lines;
+        deque<ChatMessage>  _listLine;
         ConsumerToken       _consumerToken;
-        vector<ChatMessage> _polledList;
+        vector<ChatMessage> _listPolled;
         ChatClient*         _pClient;
         uint32              _accountRevision; ///< 마지막으로 본 `ChatClient::getAccountRevision`
         uint64              _revision;

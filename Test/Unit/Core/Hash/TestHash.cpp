@@ -162,11 +162,11 @@ SW_TEST_CASE( HashLocalTest, DefaultHashUsesComputeHash )
     SW_EXPECT_EQUAL( static_cast<size_t>( 0x9364097B12548453ull ), DefaultHash<int32>{}( 7 ) );
 
     const HashedKey                 swapped{ 2, 1 };
-    unordered_map<HashedKey, int32> valueMap;
-    valueMap[key]     = 10;
-    valueMap[swapped] = 20;
-    SW_EXPECT_EQUAL( 10, valueMap[key] );
-    SW_EXPECT_EQUAL( 20, valueMap[swapped] );
+    unordered_map<HashedKey, int32> mapValue;
+    mapValue[key]     = 10;
+    mapValue[swapped] = 20;
+    SW_EXPECT_EQUAL( 10, mapValue[key] );
+    SW_EXPECT_EQUAL( 20, mapValue[swapped] );
 
     const string text( "name" );
     SW_EXPECT_EQUAL( DefaultHash<string>{}( text ), DefaultHash<string>{}( string_view( "name" ) ) );
@@ -180,15 +180,15 @@ SW_TEST_CASE( HashLocalTest, DefaultHashUsesComputeHash )
  */
 SW_TEST_CASE( HashLocalTest, IntegerHashSpreadsLowBitsAndKeepsHighHalfInTag )
 {
-    uint64                           storages[64]{};
-    bool                             lowBitsSeenArray[8]{};
+    uint64                           arrStorage[64]{};
+    bool                             arrLowBitsSeen[8]{};
     const DefaultHash<const uint64*> hasher{};
-    for ( const uint64& value : storages )
+    for ( const uint64& value : arrStorage )
     {
-        lowBitsSeenArray[hasher( &value ) & 7u] = true;
+        arrLowBitsSeen[hasher( &value ) & 7u] = true;
     }
     uint32 seenCount = 0;
-    for ( const bool bSeen : lowBitsSeenArray )
+    for ( const bool bSeen : arrLowBitsSeen )
     {
         seenCount += bSeen ? 1u : 0u;
     }
@@ -241,12 +241,12 @@ SW_TEST_CASE( HashTest, BytesValueAndTextAgree )
     SW_EXPECT_EQUAL( Hash::compute( "a", 1, TextCase::Exact ), Hash::compute( uint8{ 'a' } ) );
 
     const uint32     word                = 0x04030201u;
-    const uint8      littleEndians[4]  = { 0x01, 0x02, 0x03, 0x04 };
-    const uint32     expectedFromBytes32 = Hash::compute<HashAlgorithm::FNV1a32>( littleEndians, sizeof( littleEndians ) );
+    const uint8      arrLittleEndian[4]  = { 0x01, 0x02, 0x03, 0x04 };
+    const uint32     expectedFromBytes32 = Hash::compute<HashAlgorithm::FNV1a32>( arrLittleEndian, sizeof( arrLittleEndian ) );
     constexpr uint32 kCompileTimeWord    = Hash::compute<HashAlgorithm::FNV1a32>( 0x04030201u );
     SW_EXPECT_EQUAL( expectedFromBytes32, Hash::compute<HashAlgorithm::FNV1a32>( word ) );
     SW_EXPECT_EQUAL( expectedFromBytes32, kCompileTimeWord );
-    SW_EXPECT_EQUAL( Hash::compute( littleEndians, sizeof( littleEndians ) ), Hash::compute( word ) );
+    SW_EXPECT_EQUAL( Hash::compute( arrLittleEndian, sizeof( arrLittleEndian ) ), Hash::compute( word ) );
 }
 
 /**
@@ -291,11 +291,11 @@ SW_TEST_CASE( HashTest, HasherMatchesOneShotChain )
 SW_TEST_CASE( HashTest, WideCharTextIsNotTruncatedToOneByte )
 {
     // 상위 바이트만 다르고 하위 바이트는 둘 다 0 이다.
-    const utf16 wideAs[] = { static_cast<utf16>( 0xAC00 ), static_cast<utf16>( 0 ) };
-    const utf16 wideBs[] = { static_cast<utf16>( 0xAD00 ), static_cast<utf16>( 0 ) };
+    const utf16 arrWideA[] = { static_cast<utf16>( 0xAC00 ), static_cast<utf16>( 0 ) };
+    const utf16 arrWideB[] = { static_cast<utf16>( 0xAD00 ), static_cast<utf16>( 0 ) };
 
-    SW_EXPECT_TRUE( Hash::compute( wideAs, 1, TextCase::IgnoreCase ) != Hash::compute( wideBs, 1, TextCase::IgnoreCase ) );
-    SW_EXPECT_TRUE( Hash::compute<HashAlgorithm::FNV1a32>( wideAs, 1, TextCase::IgnoreCase ) != Hash::compute<HashAlgorithm::FNV1a32>( wideBs, 1, TextCase::IgnoreCase ) );
+    SW_EXPECT_TRUE( Hash::compute( arrWideA, 1, TextCase::IgnoreCase ) != Hash::compute( arrWideB, 1, TextCase::IgnoreCase ) );
+    SW_EXPECT_TRUE( Hash::compute<HashAlgorithm::FNV1a32>( arrWideA, 1, TextCase::IgnoreCase ) != Hash::compute<HashAlgorithm::FNV1a32>( arrWideB, 1, TextCase::IgnoreCase ) );
 }
 
 /**
@@ -349,10 +349,10 @@ SW_TEST_CASE( HashTest, TextRoundTripsAndRejectsWrongLength )
  */
 SW_TEST_CASE( HashTest, TextListHashKeepsBoundaries )
 {
-    const auto hashList = []( const vector<string>& texts )
+    const auto hashList = []( const vector<string>& listText )
     {
         Hasher hasher;
-        hasher.addEach( texts, TextCase::Exact );
+        hasher.addEach( listText, TextCase::Exact );
         return hasher.finish();
     };
     SW_EXPECT_NOT_EQUAL( hashList( { "AB", "C" } ), hashList( { "A", "BC" } ) );

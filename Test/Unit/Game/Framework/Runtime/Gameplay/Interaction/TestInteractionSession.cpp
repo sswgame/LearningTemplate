@@ -22,7 +22,7 @@ namespace
             step._presses                   = presses;
             step._decay                     = decay;
             shared_ptr<InteractionDef> pDef = sw::make_shared<InteractionDef>();
-            pDef->_steps.push_back( step );
+            pDef->_listStep.push_back( step );
             return pDef;
         }
 
@@ -34,7 +34,7 @@ namespace
             step._delayMax                  = Duration::fromMilliseconds( 1500 );
             step._window                    = Duration::fromMilliseconds( 250 );
             shared_ptr<InteractionDef> pDef = sw::make_shared<InteractionDef>();
-            pDef->_steps.push_back( step );
+            pDef->_listStep.push_back( step );
             return pDef;
         }
 

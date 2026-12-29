@@ -20,21 +20,21 @@ namespace sw::editor
 
     MatchModeEditModel::MatchModeEditModel( CommandStack& stack )
         : CatalogRuntimeEditModel<MatchModeCatalog>{ stack, {} }
-        , _modeElements{}
+        , _listModeElement{}
     {
     }
 
     void MatchModeEditModel::rebuildRows()
     {
-        _modeElements.clear();
+        _listModeElement.clear();
         if ( isRuntimeLoaded() == false )
         {
             _runtime = MatchModeCatalog{};
             return;
         }
-        collectChildren( getDocument().getParsed().getRootIndex(), MatchModeEditModelInternal::kModeElement, _modeElements );
-        if ( matchRuntimeCount( _modeElements.size(), _runtime.getModes().size() ) == false )
-            _modeElements.clear();
+        collectChildren( getDocument().getParsed().getRootIndex(), MatchModeEditModelInternal::kModeElement, _listModeElement );
+        if ( matchRuntimeCount( _listModeElement.size(), _runtime.getModes().size() ) == false )
+            _listModeElement.clear();
     }
 
     bool MatchModeEditModel::addMode()
@@ -42,32 +42,32 @@ namespace sw::editor
         using Internal = MatchModeEditModelInternal;
         if ( isRuntimeLoaded() == false )
             return false;
-        const vector<MatchModeDef>& modes     = _runtime.getModes();
-        const int64                 timeLimit = modes.empty() ? Internal::kNewMatchTimeLimitMs : modes.back()._matchTimeLimit.toMilliseconds();
+        const vector<MatchModeDef>& listMode  = _runtime.getModes();
+        const int64                 timeLimit = listMode.empty() ? Internal::kNewMatchTimeLimitMs : listMode.back()._matchTimeLimit.toMilliseconds();
         const string                idName    = XMLFields::getFieldAttributeName( &MatchModeDef::_modeID );
         return addElement( getDocument().getParsed().getRootIndex(), Internal::kModeElement,
                            {
-                               CatalogXMLNewAttribute{ idName, makeUniqueText( _modeElements, idName, Internal::kNewModeID ) },
+                               CatalogXMLNewAttribute{ idName, makeUniqueText( _listModeElement, idName, Internal::kNewModeID ) },
                                makeInteger( XMLFields::getFieldAttributeName( &MatchModeDef::_matchTimeLimit ), timeLimit ),
         } );
     }
 
     bool MatchModeEditModel::removeMode( uint32 mode )
     {
-        return mode < _modeElements.size() && removeElement( _modeElements[mode] );
+        return mode < _listModeElement.size() && removeElement( _listModeElement[mode] );
     }
 
-    void MatchModeEditModel::collectRatingWindows( uint32 mode, vector<float32>& outWindows ) const
+    void MatchModeEditModel::collectRatingWindows( uint32 mode, vector<float32>& outListWindow ) const
     {
-        outWindows.clear();
+        outListWindow.clear();
         if ( mode >= _runtime.getModes().size() )
             return;
         const MatchModeDef& def         = _runtime.getModes()[mode];
         const int32         secondCount = static_cast<int32>( def._maxWait.toSeconds() ); // 칸의 상한이 한 시간이라 표본은 3601 개를 넘지 않는다
-        outWindows.reserve( static_cast<size_t>( secondCount ) + 1 );
+        outListWindow.reserve( static_cast<size_t>( secondCount ) + 1 );
         for ( int32 second = 0; second <= secondCount; ++second )
         {
-            outWindows.push_back( static_cast<float32>( def.computeRatingWindow( Duration::fromSeconds( second ) ) ) );
+            outListWindow.push_back( static_cast<float32>( def.computeRatingWindow( Duration::fromSeconds( second ) ) ) );
         }
     }
 } // namespace sw::editor

@@ -68,7 +68,7 @@ namespace sw::editor
 
     EditorRenderedThumbnailCache::EditorRenderedThumbnailCache()
         : _viewport{}
-        , _entryMap{}
+        , _mapEntry{}
         , _job{}
         , _sourceRevision{ 0 }
         , _shaderPassCount{ 0 }
@@ -101,11 +101,11 @@ namespace sw::editor
         _moduleUnloadingSubscription.reset();
         _moduleTypesRegisteredSubscription.reset();
         releaseScene();
-        for ( auto it = _entryMap.begin(); it != _entryMap.end(); ++it )
+        for ( auto it = _mapEntry.begin(); it != _mapEntry.end(); ++it )
         {
-            releaseTarget( _entryMap.valueAt( it ) );
+            releaseTarget( _mapEntry.valueAt( it ) );
         }
-        _entryMap.clear();
+        _mapEntry.clear();
     }
 
     void EditorRenderedThumbnailCache::subscribeModulePhases()
@@ -131,9 +131,9 @@ namespace sw::editor
     void EditorRenderedThumbnailCache::restartEntries( optional<EditorThumbnailSubject> subject )
     {
         releaseScene();
-        for ( auto it = _entryMap.begin(); it != _entryMap.end(); ++it )
+        for ( auto it = _mapEntry.begin(); it != _mapEntry.end(); ++it )
         {
-            Entry& entry = _entryMap.valueAt( it );
+            Entry& entry = _mapEntry.valueAt( it );
             if ( subject.has_value() == false || entry._subject == *subject )
                 entry._state = EntryState::Pending;
         }
@@ -143,10 +143,10 @@ namespace sw::editor
     {
         if ( _job.has_value() )
             return true;
-        for ( auto it = _entryMap.begin(); it != _entryMap.end(); ++it )
+        for ( auto it = _mapEntry.begin(); it != _mapEntry.end(); ++it )
         {
             const bool bUnchecked = it->_value._state == EntryState::Pending || it->_value._revision != _sourceRevision; // 번호가 오른 것은 다음 `update` 가 다이제스트를 잰다
-            if ( bUnchecked && _entryMap.isVisible( it->_value ) )
+            if ( bUnchecked && _mapEntry.isVisible( it->_value ) )
                 return true;
         }
         return false;
@@ -157,13 +157,13 @@ namespace sw::editor
         const bool bRendered = gv_editorRenderedThumbnails && subject != EditorThumbnailSubject::None;
         if ( assetID.empty() || bRendered == false )
             return nullptr;
-        Entry* pEntry = _entryMap.findVisible( assetID );
+        Entry* pEntry = _mapEntry.findVisible( assetID );
         if ( pEntry == nullptr )
         {
             Entry entry;
             entry._assetID = assetID;
             entry._subject = subject;
-            _entryMap.insertVisible( _entryMap.getLookupKey(), std::move( entry ) );
+            _mapEntry.insertVisible( _mapEntry.getLookupKey(), std::move( entry ) );
             return nullptr;
         }
         if ( pEntry->_targetID == 0 )
@@ -181,7 +181,7 @@ namespace sw::editor
     {
         SW_EDITOR_PROFILE_SCOPE( "GT.Editor.thumbnail.rendered" );
         subscribeModulePhases();
-        _entryMap.beginFrame();
+        _mapEntry.beginFrame();
         _sourceRevision              = sourceRevision;
         const uint32 shaderPassCount = EditorRenderedThumbnailCacheInternal::getShaderPassCount();
         if ( _shaderPassCount != shaderPassCount )
@@ -191,8 +191,8 @@ namespace sw::editor
         }
         if ( _job.has_value() )
         {
-            const Entry* pEntry = _entryMap.find( _job->_key );
-            if ( pEntry == nullptr || _entryMap.isVisible( *pEntry ) == false )
+            const Entry* pEntry = _mapEntry.find( _job->_key );
+            if ( pEntry == nullptr || _mapEntry.isVisible( *pEntry ) == false )
                 finishJob( EntryState::Pending );
         }
         if ( _sourceRevision != 0 )
@@ -207,15 +207,15 @@ namespace sw::editor
             expireJob( now ); // 이번 걸음에 끝난 것은 시한을 넘겼어도 받는다
         if ( hasPendingJobs() == false )
             _viewport.shutdown(); // 씬마다 렌더러가 하나 선다 — 그릴 것이 없으면 들지 않는다
-        _entryMap.evictOverCapacity( &EditorRenderedThumbnailCache::releaseTarget );
+        _mapEntry.evictOverCapacity( &EditorRenderedThumbnailCache::releaseTarget );
     }
 
     void EditorRenderedThumbnailCache::refreshChangedEntries( const EditorAssetIndex& index )
     {
-        for ( auto it = _entryMap.begin(); it != _entryMap.end(); ++it )
+        for ( auto it = _mapEntry.begin(); it != _mapEntry.end(); ++it )
         {
-            Entry&     entry      = _entryMap.valueAt( it );
-            const bool bUnchecked = entry._state != EntryState::Pending && entry._revision != _sourceRevision && _entryMap.isVisible( entry );
+            Entry&     entry      = _mapEntry.valueAt( it );
+            const bool bUnchecked = entry._state != EntryState::Pending && entry._revision != _sourceRevision && _mapEntry.isVisible( entry );
             if ( bUnchecked == false )
                 continue;
             entry._revision = _sourceRevision;
@@ -228,10 +228,10 @@ namespace sw::editor
     {
         Entry* pNext = nullptr;
         Job    job;
-        for ( auto it = _entryMap.begin(); it != _entryMap.end(); ++it )
+        for ( auto it = _mapEntry.begin(); it != _mapEntry.end(); ++it )
         {
-            Entry&     entry     = _entryMap.valueAt( it );
-            const bool bWaiting  = entry._state == EntryState::Pending && _entryMap.isVisible( entry );
+            Entry&     entry     = _mapEntry.valueAt( it );
+            const bool bWaiting  = entry._state == EntryState::Pending && _mapEntry.isVisible( entry );
             const bool bEarliest = pNext == nullptr || entry._attemptOrder < pNext->_attemptOrder;
             if ( bWaiting == false || bEarliest == false )
                 continue;
@@ -283,7 +283,7 @@ namespace sw::editor
             finishJob( EntryState::Failed ); // 프리팹이 스스로 사라졌다
             return;
         }
-        if ( _entryMap.find( _job->_key )->_subject == EditorThumbnailSubject::Material )
+        if ( _mapEntry.find( _job->_key )->_subject == EditorThumbnailSubject::Material )
         {
             // 머티리얼은 씬과 따로 읽힌다 — 읽기 전에는 배치가 없어 빈 그림이 다 그린 것으로 보인다. 후처리 머티리얼의 셰이더는 메시를 그리지 못한다.
             const Material*      pMaterial = pSubject->getComponent<MeshComponent>()->getMaterial();
@@ -346,7 +346,7 @@ namespace sw::editor
     {
         if ( _job.has_value() == false )
             return;
-        Entry* pEntry = _entryMap.find( _job->_key );
+        Entry* pEntry = _mapEntry.find( _job->_key );
         if ( pEntry != nullptr && state != EntryState::Pending )
         {
             releaseTarget( *pEntry );

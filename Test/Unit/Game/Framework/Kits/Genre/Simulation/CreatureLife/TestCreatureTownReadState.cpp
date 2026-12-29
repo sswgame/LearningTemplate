@@ -25,7 +25,7 @@ SW_TEST_FILE_BEGIN( TestCreatureTownReadState )
 namespace
 {
     // CreatureTown 의 PROPERTY( CustomState ) 칸 이름
-    constexpr const utf8* kHabitatListField = "_habitats";
+    constexpr const utf8* kHabitatListField = "_listHabitat";
 
     const sw::vector<sw::HabitatInstance>& getHabitats( const sw::CreatureTown& town )
     {
@@ -48,10 +48,10 @@ namespace
     /** @brief 서식지 하나에 생물 하나가 머물고 집 하나에 사는 마을을 꾸밉니다. */
     struct CreatureTownFixture
     {
-        sw::vector<sw::HabitatInstance> _habitats{};
-        sw::vector<sw::TownCreature>    _creatures{};
-        sw::vector<sw::CreatureHouse>   _houses{};
-        sw::vector<sw::hashed_string>   _openRequests{};
+        sw::vector<sw::HabitatInstance> _listHabitat{};
+        sw::vector<sw::TownCreature>    _listCreature{};
+        sw::vector<sw::CreatureHouse>   _listHouse{};
+        sw::vector<sw::hashed_string>   _listOpenRequest{};
         uint32                          _nextHabitatID{ 2 };
         int32                           _lastAttractKey{ -1 };
 
@@ -60,21 +60,21 @@ namespace
             sw::HabitatInstance habitat;
             habitat._habitatID = "grove";
             habitat._id        = 1;
-            habitat._tiles  = { 0 };
-            _habitats.push_back( habitat );
+            habitat._listTile  = { 0 };
+            _listHabitat.push_back( habitat );
 
             sw::TownCreature creature;
             creature._speciesID      = "sprout";
-            creature._abilityUses = { 1 };
+            creature._listAbilityUse = { 1 };
             creature._habitat        = 1;
             creature._house          = 0;
-            _creatures.push_back( creature );
+            _listCreature.push_back( creature );
 
             sw::CreatureHouse house;
-            house._residentList = { "sprout" };
+            house._listResident = { "sprout" };
             house._tile         = sw::int2{ 3, 3 };
             house._capacity     = 1;
-            _houses.push_back( house );
+            _listHouse.push_back( house );
         }
 
         bool readInto( sw::CreatureTown& inoutTown ) const
@@ -86,24 +86,24 @@ namespace
             {
                 sw::StateIO::writeName( written, sw::hashed_string{} );
             }
-            written << static_cast<uint32>( _habitats.size() );
-            for ( const sw::HabitatInstance& habitat : _habitats )
+            written << static_cast<uint32>( _listHabitat.size() );
+            for ( const sw::HabitatInstance& habitat : _listHabitat )
             {
                 sw::StateIO::writeName( written, habitat._habitatID );
                 sw::StateIO::writeInt2( written, habitat._origin );
                 written << habitat._id;
                 written << habitat._rotation;
-                written << static_cast<uint32>( habitat._tiles.size() );
-                for ( const int32 tileIndex : habitat._tiles )
+                written << static_cast<uint32>( habitat._listTile.size() );
+                for ( const int32 tileIndex : habitat._listTile )
                 {
                     written << tileIndex;
                 }
             }
             // 생물 · 집 · 열린 부탁 · 다음 서식지 번호 · 마지막 방문 굴림은 리플렉션 상태 칸이다. 머리 · 칸 순서 · 구조체 배치를 베끼지 않게 마을 하나의 칸을 바꿔 리플렉션 코덱으로 쓴다
             sw::CreatureTown          reflected = inoutTown; // 빌린 카탈로그 · 공유 상태는 읽는 마을의 것을 쓰고 아래 칸만 바꾼다
-            sw::test::ReflectedFieldRead::edit<sw::vector<sw::TownCreature>>( reflected, "_creatures" )     = _creatures;
-            sw::test::ReflectedFieldRead::edit<sw::vector<sw::CreatureHouse>>( reflected, "_houses" )       = _houses;
-            sw::test::ReflectedFieldRead::edit<sw::vector<sw::hashed_string>>( reflected, "_openRequests" ) = _openRequests;
+            sw::test::ReflectedFieldRead::edit<sw::vector<sw::TownCreature>>( reflected, "_listCreature" )     = _listCreature;
+            sw::test::ReflectedFieldRead::edit<sw::vector<sw::CreatureHouse>>( reflected, "_listHouse" )       = _listHouse;
+            sw::test::ReflectedFieldRead::edit<sw::vector<sw::hashed_string>>( reflected, "_listOpenRequest" ) = _listOpenRequest;
             sw::test::ReflectedFieldRead::edit<uint32>( reflected, "_nextHabitatID" )                          = _nextHabitatID;
             sw::test::ReflectedFieldRead::edit<int32>( reflected, "_lastAttractKey" )                          = _lastAttractKey;
             sw::StateIO io( written );
@@ -174,27 +174,27 @@ SW_TEST_CASE_F( CreatureTownReadStateTest, RefusesBrokenHabitats )
     SW_REQUIRE_TRUE( CreatureTownFixture{}.readInto( _town ) );
 
     CreatureTownFixture unknown;
-    unknown._habitats[0]._habitatID = "swamp";
+    unknown._listHabitat[0]._habitatID = "swamp";
     SW_EXPECT_FALSE( unknown.readInto( _town ) );
 
     CreatureTownFixture noTiles;
-    noTiles._habitats[0]._tiles.clear();
+    noTiles._listHabitat[0]._listTile.clear();
     SW_EXPECT_FALSE( noTiles.readInto( _town ) );
 
     CreatureTownFixture tileOutside;
-    tileOutside._habitats[0]._tiles = { kTownSize * kTownSize };
+    tileOutside._listHabitat[0]._listTile = { kTownSize * kTownSize };
     SW_EXPECT_FALSE( tileOutside.readInto( _town ) );
 
     CreatureTownFixture originOutside;
-    originOutside._habitats[0]._origin = sw::int2{ kTownSize, 0 };
+    originOutside._listHabitat[0]._origin = sw::int2{ kTownSize, 0 };
     SW_EXPECT_FALSE( originOutside.readInto( _town ) );
 
     CreatureTownFixture rotationOutside;
-    rotationOutside._habitats[0]._rotation = 4;
+    rotationOutside._listHabitat[0]._rotation = 4;
     SW_EXPECT_FALSE( rotationOutside.readInto( _town ) );
 
     CreatureTownFixture idZero;
-    idZero._habitats[0]._id = 0;
+    idZero._listHabitat[0]._id = 0;
     SW_EXPECT_FALSE( idZero.readInto( _town ) );
 
     CreatureTownFixture idAhead;
@@ -202,13 +202,13 @@ SW_TEST_CASE_F( CreatureTownReadStateTest, RefusesBrokenHabitats )
     SW_EXPECT_FALSE( idAhead.readInto( _town ) );
 
     CreatureTownFixture idRepeated;
-    idRepeated._habitats.push_back( idRepeated._habitats[0] );
-    idRepeated._habitats[1]._tiles = { 1 };
+    idRepeated._listHabitat.push_back( idRepeated._listHabitat[0] );
+    idRepeated._listHabitat[1]._listTile = { 1 };
     SW_EXPECT_FALSE( idRepeated.readInto( _town ) );
 
     CreatureTownFixture tileShared;
-    tileShared._habitats.push_back( tileShared._habitats[0] );
-    tileShared._habitats[1]._id = 2;
+    tileShared._listHabitat.push_back( tileShared._listHabitat[0] );
+    tileShared._listHabitat[1]._id = 2;
     tileShared._nextHabitatID      = 3;
     SW_EXPECT_FALSE( tileShared.readInto( _town ) );
 
@@ -216,7 +216,7 @@ SW_TEST_CASE_F( CreatureTownReadStateTest, RefusesBrokenHabitats )
     sw::TownCreature    second;
     second._speciesID = "moss";
     second._habitat   = 1;
-    overCapacity._creatures.push_back( second );
+    overCapacity._listCreature.push_back( second );
     SW_EXPECT_FALSE( overCapacity.readInto( _town ) );
 
     SW_EXPECT_EQUAL( size_t( 1 ), getHabitats( _town ).size() );
@@ -231,33 +231,33 @@ SW_TEST_CASE_F( CreatureTownReadStateTest, RefusesBrokenCreatures )
     SW_REQUIRE_TRUE( CreatureTownFixture{}.readInto( _town ) );
 
     CreatureTownFixture unknown;
-    unknown._creatures[0]._speciesID = "ghost";
-    unknown._houses[0]._residentList = { "ghost" };
+    unknown._listCreature[0]._speciesID = "ghost";
+    unknown._listHouse[0]._listResident = { "ghost" };
     SW_EXPECT_FALSE( unknown.readInto( _town ) );
 
     CreatureTownFixture repeated;
-    repeated._creatures.push_back( repeated._creatures[0] );
-    repeated._creatures[1]._habitat = sw::HabitatInstance::kNoHabitat;
+    repeated._listCreature.push_back( repeated._listCreature[0] );
+    repeated._listCreature[1]._habitat = sw::HabitatInstance::kNoHabitat;
     SW_EXPECT_FALSE( repeated.readInto( _town ) );
 
     CreatureTownFixture useNegative;
-    useNegative._creatures[0]._abilityUses = { -1 };
+    useNegative._listCreature[0]._listAbilityUse = { -1 };
     SW_EXPECT_FALSE( useNegative.readInto( _town ) );
 
     CreatureTownFixture useOver;
-    useOver._creatures[0]._abilityUses = { 3 }; // 하루 둘이다
+    useOver._listCreature[0]._listAbilityUse = { 3 }; // 하루 둘이다
     SW_EXPECT_FALSE( useOver.readInto( _town ) );
 
     CreatureTownFixture useSlots;
-    useSlots._creatures[0]._abilityUses = { 0, 0 };
+    useSlots._listCreature[0]._listAbilityUse = { 0, 0 };
     SW_EXPECT_FALSE( useSlots.readInto( _town ) );
 
     CreatureTownFixture habitatMissing;
-    habitatMissing._creatures[0]._habitat = 9;
+    habitatMissing._listCreature[0]._habitat = 9;
     SW_EXPECT_FALSE( habitatMissing.readInto( _town ) );
 
     CreatureTownFixture arrivalBroken;
-    arrivalBroken._creatures[0]._arrivalDay = -1;
+    arrivalBroken._listCreature[0]._arrivalDay = -1;
     SW_EXPECT_FALSE( arrivalBroken.readInto( _town ) );
 
     SW_EXPECT_EQUAL( size_t( 1 ), _town.getCreatures().size() );
@@ -272,41 +272,41 @@ SW_TEST_CASE_F( CreatureTownReadStateTest, RefusesBrokenHousesAndRequests )
     SW_REQUIRE_TRUE( CreatureTownFixture{}.readInto( _town ) );
 
     CreatureTownFixture houseMissing;
-    houseMissing._creatures[0]._house = 1;
+    houseMissing._listCreature[0]._house = 1;
     SW_EXPECT_FALSE( houseMissing.readInto( _town ) );
 
     CreatureTownFixture notResident;
-    notResident._houses[0]._residentList.clear();
+    notResident._listHouse[0]._listResident.clear();
     SW_EXPECT_FALSE( notResident.readInto( _town ) );
 
     CreatureTownFixture residentElsewhere;
-    residentElsewhere._creatures[0]._house = -1;
+    residentElsewhere._listCreature[0]._house = -1;
     SW_EXPECT_FALSE( residentElsewhere.readInto( _town ) );
 
     CreatureTownFixture residentUnknown;
-    residentUnknown._houses[0]._capacity     = 2;
-    residentUnknown._houses[0]._residentList = { "sprout", "moss" };
+    residentUnknown._listHouse[0]._capacity     = 2;
+    residentUnknown._listHouse[0]._listResident = { "sprout", "moss" };
     SW_EXPECT_FALSE( residentUnknown.readInto( _town ) );
 
     CreatureTownFixture residentRepeated;
-    residentRepeated._houses[0]._capacity     = 2;
-    residentRepeated._houses[0]._residentList = { "sprout", "sprout" };
+    residentRepeated._listHouse[0]._capacity     = 2;
+    residentRepeated._listHouse[0]._listResident = { "sprout", "sprout" };
     SW_EXPECT_FALSE( residentRepeated.readInto( _town ) );
 
     CreatureTownFixture overFull;
-    overFull._houses[0]._capacity = 0;
+    overFull._listHouse[0]._capacity = 0;
     SW_EXPECT_FALSE( overFull.readInto( _town ) );
 
     CreatureTownFixture houseOutside;
-    houseOutside._houses[0]._tile = sw::int2{ kTownSize, 0 };
+    houseOutside._listHouse[0]._tile = sw::int2{ kTownSize, 0 };
     SW_EXPECT_FALSE( houseOutside.readInto( _town ) );
 
     CreatureTownFixture requestEmpty;
-    requestEmpty._openRequests = { sw::hashed_string{} };
+    requestEmpty._listOpenRequest = { sw::hashed_string{} };
     SW_EXPECT_FALSE( requestEmpty.readInto( _town ) );
 
     CreatureTownFixture requestRepeated;
-    requestRepeated._openRequests = { "quest", "quest" };
+    requestRepeated._listOpenRequest = { "quest", "quest" };
     SW_EXPECT_FALSE( requestRepeated.readInto( _town ) );
 
     CreatureTownFixture attractBroken;
@@ -314,7 +314,7 @@ SW_TEST_CASE_F( CreatureTownReadStateTest, RefusesBrokenHousesAndRequests )
     SW_EXPECT_FALSE( attractBroken.readInto( _town ) );
 
     SW_EXPECT_EQUAL( 0, _town.getCreatures()[0]._house );
-    SW_EXPECT_EQUAL( size_t( 1 ), _town.getHouses()[0]._residentList.size() );
+    SW_EXPECT_EQUAL( size_t( 1 ), _town.getHouses()[0]._listResident.size() );
 }
 
 /** @brief [CreatureTownReadStateTest] 규칙(`<Rules>`) 없는 생물 카탈로그는 로드가 실패하고, 칸이 빠진 규칙 줄도 거절된다 — 마을이 C++ 기본값으로 열리지 않는다(감사 K-4) */

@@ -44,7 +44,7 @@ namespace sw
         {
             uint8 _bObjectMotion{ SW_FALSE };            ///< 기록이 있는 물체가 움직였다(`GPUScene::hasObjectMotion` — 스냅샷을 적용할 때 정한 이번 프레임 값)
             uint8 _bContactShadows{ SW_FALSE };          ///< 접촉 그림자를 받는 빛이 있고 그중 하나가 이 뷰에 닿는다(`FrameShadowData::hasContactShadowsIn`) — 없으면 접촉 그림자 패스가 빠진다
-            uint8 _bLocalShadows{ SW_FALSE };            ///< 그림자 칸을 받은 점광 · 스폿이 있다(`FrameShadowData::_localTiles` 이 비지 않았다) — 없으면 점광 · 스폿 아틀라스 패스가 빠진다
+            uint8 _bLocalShadows{ SW_FALSE };            ///< 그림자 칸을 받은 점광 · 스폿이 있다(`FrameShadowData::_listLocalTile` 이 비지 않았다) — 없으면 점광 · 스폿 아틀라스 패스가 빠진다
             uint8 _bRefractionBatches{ SW_FALSE };       ///< 굴절 머티리얼(`MATERIAL_REFRACTION`: 물 · 유리) 배치가 있다(`GPUScene::hasRefractionBatches`). 없으면 반투명 패스가 장면 색 · 깊이 사본을 필요로 하지 않는다(언리얼 MaterialUsesSceneColorCopy)
             uint8 _bDistortionBatches{ SW_FALSE };       ///< 왜곡 배치가 있다(`GPUScene::hasDistortionBatches`) — 없으면 왜곡 누적 · 적용이 비활성이다
             uint8 _bOrderIndependentBatches{ SW_FALSE }; ///< 순서 무관 반투명 배치가 있다(`GPUScene::hasOrderIndependentBatches`) — 없으면 가중 누적이 비활성이고 그 출력이 없다
@@ -113,14 +113,14 @@ namespace sw
          * @details 셋업 단계에서(기록 전) 뷰마다 한 번 부른다. 빠질 수 있는 것은 출력을 혼자 쓰는 일반 풀스크린 패스뿐이고, 파이프라인에 읽는 패스가 하나도 없는 출력의 패스는 그대로 돈다.
          * @param viewProj 이번 프레임 이 뷰의 뷰-투영입니다(지난번 것 `_previousViewProj` 와 같고 물체도 서 있으면 모션 블러는 꺼진 것이다). `_bHistoryReset` 을 정한 뒤 부른다.
          *          패스마다 이번 뷰에 할 일이 있는지는 판정 하나(`isPassEnabledInView` — 꺼진 효과 · 그릴 것 없는 덧그리기)가 정하고, 할 일이 없는 패스와 읽는 쪽이 모두 빠진 패스는
-         *          `FrameViewTarget::_passDisabledList` 에 적는다. 실행 입구(`FrameRecorder::executePass`)가 그 목록 하나만 보고 기록하지 않는다.
+         *          `FrameViewTarget::_listPassDisabled` 에 적는다. 실행 입구(`FrameRecorder::executePass`)가 그 목록 하나만 보고 기록하지 않는다.
          *          비활성인 덧그리는 패스는 출력이 그대로라 입력을 필요로 하지 않으므로, 그것만 읽는 사본(장면 색 · 깊이)이 빠진다.
          * @param sceneState 이번 프레임의 씬 상태입니다(`ViewPassSceneState`).
          * @param aliasPlan 새로 만드는 첨부가 나눠 쓸 앨리어싱 계획입니다(풀의 세대와 같은 것).
-         * @param extensionPasses 이번 프레임의 모듈 확장 패스입니다 — 선언한 첨부를 읽고 쓰는 것으로 친다(모듈 구간 밖이면 비어 있다).
+         * @param listExtensionPass 이번 프레임의 모듈 확장 패스입니다 — 선언한 첨부를 읽고 쓰는 것으로 친다(모듈 구간 밖이면 비어 있다).
          */
         [[nodiscard]] PassSelectionResult applyViewPassSelection( FrameViewTarget& view, const float4x4& viewProj, const ViewPassSceneState& sceneState, const RenderGraphAliasPlan& aliasPlan,
-                                                                  vector_reference<const ExtensionFramePass> extensionPasses );
+                                                                  vector_reference<const ExtensionFramePass> listExtensionPass );
         /**
          * @brief 고르기(셋업) 때는 모르고 기록 때 정해지는 두 패스를 뷰 계획에서 뺍니다. 기록기(`FrameRecorder::registerViewResources`)가 계획을 고르기 앞에 부른다.
          * @details 두 패스 모두 컬러 첨부를 쓰지 않아 첨부 할당 · 원본 잇기는 고르기의 결과 그대로다.
@@ -131,7 +131,7 @@ namespace sw
 
     private:
         /**
-         * @brief 이번 프레임에 도는 패스가 쓰는 첨부(`_scratchWrittenAttachments`) 가운데 없는 것을 만듭니다 — 앨리어싱 계획의 별칭은 주인의 텍스처를 함께 쓴다. 하나라도 만들었으면 true 입니다.
+         * @brief 이번 프레임에 도는 패스가 쓰는 첨부(`_listScratchWrittenAttachment`) 가운데 없는 것을 만듭니다 — 앨리어싱 계획의 별칭은 주인의 텍스처를 함께 쓴다. 하나라도 만들었으면 true 입니다.
          * @details 첨부를 따르는 자원(깊이 히스토리 · HZB · 디퍼드 타일)도 그때 만든다.
          */
         [[nodiscard]] bool makeAttachments( FrameViewTarget& view, const RenderGraphAliasPlan& aliasPlan );
@@ -142,7 +142,7 @@ namespace sw
          * @details 패스 콜백은 병렬 기록에서 태스크 스레드가 실행하므로, 콜백 안에서 만들고 bindless 에 등록하면 다른 스레드가 같은 레지스트리를 읽는 도중에 레지스트리가 resize 된다.
          */
         void updateOutputHistory( const TransientAttachmentPool& pool, const hashed_string& outputName, const utf8* pDebugName, FrameViewHistory& history );
-        /** @brief 뷰의 기록 목록(`FrameViewTarget::_attachmentHistories`)을 파이프라인의 기록 첨부(`_history` 출력) 차례에 맞춥니다. 어긋난 칸부터 놓고 다시 더한다. 섞는 방식은 칸마다 다시 옮긴다. */
+        /** @brief 뷰의 기록 목록(`FrameViewTarget::_listAttachmentHistory`)을 파이프라인의 기록 첨부(`_history` 출력) 차례에 맞춥니다. 어긋난 칸부터 놓고 다시 더한다. 섞는 방식은 칸마다 다시 옮긴다. */
         void syncAttachmentHistories( FrameViewTarget& view );
         /** @brief 뷰의 깊이 히스토리(R32 실수 RT · RW 텍스처)를 풀 크기로 만들어 둡니다. 장면 깊이 첨부가 없으면(2D 파이프라인) 만들지 않는다. */
         void ensureDepthHistory( FrameViewTarget& view );
@@ -164,9 +164,9 @@ namespace sw
         FrameUpscale&              _upscale;
         FrameViewCapture           _viewCapture;                    ///< 찍는 뷰의 첨부를 되읽는다 — 그 뷰의 첨부를 놓을 때 함께 버린다
         SharedTransientTexturePool _sharedTransientPool;            ///< 추가 뷰들이 나눠 쓰는 첨부 텍스처
-        vector<uint8>              _scratchNeededAttachments;       ///< 패스를 고를 때 선언한 첨부 자리마다 "이번 프레임에 읽힌다"(뷰마다 다시 쓴다)
-        vector<uint8>              _scratchNeededIfVisibleList;     ///< 같은 표를 숨은 배치 종류가 없다고 치고 센 것(빠진 패스의 까닭을 가른다)
-        vector<uint8>              _scratchWrittenAttachments;      ///< 선언한 첨부 자리마다 "이번 프레임에 도는 패스가 쓴다"(뷰마다 다시 쓴다)
+        vector<uint8>              _listScratchNeededAttachment;    ///< 패스를 고를 때 선언한 첨부 자리마다 "이번 프레임에 읽힌다"(뷰마다 다시 쓴다)
+        vector<uint8>              _listScratchNeededIfVisible;     ///< 같은 표를 숨은 배치 종류가 없다고 치고 센 것(빠진 패스의 까닭을 가른다)
+        vector<uint8>              _listScratchWrittenAttachment;   ///< 선언한 첨부 자리마다 "이번 프레임에 도는 패스가 쓴다"(뷰마다 다시 쓴다)
         uint32                     _skyCloudResolutionDivisor{ 0 }; ///< 볼륨 구름 첨부의 나눗수(`setSkyCloudResolutionDivisor`). 볼륨 구름이 있는 프레임의 하늘 적용이 정한 뒤에만 첨부를 만든다
     };
 } // namespace sw

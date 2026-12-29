@@ -1,7 +1,7 @@
 <!-- 뾰족 귀 — 귀 소켓에 단다. -->
 <Prefab formatVersion="0" name="RaceEar">
 	<GameObject _schemaVersion="0" _name="RaceEar" _bActive="true">
-		<_components>
+		<_listComponent>
 			<MeshComponent _localID="501100000000000002" _componentName="MeshComponent"
 			               _bActive="true"
 			               _localPosition="0,0,0"
@@ -15,6 +15,6 @@
 			               _boundsRadius="0.866"
 			               _gpuSpinSeed="0"
 			               _bVisible="true" />
-		</_components>
+		</_listComponent>
 	</GameObject>
 </Prefab>

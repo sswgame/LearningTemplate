@@ -3,7 +3,7 @@
  * @brief 스트리밍하는 씬의 셀을 스트리밍 원점 둘레로 올리고 내리는 씬 서브시스템입니다(언리얼 World Partition 의 런타임 스트리밍 · `UWorldPartitionSubsystem` 자리).
  *
  * [데이터]
- * 쿠커가 스트리밍하는 씬(`SceneSettings::_bStreaming`)의 씬 오브젝트를 셀로 나눠 쿠킹본에 싣는다(`SceneDocument::_streamingCells`). 씬이 그 문서를 지을 때
+ * 쿠커가 스트리밍하는 씬(`SceneSettings::_bStreaming`)의 씬 오브젝트를 셀로 나눠 쿠킹본에 싣는다(`SceneDocument::_listStreamingCell`). 씬이 그 문서를 지을 때
  * 늘 올라 있는 씬 오브젝트만 짓고 셀은 이 서비스에 넘긴다(`Scene::instantiate` → `beginSubLevel`). XML 로 연 씬(에디터 · Dev)에는 셀이 없어 모든 씬 오브젝트가 늘 올라 있다.
  *
  * [갱신: 씬 프레임의 `DestroyPost` 단계, 게임 스레드] 언리얼 World Partition 의 셀 스트리밍과 같은 단계다. 색인만 상주, 내용은 비동기 로드, 오브젝트 짓기는 시간 예산.
@@ -17,14 +17,14 @@
  * 셀의 오브젝트는 셀마다 id 목록으로 묶어 함께 내린다(`Scene::unloadCell`). 이 단계에서 만든 오브젝트는 다음 프레임의 병합 단계에서 틱에 든다.
  *
  * [조각 경계] 조각을 올릴지 · 내릴지는 셀 사각형이 아니라 조각의 경계(`StreamingCellBounds` — 셀 사각형 + 쿠커가 잰 내용 경계)로 잰다(언리얼 런타임 셀의 내용 경계). 소속은 자리(피벗)로 정하므로
- * 셀보다 큰 건물 · 바닥은 피벗 셀이 반경 밖이어도 몸이 반경 안일 수 있다. 원점 둘레 셀을 훑을 때는 셀을 넘어 덮는 조각을 표(`_coverIndexMap`)로 함께 찾는다.
+ * 셀보다 큰 건물 · 바닥은 피벗 셀이 반경 밖이어도 몸이 반경 안일 수 있다. 원점 둘레 셀을 훑을 때는 셀을 넘어 덮는 조각을 표(`_mapCoverIndex`)로 함께 찾는다.
  *
- * [비용] 프레임의 일은 올라 있거나 올리는 중인 조각(`_activeList`)과 원점 둘레에 묶인다 — 받은 조각 전체를 훑지 않는다. HLOD 대리는 단계가 바뀐 조각만 맞춘다(`_hlodDirtyList`).
+ * [비용] 프레임의 일은 올라 있거나 올리는 중인 조각(`_listActive`)과 원점 둘레에 묶인다 — 받은 조각 전체를 훑지 않는다. HLOD 대리는 단계가 바뀐 조각만 맞춘다(`_listHLODDirty`).
  *
  * [셀 경계 — 소속은 내릴 때 자리로]
  * 쿠커가 정한 소속은 처음 값일 뿐이다. 셀을 내리는 프레임에 루트 오브젝트마다 지금 자리(primary 씬 컴포넌트, 쿠커와 같은 식)의 셀을 다시 본다(`regroupObjects`).
  * - 셀이 든 오브젝트가 다른 셀 자리에 있으면 같은 레이어 집합의 그 셀 조각으로 옮긴다 — 그 조각이 올라 있으면(또는 반경 안이라 지금 만든 빈 조각이면) id 만 옮겨 살려 두고,
- *   내려가 있으면 그 오브젝트를 떠서 조각의 떠 둔 상태에 합친다(쿠킹 내용만 든 조각은 들어온 씬 오브젝트 `_arrivedNodes` 에 두었다가 다음 짓기에서 같은 배치로 짓는다).
+ *   내려가 있으면 그 오브젝트를 떠서 조각의 떠 둔 상태에 합친다(쿠킹 내용만 든 조각은 들어온 씬 오브젝트 `_listArrivedNode` 에 두었다가 다음 짓기에서 같은 배치로 짓는다).
  *   주인 셀이 남고 옮길 셀이 반경 안인데 아직 오르지 않았으면 다음에 본다(사라졌다 나타나지 않게). 옮길 셀이 실패한 조각이면 주인 셀과 함께 떠 둔다.
  * - 어느 셀에도 들지 않은 런타임 스폰(늘 올라 있음 표시 `GameObject::_bAlwaysLoaded` 가 없고 자리가 있는 루트 — 레이어 묶음 · 하위 레벨 · 파생 오브젝트 제외)은 반경 밖이면 그 자리 셀에 든다(유니티 Additive 씬의 "새 오브젝트는 활성 씬에").
  *   네트워크로 복제하는 스폰(`NetObjectTableSubsystem` 생성 번호 — MMO 씬 오브젝트를 세운 오브젝트 등)은 넣지 않는다(존재는 서버가, 보임은 복제기 관심 영역이 정한다). 원점이 하나도 없으면 스폰을 넣지 않는다.
@@ -41,7 +41,7 @@
  * 결정적 실행(`DeterministicRunPolicy::shouldFinishAssetJobsEachFrame`)은 읽기를 그 프레임에 기다리고 예산 없이 짓는다(`FrameTimeBudget` 이 무제한이 된다) — 도착이 워커 순서에 달리지 않게.
  *
  * [데이터 레이어]
- * 한 좌표에 레이어 집합마다 셀 조각이 하나씩 있다(`SceneDocument::StreamingCell::_dataLayers`, 언리얼 World Partition 의 런타임 셀과 같다). 조각은 범위 안이고 레이어가 모두 켜졌을 때 오른다.
+ * 한 좌표에 레이어 집합마다 셀 조각이 하나씩 있다(`SceneDocument::StreamingCell::_listDataLayer`, 언리얼 World Partition 의 런타임 셀과 같다). 조각은 범위 안이고 레이어가 모두 켜졌을 때 오른다.
  * 쿠커가 집합이 작은 조각을 앞에 두고, 짓기는 같은 좌표의 앞 조각(켜진 것)이 지어진 뒤에만 뒤 조각을 짓는다 — 읽기가 어느 순서로 끝나도 레이어 조각이 레이어 없는 조각을 파일 id 로 가리켜 끊기지 않는다.
  *
  * [원점]
@@ -62,7 +62,7 @@
  * [우선순위 공유] 셀 읽기 차례 · IO 우선순위와 텍스처 밉 차례 · IO 우선순위가 같은 값이다(`computePriorityAt` — 그 자리 셀을 덮는 원점 중 가장 급한 것).
  * 메시는 셀을 지을 때 컴포넌트가 읽기를 거므로 셀 짓기 차례(같은 키)를 따른다 — 메시 LOD 스트리밍은 없다.
  *
- * [로드 큐] 지난 갱신의 올릴 셀 줄(`_scratchLoadKeys`: 우선순위 → 거리 차례)을 공개 읽기(`collectLoadQueue` · HLOD 대리 수)로 낸다. 개발 명령 `world.streamqueue` · 감시 값 `Scene.PendingCellCount` 가 읽는다
+ * [로드 큐] 지난 갱신의 올릴 셀 줄(`_listScratchLoadKey`: 우선순위 → 거리 차례)을 공개 읽기(`collectLoadQueue` · HLOD 대리 수)로 낸다. 개발 명령 `world.streamqueue` · 감시 값 `Scene.PendingCellCount` 가 읽는다
  * (언리얼 `UWorldPartitionStreamingPolicy` 가 스트리밍 상태를 공개 함수로 내고 디버그 그리기가 그것을 읽는 자리).
  *
  * [셀 내용]
@@ -105,11 +105,11 @@ namespace sw
     ENUM()
     enum class StreamingCellState : uint8
     {
-        Unloaded, ///< 오브젝트가 없다. 내용은 `_bContentHeld` 이면 `_nodes` 에 있다
+        Unloaded, ///< 오브젝트가 없다. 내용은 `_bContentHeld` 이면 `_listNode` 에 있다
         Loading,  ///< 쿠킹본의 구간을 읽는 중이다(`_pRead`)
-        Ready,    ///< 내용(`_nodes`)이 있고 짓기를 기다린다
+        Ready,    ///< 내용(`_listNode`)이 있고 짓기를 기다린다
         Building, ///< 씬 오브젝트 단위로 짓는 중이다(`_pBuild`) — 지은 오브젝트는 아직 드러나지 않았다
-        Loaded,   ///< 오브젝트를 지었다(`_objectIDs`)
+        Loaded,   ///< 오브젝트를 지었다(`_listObjectID`)
         Failed,   ///< 읽기 · 짓기가 실패했다 — 다시 시도하지 않는다(프레임마다 같은 오류를 내지 않게)
     };
 
@@ -138,7 +138,7 @@ namespace sw
          * @param maxFileCellFileID 파일에 남은(색인만 읽은) 셀 씬 오브젝트의 가장 큰 파일 id 입니다(`SceneDocument::_maxCellFileID`).
          * @return 설정이 스트리밍하지 않거나 격자를 만들 수 없거나 같은 셀이 두 번 있거나 파일 내용을 읽을 쿠킹본이 없거나 셀이 선언하지 않은 데이터 레이어에 붙었으면 오류를 남기고 false 입니다(셀을 받지 않는다).
          */
-        [[nodiscard]] bool beginSubLevel( Scene& scene, const SceneSettings& settings, const vector<SceneDocument::StreamingCell>& cells, string_view contentPath,
+        [[nodiscard]] bool beginSubLevel( Scene& scene, const SceneSettings& settings, const vector<SceneDocument::StreamingCell>& listCell, string_view contentPath,
                                           uint64 maxFileCellFileID );
         /** @brief 셀을 모두 버립니다. 올라 있는 셀의 오브젝트도 내립니다. 하위 레벨 격자도 함께 버립니다. */
         void endSubLevel();
@@ -149,7 +149,7 @@ namespace sw
             string                               _name;
             string                               _contentPath; ///< 셀 내용이 든 쿠킹본
             SceneSettings                        _settings;    ///< 그 씬의 월드 설정(격자 · 반경 · 예산)
-            vector<SceneDocument::StreamingCell> _cells;       ///< 문서 그대로의 셀(멤버 id 로 옮기는 것은 `addSubLevel` 가 한다)
+            vector<SceneDocument::StreamingCell> _listCell;    ///< 문서 그대로의 셀(멤버 id 로 옮기는 것은 `addSubLevel` 가 한다)
             float3                               _placement{}; ///< 놓은 자리(절대)
             uint64                               _anchorFileID{ 0 };
             uint64                               _anchorObjectID{ 0 };
@@ -164,7 +164,7 @@ namespace sw
         /** @brief 하위 레벨의 격자입니다. 없으면 nullptr 입니다. */
         SceneStreamingSubsystem* findWorld( string_view name );
         /** @brief 올리고 내릴 셀이 어디든 있으면 true 입니다(셀을 받았거나 하위 레벨 격자가 있다) — 원점을 넣는 쪽 · 바닥을 쥐는 쪽이 봅니다. */
-        bool hasStreamingCells() const { return _pScene != nullptr || _worlds.empty() == false; }
+        bool hasStreamingCells() const { return _pScene != nullptr || _listWorld.empty() == false; }
 
         /** @brief 셀을 올리고 내립니다(파일 머리말의 갱신). */
         void update( GameSeconds deltaTime ) override;
@@ -180,13 +180,13 @@ namespace sw
          * @brief 이번 프레임의 카메라 원점들입니다(화면 뷰마다 하나, 씬의 로컬 자리 — 월드 원점을 더해 절대로 든다). 바깥 원점(`setExternalSources`)을 쓰는 동안에는 무시합니다.
          * @return 자리가 유한하지 않으면 오류를 남기고 false 이며 지난 카메라 원점을 그대로 둡니다(`StreamingSource::validate`).
          */
-        [[nodiscard]] bool setCameraSources( span<const float3> positions );
+        [[nodiscard]] bool setCameraSources( span<const float3> listPosition );
         /**
          * @brief 원점 목록(반경 · 우선순위가 원점마다 다르다)을 바깥(게임 · 서버 — 접속자마다)이 정합니다. 부른 뒤로는 카메라 원점을 쓰지 않습니다. 빈 목록이면 아무 셀도 원하지 않습니다.
          * @details 올리는 셀은 원점 반경의 합집합이다. 반경이 커도 한 프레임의 일은 받은 셀 수를 넘지 않는다(`update` 가 범위 셀과 받은 셀 중 적은 쪽을 훑는다).
          * @return 위치(X · Z)나 반경이 유한하지 않거나 반경이 음수인 원점이 있으면 오류를 남기고 false 이며 지난 원점을 그대로 둡니다(값을 맞춰 넣지 않는다).
          */
-        [[nodiscard]] bool setExternalSources( span<const StreamingSource> sources );
+        [[nodiscard]] bool setExternalSources( span<const StreamingSource> listSource );
         /** @brief 바깥 원점을 버리고 카메라 원점으로 돌아갑니다. */
         void clearExternalSources();
         /** @brief 바깥 원점을 쓰는 중이면 true 입니다. */
@@ -196,9 +196,9 @@ namespace sw
         struct SW_API SavedCell
         {
             StreamingCellCoord                    _cell{};
-            vector<string>                        _dataLayers;
-            vector<SceneDocument::GameObjectNode> _nodes;        ///< 떠 둔 상태(`_bContentHeld` 일 때만 뜻이 있다)
-            vector<SceneDocument::GameObjectNode> _arrivedNodes; ///< 다른 셀에서 들어와 아직 짓지 않은 씬 오브젝트
+            vector<string>                        _listDataLayer;
+            vector<SceneDocument::GameObjectNode> _listNode;        ///< 떠 둔 상태(`_bContentHeld` 일 때만 뜻이 있다)
+            vector<SceneDocument::GameObjectNode> _listArrivedNode; ///< 다른 셀에서 들어와 아직 짓지 않은 씬 오브젝트
             bool                                  _bContentHeld{ false };
             bool                                  _bLoaded{ false }; ///< 찍을 때 올라 있었다 — 복원이 다음 갱신을 기다리지 않고 짓는다(`instantiateRestoredCells`)
             Duration                              _awayTime{};       ///< 찍을 때 상태를 뜬 채 내려가 있던 세계 시간
@@ -208,7 +208,7 @@ namespace sw
         /** @brief 세이브의 스트리밍 몫입니다. 바이트 하나를 다 차지한다(읽기 끝에 남은 바이트가 없어야 한다). */
         struct SW_API SaveState
         {
-            vector<SavedCell> _cells;
+            vector<SavedCell> _listCell;
 
             /** @brief 셀 목록만 쓰고 읽습니다(하위 레벨 세이브가 제 칸 안에 싣는다). */
             void serializeCells( StateIO& io );
@@ -252,7 +252,7 @@ namespace sw
         /** @brief 셀을 받았으면 true 입니다. */
         bool isStreaming() const { return _pScene != nullptr; }
         /** @brief 받은 셀 수입니다. */
-        uint32 getCellCount() const { return static_cast<uint32>( _cells.size() ); }
+        uint32 getCellCount() const { return static_cast<uint32>( _listCell.size() ); }
         /** @brief 올라 있는 셀 수입니다. */
         uint32 getLoadedCellCount() const;
         /** @brief 내용을 읽는 중인 셀 수입니다(취소한 읽기는 세지 않는다). */
@@ -273,18 +273,18 @@ namespace sw
          * @brief 열렸거나 곧 열릴 링크의 출구입니다(`SceneLinkSubsystem` 이 프레임마다 넣는다, 언리얼 World Partition 의 스트리밍 소스 컴포넌트 자리). 카메라 · 바깥 원점과 함께 씁니다.
          * @return 위치나 반경이 틀린 원점이 있으면 오류를 남기고 false 이며 지난 링크 원점을 둡니다.
          */
-        [[nodiscard]] bool setLinkSources( span<const StreamingSource> sources );
+        [[nodiscard]] bool setLinkSources( span<const StreamingSource> listSource );
         /** @brief 이 거리 안에 닿는 것을 올립니다(월드 설정의 로딩 반경). `isStreaming` 이 false 이면 쓰지 않습니다. */
         float32 getLoadingRadius() const { return _settings._cellGrid._loadingRadius; }
         /** @brief 셀(하위 레벨 격자의 것 포함)이 오르거나(다 지어 드러남) 내려갈 때마다 오르는 번호입니다. 셀 구역의 입력을 따라 다시 재는 쪽(내비메시 타일)이 본다. */
         uint64 getChangeSerial() const { return _changeSerial; }
-        /** @brief 번호 @p serial 뒤에 오르내린 조각(하위 레벨 격자의 것 포함)의 경계(절대)를 @p outBoundsList 에 채웁니다(비우고 채운다, 조각마다 한 번). */
-        void collectBoundsChangedSince( uint64 serial, vector<StreamingCellBounds>& outBoundsList ) const;
+        /** @brief 번호 @p serial 뒤에 오르내린 조각(하위 레벨 격자의 것 포함)의 경계(절대)를 @p outListBounds 에 채웁니다(비우고 채운다, 조각마다 한 번). */
+        void collectBoundsChangedSince( uint64 serial, vector<StreamingCellBounds>& outListBounds ) const;
         /**
-         * @brief 번호 @p serial 뒤에 올라 지금도 올라 있는 조각의 셀 키(좌표 x · z 를 32 비트씩 묶은 값)를 @p outCellKeys 에 채웁니다(비우고 채운다, 조각 순서).
+         * @brief 번호 @p serial 뒤에 올라 지금도 올라 있는 조각의 셀 키(좌표 x · z 를 32 비트씩 묶은 값)를 @p outListCellKey 에 채웁니다(비우고 채운다, 조각 순서).
          * @details 리플레이 기록(`ReplaySubsystem`)이 도착 트랙의 id 로 쓴다. 번호가 그대로면(`getChangeSerial`) 부르지 않아도 된다.
          */
-        void collectLoadedCellKeysSince( uint64 serial, vector<uint64>& outCellKeys ) const;
+        void collectLoadedCellKeysSince( uint64 serial, vector<uint64>& outListCellKey ) const;
         /** @brief 원점마다 (그 원점 반경 + 이 여유)보다 멀면 내립니다(`StreamingSource::_loadingRadius` 가 원점마다 다를 때). */
         float32 getUnloadMargin() const { return _settings._unloadMargin; }
 
@@ -298,16 +298,16 @@ namespace sw
         struct LoadQueueEntry
         {
             StreamingCellCoord _cell{};
-            vector<string>     _dataLayers;
+            vector<string>     _listDataLayer;
             Priority           _priority{ Priority::Lowest };
             float32            _distance{ 0.0f };                      ///< 가장 가까운 원점까지 조각 경계의 거리(m)
             StreamingCellState _state{ StreamingCellState::Unloaded }; ///< Unloaded · Loading · Ready · Building 가운데 하나
         };
         /**
-         * @brief 지난 갱신에서 원점 반경 안이라 올리려는 조각 가운데 아직 오르지 않은 것을 줄 차례(우선순위 → 거리)로 @p outEntries 에 채웁니다(비우고 채운다).
+         * @brief 지난 갱신에서 원점 반경 안이라 올리려는 조각 가운데 아직 오르지 않은 것을 줄 차례(우선순위 → 거리)로 @p outListEntry 에 채웁니다(비우고 채운다).
          * @details 다 지었거나 실패한 조각 · 그 뒤 레이어가 꺼진 조각은 뺀다. 갱신이 쓰는 줄을 그대로 읽으므로 따로 재지 않는다.
          */
-        void collectLoadQueue( vector<LoadQueueEntry>& outEntries ) const;
+        void collectLoadQueue( vector<LoadQueueEntry>& outListEntry ) const;
         /** @brief HLOD 대리가 있는 조각 수입니다. */
         uint32 getHLODCount() const;
         /** @brief 지금 켜진(조각이 올라 있지 않아 대신 그리는) HLOD 대리 수입니다. 레이어가 꺼져 대리가 없는 조각은 세지 않습니다. */
@@ -326,23 +326,23 @@ namespace sw
         struct CellSlot
         {
             StreamingCellCoord                    _cell{};
-            vector<string>                        _dataLayers;         ///< 이 조각의 데이터 레이어. 모두 켜졌을 때 오른다
+            vector<string>                        _listDataLayer;      ///< 이 조각의 데이터 레이어. 모두 켜졌을 때 오른다
             uint64                                _contentOffset{ 0 }; ///< 쿠킹본 안 내용의 시작 바이트(`SceneDocument::StreamingCell`)
             uint64                                _contentSize{ 0 };   ///< 내용의 바이트 수. 0 이면 내용이 처음부터 메모리에 있다
-            vector<SceneDocument::GameObjectNode> _nodes;              ///< 지을 씬 오브젝트 — 읽어 온 내용, 떠 둔 상태, 또는 메모리 문서의 내용
+            vector<SceneDocument::GameObjectNode> _listNode;           ///< 지을 씬 오브젝트 — 읽어 온 내용, 떠 둔 상태, 또는 메모리 문서의 내용
             shared_ptr<CellContentRead>           _pRead;              ///< 읽는 중인 결과(`Loading` 일 때만)
-            shared_ptr<Scene::CellBuild>          _pBuild;             ///< 짓는 중인 진행(`Building` 일 때만). `_nodes` 를 가리킨다 — 짓는 동안 `_nodes` 를 바꾸지 않는다
+            shared_ptr<Scene::CellBuild>          _pBuild;             ///< 짓는 중인 진행(`Building` 일 때만). `_listNode` 를 가리킨다 — 짓는 동안 `_listNode` 를 바꾸지 않는다
             AsyncReadHandle                       _readHandle;         ///< 읽기 요청(취소 · 결정적 실행의 기다림). 결과와 따로 든다 — 요청의 완료 콜백이 결과를 쥐어 결과가 요청을 쥐면 고리가 된다
-            vector<SceneDocument::GameObjectNode> _arrivedNodes;       ///< 다른 셀에서 들어온 씬 오브젝트(떠 둔 상태) — 다음 짓기에서 내용 뒤에 붙여 같은 배치로 짓는다
-            vector<uint64>                        _objectIDs;          ///< 든 오브젝트(지은 씬 오브젝트 · 옮겨 온 오브젝트, 씬 오브젝트마다 하나, 부품 제외). 내릴 때 자식까지 지운다
+            vector<SceneDocument::GameObjectNode> _listArrivedNode;    ///< 다른 셀에서 들어온 씬 오브젝트(떠 둔 상태) — 다음 짓기에서 내용 뒤에 붙여 같은 배치로 짓는다
+            vector<uint64>                        _listObjectID;       ///< 든 오브젝트(지은 씬 오브젝트 · 옮겨 온 오브젝트, 씬 오브젝트마다 하나, 부품 제외). 내릴 때 자식까지 지운다
             uint64                                _hlodFileID{ 0 };    ///< 이 조각의 HLOD 대리 씬 오브젝트(늘 올라 있음)의 파일 id — 0 이면 대리가 없다(`SceneDocument::StreamingCell::_hlodFileID`)
             uint64                                _hlodObjectID{ 0 };  ///< 풀어 둔 대리 오브젝트 id(`resolveHLODObject` 만 쓴다) — 0 이거나 그 오브젝트가 사라졌으면 파일 id 로 다시 푼다
             CellState                             _state{ CellState::Unloaded };
             StreamingCellBounds                   _bounds{};                                        ///< 셀 사각형 + 내용 경계(절대) — 올리기 · 내리기를 이것으로 잰다
-            uint32                                _slotIndex{ 0 };                                  ///< 자기 번호(`_cells`)
-            uint32                                _activeIndex{ constant::invalid_index::kUint32 }; ///< `_activeList` 안 자리(없으면 무효 — `setSlotState` 만 쓴다)
+            uint32                                _slotIndex{ 0 };                                  ///< 자기 번호(`_listCell`)
+            uint32                                _activeIndex{ constant::invalid_index::kUint32 }; ///< `_listActive` 안 자리(없으면 무효 — `setSlotState` 만 쓴다)
             uint64                                _changeSerial{ 0 };                               ///< 마지막으로 오르거나 내려간 때의 `SceneStreamingSubsystem::_changeSerial`
-            bool                                  _bContentHeld{ SW_FALSE };                        ///< `_nodes` 를 짓고 나서도 든다(메모리 문서의 셀 · 떠 둔 상태) — 아니면 지은 뒤 버리고 다시 올릴 때 다시 읽는다
+            bool                                  _bContentHeld{ SW_FALSE };                        ///< `_listNode` 를 짓고 나서도 든다(메모리 문서의 셀 · 떠 둔 상태) — 아니면 지은 뒤 버리고 다시 올릴 때 다시 읽는다
             bool                                  _bFromDocument{ SW_FALSE };                       ///< 문서(쿠킹본)의 조각이다 — 바닥이 될 정적 바디가 있을 수 있다. 옮겨 온 오브젝트를 받으려 만든 조각은 아니다
 
             /** @brief 상태를 뜨고 내려간 때의 세계 시계 때입니다. 다시 지으면 그 차이만큼 따라잡습니다(`ITimeCatchUp`). */
@@ -355,44 +355,44 @@ namespace sw
             {
                 if ( _bContentHeld )
                     return;
-                _nodes.clear();
-                _nodes.shrink_to_fit();
+                _listNode.clear();
+                _listNode.shrink_to_fit();
             }
         };
 
-        /** @brief 번호의 조각입니다(`_cells` 은 조각을 따로 들어, 조각을 더해도 짓는 중인 조각의 주소가 흔들리지 않는다 — `Scene::CellBuild` 가 `_nodes` 를 가리킨다). */
-        CellSlot&       getSlot( uint32 slotIndex ) { return *_cells[slotIndex]; }
-        const CellSlot& getSlot( uint32 slotIndex ) const { return *_cells[slotIndex]; }
-        /** @brief 조각의 단계를 바꿉니다 — 활성 목록(`_activeList`)과 HLOD 다시 맞출 목록(`_hlodDirtyList`)이 따라온다. 단계를 쓰는 길은 이것 하나다. */
+        /** @brief 번호의 조각입니다(`_listCell` 은 조각을 따로 들어, 조각을 더해도 짓는 중인 조각의 주소가 흔들리지 않는다 — `Scene::CellBuild` 가 `_listNode` 를 가리킨다). */
+        CellSlot&       getSlot( uint32 slotIndex ) { return *_listCell[slotIndex]; }
+        const CellSlot& getSlot( uint32 slotIndex ) const { return *_listCell[slotIndex]; }
+        /** @brief 조각의 단계를 바꿉니다 — 활성 목록(`_listActive`)과 HLOD 다시 맞출 목록(`_listHLODDirty`)이 따라온다. 단계를 쓰는 길은 이것 하나다. */
         void setSlotState( CellSlot& slot, CellState state );
         /** @brief 조각과 그 표 · 목록을 모두 비웁니다(오브젝트 · 읽기는 부르는 쪽이 이미 놓았다). */
         void clearSlots();
         /** @brief 빈 조각을 목록 끝에 더하고 좌표 표에 올립니다(경계는 셀 사각형). */
-        CellSlot& addSlot( const StreamingCellCoord& cell, const vector<string>& dataLayers );
+        CellSlot& addSlot( const StreamingCellCoord& cell, const vector<string>& listDataLayer );
         /** @brief 문서의 조각이고 레이어가 켜졌는데 아직 오르지도 실패하지도 않았으면 true 입니다(바닥 쥐기 · 복제 보류의 판정). */
         bool isSlotUnfinished( const CellSlot& slot ) const;
-        /** @brief 문서의 셀(`_sourceCells`)로 조각을 처음 상태로 다시 만듭니다. 오브젝트 · 읽기는 부르는 쪽이 이미 놓았다. */
+        /** @brief 문서의 셀(`_listSourceCell`)로 조각을 처음 상태로 다시 만듭니다. 오브젝트 · 읽기는 부르는 쪽이 이미 놓았다. */
         void resetCells();
         /** @brief 셀이 오르내렸다 — 새 `getChangeSerial` 번호를 냅니다. 하위 레벨 격자는 호스트의 번호를 씁니다. */
         uint64 takeChangeSerial() { return ++_pChangeSerialOwner->_changeSerial; }
         /** @brief `getActiveSources` 가 돌려주는 목록(카메라 또는 바깥 원점 + 링크 원점)을 다시 만듭니다. */
         void rebuildActiveSources();
-        /** @brief 좌표 @p cell · 레이어 집합 @p dataLayers 의 조각 번호입니다. 없으면 빈 조각(떠 둔 상태가 빈 목록)을 그 좌표의 끝 조각으로 만듭니다. */
-        uint32 getOrCreateSlot( const StreamingCellCoord& cell, const vector<string>& dataLayers );
+        /** @brief 좌표 @p cell · 레이어 집합 @p listDataLayer 의 조각 번호입니다. 없으면 빈 조각(떠 둔 상태가 빈 목록)을 그 좌표의 끝 조각으로 만듭니다. */
+        uint32 getOrCreateSlot( const StreamingCellCoord& cell, const vector<string>& listDataLayer );
         /** @brief 씬의 로컬 자리 @p local 을 절대 자리로 옮깁니다(+ 월드 원점, `Scene::getWorldOrigin`). 격자 · 원점 · 셀 판정은 절대 좌표다(쿠킹본 · 서버와 같다). */
         float3 toAbsolute( const float3& local ) const;
         /** @brief 오브젝트의 셀입니다 — 쿠커와 같이 primary 씬 컴포넌트의 월드 자리(절대)입니다. 씬 컴포넌트가 없으면 false 입니다. */
         bool tryComputeObjectCell( const GameObject& object, StreamingCellCoord& outCell ) const;
         /**
-         * @brief 셀을 내리는 프레임에 루트 오브젝트의 소속을 지금 자리로 다시 정합니다(파일 머리말의 셀 경계). @p unloadingList 은 이번에 내릴 조각입니다.
+         * @brief 셀을 내리는 프레임에 루트 오브젝트의 소속을 지금 자리로 다시 정합니다(파일 머리말의 셀 경계). @p listUnloading 은 이번에 내릴 조각입니다.
          * @details 셀이 든 오브젝트가 다른 셀 자리에 있으면 옮기고, 어느 셀에도 들지 않은 런타임 스폰이 반경 밖이면 그 자리 셀에 넣는다.
          */
-        void regroupObjects( const vector<uint32>& unloadingList );
+        void regroupObjects( const vector<uint32>& listUnloading );
         /**
-         * @brief 루트 @p rootObjectID 와 그 자손 씬 오브젝트(@p fromIndex 조각에 든 것)를 좌표 @p cell 의 조각(@p dataLayers)으로 옮깁니다. @p fromIndex 가 `kNoSlot` 이면 셀에 들지 않은 런타임 스폰입니다.
+         * @brief 루트 @p rootObjectID 와 그 자손 씬 오브젝트(@p fromIndex 조각에 든 것)를 좌표 @p cell 의 조각(@p listDataLayer)으로 옮깁니다. @p fromIndex 가 `kNoSlot` 이면 셀에 들지 않은 런타임 스폰입니다.
          * @param bFromUnloading 주인 조각이 이번에 내린다 — 옮길 조각이 반경 안인데 아직 오르지 않았어도 떠서 넘긴다.
          */
-        void moveObjectGroup( uint64 rootObjectID, uint32 fromIndex, const StreamingCellCoord& cell, const vector<string>& dataLayers, bool bFromUnloading );
+        void moveObjectGroup( uint64 rootObjectID, uint32 fromIndex, const StreamingCellCoord& cell, const vector<string>& listDataLayer, bool bFromUnloading );
         /** @brief 올릴 셀의 정렬 키 — 덮는 원점의 가장 급한 우선순위, 가장 가까운 원점 거리 제곱, 셀 인덱스(결정적 끝 비교)입니다. */
         struct LoadOrderKey
         {
@@ -422,7 +422,7 @@ namespace sw
         [[nodiscard]] bool instantiateCell( uint32 slotIndex, const FrameTimeBudget& budget, bool bForceProgress );
         /** @brief 셀을 내립니다 — 읽기는 취소하고, 든 오브젝트는 @p bKeepState 면 상태를 떠 둔 뒤 지웁니다(`Unloaded`). */
         void unloadCell( CellSlot& slot, bool bKeepState );
-        /** @brief 올릴 셀 줄(`_scratchLoads`)을 시간 예산 안에서 씬 오브젝트 단위로 짓습니다(파일 머리말의 갱신 3). 예산에 닿으면 남은 셀은 다음 프레임에 잇습니다. */
+        /** @brief 올릴 셀 줄(`_listScratchLoad`)을 시간 예산 안에서 씬 오브젝트 단위로 짓습니다(파일 머리말의 갱신 3). 예산에 닿으면 남은 셀은 다음 프레임에 잇습니다. */
         void instantiateQueuedCells();
         /** @brief 단계가 바뀐 조각 · 레이어가 있는 조각의 HLOD 대리를 조각이 올라 있지 않을 때만 켭니다(바뀐 것만 `GameObject::setActive`). */
         void updateHLODVisibility();
@@ -445,31 +445,31 @@ namespace sw
         SceneSettings                         _settings;
         string                                _contentPath; ///< 셀 내용이 든 쿠킹본의 에셋 id
         StreamingCellGrid                     _grid;
-        vector<SceneDocument::StreamingCell>  _sourceCells;          ///< 받은 문서의 셀(쿠킹본은 색인만) — 복원이 조각을 처음 상태로 되돌린다(`resetCells`)
-        vector<unique_ptr<CellSlot>>          _cells;                ///< 문서의 조각(문서 순서) 뒤에 옮겨 온 오브젝트를 받으려 만든 조각
-        unordered_map<uint64, vector<uint32>> _cellIndexMap;         ///< `makeCellKey` → 그 좌표의 조각들(`_cells` 인덱스, 문서 순서)
-        unordered_map<uint64, vector<uint32>> _coverIndexMap;        ///< `makeCellKey` → 다른 셀의 조각인데 경계가 그 좌표를 덮는 것들(문서의 조각만)
-        vector<uint32>                        _activeList;           ///< 올라 있거나 올리는 중인 조각(`setSlotState` 가 맞춘다, 차례 없음)
-        vector<uint32>                        _hlodDirtyList;        ///< 대리를 다시 맞출 조각(올랐거나 내려갔다 · 대리가 아직 서지 않았다)
-        vector<uint32>                        _layeredHLODs;         ///< 레이어가 있고 대리가 있는 조각 — 레이어를 껐다 켜면 대리가 다시 서므로 프레임마다 본다
-        GameObjectGroupTable<uint32>          _objectSlots;          ///< 다 지었거나 옮겨 온 오브젝트 id → 든 조각(`_objectIDs` 의 거울)
-        vector<StreamingSource>               _externalSources;      ///< `setExternalSources`
-        vector<StreamingSource>               _cameraSources;        ///< `setCameraSources`. 화면 뷰마다 하나, 반경은 월드 설정의 로딩 반경
-        vector<StreamingSource>               _linkSources;          ///< `setLinkSources`
-        vector<StreamingSource>               _activeSources;        ///< `rebuildActiveSources`
+        vector<SceneDocument::StreamingCell>  _listSourceCell;       ///< 받은 문서의 셀(쿠킹본은 색인만) — 복원이 조각을 처음 상태로 되돌린다(`resetCells`)
+        vector<unique_ptr<CellSlot>>          _listCell;             ///< 문서의 조각(문서 순서) 뒤에 옮겨 온 오브젝트를 받으려 만든 조각
+        unordered_map<uint64, vector<uint32>> _mapCellIndex;         ///< `makeCellKey` → 그 좌표의 조각들(`_listCell` 인덱스, 문서 순서)
+        unordered_map<uint64, vector<uint32>> _mapCoverIndex;        ///< `makeCellKey` → 다른 셀의 조각인데 경계가 그 좌표를 덮는 것들(문서의 조각만)
+        vector<uint32>                        _listActive;           ///< 올라 있거나 올리는 중인 조각(`setSlotState` 가 맞춘다, 차례 없음)
+        vector<uint32>                        _listHLODDirty;        ///< 대리를 다시 맞출 조각(올랐거나 내려갔다 · 대리가 아직 서지 않았다)
+        vector<uint32>                        _listLayeredHLOD;      ///< 레이어가 있고 대리가 있는 조각 — 레이어를 껐다 켜면 대리가 다시 서므로 프레임마다 본다
+        GameObjectGroupTable<uint32>          _objectSlots;          ///< 다 지었거나 옮겨 온 오브젝트 id → 든 조각(`_listObjectID` 의 거울)
+        vector<StreamingSource>               _listExternalSource;   ///< `setExternalSources`
+        vector<StreamingSource>               _listCameraSource;     ///< `setCameraSources`. 화면 뷰마다 하나, 반경은 월드 설정의 로딩 반경
+        vector<StreamingSource>               _listLinkSource;       ///< `setLinkSources`
+        vector<StreamingSource>               _listActiveSource;     ///< `rebuildActiveSources`
         uint8                                 _bExternalSources : 1; ///< 바깥 원점을 쓴다
         uint64                                _floorSerial;          ///< 조각의 완료 여부(`isSlotUnfinished`)가 바뀐 번호(`getFloorSerial` — 레이어 번호를 더해 낸다)
         uint64                                _changeSerial;         ///< 셀이 오르내린 번호(`getChangeSerial`). 월드를 바꿔도 되돌리지 않는다 — 보는 쪽의 마지막 번호가 늘 지금 이하다
         SceneStreamingSubsystem*              _pChangeSerialOwner;   ///< 번호를 내는 쪽 — 하위 레벨 격자는 호스트, 나머지는 자신
-        vector<StreamingCellCoord>            _scratchCells;         ///< 갱신 중 범위 안 셀(프레임마다 다시 쓴다)
-        vector<uint32>                        _scratchLoads;         ///< 갱신 중 범위 안의 올릴 셀 인덱스(가까운 순)
-        vector<uint32>                        _scratchUnloads;       ///< 갱신 중 내릴 셀 인덱스
-        vector<uint32>                        _scratchLoadingList;   ///< 갱신 중 읽는 조각의 사본(도는 동안 활성 목록이 바뀐다)
-        vector<LoadOrderKey>                  _scratchLoadKeys;      ///< 갱신 중 올릴 셀의 정렬 키(셀마다 한 번 잰다)
-        vector<uint32>                        _restoredSlots;        ///< 세이브에서 찍을 때 올라 있던 조각(`applySaveState` → `instantiateRestoredCells`)
+        vector<StreamingCellCoord>            _listScratchCell;      ///< 갱신 중 범위 안 셀(프레임마다 다시 쓴다)
+        vector<uint32>                        _listScratchLoad;      ///< 갱신 중 범위 안의 올릴 셀 인덱스(가까운 순)
+        vector<uint32>                        _listScratchUnload;    ///< 갱신 중 내릴 셀 인덱스
+        vector<uint32>                        _listScratchLoading;   ///< 갱신 중 읽는 조각의 사본(도는 동안 활성 목록이 바뀐다)
+        vector<LoadOrderKey>                  _listScratchLoadKey;   ///< 갱신 중 올릴 셀의 정렬 키(셀마다 한 번 잰다)
+        vector<uint32>                        _listRestoredSlot;     ///< 세이브에서 찍을 때 올라 있던 조각(`applySaveState` → `instantiateRestoredCells`)
 
-        // 하위 레벨 격자(`addSubLevel`). 호스트는 `_worlds` 만, 하위 레벨의 인스턴스는 나머지만 채운다
-        vector<unique_ptr<SceneStreamingSubsystem>> _worlds;
+        // 하위 레벨 격자(`addSubLevel`). 호스트는 `_listWorld` 만, 하위 레벨의 인스턴스는 나머지만 채운다
+        vector<unique_ptr<SceneStreamingSubsystem>> _listWorld;
         string                                      _worldName;
         float3                                      _placement{};
         uint64                                      _memberAnchorFileID{ 0 };

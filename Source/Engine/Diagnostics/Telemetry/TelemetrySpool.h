@@ -44,7 +44,7 @@ namespace sw
     /** @brief 게임 쪽이 잠금 아래에서 만들어 스풀 워커에 넘기는 일 하나입니다(워커는 게임 쪽 상태를 읽지 않는다 — 필요한 값을 담아 간다). */
     struct TelemetrySpoolJob
     {
-        vector<string>            _lines{};
+        vector<string>            _listLine{};
         TelemetryPipelineSettings _settings{};
         float64                   _nowSeconds{ 0.0 }; ///< 세션 시계 — 올리기 물러서기의 기준
         uint64                    _jobID{ 0 };
@@ -112,7 +112,7 @@ namespace sw
         void setBuildID( string buildID );
 
         /** @brief 스풀 파일(닫힌 것 · 지금 것)입니다. 아직 처리하지 않은 일은 반영되지 않는다(`wait`). */
-        void collectFiles( vector<AbsolutePath>& outFilePaths ) const;
+        void collectFiles( vector<AbsolutePath>& outListFilePath ) const;
         /** @brief 스풀 쪽 계수의 사본입니다. */
         [[nodiscard]] TelemetrySpoolStats readStats() const;
 
@@ -128,24 +128,24 @@ namespace sw
         void uploadClosedFiles( const TelemetrySpoolJob& job ) SW_EXCLUDES_LOCK( _mutex );
 
     private:
-        mutable mutex                       _mutex;
-        condition_variable                  _progress;               ///< 일 하나를 마치거나 올리기 하나가 끝날 때 깨운다(`wait`)
-        AbsolutePath _folder                SW_GUARDED_BY( _mutex ); ///< `begin` 이 정한다
-        TelemetryContext _context           SW_GUARDED_BY( _mutex ); ///< `begin` 이 정한다
-        TelemetrySpoolStats _stats          SW_GUARDED_BY( _mutex );
-        vector<AbsolutePath> _closedFiles   SW_GUARDED_BY( _mutex ); ///< 올릴 파일(오래된 것부터)
-        AbsolutePath _currentFile           SW_GUARDED_BY( _mutex );
-        NullTelemetryUploader               _nullUploader;           ///< 기본 업로더(값) — 아무 데도 보내지 않는다
-        ITelemetryUploader* _pUploader      SW_GUARDED_BY( _mutex ); ///< 빌린 업로더. 처음에는 `_nullUploader` 를 가리키고 비는 때가 없다
-        ITelemetryUploader* _pUploadingWith SW_GUARDED_BY( _mutex ); ///< 지금 잠금 밖에서 보내고 있는 업로더(없으면 nullptr)
-        ExponentialBackoff _uploadBackoff   SW_GUARDED_BY( _mutex ); ///< 연속 실패의 물러서기 — 실패가 시작될 때 그 일의 설정 값으로 다시 만든다
-        float64 _uploadRetryAtSeconds       SW_GUARDED_BY( _mutex ); ///< 이 세션 시각 전에는 올리지 않는다
-        uint64 _currentFileBytes            SW_GUARDED_BY( _mutex );
-        uint64 _completedJob                SW_GUARDED_BY( _mutex ); ///< 워커가 마친 마지막 일의 id
-        uint32 _fileIndex                   SW_GUARDED_BY( _mutex );
-        uint32 _currentFileEvents           SW_GUARDED_BY( _mutex );
-        uint8 _bUploadConsent               SW_GUARDED_BY( _mutex ); ///< 게임 쪽 동의의 사본. 워커가 보내기 직전에 본다
-        string _buildID                     SW_GUARDED_BY( _mutex ); ///< 문맥 줄의 빌드 id(`setBuildID`)
-        DedicatedWorker<TelemetrySpoolJob>  _worker;                 ///< 맨 뒤 — 생성자가 띄우고 소멸자가 멈춘다(처리 함수가 위 멤버를 쓴다)
+        mutable mutex                        _mutex;
+        condition_variable                   _progress;               ///< 일 하나를 마치거나 올리기 하나가 끝날 때 깨운다(`wait`)
+        AbsolutePath _folder                 SW_GUARDED_BY( _mutex ); ///< `begin` 이 정한다
+        TelemetryContext _context            SW_GUARDED_BY( _mutex ); ///< `begin` 이 정한다
+        TelemetrySpoolStats _stats           SW_GUARDED_BY( _mutex );
+        vector<AbsolutePath> _listClosedFile SW_GUARDED_BY( _mutex ); ///< 올릴 파일(오래된 것부터)
+        AbsolutePath _currentFile            SW_GUARDED_BY( _mutex );
+        NullTelemetryUploader                _nullUploader;           ///< 기본 업로더(값) — 아무 데도 보내지 않는다
+        ITelemetryUploader* _pUploader       SW_GUARDED_BY( _mutex ); ///< 빌린 업로더. 처음에는 `_nullUploader` 를 가리키고 비는 때가 없다
+        ITelemetryUploader* _pUploadingWith  SW_GUARDED_BY( _mutex ); ///< 지금 잠금 밖에서 보내고 있는 업로더(없으면 nullptr)
+        ExponentialBackoff _uploadBackoff    SW_GUARDED_BY( _mutex ); ///< 연속 실패의 물러서기 — 실패가 시작될 때 그 일의 설정 값으로 다시 만든다
+        float64 _uploadRetryAtSeconds        SW_GUARDED_BY( _mutex ); ///< 이 세션 시각 전에는 올리지 않는다
+        uint64 _currentFileBytes             SW_GUARDED_BY( _mutex );
+        uint64 _completedJob                 SW_GUARDED_BY( _mutex ); ///< 워커가 마친 마지막 일의 id
+        uint32 _fileIndex                    SW_GUARDED_BY( _mutex );
+        uint32 _currentFileEvents            SW_GUARDED_BY( _mutex );
+        uint8 _bUploadConsent                SW_GUARDED_BY( _mutex ); ///< 게임 쪽 동의의 사본. 워커가 보내기 직전에 본다
+        string _buildID                      SW_GUARDED_BY( _mutex ); ///< 문맥 줄의 빌드 id(`setBuildID`)
+        DedicatedWorker<TelemetrySpoolJob>   _worker;                 ///< 맨 뒤 — 생성자가 띄우고 소멸자가 멈춘다(처리 함수가 위 멤버를 쓴다)
     };
 } // namespace sw

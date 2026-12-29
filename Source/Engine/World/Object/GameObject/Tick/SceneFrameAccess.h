@@ -49,10 +49,10 @@ namespace sw
         {
         }
 
-        constexpr SceneDataTypeSet( std::initializer_list<SceneDataType> types )
+        constexpr SceneDataTypeSet( std::initializer_list<SceneDataType> listType )
             : _bits{ 0 }
         {
-            for ( const SceneDataType type : types )
+            for ( const SceneDataType type : listType )
             {
                 _bits |= toBit( type );
             }

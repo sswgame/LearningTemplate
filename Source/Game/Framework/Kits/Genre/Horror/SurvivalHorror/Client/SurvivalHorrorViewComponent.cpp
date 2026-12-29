@@ -25,7 +25,7 @@ namespace sw
     class SurvivalHorrorHUDViewModel;
     class GameObjectManager;
 
-    /** @brief 자리 종류 하나의 표식입니다(`SurvivalHorrorViewComponent::_spotLooks` 의 한 줄). */
+    /** @brief 자리 종류 하나의 표식입니다(`SurvivalHorrorViewComponent::_arrSpotLook` 의 한 줄). */
     REFLECT()
     struct SurvivalHorrorInteractionPointVisual
     {
@@ -80,7 +80,7 @@ namespace sw
         PROPERTY( Required, Category = "Look", DisplayName = "Marker Prefab", Tooltip = "Prefab with one mesh, spawned for everything the view shows" )
         AssetRef<PrefabAsset> _markerPrefab{};
         PROPERTY( Required, Category = "Look", DisplayName = "Spot Looks", Tooltip = "Marker per spot type (every key must be written)" )
-        EnumArray<SurvivalHorrorInteractionPointType, SurvivalHorrorInteractionPointVisual> _spotLooks{};
+        EnumArray<SurvivalHorrorInteractionPointType, SurvivalHorrorInteractionPointVisual> _arrSpotLook{};
         PROPERTY( Required, Category = "Look", DisplayName = "Room Color" )
         SRGBColor _roomColor{};
         PROPERTY( Required, Category = "Look", DisplayName = "Dark Room Color", Tooltip = "Rooms of the stage's dark region" )
@@ -132,11 +132,11 @@ namespace sw
         {
             _markers.showAreaDoor( manager, _markerPrefab, director.getGraph(), link, kDoorSize, director.isLinkOpen( link ) ? _openColor : _lockedColor );
         }
-        for ( size_t index = 0; index < stage._spots.size(); ++index )
+        for ( size_t index = 0; index < stage._listSpot.size(); ++index )
         {
-            const SurvivalHorrorInteractionPoint& spot = stage._spots[index];
+            const SurvivalHorrorInteractionPoint& spot = stage._listSpot[index];
             if ( director.isSpotUsed( index ) == false )
-                _markers.showStanding( manager, _markerPrefab, AbsolutePosition::fromGround( spot._position ), _spotLooks[spot._type]._size, _spotLooks[spot._type]._color );
+                _markers.showStanding( manager, _markerPrefab, AbsolutePosition::fromGround( spot._position ), _arrSpotLook[spot._type]._size, _arrSpotLook[spot._type]._color );
         }
         _markers.showStanding( manager, _markerPrefab, director.getPlayerPosition(), kPlayerSize, _playerColor );
     }

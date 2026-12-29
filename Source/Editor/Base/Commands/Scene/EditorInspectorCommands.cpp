@@ -238,7 +238,7 @@ namespace sw::editor
         const bool   bAdvanceApplied   = bInstanceOfPrefab && bCanRedo;
         if ( bAdvanceApplied )
             EditorWorkspaceSubsystem::setPrefabSourceHash( *pObject, newSourceHash );
-        vector<GameObject*> instances;
+        vector<GameObject*> listInstance;
         if ( pManager != nullptr && oldBaseState.empty() == false )
         {
             pManager->forEachGameObject( DevSceneIterationAccess::getKey(), [&]( GameObject* pOther )
@@ -248,7 +248,7 @@ namespace sw::editor
                     return;
                 const string_view otherPrefab = workspace.findPrefabPath( pOther );
                 if ( otherPrefab.empty() == false && PathUtil::isSameAssetID( otherPrefab, prefabPath ) ) // 프리팹 경로는 에셋 id 다
-                    instances.push_back( pOther );
+                    listInstance.push_back( pOther );
             } );
         }
         uint32 updatedCount = 0;
@@ -267,7 +267,7 @@ namespace sw::editor
                                                SW_UNDO_STEP( EditorInspectorCommandsInternal::restorePrefabSourceHash, *sceneKey, pObject->getObjectID(), newSourceHash ), "Write Prefab" );
                 }
             }
-            for ( GameObject* pInstance : instances )
+            for ( GameObject* pInstance : listInstance )
             {
                 if ( transaction.modify( pInstance, "Update Prefab Instance", [&]
                 {
@@ -383,27 +383,27 @@ namespace sw::editor
 
         // 부모를 먼저 기록한다. 프리팹 쓰기는 기록 순서(스폰 순서)로 돌며 부모 노드가 자식 노드보다 앞에 있다고 가정한다.
         // 먼저 옮길 오브젝트를 모두 모으고(아직 아무것도 바꾸지 않는다), 씬 파일을 넘는 참조가 가리키는 것이 있으면 거절한다.
-        vector<GameObject*> attaches;
-        vector<GameObject*> pendingList{ pRoot };
-        vector<GameObject*> children;
-        while ( pendingList.empty() == false )
+        vector<GameObject*> listAttach;
+        vector<GameObject*> listPending{ pRoot };
+        vector<GameObject*> listChild;
+        while ( listPending.empty() == false )
         {
-            GameObject* pParent = pendingList.back();
-            pendingList.pop_back();
-            pParent->getChildren( children );
-            for ( GameObject* pChild : children )
+            GameObject* pParent = listPending.back();
+            listPending.pop_back();
+            pParent->getChildren( listChild );
+            for ( GameObject* pChild : listChild )
             {
                 if ( pChild == nullptr || pChild->isPendingDestroy() )
                     continue;
                 if ( workspace.getPlacedPrefabPath( *pChild ).empty() )
                     continue; // 프리팹 인스턴스가 아니므로 프리팹 본문에 들어가지 않는다
-                attaches.push_back( pChild );
-                pendingList.push_back( pChild );
+                listAttach.push_back( pChild );
+                listPending.push_back( pChild );
             }
         }
 
         AttachResult result;
-        for ( const GameObject* pChild : attaches )
+        for ( const GameObject* pChild : listAttach )
         {
             string holder;
             if ( GameObjectReference::tryGetReferenceTo( sceneManager, editor::getSubsystem<TypeRegistry>(), *pScene, pChild->getObjectID(), holder ) == false )
@@ -415,13 +415,13 @@ namespace sw::editor
             return result;
         }
 
-        for ( GameObject* pChild : attaches )
+        for ( GameObject* pChild : listAttach )
         {
             const string childPrefab{ workspace.getPlacedPrefabPath( *pChild ) };
             registry.registerNestedPart( pChild->getObjectID(), pRoot->getObjectID(), childPrefab, {}, EditorWorkspaceSubsystem::findPrefabSourceHash( *pChild ) ); // 노드는 프리팹을 쓸 때 생기므로 키는 다음 로드에서 얻는다
             workspace.setPlacedPrefabPath( *pChild, "", 0 );
         }
-        result._attachedCount = static_cast<uint32>( attaches.size() );
+        result._attachedCount = static_cast<uint32>( listAttach.size() );
         if ( result._attachedCount > 0 )
             SW_LOG_INFO_ID( "Prefab.NestedAttached", "'%#' took %# child prefab instance(s) as nested prefabs", pRoot->getName().c_str(), result._attachedCount );
         return result;

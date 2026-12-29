@@ -159,9 +159,9 @@ namespace sw::editor
                 pOther->addTag( tag );
                 pManager->mergePendingAdds();
 
-                vector<GameObject*> matches;
-                EditorSceneCommands::collectObjectsWithTag( *pManager, tag, matches );
-                (void)context.expect( EditorSceneCommands::selectObjects( matches ) == 2, "selectObjects did not take both tagged objects" );
+                vector<GameObject*> listMatch;
+                EditorSceneCommands::collectObjectsWithTag( *pManager, tag, listMatch );
+                (void)context.expect( EditorSceneCommands::selectObjects( listMatch ) == 2, "selectObjects did not take both tagged objects" );
                 (void)context.expect( editor::EditorFocusUtil::getMainSceneSelection().getSelectedObjectCount() == 2, "the editor selection does not hold both tagged objects" );
 
                 editor::getSubsystem<EditorWorkspaceSubsystem>().clearSelection();
@@ -484,7 +484,7 @@ namespace sw::editor
                     return test::TestStep::Continue;
                 (void)context.expect( bDrawn, "the game view was not drawn while its tab was in front" );
 
-                const EditorUIFrameOutput::ViewMark& view    = frame._views[EditorViewType::Game];
+                const EditorUIFrameOutput::ViewMark& view    = frame._arrView[EditorViewType::Game];
                 const ImGuiWindow*                   pWindow = ImGui::FindWindowByName( EditorPanelTitles::makeWindowID( GameViewPanel::kPanelTitle ).c_str() );
                 if ( context.expect( pWindow != nullptr, "the Game window does not exist" ) == false )
                     return test::TestStep::Done;

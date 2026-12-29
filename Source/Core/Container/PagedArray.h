@@ -74,8 +74,8 @@ namespace sw
 
         /** @brief 청크 없이 시작합니다. */
         PagedArray()
-            : _chunks{}
-            , _owners{}
+            : _arrChunk{}
+            , _arrOwner{}
         {
         }
 
@@ -98,7 +98,7 @@ namespace sw
         {
             if ( isInRange( index ) == false )
                 return nullptr;
-            const T* pChunk = _chunks[index / kElementPerChunk].load( std::memory_order_acquire );
+            const T* pChunk = _arrChunk[index / kElementPerChunk].load( std::memory_order_acquire );
             if ( pChunk == nullptr )
                 return nullptr;
             return std::addressof( pChunk[index % kElementPerChunk] );
@@ -122,7 +122,7 @@ namespace sw
             if ( isInRange( index ) == false )
                 return nullptr;
             const uint64 chunkIndex = index / kElementPerChunk;
-            atomic<T*>&  chunkSlot  = _chunks[chunkIndex];
+            atomic<T*>&  chunkSlot  = _arrChunk[chunkIndex];
             T*           pChunk     = chunkSlot.load( std::memory_order_acquire );
             if ( pChunk == nullptr )
             {
@@ -132,8 +132,8 @@ namespace sw
                 pChunk    = nullptr;
                 if ( chunkSlot.compare_exchange_strong( pChunk, pFresh, std::memory_order_acq_rel, std::memory_order_acquire ) )
                 {
-                    _owners[chunkIndex] = std::move( fresh ); // 이긴 스레드만 쓴다
-                    pChunk              = pFresh;
+                    _arrOwner[chunkIndex] = std::move( fresh ); // 이긴 스레드만 쓴다
+                    pChunk                = pFresh;
                 }
             }
             return std::addressof( pChunk[index % kElementPerChunk] );
@@ -143,7 +143,7 @@ namespace sw
         template <typename Fn>
         void forEachElement( Fn&& fn )
         {
-            for ( atomic<T*>& chunkSlot : _chunks )
+            for ( atomic<T*>& chunkSlot : _arrChunk )
             {
                 T* pChunk = chunkSlot.load( std::memory_order_relaxed );
                 if ( pChunk == nullptr )
@@ -160,19 +160,19 @@ namespace sw
         {
             for ( uint32 chunkIndex = 0; chunkIndex < kMaxChunk; ++chunkIndex )
             {
-                _chunks[chunkIndex].store( nullptr, std::memory_order_relaxed );
-                _owners[chunkIndex].reset();
+                _arrChunk[chunkIndex].store( nullptr, std::memory_order_relaxed );
+                _arrOwner[chunkIndex].reset();
             }
         }
 
     private:
-        /** @brief 청크의 소유자입니다. 청크를 만들고 푸는 쪽(쓰는 스레드 하나)만 만지고, 읽는 쪽은 `_chunks` 만 봅니다. */
+        /** @brief 청크의 소유자입니다. 청크를 만들고 푸는 쪽(쓰는 스레드 하나)만 만지고, 읽는 쪽은 `_arrChunk` 만 봅니다. */
         using ChunkOwner = FixedCountArray<T, kElementPerChunk>;
 
         /** @brief 청크 포인터 테이블입니다. 한 번 발행한 청크는 `releaseChunks` 전까지 그 위치에 있습니다. */
-        atomic<T*> _chunks[kMaxChunk];
-        /** @brief `_chunks` 와 같은 자리의 청크 소유자입니다. 청크를 맨 포인터로 들지 않고 이 소유자가 풉니다. */
-        ChunkOwner _owners[kMaxChunk];
+        atomic<T*> _arrChunk[kMaxChunk];
+        /** @brief `_arrChunk` 와 같은 자리의 청크 소유자입니다. 청크를 맨 포인터로 들지 않고 이 소유자가 풉니다. */
+        ChunkOwner _arrOwner[kMaxChunk];
     };
 
     /**
@@ -247,12 +247,12 @@ namespace sw
 
         /** @brief 청크를 넘겨받습니다. @p other 의 원소 주소는 이 줄에서도 그대로입니다. */
         PagedArray( PagedArray&& other ) noexcept
-            : _chunks{ std::move( other._chunks ) }
+            : _listChunk{ std::move( other._listChunk ) }
             , _size{ other._size }
             , _allocator{ other._allocator }
         {
             SW_SCOPED_RACE_WRITE_OTHER( other );
-            other._chunks.clear();
+            other._listChunk.clear();
             other._size = 0;
         }
 
@@ -280,10 +280,10 @@ namespace sw
                 releaseChunks();
                 SW_SCOPED_RACE_WRITE();
                 SW_SCOPED_RACE_WRITE_OTHER( other );
-                _chunks    = std::move( other._chunks );
+                _listChunk = std::move( other._listChunk );
                 _size      = other._size;
                 _allocator = other._allocator;
-                other._chunks.clear();
+                other._listChunk.clear();
                 other._size = 0;
             }
             return *this;
@@ -349,8 +349,8 @@ namespace sw
         reference emplace_back( Args&&... args )
         {
             SW_SCOPED_RACE_WRITE();
-            if ( _size == _chunks.size() * kElementPerChunk )
-                _chunks.push_back( AllocTraits::allocate( _allocator, kElementPerChunk ) );
+            if ( _size == _listChunk.size() * kElementPerChunk )
+                _listChunk.push_back( AllocTraits::allocate( _allocator, kElementPerChunk ) );
             T* const pSlot = slotAt( _size );
             AllocTraits::construct( _allocator, pSlot, std::forward<Args>( args )... );
             ++_size;
@@ -385,14 +385,14 @@ namespace sw
         {
             SW_SCOPED_RACE_WRITE();
             SW_SCOPED_RACE_WRITE_OTHER( other );
-            _chunks.swap( other._chunks );
+            _listChunk.swap( other._listChunk );
             std::swap( _size, other._size );
             std::swap( _allocator, other._allocator );
         }
 
     private:
         /** @brief @p index 번 원소 칸의 주소입니다(생성 여부는 부르는 쪽이 안다). */
-        T* slotAt( size_t index ) const { return _chunks[index / kElementPerChunk] + index % kElementPerChunk; }
+        T* slotAt( size_t index ) const { return _listChunk[index / kElementPerChunk] + index % kElementPerChunk; }
 
         /** @brief 반복자(`internal::IndexIterator`)가 역참조하는 칸입니다. 끝을 넘은 번호는 개발 구성에서 알린다. */
         T* getIteratorSlot( size_t index )
@@ -409,15 +409,15 @@ namespace sw
         /** @brief 비운 줄의 청크를 모두 돌려줍니다. */
         void releaseChunks()
         {
-            for ( T* pChunk : _chunks )
+            for ( T* pChunk : _listChunk )
             {
                 AllocTraits::deallocate( _allocator, pChunk, kElementPerChunk );
             }
-            _chunks.clear();
+            _listChunk.clear();
         }
 
     private:
-        vector<T*> _chunks;      ///< 청크 주소(번호 순). 청크는 줄이 죽거나 넘겨질 때까지 움직이지 않는다
+        vector<T*> _listChunk;   ///< 청크 주소(번호 순). 청크는 줄이 죽거나 넘겨질 때까지 움직이지 않는다
         size_t     _size{ 0 };   ///< 생성된 원소 수
         Allocator  _allocator{}; ///< 청크 할당자
     };

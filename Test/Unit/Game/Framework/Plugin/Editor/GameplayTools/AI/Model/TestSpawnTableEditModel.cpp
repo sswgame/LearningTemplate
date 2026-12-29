@@ -76,12 +76,12 @@ SW_TEST_CASE( SpawnTableEditModelTest, CurveKeysMoveInTimeOrder )
     SW_EXPECT_NEAR( 12.0f, model.computeBudgetRate( 90.0f ), kTolerance );
 
     SW_REQUIRE_TRUE( model.moveCurveKey( 1, -40.0f ) );
-    SW_EXPECT_NEAR( 40.0f, model.getTable().getCurve()._keys[1]._time, kTolerance );
-    SW_EXPECT_NEAR( 2.0f, model.getTable().getCurve()._keys[1]._value, kTolerance );
+    SW_EXPECT_NEAR( 40.0f, model.getTable().getCurve()._listKey[1]._time, kTolerance );
+    SW_EXPECT_NEAR( 2.0f, model.getTable().getCurve()._listKey[1]._value, kTolerance );
     SW_EXPECT_NEAR( 12.0f, model.computeBudgetRate( 40.0f ), kTolerance );
     SW_EXPECT_TRUE( model.getDocument().getText().find( "time=\"40\" value=\"2\"" ) != string::npos );
     SW_REQUIRE_TRUE( modelStack.undo() );
-    SW_EXPECT_NEAR( 80.0f, model.getTable().getCurve()._keys[1]._time, kTolerance );
+    SW_EXPECT_NEAR( 80.0f, model.getTable().getCurve()._listKey[1]._time, kTolerance );
     SW_EXPECT_FALSE( model.moveCurveKey( 0, -1.0f ) ); // 0 앞으로는 가지 않는다
     SW_EXPECT_FALSE( model.moveCurveKey( 2, 1.0f ) );  // 없는 키
 }

@@ -10,7 +10,7 @@ namespace sw
     CharacterAppearanceState::CharacterAppearanceState()
         : _spec{}
         , _resolved{}
-        , _pendingEvents{}
+        , _listPendingEvent{}
         , _databaseID{}
         , _pLastEquipment{ nullptr }
         , _specRevision{ 1 }
@@ -34,7 +34,7 @@ namespace sw
         _resolved     = ResolvedAppearance{};
         _resolveCount = 0;
         ++_resolvedSerial;
-        _pendingEvents.clear();
+        _listPendingEvent.clear();
         ++_specRevision;
     }
 
@@ -103,18 +103,18 @@ namespace sw
 
     void CharacterAppearanceState::collectDetachEvents( const ResolvedAppearance& previous, const ResolvedAppearance& current )
     {
-        for ( const ResolvedDetachedPart& detached : current._detachedParts )
+        for ( const ResolvedDetachedPart& detached : current._listDetachedPart )
         {
             const ResolvedPart* pBefore      = previous.findPart( detached._owner, detached._partName );
             const bool          bWasAttached = pBefore != nullptr && pBefore->_itemID == detached._itemID;
             if ( bWasAttached )
-                _pendingEvents.push_back( AppearanceDetachEvent{ detached } );
+                _listPendingEvent.push_back( AppearanceDetachEvent{ detached } );
         }
     }
 
-    void CharacterAppearanceState::takeDetachEvents( vector<AppearanceDetachEvent>& outEvents )
+    void CharacterAppearanceState::takeDetachEvents( vector<AppearanceDetachEvent>& outListEvent )
     {
-        outEvents = std::move( _pendingEvents );
-        _pendingEvents.clear();
+        outListEvent = std::move( _listPendingEvent );
+        _listPendingEvent.clear();
     }
 } // namespace sw

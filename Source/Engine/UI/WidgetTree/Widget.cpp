@@ -32,7 +32,7 @@ namespace sw
         static constexpr WidgetPropertyDirty kStyleClass{ SW_PROPERTY_NAME_TEXT( Widget, _styleClass ), WidgetDirty::Style };
         static constexpr WidgetPropertyDirty kFlowDirection{ SW_PROPERTY_NAME_TEXT( Widget, _flowDirection ), WidgetDirty::Arrange };
         static constexpr WidgetPropertyDirty kOverrideFlowDirection{ SW_PROPERTY_NAME_TEXT( Widget, _bOverrideFlowDirection ), WidgetDirty::Arrange };
-        static constexpr WidgetPropertyDirty kRows[] = { kOpacity, kRenderTransform, kVisibility, kEnabled, kStyleClass, kFlowDirection, kOverrideFlowDirection };
+        static constexpr WidgetPropertyDirty kArrRow[] = { kOpacity, kRenderTransform, kVisibility, kEnabled, kStyleClass, kFlowDirection, kOverrideFlowDirection };
     };
 
     static_assert( CursorShape{} == CursorShape::Arrow, "Widget::_cursorShape{} relies on Arrow being the zero value (the header sees only the forward declaration)" );
@@ -373,14 +373,14 @@ namespace sw
 
     void Widget::onBoundPropertyChanged( const PropertyInfo& property )
     {
-        const WidgetPropertyDirty* pRow = findBoundPropertyDirty( BoundProperty::kRows, property );
+        const WidgetPropertyDirty* pRow = findBoundPropertyDirty( BoundProperty::kArrRow, property );
         invalidate( pRow != nullptr ? pRow->_dirtyReason : WidgetDirty::Layout | WidgetDirty::Paint );
     }
 
-    const WidgetPropertyDirty* Widget::findBoundPropertyDirty( span<const WidgetPropertyDirty> rows, const PropertyInfo& property ) const
+    const WidgetPropertyDirty* Widget::findBoundPropertyDirty( span<const WidgetPropertyDirty> listRow, const PropertyInfo& property ) const
     {
         const WidgetPropertyDirty* pFound = nullptr;
-        for ( const WidgetPropertyDirty& row : rows )
+        for ( const WidgetPropertyDirty& row : listRow )
         {
             const hashed_string rowName{ row._pPropertyName };
             SW_ASSERT( getTypeInfo()->findProperty( rowName ) != nullptr && "Widget::findBoundPropertyDirty: 표의 칸 이름이 이 형식의 PROPERTY 가 아니다" );

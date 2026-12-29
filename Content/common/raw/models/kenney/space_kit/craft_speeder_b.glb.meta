@@ -1,5 +1,5 @@
 <AssetMeta _guid="ff50928e76e02b7235d97eac74e55821" _source="craft_speeder_b.glb">
-	<_outputs>
+	<_listOutput>
 		<AssetImportOutput _name=".mesh" _guid="351d9d3fc1c6c4fc58ef8ac0dbc991c0" />
 		<AssetImportOutput _name="/craft_speeder_b.impostor_albedo.astc.dds" _guid="aa2a5bcad39aecd8e255b9bc4a35b6db" />
 		<AssetImportOutput _name="/craft_speeder_b.impostor_albedo.dds" _guid="6b261b16707652b67a17d0c19f375cc2" />
@@ -7,5 +7,5 @@
 		<AssetImportOutput _name="/craft_speeder_b.impostor_normal.astc.dds" _guid="e494286838563e547d849be4279b280c" />
 		<AssetImportOutput _name="/craft_speeder_b.impostor_normal.dds" _guid="34d62ea6a476f896a7f6b5a2b02d0d8e" />
 		<AssetImportOutput _name="/craft_speeder_b.impostor_normal.etc2.dds" _guid="4802b556c91fd92e2559bf9754b8a4ec" />
-	</_outputs>
+	</_listOutput>
 </AssetMeta>

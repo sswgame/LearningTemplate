@@ -19,8 +19,8 @@ namespace
     AdventureShadowWorldRules makeRules()
     {
         AdventureShadowWorldRules rules;
-        rules._portals.push_back( float2{ 0.0f, 0.0f } );
-        rules._lamps.push_back( float2{ 10.0f, 0.0f } );
+        rules._listPortal.push_back( float2{ 0.0f, 0.0f } );
+        rules._listLamp.push_back( float2{ 10.0f, 0.0f } );
         AdventureLayerWallDef lightWall;
         lightWall._id    = hashed_string( "light_gate" );
         lightWall._layer = AdventureWorldLayer::Light;
@@ -31,8 +31,8 @@ namespace
         shadowWall._layer                = AdventureWorldLayer::Shadow;
         shadowWall._min                  = float2{ -6.0f, -5.0f };
         shadowWall._max                  = float2{ -4.0f, 5.0f };
-        rules._walls.push_back( lightWall );
-        rules._walls.push_back( shadowWall );
+        rules._listWall.push_back( lightWall );
+        rules._listWall.push_back( shadowWall );
         rules._portalRadius  = 1.5f;
         rules._lampRadius    = 3.0f;
         rules._drainQuarters = 1;
@@ -78,7 +78,7 @@ SW_TEST_CASE( AdventureShadowWorldTest, OneLayerWallsBlockOnlyTheirLayerAndRefus
     SW_EXPECT_TRUE( world.isShadow() );
     SW_EXPECT_FALSE( world.hasReturnPortal() );
 
-    rules._portals.push_back( float2{ -5.0f, 0.0f } ); // 어둠의 가시 안으로 이어지는 틈
+    rules._listPortal.push_back( float2{ -5.0f, 0.0f } ); // 어둠의 가시 안으로 이어지는 틈
     AdventureShadowWorld other;
     SW_EXPECT_TRUE( other.shift( rules, float2{ -5.0f, 0.0f }, true ) == AdventureWorldShift::Blocked );
     SW_EXPECT_FALSE( other.isShadow() );
@@ -162,8 +162,8 @@ SW_TEST_CASE( AdventureShadowWorldTest, FragmentsAreCollectedOnceAndOnlyInTheSha
     AdventureShadowFragmentDef second = first;
     second._id                        = hashed_string( "shard_two" );
     second._at                        = float2{ 8.0f, 0.0f };
-    rules._fragments.push_back( first );
-    rules._fragments.push_back( second );
+    rules._listFragment.push_back( first );
+    rules._listFragment.push_back( second );
 
     SW_EXPECT_TRUE( world.collectFragment( rules, first._at ) == nullptr ); // 빛 세계에서는 보이지 않는다
     SW_REQUIRE_TRUE( world.shift( rules, float2{ 0.0f, 0.0f }, false ) == AdventureWorldShift::Entered );
@@ -199,14 +199,14 @@ SW_TEST_CASE( AdventureShadowWorldTest, FragmentRulesNeedACharmAndUniqueIDs )
 
     AdventureShadowFragmentDef fragment;
     fragment._id = hashed_string( "shard_one" );
-    rules._fragments.push_back( fragment );
+    rules._listFragment.push_back( fragment );
     SW_EXPECT_LOG( "Adventure.FragmentsNeedCharm" );
     SW_EXPECT_FALSE( rules.validate() );
 
     rules._charmFlag = test::declareTestFlag( "adventureTest.shadow.charm" );
     SW_EXPECT_TRUE( rules.validate() );
 
-    rules._fragments.push_back( fragment );
+    rules._listFragment.push_back( fragment );
     SW_EXPECT_LOG( "Adventure.FragmentIDRepeated" );
     SW_EXPECT_FALSE( rules.validate() );
 }

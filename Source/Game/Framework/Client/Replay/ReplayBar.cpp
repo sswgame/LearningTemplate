@@ -63,7 +63,7 @@ namespace sw
     ReplayBar::ReplayBar()
         : _pReplay{ nullptr }
         , _scrubSubscription{}
-        , _commandRegistrations{}
+        , _listCommandRegistration{}
         , _shownMin{ 0.0f }
         , _shownMax{ 0.0f }
         , _ticksPerFrame{ 1 }
@@ -118,12 +118,12 @@ namespace sw
         _ticksPerFrame                         = pPlayer != nullptr && pPlayer->getTicksPerFrame() > 0 ? pPlayer->getTicksPerFrame() : 1;
         _scrubSubscription                     = pScrub->getOnValueChanged().add( SW_DELEGATE_METHOD( Delegate<void( float32 )>, &ReplayBar::onScrub, this ) );
         const UICommandDelegate commandHandler = SW_DELEGATE_METHOD( UICommandDelegate, &ReplayBar::onCommand, this );
-        _commandRegistrations.clear(); // 닫기 단추(`dismiss`)로 닫힌 막대는 옛 등록을 쥔 채다
+        _listCommandRegistration.clear(); // 닫기 단추(`dismiss`)로 닫힌 막대는 옛 등록을 쥔 채다
         StaticType()->forEachMethod( [this, pScreen, &commandHandler]( const FunctionInfo& function )
         {
             StringBuilder<constant::buffer::kMax64> command;
             command.appendFormat( "%#%#", ReplayBarInternal::kCommandPrefix, function._name.c_str() );
-            _commandRegistrations.push_back( pScreen->registerCommand( hashed_string( command.view() ), commandHandler ) );
+            _listCommandRegistration.push_back( pScreen->registerCommand( hashed_string( command.view() ), commandHandler ) );
         }, TypeScope::Own );
         updateLabels();
         return true;
@@ -134,7 +134,7 @@ namespace sw
         if ( _bOpen == SW_FALSE )
             return;
         _scrubSubscription.reset();
-        _commandRegistrations.clear(); // 화면이 먼저 닫혔으면 이미 무효다
+        _listCommandRegistration.clear(); // 화면이 먼저 닫혔으면 이미 무효다
         markClosed();
     }
 

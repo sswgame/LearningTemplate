@@ -32,7 +32,7 @@ namespace sw
         FUNCTION( Watch = "HideSeek.BrushRed", Tooltip = "Red of the color picked by the eyedropper on target" )
         float32 getBrushRed() const { return _brush._x; }
         FUNCTION( Watch = "HideSeek.Clones", Tooltip = "Standing clones of target" )
-        int32 getCloneCount() const { return static_cast<int32>( _clones.size() ); }
+        int32 getCloneCount() const { return static_cast<int32>( _listClone.size() ); }
         /** @brief 0 이면 풀린 자세, 아니면 고정한 자세 번호입니다. */
         int32 getPose() const { return _pose; }
 
@@ -41,7 +41,7 @@ namespace sw
         friend class HideSeekNetSessionComponent;
 
         PROPERTY( Category = "Hide And Seek", DisplayName = "Pose Scales", Tooltip = "Body scale multiplier of each locked pose; empty means no pose" )
-        vector<float3> _poseScales{};
+        vector<float3> _listPoseScale{};
 
         PROPERTY( RuntimeState )
         float3 _brush{ 1.0f, 1.0f, 1.0f };
@@ -58,7 +58,7 @@ namespace sw
         PROPERTY( RuntimeState )
         float32 _cloneCooldownLeft{ 0.0f };
         PROPERTY( RuntimeState )
-        vector<uint64> _clones{};
+        vector<uint64> _listClone{};
         PROPERTY( RuntimeState )
         uint32 _pendingActions{ 0 }; ///< 다음 걸음이 처리할 버튼(`HideSeekComponent` 의 비트)
         // 자세를 풀 때 되돌릴 값이다.

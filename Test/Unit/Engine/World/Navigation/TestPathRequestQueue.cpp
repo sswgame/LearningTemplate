@@ -29,9 +29,9 @@ namespace
         uint32 _preparedCount{ 0 };
         uint32 _chunkCount{ 0 };
 
-        void prepareBatch( sw::vector<DoublingJob>& inoutJobs, uint32 chunkCount )
+        void prepareBatch( sw::vector<DoublingJob>& inoutListJob, uint32 chunkCount )
         {
-            _preparedCount += static_cast<uint32>( inoutJobs.size() );
+            _preparedCount += static_cast<uint32>( inoutListJob.size() );
             _chunkCount = chunkCount;
         }
 
@@ -154,24 +154,24 @@ SW_TEST_CASE( PathRequestQueueTest, LaunchStopsAtTheBudget )
 {
     DoublingSolver                    solver;
     DoublingQueue                     queue{ solver };
-    sw::vector<DoublingQueue::Handle> tickets;
+    sw::vector<DoublingQueue::Handle> listTicket;
     for ( int32 query = 0; query < 5; ++query )
     {
-        tickets.push_back( queue.request( makeJob( query ) ) );
+        listTicket.push_back( queue.request( makeJob( query ) ) );
     }
-    tickets[0].cancel();
+    listTicket[0].cancel();
 
     queue.launch( "Test", nullptr, 2 );
     SW_EXPECT_EQUAL( 2u, solver._preparedCount );
     (void)queue.complete();
-    SW_EXPECT_TRUE( queue.getState( tickets[1] ) == sw::PathRequestState::Ready );
-    SW_EXPECT_TRUE( queue.getState( tickets[2] ) == sw::PathRequestState::Ready );
-    SW_EXPECT_TRUE( queue.getState( tickets[3] ) == sw::PathRequestState::Pending );
+    SW_EXPECT_TRUE( queue.getState( listTicket[1] ) == sw::PathRequestState::Ready );
+    SW_EXPECT_TRUE( queue.getState( listTicket[2] ) == sw::PathRequestState::Ready );
+    SW_EXPECT_TRUE( queue.getState( listTicket[3] ) == sw::PathRequestState::Pending );
     SW_EXPECT_EQUAL( 2u, queue.getPendingCount() );
 
     queue.launch( "Test", nullptr, 2 );
     (void)queue.complete();
-    SW_EXPECT_TRUE( queue.getState( tickets[4] ) == sw::PathRequestState::Ready );
+    SW_EXPECT_TRUE( queue.getState( listTicket[4] ) == sw::PathRequestState::Ready );
     SW_EXPECT_EQUAL( 4u, solver._preparedCount );
     SW_EXPECT_EQUAL( 0u, queue.getPendingCount() );
 }
@@ -226,18 +226,18 @@ SW_TEST_CASE( PathRequestQueueTest, EveryHandleGetsItsOwnResult )
 {
     DoublingSolver                    solver;
     DoublingQueue                     queue{ solver };
-    sw::vector<DoublingQueue::Handle> tickets;
+    sw::vector<DoublingQueue::Handle> listTicket;
     for ( int32 query = 0; query < 500; ++query )
     {
-        tickets.push_back( queue.request( makeJob( query ) ) );
+        listTicket.push_back( queue.request( makeJob( query ) ) );
     }
     queue.launch( "Test", nullptr, kAll );
     (void)queue.complete();
     SW_EXPECT_TRUE( solver._chunkCount >= 1u );
-    for ( size_t index = 0; index < tickets.size(); ++index )
+    for ( size_t index = 0; index < listTicket.size(); ++index )
     {
         DoublingJob job;
-        SW_REQUIRE_TRUE( queue.takeResult( tickets[index], job ) == sw::PathRequestState::Ready );
+        SW_REQUIRE_TRUE( queue.takeResult( listTicket[index], job ) == sw::PathRequestState::Ready );
         SW_EXPECT_EQUAL( static_cast<int32>( index ) * 2, job._result );
         SW_EXPECT_TRUE( job._chunkIndex < solver._chunkCount );
     }

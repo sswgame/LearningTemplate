@@ -200,7 +200,7 @@ SW_TEST_CASE( RenderScaleAdjusterTest, ThermalStatusCapsScale )
     {
         ThermalStatus _status;
         float32       _maxScale;
-    } cases[] = {
+    } arrCase[] = {
         {  ThermalStatus::Unknown,  1.0f},
         {     ThermalStatus::None,  1.0f},
         {    ThermalStatus::Light,  1.0f},
@@ -210,7 +210,7 @@ SW_TEST_CASE( RenderScaleAdjusterTest, ThermalStatusCapsScale )
         {ThermalStatus::Emergency,  0.5f},
         { ThermalStatus::Shutdown,  0.5f},
     };
-    for ( const auto& testCase : cases )
+    for ( const auto& testCase : arrCase )
     {
         adjuster.setThermalStatus( testCase._status );
         SW_EXPECT_NEAR( testCase._maxScale, adjuster.getMaxScale(), kTolerance );

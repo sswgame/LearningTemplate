@@ -40,46 +40,46 @@ namespace sw
             }
 
             /** @brief `minigame.enter <이름> [얹을 사물]` 의 몸통입니다. 맡기기만 하고 켜졌는지는 로그 · 감시 값으로 본다(맵 로드를 기다린다). */
-            static DevCommandResult runEnterCommand( const vector<string>& arguments )
+            static DevCommandResult runEnterCommand( const vector<string>& listArgument )
             {
                 MinigameSubsystem* const pFlow = game::findSubsystem<MinigameSubsystem>();
                 if ( pFlow == nullptr )
                     return DevCommandFailure::make( "minigame.enter: no game is running" );
                 optional<SubLevelPlacement> placement = nullopt;
-                if ( arguments.size() == 2 )
+                if ( listArgument.size() == 2 )
                 {
-                    const expected<SubLevelPlacement> anchor = findAnchorPlacement( arguments[1] );
+                    const expected<SubLevelPlacement> anchor = findAnchorPlacement( listArgument[1] );
                     // 적은 사물을 고르지 못하면 멈춘다 — 기본 자리에 조용히 열면 오타가 틀린 위치로 통과한다.
                     if ( anchor.has_value() == false )
                         return DevCommandFailure::makeFormat( "minigame.enter: %#", anchor.error() );
                     placement = *anchor;
                 }
-                const bool bEntering = pFlow->enter( arguments[0], placement );
-                return DevCommandReply::okOrFailureFormat( bEntering, "minigame.enter: %# '%#'", bEntering ? "entering" : "refused", arguments[0].c_str() );
+                const bool bEntering = pFlow->enter( listArgument[0], placement );
+                return DevCommandReply::okOrFailureFormat( bEntering, "minigame.enter: %# '%#'", bEntering ? "entering" : "refused", listArgument[0].c_str() );
             }
 
             /**
              * @brief `minigame.leave [결과] [이름=수 ...]` 의 몸통입니다 — 맨 위 미니게임을 끄고 돌아올 자리로 간다(돌아왔는지는 감시 값 `Minigame.Active` · `Minigame.RestoreCount` · `Minigame.LastResult`).
              * @details 뒤의 `이름=수` 는 결과 값(`MinigameResultValue`)이다 — 디렉터 없이 결과를 받는 쪽(허브의 `MinigameRewardComponent`)을 시나리오가 볼 때 쓴다. 꼴이 틀리면 거절한다.
              */
-            static DevCommandResult runLeaveCommand( const vector<string>& arguments )
+            static DevCommandResult runLeaveCommand( const vector<string>& listArgument )
             {
-                vector<MinigameResultValue> values;
-                for ( size_t index = 1; index < arguments.size(); ++index )
+                vector<MinigameResultValue> listValue;
+                for ( size_t index = 1; index < listArgument.size(); ++index )
                 {
-                    const string_view   token  = arguments[index];
+                    const string_view   token  = listArgument[index];
                     const size_t        equals = token.find( '=' );
                     MinigameResultValue value;
                     const bool          bParsed = equals != string_view::npos && equals > 0 && StringUtil::parseInt64( token.substr( equals + 1 ), value._amount );
                     if ( bParsed == false )
                         return DevCommandFailure::make( "minigame.leave: a result value must be name=integer" );
                     value._name = hashed_string( token.substr( 0, equals ) );
-                    values.push_back( value );
+                    listValue.push_back( value );
                 }
                 MinigameSubsystem* const pFlow = game::findSubsystem<MinigameSubsystem>();
                 if ( pFlow == nullptr )
                     return DevCommandFailure::make( "minigame.leave: no game is running" );
-                if ( pFlow->leave( arguments.empty() ? hashed_string{} : hashed_string( arguments[0] ), std::move( values ) ) == false )
+                if ( pFlow->leave( listArgument.empty() ? hashed_string{} : hashed_string( listArgument[0] ), std::move( listValue ) ) == false )
                     return DevCommandFailure::make( "minigame.leave: refused" );
                 return DevCommandReply::ok( "minigame.leave: leaving" );
             }

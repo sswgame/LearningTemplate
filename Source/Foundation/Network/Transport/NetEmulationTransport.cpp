@@ -42,9 +42,9 @@ namespace sw
             /** @brief 실수를 0.01 단위로 반올림해 가장 짧게 덧붙입니다(초 → ms 처럼 단위를 바꾼 값의 끝자리 오차를 지운다). */
             static void appendRounded( string& inoutText, float64 value )
             {
-                utf8 buffers[constant::buffer::kMax32];
-                (void)StringUtil::formatNumber( buffers, constant::buffer::kMax32, static_cast<float32>( MathUtil::roundToFraction( value, kHundredths ) ) );
-                inoutText += buffers;
+                utf8 arrBuffer[constant::buffer::kMax32];
+                (void)StringUtil::formatNumber( arrBuffer, constant::buffer::kMax32, static_cast<float32>( MathUtil::roundToFraction( value, kHundredths ) ) );
+                inoutText += arrBuffer;
             }
 
             /** @brief 덮어쓰기 글에 `key=value` 를 덧붙입니다(앞에 칸이 있으면 공백으로 가른다). */
@@ -110,7 +110,7 @@ namespace sw
         };
 
         /** @brief 덮어쓰기 글의 칸 표입니다. `makeOverrideText` 가 이 차례로 쓴다. */
-        constexpr NetEmulationTransportInternal::ConditionField kConditionRows[] = {
+        constexpr NetEmulationTransportInternal::ConditionField kArrConditionRow[] = {
             {         "latency", &NetEmulationTransportInternal::readDurationField<&NetEmulationConditions::_latency>, &NetEmulationTransportInternal::writeDurationField<&NetEmulationConditions::_latency>},
             {          "jitter",  &NetEmulationTransportInternal::readDurationField<&NetEmulationConditions::_jitter>,  &NetEmulationTransportInternal::writeDurationField<&NetEmulationConditions::_jitter>},
             {     "lossPercent",      &NetEmulationTransportInternal::readPercent<&NetEmulationConditions::_lossRate>,      &NetEmulationTransportInternal::writePercent<&NetEmulationConditions::_lossRate>},
@@ -120,7 +120,7 @@ namespace sw
         };
 
         /** @brief 보고 줄의 칸 표입니다. `makeLine` 이 이 차례로 쓴다. */
-        constexpr NetEmulationTransportInternal::ReportField kReportRows[] = {
+        constexpr NetEmulationTransportInternal::ReportField kArrReportRow[] = {
             {"connections",     &DebugReplyLine::appendNumberField<&NetEmulationReport::_connectionCount>,     &DebugReplyLine::parseNumberField<&NetEmulationReport::_connectionCount>},
             {       "sent",     &DebugReplyLine::appendNumberField<&NetEmulationReport::_sentPacketCount>,     &DebugReplyLine::parseNumberField<&NetEmulationReport::_sentPacketCount>},
             {    "dropped",  &DebugReplyLine::appendNumberField<&NetEmulationReport::_droppedPacketCount>,  &DebugReplyLine::parseNumberField<&NetEmulationReport::_droppedPacketCount>},
@@ -131,7 +131,7 @@ namespace sw
 
         const NetEmulationTransportInternal::ConditionField* NetEmulationTransportInternal::findConditionField( string_view key )
         {
-            return VectorUtil::findBy<&ConditionField::_key>( kConditionRows, key );
+            return VectorUtil::findBy<&ConditionField::_key>( kArrConditionRow, key );
         }
     } // namespace
 
@@ -162,9 +162,9 @@ namespace sw
                 // 받는 키는 표의 것이다 — 고칠 사람이 볼 수 있게 대상에 함께 적는다.
                 StringBuilder<constant::buffer::kMax256> detail;
                 detail.appendFormat( "%# (", key );
-                for ( const Internal::ConditionField& field : kConditionRows )
+                for ( const Internal::ConditionField& field : kArrConditionRow )
                 {
-                    detail.appendFormat( &field == &kConditionRows[0] ? "%#" : ", %#", field._key );
+                    detail.appendFormat( &field == &kArrConditionRow[0] ? "%#" : ", %#", field._key );
                 }
                 detail.append( ")" );
                 failure.emplace( ErrorType::InvalidArgument, "unknown key", detail.view() );
@@ -185,7 +185,7 @@ namespace sw
     string NetEmulationConditions::makeOverrideText() const
     {
         string text;
-        for ( const NetEmulationTransportInternal::ConditionField& field : kConditionRows )
+        for ( const NetEmulationTransportInternal::ConditionField& field : kArrConditionRow )
         {
             NetEmulationTransportInternal::appendValue( text, field._key, field._pRead( *this ) );
         }
@@ -195,22 +195,22 @@ namespace sw
     string NetEmulationReport::makeLine() const
     {
         string text{ kLinePrefix };
-        DebugReplyLine::appendKeyValues( text, kReportRows, *this );
+        DebugReplyLine::appendKeyValues( text, kArrReportRow, *this );
         return DebugReplyLine::makeFixed( std::move( text ) );
     }
 
     bool NetEmulationReport::tryParseLine( string_view line, NetEmulationReport& outReport )
     {
-        return DebugReplyLine::tryParseKeyValues( line, kLinePrefix, kReportRows, outReport );
+        return DebugReplyLine::tryParseKeyValues( line, kLinePrefix, kArrReportRow, outReport );
     }
 
     NetEmulationTransport::NetEmulationTransport( INetTransport* pInner, uint32 seed )
         : _mutex{}
         , _pInner{ pInner }
-        , _pendingList{}
-        , _incomingList{}
+        , _listPending{}
+        , _listIncoming{}
         , _receivedBytes{}
-        , _linkMap{}
+        , _mapLink{}
         , _defaultConditions{}
         , _incomingConditions{}
         , _stats{}
@@ -249,7 +249,7 @@ namespace sw
     {
         ScopedLock<mutex> lock{ _mutex };
         _defaultConditions = conditions;
-        for ( auto& [to, link] : _linkMap )
+        for ( auto& [to, link] : _mapLink )
         {
             if ( link._bOverride == SW_FALSE )
                 link._conditions = conditions;
@@ -358,7 +358,7 @@ namespace sw
             pending._deliverTime = departTime + MathUtil::max( Duration::zero(), delay );
             pending._order       = _order++;
             link._queuedBytes += static_cast<uint64>( size );
-            _pendingList.push_back( std::move( pending ) );
+            _listPending.push_back( std::move( pending ) );
         }
         removeIdleLinkLocked( to ); // 큐 상한이 사본을 모두 버렸으면 줄 선 것이 없는 칸이 남는다
         return true;
@@ -370,18 +370,18 @@ namespace sw
             return false;
         ScopedLock<mutex> lock{ _mutex };
         // 받는 쪽 조건도 끊김도 없고 늦춘 것도 없으면 그대로 받는다(순서와 할당이 그대로다).
-        const bool bPassThrough = _incomingConditions.isActive() == false && _time >= _outageUntil && _incomingList.empty();
+        const bool bPassThrough = _incomingConditions.isActive() == false && _time >= _outageUntil && _listIncoming.empty();
         if ( bPassThrough )
             return _pInner->receive( outFrom, outBuffer );
         pullIncomingLocked();
         // 때가 된 것 가운데 가장 이른 것(같으면 도착 순서)을 넘긴다. 힙의 맨 앞이 때가 아니면 때가 된 것이 없다.
-        if ( _incomingList.empty() || _incomingList.front()._deliverTime > _time )
+        if ( _listIncoming.empty() || _listIncoming.front()._deliverTime > _time )
             return false;
-        std::pop_heap( _incomingList.begin(), _incomingList.end(), &NetEmulationTransportInternal::isDeliveredLater<Delayed> );
-        Delayed& due = _incomingList.back();
+        std::pop_heap( _listIncoming.begin(), _listIncoming.end(), &NetEmulationTransportInternal::isDeliveredLater<Delayed> );
+        Delayed& due = _listIncoming.back();
         outFrom      = due._address;
         outBuffer.swap( due._buffer );
-        _incomingList.pop_back();
+        _listIncoming.pop_back();
         return true;
     }
 
@@ -400,12 +400,12 @@ namespace sw
             }
             bool           bReordered = false; // 받는 쪽 뒤바꿈은 `_incomingDelayedCount` 로만 센다
             const Duration delay      = drawDelayLocked( conditions, bReordered );
-            Delayed&       incoming   = _incomingList.emplace_back();
+            Delayed&       incoming   = _listIncoming.emplace_back();
             incoming._buffer          = std::move( _receivedBytes );
             incoming._address         = from;
             incoming._deliverTime     = _time + MathUtil::max( Duration::zero(), delay );
             incoming._order           = _order++;
-            std::push_heap( _incomingList.begin(), _incomingList.end(), &NetEmulationTransportInternal::isDeliveredLater<Delayed> );
+            std::push_heap( _listIncoming.begin(), _listIncoming.end(), &NetEmulationTransportInternal::isDeliveredLater<Delayed> );
             _stats._incomingDelayedCount += delay > Duration::zero() ? 1u : 0u;
         }
     }
@@ -417,17 +417,17 @@ namespace sw
 
     void NetEmulationTransport::update( MonotonicNanoseconds now )
     {
-        vector<Delayed> dueList;
+        vector<Delayed> listDue;
         {
             ScopedLock<mutex> lock{ _mutex };
             _time = MathUtil::max( _time, now );
             // 때가 된 것을 전할 때 · 보낸 순서로 넘긴다.
-            const auto dueEnd = std::partition( _pendingList.begin(), _pendingList.end(), [this]( const Delayed& pending ) SW_REQUIRES_LOCK( _mutex )
+            const auto dueEnd = std::partition( _listPending.begin(), _listPending.end(), [this]( const Delayed& pending ) SW_REQUIRES_LOCK( _mutex )
             { return pending._deliverTime <= _time; } );
-            dueList.assign( std::make_move_iterator( _pendingList.begin() ), std::make_move_iterator( dueEnd ) );
-            _pendingList.erase( _pendingList.begin(), dueEnd );
-            VectorUtil::sort( dueList, Ascending<&Delayed::_deliverTime, &Delayed::_order>{} );
-            for ( const Delayed& pending : dueList )
+            listDue.assign( std::make_move_iterator( _listPending.begin() ), std::make_move_iterator( dueEnd ) );
+            _listPending.erase( _listPending.begin(), dueEnd );
+            VectorUtil::sort( listDue, Ascending<&Delayed::_deliverTime, &Delayed::_order>{} );
+            for ( const Delayed& pending : listDue )
             {
                 ++_stats._sentCount;
                 LinkState* const pLink = findLink( pending._address );
@@ -439,7 +439,7 @@ namespace sw
         }
         if ( _pInner == nullptr )
             return;
-        for ( const Delayed& pending : dueList )
+        for ( const Delayed& pending : listDue )
         {
             (void)_pInner->send( pending._address, pending._buffer.data(), static_cast<int32>( pending._buffer.size() ) ); // 안쪽 실패는 손실과 같다
         }
@@ -452,12 +452,12 @@ namespace sw
         {
             ScopedLock<mutex> lock{ _mutex };
             // 엔드포인트 스레드는 자기 기한까지만 잔다 — 늦춘 패킷의 때를 넘겨 자면 흉내 낸 지연에 잠든 시간이 더해진다. 시각은 마지막 `update` 기준이다.
-            for ( const Delayed& pending : _pendingList )
+            for ( const Delayed& pending : _listPending )
             {
                 wait = MathUtil::min( wait, pending._deliverTime - _time );
             }
-            if ( _incomingList.empty() == false )
-                wait = MathUtil::min( wait, _incomingList.front()._deliverTime - _time );
+            if ( _listIncoming.empty() == false )
+                wait = MathUtil::min( wait, _listIncoming.front()._deliverTime - _time );
         }
         return _pInner != nullptr && _pInner->waitForReceive( MathUtil::max( Duration::zero(), wait ) );
     }
@@ -483,24 +483,24 @@ namespace sw
     size_t NetEmulationTransport::getQueuedCount() const
     {
         ScopedLock<mutex> lock{ _mutex };
-        return _pendingList.size();
+        return _listPending.size();
     }
 
     NetEmulationTransport::LinkState* NetEmulationTransport::findLink( const NetAddress& to )
     {
-        const auto iter = _linkMap.find( to );
-        return iter != _linkMap.end() ? &iter->second : nullptr;
+        const auto iter = _mapLink.find( to );
+        return iter != _mapLink.end() ? &iter->second : nullptr;
     }
 
     const NetEmulationTransport::LinkState* NetEmulationTransport::findLink( const NetAddress& to ) const
     {
-        const auto iter = _linkMap.find( to );
-        return iter != _linkMap.end() ? &iter->second : nullptr;
+        const auto iter = _mapLink.find( to );
+        return iter != _mapLink.end() ? &iter->second : nullptr;
     }
 
     NetEmulationTransport::LinkState& NetEmulationTransport::getOrCreateLink( const NetAddress& to )
     {
-        const auto [iter, bInserted] = _linkMap.try_emplace( to );
+        const auto [iter, bInserted] = _mapLink.try_emplace( to );
         if ( bInserted )
             iter->second._conditions = _defaultConditions;
         return iter->second;
@@ -508,13 +508,13 @@ namespace sw
 
     void NetEmulationTransport::removeIdleLinkLocked( const NetAddress& to )
     {
-        const auto iter = _linkMap.find( to );
-        if ( iter == _linkMap.end() )
+        const auto iter = _mapLink.find( to );
+        if ( iter == _mapLink.end() )
             return;
         const LinkState& link  = iter->second;
         const bool       bIdle = link._bOverride == SW_FALSE && link._queuedBytes == 0 && link._busyUntil <= _time;
         if ( bIdle )
-            _linkMap.erase( iter );
+            _mapLink.erase( iter );
     }
 
     Duration NetEmulationTransport::drawDelayLocked( const NetEmulationConditions& conditions, bool& bOutReordered )

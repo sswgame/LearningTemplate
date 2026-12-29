@@ -24,7 +24,7 @@ namespace sw
             };
 
             /** @brief ITU-R BS.775 스테레오 다운믹스 계수입니다. 표에 없는 스피커(높이 채널)는 다루지 않습니다. */
-            static constexpr SpeakerGain kSpeakerGains[] = {
+            static constexpr SpeakerGain kArrSpeakerGain[] = {
                 {         AudioChannelLayoutInfo::kSpeakerFrontLeft,                1.0f,                0.0f},
                 {        AudioChannelLayoutInfo::kSpeakerFrontRight,                0.0f,                1.0f},
                 {       AudioChannelLayoutInfo::kSpeakerFrontCenter, MathUtil::kInvSqrt2, MathUtil::kInvSqrt2},
@@ -41,7 +41,7 @@ namespace sw
             /** @brief 스피커의 계수를 찾습니다. 표에 없으면 nullptr 입니다. */
             static const SpeakerGain* findSpeakerGain( uint32 speakerBit )
             {
-                return VectorUtil::findBy<&SpeakerGain::_speakerBit>( kSpeakerGains, speakerBit );
+                return VectorUtil::findBy<&SpeakerGain::_speakerBit>( kArrSpeakerGain, speakerBit );
             }
 
             /** @brief 소스 채널 수가 3 ~ 최대인지 봅니다. 아니면 오류를 남기고 false 입니다. */
@@ -72,8 +72,8 @@ namespace sw
                 return false;
             }
             usedMask |= speakerBit;
-            downmix._leftArray[channelIndex]  = pGain->_left;
-            downmix._rightArray[channelIndex] = pGain->_right;
+            downmix._arrLeft[channelIndex]  = pGain->_left;
+            downmix._arrRight[channelIndex] = pGain->_right;
         }
         downmix._channelCount = channelCount;
         outDownmix            = downmix;
@@ -86,14 +86,14 @@ namespace sw
             return false;
         // 마스크가 없으면(WAVEFORMATEX) 마스크 비트 순서로 아래부터 채운다.
         const uint32 mask = channelMask == 0 ? ( ( 1u << channelCount ) - 1u ) : channelMask;
-        uint32       speakerBits[kMaxSourceChannelCount]{};
+        uint32       arrSpeakerBit[kMaxSourceChannelCount]{};
         uint32       assigned = 0;
         for ( uint32 bitIndex = 0; bitIndex < AudioDownmixInternal::kChannelMaskBits && assigned < channelCount; ++bitIndex )
         {
             const uint32 bit = 1u << bitIndex;
             if ( ( mask & bit ) == 0 )
                 continue;
-            speakerBits[assigned] = bit;
+            arrSpeakerBit[assigned] = bit;
             ++assigned;
         }
         if ( assigned < channelCount )
@@ -101,10 +101,10 @@ namespace sw
             SW_LOG_ERROR_ID( "Audio.DownmixMaskShort", "Channel mask 0x%# places only %# of %# channels", Fmt( channelMask, Format().hex() ), assigned, channelCount );
             return false;
         }
-        return tryMakeForSpeakers( speakerBits, channelCount, outDownmix );
+        return tryMakeForSpeakers( arrSpeakerBit, channelCount, outDownmix );
     }
 
-    bool AudioDownmix::tryGetVorbisSpeakers( uint32 channelCount, uint32 ( &outSpeakerBits )[kMaxSourceChannelCount] )
+    bool AudioDownmix::tryGetVorbisSpeakers( uint32 channelCount, uint32 ( &outArrSpeakerBit )[kMaxSourceChannelCount] )
     {
         constexpr uint32 kFL  = AudioChannelLayoutInfo::kSpeakerFrontLeft;
         constexpr uint32 kFR  = AudioChannelLayoutInfo::kSpeakerFrontRight;
@@ -116,7 +116,7 @@ namespace sw
         constexpr uint32 kSL  = AudioChannelLayoutInfo::kSpeakerSideLeft;
         constexpr uint32 kSR  = AudioChannelLayoutInfo::kSpeakerSideRight;
         // Vorbis I 명세 4.3.9 의 채널 순서다(채널 수마다 하나).
-        constexpr uint32 kOrders[kMaxSourceChannelCount][kMaxSourceChannelCount] = {
+        constexpr uint32 kArrOrder[kMaxSourceChannelCount][kMaxSourceChannelCount] = {
             {kFC,   0,   0,   0,   0,    0,    0,    0},
             {kFL, kFR,   0,   0,   0,    0,    0,    0},
             {kFL, kFC, kFR,   0,   0,    0,    0,    0},
@@ -131,7 +131,7 @@ namespace sw
             return false;
         for ( uint32 channelIndex = 0; channelIndex < kMaxSourceChannelCount; ++channelIndex )
         {
-            outSpeakerBits[channelIndex] = kOrders[channelCount - 1][channelIndex];
+            outArrSpeakerBit[channelIndex] = kArrOrder[channelCount - 1][channelIndex];
         }
         return true;
     }
@@ -142,8 +142,8 @@ namespace sw
         float32 right = 0.0f;
         for ( uint32 channelIndex = 0; channelIndex < _channelCount; ++channelIndex )
         {
-            left += pFrame[channelIndex] * _leftArray[channelIndex];
-            right += pFrame[channelIndex] * _rightArray[channelIndex];
+            left += pFrame[channelIndex] * _arrLeft[channelIndex];
+            right += pFrame[channelIndex] * _arrRight[channelIndex];
         }
         outLeft  = left;
         outRight = right;

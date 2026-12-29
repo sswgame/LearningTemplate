@@ -40,18 +40,18 @@ namespace
     {
         PackConfig config;
         config._bExcludeRawShaderSource = true;
-        config._globalExcludeFolders.push_back( "temp" );
-        config._globalExcludePatterns.push_back( "*.psd" );
+        config._listGlobalExcludeFolder.push_back( "temp" );
+        config._listGlobalExcludePattern.push_back( "*.psd" );
 
-        PackExcludeRule& topRule = config._rules.emplace_back();
+        PackExcludeRule& topRule = config._listRule.emplace_back();
         topRule._name            = "editor";
-        topRule._excludeFolders.push_back( "editor" );
+        topRule._listExcludeFolder.push_back( "editor" );
         topRule._bRecursive = SW_FALSE;
 
-        PackExcludeRule& deepRule = config._rules.emplace_back();
+        PackExcludeRule& deepRule = config._listRule.emplace_back();
         deepRule._name            = "sources";
-        deepRule._excludeFolders.push_back( "source" );
-        deepRule._excludePatterns.push_back( "docs/*.md" );
+        deepRule._listExcludeFolder.push_back( "source" );
+        deepRule._listExcludePattern.push_back( "docs/*.md" );
         deepRule._bRecursive = SW_TRUE;
         return config;
     }
@@ -99,34 +99,34 @@ SW_TEST_CASE( PackCookerTest, RecordIDSeparatesStagingFolders )
 SW_TEST_CASE( PackCookerTest, DroppedShaderIsNeededOnlyWhenAnOriginIsReached )
 {
     // 바이너리 표는 요청의 묶음을 같이 든다(`ShaderCookRequest::OriginAssets`). 같은 묶음을 두 바이너리가 들어도 판정은 바이너리마다 따로다.
-    const auto makeGroup = []( vector<string> assets )
-    { return sw::make_shared<const vector<string>>( std::move( assets ) ); };
+    const auto makeGroup = []( vector<string> listAsset )
+    { return sw::make_shared<const vector<string>>( std::move( listAsset ) ); };
     const ShaderCookRequest::OriginAssets pLitGroup    = makeGroup( { "engine/pipelines/forward.xml", "game/materials/hub/rock.material" } );
     const ShaderCookRequest::OriginAssets pEmptyGroup  = makeGroup( {} );
-    const PackShaderBinaryMap             requestedMap = {
+    const PackShaderBinaryMap             mapRequested = {
         {  "engine/shaders/bin/dx12/gtao_ps.dxil", { "engine/shaders/lighting/gtao.hlsl", { makeGroup( { "engine/pipelines/deferred/deferred_pipeline_gi.xml" } ) } }},
         {   "engine/shaders/bin/dx12/lit_ps.dxil",                                                   { "engine/shaders/lit.hlsl", { pLitGroup } }},
         {   "engine/shaders/bin/dx12/lit_vs.dxil",                                                   { "engine/shaders/lit.hlsl", { pLitGroup } }},
         {"engine/shaders/bin/dx12/sprite_ps.dxil",                                              { "engine/shaders/sprite.hlsl", { pEmptyGroup } }}
     };
-    const unordered_set<string> includedSet = { "engine/pipelines/forward.xml" };
-    SW_EXPECT_FALSE( PackCooker::isRequestedByReachedOrigin( requestedMap, includedSet, "engine/shaders/bin/dx12/gtao_ps.dxil" ) );    // 출처가 닿지 않았다
-    SW_EXPECT_FALSE( PackCooker::isRequestedByReachedOrigin( requestedMap, includedSet, "engine/shaders/bin/dx12/lit_ps.dxil" ) );     // 머티리얼이 닿지 않았다
-    SW_EXPECT_TRUE( PackCooker::isRequestedByReachedOrigin( requestedMap, includedSet, "engine/shaders/bin/dx12/sprite_ps.dxil" ) );   // 늘 필요하다
-    SW_EXPECT_FALSE( PackCooker::isRequestedByReachedOrigin( requestedMap, includedSet, "engine/shaders/bin/dx12/unknown_ps.dxil" ) ); // 요청 밖
-    const unordered_set<string> bothSet = { "engine/pipelines/forward.xml", "game/materials/hub/rock.material" };
-    SW_EXPECT_TRUE( PackCooker::isRequestedByReachedOrigin( requestedMap, bothSet, "engine/shaders/bin/dx12/lit_ps.dxil" ) );
+    const unordered_set<string> uniqueIncluded = { "engine/pipelines/forward.xml" };
+    SW_EXPECT_FALSE( PackCooker::isRequestedByReachedOrigin( mapRequested, uniqueIncluded, "engine/shaders/bin/dx12/gtao_ps.dxil" ) );    // 출처가 닿지 않았다
+    SW_EXPECT_FALSE( PackCooker::isRequestedByReachedOrigin( mapRequested, uniqueIncluded, "engine/shaders/bin/dx12/lit_ps.dxil" ) );     // 머티리얼이 닿지 않았다
+    SW_EXPECT_TRUE( PackCooker::isRequestedByReachedOrigin( mapRequested, uniqueIncluded, "engine/shaders/bin/dx12/sprite_ps.dxil" ) );   // 늘 필요하다
+    SW_EXPECT_FALSE( PackCooker::isRequestedByReachedOrigin( mapRequested, uniqueIncluded, "engine/shaders/bin/dx12/unknown_ps.dxil" ) ); // 요청 밖
+    const unordered_set<string> uniqueBoth = { "engine/pipelines/forward.xml", "game/materials/hub/rock.material" };
+    SW_EXPECT_TRUE( PackCooker::isRequestedByReachedOrigin( mapRequested, uniqueBoth, "engine/shaders/bin/dx12/lit_ps.dxil" ) );
 
     // 스트리핑: 요청에 든 변형만, 출처 묶음이 하나도 다 닿지 않았을 때 뺀다. 요청 밖 바이너리는 원본 규칙에 맡긴다.
     // 음성 대조: `isStrippedShaderVariant` 가 요청 밖(unknown)까지 빼면 넷째 단언이, 닿은 출처를 보지 않으면 셋째 · 다섯째 단언이 진다.
-    SW_EXPECT_TRUE( PackCooker::isStrippedShaderVariant( requestedMap, includedSet, "engine/shaders/bin/dx12/gtao_ps.dxil" ) );
-    SW_EXPECT_TRUE( PackCooker::isStrippedShaderVariant( requestedMap, includedSet, "engine/shaders/bin/dx12/lit_ps.dxil" ) );
-    SW_EXPECT_FALSE( PackCooker::isStrippedShaderVariant( requestedMap, includedSet, "engine/shaders/bin/dx12/sprite_ps.dxil" ) ); // 표 요청은 늘 싣는다
-    SW_EXPECT_FALSE( PackCooker::isStrippedShaderVariant( requestedMap, includedSet, "engine/shaders/bin/dx12/unknown_ps.dxil" ) );
-    SW_EXPECT_FALSE( PackCooker::isStrippedShaderVariant( requestedMap, bothSet, "engine/shaders/bin/dx12/lit_ps.dxil" ) );
+    SW_EXPECT_TRUE( PackCooker::isStrippedShaderVariant( mapRequested, uniqueIncluded, "engine/shaders/bin/dx12/gtao_ps.dxil" ) );
+    SW_EXPECT_TRUE( PackCooker::isStrippedShaderVariant( mapRequested, uniqueIncluded, "engine/shaders/bin/dx12/lit_ps.dxil" ) );
+    SW_EXPECT_FALSE( PackCooker::isStrippedShaderVariant( mapRequested, uniqueIncluded, "engine/shaders/bin/dx12/sprite_ps.dxil" ) ); // 표 요청은 늘 싣는다
+    SW_EXPECT_FALSE( PackCooker::isStrippedShaderVariant( mapRequested, uniqueIncluded, "engine/shaders/bin/dx12/unknown_ps.dxil" ) );
+    SW_EXPECT_FALSE( PackCooker::isStrippedShaderVariant( mapRequested, uniqueBoth, "engine/shaders/bin/dx12/lit_ps.dxil" ) );
     // 같은 묶음을 든 다른 바이너리(lit_vs)도 같은 판정이다.
-    SW_EXPECT_TRUE( PackCooker::isStrippedShaderVariant( requestedMap, includedSet, "engine/shaders/bin/dx12/lit_vs.dxil" ) );
-    SW_EXPECT_FALSE( PackCooker::isStrippedShaderVariant( requestedMap, bothSet, "engine/shaders/bin/dx12/lit_vs.dxil" ) );
+    SW_EXPECT_TRUE( PackCooker::isStrippedShaderVariant( mapRequested, uniqueIncluded, "engine/shaders/bin/dx12/lit_vs.dxil" ) );
+    SW_EXPECT_FALSE( PackCooker::isStrippedShaderVariant( mapRequested, uniqueBoth, "engine/shaders/bin/dx12/lit_vs.dxil" ) );
 }
 
 /**
@@ -136,32 +136,32 @@ SW_TEST_CASE( PackCookerTest, DroppedShaderIsNeededOnlyWhenAnOriginIsReached )
  */
 SW_TEST_CASE( PackCookerTest, DLCOnlyShaderVariantsGoToTheDLCPack )
 {
-    const auto makeGroup = []( vector<string> assets )
-    { return sw::make_shared<const vector<string>>( std::move( assets ) ); };
+    const auto makeGroup = []( vector<string> listAsset )
+    { return sw::make_shared<const vector<string>>( std::move( listAsset ) ); };
     const ShaderCookRequest::OriginAssets pBaseGroup   = makeGroup( { "engine/pipelines/forward.xml", "game/materials/hub/rock.material" } );
     const ShaderCookRequest::OriginAssets pWinterGroup = makeGroup( { "engine/pipelines/forward.xml", "dlc/winter/materials/ice.material" } );
     const ShaderCookRequest::OriginAssets pSummerGroup = makeGroup( { "engine/pipelines/forward.xml", "dlc/summer/materials/sand.material" } );
     const ShaderCookRequest::OriginAssets pUnreachedGroup = makeGroup( { "engine/pipelines/forward.xml", "dlc/autumn/materials/leaf.material" } ); // 닿지 않는다
-    const PackShaderBinaryMap             requestedMap = {
+    const PackShaderBinaryMap             mapRequested = {
         {"engine/shaders/bin/dx12/lit_ps_ice.dxil",  { "engine/shaders/lit.hlsl", { pWinterGroup, pUnreachedGroup } }},
         {"engine/shaders/bin/dx12/lit_ps_rock.dxil", { "engine/shaders/lit.hlsl", { pBaseGroup, pWinterGroup } }  },
         {"engine/shaders/bin/dx12/lit_ps_both.dxil", { "engine/shaders/lit.hlsl", { pSummerGroup, pWinterGroup } }}
     };
-    const unordered_set<string> baseSet = { "engine/pipelines/forward.xml", "game/materials/hub/rock.material" };
-    const unordered_set<string> allSet  = { "engine/pipelines/forward.xml", "game/materials/hub/rock.material", "dlc/winter/materials/ice.material", "dlc/summer/materials/sand.material" };
+    const unordered_set<string> uniqueBase = { "engine/pipelines/forward.xml", "game/materials/hub/rock.material" };
+    const unordered_set<string> uniqueAll  = { "engine/pipelines/forward.xml", "game/materials/hub/rock.material", "dlc/winter/materials/ice.material", "dlc/summer/materials/sand.material" };
 
-    SW_EXPECT_TRUE( ( PackCooker::findShaderVariantDLCs( requestedMap, allSet, baseSet, "engine/shaders/bin/dx12/lit_ps_ice.dxil" ) == vector<string>{ "dlc/winter" } ) );
-    SW_EXPECT_TRUE( PackCooker::findShaderVariantDLCs( requestedMap, allSet, baseSet, "engine/shaders/bin/dx12/lit_ps_rock.dxil" ).empty() ); // 본편도 요청한다 — 본편 팩의 몫
-    SW_EXPECT_TRUE( ( PackCooker::findShaderVariantDLCs( requestedMap, allSet, baseSet, "engine/shaders/bin/dx12/lit_ps_both.dxil" ) == vector<string>{ "dlc/summer", "dlc/winter" } ) );
-    SW_EXPECT_TRUE( PackCooker::findShaderVariantDLCs( requestedMap, allSet, baseSet, "engine/shaders/bin/dx12/unknown_ps.dxil" ).empty() ); // 요청 밖
+    SW_EXPECT_TRUE( ( PackCooker::findShaderVariantDLCs( mapRequested, uniqueAll, uniqueBase, "engine/shaders/bin/dx12/lit_ps_ice.dxil" ) == vector<string>{ "dlc/winter" } ) );
+    SW_EXPECT_TRUE( PackCooker::findShaderVariantDLCs( mapRequested, uniqueAll, uniqueBase, "engine/shaders/bin/dx12/lit_ps_rock.dxil" ).empty() ); // 본편도 요청한다 — 본편 팩의 몫
+    SW_EXPECT_TRUE( ( PackCooker::findShaderVariantDLCs( mapRequested, uniqueAll, uniqueBase, "engine/shaders/bin/dx12/lit_ps_both.dxil" ) == vector<string>{ "dlc/summer", "dlc/winter" } ) );
+    SW_EXPECT_TRUE( PackCooker::findShaderVariantDLCs( mapRequested, uniqueAll, uniqueBase, "engine/shaders/bin/dx12/unknown_ps.dxil" ).empty() ); // 요청 밖
     // DLC 가 없는 쿠킹은 두 닿음이 같다 — 어느 변형도 옮기지 않는다.
-    SW_EXPECT_TRUE( PackCooker::findShaderVariantDLCs( requestedMap, baseSet, baseSet, "engine/shaders/bin/dx12/lit_ps_ice.dxil" ).empty() );
+    SW_EXPECT_TRUE( PackCooker::findShaderVariantDLCs( mapRequested, uniqueBase, uniqueBase, "engine/shaders/bin/dx12/lit_ps_ice.dxil" ).empty() );
 
-    const vector<PackContentEntry> olderReleases = { PackContentEntry{ "engine/shaders/bin/dx12/sprite_ps.dxil", 1 } };
-    SW_EXPECT_TRUE( ( PackCooker::findMissingReleasedShaderVariants( requestedMap, allSet, baseSet, "dlc/winter", olderReleases ) == vector<string>{ "engine/shaders/bin/dx12/lit_ps_rock.dxil" } ) );
-    SW_EXPECT_TRUE( PackCooker::findMissingReleasedShaderVariants( requestedMap, allSet, baseSet, "dlc/summer", olderReleases ).empty() ); // 여름 DLC 는 그 변형을 쓰지 않는다
-    const vector<PackContentEntry> releases = { PackContentEntry{ "Engine/Shaders/Bin/DX12/lit_ps_rock.dxil", 1 } };
-    SW_EXPECT_TRUE( PackCooker::findMissingReleasedShaderVariants( requestedMap, allSet, baseSet, "dlc/winter", releases ).empty() );
+    const vector<PackContentEntry> listOlderRelease = { PackContentEntry{ "engine/shaders/bin/dx12/sprite_ps.dxil", 1 } };
+    SW_EXPECT_TRUE( ( PackCooker::findMissingReleasedShaderVariants( mapRequested, uniqueAll, uniqueBase, "dlc/winter", listOlderRelease ) == vector<string>{ "engine/shaders/bin/dx12/lit_ps_rock.dxil" } ) );
+    SW_EXPECT_TRUE( PackCooker::findMissingReleasedShaderVariants( mapRequested, uniqueAll, uniqueBase, "dlc/summer", listOlderRelease ).empty() ); // 여름 DLC 는 그 변형을 쓰지 않는다
+    const vector<PackContentEntry> listRelease = { PackContentEntry{ "Engine/Shaders/Bin/DX12/lit_ps_rock.dxil", 1 } };
+    SW_EXPECT_TRUE( PackCooker::findMissingReleasedShaderVariants( mapRequested, uniqueAll, uniqueBase, "dlc/winter", listRelease ).empty() );
 }
 
 /**
@@ -171,12 +171,12 @@ SW_TEST_CASE( PackCookerTest, DLCOnlyShaderVariantsGoToTheDLCPack )
 SW_TEST_CASE( PackCookerTest, ImportSourceFoldersAreExcludedByTheIdentityRules )
 {
     const PackConfig config;
-    for ( const AssetImportedFolder& imported : engine::getSubsystem<EngineDefaultAssetsSubsystem>().getIdentityRules()._importedFolders )
+    for ( const AssetImportedFolder& imported : engine::getSubsystem<EngineDefaultAssetsSubsystem>().getIdentityRules()._listImportedFolder )
     {
         StringBuilder<constant::buffer::kMax128> path;
         if ( imported._bPackedSource )
         {
-            path.appendFormat( "shooter3d/%#/rock%#", imported._folder, imported._sourceExtensions[0] );
+            path.appendFormat( "shooter3d/%#/rock%#", imported._folder, imported._listSourceExtension[0] );
             SW_EXPECT_TRUE( includes( config, path.view() ) );
             path.clear();
             path.appendFormat( "shooter3d/%#/import.stamp", imported._folder );
@@ -184,7 +184,7 @@ SW_TEST_CASE( PackCookerTest, ImportSourceFoldersAreExcludedByTheIdentityRules )
             continue; // 팩 포함 폴더에는 원본 확장자 파일만 담는다
         }
         path.clear();
-        path.appendFormat( "shooter3d/%#/rock%#", imported._folder, imported._outputSuffixes[0] );
+        path.appendFormat( "shooter3d/%#/rock%#", imported._folder, imported._listOutputSuffix[0] );
         SW_EXPECT_TRUE( includes( config, path.view() ) );
     }
 }
@@ -259,62 +259,62 @@ SW_TEST_CASE( PackCookerTest, SplitIsDeterministicAndBounded )
 {
     PackSplitSettings split;
     split._maxPackBytes = uint64{ 64 } * 1024;
-    PackChunkRule& rule = split._chunkRules.emplace_back();
+    PackChunkRule& rule = split._listChunkRule.emplace_back();
     rule._name          = "music";
-    rule._patterns.push_back( "audio/music/**" );
+    rule._listPattern.push_back( "audio/music/**" );
 
-    vector<PackSplitEntry> entries;
+    vector<PackSplitEntry> listEntry;
     for ( uint32 index = 0; index < 40; ++index )
     {
         string path = "data/item";
         path.push_back( static_cast<utf8>( '0' + index / 10 ) );
         path.push_back( static_cast<utf8>( '0' + index % 10 ) );
         path += ".xml";
-        entries.push_back( PackSplitEntry{ path, 3000 + uint64{ index } * 7 } ); // 섹터로 올리면 4 KiB 남짓 — 몫마다 열몇 개
+        listEntry.push_back( PackSplitEntry{ path, 3000 + uint64{ index } * 7 } ); // 섹터로 올리면 4 KiB 남짓 — 몫마다 열몇 개
     }
-    entries.push_back( PackSplitEntry{ "audio/music/a.ogg", 40000 } );
-    entries.push_back( PackSplitEntry{ "audio/music/b.ogg", 40000 } );
-    entries.push_back( PackSplitEntry{ "textures/huge.dds", 200000 } );
+    listEntry.push_back( PackSplitEntry{ "audio/music/a.ogg", 40000 } );
+    listEntry.push_back( PackSplitEntry{ "audio/music/b.ogg", 40000 } );
+    listEntry.push_back( PackSplitEntry{ "textures/huge.dds", 200000 } );
 
-    const expected<vector<PackPart>> parts = PackCooker::splitIntoParts( entries, split, {} );
+    const expected<vector<PackPart>> parts = PackCooker::splitIntoParts( listEntry, split, {} );
     SW_REQUIRE_TRUE( parts.has_value() );
-    vector<PackSplitEntry>           reversedList( entries.rbegin(), entries.rend() );
-    const expected<vector<PackPart>> reversedParts = PackCooker::splitIntoParts( reversedList, split, {} );
+    vector<PackSplitEntry>           listReversed( listEntry.rbegin(), listEntry.rend() );
+    const expected<vector<PackPart>> reversedParts = PackCooker::splitIntoParts( listReversed, split, {} );
     SW_REQUIRE_TRUE( reversedParts.has_value() );
     SW_REQUIRE_EQUAL( parts->size(), reversedParts->size() );
     for ( size_t index = 0; index < parts->size(); ++index )
     {
         SW_EXPECT_TRUE( ( *parts )[index]._chunk == ( *reversedParts )[index]._chunk );
         SW_EXPECT_EQUAL( ( *parts )[index]._number, ( *reversedParts )[index]._number );
-        SW_EXPECT_TRUE( ( *parts )[index]._pathHashes == ( *reversedParts )[index]._pathHashes );
+        SW_EXPECT_TRUE( ( *parts )[index]._listPathHash == ( *reversedParts )[index]._listPathHash );
     }
 
     SW_REQUIRE_TRUE( parts->empty() == false );
     SW_EXPECT_TRUE( parts->front().isFirstPack() );
-    unordered_map<uint64, string> hashToChunk;
+    unordered_map<uint64, string> mapHashToChunk;
     uint32                        musicPartCount = 0;
     for ( const PackPart& part : *parts )
     {
-        SW_EXPECT_TRUE( part._packBytes + PackCooker::estimateFixedPackBytes() <= split._maxPackBytes || part._pathHashes.size() == 1 ); // 한도 안이거나 큰 항목 하나
+        SW_EXPECT_TRUE( part._packBytes + PackCooker::estimateFixedPackBytes() <= split._maxPackBytes || part._listPathHash.size() == 1 ); // 한도 안이거나 큰 항목 하나
         musicPartCount += part._chunk == "music" ? 1u : 0u;
-        for ( const uint64 pathHash : part._pathHashes )
+        for ( const uint64 pathHash : part._listPathHash )
         {
-            SW_EXPECT_TRUE( hashToChunk.emplace( pathHash, part._chunk ).second ); // 한 몫에만
+            SW_EXPECT_TRUE( mapHashToChunk.emplace( pathHash, part._chunk ).second ); // 한 몫에만
         }
     }
-    SW_EXPECT_EQUAL( entries.size(), hashToChunk.size() );
+    SW_EXPECT_EQUAL( listEntry.size(), mapHashToChunk.size() );
     SW_EXPECT_EQUAL( 2u, musicPartCount ); // 둘을 합친 어림은 한도를 넘는다
     SW_EXPECT_TRUE( parts->size() > 4 );   // 기본 청크도 여러 몫으로 나뉜다
-    SW_EXPECT_TRUE( hashToChunk[PackStreamWriter::makePathHash( "audio/music/a.ogg" )] == "music" );
-    SW_EXPECT_TRUE( hashToChunk[PackStreamWriter::makePathHash( "data/item07.xml" )].empty() );
+    SW_EXPECT_TRUE( mapHashToChunk[PackStreamWriter::makePathHash( "audio/music/a.ogg" )] == "music" );
+    SW_EXPECT_TRUE( mapHashToChunk[PackStreamWriter::makePathHash( "data/item07.xml" )].empty() );
 
     // 빈 도메인도 첫 팩이 있고, 파일 이름에 쓸 수 없는 청크 이름은 오류다.
     const expected<vector<PackPart>> emptyParts = PackCooker::splitIntoParts( vector<PackSplitEntry>{}, split, {} );
     SW_REQUIRE_TRUE( emptyParts.has_value() && emptyParts->size() == 1 );
     SW_EXPECT_TRUE( emptyParts->front().isFirstPack() );
     PackSplitSettings badName            = split;
-    badName._chunkRules.front()._name = "music.hd";
-    SW_EXPECT_FALSE( PackCooker::splitIntoParts( entries, badName, {} ).has_value() );
+    badName._listChunkRule.front()._name = "music.hd";
+    SW_EXPECT_FALSE( PackCooker::splitIntoParts( listEntry, badName, {} ).has_value() );
 
     SW_EXPECT_EQUAL( string( "game.pack" ), PackCooker::makePackFileName( "game" ) );
     SW_EXPECT_EQUAL( string( "game.2.pack" ), PackCooker::makePackFileName( "game", "", 2 ) );
@@ -358,10 +358,10 @@ SW_TEST_CASE( PackCookerTest, StalePacksAndEmptyFoldersAreRemoved )
 {
     const AbsolutePath root       = test::makeScratchPath( "PackStale" );
     const AbsolutePath packFolder = root.join( "Packs" );
-    const utf8* const  kFiles[] = { "engine/engine.pack", "game/game.pack", "chunks/game.scene_a.0.pack", "Game/Game.1.Pack", "engine.pack", "game.scene_a.0.pack",
+    const utf8* const  kArrFile[] = { "engine/engine.pack", "game/game.pack", "chunks/game.scene_a.0.pack", "Game/Game.1.Pack", "engine.pack", "game.scene_a.0.pack",
                                       "game/game.2.pack", "game/handmade.pack", "chunks/old.scene_old_a.0.pack", "dev/dev_engine.pack", "old/deep/old.pack", "cook.record",
                                       "patch_2.packpatch", "notes/readme.txt" };
-    for ( const utf8* pName : kFiles )
+    for ( const utf8* pName : kArrFile )
     {
         SW_REQUIRE_TRUE( FileUtil::writeFile( packFolder.join( pName ), "x" ).has_value() );
     }
@@ -369,8 +369,8 @@ SW_TEST_CASE( PackCookerTest, StalePacksAndEmptyFoldersAreRemoved )
     SW_REQUIRE_TRUE( PackPatchBuilder::writeNoPatchingRecord( packFolder.join( PackBuildRecord::kFileName ) ) );
 
     // 쓴 경로는 쿠커의 철자(소문자)다 — 디스크의 철자가 달라도(대소문자를 가리지 않는 파일 시스템) 방금 쓴 팩을 지우지 않는다.
-    const vector<string> writtenPaths{ "engine/engine.pack", "game/game.pack", "chunks/game.scene_a.0.pack", "game/game.1.pack" };
-    SW_REQUIRE_TRUE( PackCooker::removeStalePacks( packFolder, writtenPaths, PackSweepScope::WholeFolder ) );
+    const vector<string> listWrittenPath{ "engine/engine.pack", "game/game.pack", "chunks/game.scene_a.0.pack", "game/game.1.pack" };
+    SW_REQUIRE_TRUE( PackCooker::removeStalePacks( packFolder, listWrittenPath, PackSweepScope::WholeFolder ) );
     for ( const utf8* pKept : { "engine/engine.pack", "game/game.pack", "chunks/game.scene_a.0.pack", "Game/Game.1.Pack", "cook.record", "patch_2.packpatch", "notes/readme.txt" } )
     {
         SW_EXPECT_TRUE_MSG( FileUtil::exists( packFolder.join( pKept ) ), pKept );
@@ -399,9 +399,9 @@ SW_TEST_CASE( PackCookerTest, PackFolderWithoutBuildRecordIsNotSwept )
     {
         SW_REQUIRE_TRUE( FileUtil::writeFile( packFolder.join( pName ), "x" ).has_value() );
     }
-    vector<string> writtenPaths;
-    writtenPaths.emplace_back( "engine/engine.pack" );
-    SW_REQUIRE_TRUE( PackCooker::removeStalePacks( packFolder, writtenPaths, PackSweepScope::WholeFolder ) );
+    vector<string> listWrittenPath;
+    listWrittenPath.emplace_back( "engine/engine.pack" );
+    SW_REQUIRE_TRUE( PackCooker::removeStalePacks( packFolder, listWrittenPath, PackSweepScope::WholeFolder ) );
     SW_EXPECT_TRUE( FileUtil::exists( packFolder.join( "other.pack" ) ) && FileUtil::exists( packFolder.join( "other/a.pack" ) ) );
 
     SW_REQUIRE_TRUE( PackPatchBuilder::writeNoPatchingRecord( packFolder.join( PackBuildRecord::kFileName ) ) );
@@ -422,9 +422,9 @@ SW_TEST_CASE( PackCookerTest, PartialCookSweepsOnlyItsDomains )
         SW_REQUIRE_TRUE( FileUtil::writeFile( packFolder.join( pName ), "x" ).has_value() );
     }
     SW_REQUIRE_TRUE( PackPatchBuilder::writeNoPatchingRecord( packFolder.join( PackBuildRecord::kFileName ) ) );
-    vector<string> writtenPaths;
-    writtenPaths.emplace_back( "dlc/dlc_winter.pack" );
-    SW_REQUIRE_TRUE( PackCooker::removeStalePacks( packFolder, writtenPaths, PackSweepScope::WrittenDomains ) );
+    vector<string> listWrittenPath;
+    listWrittenPath.emplace_back( "dlc/dlc_winter.pack" );
+    SW_REQUIRE_TRUE( PackCooker::removeStalePacks( packFolder, listWrittenPath, PackSweepScope::WrittenDomains ) );
     SW_EXPECT_FALSE( FileUtil::exists( packFolder.join( "dlc/dlc_winter.1.pack" ) ) || FileUtil::exists( packFolder.join( "chunks/dlc_winter.scene_a.0.pack" ) ) );
     for ( const utf8* pKept : { "dlc/dlc_winter.pack", "dlc/dlc_summer.pack", "game/game.pack", "game/game.1.pack" } )
     {

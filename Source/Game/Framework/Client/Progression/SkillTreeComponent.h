@@ -46,7 +46,7 @@ namespace sw
         [[nodiscard]] FUNCTION( Category = "UI", Exec )
         bool pickSkillRow( int32 row );
         /** @brief 지금 줄 목록을 만듭니다. 첫 줄은 남은 점수입니다. */
-        void populateRows( vector<PanelRow>& outRows );
+        void populateRows( vector<PanelRow>& outListRow );
 
         FUNCTION( Watch = "SkillTree.Open", Tooltip = "Whether the skill tree screen of the target is open" )
         bool isScreenOpen() const { return _screen.find() != nullptr; }

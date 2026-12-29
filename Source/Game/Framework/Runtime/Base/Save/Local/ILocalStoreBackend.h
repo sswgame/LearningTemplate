@@ -38,7 +38,7 @@ namespace sw
         virtual LocalStoreResult writeSlot( const string& slot, const vector<uint8>& envelopeBytes )     = 0;
         virtual LocalStoreResult eraseSlot( const string& slot )                                         = 0;
         /** @brief @p groupPrefix(빈 글 = 모두)로 시작하는 슬롯을 이름순으로 붙입니다. */
-        virtual LocalStoreResult listSlots( const string& groupPrefix, vector<LocalSlotEntry>& outSlotInfos ) = 0;
+        virtual LocalStoreResult listSlots( const string& groupPrefix, vector<LocalSlotEntry>& outListSlotInfo ) = 0;
     };
 
     /** @brief 맡은 요청 하나입니다(앞이 바닥 스레드로 넘긴다). */

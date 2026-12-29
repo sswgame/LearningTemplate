@@ -1,5 +1,5 @@
 <AssetMeta _guid="de6f7732aa148ae66cd8c301e3669888" _source="fridge_a.gltf">
-	<_outputs>
+	<_listOutput>
 		<AssetImportOutput _name=".mesh" _guid="d8dc30a73a75d213a13e0734beeb7289" />
-	</_outputs>
+	</_listOutput>
 </AssetMeta>

@@ -261,7 +261,7 @@ namespace sw
         int2 getPointerPosition( uint16 pointerIndex ) const;
 
     private:
-        int2                               _positions[kMaxPointerCount];
+        int2                               _arrPosition[kMaxPointerCount];
         InputButtonState<kMaxPointerCount> _pointers;       ///< 손가락 번호의 눌림 · 순간 비트입니다
         InputButtonState<kMaxPointerCount> _hiddenPointers; ///< `hideFrameEdges` 가 따로 둔 값
     };

@@ -50,17 +50,17 @@ SW_TEST_CASE( GPUCullLayoutTest, SegmentsAreContiguous )
  */
 SW_TEST_CASE( GPUCullLayoutTest, CompactBlocksDoNotOverlap )
 {
-    const uint32     capacities[] = { 1u, 63u, 64u, 65u, 0u, 2u, 127u, 129u, 1u, 1u, 200u, 64u };
-    constexpr uint32 kBatchCount   = static_cast<uint32>( sizeof( capacities ) / sizeof( capacities[0] ) );
+    const uint32     arrCapacity[] = { 1u, 63u, 64u, 65u, 0u, 2u, 127u, 129u, 1u, 1u, 200u, 64u };
+    constexpr uint32 kBatchCount   = static_cast<uint32>( sizeof( arrCapacity ) / sizeof( arrCapacity[0] ) );
     uint32           visibleBase   = 0u;
     uint32           nextFree      = 0u; // 앞 배치 블록의 끝
     for ( uint32 batchIndex = 0; batchIndex < kBatchCount; ++batchIndex )
     {
         const uint32 blockStart = GPUCullLayout::computeBlockStart( visibleBase, batchIndex );
-        const uint32 blockCount = ( capacities[batchIndex] + 63u ) / 64u;
+        const uint32 blockCount = ( arrCapacity[batchIndex] + 63u ) / 64u;
         SW_EXPECT_TRUE( blockStart >= nextFree );
         nextFree = blockStart + blockCount;
-        visibleBase += capacities[batchIndex];
+        visibleBase += arrCapacity[batchIndex];
     }
     SW_EXPECT_TRUE( nextFree <= GPUCullLayout::computeBlockWords( visibleBase, kBatchCount ) );
     SW_EXPECT_EQUAL( 2u * visibleBase + 2u * GPUCullLayout::computeBlockWords( visibleBase, kBatchCount ), GPUCullLayout::computeVisiblePerSlot( visibleBase, kBatchCount ) );

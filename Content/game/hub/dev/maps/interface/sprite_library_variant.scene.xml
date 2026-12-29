@@ -6,7 +6,7 @@
 	<gameObjects>
 		<node id="1" name="GameCamera">
 			<GameObject _schemaVersion="0" _name="GameCamera" _bActive="true">
-				<_components>
+				<_listComponent>
 					<CameraComponent _localID="17709685451340727998" _localPosition="0,0,-10"
 					                 _localRotation="0,0,0"
 					                 _localScale="1,1,1"
@@ -19,12 +19,12 @@
 					                 _priority="0"
 					                 _role="Game"
 					                 _bOrthographic="true" />
-				</_components>
+				</_listComponent>
 			</GameObject>
 		</node>
 		<node id="2" name="Sprite">
 			<GameObject _schemaVersion="0" _name="Sprite" _bActive="true">
-				<_components>
+				<_listComponent>
 					<SpriteComponent _localID="9079621422701466312" _localPosition="0,0,0"
 					                 _localRotation="0,0,0"
 					                 _localScale="6,6,1"
@@ -35,7 +35,7 @@
 					                 _spriteLibraryPath="guid:fd3d8eeb8ff695b6627ebd1f2da5328e"
 					                 _sortingLayer="Default"
 					                 _orderInLayer="0" />
-				</_components>
+				</_listComponent>
 			</GameObject>
 		</node>
 	</gameObjects>

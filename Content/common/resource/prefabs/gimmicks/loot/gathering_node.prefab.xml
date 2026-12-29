@@ -1,6 +1,6 @@
 <Prefab formatVersion="0" name="GatheringNode">
 	<GameObject _schemaVersion="0" _name="GatheringNode" _bActive="true">
-		<_components>
+		<_listComponent>
 			<SceneComponent _localID="12574257654564749349" _componentName="SceneComponent"
 			                _bActive="true"
 			                _localPosition="0,0,0"
@@ -34,15 +34,15 @@
 			                        _defaultWeight="1"
 			                        _bCountTriggers="false">
 				<_requiredTags>
-					<_tags />
+					<_listTag />
 				</_requiredTags>
-				<_occupants />
+				<_listOccupant />
 			</GimmickTriggerComponent>
 			<ItemBoxComponent _localID="17749173230493077954" _componentName="ItemBoxComponent" _bActive="true" _openBy="Use" _openCountPerRespawn="3" _respawnDelay="30">
-				<_choices>
+				<_listChoice>
 					<ItemBoxChoice _item="herb_wild" _weight="1" _count="1" />
-				</_choices>
+				</_listChoice>
 			</ItemBoxComponent>
-		</_components>
+		</_listComponent>
 	</GameObject>
 </Prefab>

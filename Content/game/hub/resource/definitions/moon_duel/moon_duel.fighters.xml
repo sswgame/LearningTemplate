@@ -2,7 +2,7 @@
 <!--
   달빛 결투 미니게임(maps/moon_duel)의 캐릭터 둘 — 게임 기능 Fighting 이 미니게임 범위에 건다. 기술 한 줄이 커맨드 · 게이지 · 프레임 데이터(60 Hz, 단위 m)를 다 갖는다.
   평면 2D 카탈로그(planar)다: 횡이동이 없고 위 방향이 점프(7 뒤 · 8 제자리 · 9 앞)라 sidestep · sidestepDown · jump 를 적지 않는다.
-  버튼 이름 L, M, H, S 가 비트 0 .. 3 이고 입력 액션(FightingViewComponent 의 _buttonActions)과 같은 순서다: L 약, M 중(하단), H 강, S 실드.
+  버튼 이름 L, M, H, S 가 비트 0 .. 3 이고 입력 액션(FightingViewComponent 의 _listButtonAction)과 같은 순서다: L 약, M 중(하단), H 강, S 실드.
   둘 다 공중에서 한 번 더 뛰고(airJumps) 앞을 두 번 넣어 공중 대시 한 번(airDash)을 쓴다. 뒤+H 는 투사체(한 발씩), 공중의 L 은 내려찍기다.
   파워 게이지(판의 _rules _meterMax)는 기본기 · 투사체 · 잡기가 채우고(meterGain) EX 는 40, 필살기(H+S)는 가득 찬 게이지를 쓴다(meterCost).
   캔슬은 기술 묶음(group)으로 잇는다: 기본기(Normal) 셋은 맞거나 막히면 서로와 EX · 필살기(Super)로 이어진다. 순서는 자유이고, 판의 연쇄 제한(_rules 의 _bChainMoveOnce)이 한 연쇄에 같은 기술을 한 번으로 묶는다.

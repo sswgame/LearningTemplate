@@ -1,9 +1,9 @@
 <Prefab formatVersion="0" name="PuffEmitters">
 	<!-- 입자 부하의 방출기 한 쌍 — 같은 퍼프를 CPU 와 GPU 에서 하나씩 돌리고 둘 다 뷰 깊이로 정렬한다. -->
 	<GameObject _schemaVersion="0" _name="PuffEmitters" _bActive="true">
-		<_components>
+		<_listComponent>
 			<VFXComponent _localID="7647927963071728401" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _effectPath="guid:cc0e07ab74f24e34b041da04cc54c4ec" _seed="1" _bPlayOnBegin="true" />
 			<VFXComponent _localID="5120938471650238117" _localPosition="1,0,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="#6a22e5f642aacb11" _effectPath="guid:9c5bf0b9948d45feacf90fce92ef935f" _seed="1" _bPlayOnBegin="true" />
-		</_components>
+		</_listComponent>
 	</GameObject>
 </Prefab>

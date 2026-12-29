@@ -55,7 +55,7 @@ namespace sw
         uint32                   _cascadeCount{ 1 };
         float32                  _fadeStartDepth{ DirectionalShadowCascade::kUnboundedDepth }; ///< 그림자가 옅어지기 시작하는 카메라 뷰 깊이(m) — 마지막 캐스케이드 끝에서 0 이 된다. 끝없음이면 옅어지지 않는다(`g_ShadowCascadeLayout.w`)
         float32                  _sourceAngle{ 0.0f };                                         ///< 빛 원천의 시직경(라디안, `LightShadowSettings::_sourceSize` 를 바꾼 값) — PCSS 반그림자 폭(`ShadowFilter::computeDirectionalPenumbraScale`)
-        DirectionalShadowCascade _cascades[kMaxCascade]{};
+        DirectionalShadowCascade _arrCascade[kMaxCascade]{};
 
         /** @brief 셰이더의 `g_ShadowParams` 입니다 — x 깊이 바이어스(NDC) · y 그늘 세기 · z 노멀 오프셋(m) · w 텍셀 하나의 UV 폭(타일 기준). 캐스케이드 c 의 x · z 는 이 값 ÷ 배율입니다. */
         float4 computeShaderParams() const;

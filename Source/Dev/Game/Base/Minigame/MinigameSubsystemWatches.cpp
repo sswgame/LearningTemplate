@@ -40,13 +40,13 @@ namespace sw
                 const AssetManager* pAssetManager = game::findSubsystem<AssetManager>();
                 if ( findLeftFlow() == nullptr || pAssetManager == nullptr )
                     return false;
-                vector<AssetMemoryEntry> entries;
+                vector<AssetMemoryEntry> listEntry;
                 for ( const AssetCacheBase* pCache : pAssetManager->getAllAssetCache() )
                 {
-                    pCache->collectMemoryEntries( entries );
+                    pCache->collectMemoryEntries( listEntry );
                 }
                 uint64 cacheBytes = 0;
-                for ( const AssetMemoryEntry& entry : entries )
+                for ( const AssetMemoryEntry& entry : listEntry )
                 {
                     cacheBytes += entry._cpuBytes + entry._gpuBytes;
                 }

@@ -35,14 +35,14 @@ namespace sw
             {
                 const PhysicsBodyRecord<TDimension>* const pRecord        = scene.findBody( body );
                 const bool                                 bNothingToDraw = pRecord == nullptr || pRecord->_bEnabled == false;
-                if ( bNothingToDraw || pRecord->_pShapes == nullptr )
+                if ( bNothingToDraw || pRecord->_pListShape == nullptr )
                     return;
                 typename TDimension::Vector   position{};
                 typename TDimension::Rotation rotation{};
                 if ( scene.tryGetBodyTransform( body, position, rotation ) == false )
                     return;
                 const float4 color = IPhysicsDebugRenderer::getBodyColor( static_cast<uint8>( pRecord->_type ), scene.isBodySleeping( body ), pRecord->_bTrigger );
-                for ( const typename TDimension::ShapeDesc& shape : *pRecord->_pShapes )
+                for ( const typename TDimension::ShapeDesc& shape : *pRecord->_pListShape )
                 {
                     if constexpr ( std::is_same_v<TDimension, PhysicsDimension3D> )
                         IPhysicsDebugRenderer::drawShape3D( renderer, shape, position, rotation, color );
@@ -93,19 +93,19 @@ namespace sw
 
     void IPhysicsDebugRenderer::drawBox( IPhysicsDebugRenderer& renderer, const RigidTransform& frame, const float3& half, const float4& color )
     {
-        float3 corners[8];
+        float3 arrCorner[8];
         for ( uint32 cornerIndex = 0; cornerIndex < 8; ++cornerIndex )
         {
             const float3 local{ ( cornerIndex & 1u ) != 0 ? half._x : -half._x, ( cornerIndex & 2u ) != 0 ? half._y : -half._y,
                                 ( cornerIndex & 4u ) != 0 ? half._z : -half._z };
-            corners[cornerIndex] = frame.transformPosition( local );
+            arrCorner[cornerIndex] = frame.transformPosition( local );
         }
         for ( uint32 cornerIndex = 0; cornerIndex < 8; ++cornerIndex )
         {
             for ( uint32 bit = 1; bit < 8; bit <<= 1 )
             {
                 if ( ( cornerIndex & bit ) == 0 )
-                    renderer.drawLine( corners[cornerIndex], corners[cornerIndex | bit], color );
+                    renderer.drawLine( arrCorner[cornerIndex], arrCorner[cornerIndex | bit], color );
             }
         }
     }
@@ -151,12 +151,12 @@ namespace sw
             case PhysicsShapeType2D::Polygon:
             case PhysicsShapeType2D::Chain:
             {
-                const size_t pointCount = shape._points.size();
+                const size_t pointCount = shape._listPoint.size();
                 const bool   bClosed    = shape._type == PhysicsShapeType2D::Polygon || shape._bLoop;
                 for ( size_t index = 0; index + 1 < pointCount + ( bClosed ? 1 : 0 ); ++index )
                 {
-                    const float2& pointA = shape._points[index];
-                    const float2& pointB = shape._points[( index + 1 ) % pointCount];
+                    const float2& pointA = shape._listPoint[index];
+                    const float2& pointB = shape._listPoint[( index + 1 ) % pointCount];
                     renderer.drawLine( frame.transformPosition( float3::fromPlanar( pointA ) ), frame.transformPosition( float3::fromPlanar( pointB ) ), color );
                 }
                 break;

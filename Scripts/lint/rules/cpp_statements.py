@@ -1046,19 +1046,19 @@ class CppStyleRule(LintRule):
         assert _find_file_tag_problems("# @file Source/X/A.h", "Source/X/A.h") == []   # 끝이 맞는 경로
         assert _find_file_tag_problems("/**\n * @file Old.h\n */", "Source/X/A.h")[0][0] == 2   # 양성: 옮기기 전 이름
         assert _find_file_tag_problems("/**\n * @file BA.h\n */", "Source/X/A.h") != []   # 양성: 끝 글자만 같은 이름
-        helper =("struct CapState\n{\n    vector<int32> _groups;\n    int32 _count = 0;\n};\n"
-                  "struct FooInternal\n{\n    static void group( CapState& inoutState ) { inoutState._groups.push_back( 1 ); }\n"
+        helper =("struct CapState\n{\n    vector<int32> _listGroup;\n    int32 _count = 0;\n};\n"
+                  "struct FooInternal\n{\n    static void group( CapState& inoutState ) { inoutState._listGroup.push_back( 1 ); }\n"
                   "    static void count( CapState* pState ) { pState->_count += 1; }\n"
                   "    static int32 read( const CapState& state ) { return state._count; }\n};\n")
         assert len(find_state_mutator_problems(helper, "Source/Engine/Foo.cpp", 2)) == 1, "two Internal statics mutating a .cpp state's public fields are flagged"
         assert find_state_mutator_problems(helper, "Source/Engine/Foo.h", 2) == [], "headers are rule 4's job"
         assert find_state_mutator_problems(helper, "Source/Engine/Foo.cpp", 3) == [], "the threshold is data"
-        readers = helper.replace("CapState& inoutState ) { inoutState._groups.push_back( 1 ); }", "const CapState& state ) { use( state._groups ); }")
+        readers = helper.replace("CapState& inoutState ) { inoutState._listGroup.push_back( 1 ); }", "const CapState& state ) { use( state._listGroup ); }")
         assert find_state_mutator_problems(readers, "Source/Engine/Foo.cpp", 2) == [], "const readers are not counted"
         factory = helper.replace("CapState& inoutState ) { inoutState.", "CapState& outState ) { outState.")
         assert find_state_mutator_problems(factory, "Source/Engine/Foo.cpp", 2) == [], "an outX fill (parser · factory record) is not counted"
-        owned = ("class CapState\n{\npublic:\n    void group();\nprivate:\n    vector<int32> _groups;\n};\n"
-                 "struct FooInternal\n{\n    static void a( CapState& s ) { s._groups.clear(); }\n    static void b( CapState& s ) { s._groups.clear(); }\n};\n")
+        owned = ("class CapState\n{\npublic:\n    void group();\nprivate:\n    vector<int32> _listGroup;\n};\n"
+                 "struct FooInternal\n{\n    static void a( CapState& s ) { s._listGroup.clear(); }\n    static void b( CapState& s ) { s._listGroup.clear(); }\n};\n")
         assert find_state_mutator_problems(owned, "Source/Engine/Foo.cpp", 2) == [], "private fields are not counted"
         def pass_key_problems(source: str) -> list[Finding]:
             return [finding for info in collect_classes(strip_code(source)) for finding in find_pass_key_base_problems(info, "Source/Engine/Foo.h")]

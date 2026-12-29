@@ -104,7 +104,7 @@ namespace sw
     int64 OfferDef::computeTotalWeight() const
     {
         int64 total = 0;
-        for ( const OfferDrop& drop : _drops )
+        for ( const OfferDrop& drop : _listDrop )
         {
             total += drop._weight;
         }
@@ -118,7 +118,7 @@ namespace sw
             return nullptr;
         // shortcut: 나머지 연산의 치우침은 가중치 합(최대 수억) / 2^64 라 무시한다
         int64 remaining = static_cast<int64>( roll % static_cast<uint64>( total ) );
-        for ( const OfferDrop& drop : _drops )
+        for ( const OfferDrop& drop : _listDrop )
         {
             remaining -= drop._weight;
             if ( remaining < 0 )
@@ -134,7 +134,7 @@ namespace sw
             return string{};
         StringBuilder<constant::buffer::kMax1024> text;
         bool                                      bFirst = true;
-        for ( const OfferDrop& drop : _drops )
+        for ( const OfferDrop& drop : _listDrop )
         {
             if ( bFirst == false )
                 text.append( ", " );
@@ -181,13 +181,13 @@ namespace sw
     {
         // 환불 · 선물은 가상 화폐로 산 확정 상품에만 연다 — 확률 상품은 뽑은 뒤 되돌릴 수 없고, 결제 상품은 스토어가 환불한다
         const bool bShopOnlyOk      = ( def._refundDays == 0 && def._bGiftable == false ) || ( def.isRandom() == false && def.isRealMoney() == false );
-        const bool bGiftGrantsOk    = def._bGiftable == false || ContainerUtil::containsIf( def._grants, []( const LedgerAssetAmount& grant )
+        const bool bGiftGrantsOk    = def._bGiftable == false || ContainerUtil::containsIf( def._listGrant, []( const LedgerAssetAmount& grant )
         { return grant._assetID.getType() == LedgerAssetType::Currency; } ) == false;
         const bool bTryOnOk         = def._tryOnSlot.empty() == def._tryOnItem.empty();
         const bool bPayOk           = def.isRealMoney() == ( def._payAmount > 0 );
-        const bool bPriceXorProduct = def._prices.empty() != def._products.empty();
+        const bool bPriceXorProduct = def._listPrice.empty() != def._listProduct.empty();
         const bool bWindowOk        = def._start >= UnixMilliseconds{} && def._end >= UnixMilliseconds{};
-        const bool bHasReward       = def._grants.empty() == false || def.isRandom();
+        const bool bHasReward       = def._listGrant.empty() == false || def.isRandom();
         const bool bDropShapeOk     = def.isRandom() == false || ( def.isRealMoney() == false && def._maxCountPerPurchase == 1 );
         const bool bPeriodOk        = def._limitPeriod < OfferLimitPeriod::Count && ( def._limitPeriod == OfferLimitPeriod::None || def._limitPerAccount > 0 );
         const bool bCountsOk        = def._maxCountPerPurchase >= 1 && def._limitPerAccount >= 0;
@@ -195,26 +195,26 @@ namespace sw
         // 장비 개체는 상태를 실은 발행으로만 생긴다(`LedgerStore::stageTransfer`) — 상품에 적으면 결제 뒤에야 거절되므로 읽을 때 막는다
         const auto isInstance = []( const auto& leg )
         { return leg._assetID.getType() == LedgerAssetType::ItemInstance; };
-        const bool bNoInstance   = ContainerUtil::containsIf( def._prices, isInstance ) == false && ContainerUtil::containsIf( def._grants, isInstance ) == false &&
-                                   ContainerUtil::containsIf( def._drops, isInstance ) == false;
+        const bool bNoInstance   = ContainerUtil::containsIf( def._listPrice, isInstance ) == false && ContainerUtil::containsIf( def._listGrant, isInstance ) == false &&
+                                   ContainerUtil::containsIf( def._listDrop, isInstance ) == false;
         const bool bShapeOk      = bNoInstance && bHasReward && bPriceXorProduct && bCountsOk && bWindowOk && bDropShapeOk && bPeriodOk && bCashShopOk;
         const bool bInvalidOffer = bShapeOk == false || LedgerAssetID::isValid( def._id ) == false || findOffer( def._id ) != nullptr;
         if ( bInvalidOffer )
             return false;
-        _offers.push_back( def );
+        _listOffer.push_back( def );
         return true;
     }
 
     const OfferDef* OfferCatalog::findOffer( string_view id ) const
     {
-        return VectorUtil::findBy<&OfferDef::_id>( _offers, id );
+        return VectorUtil::findBy<&OfferDef::_id>( _listOffer, id );
     }
 
     const OfferDef* OfferCatalog::findOfferByProduct( string_view storeName, string_view productID ) const
     {
-        for ( const OfferDef& def : _offers )
+        for ( const OfferDef& def : _listOffer )
         {
-            for ( const OfferProduct& product : def._products )
+            for ( const OfferProduct& product : def._listProduct )
             {
                 if ( product._storeName == storeName && product._productID == productID )
                     return &def;
@@ -234,7 +234,7 @@ namespace sw
         const auto isGrantAllowed = []( const ItemDef& item, const LedgerAssetID& assetID )
         {
             bool bShape = item._optionCount <= LedgerItemState::kMaxOptionLines && item._maxDurability <= LedgerItemState::kMaxDurability;
-            for ( const ItemOptionDef& option : item._choices )
+            for ( const ItemOptionDef& option : item._listChoice )
             {
                 bShape = bShape && string_view( option._id.c_str() ).size() <= static_cast<size_t>( LedgerItemOption::kMaxIDSize );
             }
@@ -244,12 +244,12 @@ namespace sw
         int64 dropCount    = 0;
         int64 otherCount   = 0; ///< 장비가 아닌 다리(값 · 화폐 · 수량 아이템). 가상 화폐 값은 재원마다 한 다리다
         bool  bEncodable   = true;
-        for ( const LedgerAssetAmount& price : def._prices )
+        for ( const LedgerAssetAmount& price : def._listPrice )
         {
             const CurrencyDef* const pCurrency = currencies.findCurrency( price._assetID.getText() );
-            otherCount += pCurrency != nullptr && pCurrency->isVirtual() ? static_cast<int64>( pCurrency->_fundingAssets.size() ) : 1;
+            otherCount += pCurrency != nullptr && pCurrency->isVirtual() ? static_cast<int64>( pCurrency->_listFundingAsset.size() ) : 1;
         }
-        for ( const LedgerAssetAmount& grant : def._grants )
+        for ( const LedgerAssetAmount& grant : def._listGrant )
         {
             const ItemDef* const pItem = findEquipment( grant._assetID );
             if ( pItem == nullptr )
@@ -260,7 +260,7 @@ namespace sw
             bEncodable = bEncodable && isGrantAllowed( *pItem, grant._assetID );
             grantedCount += MathUtil::min( grant._amount, kMaxEquipmentPerPurchase + 1 );
         }
-        for ( const OfferDrop& drop : def._drops )
+        for ( const OfferDrop& drop : def._listDrop )
         {
             const ItemDef* const pItem = findEquipment( drop._assetID );
             if ( pItem == nullptr )
@@ -285,18 +285,18 @@ namespace sw
                 return currencies.findCurrency( assetID.getText() ) == nullptr;
             return type == LedgerAssetType::Item && ( pItems == nullptr || pItems->find( hashed_string( assetID.getDefinitionID().getName() ) ) == nullptr );
         };
-        for ( const OfferDef& def : _offers )
+        for ( const OfferDef& def : _listOffer )
         {
             const LedgerAssetID* pUndefined = nullptr;
-            for ( const vector<LedgerAssetAmount>* pLegs : { &def._prices, &def._grants } )
+            for ( const vector<LedgerAssetAmount>* pListLeg : { &def._listPrice, &def._listGrant } )
             {
-                for ( const LedgerAssetAmount& leg : *pLegs )
+                for ( const LedgerAssetAmount& leg : *pListLeg )
                 {
                     if ( pUndefined == nullptr && isUndefined( leg._assetID ) )
                         pUndefined = &leg._assetID;
                 }
             }
-            for ( const OfferDrop& drop : def._drops )
+            for ( const OfferDrop& drop : def._listDrop )
             {
                 if ( pUndefined == nullptr && isUndefined( drop._assetID ) )
                     pUndefined = &drop._assetID;
@@ -321,11 +321,11 @@ namespace sw
     {
         // 칸의 기본값은 Def 의 초기값, 범위는 `PROPERTY( Min · Max )` 다. 범위 밖 · 모르는 속성 · 깨진 값은 오류다(readProperties 가 남긴다).
         // 행 하나라도 틀리면 파일째 받지 않는다. 가격표가 반쯤 뜨면 팔던 상품 · 영수증 지급이 소리 없이 사라진다(화폐 카탈로그와 같은 규칙).
-        using Element                        = XMLCatalogElement<OfferCatalog>;
-        static constexpr Element kElements[] = {
+        using Element                          = XMLCatalogElement<OfferCatalog>;
+        static constexpr Element kArrElement[] = {
             Element::of<&OfferCatalog::loadOffer>( "Offer" ),
         };
-        return XMLCatalogLoader::readInDocumentOrder( *this, root, context, kElements );
+        return XMLCatalogLoader::readInDocumentOrder( *this, root, context, kArrElement );
     }
 
     bool OfferCatalog::loadOffer( const XMLNode& node, ValidationContext& context )
@@ -333,10 +333,10 @@ namespace sw
         auto [def, bValid] = XMLFields::readProperties<OfferDef>( node, context );
         const auto readLeg = [&context]( const XMLNode& child )
         { return readOfferLeg( child, context ); };
-        bValid = GameDataXML::readChildrenInto( node, "Price", def._prices, readLeg ) && bValid;
-        bValid = GameDataXML::readChildrenInto( node, "Grant", def._grants, readLeg ) && bValid;
-        bValid = GameDataXML::readChildrenInto( node, "Product", context, def._products ) && bValid;
-        bValid = GameDataXML::readChildrenInto( node, "Drop", def._drops, [&context]( const XMLNode& child )
+        bValid = GameDataXML::readChildrenInto( node, "Price", def._listPrice, readLeg ) && bValid;
+        bValid = GameDataXML::readChildrenInto( node, "Grant", def._listGrant, readLeg ) && bValid;
+        bValid = GameDataXML::readChildrenInto( node, "Product", context, def._listProduct ) && bValid;
+        bValid = GameDataXML::readChildrenInto( node, "Drop", def._listDrop, [&context]( const XMLNode& child )
         { return readOfferDrop( child, context ); } ) &&
                  bValid;
         if ( bValid == false )

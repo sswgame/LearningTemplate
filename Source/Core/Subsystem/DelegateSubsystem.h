@@ -28,21 +28,21 @@ namespace sw
 
         /**
          * @param pName 프로그램 내내 사는 글(의존 선언이 이 글로 찾는다) @param memoryTag 시작이 할당하는 용도(`Subsystem::getSubsystemMemoryTag`, 예: 에디터 기동 단계는 `MemoryTag::Editor`)
-         * @param dependencies 프로세스 수명 배열(`static constexpr`)
-         * @param dependentList 이것 뒤에 서야 하는 이름(역방향 의존, `Subsystem::getSubsystemDependents`). 프로세스 수명 배열
+         * @param listDependency 프로세스 수명 배열(`static constexpr`)
+         * @param listDependent 이것 뒤에 서야 하는 이름(역방향 의존, `Subsystem::getSubsystemDependents`). 프로세스 수명 배열
          */
-        DelegateSubsystem( const utf8* pName, MemoryTag memoryTag, span<const utf8* const> dependencies, StartDelegate onStart, StopDelegate onStop, span<const utf8* const> dependentList = {} );
+        DelegateSubsystem( const utf8* pName, MemoryTag memoryTag, span<const utf8* const> listDependency, StartDelegate onStart, StopDelegate onStop, span<const utf8* const> listDependent = {} );
 
         SubsystemInitResult     initializeSubsystem() override;
         void                    shutdownSubsystem() override;
         const utf8*             getSubsystemName() const override { return _pName; }
-        span<const utf8* const> getSubsystemDependencies() const override { return _dependencies; }
-        span<const utf8* const> getSubsystemDependents() const override { return _dependentList; }
+        span<const utf8* const> getSubsystemDependencies() const override { return _listDependency; }
+        span<const utf8* const> getSubsystemDependents() const override { return _listDependent; }
 
     private:
         const utf8*             _pName;
-        span<const utf8* const> _dependencies;
-        span<const utf8* const> _dependentList;
+        span<const utf8* const> _listDependency;
+        span<const utf8* const> _listDependent;
         StartDelegate           _onStart;
         StopDelegate            _onStop;
     };
@@ -63,20 +63,20 @@ namespace sw
         using FindDelegate  = Delegate<const utf8*()>;
 
         /**
-         * @param pName 프로그램 내내 사는 글 @param dependencies 주인 이름이 든 프로세스 수명 배열 @param host 도는 호스트(주인과 같게)
+         * @param pName 프로그램 내내 사는 글 @param listDependency 주인 이름이 든 프로세스 수명 배열 @param host 도는 호스트(주인과 같게)
          * @param onReset 경계에서 비우기 @param onFind 남은 상태의 이름(비워 두면 늘 nullptr)
          */
-        DelegateGameInstanceSubsystem( const utf8* pName, span<const utf8* const> dependencies, SubsystemHostMask host, ResetDelegate onReset, FindDelegate onFind );
+        DelegateGameInstanceSubsystem( const utf8* pName, span<const utf8* const> listDependency, SubsystemHostMask host, ResetDelegate onReset, FindDelegate onFind );
 
         const utf8*             getSubsystemName() const override { return _pName; }
-        span<const utf8* const> getSubsystemDependencies() const override { return _dependencies; }
+        span<const utf8* const> getSubsystemDependencies() const override { return _listDependency; }
         SubsystemHostMask       getSubsystemHost() const override { return _host; }
         void                    resetGameInstanceState( GameInstanceBoundary boundary ) override;
         const utf8*             findGameInstanceStateName() const override;
 
     private:
         const utf8*             _pName;
-        span<const utf8* const> _dependencies;
+        span<const utf8* const> _listDependency;
         ResetDelegate           _onReset;
         FindDelegate            _onFind;
         SubsystemHostMask       _host;

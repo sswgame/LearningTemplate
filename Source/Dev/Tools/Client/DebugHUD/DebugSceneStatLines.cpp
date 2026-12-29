@@ -52,25 +52,25 @@ namespace sw
             struct LevelCost
             {
                 string                  _name;
-                vector<const Mesh*>     _meshes; ///< 메모리를 세기 전에 겹침을 걷는다
+                vector<const Mesh*>     _listMesh; ///< 메모리를 세기 전에 겹침을 걷는다
                 uint32                  _errorCount{ 0 };
-                vector<const Material*> _materials{}; ///< 텍스처를 세기 전에 겹침을 걷는다
+                vector<const Material*> _listMaterial{}; ///< 텍스처를 세기 전에 겹침을 걷는다
             };
 
-            /** @brief @p materials 이 적은 텍스처의 캐시 키를 겹침 없이 모읍니다. 인스턴스가 덮어쓴 텍스처는 세지 않는다. */
-            static void collectTextureKeys( vector<const Material*>& inoutMaterials, vector<string>& outKeys )
+            /** @brief @p listMaterial 이 적은 텍스처의 캐시 키를 겹침 없이 모읍니다. 인스턴스가 덮어쓴 텍스처는 세지 않는다. */
+            static void collectTextureKeys( vector<const Material*>& inoutListMaterial, vector<string>& outListKey )
             {
-                VectorUtil::sortUnique( inoutMaterials );
-                outKeys.clear();
-                for ( const Material* const pMaterial : inoutMaterials )
+                VectorUtil::sortUnique( inoutListMaterial );
+                outListKey.clear();
+                for ( const Material* const pMaterial : inoutListMaterial )
                 {
                     for ( const MaterialProperty& property : pMaterial->getProperties() )
                     {
                         if ( MaterialPacking::isTextureType( property._type ) && property._assetPath.empty() == false )
-                            outKeys.push_back( AssetIndex::toCacheKey( property._assetPath ) );
+                            outListKey.push_back( AssetIndex::toCacheKey( property._assetPath ) );
                     }
                 }
-                VectorUtil::sortUnique( outKeys );
+                VectorUtil::sortUnique( outListKey );
             }
 
             /** @brief 이름이 @p name 인 프로파일러 구간의 번호입니다. */
@@ -99,11 +99,11 @@ namespace sw
             }
 
             /** @brief @p objectID 가 든 하위 레벨의 번호입니다. 어느 하위 레벨도 아니면 0(영속 레벨)입니다. */
-            static uint32 findLevelIndex( const SceneSubLevelSubsystem& subLevels, const vector<LevelCost>& costs, uint64 objectID )
+            static uint32 findLevelIndex( const SceneSubLevelSubsystem& subLevels, const vector<LevelCost>& listCost, uint64 objectID )
             {
-                for ( uint32 index = 1; index < static_cast<uint32>( costs.size() ); ++index )
+                for ( uint32 index = 1; index < static_cast<uint32>( listCost.size() ); ++index )
                 {
-                    if ( subLevels.isObjectInSubLevel( costs[index]._name, objectID ) )
+                    if ( subLevels.isObjectInSubLevel( listCost[index]._name, objectID ) )
                         return index;
                 }
                 return 0;
@@ -152,7 +152,7 @@ namespace sw
         writer.addLineFormat( "shadow views", "%#", pStats->_shadowViewCount );
         uint32 passCount = 0;
         uint64 drawCount = 0;
-        for ( const RenderPassStats& pass : pStats->_passes )
+        for ( const RenderPassStats& pass : pStats->_listPass )
         {
             if ( string_view( pass._passName ).find( "Shadow" ) == string_view::npos )
                 continue;
@@ -190,7 +190,7 @@ namespace sw
         writer.addLineFormat( "network", "%# connections", pReport->_connectionCount );
         writer.addLineFormat( "sent", "%.1f KiB/s", pReport->_sentBytesPerSecond / static_cast<float32>( constant::memory::kBytesPerKilobyte ) );
         writer.addLineFormat( "received", "%.1f KiB/s", pReport->_receivedBytesPerSecond / static_cast<float32>( constant::memory::kBytesPerKilobyte ) );
-        for ( const NetStatsReplicaEntry& replica : pReport->_replicaEntries )
+        for ( const NetStatsReplicaEntry& replica : pReport->_listReplicaEntry )
         {
             fixed_string<constant::buffer::kMax128> label;
             formatTruncated( label, "replicated %#", replica._name.c_str() );
@@ -221,7 +221,7 @@ namespace sw
         writer.addLineFormat( "steps", "%#", physics.getStepCount() );
     }
 
-    void DebugSceneStatLines::writeTickCost( DebugHUDSectionWriter& writer, const FrameProfilerSubsystem& profiler, const vector<DebugSceneTypeCount>& types, size_t maxTypes )
+    void DebugSceneStatLines::writeTickCost( DebugHUDSectionWriter& writer, const FrameProfilerSubsystem& profiler, const vector<DebugSceneTypeCount>& listType, size_t maxTypes )
     {
         if ( profiler.isEnabled() == false )
         {
@@ -230,22 +230,22 @@ namespace sw
         }
         writer.addLineFormat( "spawned last frame", "%#", DebugSceneStatLinesInternal::findLastFrameCount( profiler, ProfileKey::kObjectsSpawned ) );
         writer.addLineFormat( "destroyed last frame", "%#", DebugSceneStatLinesInternal::findLastFrameCount( profiler, ProfileKey::kObjectsDestroyed ) );
-        vector<DebugSceneStatLinesInternal::TickCost> costs;
-        for ( const DebugSceneTypeCount& type : types )
+        vector<DebugSceneStatLinesInternal::TickCost> listCost;
+        for ( const DebugSceneTypeCount& type : listType )
         {
             const uint64 nanos = DebugSceneStatLinesInternal::findLastFrameNanos( profiler, TickBatchUtil::makeScopeName( type._name.c_str() ).view() );
             if ( nanos > 0 )
-                costs.push_back( DebugSceneStatLinesInternal::TickCost{ type._name, nanos, type._tickingCount } );
+                listCost.push_back( DebugSceneStatLinesInternal::TickCost{ type._name, nanos, type._tickingCount } );
         }
-        VectorUtil::sort( costs, []( const DebugSceneStatLinesInternal::TickCost& left, const DebugSceneStatLinesInternal::TickCost& right )
+        VectorUtil::sort( listCost, []( const DebugSceneStatLinesInternal::TickCost& left, const DebugSceneStatLinesInternal::TickCost& right )
         {
             if ( left._nanos != right._nanos )
                 return left._nanos > right._nanos;
             return string_view( left._name.c_str() ) < string_view( right._name.c_str() );
         } );
-        for ( size_t index = 0; index < writer.getShownCount( costs.size(), maxTypes ); ++index )
+        for ( size_t index = 0; index < writer.getShownCount( listCost.size(), maxTypes ); ++index )
         {
-            const DebugSceneStatLinesInternal::TickCost& cost = costs[index];
+            const DebugSceneStatLinesInternal::TickCost& cost = listCost[index];
             fixed_string<constant::buffer::kMax256>      label;
             formatTruncated( label, "tick %#", cost._name.c_str() );
             writer.addLineFormat( label.view(), "%.3f ms (%#)", static_cast<float64>( cost._nanos ) / constant::time::kNanosecondsPerMillisecond, cost._count );
@@ -253,108 +253,108 @@ namespace sw
     }
 
 #if defined( SW_DO_CHECKS )
-    void DebugSceneStatLines::collectLevelDrawCosts( const vector<SceneDrawRecord>& draws, const vector<uint32>& levels, uint32 levelCount, vector<DebugLevelDrawCost>& outCosts )
+    void DebugSceneStatLines::collectLevelDrawCosts( const vector<SceneDrawRecord>& listDraw, const vector<uint32>& listLevel, uint32 levelCount, vector<DebugLevelDrawCost>& outListCost )
     {
-        outCosts.clear();
-        outCosts.resize( levelCount );
-        vector<vector<uint64>> batchKeys;
-        batchKeys.resize( levelCount );
-        for ( size_t index = 0; index < draws.size() && index < levels.size(); ++index )
+        outListCost.clear();
+        outListCost.resize( levelCount );
+        vector<vector<uint64>> listBatchKey;
+        listBatchKey.resize( levelCount );
+        for ( size_t index = 0; index < listDraw.size() && index < listLevel.size(); ++index )
         {
-            const uint32 level = levels[index];
+            const uint32 level = listLevel[index];
             if ( level >= levelCount )
                 continue;
-            outCosts[level]._triangleCount += draws[index]._triangleCount;
-            batchKeys[level].push_back( draws[index]._batchKey );
+            outListCost[level]._triangleCount += listDraw[index]._triangleCount;
+            listBatchKey[level].push_back( listDraw[index]._batchKey );
         }
         for ( uint32 level = 0; level < levelCount; ++level )
         {
-            VectorUtil::sortUnique( batchKeys[level] );
-            outCosts[level]._drawCount = static_cast<uint32>( batchKeys[level].size() );
+            VectorUtil::sortUnique( listBatchKey[level] );
+            outListCost[level]._drawCount = static_cast<uint32>( listBatchKey[level].size() );
         }
     }
 #endif
 
-    void DebugSceneStatLines::writeLevelCosts( DebugHUDSectionWriter& writer, Scene& scene, const vector<string>& subLevelNames, [[maybe_unused]] bool bMergeAcrossMaterials )
+    void DebugSceneStatLines::writeLevelCosts( DebugHUDSectionWriter& writer, Scene& scene, const vector<string>& listSubLevelName, [[maybe_unused]] bool bMergeAcrossMaterials )
     {
         const GameObjectManager* const pManager = Scene::findObjectManager( &scene );
         if ( pManager == nullptr )
             return;
         const SceneSubLevelSubsystem&                  subLevels = pManager->getSubsystem<SceneSubLevelSubsystem>();
-        vector<DebugSceneStatLinesInternal::LevelCost> costs;
-        costs.push_back( { "persistent", {}, 0 } );
-        for ( const string& name : subLevelNames )
+        vector<DebugSceneStatLinesInternal::LevelCost> listCost;
+        listCost.push_back( { "persistent", {}, 0 } );
+        for ( const string& name : listSubLevelName )
         {
-            costs.push_back( { name, {}, 0 } );
+            listCost.push_back( { name, {}, 0 } );
         }
         // 메시는 늦게 도착해 씬 구조 판으로 캐시하지 않고 갱신(4 Hz)마다 센다.
-        pManager->forEachComponentOfType<MeshComponent>( writer.getSceneIterationKey(), [&subLevels, &costs]( const MeshComponent* pComponent )
+        pManager->forEachComponentOfType<MeshComponent>( writer.getSceneIterationKey(), [&subLevels, &listCost]( const MeshComponent* pComponent )
         {
             const Mesh* const pMesh = pComponent->getRawMesh();
             if ( pMesh == nullptr )
                 return;
-            DebugSceneStatLinesInternal::LevelCost& cost = costs[DebugSceneStatLinesInternal::findLevelIndex( subLevels, costs, pComponent->getOwner().getObjectID() )];
-            cost._meshes.push_back( pMesh );
+            DebugSceneStatLinesInternal::LevelCost& cost = listCost[DebugSceneStatLinesInternal::findLevelIndex( subLevels, listCost, pComponent->getOwner().getObjectID() )];
+            cost._listMesh.push_back( pMesh );
             const Material* const pMaterial = pComponent->getDrawMaterial();
             if ( pMaterial != nullptr )
-                cost._materials.push_back( pMaterial );
+                cost._listMaterial.push_back( pMaterial );
         } );
         // 텍스처 크기는 캐시가 계산한 논리 바이트를 그대로 쓴다(메모리 스냅숏과 같은 수).
-        unordered_map<string, uint64> textureBytesMap;
+        unordered_map<string, uint64> mapTextureBytes;
         AssetManager* const           pAssets = engine::findSubsystem<AssetManager>();
         if ( pAssets != nullptr )
         {
-            vector<AssetMemoryEntry> entries;
-            pAssets->getAssetCache<TextureCache>().collectMemoryEntries( entries );
-            for ( const AssetMemoryEntry& entry : entries )
+            vector<AssetMemoryEntry> listEntry;
+            pAssets->getAssetCache<TextureCache>().collectMemoryEntries( listEntry );
+            for ( const AssetMemoryEntry& entry : listEntry )
             {
-                textureBytesMap.emplace( entry._path, entry._gpuBytes );
+                mapTextureBytes.emplace( entry._path, entry._gpuBytes );
             }
         }
         const SceneValidationIssuesSubsystem* const pIssues = pManager->getSceneScope().find<SceneValidationIssuesSubsystem>();
         if ( pIssues != nullptr )
         {
-            vector<ValidationIssue> issues;
-            pIssues->collectIssues( issues );
-            for ( const ValidationIssue& issue : issues )
+            vector<ValidationIssue> listIssue;
+            pIssues->collectIssues( listIssue );
+            for ( const ValidationIssue& issue : listIssue )
             {
                 if ( issue._severity == LogLevel::Error )
-                    ++costs[DebugSceneStatLinesInternal::findLevelIndex( subLevels, costs, issue._sourceID )]._errorCount;
+                    ++listCost[DebugSceneStatLinesInternal::findLevelIndex( subLevels, listCost, issue._sourceID )]._errorCount;
             }
         }
 #if defined( SW_DO_CHECKS )
-        vector<SceneDrawRecord> draws;
-        GPUSceneBuilder::collectMainViewDraws( scene, bMergeAcrossMaterials, draws );
-        vector<uint32> levels;
-        levels.reserve( draws.size() );
-        for ( const SceneDrawRecord& draw : draws )
+        vector<SceneDrawRecord> listDraw;
+        GPUSceneBuilder::collectMainViewDraws( scene, bMergeAcrossMaterials, listDraw );
+        vector<uint32> listLevel;
+        listLevel.reserve( listDraw.size() );
+        for ( const SceneDrawRecord& draw : listDraw )
         {
-            levels.push_back( DebugSceneStatLinesInternal::findLevelIndex( subLevels, costs, draw._objectID ) );
+            listLevel.push_back( DebugSceneStatLinesInternal::findLevelIndex( subLevels, listCost, draw._objectID ) );
         }
-        vector<DebugLevelDrawCost> drawCosts;
-        collectLevelDrawCosts( draws, levels, static_cast<uint32>( costs.size() ), drawCosts );
+        vector<DebugLevelDrawCost> listDrawCost;
+        collectLevelDrawCosts( listDraw, listLevel, static_cast<uint32>( listCost.size() ), listDrawCost );
 #endif
-        for ( size_t index = 0; index < costs.size(); ++index )
+        for ( size_t index = 0; index < listCost.size(); ++index )
         {
-            DebugSceneStatLinesInternal::LevelCost& cost = costs[index];
-            VectorUtil::sortUnique( cost._meshes );
+            DebugSceneStatLinesInternal::LevelCost& cost = listCost[index];
+            VectorUtil::sortUnique( cost._listMesh );
             uint64 meshBytes = 0;
-            for ( const Mesh* const pMesh : cost._meshes )
+            for ( const Mesh* const pMesh : cost._listMesh )
             {
                 meshBytes += pMesh->getCPUVertexBytes() + static_cast<uint64>( pMesh->getDrawIndexCount() ) * sizeof( uint32 );
             }
 #if defined( SW_DO_CHECKS )
-            DebugSceneStatLinesInternal::addLevelLine( writer, cost._name, " draws", drawCosts[index]._drawCount );
-            DebugSceneStatLinesInternal::addLevelLine( writer, cost._name, " triangles", drawCosts[index]._triangleCount );
+            DebugSceneStatLinesInternal::addLevelLine( writer, cost._name, " draws", listDrawCost[index]._drawCount );
+            DebugSceneStatLinesInternal::addLevelLine( writer, cost._name, " triangles", listDrawCost[index]._triangleCount );
 #endif
             DebugSceneStatLinesInternal::addLevelLine( writer, cost._name, " mesh KiB", meshBytes / constant::memory::kBytesPerKilobyte );
-            vector<string> textureKeys;
-            DebugSceneStatLinesInternal::collectTextureKeys( cost._materials, textureKeys );
+            vector<string> listTextureKey;
+            DebugSceneStatLinesInternal::collectTextureKeys( cost._listMaterial, listTextureKey );
             uint64 textureBytes = 0;
-            for ( const string& key : textureKeys )
+            for ( const string& key : listTextureKey )
             {
-                const auto found = textureBytesMap.find( key );
-                if ( found != textureBytesMap.end() )
+                const auto found = mapTextureBytes.find( key );
+                if ( found != mapTextureBytes.end() )
                     textureBytes += found->second;
             }
             DebugSceneStatLinesInternal::addLevelLine( writer, cost._name, " texture KiB", textureBytes / constant::memory::kBytesPerKilobyte );

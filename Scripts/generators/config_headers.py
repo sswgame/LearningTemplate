@@ -77,7 +77,7 @@ class ContentRootsGenerator(CodeGenerator):
 #
 # 생성물은 X-macro 들이다 — `SW_RHI_BACKEND_TABLE( X )` · `SW_RHI_BACKEND_ORDER_<플랫폼>( X )` · `SW_RHI_SCENARIO_BACKENDS_<플랫폼>( X )` · `SW_TARGET_EXCLUDED_GROUP_TABLE( X )` · `SW_BUILD_TARGET_TABLE( X )`, 상수 `SW_RHI_PLATFORM_DEFAULT_BACKEND_<플랫폼>`. 쓰는 쪽(ArgumentList.xxx ·
 # RHIBackendInfo.h 의 기술자 표, 빌드 타깃 표는 그 쓰는 쪽)이 X 를 정의해 펼치므로, 줄이 늘면 그 자리들이 같이 늘어난다. 백엔드 열을 읽는 C++ 는
-# `RHIBackendInfoTable::kInfos` 를 돈다. Python 쿠커
+# `RHIBackendInfoTable::kArrInfo` 를 돈다. Python 쿠커
 # (Pack 등)는 같은 파일을 `CookContractConfig` 으로 읽는다.
 #
 # Usage:
@@ -252,11 +252,11 @@ def make_dev_source_folders_header(tables: dict[str, list[str]]) -> str:
 namespace sw
 {{
     /** @brief `Dev/` 단위 폴더를 둘 수 있는 자리입니다. `Dev/` 로 끝나면 그 폴더 하나, 아니면 그 아래 어느 `Dev/` 든이다(`_devFolderAllowed`). */
-{array("kDevFolderPrefixes", "_devFolderAllowed")}
+{array("kArrDevFolderPrefix", "_devFolderAllowed")}
     /** @brief 통째로 개발 전용인 모듈 폴더입니다(`_devModuleRoots`). */
-{array("kDevModuleRoots", "_devModuleRoots")}
+{array("kArrDevModuleRoot", "_devModuleRoots")}
     /** @brief 그 아래 `Editor/` 폴더가 에디터 확장 모듈인 자리입니다(`_editorFolderAllowed`). */
-{array("kEditorFolderPrefixes", "_editorFolderAllowed")}
+{array("kArrEditorFolderPrefix", "_editorFolderAllowed")}
 }} // namespace sw
 """)
 
@@ -628,7 +628,7 @@ class TimeLimitsGenerator(CodeGenerator):
 
 
 # ------------------------------------------------------------------------------
-# 에디터 데이터에 적힌 이름을 C++ 이름 목록(`EditorCheckedName` 의 `TList::kNames`)으로 옮긴다. 이름을 데이터와 C++ 에 따로 적지 않는다.
+# 에디터 데이터에 적힌 이름을 C++ 이름 목록(`EditorCheckedName` 의 `TList::kArrName`)으로 옮긴다. 이름을 데이터와 C++ 에 따로 적지 않는다.
 # - sw/config/EditorIconNames.gen.h: 아이콘 글리프 표(`editor/fonts/sw_editor_icons.glyphs.xml`)의 `_name` → `EditorIconNameList`.
 # - sw/config/EditorThemeKeys.gen.h: 바탕 테마 벌(`editor/theme/*.tokens.json` 가운데 `_base` 가 없는 파일)의 `_color` · `_metric` 키 →
 #   `EditorThemeColorKeyList` · `EditorThemeMetricKeyList`. 다른 벌은 바탕을 물려받아 같은 키를 가진다(C++ `EditorThemeTokens::loadTheme` 이 벌마다 대조한다).
@@ -662,7 +662,7 @@ def read_icon_names(path: Path) -> list[str]:
         root = ElementTree.parse(path).getroot()
     except (OSError, ElementTree.ParseError) as error:
         raise GeneratorError(path, f"읽지 못했다({error})") from error
-    return _require_names(path, [element.get("_name", "") for element in root.iterfind("_icons/EditorIconGlyph")])
+    return _require_names(path, [element.get("_name", "") for element in root.iterfind("_listIcon/EditorIconGlyph")])
 
 
 def read_theme_keys(folder: Path) -> tuple[Path, list[str], list[str]]:
@@ -680,11 +680,11 @@ def read_theme_keys(folder: Path) -> tuple[Path, list[str], list[str]]:
 
 def _make_list_struct(struct_name: str, list_name: list[str]) -> str:
     rows = "\n".join(f'            "{name}",' for name in list_name)
-    return f"    struct {struct_name}\n    {{\n        static constexpr const char* kNames[] = {{\n{rows}\n        }};\n    }};\n"
+    return f"    struct {struct_name}\n    {{\n        static constexpr const char* kArrName[] = {{\n{rows}\n        }};\n    }};\n"
 
 
 def make_checked_names_header(source: Path, maps: dict[str, list[str]]) -> str:
-    """이름 목록 구조체(`<구조체 이름>::kNames`)들을 담은 헤더 글. @p source 는 이름을 읽은 파일이다."""
+    """이름 목록 구조체(`<구조체 이름>::kArrName`)들을 담은 헤더 글. @p source 는 이름을 읽은 파일이다."""
     body = "\n".join(_make_list_struct(struct_name, list_name) for struct_name, list_name in maps.items())
     return make_generated_header(__file__, describe_path(source), f"\nnamespace sw::editor\n{{\n{body}}} // namespace sw::editor\n")
 

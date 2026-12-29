@@ -44,9 +44,9 @@ namespace sw
         , _buildingViews{}
         , _roadViews{}
         , _zoneViews{}
-        , _groundObjects{}
-        , _walkerObjects{}
-        , _walkerLooks{}
+        , _listGroundObject{}
+        , _listWalkerObject{}
+        , _listWalkerLook{}
         , _shownCatalog{}
         , _walkerLookStride{ 0 }
         , _bViewsValid{ SW_FALSE }
@@ -74,15 +74,15 @@ namespace sw
         _buildingViews.destroyAll( manager );
         _roadViews.destroyAll( manager );
         _zoneViews.destroyAll( manager );
-        manager.destroyGameObjects( _groundObjects );
-        manager.destroyGameObjects( _walkerObjects );
+        manager.destroyGameObjects( _listGroundObject );
+        manager.destroyGameObjects( _listWalkerObject );
         invalidateViewRevision();
         _bTerrainSpawned = SW_FALSE;
     }
 
     const shared_ptr<MaterialInstance>& CityViewComponent::findWalkerLook( const CityWalker& walker ) const
     {
-        return _walkerLooks.find( CityViewComponentInternal::makeWalkerLookKey( _walkerLookStride, walker._type, walker._service ) );
+        return _listWalkerLook.find( CityViewComponentInternal::makeWalkerLookKey( _walkerLookStride, walker._type, walker._service ) );
     }
 
     void CityViewComponent::updateView( GameObjectManager& manager, const CityBuilderGameModeComponent& director )
@@ -91,7 +91,7 @@ namespace sw
         if ( _shownCatalog.get() != &catalog )
         {
             despawnViews( manager ); // 도시가 새 판에 묶였다 — 땅 · 서비스의 색과 집 단계가 바뀌었을 수 있다
-            _walkerLooks.clear();
+            _listWalkerLook.clear();
             _shownCatalog = director.getCatalogSnapshot();
             _bViewsValid  = loadBuildingViews( catalog ) ? SW_TRUE : SW_FALSE;
         }
@@ -138,11 +138,11 @@ namespace sw
     // ------------------------------------------------------------------------------
     void CityViewComponent::syncTiles( GameObjectManager& manager, const CitySimulation& city )
     {
-        const vector<CityBuilding>& buildings = city.getBuildings();
+        const vector<CityBuilding>& listBuilding = city.getBuildings();
         _buildingViews.beginCollect();
-        for ( size_t buildingIndex = 0; buildingIndex < buildings.size(); ++buildingIndex )
+        for ( size_t buildingIndex = 0; buildingIndex < listBuilding.size(); ++buildingIndex )
         {
-            const CityBuilding& building = buildings[buildingIndex];
+            const CityBuilding& building = listBuilding[buildingIndex];
             if ( building._bAlive != SW_FALSE )
                 _buildingViews.show( buildingIndex, BuildingView{ building._pDef, building._origin } );
         }
@@ -223,7 +223,7 @@ namespace sw
     {
         const GameObjectHandle box = spawnColorBox( manager, _groundPrefab, center, scale, color, "CityGround" );
         if ( box.isValid() )
-            _groundObjects.push_back( box );
+            _listGroundObject.push_back( box );
     }
 
     GameObjectHandle CityViewComponent::spawnColorBox( GameObjectManager& manager, const AssetRef<PrefabAsset>& prefab, const float3& center, const float3& scale, const SRGBColor& color,
@@ -283,19 +283,19 @@ namespace sw
     {
         if ( _walkerPrefab.empty() )
             return;
-        while ( _walkerObjects.size() < count )
+        while ( _listWalkerObject.size() < count )
         {
             GameObject* const pWalker = spawnView( manager, _walkerPrefab, "CityWalker" );
             if ( pWalker == nullptr )
                 return;
             MeshComponent* const pMesh        = pWalker->getComponent<MeshComponent>();
             const bool           bHasMaterial = pMesh != nullptr && pMesh->getMaterial() != nullptr;
-            if ( bHasMaterial && _walkerLooks.empty() ) // 머티리얼 없이 만들면 빈 모습이 남아 다시 만들지 않는다
+            if ( bHasMaterial && _listWalkerLook.empty() ) // 머티리얼 없이 만들면 빈 모습이 남아 다시 만들지 않는다
                 prepareWalkerLooks( catalog, pMesh->getMaterial() );
             CityWalkerViewComponent* const pView = pWalker->getComponent<CityWalkerViewComponent>();
             if ( pView != nullptr )
-                pView->assignWalker( getOwner().getHandle(), static_cast<int32>( _walkerObjects.size() ) );
-            _walkerObjects.push_back( pWalker->getHandle() );
+                pView->assignWalker( getOwner().getHandle(), static_cast<int32>( _listWalkerObject.size() ) );
+            _listWalkerObject.push_back( pWalker->getHandle() );
         }
     }
 
@@ -303,7 +303,7 @@ namespace sw
     {
         _walkerLookStride = static_cast<int32>( catalog.getServiceRows().size() ) + 1;
         // 번호를 `makeWalkerLookKey` 의 거꾸로 푼다.
-        _walkerLooks.build( _tintCache, pMaterial, static_cast<int32>( kEnumCount<CityWalkerType> ) * _walkerLookStride, [this, &catalog]( int32 key )
+        _listWalkerLook.build( _tintCache, pMaterial, static_cast<int32>( kEnumCount<CityWalkerType> ) * _walkerLookStride, [this, &catalog]( int32 key )
         { return computeWalkerColor( catalog, static_cast<CityWalkerType>( key / _walkerLookStride ), key % _walkerLookStride - 1 ); } );
     }
 
@@ -319,6 +319,6 @@ namespace sw
     {
         if ( type == CityWalkerType::Service && serviceIndex >= 0 )
             return catalog.getServiceRows()[static_cast<size_t>( serviceIndex )]._color;
-        return _walkerColors[type];
+        return _arrWalkerColor[type];
     }
 } // namespace sw

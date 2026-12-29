@@ -28,7 +28,7 @@
  *                   Runtime — 등록 단위(.gen.cpp)에 `<접두><Member>`(`PropertyMetadata.h`)로 씁니다
  *                   Manual  — CodeGenerator 가 손으로 씁니다(템플릿 변수 · 별칭 등록 · 범위처럼 메타데이터 멤버가 아닌 자리)
  *                   Display · Editor · Runtime 은 **엔진 쪽 메타데이터 멤버 이름이 DTO 멤버와 같다**는 약속입니다. 커스텀 메타
- *                   (`_customMetas`) 만 엔진에서 `_customMetaMap` 로 씁니다 — 목록 → 맵이라 이름이 다릅니다.
+ *                   (`_listCustomMeta`) 만 엔진에서 `_mapCustomMeta` 로 씁니다 — 목록 → 맵이라 이름이 다릅니다.
  *
  *          **행 순서 = 같은 Emit 묶음 안의 출력 순서입니다.** 적용은 철자로 찾으므로 순서와 무관합니다.
  *
@@ -41,7 +41,7 @@ REGISTER_ANNOTATION_FIELD( Reflect, Category, _category, Display )
 REGISTER_ANNOTATION_FIELD( Reflect, DisplayName, _displayName, Display )
 REGISTER_ANNOTATION_FIELD( Reflect, Tooltip, _tooltip, Display )
 REGISTER_ANNOTATION_FIELD( Reflect, HideInMenu, _bHideInMenu, Display )
-REGISTER_ANNOTATION_FIELD_FN( Reflect, Meta, _customMetas, appendCustomMeta, Display )
+REGISTER_ANNOTATION_FIELD_FN( Reflect, Meta, _listCustomMeta, appendCustomMeta, Display )
 REGISTER_ANNOTATION_FIELD( Reflect, Abstract, _bAbstract, Manual )
 REGISTER_ANNOTATION_FIELD( Reflect, Static, _bStatic, Manual )
 // 데이터로 놓을 수 없는 컴포넌트(코드의 정본 길로만 세운다 — 필수 인자가 있는 원격 조종자): 이름 생성 함수를 내지 않아 "Add Component" 메뉴 · 씬 · 프리팹 읽기가 만들지 못한다(언리얼 UCLASS(NotPlaceable))
@@ -51,11 +51,11 @@ REGISTER_ANNOTATION_FIELD( Reflect, DevOnly, _bDevOnly, Manual )
 // 리플렉션 인터페이스(상태 없는 계약 — 순수 가상만): 컴포넌트가 `PROPERTY( Interface = I )` 포트 멤버로 내보내고 `GameObject::findInterface<I>()` 가 찾는다(언리얼 UINTERFACE · 유니티 GetComponent<IFoo>)
 REGISTER_ANNOTATION_FIELD( Reflect, Interface, _bInterface, Manual )
 // 직렬화 · 핫 리로드용 옛 타입 이름. 여러 개면 Alias="OldA, OldB"
-REGISTER_ANNOTATION_FIELD_FN( Reflect, Alias, _aliases, appendAlias, Manual )
+REGISTER_ANNOTATION_FIELD_FN( Reflect, Alias, _listAlias, appendAlias, Manual )
 // 지운 필드 이름: RemovedField="_oldA, _oldB". 세이브는 필드를 이름의 32 비트 해시로 싣는다 — 새 필드가 지운 이름 · 그 해시를 다시 쓰면 등록이 오류로 멈춘다(언리얼 CoreRedirects 의 지운 프로퍼티 기록)
-REGISTER_ANNOTATION_FIELD_FN( Reflect, RemovedField, _removedProperties, appendRemovedField, Manual )
+REGISTER_ANNOTATION_FIELD_FN( Reflect, RemovedField, _listRemovedProperty, appendRemovedField, Manual )
 // 지운 타입 이름: RemovedType="sw::OldThing". 보통 뒤를 이은 타입에 적는다. 새 타입 · enum 이 그 이름 · 해시를 다시 쓰면 등록이 오류로 멈춘다
-REGISTER_ANNOTATION_FIELD_FN( Reflect, RemovedType, _removedTypes, appendRemovedType, Manual )
+REGISTER_ANNOTATION_FIELD_FN( Reflect, RemovedType, _listRemovedType, appendRemovedType, Manual )
 // 에디터 데이터 검증은 키가 아니다 — 개발 모듈이 DataValidator 목록에 올린다(Validate 를 적으면 파서가 그 길을 안내하며 멈춘다)
 // 읽기 검사 함수 — 같은 타입의 void fn( ValidationContext& context ) [const]. 배포에서도 돌고, 스키마 결합형 읽기 끝 · 세이브 읽기(ReflectionValidation::validateRead)가 오류면 거절한다
 REGISTER_ANNOTATION_FIELD( Reflect, ReadValidate, _readValidate, Manual )
@@ -65,17 +65,17 @@ REGISTER_ANNOTATION_FIELD( Reflect, TickMode, _tickMode, Manual )
 REGISTER_ANNOTATION_FIELD_FN( Reflect, Version, _version, applyTypeVersion, Manual )
 
 // ── ENUM ─────────────────────────────────────────────────────────
-REGISTER_ANNOTATION_FIELD_FN( Enum, Meta, _customMetas, appendCustomMeta, Display )
+REGISTER_ANNOTATION_FIELD_FN( Enum, Meta, _listCustomMeta, appendCustomMeta, Display )
 // TypeRegistry::enumToString · tryParseEnum 이 쓰는 Invalid 센티널과 (배타적) Count 센티널. 끝 열거자 `Count` 는 적지 않아도 Count 센티널이다(비트 플래그 제외)
 REGISTER_ANNOTATION_FIELD( Enum, Invalid, _invalidEnumerator, Manual )
 REGISTER_ANNOTATION_FIELD( Enum, Count, _countEnumerator, Manual )
 // 비트 플래그 연산자(|, &, ^, ~)를 만든다. 직렬화용 EnumInfo::_bIsBitFlag 도 켠다
 REGISTER_ANNOTATION_FIELD( Enum, Flags, _bIsBitFlag, Manual )
-REGISTER_ANNOTATION_FIELD_FN( Enum, Alias, _aliases, appendAlias, Manual )
+REGISTER_ANNOTATION_FIELD_FN( Enum, Alias, _listAlias, appendAlias, Manual )
 // 열거자 이름 변경: ValueAlias="OldIdle:Idle, OldMoving:Moving"
-REGISTER_ANNOTATION_FIELD_FN( Enum, ValueAlias, _valueAliases, appendValueAlias, Manual )
+REGISTER_ANNOTATION_FIELD_FN( Enum, ValueAlias, _listValueAlias, appendValueAlias, Manual )
 // 지운 열거자를 대신 읽을 열거자: Removed="OldRunning:Moving". 선언 없이 지운 열거자를 저장된 데이터에서 읽으면 그 칸은 실패한다
-REGISTER_ANNOTATION_FIELD_FN( Enum, Removed, _removedEnumerators, appendRemovedEnumerator, Manual )
+REGISTER_ANNOTATION_FIELD_FN( Enum, Removed, _listRemovedEnumerator, appendRemovedEnumerator, Manual )
 
 // ── ENUMERATOR (열거자 하나 — 언리얼 UMETA, 유니티 InspectorName). 열거자 이름 뒤에 `Red ENUMERATOR( DisplayName = "빨강" ),` 로 적는다 ──
 REGISTER_ANNOTATION_FIELD( Enumerator, DisplayName, _displayName, Display )
@@ -88,14 +88,14 @@ REGISTER_ANNOTATION_FIELD( Enumerator, Unit, _unit, Display )
 // 열거자 이름과 철자가 다른 고정 글(와이어 · 데이터 · 표준 철자: `Viewer ENUMERATOR( Text = "viewer" )`). 배포에도 실리고 `getEnumText` · `tryParseEnumText` 가 읽는다.
 // 열거자 옆 손 표(`EnumArray::makeKeyed`)를 대신한다 — 열거자를 더할 때 고치는 곳이 이 한 줄이다. 하나라도 적으면 끝 표식을 뺀 모든 열거자가 서로 다른 글을 적는다(아니면 파서 오류)
 REGISTER_ANNOTATION_FIELD( Enumerator, Text, _text, Manual )
-REGISTER_ANNOTATION_FIELD_FN( Enumerator, Meta, _customMetas, appendCustomMeta, Display )
+REGISTER_ANNOTATION_FIELD_FN( Enumerator, Meta, _listCustomMeta, appendCustomMeta, Display )
 
 // ── PROPERTY ─────────────────────────────────────────────────────
 REGISTER_ANNOTATION_FIELD( Property, Category, _category, Display )
 REGISTER_ANNOTATION_FIELD( Property, DisplayName, _displayName, Display )
 REGISTER_ANNOTATION_FIELD( Property, Tooltip, _tooltip, Display )
 REGISTER_ANNOTATION_FIELD( Property, HideInInspector, _bHideInInspector, Display )
-REGISTER_ANNOTATION_FIELD_FN( Property, Meta, _customMetas, appendCustomMeta, Display )
+REGISTER_ANNOTATION_FIELD_FN( Property, Meta, _listCustomMeta, appendCustomMeta, Display )
 // 다른 프로퍼티가 참일 때만 고친다: "bEnabled" · "!bLocked" · "mode == Orbit" · "mode != Off". 거짓이면 인스펙터가 막는다(EditConditionHides 면 숨긴다)
 REGISTER_ANNOTATION_FIELD( Property, EditCondition, _editCondition, Editor )
 REGISTER_ANNOTATION_FIELD( Property, EditConditionHides, _bEditConditionHides, Editor )
@@ -129,7 +129,7 @@ REGISTER_ANNOTATION_FIELD( Property, Transient, _bTransient, Runtime )
 REGISTER_ANNOTATION_FIELD( Property, SkipIfEmpty, _bSkipIfEmpty, Runtime )
 // 데이터 파일이 이 칸을 반드시 적어야 한다(빠지면 로드 오류 — 초기값은 형식일 뿐 기본값이 아니다)
 REGISTER_ANNOTATION_FIELD( Property, Required, _bRequired, Runtime )
-// 이름 · 경로 칸(글 · hashed_string · DataPath · AssetID · TagID · AssetRef 와 그 vector — 형식 정체 `typeidentity::kNameFieldTypes`)의 C++ 문자열 기본값이 엔진이 정한 기본값이다 — 헤더 초기값에 둔다.
+// 이름 · 경로 칸(글 · hashed_string · DataPath · AssetID · TagID · AssetRef 와 그 vector — 형식 정체 `typeidentity::kArrNameFieldType`)의 C++ 문자열 기본값이 엔진이 정한 기본값이다 — 헤더 초기값에 둔다.
 // 이것도 Required 도 없는 이름 · 경로 칸의 문자열 기본값은 파서 오류다(데이터가 안 적으면 맞지 않는 이름이 조용히 쓰인다). 헤더 초기값이 없는 칸에 달아도 파서 오류
 REGISTER_ANNOTATION_FIELD( Property, DefaultName, _bDefaultName, Manual )
 // 이 칸이 목록 원소의 열쇠다 — 부모를 가리키는 데이터(`_base`)가 목록을 이 칸의 값으로 합친다(DataInheritance)
@@ -188,7 +188,7 @@ REGISTER_ANNOTATION_FIELD_FN( Property, UIMax, _uiMaxRange, applyUIMaxRange, Man
 // `Duration` 칸(값 · 컨테이너 원소)은 시간 단위(ns us ms s min h)를 반드시 적는다. JSON · XML · 인스펙터 · Min · Max 의 수가 이 단위다(언리얼 `ForceUnits`). 칸 이름은 단위를 정하지 않는다
 REGISTER_ANNOTATION_FIELD( Property, Units, _units, Manual )
 // 여러 개면 Alias="hp, HitPoints" (따옴표가 필요하다. 그래야 콤마가 토큰 구분자로 읽히지 않는다)
-REGISTER_ANNOTATION_FIELD_FN( Property, Alias, _aliases, appendAlias, Manual )
+REGISTER_ANNOTATION_FIELD_FN( Property, Alias, _listAlias, appendAlias, Manual )
 // 리플렉션 이름(직렬화 키)을 멤버 이름과 다르게 준다. 값이 객체 밖에 있는 프로퍼티(참조를 돌려주는 메서드에 붙인 PROPERTY)가 옛 필드 이름을 이어 쓸 때 쓴다
 REGISTER_ANNOTATION_FIELD( Property, Name, _name, Manual )
 // 바깥 형식이 정한 키를 그대로 쓴다(유니티 셰이더 프로퍼티 `_Color`, 부하 시나리오 `_minWait`). 리플렉션 이름도 이 글이다.
@@ -213,7 +213,7 @@ REGISTER_ANNOTATION_FIELD( Function, Watch, _watch, Editor )
 REGISTER_ANNOTATION_FIELD( Function, Clock, _clock, Editor )
 // 에디터 뷰포트 미리보기가 타입 이름 대신 이 값으로 메서드를 찾는다(EditorViewportPreview). 예: EditorPreview = "DialogueLine"
 REGISTER_ANNOTATION_FIELD( Function, EditorPreview, _editorPreview, Editor )
-REGISTER_ANNOTATION_FIELD_FN( Function, Meta, _customMetas, appendCustomMeta, Display )
+REGISTER_ANNOTATION_FIELD_FN( Function, Meta, _listCustomMeta, appendCustomMeta, Display )
 // 역할 이름(Server · Client · Multicast)을 단독 토큰으로 적는다 — `NetRole` 이라는 키는 없다
 REGISTER_ANNOTATION_FIELD_FN( Function, NetRole, _netRole, applyNetRole, Runtime )
 REGISTER_ANNOTATION_FIELD( Function, Reliable, _bReliable, Runtime )

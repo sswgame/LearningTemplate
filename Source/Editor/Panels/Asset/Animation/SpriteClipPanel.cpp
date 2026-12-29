@@ -442,18 +442,18 @@ namespace sw::editor
         const float32 middleX = ( left + right ) * 0.5f;
         const float32 middleY = ( top + bottom ) * 0.5f;
         // 잡는 폭은 글자 높이의 1/4 이다(DPI 를 따른다). 표시는 가장자리 가운데 작은 사각형이다.
-        const float32 reach          = ImGui::GetFontSize() * kEdgeGrabFontRatio;
-        const float2  edgeCenters[4] = {
+        const float32 reach            = ImGui::GetFontSize() * kEdgeGrabFontRatio;
+        const float2  arrEdgeCenter[4] = {
             float2{   left, middleY},
             float2{middleX,     top},
             float2{  right, middleY},
             float2{middleX,  bottom}
         };
-        const utf8* const edgeMarks[4] = { "spriteClip.frameEdge.left", "spriteClip.frameEdge.top", "spriteClip.frameEdge.right", "spriteClip.frameEdge.bottom" };
+        const utf8* const arrEdgeMark[4] = { "spriteClip.frameEdge.left", "spriteClip.frameEdge.top", "spriteClip.frameEdge.right", "spriteClip.frameEdge.bottom" };
         for ( uint32 edge = 0; edge < 4; ++edge )
         {
-            const float2& center = edgeCenters[edge];
-            EditorAutomationTags::recordRect( edgeMarks[edge], float2{ center._x - reach, center._y - reach }, float2{ center._x + reach, center._y + reach } );
+            const float2& center = arrEdgeCenter[edge];
+            EditorAutomationTags::recordRect( arrEdgeMark[edge], float2{ center._x - reach, center._y - reach }, float2{ center._x + reach, center._y + reach } );
         }
         const bool bInsideY = top - reach <= mouse._y && mouse._y <= bottom + reach;
         const bool bInsideX = left - reach <= mouse._x && mouse._x <= right + reach;
@@ -529,14 +529,14 @@ namespace sw::editor
         if ( EditorWidgets::drawButton( { EditorButtonType::Text, SW_LOCKEY( "EdText", "RemoveAnimation" ) } ) )
             (void)_model.removeSelectedAnimation(); // 바꿨으면 모델이 되돌리기 이름으로 알린다(감사 E-16)
 
-        const vector<SpriteClipAnimation>& animations = _model.getAnimations();
-        EditorVirtualList                  animationList( static_cast<int32>( animations.size() ) );
+        const vector<SpriteClipAnimation>& listAnimation = _model.getAnimations();
+        EditorVirtualList                  animationList( static_cast<int32>( listAnimation.size() ) );
         while ( animationList.step() )
         {
             for ( int32 animationIndex = animationList.getBegin(); animationIndex < animationList.getEnd(); ++animationIndex )
             {
                 const ScopedEditorID idScope( kSpriteAnimationRowIDBase + animationIndex );
-                if ( EditorWidgets::drawSelectable( { animations[static_cast<size_t>( animationIndex )]._name.c_str(), _model.getSelectedAnimation() == animationIndex } ) )
+                if ( EditorWidgets::drawSelectable( { listAnimation[static_cast<size_t>( animationIndex )]._name.c_str(), _model.getSelectedAnimation() == animationIndex } ) )
                     _model.selectAnimation( animationIndex );
             }
         }

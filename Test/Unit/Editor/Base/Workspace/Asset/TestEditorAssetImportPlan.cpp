@@ -17,7 +17,7 @@ namespace
     {
         static void importA( AssetSourceBatch& /*batch*/ ) {}
         // 본문이 importA 와 달라야 한다 — 같으면 Release 링커가 두 함수를 하나로 접어(ICF) 주소가 같아지고, 계획이 "다른 임포터" 를 가르지 못한다.
-        static void importB( AssetSourceBatch& batch ) { batch._items.clear(); }
+        static void importB( AssetSourceBatch& batch ) { batch._listItem.clear(); }
     };
 } // namespace
 
@@ -27,16 +27,16 @@ namespace
 SW_TEST_CASE( EditorAssetImportPlanTest, OneBatchPerImporter )
 {
     using Internal = EditorAssetImportPlanTestInternal;
-    const vector<EditorAssetImportItem> items{
+    const vector<EditorAssetImportItem> listItem{
         EditorAssetImportItem{  "raw/a/x.glb", &Internal::importA},
         EditorAssetImportItem{  "raw/a/t.png", &Internal::importB},
         EditorAssetImportItem{  "raw/b/y.glb", &Internal::importA},
         EditorAssetImportItem{"raw/a/x/z.glb", &Internal::importA},
     };
-    const vector<vector<uint32>> batches = EditorAssetImportJob::planBatches( items );
-    SW_REQUIRE_TRUE( batches.size() == 2 );
-    SW_EXPECT_TRUE( ( batches[0] == vector<uint32>{ 0, 2, 3 } ) );
-    SW_EXPECT_TRUE( ( batches[1] == vector<uint32>{ 1 } ) );
+    const vector<vector<uint32>> listBatch = EditorAssetImportJob::planBatches( listItem );
+    SW_REQUIRE_TRUE( listBatch.size() == 2 );
+    SW_EXPECT_TRUE( ( listBatch[0] == vector<uint32>{ 0, 2, 3 } ) );
+    SW_EXPECT_TRUE( ( listBatch[1] == vector<uint32>{ 1 } ) );
     SW_EXPECT_TRUE( EditorAssetImportJob::planBatches( {} ).empty() );
 }
 
@@ -47,13 +47,13 @@ SW_TEST_CASE( EditorAssetImportPlanTest, OneBatchPerImporter )
 SW_TEST_CASE( EditorAssetImportPlanTest, ChangedInputJoinsNoBatch )
 {
     using Internal = EditorAssetImportPlanTestInternal;
-    const vector<EditorAssetImportItem> items{
+    const vector<EditorAssetImportItem> listItem{
         EditorAssetImportItem{"engine/settings/lipsync.xml",            nullptr},
         EditorAssetImportItem{            "raw/voice/a.wav", &Internal::importA},
     };
-    const vector<vector<uint32>> batches = EditorAssetImportJob::planBatches( items );
-    SW_REQUIRE_TRUE( batches.size() == 1 );
-    SW_EXPECT_TRUE( ( batches[0] == vector<uint32>{ 1 } ) );
+    const vector<vector<uint32>> listBatch = EditorAssetImportJob::planBatches( listItem );
+    SW_REQUIRE_TRUE( listBatch.size() == 1 );
+    SW_EXPECT_TRUE( ( listBatch[0] == vector<uint32>{ 1 } ) );
     SW_EXPECT_TRUE( EditorAssetImportJob::planBatches( {
                                                            EditorAssetImportItem{ "engine/settings/lipsync.xml", nullptr }
     } )

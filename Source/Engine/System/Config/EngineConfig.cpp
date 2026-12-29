@@ -25,8 +25,8 @@ namespace sw
 
     void MemoryBudgetSettings::validate( ValidationContext& context ) const
     {
-        array<uint8, kMemoryTagCount> listedArray{};
-        for ( const auto& budget : _budgetMap )
+        array<uint8, kMemoryTagCount> arrListed{};
+        for ( const auto& budget : _mapBudget )
         {
             const MemoryBudgetEntry&                 entry = budget.second;
             MemoryTag                                tag{ MemoryTag::Unknown };
@@ -42,7 +42,7 @@ namespace sw
                 context.addError( "MemoryBudgetSettings.Invalid", "_memoryBudget: a budget entry's _megabytes must be a positive number (%#)", detailBuilder.view() );
                 return;
             }
-            uint8& listed = listedArray[static_cast<uint32>( tag )];
+            uint8& listed = arrListed[static_cast<uint32>( tag )];
             if ( listed == SW_TRUE ) // 태그 이름은 대소문자를 무시하므로 표의 키가 달라도 같은 태그일 수 있다
             {
                 context.addError( "MemoryBudgetSettings.Invalid", "_memoryBudget: a budget entry lists its tag twice (%#)", detailBuilder.view() );

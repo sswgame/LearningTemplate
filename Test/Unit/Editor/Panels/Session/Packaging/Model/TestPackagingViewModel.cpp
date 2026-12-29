@@ -13,7 +13,7 @@ SW_TEST_CASE( PackagingViewModelTest, PlatformChoosesTheCommandArguments )
 {
     const auto contains = []( const sw::ProcessCommand& command, sw::string_view argument )
     {
-        for ( const sw::string& value : command._arguments )
+        for ( const sw::string& value : command._listArgument )
         {
             if ( value == argument )
                 return true;

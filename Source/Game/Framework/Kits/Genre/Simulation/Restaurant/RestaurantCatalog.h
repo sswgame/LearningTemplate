@@ -28,7 +28,7 @@ namespace sw
 
     /**
      * @brief 메뉴의 요리 하나입니다. 재료, 조리 시간, 조리 스테이션, 필요한 레벨은 기반 레시피(`RecipeCatalog`)에서 봅니다.
-     * @details 품질은 만든 요리사 레벨이 `_qualityLevels` 의 임계값을 몇 개 넘었는지로 정한다(최소 1이며, "1,3,5" 이면 레벨 1 은 별 1개, 3 은 별 2개, 5 는 별 3개).
+     * @details 품질은 만든 요리사 레벨이 `_listQualityLevel` 의 임계값을 몇 개 넘었는지로 정한다(최소 1이며, "1,3,5" 이면 레벨 1 은 별 1개, 3 은 별 2개, 5 는 별 3개).
      */
     REFLECT()
     struct SW_KIT_API DishDef
@@ -47,11 +47,11 @@ namespace sw
         int32 _basePrice{ 10 };
 
         PROPERTY( Name = "quality", Min = 1 )
-        vector<int32> _qualityLevels{}; ///< 품질 단계의 요리사 레벨 임계값이다(`loadDish` 가 낮은 것부터 정렬한다)
+        vector<int32> _listQualityLevel{}; ///< 품질 단계의 요리사 레벨 임계값이다(`loadDish` 가 낮은 것부터 정렬한다)
 
         /** @brief 레벨 @p cookLevel 의 요리사가 만든 품질(1..최대)을 반환합니다. */
         int32 computeQuality( int32 cookLevel ) const;
-        int32 getMaxQuality() const { return _qualityLevels.empty() ? 1 : static_cast<int32>( _qualityLevels.size() ); }
+        int32 getMaxQuality() const { return _listQualityLevel.empty() ? 1 : static_cast<int32>( _listQualityLevel.size() ); }
     };
 
     /** @brief 식당 재료의 아이템 조각입니다(`<Item id="harbor_fish"><RestaurantIngredient shelfLife="1"/></Item>`, 공통 `ItemCatalog`). 조각이 없는 아이템은 상하지 않습니다. */
@@ -86,7 +86,7 @@ namespace sw
         float32 _eatMinutes{ 15.0f };
 
         PROPERTY( Name = "categories" )
-        vector<hashed_string> _categories{}; ///< 좋아하는 분류이다(고를 때 `_preferredWeight` 배로 반영한다)
+        vector<hashed_string> _listCategory{}; ///< 좋아하는 분류이다(고를 때 `_preferredWeight` 배로 반영한다)
     };
 
     /** @brief 날씨 하나의 손님 배율입니다. */
@@ -183,7 +183,7 @@ namespace sw
         GameCatalog<CustomerTypeDef>           _customerCatalog;
         GameCatalog<RestaurantWeatherDef>      _weatherCatalog{ _elementRows.addUncounted<&RestaurantCatalog::_weatherCatalog>( "Weather" ) };
         optional<ExperienceCurve>              _staffCurve;
-        float32                                _arrivalRates[kHoursPerDay];
+        float32                                _arrArrivalRate[kHoursPerDay];
         int32                                  _openHour;
         int32                                  _closeHour;
         int32                                  _ratingWindow;

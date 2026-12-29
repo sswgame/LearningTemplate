@@ -101,11 +101,11 @@ SW_TEST_CASE( DebugDrawQueueSubsystemTest, DisabledCategoryIsHidden )
     queue.drawLine( float3{}, float3{ 1.0f, 0.0f, 0.0f }, kWhite, Duration::fromSeconds( 1.0f ), "AI" );
     queue.drawLine( float3{}, float3{ 0.0f, 1.0f, 0.0f }, kWhite, Duration::fromSeconds( 1.0f ) );
 
-    vector<hashed_string> categories;
-    queue.collectCategories( categories );
-    SW_REQUIRE_EQUAL( size_t( 2 ), categories.size() );
-    SW_EXPECT_EQUAL( string( "AI" ), string( categories[0].c_str() ) );
-    SW_EXPECT_EQUAL( string( DebugDrawQueueSubsystem::kDefaultCategoryName ), string( categories[1].c_str() ) );
+    vector<hashed_string> listCategory;
+    queue.collectCategories( listCategory );
+    SW_REQUIRE_EQUAL( size_t( 2 ), listCategory.size() );
+    SW_EXPECT_EQUAL( string( "AI" ), string( listCategory[0].c_str() ) );
+    SW_EXPECT_EQUAL( string( DebugDrawQueueSubsystem::kDefaultCategoryName ), string( listCategory[1].c_str() ) );
 
     queue.setCategoryEnabled( "AI", false );
     SW_EXPECT_FALSE( queue.isCategoryEnabled( "ai" ) ); // 이름은 대소문자를 가리지 않는다
@@ -191,14 +191,14 @@ SW_TEST_CASE( DebugDrawQueueSubsystemTest, ArrowHasAShaftAndAPlanarHead )
     queue.drawArrow( float3{ 0.0f, 0.0f, 0.0f }, float3{ 10.0f, 0.0f, 0.0f }, kWhite, Duration::zero(), "Nav" );
     queue.drawArrow( float3{ 1.0f, 1.0f, 1.0f }, float3{ 1.0f, 1.0f, 1.0f }, kWhite ); // 길이 0 은 넣지 않는다
     queue.endFrame( GameSeconds{} );
-    const vector<DebugLine>& lines = queue.getVisibleLines();
-    SW_REQUIRE_EQUAL( size_t( 5 ), lines.size() );
-    SW_EXPECT_NEAR( 10.0f, lines[0]._to._x, 1e-6f );
+    const vector<DebugLine>& listLine = queue.getVisibleLines();
+    SW_REQUIRE_EQUAL( size_t( 5 ), listLine.size() );
+    SW_EXPECT_NEAR( 10.0f, listLine[0]._to._x, 1e-6f );
 
     uint32 planarHeadCount{ 0 };
-    for ( size_t lineIndex = 1; lineIndex < lines.size(); ++lineIndex )
+    for ( size_t lineIndex = 1; lineIndex < listLine.size(); ++lineIndex )
     {
-        const DebugLine& head = lines[lineIndex];
+        const DebugLine& head = listLine[lineIndex];
         SW_EXPECT_NEAR( 10.0f, head._from._x, 1e-5f );
         SW_EXPECT_NEAR( 10.0f * ( 1.0f - DebugDrawQueueSubsystem::kArrowHeadRatio ), head._to._x, 1e-4f );
         SW_EXPECT_EQUAL( string( "Nav" ), string( head._category.c_str() ) );

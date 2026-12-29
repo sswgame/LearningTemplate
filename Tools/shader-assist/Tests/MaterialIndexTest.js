@@ -50,7 +50,7 @@ test('a child overrides, removes and replaces what the parent declares', () => {
     const index = makeIndex({
         parent: '<MaterialDef surfaceModel="Toon" alphaMode="Mask">\n<_permutations quality="Low" usage="StaticMesh|PostProcess">\n<_alwaysDefines>\n<item>KEEP=2</item>\n<item>GONE</item>\n</_alwaysDefines>\n<_staticSwitches>\n'
             + '<item name="Edge" keyword="EDGE_ON" keywordOff="EDGE_OFF" bEnabled="0" bShaderFeature="0"/>\n<item name="Swap" keyword="SWAP_OLD" bEnabled="1"/>\n</_staticSwitches>\n'
-            + '<_multiCompiles>\n<item name="Fog" selected="FOG_A"><_choices><item>FOG_A</item><item>FOG_B</item></_choices></item>\n</_multiCompiles>\n</_permutations>\n<_properties>\n<item name="_map" type="Texture2D"/>\n'
+            + '<_multiCompiles>\n<item name="Fog" selected="FOG_A"><_listChoice><item>FOG_A</item><item>FOG_B</item></_listChoice></item>\n</_multiCompiles>\n</_permutations>\n<_properties>\n<item name="_map" type="Texture2D"/>\n'
             + '<item name="_wet" type="Bool" shaderKeyword="WET" defaultValue="false"/>\n</_properties>\n</MaterialDef>',
         child: '<MaterialDef _base="parent" alphaMode="Opaque">\n<_permutations>\n<_alwaysDefines>\n<item _op="Remove">GONE</item>\n</_alwaysDefines>\n<_staticSwitches>\n<item name="Edge" bEnabled="true"/>\n'
             + '<item name="Swap" _op="Replace" keyword="SWAP_NEW"/>\n</_staticSwitches>\n<_multiCompiles>\n<item name="Fog" selected="FOG_B"/>\n</_multiCompiles>\n</_permutations>\n<_properties>\n<item name="_wet" defaultValue="on"/>\n</_properties>\n</MaterialDef>',
@@ -104,7 +104,7 @@ test('the define rules written here are the ones in the C++ source', () => {
     // 텍스처 종류는 종류 목록(`SW_MATERIAL_PROPERTY_TYPE_LIST`)에서 쓰기 칸이 `Texture` 인 줄이다(`MaterialPacking::isTextureType` 이 그 칸을 본다)
     const listTextureType = Array.from(definitionText.matchAll(/^\s*X\(\s*(\w+),[^)]*,\s*Texture\s*\)/gm), (match) => match[1]);
     assert.ok(readBody(packingText, 'bool MaterialPacking::isTextureType(').includes('packTexture'));
-    const listAlias = Array.from(/kPropertyTypeAliases\[\] = \{([\s\S]*?)\};/.exec(packingText)[1].matchAll(/"(\w+)",\s*MaterialPropertyType::(\w+)/g));
+    const listAlias = Array.from(/kArrPropertyTypeAlias\[\] = \{([\s\S]*?)\};/.exec(packingText)[1].matchAll(/"(\w+)",\s*MaterialPropertyType::(\w+)/g));
     const listAliasOf = (listType) => listAlias.filter((match) => listType.includes(match[2])).map((match) => match[1]);
     assert.deepEqual([...listTextureType, ...listAliasOf(listTextureType)].sort(), [...define.kArrTextureType].sort());
     assert.deepEqual(['Keyword', 'Bool', ...listAliasOf(['Keyword', 'Bool'])].sort(), [...define.kArrKeywordType].sort());
@@ -117,7 +117,7 @@ test('the define rules written here are the ones in the C++ source', () => {
 
     // 상속: 열쇠가 있는 목록 셋
     assert.deepEqual(Array.from(readBody(schemaText, 'DataInheritanceSchema MaterialXML::makeInheritanceSchema()').matchAll(/makeKeyedList\( XMLFields::getFieldAttributeName\( permutationShape, permutationShape\.(\w+)/g), (match) => match[1]),
-        ['_alwaysDefines', '_staticSwitches', '_multiCompiles']);
+        ['_listAlwaysDefine', '_listStaticSwitch', '_listMultiCompile']);
 });
 
 test('C++ macro names come from string literals, not from comments', () => {

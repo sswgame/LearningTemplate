@@ -71,22 +71,22 @@ namespace sw
         // 이름은 고르는 입구다 — 겹치면 아무것도 고르지 않고 id 를 알린다(첫 것을 고르면 다른 오브젝트를 조용히 본다).
         const hashed_string                      name( argument );
         GameObjectHandle                         found;
-        StringBuilder<constant::buffer::kMax256> ids;
+        StringBuilder<constant::buffer::kMax256> listID;
         uint32                                   matchCount = 0;
-        vector<const GameObject*>                sameBases;
-        manager.collectGameObjectsByBaseName( GameObjectManager::computeBaseName( argument ), sameBases ); // 밑 이름 색인 — 씬을 돌지 않는다
-        for ( const GameObject* pObject : sameBases )
+        vector<const GameObject*>                listSameBase;
+        manager.collectGameObjectsByBaseName( GameObjectManager::computeBaseName( argument ), listSameBase ); // 밑 이름 색인 — 씬을 돌지 않는다
+        for ( const GameObject* pObject : listSameBase )
         {
             if ( ( pObject->getName() == name ) == false )
                 continue;
             ++matchCount;
             found = pObject->getHandle();
-            ids.appendFormat( " #%#", pObject->getObjectID() );
+            listID.appendFormat( " #%#", pObject->getObjectID() );
         }
         if ( matchCount == 1 )
             return found;
         if ( matchCount == 0 )
             return unexpected( Error{ ErrorType::NotFound, "no object named", argument } );
-        return unexpected( Error{ ErrorType::InvalidArgument, "several objects have this name, pick one by #id:", ids.view() } );
+        return unexpected( Error{ ErrorType::InvalidArgument, "several objects have this name, pick one by #id:", listID.view() } );
     }
 } // namespace sw

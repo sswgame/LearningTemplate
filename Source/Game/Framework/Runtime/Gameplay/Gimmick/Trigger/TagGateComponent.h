@@ -51,6 +51,6 @@ namespace sw
         uint8 _bOpen : 1;
 
         PROPERTY( Transient )
-        vector<GameObject*> _taggedList; ///< 스텝마다 태그 색인의 답을 받는 버퍼(용량 재사용, `TagIndex::findObjectsWithTags`)
+        vector<GameObject*> _listTagged; ///< 스텝마다 태그 색인의 답을 받는 버퍼(용량 재사용, `TagIndex::findObjectsWithTags`)
     };
 } // namespace sw

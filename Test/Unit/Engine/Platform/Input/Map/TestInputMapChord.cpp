@@ -118,14 +118,14 @@ SW_TEST_CASE( InputMapChordTest, ShiftAloneDoesNotBlockOtherKeys )
 SW_TEST_CASE( InputMapChordTest, DebugActionStatesMatchThePerActionQueries )
 {
     ChordScene               scene;
-    vector<DebugActionState> states;
+    vector<DebugActionState> listState;
     scene.press( Key::Z, false );
     SW_REQUIRE_TRUE( scene._map.isActionDown( scene._forward ) );
 
-    scene._map.getDebugActionStates( states );
-    SW_REQUIRE_EQUAL( size_t{ 2 }, states.size() );
+    scene._map.getDebugActionStates( listState );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, listState.size() );
     uint32 downCount = 0;
-    for ( const DebugActionState& state : states )
+    for ( const DebugActionState& state : listState )
     {
         SW_EXPECT_TRUE( state._action == scene._forward || state._action == scene._back );
         SW_EXPECT_TRUE( state._layer == hashed_string( "Gameplay" ) );
@@ -136,9 +136,9 @@ SW_TEST_CASE( InputMapChordTest, DebugActionStatesMatchThePerActionQueries )
     SW_EXPECT_EQUAL( 1u, downCount ); // 맨 Z 만 눌렸다
 
     scene.releaseAll();
-    scene._map.getDebugActionStates( states ); // 다시 부르면 앞 내용을 비우고 채운다
-    SW_REQUIRE_EQUAL( size_t{ 2 }, states.size() );
-    for ( const DebugActionState& state : states )
+    scene._map.getDebugActionStates( listState ); // 다시 부르면 앞 내용을 비우고 채운다
+    SW_REQUIRE_EQUAL( size_t{ 2 }, listState.size() );
+    for ( const DebugActionState& state : listState )
     {
         SW_EXPECT_TRUE( state._bDown == false );
     }

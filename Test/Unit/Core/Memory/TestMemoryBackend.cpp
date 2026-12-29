@@ -70,8 +70,8 @@ namespace
  */
 SW_TEST_CASE( MemoryBackendTest, BlocksHonorDefaultAndRequestedAlignment )
 {
-    constexpr size_t kSizes[] = { 16, 24, 64, 256, 4096, 1 << 20 };
-    for ( size_t size : kSizes )
+    constexpr size_t kArrSize[] = { 16, 24, 64, 256, 4096, 1 << 20 };
+    for ( size_t size : kArrSize )
     {
         void* pBlock = MemoryBackend::allocate( size );
         SW_REQUIRE_NOT_NULL( pBlock );
@@ -81,8 +81,8 @@ SW_TEST_CASE( MemoryBackendTest, BlocksHonorDefaultAndRequestedAlignment )
         MemoryBackend::free( pBlock );
     }
 
-    constexpr size_t kAlignments[] = { sizeof( void* ), 16, 32, 64, 256, 4096 };
-    for ( size_t alignment : kAlignments )
+    constexpr size_t kArrAlignment[] = { sizeof( void* ), 16, 32, 64, 256, 4096 };
+    for ( size_t alignment : kArrAlignment )
     {
         for ( size_t size : { size_t( 1 ), size_t( 100 ), size_t( 8192 ) } )
         {
@@ -103,8 +103,8 @@ SW_TEST_CASE( MemoryBackendTest, UsableSizeCoversTheRequest )
 {
     SW_EXPECT_EQUAL( size_t( 0 ), MemoryBackend::getUsableSize( nullptr ) );
 
-    constexpr size_t kSizes[] = { 1, 7, 16, 100, 1000, 65536 };
-    for ( size_t size : kSizes )
+    constexpr size_t kArrSize[] = { 1, 7, 16, 100, 1000, 65536 };
+    for ( size_t size : kArrSize )
     {
         void* pBlock = MemoryBackend::allocate( size );
         SW_REQUIRE_NOT_NULL( pBlock );
@@ -128,8 +128,8 @@ SW_TEST_CASE( MemoryBackendTest, ReallocatePreservesContents )
 
     // 크기 등급을 여러 번 넘겨 옮겨지게 한다(같은 자리에서 늘 수 있는 크기만 보면 복사를 시험하지 못한다).
     size_t           keptSize       = 64;
-    constexpr size_t kGrowSizes[] = { 200, 4096, 100000, 3 << 20 };
-    for ( size_t newSize : kGrowSizes )
+    constexpr size_t kArrGrowSize[] = { 200, 4096, 100000, 3 << 20 };
+    for ( size_t newSize : kArrGrowSize )
     {
         void* pGrown = MemoryBackend::reallocate( pBlock, newSize );
         SW_REQUIRE_NOT_NULL( pGrown );
@@ -158,15 +158,15 @@ SW_TEST_CASE( MemoryBackendTest, BlocksCanBeFreedOnAnotherThread )
     constexpr size_t kThreadCount    = 4;
     constexpr size_t kBlockPerThread = 256;
 
-    vector<vector<void*>> producedBlocks;
-    producedBlocks.resize( kThreadCount );
+    vector<vector<void*>> listProducedBlock;
+    listProducedBlock.resize( kThreadCount );
     {
-        vector<thread> threads;
+        vector<thread> listThread;
         for ( size_t threadIndex = 0; threadIndex < kThreadCount; ++threadIndex )
         {
             // 칸 참조는 스레드를 만들기 전에 얻는다 — 바깥 vector 의 non-const operator[] 를 여러 스레드가 동시에 부르면 경쟁 감지기(RaceDetectContext)가 쓰기 둘로 본다.
-            vector<void*>& blocks = producedBlocks[threadIndex];
-            threads.emplace_back( ThreadTestAccess::getKey(), "TestWorker", [&blocks]()
+            vector<void*>& listBlock = listProducedBlock[threadIndex];
+            listThread.emplace_back( ThreadTestAccess::getKey(), "TestWorker", [&listBlock]()
             {
                 for ( size_t blockIndex = 0; blockIndex < kBlockPerThread; ++blockIndex )
                 {
@@ -174,26 +174,26 @@ SW_TEST_CASE( MemoryBackendTest, BlocksCanBeFreedOnAnotherThread )
                     void*        pBlock = usesAlignedBlock( blockIndex ) ? MemoryBackend::allocateAligned( size, 64 ) : MemoryBackend::allocate( size );
                     if ( pBlock != nullptr )
                         fillPattern( pBlock, size );
-                    blocks.push_back( pBlock );
+                    listBlock.push_back( pBlock );
                 }
             } );
         }
         // 잡은 스레드가 모두 끝난 뒤에 푼다 — 주인 스레드가 사라진 블록이다.
-        for ( thread& worker : threads )
+        for ( thread& worker : listThread )
         {
             worker.join();
         }
     }
 
     // 절반은 새 스레드가, 나머지 절반은 이 스레드가 푼다.
-    thread releaseThread{ ThreadTestAccess::getKey(), "TestWorker", [&producedBlocks]()
+    thread releaseThread{ ThreadTestAccess::getKey(), "TestWorker", [&listProducedBlock]()
     {
         for ( size_t threadIndex = 0; threadIndex < kThreadCount / 2; ++threadIndex )
         {
-            vector<void*>& blocks = producedBlocks[threadIndex];
-            for ( size_t blockIndex = 0; blockIndex < blocks.size(); ++blockIndex )
+            vector<void*>& listBlock = listProducedBlock[threadIndex];
+            for ( size_t blockIndex = 0; blockIndex < listBlock.size(); ++blockIndex )
             {
-                freeProducedBlock( blocks[blockIndex] );
+                freeProducedBlock( listBlock[blockIndex] );
             }
         }
     } };
@@ -201,12 +201,12 @@ SW_TEST_CASE( MemoryBackendTest, BlocksCanBeFreedOnAnotherThread )
 
     for ( size_t threadIndex = kThreadCount / 2; threadIndex < kThreadCount; ++threadIndex )
     {
-        const vector<void*>& blocks = producedBlocks[threadIndex];
-        for ( size_t blockIndex = 0; blockIndex < blocks.size(); ++blockIndex )
+        const vector<void*>& listBlock = listProducedBlock[threadIndex];
+        for ( size_t blockIndex = 0; blockIndex < listBlock.size(); ++blockIndex )
         {
-            SW_REQUIRE_NOT_NULL( blocks[blockIndex] );
-            SW_EXPECT_TRUE( hasPattern( blocks[blockIndex], getProducedBlockSize( blockIndex ) ) );
-            freeProducedBlock( blocks[blockIndex] );
+            SW_REQUIRE_NOT_NULL( listBlock[blockIndex] );
+            SW_EXPECT_TRUE( hasPattern( listBlock[blockIndex], getProducedBlockSize( blockIndex ) ) );
+            freeProducedBlock( listBlock[blockIndex] );
         }
     }
 }

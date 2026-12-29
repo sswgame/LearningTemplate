@@ -29,9 +29,9 @@ namespace
             return frame;
         }
 
-        static void pushAll( InputCommandBuffer& buffer, std::initializer_list<InputFrame> frames )
+        static void pushAll( InputCommandBuffer& buffer, std::initializer_list<InputFrame> listFrame )
         {
-            for ( const InputFrame& frame : frames )
+            for ( const InputFrame& frame : listFrame )
             {
                 buffer.push( frame );
             }
@@ -52,27 +52,27 @@ namespace
 SW_TEST_CASE( InputCommandBufferTest, ParserReadsTekkenNotation )
 {
     const InputCommand qcf = Util::parse( "qcf+1" );
-    SW_REQUIRE_EQUAL( size_t{ 3 }, qcf._steps.size() );
-    SW_EXPECT_EQUAL( uint8{ 2 }, qcf._steps[0]._direction );
-    SW_EXPECT_EQUAL( uint8{ 3 }, qcf._steps[1]._direction );
-    SW_EXPECT_EQUAL( uint8{ 6 }, qcf._steps[2]._direction );
-    SW_EXPECT_EQUAL( uint16{ 0 }, qcf._steps[1]._buttons );
-    SW_EXPECT_EQUAL( Util::kButton1, qcf._steps[2]._buttons );
+    SW_REQUIRE_EQUAL( size_t{ 3 }, qcf._listStep.size() );
+    SW_EXPECT_EQUAL( uint8{ 2 }, qcf._listStep[0]._direction );
+    SW_EXPECT_EQUAL( uint8{ 3 }, qcf._listStep[1]._direction );
+    SW_EXPECT_EQUAL( uint8{ 6 }, qcf._listStep[2]._direction );
+    SW_EXPECT_EQUAL( uint16{ 0 }, qcf._listStep[1]._buttons );
+    SW_EXPECT_EQUAL( Util::kButton1, qcf._listStep[2]._buttons );
 
     const InputCommand dash = Util::parse( "f,f+2" );
-    SW_REQUIRE_EQUAL( size_t{ 2 }, dash._steps.size() );
-    SW_EXPECT_EQUAL( uint8{ 6 }, dash._steps[0]._direction );
-    SW_EXPECT_EQUAL( Util::kButton2, dash._steps[1]._buttons );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, dash._listStep.size() );
+    SW_EXPECT_EQUAL( uint8{ 6 }, dash._listStep[0]._direction );
+    SW_EXPECT_EQUAL( Util::kButton2, dash._listStep[1]._buttons );
 
     const InputCommand hold = Util::parse( "F+4" );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, hold._steps.size() );
-    SW_EXPECT_TRUE( hold._steps[0]._bHold == SW_TRUE );
-    SW_EXPECT_EQUAL( Util::kButton4, hold._steps[0]._buttons );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, hold._listStep.size() );
+    SW_EXPECT_TRUE( hold._listStep[0]._bHold == SW_TRUE );
+    SW_EXPECT_EQUAL( Util::kButton4, hold._listStep[0]._buttons );
 
     const InputCommand chord = Util::parse( "1+2" );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, chord._steps.size() );
-    SW_EXPECT_EQUAL( uint8{ 0 }, chord._steps[0]._direction );
-    SW_EXPECT_EQUAL( static_cast<uint16>( Util::kButton1 | Util::kButton2 ), chord._steps[0]._buttons );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, chord._listStep.size() );
+    SW_EXPECT_EQUAL( uint8{ 0 }, chord._listStep[0]._direction );
+    SW_EXPECT_EQUAL( static_cast<uint16>( Util::kButton1 | Util::kButton2 ), chord._listStep[0]._buttons );
 
     const InputCommandParser parser;
     InputCommand             command;
@@ -88,8 +88,8 @@ SW_TEST_CASE( InputCommandBufferTest, ButtonNamesStayWithinTheBitMask )
     SW_REQUIRE_TRUE( parser.setButtonNames( "a,c,e,g,h,i,j,k,l,m,o,p,q,r,s,t" ) );
     InputCommand last;
     SW_REQUIRE_TRUE( parser.parse( "t", last ) );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, last._steps.size() );
-    SW_EXPECT_EQUAL( static_cast<uint16>( 1u << 15 ), last._steps[0]._buttons );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, last._listStep.size() );
+    SW_EXPECT_EQUAL( static_cast<uint16>( 1u << 15 ), last._listStep[0]._buttons );
 
     SW_EXPECT_FALSE( parser.setButtonNames( "a,c,e,g,h,i,j,k,l,m,o,p,q,r,s,t,v" ) );
     SW_EXPECT_FALSE( parser.setButtonNames( "a,c,a" ) );
@@ -153,29 +153,29 @@ SW_TEST_CASE( InputCommandBufferTest, GapLongerThanMaxFails )
 /** @brief [InputCommandBufferTest] 여럿이 끝나면 우선도 → 단계 수 → 구체성 순으로 고른다(qcf+1 · d/f+1 이 1 을 이긴다) */
 SW_TEST_CASE( InputCommandBufferTest, FindCompletedPrefersLongerAndSpecific )
 {
-    vector<InputCommand> commands;
-    commands.push_back( Util::parse( "1" ) );
-    commands.back()._id = hashed_string( "Jab" );
-    commands.push_back( Util::parse( "qcf+1" ) );
-    commands.back()._id = hashed_string( "Fireball" );
+    vector<InputCommand> listCommand;
+    listCommand.push_back( Util::parse( "1" ) );
+    listCommand.back()._id = hashed_string( "Jab" );
+    listCommand.push_back( Util::parse( "qcf+1" ) );
+    listCommand.back()._id = hashed_string( "Fireball" );
 
     InputCommandBuffer buffer;
     Util::pushAll( buffer, { Util::makeFrame( 5 ), Util::makeFrame( 2 ), Util::makeFrame( 3 ), Util::makeFrame( 6, Util::kButton1 ) } );
-    const InputCommand* pBest = buffer.findCompleted( commands, 1 );
+    const InputCommand* pBest = buffer.findCompleted( listCommand, 1 );
     SW_REQUIRE_TRUE( pBest != nullptr );
     SW_EXPECT_TRUE( pBest->_id == hashed_string( "Fireball" ) );
 
-    vector<InputCommand> sameLengths;
-    sameLengths.push_back( Util::parse( "1" ) );
-    sameLengths.back()._id = hashed_string( "Jab" );
-    sameLengths.push_back( Util::parse( "f+1" ) );
-    sameLengths.back()._id     = hashed_string( "Forward" );
-    const InputCommand* pSpecific = buffer.findCompleted( sameLengths, 1 );
+    vector<InputCommand> listSameLength;
+    listSameLength.push_back( Util::parse( "1" ) );
+    listSameLength.back()._id = hashed_string( "Jab" );
+    listSameLength.push_back( Util::parse( "f+1" ) );
+    listSameLength.back()._id     = hashed_string( "Forward" );
+    const InputCommand* pSpecific = buffer.findCompleted( listSameLength, 1 );
     SW_REQUIRE_TRUE( pSpecific != nullptr );
     SW_EXPECT_TRUE( pSpecific->_id == hashed_string( "Forward" ) );
 
-    sameLengths.front()._priority = 1; // 우선도가 먼저다
-    const InputCommand* pPriority    = buffer.findCompleted( sameLengths, 1 );
+    listSameLength.front()._priority = 1; // 우선도가 먼저다
+    const InputCommand* pPriority    = buffer.findCompleted( listSameLength, 1 );
     SW_REQUIRE_TRUE( pPriority != nullptr );
     SW_EXPECT_TRUE( pPriority->_id == hashed_string( "Jab" ) );
 }

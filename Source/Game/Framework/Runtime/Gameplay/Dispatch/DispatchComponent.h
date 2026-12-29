@@ -62,7 +62,7 @@ namespace sw
         void updatePursuit( const LawPursuitDef* pPursuit, const float3& targetPosition, bool bSeen );
 
         FUNCTION( Watch = "Dispatch.Active", Tooltip = "Incidents the Dispatch component on target is handling, including the ones returning" )
-        int32 getActiveCount() const { return static_cast<int32>( _incidents.size() ); }
+        int32 getActiveCount() const { return static_cast<int32>( _listIncident.size() ); }
         FUNCTION( Watch = "Dispatch.OnScene", Tooltip = "Responders of the Dispatch component on target standing at their incident" )
         int32 getOnSceneCount() const { return _onSceneCount; }
         FUNCTION( Watch = "Dispatch.Blocks", Tooltip = "Cars the Dispatch component on target holds across a road" )
@@ -101,9 +101,9 @@ namespace sw
         AssetRef<DispatchCatalog> _dispatchDataPath{};
 
         PROPERTY( Transient )
-        vector<DispatchIncident> _incidents{};
+        vector<DispatchIncident> _listIncident{};
         PROPERTY( Transient )
-        vector<GameObjectHandle> _leavingList{}; ///< 일을 마친 사람 · 풀린 봉쇄 차 · 쓰러진 몸. 보이지 않을 때 지운다
+        vector<GameObjectHandle> _listLeaving{}; ///< 일을 마친 사람 · 풀린 봉쇄 차 · 쓰러진 몸. 보이지 않을 때 지운다
         PROPERTY( Transient )
         Countdown _untilInterval{};
         PROPERTY( Transient )

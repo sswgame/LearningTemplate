@@ -31,17 +31,17 @@ namespace sw
             }
 
             /** @brief 더미 넷이 덱(@p cardCount 장)을 빠짐없이 한 장씩 나눠 가지는지 반환합니다. 전투 중에 카드는 더미 사이를 옮겨 다닐 뿐 늘거나 줄지 않습니다. */
-            [[nodiscard]] static bool isPileSetExactlyDeck( const vector<const CardPile*>& piles, size_t cardCount )
+            [[nodiscard]] static bool isPileSetExactlyDeck( const vector<const CardPile*>& listPile, size_t cardCount )
             {
                 size_t heldCount = 0;
-                for ( const CardPile* pPile : piles )
+                for ( const CardPile* pPile : listPile )
                 {
                     heldCount += static_cast<size_t>( pPile->getCount() );
                 }
                 // 카드 번호는 `findCardDef` 가 찾는 덱 index 이고 무늬와 숫자는 쓰지 않는다(`initialize` 가 0 으로 둔다).
                 const auto isDeckCard = [cardCount]( const Card& card )
                 { return card._id < cardCount && card._suit == 0 && card._rank == 0; };
-                return heldCount == cardCount && CardPile::isPileSetValid( piles, isDeckCard );
+                return heldCount == cardCount && CardPile::isPileSetValid( listPile, isDeckCard );
             }
         };
     } // namespace
@@ -53,18 +53,18 @@ namespace sw
 
     RunMapRules CardRunDef::makeMapRules() const
     {
-        return RunMapRules::make( _floorCount, _columnCount, _pathCount, _nodeRules, _forcedFloors );
+        return RunMapRules::make( _floorCount, _columnCount, _pathCount, _listNodeRule, _listForcedFloor );
     }
 
     XMLElementReadResult CardBattleCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
     {
         // 칸의 기본값은 Def 의 초기값, 범위는 `PROPERTY( Min · Max )` 다. 틀린 카드는 넣지 않고 오류다(readProperties 가 남긴다).
-        using Element                        = XMLCatalogElement<CardBattleCatalog>;
-        static constexpr Element kElements[] = {
+        using Element                          = XMLCatalogElement<CardBattleCatalog>;
+        static constexpr Element kArrElement[] = {
             Element::of<&CardBattleCatalog::loadCard>( "Card" ),
             Element::of<&CardBattleCatalog::loadRun>( "Run" ).uncounted(),
         };
-        return XMLCatalogLoader::readInDocumentOrder( *this, root, context, _elementRows.with( kElements ) );
+        return XMLCatalogLoader::readInDocumentOrder( *this, root, context, _elementRows.with( kArrElement ) );
     }
 
     bool CardBattleCatalog::loadCard( const XMLNode& node, ValidationContext& context )
@@ -82,15 +82,15 @@ namespace sw
         {
             if ( child.isNamed( "Node" ) )
             {
-                bValid = GameDataXML::readInto( child, context, def._nodeRules ) && bValid;
+                bValid = GameDataXML::readInto( child, context, def._listNodeRule ) && bValid;
             }
             else if ( child.isNamed( "Floor" ) )
             {
-                bValid = GameDataXML::readInto( child, context, def._forcedFloors ) && bValid;
+                bValid = GameDataXML::readInto( child, context, def._listForcedFloor ) && bValid;
             }
             else if ( child.isNamed( "Encounter" ) )
             {
-                bValid = GameDataXML::readInto( child, context, def._encounters ) && bValid;
+                bValid = GameDataXML::readInto( child, context, def._listEncounter ) && bValid;
             }
             else
             {
@@ -105,7 +105,7 @@ namespace sw
         }
         RunMapRules mapRules;
         mapRules._floorCount = def._floorCount;
-        for ( const RunForcedFloorDef& forced : def._forcedFloors )
+        for ( const RunForcedFloorDef& forced : def._listForcedFloor )
         {
             if ( mapRules.forceFloor( forced ) )
                 continue;
@@ -115,16 +115,16 @@ namespace sw
         // 상대가 없는 노드 종류(오타 포함)는 판이 고를 상대가 없으므로 읽을 때 거절한다. 고정 층의 종류도 지도에 그대로 놓인다.
         const auto requireEncounter = [&]( const hashed_string& type )
         {
-            if ( def.isBattleType( type ) == false || VectorUtil::findBy<&CardRunEncounterDef::_type>( def._encounters, type ) != nullptr )
+            if ( def.isBattleType( type ) == false || VectorUtil::findBy<&CardRunEncounterDef::_type>( def._listEncounter, type ) != nullptr )
                 return;
             context.addError( "CardRun.NodeWithoutEncounter", "run '%#' has a node type '%#' without an <Encounter>", def._id.c_str(), type.c_str() );
             bValid = false;
         };
-        for ( const RunNodeRule& rule : def._nodeRules )
+        for ( const RunNodeRule& rule : def._listNodeRule )
         {
             requireEncounter( rule._type );
         }
-        for ( const RunForcedFloorDef& forced : def._forcedFloors )
+        for ( const RunForcedFloorDef& forced : def._listForcedFloor )
         {
             requireEncounter( forced._type );
         }
@@ -132,22 +132,22 @@ namespace sw
     }
 
     CardBattle::CardBattle( const CardBattleCatalog& catalog, const CardBattleRules& settings, CardBattleEnemy enemy, uint32 seed )
-        : _defIndices{}
+        : _listDefIndex{}
         , _enemy{ std::move( enemy ) }
         , _settings{ settings }
-        , _imprints{}
+        , _listImprint{}
         , _pCatalog{ &catalog }
         , _playerHP{ settings._playerHP }
         , _random{ seed }
     {
     }
 
-    optional<CardBattle> CardBattle::make( const CardBattleCatalog& catalog, const CardBattleRules& settings, const vector<hashed_string>& deckCardIDs,
-                                           const CardBattleEnemy& enemy, uint32 seed, const vector<CardBattleImprint>& imprints )
+    optional<CardBattle> CardBattle::make( const CardBattleCatalog& catalog, const CardBattleRules& settings, const vector<hashed_string>& listDeckCardID,
+                                           const CardBattleEnemy& enemy, uint32 seed, const vector<CardBattleImprint>& listImprint )
     {
         CardBattle battle{ catalog, settings, enemy, seed };
-        battle._imprints = imprints;
-        for ( const hashed_string& cardID : deckCardIDs )
+        battle._listImprint = listImprint;
+        for ( const hashed_string& cardID : listDeckCardID )
         {
             const optional<int32> defIndex = catalog.findIndex( cardID );
             if ( defIndex.has_value() == false )
@@ -155,8 +155,8 @@ namespace sw
                 SW_LOG_ERROR_ID( "CardBattle.UnknownCard", "CardBattle: refused to open - the deck names card '%#' which is not in the catalog", cardID.c_str() );
                 return nullopt;
             }
-            battle._drawPile.push( Card{ static_cast<uint16>( battle._defIndices.size() ), 0, 0 } );
-            battle._defIndices.push_back( *defIndex );
+            battle._drawPile.push( Card{ static_cast<uint16>( battle._listDefIndex.size() ), 0, 0 } );
+            battle._listDefIndex.push_back( *defIndex );
         }
         if ( battle._drawPile.isEmpty() )
             return nullopt;
@@ -168,9 +168,9 @@ namespace sw
 
     const CardBattleCardDef* CardBattle::findCardDef( const Card& card ) const
     {
-        if ( card._id >= _defIndices.size() )
+        if ( card._id >= _listDefIndex.size() )
             return nullptr;
-        return &_pCatalog->getAt( static_cast<size_t>( _defIndices[card._id] ) );
+        return &_pCatalog->getAt( static_cast<size_t>( _listDefIndex[card._id] ) );
     }
 
     void CardBattle::startTurn()
@@ -237,37 +237,37 @@ namespace sw
         return pDef != nullptr && pDef->_cost <= _energy && pDef->_tribute < _hand.getCount();
     }
 
-    bool CardBattle::playCard( int32 handIndex, const vector<int32>& tributeHandIndices )
+    bool CardBattle::playCard( int32 handIndex, const vector<int32>& listTributeHandIndex )
     {
         if ( canPlay( handIndex ) == false )
             return false;
         const CardBattleCardDef* pDef = findCardDef( _hand.getAt( handIndex ) );
-        if ( static_cast<int32>( tributeHandIndices.size() ) != pDef->_tribute )
+        if ( static_cast<int32>( listTributeHandIndex.size() ) != pDef->_tribute )
             return false;
-        vector<int32> removes = tributeHandIndices;
-        removes.push_back( handIndex );
-        VectorUtil::sortUnique( removes );
-        const bool bDistinct = removes.size() == tributeHandIndices.size() + 1;
-        const bool bInHand   = 0 <= removes.front() && removes.back() < _hand.getCount();
+        vector<int32> listRemove = listTributeHandIndex;
+        listRemove.push_back( handIndex );
+        VectorUtil::sortUnique( listRemove );
+        const bool bDistinct = listRemove.size() == listTributeHandIndex.size() + 1;
+        const bool bInHand   = 0 <= listRemove.front() && listRemove.back() < _hand.getCount();
         if ( bDistinct == false || bInHand == false )
             return false;
         _energy -= pDef->_cost;
         // 효과(뽑기)가 손을 바꾸기 전에 낸 패와 제물을 뺀다. 뒤에서부터 빼야 앞 자리가 밀리지 않는다.
         Card card;
-        for ( size_t removeIndex = removes.size(); removeIndex > 0; --removeIndex )
+        for ( size_t removeIndex = listRemove.size(); removeIndex > 0; --removeIndex )
         {
-            const int32 position = removes[removeIndex - 1];
+            const int32 position = listRemove[removeIndex - 1];
             const Card  removed  = _hand.removeAt( position );
             if ( position == handIndex )
                 card = removed;
             else
                 _exhaustPile.push( removed );
         }
-        for ( const CardBattleEffect& effect : pDef->_effects )
+        for ( const CardBattleEffect& effect : pDef->_listEffect )
         {
             applyEffect( effect );
         }
-        for ( const CardBattleImprint& imprint : _imprints )
+        for ( const CardBattleImprint& imprint : _listImprint )
         {
             if ( imprint._deckIndex == static_cast<int32>( card._id ) )
                 applyEffect( imprint._effect );
@@ -287,8 +287,8 @@ namespace sw
         const bool            bRoom    = _phase == MatchResult::Ongoing && _hand.getCount() < _settings._handLimit;
         if ( defIndex.has_value() == false || bRoom == false )
             return false;
-        _hand.push( Card{ static_cast<uint16>( _defIndices.size() ), 0, 0 } );
-        _defIndices.push_back( *defIndex );
+        _hand.push( Card{ static_cast<uint16>( _listDefIndex.size() ), 0, 0 } );
+        _listDefIndex.push_back( *defIndex );
         return true;
     }
 
@@ -321,7 +321,7 @@ namespace sw
     {
         io.reflected( *this ); // 적(의도 · 체력 · 방어) · 플레이어 체력 · 방어 · 기력 · 턴 · 단계 · 더미 넷 · 난수 — 바닥은 칸의 `PROPERTY( Min )`
         // 카드마다 정의 id 이름(4) 이상
-        io.list( _defIndices, 4, [&]( int32& defIndex )
+        io.list( _listDefIndex, 4, [&]( int32& defIndex )
         {
             hashed_string defID = io.isWriting() ? _pCatalog->getAt( static_cast<size_t>( defIndex ) )._id : hashed_string{};
             io.value( defID );
@@ -337,7 +337,7 @@ namespace sw
         io.validate( _playerHP <= _settings._playerHP ); // 상한은 설정이 정한다
         // 끝난 판은 끝난 이유가 값에 남는다(이긴 적 없는데 이겼다고 적은 바이트를 받지 않는다).
         io.validate( ( _phase != MatchResult::Win || _enemy._hp == 0 ) && ( _phase != MatchResult::Lose || _playerHP == 0 ) );
-        io.validate( _hand.getCount() <= _settings._handLimit && CardBattleInternal::isPileSetExactlyDeck( { &_drawPile, &_hand, &_discardPile, &_exhaustPile }, _defIndices.size() ) );
+        io.validate( _hand.getCount() <= _settings._handLimit && CardBattleInternal::isPileSetExactlyDeck( { &_drawPile, &_hand, &_discardPile, &_exhaustPile }, _listDefIndex.size() ) );
     }
 
     /** 쓰는 쪽은 공유 캐시의 한 벌을 받는다(`SharedAssetCache<CardBattleCatalog>::load`). */

@@ -41,7 +41,7 @@ namespace sw
     struct LinuxSplashFrame
     {
         string        _title;
-        vector<uint8> _scaledPixels; ///< 창 크기로 줄인 BGRA 픽셀(`SplashWindow::createScaledImage`). 비면 그리지 않는다
+        vector<uint8> _listScaledPixel; ///< 창 크기로 줄인 BGRA 픽셀(`SplashWindow::createScaledImage`). 비면 그리지 않는다
         uint32        _width{ 0 };
         uint32        _height{ 0 };
 

@@ -200,13 +200,13 @@ SW_TEST_CASE( BuiltinAssetTypesTest, MaterialGraphInputsRegenerateOnChange )
 SW_TEST_CASE( BuiltinAssetTypesTest, ImportSourcesFollowTheIdentityRules )
 {
     const AssetIdentityRules& rules = engine::getSubsystem<EngineDefaultAssetsSubsystem>().getIdentityRules();
-    for ( const AssetImportedFolder& imported : rules._importedFolders )
+    for ( const AssetImportedFolder& imported : rules._listImportedFolder )
     {
         // 원본 도메인 줄의 원본은 `raw/common/<폴더>/…`, 팩에 담기는 원본(음성)은 콘텐츠 트리의 `common/voice/…` 다.
         StringBuilder<constant::buffer::kMax256> folder;
         folder.appendFormat( "common/%#", imported._folder );
         const string sourceFolder = imported._bPackedSource ? folder.toString() : AssetIdentityRules::makeImportSourceID( folder.view() );
-        for ( const string& extension : imported._sourceExtensions )
+        for ( const string& extension : imported._listSourceExtension )
         {
             StringBuilder<constant::buffer::kMax256> path;
             path.appendFormat( "%#/rock%#", sourceFolder, extension );
@@ -237,10 +237,10 @@ SW_TEST_CASE( BuiltinAssetTypesTest, ImagesOpenInTheTexturePanel )
 /** @brief [BuiltinAssetTypesTest] 새 에셋 틀은 글과 베낄 원본 가운데 하나만 채우고, 만든 파일 이름이 그 틀의 종류로 풀린다 */
 SW_TEST_CASE( BuiltinAssetTypesTest, NewAssetTemplatesComeBackToTheirType )
 {
-    vector<const EditorNewAssetTemplate*> templates;
-    EditorAssetTypeRegistry::collectNewAssetTemplates( templates );
-    SW_EXPECT_TRUE( templates.size() >= 4 ); // 씬 · 프리팹 · 머티리얼 · 머티리얼 그래프
-    for ( const EditorNewAssetTemplate* pTemplate : templates )
+    vector<const EditorNewAssetTemplate*> listTemplate;
+    EditorAssetTypeRegistry::collectNewAssetTemplates( listTemplate );
+    SW_EXPECT_TRUE( listTemplate.size() >= 4 ); // 씬 · 프리팹 · 머티리얼 · 머티리얼 그래프
+    for ( const EditorNewAssetTemplate* pTemplate : listTemplate )
     {
         SW_REQUIRE_NOT_NULL( pTemplate );
         SW_EXPECT_TRUE( ( pTemplate->_pText != nullptr ) != ( pTemplate->_pfnSourcePath != nullptr ) );

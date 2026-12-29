@@ -69,7 +69,7 @@ namespace sw
     struct PasswordHashRecord
     {
         PasswordHashParams _hashParams{};
-        uint8              _hashes[LoginConstant::kPasswordHashSize]{};
+        uint8              _arrHash[LoginConstant::kPasswordHashSize]{};
     };
 
     /**
@@ -94,8 +94,8 @@ namespace sw
     /** @brief 비밀번호 로그인의 해시 단계가 낸 답입니다. */
     struct PasswordHashResult
     {
-        uint8              _hashes[LoginConstant::kPasswordHashSize]{}; ///< 문제의 솔트 · 매개변수로 계산한 해시
-        PasswordHashRecord _rehash{};                                   ///< `_bRehash` 문제일 때만 — 새 솔트 · 설정 매개변수로 계산한 해시
+        uint8              _arrHash[LoginConstant::kPasswordHashSize]{}; ///< 문제의 솔트 · 매개변수로 계산한 해시
+        PasswordHashRecord _rehash{};                                    ///< `_bRehash` 문제일 때만 — 새 솔트 · 설정 매개변수로 계산한 해시
         uint8              _bHasRehash : 1;
 
         PasswordHashResult()
@@ -127,11 +127,11 @@ namespace sw
     /** @brief 저장 부분이 서비스에 넘기는 부작용입니다. `applyCompletion` 이 밀려남, 오프라인, 끊김, 온라인, 이벤트 순서로 적용합니다. */
     struct LoginStoreResult
     {
-        vector<LoginSessionRef> _revokedList{};      ///< 이 프로세스에 접속해 있으면 `Revoked` 이벤트를 내고 접속 테이블에서 뺀다
-        vector<LoginSessionRef> _offlineList{};      ///< 접속 테이블의 세션이 이것이면 뺀다. 이벤트는 `_events` 가 가진다
-        vector<LoginSessionRef> _disconnectedList{}; ///< 접속 테이블의 세션이 이것이면 빼고 `Disconnected` 이벤트를 낸다
-        vector<LoginSessionRef> _onlineList{};       ///< 접속 테이블에 넣는다. 같은 계정의 다른 세션이 있으면 그것은 Revoked 가 된다
-        vector<LoginEvent>      _events{};
+        vector<LoginSessionRef> _listRevoked{};      ///< 이 프로세스에 접속해 있으면 `Revoked` 이벤트를 내고 접속 테이블에서 뺀다
+        vector<LoginSessionRef> _listOffline{};      ///< 접속 테이블의 세션이 이것이면 뺀다. 이벤트는 `_listEvent` 가 가진다
+        vector<LoginSessionRef> _listDisconnected{}; ///< 접속 테이블의 세션이 이것이면 빼고 `Disconnected` 이벤트를 낸다
+        vector<LoginSessionRef> _listOnline{};       ///< 접속 테이블에 넣는다. 같은 계정의 다른 세션이 있으면 그것은 Revoked 가 된다
+        vector<LoginEvent>      _listEvent{};
         uint64                  _suspendedAccountID{ 0 }; ///< 자격을 확인했지만 정지라 거절한 계정이다. 이 연결의 이의 신청 자격이 된다
         UnixMilliseconds        _appealExpiry{};          ///< 그 자격이 끝나는 시각
     };
@@ -167,7 +167,7 @@ namespace sw
          */
         LoginServiceResult passwordLogin( const PasswordHashChallenge& challenge, const PasswordHashResult& hashResult, UnixMilliseconds now, LoginGrant& outGrant, bool& bOutHashStale );
         /** @brief 장치 비밀로 들어옵니다. 그 장치의 게스트 계정이 없으면 만들고 `_bCreated` 를 켭니다. 비밀은 저장하지 않고 다이제스트만 저장합니다. */
-        LoginServiceResult guestLogin( const uint8 ( &deviceSecrets )[LoginConstant::kDeviceSecretSize], UnixMilliseconds now, LoginGrant& outGrant );
+        LoginServiceResult guestLogin( const uint8 ( &arrDeviceSecret )[LoginConstant::kDeviceSecretSize], UnixMilliseconds now, LoginGrant& outGrant );
         /** @brief 제공자가 확인한 주체로 들어옵니다. 연결된 계정이 없으면 만들고 `_bCreated` 를 켜며, 표시 이름은 @p displayNameHint 에서 가져옵니다. */
         LoginServiceResult platformLogin( string_view provider, string_view subject, string_view displayNameHint, const vector<uint8>* pSealedLinkSecret, UnixMilliseconds now,
                                           LoginGrant& outGrant );
@@ -207,13 +207,13 @@ namespace sw
          * @brief 예약 시각이 지난 계정을 @p maxCount 개까지 지웁니다. 이름, 프로필, 게스트, 외부 연결, 세션을 지웁니다.
          * @details 원장에는 묘비를 세우고(`LedgerStore::stageAccountDeletion`, 계정 지우기와 한 트랜잭션) 남은 잔액은 소각 분개로 0 으로 만든다(`LedgerStore::burnDeletedAccounts`).
          *          분개 · 감사 기록은 회계 · 분쟁 근거라 보존 기간까지 남긴다. 거기에는 계정 id 만 있고 개인정보는 없다(GDPR 17 조 3 항 (b) · (e) 의 보존 예외).
-         *          그 뒤 지운 계정마다 키트 훅 @p accountDeletionHooks 를 모두 부르고(대기열 `account_after_delete`, 모두 Ok 일 때 뺀다), 원장 잔액을 소각한다.
+         *          그 뒤 지운 계정마다 키트 훅 @p listAccountDeletionHook 를 모두 부르고(대기열 `account_after_delete`, 모두 Ok 일 때 뺀다), 원장 잔액을 소각한다.
          *          묘비와 키트 훅보다 먼저 지운 계정도 회차마다 계정 감사 줄 한 쪽을 훑어 같은 대기열 · 소각에 올린다(`backfillTombstone`, 끝나면 읽기 하나).
          * @return 지운 계정 수입니다. 저장소에 문제가 생기면 그 지점에서 멈춥니다.
          */
-        int32 deleteDueAccounts( UnixMilliseconds now, int32 maxCount, const vector<AccountDeletionHookEntry>& accountDeletionHooks );
+        int32 deleteDueAccounts( UnixMilliseconds now, int32 maxCount, const vector<AccountDeletionHookEntry>& listAccountDeletionHook );
         /**
-         * @brief 판이 오른 탈퇴 훅(@p accountDeletionHooks 중 판 2 이상)을 탈퇴를 마친 계정 모두에 한 번 다시 부릅니다. 한 호출은 묘비 한 쪽(@p maxCount 개)까지 부른다.
+         * @brief 판이 오른 탈퇴 훅(@p listAccountDeletionHook 중 판 2 이상)을 탈퇴를 마친 계정 모두에 한 번 다시 부릅니다. 한 호출은 묘비 한 쪽(@p maxCount 개)까지 부른다.
          * @details 대상은 원장 묘비(`LedgerStore::readDeletedAccounts`)뿐이다. 살아 있는 계정과 유예 중인 탈퇴 예약은 묘비가 없어 부르지 않는다.
          *          묘비보다 먼저 지운 계정은 묘비 백필(`backfillTombstone`)이 묘비를 세우며 대기열로 모든 훅을 부른다.
          *          훅마다 판 있는 백필(`ServiceBackfillRecord`, 진행은 `account_after_delete_replay` 의 키트 이름 줄)이다. 훅이 한 계정이라도 Ok 가 아니면 그 쪽의 진행을 적지 않고
@@ -221,11 +221,11 @@ namespace sw
          * @param rollout 순차 배포 창. 판을 처음 본 뒤 이 안에 끝난 바퀴는 다시 돌아, 옛 빌드가 대기열로 옛 판 훅만 부른 탈퇴까지 덮는다
          * @param outReport 판이 오른 훅이 모두 끝 표지를 세웠으면 `_bDone` 이 참이다. 배포 창을 기다리는 훅에서 멈췄으면 `isWaitingForRollout` 이 참이다. 다시 불러도 읽기만 하고 훅을 부르지 않는다.
          */
-        [[nodiscard]] static ServiceStoreResult replayAccountDeletionHook( IServiceStoreConnection& connection, const vector<AccountDeletionHookEntry>& accountDeletionHooks, int32 maxCount,
+        [[nodiscard]] static ServiceStoreResult replayAccountDeletionHook( IServiceStoreConnection& connection, const vector<AccountDeletionHookEntry>& listAccountDeletionHook, int32 maxCount,
                                                                            Duration rollout, UnixMilliseconds now, ServiceBackfillReport& outReport );
 
-        /** @brief 서비스가 고른 세션을 다시 읽어, 다른 프로세스가 밀어냈거나 끝난 세션을 `_revokedList` 에 넣습니다. 저장소에 문제가 있으면 아무도 끊지 않습니다. */
-        void refreshSessions( const vector<LoginSessionRef>& onlineList, UnixMilliseconds now );
+        /** @brief 서비스가 고른 세션을 다시 읽어, 다른 프로세스가 밀어냈거나 끝난 세션을 `_listRevoked` 에 넣습니다. 저장소에 문제가 있으면 아무도 끊지 않습니다. */
+        void refreshSessions( const vector<LoginSessionRef>& listOnline, UnixMilliseconds now );
         /**
          * @brief 키 @p afterKey 뒤의 철회 대기열을 @p maxCount 개까지 키 순서로 읽어 @p outPage 에 둡니다. 키가 깨진 항목은 건너뜁니다.
          * @details 남는 항목(이 서버에 없는 제공자 · 풀 수 없는 비밀 · 제공자에 닿지 못한 철회)은 지워지지 않는다. 늘 처음부터 읽으면 이들이 앞 자리를 채워 뒤 항목은 철회되지 않는다.
@@ -264,8 +264,8 @@ namespace sw
         LoginServiceResult evaluateSanction( uint64 accountID, UnixMilliseconds now, LoginGrant& outGrant );
 
     public:
-        /** @brief 걸린 제재를 @p outSanctions 에 채웁니다. */
-        LoginServiceResult readSanctions( uint64 accountID, UnixMilliseconds now, vector<AccountSanctionView>& outSanctions );
+        /** @brief 걸린 제재를 @p outListSanction 에 채웁니다. */
+        LoginServiceResult readSanctions( uint64 accountID, UnixMilliseconds now, vector<AccountSanctionView>& outListSanction );
         /** @brief @p type 제재의 이의 신청을 신고 목록(종류 `appeal`)에 엽니다. 걸려 있지 않으면 `NotSanctioned`, 횟수를 다 쓰면 `AppealLimitReached` 입니다. */
         LoginServiceResult submitAppeal( uint64 accountID, ServiceSanctionType type, string_view text, UnixMilliseconds now );
 
@@ -282,7 +282,7 @@ namespace sw
         LoginServiceResult stageSessionRevoke( uint64 accountID, LoginRevokeReason reason, UnixMilliseconds now, ServiceTransaction& inoutTransaction, uint64& outSessionID );
         LoginServiceResult deleteAccount( uint64 accountID, string_view deletionKey, UnixMilliseconds now );
         /** @brief 대기열 `account_after_delete` 의 계정을 @p maxCount 개까지 골라 키트 훅을 모두 부르고, 모두 Ok 인 계정을 대기열에서 뺍니다. */
-        void runAccountDeletionHook( UnixMilliseconds now, int32 maxCount, const vector<AccountDeletionHookEntry>& accountDeletionHooks );
+        void runAccountDeletionHook( UnixMilliseconds now, int32 maxCount, const vector<AccountDeletionHookEntry>& listAccountDeletionHook );
         /**
          * @brief 묘비(`ledger_tombstone`)와 키트 훅보다 먼저 지운 계정에 묘비를 세우고 소각 대기 · 탈퇴 훅 대기열에 올립니다. 한 호출은 계정 대상 감사 줄 한 쪽(트랜잭션 조건 상한까지, 탈퇴 정리 상한과 무관)을 훑는다.
          * @details 그런 계정은 탈퇴 감사 줄(`account.delete`)만 남아 훅 다시 돌기(묘비를 훑는다)가 닿지 못하고, 키트의 레코드(받기만 한 귓속말 채널 · 우편 · 친구)와 원장 잔액이 남았다.

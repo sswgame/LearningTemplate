@@ -49,8 +49,8 @@ namespace sw
     // ActionTerrainGrid
     // ------------------------------------------------------------------------------
     ActionTerrainGrid::ActionTerrainGrid()
-        : _dirts{}
-        , _grapplePoints{}
+        : _listDirt{}
+        , _listGrapplePoint{}
         , _origin{}
         , _tileSize{ 1.0f }
         , _topology{}
@@ -64,39 +64,39 @@ namespace sw
         _origin   = origin;
         _tileSize = outMap.getTileSize();
         _topology = GridTopology{ outMap.getWidth(), outMap.getHeight() };
-        _dirts.assign( static_cast<size_t>( _topology.getCellCount() ), SW_FALSE );
-        _grapplePoints.clear();
+        _listDirt.assign( static_cast<size_t>( _topology.getCellCount() ), SW_FALSE );
+        _listGrapplePoint.clear();
 
         // `PlatformTileMap::loadFromDetachedText` 와 같은 방식으로 줄을 나눈다(빈 줄과 끝의 CR 을 무시한다).
-        const vector<string_view> lines = StringUtil::split( text, "\r\n", StringUtil::kSplitDropEmpty );
-        vector<int2>              dirtCells;
-        for ( size_t row = 0; row < lines.size(); ++row )
+        const vector<string_view> listLine = StringUtil::split( text, "\r\n", StringUtil::kSplitDropEmpty );
+        vector<int2>              listDirtCell;
+        for ( size_t row = 0; row < listLine.size(); ++row )
         {
             const int32 y = _topology._height - 1 - static_cast<int32>( row );
-            for ( size_t column = 0; column < lines[row].size(); ++column )
+            for ( size_t column = 0; column < listLine[row].size(); ++column )
             {
                 const int32            x         = static_cast<int32>( column );
                 const optional<size_t> cellIndex = _topology.findOffset( x, y ); // 줄 나누기가 맵의 줄 나누기와 어긋나도 격자 밖에 쓰지 않는다
-                if ( lines[row][column] == 'D' && cellIndex.has_value() )
+                if ( listLine[row][column] == 'D' && cellIndex.has_value() )
                 {
-                    _dirts[*cellIndex] = SW_TRUE;
-                    dirtCells.push_back( int2{ x, y } );
+                    _listDirt[*cellIndex] = SW_TRUE;
+                    listDirtCell.push_back( int2{ x, y } );
                 }
-                else if ( lines[row][column] == 'O' )
+                else if ( listLine[row][column] == 'O' )
                 {
                     const float32 half = _tileSize * 0.5f;
-                    _grapplePoints.push_back( float2{ outMap.getTileLeft( x ) + half, outMap.getTileBottom( y ) + half } );
+                    _listGrapplePoint.push_back( float2{ outMap.getTileLeft( x ) + half, outMap.getTileBottom( y ) + half } );
                 }
             }
         }
-        outMap.setTiles( dirtCells, PlatformTile::Solid );
+        outMap.setTiles( listDirtCell, PlatformTile::Solid );
         return true;
     }
 
     bool ActionTerrainGrid::isDirt( int32 x, int32 y ) const
     {
         const optional<size_t> cellIndex = _topology.findOffset( x, y );
-        return cellIndex.has_value() && _dirts[*cellIndex] == SW_TRUE;
+        return cellIndex.has_value() && _listDirt[*cellIndex] == SW_TRUE;
     }
 
     bool ActionTerrainGrid::isDirtAt( const float2& worldPosition ) const
@@ -108,9 +108,9 @@ namespace sw
     {
         optional<int32> bestIndex;
         float32         bestDistance = 0.0f;
-        for ( size_t index = 0; index < _grapplePoints.size(); ++index )
+        for ( size_t index = 0; index < _listGrapplePoint.size(); ++index )
         {
-            const float32 distance = float2::getDistance( position, _grapplePoints[index] );
+            const float32 distance = float2::getDistance( position, _listGrapplePoint[index] );
             if ( distance < minDistance || distance > maxDistance )
                 continue;
             if ( bestIndex.has_value() == false || distance < bestDistance )

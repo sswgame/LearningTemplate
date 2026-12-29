@@ -1,20 +1,20 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- 힘장을 보여 주는 먼지 — 제 속도 · 중력이 없고 지역 필드와 방사형 충격만 따른다(_force _fieldScale). CPU 로 돈다(PhysicsRaycast 충돌, 레이어 0). -->
 <VFXEffectDef>
-	<_emitters>
+	<_listEmitter>
 		<VFXEmitterDef _name="Motes" _texturePath="guid:6ccbb6cd99d1e6a55391cd4c91f29516" _blendMode="Additive" _loopMode="Loop"
 		               _maxParticles="128" _duration="1" _spawnRate="30" _lifetimeMin="4" _lifetimeMax="4"
 		               _velocityMin="0, 0, 0" _velocityMax="0, 0, 0" _gravity="0, 0, 0">
 			<_shape _halfExtents="1, 0.2, 1"/>
 			<_force _fieldScale="1"/>
 			<_collision _mode="Bounce" _method="PhysicsRaycast" _layerMask="0"/>
-			<_sizeOverLife><_keys><FloatCurveKey _time="0" _value="0.1" _interpolation="Linear"/></_keys></_sizeOverLife>
+			<_sizeOverLife><_listKey><FloatCurveKey _time="0" _value="0.1" _interpolation="Linear"/></_listKey></_sizeOverLife>
 			<_colorOverLife>
-				<_red><_keys><FloatCurveKey _time="0" _value="0.5" _interpolation="Linear"/></_keys></_red>
-				<_green><_keys><FloatCurveKey _time="0" _value="0.8" _interpolation="Linear"/></_keys></_green>
-				<_blue><_keys><FloatCurveKey _time="0" _value="1.4" _interpolation="Linear"/></_keys></_blue>
-				<_alpha><_keys><FloatCurveKey _time="0" _value="1" _interpolation="Linear"/><FloatCurveKey _time="1" _value="0" _interpolation="Linear"/></_keys></_alpha>
+				<_red><_listKey><FloatCurveKey _time="0" _value="0.5" _interpolation="Linear"/></_listKey></_red>
+				<_green><_listKey><FloatCurveKey _time="0" _value="0.8" _interpolation="Linear"/></_listKey></_green>
+				<_blue><_listKey><FloatCurveKey _time="0" _value="1.4" _interpolation="Linear"/></_listKey></_blue>
+				<_alpha><_listKey><FloatCurveKey _time="0" _value="1" _interpolation="Linear"/><FloatCurveKey _time="1" _value="0" _interpolation="Linear"/></_listKey></_alpha>
 			</_colorOverLife>
 		</VFXEmitterDef>
-	</_emitters>
+	</_listEmitter>
 </VFXEffectDef>

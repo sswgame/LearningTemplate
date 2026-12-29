@@ -31,7 +31,7 @@ SW_TEST_CASE( SceneViewOverlayLayoutSubsystemTest, ChangesAreSavedAndReadBack )
     {
         SceneViewOverlayLayoutSubsystem store;
         SW_REQUIRE_TRUE( store.initializeSubsystem() == SubsystemInitResult::Succeeded );
-        SW_EXPECT_EQUAL( static_cast<size_t>( 4 ), store.getLayout()._bars.size() ); // 파일이 없으면 기본 바 넷
+        SW_EXPECT_EQUAL( static_cast<size_t>( 4 ), store.getLayout()._listBar.size() ); // 파일이 없으면 기본 바 넷
         SW_EXPECT_FALSE( store.setBarVisible( "nope", false ) );
         SW_EXPECT_TRUE( store.setBarVisible( "tools", false ) );
         SW_EXPECT_TRUE( store.setBarCollapsed( "view", true ) );
@@ -74,7 +74,7 @@ SW_TEST_CASE( SceneViewOverlayLayoutSubsystemTest, ChangesAreSavedAndReadBack )
  */
 SW_TEST_CASE( SceneViewOverlayLayoutSubsystemTest, KnownBarIDsAreTheFourSceneViewBars )
 {
-    for ( const SceneViewOverlayBarDesc& desc : SceneViewOverlayLayoutSubsystem::kBars )
+    for ( const SceneViewOverlayBarDesc& desc : SceneViewOverlayLayoutSubsystem::kArrBar )
     {
         SW_EXPECT_TRUE( SceneViewOverlayLayoutSubsystem::isKnownBarID( desc._pID ) );
     }

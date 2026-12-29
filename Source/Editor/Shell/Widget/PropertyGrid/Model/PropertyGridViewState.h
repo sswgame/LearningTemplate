@@ -60,7 +60,7 @@ namespace sw::editor
     /**
      * @struct PropertyValueRow
      * @brief 프로퍼티 하나(또는 카테고리 머리 · 자식 원소)의 값 행입니다. 값만 든다 — 위젯은 이것을 그리고 편집을 `_rowID` 로 모델 명령에 돌려준다.
-     * @details 행은 그리드가 프레임마다 다시 쓴다(`PropertyGridViewState::_rows` 의 저장 공간을 다시 쓴다). `_rowID` 는 그 프레임의 모델 행 표 자리다.
+     * @details 행은 그리드가 프레임마다 다시 쓴다(`PropertyGridViewState::_listRow` 의 저장 공간을 다시 쓴다). `_rowID` 는 그 프레임의 모델 행 표 자리다.
      */
     struct PropertyValueRow
     {
@@ -144,7 +144,7 @@ namespace sw::editor
     {
         PropertyGridRowVisibleRange  _window{};
         string_view                  _filterText{};                           ///< 검색 글
-        const vector<hashed_string>* _pDrawnNames{ nullptr };                 ///< 인스펙터 확장이 이미 그린 이름(다시 그리지 않는다). nullptr 이면 없다
+        const vector<hashed_string>* _pListDrawnName{ nullptr };              ///< 인스펙터 확장이 이미 그린 이름(다시 그리지 않는다). nullptr 이면 없다
         OpenAllRequest               _openAllRequest{ OpenAllRequest::None }; ///< 모두 펼치기 · 접기 요청
         uint8                        _bFavoritesOnly : 1;                     ///< 즐겨찾기한 프로퍼티만 타입 이름 머리 하나로
         uint8                        _bModifiedOnly  : 1;                     ///< 기본값과 다른 프로퍼티만
@@ -155,7 +155,7 @@ namespace sw::editor
     /** @brief 그리드가 한 대상을 그릴 값입니다. 패널(그리드)이 멤버로 들어 행의 저장 공간을 다시 쓴다. */
     struct PropertyGridViewState
     {
-        vector<PropertyValueRow> _rows{};           ///< 앞 `_rowCount` 개가 이번 프레임의 행(위에서 아래 순서, 자식은 부모 바로 뒤)
+        vector<PropertyValueRow> _listRow{};        ///< 앞 `_rowCount` 개가 이번 프레임의 행(위에서 아래 순서, 자식은 부모 바로 뒤)
         uint32                   _rowCount{ 0 };    ///< 이번 프레임의 행 수
         uint32                   _filledCount{ 0 }; ///< 값을 채운 행 수(`Skipped` · 카테고리 머리 밖) — 감시 값 `Editor.InspectorFilledRows`
         uint8                    _bNoMatch : 1;     ///< 검색 글이 아무 프로퍼티도 맞히지 못했다

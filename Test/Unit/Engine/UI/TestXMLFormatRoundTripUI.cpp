@@ -8,7 +8,7 @@ SW_TEST_FILE_BEGIN( TestXMLFormatRoundTripUI )
 
 namespace
 {
-    const sw::FormatSample kUIFormatSamples[] = {
+    const sw::FormatSample kArrUIFormatSample[] = {
         { "sw::UIDocumentElementDef", R"(<Text class="title" width="10">Hello world</Text>)" },
         { "sw::UIStyleVariableDef", R"(<Variable _name="gap" _value="4"/>)" },
         { "sw::UIStyleTypeVariationDef", R"(<TypeVariation _name="Big" _extends="Button"/>)" },
@@ -20,7 +20,7 @@ namespace
 /**
  * @brief [XMLFormatRoundTripUITest] 견본을 읽어 쓴 원소는 견본과 꼴이 같고, 그 글을 다시 읽어 쓰면 값까지 같다
  */
-SW_TEST_CASE_EACH( XMLFormatRoundTripUITest, SampleSurvivesRewrite, kUIFormatSamples )
+SW_TEST_CASE_EACH( XMLFormatRoundTripUITest, SampleSurvivesRewrite, kArrUIFormatSample )
 {
     sw::FormatRoundTripTestUtil::expectXMLSurvivesRewrite( param._pTypeName, param._pXML );
 }

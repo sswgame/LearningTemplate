@@ -29,7 +29,7 @@ namespace sw
     span<const utf8* const> HashedStringPoolSubsystem::getSubsystemDependencies() const
     {
         // 풀의 블록도 메모리 프로파일러가 센다 — 그것이 먼저 선다.
-        static constexpr const utf8* kDependencies[] = { DiagnosticsSubsystem::kSubsystemName };
-        return kDependencies;
+        static constexpr const utf8* kArrDependency[] = { DiagnosticsSubsystem::kSubsystemName };
+        return kArrDependency;
     }
 } // namespace sw

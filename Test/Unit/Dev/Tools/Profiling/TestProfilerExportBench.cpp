@@ -41,36 +41,36 @@ namespace
         static bool measureTrace( uint32 eventCount )
         {
             const uint32                   threadEventCount = eventCount / kThreadCount;
-            vector<ProfilerTimelineThread> threads( kThreadCount );
+            vector<ProfilerTimelineThread> listThread( kThreadCount );
             for ( uint32 threadIndex = 0; threadIndex < kThreadCount; ++threadIndex )
             {
                 StringBuilder<constant::buffer::kMax32> threadName;
                 threadName.appendFormat( "Worker %#", threadIndex );
-                threads[threadIndex]._name = threadName.toString();
-                threads[threadIndex]._events.reserve( threadEventCount );
+                listThread[threadIndex]._name = threadName.toString();
+                listThread[threadIndex]._listEvent.reserve( threadEventCount );
                 for ( uint32 index = 0; index < threadEventCount; ++index )
                 {
                     const uint64 beginNanos = 1000 + static_cast<uint64>( index ) * 1000;
-                    threads[threadIndex]._events.push_back( { beginNanos, beginNanos + 700, index % kSlotCount, 0 } );
+                    listThread[threadIndex]._listEvent.push_back( { beginNanos, beginNanos + 700, index % kSlotCount, 0 } );
                 }
             }
-            vector<uint64> frameBegins;
+            vector<uint64> listFrameBegin;
             for ( uint32 index = 0; index < threadEventCount; index += kEventsPerFrame )
             {
-                frameBegins.push_back( 1000 + static_cast<uint64>( index ) * 1000 );
+                listFrameBegin.push_back( 1000 + static_cast<uint64>( index ) * 1000 );
             }
-            vector<string> slotNames;
+            vector<string> listSlotName;
             for ( uint32 slot = 0; slot < kSlotCount; ++slot )
             {
                 StringBuilder<constant::buffer::kMax32> slotName;
                 slotName.appendFormat( "GT.Bench.slot%#", slot );
-                slotNames.push_back( slotName.toString() );
+                listSlotName.push_back( slotName.toString() );
             }
             ProfilerTraceMeta meta;
             meta._processName = "Bench";
 
             const Stopwatch watch;
-            const string    json = ProfilerTraceFile::makeTraceJSON( threads, frameBegins, slotNames, meta );
+            const string    json = ProfilerTraceFile::makeTraceJSON( listThread, listFrameBegin, listSlotName, meta );
             SW_LOG_INFO_ID( "ProfilerExportBenchTest.TraceJSONCost", "%# events: %# us (%# bytes)", threadEventCount * kThreadCount, watch.getElapsed().toMicroseconds(), json.size() );
             return json.empty() == false;
         }
@@ -100,8 +100,8 @@ namespace
             const Stopwatch                    writeWatch;
             const expected<MemoryExportResult> written = MemorySnapshotExport::writeSnapshot( snapshot, folder );
             SW_LOG_INFO_ID( "ProfilerExportBenchTest.MemorySnapshotCost", "%# resources, %# tag rows: collect %# us / write CSV %# us", bufferCount,
-                            snapshot.getSheet( MemorySheetType::Tags )._rows.size(), collectMicros, writeWatch.getElapsed().toMicroseconds() );
-            return written.has_value() && snapshot.getSheet( MemorySheetType::GPUResources )._rows.size() == bufferCount;
+                            snapshot.getSheet( MemorySheetType::Tags )._listRow.size(), collectMicros, writeWatch.getElapsed().toMicroseconds() );
+            return written.has_value() && snapshot.getSheet( MemorySheetType::GPUResources )._listRow.size() == bufferCount;
         }
     };
 } // namespace

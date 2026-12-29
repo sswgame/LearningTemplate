@@ -26,16 +26,16 @@ namespace sw::editor
     {
         struct EditorSelectionSubsystemInternal
         {
-            /** @brief 선택 @p inoutSelection 에 @p values 를 모드 @p mode 로 적용합니다. 오브젝트 · 에셋 선택이 같은 접기를 쓴다(`UniqueList::apply`). */
+            /** @brief 선택 @p inoutSelection 에 @p listValue 를 모드 @p mode 로 적용합니다. 오브젝트 · 에셋 선택이 같은 접기를 쓴다(`UniqueList::apply`). */
             template <typename T>
-            static void applySelection( UniqueList<T>& inoutSelection, const vector<T>& values, SelectionMode mode )
+            static void applySelection( UniqueList<T>& inoutSelection, const vector<T>& listValue, SelectionMode mode )
             {
                 if ( mode == SelectionMode::Replace )
                 {
                     inoutSelection.clear();
-                    inoutSelection.reserve( values.size() );
+                    inoutSelection.reserve( listValue.size() );
                 }
-                inoutSelection.apply( values, [mode]( bool bSelected )
+                inoutSelection.apply( listValue, [mode]( bool bSelected )
                 { return mode == SelectionMode::Remove || ( mode == SelectionMode::Toggle && bSelected ); } );
             }
         };
@@ -53,20 +53,20 @@ namespace sw::editor
         selectObjects( vector<GameObject*>{ pObject }, mode );
     }
 
-    void EditorSelectionSubsystem::selectObjects( const vector<GameObject*>& selectedObjects, SelectionMode mode )
+    void EditorSelectionSubsystem::selectObjects( const vector<GameObject*>& listSelectedObject, SelectionMode mode )
     {
         // 빼기만 하는 고르기는 사라진 핸들과 상관없으므로 선택 전체를 풀지 않는다 — 되돌리기 · 삭제가 오브젝트마다 빼기를 부른다.
         if ( mode != SelectionMode::Remove )
             pruneInvalid();
 
-        vector<GameObjectHandle> handles;
-        handles.reserve( selectedObjects.size() );
-        for ( const GameObject* pObject : selectedObjects )
+        vector<GameObjectHandle> listHandle;
+        listHandle.reserve( listSelectedObject.size() );
+        for ( const GameObject* pObject : listSelectedObject )
         {
             if ( pObject != nullptr && pObject->getHandle().isValid() )
-                handles.push_back( pObject->getHandle() );
+                listHandle.push_back( pObject->getHandle() );
         }
-        EditorSelectionSubsystemInternal::applySelection( _selectedObject, handles, mode );
+        EditorSelectionSubsystemInternal::applySelection( _selectedObject, listHandle, mode );
         notifyChanged();
     }
 
@@ -90,16 +90,16 @@ namespace sw::editor
         return pPrimary != nullptr ? pPrimary->getObjectID() : 0;
     }
 
-    void EditorSelectionSubsystem::getSelectedObjects( vector<GameObject*>& outObjects ) const
+    void EditorSelectionSubsystem::getSelectedObjects( vector<GameObject*>& outListObject ) const
     {
-        outObjects.clear();
-        outObjects.reserve( _selectedObject.size() );
+        outListObject.clear();
+        outListObject.reserve( _selectedObject.size() );
         GameObjectManager* pManager = findObjectManager();
         for ( const GameObjectHandle handle : _selectedObject )
         {
             GameObject* pObject = resolveIn( pManager, handle );
             if ( pObject != nullptr )
-                outObjects.push_back( pObject );
+                outListObject.push_back( pObject );
         }
     }
 
@@ -146,90 +146,90 @@ namespace sw::editor
     const vector<GameObjectHandle>& EditorSelectionSubsystem::updateCandidates( StructureFilter hasParts ) const
     {
         size_t slot = 0;
-        while ( slot < _candidates.size() && _candidates[slot]._hasParts != hasParts )
+        while ( slot < _listCandidates.size() && _listCandidates[slot]._hasParts != hasParts )
         {
             ++slot;
         }
-        if ( slot == _candidates.size() )
-            _candidates.push_back( Candidates{ hasParts } );
-        Candidates&        candidates = _candidates[slot];
+        if ( slot == _listCandidates.size() )
+            _listCandidates.push_back( Candidates{ hasParts } );
+        Candidates&        candidates = _listCandidates[slot];
         GameObjectManager* pManager   = findObjectManager();
         if ( candidates._key.matchOrStore( _revision, pManager ) )
-            return candidates._handles;
-        candidates._handles.clear();
+            return candidates._listHandle;
+        candidates._listHandle.clear();
         for ( const GameObjectHandle handle : _selectedObject )
         {
             const GameObject* pObject = resolveIn( pManager, handle );
             if ( pObject != nullptr && hasParts( *pObject ) )
-                candidates._handles.push_back( handle );
+                candidates._listHandle.push_back( handle );
         }
-        return candidates._handles;
+        return candidates._listHandle;
     }
 
-    void EditorSelectionSubsystem::getSelectedObjectIDs( vector<uint64>& outIDs ) const
+    void EditorSelectionSubsystem::getSelectedObjectIDs( vector<uint64>& outListID ) const
     {
-        outIDs.clear();
-        outIDs.reserve( _selectedObject.size() );
+        outListID.clear();
+        outListID.reserve( _selectedObject.size() );
         GameObjectManager* pManager = findObjectManager();
         for ( const GameObjectHandle handle : _selectedObject )
         {
             const GameObject* pObject = resolveIn( pManager, handle );
             if ( pObject != nullptr )
-                outIDs.push_back( pObject->getObjectID() );
+                outListID.push_back( pObject->getObjectID() );
         }
     }
 
-    void EditorSelectionSubsystem::getTopLevelObjects( vector<GameObject*>& outObjects ) const
+    void EditorSelectionSubsystem::getTopLevelObjects( vector<GameObject*>& outListObject ) const
     {
         GameObjectManager* pManager = findObjectManager();
         if ( _topLevelKey.matchOrStore( _revision, pManager ) )
         {
-            outObjects.clear();
-            outObjects.reserve( _topLevels.size() );
-            for ( const GameObjectHandle handle : _topLevels )
+            outListObject.clear();
+            outListObject.reserve( _listTopLevel.size() );
+            for ( const GameObjectHandle handle : _listTopLevel )
             {
                 GameObject* pObject = resolveIn( pManager, handle );
                 if ( pObject != nullptr )
-                    outObjects.push_back( pObject );
+                    outListObject.push_back( pObject );
             }
             return;
         }
-        vector<GameObject*> selectedList;
-        getSelectedObjects( selectedList );
-        outObjects = filterTopLevel( selectedList );
-        _topLevels.clear();
-        _topLevels.reserve( outObjects.size() );
-        for ( const GameObject* pObject : outObjects )
+        vector<GameObject*> listSelected;
+        getSelectedObjects( listSelected );
+        outListObject = filterTopLevel( listSelected );
+        _listTopLevel.clear();
+        _listTopLevel.reserve( outListObject.size() );
+        for ( const GameObject* pObject : outListObject )
         {
-            _topLevels.push_back( pObject->getHandle() );
+            _listTopLevel.push_back( pObject->getHandle() );
         }
     }
 
-    vector<GameObject*> EditorSelectionSubsystem::filterTopLevel( const vector<GameObject*>& objects )
+    vector<GameObject*> EditorSelectionSubsystem::filterTopLevel( const vector<GameObject*>& listObject )
     {
         // 조상 확인을 해시 집합으로 한다. 오브젝트 × 깊이이며, 목록 전체를 조상마다 훑지 않는다(8000 개 선택이면 그쪽이 제곱이다).
-        unordered_set<const GameObject*> pickedSet;
-        pickedSet.reserve( objects.size() );
-        for ( const GameObject* pObject : objects )
+        unordered_set<const GameObject*> uniquePicked;
+        uniquePicked.reserve( listObject.size() );
+        for ( const GameObject* pObject : listObject )
         {
             if ( pObject != nullptr )
-                pickedSet.insert( pObject );
+                uniquePicked.insert( pObject );
         }
-        vector<GameObject*> roots;
-        roots.reserve( objects.size() );
-        for ( GameObject* pObject : objects )
+        vector<GameObject*> listRoot;
+        listRoot.reserve( listObject.size() );
+        for ( GameObject* pObject : listObject )
         {
             if ( pObject == nullptr )
                 continue;
             bool bAncestorPicked = false;
             for ( const GameObject* pParent = pObject->getParent(); pParent != nullptr && bAncestorPicked == false; pParent = pParent->getParent() )
             {
-                bAncestorPicked = ContainerUtil::contains( pickedSet, pParent );
+                bAncestorPicked = ContainerUtil::contains( uniquePicked, pParent );
             }
             if ( bAncestorPicked == false )
-                roots.push_back( pObject );
+                listRoot.push_back( pObject );
         }
-        return roots;
+        return listRoot;
     }
 
     void EditorSelectionSubsystem::selectAsset( string_view assetPath, SelectionMode mode )
@@ -240,23 +240,23 @@ namespace sw::editor
         selectAssets( vector<string>{ string{ assetPath } }, mode );
     }
 
-    void EditorSelectionSubsystem::selectAssets( const vector<string>& assetPaths, SelectionMode mode )
+    void EditorSelectionSubsystem::selectAssets( const vector<string>& listAssetPath, SelectionMode mode )
     {
         // `selectObjects` 와 같은 접기다. 빈 경로는 고르지 않는다.
-        vector<string> paths;
-        paths.reserve( assetPaths.size() );
-        for ( const string& path : assetPaths )
+        vector<string> listPath;
+        listPath.reserve( listAssetPath.size() );
+        for ( const string& path : listAssetPath )
         {
             if ( path.empty() == false )
-                paths.push_back( path );
+                listPath.push_back( path );
         }
-        EditorSelectionSubsystemInternal::applySelection( _selectedAsset, paths, mode );
+        EditorSelectionSubsystemInternal::applySelection( _selectedAsset, listPath, mode );
         notifyChanged();
     }
 
-    void EditorSelectionSubsystem::remapAssets( const unordered_map<string, string>& oldToNew )
+    void EditorSelectionSubsystem::remapAssets( const unordered_map<string, string>& mapOldToNew )
     {
-        if ( oldToNew.empty() || _selectedAsset.empty() )
+        if ( mapOldToNew.empty() || _selectedAsset.empty() )
             return;
 
         // 목록을 새 id 로 다시 쓰고 색인을 새로 만든다. 칸마다 색인을 고치면 A→B · B→C 처럼 이어 옮길 때 아직 안 바꾼 옛 B 와 겹쳐 보인다.
@@ -265,8 +265,8 @@ namespace sw::editor
         remapped.reserve( _selectedAsset.size() );
         for ( string& selectedAsset : _selectedAsset.takeAll() )
         {
-            const auto it = oldToNew.find( selectedAsset );
-            if ( it != oldToNew.end() )
+            const auto it = mapOldToNew.find( selectedAsset );
+            if ( it != mapOldToNew.end() )
             {
                 selectedAsset = it->second;
                 bChanged      = true;

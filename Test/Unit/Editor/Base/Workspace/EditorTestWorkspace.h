@@ -24,20 +24,20 @@ namespace sw::test
     class FakeModuleStateTable final : public IModuleStateTable
     {
     public:
-        void               store( string_view key, vector<uint8>&& bytes ) override { _storedMap[string( key )] = std::move( bytes ); }
+        void               store( string_view key, vector<uint8>&& bytes ) override { _mapStored[string( key )] = std::move( bytes ); }
         [[nodiscard]] bool take( string_view key, vector<uint8>& outBytes ) override
         {
-            const auto it = _storedMap.find( string( key ) );
-            if ( it == _storedMap.end() )
+            const auto it = _mapStored.find( string( key ) );
+            if ( it == _mapStored.end() )
                 return false;
             outBytes = std::move( it->second );
-            _storedMap.erase( it );
+            _mapStored.erase( it );
             return true;
         }
-        size_t getStoredCount() const { return _storedMap.size(); }
+        size_t getStoredCount() const { return _mapStored.size(); }
 
     private:
-        map<string, vector<uint8>> _storedMap;
+        map<string, vector<uint8>> _mapStored;
     };
 
     /** @brief 에디터 테스트의 작업 공간 준비입니다. */

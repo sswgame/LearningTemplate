@@ -57,7 +57,7 @@ SW_TEST_CASE( TerrainLayersTest, SplatPlanesSplitLayersIntoTwoRGBATextures )
 {
     HeightfieldAsset data;
     data._resolution = 3;
-    data._heights.assign( 9, 0u );
+    data._listHeight.assign( 9, 0u );
     TerrainHeightfield field;
     SW_REQUIRE_TRUE( field.initialize( data, float3{ 0.0f, 0.0f, 0.0f }, float2{ 2.0f, 2.0f }, 0.0f, 1.0f ) );
 
@@ -109,7 +109,7 @@ SW_TEST_CASE( TerrainLayersTest, HighLayerWeightsAreReadAndNormalized )
 {
     HeightfieldAsset data;
     data._resolution = 3;
-    data._heights.assign( 9, 0u );
+    data._listHeight.assign( 9, 0u );
     TerrainHeightfield field;
     SW_REQUIRE_TRUE( field.initialize( data, float3{ 0.0f, 0.0f, 0.0f }, float2{ 2.0f, 2.0f }, 0.0f, 1.0f ) );
 

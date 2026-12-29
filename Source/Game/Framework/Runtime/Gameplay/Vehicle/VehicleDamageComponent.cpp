@@ -28,11 +28,11 @@ namespace sw
 
     void VehicleDamageComponent::receiveHit( const HitInfo& hit )
     {
-        vector<GameObject*> children;
-        getOwner().getChildren( children );
+        vector<GameObject*> listChild;
+        getOwner().getChildren( listChild );
         VehiclePartComponent* pNearest        = nullptr;
         float32               nearestDistance = 0.0f;
-        for ( GameObject* pChild : children )
+        for ( GameObject* pChild : listChild )
         {
             VehiclePartComponent* pPart  = pChild->getComponent<VehiclePartComponent>();
             const SceneComponent* pScene = pChild->getPrimarySceneComponent();
@@ -51,9 +51,9 @@ namespace sw
 
     bool VehicleDamageComponent::damagePart( const hashed_string& partName, float32 amount )
     {
-        vector<GameObject*> children;
-        getOwner().getChildren( children );
-        for ( GameObject* pChild : children )
+        vector<GameObject*> listChild;
+        getOwner().getChildren( listChild );
+        for ( GameObject* pChild : listChild )
         {
             VehiclePartComponent* pPart = pChild->getName() == partName ? pChild->getComponent<VehiclePartComponent>() : nullptr;
             if ( pPart == nullptr )

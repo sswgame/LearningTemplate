@@ -447,7 +447,7 @@ _RADIANCE_RESOLUTION = 128
 # OctahedralRadianceMap 파일 머리말(매직 SWRM · 버전 · 한 변) — C++ kMagic(ByteOrderCodec::makeFourCC 는 첫 글자가 낮은 바이트) · kVersion 과 같다.
 _RADIANCE_MAGIC = b"SWRM"
 _RADIANCE_VERSION = 0
-# 원본 .hdr 에서 임포트가 내는 텍스처 산출물의 이름(원본 .meta `_outputs` 줄)
+# 원본 .hdr 에서 임포트가 내는 텍스처 산출물의 이름(원본 .meta `_listOutput` 줄)
 _TEXTURE_OUTPUT_NAME = ".dds"
 # 프리팹에 쓰는 칸 이름(C++ 멤버)
 _ObjectField = ScriptMember.GameObject
@@ -580,13 +580,13 @@ def make_prefab_text(name: str, list_coefficient: Sequence[float], texture_guid:
     return f"""<!-- Scripts/assets/bake_assets.py 가 지었다 — 손으로 고치지 않는다. 그림은 텍스처, 간접 조명은 원본을 투영한 SH9 계수, 반사는 곁의 .radiancemap 을 거른 것이다. -->
 <Prefab formatVersion="0" name="Sky_{name}">
 	<GameObject {SchemaKey._schemaVersion}="0" {_ObjectField._name}="Sky_{name}" {_ObjectField._bActive}="true">
-		<{_ObjectField._components}>
+		<{_ObjectField._listComponent}>
 			<SkyComponent{local_id_attribute} {_SkyField._intensity}="1" {_SkyField._mode}="Hdri" {_SkyField._hdriTexture}="{GUID_REFERENCE_PREFIX}{texture_guid}" {_SkyField._hdriRotation}="0" {_SkyField._hdriRadianceMap}="{GUID_REFERENCE_PREFIX}{radiance_map_guid}">
-				<{_SkyField._hdriAmbientList}>
+				<{_SkyField._listHdriAmbient}>
 {items}
-				</{_SkyField._hdriAmbientList}>
+				</{_SkyField._listHdriAmbient}>
 			</SkyComponent>
-		</{_ObjectField._components}>
+		</{_ObjectField._listComponent}>
 	</GameObject>
 </Prefab>
 """

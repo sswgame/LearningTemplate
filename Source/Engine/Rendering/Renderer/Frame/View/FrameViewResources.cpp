@@ -74,8 +74,8 @@ namespace sw
 
     void FrameViewTarget::clearTransparentOrder()
     {
-        _transparentBatchOrders.clear();
-        _particleSlots.clear();
+        _listTransparentBatchOrder.clear();
+        _listParticleSlot.clear();
         _bHasParticleOrder   = SW_FALSE;
         _bHasTransparentRank = SW_FALSE;
         _bUsesViewSlotStream = SW_FALSE;
@@ -105,50 +105,50 @@ namespace sw
             }
 
             /** @brief 선언한 첨부 @p index 의 칸을 올립니다. 칸은 선언한 첨부 자리마다 하나다(선언 밖 이름은 번호가 없어 적지 않는다). */
-            static void setFlag( const optional<uint32>& index, vector<uint8>& outFlags )
+            static void setFlag( const optional<uint32>& index, vector<uint8>& outListFlag )
             {
                 if ( index.has_value() )
-                    outFlags[*index] = SW_TRUE;
+                    outListFlag[*index] = SW_TRUE;
             }
 
             /** @brief 첨부 하나가 이번 프레임에 "읽힌다" 로 적혀 있으면 true 입니다. */
-            static bool isNeeded( const RenderGraphPassDesc::ResolvedAttachment& attachment, const vector<uint8>& neededList )
+            static bool isNeeded( const RenderGraphPassDesc::ResolvedAttachment& attachment, const vector<uint8>& listNeeded )
             {
-                return attachment._declaredIndex.has_value() && neededList[*attachment._declaredIndex] == SW_TRUE;
+                return attachment._declaredIndex.has_value() && listNeeded[*attachment._declaredIndex] == SW_TRUE;
             }
 
             /** @brief 도는 패스가 읽는 첨부를 "읽힌다" 로 적습니다. @p bIncludeOutputs 면 쓰는 첨부도 적는다(늘 도는 패스는 앞 판을 불러 이어 그릴 수 있다). 선언 번호는 로드가 패스마다 채웠다. */
-            static void markReads( const RenderGraphPassDesc& pass, bool bIncludeOutputs, vector<uint8>& outNeededList, bool bSkipSceneCopyInputs = false )
+            static void markReads( const RenderGraphPassDesc& pass, bool bIncludeOutputs, vector<uint8>& outListNeeded, bool bSkipSceneCopyInputs = false )
             {
-                for ( const RenderGraphPassDesc::ResolvedAttachment& input : pass._resolvedInputs )
+                for ( const RenderGraphPassDesc::ResolvedAttachment& input : pass._listResolvedInput )
                 {
                     if ( bSkipSceneCopyInputs && isSceneCopyInput( input ) )
                         continue;
-                    setFlag( input._declaredIndex, outNeededList );
+                    setFlag( input._declaredIndex, outListNeeded );
                 }
-                setFlag( pass._resolvedDepthIndex, outNeededList );
+                setFlag( pass._resolvedDepthIndex, outListNeeded );
                 if ( bIncludeOutputs == false )
                     return;
-                for ( const uint32 outputIndex : pass._resolvedOutputIndices )
+                for ( const uint32 outputIndex : pass._listResolvedOutputIndex )
                 {
-                    outNeededList[outputIndex] = SW_TRUE;
+                    outListNeeded[outputIndex] = SW_TRUE;
                 }
             }
 
             /** @brief 도는 패스가 쓰는 첨부(모든 출력과 깊이 첨부 — 깊이는 읽기만 해도 렌더 패스에 걸린다)를 쓴 칸에 올립니다. */
-            static void addWrites( const RenderGraphPassDesc& pass, vector<uint8>& outWrittenList )
+            static void addWrites( const RenderGraphPassDesc& pass, vector<uint8>& outListWritten )
             {
-                for ( const uint32 outputIndex : pass._resolvedOutputIndices )
+                for ( const uint32 outputIndex : pass._listResolvedOutputIndex )
                 {
-                    outWrittenList[outputIndex] = SW_TRUE;
+                    outListWritten[outputIndex] = SW_TRUE;
                 }
-                setFlag( pass._resolvedDepthIndex, outWrittenList );
+                setFlag( pass._resolvedDepthIndex, outListWritten );
             }
 
             /** @brief 패스의 원본(SourceColor 입력)입니다. 없으면 nullptr 입니다(꺼지면 원본을 가리키는 타입은 로드가 막는다). */
             static const RenderGraphPassDesc::ResolvedAttachment* findSource( const RenderGraphPassDesc& pass )
             {
-                for ( const RenderGraphPassDesc::ResolvedAttachment& input : pass._resolvedInputs )
+                for ( const RenderGraphPassDesc::ResolvedAttachment& input : pass._listResolvedInput )
                 {
                     if ( input._role == EngineTextureRole::SourceColor )
                         return &input;
@@ -187,7 +187,7 @@ namespace sw
                     return true;
                 const RenderViewModeInfo& viewModeInfo = RenderViewModeInfo::find( settings._viewMode );
                 const bool                bShowsScene  = viewModeInfo.usesSceneEffects(); // 값 보기 · 와이어프레임이 아니라 장면 색을 그리는 뷰다
-                // 강조 방식을 적은 종류(`_highlightStyles`)는 장면을 그리는 뷰에 그 방식의 인스턴스가 있을 때만 돈다 — 방식 목록이 조건이라 줄에 조건 칸을 따로 적지 않는다.
+                // 강조 방식을 적은 종류(`_listHighlightStyle`)는 장면을 그리는 뷰에 그 방식의 인스턴스가 있을 때만 돈다 — 방식 목록이 조건이라 줄에 조건 칸을 따로 적지 않는다.
                 const uint8 highlightStyles     = info.getHighlightStyleMask();
                 const bool  bHighlightInstances = bShowsScene && ( sceneState._highlightStyleMask & highlightStyles ) != 0;
                 if ( highlightStyles != 0 && bHighlightInstances == false )
@@ -269,7 +269,7 @@ namespace sw
             {
                 if ( view._transientPool.hasSharedPool() )
                     return RenderPassCacheInputs::None;
-                if ( Memory::compare( view._skyLUTInputs._atmospheres, inputs._atmospheres, sizeof( inputs._atmospheres ) ) != 0 )
+                if ( Memory::compare( view._skyLUTInputs._arrAtmosphere, inputs._arrAtmosphere, sizeof( inputs._arrAtmosphere ) ) != 0 )
                     return RenderPassCacheInputs::None;
                 if ( Memory::compare( &view._skyLUTInputs._toLight, &inputs._toLight, sizeof( float4 ) ) != 0 )
                     return RenderPassCacheInputs::Atmosphere;
@@ -289,9 +289,9 @@ namespace sw
         , _upscale{ upscale }
         , _viewCapture{ pDevice, pipeline }
         , _sharedTransientPool{}
-        , _scratchNeededAttachments{}
-        , _scratchNeededIfVisibleList{}
-        , _scratchWrittenAttachments{}
+        , _listScratchNeededAttachment{}
+        , _listScratchNeededIfVisible{}
+        , _listScratchWrittenAttachment{}
     {
     }
 
@@ -342,17 +342,17 @@ namespace sw
     {
         // 능력이 있는 백엔드(DX12)만 — 없으면 같은 서술끼리만 나눈다(아래 allocateAlias, 능력 표가 정한 길).
         const bool bNoPlacedTextures = _pDevice == nullptr || _pDevice->getCapabilities()._bPlacedTextures == SW_FALSE;
-        if ( bNoPlacedTextures || aliasPlan._placeables.size() < 2 )
+        if ( bNoPlacedTextures || aliasPlan._listPlaceable.size() < 2 )
             return;
         IRHIDevice&                         device = *_pDevice;
-        vector<RenderGraphMemoryItem>       items;
-        vector<const RenderPassAttachment*> attachments;
-        for ( const RenderGraphAliasCandidate& candidate : aliasPlan._placeables )
+        vector<RenderGraphMemoryItem>       listItem;
+        vector<const RenderPassAttachment*> listAttachment;
+        for ( const RenderGraphAliasCandidate& candidate : aliasPlan._listPlaceable )
         {
             // 이번 프레임에 쓰지 않는 첨부(빠진 패스의 출력)는 나중에 그 패스가 처음 돌 때 자기 텍스처로 만든다 — 힙 계획에 넣지 않는다.
-            if ( _scratchWrittenAttachments[candidate._attachmentIndex] == SW_FALSE )
+            if ( _listScratchWrittenAttachment[candidate._attachmentIndex] == SW_FALSE )
                 continue;
-            const RenderPassAttachment* pAttachment = &_pipeline.getDesc()._attachments[candidate._attachmentIndex];
+            const RenderPassAttachment* pAttachment = &_pipeline.getDesc()._listAttachment[candidate._attachmentIndex];
             if ( RHIFormatInfo::isDepth( pAttachment->_format ) )
                 continue;
             const RHITextureDesc desc = TransientAttachmentPool::makeTextureDesc(
@@ -361,18 +361,18 @@ namespace sw
             const RHITextureAllocationInfo info = device.getTextureAllocationInfo( desc );
             if ( info._sizeBytes == 0 )
                 continue;
-            items.push_back( RenderGraphMemoryItem{ candidate._name, info._sizeBytes, info._alignment, candidate._firstLevel, candidate._lastLevel } );
-            attachments.push_back( pAttachment );
+            listItem.push_back( RenderGraphMemoryItem{ candidate._name, info._sizeBytes, info._alignment, candidate._firstLevel, candidate._lastLevel } );
+            listAttachment.push_back( pAttachment );
         }
-        const RenderGraphMemoryPlan plan = RenderGraphMemoryPlan::make( items );
+        const RenderGraphMemoryPlan plan = RenderGraphMemoryPlan::make( listItem );
         // 겹친 바이트가 없으면(모두 수명이 겹친다) 힙이 메모리를 아끼지 않는다 — 커밋 텍스처 그대로 둔다.
         if ( plan._heapBytes == 0 || plan._heapBytes >= plan._sumBytes )
             return;
-        for ( size_t index = 0; index < items.size(); ++index )
+        for ( size_t index = 0; index < listItem.size(); ++index )
         {
-            const RenderPassAttachment& attachment = *attachments[index];
-            (void)pool.allocatePlaced( _pDevice, items[index]._name, attachment._format, attachment.getOps(), attachment._resolutionSpace, attachment._resolutionDivisor, plan._heapBytes,
-                                       plan._offsets[index] );
+            const RenderPassAttachment& attachment = *listAttachment[index];
+            (void)pool.allocatePlaced( _pDevice, listItem[index]._name, attachment._format, attachment.getOps(), attachment._resolutionSpace, attachment._resolutionDivisor, plan._heapBytes,
+                                       plan._listOffset[index] );
         }
         SW_PROFILE_COUNT( "RT.Frame.transientHeapBytes", plan._heapBytes );
     }
@@ -416,35 +416,35 @@ namespace sw
     void FrameViewResources::syncAttachmentHistories( FrameViewTarget& view )
     {
         // 파이프라인의 기록 첨부 차례와 같게 둔다 — 파이프라인을 바꾸면 어긋난 칸부터 놓고 다시 더한다(텍스처는 쓰는 프레임에 `updateOutputHistory` 가 만든다).
-        vector<FrameAttachmentHistory>& histories = view._attachmentHistories;
-        size_t                          matched   = 0;
-        for ( const RenderGraphPassDesc& pass : _pipeline.getDesc()._passes )
+        vector<FrameAttachmentHistory>& listHistory = view._listAttachmentHistory;
+        size_t                          matched     = 0;
+        for ( const RenderGraphPassDesc& pass : _pipeline.getDesc()._listPass )
         {
-            for ( const RenderGraphPassDesc::ResolvedAttachment& output : pass._resolvedColorOutputs )
+            for ( const RenderGraphPassDesc::ResolvedAttachment& output : pass._listResolvedColorOutput )
             {
                 if ( output._historyResource.empty() )
                     continue;
-                const bool bSame = matched < histories.size() && histories[matched]._attachment == output._attachment && histories[matched]._resource == output._historyResource;
+                const bool bSame = matched < listHistory.size() && listHistory[matched]._attachment == output._attachment && listHistory[matched]._resource == output._historyResource;
                 if ( bSame == false )
                 {
-                    for ( size_t index = matched; index < histories.size(); ++index )
+                    for ( size_t index = matched; index < listHistory.size(); ++index )
                     {
-                        histories[index]._history.release( _pDevice );
+                        listHistory[index]._history.release( _pDevice );
                     }
-                    histories.resize( matched );
-                    FrameAttachmentHistory& added = histories.emplace_back();
+                    listHistory.resize( matched );
+                    FrameAttachmentHistory& added = listHistory.emplace_back();
                     added._attachment             = output._attachment;
                     added._resource               = output._historyResource;
                 }
-                histories[matched]._blend = output._historyBlend;
+                listHistory[matched]._blend = output._historyBlend;
                 ++matched;
             }
         }
-        for ( size_t index = matched; index < histories.size(); ++index )
+        for ( size_t index = matched; index < listHistory.size(); ++index )
         {
-            histories[index]._history.release( _pDevice );
+            listHistory[index]._history.release( _pDevice );
         }
-        histories.resize( matched );
+        listHistory.resize( matched );
     }
 
     void FrameViewResources::ensureHZB( FrameViewTarget& view )
@@ -497,7 +497,7 @@ namespace sw
         view._postProcessChainAfterTonemap.release( _pDevice );
         view._bOcclusionTilesThisFrame = SW_FALSE;
         view._bHZBValid                = SW_FALSE;
-        view._passCacheValidList.clear(); // 남은 출력도 풀과 함께 놓인다
+        view._listPassCacheValid.clear(); // 남은 출력도 풀과 함께 놓인다
         // 아래 release 는 모두 장치가 없으면 핸들만 잊는다. 장치가 사라졌으면 HZB 를 만들던 재시도 기록도 버린다.
         if ( _pDevice == nullptr )
             view._hzbCreate.reset();
@@ -512,7 +512,7 @@ namespace sw
 
         // 기록은 출력의 복사본이라 크기가 정확히 같아야 한다(CopyResource 제약). 트랜지언트가
         // 새 크기로 다시 잡히면 이것도 같이 버려야 updateOutputHistory 가 새 크기로 다시 만든다.
-        for ( FrameAttachmentHistory& attachmentHistory : view._attachmentHistories )
+        for ( FrameAttachmentHistory& attachmentHistory : view._listAttachmentHistory )
         {
             attachmentHistory._history.release( _pDevice );
         }
@@ -525,9 +525,9 @@ namespace sw
         {
             if ( pPass == nullptr )
                 return;
-            const size_t passIndex = static_cast<size_t>( pPass - pipeline.getDesc()._passes.data() );
-            if ( passIndex < view._passDisabledList.size() )
-                view._passDisabledList[passIndex] = SW_TRUE;
+            const size_t passIndex = static_cast<size_t>( pPass - pipeline.getDesc()._listPass.data() );
+            if ( passIndex < view._listPassDisabled.size() )
+                view._listPassDisabled[passIndex] = SW_TRUE;
         };
         if ( bLateOcclusionRegistered == false )
             drop( pipeline.findUniquePass( "LateOcclusion" ) );
@@ -548,11 +548,11 @@ namespace sw
         for ( const bool bAliasTurn : { false, true } )
         {
             // 쓴 칸은 선언한 첨부 자리마다 하나다 — 선언 밖 이름(Swapchain)은 첨부가 아니다. 선언하지 않은 입출력은 파이프라인 로드가 거절한다(코드가 이름으로 포맷 · 클리어 색을 짐작해 첨부를 더 만드는 길이 없다).
-            for ( size_t attachmentIndex = 0; attachmentIndex < pipelineDesc._attachments.size(); ++attachmentIndex )
+            for ( size_t attachmentIndex = 0; attachmentIndex < pipelineDesc._listAttachment.size(); ++attachmentIndex )
             {
-                const RenderPassAttachment& attachment = pipelineDesc._attachments[attachmentIndex];
+                const RenderPassAttachment& attachment = pipelineDesc._listAttachment[attachmentIndex];
                 const hashed_string&        name       = attachment._name;
-                if ( _scratchWrittenAttachments[attachmentIndex] == SW_FALSE || pool.contains( name ) )
+                if ( _listScratchWrittenAttachment[attachmentIndex] == SW_FALSE || pool.contains( name ) )
                     continue;
                 const hashed_string aliasOwner = aliasPlan.findOwner( name );
                 if ( aliasOwner.empty() == bAliasTurn )
@@ -570,7 +570,7 @@ namespace sw
                 const bool   bSkyClouds = role == EngineTextureRole::SkyClouds;
                 const uint32 divisor    = bSkyClouds ? view._skyCloudResolutionDivisor : attachment._resolutionDivisor;
                 SW_ASSERT( divisor > 0 );
-                const bool bCompute   = RenderGraphPassDesc::isUnorderedAccessAttachment( _pipeline.getDesc()._passes, attachment._name, _pDevice->supportsNativeBindlessSampling() );
+                const bool bCompute   = RenderGraphPassDesc::isUnorderedAccessAttachment( _pipeline.getDesc()._listPass, attachment._name, _pDevice->supportsNativeBindlessSampling() );
                 const bool bShareable = name != AttachmentNames::getBuiltin()._sceneDepth; // 장면 깊이는 다음 프레임의 깊이 기록이 읽는다
                 // 한 렌더 패스 묶음 안에서만 사는 첨부는 타일 GPU 에서 메모리 없는 텍스처다(별칭 계획은 이 첨부를 넣지 않았다, `FrameRecorder::rebuildTransientAliasPlan`).
                 const bool bCaptured   = view._captureSerial != 0; // 되읽을 그림이라 메모리에 남아야 한다
@@ -601,38 +601,38 @@ namespace sw
     bool FrameViewResources::ageAttachments( TransientAttachmentPool& pool )
     {
         // 선언한 첨부마다 프레임에 한 번 나아간다 — 쓰는 패스가 여럿인 첨부도 한 번이다. 풀에 없는 첨부는 건너뛴다.
-        bool                                bReleased   = false;
-        const vector<RenderPassAttachment>& attachments = _pipeline.getDesc()._attachments;
-        for ( size_t index = 0; index < attachments.size(); ++index )
+        bool                                bReleased      = false;
+        const vector<RenderPassAttachment>& listAttachment = _pipeline.getDesc()._listAttachment;
+        for ( size_t index = 0; index < listAttachment.size(); ++index )
         {
-            const bool bWritten = _scratchWrittenAttachments[index] == SW_TRUE;
-            bReleased           = pool.releaseIfIdle( _pDevice, attachments[index]._name, bWritten ) || bReleased;
+            const bool bWritten = _listScratchWrittenAttachment[index] == SW_TRUE;
+            bReleased           = pool.releaseIfIdle( _pDevice, listAttachment[index]._name, bWritten ) || bReleased;
         }
         return bReleased;
     }
 
     FrameViewResources::PassSelectionResult FrameViewResources::applyViewPassSelection( FrameViewTarget& view, const float4x4& viewProj, const ViewPassSceneState& sceneState,
-                                                                                        const RenderGraphAliasPlan& aliasPlan, vector_reference<const ExtensionFramePass> extensionPasses )
+                                                                                        const RenderGraphAliasPlan& aliasPlan, vector_reference<const ExtensionFramePass> listExtensionPass )
     {
         using Internal           = FrameViewResourcesInternal;
         const bool bObjectMotion = sceneState._bObjectMotion == SW_TRUE;
         // 모션 블러의 속도는 카메라(지난 뷰-투영과의 차이)와 물체(화면 속도)다. 컷이거나 둘 다 서 있으면 모든 픽셀이 원본이다(motion_blur.hlsl).
         const bool                         bCameraStill = Memory::compare( &view._previousViewProj, &viewProj, sizeof( float4x4 ) ) == 0;
         const bool                         bMotionStill = view._bHistoryReset == SW_TRUE || ( bCameraStill && bObjectMotion == false );
-        const vector<RenderGraphPassDesc>& passes       = _pipeline.getDesc()._passes;
+        const vector<RenderGraphPassDesc>& listPass     = _pipeline.getDesc()._listPass;
         const RenderPipelineDesc&          pipelineDesc = _pipeline.getDesc();
         TransientAttachmentPool&           pool         = view._transientPool;
         // 선언한 첨부 자리마다 "이번 프레임에 읽힌다" 하나 — 크기가 같으면 할당하지 않는다(프레임마다 · 뷰마다 부른다).
-        vector<uint8>& neededList = _scratchNeededAttachments;
-        neededList.assign( pipelineDesc._attachments.size(), SW_FALSE );
-        view._passDisabledList.assign( passes.size(), SW_FALSE );
-        _scratchWrittenAttachments.assign( pipelineDesc._attachments.size(), SW_FALSE );
+        vector<uint8>& listNeeded = _listScratchNeededAttachment;
+        listNeeded.assign( pipelineDesc._listAttachment.size(), SW_FALSE );
+        view._listPassDisabled.assign( listPass.size(), SW_FALSE );
+        _listScratchWrittenAttachment.assign( pipelineDesc._listAttachment.size(), SW_FALSE );
         bool bForwardSet = false;
         // 기록을 쓰는지는 이 고르기 하나가 정한다 — 기록 첨부(`_history`)를 쓰는 패스가 돌면 그 기록이 쌓인다(패스 종류를 보지 않는다). 다음 프레임의 `beginViewHistory` 가 읽는다.
         syncAttachmentHistories( view );
         const auto markOutputHistories = [&view]( const RenderGraphPassDesc& pass )
         {
-            for ( const RenderGraphPassDesc::ResolvedAttachment& output : pass._resolvedColorOutputs )
+            for ( const RenderGraphPassDesc::ResolvedAttachment& output : pass._listResolvedColorOutput )
             {
                 FrameViewHistory* pHistory = output._historyResource.empty() ? nullptr : view.findAttachmentHistory( output._attachment );
                 if ( pHistory != nullptr )
@@ -640,27 +640,27 @@ namespace sw
             }
         };
         // 모듈 확장 패스는 늘 돈다 — 읽는 첨부의 쓰는 쪽이 빠지지 않고, 쓰는 첨부 · 깊이 첨부가 있다. 선언에 없는 이름(모듈 임시 텍스처)은 `FrameExtensionPasses::allocateTextures` 가 만든다.
-        for ( const ExtensionFramePass& extension : extensionPasses )
+        for ( const ExtensionFramePass& extension : listExtensionPass )
         {
             // 선언 첨부 번호는 선언 검사가 한 번 채웠다(`ExtensionPassAttachmentIndex`) — 이름으로 선언 목록을 훑지 않는다.
             SW_ASSERT( extension._pAttachmentIndex != nullptr );
             const ExtensionPassAttachmentIndex& attachmentIndex = *extension._pAttachmentIndex;
-            for ( const optional<uint32>& readIndex : attachmentIndex._reads )
+            for ( const optional<uint32>& readIndex : attachmentIndex._listRead )
             {
-                Internal::setFlag( readIndex, neededList );
+                Internal::setFlag( readIndex, listNeeded );
             }
-            for ( const optional<uint32>& writeIndex : attachmentIndex._writes )
+            for ( const optional<uint32>& writeIndex : attachmentIndex._listWrite )
             {
-                Internal::setFlag( writeIndex, neededList );
-                Internal::setFlag( writeIndex, _scratchWrittenAttachments );
+                Internal::setFlag( writeIndex, listNeeded );
+                Internal::setFlag( writeIndex, _listScratchWrittenAttachment );
             }
-            Internal::setFlag( attachmentIndex._depth, neededList );
-            Internal::setFlag( attachmentIndex._depth, _scratchWrittenAttachments );
+            Internal::setFlag( attachmentIndex._depth, listNeeded );
+            Internal::setFlag( attachmentIndex._depth, _listScratchWrittenAttachment );
         }
         // 패스를 빼는 규칙(꺼진 효과 · 숨은 배치 종류 · 출력을 읽는 쪽 없음)은 이 고르기 하나에서 돈다(언리얼 RDG pass culling 자리). 숨은 종류가 없을 때의 "읽힌다" 를
-        // 그림자 표(`neededIfVisibleList`)로 함께 세어, 빠진 패스가 숨은 종류 때문인지(`_visibilitySkippedCount`) 읽는 쪽이 없어서인지(`_unreadCulledCount`) 가른다.
-        vector<uint8>& neededIfVisibleList = _scratchNeededIfVisibleList;
-        neededIfVisibleList                = neededList;
+        // 그림자 표(`listNeededIfVisible`)로 함께 세어, 빠진 패스가 숨은 종류 때문인지(`_visibilitySkippedCount`) 읽는 쪽이 없어서인지(`_unreadCulledCount`) 가른다.
+        vector<uint8>& listNeededIfVisible = _listScratchNeededIfVisible;
+        listNeededIfVisible                = listNeeded;
         PassSelectionResult result{};
         const auto          isHiddenType = [&sceneState]( RenderPassVisibility type )
         { return type != RenderPassVisibility::None && ( sceneState._hiddenBatchMask & EnumUtil::bit<uint32>( type ) ) != 0; };
@@ -670,13 +670,13 @@ namespace sw
         const RenderPassCacheInputs unchangedInputs = Internal::findUnchangedCacheInputs( view, sceneState._skyLUTInputs, viewProj );
         if ( Memory::compare( &view._cloudFarInputs, &sceneState._cloudFarInputs, sizeof( CloudFarInputs ) ) != 0 )
             view._cloudFarPendingSlices = CloudFarInputs::kColumnSliceCount;
-        vector<uint8>& cacheValidList = view._passCacheValidList;
-        if ( cacheValidList.size() != passes.size() )
-            cacheValidList.assign( passes.size(), SW_FALSE );
+        vector<uint8>& listCacheValid = view._listPassCacheValid;
+        if ( listCacheValid.size() != listPass.size() )
+            listCacheValid.assign( listPass.size(), SW_FALSE );
         // 뒤에서부터 본다 — 패스가 돌지는 뒤의 패스가 그 출력을 읽는지로 정해진다(읽는 쪽은 늘 쓰는 쪽보다 뒤에 선언한다).
-        for ( size_t passIndex = passes.size(); passIndex-- > 0; )
+        for ( size_t passIndex = listPass.size(); passIndex-- > 0; )
         {
-            const RenderGraphPassDesc&  pass        = passes[passIndex];
+            const RenderGraphPassDesc&  pass        = listPass[passIndex];
             const RenderPassTypeInfo&   info        = RenderPassTypeInfo::find( pass._type );
             const RenderPassCacheInputs cacheInputs = info.getCacheInputs();
             // 나눠 쓰는 풀(추가 뷰)은 맵을 남기지 못해 매번 구워야 한다 — 그 뷰는 굽지 않고 구름 패스가 끝까지 걷는다.
@@ -686,52 +686,52 @@ namespace sw
             const bool bTransparent   = info.usesTransparentBatch();
             const bool bSkipCopies    = bTransparent && sceneState._bRefractionBatches == SW_FALSE;
             const bool bSameInputs    = cacheInputs == RenderPassCacheInputs::CloudLayer ? view._cloudFarPendingSlices == 0 : cacheInputs <= unchangedInputs;
-            const bool bHadOutput     = cacheValidList[passIndex] == SW_TRUE;
-            const bool bCacheValid    = cacheValidList[passIndex] == SW_TRUE && cacheInputs != RenderPassCacheInputs::None && bSameInputs;
-            cacheValidList[passIndex] = SW_FALSE;
+            const bool bHadOutput     = listCacheValid[passIndex] == SW_TRUE;
+            const bool bCacheValid    = listCacheValid[passIndex] == SW_TRUE && cacheInputs != RenderPassCacheInputs::None && bSameInputs;
+            listCacheValid[passIndex] = SW_FALSE;
             if ( pass._bSelectable == SW_FALSE )
             {
                 // 비활성인 덧그리는 패스는 출력이 그대로라 입력을 필요로 하지 않는다 — 그것만 읽는 사본이 아래에서 빠진다.
                 if ( bEffectOff || bTypeHidden )
                 {
-                    view._passDisabledList[passIndex] = SW_TRUE;
+                    view._listPassDisabled[passIndex] = SW_TRUE;
                     if ( bTypeHidden )
                     {
                         ++result._visibilitySkippedCount;
-                        Internal::markReads( pass, true, neededIfVisibleList, bSkipCopies );
+                        Internal::markReads( pass, true, listNeededIfVisible, bSkipCopies );
                     }
                     continue;
                 }
                 markOutputHistories( pass );
-                Internal::markReads( pass, true, neededList, bSkipCopies || ( bTransparent && bRefractionHidden ) );
-                Internal::markReads( pass, true, neededIfVisibleList, bSkipCopies );
-                Internal::addWrites( pass, _scratchWrittenAttachments );
+                Internal::markReads( pass, true, listNeeded, bSkipCopies || ( bTransparent && bRefractionHidden ) );
+                Internal::markReads( pass, true, listNeededIfVisible, bSkipCopies );
+                Internal::addWrites( pass, _listScratchWrittenAttachment );
                 continue;
             }
             const bool bOff           = bEffectOff || bTypeHidden;
-            const auto isOutputNeeded = [&]( const vector<uint8>& flags )
+            const auto isOutputNeeded = [&]( const vector<uint8>& listFlag )
             {
-                return ContainerUtil::containsIf( pass._resolvedColorOutputs, [&]( const RenderGraphPassDesc::ResolvedAttachment& output )
-                { return Internal::isNeeded( output, flags ); } );
+                return ContainerUtil::containsIf( pass._listResolvedColorOutput, [&]( const RenderGraphPassDesc::ResolvedAttachment& output )
+                { return Internal::isNeeded( output, listFlag ); } );
             };
-            const bool                                           bOutputNeeded          = isOutputNeeded( neededList );
-            const bool                                           bOutputNeededIfVisible = isOutputNeeded( neededIfVisibleList );
+            const bool                                           bOutputNeeded          = isOutputNeeded( listNeeded );
+            const bool                                           bOutputNeededIfVisible = isOutputNeeded( listNeededIfVisible );
             const bool                                           bConsumed              = pass._bConsumed == SW_TRUE;
             const RenderGraphPassDesc::ResolvedAttachment* const pSource                = Internal::findSource( pass );
             const bool                                           bForwards              = bOff && info.shouldBypassToSource() && pSource != nullptr;
             // 숨은 종류가 없었다면 돌았을 패스다 — 그때의 읽기를 그림자 표에 적는다.
             const bool bRunsIfVisible = bEffectOff == false && ( bOutputNeededIfVisible || bConsumed == false );
             if ( bRunsIfVisible )
-                Internal::markReads( pass, false, neededIfVisibleList );
+                Internal::markReads( pass, false, listNeededIfVisible );
             if ( bForwards )
             {
                 // 꺼진 효과의 출력은 원본을 가리킨다 — 출력을 읽는 쪽이 원본을 읽는다.
-                bForwardSet                       = pool.forward( pass._resolvedColorOutputs[0]._attachment, pSource->_attachment ) || bForwardSet;
-                view._passDisabledList[passIndex] = SW_TRUE;
+                bForwardSet                       = pool.forward( pass._listResolvedColorOutput[0]._attachment, pSource->_attachment ) || bForwardSet;
+                view._listPassDisabled[passIndex] = SW_TRUE;
                 if ( bOutputNeeded )
-                    Internal::setFlag( pSource->_declaredIndex, neededList );
+                    Internal::setFlag( pSource->_declaredIndex, listNeeded );
                 if ( bOutputNeededIfVisible )
-                    Internal::setFlag( pSource->_declaredIndex, neededIfVisibleList );
+                    Internal::setFlag( pSource->_declaredIndex, listNeededIfVisible );
                 result._visibilitySkippedCount += bTypeHidden ? 1u : 0u;
                 continue;
             }
@@ -739,8 +739,8 @@ namespace sw
             if ( bOff || bOutputUnused )
             {
                 // 꺼진 원본 없는 효과(SSAO)와 읽는 패스가 모두 빠진 패스(읽는 쪽이 모두 비활성인 사본 포함)는 출력이 없다 — 읽는 쪽은 그 역할을 바인딩하지 않는다.
-                view._passDisabledList[passIndex] = SW_TRUE;
-                for ( const RenderGraphPassDesc::ResolvedAttachment& output : pass._resolvedColorOutputs )
+                view._listPassDisabled[passIndex] = SW_TRUE;
+                for ( const RenderGraphPassDesc::ResolvedAttachment& output : pass._listResolvedColorOutput )
                 {
                     bForwardSet = pool.markAbsent( output._attachment ) || bForwardSet;
                 }
@@ -752,27 +752,27 @@ namespace sw
             }
             if ( cacheInputs != RenderPassCacheInputs::None )
             {
-                cacheValidList[passIndex] = SW_TRUE;
+                listCacheValid[passIndex] = SW_TRUE;
                 if ( cacheInputs == RenderPassCacheInputs::CloudLayer )
                     Internal::selectCloudFarSlice( view, bHadOutput );
                 if ( bCacheValid )
-                    view._passDisabledList[passIndex] = SW_TRUE;
+                    view._listPassDisabled[passIndex] = SW_TRUE;
                 else if ( cacheInputs == RenderPassCacheInputs::CloudLayer )
                     ++result._cloudFarBakedCount;
                 else
                     ++result._skyLUTBakedCount;
             }
             markOutputHistories( pass );
-            for ( const RenderGraphPassDesc::ResolvedAttachment& output : pass._resolvedColorOutputs )
+            for ( const RenderGraphPassDesc::ResolvedAttachment& output : pass._listResolvedColorOutput )
             {
                 bForwardSet = pool.stopForward( output._attachment ) || bForwardSet;
             }
-            Internal::markReads( pass, false, neededList );
-            Internal::addWrites( pass, _scratchWrittenAttachments );
+            Internal::markReads( pass, false, listNeeded );
+            Internal::addWrites( pass, _listScratchWrittenAttachment );
         }
         // 구웠거나 남은 내용을 읽은 패스만 이번 값으로 맞다. 빠진 패스의 첨부는 곧 놓일 수 있어 칸이 내린 채다(다시 켜지는 프레임에 굽는다).
         if ( pool.hasSharedPool() )
-            cacheValidList.assign( passes.size(), SW_FALSE );
+            listCacheValid.assign( listPass.size(), SW_FALSE );
         view._skyLUTInputs   = sceneState._skyLUTInputs;
         view._skyLUTViewProj = viewProj;
         view._cloudFarInputs = sceneState._cloudFarInputs;
@@ -782,7 +782,7 @@ namespace sw
         const bool bReleased  = ageAttachments( pool );
         // 시간 누적 기록 — 도는 뷰만 있고, 오래 쉬어 출력을 놓은 뷰는 기록도 놓는다. 표본 번호(`g_TemporalSample`)는 렌더러의 지터 위상이다(`FrameRecorder::bindOutputHistory`).
         // 셋업에서 만든다 — 패스 콜백(병렬 기록)이 만들고 bindless 에 등록하면 다른 스레드가 같은 레지스트리를 읽는 도중에 레지스트리가 resize 된다.
-        for ( FrameAttachmentHistory& attachmentHistory : view._attachmentHistories )
+        for ( FrameAttachmentHistory& attachmentHistory : view._listAttachmentHistory )
         {
             updateOutputHistory( pool, attachmentHistory._attachment, attachmentHistory._resource.c_str(), attachmentHistory._history );
             // 기록 수렴 조건(`RenderHistoryConvergence`)의 진척이다. 텍스처가 없어 못 읽는 기록도 이번 표본만 남으므로 1 부터 다시 센다
@@ -794,7 +794,7 @@ namespace sw
         // 볼륨 구름의 기록도 같은 규칙이다(Forward 뷰는 TAA 없이 구름만 쌓는다).
         const bool bHistoryReset      = view._bHistoryReset == SW_TRUE;
         bool       bAccumulationReset = false;
-        for ( const FrameAttachmentHistory& attachmentHistory : view._attachmentHistories )
+        for ( const FrameAttachmentHistory& attachmentHistory : view._listAttachmentHistory )
         {
             bAccumulationReset = bAccumulationReset || RenderConvergenceSample::isAccumulationReset( bHistoryReset, attachmentHistory._history.isWritten(), attachmentHistory._history.isReset() );
         }

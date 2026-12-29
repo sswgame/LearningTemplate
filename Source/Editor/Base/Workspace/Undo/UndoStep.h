@@ -62,42 +62,42 @@ namespace sw::editor
     }
     /** @brief 목록을 씁니다(개수 + 원소). 개수는 `Archive::readCount` 가 읽는 uint32 다. */
     template <typename T>
-    void writeUndoArgument( Archive& archive, const vector<T>& valueList )
+    void writeUndoArgument( Archive& archive, const vector<T>& listValue )
     {
-        SW_ASSERT( valueList.size() <= std::numeric_limits<uint32>::max() );
-        archive << static_cast<uint32>( valueList.size() );
+        SW_ASSERT( listValue.size() <= std::numeric_limits<uint32>::max() );
+        archive << static_cast<uint32>( listValue.size() );
         if constexpr ( std::is_trivially_copyable_v<T> )
         {
-            if ( valueList.empty() == false )
-                archive.writeBytes( valueList.data(), valueList.size() * sizeof( T ) );
+            if ( listValue.empty() == false )
+                archive.writeBytes( listValue.data(), listValue.size() * sizeof( T ) );
         }
         else
         {
-            for ( const T& value : valueList )
+            for ( const T& value : listValue )
             {
                 writeUndoArgument( archive, value );
             }
         }
     }
     /**
-     * @brief 목록을 읽습니다. 개수가 남은 바이트로 담을 수 없으면 늘리지 않고 false 입니다(@p outValues 그대로).
+     * @brief 목록을 읽습니다. 개수가 남은 바이트로 담을 수 없으면 늘리지 않고 false 입니다(@p outListValue 그대로).
      * @details 기록 바이트는 모듈 리로드 · 상태 표를 거쳐 오므로 깨진 개수로 먼저 크기를 잡으면 거대한 할당이 난다(`readCount` 가 원소 최소 바이트로 견준다).
      */
     template <typename T>
-    [[nodiscard]] bool readUndoArgument( Archive& archive, vector<T>& outValues )
+    [[nodiscard]] bool readUndoArgument( Archive& archive, vector<T>& outListValue )
     {
         constexpr uint32 kMinBytesPerElement = std::is_trivially_copyable_v<T> ? static_cast<uint32>( sizeof( T ) ) : 1u;
         const uint32     count               = archive.readCount( kMinBytesPerElement );
         if ( archive.isError() )
             return false;
-        outValues.resize( static_cast<size_t>( count ) );
+        outListValue.resize( static_cast<size_t>( count ) );
         if constexpr ( std::is_trivially_copyable_v<T> )
         {
-            return count == 0 || archive.readBytes( outValues.data(), count * sizeof( T ) );
+            return count == 0 || archive.readBytes( outListValue.data(), count * sizeof( T ) );
         }
         else
         {
-            for ( T& value : outValues )
+            for ( T& value : outListValue )
             {
                 if ( readUndoArgument( archive, value ) == false )
                     return false;

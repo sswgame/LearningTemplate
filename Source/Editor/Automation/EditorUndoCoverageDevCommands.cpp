@@ -41,34 +41,34 @@ namespace sw::editor
              * @details 선택 하나로만 돌면 하나에만 뜻이 있는 명령(자식 만들기 · 위아래 옮기기)과 컴포넌트 명령이 "이 선택에서 꺼짐" 으로 빠져 전수가 비었다(16 검사 · 15 건너뜀).
              *          그래서 종류마다 맥락 메뉴가 줄 수 있는 대상을 모두 낸다: 오브젝트는 선택 전체 → 하나씩(누른 항목), 컴포넌트는 고른 오브젝트의 컴포넌트마다, 뷰포트는 원점.
              */
-            static void makeTargets( const EditorCommandDesc& desc, GameObjectManager& manager, const vector<uint64>& selectedIDs, vector<EditorCommandTarget>& outTargets )
+            static void makeTargets( const EditorCommandDesc& desc, GameObjectManager& manager, const vector<uint64>& listSelectedID, vector<EditorCommandTarget>& outListTarget )
             {
-                outTargets.clear();
+                outListTarget.clear();
                 // 명령 자신의 맥락 종류(맥락 메뉴 명령은 등록이 종류를 정하지 않아 None 일 수 있다 — 그래서 아래 후보를 종류와 상관없이 더한다).
                 EditorCommandTarget base{};
                 base._type = desc._contextMenu;
                 if ( desc._contextMenu == EditorCommandTargetType::GameObject )
-                    base._selectedIDs = selectedIDs;
+                    base._listSelectedID = listSelectedID;
                 if ( desc._contextMenu == EditorCommandTargetType::Viewport )
                     base._bHasWorldPosition = true; // 원점 — 뷰포트 빈 곳 메뉴가 바닥 평면과 만난 점을 주는 자리
-                outTargets.push_back( base );
+                outListTarget.push_back( base );
                 if ( desc._contextMenu == EditorCommandTargetType::Viewport )
                     return;
                 // 오브젝트: 선택 전체 → 하나씩(누른 항목).
                 EditorCommandTarget all{};
-                all._type        = EditorCommandTargetType::GameObject;
-                all._selectedIDs = selectedIDs;
-                outTargets.push_back( all );
-                for ( const uint64 objectID : selectedIDs )
+                all._type           = EditorCommandTargetType::GameObject;
+                all._listSelectedID = listSelectedID;
+                outListTarget.push_back( all );
+                for ( const uint64 objectID : listSelectedID )
                 {
                     EditorCommandTarget single{};
-                    single._type        = EditorCommandTargetType::GameObject;
-                    single._selectedIDs = { objectID };
-                    single._hoveredID   = objectID;
-                    outTargets.push_back( single );
+                    single._type           = EditorCommandTargetType::GameObject;
+                    single._listSelectedID = { objectID };
+                    single._hoveredID      = objectID;
+                    outListTarget.push_back( single );
                 }
                 // 컴포넌트: 고른 오브젝트의 컴포넌트마다(누른 컴포넌트).
-                for ( const uint64 objectID : selectedIDs )
+                for ( const uint64 objectID : listSelectedID )
                 {
                     const GameObject* pObject = manager.findGameObjectByID( objectID );
                     if ( pObject == nullptr )
@@ -76,26 +76,26 @@ namespace sw::editor
                     for ( const Component* pComponent : pObject->getComponents() )
                     {
                         EditorCommandTarget component{};
-                        component._type        = EditorCommandTargetType::Component;
-                        component._selectedIDs = { pComponent->getComponentID() };
-                        component._hoveredID   = pComponent->getComponentID();
-                        outTargets.push_back( component );
+                        component._type           = EditorCommandTargetType::Component;
+                        component._listSelectedID = { pComponent->getComponentID() };
+                        component._hoveredID      = pComponent->getComponentID();
+                        outListTarget.push_back( component );
                     }
                 }
             }
 
             /** @brief 거래를 받지 않는 복사 명령을 먼저 돌려 붙여넣기 명령이 켜지게 합니다(오브젝트 · 컴포넌트 클립보드). 씬을 바꾸지 않는다. */
-            static void fillClipboards( EditorCommandSubsystem& registry, GameObjectManager& manager, const vector<uint64>& selectedIDs )
+            static void fillClipboards( EditorCommandSubsystem& registry, GameObjectManager& manager, const vector<uint64>& listSelectedID )
             {
-                static constexpr const utf8* kCopyCommands[] = { "scene.copy", "scene.component.copy" };
-                vector<EditorCommandTarget>  targets;
-                for ( const utf8* pCommandID : kCopyCommands )
+                static constexpr const utf8* kArrCopyCommand[] = { "scene.copy", "scene.component.copy" };
+                vector<EditorCommandTarget>  listTarget;
+                for ( const utf8* pCommandID : kArrCopyCommand )
                 {
                     const EditorCommandDesc* pDesc = registry.find( pCommandID );
                     if ( pDesc == nullptr )
                         continue;
-                    makeTargets( *pDesc, manager, selectedIDs, targets );
-                    for ( const EditorCommandTarget& target : targets )
+                    makeTargets( *pDesc, manager, listSelectedID, listTarget );
+                    for ( const EditorCommandTarget& target : listTarget )
                     {
                         if ( EditorCommandSubsystem::isEnabled( *pDesc, target ) )
                         {
@@ -107,11 +107,11 @@ namespace sw::editor
             }
 
             /** @brief 처음 선택으로 되돌립니다. 지우기 · 복제가 선택을 바꾸므로 명령마다 같은 대상에서 시작한다(선택은 씬 해시 밖이다). */
-            static void restoreSelection( GameObjectManager& manager, const vector<uint64>& selectedIDs )
+            static void restoreSelection( GameObjectManager& manager, const vector<uint64>& listSelectedID )
             {
-                vector<GameObject*> objects;
-                editor::EditorSceneUtil::collectObjectsByID( manager, selectedIDs, objects );
-                (void)EditorSceneCommands::selectObjects( objects ); // 고른 수는 쓰지 않는다 — 사라진 오브젝트는 위에서 걸렀다
+                vector<GameObject*> listObject;
+                editor::EditorSceneUtil::collectObjectsByID( manager, listSelectedID, listObject );
+                (void)EditorSceneCommands::selectObjects( listObject ); // 고른 수는 쓰지 않는다 — 사라진 오브젝트는 위에서 걸렀다
             }
 
             /**
@@ -156,7 +156,7 @@ namespace sw::editor
             }
 
             /** @brief `editor.undoCoverage [건너뛸 명령 id…]` — 결과 줄을 답하고, 실패가 하나라도 있으면 false 입니다. */
-            static DevCommandResult run( const vector<string>& arguments )
+            static DevCommandResult run( const vector<string>& listArgument )
             {
                 GameObjectManager* pManager = editor::EditorSceneUtil::getActiveObjectManager();
                 if ( pManager == nullptr )
@@ -164,37 +164,37 @@ namespace sw::editor
                 CommandStack&           stack    = editor::getSubsystem<CommandStack>(); // 필수 - 에디터 서브시스템이다
                 EditorCommandSubsystem& registry = getInEditorScope<EditorCommandSubsystem>();
 
-                vector<uint64> selectedIDs;
-                editor::EditorFocusUtil::getMainSceneSelection().getSelectedObjectIDs( selectedIDs );
+                vector<uint64> listSelectedID;
+                editor::EditorFocusUtil::getMainSceneSelection().getSelectedObjectIDs( listSelectedID );
 
                 // 실행이 레지스트리를 다시 지을 수 있으므로(모듈 적재) id 로 돌고 명령마다 다시 찾는다.
-                vector<string> commandIDs;
+                vector<string> listCommandID;
                 for ( const EditorCommandDesc& desc : registry.getCommands() )
                 {
                     if ( EditorCommandSubsystem::isTransacted( desc._edit ) )
-                        commandIDs.push_back( desc._id );
+                        listCommandID.push_back( desc._id );
                 }
-                fillClipboards( registry, *pManager, selectedIDs );
+                fillClipboards( registry, *pManager, listSelectedID );
                 uint32                      checked = 0;
                 uint32                      skipped = 0;
                 uint32                      failed  = 0;
-                vector<EditorCommandTarget> targets;
-                for ( const string& commandID : commandIDs )
+                vector<EditorCommandTarget> listTarget;
+                for ( const string& commandID : listCommandID )
                 {
                     const EditorCommandDesc* pDesc = registry.find( commandID );
                     if ( pDesc == nullptr )
                         continue; // 앞 명령이 레지스트리를 다시 지어 빠졌다
                     const EditorCommandDesc& desc = *pDesc;
-                    if ( VectorUtil::contains( arguments, desc._id ) )
+                    if ( VectorUtil::contains( listArgument, desc._id ) )
                     {
                         ++skipped;
                         SW_LOG_INFO_ID( "Editor.UndoCoverageSkipped", "Undo coverage: '%#' skipped (listed)", desc._id.c_str() );
                         continue;
                     }
-                    restoreSelection( *pManager, selectedIDs );
-                    makeTargets( desc, *pManager, selectedIDs, targets );
+                    restoreSelection( *pManager, listSelectedID );
+                    makeTargets( desc, *pManager, listSelectedID, listTarget );
                     const EditorCommandTarget* pTarget = nullptr;
-                    for ( const EditorCommandTarget& target : targets )
+                    for ( const EditorCommandTarget& target : listTarget )
                     {
                         if ( EditorCommandSubsystem::isEnabled( desc, target ) )
                         {
@@ -214,7 +214,7 @@ namespace sw::editor
                     if ( validateCommand( desc, *pTarget, stack ) == false )
                         ++failed;
                 }
-                restoreSelection( *pManager, selectedIDs );
+                restoreSelection( *pManager, listSelectedID );
 
                 DevCommandReply reply = DevCommandReply::ok();
                 reply.appendFormat( "undo coverage: checked %# skipped %# failed %#", checked, skipped, failed );
@@ -340,23 +340,23 @@ namespace sw::editor
             }
 
             /** @brief `editor.undoCoverageProperties` — 고른 오브젝트와 그 컴포넌트의 깊이 0 프로퍼티마다 `validatePropertyRow`. 실패가 하나라도 있거나 본 것이 없으면 실패입니다. */
-            static DevCommandResult runProperties( const vector<string>& /*arguments*/ )
+            static DevCommandResult runProperties( const vector<string>& /*listArgument*/ )
             {
                 if ( editor::EditorSceneUtil::getActiveObjectManager() == nullptr )
                     return DevCommandFailure::make( "no edited scene" );
                 CommandStack&       stack = editor::getSubsystem<CommandStack>(); // 필수 - 에디터 서브시스템이다
-                vector<GameObject*> selectedList;
-                editor::EditorFocusUtil::getMainSceneSelection().getSelectedObjects( selectedList );
-                vector<EditorPropertyGridTarget> targets;
-                for ( const GameObject* pObject : selectedList )
+                vector<GameObject*> listSelected;
+                editor::EditorFocusUtil::getMainSceneSelection().getSelectedObjects( listSelected );
+                vector<EditorPropertyGridTarget> listTarget;
+                for ( const GameObject* pObject : listSelected )
                 {
                     if ( pObject == nullptr )
                         continue;
-                    targets.push_back( EditorPropertyGridTarget::makeSceneTarget( EditorPropertyGridScope::MainScene, pObject->getObjectID(), 0 ) );
+                    listTarget.push_back( EditorPropertyGridTarget::makeSceneTarget( EditorPropertyGridScope::MainScene, pObject->getObjectID(), 0 ) );
                     for ( const Component* pComponent : pObject->getComponents() )
                     {
                         if ( pComponent != nullptr )
-                            targets.push_back( EditorPropertyGridTarget::makeSceneTarget( EditorPropertyGridScope::MainScene, pObject->getObjectID(), pComponent->getComponentID() ) );
+                            listTarget.push_back( EditorPropertyGridTarget::makeSceneTarget( EditorPropertyGridScope::MainScene, pObject->getObjectID(), pComponent->getComponentID() ) );
                     }
                 }
 
@@ -365,14 +365,14 @@ namespace sw::editor
                 PropertyGridGatherParams params{};
                 params._window._bSkipOffscreen = SW_FALSE;
                 PropertyCoverageCount count;
-                for ( const EditorPropertyGridTarget& target : targets )
+                for ( const EditorPropertyGridTarget& target : listTarget )
                 {
                     if ( model.beginTarget( target ) == false )
                         continue; // 앞 프로퍼티의 되돌리기가 그 컴포넌트를 없앴다면 여기서 빠진다(해시 비교가 이미 알렸다)
                     model.gather( params, state );
                     for ( uint32 index = 0; index < state._rowCount; ++index )
                     {
-                        const PropertyValueRow& row             = state._rows[index];
+                        const PropertyValueRow& row             = state._listRow[index];
                         const bool              bEditableTopRow = row._depth == 0 && row._bReadOnly == SW_FALSE && row._bDisabled == SW_FALSE;
                         if ( bEditableTopRow == false )
                             continue;
@@ -391,26 +391,26 @@ namespace sw::editor
              * @brief `editor.undoScaleScene <수>` — 활성 씬 루트에 씬 컴포넌트 오브젝트를 그 수만큼 만들고 모두 고릅니다(기록 없음). 규모 판정(8000 선택의 칸 누르기 · 끌기)의 무대다.
              * @details 명령이 아니라 매니저에 바로 만든다 — 되돌리기 스택이 비어 있어야 뒤의 판정(기록 수 · 거래 바이트)이 그 편집 하나만 본다.
              */
-            static DevCommandResult runScaleScene( const vector<string>& arguments )
+            static DevCommandResult runScaleScene( const vector<string>& listArgument )
             {
                 // 수는 공용 개수 읽기가 상한까지 본다. 상한 없이 받으면 큰 수 하나가 그만큼 오브젝트를 만들고 목록을 예약한다.
                 uint32 count = 0;
-                if ( DevCommandRegistrySubsystem::readCountArgument( arguments[0], count ) == false || count == 0 )
+                if ( DevCommandRegistrySubsystem::readCountArgument( listArgument[0], count ) == false || count == 0 )
                     return DevCommandFailure::invalidArguments();
                 GameObjectManager* pManager = editor::EditorSceneUtil::getActiveObjectManager();
                 if ( pManager == nullptr )
                     return DevCommandFailure::make( "no edited scene" );
                 const hashed_string name( "UndoScale" );
-                vector<GameObject*> objects;
-                objects.reserve( static_cast<size_t>( count ) );
+                vector<GameObject*> listObject;
+                listObject.reserve( static_cast<size_t>( count ) );
                 for ( uint32 index = 0; index < count; ++index )
                 {
                     GameObject* pObject = pManager->createGameObject( name );
                     if ( pObject != nullptr && pObject->addComponent<SceneComponent>() != nullptr )
-                        objects.push_back( pObject );
+                        listObject.push_back( pObject );
                 }
-                const uint32 selected = EditorSceneCommands::selectObjects( objects );
-                return DevCommandReply::okOrFailureFormat( objects.size() == count, "undo scale scene: created %# selected %#", static_cast<uint64>( objects.size() ), selected );
+                const uint32 selected = EditorSceneCommands::selectObjects( listObject );
+                return DevCommandReply::okOrFailureFormat( listObject.size() == count, "undo scale scene: created %# selected %#", static_cast<uint64>( listObject.size() ), selected );
             }
         };
     } // namespace

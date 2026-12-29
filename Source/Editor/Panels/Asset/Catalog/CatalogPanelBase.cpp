@@ -20,7 +20,7 @@ namespace sw::editor
         : EditorDocumentPanel( EditorAssetType{ EditorAssetTypeIDs::kData }, EditorDocumentLoadPolicy::OnFocus, desc._initialSize )
         , _inheritanceSource{}
         , _pMarkPrefix{ desc._pMarkPrefix }
-        , _widths{ desc._widths }
+        , _listWidth{ desc._listWidth }
     {
     }
 
@@ -33,11 +33,11 @@ namespace sw::editor
         drawResult();
         ImGui::Separator();
 
-        EditorSectionDesc descs{};
-        descs._pID       = "##CatalogList";
-        descs._childSize = EditorSize{ _widths, EditorHeight::inherit() };
-        descs._flags     = EditorSectionFlags::Border | EditorSectionFlags::ResizeX;
-        if ( const ScopedEditorChild list = EditorChrome::beginSection( descs ) )
+        EditorSectionDesc listDesc{};
+        listDesc._pID       = "##CatalogList";
+        listDesc._childSize = EditorSize{ _listWidth, EditorHeight::inherit() };
+        listDesc._flags     = EditorSectionFlags::Border | EditorSectionFlags::ResizeX;
+        if ( const ScopedEditorChild list = EditorChrome::beginSection( listDesc ) )
             drawCatalogList();
 
         ImGui::SameLine();
@@ -73,11 +73,11 @@ namespace sw::editor
         }
         else if ( state == CatalogValidationState::Failed )
         {
-            const vector<string>& warnings = session.getWarnings();
+            const vector<string>& listWarning = session.getWarnings();
             ImGui::TextColored( EditorColorUtil::toImVec4( SW_THEME_COLOR( "Signal", "Error" ) ), "%s",
-                                SW_LOCKEYFORMAT( "EdFormat", "ValidationFailedWarnings", TextArgumentList().addInteger( "warningCount", static_cast<int64>( warnings.size() ) ) ).c_str() );
+                                SW_LOCKEYFORMAT( "EdFormat", "ValidationFailedWarnings", TextArgumentList().addInteger( "warningCount", static_cast<int64>( listWarning.size() ) ) ).c_str() );
             drawValidationDetail();
-            for ( const string& warning : warnings )
+            for ( const string& warning : listWarning )
             {
                 ImGui::BulletText( "%s", warning.c_str() );
             }

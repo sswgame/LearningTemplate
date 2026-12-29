@@ -73,7 +73,7 @@ namespace sw::editor
             static string makeIssueText( const ParkLayoutViewModel& model, const ParkRidePreview& ride )
             {
                 StringBuilder<constant::buffer::kMax512> text;
-                for ( const ParkRideIssue& issue : ride._issues )
+                for ( const ParkRideIssue& issue : ride._listIssue )
                 {
                     if ( text.size() > 0 )
                         text.append( ", " );
@@ -138,10 +138,10 @@ namespace sw::editor
         // 정렬은 표를 연 뒤에야 알 수 있어 건수는 거르기로 먼저 센다(정렬은 건수를 바꾸지 않는다).
         const uint32           rideCount = static_cast<uint32>( model.getRides().size() );
         const EditorListFilter filter{ _filter.c_str() };
-        vector<uint32>&        rows = _rows;
-        model.collectRows( filter, ParkRideSortColumn::FileOrder, SortOrder::Ascending, rows );
-        (void)EditorWidgets::drawFilterBar( "##ParkRideFilter", _filter, nullptr, static_cast<uint32>( rows.size() ), rideCount, nullptr, "themepark.layout.filter" );
-        if ( rows.empty() )
+        vector<uint32>&        listRow = _listRow;
+        model.collectRows( filter, ParkRideSortColumn::FileOrder, SortOrder::Ascending, listRow );
+        (void)EditorWidgets::drawFilterBar( "##ParkRideFilter", _filter, nullptr, static_cast<uint32>( listRow.size() ), rideCount, nullptr, "themepark.layout.filter" );
+        if ( listRow.empty() )
         {
             EditorWidgets::drawNoSearchResultHint( filter.getText() );
             return;
@@ -167,13 +167,13 @@ namespace sw::editor
             if ( pSortState != nullptr && pSortState->SpecsCount > 0 )
             {
                 model.collectRows( filter, static_cast<ParkRideSortColumn>( pSortState->Specs[0].ColumnUserID ),
-                                   pSortState->Specs[0].SortDirection == ImGuiSortDirection_Descending ? SortOrder::Descending : SortOrder::Ascending, rows );
+                                   pSortState->Specs[0].SortDirection == ImGuiSortDirection_Descending ? SortOrder::Descending : SortOrder::Ascending, listRow );
             }
 
-            const vector<ParkRidePreview>& rides = model.getRides();
-            for ( const uint32 rideIndex : rows )
+            const vector<ParkRidePreview>& listRide = model.getRides();
+            for ( const uint32 rideIndex : listRow )
             {
-                const ParkRidePreview& ride = rides[rideIndex];
+                const ParkRidePreview& ride = listRide[rideIndex];
                 ImGui::TableNextRow();
                 ImGui::TableSetColumnIndex( 0 );
                 {
@@ -196,7 +196,7 @@ namespace sw::editor
                 else
                     ParkLayoutPanelInternal::drawNumberCell( ride._price );
                 ImGui::TableSetColumnIndex( 5 );
-                if ( ride._issues.empty() == false )
+                if ( ride._listIssue.empty() == false )
                     ImGui::TextColored( EditorColorUtil::toImVec4( SW_THEME_COLOR( "Signal", "Warning" ) ), "%s", ParkLayoutPanelInternal::makeIssueText( model, ride ).c_str() );
             }
         }

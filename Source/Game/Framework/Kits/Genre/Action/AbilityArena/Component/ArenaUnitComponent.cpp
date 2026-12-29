@@ -49,7 +49,7 @@ namespace sw
 
     ArenaUnitComponent::ArenaUnitComponent( GameObject& owner )
         : GameComponent{ owner }
-        , _buttonIndices{}
+        , _listButtonIndex{}
         , _bButtonsResolved{ SW_FALSE }
         , _reserved{ 0 }
     {
@@ -225,24 +225,24 @@ namespace sw
     {
         if ( _bButtonsResolved == SW_FALSE )
         {
-            _buttonIndices.clear();
-            for ( const ArenaAbilityButton& button : _abilityButtons )
+            _listButtonIndex.clear();
+            for ( const ArenaAbilityButton& button : _listAbilityButton )
             {
-                _buttonIndices.push_back( pawn.findButton( button._button ) );
+                _listButtonIndex.push_back( pawn.findButton( button._button ) );
             }
             _bButtonsResolved = SW_TRUE;
         }
         // 발동은 누름, 지난 틱에 누르고 있던 버튼을 놓으면 뗌(차지 · 콤보 어빌리티가 뗌을 받는다). AI 의 한 번 누름은 다음 틱에 뗌이 된다.
         const ControlIntent& intent = pawn.getIntent();
         _aimingInputID              = 0;
-        for ( size_t buttonIndex = 0; buttonIndex < _buttonIndices.size(); ++buttonIndex )
+        for ( size_t buttonIndex = 0; buttonIndex < _listButtonIndex.size(); ++buttonIndex )
         {
-            const optional<int32> slot    = _buttonIndices[buttonIndex];
-            const int32           inputID = _abilityButtons[buttonIndex]._inputID;
+            const optional<int32> slot    = _listButtonIndex[buttonIndex];
+            const int32           inputID = _listAbilityButton[buttonIndex]._inputID;
             if ( ControlIntent::isInRange( slot ) == false )
                 continue;
             const bool bWasDown = ( _previousButtonDown & ( 1u << *slot ) ) != 0;
-            if ( _abilityButtons[buttonIndex]._bAimOnHold )
+            if ( _listAbilityButton[buttonIndex]._bAimOnHold )
             {
                 // 누르는 동안은 조준만 하고, 뗀 틱에 눌림 · 뗌을 함께 넘긴다
                 if ( intent.isDown( slot ) )
@@ -307,10 +307,10 @@ namespace sw
 
     void ArenaUnitComponent::separateFromEnemies( const ArenaGameModeComponent& gameMode, float3& inoutPosition ) const
     {
-        const GameObjectHandle           self  = getOwner().getHandle();
-        const vector<ArenaUnitSnapshot>& views = gameMode.getUnitViews();
-        const ArenaUnitSnapshot*         pView = views.data();
-        for ( size_t viewIndex = 0; viewIndex < views.size(); ++viewIndex )
+        const GameObjectHandle           self     = getOwner().getHandle();
+        const vector<ArenaUnitSnapshot>& listView = gameMode.getUnitViews();
+        const ArenaUnitSnapshot*         pView    = listView.data();
+        for ( size_t viewIndex = 0; viewIndex < listView.size(); ++viewIndex )
         {
             const ArenaUnitSnapshot& other = pView[viewIndex];
             if ( other._object == self || isArenaEnemyType( other._type ) == false )

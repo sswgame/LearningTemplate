@@ -70,8 +70,8 @@ namespace sw
         TradeServiceResult closeIfIdle( uint64 tradeID, UnixMilliseconds now, TradeSnapshot& outSnapshot );
         /** @brief 계정의 열린 거래를 @p reason 이유로 닫습니다. 떠남과 제재가 해당하며 없으면 NotFound 입니다. */
         TradeServiceResult closeForAccount( AccountID accountID, TradeCloseReason reason, UnixMilliseconds now, TradeSnapshot& outSnapshot );
-        /** @brief 이 서버가 주인인 열린 거래를 모두 닫습니다(ServerRestart). 아무것도 움직이지 않았으므로 안전합니다. 닫은 거래는 @p outClosedList 에 담습니다. */
-        TradeServiceResult recoverOwned( UnixMilliseconds now, vector<TradeSnapshot>& outClosedList );
+        /** @brief 이 서버가 주인인 열린 거래를 모두 닫습니다(ServerRestart). 아무것도 움직이지 않았으므로 안전합니다. 닫은 거래는 @p outListClosed 에 담습니다. */
+        TradeServiceResult recoverOwned( UnixMilliseconds now, vector<TradeSnapshot>& outListClosed );
 
         static bool isIdleExpired( const TradeSnapshot& trade, const TradeSessionSettings& settings, UnixMilliseconds now );
 
@@ -114,7 +114,7 @@ namespace sw
         /** @brief 거래 레코드를 읽습니다. 시도 안에서는 시도 연결(@p connection)로 읽어 그 커밋의 조건이 되게 한다. */
         TradeServiceResult readSession( IServiceStoreConnection& connection, uint64 tradeID, SessionRead& outSession );
         /** @brief 주인 줄 @p owned 의 거래가 열려 있으면 ServerRestart 로 닫고, 이미 닫혔거나 없으면 주인 줄만 지웁니다. */
-        TradeServiceResult recoverOne( const ServiceRecord& owned, UnixMilliseconds now, vector<TradeSnapshot>& outClosedList );
+        TradeServiceResult recoverOne( const ServiceRecord& owned, UnixMilliseconds now, vector<TradeSnapshot>& outListClosed );
         /** @brief 거래를 @p reason 이유로 Cancelled 로 닫아 커밋합니다. 커밋이 Ok 일 때만 닫은 스냅숏을 @p outClosed 에 담습니다(실패면 그대로 둔다). */
         optional<TradeServiceResult> closeSession( ServiceCommitAttempt& attempt, const SessionRead& session, TradeCloseReason reason, UnixMilliseconds now, TradeSnapshot& outClosed );
         /**
@@ -129,9 +129,9 @@ namespace sw
         [[nodiscard]] bool stageClose( const SessionRead& session, const TradeSnapshot& closed, ServiceTransaction& inoutTransaction );
         /** @brief 잠그는 쪽의 항목을 원장 잔액과 비교합니다. 미리 확인하는 것이며 정산할 때 다시 확인합니다. */
         TradeServiceResult evaluateFunds( ServiceCommitAttempt& attempt, const TradeSide& side );
-        /** @brief 올린 장비 개체마다 소유를 보고 원장의 상태를 `_items` 에 채웁니다. 가지지 않았으면 kInsufficientFunds, 상태가 없거나 귀속 · 이전 횟수 0 이면 NotTradable 입니다. */
+        /** @brief 올린 장비 개체마다 소유를 보고 원장의 상태를 `_listItem` 에 채웁니다. 가지지 않았으면 kInsufficientFunds, 상태가 없거나 귀속 · 이전 횟수 0 이면 NotTradable 입니다. */
         TradeServiceResult fillOfferedItems( ServiceCommitAttempt& attempt, TradeSide& inoutSide );
-        /** @brief 올린 장비마다 `_items` 의 상태가 지금 원장과 같은지 @p bOutSame 에 담습니다(강화된 장비를 보이고 확정 직전에 상태를 바꾸는 바꿔치기를 막는다). 읽지 못하면 false 입니다. */
+        /** @brief 올린 장비마다 `_listItem` 의 상태가 지금 원장과 같은지 @p bOutSame 에 담습니다(강화된 장비를 보이고 확정 직전에 상태를 바꾸는 바꿔치기를 막는다). 읽지 못하면 false 입니다. */
         [[nodiscard]] static bool hasSameOfferedItems( ServiceCommitAttempt& attempt, const TradeSnapshot& snapshot, bool& bOutSame );
 
     private:

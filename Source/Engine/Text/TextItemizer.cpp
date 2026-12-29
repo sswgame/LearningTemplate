@@ -83,9 +83,9 @@ namespace sw
         return kFirstPrivateUse <= codepoint && codepoint <= kLastPrivateUse;
     }
 
-    void TextItemizer::itemize( FontSubsystem& fontService, const FontFallbackChain& chain, string_view text, vector<ShapingRun>& outRuns )
+    void TextItemizer::itemize( FontSubsystem& fontService, const FontFallbackChain& chain, string_view text, vector<ShapingRun>& outListRun )
     {
-        outRuns.clear();
+        outListRun.clear();
         if ( chain._faceCount == 0 )
             return;
         IFontRasterizer& rasterizer = fontService.getRasterizer();
@@ -121,7 +121,7 @@ namespace sw
                 continue;
             }
             if ( bHasRun )
-                outRuns.push_back( current );
+                outListRun.push_back( current );
             current._byteOffset = static_cast<uint32>( start );
             current._text       = text.substr( start, offset - start );
             current._face       = face;
@@ -129,6 +129,6 @@ namespace sw
             bHasRun             = true;
         }
         if ( bHasRun )
-            outRuns.push_back( current );
+            outListRun.push_back( current );
     }
 } // namespace sw

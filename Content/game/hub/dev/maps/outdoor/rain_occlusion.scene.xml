@@ -7,74 +7,74 @@
 	<gameObjects>
 		<node id="1" name="GameCamera">
 			<GameObject _schemaVersion="0" _name="GameCamera" _bActive="true">
-				<_components>
+				<_listComponent>
 					<CameraComponent _localID="17709685451340727998" _localPosition="0,2.2,-14" _localRotation="0.05,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _fovY="57.29578" _nearZ="0.1" _farZ="200" _orthoHeight="10" _priority="0" _role="Game" _bOrthographic="false" />
-				</_components>
+				</_listComponent>
 			</GameObject>
 		</node>
 		<node id="2" name="Sun">
 			<GameObject _schemaVersion="0" _name="Sun" _bActive="true">
-				<_components>
+				<_listComponent>
 					<DirectionalLightComponent _localID="51927904365891271" _localPosition="0,0,0" _localRotation="0.75,-0.6,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _color="1,0.96,0.9,1" _intensity="1.2" _ambient="0.35" _shadowExtent="24" _shadowDistance="60" _bCastShadow="false" />
-				</_components>
+				</_listComponent>
 			</GameObject>
 		</node>
 		<node id="3" name="Sky">
 			<GameObject _schemaVersion="0" _name="Sky" _bActive="true">
-				<_components>
+				<_listComponent>
 					<SkyComponent _localID="14376368575749838118" _zenithColor="0.3,0.45,0.75,1" _horizonColor="0.75,0.8,0.85,1" _groundColor="0.18,0.16,0.14,1" _intensity="1" _horizonExponent="3" _mode="Gradient" />
-				</_components>
+				</_listComponent>
 			</GameObject>
 		</node>
 		<node id="4" name="Ground">
 			<GameObject _schemaVersion="0" _name="Ground" _bActive="true">
-				<_components>
+				<_listComponent>
 					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="60,1,60" _attachOwner="None" _attachComponent="None" _meshID="Plane" _materialPath="guid:27e8b5f04c914e0fa1d36c5b9f7280ed" _boundsRadius="45" />
-				</_components>
+				</_listComponent>
 			</GameObject>
 		</node>
 		<node id="5" name="Roof">
 			<GameObject _schemaVersion="0" _name="Roof" _bActive="true">
-				<_components>
+				<_listComponent>
 					<MeshComponent _localID="163493842152903304" _localPosition="0,3.1,0" _localRotation="0,0,0" _localScale="8,0.2,8" _attachOwner="None" _attachComponent="None" _meshID="Cube" _materialPath="guid:51749176fa5a59f663092304d160221f" _boundsRadius="6" />
-				</_components>
+				</_listComponent>
 			</GameObject>
 		</node>
 		<node id="6" name="WallBack">
 			<GameObject _schemaVersion="0" _name="WallBack" _bActive="true">
-				<_components>
+				<_listComponent>
 					<MeshComponent _localID="163493842152903304" _localPosition="0,1.5,4" _localRotation="0,0,0" _localScale="8,3,0.2" _attachOwner="None" _attachComponent="None" _meshID="Cube" _materialPath="guid:51749176fa5a59f663092304d160221f" _boundsRadius="4.5" />
-				</_components>
+				</_listComponent>
 			</GameObject>
 		</node>
 		<node id="7" name="WallLeft">
 			<GameObject _schemaVersion="0" _name="WallLeft" _bActive="true">
-				<_components>
+				<_listComponent>
 					<MeshComponent _localID="163493842152903304" _localPosition="-4,1.5,0" _localRotation="0,0,0" _localScale="0.2,3,8" _attachOwner="None" _attachComponent="None" _meshID="Cube" _materialPath="guid:51749176fa5a59f663092304d160221f" _boundsRadius="4.5" />
-				</_components>
+				</_listComponent>
 			</GameObject>
 		</node>
 		<node id="8" name="WallRight">
 			<GameObject _schemaVersion="0" _name="WallRight" _bActive="true">
-				<_components>
+				<_listComponent>
 					<MeshComponent _localID="163493842152903304" _localPosition="4,1.5,0" _localRotation="0,0,0" _localScale="0.2,3,8" _attachOwner="None" _attachComponent="None" _meshID="Cube" _materialPath="guid:51749176fa5a59f663092304d160221f" _boundsRadius="4.5" />
-				</_components>
+				</_listComponent>
 			</GameObject>
 		</node>
 		<node id="9" name="RainMap">
 			<GameObject _schemaVersion="0" _name="RainMap" _bActive="true">
-				<_components>
+				<_listComponent>
 					<RainOcclusionComponent _localID="11290374655018273645">
 						<_settings _extent="48" _heightAbove="40" _depthBelow="20" _depthBias="0.15" _normalOffset="0.25" />
 					</RainOcclusionComponent>
-				</_components>
+				</_listComponent>
 			</GameObject>
 		</node>
 		<node id="10" name="Rain">
 			<GameObject _schemaVersion="0" _name="Rain" _bActive="true">
-				<_components>
+				<_listComponent>
 					<VFXComponent _localID="7647927963071728401" _localPosition="0,12,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _effectPath="guid:28aec32ab585430da8b934ddfa2b94b1" _seed="21" _bPlayOnBegin="true" />
-				</_components>
+				</_listComponent>
 			</GameObject>
 		</node>
 	</gameObjects>

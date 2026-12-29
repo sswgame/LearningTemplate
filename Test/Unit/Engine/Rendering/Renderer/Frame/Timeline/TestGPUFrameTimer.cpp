@@ -21,9 +21,9 @@ namespace
     RHITimestampFrame makeFrame( float32 beginMicro, float32 endMicro )
     {
         RHITimestampFrame frame;
-        frame._micros.assign( constant::render::kMaxGPUTimestampSlot, -1.0f );
-        frame._micros[GPUTimestampSlotLayout::kFrameBegin] = beginMicro;
-        frame._micros[GPUTimestampSlotLayout::kFrameEnd]   = endMicro;
+        frame._listMicro.assign( constant::render::kMaxGPUTimestampSlot, -1.0f );
+        frame._listMicro[GPUTimestampSlotLayout::kFrameBegin] = beginMicro;
+        frame._listMicro[GPUTimestampSlotLayout::kFrameEnd]   = endMicro;
         return frame;
     }
 

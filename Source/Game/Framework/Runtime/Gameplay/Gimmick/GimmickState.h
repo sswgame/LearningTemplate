@@ -45,9 +45,9 @@ namespace sw
         PROPERTY()
         uint16 _stateVersion{ 0 }; ///< 저장할 때 종류의 상태 버전(`GimmickNodeType::_stateVersion`). 다르면 슬롯의 뜻이 바뀐 것이다
         PROPERTY( MaxCount = kMaxSlotCount )
-        vector<float32> _floatStates{};
+        vector<float32> _listFloatState{};
         PROPERTY( MaxCount = kMaxSlotCount )
-        vector<int32> _intStates{};
+        vector<int32> _listIntState{};
     };
 
     /** @brief 회로 하나의 상태입니다. 노드 목록이 비어 있으면 저장된 상태가 없다는 뜻입니다(만들어진 회로는 노드가 하나 이상입니다). */
@@ -56,7 +56,7 @@ namespace sw
     {
         REFLECT_BODY();
 
-        /** @brief 회로 하나의 노드 수 상한입니다. `_nodes` 의 `MaxCount` 가 이 상수입니다. */
+        /** @brief 회로 하나의 노드 수 상한입니다. `_listNode` 의 `MaxCount` 가 이 상수입니다. */
         static constexpr uint32 kMaxNodeCount = 1024;
 
         PROPERTY()
@@ -65,8 +65,8 @@ namespace sw
         PROPERTY( Min = 0 )
         float32 _accumulator{ 0.0f };
         PROPERTY( MaxCount = kMaxNodeCount )
-        vector<GimmickNodeState> _nodes{};
+        vector<GimmickNodeState> _listNode{};
 
-        bool isEmpty() const { return _nodes.empty(); }
+        bool isEmpty() const { return _listNode.empty(); }
     };
 } // namespace sw

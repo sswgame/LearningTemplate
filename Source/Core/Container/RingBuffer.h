@@ -101,7 +101,7 @@ namespace sw
             for ( uint64 readIndex = first; readIndex < written; ++readIndex )
             {
                 T value{};
-                if ( _cells[readIndex & kMask].tryRead( value, readIndex + 1 ) ) // 아직 쓰는 중이거나 다음 바퀴가 덮은 칸은 건너뛴다
+                if ( _arrCell[readIndex & kMask].tryRead( value, readIndex + 1 ) ) // 아직 쓰는 중이거나 다음 바퀴가 덮은 칸은 건너뛴다
                     visitor( static_cast<const T&>( value ) );
             }
         }
@@ -119,16 +119,16 @@ namespace sw
         {
             const uint64 writeIndex = _writeCount.load( std::memory_order_relaxed );
             if constexpr ( kWriters == SeqlockWriters::Multiple )
-                _cells[writeIndex & kMask].writeSerialized( value, writeIndex + 1 );
+                _arrCell[writeIndex & kMask].writeSerialized( value, writeIndex + 1 );
             else
-                _cells[writeIndex & kMask].write( value, writeIndex + 1 ); // 칸이 단일 쓰기 약속을 검사한다
+                _arrCell[writeIndex & kMask].write( value, writeIndex + 1 ); // 칸이 단일 쓰기 약속을 검사한다
             _writeCount.store( writeIndex + 1, std::memory_order_release );
         }
 
     private:
         atomic<uint64>           _writeCount{ 0 }; ///< 지금까지 넣은 수(넣을 차례의 번호)
         SpinLock                 _writerLock;      ///< 여러 쓰기를 한 줄로 세운다(리눅스 커널 seqlock_t 의 쓰기 잠금). 읽기는 잡지 않는다
-        SeqlockCell<T, kWriters> _cells[TCapacity]{};
+        SeqlockCell<T, kWriters> _arrCell[TCapacity]{};
     };
 
     /**
@@ -154,7 +154,7 @@ namespace sw
         using const_iterator = internal::IndexIterator<const RingBuffer, const T>;
 
         RingBuffer()
-            : _items{}
+            : _arrItem{}
             , _head{ 0 }
             , _count{ 0 }
         {
@@ -164,7 +164,7 @@ namespace sw
         void initialize( uint32 capacity )
         {
             static_assert( kFixed == false, "a fixed-capacity RingBuffer is sized by its type" );
-            _items.assign( capacity, T{} );
+            _arrItem.assign( capacity, T{} );
             _capacity = capacity;
             clear();
         }
@@ -177,16 +177,16 @@ namespace sw
                 return;
             if ( _count == capacity ) // 가득 찬 지연선: 가장 오래된 칸을 덮고 시작을 민다
             {
-                _items.data()[_head] = item;
-                _head                = wrap( _head + 1 );
+                _arrItem.data()[_head] = item;
+                _head                  = wrap( _head + 1 );
                 return;
             }
-            _items.data()[allocateSlot()] = item;
+            _arrItem.data()[allocateSlot()] = item;
         }
         void push( T&& item )
         {
             if ( getCapacity() > 0 )
-                _items[allocateSlot()] = std::move( item );
+                _arrItem[allocateSlot()] = std::move( item );
         }
 
         /** @brief 가장 오래된 값을 뺍니다. 비어 있으면 부르지 않습니다. */
@@ -215,7 +215,7 @@ namespace sw
         {
             for ( uint32 slot = 0; slot < getCapacity(); ++slot )
             {
-                _items[slot] = value;
+                _arrItem[slot] = value;
             }
             _head  = 0;
             _count = getCapacity();
@@ -230,7 +230,7 @@ namespace sw
             SW_CHECK_INDEX_OR_END( count, getCapacity() );
             while ( _count < count )
             {
-                _items[wrap( _head + _count )] = T{};
+                _arrItem[wrap( _head + _count )] = T{};
                 ++_count;
             }
             _count = count;
@@ -240,23 +240,23 @@ namespace sw
         T& operator[]( uint32 index )
         {
             SW_CHECK_INDEX( index, _count );
-            return _items.data()[wrap( _head + index )]; // 슬롯은 위 검사와 `wrap` 이 이미 지켰다 — 컨테이너의 두 번째 검사 · 레이스 탐지를 거치지 않는다
+            return _arrItem.data()[wrap( _head + index )]; // 슬롯은 위 검사와 `wrap` 이 이미 지켰다 — 컨테이너의 두 번째 검사 · 레이스 탐지를 거치지 않는다
         }
         const T& operator[]( uint32 index ) const
         {
             SW_CHECK_INDEX( index, _count );
-            return _items.data()[wrap( _head + index )];
+            return _arrItem.data()[wrap( _head + index )];
         }
         /** @brief 가장 오래된 값입니다(슬롯 `_head` 를 바로 읽는다 — 샘플마다 도는 오디오 지연선의 핫 패스라 `operator[]` 의 범위 검사 · 접기를 거치지 않는다). */
         T& front()
         {
             SW_ASSERT( _count > 0 );
-            return _items.data()[_head];
+            return _arrItem.data()[_head];
         }
         const T& front() const
         {
             SW_ASSERT( _count > 0 );
-            return _items.data()[_head];
+            return _arrItem.data()[_head];
         }
         T&       back() { return ( *this )[_count - 1]; }
         const T& back() const { return ( *this )[_count - 1]; }
@@ -316,7 +316,7 @@ namespace sw
         }
 
     private:
-        Storage _items;
+        Storage _arrItem;
         uint32  _head;                  ///< 가장 오래된 값의 슬롯
         uint32  _count;                 ///< 들어 있는 값의 수
         uint32  _capacity{ TCapacity }; ///< 용량(실행 중 용량은 `initialize` 가 정한다)
@@ -360,30 +360,30 @@ namespace sw
         RingBuffer& operator=( RingBuffer&& )      = delete;
 
         /** @brief (생산자) 값을 넣습니다. 빈 자리만큼만 넣고 넣은 개수를 돌려줍니다(가득 차면 0). */
-        uint32 push( vector_reference<const T> values )
+        uint32 push( vector_reference<const T> listValue )
         {
             const uint32 writeIndex = _writeIndex.load( std::memory_order_relaxed ); // 이 위치는 생산자만 바꾼다
             const uint32 readIndex  = _readIndex.load( std::memory_order_acquire );  // 소비자가 다 읽은 칸만 덮는다
             const uint32 freeCount  = _capacity - ( writeIndex - readIndex );
-            const uint32 pushCount  = static_cast<uint32>( values.size() ) < freeCount ? static_cast<uint32>( values.size() ) : freeCount;
+            const uint32 pushCount  = static_cast<uint32>( listValue.size() ) < freeCount ? static_cast<uint32>( listValue.size() ) : freeCount;
             for ( uint32 offset = 0; offset < pushCount; ++offset )
             {
-                _values[( writeIndex + offset ) & _mask] = values[offset];
+                _arrValue[( writeIndex + offset ) & _mask] = listValue[offset];
             }
             _writeIndex.store( writeIndex + pushCount, std::memory_order_release ); // 값을 다 쓴 뒤 보인다
             return pushCount;
         }
 
         /** @brief (소비자) 값을 꺼냅니다. 있는 만큼만 꺼내고 꺼낸 개수를 돌려줍니다(비면 0). */
-        uint32 pop( vector_reference<T> outValues )
+        uint32 pop( vector_reference<T> outListValue )
         {
             const uint32 readIndex  = _readIndex.load( std::memory_order_relaxed );  // 이 위치는 소비자만 바꾼다
             const uint32 writeIndex = _writeIndex.load( std::memory_order_acquire ); // 생산자가 다 쓴 칸만 읽는다
             const uint32 available  = writeIndex - readIndex;
-            const uint32 popCount   = static_cast<uint32>( outValues.size() ) < available ? static_cast<uint32>( outValues.size() ) : available;
+            const uint32 popCount   = static_cast<uint32>( outListValue.size() ) < available ? static_cast<uint32>( outListValue.size() ) : available;
             for ( uint32 offset = 0; offset < popCount; ++offset )
             {
-                outValues[offset] = _values[( readIndex + offset ) & _mask];
+                outListValue[offset] = _arrValue[( readIndex + offset ) & _mask];
             }
             _readIndex.store( readIndex + popCount, std::memory_order_release ); // 읽은 칸을 생산자에게 돌려준다
             return popCount;
@@ -405,12 +405,12 @@ namespace sw
         /** @brief (바깥 소비자) 쓰기 위치의 주소입니다. 생산자가 값을 쓴 뒤 늘린다. */
         uint32* getWriteIndexAddress() { return reinterpret_cast<uint32*>( &_writeIndex ); }
         /** @brief (바깥 소비자) 값 배열의 첫 원소입니다(길이 `capacity`). */
-        T* data() { return _values.get(); }
+        T* data() { return _arrValue.get(); }
 
     private:
         /** @brief 2 의 거듭제곱이 된 @p capacity 로 만듭니다. 둘째 인자는 공용 생성자와 가르는 표지입니다. */
         RingBuffer( uint32 capacity, int32 )
-            : _values{ make_unique<T[]>( capacity ) }
+            : _arrValue{ make_unique<T[]>( capacity ) }
             , _capacity{ capacity }
             , _mask{ capacity - 1 }
             , _readIndex{ 0 }
@@ -428,7 +428,7 @@ namespace sw
         }
 
     private:
-        unique_ptr<T[]> _values;   ///< 값 배열입니다(`_capacity` 개). 생산자와 소비자가 서로 다른 칸을 동시에 만지므로 레이스 탐지 컨테이너를 쓰지 않는다.
+        unique_ptr<T[]> _arrValue; ///< 값 배열입니다(`_capacity` 개). 생산자와 소비자가 서로 다른 칸을 동시에 만지므로 레이스 탐지 컨테이너를 쓰지 않는다.
         uint32          _capacity; ///< 용량(2 의 거듭제곱)입니다.
         uint32          _mask;     ///< `_capacity - 1` 입니다.
         // 생산자와 소비자가 서로의 캐시 라인을 무효화하지 않도록 떨어뜨린다(`ConcurrentQueue` 와 같다).

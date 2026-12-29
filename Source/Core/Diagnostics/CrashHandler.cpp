@@ -38,7 +38,7 @@ namespace sw
         fixed_string<kMaxValueLength> text;
         text.assignTruncated( value );
         // 같은 키를 두 스레드가 적으면 나중에 칸을 잡은 쪽이 남는다(쓰기는 낱말 몇 개를 담는 동안이라 기다림이 짧다).
-        _cells[key].writeRetrying( text );
+        _arrCell[key].writeRetrying( text );
     }
 
     void CrashBreadcrumbRing::add( string_view text )
@@ -230,24 +230,24 @@ namespace sw
 
     void CrashHandler::writeContextFile( const utf8* pReason, const void* pFaultAddress, uint64 processID, uint64 threadID )
     {
-        utf8 paths[constant::buffer::kMax1024]{};
-        makeReportPath( paths, constant::buffer::kMax1024, "txt" );
+        utf8 arrPath[constant::buffer::kMax1024]{};
+        makeReportPath( arrPath, constant::buffer::kMax1024, "txt" );
 
         // 버퍼 하나에 모두 만든 뒤 한 번에 쓴다. 줄마다 fprintf 를 부르면 그때마다 스트림 락과 내부 버퍼가 걸리고,
         // 도중에 죽으면 반쯤 쓰인 파일이 남는다.
-        utf8   reports[constant::buffer::kMax8192]{};
+        utf8   arrReport[constant::buffer::kMax8192]{};
         uint32 length{ 0 };
-        appendCrashLine( reports, constant::buffer::kMax8192, length, "session   : %#\n", Process::getSessionID() );
-        appendCrashLine( reports, constant::buffer::kMax8192, length, "reason    : %#\n", ( pReason != nullptr ) ? pReason : "unknown" );
+        appendCrashLine( arrReport, constant::buffer::kMax8192, length, "session   : %#\n", Process::getSessionID() );
+        appendCrashLine( arrReport, constant::buffer::kMax8192, length, "reason    : %#\n", ( pReason != nullptr ) ? pReason : "unknown" );
         // 주소는 16진수여야 맵 파일 · 디스어셈블리와 맞춰 볼 수 있다(CallStackCapture 도 같은 형식이다).
-        appendCrashLine( reports, constant::buffer::kMax8192, length, "address   : 0x%#\n", Fmt( reinterpret_cast<uint64>( pFaultAddress ), Format().hex() ) );
-        appendCrashLine( reports, constant::buffer::kMax8192, length, "processId : %#\n", processID );
-        appendCrashLine( reports, constant::buffer::kMax8192, length, "threadId  : %#\n", threadID );
+        appendCrashLine( arrReport, constant::buffer::kMax8192, length, "address   : 0x%#\n", Fmt( reinterpret_cast<uint64>( pFaultAddress ), Format().hex() ) );
+        appendCrashLine( arrReport, constant::buffer::kMax8192, length, "processId : %#\n", processID );
+        appendCrashLine( arrReport, constant::buffer::kMax8192, length, "threadId  : %#\n", threadID );
 
         _contextStore.forEach( [&]( const CrashContextTable::Entry& entry )
         {
             // 키 폭을 맞춘다. 위의 고정 항목과 세로줄이 맞아야 읽기 쉽다.
-            appendCrashLine( reports, constant::buffer::kMax8192, length, "%#: %#\n", Fmt( entry._pKey, Format().width( 9 ).leftAlign() ), entry._value.c_str() );
+            appendCrashLine( arrReport, constant::buffer::kMax8192, length, "%#: %#\n", Fmt( entry._pKey, Format().width( 9 ).leftAlign() ), entry._value.c_str() );
         } );
 
         // 소유자가 건 글(서버의 최근 틱 이력 등)을 같은 파일 끝에 싣는다 — 새 파일을 쓰지 않는다.
@@ -256,11 +256,11 @@ namespace sw
         const bool                        bHasExtraWriter = pExtraText != nullptr && pExtraText->_pWriter != nullptr;
         if ( bHasExtraWriter && length + 1 < constant::buffer::kMax8192 )
         {
-            const uint32 extraLength = pExtraText->_pWriter( pExtraText->_pUser, reports + length, constant::buffer::kMax8192 - length );
+            const uint32 extraLength = pExtraText->_pWriter( pExtraText->_pUser, arrReport + length, constant::buffer::kMax8192 - length );
             length += extraLength < constant::buffer::kMax8192 - length ? extraLength : 0;
         }
 
-        (void)FileUtil::writeCrashFile( paths, reports, length ); // 크래시 경로 - 못 써도 다음 보고를 이어 간다
+        (void)FileUtil::writeCrashFile( arrPath, arrReport, length ); // 크래시 경로 - 못 써도 다음 보고를 이어 간다
         recordProgress();
         // 빵부스러기도 할당 없는 단계에서 쓴다 — 컨텍스트 파일과 같은 단계(심볼 변환 · 스택 보고보다 먼저).
         writeBreadcrumbFile();
@@ -268,22 +268,22 @@ namespace sw
 
     void CrashHandler::writeBreadcrumbFile() const
     {
-        utf8         texts[CrashBreadcrumbRing::kMaxBreadcrumb * CrashBreadcrumbRing::kMaxLength]{};
-        const uint32 length = _breadcrumbRing.writeText( texts, static_cast<uint32>( sizeof( texts ) ) );
+        utf8         arrText[CrashBreadcrumbRing::kMaxBreadcrumb * CrashBreadcrumbRing::kMaxLength]{};
+        const uint32 length = _breadcrumbRing.writeText( arrText, static_cast<uint32>( sizeof( arrText ) ) );
         if ( length == 0 )
             return;
-        utf8 paths[constant::buffer::kMax1024]{};
-        makeReportPath( paths, constant::buffer::kMax1024, "breadcrumbs.txt" );
-        (void)FileUtil::writeCrashFile( paths, texts, length ); // 크래시 경로 - 못 써도 다음 보고를 이어 간다
+        utf8 arrPath[constant::buffer::kMax1024]{};
+        makeReportPath( arrPath, constant::buffer::kMax1024, "breadcrumbs.txt" );
+        (void)FileUtil::writeCrashFile( arrPath, arrText, length ); // 크래시 경로 - 못 써도 다음 보고를 이어 간다
     }
 
     void CrashHandler::writeStackFile( const utf8* pStackText ) const
     {
         if ( pStackText == nullptr )
             return;
-        utf8 paths[constant::buffer::kMax1024]{};
-        makeReportPath( paths, constant::buffer::kMax1024, "stack.txt" );
-        (void)FileUtil::writeCrashFile( paths, pStackText, StringUtil::strlen( pStackText ) ); // 크래시 경로 - 못 써도 다음 보고를 이어 간다
+        utf8 arrPath[constant::buffer::kMax1024]{};
+        makeReportPath( arrPath, constant::buffer::kMax1024, "stack.txt" );
+        (void)FileUtil::writeCrashFile( arrPath, pStackText, StringUtil::strlen( pStackText ) ); // 크래시 경로 - 못 써도 다음 보고를 이어 간다
     }
 
     void CrashHandler::writeReport( const utf8* pReason, const void* pFaultAddress, void* pPlatformContext, bool bMiniDumpWritten, void* pPlatformThread )
@@ -307,18 +307,18 @@ namespace sw
         // 들어 있어 로그와 짝지을 수도 있다.
         builder.append( "-------------- crash report files -------------\n" );
         {
-            utf8 reportPaths[constant::buffer::kMax1024]{};
+            utf8 arrReportPath[constant::buffer::kMax1024]{};
             if ( bMiniDumpWritten )
             {
-                makeReportPath( reportPaths, constant::buffer::kMax1024, "dmp" );
-                builder.append( reportPaths );
+                makeReportPath( arrReportPath, constant::buffer::kMax1024, "dmp" );
+                builder.append( arrReportPath );
                 builder.append( "\n" );
             }
-            makeReportPath( reportPaths, constant::buffer::kMax1024, "txt" );
-            builder.append( reportPaths );
+            makeReportPath( arrReportPath, constant::buffer::kMax1024, "txt" );
+            builder.append( arrReportPath );
             builder.append( "\n" );
-            makeReportPath( reportPaths, constant::buffer::kMax1024, "stack.txt" );
-            builder.append( reportPaths );
+            makeReportPath( arrReportPath, constant::buffer::kMax1024, "stack.txt" );
+            builder.append( arrReportPath );
             builder.append( "\n" );
         }
         builder.append( "===============================================\n" );

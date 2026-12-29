@@ -14,7 +14,7 @@ namespace sw
 {
     void DebugStatHistory::clear()
     {
-        _seriesList.clear();
+        _listSeries.clear();
         _sampleCount = 0;
     }
 
@@ -22,15 +22,15 @@ namespace sw
     {
         if ( _sampleCount == kMaxSamples )
         {
-            for ( Series& series : _seriesList )
+            for ( Series& series : _listSeries )
             {
-                series._values.erase( series._values.begin() );
+                series._listValue.erase( series._listValue.begin() );
             }
             --_sampleCount;
         }
-        for ( Series& series : _seriesList )
+        for ( Series& series : _listSeries )
         {
-            series._values.push_back( optional<float32>{} );
+            series._listValue.push_back( optional<float32>{} );
         }
         ++_sampleCount;
         for ( uint32 index = 0; index < writer.getLineCount(); ++index )
@@ -40,7 +40,7 @@ namespace sw
             if ( StringUtil::parseFloat( string_view( line._value ).substr( 0, line._value.find( ' ' ) ), number ) == false )
                 continue;
             Series* pSeries = nullptr;
-            for ( Series& series : _seriesList )
+            for ( Series& series : _listSeries )
             {
                 if ( series._label == line._label )
                 {
@@ -50,59 +50,59 @@ namespace sw
             }
             if ( pSeries == nullptr )
             {
-                _seriesList.push_back( Series{ line._label, {} } );
-                pSeries = &_seriesList.back();
-                pSeries->_values.resize( _sampleCount );
+                _listSeries.push_back( Series{ line._label, {} } );
+                pSeries = &_listSeries.back();
+                pSeries->_listValue.resize( _sampleCount );
             }
             // 같은 이름 줄이 둘이면 먼저 적힌 것을 담는다.
-            if ( pSeries->_values.back().has_value() == false )
-                pSeries->_values.back() = number;
+            if ( pSeries->_listValue.back().has_value() == false )
+                pSeries->_listValue.back() = number;
         }
     }
 
-    bool DebugStatHistory::collectSeries( string_view label, vector<float32>& outValues ) const
+    bool DebugStatHistory::collectSeries( string_view label, vector<float32>& outListValue ) const
     {
-        outValues.clear();
-        for ( const Series& series : _seriesList )
+        outListValue.clear();
+        for ( const Series& series : _listSeries )
         {
             if ( string_view( series._label ) != label )
                 continue;
-            for ( const optional<float32>& value : series._values )
+            for ( const optional<float32>& value : series._listValue )
             {
                 if ( value.has_value() )
-                    outValues.push_back( *value );
+                    outListValue.push_back( *value );
             }
             break;
         }
-        return outValues.empty() == false;
+        return outListValue.empty() == false;
     }
 
     CSVTable DebugStatHistory::makeTable() const
     {
         CSVTable table{};
-        table._headers.push_back( "Sample" );
-        for ( const Series& series : _seriesList )
+        table._listHeader.push_back( "Sample" );
+        for ( const Series& series : _listSeries )
         {
-            table._headers.push_back( series._label );
+            table._listHeader.push_back( series._label );
         }
         for ( uint32 sample = 0; sample < _sampleCount; ++sample )
         {
-            vector<string>                         rows;
+            vector<string>                         listRow;
             fixed_string<constant::buffer::kMax32> cell;
             formatstring( cell, "%#", sample );
-            rows.push_back( cell.toString() );
-            for ( const Series& series : _seriesList )
+            listRow.push_back( cell.toString() );
+            for ( const Series& series : _listSeries )
             {
-                const optional<float32>& value = series._values[sample];
+                const optional<float32>& value = series._listValue[sample];
                 if ( value.has_value() == false )
                 {
-                    rows.push_back( string{} );
+                    listRow.push_back( string{} );
                     continue;
                 }
                 formatstring( cell, "%.3f", *value );
-                rows.push_back( cell.toString() );
+                listRow.push_back( cell.toString() );
             }
-            table._rows.push_back( std::move( rows ) );
+            table._listRow.push_back( std::move( listRow ) );
         }
         return table;
     }

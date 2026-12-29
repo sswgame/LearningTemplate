@@ -30,8 +30,8 @@ namespace sw
             FrameRecorder& recorder = input._recorder;
             // 타깃은 선언한 컬러 출력이다. 원본 색 입력(SourceColor 역할)을 다른 첨부로 선언했으면 그 위에 섞도록 먼저 복사한다.
             FramePassContext&    context     = input._context;
-            const hashed_string& colorTarget = input._declaredColors[0]._attachment;
-            for ( const RenderGraphPassDesc::ResolvedAttachment& sourceInput : input._passDesc._resolvedInputs )
+            const hashed_string& colorTarget = input._listDeclaredColor[0]._attachment;
+            for ( const RenderGraphPassDesc::ResolvedAttachment& sourceInput : input._passDesc._listResolvedInput )
             {
                 const bool bSeparateSource = sourceInput._role == EngineTextureRole::SourceColor && sourceInput._attachment != colorTarget;
                 if ( bSeparateSource == false )

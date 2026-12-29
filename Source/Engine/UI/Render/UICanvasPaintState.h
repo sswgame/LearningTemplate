@@ -73,17 +73,17 @@ namespace sw
         void addLayerHideRequest( UILayerMask layers );
         /** @brief @p layers 의 레이어마다 숨김 요청 수를 하나 내리고(0 아래로는 내리지 않는다) 숨긴 레이어 집합을 다시 만듭니다. */
         void        removeLayerHideRequest( UILayerMask layers );
-        bool        isLayerHidden( UILayer layer ) const { return _layerHideCounts[static_cast<uint32>( layer )] > 0; }
+        bool        isLayerHidden( UILayer layer ) const { return _arrLayerHideCount[static_cast<uint32>( layer )] > 0; }
         UILayerMask getHiddenLayers() const { return _hiddenLayers; }
 
         // --- 그리기 목록 ---------------------------------------------------------------
         /**
-         * @brief 화면을 그리기 순서(@p screens)로 칠합니다. 지난 프레임과 같은 화면 · 같은 출력이면 이어 붙이기를 건너뛰고 지난 목록을 다시 쓴다.
+         * @brief 화면을 그리기 순서(@p listScreen)로 칠합니다. 지난 프레임과 같은 화면 · 같은 출력이면 이어 붙이기를 건너뛰고 지난 목록을 다시 쓴다.
          * @details 탐색 입력 방식이면 포커스 테두리를 그 화면 위에 덧그린다(@p input). @p bSuppressed 면 게임 화면 목록을 비운다(`UISubsystem::setOnScreenSuppressed`).
          */
-        void paintScreens( const vector<unique_ptr<UIScreen>>& screens, const UIInputRouter& input, const UIPaintContext& context, const float2& physicalSize, bool bSuppressed );
-        /** @brief `paintScreens` 를 태스크로 띄웁니다(작업 풀이 없으면 그 자리에서 칠한다). @p screens · @p input 은 기다리기 전까지 살아 있고 고치지 않는다. */
-        void launchPaint( const vector<unique_ptr<UIScreen>>& screens, const UIInputRouter& input, const UIPaintContext& context, const float2& physicalSize, bool bSuppressed );
+        void paintScreens( const vector<unique_ptr<UIScreen>>& listScreen, const UIInputRouter& input, const UIPaintContext& context, const float2& physicalSize, bool bSuppressed );
+        /** @brief `paintScreens` 를 태스크로 띄웁니다(작업 풀이 없으면 그 자리에서 칠한다). @p listScreen · @p input 은 기다리기 전까지 살아 있고 고치지 않는다. */
+        void launchPaint( const vector<unique_ptr<UIScreen>>& listScreen, const UIInputRouter& input, const UIPaintContext& context, const float2& physicalSize, bool bSuppressed );
         /** @brief 띄운 그리기를 기다립니다. 띄운 것이 없으면 바로 돌아옵니다. 그리기 태스크 안에서는 부르지 않는다. */
         void waitPaint() const;
         /**
@@ -92,7 +92,7 @@ namespace sw
          */
         [[nodiscard]] bool canReuseLastCanvas( bool bReusableFrame, size_t screenCount, const float2& targetSize ) const;
         /** @brief 지난 그리기의 @p index 번째 트리가 @p tree 이면 true 입니다(`canReuseLastCanvas` 가 화면 수를 맞춘 뒤에 부른다). */
-        [[nodiscard]] bool isPaintedTree( size_t index, const WidgetTree& tree ) const { return _paintedTrees[index] == &tree; }
+        [[nodiscard]] bool isPaintedTree( size_t index, const WidgetTree& tree ) const { return _listPaintedTree[index] == &tree; }
         /** @brief 지난 목록을 그대로 쓴다. 미룬 위젯은 다시 무효화되므로 재사용한 프레임에는 미룬 글리프가 없다. */
         void markLastCanvasReused() { _deferredGlyphCount = 0; }
         /**
@@ -100,7 +100,7 @@ namespace sw
          *        칠하는 중인 목록을 비워 대상 크기 @p targetSize 로 돌려줍니다.
          */
         CanvasDrawList& beginPaint( bool bReusableFrame, const float2& targetSize );
-        void            addPaintedTree( const WidgetTree& tree ) { _paintedTrees.push_back( &tree ); }
+        void            addPaintedTree( const WidgetTree& tree ) { _listPaintedTree.push_back( &tree ); }
         /**
          * @brief 칠하기를 끝냅니다. 칠한 목록이 지난 목록과 내용이 다를 때만 새 공유 목록으로 내고(복사하지 않는다 — 맞바꾼다) 내용 번호를 올립니다.
          * @details 렌더 스레드가 지난 목록을 들고 있을 수 있어 제자리에 쓰지 않는다. 아무도 들고 있지 않은 그 전 목록이 있으면 그 저장소를 다시 쓴다.
@@ -148,19 +148,19 @@ namespace sw
         void runPaintScreensJob();
 
     private:
-        UICanvasOutput            _canvas;                         ///< 화면 UI 의 그리기 목록(사진 캡처가 읽는 출력에 그린다)
-        mutable UIPaintScratch    _paintScratch;                   ///< 그리기 순회 스크래치입니다. 칠하기 문맥으로 넘기고, 이 상태와 함께 사라집니다.
-        vector<const WidgetTree*> _paintedTrees;                   ///< 지난 그리기의 화면 트리 순서입니다(같고 모두 재사용이면 이어 붙이기를 건너뛴다).
-        uint32                    _deferredGlyphCount;             ///< 지난 그리기가 래스터화 예산 때문에 미룬 글리프 수입니다.
-        uint16                    _layerHideCounts[kUILayerCount]; ///< 레이어마다 건 숨김 요청 수입니다.
-        UILayerMask               _hiddenLayers;                   ///< 숨김 요청이 하나라도 걸린 레이어입니다(`_layerHideCounts` 에서 만든 값).
-        UILayerMask               _paintedHiddenLayers;            ///< 지난 그리기가 따른 `_hiddenLayers` 입니다(달라지면 목록을 다시 만든다).
-        uint8                     _bLastCanvasReusable;            ///< 지난 그리기 목록이 트리 출력만으로 이루어졌다(포커스 테두리 · 숨김 없음).
-        uint8                     _bJobSuppressed;                 ///< 띄운 그리기가 화면을 비울지
+        UICanvasOutput            _canvas;                           ///< 화면 UI 의 그리기 목록(사진 캡처가 읽는 출력에 그린다)
+        mutable UIPaintScratch    _paintScratch;                     ///< 그리기 순회 스크래치입니다. 칠하기 문맥으로 넘기고, 이 상태와 함께 사라집니다.
+        vector<const WidgetTree*> _listPaintedTree;                  ///< 지난 그리기의 화면 트리 순서입니다(같고 모두 재사용이면 이어 붙이기를 건너뛴다).
+        uint32                    _deferredGlyphCount;               ///< 지난 그리기가 래스터화 예산 때문에 미룬 글리프 수입니다.
+        uint16                    _arrLayerHideCount[kUILayerCount]; ///< 레이어마다 건 숨김 요청 수입니다.
+        UILayerMask               _hiddenLayers;                     ///< 숨김 요청이 하나라도 걸린 레이어입니다(`_arrLayerHideCount` 에서 만든 값).
+        UILayerMask               _paintedHiddenLayers;              ///< 지난 그리기가 따른 `_hiddenLayers` 입니다(달라지면 목록을 다시 만든다).
+        uint8                     _bLastCanvasReusable;              ///< 지난 그리기 목록이 트리 출력만으로 이루어졌다(포커스 테두리 · 숨김 없음).
+        uint8                     _bJobSuppressed;                   ///< 띄운 그리기가 화면을 비울지
 
-        const vector<unique_ptr<UIScreen>>* _pJobScreens; ///< 띄운 그리기가 칠할 화면(빌린 것)
-        const UIInputRouter*                _pJobInput;   ///< 띄운 그리기가 읽는 포커스(빌린 것)
-        UIPaintContext                      _jobContext;  ///< 띄운 그리기가 읽는 문맥
+        const vector<unique_ptr<UIScreen>>* _pListJobScreen; ///< 띄운 그리기가 칠할 화면(빌린 것)
+        const UIInputRouter*                _pJobInput;      ///< 띄운 그리기가 읽는 포커스(빌린 것)
+        UIPaintContext                      _jobContext;     ///< 띄운 그리기가 읽는 문맥
         float2                              _jobPhysicalSize;
         unique_ptr<FrameJob>                _paintJob; ///< 띄운 그리기. 읽는 멤버보다 뒤에 둔다(먼저 소멸하며 기다린다)
     };

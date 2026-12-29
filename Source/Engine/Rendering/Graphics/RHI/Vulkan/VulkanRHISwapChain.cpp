@@ -38,13 +38,13 @@ namespace sw
         struct VulkanRHISwapChainInternal
         {
             /** @brief 색 공간의 Vulkan 표면 색 공간입니다. */
-            static constexpr auto kColorSpaces = EnumArray<RHIColorSpace, VkColorSpaceKHR>::makeKeyed( {
+            static constexpr auto kArrColorSpace = EnumArray<RHIColorSpace, VkColorSpaceKHR>::makeKeyed( {
                 {     RHIColorSpace::SRGBNonLinear,       VK_COLOR_SPACE_SRGB_NONLINEAR_KHR},
                 {       RHIColorSpace::HDR10ST2084,         VK_COLOR_SPACE_HDR10_ST2084_EXT},
                 {RHIColorSpace::ExtendedSRGBLinear, VK_COLOR_SPACE_EXTENDED_SRGB_LINEAR_EXT},
             } );
 
-            static VkColorSpaceKHR toVulkanColorSpace( RHIColorSpace colorSpace ) { return kColorSpaces[colorSpace]; }
+            static VkColorSpaceKHR toVulkanColorSpace( RHIColorSpace colorSpace ) { return kArrColorSpace[colorSpace]; }
 
             /** @brief VkResult 를 프레임 루프가 가르는 `VulkanSwapChainStatus` 로 접습니다. */
             static VulkanSwapChainStatus toSwapChainStatus( VkResult result )
@@ -166,12 +166,12 @@ namespace sw
         : _surface{}
         , _swapChain{}
         , _retiredSwapChain{}
-        , _images{}
-        , _imageViews{}
-        , _framebuffers{}
-        , _imageAvailableSemaphores{}
-        , _renderFinishedSemaphores{}
-        , _imageFences{}
+        , _listImage{}
+        , _listImageView{}
+        , _listFramebuffer{}
+        , _listImageAvailableSemaphore{}
+        , _listRenderFinishedSemaphore{}
+        , _listImageFence{}
         , _acquireWait{ nullptr }
         , _renderPass{}
         , _renderPassLoad{}
@@ -302,11 +302,11 @@ namespace sw
         _requestedBufferCount   = bufferCount;
     }
 
-    bool VulkanRHISwapChain::readSurfaceFormats( VkPhysicalDevice physicalDevice, vector<VkSurfaceFormatKHR>& outFormats )
+    bool VulkanRHISwapChain::readSurfaceFormats( VkPhysicalDevice physicalDevice, vector<VkSurfaceFormatKHR>& outListFormat )
     {
-        const bool bFormatsRead = enumerateVk( outFormats, "vkGetPhysicalDeviceSurfaceFormatsKHR", [physicalDevice, this]( uint32* pCount, VkSurfaceFormatKHR* pData )
+        const bool bFormatsRead = enumerateVk( outListFormat, "vkGetPhysicalDeviceSurfaceFormatsKHR", [physicalDevice, this]( uint32* pCount, VkSurfaceFormatKHR* pData )
         { return vkGetPhysicalDeviceSurfaceFormatsKHR( physicalDevice, _surface.get(), pCount, pData ); } );
-        if ( bFormatsRead == false || outFormats.empty() )
+        if ( bFormatsRead == false || outListFormat.empty() )
             return false;
 
         // 출력 능력 — HDR 색 공간은 엔진 포맷과 짝인 표면 포맷(`RHISwapChainDesc::getFormatFor`)이 있을 때만 받는다. 언리얼 `FVulkanSwapChain` 의 HDR 표면 포맷 고르기와 같은 짝이다.
@@ -318,7 +318,7 @@ namespace sw
                 continue;
             const VkColorSpaceKHR vkColorSpace = VulkanRHISwapChainInternal::toVulkanColorSpace( colorSpace );
             const VkFormat        vkFormat     = VulkanRHIUtil::toVulkanTextureFormat( RHISwapChainDesc::getFormatFor( colorSpace, _requestedFormat ) );
-            for ( const VkSurfaceFormatKHR& availableFormat : outFormats )
+            for ( const VkSurfaceFormatKHR& availableFormat : outListFormat )
             {
                 if ( availableFormat.colorSpace == vkColorSpace && availableFormat.format == vkFormat )
                     _displayOutputSupport = static_cast<uint8>( _displayOutputSupport | makeColorSpaceBit( colorSpace ) );
@@ -331,8 +331,8 @@ namespace sw
     {
         if ( _surface.get() == nullptr )
             return;
-        vector<VkSurfaceFormatKHR> formats;
-        (void)readSurfaceFormats( physicalDevice, formats ); // 못 읽으면 앞 값을 둔다(isVkSuccess 가 까닭을 남긴다)
+        vector<VkSurfaceFormatKHR> listFormat;
+        (void)readSurfaceFormats( physicalDevice, listFormat ); // 못 읽으면 앞 값을 둔다(isVkSuccess 가 까닭을 남긴다)
     }
 
     // 길이 유지(긴 함수 정리 기준): 표면 능력 조회 · 형식 고르기 · 스왑체인 · 이미지 뷰 생성의 순서가 곧 의미라 나누지 않는다.
@@ -344,8 +344,8 @@ namespace sw
         if ( isVkSuccess( vkGetPhysicalDeviceSurfaceCapabilitiesKHR( physicalDevice, _surface.get(), &capabilities ), "vkGetPhysicalDeviceSurfaceCapabilitiesKHR" ) == false )
             return false;
 
-        vector<VkSurfaceFormatKHR> formats;
-        if ( readSurfaceFormats( physicalDevice, formats ) == false )
+        vector<VkSurfaceFormatKHR> listFormat;
+        if ( readSurfaceFormats( physicalDevice, listFormat ) == false )
             return false;
         if ( _requestedColorSpace != RHIColorSpace::SRGBNonLinear && ( _displayOutputSupport & makeColorSpaceBit( _requestedColorSpace ) ) == 0 )
         {
@@ -359,42 +359,42 @@ namespace sw
         // (getActualBackBufferFormat → IRHIDevice::getBackBufferFormat). 백버퍼에 그리는 PSO 는 그 값으로
         // 만든다(FrameRenderer::ensurePresentPSO). 렌더타깃 포맷은 PSO 의 일부이지 계약 상수가 아니다.
         // 표면 형식을 RHIFormat 으로 역매핑한 것만 후보다(대응이 없는 형식은 PSO 를 만들 수 없다). 고른 RHIFormat 이 곧 보고 값이라 둘이 어긋날 수 없다(R-8).
-        vector<RHIFormat>          candidates;
-        vector<VkSurfaceFormatKHR> candidateSurfaces;
-        for ( const VkSurfaceFormatKHR& availableFormat : formats )
+        vector<RHIFormat>          listCandidate;
+        vector<VkSurfaceFormatKHR> listCandidateSurface;
+        for ( const VkSurfaceFormatKHR& availableFormat : listFormat )
         {
             if ( availableFormat.colorSpace != VK_COLOR_SPACE_SRGB_NONLINEAR_KHR )
                 continue;
-            const optional<RHIFormat> mapped = RHIFormatInfo::findOfNative( VulkanRHIUtil::kTextureFormatRows, &VulkanRHIUtil::TextureFormatRow::_vkFormat, availableFormat.format );
+            const optional<RHIFormat> mapped = RHIFormatInfo::findOfNative( VulkanRHIUtil::kArrTextureFormatRow, &VulkanRHIUtil::TextureFormatRow::_vkFormat, availableFormat.format );
             if ( mapped.has_value() == false )
                 continue;
-            candidates.push_back( *mapped );
-            candidateSurfaces.push_back( availableFormat );
+            listCandidate.push_back( *mapped );
+            listCandidateSurface.push_back( availableFormat );
         }
         const RHIFormat requestedRHIFormat = RHISwapChainDesc::getFormatFor( colorSpace, _requestedFormat );
         // HDR 색 공간은 위에서 짝을 확인한 포맷 하나다(대체 포맷이 없다 — 포맷은 색 공간에서 정한다).
         if ( colorSpace != RHIColorSpace::SRGBNonLinear )
         {
-            candidates.clear();
-            candidateSurfaces.clear();
+            listCandidate.clear();
+            listCandidateSurface.clear();
             VkSurfaceFormatKHR hdrFormat{};
             hdrFormat.format     = VulkanRHIUtil::toVulkanTextureFormat( requestedRHIFormat );
             hdrFormat.colorSpace = VulkanRHISwapChainInternal::toVulkanColorSpace( colorSpace );
-            candidates.push_back( requestedRHIFormat );
-            candidateSurfaces.push_back( hdrFormat );
+            listCandidate.push_back( requestedRHIFormat );
+            listCandidateSurface.push_back( hdrFormat );
         }
-        const optional<RHIFormat> picked = RHIFormatInfo::pickSwapChainFormat( requestedRHIFormat, span<const RHIFormat>{ candidates } );
+        const optional<RHIFormat> picked = RHIFormatInfo::pickSwapChainFormat( requestedRHIFormat, span<const RHIFormat>{ listCandidate } );
         if ( picked.has_value() == false )
         {
-            SW_LOG_ERROR_ID( "Vulkan.SwapChainNoMappedFormat", "The surface offers no sRGB-nonlinear format the RHI can map (%# formats) - swap chain creation fails.", static_cast<uint32>( formats.size() ) );
+            SW_LOG_ERROR_ID( "Vulkan.SwapChainNoMappedFormat", "The surface offers no sRGB-nonlinear format the RHI can map (%# formats) - swap chain creation fails.", static_cast<uint32>( listFormat.size() ) );
             return false;
         }
-        VkSurfaceFormatKHR surfaceFormat = candidateSurfaces[0];
-        for ( size_t index = 0; index < candidates.size(); ++index )
+        VkSurfaceFormatKHR surfaceFormat = listCandidateSurface[0];
+        for ( size_t index = 0; index < listCandidate.size(); ++index )
         {
-            if ( candidates[index] == *picked )
+            if ( listCandidate[index] == *picked )
             {
-                surfaceFormat = candidateSurfaces[index];
+                surfaceFormat = listCandidateSurface[index];
                 break;
             }
         }
@@ -412,12 +412,12 @@ namespace sw
         VkPresentModeKHR presentMode = VK_PRESENT_MODE_FIFO_KHR;
         if ( bVSync == false )
         {
-            vector<VkPresentModeKHR> presentModes;
-            if ( enumerateVk( presentModes, "vkGetPhysicalDeviceSurfacePresentModesKHR", [physicalDevice, this]( uint32* pCount, VkPresentModeKHR* pData )
+            vector<VkPresentModeKHR> listPresentMode;
+            if ( enumerateVk( listPresentMode, "vkGetPhysicalDeviceSurfacePresentModesKHR", [physicalDevice, this]( uint32* pCount, VkPresentModeKHR* pData )
             { return vkGetPhysicalDeviceSurfacePresentModesKHR( physicalDevice, _surface.get(), pCount, pData ); } ) == false )
                 return false;
 
-            for ( const VkPresentModeKHR mode : presentModes )
+            for ( const VkPresentModeKHR mode : listPresentMode )
             {
                 if ( mode == VK_PRESENT_MODE_MAILBOX_KHR )
                 {
@@ -533,7 +533,7 @@ namespace sw
         }
         _swapChain.attach( device, swapChain );
 
-        if ( enumerateVk( _images, "vkGetSwapchainImagesKHR", [device, this]( uint32* pCount, VkImage* pData )
+        if ( enumerateVk( _listImage, "vkGetSwapchainImagesKHR", [device, this]( uint32* pCount, VkImage* pData )
         { return vkGetSwapchainImagesKHR( device, _swapChain.get(), pCount, pData ); } ) == false )
             return false;
 
@@ -543,16 +543,16 @@ namespace sw
         _rotation               = rotation;
         _imageIndex             = 0;
         _createdTransform       = static_cast<uint32>( capabilities.currentTransform );
-        _imageFences.assign( _images.size(), VK_NULL_HANDLE );
-        _imageUsedList.assign( _images.size(), SW_FALSE );
+        _listImageFence.assign( _listImage.size(), VK_NULL_HANDLE );
+        _listImageUsed.assign( _listImage.size(), SW_FALSE );
 
         return createImageViews( device );
     }
 
     bool VulkanRHISwapChain::createImageViews( VkDevice device )
     {
-        _imageViews.clear();
-        for ( const VkImage image : _images )
+        _listImageView.clear();
+        for ( const VkImage image : _listImage )
         {
             VkImageViewCreateInfo createInfo{};
             createInfo.sType                           = VK_STRUCTURE_TYPE_IMAGE_VIEW_CREATE_INFO;
@@ -572,10 +572,10 @@ namespace sw
             VkImageView imageView{ VK_NULL_HANDLE };
             if ( isVkSuccess( vkCreateImageView( device, &createInfo, nullptr, &imageView ), "vkCreateImageView" ) == false )
             {
-                _imageViews.clear(); // 앞서 만든 뷰를 놓는다
+                _listImageView.clear(); // 앞서 만든 뷰를 놓는다
                 return false;
             }
-            _imageViews.emplace_back().attach( device, imageView );
+            _listImageView.emplace_back().attach( device, imageView );
         }
         return true;
     }
@@ -621,25 +621,25 @@ namespace sw
     {
         if ( ensureRenderPasses( device ) == false )
             return false;
-        _framebuffers.clear();
-        for ( const VulkanOwned<VkImageView>& imageView : _imageViews )
+        _listFramebuffer.clear();
+        for ( const VulkanOwned<VkImageView>& imageView : _listImageView )
         {
-            VkImageView             attachments[] = { imageView.get() };
+            VkImageView             arrAttachment[] = { imageView.get() };
             VkFramebufferCreateInfo framebufferInfo{};
             framebufferInfo.sType           = VK_STRUCTURE_TYPE_FRAMEBUFFER_CREATE_INFO;
             framebufferInfo.renderPass      = _renderPass.get();
             framebufferInfo.attachmentCount = 1;
-            framebufferInfo.pAttachments    = attachments;
+            framebufferInfo.pAttachments    = arrAttachment;
             framebufferInfo.width           = getImageExtent()._width;
             framebufferInfo.height          = getImageExtent()._height;
             framebufferInfo.layers          = 1;
             VkFramebuffer framebuffer{ VK_NULL_HANDLE };
             if ( isVkSuccess( vkCreateFramebuffer( device, &framebufferInfo, nullptr, &framebuffer ), "vkCreateFramebuffer" ) == false )
             {
-                _framebuffers.clear(); // 앞서 만든 프레임버퍼를 놓는다
+                _listFramebuffer.clear(); // 앞서 만든 프레임버퍼를 놓는다
                 return false;
             }
-            _framebuffers.emplace_back().attach( device, framebuffer );
+            _listFramebuffer.emplace_back().attach( device, framebuffer );
         }
         return true;
     }
@@ -649,15 +649,15 @@ namespace sw
         // acquire 세마포어는 프레임 슬롯으로, renderFinished 세마포어는 이미지 인덱스로 센다.
         // 두 개수는 다를 수 있으므로 각자 맞는 크기로 잡는다. 둘 다 이미지 수로 잡으면 드라이버가 인플라이트
         // 프레임 수보다 적은 이미지를 줄 때 범위 밖 접근이 된다.
-        _imageAvailableSemaphores.resize( frameCountInFlight );
-        _renderFinishedSemaphores.resize( _images.size() );
+        _listImageAvailableSemaphore.resize( frameCountInFlight );
+        _listRenderFinishedSemaphore.resize( _listImage.size() );
 
         VkSemaphoreCreateInfo semaphoreInfo{};
         semaphoreInfo.sType = VK_STRUCTURE_TYPE_SEMAPHORE_CREATE_INFO;
 
-        const auto createAll = [&]( vector<VulkanOwned<VkSemaphore>>& semaphores )
+        const auto createAll = [&]( vector<VulkanOwned<VkSemaphore>>& listSemaphore )
         {
-            for ( VulkanOwned<VkSemaphore>& ownedSemaphore : semaphores )
+            for ( VulkanOwned<VkSemaphore>& ownedSemaphore : listSemaphore )
             {
                 VkSemaphore semaphore{ VK_NULL_HANDLE };
                 if ( isVkSuccess( vkCreateSemaphore( device, &semaphoreInfo, nullptr, &semaphore ), "vkCreateSemaphore" ) == false )
@@ -666,13 +666,13 @@ namespace sw
             }
             return true;
         };
-        return createAll( _imageAvailableSemaphores ) && createAll( _renderFinishedSemaphores );
+        return createAll( _listImageAvailableSemaphore ) && createAll( _listRenderFinishedSemaphore );
     }
 
     void VulkanRHISwapChain::destroySemaphores()
     {
-        _renderFinishedSemaphores.clear();
-        _imageAvailableSemaphores.clear();
+        _listRenderFinishedSemaphore.clear();
+        _listImageAvailableSemaphore.clear();
     }
 
     void VulkanRHISwapChain::retireForRecreate()
@@ -701,13 +701,13 @@ namespace sw
     void VulkanRHISwapChain::destroyCurrent()
     {
         // 프레임버퍼 → 이미지 뷰 → 스왑체인 순서다.
-        _framebuffers.clear();
-        _imageViews.clear();
+        _listFramebuffer.clear();
+        _listImageView.clear();
         _swapChain.reset();
         // 스왑체인이 소유한 이미지이므로 핸들만 버린다. 쥐고 있던 이미지도 같이 사라진다 — 남기면 새 스왑체인에서 첫 acquire 를 건너뛰어 이미지 없이 그린다.
-        _images.clear();
-        _imageFences.clear();
-        _imageUsedList.clear();
+        _listImage.clear();
+        _listImageFence.clear();
+        _listImageUsed.clear();
         _imageIndex  = 0;
         _bImageHeld  = SW_FALSE;
         _acquireWait = nullptr;
@@ -715,7 +715,7 @@ namespace sw
 
     VulkanSwapChainStatus VulkanRHISwapChain::waitForNextImage( VkDevice device, uint32 frameSlot )
     {
-        if ( _swapChain.get() == nullptr || frameSlot >= _imageAvailableSemaphores.size() )
+        if ( _swapChain.get() == nullptr || frameSlot >= _listImageAvailableSemaphore.size() )
             return VulkanSwapChainStatus::OutOfDate;
         _bImageCarriedOver = _bImageHeld;
         if ( _bImageHeld )
@@ -724,7 +724,7 @@ namespace sw
         // UINT64_MAX 는 무한 대기다. 상한을 넘긴 Timeout 은 그 프레임만 건너뛴다(머리말).
         const uint64                timeoutNanoseconds = static_cast<uint64>( RHIFenceWait::kSlice.toNanoseconds() );
         const VkResult              result             = vkAcquireNextImageKHR( device, _swapChain.get(), timeoutNanoseconds,
-                                                                                _imageAvailableSemaphores[frameSlot].get(), VK_NULL_HANDLE, &_imageIndex );
+                                                                                _listImageAvailableSemaphore[frameSlot].get(), VK_NULL_HANDLE, &_imageIndex );
         const VulkanSwapChainStatus status             = VulkanRHISwapChainInternal::toSwapChainStatus( result );
         if ( status == VulkanSwapChainStatus::Failed )
             SW_LOG_ERROR_ONCE_ID( "Vulkan.VkAcquireNextImageKHRFailedErrorCode", "vkAcquireNextImageKHR failed! Error code: %#", static_cast<int32>( result ) );
@@ -732,7 +732,7 @@ namespace sw
         if ( status == VulkanSwapChainStatus::Success || status == VulkanSwapChainStatus::Suboptimal )
         {
             _bImageHeld  = SW_TRUE;
-            _acquireWait = _imageAvailableSemaphores[frameSlot].get();
+            _acquireWait = _listImageAvailableSemaphore[frameSlot].get();
         }
         return status;
     }
@@ -746,34 +746,34 @@ namespace sw
 
     VkFence VulkanRHISwapChain::exchangeImageFence( VkFence frameFence )
     {
-        if ( _imageIndex >= _imageFences.size() )
+        if ( _imageIndex >= _listImageFence.size() )
             return VK_NULL_HANDLE;
         // 이 이미지를 지난번에도 같은 프레임 슬롯이 썼으면 기다릴 것이 없다 — 그 펜스는 `beginFrame` 첫머리가 이미 기다렸고, 창별 스왑체인(`useSwapChain`)은 프레임 도중에
         // 획득하므로 그 펜스가 이미 리셋돼 이번 프레임을 제출하기 전에는 신호가 오지 않는다(기다리면 시한까지 서다 장치 소실이 된다 — Release 창 체인의 editor.screen ResizeWindow).
-        const VkFence imageFence  = _imageFences[_imageIndex];
-        _imageFences[_imageIndex] = frameFence;
+        const VkFence imageFence     = _listImageFence[_imageIndex];
+        _listImageFence[_imageIndex] = frameFence;
         return imageFence != frameFence && _bImageCarriedOver == SW_FALSE ? imageFence : VK_NULL_HANDLE;
     }
 
     void VulkanRHISwapChain::removeImageFences()
     {
-        std::fill( _imageFences.begin(), _imageFences.end(), VK_NULL_HANDLE );
+        std::fill( _listImageFence.begin(), _listImageFence.end(), VK_NULL_HANDLE );
     }
 
     VulkanSwapChainStatus VulkanRHISwapChain::present( VkQueue queue )
     {
-        if ( _swapChain.get() == nullptr || _imageIndex >= _renderFinishedSemaphores.size() )
+        if ( _swapChain.get() == nullptr || _imageIndex >= _listRenderFinishedSemaphore.size() )
             return VulkanSwapChainStatus::OutOfDate;
 
-        VkSemaphore    waitSemaphores[] = { _renderFinishedSemaphores[_imageIndex].get() };
-        VkSwapchainKHR swapChains[]     = { _swapChain.get() };
+        VkSemaphore    arrWaitSemaphore[] = { _listRenderFinishedSemaphore[_imageIndex].get() };
+        VkSwapchainKHR arrSwapChain[]     = { _swapChain.get() };
 
         VkPresentInfoKHR presentInfo{};
         presentInfo.sType              = VK_STRUCTURE_TYPE_PRESENT_INFO_KHR;
         presentInfo.waitSemaphoreCount = 1;
-        presentInfo.pWaitSemaphores    = waitSemaphores;
+        presentInfo.pWaitSemaphores    = arrWaitSemaphore;
         presentInfo.swapchainCount     = 1;
-        presentInfo.pSwapchains        = swapChains;
+        presentInfo.pSwapchains        = arrSwapChain;
         presentInfo.pImageIndices      = &_imageIndex;
 
         const VkResult result = vkQueuePresentKHR( queue, &presentInfo );
@@ -787,30 +787,30 @@ namespace sw
 
     bool VulkanRHISwapChain::takeCurrentImageFirstUse()
     {
-        if ( _imageIndex >= _imageUsedList.size() || _imageUsedList[_imageIndex] != SW_FALSE )
+        if ( _imageIndex >= _listImageUsed.size() || _listImageUsed[_imageIndex] != SW_FALSE )
             return false;
-        _imageUsedList[_imageIndex] = SW_TRUE;
+        _listImageUsed[_imageIndex] = SW_TRUE;
         return true;
     }
 
     VkImage VulkanRHISwapChain::getCurrentImage() const
     {
-        if ( _imageIndex >= _images.size() )
+        if ( _imageIndex >= _listImage.size() )
             return VK_NULL_HANDLE;
-        return _images[_imageIndex];
+        return _listImage[_imageIndex];
     }
 
     VkFramebuffer VulkanRHISwapChain::getCurrentFramebuffer() const
     {
-        if ( _imageIndex >= _framebuffers.size() )
+        if ( _imageIndex >= _listFramebuffer.size() )
             return VK_NULL_HANDLE;
-        return _framebuffers[_imageIndex].get();
+        return _listFramebuffer[_imageIndex].get();
     }
 
     VkSemaphore VulkanRHISwapChain::getRenderFinishedSemaphore() const
     {
-        if ( _imageIndex >= _renderFinishedSemaphores.size() )
+        if ( _imageIndex >= _listRenderFinishedSemaphore.size() )
             return VK_NULL_HANDLE;
-        return _renderFinishedSemaphores[_imageIndex].get();
+        return _listRenderFinishedSemaphore[_imageIndex].get();
     }
 } // namespace sw

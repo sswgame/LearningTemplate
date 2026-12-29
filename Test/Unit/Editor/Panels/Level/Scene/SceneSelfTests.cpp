@@ -74,11 +74,11 @@ namespace sw::editor
                     if ( context.expect( bRootHasSize, "no main dockspace" ) == false )
                         return;
 
-                    vector<const ImGuiDockNode*> leaves;
-                    EditorDockLayout::collectVisibleLeaves( pRoot, leaves );
+                    vector<const ImGuiDockNode*> listLeaf;
+                    EditorDockLayout::collectVisibleLeaves( pRoot, listLeaf );
                     DockResizeTestState& testState = context.getTestState<DockResizeTestState>();
                     const ImVec2         workMax{ pMain->WorkPos.x + pMain->WorkSize.x, pMain->WorkPos.y + pMain->WorkSize.y };
-                    for ( const ImGuiDockNode* pLeaf : leaves )
+                    for ( const ImGuiDockNode* pLeaf : listLeaf )
                     {
                         const bool bInside = pLeaf->Pos.x >= pMain->WorkPos.x - kPixelTolerance && pLeaf->Pos.y >= pMain->WorkPos.y - kPixelTolerance &&
                                              pLeaf->Pos.x + pLeaf->Size.x <= workMax.x + kPixelTolerance && pLeaf->Pos.y + pLeaf->Size.y <= workMax.y + kPixelTolerance;
@@ -88,10 +88,10 @@ namespace sw::editor
                         const float32 shareY = pLeaf->Size.y / pRoot->Size.y;
                         if ( bCompareShare == false )
                         {
-                            testState._shares.push_back( DockResizeTestState::NodeShare{ pLeaf->ID, shareX, shareY } );
+                            testState._listShare.push_back( DockResizeTestState::NodeShare{ pLeaf->ID, shareX, shareY } );
                             continue;
                         }
-                        for ( const DockResizeTestState::NodeShare& share : testState._shares )
+                        for ( const DockResizeTestState::NodeShare& share : testState._listShare )
                         {
                             if ( share._id != pLeaf->ID )
                                 continue;
@@ -157,7 +157,7 @@ namespace sw::editor
                     float32 _shareX{ 0.0f };
                     float32 _shareY{ 0.0f };
                 };
-                vector<NodeShare> _shares;
+                vector<NodeShare> _listShare;
                 uint32            _originalWidth{ 0 };
                 uint32            _originalHeight{ 0 };
                 uint32            _phase{ 0 };          ///< 0 = 넓게 요청, 1 = 넓은 크기 확인 뒤 좁게, 2 = 좁은 크기 확인 뒤 되돌림, 3 = 원래 크기 확인
@@ -205,12 +205,12 @@ namespace sw::editor
                         const utf8* _pFilter;
                         uint32      _expectedRootCount;
                     };
-                    constexpr FilterCase kFilterCases[] = {
+                    constexpr FilterCase kArrFilterCase[] = {
                         {        "tag:SwSelfTest", 1}, // 부모 태그로 자식 태그를 찾는다
                         {  "tag:swselftest.child", 1}, // 대소문자를 가리지 않는다
                         {"tag:SwSelfTest.Missing", 0}, // 없는 태그
                     };
-                    constexpr uint32 kCaseCount = static_cast<uint32>( sizeof( kFilterCases ) / sizeof( kFilterCases[0] ) );
+                    constexpr uint32 kCaseCount = static_cast<uint32>( sizeof( kArrFilterCase ) / sizeof( kArrFilterCase[0] ) );
 
                     HierarchyTestState& testState = context.getTestState<HierarchyTestState>();
                     (void)editor::getSubsystem<EditorPanelCollectionSubsystem>().setPanelOpen<HierarchyPanel>( true );
@@ -232,7 +232,7 @@ namespace sw::editor
                     }
                     else
                     {
-                        const FilterCase& previous = kFilterCases[stepIndex - 1];
+                        const FilterCase& previous = kArrFilterCase[stepIndex - 1];
                         string            what{ "unexpected number of roots for " };
                         what += previous._pFilter;
                         (void)context.expect( pHierarchy->getVisibleRootCount() == previous._expectedRootCount, what.c_str() );
@@ -240,7 +240,7 @@ namespace sw::editor
 
                     if ( stepIndex < kCaseCount )
                     {
-                        pHierarchy->setFilterText( kFilterCases[stepIndex]._pFilter );
+                        pHierarchy->setFilterText( kArrFilterCase[stepIndex]._pFilter );
                         return test::TestStep::Continue;
                     }
 
@@ -281,9 +281,9 @@ namespace sw::editor
                             {
                                 GameObject* pObject = pManager->createGameObject( hashed_string( "EditorSelfTestRow" ) );
                                 if ( pObject != nullptr )
-                                    testState._objectIDs.push_back( pObject->getObjectID() );
+                                    testState._listObjectID.push_back( pObject->getObjectID() );
                             }
-                            (void)context.expect( testState._objectIDs.size() == kRootCount, "could not create the probe rows" );
+                            (void)context.expect( testState._listObjectID.size() == kRootCount, "could not create the probe rows" );
                             return test::TestStep::Continue;
                         }
                         case 1:
@@ -322,7 +322,7 @@ namespace sw::editor
                         }
                         default:
                         {
-                            (void)context.expect( testState._objectIDs.empty() == false && pHierarchy->getLastDrawnRootID() == testState._objectIDs.back(),
+                            (void)context.expect( testState._listObjectID.empty() == false && pHierarchy->getLastDrawnRootID() == testState._listObjectID.back(),
                                                   "scrolled to the bottom, the last root was not drawn" );
                             (void)context.expect( pHierarchy->getDrawnRootCount() < pHierarchy->getVisibleRootCount(), "offscreen roots were drawn at the bottom" );
                             bDone = true;
@@ -334,7 +334,7 @@ namespace sw::editor
                     HierarchyPanelTestAccess::setOffscreenRowSkip( *pHierarchy, true );
                     if ( pTree != nullptr )
                         ImGui::SetScrollY( pTree, 0.0f );
-                    for ( const uint64 objectID : testState._objectIDs )
+                    for ( const uint64 objectID : testState._listObjectID )
                     {
                         EditorSelfTestUtil::destroyProbeObject( objectID );
                     }
@@ -342,7 +342,7 @@ namespace sw::editor
                 }
 
             private:
-                vector<uint64> _objectIDs;
+                vector<uint64> _listObjectID;
                 float32        _scrollMaxWithSkip{ 0.0f };
             };
 

@@ -67,18 +67,18 @@ SW_TEST_CASE( SkyLightElementsTest, TexelsFollowTheEarlierElementsAndAmbientIsCo
     SW_REQUIRE_EQUAL( static_cast<size_t>( firstElement + Util::kTexelCount ), pElements->size() );
     // 텍셀은 데이터의 차례 그대로다(단계 → 행 → 열).
     const uint32  lastTexel = Util::kTexelCount - 1u;
-    const float3& first     = skyLight._reflection._texels[0];
-    const float3& last      = skyLight._reflection._texels[lastTexel];
+    const float3& first     = skyLight._reflection._listTexel[0];
+    const float3& last      = skyLight._reflection._listTexel[lastTexel];
     SW_EXPECT_NEAR( first._x, ( *pElements )[firstElement]._x, 0.0f );
     SW_EXPECT_NEAR( last._z, ( *pElements )[firstElement + lastTexel]._z, 0.0f );
     // SH9 는 셰이더가 읽는 조도 / π 원소(`SH9Color::makeGPUElement`)가 상수로 나온다.
-    float4 ambientArray[SH9Color::kGPUFloat4Count];
-    skyLight._ambient.makeGPUElement( ambientArray );
+    float4 arrAmbient[SH9Color::kGPUFloat4Count];
+    skyLight._ambient.makeGPUElement( arrAmbient );
     for ( uint32 element = 0; element < SH9Color::kGPUFloat4Count; ++element )
     {
-        const float4& constantElement = builder.getSkyLight()._ambientArray[element];
-        SW_EXPECT_NEAR( ambientArray[element]._x, constantElement._x, 0.0f );
-        SW_EXPECT_NEAR( ambientArray[element]._w, constantElement._w, 0.0f );
+        const float4& constantElement = builder.getSkyLight()._arrAmbient[element];
+        SW_EXPECT_NEAR( arrAmbient[element]._x, constantElement._x, 0.0f );
+        SW_EXPECT_NEAR( arrAmbient[element]._w, constantElement._w, 0.0f );
     }
 }
 
@@ -141,15 +141,15 @@ SW_TEST_CASE( SkyLightElementsTest, CollectAppendsTheSkyLightWithoutALightElemen
 {
     const SkyLightData       skyLight = Util::makeSkyLight( 1.0f, 1 );
     Scene                    scene( "SkyLightOnly" );
-    vector<GPULight>         lights;
+    vector<GPULight>         listLight;
     LightProbeElementBuilder builder;
-    GPULightBuffer::collectSceneLights( &scene, lights, nullptr, &builder, nullptr, nullptr, &skyLight );
-    SW_EXPECT_TRUE( lights.empty() );
+    GPULightBuffer::collectSceneLights( &scene, listLight, nullptr, &builder, nullptr, nullptr, &skyLight );
+    SW_EXPECT_TRUE( listLight.empty() );
     SW_REQUIRE_NOT_NULL( builder.getElements() );
     SW_EXPECT_EQUAL( static_cast<size_t>( Util::kTexelCount ), builder.getElements()->size() );
     SW_EXPECT_NEAR( static_cast<float32>( Util::kLevelCount ), builder.getSkyLight()._location._y, 0.0f );
 
-    GPULightBuffer::collectSceneLights( &scene, lights, nullptr, &builder );
+    GPULightBuffer::collectSceneLights( &scene, listLight, nullptr, &builder );
     SW_EXPECT_NULL( builder.getElements() );
     SW_EXPECT_NEAR( 0.0f, builder.getSkyLight()._location._y, 0.0f );
 }

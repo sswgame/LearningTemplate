@@ -31,7 +31,7 @@ namespace sw::editor
                 return false;
             // 코드가 쓰는 이름은 컴파일 때 목록으로 막았다. 목록과 표가 어긋나면 그리기 전에(기동에서) 멈춘다.
             bool bComplete = true;
-            for ( const utf8* pName : EditorIconName::List::kNames )
+            for ( const utf8* pName : EditorIconName::List::kArrName )
             {
                 if ( staged.findGlyph( hashed_string{ pName } ) != nullptr )
                     continue;
@@ -45,8 +45,8 @@ namespace sw::editor
     bool EditorIconGlyphTable::postLoad( string_view sourceLabel )
     {
         bool           bValid = true;
-        vector<uint16> codepoints;
-        for ( const EditorIconGlyph& icon : _icons )
+        vector<uint16> listCodepoint;
+        for ( const EditorIconGlyph& icon : _listIcon )
         {
             uint16 codepoint{ 0 };
             if ( icon._name.empty() || parseCodepoint( icon._codepoint, codepoint ) == false )
@@ -55,17 +55,17 @@ namespace sw::editor
                 bValid = false;
                 continue;
             }
-            if ( VectorUtil::contains( codepoints, codepoint ) || VectorUtil::findBy<&EditorIconGlyph::_name>( _icons, icon._name ) != &icon )
+            if ( VectorUtil::contains( listCodepoint, codepoint ) || VectorUtil::findBy<&EditorIconGlyph::_name>( _listIcon, icon._name ) != &icon )
             {
                 SW_LOG_ERROR_ID( "EditorIcon.Duplicate", "Editor icon '%#' (%#) repeats a name or a codepoint", icon._name.c_str(), icon._codepoint.c_str() );
                 bValid = false;
             }
-            codepoints.push_back( codepoint );
+            listCodepoint.push_back( codepoint );
             string glyph;
             StringUtil::appendUTF8( glyph, codepoint );
-            _glyphMap.emplace( hashed_string{ string_view{ icon._name } }, std::move( glyph ) );
+            _mapGlyph.emplace( hashed_string{ string_view{ icon._name } }, std::move( glyph ) );
         }
-        if ( VectorUtil::findBy<&EditorIconGlyph::_name>( _icons, string_view{ kMissingIconName } ) == nullptr )
+        if ( VectorUtil::findBy<&EditorIconGlyph::_name>( _listIcon, string_view{ kMissingIconName } ) == nullptr )
         {
             SW_LOG_ERROR_ID( "EditorIcon.NoMissingIcon", "Editor icon table %# has no '%#' icon", sourceLabel, kMissingIconName );
             bValid = false;
@@ -74,22 +74,22 @@ namespace sw::editor
             return false; // 읽기가 이 새 표를 버린다
 
         // 이어지는 코드포인트는 한 구간으로 묶는다(ImGui 범위 표 — 짝마다 처음 · 끝, 0 으로 끝남).
-        VectorUtil::sort( codepoints );
-        for ( const uint16 codepoint : codepoints )
+        VectorUtil::sort( listCodepoint );
+        for ( const uint16 codepoint : listCodepoint )
         {
-            if ( _glyphRanges.empty() == false && _glyphRanges.back() + 1 == codepoint )
-                _glyphRanges.back() = codepoint;
+            if ( _listGlyphRange.empty() == false && _listGlyphRange.back() + 1 == codepoint )
+                _listGlyphRange.back() = codepoint;
             else
-                _glyphRanges.insert( _glyphRanges.end(), { codepoint, codepoint } );
+                _listGlyphRange.insert( _listGlyphRange.end(), { codepoint, codepoint } );
         }
-        _glyphRanges.push_back( 0 );
+        _listGlyphRange.push_back( 0 );
         return true;
     }
 
     const utf8* EditorIconGlyphTable::findGlyph( const hashed_string& name ) const
     {
-        const auto itFound = _glyphMap.find( name );
-        return itFound != _glyphMap.end() ? itFound->second.c_str() : nullptr;
+        const auto itFound = _mapGlyph.find( name );
+        return itFound != _mapGlyph.end() ? itFound->second.c_str() : nullptr;
     }
 
     const EditorComponentIconTable& EditorIconGlyphTable::getComponentIconTable()
@@ -112,7 +112,7 @@ namespace sw::editor
         if ( const utf8* pGlyph = pTable->findGlyph( name ) )
             return pGlyph;
         const utf8* const pMissing = pTable->findGlyph( s_missingName );
-        if ( VectorUtil::addUnique( pTable->_reportedList, name ) )
+        if ( VectorUtil::addUnique( pTable->_listReported, name ) )
             SW_LOG_ERROR_ID( "EditorIcon.UnknownName", "Editor icon '%#' is not in the icon table (editor/fonts/sw_editor_icons.glyphs.xml)", name.c_str() );
         return pMissing != nullptr ? pMissing : "?";
     }

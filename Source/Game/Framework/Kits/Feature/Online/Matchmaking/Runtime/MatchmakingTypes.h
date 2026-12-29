@@ -120,8 +120,8 @@ namespace sw
         PROPERTY( Min = 0, Max = 100000 )
         int32 _initialRating{ 1500 }; ///< 통계가 한 번도 바뀌지 않은 계정의 실력이고, 실력을 보지 않는 모드와 로비 경기의 실력이다
         PROPERTY()
-        AssetRef<ContentRuleCatalog> _roomRules;      ///< 방 설정으로 받을 규칙 선언이다. 없으면 설정을 가진 로비를 거절한다
-        vector<ContentRuleDef>       _roomRuleDefs{}; ///< `_roomRules` 의 선언이다. 모드 표를 읽을 때 채우고 로비 설정 검사가 읽는다
+        AssetRef<ContentRuleCatalog> _roomRules;         ///< 방 설정으로 받을 규칙 선언이다. 없으면 설정을 가진 로비를 거절한다
+        vector<ContentRuleDef>       _listRoomRuleDef{}; ///< `_roomRules` 의 선언이다. 모드 표를 읽을 때 채우고 로비 설정 검사가 읽는다
 
         /**
          * @brief 모드가 어긴 규칙(id 형식, 선언된 범위, 정원을 넘는 시작 인원)을 "; " 로 이어 반환합니다. 모두 지키면 빈 문자열입니다.
@@ -152,7 +152,7 @@ namespace sw
         REFLECT_BODY();
         static constexpr uint32 kBusVersion = 0; ///< 서버 버스의 의미 버전. 새 필드는 옛 빌드 매처를 지나면 기본값이 된다(3.6)
         PROPERTY( MaxCount = MatchmakingLimit::kMaxMemberCount )
-        vector<MatchMember> _members{}; ///< 상한은 팀 수 상한 곱하기 팀 인원 상한(`MatchmakingLimit`)이다
+        vector<MatchMember> _listMember{}; ///< 상한은 팀 수 상한 곱하기 팀 인원 상한(`MatchmakingLimit`)이다
         PROPERTY( MaxCount = ServerRecord::kMaxNameSize )
         string _region{}; ///< 상한은 `ServerRecord::kMaxNameSize` 와 같다
         PROPERTY()
@@ -165,7 +165,7 @@ namespace sw
         UnixMilliseconds _enqueued{};
 
         /** @brief 대표 계정(첫 멤버)입니다. 배정할 서버의 샤드를 정합니다. 멤버가 없으면 `kInvalidAccountID` 입니다. */
-        AccountID getLeaderID() const { return _members.empty() ? kInvalidAccountID : _members.front()._accountID; }
+        AccountID getLeaderID() const { return _listMember.empty() ? kInvalidAccountID : _listMember.front()._accountID; }
         /** @brief 멤버 실력의 평균입니다. 멤버가 없으면 0입니다. */
         int32 computeAverageRating() const;
     };
@@ -187,7 +187,7 @@ namespace sw
     {
         REFLECT_BODY();
         PROPERTY( MaxCount = MatchmakingLimit::kMaxTeamSize )
-        vector<MatchMember> _members{}; ///< 상한은 `MatchmakingLimit::kMaxTeamSize` 와 같다
+        vector<MatchMember> _listMember{}; ///< 상한은 `MatchmakingLimit::kMaxTeamSize` 와 같다
     };
 
     /** @brief 만들어진 경기 하나입니다. 서버 버스(배정 주제)로 전용 서버에 보내는 본문입니다. */
@@ -197,9 +197,9 @@ namespace sw
         REFLECT_BODY();
         static constexpr uint32 kBusVersion = 0; ///< 서버 버스의 의미 버전
         PROPERTY( MaxCount = MatchmakingLimit::kMaxTeamCount )
-        vector<MatchFormedTeam> _teams{}; ///< 상한은 `MatchmakingLimit::kMaxTeamCount` 와 같다
+        vector<MatchFormedTeam> _listTeam{}; ///< 상한은 `MatchmakingLimit::kMaxTeamCount` 와 같다
         PROPERTY( MaxCount = MatchmakingLimit::kMaxMemberCount )
-        vector<MatchTicket> _tickets{};
+        vector<MatchTicket> _listTicket{};
         PROPERTY( MaxCount = MatchmakingLimit::kMaxIDSize )
         string _modeID{}; ///< 상한은 `MatchmakingLimit::kMaxIDSize` 와 같다
         PROPERTY( MaxCount = ServerRecord::kMaxNameSize )
@@ -211,7 +211,7 @@ namespace sw
         PROPERTY()
         int32 _averageRating{ 0 };
         PROPERTY( MaxCount = PartyLobbyLimit::kMaxLobbySetting )
-        vector<LobbySetting> _settings{}; ///< 로비 경기의 방 설정이다. 매치 서버가 검사한 값이고 게임 서버가 규칙에 적용한다
+        vector<LobbySetting> _listSetting{}; ///< 로비 경기의 방 설정이다. 매치 서버가 검사한 값이고 게임 서버가 규칙에 적용한다
         PROPERTY()
         AccountID _ownerID{ kInvalidAccountID }; ///< 로비 경기의 방장이다. 게임 서버가 방장 추방을 판정한다. 큐 경기 · 백필 명단은 0 이다
     };
@@ -227,7 +227,7 @@ namespace sw
         REFLECT_BODY();
         static constexpr uint32 kBusVersion = 0; ///< 서버 버스의 의미 버전
         PROPERTY( MaxCount = MatchmakingLimit::kMaxTeamCount )
-        vector<int32> _openSlots{}; ///< 팀마다 빈 슬롯 수이다. 상한은 `MatchmakingLimit::kMaxTeamCount` 와 같다
+        vector<int32> _listOpenSlot{}; ///< 팀마다 빈 슬롯 수이다. 상한은 `MatchmakingLimit::kMaxTeamCount` 와 같다
         PROPERTY( MaxCount = MatchmakingLimit::kMaxIDSize )
         string _modeID{};
         PROPERTY( MaxCount = ServerRecord::kMaxNameSize )
@@ -267,7 +267,7 @@ namespace sw
         static constexpr uint32 kBusVersion = 0; ///< push 중계(`OnlinePushRelay`)의 의미 버전
         /// 첫 항목이 파티장이다. 상한은 `PartyLobbyLimit::kMaxPartySize` 와 같다.
         PROPERTY( MaxCount = PartyLobbyLimit::kMaxPartySize )
-        vector<AccountID> _memberIDs{};
+        vector<AccountID> _listMemberID{};
         PROPERTY()
         uint64 _partyID{ 0 };
         PROPERTY()
@@ -275,7 +275,7 @@ namespace sw
         PROPERTY( Min = 0, Max = PartyLobbyLimit::kMaxPartySize )
         int32 _maxMemberCount{ 4 };
 
-        AccountID getLeaderID() const { return _memberIDs.empty() ? kInvalidAccountID : _memberIDs.front(); }
+        AccountID getLeaderID() const { return _listMemberID.empty() ? kInvalidAccountID : _listMemberID.front(); }
         bool      hasMember( AccountID accountID ) const;
     };
 
@@ -311,9 +311,9 @@ namespace sw
         REFLECT_BODY();
         static constexpr uint32 kBusVersion = 0; ///< push 중계(`OnlinePushRelay`)의 의미 버전
         PROPERTY( MaxCount = PartyLobbyLimit::kMaxLobbySize )
-        vector<LobbyMember> _members{}; ///< 첫 항목이 방장이다
+        vector<LobbyMember> _listMember{}; ///< 첫 항목이 방장이다
         PROPERTY( MaxCount = PartyLobbyLimit::kMaxLobbySetting )
-        vector<LobbySetting> _settings{};
+        vector<LobbySetting> _listSetting{};
         PROPERTY( MaxCount = PartyLobbyLimit::kMaxLobbyNameSize )
         string _name{};
         PROPERTY( MaxCount = MatchmakingLimit::kMaxIDSize )
@@ -336,10 +336,10 @@ namespace sw
         PROPERTY( Min = 1, Max = PartyLobbyLimit::kMaxLobbySize )
         int32 _minStartMemberCount{ PartyLobbyLimit::kMinLobbySize };
 
-        AccountID getOwnerID() const { return _members.empty() ? kInvalidAccountID : _members.front()._accountID; }
+        AccountID getOwnerID() const { return _listMember.empty() ? kInvalidAccountID : _listMember.front()._accountID; }
         bool      hasMember( AccountID accountID ) const;
         bool      isBanned( AccountID accountID ) const;
-        bool      isFull() const { return static_cast<int32>( _members.size() ) >= _maxMemberCount; }
+        bool      isFull() const { return static_cast<int32>( _listMember.size() ) >= _maxMemberCount; }
         /** @brief 새 사람이 들어올 수 있는지입니다(열려 있고 자리가 있다). 방 목록 화면이 누를 줄을 고릅니다 — 판정은 서버가 다시 합니다. */
         bool canJoin() const { return _state == LobbyState::Open && isFull() == false; }
         /** @brief 방장을 뺀 모두가 준비했고 인원이 `_minStartMemberCount` 이상이면 true 입니다. */
@@ -354,7 +354,7 @@ namespace sw
          */
         [[nodiscard]] bool castKickVote( AccountID voterID, AccountID targetID, int32 minVoteCount );
         /** @brief 클라이언트에게 보내기 전에 서버만 아는 칸을 비웁니다. */
-        void clearServerData() { _voteKickState._bannedIDs.clear(); }
+        void clearServerData() { _voteKickState._listBannedID.clear(); }
     };
 
     /** @brief 줄을 선 티켓이 끝난 이유입니다. 와이어 값입니다. */
@@ -375,7 +375,7 @@ namespace sw
         REFLECT_BODY();
         static constexpr uint32 kBusVersion = 0; ///< 서버 버스와 push 중계의 의미 버전
         PROPERTY( MaxCount = MatchmakingLimit::kMaxTeamSize )
-        vector<AccountID> _teammates{}; ///< 상한은 `MatchmakingLimit::kMaxTeamSize` 와 같다
+        vector<AccountID> _listTeammate{}; ///< 상한은 `MatchmakingLimit::kMaxTeamSize` 와 같다
         PROPERTY( MaxCount = ServerRecord::kMaxAddressSize )
         string _address{}; ///< 상한은 `ServerRecord::kMaxAddressSize` 와 같다
         PROPERTY( MaxCount = MatchmakingLimit::kMaxIDSize )

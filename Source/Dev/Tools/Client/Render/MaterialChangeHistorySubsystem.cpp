@@ -15,11 +15,11 @@ namespace sw
         struct MaterialChangeHistorySubsystemInternal
         {
             /** @brief 바꾼 쪽이 아니라 바뀐 쪽인 프레임의 이름 조각입니다(세터 · 알림 범위 · 이 기록부). */
-            static constexpr string_view kSetterNames[] = { "MaterialChange", "sw::MaterialInstance::", "sw::Material::", "sw::MeshComponent::", "CallStackCapture" };
+            static constexpr string_view kArrSetterName[] = { "MaterialChange", "sw::MaterialInstance::", "sw::Material::", "sw::MeshComponent::", "CallStackCapture" };
 
             static bool isSetterFrame( string_view line )
             {
-                for ( const string_view name : kSetterNames )
+                for ( const string_view name : kArrSetterName )
                 {
                     if ( line.find( name ) != string_view::npos )
                         return true;
@@ -38,8 +38,8 @@ namespace sw
 
     MaterialChangeHistorySubsystem::MaterialChangeHistorySubsystem()
         : _mutex{}
-        , _records{}
-        , _callerMap{}
+        , _listRecord{}
+        , _mapCaller{}
         , _serial{ 0 }
         , _bRecording{ SW_FALSE }
         , _materialChangeListener{ *this }
@@ -56,18 +56,18 @@ namespace sw
         CallStackCapture::capture( stack );
 
         ScopedLock<mutex>     lock{ _mutex };
-        MaterialChangeRecord* pRecord = VectorUtil::findIf( _records, [&change, &stack]( const MaterialChangeRecord& record )
+        MaterialChangeRecord* pRecord = VectorUtil::findIf( _listRecord, [&change, &stack]( const MaterialChangeRecord& record )
         { return Internal::isSameSource( record, change, stack ); } );
         if ( pRecord == nullptr )
         {
-            if ( _records.size() < kCapacity )
+            if ( _listRecord.size() < kCapacity )
             {
-                pRecord = &_records.emplace_back();
+                pRecord = &_listRecord.emplace_back();
             }
             else
             {
-                pRecord = &_records.front();
-                for ( MaterialChangeRecord& record : _records )
+                pRecord = &_listRecord.front();
+                for ( MaterialChangeRecord& record : _listRecord )
                 {
                     if ( record._serial < pRecord->_serial )
                         pRecord = &record;
@@ -89,33 +89,33 @@ namespace sw
     void MaterialChangeHistorySubsystem::clear()
     {
         ScopedLock<mutex> lock{ _mutex };
-        _records.clear();
-        _callerMap.clear();
+        _listRecord.clear();
+        _mapCaller.clear();
         _serial.fetch_add( 1, std::memory_order_acq_rel );
     }
 
-    void MaterialChangeHistorySubsystem::copyRecords( vector<MaterialChangeRecord>& outRecords ) const
+    void MaterialChangeHistorySubsystem::copyRecords( vector<MaterialChangeRecord>& outListRecord ) const
     {
         {
             ScopedLock<mutex> lock{ _mutex };
-            outRecords = _records;
+            outListRecord = _listRecord;
         }
-        VectorUtil::sort( outRecords, Descending<&MaterialChangeRecord::_serial>{} );
+        VectorUtil::sort( outListRecord, Descending<&MaterialChangeRecord::_serial>{} );
     }
 
     string MaterialChangeHistorySubsystem::findCaller( const CallStack& stack ) const
     {
         {
             ScopedLock<mutex> lock{ _mutex };
-            const auto        itFound = _callerMap.find( stack._hash );
-            if ( itFound != _callerMap.end() )
+            const auto        itFound = _mapCaller.find( stack._hash );
+            if ( itFound != _mapCaller.end() )
                 return itFound->second;
         }
         const string caller{ findCallerLine( CallStackCapture::symbolize( stack ) ) };
         if ( caller.empty() == false ) // 다른 스레드가 심볼을 푸는 중이면 비었다 — 다음에 다시 푼다
         {
             ScopedLock<mutex> lock{ _mutex };
-            _callerMap[stack._hash] = caller;
+            _mapCaller[stack._hash] = caller;
         }
         return caller;
     }

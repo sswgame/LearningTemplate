@@ -45,11 +45,11 @@ namespace sw::editor
         /** @brief 마지막 질의가 Show Dependencies 였으면 true 입니다. */
         bool isDependencyQuery() const { return _bDependencyQuery == SW_TRUE; }
         /** @brief 마지막 질의의 결과 행을 반환합니다. */
-        const vector<EditorAssetReference>& getResultList() const { return _results; }
+        const vector<EditorAssetReference>& getResultList() const { return _listResult; }
 
     private:
         string                       _queryID; ///< 마지막 질의의 대상 에셋 id
-        vector<EditorAssetReference> _results;
+        vector<EditorAssetReference> _listResult;
         uint8                        _bDependencyQuery : 1; ///< 마지막 질의가 Show Dependencies 였다
     };
 
@@ -68,7 +68,7 @@ namespace sw::editor
         void sync();
 
         /** @brief 필터 목록입니다(`sync` 뒤). 맨 앞이 All, 맨 뒤가 Other 입니다. */
-        const vector<EditorAssetBrowserFilter>& getFilters() const { return _filters; }
+        const vector<EditorAssetBrowserFilter>& getFilters() const { return _listFilter; }
         /** @brief 고른 필터의 순번입니다. */
         uint32 getSelectedIndex() const { return static_cast<uint32>( _selectedIndex.get() ); }
         /** @brief 고른 필터의 라벨입니다. 목록이 아직 없으면 "All" 입니다. */
@@ -82,9 +82,9 @@ namespace sw::editor
         bool matches( string_view path ) const;
 
     private:
-        vector<EditorAssetBrowserFilter> _filters;
+        vector<EditorAssetBrowserFilter> _listFilter;
         EditorAssetType                  _selectedType;       ///< 고른 종류. All · Other 는 빈 값이다
-        ListSelection                    _selectedIndex;      ///< `_filters` 안의 순번
+        ListSelection                    _selectedIndex;      ///< `_listFilter` 안의 순번
         uint32                           _generation;         ///< 목록을 만든 종류 등록의 세대
         uint64                           _revision;           ///< `getRevision`
         uint8                            _bSelectedOther : 1; ///< Other 를 골랐다
@@ -99,7 +99,7 @@ namespace sw::editor
         uint64                                  _typeRevision{ 0 };       ///< `ContentBrowserTypeFilter::getRevision`
         uint32                                  _registryGeneration{ 0 }; ///< `EditorAssetTypeRegistry::getGeneration`(종류 판정이 바뀐다)
         uint32                                  _subAssetCount{ 0 };
-        vector<const EditorFolderListingEntry*> _visibleList;
+        vector<const EditorFolderListingEntry*> _listVisible;
     };
 
     /**
@@ -121,9 +121,9 @@ namespace sw::editor
          */
         void openDialog( string_view initialFolderAbs );
         /** @brief 파일 대화상자에서 고른 경로가 들어왔습니다. 어느 스레드에서 불러도 됩니다. */
-        void onDialogResult( const vector<string>& paths );
-        /** @brief 쌓인 경로를 모두 꺼내 @p outPaths 에 둡니다. 꺼낼 것이 없으면 false 이고 @p outPaths 는 비웁니다. */
-        bool takePending( vector<string>& outPaths );
+        void onDialogResult( const vector<string>& listPath );
+        /** @brief 쌓인 경로를 모두 꺼내 @p outListPath 에 둡니다. 꺼낼 것이 없으면 false 이고 @p outListPath 는 비웁니다. */
+        bool takePending( vector<string>& outListPath );
 
     private:
         LockedSwapQueue<string> _pendingPath;
@@ -176,11 +176,11 @@ namespace sw::editor
         SW_SUBSYSTEM_NAME( "ContentBrowserRequestSubsystem", MemoryTag::Editor );
         void resetToFreshEditor() override;
 
-        vector<ContentBrowserRequest>&    getRequests() { return _requests; }
+        vector<ContentBrowserRequest>&    getRequests() { return _listRequest; }
         ContentBrowserPublishedSelection& getSelection() { return _selection; }
 
     private:
-        vector<ContentBrowserRequest>    _requests{};
+        vector<ContentBrowserRequest>    _listRequest{};
         ContentBrowserPublishedSelection _selection{};
     };
 
@@ -236,10 +236,10 @@ namespace sw::editor
         // ------------------------------------------------------------------------------
         // 2) 루트와 폴더
         // ------------------------------------------------------------------------------
-        const vector<ContentBrowserRoot>&       getRoots() const { return _roots; }
-        const vector<AssetEntry>&               getEntries() const { return _entries; }
+        const vector<ContentBrowserRoot>&       getRoots() const { return _listRoot; }
+        const vector<AssetEntry>&               getEntries() const { return _listEntry; }
         const AbsolutePath&                     getSelectedFolderPath() const { return _selectedFolderAbs; }
-        const vector<ContentBrowserBreadcrumb>& getBreadcrumbs() const { return _breadcrumbs; }
+        const vector<ContentBrowserBreadcrumb>& getBreadcrumbs() const { return _listBreadcrumb; }
         /** @brief 폴더 트리의 하위 폴더입니다. 처음 볼 때 한 번 디스크에서 읽는다. 참조는 재귀 중에도 유효하다. */
         const vector<AbsolutePath>& loadChildFolders( const AbsolutePath& folderAbs ) { return _folderCache.loadChildFolders( folderAbs ); }
         /** @brief 폴더 트리 캐시를 비웁니다. 다음 그리기에서 디스크를 다시 읽는다. */
@@ -251,12 +251,12 @@ namespace sw::editor
 
         /** @brief 폴더로 이동합니다. 그 폴더가 속한 콘텐츠 루트에서 브레드크럼 경로도 함께 만듭니다. */
         void openFolder( const AbsolutePath& absolutePath );
-        /** @brief 폴더를 고르고 목록을 다시 읽게 합니다. @p breadcrumbs 는 그 폴더의 브레드크럼 경로입니다. */
-        void selectFolder( const AbsolutePath& absolutePath, const vector<ContentBrowserBreadcrumb>& breadcrumbs, bool bRecordHistory = true );
+        /** @brief 폴더를 고르고 목록을 다시 읽게 합니다. @p listBreadcrumb 는 그 폴더의 브레드크럼 경로입니다. */
+        void selectFolder( const AbsolutePath& absolutePath, const vector<ContentBrowserBreadcrumb>& listBreadcrumb, bool bRecordHistory = true );
         /** @brief 지금 브레드크럼 경로의 @p breadcrumbIndex 번째 조각까지로 이동합니다. */
         void selectBreadcrumb( size_t breadcrumbIndex );
         /** @brief 폴더가 속한 콘텐츠 루트에서 그 폴더까지의 브레드크럼 경로를 만듭니다. */
-        void makeTrailForFolder( const AbsolutePath& folderAbs, vector<ContentBrowserBreadcrumb>& outBreadcrumbs ) const;
+        void makeTrailForFolder( const AbsolutePath& folderAbs, vector<ContentBrowserBreadcrumb>& outListBreadcrumb ) const;
         bool canNavigateBack() const { return _history.canNavigateBack(); }
         bool canNavigateForward() const { return _history.canNavigateForward(); }
         void navigateBack();
@@ -267,7 +267,7 @@ namespace sw::editor
         /** @brief 즐겨찾기 표입니다(보이는 순서, 이름은 지금 언어). */
         const vector<ContentBrowserFavorite>& loadFavorites() { return _favorites.load(); }
         /** @brief 즐겨찾기(`loadFavorites`)마다 푼 디스크 폴더입니다(같은 차례, 못 찾으면 빈 경로). 루트를 다시 읽을 때(`refreshRoots`) 바뀐다. */
-        const vector<AbsolutePath>& getFavoriteFolders() const { return _favoriteFolders; }
+        const vector<AbsolutePath>& getFavoriteFolders() const { return _listFavoriteFolder; }
         /** @brief 그 표시 이름(`game`, `engine`)을 가진 루트가 있으면 true 입니다. */
         bool hasRoot( string_view displayName ) const;
 
@@ -277,7 +277,7 @@ namespace sw::editor
         ContentBrowserTypeFilter&       getTypeFilter() { return _typeFilter; }
         const ContentBrowserTypeFilter& getTypeFilter() const { return _typeFilter; }
         /**
-         * @brief 종류 필터와 검색어 @p searchText 를 지나는 항목을 @p outVisibleList 에 씁니다. 항목을 복사하지 않고 가리키기만 합니다.
+         * @brief 종류 필터와 검색어 @p searchText 를 지나는 항목을 @p outListVisible 에 씁니다. 항목을 복사하지 않고 가리키기만 합니다.
          * @details 하위 에셋(임포트 산출물)은 그 원본을 펼쳤을 때만 보인다. 검색 중에는 펼침과 상관없이 맞는 하위 에셋도 보인다.
          *          결과는 항목 목록 · 펼침 · 종류 필터 · 검색어가 같으면 지난 프레임의 것을 그대로 돌려준다(검색 중에는 하위 폴더 전체 목록을 프레임마다 거르지 않는다).
          *          돌려준 목록은 다음 `update` 나 위 입력이 바뀌는 호출 전까지만 유효하다.
@@ -352,11 +352,11 @@ namespace sw::editor
         /** @brief 임포트할 폴더가 있으면 true 입니다. */
         bool canImport() const { return _selectedFolderAbs.empty() == false; }
         /**
-         * @brief OS 에서 놓은 파일 @p paths(믿지 않는 경로)를 폴더 @p destinationFolderAbs 로 임포트합니다 — 규칙(`ContentBrowserFileDropPlan`)으로 거른 뒤 대화상자 임포트와 같은 길을 탄다.
+         * @brief OS 에서 놓은 파일 @p listPath(믿지 않는 경로)를 폴더 @p destinationFolderAbs 로 임포트합니다 — 규칙(`ContentBrowserFileDropPlan`)으로 거른 뒤 대화상자 임포트와 같은 길을 탄다.
          * @details 규칙의 한도는 설정(`EditorToolDefaults::_fileDropMaxMegabytes` · `_fileDropMaxCount`), 확장자는 임포트 종류 표다. 거른 파일은 사유와 함께 경고(`ContentBrowser.FileDropRejected`)로,
          *          받은 수는 `ContentBrowser.FileDropImported` 로 남긴다. 임포트한 파일 수를 돌려준다.
          */
-        uint32 importDroppedFiles( const vector<string>& paths, const AbsolutePath& destinationFolderAbs );
+        uint32 importDroppedFiles( const vector<string>& listPath, const AbsolutePath& destinationFolderAbs );
 
         // ------------------------------------------------------------------------------
         // 5) 참조 찾기
@@ -397,7 +397,7 @@ namespace sw::editor
         /** @brief 지금 폴더의 목록을 워커에 청합니다. */
         void refreshCurrentFolder();
         /** @brief 워커가 읽어 온 목록을 폴더 먼저, 이름 순으로 적용합니다. */
-        void applyFolderListing( vector<EditorFolderListingEntry>& entries );
+        void applyFolderListing( vector<EditorFolderListingEntry>& listEntry );
         /** @brief `Content/` 가 바뀌었으면 목록과 폴더 트리를 다시 읽게 합니다. 에디터 밖에서 바꾼 경우도 포함합니다. */
         void syncWithContentChanges();
         /** @brief 원본 에셋 id @p sourceID 의 하위 에셋을 펼쳤으면 true 입니다(글을 짓지 않고 견준다). */
@@ -419,10 +419,10 @@ namespace sw::editor
         void expandSubAssets( string_view sourceID );
 
     private:
-        vector<ContentBrowserRoot>                                                      _roots;
-        vector<AssetEntry>                                                              _entries;
+        vector<ContentBrowserRoot>                                                      _listRoot;
+        vector<AssetEntry>                                                              _listEntry;
         AbsolutePath                                                                    _selectedFolderAbs;
-        vector<ContentBrowserBreadcrumb>                                                _breadcrumbs; /**< 지금 폴더의 브레드크럼 경로. 예: "Favorites / Shaders / bin" */
+        vector<ContentBrowserBreadcrumb>                                                _listBreadcrumb; /**< 지금 폴더의 브레드크럼 경로. 예: "Favorites / Shaders / bin" */
         AbsolutePath                                                                    _selectedAssetAbs;
         AbsolutePath                                                                    _importFolderAbs;         /**< 임포트 대화상자를 연 때의 폴더 */
         ContentBrowserHistory                                                           _history;                 /**< 뒤로 가기 · 앞으로 가기 이력 */
@@ -437,14 +437,14 @@ namespace sw::editor
         EditorBackgroundJob<EditorFolderListingInput, vector<EditorFolderListingEntry>> _folderJob;               /**< 고른 폴더의 항목 읽기(워커, `EditorFolderListingInput::collect`) */
         ContentBrowserFolderCache                                                       _folderCache;             /**< 폴더 트리의 하위 폴더. 그릴 때마다 디스크를 읽지 않도록 캐시한다 */
         uint64                                                                          _seenContentChangeSerial; /**< 마지막으로 반영한 `AssetHotReloadSubsystem::getContentChangeSerial` */
-        uint64                                                                          _visibleInputRevision;    /**< `_entries` 나 `_expandedSourceIDs` 가 바뀔 때마다 오른다(1 부터). 둘을 바꾸는 곳(`refreshAll` · `applyFolderListing` · `toggleSubAssets` · `expandSubAssets`)이 올린다 */
+        uint64                                                                          _visibleInputRevision;    /**< `_listEntry` 나 `_listExpandedSourceID` 가 바뀔 때마다 오른다(1 부터). 둘을 바꾸는 곳(`refreshAll` · `applyFolderListing` · `toggleSubAssets` · `expandSubAssets`)이 올린다 */
         uint64                                                                          _previewSourceRevision;   /**< `getPreviewSourceRevision` — 색인이 따라온 마지막 `Content/` 변경 번호 + 1(0 = 아직 색인 없음) */
         ContentBrowserVisibleCache                                                      _visibleCache;            /**< 마지막 `collectVisibleEntries` 의 입력과 결과 */
-        vector<string>                                                                  _expandedSourceIDs;       /**< 하위 에셋을 펼친 원본의 에셋 id(정규화). 폴더를 옮겨도 남는다(유니티 프로젝트 창과 같다) */
-        vector<string>                                                                  _gamePackRoots;           /**< 활성 게임이 싣는 팩(`EditorPaths::collectGamePackRoots`, `refreshRoots` 가 읽는다 — 그릴 때마다 매니페스트를 읽지 않는다) */
+        vector<string>                                                                  _listExpandedSourceID;    /**< 하위 에셋을 펼친 원본의 에셋 id(정규화). 폴더를 옮겨도 남는다(유니티 프로젝트 창과 같다) */
+        vector<string>                                                                  _listGamePackRoot;        /**< 활성 게임이 싣는 팩(`EditorPaths::collectGamePackRoots`, `refreshRoots` 가 읽는다 — 그릴 때마다 매니페스트를 읽지 않는다) */
         ContentBrowserFavoriteList                                                      _favorites;               /**< 즐겨찾기 표와 지금 언어로 푼 이름 */
-        vector<AbsolutePath>                                                            _favoriteFolders;         /**< 즐겨찾기마다 푼 디스크 폴더(`loadFavorites` 와 같은 차례, 못 찾으면 빈 경로). `refreshRoots` 가 푼다 — 그릴 때마다 디스크를 찾지 않는다 */
-        uint32                                                                          _gameRootCount;           /**< `_roots` 가운데 게임 팩 루트의 수(`refreshRoots` 가 센다) */
+        vector<AbsolutePath>                                                            _listFavoriteFolder;      /**< 즐겨찾기마다 푼 디스크 폴더(`loadFavorites` 와 같은 차례, 못 찾으면 빈 경로). `refreshRoots` 가 푼다 — 그릴 때마다 디스크를 찾지 않는다 */
+        uint32                                                                          _gameRootCount;           /**< `_listRoot` 가운데 게임 팩 루트의 수(`refreshRoots` 가 센다) */
         uint8                                                                           _bRootsDirty         : 1;
         uint8                                                                           _bFolderDirty        : 1;
         uint8                                                                           _bListingRecursive   : 1; /**< 지금 목록에 하위 폴더의 파일까지 포함한다(검색 중) */

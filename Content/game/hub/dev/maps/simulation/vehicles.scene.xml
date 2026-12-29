@@ -5,7 +5,7 @@
 	<gameObjects>
 		<node id="1" name="Camera">
 			<GameObject _schemaVersion="0" _name="Camera" _bActive="true">
-				<_components>
+				<_listComponent>
 					<CameraComponent _localID="17709685451340727998" _localPosition="0,30,-30"
 					                 _localRotation="0.7,0,0"
 					                 _localScale="1,1,1"
@@ -18,12 +18,12 @@
 					                 _priority="0"
 					                 _role="Game"
 					                 _bOrthographic="false" />
-				</_components>
+				</_listComponent>
 			</GameObject>
 		</node>
 		<node id="2" name="Sun">
 			<GameObject _schemaVersion="0" _name="Sun" _bActive="true">
-				<_components>
+				<_listComponent>
 					<DirectionalLightComponent _localID="51927904365891271" _localPosition="0,10,0"
 					                           _localRotation="0.356582,-2.138715,0"
 					                           _localScale="1,1,1"
@@ -35,12 +35,12 @@
 					                           _shadowExtent="30"
 					                           _shadowDistance="60"
 					                           _bCastShadow="false" />
-				</_components>
+				</_listComponent>
 			</GameObject>
 		</node>
 		<node id="3" name="Ground">
 			<GameObject _schemaVersion="0" _name="Ground" _bActive="true">
-				<_components>
+				<_listComponent>
 					<RigidBodyComponent _localID="7198733165449302788" _localPosition="0,-0.5,0"
 					                    _localRotation="0,0,0"
 					                    _localScale="1,1,1"
@@ -51,7 +51,7 @@
 					                    _material="None"
 					                    _mass="0"
 					                    _bTrigger="false">
-						<_shapes>
+						<_listShape>
 							<PhysicsShapeDesc3D _type="Box"
 							                    _halfExtents="200,0.5,200"
 							                    _radius="0.5"
@@ -59,10 +59,10 @@
 							                    _localPosition="0,0,0"
 							                    _localRotation="0,0,0"
 							                    _material="None">
-								<_points />
-								<_indices />
+								<_listPoint />
+								<_listIndex />
 							</PhysicsShapeDesc3D>
-						</_shapes>
+						</_listShape>
 					</RigidBodyComponent>
 					<MeshComponent _localID="163493842152903304" _localPosition="0,0.5,0"
 					               _localRotation="0,0,0"
@@ -74,12 +74,12 @@
 					               _boundsRadius="0.866"
 					               _gpuSpinSeed="0"
 					               _bVisible="true" />
-				</_components>
+				</_listComponent>
 			</GameObject>
 		</node>
 		<node id="4" name="Car">
 			<GameObject _schemaVersion="0" _name="Car" _bActive="true">
-				<_components>
+				<_listComponent>
 					<RigidBodyComponent _localID="7198733165449302788" _localPosition="-8,1.2,0"
 					                    _localRotation="0,0,0"
 					                    _localScale="1,1,1"
@@ -96,7 +96,7 @@
 					                    _bContinuous="false"
 					                    _bLockRotation="false"
 					                    _bInterpolate="false">
-						<_shapes>
+						<_listShape>
 							<PhysicsShapeDesc3D _type="Box"
 							                    _halfExtents="0.9,0.4,2"
 							                    _radius="0.5"
@@ -104,10 +104,10 @@
 							                    _localPosition="0,0,0"
 							                    _localRotation="0,0,0"
 							                    _material="None">
-								<_points />
-								<_indices />
+								<_listPoint />
+								<_listIndex />
 							</PhysicsShapeDesc3D>
-						</_shapes>
+						</_listShape>
 					</RigidBodyComponent>
 					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0"
 					               _localRotation="0,0,0"
@@ -132,91 +132,91 @@
 					                         _engineMaxTorque="500"
 					                         _engineMaxRpm="6000"
 					                         _finalDriveRatio="3.42">
-							<_axles>
+							<_listAxle>
 								<VehicleAxle _position="1.3" _halfTrack="0.85" _bSteered="true" _bDriven="false" _bHandBrake="false" />
 								<VehicleAxle _position="-1.3" _halfTrack="0.85" _bSteered="false" _bDriven="true" _bHandBrake="true" />
-							</_axles>
+							</_listAxle>
 						</WheeledVehicleComponent>
 					<PawnComponent _localID="11149290121538025405" _maxPitch="80.21409" _bLockMouse="false">
-						<_buttons>
+						<_listButton>
 							<item>HandBrake</item>
-						</_buttons>
-						<_analogList />
+						</_listButton>
+						<_listAnalog />
 					</PawnComponent>
 					<WheeledVehicleDriveComponent _localID="10375049317764023544" _handBrakeButton="HandBrake" _reverseSpeed="0.5" />
 					<VehicleLampControlComponent _localID="5084223151004129551" />
 					<VehicleDamageComponent _localID="6148914691236517205" />
-				</_components>
+				</_listComponent>
 			</GameObject>
 		</node>
 		<!-- 차 램프: 차의 자식. 메시는 인스턴스 사용자 값 0 을 색으로 읽고, 전조등은 점광도 켠다. 젖은 날씨(Weather)라 전조등 · 미등이 켜진다 -->
 		<node id="9" name="CarHeadlight">
 			<GameObject _schemaVersion="0" _name="CarHeadlight" _bActive="true">
-				<_components>
+				<_listComponent>
 					<MeshComponent _localID="72623859790382856" _localPosition="0,0,2.05" _localScale="1.2,0.15,0.05" _attachOwner="Car" _attachComponent="#63e709ac676dd304" _meshID="Cube"
 					               _materialPath="guid:b01f08d2ec93202f4ecd166389d811ef" _boundsRadius="0.866" />
 					<PointLightComponent _localID="2305843009213693952" _localPosition="0,0,2" _attachComponent="#0102030405060708" _radius="10" />
 					<VehicleLampComponent _localID="3458764513820540928" _lamp="Headlight" _onColor="1,0.97,0.85,1" />
 					<VehiclePartComponent _localID="4611686018427387904" _type="Lamp" _dentDamage="20" />
-				</_components>
+				</_listComponent>
 			</GameObject>
 		</node>
 		<!-- 부위: 엔진(부서지면 구동이 멎고 비상등), 앞 범퍼(부서지면 꺼 둔 강체를 켜 떨어진다) -->
 		<node id="13" name="CarEngine">
 			<GameObject _schemaVersion="0" _name="CarEngine" _bActive="true">
-				<_components>
+				<_listComponent>
 					<SceneComponent _localID="72623859790382856" _localPosition="0,0.2,1.4" _attachOwner="Car" _attachComponent="#63e709ac676dd304" />
 					<VehiclePartComponent _localID="4611686018427387904" _type="Engine" />
-				</_components>
+				</_listComponent>
 			</GameObject>
 		</node>
 		<node id="14" name="CarBumper">
 			<GameObject _schemaVersion="0" _name="CarBumper" _bActive="true">
-				<_components>
+				<_listComponent>
 					<RigidBodyComponent _localID="72623859790382856" _localPosition="0,-0.2,2.2" _attachOwner="Car" _attachComponent="#63e709ac676dd304" _bodyType="Dynamic" _layer="Default"
 					                    _material="None" _mass="10" _bActive="false">
-						<_shapes>
+						<_listShape>
 							<PhysicsShapeDesc3D _type="Box" _halfExtents="0.9,0.1,0.08" _material="None">
-								<_points />
-								<_indices />
+								<_listPoint />
+								<_listIndex />
 							</PhysicsShapeDesc3D>
-						</_shapes>
+						</_listShape>
 					</RigidBodyComponent>
 					<MeshComponent _localID="2305843009213693952" _localScale="1.8,0.2,0.16" _attachComponent="#0102030405060708" _meshID="Cube"
 					               _materialPath="guid:0e23c2ee4018be638b51655cf03239d2" _boundsRadius="0.866" />
 					<VehiclePartComponent _localID="4611686018427387904" _bDetachable="true" />
-				</_components>
+				</_listComponent>
 			</GameObject>
 		</node>
 		<node id="10" name="CarBrake">
 			<GameObject _schemaVersion="0" _name="CarBrake" _bActive="true">
-				<_components>
+				<_listComponent>
 					<MeshComponent _localID="72623859790382856" _localPosition="-0.6,0.1,-2.05" _localScale="0.4,0.15,0.05" _attachOwner="Car" _attachComponent="#63e709ac676dd304" _meshID="Cube"
 					               _materialPath="guid:b01f08d2ec93202f4ecd166389d811ef" _boundsRadius="0.866" />
 					<VehicleLampComponent _localID="3458764513820540928" _lamp="Brake" _onColor="1,0.05,0.02,1" />
-				</_components>
+				</_listComponent>
 			</GameObject>
 		</node>
 		<node id="11" name="CarReverse">
 			<GameObject _schemaVersion="0" _name="CarReverse" _bActive="true">
-				<_components>
+				<_listComponent>
 					<MeshComponent _localID="72623859790382856" _localPosition="0.6,0.1,-2.05" _localScale="0.3,0.12,0.05" _attachOwner="Car" _attachComponent="#63e709ac676dd304" _meshID="Cube"
 					               _materialPath="guid:b01f08d2ec93202f4ecd166389d811ef" _boundsRadius="0.866" />
 					<VehicleLampComponent _localID="3458764513820540928" _lamp="Reverse" _onColor="1,1,1,1" />
-				</_components>
+				</_listComponent>
 			</GameObject>
 		</node>
 		<node id="12" name="Weather">
 			<GameObject _schemaVersion="0" _name="Weather" _bActive="true">
-				<_components>
+				<_listComponent>
 					<GameStateComponent _localID="6673597520240684436" />
 					<WeatherComponent _localID="3377167033740769073" _weatherDataPath="guid:09240464dab6a318d55a75c045afab6e" _startWeather="rain" _seed="7" />
-				</_components>
+				</_listComponent>
 			</GameObject>
 		</node>
 		<node id="5" name="Kart">
 			<GameObject _schemaVersion="0" _name="Kart" _bActive="true">
-				<_components>
+				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _localPosition="8,0,0"
 					                _localRotation="0,0,0"
 					                _localScale="1,1,1"
@@ -233,130 +233,130 @@
 					               _gpuSpinSeed="0"
 					               _bVisible="true" />
 					<PawnComponent _localID="11149290121538025405" _maxPitch="80.21409" _bLockMouse="false">
-						<_buttons>
+						<_listButton>
 							<item>Drift</item>
 							<item>Boost</item>
 							<item>Jump</item>
-						</_buttons>
-						<_analogList />
+						</_listButton>
+						<_listAnalog />
 					</PawnComponent>
 					<KinematicVehicleComponent _localID="3610959554269325066" _tuning="guid:ac43c1f814fc7ab0ced13bbe596abca2"
 					                           _driftButton="Drift"
 					                           _boostButton="Boost"
 					                           _jumpButton="Jump"
 					                           _bUsePhysicsGround="true" />
-				</_components>
+				</_listComponent>
 			</GameObject>
 		</node>
 		<node id="6" name="Truck">
 			<GameObject _schemaVersion="0" _name="Truck" _bActive="true">
-				<_components>
+				<_listComponent>
 					<RigidBodyComponent _localID="7198733165449302788" _localPosition="-20,1.4,0" _bodyType="Dynamic" _layer="Default" _material="None" _mass="5000">
-						<_shapes>
+						<_listShape>
 							<PhysicsShapeDesc3D _type="Box" _halfExtents="1.2,0.5,3.5" _material="None">
-								<_points />
-								<_indices />
+								<_listPoint />
+								<_listIndex />
 							</PhysicsShapeDesc3D>
-						</_shapes>
+						</_listShape>
 					</RigidBodyComponent>
 					<MeshComponent _localID="163493842152903304" _localScale="2.4,1,7" _attachComponent="#63e709ac676dd304" _meshID="Cube"
 					               _materialPath="guid:0e23c2ee4018be638b51655cf03239d2" _boundsRadius="0.866" />
 					<WheeledVehicleComponent _localID="18102974295877650697" _engineMaxTorque="1800" _maxBrakeTorque="4000" _maxHandBrakeTorque="8000" _suspensionFrequency="2">
-						<_axles>
+						<_listAxle>
 							<VehicleAxle _position="2.5" _halfTrack="1.2" _bSteered="true" />
 							<VehicleAxle _position="-1.5" _halfTrack="1.2" _bDriven="true" />
 							<VehicleAxle _position="-2.8" _halfTrack="1.2" _bDriven="true" _bHandBrake="true" />
-						</_axles>
+						</_listAxle>
 					</WheeledVehicleComponent>
 					<PawnComponent _localID="11149290121538025405" _maxPitch="80.21409" _bLockMouse="false">
-						<_buttons>
+						<_listButton>
 							<item>HandBrake</item>
-						</_buttons>
-						<_analogList />
+						</_listButton>
+						<_listAnalog />
 					</PawnComponent>
 					<WheeledVehicleDriveComponent _localID="10375049317764023544" _handBrakeButton="HandBrake" _reverseSpeed="0.5" />
-				</_components>
+				</_listComponent>
 			</GameObject>
 		</node>
 		<node id="7" name="Trailer">
 			<GameObject _schemaVersion="0" _name="Trailer" _bActive="true">
-				<_components>
+				<_listComponent>
 					<!-- 트럭 강체의 자식이다. 견인 관절(경첩, 세로축)의 상대 바디는 부모 사슬의 강체다. 관절을 끄거나 지우면 떨어진다. -->
 					<RigidBodyComponent _localID="7198733165449302788" _localPosition="0,0,-6.5" _attachOwner="Truck" _attachComponent="#63e709ac676dd304" _bodyType="Dynamic"
 					                    _layer="Default" _material="None" _mass="2000">
-						<_shapes>
+						<_listShape>
 							<PhysicsShapeDesc3D _type="Box" _halfExtents="1.1,0.5,2.5" _material="None">
-								<_points />
-								<_indices />
+								<_listPoint />
+								<_listIndex />
 							</PhysicsShapeDesc3D>
-						</_shapes>
+						</_listShape>
 					</RigidBodyComponent>
 					<MeshComponent _localID="163493842152903304" _localScale="2.2,1,5" _attachComponent="#63e709ac676dd304" _meshID="Cube"
 					               _materialPath="guid:0e23c2ee4018be638b51655cf03239d2" _boundsRadius="0.866" />
 					<JointComponent _localID="17555290165949469737" _localPosition="0,0,3" _attachComponent="#63e709ac676dd304" _jointType="Hinge" _axis="0,1,0" _normalAxis="1,0,0"
 					                _bConnectToWorld="false" />
 					<WheeledVehicleComponent _localID="18102974295877650697" _suspensionFrequency="2">
-						<_axles>
+						<_listAxle>
 							<VehicleAxle _position="-1.2" _halfTrack="1.1" _bHandBrake="true" />
-						</_axles>
+						</_listAxle>
 					</WheeledVehicleComponent>
-				</_components>
+				</_listComponent>
 			</GameObject>
 		</node>
 		<node id="8" name="Bike">
 			<GameObject _schemaVersion="0" _name="Bike" _bActive="true">
-				<_components>
+				<_listComponent>
 					<RigidBodyComponent _localID="7198733165449302788" _localPosition="20,1,0" _bodyType="Dynamic" _layer="Default" _material="None" _mass="240">
-						<_shapes>
+						<_listShape>
 							<PhysicsShapeDesc3D _type="Box" _halfExtents="0.2,0.3,0.7" _material="None">
-								<_points />
-								<_indices />
+								<_listPoint />
+								<_listIndex />
 							</PhysicsShapeDesc3D>
-						</_shapes>
+						</_listShape>
 					</RigidBodyComponent>
 					<MeshComponent _localID="163493842152903304" _localScale="0.4,0.6,1.4" _attachComponent="#63e709ac676dd304" _meshID="Cube"
 					               _materialPath="guid:0e23c2ee4018be638b51655cf03239d2" _boundsRadius="0.866" />
 					<WheeledVehicleComponent _localID="18102974295877650697" _wheelRadius="0.31" _wheelWidth="0.1" _wheelMountHeight="-0.1" _engineMaxTorque="150"
 					                         _engineMaxRpm="10000" _maxBrakeTorque="500" _maxHandBrakeTorque="1000" _maxLeanAngle="45">
-						<_axles>
+						<_listAxle>
 							<VehicleAxle _position="0.75" _halfTrack="0" _bSteered="true" />
 							<VehicleAxle _position="-0.75" _halfTrack="0" _bDriven="true" _bHandBrake="true" />
-						</_axles>
+						</_listAxle>
 					</WheeledVehicleComponent>
 					<PawnComponent _localID="11149290121538025405" _maxPitch="80.21409" _bLockMouse="false">
-						<_buttons>
+						<_listButton>
 							<item>HandBrake</item>
-						</_buttons>
-						<_analogList />
+						</_listButton>
+						<_listAnalog />
 					</PawnComponent>
 					<WheeledVehicleDriveComponent _localID="10375049317764023544" _handBrakeButton="HandBrake" _reverseSpeed="0.5" />
-				</_components>
+				</_listComponent>
 			</GameObject>
 		</node>
 		<!-- 통행: 차로 = 스플라인 + 다음 차로. 순환로(신호 하나) · 늘 빨간 정지선(줄서기) · 카메라에서 먼 차로(거리만 진행) -->
 		<node id="20" name="LaneStraight">
 			<GameObject _schemaVersion="0" _name="LaneStraight" _bActive="true">
-				<_components>
+				<_listComponent>
 					<SplineComponent _localID="72623859790382856" _samplesPerSegment="16" _type="Linear" _bClosed="false">
-						<_controlPoints>
+						<_listControlPoint>
 							<item>-60,0,-10</item>
 							<item>-60,0,20</item>
-						</_controlPoints>
+						</_listControlPoint>
 					</SplineComponent>
 					<TrafficLaneComponent _localID="2305843009213693952" _speedLimit="6">
-						<_nextList>
+						<_listNext>
 							<item>21</item>
-						</_nextList>
+						</_listNext>
 						<_signal _greenTime="4" _yellowTime="1" _redTime="4" _offset="5" />
 					</TrafficLaneComponent>
-				</_components>
+				</_listComponent>
 			</GameObject>
 		</node>
 		<node id="21" name="LaneReturn">
 			<GameObject _schemaVersion="0" _name="LaneReturn" _bActive="true">
-				<_components>
+				<_listComponent>
 					<SplineComponent _localID="72623859790382856" _samplesPerSegment="16" _type="CatmullRom" _bClosed="false">
-						<_controlPoints>
+						<_listControlPoint>
 							<item>-60,0,20</item>
 							<item>-58,0,26</item>
 							<item>-52,0,29</item>
@@ -367,129 +367,129 @@
 							<item>-52,0,-19</item>
 							<item>-58,0,-16</item>
 							<item>-60,0,-10</item>
-						</_controlPoints>
+						</_listControlPoint>
 					</SplineComponent>
 					<TrafficLaneComponent _localID="2305843009213693952" _speedLimit="6">
-						<_nextList>
+						<_listNext>
 							<item>20</item>
-						</_nextList>
+						</_listNext>
 					</TrafficLaneComponent>
-				</_components>
+				</_listComponent>
 			</GameObject>
 		</node>
 		<node id="22" name="LaneStop">
 			<GameObject _schemaVersion="0" _name="LaneStop" _bActive="true">
-				<_components>
+				<_listComponent>
 					<SplineComponent _localID="72623859790382856" _samplesPerSegment="16" _type="Linear" _bClosed="false">
-						<_controlPoints>
+						<_listControlPoint>
 							<item>-72,0,-10</item>
 							<item>-72,0,10</item>
-						</_controlPoints>
+						</_listControlPoint>
 					</SplineComponent>
 					<TrafficLaneComponent _localID="2305843009213693952" _speedLimit="6">
-						<_nextList>
+						<_listNext>
 							<item>20</item>
-						</_nextList>
+						</_listNext>
 						<_signal _greenTime="1" _yellowTime="0" _redTime="100000" _offset="2" />
 					</TrafficLaneComponent>
-				</_components>
+				</_listComponent>
 			</GameObject>
 		</node>
 		<node id="23" name="LaneFar">
 			<GameObject _schemaVersion="0" _name="LaneFar" _bActive="true">
-				<_components>
+				<_listComponent>
 					<SplineComponent _localID="72623859790382856" _samplesPerSegment="16" _type="Linear" _bClosed="false">
-						<_controlPoints>
+						<_listControlPoint>
 							<item>150,0,-10</item>
 							<item>150,0,10</item>
-						</_controlPoints>
+						</_listControlPoint>
 					</SplineComponent>
 					<TrafficLaneComponent _localID="2305843009213693952" _speedLimit="6">
-						<_nextList>
+						<_listNext>
 							<item>23</item>
-						</_nextList>
+						</_listNext>
 					</TrafficLaneComponent>
-				</_components>
+				</_listComponent>
 			</GameObject>
 		</node>
 		<node id="24" name="TrafficLoop">
 			<GameObject _schemaVersion="0" _name="TrafficLoop" _bActive="true">
-				<_components>
+				<_listComponent>
 					<SceneComponent _localID="72623859790382856" _localPosition="-60,0,-10" />
 					<MeshComponent _localID="2305843009213693952" _localPosition="0,0.6,0" _localScale="1.6,1,4" _attachComponent="#0102030405060708" _meshID="Cube"
 					               _materialPath="guid:0e23c2ee4018be638b51655cf03239d2" _boundsRadius="0.866" />
 					<PawnComponent _localID="3458764513820540928" _bLockMouse="false">
-						<_buttons>
+						<_listButton>
 							<item>Drift</item>
 							<item>Boost</item>
 							<item>Jump</item>
-						</_buttons>
-						<_analogList />
+						</_listButton>
+						<_listAnalog />
 					</PawnComponent>
 					<KinematicVehicleComponent _localID="4611686018427387904" _tuning="guid:ac43c1f814fc7ab0ced13bbe596abca2" _driftButton="Drift" _boostButton="Boost" _jumpButton="Jump"
 					                           _bUsePhysicsGround="true" />
 					<TrafficVehicleComponent _localID="6148914691236517205" _lane="20" _distance="0" _desiredSpeed="6" _nearDistance="300" />
-				</_components>
+				</_listComponent>
 			</GameObject>
 		</node>
 		<node id="25" name="TrafficLead">
 			<GameObject _schemaVersion="0" _name="TrafficLead" _bActive="true">
-				<_components>
+				<_listComponent>
 					<SceneComponent _localID="72623859790382856" _localPosition="-72,0,-2" />
 					<MeshComponent _localID="2305843009213693952" _localPosition="0,0.6,0" _localScale="1.6,1,4" _attachComponent="#0102030405060708" _meshID="Cube"
 					               _materialPath="guid:0e23c2ee4018be638b51655cf03239d2" _boundsRadius="0.866" />
 					<PawnComponent _localID="3458764513820540928" _bLockMouse="false">
-						<_buttons>
+						<_listButton>
 							<item>Drift</item>
 							<item>Boost</item>
 							<item>Jump</item>
-						</_buttons>
-						<_analogList />
+						</_listButton>
+						<_listAnalog />
 					</PawnComponent>
 					<KinematicVehicleComponent _localID="4611686018427387904" _tuning="guid:ac43c1f814fc7ab0ced13bbe596abca2" _driftButton="Drift" _boostButton="Boost" _jumpButton="Jump"
 					                           _bUsePhysicsGround="true" />
 					<TrafficVehicleComponent _localID="6148914691236517205" _lane="22" _distance="8" _desiredSpeed="6" _nearDistance="300" />
-				</_components>
+				</_listComponent>
 			</GameObject>
 		</node>
 		<node id="26" name="TrafficFollow">
 			<GameObject _schemaVersion="0" _name="TrafficFollow" _bActive="true">
-				<_components>
+				<_listComponent>
 					<SceneComponent _localID="72623859790382856" _localPosition="-72,0,-10" />
 					<MeshComponent _localID="2305843009213693952" _localPosition="0,0.6,0" _localScale="1.6,1,4" _attachComponent="#0102030405060708" _meshID="Cube"
 					               _materialPath="guid:0e23c2ee4018be638b51655cf03239d2" _boundsRadius="0.866" />
 					<PawnComponent _localID="3458764513820540928" _bLockMouse="false">
-						<_buttons>
+						<_listButton>
 							<item>Drift</item>
 							<item>Boost</item>
 							<item>Jump</item>
-						</_buttons>
-						<_analogList />
+						</_listButton>
+						<_listAnalog />
 					</PawnComponent>
 					<KinematicVehicleComponent _localID="4611686018427387904" _tuning="guid:ac43c1f814fc7ab0ced13bbe596abca2" _driftButton="Drift" _boostButton="Boost" _jumpButton="Jump"
 					                           _bUsePhysicsGround="true" />
 					<TrafficVehicleComponent _localID="6148914691236517205" _lane="22" _distance="0" _desiredSpeed="6" _nearDistance="300" />
-				</_components>
+				</_listComponent>
 			</GameObject>
 		</node>
 		<node id="27" name="TrafficFar">
 			<GameObject _schemaVersion="0" _name="TrafficFar" _bActive="true">
-				<_components>
+				<_listComponent>
 					<SceneComponent _localID="72623859790382856" _localPosition="150,0,-10" />
 					<MeshComponent _localID="2305843009213693952" _localPosition="0,0.6,0" _localScale="1.6,1,4" _attachComponent="#0102030405060708" _meshID="Cube"
 					               _materialPath="guid:0e23c2ee4018be638b51655cf03239d2" _boundsRadius="0.866" />
 					<PawnComponent _localID="3458764513820540928" _bLockMouse="false">
-						<_buttons>
+						<_listButton>
 							<item>Drift</item>
 							<item>Boost</item>
 							<item>Jump</item>
-						</_buttons>
-						<_analogList />
+						</_listButton>
+						<_listAnalog />
 					</PawnComponent>
 					<KinematicVehicleComponent _localID="4611686018427387904" _tuning="guid:ac43c1f814fc7ab0ced13bbe596abca2" _driftButton="Drift" _boostButton="Boost" _jumpButton="Jump"
 					                           _bUsePhysicsGround="true" />
 					<TrafficVehicleComponent _localID="6148914691236517205" _lane="23" _distance="0" _desiredSpeed="6" _nearDistance="60" />
-				</_components>
+				</_listComponent>
 			</GameObject>
 		</node>
 	</gameObjects>

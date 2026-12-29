@@ -106,7 +106,7 @@ namespace sw::editor
         /** @brief 지금 그리는 에셋입니다. */
         struct Job
         {
-            string               _key; ///< `_entryMap` 의 키
+            string               _key; ///< `_mapEntry` 의 키
             GameObjectHandle     _subject{};
             uint64               _revision{ 0 }; ///< 시작한 때의 콘텐츠 변경 번호 · 다이제스트. 그리는 동안 바뀌면 다음 `update` 가 다시 예약한다
             uint64               _drawnDigest{ 0 };
@@ -141,7 +141,7 @@ namespace sw::editor
 
     private:
         EditorPreviewViewport     _viewport;
-        EditorThumbnailMap<Entry> _entryMap;
+        EditorThumbnailMap<Entry> _mapEntry;
         optional<Job>             _job;
         uint64                    _sourceRevision;
         uint32                    _shaderPassCount; ///< 마지막으로 본 셰이더 재컴파일 묶음 수(`ShaderRecompiler::getCompletedPassCount`)

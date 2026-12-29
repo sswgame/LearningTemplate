@@ -21,7 +21,7 @@ namespace sw
 
     StandardInputCommands::StandardInputCommands()
         : _reader{ nullptr }
-        , _lines{}
+        , _listLine{}
     {
     }
 
@@ -38,37 +38,37 @@ namespace sw
     void StandardInputCommands::stop()
     {
         _reader.reset(); // 읽기 스레드를 멈추고 기다린다
-        vector<string>{}.swap( _lines );
+        vector<string>{}.swap( _listLine );
     }
 
     bool StandardInputCommands::poll( const StandardInputCommandDelegate& onCommand )
     {
         if ( _reader == nullptr )
             return false;
-        _reader->pollLines( _lines );
-        return dispatchLines( _lines, onCommand );
+        _reader->pollLines( _listLine );
+        return dispatchLines( _listLine, onCommand );
     }
 
-    bool StandardInputCommands::dispatchLines( vector<string>& inoutLines, const StandardInputCommandDelegate& onCommand )
+    bool StandardInputCommands::dispatchLines( vector<string>& inoutListLine, const StandardInputCommandDelegate& onCommand )
     {
-        if ( inoutLines.size() > kMaxPendingLines )
+        if ( inoutListLine.size() > kMaxPendingLines )
         {
             // 넘친 뒤쪽에 든 종료 명령은 버리지 않고 남는 마지막 자리에 둔다. 버리면 출력이 넘친 뒤 운영 도구가 보낸 quit 이 사라져 호스트가 멈추지 않는다.
-            const auto   quitIter  = std::find_if( inoutLines.begin() + static_cast<ptrdiff_t>( kMaxPendingLines ), inoutLines.end(), &isQuitLine );
-            const bool   bKeepQuit = quitIter != inoutLines.end();
+            const auto   quitIter  = std::find_if( inoutListLine.begin() + static_cast<ptrdiff_t>( kMaxPendingLines ), inoutListLine.end(), &isQuitLine );
+            const bool   bKeepQuit = quitIter != inoutListLine.end();
             string       quitLine  = bKeepQuit ? std::move( *quitIter ) : string();
             const size_t keptCount = bKeepQuit ? kMaxPendingLines - 1 : kMaxPendingLines;
-            SW_LOG_WARNING_ID( "StandardInput.LinesDropped", "Standard input: %# lines are waiting - dropped %# of them", inoutLines.size(), inoutLines.size() - kMaxPendingLines );
-            inoutLines.erase( inoutLines.begin() + static_cast<ptrdiff_t>( keptCount ), inoutLines.end() );
+            SW_LOG_WARNING_ID( "StandardInput.LinesDropped", "Standard input: %# lines are waiting - dropped %# of them", inoutListLine.size(), inoutListLine.size() - kMaxPendingLines );
+            inoutListLine.erase( inoutListLine.begin() + static_cast<ptrdiff_t>( keptCount ), inoutListLine.end() );
             if ( bKeepQuit )
-                inoutLines.push_back( std::move( quitLine ) );
+                inoutListLine.push_back( std::move( quitLine ) );
         }
-        const size_t lineCount      = MathUtil::min( inoutLines.size(), kMaxLinesPerPoll );
+        const size_t lineCount      = MathUtil::min( inoutListLine.size(), kMaxLinesPerPoll );
         size_t       handledCount   = 0;
         bool         bQuitRequested = false;
         while ( handledCount < lineCount && bQuitRequested == false )
         {
-            const string& line = inoutLines[handledCount];
+            const string& line = inoutListLine[handledCount];
             ++handledCount;
             if ( line.size() > kMaxLineBytes )
             {
@@ -82,12 +82,12 @@ namespace sw
             else if ( command.empty() == false && onCommand.isBound() )
                 onCommand( command );
         }
-        if ( bQuitRequested && handledCount < inoutLines.size() )
+        if ( bQuitRequested && handledCount < inoutListLine.size() )
         {
-            SW_LOG_WARNING_ID( "StandardInput.LinesAfterQuit", "Standard input: %# lines after quit are not run", inoutLines.size() - handledCount );
-            handledCount = inoutLines.size();
+            SW_LOG_WARNING_ID( "StandardInput.LinesAfterQuit", "Standard input: %# lines after quit are not run", inoutListLine.size() - handledCount );
+            handledCount = inoutListLine.size();
         }
-        inoutLines.erase( inoutLines.begin(), inoutLines.begin() + static_cast<ptrdiff_t>( handledCount ) );
+        inoutListLine.erase( inoutListLine.begin(), inoutListLine.begin() + static_cast<ptrdiff_t>( handledCount ) );
         return bQuitRequested;
     }
 } // namespace sw

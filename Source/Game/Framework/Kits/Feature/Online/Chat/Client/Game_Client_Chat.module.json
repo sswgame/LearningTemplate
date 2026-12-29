@@ -2,7 +2,7 @@
     "_name": "Game_Client_Chat",
     "_type": "Kit",
     "_description": "채팅 키트(클라이언트) — 채팅 화면(UI). 모델 · 프로토콜은 Game_Chat",
-    "_dependencies": [
+    "_listDependency": [
         {
             "_name": "GameFramework"
         },
@@ -10,11 +10,11 @@
             "_name": "Game_Chat"
         }
     ],
-    "_configurations": [
+    "_listConfiguration": [
         "Dev",
         "Shipping"
     ],
-    "_targets": [
+    "_listTarget": [
         "Client"
     ]
 }

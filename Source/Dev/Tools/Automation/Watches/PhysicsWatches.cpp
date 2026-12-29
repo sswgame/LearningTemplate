@@ -192,9 +192,9 @@ namespace sw
                 const ClothComponent* pCloth = query.findTargetComponent<ClothComponent>( outValue );
                 if ( pCloth == nullptr )
                     return false;
-                const vector<float3>& vertices = pCloth->getVertices();
-                const size_t          columns  = pCloth->getColumnCount();
-                if ( columns == 0 || vertices.size() < columns * 2 )
+                const vector<float3>& listVertex = pCloth->getVertices();
+                const size_t          columns    = pCloth->getColumnCount();
+                if ( columns == 0 || listVertex.size() < columns * 2 )
                 {
                     outValue.setText( "cloth not created" );
                     return false;
@@ -202,7 +202,7 @@ namespace sw
                 float3 offset{};
                 for ( size_t column = 0; column < columns; ++column )
                 {
-                    offset += vertices[vertices.size() - columns + column] - vertices[column];
+                    offset += listVertex[listVertex.size() - columns + column] - listVertex[column];
                 }
                 outValue.setNumber( float2{ offset._x, offset._z }.getLength() / static_cast<float32>( columns ) );
                 return true;
@@ -228,16 +228,16 @@ namespace sw
              * @brief `object.push <name> <vx> <vy> <vz>` — 이름 붙은 오브젝트의 강체 선속도(m/s)를 정합니다(언리얼 SetPhysicsLinearVelocity · 유니티 Rigidbody.velocity).
              * @details 시나리오가 상자를 바닥에 끌고 공을 굴려 끌림 · 구름 반응을 본다(`rigid_body_reactions`). 강체가 없으면 그 까닭이 답이다.
              */
-            static DevCommandResult runPush( const vector<string>& arguments )
+            static DevCommandResult runPush( const vector<string>& listArgument )
             {
                 float3 velocity{};
-                if ( DevCommandRegistrySubsystem::readFloat3Argument( arguments, 1, velocity ) == false )
+                if ( DevCommandRegistrySubsystem::readFloat3Argument( listArgument, 1, velocity ) == false )
                     return DevCommandFailure::invalidArguments();
-                const expected<RigidBodyComponent*> body = AutomationTarget::findComponentInActiveScene<RigidBodyComponent>( arguments[0] );
+                const expected<RigidBodyComponent*> body = AutomationTarget::findComponentInActiveScene<RigidBodyComponent>( listArgument[0] );
                 if ( body.has_value() == false )
                     return DevCommandFailure::make( body.error() );
                 ( *body )->setLinearVelocity( velocity );
-                return DevCommandReply::okFormat( "pushed %#", arguments[0] );
+                return DevCommandReply::okFormat( "pushed %#", listArgument[0] );
             }
         };
     } // namespace

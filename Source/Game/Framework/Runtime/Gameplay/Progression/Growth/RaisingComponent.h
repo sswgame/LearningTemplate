@@ -72,7 +72,7 @@ namespace sw
         PROPERTY( Tooltip = "Condition to choose the activity (flags, raisingStat(x), reputation(x)); empty is always" )
         string _requires{};
         PROPERTY()
-        vector<RaisingGain> _gains{};
+        vector<RaisingGain> _listGain{};
     };
 
     /** @brief 성장 방향에 따라 갈리는 형태(진화 · 전직 · 엔딩) 하나입니다. 앞에 적은 것이 먼저입니다. */
@@ -165,11 +165,11 @@ namespace sw
 
         int32                           getMood() const { return _mood; }
         int32                           getSlotsLeft() const { return _slotsPerDay - _usedSlots; }
-        const vector<RaisingStatValue>& getStats() const { return _stats; }
+        const vector<RaisingStatValue>& getStats() const { return _listStat; }
         int32                           getRestDays() const { return _restDays; }
         const hashed_string&            getForm() const { return _form; }
         /** @brief 씬에 적힌 활동 목록입니다(적힌 차례). */
-        const vector<RaisingActivityDef>& getActivities() const { return _activities; }
+        const vector<RaisingActivityDef>& getActivities() const { return _listActivity; }
 
         /** @brief `ComponentStateCodec` 계약입니다. */
         SW_DECLARE_STATE_IO_OR_REVERT();
@@ -187,9 +187,9 @@ namespace sw
 
     private:
         PROPERTY( Category = "Raising", DisplayName = "Activities" )
-        vector<RaisingActivityDef> _activities{};
+        vector<RaisingActivityDef> _listActivity{};
         PROPERTY( Category = "Raising", DisplayName = "Forms" )
-        vector<RaisingFormDef> _forms{};
+        vector<RaisingFormDef> _listForm{};
         PROPERTY( Category = "Raising", DisplayName = "Subject", Tooltip = "Faction id of this subject in the Reputation component (its bond)" )
         hashed_string _bondID{};
         PROPERTY( Category = "Raising", DisplayName = "Slots Per Day", Min = 1 )
@@ -204,7 +204,7 @@ namespace sw
         uint32 _seed{ 1 };
 
         PROPERTY( RuntimeState )
-        vector<RaisingStatValue> _stats{};
+        vector<RaisingStatValue> _listStat{};
         PROPERTY( RuntimeState )
         hashed_string _form{};
         PROPERTY( RuntimeState, Min = 0, Max = 100 )
@@ -223,12 +223,12 @@ namespace sw
         uint32 _rollCount{ 0 };
 
         PROPERTY( Transient )
-        vector<ConditionExpr> _activityRules{}; ///< `_activities` 와 같은 차례(`onBeginPlay`)
+        vector<ConditionExpr> _listActivityRule{}; ///< `_listActivity` 와 같은 차례(`onBeginPlay`)
         PROPERTY( Transient )
-        vector<ConditionExpr> _formRules{}; ///< `_forms` 과 같은 차례
+        vector<ConditionExpr> _listFormRule{}; ///< `_listForm` 과 같은 차례
         PROPERTY( Transient )
-        vector<uint8> _activityValidList{};
+        vector<uint8> _listActivityValid{};
         PROPERTY( Transient )
-        vector<uint8> _formValidList{};
+        vector<uint8> _listFormValid{};
     };
 } // namespace sw

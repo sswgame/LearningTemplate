@@ -11,7 +11,7 @@ namespace sw::editor
 {
     /**
      * @class EditorCheckedName
-     * @brief 목록 @p TList(`kNames`)에 있는 이름 하나입니다. 이름마다의 매크로(`SW_EDITOR_ICON_NAME` · `SW_THEME_COLOR_KEY` …)만 만든다.
+     * @brief 목록 @p TList(`kArrName`)에 있는 이름 하나입니다. 이름마다의 매크로(`SW_EDITOR_ICON_NAME` · `SW_THEME_COLOR_KEY` …)만 만든다.
      * @details 목록에 없는 리터럴은 컴파일되지 않는다. 목록은 configure 때 데이터 표에서 만든 생성 헤더다(`sw/config/Editor*.gen.h`). 실행 때 읽은 표는 기동할 때 목록과 대조한다.
      */
     template <typename TList>
@@ -20,7 +20,7 @@ namespace sw::editor
     public:
         using List = TList;
 
-        static constexpr uint32 kCount = static_cast<uint32>( SW_COUNT_OF( TList::kNames ) );
+        static constexpr uint32 kCount = static_cast<uint32>( SW_COUNT_OF( TList::kArrName ) );
 
         constexpr EditorCheckedName() = default;
 
@@ -29,7 +29,7 @@ namespace sw::editor
         {
             for ( uint32 index = 0; index < kCount; ++index )
             {
-                const utf8* pListed = TList::kNames[index];
+                const utf8* pListed = TList::kArrName[index];
                 uint32      cursor{ 0 };
                 while ( pListed[cursor] != 0 && pListed[cursor] == pName[cursor] )
                 {
@@ -44,7 +44,7 @@ namespace sw::editor
         template <uint32 kIndex>
         static constexpr EditorCheckedName makeAt()
         {
-            static_assert( kIndex < kCount, "the name is not in the list of names code may use (TList::kNames) - add it to the data table the list is generated from" );
+            static_assert( kIndex < kCount, "the name is not in the list of names code may use (TList::kArrName) - add it to the data table the list is generated from" );
             return EditorCheckedName{ kIndex };
         }
 
@@ -52,13 +52,13 @@ namespace sw::editor
         template <uint32 kIndex>
         static const hashed_string& internAt()
         {
-            static_assert( kIndex < kCount, "the name is not in the list of names code may use (TList::kNames) - add it to the data table the list is generated from" );
-            static const hashed_string s_key{ TList::kNames[kIndex] };
+            static_assert( kIndex < kCount, "the name is not in the list of names code may use (TList::kArrName) - add it to the data table the list is generated from" );
+            static const hashed_string s_key{ TList::kArrName[kIndex] };
             return s_key;
         }
 
         /** @brief 이름 글입니다. 비었으면 nullptr 입니다. */
-        constexpr const utf8* c_str() const { return _index < kCount ? TList::kNames[_index] : nullptr; }
+        constexpr const utf8* c_str() const { return _index < kCount ? TList::kArrName[_index] : nullptr; }
         constexpr bool        isEmpty() const { return kCount <= _index; }
 
         /**
@@ -67,16 +67,16 @@ namespace sw::editor
          */
         const hashed_string& getInterned() const
         {
-            static const array<hashed_string, kCount + 1> s_keys = []
+            static const array<hashed_string, kCount + 1> s_arrKey = []
             {
-                array<hashed_string, kCount + 1> keys{}; // 마지막 칸은 빈 키다
+                array<hashed_string, kCount + 1> arrKey{}; // 마지막 칸은 빈 키다
                 for ( uint32 index = 0; index < kCount; ++index )
                 {
-                    keys[index] = hashed_string{ TList::kNames[index] };
+                    arrKey[index] = hashed_string{ TList::kArrName[index] };
                 }
-                return keys;
+                return arrKey;
             }();
-            return s_keys[_index];
+            return s_arrKey[_index];
         }
 
     private:

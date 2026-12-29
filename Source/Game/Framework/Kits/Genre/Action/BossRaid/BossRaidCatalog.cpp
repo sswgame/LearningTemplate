@@ -29,22 +29,22 @@ namespace sw
             return XMLElementReadResult::makeFailed();
         _rules = rules;
 
-        using Element                        = XMLCatalogElement<BossRaidCatalog>;
-        static constexpr Element kElements[] = {
+        using Element                          = XMLCatalogElement<BossRaidCatalog>;
+        static constexpr Element kArrElement[] = {
             Element::of<&BossRaidCatalog::loadGate>( "Gate" ),
             Element::of<&BossRaidCatalog::loadClass>( "Class" ),
             Element::of<&BossRaidCatalog::loadEngraving>( "Engraving" ),
         };
-        return XMLCatalogLoader::readInDocumentOrder( *this, root, context, kElements );
+        return XMLCatalogLoader::readInDocumentOrder( *this, root, context, kArrElement );
     }
 
     bool BossRaidCatalog::loadGate( const XMLNode& node, ValidationContext& context )
     {
         auto [gate, bValid] = XMLFields::readProperties<BossRaidGateDef>( node, context );
         bValid              = gate.readBody( node, context ) && bValid;
-        bValid              = GameDataXML::readChildrenInto( node, "Pattern", context, gate._patterns ) && bValid;
-        bValid              = GameDataXML::readChildrenInto( node, "Gimmick", context, gate._gimmicks ) && bValid;
-        if ( gate._patterns.empty() )
+        bValid              = GameDataXML::readChildrenInto( node, "Pattern", context, gate._listPattern ) && bValid;
+        bValid              = GameDataXML::readChildrenInto( node, "Gimmick", context, gate._listGimmick ) && bValid;
+        if ( gate._listPattern.empty() )
         {
             context.addError( "BossRaid.GateWithoutPattern", "<Gate id=\"%#\"> needs at least one <Pattern>", gate._id.c_str() );
             bValid = false;
@@ -58,18 +58,18 @@ namespace sw
         const XMLNode identityNode = node.findChild( "Identity" );
         if ( identityNode )
             bValid = XMLFields::overlayProperties( identityNode, def._identity, context ) && bValid;
-        bValid = GameDataXML::readChildrenInto( node, "Skill", def._skills, [&]( const XMLNode& skillNode )
+        bValid = GameDataXML::readChildrenInto( node, "Skill", def._listSkill, [&]( const XMLNode& skillNode )
         {
             PropertyReadResult<BossRaidSkillDef> read = XMLFields::readProperties<BossRaidSkillDef>( skillNode, context );
             for ( const XMLNode tripodNode : skillNode.children( "Tripod" ) )
             {
                 auto [tripod, bTripod] = XMLFields::readProperties<BossRaidSkillModifierParams>( tripodNode, context );
                 read._bValid           = bTripod && read._bValid;
-                read._value._tripods.push_back( tripod._node );
+                read._value._listTripod.push_back( tripod._node );
             }
             return read;
         } ) && bValid;
-        if ( def._skills.empty() )
+        if ( def._listSkill.empty() )
         {
             context.addError( "BossRaid.ClassWithoutSkill", "<Class id=\"%#\"> needs at least one <Skill>", def._id.c_str() );
             bValid = false;
@@ -83,7 +83,7 @@ namespace sw
         const XMLNode statNode = node.findChild( "Stats" );
         if ( statNode )
             bValid = def._statsPerLevel.readAttributes( statNode, context ) && bValid;
-        bValid = def._statsPerLevel.validateNames( BossRaidStat::kEngravingNames, def._id.c_str(), context ) && bValid;
+        bValid = def._statsPerLevel.validateNames( BossRaidStat::kArrEngravingName, def._id.c_str(), context ) && bValid;
         return bValid && GameDataXML::addUnique( def, context, _catalogEngraving );
     }
 

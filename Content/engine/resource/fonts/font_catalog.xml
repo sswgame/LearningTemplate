@@ -1,104 +1,104 @@
 <FontCatalogDef _defaultFamily="Pretendard" _glyphAtlasPageSize="1024" _glyphAtlasMaxPageCount="8" _glyphRetainFrameCount="2">
 	<!-- 모든 문화권의 마지막 대체(한글 · 한중일 · 아랍어 — 사슬 면 상한 12 가 고른 가족 1 + 문화권 목록 5 + 이 넷 + 기본 1 을 담는다. 넘치면 뒤쪽을 버리고 경고한다) — 영어 UI 에서도 다른 문자 이름 · IME 조합이 상자로 그려지지 않는다 -->
-	<_globalFallbackFamilies>
+	<_listGlobalFallbackFamily>
 		<item>Pretendard</item>
 		<item>Noto Sans KR</item>
 		<item>Microsoft YaHei</item>
 		<item>Noto Sans Arabic</item>
-	</_globalFallbackFamilies>
-	<_families>
+	</_listGlobalFallbackFamily>
+	<_listFamily>
 		<!-- 기본 가족 — 라틴 · 한글 본문. 한자 · 아랍 문자는 없어 시스템 글꼴로 넘어간다 -->
 		<FontFamilyDef _name="Pretendard">
-			<_faces>
+			<_listFace>
 				<FontFaceDef _path="guid:74155adb62135d42cbc75ff8bc2fecfa" />
 				<FontFaceDef _path="guid:847a376cc3a176d3ef4b8824ac8341cc" _weight="Bold" />
-			</_faces>
+			</_listFace>
 		</FontFamilyDef>
 		<!-- 화면 아이콘 — 되감기 U+E000 · 카메라 U+E001 · 열기 U+E002 · 닫기 U+E003. 글 위젯에 `_styleClass="icon"` 으로 쓴다 -->
 		<FontFamilyDef _name="SW UI Icons">
-			<_faces>
+			<_listFace>
 				<FontFaceDef _path="guid:652db1e908939919cf6dd3dff4857d35" />
-			</_faces>
+			</_listFace>
 		</FontFamilyDef>
-	</_families>
-	<_systemFamilies>
+	</_listFamily>
+	<_listSystemFamily>
 		<SystemFontFamilyDef _name="Arial">
-			<_platformFaces>
+			<_listPlatformFace>
 				<SystemFontFaceDef _platform="Windows" _regular="arial.ttf" _bold="arialbd.ttf" />
 				<SystemFontFaceDef _platform="Linux" _regular="LiberationSans-Regular.ttf" _bold="LiberationSans-Bold.ttf" />
 				<SystemFontFaceDef _platform="Android" _regular="Roboto-Regular.ttf" />
-			</_platformFaces>
+			</_listPlatformFace>
 		</SystemFontFamilyDef>
 		<SystemFontFamilyDef _name="Segoe UI">
-			<_platformFaces>
+			<_listPlatformFace>
 				<SystemFontFaceDef _platform="Windows" _regular="segoeui.ttf" _bold="segoeuib.ttf" />
-			</_platformFaces>
+			</_listPlatformFace>
 		</SystemFontFamilyDef>
 		<SystemFontFamilyDef _name="Noto Sans">
-			<_platformFaces>
+			<_listPlatformFace>
 				<SystemFontFaceDef _platform="Windows" _regular="NotoSans-Regular.ttf" _bold="NotoSans-Bold.ttf" />
 				<SystemFontFaceDef _platform="Linux" _regular="NotoSans-Regular.ttf" _bold="NotoSans-Bold.ttf" />
-			</_platformFaces>
+			</_listPlatformFace>
 		</SystemFontFamilyDef>
 		<SystemFontFamilyDef _name="Malgun Gothic">
-			<_platformFaces>
+			<_listPlatformFace>
 				<SystemFontFaceDef _platform="Windows" _regular="malgun.ttf" _bold="malgunbd.ttf" />
-			</_platformFaces>
+			</_listPlatformFace>
 		</SystemFontFamilyDef>
 		<SystemFontFamilyDef _name="Apple SD Gothic Neo" />
 		<SystemFontFamilyDef _name="Noto Sans KR">
-			<_platformFaces>
+			<_listPlatformFace>
 				<SystemFontFaceDef _platform="Windows" _regular="NotoSansKR-Regular.ttf" _bold="NotoSansKR-Bold.ttf" />
 				<SystemFontFaceDef _platform="Linux" _regular="NotoSansCJK-Regular.ttc" _bold="NotoSansCJK-Bold.ttc" _faceIndex="1" />
 				<SystemFontFaceDef _platform="Android" _regular="NotoSansCJK-Regular.ttc" _bold="NotoSansCJK-Bold.ttc" _faceIndex="1" />
-			</_platformFaces>
+			</_listPlatformFace>
 		</SystemFontFamilyDef>
 		<SystemFontFamilyDef _name="Yu Gothic UI">
-			<_platformFaces>
+			<_listPlatformFace>
 				<SystemFontFaceDef _platform="Windows" _regular="YuGothR.ttc" _bold="YuGothB.ttc" />
-			</_platformFaces>
+			</_listPlatformFace>
 		</SystemFontFamilyDef>
 		<SystemFontFamilyDef _name="Meiryo">
-			<_platformFaces>
+			<_listPlatformFace>
 				<SystemFontFaceDef _platform="Windows" _regular="meiryo.ttc" _bold="meiryob.ttc" />
-			</_platformFaces>
+			</_listPlatformFace>
 		</SystemFontFamilyDef>
 		<SystemFontFamilyDef _name="Noto Sans JP">
-			<_platformFaces>
+			<_listPlatformFace>
 				<SystemFontFaceDef _platform="Windows" _regular="NotoSansJP-Regular.ttf" _bold="NotoSansJP-Bold.ttf" />
 				<SystemFontFaceDef _platform="Linux" _regular="NotoSansCJK-Regular.ttc" _bold="NotoSansCJK-Bold.ttc" />
 				<SystemFontFaceDef _platform="Android" _regular="NotoSansCJK-Regular.ttc" _bold="NotoSansCJK-Bold.ttc" />
-			</_platformFaces>
+			</_listPlatformFace>
 		</SystemFontFamilyDef>
 		<SystemFontFamilyDef _name="Microsoft YaHei">
-			<_platformFaces>
+			<_listPlatformFace>
 				<SystemFontFaceDef _platform="Windows" _regular="msyh.ttc" _bold="msyhbd.ttc" />
-			</_platformFaces>
+			</_listPlatformFace>
 		</SystemFontFamilyDef>
 		<SystemFontFamilyDef _name="Noto Sans SC">
-			<_platformFaces>
+			<_listPlatformFace>
 				<SystemFontFaceDef _platform="Windows" _regular="NotoSansSC-Regular.ttf" _bold="NotoSansSC-Bold.ttf" />
 				<SystemFontFaceDef _platform="Linux" _regular="NotoSansCJK-Regular.ttc" _bold="NotoSansCJK-Bold.ttc" _faceIndex="2" />
 				<SystemFontFaceDef _platform="Android" _regular="NotoSansCJK-Regular.ttc" _bold="NotoSansCJK-Bold.ttc" _faceIndex="2" />
-			</_platformFaces>
+			</_listPlatformFace>
 		</SystemFontFamilyDef>
 		<SystemFontFamilyDef _name="Microsoft JhengHei">
-			<_platformFaces>
+			<_listPlatformFace>
 				<SystemFontFaceDef _platform="Windows" _regular="msjh.ttc" _bold="msjhbd.ttc" />
-			</_platformFaces>
+			</_listPlatformFace>
 		</SystemFontFamilyDef>
 		<SystemFontFamilyDef _name="Noto Sans TC">
-			<_platformFaces>
+			<_listPlatformFace>
 				<SystemFontFaceDef _platform="Windows" _regular="NotoSansTC-Regular.ttf" _bold="NotoSansTC-Bold.ttf" />
 				<SystemFontFaceDef _platform="Linux" _regular="NotoSansCJK-Regular.ttc" _bold="NotoSansCJK-Bold.ttc" _faceIndex="3" />
 				<SystemFontFaceDef _platform="Android" _regular="NotoSansCJK-Regular.ttc" _bold="NotoSansCJK-Bold.ttc" _faceIndex="3" />
-			</_platformFaces>
+			</_listPlatformFace>
 		</SystemFontFamilyDef>
 		<SystemFontFamilyDef _name="Noto Sans Arabic">
-			<_platformFaces>
+			<_listPlatformFace>
 				<SystemFontFaceDef _platform="Windows" _regular="NotoSansArabic-Regular.ttf" _bold="NotoSansArabic-Bold.ttf" />
 				<SystemFontFaceDef _platform="Linux" _regular="NotoSansArabic-Regular.ttf" _bold="NotoSansArabic-Bold.ttf" />
-			</_platformFaces>
+			</_listPlatformFace>
 		</SystemFontFamilyDef>
-	</_systemFamilies>
+	</_listSystemFamily>
 </FontCatalogDef>

@@ -149,13 +149,13 @@ namespace sw
 
         static ServerBusReadResult toBusResult( const MixedBuildReadResult result )
         {
-            static constexpr auto kResults = EnumArray<MixedBuildReadResult, ServerBusReadResult>::makeKeyed( {
+            static constexpr auto kArrResult = EnumArray<MixedBuildReadResult, ServerBusReadResult>::makeKeyed( {
                 {           MixedBuildReadResult::Read,            ServerBusReadResult::Read},
                 {MixedBuildReadResult::VersionMismatch, ServerBusReadResult::VersionMismatch},
                 {     MixedBuildReadResult::Unreadable,      ServerBusReadResult::Unreadable},
                 {     MixedBuildReadResult::OutOfRange,      ServerBusReadResult::OutOfRange},
             } );
-            return kResults[result];
+            return kArrResult[result];
         }
 
         const utf8* _pName;

@@ -113,8 +113,8 @@ namespace sw
                     outProblem = message.toString();
                     return JSONImpl{};
                 }
-                sw::vector<uint32>      keyCounts; // 열린 객체마다 받은 키 수(파서 콜백 안이라 짧게 산다)
-                sw::vector<string_view> keyNames;  // 끝난 객체의 키(대소문자만 다른 짝 찾기, 객체마다 다시 쓴다)
+                sw::vector<uint32>      listKeyCount; // 열린 객체마다 받은 키 수(파서 콜백 안이라 짧게 산다)
+                sw::vector<string_view> listKeyName;  // 끝난 객체의 키(대소문자만 다른 짝 찾기, 객체마다 다시 쓴다)
                 uint64                  valueCount         = 0;
                 const bool              bRejectCaseVariant = keyCase == TextCase::IgnoreCase;
                 const auto              countValue         = [&valueCount, &outProblem, kLimits]
@@ -126,8 +126,8 @@ namespace sw
                     message.appendFormat( "값이 상한 %# 개를 넘는다", ReadLimits::kMaxDocumentNodeCount );
                     outProblem = message.toString();
                 };
-                const JSONImpl::parser_callback_t callback = [&keyCounts, &keyNames, &outProblem, &countValue, bRejectCaseVariant]( int depth, JSONImpl::parse_event_t event,
-                                                                                                                                    JSONImpl& parsed ) -> bool
+                const JSONImpl::parser_callback_t callback = [&listKeyCount, &listKeyName, &outProblem, &countValue, bRejectCaseVariant]( int depth, JSONImpl::parse_event_t event,
+                                                                                                                                          JSONImpl& parsed ) -> bool
                 {
                     switch ( event )
                     {
@@ -144,7 +144,7 @@ namespace sw
                                 outProblem = message.toString();
                             }
                             if ( event == JSONImpl::parse_event_t::object_start )
-                                keyCounts.push_back( 0 );
+                                listKeyCount.push_back( 0 );
                             break;
                         }
                         case JSONImpl::parse_event_t::value:
@@ -154,29 +154,29 @@ namespace sw
                         }
                         case JSONImpl::parse_event_t::key:
                         {
-                            if ( keyCounts.empty() == false )
-                                ++keyCounts.back();
+                            if ( listKeyCount.empty() == false )
+                                ++listKeyCount.back();
                             break;
                         }
                         case JSONImpl::parse_event_t::object_end:
                         {
-                            if ( keyCounts.empty() == false )
+                            if ( listKeyCount.empty() == false )
                             {
-                                const bool bKeyRepeated = parsed.is_object() && keyCounts.back() > parsed.size();
+                                const bool bKeyRepeated = parsed.is_object() && listKeyCount.back() > parsed.size();
                                 if ( bKeyRepeated && outProblem.empty() )
                                     outProblem = "an object repeats a key (the later value would silently win)";
-                                keyCounts.pop_back();
+                                listKeyCount.pop_back();
                                 const bool bCheckKeyCase = bRejectCaseVariant && parsed.is_object() && parsed.size() > 1;
                                 if ( bCheckKeyCase && outProblem.empty() )
                                 {
-                                    keyNames.clear();
+                                    listKeyName.clear();
                                     for ( auto it = parsed.cbegin(); it != parsed.cend(); ++it )
                                     {
-                                        keyNames.push_back( toStringView( it.key() ) );
+                                        listKeyName.push_back( toStringView( it.key() ) );
                                     }
                                     string_view first;
                                     string_view second;
-                                    if ( hashed_string::tryGetCaseVariantPair( keyNames.data(), keyNames.size(), first, second ) )
+                                    if ( hashed_string::tryGetCaseVariantPair( listKeyName.data(), listKeyName.size(), first, second ) )
                                     {
                                         StringBuilder<constant::buffer::kMax1024> message;
                                         message.appendFormat( "an object has keys '%#' and '%#' that differ only in case (keys ignore case, so both name one field)", first, second );
@@ -203,11 +203,11 @@ namespace sw
              */
             static optional<string> findInvalidUTF8( const JSONImpl& root )
             {
-                vector<const JSONImpl*> pendingList{ &root };
-                while ( pendingList.empty() == false )
+                vector<const JSONImpl*> listPending{ &root };
+                while ( listPending.empty() == false )
                 {
-                    const JSONImpl* const pValue = pendingList.back();
-                    pendingList.pop_back();
+                    const JSONImpl* const pValue = listPending.back();
+                    listPending.pop_back();
                     if ( pValue->is_string() )
                     {
                         const string_view text = toStringView( pValue->get_ref<const JSONString&>() );
@@ -221,14 +221,14 @@ namespace sw
                             const string_view key = toStringView( it.key() );
                             if ( StringUtil::isValidUTF8( key ) == false )
                                 return StringUtil::escapeInvalidUTF8( key );
-                            pendingList.push_back( &it.value() );
+                            listPending.push_back( &it.value() );
                         }
                     }
                     else if ( pValue->is_array() )
                     {
                         for ( const JSONImpl& element : *pValue )
                         {
-                            pendingList.push_back( &element );
+                            listPending.push_back( &element );
                         }
                     }
                 }
@@ -531,15 +531,15 @@ namespace sw
 
     vector<string> JSONValue::getMemberNames() const
     {
-        vector<string>  names;
+        vector<string>  listName;
         const JSONImpl* pValue = JSONDocumentInternal::asJSON( _pValue );
         if ( pValue == nullptr || pValue->is_object() == false )
-            return names;
+            return listName;
         for ( auto it = pValue->begin(); it != pValue->end(); ++it )
         {
-            names.push_back( JSONDocumentInternal::fromJSONString( it.key() ) );
+            listName.push_back( JSONDocumentInternal::fromJSONString( it.key() ) );
         }
-        return names;
+        return listName;
     }
 
     JSONValue JSONValue::get( string_view key ) const
@@ -604,10 +604,10 @@ namespace sw
 
     bool JSONValue::readFloat3( size_t offset, float3& outValue ) const
     {
-        float32 values[3];
-        if ( readFloats( offset, values, 3 ) == false )
+        float32 arrValue[3];
+        if ( readFloats( offset, arrValue, 3 ) == false )
             return false;
-        outValue = float3{ values[0], values[1], values[2] };
+        outValue = float3{ arrValue[0], arrValue[1], arrValue[2] };
         return true;
     }
 
@@ -746,11 +746,11 @@ namespace sw
         if ( _impl == nullptr )
             return;
         // 키 · 글 값의 바이트를 지운 뒤 놓는다. nlohmann 의 객체 키는 const 라 그 자리를 덮어쓴다(같은 길이라 정렬 · 찾기 구조는 쓰지 않고 바로 버린다).
-        vector<JSONImpl*> pendingList{ &_impl->root };
-        while ( pendingList.empty() == false )
+        vector<JSONImpl*> listPending{ &_impl->root };
+        while ( listPending.empty() == false )
         {
-            JSONImpl* const pValue = pendingList.back();
-            pendingList.pop_back();
+            JSONImpl* const pValue = listPending.back();
+            listPending.pop_back();
             if ( pValue->is_string() )
             {
                 JSONDocumentInternal::JSONString& text = pValue->get_ref<JSONDocumentInternal::JSONString&>();
@@ -763,7 +763,7 @@ namespace sw
                 {
                     const JSONDocumentInternal::JSONString& key = it.key();
                     Memory::secureZero( const_cast<utf8*>( key.data() ), key.size() );
-                    pendingList.push_back( &it.value() );
+                    listPending.push_back( &it.value() );
                 }
                 continue;
             }
@@ -771,7 +771,7 @@ namespace sw
             {
                 for ( JSONImpl& element : *pValue )
                 {
-                    pendingList.push_back( &element );
+                    listPending.push_back( &element );
                 }
             }
         }

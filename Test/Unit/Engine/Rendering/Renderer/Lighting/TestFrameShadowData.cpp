@@ -112,20 +112,20 @@ namespace
         }
 
         /** @brief 원소 번호마다 그림자 빛(정체 = 1000 + 번호)을 만듭니다 — `GPULightBuffer::collectSceneLights` 가 컴포넌트 id 를 싣는 자리. */
-        static vector<LocalShadowLight> makeShadowLights( std::initializer_list<uint32> indices )
+        static vector<LocalShadowLight> makeShadowLights( std::initializer_list<uint32> listIndex )
         {
-            vector<LocalShadowLight> shadowLights;
-            for ( const uint32 lightIndex : indices )
+            vector<LocalShadowLight> listShadowLight;
+            for ( const uint32 lightIndex : listIndex )
             {
-                shadowLights.push_back( LocalShadowLight{ lightIndex, 1000u + lightIndex } );
+                listShadowLight.push_back( LocalShadowLight{ lightIndex, 1000u + lightIndex } );
             }
-            return shadowLights;
+            return listShadowLight;
         }
 
         /** @brief 정체 @p key 의 타일을 찾습니다. 없으면 nullptr 입니다. */
         static const ShadowTileDraw* findTile( const FrameShadowData& frame, uint64 key )
         {
-            for ( const ShadowTileDraw& tile : frame._localTiles )
+            for ( const ShadowTileDraw& tile : frame._listLocalTile )
             {
                 if ( tile._key == key )
                     return &tile;
@@ -177,24 +177,24 @@ SW_TEST_CASE( ShadowSetupTest, CascadesTakeQuadrantsAndLocalCellsDoNotOverlap )
         SW_EXPECT_EQUAL( cell._y, ( cascadeIndex >> 1u ) * Internal::kAtlasResolution / 2u );
     }
 
-    sw::vector<sw::GPULight> lights;
-    lights.push_back( sw::test::GPUTestLight::makePoint( sw::float3{ 0.0f, 3.0f, 0.0f }, 8.0f ) );
-    lights.push_back( Internal::makeSpotLight( sw::float3{ 5.0f, 4.0f, 0.0f }, 10.0f, sw::float3{ 0.0f, -1.0f, 0.0f }, 0.6f ) );
-    lights.push_back( sw::test::GPUTestLight::makePoint( sw::float3{ -6.0f, 2.0f, 0.0f }, 5.0f ) );
+    sw::vector<sw::GPULight> listLight;
+    listLight.push_back( sw::test::GPUTestLight::makePoint( sw::float3{ 0.0f, 3.0f, 0.0f }, 8.0f ) );
+    listLight.push_back( Internal::makeSpotLight( sw::float3{ 5.0f, 4.0f, 0.0f }, 10.0f, sw::float3{ 0.0f, -1.0f, 0.0f }, 0.6f ) );
+    listLight.push_back( sw::test::GPUTestLight::makePoint( sw::float3{ -6.0f, 2.0f, 0.0f }, 5.0f ) );
     sw::FrameShadowData  frame;
     sw::LocalShadowAtlas atlas;
-    sw::FrameShadowData::populateFrame( nullptr, nullptr, Internal::kAtlasResolution, Internal::makeRenderSettings(), Internal::makeShadowLights( { 0u, 1u, 2u } ), atlas, lights, frame );
-    SW_REQUIRE_EQUAL( frame._localTiles.size(), static_cast<size_t>( 13 ) );
-    for ( size_t first = 0; first < frame._localTiles.size(); ++first )
+    sw::FrameShadowData::populateFrame( nullptr, nullptr, Internal::kAtlasResolution, Internal::makeRenderSettings(), Internal::makeShadowLights( { 0u, 1u, 2u } ), atlas, listLight, frame );
+    SW_REQUIRE_EQUAL( frame._listLocalTile.size(), static_cast<size_t>( 13 ) );
+    for ( size_t first = 0; first < frame._listLocalTile.size(); ++first )
     {
-        const sw::ShadowAtlasCell& cell = frame._localTiles[first]._cell;
+        const sw::ShadowAtlasCell& cell = frame._listLocalTile[first]._cell;
         SW_EXPECT_EQUAL( cell._size, Internal::kAtlasResolution / 4u );
         SW_EXPECT_TRUE( cell._x + cell._size <= Internal::kAtlasResolution && cell._y + cell._size <= Internal::kAtlasResolution );
-        for ( size_t second = first + 1; second < frame._localTiles.size(); ++second )
+        for ( size_t second = first + 1; second < frame._listLocalTile.size(); ++second )
         {
             sw::fixed_string<sw::constant::buffer::kMax128> message;
             formatstring( message, "칸 %# 과 %# 이 겹친다", static_cast<uint64>( first ), static_cast<uint64>( second ) );
-            SW_EXPECT_FALSE_MSG( Internal::overlaps( cell, frame._localTiles[second]._cell ), message );
+            SW_EXPECT_FALSE_MSG( Internal::overlaps( cell, frame._listLocalTile[second]._cell ), message );
         }
     }
 }
@@ -207,37 +207,37 @@ SW_TEST_CASE( ShadowSetupTest, CascadesTakeQuadrantsAndLocalCellsDoNotOverlap )
 SW_TEST_CASE( ShadowSetupTest, LocalLightsTakeCellsInOrderUntilTheAtlasIsFull )
 {
     using Internal = FrameShadowDataTestInternal;
-    sw::vector<sw::GPULight> lights;
-    lights.push_back( sw::GPULight{} ); // 방향광 자리 — 번호 목록에 없으므로 그대로다
-    lights.push_back( sw::test::GPUTestLight::makePoint( sw::float3{ 0.0f, 3.0f, 0.0f }, 8.0f ) );
-    lights.push_back( Internal::makeSpotLight( sw::float3{ 5.0f, 4.0f, 0.0f }, 10.0f, sw::float3{ 0.0f, -1.0f, 0.0f }, 0.6f ) );
-    lights.push_back( sw::test::GPUTestLight::makePoint( sw::float3{ -6.0f, 2.0f, 0.0f }, 5.0f ) );
-    lights.push_back( sw::test::GPUTestLight::makePoint( sw::float3{ 9.0f, 2.0f, 4.0f }, 5.0f ) );
+    sw::vector<sw::GPULight> listLight;
+    listLight.push_back( sw::GPULight{} ); // 방향광 자리 — 번호 목록에 없으므로 그대로다
+    listLight.push_back( sw::test::GPUTestLight::makePoint( sw::float3{ 0.0f, 3.0f, 0.0f }, 8.0f ) );
+    listLight.push_back( Internal::makeSpotLight( sw::float3{ 5.0f, 4.0f, 0.0f }, 10.0f, sw::float3{ 0.0f, -1.0f, 0.0f }, 0.6f ) );
+    listLight.push_back( sw::test::GPUTestLight::makePoint( sw::float3{ -6.0f, 2.0f, 0.0f }, 5.0f ) );
+    listLight.push_back( sw::test::GPUTestLight::makePoint( sw::float3{ 9.0f, 2.0f, 4.0f }, 5.0f ) );
     SW_EXPECT_LOG( "ShadowSetup.LocalShadowAtlasFull" ); // 마지막 점광이 칸을 못 받는다
 
     sw::FrameShadowData  frame;
     sw::LocalShadowAtlas atlas;
-    sw::FrameShadowData::populateFrame( nullptr, nullptr, Internal::kAtlasResolution, Internal::makeRenderSettings(), Internal::makeShadowLights( { 1u, 2u, 3u, 4u } ), atlas, lights, frame );
+    sw::FrameShadowData::populateFrame( nullptr, nullptr, Internal::kAtlasResolution, Internal::makeRenderSettings(), Internal::makeShadowLights( { 1u, 2u, 3u, 4u } ), atlas, listLight, frame );
     SW_EXPECT_EQUAL( frame._layout.getCascadeCount(), 1u );
 
     const float32 tileElements = static_cast<float32>( sw::shaderslot::kShadowTileElementCount );
-    SW_EXPECT_NEAR( lights[1]._params._x, 1.0f, 1e-6f );
-    SW_EXPECT_NEAR( lights[1]._params._w, 0.0f, 1e-6f );
-    SW_EXPECT_NEAR( lights[2]._params._x, 1.0f, 1e-6f );
-    SW_EXPECT_NEAR( lights[2]._params._w, static_cast<float32>( sw::shaderslot::kPointShadowFaceCount ) * tileElements, 1e-6f );
-    SW_EXPECT_NEAR( lights[3]._params._x, 1.0f, 1e-6f );
-    SW_EXPECT_NEAR( lights[3]._params._w, static_cast<float32>( sw::shaderslot::kPointShadowFaceCount + 1 ) * tileElements, 1e-6f );
-    SW_EXPECT_NEAR( lights[4]._params._x, 0.0f, 1e-6f ); // 칸이 모자라 그림자 없음
-    SW_EXPECT_NEAR( lights[0]._params._x, 0.0f, 1e-6f );
+    SW_EXPECT_NEAR( listLight[1]._params._x, 1.0f, 1e-6f );
+    SW_EXPECT_NEAR( listLight[1]._params._w, 0.0f, 1e-6f );
+    SW_EXPECT_NEAR( listLight[2]._params._x, 1.0f, 1e-6f );
+    SW_EXPECT_NEAR( listLight[2]._params._w, static_cast<float32>( sw::shaderslot::kPointShadowFaceCount ) * tileElements, 1e-6f );
+    SW_EXPECT_NEAR( listLight[3]._params._x, 1.0f, 1e-6f );
+    SW_EXPECT_NEAR( listLight[3]._params._w, static_cast<float32>( sw::shaderslot::kPointShadowFaceCount + 1 ) * tileElements, 1e-6f );
+    SW_EXPECT_NEAR( listLight[4]._params._x, 0.0f, 1e-6f ); // 칸이 모자라 그림자 없음
+    SW_EXPECT_NEAR( listLight[0]._params._x, 0.0f, 1e-6f );
 
-    SW_EXPECT_EQUAL( frame._localTiles.size(), static_cast<size_t>( 13 ) );
-    SW_EXPECT_EQUAL( frame._tileElements.size(), static_cast<size_t>( 13 * sw::shaderslot::kShadowTileElementCount ) );
-    SW_EXPECT_EQUAL( frame._localBounds.size(), static_cast<size_t>( 3 ) );
+    SW_EXPECT_EQUAL( frame._listLocalTile.size(), static_cast<size_t>( 13 ) );
+    SW_EXPECT_EQUAL( frame._listTileElement.size(), static_cast<size_t>( 13 * sw::shaderslot::kShadowTileElementCount ) );
+    SW_EXPECT_EQUAL( frame._listLocalBound.size(), static_cast<size_t>( 3 ) );
     // 그림자 빛이 없으면 주 시점은 그림자 없는 뷰(makeUnshadowedView)다 — 키 라이트로 볼륨을 지어내지 않는다.
     const sw::ViewShadowData unshadowed = sw::FrameShadowData::makeUnshadowedView( frame._layout );
     SW_EXPECT_TRUE( frame._mainView._bValid == SW_TRUE );
     SW_EXPECT_EQUAL( frame._mainView._cascadeCount, unshadowed._cascadeCount );
-    SW_EXPECT_NEAR( frame._mainView._cascades[0]._w, unshadowed._cascades[0]._w, 1e-6f );
+    SW_EXPECT_NEAR( frame._mainView._arrCascade[0]._w, unshadowed._arrCascade[0]._w, 1e-6f );
     SW_EXPECT_NEAR( frame._mainView._shadowParams._x, 0.0f, 1e-6f );
 }
 
@@ -250,26 +250,26 @@ SW_TEST_CASE( ShadowSetupTest, LocalLightsTakeCellsByScreenPriority )
 {
     using Internal                    = FrameShadowDataTestInternal;
     const sw::float4x4       viewProj = Internal::makePerspectiveViewProj( sw::float3{ 0.0f, 2.0f, 0.0f }, sw::float3{ 0.0f, 2.0f, 10.0f } );
-    sw::vector<sw::GPULight> lights;
-    lights.push_back( sw::test::GPUTestLight::makePoint( sw::float3{ 0.0f, 3.0f, 80.0f }, 8.0f ) );
-    lights.push_back( Internal::makeSpotLight( sw::float3{ 2.0f, 4.0f, 12.0f }, 10.0f, sw::float3{ 0.0f, -1.0f, 0.0f }, 0.6f ) );
-    lights.push_back( sw::test::GPUTestLight::makePoint( sw::float3{ -1.0f, 2.0f, 6.0f }, 6.0f ) );
-    lights.push_back( sw::test::GPUTestLight::makePoint( sw::float3{ 1.0f, 2.0f, 8.0f }, 6.0f ) );
+    sw::vector<sw::GPULight> listLight;
+    listLight.push_back( sw::test::GPUTestLight::makePoint( sw::float3{ 0.0f, 3.0f, 80.0f }, 8.0f ) );
+    listLight.push_back( Internal::makeSpotLight( sw::float3{ 2.0f, 4.0f, 12.0f }, 10.0f, sw::float3{ 0.0f, -1.0f, 0.0f }, 0.6f ) );
+    listLight.push_back( sw::test::GPUTestLight::makePoint( sw::float3{ -1.0f, 2.0f, 6.0f }, 6.0f ) );
+    listLight.push_back( sw::test::GPUTestLight::makePoint( sw::float3{ 1.0f, 2.0f, 8.0f }, 6.0f ) );
     SW_EXPECT_LOG( "ShadowSetup.LocalShadowAtlasFull" ); // 먼 점광이 칸을 못 받는다
 
     sw::FrameShadowData  frame;
     sw::LocalShadowAtlas atlas;
-    sw::FrameShadowData::populateFrame( nullptr, &viewProj, Internal::kAtlasResolution, Internal::makeRenderSettings(), Internal::makeShadowLights( { 0u, 1u, 2u, 3u } ), atlas, lights, frame );
-    SW_EXPECT_NEAR( lights[0]._params._x, 0.0f, 1e-6f ); // 먼 점광은 칸이 모자라 그림자 없음
-    SW_EXPECT_NEAR( lights[1]._params._x, 1.0f, 1e-6f );
-    SW_EXPECT_NEAR( lights[2]._params._x, 1.0f, 1e-6f );
-    SW_EXPECT_NEAR( lights[3]._params._x, 1.0f, 1e-6f );
+    sw::FrameShadowData::populateFrame( nullptr, &viewProj, Internal::kAtlasResolution, Internal::makeRenderSettings(), Internal::makeShadowLights( { 0u, 1u, 2u, 3u } ), atlas, listLight, frame );
+    SW_EXPECT_NEAR( listLight[0]._params._x, 0.0f, 1e-6f ); // 먼 점광은 칸이 모자라 그림자 없음
+    SW_EXPECT_NEAR( listLight[1]._params._x, 1.0f, 1e-6f );
+    SW_EXPECT_NEAR( listLight[2]._params._x, 1.0f, 1e-6f );
+    SW_EXPECT_NEAR( listLight[3]._params._x, 1.0f, 1e-6f );
     // 가장 가까운 점광(6 m)이 먼저 받아 첫 타일 원소(0)를 쓰고, 스폿(12 m, 반경 10)이 그 여섯 면 뒤, 8 m 점광이 그 뒤다.
     const float32 tileElements = static_cast<float32>( sw::shaderslot::kShadowTileElementCount );
-    SW_EXPECT_NEAR( lights[2]._params._w, 0.0f, 1e-6f );
-    SW_EXPECT_NEAR( lights[1]._params._w, static_cast<float32>( sw::shaderslot::kPointShadowFaceCount ) * tileElements, 1e-6f );
-    SW_EXPECT_NEAR( lights[3]._params._w, static_cast<float32>( sw::shaderslot::kPointShadowFaceCount + 1 ) * tileElements, 1e-6f );
-    SW_EXPECT_EQUAL( frame._localTiles.size(), static_cast<size_t>( 13 ) );
+    SW_EXPECT_NEAR( listLight[2]._params._w, 0.0f, 1e-6f );
+    SW_EXPECT_NEAR( listLight[1]._params._w, static_cast<float32>( sw::shaderslot::kPointShadowFaceCount ) * tileElements, 1e-6f );
+    SW_EXPECT_NEAR( listLight[3]._params._w, static_cast<float32>( sw::shaderslot::kPointShadowFaceCount + 1 ) * tileElements, 1e-6f );
+    SW_EXPECT_EQUAL( frame._listLocalTile.size(), static_cast<size_t>( 13 ) );
 
     const sw::GPULight behind = sw::test::GPUTestLight::makePoint( sw::float3{ 0.0f, 2.0f, -30.0f }, 5.0f );
     SW_EXPECT_NEAR( sw::FrameShadowData::computeLocalShadowPriority( behind, viewProj ), 0.0f, 1e-6f );
@@ -286,13 +286,13 @@ SW_TEST_CASE( ShadowSetupTest, PointFacesProjectIntoTheirOwnCells )
 {
     using Internal = FrameShadowDataTestInternal;
     const sw::float3         lightPosition{ 1.0f, 3.0f, -2.0f };
-    sw::vector<sw::GPULight> lights{ sw::test::GPUTestLight::makePoint( lightPosition, 10.0f ) };
+    sw::vector<sw::GPULight> listLight{ sw::test::GPUTestLight::makePoint( lightPosition, 10.0f ) };
     sw::FrameShadowData      frame;
     sw::LocalShadowAtlas     atlas;
-    sw::FrameShadowData::populateFrame( nullptr, nullptr, Internal::kAtlasResolution, Internal::makeRenderSettings(), Internal::makeShadowLights( { 0u } ), atlas, lights, frame );
-    SW_REQUIRE_EQUAL( frame._localTiles.size(), static_cast<size_t>( sw::shaderslot::kPointShadowFaceCount ) );
+    sw::FrameShadowData::populateFrame( nullptr, nullptr, Internal::kAtlasResolution, Internal::makeRenderSettings(), Internal::makeShadowLights( { 0u } ), atlas, listLight, frame );
+    SW_REQUIRE_EQUAL( frame._listLocalTile.size(), static_cast<size_t>( sw::shaderslot::kPointShadowFaceCount ) );
 
-    const sw::float3 offsets[] = {
+    const sw::float3 arrOffset[] = {
         { 4.0f,  0.7f, -1.1f},
         {-4.0f,  1.2f,  0.4f},
         { 0.9f,  4.0f, -0.6f},
@@ -302,10 +302,10 @@ SW_TEST_CASE( ShadowSetupTest, PointFacesProjectIntoTheirOwnCells )
     };
     for ( uint32 faceIndex = 0; faceIndex < sw::shaderslot::kPointShadowFaceCount; ++faceIndex )
     {
-        const sw::float3 worldPoint = lightPosition + offsets[faceIndex];
-        SW_REQUIRE_EQUAL( Internal::selectPointFace( offsets[faceIndex] ), faceIndex );
-        const sw::GPULight&                             matrixElement = frame._tileElements[static_cast<size_t>( faceIndex ) * sw::shaderslot::kShadowTileElementCount];
-        const sw::GPULight&                             info          = frame._tileElements[static_cast<size_t>( faceIndex ) * sw::shaderslot::kShadowTileElementCount + 1];
+        const sw::float3 worldPoint = lightPosition + arrOffset[faceIndex];
+        SW_REQUIRE_EQUAL( Internal::selectPointFace( arrOffset[faceIndex] ), faceIndex );
+        const sw::GPULight&                             matrixElement = frame._listTileElement[static_cast<size_t>( faceIndex ) * sw::shaderslot::kShadowTileElementCount];
+        const sw::GPULight&                             info          = frame._listTileElement[static_cast<size_t>( faceIndex ) * sw::shaderslot::kShadowTileElementCount + 1];
         const sw::float3                                atlasNdc      = Internal::projectToNdc( worldPoint, Internal::makeMatrixFromElement( matrixElement ) );
         const sw::float2                                atlasUV       = Internal::computeUV( atlasNdc );
         sw::fixed_string<sw::constant::buffer::kMax128> message;
@@ -317,7 +317,7 @@ SW_TEST_CASE( ShadowSetupTest, PointFacesProjectIntoTheirOwnCells )
         SW_EXPECT_TRUE_MSG( 0.0f < atlasNdc._z && atlasNdc._z < 1.0f, message );
 
         // 그리는 행렬로는 칸 NDC — 칸 원점 + 칸 uv · 칸 크기가 셰이딩 uv 와 같다.
-        const sw::ShadowTileDraw& tile    = frame._localTiles[faceIndex];
+        const sw::ShadowTileDraw& tile    = frame._listLocalTile[faceIndex];
         const sw::float3          tileNdc = Internal::projectToNdc( worldPoint, tile._viewProj );
         const sw::float2          tileUV  = Internal::computeUV( tileNdc );
         const float32             inverse = 1.0f / static_cast<float32>( Internal::kAtlasResolution );
@@ -337,13 +337,13 @@ SW_TEST_CASE( ShadowSetupTest, SpotCellCoversTheOuterCone )
     using Internal = FrameShadowDataTestInternal;
     const sw::float3         lightPosition{ 0.0f, 6.0f, 0.0f };
     constexpr float32        kOuterHalf = 0.7f;
-    sw::vector<sw::GPULight> lights{ Internal::makeSpotLight( lightPosition, 12.0f, sw::float3{ 0.0f, -1.0f, 0.0f }, kOuterHalf ) };
+    sw::vector<sw::GPULight> listLight{ Internal::makeSpotLight( lightPosition, 12.0f, sw::float3{ 0.0f, -1.0f, 0.0f }, kOuterHalf ) };
     sw::FrameShadowData      frame;
     sw::LocalShadowAtlas     atlas;
-    sw::FrameShadowData::populateFrame( nullptr, nullptr, Internal::kAtlasResolution, Internal::makeRenderSettings(), Internal::makeShadowLights( { 0u } ), atlas, lights, frame );
-    SW_REQUIRE_EQUAL( frame._localTiles.size(), static_cast<size_t>( 1 ) );
-    const sw::float4x4  shading = Internal::makeMatrixFromElement( frame._tileElements[0] );
-    const sw::GPULight& info    = frame._tileElements[1];
+    sw::FrameShadowData::populateFrame( nullptr, nullptr, Internal::kAtlasResolution, Internal::makeRenderSettings(), Internal::makeShadowLights( { 0u } ), atlas, listLight, frame );
+    SW_REQUIRE_EQUAL( frame._listLocalTile.size(), static_cast<size_t>( 1 ) );
+    const sw::float4x4  shading = Internal::makeMatrixFromElement( frame._listTileElement[0] );
+    const sw::GPULight& info    = frame._listTileElement[1];
     // 바깥 원뿔 반각의 98% 로 기운 방향, 거리 8 m — 원뿔 가장자리 근처다.
     for ( const float32 azimuth : { 0.0f, 1.3f, 2.6f, 4.1f, 5.5f } )
     {
@@ -380,22 +380,22 @@ SW_TEST_CASE( ShadowSetupTest, PerspectiveCameraSplitsIntoNestedCascades )
     float32 previousTexel = 0.0f;
     for ( uint32 cascadeIndex = 0; cascadeIndex < projection._cascadeCount; ++cascadeIndex )
     {
-        const sw::DirectionalShadowCascade& cascade = projection._cascades[cascadeIndex];
+        const sw::DirectionalShadowCascade& cascade = projection._arrCascade[cascadeIndex];
         SW_EXPECT_TRUE( cascade._splitDepth > previousSplit );
         SW_EXPECT_TRUE( cascade._texelWorldSize > previousTexel );
         SW_EXPECT_TRUE( cascade._scale >= 1.0f - 1e-4f );
         previousSplit = cascade._splitDepth;
         previousTexel = cascade._texelWorldSize;
     }
-    SW_EXPECT_NEAR( projection._cascades[3]._splitDepth, 120.0f, 0.5f );
+    SW_EXPECT_NEAR( projection._arrCascade[3]._splitDepth, 120.0f, 0.5f );
 
     // 시선 한가운데의 점 — 클립 w(뷰 깊이)가 곧 거리다. 그 깊이를 맡는 캐스케이드 볼륨 안에 있고, 그리는 행렬과 (배율, 이동)이 같은 NDC 를 낸다.
     sw::float3 forward = target - eye;
     forward            = forward.normalized();
     for ( uint32 cascadeIndex = 0; cascadeIndex < projection._cascadeCount; ++cascadeIndex )
     {
-        const float32    startDepth = cascadeIndex == 0 ? 0.1f : projection._cascades[cascadeIndex - 1]._splitDepth;
-        const float32    midDepth   = ( startDepth + projection._cascades[cascadeIndex]._splitDepth ) * 0.5f;
+        const float32    startDepth = cascadeIndex == 0 ? 0.1f : projection._arrCascade[cascadeIndex - 1]._splitDepth;
+        const float32    midDepth   = ( startDepth + projection._arrCascade[cascadeIndex]._splitDepth ) * 0.5f;
         const sw::float3 ground     = eye + forward * midDepth;
         const sw::float4 value      = projection.computeCascadeShaderValue( cascadeIndex );
         const sw::float3 baseNdc    = Internal::projectToNdc( ground, projection._viewProj );
@@ -435,21 +435,21 @@ SW_TEST_CASE( ShadowSetupTest, PerspectiveFadeEndsAtLastCascadeAndReachesShader 
     sw::DirectionalLightComponent* pLight = Internal::addSun( scene, 120.0f, 2 );
     SW_REQUIRE_NOT_NULL( pLight );
     const sw::float4x4                     viewProj = Internal::makePerspectiveViewProj( sw::float3{ 0.0f, 8.0f, 0.0f }, sw::float3{ 0.0f, 6.0f, 40.0f } );
-    sw::vector<sw::GPULight>               lights;
-    const sw::vector<sw::LocalShadowLight> shadowLights;
+    sw::vector<sw::GPULight>               listLight;
+    const sw::vector<sw::LocalShadowLight> listShadowLight;
     sw::FrameShadowData                    frame;
     sw::LocalShadowAtlas                   atlas;
 
-    sw::FrameShadowData::populateFrame( pLight, &viewProj, Internal::kAtlasResolution, Internal::makeRenderSettings(), shadowLights, atlas, lights, frame );
+    sw::FrameShadowData::populateFrame( pLight, &viewProj, Internal::kAtlasResolution, Internal::makeRenderSettings(), listShadowLight, atlas, listLight, frame );
     SW_EXPECT_TRUE( frame._mainView._cascadeLayout._w >= sw::DirectionalShadowCascade::kUnboundedDepth );
 
     pLight->setShadowFadeFraction( 0.25f );
     const sw::DirectionalShadowProjection projection = pLight->computeShadowProjectionForView( viewProj, Internal::kAtlasResolution / 2u, Internal::makeRenderSettings(), 2 );
     SW_REQUIRE_EQUAL( projection._cascadeCount, 2u );
-    const float32 shadowEnd = projection._cascades[1]._splitDepth;
+    const float32 shadowEnd = projection._arrCascade[1]._splitDepth;
     SW_EXPECT_NEAR( shadowEnd, 120.0f, 0.5f );
     SW_EXPECT_NEAR( projection._fadeStartDepth, shadowEnd - ( shadowEnd - 0.1f ) * 0.25f, 0.05f );
-    sw::FrameShadowData::populateFrame( pLight, &viewProj, Internal::kAtlasResolution, Internal::makeRenderSettings(), shadowLights, atlas, lights, frame );
+    sw::FrameShadowData::populateFrame( pLight, &viewProj, Internal::kAtlasResolution, Internal::makeRenderSettings(), listShadowLight, atlas, listLight, frame );
     SW_EXPECT_NEAR( frame._mainView._cascadeLayout._w, projection._fadeStartDepth, 1e-3f );
 }
 
@@ -516,7 +516,7 @@ SW_TEST_CASE( ShadowSetupTest, FittedVolumeSizeIgnoresCameraRotation )
         SW_REQUIRE_EQUAL( turned._cascadeCount, reference._cascadeCount );
         for ( uint32 cascadeIndex = 0; cascadeIndex < turned._cascadeCount; ++cascadeIndex )
         {
-            SW_EXPECT_NEAR( turned._cascades[cascadeIndex]._texelWorldSize, reference._cascades[cascadeIndex]._texelWorldSize, 1e-4f );
+            SW_EXPECT_NEAR( turned._arrCascade[cascadeIndex]._texelWorldSize, reference._arrCascade[cascadeIndex]._texelWorldSize, 1e-4f );
         }
     }
 }
@@ -538,10 +538,10 @@ SW_TEST_CASE( ShadowSetupTest, ExtraViewShadowFollowsItsOwnCamera )
     const sw::float4x4 mainViewProj  = Internal::makeOrthoRigViewProj( mainFocus, 25.0f, 0.785f );
     const sw::float4x4 extraViewProj = Internal::makeOrthoRigViewProj( extraFocus, 25.0f, 0.785f );
 
-    sw::vector<sw::GPULight> lights;
+    sw::vector<sw::GPULight> listLight;
     sw::FrameShadowData      frame;
     sw::LocalShadowAtlas     atlas;
-    sw::FrameShadowData::populateFrame( pLight, &mainViewProj, Internal::kAtlasResolution, Internal::makeRenderSettings(), sw::vector<sw::LocalShadowLight>{}, atlas, lights, frame );
+    sw::FrameShadowData::populateFrame( pLight, &mainViewProj, Internal::kAtlasResolution, Internal::makeRenderSettings(), sw::vector<sw::LocalShadowLight>{}, atlas, listLight, frame );
     SW_REQUIRE_TRUE( frame._mainView._bValid == SW_TRUE );
     const sw::ViewShadowData extra = sw::FrameShadowData::makeViewShadowFor( pLight, extraViewProj, Internal::makeRenderSettings(), frame );
     SW_REQUIRE_TRUE( extra._bValid == SW_TRUE );
@@ -571,10 +571,10 @@ SW_TEST_CASE( ShadowSetupTest, ShadowCullBoxCoversLocalLights )
 
     const sw::float4x4       mainViewProj = Internal::makeOrthoRigViewProj( sw::float3{ 0.0f, 0.0f, 0.0f }, 25.0f, 0.785f );
     const sw::float3         farPoint{ 300.0f, 2.0f, -250.0f };
-    sw::vector<sw::GPULight> lights{ sw::test::GPUTestLight::makePoint( farPoint, 6.0f ) };
+    sw::vector<sw::GPULight> listLight{ sw::test::GPUTestLight::makePoint( farPoint, 6.0f ) };
     sw::FrameShadowData      frame;
     sw::LocalShadowAtlas     atlas;
-    sw::FrameShadowData::populateFrame( pLight, &mainViewProj, Internal::kAtlasResolution, Internal::makeRenderSettings(), Internal::makeShadowLights( { 0u } ), atlas, lights, frame );
+    sw::FrameShadowData::populateFrame( pLight, &mainViewProj, Internal::kAtlasResolution, Internal::makeRenderSettings(), Internal::makeShadowLights( { 0u } ), atlas, listLight, frame );
     SW_REQUIRE_TRUE( frame._mainView._bValid == SW_TRUE );
 
     const sw::float3 shadingNdc = Internal::projectToNdc( farPoint, frame._mainView._lightViewProj );
@@ -597,25 +597,25 @@ SW_TEST_CASE( ShadowSetupTest, ShadowCullBoxCoversLocalLights )
 SW_TEST_CASE( ShadowSetupTest, ContactShadowsReachOnlyViewsTheirLightsTouch )
 {
     const sw::Frustum        frustum = sw::Frustum::fromViewProjection( sw::float4x4::Identity );
-    sw::vector<sw::GPULight> lights;
+    sw::vector<sw::GPULight> listLight;
     sw::GPULight             farPoint = sw::test::GPUTestLight::makePoint( sw::float3{ 100.0f, 0.0f, 0.5f }, 4.0f );
     farPoint._extra._y                = 0.3f;
-    lights.push_back( farPoint );
+    listLight.push_back( farPoint );
     sw::FrameShadowData frame;
-    sw::FrameShadowData::populateContactShadows( lights, frame );
+    sw::FrameShadowData::populateContactShadows( listLight, frame );
     SW_EXPECT_TRUE( frame.hasContactShadows() );
     SW_EXPECT_FALSE( frame.hasContactShadowsIn( frustum ) ); // 빛의 구가 절두체 밖 — 화면에 닿는 픽셀이 없다
 
-    lights[0]._positionRadius = sw::float4{ 2.0f, 0.0f, 0.5f, 4.0f }; // 구가 절두체에 걸친다
-    sw::FrameShadowData::populateContactShadows( lights, frame );
+    listLight[0]._positionRadius = sw::float4{ 2.0f, 0.0f, 0.5f, 4.0f }; // 구가 절두체에 걸친다
+    sw::FrameShadowData::populateContactShadows( listLight, frame );
     SW_EXPECT_TRUE( frame.hasContactShadowsIn( frustum ) );
 
     sw::GPULight sun{};
     sun._directionType = sw::float4{ 0.0f, -1.0f, 0.0f, static_cast<float32>( sw::shaderslot::kLightTypeDirectional ) };
     sun._extra._y      = 0.5f;
-    lights[0]       = farPoint;
-    lights.push_back( sun );
-    sw::FrameShadowData::populateContactShadows( lights, frame );
+    listLight[0]       = farPoint;
+    listLight.push_back( sun );
+    sw::FrameShadowData::populateContactShadows( listLight, frame );
     SW_EXPECT_TRUE( frame.hasContactShadowsIn( frustum ) ); // 방향광은 어디에나 닿는다
 }
 
@@ -625,46 +625,46 @@ SW_TEST_CASE( ShadowSetupTest, ContactShadowsReachOnlyViewsTheirLightsTouch )
  */
 SW_TEST_CASE( ShadowSetupTest, ContactShadowChannelsGoToLightsWithLengthDirectionalFirst )
 {
-    sw::vector<sw::GPULight> lights;
+    sw::vector<sw::GPULight> listLight;
     for ( uint32 index = 0; index < 5; ++index )
     {
         sw::GPULight point = sw::test::GPUTestLight::makePoint( sw::float3{ static_cast<float32>( index ), 1.0f, 0.0f }, 4.0f );
         point._extra._y    = 0.3f;
-        lights.push_back( point );
+        listLight.push_back( point );
     }
-    lights[1]._extra._y = 0.0f; // 끈 빛
+    listLight[1]._extra._y = 0.0f; // 끈 빛
     sw::GPULight sun{};
     sun._directionType = sw::float4{ 0.0f, -1.0f, 0.0f, static_cast<float32>( sw::shaderslot::kLightTypeDirectional ) };
     sun._extra._y      = 0.5f;
-    lights.push_back( sun ); // 원소 5
+    listLight.push_back( sun ); // 원소 5
     sw::GPULight freeform2D{};
     freeform2D._directionType = sw::float4{ 0.0f, 0.0f, 0.0f, static_cast<float32>( sw::shaderslot::kLightTypeFreeform2D ) };
     freeform2D._extra         = sw::float4{ 0.0f, 0.4f, 3.0f, 0.0f }; // y 는 섞는 방식, z 는 변 수 — 접촉 그림자가 아니다
-    lights.push_back( freeform2D );
+    listLight.push_back( freeform2D );
 
     sw::FrameShadowData frame;
-    sw::FrameShadowData::populateContactShadows( lights, frame );
+    sw::FrameShadowData::populateContactShadows( listLight, frame );
     SW_EXPECT_TRUE( frame.hasContactShadows() );
     SW_EXPECT_NEAR( frame._contactShadowLights._x, 5.0f, 1e-6f ); // 방향광이 첫 채널
     SW_EXPECT_NEAR( frame._contactShadowLights._y, 0.0f, 1e-6f );
     SW_EXPECT_NEAR( frame._contactShadowLights._z, 2.0f, 1e-6f ); // 1 은 끈 빛이라 건너뛴다
     SW_EXPECT_NEAR( frame._contactShadowLights._w, 3.0f, 1e-6f );
-    SW_EXPECT_NEAR( lights[5]._extra._z, 1.0f, 1e-6f );
-    SW_EXPECT_NEAR( lights[0]._extra._z, 2.0f, 1e-6f );
-    SW_EXPECT_NEAR( lights[1]._extra._z, 0.0f, 1e-6f );
-    SW_EXPECT_NEAR( lights[4]._extra._z, 0.0f, 1e-6f ); // 채널이 모자란 빛
-    SW_EXPECT_NEAR( lights[6]._extra._z, 3.0f, 1e-6f ); // 2D 빛은 그대로
+    SW_EXPECT_NEAR( listLight[5]._extra._z, 1.0f, 1e-6f );
+    SW_EXPECT_NEAR( listLight[0]._extra._z, 2.0f, 1e-6f );
+    SW_EXPECT_NEAR( listLight[1]._extra._z, 0.0f, 1e-6f );
+    SW_EXPECT_NEAR( listLight[4]._extra._z, 0.0f, 1e-6f ); // 채널이 모자란 빛
+    SW_EXPECT_NEAR( listLight[6]._extra._z, 3.0f, 1e-6f ); // 2D 빛은 그대로
 
     // 켠 빛이 없으면 빈 채널뿐이고 패스가 돌지 않는다. 지난 프레임의 채널 번호는 지운다.
-    for ( sw::GPULight& light : lights )
+    for ( sw::GPULight& light : listLight )
     {
         light._extra._y = 0.0f;
     }
-    lights[6]._extra._y = 0.4f;
-    sw::FrameShadowData::populateContactShadows( lights, frame );
+    listLight[6]._extra._y = 0.4f;
+    sw::FrameShadowData::populateContactShadows( listLight, frame );
     SW_EXPECT_FALSE( frame.hasContactShadows() );
-    SW_EXPECT_NEAR( lights[0]._extra._z, 0.0f, 1e-6f );
-    SW_EXPECT_NEAR( lights[5]._extra._z, 0.0f, 1e-6f );
+    SW_EXPECT_NEAR( listLight[0]._extra._z, 0.0f, 1e-6f );
+    SW_EXPECT_NEAR( listLight[5]._extra._z, 0.0f, 1e-6f );
 }
 
 /**
@@ -698,13 +698,13 @@ SW_TEST_CASE( ShadowSetupTest, LocalTileSizeFollowsScreenSizeAndFitsTheAtlas )
         SW_EXPECT_EQUAL( pointAtlas.getCell( pointAtlas.getFirstCell( 0 ) + faceIndex )._size, resolution / 4u );
     }
 
-    sw::vector<sw::LocalShadowRequest> manyList;
+    sw::vector<sw::LocalShadowRequest> listMany;
     for ( uint32 lightIndex = 0; lightIndex < 100; ++lightIndex )
     {
-        manyList.push_back( sw::LocalShadowRequest{ 100u + lightIndex, 1u, resolution } );
+        listMany.push_back( sw::LocalShadowRequest{ 100u + lightIndex, 1u, resolution } );
     }
     sw::LocalShadowAtlas manyAtlas;
-    manyAtlas.rebuild( resolution, 128u, manyList );
+    manyAtlas.rebuild( resolution, 128u, listMany );
     for ( uint32 requestIndex = 0; requestIndex < 100; ++requestIndex )
     {
         SW_REQUIRE_TRUE( manyAtlas.getFirstCell( requestIndex ) != sw::LocalShadowAtlas::kNotPlaced );
@@ -712,7 +712,7 @@ SW_TEST_CASE( ShadowSetupTest, LocalTileSizeFollowsScreenSizeAndFitsTheAtlas )
     }
 
     sw::LocalShadowAtlas floorAtlas;
-    floorAtlas.rebuild( resolution, 256u, manyList );
+    floorAtlas.rebuild( resolution, 256u, listMany );
     uint32 placedCount = 0;
     for ( uint32 requestIndex = 0; requestIndex < 100; ++requestIndex )
     {
@@ -734,24 +734,24 @@ SW_TEST_CASE( ShadowSetupTest, AddingSpotShadowKeepsCascades )
     SW_REQUIRE_NOT_NULL( pLight );
     const sw::float4x4 viewProj = Internal::makePerspectiveViewProj( sw::float3{ 0.0f, 8.0f, 0.0f }, sw::float3{ 0.0f, 6.0f, 40.0f } );
 
-    sw::vector<sw::GPULight> noLocalList;
+    sw::vector<sw::GPULight> listNoLocal;
     sw::FrameShadowData      without;
     sw::LocalShadowAtlas     atlas;
-    sw::FrameShadowData::populateFrame( pLight, &viewProj, Internal::kAtlasResolution, Internal::makeRenderSettings(), sw::vector<sw::LocalShadowLight>{}, atlas, noLocalList, without );
+    sw::FrameShadowData::populateFrame( pLight, &viewProj, Internal::kAtlasResolution, Internal::makeRenderSettings(), sw::vector<sw::LocalShadowLight>{}, atlas, listNoLocal, without );
 
-    sw::vector<sw::GPULight> spots{ Internal::makeSpotLight( sw::float3{ 2.0f, 4.0f, 12.0f }, 10.0f, sw::float3{ 0.0f, -1.0f, 0.0f }, 0.6f ) };
+    sw::vector<sw::GPULight> listSpot{ Internal::makeSpotLight( sw::float3{ 2.0f, 4.0f, 12.0f }, 10.0f, sw::float3{ 0.0f, -1.0f, 0.0f }, 0.6f ) };
     sw::FrameShadowData      with;
-    sw::FrameShadowData::populateFrame( pLight, &viewProj, Internal::kAtlasResolution, Internal::makeRenderSettings(), Internal::makeShadowLights( { 0u } ), atlas, spots, with );
+    sw::FrameShadowData::populateFrame( pLight, &viewProj, Internal::kAtlasResolution, Internal::makeRenderSettings(), Internal::makeShadowLights( { 0u } ), atlas, listSpot, with );
 
     SW_EXPECT_EQUAL( with._layout.getCascadeCount(), without._layout.getCascadeCount() );
     SW_EXPECT_EQUAL( with._mainView._cascadeCount, without._mainView._cascadeCount );
     SW_EXPECT_EQUAL( with._layout.getCascadeTileResolution(), without._layout.getCascadeTileResolution() );
-    SW_EXPECT_NEAR( spots[0]._params._x, 1.0f, 1e-6f );
-    SW_REQUIRE_EQUAL( with._localTiles.size(), static_cast<size_t>( 1 ) );
+    SW_EXPECT_NEAR( listSpot[0]._params._x, 1.0f, 1e-6f );
+    SW_REQUIRE_EQUAL( with._listLocalTile.size(), static_cast<size_t>( 1 ) );
     // 화면에 크게 보이는 스폿은 점광 · 스폿 아틀라스의 가장 큰 칸(반)을 첫 자리에서 받는다.
-    SW_EXPECT_EQUAL( with._localTiles[0]._cell._size, Internal::kAtlasResolution / 2u );
-    SW_EXPECT_EQUAL( with._localTiles[0]._cell._x, 0u );
-    SW_EXPECT_EQUAL( with._localTiles[0]._cell._y, 0u );
+    SW_EXPECT_EQUAL( with._listLocalTile[0]._cell._size, Internal::kAtlasResolution / 2u );
+    SW_EXPECT_EQUAL( with._listLocalTile[0]._cell._x, 0u );
+    SW_EXPECT_EQUAL( with._listLocalTile[0]._cell._y, 0u );
 }
 
 /**
@@ -763,14 +763,14 @@ SW_TEST_CASE( ShadowSetupTest, PointFaceTilesCoverOnlyTheirOwnDirection )
 {
     using Internal = FrameShadowDataTestInternal;
     const sw::float3         pointPosition{ 10.0f, 3.0f, -4.0f };
-    sw::vector<sw::GPULight> lights;
-    lights.push_back( sw::test::GPUTestLight::makePoint( pointPosition, 6.0f ) );
+    sw::vector<sw::GPULight> listLight;
+    listLight.push_back( sw::test::GPUTestLight::makePoint( pointPosition, 6.0f ) );
     sw::FrameShadowData  frame;
     sw::LocalShadowAtlas atlas;
-    sw::FrameShadowData::populateFrame( nullptr, nullptr, Internal::kAtlasResolution, Internal::makeRenderSettings(), Internal::makeShadowLights( { 0u } ), atlas, lights, frame );
-    SW_REQUIRE_EQUAL( frame._localTiles.size(), static_cast<size_t>( 6 ) );
+    sw::FrameShadowData::populateFrame( nullptr, nullptr, Internal::kAtlasResolution, Internal::makeRenderSettings(), Internal::makeShadowLights( { 0u } ), atlas, listLight, frame );
+    SW_REQUIRE_EQUAL( frame._listLocalTile.size(), static_cast<size_t>( 6 ) );
 
-    const sw::float3 axes[6] = {
+    const sw::float3 arrAxis[6] = {
         sw::float3{ 1.0f,  0.0f,  0.0f},
         sw::float3{-1.0f,  0.0f,  0.0f},
         sw::float3{ 0.0f,  1.0f,  0.0f},
@@ -787,7 +787,7 @@ SW_TEST_CASE( ShadowSetupTest, PointFaceTilesCoverOnlyTheirOwnDirection )
     {
         for ( uint32 pointFace = 0; pointFace < 6; ++pointFace )
         {
-            const bool bInside = isInside( pointPosition + axes[pointFace] * 3.0f, frame._localTiles[face]._viewProj );
+            const bool bInside = isInside( pointPosition + arrAxis[pointFace] * 3.0f, frame._listLocalTile[face]._viewProj );
             SW_EXPECT_EQUAL( bInside, face == pointFace );
         }
     }
@@ -800,44 +800,44 @@ SW_TEST_CASE( ShadowSetupTest, PointFaceTilesCoverOnlyTheirOwnDirection )
 SW_TEST_CASE( ShadowSetupTest, TileViewTableKeepsLocalTilesThenCascadesPerView )
 {
     using Internal = FrameShadowDataTestInternal;
-    sw::vector<sw::GPULight> lights;
-    lights.push_back( sw::test::GPUTestLight::makePoint( sw::float3{ 10.0f, 3.0f, -4.0f }, 6.0f ) );
-    lights.push_back( Internal::makeSpotLight( sw::float3{ -5.0f, 4.0f, 2.0f }, 10.0f, sw::float3{ 0.0f, -1.0f, 0.0f }, 0.6f ) );
+    sw::vector<sw::GPULight> listLight;
+    listLight.push_back( sw::test::GPUTestLight::makePoint( sw::float3{ 10.0f, 3.0f, -4.0f }, 6.0f ) );
+    listLight.push_back( Internal::makeSpotLight( sw::float3{ -5.0f, 4.0f, 2.0f }, 10.0f, sw::float3{ 0.0f, -1.0f, 0.0f }, 0.6f ) );
     sw::FrameShadowData  frame;
     sw::LocalShadowAtlas atlas;
-    sw::FrameShadowData::populateFrame( nullptr, nullptr, Internal::kAtlasResolution, Internal::makeRenderSettings(), Internal::makeShadowLights( { 0u, 1u } ), atlas, lights, frame );
-    SW_REQUIRE_EQUAL( frame._localTiles.size(), static_cast<size_t>( 7 ) );
+    sw::FrameShadowData::populateFrame( nullptr, nullptr, Internal::kAtlasResolution, Internal::makeRenderSettings(), Internal::makeShadowLights( { 0u, 1u } ), atlas, listLight, frame );
+    SW_REQUIRE_EQUAL( frame._listLocalTile.size(), static_cast<size_t>( 7 ) );
 
-    sw::ViewShadowData viewArray[2]{};
+    sw::ViewShadowData arrView[2]{};
     for ( uint32 viewIndex = 0; viewIndex < 2; ++viewIndex )
     {
-        viewArray[viewIndex]._cascadeCount = 2;
+        arrView[viewIndex]._cascadeCount = 2;
         for ( uint32 cascadeIndex = 0; cascadeIndex < 2; ++cascadeIndex )
         {
-            viewArray[viewIndex]._cascadeTiles[cascadeIndex]._viewProj._41 = static_cast<float32>( 100u * ( viewIndex + 1u ) + cascadeIndex );
+            arrView[viewIndex]._arrCascadeTile[cascadeIndex]._viewProj._41 = static_cast<float32>( 100u * ( viewIndex + 1u ) + cascadeIndex );
         }
     }
-    sw::vector<sw::float4x4> viewList;
-    sw::FrameShadowData::collectLocalTileViews( frame._localTiles, viewList );
-    const uint32 firstView  = sw::FrameShadowData::appendCascadeTileViews( viewArray[0], viewList );
-    const uint32 secondView = sw::FrameShadowData::appendCascadeTileViews( viewArray[1], viewList );
+    sw::vector<sw::float4x4> listView;
+    sw::FrameShadowData::collectLocalTileViews( frame._listLocalTile, listView );
+    const uint32 firstView  = sw::FrameShadowData::appendCascadeTileViews( arrView[0], listView );
+    const uint32 secondView = sw::FrameShadowData::appendCascadeTileViews( arrView[1], listView );
 
     SW_EXPECT_EQUAL( firstView, 7u );
     SW_EXPECT_EQUAL( secondView, 7u + sw::shaderslot::kShadowCascadeMax );
-    SW_REQUIRE_EQUAL( viewList.size(), static_cast<size_t>( 7u + 2u * sw::shaderslot::kShadowCascadeMax ) );
+    SW_REQUIRE_EQUAL( listView.size(), static_cast<size_t>( 7u + 2u * sw::shaderslot::kShadowCascadeMax ) );
     for ( uint32 tileIndex = 0; tileIndex < 7; ++tileIndex )
     {
-        SW_EXPECT_NEAR( viewList[tileIndex]._11, frame._localTiles[tileIndex]._viewProj._11, 1e-6f );
-        SW_EXPECT_NEAR( viewList[tileIndex]._43, frame._localTiles[tileIndex]._viewProj._43, 1e-6f );
+        SW_EXPECT_NEAR( listView[tileIndex]._11, frame._listLocalTile[tileIndex]._viewProj._11, 1e-6f );
+        SW_EXPECT_NEAR( listView[tileIndex]._43, frame._listLocalTile[tileIndex]._viewProj._43, 1e-6f );
     }
     for ( uint32 cascadeIndex = 0; cascadeIndex < 2; ++cascadeIndex )
     {
-        SW_EXPECT_NEAR( viewList[firstView + cascadeIndex]._41, static_cast<float32>( 100u + cascadeIndex ), 1e-6f );
-        SW_EXPECT_NEAR( viewList[secondView + cascadeIndex]._41, static_cast<float32>( 200u + cascadeIndex ), 1e-6f );
+        SW_EXPECT_NEAR( listView[firstView + cascadeIndex]._41, static_cast<float32>( 100u + cascadeIndex ), 1e-6f );
+        SW_EXPECT_NEAR( listView[secondView + cascadeIndex]._41, static_cast<float32>( 200u + cascadeIndex ), 1e-6f );
     }
     // 다시 채우면 앞 프레임의 원소가 남지 않는다.
-    sw::FrameShadowData::collectLocalTileViews( frame._localTiles, viewList );
-    SW_EXPECT_EQUAL( viewList.size(), static_cast<size_t>( 7 ) );
+    sw::FrameShadowData::collectLocalTileViews( frame._listLocalTile, listView );
+    SW_EXPECT_EQUAL( listView.size(), static_cast<size_t>( 7 ) );
 }
 
 /**
@@ -849,32 +849,32 @@ SW_TEST_CASE( ShadowSetupTest, PriorityFlipKeepsStandingLightReused )
 {
     using Internal = FrameShadowDataTestInternal;
     using Action   = sw::ShadowCacheTileAction;
-    sw::vector<sw::GPULight> lights;
-    lights.push_back( Internal::makeSpotLight( sw::float3{ 0.0f, 3.0f, 10.0f }, 10.0f, sw::float3{ 0.0f, -1.0f, 0.0f }, 0.6f ) );
-    lights.push_back( Internal::makeSpotLight( sw::float3{ 0.0f, 3.0f, 30.0f }, 10.0f, sw::float3{ 0.0f, -1.0f, 0.0f }, 0.6f ) );
-    const sw::vector<sw::LocalShadowLight> shadowLights = Internal::makeShadowLights( { 0u, 1u } );
+    sw::vector<sw::GPULight> listLight;
+    listLight.push_back( Internal::makeSpotLight( sw::float3{ 0.0f, 3.0f, 10.0f }, 10.0f, sw::float3{ 0.0f, -1.0f, 0.0f }, 0.6f ) );
+    listLight.push_back( Internal::makeSpotLight( sw::float3{ 0.0f, 3.0f, 30.0f }, 10.0f, sw::float3{ 0.0f, -1.0f, 0.0f }, 0.6f ) );
+    const sw::vector<sw::LocalShadowLight> listShadowLight = Internal::makeShadowLights( { 0u, 1u } );
     const sw::float4x4                     nearFirst       = Internal::makePerspectiveViewProj( sw::float3{ 0.0f, 2.0f, 0.0f }, sw::float3{ 0.0f, 2.0f, 10.0f } );
     const sw::float4x4                     farFirst        = Internal::makePerspectiveViewProj( sw::float3{ 0.0f, 2.0f, 40.0f }, sw::float3{ 0.0f, 2.0f, 30.0f } );
-    const uint64                           keyNear         = sw::LocalShadowAtlas::makeTileKey( shadowLights[0]._lightID, 0 );
-    const uint64                           keyFar          = sw::LocalShadowAtlas::makeTileKey( shadowLights[1]._lightID, 0 );
+    const uint64                           keyNear         = sw::LocalShadowAtlas::makeTileKey( listShadowLight[0]._lightID, 0 );
+    const uint64                           keyFar          = sw::LocalShadowAtlas::makeTileKey( listShadowLight[1]._lightID, 0 );
 
     sw::LocalShadowAtlas     atlas;
     sw::ShadowCache          cache;
     sw::FrameShadowData      before;
-    sw::vector<sw::GPULight> beforeList = lights;
-    sw::FrameShadowData::populateFrame( nullptr, &nearFirst, Internal::kAtlasResolution, Internal::makeRenderSettings(), shadowLights, atlas, beforeList, before );
-    SW_REQUIRE_EQUAL( before._localTiles.size(), static_cast<size_t>( 2 ) );
-    SW_REQUIRE_TRUE( before._localTiles[0]._key == keyNear );                // 가까운 스폿이 먼저다
-    cache.update( before._localTiles, Internal::kAtlasResolution, 1, true ); // 처음 본 빛 — 다 그린다
-    cache.update( before._localTiles, Internal::kAtlasResolution, 1, true ); // 멈췄다 — 층을 채운다
+    sw::vector<sw::GPULight> listBefore = listLight;
+    sw::FrameShadowData::populateFrame( nullptr, &nearFirst, Internal::kAtlasResolution, Internal::makeRenderSettings(), listShadowLight, atlas, listBefore, before );
+    SW_REQUIRE_EQUAL( before._listLocalTile.size(), static_cast<size_t>( 2 ) );
+    SW_REQUIRE_TRUE( before._listLocalTile[0]._key == keyNear );                // 가까운 스폿이 먼저다
+    cache.update( before._listLocalTile, Internal::kAtlasResolution, 1, true ); // 처음 본 빛 — 다 그린다
+    cache.update( before._listLocalTile, Internal::kAtlasResolution, 1, true ); // 멈췄다 — 층을 채운다
     SW_REQUIRE_TRUE( cache.getAction( 0 ) == Action::Rebuild && cache.getAction( 1 ) == Action::Rebuild );
 
     sw::FrameShadowData      after;
-    sw::vector<sw::GPULight> afterList = lights;
-    sw::FrameShadowData::populateFrame( nullptr, &farFirst, Internal::kAtlasResolution, Internal::makeRenderSettings(), shadowLights, atlas, afterList, after );
-    SW_REQUIRE_EQUAL( after._localTiles.size(), static_cast<size_t>( 2 ) );
-    SW_REQUIRE_TRUE( after._localTiles[0]._key == keyFar ); // 우선순위가 뒤집혔다
-    SW_EXPECT_NEAR( afterList[1]._params._w, 0.0f, 1e-6f );
+    sw::vector<sw::GPULight> listAfter = listLight;
+    sw::FrameShadowData::populateFrame( nullptr, &farFirst, Internal::kAtlasResolution, Internal::makeRenderSettings(), listShadowLight, atlas, listAfter, after );
+    SW_REQUIRE_EQUAL( after._listLocalTile.size(), static_cast<size_t>( 2 ) );
+    SW_REQUIRE_TRUE( after._listLocalTile[0]._key == keyFar ); // 우선순위가 뒤집혔다
+    SW_EXPECT_NEAR( listAfter[1]._params._w, 0.0f, 1e-6f );
     for ( const uint64 key : { keyNear, keyFar } )
     {
         const sw::ShadowTileDraw* pBefore = Internal::findTile( before, key );
@@ -883,7 +883,7 @@ SW_TEST_CASE( ShadowSetupTest, PriorityFlipKeepsStandingLightReused )
         SW_REQUIRE_NOT_NULL( pAfter );
         SW_EXPECT_TRUE( sw::ShadowCache::isSameTile( *pBefore, *pAfter ) );
     }
-    cache.update( after._localTiles, Internal::kAtlasResolution, 1, true );
+    cache.update( after._listLocalTile, Internal::kAtlasResolution, 1, true );
     SW_EXPECT_TRUE( cache.getAction( 0 ) == Action::Reuse && cache.getAction( 1 ) == Action::Reuse );
     SW_EXPECT_FALSE( cache.needsRebuild() );
 }
@@ -905,36 +905,36 @@ SW_TEST_CASE( ShadowSetupTest, VanishedLightReleasesItsCell )
     sw::LocalShadowAtlas     atlas;
     sw::ShadowCache          cache;
     sw::FrameShadowData      first;
-    sw::vector<sw::GPULight> firstList{ spotA, spotB };
+    sw::vector<sw::GPULight> listFirst{ spotA, spotB };
     sw::FrameShadowData::populateFrame( nullptr, nullptr, Internal::kAtlasResolution, Internal::makeRenderSettings(),
                                         sw::vector<sw::LocalShadowLight>{
                                             sw::LocalShadowLight{0u, idA},
                                             sw::LocalShadowLight{1u, idB}
     },
-                                        atlas, firstList, first );
-    SW_REQUIRE_EQUAL( first._localTiles.size(), static_cast<size_t>( 2 ) );
-    const sw::ShadowAtlasCell cellA = first._localTiles[0]._cell;
-    const sw::ShadowAtlasCell cellB = first._localTiles[1]._cell;
-    cache.update( first._localTiles, Internal::kAtlasResolution, 1, true );
-    cache.update( first._localTiles, Internal::kAtlasResolution, 1, true );
+                                        atlas, listFirst, first );
+    SW_REQUIRE_EQUAL( first._listLocalTile.size(), static_cast<size_t>( 2 ) );
+    const sw::ShadowAtlasCell cellA = first._listLocalTile[0]._cell;
+    const sw::ShadowAtlasCell cellB = first._listLocalTile[1]._cell;
+    cache.update( first._listLocalTile, Internal::kAtlasResolution, 1, true );
+    cache.update( first._listLocalTile, Internal::kAtlasResolution, 1, true );
 
     // A 가 사라지고 C 가 들어온다 — B 는 자리를 지키고 C 는 A 가 놓은 칸을 받는다.
     sw::FrameShadowData      second;
-    sw::vector<sw::GPULight> seconds{ spotB, spotC };
+    sw::vector<sw::GPULight> listSecond{ spotB, spotC };
     sw::FrameShadowData::populateFrame( nullptr, nullptr, Internal::kAtlasResolution, Internal::makeRenderSettings(),
                                         sw::vector<sw::LocalShadowLight>{
                                             sw::LocalShadowLight{0u, idB},
                                             sw::LocalShadowLight{1u, idC}
     },
-                                        atlas, seconds, second );
-    SW_REQUIRE_EQUAL( second._localTiles.size(), static_cast<size_t>( 2 ) );
-    SW_EXPECT_EQUAL( second._localTiles[0]._cell._x, cellB._x );
-    SW_EXPECT_EQUAL( second._localTiles[0]._cell._y, cellB._y );
-    SW_EXPECT_EQUAL( second._localTiles[1]._cell._x, cellA._x );
-    SW_EXPECT_EQUAL( second._localTiles[1]._cell._y, cellA._y );
-    SW_EXPECT_EQUAL( second._localTiles[1]._key, sw::LocalShadowAtlas::makeTileKey( idC, 0 ) );
+                                        atlas, listSecond, second );
+    SW_REQUIRE_EQUAL( second._listLocalTile.size(), static_cast<size_t>( 2 ) );
+    SW_EXPECT_EQUAL( second._listLocalTile[0]._cell._x, cellB._x );
+    SW_EXPECT_EQUAL( second._listLocalTile[0]._cell._y, cellB._y );
+    SW_EXPECT_EQUAL( second._listLocalTile[1]._cell._x, cellA._x );
+    SW_EXPECT_EQUAL( second._listLocalTile[1]._cell._y, cellA._y );
+    SW_EXPECT_EQUAL( second._listLocalTile[1]._key, sw::LocalShadowAtlas::makeTileKey( idC, 0 ) );
 
-    cache.update( second._localTiles, Internal::kAtlasResolution, 1, true );
+    cache.update( second._listLocalTile, Internal::kAtlasResolution, 1, true );
     SW_EXPECT_TRUE( cache.getAction( 0 ) == Action::Reuse );   // 남은 빛
     SW_EXPECT_TRUE( cache.getAction( 1 ) == Action::DrawAll ); // 새 빛 — A 의 캐시를 물려받지 않는다
 }
@@ -951,17 +951,17 @@ SW_TEST_CASE( ShadowSetupTest, DirectionalAndLocalShadowsUseSeparateTextures )
     sw::DirectionalLightComponent* pLight = Internal::addSun( scene, 120.0f, 4 );
     SW_REQUIRE_NOT_NULL( pLight );
     const sw::float4x4       viewProj = Internal::makePerspectiveViewProj( sw::float3{ 0.0f, 8.0f, 0.0f }, sw::float3{ 0.0f, 6.0f, 40.0f } );
-    sw::vector<sw::GPULight> spots{ Internal::makeSpotLight( sw::float3{ 2.0f, 4.0f, 12.0f }, 10.0f, sw::float3{ 0.0f, -1.0f, 0.0f }, 0.6f ) };
+    sw::vector<sw::GPULight> listSpot{ Internal::makeSpotLight( sw::float3{ 2.0f, 4.0f, 12.0f }, 10.0f, sw::float3{ 0.0f, -1.0f, 0.0f }, 0.6f ) };
     sw::FrameShadowData      frame;
     sw::LocalShadowAtlas     atlas;
-    sw::FrameShadowData::populateFrame( pLight, &viewProj, Internal::kAtlasResolution, Internal::makeRenderSettings(), Internal::makeShadowLights( { 0u } ), atlas, spots, frame );
+    sw::FrameShadowData::populateFrame( pLight, &viewProj, Internal::kAtlasResolution, Internal::makeRenderSettings(), Internal::makeShadowLights( { 0u } ), atlas, listSpot, frame );
 
     // 점광 · 스폿이 있어도 캐스케이드는 넷 다 방향광 아틀라스의 사분면이다.
     SW_EXPECT_EQUAL( frame._layout.getCascadeCount(), 4u );
     SW_EXPECT_EQUAL( frame._mainView._cascadeCount, 4u );
-    SW_REQUIRE_EQUAL( frame._localTiles.size(), static_cast<size_t>( 1 ) );
-    const sw::ShadowAtlasCell cascadeCell = frame._mainView._cascadeTiles[0]._cell;
-    const sw::ShadowAtlasCell spotCell    = frame._localTiles[0]._cell;
+    SW_REQUIRE_EQUAL( frame._listLocalTile.size(), static_cast<size_t>( 1 ) );
+    const sw::ShadowAtlasCell cascadeCell = frame._mainView._arrCascadeTile[0]._cell;
+    const sw::ShadowAtlasCell spotCell    = frame._listLocalTile[0]._cell;
     SW_EXPECT_TRUE( Internal::overlaps( cascadeCell, spotCell ) ); // 좌표는 겹친다 — 다른 텍스처라서 성립한다
 
     // 그림자 역할은 첨부가 적은 `_role` 이 정한다(로드가 모든 첨부에 역할을 요구한다). 두 역할 글은 첨부 역할로 읽힌다.
@@ -980,21 +980,21 @@ SW_TEST_CASE( ShadowSetupTest, DirectionalAndLocalShadowsUseSeparateTextures )
 SW_TEST_CASE( ShadowSetupTest, LocalTilesCarryTheLightingChannelsOfTheirLight )
 {
     using Internal = FrameShadowDataTestInternal;
-    sw::vector<sw::GPULight> lights;
-    lights.push_back( sw::test::GPUTestLight::makePoint( sw::float3{ 0.0f, 3.0f, 0.0f }, 8.0f ) );
-    lights.push_back( Internal::makeSpotLight( sw::float3{ 5.0f, 4.0f, 0.0f }, 10.0f, sw::float3{ 0.0f, -1.0f, 0.0f }, 0.6f ) );
-    sw::vector<sw::LocalShadowLight> shadowLights = Internal::makeShadowLights( { 0u, 1u } );
-    SW_EXPECT_EQUAL( 1u, shadowLights[1]._lightingChannels ); // 기본은 채널 0(메시 기본 레이어와 같다)
-    shadowLights[0]._lightingChannels = 1u << 2;
+    sw::vector<sw::GPULight> listLight;
+    listLight.push_back( sw::test::GPUTestLight::makePoint( sw::float3{ 0.0f, 3.0f, 0.0f }, 8.0f ) );
+    listLight.push_back( Internal::makeSpotLight( sw::float3{ 5.0f, 4.0f, 0.0f }, 10.0f, sw::float3{ 0.0f, -1.0f, 0.0f }, 0.6f ) );
+    sw::vector<sw::LocalShadowLight> listShadowLight = Internal::makeShadowLights( { 0u, 1u } );
+    SW_EXPECT_EQUAL( 1u, listShadowLight[1]._lightingChannels ); // 기본은 채널 0(메시 기본 레이어와 같다)
+    listShadowLight[0]._lightingChannels = 1u << 2;
     sw::FrameShadowData  frame;
     sw::LocalShadowAtlas atlas;
-    sw::FrameShadowData::populateFrame( nullptr, nullptr, Internal::kAtlasResolution, Internal::makeRenderSettings(), shadowLights, atlas, lights, frame );
-    SW_REQUIRE_EQUAL( frame._localTiles.size(), static_cast<size_t>( sw::shaderslot::kPointShadowFaceCount + 1u ) );
+    sw::FrameShadowData::populateFrame( nullptr, nullptr, Internal::kAtlasResolution, Internal::makeRenderSettings(), listShadowLight, atlas, listLight, frame );
+    SW_REQUIRE_EQUAL( frame._listLocalTile.size(), static_cast<size_t>( sw::shaderslot::kPointShadowFaceCount + 1u ) );
     for ( uint32 faceIndex = 0; faceIndex < sw::shaderslot::kPointShadowFaceCount; ++faceIndex )
     {
-        SW_EXPECT_EQUAL( 1u << 2, frame._localTiles[faceIndex]._lightingChannels );
+        SW_EXPECT_EQUAL( 1u << 2, frame._listLocalTile[faceIndex]._lightingChannels );
     }
-    SW_EXPECT_EQUAL( 1u, frame._localTiles[sw::shaderslot::kPointShadowFaceCount]._lightingChannels );
+    SW_EXPECT_EQUAL( 1u, frame._listLocalTile[sw::shaderslot::kPointShadowFaceCount]._lightingChannels );
 }
 
 /**
@@ -1011,16 +1011,16 @@ SW_TEST_CASE( ShadowSetupTest, CascadeTilesCarryTheLightingChannelsOfTheShadowLi
     SW_REQUIRE_TRUE( pLight->setLightingChannels( 1u << 3 ) );
 
     const sw::float4x4       viewProj = Internal::makeOrthoRigViewProj( sw::float3{ 0.0f, 0.0f, 0.0f }, 25.0f, 0.785f );
-    sw::vector<sw::GPULight> lights;
+    sw::vector<sw::GPULight> listLight;
     sw::FrameShadowData      frame;
     sw::LocalShadowAtlas     atlas;
-    sw::FrameShadowData::populateFrame( pLight, &viewProj, Internal::kAtlasResolution, Internal::makeRenderSettings(), sw::vector<sw::LocalShadowLight>{}, atlas, lights, frame );
+    sw::FrameShadowData::populateFrame( pLight, &viewProj, Internal::kAtlasResolution, Internal::makeRenderSettings(), sw::vector<sw::LocalShadowLight>{}, atlas, listLight, frame );
     SW_REQUIRE_TRUE( frame._mainView._bValid == SW_TRUE );
     const sw::ViewShadowData extra = sw::FrameShadowData::makeViewShadowFor( pLight, viewProj, Internal::makeRenderSettings(), frame );
     for ( uint32 cascadeIndex = 0; cascadeIndex < frame._mainView._cascadeCount; ++cascadeIndex )
     {
-        SW_EXPECT_EQUAL( 1u << 3, frame._mainView._cascadeTiles[cascadeIndex]._lightingChannels );
-        SW_EXPECT_EQUAL( 1u << 3, extra._cascadeTiles[cascadeIndex]._lightingChannels );
+        SW_EXPECT_EQUAL( 1u << 3, frame._mainView._arrCascadeTile[cascadeIndex]._lightingChannels );
+        SW_EXPECT_EQUAL( 1u << 3, extra._arrCascadeTile[cascadeIndex]._lightingChannels );
     }
 }
 

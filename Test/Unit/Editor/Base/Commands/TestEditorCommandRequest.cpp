@@ -126,20 +126,20 @@ SW_TEST_CASE( EditorCommandRequestTest, ContextMenuStateIsGatheredForTheTarget )
 
     EditorCommandTarget target{};
     target._type           = EditorCommandTargetType::GameObject;
-    target._selectedIDs = { 7, 8 };
+    target._listSelectedID = { 7, 8 };
 
     EditorContextMenuState state;
     registry.gatherContextMenu( target, state );
-    SW_REQUIRE_EQUAL( size_t{ 2 }, state._items.size() );
-    SW_REQUIRE_EQUAL( size_t{ 2 }, state._enabledList.size() );
-    SW_EXPECT_TRUE( registry.getCommands()[state._items[0]._commandIndex]._id == "test.copy" ); // 순서는 _contextMenuOrder
-    SW_EXPECT_EQUAL( uint8{ 1 }, state._enabledList[0] );
-    SW_EXPECT_EQUAL( uint8{ 0 }, state._enabledList[1] ); // 둘을 골랐다 — 하나에만 뜻이 있는 명령은 꺼진다
+    SW_REQUIRE_EQUAL( size_t{ 2 }, state._listItem.size() );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, state._listEnabled.size() );
+    SW_EXPECT_TRUE( registry.getCommands()[state._listItem[0]._commandIndex]._id == "test.copy" ); // 순서는 _contextMenuOrder
+    SW_EXPECT_EQUAL( uint8{ 1 }, state._listEnabled[0] );
+    SW_EXPECT_EQUAL( uint8{ 0 }, state._listEnabled[1] ); // 둘을 골랐다 — 하나에만 뜻이 있는 명령은 꺼진다
     SW_EXPECT_TRUE( state.hasEnabledItem() );
 
-    target._selectedIDs = { 7 };
+    target._listSelectedID = { 7 };
     registry.gatherContextMenu( target, state );
-    SW_EXPECT_EQUAL( uint8{ 1 }, state._enabledList[1] );
+    SW_EXPECT_EQUAL( uint8{ 1 }, state._listEnabled[1] );
 }
 
 /**
@@ -155,13 +155,13 @@ SW_TEST_CASE( EditorCommandRequestTest, AssetTargetHoldsOnlyAssetIDs )
     const EditorCommandTarget asset = EditorCommandSubsystem::makeAssetTarget( "Game/Test/Crate.png" );
     SW_EXPECT_TRUE( asset._type == EditorCommandTargetType::Asset );
     SW_EXPECT_EQUAL( EditorDragPayload::registerAssetID( "game/test/crate.png" ), asset._hoveredID );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, asset._selectedIDs.size() );
-    SW_EXPECT_EQUAL( asset._hoveredID, asset._selectedIDs[0] );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, asset._listSelectedID.size() );
+    SW_EXPECT_EQUAL( asset._hoveredID, asset._listSelectedID[0] );
 
     const EditorCommandTarget disk = EditorCommandSubsystem::makeAssetTarget( test::makeScratchPath( "crate.png" ).str() );
     SW_EXPECT_TRUE( disk._type == EditorCommandTargetType::Asset );
     SW_EXPECT_EQUAL( uint64{ 0 }, disk._hoveredID );
-    SW_EXPECT_TRUE( disk._selectedIDs.empty() );
+    SW_EXPECT_TRUE( disk._listSelectedID.empty() );
 
     SW_EXPECT_EQUAL( uint64{ 0 }, EditorCommandSubsystem::makeAssetTarget( "" )._hoveredID );
 }

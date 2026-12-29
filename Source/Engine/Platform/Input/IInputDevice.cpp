@@ -110,14 +110,14 @@ namespace sw
                 if ( button == GamepadButton::Count )
                     return "?";
                 // 앞면 버튼(A · B · X · Y 열거자 순)의 스타일별 표기. 닌텐도 배치는 Xbox 기준으로 A/B, X/Y 위치가 서로 뒤바뀐다.
-                static constexpr const utf8* kPlayStationFaces[] = { "X", "Circle", "Square", "Triangle" };
-                static constexpr const utf8* kSwitchFaces[]      = { "B", "A", "Y", "X" };
-                const size_t                 faceIndex           = static_cast<size_t>( button );
-                const bool                   bFaceButton         = faceIndex < SW_COUNT_OF( kSwitchFaces );
+                static constexpr const utf8* kArrPlayStationFace[] = { "X", "Circle", "Square", "Triangle" };
+                static constexpr const utf8* kArrSwitchFace[]      = { "B", "A", "Y", "X" };
+                const size_t                 faceIndex             = static_cast<size_t>( button );
+                const bool                   bFaceButton           = faceIndex < SW_COUNT_OF( kArrSwitchFace );
                 if ( bFaceButton && style == InputGlyphStyle::GamepadPlayStation )
-                    return kPlayStationFaces[faceIndex];
+                    return kArrPlayStationFace[faceIndex];
                 if ( bFaceButton && style == InputGlyphStyle::GamepadSwitch )
-                    return kSwitchFaces[faceIndex];
+                    return kArrSwitchFace[faceIndex];
                 return getEnumName( button );
             }
 
@@ -162,7 +162,7 @@ namespace sw
 
         // 칸 차례는 `InputDeviceTypeInfo` 선언 차례다: 접두사, 패드 번호, 이름, 이름 찾기, 화면 표기, 가상 이벤트
         // clang-format off
-        constexpr auto kDeviceTypeInfos = EnumArray<InputDeviceType, InputDeviceTypeInfo>::makeKeyed( {
+        constexpr auto kArrDeviceTypeInfo = EnumArray<InputDeviceType, InputDeviceTypeInfo>::makeKeyed( {
             { InputDeviceType::Keyboard, { "Key", false,
                                            &Device::makeKeyName, &Device::findKeyControl, &Device::makeKeyGlyph, &Device::tryMakeKeyEvent } },
             { InputDeviceType::Mouse, { "Mouse", false,
@@ -178,7 +178,7 @@ namespace sw
 
     const InputDeviceTypeInfo* InputDeviceTypeInfo::find( InputDeviceType type )
     {
-        return type < InputDeviceType::Count ? &kDeviceTypeInfos[type] : nullptr;
+        return type < InputDeviceType::Count ? &kArrDeviceTypeInfo[type] : nullptr;
     }
 
     bool InputKey::tryParse( string_view text, InputKey& outSlot )
@@ -190,7 +190,7 @@ namespace sw
         const string_view device = text.substr( 0, dotPosition );
         const string_view name   = text.substr( dotPosition + 1 );
 
-        for ( const InputDeviceTypeInfo& info : kDeviceTypeInfos )
+        for ( const InputDeviceTypeInfo& info : kArrDeviceTypeInfo )
         {
             if ( info._pTextPrefix == nullptr )
                 continue;
@@ -242,18 +242,18 @@ namespace sw
         return pInfo->_pMakeControlGlyph( slot._controlIndex, style );
     }
 
-    void InputUserDevices::pairDevices( vector<InputUserDevices>& inoutUsers, const vector<uint32>& connectedPads )
+    void InputUserDevices::pairDevices( vector<InputUserDevices>& inoutListUser, const vector<uint32>& listConnectedPad )
     {
-        for ( const uint32 padIndex : connectedPads )
+        for ( const uint32 padIndex : listConnectedPad )
         {
             InputUserDevices* pUnpaired = nullptr;
             bool              bTaken    = false;
-            for ( size_t index = 0; index < inoutUsers.size(); ++index )
+            for ( size_t index = 0; index < inoutListUser.size(); ++index )
             {
-                InputUserDevices& user = inoutUsers[index];
+                InputUserDevices& user = inoutListUser[index];
                 if ( user._padIndex.has_value() )
                     bTaken = bTaken || *user._padIndex == padIndex;
-                else if ( pUnpaired == nullptr || pUnpaired == &inoutUsers.front() )
+                else if ( pUnpaired == nullptr || pUnpaired == &inoutListUser.front() )
                     pUnpaired = &user; // 사용자 0 은 키보드 · 마우스가 있으므로 맨 뒤다
             }
             if ( bTaken == false && pUnpaired != nullptr )

@@ -39,7 +39,7 @@ namespace
 
     // 적은 무기가 없고 제자리(가까이 붙지 않는 거리)라 한 발에 격추된다 — 게이지 100 이 코스트 100 에 바닥난다.
     constexpr const utf8* kMechDirectorXML = R"(<MechArenaGameModeComponent _moveDataPath="game/definitions/mech_arena/mech_arena.moves.xml" _playerSpawn="0,0,0" _botDashChance="0" _winReward="50" _wonSound="MechArenaWon" _lostSound="MechArenaLost">
-  <_eventSounds>
+  <_arrEventSound>
     <entry key="Fired"></entry>
     <entry key="Hit">MechArenaHit</entry>
     <entry key="Downed">MechArenaDowned</entry>
@@ -53,15 +53,15 @@ namespace
     <entry key="ComboAdvanced"></entry>
     <entry key="MechSwapped">MechArenaRespawned</entry>
     <entry key="MatchEnded"></entry>
-  </_eventSounds>
+  </_arrEventSound>
   <_rules _teamGauge="100" />
-  <_playerMeches><item>gunner</item></_playerMeches>
-  <_enemyPlacements><MechArenaPilotPlacement _mechID="target" _position="0,0,10" /></_enemyPlacements>
+  <_listPlayerMech><item>gunner</item></_listPlayerMech>
+  <_listEnemyPlacement><MechArenaPilotPlacement _mechID="target" _position="0,0,10" /></_listEnemyPlacement>
 </MechArenaGameModeComponent>)";
 
     // 적이 닿는 거리 안에 서 있어 한 번 베면 격추된다. 기술의 소리는 게임의 기술 표다.
     constexpr const utf8* kMechMeleeDirectorXML = R"(<MechArenaGameModeComponent _moveDataPath="game/definitions/mech_arena/mech_arena.moves.xml" _playerSpawn="0,0,0" _botDashChance="0" _winReward="50" _wonSound="MechArenaWon" _lostSound="MechArenaLost">
-  <_eventSounds>
+  <_arrEventSound>
     <entry key="Fired"></entry>
     <entry key="Hit">MechArenaHit</entry>
     <entry key="Downed">MechArenaDowned</entry>
@@ -75,10 +75,10 @@ namespace
     <entry key="ComboAdvanced"></entry>
     <entry key="MechSwapped">MechArenaRespawned</entry>
     <entry key="MatchEnded"></entry>
-  </_eventSounds>
+  </_arrEventSound>
   <_rules _teamGauge="100" />
-  <_playerMeches><item>fencer</item></_playerMeches>
-  <_enemyPlacements><MechArenaPilotPlacement _mechID="target" _position="0,0,3" /></_enemyPlacements>
+  <_listPlayerMech><item>fencer</item></_listPlayerMech>
+  <_listEnemyPlacement><MechArenaPilotPlacement _mechID="target" _position="0,0,3" /></_listEnemyPlacement>
 </MechArenaGameModeComponent>)";
 
     constexpr float32 kMechArenaGameModeFrame      = 1.0f / 60.0f;
@@ -139,7 +139,7 @@ SW_TEST_CASE( MechArenaGameModeTest, UnknownMechDoesNotOpen )
     SW_EXPECT_LOG( "MechArena.PilotRefused" );
     MechDirectorTest test;
     SW_REQUIRE_TRUE( test.open( R"(<MechArenaGameModeComponent _moveDataPath="game/definitions/mech_arena/mech_arena.moves.xml" _wonSound="MechArenaWon" _lostSound="MechArenaLost">
-  <_eventSounds>
+  <_arrEventSound>
     <entry key="Fired"></entry>
     <entry key="Hit">MechArenaHit</entry>
     <entry key="Downed">MechArenaDowned</entry>
@@ -153,9 +153,9 @@ SW_TEST_CASE( MechArenaGameModeTest, UnknownMechDoesNotOpen )
     <entry key="ComboAdvanced"></entry>
     <entry key="MechSwapped">MechArenaRespawned</entry>
     <entry key="MatchEnded"></entry>
-  </_eventSounds>
-  <_playerMeches><item>ghost</item></_playerMeches>
-  <_enemyPlacements><MechArenaPilotPlacement _mechID="target" _position="0,0,10" /></_enemyPlacements>
+  </_arrEventSound>
+  <_listPlayerMech><item>ghost</item></_listPlayerMech>
+  <_listEnemyPlacement><MechArenaPilotPlacement _mechID="target" _position="0,0,10" /></_listEnemyPlacement>
 </MechArenaGameModeComponent>)" ) );
     game::ScopedGameScope scopedScope( test._scope );
     test._manager.beginPlay();
@@ -188,11 +188,11 @@ SW_TEST_CASE( MechArenaGameModeTest, PlayerFireEmptiesTheEnemyGaugeAndReportsThe
     SW_EXPECT_EQUAL( 1, test._soundPlayer.countPosted( "MechArenaHit" ) );
     SW_EXPECT_FALSE( test._pGameMode->isAcceptingInput() );
 
-    vector<MinigameResultValue> values;
-    test._pGameMode->getOwner().findInterface<IMinigameResultSource>()->collectMinigameResult( values ); // 판 결과는 디렉터의 포트를 거쳐 모은다
-    SW_REQUIRE_EQUAL( size_t( 1 ), values.size() );
-    SW_EXPECT_TRUE( values[0]._name == hashed_string( MinigameResultValue::kMoneyName ) );
-    SW_EXPECT_EQUAL( int64{ 50 }, values[0]._amount );
+    vector<MinigameResultValue> listValue;
+    test._pGameMode->getOwner().findInterface<IMinigameResultSource>()->collectMinigameResult( listValue ); // 판 결과는 디렉터의 포트를 거쳐 모은다
+    SW_REQUIRE_EQUAL( size_t( 1 ), listValue.size() );
+    SW_EXPECT_TRUE( listValue[0]._name == hashed_string( MinigameResultValue::kMoneyName ) );
+    SW_EXPECT_EQUAL( int64{ 50 }, listValue[0]._amount );
 
     Archive written;
     test._pGameMode->writeState( written );

@@ -36,7 +36,7 @@ namespace sw
         DynamicGameModuleLoader( IHostLoop& loop, ModuleHotReloadManager& reloadManager );
 
         /**
-         * @brief 켜진 GameFramework, 키트, SWGame 을 로드 순서대로(의존이 먼저) 리로드 매니저에 올립니다. 키트의 리로드 의존은 매니페스트의 `_dependencies` 입니다.
+         * @brief 켜진 GameFramework, 키트, SWGame 을 로드 순서대로(의존이 먼저) 리로드 매니저에 올립니다. 키트의 리로드 의존은 매니페스트의 `_listDependency` 입니다.
          * @details 게임 모듈은 라이브러리만 로드한다(타입 등록까지). 인스턴스는 `startGameInstance` 가 만든다.
          */
         [[nodiscard]] bool loadModuleLibraries( const ModuleCatalog& catalog, const ModuleResolution& resolution ) override;
@@ -57,7 +57,7 @@ namespace sw
          * @brief 리로드 매니저에 건 이 객체의 구독(모듈마다의 칸 · 배치 직전 · 비우기)을 놓습니다.
          * @details 콜백은 이 객체의 메서드를 가리키고 실행 파일은 루프를 리로드 매니저보다 먼저 지운다. 다른 쪽(서버)이 건 배치 콜백은 그쪽 수명을 따른다.
          */
-        void onAfterShutdown() override { _reloadSubscriptions.clear(); }
+        void onAfterShutdown() override { _listReloadSubscription.clear(); }
 
     private:
         /**
@@ -66,7 +66,7 @@ namespace sw
          *          게임 인스턴스가 사라지고 씬 저장이 막힌 채 남는다.
          * @return 게임 상태를 저장하지 못해 아무것도 언로드하지 않았으면 false 입니다. 그러면 리로드를 취소하고 옛 게임 모듈이 계속 돕니다.
          */
-        [[nodiscard]] bool onBeforeCommitBatch( const vector<string>& moduleNames );
+        [[nodiscard]] bool onBeforeCommitBatch( const vector<string>& listModuleName );
         /**
          * @brief 새 게임 라이브러리가 이 호스트와 같은 API 테이블로 빌드됐는지 확인합니다(ABI 버전, 지문, `exportGameAPI`). 옛 라이브러리를 언로드하기 전에 불립니다.
          * @details 여기서 거절하면 옛 게임이 그대로 돈다. 같은 검사를 옛 라이브러리를 언로드한 뒤(`GameHostLoop::onAfterGameReload`)에야 하면 거절이 곧 게임을 잃는 일이 된다.
@@ -118,8 +118,8 @@ namespace sw
         KitReloadClient             _kitReloadClient{ *this };
         unique_ptr<IModuleCompiler> _moduleCompiler; ///< 에디터가 부르는 빌드 도구(`startGameInstance` 가 만든다). 빌드 시작 · 끝을 매니저의 빌드 감시(`getBuildWatch`)에 알린다
         /** @brief 게임 인스턴스와 함께 내려야 하는 모듈 이름(GameFramework · 키트, SWGame 은 이름으로 따로 본다)입니다. `loadModuleLibraries` 가 채웁니다. */
-        vector<string> _gameScopeModules;
+        vector<string> _listGameScopeModule;
         /** @brief 리로드 매니저에 건 이 객체의 콜백입니다. `onAfterShutdown` 이 놓고, 놓지 않았어도 이 객체와 함께 풀립니다. */
-        vector<Subscription> _reloadSubscriptions;
+        vector<Subscription> _listReloadSubscription;
     };
 } // namespace sw

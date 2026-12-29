@@ -35,10 +35,10 @@ namespace sw
      */
     struct MountedPack
     {
-        string                 _domainName{};        ///< 팩이 적은 마운트 도메인(`engine` · `common` · `game`). 패치 팩은 빈 글이다(항목이 전체 경로)
-        int32                  _priority{ 0 };       ///< 높을수록 우선 탐색
-        shared_ptr<PackReader> _pReader;             ///< 읽는 쪽이 잠금 밖에서 쓰는 동안 언마운트돼도 살아 있게 함께 든다
-        vector<uint64>         _removedPathHashes{}; ///< 패치 팩이 지운 전체 경로의 해시(정렬). 이 팩보다 낮은 우선순위의 같은 경로를 가린다(`mountPatchPack`)
+        string                 _domainName{};          ///< 팩이 적은 마운트 도메인(`engine` · `common` · `game`). 패치 팩은 빈 글이다(항목이 전체 경로)
+        int32                  _priority{ 0 };         ///< 높을수록 우선 탐색
+        shared_ptr<PackReader> _pReader;               ///< 읽는 쪽이 잠금 밖에서 쓰는 동안 언마운트돼도 살아 있게 함께 든다
+        vector<uint64>         _listRemovedPathHash{}; ///< 패치 팩이 지운 전체 경로의 해시(정렬). 이 팩보다 낮은 우선순위의 같은 경로를 가린다(`mountPatchPack`)
     };
 
     /**
@@ -47,11 +47,11 @@ namespace sw
      */
     struct SW_API PackFolderScan
     {
-        AbsolutePath              _packsFolder{};     ///< 훑은 팩 폴더
-        vector<DiskPath>          _domainFiles{};     ///< 도메인 폴더(`PackFolderLayout::findDomainFolder`)의 파일. 기동 때 마운트하는 팩은 여기서만 고른다
-        vector<PackPatchManifest> _patchManifests{};  ///< 팩 폴더 바로 아래의 패치 목록(`*.packpatch`)
-        optional<PackBuildRecord> _installedBuild{};  ///< 설치된 빌드의 기록(`PackBuildRecord::kFileName`). 패치 목록이 있을 때만 읽고, 파일이 없으면 비어 있다
-        vector<string>            _requiredDomains{}; ///< 꼭 붙어야 하는 도메인(엔진 · 활성 게임 팩). 폴더 목록은 모르므로 기동(`AssetManager`)이 채운다
+        AbsolutePath              _packsFolder{};        ///< 훑은 팩 폴더
+        vector<DiskPath>          _listDomainFile{};     ///< 도메인 폴더(`PackFolderLayout::findDomainFolder`)의 파일. 기동 때 마운트하는 팩은 여기서만 고른다
+        vector<PackPatchManifest> _listPatchManifest{};  ///< 팩 폴더 바로 아래의 패치 목록(`*.packpatch`)
+        optional<PackBuildRecord> _installedBuild{};     ///< 설치된 빌드의 기록(`PackBuildRecord::kFileName`). 패치 목록이 있을 때만 읽고, 파일이 없으면 비어 있다
+        vector<string>            _listRequiredDomain{}; ///< 꼭 붙어야 하는 도메인(엔진 · 활성 게임 팩). 폴더 목록은 모르므로 기동(`AssetManager`)이 채운다
 
         /**
          * @brief 팩 폴더 @p packsFolder 의 도메인 폴더 파일을 모으고 패치 목록을 읽습니다. 패치 목록이 있으면 설치된 빌드의 기록(`PackBuildRecord::kFileName`)도 읽습니다.
@@ -92,14 +92,14 @@ namespace sw
          */
         [[nodiscard]] bool mountPack( const DiskPath& packFilePath, int32 priority = 0 );
         /**
-         * @brief 패치 팩(팩 단위 차분 배포)을 마운트합니다. 팩이 담은 바뀐 파일이 아래 팩을 덮고, @p removedPaths 의 경로는 아래 팩에 있어도 없는 것으로 봅니다.
-         * @details 지움 목록은 패치 목록 파일(`PackPatchManifest::_removedPaths`)에서 온다. 지운 경로는 전체 가상 경로이며 도메인 팩의 도메인을 뗀 항목도 가린다.
+         * @brief 패치 팩(팩 단위 차분 배포)을 마운트합니다. 팩이 담은 바뀐 파일이 아래 팩을 덮고, @p listRemovedPath 의 경로는 아래 팩에 있어도 없는 것으로 봅니다.
+         * @details 지움 목록은 패치 목록 파일(`PackPatchManifest::_listRemovedPath`)에서 온다. 지운 경로는 전체 가상 경로이며 도메인 팩의 도메인을 뗀 항목도 가린다.
          *          낱개 파일(`setContentSource`)은 가리지 않는다 — 패치는 배포 구성(팩만 읽음)의 일이다.
          * @param priority 우선순위 가중치(덮을 팩들보다 높게). 패치 팩은 도메인이 없어 기본값을 정할 수 없으므로 0 이하면 오류로 붙이지 않는다(`Pack.PatchNoPriority`)
          * @param pTrust 서명 채널이면 서명을 확인한 목록의 색인 요약(`PackPatchManifest::verify`). 있으면 리더가 색인 · 블록 요약을 견준다(`PackReader::open`)
          * @return 마운트에 성공하면 true 입니다(`mountPack` 과 같은 실패 규칙).
          */
-        [[nodiscard]] bool mountPatchPack( const DiskPath& packFilePath, int32 priority, const vector<string>& removedPaths, const PackIndexTrust* pTrust = nullptr );
+        [[nodiscard]] bool mountPatchPack( const DiskPath& packFilePath, int32 priority, const vector<string>& listRemovedPath, const PackIndexTrust* pTrust = nullptr );
         /**
          * @brief 청크 목록(`getChunkManifest`)에 든 미룬 청크 팩 @p packFileName(파일 이름)을 팩 폴더의 `chunks/` 에서 마운트합니다. 씬을 열 때 `PackChunkLoader` 가 부른다.
          * @details 서명 채널(`setPatchTrust`)이면 목록의 색인 요약(`PackChunkPackFile::_indexSHA256`)으로 연다. 목록은 읽을 때 서명을 확인했으므로(`PackFolderScan::readFolder`)
@@ -135,12 +135,12 @@ namespace sw
         int32 getTopPriority() const;
 
         /**
-         * @brief 마운트된 팩 전체에서 @p relativeFolder 바로 아래 항목(하위 폴더 안은 빼고)의 에셋 경로를 @p outPaths 뒤에 덧붙입니다.
+         * @brief 마운트된 팩 전체에서 @p relativeFolder 바로 아래 항목(하위 폴더 안은 빼고)의 에셋 경로를 @p outListPath 뒤에 덧붙입니다.
          * @param relativeFolder 가상 상대 폴더(구분자 '/', 끝 '/' 없음. 예: "common/definitions/appearance/presets")
          * @details 찾는 두 형식은 `hasFile` 과 같습니다 — 전체 경로로 담긴 항목, 그리고 도메인 팩(`engine.pack`)에 도메인을 떼고 담긴 항목.
          *          뒤의 것은 질의의 도메인을 다시 붙여 돌려주므로 결과는 그대로 `readFile` 에 넣을 수 있습니다. 중복 제거 · 정렬은 부르는 쪽(`AssetIO::collectAssets`)이 합니다.
          */
-        void collectFolderEntries( string_view relativeFolder, vector<string>& outPaths ) const;
+        void collectFolderEntries( string_view relativeFolder, vector<string>& outListPath ) const;
 
         /**
          * @brief 마운트된 팩을 우선순위 순서대로 찾아 파일의 바이너리 데이터를 로드합니다.
@@ -172,11 +172,11 @@ namespace sw
          */
         void setDLCEntitlementValidator( DLCEntitlementDelegate validator );
         /**
-         * @brief 기동 마운트의 DLC 소유 판정을 만듭니다. 전용 서버(@p hostTarget 이 `BuildTarget::Server`)는 설치된 DLC 팩을 모두, 그 밖의 호스트는 @p ownedAppIDs 의 것만 붙인다.
+         * @brief 기동 마운트의 DLC 소유 판정을 만듭니다. 전용 서버(@p hostTarget 이 `BuildTarget::Server`)는 설치된 DLC 팩을 모두, 그 밖의 호스트는 @p listOwnedAppID 의 것만 붙인다.
          * @details 전용 서버에는 스토어 계정이 없다. 운영자가 팩 폴더에 둔 DLC 가 그 서버가 내는 콘텐츠다(언리얼 전용 서버도 Paks 폴더의 pak 을 모두 붙이고 권한은 접속한 플레이어마다 본다, 기억에 의존).
          *          shortcut: 접속한 플레이어마다의 소유는 보지 않는다(클라이언트는 제 팩에 없는 DLC 에셋을 읽지 못할 뿐이다), 스토어의 서버 쪽 소유 조회를 붙일 때 접속 승인에 건다 — 클라이언트가 보낸 소유 목록은 믿을 수 없어 대신 쓰지 않는다.
          */
-        [[nodiscard]] static DLCEntitlementDelegate makeStartupDLCValidator( BuildTarget hostTarget, vector<uint32> ownedAppIDs );
+        [[nodiscard]] static DLCEntitlementDelegate makeStartupDLCValidator( BuildTarget hostTarget, vector<uint32> listOwnedAppID );
 
         /** @brief 콘텐츠 정책을 정합니다. 기동 때 마운트 전에 한 번 정한다(`AssetManager::mountContent`). 만들 때의 값은 빌드 기본값(`kBuildContentSource`)이다. */
         void setContentSource( ContentSource source );
@@ -195,15 +195,15 @@ namespace sw
          */
         vector<string> getMountedDomainsByPriority() const;
         /**
-         * @brief 마운트된 패치 팩(도메인 없음 — 패치 사슬 · 모드)마다 팩 루트의 @p fileName 글을 낮은 우선순위부터 @p outTexts 에 덧붙입니다. 그 파일이 없는 팩은 건너뛴다.
+         * @brief 마운트된 패치 팩(도메인 없음 — 패치 사슬 · 모드)마다 팩 루트의 @p fileName 글을 낮은 우선순위부터 @p outListText 에 덧붙입니다. 그 파일이 없는 팩은 건너뛴다.
          * @details 모드 팩이 자기 에셋의 GUID 색인(`assetindex.xml`, 줄은 전체 에셋 id)을 싣는다 — 런타임 색인이 도메인 색인 뒤 층으로 합친다(`AssetManager`).
-         *          @p outSources 에는 그 팩 파일 경로를 같은 순서로 덧붙인다. 읽기가 지면 false 입니다.
+         *          @p outListSource 에는 그 팩 파일 경로를 같은 순서로 덧붙인다. 읽기가 지면 false 입니다.
          */
-        [[nodiscard]] bool collectPatchPackTexts( string_view fileName, vector<string>& outTexts, vector<string>& outSources ) const;
+        [[nodiscard]] bool collectPatchPackTexts( string_view fileName, vector<string>& outListText, vector<string>& outListSource ) const;
 
         /**
          * @brief 훑은 팩 폴더 @p scan(`PackFolderScan::readFolder`)의 .pack 파일을 표준 우선순위로 마운트하고, 패치 목록이 있으면 그 패치를 사슬 순서로 적용합니다.
-         * @return 붙은 팩이 없으면, 필수 도메인(`PackFolderScan::_requiredDomains`)이 하나라도 빠지면(대상에 빠진 도메인 이름), 청크 목록을 읽지 못하거나 서명 채널에서
+         * @return 붙은 팩이 없으면, 필수 도메인(`PackFolderScan::_listRequiredDomain`)이 하나라도 빠지면(대상에 빠진 도메인 이름), 청크 목록을 읽지 못하거나 서명 채널에서
          *         서명이 없거나 틀리면, 패치를 다 적용하지 못하면 오류입니다. 오류면 이 호출이 마운트한 팩을 모두 내리고 팩 폴더 · 청크 목록도 받지 않는다.
          * @details 도메인 폴더의 팩만 마운트한다. `chunks/` 의 팩(씬 청크 · 공유 청크)은 씬을 열 때 `PackChunkLoader` 가 마운트한다.
          *          패치 목록이 가리키는 팩은 기본 팩으로 마운트하지 않는다. 설치된 빌드는 `_installedBuild` 가 밝히고, 거기서 이어지는 패치를
@@ -241,10 +241,10 @@ namespace sw
 
     private:
         /**
-         * @brief 사슬 순서 @p orders 의 패치 목록마다 서명을 확인하고 마운트할 신뢰(@p outTrusts, 순서대로)를 줍니다. 신뢰 설정이 없으면 빈 목록으로 true 입니다.
+         * @brief 사슬 순서 @p listOrder 의 패치 목록마다 서명을 확인하고 마운트할 신뢰(@p outListTrust, 순서대로)를 줍니다. 신뢰 설정이 없으면 빈 목록으로 true 입니다.
          * @details 팩 바이트는 읽지 않는다 — 리더가 여는 핸들로 색인 요약을 견주고 읽을 때 블록마다 견준다(확인한 핸들이 곧 읽는 핸들이라 틈이 없다).
          */
-        [[nodiscard]] bool verifyPatchSignatures( const vector<PackPatchManifest>& manifests, const vector<size_t>& orders, vector<PackIndexTrust>& outTrusts ) const;
+        [[nodiscard]] bool verifyPatchSignatures( const vector<PackPatchManifest>& listManifest, const vector<size_t>& listOrder, vector<PackIndexTrust>& outListTrust ) const;
         /**
          * @brief 제공자 @p provider 가 내려가기 전에 알림을 받게 구독합니다. 이미 그 제공자를 구독했으면 아무 일도 없습니다.
          * @return 다른 제공자를 구독하고 있으면 오류를 남기고 false 입니다(알림을 하나만 받는다).
@@ -255,26 +255,26 @@ namespace sw
         void onTrustProviderRetiring();
         /**
          * @brief @p scan 의 설치된 빌드부터 이어지는 순서로 그 패치 목록의 패치를 높은 우선순위에 마운트합니다.
-         * @param mountedPaths 마운트한 패치 팩 경로를 뒤에 덧붙입니다(실패했을 때 호출자가 내린다).
+         * @param listMountedPath 마운트한 패치 팩 경로를 뒤에 덧붙입니다(실패했을 때 호출자가 내린다).
          */
-        [[nodiscard]] bool mountPatchChain( const PackFolderScan& scan, vector<DiskPath>& mountedPaths );
+        [[nodiscard]] bool mountPatchChain( const PackFolderScan& scan, vector<DiskPath>& listMountedPath );
         /**
-         * @brief @p mountedPaths 의 팩이 든 청크 목록 항목(`PackChunkManifest::kEntryName`)을 모두 합쳐 @p outManifest 에 담습니다.
+         * @brief @p listMountedPath 의 팩이 든 청크 목록 항목(`PackChunkManifest::kEntryName`)을 모두 합쳐 @p outManifest 에 담습니다.
          * @details 신뢰 설정이 있으면 항목 바이트를 같은 팩의 분리 서명 항목(`kSignatureEntryName`)으로 확인한 뒤에야 읽는다. 기본 팩은 서명하지 않으므로
          *          목록의 무결성은 이 서명 하나다. 서명 없는 목록이 청크의 색인 요약을 정하면 바꾼 청크를 그대로 마운트한다.
          *          패치 팩을 얹기 전에 부른다(패치는 목록을 바꾸지 않는다).
          * @return 읽지 못했거나, 서명이 없거나 틀리거나, 제공자가 내려갔거나, 같은 청크 · 씬이 두 목록에 있으면 이유를 남기고 false 입니다.
          */
-        [[nodiscard]] bool readChunkManifests( const vector<DiskPath>& mountedPaths, PackChunkManifest& outManifest ) const;
+        [[nodiscard]] bool readChunkManifests( const vector<DiskPath>& listMountedPath, PackChunkManifest& outManifest ) const;
         /**
-         * @brief 이미 마운트된 같은 도메인의 형제 팩(나눈 팩 · 청크 — 패치가 아니다) 가운데 @p pathHashes 의 항목을 가진 것이 있으면 그 팩 경로와 해시를 담고 true 입니다.
+         * @brief 이미 마운트된 같은 도메인의 형제 팩(나눈 팩 · 청크 — 패치가 아니다) 가운데 @p listPathHash 의 항목을 가진 것이 있으면 그 팩 경로와 해시를 담고 true 입니다.
          * @details 붙이기와 같은 잠금 안에서 부른다(검사와 붙이기 사이의 틈이 없다). 같은 파일을 다시 붙이는 것(@p packPath 와 같은 경로)은 형제가 아니다.
          *          잠금 순서는 관리자 → 리더다(`findReaderWithFile` 과 같다). 로그는 부르는 쪽이 잠금을 놓은 뒤 쓴다.
          */
-        [[nodiscard]] bool tryGetSiblingOverlapLocked( const DiskPath& packPath, const string& mountDomain, const vector<uint64>& pathHashes, DiskPath& outSiblingPath, uint64& outPathHash ) const
+        [[nodiscard]] bool tryGetSiblingOverlapLocked( const DiskPath& packPath, const string& mountDomain, const vector<uint64>& listPathHash, DiskPath& outSiblingPath, uint64& outPathHash ) const
             SW_REQUIRES_LOCK( _vfsMutex );
-        /** @brief 팩을 열어 지움 목록 해시(@p removedPathHashes, 정렬됨)와 함께 마운트합니다. `mountPack` 과 `mountPatchPack` 의 본문입니다. */
-        [[nodiscard]] bool mountReader( const DiskPath& packFilePath, int32 priority, vector<uint64> removedPathHashes, bool bPatch, const PackIndexTrust* pTrust );
+        /** @brief 팩을 열어 지움 목록 해시(@p listRemovedPathHash, 정렬됨)와 함께 마운트합니다. `mountPack` 과 `mountPatchPack` 의 본문입니다. */
+        [[nodiscard]] bool mountReader( const DiskPath& packFilePath, int32 priority, vector<uint64> listRemovedPathHash, bool bPatch, const PackIndexTrust* pTrust );
         /**
          * @brief 경로를 가진 팩의 리더를 잠금 안에서 찾아 사본을 돌려줍니다. 읽기는 부르는 쪽이 잠금 밖에서 합니다 — 한 팩의 읽기가 다른 팩
          *        · 다른 스레드의 읽기를 줄 세우지 않는다.
@@ -286,9 +286,9 @@ namespace sw
         void refreshPatchPackCount() SW_REQUIRES_LOCK( _vfsMutex );
 
     private:
-        const IContentFileSource&         _fileSource; ///< 팩 파일을 여는 소스(호스트 · 테스트가 소유한다)
-        mutable mutex                     _vfsMutex;
-        vector<MountedPack> _mountedPacks SW_GUARDED_BY( _vfsMutex );
+        const IContentFileSource&            _fileSource; ///< 팩 파일을 여는 소스(호스트 · 테스트가 소유한다)
+        mutable mutex                        _vfsMutex;
+        vector<MountedPack> _listMountedPack SW_GUARDED_BY( _vfsMutex );
         /** @brief 패치 서명 신뢰와 그 제공자가 내려갔는지입니다. 기동 스레드가 쓰고 청크 마운트(작업 스레드) · 제공자 알림이 읽고 써서 한 잠금 아래 둔다. */
         struct PatchTrustState
         {

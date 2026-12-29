@@ -58,18 +58,18 @@ namespace sw
          * @brief 이번 걸음에 갈 곳입니다. 서 있으면 지금 자리입니다. 우주선에는 들지 않고, 실내 위협은 바깥으로, 실외 위협은 실내로 나가지 않습니다.
          * @param movingMask 걷는 중인 승무원의 비트(시야로 찾는 괴물이 본다)
          */
-        hashed_string computeNextArea( const ScavengerThreatDef& def, const ScavengerExpedition& expedition, const vector<ScavengerNoise>& noises, uint32 movingMask ) const;
+        hashed_string computeNextArea( const ScavengerThreatDef& def, const ScavengerExpedition& expedition, const vector<ScavengerNoise>& listNoise, uint32 movingMask ) const;
         /** @brief 누가 보고 있어 멈췄으면 true 입니다(보면 멈추는 종류만). 멈춘 괴물은 걷지도 해치지도 않는다. */
         bool isFrozen( const ScavengerThreatDef& def, const ScavengerExpedition& expedition ) const;
         /**
          * @brief 같은 곳의 산 승무원 @p player 를 해칠 수 있으면 true 입니다. 그 종류가 알아챈 사람만이다 — 시야는 불을 켰거나 걷는 사람, 청각은 그 곳에 남은 소리.
          * @param movingMask 걷는 중인 승무원의 비트
          */
-        bool canDamage( const ScavengerThreatDef& def, const ScavengerExpedition& expedition, const vector<ScavengerNoise>& noises, uint32 movingMask, int32 player ) const;
+        bool canDamage( const ScavengerThreatDef& def, const ScavengerExpedition& expedition, const vector<ScavengerNoise>& listNoise, uint32 movingMask, int32 player ) const;
         /**
          * @brief @p areaID 의 죽을 수 있는 첫 괴물을 삽으로 칩니다. 맞은 괴물은 걸음이 처음으로 돌아갑니다.
          * @return 맞은 괴물이 있으면 true 입니다. 죽었으면 @p outKilled 에 담고 목록에서 뺍니다(감독에 알리는 일은 부르는 쪽).
          */
-        [[nodiscard]] static bool strike( vector<ScavengerThreat>& threats, const ScavengerCatalog& catalog, const hashed_string& areaID, optional<ScavengerThreat>& outKilled );
+        [[nodiscard]] static bool strike( vector<ScavengerThreat>& listThreat, const ScavengerCatalog& catalog, const hashed_string& areaID, optional<ScavengerThreat>& outKilled );
     };
 } // namespace sw

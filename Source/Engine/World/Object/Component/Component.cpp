@@ -53,12 +53,12 @@ namespace sw
 
             static FoldNumberFunction findFoldNumber( const ReflectBuiltinIndex builtinIndex )
             {
-                static constexpr FoldNumberFunction kFoldNumbers[] = {
+                static constexpr FoldNumberFunction kArrFoldNumber[] = {
 #define SW_REFLECT_BUILTIN_TYPE( Canon, CppType, ... ) pickFoldNumber<CppType, ReflectBuiltinTraitTable::get( ReflectBuiltinIndex::k##Canon ).isStateNumber()>(),
 #include "Core/ReflectionSchema/ReflectBuiltins.xxx"
 #undef SW_REFLECT_BUILTIN_TYPE
                 };
-                return builtinIndex < ReflectBuiltinIndex::kCount ? kFoldNumbers[static_cast<size_t>( builtinIndex )] : nullptr;
+                return builtinIndex < ReflectBuiltinIndex::kCount ? kArrFoldNumber[static_cast<size_t>( builtinIndex )] : nullptr;
             }
 
             /** @brief f32 · i32 · angle 성분을 접습니다. float32 는 -0 · NaN 을 맞추고, int32 는 바이트 그대로다. */
@@ -262,7 +262,7 @@ namespace sw
         , _bStaged{ SW_FALSE }
         , _bTransient{ SW_FALSE }
         , _poolEntrySlot{ kNotInPoolEntry }
-        , _subTicks{}
+        , _listSubTick{}
         , _tickInterval{}
     {
     }
@@ -362,10 +362,10 @@ namespace sw
         { self.registerSubTick( group, subTickID, phase, priority, interval, thread ); } ) ) )
             return makeTickHandle( subTickID );
 
-        SubTickRecord* pInfo = VectorUtil::findBy<&SubTickRecord::_subTickID>( _subTicks, subTickID );
+        SubTickRecord* pInfo = VectorUtil::findBy<&SubTickRecord::_subTickID>( _listSubTick, subTickID );
         if ( pInfo == nullptr )
         {
-            pInfo             = &_subTicks.emplace_back();
+            pInfo             = &_listSubTick.emplace_back();
             pInfo->_subTickID = subTickID;
         }
         pInfo->_interval = interval;
@@ -394,10 +394,10 @@ namespace sw
         { (void)self.unregisterSubTick( subTickID ); } ) ) )
             return true;
 
-        const optional<size_t> index = VectorUtil::findIndexBy<&SubTickRecord::_subTickID>( _subTicks, subTickID );
+        const optional<size_t> index = VectorUtil::findIndexBy<&SubTickRecord::_subTickID>( _listSubTick, subTickID );
         if ( index.has_value() == false )
             return false;
-        VectorUtil::removeAt( _subTicks, static_cast<size_t>( *index ) );
+        VectorUtil::removeAt( _listSubTick, static_cast<size_t>( *index ) );
         markOwnerTickOrderDirty();
         return true;
     }
@@ -421,16 +421,16 @@ namespace sw
         { (void)self.addPrerequisite( subTickID, prerequisiteHandle, type ); } ) ) )
             return true;
 
-        SubTickRecord* pInfo = VectorUtil::findBy<&SubTickRecord::_subTickID>( _subTicks, subTickID );
+        SubTickRecord* pInfo = VectorUtil::findBy<&SubTickRecord::_subTickID>( _listSubTick, subTickID );
         if ( pInfo == nullptr )
         {
             if ( subTickID != 0 )
                 return false;
             // 주 틱 칸은 맨 앞에 둔다. `forEachSubTick` · `hasTickJobs` 가 앞 한 칸만 보고 건너뛴다.
-            _subTicks.insert( _subTicks.begin(), SubTickRecord{} );
-            pInfo = &_subTicks.front();
+            _listSubTick.insert( _listSubTick.begin(), SubTickRecord{} );
+            pInfo = &_listSubTick.front();
         }
-        for ( SubTickPrerequisite& prerequisite : pInfo->_prerequisites )
+        for ( SubTickPrerequisite& prerequisite : pInfo->_listPrerequisite )
         {
             if ( prerequisite._handle != prerequisiteHandle )
                 continue;
@@ -440,7 +440,7 @@ namespace sw
             markOwnerTickOrderDirty();
             return true;
         }
-        pInfo->_prerequisites.push_back( SubTickPrerequisite{ prerequisiteHandle, type } );
+        pInfo->_listPrerequisite.push_back( SubTickPrerequisite{ prerequisiteHandle, type } );
         markOwnerTickOrderDirty();
         return true;
     }
@@ -453,15 +453,15 @@ namespace sw
         { (void)self.removePrerequisite( subTickID, prerequisiteHandle ); } ) ) ) // 미룬 제거 — 그때 이미 빠졌으면 할 일이 없다
             return true;
 
-        for ( SubTickRecord& info : _subTicks )
+        for ( SubTickRecord& info : _listSubTick )
         {
             if ( info._subTickID != subTickID )
                 continue;
-            for ( size_t index = 0; index < info._prerequisites.size(); ++index )
+            for ( size_t index = 0; index < info._listPrerequisite.size(); ++index )
             {
-                if ( info._prerequisites[index]._handle != prerequisiteHandle )
+                if ( info._listPrerequisite[index]._handle != prerequisiteHandle )
                     continue;
-                VectorUtil::removeAt( info._prerequisites, index );
+                VectorUtil::removeAt( info._listPrerequisite, index );
                 markOwnerTickOrderDirty();
                 return true;
             }
@@ -482,7 +482,7 @@ namespace sw
         { self.setSubTickActive( subTickID, bActive ); } ) ) )
             return;
 
-        if ( SubTickRecord* pInfo = VectorUtil::findBy<&SubTickRecord::_subTickID>( _subTicks, subTickID ) )
+        if ( SubTickRecord* pInfo = VectorUtil::findBy<&SubTickRecord::_subTickID>( _listSubTick, subTickID ) )
         {
             pInfo->_bActive = bActive ? SW_TRUE : SW_FALSE;
             markOwnerTickOrderDirty();
@@ -491,19 +491,19 @@ namespace sw
 
     const vector<SubTickPrerequisite>* Component::findTickPrerequisites( uint32 subTickID ) const
     {
-        const SubTickRecord* pInfo = VectorUtil::findBy<&SubTickRecord::_subTickID>( _subTicks, subTickID );
-        return pInfo != nullptr ? &pInfo->_prerequisites : nullptr;
+        const SubTickRecord* pInfo = VectorUtil::findBy<&SubTickRecord::_subTickID>( _listSubTick, subTickID );
+        return pInfo != nullptr ? &pInfo->_listPrerequisite : nullptr;
     }
 
     bool Component::isSubTickActiveSlow( uint32 subTickID ) const
     {
-        const SubTickRecord* pInfo = VectorUtil::findBy<&SubTickRecord::_subTickID>( _subTicks, subTickID );
+        const SubTickRecord* pInfo = VectorUtil::findBy<&SubTickRecord::_subTickID>( _listSubTick, subTickID );
         return pInfo != nullptr && pInfo->isRunnable();
     }
 
     bool Component::isGameThreadSubTick( uint32 subTickID ) const
     {
-        const SubTickRecord* pInfo = VectorUtil::findBy<&SubTickRecord::_subTickID>( _subTicks, subTickID );
+        const SubTickRecord* pInfo = VectorUtil::findBy<&SubTickRecord::_subTickID>( _listSubTick, subTickID );
         return pInfo != nullptr && pInfo->_thread == SubTickThread::GameThread;
     }
 
@@ -518,7 +518,7 @@ namespace sw
             return;
         }
         // 틱 중에는 목록의 모양이 얼어 있다(구조 변경은 미룬다) — 다른 워커가 원소의 원자 칸만 쓴다.
-        if ( SubTickRecord* pInfo = VectorUtil::findBy<&SubTickRecord::_subTickID>( _subTicks, subTickID ) )
+        if ( SubTickRecord* pInfo = VectorUtil::findBy<&SubTickRecord::_subTickID>( _listSubTick, subTickID ) )
             pInfo->setRunnable( bRunnable );
     }
 

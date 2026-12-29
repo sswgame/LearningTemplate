@@ -37,7 +37,7 @@ namespace
 
     struct FakeListAsset
     {
-        sw::vector<uint8>                   _bytes;
+        sw::vector<uint8>                   _listByte;
         sw::shared_ptr<const FakeListAsset> _child;
     };
 
@@ -46,7 +46,7 @@ namespace
     bool loadFakeList( const sw::AssetID&, FakeListAsset& outAsset )
     {
         const sw::vector<uint8> temporary( kFakeListBytes * 4u ); // 읽고 놓는 임시 버퍼는 세지 않는다
-        outAsset._bytes.resize( kFakeListBytes );
+        outAsset._listByte.resize( kFakeListBytes );
         return temporary.empty() == false;
     }
 

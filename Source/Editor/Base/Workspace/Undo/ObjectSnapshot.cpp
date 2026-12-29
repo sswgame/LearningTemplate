@@ -21,8 +21,8 @@ namespace sw
         archive.writeString( snapshot._xml );
         archive << snapshot._identity._objectID << snapshot._prefabSourceHash;
         archive.writeString( snapshot._prefabOverrideXML );
-        archive << static_cast<uint32>( snapshot._identity._components.size() );
-        for ( const ObjectIdentity::ComponentEntry& entry : snapshot._identity._components )
+        archive << static_cast<uint32>( snapshot._identity._listComponent.size() );
+        for ( const ObjectIdentity::ComponentEntry& entry : snapshot._identity._listComponent )
         {
             archive.writeString( entry._typeFullyQualifiedName.c_str() );
             archive << entry._componentID;
@@ -43,8 +43,8 @@ namespace sw
         componentCount = archive.readCount( sizeof( uint32 ) + sizeof( uint64 ) + sizeof( uint32 ) );
         if ( archive.isError() )
             return false;
-        outSnapshot._identity._components.resize( componentCount );
-        for ( ObjectIdentity::ComponentEntry& entry : outSnapshot._identity._components )
+        outSnapshot._identity._listComponent.resize( componentCount );
+        for ( ObjectIdentity::ComponentEntry& entry : outSnapshot._identity._listComponent )
         {
             string typeFullyQualifiedName;
             typeFullyQualifiedName = archive.readString();

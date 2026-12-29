@@ -27,7 +27,7 @@ namespace sw
 
             struct FamilyVariant
             {
-                string_view _family; ///< 표(`EngineConfig.json` `_familyMap`)의 묶음 이름
+                string_view _family; ///< 표(`EngineConfig.json` `_mapFamily`)의 묶음 이름
                 string_view _suffix; ///< 쿠킹 변형의 파일 접미사. 비면 임포트한 DDS 자체가 이 묶음이다
             };
 
@@ -35,7 +35,7 @@ namespace sw
              * @brief 묶음마다 쿠킹 변형 접미사입니다. 곁 파일 등록(`SW_ASSET_COMPANION`, 정적 등록)과 "이미 변형인가" 판정, 표 풀기가 이 목록 하나를 읽는다.
              * @details 곁 파일 규칙은 설정을 읽기 전에 등록되므로 접미사는 표가 아니라 코드가 정한다. Godot 도 형식 접미사(`.s3tc.ctex` · `.etc2.ctex`)를 엔진 코드에 둔다.
              */
-            static constexpr FamilyVariant kFamilyVariants[] = {
+            static constexpr FamilyVariant kArrFamilyVariant[] = {
                 {  "BC",      ""},
                 {"ASTC", ".astc"},
                 {"ETC2", ".etc2"}
@@ -44,10 +44,10 @@ namespace sw
             /** @brief 이름이 @p name 인 묶음 @p settings 를 형식 이름까지 풉니다. 모르는 이름이면 오류를 남기고 false 입니다. */
             [[nodiscard]] static bool tryResolveFamily( const string& name, const TextureFormatFamilySettings& settings, TextureFormatFamily& outFamily )
             {
-                const optional<size_t> variantIndex = VectorUtil::findIndexBy<&FamilyVariant::_family>( kFamilyVariants, string_view{ name } );
+                const optional<size_t> variantIndex = VectorUtil::findIndexBy<&FamilyVariant::_family>( kArrFamilyVariant, string_view{ name } );
                 if ( variantIndex.has_value() == false )
                 {
-                    SW_LOG_ERROR_ID( "TextureFormats.NoVariantSuffix", "텍스처 형식 묶음 '%#' 의 변형 접미사가 코드 표(TextureFormatFamily kFamilyVariants)에 없다", name );
+                    SW_LOG_ERROR_ID( "TextureFormats.NoVariantSuffix", "텍스처 형식 묶음 '%#' 의 변형 접미사가 코드 표(TextureFormatFamily kArrFamilyVariant)에 없다", name );
                     return false;
                 }
                 const auto resolveFormat = [&]( const string& formatName, RHIFormat& outFormat )
@@ -67,23 +67,23 @@ namespace sw
                     return false;
                 };
                 outFamily._name   = name;
-                outFamily._suffix = string{ kFamilyVariants[*variantIndex]._suffix };
+                outFamily._suffix = string{ kArrFamilyVariant[*variantIndex]._suffix };
                 return resolveFormat( settings._color, outFamily._color ) && resolveFormat( settings._normal, outFamily._normal ) && resolveFormat( settings._mask, outFamily._mask ) &&
                        resolveFormat( settings._hdr, outFamily._hdr );
             }
 
-            /** @brief 형식 변형 `kFamilyVariants[VariantIndex]` 의 곁 파일 경로입니다. 변형 자신의 곁 파일은 없습니다(`a.astc.dds` 에서 다시 따라가지 않는다). */
+            /** @brief 형식 변형 `kArrFamilyVariant[VariantIndex]` 의 곁 파일 경로입니다. 변형 자신의 곁 파일은 없습니다(`a.astc.dds` 에서 다시 따라가지 않는다). */
             template <size_t VariantIndex>
             static string makeVariantCompanion( string_view assetID )
             {
-                static_assert( VariantIndex < SW_COUNT_OF( kFamilyVariants ) && kFamilyVariants[VariantIndex]._suffix.empty() == false, "variant index must name a suffixed family" );
+                static_assert( VariantIndex < SW_COUNT_OF( kArrFamilyVariant ) && kArrFamilyVariant[VariantIndex]._suffix.empty() == false, "variant index must name a suffixed family" );
                 const string_view stem = assetID.substr( 0, assetID.size() - MathUtil::min( assetID.size(), kDDSExtension.size() ) );
-                for ( const FamilyVariant& variant : kFamilyVariants )
+                for ( const FamilyVariant& variant : kArrFamilyVariant )
                 {
                     if ( variant._suffix.empty() == false && StringUtil::endsWith( stem, variant._suffix ) )
                         return {};
                 }
-                return TextureFormatFamily::makeVariantPath( assetID, kFamilyVariants[VariantIndex]._suffix );
+                return TextureFormatFamily::makeVariantPath( assetID, kArrFamilyVariant[VariantIndex]._suffix );
             }
         };
     } // namespace
@@ -106,28 +106,28 @@ namespace sw
         return RHIFormat::Unknown;
     }
 
-    bool TextureFormatFamily::tryResolveTarget( const TextureFormatSettings& settings, string_view targetName, vector<TextureFormatFamily>& outFamilies )
+    bool TextureFormatFamily::tryResolveTarget( const TextureFormatSettings& settings, string_view targetName, vector<TextureFormatFamily>& outListFamily )
     {
-        outFamilies.clear();
-        const auto targetIter = settings._targetMap.find( targetName );
-        if ( targetIter == settings._targetMap.end() || targetIter->second._families.empty() )
+        outListFamily.clear();
+        const auto targetIter = settings._mapTarget.find( targetName );
+        if ( targetIter == settings._mapTarget.end() || targetIter->second._listFamily.empty() )
         {
             SW_LOG_ERROR_ID( "TextureFormats.UnknownTarget", "Texture format target '%#' is not in the table or lists no family", targetName );
             return false;
         }
-        for ( const string& familyName : targetIter->second._families )
+        for ( const string& familyName : targetIter->second._listFamily )
         {
-            const auto          familyIter = settings._familyMap.find( familyName );
-            const bool          bKnown     = familyIter != settings._familyMap.end();
+            const auto          familyIter = settings._mapFamily.find( familyName );
+            const bool          bKnown     = familyIter != settings._mapFamily.end();
             TextureFormatFamily resolved;
             if ( bKnown == false )
                 SW_LOG_ERROR_ID( "TextureFormats.UnknownFamily", "Texture format target '%#' lists family '%#' which the table does not have", targetName, familyName );
             if ( bKnown == false || TextureFormatFamilyInternal::tryResolveFamily( familyName, familyIter->second, resolved ) == false )
             {
-                outFamilies.clear();
+                outListFamily.clear();
                 return false;
             }
-            outFamilies.push_back( std::move( resolved ) );
+            outListFamily.push_back( std::move( resolved ) );
         }
         return true;
     }
@@ -136,9 +136,9 @@ namespace sw
     {
         string targetName;
         uint32 matchCount{ 0 };
-        for ( const auto& target : settings._targetMap )
+        for ( const auto& target : settings._mapTarget )
         {
-            for ( const string& platform : target.second._platforms )
+            for ( const string& platform : target.second._listPlatform )
             {
                 if ( platform != platformName )
                     continue;
@@ -148,47 +148,47 @@ namespace sw
         }
         if ( matchCount != 1 )
         {
-            SW_LOG_ERROR_ID( "TextureFormats.PlatformTarget", "Platform '%#' is listed by %# texture format targets - exactly one target must list it (_platforms)", platformName, matchCount );
+            SW_LOG_ERROR_ID( "TextureFormats.PlatformTarget", "Platform '%#' is listed by %# texture format targets - exactly one target must list it (_listPlatform)", platformName, matchCount );
             return {};
         }
         return targetName;
     }
 
-    bool TextureFormatFamily::tryResolveCookFamilies( const TextureFormatSettings& settings, vector<TextureFormatFamily>& outFamilies )
+    bool TextureFormatFamily::tryResolveCookFamilies( const TextureFormatSettings& settings, vector<TextureFormatFamily>& outListFamily )
     {
-        outFamilies.clear();
-        for ( const auto& target : settings._targetMap )
+        outListFamily.clear();
+        for ( const auto& target : settings._mapTarget )
         {
-            vector<TextureFormatFamily> targetFamilies;
-            if ( tryResolveTarget( settings, target.first, targetFamilies ) == false )
+            vector<TextureFormatFamily> listTargetFamily;
+            if ( tryResolveTarget( settings, target.first, listTargetFamily ) == false )
             {
-                outFamilies.clear();
+                outListFamily.clear();
                 return false; // 까닭은 resolveTarget 이 남겼다
             }
-            for ( TextureFormatFamily& family : targetFamilies )
+            for ( TextureFormatFamily& family : listTargetFamily )
             {
-                if ( family._suffix.empty() == false && VectorUtil::containsBy<&TextureFormatFamily::_name>( outFamilies, family._name ) == false )
-                    outFamilies.push_back( std::move( family ) );
+                if ( family._suffix.empty() == false && VectorUtil::containsBy<&TextureFormatFamily::_name>( outListFamily, family._name ) == false )
+                    outListFamily.push_back( std::move( family ) );
             }
         }
         return true;
     }
 
-    bool TextureFormatFamily::tryResolveEngineCookFamilies( vector<TextureFormatFamily>& outFamilies )
+    bool TextureFormatFamily::tryResolveEngineCookFamilies( vector<TextureFormatFamily>& outListFamily )
     {
-        outFamilies.clear();
+        outListFamily.clear();
         const EngineConfig* const pConfig = engine::findSubsystem<EngineConfig>();
         if ( pConfig == nullptr )
         {
             SW_LOG_ERROR_ID( "TextureFormats.NoEngineConfig", "The engine config (texture format table) is not bound - the cook families cannot be listed" );
             return false;
         }
-        return tryResolveCookFamilies( pConfig->_textureFormats, outFamilies );
+        return tryResolveCookFamilies( pConfig->_textureFormats, outListFamily );
     }
 
-    const TextureFormatFamily* TextureFormatFamily::selectFamily( const vector<TextureFormatFamily>& families, const IRHIDevice& device )
+    const TextureFormatFamily* TextureFormatFamily::selectFamily( const vector<TextureFormatFamily>& listFamily, const IRHIDevice& device )
     {
-        for ( const TextureFormatFamily& family : families )
+        for ( const TextureFormatFamily& family : listFamily )
         {
             // 색 형식은 sRGB 규칙의 텍스처가 sRGB 짝으로 굽힌다. 짝을 못 읽는 장치에서 이 묶음을 고르면 그 텍스처만 만들지 못한다.
             const optional<RHIFormat> srgbColor   = RHIFormatInfo::toSRGB( family._color );
@@ -207,10 +207,10 @@ namespace sw
             return {};
         const TextureFormatSettings& settings   = pConfig->_textureFormats;
         const string                 targetName = findPlatformTarget( settings, build::kPlatformName );
-        vector<TextureFormatFamily>  families;
-        if ( targetName.empty() || tryResolveTarget( settings, targetName, families ) == false )
+        vector<TextureFormatFamily>  listFamily;
+        if ( targetName.empty() || tryResolveTarget( settings, targetName, listFamily ) == false )
             return {}; // 까닭은 위에서 남겼다
-        const TextureFormatFamily* const pFamily = selectFamily( families, device );
+        const TextureFormatFamily* const pFamily = selectFamily( listFamily, device );
         if ( pFamily == nullptr )
         {
             SW_LOG_ERROR_ID( "TextureFormats.NoSupportedFamily", "This device supports no texture format family of target '%#'", targetName );

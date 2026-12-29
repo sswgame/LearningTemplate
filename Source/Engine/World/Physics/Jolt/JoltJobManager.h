@@ -77,7 +77,7 @@ namespace sw
         Job* popQueuedJob();
 
     private:
-        ExecutorSlot                _executorSlots[kMaxExecutorSlotCount];
+        ExecutorSlot                _arrExecutorSlot[kMaxExecutorSlotCount];
         EventCount                  _executorExit; ///< 칸의 나옴 수가 오를 때 깨운다(`WaitForJobs` 가 잠드는 곳)
         JPH::FixedSizeFreeList<Job> _jobs;
         /**

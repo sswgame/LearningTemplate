@@ -52,8 +52,8 @@ namespace sw::editor
 
             [[nodiscard]] static bool capturePlaySnapshot( PlaySessionData& data, PlaySessionData::SnapshotSaveFunction pfnSave )
             {
-                data._snapshot._snapshots.clear();
-                data._snapshot._startObjectIDs.clear();
+                data._snapshot._listSnapshot.clear();
+                data._snapshot._listStartObjectID.clear();
                 data._snapshot._bHasSnapshot         = SW_FALSE;
                 data._snapshot._bStartedWithoutScene = SW_FALSE;
 
@@ -72,17 +72,17 @@ namespace sw::editor
                 data._snapshot._sceneAssembly   = pScene->captureAssembly();
 
                 GameObjectManager*  pObjects = pScene->getObjectManager();
-                vector<GameObject*> allObjects;
-                pObjects->getAllGameObjects( DevSceneIterationAccess::getKey(), allObjects );
-                data._snapshot._snapshots.reserve( allObjects.size() );
-                data._snapshot._startObjectIDs.reserve( allObjects.size() );
+                vector<GameObject*> listAllObject;
+                pObjects->getAllGameObjects( DevSceneIterationAccess::getKey(), listAllObject );
+                data._snapshot._listSnapshot.reserve( listAllObject.size() );
+                data._snapshot._listStartObjectID.reserve( listAllObject.size() );
 
-                for ( GameObject* pGameObject : allObjects )
+                for ( GameObject* pGameObject : listAllObject )
                 {
                     if ( pGameObject == nullptr )
                         continue;
 
-                    data._snapshot._startObjectIDs.push_back( pGameObject->getObjectID() );
+                    data._snapshot._listStartObjectID.push_back( pGameObject->getObjectID() );
                     ScenePlaySnapshot::ObjectSnapshot entry;
                     entry._identity                    = ObjectStateSerializer::captureIdentity( pGameObject );
                     entry._name                        = pGameObject->getName().c_str();
@@ -96,7 +96,7 @@ namespace sw::editor
                         entry._bNestedPart = true;
                     }
                     const TerrainComponent* pTerrain      = pGameObject->getComponent<TerrainComponent>();
-                    const bool              bTerrainSaved = pTerrain == nullptr || pTerrain->hasWrittenEdits() == false || StateIO::writeBytes( *pTerrain, entry._terrainEdits );
+                    const bool              bTerrainSaved = pTerrain == nullptr || pTerrain->hasWrittenEdits() == false || StateIO::writeBytes( *pTerrain, entry._listTerrainEdit );
 
                     // 한 오브젝트라도 못 찍으면 Play 를 거절한다. Stop 이 그 오브젝트를 되돌릴 수 없다(언리얼 PIE 도 월드 복제가 지면 시작하지 않는다). 지형 편집 바이트도 같다.
                     const bool bSaved = bTerrainSaved && ( pfnSave != nullptr ? pfnSave( pGameObject, entry._bytes )
@@ -107,31 +107,31 @@ namespace sw::editor
                         data._snapshot = ScenePlaySnapshot{};
                         return false;
                     }
-                    data._snapshot._snapshots.push_back( std::move( entry ) );
+                    data._snapshot._listSnapshot.push_back( std::move( entry ) );
                 }
-                VectorUtil::sort( data._snapshot._startObjectIDs );
+                VectorUtil::sort( data._snapshot._listStartObjectID );
 
                 data._snapshot._bHasSnapshot = SW_TRUE;
                 SW_LOG_TRACE_ID( "EditorPlaySessionSubsystem.PlaySnapshotCapturedObjects", "Play snapshot captured (%# objects).",
-                                 static_cast<uint32>( data._snapshot._snapshots.size() ) );
+                                 static_cast<uint32>( data._snapshot._listSnapshot.size() ) );
                 return true;
             }
 
             /** @brief 되돌리기 1 단계: 시작 때 없던 오브젝트(플레이 도중 생성된 것)를 파괴합니다. */
             static void destroySpawnedDuringPlay( const PlaySessionData& data, GameObjectManager& objects )
             {
-                const vector<uint64>& startIDs = data._snapshot._startObjectIDs;
+                const vector<uint64>& listStartID = data._snapshot._listStartObjectID;
 
-                vector<GameObject*> allObjects;
-                objects.getAllGameObjects( DevSceneIterationAccess::getKey(), allObjects );
+                vector<GameObject*> listAllObject;
+                objects.getAllGameObjects( DevSceneIterationAccess::getKey(), listAllObject );
 
-                vector<GameObject*> toDestroyList;
-                for ( GameObject* pGameObject : allObjects )
+                vector<GameObject*> listToDestroy;
+                for ( GameObject* pGameObject : listAllObject )
                 {
-                    if ( pGameObject != nullptr && std::binary_search( startIDs.begin(), startIDs.end(), pGameObject->getObjectID() ) == false )
-                        toDestroyList.push_back( pGameObject );
+                    if ( pGameObject != nullptr && std::binary_search( listStartID.begin(), listStartID.end(), pGameObject->getObjectID() ) == false )
+                        listToDestroy.push_back( pGameObject );
                 }
-                for ( GameObject* pGameObject : toDestroyList )
+                for ( GameObject* pGameObject : listToDestroy )
                 {
                     EditorObjectRemoval::remove( objects, pGameObject );
                 }
@@ -143,7 +143,7 @@ namespace sw::editor
              */
             static void restoreSnapshotObjects( const PlaySessionData& data, Scene* pScene, GameObjectManager& objects, ObjectStateBatch& inoutBatch )
             {
-                for ( const ScenePlaySnapshot::ObjectSnapshot& snap : data._snapshot._snapshots )
+                for ( const ScenePlaySnapshot::ObjectSnapshot& snap : data._snapshot._listSnapshot )
                 {
                     GameObject* pGameObject = objects.findGameObjectByID( snap._identity._objectID );
 
@@ -201,7 +201,7 @@ namespace sw::editor
                 GameObjectManager* pObjects = editor::EditorSceneUtil::getActiveObjectManager();
                 if ( pObjects == nullptr )
                 {
-                    data._snapshot._snapshots.clear();
+                    data._snapshot._listSnapshot.clear();
                     data._snapshot._bHasSnapshot = SW_FALSE;
                     return;
                 }
@@ -225,20 +225,20 @@ namespace sw::editor
                 batch.finishLive();
 
                 // 4. 플레이 전에 칠한 지형 편집을 되돌려 쓴다. 다시 만든 지형 컴포넌트는 디스크 에셋을 읽은 상태다.
-                for ( ScenePlaySnapshot::ObjectSnapshot& snap : data._snapshot._snapshots )
+                for ( ScenePlaySnapshot::ObjectSnapshot& snap : data._snapshot._listSnapshot )
                 {
-                    if ( snap._terrainEdits.empty() )
+                    if ( snap._listTerrainEdit.empty() )
                         continue;
                     GameObject*       pGameObject = pObjects->findGameObjectByID( snap._identity._objectID );
                     TerrainComponent* pTerrain    = pGameObject != nullptr ? pGameObject->getComponent<TerrainComponent>() : nullptr;
                     if ( pTerrain != nullptr )
-                        ComponentStateCodec::restoreComponent( *pTerrain, std::move( snap._terrainEdits ) );
+                        ComponentStateCodec::restoreComponent( *pTerrain, std::move( snap._listTerrainEdit ) );
                 }
 
                 SW_LOG_TRACE_ID( "EditorPlaySessionSubsystem.PlaySnapshotRestoredObjects", "Play snapshot restored (%# objects).",
-                                 static_cast<uint32>( data._snapshot._snapshots.size() ) );
+                                 static_cast<uint32>( data._snapshot._listSnapshot.size() ) );
 
-                data._snapshot._snapshots.clear();
+                data._snapshot._listSnapshot.clear();
                 data._snapshot._bHasSnapshot = SW_FALSE;
             }
 
@@ -249,13 +249,13 @@ namespace sw::editor
             static void applyKeptStates( PlaySessionData& data, EditorTransaction& transaction )
             {
                 GameObjectManager* pObjects = editor::EditorSceneUtil::getActiveObjectManager();
-                if ( data._snapshot._keptList.empty() || pObjects == nullptr )
+                if ( data._snapshot._listKept.empty() || pObjects == nullptr )
                 {
-                    data._snapshot._keptList.clear();
+                    data._snapshot._listKept.clear();
                     return;
                 }
 
-                for ( const ScenePlaySnapshot::ObjectSnapshot& kept : data._snapshot._keptList )
+                for ( const ScenePlaySnapshot::ObjectSnapshot& kept : data._snapshot._listKept )
                 {
                     GameObject* pGameObject = pObjects->findGameObjectByID( kept._identity._objectID );
                     if ( pGameObject == nullptr )
@@ -277,8 +277,8 @@ namespace sw::editor
                     if ( bApplied == false )
                         SW_LOG_WARNING_ID( "EditorPlaySessionSubsystem.KeepSimulationChangesFailed", "Keep Simulation Changes: failed to apply the play state of '%#'", kept._name.c_str() );
                 }
-                SW_LOG_INFO_ID( "EditorPlaySessionSubsystem.KeptPlayStateObject", "Kept the play state of %# object(s).", static_cast<uint32>( data._snapshot._keptList.size() ) );
-                data._snapshot._keptList.clear();
+                SW_LOG_INFO_ID( "EditorPlaySessionSubsystem.KeptPlayStateObject", "Kept the play state of %# object(s).", static_cast<uint32>( data._snapshot._listKept.size() ) );
+                data._snapshot._listKept.clear();
             }
 
             /**
@@ -649,7 +649,7 @@ namespace sw::editor
         // 정지에서 일시정지로 가면 일시정지 상태로 플레이를 시작한다. 스냅샷과 시작은 하고 씬은 틱하지 않는다.
         if ( previous == PlaySessionState::Stopped )
         {
-            pData->_snapshot._keptList.clear();
+            pData->_snapshot._listKept.clear();
             if ( captureSnapshot( *pData ) == false )
             {
                 pData->_state = PlaySessionState::Stopped; // 거절했다(위 로그). 스냅샷 없이 시작하면 Stop 이 편집 씬을 되돌리지 못한다
@@ -695,7 +695,7 @@ namespace sw::editor
         entry._name     = pObject->getName().c_str();
         if ( ObjectStateSerializer::save( pObject, entry._bytes, ObjectSaveParams{ SerializePurpose::Authoring } ) == false )
             return false;
-        for ( ScenePlaySnapshot::ObjectSnapshot& kept : data._snapshot._keptList )
+        for ( ScenePlaySnapshot::ObjectSnapshot& kept : data._snapshot._listKept )
         {
             if ( kept._identity._objectID == entry._identity._objectID )
             {
@@ -703,7 +703,7 @@ namespace sw::editor
                 return true;
             }
         }
-        data._snapshot._keptList.push_back( std::move( entry ) );
+        data._snapshot._listKept.push_back( std::move( entry ) );
         return true;
     }
 

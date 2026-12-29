@@ -85,11 +85,11 @@ namespace sw
         PROPERTY()
         uint32 _tick{ 0 };
         PROPERTY( MaxCount = kMaxListSize )
-        vector<int32> _teamGauges{};
+        vector<int32> _listTeamGauge{};
         PROPERTY( MaxCount = kMaxListSize )
-        vector<MechPilotSnapshot> _pilots{};
+        vector<MechPilotSnapshot> _listPilot{};
         PROPERTY( MaxCount = kMaxListSize )
-        vector<MechProjectileSnapshot> _projectiles{};
+        vector<MechProjectileSnapshot> _listProjectile{};
         PROPERTY( Min = -1, Max = 255 )
         int32 _winningTeam{ kNoTeam }; ///< 무승부 · 판이 이어짐은 팀 정본의 팀 없음
         PROPERTY()

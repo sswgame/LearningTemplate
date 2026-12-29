@@ -15,9 +15,9 @@
 
 namespace sw
 {
-    void LawWitnessComponent::collect( const GameObjectManager& manager, vector<LawWitness>& outWitnesses )
+    void LawWitnessComponent::collect( const GameObjectManager& manager, vector<LawWitness>& outListWitness )
     {
-        outWitnesses.clear();
+        outListWitness.clear();
         for ( const LawWitnessComponent* pWitness : manager.getComponentRegistry().getAll<LawWitnessComponent>() )
         {
             const GameObject&               owner      = pWitness->getOwner();
@@ -32,9 +32,9 @@ namespace sw
             witness._position = pScene->getWorldPosition();
             witness._forward  = float3::transformVector( float3{ 0.0f, 0.0f, 1.0f }, pScene->getWorldMatrix() );
             witness._bLawman  = pWitness->_bLawman ? SW_TRUE : SW_FALSE;
-            outWitnesses.push_back( witness );
+            outListWitness.push_back( witness );
         }
-        VectorUtil::sort( outWitnesses, []( const LawWitness& lhs, const LawWitness& rhs )
+        VectorUtil::sort( outListWitness, []( const LawWitness& lhs, const LawWitness& rhs )
         { return lhs._id < rhs._id; } );
     }
 } // namespace sw

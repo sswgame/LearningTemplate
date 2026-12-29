@@ -21,25 +21,25 @@ SW_TEST_CASE( RaisingScreenTest, RowsSpendSlotsOfTheSubject )
     RaisingComponent* const pSubject = manager.createGameObject( hashed_string( "Pupil" ) )->addComponent<RaisingComponent>();
     RaisingActivityDef      lift;
     lift._id = hashed_string( "lift" );
-    lift._gains.push_back( RaisingGain{ hashed_string( "str" ), 5 } );
-    test::ReflectedFieldRead::edit<vector<RaisingActivityDef>>( *pSubject, "_activities" ) = vector<RaisingActivityDef>{ lift };
+    lift._listGain.push_back( RaisingGain{ hashed_string( "str" ), 5 } );
+    test::ReflectedFieldRead::edit<vector<RaisingActivityDef>>( *pSubject, "_listActivity" ) = vector<RaisingActivityDef>{ lift };
     test::ReflectedFieldRead::write( *pSubject, "_slotsPerDay", int32{ 1 } );
     RaisingScreenComponent* const pScreen = manager.createGameObject( hashed_string( "Board" ) )->addComponent<RaisingScreenComponent>();
     test::ReflectedFieldRead::write( *pScreen, "_subject", hashed_string( "Pupil" ) );
     manager.beginPlay();
 
-    vector<PanelRow> rows;
-    pScreen->populateRows( rows );
-    const optional<int32> open = RowPanelScreen::findNthRow( rows, hashed_string( "performActivity" ), 0 );
+    vector<PanelRow> listRow;
+    pScreen->populateRows( listRow );
+    const optional<int32> open = RowPanelScreen::findNthRow( listRow, hashed_string( "performActivity" ), 0 );
     SW_REQUIRE_TRUE( open.has_value() );
     SW_REQUIRE_TRUE( pScreen->pickRow( *open ) );
     SW_EXPECT_EQUAL( 5, pSubject->findStat( hashed_string( "str" ) ) );
     SW_EXPECT_EQUAL( 0, pSubject->getSlotsLeft() );
 
-    pScreen->populateRows( rows );
-    const optional<int32> spent = RowPanelScreen::findNthRow( rows, hashed_string( "performActivity" ), 0 );
+    pScreen->populateRows( listRow );
+    const optional<int32> spent = RowPanelScreen::findNthRow( listRow, hashed_string( "performActivity" ), 0 );
     SW_REQUIRE_TRUE( spent.has_value() );
-    SW_EXPECT_FALSE( rows[static_cast<size_t>( *spent )]._bEnabled );
+    SW_EXPECT_FALSE( listRow[static_cast<size_t>( *spent )]._bEnabled );
 }
 
 SW_TEST_FILE_END()

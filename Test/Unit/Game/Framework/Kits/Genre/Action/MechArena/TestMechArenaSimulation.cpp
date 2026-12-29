@@ -110,7 +110,7 @@ namespace
         MechCatalog            _mechs{};
         MechArenaRules         _settings{};
         optional<MechArenaSimulation> _world{};
-        vector<MechArenaEvent> _events{};
+        vector<MechArenaEvent> _listEvent{};
 
         MechArenaRulesTest()
         {
@@ -137,11 +137,11 @@ namespace
             return true;
         }
 
-        expected<int32> addPilot( int32 team, const float3& position, const vector<hashed_string>& meches, const vector<hashed_string>& skills = {} )
+        expected<int32> addPilot( int32 team, const float3& position, const vector<hashed_string>& listMech, const vector<hashed_string>& listSkill = {} )
         {
             MechPilotDesc config;
-            config._mechIDs    = meches;
-            config._skillIDs   = skills;
+            config._listMechID    = listMech;
+            config._listSkillID   = listSkill;
             config._spawnPosition = position;
             config._team          = team;
             return _world->addPilot( config );
@@ -174,14 +174,14 @@ namespace
 
         int32 countEvents( MechArenaEvent::Type type )
         {
-            vector<MechArenaEvent> newList;
-            _world->pollEvents( newList );
-            for ( const MechArenaEvent& event : newList )
+            vector<MechArenaEvent> listNew;
+            _world->pollEvents( listNew );
+            for ( const MechArenaEvent& event : listNew )
             {
-                _events.push_back( event );
+                _listEvent.push_back( event );
             }
             int32 count = 0;
-            for ( const MechArenaEvent& event : _events )
+            for ( const MechArenaEvent& event : _listEvent )
             {
                 count += event._type == type ? 1 : 0;
             }
@@ -192,7 +192,7 @@ namespace
         const MechArenaEvent* findLastEvent( MechArenaEvent::Type type )
         {
             (void)countEvents( type );
-            for ( auto it = _events.rbegin(); it != _events.rend(); ++it )
+            for ( auto it = _listEvent.rbegin(); it != _listEvent.rend(); ++it )
             {
                 if ( it->_type == type )
                     return &*it;
@@ -208,13 +208,13 @@ namespace
             _world->getMatch().writeState( prefix );
             prefix << static_cast<uint32>( _world->getPilotCount() );
             const MechPilot& first = pilot( 0 );
-            prefix << static_cast<uint32>( first._deckMeches.size() );
-            for ( const MechDef* pMech : first._deckMeches )
+            prefix << static_cast<uint32>( first._listDeckMech.size() );
+            for ( const MechDef* pMech : first._listDeckMech )
             {
                 StateIO::writeName( prefix, pMech->_id );
             }
-            prefix << static_cast<uint32>( first._skills.size() );
-            for ( const MechSkillDef* pSkill : first._skills )
+            prefix << static_cast<uint32>( first._listSkill.size() );
+            for ( const MechSkillDef* pSkill : first._listSkill )
             {
                 StateIO::writeName( prefix, pSkill->_id );
             }
@@ -231,26 +231,26 @@ namespace
             Archive boost;
             first._boost.writeState( boost );
             // 록온(`LockOnSelector`)은 리플렉션 형식이라 대상 칸이 그 머리 뒤에 온다
-            return StateIO::kReflectedHeaderBytes + computePilotHead() + kMechFieldParticipant + 4 + 4 * first._participants.size() + kMechPositionsSize + kMechTimersSize + 2 * kMechInputSize +
+            return StateIO::kReflectedHeaderBytes + computePilotHead() + kMechFieldParticipant + 4 + 4 * first._listParticipant.size() + kMechPositionsSize + kMechTimersSize + 2 * kMechInputSize +
                    static_cast<size_t>( healthMachine.getSize() ) + static_cast<size_t>( boost.getSize() );
         }
 
         /** @brief 같은 카탈로그의 새 판에 바이트를 읽습니다. */
-        bool readInFreshWorld( const vector<uint8>& byteList ) const
+        bool readInFreshWorld( const vector<uint8>& listByte ) const
         {
             optional<MechArenaSimulation> target = makeWorld( _settings );
             if ( target.has_value() == false )
                 return false;
-            Archive reading( byteList.data(), byteList.size() );
+            Archive reading( listByte.data(), listByte.size() );
             return target->readState( reading );
         }
 
         template <typename T>
         bool readPatched( size_t offset, T value )
         {
-            vector<uint8> byteList = StateBytesTestUtil::computeStateBytes( *_world );
-            Memory::copy( byteList.data() + offset, &value, sizeof( T ) );
-            return readInFreshWorld( byteList );
+            vector<uint8> listByte = StateBytesTestUtil::computeStateBytes( *_world );
+            Memory::copy( listByte.data() + offset, &value, sizeof( T ) );
+            return readInFreshWorld( listByte );
         }
     };
 } // namespace
@@ -272,7 +272,7 @@ SW_TEST_CASE_F( MechArenaRulesTest, ShotLocksOnAndHits )
     SW_EXPECT_NEAR( 11.0f, pilot( 1 )._position._z, kMechTolerance );
     SW_EXPECT_FALSE( pilot( 1 ).canAct() );
     SW_EXPECT_EQUAL( uint64( 2 ), pilot( 0 )._lockOn.getTarget() ); // 조종사 번호 + 1
-    SW_EXPECT_EQUAL( 2, pilot( 0 )._weaponStates[0].getMagazineAmmo() );
+    SW_EXPECT_EQUAL( 2, pilot( 0 )._listWeaponState[0].getMagazineAmmo() );
 }
 
 /**
@@ -286,14 +286,14 @@ SW_TEST_CASE_F( MechArenaRulesTest, MagazineEmptiesThenReloads )
     _world->setInput( 0, fire );
     step( 6 ); // 0.1 초 간격이면 1, 3, 5 걸음째에 쏜다
     SW_EXPECT_EQUAL( 3, countEvents( MechArenaEvent::Type::Fired ) );
-    SW_EXPECT_EQUAL( 0, pilot( 0 )._weaponStates[0].getMagazineAmmo() );
+    SW_EXPECT_EQUAL( 0, pilot( 0 )._listWeaponState[0].getMagazineAmmo() );
     step( 1 ); // 빈 탄창으로 당겼다
-    SW_EXPECT_TRUE( pilot( 0 )._weaponStates[0].isReloading() );
+    SW_EXPECT_TRUE( pilot( 0 )._listWeaponState[0].isReloading() );
     _world->setInput( 0, MechInput{} );
     step( 6 );
-    SW_EXPECT_FALSE( pilot( 0 )._weaponStates[0].isReloading() );
-    SW_EXPECT_EQUAL( 3, pilot( 0 )._weaponStates[0].getMagazineAmmo() );
-    SW_EXPECT_EQUAL( 0, pilot( 0 )._weaponStates[0].getReserveAmmo() );
+    SW_EXPECT_FALSE( pilot( 0 )._listWeaponState[0].isReloading() );
+    SW_EXPECT_EQUAL( 3, pilot( 0 )._listWeaponState[0].getMagazineAmmo() );
+    SW_EXPECT_EQUAL( 0, pilot( 0 )._listWeaponState[0].getReserveAmmo() );
 }
 
 /**
@@ -352,7 +352,7 @@ SW_TEST_CASE_F( MechArenaRulesTest, HomingSpecialFollowsItsTarget )
     const MechArenaEvent* pFired = findLastEvent( MechArenaEvent::Type::Fired );
     SW_REQUIRE_TRUE( pFired != nullptr );
     SW_EXPECT_EQUAL( 1, pFired->_other.value() ); // 알림의 대상은 탄의 대상과 같다
-    SW_EXPECT_TRUE( pilot( 0 )._specialCooldowns[1].isActive() );
+    SW_EXPECT_TRUE( pilot( 0 )._listSpecialCooldown[1].isActive() );
 
     _world->setInput( 0, MechInput{} );
     step( 1 );
@@ -537,7 +537,7 @@ SW_TEST_CASE_F( MechArenaRulesTest, TransformSwapsSpeedAndWeapons )
     SW_EXPECT_EQUAL( 0, pMech->computeSlotOffset( 0 ) );
     SW_EXPECT_EQUAL( 1, pMech->computeSlotOffset( 1 ) );
     SW_EXPECT_EQUAL( 2, pMech->computeSlotCount() );
-    SW_EXPECT_EQUAL( size_t( 2 ), pilot( 0 )._weaponStates.size() );
+    SW_EXPECT_EQUAL( size_t( 2 ), pilot( 0 )._listWeaponState.size() );
 
     MechInput transform;
     transform.setDown( MechButton::Transform, true );
@@ -682,7 +682,7 @@ SW_TEST_CASE_F( MechArenaRulesTest, TimeLimitComparesGauges )
     SW_EXPECT_TRUE( _world->getMatch().getWinningTeam() == 0 );
 
     SW_REQUIRE_TRUE( openDuel( "gunner", "gunner" ) );
-    _events.clear();
+    _listEvent.clear();
     step( 6 );
     SW_EXPECT_TRUE( _world->isMatchEnded() );
     SW_EXPECT_FALSE( _world->getMatch().getWinningTeam().has_value() );
@@ -747,19 +747,19 @@ SW_TEST_CASE_F( MechArenaRulesTest, MechSwapWaitsForTheNextSortie )
 
     MechArenaSnapshot snapshot;
     _world->makeSnapshot( snapshot ); // 옛 기체에는 무기가 없고 새 기체의 0 번은 주무기다
-    SW_REQUIRE_EQUAL( size_t( 2 ), snapshot._pilots.size() );
-    SW_EXPECT_EQUAL( _mechs.findMechIndex( hashed_string( "sniper" ) ).value(), snapshot._pilots[0]._mechIndex );
-    SW_EXPECT_EQUAL( 0, snapshot._pilots[0]._magazineAmmo );
+    SW_REQUIRE_EQUAL( size_t( 2 ), snapshot._listPilot.size() );
+    SW_EXPECT_EQUAL( _mechs.findMechIndex( hashed_string( "sniper" ) ).value(), snapshot._listPilot[0]._mechIndex );
+    SW_EXPECT_EQUAL( 0, snapshot._listPilot[0]._magazineAmmo );
 
-    const vector<uint8> savedList = StateBytesTestUtil::computeStateBytes( *_world );
-    SW_EXPECT_TRUE( readInFreshWorld( savedList ) ); // 교체를 기다리는 상태도 읽힌다
+    const vector<uint8> listSaved = StateBytesTestUtil::computeStateBytes( *_world );
+    SW_EXPECT_TRUE( readInFreshWorld( listSaved ) ); // 교체를 기다리는 상태도 읽힌다
 
     step( 12 );
     SW_EXPECT_TRUE( pilot( 0 )._state == MechPilotState::Active );
     SW_EXPECT_EQUAL( 1, pilot( 0 )._deckIndex );
     SW_EXPECT_TRUE( pilot( 0 ).getMech()->_id == hashed_string( "gunner" ) );
-    SW_REQUIRE_EQUAL( size_t( 3 ), pilot( 0 )._weaponStates.size() );
-    SW_EXPECT_EQUAL( 3, pilot( 0 )._weaponStates[0].getMagazineAmmo() );
+    SW_REQUIRE_EQUAL( size_t( 3 ), pilot( 0 )._listWeaponState.size() );
+    SW_EXPECT_EQUAL( 3, pilot( 0 )._listWeaponState[0].getMagazineAmmo() );
 
     kill( 1, 0 ); // 바뀐 기체의 코스트가 빠진다. 게이지가 바닥나 팀이 진다
     SW_EXPECT_EQUAL( 0, _world->getMatch().findTeam( 0 )->_costPool );
@@ -849,14 +849,14 @@ SW_TEST_CASE_F( MechArenaRulesTest, SnapshotMirrorsTheWorld )
     _world->makeSnapshot( snapshot );
     SW_EXPECT_EQUAL( getTick( *_world ), snapshot._tick );
     SW_EXPECT_TRUE( snapshot._phase == MatchPhase::InProgress );
-    SW_REQUIRE_EQUAL( size_t( 2 ), snapshot._teamGauges.size() );
-    SW_EXPECT_EQUAL( 600, snapshot._teamGauges[0] );
-    SW_REQUIRE_EQUAL( size_t( 2 ), snapshot._pilots.size() );
-    SW_EXPECT_NEAR( 90.0f, snapshot._pilots[1]._health, kMechTolerance );
-    SW_EXPECT_EQUAL( 2, snapshot._pilots[0]._magazineAmmo );
-    SW_EXPECT_EQUAL( 1, snapshot._pilots[0]._lockTarget );
-    SW_REQUIRE_EQUAL( size_t( 1 ), snapshot._projectiles.size() );
-    SW_EXPECT_EQUAL( 0, snapshot._projectiles[0]._owner );
+    SW_REQUIRE_EQUAL( size_t( 2 ), snapshot._listTeamGauge.size() );
+    SW_EXPECT_EQUAL( 600, snapshot._listTeamGauge[0] );
+    SW_REQUIRE_EQUAL( size_t( 2 ), snapshot._listPilot.size() );
+    SW_EXPECT_NEAR( 90.0f, snapshot._listPilot[1]._health, kMechTolerance );
+    SW_EXPECT_EQUAL( 2, snapshot._listPilot[0]._magazineAmmo );
+    SW_EXPECT_EQUAL( 1, snapshot._listPilot[0]._lockTarget );
+    SW_REQUIRE_EQUAL( size_t( 1 ), snapshot._listProjectile.size() );
+    SW_EXPECT_EQUAL( 0, snapshot._listProjectile[0]._owner );
 }
 
 /**
@@ -877,12 +877,12 @@ SW_TEST_CASE_F( MechArenaRulesTest, StateRoundTripContinuesIdentically )
     step( 1 );
     SW_REQUIRE_TRUE( pilot( 0 )._comboStage == 0 );
 
-    const vector<uint8> savedList = StateBytesTestUtil::computeStateBytes( *_world );
+    const vector<uint8> listSaved = StateBytesTestUtil::computeStateBytes( *_world );
     optional<MechArenaSimulation> restored = makeWorld( _settings );
     SW_REQUIRE_TRUE( restored.has_value() );
-    Archive reading( savedList.data(), savedList.size() );
+    Archive reading( listSaved.data(), listSaved.size() );
     SW_REQUIRE_TRUE( restored->readState( reading ) );
-    SW_EXPECT_TRUE( StateBytesTestUtil::computeStateBytes( *restored ) == savedList );
+    SW_EXPECT_TRUE( StateBytesTestUtil::computeStateBytes( *restored ) == listSaved );
 
     for ( int32 frame = 0; frame < 30; ++frame )
     {
@@ -911,14 +911,14 @@ SW_TEST_CASE_F( MechArenaRulesTest, StateCarriesTheSeed )
 {
     SW_REQUIRE_TRUE( openDuel( "gunner", "gunner", 3.0f ) );
     step( 1 );
-    const vector<uint8> savedList = StateBytesTestUtil::computeStateBytes( *_world );
+    const vector<uint8> listSaved = StateBytesTestUtil::computeStateBytes( *_world );
     MechArenaRules      other     = _settings;
     other._seed                   = _settings._seed + 1u;
     optional<MechArenaSimulation> restored = makeWorld( other );
     SW_REQUIRE_TRUE( restored.has_value() );
-    Archive reading( savedList.data(), savedList.size() );
+    Archive reading( listSaved.data(), listSaved.size() );
     SW_REQUIRE_TRUE( restored->readState( reading ) );
-    SW_EXPECT_TRUE( StateBytesTestUtil::computeStateBytes( *restored ) == savedList );
+    SW_EXPECT_TRUE( StateBytesTestUtil::computeStateBytes( *restored ) == listSaved );
 }
 
 /**
@@ -928,10 +928,10 @@ SW_TEST_CASE_F( MechArenaRulesTest, CraftedHeadIsRefused )
 {
     SW_REQUIRE_TRUE( openDuel( "gunner", "gunner" ) );
     const size_t        head     = computePilotHead();
-    const vector<uint8> byteList = StateBytesTestUtil::computeStateBytes( *_world );
-    SW_REQUIRE_TRUE( readInFreshWorld( byteList ) );
+    const vector<uint8> listByte = StateBytesTestUtil::computeStateBytes( *_world );
+    SW_REQUIRE_TRUE( readInFreshWorld( listByte ) );
 
-    Archive cut( byteList.data(), byteList.size() / 2 );
+    Archive cut( listByte.data(), listByte.size() / 2 );
     SW_EXPECT_FALSE( _world->readState( cut ) );
     SW_EXPECT_EQUAL( 2, _world->getPilotCount() );
 
@@ -1029,18 +1029,18 @@ SW_TEST_CASE( MechArenaTest, CatalogReadsMechsAndSkills )
     SW_REQUIRE_NOT_NULL( pGunner );
     SW_EXPECT_EQUAL( 300, pGunner->_cost );
     SW_EXPECT_TRUE( pGunner->_rangeClass == MechRangeClass::Mid );
-    SW_REQUIRE_EQUAL( size_t( 1 ), pGunner->_modes.size() ); // <Mode> 없이 무기를 달면 형태 하나다
-    SW_EXPECT_TRUE( pGunner->_modes[0]._id == hashed_string( "default" ) );
-    const vector<MechWeaponSlotDef>& weapons = pGunner->_modes[0]._weapons;
-    SW_REQUIRE_EQUAL( size_t( 3 ), weapons.size() );
-    SW_EXPECT_TRUE( weapons[1]._type == MechWeaponType::Special );
-    SW_EXPECT_TRUE( weapons[1]._projectileID.key() == hashed_string( "missile" ) );
-    SW_EXPECT_TRUE( weapons[2]._combo.key() == hashed_string( "saber" ) );
+    SW_REQUIRE_EQUAL( size_t( 1 ), pGunner->_listMode.size() ); // <Mode> 없이 무기를 달면 형태 하나다
+    SW_EXPECT_TRUE( pGunner->_listMode[0]._id == hashed_string( "default" ) );
+    const vector<MechWeaponSlotDef>& listWeapon = pGunner->_listMode[0]._listWeapon;
+    SW_REQUIRE_EQUAL( size_t( 3 ), listWeapon.size() );
+    SW_EXPECT_TRUE( listWeapon[1]._type == MechWeaponType::Special );
+    SW_EXPECT_TRUE( listWeapon[1]._projectileID.key() == hashed_string( "missile" ) );
+    SW_EXPECT_TRUE( listWeapon[2]._combo.key() == hashed_string( "saber" ) );
 
     const MechDef* pFlyer = catalog.findMech( hashed_string( "flyer" ) );
     SW_REQUIRE_NOT_NULL( pFlyer );
-    SW_REQUIRE_EQUAL( size_t( 2 ), pFlyer->_modes.size() );
-    SW_EXPECT_NEAR( 20.0f, pFlyer->_modes[1]._speed, kMechTolerance );
+    SW_REQUIRE_EQUAL( size_t( 2 ), pFlyer->_listMode.size() );
+    SW_EXPECT_NEAR( 20.0f, pFlyer->_listMode[1]._speed, kMechTolerance );
 
     const MechSkillDef* pSkill = catalog.findSkill( hashed_string( "rage" ) );
     SW_REQUIRE_NOT_NULL( pSkill );
@@ -1133,11 +1133,11 @@ SW_TEST_CASE_F( MechArenaRulesTest, WorldDeterminism )
         (void)world.addTeam( hashed_string( "A" ) );
         (void)world.addTeam( hashed_string( "B" ) );
         MechPilotDesc gunner;
-        gunner._mechIDs = { hashed_string( "gunner" ) };
+        gunner._listMechID = { hashed_string( "gunner" ) };
         gunner._team       = 0;
         MechPilotDesc flyer;
-        flyer._mechIDs    = { hashed_string( "flyer" ) };
-        flyer._skillIDs   = { hashed_string( "iron" ) };
+        flyer._listMechID    = { hashed_string( "flyer" ) };
+        flyer._listSkillID   = { hashed_string( "iron" ) };
         flyer._spawnPosition = float3{ 0.0f, 0.0f, 8.0f };
         flyer._team          = 1;
         if ( world.addPilot( gunner ) != 0 || world.addPilot( flyer ) != 1 )

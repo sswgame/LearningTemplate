@@ -64,7 +64,7 @@ namespace sw
 
             static void list( LocalStoreRequest& request, ILocalStoreBackend& storage, const LocalSealContext&, LocalStoreCompletion& outCompletion )
             {
-                outCompletion._result = storage.listSlots( request._slot, outCompletion._slotEntries );
+                outCompletion._result = storage.listSlots( request._slot, outCompletion._listSlotEntry );
             }
         };
 
@@ -74,7 +74,7 @@ namespace sw
             void ( *_run )( LocalStoreRequest& request, ILocalStoreBackend& storage, const LocalSealContext& sealContext, LocalStoreCompletion& outCompletion );
         };
 
-        constexpr EnumArray<LocalStoreOperation, LocalStoreOperationRow> kLocalStoreOperationRows = EnumArray<LocalStoreOperation, LocalStoreOperationRow>::makeKeyed( {
+        constexpr EnumArray<LocalStoreOperation, LocalStoreOperationRow> kArrLocalStoreOperationRow = EnumArray<LocalStoreOperation, LocalStoreOperationRow>::makeKeyed( {
             { LocalStoreOperation::Read,   { &LocalStoreOperationOps::isValidSlot, &LocalStoreOperationOps::read }},
             {LocalStoreOperation::Write, { &LocalStoreOperationOps::isValidWrite, &LocalStoreOperationOps::write }},
             {LocalStoreOperation::Erase,  { &LocalStoreOperationOps::isValidSlot, &LocalStoreOperationOps::erase }},
@@ -84,7 +84,7 @@ namespace sw
 
     bool LocalStoreRequest::tryMakeInvalidCompletion( const LocalStoreRequest& request, LocalStoreCompletion& outCompletion )
     {
-        const bool bValid = request._operation < LocalStoreOperation::Count && kLocalStoreOperationRows[request._operation]._isValid( request );
+        const bool bValid = request._operation < LocalStoreOperation::Count && kArrLocalStoreOperationRow[request._operation]._isValid( request );
         if ( bValid )
             return false;
         outCompletion = makeCompletion( request, LocalStoreResult::Invalid );
@@ -97,7 +97,7 @@ namespace sw
         if ( tryMakeInvalidCompletion( request, completion ) )
             return completion;
         completion = makeCompletion( request, LocalStoreResult::Ok );
-        kLocalStoreOperationRows[request._operation]._run( request, storage, sealContext, completion );
+        kArrLocalStoreOperationRow[request._operation]._run( request, storage, sealContext, completion );
         return completion;
     }
 

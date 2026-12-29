@@ -1,12 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- 망각의 샘 — 들어오면 toughness 두 랭크를 되돌린다(점수 환급 · 패시브 제거). -->
 <ZoneProfile>
-	<_modules>
+	<_listModule>
 		<ZoneBehaviorDef _name="forget" _type="Action">
-			<_params>
+			<_listParam>
 				<ZoneParamDef _name="on" _value="Enter" />
 				<ZoneParamDef _name="do" _value="growth.rankDownSkill(skill=toughness); growth.rankDownSkill(skill=toughness)" />
-			</_params>
+			</_listParam>
 		</ZoneBehaviorDef>
-	</_modules>
+	</_listModule>
 </ZoneProfile>

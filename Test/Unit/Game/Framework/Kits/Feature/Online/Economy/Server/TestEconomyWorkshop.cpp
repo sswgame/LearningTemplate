@@ -237,7 +237,7 @@ SW_TEST_CASE( EconomyWorkshopTest, DestroyedItemIsBurnedOnce )
 {
     WorkshopFixture             fixture;
     LedgerItemState state;
-    state._socketedList = { LedgerAssetID::parseOrEmpty( "item.gem" ) };
+    state._listSocketed = { LedgerAssetID::parseOrEmpty( "item.gem" ) };
     fixture.mint( kGlass, state );
     SW_REQUIRE_TRUE( fixture.run( WorkshopFixture::makeInput( EconomyWorkshopAction::Enhance, kGlass, 1 ) ) == EconomyResult::Ok );
     SW_EXPECT_TRUE( fixture._reply._enhance == EnhanceResult::Destroyed );
@@ -291,7 +291,7 @@ SW_TEST_CASE( EconomyWorkshopTest, EvolutionKeepsTheNarrowerTransferRule )
     SW_EXPECT_EQUAL( string( "item.cap" ), fixture._reply._item._assetID.getDefinitionID().getText() );
     SW_EXPECT_EQUAL( int32( 1 ), reverted._transferLeft );
     SW_EXPECT_TRUE( reverted._bBound == SW_TRUE );
-    SW_EXPECT_TRUE( reverted._pastForms.empty() );
+    SW_EXPECT_TRUE( reverted._listPastForm.empty() );
     SW_REQUIRE_TRUE( LedgerStore::readItemTrace( fixture._database, cap, trace ) == ServiceStoreResult::Ok );
     SW_EXPECT_EQUAL( revertedID, trace._currentID.getText() );
     SW_EXPECT_EQUAL( int64( 1 ), fixture.getBalanceOf( "item.shard" ) );

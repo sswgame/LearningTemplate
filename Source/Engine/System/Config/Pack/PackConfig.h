@@ -30,7 +30,7 @@ namespace sw
     /**
      * @struct PackEntryStorageRule
      * @brief 팩 항목의 저장 방식(`PackEntryStorage`)을 고르는 한 곳입니다 — 쿠커(`PackCooker`) · 모드 팩 빌더(`ModPackBuilder`)가 함께 부른다(패치 빌더는 새 빌드 팩이 고른 방식을 옮긴다).
-     * @details 확장자가 @p storedExtensions 에 있으면 `Stored`, 아니면 `Blocks`. 범위로 읽는 텍스처(`.dds` — 밉 스트리밍이 밉 구간만 읽는다, MR-3)가 `Blocks` 로 고르면 오류다:
+     * @details 확장자가 @p listStoredExtension 에 있으면 `Stored`, 아니면 `Blocks`. 범위로 읽는 텍스처(`.dds` — 밉 스트리밍이 밉 구간만 읽는다, MR-3)가 `Blocks` 로 고르면 오류다:
      *          BC · ASTC 는 이미 압축이라 블록 압축의 이득이 작고 범위를 읽을 때마다 푸는 비용만 남는다(언리얼 IoStore 도 텍스처 벌크 데이터를 압축하지 않는 설정이 기본이다).
      *          빌더마다 규칙을 따로 쓰면 한 쪽만 어기는 모양이 생긴다 — 그래서 이 함수 하나다.
      */
@@ -39,7 +39,7 @@ namespace sw
         static constexpr string_view kRangeReadExtension = ".dds"; ///< 밉 구간을 범위로 읽는 형식(`TextureMipLayout`)
 
         /** @brief 팩 안 경로 @p relativePath 의 저장 방식입니다. `.dds` 가 `Stored` 목록에 없으면 오류(`PackEntryStorageRule.CompressedTextureEntry`)를 남기고 실패입니다. */
-        [[nodiscard]] static expected<PackEntryStorage> select( string_view relativePath, const vector<string>& storedExtensions );
+        [[nodiscard]] static expected<PackEntryStorage> select( string_view relativePath, const vector<string>& listStoredExtension );
     };
 
     struct PackWriterDesc;
@@ -102,7 +102,7 @@ namespace sw
         string _name; ///< 청크 이름(`streaming_audio`) — 파일 이름의 한 마디
 
         PROPERTY( Required )
-        vector<string> _patterns; ///< 도메인 기준 경로 패턴(`audio/music/**`)
+        vector<string> _listPattern; ///< 도메인 기준 경로 패턴(`audio/music/**`)
 
         /** @brief 청크 이름으로 쓸 수 있으면(비지 않고 글자 · 숫자 · `_` · `-` 만) true 입니다. 설정 검사(`PackSplitSettings::validate`)가 쓰고, 쿠커의 나누기도 그 검사를 부른다. */
         [[nodiscard]] static bool isValidName( string_view name );
@@ -128,7 +128,7 @@ namespace sw
         uint64 _maxPackBytes{ 0 };
 
         PROPERTY( Required )
-        vector<PackChunkRule> _chunkRules; ///< 이름 붙은 청크(빈 목록이면 모두 기본 청크). 기동 때 마운트한다
+        vector<PackChunkRule> _listChunkRule; ///< 이름 붙은 청크(빈 목록이면 모두 기본 청크). 기동 때 마운트한다
 
         /**
          * @brief 씬 청크로 미루는 씬 파일 패턴(에셋 id 기준 — `game/maps/<게임>/<이름>.scene.xml` 꼴의 와일드카드)입니다. 빈 목록이면 씬 청크가 없다(모두 기동 필수).
@@ -137,7 +137,7 @@ namespace sw
          *          언리얼 청크 pak · 유니티 Addressables 의 씬 그룹 자리다.
          */
         PROPERTY( Required )
-        vector<string> _scenePatterns;
+        vector<string> _listScenePattern;
 
         /** @brief 청크 이름이 쓸 수 있는 글자인지와 서로 겹치지 않는지(대소문자 무시) 봅니다(`PackConfig::validate` 와 `PackCooker::splitIntoParts` 가 부른다). 쿠킹이 시작하기 전 설정 읽기에서 진다. */
         void validate( ValidationContext& context ) const;
@@ -156,10 +156,10 @@ namespace sw
         string _name; ///< 규칙 이름(로그 · 문서용)
 
         PROPERTY( Required )
-        vector<string> _excludeFolders; ///< 뺄 폴더 이름
+        vector<string> _listExcludeFolder; ///< 뺄 폴더 이름
 
         PROPERTY( Required )
-        vector<string> _excludePatterns; ///< 뺄 파일 패턴(빈 목록이면 패턴 제외 없음)
+        vector<string> _listExcludePattern; ///< 뺄 파일 패턴(빈 목록이면 패턴 제외 없음)
 
         PROPERTY( Required )
         bool _bRecursive{ SW_FALSE }; ///< 참이면 어느 깊이의 폴더든, 거짓이면 도메인 바로 아래 폴더만 뺀다. 코드는 `getDepth` 로 읽는다
@@ -192,9 +192,9 @@ namespace sw
         string _idAttribute; ///< 항목 id 속성(`id`)
 
         /**
-         * @brief 이 카탈로그의 항목을 가리키는 `CatalogKey<Tag>` 의 항목 종류 이름(`ItemDef`)입니다. 비면 형식 있는 칸이 없어 손 형식 칸(`_entryIDProperties`)만 이 카탈로그를 부른다.
+         * @brief 이 카탈로그의 항목을 가리키는 `CatalogKey<Tag>` 의 항목 종류 이름(`ItemDef`)입니다. 비면 형식 있는 칸이 없어 손 형식 칸(`_listEntryIDProperty`)만 이 카탈로그를 부른다.
          * @details 쿠커는 참조 표(`DataCatalogReferenceRules` 의 `<Field>` 줄)에서 이 종류의 칸을 찾아 그 값을 이 카탈로그의 항목으로 부른다. `<Field>` 줄은 리플렉션과 대조되므로
-         *          새 `CatalogKey` 칸을 `_entryIDProperties` 에 또 적지 않는다(언리얼 `FPrimaryAssetId` 처럼 형식이 참조를 안다). 종류가 표에 있고 원소가 같은지는 `PackEntryIDPropertiesTest` 가 본다.
+         *          새 `CatalogKey` 칸을 `_listEntryIDProperty` 에 또 적지 않는다(언리얼 `FPrimaryAssetId` 처럼 형식이 참조를 안다). 종류가 표에 있고 원소가 같은지는 `PackEntryIDPropertiesTest` 가 본다.
          */
         PROPERTY()
         string _catalogKeyTag;
@@ -212,27 +212,27 @@ namespace sw
         REFLECT_BODY();
 
         PROPERTY( Required )
-        vector<PackAlwaysCookRule> _alwaysCooks; ///< 참조가 없어도 담는 묶음(뿌리)
+        vector<PackAlwaysCookRule> _listAlwaysCook; ///< 참조가 없어도 담는 묶음(뿌리)
 
         PROPERTY( Required )
-        vector<string> _unfollowedProperties; ///< 따라가지 않는 경로 칸 — 런타임이 읽지 않는 개발 도구 입력(현지화 수집 뿌리 `assetRoots`)
+        vector<string> _listUnfollowedProperty; ///< 따라가지 않는 경로 칸 — 런타임이 읽지 않는 개발 도구 입력(현지화 수집 뿌리 `assetRoots`)
 
         PROPERTY( Required )
-        vector<PackEntryCatalog> _entryCatalogs; ///< 항목 단위로 고르는 카탈로그
+        vector<PackEntryCatalog> _listEntryCatalog; ///< 항목 단위로 고르는 카탈로그
 
         PROPERTY( Required )
-        vector<PackEntryIDField> _entryIDProperties; ///< 카탈로그 항목을 id 로 가리키는 손 형식 칸(`hashed_string` · 글). `CatalogKey<Tag>` 칸은 `PackEntryCatalog::_catalogKeyTag` 로 찾으므로 적지 않는다
+        vector<PackEntryIDField> _listEntryIDProperty; ///< 카탈로그 항목을 id 로 가리키는 손 형식 칸(`hashed_string` · 글). `CatalogKey<Tag>` 칸은 `PackEntryCatalog::_catalogKeyTag` 로 찾으므로 적지 않는다
 
         /**
          * @brief 게임 하나의 쿠킹 규칙(`GameConfig::_cookRules`)을 이 규칙 뒤에 합칩니다 — 언리얼 `DefaultGame.ini` 의 쿠킹 설정이 엔진 기본을 덮는 모양이다.
          * @details 합치기 규칙은 여기 하나다. 합친 규칙은 팩 단위다(`PackRuleScope`) — 모든 게임을 한 번에 구워도 팩마다 "엔진 규칙 + 그 게임 규칙만" 으로 판정한다.
-         *          - 게임 몫의 팩 @p gamePackRoots 는 그 게임이 싣는 팩 목록에서 공용 팩을 뺀 것이다(`ContentPackList::collectGameOwnedPackRoots`).
+         *          - 게임 몫의 팩 @p listGamePackRoot 는 그 게임이 싣는 팩 목록에서 공용 팩을 뺀 것이다(`ContentPackList::collectGameOwnedPackRoots`).
          *          - 항상 담기: 게임 규칙의 패턴은 에셋 id 이고 그 팩들 가운데 한 팩 안이어야 한다. 규칙은 그 팩들에만 닿는다.
          *          - 엔진 규칙과 이름(항상 담기) · 칸 이름(id 칸)이 같으면 게임 쪽이 이긴다 — 엔진 규칙은 그 팩들에서만 물러나고 다른 팩에는 그대로 닿는다.
          *          - 같은 게임을 다시 합쳐도 결과가 같다(엔진 규칙의 물러날 팩 목록에 같은 루트가 두 번 들지 않는다).
          * @return 팩 목록이 비었거나 빈 루트가 있거나, 패턴이 그 팩들 밖이면 오류를 남기고 false 이고 규칙은 그대로다.
          */
-        [[nodiscard]] bool mergeGameRules( const vector<string>& gamePackRoots, const GameCookRules& gameRules );
+        [[nodiscard]] bool mergeGameRules( const vector<string>& listGamePackRoot, const GameCookRules& gameRules );
     };
 
     /**
@@ -261,13 +261,13 @@ namespace sw
         bool _bExcludeRawShaderSource{ false }; ///< 셰이더 원본(`.hlsl` · `.hlsli`)을 팩에서 뺀다 — 배포물은 쿠킹한 바이너리만 읽는다
 
         PROPERTY( Required )
-        vector<string> _globalExcludeFolders; ///< 어느 깊이에서든 뺄 폴더 이름
+        vector<string> _listGlobalExcludeFolder; ///< 어느 깊이에서든 뺄 폴더 이름
 
         PROPERTY( Required )
-        vector<string> _globalExcludePatterns; ///< 뺄 파일 패턴
+        vector<string> _listGlobalExcludePattern; ///< 뺄 파일 패턴
 
         PROPERTY( Required )
-        vector<PackExcludeRule> _rules; ///< 이름 붙은 제외 규칙
+        vector<PackExcludeRule> _listRule; ///< 이름 붙은 제외 규칙
 
         PROPERTY( Required )
         PackCookRules _cookRules; ///< 담을 뿌리 규칙 — 제외를 지난 파일 가운데 뿌리에서 참조로 닿는 것만 담는다

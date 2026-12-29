@@ -15,6 +15,6 @@ namespace sw::fixture
     {
         REFLECT_BODY();
         PROPERTY()
-        unordered_map<string, DataPath> _pathMap;
+        unordered_map<string, DataPath> _mapPath;
     };
 } // namespace sw::fixture

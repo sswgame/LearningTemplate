@@ -41,12 +41,12 @@ SW_TEST_CASE( PlatformGamepadLayoutTest, StandardButtonsMapToEngineButtons )
 /** @brief [PlatformGamepadLayoutTest] 눌림 배열이 엔진 버튼 비트로 모이고, 방아쇠 · 홈의 눌림은 비트가 없다 */
 SW_TEST_CASE( PlatformGamepadLayoutTest, StandardMaskSkipsTriggersAndHome )
 {
-    bool digitalArray[PlatformGamepadLayout::kStandardButtonCount]{};
-    digitalArray[0]     = true; // A
-    digitalArray[7]     = true; // 오른 방아쇠 — 축으로 간다
-    digitalArray[14]    = true; // D패드 왼쪽
-    digitalArray[16]    = true; // 홈 — 엔진 버튼 없음
-    const uint32 mask = PlatformGamepadLayout::makeStandardButtonMask( digitalArray, PlatformGamepadLayout::kStandardButtonCount );
+    bool arrDigital[PlatformGamepadLayout::kStandardButtonCount]{};
+    arrDigital[0]     = true; // A
+    arrDigital[7]     = true; // 오른 방아쇠 — 축으로 간다
+    arrDigital[14]    = true; // D패드 왼쪽
+    arrDigital[16]    = true; // 홈 — 엔진 버튼 없음
+    const uint32 mask = PlatformGamepadLayout::makeStandardButtonMask( arrDigital, PlatformGamepadLayout::kStandardButtonCount );
     SW_EXPECT_EQUAL( ( 1u << static_cast<uint32>( GamepadButton::A ) ) | ( 1u << static_cast<uint32>( GamepadButton::DPadLeft ) ), mask );
     SW_EXPECT_EQUAL( 0u, PlatformGamepadLayout::makeStandardButtonMask( nullptr, 4 ) );
 }

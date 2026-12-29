@@ -61,12 +61,12 @@ namespace
 
 SW_TEST_CASE_F( GlobalVariablesViewModelTest, ListSortsByModuleThenNameAndHidesTestOnly )
 {
-    const vector<GlobalVariableInfo*>& visibleList = _model.refreshVariableList( _manager, "" );
+    const vector<GlobalVariableInfo*>& listVisible = _model.refreshVariableList( _manager, "" );
 
-    SW_REQUIRE_EQUAL( size_t{ 3 }, visibleList.size() );
-    SW_EXPECT_TRUE( visibleList[0]->_name == "gv_beta" );
-    SW_EXPECT_TRUE( visibleList[1]->_name == "gv_zeta" );
-    SW_EXPECT_TRUE( visibleList[2]->_name == "gv_alpha" );
+    SW_REQUIRE_EQUAL( size_t{ 3 }, listVisible.size() );
+    SW_EXPECT_TRUE( listVisible[0]->_name == "gv_beta" );
+    SW_EXPECT_TRUE( listVisible[1]->_name == "gv_zeta" );
+    SW_EXPECT_TRUE( listVisible[2]->_name == "gv_alpha" );
     SW_EXPECT_EQUAL( 3u, _model.getTotalVariableCount() );
 }
 
@@ -99,14 +99,14 @@ SW_TEST_CASE_F( GlobalVariablesViewModelTest, ListRebuildsOnlyWhenFilterOrRegist
 SW_TEST_CASE_F( GlobalVariablesViewModelTest, ModuleRangesCoverTheFilteredList )
 {
     (void)_model.refreshVariableList( _manager, "" );
-    const vector<GlobalVariableModuleRange>& ranges = _model.getModuleRanges();
-    SW_REQUIRE_EQUAL( size_t{ 2 }, ranges.size() );
-    SW_EXPECT_TRUE( ranges[0]._name == "ModA" && ranges[0]._begin == 0 && ranges[0]._end == 2 );
-    SW_EXPECT_TRUE( ranges[1]._name == "ModB" && ranges[1]._begin == 2 && ranges[1]._end == 3 );
+    const vector<GlobalVariableModuleRange>& listRange = _model.getModuleRanges();
+    SW_REQUIRE_EQUAL( size_t{ 2 }, listRange.size() );
+    SW_EXPECT_TRUE( listRange[0]._name == "ModA" && listRange[0]._begin == 0 && listRange[0]._end == 2 );
+    SW_EXPECT_TRUE( listRange[1]._name == "ModB" && listRange[1]._begin == 2 && listRange[1]._end == 3 );
 
     (void)_model.refreshVariableList( _manager, "alpha" );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, ranges.size() );
-    SW_EXPECT_TRUE( ranges[0]._name == "ModB" && ranges[0]._begin == 0 && ranges[0]._end == 1 );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, listRange.size() );
+    SW_EXPECT_TRUE( listRange[0]._name == "ModB" && listRange[0]._begin == 0 && listRange[0]._end == 1 );
 }
 
 SW_TEST_CASE_F( GlobalVariablesViewModelTest, PinToggleAppliesOnNextRefreshOnly )

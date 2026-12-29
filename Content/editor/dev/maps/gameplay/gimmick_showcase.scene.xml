@@ -5,7 +5,7 @@
 	<gameObjects>
 		<node id="1" name="ShowcaseCamera">
 			<GameObject _schemaVersion="0" _name="ShowcaseCamera" _bActive="true">
-				<_components>
+				<_listComponent>
 					<CameraComponent _localID="17709685451340727998" _componentName="CameraComponent"
 					                 _bActive="true"
 					                 _localPosition="0,9,-16"
@@ -21,12 +21,12 @@
 					                 _priority="0"
 					                 _role="Game"
 					                 _bOrthographic="false" />
-				</_components>
+				</_listComponent>
 			</GameObject>
 		</node>
 		<node id="2" name="ShowcaseSun">
 			<GameObject _schemaVersion="0" _name="ShowcaseSun" _bActive="true">
-				<_components>
+				<_listComponent>
 					<DirectionalLightComponent _localID="51927904365891271" _componentName="DirectionalLightComponent"
 					                           _bActive="true"
 					                           _localPosition="0,10,0"
@@ -41,12 +41,12 @@
 					                           _shadowExtent="2.2222223"
 					                           _shadowDistance="2"
 					                           _bCastShadow="true" />
-				</_components>
+				</_listComponent>
 			</GameObject>
 		</node>
 		<node id="3" name="Ground">
 			<GameObject _schemaVersion="0" _name="Ground" _bActive="true">
-				<_components>
+				<_listComponent>
 					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
 					               _bActive="true"
 					               _localPosition="0,-0.6,0"
@@ -60,12 +60,12 @@
 					               _boundsRadius="0.866"
 					               _gpuSpinSeed="0"
 					               _bVisible="true" />
-				</_components>
+				</_listComponent>
 			</GameObject>
 		</node>
 		<node id="4" name="MovingPlatform">
 			<GameObject _schemaVersion="0" _name="MovingPlatform" _bActive="true">
-				<_components>
+				<_listComponent>
 					<BoxCollider2DComponent _localID="17134987369502387536" _componentName="BoxCollider2DComponent"
 					                        _bActive="true"
 					                        _localPosition="-9,1,0"
@@ -97,26 +97,26 @@
 					                 _samplesPerSegment="16"
 					                 _type="Linear"
 					                 _bClosed="false">
-						<_controlPoints>
+						<_listControlPoint>
 							<item>0,0,0</item>
 							<item>6,0,0</item>
-						</_controlPoints>
+						</_listControlPoint>
 					</SplineComponent>
 					<GimmickComponent _localID="12667660158642495557" _componentName="GimmickComponent" _bActive="true" _stepTime="0.016666668">
-						<_nodes>
+						<_listNode>
 							<GimmickNodeDesc _id="move" _type="Mover" _params="speed=2; mode=PingPong; pause=0.5" />
-						</_nodes>
-						<_nodeTargets>
+						</_listNode>
+						<_listNodeTarget>
 							<item>0</item>
-						</_nodeTargets>
-						<_wires />
+						</_listNodeTarget>
+						<_listWire />
 					</GimmickComponent>
-				</_components>
+				</_listComponent>
 			</GameObject>
 		</node>
 		<node id="5" name="RotatingPlatform">
 			<GameObject _schemaVersion="0" _name="RotatingPlatform" _bActive="true">
-				<_components>
+				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _componentName="SceneComponent"
 					                _bActive="true"
 					                _localPosition="0,0.5,5"
@@ -139,20 +139,20 @@
 					               _gpuSpinSeed="0"
 					               _bVisible="true" />
 					<GimmickComponent _localID="12667660158642495557" _componentName="GimmickComponent" _bActive="true" _stepTime="0.016666668">
-						<_nodes>
+						<_listNode>
 							<GimmickNodeDesc _id="spin" _type="Rotator" _params="speed=45; axis=0 1 0" />
-						</_nodes>
-						<_nodeTargets>
+						</_listNode>
+						<_listNodeTarget>
 							<item>0</item>
-						</_nodeTargets>
-						<_wires />
+						</_listNodeTarget>
+						<_listWire />
 					</GimmickComponent>
-				</_components>
+				</_listComponent>
 			</GameObject>
 		</node>
 		<node id="6" name="LiftPlatform">
 			<GameObject _schemaVersion="0" _name="LiftPlatform" _bActive="true">
-				<_components>
+				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _componentName="SceneComponent"
 					                _bActive="true"
 					                _localPosition="8,0,3"
@@ -174,12 +174,12 @@
 					               _boundsRadius="0.866"
 					               _gpuSpinSeed="0"
 					               _bVisible="true" />
-				</_components>
+				</_listComponent>
 			</GameObject>
 		</node>
 		<node id="7" name="TorchA">
 			<GameObject _schemaVersion="0" _name="TorchA" _bActive="true">
-				<_components>
+				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _componentName="SceneComponent"
 					                _bActive="true"
 					                _localPosition="-2,0,-3"
@@ -206,9 +206,9 @@
 					                        _defaultWeight="1"
 					                        _bCountTriggers="false">
 						<_requiredTags>
-							<_tags />
+							<_listTag />
 						</_requiredTags>
-						<_occupants />
+						<_listOccupant />
 					</GimmickTriggerComponent>
 					<ElementStatusComponent _localID="11244445018458652199" _componentName="ElementStatusComponent"
 					                        _bActive="true"
@@ -228,24 +228,24 @@
 					                     _intensity="2"
 					                     _radius="6" />
 					<GimmickComponent _localID="12667660158642495557" _componentName="GimmickComponent" _bActive="true" _stepTime="0.016666668">
-						<_nodes>
+						<_listNode>
 							<GimmickNodeDesc _id="flame" _type="Signal" _params="" />
 							<GimmickNodeDesc _id="light" _type="Light" _params="intensity=1" />
-						</_nodes>
-						<_nodeTargets>
+						</_listNode>
+						<_listNodeTarget>
 							<item>0</item>
 							<item>0</item>
-						</_nodeTargets>
-						<_wires>
+						</_listNodeTarget>
+						<_listWire>
 							<GimmickWireDesc _from="flame.Active" _to="light.On" _bInvert="false" />
-						</_wires>
+						</_listWire>
 					</GimmickComponent>
-				</_components>
+				</_listComponent>
 			</GameObject>
 		</node>
 		<node id="8" name="TorchB">
 			<GameObject _schemaVersion="0" _name="TorchB" _bActive="true">
-				<_components>
+				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _componentName="SceneComponent"
 					                _bActive="true"
 					                _localPosition="2,0,-3"
@@ -272,9 +272,9 @@
 					                        _defaultWeight="1"
 					                        _bCountTriggers="false">
 						<_requiredTags>
-							<_tags />
+							<_listTag />
 						</_requiredTags>
-						<_occupants />
+						<_listOccupant />
 					</GimmickTriggerComponent>
 					<ElementStatusComponent _localID="11244445018458652199" _componentName="ElementStatusComponent"
 					                        _bActive="true"
@@ -294,24 +294,24 @@
 					                     _intensity="2"
 					                     _radius="6" />
 					<GimmickComponent _localID="12667660158642495557" _componentName="GimmickComponent" _bActive="true" _stepTime="0.016666668">
-						<_nodes>
+						<_listNode>
 							<GimmickNodeDesc _id="flame" _type="Signal" _params="" />
 							<GimmickNodeDesc _id="light" _type="Light" _params="intensity=1" />
-						</_nodes>
-						<_nodeTargets>
+						</_listNode>
+						<_listNodeTarget>
 							<item>0</item>
 							<item>0</item>
-						</_nodeTargets>
-						<_wires>
+						</_listNodeTarget>
+						<_listWire>
 							<GimmickWireDesc _from="flame.Active" _to="light.On" _bInvert="false" />
-						</_wires>
+						</_listWire>
 					</GimmickComponent>
-				</_components>
+				</_listComponent>
 			</GameObject>
 		</node>
 		<node id="9" name="TorchGate">
 			<GameObject _schemaVersion="0" _name="TorchGate" _bActive="true">
-				<_components>
+				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _componentName="SceneComponent"
 					                _bActive="true"
 					                _localPosition="0,1.5,-6"
@@ -333,12 +333,12 @@
 					               _boundsRadius="0.866"
 					               _gpuSpinSeed="0"
 					               _bVisible="true" />
-				</_components>
+				</_listComponent>
 			</GameObject>
 		</node>
 		<node id="10" name="Barrel">
 			<GameObject _schemaVersion="0" _name="Barrel" _bActive="true">
-				<_components>
+				<_listComponent>
 					<BoxCollider2DComponent _localID="17134987369502387536" _componentName="BoxCollider2DComponent"
 					                        _bActive="true"
 					                        _localPosition="5,0,-4"
@@ -370,21 +370,21 @@
 					                        _defaultWeight="1"
 					                        _bCountTriggers="false">
 						<_requiredTags>
-							<_tags />
+							<_listTag />
 						</_requiredTags>
-						<_occupants />
+						<_listOccupant />
 					</GimmickTriggerComponent>
 					<ExplosiveBarrelComponent _localID="2817874053379422564" _componentName="ExplosiveBarrelComponent"
 					                          _bActive="true"
 					                          _health="30"
 					                          _radius="4"
 					                          _damage="80" />
-				</_components>
+				</_listComponent>
 			</GameObject>
 		</node>
 		<node id="11" name="ItemBox">
 			<GameObject _schemaVersion="0" _name="ItemBox" _bActive="true">
-				<_components>
+				<_listComponent>
 					<BoxCollider2DComponent _localID="17134987369502387536" _componentName="BoxCollider2DComponent"
 					                        _bActive="true"
 					                        _localPosition="-6,0.5,-4"
@@ -412,18 +412,18 @@
 					               _gpuSpinSeed="0"
 					               _bVisible="true" />
 					<ItemBoxComponent _localID="811355330383306693" _componentName="ItemBoxComponent" _bActive="true" _respawnDelay="3" _seed="1">
-						<_choices>
+						<_listChoice>
 							<ItemBoxChoice _item="potion_health" _weight="3" _count="1" />
 							<ItemBoxChoice _item="herb_wild" _weight="2" _count="1" />
 							<ItemBoxChoice _item="fish_trout" _weight="1" _count="1" />
-						</_choices>
+						</_listChoice>
 					</ItemBoxComponent>
-				</_components>
+				</_listComponent>
 			</GameObject>
 		</node>
 		<node id="12" name="Spring">
 			<GameObject _schemaVersion="0" _name="Spring" _bActive="true">
-				<_components>
+				<_listComponent>
 					<BoxCollider2DComponent _localID="17134987369502387536" _componentName="BoxCollider2DComponent"
 					                        _bActive="true"
 					                        _localPosition="-4,0,3"
@@ -451,21 +451,21 @@
 					               _gpuSpinSeed="0"
 					               _bVisible="true" />
 					<TriggerComponent _localID="11362723681073614297" _componentName="TriggerComponent" _bActive="true" _bOnce="false" _onEnter="movement.launch(0, 14, 0)" />
-				</_components>
+				</_listComponent>
 			</GameObject>
 		</node>
 		<node id="13" name="ShowcaseLogic">
 			<GameObject _schemaVersion="0" _name="ShowcaseLogic" _bActive="true">
-				<_components>
+				<_listComponent>
 					<GameStateComponent _localID="6673597520240684436" _componentName="GameStateComponent" _bActive="true" _bOpenAtBeginPlay="true" />
 					<!-- 콘텐츠 규칙의 적용 값을 월드 플래그에도 적는다(`_flag`) — 조건식 flag(showcase.rule) 이 읽는다 -->
 					<ContentRulesComponent _localID="7310148000000000031">
-						<_rules>
+						<_listRule>
 							<ContentRuleDef _id="showcase.rule" _name="Showcase rule" _category="Game" _minValue="0" _maxValue="1" _defaultValue="1" _flag="showcase.rule" />
-						</_rules>
+						</_listRule>
 					</ContentRulesComponent>
 					<GimmickComponent _localID="12667660158642495557" _componentName="GimmickComponent" _bActive="true" _stepTime="0.016666668">
-						<_nodes>
+						<_listNode>
 							<GimmickNodeDesc _id="clock" _type="Timer" _params="interval=2" />
 							<GimmickNodeDesc _id="flip" _type="Toggle" _params="" />
 							<GimmickNodeDesc _id="torchA" _type="Signal" _params="" />
@@ -475,8 +475,8 @@
 							<GimmickNodeDesc _id="gate" _type="Door" _params="openTime=0.8; closeTime=0.8; openOffset=0 3 0" />
 							<GimmickNodeDesc _id="lift" _type="Elevator" _params="floors=0 4; speed=2" />
 							<GimmickNodeDesc _id="flipFlag" _type="Flag" _params="flag=showcase.flip" />
-						</_nodes>
-						<_nodeTargets>
+						</_listNode>
+						<_listNodeTarget>
 							<item>0</item>
 							<item>0</item>
 							<item>7</item>
@@ -486,8 +486,8 @@
 							<item>9</item>
 							<item>6</item>
 							<item>0</item>
-						</_nodeTargets>
-						<_wires>
+						</_listNodeTarget>
+						<_listWire>
 							<GimmickWireDesc _from="clock.OnTick" _to="flip.In" _bInvert="false" />
 							<GimmickWireDesc _from="torchA.Active" _to="bothLit.A" _bInvert="false" />
 							<GimmickWireDesc _from="torchB.Active" _to="bothLit.B" _bInvert="false" />
@@ -497,9 +497,9 @@
 							<GimmickWireDesc _from="flip.Out" _to="lift.Call1" _bInvert="false" />
 							<GimmickWireDesc _from="flip.Out" _to="lift.Call0" _bInvert="true" />
 							<GimmickWireDesc _from="flip.Out" _to="flipFlag.In" _bInvert="false" />
-						</_wires>
+						</_listWire>
 					</GimmickComponent>
-				</_components>
+				</_listComponent>
 			</GameObject>
 		</node>
 	</gameObjects>

@@ -412,7 +412,7 @@ namespace sw
         Material*        _pProxyMaterial;
         PROPERTY( Transient )
         shared_ptr<MaterialInstance> _proxyInstance;
-        /** @brief 저장되는 메시 id 입니다(`.mesh` 경로나 내장 도형 이름 — 메시 종류의 `MeshAssetFormat::kBuiltinNames`). */
+        /** @brief 저장되는 메시 id 입니다(`.mesh` 경로나 내장 도형 이름 — 메시 종류의 `MeshAssetFormat::kArrBuiltinName`). */
         PROPERTY( Category = "Rendering", DisplayName = "Mesh Asset", Tooltip = "Mesh asset path or built-in shape name" )
         AssetRef<MeshAssetFormat> _meshID;
         /**

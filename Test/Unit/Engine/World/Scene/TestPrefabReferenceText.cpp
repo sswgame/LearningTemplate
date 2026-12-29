@@ -25,9 +25,9 @@ namespace
         /** @brief GUID 하나를 `kPath` 로 푸는 색인입니다(`test::ScopedAssetIndex` 로 건다). */
         static AssetIndex makeCrateIndex()
         {
-            vector<AssetIndexLayer> layers;
-            layers.push_back( AssetIndexLayer{ "test", { AssetIndexEntry{ *AssetGUID::tryParse( "0000000000000000000000000000b0a1" ), kPath } } } );
-            return std::move( *AssetIndex::merge( layers ) );
+            vector<AssetIndexLayer> listLayer;
+            listLayer.push_back( AssetIndexLayer{ "test", { AssetIndexEntry{ *AssetGUID::tryParse( "0000000000000000000000000000b0a1" ), kPath } } } );
+            return std::move( *AssetIndex::merge( listLayer ) );
         }
 
         /** @brief @p pXML 의 뿌리 원소를 @p outParams 로 읽어 프리팹 경로를 확인하고, 다시 써서 `prefab` 속성 글을 돌려줍니다. 읽기에 지면 빈 글입니다. */

@@ -29,13 +29,13 @@ namespace
         /** @brief 모든 낱말이 같은 값입니다. 다른 낱말이 하나라도 있으면 두 쓰기가 섞인 값입니다. */
         struct WideCheckedValue
         {
-            uint64 _words[16]{};
+            uint64 _arrWord[16]{};
 
             bool isTorn() const
             {
-                for ( const uint64 word : _words )
+                for ( const uint64 word : _arrWord )
                 {
-                    if ( word != _words[0] )
+                    if ( word != _arrWord[0] )
                         return true;
                 }
                 return false;
@@ -45,19 +45,19 @@ namespace
         /** @brief (생산자 스레드) 0, 1, 2 … 를 @p totalSample 개까지 @p chunk 개씩 넣는다. 가득 차면 빈 자리가 날 때까지 다시 넣는다. */
         static void produceSequence( SampleRing* pRing, uint32 totalSample, uint32 chunk )
         {
-            vector<float32> chunks( chunk );
+            vector<float32> listChunk( chunk );
             uint32          sent = 0;
             while ( sent < totalSample )
             {
                 const uint32 count = totalSample - sent < chunk ? totalSample - sent : chunk;
                 for ( uint32 offset = 0; offset < count; ++offset )
                 {
-                    chunks[offset] = static_cast<float32>( sent + offset );
+                    listChunk[offset] = static_cast<float32>( sent + offset );
                 }
                 uint32 pushed = 0;
                 while ( pushed < count )
                 {
-                    pushed += pRing->push( vector_reference<const float32>( chunks.data() + pushed, count - pushed ) );
+                    pushed += pRing->push( vector_reference<const float32>( listChunk.data() + pushed, count - pushed ) );
                 }
                 sent += count;
             }
@@ -201,24 +201,24 @@ SW_TEST_CASE( RingBufferTest, ProducerConsumerEmptyPopsNothing )
     SW_EXPECT_EQUAL( 0u, ring.size() );
     SW_EXPECT_TRUE( ring.empty() );
 
-    float32 outArray[4] = { -1.0f, -1.0f, -1.0f, -1.0f };
-    SW_EXPECT_EQUAL( 0u, ring.pop( outArray ) );
-    SW_EXPECT_EQUAL( -1.0f, outArray[0] ); // 꺼낼 것이 없으면 받는 쪽을 건드리지 않는다
+    float32 arrOut[4] = { -1.0f, -1.0f, -1.0f, -1.0f };
+    SW_EXPECT_EQUAL( 0u, ring.pop( arrOut ) );
+    SW_EXPECT_EQUAL( -1.0f, arrOut[0] ); // 꺼낼 것이 없으면 받는 쪽을 건드리지 않는다
 }
 
 /** @brief [RingBufferTest] (SPSC) 가득 차면 빈 자리만큼만 넣고, 꺼낸 만큼 다시 들어간다. 고정 용량도 같다. */
 SW_TEST_CASE( RingBufferTest, ProducerConsumerFullPushesOnlyFreeRoom )
 {
     RingBuffer<float32, 4, RingThreading::SingleProducerSingleConsumer> ring;
-    const float32                                                       inArray[6] = { 1.0f, 2.0f, 3.0f, 4.0f, 5.0f, 6.0f };
-    SW_EXPECT_EQUAL( 4u, ring.push( inArray ) );
+    const float32                                                       arrIn[6] = { 1.0f, 2.0f, 3.0f, 4.0f, 5.0f, 6.0f };
+    SW_EXPECT_EQUAL( 4u, ring.push( arrIn ) );
     SW_EXPECT_EQUAL( 0u, ring.capacity() - ring.size() );
-    SW_EXPECT_EQUAL( 0u, ring.push( inArray ) );
+    SW_EXPECT_EQUAL( 0u, ring.push( arrIn ) );
 
-    float32 outArray[1] = {};
-    SW_EXPECT_EQUAL( 1u, ring.pop( outArray ) );
-    SW_EXPECT_EQUAL( 1.0f, outArray[0] );
-    SW_EXPECT_EQUAL( 1u, ring.push( vector_reference<const float32>( inArray + 4, 2 ) ) ); // 한 칸만 비었다
+    float32 arrOut[1] = {};
+    SW_EXPECT_EQUAL( 1u, ring.pop( arrOut ) );
+    SW_EXPECT_EQUAL( 1.0f, arrOut[0] );
+    SW_EXPECT_EQUAL( 1u, ring.push( vector_reference<const float32>( arrIn + 4, 2 ) ) ); // 한 칸만 비었다
     SW_EXPECT_EQUAL( 4u, ring.size() );
 }
 
@@ -229,16 +229,16 @@ SW_TEST_CASE( RingBufferTest, ProducerConsumerFullPushesOnlyFreeRoom )
 SW_TEST_CASE( RingBufferTest, ExternalConsumerReadsByPositionMask )
 {
     RingBufferTestInternal::SampleRing ring( 8 );
-    const float32                      inArray[6] = { 1.0f, 2.0f, 3.0f, 4.0f, 5.0f, 6.0f };
+    const float32                      arrIn[6] = { 1.0f, 2.0f, 3.0f, 4.0f, 5.0f, 6.0f };
     uint32* const                      pRead    = ring.getReadIndexAddress();
     uint32* const                      pWrite   = ring.getWriteIndexAddress();
     for ( uint32 round = 0; round < 3; ++round )
     {
-        SW_REQUIRE_EQUAL( 6u, ring.push( inArray ) );
+        SW_REQUIRE_EQUAL( 6u, ring.push( arrIn ) );
         SW_EXPECT_EQUAL( 6u, *pWrite - *pRead );
         for ( uint32 offset = 0; offset < 6; ++offset )
         {
-            SW_EXPECT_EQUAL( inArray[offset], ring.data()[( *pRead + offset ) & ( ring.capacity() - 1 )] );
+            SW_EXPECT_EQUAL( arrIn[offset], ring.data()[( *pRead + offset ) & ( ring.capacity() - 1 )] );
         }
         *pRead += 6;
         SW_EXPECT_EQUAL( 0u, ring.size() );
@@ -253,16 +253,16 @@ SW_TEST_CASE( RingBufferTest, ProducerConsumerWrapKeepsOrder )
     float32                            nextOut = 0.0f;
     for ( int32 round = 0; round < 20; ++round )
     {
-        float32 inArray[5] = {};
-        for ( float32& sample : inArray )
+        float32 arrIn[5] = {};
+        for ( float32& sample : arrIn )
         {
             sample = nextIn;
             nextIn += 1.0f;
         }
-        SW_REQUIRE_EQUAL( 5u, ring.push( inArray ) );
-        float32 outArray[5] = {};
-        SW_REQUIRE_EQUAL( 5u, ring.pop( outArray ) );
-        for ( const float32 sample : outArray )
+        SW_REQUIRE_EQUAL( 5u, ring.push( arrIn ) );
+        float32 arrOut[5] = {};
+        SW_REQUIRE_EQUAL( 5u, ring.pop( arrOut ) );
+        for ( const float32 sample : arrOut )
         {
             SW_REQUIRE_EQUAL( nextOut, sample );
             nextOut += 1.0f;
@@ -279,15 +279,15 @@ SW_TEST_CASE( RingBufferTest, ProducerConsumerThreadsKeepSequence )
     RingBufferTestInternal::SampleRing ring( 256 );
     sw::thread                         producer( ThreadTestAccess::getKey(), "TestWorker", &RingBufferTestInternal::produceSequence, &ring, kTotalSample, kChunk );
 
-    vector<float32> outList( 64 );
+    vector<float32> listOut( 64 );
     uint32          received = 0;
     uint32          mismatch = 0;
     while ( received < kTotalSample )
     {
-        const uint32 popped = ring.pop( outList );
+        const uint32 popped = ring.pop( listOut );
         for ( uint32 offset = 0; offset < popped; ++offset )
         {
-            if ( outList[offset] != static_cast<float32>( received + offset ) )
+            if ( listOut[offset] != static_cast<float32>( received + offset ) )
                 ++mismatch;
         }
         received += popped;
@@ -307,12 +307,12 @@ SW_TEST_CASE( RingBufferTest, SeqlockOverflowKeepsTheNewestValuesInOrder )
     {
         ring.push( valueIndex );
     }
-    vector<uint64> values;
+    vector<uint64> listValue;
     ring.forEach( [&]( const uint64 value )
-    { values.push_back( value ); } );
-    SW_REQUIRE_EQUAL( static_cast<size_t>( Internal::kSeqlockCapacity ), values.size() );
-    SW_EXPECT_EQUAL( kExtra, values.front() );
-    SW_EXPECT_EQUAL( Internal::kSeqlockCapacity + kExtra - 1, values.back() );
+    { listValue.push_back( value ); } );
+    SW_REQUIRE_EQUAL( static_cast<size_t>( Internal::kSeqlockCapacity ), listValue.size() );
+    SW_EXPECT_EQUAL( kExtra, listValue.front() );
+    SW_EXPECT_EQUAL( Internal::kSeqlockCapacity + kExtra - 1, listValue.back() );
 
     ring.clear();
     uint32 countAfterClear = 0;
@@ -332,15 +332,15 @@ SW_TEST_CASE( RingBufferTest, SeqlockReaderNeverSeesTornValuesWhileWritersPush )
     using LapRing  = RingBuffer<Internal::WideCheckedValue, Internal::kLapCapacity, RingThreading::SeqlockMultipleWriters>;
     LapRing             ring;
     atomic<uint32>      writerDoneCount{ 0 };
-    vector<thread> threads;
+    vector<thread> listThread;
     for ( uint32 threadIndex = 0; threadIndex < Internal::kLapThreadCount; ++threadIndex )
     {
-        threads.emplace_back( ThreadTestAccess::getKey(), "TestWorker", [&ring, &writerDoneCount, threadIndex]()
+        listThread.emplace_back( ThreadTestAccess::getKey(), "TestWorker", [&ring, &writerDoneCount, threadIndex]()
         {
             for ( uint32 pushIndex = 0; pushIndex < Internal::kLapPushCount; ++pushIndex )
             {
                 Internal::WideCheckedValue value;
-                for ( uint64& word : value._words )
+                for ( uint64& word : value._arrWord )
                 {
                     word = ( static_cast<uint64>( threadIndex ) << 32 ) | pushIndex;
                 }
@@ -358,7 +358,7 @@ SW_TEST_CASE( RingBufferTest, SeqlockReaderNeverSeesTornValuesWhileWritersPush )
                 ++tornCount;
         } );
     }
-    for ( thread& worker : threads )
+    for ( thread& worker : listThread )
     {
         worker.join();
     }
@@ -368,19 +368,19 @@ SW_TEST_CASE( RingBufferTest, SeqlockReaderNeverSeesTornValuesWhileWritersPush )
     for ( uint64 valueIndex = 0; valueIndex < Internal::kLapCapacity; ++valueIndex )
     {
         Internal::WideCheckedValue value;
-        for ( uint64& word : value._words )
+        for ( uint64& word : value._arrWord )
         {
             word = ~valueIndex;
         }
         ring.push( value );
     }
-    vector<uint64> firstWords;
+    vector<uint64> listFirstWord;
     ring.forEach( [&]( const Internal::WideCheckedValue& value )
-    { firstWords.push_back( value._words[0] ); } );
-    SW_REQUIRE_EQUAL( static_cast<size_t>( Internal::kLapCapacity ), firstWords.size() );
+    { listFirstWord.push_back( value._arrWord[0] ); } );
+    SW_REQUIRE_EQUAL( static_cast<size_t>( Internal::kLapCapacity ), listFirstWord.size() );
     for ( uint64 valueIndex = 0; valueIndex < Internal::kLapCapacity; ++valueIndex )
     {
-        SW_EXPECT_EQUAL( ~valueIndex, firstWords[valueIndex] );
+        SW_EXPECT_EQUAL( ~valueIndex, listFirstWord[valueIndex] );
     }
 }
 

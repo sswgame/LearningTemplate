@@ -28,7 +28,7 @@ namespace
     struct GimmickFrameRateTestInternal
     {
         /** @brief 고정 걸음(60 Hz) 열 개가 어느 쪽에서나 정수 프레임이다. */
-        static constexpr int32 kFrameRates[] = { 30, 60, 144 };
+        static constexpr int32 kArrFrameRate[] = { 30, 60, 144 };
 
         /** @brief @p manager 를 초당 @p frameRate 프레임으로 고정 걸음 @p fixedStepCount 개만큼의 게임 시간 동안 돌립니다(10 의 배수). */
         static void runFixedSteps( GameObjectManager& manager, int32 frameRate, int32 fixedStepCount )
@@ -55,7 +55,7 @@ SW_TEST_CASE( GimmickFrameRateTest, NoiseIntervalIsTheSameAtEveryFrameRate )
     SubsystemCollection      scope;
     SW_REQUIRE_TRUE( scope.registerBorrowed<EventDispatcherSubsystem>( &dispatcher ) );
     game::ScopedGameScope scopedScope( scope );
-    for ( const int32 frameRate : Internal::kFrameRates )
+    for ( const int32 frameRate : Internal::kArrFrameRate )
     {
         GameObjectManager manager;
         GameObject*       pMachine = manager.createGameObject( hashed_string( "Machine" ) );
@@ -82,7 +82,7 @@ SW_TEST_CASE( GimmickFrameRateTest, FuseDelayIsTheSameAtEveryFrameRate )
     SubsystemCollection      scope;
     SW_REQUIRE_TRUE( scope.registerBorrowed<EventDispatcherSubsystem>( &dispatcher ) );
     game::ScopedGameScope scopedScope( scope );
-    for ( const int32 frameRate : Internal::kFrameRates )
+    for ( const int32 frameRate : Internal::kArrFrameRate )
     {
         GameObjectManager manager;
         GameObject*       pBarrel = manager.createGameObject( hashed_string( "Barrel" ) );

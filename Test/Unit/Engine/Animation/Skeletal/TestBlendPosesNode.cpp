@@ -54,21 +54,21 @@ SW_TEST_CASE( BlendPosesNodeTest, SkipsInputWithoutWeight )
     const hashed_string      weightParameter{ "Wave" };
     const BlendPosesNode     node( clipA, clipB, weightParameter );
     AnimationParameterSet    parameters;
-    vector<AnimationParameterEntry> declaredList( 1 );
-    declaredList[0]._name = weightParameter;
-    SW_REQUIRE_TRUE( parameters.declare( declaredList ) );
+    vector<AnimationParameterEntry> listDeclared( 1 );
+    listDeclared[0]._name = weightParameter;
+    SW_REQUIRE_TRUE( parameters.declare( listDeclared ) );
     Pose                     pose;
-    const float32            weights[3]    = { 0.0f, 1.0f, 0.5f };
-    const uint32             expectedAs[3] = { 1u, 0u, 1u };
-    const uint32             expectedBs[3] = { 0u, 1u, 1u };
+    const float32            arrWeight[3]    = { 0.0f, 1.0f, 0.5f };
+    const uint32             arrExpectedA[3] = { 1u, 0u, 1u };
+    const uint32             arrExpectedB[3] = { 0u, 1u, 1u };
     for ( uint32 index = 0; index < 3; ++index )
     {
         BlendPosesTestSampler sampler( clipA );
-        SW_REQUIRE_TRUE( parameters.setNumberByName( weightParameter, weights[index] ) );
+        SW_REQUIRE_TRUE( parameters.setNumberByName( weightParameter, arrWeight[index] ) );
         const AnimationPoseParams params{ &sampler, &parameters };
         SW_EXPECT_TRUE( node.evaluatePose( params, 0.25f, pose ) );
-        SW_EXPECT_EQUAL( expectedAs[index], sampler._sampleCountA );
-        SW_EXPECT_EQUAL( expectedBs[index], sampler._sampleCountB );
+        SW_EXPECT_EQUAL( arrExpectedA[index], sampler._sampleCountA );
+        SW_EXPECT_EQUAL( arrExpectedB[index], sampler._sampleCountB );
     }
 }
 

@@ -35,9 +35,9 @@ SW_TEST_CASE( CharacterMoveHistoryTest, KeepsTheLatestStepsPerCharacter )
     CharacterControllerComponent* const pSecondCharacter = pSecond->addComponent<CharacterControllerComponent>();
     SW_REQUIRE_TRUE( pFirstCharacter != nullptr && pSecondCharacter != nullptr );
 
-    vector<CharacterMoveHistorySubsystem::MoveRecord> records;
-    history.collect( *pFirstCharacter, records );
-    SW_EXPECT_TRUE( records.empty() );
+    vector<CharacterMoveHistorySubsystem::MoveRecord> listRecord;
+    history.collect( *pFirstCharacter, listRecord );
+    SW_EXPECT_TRUE( listRecord.empty() );
     SW_EXPECT_NULL( history.findGameInstanceStateName() );
 
     static constexpr uint32 kStepCount = CharacterMoveHistorySubsystem::kCapacity + 3;
@@ -45,26 +45,26 @@ SW_TEST_CASE( CharacterMoveHistoryTest, KeepsTheLatestStepsPerCharacter )
     {
         recordStep( history, *pFirstCharacter, stepNumber );
     }
-    history.collect( *pFirstCharacter, records );
-    SW_REQUIRE_EQUAL( static_cast<size_t>( CharacterMoveHistorySubsystem::kCapacity ), records.size() );
-    SW_EXPECT_NEAR( 3.0f, records.front()._stepVelocity._x, 0.0f ); // 앞의 셋은 밀려났다
-    SW_EXPECT_NEAR( static_cast<float32>( kStepCount - 1 ), records.back()._stepVelocity._x, 0.0f );
+    history.collect( *pFirstCharacter, listRecord );
+    SW_REQUIRE_EQUAL( static_cast<size_t>( CharacterMoveHistorySubsystem::kCapacity ), listRecord.size() );
+    SW_EXPECT_NEAR( 3.0f, listRecord.front()._stepVelocity._x, 0.0f ); // 앞의 셋은 밀려났다
+    SW_EXPECT_NEAR( static_cast<float32>( kStepCount - 1 ), listRecord.back()._stepVelocity._x, 0.0f );
     SW_EXPECT_NOT_NULL( history.findGameInstanceStateName() );
 
-    history.collect( *pSecondCharacter, records ); // 적은 적 없는 캐릭터는 다른 캐릭터의 기록을 받지 않는다
-    SW_EXPECT_TRUE( records.empty() );
+    history.collect( *pSecondCharacter, listRecord ); // 적은 적 없는 캐릭터는 다른 캐릭터의 기록을 받지 않는다
+    SW_EXPECT_TRUE( listRecord.empty() );
 
     history.removeCharacter( *pSecondCharacter ); // 기록이 없는 캐릭터를 놓아도 남의 기록은 그대로다
-    history.collect( *pFirstCharacter, records );
-    SW_EXPECT_EQUAL( static_cast<size_t>( CharacterMoveHistorySubsystem::kCapacity ), records.size() );
+    history.collect( *pFirstCharacter, listRecord );
+    SW_EXPECT_EQUAL( static_cast<size_t>( CharacterMoveHistorySubsystem::kCapacity ), listRecord.size() );
     history.removeCharacter( *pFirstCharacter );
-    history.collect( *pFirstCharacter, records );
-    SW_EXPECT_TRUE( records.empty() );
+    history.collect( *pFirstCharacter, listRecord );
+    SW_EXPECT_TRUE( listRecord.empty() );
 
     recordStep( history, *pFirstCharacter, 0 );
     history.resetGameInstanceState( GameInstanceBoundary::Ended );
-    history.collect( *pFirstCharacter, records );
-    SW_EXPECT_TRUE( records.empty() );
+    history.collect( *pFirstCharacter, listRecord );
+    SW_EXPECT_TRUE( listRecord.empty() );
     SW_EXPECT_NULL( history.findGameInstanceStateName() );
 }
 

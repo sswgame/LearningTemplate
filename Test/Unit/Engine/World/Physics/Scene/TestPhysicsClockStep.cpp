@@ -60,16 +60,16 @@ namespace sw
         REFLECT_BODY();
 
         const CharacterControllerComponent* _pWalker{ nullptr };
-        vector<float32>                     _beginXs{};
-        vector<float32>                     _endXs{};
+        vector<float32>                     _listBeginX{};
+        vector<float32>                     _listEndX{};
 
         explicit ClockStepTriggerRecorderTestComponent( GameObject& owner )
             : Component{ owner }
         {
         }
 
-        void handleOverlapBegin( const OverlapInfo& /*overlap*/ ) { record( _beginXs ); }
-        void handleOverlapEnd( const OverlapInfo& /*overlap*/ ) { record( _endXs ); }
+        void handleOverlapBegin( const OverlapInfo& /*overlap*/ ) { record( _listBeginX ); }
+        void handleOverlapEnd( const OverlapInfo& /*overlap*/ ) { record( _listEndX ); }
 
     protected:
         void onRegister( GameObjectManager& manager ) override
@@ -80,10 +80,10 @@ namespace sw
         }
 
     private:
-        void record( vector<float32>& outXs )
+        void record( vector<float32>& outListX )
         {
             if ( _pWalker != nullptr )
-                outXs.push_back( _pWalker->getSimulatedPosition()._x );
+                outListX.push_back( _pWalker->getSimulatedPosition()._x );
         }
 
     private:
@@ -211,7 +211,7 @@ namespace
             box._type        = PhysicsShapeType3D::Box;
             box._halfExtents = halfExtents;
             PhysicsBodyDesc3D desc;
-            desc._shapes.push_back( box );
+            desc._listShape.push_back( box );
             desc._position               = position;
             desc._type                   = type;
             desc._userData               = userData;
@@ -226,7 +226,7 @@ namespace
             box._type        = PhysicsShapeType2D::Box;
             box._halfExtents = halfExtents;
             PhysicsBodyDesc2D desc;
-            desc._shapes.push_back( box );
+            desc._listShape.push_back( box );
             desc._position               = position;
             desc._type                   = type;
             desc._userData               = userData;
@@ -240,25 +240,25 @@ namespace
         {
             static constexpr uint32 kCount = 5;
 
-            PhysicsBodyHandle _dynamicArray[kCount]{};
+            PhysicsBodyHandle _arrDynamic[kCount]{};
             PhysicsBodyHandle _kinematic{};
 
             void create( IPhysicsScene3D& scene )
             {
                 const float3 half{ 0.5f, 0.5f, 0.5f };
                 (void)createBox( scene, kFloorUserData, float3{ 0.0f, -0.5f, 0.0f }, float3{ 40.0f, 0.5f, 40.0f }, PhysicsBodyType::Static );
-                _dynamicArray[0] = createBox( scene, 2, float3{ 0.0f, 0.5f, 0.0f }, half, PhysicsBodyType::Dynamic );
-                _dynamicArray[1] = createBox( scene, 3, float3{ 0.2f, 1.55f, 0.0f }, half, PhysicsBodyType::Dynamic );
-                _dynamicArray[2] = createBox( scene, 4, float3{ 0.4f, 2.6f, 0.0f }, half, PhysicsBodyType::Dynamic );
-                _dynamicArray[3] = createBox( scene, 5, float3{ 5.0f, 4.0f, 0.0f }, half, PhysicsBodyType::Dynamic );
+                _arrDynamic[0] = createBox( scene, 2, float3{ 0.0f, 0.5f, 0.0f }, half, PhysicsBodyType::Dynamic );
+                _arrDynamic[1] = createBox( scene, 3, float3{ 0.2f, 1.55f, 0.0f }, half, PhysicsBodyType::Dynamic );
+                _arrDynamic[2] = createBox( scene, 4, float3{ 0.4f, 2.6f, 0.0f }, half, PhysicsBodyType::Dynamic );
+                _arrDynamic[3] = createBox( scene, 5, float3{ 5.0f, 4.0f, 0.0f }, half, PhysicsBodyType::Dynamic );
                 PhysicsJointDesc3D hinge;
                 hinge._type   = PhysicsJointType::Hinge;
-                hinge._bodyA  = _dynamicArray[3];
+                hinge._bodyA  = _arrDynamic[3];
                 hinge._anchor = float3{ 4.0f, 4.0f, 0.0f };
                 hinge._axis   = float3{ 0.0f, 0.0f, 1.0f };
                 SW_EXPECT_TRUE( scene.createJoint( hinge ).isValid() );
                 _kinematic     = createBox( scene, 6, float3{ -8.0f, 0.5f, 0.0f }, half, PhysicsBodyType::Kinematic );
-                _dynamicArray[4] = createBox( scene, 7, float3{ -6.9f, 0.5f, 0.0f }, half, PhysicsBodyType::Dynamic );
+                _arrDynamic[4] = createBox( scene, 7, float3{ -6.9f, 0.5f, 0.0f }, half, PhysicsBodyType::Dynamic );
             }
 
             void moveKinematic( IPhysicsScene3D& scene, uint32 step ) const
@@ -281,38 +281,38 @@ SW_TEST_CASE( PhysicsClockStepTest, FastClockBodiesEqualOneTimesFrames )
 
     GameObjectManager             oneTimes;
     GameObjectManager             fastClock;
-    RigidBodyComponent*           crates[2]{};
-    CharacterControllerComponent* walkers[2]{};
-    GameObjectManager* const      managers[2] = { &oneTimes, &fastClock };
+    RigidBodyComponent*           arrCrate[2]{};
+    CharacterControllerComponent* arrWalker[2]{};
+    GameObjectManager* const      arrManager[2] = { &oneTimes, &fastClock };
     for ( uint32 index = 0; index < 2; ++index )
     {
-        GameObjectManager& manager = *managers[index];
+        GameObjectManager& manager = *arrManager[index];
         Internal::addFloor( manager );
-        crates[index] = Internal::addCrate( manager, "Crate", float3{ 0.0f, 1.0f, 0.0f } );
-        SW_REQUIRE_NOT_NULL( crates[index] );
-        Internal::addDriver( crates[index]->getOwner(), *crates[index], float3{ 8000.0f, 0.0f, 0.0f } );
+        arrCrate[index] = Internal::addCrate( manager, "Crate", float3{ 0.0f, 1.0f, 0.0f } );
+        SW_REQUIRE_NOT_NULL( arrCrate[index] );
+        Internal::addDriver( arrCrate[index]->getOwner(), *arrCrate[index], float3{ 8000.0f, 0.0f, 0.0f } );
         GameObject* const pWalkerObject = manager.createGameObject( hashed_string( "Walker" ) );
-        walkers[index]                = pWalkerObject->addComponent<CharacterControllerComponent>();
-        SW_REQUIRE_NOT_NULL( walkers[index] );
-        walkers[index]->setLocalPosition( float3{ 0.0f, 0.05f, 8.0f } );
+        arrWalker[index]                = pWalkerObject->addComponent<CharacterControllerComponent>();
+        SW_REQUIRE_NOT_NULL( arrWalker[index] );
+        arrWalker[index]->setLocalPosition( float3{ 0.0f, 0.05f, 8.0f } );
         if ( index == 1 )
         {
             const uint16 fast = Internal::addFastClock( manager );
-            crates[index]->getOwner().setTimeClock( fast );
+            arrCrate[index]->getOwner().setTimeClock( fast );
             pWalkerObject->setTimeClock( fast );
         }
         manager.beginPlay();
-        walkers[index]->setMoveVelocity( float3{ 2.0f, 0.0f, 0.0f } );
+        arrWalker[index]->setMoveVelocity( float3{ 2.0f, 0.0f, 0.0f } );
     }
 
     Internal::update( oneTimes, kFastFrameCount * 4 );
     Internal::update( fastClock, kFastFrameCount );
 
-    SW_EXPECT_TRUE( crates[0]->getLocalPosition()._x > 0.5f ); // 힘이 들었다
-    SW_EXPECT_TRUE( walkers[0]->getSimulatedPosition()._x > 1.0f );
-    Internal::expectSame( crates[0]->getLocalPosition(), crates[1]->getLocalPosition() );
-    Internal::expectSame( crates[0]->getLinearVelocity(), crates[1]->getLinearVelocity() );
-    Internal::expectSame( walkers[0]->getSimulatedPosition(), walkers[1]->getSimulatedPosition() );
+    SW_EXPECT_TRUE( arrCrate[0]->getLocalPosition()._x > 0.5f ); // 힘이 들었다
+    SW_EXPECT_TRUE( arrWalker[0]->getSimulatedPosition()._x > 1.0f );
+    Internal::expectSame( arrCrate[0]->getLocalPosition(), arrCrate[1]->getLocalPosition() );
+    Internal::expectSame( arrCrate[0]->getLinearVelocity(), arrCrate[1]->getLinearVelocity() );
+    Internal::expectSame( arrWalker[0]->getSimulatedPosition(), arrWalker[1]->getSimulatedPosition() );
     // 세계의 고정 스텝 수는 시계 배속과 무관하다.
     SW_EXPECT_TRUE( fastClock.getSubsystem<ScenePhysicsSubsystem>().getStepCount() < oneTimes.getSubsystem<ScenePhysicsSubsystem>().getStepCount() );
 }
@@ -328,15 +328,15 @@ SW_TEST_CASE( PhysicsClockStepTest, FastClockWalkerCrossesStandingTriggerOnTheSa
 
     GameObjectManager                      oneTimes;
     GameObjectManager                      fastClock;
-    ClockStepTriggerRecorderTestComponent* recorders[2]{};
-    GameObjectManager* const               managers[2] = { &oneTimes, &fastClock };
+    ClockStepTriggerRecorderTestComponent* arrRecorder[2]{};
+    GameObjectManager* const               arrManager[2] = { &oneTimes, &fastClock };
     for ( uint32 index = 0; index < 2; ++index )
     {
-        GameObjectManager& manager = *managers[index];
+        GameObjectManager& manager = *arrManager[index];
         Internal::addFloor( manager );
-        recorders[index] = Internal::addThinTrigger( manager );
-        SW_REQUIRE_NOT_NULL( recorders[index] );
-        CharacterControllerComponent* const pWalker = Internal::addWalker( manager, float3{ 0.0f, 0.05f, 0.0f }, *recorders[index] );
+        arrRecorder[index] = Internal::addThinTrigger( manager );
+        SW_REQUIRE_NOT_NULL( arrRecorder[index] );
+        CharacterControllerComponent* const pWalker = Internal::addWalker( manager, float3{ 0.0f, 0.05f, 0.0f }, *arrRecorder[index] );
         SW_REQUIRE_NOT_NULL( pWalker );
         if ( index == 1 )
             pWalker->getOwner().setTimeClock( Internal::addFastClock( manager ) );
@@ -347,13 +347,13 @@ SW_TEST_CASE( PhysicsClockStepTest, FastClockWalkerCrossesStandingTriggerOnTheSa
     Internal::update( oneTimes, kFastFrameCount * 4 );
     Internal::update( fastClock, kFastFrameCount );
 
-    for ( ClockStepTriggerRecorderTestComponent* const pRecorder : recorders )
+    for ( ClockStepTriggerRecorderTestComponent* const pRecorder : arrRecorder )
     {
-        SW_REQUIRE_EQUAL( size_t{ 1 }, pRecorder->_beginXs.size() );
-        SW_REQUIRE_EQUAL( size_t{ 1 }, pRecorder->_endXs.size() );
+        SW_REQUIRE_EQUAL( size_t{ 1 }, pRecorder->_listBeginX.size() );
+        SW_REQUIRE_EQUAL( size_t{ 1 }, pRecorder->_listEndX.size() );
     }
-    SW_EXPECT_EQUAL( recorders[0]->_beginXs[0], recorders[1]->_beginXs[0] );
-    SW_EXPECT_EQUAL( recorders[0]->_endXs[0], recorders[1]->_endXs[0] );
+    SW_EXPECT_EQUAL( arrRecorder[0]->_listBeginX[0], arrRecorder[1]->_listBeginX[0] );
+    SW_EXPECT_EQUAL( arrRecorder[0]->_listEndX[0], arrRecorder[1]->_listEndX[0] );
 }
 
 /**
@@ -373,8 +373,8 @@ SW_TEST_CASE( PhysicsClockStepTest, FastClockTriggerKeepsStandingWalkerInside )
 
     Internal::update( manager, 30 );
 
-    SW_EXPECT_EQUAL( size_t{ 1 }, pRecorder->_beginXs.size() );
-    SW_EXPECT_EQUAL( size_t{ 0 }, pRecorder->_endXs.size() );
+    SW_EXPECT_EQUAL( size_t{ 1 }, pRecorder->_listBeginX.size() );
+    SW_EXPECT_EQUAL( size_t{ 0 }, pRecorder->_listEndX.size() );
 }
 
 /**
@@ -387,15 +387,15 @@ SW_TEST_CASE( PhysicsClockStepTest, FastClockBodyLeavesWorldBodiesUnchanged )
 
     GameObjectManager        plain;
     GameObjectManager        withFast;
-    RigidBodyComponent*      stacks[2][3]{};
-    GameObjectManager* const managers[2] = { &plain, &withFast };
+    RigidBodyComponent*      arrStack[2][3]{};
+    GameObjectManager* const arrManager[2] = { &plain, &withFast };
     for ( uint32 index = 0; index < 2; ++index )
     {
-        GameObjectManager& manager = *managers[index];
+        GameObjectManager& manager = *arrManager[index];
         Internal::addFloor( manager );
-        stacks[index][0] = Internal::addCrate( manager, "Bottom", float3{ 0.0f, 0.5f, 0.0f } );
-        stacks[index][1] = Internal::addCrate( manager, "Middle", float3{ 0.2f, 1.55f, 0.0f } );
-        stacks[index][2] = Internal::addCrate( manager, "Top", float3{ 0.4f, 2.6f, 0.0f } );
+        arrStack[index][0] = Internal::addCrate( manager, "Bottom", float3{ 0.0f, 0.5f, 0.0f } );
+        arrStack[index][1] = Internal::addCrate( manager, "Middle", float3{ 0.2f, 1.55f, 0.0f } );
+        arrStack[index][2] = Internal::addCrate( manager, "Top", float3{ 0.4f, 2.6f, 0.0f } );
         if ( index == 1 )
         {
             RigidBodyComponent* const pFast = Internal::addCrate( manager, "Fast", float3{ 12.0f, 3.0f, 0.0f } );
@@ -410,9 +410,9 @@ SW_TEST_CASE( PhysicsClockStepTest, FastClockBodyLeavesWorldBodiesUnchanged )
 
     for ( uint32 box = 0; box < 3; ++box )
     {
-        SW_REQUIRE_NOT_NULL( stacks[1][box] );
-        Internal::expectSame( stacks[0][box]->getLocalPosition(), stacks[1][box]->getLocalPosition() );
-        Internal::expectSame( stacks[0][box]->getLinearVelocity(), stacks[1][box]->getLinearVelocity() );
+        SW_REQUIRE_NOT_NULL( arrStack[1][box] );
+        Internal::expectSame( arrStack[0][box]->getLocalPosition(), arrStack[1][box]->getLocalPosition() );
+        Internal::expectSame( arrStack[0][box]->getLinearVelocity(), arrStack[1][box]->getLinearVelocity() );
     }
 }
 
@@ -426,16 +426,16 @@ SW_TEST_CASE( PhysicsClockStepTest, FastClockInputOnWorldBodyAppliesOncePerWorld
 
     GameObjectManager        oneTimes;
     GameObjectManager        fastDriver;
-    RigidBodyComponent*      crates[2]{};
-    GameObjectManager* const managers[2] = { &oneTimes, &fastDriver };
+    RigidBodyComponent*      arrCrate[2]{};
+    GameObjectManager* const arrManager[2] = { &oneTimes, &fastDriver };
     for ( uint32 index = 0; index < 2; ++index )
     {
-        GameObjectManager& manager = *managers[index];
+        GameObjectManager& manager = *arrManager[index];
         Internal::addFloor( manager );
-        crates[index] = Internal::addCrate( manager, "Crate", float3{ 0.0f, 0.5f, 0.0f } );
-        SW_REQUIRE_NOT_NULL( crates[index] );
+        arrCrate[index] = Internal::addCrate( manager, "Crate", float3{ 0.0f, 0.5f, 0.0f } );
+        SW_REQUIRE_NOT_NULL( arrCrate[index] );
         GameObject* const pDriverObject = manager.createGameObject( hashed_string( "Driver" ) );
-        Internal::addDriver( *pDriverObject, *crates[index], float3{ 8000.0f, 0.0f, 0.0f } );
+        Internal::addDriver( *pDriverObject, *arrCrate[index], float3{ 8000.0f, 0.0f, 0.0f } );
         if ( index == 1 )
             pDriverObject->setTimeClock( Internal::addFastClock( manager ) );
         manager.beginPlay();
@@ -444,9 +444,9 @@ SW_TEST_CASE( PhysicsClockStepTest, FastClockInputOnWorldBodyAppliesOncePerWorld
     Internal::update( oneTimes, 60 );
     Internal::update( fastDriver, 60 );
 
-    SW_EXPECT_TRUE( crates[0]->getLocalPosition()._x > 0.5f );
-    Internal::expectSame( crates[0]->getLocalPosition(), crates[1]->getLocalPosition() );
-    Internal::expectSame( crates[0]->getLinearVelocity(), crates[1]->getLinearVelocity() );
+    SW_EXPECT_TRUE( arrCrate[0]->getLocalPosition()._x > 0.5f );
+    Internal::expectSame( arrCrate[0]->getLocalPosition(), arrCrate[1]->getLocalPosition() );
+    Internal::expectSame( arrCrate[0]->getLinearVelocity(), arrCrate[1]->getLinearVelocity() );
 }
 
 /**
@@ -495,7 +495,7 @@ SW_TEST_CASE( PhysicsClockStepTest, PartialSteps3DKeepStandingBodiesAndAdvanceSt
 
     for ( uint32 index = 0; index < Internal::WorldBodies::kCount; ++index )
     {
-        Internal::expectSameBody( *pPlain, plain._dynamicArray[index], *pMixed, mixed._dynamicArray[index] );
+        Internal::expectSameBody( *pPlain, plain._arrDynamic[index], *pMixed, mixed._arrDynamic[index] );
     }
     Internal::expectSameBody( *pFastReference, reference, *pMixed, fast );
 }
@@ -524,13 +524,13 @@ SW_TEST_CASE( PhysicsClockStepTest, PartialSteps2DKeepStandingBodiesAndAdvanceSt
     const float2      half{ 0.5f, 0.5f };
     const float2      standingPosition{ 0.0f, 3.0f };
     const float2      fastPosition{ 12.0f, 3.0f };
-    PhysicsBodyHandle standings[2]{};
+    PhysicsBodyHandle arrStanding[2]{};
     for ( uint32 index = 0; index < 2; ++index )
     {
         IPhysicsScene2D& scene = index == 0 ? *pPlain : *pMixed;
         (void)Internal::createBox2D( scene, Internal::kFloorUserData, floorPosition, floorHalf, PhysicsBodyType::Static );
-        standings[index] = Internal::createBox2D( scene, 2, standingPosition, half, PhysicsBodyType::Dynamic );
-        scene.setLinearVelocity( standings[index], float2{ 1.0f, 0.0f } );
+        arrStanding[index] = Internal::createBox2D( scene, 2, standingPosition, half, PhysicsBodyType::Dynamic );
+        scene.setLinearVelocity( arrStanding[index], float2{ 1.0f, 0.0f } );
     }
     const PhysicsBodyHandle fast = Internal::createBox2D( *pMixed, Internal::kFastUserData, fastPosition, half, PhysicsBodyType::Dynamic );
     (void)Internal::createBox2D( *pFastReference, Internal::kFloorUserData, floorPosition, floorHalf, PhysicsBodyType::Static );
@@ -555,8 +555,8 @@ SW_TEST_CASE( PhysicsClockStepTest, PartialSteps2DKeepStandingBodiesAndAdvanceSt
     float2  position{};
     float32 expectedAngle = 0.0f;
     float32 angle         = 0.0f;
-    SW_REQUIRE_TRUE( pPlain->tryGetBodyTransform( standings[0], expectedPosition, expectedAngle ) );
-    SW_REQUIRE_TRUE( pMixed->tryGetBodyTransform( standings[1], position, angle ) );
+    SW_REQUIRE_TRUE( pPlain->tryGetBodyTransform( arrStanding[0], expectedPosition, expectedAngle ) );
+    SW_REQUIRE_TRUE( pMixed->tryGetBodyTransform( arrStanding[1], position, angle ) );
     SW_EXPECT_NEAR( expectedPosition._x, position._x, kTolerance );
     SW_EXPECT_NEAR( expectedPosition._y, position._y, kTolerance );
     SW_REQUIRE_TRUE( pFastReference->tryGetBodyTransform( reference, expectedPosition, expectedAngle ) );

@@ -22,10 +22,10 @@ namespace sw
         /** @brief 살아 있는 일정 시스템에서 NPC id @p npcID 를 찾아 지금 보기까지 채웁니다. 없으면 이유를 적고 false 입니다. */
         [[nodiscard]] bool tryGetNPC( string_view npcID, const ScheduleSimulation*& pOutSystem, NPCScheduleView& outView, AutomationWatchValue& outValue )
         {
-            vector<const ScheduleSimulation*> systems;
-            ScheduleSimulation::collectLiveSystems( systems );
+            vector<const ScheduleSimulation*> listSystem;
+            ScheduleSimulation::collectLiveSystems( listSystem );
             const hashed_string id( npcID );
-            for ( const ScheduleSimulation* pSystem : systems )
+            for ( const ScheduleSimulation* pSystem : listSystem )
             {
                 const optional<int32> npcIndex = pSystem->findNPCIndex( id );
                 if ( npcIndex.has_value() )
@@ -35,7 +35,7 @@ namespace sw
                     return true;
                 }
             }
-            if ( systems.empty() )
+            if ( listSystem.empty() )
             {
                 outValue.setText( "no schedule system is running" );
                 return false;
@@ -101,11 +101,11 @@ namespace sw
         /** @brief 감시 값 `Schedule.MinuteOfDay` 입니다. 첫 일정 시스템의 그날 분(0..1439)입니다. */
         [[nodiscard]] bool tryGetScheduleMinuteOfDay( const GameObjectManager* /*pManager*/, float64& outValue )
         {
-            vector<const ScheduleSimulation*> systems;
-            ScheduleSimulation::collectLiveSystems( systems );
-            if ( systems.empty() )
+            vector<const ScheduleSimulation*> listSystem;
+            ScheduleSimulation::collectLiveSystems( listSystem );
+            if ( listSystem.empty() )
                 return false;
-            outValue = static_cast<float64>( systems.front()->getMinute() % constant::time::kMinutesPerDay );
+            outValue = static_cast<float64>( listSystem.front()->getMinute() % constant::time::kMinutesPerDay );
             return true;
         }
     } // namespace

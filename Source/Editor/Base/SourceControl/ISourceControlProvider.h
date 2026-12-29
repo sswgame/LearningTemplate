@@ -56,8 +56,8 @@ namespace sw::editor
         /** @brief git 을 쓸 수 있는지 묻는 명령(`git --version`)입니다 — 종료 코드 0 이면 씁니다. */
         static ProcessCommand makeProbeCommand();
         static ProcessCommand makeStatusCommand();
-        /** @brief `git status --porcelain=v1` 출력을 읽습니다. porcelain 꼴이 아닌 줄(합쳐 받은 stderr 의 경고)은 건너뛰고, 꼴은 맞는데 모르는 상태 조합이 있으면 false 이고 @p outChanges 는 비어 있습니다. */
-        [[nodiscard]] static bool parseStatusOutput( const vector<string>& lines, vector<SourceControlChange>& outChanges );
+        /** @brief `git status --porcelain=v1` 출력을 읽습니다. porcelain 꼴이 아닌 줄(합쳐 받은 stderr 의 경고)은 건너뛰고, 꼴은 맞는데 모르는 상태 조합이 있으면 false 이고 @p outListChange 는 비어 있습니다. */
+        [[nodiscard]] static bool parseStatusOutput( const vector<string>& listLine, vector<SourceControlChange>& outListChange );
         static ProcessCommand     makeDiffCommand( string_view repositoryPath );
         static ProcessCommand     makeHistoryCommand( string_view repositoryPath );
         static ProcessCommand     makeRevertCommand( string_view repositoryPath );
@@ -82,8 +82,8 @@ namespace sw::editor
         virtual bool canLock() const = 0;
         /** @brief 잠금 목록을 묻는 명령입니다. 실행 파일이 비면 묻지 않습니다. */
         virtual ProcessCommand makeRefreshCommand() const = 0;
-        /** @brief 잠금 목록 명령의 출력을 읽습니다. 형식이 틀리면 false 이고 @p outLocks 은 비어 있습니다. */
-        [[nodiscard]] virtual bool parseRefreshOutput( const vector<string>& lines, vector<SourceControlLock>& outLocks ) const = 0;
+        /** @brief 잠금 목록 명령의 출력을 읽습니다. 형식이 틀리면 false 이고 @p outListLock 은 비어 있습니다. */
+        [[nodiscard]] virtual bool parseRefreshOutput( const vector<string>& listLine, vector<SourceControlLock>& outListLock ) const = 0;
         /** @brief 파일 하나(저장소 기준 경로)를 잠그는 명령입니다. 실행 파일이 비면 잠글 수 없습니다. */
         virtual ProcessCommand makeLockCommand( string_view repositoryPath ) const = 0;
         /** @brief 파일 하나의 잠금을 푸는 명령입니다. 실행 파일이 비면 풀 수 없습니다. */
@@ -113,9 +113,9 @@ namespace sw::editor
         string_view        getName() const override { return _pName; }
         bool               canLock() const override { return false; }
         ProcessCommand     makeRefreshCommand() const override { return {}; }
-        [[nodiscard]] bool parseRefreshOutput( const vector<string>& /*lines*/, vector<SourceControlLock>& outLocks ) const override
+        [[nodiscard]] bool parseRefreshOutput( const vector<string>& /*listLine*/, vector<SourceControlLock>& outListLock ) const override
         {
-            outLocks.clear();
+            outListLock.clear();
             return true;
         }
         ProcessCommand makeLockCommand( string_view /*repositoryPath*/ ) const override { return {}; }
@@ -138,7 +138,7 @@ namespace sw::editor
         string_view        getName() const override { return "Git LFS"; }
         bool               canLock() const override { return true; }
         ProcessCommand     makeRefreshCommand() const override;
-        [[nodiscard]] bool parseRefreshOutput( const vector<string>& lines, vector<SourceControlLock>& outLocks ) const override;
+        [[nodiscard]] bool parseRefreshOutput( const vector<string>& listLine, vector<SourceControlLock>& outListLock ) const override;
         ProcessCommand     makeLockCommand( string_view repositoryPath ) const override;
         ProcessCommand     makeUnlockCommand( string_view repositoryPath ) const override;
         bool               canTrackChanges() const override { return true; }

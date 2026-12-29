@@ -33,12 +33,12 @@ SW_TEST_CASE( LoadBotMatchProgressTest, LateResultOfThePreviousTicketIsIgnored )
     progress.clear(); // 시한이 지났다
     progress.start( 12 );
 
-    vector<MatchAssignment> assignments{ makeAssignment( 11, 100 ), makeAssignment( 11, 0, MatchQueueResult::Cancelled ) };
-    SW_EXPECT_TRUE( progress.takeResult( assignments ) == nullptr );
+    vector<MatchAssignment> listAssignment{ makeAssignment( 11, 100 ), makeAssignment( 11, 0, MatchQueueResult::Cancelled ) };
+    SW_EXPECT_TRUE( progress.takeResult( listAssignment ) == nullptr );
     SW_EXPECT_TRUE( progress.hasTicket() ); // 제 결과를 계속 기다린다
 
-    assignments.push_back( makeAssignment( 12, 200 ) );
-    const MatchAssignment* const pResult = progress.takeResult( assignments );
+    listAssignment.push_back( makeAssignment( 12, 200 ) );
+    const MatchAssignment* const pResult = progress.takeResult( listAssignment );
     SW_REQUIRE_TRUE( pResult != nullptr );
     SW_EXPECT_EQUAL( uint64{ 200 }, pResult->_matchID );
     SW_EXPECT_FALSE( progress.hasTicket() );
@@ -48,8 +48,8 @@ SW_TEST_CASE( LoadBotMatchProgressTest, LateResultOfThePreviousTicketIsIgnored )
 SW_TEST_CASE( LoadBotMatchProgressTest, NothingMatchesWithoutATicket )
 {
     LoadBotMatchProgress          progress;
-    const vector<MatchAssignment> assignments{ makeAssignment( 0, 100 ), makeAssignment( 11, 101 ) };
-    SW_EXPECT_TRUE( progress.takeResult( assignments ) == nullptr );
+    const vector<MatchAssignment> listAssignment{ makeAssignment( 0, 100 ), makeAssignment( 11, 101 ) };
+    SW_EXPECT_TRUE( progress.takeResult( listAssignment ) == nullptr );
 }
 
 SW_TEST_FILE_END()

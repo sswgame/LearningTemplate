@@ -92,7 +92,7 @@ namespace sw
         void endWindow( const hashed_string& target, const IAnimationPlayable* pClip );
         /** @brief 열린 창 수입니다. */
         FUNCTION( Watch = "MotionWarping.OpenWindows", Tooltip = "Warp windows open on the first motion warping component" )
-        uint32 getOpenWindowCount() const { return static_cast<uint32>( _windows.size() ); }
+        uint32 getOpenWindowCount() const { return static_cast<uint32>( _listWindow.size() ); }
 
     private:
         /** @brief 이번 프레임의 루트 모션을 열린 창의 목표로 휩니다(게임 스레드). */
@@ -104,9 +104,9 @@ namespace sw
         PROPERTY( Transient )
         MotionWarpingRootMotionModifier _binding;
         PROPERTY( Transient )
-        vector<MotionWarpTarget> _targets;
+        vector<MotionWarpTarget> _listTarget;
         PROPERTY( Transient )
-        vector<MotionWarpWindow> _windows;
+        vector<MotionWarpWindow> _listWindow;
         Subscription             _animatorRegistration; ///< 애니메이터의 루트 모션 수정자 등록 구독(놓으면 빠진다)
     };
 } // namespace sw

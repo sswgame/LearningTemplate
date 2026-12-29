@@ -20,7 +20,7 @@ namespace sw
         , _bCaptureOnBeginPlay{ SW_FALSE }
         , _bCapturing{ SW_FALSE }
         , _reserved{ 0 }
-        , _ghosts{}
+        , _listGhost{}
         , _sinceCapture{ 0.0f }
         , _pendingGhostStep{ 0.0f }
     {
@@ -29,13 +29,13 @@ namespace sw
     void PoseAfterimageComponent::onBeginPlay()
     {
         Component::onBeginPlay();
-        if ( _opacityOverLife._keys.empty() )
+        if ( _opacityOverLife._listKey.empty() )
             SW_LOG_ERROR_ID( "PoseAfterimage.NoOpacityCurve", "Pose afterimage on '%#' has no opacity keys - afterimages stay invisible", getOwnerName().c_str() );
         // 사본 풀은 시작할 때 꺼 둔 채 만든다 — 틱 안에서 오브젝트를 만들지 않는다.
         GameObject&        owner    = getOwner();
         GameObjectManager* pManager = findMutableManager();
         const uint32       count    = MathUtil::min( MathUtil::max( _maxGhosts, 1u ), kMaxGhostLimit );
-        _ghosts.assign( count, Ghost{} );
+        _listGhost.assign( count, Ghost{} );
         for ( uint32 ghostIndex = 0; ghostIndex < count && pManager != nullptr; ++ghostIndex )
         {
             StringBuilder<constant::buffer::kMax128> ghostName;
@@ -48,7 +48,7 @@ namespace sw
             if ( pMesh != nullptr )
                 pMesh->setMaterialPath( _materialPath );
             pGhost->setActive( false );
-            _ghosts[ghostIndex]._object = pGhost->getHandle();
+            _listGhost[ghostIndex]._object = pGhost->getHandle();
         }
         if ( _bCaptureOnBeginPlay == SW_TRUE )
             startCapturing();
@@ -57,12 +57,12 @@ namespace sw
     void PoseAfterimageComponent::onEndPlay()
     {
         GameObjectManager* pManager = findMutableManager();
-        for ( const Ghost& ghost : _ghosts )
+        for ( const Ghost& ghost : _listGhost )
         {
             if ( pManager != nullptr )
                 pManager->destroyGameObject( ghost._object );
         }
-        _ghosts.clear();
+        _listGhost.clear();
         _bCapturing = SW_FALSE;
         Component::onEndPlay();
     }
@@ -84,7 +84,7 @@ namespace sw
         const float32 lifetime      = _lifetime.toSecondsFloat32(); // 나이는 float 누적기라 비교 쪽을 초로 바꾼다
         const float32 capturePeriod = _capturePeriod.toSecondsFloat32();
         _pendingGhostStep           = 0.0f;
-        for ( Ghost& ghost : _ghosts )
+        for ( Ghost& ghost : _listGhost )
         {
             if ( ghost._bVisible == false )
                 continue;
@@ -135,7 +135,7 @@ namespace sw
     uint32 PoseAfterimageComponent::countVisibleGhosts() const
     {
         uint32 visibleCount = 0;
-        for ( const Ghost& ghost : _ghosts )
+        for ( const Ghost& ghost : _listGhost )
         {
             visibleCount += ghost._bVisible ? 1u : 0u;
         }
@@ -156,12 +156,12 @@ namespace sw
     void PoseAfterimageComponent::capture()
     {
         const SkeletalMeshComponent* pSource     = findSourceMesh();
-        const bool                   bCanCapture = pSource != nullptr && _ghosts.empty() == false;
+        const bool                   bCanCapture = pSource != nullptr && _listGhost.empty() == false;
         if ( bCanCapture == false || pSource->findSkinSourceMesh() == nullptr )
             return; // 외형이 아직 메시를 입히지 않았다 — 다음 간격에 다시 본다
         // 빈 사본, 없으면 가장 오래된 사본을 다시 쓴다(고정 용량).
-        Ghost* pPick = &_ghosts.front();
-        for ( Ghost& ghost : _ghosts )
+        Ghost* pPick = &_listGhost.front();
+        for ( Ghost& ghost : _listGhost )
         {
             if ( ghost._bVisible == false )
             {

@@ -58,7 +58,7 @@ namespace sw
     {
         using Internal = AdventureCampaignInternal;
         // 받기를 먼저 한다 — 이 지역에 들어서는 것이 첫 목표인 퀘스트도 같은 진입으로 센다.
-        for ( const hashed_string& questID : region._startQuests )
+        for ( const hashed_string& questID : region._listStartQuest )
         {
             const QuestStatus status = quests.getStatus( questID );
             if ( status == QuestStatus::NotStarted || status == QuestStatus::Failed )
@@ -96,7 +96,7 @@ namespace sw
         using Internal = AdventureCampaignInternal;
         flags.setFlag( region._clearedFlag );
         (void)quests.notify( Internal::Names::get()._clear, region._id );
-        for ( const AdventureSpawnDef& boss : region._bossSpawns )
+        for ( const AdventureSpawnDef& boss : region._listBossSpawn )
         {
             (void)quests.notify( Internal::Names::get()._defeat, boss._monsterID );
         }
@@ -136,10 +136,10 @@ namespace sw
         }
     }
 
-    int32 AdventureCampaign::applyQuestEvents( const vector<QuestEvent>& events, Wallet& wallet, const hashed_string& currency )
+    int32 AdventureCampaign::applyQuestEvents( const vector<QuestEvent>& listEvent, Wallet& wallet, const hashed_string& currency )
     {
         int32 completedCount = 0;
-        for ( const QuestEvent& event : events )
+        for ( const QuestEvent& event : listEvent )
         {
             if ( event._type == QuestEvent::Type::Completed )
                 ++completedCount;

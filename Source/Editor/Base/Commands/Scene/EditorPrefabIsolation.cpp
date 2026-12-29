@@ -27,15 +27,15 @@ namespace sw::editor
 
             /** @brief @p pScopeRoot 아래에서 @p pRoot 의 줄기(자손 · 조상)가 아닌 오브젝트를 숨깁니다. */
             static void hideObjectsOutsideIsolation( GameObjectManager& manager, const GameObject* pScopeRoot, const GameObject* pRoot,
-                                                     vector<PrefabIsolationHiddenObject>& outHiddenList )
+                                                     vector<PrefabIsolationHiddenObject>& outListHidden )
             {
-                outHiddenList.clear();
+                outListHidden.clear();
                 if ( pScopeRoot == nullptr )
                     return;
 
-                vector<GameObject*> objects;
-                manager.getAllGameObjects( DevSceneIterationAccess::getKey(), objects );
-                for ( GameObject* pObject : objects )
+                vector<GameObject*> listObject;
+                manager.getAllGameObjects( DevSceneIterationAccess::getKey(), listObject );
+                for ( GameObject* pObject : listObject )
                 {
                     if ( pObject == nullptr || pObject->isPendingDestroy() )
                         continue;
@@ -47,14 +47,14 @@ namespace sw::editor
                     PrefabIsolationHiddenObject entry{};
                     entry._objectID   = pObject->getObjectID();
                     entry._bWasActive = pObject->isActiveSelf() ? SW_TRUE : SW_FALSE;
-                    outHiddenList.push_back( entry );
+                    outListHidden.push_back( entry );
                     pObject->setActive( false );
                 }
             }
 
-            static void restoreIsolationHidden( GameObjectManager& manager, const vector<PrefabIsolationHiddenObject>& hiddenList )
+            static void restoreIsolationHidden( GameObjectManager& manager, const vector<PrefabIsolationHiddenObject>& listHidden )
             {
-                for ( const PrefabIsolationHiddenObject& entry : hiddenList )
+                for ( const PrefabIsolationHiddenObject& entry : listHidden )
                 {
                     GameObject* pObject = manager.findGameObjectByID( entry._objectID );
                     if ( pObject == nullptr )
@@ -74,9 +74,9 @@ namespace sw::editor
             return pPreferred;
 
         GameObject*         pFirst = nullptr;
-        vector<GameObject*> objects;
-        manager.getAllGameObjects( DevSceneIterationAccess::getKey(), objects );
-        for ( GameObject* pObject : objects )
+        vector<GameObject*> listObject;
+        manager.getAllGameObjects( DevSceneIterationAccess::getKey(), listObject );
+        for ( GameObject* pObject : listObject )
         {
             if ( pObject == nullptr || pObject->isPendingDestroy() )
                 continue;
@@ -99,13 +99,13 @@ namespace sw::editor
         frame._rootObjectID             = root.getObjectID();
         frame._bSpawnedRoot             = bSpawnedRoot ? SW_TRUE : SW_FALSE;
         const GameObject* pDocumentRoot = isActive() ? manager.findGameObjectByID( getDocumentRootObjectID() ) : nullptr;
-        EditorPrefabIsolationInternal::hideObjectsOutsideIsolation( manager, pDocumentRoot, &root, frame._hiddenList );
-        _frames.push_back( std::move( frame ) );
+        EditorPrefabIsolationInternal::hideObjectsOutsideIsolation( manager, pDocumentRoot, &root, frame._listHidden );
+        _listFrame.push_back( std::move( frame ) );
     }
 
     void EditorPrefabIsolation::remapPath( string_view oldPath, string_view newPath )
     {
-        for ( PrefabIsolationFrame& frame : _frames )
+        for ( PrefabIsolationFrame& frame : _listFrame )
         {
             if ( string_view{ frame._prefabPath } == oldPath )
                 frame._prefabPath = string{ newPath };
@@ -114,12 +114,12 @@ namespace sw::editor
 
     bool EditorPrefabIsolation::pop( GameObjectManager* pManager, PrefabIsolationFrame& outFrame )
     {
-        if ( _frames.empty() )
+        if ( _listFrame.empty() )
             return false;
-        outFrame = std::move( _frames.back() );
-        _frames.pop_back();
+        outFrame = std::move( _listFrame.back() );
+        _listFrame.pop_back();
         if ( pManager != nullptr )
-            EditorPrefabIsolationInternal::restoreIsolationHidden( *pManager, outFrame._hiddenList );
+            EditorPrefabIsolationInternal::restoreIsolationHidden( *pManager, outFrame._listHidden );
         return true;
     }
 } // namespace sw::editor

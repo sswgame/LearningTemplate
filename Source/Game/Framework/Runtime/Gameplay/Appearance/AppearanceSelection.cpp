@@ -38,31 +38,31 @@ namespace sw
             }
 
             /** @brief 몸 종류, 체형, 얼굴은 열린 이름이므로 데이터에 나오는 모든 이름을 후보로 모은다. */
-            static void collectBodyNames( const AppearanceDatabase& database, vector<hashed_string>& outNames )
+            static void collectBodyNames( const AppearanceDatabase& database, vector<hashed_string>& outListName )
             {
                 for ( const CharacterAppearanceDef& preset : database.getPresets().getPresets() )
                 {
-                    for ( const hashed_string& name : preset._bodyTypes )
+                    for ( const hashed_string& name : preset._listBodyType )
                     {
-                        addName( outNames, name );
+                        addName( outListName, name );
                     }
-                    for ( const hashed_string& name : preset._bodyShapes )
+                    for ( const hashed_string& name : preset._listBodyShape )
                     {
-                        addName( outNames, name );
+                        addName( outListName, name );
                     }
-                    for ( const hashed_string& name : preset._faces )
+                    for ( const hashed_string& name : preset._listFace )
                     {
-                        addName( outNames, name );
+                        addName( outListName, name );
                     }
                 }
                 for ( const EquipmentSetDef& set : database.getSets().getSets() )
                 {
-                    for ( const EquipmentSetVariantDef& variant : set._variants )
+                    for ( const EquipmentSetVariantDef& variant : set._listVariant )
                     {
-                        addName( outNames, variant._bodyType );
+                        addName( outListName, variant._bodyType );
                     }
                 }
-                (void)VectorUtil::removeRepeated<unordered_set<hashed_string>>( outNames );
+                (void)VectorUtil::removeRepeated<unordered_set<hashed_string>>( outListName );
             }
 
             static const ItemVisualDef* findShownVisual( const AppearanceDatabase& database, const hashed_string& itemID, const hashed_string& visibleVisual )
@@ -84,14 +84,14 @@ namespace sw
 
             /**
              * @brief 값 묶음을 스키마 @p pSchema 의 지금 판으로 올립니다. 스키마가 없으면 그대로 둡니다(값을 받을 매개변수가 없어 어차피 버려진다). 실패하면(더 새 판) @p inoutValues 는 그대로입니다.
-             *        뜻이 없어 뺀 값의 이름은 @p pOutDroppedList 에 담깁니다.
+             *        뜻이 없어 뺀 값의 이름은 @p pOutListDropped 에 담깁니다.
              */
-            [[nodiscard]] static expected<void> migrateInPlace( const CustomizationSchemaDef* pSchema, CustomizationValueSet& inoutValues, vector<hashed_string>* pOutDroppedList = nullptr )
+            [[nodiscard]] static expected<void> migrateInPlace( const CustomizationSchemaDef* pSchema, CustomizationValueSet& inoutValues, vector<hashed_string>* pOutListDropped = nullptr )
             {
                 if ( pSchema == nullptr )
                     return {};
                 CustomizationValueSet upgraded;
-                const expected<void>  result = pSchema->migrate( inoutValues, upgraded, pOutDroppedList );
+                const expected<void>  result = pSchema->migrate( inoutValues, upgraded, pOutListDropped );
                 if ( result.has_value() )
                     inoutValues = std::move( upgraded );
                 return result;
@@ -103,18 +103,18 @@ namespace sw
              */
             [[nodiscard]] static expected<void> migrateSelection( const AppearanceDatabase& database, AppearanceSelection& inoutSelection )
             {
-                vector<hashed_string> droppedList;
-                expected<void>        migrateInPlaceResult = migrateInPlace( database.getSchemas().findSchema( inoutSelection._schema ), inoutSelection._customization, &droppedList );
+                vector<hashed_string> listDropped;
+                expected<void>        migrateInPlaceResult = migrateInPlace( database.getSchemas().findSchema( inoutSelection._schema ), inoutSelection._customization, &listDropped );
                 if ( migrateInPlaceResult.has_value() == false )
                     return migrateInPlaceResult;
-                for ( AppearanceSlotRequest& request : inoutSelection._slots )
+                for ( AppearanceSlotRequest& request : inoutSelection._listSlot )
                 {
                     const CustomizationSchemaDef* pSchema = database.findVisualSchema( findShownVisual( database, request._itemID, request._visibleVisual ) );
-                    expected<void>                result  = migrateInPlace( pSchema, request._customization, &droppedList );
+                    expected<void>                result  = migrateInPlace( pSchema, request._customization, &listDropped );
                     if ( result.has_value() == false )
                         return result;
                 }
-                for ( const hashed_string& dropped : droppedList )
+                for ( const hashed_string& dropped : listDropped )
                 {
                     SW_LOG_ERROR_ID( "AppearanceSelection.SavedValueDropped", "Saved customization value '%#' has no meaning in the current schema - only that value is dropped (a schema change without a migration step)",
                                      dropped.c_str() );
@@ -153,12 +153,12 @@ namespace sw
                 CustomizationValueTypeInfo::find( param._type )._write( writer, value );
             }
 
-            /** @brief 스키마 판과 @p params 의 값(@p upgraded 에 없으면 지금 기본값)을 씁니다. 스키마가 없으면 판 0 이고 값도 없다 — 읽는 쪽은 빈 묶음의 판을 보지 않는다. */
-            static void writeParamValues( BitWriter& writer, const CustomizationSchemaDef* pSchema, const CustomizationValueSet& upgraded, const vector<const CustomizationParamDef*>& params )
+            /** @brief 스키마 판과 @p listParam 의 값(@p upgraded 에 없으면 지금 기본값)을 씁니다. 스키마가 없으면 판 0 이고 값도 없다 — 읽는 쪽은 빈 묶음의 판을 보지 않는다. */
+            static void writeParamValues( BitWriter& writer, const CustomizationSchemaDef* pSchema, const CustomizationValueSet& upgraded, const vector<const CustomizationParamDef*>& listParam )
             {
                 writer.writeVarUint( pSchema != nullptr ? pSchema->getVersion() : 0u );
-                writeVarCount( writer, params.size() );
-                for ( const CustomizationParamDef* pParam : params )
+                writeVarCount( writer, listParam.size() );
+                for ( const CustomizationParamDef* pParam : listParam )
                 {
                     const CustomizationValue* pGiven = upgraded.findValue( pParam->_name );
                     writeValue( writer, *pParam, pGiven != nullptr ? *pGiven : pParam->makeDefaultValue() );
@@ -169,14 +169,14 @@ namespace sw
             static void writeValues( BitWriter& writer, const CustomizationValueSet& values, const CustomizationSchemaDef* pSchema )
             {
                 const CustomizationValueSet          upgraded = migrateForWrite( pSchema, values );
-                vector<const CustomizationParamDef*> params;
+                vector<const CustomizationParamDef*> listParam;
                 for ( const CustomizationValue& value : upgraded.getValues() )
                 {
                     const CustomizationParamDef* pParam = pSchema != nullptr ? pSchema->findParameter( value._parameter ) : nullptr;
                     if ( pParam != nullptr )
-                        params.push_back( pParam );
+                        listParam.push_back( pParam );
                 }
-                writeParamValues( writer, pSchema, upgraded, params );
+                writeParamValues( writer, pSchema, upgraded, listParam );
             }
 
             /**
@@ -185,16 +185,16 @@ namespace sw
              */
             static void writeAllValues( BitWriter& writer, const AppearanceSelection& selection, const CustomizationSchemaDef* pSchema )
             {
-                vector<const CustomizationParamDef*> params;
+                vector<const CustomizationParamDef*> listParam;
                 if ( pSchema != nullptr )
                 {
-                    for ( const CustomizationParamDef& param : pSchema->_parameters )
+                    for ( const CustomizationParamDef& param : pSchema->_listParameter )
                     {
                         if ( selection.includesCategory( param._category ) )
-                            params.push_back( &param );
+                            listParam.push_back( &param );
                     }
                 }
-                writeParamValues( writer, pSchema, migrateForWrite( pSchema, selection._customization ), params );
+                writeParamValues( writer, pSchema, migrateForWrite( pSchema, selection._customization ), listParam );
             }
 
             /**
@@ -216,7 +216,7 @@ namespace sw
                         return false; // 모르는 종류는 값의 길이를 몰라 뒤를 읽을 수 없다
                     if ( pSchema != nullptr )
                     {
-                        for ( const CustomizationParamDef& param : pSchema->_parameters )
+                        for ( const CustomizationParamDef& param : pSchema->_listParameter )
                         {
                             if ( CustomizationSchemaDef::toSavedHash( param._name ) == nameHash && param._type == type )
                                 pParam = &param;
@@ -241,22 +241,22 @@ namespace sw
                 entry._requestedItem = requested;
                 entry._fallbackItem  = fallback;
                 entry._reason        = reason;
-                outReport._slotFallbacks.push_back( entry );
+                outReport._listSlotFallback.push_back( entry );
                 SW_LOG_WARNING_ID( "AppearanceSelection.AppearanceSlotUsing", "Appearance slot '%#': '%#' %# - using '%#'", slot.c_str(), requested.c_str(), getEnumName( reason ), fallback.c_str() );
             }
 
             static void addDropped( AppearanceSelectionReport& outReport, const hashed_string& name )
             {
-                outReport._droppedParameters.push_back( name );
+                outReport._listDroppedParameter.push_back( name );
                 SW_LOG_WARNING_ID( "AppearanceSelection.AppearanceValueNoLonger", "Appearance value '%#' no longer exists - dropped", name.c_str() );
             }
 
             /** @brief 값을 지금 판으로 올립니다. 올리지 못하면(이 빌드보다 새 판) 값마다 버린 것으로 보고하고 비웁니다 — 펼치기는 실패하지 않는다. */
             static void migrateOrDrop( const CustomizationSchemaDef* pSchema, CustomizationValueSet& inoutValues, AppearanceSelectionReport& outReport )
             {
-                vector<hashed_string> droppedList;
-                const expected<void>  result = migrateInPlace( pSchema, inoutValues, &droppedList );
-                for ( const hashed_string& dropped : droppedList )
+                vector<hashed_string> listDropped;
+                const expected<void>  result = migrateInPlace( pSchema, inoutValues, &listDropped );
+                for ( const hashed_string& dropped : listDropped )
                 {
                     addDropped( outReport, dropped );
                 }
@@ -273,7 +273,7 @@ namespace sw
 
             static void addClamped( AppearanceSelectionReport& outReport, const hashed_string& name )
             {
-                outReport._clampedParameters.push_back( name );
+                outReport._listClampedParameter.push_back( name );
                 SW_LOG_WARNING_ID( "AppearanceSelection.AppearanceValueOutOfRange", "Appearance value '%#' is outside the current range - clamped", name.c_str() );
             }
 
@@ -299,7 +299,7 @@ namespace sw
 
     bool AppearanceSelection::includesCategory( const hashed_string& category ) const
     {
-        return _categories.empty() || VectorUtil::contains( _categories, category );
+        return _listCategory.empty() || VectorUtil::contains( _listCategory, category );
     }
 
     void AppearanceSelection::captureSelection( const ExpandedAppearance& spec, AppearanceSelection& outSelection )
@@ -312,18 +312,18 @@ namespace sw
         outSelection._bodyShape     = spec._bodyShape;
         outSelection._face          = spec._face;
         outSelection._customization = spec._customization;
-        outSelection._slots         = spec._slots;
-        outSelection._skinLayers    = spec._skinLayers;
+        outSelection._listSlot      = spec._listSlot;
+        outSelection._listSkinLayer = spec._listSkinLayer;
     }
 
-    void AppearanceSelection::makePartial( const AppearanceSelection& selection, const AppearanceDatabase& database, const vector<hashed_string>& categories,
+    void AppearanceSelection::makePartial( const AppearanceSelection& selection, const AppearanceDatabase& database, const vector<hashed_string>& listCategory,
                                            AppearanceSelection& outPartial )
     {
         outPartial                            = AppearanceSelection{};
         outPartial._basePresetID              = selection._basePresetID;
         outPartial._seed                      = selection._seed;
         outPartial._schema                    = selection._schema;
-        outPartial._categories                = categories;
+        outPartial._listCategory              = listCategory;
         const CustomizationSchemaDef* pSchema = database.getSchemas().findSchema( selection._schema );
         outPartial._customization.setSchemaVersion( selection._customization.getSchemaVersion() );
         for ( const CustomizationValue& value : selection._customization.getValues() )
@@ -333,12 +333,12 @@ namespace sw
                 outPartial._customization.setValue( value );
         }
         if ( outPartial.includesCategory( hashed_string( AppearanceSelection::kLoadoutCategory ) ) )
-            outPartial._slots = selection._slots;
-        for ( const SkinLayerValue& layer : selection._skinLayers )
+            outPartial._listSlot = selection._listSlot;
+        for ( const SkinLayerValue& layer : selection._listSkinLayer )
         {
             const SkinLayerDef* pDef = database.getSkinLayers().findLayer( layer._layer );
             if ( pDef != nullptr && outPartial.includesCategory( pDef->_category ) )
-                outPartial._skinLayers.push_back( layer );
+                outPartial._listSkinLayer.push_back( layer );
         }
     }
 
@@ -404,25 +404,25 @@ namespace sw
 
         // 피부 층: 전체 선택은 목록을 바꾸고, 부분 선택은 그 카테고리의 층만 바꾼다(다른 카테고리의 층은 순서를 지켜 남는다). 모르는 층은 버리고 보고한다.
         if ( selection.isPartial() == false )
-            outSpec._skinLayers.clear();
-        VectorUtil::removeIf( outSpec._skinLayers, [&]( const SkinLayerValue& layer )
+            outSpec._listSkinLayer.clear();
+        VectorUtil::removeIf( outSpec._listSkinLayer, [&]( const SkinLayerValue& layer )
         {
             const SkinLayerDef* pDef = database.getSkinLayers().findLayer( layer._layer );
             return pDef == nullptr || selection.includesCategory( pDef->_category );
         } );
-        for ( const SkinLayerValue& layer : selection._skinLayers )
+        for ( const SkinLayerValue& layer : selection._listSkinLayer )
         {
             const SkinLayerDef* pDef = database.getSkinLayers().findLayer( layer._layer );
             if ( pDef == nullptr )
                 Internal::addDropped( outReport, layer._layer );
             else if ( selection.includesCategory( pDef->_category ) )
-                outSpec._skinLayers.push_back( layer );
+                outSpec._listSkinLayer.push_back( layer );
         }
 
         if ( selection.includesCategory( hashed_string( AppearanceSelection::kLoadoutCategory ) ) == false )
             return;
         const ItemCatalog& itemCatalog = database.requireItemCatalog();
-        for ( const AppearanceSlotRequest& request : selection._slots )
+        for ( const AppearanceSlotRequest& request : selection._listSlot )
         {
             AppearanceSlotRequest* pTarget = outSpec.findSlot( request._slot );
             if ( pTarget == nullptr )
@@ -461,26 +461,26 @@ namespace sw
         outDef = CharacterAppearanceDef{};
         if ( presetID.empty() || selection.isPartial() )
             return unexpected( Error{ ErrorType::InvalidArgument, presetID.empty() ? "a preset needs an id" : "a partial selection (only some categories) cannot become a preset" } );
-        outDef._id         = presetID;
-        outDef._parent     = selection._basePresetID;
-        outDef._schema     = selection._schema;
-        outDef._skinLayers = selection._skinLayers;
+        outDef._id            = presetID;
+        outDef._parent        = selection._basePresetID;
+        outDef._schema        = selection._schema;
+        outDef._listSkinLayer = selection._listSkinLayer;
         if ( selection._bodyType.empty() == false )
-            outDef._bodyTypes.push_back( selection._bodyType );
+            outDef._listBodyType.push_back( selection._bodyType );
         if ( selection._bodyShape.empty() == false )
-            outDef._bodyShapes.push_back( selection._bodyShape );
+            outDef._listBodyShape.push_back( selection._bodyShape );
         if ( selection._face.empty() == false )
-            outDef._faces.push_back( selection._face );
+            outDef._listFace.push_back( selection._face );
 
         // 꾸미기 값 — 종류는 스키마가 안다(값만으로는 슬라이더와 색을 가를 수 없다). 프리셋은 지금 콘텐츠라 값을 지금 판으로 올려 적는다.
         const CustomizationSchemaDef* pSchema = database.getSchemas().findSchema( selection._schema );
         CustomizationValueSet         values  = selection._customization;
-        vector<hashed_string>         droppedList;
-        expected<void>                upgraded = AppearanceSelectionInternal::migrateInPlace( pSchema, values, &droppedList );
+        vector<hashed_string>         listDropped;
+        expected<void>                upgraded = AppearanceSelectionInternal::migrateInPlace( pSchema, values, &listDropped );
         if ( upgraded.has_value() == false )
             return upgraded;
-        if ( droppedList.empty() == false ) // 프리셋이 담지 못하는 값 — 조용히 버리지 않는다
-            return unexpected( AppearanceSelectionInternal::makeNotParameterError( droppedList.front(), selection._schema ) );
+        if ( listDropped.empty() == false ) // 프리셋이 담지 못하는 값 — 조용히 버리지 않는다
+            return unexpected( AppearanceSelectionInternal::makeNotParameterError( listDropped.front(), selection._schema ) );
         for ( const CustomizationValue& value : values.getValues() )
         {
             const CustomizationParamDef* pParam = pSchema != nullptr ? pSchema->findParameter( value._parameter ) : nullptr;
@@ -489,12 +489,12 @@ namespace sw
             CharacterAppearanceValueDef valueDef;
             valueDef._parameter = value._parameter;
             CustomizationValueTypeInfo::find( pParam->_type )._storeInPreset( value, valueDef );
-            outDef._values.push_back( valueDef );
+            outDef._listValue.push_back( valueDef );
         }
 
-        for ( const AppearanceSlotRequest& request : selection._slots )
+        for ( const AppearanceSlotRequest& request : selection._listSlot )
         {
-            const bool bUnrepresentable = request._customization.isEmpty() == false || request._detachedParts.empty() == false || request._bSuppressed == SW_TRUE || request._bHiddenByPlayer == SW_TRUE;
+            const bool bUnrepresentable = request._customization.isEmpty() == false || request._listDetachedPart.empty() == false || request._bSuppressed == SW_TRUE || request._bHiddenByPlayer == SW_TRUE;
             if ( bUnrepresentable )
                 return unexpected( Error{ ErrorType::Unsupported, "the slot has item instance values, detached parts, a suppressed state or is hidden by the player, which a preset cannot carry yet", request._slot.c_str() } );
             CharacterAppearanceSlotDef slot;
@@ -502,11 +502,11 @@ namespace sw
             if ( request._itemID.empty() )
                 slot._bClear = SW_TRUE;
             else
-                slot._items.push_back( request._itemID );
+                slot._listItem.push_back( request._itemID );
             slot._visibleVisual = request._visibleVisual;
             slot._state         = request._state;
             slot._damage        = request._damage;
-            outDef._slots.push_back( slot );
+            outDef._listSlot.push_back( slot );
         }
         return {};
     }
@@ -528,14 +528,14 @@ namespace sw
         writer.writeUint32( CustomizationSchemaDef::toSavedHash( selection._bodyType ) );
         writer.writeUint32( CustomizationSchemaDef::toSavedHash( selection._bodyShape ) );
         writer.writeUint32( CustomizationSchemaDef::toSavedHash( selection._face ) );
-        Internal::writeVarCount( writer, selection._categories.size() );
-        for ( const hashed_string& category : selection._categories )
+        Internal::writeVarCount( writer, selection._listCategory.size() );
+        for ( const hashed_string& category : selection._listCategory )
         {
             writer.writeUint32( CustomizationSchemaDef::toSavedHash( category ) );
         }
         Internal::writeAllValues( writer, selection, database.getSchemas().findSchema( selection._schema ) );
-        Internal::writeVarCount( writer, selection._slots.size() );
-        for ( const AppearanceSlotRequest& request : selection._slots )
+        Internal::writeVarCount( writer, selection._listSlot.size() );
+        for ( const AppearanceSlotRequest& request : selection._listSlot )
         {
             writer.writeUint32( CustomizationSchemaDef::toSavedHash( request._slot ) );
             writer.writeUint32( CustomizationSchemaDef::toSavedHash( request._itemID ) );
@@ -544,8 +544,8 @@ namespace sw
             writer.writeBits( unorm8::fromFloat( request._damage ).getRaw(), Internal::kDamageBits );
             writer.writeBool( request._bSuppressed == SW_TRUE );
             writer.writeBool( request._bHiddenByPlayer == SW_TRUE );
-            Internal::writeVarCount( writer, request._detachedParts.size() );
-            for ( const hashed_string& part : request._detachedParts )
+            Internal::writeVarCount( writer, request._listDetachedPart.size() );
+            for ( const hashed_string& part : request._listDetachedPart )
             {
                 writer.writeUint32( CustomizationSchemaDef::toSavedHash( part ) );
             }
@@ -553,8 +553,8 @@ namespace sw
             Internal::writeValues( writer, request._customization, database.findVisualSchema( pShown ) );
         }
         // 피부 층. 격자는 `SkinLayerValue::quantize` 와 같다 — 받는 쪽의 굽기 결과가 보낸 쪽과 같다.
-        Internal::writeVarCount( writer, selection._skinLayers.size() );
-        for ( const SkinLayerValue& layer : selection._skinLayers )
+        Internal::writeVarCount( writer, selection._listSkinLayer.size() );
+        for ( const SkinLayerValue& layer : selection._listSkinLayer )
         {
             writer.writeUint32( CustomizationSchemaDef::toSavedHash( layer._layer ) );
             CustomizationParamDef::writeColorChannel( writer, layer._color._r );
@@ -577,35 +577,35 @@ namespace sw
         using Internal = AppearanceSelectionInternal;
         outSelection   = AppearanceSelection{};
 
-        vector<hashed_string> categories{ hashed_string( AppearanceSelection::kLoadoutCategory ) };
+        vector<hashed_string> listCategory{ hashed_string( AppearanceSelection::kLoadoutCategory ) };
         for ( const CustomizationSchemaDef& schema : database.getSchemas().getSchemas() )
         {
-            for ( const CustomizationParamDef& param : schema._parameters )
+            for ( const CustomizationParamDef& param : schema._listParameter )
             {
-                Internal::addName( categories, param._category );
+                Internal::addName( listCategory, param._category );
             }
         }
-        (void)VectorUtil::removeRepeated<unordered_set<hashed_string>>( categories );
-        vector<hashed_string> bodyNames;
-        Internal::collectBodyNames( database, bodyNames );
+        (void)VectorUtil::removeRepeated<unordered_set<hashed_string>>( listCategory );
+        vector<hashed_string> listBodyName;
+        Internal::collectBodyNames( database, listBodyName );
 
         outSelection._basePresetID = CustomizationSchemaDef::findByHash<&CharacterAppearanceDef::_id>( reader.readUint32(), database.getPresets().getPresets() );
         outSelection._seed         = reader.readVarUint<uint32>();
         outSelection._schema       = CustomizationSchemaDef::findByHash<&CustomizationSchemaDef::_id>( reader.readUint32(), database.getSchemas().getSchemas() );
-        outSelection._bodyType     = CustomizationSchemaDef::findByHash( reader.readUint32(), bodyNames );
-        outSelection._bodyShape    = CustomizationSchemaDef::findByHash( reader.readUint32(), bodyNames );
-        outSelection._face         = CustomizationSchemaDef::findByHash( reader.readUint32(), bodyNames );
+        outSelection._bodyType     = CustomizationSchemaDef::findByHash( reader.readUint32(), listBodyName );
+        outSelection._bodyShape    = CustomizationSchemaDef::findByHash( reader.readUint32(), listBodyName );
+        outSelection._face         = CustomizationSchemaDef::findByHash( reader.readUint32(), listBodyName );
         uint32 categoryCount       = 0;
         if ( Internal::readVarCount( reader, categoryCount ) == false )
             return false;
         for ( uint32 index = 0; index < categoryCount; ++index )
         {
-            outSelection._categories.push_back( CustomizationSchemaDef::findByHash( reader.readUint32(), categories ) );
+            outSelection._listCategory.push_back( CustomizationSchemaDef::findByHash( reader.readUint32(), listCategory ) );
         }
         if ( Internal::readValues( reader, database.getSchemas().findSchema( outSelection._schema ), outSelection._customization ) == false )
             return false;
 
-        const vector<ItemDef>& items     = database.requireItemCatalog().getAll();
+        const vector<ItemDef>& listItem  = database.requireItemCatalog().getAll();
         uint32                 slotCount = 0;
         if ( Internal::readVarCount( reader, slotCount ) == false )
             return false;
@@ -613,7 +613,7 @@ namespace sw
         {
             AppearanceSlotRequest request;
             request._slot            = CustomizationSchemaDef::findByHash<&AppearanceSlotDef::_name>( reader.readUint32(), database.getSlotCatalog().getSlots() );
-            request._itemID          = CustomizationSchemaDef::findByHash<&ItemDef::_id>( reader.readUint32(), items );
+            request._itemID          = CustomizationSchemaDef::findByHash<&ItemDef::_id>( reader.readUint32(), listItem );
             request._visibleVisual   = CustomizationSchemaDef::findByHash<&ItemVisualDef::_id>( reader.readUint32(), database.getVisuals().getVisuals() );
             const uint32 stateHash   = reader.readUint32();
             request._damage          = unorm8::fromRaw( static_cast<uint8>( reader.readBits( Internal::kDamageBits ) ) ).toFloat();
@@ -621,18 +621,18 @@ namespace sw
             request._bHiddenByPlayer = reader.readBool() ? SW_TRUE : SW_FALSE;
             // 모르는 외형의 상태 · 부품은 해시 자리 이름으로 남는다.
             const ItemVisualDef* pShown = Internal::findShownVisual( database, request._itemID, request._visibleVisual );
-            request._state              = pShown != nullptr ? CustomizationSchemaDef::findByHash<&AppearanceStateDef::_name>( stateHash, pShown->_states ) : CustomizationSchemaDef::makeHashPlaceholder( stateHash );
+            request._state              = pShown != nullptr ? CustomizationSchemaDef::findByHash<&AppearanceStateDef::_name>( stateHash, pShown->_listState ) : CustomizationSchemaDef::makeHashPlaceholder( stateHash );
             uint32 detachCount          = 0;
             if ( Internal::readVarCount( reader, detachCount ) == false )
                 return false;
             for ( uint32 detachIndex = 0; detachIndex < detachCount; ++detachIndex )
             {
                 const uint32 partHash = reader.readUint32();
-                request._detachedParts.push_back( pShown != nullptr ? CustomizationSchemaDef::findByHash<&AppearancePartDef::_name>( partHash, pShown->_parts ) : CustomizationSchemaDef::makeHashPlaceholder( partHash ) );
+                request._listDetachedPart.push_back( pShown != nullptr ? CustomizationSchemaDef::findByHash<&AppearancePartDef::_name>( partHash, pShown->_listPart ) : CustomizationSchemaDef::makeHashPlaceholder( partHash ) );
             }
             if ( Internal::readValues( reader, database.findVisualSchema( pShown ), request._customization ) == false )
                 return false;
-            outSelection._slots.push_back( request );
+            outSelection._listSlot.push_back( request );
         }
         uint32 layerCount = 0;
         if ( Internal::readVarCount( reader, layerCount ) == false )
@@ -653,7 +653,7 @@ namespace sw
             layer._rotation  = Radians::fromDegrees( SkinLayerValue::decodeFine( reader.readBits( Internal::kFineBits ), -SkinLayerValue::kMaxRotation, SkinLayerValue::kMaxRotation ) );
             layer._bMirror   = reader.readBool() ? SW_TRUE : SW_FALSE;
             layer._bHidden   = reader.readBool() ? SW_TRUE : SW_FALSE;
-            outSelection._skinLayers.push_back( layer );
+            outSelection._listSkinLayer.push_back( layer );
         }
         return reader.hasFailed() == false;
     }

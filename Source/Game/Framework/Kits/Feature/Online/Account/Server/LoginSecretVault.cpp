@@ -16,7 +16,7 @@ namespace sw
 
     LoginSecretVault::LoginSecretVault()
         : _pSecurity{ nullptr }
-        , _keys{}
+        , _arrKey{}
     {
     }
 
@@ -25,58 +25,58 @@ namespace sw
         shutdown();
     }
 
-    void LoginSecretVault::initialize( INetSecurityProvider* pSecurity, const uint8 ( &keys )[kKeySize] )
+    void LoginSecretVault::initialize( INetSecurityProvider* pSecurity, const uint8 ( &arrKey )[kKeySize] )
     {
         _pSecurity = pSecurity;
-        Memory::copy( _keys, keys, kKeySize );
+        Memory::copy( _arrKey, arrKey, kKeySize );
     }
 
     void LoginSecretVault::shutdown()
     {
-        Memory::secureZero( _keys, sizeof( _keys ) );
+        Memory::secureZero( _arrKey, sizeof( _arrKey ) );
         _pSecurity = nullptr;
     }
 
-    bool LoginSecretVault::seal( string_view plain, string_view context, vector<uint8>& outSealedList ) const
+    bool LoginSecretVault::seal( string_view plain, string_view context, vector<uint8>& outListSealed ) const
     {
         if ( _pSecurity == nullptr )
             return false;
-        unique_ptr<INetAEAD> aead = _pSecurity->createAEAD( NetAEADAlgorithm::AES256Gcm, _keys );
+        unique_ptr<INetAEAD> aead = _pSecurity->createAEAD( NetAEADAlgorithm::AES256Gcm, _arrKey );
         if ( aead == nullptr )
             return false;
-        uint8 nonces[NetSecurityConstant::kAEADNonceSize];
-        if ( _pSecurity->fillRandomBytes( nonces, NetSecurityConstant::kAEADNonceSize ) == false )
+        uint8 arrNonce[NetSecurityConstant::kAEADNonceSize];
+        if ( _pSecurity->fillRandomBytes( arrNonce, NetSecurityConstant::kAEADNonceSize ) == false )
             return false;
         const int32 plainSize = static_cast<int32>( plain.size() );
-        outSealedList.clear();
-        kFormat.write( outSealedList );
-        outSealedList.resize( kCipherOffset + static_cast<size_t>( plainSize ) + NetSecurityConstant::kAEADTagSize, 0 );
-        Memory::copy( outSealedList.data() + kNonceOffset, nonces, NetSecurityConstant::kAEADNonceSize );
-        const bool bSealed = aead->seal( nonces, reinterpret_cast<const uint8*>( context.data() ), static_cast<int32>( context.size() ),
-                                         reinterpret_cast<const uint8*>( plain.data() ), plainSize, outSealedList.data() + kCipherOffset );
+        outListSealed.clear();
+        kFormat.write( outListSealed );
+        outListSealed.resize( kCipherOffset + static_cast<size_t>( plainSize ) + NetSecurityConstant::kAEADTagSize, 0 );
+        Memory::copy( outListSealed.data() + kNonceOffset, arrNonce, NetSecurityConstant::kAEADNonceSize );
+        const bool bSealed = aead->seal( arrNonce, reinterpret_cast<const uint8*>( context.data() ), static_cast<int32>( context.size() ),
+                                         reinterpret_cast<const uint8*>( plain.data() ), plainSize, outListSealed.data() + kCipherOffset );
         if ( bSealed == false )
-            outSealedList.clear();
+            outListSealed.clear();
         return bSealed;
     }
 
-    bool LoginSecretVault::open( const vector<uint8>& sealedList, string_view context, SecretText& outPlain ) const
+    bool LoginSecretVault::open( const vector<uint8>& listSealed, string_view context, SecretText& outPlain ) const
     {
         outPlain.secureZero();
-        if ( _pSecurity == nullptr || sealedList.size() < kCipherOffset + NetSecurityConstant::kAEADTagSize )
+        if ( _pSecurity == nullptr || listSealed.size() < kCipherOffset + NetSecurityConstant::kAEADTagSize )
             return false;
-        ByteReader reader{ sealedList.data(), sealedList.size() };
+        ByteReader reader{ listSealed.data(), listSealed.size() };
         if ( kFormat.check( reader ).has_value() == false )
             return false;
-        unique_ptr<INetAEAD> aead = _pSecurity->createAEAD( NetAEADAlgorithm::AES256Gcm, _keys );
+        unique_ptr<INetAEAD> aead = _pSecurity->createAEAD( NetAEADAlgorithm::AES256Gcm, _arrKey );
         if ( aead == nullptr )
             return false;
-        const int32   cipherSize = static_cast<int32>( sealedList.size() - kCipherOffset );
-        vector<uint8> plains( static_cast<size_t>( cipherSize - NetSecurityConstant::kAEADTagSize ), 0 );
-        const bool    bOpened = aead->open( sealedList.data() + kNonceOffset, reinterpret_cast<const uint8*>( context.data() ), static_cast<int32>( context.size() ), sealedList.data() + kCipherOffset,
-                                            cipherSize, plains.data() );
+        const int32   cipherSize = static_cast<int32>( listSealed.size() - kCipherOffset );
+        vector<uint8> listPlain( static_cast<size_t>( cipherSize - NetSecurityConstant::kAEADTagSize ), 0 );
+        const bool    bOpened = aead->open( listSealed.data() + kNonceOffset, reinterpret_cast<const uint8*>( context.data() ), static_cast<int32>( context.size() ), listSealed.data() + kCipherOffset,
+                                            cipherSize, listPlain.data() );
         if ( bOpened )
-            outPlain = SecretText( string_view( reinterpret_cast<const utf8*>( plains.data() ), plains.size() ) );
-        Memory::secureZero( plains.data(), plains.size() ); // 태그가 틀려도 복호기는 평문을 먼저 썼을 수 있다
+            outPlain = SecretText( string_view( reinterpret_cast<const utf8*>( listPlain.data() ), listPlain.size() ) );
+        Memory::secureZero( listPlain.data(), listPlain.size() ); // 태그가 틀려도 복호기는 평문을 먼저 썼을 수 있다
         return bOpened;
     }
 } // namespace sw

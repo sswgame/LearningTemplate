@@ -1,5 +1,5 @@
 <AssetMeta _guid="23a88bab781adab1e22d47c85f55864e" _source="ride_carousel.gltf">
-	<_outputs>
+	<_listOutput>
 		<AssetImportOutput _name=".mesh" _guid="2e1e28cf03f7f52ef21eef4ea273ca4b" />
-	</_outputs>
+	</_listOutput>
 </AssetMeta>

@@ -37,12 +37,12 @@ namespace sw
             static float3 loadColor( const SH9Color& color, uint32 basisIndex )
             {
                 const uint32 first = basisIndex * SH9Color::kChannelCount;
-                return float3{ color._coefficients[first], color._coefficients[first + 1], color._coefficients[first + 2] };
+                return float3{ color._arrCoefficient[first], color._arrCoefficient[first + 1], color._arrCoefficient[first + 2] };
             }
         };
     } // namespace
 
-    void SH9Color::computeBasis( const float3& direction, float32 ( &outBases )[kBasisCount] )
+    void SH9Color::computeBasis( const float3& direction, float32 ( &outArrBasis )[kBasisCount] )
     {
         using Internal      = SH9ColorInternal;
         const float32 dirX  = direction._x;
@@ -50,25 +50,25 @@ namespace sw
         const float32 dirZ  = direction._z;
         const float32 band1 = Internal::computeBand1();
         const float32 cross = Internal::computeBand2Cross();
-        outBases[0]         = Internal::computeBand0();
-        outBases[1]         = band1 * dirY;
-        outBases[2]         = band1 * dirZ;
-        outBases[3]         = band1 * dirX;
-        outBases[4]         = cross * dirX * dirY;
-        outBases[5]         = cross * dirY * dirZ;
-        outBases[6]         = Internal::computeBand2Zonal() * ( SH9ColorInternal::kZonalZSquareScale * dirZ * dirZ - 1.0f );
-        outBases[7]         = cross * dirX * dirZ;
-        outBases[8]         = Internal::computeBand2Square() * ( dirX * dirX - dirY * dirY );
+        outArrBasis[0]      = Internal::computeBand0();
+        outArrBasis[1]      = band1 * dirY;
+        outArrBasis[2]      = band1 * dirZ;
+        outArrBasis[3]      = band1 * dirX;
+        outArrBasis[4]      = cross * dirX * dirY;
+        outArrBasis[5]      = cross * dirY * dirZ;
+        outArrBasis[6]      = Internal::computeBand2Zonal() * ( SH9ColorInternal::kZonalZSquareScale * dirZ * dirZ - 1.0f );
+        outArrBasis[7]      = cross * dirX * dirZ;
+        outArrBasis[8]      = Internal::computeBand2Square() * ( dirX * dirX - dirY * dirY );
     }
 
     SH9Color SH9Color::makeConstant( const float3& radiance )
     {
         // 상수 함수는 L0 만 있다 — ∫ c · Y0 dω = c · 4π · Y0 = c · 2√π.
         SH9Color      result{};
-        const float32 scale     = MathUtil::kSphereSolidAngle * SH9ColorInternal::computeBand0();
-        result._coefficients[0] = radiance._x * scale;
-        result._coefficients[1] = radiance._y * scale;
-        result._coefficients[2] = radiance._z * scale;
+        const float32 scale       = MathUtil::kSphereSolidAngle * SH9ColorInternal::computeBand0();
+        result._arrCoefficient[0] = radiance._x * scale;
+        result._arrCoefficient[1] = radiance._y * scale;
+        result._arrCoefficient[2] = radiance._z * scale;
         return result;
     }
 
@@ -90,14 +90,14 @@ namespace sw
 
     void SH9Color::addSample( const float3& direction, const float3& radiance, float32 weight )
     {
-        float32 bases[kBasisCount];
-        computeBasis( direction, bases );
+        float32 arrBasis[kBasisCount];
+        computeBasis( direction, arrBasis );
         for ( uint32 basisIndex = 0; basisIndex < kBasisCount; ++basisIndex )
         {
-            const float32 factor = bases[basisIndex] * weight;
-            _coefficients[static_cast<size_t>( basisIndex ) * kChannelCount] += radiance._x * factor;
-            _coefficients[static_cast<size_t>( basisIndex ) * kChannelCount + 1] += radiance._y * factor;
-            _coefficients[static_cast<size_t>( basisIndex ) * kChannelCount + 2] += radiance._z * factor;
+            const float32 factor = arrBasis[basisIndex] * weight;
+            _arrCoefficient[static_cast<size_t>( basisIndex ) * kChannelCount] += radiance._x * factor;
+            _arrCoefficient[static_cast<size_t>( basisIndex ) * kChannelCount + 1] += radiance._y * factor;
+            _arrCoefficient[static_cast<size_t>( basisIndex ) * kChannelCount + 2] += radiance._z * factor;
         }
     }
 
@@ -105,13 +105,13 @@ namespace sw
     {
         for ( uint32 index = 0; index < kCoefficientCount; ++index )
         {
-            _coefficients[index] += other._coefficients[index];
+            _arrCoefficient[index] += other._arrCoefficient[index];
         }
     }
 
     void SH9Color::scale( float32 factor )
     {
-        for ( float32& coefficient : _coefficients )
+        for ( float32& coefficient : _arrCoefficient )
         {
             coefficient *= factor;
         }
@@ -119,12 +119,12 @@ namespace sw
 
     float3 SH9Color::evaluateRadiance( const float3& direction ) const
     {
-        float32 bases[kBasisCount];
-        computeBasis( direction, bases );
+        float32 arrBasis[kBasisCount];
+        computeBasis( direction, arrBasis );
         float3 result{ 0.0f, 0.0f, 0.0f };
         for ( uint32 basisIndex = 0; basisIndex < kBasisCount; ++basisIndex )
         {
-            result += SH9ColorInternal::loadColor( *this, basisIndex ) * bases[basisIndex];
+            result += SH9ColorInternal::loadColor( *this, basisIndex ) * arrBasis[basisIndex];
         }
         return result;
     }
@@ -132,18 +132,18 @@ namespace sw
     float3 SH9Color::evaluateIrradiance( const float3& normal ) const
     {
         using Internal = SH9ColorInternal;
-        float32 bases[kBasisCount];
-        computeBasis( normal, bases );
+        float32 arrBasis[kBasisCount];
+        computeBasis( normal, arrBasis );
         float3 result{ 0.0f, 0.0f, 0.0f };
         for ( uint32 basisIndex = 0; basisIndex < kBasisCount; ++basisIndex )
         {
             const float32 lobe = ( basisIndex == 0 ) ? Internal::kLobe0 : ( ( basisIndex < 4 ) ? Internal::kLobe1 : Internal::kLobe2 );
-            result += Internal::loadColor( *this, basisIndex ) * ( bases[basisIndex] * lobe );
+            result += Internal::loadColor( *this, basisIndex ) * ( arrBasis[basisIndex] * lobe );
         }
         return result * MathUtil::kPi;
     }
 
-    void SH9Color::makeGPUElement( float4 ( &outElements )[kGPUFloat4Count] ) const
+    void SH9Color::makeGPUElement( float4 ( &outArrElement )[kGPUFloat4Count] ) const
     {
         // 조도 / π = Σ (Â_l / π) L_lm Y_lm(n) 를 내적 셋으로 접는다(유니티 ShadeSH9 의 배치):
         //   A · (x, y, z, 1) + B · (xy, yz, z², xz) + C · (x² − y²).
@@ -157,10 +157,10 @@ namespace sw
         constexpr size_t stride = kChannelCount; // 첨자 곱을 size_t 로 한다
         for ( uint32 channel = 0; channel < kChannelCount; ++channel )
         {
-            const float32* pBasis    = _coefficients + channel; // 계수 k 의 이 채널은 pBasis[k * 3]
-            outElements[channel]     = float4{ pBasis[3 * stride] * band1, pBasis[1 * stride] * band1, pBasis[2 * stride] * band1, pBasis[0] * band0 - pBasis[6 * stride] * zonal };
-            outElements[3 + channel] = float4{ pBasis[4 * stride] * cross, pBasis[5 * stride] * cross, pBasis[6 * stride] * zonal * SH9ColorInternal::kZonalZSquareScale, pBasis[7 * stride] * cross };
+            const float32* pBasis      = _arrCoefficient + channel; // 계수 k 의 이 채널은 pBasis[k * 3]
+            outArrElement[channel]     = float4{ pBasis[3 * stride] * band1, pBasis[1 * stride] * band1, pBasis[2 * stride] * band1, pBasis[0] * band0 - pBasis[6 * stride] * zonal };
+            outArrElement[3 + channel] = float4{ pBasis[4 * stride] * cross, pBasis[5 * stride] * cross, pBasis[6 * stride] * zonal * SH9ColorInternal::kZonalZSquareScale, pBasis[7 * stride] * cross };
         }
-        outElements[6] = float4{ _coefficients[8 * stride] * square, _coefficients[8 * stride + 1] * square, _coefficients[8 * stride + 2] * square, 0.0f };
+        outArrElement[6] = float4{ _arrCoefficient[8 * stride] * square, _arrCoefficient[8 * stride + 1] * square, _arrCoefficient[8 * stride + 2] * square, 0.0f };
     }
 } // namespace sw

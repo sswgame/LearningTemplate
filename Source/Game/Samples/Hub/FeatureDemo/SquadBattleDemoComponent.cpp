@@ -40,7 +40,7 @@ namespace sw
             static constexpr utf8        kDamageBoon[] = "damage";
             static constexpr utf8        kCoverBoon[]  = "cover";
             static constexpr utf8        kBurstBoon[]  = "burst";
-            static constexpr const utf8* kBoons[]      = { kDamageBoon, kCoverBoon, kBurstBoon };
+            static constexpr const utf8* kArrBoon[]    = { kDamageBoon, kCoverBoon, kBurstBoon };
 
             /** @brief 낀 장비가 주는 능력치의 이름입니다(백분율). 여러 게임이 함께 쓰는 아이템 표라 이름에 분대를 붙인다. */
             static constexpr utf8 kDamageGear[] = "squadDamage";
@@ -62,13 +62,13 @@ namespace sw
             return false;
         if ( loadRequired( _elementPath, _pElements ) == false || loadRequired( _boonPath, _pBoons ) == false )
             return false;
-        if ( _pBoons->validateStatNames( SquadBattleDemoComponentInternal::kBoons ) == false )
+        if ( _pBoons->validateStatNames( SquadBattleDemoComponentInternal::kArrBoon ) == false )
             return false;
 
         _boonRandom.setSeed( _seed );
-        _basePositions.clear();
-        _baseScales.clear();
-        for ( const GameObjectHandle handle : _memberObjects )
+        _listBasePosition.clear();
+        _listBaseScale.clear();
+        for ( const GameObjectHandle handle : _listMemberObject )
         {
             const MeshComponent* const pMesh = findOn<MeshComponent>( handle );
             if ( pMesh == nullptr )
@@ -76,8 +76,8 @@ namespace sw
                 SW_LOG_ERROR_ID( "SquadBattleDemo.MemberModelMissing", "분대원 모형 오브젝트에 MeshComponent 가 없다" );
                 return false;
             }
-            _basePositions.push_back( pMesh->getLocalPosition() );
-            _baseScales.push_back( pMesh->getLocalScale() );
+            _listBasePosition.push_back( pMesh->getLocalPosition() );
+            _listBaseScale.push_back( pMesh->getLocalScale() );
         }
         const SkeletalMeshComponent* const pPortrait = findOn<SkeletalMeshComponent>( _portraitObject );
         if ( pPortrait == nullptr )
@@ -85,11 +85,11 @@ namespace sw
             SW_LOG_ERROR_ID( "SquadBattleDemo.PortraitMissing", "일러스트 오브젝트에 SkeletalMeshComponent 가 없다" );
             return false;
         }
-        _basePositions.push_back( pPortrait->getLocalPosition() );
-        _baseScales.push_back( pPortrait->getLocalScale() );
-        _springOffsets.assign( _basePositions.size(), 0.0f );
-        _springSpeeds.assign( _basePositions.size(), 0.0f );
-        _lastAmmoList.assign( _memberObjects.size(), 0 );
+        _listBasePosition.push_back( pPortrait->getLocalPosition() );
+        _listBaseScale.push_back( pPortrait->getLocalScale() );
+        _listSpringOffset.assign( _listBasePosition.size(), 0.0f );
+        _listSpringSpeed.assign( _listBasePosition.size(), 0.0f );
+        _listLastAmmo.assign( _listMemberObject.size(), 0 );
         _bRunning = false; // 판은 Start 버튼이 연다(입장 횟수를 쓰지 않고 판이 열리는 길이 없다)
         return true;
     }
@@ -150,7 +150,7 @@ namespace sw
 
     void SquadBattleDemoComponent::startRound()
     {
-        if ( _bRunning || _choices.empty() == false ) // 축복을 고르기 전에는 다음 방이 없다
+        if ( _bRunning || _listChoice.empty() == false ) // 축복을 고르기 전에는 다음 방이 없다
             return;
         if ( _mode == SquadMode::GuildBoss )
         {
@@ -165,8 +165,8 @@ namespace sw
         {
             if ( _bCleared )
                 ++_floor;
-            if ( _towerScales.empty() == false )
-                modifiers._bossHPScale = _towerScales[static_cast<size_t>( MathUtil::min( _floor, static_cast<int32>( _towerScales.size() ) ) - 1 )];
+            if ( _listTowerScale.empty() == false )
+                modifiers._bossHPScale = _listTowerScale[static_cast<size_t>( MathUtil::min( _floor, static_cast<int32>( _listTowerScale.size() ) ) - 1 )];
         }
         else if ( _mode == SquadMode::Dungeon )
         {
@@ -192,10 +192,10 @@ namespace sw
             SW_LOG_ERROR_ID( "SquadBattleDemo.StartFailed", "분대전을 열지 못했다. 분대 · 부위 · 무기 표를 확인한다" );
             return;
         }
-        for ( size_t member = 0; member < _lastAmmoList.size(); ++member )
+        for ( size_t member = 0; member < _listLastAmmo.size(); ++member )
         {
             const SquadMemberState* const pState = _battle.findMember( static_cast<int32>( member ) );
-            _lastAmmoList[member]                = pState != nullptr ? pState->_weapon.getMagazineAmmo() : 0;
+            _listLastAmmo[member]                = pState != nullptr ? pState->_weapon.getMagazineAmmo() : 0;
         }
     }
 
@@ -224,7 +224,7 @@ namespace sw
         }
         else if ( _mode == SquadMode::Dungeon && bWin )
         {
-            _build.roll( *_pBoons, RunBuild::makeMask( RunUpgradeType::Boon ), SquadBattleDemoComponentInternal::kChoiceCount, _boonRandom, _choices );
+            _build.roll( *_pBoons, RunBuild::makeMask( RunUpgradeType::Boon ), SquadBattleDemoComponentInternal::kChoiceCount, _boonRandom, _listChoice );
         }
         else if ( _mode == SquadMode::Dungeon )
         {
@@ -243,17 +243,17 @@ namespace sw
         _mode     = _mode == SquadMode::GuildBoss ? SquadMode::Boss : static_cast<SquadMode>( static_cast<uint8>( _mode ) + 1 );
         _bRunning = false;
         _bCleared = false;
-        _choices.clear();
+        _listChoice.clear();
     }
 
     void SquadBattleDemoComponent::pick( int32 index )
     {
-        if ( _choices.empty() == false )
+        if ( _listChoice.empty() == false )
         {
-            if ( index < static_cast<int32>( _choices.size() ) && _build.take( *_pBoons, _choices[static_cast<size_t>( index )] ) )
+            if ( index < static_cast<int32>( _listChoice.size() ) && _build.take( *_pBoons, _listChoice[static_cast<size_t>( index )] ) )
             {
                 ++_boonCount;
-                _choices.clear();
+                _listChoice.clear();
             }
             return;
         }
@@ -267,8 +267,8 @@ namespace sw
         DialogueRunnerComponent* const pRunner = findOn<DialogueRunnerComponent>( _portraitObject );
         if ( pRunner == nullptr || pRunner->getState() == DialogueRunnerState::WaitingForChoice )
             return;
-        if ( _springSpeeds.empty() == false )
-            _springSpeeds.back() += SquadBattleDemoComponentInternal::kTouchKick;
+        if ( _listSpringSpeed.empty() == false )
+            _listSpringSpeed.back() += SquadBattleDemoComponentInternal::kTouchKick;
         PlanarSkinComponent* const pSkin = findOn<PlanarSkinComponent>( _portraitObject );
         if ( pSkin != nullptr )
             pSkin->playReaction();
@@ -285,47 +285,47 @@ namespace sw
     void SquadBattleDemoComponent::updateViews( GameSeconds frameTime )
     {
         const float32 step = frameTime.count();
-        for ( size_t index = 0; index < _springOffsets.size(); ++index )
+        for ( size_t index = 0; index < _listSpringOffset.size(); ++index )
         {
-            float32& speed  = _springSpeeds[index];
-            float32& offset = _springOffsets[index];
+            float32& speed  = _listSpringSpeed[index];
+            float32& offset = _listSpringOffset[index];
             speed += ( -SquadBattleDemoComponentInternal::kSpringStiffness * offset - SquadBattleDemoComponentInternal::kSpringDamping * speed ) * step;
             offset += speed * step;
         }
-        for ( size_t member = 0; member < _memberObjects.size(); ++member )
+        for ( size_t member = 0; member < _listMemberObject.size(); ++member )
         {
-            MeshComponent* const          pMesh  = findOn<MeshComponent>( _memberObjects[member] );
+            MeshComponent* const          pMesh  = findOn<MeshComponent>( _listMemberObject[member] );
             const SquadMemberState* const pState = _battle.findMember( static_cast<int32>( member ) );
             if ( pMesh == nullptr || pState == nullptr )
                 continue;
             const int32 ammo = pState->_weapon.getMagazineAmmo();
-            if ( ammo < _lastAmmoList[member] )
-                _springSpeeds[member] += SquadBattleDemoComponentInternal::kShotKick;
-            _lastAmmoList[member] = ammo;
+            if ( ammo < _listLastAmmo[member] )
+                _listSpringSpeed[member] += SquadBattleDemoComponentInternal::kShotKick;
+            _listLastAmmo[member] = ammo;
 
             const float32 height = pState->_cover._bFiring ? 1.0f : SquadBattleDemoComponentInternal::kCoverHeight;
-            float3        scale  = _baseScales[member];
+            float3        scale  = _listBaseScale[member];
             scale._y *= height;
-            float3 position = _basePositions[member];
-            position._x += _springOffsets[member];
+            float3 position = _listBasePosition[member];
+            position._x += _listSpringOffset[member];
             position._y *= height;
             pMesh->setLocalScale( scale );
             pMesh->setLocalPosition( position );
         }
         SkeletalMeshComponent* const pPortrait = findOn<SkeletalMeshComponent>( _portraitObject );
-        if ( pPortrait != nullptr && _basePositions.empty() == false )
+        if ( pPortrait != nullptr && _listBasePosition.empty() == false )
         {
-            float3 position = _basePositions.back();
-            position._x += _springOffsets.back();
+            float3 position = _listBasePosition.back();
+            position._x += _listSpringOffset.back();
             pPortrait->setLocalPosition( position );
         }
     }
 
     int32 SquadBattleDemoComponent::getPartHP( const hashed_string& partID ) const
     {
-        for ( size_t part = 0; part < _setup._parts.size(); ++part )
+        for ( size_t part = 0; part < _setup._listPart.size(); ++part )
         {
-            if ( _setup._parts[part]._id == partID )
+            if ( _setup._listPart[part]._id == partID )
                 return _battle.getPartHP( static_cast<int32>( part ) );
         }
         return SquadBattleDemoComponentInternal::kNoPart;
@@ -352,7 +352,7 @@ namespace sw
     int32 SquadBattleDemoComponent::getSway() const
     {
         float32 largest = 0.0f;
-        for ( const float32 offset : _springOffsets )
+        for ( const float32 offset : _listSpringOffset )
         {
             largest = MathUtil::max( largest, MathUtil::abs( offset ) );
         }
@@ -369,7 +369,7 @@ namespace sw
         if ( _guildBest <= 0 )
             return 0;
         int32 rank = 1;
-        for ( const int32 damage : _guildDamages )
+        for ( const int32 damage : _listGuildDamage )
         {
             if ( damage > _guildBest )
                 ++rank;

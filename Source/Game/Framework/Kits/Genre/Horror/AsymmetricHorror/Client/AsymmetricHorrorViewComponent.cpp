@@ -149,24 +149,24 @@ namespace sw
             const SRGBColor&            closed = match.isEveryGatePowered() ? _poweredGateColor : _closedGateColor;
             _markers.showStanding( manager, _markerPrefab, Director::toAbsolute( gate._position ), kGateSize, gate._progress.isCompleted() ? _openGateColor : closed );
         }
-        for ( const float3& hook : stage._hooks )
+        for ( const float3& hook : stage._listHook )
         {
             _markers.showStanding( manager, _markerPrefab, Director::toAbsolute( hook ), kHookSize, _hookColor );
         }
-        for ( size_t index = 0; index < stage._pallets.size(); ++index )
+        for ( size_t index = 0; index < stage._listPallet.size(); ++index )
         {
             const PalletState state = match.getPalletState( static_cast<int32>( index ) );
             if ( state != PalletState::Broken )
             {
-                _markers.showStanding( manager, _markerPrefab, Director::toAbsolute( stage._pallets[index] ), state == PalletState::Upright ? kPalletSize : kDroppedSize,
+                _markers.showStanding( manager, _markerPrefab, Director::toAbsolute( stage._listPallet[index] ), state == PalletState::Upright ? kPalletSize : kDroppedSize,
                                        _propColor );
             }
         }
-        for ( const float3& window : stage._windows )
+        for ( const float3& window : stage._listWindow )
         {
             _markers.showStanding( manager, _markerPrefab, Director::toAbsolute( window ), kWindowSize, _propColor );
         }
-        for ( const float3& locker : stage._lockers )
+        for ( const float3& locker : stage._listLocker )
         {
             _markers.showStanding( manager, _markerPrefab, Director::toAbsolute( locker ), kLockerSize, _propColor );
         }

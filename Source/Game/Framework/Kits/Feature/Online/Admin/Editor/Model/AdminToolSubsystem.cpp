@@ -315,7 +315,7 @@ namespace sw::editor
 
     void AdminToolSubsystem::requestRollbackApply( string_view memo )
     {
-        if ( _rollback._rollbacks.empty() )
+        if ( _rollback._listRollback.empty() )
             return;
         AdminRequest request   = _rollbackRequest;
         request._memo          = string( memo );

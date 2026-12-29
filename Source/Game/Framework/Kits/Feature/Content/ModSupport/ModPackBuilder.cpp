@@ -31,7 +31,7 @@ namespace sw
             uint64        _pathHash{ 0 };
             string        _entryPath{}; ///< 팩 안 경로(정규형 에셋 id)
             AbsolutePath  _sourcePath{};
-            vector<uint8> _generatedBytes{};
+            vector<uint8> _listGeneratedByte{};
         };
 
         struct ModPackBuilderInternal
@@ -47,9 +47,9 @@ namespace sw
 
             /** @brief 만든 색인 @p index 를 팩 루트 항목(`TIndex::kFileName`)으로 더합니다. 빈 색인은 싣지 않는다. 글을 못 만들면 이유를 남기고 false 입니다. */
             template <typename TIndex>
-            [[nodiscard]] static bool addGeneratedIndex( const TIndex& index, const AbsolutePath& contentFolder, vector<ModPackEntry>& inoutEntries )
+            [[nodiscard]] static bool addGeneratedIndex( const TIndex& index, const AbsolutePath& contentFolder, vector<ModPackEntry>& inoutListEntry )
             {
-                if ( index._entries.empty() )
+                if ( index._listEntry.empty() )
                     return true;
                 const expected<string> indexText = index.makeText();
                 if ( indexText.has_value() == false )
@@ -60,15 +60,15 @@ namespace sw
                 ModPackEntry entry;
                 entry._entryPath = string{ TIndex::kFileName };
                 entry._pathHash  = PackStreamWriter::makePathHash( entry._entryPath );
-                entry._generatedBytes.assign( indexText->begin(), indexText->end() );
-                inoutEntries.push_back( std::move( entry ) );
+                entry._listGeneratedByte.assign( indexText->begin(), indexText->end() );
+                inoutListEntry.push_back( std::move( entry ) );
                 return true;
             }
 
             /** @brief 스트림 쓰기가 받는 차례(경로 해시 순)로 세웁니다. */
-            static void sortByPathHash( vector<ModPackEntry>& inoutEntries )
+            static void sortByPathHash( vector<ModPackEntry>& inoutListEntry )
             {
-                VectorUtil::sort( inoutEntries, []( const ModPackEntry& left, const ModPackEntry& right )
+                VectorUtil::sort( inoutListEntry, []( const ModPackEntry& left, const ModPackEntry& right )
                 { return left._pathHash < right._pathHash; } );
             }
         };
@@ -85,7 +85,7 @@ namespace sw
         AssetMeta                 meta;
         const optional<AssetGUID> guid = meta.parseXML( text, relativePath );
         if ( guid.has_value() )
-            inoutIndex._entries.push_back( AssetPackIndexEntry{ *guid, string( AssetMeta::getSourcePath( relativePath ) ) } );
+            inoutIndex._listEntry.push_back( AssetPackIndexEntry{ *guid, string( AssetMeta::getSourcePath( relativePath ) ) } );
     }
 
     bool ModPackBuilder::addMaterialTags( const string& relativePath, const vector<uint8>& bytes, const AbsolutePath& sourcePath, MaterialTagIndex& inoutIndex )
@@ -105,14 +105,14 @@ namespace sw
         optional<AssetGUID> guid;
         if ( FileUtil::isRegularFile( metaPath ) && FileUtil::readTextFile( metaPath, metaText ).has_value() )
             guid = AssetMeta::findGUID( metaText );
-        inoutIndex._entries.push_back( MaterialTagIndex::makeEntry( AssetIndex::makeReferenceText( relativePath, guid ), *material ) );
+        inoutIndex._listEntry.push_back( MaterialTagIndex::makeEntry( AssetIndex::makeReferenceText( relativePath, guid ), *material ) );
         return true;
     }
 
     bool ModPackBuilder::buildFromFolder( const AbsolutePath& contentFolder, const AbsolutePath& packPath, const ModSupportSettings& settings, const PackStorageSettings& storage )
     {
-        vector<AbsolutePath> filePaths;
-        if ( FileUtil::collectFiles( contentFolder, {}, filePaths, ScanDepth::Recursive ) == false )
+        vector<AbsolutePath> listFilePath;
+        if ( FileUtil::collectFiles( contentFolder, {}, listFilePath, ScanDepth::Recursive ) == false )
         {
             SW_LOG_ERROR_ID( "ModPackBuilder.CannotList", "Mod source folder '%#' could not be listed", contentFolder.str() );
             return false;
@@ -121,10 +121,10 @@ namespace sw
         AssetPackIndex   identityIndex; // 모드 에셋의 GUID 색인 — 런타임이 도메인 색인 뒤 층으로 합친다(`AssetManager`, 줄은 전체 에셋 id)
         MaterialTagIndex materialIndex; // 모드 머티리얼의 태그 색인 — 같은 층 규칙(`MaterialTagIndex::loadMounted`)
         // 스트림 쓰기는 경로 해시 순만 받는다 — 경로를 먼저 다 보고(정규형 · 크기) 해시로 세운 뒤 하나씩 읽어 담는다(팩 전체를 들지 않는다).
-        vector<ModPackEntry> entries;
-        entries.reserve( filePaths.size() );
+        vector<ModPackEntry> listEntry;
+        listEntry.reserve( listFilePath.size() );
         uint64 unpackedBytes = 0;
-        for ( const AbsolutePath& filePath : filePaths )
+        for ( const AbsolutePath& filePath : listFilePath )
         {
             // 묶은 팩은 남에게 건네지므로 링크를 푼 자리로 가둔다. 폴더 안의 파일 링크가 밖(사용자 폴더의 비밀)을 가리키면 글 판정만으로는 팩에 든다.
             string relativePath;
@@ -158,19 +158,19 @@ namespace sw
             entry._pathHash   = PackStreamWriter::makePathHash( relativePath );
             entry._entryPath  = std::move( relativePath );
             entry._sourcePath = filePath;
-            entries.push_back( std::move( entry ) );
+            listEntry.push_back( std::move( entry ) );
         }
-        if ( entries.size() > settings._maxEntryCount )
+        if ( listEntry.size() > settings._maxEntryCount )
         {
-            SW_LOG_ERROR_ID( "ModPackBuilder.TooManyFiles", "Mod source folder '%#' has %# files, more than the %# a mod pack may hold", contentFolder.str(), entries.size(),
+            SW_LOG_ERROR_ID( "ModPackBuilder.TooManyFiles", "Mod source folder '%#' has %# files, more than the %# a mod pack may hold", contentFolder.str(), listEntry.size(),
                              settings._maxEntryCount );
             return false;
         }
-        Internal::sortByPathHash( entries );
+        Internal::sortByPathHash( listEntry );
 
         // 정체성 색인(모드 에셋의 GUID — 런타임이 도메인 색인 뒤 층으로 합친다, `AssetManager`)은 모든 파일을 본 뒤에야 정해진다. 스트림 쓰기는 경로 해시 순만 받으므로
         // 색인을 먼저 만들어 그 경로 해시 자리에 끼운다(파일을 한 번 더 읽는다 — 모드 팩은 항목 수 · 크기 상한 안이다).
-        for ( const ModPackEntry& entry : entries )
+        for ( const ModPackEntry& entry : listEntry )
         {
             vector<uint8> bytes;
             if ( Internal::readSource( entry, bytes ) == false )
@@ -180,24 +180,24 @@ namespace sw
                 return false;
         }
         // 만든 색인(팩 루트의 글 파일)은 원본 경로가 빈 항목으로 같은 차례에 끼운다.
-        if ( Internal::addGeneratedIndex( identityIndex, contentFolder, entries ) == false || Internal::addGeneratedIndex( materialIndex, contentFolder, entries ) == false )
+        if ( Internal::addGeneratedIndex( identityIndex, contentFolder, listEntry ) == false || Internal::addGeneratedIndex( materialIndex, contentFolder, listEntry ) == false )
             return false;
-        Internal::sortByPathHash( entries );
+        Internal::sortByPathHash( listEntry );
 
         PackWriterDesc desc; // 도메인 없음 — 항목이 전체 에셋 경로인 패치 팩이다(`mods/<id>/…` 와 덮어쓰는 기본 에셋이 한 팩에 든다)
         desc._blockSize        = settings._packBlockSize;
         desc._writeWindowBytes = settings._maxEntryBytes; // 창은 항목 하나의 한계와 같다 — 모드 팩의 메모리 상한이 이미 받아들인 값이다
         PackStreamWriter writer;
         expected<void>   step = writer.open( packPath, desc );
-        for ( size_t index = 0; index < entries.size() && step.has_value(); ++index )
+        for ( size_t index = 0; index < listEntry.size() && step.has_value(); ++index )
         {
-            ModPackEntry& entry = entries[index];
+            ModPackEntry& entry = listEntry[index];
             vector<uint8> bytes;
             if ( entry._sourcePath.empty() )
-                bytes = std::move( entry._generatedBytes );
+                bytes = std::move( entry._listGeneratedByte );
             else if ( Internal::readSource( entry, bytes ) == false )
                 return false;
-            const expected<PackEntryStorage> entryStorage = PackEntryStorageRule::select( entry._entryPath, storage._storedExtensions ); // 쿠커와 같은 규칙
+            const expected<PackEntryStorage> entryStorage = PackEntryStorageRule::select( entry._entryPath, storage._listStoredExtension ); // 쿠커와 같은 규칙
             if ( entryStorage.has_value() == false )
                 return false; // 규칙이 이유를 남겼다
             step = writer.append( entry._entryPath, *entryStorage, std::move( bytes ) );

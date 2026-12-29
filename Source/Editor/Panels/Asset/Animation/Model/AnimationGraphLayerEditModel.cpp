@@ -24,7 +24,7 @@ namespace sw::editor
             /** @brief 새 레이어의 클립입니다. 그래프의 첫 클립 상태이고, 없으면 `kNewClipName` 입니다. */
             static hashed_string findFirstClipName( const AnimationGraphAsset& graph )
             {
-                for ( const AnimationGraphNode& node : graph._nodes )
+                for ( const AnimationGraphNode& node : graph._listNode )
                 {
                     const bool bClipState = node.hasBlendSpace() == false && node.hasPoseNode() == false && node._name.empty() == false;
                     if ( bClipState )
@@ -42,28 +42,28 @@ namespace sw::editor
         layer._name     = EditorNaming::makeUniqueInterned( "Layer", "", [&inoutGraph]( const hashed_string& name )
         { return inoutGraph.findLayer( name ) != nullptr; } );
         layer._clipName = Internal::findFirstClipName( inoutGraph );
-        inoutGraph._layers.push_back( layer );
-        return static_cast<int32>( inoutGraph._layers.size() ) - 1;
+        inoutGraph._listLayer.push_back( layer );
+        return static_cast<int32>( inoutGraph._listLayer.size() ) - 1;
     }
 
     int32 AnimationGraphLayerEditModel::moveLayer( AnimationGraphAsset& inoutGraph, int32 index, int32 step )
     {
-        const int32 count          = static_cast<int32>( inoutGraph._layers.size() );
+        const int32 count          = static_cast<int32>( inoutGraph._listLayer.size() );
         const int32 target         = index + step;
         const bool  bIndexInRange  = 0 <= index && index < count;
         const bool  bTargetInRange = 0 <= target && target < count;
         if ( bIndexInRange == false || bTargetInRange == false )
             return index;
-        std::swap( inoutGraph._layers[static_cast<size_t>( index )], inoutGraph._layers[static_cast<size_t>( target )] );
+        std::swap( inoutGraph._listLayer[static_cast<size_t>( index )], inoutGraph._listLayer[static_cast<size_t>( target )] );
         return target;
     }
 
     bool AnimationGraphLayerEditModel::removeLayer( AnimationGraphAsset& inoutGraph, int32 index )
     {
-        const bool bInRange = VectorUtil::isValidIndex( inoutGraph._layers, index );
+        const bool bInRange = VectorUtil::isValidIndex( inoutGraph._listLayer, index );
         if ( bInRange == false )
             return false;
-        VectorUtil::removeAt( inoutGraph._layers, index );
+        VectorUtil::removeAt( inoutGraph._listLayer, index );
         return true;
     }
 
@@ -76,7 +76,7 @@ namespace sw::editor
             SW_LOG_WARNING_ID( "AnimationGraphLayers.BoneMaskNameEmpty", "Bone mask name '%#' is empty or already used - the name stays '%#'", name.c_str(), inoutMask._name.c_str() );
             return false;
         }
-        for ( AnimationGraphLayerDef& layer : inoutGraph._layers )
+        for ( AnimationGraphLayerDef& layer : inoutGraph._listLayer )
         {
             if ( layer._maskName == inoutMask._name )
                 layer._maskName = name;
@@ -91,35 +91,35 @@ namespace sw::editor
         mask._name = EditorNaming::makeUniqueInterned( "Mask", "", [&inoutGraph]( const hashed_string& name )
         { return inoutGraph.findBoneMask( name ) != nullptr; } );
         addMaskEntry( mask, firstBoneName );
-        inoutGraph._boneMasks.push_back( std::move( mask ) );
-        return static_cast<int32>( inoutGraph._boneMasks.size() ) - 1;
+        inoutGraph._listBoneMask.push_back( std::move( mask ) );
+        return static_cast<int32>( inoutGraph._listBoneMask.size() ) - 1;
     }
 
     void AnimationGraphLayerEditModel::addMaskEntry( AnimationBoneMaskDef& inoutMask, const hashed_string& firstBoneName )
     {
-        if ( inoutMask._entries.empty() == false )
+        if ( inoutMask._listEntry.empty() == false )
         {
-            const AnimationBoneMaskEntry last = inoutMask._entries.back(); // push_back 이 저장소를 옮길 수 있어 값으로 먼저 뜬다
-            inoutMask._entries.push_back( last );
+            const AnimationBoneMaskEntry last = inoutMask._listEntry.back(); // push_back 이 저장소를 옮길 수 있어 값으로 먼저 뜬다
+            inoutMask._listEntry.push_back( last );
             return;
         }
         AnimationBoneMaskEntry entry{};
         entry._bone   = firstBoneName.empty() ? hashed_string( AnimationGraphLayerEditModelInternal::kNewBoneName ) : firstBoneName;
         entry._weight = 1.0f;
-        inoutMask._entries.push_back( entry );
+        inoutMask._listEntry.push_back( entry );
     }
 
     const AnimationGraphLayerDef* AnimationGraphLayerEditModel::findLayerUsingMask( const AnimationGraphAsset& graph, const hashed_string& maskName )
     {
-        return VectorUtil::findBy<&AnimationGraphLayerDef::_maskName>( graph._layers, maskName );
+        return VectorUtil::findBy<&AnimationGraphLayerDef::_maskName>( graph._listLayer, maskName );
     }
 
     bool AnimationGraphLayerEditModel::removeMask( AnimationGraphAsset& inoutGraph, int32 index )
     {
-        const bool bInRange = VectorUtil::isValidIndex( inoutGraph._boneMasks, index );
-        if ( bInRange == false || findLayerUsingMask( inoutGraph, inoutGraph._boneMasks[static_cast<size_t>( index )]._name ) != nullptr )
+        const bool bInRange = VectorUtil::isValidIndex( inoutGraph._listBoneMask, index );
+        if ( bInRange == false || findLayerUsingMask( inoutGraph, inoutGraph._listBoneMask[static_cast<size_t>( index )]._name ) != nullptr )
             return false;
-        VectorUtil::removeAt( inoutGraph._boneMasks, index );
+        VectorUtil::removeAt( inoutGraph._listBoneMask, index );
         return true;
     }
 

@@ -125,13 +125,13 @@ namespace sw
 
     const SpellIngredient* SpellbookComponent::findIngredient( const hashed_string& ingredientID ) const
     {
-        return VectorUtil::findBy<&SpellIngredient::_id>( _ingredients, ingredientID );
+        return VectorUtil::findBy<&SpellIngredient::_id>( _listIngredient, ingredientID );
     }
 
     bool SpellbookComponent::compose( const hashed_string& ingredientID, float32 magnitude, Duration duration )
     {
-        const bool bRoom     = static_cast<int32>( _drafts.size() ) < _maxParts;
-        const bool bNew      = VectorUtil::findBy<&SpellPart::_ingredient>( _drafts, ingredientID ) == nullptr;
+        const bool bRoom     = static_cast<int32>( _listDraft.size() ) < _maxParts;
+        const bool bNew      = VectorUtil::findBy<&SpellPart::_ingredient>( _listDraft, ingredientID ) == nullptr;
         const bool bUsable   = findIngredient( ingredientID ) != nullptr && magnitude > 0.0f && duration >= Duration::zero();
         const bool bAccepted = bRoom && bNew && bUsable;
         if ( bAccepted == false )
@@ -140,23 +140,23 @@ namespace sw
         part._ingredient = ingredientID;
         part._magnitude  = magnitude;
         part._duration   = duration;
-        _drafts.push_back( part );
+        _listDraft.push_back( part );
         return true;
     }
 
     bool SpellbookComponent::commitDraft()
     {
-        if ( _drafts.empty() )
+        if ( _listDraft.empty() )
             return false;
-        _spells = std::move( _drafts );
-        _drafts.clear();
+        _listSpell = std::move( _listDraft );
+        _listDraft.clear();
         return true;
     }
 
     float32 SpellbookComponent::getSpellCost() const
     {
         float32 cost = 0.0f;
-        for ( const SpellPart& part : _spells )
+        for ( const SpellPart& part : _listSpell )
         {
             const SpellIngredient* const pIngredient = findIngredient( part._ingredient );
             if ( pIngredient != nullptr )
@@ -190,7 +190,7 @@ namespace sw
     bool SpellbookComponent::cast()
     {
         AbilitySystemComponent* const pCaster = getOwner().getComponent<AbilitySystemComponent>();
-        if ( pCaster == nullptr || _spells.empty() )
+        if ( pCaster == nullptr || _listSpell.empty() )
             return false;
         const float32           cost = getSpellCost();
         const optional<float32> mana = pCaster->getAttributeValue( _manaAttribute );
@@ -198,9 +198,9 @@ namespace sw
             return false;
 
         // 마나를 내기 전에 모든 효과의 스펙과 상대를 먼저 정한다. 하나라도 안 되면 아무것도 쓰지 않는다.
-        vector<AbilityEffectSpec>       specs;
-        vector<AbilitySystemComponent*> targets;
-        for ( const SpellPart& part : _spells )
+        vector<AbilityEffectSpec>       listSpec;
+        vector<AbilitySystemComponent*> listTarget;
+        for ( const SpellPart& part : _listSpell )
         {
             const SpellIngredient* const pIngredient = findIngredient( part._ingredient );
             AbilitySystemComponent*      pTarget     = nullptr;
@@ -213,8 +213,8 @@ namespace sw
                 return false;
             spec.setSetByCallerMagnitude( pIngredient->_setByCaller, pIngredient->_valueBase + part._magnitude * pIngredient->_valueScale );
             spec._durationOverride = part._duration;
-            specs.push_back( std::move( spec ) );
-            targets.push_back( pTarget );
+            listSpec.push_back( std::move( spec ) );
+            listTarget.push_back( pTarget );
         }
 
         AbilityEffectSpec costSpec = pCaster->makeOutgoingSpecByID( _manaCostEffect );
@@ -222,25 +222,25 @@ namespace sw
             return false;
         costSpec.setSetByCallerMagnitude( hashed_string( "Data.Mana" ), -cost );
         (void)pCaster->applyEffectSpecToTarget( costSpec, pCaster );
-        for ( size_t index = 0; index < specs.size(); ++index )
+        for ( size_t index = 0; index < listSpec.size(); ++index )
         {
-            (void)pCaster->applyEffectSpecToTarget( specs[index], targets[index] );
+            (void)pCaster->applyEffectSpecToTarget( listSpec[index], listTarget[index] );
         }
         return true;
     }
 
     int32 SpellbookComponent::countWords( const hashed_string& shoutID ) const
     {
-        return ContainerUtil::countIf( _learnedWords, [&shoutID]( const hashed_string& learned )
+        return ContainerUtil::countIf( _listLearnedWord, [&shoutID]( const hashed_string& learned )
         { return learned == shoutID; } );
     }
 
     bool SpellbookComponent::learnWord( const hashed_string& shoutID )
     {
-        const SpellShout* const pShout = VectorUtil::findBy<&SpellShout::_id>( _shouts, shoutID );
-        if ( pShout == nullptr || countWords( shoutID ) >= static_cast<int32>( pShout->_words.size() ) )
+        const SpellShout* const pShout = VectorUtil::findBy<&SpellShout::_id>( _listShout, shoutID );
+        if ( pShout == nullptr || countWords( shoutID ) >= static_cast<int32>( pShout->_listWord.size() ) )
             return false;
-        _learnedWords.push_back( shoutID );
+        _listLearnedWord.push_back( shoutID );
         _chosenShout = shoutID;
         return true;
     }
@@ -248,14 +248,14 @@ namespace sw
     bool SpellbookComponent::shout()
     {
         AbilitySystemComponent* const pCaster = getOwner().getComponent<AbilitySystemComponent>();
-        const SpellShout* const       pShout  = VectorUtil::findBy<&SpellShout::_id>( _shouts, _chosenShout );
+        const SpellShout* const       pShout  = VectorUtil::findBy<&SpellShout::_id>( _listShout, _chosenShout );
         const int32                   count   = countWords( _chosenShout );
         const bool                    bKnown  = pCaster != nullptr && pShout != nullptr && count > 0;
         if ( bKnown == false || isShoutResting() )
             return false;
         // 저장된 단어 수가 데이터보다 많으면(패치로 줄었다) 마지막 단어다.
-        const int32                   wordCount = static_cast<int32>( pShout->_words.size() );
-        const SpellShoutWord&         word      = pShout->_words[static_cast<size_t>( MathUtil::min( count, wordCount ) - 1 )];
+        const int32                   wordCount = static_cast<int32>( pShout->_listWord.size() );
+        const SpellShoutWord&         word      = pShout->_listWord[static_cast<size_t>( MathUtil::min( count, wordCount ) - 1 )];
         AbilitySystemComponent* const pTarget   = pShout->_bOnOther ? findNearestOther() : pCaster;
         AbilityEffectSpec             spec      = pCaster->makeOutgoingSpecByID( word._effect );
         if ( pTarget == nullptr || spec.isValid() == false )

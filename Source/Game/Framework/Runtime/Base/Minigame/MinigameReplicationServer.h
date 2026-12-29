@@ -52,7 +52,7 @@ namespace sw
     {
         REFLECT_BODY();
         PROPERTY( MaxCount = MinigameNetMessage::kMaxEntry )
-        vector<MinigameNetEntry> _entries{};
+        vector<MinigameNetEntry> _listEntry{};
     };
 
     /** @brief 그 번호의 맵을 다 읽었는지의 답 본문입니다. */
@@ -109,16 +109,16 @@ namespace sw
         void            onPeerEnteredWorld( int32 connectionID ) override;
         void            onPeerLeftWorld( int32 connectionID ) override;
 
-        const vector<MinigameNetEntry>& getEntries() const { return _entries; }
+        const vector<MinigameNetEntry>& getEntries() const { return _listEntry; }
 
     private:
-        /** @brief 이름이 @p name 인 항목의 차례입니다(`_entries` · `_barriers` 공통). 없으면 빈 값입니다. */
+        /** @brief 이름이 @p name 인 항목의 차례입니다(`_listEntry` · `_listBarrier` 공통). 없으면 빈 값입니다. */
         [[nodiscard]] optional<size_t> findEntryIndex( string_view name ) const;
 
     private:
-        vector<MinigameNetEntry> _entries;
-        vector<NetPeerBarrier>   _barriers; ///< 항목 하나의 준비(`_entries` 와 같은 차례)
-        NetJoiningPeers          _joining;  ///< 지난 보내기 뒤 월드에 들어온 연결(목록을 비었어도 한 번 받는다)
+        vector<MinigameNetEntry> _listEntry;
+        vector<NetPeerBarrier>   _listBarrier; ///< 항목 하나의 준비(`_listEntry` 와 같은 차례)
+        NetJoiningPeers          _joining;     ///< 지난 보내기 뒤 월드에 들어온 연결(목록을 비었어도 한 번 받는다)
         NetMessageWriter         _writer;
         INetPeers*               _pPeers;
         IDAllocator<uint32>      _entryIDAllocator;

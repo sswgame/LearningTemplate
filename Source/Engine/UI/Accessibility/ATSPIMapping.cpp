@@ -39,7 +39,7 @@ namespace sw
             ATSPIInterface _interfaces; ///< Component 말고 더 노출하는 인터페이스(`ATSPIInterface` 비트)
         };
 
-        constexpr auto kRoleRows = EnumArray<AccessibleRole, ATSPIRoleRow>::makeKeyed( {
+        constexpr auto kArrRoleRow = EnumArray<AccessibleRole, ATSPIRoleRow>::makeKeyed( {
             {       AccessibleRole::None,        { 0, "invalid", ATSPIInterface::None }}, // ATSPI_ROLE_INVALID
             {      AccessibleRole::Group,         { 39, "panel", ATSPIInterface::None }}, // PANEL
             {       AccessibleRole::Text,         { 29, "label", ATSPIInterface::None }}, // LABEL
@@ -57,12 +57,12 @@ namespace sw
 
     uint32 ATSPIMapping::getRole( AccessibleRole role )
     {
-        return kRoleRows[role]._role;
+        return kArrRoleRow[role]._role;
     }
 
     const utf8* ATSPIMapping::getRoleName( AccessibleRole role )
     {
-        return kRoleRows[role]._pName;
+        return kArrRoleRow[role]._pName;
     }
 
     ATSPIStateSet ATSPIMapping::makeStateSet( AccessibleRole role, AccessibleState states )
@@ -94,6 +94,6 @@ namespace sw
 
     ATSPIInterface ATSPIMapping::getInterfaces( AccessibleRole role )
     {
-        return ATSPIInterface::Component | kRoleRows[role]._interfaces;
+        return ATSPIInterface::Component | kArrRoleRow[role]._interfaces;
     }
 } // namespace sw

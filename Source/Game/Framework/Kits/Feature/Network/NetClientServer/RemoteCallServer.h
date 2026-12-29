@@ -17,7 +17,7 @@
  *          - 호출률: 서버는 연결마다 토큰 버킷으로 `Server` 호출 수를 제한한다(`RemoteCallServerDesc`, 언리얼 RPC DoS Detection). 넘친 호출은 몸을 부르지 않고
  *            `RateLimited` 로 거절한다 — 끊지 않는다(정상 클라이언트도 지연 뒤 몰아 보낼 수 있다). 함수에 `FUNCTION( Server, MaxCallsPerSecond = N )` 을 적으면
  *            연결 버킷 위에 그 연결 · 그 함수의 버킷(초당 N, 한꺼번에 N)을 하나 더 둔다. 적지 않은 함수는 연결 상한만 받는다 — 함수 상한의 기본값이 아니라 계약이다.
- *            운영하며 조절할 상한은 코드 대신 게임 데이터(`RemoteCallServerDesc::_functionRates`)에 적는다. 한 함수의 상한은 둘 가운데 한 곳에만 있다.
+ *            운영하며 조절할 상한은 코드 대신 게임 데이터(`RemoteCallServerDesc::_listFunctionRate`)에 적는다. 한 함수의 상한은 둘 가운데 한 곳에만 있다.
  *            `Server` 가 아닌 함수에 적으면 서버가 지킬 수 없어 등록이 거절한다.
  *          - 인자: 함수의 인자 타입이 정하는 목록에 앞에서부터 넣는다(`RemoteCallBody`) — bool · 정수 · 열거형은 정수 목록, uint64 는 부호 없는 목록, 실수는 실수 목록(유한만), 글은 글 목록.
  *            양쪽이 같은 함수 정의를 보므로 인자마다의 형식 표시를 싣지 않는다. 본문이 `REFLECT` 구조체라 상한 · 유한 · UTF-8 검사와 와이어 판이 스키마에서 나온다.
@@ -111,15 +111,15 @@ namespace sw
         PROPERTY( Min = 0, Max = 255 )
         uint8 _worldGeneration{ 0 }; ///< 보낸 쪽 월드의 세대. 세션 대상(0)은 연결의 것이라 보지 않는다
         PROPERTY( MaxCount = RemoteCallLimit::kMaxArgumentCount )
-        vector<int64> _integers{}; ///< bool(0 · 1) · 정수 · 열거형
+        vector<int64> _listInteger{}; ///< bool(0 · 1) · 정수 · 열거형
         PROPERTY( MaxCount = RemoteCallLimit::kMaxArgumentCount )
-        vector<uint64> _unsignedList{};
+        vector<uint64> _listUnsigned{};
         PROPERTY( MaxCount = RemoteCallLimit::kMaxArgumentCount )
-        vector<float64> _numbers{}; ///< float32 · float64
+        vector<float64> _listNumber{}; ///< float32 · float64
         PROPERTY( MaxCount = RemoteCallLimit::kMaxArgumentCount )
-        vector<RemoteCallText> _texts{};
+        vector<RemoteCallText> _listText{};
 
-        size_t getArgumentCount() const { return _integers.size() + _unsignedList.size() + _numbers.size() + _texts.size(); }
+        size_t getArgumentCount() const { return _listInteger.size() + _listUnsigned.size() + _listNumber.size() + _listText.size(); }
     };
 
     /** @brief 반사 함수 호출의 메시지 표입니다. 종류 · 마스크 · 와이어 버전은 표에서 나온다(`NetMessageTable`). */
@@ -155,7 +155,7 @@ namespace sw
     {
         int32                          _callBurstCount{ 0 };  ///< 연결 하나가 몰아 부를 수 있는 호출 수(버킷 크기)
         Duration                       _callRefillInterval{}; ///< 호출 하나가 다시 차는 간격. 지속 상한은 1 초를 이 값으로 나눈 수다
-        vector<RemoteCallFunctionRate> _functionRates{};      ///< 함수별 상한. 버킷이 함수 이름마다 하나라, 이름이 같은 함수를 두 형식에 두고 상한을 따로 적지 못한다
+        vector<RemoteCallFunctionRate> _listFunctionRate{};   ///< 함수별 상한. 버킷이 함수 이름마다 하나라, 이름이 같은 함수를 두 형식에 두고 상한을 따로 적지 못한다
     };
 
     /**
@@ -187,13 +187,13 @@ namespace sw
          */
         struct FunctionTable
         {
-            unordered_map<uint32, RemoteFunction> _functionMap{};
+            unordered_map<uint32, RemoteFunction> _mapFunction{};
             uint32                                _typeTableGeneration{ 0 };
             uint32                                _contractGeneration{ 0 }; ///< 원격 호출 계약을 확인한 세대. 같은 타입의 대상이 많아도 세대마다 한 번이다(0 = 아직)
         };
 
-        unordered_map<uint32, Target>                         _targetMap{};
-        mutable unordered_map<const TypeInfo*, FunctionTable> _functionTable{}; ///< 등록했거나 호출을 받은 타입마다 하나
+        unordered_map<uint32, Target>                         _mapTarget{};
+        mutable unordered_map<const TypeInfo*, FunctionTable> _mapFunctionTable{}; ///< 등록했거나 호출을 받은 타입마다 하나
 
         const Target* findTarget( uint32 targetID ) const;
         /**
@@ -253,9 +253,9 @@ namespace sw
          * @brief 대상의 주인 클라이언트에게 `Client` 함수를, 연결된 모든 클라이언트에게 `Multicast` 함수를 부릅니다. 채널은 함수의 `Reliable` 이 정합니다. 클라이언트에서도 같은 id 의 대상이 받습니다.
          * @return 대상이 없거나, 그 이름의 `Client` 함수가 없거나, 인자가 그 타입으로 바뀌지 않거나, 보내지 못하면 오류를 남기고 false 입니다
          */
-        [[nodiscard]] bool callClient( uint32 targetID, string_view functionName, const vector<ReflectedValue>& callArguments );
+        [[nodiscard]] bool callClient( uint32 targetID, string_view functionName, const vector<ReflectedValue>& listCallArgument );
         /** @brief 연결의 세션 대상에서 `Client` 함수를 부릅니다 — 클라이언트의 id 0 대상이 받습니다. 실패는 `callClient` 와 같습니다. */
-        [[nodiscard]] bool callSession( int32 connectionID, string_view functionName, const vector<ReflectedValue>& callArguments );
+        [[nodiscard]] bool callSession( int32 connectionID, string_view functionName, const vector<ReflectedValue>& listCallArgument );
 
         NetHandleResult receive( NetMessageKey<NetRemoteCallInvokeMessage>, const NetMessageContext& context, const RemoteCallBody& call );
         /** @brief 보류의 열쇠는 대상 번호다 — 같은 대상의 호출끼리 순서를 지킨다. */
@@ -265,13 +265,13 @@ namespace sw
         /** @brief 그 연결이 주인인 대상과 그 연결의 세션을 지웁니다(같은 연결 ID 를 다음 연결이 다시 쓴다). */
         void onConnectionClosed( int32 connectionID, NetDisconnectReason reason ) override;
 
-        bool hasSessionTarget( int32 connectionID ) const { return ContainerUtil::contains( _sessionMap, connectionID ); }
+        bool hasSessionTarget( int32 connectionID ) const { return ContainerUtil::contains( _mapSession, connectionID ); }
 
     private:
         /** @brief 호출이 가리키는 대상입니다. id 0 은 그 연결의 세션입니다. */
         const RemoteCallTargets::Target* findCallTarget( uint32 targetID, int32 connectionID ) const;
         /** @brief `Client` 함수 호출 하나를 @p target 의 주인에게 보냅니다. */
-        [[nodiscard]] bool sendClientCall( const RemoteCallTargets::Target* pTarget, uint32 targetID, string_view functionName, const vector<ReflectedValue>& callArguments );
+        [[nodiscard]] bool sendClientCall( const RemoteCallTargets::Target* pTarget, uint32 targetID, string_view functionName, const vector<ReflectedValue>& listCallArgument );
         /** @brief 거절을 셉니다. 연결의 거절 알림 버킷이 비지 않았으면 알림도 보냅니다. */
         void sendRejected( int32 connectionID, uint32 sequence, RemoteCallError error );
         /** @brief 규칙을 어긴 연결을 끊고 셉니다. */
@@ -289,11 +289,11 @@ namespace sw
     private:
         PROPERTY( Transient )
         RemoteCallTargets                                       _targets;
-        unordered_map<int32, RemoteCallTargets::Target>         _sessionMap;            ///< 연결마다 세션 대상(id 0)
-        unordered_map<int32, CallBucket>                        _callBucketMap;         ///< 연결마다 호출률 버킷. 연결이 닫히면 지운다
-        unordered_map<int32, CallBucket>                        _rejectBucketMap;       ///< 연결마다 거절 알림 버킷(호출률과 같은 설정). 연결이 닫히면 지운다
-        unordered_map<int32, unordered_map<uint64, CallBucket>> _functionCallBucketMap; ///< 연결 → 함수 번호 → 함수 호출률 버킷. 연결이 닫히면 그 연결의 표를 통째로 지운다
-        unordered_map<uint32, uint32>                           _functionRateMap;       ///< 함수 번호 → 데이터에 적은 초당 상한
+        unordered_map<int32, RemoteCallTargets::Target>         _mapSession;            ///< 연결마다 세션 대상(id 0)
+        unordered_map<int32, CallBucket>                        _mapCallBucket;         ///< 연결마다 호출률 버킷. 연결이 닫히면 지운다
+        unordered_map<int32, CallBucket>                        _mapRejectBucket;       ///< 연결마다 거절 알림 버킷(호출률과 같은 설정). 연결이 닫히면 지운다
+        unordered_map<int32, unordered_map<uint64, CallBucket>> _mapFunctionCallBucket; ///< 연결 → 함수 번호 → 함수 호출률 버킷. 연결이 닫히면 그 연결의 표를 통째로 지운다
+        unordered_map<uint32, uint32>                           _mapFunctionRate;       ///< 함수 번호 → 데이터에 적은 초당 상한
         RemoteCallServerDesc                                    _config;
         PROPERTY( Transient )
         RemoteCallStats         _stats;

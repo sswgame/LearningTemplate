@@ -40,10 +40,10 @@ namespace
 {
     constexpr const utf8* kDocumentXML = R"(<UIDocument _schemaVersion="0">
   <UIScreenDef _bPausesGame="true"/>
-  <_styleSheets><item>engine/ui/a.uss.xml</item></_styleSheets>
-  <_animations>
+  <_listStyleSheet><item>engine/ui/a.uss.xml</item></_listStyleSheet>
+  <_listAnimation>
     <UIAnimation _name="fade"/>
-  </_animations>
+  </_listAnimation>
   <BoxPanel _name="Root" _spacing="8">
     <TextWidget _name="Title" _text="Hello"/>
     <TextWidget _name="Value" _text="{bind:_health}"/>
@@ -90,8 +90,8 @@ namespace
             UIDocumentAsset asset;
             SW_EXPECT_TRUE( UIDocumentAsset::parse( makeDocument( body.c_str() ), "engine/ui/test.ui.xml", AssetComposeContext::forDocument(), asset ).has_value() );
             UIDocumentCacheSubsystem cache;
-            vector<UIBindingDef>     bindings;
-            unique_ptr<Widget>       root = asset.instantiate( cache, AssetTagSet{}, bindings, 0 ).value_or( nullptr );
+            vector<UIBindingDef>     listBinding;
+            unique_ptr<Widget>       root = asset.instantiate( cache, AssetTagSet{}, listBinding, 0 ).value_or( nullptr );
             SW_EXPECT_NOT_NULL( root.get() );
             if ( root != nullptr )
                 _tree.setRoot( std::move( root ) );
@@ -137,23 +137,23 @@ SW_TEST_CASE( UIDocumentTest, ParsesEverything )
     string          error;
     SW_REQUIRE_TRUE( UIDocumentAsset::parse( kDocumentXML, "engine/ui/test.ui.xml", AssetComposeContext::forDocument(), asset ).has_value() );
     SW_EXPECT_TRUE( asset._screenDesc._bPausesGame );
-    SW_REQUIRE_EQUAL( size_t( 1 ), asset._styleSheets.size() );
-    SW_EXPECT_EQUAL( string( "engine/ui/a.uss.xml" ), asset._styleSheets[0] );
-    SW_REQUIRE_EQUAL( size_t( 1 ), asset._animations.size() );
-    SW_EXPECT_TRUE( asset._animations[0]._name == hashed_string( "fade" ) );
-    SW_REQUIRE_EQUAL( size_t( 3 ), asset._nodes.size() );
-    SW_EXPECT_EQUAL( size_t( 2 ), asset._nodes[0]._childIndices.size() );
-    SW_REQUIRE_EQUAL( size_t( 1 ), asset._nodes[2]._bindings.size() );
-    SW_EXPECT_EQUAL( string( "_text" ), asset._nodes[2]._bindings[0]._propertyPath );
-    SW_EXPECT_EQUAL( uint32( 9 ), asset._nodes[2]._sourceLine );
+    SW_REQUIRE_EQUAL( size_t( 1 ), asset._listStyleSheet.size() );
+    SW_EXPECT_EQUAL( string( "engine/ui/a.uss.xml" ), asset._listStyleSheet[0] );
+    SW_REQUIRE_EQUAL( size_t( 1 ), asset._listAnimation.size() );
+    SW_EXPECT_TRUE( asset._listAnimation[0]._name == hashed_string( "fade" ) );
+    SW_REQUIRE_EQUAL( size_t( 3 ), asset._listNode.size() );
+    SW_EXPECT_EQUAL( size_t( 2 ), asset._listNode[0]._listChildIndex.size() );
+    SW_REQUIRE_EQUAL( size_t( 1 ), asset._listNode[2]._listBinding.size() );
+    SW_EXPECT_EQUAL( string( "_text" ), asset._listNode[2]._listBinding[0]._propertyPath );
+    SW_EXPECT_EQUAL( uint32( 9 ), asset._listNode[2]._sourceLine );
 }
 
 /** @brief [UIDocumentTest] 문서에 적은 항목 · 고른 인덱스가 콤보 · 넘김 상자의 보이는 글이 되고, 항목 밖의 인덱스는 세터처럼 없음이 된다 */
 SW_TEST_CASE( UIDocumentTest, SelectedOptionShowsItsText )
 {
-    UIDocumentWidgets     document( "<ComboBoxWidget _name=\"Combo\" _selectedIndex=\"1\"><_choices><item>Low</item><item>High</item></_choices></ComboBoxWidget>"
-                                        "<RotatorWidget _name=\"Rotator\" _selectedIndex=\"0\"><_choices><item>Near</item><item>Far</item></_choices></RotatorWidget>"
-                                        "<ComboBoxWidget _name=\"OutOfRange\" _selectedIndex=\"5\"><_choices><item>Low</item></_choices></ComboBoxWidget>" );
+    UIDocumentWidgets     document( "<ComboBoxWidget _name=\"Combo\" _selectedIndex=\"1\"><_listChoice><item>Low</item><item>High</item></_listChoice></ComboBoxWidget>"
+                                        "<RotatorWidget _name=\"Rotator\" _selectedIndex=\"0\"><_listChoice><item>Near</item><item>Far</item></_listChoice></RotatorWidget>"
+                                        "<ComboBoxWidget _name=\"OutOfRange\" _selectedIndex=\"5\"><_listChoice><item>Low</item></_listChoice></ComboBoxWidget>" );
     const ComboBoxWidget* pCombo      = document.find<ComboBoxWidget>( "Combo" );
     const RotatorWidget*  pRotator    = document.find<RotatorWidget>( "Rotator" );
     const ComboBoxWidget* pOutOfRange = document.find<ComboBoxWidget>( "OutOfRange" );
@@ -184,8 +184,8 @@ SW_TEST_CASE( UIDocumentTest, WrittenValuesAreLimitedLikeTheSetters )
         UIDocumentAsset outOfRange;
         SW_REQUIRE_TRUE( UIDocumentAsset::parse( makeDocument( pWidget ), "engine/ui/test.ui.xml", AssetComposeContext::forDocument(), outOfRange ).has_value() );
         UIDocumentCacheSubsystem cache;
-        vector<UIBindingDef>     bindings;
-        SW_EXPECT_TRUE( outOfRange.instantiate( cache, AssetTagSet{}, bindings, 0 ).value_or( nullptr ) == nullptr );
+        vector<UIBindingDef>     listBinding;
+        SW_EXPECT_TRUE( outOfRange.instantiate( cache, AssetTagSet{}, listBinding, 0 ).value_or( nullptr ) == nullptr );
     }
 }
 
@@ -277,13 +277,13 @@ SW_TEST_CASE( UIDocumentTest, ViewModelTextIsAlwaysResolved )
                                              "engine/ui/test.ui.xml", AssetComposeContext::forDocument(), asset )
                          .has_value() );
     UIDocumentCacheSubsystem cache;
-    vector<UIBindingDef>     bindings;
-    unique_ptr<Widget>       root = asset.instantiate( cache, AssetTagSet{}, bindings, 0 ).value_or( nullptr );
+    vector<UIBindingDef>     listBinding;
+    unique_ptr<Widget>       root = asset.instantiate( cache, AssetTagSet{}, listBinding, 0 ).value_or( nullptr );
     SW_REQUIRE_TRUE( root != nullptr );
 
     UIStatusViewModel model;
     UIScreen          screen( asset._screenDesc, std::move( root ) );
-    for ( const UIBindingDef& binding : bindings )
+    for ( const UIBindingDef& binding : listBinding )
     {
         screen.addBinding( binding );
     }
@@ -316,10 +316,10 @@ SW_TEST_CASE( UIDocumentTest, RefusesBadDocuments )
     expectRefused( makeDocument( "<BoxPanel odd=\"1\"/>" ).c_str(), "unknown attribute 'odd'" );
     expectRefused( makeDocument( "<BoxPanel><odd/></BoxPanel>" ).c_str(), "unknown element <odd>" );
     expectRefused( makeDocument( "<TextWidget><TextWidget/></TextWidget>" ).c_str(), "not a panel" );
-    expectRefused( makeDocument( "<_styleSheets><odd/></_styleSheets><BoxPanel/>" ).c_str(), "<_styleSheets> has unknown element <odd>" );
-    expectRefused( makeDocument( "<_styleSheets><item/></_styleSheets><BoxPanel/>" ).c_str(), "empty item" );
-    expectRefused( makeDocument( "<_animations><UIAnimation/></_animations><BoxPanel/>" ).c_str(), "without _name" );
-    expectRefused( makeDocument( "<_animations><UIAnimation _name=\"a\"/><UIAnimation _name=\"a\"/></_animations><BoxPanel/>" ).c_str(), "two animations" );
+    expectRefused( makeDocument( "<_listStyleSheet><odd/></_listStyleSheet><BoxPanel/>" ).c_str(), "<_listStyleSheet> has unknown element <odd>" );
+    expectRefused( makeDocument( "<_listStyleSheet><item/></_listStyleSheet><BoxPanel/>" ).c_str(), "empty item" );
+    expectRefused( makeDocument( "<_listAnimation><UIAnimation/></_listAnimation><BoxPanel/>" ).c_str(), "without _name" );
+    expectRefused( makeDocument( "<_listAnimation><UIAnimation _name=\"a\"/><UIAnimation _name=\"a\"/></_listAnimation><BoxPanel/>" ).c_str(), "two animations" );
     expectRefused( makeDocument( "<UserWidget/>" ).c_str(), "needs a _document path" );
     expectRefused( makeDocument( "<UserWidget _document=\"x.ui.xml\"><TextWidget/></UserWidget>" ).c_str(), "cannot have child widgets" );
 }
@@ -347,21 +347,21 @@ SW_TEST_CASE( UIDocumentTest, InstantiatesWidgets )
     SW_REQUIRE_TRUE( UIDocumentAsset::parse( kDocumentXML, "engine/ui/test.ui.xml", AssetComposeContext::forDocument(), asset ).has_value() );
     UIDocumentCacheSubsystem cache;
 
-    vector<UIBindingDef> bindings;
-    unique_ptr<Widget>   root = asset.instantiate( cache, AssetTagSet{}, bindings, 0 ).value_or( nullptr );
+    vector<UIBindingDef> listBinding;
+    unique_ptr<Widget>   root = asset.instantiate( cache, AssetTagSet{}, listBinding, 0 ).value_or( nullptr );
     SW_REQUIRE_TRUE( root != nullptr );
     SW_EXPECT_TRUE( root->getName() == hashed_string( "Root" ) );
     SW_REQUIRE_EQUAL( size_t( 2 ), root->getChildren().size() );
     const TextWidget* pTitle = castTo<const TextWidget>( root->getChildren()[0].get() );
     SW_REQUIRE_TRUE( pTitle != nullptr );
     SW_EXPECT_EQUAL( string( "Hello" ), pTitle->getText() );
-    SW_REQUIRE_EQUAL( size_t( 1 ), bindings.size() );
-    SW_EXPECT_TRUE( root->getChildren()[1]->getID() == bindings[0]._widget );
+    SW_REQUIRE_EQUAL( size_t( 1 ), listBinding.size() );
+    SW_EXPECT_TRUE( root->getChildren()[1]->getID() == listBinding[0]._widget );
 
-    unique_ptr<Widget> second = asset.instantiate( cache, AssetTagSet{}, bindings, 0 ).value_or( nullptr );
+    unique_ptr<Widget> second = asset.instantiate( cache, AssetTagSet{}, listBinding, 0 ).value_or( nullptr );
     SW_REQUIRE_TRUE( second != nullptr );
-    SW_EXPECT_EQUAL( size_t( 2 ), bindings.size() );
-    SW_EXPECT_FALSE( bindings[0]._widget == bindings[1]._widget );
+    SW_EXPECT_EQUAL( size_t( 2 ), listBinding.size() );
+    SW_EXPECT_FALSE( listBinding[0]._widget == listBinding[1]._widget );
 }
 
 /** @brief [UIDocumentTest] 이미지 위젯은 렌더 텍스처(`rendertarget/…` — 캡처 카메라의 그림)를 가리킬 수 있다. 예전에는 텍스처 종류가 파일 접미사만 받아 문서가 서지 않았다 */
@@ -370,8 +370,8 @@ SW_TEST_CASE( UIDocumentTest, ImageTakesARenderTexture )
     UIDocumentAsset asset;
     SW_REQUIRE_TRUE( UIDocumentAsset::parse( makeDocument( "<ImageWidget _name=\"Picture\" _imagePath=\"rendertarget/minimap\"/>" ), "engine/ui/picture.ui.xml", AssetComposeContext::forDocument(), asset ).has_value() );
     UIDocumentCacheSubsystem cache;
-    vector<UIBindingDef>     bindings;
-    const unique_ptr<Widget> root = asset.instantiate( cache, AssetTagSet{}, bindings, 0 ).value_or( nullptr );
+    vector<UIBindingDef>     listBinding;
+    const unique_ptr<Widget> root = asset.instantiate( cache, AssetTagSet{}, listBinding, 0 ).value_or( nullptr );
     SW_REQUIRE_TRUE( root != nullptr );
     const ImageWidget* pImage = castTo<const ImageWidget>( root.get() );
     SW_REQUIRE_TRUE( pImage != nullptr );
@@ -385,12 +385,12 @@ SW_TEST_CASE( UIDocumentTest, BadValueFailsInstantiate )
     string          error;
     SW_REQUIRE_TRUE( UIDocumentAsset::parse( makeDocument( "<BoxPanel _name=\"Root\"><TextWidget _text=\"{bind:_a}\"/><BoxPanel _spacing=\"abc\"/></BoxPanel>" ), "engine/ui/bad.ui.xml", AssetComposeContext::forDocument(), asset ).has_value() );
     UIDocumentCacheSubsystem cache;
-    vector<UIBindingDef>     bindings;
-    bindings.push_back( UIBindingDef{} );
-    error = describeFailure( asset.instantiate( cache, AssetTagSet{}, bindings, 0 ) );
+    vector<UIBindingDef>     listBinding;
+    listBinding.push_back( UIBindingDef{} );
+    error = describeFailure( asset.instantiate( cache, AssetTagSet{}, listBinding, 0 ) );
     SW_EXPECT_FALSE( error.empty() );
     SW_EXPECT_TRUE( error.find( "engine/ui/bad.ui.xml" ) != string::npos );
-    SW_EXPECT_EQUAL( size_t( 1 ), bindings.size() );
+    SW_EXPECT_EQUAL( size_t( 1 ), listBinding.size() );
 }
 
 /** @brief [UIDocumentTest] 변형: 문서의 `_when` 은 읽을 때 풀린다. 바꿔 끼운 태그(에디터 미리보기의 기기 견본)로 읽은 변형은 엔진 판과 따로 들고, 엔진 태그는 그대로다 */
@@ -417,9 +417,9 @@ SW_TEST_CASE( UIDocumentTest, TagOverrideVariantsAreCachedApart )
     SW_EXPECT_EQUAL( parseCount + 2u, readParseCount() );
     SW_EXPECT_TRUE( engine::getSubsystem<AssetTags>().capture() == engineTags );
 
-    vector<UIBindingDef>     bindings;
-    const unique_ptr<Widget> wide   = ( **engineDoc ).instantiate( cache, AssetTagSet{}, bindings, 0 ).value_or( nullptr );
-    const unique_ptr<Widget> narrow = ( **variantDoc ).instantiate( cache, tagOverride, bindings, 0 ).value_or( nullptr );
+    vector<UIBindingDef>     listBinding;
+    const unique_ptr<Widget> wide   = ( **engineDoc ).instantiate( cache, AssetTagSet{}, listBinding, 0 ).value_or( nullptr );
+    const unique_ptr<Widget> narrow = ( **variantDoc ).instantiate( cache, tagOverride, listBinding, 0 ).value_or( nullptr );
     SW_REQUIRE_TRUE( wide != nullptr && narrow != nullptr );
     SW_EXPECT_EQUAL( string( "Wide" ), castTo<const TextWidget>( wide.get() )->getText() );
     SW_EXPECT_EQUAL( string( "Narrow" ), castTo<const TextWidget>( narrow.get() )->getText() );
@@ -435,10 +435,10 @@ SW_TEST_CASE( UIDocumentTest, FragmentsWrapNamesAndRefuseCycles )
     UIDocumentAsset asset;
     string          error;
     SW_REQUIRE_TRUE( UIDocumentAsset::parse( makeDocument( "<BoxPanel><UserWidget _name=\"Row\" _document=\"engine/ui/row.ui.xml\"/></BoxPanel>" ), "engine/ui/main.ui.xml", AssetComposeContext::forDocument(), asset ).has_value() );
-    SW_REQUIRE_EQUAL( size_t( 1 ), asset._fragments.size() );
+    SW_REQUIRE_EQUAL( size_t( 1 ), asset._listFragment.size() );
 
-    vector<UIBindingDef> bindings;
-    unique_ptr<Widget>   root = asset.instantiate( cache, AssetTagSet{}, bindings, 0 ).value_or( nullptr );
+    vector<UIBindingDef> listBinding;
+    unique_ptr<Widget>   root = asset.instantiate( cache, AssetTagSet{}, listBinding, 0 ).value_or( nullptr );
     SW_REQUIRE_TRUE( root != nullptr );
     const Widget* pRow = root->getChildren()[0].get();
     SW_EXPECT_TRUE( pRow->getName() == hashed_string( "Row" ) );
@@ -449,13 +449,13 @@ SW_TEST_CASE( UIDocumentTest, FragmentsWrapNamesAndRefuseCycles )
 
     UIDocumentAsset selfAsset;
     SW_REQUIRE_TRUE( UIDocumentAsset::parse( makeDocument( "<UserWidget _document=\"engine/ui/self.ui.xml\"/>" ), "engine/ui/self.ui.xml", AssetComposeContext::forDocument(), selfAsset ).has_value() );
-    error = describeFailure( selfAsset.instantiate( cache, AssetTagSet{}, bindings, 0 ) );
+    error = describeFailure( selfAsset.instantiate( cache, AssetTagSet{}, listBinding, 0 ) );
     SW_EXPECT_FALSE( error.empty() );
     SW_EXPECT_TRUE( error.find( "includes itself" ) != string::npos );
 
     UIDocumentAsset missingAsset;
     SW_REQUIRE_TRUE( UIDocumentAsset::parse( makeDocument( "<UserWidget _document=\"engine/ui/missing.ui.xml\"/>" ), "engine/ui/m.ui.xml", AssetComposeContext::forDocument(), missingAsset ).has_value() );
-    error = describeFailure( missingAsset.instantiate( cache, AssetTagSet{}, bindings, 0 ) );
+    error = describeFailure( missingAsset.instantiate( cache, AssetTagSet{}, listBinding, 0 ) );
     SW_EXPECT_FALSE( error.empty() );
     SW_EXPECT_TRUE( error.find( "not loaded" ) != string::npos );
 }
@@ -487,15 +487,15 @@ SW_TEST_CASE( UIDocumentTest, RefusesTreesDeeperThanTheLimitAcrossFragments )
     cache.registerMemoryDocument( "engine/ui/deep.ui.xml", makeNested( kHalf, "" ) );
     UIDocumentAsset asset;
     SW_REQUIRE_TRUE( UIDocumentAsset::parse( makeNested( kHalf, "<UserWidget _document=\"engine/ui/deep.ui.xml\"/>" ), "engine/ui/outer.ui.xml", AssetComposeContext::forDocument(), asset ).has_value() );
-    vector<UIBindingDef> bindings;
-    string               error = describeFailure( asset.instantiate( cache, AssetTagSet{}, bindings, 0 ) );
+    vector<UIBindingDef> listBinding;
+    string               error = describeFailure( asset.instantiate( cache, AssetTagSet{}, listBinding, 0 ) );
     SW_EXPECT_TRUE( error.find( "nest deeper than" ) != string::npos );
-    SW_EXPECT_TRUE( bindings.empty() );
+    SW_EXPECT_TRUE( listBinding.empty() );
 
     UIDocumentAsset shallow;
     SW_REQUIRE_TRUE( UIDocumentAsset::parse( makeNested( kHalf, "" ), "engine/ui/shallow.ui.xml", AssetComposeContext::forDocument(), shallow ).has_value() );
-    SW_EXPECT_TRUE( shallow.instantiate( cache, AssetTagSet{}, bindings, 0 ).has_value() );
-    error = describeFailure( shallow.instantiate( cache, AssetTagSet{}, bindings, Widget::kTreeLimits._maxDepth - kHalf + 1 ) ); // 붙일 패널이 깊으면 같은 문서도 넘는다
+    SW_EXPECT_TRUE( shallow.instantiate( cache, AssetTagSet{}, listBinding, 0 ).has_value() );
+    error = describeFailure( shallow.instantiate( cache, AssetTagSet{}, listBinding, Widget::kTreeLimits._maxDepth - kHalf + 1 ) ); // 붙일 패널이 깊으면 같은 문서도 넘는다
     SW_EXPECT_TRUE( error.find( "nest deeper than" ) != string::npos );
 }
 

@@ -25,7 +25,7 @@ namespace sw
     class GhostHuntHUDViewModel;
     class GameObjectManager;
 
-    /** @brief 유령 상태 하나의 표식입니다(`GhostHuntViewComponent::_ghostLooks` 의 한 줄). */
+    /** @brief 유령 상태 하나의 표식입니다(`GhostHuntViewComponent::_arrGhostLook` 의 한 줄). */
     REFLECT()
     struct GhostStateVisual
     {
@@ -88,7 +88,7 @@ namespace sw
         PROPERTY( Required, Category = "Look", DisplayName = "Marker Prefab", Tooltip = "Prefab with one mesh, spawned for everything the view shows" )
         AssetRef<PrefabAsset> _markerPrefab{};
         PROPERTY( Required, Category = "Look", DisplayName = "Ghost Looks", Tooltip = "Marker per ghost state; a state with Visible off is not drawn (every key must be written)" )
-        EnumArray<GhostState, GhostStateVisual> _ghostLooks{};
+        EnumArray<GhostState, GhostStateVisual> _arrGhostLook{};
         PROPERTY( Required, Category = "Look", DisplayName = "Dark Room Color" )
         SRGBColor _darkRoomColor{};
         PROPERTY( Required, Category = "Look", DisplayName = "Lit Room Color" )
@@ -168,7 +168,7 @@ namespace sw
         }
         for ( const GhostInstance& ghost : mansion.getEncounter().getGhosts() )
         {
-            const GhostStateVisual& look = _ghostLooks[ghost._state];
+            const GhostStateVisual& look = _arrGhostLook[ghost._state];
             if ( look._bVisible )
                 _markers.showStanding( manager, _markerPrefab, AbsolutePosition{ ghost._position }, kGhostSize, look._color );
         }

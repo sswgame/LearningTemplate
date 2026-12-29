@@ -2,7 +2,7 @@
     "_name": "Game_EditorPlugin_Rhythm",
     "_type": "EditorExtension",
     "_description": "Rhythm 키트의 에디터 확장 — 채보(*.chart.xml)의 노트를 레인 시간축에 놓고 지우고 롱노트 길이를 끌며, 변속 · 정지 · 변박을 놓고 음악을 재생 머리 자리부터 듣는 Rhythm Chart Editor 패널",
-    "_dependencies": [
+    "_listDependency": [
         {
             "_name": "EditorModule"
         },
@@ -10,10 +10,10 @@
             "_name": "Game_Rhythm"
         }
     ],
-    "_configurations": [
+    "_listConfiguration": [
         "Dev"
     ],
-    "_targets": [
+    "_listTarget": [
         "Client"
     ]
 }

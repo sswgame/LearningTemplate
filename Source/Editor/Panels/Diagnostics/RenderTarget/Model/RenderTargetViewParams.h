@@ -111,7 +111,7 @@ namespace sw::editor
     {
         static constexpr uint32 kBucketCount = 256;
 
-        uint32  _buckets[kBucketCount]{};
+        uint32  _arrBucket[kBucketCount]{};
         float32 _low{ 0.0f };       ///< 첫 칸의 아래 끝
         float32 _high{ 1.0f };      ///< 끝 칸의 위 끝
         uint32  _countedCount{ 0 }; ///< 칸에 든 값 수

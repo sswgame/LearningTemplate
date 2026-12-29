@@ -60,7 +60,7 @@ namespace
             modifier._op              = AttributeModOp::Add;
             modifier._magnitudeSource = EffectMagnitudeSource::SetByCaller;
             modifier._setByCallerName = hashed_string( pName );
-            def._modifiers.push_back( modifier );
+            def._listModifier.push_back( modifier );
             (void)_catalog.addEffect( def );
         }
     };
@@ -126,7 +126,7 @@ SW_TEST_CASE( SpellbookTest, ShoutNeedsLearnedWordsAndRests )
         word._value       = value;
         word._duration    = Duration::fromSeconds( 1.0f );
         word._cooldown    = Duration::fromSeconds( 5.0f );
-        ward._words.push_back( word );
+        ward._listWord.push_back( word );
     }
     fixture._pBook->addShout( ward );
 

@@ -45,20 +45,20 @@ namespace sw::editor
         struct RagdollPreviewViewModelInternal
         {
             /// @brief 에셋 문서의 바디 목록 칸과 바디의 열쇠 칸입니다.
-            static constexpr string_view kBodyList = SW_PROPERTY_NAME_TEXT( PhysicsAsset, _bodies );
+            static constexpr string_view kBodyList = SW_PROPERTY_NAME_TEXT( PhysicsAsset, _listBody );
             static constexpr string_view kBodyKey  = SW_PROPERTY_NAME_TEXT( PhysicsAssetBodyDef, _bone );
 
-            static void fillRows( const PhysicsAsset& asset, vector<RagdollPreviewBodyRow>& outRows )
+            static void fillRows( const PhysicsAsset& asset, vector<RagdollPreviewBodyRow>& outListRow )
             {
-                outRows.clear();
-                for ( const PhysicsAssetBodyDef& body : asset._bodies )
+                outListRow.clear();
+                for ( const PhysicsAssetBodyDef& body : asset._listBody )
                 {
-                    RagdollPreviewBodyRow& row = outRows.emplace_back();
+                    RagdollPreviewBodyRow& row = outListRow.emplace_back();
                     row._bone                  = body._bone.c_str();
                     row._hitZone               = body._hitZone._name.c_str();
                     row._mass                  = body._mass;
                     row._jointType             = body._joint._type;
-                    for ( const PhysicsShapeDesc3D& shape : body._shapes )
+                    for ( const PhysicsShapeDesc3D& shape : body._listShape )
                     {
                         if ( row._shapes.empty() == false )
                             row._shapes += ", ";
@@ -77,7 +77,7 @@ namespace sw::editor
     RagdollPreviewViewModel::RagdollPreviewViewModel()
         : EditorReflectedItemModel{ RagdollPreviewViewModelInternal::kBodyList, RagdollPreviewViewModelInternal::kBodyKey }
         , _loadedDiskPath{}
-        , _bodyRows{}
+        , _listBodyRow{}
         , _body{}
         , _spawnedAssetPath{}
         , _impulse{ kDefaultImpulse }
@@ -118,7 +118,7 @@ namespace sw::editor
     void* RagdollPreviewViewModel::editSelectedBody()
     {
         PhysicsAsset* pAsset = static_cast<PhysicsAsset*>( _items.editDocument().getInstance() );
-        return pAsset != nullptr && _selectedBody.isActiveInRange( pAsset->_bodies.size() ) ? &pAsset->_bodies[static_cast<size_t>( _selectedBody.get() )] : nullptr;
+        return pAsset != nullptr && _selectedBody.isActiveInRange( pAsset->_listBody.size() ) ? &pAsset->_listBody[static_cast<size_t>( _selectedBody.get() )] : nullptr;
     }
 
     const TypeInfo* RagdollPreviewViewModel::getBodyType()
@@ -145,7 +145,7 @@ namespace sw::editor
 
     void RagdollPreviewViewModel::removeSelectedBody()
     {
-        if ( editSelectedBody() == nullptr || _bodyRows.size() < 2 )
+        if ( editSelectedBody() == nullptr || _listBodyRow.size() < 2 )
             return;
         if ( _items.remove( static_cast<uint32>( _selectedBody.get() ) ) == false )
             return;
@@ -157,7 +157,7 @@ namespace sw::editor
     {
         const PhysicsAsset* pAsset = static_cast<const PhysicsAsset*>( _items.editDocument().getInstance() );
         if ( pAsset != nullptr )
-            RagdollPreviewViewModelInternal::fillRows( *pAsset, _bodyRows );
+            RagdollPreviewViewModelInternal::fillRows( *pAsset, _listBodyRow );
     }
 
     bool RagdollPreviewViewModel::tryGetSelectedBodyPose( Scene* pScene, float3& outPosition, quaternion& outRotation )
@@ -168,18 +168,18 @@ namespace sw::editor
         if ( pBody == nullptr || pUnit == nullptr )
             return false;
         const optional<uint32>  boneIndex = pUnit->getSkeleton().findBoneIndex( pBody->_bone );
-        const vector<float4x4>& models    = pUnit->getModelSpaceTransforms();
-        if ( boneIndex.has_value() == false || *boneIndex >= models.size() )
+        const vector<float4x4>& listModel = pUnit->getModelSpaceTransforms();
+        if ( boneIndex.has_value() == false || *boneIndex >= listModel.size() )
             return false;
         // 래그돌이 바디를 놓는 식과 같다 — 본의 월드 행렬에서 위치 · 회전만 쓰고 배율은 버린다.
-        const float4x4 world = models[*boneIndex] * pUnit->getWorldMatrix();
+        const float4x4 world = listModel[*boneIndex] * pUnit->getWorldMatrix();
         float3         scale{};
         return world.decomposeLossy( scale, outRotation, outPosition );
     }
 
-    void RagdollPreviewViewModel::gatherShapeHandles( Scene* pScene, vector<PropertyShapeHandle>& outHandles )
+    void RagdollPreviewViewModel::gatherShapeHandles( Scene* pScene, vector<PropertyShapeHandle>& outListHandle )
     {
-        outHandles.clear();
+        outListHandle.clear();
         float3     position{};
         quaternion rotation{};
         if ( isEditable() == false || tryGetSelectedBodyPose( pScene, position, rotation ) == false )
@@ -190,7 +190,7 @@ namespace sw::editor
         frame._axisX  = rotation.getRightVector();
         frame._axisY  = rotation.getUpVector();
         frame._axisZ  = rotation.getForwardVector();
-        editor::getSubsystem<SceneViewSubsystem>().getPropertyShapeSession().collectInstanceHandles( *getBodyType(), editSelectedBody(), frame, 0, outHandles );
+        editor::getSubsystem<SceneViewSubsystem>().getPropertyShapeSession().collectInstanceHandles( *getBodyType(), editSelectedBody(), frame, 0, outListHandle );
     }
 
     void RagdollPreviewViewModel::dragShapeHandle( const PropertyShapeHandle& handle, const Ray& ray )
@@ -203,7 +203,7 @@ namespace sw::editor
 
     void RagdollPreviewViewModel::commitShapeDrag()
     {
-        const PropertyInfo* pProp = getBodyType()->findProperty( SW_PROPERTY_NAME( PhysicsAssetBodyDef, _shapes ).get() );
+        const PropertyInfo* pProp = getBodyType()->findProperty( SW_PROPERTY_NAME( PhysicsAssetBodyDef, _listShape ).get() );
         if ( pProp != nullptr )
             commitBodyProperty( *pProp );
     }
@@ -224,7 +224,7 @@ namespace sw::editor
 
     void RagdollPreviewViewModel::applyDocument( string_view path, RagdollPreviewDocument&& staged, ToolAssetLoadResult /*result*/ ) noexcept
     {
-        RagdollPreviewViewModelInternal::fillRows( *staged._pAsset, _bodyRows );
+        RagdollPreviewViewModelInternal::fillRows( *staged._pAsset, _listBodyRow );
         _selectedBody.clear();
         _loadedDiskPath = std::move( staged._diskPath );
         // 편집 사본은 원문을 못 읽거나 열지 못하면 비운다. 앞 에셋의 사본이 새 경로에 저장되지 않게 한다.
@@ -303,7 +303,7 @@ namespace sw::editor
 
     void RagdollPreviewViewModel::gatherRagdoll( Scene* pScene, RagdollPreviewState& outState ) const
     {
-        outState._builtBodies.clear();
+        outState._listBuiltBody.clear();
         outState._pStateName                   = "";
         outState._state                        = RagdollState::Animated;
         outState._bAsleep                      = SW_FALSE;
@@ -314,10 +314,10 @@ namespace sw::editor
         outState._pStateName    = getEnumName( pRagdoll->getState() );
         outState._state         = pRagdoll->getState();
         outState._bAsleep       = pRagdoll->isSleeping() ? SW_TRUE : SW_FALSE;
-        const size_t builtCount = pRagdoll->getRagdoll()._bodies.size();
+        const size_t builtCount = pRagdoll->getRagdoll()._listBody.size();
         for ( size_t bodyIndex = 0; bodyIndex < builtCount; ++bodyIndex )
         {
-            RagdollPreviewBuiltBody& body = outState._builtBodies.emplace_back();
+            RagdollPreviewBuiltBody& body = outState._listBuiltBody.emplace_back();
             body._weight                  = pRagdoll->getBodyWeight( static_cast<uint32>( bodyIndex ) );
             body._bDynamic                = pRagdoll->isBodyDynamic( static_cast<uint32>( bodyIndex ) ) ? SW_TRUE : SW_FALSE;
         }
@@ -364,16 +364,16 @@ namespace sw::editor
 
         if ( _bDrawSkeleton == SW_TRUE && pUnit != nullptr )
         {
-            const vector<float4x4>& models    = pUnit->getModelSpaceTransforms();
-            const vector<int32>&    parents   = pUnit->getSkeleton().getParentIndices();
-            const float4x4          world     = pUnit->getWorldMatrix();
-            const size_t            boneCount = models.size() < parents.size() ? models.size() : parents.size();
+            const vector<float4x4>& listModel  = pUnit->getModelSpaceTransforms();
+            const vector<int32>&    listParent = pUnit->getSkeleton().getParentIndices();
+            const float4x4          world      = pUnit->getWorldMatrix();
+            const size_t            boneCount  = listModel.size() < listParent.size() ? listModel.size() : listParent.size();
             for ( size_t boneIndex = 0; boneIndex < boneCount; ++boneIndex )
             {
-                const int32 parentIndex = parents[boneIndex];
+                const int32 parentIndex = listParent[boneIndex];
                 if ( parentIndex < 0 || static_cast<size_t>( parentIndex ) >= boneCount )
                     continue;
-                renderer.drawLine( float3::transform( models[static_cast<size_t>( parentIndex )].getTranslation(), world ), float3::transform( models[boneIndex].getTranslation(), world ), colors._bone );
+                renderer.drawLine( float3::transform( listModel[static_cast<size_t>( parentIndex )].getTranslation(), world ), float3::transform( listModel[boneIndex].getTranslation(), world ), colors._bone );
             }
         }
 
@@ -382,7 +382,7 @@ namespace sw::editor
         quaternion editRotation{};
         if ( isEditable() && tryGetSelectedBodyPose( pScene, editPosition, editRotation ) )
         {
-            for ( const PhysicsShapeDesc3D& shape : static_cast<const PhysicsAssetBodyDef*>( editSelectedBody() )->_shapes )
+            for ( const PhysicsShapeDesc3D& shape : static_cast<const PhysicsAssetBodyDef*>( editSelectedBody() )->_listShape )
             {
                 IPhysicsDebugRenderer::drawShape3D( renderer, shape, editPosition, editRotation, colors._selectedJoint );
             }
@@ -391,27 +391,27 @@ namespace sw::editor
         if ( pPhysicsScene == nullptr )
             return;
         const PhysicsRagdoll& ragdoll = pRagdoll->getRagdoll();
-        for ( size_t bodyIndex = 0; bodyIndex < ragdoll._bodies.size(); ++bodyIndex )
+        for ( size_t bodyIndex = 0; bodyIndex < ragdoll._listBody.size(); ++bodyIndex )
         {
-            if ( pPhysicsScene->isBodyValid( ragdoll._bodies[bodyIndex] ) == false )
+            if ( pPhysicsScene->isBodyValid( ragdoll._listBody[bodyIndex] ) == false )
                 continue;
             if ( _bDrawBodies == SW_TRUE )
-                IPhysicsDebugRenderer::drawBody( renderer, *pPhysicsScene, ragdoll._bodies[bodyIndex] );
+                IPhysicsDebugRenderer::drawBody( renderer, *pPhysicsScene, ragdoll._listBody[bodyIndex] );
 
             float3     position{};
             quaternion rotation{};
-            if ( _bDrawJoints == SW_FALSE || pPhysicsScene->tryGetBodyTransform( ragdoll._bodies[bodyIndex], position, rotation ) == false )
+            if ( _bDrawJoints == SW_FALSE || pPhysicsScene->tryGetBodyTransform( ragdoll._listBody[bodyIndex], position, rotation ) == false )
                 continue;
             const float4& color = _selectedBody.isSelected( static_cast<int32>( bodyIndex ) ) ? colors._selectedJoint : colors._joint;
             renderer.drawLine( position - float3{ kJointMarkRadius, 0.0f, 0.0f }, position + float3{ kJointMarkRadius, 0.0f, 0.0f }, color );
             renderer.drawLine( position - float3{ 0.0f, kJointMarkRadius, 0.0f }, position + float3{ 0.0f, kJointMarkRadius, 0.0f }, color );
             renderer.drawLine( position - float3{ 0.0f, 0.0f, kJointMarkRadius }, position + float3{ 0.0f, 0.0f, kJointMarkRadius }, color );
-            const optional<uint32> parentBody = bodyIndex < ragdoll._parentBodies.size() ? ragdoll._parentBodies[bodyIndex] : nullopt;
-            if ( parentBody.has_value() == false || *parentBody >= ragdoll._bodies.size() )
+            const optional<uint32> parentBody = bodyIndex < ragdoll._listParentBody.size() ? ragdoll._listParentBody[bodyIndex] : nullopt;
+            if ( parentBody.has_value() == false || *parentBody >= ragdoll._listBody.size() )
                 continue;
             float3     parentPosition{};
             quaternion parentRotation{};
-            if ( pPhysicsScene->tryGetBodyTransform( ragdoll._bodies[*parentBody], parentPosition, parentRotation ) )
+            if ( pPhysicsScene->tryGetBodyTransform( ragdoll._listBody[*parentBody], parentPosition, parentRotation ) )
                 renderer.drawLine( parentPosition, position, color );
         }
     }

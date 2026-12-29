@@ -28,28 +28,28 @@ namespace
         static constexpr const utf8* kRecreateEvent = "recreate";
 
         /** @brief 모듈 몫을 순서 기록으로 채운 순서입니다. @p bModulesRecreated 는 모듈 다시 세우기의 답입니다. */
-        static DeviceChangeSequence makeRecordingSequence( vector<const utf8*>& outEvents, bool bModulesRecreated )
+        static DeviceChangeSequence makeRecordingSequence( vector<const utf8*>& outListEvent, bool bModulesRecreated )
         {
             DeviceChangeSequence sequence;
-            sequence._suspendModules  = SW_DELEGATE_LAMBDA( Delegate<void()>, [&outEvents]()
-             { outEvents.push_back( kSuspendEvent ); } );
-            sequence._recreateModules = SW_DELEGATE_LAMBDA( Delegate<bool()>, [&outEvents, bModulesRecreated]()
+            sequence._suspendModules  = SW_DELEGATE_LAMBDA( Delegate<void()>, [&outListEvent]()
+             { outListEvent.push_back( kSuspendEvent ); } );
+            sequence._recreateModules = SW_DELEGATE_LAMBDA( Delegate<bool()>, [&outListEvent, bModulesRecreated]()
             {
-                outEvents.push_back( kRecreateEvent );
+                outListEvent.push_back( kRecreateEvent );
                 return bModulesRecreated;
             } );
             return sequence;
         }
 
         /** @brief 기록이 @p expected 와 같은 낱말 · 같은 순서인지입니다. */
-        static bool isSameOrder( const vector<const utf8*>& events, std::initializer_list<const utf8*> expected )
+        static bool isSameOrder( const vector<const utf8*>& listEvent, std::initializer_list<const utf8*> expected )
         {
-            if ( events.size() != expected.size() )
+            if ( listEvent.size() != expected.size() )
                 return false;
             size_t index = 0;
             for ( const utf8* pExpected : expected )
             {
-                if ( events[index] != pExpected )
+                if ( listEvent[index] != pExpected )
                     return false;
                 ++index;
             }
@@ -61,8 +61,8 @@ namespace
     class FakeDeviceRenderer final : public IEngineRenderer
     {
     public:
-        FakeDeviceRenderer( vector<const utf8*>& outEvents, bool bPending, BackendChangeResult result )
-            : _events{ outEvents }
+        FakeDeviceRenderer( vector<const utf8*>& outListEvent, bool bPending, BackendChangeResult result )
+            : _listEvent{ outListEvent }
             , _result{ result }
             , _bPending{ static_cast<uint8>( bPending ? SW_TRUE : SW_FALSE ) }
             , _reserved{ 0 }
@@ -81,7 +81,7 @@ namespace
         bool                hasPendingBackendChange() const override { return _bPending == SW_TRUE; }
         BackendChangeResult applyPendingBackendChange() override
         {
-            _events.push_back( DeviceChangeSequenceTestInternal::kDeviceEvent );
+            _listEvent.push_back( DeviceChangeSequenceTestInternal::kDeviceEvent );
             _bPending = SW_FALSE;
             return _result;
         }
@@ -95,7 +95,7 @@ namespace
 
     private:
         DevCounter                _unusedCounter; ///< 이 대역은 장치를 다시 만들지 않는다 — 늘 0 인 칸
-        vector<const utf8*>&      _events;
+        vector<const utf8*>&      _listEvent;
         const BackendChangeResult _result;
         uint8                     _bPending : 1;
         [[maybe_unused]] uint8    _reserved : 7;
@@ -106,12 +106,12 @@ namespace
 SW_TEST_CASE( DeviceChangeSequenceTest, NothingPendingTouchesNothing )
 {
     using Util = DeviceChangeSequenceTestInternal;
-    vector<const utf8*>        events;
-    FakeDeviceRenderer         renderer{ events, false, BackendChangeResult::Applied };
+    vector<const utf8*>        listEvent;
+    FakeDeviceRenderer         renderer{ listEvent, false, BackendChangeResult::Applied };
     QuitRequestSubsystem       quit;
-    const DeviceChangeSequence sequence = Util::makeRecordingSequence( events, true );
+    const DeviceChangeSequence sequence = Util::makeRecordingSequence( listEvent, true );
     SW_EXPECT_TRUE( sequence.apply( renderer, quit ) );
-    SW_EXPECT_TRUE( events.empty() );
+    SW_EXPECT_TRUE( listEvent.empty() );
     SW_EXPECT_FALSE( quit.isRequested() );
 }
 
@@ -119,12 +119,12 @@ SW_TEST_CASE( DeviceChangeSequenceTest, NothingPendingTouchesNothing )
 SW_TEST_CASE( DeviceChangeSequenceTest, SuspendsThenRecreatesTheDeviceThenTheModules )
 {
     using Util = DeviceChangeSequenceTestInternal;
-    vector<const utf8*>        events;
-    FakeDeviceRenderer         renderer{ events, true, BackendChangeResult::Applied };
+    vector<const utf8*>        listEvent;
+    FakeDeviceRenderer         renderer{ listEvent, true, BackendChangeResult::Applied };
     QuitRequestSubsystem       quit;
-    const DeviceChangeSequence sequence = Util::makeRecordingSequence( events, true );
+    const DeviceChangeSequence sequence = Util::makeRecordingSequence( listEvent, true );
     SW_EXPECT_TRUE( sequence.apply( renderer, quit ) );
-    SW_EXPECT_TRUE_MSG( Util::isSameOrder( events, { Util::kSuspendEvent, Util::kDeviceEvent, Util::kRecreateEvent } ), "suspend modules -> recreate device -> recreate modules" );
+    SW_EXPECT_TRUE_MSG( Util::isSameOrder( listEvent, { Util::kSuspendEvent, Util::kDeviceEvent, Util::kRecreateEvent } ), "suspend modules -> recreate device -> recreate modules" );
     SW_EXPECT_FALSE( quit.isRequested() );
 }
 
@@ -133,12 +133,12 @@ SW_TEST_CASE( DeviceChangeSequenceTest, NoUsableDeviceQuitsWithoutRecreatingModu
 {
     using Util = DeviceChangeSequenceTestInternal;
     SW_EXPECT_LOG( "DeviceChangeSequence.NoUsableDevice" );
-    vector<const utf8*>        events;
-    FakeDeviceRenderer         renderer{ events, true, BackendChangeResult::Failed };
+    vector<const utf8*>        listEvent;
+    FakeDeviceRenderer         renderer{ listEvent, true, BackendChangeResult::Failed };
     QuitRequestSubsystem       quit;
-    const DeviceChangeSequence sequence = Util::makeRecordingSequence( events, true );
+    const DeviceChangeSequence sequence = Util::makeRecordingSequence( listEvent, true );
     SW_EXPECT_FALSE( sequence.apply( renderer, quit ) );
-    SW_EXPECT_TRUE_MSG( Util::isSameOrder( events, { Util::kSuspendEvent, Util::kDeviceEvent } ), "the modules must stay down without a device" );
+    SW_EXPECT_TRUE_MSG( Util::isSameOrder( listEvent, { Util::kSuspendEvent, Util::kDeviceEvent } ), "the modules must stay down without a device" );
     SW_EXPECT_TRUE( quit.isRequested() );
     SW_EXPECT_TRUE( quit.getExitCode() == ProcessExitCode::DeviceLost );
 }
@@ -148,12 +148,12 @@ SW_TEST_CASE( DeviceChangeSequenceTest, ModuleRecreateFailureQuits )
 {
     using Util = DeviceChangeSequenceTestInternal;
     SW_EXPECT_LOG( "DeviceChangeSequence.ModulesNotRecreated" );
-    vector<const utf8*>        events;
-    FakeDeviceRenderer         renderer{ events, true, BackendChangeResult::Applied };
+    vector<const utf8*>        listEvent;
+    FakeDeviceRenderer         renderer{ listEvent, true, BackendChangeResult::Applied };
     QuitRequestSubsystem       quit;
-    const DeviceChangeSequence sequence = Util::makeRecordingSequence( events, false );
+    const DeviceChangeSequence sequence = Util::makeRecordingSequence( listEvent, false );
     SW_EXPECT_FALSE( sequence.apply( renderer, quit ) );
-    SW_EXPECT_TRUE( Util::isSameOrder( events, { Util::kSuspendEvent, Util::kDeviceEvent, Util::kRecreateEvent } ) );
+    SW_EXPECT_TRUE( Util::isSameOrder( listEvent, { Util::kSuspendEvent, Util::kDeviceEvent, Util::kRecreateEvent } ) );
     SW_EXPECT_TRUE( quit.isRequested() );
     SW_EXPECT_TRUE( quit.getExitCode() == ProcessExitCode::DeviceLost );
 }
@@ -163,12 +163,12 @@ SW_TEST_CASE( DeviceChangeSequenceTest, RestoredBackendRecreatesModulesWithoutQu
 {
     using Util = DeviceChangeSequenceTestInternal;
     SW_EXPECT_LOG( "DeviceChangeSequence.RestoredPreviousBackend" );
-    vector<const utf8*>        events;
-    FakeDeviceRenderer         renderer{ events, true, BackendChangeResult::Restored };
+    vector<const utf8*>        listEvent;
+    FakeDeviceRenderer         renderer{ listEvent, true, BackendChangeResult::Restored };
     QuitRequestSubsystem       quit;
-    const DeviceChangeSequence sequence = Util::makeRecordingSequence( events, true );
+    const DeviceChangeSequence sequence = Util::makeRecordingSequence( listEvent, true );
     SW_EXPECT_FALSE( sequence.apply( renderer, quit ) );
-    SW_EXPECT_TRUE( Util::isSameOrder( events, { Util::kSuspendEvent, Util::kDeviceEvent, Util::kRecreateEvent } ) );
+    SW_EXPECT_TRUE( Util::isSameOrder( listEvent, { Util::kSuspendEvent, Util::kDeviceEvent, Util::kRecreateEvent } ) );
     SW_EXPECT_FALSE( quit.isRequested() );
 }
 

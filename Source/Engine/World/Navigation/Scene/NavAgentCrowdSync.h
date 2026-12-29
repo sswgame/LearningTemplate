@@ -42,7 +42,7 @@ namespace sw
         uint32          _linkID{ 0 };
         vector<uint8>   _crowdBytes;     ///< 군중에 든 에이전트만 — 비면 되돌린 에이전트가 목적지에서 경로를 찾는다
         uint32          _crowdSlot{ 0 }; ///< 기록 쪽 군중 슬롯. 군중 바이트가 있을 때만 뜻이 있고, 되돌린 쪽이 같은 슬롯에 넣는다(`INavCrowd::addAgent`)
-        vector<float3>  _routePoints;    ///< 먼 경로(`NavStreamRoute`) — 중간 목표 너머의 대략 점
+        vector<float3>  _listRoutePoint; ///< 먼 경로(`NavStreamRoute`) — 중간 목표 너머의 대략 점
         float3          _routeTarget{};
         float3          _pendingWarp{}; ///< 다음 갱신이 할 순간이동의 자리(`_bWarpPending` 일 때만)
         NavMoveStatus   _moveStatus{};
@@ -74,9 +74,9 @@ namespace sw
     {
     public:
         /**
-         * @brief 에이전트를 @p runtime 의 군중에 넣거나(처음) 요청 · 자리를 맞춥니다. 처음 넣을 때 @p runtimes 에서 @p runtime 의 자리를 에이전트에 적습니다.
+         * @brief 에이전트를 @p runtime 의 군중에 넣거나(처음) 요청 · 자리를 맞춥니다. 처음 넣을 때 @p listRuntime 에서 @p runtime 의 자리를 에이전트에 적습니다.
          */
-        static void syncAgentIntoCrowd( NavMeshAgentComponent& agent, NavMeshState& runtime, const vector<unique_ptr<NavMeshState>>& runtimes );
+        static void syncAgentIntoCrowd( NavMeshAgentComponent& agent, NavMeshState& runtime, const vector<unique_ptr<NavMeshState>>& listRuntime );
         /**
          * @brief `writeAgentResult` 를 워커에서 불러도 되는 에이전트면 true 입니다 — 자기 칸 · 자기 결과 · 자기 컨트롤러의 잠근 입력 칸만 쓴다.
          * @details 가상 이동(군중을 옮긴다) · 부모 있는 트랜스폼(세터) · 링크를 건너는 컨트롤러 방식(컨트롤러를 군중의 자리로 옮긴다)은 게임 스레드 몫이다.

@@ -1,5 +1,5 @@
 <AssetMeta _guid="267a33f8c50b4f1c8c3a5049588ca401" _source="saddle_bag.gltf">
-	<_outputs>
+	<_listOutput>
 		<AssetImportOutput _name=".mesh" _guid="ce723edc5d8e4a5f947dc8cba7f6f7d6" />
-	</_outputs>
+	</_listOutput>
 </AssetMeta>

@@ -16,11 +16,11 @@ SW_TEST_CASE( AnimationGraphLayerEditModelTest, NewItemsGetUniqueNames )
     AnimationGraphAsset graph;
     SW_EXPECT_EQUAL( 0, AnimationGraphLayerEditModel::addLayer( graph ) );
     SW_EXPECT_EQUAL( 1, AnimationGraphLayerEditModel::addLayer( graph ) );
-    SW_EXPECT_TRUE( graph._layers[0]._name == hashed_string( "Layer" ) );
-    SW_EXPECT_TRUE( graph._layers[1]._name == hashed_string( "Layer2" ) );
+    SW_EXPECT_TRUE( graph._listLayer[0]._name == hashed_string( "Layer" ) );
+    SW_EXPECT_TRUE( graph._listLayer[1]._name == hashed_string( "Layer2" ) );
     SW_EXPECT_EQUAL( 0, AnimationGraphLayerEditModel::addMask( graph, hashed_string{} ) );
     SW_EXPECT_EQUAL( 1, AnimationGraphLayerEditModel::addMask( graph, hashed_string{} ) );
-    SW_EXPECT_TRUE( graph._boneMasks[1]._name == hashed_string( "Mask2" ) );
+    SW_EXPECT_TRUE( graph._listBoneMask[1]._name == hashed_string( "Mask2" ) );
 }
 
 SW_TEST_CASE( AnimationGraphLayerEditModelTest, MoveStopsAtTheEnds )
@@ -30,7 +30,7 @@ SW_TEST_CASE( AnimationGraphLayerEditModelTest, MoveStopsAtTheEnds )
     (void)AnimationGraphLayerEditModel::addLayer( graph );
     SW_EXPECT_EQUAL( 0, AnimationGraphLayerEditModel::moveLayer( graph, 0, -1 ) );
     SW_EXPECT_EQUAL( 1, AnimationGraphLayerEditModel::moveLayer( graph, 0, 1 ) );
-    SW_EXPECT_TRUE( graph._layers[1]._name == hashed_string( "Layer" ) );
+    SW_EXPECT_TRUE( graph._listLayer[1]._name == hashed_string( "Layer" ) );
     SW_EXPECT_EQUAL( 1, AnimationGraphLayerEditModel::moveLayer( graph, 1, 1 ) );
 }
 
@@ -40,10 +40,10 @@ SW_TEST_CASE( AnimationGraphLayerEditModelTest, MaskInUseIsNotRemoved )
     AnimationGraphAsset graph;
     (void)AnimationGraphLayerEditModel::addMask( graph, hashed_string{} );
     (void)AnimationGraphLayerEditModel::addLayer( graph );
-    graph._layers[0]._maskName = graph._boneMasks[0]._name;
+    graph._listLayer[0]._maskName = graph._listBoneMask[0]._name;
     SW_EXPECT_FALSE( AnimationGraphLayerEditModel::removeMask( graph, 0 ) );
-    SW_EXPECT_EQUAL( 1u, static_cast<uint32>( graph._boneMasks.size() ) );
-    graph._layers[0]._maskName = hashed_string{};
+    SW_EXPECT_EQUAL( 1u, static_cast<uint32>( graph._listBoneMask.size() ) );
+    graph._listLayer[0]._maskName = hashed_string{};
     SW_EXPECT_TRUE( AnimationGraphLayerEditModel::removeMask( graph, 0 ) );
     SW_EXPECT_FALSE( AnimationGraphLayerEditModel::removeMask( graph, 0 ) );
 }
@@ -56,12 +56,12 @@ SW_TEST_CASE( AnimationGraphLayerEditModelTest, MaskRenameFollowsTheLayers )
     (void)AnimationGraphLayerEditModel::addMask( graph, hashed_string{} );
     (void)AnimationGraphLayerEditModel::addMask( graph, hashed_string{} );
     (void)AnimationGraphLayerEditModel::addLayer( graph );
-    graph._layers[0]._maskName = graph._boneMasks[0]._name;
-    SW_EXPECT_TRUE( AnimationGraphLayerEditModel::renameMask( graph, graph._boneMasks[0], hashed_string( "UpperBody" ) ) );
-    SW_EXPECT_TRUE( graph._layers[0]._maskName == hashed_string( "UpperBody" ) );
-    SW_EXPECT_FALSE( AnimationGraphLayerEditModel::renameMask( graph, graph._boneMasks[0], graph._boneMasks[1]._name ) );
-    SW_EXPECT_FALSE( AnimationGraphLayerEditModel::renameMask( graph, graph._boneMasks[0], hashed_string{} ) );
-    SW_EXPECT_TRUE( graph._boneMasks[0]._name == hashed_string( "UpperBody" ) );
+    graph._listLayer[0]._maskName = graph._listBoneMask[0]._name;
+    SW_EXPECT_TRUE( AnimationGraphLayerEditModel::renameMask( graph, graph._listBoneMask[0], hashed_string( "UpperBody" ) ) );
+    SW_EXPECT_TRUE( graph._listLayer[0]._maskName == hashed_string( "UpperBody" ) );
+    SW_EXPECT_FALSE( AnimationGraphLayerEditModel::renameMask( graph, graph._listBoneMask[0], graph._listBoneMask[1]._name ) );
+    SW_EXPECT_FALSE( AnimationGraphLayerEditModel::renameMask( graph, graph._listBoneMask[0], hashed_string{} ) );
+    SW_EXPECT_TRUE( graph._listBoneMask[0]._name == hashed_string( "UpperBody" ) );
 
     SW_EXPECT_TRUE( AnimationGraphLayerEditModel::removeLayer( graph, 0 ) );
     SW_EXPECT_FALSE( AnimationGraphLayerEditModel::removeLayer( graph, 0 ) );
@@ -73,12 +73,12 @@ SW_TEST_CASE( AnimationGraphLayerEditModelTest, AddEntryToEmptyMaskStartsWithThe
     const hashed_string  rootBone( "pelvis" );
     AnimationBoneMaskDef mask;
     AnimationGraphLayerEditModel::addMaskEntry( mask, rootBone );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, mask._entries.size() );
-    SW_EXPECT_TRUE( mask._entries[0]._bone == rootBone );
-    mask._entries[0]._weight = 0.25f;
+    SW_REQUIRE_EQUAL( size_t{ 1 }, mask._listEntry.size() );
+    SW_EXPECT_TRUE( mask._listEntry[0]._bone == rootBone );
+    mask._listEntry[0]._weight = 0.25f;
     AnimationGraphLayerEditModel::addMaskEntry( mask, rootBone );
-    SW_REQUIRE_EQUAL( size_t{ 2 }, mask._entries.size() );
-    SW_EXPECT_NEAR( 0.25f, mask._entries[1]._weight, 1e-6f );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, mask._listEntry.size() );
+    SW_EXPECT_NEAR( 0.25f, mask._listEntry[1]._weight, 1e-6f );
 }
 
 // 스켈레톤 · 클립 상태가 없어도 이름은 비지 않는다. 빈 이름이면 저장 · 되돌리기 글이 읽히지 않는다.
@@ -87,9 +87,9 @@ SW_TEST_CASE( AnimationGraphLayerEditModelTest, NewItemsWithoutASourceStillHaveN
     AnimationGraphAsset graph;
     (void)AnimationGraphLayerEditModel::addMask( graph, hashed_string{} );
     (void)AnimationGraphLayerEditModel::addLayer( graph );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, graph._boneMasks[0]._entries.size() );
-    SW_EXPECT_FALSE( graph._boneMasks[0]._entries[0]._bone.empty() );
-    SW_EXPECT_FALSE( graph._layers[0]._clipName.empty() );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, graph._listBoneMask[0]._listEntry.size() );
+    SW_EXPECT_FALSE( graph._listBoneMask[0]._listEntry[0]._bone.empty() );
+    SW_EXPECT_FALSE( graph._listLayer[0]._clipName.empty() );
 }
 
 SW_TEST_CASE( AnimationGraphLayerEditModelTest, EmptyPresetEmbedsTheEntries )

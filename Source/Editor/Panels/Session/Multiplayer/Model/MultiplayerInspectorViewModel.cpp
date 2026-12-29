@@ -71,7 +71,7 @@ namespace sw::editor
              * @brief `netplay.inspect [<명령 줄>]` — 세션의 전용 서버 디버그 채널에 붙어, 인자가 없으면 하이어라키를 새로 읽고 있으면 그 줄을 채널로 보냅니다.
              * @details 탭이 하는 일과 같은 길이다. 시나리오는 탭을 띄우지 않으므로 이 명령과 감시 값 `Editor.NetPlayInspectorObjects` 로 확인한다.
              */
-            static DevCommandResult runInspect( const vector<string>& arguments )
+            static DevCommandResult runInspect( const vector<string>& listArgument )
             {
                 EditorNetPlaySessionSubsystem* pSession = MultiplayerSessionViewModel::findSession();
                 if ( pSession == nullptr )
@@ -80,13 +80,13 @@ namespace sw::editor
                 if ( attached.has_value() == false )
                     return DevCommandFailure::make( describeAttachFailure( attached.error() ) );
                 EditorRemoteInspector& inspector = pSession->getRemoteInspector();
-                if ( arguments.empty() )
+                if ( listArgument.empty() )
                 {
                     if ( inspector.refreshTree() == false )
                         return DevCommandFailure::make( inspector.getLastError() );
                     return DevCommandReply::okFormat( "inspector read %# object(s)", inspector.getObjectRows().size() );
                 }
-                const string line = StringUtil::join( arguments, " " );
+                const string line = StringUtil::join( listArgument, " " );
                 // 결과(오류 포함)는 결과 줄에 남았다. 마지막 줄을 답이나 까닭으로 돌려준다.
                 const bool   bExecuted = inspector.execute( line );
                 const string lastLine  = inspector.getConsoleLines().empty() ? string{} : inspector.getConsoleLines().back();
@@ -111,13 +111,13 @@ namespace sw::editor
         // 하이어라키 · 결과 줄은 검사기가 바꿨을 때만 베낀다 — 프레임마다 오브젝트 수만큼 글을 베꼈다.
         if ( outState._revision.has_value() && *outState._revision == inspector.getRevision() )
             return;
-        outState._revision               = inspector.getRevision();
-        const vector<SceneTreeRow>& rows = inspector.getObjectRows();
-        outState._objectRows.resize( rows.size() );
-        for ( size_t index = 0; index < rows.size(); ++index )
+        outState._revision                  = inspector.getRevision();
+        const vector<SceneTreeRow>& listRow = inspector.getObjectRows();
+        outState._listObjectRow.resize( listRow.size() );
+        for ( size_t index = 0; index < listRow.size(); ++index )
         {
-            const SceneTreeRow&            source = rows[index];
-            MultiplayerInspectorObjectRow& row    = outState._objectRows[index];
+            const SceneTreeRow&            source = listRow[index];
+            MultiplayerInspectorObjectRow& row    = outState._listObjectRow[index];
             // 이름 없는 오브젝트 · 부모는 빈 칸으로 온다 — 표에는 자리 글을 보인다.
             row._name       = source._name.empty() ? string( MultiplayerInspectorViewModelInternal::kUnnamedLabel ) : source._name;
             row._parentName = source._parentName.empty() ? string( MultiplayerInspectorViewModelInternal::kNoParentLabel ) : source._parentName;
@@ -126,11 +126,11 @@ namespace sw::editor
             row._bActive    = source._bActive ? SW_TRUE : SW_FALSE;
             row._bNamed     = source._name.empty() ? SW_FALSE : SW_TRUE;
         }
-        outState._consoleLines  = inspector.getConsoleLines();
-        outState._remoteAddress = inspector.getRemoteAddress().toString();
-        outState._selectedName  = inspector.getSelectedName();
-        outState._dumpText      = inspector.getDumpText();
-        outState._lastError     = inspector.getLastError();
+        outState._listConsoleLine = inspector.getConsoleLines();
+        outState._remoteAddress   = inspector.getRemoteAddress().toString();
+        outState._selectedName    = inspector.getSelectedName();
+        outState._dumpText        = inspector.getDumpText();
+        outState._lastError       = inspector.getLastError();
     }
 
     void MultiplayerInspectorViewModel::connectToSession()
@@ -179,8 +179,8 @@ namespace sw::editor
         (void)MultiplayerInspectorViewModelInternal::getInspector().execute( line ); // 결과(오류 포함)는 결과 줄에 남는다
     }
 
-    void MultiplayerInspectorViewModel::collectCompletions( string_view prefix, vector<string>& outNames ) const
+    void MultiplayerInspectorViewModel::collectCompletions( string_view prefix, vector<string>& outListName ) const
     {
-        MultiplayerInspectorViewModelInternal::getInspector().collectCompletions( prefix, outNames );
+        MultiplayerInspectorViewModelInternal::getInspector().collectCompletions( prefix, outListName );
     }
 } // namespace sw::editor

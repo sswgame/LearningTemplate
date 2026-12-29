@@ -1,6 +1,6 @@
 <Prefab formatVersion="0" name="ArrowProjectile">
 	<GameObject _schemaVersion="0" _name="ArrowProjectile" _bActive="true">
-		<_components>
+		<_listComponent>
 			<SkeletalMeshComponent _localID="15127961318995883145" _componentName="SkeletalMeshComponent"
 			                       _bActive="true"
 			                       _localPosition="0,0,0"
@@ -37,7 +37,7 @@
 			                    _bContinuous="true"
 			                    _bLockRotation="false"
 			                    _bInterpolate="true">
-				<_shapes>
+				<_listShape>
 					<PhysicsShapeDesc3D _type="Box"
 					                    _halfExtents="0.008,0.008,0.35"
 					                    _radius="0.5"
@@ -45,16 +45,16 @@
 					                    _localPosition="0,0,0.35"
 					                    _localRotation="0,0,0"
 					                    _material="None">
-						<_points />
-						<_indices />
+						<_listPoint />
+						<_listIndex />
 					</PhysicsShapeDesc3D>
-				</_shapes>
+				</_listShape>
 			</RigidBodyComponent>
 			<LaunchVelocityComponent _localID="4321671468974136411" _componentName="LaunchVelocityComponent"
 			                         _bActive="true"
 			                         _speed="30"
 			                         _localDirection="0,0,1"
 			                         _alignGain="8" />
-		</_components>
+		</_listComponent>
 	</GameObject>
 </Prefab>

@@ -26,7 +26,7 @@ namespace
         /** @brief 네모 하나를 여섯 조각으로 쪼갠 에셋입니다. 쪼개지 못하면 nullptr 입니다. */
         static shared_ptr<const FractureAsset> makeAsset()
         {
-            const vector<float2> borders{
+            const vector<float2> listBorder{
                 float2{-1.0f, 0.0f},
                 float2{ 1.0f, 0.0f},
                 float2{ 1.0f, 2.0f},
@@ -36,7 +36,7 @@ namespace
             settings._pieceCount            = 6;
             settings._seed                  = 3;
             shared_ptr<FractureAsset> asset = sw::make_shared<FractureAsset>();
-            return PolygonFractureUtil::fracture( borders, settings, *asset ).has_value() ? asset : nullptr;
+            return PolygonFractureUtil::fracture( listBorder, settings, *asset ).has_value() ? asset : nullptr;
         }
     };
 } // namespace

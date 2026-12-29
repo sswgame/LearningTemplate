@@ -56,12 +56,12 @@ namespace sw
         /** @brief 떨어뜨린 조각 하나입니다. 상태 복원이 같은 바디로 다시 세울 값(셰이프 · 자른 순간의 포즈)을 함께 듭니다. */
         struct SeveredPiece
         {
-            GameObjectHandle _object{};     ///< 세운 조각 오브젝트(세우지 못했으면 무효 — 차례는 그대로 둔다)
-            hashed_string    _region{};     ///< 잘린 영역
-            float3           _center{};     ///< 자른 순간의 무게중심(월드). 바디가 처음 서는 자리다
-            vector<float3>   _hullPoints{}; ///< 볼록 껍질 점(무게중심 기준)
-            vector<float4x4> _palettes{};   ///< 자른 순간의 스킨 팔레트. 되돌린 뒤 조각 메시를 같은 포즈로 다시 만든다
-            float4x4         _unitWorld{};  ///< 자른 순간의 유닛 월드 행렬
+            GameObjectHandle _object{};        ///< 세운 조각 오브젝트(세우지 못했으면 무효 — 차례는 그대로 둔다)
+            hashed_string    _region{};        ///< 잘린 영역
+            float3           _center{};        ///< 자른 순간의 무게중심(월드). 바디가 처음 서는 자리다
+            vector<float3>   _listHullPoint{}; ///< 볼록 껍질 점(무게중심 기준)
+            vector<float4x4> _listPalette{};   ///< 자른 순간의 스킨 팔레트. 되돌린 뒤 조각 메시를 같은 포즈로 다시 만든다
+            float4x4         _unitWorld{};     ///< 자른 순간의 유닛 월드 행렬
         };
 
         explicit SkeletalDismembermentComponent( GameObject& owner );
@@ -71,7 +71,7 @@ namespace sw
         SW_DECLARE_STATE_IO_IN_PLACE();
 
         void onBeginPlay() override;
-        /** @brief 되돌린 잘린 영역(`_severedRegions`)이 있으면 몸 메시가 서는 대로 다시 자르고, 되돌린 조각의 메시를 만듭니다. 그 뒤로는 할 일이 없습니다. */
+        /** @brief 되돌린 잘린 영역(`_listSeveredRegion`)이 있으면 몸 메시가 서는 대로 다시 자르고, 되돌린 조각의 메시를 만듭니다. 그 뒤로는 할 일이 없습니다. */
         void onTick( TickContext& context ) override;
         /** @brief 떨어뜨린 조각을 지웁니다. 조각은 몸(시체)과 함께 사라진다 — 적을 걷는 게임(웨이브)에서 조각이 쌓이지 않는다(언리얼 고어 조각의 수명을 시체에 묶는 자리). */
         void onEndPlay() override;
@@ -85,7 +85,7 @@ namespace sw
         /** @brief 몸 영역 테이블 경로를 바꾸고 다시 읽습니다. */
         void setRegionTablePath( string_view path );
         /** @brief 잘라 낼 수 있는 영역 이름들을 정합니다. */
-        void setSeverableRegions( const vector<hashed_string>& regions ) { _severableRegions = regions; }
+        void setSeverableRegions( const vector<hashed_string>& listRegion ) { _listSeverableRegion = listRegion; }
         /**
          * @brief 영역 하나를 자릅니다(게임 스레드, 틱 밖). 떨어진 조각에 @p impulse 를 줍니다.
          * @return 자른 삼각형이 없거나(이미 잘렸거나 영역이 비었음) 유닛, 메시, 테이블이 없으면 false 를 반환합니다.
@@ -94,15 +94,15 @@ namespace sw
         /** @brief 뼈가 속한 영역 이름을 반환합니다(테이블의 본 목록 기준). 없으면 빈 이름입니다. */
         hashed_string findRegionOfBone( const hashed_string& bone ) const;
         /** @brief 잘린 영역들입니다. */
-        const vector<hashed_string>& getSeveredRegions() const { return _severedRegions; }
+        const vector<hashed_string>& getSeveredRegions() const { return _listSeveredRegion; }
         /** @brief 잘린 영역 수입니다. */
         FUNCTION( Watch = "SkeletalDismemberment.SeveredCount", Tooltip = "Body regions severed from the target" )
-        uint32 getSeveredCount() const { return static_cast<uint32>( _severedRegions.size() ); }
+        uint32 getSeveredCount() const { return static_cast<uint32>( _listSeveredRegion.size() ); }
         /** @brief 같은 오브젝트 몸 메시(`SkeletalMeshComponent`)의 LOD 단계 수(LOD 0 포함)입니다. 자른 뒤에도 원본과 같아야 한다. 몸 메시가 아직 없으면 0 입니다. */
         FUNCTION( Watch = "SkeletalDismemberment.MeshLODCount", Tooltip = "LOD levels of the target's body mesh (LOD 0 included; 0 when it has none yet); a cut keeps the count" )
         uint32 getBodyMeshLODCount() const;
         /** @brief 띄운 조각들입니다(자른 순서). 이 컴포넌트가 끝날 때 함께 지운다. */
-        const vector<SeveredPiece>& getPieces() const { return _pieces; }
+        const vector<SeveredPiece>& getPieces() const { return _listPiece; }
         /** @brief 피를 올리는 표면 상태 — 같은 오브젝트 외형의 것입니다. 외형이 없거나 표면 상태가 꺼져 있으면 nullptr 입니다. */
         const CharacterSurfaceState* findSurfaceState() const;
         /** @brief 잘린 영역에 올리는 표면 채널 이름입니다. */
@@ -122,7 +122,7 @@ namespace sw
         void handleFatalHit( const HitInfo& hit );
         /**
          * @brief 조각 @p inoutPiece 의 오브젝트(강체 · 메시)를 세우고 `_object` 에 적습니다. @p mesh 가 없으면 메시는 몸 메시가 선 뒤 `severCurrentMesh` 가 채운다.
-         * @details @p key 는 `_pieces` 의 칸 번호다(리플레이 키의 짝 열쇠, `Component::recordSpawnedChild`).
+         * @details @p key 는 `_listPiece` 의 칸 번호다(리플레이 키의 짝 열쇠, `Component::recordSpawnedChild`).
          */
         void spawnPiece( SeveredPiece& inoutPiece, SpawnedChildKey key, shared_ptr<Mesh> mesh, const float3& impulse );
         /**
@@ -146,7 +146,7 @@ namespace sw
         PROPERTY( Category = "Dismemberment", DisplayName = "Region Table", Tooltip = "Body regions (*.fit.xml <Region> rows, bone weights)" )
         AssetRef<FitTables> _regionTablePath;
         PROPERTY( Category = "Dismemberment", DisplayName = "Severable Regions", Tooltip = "Regions a fatal hit may cut off" )
-        vector<hashed_string> _severableRegions{};
+        vector<hashed_string> _listSeverableRegion{};
         PROPERTY( DefaultName, Category = "Dismemberment", DisplayName = "Piece Layer", Tooltip = "Collision layer of the severed piece", NameSource = CollisionProfile )
         hashed_string _pieceLayer{ "Debris" };
         PROPERTY( DefaultName, Category = "Dismemberment", DisplayName = "Piece Material", Tooltip = "Physics material of the severed piece", NameSource = PhysicsMaterial )
@@ -156,11 +156,11 @@ namespace sw
         PROPERTY( Category = "Dismemberment", DisplayName = "Piece Mass", Min = 0.1, Units = kg )
         float32 _pieceMass{ 4.0f };
         PROPERTY( RuntimeState, Category = "Dismemberment", DisplayName = "Severed Regions", Tooltip = "Runtime: regions already cut off, in order" )
-        vector<hashed_string> _severedRegions{};
+        vector<hashed_string> _listSeveredRegion{};
 
         SharedAssetRef<FitTables> _pRegionTable; ///< 영역 표(공유 캐시의 한 벌). 받지 못했으면 nullptr
         PROPERTY( CustomState )
-        vector<SeveredPiece> _pieces;
+        vector<SeveredPiece> _listPiece;
         Subscription         _fatalHitSubscription; ///< 치명 사건 구독(`handleFatalHit`)
         Subscription         _meshSubscription;     ///< 유닛 메시 사건 구독(`handleSkinnedMeshResolved`)
         PROPERTY( Transient )

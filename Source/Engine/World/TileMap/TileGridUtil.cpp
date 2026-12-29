@@ -15,60 +15,60 @@ namespace sw
         struct TileGridUtilInternal
         {
             /** @brief 셀이 단단하고 아직 어느 사각형에도 속하지 않았는지 반환합니다. 맵 밖은 false 입니다. */
-            static bool isFree( const vector<uint8>& solidList, const vector<uint8>& usedList, const GridTopology& grid, int32 x, int32 y )
+            static bool isFree( const vector<uint8>& listSolid, const vector<uint8>& listUsed, const GridTopology& grid, int32 x, int32 y )
             {
                 const optional<size_t> index = grid.findOffset( x, y );
-                return index.has_value() && solidList[*index] != 0 && usedList[*index] == 0;
+                return index.has_value() && listSolid[*index] != 0 && listUsed[*index] == 0;
             }
 
             /** @brief 행 @p row 에서 x 부터 정확히 폭 @p runWidth 인 줄(양옆은 이어지지 않음)이 비어 있는지 반환합니다. */
-            static bool hasSameRunBelow( const vector<uint8>& solidList, const vector<uint8>& usedList, const GridTopology& grid, int32 x, int32 row, int32 runWidth )
+            static bool hasSameRunBelow( const vector<uint8>& listSolid, const vector<uint8>& listUsed, const GridTopology& grid, int32 x, int32 row, int32 runWidth )
             {
-                if ( isFree( solidList, usedList, grid, x - 1, row ) || isFree( solidList, usedList, grid, x + runWidth, row ) )
+                if ( isFree( listSolid, listUsed, grid, x - 1, row ) || isFree( listSolid, listUsed, grid, x + runWidth, row ) )
                     return false;
                 for ( int32 column = x; column < x + runWidth; ++column )
                 {
-                    if ( isFree( solidList, usedList, grid, column, row ) == false )
+                    if ( isFree( listSolid, listUsed, grid, column, row ) == false )
                         return false;
                 }
                 return true;
             }
 
             /** @brief 셀이 단단한지 반환합니다. 맵 밖은 빈 셀입니다. */
-            static bool isSolid( const vector<uint8>& solidList, const GridTopology& grid, int32 x, int32 y )
+            static bool isSolid( const vector<uint8>& listSolid, const GridTopology& grid, int32 x, int32 y )
             {
                 const optional<size_t> index = grid.findOffset( x, y );
-                return index.has_value() && solidList[*index] != 0;
+                return index.has_value() && listSolid[*index] != 0;
             }
         };
     } // namespace
 
-    void TileGridUtil::mergeSolidRectangles( const vector<uint8>& solidList, int32 width, int32 height, vector<TileRect>& outRects )
+    void TileGridUtil::mergeSolidRectangles( const vector<uint8>& listSolid, int32 width, int32 height, vector<TileRect>& outListRect )
     {
-        outRects.clear();
+        outListRect.clear();
         const size_t count             = static_cast<size_t>( width ) * static_cast<size_t>( height );
-        const bool   bInvalidGridInput = width <= 0 || height <= 0 || solidList.size() < count;
+        const bool   bInvalidGridInput = width <= 0 || height <= 0 || listSolid.size() < count;
         if ( bInvalidGridInput )
             return;
         using Internal = TileGridUtilInternal;
         const GridTopology grid( width, height );
-        vector<uint8>      usedList( count, 0 );
+        vector<uint8>      listUsed( count, 0 );
         for ( int32 y = 0; y < height; ++y )
         {
             for ( int32 x = 0; x < width; ++x )
             {
-                if ( Internal::isFree( solidList, usedList, grid, x, y ) == false )
+                if ( Internal::isFree( listSolid, listUsed, grid, x, y ) == false )
                     continue;
                 // 오른쪽으로 아직 쓰지 않은 단단한 셀이 이어지는 만큼 폭을 잡는다.
                 int32 runWidth = 1;
-                while ( Internal::isFree( solidList, usedList, grid, x + runWidth, y ) )
+                while ( Internal::isFree( listSolid, listUsed, grid, x + runWidth, y ) )
                 {
                     ++runWidth;
                 }
                 // 아래 행의 같은 위치에 같은 폭의 줄이 있을 때만 내려간다(그 줄이 양옆으로 더 이어지면 멈춘다). 바닥 줄 위에 기둥 하나가
                 // 서 있으면 기둥이 바닥을 쪼개지 않고 바닥 하나와 기둥 하나가 된다.
                 int32 runHeight = 1;
-                while ( y + runHeight < height && Internal::hasSameRunBelow( solidList, usedList, grid, x, y + runHeight, runWidth ) )
+                while ( y + runHeight < height && Internal::hasSameRunBelow( listSolid, listUsed, grid, x, y + runHeight, runWidth ) )
                 {
                     ++runHeight;
                 }
@@ -76,20 +76,20 @@ namespace sw
                 {
                     for ( int32 column = x; column < x + runWidth; ++column )
                     {
-                        usedList[grid.toOffset( column, row )] = 1;
+                        listUsed[grid.toOffset( column, row )] = 1;
                     }
                 }
-                outRects.push_back( TileRect{ x, y, runWidth, runHeight } );
+                outListRect.push_back( TileRect{ x, y, runWidth, runHeight } );
             }
         }
     }
 
-    void TileGridUtil::traceSolidOutline( const vector<uint8>& solidList, int32 width, int32 height, vector<TileEdge>& outEdges )
+    void TileGridUtil::traceSolidOutline( const vector<uint8>& listSolid, int32 width, int32 height, vector<TileEdge>& outListEdge )
     {
         using Internal = TileGridUtilInternal;
-        outEdges.clear();
+        outListEdge.clear();
         const size_t count             = static_cast<size_t>( width ) * static_cast<size_t>( height );
-        const bool   bInvalidEdgeInput = width <= 0 || height <= 0 || solidList.size() < count;
+        const bool   bInvalidEdgeInput = width <= 0 || height <= 0 || listSolid.size() < count;
         if ( bInvalidEdgeInput )
             return;
         const GridTopology grid( width, height );
@@ -103,12 +103,12 @@ namespace sw
                 int32       runStart  = constant::invalid_index::kInt32;
                 for ( int32 x = 0; x <= width; ++x )
                 {
-                    const bool bEdge = Internal::isSolid( solidList, grid, x, y ) && Internal::isSolid( solidList, grid, x, neighborY ) == false;
+                    const bool bEdge = Internal::isSolid( listSolid, grid, x, y ) && Internal::isSolid( listSolid, grid, x, neighborY ) == false;
                     if ( bEdge && runStart < 0 )
                         runStart = x;
                     if ( bEdge == false && runStart >= 0 )
                     {
-                        outEdges.push_back( TileEdge{
+                        outListEdge.push_back( TileEdge{
                             int2{runStart,              lineY},
                             int2{       x,              lineY},
                             int2{       0, side == 0 ? -1 : 1}
@@ -128,12 +128,12 @@ namespace sw
                 int32       runStart  = constant::invalid_index::kInt32;
                 for ( int32 y = 0; y <= height; ++y )
                 {
-                    const bool bEdge = Internal::isSolid( solidList, grid, x, y ) && Internal::isSolid( solidList, grid, neighborX, y ) == false;
+                    const bool bEdge = Internal::isSolid( listSolid, grid, x, y ) && Internal::isSolid( listSolid, grid, neighborX, y ) == false;
                     if ( bEdge && runStart < 0 )
                         runStart = y;
                     if ( bEdge == false && runStart >= 0 )
                     {
-                        outEdges.push_back( TileEdge{
+                        outListEdge.push_back( TileEdge{
                             int2{             lineX, runStart},
                             int2{             lineX,        y},
                             int2{side == 0 ? -1 : 1,        0}
@@ -145,31 +145,31 @@ namespace sw
         }
     }
 
-    void TileGridUtil::makeSolidMask( const TileSetAsset& tileSet, const vector<uint16>& brushIndices, vector<uint8>& outSolidList )
+    void TileGridUtil::makeSolidMask( const TileSetAsset& tileSet, const vector<uint16>& listBrushIndex, vector<uint8>& outListSolid )
     {
-        const vector<TileBrush>& brushes = tileSet.getBrushes();
-        outSolidList.assign( brushIndices.size(), 0 );
-        for ( size_t cellIndex = 0; cellIndex < brushIndices.size(); ++cellIndex )
+        const vector<TileBrush>& listBrush = tileSet.getBrushes();
+        outListSolid.assign( listBrushIndex.size(), 0 );
+        for ( size_t cellIndex = 0; cellIndex < listBrushIndex.size(); ++cellIndex )
         {
-            const uint16 brushNumber = brushIndices[cellIndex];
-            const bool   bSolidBrush = brushNumber != 0 && brushNumber <= brushes.size() && brushes[brushNumber - 1u]._bSolid != SW_FALSE;
+            const uint16 brushNumber = listBrushIndex[cellIndex];
+            const bool   bSolidBrush = brushNumber != 0 && brushNumber <= listBrush.size() && listBrush[brushNumber - 1u]._bSolid != SW_FALSE;
             if ( bSolidBrush )
-                outSolidList[cellIndex] = 1;
+                outListSolid[cellIndex] = 1;
         }
     }
 
-    void TileGridUtil::makeNavCosts( const TileSetAsset& tileSet, const vector<uint16>& brushIndices, uint8 emptyCost, vector<uint8>& outCosts )
+    void TileGridUtil::makeNavCosts( const TileSetAsset& tileSet, const vector<uint16>& listBrushIndex, uint8 emptyCost, vector<uint8>& outListCost )
     {
-        constexpr uint8          kBlocked = 255;
-        const vector<TileBrush>& brushes  = tileSet.getBrushes();
-        outCosts.assign( brushIndices.size(), emptyCost );
-        for ( size_t cellIndex = 0; cellIndex < brushIndices.size(); ++cellIndex )
+        constexpr uint8          kBlocked  = 255;
+        const vector<TileBrush>& listBrush = tileSet.getBrushes();
+        outListCost.assign( listBrushIndex.size(), emptyCost );
+        for ( size_t cellIndex = 0; cellIndex < listBrushIndex.size(); ++cellIndex )
         {
-            const uint16 brushNumber = brushIndices[cellIndex];
-            if ( brushNumber == 0 || brushNumber > brushes.size() )
+            const uint16 brushNumber = listBrushIndex[cellIndex];
+            if ( brushNumber == 0 || brushNumber > listBrush.size() )
                 continue;
-            const TileBrush& brush = brushes[brushNumber - 1u];
-            outCosts[cellIndex]    = ( brush._bSolid != SW_FALSE ) ? kBlocked : brush._navCost;
+            const TileBrush& brush = listBrush[brushNumber - 1u];
+            outListCost[cellIndex] = ( brush._bSolid != SW_FALSE ) ? kBlocked : brush._navCost;
         }
     }
 

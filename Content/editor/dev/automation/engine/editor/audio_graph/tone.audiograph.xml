@@ -3,12 +3,12 @@
 	처음 읽을 때 패널이 처리 깊이로 놓고(AudioGraphViewModel::layoutIfUnplaced) 첫 저장이 그 위치를 적는다. 다시 읽고 저장하면 같은 바이트여야 한다.
 -->
 <AudioGraphDef _output="Amp" _duration="1">
-	<_nodes>
+	<_listNode>
 		<AudioGraphNodeDef _name="Osc" _type="Sine" />
 		<AudioGraphNodeDef _name="Amp" _type="Envelope">
-			<_inputs>
+			<_listInput>
 				<item>Osc</item>
-			</_inputs>
+			</_listInput>
 		</AudioGraphNodeDef>
-	</_nodes>
+	</_listNode>
 </AudioGraphDef>

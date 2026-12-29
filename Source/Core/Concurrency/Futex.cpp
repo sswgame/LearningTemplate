@@ -46,9 +46,9 @@ namespace sw
 
             static Bucket& getBucketOf( const void* pAddress )
             {
-                static Bucket   s_buckets[kBucketCount];
+                static Bucket   s_arrBucket[kBucketCount];
                 const uintptr_t value = reinterpret_cast<uintptr_t>( pAddress );
-                return s_buckets[( value >> 2 ) & ( kBucketCount - 1 )];
+                return s_arrBucket[( value >> 2 ) & ( kBucketCount - 1 )];
             }
         };
 #endif

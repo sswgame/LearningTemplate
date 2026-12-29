@@ -64,7 +64,7 @@ namespace sw
          *         구조체 안의 값이 실패해도 false 입니다.
          * @param pBinding @p typeName 에 묶은 사실(프로퍼티 · 컨테이너 원소 · 키)입니다. nullptr 이면 이름으로 찾습니다.
          */
-        [[nodiscard]] SW_API static bool serializeValueBinary( ValueAddress value, const hashed_string& typeName, vector<uint8>& buffers, const SerializeContext& context,
+        [[nodiscard]] SW_API static bool serializeValueBinary( ValueAddress value, const hashed_string& typeName, vector<uint8>& listBuffer, const SerializeContext& context,
                                                                const ReflectValueBinding* pBinding = nullptr );
         /** @brief 값 하나를 바이너리로 쓰고 읽을 수 있는 타입인가입니다. `serializeValueBinary` · `deserializeValueBinary` 가 고르는 순서와 같습니다. */
         [[nodiscard]] SW_API static bool hasBinaryValueCodec( const hashed_string& typeName, const SerializeContext& context );
@@ -89,11 +89,11 @@ namespace sw
                                                                             const ReflectValueBinding* pBinding    = nullptr );
 
         /**
-         * @brief 중첩 컨테이너를 바이너리로 직렬화합니다. 원소 · 키 · 값 하나라도 쓰지 못하면(`serializeValueBinary`) false 이고 @p buffers 는 쓰면 안 됩니다.
+         * @brief 중첩 컨테이너를 바이너리로 직렬화합니다. 원소 · 키 · 값 하나라도 쓰지 못하면(`serializeValueBinary`) false 이고 @p listBuffer 는 쓰면 안 됩니다.
          * @param container 컨테이너 값 자체의 주소입니다(프로퍼티 오프셋을 더한 뒤). 객체 주소는 받지 않습니다.
          */
         [[nodiscard]] SW_API static bool serializeNestedContainerBinary( ValueAddress container, const NestedContainerInfo& nested,
-                                                                         vector<uint8>& buffers, const SerializeContext& context );
+                                                                         vector<uint8>& listBuffer, const SerializeContext& context );
         /**
          * @brief 바이너리에서 중첩 컨테이너를 역직렬화합니다. 원소, 키, 값은 `wireVersion` 으로 읽습니다(`deserializeValueBinary`).
          * @details 원소와 항목이 실패했을 때의 규칙은 `ContainerVisitor` 를 따른다(모르는 열거자는 그 원소만 빼고 필드 전체는 실패로 처리한다).

@@ -35,7 +35,7 @@ namespace sw::editor
     /** @brief 활성 씬의 오브젝트 · 컴포넌트 집계입니다. 포인터 · 참조를 두지 않는다(MVVM 계약). 행은 인스턴스 수의 내림차순이다. */
     struct ProfilerSceneViewState
     {
-        vector<ProfilerComponentRow> _rows{};
+        vector<ProfilerComponentRow> _listRow{};
         uint32                       _objectCount{ 0 };
         uint32                       _rootCount{ 0 };
         uint32                       _componentCount{ 0 };
@@ -55,7 +55,7 @@ namespace sw::editor
     {
         string                       _backendName;
         RHIMemorySummary             _summary{};
-        vector<ProfilerGPUMemoryRow> _rows;
+        vector<ProfilerGPUMemoryRow> _listRow;
     };
 
     /** @brief Memory 탭의 태그 한 줄입니다(값만 — 살아 있는 바이트가 큰 순서). */
@@ -68,10 +68,10 @@ namespace sw::editor
     /** @brief Memory 탭이 한 프레임 그릴 값입니다. 프로파일러에 닿지 않는다(MVVM 계약). */
     struct ProfilerMemoryViewState
     {
-        vector<ProfilerMemoryTagRow>     _tags;           ///< 한 번도 할당하지 않은 태그는 빼고, Unknown 은 늘 든다(태그 없는 진입점의 할당량)
-        vector<CallStackAllocationStats> _topStacks;      ///< `gatherTopCallStacks` 가 채운다(세부 추적 섹션을 펼쳤을 때만)
-        unordered_map<uint64, string>    _stackTextMap;   ///< 펼친 스택의 심볼 글(키는 스택 해시). `_topStacks` 을 새로 뜰 때 비운다
-        MonotonicNanoseconds             _topStackTime{}; ///< `_topStacks` 을 마지막으로 채운 시각
+        vector<ProfilerMemoryTagRow>     _listTag;        ///< 한 번도 할당하지 않은 태그는 빼고, Unknown 은 늘 든다(태그 없는 진입점의 할당량)
+        vector<CallStackAllocationStats> _listTopStack;   ///< `gatherTopCallStacks` 가 채운다(세부 추적 섹션을 펼쳤을 때만)
+        unordered_map<uint64, string>    _mapStackText;   ///< 펼친 스택의 심볼 글(키는 스택 해시). `_listTopStack` 을 새로 뜰 때 비운다
+        MonotonicNanoseconds             _topStackTime{}; ///< `_listTopStack` 을 마지막으로 채운 시각
         uint64                           _liveBytes{ 0 };
         uint8                            _bTracking{ SW_FALSE };
         uint8                            _bDetailedTracking{ SW_FALSE };
@@ -87,9 +87,9 @@ namespace sw::editor
     public:
         ProfilerViewModel();
 
-        /** @brief 메모리 프로파일러의 태그 통계 · 추적 상태를 @p outState 에 채웁니다(벡터는 재사용하고 `_topStacks` 은 건드리지 않는다). 프로파일러가 없으면 false 입니다. */
+        /** @brief 메모리 프로파일러의 태그 통계 · 추적 상태를 @p outState 에 채웁니다(벡터는 재사용하고 `_listTopStack` 은 건드리지 않는다). 프로파일러가 없으면 false 입니다. */
         [[nodiscard]] static bool gatherMemory( ProfilerMemoryViewState& outState );
-        /** @brief 살아 있는 할당이 큰 호출 스택을 @p outState `_topStacks` 에 채웁니다. 표를 잠그고 복사 · 정렬하므로 비어 있거나 갱신 주기가 지났을 때만 다시 채운다. */
+        /** @brief 살아 있는 할당이 큰 호출 스택을 @p outState `_listTopStack` 에 채웁니다. 표를 잠그고 복사 · 정렬하므로 비어 있거나 갱신 주기가 지났을 때만 다시 채운다. */
         static void gatherTopCallStacks( ProfilerMemoryViewState& outState );
         /** @brief 할당 추적을 켜거나 끕니다. 프로파일러가 없으면 아무것도 하지 않는다. */
         static void setMemoryTracking( bool bEnabled );

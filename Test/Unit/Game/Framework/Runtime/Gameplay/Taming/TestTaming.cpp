@@ -48,11 +48,11 @@ namespace
         /** @brief @p ownTeam 이 아닌 팀의 원천 수입니다(원점 둘레). */
         static size_t countStimuli( const GameObjectManager& manager, uint8 ownTeam )
         {
-            vector<AIStimulus> stimuli;
-            vector<Component*> keys;
-            AIStimulusSourceComponent::collectStimuli( manager, ownTeam, float3{}, 5.0f, 1.0f, stimuli, keys );
+            vector<AIStimulus> listStimulus;
+            vector<Component*> listKey;
+            AIStimulusSourceComponent::collectStimuli( manager, ownTeam, float3{}, 5.0f, 1.0f, listStimulus, listKey );
             size_t count = 0;
-            for ( const AIStimulus& stimulus : stimuli )
+            for ( const AIStimulus& stimulus : listStimulus )
             {
                 count += stimulus.getType() == AIStimulusType::Sight ? 1u : 0u;
             }
@@ -93,7 +93,7 @@ SW_TEST_CASE( TamingTest, CatalogReadsEvolutionAndRefusesTime )
         "<Evolve to=\"wolf\" friendship=\"25\" material=\"taming_meat\" revertible=\"true\"/></Species></Taming>",
         "test" ) );
     const TamingSpeciesDef* pSpecies = catalog.findSpecies( hashed_string( "wolf" ) );
-    SW_EXPECT_TRUE( pSpecies != nullptr && pSpecies->_evolutions.size() == 1 );
+    SW_EXPECT_TRUE( pSpecies != nullptr && pSpecies->_listEvolution.size() == 1 );
     SW_EXPECT_TRUE( pSpecies != nullptr && pSpecies->findEvolution( 1, 100 ) == nullptr );
 
     SW_EXPECT_LOG( "TamingCatalog.EvolutionConditionUnsupported" );
@@ -286,7 +286,7 @@ SW_TEST_CASE( TamingTest, RewoundStoreTakesTheRecordBackOnce )
     TamedCreatureRecord          record  = Util::makeRecord( 10, 50 );
     record._speciesID                    = hashed_string( "wolf" );
     record._receipt                      = 7;
-    test::ReflectedFieldRead::edit<vector<TamedCreatureRecord>>( *pRoster, "_records" ).push_back( record );
+    test::ReflectedFieldRead::edit<vector<TamedCreatureRecord>>( *pRoster, "_listRecord" ).push_back( record );
 
     SW_EXPECT_FALSE( pRoster->takeBackStored( 7, hashed_string( "dire_wolf" ) ) ); // 진화시켰다
     SW_EXPECT_FALSE( pRoster->takeBackStored( 8, hashed_string( "wolf" ) ) );

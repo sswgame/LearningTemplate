@@ -81,14 +81,14 @@ namespace
     sw::PurposeListHolder makeListSource()
     {
         sw::PurposeListHolder source;
-        source._samples.resize( 1 );
-        source._samples[0]._plain   = 11;
-        source._samples[0]._runtime = 33;
+        source._listSample.resize( 1 );
+        source._listSample[0]._plain   = 11;
+        source._listSample[0]._runtime = 33;
         source._after                  = 9;
         return source;
     }
 
-    constexpr PurposeFormat kFormats[] = { PurposeFormat::XML, PurposeFormat::JSON, PurposeFormat::Binary };
+    constexpr PurposeFormat kArrFormat[] = { PurposeFormat::XML, PurposeFormat::JSON, PurposeFormat::Binary };
 } // namespace
 
 /**
@@ -98,7 +98,7 @@ namespace
 SW_TEST_CASE( ReflectionPurposeTest, OptInTypeFollowsThePurposeTable )
 {
     const sw::PurposeOptInSample source = makeOptInSource();
-    for ( const PurposeFormat format : kFormats )
+    for ( const PurposeFormat format : kArrFormat )
     {
         sw::PurposeOptInSample authoring = makeOptInTarget();
         SW_REQUIRE_TRUE( roundTrip( source, authoring, format, sw::SerializePurpose::Authoring ) );
@@ -135,7 +135,7 @@ SW_TEST_CASE( ReflectionPurposeTest, PlainTypeSavesEverythingButTransient )
     source._plain     = 11;
     source._transient = 22;
     source._runtime   = 33;
-    for ( const PurposeFormat format : kFormats )
+    for ( const PurposeFormat format : kArrFormat )
     {
         for ( const sw::SerializePurpose purpose : { sw::SerializePurpose::Authoring, sw::SerializePurpose::Snapshot, sw::SerializePurpose::SaveGame } )
         {
@@ -195,22 +195,22 @@ SW_TEST_CASE( ReflectionPurposeTest, RuntimeStateInAContainerElementRejectsTheSo
     const sw::PurposeListHolder source    = makeListSource();
 
     sw::PurposeListHolder             xmlTarget;
-    sw::vector<sw::SchemaOrphanValue> xmlOrphans;
+    sw::vector<sw::SchemaOrphanValue> listXMLOrphan;
     const sw::string                  xmlText = sw::XMLSerializer::serialize( &source, *pHolderType, {}, snapshot );
-    SW_EXPECT_TRUE( sw::XMLSerializer::deserialize( &xmlTarget, *pHolderType, xmlText, sw::SerializeReadParams::soft( xmlOrphans ), authoring )._result == sw::SerializeReadResult::Rejected );
+    SW_EXPECT_TRUE( sw::XMLSerializer::deserialize( &xmlTarget, *pHolderType, xmlText, sw::SerializeReadParams::soft( listXMLOrphan ), authoring )._result == sw::SerializeReadResult::Rejected );
 
     sw::PurposeListHolder             jsonTarget;
-    sw::vector<sw::SchemaOrphanValue> jsonOrphans;
+    sw::vector<sw::SchemaOrphanValue> listJSONOrphan;
     const sw::string                  jsonText = sw::JSONSerializer::serialize( &source, *pHolderType, {}, snapshot ).value();
-    SW_EXPECT_TRUE( sw::JSONSerializer::deserialize( &jsonTarget, *pHolderType, jsonText, sw::SerializeReadParams::soft( jsonOrphans ), authoring )._result == sw::SerializeReadResult::Rejected );
+    SW_EXPECT_TRUE( sw::JSONSerializer::deserialize( &jsonTarget, *pHolderType, jsonText, sw::SerializeReadParams::soft( listJSONOrphan ), authoring )._result == sw::SerializeReadResult::Rejected );
 
     // 저작 목적으로 쓴 데이터는 원소에도 RuntimeState 를 싣지 않으므로 소프트 읽기가 그대로 읽는다.
     sw::PurposeListHolder             authoringTarget;
-    sw::vector<sw::SchemaOrphanValue> authoringOrphans;
+    sw::vector<sw::SchemaOrphanValue> listAuthoringOrphan;
     const sw::string                  authoringText = sw::XMLSerializer::serialize( &source, *pHolderType, {}, authoring );
-    SW_EXPECT_TRUE( sw::XMLSerializer::deserialize( &authoringTarget, *pHolderType, authoringText, sw::SerializeReadParams::soft( authoringOrphans ), authoring )._result == sw::SerializeReadResult::Read );
-    SW_REQUIRE_EQUAL( size_t( 1 ), authoringTarget._samples.size() );
-    SW_EXPECT_EQUAL( 11, authoringTarget._samples[0]._plain );
+    SW_EXPECT_TRUE( sw::XMLSerializer::deserialize( &authoringTarget, *pHolderType, authoringText, sw::SerializeReadParams::soft( listAuthoringOrphan ), authoring )._result == sw::SerializeReadResult::Read );
+    SW_REQUIRE_EQUAL( size_t( 1 ), authoringTarget._listSample.size() );
+    SW_EXPECT_EQUAL( 11, authoringTarget._listSample[0]._plain );
     SW_EXPECT_EQUAL( 9, authoringTarget._after );
 }
 
@@ -230,8 +230,8 @@ SW_TEST_CASE( ReflectionPurposeTest, RuntimeStateInAContainerElementRejectsTheBi
     sw::vector<uint8> snapshotBytes;
     SW_REQUIRE_TRUE( sw::BinarySerializer::serialize( &source, *pHolderType, snapshotBytes, {}, snapshot ) );
     sw::PurposeListHolder             binaryTarget;
-    sw::vector<sw::SchemaOrphanValue> binaryOrphans;
-    SW_EXPECT_TRUE( sw::BinarySerializer::deserialize( &binaryTarget, *pHolderType, snapshotBytes.data(), snapshotBytes.size(), sw::SerializeReadParams::soft( binaryOrphans ), authoring )._result ==
+    sw::vector<sw::SchemaOrphanValue> listBinaryOrphan;
+    SW_EXPECT_TRUE( sw::BinarySerializer::deserialize( &binaryTarget, *pHolderType, snapshotBytes.data(), snapshotBytes.size(), sw::SerializeReadParams::soft( listBinaryOrphan ), authoring )._result ==
                     sw::SerializeReadResult::Rejected );
     SW_EXPECT_FALSE( sw::BinarySerializer::deserialize( &binaryTarget, *pHolderType, snapshotBytes.data(), snapshotBytes.size(), {}, authoring ).isRead() );
 
@@ -239,11 +239,11 @@ SW_TEST_CASE( ReflectionPurposeTest, RuntimeStateInAContainerElementRejectsTheBi
     sw::vector<uint8> authoringBytes;
     SW_REQUIRE_TRUE( sw::BinarySerializer::serialize( &source, *pHolderType, authoringBytes, {}, authoring ) );
     sw::PurposeListHolder             authoringTarget;
-    sw::vector<sw::SchemaOrphanValue> authoringOrphans;
-    SW_EXPECT_TRUE( sw::BinarySerializer::deserialize( &authoringTarget, *pHolderType, authoringBytes.data(), authoringBytes.size(), sw::SerializeReadParams::soft( authoringOrphans ), authoring )._result ==
+    sw::vector<sw::SchemaOrphanValue> listAuthoringOrphan;
+    SW_EXPECT_TRUE( sw::BinarySerializer::deserialize( &authoringTarget, *pHolderType, authoringBytes.data(), authoringBytes.size(), sw::SerializeReadParams::soft( listAuthoringOrphan ), authoring )._result ==
                     sw::SerializeReadResult::Read );
-    SW_REQUIRE_EQUAL( size_t( 1 ), authoringTarget._samples.size() );
-    SW_EXPECT_EQUAL( 11, authoringTarget._samples[0]._plain );
+    SW_REQUIRE_EQUAL( size_t( 1 ), authoringTarget._listSample.size() );
+    SW_EXPECT_EQUAL( 11, authoringTarget._listSample[0]._plain );
     SW_EXPECT_EQUAL( 9, authoringTarget._after );
 }
 

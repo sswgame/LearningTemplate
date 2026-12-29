@@ -34,16 +34,16 @@ namespace
             def._number            = number;
             def._capacity          = 2;
             def._experiencePercent = 100;
-            policy._channels.push_back( def );
+            policy._listChannel.push_back( def );
         }
         return policy;
     }
 
     sw::vector<sw::ChannelQueueChange> takeQueueChanges( sw::ChannelLogic& logic )
     {
-        sw::vector<sw::ChannelQueueChange> changes;
-        logic.takeQueueChanges( changes );
-        return changes;
+        sw::vector<sw::ChannelQueueChange> listChange;
+        logic.takeQueueChanges( listChange );
+        return listChange;
     }
 
     /** @brief 계정 하나만 GM 입니다. */
@@ -76,16 +76,16 @@ SW_TEST_CASE( ChannelLogicTest, ClientChannelStateForScreen )
         sw::ChannelEntry entry;
         entry._number = number;
         entry._bOpen  = number == 3 ? SW_FALSE : SW_TRUE;
-        list._channels.push_back( entry );
+        list._listChannel.push_back( entry );
     }
     list._currentNumber = 1;
 
     const uint64 before = client.getChannelRevision();
     client.onCallSucceeded( sw::ServerDirectoryMethod::ListChannels{}, sw::OnlineNoBody{}, list );
     SW_EXPECT_TRUE( client.getChannelRevision() > before );
-    SW_EXPECT_FALSE( client.getChannelList()._channels[0].canEnterFrom( client.getChannelNumber() ) );
-    SW_EXPECT_TRUE( client.getChannelList()._channels[1].canEnterFrom( client.getChannelNumber() ) );
-    SW_EXPECT_FALSE( client.getChannelList()._channels[2].canEnterFrom( client.getChannelNumber() ) );
+    SW_EXPECT_FALSE( client.getChannelList()._listChannel[0].canEnterFrom( client.getChannelNumber() ) );
+    SW_EXPECT_TRUE( client.getChannelList()._listChannel[1].canEnterFrom( client.getChannelNumber() ) );
+    SW_EXPECT_FALSE( client.getChannelList()._listChannel[2].canEnterFrom( client.getChannelNumber() ) );
 
     sw::ChannelReply moved;
     moved._number        = 2;
@@ -151,46 +151,46 @@ SW_TEST_CASE( ChannelLogicTest, EveryQueueExitIsReported )
     SW_EXPECT_TRUE( takeQueueChanges( logic ).empty() ); // 바로 앉으면 대기가 없다
 
     SW_EXPECT_TRUE( logic.enter( { 5, 6 }, 1, kNow ) == sw::ChannelResult::Queued );
-    sw::vector<sw::ChannelQueueChange> changes = takeQueueChanges( logic );
-    SW_REQUIRE_EQUAL( size_t{ 2 }, changes.size() ); // 함께 선 파티원도 안다
-    SW_EXPECT_EQUAL( uint64{ 6 }, changes[1]._accountID );
-    SW_EXPECT_TRUE( changes[1]._result == sw::ChannelResult::Queued );
+    sw::vector<sw::ChannelQueueChange> listChange = takeQueueChanges( logic );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, listChange.size() ); // 함께 선 파티원도 안다
+    SW_EXPECT_EQUAL( uint64{ 6 }, listChange[1]._accountID );
+    SW_EXPECT_TRUE( listChange[1]._result == sw::ChannelResult::Queued );
     SW_EXPECT_TRUE( logic.enter( { 5, 6 }, 1, kNow ) == sw::ChannelResult::Queued );
     SW_EXPECT_TRUE( takeQueueChanges( logic ).empty() ); // 다시 불러도 선 자리 그대로다
 
     logic.leave( 6 );
-    changes = takeQueueChanges( logic );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, changes.size() );
-    SW_EXPECT_TRUE( changes[0]._result == sw::ChannelResult::Ok );
+    listChange = takeQueueChanges( logic );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, listChange.size() );
+    SW_EXPECT_TRUE( listChange[0]._result == sw::ChannelResult::Ok );
 
     logic.update( kNow + policy._queueTimeout );
-    changes = takeQueueChanges( logic );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, changes.size() );
-    SW_EXPECT_EQUAL( uint64{ 5 }, changes[0]._accountID );
-    SW_EXPECT_TRUE( changes[0]._result == sw::ChannelResult::QueueTimedOut );
-    SW_EXPECT_EQUAL( 0u, logic.makeReply( 5, changes[0]._result )._queuedNumber );
+    listChange = takeQueueChanges( logic );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, listChange.size() );
+    SW_EXPECT_EQUAL( uint64{ 5 }, listChange[0]._accountID );
+    SW_EXPECT_TRUE( listChange[0]._result == sw::ChannelResult::QueueTimedOut );
+    SW_EXPECT_EQUAL( 0u, logic.makeReply( 5, listChange[0]._result )._queuedNumber );
 
     // 이미 그 채널에 앉은 멤버는 묶음이 앉을 때 이동이 없다. 대기가 끝난 것은 바뀜으로만 안다
     SW_EXPECT_TRUE( logic.enter( { 1, 3 }, 1, kNow ) == sw::ChannelResult::Queued );
     logic.leave( 2 );
-    sw::vector<sw::ChannelMove> moves;
-    logic.takeMoves( moves );
+    sw::vector<sw::ChannelMove> listMove;
+    logic.takeMoves( listMove );
     (void)takeQueueChanges( logic );
     logic.update( kNow );
-    logic.takeMoves( moves );
-    SW_EXPECT_EQUAL( size_t{ 1 }, moves.size() );
-    changes = takeQueueChanges( logic );
-    SW_REQUIRE_EQUAL( size_t{ 2 }, changes.size() );
-    SW_EXPECT_EQUAL( uint64{ 1 }, changes[0]._accountID );
-    SW_EXPECT_TRUE( changes[0]._result == sw::ChannelResult::Ok );
+    logic.takeMoves( listMove );
+    SW_EXPECT_EQUAL( size_t{ 1 }, listMove.size() );
+    listChange = takeQueueChanges( logic );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, listChange.size() );
+    SW_EXPECT_EQUAL( uint64{ 1 }, listChange[0]._accountID );
+    SW_EXPECT_TRUE( listChange[0]._result == sw::ChannelResult::Ok );
 
     SW_EXPECT_TRUE( logic.enter( { 7 }, 1, kNow ) == sw::ChannelResult::Queued );
     (void)takeQueueChanges( logic );
     logic.setClosed( 1, true, kNow );
-    changes = takeQueueChanges( logic );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, changes.size() );
-    SW_EXPECT_EQUAL( uint64{ 7 }, changes[0]._accountID );
-    SW_EXPECT_TRUE( changes[0]._result == sw::ChannelResult::Closed );
+    listChange = takeQueueChanges( logic );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, listChange.size() );
+    SW_EXPECT_EQUAL( uint64{ 7 }, listChange[0]._accountID );
+    SW_EXPECT_TRUE( listChange[0]._result == sw::ChannelResult::Closed );
 }
 
 /** @brief [ChannelLogicTest] 가득 찬 채널은 대기열에 서고, 자리가 나면 먼저 선 사람이 앉는다. 대기열 상한을 넘으면 거절한다 */
@@ -278,9 +278,9 @@ SW_TEST_CASE( ChannelLogicTest, QueuesAreSeparatePerChannel )
 SW_TEST_CASE( ChannelLogicTest, ExperienceEventAppliesOnlyWhileOpen )
 {
     sw::ChannelSettings policy                       = makePolicy();
-    policy._channels[1]._experiencePercent      = 150;
-    policy._channels[1]._experienceEvent        = "bonus";
-    policy._channels[1]._eventExperiencePercent = 200;
+    policy._listChannel[1]._experiencePercent      = 150;
+    policy._listChannel[1]._experienceEvent        = "bonus";
+    policy._listChannel[1]._eventExperiencePercent = 200;
     sw::ChannelLogic logic;
     SW_REQUIRE_TRUE( logic.initialize( policy ).has_value() );
     sw::test::FakeLiveEventQuery events;
@@ -291,7 +291,7 @@ SW_TEST_CASE( ChannelLogicTest, ExperienceEventAppliesOnlyWhileOpen )
     SW_EXPECT_EQUAL( 100, logic.computeExperiencePercent( 0, 1, kNow, &events ) ); // 채널 밖
     SW_EXPECT_EQUAL( 150, logic.computeExperiencePercent( 2, 1, kNow, nullptr ) ); // 라이브 운영이 없는 서버
 
-    policy._channels[1]._eventExperiencePercent = 0;
+    policy._listChannel[1]._eventExperiencePercent = 0;
     sw::ChannelLogic refused;
     SW_EXPECT_FALSE( refused.initialize( policy ).has_value() );
 }
@@ -300,7 +300,7 @@ SW_TEST_CASE( ChannelLogicTest, ExperienceEventAppliesOnlyWhileOpen )
 SW_TEST_CASE( ChannelLogicTest, PlayerKillNeedsSameKillChannel )
 {
     sw::ChannelSettings policy             = makePolicy();
-    policy._channels[1]._bPlayerKill  = true;
+    policy._listChannel[1]._bPlayerKill  = true;
     sw::ChannelLogic logic;
     SW_REQUIRE_TRUE( logic.initialize( policy ).has_value() );
     SW_EXPECT_TRUE( logic.enter( { 1, 2 }, 1, kNow ) == sw::ChannelResult::Ok );
@@ -340,7 +340,7 @@ SW_TEST_CASE( ChannelLogicTest, KickAndDrain )
 SW_TEST_CASE( ChannelLogicTest, DrainKeepsEntryChecks )
 {
     sw::ChannelSettings policy             = makePolicy();
-    policy._channels[1]._requiredStat = "arena_kills";
+    policy._listChannel[1]._requiredStat = "arena_kills";
     sw::ChannelLogic logic;
     SW_REQUIRE_TRUE( logic.initialize( policy ).has_value() );
     SW_EXPECT_TRUE( logic.enter( { 1 }, 1, kNow ) == sw::ChannelResult::Ok );
@@ -360,7 +360,7 @@ SW_TEST_CASE( ChannelLogicTest, DrainKeepsEntryChecks )
 SW_TEST_CASE( ChannelLogicTest, RefusesBadSettings )
 {
     sw::ChannelSettings duplicated          = makePolicy();
-    duplicated._channels[1]._number    = 1;
+    duplicated._listChannel[1]._number    = 1;
     sw::ChannelSettings noSpan              = makePolicy();
     noSpan._queueTimeout                  = sw::Duration::zero();
     sw::ChannelLogic logic;
@@ -395,7 +395,7 @@ SW_TEST_CASE( ChannelLogicTest, OnlyChannelOperatorModerates )
     constexpr uint64              kTargetID   = 20;
     sw::MemoryServiceDatabase     database;
     sw::ServiceChannelOperatorRecord record;
-    record._channels.push_back( 1 );
+    record._listChannel.push_back( 1 );
     sw::ServiceTransaction assign;
     sw::ServiceSanctionStore::stageOperator( assign, kOperatorID, record, 0 );
     SW_REQUIRE_TRUE( database.commit( assign ) == sw::ServiceStoreResult::Ok );
@@ -439,16 +439,16 @@ SW_TEST_CASE( ChannelLogicTest, RecheckRunsInBatchesAndKeepsMovedAccounts )
     SW_EXPECT_TRUE( logic.enter( { 1, 2 }, 1, kNow ) == sw::ChannelResult::Ok );
     SW_EXPECT_TRUE( logic.enter( { 3 }, 2, kNow ) == sw::ChannelResult::Ok );
 
-    sw::vector<sw::ChannelSeat> firstList;
-    sw::vector<sw::ChannelSeat> seconds;
-    sw::vector<sw::ChannelSeat> thirdList;
-    logic.takeRecheckSeats( kNow, 2, firstList );
-    logic.takeRecheckSeats( kNow, 2, seconds );
-    logic.takeRecheckSeats( kNow, 2, thirdList );
-    SW_REQUIRE_EQUAL( size_t{ 2 }, firstList.size() );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, seconds.size() );
-    SW_EXPECT_TRUE( thirdList.empty() ); // 이번 회차는 끝났다
-    const uint64 accountSum = firstList[0]._accountID + firstList[1]._accountID + seconds[0]._accountID;
+    sw::vector<sw::ChannelSeat> listFirst;
+    sw::vector<sw::ChannelSeat> listSecond;
+    sw::vector<sw::ChannelSeat> listThird;
+    logic.takeRecheckSeats( kNow, 2, listFirst );
+    logic.takeRecheckSeats( kNow, 2, listSecond );
+    logic.takeRecheckSeats( kNow, 2, listThird );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, listFirst.size() );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, listSecond.size() );
+    SW_EXPECT_TRUE( listThird.empty() ); // 이번 회차는 끝났다
+    const uint64 accountSum = listFirst[0]._accountID + listFirst[1]._accountID + listSecond[0]._accountID;
     SW_EXPECT_EQUAL( uint64{ 6 }, accountSum );
 
     SW_EXPECT_TRUE( logic.enter( { 1 }, 2, kNow ) == sw::ChannelResult::Ok );
@@ -457,11 +457,11 @@ SW_TEST_CASE( ChannelLogicTest, RecheckRunsInBatchesAndKeepsMovedAccounts )
     logic.leaveSeat( sw::ChannelSeat{ 2, 1 } );
     SW_EXPECT_EQUAL( 0u, logic.getChannelOf( 2 ) );
 
-    logic.takeRecheckSeats( kNow + sw::Duration::fromMilliseconds( 1000 ), 8, thirdList );
-    SW_EXPECT_EQUAL( size_t{ 2 }, thirdList.size() );
+    logic.takeRecheckSeats( kNow + sw::Duration::fromMilliseconds( 1000 ), 8, listThird );
+    SW_EXPECT_EQUAL( size_t{ 2 }, listThird.size() );
     const sw::UnixMilliseconds past = kNow - sw::Duration::fromHours( 1 );
-    logic.takeRecheckSeats( past, 8, thirdList ); // 시계가 되돌아가도 멈추지 않는다
-    SW_EXPECT_EQUAL( size_t{ 2 }, thirdList.size() );
+    logic.takeRecheckSeats( past, 8, listThird ); // 시계가 되돌아가도 멈추지 않는다
+    SW_EXPECT_EQUAL( size_t{ 2 }, listThird.size() );
 }
 
 SW_TEST_FILE_END()

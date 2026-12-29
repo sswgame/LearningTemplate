@@ -24,10 +24,10 @@ namespace sw
         /** @brief 칸 수입니다. `instance_data.hlsli` 의 `_customData#` 수와 같습니다. */
         static constexpr uint32 kCount = 2;
 
-        float4 _values[kCount]{};
+        float4 _arrValue[kCount]{};
 
         /** @brief 비트로 비교합니다(더티 판정 — 엡실론이면 작은 변화가 올라가지 않는다). */
-        bool operator==( const InstanceCustomData& other ) const { return Memory::compare( _values, other._values, sizeof( _values ) ) == 0; }
+        bool operator==( const InstanceCustomData& other ) const { return Memory::compare( _arrValue, other._arrValue, sizeof( _arrValue ) ) == 0; }
         /** @brief operator== 의 부정입니다. */
         bool operator!=( const InstanceCustomData& other ) const { return ( *this == other ) == false; }
     };

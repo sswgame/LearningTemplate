@@ -49,11 +49,11 @@ namespace sw
     SkeletonAttachment::SkeletonAttachment() = default;
 
     Skeleton::Skeleton()
-        : _parentIndices{}
-        , _referenceModels{}
-        , _hierarchyHashes{}
-        , _clipRules{}
-        , _basePaths{}
+        : _listParentIndex{}
+        , _listReferenceModel{}
+        , _listHierarchyHash{}
+        , _listClipRule{}
+        , _listBasePath{}
         , _contentID{ IdentityToken::make() }
         , _firstAddedBone{ constant::invalid_index::kUint32 }
         , _translationRatio{ 1.0f }
@@ -65,7 +65,7 @@ namespace sw
     expected<int32> Skeleton::addBone( const hashed_string& name, int32 parentIndex, const BoneTransform& referencePose )
     {
         // 부모가 자식보다 뒤에 있으면 모델 공간을 한 번 훑어서 구할 수 없다. 읽을 때 걸러 낸다.
-        const int32 boneCount = static_cast<int32>( _bones.size() );
+        const int32 boneCount = static_cast<int32>( _listBone.size() );
         if ( parentIndex < constant::invalid_index::kInt32 || boneCount <= parentIndex )
             return unexpected( Error{ ErrorType::InvalidArgument, "the parent is not an already-added bone", name.c_str() } );
         // 이름이 본을 찾는 열쇠다(`findBoneIndex` 는 첫 일치). 겹치면 리그 · 클립 트랙 · 소켓이 뒤 본을 찾지 못한다(언리얼 FBX 임포트도 같은 이름 본을 거절한다).
@@ -76,23 +76,23 @@ namespace sw
         bone._name          = name;
         bone._parentIndex   = parentIndex;
         bone._referencePose = referencePose;
-        _bones.push_back( bone );
-        _parentIndices.push_back( parentIndex );
+        _listBone.push_back( bone );
+        _listParentIndex.push_back( parentIndex );
         const float4x4 local = referencePose.toMatrix();
-        _referenceModels.push_back( parentIndex < 0 ? local : local * _referenceModels[static_cast<uint32>( parentIndex )] );
+        _listReferenceModel.push_back( parentIndex < 0 ? local : local * _listReferenceModel[static_cast<uint32>( parentIndex )] );
         const string_view nameText = name.c_str();
         // 앞 본까지의 지문에 이어 접는다. 이름은 길이 없이 바이트로 접는다 — 값이 임포트한 메시(`MeshSkinBinding::_layoutHash`)에 남아 있어 바꾸면 다시 임포트해야 한다.
-        Hasher hasher{ _hierarchyHashes.empty() ? Hash::kSeed64 : _hierarchyHashes.back() };
+        Hasher hasher{ _listHierarchyHash.empty() ? Hash::kSeed64 : _listHierarchyHash.back() };
         hasher.add( reinterpret_cast<const uint8*>( nameText.data() ), nameText.size() ).add( parentIndex );
-        _hierarchyHashes.push_back( hasher.finish() );
+        _listHierarchyHash.push_back( hasher.finish() );
         _contentID = IdentityToken::make();
         return boneCount;
     }
 
-    void Skeleton::computeReferenceInverseBinds( vector<float4x4>& outInverseBinds ) const
+    void Skeleton::computeReferenceInverseBinds( vector<float4x4>& outListInverseBind ) const
     {
-        outInverseBinds = _referenceModels;
-        for ( float4x4& model : outInverseBinds )
+        outListInverseBind = _listReferenceModel;
+        for ( float4x4& model : outListInverseBind )
         {
             model = model.inverse();
         }
@@ -102,13 +102,13 @@ namespace sw
     {
         Pose referencePose;
         referencePose.setToReference( *this );
-        referencePose.computeModelSpace( _parentIndices, _referenceModels );
+        referencePose.computeModelSpace( _listParentIndex, _listReferenceModel );
     }
 
     uint64 Skeleton::getHierarchyHash( uint32 boneCount ) const
     {
-        const bool bInRange = 0 < boneCount && boneCount <= _hierarchyHashes.size();
-        return bInRange ? _hierarchyHashes[boneCount - 1] : 0u;
+        const bool bInRange = 0 < boneCount && boneCount <= _listHierarchyHash.size();
+        return bInRange ? _listHierarchyHash[boneCount - 1] : 0u;
     }
 
     bool Skeleton::canDrawSkinBinding( const MeshSkinBinding& skinBinding ) const
@@ -121,33 +121,33 @@ namespace sw
 
     optional<uint32> Skeleton::findBoneIndex( const hashed_string& name ) const
     {
-        return VectorUtil::findIndexBy<&SkeletonBone::_name, uint32>( _bones, name );
+        return VectorUtil::findIndexBy<&SkeletonBone::_name, uint32>( _listBone, name );
     }
 
     bool Skeleton::hasAncestor( uint32 boneIndex, uint32 ancestorIndex ) const
     {
         // 부모는 자식보다 앞에 있다(`addBone`) — 사슬은 끝난다.
-        int32 current = _parentIndices[boneIndex];
+        int32 current = _listParentIndex[boneIndex];
         while ( current >= 0 )
         {
             if ( static_cast<uint32>( current ) == ancestorIndex )
                 return true;
-            current = _parentIndices[static_cast<uint32>( current )];
+            current = _listParentIndex[static_cast<uint32>( current )];
         }
         return false;
     }
 
     void Skeleton::clear()
     {
-        _bones.clear();
-        _parentIndices.clear();
-        _referenceModels.clear();
-        _hierarchyHashes.clear();
-        _attachments.clear();
-        _sockets.clear();
-        _variantStates.clear();
-        _clipRules.clear();
-        _basePaths.clear();
+        _listBone.clear();
+        _listParentIndex.clear();
+        _listReferenceModel.clear();
+        _listHierarchyHash.clear();
+        _listAttachment.clear();
+        _listSocket.clear();
+        _listVariantState.clear();
+        _listClipRule.clear();
+        _listBasePath.clear();
         _firstAddedBone   = constant::invalid_index::kUint32;
         _translationRatio = 1.0f;
         _bPartial         = SW_FALSE;
@@ -162,14 +162,14 @@ namespace sw
 
     const SkeletonSocket* Skeleton::findSocket( const hashed_string& name ) const
     {
-        return VectorUtil::findBy<&SkeletonSocket::_name>( _sockets, name );
+        return VectorUtil::findBy<&SkeletonSocket::_name>( _listSocket, name );
     }
 
     BoneTransform Skeleton::applyClipRule( uint32 boneIndex, const BoneTransform& sampled ) const
     {
-        if ( boneIndex >= _clipRules.size() || _clipRules[boneIndex]._bActive == SW_FALSE )
+        if ( boneIndex >= _listClipRule.size() || _listClipRule[boneIndex]._bActive == SW_FALSE )
             return sampled;
-        const SkeletonClipRule& rule   = _clipRules[boneIndex];
+        const SkeletonClipRule& rule   = _listClipRule[boneIndex];
         BoneTransform           result = sampled;
         switch ( rule._translationMode )
         {
@@ -199,7 +199,7 @@ namespace sw
             SW_LOG_ERROR_ID( "Skeleton.SocketNamesUnknownBone", "Skeleton '%#': socket '%#' names unknown bone '%#'", sourceLabel, socket._name.c_str(), socket._parentBone.c_str() );
             return false;
         }
-        _sockets.push_back( socket );
+        _listSocket.push_back( socket );
         _contentID = IdentityToken::make();
         return true;
     }
@@ -211,7 +211,7 @@ namespace sw
             SW_LOG_ERROR_ID( "Skeleton.SkeletonAttachmentNamesUnknown", "Skeleton '%#': attachment '%#' names unknown bone '%#'", sourceLabel, attachment._name.c_str(), attachment._parentBone.c_str() );
             return false;
         }
-        _attachments.push_back( attachment );
+        _listAttachment.push_back( attachment );
         return true;
     }
 
@@ -223,9 +223,9 @@ namespace sw
             SW_LOG_ERROR_ID( "Skeleton.VariantOverrideUnknownBone", "Skeleton variant '%#': bone override names unknown bone '%#'", sourceLabel, boneOverride._bone.c_str() );
             return false;
         }
-        _clipRules.resize( _bones.size() );
-        SkeletonClipRule& rule = _clipRules[*boneIndex];
-        BoneTransform&    pose = _bones[*boneIndex]._referencePose;
+        _listClipRule.resize( _listBone.size() );
+        SkeletonClipRule& rule = _listClipRule[*boneIndex];
+        BoneTransform&    pose = _listBone[*boneIndex]._referencePose;
         // 변형의 변형이면 클립의 기준은 맨 위 스켈레톤 그대로이고 나머지 차이가 쌓인다.
         if ( rule._bActive == SW_FALSE )
             rule._sourceTranslation = pose._translation;
@@ -244,24 +244,24 @@ namespace sw
     bool Skeleton::applyVariant( const SkeletonVariant& variant, const Skeleton& base, string_view sourceLabel )
     {
         *this = base;
-        _basePaths.insert( _basePaths.begin(), variant._base.path() );
+        _listBasePath.insert( _listBasePath.begin(), variant._base.path() );
         _bPartial = ( base._bPartial == SW_TRUE || variant._bPartial == SW_TRUE ) ? SW_TRUE : SW_FALSE;
 
         bool bValid = true;
-        for ( const SkeletonBoneOverride& boneOverride : variant._boneOverrides )
+        for ( const SkeletonBoneOverride& boneOverride : variant._listBoneOverride )
         {
             bValid = applyBoneOverride( boneOverride, sourceLabel ) && bValid;
         }
         rebuildReferenceModel(); // 고친 본의 자손까지 모델 공간이 바뀐다 — 아래 `addBone` 이 이어 붙이기 전에 다시 쌓는다
-        const bool bScalesByPelvis = ContainerUtil::containsIf( variant._boneOverrides, []( const SkeletonBoneOverride& boneOverride )
+        const bool bScalesByPelvis = ContainerUtil::containsIf( variant._listBoneOverride, []( const SkeletonBoneOverride& boneOverride )
         { return boneOverride._translationMode == RetargetTranslationMode::ScaleByPelvisHeight; } );
         if ( bValid && bScalesByPelvis )
         {
             // 골반 높이 비 — 리타깃(`PoseRetargeter`)과 같은 값이다. 변형의 변형은 부모의 비에 곱해 맨 위 기준을 지킨다.
-            const optional<uint32>  pelvisBone   = findBoneIndex( variant._pelvisBone );
-            const vector<float4x4>& baseModels   = base.getReferenceModel();
-            const vector<float4x4>& models       = getReferenceModel();
-            const bool              bPelvisValid = pelvisBone.has_value() && MathUtil::abs( baseModels[*pelvisBone].getTranslation()._y ) > MathUtil::kEpsilon;
+            const optional<uint32>  pelvisBone    = findBoneIndex( variant._pelvisBone );
+            const vector<float4x4>& listBaseModel = base.getReferenceModel();
+            const vector<float4x4>& listModel     = getReferenceModel();
+            const bool              bPelvisValid  = pelvisBone.has_value() && MathUtil::abs( listBaseModel[*pelvisBone].getTranslation()._y ) > MathUtil::kEpsilon;
             if ( bPelvisValid == false )
             {
                 SW_LOG_ERROR_ID( "Skeleton.VariantPelvisInvalid", "Skeleton variant '%#': ScaleByPelvisHeight needs _pelvisBone, a bone above the origin in the base (got '%#')", sourceLabel, variant._pelvisBone.c_str() );
@@ -269,10 +269,10 @@ namespace sw
             }
             else
             {
-                _translationRatio = base._translationRatio * models[*pelvisBone].getTranslation()._y / baseModels[*pelvisBone].getTranslation()._y;
+                _translationRatio = base._translationRatio * listModel[*pelvisBone].getTranslation()._y / listBaseModel[*pelvisBone].getTranslation()._y;
             }
         }
-        for ( const SkeletonAddedBone& added : variant._addedBones )
+        for ( const SkeletonAddedBone& added : variant._listAddedBone )
         {
             const optional<uint32> parentBone = findBoneIndex( added._parentBone );
             if ( findBoneIndex( added._name ).has_value() || parentBone.has_value() == false )
@@ -292,13 +292,13 @@ namespace sw
             bValid = false;
         }
         // 더한 본은 규칙이 없다 — 클립에 없는 본이고 있어도 그대로 재생한다.
-        if ( _clipRules.empty() == false )
-            _clipRules.resize( _bones.size() );
-        for ( const SkeletonSocket& socket : variant._sockets )
+        if ( _listClipRule.empty() == false )
+            _listClipRule.resize( _listBone.size() );
+        for ( const SkeletonSocket& socket : variant._listSocket )
         {
             bValid = addSocket( socket, sourceLabel ) && bValid;
         }
-        for ( const SkeletonAttachment& attachment : variant._attachments )
+        for ( const SkeletonAttachment& attachment : variant._listAttachment )
         {
             bValid = addAttachment( attachment, sourceLabel ) && bValid;
         }
@@ -329,13 +329,13 @@ namespace sw
     bool Skeleton::mergeVariantText( string_view text, string_view sourceName, DataInheritanceSource& source, string& outText )
     {
         // 사슬의 순환 · 깊이 · 없는 부모는 공통 `_base` 의 규칙이다. 층의 차이는 덮어쓰기가 아니라 쌓임(뼈 비율 곱 · 클립 규칙)이라 칸으로 합치지 않고 위 층부터 차례로 얹는다.
-        vector<DataInheritanceLayer> layers;
+        vector<DataInheritanceLayer> listLayer;
         Skeleton                     skeleton;
-        if ( DataInheritance::collectChain( text, sourceName, source, layers ) == false || skeleton.parseFlat( layers.front()._text, layers.front()._id ) == false )
+        if ( DataInheritance::collectChain( text, sourceName, source, listLayer ) == false || skeleton.parseFlat( listLayer.front()._text, listLayer.front()._id ) == false )
             return false;
-        for ( size_t index = 1; index < layers.size(); ++index )
+        for ( size_t index = 1; index < listLayer.size(); ++index )
         {
-            const DataInheritanceLayer& layer = layers[index];
+            const DataInheritanceLayer& layer = listLayer[index];
             SkeletonVariant             variant;
             Skeleton                    merged;
             if ( ConfigSubsystem::readConfigXMLDocument( &variant, *SkeletonVariant::StaticType(), layer._text, layer._id.c_str() ) == false || merged.applyVariant( variant, skeleton, layer._id ) == false )
@@ -343,11 +343,11 @@ namespace sw
             skeleton = std::move( merged );
         }
         SkeletonVariantState state;
-        state._clipRules        = skeleton._clipRules;
-        state._basePaths        = skeleton._basePaths;
+        state._listClipRule     = skeleton._listClipRule;
+        state._listBasePath     = skeleton._listBasePath;
         state._firstAddedBone   = skeleton._firstAddedBone;
         state._translationRatio = skeleton._translationRatio;
-        skeleton._variantStates.push_back( std::move( state ) );
+        skeleton._listVariantState.push_back( std::move( state ) );
         outText = skeleton.toXML();
         return true;
     }
@@ -370,20 +370,20 @@ namespace sw
 
     bool Skeleton::rebuildFromLoaded( string_view sourceLabel )
     {
-        if ( _bones.empty() )
+        if ( _listBone.empty() )
         {
-            SW_LOG_ERROR_ID( "Skeleton.SkeletonListBoneMustNot", "Skeleton '%#': _bones must not be empty", sourceLabel );
+            SW_LOG_ERROR_ID( "Skeleton.SkeletonListBoneMustNot", "Skeleton '%#': _listBone must not be empty", sourceLabel );
             return false;
         }
         // 부모가 자식보다 뒤에 있으면 모델 공간을 한 번 훑어서 구할 수 없다. `addBone` 이 거르므로 그 길로 다시 쌓는다.
-        const vector<SkeletonBone>         loadedBones       = std::move( _bones );
-        const vector<SkeletonAttachment>   loadedAttachments = std::move( _attachments );
-        const vector<SkeletonSocket>       loadedSockets     = std::move( _sockets );
-        const vector<SkeletonVariantState> loadedStates      = std::move( _variantStates );
-        const uint8                        bPartial          = _bPartial;
+        const vector<SkeletonBone>         listLoadedBone       = std::move( _listBone );
+        const vector<SkeletonAttachment>   listLoadedAttachment = std::move( _listAttachment );
+        const vector<SkeletonSocket>       listLoadedSocket     = std::move( _listSocket );
+        const vector<SkeletonVariantState> listLoadedState      = std::move( _listVariantState );
+        const uint8                        bPartial             = _bPartial;
         clear();
         _bPartial = bPartial;
-        for ( const SkeletonBone& bone : loadedBones )
+        for ( const SkeletonBone& bone : listLoadedBone )
         {
             const expected<int32> added = addBone( bone._name, bone._parentIndex, bone._referencePose );
             if ( added.has_value() == false )
@@ -392,27 +392,27 @@ namespace sw
                 return false;
             }
         }
-        for ( const SkeletonAttachment& attachment : loadedAttachments )
+        for ( const SkeletonAttachment& attachment : listLoadedAttachment )
         {
             if ( addAttachment( attachment, sourceLabel ) == false )
                 return false;
         }
-        for ( const SkeletonSocket& socket : loadedSockets )
+        for ( const SkeletonSocket& socket : listLoadedSocket )
         {
             if ( addSocket( socket, sourceLabel ) == false )
                 return false;
         }
-        if ( loadedStates.empty() )
+        if ( listLoadedState.empty() )
             return true;
-        const SkeletonVariantState& state       = loadedStates.front();
-        const bool                  bStateValid = loadedStates.size() == 1 && ( state._clipRules.empty() || state._clipRules.size() == _bones.size() );
+        const SkeletonVariantState& state       = listLoadedState.front();
+        const bool                  bStateValid = listLoadedState.size() == 1 && ( state._listClipRule.empty() || state._listClipRule.size() == _listBone.size() );
         if ( bStateValid == false )
         {
-            SW_LOG_ERROR_ID( "Skeleton.VariantStateInvalid", "Skeleton '%#': _variantStates must be one entry with a clip rule per bone", sourceLabel );
+            SW_LOG_ERROR_ID( "Skeleton.VariantStateInvalid", "Skeleton '%#': _listVariantState must be one entry with a clip rule per bone", sourceLabel );
             return false;
         }
-        _clipRules        = state._clipRules;
-        _basePaths        = state._basePaths;
+        _listClipRule     = state._listClipRule;
+        _listBasePath     = state._listBasePath;
         _firstAddedBone   = state._firstAddedBone;
         _translationRatio = state._translationRatio;
         return true;

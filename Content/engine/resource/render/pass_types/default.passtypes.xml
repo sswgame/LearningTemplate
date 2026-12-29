@@ -4,13 +4,13 @@
 	줄 차례는 읽기 좋은 차례다(번호는 저장하지 않는다). 종류 이름은 대소문자를 가리지 않고, 빈 `_type` 은 `Invalid` 줄이다.
 
 	칸(`RenderPassTypeInfo`): `_scope` 는 필수이고 나머지는 적지 않으면 기본값(그래픽스 · 컬러 RT 하나 · 블렌드 없음 · 늘 돈다)이다.
-	`_flags` 는 `RenderPassTraitFlag` 이름을 ` | ` 로 잇는다. 입력 계약(`_requiredInputs` · `_optionalInputs`)은 깃발 `HasInputContract` 와 함께 적는다 — 깃발만 적고 목록을 비우면 선언한 입력이 모두 오류다.
-	고정 컬러 포맷(`_colorFormats`)을 적으면 컬러 RT 수는 그 길이다. G버퍼는 깃발 `ColorFormatsFromGBufferLayout` 이 명세(`GBufferLayout`)에서 뽑는다.
+	`_flags` 는 `RenderPassTraitFlag` 이름을 ` | ` 로 잇는다. 입력 계약(`_listRequiredInput` · `_listOptionalInput`)은 깃발 `HasInputContract` 와 함께 적는다 — 깃발만 적고 목록을 비우면 선언한 입력이 모두 오류다.
+	고정 컬러 포맷(`_listColorFormat`)을 적으면 컬러 RT 수는 그 길이다. G버퍼는 깃발 `ColorFormatsFromGBufferLayout` 이 명세(`GBufferLayout`)에서 뽑는다.
 	`_viewCondition`(`RenderPassViewCondition`)이 거짓인 뷰에서는 패스가 그 뷰의 실행 계획에서 빠진다 — 그릴 것이 없어도 도는 패스는 표지 · 문맥 복사 · 바인딩 준비를 치른다.
-	`_highlightStyles` 을 적은 줄은 조건을 적지 않아도 장면을 그리는 뷰에 그 방식의 인스턴스가 있을 때만 돈다.
+	`_listHighlightStyle` 을 적은 줄은 조건을 적지 않아도 장면을 그리는 뷰에 그 방식의 인스턴스가 있을 때만 돈다.
 
 	이름으로 C++ 를 가리키는 칸(없는 이름은 로드 오류):
-	  `_rules`          파이프라인 로드가 이 종류의 패스에 거는 규칙(`RenderPassRule`) — 검증 코드가 종류 이름을 견주지 않고 이 칸을 읽는다
+	  `_listRule`          파이프라인 로드가 이 종류의 패스에 거는 규칙(`RenderPassRule`) — 검증 코드가 종류 이름을 견주지 않고 이 칸을 읽는다
 	  `_executor`          실행 원형 — 원형의 .cpp 가 등록부에 올린 이름이다(`ViewPassExecutorRegistration` · `FramePassExecutorRegistration`, 새 원형은 `<원형>PassExecutor.cpp` 하나). 적지 않은 뷰 패스는 깃발 `GenericFullscreen` 이 일반 풀스크린 원형을 고른다.
 	                       씬 메시를 그리기만 하는 종류는 `Geometry`(타깃 = `DepthOnly` 면 깊이만 · 아니면 선언한 컬러 출력 모두, 도는 뷰 = `_viewCondition`)
 	  `_computeImplementationConstant` 컴퓨트 구현(`_execution="GraphicsOrCompute"`)이 루트 상수로 받는 효과 값의 엔진 상수(`EngineConstant`) — 그 줄만, 꼭 적는다
@@ -25,7 +25,7 @@
 	여기서는 종류의 사실(셰이더 · PSO 상태 · 입력 계약 · 켜지는 조건)을 데이터에 두고, CPU 상태를 읽는 몸통만 실행 원형으로 C++ 에 남긴다 — 있는 원형으로 도는 효과를 빌드 없이 더한다.
 -->
 <RenderPassTypeTable>
-	<_types>
+	<_listType>
 		<!-- 종류를 적지 않은 패스의 줄이다(빈 이름의 열쇠). 검증이 오류로 보고한다. -->
 		<RenderPassTypeInfo _name="Invalid" _scope="Internal" />
 		<!-- 패스 define 은 머티리얼 셰이더로 그리는 배치(알파 컷오프 · 정점 변형)가 빛 행렬 퍼뮤테이션을 고르는 데 쓴다.
@@ -39,12 +39,12 @@
 		                    _excludedMaterialDefine="MATERIAL_TAG_SHADOW_CAST_OFF"
 		                    _colorTargetCount="0"
 		                    _flags="DepthTest | DepthWrite | DepthOnly | DrawsSceneMeshes | OverlapsAsyncCompute | DrawsStrandHair">
-			<_engineResources>
+			<_listEngineResource>
 				<item>ShadowCacheLayer</item>
-			</_engineResources>
-			<_rules>
+			</_listEngineResource>
+			<_listRule>
 				<item>ShadowDepthRole</item>
-			</_rules>
+			</_listRule>
 		</RenderPassTypeInfo>
 		<!-- 그림자와 같은 셰이더 파일을 카메라 행렬로 그린다(패스 define 이 행렬을 고른다).
 		     깊이 프리패스가 그림자와 같은 셰이더 파일(shadow_depth.hlsl)을 카메라 행렬로 그리게 하는 define 입니다.
@@ -66,7 +66,7 @@
 		                    _defaultShader="_shaderForwardLit"
 		                    _depthPrimedSlot="ForwardOpaqueNoDepthWrite"
 		                    _flags="HasInputContract | DepthTest | DepthWrite | MaterialFixedState | MaterialBlend | WritesVelocity | DrawsSceneMeshes | UsesMaterialShader | AppliesViewMode | DrawsDeclaredColor | DrawsStrandHair">
-			<_optionalInputs>
+			<_listOptionalInput>
 				<item>ShadowMap</item>
 				<item>ShadowMoment</item>
 				<item>LocalShadowMap</item>
@@ -76,7 +76,7 @@
 				<item>DBufferC</item>
 				<item>CloudShadow</item>
 				<item>AmbientOcclusion</item>
-			</_optionalInputs>
+			</_listOptionalInput>
 		</RenderPassTypeInfo>
 		<!-- define 은 이 PSO 를 물려받는 머티리얼 변형까지 MRT 서명으로 컴파일되게 한다. 입력은 DBuffer 셋(Decal 패스 — 데칼이 없는 뷰는 출력이 없다)뿐이고 선택이다.
 		     G버퍼 패스가 머티리얼 셰이더에 추가하는 define 입니다. 픽셀 출력 서명을 MRT 로 바꿉니다.
@@ -91,33 +91,33 @@
 		                    _passDefine="SW_PASS_GBUFFER=1"
 		                    _excludedMaterialDefine="MATERIAL_FORWARD_ONLY"
 		                    _flags="ColorFormatsFromGBufferLayout | HasInputContract | DepthTest | DepthWrite | MaterialFixedState | WritesVelocity | DrawsSceneMeshes | UsesMaterialShader | AppliesViewMode | DrawsDeclaredColor">
-			<_optionalInputs>
+			<_listOptionalInput>
 				<item>DBufferA</item>
 				<item>DBufferB</item>
 				<item>DBufferC</item>
-			</_optionalInputs>
+			</_listOptionalInput>
 		</RenderPassTypeInfo>
 		<!-- AO 는 조명의 입력이다 — 앰비언트 · 프로브 빛에만 곱한다(deferred_lighting.hlsl). 후처리(Bloom · Present)는 AO 를 받지 않는다(최종 색 전체에 곱하면 자체 발광 · 반투명까지 어두워진다). -->
 		<RenderPassTypeInfo _name="Lighting" _scope="View" _executor="Lighting" _defaultShader="_shaderDeferredLighting" _flags="HasInputContract | GenericFullscreen">
-			<_requiredInputs>
+			<_listRequiredInput>
 				<item>GBufferAlbedo</item>
 				<item>GBufferNormal</item>
 				<item>GBufferMaterial</item>
 				<item>GBufferCustomData</item>
 				<item>SceneDepth</item>
-			</_requiredInputs>
-			<_optionalInputs>
+			</_listRequiredInput>
+			<_listOptionalInput>
 				<item>ShadowMap</item>
 				<item>ShadowMoment</item>
 				<item>LocalShadowMap</item>
 				<item>ContactShadow</item>
 				<item>AmbientOcclusion</item>
 				<item>CloudShadow</item>
-			</_optionalInputs>
-			<_engineResources>
+			</_listOptionalInput>
+			<_listEngineResource>
 				<item>DeferredTileArgs</item>
 				<item>DeferredTileList</item>
-			</_engineResources>
+			</_listEngineResource>
 		</RenderPassTypeInfo>
 		<!-- 블렌드를 켜고 깊이 쓰기를 끄는 것까지가 패스의 몫이다. 어떤 퍼뮤테이션으로 그릴지는 머티리얼이 정한다.
 		     투명 배치도 입자도 없는 뷰에서는 빠진다. 첨부의 첫 쓰기인 패스(원본을 다른 첨부로 받거나 깊이를 처음 여는 파이프라인)는 그릴 것이 없어도 돈다(`_viewCondition`). -->
@@ -128,9 +128,9 @@
 		                    _defaultShader="_shaderForwardLit"
 		                    _blend="Straight"
 		                    _flags="DepthTest | DrawsTransparentBatch | MaterialFixedState | MaterialBlend | DrawsSceneMeshes | UsesMaterialShader | AppliesViewMode | DrawsDeclaredColor">
-			<_rules>
+			<_listRule>
 				<item>SortedTransparency</item>
-			</_rules>
+			</_listRule>
 		</RenderPassTypeInfo>
 		<!-- 순서 무관 반투명(가중 혼합, McGuire · Bavoil 2013)의 누적입니다. 머티리얼에 `MATERIAL_TAG_ORDER_INDEPENDENT` 가 있는 반투명 배치만 정렬 없이 두 컬러 출력에 더한다:
 		     첫째는 rgb 에 무게를 곱한 색의 합 · a 에 투과율의 곱, 둘째는 무게의 합이다. 깊이는 테스트만 한다.
@@ -149,22 +149,22 @@
 		                    _colorTargetCount="2"
 		                    _blend="Straight"
 		                    _flags="DepthTest | DrawsTransparentBatch | RequiresPassDesc | DrawsSceneMeshes | UsesMaterialShader | AppliesViewMode | DrawsDeclaredColor">
-			<_rules>
+			<_listRule>
 				<item>WeightedTransparency</item>
-			</_rules>
+			</_listRule>
 		</RenderPassTypeInfo>
 		<!-- 꺼지면(후처리를 끈 뷰 · 품질) 기록하지 않고 출력이 없다 — 읽는 쪽은 AO 역할을 바인딩하지 않아 가림 없음(1)이다(OmittedWhenOff).
 		     G버퍼 노멀은 선택이다. 포워드는 노멀을 깊이에서 복원한다(kAmbientOcclusionNormalFromDepthDefine, 로드 검증이 둘 중 하나만 받는다). -->
 		<RenderPassTypeInfo _name="SSAO" _scope="View" _defaultShader="_shaderSSAO" _flags="HasInputContract | GenericFullscreen | OmittedWhenOff">
-			<_requiredInputs>
+			<_listRequiredInput>
 				<item>SceneDepth</item>
-			</_requiredInputs>
-			<_optionalInputs>
+			</_listRequiredInput>
+			<_listOptionalInput>
 				<item>GBufferNormal</item>
-			</_optionalInputs>
-			<_rules>
+			</_listOptionalInput>
+			<_listRule>
 				<item>AmbientOcclusionNormalSource</item>
-			</_rules>
+			</_listRule>
 		</RenderPassTypeInfo>
 		<!-- 접촉 그림자입니다(contact_shadow.hlsl). 장면 깊이에서 복원한 점마다 접촉 그림자를 켠 빛(`LightShadowSettings::_contactShadowLength`, 넷까지) 쪽으로 화면 공간에서 짧게 걸어
 		     깊이 버퍼에 가리는 것이 있으면 그 빛의 채널을 0 으로 쓴다(언리얼 Contact Shadows · 유니티 HDRP Contact Shadows 와 같은 자리). 그림자 맵 텍셀보다 작은 가림(발치 · 틈)을 잡는다.
@@ -175,22 +175,22 @@
 		                    _viewCondition="ContactShadows"
 		                    _defaultShader="_shaderContactShadow"
 		                    _flags="HasInputContract | GenericFullscreen | OmittedWhenOff">
-			<_requiredInputs>
+			<_listRequiredInput>
 				<item>SceneDepth</item>
-			</_requiredInputs>
+			</_listRequiredInput>
 		</RenderPassTypeInfo>
 		<!-- BloomBright(반해상도 밝은 부분)를 선언하면 그것을 업샘플해 더하고, 없으면 원본에서 밝은 부분을 직접 구한다.
 		     꺼지면 출력이 원본을 가리킨다(AO 적용도 함께 빠진다). 그때 BloomBright · AO 를 읽는 패스가 없으면 그 패스들도 돌지 않는다(applyViewPassSelection). -->
 		<RenderPassTypeInfo _name="Bloom" _scope="View" _defaultShader="_shaderPostBloom" _flags="HasInputContract | GenericFullscreen | BypassesToSource">
-			<_requiredInputs>
+			<_listRequiredInput>
 				<item>SourceColor</item>
-			</_requiredInputs>
-			<_optionalInputs>
+			</_listRequiredInput>
+			<_listOptionalInput>
 				<item>BloomBright</item>
-			</_optionalInputs>
+			</_listOptionalInput>
 		</RenderPassTypeInfo>
 		<!-- 블룸 피라미드의 다운 단계입니다(post_bloom.hlsl 의 `SW_PASS_BLOOM_DOWNSAMPLE`). 첫 단계는 원본에서 밝은 부분(문턱 · 무릎 · 세기)을 `BloomBright` 에 구한다.
-		     XML 퍼뮤테이션 `SW_BLOOM_PYRAMID_DOWN=1` 단계는 앞 단계를 13 탭 필터(Jimenez 2014)로 반씩 줄인다. 앞 단계는 원본 역할로 걸린다(둘째 단계의 `BloomBright` 는 `_inputRoles` 로).
+		     XML 퍼뮤테이션 `SW_BLOOM_PYRAMID_DOWN=1` 단계는 앞 단계를 13 탭 필터(Jimenez 2014)로 반씩 줄인다. 앞 단계는 원본 역할로 걸린다(둘째 단계의 `BloomBright` 는 `_listInputRole` 로).
 		     출력은 낮춘 해상도 첨부다(파이프라인이 `_resolutionDivisor` 로 정한다). 읽는 블룸이 꺼진 뷰에서는 읽는 패스가 없어 돌지 않는다(applyViewPassSelection).
 		     피라미드 단계마다 패스 하나라 여러 번 둔다(언리얼 · URP 블룸 체인도 단계가 패스다). PSO 와 실행은 패스 서술로 고른다(`getPassPSO` · 이름의 컴퓨트 PSO).
 		     블룸 다운샘플 패스가 블룸 셰이더(post_bloom.hlsl)에 추가하는 define 입니다. 합성 대신 반해상도의 밝은 부분만 내는 퍼뮤테이션을 고릅니다.
@@ -202,9 +202,9 @@
 		                    _computeImplementationConstant="BloomParams"
 		                    _passDefine="SW_PASS_BLOOM_DOWNSAMPLE=1"
 		                    _flags="HasInputContract | GenericFullscreen">
-			<_requiredInputs>
+			<_listRequiredInput>
 				<item>SourceColor</item>
-			</_requiredInputs>
+			</_listRequiredInput>
 		</RenderPassTypeInfo>
 		<!-- 블룸 피라미드의 업 단계입니다(post_bloom.hlsl 의 `SW_PASS_BLOOM_UPSAMPLE`). 아래 단계(원본 역할)를 9 탭 텐트로 키워 이 단계에 산란(`g_BloomParams.w`)만큼 섞는다.
 		     섞기는 출력 블렌드(XML `_blendPreset="Premultiplied"`)가 한다. 셰이더가 (텐트 × 산란, 산란)을 내면 블렌드 결과가 lerp(이 단계, 텐트, 산란)이다(유니티 URP 블룸 Scatter 와 같은 식).
@@ -216,16 +216,16 @@
 		                    _defaultShader="_shaderPostBloom"
 		                    _passDefine="SW_PASS_BLOOM_UPSAMPLE=1"
 		                    _flags="HasInputContract | GenericFullscreen">
-			<_requiredInputs>
+			<_listRequiredInput>
 				<item>SourceColor</item>
-			</_requiredInputs>
+			</_listRequiredInput>
 		</RenderPassTypeInfo>
 		<!-- 꺼지면(후처리를 끈 뷰 · 품질) 출력이 원본을 가리킨다(BypassesToSource) — 출력은 원본과 같은 HDR 형식이어야 한다(검증 3-6). -->
 		<RenderPassTypeInfo _name="Outline" _scope="View" _defaultShader="_shaderPostOutline" _flags="HasInputContract | GenericFullscreen | BypassesToSource">
-			<_requiredInputs>
+			<_listRequiredInput>
 				<item>SourceColor</item>
 				<item>SceneDepth</item>
-			</_requiredInputs>
+			</_listRequiredInput>
 		</RenderPassTypeInfo>
 		<!-- 기록은 화면 속도(물체 움직임 포함)로 지난 프레임 자리를 찾고 이번 원본의 이웃 범위로 자른다(taa.hlsl). 속도는 3x3 에서 가장 가까운 깊이의 것을 쓴다.
 		     하늘(깊이 1)은 속도 출력이 없어 깊이 · 지난 뷰-투영으로 카메라 재투영만 한다.
@@ -239,45 +239,45 @@
 		                    _defaultShader="_shaderTAA"
 		                    _defaultHistoryRole="GBufferAlbedo"
 		                    _flags="HasInputContract | DrawsDeclaredColor | BypassesToSource">
-			<_requiredInputs>
+			<_listRequiredInput>
 				<item>SourceColor</item>
 				<item>SceneDepth</item>
 				<item>Velocity</item>
-			</_requiredInputs>
-			<_rules>
+			</_listRequiredInput>
+			<_listRule>
 				<item>TemporalJitter</item>
-			</_rules>
+			</_listRule>
 		</RenderPassTypeInfo>
 		<!-- 가림 · 속도는 보기 모드의 화면 버퍼 보기만 읽는다(post_grade.hlsli CameraGrade::applyScreenBuffer). 걸리지 않으면 흰색 · 회색이다.
 		     깊이 · BloomBright 는 이 자리를 후처리 체인(post_chain.hlsl — 포워드 계열의 블룸 · 외곽선 · 톤맵 한 패스)으로 둘 때 읽는다. -->
 		<RenderPassTypeInfo _name="Tonemap" _scope="View" _executor="Tonemap" _defaultShader="_shaderTonemap" _flags="HasInputContract | GenericFullscreen | PostChain">
-			<_requiredInputs>
+			<_listRequiredInput>
 				<item>SourceColor</item>
-			</_requiredInputs>
-			<_optionalInputs>
+			</_listRequiredInput>
+			<_listOptionalInput>
 				<item>SceneDepth</item>
 				<item>BloomBright</item>
 				<item>AmbientOcclusion</item>
 				<item>Velocity</item>
-			</_optionalInputs>
+			</_listOptionalInput>
 		</RenderPassTypeInfo>
 		<!-- 화면에 낼 색(SourceColor)은 필수 입력이다 — 옛 코드는 선언이 없으면 "가장 나중 컬러" 를 이름 후보로 짐작했다(resolvePresentSource).
 		     후처리 체인(post_chain.hlsl)을 겸하면 깊이를 읽는다. BloomBright(BloomDownsample 출력)를 선언하면 체인의 블룸이 그것을 업샘플한다(모바일 파이프라인의 1/4 블룸).
 		     깊이 · BloomBright · 가림 · 속도는 톤맵을 겸한 체인(개발 파이프라인)만 읽는다(Tonemap 과 같은 계약).
 		     Present 패스의 define 입니다. 같은 셰이더(fullscreen_blit · post_chain)가 다른 패스에서도 그려, 화면에 내는 색을 셰이더 메시지로 적는 자리를 Present 로 가른다(present_output.hlsli). -->
 		<RenderPassTypeInfo _name="Present" _scope="View" _executor="Present" _defaultShader="_shaderFullscreenBlit" _passDefine="SW_PASS_PRESENT=1" _flags="HasInputContract | OutputPass | PostChain">
-			<_requiredInputs>
+			<_listRequiredInput>
 				<item>SourceColor</item>
-			</_requiredInputs>
-			<_optionalInputs>
+			</_listRequiredInput>
+			<_listOptionalInput>
 				<item>SceneDepth</item>
 				<item>BloomBright</item>
 				<item>AmbientOcclusion</item>
 				<item>Velocity</item>
-			</_optionalInputs>
-			<_engineResources>
+			</_listOptionalInput>
+			<_listEngineResource>
 				<item>UpscaleIntermediate</item>
-			</_engineResources>
+			</_listEngineResource>
 		</RenderPassTypeInfo>
 		<!-- 인버티드 헐(inverted hull, 뒤집은 껍질) 외곽선입니다. 씬 메시 중 퍼뮤테이션에 `MATERIAL_TAG_OUTLINE` 이 있는 배치만 노멀 방향으로 부풀려 앞면을 컬링해 그립니다(toon.hlsl).
 		     깊이는 테스트 · 쓰기 모두 한다(뒤에 오는 반투명이 외곽선에 가려진다). 뷰 모드는 받지 않는다(와이어프레임 · 표면 값 보기와 외곽선 머티리얼 배치가 없는 뷰에서는 패스가 빠진다 — `_viewCondition`).
@@ -308,24 +308,24 @@
 		     하늘 값은 엔진 상수(g_Sky*)로 받는다. 입력은 그려 둔 장면 색 · 깊이 뒤에 서게 하는 순서 선언이라 둘 다 선택이다(셰이더는 읽지 않는다).
 		     볼륨 구름(VolumetricClouds 출력)과 대기 LUT 둘(하늘 보기 · 전달률)만 읽는다 — 그 패스가 돌지 않은 뷰는 걸지 않는다. -->
 		<RenderPassTypeInfo _name="Sky" _scope="View" _executor="Sky" _viewCondition="Sky" _defaultShader="_shaderSky" _flags="HasInputContract | DepthTest | DrawsDeclaredColor">
-			<_optionalInputs>
+			<_listOptionalInput>
 				<item>SourceColor</item>
 				<item>SceneDepth</item>
 				<item>SkyClouds</item>
 				<item>SkyTransmittance</item>
 				<item>SkyView</item>
-			</_optionalInputs>
-			<_rules>
+			</_listOptionalInput>
+			<_listRule>
 				<item>DepthAttachment</item>
-			</_rules>
+			</_listRule>
 		</RenderPassTypeInfo>
 		<!-- 화면 2D(UI, 월드 글자)를 주 시점 출력(백버퍼, 게임 뷰 RT, 스크린샷 캡처)에 기존 내용을 유지한 채(Load) 그립니다. Present(톤맵) 뒤에 두고,
 		     Swapchain 을 쓰는 마지막 패스여야 합니다(검증). 주 출력에 마지막으로 그리는 뷰의 계획에만 남습니다(UI 가 PiP · 분할 화면에 덮이지 않습니다).
 		     입력 계약은 비어 있다 — 첨부를 읽지 않으므로 선언한 입력은 검증 오류다. -->
 		<RenderPassTypeInfo _name="Canvas" _scope="View" _executor="Canvas" _defaultShader="_shaderCanvas" _blend="Premultiplied" _flags="HasInputContract | OutputPass">
-			<_rules>
+			<_listRule>
 				<item>SwapchainLast</item>
-			</_rules>
+			</_listRule>
 		</RenderPassTypeInfo>
 		<!-- 디퍼드에서 G버퍼로 나타낼 수 없는 머티리얼(퍼뮤테이션에 `MATERIAL_FORWARD_ONLY` — 툰의 계단 · 림 · 맷캡)만 포워드 셰이딩으로 그리는 불투명 패스입니다.
 		     G버퍼 패스는 그 배치를 빼므로 조명 패스 뒤에 두고 같은 장면 깊이를 테스트 · 쓰기 합니다(유니티 URP 디퍼드의 `UniversalForwardOnly` 패스와 같은 자리). -->
@@ -345,14 +345,14 @@
 		                    _defaultShader="_shaderDepthOfField"
 		                    _computeImplementationConstant="CameraLens"
 		                    _flags="HasInputContract | GenericFullscreen | BypassesToSource">
-			<_requiredInputs>
+			<_listRequiredInput>
 				<item>SourceColor</item>
 				<item>SceneDepth</item>
-			</_requiredInputs>
+			</_listRequiredInput>
 		</RenderPassTypeInfo>
 		<!-- 인스턴스 강조 외곽선입니다(highlight_outline.hlsl). 강조 방식이 Outline 인 인스턴스(`GPUInstance::_highlight`)만 뒤집은 껍질로 깊이 테스트해 그립니다.
 		     상호작용 대상의 외곽선(언리얼 CustomDepth + 외곽선 후처리, 유니티 Render Objects 의 자리)이며 불투명 패스 뒤에 둡니다.
-		     강조 외곽선 — 머티리얼과 무관한 엔진 셰이더로 Outline 인스턴스가 있는 불투명 배치만 그리고(`_highlightStyles`), 그 안에서도 Outline 인스턴스만 정점이 남는다.
+		     강조 외곽선 — 머티리얼과 무관한 엔진 셰이더로 Outline 인스턴스가 있는 불투명 배치만 그리고(`_listHighlightStyle`), 그 안에서도 Outline 인스턴스만 정점이 남는다.
 		     깊이는 테스트만 한다(쓰면 뒤의 반투명이 껍질에 가려진다). 앞면을 컬링한 껍질이라 몸 둘레만 보인다. 타깃은 선언한 컬러 출력이다.
 		     강조 패스 넷은 와이어프레임 · 표면 값 보기와 제 방식의 인스턴스가 없는 뷰에서 빠진다(방식 목록이 조건이라 `_viewCondition` 을 적지 않는다 — 값 위를 덮지 않는다). -->
 		<RenderPassTypeInfo _name="HighlightOutline"
@@ -360,9 +360,9 @@
 		                    _executor="Highlight"
 		                    _defaultShader="_shaderHighlightOutline"
 		                    _flags="DepthTest | DrawsSceneMeshes | CullFront | DrawsDeclaredColor | RequiresPassDesc">
-			<_highlightStyles>
+			<_listHighlightStyle>
 				<item>Outline</item>
-			</_highlightStyles>
+			</_listHighlightStyle>
 		</RenderPassTypeInfo>
 		<!-- 감각 모드 외곽선입니다. 강조 방식이 Sense 인 인스턴스만 깊이 테스트 없이 그려 벽 너머에서도 보입니다(반투명 뒤, 톤맵 앞에 둡니다).
 		     감각 모드 강조 패스가 강조 셰이더(highlight_outline.hlsl)에 추가하는 define 입니다. Sense 인스턴스만 남기는 퍼뮤테이션을 고릅니다. -->
@@ -372,9 +372,9 @@
 		                    _defaultShader="_shaderHighlightOutline"
 		                    _passDefine="SW_PASS_HIGHLIGHT_SENSE=1"
 		                    _flags="DrawsSceneMeshes | CullFront | DrawsDeclaredColor | RequiresPassDesc">
-			<_highlightStyles>
+			<_listHighlightStyle>
 				<item>Sense</item>
-			</_highlightStyles>
+			</_listHighlightStyle>
 		</RenderPassTypeInfo>
 		<!-- 가려진 실루엣의 마스크입니다. 실루엣(OccludedFill · OccludedOutline) 인스턴스가 보이는 픽셀에 장면 깊이의 스텐실 비트를 세운다(색은 쓰지 않는다).
 		     언리얼 CustomDepth 의 자기 가림 판정 자리이고 `HighlightOccluded` 바로 앞에 둔다.
@@ -386,10 +386,10 @@
 		                    _defaultShader="_shaderHighlightOutline"
 		                    _passDefine="SW_PASS_HIGHLIGHT_OCCLUDED_MASK=1"
 		                    _flags="DepthTest | DrawsSceneMeshes | DrawsDeclaredColor | RequiresPassDesc">
-			<_highlightStyles>
+			<_listHighlightStyle>
 				<item>OccludedFill</item>
 				<item>OccludedOutline</item>
-			</_highlightStyles>
+			</_listHighlightStyle>
 		</RenderPassTypeInfo>
 		<!-- 가려진 실루엣입니다. 장면 깊이보다 뒤(깊이 비교 Greater)이면서 마스크 비트가 없는 픽셀만 단색 · 외곽선으로 칠한다(유니티 URP Render Objects 의 ZTest Greater 자리).
 		     실루엣 그리기 패스의 define 입니다. 단색 실루엣은 몸 그대로, 외곽선 실루엣은 껍질을 밀어 불투명도와 함께 그린다. -->
@@ -399,10 +399,10 @@
 		                    _defaultShader="_shaderHighlightOutline"
 		                    _passDefine="SW_PASS_HIGHLIGHT_OCCLUDED=1"
 		                    _flags="DepthTest | DrawsSceneMeshes | DrawsDeclaredColor | RequiresPassDesc">
-			<_highlightStyles>
+			<_listHighlightStyle>
 				<item>OccludedFill</item>
 				<item>OccludedOutline</item>
-			</_highlightStyles>
+			</_listHighlightStyle>
 		</RenderPassTypeInfo>
 		<!-- 높이 · 거리 지수 안개입니다(fog.hlsl). 장면 깊이로 시선 위 광학 두께를 구해 선언한 컬러 출력 위에 블렌드(프리멀티플라이: 안개색 × 불투명도 + 장면 × (1 - 불투명도))합니다 —
 		     그래서 입력은 장면 깊이뿐이고 출력은 앞 패스가 칠한 색 첨부입니다(복사 첨부를 따로 두지 않는다). 불투명 · 하늘 · 반투명 뒤, 후처리 앞에 둡니다.
@@ -411,13 +411,13 @@
 		     색 첨부를 읽지 않으므로 입력은 장면 깊이와 공중 원근 LUT 다 — 읽으면서 쓰는 첨부가 없다.
 		     볼륨 안개(VolumetricFogIntegrate 출력)는 선택이다. 그 패스가 돌지 않은 뷰는 걸지 않아 평범한 안개다. -->
 		<RenderPassTypeInfo _name="Fog" _scope="View" _executor="Fog" _viewCondition="Fog" _defaultShader="_shaderFog" _blend="Premultiplied" _flags="HasInputContract | DrawsDeclaredColor">
-			<_requiredInputs>
+			<_listRequiredInput>
 				<item>SceneDepth</item>
-			</_requiredInputs>
-			<_optionalInputs>
+			</_listRequiredInput>
+			<_listOptionalInput>
 				<item>SkyAerialPerspective</item>
 				<item>FogVolume</item>
-			</_optionalInputs>
+			</_listOptionalInput>
 		</RenderPassTypeInfo>
 		<!-- 장면 색 사본입니다. 원본 색(`SourceColor`)을 선언한 컬러 출력(`SceneColorCopy` 역할)으로 그대로 복사합니다 — 셰이더 · PSO 가 없습니다(CopyPassExecutor.cpp).
 		     반투명 패스는 장면 색에 섞으며 쓰므로 그 색을 읽을 수 없다. 반투명 패스가 이 출력을 같은 역할의 입력으로 선언하면 물의 굴절이 읽습니다(`g_SceneColorCopyIndex`).
@@ -425,18 +425,18 @@
 		     원본이 멀티샘플 첨부(`RenderPassAttachment::_sampleCount`)면 같은 복사가 샘플을 평균 내 단일 샘플 출력에 풉니다(리졸브). 멀티샘플을 읽는 길은 이 패스뿐이라 한 파이프라인에 여럿 둘 수 있습니다.
 		     멀티샘플을 푸는 패스와 굴절이 읽을 사본을 뜨는 패스가 한 파이프라인에 함께 있을 수 있다. PSO · 종류 상태가 없어 서술만으로 돈다. -->
 		<RenderPassTypeInfo _name="SceneColorCopy" _scope="RepeatableView" _executor="Copy" _flags="HasInputContract | DrawsDeclaredColor | CullWhenUnconsumed | CopiesSource">
-			<_requiredInputs>
+			<_listRequiredInput>
 				<item>SourceColor</item>
-			</_requiredInputs>
+			</_listRequiredInput>
 		</RenderPassTypeInfo>
 		<!-- 장면 깊이 사본입니다. 장면 깊이(`SceneDepth`)를 선언한 R32 실수 컬러 출력(`SceneDepthCopy` 역할)으로 풀스크린 셰이더(scene_depth_copy.hlsl)가 텍셀 그대로 옮깁니다.
 		     반투명 패스는 장면 깊이를 깊이 붙임으로 쥐고 있어 읽을 수 없다(백엔드마다 읽기 전용 깊이 + SRV 상태를 보장하지 못한다). 반투명 패스가 이 출력을 같은 역할의 입력으로 선언하면
 		     물의 화면 공간 두께(`g_SceneDepthCopyIndex`)가 읽습니다. 반투명 앞에 둡니다(언리얼의 Scene Depth 사본 · 유니티 URP 의 Depth Texture 와 같은 자리).
 		     꺼지는 조건이 없다 — 반투명이 읽는 입력이라 늘 돈다. -->
 		<RenderPassTypeInfo _name="SceneDepthCopy" _scope="View" _defaultShader="_shaderSceneDepthCopy" _flags="HasInputContract | GenericFullscreen">
-			<_requiredInputs>
+			<_listRequiredInput>
 				<item>SceneDepth</item>
-			</_requiredInputs>
+			</_listRequiredInput>
 		</RenderPassTypeInfo>
 		<!-- 화면 왜곡 누적입니다. 반투명 배치 중 머티리얼에 `MATERIAL_DISTORTION` 이 있는 것만 머티리얼 셰이더의 왜곡 훅(`computeMaterialDistortion`)으로 그려
 		     화면 UV 오프셋을 선언한 R16G16 실수 출력(`Distortion` 역할, 클리어 0)에 더한다(가산 블렌드 — 겹친 왜곡이 합쳐진다). 장면 깊이로 테스트만 한다(가려진 왜곡은 없다).
@@ -463,11 +463,11 @@
 		                    _defaultShader="_shaderDistortionApply"
 		                    _requiredVisibleBatches="Distortion"
 		                    _flags="HasInputContract | DrawsDeclaredColor">
-			<_requiredInputs>
+			<_listRequiredInput>
 				<item>SceneColorCopy</item>
 				<item>Distortion</item>
 				<item>SceneDepth</item>
-			</_requiredInputs>
+			</_listRequiredInput>
 		</RenderPassTypeInfo>
 		<!-- 화면 공간 반사입니다(screen_space_reflection.hlsl). G버퍼 노멀로 반사한 광선을 장면 깊이에 대고 나아가 맞은 자리의 장면 색 사본(`SceneColorCopy`)을 읽어
 		     선언한 컬러 출력(장면 색) 위에 프리멀티플라이 블렌드합니다 — 안개와 같은 모양이라 출력이 장면 색 그대로이고 반투명이 그 위에 그린다. 디퍼드에서 하늘 · 사본 뒤, 반투명 앞에 둡니다.
@@ -481,20 +481,20 @@
 		                    _defaultShader="_shaderScreenSpaceReflection"
 		                    _blend="Premultiplied"
 		                    _flags="HasInputContract | DrawsDeclaredColor">
-			<_requiredInputs>
+			<_listRequiredInput>
 				<item>SceneColorCopy</item>
 				<item>SceneDepth</item>
 				<item>GBufferNormal</item>
 				<item>GBufferAlbedo</item>
-			</_requiredInputs>
-			<_optionalInputs>
+			</_listRequiredInput>
+			<_listOptionalInput>
 				<item>GBufferMaterial</item>
-			</_optionalInputs>
-			<_engineResources>
+			</_listOptionalInput>
+			<_listEngineResource>
 				<item>DepthHistory</item>
 				<item>HZB</item>
 				<item>HZBTiles</item>
-			</_engineResources>
+			</_listEngineResource>
 		</RenderPassTypeInfo>
 		<!-- 모션 블러입니다. 불투명 지오메트리 패스가 쓴 화면 속도(Velocity 역할 입력 — 물체마다 지난 월드 행렬 · 스킨 위치)를 따라 원본을 섞습니다(motion_blur.hlsl).
 		     그리지 않은 픽셀(하늘)은 깊이로 복원한 월드 위치를 지난 프레임 뷰-투영(`g_PreviousViewProj`)으로 다시 투영한 카메라 속도다.
@@ -502,12 +502,12 @@
 		     피사계 심도와 같이 패스를 기록하지 않고 출력 이름이 원본을 가리킵니다(`BypassesToSource`).
 		     디퍼드는 피사계 심도와 Tonemap 사이에, 포워드는 피사계 심도와 후처리 체인(Present) 사이에 둡니다. -->
 		<RenderPassTypeInfo _name="MotionBlur" _scope="View" _viewCondition="MotionBlur" _defaultShader="_shaderMotionBlur" _flags="HasInputContract | GenericFullscreen | BypassesToSource">
-			<_requiredInputs>
+			<_listRequiredInput>
 				<item>SourceColor</item>
 				<item>SceneDepth</item>
 				<item>Velocity</item>
 				<item>VelocityNeighborMax</item>
-			</_requiredInputs>
+			</_listRequiredInput>
 		</RenderPassTypeInfo>
 		<!-- 모션 블러 타일 최대 속도입니다(motion_blur_tile_max.hlsl — McGuire 2012 TileMax, 언리얼 VelocityFlatten 자리). 화면 속도 · 장면 깊이(하늘의 카메라 재투영)를 읽어
 		     16² 픽셀 타일마다 가장 긴 속도를 1/16 첨부(VelocityTileMax)에 쓴다. 읽는 패스(NeighborMax → MotionBlur)가 꺼진 뷰에서는 돌지 않는다.
@@ -518,10 +518,10 @@
 		                    _viewCondition="MotionBlur"
 		                    _defaultShader="_shaderMotionBlurTileMax"
 		                    _flags="HasInputContract | GenericFullscreen | CullWhenUnconsumed">
-			<_requiredInputs>
+			<_listRequiredInput>
 				<item>SceneDepth</item>
 				<item>Velocity</item>
-			</_requiredInputs>
+			</_listRequiredInput>
 		</RenderPassTypeInfo>
 		<!-- 모션 블러 이웃 최대 속도입니다(motion_blur_neighbor_max.hlsl — McGuire 2012 NeighborMax). 타일 최대 속도(원본 역할)의 3x3 이웃 중 가장 긴 것을 같은 크기 첨부
 		     (VelocityNeighborMax — 역할 VelocityNeighborMax)에 쓴다. 모션 블러가 그 방향으로 흐려 빠른 물체의 흐림이 윤곽 밖으로 번진다.
@@ -531,9 +531,9 @@
 		                    _viewCondition="MotionBlur"
 		                    _defaultShader="_shaderMotionBlurNeighborMax"
 		                    _flags="HasInputContract | GenericFullscreen | CullWhenUnconsumed">
-			<_requiredInputs>
+			<_listRequiredInput>
 				<item>SourceColor</item>
-			</_requiredInputs>
+			</_listRequiredInput>
 		</RenderPassTypeInfo>
 		<!-- 화면 공간 간접 확산광(SSGI)입니다(ssgi.hlsl). 반투명 앞에 떠 둔 장면 색(`SceneColorCopy`)을 깊이 · G버퍼 노멀로 반구에서 걸어 가까운 면이 튕긴 빛을 모으고,
 		     G버퍼 알베도를 곱해 선언한 컬러 출력(조명 첨부)에 더한다(XML `_blendPreset="Additive"`). 프로브 GI(먼 빛)는 조명 패스가 이미 그렸고 이 패스는 가까운 튐만 더한다
@@ -541,12 +541,12 @@
 		     출력(조명 첨부)을 여러 패스가 쓰므로 뷰마다 건너뛰는 효과가 아니다 — 켜고 끄는 것은 파이프라인 XML 이다(engine/pipelines/deferred/deferred_pipeline_gi.xml). SceneColorCopy 뒤 · 반투명 앞에 둔다.
 		     조명 첨부에 더하는 효과다 — 그 첨부를 읽을 수 없어 장면 색 사본을 읽는다. 알베도는 계약상 필수다(튄 빛을 받는 면의 색). -->
 		<RenderPassTypeInfo _name="ScreenSpaceGI" _scope="View" _defaultShader="_shaderScreenSpaceGI" _flags="HasInputContract | GenericFullscreen | RequiresPassDesc">
-			<_requiredInputs>
+			<_listRequiredInput>
 				<item>SceneColorCopy</item>
 				<item>SceneDepth</item>
 				<item>GBufferNormal</item>
 				<item>GBufferAlbedo</item>
-			</_requiredInputs>
+			</_listRequiredInput>
 		</RenderPassTypeInfo>
 		<!-- 빛마다의 렌즈 플레어 스프라이트입니다(lens_flare.hlsl). 플레어를 단 빛(`LightComponent::_lensFlarePath`)을 주 시점에 투영해 데이터(`LensFlareAsset`)의 원소를
 		     빛 → 화면 가운데 축 위에 그리고, 빛 자리 둘레의 장면 깊이로 가림을, 화면 가장자리로 감쇠를 곱한다(`LensFlareSpriteBuffer`). 선언한 HDR 컬러 출력에 가산 블렌드로 더한다
@@ -559,9 +559,9 @@
 		                    _defaultShader="_shaderLensFlare"
 		                    _blend="Straight"
 		                    _flags="HasInputContract | DrawsDeclaredColor | RequiresPassDesc">
-			<_requiredInputs>
+			<_listRequiredInput>
 				<item>SceneDepth</item>
-			</_requiredInputs>
+			</_listRequiredInput>
 		</RenderPassTypeInfo>
 		<!-- DBuffer 데칼입니다(decal.hlsl — 언리얼 DBuffer Decal · 유니티 HDRP DBuffer). 씬의 데칼(`DecalComponent`)마다 상자 볼륨(뒷면 삼각형, `DrawsBoxVolume`)을 그려
 		     깊이 프리패스가 쓴 장면 깊이에서 위치를 복원하고, 상자 안의 픽셀만 DBufferA · B · C(색 · 노멀 · 거칠기 금속도 — 선언한 컬러 출력 셋, 이 차례)에 프리멀티플라이로 쌓는다.
@@ -575,14 +575,14 @@
 		                    _defaultShader="_shaderDecal"
 		                    _blend="Straight"
 		                    _flags="HasInputContract | DrawsDeclaredColor | CullWhenUnconsumed | DrawsBoxVolume">
-			<_requiredInputs>
+			<_listRequiredInput>
 				<item>SceneDepth</item>
-			</_requiredInputs>
-			<_rules>
+			</_listRequiredInput>
+			<_listRule>
 				<item>DBufferOutputs</item>
-			</_rules>
+			</_listRule>
 		</RenderPassTypeInfo>
-		<!-- 후처리 머티리얼입니다(언리얼 Post Process Material · 유니티 Full Screen Pass). 뷰의 블렌더블(`PostProcessSettings::_blendableList`) 가운데 이 패스의 자리(`_blendableLocation`)의 것을
+		<!-- 후처리 머티리얼입니다(언리얼 Post Process Material · 유니티 Full Screen Pass). 뷰의 블렌더블(`PostProcessSettings::_listBlendable`) 가운데 이 패스의 자리(`_blendableLocation`)의 것을
 		     목록 차례로 원본 위에 그린다. 머티리얼마다 풀스크린 삼각형 하나, 머티리얼 셰이더(PostProcess 영역, post_process_material.hlsli)와 원소 버퍼 하나(`FramePostProcessMaterials`).
 		     톤맵 앞 · 뒤 자리는 원본(SourceColor)을 출력에 복사한 뒤 무게만큼 프리멀티플라이 블렌드하고, 그릴 머티리얼이 없는 뷰는 출력이 원본을 가리킨다(`BypassesToSource`).
 		     톤맵 대신 자리는 HDR 원본을 읽어 톤맵 출력(다른 패스와 함께 쓰는 출력) 위에 무게만큼 덮는다 — 복사도 고르기도 없다(전용 실행 `executePostProcessMaterialPass`(PostProcessMaterialPassExecutor.cpp)).
@@ -594,23 +594,23 @@
 		                    _executor="PostProcessMaterial"
 		                    _viewCondition="PostProcessMaterials"
 		                    _flags="HasInputContract | DrawsDeclaredColor | BypassesToSource">
-			<_requiredInputs>
+			<_listRequiredInput>
 				<item>SourceColor</item>
-			</_requiredInputs>
-			<_optionalInputs>
+			</_listRequiredInput>
+			<_listOptionalInput>
 				<item>SceneDepth</item>
 				<item>GBufferAlbedo</item>
 				<item>GBufferNormal</item>
 				<item>GBufferMaterial</item>
 				<item>GBufferCustomData</item>
-			</_optionalInputs>
-			<_engineResources>
+			</_listOptionalInput>
+			<_listEngineResource>
 				<item>PostProcessChainBeforeTonemap</item>
 				<item>PostProcessChainAfterTonemap</item>
-			</_engineResources>
-			<_rules>
+			</_listEngineResource>
+			<_listRule>
 				<item>BlendableLocation</item>
-			</_rules>
+			</_listRule>
 		</RenderPassTypeInfo>
 		<!-- 볼륨 구름입니다(volumetric_clouds.hlsl — 언리얼 Volumetric Cloud · 유니티 HDRP Volumetric Clouds 자리). 씬의 하늘이 볼륨 구름(`SkyCloudMode::Volumetric`)이면 저해상도 첨부(SkyCloudColor)에
 		     층을 걷고 뷰의 구름 기록과 섞는다. 스카이 패스(`Sky`)가 그 출력을 하늘 위에 얹으므로 장면 깊이를 쓴 뒤 · 하늘 앞에 둔다.
@@ -625,12 +625,12 @@
 		                    _defaultShader="_shaderVolumetricClouds"
 		                    _defaultHistoryRole="GBufferAlbedo"
 		                    _flags="HasInputContract | GenericFullscreen | CullWhenUnconsumed">
-			<_requiredInputs>
+			<_listRequiredInput>
 				<item>SceneDepth</item>
-			</_requiredInputs>
-			<_optionalInputs>
+			</_listRequiredInput>
+			<_listOptionalInput>
 				<item>SourceColor</item>
-			</_optionalInputs>
+			</_listOptionalInput>
 		</RenderPassTypeInfo>
 		<!-- 먼 구름 맵입니다(volumetric_clouds.hlsl 의 `SW_PASS_CLOUD_FAR_BAKE`). 층까지의 거리가 `SW_CLOUD_FAR_START_KM` 보다 먼 낮은 시선의 구름을 방위 × 높이 맵(CloudFarMap)에 굽는다.
 		     볼륨 구름 패스가 선택 입력으로 읽어 그 시선을 걷지 않는다. 구름 · 빛 값과 바람이 흘린 칸이 그대로면 남은 맵을 다시 읽는다(`CloudFarInputs`). `gv_cloudFarBake` 가 끄면(기본) 돌지 않는다.
@@ -644,9 +644,9 @@
 		                    _passDefine="SW_PASS_CLOUD_FAR_BAKE=1"
 		                    _cacheInputs="CloudLayer"
 		                    _flags="HasInputContract | GenericFullscreen | CullWhenUnconsumed">
-			<_rules>
+			<_listRule>
 				<item>FixedSizeLoadOutput</item>
-			</_rules>
+			</_listRule>
 		</RenderPassTypeInfo>
 		<!-- 대기 전달률 LUT 입니다(sky.hlsl 의 `SW_PASS_SKY_TRANSMITTANCE_LUT` — Hillaire 2020, 언리얼 SkyAtmosphere 의 TransmittanceLUT 자리). 고정 크기 첨부(SkyTransmittanceLUT, 256x64)에
 		     텍셀마다 (반지름, 천정 코사인)에서 대기 끝까지의 전달률을 쓴다. 대기 모드가 아닌 뷰 · 표면 값 보기는 기록하지 않고 출력이 없다(`CullWhenUnconsumed` 고르기). C++ 거울은 `SkyAtmosphere::createTables`.
@@ -669,9 +669,9 @@
 		                    _passDefine="SW_PASS_SKY_MULTI_SCATTERING_LUT=1"
 		                    _cacheInputs="Atmosphere"
 		                    _flags="HasInputContract | GenericFullscreen | CullWhenUnconsumed | OverlapsAsyncCompute">
-			<_requiredInputs>
+			<_listRequiredInput>
 				<item>SkyTransmittance</item>
-			</_requiredInputs>
+			</_listRequiredInput>
 		</RenderPassTypeInfo>
 		<!-- 하늘 보기 LUT 입니다(`SW_PASS_SKY_VIEW_LUT`, 192x108 — 해 방위 기준 경도 · 지평선에 몰린 위도). 전달률 · 다중 산란을 읽고 스카이 패스가 하늘빛으로 읽는다. 켜지는 조건은 전달률 LUT 와 같다.
 		     다중 산란 LUT 는 원본(SourceColor) 역할로 읽는다. LUT 패스끼리만 읽어 엔진 칸을 따로 두지 않는다. -->
@@ -682,10 +682,10 @@
 		                    _passDefine="SW_PASS_SKY_VIEW_LUT=1"
 		                    _cacheInputs="AtmosphereLight"
 		                    _flags="HasInputContract | GenericFullscreen | CullWhenUnconsumed | OverlapsAsyncCompute">
-			<_requiredInputs>
+			<_listRequiredInput>
 				<item>SkyTransmittance</item>
 				<item>SourceColor</item>
-			</_requiredInputs>
+			</_listRequiredInput>
 		</RenderPassTypeInfo>
 		<!-- 공중 원근 LUT 입니다(`SW_PASS_SKY_AERIAL_PERSPECTIVE` — 언리얼 CameraAerialPerspectiveVolume 자리). 화면 32x32 칸 × 깊이 조각 32 개(1 km 씩)의 (산란 rgb, 평균 전달률)을
 		     조각을 가로로 이은 2D 첨부(SkyAerialPerspectiveLUT, 1024x32)에 쓴다. 안개 패스가 장면 위에 덮는다. 켜지는 조건은 전달률 LUT 와 같다. -->
@@ -696,10 +696,10 @@
 		                    _passDefine="SW_PASS_SKY_AERIAL_PERSPECTIVE=1"
 		                    _cacheInputs="AtmosphereLightView"
 		                    _flags="HasInputContract | GenericFullscreen | CullWhenUnconsumed | OverlapsAsyncCompute">
-			<_requiredInputs>
+			<_listRequiredInput>
 				<item>SkyTransmittance</item>
 				<item>SourceColor</item>
-			</_requiredInputs>
+			</_listRequiredInput>
 		</RenderPassTypeInfo>
 		<!-- 구름 그림자 맵입니다(volumetric_clouds.hlsl 의 `SW_PASS_CLOUD_SHADOW` — 언리얼 Volumetric Cloud 의 Cloud Shadow 자리). 눈을 가운데 둔 구름 층 가운데 평면의 자리마다
 		     해 쪽으로 층을 지나는 전달률을 고정 크기 첨부(CloudShadowMap)에 굽는다. 조명 · 포워드 불투명이 방향광에 곱한다. 볼륨 구름이 없거나 `gv_cloudShadows` 가 끄면 출력이 없다.
@@ -720,13 +720,13 @@
 		                    _viewCondition="ShadowMomentFilter"
 		                    _defaultShader="_shaderShadowMoment"
 		                    _flags="HasInputContract | GenericFullscreen | CullWhenUnconsumed">
-			<_optionalInputs>
+			<_listOptionalInput>
 				<item>ShadowMap</item>
 				<item>ShadowMoment</item>
-			</_optionalInputs>
-			<_rules>
+			</_listOptionalInput>
+			<_listRule>
 				<item>ShadowMomentInput</item>
-			</_rules>
+			</_listRule>
 		</RenderPassTypeInfo>
 		<!-- 볼륨 안개의 froxel 주입입니다(volumetric_fog.hlsl — 언리얼 Volumetric Fog 의 Light Scattering 단계와 같은 자리). 고정 크기 첨부(froxel 아틀라스: 화면 칸 X × (Y × 깊이 조각))의
 		     텍셀마다 지터한 자리의 안개 소멸 계수와 빛(앰비언트 + 해 × 그림자 맵 + 라이트 그리드의 점광 · 스폿)을 구해, 지난 froxel 을 재투영한 기록과 섞는다.
@@ -741,13 +741,13 @@
 		                    _defaultShader="_shaderVolumetricFog"
 		                    _defaultHistoryRole="GBufferAlbedo"
 		                    _flags="HasInputContract | GenericFullscreen | CullWhenUnconsumed">
-			<_optionalInputs>
+			<_listOptionalInput>
 				<item>ShadowMap</item>
 				<item>ShadowMoment</item>
-			</_optionalInputs>
-			<_rules>
+			</_listOptionalInput>
+			<_listRule>
 				<item>FogVolumeOutput</item>
-			</_rules>
+			</_listRule>
 		</RenderPassTypeInfo>
 		<!-- 볼륨 안개의 누적입니다(volumetric_fog.hlsl 의 `SW_PASS_VOLUMETRIC_FOG_INTEGRATE`). froxel 주입 결과(원본)를 칸마다 앞에서 뒤로 더해 조각 끝까지의 (산란 rgb, 투과율)을
 		     같은 크기 첨부(`FogVolume` 역할)에 쓴다. 안개 패스(`Fog`)가 그것을 선택 입력으로 읽는다.
@@ -759,12 +759,12 @@
 		                    _defaultShader="_shaderVolumetricFog"
 		                    _passDefine="SW_PASS_VOLUMETRIC_FOG_INTEGRATE=1"
 		                    _flags="HasInputContract | GenericFullscreen | CullWhenUnconsumed">
-			<_requiredInputs>
+			<_listRequiredInput>
 				<item>SourceColor</item>
-			</_requiredInputs>
-			<_rules>
+			</_listRequiredInput>
+			<_listRule>
 				<item>FogVolumeOutput</item>
-			</_rules>
+			</_listRule>
 		</RenderPassTypeInfo>
 		<!-- 2 단계 가림의 뒤 단계입니다 — 깊이 프리패스가 그린 이번 프레임 깊이로 HZB 를 다시 짓고, 앞 단계(프레임 패스 GPUCull)에서 가려져 빠진 차례만 다시 컬링해
 		     이제 보이는 것을 주 시점 간접 인자에 더합니다(gpu_cull.hlsl 머리말 · `FramePassRecorder::recordLateOcclusion`). 셰이더 칸은 비워 둔다(엔진 PSO — HZB 짓기 · 컬링).
@@ -773,7 +773,7 @@
 		     프리패스 뒤 HZB · 가림 재판정 자리).
 		     셰이더 없이 엔진 PSO(HZB 짓기 · 컬링)로 도는 전용 실행이다(`FramePassRecorder::recordLateOcclusion`). 입력 · 출력 선언은 종류가 한다(`ViewGraphResource`). -->
 		<RenderPassTypeInfo _name="LateOcclusion" _scope="View" _executor="LateOcclusion" _viewCondition="MainView">
-			<_engineResources>
+			<_listEngineResource>
 				<item>SceneDepthAttachment</item>
 				<item>DepthHistory</item>
 				<item>HZB</item>
@@ -782,7 +782,7 @@
 				<item>CullVisibleInstances</item>
 				<item>CullLODState</item>
 				<item>OccludedOrders</item>
-			</_engineResources>
+			</_listEngineResource>
 		</RenderPassTypeInfo>
 		<!-- 파이프라인 XML 이 고른 컴퓨트 셰이더(`_shaderPath` · `_computeEntryPoint`)를 돌립니다 — 코드 없이 데이터만으로 효과를 더하는 패스입니다(언리얼 RDG 의 컴퓨트 패스 자리).
 		     선언한 컬러 출력 하나에 쓰고 입력(최대 둘, 깊이 형식 제외)을 읽습니다. 첨부는 RW 텍스처로 묶입니다(`compute_pass.hlsli` 의 루트 상수). 디스패치는 출력 크기만큼의 스레드다(그룹 크기는 셰이더 리플렉션).
@@ -867,9 +867,9 @@
 		     깊이 없이 R32 실수 RT 하나에 풀스크린 삼각형을 그린다(입력은 C++ 가 직접 건다 — 파이프라인 패스가 아니라 입력 계약이 없다).
 		     깊이 히스토리의 고정 포맷입니다(깊이 하나 — 컴퓨트가 RW 텍스처로 읽는다. R32 실수는 네 백엔드 모두 형식 있는 UAV 읽기가 된다). -->
 		<RenderPassTypeInfo _name="DepthHistory" _scope="Frame" _executor="DepthHistory" _defaultShader="_shaderDepthHistory">
-			<_colorFormats>
+			<_listColorFormat>
 				<item>R32_FLOAT</item>
-			</_colorFormats>
+			</_listColorFormat>
 		</RenderPassTypeInfo>
 		<!-- 자동 노출의 측정 · 적응 풀스크린(auto_exposure.hlsl)입니다. HDR 원본의 평균 로그 휘도를 재어 지난 EV 에서 목표 EV 로 다가간 값을 뷰의 1x1 R32 실수 RT 에 씁니다.
 		     톤맵하는 패스(Tonemap, 후처리 체인 Present)가 자기 그리기 바로 앞에 같은 리스트로 기록한다(`FrameAutoExposure::recordAutoExposure`).
@@ -877,18 +877,18 @@
 		     자동 노출 기록의 고정 포맷입니다 — R: 지금 EV(톤맵이 읽는다), G: 목표 EV(되읽어 적응이 남은 정도를 본다). 음수 EV 가 있어 UNORM 은 안 된다.
 		     기록 텍스처도 이 값으로 만든다(`FrameAutoExposure::ensureAutoExposureHistory`) — PSO 와 텍스처 포맷이 갈라지면 DX12 · Vulkan 이 G 를 쓰지 않는다. -->
 		<RenderPassTypeInfo _name="AutoExposure" _scope="Internal" _defaultShader="_shaderAutoExposure">
-			<_colorFormats>
+			<_listColorFormat>
 				<item>R32G32_FLOAT</item>
-			</_colorFormats>
+			</_listColorFormat>
 		</RenderPassTypeInfo>
 		<!-- FSR 1 의 EASU(fsr1.hlsl) — Present 원본(배율 크기)을 뷰포트 크기 중간 RT 로 키웁니다. Present 가 렌더 패스를 열기 전에 기록한다(`FrameUpscale::recordUpscaleEasu`).
 		     뷰포트 크기 중간 RT(RGBA8 — 톤맵한 [0,1] 색) 하나에 그린다. 원본은 C++ 가 루트 상수 · 엔진 슬롯으로 건다.
 		     FSR 1 중간 RT 의 고정 포맷입니다(EASU 출력 — 톤맵한 [0,1] 색이라 AMD 권고대로 32 bpp).
 		     채널 10 비트는 HDR 화면 출력의 신호가 8 비트로 뭉개지지 않게 한다. -->
 		<RenderPassTypeInfo _name="UpscaleEasu" _scope="Internal" _defaultShader="_shaderUpscale">
-			<_colorFormats>
+			<_listColorFormat>
 				<item>R10G10B10A2_UNORM</item>
-			</_colorFormats>
+			</_listColorFormat>
 		</RenderPassTypeInfo>
 		<!-- FSR 1 의 RCAS(fsr1.hlsl 의 `SW_PASS_FSR_RCAS`) — 중간 RT 를 선명하게 해 Present 대상에 그립니다. 대상 포맷마다 PSO 가 다른 출력 패스다(Present 와 같다).
 		     Present 대상에 그리는 출력 패스다 — 포맷마다 PSO 를 만든다(collectOutputPSOJobs). 엔진 PSO 는 쓰지 않는다.
@@ -1015,15 +1015,15 @@
 		     화면 출력 인코딩의 퍼뮤테이션입니다(display_encode.hlsli — 1 HDR10 PQ, 2 scRGB 선형. 0 SDR 은 인코딩 패스가 없다).
 		     HDR 화면 출력의 고정 포맷 — HDR10 백버퍼, scRGB 백버퍼 · 장면 출력 RT(`FrameDisplayEncode`)는 R16G16B16A16 실수다. -->
 		<RenderPassTypeInfo _name="DisplayEncodeHDR10" _scope="Internal" _defaultShader="_shaderDisplayEncode" _passDefine="SW_DISPLAY_OUTPUT=1" _flags="DisplayOutput">
-			<_colorFormats>
+			<_listColorFormat>
 				<item>R10G10B10A2_UNORM</item>
-			</_colorFormats>
+			</_listColorFormat>
 		</RenderPassTypeInfo>
 		<!-- scRGB 인코딩 출력입니다(display_encode.hlsl, `SW_DISPLAY_OUTPUT=2`) — 선형 Rec.709 × (nits / 80) 을 R16G16B16A16 실수 백버퍼에 쓴다. 나머지는 `DisplayEncodeHDR10` 과 같다. -->
 		<RenderPassTypeInfo _name="DisplayEncodeScRGB" _scope="Internal" _defaultShader="_shaderDisplayEncode" _passDefine="SW_DISPLAY_OUTPUT=2" _flags="DisplayOutput">
-			<_colorFormats>
+			<_listColorFormat>
 				<item>R16G16B16A16_FLOAT</item>
-			</_colorFormats>
+			</_listColorFormat>
 		</RenderPassTypeInfo>
 		<!-- HDR 출력의 UI 합성입니다(display_encode.hlsl, `SW_DISPLAY_UI_COMPOSITE`). SDR UI RT(미리 곱한 알파 — Canvas · 개발 겹치기 · 렌더 스레드 UI 가 그린다)를
 		     종이 흰색 휘도의 출력 신호로 옮겨 장면 출력 RT 위에 섞는다(언리얼 `r.HDR.UI.CompositeMode`). 인코딩 바로 앞에 돈다. 모니터가 HDR 을 받을 때만 PSO 가 있다.
@@ -1035,9 +1035,9 @@
 		                    _passDefine="SW_DISPLAY_UI_COMPOSITE=1"
 		                    _blend="Premultiplied"
 		                    _flags="DisplayOutput">
-			<_colorFormats>
+			<_listColorFormat>
 				<item>R16G16B16A16_FLOAT</item>
-			</_colorFormats>
+			</_listColorFormat>
 		</RenderPassTypeInfo>
-	</_types>
+	</_listType>
 </RenderPassTypeTable>

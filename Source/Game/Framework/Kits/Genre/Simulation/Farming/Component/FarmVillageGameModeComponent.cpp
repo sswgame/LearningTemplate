@@ -56,8 +56,8 @@ namespace sw
         , _schedule{}
         , _pendingSave{}
         , _bHasPendingSave{ SW_FALSE }
-        , _positions{}
-        , _bodySpeeds{}
+        , _listPosition{}
+        , _listBodySpeed{}
         , _significancePolicy{}
     {
     }
@@ -74,15 +74,15 @@ namespace sw
         }
         if ( _navGrid.initialize( _navWidth, _navHeight, _navCellSize, _navOrigin ) == false )
             return false;
-        const vector<string_view> obstacleNames = StringUtil::split( string_view{ _navObstacleNames }, ", ", StringUtil::kSplitDropEmpty );
-        const GameObjectManager*  pManager      = getOwner().getManager();
-        uint32                    blockedCount  = 0;
-        vector<const GameObject*> obstacles;
-        for ( const string_view obstacleName : obstacleNames )
+        const vector<string_view> listObstacleName = StringUtil::split( string_view{ _navObstacleNames }, ", ", StringUtil::kSplitDropEmpty );
+        const GameObjectManager*  pManager         = getOwner().getManager();
+        uint32                    blockedCount     = 0;
+        vector<const GameObject*> listObstacle;
+        for ( const string_view obstacleName : listObstacleName )
         {
             // 장애물 이름이거나 저장소가 번호를 붙인 같은 이름(`Tree_3`)인 오브젝트 — 밑 이름 색인이라 씬을 돌지 않는다.
-            pManager->collectGameObjectsByBaseName( obstacleName, obstacles );
-            for ( const GameObject* pObject : obstacles )
+            pManager->collectGameObjectsByBaseName( obstacleName, listObstacle );
+            for ( const GameObject* pObject : listObstacle )
             {
                 const RigidBodyComponent* const pBody   = pObject->getComponent<RigidBodyComponent>();
                 const bool                      bStatic = pBody != nullptr && pBody->getBodyType() == PhysicsBodyType::Static;
@@ -106,8 +106,8 @@ namespace sw
         _schedule.setPathing( nullptr, &_finePathing );
         if ( _schedule.initialize( *_pCatalog, settings, FarmVillageGameModeComponentInternal::computeAbsoluteMinute( clock ) ) == false )
             return false;
-        _positions.assign( static_cast<size_t>( _schedule.getNPCCount() ), float3{} );
-        _bodySpeeds.assign( static_cast<size_t>( _schedule.getNPCCount() ), 0.0f );
+        _listPosition.assign( static_cast<size_t>( _schedule.getNPCCount() ), float3{} );
+        _listBodySpeed.assign( static_cast<size_t>( _schedule.getNPCCount() ), 0.0f );
         return true;
     }
 
@@ -116,7 +116,7 @@ namespace sw
         for ( int32 npcIndex = 0; npcIndex < _schedule.getNPCCount(); ++npcIndex )
         {
             _schedule.setNPCLOD( npcIndex, ScheduleLOD::Near );
-            _positions[static_cast<size_t>( npcIndex )] = _schedule.getNPCView( npcIndex )._location._position;
+            _listPosition[static_cast<size_t>( npcIndex )] = _schedule.getNPCView( npcIndex )._location._position;
         }
     }
 
@@ -269,8 +269,8 @@ namespace sw
         // 정의는 일정이 든 자리 번호로 바로 읽는다. 프레임마다 NPC 마다 id 로 카탈로그를 찾지 않고, 일정이 서 있는 그 카탈로그의 정의만 본다.
         for ( int32 npcIndex = 0; npcIndex < _schedule.getNPCCount(); ++npcIndex )
         {
-            _positions[static_cast<size_t>( npcIndex )]  = _schedule.getNPCView( npcIndex )._location._position;
-            _bodySpeeds[static_cast<size_t>( npcIndex )] = _schedule.getNPCDef( npcIndex )._unitsPerMinute * minutesPerSecond * _bodyCatchUpScale;
+            _listPosition[static_cast<size_t>( npcIndex )]  = _schedule.getNPCView( npcIndex )._location._position;
+            _listBodySpeed[static_cast<size_t>( npcIndex )] = _schedule.getNPCDef( npcIndex )._unitsPerMinute * minutesPerSecond * _bodyCatchUpScale;
         }
     }
 
@@ -278,9 +278,9 @@ namespace sw
     {
         optional<int32> nearest;
         float32         nearestDistance = _talkRadius;
-        for ( int32 npcIndex = 0; npcIndex < static_cast<int32>( _positions.size() ); ++npcIndex )
+        for ( int32 npcIndex = 0; npcIndex < static_cast<int32>( _listPosition.size() ); ++npcIndex )
         {
-            const float32 distance = float3::getHorizontalDistance( position, _positions[static_cast<size_t>( npcIndex )] );
+            const float32 distance = float3::getHorizontalDistance( position, _listPosition[static_cast<size_t>( npcIndex )] );
             if ( distance <= nearestDistance )
             {
                 nearest         = npcIndex;
@@ -327,20 +327,20 @@ namespace sw
                 pView->assignVillager( gameMode, npcIndex );
             // 외형은 NPC 마다 다르게 — 프리셋을 번호로 돌려 고르고 번호를 씨앗으로 준다(같은 저장이면 같은 사람이 같은 차림이다).
             CharacterAppearanceComponent* pAppearance = pVillager->getComponent<CharacterAppearanceComponent>();
-            if ( pAppearance != nullptr && _villagerPresets.empty() == false )
-                pAppearance->setPreset( _villagerPresets[static_cast<size_t>( npcIndex ) % _villagerPresets.size()].key(), static_cast<uint32>( npcIndex + 1 ) );
+            if ( pAppearance != nullptr && _listVillagerPreset.empty() == false )
+                pAppearance->setPreset( _listVillagerPreset[static_cast<size_t>( npcIndex ) % _listVillagerPreset.size()].key(), static_cast<uint32>( npcIndex + 1 ) );
         }
     }
 
     AbsolutePosition FarmVillageGameModeComponent::getVillagerPosition( int32 npcIndex ) const
     {
-        const float3* const pPosition = VectorUtil::findAt( _positions, npcIndex );
+        const float3* const pPosition = VectorUtil::findAt( _listPosition, npcIndex );
         return AbsolutePosition{ pPosition != nullptr ? *pPosition : float3{} };
     }
 
     NavAgentSettings FarmVillageGameModeComponent::makeBodySettings( int32 npcIndex ) const
     {
-        const float32* const pSpeed = VectorUtil::findAt( _bodySpeeds, npcIndex );
+        const float32* const pSpeed = VectorUtil::findAt( _listBodySpeed, npcIndex );
         NavAgentSettings     settings;
         settings._maxSpeed        = pSpeed != nullptr ? *pSpeed : 0.0f;
         settings._maxAcceleration = settings._maxSpeed * _bodyAccelerationPerSpeed;
@@ -348,12 +348,12 @@ namespace sw
         return settings;
     }
 
-    void FarmVillageGameModeComponent::collectNeighborPositions( int32 npcIndex, vector<float3>& outPositions ) const
+    void FarmVillageGameModeComponent::collectNeighborPositions( int32 npcIndex, vector<float3>& outListPosition ) const
     {
         // 자기 앞 구간과 뒤 구간을 범위 복사로 옮긴다(원소마다 push_back 하지 않는다). 범위 밖 번호면 전부 이웃이다.
-        const size_t selfIndex = VectorUtil::isValidIndex( _positions, npcIndex ) ? static_cast<size_t>( npcIndex ) : _positions.size();
-        outPositions.assign( _positions.begin(), _positions.begin() + static_cast<ptrdiff_t>( selfIndex ) );
-        if ( selfIndex < _positions.size() )
-            outPositions.insert( outPositions.end(), _positions.begin() + static_cast<ptrdiff_t>( selfIndex + 1 ), _positions.end() );
+        const size_t selfIndex = VectorUtil::isValidIndex( _listPosition, npcIndex ) ? static_cast<size_t>( npcIndex ) : _listPosition.size();
+        outListPosition.assign( _listPosition.begin(), _listPosition.begin() + static_cast<ptrdiff_t>( selfIndex ) );
+        if ( selfIndex < _listPosition.size() )
+            outListPosition.insert( outListPosition.end(), _listPosition.begin() + static_cast<ptrdiff_t>( selfIndex + 1 ), _listPosition.end() );
     }
 } // namespace sw

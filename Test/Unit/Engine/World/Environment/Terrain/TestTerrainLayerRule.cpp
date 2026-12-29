@@ -93,7 +93,7 @@ SW_TEST_CASE( TerrainLayerRuleTest, HeightfieldWorldQueryAppliesRules )
 {
     HeightfieldAsset data;
     data._resolution = 3;
-    data._heights.assign( 9, 65535u ); // 평지, 높이 30 m(범위 0..30)
+    data._listHeight.assign( 9, 65535u ); // 평지, 높이 30 m(범위 0..30)
     TerrainHeightfield field;
     SW_REQUIRE_TRUE( field.initialize( data, float3{ 0.0f, 0.0f, 0.0f }, float2{ 2.0f, 2.0f }, 0.0f, 30.0f ) );
 
@@ -104,10 +104,10 @@ SW_TEST_CASE( TerrainLayerRuleTest, HeightfieldWorldQueryAppliesRules )
     TerrainLayerRule snow{};
     snow._strength      = 0.5f;
     snow._altitudeRange = float2{ 20.0f, 100000.0f };
-    vector<TerrainLayerRule> rules( 7 );
-    rules[2] = rock;
-    rules[6] = snow;
-    field.setLayerRules( rules );
+    vector<TerrainLayerRule> listRule( 7 );
+    listRule[2] = rock;
+    listRule[6] = snow;
+    field.setLayerRules( listRule );
 
     const SurfaceLayerWeights covered = field.computeLayerWeightsAt( 1.0f, 1.0f );
     SW_EXPECT_NEAR( 0.5f, covered.get( 6 ), 1.0e-5f );

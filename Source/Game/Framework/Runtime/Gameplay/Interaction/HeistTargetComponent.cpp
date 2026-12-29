@@ -19,10 +19,10 @@ namespace sw
     {
     }
 
-    int32 HeistTargetComponent::computeScore( const GameFlags& flags, const vector<HeistPreparation>& preparations, const FlagName& approach )
+    int32 HeistTargetComponent::computeScore( const GameFlags& flags, const vector<HeistPreparation>& listPreparation, const FlagName& approach )
     {
         int32 score = 0;
-        for ( const HeistPreparation& preparation : preparations )
+        for ( const HeistPreparation& preparation : listPreparation )
         {
             const bool bApplies = preparation._approach.isValid() == false || preparation._approach == approach;
             if ( bApplies && flags.hasFlag( preparation._flag ) )
@@ -31,10 +31,10 @@ namespace sw
         return score;
     }
 
-    int32 HeistTargetComponent::computeCrewScore( const GameFlags& flags, const vector<HeistCrewMember>& crews, const FlagName& approach )
+    int32 HeistTargetComponent::computeCrewScore( const GameFlags& flags, const vector<HeistCrewMember>& listCrew, const FlagName& approach )
     {
         int32 score = 0;
-        for ( const HeistCrewMember& member : crews )
+        for ( const HeistCrewMember& member : listCrew )
         {
             const bool bApplies = member._approach.isValid() == false || member._approach == approach;
             if ( bApplies && flags.hasFlag( member._flag ) )
@@ -43,10 +43,10 @@ namespace sw
         return score;
     }
 
-    int64 HeistTargetComponent::computePlayerTake( const GameFlags& flags, const vector<HeistCrewMember>& crews, int64 take )
+    int64 HeistTargetComponent::computePlayerTake( const GameFlags& flags, const vector<HeistCrewMember>& listCrew, int64 take )
     {
         int64 remaining = take;
-        for ( const HeistCrewMember& member : crews )
+        for ( const HeistCrewMember& member : listCrew )
         {
             if ( flags.hasFlag( member._flag ) )
                 remaining -= take * member._sharePercent / constant::ratio::kPercent<int64>;
@@ -54,11 +54,11 @@ namespace sw
         return remaining > 0 ? remaining : 0; // 고용 상한을 지나지 않고 플래그만 세운 데이터가 음수를 만들지 않게
     }
 
-    HeistHireResult HeistTargetComponent::hireMember( GameFlags& flags, Wallet& wallet, const hashed_string& currency, const vector<HeistCrewMember>& crews,
+    HeistHireResult HeistTargetComponent::hireMember( GameFlags& flags, Wallet& wallet, const hashed_string& currency, const vector<HeistCrewMember>& listCrew,
                                                       const FlagName& member, int32 maxSharePercent )
     {
         const HeistCrewMember* pCandidate = nullptr;
-        for ( const HeistCrewMember& crew : crews )
+        for ( const HeistCrewMember& crew : listCrew )
         {
             if ( crew._flag == member )
                 pCandidate = &crew;
@@ -68,7 +68,7 @@ namespace sw
         if ( flags.hasFlag( member ) )
             return HeistHireResult::AlreadyHired;
         int32 sharePercent = pCandidate->_sharePercent;
-        for ( const HeistCrewMember& crew : crews )
+        for ( const HeistCrewMember& crew : listCrew )
         {
             if ( flags.hasFlag( crew._flag ) == false )
                 continue;
@@ -91,7 +91,7 @@ namespace sw
         if ( pWorld == nullptr || pPlayer == nullptr )
             return false;
         GameFlags& flags = pWorld->getFlags();
-        for ( const HeistApproach& approach : _approaches )
+        for ( const HeistApproach& approach : _listApproach )
         {
             if ( flags.hasFlag( approach._flag ) == false )
                 continue;
@@ -104,16 +104,16 @@ namespace sw
                 return false;
             }
             ++_attemptCount;
-            const int32            score    = computeScore( flags, _preparations, approach._flag ) + computeCrewScore( flags, _crews, approach._flag );
+            const int32            score    = computeScore( flags, _listPreparation, approach._flag ) + computeCrewScore( flags, _listCrew, approach._flag );
             const bool             bSuccess = score >= approach._difficulty;
             const utf8*            pSource  = getOwnerName().c_str();
-            vector<GameActionCall> calls;
-            PlayerConditions::compileCalls( bSuccess ? approach._successActions : approach._failActions, pSource, calls );
+            vector<GameActionCall> listCall;
+            PlayerConditions::compileCalls( bSuccess ? approach._successActions : approach._failActions, pSource, listCall );
             if ( bSuccess == false )
                 flags.setFlag( approach._flag, 0 ); // 다시 계획해야 한다
             else if ( pWallet != nullptr )
-                (void)pWallet->getWallet().add( _currency, computePlayerTake( flags, _crews, _take ) ); // 몫이 0 이면 add 가 그대로 둔다
-            PlayerConditions::invokeForPlayer( *pPlayer, getOwner().getManager(), calls );
+                (void)pWallet->getWallet().add( _currency, computePlayerTake( flags, _listCrew, _take ) ); // 몫이 0 이면 add 가 그대로 둔다
+            PlayerConditions::invokeForPlayer( *pPlayer, getOwner().getManager(), listCall );
             return bSuccess;
         }
         return false;

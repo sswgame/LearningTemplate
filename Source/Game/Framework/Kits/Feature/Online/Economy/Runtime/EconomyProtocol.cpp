@@ -11,7 +11,7 @@ namespace sw
         struct EconomyProtocolInternal
         {
             // 저장된 분개 키의 글 꼴이다. 더 긴 접두를 더하면 `kLongestScopePrefixSize`(스토어 이름 상한의 셈)를 함께 올린다.
-            static constexpr EnumArray<EconomyJournalScope, string_view> kScopePrefixes = EnumArray<EconomyJournalScope, string_view>::makeKeyed( {
+            static constexpr EnumArray<EconomyJournalScope, string_view> kArrScopePrefix = EnumArray<EconomyJournalScope, string_view>::makeKeyed( {
                 { EconomyJournalScope::Receipt,     "rcpt."},
                 {  EconomyJournalScope::Refund,   "refund."},
                 {EconomyJournalScope::Withdraw, "withdraw."},
@@ -19,7 +19,7 @@ namespace sw
 
             static constexpr bool isLongestPrefixCounted()
             {
-                for ( const string_view prefix : kScopePrefixes )
+                for ( const string_view prefix : kArrScopePrefix )
                 {
                     if ( prefix.size() > static_cast<size_t>( EconomyProtocol::kLongestScopePrefixSize ) )
                         return false;
@@ -38,7 +38,7 @@ namespace sw
         const bool bPlainStoreName = storeName.empty() == false && storeName.find( '.' ) == string_view::npos;
         if ( scope == EconomyJournalScope::Count || bPlainStoreName == false )
             return nullopt;
-        string text{ EconomyProtocolInternal::kScopePrefixes[scope] };
+        string text{ EconomyProtocolInternal::kArrScopePrefix[scope] };
         text.append( storeName );
         if ( LedgerJournalKey::isValidScope( text ) == false )
             return nullopt;

@@ -95,11 +95,11 @@ namespace sw
             if ( const FriendList* const pBound = _model.get() ) // 줄은 다음 배치에서 이어진다 — 그 사이 모델이 사라졌을 수 있다
                 bindRow( row, pBound->getEntries()[itemIndex] );
         } ) );
-        const vector<SocialPresence>& entries = pModel->getEntries();
-        pFriends->setItemCount( static_cast<uint32>( entries.size() ) );
+        const vector<SocialPresence>& listEntry = pModel->getEntries();
+        pFriends->setItemCount( static_cast<uint32>( listEntry.size() ) );
         const UIListStatusKeys keys{ SW_LOCKEYREF( "FriendList", "Idle" ), SW_LOCKEYREF( "FriendList", "Loading" ), SW_LOCKEYREF( "FriendList", "None" ), SW_LOCKEYREF( "FriendList", "Title" ),
                                      SW_LOCKEYREF( "FriendList", "LoadFailed" ) };
-        string                 statusText = makeListStatus( pModel->getState(), entries.empty(), static_cast<int64>( pModel->getErrorCode() ), keys );
+        string                 statusText = makeListStatus( pModel->getState(), listEntry.empty(), static_cast<int64>( pModel->getErrorCode() ), keys );
         if ( pModel->getState() == AsyncLoadState::Ready && pModel->getPendingRequestCount() > 0 )
             statusText = SW_LOCALIZED_MESSAGE( "FriendList", "PendingRequests" ).addKey( "title", statusText ).addInteger( "count", static_cast<int64>( pModel->getPendingRequestCount() ) ).str();
         getStatusViewModel().setStatus( statusText );

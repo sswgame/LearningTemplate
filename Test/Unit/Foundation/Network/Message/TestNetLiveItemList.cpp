@@ -29,14 +29,14 @@ namespace
         uint8  _bStart{ SW_FALSE };
     };
 
-    /** @brief 항목이 `uint32` 번호인 서버 하나입니다. 살아 있는 항목은 `_playingList` 이 정하고, `_newList` 는 다음 갱신에 시작할 항목입니다. */
+    /** @brief 항목이 `uint32` 번호인 서버 하나입니다. 살아 있는 항목은 `_listPlaying` 이 정하고, `_listNew` 는 다음 갱신에 시작할 항목입니다. */
     struct LiveTestServer
     {
         test::FakeNetPeers      _peers{ NetPeerRole::Server };
         NetMessageWriter        _writer{};
         NetLiveItemList<uint32> _live{};
-        vector<uint32>          _playingList{};
-        vector<uint32>          _newList{};
+        vector<uint32>          _listPlaying{};
+        vector<uint32>          _listNew{};
         uint32                  _skipJoinItem{ 0 }; ///< 0 이 아니면 그 항목은 들어온 연결에 보내지 않는다(한 플레이어만의 재생)
 
         NetLateJoinSendCount update()
@@ -44,7 +44,7 @@ namespace
             return _live.update(
                 _writer, _peers,
                 [this]( uint32 item )
-            { return VectorUtil::contains( _playingList, item ); },
+            { return VectorUtil::contains( _listPlaying, item ); },
                 [this]( uint32 item )
             {
                 if ( _writer.writeMessage<LiveTestMessage::Table, LiveTestEndMessage>( test::NetNumberBody{ item } ) )
@@ -58,21 +58,21 @@ namespace
             },
                 [this]()
             {
-                for ( const uint32 item : _newList )
+                for ( const uint32 item : _listNew )
                 {
                     if ( _writer.writeMessage<LiveTestMessage::Table, LiveTestStartMessage>( test::NetNumberBody{ item } ) )
                         (void)_writer.send( _peers, NetSendTarget::all() );
                     _live.add( item );
-                    _playingList.push_back( item );
+                    _listPlaying.push_back( item );
                 }
-                _newList.clear();
+                _listNew.clear();
             } );
         }
 
         /** @brief 연결 @p connectionID 가 받은 메시지를 차례대로 꺼냅니다(다른 연결의 것은 버린다). */
         vector<LiveTestReceived> takeReceived( int32 connectionID )
         {
-            vector<LiveTestReceived> receivedList;
+            vector<LiveTestReceived> listReceived;
             for ( const test::FakeNetPeers::Sent& sent : _peers.takeSent() )
             {
                 if ( sent._connectionID != connectionID )
@@ -83,9 +83,9 @@ namespace
                 LiveTestReceived received;
                 received._bStart = type == LiveTestMessage::Table::getTypeOf<LiveTestStartMessage>() ? SW_TRUE : SW_FALSE;
                 received._item   = reader.readVarUint();
-                receivedList.push_back( received );
+                listReceived.push_back( received );
             }
-            return receivedList;
+            return listReceived;
         }
     };
 } // namespace
@@ -95,24 +95,24 @@ SW_TEST_CASE( NetLiveItemListTest, LateJoinerGetsLiveItemsOnceAfterEnds )
 {
     LiveTestServer server;
     server._peers.connectInWorld( 0 );
-    server._newList = { 1, 2 };
+    server._listNew = { 1, 2 };
     SW_EXPECT_EQUAL( 0u, server.update()._sentCount );
     (void)server.takeReceived( 0 );
 
     server._peers.connectInWorld( 1 );
     server._live.onPeerEnteredWorld( 1 );
     server._live.onPeerEnteredWorld( 1 );      // 같은 연결은 한 번만 든다
-    server._playingList               = { 2 }; // 1 이 끝났다
-    server._newList                   = { 3 };
+    server._listPlaying               = { 2 }; // 1 이 끝났다
+    server._listNew                   = { 3 };
     const NetLateJoinSendCount joined = server.update();
     SW_EXPECT_EQUAL( 1u, joined._sentCount );
     SW_EXPECT_EQUAL( 0u, joined._rejectedCount );
 
-    const vector<LiveTestReceived> receivedList = server.takeReceived( 1 );
-    SW_REQUIRE_EQUAL( size_t{ 3 }, receivedList.size() );
-    SW_EXPECT_TRUE( receivedList[0]._bStart == SW_FALSE && receivedList[0]._item == 1 ); // 끝이 먼저
-    SW_EXPECT_TRUE( receivedList[1]._bStart == SW_TRUE && receivedList[1]._item == 2 );  // 늦은 참가
-    SW_EXPECT_TRUE( receivedList[2]._bStart == SW_TRUE && receivedList[2]._item == 3 );  // 새 항목(모두에게)
+    const vector<LiveTestReceived> listReceived = server.takeReceived( 1 );
+    SW_REQUIRE_EQUAL( size_t{ 3 }, listReceived.size() );
+    SW_EXPECT_TRUE( listReceived[0]._bStart == SW_FALSE && listReceived[0]._item == 1 ); // 끝이 먼저
+    SW_EXPECT_TRUE( listReceived[1]._bStart == SW_TRUE && listReceived[1]._item == 2 );  // 늦은 참가
+    SW_EXPECT_TRUE( listReceived[2]._bStart == SW_TRUE && listReceived[2]._item == 3 );  // 새 항목(모두에게)
     SW_EXPECT_EQUAL( size_t{ 2 }, server._live.getItems().size() );
 
     // 다음 갱신은 들어온 연결을 잊었다 — 다시 보내지 않는다.
@@ -124,7 +124,7 @@ SW_TEST_CASE( NetLiveItemListTest, LateJoinerGetsLiveItemsOnceAfterEnds )
 SW_TEST_CASE( NetLiveItemListTest, LeftPeerAndExcludedItemGetNothing )
 {
     LiveTestServer server;
-    server._newList = { 5, 6 };
+    server._listNew = { 5, 6 };
     (void)server.update();
     server._skipJoinItem = 5;
 
@@ -139,32 +139,32 @@ SW_TEST_CASE( NetLiveItemListTest, LeftPeerAndExcludedItemGetNothing )
     SW_EXPECT_EQUAL( 1u, joined._sentCount );
     SW_EXPECT_EQUAL( 1u, joined._rejectedCount );
 
-    const vector<LiveTestReceived> receivedList = server.takeReceived( 2 );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, receivedList.size() );
-    SW_EXPECT_TRUE( receivedList[0]._bStart == SW_TRUE && receivedList[0]._item == 6 );
+    const vector<LiveTestReceived> listReceived = server.takeReceived( 2 );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, listReceived.size() );
+    SW_EXPECT_TRUE( listReceived[0]._bStart == SW_TRUE && listReceived[0]._item == 6 );
 }
 
 /** @brief [NetLiveItemListTest] 붙은 채 늦은 참가 시작을 거절한 연결은 목록에 남아 다음 갱신에 받는다 — 거절된 연결까지 지우면 살아 있는 항목을 영영 모른다. */
 SW_TEST_CASE( NetLiveItemListTest, RefusedLateJoinerGetsLiveItemsNextUpdate )
 {
     LiveTestServer server;
-    server._newList = { 7 };
+    server._listNew = { 7 };
     (void)server.update();
 
     server._peers.connectInWorld( 2 );
     server._live.onPeerEnteredWorld( 2 );
-    server._peers._rejectedList = { 2 };
+    server._peers._listRejected = { 2 };
     const NetLateJoinSendCount refused = server.update();
     SW_EXPECT_EQUAL( 0u, refused._sentCount );
     SW_EXPECT_EQUAL( 1u, refused._rejectedCount );
     SW_EXPECT_EQUAL( size_t{ 0 }, server.takeReceived( 2 ).size() );
 
-    server._peers._rejectedList.clear();
+    server._peers._listRejected.clear();
     const NetLateJoinSendCount retried = server.update();
     SW_EXPECT_EQUAL( 1u, retried._sentCount );
-    const vector<LiveTestReceived> receivedList = server.takeReceived( 2 );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, receivedList.size() );
-    SW_EXPECT_TRUE( receivedList[0]._bStart == SW_TRUE && receivedList[0]._item == 7 );
+    const vector<LiveTestReceived> listReceived = server.takeReceived( 2 );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, listReceived.size() );
+    SW_EXPECT_TRUE( listReceived[0]._bStart == SW_TRUE && listReceived[0]._item == 7 );
     SW_EXPECT_EQUAL( 0u, server.update()._sentCount ); // 받은 뒤에는 목록에서 빠진다
 }
 

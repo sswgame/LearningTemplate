@@ -53,7 +53,7 @@ namespace
                 phase._shrinkTime      = sw::Duration::fromSeconds( shrink );
                 phase._radiusRatio     = 0.5f;
                 phase._damagePerSecond = 3.0f + static_cast<float32>( phaseIndex );
-                settings._phases.push_back( phase );
+                settings._listPhase.push_back( phase );
             }
             return settings;
         }
@@ -127,14 +127,14 @@ SW_TEST_CASE( BattleRoyaleZoneTest, StagesFlowAndInterpolate )
     SW_EXPECT_NEAR( nextCenter._x, zone.getCenter()._x, kZoneTolerance );
     SW_EXPECT_EQUAL( 1, zone.getState()._phaseIndex );
 
-    sw::vector<sw::BattleRoyaleZoneEvent> events;
-    zone.pollEvents( events );
-    SW_REQUIRE_EQUAL( size_t( 3 ), events.size() );
-    SW_EXPECT_TRUE( events[0]._type == sw::BattleRoyaleZoneEvent::Type::NextZoneRevealed );
-    SW_EXPECT_NEAR( 200.0f, events[0]._radius, kZoneTolerance );
-    SW_EXPECT_TRUE( events[1]._type == sw::BattleRoyaleZoneEvent::Type::ShrinkStarted );
-    SW_EXPECT_TRUE( events[2]._type == sw::BattleRoyaleZoneEvent::Type::FinalZone );
-    SW_EXPECT_EQUAL( 1, events[2]._phase );
+    sw::vector<sw::BattleRoyaleZoneEvent> listEvent;
+    zone.pollEvents( listEvent );
+    SW_REQUIRE_EQUAL( size_t( 3 ), listEvent.size() );
+    SW_EXPECT_TRUE( listEvent[0]._type == sw::BattleRoyaleZoneEvent::Type::NextZoneRevealed );
+    SW_EXPECT_NEAR( 200.0f, listEvent[0]._radius, kZoneTolerance );
+    SW_EXPECT_TRUE( listEvent[1]._type == sw::BattleRoyaleZoneEvent::Type::ShrinkStarted );
+    SW_EXPECT_TRUE( listEvent[2]._type == sw::BattleRoyaleZoneEvent::Type::FinalZone );
+    SW_EXPECT_EQUAL( 1, listEvent[2]._phase );
 }
 
 /**
@@ -260,9 +260,9 @@ SW_TEST_CASE( BattleRoyaleZoneTest, ArchiveRoundTripResumes )
     SW_REQUIRE_TRUE( restored.initialize( settings, kMapSize, 999, kOpenTerrain ) );
     sw::Archive reading( written.getData(), written.getSize() );
     SW_REQUIRE_TRUE( restored.readState( reading ) );
-    sw::vector<sw::BattleRoyaleZoneEvent> events;
-    restored.pollEvents( events );
-    SW_EXPECT_TRUE( events.empty() );
+    sw::vector<sw::BattleRoyaleZoneEvent> listEvent;
+    restored.pollEvents( listEvent );
+    SW_EXPECT_TRUE( listEvent.empty() );
     SW_EXPECT_TRUE( restored.getPhase() == sw::BattleRoyaleZonePhase::Shrinking );
     SW_EXPECT_NEAR( original.getRadius(), restored.getRadius(), kZoneTolerance );
 
@@ -343,8 +343,8 @@ SW_TEST_CASE( BattleRoyaleDropTest, RandomPathsCrossTheMap )
     {
         sw::BattleRoyaleFlightPath path;
         SW_REQUIRE_TRUE( sw::BattleRoyaleFlightPath::tryMakeRandom( settings, kMapSize, seed, path ) );
-        const sw::float2 ends[] = { path._start, path._end };
-        for ( const sw::float2& point : ends )
+        const sw::float2 arrEnd[] = { path._start, path._end };
+        for ( const sw::float2& point : arrEnd )
         {
             SW_EXPECT_TRUE( -kZoneTolerance <= point._x && point._x <= kMapSize + kZoneTolerance );
             SW_EXPECT_TRUE( -kZoneTolerance <= point._y && point._y <= kMapSize + kZoneTolerance );

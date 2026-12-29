@@ -152,12 +152,12 @@ namespace sw
         , _presentInterval{ 1u }
         , _presentFrameCounter{ 0 }
         , _sceneReadinessMutex{}
-        , _sceneReadinessArray{}
+        , _arrSceneReadiness{}
         , _sceneReadinessCount{ 0 }
         , _requestedScreenshot{}
         , _requestedScreenshotWaitFrames{ 0 }
         , _pRequestedScreenshotWritesInFlight{ make_shared<atomic<uint32>>( 0u ) }
-        , _ringBuffers{}
+        , _arrRingBuffer{}
         , _head{ 0 }
         , _tail{ 0 }
         , _pPendingCommand{ nullptr }
@@ -295,12 +295,12 @@ namespace sw
             {
                 waitIdle( RHIWaitIdleReason::Tool ); // `gv_useRenderThread` 토글은 개발 토글이다(프레임 경로가 아니다)
                 // 같은 렌더러로 인라인 제출을 잇는다. 멈춤이 버리는 명령을 넘겨 다음 프레임이 그대로 돌린다.
-                vector<RenderCommandDelegate> carriedCommands;
-                (void)_queuedCommand.takeAll( carriedCommands );
+                vector<RenderCommandDelegate> listCarriedCommand;
+                (void)_queuedCommand.takeAll( listCarriedCommand );
                 stop();
                 if ( linkInline( pSavedDevice, pSavedFrameRenderer, pSavedOffscreenRenderers ) == false )
                     SW_LOG_ERROR_ID( "RenderThread.RenderThreadCouldNot", "Render thread could not go back to inline submit - no device is bound" );
-                for ( RenderCommandDelegate& command : carriedCommands )
+                for ( RenderCommandDelegate& command : listCarriedCommand )
                 {
                     _queuedCommand.push( std::move( command ) );
                 }
@@ -331,7 +331,7 @@ namespace sw
         {
             ScopedLock<mutex> lock{ _mutex };
             // 맞바꾸기다. 호출하는 쪽은 이 슬롯에 있던 지난 패킷의 저장소를 받아 다음 프레임에 그대로 쓴다.
-            std::swap( _ringBuffers[currentHead], packet );
+            std::swap( _arrRingBuffer[currentHead], packet );
             _head.store( nextHead, std::memory_order_release );
         }
         _cvConsume.notify_one();
@@ -440,7 +440,7 @@ namespace sw
             // 패킷을 실행하는 동안 이 스레드는 디스크를 만지지 않는다(단언) — 파일은 로드 워커 · IO 스레드 · 셰이더 캐시의 로드 스레드가 읽고 쓴다.
             {
                 const ScopedDisallowDiskIO forbidDiskIO;
-                executePacket( _ringBuffers[currentTail] );
+                executePacket( _arrRingBuffer[currentTail] );
             }
             // 기록과 제출이 끝났다(병렬 기록 밖). 이 프레임까지 기다리던 핸들을 해제한다 — 뒤 패킷이 읽을 수 있는 것은 남는다.
             if ( _pDevice != nullptr )
@@ -573,10 +573,10 @@ namespace sw
 
     void RenderThread::runQueuedCommands()
     {
-        vector<RenderCommandDelegate> commands;
-        if ( _queuedCommand.takeAll( commands ) == false )
+        vector<RenderCommandDelegate> listCommand;
+        if ( _queuedCommand.takeAll( listCommand ) == false )
             return;
-        for ( const RenderCommandDelegate& command : commands )
+        for ( const RenderCommandDelegate& command : listCommand )
         {
             command( *_pDevice );
         }
@@ -792,10 +792,10 @@ namespace sw
     void RenderThread::drawScenePreviews( RenderFramePacket& packet, IRHICommandContext* pFrameStream, bool bMainDrew )
     {
         // 씬마다 그리지 못한 배치 수를 이 프레임 것으로 다시 쓴다(캡처 준비 판정 `CaptureReadiness`). 주 화면이 그리지 않은 프레임은 줄이 없다 — 그려진 그림이 없으니 준비가 아니다(`CaptureReadiness::countPendingRenderJobs` 의 계약).
-        array<SceneReadiness, 1 + kMaxPreviewSceneView> readinessArray{};
+        array<SceneReadiness, 1 + kMaxPreviewSceneView> arrReadiness{};
         uint32                                          sceneCount = 0;
         if ( bMainDrew )
-            readinessArray[sceneCount++] = SceneReadiness{ SceneKey::makeActive(), _pFrameRenderer->getLastPendingPSOBatchCount(), _pFrameRenderer->getLastBuildingPSOBatchCount(), _pFrameRenderer->getLastFailedBatchCount() };
+            arrReadiness[sceneCount++] = SceneReadiness{ SceneKey::makeActive(), _pFrameRenderer->getLastPendingPSOBatchCount(), _pFrameRenderer->getLastBuildingPSOBatchCount(), _pFrameRenderer->getLastFailedBatchCount() };
         // 볼륨 안개의 상태는 주 화면의 것만 올린다(미리보기 렌더러는 쓰지 않는다 — 에디터 창이 보이는 이유가 주 화면의 이유다).
         if ( bMainDrew )
         {
@@ -808,22 +808,22 @@ namespace sw
         if ( bCanDrawPreviews )
         {
             SW_PROFILE_SCOPE( "RT.ScenePreviews" );
-            for ( uint32 previewIndex = 0; previewIndex < packet._scenePreviewCount && sceneCount < readinessArray.size(); ++previewIndex )
+            for ( uint32 previewIndex = 0; previewIndex < packet._scenePreviewCount && sceneCount < arrReadiness.size(); ++previewIndex )
             {
-                RenderFramePacket&   preview   = *packet._scenePreviews[previewIndex];
+                RenderFramePacket&   preview   = *packet._listScenePreview[previewIndex];
                 FrameRenderer* const pRenderer = _pOffscreenRenderers->execute( *_pFrameRenderer, _pDevice, preview, preview._clearColor );
                 // 실패는 렌더러가 로그로 남기고 타깃은 클리어 색으로 남는다 — 기다려도 나아지지 않으니 남은 일이 아니라 실패로 센다
-                readinessArray[sceneCount++] = pRenderer != nullptr ? SceneReadiness{ preview._sceneKey, pRenderer->getLastPendingPSOBatchCount(), pRenderer->getLastBuildingPSOBatchCount(), pRenderer->getLastFailedBatchCount() }
-                                                                    : SceneReadiness{ preview._sceneKey, 0u, 0u, 1u };
+                arrReadiness[sceneCount++] = pRenderer != nullptr ? SceneReadiness{ preview._sceneKey, pRenderer->getLastPendingPSOBatchCount(), pRenderer->getLastBuildingPSOBatchCount(), pRenderer->getLastFailedBatchCount() }
+                                                                  : SceneReadiness{ preview._sceneKey, 0u, 0u, 1u };
             }
-            for ( const SceneKey sceneKey : _pendingDeltas._retiredSceneKeys )
+            for ( const SceneKey sceneKey : _pendingDeltas._listRetiredSceneKey )
             {
                 _pOffscreenRenderers->retire( sceneKey );
             }
-            _pendingDeltas._retiredSceneKeys.clear();
+            _pendingDeltas._listRetiredSceneKey.clear();
         }
         ScopedLock<mutex> lock{ _sceneReadinessMutex };
-        _sceneReadinessArray = std::move( readinessArray );
+        _arrSceneReadiness   = std::move( arrReadiness );
         _sceneReadinessCount = sceneCount;
     }
 
@@ -832,8 +832,8 @@ namespace sw
         ScopedLock<mutex> lock{ _sceneReadinessMutex };
         for ( uint32 index = 0; index < _sceneReadinessCount; ++index )
         {
-            if ( _sceneReadinessArray[index]._sceneKey == sceneKey )
-                return _sceneReadinessArray[index];
+            if ( _arrSceneReadiness[index]._sceneKey == sceneKey )
+                return _arrSceneReadiness[index];
         }
         return nullopt;
     }

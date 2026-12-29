@@ -33,7 +33,7 @@ namespace sw
         static constexpr utf8 kNoSeasonName[] = "Default"; ///< 계절을 쓰지 않는 시계의 계절 이름
 
         PROPERTY()
-        vector<hashed_string> _seasons{}; ///< 비면 계절 하나(`kNoSeasonName`)다. 빈 목록은 틀린 값이 아니라 "계절을 쓰지 않는 게임" 이라는 계약이고, 계절 번호와 이름 계산이 늘 항목 하나 이상을 보게 한다
+        vector<hashed_string> _listSeason{}; ///< 비면 계절 하나(`kNoSeasonName`)다. 빈 목록은 틀린 값이 아니라 "계절을 쓰지 않는 게임" 이라는 계약이고, 계절 번호와 이름 계산이 늘 항목 하나 이상을 보게 한다
         PROPERTY( Min = 1, Units = s )
         Duration _dayLength{ Duration::fromSeconds( 1440 ) }; ///< 하루의 실제 길이. 기본은 24 분이다
         PROPERTY( Min = 0, Max = 23.99 )
@@ -94,7 +94,7 @@ namespace sw
         /** @brief 설정을 받고 시작 시각으로 옮깁니다. 설정이 선언된 범위 밖이면 오류를 남기고 false 를 반환하며, 시계는 그대로입니다. */
         [[nodiscard]] bool initialize( const WorldClockRules& settings );
         /** @brief 설정을 받았는지입니다. `initialize` 만 계절 목록을 하나 이상으로 채운다. */
-        bool isInitialized() const { return _settings._seasons.empty() == false; }
+        bool isInitialized() const { return _settings._listSeason.empty() == false; }
         void update( float32 deltaTime );
         void setPaused( bool bPaused ) { _bPaused = bPaused ? SW_TRUE : SW_FALSE; }
         /** @brief 배속이 음수이면 오류를 남기고 false 입니다(조용히 0 으로 맞추지 않습니다). */
@@ -121,7 +121,7 @@ namespace sw
         float32                getTimeScale() const { return _timeScale; }
         const WorldClockRules& getSettings() const { return _settings; }
         bool                   isPaused() const { return _bPaused != SW_FALSE; }
-        void                   pollEvents( vector<WorldClockEvent>& outEvents );
+        void                   pollEvents( vector<WorldClockEvent>& outListEvent );
         /** @brief 쌓인 알림을 꺼내지 않고 버립니다. 상태를 읽은 뒤 처리기도 부른다. */
         void discardEvents() { _eventBuffer.clear(); }
         /**

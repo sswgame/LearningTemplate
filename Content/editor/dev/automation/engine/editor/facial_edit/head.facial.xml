@@ -1,67 +1,67 @@
 <!-- 얼굴 리그 창 시나리오(facial_pose_edit · viseme_track_preview)의 견본 — 시험 머리(raw/dev/editor/models/avatar/test_head.gltf, 모프 일곱)의 리그다. 시나리오는 실행마다 새 사본(scratch/…)을 열어 고친다.
      포즈 수(표정 둘 · 비즘 일곱)와 Happy 의 첫 타깃(smile 1.0), AA 의 첫 타깃(jawOpen 1.0), EE 의 첫 타깃(mouthWide 0.8)을 시나리오가 기대한다. -->
 <FacialRig>
-	<_expressions>
+	<_listExpression>
 		<FacialPose _name="Happy">
-			<_targets>
+			<_listTarget>
 				<FacialTargetWeight _target="smile" _weight="1.0" />
 				<FacialTargetWeight _target="mouthWide" _weight="0.3" />
-			</_targets>
+			</_listTarget>
 		</FacialPose>
 		<FacialPose _name="Surprised">
-			<_targets>
+			<_listTarget>
 				<FacialTargetWeight _target="jawOpen" _weight="0.6" />
 				<FacialTargetWeight _target="mouthRound" _weight="0.4" />
-			</_targets>
+			</_listTarget>
 		</FacialPose>
-	</_expressions>
-	<_visemes>
+	</_listExpression>
+	<_listViseme>
 		<FacialPose _name="sil" />
 		<FacialPose _name="AA">
-			<_targets>
+			<_listTarget>
 				<FacialTargetWeight _target="jawOpen" _weight="1.0" />
-			</_targets>
+			</_listTarget>
 		</FacialPose>
 		<FacialPose _name="EE">
-			<_targets>
+			<_listTarget>
 				<FacialTargetWeight _target="mouthWide" _weight="0.8" />
 				<FacialTargetWeight _target="jawOpen" _weight="0.3" />
-			</_targets>
+			</_listTarget>
 		</FacialPose>
 		<FacialPose _name="OO">
-			<_targets>
+			<_listTarget>
 				<FacialTargetWeight _target="mouthRound" _weight="1.0" />
 				<FacialTargetWeight _target="jawOpen" _weight="0.3" />
-			</_targets>
+			</_listTarget>
 		</FacialPose>
 		<FacialPose _name="SS">
-			<_targets>
+			<_listTarget>
 				<FacialTargetWeight _target="mouthWide" _weight="0.5" />
 				<FacialTargetWeight _target="jawOpen" _weight="0.1" />
-			</_targets>
+			</_listTarget>
 		</FacialPose>
 		<FacialPose _name="FF">
-			<_targets>
+			<_listTarget>
 				<FacialTargetWeight _target="mouthClose" _weight="0.6" />
 				<FacialTargetWeight _target="jawOpen" _weight="0.1" />
-			</_targets>
+			</_listTarget>
 		</FacialPose>
 		<FacialPose _name="PP">
-			<_targets>
+			<_listTarget>
 				<FacialTargetWeight _target="mouthClose" _weight="1.0" />
-			</_targets>
+			</_listTarget>
 		</FacialPose>
-	</_visemes>
+	</_listViseme>
 	<_blink _minInterval="2.0" _maxInterval="5.0" _duration="0.15">
-		<_targets>
+		<_listTarget>
 			<item>blinkLeft</item>
 			<item>blinkRight</item>
-		</_targets>
+		</_listTarget>
 	</_blink>
 	<_gaze _forwardAxis="0,0,1" _maxAngle="30" _saccadeMinInterval="0.4" _saccadeMaxInterval="1.6" _saccadeAmplitude="2">
-		<_eyeBones>
+		<_listEyeBone>
 			<item>eye.l</item>
 			<item>eye.r</item>
-		</_eyeBones>
+		</_listEyeBone>
 	</_gaze>
 </FacialRig>

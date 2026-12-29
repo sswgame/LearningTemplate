@@ -71,9 +71,9 @@ namespace sw
         template <typename TFunction>
         void forEachGameObjectManager( TFunction&& function )
         {
-            vector<Scene*> scenes;
-            engine::getSubsystem<SceneSubsystem>().collectAllScenes( scenes );
-            for ( Scene* const pScene : scenes )
+            vector<Scene*> listScene;
+            engine::getSubsystem<SceneSubsystem>().collectAllScenes( listScene );
+            for ( Scene* const pScene : listScene )
             {
                 if ( pScene->getObjectManager() != nullptr )
                     function( *pScene->getObjectManager() );
@@ -83,52 +83,52 @@ namespace sw
         /** @brief @p pHead 의 등록자 가운데 @p stage 차례인 것을 만든 순서(정적 초기화 순서)로 붙이고 @p moduleName 아래 기록합니다. */
         void attachModuleObjects( string_view moduleName, ModuleObjectAutoRegister* pHead, ModuleObjectAttachStage stage )
         {
-            vector<ModuleObjectAutoRegister*> autoRegisters;
+            vector<ModuleObjectAutoRegister*> listAutoRegister;
             for ( ModuleObjectAutoRegister* pAutoRegister = pHead; pAutoRegister != nullptr; pAutoRegister = pAutoRegister->getNext() )
             {
                 if ( pAutoRegister->getAttachStage() == stage )
-                    autoRegisters.push_back( pAutoRegister );
+                    listAutoRegister.push_back( pAutoRegister );
             }
-            if ( autoRegisters.empty() )
+            if ( listAutoRegister.empty() )
                 return;
-            vector<ModuleObjectAutoRegister*>& attachedList = getRegistrationHost().getAttachedObjects()[string{ moduleName }];
-            for ( size_t index = autoRegisters.size(); index > 0; --index )
+            vector<ModuleObjectAutoRegister*>& listAttached = getRegistrationHost().getAttachedObjects()[string{ moduleName }];
+            for ( size_t index = listAutoRegister.size(); index > 0; --index )
             {
-                autoRegisters[index - 1]->attach( *engine::getEngineSubsystems() );
-                attachedList.push_back( autoRegisters[index - 1] );
+                listAutoRegister[index - 1]->attach( *engine::getEngineSubsystems() );
+                listAttached.push_back( listAutoRegister[index - 1] );
             }
         }
 
         /** @brief @p moduleName 아래 붙인 등록자 가운데 @p stage 차례인 것을 떼는 차례(`getDetachPass`)대로, 같은 차례 안에서는 붙인 역순으로 뗍니다. */
         void detachModuleObjects( string_view moduleName, ModuleObjectAttachStage stage )
         {
-            unordered_map<string, vector<ModuleObjectAutoRegister*>>& autoRegisterMap = getRegistrationHost().getAttachedObjects();
-            const auto                                                it              = ContainerUtil::find( autoRegisterMap, moduleName );
-            if ( it == autoRegisterMap.end() )
+            unordered_map<string, vector<ModuleObjectAutoRegister*>>& mapAutoRegister = getRegistrationHost().getAttachedObjects();
+            const auto                                                it              = ContainerUtil::find( mapAutoRegister, moduleName );
+            if ( it == mapAutoRegister.end() )
                 return;
-            vector<ModuleObjectAutoRegister*> attachedList;
-            vector<ModuleObjectAutoRegister*> leftList;
+            vector<ModuleObjectAutoRegister*> listAttached;
+            vector<ModuleObjectAutoRegister*> listLeft;
             for ( ModuleObjectAutoRegister* const pAutoRegister : it->second )
             {
-                ( pAutoRegister->getAttachStage() == stage ? attachedList : leftList ).push_back( pAutoRegister );
+                ( pAutoRegister->getAttachStage() == stage ? listAttached : listLeft ).push_back( pAutoRegister );
             }
-            if ( leftList.empty() )
-                autoRegisterMap.erase( it );
+            if ( listLeft.empty() )
+                mapAutoRegister.erase( it );
             else
-                it->second = std::move( leftList );
-            if ( attachedList.empty() )
+                it->second = std::move( listLeft );
+            if ( listAttached.empty() )
                 return;
             uint32 lastPass{ 0 };
-            for ( const ModuleObjectAutoRegister* pAutoRegister : attachedList )
+            for ( const ModuleObjectAutoRegister* pAutoRegister : listAttached )
             {
                 lastPass = MathUtil::max( lastPass, pAutoRegister->getDetachPass() );
             }
             for ( uint32 pass = 0; pass <= lastPass; ++pass )
             {
-                for ( size_t index = attachedList.size(); index > 0; --index )
+                for ( size_t index = listAttached.size(); index > 0; --index )
                 {
-                    if ( attachedList[index - 1]->getDetachPass() == pass )
-                        attachedList[index - 1]->detach( *engine::getEngineSubsystems() );
+                    if ( listAttached[index - 1]->getDetachPass() == pass )
+                        listAttached[index - 1]->detach( *engine::getEngineSubsystems() );
                 }
                 ModulePhasePublisher::publish( ModulePhase::ObjectsDetached, moduleName ); // 이 차례의 줄로 만든 인스턴스를 다음 차례 전에 거둔다
             }

@@ -153,9 +153,9 @@ namespace sw
             GLXPlatformContextInternal::ScopedGLXXError trap( pDpy );
             if ( glXCreateContextAttribsARB )
             {
-                for ( const int32( &ver )[2] : kContextVersions )
+                for ( const int32( &ver )[2] : kArrContextVersion )
                 {
-                    int32 contextAttribs[] = {
+                    int32 arrContextAttrib[] = {
                         kGLXContextMajorVersion, ver[0],
                         kGLXContextMinorVersion, ver[1],
                         kGLXContextProfileMask, kGLXContextCoreProfileBit,
@@ -163,7 +163,7 @@ namespace sw
                         // 드라이버가 만들 의무가 있다(`OpenGLRHIDevice::initializeInternal` 이 콜백을 건다).
                         kGLXContextFlags, kDebugContext ? kGLXContextDebugBit : 0,
                         0 };
-                    context = glXCreateContextAttribsARB( pDpy, chosen, nullptr, 1, contextAttribs );
+                    context = glXCreateContextAttribsARB( pDpy, chosen, nullptr, 1, arrContextAttrib );
                     if ( context != nullptr && trap.failed() == false )
                     {
                         SW_LOG_TRACE_ID( "OpenGL.GLXCoreContext", "GLX core context %#.%#", ver[0], ver[1] );

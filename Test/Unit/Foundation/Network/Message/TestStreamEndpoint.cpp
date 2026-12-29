@@ -22,57 +22,57 @@ namespace
 {
     struct StreamEndpointTestRecord final : public IStreamEndpointListener
     {
-        vector<StreamConnectionHandle> _openedList{};
-        vector<vector<uint8>>          _messages{};
-        vector<StreamFrameType>        _types{};
-        vector<StreamCloseReason>      _closedReasons{};
+        vector<StreamConnectionHandle> _listOpened{};
+        vector<vector<uint8>>          _listMessage{};
+        vector<StreamFrameType>        _listType{};
+        vector<StreamCloseReason>      _listClosedReason{};
 
         void onEndpointOpened( StreamConnectionHandle handle, const NetAddress& remote, StreamOpenOrigin origin ) override
         {
             (void)remote;
             (void)origin;
-            _openedList.push_back( handle );
+            _listOpened.push_back( handle );
         }
         void onEndpointFrame( StreamConnectionHandle handle, StreamFrameType type, const uint8* pBody, int32 bodySize ) override
         {
             (void)handle;
-            _types.push_back( type );
-            _messages.emplace_back( pBody, pBody + bodySize );
+            _listType.push_back( type );
+            _listMessage.emplace_back( pBody, pBody + bodySize );
         }
         void onEndpointClosed( StreamConnectionHandle handle, StreamCloseReason reason ) override
         {
             (void)handle;
-            _closedReasons.push_back( reason );
+            _listClosedReason.push_back( reason );
         }
     };
 
     /**
-     * @brief 연결 @p clients 마다 번호 실은 메시지 @p messageCount 개를 돌아가며 보냅니다(몸의 첫 바이트 = 연결 번호, 둘째 = 그 연결 안의 순번).
+     * @brief 연결 @p listClient 마다 번호 실은 메시지 @p messageCount 개를 돌아가며 보냅니다(몸의 첫 바이트 = 연결 번호, 둘째 = 그 연결 안의 순번).
      * @details 받는 쪽은 연결을 가리지 않고 한 줄로 받으므로, 몸에 실은 번호로 연결마다의 순서를 본다(`expectOrderedPerConnection`).
      */
-    void sendNumberedMessages( StreamMessageEndpoint& client, const vector<StreamConnectionHandle>& clients, int32 messageCount, int32 bodySize )
+    void sendNumberedMessages( StreamMessageEndpoint& client, const vector<StreamConnectionHandle>& listClient, int32 messageCount, int32 bodySize )
     {
         for ( int32 messageIndex = 0; messageIndex < messageCount; ++messageIndex )
         {
-            for ( size_t connectionIndex = 0; connectionIndex < clients.size(); ++connectionIndex )
+            for ( size_t connectionIndex = 0; connectionIndex < listClient.size(); ++connectionIndex )
             {
                 vector<uint8> body( static_cast<size_t>( bodySize ), static_cast<uint8>( connectionIndex ) );
                 body[1] = static_cast<uint8>( messageIndex );
-                SW_EXPECT_TRUE( isQueued( client.sendMessage( clients[connectionIndex], body.data(), bodySize ) ) );
+                SW_EXPECT_TRUE( isQueued( client.sendMessage( listClient[connectionIndex], body.data(), bodySize ) ) );
             }
         }
     }
 
     /** @brief 받은 메시지가 연결마다 보낸 순서 그대로이고 빠진 것이 없는지 봅니다. */
-    void expectOrderedPerConnection( const vector<vector<uint8>>& messages, int32 connectionCount, int32 messageCount, int32 bodySize )
+    void expectOrderedPerConnection( const vector<vector<uint8>>& listMessage, int32 connectionCount, int32 messageCount, int32 bodySize )
     {
-        SW_REQUIRE_EQUAL( connectionCount * messageCount, static_cast<int32>( messages.size() ) );
-        vector<int32> nextIndices( static_cast<size_t>( connectionCount ), 0 );
-        for ( const vector<uint8>& message : messages )
+        SW_REQUIRE_EQUAL( connectionCount * messageCount, static_cast<int32>( listMessage.size() ) );
+        vector<int32> listNextIndex( static_cast<size_t>( connectionCount ), 0 );
+        for ( const vector<uint8>& message : listMessage )
         {
             SW_REQUIRE_EQUAL( bodySize, static_cast<int32>( message.size() ) );
             SW_REQUIRE_TRUE( message[0] < connectionCount );
-            int32& nextIndex = nextIndices[message[0]];
+            int32& nextIndex = listNextIndex[message[0]];
             SW_EXPECT_EQUAL( nextIndex, static_cast<int32>( message[1] ) );
             ++nextIndex;
         }
@@ -86,20 +86,20 @@ SW_TEST_CASE( StreamEndpointTest, MessagesKeepBoundariesAndOrderAcrossChunks )
     test::StreamEndpointPair pair( serverRecord, clientRecord, StreamEndpointDesc{}, LoopbackStreamConditions{ 5, 0 } ); // 1..5 바이트 조각
     SW_REQUIRE_TRUE( pair._bReady );
     pair.step( 2 );
-    SW_REQUIRE_EQUAL( 1, static_cast<int32>( serverRecord._openedList.size() ) );
+    SW_REQUIRE_EQUAL( 1, static_cast<int32>( serverRecord._listOpened.size() ) );
     for ( int32 index = 0; index < 50; ++index )
     {
         const vector<uint8> body( static_cast<size_t>( index * 7 ), static_cast<uint8>( index ) );
         SW_EXPECT_TRUE( pair._client.sendMessage( pair._clientHandle, body.data(), static_cast<int32>( body.size() ) ) != StreamSendResult::Closed );
     }
     pair.step( 4000 );
-    SW_REQUIRE_EQUAL( 50, static_cast<int32>( serverRecord._messages.size() ) );
+    SW_REQUIRE_EQUAL( 50, static_cast<int32>( serverRecord._listMessage.size() ) );
     for ( int32 index = 0; index < 50; ++index )
     {
-        const vector<uint8>& message = serverRecord._messages[static_cast<size_t>( index )];
+        const vector<uint8>& message = serverRecord._listMessage[static_cast<size_t>( index )];
         SW_EXPECT_EQUAL( index * 7, static_cast<int32>( message.size() ) );
         SW_EXPECT_TRUE( message.empty() || message.back() == static_cast<uint8>( index ) );
-        SW_EXPECT_TRUE( serverRecord._types[static_cast<size_t>( index )] == StreamFrameType::Message );
+        SW_EXPECT_TRUE( serverRecord._listType[static_cast<size_t>( index )] == StreamFrameType::Message );
     }
 }
 
@@ -111,14 +111,14 @@ SW_TEST_CASE( StreamEndpointTest, MalformedFrameClosesWithProtocolError )
     SW_REQUIRE_TRUE( pair._bReady );
     pair.step( 2 );
     // 엔드포인트를 거치지 않고 전송에 직접 깨진 머리를 쓴다(모르는 종류 0x7F).
-    const uint8 wires[6] = { 0x02, 0x00, 0x00, 0x00, 0x7F, 0x00 };
+    const uint8 arrWire[6] = { 0x02, 0x00, 0x00, 0x00, 0x7F, 0x00 };
     SW_EXPECT_LOG( "Stream.ClosedForError" ); // 서버 엔드포인트가 끊는 까닭을 남긴다
-    (void)pair._clientTransport->send( pair._clientHandle, wires, 6 );
+    (void)pair._clientTransport->send( pair._clientHandle, arrWire, 6 );
     pair.step( 4 );
-    SW_REQUIRE_EQUAL( 1, static_cast<int32>( serverRecord._closedReasons.size() ) );
-    SW_EXPECT_TRUE( serverRecord._closedReasons[0] == StreamCloseReason::ProtocolError );
-    SW_REQUIRE_EQUAL( 1, static_cast<int32>( clientRecord._closedReasons.size() ) );
-    SW_EXPECT_TRUE( clientRecord._closedReasons[0] == StreamCloseReason::Reset );
+    SW_REQUIRE_EQUAL( 1, static_cast<int32>( serverRecord._listClosedReason.size() ) );
+    SW_EXPECT_TRUE( serverRecord._listClosedReason[0] == StreamCloseReason::ProtocolError );
+    SW_REQUIRE_EQUAL( 1, static_cast<int32>( clientRecord._listClosedReason.size() ) );
+    SW_EXPECT_TRUE( clientRecord._listClosedReason[0] == StreamCloseReason::Reset );
 }
 
 /**
@@ -143,11 +143,11 @@ SW_TEST_CASE( StreamEndpointTest, PendingReceiveCapPausesTransportUntilPolled )
         (void)pair._serverTransport->pollIO( 0 );
         (void)pair._clientTransport->pollIO( 0 );
     }
-    SW_EXPECT_TRUE( pair._clientTransport->getStats()._totals[StreamTransportStat::SentBytes] > 0 );
+    SW_EXPECT_TRUE( pair._clientTransport->getStats()._arrTotal[StreamTransportStat::SentBytes] > 0 );
     // 멈췄으면 클라이언트 쪽 보낼 줄(아직 넘겨받지 않은 바이트)이 남아 있다 — 서버가 받은 것은 상한 + 한 덩어리 근처.
-    SW_EXPECT_TRUE( pair._serverTransport->getStats()._totals[StreamTransportStat::ReceivedBytes] < uint64{ 40 } * 1006u );
+    SW_EXPECT_TRUE( pair._serverTransport->getStats()._arrTotal[StreamTransportStat::ReceivedBytes] < uint64{ 40 } * 1006u );
     pair.step( 200 );
-    SW_EXPECT_EQUAL( 40, static_cast<int32>( serverRecord._messages.size() ) );
+    SW_EXPECT_EQUAL( 40, static_cast<int32>( serverRecord._listMessage.size() ) );
 }
 
 /**
@@ -174,9 +174,9 @@ SW_TEST_CASE( StreamEndpointTest, EmptyFramesCountTowardThePendingReceiveCap )
         (void)pair._clientTransport->pollIO( 0 );
     }
     const uint64 wireBytes = static_cast<uint64>( kFrameCount ) * static_cast<uint64>( StreamFrameView::kHeaderSize );
-    SW_EXPECT_TRUE( pair._serverTransport->getStats()._totals[StreamTransportStat::ReceivedBytes] < wireBytes );
+    SW_EXPECT_TRUE( pair._serverTransport->getStats()._arrTotal[StreamTransportStat::ReceivedBytes] < wireBytes );
     pair.step( 400 );
-    SW_EXPECT_EQUAL( kFrameCount, static_cast<int32>( serverRecord._messages.size() ) );
+    SW_EXPECT_EQUAL( kFrameCount, static_cast<int32>( serverRecord._listMessage.size() ) );
 }
 
 SW_TEST_CASE( StreamEndpointTest, PingMeasuresRoundTripAndFailedConnectStillCloses )
@@ -194,13 +194,13 @@ SW_TEST_CASE( StreamEndpointTest, PingMeasuresRoundTripAndFailedConnectStillClos
         pair.step( 1 );
         return pair._client.getRoundTripSeconds( pair._clientHandle ) >= 0.0;
     } ) );
-    SW_EXPECT_EQUAL( 0, static_cast<int32>( clientRecord._messages.size() ) ); // 핑 · 퐁은 리스너에 오지 않는다
+    SW_EXPECT_EQUAL( 0, static_cast<int32>( clientRecord._listMessage.size() ) ); // 핑 · 퐁은 리스너에 오지 않는다
 
     const StreamConnectionHandle failed = pair._client.connect( NetAddress::makeLoopback( 1 ) ); // 아무도 듣지 않는 포트
     SW_EXPECT_TRUE( failed.isValid() );
     pair.step( 2 );
-    SW_REQUIRE_EQUAL( 1, static_cast<int32>( clientRecord._closedReasons.size() ) );
-    SW_EXPECT_TRUE( clientRecord._closedReasons[0] == StreamCloseReason::ConnectFailed );
+    SW_REQUIRE_EQUAL( 1, static_cast<int32>( clientRecord._listClosedReason.size() ) );
+    SW_EXPECT_TRUE( clientRecord._listClosedReason[0] == StreamCloseReason::ConnectFailed );
 }
 
 /**
@@ -211,7 +211,7 @@ SW_TEST_CASE( StreamEndpointTest, PingFloodAndOversizedPingClose )
     StreamEndpointDesc settings;
     settings._pingInterval      = Duration::zero(); // 엔드포인트 스스로의 핑은 끈다 — 케이스가 보낸 핑만 센다
     settings._maxPingsPerSecond = 4;
-    const uint8 bodies[8]      = {};
+    const uint8 arrBody[8]      = {};
     {
         StreamEndpointTestRecord serverRecord;
         StreamEndpointTestRecord clientRecord;
@@ -220,18 +220,18 @@ SW_TEST_CASE( StreamEndpointTest, PingFloodAndOversizedPingClose )
         pair.step( 2 );
         for ( int32 index = 0; index < 4; ++index ) // 상한과 같은 수는 받는다
         {
-            (void)pair._client.sendFrame( pair._clientHandle, StreamFrameType::Ping, bodies, 8 );
+            (void)pair._client.sendFrame( pair._clientHandle, StreamFrameType::Ping, arrBody, 8 );
         }
         pair.step( 4 );
-        SW_EXPECT_TRUE( serverRecord._closedReasons.empty() );
+        SW_EXPECT_TRUE( serverRecord._listClosedReason.empty() );
         SW_EXPECT_LOG( "Stream.ClosedForError" );
         for ( int32 index = 0; index < 5; ++index ) // 창이 넘어갔어도 한 묶음 5 개는 상한(4)을 넘는다
         {
-            (void)pair._client.sendFrame( pair._clientHandle, StreamFrameType::Ping, bodies, 8 );
+            (void)pair._client.sendFrame( pair._clientHandle, StreamFrameType::Ping, arrBody, 8 );
         }
         pair.step( 4 );
-        SW_REQUIRE_EQUAL( 1, static_cast<int32>( serverRecord._closedReasons.size() ) );
-        SW_EXPECT_TRUE( serverRecord._closedReasons[0] == StreamCloseReason::ProtocolError );
+        SW_REQUIRE_EQUAL( 1, static_cast<int32>( serverRecord._listClosedReason.size() ) );
+        SW_EXPECT_TRUE( serverRecord._listClosedReason[0] == StreamCloseReason::ProtocolError );
     }
     {
         StreamEndpointTestRecord serverRecord;
@@ -239,12 +239,12 @@ SW_TEST_CASE( StreamEndpointTest, PingFloodAndOversizedPingClose )
         test::StreamEndpointPair pair( serverRecord, clientRecord, settings, LoopbackStreamConditions{} );
         SW_REQUIRE_TRUE( pair._bReady );
         pair.step( 2 );
-        const uint8 largeBodies[9] = {};
+        const uint8 arrLargeBody[9] = {};
         SW_EXPECT_LOG( "Stream.ClosedForError" );
-        (void)pair._client.sendFrame( pair._clientHandle, StreamFrameType::Ping, largeBodies, 9 );
+        (void)pair._client.sendFrame( pair._clientHandle, StreamFrameType::Ping, arrLargeBody, 9 );
         pair.step( 4 );
-        SW_REQUIRE_EQUAL( 1, static_cast<int32>( serverRecord._closedReasons.size() ) );
-        SW_EXPECT_TRUE( serverRecord._closedReasons[0] == StreamCloseReason::ProtocolError );
+        SW_REQUIRE_EQUAL( 1, static_cast<int32>( serverRecord._listClosedReason.size() ) );
+        SW_EXPECT_TRUE( serverRecord._listClosedReason[0] == StreamCloseReason::ProtocolError );
     }
 }
 
@@ -263,17 +263,17 @@ SW_TEST_CASE( StreamEndpointTest, OutstandingPingsCloseWithIdleTimeout )
     test::StreamEndpointPair pair( serverRecord, clientRecord, serverSettings, clientSettings, LoopbackStreamConditions{} );
     SW_REQUIRE_TRUE( pair._bReady );
     pair.step( 2 );
-    SW_REQUIRE_EQUAL( 1, static_cast<int32>( serverRecord._openedList.size() ) );
+    SW_REQUIRE_EQUAL( 1, static_cast<int32>( serverRecord._listOpened.size() ) );
     SW_EXPECT_LOG( "Stream.ClosedForError" );
     // 시한은 멈춘 실행을 잡는 그물이고, 판정은 닫힘 사건이다.
     (void)test::waitUntil( [&pair, &serverRecord]()
     {
         (void)pair._serverTransport->pollIO( 0 );
         (void)pair._server.poll( serverRecord );
-        return serverRecord._closedReasons.empty() == false;
+        return serverRecord._listClosedReason.empty() == false;
     } );
-    SW_REQUIRE_EQUAL( 1, static_cast<int32>( serverRecord._closedReasons.size() ) );
-    SW_EXPECT_TRUE( serverRecord._closedReasons[0] == StreamCloseReason::IdleTimeout );
+    SW_REQUIRE_EQUAL( 1, static_cast<int32>( serverRecord._listClosedReason.size() ) );
+    SW_EXPECT_TRUE( serverRecord._listClosedReason[0] == StreamCloseReason::IdleTimeout );
 }
 
 /**
@@ -294,14 +294,14 @@ SW_TEST_CASE( StreamEndpointTest, TotalPendingBudgetBoundsTheBacklogAcrossConnec
     StreamEndpointTestRecord clientRecord;
     test::StreamEndpointPair pair( serverRecord, clientRecord, serverSettings, StreamEndpointDesc{}, LoopbackStreamConditions{ 0, kBytesPerPoll } );
     SW_REQUIRE_TRUE( pair._bReady );
-    vector<StreamConnectionHandle> clients{ pair._clientHandle };
-    while ( static_cast<int32>( clients.size() ) < kConnectionCount )
+    vector<StreamConnectionHandle> listClient{ pair._clientHandle };
+    while ( static_cast<int32>( listClient.size() ) < kConnectionCount )
     {
-        clients.push_back( pair._client.connect( NetAddress::makeLoopback( pair._serverTransport->getListenPort() ) ) );
+        listClient.push_back( pair._client.connect( NetAddress::makeLoopback( pair._serverTransport->getListenPort() ) ) );
     }
     pair.step( 2 );
-    SW_REQUIRE_EQUAL( kConnectionCount, static_cast<int32>( serverRecord._openedList.size() ) );
-    sendNumberedMessages( pair._client, clients, kMessageCount, kBodySize );
+    SW_REQUIRE_EQUAL( kConnectionCount, static_cast<int32>( serverRecord._listOpened.size() ) );
+    sendNumberedMessages( pair._client, listClient, kMessageCount, kBodySize );
 
     // 서버는 poll 하지 않고 전송만 돈다 — 400 x 2 KB 면 멈추지 않을 때 보낸 것을 다 받는다.
     for ( int32 round = 0; round < 400; ++round )
@@ -309,15 +309,15 @@ SW_TEST_CASE( StreamEndpointTest, TotalPendingBudgetBoundsTheBacklogAcrossConnec
         (void)pair._serverTransport->pollIO( 0 );
         (void)pair._clientTransport->pollIO( 0 );
     }
-    const uint64 receivedBytes = pair._serverTransport->getStats()._totals[StreamTransportStat::ReceivedBytes];
+    const uint64 receivedBytes = pair._serverTransport->getStats()._arrTotal[StreamTransportStat::ReceivedBytes];
     const uint64 backlogLimit  = static_cast<uint64>( serverSettings._maxTotalPendingReceiveBytes ) + static_cast<uint64>( 2 * kConnectionCount * kBytesPerPoll );
     SW_EXPECT_TRUE( receivedBytes > 0 );
     SW_EXPECT_TRUE( receivedBytes <= backlogLimit );
-    SW_EXPECT_TRUE( serverRecord._messages.empty() ); // 아직 poll 하지 않았다
+    SW_EXPECT_TRUE( serverRecord._listMessage.empty() ); // 아직 poll 하지 않았다
 
     pair.step( 800 );
-    expectOrderedPerConnection( serverRecord._messages, kConnectionCount, kMessageCount, kBodySize );
-    SW_EXPECT_TRUE( serverRecord._closedReasons.empty() );
+    expectOrderedPerConnection( serverRecord._listMessage, kConnectionCount, kMessageCount, kBodySize );
+    SW_EXPECT_TRUE( serverRecord._listClosedReason.empty() );
 }
 
 /**
@@ -337,25 +337,25 @@ SW_TEST_CASE( StreamEndpointTest, TruncatedFramesUnderTotalPendingPressureStillA
     StreamEndpointTestRecord clientRecord;
     test::StreamEndpointPair pair( serverRecord, clientRecord, serverSettings, StreamEndpointDesc{}, LoopbackStreamConditions{ 7, 512 } ); // 1..7 바이트 조각, pollIO 한 번에 512 바이트
     SW_REQUIRE_TRUE( pair._bReady );
-    vector<StreamConnectionHandle> clients{ pair._clientHandle };
-    while ( static_cast<int32>( clients.size() ) < kConnectionCount )
+    vector<StreamConnectionHandle> listClient{ pair._clientHandle };
+    while ( static_cast<int32>( listClient.size() ) < kConnectionCount )
     {
-        clients.push_back( pair._client.connect( NetAddress::makeLoopback( pair._serverTransport->getListenPort() ) ) );
+        listClient.push_back( pair._client.connect( NetAddress::makeLoopback( pair._serverTransport->getListenPort() ) ) );
     }
     pair.step( 2 );
-    SW_REQUIRE_EQUAL( kConnectionCount, static_cast<int32>( serverRecord._openedList.size() ) );
-    sendNumberedMessages( pair._client, clients, kMessageCount, kBodySize );
+    SW_REQUIRE_EQUAL( kConnectionCount, static_cast<int32>( serverRecord._listOpened.size() ) );
+    sendNumberedMessages( pair._client, listClient, kMessageCount, kBodySize );
 
     // poll 을 다섯 번에 한 번만 한다 — 그 사이 예산이 넘쳐 멈추고, poll 뒤에 풀리기를 되풀이한다.
-    for ( int32 round = 0; round < 2000 && static_cast<int32>( serverRecord._messages.size() ) < kConnectionCount * kMessageCount; ++round )
+    for ( int32 round = 0; round < 2000 && static_cast<int32>( serverRecord._listMessage.size() ) < kConnectionCount * kMessageCount; ++round )
     {
         (void)pair._serverTransport->pollIO( 0 );
         (void)pair._clientTransport->pollIO( 0 );
         if ( round % 5 == 4 )
             (void)pair._server.poll( serverRecord );
     }
-    expectOrderedPerConnection( serverRecord._messages, kConnectionCount, kMessageCount, kBodySize );
-    SW_EXPECT_TRUE( serverRecord._closedReasons.empty() );
+    expectOrderedPerConnection( serverRecord._listMessage, kConnectionCount, kMessageCount, kBodySize );
+    SW_EXPECT_TRUE( serverRecord._listClosedReason.empty() );
 }
 
 /**
@@ -377,8 +377,8 @@ SW_TEST_CASE( StreamEndpointTest, FramesInOneReadStopAtTheTotalPendingBudget )
     (void)pair._serverTransport->pollIO( 0 );
     SW_EXPECT_EQUAL( 4, pair._server.poll( serverRecord ) );
     pair.step( 40 );
-    expectOrderedPerConnection( serverRecord._messages, 1, kMessageCount, kBodySize );
-    SW_EXPECT_TRUE( serverRecord._closedReasons.empty() );
+    expectOrderedPerConnection( serverRecord._listMessage, 1, kMessageCount, kBodySize );
+    SW_EXPECT_TRUE( serverRecord._listClosedReason.empty() );
 }
 
 /**
@@ -398,46 +398,46 @@ SW_TEST_CASE( StreamEndpointTest, LargeFramesPastTheHardReceiveLimitCloseTheirCo
     StreamEndpointTestRecord clientRecord;
     test::StreamEndpointPair pair( serverRecord, clientRecord, serverSettings, StreamEndpointDesc{}, LoopbackStreamConditions{ 512, 0 } ); // 1..512 바이트 조각
     SW_REQUIRE_TRUE( pair._bReady );
-    vector<StreamConnectionHandle> clients{ pair._clientHandle };
-    while ( static_cast<int32>( clients.size() ) < kConnectionCount )
+    vector<StreamConnectionHandle> listClient{ pair._clientHandle };
+    while ( static_cast<int32>( listClient.size() ) < kConnectionCount )
     {
-        clients.push_back( pair._client.connect( NetAddress::makeLoopback( pair._serverTransport->getListenPort() ) ) );
+        listClient.push_back( pair._client.connect( NetAddress::makeLoopback( pair._serverTransport->getListenPort() ) ) );
     }
     pair.step( 2 );
-    SW_REQUIRE_EQUAL( kConnectionCount, static_cast<int32>( serverRecord._openedList.size() ) );
+    SW_REQUIRE_EQUAL( kConnectionCount, static_cast<int32>( serverRecord._listOpened.size() ) );
 
     SW_EXPECT_LOG( "Stream.ClosedForError" );
-    sendNumberedMessages( pair._client, clients, 1, kBodySize );
+    sendNumberedMessages( pair._client, listClient, 1, kBodySize );
     for ( int32 round = 0; round < 4; ++round ) // 서버는 poll 하지 않고 전송만 돈다
     {
         (void)pair._serverTransport->pollIO( 0 );
         (void)pair._clientTransport->pollIO( 0 );
     }
     SW_EXPECT_EQUAL( kFittingCount, pair._server.poll( serverRecord ) );
-    SW_REQUIRE_EQUAL( kFittingCount, static_cast<int32>( serverRecord._messages.size() ) );
-    SW_REQUIRE_EQUAL( kConnectionCount - kFittingCount, static_cast<int32>( serverRecord._closedReasons.size() ) );
-    for ( const StreamCloseReason reason : serverRecord._closedReasons )
+    SW_REQUIRE_EQUAL( kFittingCount, static_cast<int32>( serverRecord._listMessage.size() ) );
+    SW_REQUIRE_EQUAL( kConnectionCount - kFittingCount, static_cast<int32>( serverRecord._listClosedReason.size() ) );
+    for ( const StreamCloseReason reason : serverRecord._listClosedReason )
     {
         SW_EXPECT_TRUE( reason == StreamCloseReason::ReceiveOverflow );
     }
 
     // 살아남은 연결(몸의 첫 바이트가 연결 번호다)이 상한을 꼭 채우는 묶음을 한 번 더 보낸다.
-    vector<StreamConnectionHandle> survivors;
-    for ( const vector<uint8>& message : serverRecord._messages )
+    vector<StreamConnectionHandle> listSurvivor;
+    for ( const vector<uint8>& message : serverRecord._listMessage )
     {
         SW_REQUIRE_TRUE( message[0] < kConnectionCount );
-        survivors.push_back( clients[message[0]] );
+        listSurvivor.push_back( listClient[message[0]] );
     }
-    serverRecord._messages.clear();
-    sendNumberedMessages( pair._client, survivors, 1, kBodySize );
+    serverRecord._listMessage.clear();
+    sendNumberedMessages( pair._client, listSurvivor, 1, kBodySize );
     for ( int32 round = 0; round < 4; ++round )
     {
         (void)pair._serverTransport->pollIO( 0 );
         (void)pair._clientTransport->pollIO( 0 );
     }
     pair.step( 4 );
-    expectOrderedPerConnection( serverRecord._messages, kFittingCount, 1, kBodySize );
-    SW_EXPECT_EQUAL( kConnectionCount - kFittingCount, static_cast<int32>( serverRecord._closedReasons.size() ) );
+    expectOrderedPerConnection( serverRecord._listMessage, kFittingCount, 1, kBodySize );
+    SW_EXPECT_EQUAL( kConnectionCount - kFittingCount, static_cast<int32>( serverRecord._listClosedReason.size() ) );
 }
 
 /**
@@ -454,19 +454,19 @@ SW_TEST_CASE( StreamEndpointTest, ConnectionClosedWhilePausedReturnsItsBudget )
     SW_REQUIRE_TRUE( pair._bReady );
     const StreamConnectionHandle otherClient = pair._client.connect( NetAddress::makeLoopback( pair._serverTransport->getListenPort() ) );
     pair.step( 2 );
-    SW_REQUIRE_EQUAL( 2, static_cast<int32>( serverRecord._openedList.size() ) );
+    SW_REQUIRE_EQUAL( 2, static_cast<int32>( serverRecord._listOpened.size() ) );
     sendNumberedMessages( pair._client, { pair._clientHandle }, 20, kBodySize );
     (void)pair._serverTransport->pollIO( 0 ); // 넷을 쌓고 멈춘다
     pair._client.close( pair._clientHandle, StreamCloseMode::Abort );
     (void)pair._serverTransport->pollIO( 0 );
     SW_EXPECT_EQUAL( 4, pair._server.poll( serverRecord ) );
-    SW_REQUIRE_EQUAL( 1, static_cast<int32>( serverRecord._closedReasons.size() ) );
+    SW_REQUIRE_EQUAL( 1, static_cast<int32>( serverRecord._listClosedReason.size() ) );
 
-    serverRecord._messages.clear();
+    serverRecord._listMessage.clear();
     sendNumberedMessages( pair._client, { otherClient }, 12, kBodySize );
     pair.step( 40 );
-    expectOrderedPerConnection( serverRecord._messages, 1, 12, kBodySize );
-    SW_EXPECT_EQUAL( 1, static_cast<int32>( serverRecord._closedReasons.size() ) );
+    expectOrderedPerConnection( serverRecord._listMessage, 1, 12, kBodySize );
+    SW_EXPECT_EQUAL( 1, static_cast<int32>( serverRecord._listClosedReason.size() ) );
 }
 
 /**
@@ -481,8 +481,8 @@ SW_TEST_CASE( StreamEndpointTest, MessagesAroundALargeOneArriveIntactInBothDirec
     test::StreamEndpointPair pair( serverRecord, clientRecord, StreamEndpointDesc{}, LoopbackStreamConditions{ 4096, 0 } ); // 1..4096 바이트 조각 — 큰 메시지가 여러 조각으로 온다
     SW_REQUIRE_TRUE( pair._bReady );
     pair.step( 2 );
-    SW_REQUIRE_EQUAL( 1, static_cast<int32>( serverRecord._openedList.size() ) );
-    const StreamConnectionHandle serverHandle = serverRecord._openedList[0];
+    SW_REQUIRE_EQUAL( 1, static_cast<int32>( serverRecord._listOpened.size() ) );
+    const StreamConnectionHandle serverHandle = serverRecord._listOpened[0];
     const vector<uint8>          small( 100, uint8{ 0x62 } );
     const vector<uint8>          large( static_cast<size_t>( 200 * 1024 ), uint8{ 0x61 } );
     for ( const vector<uint8>* pBody : { &small, &large, &small, &large, &small } )
@@ -493,12 +493,12 @@ SW_TEST_CASE( StreamEndpointTest, MessagesAroundALargeOneArriveIntactInBothDirec
     pair.step( 400 );
     for ( const StreamEndpointTestRecord* pRecord : { &serverRecord, &clientRecord } )
     {
-        SW_REQUIRE_EQUAL( 5, static_cast<int32>( pRecord->_messages.size() ) );
-        SW_EXPECT_TRUE( pRecord->_messages[0] == small );
-        SW_EXPECT_TRUE( pRecord->_messages[1] == large );
-        SW_EXPECT_TRUE( pRecord->_messages[2] == small );
-        SW_EXPECT_TRUE( pRecord->_messages[3] == large );
-        SW_EXPECT_TRUE( pRecord->_messages[4] == small );
+        SW_REQUIRE_EQUAL( 5, static_cast<int32>( pRecord->_listMessage.size() ) );
+        SW_EXPECT_TRUE( pRecord->_listMessage[0] == small );
+        SW_EXPECT_TRUE( pRecord->_listMessage[1] == large );
+        SW_EXPECT_TRUE( pRecord->_listMessage[2] == small );
+        SW_EXPECT_TRUE( pRecord->_listMessage[3] == large );
+        SW_EXPECT_TRUE( pRecord->_listMessage[4] == small );
     }
 }
 
@@ -513,9 +513,9 @@ SW_TEST_CASE( StreamEndpointTest, RestartedEndpointDropsEventsOfThePreviousRun )
     test::StreamEndpointPair pair( serverRecord, clientRecord, StreamEndpointDesc{}, LoopbackStreamConditions{} );
     SW_REQUIRE_TRUE( pair._bReady );
     pair.step( 2 );
-    SW_REQUIRE_EQUAL( 1, static_cast<int32>( serverRecord._openedList.size() ) );
-    const uint8 bodies[4]{ 1, 2, 3, 4 };
-    SW_REQUIRE_TRUE( isQueued( pair._client.sendMessage( pair._clientHandle, bodies, 4 ) ) );
+    SW_REQUIRE_EQUAL( 1, static_cast<int32>( serverRecord._listOpened.size() ) );
+    const uint8 arrBody[4]{ 1, 2, 3, 4 };
+    SW_REQUIRE_TRUE( isQueued( pair._client.sendMessage( pair._clientHandle, arrBody, 4 ) ) );
     (void)pair._serverTransport->pollIO( 0 ); // 프레임이 엔드포인트의 받은 줄까지 왔다 — poll 은 하지 않는다
 
     pair._serverTransport->shutdown(); // 닫힘도 받은 줄에 쌓인다
@@ -525,9 +525,9 @@ SW_TEST_CASE( StreamEndpointTest, RestartedEndpointDropsEventsOfThePreviousRun )
     SW_REQUIRE_TRUE( pair._server.initialize( pair._serverTransport.get(), StreamEndpointDesc{} ) );
     SW_REQUIRE_TRUE( pair._serverTransport->initialize( &pair._server, transportSettings ) );
     SW_EXPECT_EQUAL( 0, pair._server.poll( serverRecord ) );
-    SW_EXPECT_TRUE( serverRecord._messages.empty() );
-    SW_EXPECT_TRUE( serverRecord._closedReasons.empty() );
-    SW_EXPECT_EQUAL( 1, static_cast<int32>( serverRecord._openedList.size() ) ); // 옛 열림도 다시 알리지 않는다
+    SW_EXPECT_TRUE( serverRecord._listMessage.empty() );
+    SW_EXPECT_TRUE( serverRecord._listClosedReason.empty() );
+    SW_EXPECT_EQUAL( 1, static_cast<int32>( serverRecord._listOpened.size() ) ); // 옛 열림도 다시 알리지 않는다
 }
 
 SW_TEST_FILE_END()

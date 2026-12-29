@@ -45,7 +45,7 @@ namespace sw
         [[nodiscard]] FUNCTION( Category = "UI", Exec )
         bool pickMacroRow( int32 row );
         /** @brief 지금 줄 목록을 만듭니다. */
-        void populateRows( vector<PanelRow>& outRows );
+        void populateRows( vector<PanelRow>& outListRow );
 
         FUNCTION( Watch = "GameMacroEditor.Open", Tooltip = "Whether the macro editor screen of the target is open" )
         bool isScreenOpen() const { return _screen.find() != nullptr; }

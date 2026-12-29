@@ -1,17 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- 폭포 발치의 물안개 — 낮게 솟아 퍼지며 옅어지는 반복 효과. 낙수 자리에 VFXComponent 로 둔다. 텍스처는 Kenney 파티클 팩(CC0). -->
 <VFXEffectDef>
-	<_emitters>
+	<_listEmitter>
 		<VFXEmitterDef _name="Mist" _texturePath="guid:fc441c743c5ba08b2cea30d58bbc255f" _blendMode="Alpha" _loopMode="Loop"
 		               _maxParticles="48" _duration="1" _spawnRate="24" _lifetimeMin="1.0" _lifetimeMax="1.6"
 		               _velocityMin="-0.6, 0.6, -0.9" _velocityMax="1.2, 1.6, 0.9" _gravity="0, -0.8, 0">
-			<_sizeOverLife><_keys><FloatCurveKey _time="0" _value="0.3" _interpolation="Linear"/><FloatCurveKey _time="1" _value="1.4" _interpolation="Linear"/></_keys></_sizeOverLife>
+			<_sizeOverLife><_listKey><FloatCurveKey _time="0" _value="0.3" _interpolation="Linear"/><FloatCurveKey _time="1" _value="1.4" _interpolation="Linear"/></_listKey></_sizeOverLife>
 			<_colorOverLife>
-				<_red><_keys><FloatCurveKey _time="0" _value="0.9" _interpolation="Linear"/></_keys></_red>
-				<_green><_keys><FloatCurveKey _time="0" _value="0.95" _interpolation="Linear"/></_keys></_green>
-				<_blue><_keys><FloatCurveKey _time="0" _value="1.0" _interpolation="Linear"/></_keys></_blue>
-				<_alpha><_keys><FloatCurveKey _time="0" _value="0.35" _interpolation="Linear"/><FloatCurveKey _time="1" _value="0" _interpolation="Linear"/></_keys></_alpha>
+				<_red><_listKey><FloatCurveKey _time="0" _value="0.9" _interpolation="Linear"/></_listKey></_red>
+				<_green><_listKey><FloatCurveKey _time="0" _value="0.95" _interpolation="Linear"/></_listKey></_green>
+				<_blue><_listKey><FloatCurveKey _time="0" _value="1.0" _interpolation="Linear"/></_listKey></_blue>
+				<_alpha><_listKey><FloatCurveKey _time="0" _value="0.35" _interpolation="Linear"/><FloatCurveKey _time="1" _value="0" _interpolation="Linear"/></_listKey></_alpha>
 			</_colorOverLife>
 		</VFXEmitterDef>
-	</_emitters>
+	</_listEmitter>
 </VFXEffectDef>

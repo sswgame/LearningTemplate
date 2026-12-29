@@ -2,10 +2,10 @@
     "_base": "Hub.online.json",
     "_storeName": "main",
     "_cacheName": "main",
-    "_kitMap": {
+    "_mapKit": {
         "account": {
             "_bLightPasswordHash": false,
-            "_seedTestAccounts": [],
+            "_listSeedTestAccount": [],
             "_ticketKeySecretEnvironment": "SW_HUB_TICKET_KEY"
         },
         "economy": {

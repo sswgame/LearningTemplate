@@ -8,11 +8,11 @@ namespace sw
 {
     SW_DEFINE_REGISTRATION_LIST( AssetCookRoot::getEntries, const AssetCookRoot, "AssetCookRoot", RegistrationOrder::Insertion )
 
-    void AssetCookRoot::appendRoots( vector<string>& outAssetIDs )
+    void AssetCookRoot::appendRoots( vector<string>& outListAssetID )
     {
         for ( const AssetCookRoot* pRoot : getEntries().getItems() )
         {
-            outAssetIDs.emplace_back( pRoot->_assetID );
+            outListAssetID.emplace_back( pRoot->_assetID );
         }
     }
 } // namespace sw

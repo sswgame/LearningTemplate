@@ -50,11 +50,11 @@ namespace sw
         static SerializeRead deserialize( void* pInstance, const TypeInfo& typeInfo, string_view jsonString, const SerializeReadParams& params = {},
                                           const SerializeContext& context = SerializeContext::getDefault( SerializePurpose::Authoring ) );
         /**
-         * @brief `PROPERTY( Required )` 칸 가운데 @p object 에 적히지 않은 것을 경로(`_bones[2]._parentIndex`)로 모읍니다.
+         * @brief `PROPERTY( Required )` 칸 가운데 @p object 에 적히지 않은 것을 경로(`_listBone[2]._parentIndex`)로 모읍니다.
          * @details 구조체 칸과 구조체 목록(배열)의 원소 안으로 들어간다. 필수 칸의 초기값은 형식일 뿐이라, 빠진 칸을 초기값으로 읽으면
          *          "적지 않음" 이 조용히 그럴듯한 값(루트 본의 부모 -1 같은)이 된다. @p prefix 는 경로 앞부분이다(최상위는 빈 값).
          */
-        static void collectMissingRequired( const JSONValue& object, const TypeInfo& typeInfo, vector<string>& outPaths, const string& prefix = string() );
+        static void collectMissingRequired( const JSONValue& object, const TypeInfo& typeInfo, vector<string>& outListPath, const string& prefix = string() );
 
         /** @brief JSON 을 절대 경로에 씁니다. 옵션은 `serialize` 와 같고 기본은 4 칸 들여쓰기입니다. */
         [[nodiscard]] static bool saveToFile( const AbsolutePath& absPath, const void* pInstance, const TypeInfo& typeInfo,
@@ -74,10 +74,10 @@ namespace sw
         /**
          * @brief JSONValue 객체에서 리플렉션 필드를 읽습니다.
          * @return 금지된 필드가 있거나 읽지 못한 필드를 되돌리지 못하면(안쪽 구조체 · 컨테이너 원소 포함) `ObjectRejected` 입니다.
-         *         객체가 아니거나, 엄격 읽기(@p pOutOrphans 없음)에서 읽지 못한 필드가 있거나, 선언된 범위 밖이면 `FieldFailed` 입니다(`FieldReadResult`).
+         *         객체가 아니거나, 엄격 읽기(@p pOutListOrphan 없음)에서 읽지 못한 필드가 있거나, 선언된 범위 밖이면 `FieldFailed` 입니다(`FieldReadResult`).
          */
         [[nodiscard]] static FieldReadResult readObject( JSONValue source, void* pInstance, const TypeInfo& typeInfo,
-                                                         vector<SchemaOrphanValue>* pOutOrphans = nullptr, uint32* pOutVersion = nullptr,
+                                                         vector<SchemaOrphanValue>* pOutListOrphan = nullptr, uint32* pOutVersion = nullptr,
                                                          const SerializeContext& context = SerializeContext::getDefault( SerializePurpose::Authoring ) );
 
         /** @brief 값 @p field 를 칸 @p prop 하나로 읽습니다(`JSONFields` 처럼 키 규칙을 따로 두는 읽기가 쓴다). 스칼라 · 열거 · 비트 필드 · 컨테이너를 받습니다. */

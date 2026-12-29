@@ -37,7 +37,7 @@ namespace sw
         uint32        _endCount{ 0 };
         uint32        _spawnedInsideBeginCount{ 0 };  ///< 그 가운데 상대가 안에서 생긴 진입 수(`OverlapInfo::_bOtherSpawnedInside`)
         uint32        _collisionBeginCount{ 0 };      ///< 막는 접촉 시작 수(바디 쌍마다 — 충격 단위)
-        vector<uint8> _orders{};                   ///< 'B' · 'E' 와 상대 오브젝트 id 의 낮은 바이트가 번갈아 든다
+        vector<uint8> _listOrder{};                   ///< 'B' · 'E' 와 상대 오브젝트 id 의 낮은 바이트가 번갈아 든다
         bool          _bDestroyOtherOnBegin{ false }; ///< NOLINT(sw-bool-flag): 테스트 칸 — 비트필드는 기본값을 둘 수 없다
         Subscription  _overlapBeginSubscription;
         Subscription  _overlapEndSubscription;
@@ -86,8 +86,8 @@ namespace sw
     private:
         void record( uint8 phase, const OverlapInfo& overlap )
         {
-            _orders.push_back( phase );
-            _orders.push_back( overlap._pOther != nullptr ? static_cast<uint8>( overlap._pOther->getObjectID() & 0xFFu ) : uint8{ 0 } );
+            _listOrder.push_back( phase );
+            _listOrder.push_back( overlap._pOther != nullptr ? static_cast<uint8>( overlap._pOther->getObjectID() & 0xFFu ) : uint8{ 0 } );
         }
     };
 } // namespace sw
@@ -327,11 +327,11 @@ SW_TEST_CASE( TriggerOverlapContractTest, ExitBeforeEnterInOneFrame3D )
     pCrate->getComponent<RigidBodyComponent>()->setLocalPosition( float3{ 0.0f, 0.0f, 0.0f } );
     manager.update( GameSeconds{ test::PhysicsTestBodies::kFrame } ); // 한 프레임 — 둘이 같은 스텝에 바뀐다
     test::PhysicsTestBodies::runFrames( manager,2 );
-    SW_REQUIRE_EQUAL( 6u, static_cast<uint32>( pRecorder->_orders.size() ) );
-    SW_EXPECT_EQUAL( static_cast<uint8>( 'E' ), pRecorder->_orders[2] );
-    SW_EXPECT_EQUAL( static_cast<uint8>( pHero->getObjectID() & 0xFFu ), pRecorder->_orders[3] );
-    SW_EXPECT_EQUAL( static_cast<uint8>( 'B' ), pRecorder->_orders[4] );
-    SW_EXPECT_EQUAL( static_cast<uint8>( pCrate->getObjectID() & 0xFFu ), pRecorder->_orders[5] );
+    SW_REQUIRE_EQUAL( 6u, static_cast<uint32>( pRecorder->_listOrder.size() ) );
+    SW_EXPECT_EQUAL( static_cast<uint8>( 'E' ), pRecorder->_listOrder[2] );
+    SW_EXPECT_EQUAL( static_cast<uint8>( pHero->getObjectID() & 0xFFu ), pRecorder->_listOrder[3] );
+    SW_EXPECT_EQUAL( static_cast<uint8>( 'B' ), pRecorder->_listOrder[4] );
+    SW_EXPECT_EQUAL( static_cast<uint8>( pCrate->getObjectID() & 0xFFu ), pRecorder->_listOrder[5] );
 }
 
 /** @brief [TriggerOverlapContractTest] 3D: 진입 처리 안에서 상대를 지워도 안전하고, 그 대상의 이탈은 다음 프레임에 한 번 온다(상대는 이미 없다) */

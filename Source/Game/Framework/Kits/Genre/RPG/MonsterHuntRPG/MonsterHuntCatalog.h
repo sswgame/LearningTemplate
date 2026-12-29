@@ -61,8 +61,8 @@ namespace sw
         PROPERTY()
         hashed_string _category{}; ///< "Necrophage", "Specter" 같은 도감 분류
         PROPERTY( Name = "elements" )
-        vector<hashed_string>       _elements{}; ///< 방어 속성(기반 `ElementChart` 의 방어 쪽이며, 비어 있으면 분류 하나를 쓴다)
-        vector<MonsterHuntWeakness> _weaknesses{};
+        vector<hashed_string>       _listElement{}; ///< 방어 속성(기반 `ElementChart` 의 방어 쪽이며, 비어 있으면 분류 하나를 쓴다)
+        vector<MonsterHuntWeakness> _listWeakness{};
         PROPERTY( Min = 1 )
         int32 _maxKnowledge{ 3 };
         PROPERTY( Required, Min = 0, Max = "_maxKnowledge" )
@@ -197,7 +197,7 @@ namespace sw
         REFLECT_BODY();
 
         PROPERTY( Name = "alcohol" )
-        vector<hashed_string> _alcohols{}; ///< 명상에 쓰는 술(앞에서부터 찾는다)
+        vector<hashed_string> _listAlcohol{}; ///< 명상에 쓰는 술(앞에서부터 찾는다)
         PROPERTY( Min = 1.0 )
         float32 _maxToxicity{ 100.0f };
         PROPERTY( Min = 0.0 )
@@ -264,7 +264,7 @@ namespace sw
         PROPERTY( Name = "value" )
         float32 _valuePerLevel{ 0.0f }; ///< 직업 레벨 하나가 주는 능력치
         PROPERTY( RepeatedElement, Name = "Require" )
-        vector<JobRequirement> _requires{};
+        vector<JobRequirement> _listRequire{};
     };
 
     /** @brief 계약의 단서 하나입니다. */
@@ -292,7 +292,7 @@ namespace sw
         PROPERTY( Required )
         hashed_string _id{};
         PROPERTY( RepeatedElement, Name = "Clue" )
-        vector<MonsterHuntClueDef> _clues{};
+        vector<MonsterHuntClueDef> _listClue{};
     };
 
     /** @brief 계약 하나입니다. */
@@ -306,7 +306,7 @@ namespace sw
         PROPERTY( Name = "quest" )
         hashed_string _questID{};
         PROPERTY( RepeatedElement, Name = "Step" )
-        vector<MonsterHuntContractStepDef> _steps{};
+        vector<MonsterHuntContractStepDef> _listStep{};
         PROPERTY( Min = 0 )
         int32 _reward{ 100 }; ///< 처음 제시하는 보상
         PROPERTY( Min = 0 )
@@ -360,8 +360,8 @@ namespace sw
 
         /** @brief 오일 · 폭탄 약점이 @p items 의 연금술 조각을 든 아이템인지 봅니다. 아닌 것마다 오류 로그를 남기고 false 입니다(판을 열지 않는다). */
         [[nodiscard]] bool validateItems( const ItemCatalog& items ) const;
-        /** @brief 변이원 · 직업이 주는 능력치가 모두 판이 읽는 @p names 안인지 봅니다. 아닌 것마다 오류 로그를 남기고 false 입니다(판을 열지 않는다). */
-        [[nodiscard]] bool            validateStatNames( vector_reference<const utf8* const> names ) const;
+        /** @brief 변이원 · 직업이 주는 능력치가 모두 판이 읽는 @p listName 안인지 봅니다. 아닌 것마다 오류 로그를 남기고 false 입니다(판을 열지 않는다). */
+        [[nodiscard]] bool            validateStatNames( vector_reference<const utf8* const> listName ) const;
         const MonsterHuntMonsterDef*  findMonster( const hashed_string& id ) const { return _monsterCatalog.find( id ); }
         const MonsterHuntSignDef*     findSign( const hashed_string& id ) const { return _signCatalog.find( id ); }
         const MonsterHuntStatusDef*   findStatus( const hashed_string& id ) const { return _statusCatalog.find( id ); }
@@ -373,7 +373,7 @@ namespace sw
         /** @brief 스킬의 색을 반환합니다. 정하지 않은 스킬은 빈 이름이며, 어느 변이원과도 맞지 않습니다. */
         hashed_string getSkillColor( const hashed_string& skillID ) const;
 
-        const vector<MonsterHuntSlotGroupDef>& getSlotGroups() const { return _slotGroups; }
+        const vector<MonsterHuntSlotGroupDef>& getSlotGroups() const { return _listSlotGroup; }
         const MonsterHuntCombatDef&            getCombat() const { return _combat; }
         const MonsterHuntAlchemyRuleDef&       getAlchemy() const { return _alchemy; }
 
@@ -394,7 +394,7 @@ namespace sw
         GameCatalog<MonsterHuntSkillColorDef>   _skillColorCatalog{ _elementRows.add<&MonsterHuntCatalog::_skillColorCatalog>( "SkillColor" ) };
         GameCatalog<MonsterHuntJobDef>          _jobCatalog;
         JobTreeRules                            _jobTree;
-        vector<MonsterHuntSlotGroupDef>         _slotGroups{ _elementRows.add<&MonsterHuntCatalog::_slotGroups>( "SlotGroup" ) }; ///< 읽은 순서(그룹 번호)
+        vector<MonsterHuntSlotGroupDef>         _listSlotGroup{ _elementRows.add<&MonsterHuntCatalog::_listSlotGroup>( "SlotGroup" ) }; ///< 읽은 순서(그룹 번호)
         MonsterHuntCombatDef                    _combat{ _elementRows.add<&MonsterHuntCatalog::_combat>( "Combat" ) };
         MonsterHuntAlchemyRuleDef               _alchemy{ _elementRows.add<&MonsterHuntCatalog::_alchemy>( "Alchemy" ) };
     };

@@ -110,12 +110,12 @@ namespace sw
 
         /**
          * @brief 큐에 쌓인 파일 변경 이벤트를 꺼냅니다(메인 스레드의 업데이트 루프에서 부르십시오).
-         * @param outEvents 꺼낸 파일 변경 이벤트 목록
+         * @param outListEvent 꺼낸 파일 변경 이벤트 목록
          * @return 꺼낸 이벤트 수와 감시 끊김 여부
          * @details 여기서 한 번만 구현합니다(세 플랫폼이 함께 씁니다). 큐를 비우고, 넘쳤거나 감시가 끊겼으면 합성 리스캔 하나를
          *          덧붙이고, 표시를 내리는 일입니다. 같은 코드를 세 벌 두면 하나가 조용히 어긋납니다. 끊김은 한 번만 알립니다.
          */
-        FileWatchPollResult pollEvents( vector<FileChangeEvent>& outEvents );
+        FileWatchPollResult pollEvents( vector<FileChangeEvent>& outListEvent );
 
         /**
          * @brief 감시를 끝내고 자원을 해제합니다.
@@ -174,7 +174,7 @@ namespace sw
         mutex _eventMutex;
 
         /** @brief 폴링하기 전까지 쌓이는 변경 목록입니다. */
-        vector<FileChangeEvent> _eventQueues SW_GUARDED_BY( _eventMutex );
+        vector<FileChangeEvent> _listEventQueue SW_GUARDED_BY( _eventMutex );
 
         /** @brief 상한에 걸려 개별 이벤트를 버렸다는 표시입니다. 다음 폴링이 합성 리스캔으로 바꿔 전달합니다. */
         bool _bEventQueueOverflowed SW_GUARDED_BY( _eventMutex ){ false };

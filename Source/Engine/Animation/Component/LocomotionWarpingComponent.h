@@ -5,7 +5,7 @@
  *          - 보폭: 클립 커브 `_speedCurve`(임포트 곁 데이터가 적은 클립의 이동 속도, m/s)와 실제 수평 속도(캐릭터 컨트롤러 → 없으면 트랜스폼 변화)로
  *            애니메이터 재생 배율을 [`_minPlayRate`, `_maxPlayRate`] 안에서 고릅니다. 배율로 못 맞춘 나머지(`getStrideScale()`)와 이동 방향은 같은 오브젝트의
  *            `PoseModifierComponent` 가 읽어 리그의 `StrideWarping` 노드에 넣습니다.
- *          - 방향: 이동 방향과 몸 앞의 요 차이(뒤로 가면 반대로 접고, ±`_maxOrientationAngle`)를 `_orientationBones` 의 뼈마다 가중치만큼 캐릭터 위 축으로
+ *          - 방향: 이동 방향과 몸 앞의 요 차이(뒤로 가면 반대로 접고, ±`_maxOrientationAngle`)를 `_listOrientationBone` 의 뼈마다 가중치만큼 캐릭터 위 축으로
  *            돌립니다(골반 +1, 가슴 -0.5 처럼 — 다리는 이동 방향을, 상체는 몸 방향을 본다). 후처리 단계(PostProcess)에서 돕니다.
  */
 #pragma once
@@ -62,9 +62,9 @@ namespace sw
          * @brief 이번 프레임 후처리가 뼈를 돌릴지 반환합니다(방향 보정이 켜졌고 각이 0 이 아니며 뼈가 있다). 포즈 접근 선언과 `applyOrientation` 이 같은 판정을 쓴다.
          * @details 각은 지난 프레임의 마무리(`finishAnimationFrame`)에서 정해져 이번 프레임 안에서는 바뀌지 않으므로 군중 공유가 시간 단계 뒤에 읽어도 후처리와 같다.
          */
-        bool isOrientingPose() const { return _bOrientationWarping && _orientationAngle != 0.0f && _orientationBones.empty() == false; }
+        bool isOrientingPose() const { return _bOrientationWarping && _orientationAngle != 0.0f && _listOrientationBone.empty() == false; }
         /** @brief 뼈 목록을 정합니다(코드 · 테스트). */
-        void setOrientationBones( const vector<LocomotionOrientationBone>& bones ) { _orientationBones = bones; }
+        void setOrientationBones( const vector<LocomotionOrientationBone>& listBone ) { _listOrientationBone = listBone; }
         /**
          * @brief 재생 속도를 다른 쪽이 쥐었는지 정합니다(게임 스레드). 쥔 동안 보폭 보정은 재생 속도를 쓰지 않고 보폭 배율은 1 입니다.
          * @details 페어드 애니메이션 세션(`PairedAnimationSession`)이 역할에 들어올 때 쥐고 나갈 때 놓는다 — 세션 시계는 모든 역할의 속도가 1 이라는
@@ -96,7 +96,7 @@ namespace sw
         PROPERTY( Category = "Orientation", DisplayName = "Max Angle", Min = 0.0, Max = 179.9 )
         Radians _maxOrientationAngle{ Radians::fromRadians( 1.0f ) };
         PROPERTY( Category = "Orientation", DisplayName = "Bones", Tooltip = "Bones turned around the character up axis and their share" )
-        vector<LocomotionOrientationBone> _orientationBones{};
+        vector<LocomotionOrientationBone> _listOrientationBone{};
 
         AnimationPhaseTaskLink _phaseTaskLink; ///< 같은 오브젝트의 유닛에 건 단계 작업
         PROPERTY( Transient )

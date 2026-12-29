@@ -42,15 +42,15 @@ namespace
             SceneDocument doc{};
             doc._name   = "Origin";
             doc._bValid = true;
-            doc._gameObjectNodes.push_back( makeNode( 1, "Ground", "1000,0,500" ) );
-            doc._gameObjectNodes.push_back( makeNode( 2, "Lid", "0,2,0", "_attachOwner=\"Ground\" _attachOwnerID=\"1\" _attachComponent=\"#0000000000000001\"" ) );
+            doc._listGameObjectNode.push_back( makeNode( 1, "Ground", "1000,0,500" ) );
+            doc._listGameObjectNode.push_back( makeNode( 2, "Lid", "0,2,0", "_attachOwner=\"Ground\" _attachOwnerID=\"1\" _attachComponent=\"#0000000000000001\"" ) );
             SceneDocument::GameObjectNode snow = makeNode( 3, "Snow", "5,0,0" );
-            snow._dataLayers.push_back( "Winter" );
-            doc._gameObjectNodes.push_back( std::move( snow ) );
+            snow._listDataLayer.push_back( "Winter" );
+            doc._listGameObjectNode.push_back( std::move( snow ) );
             SceneDataLayerDef winter{};
             winter._name             = "Winter";
             winter._bInitiallyActive = true;
-            doc._sceneSettings._dataLayers.push_back( winter );
+            doc._sceneSettings._listDataLayer.push_back( winter );
             return doc;
         }
 
@@ -159,41 +159,41 @@ SW_TEST_CASE( WorldOriginTest, HeldStateRebuildsAtItsAbsolutePosition )
 /** @brief [WorldOriginTest] 세이브 씬 오브젝트 목록은 런타임 칸(읽을 목적 · 쿠킹 상태 범위 · 월드 원점)을 씬 오브젝트마다 싣고 그대로 읽는다 */
 SW_TEST_CASE( WorldOriginTest, SavedNodesCarryRuntimeState )
 {
-    vector<SceneDocument::GameObjectNode> nodes;
-    nodes.push_back( Util::makeNode( 7, "Crate", "1,2,3" ) );
-    nodes[0]._statePurpose       = SerializePurpose::Snapshot;
-    nodes[0]._cookedStateIDScope = 0x1234u;
-    nodes[0]._worldOrigin        = double3{ 2048.0, 0.0, -4096.0 };
+    vector<SceneDocument::GameObjectNode> listNode;
+    listNode.push_back( Util::makeNode( 7, "Crate", "1,2,3" ) );
+    listNode[0]._statePurpose       = SerializePurpose::Snapshot;
+    listNode[0]._cookedStateIDScope = 0x1234u;
+    listNode[0]._worldOrigin        = double3{ 2048.0, 0.0, -4096.0 };
     vector<uint8> bytes;
-    SW_REQUIRE_TRUE( SceneDocument::writeSavedNodes( nodes, bytes ) );
-    vector<SceneDocument::GameObjectNode> reads;
-    SW_REQUIRE_TRUE( SceneDocument::readSavedNodes( bytes.data(), bytes.size(), reads, "test" ) );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, reads.size() );
-    SW_EXPECT_TRUE( reads[0]._statePurpose == SerializePurpose::Snapshot );
-    SW_EXPECT_EQUAL( uint64{ 0x1234u }, reads[0]._cookedStateIDScope );
-    SW_EXPECT_EQUAL( 2048.0, reads[0]._worldOrigin._x );
-    SW_EXPECT_EQUAL( -4096.0, reads[0]._worldOrigin._z );
+    SW_REQUIRE_TRUE( SceneDocument::writeSavedNodes( listNode, bytes ) );
+    vector<SceneDocument::GameObjectNode> listRead;
+    SW_REQUIRE_TRUE( SceneDocument::readSavedNodes( bytes.data(), bytes.size(), listRead, "test" ) );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, listRead.size() );
+    SW_EXPECT_TRUE( listRead[0]._statePurpose == SerializePurpose::Snapshot );
+    SW_EXPECT_EQUAL( uint64{ 0x1234u }, listRead[0]._cookedStateIDScope );
+    SW_EXPECT_EQUAL( 2048.0, listRead[0]._worldOrigin._x );
+    SW_EXPECT_EQUAL( -4096.0, listRead[0]._worldOrigin._z );
 }
 
 /** @brief [WorldOriginTest] 세이브 씬 오브젝트 목록도 쿠킹 씬과 같이 파일 id 0 · 겹친 id 를 거절한다 */
 SW_TEST_CASE( WorldOriginTest, SavedNodesRejectZeroAndDuplicateFileIDs )
 {
     vector<uint8>                          bytes;
-    vector<SceneDocument::GameObjectNode> reads;
+    vector<SceneDocument::GameObjectNode> listRead;
 
-    vector<SceneDocument::GameObjectNode> zeros;
-    zeros.push_back( Util::makeNode( 0, "Crate", "1,2,3" ) );
-    SW_REQUIRE_TRUE( SceneDocument::writeSavedNodes( zeros, bytes ) );
+    vector<SceneDocument::GameObjectNode> listZero;
+    listZero.push_back( Util::makeNode( 0, "Crate", "1,2,3" ) );
+    SW_REQUIRE_TRUE( SceneDocument::writeSavedNodes( listZero, bytes ) );
     SW_EXPECT_LOG( "SceneDocument.InstanceIDCollision" );
-    SW_EXPECT_FALSE( SceneDocument::readSavedNodes( bytes.data(), bytes.size(), reads, "test" ) );
-    SW_EXPECT_TRUE( reads.empty() );
+    SW_EXPECT_FALSE( SceneDocument::readSavedNodes( bytes.data(), bytes.size(), listRead, "test" ) );
+    SW_EXPECT_TRUE( listRead.empty() );
 
-    vector<SceneDocument::GameObjectNode> duplicates;
-    duplicates.push_back( Util::makeNode( 7, "Crate", "1,2,3" ) );
-    duplicates.push_back( Util::makeNode( 7, "Barrel", "4,5,6" ) );
-    SW_REQUIRE_TRUE( SceneDocument::writeSavedNodes( duplicates, bytes ) );
-    SW_EXPECT_FALSE( SceneDocument::readSavedNodes( bytes.data(), bytes.size(), reads, "test" ) );
-    SW_EXPECT_TRUE( reads.empty() );
+    vector<SceneDocument::GameObjectNode> listDuplicate;
+    listDuplicate.push_back( Util::makeNode( 7, "Crate", "1,2,3" ) );
+    listDuplicate.push_back( Util::makeNode( 7, "Barrel", "4,5,6" ) );
+    SW_REQUIRE_TRUE( SceneDocument::writeSavedNodes( listDuplicate, bytes ) );
+    SW_EXPECT_FALSE( SceneDocument::readSavedNodes( bytes.data(), bytes.size(), listRead, "test" ) );
+    SW_EXPECT_TRUE( listRead.empty() );
 }
 
 /** @brief [WorldOriginTest] 하위 레벨의 자리는 절대 좌표다 — 원점을 옮긴 월드에 더해도 같은 절대 자리에 선다 */
@@ -201,7 +201,7 @@ SW_TEST_CASE( WorldOriginTest, SubLevelPlacementIsAbsolute )
 {
     const test::ScopedScratchDomain domain;
     const string                    inner = test::SceneXMLTestUtil::makeMinimal( "Shop", "<gameObjects><node id=\"1\" name=\"Box\"><GameObject _schemaVersion=\"0\" _name=\"Box\" "
-                                                                                                  "_bActive=\"true\"><_components><SceneComponent _localPosition=\"0,1,0\" /></_components></GameObject></node></gameObjects>" );
+                                                                                                  "_bActive=\"true\"><_listComponent><SceneComponent _localPosition=\"0,1,0\" /></_listComponent></GameObject></node></gameObjects>" );
     SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "shop.scene.xml" ), inner ).has_value() );
     Scene scene{ "Origin" };
     SW_REQUIRE_TRUE( scene.instantiate( Util::makeDocument() ) );
@@ -242,15 +242,15 @@ SW_TEST_CASE( WorldOriginTest, ShiftRefreshesTheSceneSpatialGrid )
     SlotHandle                 entry = grid.add( kLayer, *pGround, *pGround, 0.0f );
     grid.addLayerReader( kLayer );
     grid.requireCellSize( kLayer, 4.0f );
-    vector<Component*> keys;
-    grid.query( kLayer, 999.0f, 499.0f, 1001.0f, 501.0f, keys );
-    SW_REQUIRE_EQUAL( static_cast<size_t>( 1 ), keys.size() );
+    vector<Component*> listKey;
+    grid.query( kLayer, 999.0f, 499.0f, 1001.0f, 501.0f, listKey );
+    SW_REQUIRE_EQUAL( static_cast<size_t>( 1 ), listKey.size() );
 
     SW_REQUIRE_TRUE( scene.shiftWorldOrigin( double3{ 1000.0, 0.0, 500.0 } ) );
-    grid.query( kLayer, -1.0f, -1.0f, 1.0f, 1.0f, keys ); // Ground 는 이제 (0, 0, 0)
-    SW_EXPECT_EQUAL( static_cast<size_t>( 1 ), keys.size() );
-    grid.query( kLayer, 999.0f, 499.0f, 1001.0f, 501.0f, keys );
-    SW_EXPECT_TRUE( keys.empty() );
+    grid.query( kLayer, -1.0f, -1.0f, 1.0f, 1.0f, listKey ); // Ground 는 이제 (0, 0, 0)
+    SW_EXPECT_EQUAL( static_cast<size_t>( 1 ), listKey.size() );
+    grid.query( kLayer, 999.0f, 499.0f, 1001.0f, 501.0f, listKey );
+    SW_EXPECT_TRUE( listKey.empty() );
     grid.removeLayerReader( kLayer );
     grid.remove( entry );
 }

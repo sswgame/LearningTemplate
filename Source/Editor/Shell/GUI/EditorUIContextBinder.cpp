@@ -51,62 +51,62 @@ namespace sw::editor
                 return pPanels != nullptr ? pPanels->findPanelByID( panelID ) : nullptr;
             }
 
-            static DevCommandResult runTheme( const vector<string>& arguments )
+            static DevCommandResult runTheme( const vector<string>& listArgument )
             {
                 // 적용만 한다 — 설정 파일에 쓰지 않는다(테스트 · 시나리오가 사용자 설정을 바꾸지 않게). 대화상자에서 고르면 저장된다.
-                if ( EditorThemeUtil::applyThemeByName( arguments[0] ) == false )
+                if ( EditorThemeUtil::applyThemeByName( listArgument[0] ) == false )
                 {
-                    vector<string> names;
-                    EditorThemeUtil::listThemes( names );
-                    return DevCommandFailure::makeFormat( "unknown theme '%#' (%#)", arguments[0], StringUtil::join( names, ", " ) );
+                    vector<string> listName;
+                    EditorThemeUtil::listThemes( listName );
+                    return DevCommandFailure::makeFormat( "unknown theme '%#' (%#)", listArgument[0], StringUtil::join( listName, ", " ) );
                 }
-                return DevCommandReply::okFormat( "theme %#", arguments[0] );
+                return DevCommandReply::okFormat( "theme %#", listArgument[0] );
             }
 
-            static DevCommandResult runLayoutSave( const vector<string>& arguments )
+            static DevCommandResult runLayoutSave( const vector<string>& listArgument )
             {
                 EditorDockLayout* pDock             = editor::findSubsystem<EditorDockLayout>(); // 셸이 배치를 알리기 전 · 셸 없는 테스트 호스트에는 없다
-                const bool        bSaveLayoutFailed = pDock == nullptr || pDock->saveNamedLayout( arguments[0] ) == false;
+                const bool        bSaveLayoutFailed = pDock == nullptr || pDock->saveNamedLayout( listArgument[0] ) == false;
                 if ( bSaveLayoutFailed )
                     return DevCommandFailure::invalidArguments();
-                return DevCommandReply::okFormat( "saved layout %#", arguments[0] );
+                return DevCommandReply::okFormat( "saved layout %#", listArgument[0] );
             }
 
-            static DevCommandResult runLayoutLoad( const vector<string>& arguments )
+            static DevCommandResult runLayoutLoad( const vector<string>& listArgument )
             {
                 EditorDockLayout* pDock             = editor::findSubsystem<EditorDockLayout>();
-                const bool        bLoadLayoutFailed = pDock == nullptr || pDock->requestLoadNamedLayout( arguments[0] ) == false;
+                const bool        bLoadLayoutFailed = pDock == nullptr || pDock->requestLoadNamedLayout( listArgument[0] ) == false;
                 if ( bLoadLayoutFailed )
                     return DevCommandFailure::invalidArguments();
-                return DevCommandReply::okFormat( "loading layout %#", arguments[0] );
+                return DevCommandReply::okFormat( "loading layout %#", listArgument[0] );
             }
 
             /** @brief 패널을 열고 그 창을 앞으로 가져옵니다(같은 도크 영역의 탭이면 그 탭이 선택된다). 다음 프레임 시작에 적용됩니다. */
-            static DevCommandResult runPanelFocus( const vector<string>& arguments )
+            static DevCommandResult runPanelFocus( const vector<string>& listArgument )
             {
-                const EditorPanel* pPanel = findPanel( arguments[0] );
+                const EditorPanel* pPanel = findPanel( listArgument[0] );
                 if ( pPanel == nullptr )
                     return DevCommandFailure::invalidArguments();
-                editor::getSubsystem<EditorWorkspaceSubsystem>().requestOpenPanelByID( arguments[0] );
+                editor::getSubsystem<EditorWorkspaceSubsystem>().requestOpenPanelByID( listArgument[0] );
                 return DevCommandReply::okFormat( "focusing %#", pPanel->getPanelTitle() );
             }
 
-            static DevCommandResult runPanelFloat( const vector<string>& arguments )
+            static DevCommandResult runPanelFloat( const vector<string>& listArgument )
             {
-                const EditorPanel* pPanel = findPanel( arguments[0] );
+                const EditorPanel* pPanel = findPanel( listArgument[0] );
                 if ( pPanel == nullptr )
                     return DevCommandFailure::invalidArguments();
-                editor::getSubsystem<EditorWorkspaceSubsystem>().requestFloatPanelByID( arguments[0] );
+                editor::getSubsystem<EditorWorkspaceSubsystem>().requestFloatPanelByID( listArgument[0] );
                 return DevCommandReply::okFormat( "floating %#", pPanel->getPanelTitle() );
             }
 
             /** @brief 인자의 id 가 문서 패널이면 그것을, 아니면 까닭을 담은 실패를 돌려줍니다(`panel.saveDocument` · `panel.reloadDocument`). */
-            static expected<EditorDocumentPanelBase*, DevCommandFailure> findDocumentPanel( const vector<string>& arguments )
+            static expected<EditorDocumentPanelBase*, DevCommandFailure> findDocumentPanel( const vector<string>& listArgument )
             {
-                EditorPanel*             pPanel    = findPanel( arguments[0] );
+                EditorPanel*             pPanel    = findPanel( listArgument[0] );
                 EditorDocumentPanelBase* pDocument = pPanel != nullptr ? pPanel->asDocumentPanel() : nullptr;
                 if ( pDocument == nullptr )
-                    return DevCommandFailure::makeFormat( "no document panel '%#'", arguments[0] );
+                    return DevCommandFailure::makeFormat( "no document panel '%#'", listArgument[0] );
                 return pDocument;
             }
 
@@ -114,39 +114,39 @@ namespace sw::editor
              * @brief 문서 패널의 문서를 dirty 와 무관하게 저장합니다(Ctrl+S 는 dirty 일 때만 저장한다). 저장하지 못하면 실패입니다.
              * @details 저장 왕복 시나리오가 연 문서를 고치지 않고 저장해 정규 꼴로 만든 뒤, 다시 읽고(`panel.reloadDocument`) 또 저장해 바이트를 견준다(`asset.expectScratchUnchanged`).
              */
-            static DevCommandResult runPanelSaveDocument( const vector<string>& arguments )
+            static DevCommandResult runPanelSaveDocument( const vector<string>& listArgument )
             {
-                const expected<EditorDocumentPanelBase*, DevCommandFailure> document = findDocumentPanel( arguments );
+                const expected<EditorDocumentPanelBase*, DevCommandFailure> document = findDocumentPanel( listArgument );
                 if ( document.has_value() == false )
                     return DevCommandFailure::make( document.error() );
                 EditorDocumentPanelBase* const pDocument = *document;
                 if ( pDocument->saveDocumentAndClearDirty() == false )
-                    return DevCommandFailure::makeFormat( "could not save the document of '%#'", arguments[0] );
-                return DevCommandReply::okFormat( "saved the document of %#", arguments[0] );
+                    return DevCommandFailure::makeFormat( "could not save the document of '%#'", listArgument[0] );
+                return DevCommandReply::okFormat( "saved the document of %#", listArgument[0] );
             }
 
             /** @brief 문서 패널의 문서를 dirty 와 무관하게 디스크에서 다시 읽습니다(`EditorDocumentPanelBase::revertDocumentAndClearDirty`). */
-            static DevCommandResult runPanelReloadDocument( const vector<string>& arguments )
+            static DevCommandResult runPanelReloadDocument( const vector<string>& listArgument )
             {
-                const expected<EditorDocumentPanelBase*, DevCommandFailure> document = findDocumentPanel( arguments );
+                const expected<EditorDocumentPanelBase*, DevCommandFailure> document = findDocumentPanel( listArgument );
                 if ( document.has_value() == false )
                     return DevCommandFailure::make( document.error() );
                 EditorDocumentPanelBase* const pDocument = *document;
                 pDocument->revertDocumentAndClearDirty();
-                return DevCommandReply::okFormat( "reloaded the document of %#", arguments[0] );
+                return DevCommandReply::okFormat( "reloaded the document of %#", listArgument[0] );
             }
 
             /** @brief 문서 패널의 되돌리기가 문서를 그대로 돌리는지 봅니다(`EditorDocumentPanelBase::validateUndoRoundTrip`, 되돌리기 전수 시나리오의 문서 패널 단계). 아니면 실패입니다. */
-            static DevCommandResult runPanelExpectUndoRoundTrip( const vector<string>& arguments )
+            static DevCommandResult runPanelExpectUndoRoundTrip( const vector<string>& listArgument )
             {
-                const expected<EditorDocumentPanelBase*, DevCommandFailure> document = findDocumentPanel( arguments );
+                const expected<EditorDocumentPanelBase*, DevCommandFailure> document = findDocumentPanel( listArgument );
                 if ( document.has_value() == false )
                     return DevCommandFailure::make( document.error() );
                 EditorDocumentPanelBase* const pDocument = *document;
                 const expected<void>           roundTrip = pDocument->validateUndoRoundTrip();
                 if ( roundTrip.has_value() == false )
-                    return DevCommandFailure::makeFormat( "%#: %#", arguments[0], roundTrip.error() );
-                return DevCommandReply::okFormat( "undo restores the document of %#", arguments[0] );
+                    return DevCommandFailure::makeFormat( "%#: %#", listArgument[0], roundTrip.error() );
+                return DevCommandReply::okFormat( "undo restores the document of %#", listArgument[0] );
             }
 
             /**
@@ -154,36 +154,36 @@ namespace sw::editor
              * @details 패널이 내놓는 목록을 그대로 잠그므로 여러 파일을 쓰는 패널 · 연 경로가 없는 상태 문서도 같은 명령이다. 목록이 비면 확인할 것이 없어 실패다.
              *          잠금은 `EditorSaveFileLock` 가 쥐어 시나리오가 `panel.unlockSaveFiles` 전에 끊겨도(실패 · 시간 초과 · 창 닫힘 · 체인 다음 단계) 쓰기를 되돌린다.
              */
-            static DevCommandResult runPanelLockSaveFiles( const vector<string>& arguments )
+            static DevCommandResult runPanelLockSaveFiles( const vector<string>& listArgument )
             {
-                const expected<EditorDocumentPanelBase*, DevCommandFailure> document = findDocumentPanel( arguments );
+                const expected<EditorDocumentPanelBase*, DevCommandFailure> document = findDocumentPanel( listArgument );
                 if ( document.has_value() == false )
                     return DevCommandFailure::make( document.error() );
                 const EditorDocumentPanelBase* const pDocument = *document;
-                vector<DiskPath>                     paths;
-                pDocument->collectFilesToSave( paths );
-                if ( paths.empty() )
-                    return DevCommandFailure::makeFormat( "'%#' has no file to save - open or edit its document first", arguments[0] );
-                const expected<void> locked = editor::getSubsystem<EditorAssetSubsystem>().getSaveFileLock().lock( paths );
+                vector<DiskPath>                     listPath;
+                pDocument->collectFilesToSave( listPath );
+                if ( listPath.empty() )
+                    return DevCommandFailure::makeFormat( "'%#' has no file to save - open or edit its document first", listArgument[0] );
+                const expected<void> locked = editor::getSubsystem<EditorAssetSubsystem>().getSaveFileLock().lock( listPath );
                 if ( locked.has_value() == false )
                     return DevCommandFailure::make( locked.error() );
-                return DevCommandReply::okFormat( "locked %# file(s) of %#", paths.size(), arguments[0] );
+                return DevCommandReply::okFormat( "locked %# file(s) of %#", listPath.size(), listArgument[0] );
             }
 
             /** @brief 문서 패널 저장이 거절되면(`saveDocumentAndClearDirty` 가 false) 성공입니다 — 잠근 파일 앞에서 쓰지 않고 알렸는지 본다(알림 · 로그는 시나리오가 따로 본다). */
-            static DevCommandResult runPanelExpectSaveRefused( const vector<string>& arguments )
+            static DevCommandResult runPanelExpectSaveRefused( const vector<string>& listArgument )
             {
-                const expected<EditorDocumentPanelBase*, DevCommandFailure> document = findDocumentPanel( arguments );
+                const expected<EditorDocumentPanelBase*, DevCommandFailure> document = findDocumentPanel( listArgument );
                 if ( document.has_value() == false )
                     return DevCommandFailure::make( document.error() );
                 EditorDocumentPanelBase* const pDocument = *document;
                 if ( pDocument->saveDocumentAndClearDirty() )
-                    return DevCommandFailure::makeFormat( "the document of '%#' was saved over locked files", arguments[0] );
-                return DevCommandReply::okFormat( "the save of %# was refused", arguments[0] );
+                    return DevCommandFailure::makeFormat( "the document of '%#' was saved over locked files", listArgument[0] );
+                return DevCommandReply::okFormat( "the save of %# was refused", listArgument[0] );
             }
 
             /** @brief `panel.lockSaveFiles` 로 잠근 파일의 쓰기를 다시 허락하고, 글이 그대로인지(없던 파일은 여전히 없는지) 견줍니다. 하나라도 바뀌었으면 실패입니다. */
-            static DevCommandResult runPanelUnlockSaveFiles( const vector<string>& /*arguments*/ )
+            static DevCommandResult runPanelUnlockSaveFiles( const vector<string>& /*listArgument*/ )
             {
                 const optional<AbsolutePath> changedPath = editor::getSubsystem<EditorAssetSubsystem>().getSaveFileLock().unlock();
                 if ( changedPath.has_value() )
@@ -191,18 +191,18 @@ namespace sw::editor
                 return DevCommandReply::ok( "unlocked and unchanged" );
             }
 
-            static DevCommandResult runPanelClose( const vector<string>& arguments )
+            static DevCommandResult runPanelClose( const vector<string>& listArgument )
             {
                 EditorPanelCollectionSubsystem* const pPanels           = editor::findSubsystem<EditorPanelCollectionSubsystem>();
-                const bool                            bClosePanelFailed = pPanels == nullptr || pPanels->setPanelOpen( arguments[0], false ) == false;
+                const bool                            bClosePanelFailed = pPanels == nullptr || pPanels->setPanelOpen( listArgument[0], false ) == false;
                 if ( bClosePanelFailed )
                     return DevCommandFailure::invalidArguments();
-                const EditorPanel* pPanel = pPanels->findPanelByID( arguments[0] );
-                return DevCommandReply::okFormat( "%#%#", ( pPanel != nullptr && pPanel->isOpen() ? "waiting for the close confirmation of " : "closed " ), arguments[0] );
+                const EditorPanel* pPanel = pPanels->findPanelByID( listArgument[0] );
+                return DevCommandReply::okFormat( "%#%#", ( pPanel != nullptr && pPanel->isOpen() ? "waiting for the close confirmation of " : "closed " ), listArgument[0] );
             }
 
             /** @brief 핵심(Core)이 아닌 패널(도구 · 커스텀 · 에디터 확장)을 닫고 새 인스턴스로 바꿉니다 — 새 에디터 세션의 패널 상태로 돌립니다(시나리오 체인의 초기화가 쓴다). */
-            static DevCommandResult runPanelResetOptional( const vector<string>& /*arguments*/ )
+            static DevCommandResult runPanelResetOptional( const vector<string>& /*listArgument*/ )
             {
                 EditorPanelCollectionSubsystem* const pPanels = editor::findSubsystem<EditorPanelCollectionSubsystem>();
                 if ( pPanels == nullptr )
@@ -211,7 +211,7 @@ namespace sw::editor
                 return DevCommandReply::okFormat( "reset %# optional panel(s)", resetCount );
             }
 
-            static DevCommandResult runLayoutReset( const vector<string>& /*arguments*/ )
+            static DevCommandResult runLayoutReset( const vector<string>& /*listArgument*/ )
             {
                 EditorDockLayout* pDock = editor::findSubsystem<EditorDockLayout>();
                 if ( pDock == nullptr )

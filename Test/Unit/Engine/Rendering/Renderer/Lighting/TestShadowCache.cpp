@@ -38,20 +38,20 @@ SW_TEST_CASE( ShadowCacheTest, StationaryLightsRebuildOnceThenReuse )
 {
     using Internal = ShadowCacheTestInternal;
     using Action   = sw::ShadowCacheTileAction;
-    const sw::vector<sw::ShadowTileDraw> tiles{ Internal::makeTile( 0, 1.0f, 1u ), Internal::makeTile( 1, 2.0f, 2u ) };
+    const sw::vector<sw::ShadowTileDraw> listTile{ Internal::makeTile( 0, 1.0f, 1u ), Internal::makeTile( 1, 2.0f, 2u ) };
     sw::ShadowCache                      cache;
 
-    cache.update( tiles, Internal::kAtlasResolution, 7, false );
+    cache.update( listTile, Internal::kAtlasResolution, 7, false );
     SW_EXPECT_TRUE( cache.getAction( 0 ) == Action::DrawAll && cache.getAction( 1 ) == Action::DrawAll );
     SW_EXPECT_FALSE( cache.usesCacheLayer() );
     SW_EXPECT_FALSE( cache.needsRebuild() );
 
-    cache.update( tiles, Internal::kAtlasResolution, 7, true );
+    cache.update( listTile, Internal::kAtlasResolution, 7, true );
     SW_EXPECT_TRUE( cache.getAction( 0 ) == Action::Rebuild && cache.getAction( 1 ) == Action::Rebuild );
     SW_EXPECT_TRUE( cache.needsRebuild() );
     SW_EXPECT_TRUE( cache.usesCacheLayer() );
 
-    cache.update( tiles, Internal::kAtlasResolution, 7, true );
+    cache.update( listTile, Internal::kAtlasResolution, 7, true );
     SW_EXPECT_TRUE( cache.getAction( 0 ) == Action::Reuse && cache.getAction( 1 ) == Action::Reuse );
     SW_EXPECT_FALSE( cache.needsRebuild() );
     SW_EXPECT_TRUE( cache.usesCacheLayer() );
@@ -92,37 +92,37 @@ SW_TEST_CASE( ShadowCacheTest, StaticSceneChangeAndResolutionChangeRebuildEveryT
 {
     using Internal = ShadowCacheTestInternal;
     using Action   = sw::ShadowCacheTileAction;
-    const sw::vector<sw::ShadowTileDraw> tiles{ Internal::makeTile( 0, 1.0f, 1u ), Internal::makeTile( 1, 2.0f, 2u ) };
+    const sw::vector<sw::ShadowTileDraw> listTile{ Internal::makeTile( 0, 1.0f, 1u ), Internal::makeTile( 1, 2.0f, 2u ) };
     sw::ShadowCache                      cache;
-    cache.update( tiles, Internal::kAtlasResolution, 3, true ); // 처음 본 빛 — 다 그린다
-    cache.update( tiles, Internal::kAtlasResolution, 3, true ); // 멈췄다 — 층을 채운다(Rebuild)
-    cache.update( tiles, Internal::kAtlasResolution, 3, true ); // 층이 유효하다
+    cache.update( listTile, Internal::kAtlasResolution, 3, true ); // 처음 본 빛 — 다 그린다
+    cache.update( listTile, Internal::kAtlasResolution, 3, true ); // 멈췄다 — 층을 채운다(Rebuild)
+    cache.update( listTile, Internal::kAtlasResolution, 3, true ); // 층이 유효하다
     SW_REQUIRE_TRUE( cache.getAction( 0 ) == Action::Reuse );
 
-    cache.update( tiles, Internal::kAtlasResolution, 4, true ); // 정적 메시가 바뀌었다
+    cache.update( listTile, Internal::kAtlasResolution, 4, true ); // 정적 메시가 바뀌었다
     SW_EXPECT_TRUE( cache.getAction( 0 ) == Action::Rebuild && cache.getAction( 1 ) == Action::Rebuild );
-    cache.update( tiles, Internal::kAtlasResolution, 4, true );
+    cache.update( listTile, Internal::kAtlasResolution, 4, true );
     SW_EXPECT_TRUE( cache.getAction( 0 ) == Action::Reuse );
 
-    cache.update( tiles, Internal::kAtlasResolution / 2u, 4, true ); // 그림자 품질이 바뀌었다
+    cache.update( listTile, Internal::kAtlasResolution / 2u, 4, true ); // 그림자 품질이 바뀌었다
     SW_EXPECT_TRUE( cache.getAction( 0 ) == Action::Rebuild && cache.getAction( 1 ) == Action::Rebuild );
 
     // 같은 빛이 다른 칸을 받으면(해상도 · 크기가 바뀌어 할당기가 다시 쌓았다) 내용이 다르다 — 그 프레임은 DrawAll, 그다음 Rebuild.
-    const sw::vector<sw::ShadowTileDraw> swappedList{ Internal::makeTile( 1, 1.0f, 1u ), Internal::makeTile( 0, 2.0f, 2u ) };
-    cache.update( swappedList, Internal::kAtlasResolution / 2u, 4, true );
+    const sw::vector<sw::ShadowTileDraw> listSwapped{ Internal::makeTile( 1, 1.0f, 1u ), Internal::makeTile( 0, 2.0f, 2u ) };
+    cache.update( listSwapped, Internal::kAtlasResolution / 2u, 4, true );
     SW_EXPECT_TRUE( cache.getAction( 0 ) == Action::DrawAll && cache.getAction( 1 ) == Action::DrawAll );
     SW_EXPECT_FALSE( cache.usesCacheLayer() );
-    cache.update( swappedList, Internal::kAtlasResolution / 2u, 4, true );
+    cache.update( listSwapped, Internal::kAtlasResolution / 2u, 4, true );
     SW_EXPECT_TRUE( cache.getAction( 0 ) == Action::Rebuild && cache.getAction( 1 ) == Action::Rebuild );
 
     // 타일이 늘면 새 타일은 지난 키가 없어 DrawAll 이다. 줄면 남은 것만 본다.
-    const sw::vector<sw::ShadowTileDraw> grownList{ Internal::makeTile( 1, 1.0f, 1u ), Internal::makeTile( 0, 2.0f, 2u ), Internal::makeTile( 2, 3.0f, 3u ) };
-    cache.update( grownList, Internal::kAtlasResolution / 2u, 4, true );
+    const sw::vector<sw::ShadowTileDraw> listGrown{ Internal::makeTile( 1, 1.0f, 1u ), Internal::makeTile( 0, 2.0f, 2u ), Internal::makeTile( 2, 3.0f, 3u ) };
+    cache.update( listGrown, Internal::kAtlasResolution / 2u, 4, true );
     SW_EXPECT_TRUE( cache.getAction( 0 ) == Action::Reuse && cache.getAction( 2 ) == Action::DrawAll );
 
     // 끄면 무효가 되어 다시 켠 첫 프레임은 Rebuild 다.
-    cache.update( grownList, Internal::kAtlasResolution / 2u, 4, false );
-    cache.update( grownList, Internal::kAtlasResolution / 2u, 4, true );
+    cache.update( listGrown, Internal::kAtlasResolution / 2u, 4, false );
+    cache.update( listGrown, Internal::kAtlasResolution / 2u, 4, true );
     SW_EXPECT_TRUE( cache.getAction( 0 ) == Action::Rebuild && cache.getAction( 2 ) == Action::Rebuild );
 }
 
@@ -134,18 +134,18 @@ SW_TEST_CASE( ShadowCacheTest, IncompleteLayerIsRebuiltNextFrame )
 {
     using Internal = ShadowCacheTestInternal;
     using Action   = sw::ShadowCacheTileAction;
-    const sw::vector<sw::ShadowTileDraw> tiles{ Internal::makeTile( 0, 1.0f, 1u ) };
+    const sw::vector<sw::ShadowTileDraw> listTile{ Internal::makeTile( 0, 1.0f, 1u ) };
     sw::ShadowCache                      cache;
-    cache.update( tiles, Internal::kAtlasResolution, 7, false );
-    cache.update( tiles, Internal::kAtlasResolution, 7, true );
+    cache.update( listTile, Internal::kAtlasResolution, 7, false );
+    cache.update( listTile, Internal::kAtlasResolution, 7, true );
     SW_REQUIRE_TRUE( cache.getAction( 0 ) == Action::Rebuild );
     cache.markRebuilt();
     cache.markIncomplete();
 
-    cache.update( tiles, Internal::kAtlasResolution, 7, true );
+    cache.update( listTile, Internal::kAtlasResolution, 7, true );
     SW_EXPECT_TRUE( cache.getAction( 0 ) == Action::Rebuild );
     cache.markRebuilt();
-    cache.update( tiles, Internal::kAtlasResolution, 7, true );
+    cache.update( listTile, Internal::kAtlasResolution, 7, true );
     SW_EXPECT_TRUE( cache.getAction( 0 ) == Action::Reuse );
 }
 
@@ -157,18 +157,18 @@ SW_TEST_CASE( ShadowCacheTest, OnlyTextureShapedMaterialsWaitForTextures )
 {
     sw::GPUSceneSnapshot snapshot;
     SW_EXPECT_FALSE( snapshot.hasTextureShapedDepth() );
-    sw::shared_ptr<sw::vector<sw::GPUShaderPermutation>> opaqueList = sw::make_shared<sw::vector<sw::GPUShaderPermutation>>( 1 );
+    sw::shared_ptr<sw::vector<sw::GPUShaderPermutation>> listOpaque = sw::make_shared<sw::vector<sw::GPUShaderPermutation>>( 1 );
     sw::GPUShaderPermutation                             masked{};
-    ( *opaqueList )[0]._defines.push_back( sw::kMaterialVertexDeformDefine );
-    snapshot._pShaderPermutations = opaqueList;
+    ( *listOpaque )[0]._listDefine.push_back( sw::kMaterialVertexDeformDefine );
+    snapshot._pListShaderPermutation = listOpaque;
     SW_EXPECT_FALSE( snapshot.hasTextureShapedDepth() );
 
     for ( const utf8* pDefine : { sw::kMaterialAlphaCutoffDefine, sw::kMaterialDisplacementDefine } )
     {
-        sw::shared_ptr<sw::vector<sw::GPUShaderPermutation>> shapedList = sw::make_shared<sw::vector<sw::GPUShaderPermutation>>( *opaqueList );
-        masked._defines.assign( 1, sw::string( pDefine ) );
-        shapedList->push_back( masked );
-        snapshot._pShaderPermutations = shapedList;
+        sw::shared_ptr<sw::vector<sw::GPUShaderPermutation>> listShaped = sw::make_shared<sw::vector<sw::GPUShaderPermutation>>( *listOpaque );
+        masked._listDefine.assign( 1, sw::string( pDefine ) );
+        listShaped->push_back( masked );
+        snapshot._pListShaderPermutation = listShaped;
         SW_EXPECT_TRUE( snapshot.hasTextureShapedDepth() );
     }
 }

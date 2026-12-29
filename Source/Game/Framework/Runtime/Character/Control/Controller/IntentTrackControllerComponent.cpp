@@ -13,7 +13,7 @@ namespace sw
 {
     IntentTrackControllerComponent::IntentTrackControllerComponent( GameObject& owner )
         : ControllerComponent{ owner }
-        , _intents{}
+        , _listIntent{}
         , _returnController{}
         , _cursor{ 0 }
         , _bReleaseWhenDone{ SW_FALSE }
@@ -41,14 +41,14 @@ namespace sw
 
     void IntentTrackControllerComponent::produceIntent( const ControlFrameContext& context, const PawnComponent& pawn, ControlIntent& outIntent )
     {
-        if ( _cursor < _intents.size() )
+        if ( _cursor < _listIntent.size() )
         {
-            outIntent = _intents[_cursor];
+            outIntent = _listIntent[_cursor];
             outIntent.setViewTick( context._viewTick ); // 기록한 때의 시각은 이 월드의 것이 아니다
             setControlRotation( outIntent._controlYaw, outIntent._controlPitch );
             ++_cursor;
         }
-        if ( _cursor < _intents.size() || _bReturnPending == false )
+        if ( _cursor < _listIntent.size() || _bReturnPending == false )
             return;
         // 조종자들이 의도를 내는 중이라 여기서 빙의를 옮기면 같은 틱에 두 조종자가 폰을 몬다 — 다음 틱 첫머리로 미룬다.
         _bReturnPending                   = false;
@@ -62,18 +62,18 @@ namespace sw
             pSystem->queuePossess( TComponentHandle<ControllerComponent>{ this }, TComponentHandle<PawnComponent>{} );
     }
 
-    void IntentTrackControllerComponent::play( PawnComponent& pawn, const vector<ControlIntent>& intents, bool bReturnWhenDone )
+    void IntentTrackControllerComponent::play( PawnComponent& pawn, const vector<ControlIntent>& listIntent, bool bReturnWhenDone )
     {
-        play( pawn, vector<ControlIntent>( intents ), bReturnWhenDone );
+        play( pawn, vector<ControlIntent>( listIntent ), bReturnWhenDone );
     }
 
-    void IntentTrackControllerComponent::play( PawnComponent& pawn, vector<ControlIntent>&& intents, bool bReturnWhenDone )
+    void IntentTrackControllerComponent::play( PawnComponent& pawn, vector<ControlIntent>&& listIntent, bool bReturnWhenDone )
     {
         const bool bAlreadyHeld = pawn.getController() == getHandle();
         if ( bAlreadyHeld == false )
             _returnController = pawn.getController();
         _bReleaseWhenDone = bReturnWhenDone;
-        setTrack( std::move( intents ) );
+        setTrack( std::move( listIntent ) );
         // 앞 트랙이 끝난 틱에 미룬 반환이 아직 남았으면 버린다 — 남기면 다음 틱에 새 트랙의 빙의가 풀린다.
         const GameObjectManager* pManager = findManager();
         if ( ControlSystem* pSystem = pManager != nullptr ? ControlSystem::find( *pManager ) : nullptr )
@@ -82,24 +82,24 @@ namespace sw
             possess( pawn );
     }
 
-    void IntentTrackControllerComponent::setTrack( const vector<ControlIntent>& intents )
+    void IntentTrackControllerComponent::setTrack( const vector<ControlIntent>& listIntent )
     {
-        setTrack( vector<ControlIntent>( intents ) );
+        setTrack( vector<ControlIntent>( listIntent ) );
     }
 
-    void IntentTrackControllerComponent::setTrack( vector<ControlIntent>&& intents )
+    void IntentTrackControllerComponent::setTrack( vector<ControlIntent>&& listIntent )
     {
-        _intents        = std::move( intents );
+        _listIntent     = std::move( listIntent );
         _cursor         = 0;
         _bReturnPending = _bReleaseWhenDone;
     }
 
     bool IntentTrackControllerComponent::loadTrack( const ControlIntentHistory& history, const hashed_string& pawnName )
     {
-        vector<ControlIntent> intents;
+        vector<ControlIntent> listIntent;
         const optional<int32> trackIndex = history.findTrack( ControlIntentTrackType::Pawn, pawnName );
-        const bool            bLoaded    = trackIndex.has_value() && history.copyTrack( *trackIndex, intents );
-        setTrack( std::move( intents ) );
+        const bool            bLoaded    = trackIndex.has_value() && history.copyTrack( *trackIndex, listIntent );
+        setTrack( std::move( listIntent ) );
         return bLoaded;
     }
 } // namespace sw

@@ -192,9 +192,9 @@ namespace sw::editor
         /** @brief 빈 폴더의 다음 행동입니다 — 무엇을 할 수 있는지 한 줄과 Import 단추. 임포트할 폴더를 골랐고 목록을 다 읽었을 때만 그린다. */
         void drawEmptyFolder();
         /** @brief 보이는 항목의 타일 그리드를 그립니다. */
-        void drawTilesView( const vector<const AssetEntry*>& visibleList );
+        void drawTilesView( const vector<const AssetEntry*>& listVisible );
         /** @brief 보이는 항목의 리스트 행을 그립니다. */
-        void drawListView( const vector<const AssetEntry*>& visibleList );
+        void drawListView( const vector<const AssetEntry*>& listVisible );
         /** @brief 원본 항목이면 하위 에셋 펼침 화살표를 그리고 같은 줄로 잇습니다. 쓴 폭을 돌려줍니다(원본이 아니면 0). */
         float32 drawSubAssetToggle( const AssetEntry& entry );
         /** @brief 애셋 항목을 우클릭했을 때의 컨텍스트 메뉴를 그립니다. */
@@ -247,12 +247,12 @@ namespace sw::editor
         EditorThumbnailCache         _thumbnailCache;
         EditorRenderedThumbnailCache _renderedThumbnailCache; /**< 머티리얼 · 메시 · 프리팹을 렌더한 그림 */
         /** @brief 항목 상대 경로 → 그 종류의 이미지 미리보기 경로(`IEditorAssetTypeActions::findImagePreviewPath`). 카드마다 프레임마다 경로 문자열을 짓지 않게 한다. 종류 등록 세대나 색인 번호(`ContentBrowserViewModel::getPreviewSourceRevision`)가 바뀌면 비운다. */
-        unordered_map<string, string>           _previewPathMap;
+        unordered_map<string, string>           _mapPreviewPath;
         fixed_string<constant::buffer::kMax128> _searchBuffer;
         string                                  _renameBuffer;          ///< 칸을 떠나기만 해도 확정하므로 이름 전체를 담는다(길이 상한 없음)
-        uint64                                  _previewSourceRevision; /**< `_previewPathMap` 를 채운 때의 `ContentBrowserViewModel::getPreviewSourceRevision` */
+        uint64                                  _previewSourceRevision; /**< `_mapPreviewPath` 를 채운 때의 `ContentBrowserViewModel::getPreviewSourceRevision` */
         float32                                 _tileSize;
-        uint32                                  _previewPathGeneration;  /**< `_previewPathMap` 를 채운 종류 등록의 세대 */
+        uint32                                  _previewPathGeneration;  /**< `_mapPreviewPath` 를 채운 종류 등록의 세대 */
         uint32                                  _fallbackGlyphCount;     /**< 이번 그리기에서 종류 아이콘으로 그린 타일 수 */
         uint32                                  _lastFallbackGlyphCount; /**< 지난 그리기의 값. 감시 값이 읽는다 */
         uint32                                  _roundImageCount;        /**< 이번 그리기에서 공 모양 이미지로 그린 타일 수 */
@@ -275,7 +275,7 @@ namespace sw::editor
         string                                  _activeCollectionName; /**< 오른쪽에 펼친 컬렉션. 비었으면 폴더 보기다 */
         string                                  _collectionNameBuffer; /**< 저장 검색 · 새 컬렉션 이름 입력 */
         string                                  _syncedAssetID;        /**< 메인 씬에서 고른 오브젝트의 애셋(선택 동기화 채널의 메인 씬 칸) — 타일에 테두리로 보인다. 미리보기 창의 선택은 따르지 않는다 */
-        vector<ContentBrowserFolderDropRect>    _folderDropRects;      /**< 이번 프레임의 폴더 타일 · 줄 사각형(OS 파일 놓기 대상) */
+        vector<ContentBrowserFolderDropRect>    _listFolderDropRect;   /**< 이번 프레임의 폴더 타일 · 줄 사각형(OS 파일 놓기 대상) */
         float2                                  _assetViewMin;         /**< 이번 프레임의 에셋 영역(OS 파일 놓기를 받는 곳) */
         float2                                  _assetViewMax;
     };

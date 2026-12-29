@@ -15,10 +15,10 @@ namespace sw
         : _defaultCapacity{ initialCapacity }
         , _blockCount{ 0 }
         , _currentBlockIndex{ 0 }
-        , _blocks{}
+        , _arrBlock{}
         , _mutex{}
     {
-        for ( atomic<Block*>& slot : _blocks )
+        for ( atomic<Block*>& slot : _arrBlock )
         {
             slot.store( nullptr, std::memory_order_relaxed );
         }
@@ -48,13 +48,13 @@ namespace sw
         while ( true )
         {
             const size_t blockIndex    = _currentBlockIndex.load( std::memory_order_acquire );
-            Block*       pCurrentBlock = ( blockIndex < kMaxBlockCount ) ? _blocks[blockIndex].load( std::memory_order_acquire ) : nullptr;
+            Block*       pCurrentBlock = ( blockIndex < kMaxBlockCount ) ? _arrBlock[blockIndex].load( std::memory_order_acquire ) : nullptr;
 
             if ( pCurrentBlock == nullptr )
             {
                 ScopedLock<mutex> lock{ _mutex };
                 const size_t      recheckIndex = _currentBlockIndex.load( std::memory_order_relaxed );
-                const bool        bNeedsBlock  = recheckIndex >= kMaxBlockCount || _blocks[recheckIndex].load( std::memory_order_relaxed ) == nullptr;
+                const bool        bNeedsBlock  = recheckIndex >= kMaxBlockCount || _arrBlock[recheckIndex].load( std::memory_order_relaxed ) == nullptr;
                 if ( bNeedsBlock && allocateNewBlock( size + alignment ) == false )
                     return nullptr;
                 continue;
@@ -95,7 +95,7 @@ namespace sw
         const size_t      blockCount = _blockCount.load( std::memory_order_acquire );
         for ( size_t blockIndex = 0; blockIndex < blockCount; ++blockIndex )
         {
-            _blocks[blockIndex].load( std::memory_order_acquire )->_offset.store( 0, std::memory_order_release );
+            _arrBlock[blockIndex].load( std::memory_order_acquire )->_offset.store( 0, std::memory_order_release );
         }
 
         _currentBlockIndex.store( 0, std::memory_order_release );
@@ -107,12 +107,12 @@ namespace sw
         const size_t      blockCount = _blockCount.load( std::memory_order_relaxed );
         for ( size_t blockIndex = 0; blockIndex < blockCount; ++blockIndex )
         {
-            Block* pBlock = _blocks[blockIndex].load( std::memory_order_relaxed );
+            Block* pBlock = _arrBlock[blockIndex].load( std::memory_order_relaxed );
             if ( pBlock == nullptr )
                 continue;
 
             Memory::destroy( pBlock ); // 블록 버퍼는 `Block::_data` 가 함께 푼다
-            _blocks[blockIndex].store( nullptr, std::memory_order_relaxed );
+            _arrBlock[blockIndex].store( nullptr, std::memory_order_relaxed );
         }
 
         _blockCount.store( 0, std::memory_order_release );
@@ -124,7 +124,7 @@ namespace sw
         const size_t blockCount = _blockCount.load( std::memory_order_acquire );
         for ( size_t blockIndex = fromBlockIndex + 1; blockIndex < blockCount; ++blockIndex )
         {
-            const Block* pBlock = _blocks[blockIndex].load( std::memory_order_acquire );
+            const Block* pBlock = _arrBlock[blockIndex].load( std::memory_order_acquire );
             if ( pBlock == nullptr || pBlock->_capacity < requiredCapacity )
                 continue;
 
@@ -152,19 +152,19 @@ namespace sw
         if ( blockCount > 0 )
         {
             // 슬롯이 바닥나지 않도록 블록 용량을 두 배로 키운다.
-            const Block* pPrevious = _blocks[blockCount - 1].load( std::memory_order_relaxed );
+            const Block* pPrevious = _arrBlock[blockCount - 1].load( std::memory_order_relaxed );
             capacity               = MathUtil::max( capacity, pPrevious->_capacity * 2 );
         }
 
         MemoryBlock data = MemoryBlock::allocateAligned( capacity, alignof( std::max_align_t ) );
 
-        // 락 없이 읽는 표(`_blocks`)에 올릴 때만 소유를 놓는다. 표의 블록은 `clear()` 가 `Memory::destroy` 로 푼다.
+        // 락 없이 읽는 표(`_arrBlock`)에 올릴 때만 소유를 놓는다. 표의 블록은 `clear()` 가 `Memory::destroy` 로 푼다.
         unique_ptr<Block> block = make_unique<Block>();
         block->_capacity        = capacity;
         block->_offset.store( 0, std::memory_order_relaxed );
         block->_data = std::move( data );
 
-        _blocks[blockCount].store( block.release(), std::memory_order_release );
+        _arrBlock[blockCount].store( block.release(), std::memory_order_release );
         _blockCount.store( blockCount + 1, std::memory_order_release );
         _currentBlockIndex.store( blockCount, std::memory_order_release );
         return true;

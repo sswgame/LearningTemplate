@@ -36,9 +36,9 @@ extern "C" int LLVMFuzzerTestOneInput( const uint8_t* pData, size_t size )
     if ( reader.open( sw::DiskContentFileSource{}, path ) == false )
         return 0;
     // 색인이 받아들여졌으면 항목마다 읽어 압축 해제 · CRC 갈래까지 지난다.
-    sw::vector<sw::string> paths;
-    reader.collectAllEntryPaths( paths );
-    for ( const sw::string& entryPath : paths )
+    sw::vector<sw::string> listPath;
+    reader.collectAllEntryPaths( listPath );
+    for ( const sw::string& entryPath : listPath )
     {
         sw::vector<uint8> bytes;
         (void)reader.readFile( entryPath, ByteRange::whole(), bytes ); // 퍼저는 죽지 않는지만 본다 — 거절도 정상 결과다

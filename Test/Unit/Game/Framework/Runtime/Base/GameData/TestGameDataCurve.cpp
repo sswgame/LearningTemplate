@@ -22,16 +22,16 @@ SW_TEST_CASE( GameDataCurveTest, KeyAttributesComeFromFloatCurveKey )
     FloatCurve        curve;
     ValidationContext context;
     SW_REQUIRE_TRUE( GameDataXML::readFloatCurveElement( document.getRoot( "Curve" ), 0.0f, curve, context ) );
-    SW_REQUIRE_EQUAL( curve._keys.size(), size_t{ 2 } );
-    SW_EXPECT_TRUE( curve._keys[0]._interpolation == CurveInterpolation::Linear );
-    SW_EXPECT_TRUE( curve._keys[1]._interpolation == CurveInterpolation::Constant );
-    SW_EXPECT_NEAR( curve._keys[1]._value, 2.0f, 1.0e-6f );
+    SW_REQUIRE_EQUAL( curve._listKey.size(), size_t{ 2 } );
+    SW_EXPECT_TRUE( curve._listKey[0]._interpolation == CurveInterpolation::Linear );
+    SW_EXPECT_TRUE( curve._listKey[1]._interpolation == CurveInterpolation::Constant );
+    SW_EXPECT_NEAR( curve._listKey[1]._value, 2.0f, 1.0e-6f );
 
     XMLDocument broken;
     SW_REQUIRE_TRUE( broken.parse( R"(<Curve><Key time="0"/><Key time="1" value="-1"/><Key time="2" value="1" scale="1"/></Curve>)" ) );
     ValidationContext brokenContext;
     SW_EXPECT_FALSE( GameDataXML::readFloatCurveElement( broken.getRoot( "Curve" ), 0.0f, curve, brokenContext ) );
-    SW_EXPECT_TRUE( curve._keys.empty() );
+    SW_EXPECT_TRUE( curve._listKey.empty() );
     SW_EXPECT_EQUAL( ValidationContextTestAccess::countWithLogID( brokenContext, "XMLFields.RequiredFieldMissing" ), uint32{ 1 } );
     SW_EXPECT_EQUAL( ValidationContextTestAccess::countWithLogID( brokenContext, "GameData.CurveKeyBelowMinimum" ), uint32{ 1 } );
     SW_EXPECT_EQUAL( ValidationContextTestAccess::countWithLogID( brokenContext, "XMLFields.UnknownField" ), uint32{ 1 } );

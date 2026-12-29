@@ -22,11 +22,11 @@ namespace sw
         }
     } // namespace
 
-    void IAnimationPlayable::collectFiredNotifies( const AnimationTimeStep& step, float32 weight, vector<AnimationFiredNotify>& outFiredList ) const
+    void IAnimationPlayable::collectFiredNotifies( const AnimationTimeStep& step, float32 weight, vector<AnimationFiredNotify>& outListFired ) const
     {
         const AnimationNotifyTrack* pTrack = findNotifyTrack();
         if ( pTrack != nullptr )
-            pTrack->collectFired( step, getPlayLength(), weight, this, outFiredList );
+            pTrack->collectFired( step, getPlayLength(), weight, this, outListFired );
     }
 
     void AnimationClipCursor::reset( float32 time )
@@ -95,31 +95,31 @@ namespace sw
 
     void AnimationNotifyTrack::addEvent( const AnimationNotifyEvent& event )
     {
-        size_t insertIndex = _events.size();
-        while ( insertIndex > 0 && _events[insertIndex - 1]._time > event._time )
+        size_t insertIndex = _listEvent.size();
+        while ( insertIndex > 0 && _listEvent[insertIndex - 1]._time > event._time )
         {
             --insertIndex;
         }
-        _events.insert( _events.begin() + static_cast<ptrdiff_t>( insertIndex ), event );
+        _listEvent.insert( _listEvent.begin() + static_cast<ptrdiff_t>( insertIndex ), event );
     }
 
     void AnimationNotifyTrack::collectFired( const AnimationTimeStep& step, float32 playLength, float32 weight, const IAnimationPlayable* pSource,
-                                             vector<AnimationFiredNotify>& outFiredList ) const
+                                             vector<AnimationFiredNotify>& outListFired ) const
     {
-        if ( _events.empty() )
+        if ( _listEvent.empty() )
             return;
         const bool bIncludeStart = step._bIncludesStart == SW_TRUE;
         if ( step._wrapCount == 0 )
         {
-            collectRange( step._previousTime, step._currentTime, bIncludeStart, playLength, weight, pSource, outFiredList );
+            collectRange( step._previousTime, step._currentTime, bIncludeStart, playLength, weight, pSource, outListFired );
             return;
         }
-        collectRange( step._previousTime, playLength, bIncludeStart, playLength, weight, pSource, outFiredList );
+        collectRange( step._previousTime, playLength, bIncludeStart, playLength, weight, pSource, outListFired );
         for ( uint32 loopIndex = 1; loopIndex < step._wrapCount; ++loopIndex )
         {
-            collectRange( 0.0f, playLength, true, playLength, weight, pSource, outFiredList );
+            collectRange( 0.0f, playLength, true, playLength, weight, pSource, outListFired );
         }
-        collectRange( 0.0f, step._currentTime, true, playLength, weight, pSource, outFiredList );
+        collectRange( 0.0f, step._currentTime, true, playLength, weight, pSource, outListFired );
     }
 
     float32 AnimationNotifyTrack::computeEndTime( const AnimationNotifyEvent& event, float32 playLength )
@@ -129,14 +129,14 @@ namespace sw
     }
 
     void AnimationNotifyTrack::collectRange( float32 fromTime, float32 toTime, bool bIncludeFrom, float32 playLength, float32 weight, const IAnimationPlayable* pSource,
-                                             vector<AnimationFiredNotify>& outFiredList ) const
+                                             vector<AnimationFiredNotify>& outListFired ) const
     {
-        const size_t firstAdded = outFiredList.size();
+        const size_t firstAdded = outListFired.size();
         // 문턱 규칙은 시퀀서와 같은 공용 구간(`PlaybackSegment` — (from, to])이다. 첫 걸음은 시작 시각 자체를 더 넣는다.
         const PlaybackSegment<float32> segment{ fromTime, toTime };
-        for ( size_t eventIndex = 0; eventIndex < _events.size(); ++eventIndex )
+        for ( size_t eventIndex = 0; eventIndex < _listEvent.size(); ++eventIndex )
         {
-            const AnimationNotifyEvent& event         = _events[eventIndex];
+            const AnimationNotifyEvent& event         = _listEvent[eventIndex];
             const bool                  bState        = event._duration > Duration::zero();
             const float32               endTime       = bState ? computeEndTime( event, playLength ) : 0.0f;
             const bool                  bStartCrossed = segment.hasCrossed( event._time ) || ( bIncludeFrom && event._time == fromTime );
@@ -152,7 +152,7 @@ namespace sw
                 fired._duration   = event._duration;
                 fired._eventIndex = static_cast<uint32>( eventIndex );
                 fired._phase      = bState ? AnimationNotifyPhase::Begin : AnimationNotifyPhase::Instant;
-                outFiredList.push_back( fired );
+                outListFired.push_back( fired );
             }
             if ( bEndCrossed )
             {
@@ -164,11 +164,11 @@ namespace sw
                 fired._duration   = event._duration;
                 fired._eventIndex = static_cast<uint32>( eventIndex );
                 fired._phase      = AnimationNotifyPhase::End;
-                outFiredList.push_back( fired );
+                outListFired.push_back( fired );
             }
         }
         // 시각 순서로 정렬한다. 같은 시각이면 끝이 먼저다(앞 구간이 닫힌 뒤 다음 구간이 열린다).
-        VectorUtil::sortRange<SortStability::Stable>( outFiredList.begin() + static_cast<ptrdiff_t>( firstAdded ), outFiredList.end(),
+        VectorUtil::sortRange<SortStability::Stable>( outListFired.begin() + static_cast<ptrdiff_t>( firstAdded ), outListFired.end(),
                                                       isFiredBefore );
     }
 } // namespace sw

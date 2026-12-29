@@ -20,7 +20,7 @@ namespace sw
         static size_t getLinkCount( const NetEmulationTransport& transport )
         {
             ScopedLock<mutex> lock{ transport._mutex };
-            return transport._linkMap.size();
+            return transport._mapLink.size();
         }
     };
 } // namespace sw
@@ -45,7 +45,7 @@ namespace
         NetEmulationTransport _sender{ _pSenderEndpoint, 17u };
 
         /** @brief 시간을 넘기고 받은 패킷의 첫 바이트(일련번호)를 모읍니다. */
-        void advance( MonotonicNanoseconds time, vector<int32>& outReceivedList )
+        void advance( MonotonicNanoseconds time, vector<int32>& outListReceived )
         {
             _sender.update( time );
             _network.deliverInFlight();
@@ -54,7 +54,7 @@ namespace
             while ( _pReceiver->receive( from, buffer ) )
             {
                 const uint8* const pBytes = buffer.data();
-                outReceivedList.push_back( buffer.empty() ? -1 : static_cast<int32>( pBytes[0] ) | ( buffer.size() > 1 ? static_cast<int32>( pBytes[1] ) << 8 : 0 ) );
+                outListReceived.push_back( buffer.empty() ? -1 : static_cast<int32>( pBytes[0] ) | ( buffer.size() > 1 ? static_cast<int32>( pBytes[1] ) << 8 : 0 ) );
             }
         }
 
@@ -86,24 +86,24 @@ namespace
 SW_TEST_CASE( NetEmulationTest, LatencyHoldsPacketsUntilTheirTime )
 {
     NetEmulationTestLink link;
-    vector<int32>        receivedList;
+    vector<int32>        listReceived;
     SW_REQUIRE_TRUE( link.sendNumbered( 1 ) );
-    link.advance( kStart, receivedList );
-    SW_REQUIRE_EQUAL( size_t( 1 ), receivedList.size() ); // 꺼져 있으면 그대로
+    link.advance( kStart, listReceived );
+    SW_REQUIRE_EQUAL( size_t( 1 ), listReceived.size() ); // 꺼져 있으면 그대로
 
     NetEmulationConditions conditions;
     conditions._latency = Duration::fromSeconds( 0.1 );
     conditions._jitter  = Duration::fromSeconds( 0.02 );
     link._sender.setDefaultConditions( conditions );
-    receivedList.clear();
+    listReceived.clear();
     for ( int32 number = 0; number < 20; ++number )
     {
         SW_REQUIRE_TRUE( link.sendNumbered( number ) );
     }
-    link.advance( kStart + Duration::fromMilliseconds( 79 ), receivedList );
-    SW_EXPECT_TRUE( receivedList.empty() ); // 지연 − 흔들림 전에는 아무것도 없다
-    link.advance( kStart + Duration::fromMilliseconds( 121 ), receivedList );
-    SW_EXPECT_EQUAL( size_t( 20 ), receivedList.size() );
+    link.advance( kStart + Duration::fromMilliseconds( 79 ), listReceived );
+    SW_EXPECT_TRUE( listReceived.empty() ); // 지연 − 흔들림 전에는 아무것도 없다
+    link.advance( kStart + Duration::fromMilliseconds( 121 ), listReceived );
+    SW_EXPECT_EQUAL( size_t( 20 ), listReceived.size() );
     SW_EXPECT_EQUAL( size_t( 0 ), link._sender.getQueuedCount() );
 }
 
@@ -121,25 +121,25 @@ SW_TEST_CASE( NetEmulationTest, LossDuplicationAndReorderingFollowTheRates )
     conditions._reorderDelay  = Duration::fromSeconds( 0.05 );
     link._sender.setDefaultConditions( conditions );
 
-    vector<int32>        receivedList;
+    vector<int32>        listReceived;
     MonotonicNanoseconds time = kStart;
     for ( int32 number = 0; number < 2000; ++number )
     {
         SW_REQUIRE_TRUE( link.sendNumbered( number ) );
         time += Duration::fromMilliseconds( 1 );
-        link.advance( time, receivedList );
+        link.advance( time, listReceived );
     }
-    link.advance( time + Duration::fromSeconds( 1 ), receivedList );
+    link.advance( time + Duration::fromSeconds( 1 ), listReceived );
 
     const NetEmulationStats stats = link._sender.getStats();
     SW_EXPECT_TRUE( 300u <= stats._droppedCount && stats._droppedCount <= 500u );       // 20 % ± 5 %
     SW_EXPECT_TRUE( 110u <= stats._duplicatedCount && stats._duplicatedCount <= 210u ); // 남은 1600 의 10 %
     SW_EXPECT_TRUE( stats._reorderedCount > 100u );
-    SW_EXPECT_EQUAL( size_t( stats._sentCount ), receivedList.size() );
+    SW_EXPECT_EQUAL( size_t( stats._sentCount ), listReceived.size() );
     int32 inversionCount = 0;
-    for ( size_t index = 1; index < receivedList.size(); ++index )
+    for ( size_t index = 1; index < listReceived.size(); ++index )
     {
-        inversionCount += receivedList[index] < receivedList[index - 1] ? 1 : 0;
+        inversionCount += listReceived[index] < listReceived[index - 1] ? 1 : 0;
     }
     SW_EXPECT_TRUE( inversionCount > 50 ); // 늦춘 패킷이 뒤에 닿는다
 }
@@ -163,11 +163,11 @@ SW_TEST_CASE( NetEmulationTest, BandwidthQueuesPerLinkAndOverridesOneConnection 
     }
     // 8000 바이트가 큐 상한 — 여덟이 줄을 서고 둘은 버린다.
     SW_EXPECT_EQUAL( uint64( 2 ), link._sender.getStats()._queueDropCount );
-    vector<int32> receivedList;
-    link.advance( kStart + Duration::fromMilliseconds( 950 ), receivedList );
-    SW_EXPECT_EQUAL( size_t( 4 ), receivedList.size() ); // 1000 바이트 / 5000 B/s = 0.2 s 마다 하나
-    link.advance( kStart + Duration::fromMilliseconds( 1610 ), receivedList );
-    SW_EXPECT_EQUAL( size_t( 8 ), receivedList.size() );
+    vector<int32> listReceived;
+    link.advance( kStart + Duration::fromMilliseconds( 950 ), listReceived );
+    SW_EXPECT_EQUAL( size_t( 4 ), listReceived.size() ); // 1000 바이트 / 5000 B/s = 0.2 s 마다 하나
+    link.advance( kStart + Duration::fromMilliseconds( 1610 ), listReceived );
+    SW_EXPECT_EQUAL( size_t( 8 ), listReceived.size() );
 
     // 덮어쓰기를 풀면 기본(꺼짐)이다.
     link._sender.clearConditions( NetAddress::makeLoopback( 7001 ) );
@@ -221,8 +221,8 @@ SW_TEST_CASE( NetEmulationTest, LinkStateIsKeptOnlyWhileADestinationNeedsIt )
     // 큐 상한이 패킷을 버리면 줄 선 것이 없다 — 칸도 남기지 않는다.
     conditions._maxQueuedBytes = 1;
     link._sender.setDefaultConditions( conditions );
-    const uint8 twoBytes[2]{ 1, 2 };
-    SW_REQUIRE_TRUE( link._sender.send( NetAddress::makeLoopback( 8002 ), twoBytes, 2 ) );
+    const uint8 arrTwoBytes[2]{ 1, 2 };
+    SW_REQUIRE_TRUE( link._sender.send( NetAddress::makeLoopback( 8002 ), arrTwoBytes, 2 ) );
     SW_EXPECT_EQUAL( size_t( 0 ), link._sender.getQueuedCount() );
     SW_EXPECT_EQUAL( size_t( 0 ), NetEmulationTransportTestAccess::getLinkCount( link._sender ) );
 }
@@ -378,7 +378,7 @@ SW_TEST_CASE( NetEmulationTest, ReportLineRoundTripsThroughALogLine )
 SW_TEST_CASE( NetEmulationTest, OutageDropsEverythingUntilItEnds )
 {
     NetEmulationTestLink link;
-    vector<int32>        receivedList;
+    vector<int32>        listReceived;
     link._sender.update( kStart + Duration::fromSeconds( 1 ) );
     link._sender.startOutage( Duration::fromMilliseconds( 500 ) );
     SW_EXPECT_TRUE( link._sender.isInOutage() );
@@ -386,14 +386,14 @@ SW_TEST_CASE( NetEmulationTest, OutageDropsEverythingUntilItEnds )
     {
         SW_REQUIRE_TRUE( link.sendNumbered( number ) ); // 보내는 쪽은 모른다
     }
-    link.advance( kStart + Duration::fromMilliseconds( 1200 ), receivedList );
-    SW_EXPECT_TRUE( receivedList.empty() );
-    link.advance( kStart + Duration::fromMilliseconds( 1500 ), receivedList ); // 끊김이 끝났다
+    link.advance( kStart + Duration::fromMilliseconds( 1200 ), listReceived );
+    SW_EXPECT_TRUE( listReceived.empty() );
+    link.advance( kStart + Duration::fromMilliseconds( 1500 ), listReceived ); // 끊김이 끝났다
     SW_EXPECT_FALSE( link._sender.isInOutage() );
     SW_REQUIRE_TRUE( link.sendNumbered( 42 ) );
-    link.advance( kStart + Duration::fromMilliseconds( 1500 ), receivedList );
-    SW_REQUIRE_EQUAL( size_t( 1 ), receivedList.size() );
-    SW_EXPECT_EQUAL( 42, receivedList[0] );
+    link.advance( kStart + Duration::fromMilliseconds( 1500 ), listReceived );
+    SW_REQUIRE_EQUAL( size_t( 1 ), listReceived.size() );
+    SW_EXPECT_EQUAL( 42, listReceived[0] );
     SW_EXPECT_EQUAL( uint64( 10 ), link._sender.getStats()._outageDroppedCount );
 }
 
@@ -461,10 +461,10 @@ SW_TEST_CASE( NetEmulationTest, IncomingDeliversByDueTimeNotArrival )
     NetAddress             from{};
     SecretBuffer           buffer;
     receiver.update( kStart );
-    const int32 latencyMillisecondsArray[] = { 100, 10, 50 };
+    const int32 arrLatencyMilliseconds[] = { 100, 10, 50 };
     for ( int32 number = 0; number < 3; ++number )
     {
-        incoming._latency = Duration::fromMilliseconds( latencyMillisecondsArray[number] );
+        incoming._latency = Duration::fromMilliseconds( arrLatencyMilliseconds[number] );
         receiver.setIncomingConditions( incoming );
         SW_REQUIRE_TRUE( link.sendNumbered( number ) );
         link._sender.update( kStart );

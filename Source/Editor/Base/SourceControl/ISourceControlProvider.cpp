@@ -18,12 +18,12 @@ namespace sw::editor
         return ProcessCommand::fromSearchPath( "git", { "lfs", "locks", "--json" } );
     }
 
-    bool GitLfsSourceControlProvider::parseRefreshOutput( const vector<string>& lines, vector<SourceControlLock>& outLocks ) const
+    bool GitLfsSourceControlProvider::parseRefreshOutput( const vector<string>& listLine, vector<SourceControlLock>& outListLock ) const
     {
-        outLocks.clear();
+        outListLock.clear();
         // 출력은 JSON 배열 한 줄이지만 앞뒤에 경고 줄이 섞일 수 있다 — '[' 로 시작하는 줄을 찾는다.
         string text;
-        for ( const string& line : lines )
+        for ( const string& line : listLine )
         {
             const bool bNotHeader = line.empty() || line.front() != '[';
             if ( text.empty() && bNotHeader )
@@ -44,7 +44,7 @@ namespace sw::editor
             const JSONValue entry = root.at( index );
             if ( entry.isObject() == false || entry.get( "path" ).isString() == false )
             {
-                outLocks.clear();
+                outListLock.clear();
                 return false;
             }
             SourceControlLock lock;
@@ -52,7 +52,7 @@ namespace sw::editor
             lock._id              = entry.get( "id" ).isString() ? entry.get( "id" ).asString() : string{};
             const JSONValue owner = entry.get( "owner" );
             lock._owner           = owner.isObject() && owner.get( "name" ).isString() ? owner.get( "name" ).asString() : string{ "?" };
-            outLocks.push_back( std::move( lock ) );
+            outListLock.push_back( std::move( lock ) );
         }
         return true;
     }
@@ -79,9 +79,9 @@ namespace sw::editor
         return ProcessCommand::fromSearchPath( "git", { "-c", "core.quotepath=false", "status", "--porcelain=v1", "--untracked-files=all" } );
     }
 
-    bool GitChangeCommands::parseStatusOutput( const vector<string>& lines, vector<SourceControlChange>& outChanges )
+    bool GitChangeCommands::parseStatusOutput( const vector<string>& listLine, vector<SourceControlChange>& outListChange )
     {
-        outChanges.clear();
+        outListChange.clear();
         const auto unquote = []( string_view path )
         {
             const bool bQuoted = path.size() >= 2 && path.front() == '"' && path.back() == '"';
@@ -92,7 +92,7 @@ namespace sw::editor
         // porcelain v1 의 상태 글자(`git status --help` "Short Format")다. 프로세스 출력은 stderr 를 합쳐 받으므로(`ProcessOutputDelegate`)
         // 이 꼴이 아닌 줄(`warning: …` · `hint: …`)은 git 의 알림이라 건너뛴다 — 하나 때문에 목록 전체를 버리면 창이 비었다. 실패는 종료 코드가 가른다.
         constexpr string_view kStatusLetters = " MTADRCU?";
-        for ( const string& line : lines )
+        for ( const string& line : listLine )
         {
             const bool bStatusShape = line.size() >= 4 && line[2] == ' ';
             const bool bStatusLine  = bStatusShape && kStatusLetters.find( line[0] ) != string_view::npos && kStatusLetters.find( line[1] ) != string_view::npos;
@@ -140,11 +140,11 @@ namespace sw::editor
             }
             else
             {
-                outChanges.clear();
+                outListChange.clear();
                 return false; // 모르는 상태 글자 — 틀린 목록을 보이지 않는다
             }
             change._bStaged = indexState != ' ' && indexState != '?';
-            outChanges.push_back( std::move( change ) );
+            outListChange.push_back( std::move( change ) );
         }
         return true;
     }

@@ -14,40 +14,40 @@ namespace sw
 {
     void DebugOverlaySubsystem::setFloat( const hashed_string& key, float32 value )
     {
-        _floatMap[key] = value;
+        _mapFloat[key] = value;
     }
 
     float32 DebugOverlaySubsystem::getFloat( const hashed_string& key, float32 defaultValue ) const
     {
-        const auto it = _floatMap.find( key );
-        if ( it == _floatMap.end() )
+        const auto it = _mapFloat.find( key );
+        if ( it == _mapFloat.end() )
             return defaultValue;
         return it->second;
     }
 
     void DebugOverlaySubsystem::setString( const hashed_string& key, string_view value )
     {
-        _stringMap[key] = string( value );
+        _mapString[key] = string( value );
     }
 
     string DebugOverlaySubsystem::getString( const hashed_string& key ) const
     {
-        const auto it = _stringMap.find( key );
-        if ( it == _stringMap.end() )
+        const auto it = _mapString.find( key );
+        if ( it == _mapString.end() )
             return {};
         return it->second;
     }
 
     void DebugOverlaySubsystem::remove( const hashed_string& key )
     {
-        _floatMap.erase( key );
-        _stringMap.erase( key );
+        _mapFloat.erase( key );
+        _mapString.erase( key );
     }
 
     void DebugOverlaySubsystem::clear()
     {
-        _floatMap.clear();
-        _stringMap.clear();
+        _mapFloat.clear();
+        _mapString.clear();
     }
 
     void DebugOverlaySubsystem::resetGameInstanceState( GameInstanceBoundary boundary )
@@ -58,25 +58,25 @@ namespace sw
 
     const utf8* DebugOverlaySubsystem::findGameInstanceStateName() const
     {
-        return _floatMap.empty() && _stringMap.empty() ? nullptr : "overlay values";
+        return _mapFloat.empty() && _mapString.empty() ? nullptr : "overlay values";
     }
 
-    void DebugOverlaySubsystem::collectRows( vector<DebugOverlayRow>& outRows ) const
+    void DebugOverlaySubsystem::collectRows( vector<DebugOverlayRow>& outListRow ) const
     {
-        outRows.clear();
-        outRows.reserve( _floatMap.size() + _stringMap.size() );
-        for ( const auto& [key, value] : _floatMap )
+        outListRow.clear();
+        outListRow.reserve( _mapFloat.size() + _mapString.size() );
+        for ( const auto& [key, value] : _mapFloat )
         {
             fixed_string<constant::buffer::kMax32> text;
             formatTruncated( text, "%.2f", value );
-            outRows.push_back( DebugOverlayRow{ string( key.c_str() ), text.toString() } );
+            outListRow.push_back( DebugOverlayRow{ string( key.c_str() ), text.toString() } );
         }
-        for ( const auto& [key, value] : _stringMap )
+        for ( const auto& [key, value] : _mapString )
         {
             if ( value.empty() == false )
-                outRows.push_back( DebugOverlayRow{ string( key.c_str() ), value } );
+                outListRow.push_back( DebugOverlayRow{ string( key.c_str() ), value } );
         }
-        VectorUtil::sort( outRows, Ascending<&DebugOverlayRow::_key>{} );
+        VectorUtil::sort( outListRow, Ascending<&DebugOverlayRow::_key>{} );
     }
 
     SW_ENGINE_SUBSYSTEM_SLOT( DebugOverlaySubsystem );

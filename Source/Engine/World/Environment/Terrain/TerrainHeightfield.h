@@ -68,20 +68,20 @@ namespace sw
          * @brief 레이어 자동 규칙(레이어 번호 순서, `SurfaceLayerWeights::kLayerCount` 를 넘는 것은 버린다)을 정합니다. 모자란 레이어는 규칙이 없다(끔).
          * @details 지형 컴포넌트가 레이어 데이터(`TerrainLayer::_rule`)를 읽을 때마다 넘긴다. 월드 질의만 규칙을 덮고 정규 좌표 질의(`computeLayerWeightsAtUV` — 칠한 값)는 그대로다.
          */
-        void setLayerRules( const vector<TerrainLayerRule>& rules );
+        void setLayerRules( const vector<TerrainLayerRule>& listRule );
 
         /**
          * @brief 높이 샘플 전부(N × N, `getHeightSamples` 와 같은 배치)에서 @p rect 의 샘플만 복사합니다. 에디터 브러시가 사본을 고쳐 바뀐 범위만 넘기는 길입니다.
          * @return 크기가 N × N 이 아니거나 @p rect 가 비었거나 격자를 벗어나면 false 이고 아무것도 바꾸지 않습니다.
          */
-        [[nodiscard]] bool writeHeightSamples( const vector<float32>& heights, const TerrainSampleRect& rect );
+        [[nodiscard]] bool writeHeightSamples( const vector<float32>& listHeight, const TerrainSampleRect& rect );
         /**
          * @brief 스플랫 가중치 전부(너비 × 높이, `readSplatWeights` 와 같은 배치)에서 @p rect(텍셀 좌표)의 텍셀만 RGBA8 로 양자화해 씁니다.
          * @return 스플랫이 없거나 크기가 틀리거나 @p rect 가 비었거나 벗어나면 false 이고 아무것도 바꾸지 않습니다.
          */
-        [[nodiscard]] bool writeSplatWeights( const vector<SurfaceLayerWeights>& weights, const TerrainSampleRect& rect );
+        [[nodiscard]] bool writeSplatWeights( const vector<SurfaceLayerWeights>& listWeight, const TerrainSampleRect& rect );
         /** @brief 스플랫 텍셀 전부를 가중치(합 1)로 풉니다. 스플랫이 없으면 false 입니다. */
-        [[nodiscard]] bool readSplatWeights( vector<SurfaceLayerWeights>& outWeights ) const;
+        [[nodiscard]] bool readSplatWeights( vector<SurfaceLayerWeights>& outListWeight ) const;
         /**
          * @brief 스플랫 평면 @p plane(0 = 레이어 0..3, 1 = 레이어 4..7)의 사각형 @p rect(텍셀 좌표)를 RGBA8 로 뽑습니다 - GPU 스플랫 텍스처 한 장의 내용입니다.
          * @param outRGBABytes (너비 × 높이 × 4) 바이트, 사각형 안에서 행 우선
@@ -91,33 +91,33 @@ namespace sw
         /** @brief 스플랫 평면 @p plane 전체를 RGBA8 로 뽑습니다(`tryMakeSplatPlane` 의 전체 사각형). */
         [[nodiscard]] bool tryMakeFullSplatPlane( uint32 plane, vector<uint8>& outRGBABytes ) const;
         /** @brief 셀 구멍 마스크 전부((N-1)², 행 우선, 0 이 아니면 구멍)를 채웁니다. 마스크가 비었으면 모두 0 입니다. 높이장이 없으면 false 입니다. */
-        [[nodiscard]] bool readHoleCells( vector<uint8>& outHoles ) const;
+        [[nodiscard]] bool readHoleCells( vector<uint8>& outListHole ) const;
         /**
          * @brief 구멍 마스크 전부(`readHoleCells` 와 같은 배치)에서 @p cellRect(셀 좌표)의 셀만 씁니다. 마스크가 비었으면 모두 0 으로 만든 뒤 씁니다.
          * @return 크기가 (N-1)² 가 아니거나 @p cellRect 가 비었거나 벗어나면 false 이고 아무것도 바꾸지 않습니다.
          */
-        [[nodiscard]] bool writeHoleCells( const vector<uint8>& holes, const TerrainSampleRect& cellRect );
+        [[nodiscard]] bool writeHoleCells( const vector<uint8>& listHole, const TerrainSampleRect& cellRect );
         /**
          * @brief 해상도를 바꿉니다. 원점 · 넓이 · 스플랫은 그대로이고 셀 크기만 다시 구합니다(크기 바꾸기 · 그 되돌리기 · 상태 복원하기의 길).
-         * @param heights 월드 높이 @p resolution² 개(행 우선)
-         * @param holes 구멍 마스크 (@p resolution − 1)² 개, 비면 구멍 없음
+         * @param listHeight 월드 높이 @p resolution² 개(행 우선)
+         * @param listHole 구멍 마스크 (@p resolution − 1)² 개, 비면 구멍 없음
          * @return 해상도가 2 보다 작거나 크기가 맞지 않으면 false 이고 아무것도 바꾸지 않습니다.
          */
-        [[nodiscard]] bool replaceSamples( uint32 resolution, const vector<float32>& heights, const vector<uint8>& holes );
+        [[nodiscard]] bool replaceSamples( uint32 resolution, const vector<float32>& listHeight, const vector<uint8>& listHole );
         /**
-         * @brief 높이 @p sources(@p sourceResolution²)를 @p targetResolution² 로 다시 표본화합니다. 같은 정규 좌표 (u, v) 를 렌더 메시와 같은 셀 삼각형으로 보간한다.
+         * @brief 높이 @p listSource(@p sourceResolution²)를 @p targetResolution² 로 다시 표본화합니다. 같은 정규 좌표 (u, v) 를 렌더 메시와 같은 셀 삼각형으로 보간한다.
          * @return 해상도가 2 보다 작거나 원본 크기가 맞지 않으면 false 입니다.
          */
-        [[nodiscard]] static bool resampleHeights( const vector<float32>& sources, uint32 sourceResolution, uint32 targetResolution, vector<float32>& outHeights );
+        [[nodiscard]] static bool resampleHeights( const vector<float32>& listSource, uint32 sourceResolution, uint32 targetResolution, vector<float32>& outListHeight );
         /**
          * @brief 구멍 마스크를 새 해상도로 옮깁니다. 새 셀 중심이 든 원본 셀의 값을 씁니다(가장 가까운 셀). 원본이 비었으면 결과도 비었습니다.
          * @return 해상도가 2 보다 작거나 원본 크기가 맞지 않으면 false 입니다.
          */
-        [[nodiscard]] static bool resampleHoles( const vector<uint8>& sources, uint32 sourceResolution, uint32 targetResolution, vector<uint8>& outHoles );
+        [[nodiscard]] static bool resampleHoles( const vector<uint8>& listSource, uint32 sourceResolution, uint32 targetResolution, vector<uint8>& outListHole );
         /** @brief 지금 높이를 원시 높이장으로 되돌립니다(높이 = `heightMin` + 원시 / 65535 × 범위의 역변환). 구멍 마스크는 그대로 담습니다. */
-        void makeHeightfieldAsset( float32 heightMin, float32 heightMax, HeightfieldAsset& outData ) const { makeHeightfieldAsset( _heights, heightMin, heightMax, outData ); }
-        /** @brief 이 높이장과 같은 배치의 높이 @p heights(지형의 원본 높이 — 높이 레이어를 덮기 전)를 원시 높이장으로 되돌립니다. 원점 · 구멍은 이 높이장의 것입니다. */
-        void makeHeightfieldAsset( const vector<float32>& heights, float32 heightMin, float32 heightMax, HeightfieldAsset& outData ) const;
+        void makeHeightfieldAsset( float32 heightMin, float32 heightMax, HeightfieldAsset& outData ) const { makeHeightfieldAsset( _listHeight, heightMin, heightMax, outData ); }
+        /** @brief 이 높이장과 같은 배치의 높이 @p listHeight(지형의 원본 높이 — 높이 레이어를 덮기 전)를 원시 높이장으로 되돌립니다. 원점 · 구멍은 이 높이장의 것입니다. */
+        void makeHeightfieldAsset( const vector<float32>& listHeight, float32 heightMin, float32 heightMax, HeightfieldAsset& outData ) const;
 
         bool          isValid() const { return _resolution >= 2; }
         uint32        getResolution() const { return _resolution; }
@@ -128,7 +128,7 @@ namespace sw
         /** @brief 셀 한 변의 길이(x, z)입니다. */
         const float2& getCellSize() const { return _cellSize; }
         /** @brief 월드 높이 샘플 전부(N × N, 행 우선)입니다. */
-        const vector<float32>& getHeightSamples() const { return _heights; }
+        const vector<float32>& getHeightSamples() const { return _listHeight; }
         /** @brief CPU 로 읽은 스플랫 맵의 너비입니다. 없으면 0 입니다. */
         uint32 getSplatWidth() const { return static_cast<uint32>( _splatGrid._width ); }
         /** @brief CPU 로 읽은 스플랫 맵의 높이입니다. 없으면 0 입니다. */
@@ -136,7 +136,7 @@ namespace sw
         /** @brief 스플랫 맵 바이트(텍셀마다 레이어 여덟, 행 우선)입니다. GPU 텍스처는 평면별로 뽑는다(`tryMakeSplatPlane`). */
         const vector<uint8>& getSplatBytes() const { return _splatBytes; }
         /** @brief 셀 구멍 마스크((N-1)², 비었으면 구멍 없음)입니다. */
-        const vector<uint8>& getHoleCells() const { return _holeCells; }
+        const vector<uint8>& getHoleCells() const { return _listHoleCell; }
 
         /** @brief 샘플 (x, z) 의 월드 높이를 반환합니다. 범위 밖이면 가장자리로 제한합니다. */
         float32 getSampleHeight( int32 sampleX, int32 sampleZ ) const;
@@ -170,16 +170,16 @@ namespace sw
         size_t toSplatByteOffset( uint32 texelX, uint32 texelZ ) const { return _splatGrid.toOffset( static_cast<int32>( texelX ), static_cast<int32>( texelZ ) ) * SurfaceLayerWeights::kLayerCount; }
 
     private:
-        vector<float32>  _heights;
-        vector<uint8>    _holeCells;
+        vector<float32>  _listHeight;
+        vector<uint8>    _listHoleCell;
         vector<uint8>    _splatBytes;
         float3           _origin;
         float2           _size;
         float2           _cellSize;
         uint32           _resolution;
-        GridTopology     _splatGrid;                                    ///< 스플랫 텍셀 격자(y 가 지형 z). 스플랫이 없으면 0 × 0
-        TerrainLayerRule _layerRules[SurfaceLayerWeights::kLayerCount]; ///< 레이어마다의 자동 규칙(`setLayerRules`, 기본은 끔)
-        uint8            _bAnyLayerRule : 1;                            ///< 켠 규칙이 하나라도 있다 — 없으면 월드 질의가 높이 · 노멀을 읽지 않는다
+        GridTopology     _splatGrid;                                      ///< 스플랫 텍셀 격자(y 가 지형 z). 스플랫이 없으면 0 × 0
+        TerrainLayerRule _arrLayerRule[SurfaceLayerWeights::kLayerCount]; ///< 레이어마다의 자동 규칙(`setLayerRules`, 기본은 끔)
+        uint8            _bAnyLayerRule : 1;                              ///< 켠 규칙이 하나라도 있다 — 없으면 월드 질의가 높이 · 노멀을 읽지 않는다
     };
 
     /**

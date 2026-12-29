@@ -24,20 +24,20 @@ namespace sw
     } // namespace
 
     AchievementTracker::AchievementTracker( const StatCatalog& catalog, PlayerStats& stats, IPlatformServices& platform )
-        : _unlockedList{}
-        , _watchersMap{}
+        : _listUnlocked{}
+        , _mapWatchers{}
         , _statSubscription{}
         , _unlockMulticast{}
         , _catalog{ catalog }
         , _stats{ stats }
         , _platform{ platform }
     {
-        const vector<AchievementDef>& achievements = catalog.getAchievements();
-        for ( uint32 index = 0; index < static_cast<uint32>( achievements.size() ); ++index )
+        const vector<AchievementDef>& listAchievement = catalog.getAchievements();
+        for ( uint32 index = 0; index < static_cast<uint32>( listAchievement.size() ); ++index )
         {
-            for ( const AchievementCondition& condition : achievements[index]._conditions )
+            for ( const AchievementCondition& condition : listAchievement[index]._listCondition )
             {
-                VectorUtil::addUnique( _watchersMap[condition._statID], index );
+                VectorUtil::addUnique( _mapWatchers[condition._statID], index );
             }
         }
         _statSubscription = stats.registerChangeListener( SW_DELEGATE_METHOD( PlayerStats::ChangeDelegate, &AchievementTracker::onStatChanged, this ) );
@@ -47,7 +47,7 @@ namespace sw
     {
         for ( const AchievementDef& achievement : catalog.getAchievements() )
         {
-            for ( const AchievementCondition& condition : achievement._conditions )
+            for ( const AchievementCondition& condition : achievement._listCondition )
             {
                 if ( catalog.findStat( condition._statID ) == nullptr )
                 {
@@ -85,10 +85,10 @@ namespace sw
     {
         if ( isUnlocked( achievement._id ) )
             return 1.0;
-        if ( achievement._conditions.empty() )
+        if ( achievement._listCondition.empty() )
             return 0.0;
         float64 sum = 0.0;
-        for ( const AchievementCondition& condition : achievement._conditions )
+        for ( const AchievementCondition& condition : achievement._listCondition )
         {
             const StatDef* const pStat = _catalog.findStat( condition._statID );
             // 최소 통계는 작을수록 좋아 비율이 진행이 아니다.
@@ -98,17 +98,17 @@ namespace sw
             else if ( bHasRatio && condition._threshold > 0.0 )
                 sum += MathUtil::clamp( _stats.getValue( condition._statID ) / condition._threshold, 0.0, 1.0 );
         }
-        return sum / static_cast<float64>( achievement._conditions.size() );
+        return sum / static_cast<float64>( achievement._listCondition.size() );
     }
 
     bool AchievementTracker::isUnlocked( const hashed_string& achievementID ) const
     {
-        return VectorUtil::contains( _unlockedList, achievementID );
+        return VectorUtil::contains( _listUnlocked, achievementID );
     }
 
     void AchievementTracker::syncToPlatform()
     {
-        for ( const hashed_string& achievementID : _unlockedList )
+        for ( const hashed_string& achievementID : _listUnlocked )
         {
             if ( _platform.unlockAchievement( achievementID.c_str() ) == false )
                 SW_LOG_WARNING_ID( "AchievementTracker.PlatformRefusedSync", "Platform '%#' refused achievement '%#'", _platform.getStoreName(), achievementID.c_str() );
@@ -124,13 +124,13 @@ namespace sw
     {
         if ( _platform.setStat( change._id.c_str(), PlayerStats::toCount( change._newValue ) ) == false )
             SW_LOG_WARNING_ID( "AchievementTracker.PlatformRefusedStat", "Platform '%#' refused stat '%#'", _platform.getStoreName(), change._id.c_str() );
-        const auto itWatchers = _watchersMap.find( change._id );
-        if ( itWatchers == _watchersMap.end() )
+        const auto itWatchers = _mapWatchers.find( change._id );
+        if ( itWatchers == _mapWatchers.end() )
             return;
-        const vector<AchievementDef>& achievements = _catalog.getAchievements();
+        const vector<AchievementDef>& listAchievement = _catalog.getAchievements();
         for ( const uint32 index : itWatchers->second )
         {
-            tryUnlock( achievements[index] );
+            tryUnlock( listAchievement[index] );
         }
     }
 
@@ -139,7 +139,7 @@ namespace sw
         const bool bWaitsPrevious = achievement._previousID.empty() == false && isUnlocked( achievement._previousID ) == false;
         if ( isUnlocked( achievement._id ) || bWaitsPrevious )
             return;
-        for ( const AchievementCondition& condition : achievement._conditions )
+        for ( const AchievementCondition& condition : achievement._listCondition )
         {
             if ( isMet( condition ) == false )
                 return;
@@ -149,7 +149,7 @@ namespace sw
 
     void AchievementTracker::unlock( const AchievementDef& achievement )
     {
-        _unlockedList.push_back( achievement._id );
+        _listUnlocked.push_back( achievement._id );
         SW_LOG_INFO_ID( "AchievementTracker.Unlocked", "Achievement unlocked: %# (%#)", achievement._name.c_str(), achievement._id.c_str() );
         if ( _platform.unlockAchievement( achievement._id.c_str() ) == false )
         {
@@ -173,24 +173,24 @@ namespace sw
             return;
         if ( io.isWriting() )
         {
-            io.list( _unlockedList );
+            io.list( _listUnlocked );
             return;
         }
         // 사본에 받아 끝까지 맞으면 바꾼다 - 깨진 파일이 푼 업적을 반쯤 지우지 않는다. 정의가 사라진 업적은 통계와 같이 경고하고 버린다(`PlayerStats::serializeState`).
-        vector<hashed_string> reads;
-        io.list( reads );
+        vector<hashed_string> listRead;
+        io.list( listRead );
         io.end();
         if ( io.isOk() == false )
             return;
-        _unlockedList.clear();
-        for ( const hashed_string& achievementID : reads )
+        _listUnlocked.clear();
+        for ( const hashed_string& achievementID : listRead )
         {
             if ( _catalog.findAchievement( achievementID ) == nullptr )
             {
                 SW_LOG_WARNING_ID( "AchievementTracker.SavedAchievementNoDefinition", "Saved achievement '%#' has no definition any more - dropped", achievementID.c_str() );
                 continue;
             }
-            VectorUtil::addUnique( _unlockedList, achievementID );
+            VectorUtil::addUnique( _listUnlocked, achievementID );
         }
     }
 } // namespace sw

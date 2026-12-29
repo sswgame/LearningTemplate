@@ -90,7 +90,7 @@ namespace sw::editor
         /** @brief 그래프 설정(출력 · 길이)과 고른 노드의 그리드, 처리 순서입니다. */
         void drawInspector();
         /** @brief 노드 검색 팝업의 종류 표(소스 · 처리기)를 채웁니다. 팝업이 열린 프레임에만 불린다. */
-        static void collectAddTypes( vector<EditorGraphNodeType>& outTypes );
+        static void collectAddTypes( vector<EditorGraphNodeType>& outListType );
         /** @brief 캔버스 프레임워크가 묻는 핀 정보입니다. 모르는 핀이면 false 입니다. */
         [[nodiscard]] bool tryGetGraphPin( uint32 pinID, EditorGraphPinInfo& outInfo );
         /** @brief 속성 그리드가 사본을 고쳤다는 알림입니다. */
@@ -117,7 +117,7 @@ namespace sw::editor
         , _removal{}
     {
         _model.setDocumentEditRecorder( getDocumentEditRecorder() ); // 문서 편집 알림은 모델이 낸다(감사 E-16)
-        _nodeGraph.setCommentsEnabled( true );                       // 주석 상자는 그래프 파일에 실린다(`AudioGraphDef::_comments`)
+        _nodeGraph.setCommentsEnabled( true );                       // 주석 상자는 그래프 파일에 실린다(`AudioGraphDef::_listComment`)
     }
 
     bool AudioGraphPanel::canAcceptDocumentPath( string_view assetPath ) const
@@ -162,13 +162,13 @@ namespace sw::editor
         return true;
     }
 
-    void AudioGraphPanel::collectAddTypes( vector<EditorGraphNodeType>& outTypes )
+    void AudioGraphPanel::collectAddTypes( vector<EditorGraphNodeType>& outListType )
     {
-        outTypes.clear();
+        outListType.clear();
         for ( const AudioGraphNodeType type : EnumRange<AudioGraphNodeType>{} )
         {
             const AudioGraphNodeTypeInfo& typeInfo = AudioGraphRegistry::getNodeType( type );
-            outTypes.push_back( EditorGraphNodeType{ typeInfo._pName, typeInfo._bSource ? "Sources" : "Processors", static_cast<uint32>( type ) } );
+            outListType.push_back( EditorGraphNodeType{ typeInfo._pName, typeInfo._bSource ? "Sources" : "Processors", static_cast<uint32>( type ) } );
         }
     }
 
@@ -201,7 +201,7 @@ namespace sw::editor
     void AudioGraphPanel::drawCanvasNode( uint32 nodeIndex )
     {
         const AudioGraphDef&          graph    = _model.getGraph();
-        const AudioGraphNodeDef&      node     = graph._nodes[nodeIndex];
+        const AudioGraphNodeDef&      node     = graph._listNode[nodeIndex];
         const AudioGraphNodeTypeInfo& typeInfo = AudioGraphRegistry::getNodeType( node._type );
         const uint32                  nodeID   = _model.makeNodeID( nodeIndex );
         _nodeGraph.beginNode( nodeID );
@@ -210,7 +210,7 @@ namespace sw::editor
         if ( typeInfo._bSource == false )
         {
             _nodeGraph.beginPin( _model.makeInputPinID( nodeIndex ), EditorPinType::Input );
-            _nodeGraph.drawPinIcon( kSignalPinType, node._inputs.empty() == false );
+            _nodeGraph.drawPinIcon( kSignalPinType, node._listInput.empty() == false );
             _nodeGraph.endPin();
             ImGui::SameLine();
         }
@@ -233,9 +233,9 @@ namespace sw::editor
 
             AudioGraphViewModel& _model;
 
-            bool copyFragment( vector<uint32>& inoutNodeIDs, Fragment& outFragment ) const
+            bool copyFragment( vector<uint32>& inoutListNodeID, Fragment& outFragment ) const
             {
-                _model.collectNodeNames( inoutNodeIDs, outFragment );
+                _model.collectNodeNames( inoutListNodeID, outFragment );
                 return outFragment.empty() == false;
             }
             string writeFragment( const Fragment& fragment ) const { return AudioGraphViewModel::writeNodeNames( fragment ); }
@@ -247,11 +247,11 @@ namespace sw::editor
                 { return _model.getGraph().findNodeIndex( name ).has_value() == false; } ); // 복사한 뒤 지운 노드는 뺀다
                 return true;
             }
-            void collectFragmentPositions( const Fragment& fragment, vector<float2>& outPositions ) const
+            void collectFragmentPositions( const Fragment& fragment, vector<float2>& outListPosition ) const
             {
                 for ( const hashed_string& name : fragment )
                 {
-                    outPositions.push_back( _model.getGraph()._nodes[_model.getGraph().findNodeIndex( name ).value()]._editorPosition ); // readFragment · copyFragment 가 남은 노드만 담았다
+                    outListPosition.push_back( _model.getGraph()._listNode[_model.getGraph().findNodeIndex( name ).value()]._editorPosition ); // readFragment · copyFragment 가 남은 노드만 담았다
                 }
             }
             void insertFragment( const Fragment& fragment, EditorGraphEditCommand /*command*/, const float2& offset ) // 이름만 읽어 사본을 만든다 — 조각을 가져가지 않는다
@@ -267,9 +267,9 @@ namespace sw::editor
     {
         // 캔버스가 지운 id 를 모두 모은 뒤에 모델이 지운다. 버퍼는 멤버로 두어 프레임마다 할당하지 않는다.
         _nodeGraph.collectRemovals( _removal );
-        if ( EditorNodeGraph::removeComments( _model.editGraph()._comments, _removal._commentIDs ) )
+        if ( EditorNodeGraph::removeComments( _model.editGraph()._listComment, _removal._listCommentID ) )
             _model.markCommentsEdited( EditorGraphCommentEdit::Delete );
-        _model.applyDeletions( _removal._linkIDs, _removal._nodeIDs );
+        _model.applyDeletions( _removal._listLinkID, _removal._listNodeID );
     }
 
     void AudioGraphPanel::drawCanvas( float32 canvasWidth )
@@ -285,7 +285,7 @@ namespace sw::editor
         _nodeGraph.drawModelComments( _model ); // 주석 상자는 노드보다 먼저 그린다(상자가 노드 뒤에 깔린다)
 
         const AudioGraphDef& graph     = _model.getGraph();
-        const uint32         nodeCount = static_cast<uint32>( graph._nodes.size() );
+        const uint32         nodeCount = static_cast<uint32>( graph._listNode.size() );
         for ( uint32 nodeIndex = 0; nodeIndex < nodeCount; ++nodeIndex )
         {
             drawCanvasNode( nodeIndex );
@@ -293,10 +293,10 @@ namespace sw::editor
         // 링크는 받는 노드의 입력 목록을 그린 것이다(링크 표를 따로 두지 않는다).
         for ( uint32 readerIndex = 0; readerIndex < nodeCount; ++readerIndex )
         {
-            const vector<hashed_string>& inputs = graph._nodes[readerIndex]._inputs;
-            for ( uint32 inputSlot = 0; inputSlot < inputs.size(); ++inputSlot )
+            const vector<hashed_string>& listInput = graph._listNode[readerIndex]._listInput;
+            for ( uint32 inputSlot = 0; inputSlot < listInput.size(); ++inputSlot )
             {
-                const optional<uint32> fromIndex = graph.findNodeIndex( inputs[inputSlot] );
+                const optional<uint32> fromIndex = graph.findNodeIndex( listInput[inputSlot] );
                 if ( fromIndex.has_value() == false )
                     continue; // 없는 노드를 가리키는 입력 — 검사가 저장을 막고 그리드에서 고친다
                 ed::Link( EditorNodeGraphID::toLinkID( _model.makeLinkID( readerIndex, inputSlot ) ), EditorNodeGraphID::toPinID( _model.makeOutputPinID( *fromIndex ) ),
@@ -319,7 +319,7 @@ namespace sw::editor
         handleEditCommands();
         applyCanvasDeletions();
         _nodeGraph.syncModelLayout( _model );
-        _nodeGraph.finishCanvas( static_cast<uint32>( graph._nodes.size() ) );
+        _nodeGraph.finishCanvas( static_cast<uint32>( graph._listNode.size() ) );
     }
 
     void AudioGraphPanel::drawInspector()
@@ -371,7 +371,7 @@ namespace sw::editor
                 const AudioGraphDef& graph = _model.getGraph();
                 for ( const uint32 nodeIndex : _model.getProcessingOrder() )
                 {
-                    ImGui::TextUnformatted( graph._nodes[nodeIndex]._name.c_str() );
+                    ImGui::TextUnformatted( graph._listNode[nodeIndex]._name.c_str() );
                 }
             }
         }

@@ -40,7 +40,7 @@ namespace sw::engine_registration_test
     /** @brief 공장이 받기 판정의 결과를 적는 곳입니다. 앞 범위에 빌려 걸어 공장이 `get` 으로 받는다(등록이 없는 앞 범위의 타입). */
     struct ResolveLog
     {
-        vector<string> _errors; ///< 판정마다 오류 글(통과면 빈 글)
+        vector<string> _listError; ///< 판정마다 오류 글(통과면 빈 글)
     };
 
     /** @brief 번호 @p id 의 서브시스템 이름입니다(없는 번호는 nullptr). */
@@ -90,7 +90,7 @@ namespace sw::engine_registration_test
     };
 
     /**
-     * @brief 초기화에서 칸 길로 `SlotTestSubsystem` 을 찾는 서브시스템입니다(범위를 거치지 않는다). 의존 선언은 @p dependencies 입니다.
+     * @brief 초기화에서 칸 길로 `SlotTestSubsystem` 을 찾는 서브시스템입니다(범위를 거치지 않는다). 의존 선언은 @p listDependency 입니다.
      * @tparam TTag 한 범위에 둘을 걸 때 타입을 가른다 — 범위는 타입마다 하나만 등록한다.
      */
     template <int32 TTag>
@@ -99,9 +99,9 @@ namespace sw::engine_registration_test
     public:
         static constexpr MemoryTag kSubsystemMemoryTag = MemoryTag::EngineMisc;
 
-        SlotLookupSubsystem( const utf8* pName, vector<const utf8*> dependencies )
+        SlotLookupSubsystem( const utf8* pName, vector<const utf8*> listDependency )
             : _pName{ pName }
-            , _dependencies{ std::move( dependencies ) }
+            , _listDependency{ std::move( listDependency ) }
         {
         }
         SubsystemInitResult initializeSubsystem() override
@@ -110,11 +110,11 @@ namespace sw::engine_registration_test
             return SubsystemInitResult::Succeeded;
         }
         const utf8*             getSubsystemName() const override { return _pName; }
-        span<const utf8* const> getSubsystemDependencies() const override { return _dependencies; }
+        span<const utf8* const> getSubsystemDependencies() const override { return _listDependency; }
 
     private:
         const utf8*         _pName;
-        vector<const utf8*> _dependencies;
+        vector<const utf8*> _listDependency;
     };
 } // namespace sw::engine_registration_test
 
@@ -161,10 +161,10 @@ namespace
         static constexpr engine::EngineSubsystemPhase kShared  = engine::EngineSubsystemPhase::Shared;
 
         /** @brief 순서대로 놓인 공장의 이름을 공백으로 잇습니다. */
-        static string joinNames( const vector<const engine::EngineSubsystemRegistration*>& records )
+        static string joinNames( const vector<const engine::EngineSubsystemRegistration*>& listRecord )
         {
             string joined;
-            StringUtil::appendJoined( joined, records, " ", []( const engine::EngineSubsystemRegistration* pRecord )
+            StringUtil::appendJoined( joined, listRecord, " ", []( const engine::EngineSubsystemRegistration* pRecord )
             { return pRecord->_pTypeName; } );
             return joined;
         }
@@ -223,7 +223,7 @@ namespace
         {
             (void)build;
             const expected<void> resolved = scope.resolveDependency<TDependency>();
-            scope.get<ResolveLog>()._errors.push_back( resolved.has_value() ? string{} : toString( resolved.error() ) );
+            scope.get<ResolveLog>()._listError.push_back( resolved.has_value() ? string{} : toString( resolved.error() ) );
             (void)scope.emplaceSubsystem<T>();
         }
     };
@@ -368,9 +368,9 @@ SW_TEST_CASE( EngineRegistrationTest, FactoryGetBuildsTheGottenFirstAndRecordsTh
     const TestSubsystemRegistration<Alpha>             alphaRecord{ chains, Util::kStartup };
     const TestSubsystemRegistration<Foxtrot, Bravo>    foxtrotRecord{ chains, Util::kStartup };
     const TestSubsystemRegistration<Bravo>             bravoRecord{ chains, Util::kShared };
-    vector<const engine::EngineSubsystemRegistration*> records;
-    SW_REQUIRE_TRUE( list.collectStageSubsystems( Util::kStartup, records ).has_value() );
-    SW_EXPECT_EQUAL( string( "Alpha Charlie Delta Echo Foxtrot" ), Util::joinNames( records ) ); // 단 순서 · 링크 순서는 보지 않는다
+    vector<const engine::EngineSubsystemRegistration*> listRecord;
+    SW_REQUIRE_TRUE( list.collectStageSubsystems( Util::kStartup, listRecord ).has_value() );
+    SW_EXPECT_EQUAL( string( "Alpha Charlie Delta Echo Foxtrot" ), Util::joinNames( listRecord ) ); // 단 순서 · 링크 순서는 보지 않는다
 
     SubsystemCollection          sharedScope;
     SubsystemCollection          startupScope{ &sharedScope };
@@ -402,8 +402,8 @@ SW_TEST_CASE( EngineRegistrationTest, FactoryGetRejectsCycleLaterStageAndUnregis
         SubsystemCollection                           scope{ &parentScope };
         SW_REQUIRE_TRUE( parentScope.registerBorrowed( &log ) );
         list.createSubsystems( Util::kStartup, scope, build );
-        SW_REQUIRE_EQUAL( size_t{ 1 }, log._errors.size() );
-        SW_EXPECT_TRUE_MSG( StringUtil::contains( log._errors[0], "서로를 받는다" ) && StringUtil::contains( log._errors[0], "Alpha" ), log._errors[0] );
+        SW_REQUIRE_EQUAL( size_t{ 1 }, log._listError.size() );
+        SW_EXPECT_TRUE_MSG( StringUtil::contains( log._listError[0], "서로를 받는다" ) && StringUtil::contains( log._listError[0], "Alpha" ), log._listError[0] );
     }
     {
         TestRegistrationChains                       chains;
@@ -415,8 +415,8 @@ SW_TEST_CASE( EngineRegistrationTest, FactoryGetRejectsCycleLaterStageAndUnregis
         SubsystemCollection                          scope{ &parentScope };
         SW_REQUIRE_TRUE( parentScope.registerBorrowed( &log ) );
         list.createSubsystems( Util::kShared, scope, build );
-        SW_REQUIRE_EQUAL( size_t{ 1 }, log._errors.size() );
-        SW_EXPECT_TRUE_MSG( StringUtil::contains( log._errors[0], "더 늦은 단계" ), log._errors[0] );
+        SW_REQUIRE_EQUAL( size_t{ 1 }, log._listError.size() );
+        SW_EXPECT_TRUE_MSG( StringUtil::contains( log._listError[0], "더 늦은 단계" ), log._listError[0] );
     }
     {
         TestRegistrationChains                                  chains;
@@ -432,11 +432,11 @@ SW_TEST_CASE( EngineRegistrationTest, FactoryGetRejectsCycleLaterStageAndUnregis
         SW_REQUIRE_TRUE( parentScope.registerBorrowed( &log ) );
         SW_REQUIRE_TRUE( scope.registerBorrowed( &required ) );
         list.createSubsystems( Util::kStartup, scope, build );
-        SW_REQUIRE_EQUAL( size_t{ 4 }, log._errors.size() );
-        SW_EXPECT_TRUE_MSG( StringUtil::contains( log._errors[0], "등록 없이 건 타입" ), log._errors[0] );
-        SW_EXPECT_TRUE_MSG( StringUtil::contains( log._errors[1], "앞 단계에도 없는" ), log._errors[1] );
-        SW_EXPECT_TRUE_MSG( log._errors[2].empty(), log._errors[2] );
-        SW_EXPECT_TRUE_MSG( log._errors[3].empty(), log._errors[3] );
+        SW_REQUIRE_EQUAL( size_t{ 4 }, log._listError.size() );
+        SW_EXPECT_TRUE_MSG( StringUtil::contains( log._listError[0], "등록 없이 건 타입" ), log._listError[0] );
+        SW_EXPECT_TRUE_MSG( StringUtil::contains( log._listError[1], "앞 단계에도 없는" ), log._listError[1] );
+        SW_EXPECT_TRUE_MSG( log._listError[2].empty(), log._listError[2] );
+        SW_EXPECT_TRUE_MSG( log._listError[3].empty(), log._listError[3] );
     }
 }
 
@@ -542,8 +542,8 @@ SW_TEST_CASE( EngineRegistrationTest, FactoryOfAnotherHostIsSkippedAndGettingItI
     SubsystemCollection                                         childScope{ &parentScope };
     SW_REQUIRE_TRUE( parentScope.registerBorrowed( &log ) );
     testList.createSubsystems( Util::kStartup, childScope, serverBuild );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, log._errors.size() );
-    SW_EXPECT_TRUE_MSG( StringUtil::contains( log._errors[0], "이 호스트에서 만들지 않는" ) && StringUtil::contains( log._errors[0], "ClientOnly" ), log._errors[0] );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, log._listError.size() );
+    SW_EXPECT_TRUE_MSG( StringUtil::contains( log._listError[0], "이 호스트에서 만들지 않는" ) && StringUtil::contains( log._listError[0], "ClientOnly" ), log._listError[0] );
 }
 
 /**

@@ -71,7 +71,7 @@ namespace
         const utf8* _pExpectedID;
     };
 
-    const InvalidEngineConfigKey kInvalidEngineConfigKeys[] = {
+    const InvalidEngineConfigKey kArrInvalidEngineConfigKey[] = {
         {"_maxFrameDeltaTme", 0.2,     "Serialization.OrphanValue"}, // 모르는 키
         {  "_fixedDeltaTime", 0.0, "Serialization.ValueOutOfRange"}, // Min 밖
     };
@@ -85,7 +85,7 @@ namespace
         const utf8* _pExpectedID;
     };
 
-    const CrossFieldEngineConfigCase kCrossFieldEngineConfigCases[] = {
+    const CrossFieldEngineConfigCase kArrCrossFieldEngineConfigCase[] = {
         { "_audio",              "_reopenMaxDelay", 500.0,          "AudioSettings.ReopenMaxBelowFirst"}, // 첫 간격 1000 ms
         {"_render",         "_taaMinHistoryWeight",  0.95,       "RenderSettings.TAAMinHistoryAboveMax"}, // 기록 비율 0.9
         {"_render",     "_autoExposureHighPercent",   5.0,    "RenderSettings.AutoExposurePercentOrder"}, // 하한 10 %
@@ -250,7 +250,7 @@ SW_TEST_CASE( ConfigManagerTest, BakedSectionReadsAloneAndMissingSectionFails )
 {
     const expected<AssetSearchSettings> search = BakedEngineConfig::readSection<AssetSearchSettings>( "_assetSearch" );
     SW_REQUIRE_TRUE( search.has_value() );
-    SW_EXPECT_FALSE( search->_assetSearchPriorities.empty() );
+    SW_EXPECT_FALSE( search->_listAssetSearchPriority.empty() );
     SW_EXPECT_FALSE( BakedEngineConfig::readSection<AssetSearchSettings>( "_assetSerach" ).has_value() );
 }
 
@@ -259,7 +259,7 @@ SW_TEST_CASE( ConfigManagerTest, BakedSectionReadsAloneAndMissingSectionFails )
  * @details 베이크한 사본으로 조용히 떨어지면 고친 값이 무시된 것을 아무도 모른다. 파일이 없을 때도 같다(`MissingRequiredFileFails`).
  *          틀린 줄 하나만 보려고 온전한 바탕 층 사본에 그 줄을 더한다(일부 키만 적으면 빠진 키의 범위 오류가 섞인다).
  */
-SW_TEST_CASE_EACH( ConfigManagerTest, InvalidFileStopsAndNamesTheKey, kInvalidEngineConfigKeys )
+SW_TEST_CASE_EACH( ConfigManagerTest, InvalidFileStopsAndNamesTheKey, kArrInvalidEngineConfigKey )
 {
     JSONDocument document;
     SW_REQUIRE_TRUE( openEngineConfigDocument( document ) );
@@ -307,7 +307,7 @@ SW_TEST_CASE( ConfigManagerTest, DefaultRenderPipelineMustBeAFamilyFile )
  * @details TAA · 자동 노출 값은 쿠킹 define 으로 셰이더에 그대로 가고 입력 문턱은 판정에 바로 쓰여, 읽기가 거절하지 않으면 어긋난 채 돈다.
  *          변이: `EngineConfig::validate` 에서 섹션의 `validate` 를 하나 빼면 그 섹션의 줄이 진다.
  */
-SW_TEST_CASE_EACH( ConfigManagerTest, CrossFieldRuleStopsTheRead, kCrossFieldEngineConfigCases )
+SW_TEST_CASE_EACH( ConfigManagerTest, CrossFieldRuleStopsTheRead, kArrCrossFieldEngineConfigCase )
 {
     JSONDocument document;
     SW_REQUIRE_TRUE( openEngineConfigDocument( document ) );
@@ -333,13 +333,13 @@ SW_TEST_CASE( ConfigManagerTest, PatchSignaturePolicyMustMatchTheKeys )
         const utf8* _pKeyYHex;
         const utf8* _pExpectedID; ///< nullptr 이면 읽혀야 한다
     };
-    const PolicyCase cases[] = {
+    const PolicyCase arrCase[] = {
         {    "None",      "",      "", "EngineConfig.PatchSignaturePolicyMissing"},
         {"Unsigned", kKeyHex, kKeyHex,       "EngineConfig.PatchKeyWithoutSigned"},
         {  "Signed", kKeyHex,      "",             "EngineConfig.PatchKeyInvalid"},
         {  "Signed", kKeyHex, kKeyHex,                                    nullptr},
     };
-    for ( const PolicyCase& policyCase : cases )
+    for ( const PolicyCase& policyCase : arrCase )
     {
         JSONDocument document;
         SW_REQUIRE_TRUE( openEngineConfigDocument( document ) );
@@ -653,8 +653,8 @@ SW_TEST_CASE( ConfigManagerTest, CommittedRenderQualityTiersLoad )
 {
     JSONDocument tiers;
     SW_REQUIRE_TRUE( tiers.parse( shipping_host::kRenderQualityJSON, "RenderQuality.json (configure-time copy)" ) );
-    const vector<string> tierList = tiers.getRoot().getMemberNames();
-    SW_EXPECT_TRUE( tierList.empty() == false );
+    const vector<string> listTier = tiers.getRoot().getMemberNames();
+    SW_EXPECT_TRUE( listTier.empty() == false );
 
     ConfigSubsystem baseOnly;
     SW_REQUIRE_NOT_NULL( baseOnly.loadHostConfig<EngineConfig>( ConfigSource::makeFromBaked( shipping_host::kEngineConfigJSON ) ) );
@@ -662,7 +662,7 @@ SW_TEST_CASE( ConfigManagerTest, CommittedRenderQualityTiersLoad )
     SW_REQUIRE_TRUE( baseText.has_value() );
 
     bool bHasHigh = false;
-    for ( const string& tier : tierList )
+    for ( const string& tier : listTier )
     {
         ConfigSubsystem     manager;
         const EngineConfig* pConfig = manager.loadHostConfig<EngineConfig>( ConfigSource::makeFromBaked( shipping_host::kEngineConfigJSON ).withRenderQuality( shipping_host::kRenderQualityJSON, tier ) );
@@ -690,7 +690,7 @@ SW_TEST_CASE( ConfigManagerTest, CommittedMaterialQualityPerPlatformAndTier )
         const utf8*          _pOverridePath;
         const utf8*          _pTier;
         MaterialQualityLevel _expected;
-    } kCases[] = {
+    } kArrCase[] = {
         {                 "",       "",   MaterialQualityLevel::High},
         {                 "",   "high",   MaterialQualityLevel::High},
         {                 "", "medium", MaterialQualityLevel::Medium},
@@ -699,7 +699,7 @@ SW_TEST_CASE( ConfigManagerTest, CommittedMaterialQualityPerPlatformAndTier )
         {androidPath.c_str(),  "ultra", MaterialQualityLevel::Medium},
         {androidPath.c_str(),    "low",    MaterialQualityLevel::Low},
     };
-    for ( const auto& testCase : kCases )
+    for ( const auto& testCase : kArrCase )
     {
         ConfigSubsystem     manager;
         const EngineConfig* pConfig =

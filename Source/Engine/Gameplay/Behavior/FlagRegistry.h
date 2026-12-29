@@ -40,8 +40,8 @@ namespace sw
         [[nodiscard]] static expected<FlagName> resolve( string_view name, string_view sourceName );
         /** @brief @p name 이 선언된 플래그면 true 입니다(조건식의 이름 판정 `ConditionNameResolver::declared` 가 함수로 받는다). */
         [[nodiscard]] static bool isDeclared( string_view name ) { return find( name ).has_value(); }
-        /** @brief 선언된 플래그를 이름순(대소문자 무시)으로 @p outFlags 에 채웁니다(먼저 비운다). 에디터의 플래그 선택기가 읽는다. */
-        static void collectAll( vector<FlagName>& outFlags );
+        /** @brief 선언된 플래그를 이름순(대소문자 무시)으로 @p outListFlag 에 채웁니다(먼저 비운다). 에디터의 플래그 선택기가 읽는다. */
+        static void collectAll( vector<FlagName>& outListFlag );
         /** @brief @p flag 의 선언을 뺍니다. 선언되지 않았으면 `NotFound` 입니다. */
         [[nodiscard]] static expected<void> remove( FlagName flag );
     };

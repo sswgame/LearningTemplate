@@ -41,7 +41,7 @@ namespace
             emitter._lifetimeMax  = Duration::fromSeconds( 100.0 );
             VFXBurstDef burst;
             burst._count = count;
-            emitter._bursts.push_back( burst );
+            emitter._listBurst.push_back( burst );
             test::VFXTestCurve::setOverLife( emitter, test::VFXTestCurve::make( 1.0f ) );
             return emitter;
         }
@@ -60,37 +60,37 @@ namespace
             {
                 simulation.step( kStep, nullptr );
             }
-            vector<GPUParticle> particles;
-            simulation.writeParticles( particles );
-            return particles;
+            vector<GPUParticle> listParticle;
+            simulation.writeParticles( listParticle );
+            return listParticle;
         }
 
         /**
          * @brief 군집 격자의 칸 하나를 셰이더 패스(vfx_simulate.hlsl passGridLink · passGridOrder)와 같은 차례로 짓습니다.
-         * @param linkOrders 임시 목록에 엮는 순서(입자 번호 + 1). 뒤에 엮은 것이 머리다(원자 교환).
+         * @param listLinkOrder 임시 목록에 엮는 순서(입자 번호 + 1). 뒤에 엮은 것이 머리다(원자 교환).
          * @return 입자마다(번호 1 부터) 번호순 목록에서 자기 다음에 오는 번호 + 1 입니다. 없으면 0 입니다.
          */
-        static vector<uint32> orderBoidCell( const vector<uint32>& linkOrders )
+        static vector<uint32> orderBoidCell( const vector<uint32>& listLinkOrder )
         {
-            const uint32   count = static_cast<uint32>( linkOrders.size() );
-            vector<uint32> linkNextList( count + 1u, 0u );
+            const uint32   count = static_cast<uint32>( listLinkOrder.size() );
+            vector<uint32> listLinkNext( count + 1u, 0u );
             uint32         linkHead = 0u;
-            for ( const uint32 self : linkOrders )
+            for ( const uint32 self : listLinkOrder )
             {
-                linkNextList[self] = linkHead;
+                listLinkNext[self] = linkHead;
                 linkHead           = self;
             }
-            vector<uint32> lowerList;
+            vector<uint32> listLower;
             for ( uint32 self = 1u; self <= count; ++self )
             {
                 uint32 lower = 0u;
-                for ( uint32 other = linkHead; other != 0u; other = linkNextList[other] )
+                for ( uint32 other = linkHead; other != 0u; other = listLinkNext[other] )
                 {
                     lower = VFXModuleMath::pickBoidLower( lower, other, self );
                 }
-                lowerList.push_back( lower );
+                listLower.push_back( lower );
             }
-            return lowerList;
+            return listLower;
         }
     };
     using Util = VFXModulesTestUtil;
@@ -165,13 +165,13 @@ SW_TEST_CASE( VFXModulesTest, OutwardSpeedPushesAwayFromTheEmitter )
     emitter._shape._radius       = 1.0f;
     emitter._shape._outwardSpeed = 4.0f;
     SW_REQUIRE_TRUE( ValidationContext::validateAndReport( emitter, "test" ) );
-    const vector<GPUParticle> firstList  = Util::runSteps( emitter, 1 );
-    const vector<GPUParticle> seconds = Util::runSteps( emitter, 2 );
-    SW_REQUIRE_TRUE( firstList.size() == 64u && seconds.size() == 64u );
-    for ( size_t index = 0; index < firstList.size(); ++index )
+    const vector<GPUParticle> listFirst  = Util::runSteps( emitter, 1 );
+    const vector<GPUParticle> listSecond = Util::runSteps( emitter, 2 );
+    SW_REQUIRE_TRUE( listFirst.size() == 64u && listSecond.size() == 64u );
+    for ( size_t index = 0; index < listFirst.size(); ++index )
     {
-        const float32 firstDistance  = float3{ firstList[index]._positionSize._x, firstList[index]._positionSize._y, firstList[index]._positionSize._z }.getLength();
-        const float32 secondDistance = float3{ seconds[index]._positionSize._x, seconds[index]._positionSize._y, seconds[index]._positionSize._z }.getLength();
+        const float32 firstDistance  = float3{ listFirst[index]._positionSize._x, listFirst[index]._positionSize._y, listFirst[index]._positionSize._z }.getLength();
+        const float32 secondDistance = float3{ listSecond[index]._positionSize._x, listSecond[index]._positionSize._y, listSecond[index]._positionSize._z }.getLength();
         SW_EXPECT_NEAR( 4.0f * Util::kStep, secondDistance - firstDistance, 1.0e-3f );
     }
 }
@@ -185,9 +185,9 @@ SW_TEST_CASE( VFXModulesTest, RotationAdvancesWithAngularVelocity )
     emitter._rotation._angularVelocityMin = 2.0f;
     emitter._rotation._angularVelocityMax = 2.0f;
     SW_REQUIRE_TRUE( ValidationContext::validateAndReport( emitter, "test" ) );
-    const vector<GPUParticle> particles = Util::runSteps( emitter, 10 );
-    SW_REQUIRE_FALSE( particles.empty() );
-    for ( const GPUParticle& particle : particles )
+    const vector<GPUParticle> listParticle = Util::runSteps( emitter, 10 );
+    SW_REQUIRE_FALSE( listParticle.empty() );
+    for ( const GPUParticle& particle : listParticle )
     {
         SW_EXPECT_NEAR( 0.25f + 2.0f * Util::kStep * 10.0f, particle._rotationLife._x, 1.0e-4f );
     }
@@ -206,11 +206,11 @@ SW_TEST_CASE( VFXModulesTest, DragSlowsParticlesDown )
     emitter._velocityMin                   = float3{ 10.0f, 0.0f, 0.0f };
     emitter._velocityMax                   = float3{ 10.0f, 0.0f, 0.0f };
     emitter._force._drag                   = 2.0f;
-    const vector<GPUParticle> particles = Util::runSteps( emitter, 3 );
-    SW_REQUIRE_TRUE( particles.size() == 1u );
+    const vector<GPUParticle> listParticle = Util::runSteps( emitter, 3 );
+    SW_REQUIRE_TRUE( listParticle.size() == 1u );
     const float32 factor   = 1.0f - 2.0f * Util::kStep;
     const float32 expected = 10.0f * Util::kStep * ( factor + factor * factor + factor * factor * factor );
-    SW_EXPECT_NEAR( expected, particles[0]._positionSize._x, 1.0e-4f );
+    SW_EXPECT_NEAR( expected, listParticle[0]._positionSize._x, 1.0e-4f );
 }
 
 /** @brief [VFXModulesTest] 바람 · 힘장은 배율을 켠 방출기만 읽는다 — 배율 0 이면 입자가 비트까지 같고, 켜면 바람 · 필드 쪽으로 밀린다(로컬 공간 방향은 월드를 거쳐 돌아온다) */
@@ -225,33 +225,33 @@ SW_TEST_CASE( VFXModulesTest, EnvironmentPushesOnlyOptedInEmitters )
     field._axis         = float3{ 0.0f, 1.0f, 0.0f };
     field._strength     = float3{ 6.0f, 6.0f, 6.0f };
     field._gravityScale = 1.0f;
-    environment._forces.push_back( field );
+    environment._listForce.push_back( field );
 
     const auto run = [&environment]( const VFXEmitterDef& emitter, const float4x4& simulationToWorld )
     {
         VFXCPUSimulation simulation{ make_shared<const VFXEmitterDef>( emitter ), 11u, 1.0f };
         simulation.setForceEnvironment( environment, simulationToWorld );
         simulation.step( Util::kStep, nullptr );
-        vector<GPUParticle> particles;
-        simulation.writeParticles( particles );
-        return particles;
+        vector<GPUParticle> listParticle;
+        simulation.writeParticles( listParticle );
+        return listParticle;
     };
 
     VFXEmitterDef emitter = Util::makeBurstEmitter( 1 );
-    const vector<GPUParticle> stillList = run( emitter, float4x4{} );
-    SW_REQUIRE_TRUE( stillList.size() == 1u );
-    SW_EXPECT_EQUAL( 0.0f, stillList[0]._positionSize._x );
-    SW_EXPECT_EQUAL( 0.0f, stillList[0]._positionSize._y );
+    const vector<GPUParticle> listStill = run( emitter, float4x4{} );
+    SW_REQUIRE_TRUE( listStill.size() == 1u );
+    SW_EXPECT_EQUAL( 0.0f, listStill[0]._positionSize._x );
+    SW_EXPECT_EQUAL( 0.0f, listStill[0]._positionSize._y );
 
     emitter._force._windResponse          = 1.0f / Util::kStep; // 한 단계에 바람 속도
-    const vector<GPUParticle> pushedList = run( emitter, float4x4{} );
-    SW_EXPECT_NEAR( 4.0f * Util::kStep, pushedList[0]._positionSize._x, 1.0e-5f );
-    SW_EXPECT_EQUAL( 0.0f, pushedList[0]._positionSize._y );
+    const vector<GPUParticle> listPushed = run( emitter, float4x4{} );
+    SW_EXPECT_NEAR( 4.0f * Util::kStep, listPushed[0]._positionSize._x, 1.0e-5f );
+    SW_EXPECT_EQUAL( 0.0f, listPushed[0]._positionSize._y );
 
     emitter._force._windResponse          = 0.0f;
     emitter._force._fieldScale            = 1.0f;
-    const vector<GPUParticle> liftedList = run( emitter, float4x4{} );
-    SW_EXPECT_NEAR( 6.0f * Util::kStep * Util::kStep, liftedList[0]._positionSize._y, 1.0e-5f );
+    const vector<GPUParticle> listLifted = run( emitter, float4x4{} );
+    SW_EXPECT_NEAR( 6.0f * Util::kStep * Util::kStep, listLifted[0]._positionSize._y, 1.0e-5f );
 }
 
 /** @brief [VFXModulesTest] 바람만 받는 방출기는 환경을 읽되 힘장은 하나도 훑지 않는다 — 두 시뮬레이션이 이 수만큼만 입자마다 깊이를 구한다 */
@@ -297,24 +297,24 @@ SW_TEST_CASE( VFXModulesTest, BoidsSteerAndRunOnTheGPUOnly )
 SW_TEST_CASE( VFXModulesTest, BoidGridOrderIgnoresTheLinkOrder )
 {
     constexpr uint32 kCount = 64;
-    vector<uint32>   ascendingList;
-    vector<uint32>   descendingList;
-    vector<uint32>   mixedList;
+    vector<uint32>   listAscending;
+    vector<uint32>   listDescending;
+    vector<uint32>   listMixed;
     for ( uint32 index = 0; index < kCount; ++index )
     {
-        ascendingList.push_back( index + 1u );
-        descendingList.push_back( kCount - index );
-        mixedList.push_back( ( index * 37u ) % kCount + 1u ); // 37 과 64 는 서로소라 모든 번호가 한 번씩 나온다
+        listAscending.push_back( index + 1u );
+        listDescending.push_back( kCount - index );
+        listMixed.push_back( ( index * 37u ) % kCount + 1u ); // 37 과 64 는 서로소라 모든 번호가 한 번씩 나온다
     }
-    const vector<uint32> fromAscendingList  = Util::orderBoidCell( ascendingList );
-    const vector<uint32> fromDescendingList = Util::orderBoidCell( descendingList );
-    const vector<uint32> fromMixedList  = Util::orderBoidCell( mixedList );
+    const vector<uint32> listFromAscending  = Util::orderBoidCell( listAscending );
+    const vector<uint32> listFromDescending = Util::orderBoidCell( listDescending );
+    const vector<uint32> listFromMixed  = Util::orderBoidCell( listMixed );
     for ( uint32 index = 0; index < kCount; ++index )
     {
         // 번호 index + 1 의 다음은 바로 앞 번호 index 다(첫 입자는 0 = 끝) — 한 스레드가 차례로 넣던 목록과 같다.
-        SW_EXPECT_EQUAL( index, fromAscendingList[index] );
-        SW_EXPECT_EQUAL( index, fromDescendingList[index] );
-        SW_EXPECT_EQUAL( index, fromMixedList[index] );
+        SW_EXPECT_EQUAL( index, listFromAscending[index] );
+        SW_EXPECT_EQUAL( index, listFromDescending[index] );
+        SW_EXPECT_EQUAL( index, listFromMixed[index] );
     }
     // 자기 자신과 더 큰 번호는 앞 번호가 되지 못한다.
     SW_EXPECT_EQUAL( 3u, VFXModuleMath::pickBoidLower( 3u, 5u, 5u ) );

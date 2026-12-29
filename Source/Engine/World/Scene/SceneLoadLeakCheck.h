@@ -71,7 +71,7 @@ namespace sw
         uint64                  _sumBytes;        ///< 대조를 뺀 남은 바이트의 누적 합
         uint64                  _sumBlocks;       ///< 대조를 뺀 남은 블록 수의 누적 합
         TaskFuture<SceneHandle> _loadFuture;
-        vector<LeakCurvePoint>  _points;
+        vector<LeakCurvePoint>  _listPoint;
         LeakCurveResult         _result;
     };
 } // namespace sw

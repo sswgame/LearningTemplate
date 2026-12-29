@@ -1,19 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  픽셀 글꼴 층 — 엔진 글꼴 목록(engine/fonts/font_catalog.xml)에 픽셀 가족 둘을 얹는다(hub.gamesettings.xml 의 _assetLayers 가 이 층 폴더를 건다).
+  픽셀 글꼴 층 — 엔진 글꼴 목록(engine/fonts/font_catalog.xml)에 픽셀 가족 둘을 얹는다(hub.gamesettings.xml 의 _listAssetLayer 가 이 층 폴더를 건다).
   글꼴 파일은 공용 팩에 있고 엔진 팩은 공용 팩을 가리킬 수 없다. 두 가족 모두 면 하나라 굵은 글은 일반 면을 굵게 그린다.
 -->
 <FontCatalogDef _base="guid:64b288a8dc8ce06ea4011e7b7e58b5f5">
-	<_families>
+	<_listFamily>
 		<FontFamilyDef _name="Galmuri11">
-			<_faces>
+			<_listFace>
 				<FontFaceDef _path="guid:308c5217ba8c9c9892097e91296e26d0" />
-			</_faces>
+			</_listFace>
 		</FontFamilyDef>
 		<FontFamilyDef _name="NeoDunggeunmo">
-			<_faces>
+			<_listFace>
 				<FontFaceDef _path="guid:93cf197e549e59a470be80738498a8c0" />
-			</_faces>
+			</_listFace>
 		</FontFamilyDef>
-	</_families>
+	</_listFamily>
 </FontCatalogDef>

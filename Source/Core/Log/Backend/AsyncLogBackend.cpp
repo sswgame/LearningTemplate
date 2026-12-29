@@ -55,7 +55,7 @@ namespace sw
             int32                  _month{ 0 };
             int32                  _day{ 0 };
             int32                  _hour{ 0 };
-            utf8                   _dates[LocalCalendarTime::kDisplayTextLength + 1]{};
+            utf8                   _arrDate[LocalCalendarTime::kDisplayTextLength + 1]{};
         };
 
         thread_local LogDateCache t_logDateCache{};
@@ -90,7 +90,7 @@ namespace sw
                     // 로그 줄은 날짜를 못 바꿔도 남긴다 — 바꾸지 못한 시각(플랫폼 범위 밖)은 0 날짜로 찍혀 눈에 띈다.
                     LocalCalendarTime localTime{};
                     (void)WallClock::toLocalCalendar( unixSeconds, localTime );
-                    localTime.writeDisplayText( cache._dates ); // 칸마다 0 을 채운 고정 폭이라 줄을 글자 차례로 정렬해도 시간 차례다
+                    localTime.writeDisplayText( cache._arrDate ); // 칸마다 0 을 채운 고정 폭이라 줄을 글자 차례로 정렬해도 시간 차례다
                     cache._unixSeconds = unixSeconds;
                     cache._year        = localTime._year;
                     cache._month       = localTime._month;
@@ -98,7 +98,7 @@ namespace sw
                     cache._hour        = localTime._hour;
                 }
                 // 밀리초는 줄마다 다르다 — 미룬 줄이 같은 초 안의 다른 줄보다 먼저 남았는지 글에서도 보인다(언리얼 로그 줄의 밀리초와 같다).
-                formatTruncated( dateText._text, "%#.%03d", cache._dates, static_cast<int32>( time.count() % constant::time::kMillisecondsPerSecond ) );
+                formatTruncated( dateText._text, "%#.%03d", cache._arrDate, static_cast<int32>( time.count() % constant::time::kMillisecondsPerSecond ) );
                 dateText._year  = cache._year;
                 dateText._month = cache._month;
                 dateText._day   = cache._day;
@@ -169,10 +169,10 @@ namespace sw
                     }
                     else if ( isEscapedControl( ch ) )
                     {
-                        utf8 digits[2]{};
-                        CharUtil::writeHexDigits( digits, static_cast<uint8>( ch ), 2, HexCase::Upper );
+                        utf8 arrDigit[2]{};
+                        CharUtil::writeHexDigits( arrDigit, static_cast<uint8>( ch ), 2, HexCase::Upper );
                         escaped.append( "\\x" );
-                        escaped.append( digits, 2 );
+                        escaped.append( arrDigit, 2 );
                     }
                     else
                     {
@@ -187,7 +187,7 @@ namespace sw
     AsyncLogBackend::AsyncLogBackend( AbsolutePath fixedLogFilePath )
         : _onLogWritten{}
         , _onceClaims{}
-        , _outputs{}
+        , _listOutput{}
         , _pFileOutput{ nullptr }
         , _pQueue{ make_unique<ConcurrentQueue<LogRecord, kQueueCapacity>>() }
         , _workerThread{}
@@ -203,8 +203,8 @@ namespace sw
         // 기본 장치 두 개. 다른 구성이 필요하면 addOutput 으로 더 붙인다.
         unique_ptr<FileLogOutput> fileOutput = make_unique<FileLogOutput>( std::move( fixedLogFilePath ) );
         _pFileOutput                         = fileOutput.get();
-        _outputs.push_back( make_unique<ConsoleLogOutput>() );
-        _outputs.push_back( std::move( fileOutput ) );
+        _listOutput.push_back( make_unique<ConsoleLogOutput>() );
+        _listOutput.push_back( std::move( fileOutput ) );
 
         // 루트 표를 등록(`initialize`) 전에 세운다. 표를 세우는 동안(`ProcessRoots::make`) 남긴 로그 · 치명 보고는 백엔드가 없어 stderr 와 쌓인 줄로만 가고,
         // 그 줄이 장치 · 리스너를 거쳐 아직 초기화 중인 `ProcessRoots::get` 에 다시 들어갈 수 없다(함수 정적 초기화 재진입은 멈춘다).
@@ -226,14 +226,14 @@ namespace sw
 
         // 장치는 `_mutex` 밖에서 연다. 열다가 남기는 로그(로그 폴더를 못 만든 오류 등)는 이 백엔드로 되돌아와 같은 `_mutex` 를 잡는다 —
         // 락을 쥔 채 열면 같은 스레드가 영구 정지한다(재진입 불가).
-        ILogOutput*  devices[kMaxOutput]{};
-        const uint32 deviceCount = snapshotOutputs( devices );
+        ILogOutput*  arrDevice[kMaxOutput]{};
+        const uint32 deviceCount = snapshotOutputs( arrDevice );
 
         uint32 failedCount{ 0 };
         for ( uint32 index = 0; index < deviceCount; ++index )
         {
             // 열지 못한 장치는 쓰기를 무시한다. 장치가 이유를 이미 남겼으므로(락 밖이라 남길 수 있다) 여기서는 몇 개인지만 알린다.
-            if ( devices[index]->open() == false )
+            if ( arrDevice[index]->open() == false )
                 ++failedCount;
         }
         if ( failedCount > 0 )
@@ -268,11 +268,11 @@ namespace sw
         flushQueue();
 
         // 장치는 `_mutex` 밖에서 닫는다(`initialize` 와 같은 이유 — 장치가 닫다가 남기는 로그가 이 백엔드의 `_mutex` 로 되돌아온다).
-        ILogOutput*  devices[kMaxOutput]{};
-        const uint32 deviceCount = snapshotOutputs( devices );
+        ILogOutput*  arrDevice[kMaxOutput]{};
+        const uint32 deviceCount = snapshotOutputs( arrDevice );
         for ( uint32 index = 0; index < deviceCount; ++index )
         {
-            devices[index]->close();
+            arrDevice[index]->close();
         }
 
         _onLogWritten.removeAll(); // 남은 구독도 무효로 — 뒤늦은 해제가 비운 목록을 찾지 않는다
@@ -290,10 +290,10 @@ namespace sw
     void AsyncLogBackend::flushForCrash()
     {
         // 크래시 경로다. 로거 락을 쥔 채 죽은 스레드가 있으면 기다리지 않고 포기한다.
-        ILogOutput* devices[kMaxOutput]{};
+        ILogOutput* arrDevice[kMaxOutput]{};
         if ( _mutex.try_lock() == false )
             return;
-        const uint32 deviceCount = copyOutputsLocked( devices );
+        const uint32 deviceCount = copyOutputsLocked( arrDevice );
         _mutex.unlock();
 
         // 큐는 여러 스레드가 함께 꺼내도 되는 큐다. 작업 스레드가 동시에 꺼내도 한 줄은 한 번만 쓰인다.
@@ -303,12 +303,12 @@ namespace sw
         {
             for ( uint32 index = 0; index < deviceCount; ++index )
             {
-                devices[index]->writeWithoutWaiting( record );
+                arrDevice[index]->writeWithoutWaiting( record );
             }
         }
         for ( uint32 index = 0; index < deviceCount; ++index )
         {
-            devices[index]->flushWithoutWaiting();
+            arrDevice[index]->flushWithoutWaiting();
         }
     }
 
@@ -325,7 +325,7 @@ namespace sw
         bool bRejected{ false };
         {
             ScopedLock<mutex> lock{ _mutex };
-            bRejected = _outputs.size() >= kMaxOutput;
+            bRejected = _listOutput.size() >= kMaxOutput;
         }
 
         if ( bRejected == false )
@@ -337,10 +337,10 @@ namespace sw
 
             // 열기 사이에 다른 스레드가 자리를 채웠을 수 있어 같은 락 안에서 다시 확인하고 넣는다.
             ScopedLock<mutex> lock{ _mutex };
-            bRejected = _outputs.size() >= kMaxOutput;
+            bRejected = _listOutput.size() >= kMaxOutput;
             if ( bRejected == false )
             {
-                _outputs.push_back( std::move( output ) );
+                _listOutput.push_back( std::move( output ) );
                 if ( bStructured )
                     _bWantsStructured.store( true, std::memory_order_release );
             }
@@ -425,11 +425,11 @@ namespace sw
 
     void AsyncLogBackend::flushOutputs()
     {
-        ILogOutput*  devices[kMaxOutput]{};
-        const uint32 deviceCount = snapshotOutputs( devices );
+        ILogOutput*  arrDevice[kMaxOutput]{};
+        const uint32 deviceCount = snapshotOutputs( arrDevice );
         for ( uint32 index = 0; index < deviceCount; ++index )
         {
-            devices[index]->flushWithoutWaiting();
+            arrDevice[index]->flushWithoutWaiting();
         }
     }
 
@@ -446,32 +446,32 @@ namespace sw
     {
         // 목록만 잠깐 잠그고 쓰기는 락 밖에서 한다. 장치마다 자기 락이 있고, 느린 파일 I/O 가 콘솔을 막지 않게 하는
         // 것이 이렇게 나눈 목적이다.
-        ILogOutput*  devices[kMaxOutput]{};
-        const uint32 deviceCount = snapshotOutputs( devices );
+        ILogOutput*  arrDevice[kMaxOutput]{};
+        const uint32 deviceCount = snapshotOutputs( arrDevice );
 
         ++t_reentryDepth.deviceWrite;
         for ( uint32 index = 0; index < deviceCount; ++index )
         {
-            devices[index]->write( record );
+            arrDevice[index]->write( record );
         }
         --t_reentryDepth.deviceWrite;
     }
 
-    uint32 AsyncLogBackend::snapshotOutputs( ILogOutput* ( &outDevices )[kMaxOutput] )
+    uint32 AsyncLogBackend::snapshotOutputs( ILogOutput* ( &outArrDevice )[kMaxOutput] )
     {
         // `_mutex` 는 잎 락이다 — 이 안에서는 목록과 리스너 사본만 만지고 로그 · 장치 · 리스너를 부르지 않는다. 부르면 그 로그가 이 백엔드로
         // 되돌아와 같은 `_mutex` 를 잡는다(재진입 불가 → 같은 스레드가 영구 정지). 장치 포인터를 복사해 락 밖에서 부르는 것이 그 규칙의 모양이다.
         ScopedLock<mutex> lock{ _mutex };
-        return copyOutputsLocked( outDevices );
+        return copyOutputsLocked( outArrDevice );
     }
 
-    uint32 AsyncLogBackend::copyOutputsLocked( ILogOutput* ( &outDevices )[kMaxOutput] )
+    uint32 AsyncLogBackend::copyOutputsLocked( ILogOutput* ( &outArrDevice )[kMaxOutput] )
     {
         uint32 deviceCount{ 0 };
-        for ( unique_ptr<ILogOutput>& output : _outputs )
+        for ( unique_ptr<ILogOutput>& output : _listOutput )
         {
             if ( output != nullptr && deviceCount < kMaxOutput )
-                outDevices[deviceCount++] = output.get();
+                outArrDevice[deviceCount++] = output.get();
         }
         return deviceCount;
     }
@@ -552,8 +552,8 @@ namespace sw
         const utf8* pEffectiveMessage = ( event._pMessage != nullptr ) ? event._pMessage : "";
 
         // 문맥이 없으면 꼬리표가 빈 글이다.
-        utf8 contextTags[LogContext::kMaxTagSize];
-        (void)event._metadata._context.formatTag( contextTags, LogContext::kMaxTagSize );
+        utf8 arrContextTag[LogContext::kMaxTagSize];
+        (void)event._metadata._context.formatTag( arrContextTag, LogContext::kMaxTagSize );
         const fixed_string<constant::buffer::kMax32> tickTag = Internal::makeClockTag( event._metadata );
 
         // 2단계: 스택의 8KB 버퍼에 한 번만 포맷한다(힙 할당 없음). 본문의 줄바꿈 · 제어 문자는 텍스트 줄에서만 바꾼다 — 리스너 · JSON 은 원문을 받는다.
@@ -564,14 +564,14 @@ namespace sw
             lineSafeMessage = Internal::escapeLineBreaks( pEffectiveMessage );
             pLineMessage    = lineSafeMessage.c_str();
         }
-        utf8                                          formattedArray[constant::buffer::kMax8192]; // 채우지 않는다 — formatLine 이 널까지 쓴다
+        utf8                                          arrFormatted[constant::buffer::kMax8192]; // 채우지 않는다 — formatLine 이 널까지 쓴다
         const fixed_string<constant::buffer::kMax128> idTag = Internal::makeIDTag( event._pID );
-        Internal::formatLine( formattedArray, dateText, event._level, pEffectiveTag, tickTag.c_str(), contextTags, idTag.c_str(), pLineMessage, pEffectiveFile, event._line );
+        Internal::formatLine( arrFormatted, dateText, event._level, pEffectiveTag, tickTag.c_str(), arrContextTag, idTag.c_str(), pLineMessage, pEffectiveFile, event._line );
 
         // 3단계: 64비트 SWAR 로 UTF-8 인지 빠르게 검증하고, 아니면 잘못된 바이트만 `\xNN` 으로 바꾼다. 줄 전체를 로캘 변환하면
         //        C 로캘(아무도 `setlocale` 을 부르지 않는다)이라 멀쩡한 한글까지 깨지거나(Windows) 줄이 빈다(glibc).
         string      fallbackUTF8;
-        const utf8* pFormattedBuffer = formattedArray;
+        const utf8* pFormattedBuffer = arrFormatted;
         if ( StringUtil::isValidUTF8( pFormattedBuffer ) == false )
         {
             fallbackUTF8     = StringUtil::escapeInvalidUTF8( string_view{ pFormattedBuffer } );

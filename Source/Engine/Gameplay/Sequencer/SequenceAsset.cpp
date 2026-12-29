@@ -49,7 +49,7 @@ namespace sw
         };
 
         /** @brief 칸 표입니다. 칸마다 한 줄이라 글 칸을 더할 때 고치는 곳은 열거자와 이 줄이다. */
-        constexpr auto kSequenceItemRows = EnumArray<SequenceItemField, SequenceItemFieldRow>::makeKeyed( {
+        constexpr auto kArrSequenceItemRow = EnumArray<SequenceItemField, SequenceItemFieldRow>::makeKeyed( {
             {SequenceItemField::Binding,                    { SW_PROPERTY_NAME_TEXT( SequenceTrackItem, _binding ), nullptr }},
             { SequenceItemField::Prefab,                { SW_PROPERTY_NAME_TEXT( SequenceTrackItem, _spawnPrefab ), nullptr }},
             { SequenceItemField::Preset, { SW_PROPERTY_NAME_TEXT( SequenceTrackItem, _preset ), &SequenceTrackItem::_preset }},
@@ -64,7 +64,7 @@ namespace sw
          *          이벤트는 대상이 없어도 된다(알림만 한다). 소리는 대상이 없으면 화면 소리다. 자막은 대상 바인딩의 표시 이름이 화자다(없으면 화자 없이).
          *          구간 처리기가 있는 종류는 재생 · 미리보기가 들어가기 · 머물기 · 나가기를 그 처리기로 돈다(`SequenceTimelineUtil::applySpans`) — 새 구간 종류는 처리기 하나와 이 줄 하나다.
          */
-        constexpr auto kSequenceItemTypeInfos = EnumArray<SequenceItemType, SequenceItemTypeInfo>::makeKeyed( {
+        constexpr auto kArrSequenceItemTypeInfo = EnumArray<SequenceItemType, SequenceItemTypeInfo>::makeKeyed( {
             // 종류, 색, 필수 칸, 허용 칸, 구간 처리기, 대상 켬, 지날 때 알림, 컷, 흔들림, 스폰, 섞임
             {       SequenceItemType::Clip,                                                       { SequenceItemType::Clip, 0xFF80AA80u, kFieldBinding, kFieldBinding, nullptr, true, false, false, false, false, false }},
             {      SequenceItemType::Event,                                                                 { SequenceItemType::Event, 0xFF8080AAu, 0u, kFieldBinding, nullptr, false, true, false, false, false, false }},
@@ -82,22 +82,22 @@ namespace sw
         {
             for ( const SequenceItemType type : EnumRange<SequenceItemType>{} )
             {
-                const SequenceItemTypeInfo& info = kSequenceItemTypeInfos[type];
+                const SequenceItemTypeInfo& info = kArrSequenceItemTypeInfo[type];
                 if ( info._type != type || ( info._requiredProperties & ~info._allowedProperties ) != 0 )
                     return false;
             }
             return true;
         }
 
-        static_assert( isTypeTableOrdered(), "kSequenceItemTypeInfos must be ordered by SequenceItemType and its required fields must be allowed" );
+        static_assert( isTypeTableOrdered(), "kArrSequenceItemTypeInfo must be ordered by SequenceItemType and its required fields must be allowed" );
 
         /** @brief 키 트랙 종류 표입니다. 종류마다 한 줄이고 순서는 `SequenceTrackType` 값 순서입니다(언리얼 Sequencer 의 트랙 에디터 등록 한 줄에 해당). */
-        constexpr auto kSequenceTrackTypeInfos = EnumArray<SequenceTrackType, SequenceTrackTypeInfo>::makeKeyed( {
+        constexpr auto kArrSequenceTrackTypeInfo = EnumArray<SequenceTrackType, SequenceTrackTypeInfo>::makeKeyed( {
             // 종류, 채널 수, 새 이름 머리, 대상 경로를 쓴다, 채널 이름, 값 처리기
-            { SequenceTrackType::Transform, { SequenceTrackType::Transform, kSequenceTransformChannelCount, "Transform", false, kSequenceTransformChannelNames, &kSequenceTransformTrackHandler }},
-            {  SequenceTrackType::Property,                                                         { SequenceTrackType::Property, 1, "Property", true, nullptr, &kSequencePropertyTrackHandler }},
-            {   SequenceTrackType::RigSlot,                                                           { SequenceTrackType::RigSlot, 1, "Rig Slot", true, nullptr, &kSequenceRigSlotTrackHandler }},
-            {SequenceTrackType::CameraLens,                    { SequenceTrackType::CameraLens, kSequenceLensChannelCount, "Lens", false, kSequenceLensChannelNames, &kSequenceLensTrackHandler }},
+            { SequenceTrackType::Transform, { SequenceTrackType::Transform, kSequenceTransformChannelCount, "Transform", false, kArrSequenceTransformChannelName, &kSequenceTransformTrackHandler }},
+            {  SequenceTrackType::Property,                                                           { SequenceTrackType::Property, 1, "Property", true, nullptr, &kSequencePropertyTrackHandler }},
+            {   SequenceTrackType::RigSlot,                                                             { SequenceTrackType::RigSlot, 1, "Rig Slot", true, nullptr, &kSequenceRigSlotTrackHandler }},
+            {SequenceTrackType::CameraLens,                    { SequenceTrackType::CameraLens, kSequenceLensChannelCount, "Lens", false, kArrSequenceLensChannelName, &kSequenceLensTrackHandler }},
         } ); // SequenceTrackType 를 늘리고 줄을 잊거나 순서를 틀리면 EnumArray::makeKeyed 이 컴파일을 멈춘다
 
         /** @brief 트랙 종류 표가 값 순서이고 채널 수가 값 버퍼 안인지 확인합니다. */
@@ -105,7 +105,7 @@ namespace sw
         {
             for ( const SequenceTrackType type : EnumRange<SequenceTrackType>{} )
             {
-                const SequenceTrackTypeInfo& info                 = kSequenceTrackTypeInfos[type];
+                const SequenceTrackTypeInfo& info                 = kArrSequenceTrackTypeInfo[type];
                 const bool                   bChannelCountInvalid = info._channelCount == 0 || info._channelCount > kSequenceMaxChannelCount;
                 if ( info._type != type || bChannelCountInvalid )
                     return false;
@@ -113,7 +113,7 @@ namespace sw
             return true;
         }
 
-        static_assert( isTrackTypeTableOrdered(), "kSequenceTrackTypeInfos must be ordered by SequenceTrackType with 1..kSequenceMaxChannelCount channels" );
+        static_assert( isTrackTypeTableOrdered(), "kArrSequenceTrackTypeInfo must be ordered by SequenceTrackType with 1..kSequenceMaxChannelCount channels" );
 
         /** @brief 프레임 번호가 `kSequenceFrameLimit` 밖이면 오류를 적고 false 입니다(@p pWhat 은 칸 이름). */
         bool validateFrameLimit( float64 frame, ValidationContext& context, const utf8* pWhat )
@@ -134,14 +134,14 @@ namespace sw
             return false;
         }
 
-        /** @brief 바인딩 표(유일 · 0 아님 · `_nextBindingID` 아래)를 보고, 있는 id 를 @p outIDSet 에 채웁니다. 항목 · 트랙의 바인딩 검사가 이 집합을 본다(항목마다 표를 훑지 않는다). */
-        void validateBindings( const SequenceAsset& asset, ValidationContext& context, unordered_set<uint32>& outIDSet )
+        /** @brief 바인딩 표(유일 · 0 아님 · `_nextBindingID` 아래)를 보고, 있는 id 를 @p outUniqueID 에 채웁니다. 항목 · 트랙의 바인딩 검사가 이 집합을 본다(항목마다 표를 훑지 않는다). */
+        void validateBindings( const SequenceAsset& asset, ValidationContext& context, unordered_set<uint32>& outUniqueID )
         {
-            for ( const SequenceBinding& binding : asset._bindings )
+            for ( const SequenceBinding& binding : asset._listBinding )
             {
                 if ( binding._id == kSequenceNoBinding || binding._id >= asset._nextBindingID )
                     context.addError( "SequenceAsset.BindingIDRange", "binding '%#' id %# must be 1 or more and below _nextBindingID %#", binding._name, binding._id, asset._nextBindingID );
-                if ( outIDSet.insert( binding._id ).second == false )
+                if ( outUniqueID.insert( binding._id ).second == false )
                     context.addError( "SequenceAsset.BindingIDDuplicate", "binding id %# appears twice ('%#')", binding._id, binding._name );
             }
         }
@@ -168,7 +168,7 @@ namespace sw
         /** @brief 채널 하나의 @p frame 키를 찍습니다(있으면 값만 바꾼다). */
         void setCurveKey( FloatCurve& curve, float32 frame, float32 value )
         {
-            for ( FloatCurveKey& key : curve._keys )
+            for ( FloatCurveKey& key : curve._listKey )
             {
                 if ( SequenceKeyTrack::isSameKeyFrame( key._time, frame ) )
                 {
@@ -316,9 +316,9 @@ namespace sw
     bool SequenceAsset::postLoad( const string_view /*sourceLabel*/ )
     {
         // 커브는 시각 순이어야 한다(`FloatCurve`). 손으로 고친 파일도 같은 순서 · 자동 접선이 되게 다시 센다.
-        for ( SequenceKeyTrack& track : _tracks )
+        for ( SequenceKeyTrack& track : _listTrack )
         {
-            for ( FloatCurve& channel : track._channels )
+            for ( FloatCurve& channel : track._listChannel )
             {
                 channel.sortAndComputeAutoTangents();
             }
@@ -329,9 +329,9 @@ namespace sw
     void SequenceAsset::validate( ValidationContext& context ) const
     {
         // 상한을 넘는 파일은 아래의 항목 · 트랙 검사까지 가지 않는다.
-        const bool bBindingsFit = validateCount( _bindings.size(), kSequenceMaxBindings, context, "_bindings" );
-        const bool bItemsFit    = validateCount( _items.size(), kSequenceMaxItems, context, "_items" );
-        const bool bTracksFit   = validateCount( _tracks.size(), kSequenceMaxTracks, context, "_tracks" );
+        const bool bBindingsFit = validateCount( _listBinding.size(), kSequenceMaxBindings, context, "_listBinding" );
+        const bool bItemsFit    = validateCount( _listItem.size(), kSequenceMaxItems, context, "_listItem" );
+        const bool bTracksFit   = validateCount( _listTrack.size(), kSequenceMaxTracks, context, "_listTrack" );
         const bool bCountsFit   = bBindingsFit && bItemsFit && bTracksFit;
         if ( bCountsFit == false )
             return;
@@ -339,13 +339,13 @@ namespace sw
         validateFrameLimit( _frameMin, context, "_frameMin" );
         validateFrameLimit( _frameMax, context, "_frameMax" );
         validateFrameLimit( _cameraPrerollFrames, context, "_cameraPrerollFrames" );
-        unordered_set<uint32> bindingIDSet;
-        validateBindings( *this, context, bindingIDSet );
+        unordered_set<uint32> uniqueBindingID;
+        validateBindings( *this, context, uniqueBindingID );
         if ( _frameMax <= _frameMin )
             context.addError( "Sequence.FrameOrder", "_frameMax %# must be after _frameMin %#", _frameMax, _frameMin );
-        const auto isKnownBinding = [&bindingIDSet]( uint32 bindingID )
-        { return ContainerUtil::contains( bindingIDSet, bindingID ); };
-        for ( const SequenceTrackItem& item : _items )
+        const auto isKnownBinding = [&uniqueBindingID]( uint32 bindingID )
+        { return ContainerUtil::contains( uniqueBindingID, bindingID ); };
+        for ( const SequenceTrackItem& item : _listItem )
         {
             validateItemFrames( *this, item, context );
             validateFrameLimit( item._prerollFrames, context, "_prerollFrames" );
@@ -375,36 +375,36 @@ namespace sw
                 context.addError( "SequenceAsset.ItemBindingUnknown", "item '%#' refers to binding %# that the sequence does not have", item._name, item._binding );
         }
         // 스폰 바인딩은 시퀀스가 채운다 — 둘이 같은 바인딩을 스폰하면 어느 오브젝트가 그 바인딩인지 정할 수 없다.
-        unordered_set<uint32> spawnedSet;
-        for ( const SequenceTrackItem& item : _items )
+        unordered_set<uint32> uniqueSpawned;
+        for ( const SequenceTrackItem& item : _listItem )
         {
             const SequenceItemTypeInfo* pInfo    = findItemTypeInfo( item._type );
             const bool                  bNoSpawn = pInfo == nullptr || pInfo->_bSpawns == false;
             if ( bNoSpawn || item._binding == kSequenceNoBinding )
                 continue;
-            if ( spawnedSet.insert( item._binding ).second == false )
+            if ( uniqueSpawned.insert( item._binding ).second == false )
                 context.addError( "SequenceAsset.SpawnBindingTwice", "two spawn items fill binding %# - each spawned object needs its own binding", item._binding );
         }
-        for ( const SequenceKeyTrack& track : _tracks )
+        for ( const SequenceKeyTrack& track : _listTrack )
         {
             const uint32 channelCount = SequenceKeyTrack::getChannelCount( track._type );
-            if ( SequenceKeyTrack::supportsChannelCount( track._type, track._channels.size() ) == false )
-                context.addError( "SequenceAsset.SequenceTrackNeedsChannel", "track '%#' needs %# channel(s) for its type, has %#", track._name, channelCount, track._channels.size() );
+            if ( SequenceKeyTrack::supportsChannelCount( track._type, track._listChannel.size() ) == false )
+                context.addError( "SequenceAsset.SequenceTrackNeedsChannel", "track '%#' needs %# channel(s) for its type, has %#", track._name, channelCount, track._listChannel.size() );
             if ( track._binding == kSequenceNoBinding || isKnownBinding( track._binding ) == false )
                 context.addError( "SequenceAsset.TrackBindingUnknown", "track '%#' refers to binding %# that the sequence does not have", track._name, track._binding );
-            for ( const FloatCurve& channel : track._channels )
+            for ( const FloatCurve& channel : track._listChannel )
             {
-                if ( validateCount( channel._keys.size(), kSequenceMaxKeysPerChannel, context, "channel _keys" ) == false )
+                if ( validateCount( channel._listKey.size(), kSequenceMaxKeysPerChannel, context, "channel _listKey" ) == false )
                     continue;
-                for ( const FloatCurveKey& key : channel._keys )
+                for ( const FloatCurveKey& key : channel._listKey )
                 {
                     validateFrameLimit( static_cast<float64>( key._time ), context, "key _time" );
                 }
             }
             // 화각 키는 카메라가 받는 범위 안이어야 한다 — 밖이면 재생 중에 카메라가 그 키를 거절해 화면이 키를 따르지 않는다.
-            if ( track._type == SequenceTrackType::CameraLens && track._channels.size() > kSequenceLensFieldOfView )
+            if ( track._type == SequenceTrackType::CameraLens && track._listChannel.size() > kSequenceLensFieldOfView )
             {
-                for ( const FloatCurveKey& key : track._channels[kSequenceLensFieldOfView]._keys )
+                for ( const FloatCurveKey& key : track._listChannel[kSequenceLensFieldOfView]._listKey )
                 {
                     if ( CameraFieldOfView::isInRange( key._value ) )
                         continue;
@@ -477,7 +477,7 @@ namespace sw
     {
         if ( field == SequenceItemField::Prefab )
             return _spawnPrefab.path();
-        string SequenceTrackItem::* const pText = kSequenceItemRows[field]._pText;
+        string SequenceTrackItem::* const pText = kArrSequenceItemRow[field]._pText;
         return pText != nullptr ? this->*pText : string{};
     }
 
@@ -485,7 +485,7 @@ namespace sw
     {
         if ( field == SequenceItemField::Prefab )
             return _spawnPrefab.assign( text );
-        string SequenceTrackItem::* const pText = kSequenceItemRows[field]._pText;
+        string SequenceTrackItem::* const pText = kArrSequenceItemRow[field]._pText;
         if ( pText == nullptr )
             return false;
         this->*pText = text;
@@ -494,7 +494,7 @@ namespace sw
 
     const utf8* SequenceTrackItem::getFieldPropertyName( SequenceItemField field )
     {
-        return kSequenceItemRows[field]._pPropertyName;
+        return kArrSequenceItemRow[field]._pPropertyName;
     }
 
     string SequenceAsset::toXML() const
@@ -507,7 +507,7 @@ namespace sw
         const int32 typeIndex = static_cast<int32>( type );
         if ( typeIndex < 0 || typeIndex >= static_cast<int32>( SequenceItemType::Count ) )
             return nullptr;
-        return &kSequenceItemTypeInfos[type];
+        return &kArrSequenceItemTypeInfo[type];
     }
 
     const SequenceTrackTypeInfo* SequenceAsset::findTrackTypeInfo( SequenceTrackType type )
@@ -515,14 +515,14 @@ namespace sw
         const int32 typeIndex = static_cast<int32>( type );
         if ( typeIndex < 0 || typeIndex >= static_cast<int32>( SequenceTrackType::Count ) )
             return nullptr;
-        return &kSequenceTrackTypeInfos[type];
+        return &kArrSequenceTrackTypeInfo[type];
     }
 
     const SequenceBinding* SequenceAsset::findBinding( uint32 bindingID ) const
     {
         if ( bindingID == kSequenceNoBinding )
             return nullptr;
-        return VectorUtil::findBy<&SequenceBinding::_id>( _bindings, bindingID );
+        return VectorUtil::findBy<&SequenceBinding::_id>( _listBinding, bindingID );
     }
 
     uint32 SequenceAsset::addBinding( string_view name )
@@ -531,18 +531,18 @@ namespace sw
         binding._id   = _nextBindingID;
         binding._name = string{ name };
         ++_nextBindingID;
-        _bindings.push_back( std::move( binding ) );
-        return _bindings.back()._id;
+        _listBinding.push_back( std::move( binding ) );
+        return _listBinding.back()._id;
     }
 
     uint32 SequenceAsset::countBindingUses( uint32 bindingID ) const
     {
         uint32 useCount = 0;
-        for ( const SequenceTrackItem& item : _items )
+        for ( const SequenceTrackItem& item : _listItem )
         {
             useCount += item._binding == bindingID ? 1u : 0u;
         }
-        for ( const SequenceKeyTrack& track : _tracks )
+        for ( const SequenceKeyTrack& track : _listTrack )
         {
             useCount += track._binding == bindingID ? 1u : 0u;
         }
@@ -551,7 +551,7 @@ namespace sw
 
     const SequenceTrackItem* SequenceAsset::findSpawnItem( uint32 bindingID ) const
     {
-        for ( const SequenceTrackItem& item : _items )
+        for ( const SequenceTrackItem& item : _listItem )
         {
             const SequenceItemTypeInfo* pInfo      = findItemTypeInfo( item._type );
             const bool                  bSpawnType = pInfo != nullptr && pInfo->_bSpawns;
@@ -563,7 +563,7 @@ namespace sw
 
     bool SequenceAsset::hasCameraCut() const
     {
-        for ( const SequenceTrackItem& item : _items )
+        for ( const SequenceTrackItem& item : _listItem )
         {
             const SequenceItemTypeInfo* pInfo = findItemTypeInfo( item._type );
             if ( pInfo != nullptr && pInfo->_bCutsCamera )
@@ -575,7 +575,7 @@ namespace sw
     const SequenceTrackItem* SequenceAsset::findCameraCut( int32 frame ) const
     {
         const SequenceTrackItem* pCut = nullptr;
-        for ( const SequenceTrackItem& item : _items )
+        for ( const SequenceTrackItem& item : _listItem )
         {
             const SequenceItemTypeInfo* pInfo            = findItemTypeInfo( item._type );
             const bool                  bNotCuttingFrame = pInfo == nullptr || pInfo->_bCutsCamera == false || item.containsFrame( frame ) == false;
@@ -592,13 +592,13 @@ namespace sw
         return item._prerollFrames >= 0 ? item._prerollFrames : _cameraPrerollFrames;
     }
 
-    void SequenceAsset::collectActiveItems( int32 frame, vector<const SequenceTrackItem*>& outItems ) const
+    void SequenceAsset::collectActiveItems( int32 frame, vector<const SequenceTrackItem*>& outListItem ) const
     {
-        outItems.clear();
-        for ( const SequenceTrackItem& item : _items )
+        outListItem.clear();
+        for ( const SequenceTrackItem& item : _listItem )
         {
             if ( item.containsFrame( frame ) )
-                outItems.push_back( &item );
+                outListItem.push_back( &item );
         }
     }
 
@@ -622,50 +622,50 @@ namespace sw
 
     const utf8* SequenceKeyTrack::getChannelName( uint32 channelIndex ) const
     {
-        if ( channelIndex >= _channels.size() )
+        if ( channelIndex >= _listChannel.size() )
             return "?";
         const SequenceTrackTypeInfo* pInfo           = SequenceAsset::findTrackTypeInfo( _type );
-        const bool                   bHasChannelName = pInfo != nullptr && pInfo->_pChannelNames != nullptr && channelIndex < pInfo->_channelCount;
+        const bool                   bHasChannelName = pInfo != nullptr && pInfo->_pArrChannelName != nullptr && channelIndex < pInfo->_channelCount;
         if ( bHasChannelName )
-            return pInfo->_pChannelNames[channelIndex];
+            return pInfo->_pArrChannelName[channelIndex];
         // 성분이 여럿인 프로퍼티는 성분 이름이 줄을 가른다.
-        if ( _channels.size() > 1 && channelIndex < kSequencePropertyChannelLimit )
-            return kSequencePropertyComponentNames[channelIndex];
+        if ( _listChannel.size() > 1 && channelIndex < kSequencePropertyChannelLimit )
+            return kArrSequencePropertyComponentName[channelIndex];
         return _propertyPath.empty() ? "Value" : _propertyPath.c_str();
     }
 
     void SequenceKeyTrack::fitChannelsToType()
     {
         const uint32 channelCount = getChannelCount( _type );
-        if ( channelCount != 0 && supportsChannelCount( _type, _channels.size() ) == false )
-            _channels.resize( channelCount );
+        if ( channelCount != 0 && supportsChannelCount( _type, _listChannel.size() ) == false )
+            _listChannel.resize( channelCount );
     }
 
-    bool SequenceKeyTrack::setKey( float32 frame, span<const float32> values )
+    bool SequenceKeyTrack::setKey( float32 frame, span<const float32> listValue )
     {
-        if ( values.size() != _channels.size() )
+        if ( listValue.size() != _listChannel.size() )
             return false;
-        for ( size_t channelIndex = 0; channelIndex < values.size(); ++channelIndex )
+        for ( size_t channelIndex = 0; channelIndex < listValue.size(); ++channelIndex )
         {
-            setCurveKey( _channels[channelIndex], frame, values[channelIndex] );
+            setCurveKey( _listChannel[channelIndex], frame, listValue[channelIndex] );
         }
         return true;
     }
 
     bool SequenceKeyTrack::setChannelKey( uint32 channelIndex, float32 frame, float32 value )
     {
-        if ( channelIndex >= _channels.size() )
+        if ( channelIndex >= _listChannel.size() )
             return false;
-        setCurveKey( _channels[channelIndex], frame, value );
+        setCurveKey( _listChannel[channelIndex], frame, value );
         return true;
     }
 
     bool SequenceKeyTrack::removeKeysAt( float32 frame )
     {
         bool bRemoved = false;
-        for ( FloatCurve& channel : _channels )
+        for ( FloatCurve& channel : _listChannel )
         {
-            const size_t removeCount = VectorUtil::removeIf( channel._keys, [frame]( const FloatCurveKey& key )
+            const size_t removeCount = VectorUtil::removeIf( channel._listKey, [frame]( const FloatCurveKey& key )
             { return isSameKeyFrame( key._time, frame ); } );
             if ( removeCount > 0 )
             {
@@ -681,19 +681,19 @@ namespace sw
         if ( isSameKeyFrame( fromFrame, toFrame ) )
             return false;
         bool bMoved = false;
-        for ( FloatCurve& channel : _channels )
+        for ( FloatCurve& channel : _listChannel )
         {
-            const auto itFrom = std::find_if( channel._keys.begin(), channel._keys.end(), [fromFrame]( const FloatCurveKey& key )
+            const auto itFrom = std::find_if( channel._listKey.begin(), channel._listKey.end(), [fromFrame]( const FloatCurveKey& key )
             { return isSameKeyFrame( key._time, fromFrame ); } );
-            if ( itFrom == channel._keys.end() )
+            if ( itFrom == channel._listKey.end() )
                 continue;
             FloatCurveKey moved = *itFrom;
             moved._time         = toFrame;
-            channel._keys.erase( itFrom );
+            channel._listKey.erase( itFrom );
             // 놓은 자리의 키는 옮긴 키가 덮는다.
-            (void)VectorUtil::removeIf( channel._keys, [toFrame]( const FloatCurveKey& key )
+            (void)VectorUtil::removeIf( channel._listKey, [toFrame]( const FloatCurveKey& key )
             { return isSameKeyFrame( key._time, toFrame ); } );
-            channel._keys.push_back( moved );
+            channel._listKey.push_back( moved );
             channel.sortAndComputeAutoTangents();
             bMoved = true;
         }
@@ -702,7 +702,7 @@ namespace sw
 
     bool SequenceKeyTrack::hasKeyAt( float32 frame ) const
     {
-        for ( uint32 channelIndex = 0; channelIndex < _channels.size(); ++channelIndex )
+        for ( uint32 channelIndex = 0; channelIndex < _listChannel.size(); ++channelIndex )
         {
             if ( findChannelKey( channelIndex, frame ).has_value() )
                 return true;
@@ -710,37 +710,37 @@ namespace sw
         return false;
     }
 
-    void SequenceKeyTrack::collectKeyFrames( vector<float32>& outFrames ) const
+    void SequenceKeyTrack::collectKeyFrames( vector<float32>& outListFrame ) const
     {
-        outFrames.clear();
-        for ( const FloatCurve& channel : _channels )
+        outListFrame.clear();
+        for ( const FloatCurve& channel : _listChannel )
         {
-            for ( const FloatCurveKey& key : channel._keys )
+            for ( const FloatCurveKey& key : channel._listKey )
             {
-                outFrames.push_back( key._time );
+                outListFrame.push_back( key._time );
             }
         }
-        VectorUtil::sort( outFrames );
+        VectorUtil::sort( outListFrame );
         // 채널마다 같은 프레임에 찍힌 키는 키 프레임 하나다.
-        const auto itUnique = std::unique( outFrames.begin(), outFrames.end(), &SequenceKeyTrack::isSameKeyFrame );
-        outFrames.erase( itUnique, outFrames.end() );
+        const auto itUnique = std::unique( outListFrame.begin(), outListFrame.end(), &SequenceKeyTrack::isSameKeyFrame );
+        outListFrame.erase( itUnique, outListFrame.end() );
     }
 
     optional<float32> SequenceKeyTrack::evaluateChannel( uint32 channelIndex, float32 frame ) const
     {
-        if ( channelIndex >= _channels.size() )
+        if ( channelIndex >= _listChannel.size() )
             return nullopt;
-        return _channels[channelIndex].evaluate( frame );
+        return _listChannel[channelIndex].evaluate( frame );
     }
 
     optional<uint32> SequenceKeyTrack::findChannelKey( uint32 channelIndex, float32 frame ) const
     {
-        if ( channelIndex >= _channels.size() )
+        if ( channelIndex >= _listChannel.size() )
             return nullopt;
-        const vector<FloatCurveKey>& keys = _channels[channelIndex]._keys;
-        for ( size_t keyIndex = 0; keyIndex < keys.size(); ++keyIndex )
+        const vector<FloatCurveKey>& listKey = _listChannel[channelIndex]._listKey;
+        for ( size_t keyIndex = 0; keyIndex < listKey.size(); ++keyIndex )
         {
-            if ( isSameKeyFrame( keys[keyIndex]._time, frame ) )
+            if ( isSameKeyFrame( listKey[keyIndex]._time, frame ) )
                 return static_cast<uint32>( keyIndex );
         }
         return nullopt;

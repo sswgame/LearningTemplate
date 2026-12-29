@@ -259,25 +259,25 @@ SW_TEST_CASE( BuoyancyTest, FallsOffTheRiverEndIntoThePoolBelow )
 /** @brief [BuoyancyTest] 셰이프 폰툰의 부피 합은 셰이프 부피와 같다 — 구 1 개, 상자는 긴 두 축으로 4 개, 캡슐 2 개 */
 SW_TEST_CASE( BuoyancyTest, ShapePontoonsKeepTheShapeVolume )
 {
-    BuoyancyPontoon    pontoons[PhysicsShapeVolumeSamples::kMaxCount]{};
+    BuoyancyPontoon    arrPontoon[PhysicsShapeVolumeSamples::kMaxCount]{};
     PhysicsShapeDesc3D longBox;
     longBox._halfExtents = float3{ 2.0f, 0.1f, 0.5f };
-    const uint32 count   = BuoyancyPontoon::makeShapePontoons( longBox, pontoons );
+    const uint32 count   = BuoyancyPontoon::makeShapePontoons( longBox, arrPontoon );
     SW_REQUIRE_EQUAL( 4u, count );
     float32 volume = 0.0f;
     for ( uint32 index = 0; index < count; ++index )
     {
-        volume += pontoons[index].computeBuoyantForce( 1.0f, 1.0f, 1.0f );
-        SW_EXPECT_NEAR( 1.0f, MathUtil::abs( pontoons[index]._localPosition._x ), 1.0e-5f ); // 긴 축
-        SW_EXPECT_NEAR( 0.0f, pontoons[index]._localPosition._y, 1.0e-5f );                  // 짧은 축
+        volume += arrPontoon[index].computeBuoyantForce( 1.0f, 1.0f, 1.0f );
+        SW_EXPECT_NEAR( 1.0f, MathUtil::abs( arrPontoon[index]._localPosition._x ), 1.0e-5f ); // 긴 축
+        SW_EXPECT_NEAR( 0.0f, arrPontoon[index]._localPosition._y, 1.0e-5f );                  // 짧은 축
     }
     SW_EXPECT_NEAR( 0.8f, volume, 1.0e-4f );
 
     PhysicsShapeDesc3D ball;
     ball._type   = PhysicsShapeType3D::Sphere;
     ball._radius = 0.15f;
-    SW_REQUIRE_EQUAL( 1u, BuoyancyPontoon::makeShapePontoons( ball, pontoons ) );
-    SW_EXPECT_NEAR( 0.15f, pontoons[0]._radius, 1.0e-5f );
+    SW_REQUIRE_EQUAL( 1u, BuoyancyPontoon::makeShapePontoons( ball, arrPontoon ) );
+    SW_EXPECT_NEAR( 0.15f, arrPontoon[0]._radius, 1.0e-5f );
 }
 
 /**
@@ -335,17 +335,17 @@ SW_TEST_CASE( BuoyancyTest, BareBodiesFloatDriftAndFallByTheirDensity )
     PhysicsShapeDesc3D ball;
     ball._type   = PhysicsShapeType3D::Sphere;
     ball._radius = 0.15f;
-    RigidBodyComponent* bodies[2]{}; // 사과(부피 × 물 밀도 14 kg 보다 가벼움), 돌
-    const float32       masses[2]{ 5.0f, 40.0f };
+    RigidBodyComponent* arrBody[2]{}; // 사과(부피 × 물 밀도 14 kg 보다 가벼움), 돌
+    const float32       arrMass[2]{ 5.0f, 40.0f };
     for ( uint32 index = 0; index < 2; ++index )
     {
         GameObject* pObject = manager.createGameObject( hashed_string( index == 0 ? "Apple" : "Stone" ) );
         SW_REQUIRE_NOT_NULL( pObject );
-        bodies[index] = pObject->addComponent<RigidBodyComponent>();
-        SW_REQUIRE_NOT_NULL( bodies[index] );
-        bodies[index]->setShape( ball );
-        bodies[index]->setMass( masses[index] );
-        bodies[index]->setLocalPosition( float3{ 14.0f, 4.0f, index == 0 ? -1.0f : 1.0f } );
+        arrBody[index] = pObject->addComponent<RigidBodyComponent>();
+        SW_REQUIRE_NOT_NULL( arrBody[index] );
+        arrBody[index]->setShape( ball );
+        arrBody[index]->setMass( arrMass[index] );
+        arrBody[index]->setLocalPosition( float3{ 14.0f, 4.0f, index == 0 ? -1.0f : 1.0f } );
     }
 
     manager.beginPlay();
@@ -353,9 +353,9 @@ SW_TEST_CASE( BuoyancyTest, BareBodiesFloatDriftAndFallByTheirDensity )
     {
         manager.update( GameSeconds{ BuoyancyTestInternal::kFrame } );
     }
-    SW_EXPECT_TRUE( bodies[0]->getWorldPosition()._x > 25.0f );
-    SW_EXPECT_NEAR( 0.0f, bodies[0]->getWorldPosition()._y, 0.15f );
-    SW_EXPECT_TRUE( bodies[1]->getWorldPosition()._y < -5.0f ); // 바닥 없는 물이라 계속 가라앉는다
+    SW_EXPECT_TRUE( arrBody[0]->getWorldPosition()._x > 25.0f );
+    SW_EXPECT_NEAR( 0.0f, arrBody[0]->getWorldPosition()._y, 0.15f );
+    SW_EXPECT_TRUE( arrBody[1]->getWorldPosition()._y < -5.0f ); // 바닥 없는 물이라 계속 가라앉는다
 }
 
 /** @brief [BuoyancyTest] 물보다 무거운 상자는 바닥에 앉아 잠든 채 남고, 가벼운 상자는 떠 있다 */
@@ -370,35 +370,35 @@ SW_TEST_CASE( BuoyancyTest, SunkenBodyStaysAsleepOnTheBottom )
     pWater->setSize( float2{ 40.0f, 40.0f } );
     Internal::makeStillSurface( *pWater );
 
-    RigidBodyComponent*  bodies[3]{}; // 바닥, 무거운 상자(부피 0.064 m³ — 물 64 kg), 가벼운 상자
-    const float32        masses[3]{ 1.0f, 200.0f, 20.0f };
-    const float3         positions[3]{ float3{ 0.0f, -3.5f, 0.0f }, float3{ -3.0f, -2.7f, 0.0f }, float3{ 3.0f, -2.7f, 0.0f } };
-    const hashed_string  names[3]{ hashed_string( "Floor" ), hashed_string( "Anvil" ), hashed_string( "Cork" ) };
+    RigidBodyComponent*  arrBody[3]{}; // 바닥, 무거운 상자(부피 0.064 m³ — 물 64 kg), 가벼운 상자
+    const float32        arrMass[3]{ 1.0f, 200.0f, 20.0f };
+    const float3         arrPosition[3]{ float3{ 0.0f, -3.5f, 0.0f }, float3{ -3.0f, -2.7f, 0.0f }, float3{ 3.0f, -2.7f, 0.0f } };
+    const hashed_string  arrName[3]{ hashed_string( "Floor" ), hashed_string( "Anvil" ), hashed_string( "Cork" ) };
     for ( uint32 index = 0; index < 3; ++index )
     {
-        GameObject* pObject = manager.createGameObject( names[index] );
+        GameObject* pObject = manager.createGameObject( arrName[index] );
         SW_REQUIRE_NOT_NULL( pObject );
-        bodies[index] = pObject->addComponent<RigidBodyComponent>();
-        SW_REQUIRE_NOT_NULL( bodies[index] );
+        arrBody[index] = pObject->addComponent<RigidBodyComponent>();
+        SW_REQUIRE_NOT_NULL( arrBody[index] );
         PhysicsShapeDesc3D box;
         box._halfExtents = index == 0 ? float3{ 10.0f, 0.5f, 10.0f } : float3{ 0.2f, 0.2f, 0.2f };
-        bodies[index]->setShape( box );
-        bodies[index]->setMass( masses[index] );
-        bodies[index]->setLocalPosition( positions[index] );
+        arrBody[index]->setShape( box );
+        arrBody[index]->setMass( arrMass[index] );
+        arrBody[index]->setLocalPosition( arrPosition[index] );
     }
-    bodies[0]->setBodyType( PhysicsBodyType::Static );
+    arrBody[0]->setBodyType( PhysicsBodyType::Static );
 
     manager.beginPlay();
     uint32 asleepFrame = 0;
     for ( uint32 frame = 0; frame < 300; ++frame )
     {
         manager.update( GameSeconds{ Internal::kFrame } );
-        if ( frame >= 240 && bodies[1]->isSleeping() )
+        if ( frame >= 240 && arrBody[1]->isSleeping() )
             ++asleepFrame;
     }
     SW_EXPECT_EQUAL( 60u, asleepFrame ); // 스텝마다 부력이 깨우면 거의 0 이다
-    SW_EXPECT_NEAR( -2.8f, bodies[1]->getWorldPosition()._y, 0.05f );
-    SW_EXPECT_TRUE( bodies[2]->getWorldPosition()._y > -0.3f );
+    SW_EXPECT_NEAR( -2.8f, arrBody[1]->getWorldPosition()._y, 0.05f );
+    SW_EXPECT_TRUE( arrBody[2]->getWorldPosition()._y > -0.3f );
 }
 
 SW_TEST_FILE_END()

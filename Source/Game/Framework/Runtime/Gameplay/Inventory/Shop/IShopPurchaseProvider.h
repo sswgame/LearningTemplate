@@ -95,8 +95,8 @@ namespace sw
         IShopPurchaseProvider( const IShopPurchaseProvider& )            = delete;
         IShopPurchaseProvider& operator=( const IShopPurchaseProvider& ) = delete;
 
-        /** @brief 지금 살 수 있는 상품을 진열 순서로 @p outOffers 에 씁니다(앞 내용은 지운다). */
-        virtual void collectOffers( vector<ShopOffer>& outOffers ) const = 0;
+        /** @brief 지금 살 수 있는 상품을 진열 순서로 @p outListOffer 에 씁니다(앞 내용은 지운다). */
+        virtual void collectOffers( vector<ShopOffer>& outListOffer ) const = 0;
         /** @brief @p currency 의 지금 잔액입니다. */
         virtual int64 getBalance( const hashed_string& currency ) const = 0;
         /** @brief 목록 · 잔액이 바뀔 때마다 오르는 번호입니다. 화면이 다시 그릴지 정합니다. */
@@ -146,7 +146,7 @@ namespace sw
         LocalShopPurchaseProvider( const ShopCatalog& shops, const ItemCatalog& items, ShopManager& shop, Wallet& wallet, CharacterEquipmentComponent& character, const hashed_string& shopID,
                                    ShopPurchaseCommand purchase );
 
-        void   collectOffers( vector<ShopOffer>& outOffers ) const override;
+        void   collectOffers( vector<ShopOffer>& outListOffer ) const override;
         int64  getBalance( const hashed_string& currency ) const override;
         uint32 getRevision() const override;
         bool   isPurchasePending() const override { return false; }

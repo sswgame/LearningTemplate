@@ -161,12 +161,12 @@ namespace sw
                     return FieldReadResult::FieldFailed;
 
                 // 지금 이름을 먼저, 없을 때만 옛 이름(Alias)을 본다. Transient 칸을 가리키는 태그는 모르는 칸과 같다.
-                const PropertyListView props        = state._typeInfo.getProperties();
-                const optional<uint32> matchedIndex = PropertySerializer::findPropertyIndexByNameHash( props, tagHash, state._expectedIndex );
+                const PropertyListView listProp     = state._typeInfo.getProperties();
+                const optional<uint32> matchedIndex = PropertySerializer::findPropertyIndexByNameHash( listProp, tagHash, state._expectedIndex );
                 if ( matchedIndex.has_value() )
                     state._expectedIndex = *matchedIndex + 1;
-                const bool          bMatched    = matchedIndex.has_value() && props[*matchedIndex]._metadata->hasFlag( PropertyMetadataFlag::Transient ) == false;
-                const PropertyInfo* pTargetProp = bMatched ? &props[*matchedIndex] : nullptr;
+                const bool          bMatched    = matchedIndex.has_value() && listProp[*matchedIndex]._metadata->hasFlag( PropertyMetadataFlag::Transient ) == false;
+                const PropertyInfo* pTargetProp = bMatched ? &listProp[*matchedIndex] : nullptr;
 
                 if ( pTargetProp == nullptr )
                 {
@@ -290,8 +290,8 @@ namespace sw
              *         못하면 `ObjectRejected` 입니다. 소프트 읽기의 맨 바깥은 앞을 `NotParsed`, 뒤를 `Rejected` 로 옮긴다(`readSoft`).
              */
             [[nodiscard]] static FieldReadResult deserializeTagged( void* pInstance, const TypeInfo& typeInfo, const uint8* pData, size_t dataSize,
-                                                                    const SerializeContext& context, vector<SchemaOrphanValue>* pOutOrphanList, ReadStrictness strictness,
-                                                                    vector<RestoredPropertyValue>& outRestoredList )
+                                                                    const SerializeContext& context, vector<SchemaOrphanValue>* pOutListOrphan, ReadStrictness strictness,
+                                                                    vector<RestoredPropertyValue>& outListRestored )
             {
                 ByteReader        reader( pData, dataSize );
                 BinaryWireVersion wireVersion{};
@@ -302,14 +302,14 @@ namespace sw
 
                 const bool      bContinuesAfterUnreadable = strictness == ReadStrictness::Soft || context.shouldSkipUnreadableProperties();
                 TaggedReadState state{
-                    ObjectReadSession{ MutableObjectAddress{ pInstance }, typeInfo, context, pOutOrphanList, bContinuesAfterUnreadable },
+                    ObjectReadSession{ MutableObjectAddress{ pInstance }, typeInfo, context, pOutListOrphan, bContinuesAfterUnreadable },
                     pInstance, typeInfo, context, strictness,
                     wireVersion
                 };
                 if ( bSchemaLayout )
                 {
                     const FieldReadResult result = readSchemaLayout( state, reader, propCount );
-                    outRestoredList              = state._session.getRestoredValues();
+                    outListRestored              = state._session.getRestoredValues();
                     return result;
                 }
 
@@ -319,11 +319,11 @@ namespace sw
                     const FieldReadResult result = readTaggedField( state, reader, bStop );
                     if ( bStop )
                     {
-                        outRestoredList = state._session.getRestoredValues();
+                        outListRestored = state._session.getRestoredValues();
                         return result;
                     }
                 }
-                outRestoredList = state._session.getRestoredValues(); // 범위 검사는 부르는 쪽이 한다 — 되돌린 칸을 넘긴다
+                outListRestored = state._session.getRestoredValues(); // 범위 검사는 부르는 쪽이 한다 — 되돌린 칸을 넘긴다
 
                 // 스트림에 없던 프로퍼티는 기본값으로 채운다.
                 state._session.applyDefaultsToUnmatched();
@@ -339,13 +339,13 @@ namespace sw
              */
             [[nodiscard]] static FieldReadResult readStrict( void* pInstance, const TypeInfo& typeInfo, const uint8* pData, size_t dataSize, const SerializeContext& context )
             {
-                vector<RestoredPropertyValue> restoredList; // 읽지 못한 칸을 건너뛰는 엄격 읽기(오브젝트 상태)가 되돌린 칸
-                const FieldReadResult         taggedResult = deserializeTagged( pInstance, typeInfo, pData, dataSize, context, nullptr, ReadStrictness::Strict, restoredList );
+                vector<RestoredPropertyValue> listRestored; // 읽지 못한 칸을 건너뛰는 엄격 읽기(오브젝트 상태)가 되돌린 칸
+                const FieldReadResult         taggedResult = deserializeTagged( pInstance, typeInfo, pData, dataSize, context, nullptr, ReadStrictness::Strict, listRestored );
                 // 선언된 범위는 읽기 공통 끝에서 본다(JSON · XML 과 같다). 범위 밖 값은 성공으로 돌아오지 않는다.
                 // 읽기 실패 되돌리기는 읽기 전 값(검사한 적 없는 값)을 돌려놓을 뿐이라 보지 않는다(`SerializeContext::setRestoringValueBeforeRead`).
                 if ( taggedResult != FieldReadResult::Read || context.isRestoringValueBeforeRead() )
                     return taggedResult;
-                return ContainerVisitor::makeFieldResult( PropertyConstraints::isReadAccepted( typeInfo, ObjectAddress{ pInstance }, restoredList ) );
+                return ContainerVisitor::makeFieldResult( PropertyConstraints::isReadAccepted( typeInfo, ObjectAddress{ pInstance }, listRestored ) );
             }
 
             /**
@@ -353,27 +353,27 @@ namespace sw
              * @return 스트림이 비었거나 깨졌으면(머리 · 태그 · 크기) `NotParsed`, 범위 밖 값 · 금지된 필드 · 되돌리지 못한 필드면 `Rejected`(orphan 은 끝까지 모은다)입니다.
              */
             [[nodiscard]] static SerializeReadResult readSoft( void* pInstance, const TypeInfo& typeInfo, const uint8* pData, size_t dataSize,
-                                                               vector<SchemaOrphanValue>* pOutOrphans, const SerializeContext& context )
+                                                               vector<SchemaOrphanValue>* pOutListOrphan, const SerializeContext& context )
             {
                 const bool bInvalidDeserializeInput = pInstance == nullptr || pData == nullptr || dataSize == 0;
                 if ( bInvalidDeserializeInput )
                     return SerializeReadResult::NotParsed;
                 // 소프트 읽기의 태그 루프는 모르는 · 읽지 못한 칸을 orphan 으로 넘기므로, 필드 실패는 스트림이 깨졌을 때뿐이다.
                 // 객체째 실패(금지된 필드, 되돌리지 못한 필드)는 스트림을 읽은 뒤의 거절이다(XML · JSON 의 `Rejected` 와 같다).
-                vector<RestoredPropertyValue> restoredList;
-                const FieldReadResult         taggedResult = deserializeTagged( pInstance, typeInfo, pData, dataSize, context, pOutOrphans, ReadStrictness::Soft, restoredList );
+                vector<RestoredPropertyValue> listRestored;
+                const FieldReadResult         taggedResult = deserializeTagged( pInstance, typeInfo, pData, dataSize, context, pOutListOrphan, ReadStrictness::Soft, listRestored );
                 if ( taggedResult == FieldReadResult::FieldFailed )
                     return SerializeReadResult::NotParsed;
-                const bool bAccepted = taggedResult == FieldReadResult::Read && PropertyConstraints::isReadAccepted( typeInfo, ObjectAddress{ pInstance }, restoredList );
+                const bool bAccepted = taggedResult == FieldReadResult::Read && PropertyConstraints::isReadAccepted( typeInfo, ObjectAddress{ pInstance }, listRestored );
                 return bAccepted ? SerializeReadResult::Read : SerializeReadResult::Rejected;
             }
 
             /** @brief 머리 없는 본문을 @p strictness 로 읽습니다. 엄격 읽기는 실패를 가르지 않고 `Rejected` 입니다(바깥에 이어 읽을 읽기가 없다). */
             [[nodiscard]] static SerializeReadResult readBody( void* pInstance, const TypeInfo& typeInfo, const uint8* pData, size_t dataSize, ReadStrictness strictness,
-                                                               vector<SchemaOrphanValue>* pOutOrphans, const SerializeContext& context )
+                                                               vector<SchemaOrphanValue>* pOutListOrphan, const SerializeContext& context )
             {
                 if ( strictness == ReadStrictness::Soft )
-                    return readSoft( pInstance, typeInfo, pData, dataSize, pOutOrphans, context );
+                    return readSoft( pInstance, typeInfo, pData, dataSize, pOutListOrphan, context );
                 return readStrict( pInstance, typeInfo, pData, dataSize, context ) == FieldReadResult::Read ? SerializeReadResult::Read : SerializeReadResult::Rejected;
             }
 
@@ -406,9 +406,9 @@ namespace sw
                 const bool               bRead         = SchemaReadUtil::runVersionedDeserialize(
                     readVersion, MutableObjectAddress{ pInstance }, typeInfo, params.getExpectedVersion(), SchemaVersionSource::Stream, orphanPolicy,
                     SW_DELEGATE_LAMBDA( SoftDeserializeFunction,
-                                        [&]( const MutableObjectAddress target, const TypeInfo& targetType, vector<SchemaOrphanValue>& orphans, uint32& ) -> bool
+                                        [&]( const MutableObjectAddress target, const TypeInfo& targetType, vector<SchemaOrphanValue>& listOrphan, uint32& ) -> bool
                 {
-                    return readSoft( target.get(), targetType, pBody, bodySize, &orphans, context ) == SerializeReadResult::Read;
+                    return readSoft( target.get(), targetType, pBody, bodySize, &listOrphan, context ) == SerializeReadResult::Read;
                 } ) );
                 if ( bRead )
                     return { SerializeReadResult::Read, readVersion };
@@ -495,23 +495,23 @@ namespace sw
         };
     } // namespace
 
-    bool BinarySerializer::serialize( const void* pInstance, const TypeInfo& typeInfo, vector<uint8>& outBuffers, const SerializeWriteParams& params,
+    bool BinarySerializer::serialize( const void* pInstance, const TypeInfo& typeInfo, vector<uint8>& outListBuffer, const SerializeWriteParams& params,
                                       const SerializeContext& context )
     {
-        static const vector<SchemaOrphanValue> s_noUnknownList;
-        const vector<SchemaOrphanValue>&       unknownList = params.getUnknown() != nullptr ? *params.getUnknown() : s_noUnknownList;
-        ByteWriter                             writer( outBuffers );
+        static const vector<SchemaOrphanValue> s_listNoUnknown;
+        const vector<SchemaOrphanValue>&       listUnknown = params.getUnknown() != nullptr ? *params.getUnknown() : s_listNoUnknown;
+        ByteWriter                             writer( outListBuffer );
         if ( params.hasVersionHeader() )
             writer.writePod( params.getVersion() );
 
-        const PropertyListView props = typeInfo.getProperties();
+        const PropertyListView listProp = typeInfo.getProperties();
         // 다시 싣는 칸은 이 빌드가 모르는 칸(읽을 때 이름이 없었다)이고 같은 와이어 버전으로 적힌 것뿐이다. 아는 칸이나 다른 버전의 값을 그대로 실으면
         // 같은 이름이 두 번 적히거나 읽는 쪽이 값의 뜻을 잘못 안다 — 고쳐 싣지 않고 쓰기를 멈춘다.
-        for ( const SchemaOrphanValue& unknown : unknownList )
+        for ( const SchemaOrphanValue& unknown : listUnknown )
         {
             // 읽기와 같은 짝짓기다 — Transient 칸을 가리키는 이름은 읽기도 모르는 칸으로 담는다.
-            const optional<uint32> knownIndex  = PropertySerializer::findPropertyIndexByNameHash( props, unknown._nameHash );
-            const bool             bKnownName  = knownIndex.has_value() && props[*knownIndex]._metadata->hasFlag( PropertyMetadataFlag::Transient ) == false;
+            const optional<uint32> knownIndex  = PropertySerializer::findPropertyIndexByNameHash( listProp, unknown._nameHash );
+            const bool             bKnownName  = knownIndex.has_value() && listProp[*knownIndex]._metadata->hasFlag( PropertyMetadataFlag::Transient ) == false;
             const bool             bCannotKeep = unknown._name.empty() == false || bKnownName || unknown._wireVersion != kCurrentBinaryWireVersion;
             if ( bCannotKeep )
             {
@@ -522,14 +522,14 @@ namespace sw
         }
         // 배치 스트림에는 모르는 칸을 실을 자리가 없다(쿠킹은 이 빌드의 칸만 쓴다). 배치 해시는 저작 저장이 쓰는 칸의 것이라 다른 목적의 칸 집합을 나타내지 못한다.
         const bool bSchemaLayout     = context.usesSchemaLayout();
-        const bool bCannotHoldLayout = bSchemaLayout && ( unknownList.empty() == false || context.getPurpose() != SerializePurpose::Authoring );
+        const bool bCannotHoldLayout = bSchemaLayout && ( listUnknown.empty() == false || context.getPurpose() != SerializePurpose::Authoring );
         if ( bCannotHoldLayout )
         {
             SW_LOG_ERROR_ID( "BinarySerializer.SchemaLayoutCannotHold", "%#: a schema layout stream cannot hold %# kept unknown field(s) or a non-authoring save - the object is not written",
-                             typeInfo._name.c_str(), static_cast<uint32>( unknownList.size() ) );
+                             typeInfo._name.c_str(), static_cast<uint32>( listUnknown.size() ) );
             return false;
         }
-        uint32 propCount{ static_cast<uint32>( unknownList.size() ) };
+        uint32 propCount{ static_cast<uint32>( listUnknown.size() ) };
         // 칸 차례(기반부터)는 걷기 한 곳이 정한다(`ReflectPropertyVisitor`) — 세는 걸음과 쓰는 걸음이 같은 칸을 같은 차례로 본다.
         const ReflectPropertyVisitor propertyVisitor{ ReflectVisitParams{} };
         (void)propertyVisitor.visitProperties( typeInfo, pInstance, [&]( const ReflectVisitConstField& field )
@@ -566,7 +566,7 @@ namespace sw
 
             size_t payloadStart = writer.getByteCount();
 
-            const bool bWritten = PropertySerializer::writePropertyBinary( prop, ObjectAddress{ pInstance }, outBuffers, context );
+            const bool bWritten = PropertySerializer::writePropertyBinary( prop, ObjectAddress{ pInstance }, outListBuffer, context );
             if ( bWritten == false )
             {
                 // 쓰는 순간 멈춘다. 계속 쓰면 세이브는 써지고 로드에서 이 값이 빠진다. 알림은 호출마다 한다(타입마다 한 번이면 테스트 순서에 따라 결과가 달라진다).
@@ -582,13 +582,13 @@ namespace sw
         if ( bAllWritten == false )
             return false;
         // 모르는 칸은 읽을 때의 (이름 해시, 기록 타입 해시, 크기, 값) 그대로 뒤에 싣는다 — 이 칸을 아는 빌드가 다시 읽으면 제 값이다.
-        for ( const SchemaOrphanValue& unknown : unknownList )
+        for ( const SchemaOrphanValue& unknown : listUnknown )
         {
             writer.writePod( unknown._nameHash );
             writer.writePod( unknown._wireTypeHash );
             const vector<uint8>& binary = unknown._binary.reveal();
             writer.writePod( static_cast<uint32>( binary.size() ) );
-            outBuffers.insert( outBuffers.end(), binary.begin(), binary.end() );
+            outListBuffer.insert( outListBuffer.end(), binary.begin(), binary.end() );
         }
         return true;
     }

@@ -120,13 +120,13 @@ namespace sw
         void releaseExtension( IRenderExtension* pExtension );
 
     private:
-        mutable mutex                         _runMutex;
-        mutable mutex                         _mutex;
-        vector<ExtensionEntry> _extensions    SW_GUARDED_BY( _mutex );
-        vector<ProxyEntry> _proxies           SW_GUARDED_BY( _mutex );
-        vector<PendingUpdate> _pendingUpdates SW_GUARDED_BY( _mutex );
-        IDAllocator<uint32> _proxyIDAllocator SW_GUARDED_BY( _mutex );
-        uint32 _declarationGeneration         SW_GUARDED_BY( _mutex ){ 0 }; ///< 등록 · 해제마다 올라 `_mergedDeclaration` 이 낡았는지 가른다
+        mutable mutex                            _runMutex;
+        mutable mutex                            _mutex;
+        vector<ExtensionEntry> _listExtension    SW_GUARDED_BY( _mutex );
+        vector<ProxyEntry> _listProxy            SW_GUARDED_BY( _mutex );
+        vector<PendingUpdate> _listPendingUpdate SW_GUARDED_BY( _mutex );
+        IDAllocator<uint32> _proxyIDAllocator    SW_GUARDED_BY( _mutex );
+        uint32 _declarationGeneration            SW_GUARDED_BY( _mutex ){ 0 }; ///< 등록 · 해제마다 올라 `_mergedDeclaration` 이 낡았는지 가른다
         /// 렌더 스레드가 `ScopedExtensionRender` 안에서 합치고 읽는다. 해제는 `_runMutex` 를 쥔 채 비운다.
         ExtensionPassBuilder _mergedDeclaration;
         uint32               _mergedGeneration{ 0 }; ///< `_mergedDeclaration` 을 합친 때의 `_declarationGeneration`

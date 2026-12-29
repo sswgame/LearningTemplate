@@ -101,14 +101,14 @@ namespace sw
 
         /** @brief 요청 하나에 답을 쓰고 연결을 닫습니다. 잠금 밖에서 부른다(처리기가 오래 걸려도 I/O 를 막지 않게). */
         void respond( ReadyRequest& ready );
-        /** @brief 마감이 지난 미완 요청을 끝난 것으로 표시하고 408 답을 @p outExpiredList 에 담습니다(잠금 안). */
-        void collectExpiredLocked( vector<ReadyRequest>& outExpiredList ) SW_REQUIRES_LOCK( _mutex );
+        /** @brief 마감이 지난 미완 요청을 끝난 것으로 표시하고 408 답을 @p outListExpired 에 담습니다(잠금 안). */
+        void collectExpiredLocked( vector<ReadyRequest>& outListExpired ) SW_REQUIRES_LOCK( _mutex );
 
     private:
         ClockReference                                   _clock; ///< 요청 마감을 잰다
         mutable mutex                                    _mutex;
-        unordered_map<uint64, unique_ptr<Peer>> _peerMap SW_GUARDED_BY( _mutex );
-        vector<ReadyRequest> _readyList                  SW_GUARDED_BY( _mutex );
+        unordered_map<uint64, unique_ptr<Peer>> _mapPeer SW_GUARDED_BY( _mutex );
+        vector<ReadyRequest> _listReady                  SW_GUARDED_BY( _mutex );
         OnceInit<unique_ptr<IStreamTransport>>           _transport;
         OnceInit<HTTPServerDesc>                         _settings;
         OnceInit<HTTPRequestFunction>                    _onRequest;

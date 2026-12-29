@@ -25,7 +25,7 @@ namespace sw
     struct AssetLoadTypeSummary
     {
         hashed_string                     _type{};
-        EnumArray<AssetLoadPhase, uint64> _phaseNanosArray{};
+        EnumArray<AssetLoadPhase, uint64> _arrPhaseNanos{};
         uint64                            _maxTotalNanos{ 0 };
         uint64                            _bytes{ 0 };
         uint32                            _count{ 0 };
@@ -36,7 +36,7 @@ namespace sw
         [[nodiscard]] uint64 computeTotalNanoseconds() const
         {
             uint64 total = 0;
-            for ( const uint64 nanos : _phaseNanosArray )
+            for ( const uint64 nanos : _arrPhaseNanos )
             {
                 total += nanos;
             }
@@ -89,9 +89,9 @@ namespace sw
         };
         SyncLoadTotal getSceneUpdateSyncLoads() const;
         /** @brief 종류별 누적을 총 시간이 긴 것부터 담습니다. */
-        void collectSummaries( vector<AssetLoadTypeSummary>& outSummaries ) const;
+        void collectSummaries( vector<AssetLoadTypeSummary>& outListSummary ) const;
         /** @brief 가장 느린 로드를 느린 것부터 담습니다. */
-        void collectSlowest( vector<AssetLoadRecord>& outRecords ) const;
+        void collectSlowest( vector<AssetLoadRecord>& outListRecord ) const;
         /** @brief 종류별 표와 가장 느린 로드를 로그로 남깁니다. 받은 것이 없으면 한 줄입니다. */
         void report( const utf8* pTitle ) const;
         void reset();
@@ -103,7 +103,7 @@ namespace sw
         struct TypeEntry
         {
             AssetLoadTypeSummary              _summary{};
-            EnumArray<AssetLoadPhase, uint32> _profilerSlots{};
+            EnumArray<AssetLoadPhase, uint32> _arrProfilerSlot{};
         };
 
         /** @brief 엔진 창구 구현입니다. 다중 상속 대신 멤버로 건다(`VisualLoggerSubsystem` 과 같은 꼴). */
@@ -125,14 +125,14 @@ namespace sw
         };
 
     private:
-        mutable mutex                          _mutex;
-        vector<TypeEntry> _types               SW_GUARDED_BY( _mutex );
-        vector<AssetLoadRecord> _slowestList   SW_GUARDED_BY( _mutex ); ///< 느린 것부터(최대 kSlowestCount)
-        SyncLoadTotal _syncLoadTotal           SW_GUARDED_BY( _mutex );
-        unordered_set<string> _syncLoadPathSet SW_GUARDED_BY( _mutex ); ///< 이미 알린 경로
-        atomic<uint8>                          _bEnabled;               ///< `-gv_assetLoadProfile` 의 사본(게임 스레드가 뜬다) — 로드 워커 · 렌더 스레드의 `submit` 이 잠금 없이 읽는다
-        atomic<uint8>                          _bSceneUpdateActive;     ///< 게임 스레드가 쓰고, 로드를 끝낸 스레드가 읽는다
-        AssetLoadListener                      _assetLoadListener;
+        mutable mutex                             _mutex;
+        vector<TypeEntry> _listType               SW_GUARDED_BY( _mutex );
+        vector<AssetLoadRecord> _listSlowest      SW_GUARDED_BY( _mutex ); ///< 느린 것부터(최대 kSlowestCount)
+        SyncLoadTotal _syncLoadTotal              SW_GUARDED_BY( _mutex );
+        unordered_set<string> _uniqueSyncLoadPath SW_GUARDED_BY( _mutex ); ///< 이미 알린 경로
+        atomic<uint8>                             _bEnabled;               ///< `-gv_assetLoadProfile` 의 사본(게임 스레드가 뜬다) — 로드 워커 · 렌더 스레드의 `submit` 이 잠금 없이 읽는다
+        atomic<uint8>                             _bSceneUpdateActive;     ///< 게임 스레드가 쓰고, 로드를 끝낸 스레드가 읽는다
+        AssetLoadListener                         _assetLoadListener;
 
         SW_SUBSYSTEM_SLOT( AssetLoadProfilerSubsystem, Optional, HostOnly );
     };

@@ -12,7 +12,7 @@ namespace sw
         template <typename T>
         static uint32 getSlotCount( const SharedVectorPool<T>& pool )
         {
-            return static_cast<uint32>( pool._slots.size() );
+            return static_cast<uint32>( pool._listSlot.size() );
         }
     };
 } // namespace sw

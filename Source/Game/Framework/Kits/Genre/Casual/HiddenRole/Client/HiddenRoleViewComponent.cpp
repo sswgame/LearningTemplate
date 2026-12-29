@@ -195,7 +195,7 @@ namespace sw
     {
         const HiddenRoleRound& round = director.getRound();
         const HiddenRoleRules& rules = director.getRules();
-        for ( const HiddenRoleWall& wall : rules._walls )
+        for ( const HiddenRoleWall& wall : rules._listWall )
         {
             (void)_blockViews.show( manager, _blockPrefab, AbsolutePosition{
                                                                float3{ wall._center._x, 0.0f, wall._center._y }
@@ -234,11 +234,11 @@ namespace sw
             }
         }
         const float3 markerScale{ kMarkerSize, kMarkerSize, kMarkerSize };
-        for ( int32 task = 0; task < static_cast<int32>( rules._taskPositions.size() ); ++task )
+        for ( int32 task = 0; task < static_cast<int32>( rules._listTaskPosition.size() ); ++task )
         {
             if ( ( local._taskMask & ~local._doneMask & ( 1u << task ) ) == 0 )
                 continue;
-            const float2& site = rules._taskPositions[static_cast<size_t>( task )];
+            const float2& site = rules._listTaskPosition[static_cast<size_t>( task )];
             (void)_blockViews.show( manager, _blockPrefab, AbsolutePosition{ float3::fromHorizontal( site ) },
                                     markerScale, 0.0f, _taskColor );
         }
@@ -250,7 +250,7 @@ namespace sw
                                                            float3{ rules._lightPanelPosition._x, 0.0f, rules._lightPanelPosition._y }
         },
                                 markerScale, 0.0f, _localColor );
-        for ( const float2& vent : rules._ventPositions )
+        for ( const float2& vent : rules._listVentPosition )
         {
             (void)_blockViews.show( manager, _blockPrefab, AbsolutePosition{ float3::fromHorizontal( vent ) },
                                     markerScale, 0.0f, _wallColor );
@@ -262,26 +262,26 @@ namespace sw
         RunHUDViewModel&       hud   = ensureHUDViewModel<RunHUDViewModel>();
         const HiddenRoleRound& round = director.getRound();
         // 글은 현지화 키 · 메시지로 넣고 글 위젯이 그릴 때 푼다. 역할 이름은 열거자의 보일 글이다.
-        vector<string> statuses;
+        vector<string> listStatus;
         string         choice;
         if ( round.getPhase() == HiddenRolePhase::Lobby )
         {
-            statuses.push_back( SW_LOCKEYREF( "HiddenRole", "PickRole" ) );
+            listStatus.push_back( SW_LOCKEYREF( "HiddenRole", "PickRole" ) );
             choice = LocalizedText::makeEnumKey( static_cast<HiddenRoleRole>( MathUtil::clamp( _selectedSlot, 0, static_cast<int32>( HiddenRoleRole::Count ) - 1 ) ) );
         }
         else
         {
             const HiddenRolePlayer& local = round.getPlayers()[static_cast<size_t>( director.getLocalSeat() )];
-            statuses.push_back( SW_LOCALIZED_MESSAGE( "HiddenRole", "Status" )
-                                    .addKey( "role", LocalizedText::makeEnumKey( local._role ) )
-                                    .addInteger( "done", round.getTaskDoneCount() )
-                                    .addInteger( "total", round.getTaskTotalCount() )
-                                    .addInteger( "alive", round.getAliveCount() )
-                                    .str() );
+            listStatus.push_back( SW_LOCALIZED_MESSAGE( "HiddenRole", "Status" )
+                                      .addKey( "role", LocalizedText::makeEnumKey( local._role ) )
+                                      .addInteger( "done", round.getTaskDoneCount() )
+                                      .addInteger( "total", round.getTaskTotalCount() )
+                                      .addInteger( "alive", round.getAliveCount() )
+                                      .str() );
             if ( local._bAlive == false )
-                statuses.push_back( SW_LOCKEYREF( "HiddenRole", "Ghost" ) );
+                listStatus.push_back( SW_LOCKEYREF( "HiddenRole", "Ghost" ) );
             if ( round.isLightsOut() )
-                statuses.push_back( SW_LOCKEYREF( "HiddenRole", "LightsOut" ) );
+                listStatus.push_back( SW_LOCKEYREF( "HiddenRole", "LightsOut" ) );
             if ( round.getPhase() == HiddenRolePhase::Meeting )
             {
                 const bool bVoting = round.isVotingOpen();
@@ -291,7 +291,7 @@ namespace sw
                     choice = ( bVoting ? SW_LOCALIZED_MESSAGE( "HiddenRole", "VoteSeat" ) : SW_LOCALIZED_MESSAGE( "HiddenRole", "DiscussSeat" ) ).addInteger( "seat", findPickedSeat( director ) ).str();
             }
         }
-        hud.setLines( LocalizedMessage::join( "  ", statuses ), choice, director.describeEvent() );
+        hud.setLines( LocalizedMessage::join( "  ", listStatus ), choice, director.describeEvent() );
     }
 } // namespace sw
 

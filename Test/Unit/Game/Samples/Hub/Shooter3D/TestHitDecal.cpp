@@ -57,17 +57,17 @@ SW_TEST_CASE( HitDecalTest, SurfaceBehindThenBelow )
     manager.update( GameSeconds{ 1.0f / 60.0f } ); // 바디는 첫 물리 프레임에 생긴다
 
     CharacterHitResult          surface;
-    vector<PhysicsCastHit3D> scratchList;
-    SW_REQUIRE_TRUE( HitDecalComponent::tryGetSurface( manager, Util::makeHit( float3{ 0.0f, 0.0f, 1.0f } ), Util::kReach, 0, scratchList, surface ) );
+    vector<PhysicsCastHit3D> listScratch;
+    SW_REQUIRE_TRUE( HitDecalComponent::tryGetSurface( manager, Util::makeHit( float3{ 0.0f, 0.0f, 1.0f } ), Util::kReach, 0, listScratch, surface ) );
     SW_EXPECT_TRUE( surface._pObject == pWall );
     SW_EXPECT_NEAR( -1.0f, surface._normal._z, 1.0e-3f );
-    SW_REQUIRE_TRUE( HitDecalComponent::tryGetSurface( manager, Util::makeHit( float3{ 0.0f, 0.0f, -1.0f } ), Util::kReach, 0, scratchList, surface ) );
+    SW_REQUIRE_TRUE( HitDecalComponent::tryGetSurface( manager, Util::makeHit( float3{ 0.0f, 0.0f, -1.0f } ), Util::kReach, 0, listScratch, surface ) );
     SW_EXPECT_TRUE( surface._pObject == pGround );
-    SW_REQUIRE_TRUE( HitDecalComponent::tryGetSurface( manager, Util::makeHit( float3{ 1.0f, 0.0f, 0.0f } ), Util::kReach, 0, scratchList, surface ) );
+    SW_REQUIRE_TRUE( HitDecalComponent::tryGetSurface( manager, Util::makeHit( float3{ 1.0f, 0.0f, 0.0f } ), Util::kReach, 0, listScratch, surface ) );
     SW_EXPECT_TRUE( surface._pObject == pGround ); // 움직이는 상자는 건너뛴다
     HitInfo planar = Util::makeHit( float3{ 0.0f, 0.0f, 1.0f } );
     planar._bIs2D  = true;
-    SW_EXPECT_FALSE( HitDecalComponent::tryGetSurface( manager, planar, Util::kReach, 0, scratchList, surface ) );
+    SW_EXPECT_FALSE( HitDecalComponent::tryGetSurface( manager, planar, Util::kReach, 0, listScratch, surface ) );
 }
 
 SW_TEST_FILE_END()

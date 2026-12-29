@@ -1,5 +1,5 @@
 <AssetMeta _guid="0643ff10d66692d2f695563704af3f66" _source="knight.glb">
-	<_outputs>
+	<_listOutput>
 		<AssetImportOutput _name=".mesh" _guid="0a55fa69f6f749e88ca135bc3d803483" />
 		<AssetImportOutput _name="/animation/1h_melee_attack_chop.animclip" _guid="5c9797d13a0ca7529433ea5c910b204f" />
 		<AssetImportOutput _name="/animation/1h_melee_attack_slice_diagonal.animclip"
@@ -93,5 +93,5 @@
 		<AssetImportOutput _name="/parts/round_shield.mesh" _guid="727a077bb916736ea59c8852cbfdf0b1" />
 		<AssetImportOutput _name="/parts/spike_shield.mesh" _guid="a90a19822ff5565d3170c1d6ccb2e030" />
 		<AssetImportOutput _name="/rigs/knight.skeleton.xml" _guid="03273c012fee9c977aa7fb87663429b1" />
-	</_outputs>
+	</_listOutput>
 </AssetMeta>

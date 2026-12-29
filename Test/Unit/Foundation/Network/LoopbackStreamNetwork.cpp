@@ -38,17 +38,17 @@ namespace sw
             StreamOpenOrigin       _origin{ StreamOpenOrigin::Connected };
         };
 
-        /** @brief 연결 하나의 두 쪽 — 쪽 i 의 보낼 줄 `_queues[i]` 는 쪽 1−i 가 아직 넘겨받지 않은 바이트다. */
+        /** @brief 연결 하나의 두 쪽 — 쪽 i 의 보낼 줄 `_arrQueue[i]` 는 쪽 1−i 가 아직 넘겨받지 않은 바이트다. */
         struct LoopbackLink
         {
-            StreamSendQueue          _queues[2]{};
-            LoopbackStreamTransport* _sides[2]{ nullptr, nullptr };
-            StreamConnectionHandle   _handles[2]{};
-            StreamCloseReason        _closeReasons[2]{ StreamCloseReason::None, StreamCloseReason::None };
-            uint8                    _pausedArray[2]{ SW_FALSE, SW_FALSE };
-            uint8                    _finRequestedArray[2]{ SW_FALSE, SW_FALSE }; ///< 이 쪽이 더 보내지 않는다(우아한 종료 — 줄이 비면 저쪽에 EOF)
-            uint8                    _finDeliveredArray[2]{ SW_FALSE, SW_FALSE }; ///< 이 쪽의 EOF 를 저쪽이 넘겨받았다
-            uint8                    _closedArray[2]{ SW_FALSE, SW_FALSE };
+            StreamSendQueue          _arrQueue[2]{};
+            LoopbackStreamTransport* _arrSide[2]{ nullptr, nullptr };
+            StreamConnectionHandle   _arrHandle[2]{};
+            StreamCloseReason        _arrCloseReason[2]{ StreamCloseReason::None, StreamCloseReason::None };
+            uint8                    _arrPaused[2]{ SW_FALSE, SW_FALSE };
+            uint8                    _arrFinRequested[2]{ SW_FALSE, SW_FALSE }; ///< 이 쪽이 더 보내지 않는다(우아한 종료 — 줄이 비면 저쪽에 EOF)
+            uint8                    _arrFinDelivered[2]{ SW_FALSE, SW_FALSE }; ///< 이 쪽의 EOF 를 저쪽이 넘겨받았다
+            uint8                    _arrClosed[2]{ SW_FALSE, SW_FALSE };
             uint8                    _bUsed{ SW_FALSE };
         };
 
@@ -72,9 +72,9 @@ namespace sw
         struct LoopbackNetworkState
         {
             mutable mutex                                   _mutex;
-            vector<LoopbackLink> _links                  SW_GUARDED_BY( _mutex );
+            vector<LoopbackLink> _listLink                  SW_GUARDED_BY( _mutex );
             IDAllocator<uint32, IDPolicy::Reuse> _freeLink  SW_GUARDED_BY( _mutex );
-            unordered_map<uint16, LoopbackStreamTransport*> _listenerMap SW_GUARDED_BY( _mutex );
+            unordered_map<uint16, LoopbackStreamTransport*> _mapListener SW_GUARDED_BY( _mutex );
             LoopbackStreamConditions _conditions            SW_GUARDED_BY( _mutex );
             DeterministicRandom32 _random                   SW_GUARDED_BY( _mutex );
             uint16 _nextEphemeralPort                       SW_GUARDED_BY( _mutex );
@@ -82,9 +82,9 @@ namespace sw
             /** @brief 난수 씨앗과 첫 임시 포트는 만들 때 정한다 — 만든 뒤에 밖에서 쓰면 잠금 없는 쓰기다. */
             explicit LoopbackNetworkState( uint32 seed )
                 : _mutex{}
-                , _links{}
+                , _listLink{}
                 , _freeLink{}
-                , _listenerMap{}
+                , _mapListener{}
                 , _conditions{}
                 , _random{ seed }
                 , _nextEphemeralPort{ LoopbackStreamNetworkInternal::kFirstEphemeralPort }
@@ -114,8 +114,8 @@ namespace sw
         public:
             explicit LoopbackStreamTransport( LoopbackNetworkState* pState )
                 : _slotTable{}
-                , _pendingList{}
-                , _dispatches{}
+                , _listPending{}
+                , _listDispatch{}
                 , _settings{}
                 , _stats{}
                 , _pState{ pState }
@@ -150,7 +150,7 @@ namespace sw
                 {
                     ScopedLock<mutex> lock{ _pState->_mutex };
                     if ( _listenPort != 0 )
-                        _pState->_listenerMap.erase( _listenPort );
+                        _pState->_mapListener.erase( _listenPort );
                     _listenPort = 0;
                     for ( const LoopbackHandleSlot& slot : _pState->copySlotsLocked( *this ) )
                     {
@@ -162,9 +162,9 @@ namespace sw
                     // 저쪽이 아직 자리를 풀지 않은 링크는 이 전송을 가리킨 채 남는다 — 이 전송이 먼저 없어지면 저쪽의 자리 풀기가 없어진 전송을 읽는다.
                     // 두 쪽 모두 닫혔으므로 이 쪽 자리는 더 쓰이지 않는다(자리 풀기는 nullptr 을 "이미 풀렸다" 로 본다).
                     ScopedLock<mutex> lock{ _pState->_mutex };
-                    for ( LoopbackLink& link : _pState->_links )
+                    for ( LoopbackLink& link : _pState->_listLink )
                     {
-                        for ( LoopbackStreamTransport*& pSide : link._sides )
+                        for ( LoopbackStreamTransport*& pSide : link._arrSide )
                         {
                             if ( pSide == this )
                                 pSide = nullptr;
@@ -181,9 +181,9 @@ namespace sw
             {
                 ScopedLock<mutex> lock{ _pState->_mutex };
                 const uint16      listenPort = bindAddress._port != 0 ? bindAddress._port : _localPort;
-                if ( ContainerUtil::contains( _pState->_listenerMap, listenPort ) )
+                if ( ContainerUtil::contains( _pState->_mapListener, listenPort ) )
                     return false;
-                _pState->_listenerMap[listenPort] = this;
+                _pState->_mapListener[listenPort] = this;
                 _listenPort                       = listenPort;
                 return true;
             }
@@ -194,13 +194,13 @@ namespace sw
             {
                 ScopedLock<mutex>              lock{ _pState->_mutex };
                 const StreamConnectionHandle   handle          = _pState->allocateSlotLocked( *this );
-                const auto                     found           = _pState->_listenerMap.find( remote._port );
-                LoopbackStreamTransport* const pPeer           = found != _pState->_listenerMap.end() ? found->second : nullptr;
+                const auto                     found           = _pState->_mapListener.find( remote._port );
+                LoopbackStreamTransport* const pPeer           = found != _pState->_mapListener.end() ? found->second : nullptr;
                 const bool                     bPeerListening  = pPeer != nullptr && pPeer->_bInitialized == SW_TRUE;
                 const bool                     bPeerFull       = bPeerListening && _pState->countOpenLocked( *pPeer ) >= pPeer->_settings->_maxConnections;
                 const bool                     bConnectRefused = bPeerListening == false || bPeerFull;
                 if ( bPeerFull )
-                    ++pPeer->_stats._totals[StreamTransportStat::RejectedAtCapacityCount]; // 실제 전송의 슬롯 표와 같은 칸에 센다
+                    ++pPeer->_stats._arrTotal[StreamTransportStat::RejectedAtCapacityCount]; // 실제 전송의 슬롯 표와 같은 칸에 센다
                 if ( bConnectRefused )
                 {
                     // 실제 전송처럼 핸들은 주고 다음 pollIO 에 ConnectFailed 로 닫는다(칸은 링크 없이 섰다).
@@ -208,24 +208,24 @@ namespace sw
                     return handle;
                 }
                 const int32                  linkIndex  = _pState->allocateLinkLocked();
-                LoopbackLink&                link       = _pState->_links[static_cast<size_t>( linkIndex )];
+                LoopbackLink&                link       = _pState->_listLink[static_cast<size_t>( linkIndex )];
                 const StreamConnectionHandle peerHandle = _pState->allocateSlotLocked( *pPeer );
-                link._sides[0]                        = this;
-                link._sides[1]                        = pPeer;
-                link._handles[0]                      = handle;
-                link._handles[1]                      = peerHandle;
+                link._arrSide[0]                        = this;
+                link._arrSide[1]                        = pPeer;
+                link._arrHandle[0]                      = handle;
+                link._arrHandle[1]                      = peerHandle;
                 for ( int32 side = 0; side < 2; ++side )
                 {
-                    const StreamTransportDesc& sideSettings = link._sides[side]->_settings.get();
+                    const StreamTransportDesc& sideSettings = link._arrSide[side]->_settings.get();
                     // 멈춤 시한 · 빈 덩이 놓기는 흉내 내지 않는다(주기 점검이 없다 — 플랫폼 전송의 `StreamConnectionState::sweepLocked` 가 잰다)
-                    link._queues[side].configure( sideSettings._sendHighWatermarkBytes, sideSettings._sendLowWatermarkBytes, sideSettings._maxQueuedSendBytes, Duration::zero() );
+                    link._arrQueue[side].configure( sideSettings._sendHighWatermarkBytes, sideSettings._sendLowWatermarkBytes, sideSettings._maxQueuedSendBytes, Duration::zero() );
                 }
                 *_slotTable.find( handle )            = LoopbackHandleSlot{ linkIndex, 0 };
                 *pPeer->_slotTable.find( peerHandle ) = LoopbackHandleSlot{ linkIndex, 1 };
                 _pState->pushEventLocked( *this, LoopbackEvent{ {}, remote, handle, StreamCloseReason::None, LoopbackEventType::Opened, StreamOpenOrigin::Connected } );
                 _pState->pushEventLocked( *pPeer, LoopbackEvent{ {}, NetAddress::makeLoopback( _localPort ), peerHandle, StreamCloseReason::None, LoopbackEventType::Opened, StreamOpenOrigin::Accepted } );
-                ++_stats._totals[StreamTransportStat::ConnectedCount];
-                ++pPeer->_stats._totals[StreamTransportStat::AcceptedCount];
+                ++_stats._arrTotal[StreamTransportStat::ConnectedCount];
+                ++pPeer->_stats._arrTotal[StreamTransportStat::AcceptedCount];
                 return handle;
             }
 
@@ -234,12 +234,12 @@ namespace sw
                 ScopedLock<mutex> lock{ _pState->_mutex };
                 LoopbackLink*     pLink                   = _pState->findLinkLocked( *this, handle );
                 const uint8       side                    = pLink != nullptr ? _slotTable.find( handle )->_side : 0;
-                const bool        bLinkUnavailableForSend = pLink == nullptr || pLink->_finRequestedArray[side] == SW_TRUE || pLink->_closedArray[side] == SW_TRUE;
+                const bool        bLinkUnavailableForSend = pLink == nullptr || pLink->_arrFinRequested[side] == SW_TRUE || pLink->_arrClosed[side] == SW_TRUE;
                 if ( bLinkUnavailableForSend )
                     return StreamSendResult::Closed;
-                const StreamSendResult result = pLink->_queues[side].append( pData, size );
+                const StreamSendResult result = pLink->_arrQueue[side].append( pData, size );
                 if ( result != StreamSendResult::QueueFull )
-                    _stats._totals[StreamTransportStat::SentBytes] += static_cast<uint64>( size );
+                    _stats._arrTotal[StreamTransportStat::SentBytes] += static_cast<uint64>( size );
                 return result;
             }
 
@@ -256,10 +256,10 @@ namespace sw
                     _pState->abortLinkLocked( slot._linkIndex, side, StreamCloseReason::LocalClose );
                     return;
                 }
-                if ( pLink->_finRequestedArray[side] == SW_FALSE )
+                if ( pLink->_arrFinRequested[side] == SW_FALSE )
                 {
-                    pLink->_finRequestedArray[side] = SW_TRUE;
-                    pLink->_closeReasons[side]  = StreamCloseReason::LocalClose;
+                    pLink->_arrFinRequested[side] = SW_TRUE;
+                    pLink->_arrCloseReason[side]  = StreamCloseReason::LocalClose;
                 }
             }
 
@@ -268,7 +268,7 @@ namespace sw
                 ScopedLock<mutex> lock{ _pState->_mutex };
                 LoopbackLink*     pLink = _pState->findLinkLocked( *this, handle );
                 if ( pLink != nullptr )
-                    pLink->_pausedArray[_slotTable.find( handle )->_side] = bPaused ? SW_TRUE : SW_FALSE;
+                    pLink->_arrPaused[_slotTable.find( handle )->_side] = bPaused ? SW_TRUE : SW_FALSE;
             }
 
             // 핸드셰이크 기한 · 주소당 상한은 흉내 내지 않는다(플랫폼 전송의 슬롯 표가 잰다 — TestStreamTransport).
@@ -286,10 +286,10 @@ namespace sw
                 {
                     ScopedLock<mutex> lock{ _pState->_mutex };
                     _pState->transferLocked( *this );
-                    _dispatches.clear();
-                    _dispatches.swap( _pendingList );
+                    _listDispatch.clear();
+                    _listDispatch.swap( _listPending );
                 }
-                for ( LoopbackEvent& event : _dispatches )
+                for ( LoopbackEvent& event : _listDispatch )
                 {
                     switch ( event._type )
                     {
@@ -317,7 +317,7 @@ namespace sw
                         }
                     }
                 }
-                return static_cast<int32>( _dispatches.size() );
+                return static_cast<int32>( _listDispatch.size() );
             }
 
             NetAddress getRemoteAddress( StreamConnectionHandle handle ) const override
@@ -327,7 +327,7 @@ namespace sw
                 if ( pLink == nullptr )
                     return NetAddress{};
                 const uint8                    peerSide = static_cast<uint8>( 1 - _slotTable.find( handle )->_side );
-                const LoopbackStreamTransport* pPeer    = pLink->_sides[peerSide];
+                const LoopbackStreamTransport* pPeer    = pLink->_arrSide[peerSide];
                 if ( pPeer == nullptr )
                     return NetAddress{}; // 저쪽 전송을 이미 내렸다
                 return NetAddress::makeLoopback( peerSide == 1 ? pPeer->_listenPort : pPeer->_localPort );
@@ -345,8 +345,8 @@ namespace sw
             friend struct LoopbackNetworkState; // 망 잠금 아래 칸(칸 표 · 쌓인 사건 · 통계)은 잠금의 주인이 고친다
 
             SlotHandleTable<LoopbackHandleSlot, SlotTableSync::External> _slotTable;    ///< 이 전송 쪽 연결(칸 번호 + 세대) — 망 잠금이 지킨다
-            vector<LoopbackEvent>                                        _pendingList;  ///< 망 잠금 안에서 쌓인 사건
-            vector<LoopbackEvent>                                        _dispatches; ///< pollIO 스레드 전용 — 잠금 밖에서 넘긴다
+            vector<LoopbackEvent>                                        _listPending;  ///< 망 잠금 안에서 쌓인 사건
+            vector<LoopbackEvent>                                        _listDispatch; ///< pollIO 스레드 전용 — 잠금 밖에서 넘긴다
             OnceInit<StreamTransportDesc>                                _settings;     ///< initialize 가 한 번 정한다 — 저쪽 전송이 망 잠금 아래에서 읽는다.
             StreamTransportStats                                         _stats;
             LoopbackNetworkState* const                                  _pState; ///< 생성자에서 받는다(망이 전송보다 오래 산다).
@@ -358,7 +358,7 @@ namespace sw
 
         void LoopbackNetworkState::pushEventLocked( LoopbackStreamTransport& transport, LoopbackEvent&& event )
         {
-            transport._pendingList.push_back( std::move( event ) );
+            transport._listPending.push_back( std::move( event ) );
         }
 
         StreamConnectionHandle LoopbackNetworkState::allocateSlotLocked( LoopbackStreamTransport& transport )
@@ -372,17 +372,17 @@ namespace sw
             if ( transport._slotTable.take( handle, slot ) == false )
                 return;
             const int32 linkIndex = slot._linkIndex;
-            ++transport._stats._totals[StreamTransportStat::ClosedCount];
+            ++transport._stats._arrTotal[StreamTransportStat::ClosedCount];
             if ( linkIndex >= 0 )
             {
-                LoopbackLink& link             = _links[static_cast<size_t>( linkIndex )];
-                const bool    bLinkFullyClosed = link._closedArray[0] == SW_TRUE && link._closedArray[1] == SW_TRUE && link._bUsed == SW_TRUE;
+                LoopbackLink& link             = _listLink[static_cast<size_t>( linkIndex )];
+                const bool    bLinkFullyClosed = link._arrClosed[0] == SW_TRUE && link._arrClosed[1] == SW_TRUE && link._bUsed == SW_TRUE;
                 if ( bLinkFullyClosed )
                 {
                     // 두 쪽이 모두 닫힘을 넘겨받았는지는 두 번째 free 가 본다 — 처음 free 에서 링크를 지우면 저쪽 자리가 지운 링크를 가리킨다.
                     const uint8                    otherSide   = static_cast<uint8>( 1 - slot._side );
-                    const LoopbackStreamTransport* pOther      = link._sides[otherSide];
-                    const StreamConnectionHandle   otherHandle = link._handles[otherSide];
+                    const LoopbackStreamTransport* pOther      = link._arrSide[otherSide];
+                    const StreamConnectionHandle   otherHandle = link._arrHandle[otherSide];
                     const bool                     bOtherFreed = pOther == nullptr || pOther->_slotTable.find( otherHandle ) == nullptr;
                     if ( bOtherFreed )
                     {
@@ -395,10 +395,10 @@ namespace sw
 
         int32 LoopbackNetworkState::allocateLinkLocked()
         {
-            const uint32 linkIndex = _freeLink.reserve( _links );
-            if ( linkIndex == _links.size() )
-                _links.emplace_back();
-            _links[linkIndex]._bUsed = SW_TRUE;
+            const uint32 linkIndex = _freeLink.reserve( _listLink );
+            if ( linkIndex == _listLink.size() )
+                _listLink.emplace_back();
+            _listLink[linkIndex]._bUsed = SW_TRUE;
             return static_cast<int32>( linkIndex );
         }
 
@@ -407,7 +407,7 @@ namespace sw
             const LoopbackHandleSlot* const pSlot = transport._slotTable.find( handle );
             if ( pSlot == nullptr || pSlot->_linkIndex < 0 )
                 return nullptr;
-            return &_links[static_cast<size_t>( pSlot->_linkIndex )];
+            return &_listLink[static_cast<size_t>( pSlot->_linkIndex )];
         }
 
         int32 LoopbackNetworkState::countOpenLocked( const LoopbackStreamTransport& transport ) const
@@ -417,25 +417,25 @@ namespace sw
 
         vector<LoopbackHandleSlot> LoopbackNetworkState::copySlotsLocked( LoopbackStreamTransport& transport )
         {
-            vector<LoopbackHandleSlot> slots;
-            transport._slotTable.forEach( [&slots]( const LoopbackHandleSlot& slot )
-            { slots.push_back( slot ); } );
-            return slots;
+            vector<LoopbackHandleSlot> listSlot;
+            transport._slotTable.forEach( [&listSlot]( const LoopbackHandleSlot& slot )
+            { listSlot.push_back( slot ); } );
+            return listSlot;
         }
 
         void LoopbackNetworkState::abortLinkLocked( int32 linkIndex, uint8 side, StreamCloseReason reason )
         {
             if ( linkIndex < 0 )
                 return;
-            LoopbackLink& link = _links[static_cast<size_t>( linkIndex )];
+            LoopbackLink& link = _listLink[static_cast<size_t>( linkIndex )];
             for ( uint8 index = 0; index < 2; ++index )
             {
-                link._queues[index].clear();
-                if ( link._closedArray[index] == SW_TRUE )
+                link._arrQueue[index].clear();
+                if ( link._arrClosed[index] == SW_TRUE )
                     continue;
-                link._closedArray[index]             = SW_TRUE;
+                link._arrClosed[index]             = SW_TRUE;
                 const StreamCloseReason sideReason = index == side ? reason : StreamCloseReason::Reset;
-                pushEventLocked( *link._sides[index], LoopbackEvent{ {}, {}, link._handles[index], sideReason, LoopbackEventType::Closed } );
+                pushEventLocked( *link._arrSide[index], LoopbackEvent{ {}, {}, link._arrHandle[index], sideReason, LoopbackEventType::Closed } );
             }
         }
 
@@ -447,45 +447,45 @@ namespace sw
             {
                 if ( slot._linkIndex < 0 )
                     continue;
-                LoopbackLink& link     = _links[static_cast<size_t>( slot._linkIndex )];
+                LoopbackLink& link     = _listLink[static_cast<size_t>( slot._linkIndex )];
                 const uint8   side     = slot._side;
                 const uint8   peerSide = static_cast<uint8>( 1 - side );
-                if ( link._closedArray[side] == SW_TRUE )
+                if ( link._arrClosed[side] == SW_TRUE )
                     continue;
-                StreamSendQueue& queue = link._queues[peerSide];
+                StreamSendQueue& queue = link._arrQueue[peerSide];
                 while ( true )
                 {
-                    const bool bCanDeliver = link._pausedArray[side] == SW_FALSE && queue.isEmpty() == false && budget > 0;
+                    const bool bCanDeliver = link._arrPaused[side] == SW_FALSE && queue.isEmpty() == false && budget > 0;
                     if ( bCanDeliver == false )
                         break;
                     int32 take = queue.getQueuedBytes();
                     if ( _conditions._maxChunkBytes > 0 )
                         take = MathUtil::min( take, nextRandomInRangeLocked( _conditions._maxChunkBytes ) );
                     take = MathUtil::min( take, budget );
-                    LoopbackEvent  event{ {}, {}, link._handles[side], StreamCloseReason::None, LoopbackEventType::Received };
-                    StreamSendSpan spans[8];
-                    const int32    spanCount = queue.collectSpans( spans, 8, take );
+                    LoopbackEvent  event{ {}, {}, link._arrHandle[side], StreamCloseReason::None, LoopbackEventType::Received };
+                    StreamSendSpan arrSpan[8];
+                    const int32    spanCount = queue.collectSpans( arrSpan, 8, take );
                     for ( int32 index = 0; index < spanCount; ++index )
                     {
-                        event._bytes.insert( event._bytes.end(), spans[index]._pData, spans[index]._pData + spans[index]._size );
+                        event._bytes.insert( event._bytes.end(), arrSpan[index]._pData, arrSpan[index]._pData + arrSpan[index]._size );
                     }
                     const int32 moved = static_cast<int32>( event._bytes.size() );
                     budget -= moved;
-                    transport._stats._totals[StreamTransportStat::ReceivedBytes] += static_cast<uint64>( moved );
-                    ++transport._stats._totals[StreamTransportStat::ReceiveCallCount];
+                    transport._stats._arrTotal[StreamTransportStat::ReceivedBytes] += static_cast<uint64>( moved );
+                    ++transport._stats._arrTotal[StreamTransportStat::ReceiveCallCount];
                     pushEventLocked( transport, std::move( event ) );
-                    if ( queue.consume( moved ) && link._sides[peerSide] != nullptr ) // 먼저 내린 저쪽은 nullptr
-                        pushEventLocked( *link._sides[peerSide], LoopbackEvent{ {}, {}, link._handles[peerSide], StreamCloseReason::None, LoopbackEventType::Writable } );
+                    if ( queue.consume( moved ) && link._arrSide[peerSide] != nullptr ) // 먼저 내린 저쪽은 nullptr
+                        pushEventLocked( *link._arrSide[peerSide], LoopbackEvent{ {}, {}, link._arrHandle[peerSide], StreamCloseReason::None, LoopbackEventType::Writable } );
                 }
                 // 저쪽의 EOF — 저쪽 줄을 다 넘겨받은 뒤. 이쪽이 아직 닫지 않았으면 실제 전송처럼 이쪽도 우아하게 닫는다(반쯤 열린 연결은 두지 않는다).
-                const bool bPeerFinPending = link._finRequestedArray[peerSide] == SW_TRUE && queue.isEmpty() && link._finDeliveredArray[peerSide] == SW_FALSE;
+                const bool bPeerFinPending = link._arrFinRequested[peerSide] == SW_TRUE && queue.isEmpty() && link._arrFinDelivered[peerSide] == SW_FALSE;
                 if ( bPeerFinPending )
                 {
-                    link._finDeliveredArray[peerSide] = SW_TRUE;
-                    if ( link._finRequestedArray[side] == SW_FALSE )
+                    link._arrFinDelivered[peerSide] = SW_TRUE;
+                    if ( link._arrFinRequested[side] == SW_FALSE )
                     {
-                        link._finRequestedArray[side] = SW_TRUE;
-                        link._closeReasons[side]  = StreamCloseReason::RemoteClose;
+                        link._arrFinRequested[side] = SW_TRUE;
+                        link._arrCloseReason[side]  = StreamCloseReason::RemoteClose;
                     }
                 }
                 completeLinkLocked( link );
@@ -494,14 +494,14 @@ namespace sw
 
         void LoopbackNetworkState::completeLinkLocked( LoopbackLink& link )
         {
-            if ( link._finDeliveredArray[0] == SW_FALSE || link._finDeliveredArray[1] == SW_FALSE )
+            if ( link._arrFinDelivered[0] == SW_FALSE || link._arrFinDelivered[1] == SW_FALSE )
                 return;
             for ( uint8 index = 0; index < 2; ++index )
             {
-                if ( link._closedArray[index] == SW_TRUE )
+                if ( link._arrClosed[index] == SW_TRUE )
                     continue;
-                link._closedArray[index] = SW_TRUE;
-                pushEventLocked( *link._sides[index], LoopbackEvent{ {}, {}, link._handles[index], link._closeReasons[index], LoopbackEventType::Closed } );
+                link._arrClosed[index] = SW_TRUE;
+                pushEventLocked( *link._arrSide[index], LoopbackEvent{ {}, {}, link._arrHandle[index], link._arrCloseReason[index], LoopbackEventType::Closed } );
             }
         }
     } // namespace

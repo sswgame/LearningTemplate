@@ -101,9 +101,9 @@ namespace sw
 
         /**
          * @brief 참가자를 묶고 시작합니다(게임 스레드, 틱 밖). 먼저 모두 검사하고, 통과해야 재생 · 정렬을 바꿉니다.
-         * @param bindings 역할 → 애니메이터. 선택 역할은 빠져도 된다.
+         * @param listBinding 역할 → 애니메이터. 선택 역할은 빠져도 된다.
          */
-        [[nodiscard]] PairedAnimationStartResult start( GameObjectManager& manager, const vector<PairedAnimationBinding>& bindings );
+        [[nodiscard]] PairedAnimationStartResult start( GameObjectManager& manager, const vector<PairedAnimationBinding>& listBinding );
         /**
          * @brief 스냅샷(`captureSnapshot`)의 상태로 이어 받습니다(게임 스레드, 틱 밖). `start` 와 같이 모두 검사한 뒤에 바꿉니다.
          * @details 서버의 상태에 맞추는 일이라 진입 블렌드 없이(0 초) 재생하고 앵커 시각으로 옮긴 뒤, 들어와 있는 역할은 `snapshot` 의 진입 시각에 맞는 클립 시각으로 옮깁니다.
@@ -111,7 +111,7 @@ namespace sw
          *          아직 들어오지 않은 역할은 다음 갱신이 `start` 를 보고 들여보냅니다. 바인딩이 없는 선택 역할은 비워 둡니다.
          *          바인딩은 있는데 스냅샷이 `Unbound` 이면 `InvalidSnapshot` 입니다.
          */
-        [[nodiscard]] PairedAnimationStartResult restore( GameObjectManager& manager, const vector<PairedAnimationBinding>& bindings, const PairedAnimationSessionSnapshot& snapshot );
+        [[nodiscard]] PairedAnimationStartResult restore( GameObjectManager& manager, const vector<PairedAnimationBinding>& listBinding, const PairedAnimationSessionSnapshot& snapshot );
         /**
          * @brief 지금 상태를 스냅샷으로 복사합니다. 재생 중이 아니면 false 입니다. 상태는 마지막 갱신 때의 것입니다(`PairedAnimationSessionSnapshot` 머리말).
          */
@@ -137,7 +137,7 @@ namespace sw
         /** @brief 그 애니메이터가 이 세션에 묶여 아직 나가지 않았으면 true 입니다. */
         bool hasParticipant( const TComponentHandle<SkeletalAnimatorComponent>& animator ) const;
         /** @brief 역할(에셋의 역할 인덱스)에 묶인 애니메이터입니다. 바인딩이 없는 선택 역할이면 빈 핸들입니다. 네트워크 복제가 역할 → 오브젝트 대응을 보낼 때 씁니다. */
-        const TComponentHandle<SkeletalAnimatorComponent>& getRoleAnimator( uint32 roleIndex ) const { return _roles[roleIndex]._animator; }
+        const TComponentHandle<SkeletalAnimatorComponent>& getRoleAnimator( uint32 roleIndex ) const { return _listRole[roleIndex]._animator; }
         /** @brief 지금 재생 중인(들어왔고 나가지 않은) 역할 수입니다. */
         uint32 getPlayingRoleCount() const;
         /** @brief 이름의 역할이 지금 재생 중이면 true 입니다. */
@@ -168,9 +168,9 @@ namespace sw
          * @brief 바인딩을 역할에 묶고 모두 검사합니다(바인딩, 참가자, 스켈레톤, 클립과 길이, 워핑, 공유 알림 대상). 아무것도 바꾸지 않습니다. 통과하면 `Started` 입니다.
          * @details 통과한 역할은 `Waiting` 이고 클립 포인터와 길이를 읽어 두었습니다. `start` 와 `restore` 가 함께 씁니다.
          */
-        [[nodiscard]] PairedAnimationStartResult assignParticipants( GameObjectManager& manager, const vector<PairedAnimationBinding>& bindings );
+        [[nodiscard]] PairedAnimationStartResult assignParticipants( GameObjectManager& manager, const vector<PairedAnimationBinding>& listBinding );
         /** @brief 바인딩을 역할에 묶습니다. 모르는 역할, 같은 역할 두 번, 같은 애니메이터 두 번은 부르는 쪽의 결함이라 `InvalidBinding` 입니다. */
-        [[nodiscard]] PairedAnimationStartResult assignRoles( const vector<PairedAnimationBinding>& bindings );
+        [[nodiscard]] PairedAnimationStartResult assignRoles( const vector<PairedAnimationBinding>& listBinding );
         /** @brief 묶인 역할 하나를 검사합니다(해석, 스켈레톤, 클립과 길이, 워핑). 통과하면 클립을 읽어 두고 `Waiting` 으로 둡니다. */
         [[nodiscard]] PairedAnimationStartResult validateParticipant( GameObjectManager& manager, uint32 roleIndex );
         /** @brief 공유 알림을 받을 역할이 묶였으면 그 오브젝트의 알림 표에 항목이 있는지 봅니다(조용히 건너뛰지 않는다). */
@@ -200,7 +200,7 @@ namespace sw
 
     private:
         shared_ptr<const PairedAnimationDef> _def;
-        vector<RoleState>                    _roles;
+        vector<RoleState>                    _listRole;
         uint32                               _sessionID;
         uint32                               _nextNotifyIndex; ///< 시각 순서 알림 목록에서 아직 내지 않은 첫 알림
         float32                              _anchorTime;

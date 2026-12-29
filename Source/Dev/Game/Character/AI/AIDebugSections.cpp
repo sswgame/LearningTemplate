@@ -32,13 +32,13 @@ namespace sw
             /** @brief 일정 절 — 대상 오브젝트의 NPC(`NPCScheduleComponent` 의 id), 없으면 첫 일정의 첫 NPC 의 설명 글(`ScheduleDebugText::describeNPC`)을 줄마다 적는다. 적은 줄 수를 돌려준다. */
             static uint32 writeSchedule( DebugHUDSectionWriter& writer, uint32 maxLines )
             {
-                vector<const ScheduleSimulation*> systems;
-                ScheduleSimulation::collectLiveSystems( systems );
+                vector<const ScheduleSimulation*> listSystem;
+                ScheduleSimulation::collectLiveSystems( listSystem );
                 const ScheduleSimulation*      pFound   = nullptr;
                 int32                          npcIndex = constant::invalid_index::kInt32;
                 const GameObjectManager* const pManager = engine::ActiveSceneUtil::findActiveObjectManager();
                 const GameObject* const        pTarget  = pManager != nullptr ? GameplayDebugTarget::findTargetObject( *pManager ) : nullptr;
-                for ( const ScheduleSimulation* pSystem : systems )
+                for ( const ScheduleSimulation* pSystem : listSystem )
                 {
                     if ( pSystem == nullptr || pSystem->getNPCCount() == 0 )
                         continue;
@@ -95,14 +95,14 @@ namespace sw
                 {
                     writer.addLine( "bt leaf", "no behavior tree runner" );
                 }
-                vector<hashed_string> keys;
-                pController->getBlackboard().collectKeys( keys );
+                vector<hashed_string> listKey;
+                pController->getBlackboard().collectKeys( listKey );
                 uint32 lineCount = 0;
-                for ( const hashed_string& key : keys )
+                for ( const hashed_string& key : listKey )
                 {
                     if ( ++lineCount > maxLines )
                     {
-                        writer.addLineFormat( "...", "%# keys", static_cast<uint64>( keys.size() ) );
+                        writer.addLineFormat( "...", "%# keys", static_cast<uint64>( listKey.size() ) );
                         break;
                     }
                     const BlackboardValue* pValue = pController->getBlackboard().findValue( key );

@@ -28,7 +28,7 @@ namespace
             AudioSnapshotBusDef busVolume{};
             busVolume._bus      = hashed_string( "music" );
             busVolume._volumeDb = musicDb;
-            snapshot._busVolumes.push_back( busVolume );
+            snapshot._listBusVolume.push_back( busVolume );
             return snapshot;
         }
 
@@ -37,13 +37,13 @@ namespace
             AudioMixerDef desc{};
             AudioBusDef   master{};
             master._name = hashed_string( AudioMixerDef::kBusMaster );
-            desc._buses.push_back( master );
+            desc._listBus.push_back( master );
             AudioBusDef music{};
             music._name   = hashed_string( "music" );
             music._parent = master._name;
-            desc._buses.push_back( music );
-            desc._snapshots.push_back( makeSnapshot( "Duck", -12.0f ) );
-            desc._snapshots.push_back( makeSnapshot( "Hush", -6.0f ) );
+            desc._listBus.push_back( music );
+            desc._listSnapshot.push_back( makeSnapshot( "Duck", -12.0f ) );
+            desc._listSnapshot.push_back( makeSnapshot( "Hush", -6.0f ) );
             return desc;
         }
 
@@ -85,7 +85,7 @@ SW_TEST_CASE( AudioSnapshotMixerTest, FadesInAndOut )
 SW_TEST_CASE( AudioSnapshotMixerTest, ZeroFadeIsInstant )
 {
     AudioMixerDef desc            = Util::makeDesc();
-    desc._snapshots[0]._fadeIn = Duration::zero();
+    desc._listSnapshot[0]._fadeIn = Duration::zero();
     AudioMixer mixer;
     SW_REQUIRE_TRUE( mixer.initialize( desc, AudioChannelLayout::Stereo ) );
     AudioSnapshotMixer snapshots;
@@ -153,7 +153,7 @@ SW_TEST_CASE( AudioSnapshotMixerTest, UnknownSnapshotIsAnError )
 SW_TEST_CASE( AudioSnapshotMixerTest, UserStateCombinesWithData )
 {
     AudioMixerDef desc       = Util::makeDesc();
-    desc._buses[1]._bMuted = true;
+    desc._listBus[1]._bMuted = true;
     AudioMixer mixer;
     SW_REQUIRE_TRUE( mixer.initialize( desc, AudioChannelLayout::Stereo ) );
     AudioSnapshotMixer  snapshots;
@@ -172,7 +172,7 @@ SW_TEST_CASE( AudioSnapshotMixerTest, UserStateCombinesWithData )
 SW_TEST_CASE( AudioSnapshotMixerTest, ResetUserStateKeepsOnlyData )
 {
     AudioMixerDef desc       = Util::makeDesc();
-    desc._buses[1]._bMuted = true;
+    desc._listBus[1]._bMuted = true;
     AudioMixer mixer;
     SW_REQUIRE_TRUE( mixer.initialize( desc, AudioChannelLayout::Stereo ) );
     AudioSnapshotMixer  snapshots;
@@ -203,11 +203,11 @@ SW_TEST_CASE( AudioSnapshotMixerTest, AdoptMixerKeepsUserStateAndDropsLostSnapsh
     snapshots.setSnapshotIntensity( oldMixer, hashed_string( "Hush" ), 1.0f );
 
     AudioMixerDef nextDesc = Util::makeDesc();
-    nextDesc._snapshots.erase( nextDesc._snapshots.begin() ); // Duck 이 사라진다
+    nextDesc._listSnapshot.erase( nextDesc._listSnapshot.begin() ); // Duck 이 사라진다
     AudioBusDef late{};
     late._name   = hashed_string( "late" );
     late._parent = hashed_string( AudioMixerDef::kBusMaster );
-    nextDesc._buses.push_back( late );
+    nextDesc._listBus.push_back( late );
     AudioMixer nextMixer;
     SW_REQUIRE_TRUE( nextMixer.initialize( nextDesc, AudioChannelLayout::Stereo ) );
 
@@ -226,13 +226,13 @@ SW_TEST_CASE( AudioSnapshotMixerTest, EffectParameterBlendsThroughResolvedSlots 
     AudioMixerDef desc = Util::makeDesc();
     AudioEffectDef compressor{};
     compressor._type = hashed_string( "Compressor" );
-    desc._buses[1]._effects.push_back( compressor );
+    desc._listBus[1]._listEffect.push_back( compressor );
     AudioSnapshotEffectDef snapshotEffect{};
     snapshotEffect._bus       = hashed_string( "music" );
     snapshotEffect._effect    = hashed_string( "Compressor" );
     snapshotEffect._parameter = hashed_string( "thresholdDb" );
     snapshotEffect._value     = -30.0f;
-    desc._snapshots[0]._effectParameters.push_back( snapshotEffect );
+    desc._listSnapshot[0]._listEffectParameter.push_back( snapshotEffect );
 
     AudioMixer mixer;
     SW_REQUIRE_TRUE( mixer.initialize( desc, AudioChannelLayout::Stereo ) );

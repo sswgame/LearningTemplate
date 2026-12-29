@@ -85,15 +85,15 @@ namespace sw
     void BlendVolumeComponent::blendAt( const TView& volumes, const float3& position, TBlend&& blend )
     {
         using TVolume = std::remove_pointer_t<decltype( *volumes.begin() )>;
-        ContributionList contributions;
+        ContributionList listContribution;
         for ( const BlendVolumeComponent* pVolume : volumes )
         {
             const float32 weight = pVolume != nullptr ? pVolume->computeActiveWeight( position ) : 0.0f;
             if ( weight > 0.0f )
-                contributions.push_back( Contribution{ pVolume, weight } );
+                listContribution.push_back( Contribution{ pVolume, weight } );
         }
-        sortByPriority( contributions );
-        for ( const Contribution& contribution : contributions )
+        sortByPriority( listContribution );
+        for ( const Contribution& contribution : listContribution )
         {
             blend( static_cast<const TVolume&>( *contribution._pVolume ), contribution._weight );
         }

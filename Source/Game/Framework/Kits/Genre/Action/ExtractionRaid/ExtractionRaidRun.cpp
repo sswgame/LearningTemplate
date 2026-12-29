@@ -65,23 +65,23 @@ namespace sw
             run._shops.emplace( *counter._pShops, run._stash.getBag().getCatalog() );
             if ( run._shops->findRuntime( rules._shop ) == nullptr )
                 return nullopt; // 되파는 값보다 싸게 파는 가게는 열리지 않는다(까닭은 `ShopManager` 가 남겼다)
-            for ( const ShopStockDef& stock : counter._pShops->find( rules._shop )->_stocks )
+            for ( const ShopStockDef& stock : counter._pShops->find( rules._shop )->_listStock )
             {
-                run._offers.push_back( ExtractionRaidOffer{ stock._itemID.key(), ExtractionRaidOfferType::Buy } );
+                run._listOffer.push_back( ExtractionRaidOffer{ stock._itemID.key(), ExtractionRaidOfferType::Buy } );
             }
         }
         if ( counter._pRecipes != nullptr )
         {
             for ( const RecipeDef& recipe : counter._pRecipes->getAll() )
             {
-                run._offers.push_back( ExtractionRaidOffer{ recipe._id, ExtractionRaidOfferType::Craft } );
+                run._listOffer.push_back( ExtractionRaidOffer{ recipe._id, ExtractionRaidOfferType::Craft } );
             }
         }
         if ( counter._pQuests != nullptr )
         {
             for ( const QuestDef& quest : counter._pQuests->getAll() )
             {
-                run._offers.push_back( ExtractionRaidOffer{ quest._id, ExtractionRaidOfferType::Quest } );
+                run._listOffer.push_back( ExtractionRaidOffer{ quest._id, ExtractionRaidOfferType::Quest } );
             }
         }
         if ( run._player._health.initialize( HealthRules::fromMaxHealth( rules._playerHealth ) ) == false )
@@ -94,11 +94,11 @@ namespace sw
             bot._position = float2{ def._x, def._z };
             bot._facing   = float2{ def._facingX, def._facingZ }.normalizedOr( bot._facing, MathUtil::kEpsilon );
             bot._lootLeft = def._loot.empty() ? 0 : def._lootCount;
-            run._bots.push_back( bot );
+            run._listBot.push_back( bot );
         }
         for ( const ExtractionRaidCrateDef& crate : catalog.getCrateDefs() )
         {
-            run._crateLeftList.push_back( crate._count );
+            run._listCrateLeft.push_back( crate._count );
         }
         for ( const ExtractionRaidSupplyDef& supply : catalog.getSupplies() )
         {
@@ -133,12 +133,12 @@ namespace sw
 
     void ExtractionRaidRun::walk( const float2& step )
     {
-        const float2 attempts[] = {
+        const float2 arrAttempt[] = {
             step,
             float2{step._x,    0.0f},
             float2{   0.0f, step._y}
         };
-        for ( const float2& attempt : attempts )
+        for ( const float2& attempt : arrAttempt )
         {
             if ( _pCatalog->isBlocked( _position, _position + attempt ) == false )
             {
@@ -188,16 +188,16 @@ namespace sw
     bool ExtractionRaidRun::isBotVisible( size_t index ) const
     {
         const ExtractionRaidRules& rules  = _pCatalog->getRules();
-        const float2&              target = _bots[index]._position;
+        const float2&              target = _listBot[index]._position;
         return isInSight( _position, _facing, target, rules._visionRange, rules._visionHalfAngle, rules._visionNearRadius ) && _pCatalog->isBlocked( _position, target ) == false;
     }
 
     int32 ExtractionRaidRun::countVisibleBots() const
     {
         int32 count = 0;
-        for ( size_t index = 0; index < _bots.size(); ++index )
+        for ( size_t index = 0; index < _listBot.size(); ++index )
         {
-            if ( _bots[index]._body._health.isAlive() && isBotVisible( index ) )
+            if ( _listBot[index]._body._health.isAlive() && isBotVisible( index ) )
                 ++count;
         }
         return count;
@@ -206,7 +206,7 @@ namespace sw
     int32 ExtractionRaidRun::countLivingBots() const
     {
         int32 count = 0;
-        for ( const ExtractionRaidBotState& bot : _bots )
+        for ( const ExtractionRaidBotState& bot : _listBot )
         {
             count += bot._body._health.isAlive() ? 1 : 0;
         }
@@ -306,7 +306,7 @@ namespace sw
     {
         const Inventory& tab       = _stash.getVaultTab();
         const int32      slotCount = tab.getSlotCount();
-        const int32      total     = slotCount + static_cast<int32>( _offers.size() );
+        const int32      total     = slotCount + static_cast<int32>( _listOffer.size() );
         for ( int32 step = 1; step <= total; ++step )
         {
             const int32 next = ( _cursor + step ) % total;
@@ -321,7 +321,7 @@ namespace sw
     const ExtractionRaidOffer* ExtractionRaidRun::findSelectedOffer() const
     {
         const int32 index = _cursor - _stash.getVaultTab().getSlotCount();
-        return VectorUtil::findAt( _offers, index );
+        return VectorUtil::findAt( _listOffer, index );
     }
 
     void ExtractionRaidRun::trade( const ExtractionRaidOffer& offer )
@@ -422,9 +422,9 @@ namespace sw
         const float32                             range               = pWeapon != nullptr ? pWeapon->_fireRange : _pCatalog->getRules()._fireRange;
         float32                                   bestDistanceSquared = range * range;
         optional<size_t>                          best;
-        for ( size_t index = 0; index < _bots.size(); ++index )
+        for ( size_t index = 0; index < _listBot.size(); ++index )
         {
-            const ExtractionRaidBotState& bot             = _bots[index];
+            const ExtractionRaidBotState& bot             = _listBot[index];
             const float32                 distanceSquared = float2::getDistanceSquared( _position, bot._position );
             const bool                    bSeen           = bot._body._health.isAlive() && isBotVisible( index );
             if ( bSeen && distanceSquared <= bestDistanceSquared )
@@ -451,7 +451,7 @@ namespace sw
         const ExtractionRaidWeaponFragment* const pWeapon = findWornWeapon();
         _fire.start( pWeapon != nullptr ? pWeapon->_fireInterval : rules._fireInterval );
         ++_shotCount;
-        ExtractionRaidBotState& bot = _bots[*target];
+        ExtractionRaidBotState& bot = _listBot[*target];
         const ExtractionRaidHit hit = ammo.computeHit( rules, _pCatalog->getBots()[*target]._armorTier );
         if ( hit._bBlocked )
             ++_blockedCount;
@@ -466,20 +466,20 @@ namespace sw
     bool ExtractionRaidRun::tryLoot()
     {
         const float32 reach = _pCatalog->getRules()._interactRange;
-        for ( size_t index = 0; index < _crateLeftList.size(); ++index )
+        for ( size_t index = 0; index < _listCrateLeft.size(); ++index )
         {
             const ExtractionRaidCrateDef& crate    = _pCatalog->getCrateDefs()[index];
             const bool                    bInReach = float2::isWithinDistance( _position, float2{ crate._x, crate._z }, reach );
-            if ( bInReach && _crateLeftList[index] > 0 )
+            if ( bInReach && _listCrateLeft[index] > 0 )
             {
-                const int32 taken = _stash.loot( crate._item.key(), _crateLeftList[index] );
-                _crateLeftList[index] -= taken;
+                const int32 taken = _stash.loot( crate._item.key(), _listCrateLeft[index] );
+                _listCrateLeft[index] -= taken;
                 return taken > 0;
             }
         }
-        for ( size_t index = 0; index < _bots.size(); ++index )
+        for ( size_t index = 0; index < _listBot.size(); ++index )
         {
-            ExtractionRaidBotState& bot      = _bots[index];
+            ExtractionRaidBotState& bot      = _listBot[index];
             const bool              bInReach = float2::isWithinDistance( _position, bot._position, reach );
             const bool              bCorpse  = bot._body._health.isAlive() == false && bot._lootLeft > 0;
             if ( bInReach && bCorpse )
@@ -521,9 +521,9 @@ namespace sw
     {
         const ExtractionRaidRules& rules       = _pCatalog->getRules();
         const bool                 bPlayerSafe = isInBase();
-        for ( size_t index = 0; index < _bots.size(); ++index )
+        for ( size_t index = 0; index < _listBot.size(); ++index )
         {
-            ExtractionRaidBotState& bot       = _bots[index];
+            ExtractionRaidBotState& bot       = _listBot[index];
             const bool              bStanding = bot._body._health.isAlive();
             bot._body.updateBleed( rules, frameTime );
             bot._body._health.discardEvents();
@@ -612,36 +612,36 @@ namespace sw
         if ( _pCatalog->isBlocked( _position, goal ) == false )
             return goal;
         // 마디 0 은 목표, 나머지는 벽 모서리에서 벽에 닿지 않을 만큼 나간 점이다.
-        vector<float2> nodes;
-        nodes.push_back( goal );
+        vector<float2> listNode;
+        listNode.push_back( goal );
         for ( const ExtractionRaidWallDef& wall : _pCatalog->getWallDefs() )
         {
-            wall.appendCorners( MathUtil::kCoarseEpsilon, nodes );
+            wall.appendCorners( MathUtil::kCoarseEpsilon, listNode );
         }
         // 목표에서 거꾸로 센 남은 길이(다익스트라). 목표에 닿지 않는 마디는 `kMaxFloat` 로 남는다.
-        const size_t    nodeCount = nodes.size();
-        vector<float32> remainingList;
-        vector<uint8>   settledList;
-        remainingList.assign( nodeCount, MathUtil::kMaxFloat );
-        settledList.assign( nodeCount, SW_FALSE );
-        remainingList[0] = 0.0f;
+        const size_t    nodeCount = listNode.size();
+        vector<float32> listRemaining;
+        vector<uint8>   listSettled;
+        listRemaining.assign( nodeCount, MathUtil::kMaxFloat );
+        listSettled.assign( nodeCount, SW_FALSE );
+        listRemaining[0] = 0.0f;
         for ( size_t round = 0; round < nodeCount; ++round )
         {
             optional<size_t> nearest;
             for ( size_t node = 0; node < nodeCount; ++node )
             {
-                const bool bCloser = settledList[node] == SW_FALSE && ( nearest.has_value() == false || remainingList[node] < remainingList[*nearest] );
+                const bool bCloser = listSettled[node] == SW_FALSE && ( nearest.has_value() == false || listRemaining[node] < listRemaining[*nearest] );
                 if ( bCloser )
                     nearest = node;
             }
-            if ( nearest.has_value() == false || remainingList[*nearest] >= MathUtil::kMaxFloat )
+            if ( nearest.has_value() == false || listRemaining[*nearest] >= MathUtil::kMaxFloat )
                 break;
-            settledList[*nearest] = SW_TRUE;
+            listSettled[*nearest] = SW_TRUE;
             for ( size_t node = 0; node < nodeCount; ++node )
             {
-                if ( settledList[node] == SW_TRUE || _pCatalog->isBlocked( nodes[*nearest], nodes[node] ) )
+                if ( listSettled[node] == SW_TRUE || _pCatalog->isBlocked( listNode[*nearest], listNode[node] ) )
                     continue;
-                remainingList[node] = MathUtil::min( remainingList[node], remainingList[*nearest] + float2::getDistance( nodes[*nearest], nodes[node] ) );
+                listRemaining[node] = MathUtil::min( listRemaining[node], listRemaining[*nearest] + float2::getDistance( listNode[*nearest], listNode[node] ) );
             }
         }
         // 곧게 닿는 마디 가운데 남은 길이가 가장 짧은 것으로 간다. 그 마디에 서면 길의 다음 마디가 보이므로 남은 길이는 줄기만 한다.
@@ -649,14 +649,14 @@ namespace sw
         float32 bestRemaining = MathUtil::kMaxFloat;
         for ( size_t node = 1; node < nodeCount; ++node )
         {
-            const bool bBetter = remainingList[node] < bestRemaining && _pCatalog->isBlocked( _position, nodes[node] ) == false;
+            const bool bBetter = listRemaining[node] < bestRemaining && _pCatalog->isBlocked( _position, listNode[node] ) == false;
             if ( bBetter )
             {
                 best          = node;
-                bestRemaining = remainingList[node];
+                bestRemaining = listRemaining[node];
             }
         }
-        return nodes[best];
+        return listNode[best];
     }
 
     ExtractionRaidCommand ExtractionRaidRun::makeBotCommand( GameSeconds frameTime ) const
@@ -720,20 +720,20 @@ namespace sw
             io.value( *_shops ); // 가게가 있는지는 카탈로그가 정해 쓸 때와 읽을 때 같다
         if ( io.isReading() == false || io.isOk() == false )
             return;
-        const int32 cursorCount = _stash.getVaultTab().getSlotCount() + static_cast<int32>( _offers.size() );
+        const int32 cursorCount = _stash.getVaultTab().getSlotCount() + static_cast<int32>( _listOffer.size() );
         if ( io.validate( _cursor < cursorCount ) == false )
             return;
         // 봇 · 상자는 카탈로그의 같은 번호를 본다. 수가 다르면 다른 데이터의 상태다.
-        const vector<ExtractionRaidBotDef>& botDefs    = _pCatalog->getBots();
-        const bool                          bSameShape = _bots.size() == botDefs.size() && _crateLeftList.size() == _pCatalog->getCrateDefs().size();
+        const vector<ExtractionRaidBotDef>& listBotDef = _pCatalog->getBots();
+        const bool                          bSameShape = _listBot.size() == listBotDef.size() && _listCrateLeft.size() == _pCatalog->getCrateDefs().size();
         if ( io.validate( bSameShape ) == false )
             return;
         // 체력 설정은 상태 칸이 아니다. 목록을 읽으며 새로 만든 봇에는 설정이 없어 카탈로그의 것을 다시 건다.
         if ( io.validate( _player._health.replaceSettings( HealthRules::fromMaxHealth( _pCatalog->getRules()._playerHealth ) ) ) == false )
             return;
-        for ( size_t index = 0; index < _bots.size(); ++index )
+        for ( size_t index = 0; index < _listBot.size(); ++index )
         {
-            if ( io.validate( _bots[index]._body._health.replaceSettings( HealthRules::fromMaxHealth( botDefs[index]._health ) ) ) == false )
+            if ( io.validate( _listBot[index]._body._health.replaceSettings( HealthRules::fromMaxHealth( listBotDef[index]._health ) ) ) == false )
                 return;
         }
         (void)io.validate( _position.isFinite() && _facing.isFinite() );

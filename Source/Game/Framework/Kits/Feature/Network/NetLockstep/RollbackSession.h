@@ -52,7 +52,7 @@ namespace sw
         virtual void saveState( vector<uint8>& outStateBuffer )    = 0;
         virtual void loadState( const vector<uint8>& stateBuffer ) = 0;
         /** @brief 한 프레임을 진행합니다. 입력은 플레이어 순서입니다. @p bResimulating 이 true 이면 소리와 이펙트를 내지 않습니다. */
-        virtual void advanceFrame( const vector<uint8>& inputs, bool bResimulating ) = 0;
+        virtual void advanceFrame( const vector<uint8>& listInput, bool bResimulating ) = 0;
     };
 
     /**
@@ -160,8 +160,8 @@ namespace sw
 
         struct FrameRecord
         {
-            vector<uint8> _states{}; ///< 이 프레임을 시작하기 전 상태
-            vector<uint8> _inputs{}; ///< 이 프레임에 쓴 입력. 플레이어 순서이다
+            vector<uint8> _listState{}; ///< 이 프레임을 시작하기 전 상태
+            vector<uint8> _listInput{}; ///< 이 프레임에 쓴 입력. 플레이어 순서이다
         };
 
         /** @brief 상대 하나에게서 받은 정보입니다. */
@@ -189,10 +189,10 @@ namespace sw
         void applyHostState();
 
     private:
-        KeyedRingBuffer<FrameRecord>  _records;    ///< 프레임마다 시작 전 상태와 쓴 입력. 최근 `kHistorySize` 프레임만 보관하며 이것이 되감기 한도이다
-        vector<NetInputReceiveBuffer> _receives;   ///< 플레이어마다 받은 입력(내 것 포함). 빈틈없이 받은 다음 프레임이 확인 프레임이다
-        vector<PeerState>             _peers;      ///< 플레이어 순서이다. 내 항목은 쓰지 않는다
-        NetInputSendWindow            _sendWindow; ///< 내 입력. 모두가 확인한 다음 프레임부터 싣는다
+        KeyedRingBuffer<FrameRecord>  _listRecord;  ///< 프레임마다 시작 전 상태와 쓴 입력. 최근 `kHistorySize` 프레임만 보관하며 이것이 되감기 한도이다
+        vector<NetInputReceiveBuffer> _listReceive; ///< 플레이어마다 받은 입력(내 것 포함). 빈틈없이 받은 다음 프레임이 확인 프레임이다
+        vector<PeerState>             _listPeer;    ///< 플레이어 순서이다. 내 항목은 쓰지 않는다
+        NetInputSendWindow            _sendWindow;  ///< 내 입력. 모두가 확인한 다음 프레임부터 싣는다
         RollbackDesc                  _settings;
         INetPeers*                    _pHost;
         IRollbackGame*                _pGame;
@@ -206,7 +206,7 @@ namespace sw
         int32            _stallCount;
         NetMessageWriter _messageWriter;    ///< 보낼 메시지. 버퍼를 재사용한다
         StateHashChannel _stateHashChannel; ///< 해시 줄 `rollback` 의 제공자(`getStateHashProvider`)
-        vector<uint8>    _hostStates;       ///< 클라이언트 - 서버가 보낸, 아직 견주지 않은 확정 상태
+        vector<uint8>    _listHostState;    ///< 클라이언트 - 서버가 보낸, 아직 견주지 않은 확정 상태
         int32            _hostStateFrame;   ///< 그 상태의 프레임. 없으면 -1이다
         int32            _sentStateFrame;   ///< 서버 - 마지막으로 보낸 확정 상태의 프레임
         PROPERTY( Transient )

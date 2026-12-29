@@ -1,8 +1,8 @@
 <AssetMeta _guid="f474199376354c169ddea2ca79cb39cd" _source="muzzle_flash.png">
-	<_importOverrides>
+	<_listImportOverride>
 		<AssetImportOverride _key="type" _value="&quot;&quot;PixelArt&quot;&quot;" />
-	</_importOverrides>
-	<_outputs>
+	</_listImportOverride>
+	<_listOutput>
 		<AssetImportOutput _name=".dds" _guid="c3fbf84e584e4742900eceff417f8603" />
-	</_outputs>
+	</_listOutput>
 </AssetMeta>

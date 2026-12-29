@@ -55,9 +55,9 @@ namespace
 		<item name="_roughness" type="Range" defaultValue="0.5" min="0.0" max="1.0" group="Surface" />
 	</_properties>
 	<_permutations quality="High" shaderLOD="300" usage="StaticMesh">
-		<_alwaysDefines>
+		<_listAlwaysDefine>
 			<item>MATERIAL_DOMAIN_SURFACE</item>
-		</_alwaysDefines>
+		</_listAlwaysDefine>
 	</_permutations>
 </MaterialDef>
 )";
@@ -168,8 +168,8 @@ SW_TEST_CASE( MaterialXMLTest, ChildInheritsParentAndOverridesOnlyWrittenValues 
     SW_EXPECT_EQUAL( sw::string( "Base Color" ), pColor->_displayName ); // 자식이 적지 않은 속성은 부모 것
     SW_EXPECT_TRUE( pColor->_bSRGB == 1 );
     SW_EXPECT_EQUAL( sw::string( "0.5" ), pRoughness->_defaultValue );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, material->getPermutations()._alwaysDefines.size() );
-    SW_EXPECT_EQUAL( sw::string( "MATERIAL_DOMAIN_SURFACE" ), material->getPermutations()._alwaysDefines[0] );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, material->getPermutations()._listAlwaysDefine.size() );
+    SW_EXPECT_EQUAL( sw::string( "MATERIAL_DOMAIN_SURFACE" ), material->getPermutations()._listAlwaysDefine[0] );
 
     // 저장은 부모와 다른 칸만 적는다 — 다시 읽으면 같은 값이다.
     const sw::string saved = material->saveToString();
@@ -200,7 +200,7 @@ SW_TEST_CASE( MaterialXMLTest, ChildPermutationsMergeByName )
 			<item name="Detail" keyword="MATERIAL_DETAIL" keywordOff="MATERIAL_PLAIN" bEnabled="1" bShaderFeature="0"/>
 		</_staticSwitches>
 		<_multiCompiles>
-			<item name="FogMode" selected="FOG_OFF"><_choices><item>FOG_OFF</item><item>FOG_EXP</item></_choices></item>
+			<item name="FogMode" selected="FOG_OFF"><_listChoice><item>FOG_OFF</item><item>FOG_EXP</item></_listChoice></item>
 		</_multiCompiles>
 	</_permutations>
 </MaterialDef>
@@ -235,14 +235,14 @@ SW_TEST_CASE( MaterialXMLTest, ChildPermutationsMergeByName )
         SW_EXPECT_TRUE( permutations.hasAlwaysDefine( "MATERIAL_DOMAIN_SURFACE" ) );
         SW_EXPECT_TRUE( permutations.hasAlwaysDefine( "MATERIAL_CHILD" ) );
         SW_EXPECT_FALSE( permutations.hasAlwaysDefine( "MATERIAL_PARENT_ONLY" ) );
-        SW_REQUIRE_EQUAL( size_t{ 1 }, permutations._staticSwitches.size() );
-        SW_EXPECT_EQUAL( sw::string( "MATERIAL_DETAIL" ), permutations._staticSwitches[0]._keyword );
-        SW_EXPECT_EQUAL( sw::string( "MATERIAL_PLAIN" ), permutations._staticSwitches[0]._keywordOff );
-        SW_EXPECT_TRUE( permutations._staticSwitches[0]._bEnabled == 0 );
-        SW_EXPECT_TRUE( permutations._staticSwitches[0]._bShaderFeature == 0 );
-        SW_REQUIRE_EQUAL( size_t{ 1 }, permutations._multiCompiles.size() );
-        SW_EXPECT_EQUAL( sw::string( "FOG_EXP" ), permutations._multiCompiles[0]._selected );
-        SW_EXPECT_EQUAL( size_t{ 2 }, permutations._multiCompiles[0]._choices.size() );
+        SW_REQUIRE_EQUAL( size_t{ 1 }, permutations._listStaticSwitch.size() );
+        SW_EXPECT_EQUAL( sw::string( "MATERIAL_DETAIL" ), permutations._listStaticSwitch[0]._keyword );
+        SW_EXPECT_EQUAL( sw::string( "MATERIAL_PLAIN" ), permutations._listStaticSwitch[0]._keywordOff );
+        SW_EXPECT_TRUE( permutations._listStaticSwitch[0]._bEnabled == 0 );
+        SW_EXPECT_TRUE( permutations._listStaticSwitch[0]._bShaderFeature == 0 );
+        SW_REQUIRE_EQUAL( size_t{ 1 }, permutations._listMultiCompile.size() );
+        SW_EXPECT_EQUAL( sw::string( "FOG_EXP" ), permutations._listMultiCompile[0]._selected );
+        SW_EXPECT_EQUAL( size_t{ 2 }, permutations._listMultiCompile[0]._listChoice.size() );
     };
     sw::shared_ptr<sw::Material> material = sw::Material::create();
     SW_REQUIRE_TRUE( material->loadFromAsset( sw::test::ScopedScratchDomain::makeID( "permchild.material" ) ) );
@@ -271,8 +271,8 @@ SW_TEST_CASE( MaterialXMLTest, EnumEntriesRoundTripThroughRootRead )
     {
         const sw::MaterialProperty* pMode = material.findProperty( sw::hashed_string( "_mode" ) );
         SW_REQUIRE_TRUE( pMode != nullptr );
-        SW_REQUIRE_EQUAL( size_t{ 2 }, pMode->_enumEntries.size() );
-        SW_EXPECT_TRUE( pMode->_enumEntries[1]._name == "On" && pMode->_enumEntries[1]._value == 1u );
+        SW_REQUIRE_EQUAL( size_t{ 2 }, pMode->_listEnumEntry.size() );
+        SW_EXPECT_TRUE( pMode->_listEnumEntry[1]._name == "On" && pMode->_listEnumEntry[1]._value == 1u );
     };
     sw::shared_ptr<sw::Material> material = sw::Material::create();
     SW_REQUIRE_TRUE( material->loadFromDetachedText( kEnumMaterial ) );
@@ -340,18 +340,18 @@ SW_TEST_CASE( MaterialXMLTest, RuntimeSwitchVariantsMatchSetStaticSwitch )
     sw::StringBuilder<sw::constant::buffer::kMax256> toonPath;
     toonPath.appendFormat( "%#/Content/engine/resource/materials/effects/toon.material", sw::ProcessRoots::get()._project.str() );
     SW_REQUIRE_TRUE( material.loadFromFile( sw::FileUtil::toDiskPath( toonPath.view() ) ) );
-    sw::vector<sw::vector<sw::string>> defines;
-    sw::vector<uint64>                 hashes;
-    material.collectRuntimeSwitchVariants( defines, hashes );
-    SW_REQUIRE_EQUAL( size_t( 2 ), defines.size() ); // 에셋 상태(끔) + 켬
-    SW_REQUIRE_EQUAL( defines.size(), hashes.size() );
-    SW_EXPECT_TRUE( defines[0] == material.getCachedShaderDefines() );
+    sw::vector<sw::vector<sw::string>> listDefine;
+    sw::vector<uint64>                 listHash;
+    material.collectRuntimeSwitchVariants( listDefine, listHash );
+    SW_REQUIRE_EQUAL( size_t( 2 ), listDefine.size() ); // 에셋 상태(끔) + 켬
+    SW_REQUIRE_EQUAL( listDefine.size(), listHash.size() );
+    SW_EXPECT_TRUE( listDefine[0] == material.getCachedShaderDefines() );
     const uint64 assetHash = material.getPermutationHash();
-    SW_EXPECT_EQUAL( assetHash, hashes[0] );
+    SW_EXPECT_EQUAL( assetHash, listHash[0] );
 
     SW_REQUIRE_TRUE( material.setStaticSwitch( sw::hashed_string( "Outline" ), true ) );
-    SW_EXPECT_TRUE( defines[1] == material.getCachedShaderDefines() );
-    SW_EXPECT_EQUAL( hashes[1], material.getPermutationHash() );
+    SW_EXPECT_TRUE( listDefine[1] == material.getCachedShaderDefines() );
+    SW_EXPECT_EQUAL( listHash[1], material.getPermutationHash() );
     SW_EXPECT_EQUAL( assetHash, material.getPreviousPermutationHash() );
 }
 
@@ -362,10 +362,10 @@ SW_TEST_CASE( MaterialXMLTest, RuntimeSwitchVariantsMatchSetStaticSwitch )
 SW_TEST_CASE( MaterialXMLTest, PermutationHashUsesCookerDefineRule )
 {
     const sw::shared_ptr<sw::Material> pMaterial = sw::Material::create(); // 렌더 칸을 덮지 않아 섞을 값이 없다
-    const sw::vector<sw::string>       bareList{ "B", "A" };
-    const sw::vector<sw::string>       valuedList{ "A=1", "B=1" };
-    SW_EXPECT_EQUAL( pMaterial->computePermutationHash( bareList ), pMaterial->computePermutationHash( valuedList ) );
-    SW_EXPECT_EQUAL( sw::ShaderCooker::computePermutationHash( valuedList ), pMaterial->computePermutationHash( bareList ) );
+    const sw::vector<sw::string>       listBare{ "B", "A" };
+    const sw::vector<sw::string>       listValued{ "A=1", "B=1" };
+    SW_EXPECT_EQUAL( pMaterial->computePermutationHash( listBare ), pMaterial->computePermutationHash( listValued ) );
+    SW_EXPECT_EQUAL( sw::ShaderCooker::computePermutationHash( listValued ), pMaterial->computePermutationHash( listBare ) );
 }
 
 /**

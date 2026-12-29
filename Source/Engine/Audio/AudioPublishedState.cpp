@@ -16,7 +16,7 @@ namespace sw
         const uint32  segmentIndex  = static_cast<uint32>( *_segment );
         const float64 framesPerBeat = _pDesc->computeFramesPerBeat( segmentIndex );
         const float64 elapsed       = static_cast<float64>( musicClock ) - static_cast<float64>( _segmentStart );
-        status._segment             = _pDesc->_segments[segmentIndex]._name;
+        status._segment             = _pDesc->_listSegment[segmentIndex]._name;
         status._beat                = elapsed / framesPerBeat;
         status._bar                 = elapsed <= 0.0 ? 0u : static_cast<uint64>( status._beat ) / _pDesc->getBeatsPerBar( segmentIndex );
         status._tempo               = static_cast<float32>( static_cast<float64>( constant::time::kSecondsPerMinute ) * static_cast<float64>( AudioBlockView::kSampleRate ) / framesPerBeat );
@@ -27,10 +27,10 @@ namespace sw
     void AudioPublishedState::clear()
     {
         ScopedLock<mutex> lock{ _mutex };
-        _playingList.clear();
-        _busStatuses.clear();
-        _instanceStatuses.clear();
-        _subtitleCues.clear();
+        _listPlaying.clear();
+        _listBusStatus.clear();
+        _listInstanceStatus.clear();
+        _listSubtitleCue.clear();
         _droppedSubtitleCueCount = 0;
         _stats                   = AudioEngineStats{};
     }
@@ -41,7 +41,7 @@ namespace sw
         if ( playingID.getValue() > _appliedPlayingID.load( std::memory_order_acquire ) )
             return playingID.getValue() < nextPlayingID;
         ScopedLock<mutex> lock{ _mutex };
-        return std::binary_search( _playingList.begin(), _playingList.end(), playingID );
+        return std::binary_search( _listPlaying.begin(), _listPlaying.end(), playingID );
     }
 
     AudioEngineStats AudioPublishedState::getStats() const
@@ -55,19 +55,19 @@ namespace sw
     void AudioPublishedState::addSubtitleCue( const AudioSubtitleCue& cue )
     {
         ScopedLock<mutex> lock{ _mutex };
-        if ( _subtitleCues.size() >= kMaxSubtitleCueCount )
+        if ( _listSubtitleCue.size() >= kMaxSubtitleCueCount )
         {
-            _subtitleCues.erase( _subtitleCues.begin() );
+            _listSubtitleCue.erase( _listSubtitleCue.begin() );
             ++_droppedSubtitleCueCount;
         }
-        _subtitleCues.push_back( cue );
+        _listSubtitleCue.push_back( cue );
     }
 
-    void AudioPublishedState::takeSubtitleCues( vector<AudioSubtitleCue>& outCues )
+    void AudioPublishedState::takeSubtitleCues( vector<AudioSubtitleCue>& outListCue )
     {
-        outCues.clear();
+        outListCue.clear();
         ScopedLock<mutex> lock{ _mutex };
-        outCues.swap( _subtitleCues );
+        outListCue.swap( _listSubtitleCue );
     }
 
     AudioMusicStatus AudioPublishedState::getMusicStatus() const
@@ -76,15 +76,15 @@ namespace sw
         return _music;
     }
 
-    void AudioPublishedState::getBusStatuses( vector<AudioBusStatus>& outStatuses ) const
+    void AudioPublishedState::getBusStatuses( vector<AudioBusStatus>& outListStatus ) const
     {
         ScopedLock<mutex> lock{ _mutex };
-        outStatuses = _busStatuses;
+        outListStatus = _listBusStatus;
     }
 
-    void AudioPublishedState::getInstanceStatuses( vector<AudioInstanceStatus>& outStatuses ) const
+    void AudioPublishedState::getInstanceStatuses( vector<AudioInstanceStatus>& outListStatus ) const
     {
         ScopedLock<mutex> lock{ _mutex };
-        outStatuses = _instanceStatuses;
+        outListStatus = _listInstanceStatus;
     }
 } // namespace sw

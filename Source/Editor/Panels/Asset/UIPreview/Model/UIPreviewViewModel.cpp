@@ -59,18 +59,18 @@ namespace sw::editor
         : _pUndoRecorder{ make_unique<UndoRecorder>( documentStack ) }
         , _onDirtyChanged{}
         , _onTargetReleasing{}
-        , _rows{}
+        , _listRow{}
         , _pRowTree{ nullptr }
         , _rowTreeGeneration{ 0 }
-        , _languages{}
-        , _baselines{}
+        , _listLanguage{}
+        , _listBaseline{}
         , _pendingPropertyEdit{}
-        , _paletteTypes{}
+        , _listPaletteType{}
         , _paletteType{}
         , _openedDocument{}
         , _targetPath{}
         , _nextTargetPath{}
-        , _watchWidgets{}
+        , _listWatchWidget{}
         , _error{}
         , _language{}
         , _theme{}
@@ -141,9 +141,9 @@ namespace sw::editor
                 return nullptr;
             _resolutionIndex = _resolutionTable.findDefaultIndex();
         }
-        if ( _resolutionIndex >= _resolutionTable._resolutions.size() )
+        if ( _resolutionIndex >= _resolutionTable._listResolution.size() )
             return nullptr; // 표를 읽지 못했다(위에서 nullptr 을 돌려준 뒤의 호출)
-        return &_resolutionTable._resolutions[_resolutionIndex];
+        return &_resolutionTable._listResolution[_resolutionIndex];
     }
 
     void UIPreviewViewModel::closePreview()
@@ -167,11 +167,11 @@ namespace sw::editor
         _animationScrub     = 0.0f;
         _pointerTracker.reset();
         // 새 화면의 트리가 같은 주소 · 같은 구조 세대로 올 수 있다(세대는 트리마다 1 부터다) — 주소로 비교하는 행 캐시가 옛 문서의 줄을 보이지 않게 비운다.
-        _rows.clear();
+        _listRow.clear();
         _pRowTree          = nullptr;
         _rowTreeGeneration = 0;
         ++_generation;
-        _baselines.clear();
+        _listBaseline.clear();
         _pendingPropertyEdit = nullopt; // 닫은 화면의 구간이다 — 새 화면에 쓰지 않는다
         setDirty( false );
     }
@@ -250,7 +250,7 @@ namespace sw::editor
         _pointerTracker.reset();
         if ( UIPreviewLogic::needsNewEditGeneration( bRebuilt, _bAwaitReload != SW_FALSE ) )
             ++_generation;
-        _baselines.clear();
+        _listBaseline.clear();
         _pendingPropertyEdit = nullopt; // 트리를 새로 지었다 — 끄던 구간은 끊는다(새 트리의 위젯이다)
         _baselineWidget      = kInvalidWidgetID;
         _selected            = _selectedOrdinal.has_value() ? UIPreviewLogic::findWidgetByOrdinal( tree, *_selectedOrdinal ) : kInvalidWidgetID;
@@ -275,8 +275,8 @@ namespace sw::editor
     {
         UIOffscreenScreensSubsystem& offscreen = getOffscreenScreens();
         LocalizationSubsystem*       pGame     = editor::findSubsystem<LocalizationSubsystem>();
-        if ( _languages.empty() )
-            UIPreviewLogic::makeLanguageChoices( pGame != nullptr ? pGame->getAvailableLanguages() : vector<string>{}, _languages );
+        if ( _listLanguage.empty() )
+            UIPreviewLogic::makeLanguageChoices( pGame != nullptr ? pGame->getAvailableLanguages() : vector<string>{}, _listLanguage );
         if ( _language.empty() || pGame == nullptr )
         {
             if ( _pLocalization != nullptr )
@@ -317,9 +317,9 @@ namespace sw::editor
 
     void UIPreviewViewModel::selectLanguage( uint32 index )
     {
-        if ( index >= _languages.size() )
+        if ( index >= _listLanguage.size() )
             return;
-        _language      = _languages[index];
+        _language      = _listLanguage[index];
         _languageIndex = index;
     }
 
@@ -383,17 +383,17 @@ namespace sw::editor
         const bool bRowsStale = _pRowTree != &tree || _rowTreeGeneration != tree.getStructureGeneration();
         if ( bRowsStale )
         {
-            UIPreviewLogic::collectWidgetRows( tree, _rows );
+            UIPreviewLogic::collectWidgetRows( tree, _listRow );
             _pRowTree          = &tree;
             _rowTreeGeneration = tree.getStructureGeneration();
         }
-        return _rows;
+        return _listRow;
     }
 
     void UIPreviewViewModel::captureBaseline( const Widget& widget )
     {
         finishPropertyInteraction(); // 쥔 구간은 지금 기준 값(그 위젯)의 것이다 — 기준을 바꾸기 전에 맺는다
-        _baselines.clear();
+        _listBaseline.clear();
         _baselineWidget       = widget.getID();
         const TypeInfo* pType = widget.getTypeInfo();
         if ( pType == nullptr )
@@ -405,7 +405,7 @@ namespace sw::editor
             BaselineValue value{};
             value._name = prop._name.c_str();
             value._text = UIPreviewLogic::formatWidgetProperty( widget, prop );
-            _baselines.push_back( std::move( value ) );
+            _listBaseline.push_back( std::move( value ) );
         }
     }
 
@@ -435,7 +435,7 @@ namespace sw::editor
                                _pendingPropertyEdit->_generation == _generation;
         if ( bSameSpan == false )
             finishPropertyInteraction(); // 다른 프로퍼티의 구간이 열려 있었다 — 먼저 맺는다
-        for ( const BaselineValue& baseline : _baselines )
+        for ( const BaselineValue& baseline : _listBaseline )
         {
             if ( baseline._name != name )
                 continue;
@@ -461,7 +461,7 @@ namespace sw::editor
 
     void UIPreviewViewModel::setBaselineText( const string& propertyName, const string& text )
     {
-        for ( BaselineValue& baseline : _baselines )
+        for ( BaselineValue& baseline : _listBaseline )
         {
             if ( baseline._name == propertyName )
                 baseline._text = text;
@@ -525,10 +525,10 @@ namespace sw::editor
     {
         TypeRegistry* pRegistry     = editor::findSubsystem<TypeRegistry>();
         const uint32  generation    = TypeRegistry::getGeneration();
-        const bool    bPaletteStale = _paletteTypes.empty() || generation != _paletteGeneration;
+        const bool    bPaletteStale = _listPaletteType.empty() || generation != _paletteGeneration;
         if ( pRegistry != nullptr && bPaletteStale )
         {
-            UIPreviewLogic::collectPaletteTypes( *pRegistry, _paletteTypes );
+            UIPreviewLogic::collectPaletteTypes( *pRegistry, _listPaletteType );
             _paletteGeneration = generation;
         }
     }
@@ -770,9 +770,9 @@ namespace sw::editor
         if ( _focus.findFocusedTree() == &tree && tree.getFocusedWidget() != kInvalidWidgetID )
             return _focus.navigate( tree, static_cast<UINavigationDirection>( direction ) );
         // 포커스가 아직 없으면 탐색 방식은 기본 포커스부터 시작한다(게임 화면이 열릴 때와 같다) — 첫 포커스 위젯을 잡는다.
-        vector<Widget*> widgets;
-        tree.collectWidgetsInDocumentOrder( widgets );
-        for ( const Widget* pWidget : widgets )
+        vector<Widget*> listWidget;
+        tree.collectWidgetsInDocumentOrder( listWidget );
+        for ( const Widget* pWidget : listWidget )
         {
             if ( pWidget->supportsFocus() && _focus.setFocus( tree, pWidget->getID() ) )
                 return true;
@@ -804,7 +804,7 @@ namespace sw::editor
         if ( plan._bMoved && _bNavigationMode )
             setNavigationMode( false ); // 마우스를 움직이면 포인터 방식으로 돌아간다(포커스 테두리를 숨긴다)
         WidgetTree& tree = screen.getTree();
-        for ( const UIPointerEvent& event : plan._events )
+        for ( const UIPointerEvent& event : plan._listEvent )
         {
             const UIPointerResult result = _pointer.process( tree, event );
             if ( event._type == UIPointerEventType::Down && result._focusRequest != kInvalidWidgetID )
@@ -818,11 +818,11 @@ namespace sw::editor
 
     const hashed_string& UIPreviewViewModel::syncAnimation( UIAnimationPlayer& player )
     {
-        const vector<UIAnimation>& animations = player.getAnimations();
-        if ( animations.empty() )
+        const vector<UIAnimation>& listAnimation = player.getAnimations();
+        if ( listAnimation.empty() )
             return _animation;
         if ( _animation.empty() || player.findAnimation( _animation ) == nullptr )
-            _animation = animations[0]._name;
+            _animation = listAnimation[0]._name;
         return _animation;
     }
 
@@ -899,9 +899,9 @@ namespace sw::editor
         _watchValues._languageIndex      = _languageIndex;
         const Widget* pRoot              = tree.getRoot();
         _watchValues._bRightToLeft       = pRoot != nullptr && pRoot->isRightToLeft();
-        tree.collectWidgetsInDocumentOrder( _watchWidgets ); // 멤버라 프레임마다 벡터를 새로 할당하지 않는다
-        _watchValues._widgetCount = static_cast<uint32>( _watchWidgets.size() );
-        for ( const Widget* pWidget : _watchWidgets )
+        tree.collectWidgetsInDocumentOrder( _listWatchWidget ); // 멤버라 프레임마다 벡터를 새로 할당하지 않는다
+        _watchValues._widgetCount = static_cast<uint32>( _listWatchWidget.size() );
+        for ( const Widget* pWidget : _listWatchWidget )
         {
             const TextWidget* pText = castTo<const TextWidget>( pWidget );
             if ( pText != nullptr )
@@ -915,7 +915,7 @@ namespace sw::editor
             const Widget* pHovered = tree.findWidgetByID( _pointer.getHoveredWidget() );
             if ( pHovered != nullptr )
             {
-                const optional<uint32> hovered = UIPreviewLogic::findWidgetOrdinal( _watchWidgets, pHovered->getID() );
+                const optional<uint32> hovered = UIPreviewLogic::findWidgetOrdinal( _listWatchWidget, pHovered->getID() );
                 if ( hovered.has_value() )
                     _watchValues._hoveredOrdinal = static_cast<int32>( *hovered );
                 _watchValues._bHoveredFocusable = pHovered->supportsFocus();
@@ -923,7 +923,7 @@ namespace sw::editor
         }
         if ( tree.getFocusedWidget() != kInvalidWidgetID )
         {
-            const optional<uint32> focused = UIPreviewLogic::findWidgetOrdinal( _watchWidgets, tree.getFocusedWidget() );
+            const optional<uint32> focused = UIPreviewLogic::findWidgetOrdinal( _listWatchWidget, tree.getFocusedWidget() );
             if ( focused.has_value() )
                 _watchValues._focusedOrdinal = static_cast<int32>( *focused );
         }
@@ -935,7 +935,7 @@ namespace sw::editor
             _watchValues._bSlotEditable      = UIPreviewLogic::canEditSlotByHandle( *pSelected );
             _watchValues._selectedOffsetMinX = pSelected->getLayoutSlot()._offsetMin._x;
         }
-        _watchValues._paletteCount  = static_cast<uint32>( _paletteTypes.size() );
+        _watchValues._paletteCount  = static_cast<uint32>( _listPaletteType.size() );
         _watchValues._slotEditCount = _slotEditCount;
         float32 time{ 0.0f };
         float32 duration{ 0.0f };
@@ -958,12 +958,12 @@ namespace sw::editor
         return editor::findSubsystem<UISubsystem>();
     }
 
-    void UIPreviewViewModel::collectThemeNames( vector<hashed_string>& outNames )
+    void UIPreviewViewModel::collectThemeNames( vector<hashed_string>& outListName )
     {
-        outNames.clear();
-        for ( const UIThemeDef& theme : getThemeController().getCatalog()._themes )
+        outListName.clear();
+        for ( const UIThemeDef& theme : getThemeController().getCatalog()._listTheme )
         {
-            outNames.push_back( theme._name );
+            outListName.push_back( theme._name );
         }
     }
 

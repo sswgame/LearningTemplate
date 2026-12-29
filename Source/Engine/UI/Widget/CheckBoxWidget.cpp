@@ -19,7 +19,7 @@ namespace sw
     {
         /** @brief 체크 칸의 무효화입니다(`:checked` 스타일과 표시). 세터와 바인딩이 함께 읽는다. */
         static constexpr WidgetPropertyDirty kChecked{ SW_PROPERTY_NAME_TEXT( CheckBoxWidget, _bChecked ), WidgetDirty::Style | WidgetDirty::Paint };
-        static constexpr WidgetPropertyDirty kRows[] = { kChecked };
+        static constexpr WidgetPropertyDirty kArrRow[] = { kChecked };
     };
 
     CheckBoxWidget::CheckBoxWidget()
@@ -53,7 +53,7 @@ namespace sw
 
     void CheckBoxWidget::onBoundPropertyChanged( const PropertyInfo& property )
     {
-        const WidgetPropertyDirty* pRow = findBoundPropertyDirty( BoundProperty::kRows, property );
+        const WidgetPropertyDirty* pRow = findBoundPropertyDirty( BoundProperty::kArrRow, property );
         if ( pRow != nullptr )
         {
             invalidate( pRow->_dirtyReason );

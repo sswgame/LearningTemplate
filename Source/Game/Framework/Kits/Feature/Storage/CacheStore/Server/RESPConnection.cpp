@@ -15,7 +15,7 @@ namespace sw
     RESPConnection::RESPConnection( bool bPushMode, ClockReference clock )
         : _clock{ clock }
         , _parser{}
-        , _awaitTags{}
+        , _listAwaitTag{}
         , _replyRecordBuffer{}
         , _pushValueBuffer{}
         , _pendingSendBytes{}
@@ -39,7 +39,7 @@ namespace sw
         _maxBackoff = maxBackoff;
         _bAnswered  = SW_FALSE;
         _parser.reset();
-        _awaitTags.clear();
+        _listAwaitTag.clear();
         _pendingSendBytes.secureZero();
         _peer.reset();
         _state                              = RESPConnectionState::Closed;
@@ -56,7 +56,7 @@ namespace sw
         if ( pAuthCommand != nullptr )
         {
             pAuthCommand->appendTo( _pendingSendBytes );
-            _awaitTags.push_back( RESPCommandTag{ 0, kAuthStep } );
+            _listAwaitTag.push_back( RESPCommandTag{ 0, kAuthStep } );
         }
         _state = RESPConnectionState::Connecting;
         return true;
@@ -66,7 +66,7 @@ namespace sw
     {
         if ( _state == RESPConnectionState::Closed )
             return false;
-        _awaitTags.push_back( tag );
+        _listAwaitTag.push_back( tag );
         if ( _state == RESPConnectionState::Connecting )
         {
             command.appendTo( _pendingSendBytes );
@@ -147,14 +147,14 @@ namespace sw
         return true;
     }
 
-    void RESPConnection::takeReplyRecords( vector<RESPReplyRecord>& outRecords )
+    void RESPConnection::takeReplyRecords( vector<RESPReplyRecord>& outListRecord )
     {
-        _replyRecordBuffer.takeAll( outRecords );
+        _replyRecordBuffer.takeAll( outListRecord );
     }
 
-    void RESPConnection::takePushValues( vector<RESPValue>& outValues )
+    void RESPConnection::takePushValues( vector<RESPValue>& outListValue )
     {
-        _pushValueBuffer.takeAll( outValues );
+        _pushValueBuffer.takeAll( outListValue );
     }
 
     bool RESPConnection::pollParsedValues()
@@ -168,10 +168,10 @@ namespace sw
             if ( result == StreamParseResult::Failed )
                 return false;
             // AUTH 답은 두 모드 모두 첫 태그이다.
-            const bool bAuthReply = _awaitTags.empty() == false && _awaitTags.front()._step == kAuthStep;
+            const bool bAuthReply = _listAwaitTag.empty() == false && _listAwaitTag.front()._step == kAuthStep;
             if ( bAuthReply )
             {
-                _awaitTags.pop_front();
+                _listAwaitTag.pop_front();
                 if ( value.isError() )
                 {
                     SW_LOG_ERROR_ID( "RespConnection.RESPAUTHRejected", "RESP AUTH rejected: %# - the cache stays unavailable until the server restarts with the right secret",
@@ -182,29 +182,29 @@ namespace sw
                 _bAnswered = SW_TRUE;
                 continue;
             }
-            const bool bMessage = _bPushMode == SW_TRUE && value._type == RESPValueType::Array && value._elements.empty() == false && value._elements[0].isText( "message" );
+            const bool bMessage = _bPushMode == SW_TRUE && value._type == RESPValueType::Array && value._listElement.empty() == false && value._listElement[0].isText( "message" );
             if ( bMessage )
             {
                 _bAnswered = SW_TRUE;
                 _pushValueBuffer.push( std::move( value ) );
                 continue;
             }
-            if ( _awaitTags.empty() )
+            if ( _listAwaitTag.empty() )
                 return false; // 보낸 적 없는 답이므로 순서가 어긋난 것이다
             if ( value.isError() == false )
                 _bAnswered = SW_TRUE;    // 오류는 거절(-ERR max number of clients · -DENIED)일 수 있다. 거절하고 끊는 서버를 물러서지 않고 두드리지 않는다
             if ( _bPushMode == SW_TRUE ) // 구독 · 해지 확인(또는 거절)이다
             {
-                _awaitTags.pop_front();
+                _listAwaitTag.pop_front();
                 if ( value.isError() )
                     SW_LOG_ERROR_ID( "RespConnection.RESPSubscriptionRefused", "RESP server refused a subscription command: %#", string( value.getText() ).c_str() );
                 continue;
             }
             _replyRecordBuffer.push( RESPReplyRecord{} );
             RESPReplyRecord& record = _replyRecordBuffer.getLast();
-            record._tag             = _awaitTags.front();
+            record._tag             = _listAwaitTag.front();
             record._value           = std::move( value );
-            _awaitTags.pop_front();
+            _listAwaitTag.pop_front();
         }
     }
 
@@ -217,7 +217,7 @@ namespace sw
 
     void RESPConnection::failAwaitingTags()
     {
-        for ( const RESPCommandTag& tag : _awaitTags )
+        for ( const RESPCommandTag& tag : _listAwaitTag )
         {
             if ( tag._step == kAuthStep || _bPushMode == SW_TRUE )
                 continue; // 구독 확인은 답을 내지 않는다 — 다시 연결하면 채널을 모두 다시 구독한다
@@ -226,7 +226,7 @@ namespace sw
             record._tag             = tag;
             record._bFailed         = SW_TRUE;
         }
-        _awaitTags.clear();
+        _listAwaitTag.clear();
         _pendingSendBytes.secureZero();
         _peer.reset();
     }

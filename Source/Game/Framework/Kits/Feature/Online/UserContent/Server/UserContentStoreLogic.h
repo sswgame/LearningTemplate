@@ -11,7 +11,7 @@
  *          - 신고는 기반의 신고 큐(`ServiceReportStore`, 종류 `usercontent`)에 열린 신고로 쌓는다. 문맥 줄 하나에 콘텐츠 키와 올린 계정을 남겨 GM 도구가 읽는다.
  *            같은 계정이 같은 콘텐츠를 다시 신고하면(멱등 키가 같든 다르든) 신고한 표식(`usercontent_reported`, 키 `<신고한 계정 16진>/<콘텐츠 키>`)을 보고 쓰지 않고 Ok 다.
  *          - GM 내리기(`stageTakeDown`)는 올린 계정과 상관없이 줄 셋을 지운다. 권한 · 감사 기록 · 커밋은 GM 키트가 한다(`IUserContentModeration`).
- *          - 설정이 정한 제재(`_hiddenAuthorSanctions`)가 걸린 계정의 콘텐츠는 지우지 않고 다른 계정에게 숨긴다. 제재가 풀리면 다시 보인다(이의 제기로 되돌릴 수 있어야 한다).
+ *          - 설정이 정한 제재(`_listHiddenAuthorSanction`)가 걸린 계정의 콘텐츠는 지우지 않고 다른 계정에게 숨긴다. 제재가 풀리면 다시 보인다(이의 제기로 되돌릴 수 있어야 한다).
  *          - 보존: 콘텐츠는 올린 계정이 지우거나 GM 이 내리거나 탈퇴할 때까지 남는다(계정 상한이 양을 묶는다). 신고한 표식은 TTL 규칙(`makeReportedTTLRule`)이 지운다.
  *            탈퇴 정리(`deleteAccount`)가 그 계정의 콘텐츠와 신고한 표식을 모두 지운다.
  */
@@ -78,8 +78,8 @@ namespace sw
     /** @brief 저장 함수의 서버 입력입니다. 요청 본문에 없는 값(계정 · 표시 이름 · 시각 · 멱등 키 · 난수 · 상한 · 숨길 제재)은 서버가 채웁니다. */
     struct UserContentCallInput
     {
-        string                      _authorName{};    ///< 올리기만 쓴다. 계정 키트가 없는 조립은 빈 글이다
-        vector<ServiceSanctionType> _hiddenAuthors{}; ///< 올린 계정에 걸려 있으면 다른 계정에게 숨기는 제재(`UserContentKitConfig::_hiddenAuthorSanctions`)
+        string                      _authorName{};       ///< 올리기만 쓴다. 계정 키트가 없는 조립은 빈 글이다
+        vector<ServiceSanctionType> _listHiddenAuthor{}; ///< 올린 계정에 걸려 있으면 다른 계정에게 숨기는 제재(`UserContentKitConfig::_listHiddenAuthorSanction`)
         AccountID                   _accountID{ kInvalidAccountID };
         UnixMilliseconds            _now{};
         uint64                      _keyHigh{ 0 }; ///< 요청 멱등 키(올리기)

@@ -51,12 +51,12 @@ namespace sw
                 (void)pNeeds->applyAction( life._dawnNeedAction );
             }
             const bool bJoin = ControlSystem::wasLiveActionTriggered( manager, life._joinAction );
-            if ( bJoin && life._careers.empty() == false )
+            if ( bJoin && life._listCareer.empty() == false )
             {
                 // 지금 직업 다음 것을 고른다(직업이 없으면 첫 직업).
                 const LifeCareerDef* const pCurrent = life.findCareer();
-                const size_t               next     = pCurrent != nullptr ? static_cast<size_t>( pCurrent - life._careers.data() ) + 1 : 0;
-                (void)life.joinCareer( life._careers[next % life._careers.size()]._id );
+                const size_t               next     = pCurrent != nullptr ? static_cast<size_t>( pCurrent - life._listCareer.data() ) + 1 : 0;
+                (void)life.joinCareer( life._listCareer[next % life._listCareer.size()]._id );
             }
             if ( ControlSystem::wasLiveActionTriggered( manager, life._shiftAction ) == false )
                 return;
@@ -125,9 +125,9 @@ namespace sw
     bool LifeCareerComponent::joinCareer( const hashed_string& careerID )
     {
         const LifeStageDef* const  pStage   = findStage();
-        const LifeCareerDef* const pCareer  = VectorUtil::findBy<&LifeCareerDef::_id>( _careers, careerID );
+        const LifeCareerDef* const pCareer  = VectorUtil::findBy<&LifeCareerDef::_id>( _listCareer, careerID );
         const bool                 bCanJoin = pStage != nullptr && pStage->_bEmployable && pCareer != nullptr;
-        const bool                 bOpening = bCanJoin && pCareer->_levels.empty() == false;
+        const bool                 bOpening = bCanJoin && pCareer->_listLevel.empty() == false;
         if ( bOpening == false || _career == careerID )
             return false;
         _career      = careerID;
@@ -143,15 +143,15 @@ namespace sw
         if ( bDue == false )
             return nullopt;
         _lastShiftDay          = _lastDay;
-        const int32 levelCount = static_cast<int32>( pCareer->_levels.size() );
+        const int32 levelCount = static_cast<int32>( pCareer->_listLevel.size() );
         // 저장된 직급이 데이터보다 높으면(패치로 줄었다) 마지막 직급이다.
         _careerLevel    = MathUtil::min( _careerLevel, levelCount - 1 );
-        const int32 pay = pCareer->_levels[static_cast<size_t>( _careerLevel )]._pay;
+        const int32 pay = pCareer->_listLevel[static_cast<size_t>( _careerLevel )]._pay;
         _earned += pay;
         _performance = MathUtil::min( kFullPerformance, _performance + MathUtil::roundToInt<int32>( static_cast<float32>( _shiftPerformance ) * MathUtil::clamp( mood, 0.0f, 1.0f ) ) );
         if ( _performance < kFullPerformance || _careerLevel + 1 >= levelCount )
             return pay;
-        const LifeCareerLevelDef& next       = pCareer->_levels[static_cast<size_t>( _careerLevel ) + 1];
+        const LifeCareerLevelDef& next       = pCareer->_listLevel[static_cast<size_t>( _careerLevel ) + 1];
         const int32               skillLevel = pSkills != nullptr ? pSkills->getLevel( next._skill ) : 1;
         if ( skillLevel >= next._skillLevel )
         {
@@ -164,7 +164,7 @@ namespace sw
     const LifeStageDef* LifeCareerComponent::findStage() const
     {
         int32 end = 0;
-        for ( const LifeStageDef& stage : _stages )
+        for ( const LifeStageDef& stage : _listStage )
         {
             end += stage._days;
             if ( stage._days == 0 || _ageDays < end )
@@ -176,7 +176,7 @@ namespace sw
     int32 LifeCareerComponent::computeLifeDays() const
     {
         int32 total = 0;
-        for ( const LifeStageDef& stage : _stages )
+        for ( const LifeStageDef& stage : _listStage )
         {
             if ( stage._days == 0 )
                 return 0;
@@ -193,7 +193,7 @@ namespace sw
 
     const LifeCareerDef* LifeCareerComponent::findCareer() const
     {
-        return _career.empty() ? nullptr : VectorUtil::findBy<&LifeCareerDef::_id>( _careers, _career );
+        return _career.empty() ? nullptr : VectorUtil::findBy<&LifeCareerDef::_id>( _listCareer, _career );
     }
 
     void LifeCareerComponent::serializeState( StateIO& io )

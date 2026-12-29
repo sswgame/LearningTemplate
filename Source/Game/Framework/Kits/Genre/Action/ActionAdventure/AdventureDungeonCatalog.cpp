@@ -46,22 +46,22 @@ namespace sw
 
     const LockDef* AdventureDungeonDef::findDoor( const hashed_string& id ) const
     {
-        return VectorUtil::findBy<&LockDef::_id>( _doors, id );
+        return VectorUtil::findBy<&LockDef::_id>( _listDoor, id );
     }
 
     const AdventureTreasureDef* AdventureDungeonDef::findTreasure( const hashed_string& id ) const
     {
-        return VectorUtil::findBy<&AdventureTreasureDef::_id>( _treasures, id );
+        return VectorUtil::findBy<&AdventureTreasureDef::_id>( _listTreasure, id );
     }
 
     XMLElementReadResult AdventureDungeonCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
     {
         // 칸의 기본값은 Def 의 초기값, 범위는 `PROPERTY( Min · Max )` 다. 범위 밖 · 모르는 속성 · 깨진 값은 그 던전을 넣지 않고 오류다(readProperties 가 남긴다).
-        using Element                        = XMLCatalogElement<AdventureDungeonCatalog>;
-        static constexpr Element kElements[] = {
+        using Element                          = XMLCatalogElement<AdventureDungeonCatalog>;
+        static constexpr Element kArrElement[] = {
             Element::of<&AdventureDungeonCatalog::loadDungeon>( "Dungeon" ),
         };
-        return XMLCatalogLoader::readInDocumentOrder( *this, root, context, kElements );
+        return XMLCatalogLoader::readInDocumentOrder( *this, root, context, kArrElement );
     }
 
     bool AdventureDungeonCatalog::loadDungeon( const XMLNode& dungeonNode, ValidationContext& context )
@@ -85,16 +85,16 @@ namespace sw
             }
             return bDoorRead;
         };
-        bValid                    = GameDataXML::readChildrenInto( dungeonNode, "Lock", dungeon._doors, readDoor ) && bValid;
-        bValid                    = GameDataXML::readChildrenInto( dungeonNode, "Treasure", context, dungeon._treasures ) && bValid;
-        bValid                    = GameDataXML::readChildrenInto( dungeonNode, "Device", context, dungeon._devices ) && bValid;
+        bValid                    = GameDataXML::readChildrenInto( dungeonNode, "Lock", dungeon._listDoor, readDoor ) && bValid;
+        bValid                    = GameDataXML::readChildrenInto( dungeonNode, "Treasure", context, dungeon._listTreasure ) && bValid;
+        bValid                    = GameDataXML::readChildrenInto( dungeonNode, "Device", context, dungeon._listDevice ) && bValid;
         const XMLNode circuitNode = dungeonNode.findChild( "Gimmick" );
         if ( circuitNode )
         {
             // 회로 검증(겹친 노드 id · 모르는 종류 · 배선 · 매개변수)은 회로가 맡는다. 실행할 때 같은 기본 레지스트리로 짓는다(`AdventureDungeonState` 생성자).
             // 장치는 검증 앞에 같은 id 의 트리거 노드로 들어간다 — 회로의 노드나 다른 장치와 겹친 id 는 회로 검증이 거절한다.
             const bool bCircuitRead = dungeon._circuit.load( circuitNode, context );
-            for ( const AdventureDevicePlacement& device : dungeon._devices )
+            for ( const AdventureDevicePlacement& device : dungeon._listDevice )
             {
                 (void)dungeon._circuit.addNode( device._id, AdventureDungeonCatalogInternal::Names::get()._deviceType );
             }
@@ -105,15 +105,15 @@ namespace sw
                 bValid = false;
             }
         }
-        else if ( dungeon._devices.empty() == false )
+        else if ( dungeon._listDevice.empty() == false )
         {
             // 배선이 없는 장치는 써도 아무 일이 없다.
             context.addError( "AdventureDungeon.DeviceWithoutCircuit", "<Dungeon id=\"%#\"> 에 <Device> 가 있는데 <Gimmick> 이 없습니다 - 장치는 회로의 <Wire from=\"장치 id.OnUsed\"> 로 잇습니다", dungeon._id.c_str() );
             bValid = false;
         }
         // 같은 id 의 문 · 상자는 뒤의 것에 영영 닿지 못한다.
-        const LockDef*              pDuplicateDoor     = VectorUtil::findDuplicateBy<&LockDef::_id>( dungeon._doors );
-        const AdventureTreasureDef* pDuplicateTreasure = VectorUtil::findDuplicateBy<&AdventureTreasureDef::_id>( dungeon._treasures );
+        const LockDef*              pDuplicateDoor     = VectorUtil::findDuplicateBy<&LockDef::_id>( dungeon._listDoor );
+        const AdventureTreasureDef* pDuplicateTreasure = VectorUtil::findDuplicateBy<&AdventureTreasureDef::_id>( dungeon._listTreasure );
         const hashed_string         duplicate          = pDuplicateDoor != nullptr ? pDuplicateDoor->_id : ( pDuplicateTreasure != nullptr ? pDuplicateTreasure->_id : hashed_string{} );
         if ( duplicate.empty() == false )
         {
@@ -130,15 +130,15 @@ namespace sw
 
     AdventureDungeonState::AdventureDungeonState( const AdventureDungeonCatalog& catalog )
         : _pCatalog{ &catalog }
-        , _runtimes{}
+        , _listRuntime{}
         , _eventBuffer{}
     {
-        _runtimes.resize( catalog.getAll().size() );
+        _listRuntime.resize( catalog.getAll().size() );
         const GimmickNodeRegistry& registry = game::getSubsystem<GimmickNodeRegistrySubsystem>().getRegistry();
-        for ( size_t index = 0; index < _runtimes.size(); ++index )
+        for ( size_t index = 0; index < _listRuntime.size(); ++index )
         {
             const GimmickDef& def     = catalog.getAll()[index]._circuit;
-            DungeonState&     runtime = _runtimes[index];
+            DungeonState&     runtime = _listRuntime[index];
             if ( def.getNodes().empty() )
                 continue;
             // 카탈로그를 읽을 때 같은 레지스트리로 검증했다. 여기서 지지 못하면 레지스트리가 바뀐 결함이라 오류로 남기고 그 던전은 장치 없이 돈다.
@@ -148,10 +148,10 @@ namespace sw
                 (void)context.report();
                 continue;
             }
-            optional<vector<GimmickFlagBinding>> flagList = GimmickFlagBinding::collect( runtime._circuit, context );
-            if ( flagList.has_value() )
+            optional<vector<GimmickFlagBinding>> listFlag = GimmickFlagBinding::collect( runtime._circuit, context );
+            if ( listFlag.has_value() )
             {
-                runtime._flags = std::move( *flagList );
+                runtime._listFlag = std::move( *listFlag );
                 continue;
             }
             (void)context.report();   // 까닭은 collect 가 노드마다 적었다
@@ -162,12 +162,12 @@ namespace sw
     const AdventureDungeonState::DungeonState* AdventureDungeonState::findRuntime( const hashed_string& dungeonID, const AdventureDungeonDef** ppOutDef ) const
     {
         const optional<int32> found = _pCatalog->findIndex( dungeonID );
-        if ( found.has_value() == false || static_cast<size_t>( *found ) >= _runtimes.size() )
+        if ( found.has_value() == false || static_cast<size_t>( *found ) >= _listRuntime.size() )
             return nullptr;
         const size_t index = static_cast<size_t>( *found );
         if ( ppOutDef != nullptr )
             *ppOutDef = &_pCatalog->getAt( index );
-        return &_runtimes[index];
+        return &_listRuntime[index];
     }
 
     AdventureDungeonState::DungeonState* AdventureDungeonState::findRuntime( const hashed_string& dungeonID, const AdventureDungeonDef** ppOutDef )
@@ -257,18 +257,18 @@ namespace sw
     }
 
     void AdventureDungeonState::collectCompassMarker( const hashed_string& dungeonID, const GameFlags& flags,
-                                                      vector<const AdventureTreasureDef*>& outTreasures ) const
+                                                      vector<const AdventureTreasureDef*>& outListTreasure ) const
     {
-        outTreasures.clear();
+        outListTreasure.clear();
         const AdventureDungeonDef* pDungeon            = nullptr;
         const DungeonState*        pRuntime            = findRuntime( dungeonID, &pDungeon );
         const bool                 bCompassUnavailable = pRuntime == nullptr || pRuntime->_progress._bCompass == SW_FALSE;
         if ( bCompassUnavailable )
             return;
-        for ( const AdventureTreasureDef& treasure : pDungeon->_treasures )
+        for ( const AdventureTreasureDef& treasure : pDungeon->_listTreasure )
         {
             if ( flags.hasFlag( treasure._flag ) == false )
-                outTreasures.push_back( &treasure );
+                outListTreasure.push_back( &treasure );
         }
     }
 
@@ -310,7 +310,7 @@ namespace sw
         if ( findRuntime( dungeonID, &pDungeon ) == nullptr )
             return use;
         float32 nearestSquared = reach * reach;
-        for ( const AdventureDevicePlacement& device : pDungeon->_devices )
+        for ( const AdventureDevicePlacement& device : pDungeon->_listDevice )
         {
             const float32 distanceSquared = float2::getDistanceSquared( device._position, position );
             if ( distanceSquared > nearestSquared )
@@ -327,16 +327,16 @@ namespace sw
 
     void AdventureDungeonState::update( GameSeconds frameTime, GameFlags& flags )
     {
-        for ( size_t dungeonIndex = 0; dungeonIndex < _runtimes.size(); ++dungeonIndex )
+        for ( size_t dungeonIndex = 0; dungeonIndex < _listRuntime.size(); ++dungeonIndex )
         {
-            DungeonState& runtime   = _runtimes[dungeonIndex];
+            DungeonState& runtime   = _listRuntime[dungeonIndex];
             Gimmick&      circuit   = runtime._circuit;
             const int32   stepCount = circuit.consumeTime( frameTime );
             for ( int32 stepIndex = 0; stepIndex < stepCount; ++stepIndex )
             {
                 circuit.step();
                 // 플래그를 스텝 끝의 출력 수준에 맞춘다. 세이브에서 따로 돌아온 플래그와 회로가 어긋나도 다음 스텝에 다시 맞는다.
-                for ( const GimmickFlagBinding& binding : runtime._flags )
+                for ( const GimmickFlagBinding& binding : runtime._listFlag )
                 {
                     if ( binding.apply( circuit, flags ) == false )
                         continue;
@@ -348,9 +348,9 @@ namespace sw
         }
     }
 
-    void AdventureDungeonState::pollEvents( vector<AdventureDungeonEvent>& outEvents )
+    void AdventureDungeonState::pollEvents( vector<AdventureDungeonEvent>& outListEvent )
     {
-        _eventBuffer.takeAll( outEvents );
+        _eventBuffer.takeAll( outListEvent );
     }
 
     const AdventureDungeonProgress* AdventureDungeonState::findProgress( const hashed_string& dungeonID ) const
@@ -379,7 +379,7 @@ namespace sw
 
     void AdventureDungeonState::serializeState( StateIO& io )
     {
-        uint32 dungeonCount = static_cast<uint32>( _runtimes.size() );
+        uint32 dungeonCount = static_cast<uint32>( _listRuntime.size() );
         // 던전마다 id(4) + 진행(11) + 회로(스텝 번호 · 누적 시간 · 노드 수 4 바이트씩) 바이트 이상
         io.serializeCount( AdventureDungeonCatalogInternal::kMinDungeonStateBytes, dungeonCount );
         if ( io.isOk() == false )
@@ -387,7 +387,7 @@ namespace sw
         if ( io.isReading() )
         {
             // 저장되지 않은 던전은 생성 직후의 새 상태로 남는다
-            for ( DungeonState& runtime : _runtimes )
+            for ( DungeonState& runtime : _listRuntime )
             {
                 runtime._progress = AdventureDungeonProgress{};
                 runtime._circuit.resetToInitial();
@@ -399,9 +399,9 @@ namespace sw
             hashed_string dungeonID = io.isWriting() ? _pCatalog->getAll()[entry]._id : hashed_string{};
             io.value( dungeonID );
             const optional<int32> dungeonIndex = io.isReading() ? _pCatalog->findIndex( dungeonID ) : optional<int32>{ static_cast<int32>( entry ) };
-            if ( io.validate( dungeonIndex.has_value() && static_cast<size_t>( *dungeonIndex ) < _runtimes.size() ) == false )
+            if ( io.validate( dungeonIndex.has_value() && static_cast<size_t>( *dungeonIndex ) < _listRuntime.size() ) == false )
                 return;
-            DungeonState&             runtime  = _runtimes[static_cast<size_t>( *dungeonIndex )];
+            DungeonState&             runtime  = _listRuntime[static_cast<size_t>( *dungeonIndex )];
             AdventureDungeonProgress& progress = runtime._progress;
             io.value( progress._smallKeyCount );
             io.value( progress._smallKeyUsedCount );

@@ -67,10 +67,10 @@ SW_TEST_CASE( MinigameReplicationTest, JoiningPeersReceiveTheWholeList )
     serverPeers.connectInWorld( 0 );
     server.onPeerEnteredWorld( 0 );
     server.update();
-    vector<test::FakeNetPeers::Sent> sentList = serverPeers.takeSent();
-    SW_REQUIRE_EQUAL( size_t( 1 ), sentList.size() );
+    vector<test::FakeNetPeers::Sent> listSent = serverPeers.takeSent();
+    SW_REQUIRE_EQUAL( size_t( 1 ), listSent.size() );
     SW_EXPECT_FALSE( client.isKnown() );
-    SW_REQUIRE_TRUE( Util::deliver( client, sentList[0] ) == NetHandleResult::Handled );
+    SW_REQUIRE_TRUE( Util::deliver( client, listSent[0] ) == NetHandleResult::Handled );
     SW_EXPECT_TRUE( client.isKnown() );
     SW_EXPECT_TRUE( client.getEntries().empty() );
 
@@ -86,12 +86,12 @@ SW_TEST_CASE( MinigameReplicationTest, JoiningPeersReceiveTheWholeList )
     serverPeers.connectInWorld( 1 );
     server.onPeerEnteredWorld( 1 );
     server.update();
-    sentList = serverPeers.takeSent();
-    SW_REQUIRE_EQUAL( size_t( 1 ), sentList.size() ); // 들어온 연결에만
-    SW_EXPECT_EQUAL( 1, sentList[0]._connectionID );
+    listSent = serverPeers.takeSent();
+    SW_REQUIRE_EQUAL( size_t( 1 ), listSent.size() ); // 들어온 연결에만
+    SW_EXPECT_EQUAL( 1, listSent[0]._connectionID );
     client.onWorldOpened( 2 );
     SW_EXPECT_FALSE( client.isKnown() );
-    SW_REQUIRE_TRUE( Util::deliver( client, sentList[0] ) == NetHandleResult::Handled );
+    SW_REQUIRE_TRUE( Util::deliver( client, listSent[0] ) == NetHandleResult::Handled );
     SW_REQUIRE_EQUAL( size_t( 1 ), client.getEntries().size() );
     SW_EXPECT_EQUAL( string( "cardtable" ), client.getEntries()[0]._name );
     SW_EXPECT_TRUE( client.getEntries()[0]._placement._position == placement._position );
@@ -185,7 +185,7 @@ SW_TEST_CASE( MinigameReplicationTest, BodiesAreStrict )
     Bodies::expectStrict<MinigameNetMessage::Table::MessageOf<MinigameNetStateMessage>>( MinigameStateBody{} );
     Bodies::expectStrict<MinigameNetMessage::Table::MessageOf<MinigameNetStateMessage>>( MinigameStateBody{ { Util::makeEntry( "cardtable", 1, 1.0f ), Util::makeEntry( "themepark", 2, -1.0f ) } } );
     MinigameStateBody tooMany;
-    tooMany._entries.resize( MinigameNetMessage::kMaxEntry + 1u );
+    tooMany._listEntry.resize( MinigameNetMessage::kMaxEntry + 1u );
     Bodies::expectWriteRefused<MinigameNetMessage::Table::MessageOf<MinigameNetStateMessage>>( tooMany );
     const string longName( static_cast<size_t>( MinigameNetMessage::kMaxNameLength ) + 1u, 'a' );
     Bodies::expectWriteRefused<MinigameNetMessage::Table::MessageOf<MinigameNetStateMessage>>( MinigameStateBody{ { Util::makeEntry( longName, 1, 0.0f ) } } );

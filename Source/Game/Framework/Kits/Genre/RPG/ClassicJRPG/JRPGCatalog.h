@@ -65,7 +65,7 @@ namespace sw
         REFLECT_BODY();
 
         PROPERTY( ExtraAttributes )
-        vector<JRPGStatEntry> _entries{};
+        vector<JRPGStatEntry> _listEntry{};
     };
 
     /** @brief 주문과 특기가 하는 일입니다. */
@@ -132,10 +132,10 @@ namespace sw
         int32 _resourceOnSpell{ 0 }; ///< 자원을 쓰지 않는 주문 한 번에 얻는 자원
         PROPERTY( Name = "fieldCommand" )
         JRPGFieldCommand       _fieldCommand{ JRPGFieldCommand::None }; ///< 이 직업의 주인공이 NPC 에게 쓰는 커맨드
-        vector<JRPGLearnEntry> _learns{};
-        vector<JobRequirement> _requires{}; ///< `<Require job="..." level="..."/>` 선행 직업 조건(`JobTree::isMet`)
-        JRPGStats              _base{};     ///< 레벨 1 능력치(원소의 속성)
-        JRPGStats              _growth{};   ///< 레벨당 성장치(`<Growth>` 자식)
+        vector<JRPGLearnEntry> _listLearn{};
+        vector<JobRequirement> _listRequire{}; ///< `<Require job="..." level="..."/>` 선행 직업 조건(`JobTree::isMet`)
+        JRPGStats              _base{};        ///< 레벨 1 능력치(원소의 속성)
+        JRPGStats              _growth{};      ///< 레벨당 성장치(`<Growth>` 자식)
     };
 
     /** @brief 주문, 특기, 무공 초식 하나입니다. */
@@ -183,9 +183,9 @@ namespace sw
         PROPERTY( Required )
         string _name{};
         PROPERTY( Name = "members" )
-        vector<hashed_string> _memberIDs{}; ///< 참여 멤버의 id(직업이 아니라 캐릭터)
+        vector<hashed_string> _listMemberID{}; ///< 참여 멤버의 id(직업이 아니라 캐릭터)
         PROPERTY( Name = "types" )
-        vector<hashed_string> _damageTypes{}; ///< 한 번에 여러 잠금을 깰 수 있다
+        vector<hashed_string> _listDamageType{}; ///< 한 번에 여러 잠금을 깰 수 있다
         PROPERTY( Min = 0 )
         int32 _points{ 1 };
         PROPERTY( Min = 0 )
@@ -252,7 +252,7 @@ namespace sw
         PROPERTY( Required )
         string _name{};
         PROPERTY( RepeatedElement, Name = "Stage" )
-        vector<JRPGSkillBookLevel> _stages{};
+        vector<JRPGSkillBookLevel> _listStage{};
     };
 
     /** @brief 적 연속 공격의 한 타가 어떤 공격인지입니다. 받는 방법이 다르다(33 원정대). */
@@ -290,12 +290,12 @@ namespace sw
         PROPERTY( Name = "cast" )
         hashed_string _castSpellID{}; ///< 비어 있지 않으면 시전하는 적이다
         PROPERTY( Name = "element" )
-        vector<hashed_string> _elements{}; ///< 방어 속성. 약점 · 저항은 상성표(`ElementChart`)가 정한다
+        vector<hashed_string> _listElement{}; ///< 방어 속성. 약점 · 저항은 상성표(`ElementChart`)가 정한다
         PROPERTY( Name = "locks" )
-        vector<hashed_string> _locks{}; ///< 시전 중에 적용되는 잠금(피해 유형 하나씩이며, 같은 유형이 여럿일 수 있다)
+        vector<hashed_string> _listLock{}; ///< 시전 중에 적용되는 잠금(피해 유형 하나씩이며, 같은 유형이 여럿일 수 있다)
         PROPERTY( RepeatedElement, Name = "Hit" )
-        vector<JRPGEnemyHit> _hits{};  ///< `<Hit>` 자식들. 있으면 보통 공격이 이 연속 공격이다
-        JRPGStats            _stats{}; ///< 원소의 속성
+        vector<JRPGEnemyHit> _listHit{}; ///< `<Hit>` 자식들. 있으면 보통 공격이 이 연속 공격이다
+        JRPGStats            _stats{};   ///< 원소의 속성
         PROPERTY( Min = 0 )
         int32 _exp{ 1 };
         PROPERTY( Min = 0 )
@@ -319,7 +319,7 @@ namespace sw
         REFLECT_BODY();
 
         PROPERTY( Name = "enemies" )
-        vector<hashed_string> _enemyIDs{};
+        vector<hashed_string> _listEnemyID{};
         PROPERTY( Min = 0 )
         int32 _weight{ 1 };
     };
@@ -332,7 +332,7 @@ namespace sw
 
         PROPERTY( Required )
         hashed_string              _id{};
-        vector<JRPGEncounterGroup> _groups{};
+        vector<JRPGEncounterGroup> _listGroup{};
         PROPERTY( Min = 0.0, Max = 1.0 )
         float32 _rate{ 0.0625f }; ///< 걸음 하나당 조우 확률
         PROPERTY( Name = "grace", Min = 0 )

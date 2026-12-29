@@ -83,15 +83,15 @@ SW_TEST_CASE( ReplayRecorderTest, IntentsRoundTripAndNamesAreWrittenOnce )
 
     ReplayFile file{ kBuildID };
     SW_REQUIRE_TRUE( ReplayRecorder::appendIntentHistory( history, file ) );
-    const vector<ReplayChunk>& chunks = file.getChunks();
-    SW_REQUIRE_EQUAL( size_t{ 3 }, chunks.size() );
-    const uint64 expectedNewNameCounts[] = { 1, 1, 0 };
-    for ( size_t chunkIndex = 0; chunkIndex < chunks.size(); ++chunkIndex )
+    const vector<ReplayChunk>& listChunk = file.getChunks();
+    SW_REQUIRE_EQUAL( size_t{ 3 }, listChunk.size() );
+    const uint64 arrExpectedNewNameCount[] = { 1, 1, 0 };
+    for ( size_t chunkIndex = 0; chunkIndex < listChunk.size(); ++chunkIndex )
     {
-        SW_EXPECT_TRUE( chunks[chunkIndex]._track == ReplayTrack::Intent );
-        SW_EXPECT_EQUAL( static_cast<uint32>( 7 + chunkIndex ), chunks[chunkIndex]._tick );
-        BitReader reader( chunks[chunkIndex]._bytes.data(), static_cast<int32>( chunks[chunkIndex]._bytes.size() ) );
-        SW_EXPECT_EQUAL( expectedNewNameCounts[chunkIndex], reader.readVarUint() );
+        SW_EXPECT_TRUE( listChunk[chunkIndex]._track == ReplayTrack::Intent );
+        SW_EXPECT_EQUAL( static_cast<uint32>( 7 + chunkIndex ), listChunk[chunkIndex]._tick );
+        BitReader reader( listChunk[chunkIndex]._bytes.data(), static_cast<int32>( listChunk[chunkIndex]._bytes.size() ) );
+        SW_EXPECT_EQUAL( arrExpectedNewNameCount[chunkIndex], reader.readVarUint() );
     }
 
     ControlIntentHistory loaded;
@@ -131,9 +131,9 @@ SW_TEST_CASE( ReplayRecorderTest, GapInChunksRestartsTheTrack )
     SW_REQUIRE_TRUE( Util::reload( recorder.getFile(), loaded ).has_value() );
     SW_REQUIRE_EQUAL( 1, loaded.getTrackCount() );
     SW_EXPECT_EQUAL( uint32{ 5 }, loaded.getTrack( 0 )._firstTick );
-    vector<ControlIntent> intents;
-    SW_REQUIRE_TRUE( loaded.copyTrack( 0, intents ) );
-    SW_EXPECT_EQUAL( size_t{ 1 }, intents.size() );
+    vector<ControlIntent> listIntent;
+    SW_REQUIRE_TRUE( loaded.copyTrack( 0, listIntent ) );
+    SW_EXPECT_EQUAL( size_t{ 1 }, listIntent.size() );
 }
 
 /**
@@ -156,9 +156,9 @@ SW_TEST_CASE( ReplayRecorderTest, LastTickDoesNotWrapAndIsRefusedInFiles )
     SW_EXPECT_EQUAL( kEnd - 1u, file.getChunks().front()._tick );
     ControlIntentHistory loaded;
     SW_REQUIRE_TRUE( Util::reload( file, loaded ).has_value() );
-    vector<ControlIntent> intents;
-    SW_REQUIRE_TRUE( loaded.copyTrack( 0, intents ) );
-    SW_EXPECT_EQUAL( size_t{ 1 }, intents.size() );
+    vector<ControlIntent> listIntent;
+    SW_REQUIRE_TRUE( loaded.copyTrack( 0, listIntent ) );
+    SW_EXPECT_EQUAL( size_t{ 1 }, listIntent.size() );
 
     ReplayFile atEnd{ kBuildID };
     atEnd.addChunk( ReplayTrack::Intent, kEnd, vector<uint8>( file.getChunks().front()._bytes ) );
@@ -200,20 +200,20 @@ SW_TEST_CASE( ReplayRecorderTest, IntentTracksFollowPawnNamesAcrossNewHistories 
     SW_EXPECT_TRUE( loaded.getTrack( 0 )._pawnName == hashed_string( "Hero" ) );
     SW_EXPECT_TRUE( loaded.getTrack( 1 )._pawnName == hashed_string( "Second" ) );
     SW_EXPECT_TRUE( loaded.getTrack( 2 )._pawnName == hashed_string( "Hero" ) );
-    const float32         expectedHeroes[]   = { 0.5f, 1.0f };
-    const float32         expectedSeconds[] = { -0.5f, -1.0f };
-    vector<ControlIntent> intents;
+    const float32         arrExpectedHero[]   = { 0.5f, 1.0f };
+    const float32         arrExpectedSecond[] = { -0.5f, -1.0f };
+    vector<ControlIntent> listIntent;
     for ( int32 trackIndex = 0; trackIndex < 2; ++trackIndex )
     {
-        SW_REQUIRE_TRUE( loaded.copyTrack( trackIndex, intents ) );
-        SW_REQUIRE_EQUAL( size_t{ 2 }, intents.size() );
-        const float32* const pExpected = trackIndex == 0 ? expectedHeroes : expectedSeconds;
+        SW_REQUIRE_TRUE( loaded.copyTrack( trackIndex, listIntent ) );
+        SW_REQUIRE_EQUAL( size_t{ 2 }, listIntent.size() );
+        const float32* const pExpected = trackIndex == 0 ? arrExpectedHero : arrExpectedSecond;
         SW_EXPECT_EQUAL( uint32{ 1 }, loaded.getTrack( trackIndex )._firstTick );
         for ( size_t index = 0; index < 2; ++index )
         {
             ControlIntent expected = Util::makeMove( pExpected[index] );
             expected.quantize(); // 파일에는 양자화한 의도가 실린다(±0.5 는 ±64/127 칸)
-            SW_EXPECT_EQUAL( expected._move._y, intents[index]._move._y );
+            SW_EXPECT_EQUAL( expected._move._y, listIntent[index]._move._y );
         }
     }
     SW_EXPECT_EQUAL( uint32{ 2 }, loaded.getTrack( 2 )._firstTick );
@@ -235,26 +235,26 @@ SW_TEST_CASE( ReplayRecorderTest, StartKeyAndScalarTracksHoldTheirValues )
     recorder.recordRestore( 1 );
     recorder.recordStateHash( 0x1122'3344'5566'7788ull );
 
-    const vector<ReplayChunk>& chunks = recorder.getFile().getChunks();
-    SW_REQUIRE_EQUAL( size_t{ 6 }, chunks.size() );
-    const uint32 expectedTicks[] = { 0, 1, 1, 2, 3, 3 };
-    for ( size_t chunkIndex = 0; chunkIndex < chunks.size(); ++chunkIndex )
+    const vector<ReplayChunk>& listChunk = recorder.getFile().getChunks();
+    SW_REQUIRE_EQUAL( size_t{ 6 }, listChunk.size() );
+    const uint32 arrExpectedTick[] = { 0, 1, 1, 2, 3, 3 };
+    for ( size_t chunkIndex = 0; chunkIndex < listChunk.size(); ++chunkIndex )
     {
-        SW_EXPECT_EQUAL( expectedTicks[chunkIndex], chunks[chunkIndex]._tick );
+        SW_EXPECT_EQUAL( arrExpectedTick[chunkIndex], listChunk[chunkIndex]._tick );
     }
-    SW_EXPECT_TRUE( chunks[0]._track == ReplayTrack::KeySnapshot );
-    SW_EXPECT_TRUE( chunks[0]._bytes == ( vector<uint8>{ 0x4b } ) );
-    ByteReader frameDelta{ chunks[1]._bytes.data(), chunks[1]._bytes.size() };
+    SW_EXPECT_TRUE( listChunk[0]._track == ReplayTrack::KeySnapshot );
+    SW_EXPECT_TRUE( listChunk[0]._bytes == ( vector<uint8>{ 0x4b } ) );
+    ByteReader frameDelta{ listChunk[1]._bytes.data(), listChunk[1]._bytes.size() };
     SW_EXPECT_EQUAL( 0.0166667f, frameDelta.readFloat32() );
-    ByteReader seed{ chunks[2]._bytes.data(), chunks[2]._bytes.size() };
+    ByteReader seed{ listChunk[2]._bytes.data(), listChunk[2]._bytes.size() };
     SW_EXPECT_EQUAL( 0xABCD'EF01'2345'6789ull, seed.readUint64() );
-    ByteReader arrival{ chunks[3]._bytes.data(), chunks[3]._bytes.size() };
+    ByteReader arrival{ listChunk[3]._bytes.data(), listChunk[3]._bytes.size() };
     SW_EXPECT_EQUAL( uint64{ 77 }, arrival.readUint64() );
-    ByteReader restore{ chunks[4]._bytes.data(), chunks[4]._bytes.size() };
+    ByteReader restore{ listChunk[4]._bytes.data(), listChunk[4]._bytes.size() };
     SW_EXPECT_EQUAL( uint32{ 1 }, restore.readUint32() );
-    ByteReader stateHash{ chunks[5]._bytes.data(), chunks[5]._bytes.size() };
+    ByteReader stateHash{ listChunk[5]._bytes.data(), listChunk[5]._bytes.size() };
     SW_EXPECT_EQUAL( 0x1122'3344'5566'7788ull, stateHash.readUint64() );
-    SW_EXPECT_TRUE( chunks[5]._track == ReplayTrack::StateHash );
+    SW_EXPECT_TRUE( listChunk[5]._track == ReplayTrack::StateHash );
 
     // 의도 트랙이 없는 파일을 읽으면 빈 기록이다.
     ControlIntentHistory loaded;
@@ -283,8 +283,8 @@ SW_TEST_CASE( ReplayRecorderTest, BrokenIntentChunksAreRefusedWithAReason )
 
     BitWriter hugeCount;
     hugeCount.writeVarUint( 1u );
-    const uint8 names[] = { 'H' };
-    hugeCount.writeBlob( names, 1 );
+    const uint8 arrName[] = { 'H' };
+    hugeCount.writeBlob( arrName, 1 );
     hugeCount.writeVarUint( static_cast<uint64>( ControlIntentTrackType::Pawn ) );
     hugeCount.writeVarUint( uint64{ 1 } << 40 );
     const expected<void> hugeRead = history.readChunks( makeFile( hugeCount ), "test" );
@@ -293,7 +293,7 @@ SW_TEST_CASE( ReplayRecorderTest, BrokenIntentChunksAreRefusedWithAReason )
 
     BitWriter cut;
     cut.writeVarUint( 1u );
-    cut.writeBlob( names, 1 );
+    cut.writeBlob( arrName, 1 );
     cut.writeVarUint( static_cast<uint64>( ControlIntentTrackType::Pawn ) );
     cut.writeVarUint( 1u );
     cut.writeVarUint( 0u ); // 폰 번호 뒤 의도 바이트가 없다
@@ -302,7 +302,7 @@ SW_TEST_CASE( ReplayRecorderTest, BrokenIntentChunksAreRefusedWithAReason )
 
     BitWriter unknownType;
     unknownType.writeVarUint( 1u );
-    unknownType.writeBlob( names, 1 );
+    unknownType.writeBlob( arrName, 1 );
     unknownType.writeVarUint( static_cast<uint64>( ControlIntentTrackType::Count ) );
     unknownType.writeVarUint( 0u );
     const expected<void> typeRead = history.readChunks( makeFile( unknownType ), "test" );
@@ -336,10 +336,10 @@ SW_TEST_CASE( ReplayRecorderTest, TrackTypesSurviveRoundTripWhateverTheNames )
     ControlIntentHistory loaded;
     SW_REQUIRE_TRUE( Util::reload( file, loaded ).has_value() );
     SW_REQUIRE_EQUAL( 3, loaded.getTrackCount() );
-    const ControlIntentTrackType expectedTypes[] = { ControlIntentTrackType::Pawn, ControlIntentTrackType::Pawn, ControlIntentTrackType::Command };
+    const ControlIntentTrackType arrExpectedType[] = { ControlIntentTrackType::Pawn, ControlIntentTrackType::Pawn, ControlIntentTrackType::Command };
     for ( int32 trackIndex = 0; trackIndex < 3; ++trackIndex )
     {
-        SW_EXPECT_TRUE( loaded.getTrack( trackIndex )._type == expectedTypes[trackIndex] );
+        SW_EXPECT_TRUE( loaded.getTrack( trackIndex )._type == arrExpectedType[trackIndex] );
     }
     SW_EXPECT_TRUE( loaded.findTrack( ControlIntentTrackType::Pawn, commandName ) == 0 );
     SW_EXPECT_TRUE( loaded.findTrack( ControlIntentTrackType::Pawn, hashed_string( "GameModeInput.Board" ) ) == 1 );
@@ -363,9 +363,9 @@ SW_TEST_CASE( ReplayRecorderTest, FileLoadReadsAnyBuildAndRefusesOtherFormats )
     SW_REQUIRE_TRUE( loaded.loadFromBytes( bytes, "SwReplayRecorderAnyBuild.swreplay" ).has_value() );
     SW_EXPECT_EQUAL( 1, loaded.getTrackCount() );
 
-    const uint8        oldArray[] = { 'S', 'W', 'I', 'N', 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
+    const uint8        arrOld[] = { 'S', 'W', 'I', 'N', 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
     const AbsolutePath oldPath  = test::makeScratchPath( "SwReplayRecorderOldFormat.swreplay" );
-    SW_REQUIRE_TRUE( FileUtil::writeFile( oldPath, oldArray, sizeof( oldArray ) ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( oldPath, arrOld, sizeof( arrOld ) ).has_value() );
     SW_REQUIRE_TRUE( FileUtil::readFile( oldPath, bytes ).has_value() );
     SW_EXPECT_FALSE( loaded.loadFromBytes( bytes, oldPath.str() ).has_value() );
     SW_EXPECT_EQUAL( 1, loaded.getTrackCount() ); // 진 다시 읽기는 앞에서 읽은 트랙을 남긴다

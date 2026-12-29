@@ -33,30 +33,30 @@ namespace sw
              * @details 유니티 에디터의 "이 셰이더 키워드를 쓰는 머티리얼 찾기", 언리얼 에셋 레지스트리 태그 질의 자리다. 쿠킹본은 팩의 색인을, 소스는 머티리얼을 읽어 같은 줄을 만든다.
              *          셋째 인자(에셋 id)를 주면 그 머티리얼이 결과에 없을 때 진다 — 시나리오가 색인을 확인한다.
              */
-            static DevCommandResult runFind( const vector<string>& arguments )
+            static DevCommandResult runFind( const vector<string>& listArgument )
             {
-                const bool bKeyword = arguments[0] == "keyword";
-                const bool bShader  = arguments[0] == "shader";
+                const bool bKeyword = listArgument[0] == "keyword";
+                const bool bShader  = listArgument[0] == "shader";
                 if ( bKeyword == false && bShader == false )
                     return DevCommandFailure::invalidArguments();
-                vector<string> domains;
-                if ( ContentPackManifest::collectContentPackRoots( domains ) == false )
+                vector<string> listDomain;
+                if ( ContentPackManifest::collectContentPackRoots( listDomain ) == false )
                     return DevCommandFailure::make( "the content domains could not be listed" );
-                const expected<MaterialTagIndex> index = MaterialTagIndex::loadMounted( domains );
+                const expected<MaterialTagIndex> index = MaterialTagIndex::loadMounted( listDomain );
                 if ( index.has_value() == false )
                     return DevCommandFailure::makeFormat( "material index: %#", index.error() );
                 // 기대 머티리얼(셋째 인자)은 에셋 인자다 — 결과의 경로와 견주려고 지금 경로로 푼다.
-                const expected<string, DevCommandFailure> expectedPath = DevCommandRegistrySubsystem::readAssetArgument( arguments.size() == 3 ? string_view{ arguments[2] } : string_view{} );
+                const expected<string, DevCommandFailure> expectedPath = DevCommandRegistrySubsystem::readAssetArgument( listArgument.size() == 3 ? string_view{ listArgument[2] } : string_view{} );
                 if ( expectedPath.has_value() == false )
                     return DevCommandFailure::make( expectedPath.error() );
-                const vector<string> foundList = bKeyword ? index->findByKeyword( arguments[1] ) : index->findByShaderPath( arguments[1] );
+                const vector<string> listFound = bKeyword ? index->findByKeyword( listArgument[1] ) : index->findByShaderPath( listArgument[1] );
                 DevCommandReply      reply     = DevCommandReply::ok();
-                reply.appendFormat( "%# materials", foundList.size() );
-                bool bExpectedFound = arguments.size() == 2;
-                for ( size_t foundIndex = 0; foundIndex < foundList.size(); ++foundIndex )
+                reply.appendFormat( "%# materials", listFound.size() );
+                bool bExpectedFound = listArgument.size() == 2;
+                for ( size_t foundIndex = 0; foundIndex < listFound.size(); ++foundIndex )
                 {
                     // GUID 참조는 지금 경로로 적는다(색인에 없으면 참조 글 그대로).
-                    const string name = AssetIndex::toCurrentPath( foundList[foundIndex] );
+                    const string name = AssetIndex::toCurrentPath( listFound[foundIndex] );
                     bExpectedFound    = bExpectedFound || name == *expectedPath;
                     if ( foundIndex < kMaxListedMaterial )
                         reply.appendFormat( " %#", name );
@@ -67,12 +67,12 @@ namespace sw
             }
 
             /** @brief `matswitch <머티리얼> <스위치> <0|1>` — 캐시에 든 머티리얼의 런타임 스위치를 바꿉니다. 시나리오가 런타임 퍼뮤테이션 전환(물체가 사라지지 않는다)을 확인할 때 쓴다. */
-            static DevCommandResult runSetStaticSwitch( const vector<string>& arguments )
+            static DevCommandResult runSetStaticSwitch( const vector<string>& listArgument )
             {
                 bool bOn = false;
-                if ( StringUtil::tryParseBool( arguments[2], bOn ) == false )
+                if ( StringUtil::tryParseBool( listArgument[2], bOn ) == false )
                     return DevCommandFailure::invalidArguments();
-                const expected<string, DevCommandFailure> readMaterialPath = DevCommandRegistrySubsystem::readAssetArgument( arguments[0] );
+                const expected<string, DevCommandFailure> readMaterialPath = DevCommandRegistrySubsystem::readAssetArgument( listArgument[0] );
                 if ( readMaterialPath.has_value() == false )
                     return DevCommandFailure::make( readMaterialPath.error() );
                 const string&        materialPath = *readMaterialPath;
@@ -80,30 +80,30 @@ namespace sw
                 if ( pCache == nullptr || pCache->isCached( materialPath ) == false )
                     return DevCommandFailure::makeFormat( "material %# is not loaded", materialPath );
                 Material* const pMaterial = pCache->acquire( materialPath );
-                const bool      bSet      = pMaterial != nullptr && pMaterial->setStaticSwitch( hashed_string( string_view( arguments[1] ) ), bOn );
+                const bool      bSet      = pMaterial != nullptr && pMaterial->setStaticSwitch( hashed_string( string_view( listArgument[1] ) ), bOn );
                 pCache->release( materialPath );
                 if ( bSet == false )
-                    return DevCommandFailure::makeFormat( "could not set %# of %#", arguments[1], materialPath );
-                return DevCommandReply::okFormat( "set %#", arguments[1] );
+                    return DevCommandFailure::makeFormat( "could not set %# of %#", listArgument[1], materialPath );
+                return DevCommandReply::okFormat( "set %#", listArgument[1] );
             }
 
             /** @brief `matparam <경로> <이름> <x> [y] [z] [w]` — 묶음의 값을 바꿉니다. 시나리오가 런타임 변경을 확인할 때 쓴다. */
-            static DevCommandResult runSetValue( const vector<string>& arguments )
+            static DevCommandResult runSetValue( const vector<string>& listArgument )
             {
                 float4         value{};
-                float32* const componentList[]{ &value._x, &value._y, &value._z, &value._w }; // 값이 넷을 넘으면 사용법 글의 개수 검사가 막는다
-                for ( size_t index = 2; index < arguments.size(); ++index )
+                float32* const arrComponent[]{ &value._x, &value._y, &value._z, &value._w }; // 값이 넷을 넘으면 사용법 글의 개수 검사가 막는다
+                for ( size_t index = 2; index < listArgument.size(); ++index )
                 {
-                    if ( StringUtil::parseFloat( arguments[index], *componentList[index - 2] ) == false )
-                        return DevCommandFailure::makeFormat( "not a number: %#", arguments[index] );
+                    if ( StringUtil::parseFloat( listArgument[index], *arrComponent[index - 2] ) == false )
+                        return DevCommandFailure::makeFormat( "not a number: %#", listArgument[index] );
                 }
-                const expected<string, DevCommandFailure> collectionPath = DevCommandRegistrySubsystem::readAssetArgument( arguments[0] );
+                const expected<string, DevCommandFailure> collectionPath = DevCommandRegistrySubsystem::readAssetArgument( listArgument[0] );
                 if ( collectionPath.has_value() == false )
                     return DevCommandFailure::make( collectionPath.error() );
                 const shared_ptr<MaterialParameterCollection> pCollection = MaterialParameterCollection::load( AssetID{ *collectionPath } );
-                if ( pCollection == nullptr || pCollection->setValue( hashed_string( string_view( arguments[1] ) ), value ) == false )
-                    return DevCommandFailure::makeFormat( "could not set %# of %#", arguments[1], *collectionPath );
-                return DevCommandReply::okFormat( "set %#", arguments[1] );
+                if ( pCollection == nullptr || pCollection->setValue( hashed_string( string_view( listArgument[1] ) ), value ) == false )
+                    return DevCommandFailure::makeFormat( "could not set %# of %#", listArgument[1], *collectionPath );
+                return DevCommandReply::okFormat( "set %#", listArgument[1] );
             }
         };
     } // namespace

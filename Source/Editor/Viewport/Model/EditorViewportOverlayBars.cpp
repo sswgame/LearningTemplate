@@ -18,7 +18,7 @@ namespace sw::editor
         const EditorWorkspaceSubsystem& workspace = editor::getSubsystem<EditorWorkspaceSubsystem>();
         for ( uint32 slot = 0; slot < kBookmarkSlotCount; ++slot )
         {
-            BookmarkRow&          row       = outState._bookmarks[slot];
+            BookmarkRow&          row       = outState._arrBookmark[slot];
             const CameraBookmark* pBookmark = workspace.getCameraBookmark( slot );
             row._bValid                     = pBookmark != nullptr;
             // 삼항으로 string 임시값을 만들지 않는다 — 이름 칸의 저장 공간을 다시 쓴다

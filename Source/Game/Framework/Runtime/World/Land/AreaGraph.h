@@ -81,15 +81,15 @@ namespace sw
     /** @brief 세이브에 싣는 방문 · 발견한 방 id(이름 순)입니다. 그래프 사본과 따로 읽고 끝까지 맞을 때만 `AreaGraph::restoreProgress` 로 되돌립니다. */
     struct AreaGraphProgress
     {
-        vector<hashed_string> _visitedList{};
-        vector<hashed_string> _discoveredList{};
+        vector<hashed_string> _listVisited{};
+        vector<hashed_string> _listDiscovered{};
 
         /** @brief 방문 줄, 발견 줄 차례로 읽고 씁니다. 키트 세이브가 같은 차례를 한 곳에서 지키게 한다. */
         template <typename TStateIO>
         void serializeLists( TStateIO& io )
         {
-            io.list( _visitedList );
-            io.list( _discoveredList );
+            io.list( _listVisited );
+            io.list( _listDiscovered );
         }
     };
 
@@ -140,8 +140,8 @@ namespace sw
 
     private:
         const AreaGraph* _pGraph;
-        vector<int32>    _steps{};   ///< 방마다 지나는 연결 수(닿지 못하면 `constant::invalid_index::kInt32`)
-        vector<int32>    _parents{}; ///< 방마다 길의 앞 방(출발한 방과 닿지 못한 방은 `constant::invalid_index::kInt32`)
+        vector<int32>    _listStep{};   ///< 방마다 지나는 연결 수(닿지 못하면 `constant::invalid_index::kInt32`)
+        vector<int32>    _listParent{}; ///< 방마다 길의 앞 방(출발한 방과 닿지 못한 방은 `constant::invalid_index::kInt32`)
     };
 
     /**
@@ -162,11 +162,11 @@ namespace sw
 
     public:
         /** @brief 이 에셋 종류의 접미사입니다(종류 표 `AssetTypeRegistry`). 타입 있는 참조 `AssetRef<AreaGraph>` 가 접미사로 가른다. */
-        static constexpr AssetSuffix kAssetSuffixes[] = {
+        static constexpr AssetSuffix kArrAssetSuffix[] = {
             { ".areas.xml", AssetSuffixRole::Plain },
         };
         /** @brief 이 에셋 종류입니다(등록은 `AreaGraph.cpp` 의 줄이 로더를 더한다). */
-        static constexpr AssetTypeDesc kAssetType{ "AreaGraph", kAssetSuffixes, static_cast<uint32>( SW_COUNT_OF( kAssetSuffixes ) ), {}, 0, {} };
+        static constexpr AssetTypeDesc kAssetType{ "AreaGraph", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} };
 
         AreaGraph();
 
@@ -204,9 +204,9 @@ namespace sw
         AreaWalkResult walk( const hashed_string& areaID, const float2& from, const float2& delta, const GameFlags& flags ) const;
         /**
          * @brief 지금 지날 수 있는 연결만으로 가는 가장 짧은 길(지나는 연결 수)을 찾습니다.
-         * @param outAreas 출발과 도착을 포함한 방 순서이다. 길이 없으면 비운다.
+         * @param outListArea 출발과 도착을 포함한 방 순서이다. 길이 없으면 비운다.
          */
-        [[nodiscard]] bool tryGetPath( const hashed_string& fromID, const hashed_string& toID, const GameFlags& flags, vector<hashed_string>& outAreas ) const;
+        [[nodiscard]] bool tryGetPath( const hashed_string& fromID, const hashed_string& toID, const GameFlags& flags, vector<hashed_string>& outListArea ) const;
         /** @brief @p fromID 에서 지금 지날 수 있는 연결로 닿는 모든 방까지의 길을 한 번에 찾습니다. 모르는 방이면 어디에도 닿지 않습니다. */
         AreaRoutes computeRoutes( const hashed_string& fromID, const GameFlags& flags ) const;
         /** @brief 방문한 방을 모든 방으로 나눈 비율(0..1)입니다. */
@@ -221,7 +221,7 @@ namespace sw
         bool                    isDiscovered( const hashed_string& areaID ) const;
         const AreaDef*          findArea( const hashed_string& areaID ) const { return _catalog.find( areaID ); }
         const vector<AreaDef>&  getAreas() const { return _catalog.getAll(); }
-        const vector<AreaLink>& getLinks() const { return _links; }
+        const vector<AreaLink>& getLinks() const { return _listLink; }
         int32                   getVisitedCount() const { return _visitedCount; }
 
     private:
@@ -233,14 +233,14 @@ namespace sw
         [[nodiscard]] optional<int32> findOtherSide( const AreaLink& link, int32 fromIndex ) const;
         bool                          isUnlocked( const AreaLink& link, const GameFlags& flags ) const;
         void                          markVisited( int32 areaIndex );
-        void                          fillMarkedAreas( const vector<uint8>& marks, vector<hashed_string>& outAreas ) const;
+        void                          fillMarkedAreas( const vector<uint8>& listMark, vector<hashed_string>& outListArea ) const;
 
     private:
         GameCatalog<AreaDef>  _catalog;
-        vector<AreaLink>      _links;
-        vector<vector<int32>> _adjacencies;    ///< 방마다 닿은 연결의 인덱스(읽은 순서)
-        vector<uint8>         _visitedList;    ///< 방마다 SW_TRUE/SW_FALSE
-        vector<uint8>         _discoveredList; ///< 방마다
+        vector<AreaLink>      _listLink;
+        vector<vector<int32>> _listAdjacency;  ///< 방마다 닿은 연결의 인덱스(읽은 순서)
+        vector<uint8>         _listVisited;    ///< 방마다 SW_TRUE/SW_FALSE
+        vector<uint8>         _listDiscovered; ///< 방마다
         int32                 _visitedCount;
     };
 

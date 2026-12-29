@@ -271,10 +271,10 @@ namespace sw
          */
         [[nodiscard]] Subscription subscribeServerBus( string_view topic, IOnlineServerService* pService );
         /**
-         * @brief 서비스 로직이 낸 주제 바뀜을 @p inoutSubscriptionMap(주제 → 구독)에 입힙니다. 구독은 아직 없는 주제만 새로 걸고, 해지는 구독을 놓아 끊습니다.
+         * @brief 서비스 로직이 낸 주제 바뀜을 @p inoutMapSubscription(주제 → 구독)에 입힙니다. 구독은 아직 없는 주제만 새로 걸고, 해지는 구독을 놓아 끊습니다.
          * @details 버스가 없으면(서버 한 대) 구독은 건너뛰고 해지만 입힌다.
          */
-        void applyServerBusTopicChanges( const vector<ServerBusTopicChange>& changes, IOnlineServerService* pService, unordered_map<string, Subscription>& inoutSubscriptionMap );
+        void applyServerBusTopicChanges( const vector<ServerBusTopicChange>& listChange, IOnlineServerService* pService, unordered_map<string, Subscription>& inoutMapSubscription );
 
         RemoteConfig* getRemoteConfig() const { return _settings._pRemoteConfig; }
         /** @brief 버스의 타입 있는 앞입니다. 버스가 없으면(서버 한 대) nullptr 입니다. `initialize` 뒤부터 있습니다. */
@@ -284,7 +284,7 @@ namespace sw
         int32 getMaxPendingCallsPerService() const { return _settings._maxPendingCallsPerService; }
         /** @brief GM 리슨의 포트입니다. GM 리슨이 없으면 0 입니다. */
         uint16 getAdminListenPort() const;
-        int32  getConnectionCount() const { return static_cast<int32>( _connectionMap.size() ); }
+        int32  getConnectionCount() const { return static_cast<int32>( _mapConnection.size() ); }
 
         // IStreamEndpointListener 구현과 요청 처리 함수(`NetRequestFunction`)다. 호스트 `update` 안에서 불린다.
         void onEndpointOpened( StreamConnectionHandle handle, const NetAddress& remote, StreamOpenOrigin origin ) override;
@@ -320,10 +320,10 @@ namespace sw
         /** @brief 서비스 스트림의 운영 지표입니다(`OnlineServiceHostDesc::_pMetricRegistry`). 레지스트리가 없으면 모두 비어 세지 않는다. */
         struct StreamMetrics
         {
-            EnumArray<StreamCloseReason, MetricCounter*>   _disconnectCounters{};  ///< service_stream_disconnects_total, 사유가 첨자(None 은 비었다)
-            EnumArray<StreamTransportStat, MetricCounter*> _transportCounters{};   ///< 전송 누계 칸마다 지표 하나
-            StreamTransportStats                           _reported{};            ///< 지표에 이미 더한 전송 누계(다음 갱신은 차이만 더한다)
-            MetricGauge*                                   _pOpenGauge{ nullptr }; ///< service_stream_open_connections — 전송이 연 연결(핸드셰이크 중인 것 포함)
+            EnumArray<StreamCloseReason, MetricCounter*>   _arrDisconnectCounter{}; ///< service_stream_disconnects_total, 사유가 첨자(None 은 비었다)
+            EnumArray<StreamTransportStat, MetricCounter*> _arrTransportCounter{};  ///< 전송 누계 칸마다 지표 하나
+            StreamTransportStats                           _reported{};             ///< 지표에 이미 더한 전송 누계(다음 갱신은 차이만 더한다)
+            MetricGauge*                                   _pOpenGauge{ nullptr };  ///< service_stream_open_connections — 전송이 연 연결(핸드셰이크 중인 것 포함)
         };
 
         /** @brief `initialize` 가 도중에 실패했을 때와 `shutdown` 이 함께 쓰는 정리입니다 — 전송 · 요청 서버 · 엔드포인트를 해제하고 연결 테이블을 비웁니다. 아직 시작하지 않은 것을 해제해도 안전합니다. */
@@ -372,12 +372,12 @@ namespace sw
         NetRequestServer                                 _requestServer;
         CacheStoreRouter                                 _cacheRouter;
         SharedWindowCounter                              _requestWindow; ///< 계정 · 주소마다 요청 창의 서버 전체 셈이다. 라우터 뒤에 둬 먼저 사라진다
-        vector<IOnlineServerService*>                    _services;
-        vector<BusSubscription>                          _busSubscriptions;
-        vector<ServerBusMessage>                         _busScratchList;
+        vector<IOnlineServerService*>                    _listService;
+        vector<BusSubscription>                          _listBusSubscription;
+        vector<ServerBusMessage>                         _listBusScratch;
         vector<uint8>                                    _responseBytes;
-        unordered_map<uint64, ConnectionState>           _connectionMap; ///< 연결(packed) → 상태
-        unordered_map<AccountID, StreamConnectionHandle> _accountToConnection;
+        unordered_map<uint64, ConnectionState>           _mapConnection; ///< 연결(packed) → 상태
+        unordered_map<AccountID, StreamConnectionHandle> _mapAccountToConnection;
         StreamMetrics                                    _streamMetrics;     ///< 서비스 스트림의 운영 지표(레지스트리가 없으면 비었다)
         unique_ptr<ServerBus>                            _pServerBus;        ///< `_settings._pServerBusTransport` 의 앞이다
         unique_ptr<ListenerTransport>                    _listenerTransport; ///< 빌린 전송(플레이어 · GM)을 묶은 것. 엔드포인트는 이것 하나를 본다

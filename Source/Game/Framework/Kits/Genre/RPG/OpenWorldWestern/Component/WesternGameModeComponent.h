@@ -284,9 +284,9 @@ namespace sw
         PROPERTY( Category = "Encounter", DisplayName = "Encounter Seed", Min = 1 )
         uint32 _encounterSeed{ 1 };
         PROPERTY( Category = "Encounter", DisplayName = "Raider Bodies", Tooltip = "Objects turned on as the raiders standing, in standing order; more raiders than bodies stand unseen" )
-        vector<GameObjectHandle> _raiderBodies{};
+        vector<GameObjectHandle> _listRaiderBody{};
         PROPERTY( Required, Category = "Sound", DisplayName = "LawEventType Sounds", Tooltip = "Sound event per LawEventType; an empty value is silent (every key must be written)" )
-        EnumArray<LawEventType, hashed_string> _eventSounds;
+        EnumArray<LawEventType, hashed_string> _arrEventSound;
         PROPERTY( Required, Category = "Sound", DisplayName = "Honor Tier Sound" )
         hashed_string _honorTierSound;
 
@@ -301,7 +301,7 @@ namespace sw
         PROPERTY( Category = "Store", DisplayName = "Shopkeeper", Tooltip = "Object with a Social Response; while angry the counter refuses to sell" )
         GameObjectHandle _shopkeeper{};
         PROPERTY( Required, Category = "Control", DisplayName = "Social Buttons", Tooltip = "Intent button on the rider pawn per SocialVerb (every key must be written)" )
-        EnumArray<SocialVerb, hashed_string> _socialButtons;
+        EnumArray<SocialVerb, hashed_string> _arrSocialButton;
 
         PROPERTY( CustomState )
         optional<WesternOutlaw> _outlaw;
@@ -314,13 +314,13 @@ namespace sw
         BoundAssetRef<ItemCatalog>    _pItemCatalog; ///< 음식 · 옷 · 사냥 무기 조각(게임 범위의 아이템 카탈로그)
         BoundAssetRef<ShopCatalog>    _pShopCatalog;
         PROPERTY( Transient )
-        vector<LawEvent> _lawEvents; ///< `reportEvents` 의 임시 목록(용량만 넘긴다)
+        vector<LawEvent> _listLawEvent; ///< `reportEvents` 의 임시 목록(용량만 넘긴다)
         PROPERTY( Transient )
-        vector<ReputationEvent> _honorEvents; ///< `reportEvents` 의 임시 목록(용량만 넘긴다)
+        vector<ReputationEvent> _listHonorEvent; ///< `reportEvents` 의 임시 목록(용량만 넘긴다)
         PROPERTY( Transient )
-        vector<LawWitness> _witnesses; ///< `updateLawSight` 가 프레임마다 다시 채우는 목격자 목록(용량을 다시 쓴다 — 상태가 아니다)
+        vector<LawWitness> _listWitness; ///< `updateLawSight` 가 프레임마다 다시 채우는 목격자 목록(용량을 다시 쓴다 — 상태가 아니다)
         PROPERTY( Transient )
-        vector<SocialVerb> _requestedVerbs; ///< 이번 프레임에 누른 말 걸기 모두(틱 뒤에 차례로 쓴다)
+        vector<SocialVerb> _listRequestedVerb; ///< 이번 프레임에 누른 말 걸기 모두(틱 뒤에 차례로 쓴다)
         PROPERTY( RuntimeState )
         float3 _lastKnownPosition{}; ///< 법이 마지막으로 확인한 자리(절대 자리)
         PROPERTY( RuntimeState )

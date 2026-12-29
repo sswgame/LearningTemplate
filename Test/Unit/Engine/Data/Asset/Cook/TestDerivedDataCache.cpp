@@ -192,15 +192,15 @@ SW_TEST_CASE( DerivedDataCacheTest, RecordsRoundTripBesideEntries )
     SW_EXPECT_FALSE( cache.readRecord( 9, record ) );
     record._key        = 0x1234u;
     record._outputHash = 0x5678u;
-    record._inputs.push_back( CookInput{ CookInputType::Asset, "engine/shaders/x.hlsli", "", uint64{ 0 } } );
-    record._inputs.push_back( CookInput{ CookInputType::Asset, "engine/shaders/none.hlsli", "", nullopt } ); // 찾지 못한 입력은 해시 0 과 다르게 돌아온다
+    record._listInput.push_back( CookInput{ CookInputType::Asset, "engine/shaders/x.hlsli", "", uint64{ 0 } } );
+    record._listInput.push_back( CookInput{ CookInputType::Asset, "engine/shaders/none.hlsli", "", nullopt } ); // 찾지 못한 입력은 해시 0 과 다르게 돌아온다
     SW_REQUIRE_TRUE( cache.writeRecord( 9, record ) );
     SW_REQUIRE_TRUE( cache.store( 9, "job", kPayload ) );
     CookRecord read;
     SW_REQUIRE_TRUE( cache.readRecord( 9, read ) );
     SW_EXPECT_EQUAL( record._key, read._key );
     SW_EXPECT_EQUAL( record._outputHash, read._outputHash );
-    SW_EXPECT_TRUE( read._inputs == record._inputs );
+    SW_EXPECT_TRUE( read._listInput == record._listInput );
 }
 
 SW_TEST_FILE_END()

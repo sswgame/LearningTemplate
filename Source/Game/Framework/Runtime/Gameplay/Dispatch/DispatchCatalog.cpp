@@ -25,28 +25,28 @@ namespace sw
 
     vector<const DispatchUnitDef*> DispatchCatalog::collectUnits( const hashed_string& serviceID, int32 severity, int32 crew, bool bBlock ) const
     {
-        vector<const DispatchUnitDef*> units;
+        vector<const DispatchUnitDef*> listUnit;
         for ( int32 level = 1; level <= severity; ++level )
         {
-            for ( const DispatchUnitDef& unit : _units )
+            for ( const DispatchUnitDef& unit : _listUnit )
             {
                 const bool bSameType = unit._service == serviceID && unit._bBlock == bBlock;
                 if ( bSameType && unit._minSeverity == level )
-                    units.insert( units.end(), static_cast<size_t>( unit._count ), &unit );
+                    listUnit.insert( listUnit.end(), static_cast<size_t>( unit._count ), &unit );
             }
         }
         const bool bUseCrew = bBlock == false && crew > 0;
-        if ( bUseCrew == false || units.empty() )
-            return units;
-        const size_t rosterSize = units.size();
+        if ( bUseCrew == false || listUnit.empty() )
+            return listUnit;
+        const size_t rosterSize = listUnit.size();
         const size_t crewSize   = static_cast<size_t>( crew );
-        while ( units.size() < crewSize )
+        while ( listUnit.size() < crewSize )
         {
-            const DispatchUnitDef* const pRepeated = units[units.size() % rosterSize];
-            units.push_back( pRepeated );
+            const DispatchUnitDef* const pRepeated = listUnit[listUnit.size() % rosterSize];
+            listUnit.push_back( pRepeated );
         }
-        units.resize( crewSize );
-        return units;
+        listUnit.resize( crewSize );
+        return listUnit;
     }
 
     XMLElementReadResult DispatchCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
@@ -54,14 +54,14 @@ namespace sw
         auto [rootParams, bRootParamsRead] = root.readProperties<DispatchCatalogRootParams>( context );
         if ( bRootParamsRead == false )
             return XMLElementReadResult::makeFailed();
-        _params                              = rootParams;
-        using Element                        = XMLCatalogElement<DispatchCatalog>;
-        static constexpr Element kElements[] = {
+        _params                                = rootParams;
+        using Element                          = XMLCatalogElement<DispatchCatalog>;
+        static constexpr Element kArrElement[] = {
             Element::of<&DispatchCatalog::loadService>( "Service" ),
             Element::of<&DispatchCatalog::loadUnit>( "Unit" ),
             Element::of<&DispatchCatalog::loadLine>( "Line" ),
         };
-        const XMLElementReadResult result = XMLCatalogLoader::readInDocumentOrder( *this, root, context, kElements );
+        const XMLElementReadResult result = XMLCatalogLoader::readInDocumentOrder( *this, root, context, kArrElement );
         return validate( context ) ? result : XMLElementReadResult::makeFailed();
     }
 
@@ -72,12 +72,12 @@ namespace sw
 
     bool DispatchCatalog::loadUnit( const XMLNode& node, ValidationContext& context )
     {
-        return GameDataXML::readInto( node, context, _units );
+        return GameDataXML::readInto( node, context, _listUnit );
     }
 
     bool DispatchCatalog::loadLine( const XMLNode& node, ValidationContext& context )
     {
-        return GameDataXML::readInto( node, context, _lines );
+        return GameDataXML::readInto( node, context, _listLine );
     }
 
     bool DispatchCatalog::validate( ValidationContext& context ) const
@@ -95,7 +95,7 @@ namespace sw
             context.addError( "DispatchCatalog.UnknownLawService", "lawService '%#' is not a <Service>", _params._lawService.c_str() );
             bValid = false;
         }
-        for ( const BarkLineDef& line : _lines )
+        for ( const BarkLineDef& line : _listLine )
         {
             if ( isRadioEvent( line._event ) )
                 continue;

@@ -57,8 +57,8 @@ namespace sw
         TagContainer                                _ownedTagTriggerTags{};                  ///< 주인에게 이 태그(나 그 하위 태그)가 생기는 순간 발동한다(언리얼 `OwnedTagAdded` 트리거)
         shared_ptr<const AbilityEffectDef>          _pCostEffect{};                          ///< 발동 비용(마나 -20). `commitAbility` 가 적용한다
         shared_ptr<const AbilityEffectDef>          _pCooldownEffect{};                      ///< 쿨다운(부여 태그가 쿨다운 태그). `commitAbility` 가 적용한다
-        unordered_map<hashed_string, float32>       _parameterMap{};                         ///< 데이터 매개변수(피해, 사거리, 속도)
-        unordered_map<hashed_string, hashed_string> _nameParameterMap{};                     ///< 데이터 이름 매개변수(걸 이펙트 id, 프리팹)
+        unordered_map<hashed_string, float32>       _mapParameter{};                         ///< 데이터 매개변수(피해, 사거리, 속도)
+        unordered_map<hashed_string, hashed_string> _mapNameParameter{};                     ///< 데이터 이름 매개변수(걸 이펙트 id, 프리팹)
         uint8                                       _bRetriggerInstancedAbility{ SW_FALSE }; ///< 실행 중에 다시 발동하면 끝내고 새로 시작할지 여부(아니면 실패)
         uint8                                       _bActivateOnGranted{ SW_FALSE };         ///< 부여되는 순간 발동할지 여부(패시브)
     };
@@ -234,7 +234,7 @@ namespace sw
     private:
         AbilityDef                      _def;
         AbilityEventData                _triggerEventData;
-        vector<unique_ptr<AbilityTask>> _tasks;
+        vector<unique_ptr<AbilityTask>> _listTask;
         AbilitySystemComponent*         _pAbilitySystem;
         AbilitySpecHandle               _specHandle;
         int32                           _level;

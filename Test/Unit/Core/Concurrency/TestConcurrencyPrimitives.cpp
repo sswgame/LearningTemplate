@@ -127,10 +127,10 @@ SW_TEST_CASE( SpinLockTest, ProtectsACounterUnderContention )
     SpinLock        lock;
     int32           counter = 0;
     {
-        vector<thread> threads;
+        vector<thread> listThread;
         for ( int32 index = 0; index < kThreadCount; ++index )
         {
-            threads.emplace_back( ThreadTestAccess::getKey(), "TestWorker", [&lock, &counter]
+            listThread.emplace_back( ThreadTestAccess::getKey(), "TestWorker", [&lock, &counter]
             {
                 for ( int32 add = 0; add < kAddCount; ++add )
                 {
@@ -152,10 +152,10 @@ SW_TEST_CASE( SpinLockTest, SleepingWaitersAllWakeAfterALongHold )
     atomic<int32>   acquiredCount{ 0 };
     SW_REQUIRE_TRUE( SpinLockTestUtil::tryLock( lock ) );
     {
-        vector<thread> threads;
+        vector<thread> listThread;
         for ( int32 index = 0; index < kWaiterCount; ++index )
         {
-            threads.emplace_back( ThreadTestAccess::getKey(), "TestWorker", [&lock, &acquiredCount]
+            listThread.emplace_back( ThreadTestAccess::getKey(), "TestWorker", [&lock, &acquiredCount]
             {
                 ScopedLock<SpinLock> guard{ lock };
                 acquiredCount.fetch_add( 1, std::memory_order_relaxed );
@@ -183,21 +183,21 @@ SW_TEST_CASE( SpinLockTest, OversubscribedSectionsWithHeapAllocationStayExclusiv
     constexpr int32 kAddCount    = 500;
     constexpr int32 kYieldEvery  = 64;
     SpinLock        lock;
-    vector<int32>   values;
+    vector<int32>   listValue;
     atomic<int32>   insideCount{ 0 };
     atomic<int32>   overlapCount{ 0 };
     {
-        vector<thread> threads;
+        vector<thread> listThread;
         for ( int32 index = 0; index < kThreadCount; ++index )
         {
-            threads.emplace_back( ThreadTestAccess::getKey(), "TestWorker", [&lock, &values, &insideCount, &overlapCount, index]
+            listThread.emplace_back( ThreadTestAccess::getKey(), "TestWorker", [&lock, &listValue, &insideCount, &overlapCount, index]
             {
                 for ( int32 add = 0; add < kAddCount; ++add )
                 {
                     ScopedLock<SpinLock> guard{ lock };
                     if ( insideCount.fetch_add( 1, std::memory_order_relaxed ) != 0 )
                         overlapCount.fetch_add( 1, std::memory_order_relaxed );
-                    values.push_back( index );
+                    listValue.push_back( index );
                     if ( add % kYieldEvery == 0 )
                         ThreadUtil::yield(); // 쥔 채 양보해 다른 스레드가 스핀 예산을 넘기고 잠드는 길을 탄다
                     insideCount.fetch_sub( 1, std::memory_order_relaxed );
@@ -206,7 +206,7 @@ SW_TEST_CASE( SpinLockTest, OversubscribedSectionsWithHeapAllocationStayExclusiv
         }
     }
     SW_EXPECT_EQUAL( 0, overlapCount.load( std::memory_order_relaxed ) );
-    SW_EXPECT_EQUAL( static_cast<size_t>( kThreadCount ) * kAddCount, values.size() );
+    SW_EXPECT_EQUAL( static_cast<size_t>( kThreadCount ) * kAddCount, listValue.size() );
     SW_EXPECT_FALSE( lock.isLocked() );
 }
 
@@ -420,7 +420,7 @@ SW_TEST_CASE( MutexTest, ReentryOnTheSameThreadStops, ._pTags = "slow", ._timeou
         const utf8* _pScenario;
         const utf8* _pMessage;
     };
-    constexpr Expectation kExpectations[] = {
+    constexpr Expectation kArrExpectation[] = {
         {              "mutex", "is locked again by the thread that holds it (held exclusive, requested exclusive)"},
         {"exclusive-exclusive", "is locked again by the thread that holds it (held exclusive, requested exclusive)"},
         {   "exclusive-shared",    "is locked again by the thread that holds it (held exclusive, requested shared)"},
@@ -429,7 +429,7 @@ SW_TEST_CASE( MutexTest, ReentryOnTheSameThreadStops, ._pTags = "slow", ._timeou
         {           "spinlock",                                                                          "SpinLock"},
         {    "unlock-not-held",                         "by a thread that does not hold it that way (held nothing)"},
     };
-    for ( const Expectation& expectation : kExpectations )
+    for ( const Expectation& expectation : kArrExpectation )
     {
         const test::ChildRunResult child = test::runChildRole( "MutexTest.ReentryChild", expectation._pScenario, Duration::fromSeconds( 120 ) );
         SW_EXPECT_FALSE_MSG( child._bTimedOut, child.getOutputTail() );
@@ -507,10 +507,10 @@ SW_TEST_CASE( FutexTest, WakeAllReleasesEveryWaiter )
     atomic<uint32>   arrived{ 0 };
     atomic<uint32>   released{ 0 };
     {
-        vector<thread> waiters;
+        vector<thread> listWaiter;
         for ( uint32 index = 0; index < kWaiterCount; ++index )
         {
-            waiters.emplace_back( ThreadTestAccess::getKey(), "TestWorker", [&]
+            listWaiter.emplace_back( ThreadTestAccess::getKey(), "TestWorker", [&]
             {
                 arrived.fetch_add( 1 );
                 while ( word.load() == 0 ) // 약속대로 조건을 다시 확인한다
@@ -551,10 +551,10 @@ SW_TEST_CASE( EventCountTest, EveryWaiterWakesWhenNotifyRacesThePrepare )
         atomic<uint32> arrived{ 0 };
         atomic<uint32> released{ 0 };
         {
-            vector<thread> waiters;
+            vector<thread> listWaiter;
             for ( uint32 index = 0; index < kWaiterCount; ++index )
             {
-                waiters.emplace_back( ThreadTestAccess::getKey(), "TestWorker", [&]
+                listWaiter.emplace_back( ThreadTestAccess::getKey(), "TestWorker", [&]
                 {
                     arrived.fetch_add( 1 );
                     while ( bReady.load() == false )
@@ -641,15 +641,15 @@ SW_TEST_CASE( ThreadNameTest, NameIsReadBackOnTheSameThread )
         thread other{ ThreadTestAccess::getKey(), "SwCtorName", [&]
         {
             // 생성자가 준 이름을 진입점이 이미 붙였다(스레드 함수가 손으로 붙이지 않는다).
-            utf8 names[64]{};
-            bConstructorName.store( ThreadName::tryGetCurrentThreadName( names, sizeof( names ) ) && string_view( names ) == "SwCtorName" );
+            utf8 arrName[64]{};
+            bConstructorName.store( ThreadName::tryGetCurrentThreadName( arrName, sizeof( arrName ) ) && string_view( arrName ) == "SwCtorName" );
             ThreadName::setCurrentThreadName( "SwTestThread" );
-            bAfter.store( ThreadName::tryGetCurrentThreadName( names, sizeof( names ) ) );
-            bMatches.store( string_view( names ) == "SwTestThread" );
+            bAfter.store( ThreadName::tryGetCurrentThreadName( arrName, sizeof( arrName ) ) );
+            bMatches.store( string_view( arrName ) == "SwTestThread" );
             ThreadName::setCurrentThreadName( nullptr );
             ThreadName::setCurrentThreadName( "" );
-            (void)ThreadName::tryGetCurrentThreadName( names, sizeof( names ) );
-            bEmptyKept.store( string_view( names ) == "SwTestThread" );
+            (void)ThreadName::tryGetCurrentThreadName( arrName, sizeof( arrName ) );
+            bEmptyKept.store( string_view( arrName ) == "SwTestThread" );
         } };
     }
     SW_EXPECT_TRUE( bConstructorName.load() );
@@ -675,9 +675,9 @@ SW_TEST_CASE( ThreadNameTest, LongNameIsTruncatedAtCharacterBoundary )
         thread other{ ThreadTestAccess::getKey(), "TestWorker", [&]
         {
             ThreadName::setCurrentThreadName( longName.c_str() );
-            utf8 names[128]{};
-            bNamed.store( ThreadName::tryGetCurrentThreadName( names, sizeof( names ) ) );
-            const string_view name{ names };
+            utf8 arrName[128]{};
+            bNamed.store( ThreadName::tryGetCurrentThreadName( arrName, sizeof( arrName ) ) );
+            const string_view name{ arrName };
             bWholeCharacters.store( name.size() > 1 && ( name.size() - 1 ) % kCharacterBytes == 0 && string_view( longName ).substr( 0, name.size() ) == name );
         } };
     }
@@ -693,19 +693,19 @@ SW_TEST_CASE( ThreadNameTest, SmallBufferIsTerminatedNotOverrun )
         thread other{ ThreadTestAccess::getKey(), "TestWorker", [&]
         {
             ThreadName::setCurrentThreadName( "SwTestThread" );
-            utf8 names[6];
-            for ( utf8& letter : names )
+            utf8 arrName[6];
+            for ( utf8& letter : arrName )
             {
                 letter = 'x';
             }
-            (void)ThreadName::tryGetCurrentThreadName( names, 4 );
-            bTerminated.store( names[4] == 'x' && names[5] == 'x' );
+            (void)ThreadName::tryGetCurrentThreadName( arrName, 4 );
+            bTerminated.store( arrName[4] == 'x' && arrName[5] == 'x' );
         } };
     }
     SW_EXPECT_TRUE( bTerminated.load() );
-    utf8 unusedArray[1];
+    utf8 arrUnused[1];
     SW_EXPECT_FALSE( ThreadName::tryGetCurrentThreadName( nullptr, 16 ) );
-    SW_EXPECT_FALSE( ThreadName::tryGetCurrentThreadName( unusedArray, 0 ) );
+    SW_EXPECT_FALSE( ThreadName::tryGetCurrentThreadName( arrUnused, 0 ) );
 }
 
 // sw::atomic 은 복사되지 않고(다른 스레드가 쓰는 칸을 말없이 찢어 옮기지 않게) 이동만 된다. 리플렉션 칸용 reflected_atomic 만 복사된다.

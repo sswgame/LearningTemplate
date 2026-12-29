@@ -2,11 +2,11 @@
 	<!-- 별길 순례의 몸 — 3D 맵에 선 도트 스프라이트다. DirectionalSpriteComponent 가 카메라에서 본 방향의 구간(idle_ · walk_ + Down · Left · Right · Up)을 고르고 스프라이트를 카메라 쪽으로 돌린다.
 	     클립은 타일 마을의 주인공 것(sprites/pixel_town/hero)을 같이 쓴다 — 전용 그림은 임포트 몫이다. -->
 	<GameObject _schemaVersion="0" _name="StarRoadSpriteBody" _bActive="true">
-		<_components>
+		<_listComponent>
 			<SpriteComponent _localID="9079621422701466312" _localPosition="0,0.8,0" _localRotation="0,0,0" _localScale="1.2,1.6,1" _attachOwner="None" _attachComponent="None"
 			                 _clipPath="guid:7354100977e6417b392a277d432041b2" _materialPath="guid:39f69447798a9749b5425ce2abbe1bb4" />
 			<SpriteAnimatorComponent _localID="6519445003455735703" _startAnimation="idle_Down" _loopMode="Loop" />
 			<DirectionalSpriteComponent _localID="4417093300812657731" _idleClip="idle" _moveClip="walk" />
-		</_components>
+		</_listComponent>
 	</GameObject>
 </Prefab>

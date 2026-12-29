@@ -18,9 +18,9 @@ SW_TEST_CASE( FloatCurveKeysTest, AddKeyKeepsTimeOrder )
     SW_EXPECT_EQUAL( 0u, curve.addKey( 0.0f, 0.0f ) );
     SW_EXPECT_EQUAL( 2u, curve.addKey( 2.0f, 21.0f ) ); // 같은 시각은 뒤로
     SW_EXPECT_EQUAL( 1u, curve.addKey( 1.0f, 10.0f ) );
-    SW_REQUIRE_EQUAL( size_t( 4 ), curve._keys.size() );
-    SW_EXPECT_EQUAL( 20.0f, curve._keys[2]._value );
-    SW_EXPECT_EQUAL( 21.0f, curve._keys[3]._value );
+    SW_REQUIRE_EQUAL( size_t( 4 ), curve._listKey.size() );
+    SW_EXPECT_EQUAL( 20.0f, curve._listKey[2]._value );
+    SW_EXPECT_EQUAL( 21.0f, curve._listKey[3]._value );
 }
 
 /** @brief [FloatCurveKeysTest] 자동 접선은 가운데 키가 앞뒤 키를 잇는 기울기, 극값 키 · 끝 키가 0 이다. 손으로 정한 접선은 그대로다 */
@@ -30,18 +30,18 @@ SW_TEST_CASE( FloatCurveKeysTest, AutoTangentsFollowNeighbours )
     (void)curve.addKey( 0.0f, 0.0f );
     (void)curve.addKey( 1.0f, 1.0f );
     (void)curve.addKey( 2.0f, 4.0f );
-    SW_EXPECT_NEAR( 0.0f, curve._keys[0]._leaveTangent, 1e-6f );
-    SW_EXPECT_NEAR( 2.0f, curve._keys[1]._arriveTangent, 1e-6f ); // (4 - 0) / (2 - 0) — 한도 3 × 1 안
-    SW_EXPECT_NEAR( 2.0f, curve._keys[1]._leaveTangent, 1e-6f );
-    SW_EXPECT_NEAR( 0.0f, curve._keys[2]._arriveTangent, 1e-6f );
-    curve._keys[1]._value = 5.0f; // 극값(이웃 둘이 아래) — 평평해야 키 너머로 넘치지 않는다
+    SW_EXPECT_NEAR( 0.0f, curve._listKey[0]._leaveTangent, 1e-6f );
+    SW_EXPECT_NEAR( 2.0f, curve._listKey[1]._arriveTangent, 1e-6f ); // (4 - 0) / (2 - 0) — 한도 3 × 1 안
+    SW_EXPECT_NEAR( 2.0f, curve._listKey[1]._leaveTangent, 1e-6f );
+    SW_EXPECT_NEAR( 0.0f, curve._listKey[2]._arriveTangent, 1e-6f );
+    curve._listKey[1]._value = 5.0f; // 극값(이웃 둘이 아래) — 평평해야 키 너머로 넘치지 않는다
     curve.sortAndComputeAutoTangents();
-    SW_EXPECT_NEAR( 0.0f, curve._keys[1]._leaveTangent, 1e-6f );
+    SW_EXPECT_NEAR( 0.0f, curve._listKey[1]._leaveTangent, 1e-6f );
 
-    curve._keys[1]._bAutoTangent = false;
-    curve._keys[1]._leaveTangent = -3.0f;
+    curve._listKey[1]._bAutoTangent = false;
+    curve._listKey[1]._leaveTangent = -3.0f;
     curve.sortAndComputeAutoTangents();
-    SW_EXPECT_EQUAL( -3.0f, curve._keys[1]._leaveTangent );
+    SW_EXPECT_EQUAL( -3.0f, curve._listKey[1]._leaveTangent );
 }
 
 /** @brief [FloatCurveKeysTest] 키 여럿에서 시각마다 그 구간을 찾고, 상수 · 선형 · 3 차가 각자의 값을 낸다(키 자리에서는 키 값이다) */
@@ -94,8 +94,8 @@ SW_TEST_CASE( FloatCurveKeysTest, UserTangentsShapeTheCubic )
     (void)curve.addKey( 0.0f, 0.0f );
     (void)curve.addKey( 1.0f, 1.0f );
     SW_EXPECT_NEAR( 0.5f, *curve.evaluate( 0.5f ), 1e-5f ); // 끝 키는 평평 — 스무스스텝
-    curve._keys[0]._bAutoTangent = false;
-    curve._keys[0]._leaveTangent = 2.0f;
+    curve._listKey[0]._bAutoTangent = false;
+    curve._listKey[0]._leaveTangent = 2.0f;
     curve.sortAndComputeAutoTangents();
     // 에르미트: h10 · 2 = (t³ - 2t² + t) · 2 를 더한다 — t 0.25 에서 0.15625 + 0.28125
     SW_EXPECT_NEAR( 0.4375f, *curve.evaluate( 0.25f ), 1e-5f );
@@ -107,13 +107,13 @@ SW_TEST_CASE( FloatCurveKeysTest, EasedSegmentFollowsTheBlendCurve )
     FloatCurve curve;
     (void)curve.addKey( 0.0f, 10.0f, CurveInterpolation::Eased );
     (void)curve.addKey( 2.0f, 20.0f, CurveInterpolation::Linear );
-    curve._keys[0]._easing = BlendCurve::EaseIn; // t² (기본 지수 2)
+    curve._listKey[0]._easing = BlendCurve::EaseIn; // t² (기본 지수 2)
     SW_EXPECT_NEAR( 10.0f + 10.0f * 0.0625f, *curve.evaluate( 0.5f ), 1e-4f );
     SW_EXPECT_NEAR( 12.5f, *curve.evaluate( 1.0f ), 1e-4f );
-    curve._keys[0]._easing = BlendCurve::SmoothStep;
+    curve._listKey[0]._easing = BlendCurve::SmoothStep;
     SW_EXPECT_NEAR( 15.0f, *curve.evaluate( 1.0f ), 1e-4f );
     SW_EXPECT_NEAR( 10.0f + 10.0f * 0.15625f, *curve.evaluate( 0.5f ), 1e-4f ); // 3t² - 2t³, t 0.25
-    curve._keys[0]._easing = BlendCurve::Cut;
+    curve._listKey[0]._easing = BlendCurve::Cut;
     SW_EXPECT_NEAR( 20.0f, *curve.evaluate( 0.1f ), 1e-4f );
     SW_EXPECT_NEAR( 10.0f, *curve.evaluate( 0.0f ), 1e-4f );
 }

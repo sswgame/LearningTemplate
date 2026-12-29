@@ -32,19 +32,19 @@ namespace sw
         return XMLCatalogLoader::readInTableOrder( *this, root, context, _elementRows );
     }
 
-    AdventureCookResult AdventureCooking::evaluate( const ItemCatalog& items, const vector<hashed_string>& ingredients, AdventureDish& outDish ) const
+    AdventureCookResult AdventureCooking::evaluate( const ItemCatalog& items, const vector<hashed_string>& listIngredient, AdventureDish& outDish ) const
     {
         outDish = AdventureDish{};
-        if ( ingredients.empty() )
+        if ( listIngredient.empty() )
             return AdventureCookResult::EmptyPot;
-        if ( static_cast<int32>( ingredients.size() ) > _rules._maxIngredientCount )
+        if ( static_cast<int32>( listIngredient.size() ) > _rules._maxIngredientCount )
             return AdventureCookResult::TooManyIngredients;
         int32         heartQuarters = 0;
         float32       potency       = 0.0f;
         Duration      duration{};
         hashed_string effect{};
         bool          bMixed = false;
-        for ( const hashed_string& ingredientID : ingredients )
+        for ( const hashed_string& ingredientID : listIngredient )
         {
             const AdventureIngredientFragment* pIngredient = items.findFragment<AdventureIngredientFragment>( ingredientID );
             if ( pIngredient == nullptr )
@@ -85,19 +85,19 @@ namespace sw
             outDish._effectTier = 3;
         else if ( potency >= effectDef._tier2Potency )
             outDish._effectTier = 2;
-        const Duration totalDuration = duration + _rules._durationPerIngredient * static_cast<int64>( ingredients.size() );
+        const Duration totalDuration = duration + _rules._durationPerIngredient * static_cast<int64>( listIngredient.size() );
         outDish._duration            = totalDuration < effectDef._maxDuration ? totalDuration : effectDef._maxDuration;
         return AdventureCookResult::Ok;
     }
 
-    AdventureCookResult AdventureCooking::cook( const vector<hashed_string>& ingredients, Inventory& inventory, Crafter& crafter, const RecipeCatalog& recipes,
+    AdventureCookResult AdventureCooking::cook( const vector<hashed_string>& listIngredient, Inventory& inventory, Crafter& crafter, const RecipeCatalog& recipes,
                                                 int32 level, AdventureDish& outDish ) const
     {
-        const AdventureCookResult result = evaluate( inventory.getCatalog(), ingredients, outDish );
+        const AdventureCookResult result = evaluate( inventory.getCatalog(), listIngredient, outDish );
         if ( result != AdventureCookResult::Ok )
             return result;
         ItemStackList pot;
-        for ( const hashed_string& ingredientID : ingredients )
+        for ( const hashed_string& ingredientID : listIngredient )
         {
             pot.addItem( ingredientID, 1 );
         }
@@ -110,7 +110,7 @@ namespace sw
             for ( const RecipeDef& recipe : recipes.getAll() )
             {
                 const bool bSingleOutput   = recipe._outputs.getItems().size() == 1;
-                const bool bExactInputs    = recipe._tagInputs.empty() && recipe._inputs.hasSameItems( pot ); // 태그 재료는 제작이 가방에서 고르므로 냄비에 없는 것을 쓴다
+                const bool bExactInputs    = recipe._listTagInput.empty() && recipe._inputs.hasSameItems( pot ); // 태그 재료는 제작이 가방에서 고르므로 냄비에 없는 것을 쓴다
                 const bool bRecipeMismatch = ( recipe._station == _rules._station ) == false || bSingleOutput == false || bExactInputs == false;
                 if ( bRecipeMismatch )
                     continue;

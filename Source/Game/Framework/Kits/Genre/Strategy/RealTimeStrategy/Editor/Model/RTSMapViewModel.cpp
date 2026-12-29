@@ -60,7 +60,7 @@ namespace sw::editor
             /** @brief @p cell 에 놓인, 추출기가 올라갈 수 있는 크기 @p size 의 자원 배치입니다. 없으면 nullptr 입니다. */
             static const SkirmishUnitPlacement* findExtractorNode( const RTSCatalog& catalog, const SkirmishMap& map, const int2& cell, int32 size )
             {
-                for ( const SkirmishUnitPlacement& placement : map._placements )
+                for ( const SkirmishUnitPlacement& placement : map._listPlacement )
                 {
                     const RTSUnitDef* pNode = catalog.find( placement._unitID );
                     const bool        bNode = pNode != nullptr && pNode->_bNeedsExtractor && pNode->_footprint == size;
@@ -81,7 +81,7 @@ namespace sw::editor
                 SkirmishGameModeComponent* pDirector = pManager != nullptr ? SkirmishGameModeComponent::findInScene( *pManager ) : nullptr;
                 if ( pDirector == nullptr )
                     return false;
-                outValue = static_cast<float64>( pDirector->getMutableMap()._placements.size() );
+                outValue = static_cast<float64>( pDirector->getMutableMap()._listPlacement.size() );
                 return true;
             }
         };
@@ -118,17 +118,17 @@ namespace sw::editor
             }
             case RTSMapTool::Remove:
             {
-                const size_t before = map._placements.size();
-                VectorUtil::removeIf( map._placements, [&catalog, &cell]( const SkirmishUnitPlacement& placement )
+                const size_t before = map._listPlacement.size();
+                VectorUtil::removeIf( map._listPlacement, [&catalog, &cell]( const SkirmishUnitPlacement& placement )
                 { return RTSMapViewModelInternal::overlaps( catalog, placement, cell, 1 ); } );
-                return map._placements.size() != before ? RTSMapEditResult::Ok : RTSMapEditResult::Nothing;
+                return map._listPlacement.size() != before ? RTSMapEditResult::Ok : RTSMapEditResult::Nothing;
             }
             case RTSMapTool::Start:
             {
-                const bool bKnownOwner = 0 <= _owner && static_cast<size_t>( _owner ) < map._playerStarts.size();
+                const bool bKnownOwner = 0 <= _owner && static_cast<size_t>( _owner ) < map._listPlayerStart.size();
                 if ( bKnownOwner == false )
                     return RTSMapEditResult::UnknownOwner;
-                map._playerStarts[static_cast<size_t>( _owner )]._position = float2{ static_cast<float32>( cell._x ) + 0.5f, static_cast<float32>( cell._y ) + 0.5f };
+                map._listPlayerStart[static_cast<size_t>( _owner )]._position = float2{ static_cast<float32>( cell._x ) + 0.5f, static_cast<float32>( cell._y ) + 0.5f };
                 return RTSMapEditResult::Ok;
             }
             case RTSMapTool::Count:
@@ -146,7 +146,7 @@ namespace sw::editor
         if ( bNotPlaceable )
             return RTSMapEditResult::UnknownUnit;
         const bool bResource   = pDef->_type == RTSUnitType::Resource;
-        const bool bKnownOwner = 0 <= _owner && static_cast<size_t>( _owner ) < map._playerStarts.size();
+        const bool bKnownOwner = 0 <= _owner && static_cast<size_t>( _owner ) < map._listPlayerStart.size();
         if ( bResource == false && bKnownOwner == false )
             return RTSMapEditResult::UnknownOwner;
 
@@ -175,7 +175,7 @@ namespace sw::editor
                     return RTSMapEditResult::Terrain;
             }
         }
-        for ( const SkirmishUnitPlacement& other : map._placements )
+        for ( const SkirmishUnitPlacement& other : map._listPlacement )
         {
             if ( &other != pNode && RTSMapViewModelInternal::overlaps( catalog, other, cell, size ) )
                 return RTSMapEditResult::Occupied;
@@ -188,7 +188,7 @@ namespace sw::editor
         placement._unitID = CatalogKey<RTSUnitDef>{ _unitID };
         placement._owner  = bResource ? RTSSimulation::kNoOwner : _owner;
         placement._cell   = cell;
-        map._placements.push_back( placement );
+        map._listPlacement.push_back( placement );
         return RTSMapEditResult::Ok;
     }
 
@@ -238,8 +238,8 @@ namespace sw::editor
         outState._height = 0;
         outState._tool   = _tool;
         outState._owner  = _owner;
-        outState._starts.clear();
-        outState._unitIDs.clear();
+        outState._listStart.clear();
+        outState._listUnitID.clear();
         SkirmishGameModeComponent* pDirector = RTSMapViewModelInternal::findDirector();
         if ( pDirector == nullptr || refreshAssets( pDirector->getUnitDataPath(), pDirector->getMutableMap()._tileMapPath.c_str() ) == false )
             return;
@@ -253,29 +253,29 @@ namespace sw::editor
             if ( _unitID.empty() )
                 _unitID = def._id;
             if ( def._id == _unitID )
-                outState._unitIndex = static_cast<uint32>( outState._unitIDs.size() );
-            outState._unitIDs.push_back( string( def._id.c_str() ) );
+                outState._unitIndex = static_cast<uint32>( outState._listUnitID.size() );
+            outState._listUnitID.push_back( string( def._id.c_str() ) );
         }
 
         const SkirmishMap& map     = pDirector->getMutableMap();
         const TileMapData& tileMap = *_pTileMap;
         outState._width            = tileMap._width;
         outState._height           = tileMap._height;
-        outState._cells.assign( static_cast<size_t>( tileMap._width ) * static_cast<size_t>( tileMap._height ), static_cast<uint8>( RTSMapCellType::Ground ) );
+        outState._listCell.assign( static_cast<size_t>( tileMap._width ) * static_cast<size_t>( tileMap._height ), static_cast<uint8>( RTSMapCellType::Ground ) );
         const optional<uint32> cliffLayer = tileMap.findDataLayer( SkirmishMap::kCliffLayer );
         const optional<uint32> waterLayer = tileMap.findDataLayer( SkirmishMap::kWaterLayer );
         for ( int32 y = 0; y < tileMap._height; ++y )
         {
             for ( int32 x = 0; x < tileMap._width; ++x )
             {
-                uint8& cell = outState._cells[static_cast<size_t>( y ) * static_cast<size_t>( tileMap._width ) + static_cast<size_t>( x )];
+                uint8& cell = outState._listCell[static_cast<size_t>( y ) * static_cast<size_t>( tileMap._width ) + static_cast<size_t>( x )];
                 if ( RTSMapViewModelInternal::isMarked( tileMap, cliffLayer, x, y ) )
                     cell = static_cast<uint8>( RTSMapCellType::Cliff );
                 else if ( RTSMapViewModelInternal::isMarked( tileMap, waterLayer, x, y ) )
                     cell = static_cast<uint8>( RTSMapCellType::Water );
             }
         }
-        for ( const SkirmishUnitPlacement& placement : map._placements )
+        for ( const SkirmishUnitPlacement& placement : map._listPlacement )
         {
             const int32 size = RTSMapViewModelInternal::computeFootprint( catalog.find( placement._unitID ) );
             const uint8 type = placement._owner < 0 ? static_cast<uint8>( RTSMapCellType::Resource )
@@ -286,13 +286,13 @@ namespace sw::editor
                 {
                     const bool bInside = 0 <= x && x < tileMap._width && 0 <= y && y < tileMap._height;
                     if ( bInside )
-                        outState._cells[static_cast<size_t>( y ) * static_cast<size_t>( tileMap._width ) + static_cast<size_t>( x )] = type;
+                        outState._listCell[static_cast<size_t>( y ) * static_cast<size_t>( tileMap._width ) + static_cast<size_t>( x )] = type;
                 }
             }
         }
-        for ( const SkirmishPlayerStart& start : map._playerStarts )
+        for ( const SkirmishPlayerStart& start : map._listPlayerStart )
         {
-            outState._starts.push_back( int2{ static_cast<int32>( start._position._x ), static_cast<int32>( start._position._y ) } );
+            outState._listStart.push_back( int2{ static_cast<int32>( start._position._x ), static_cast<int32>( start._position._y ) } );
         }
     }
 

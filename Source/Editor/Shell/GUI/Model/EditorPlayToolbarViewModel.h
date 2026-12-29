@@ -41,7 +41,7 @@ namespace sw::editor
         uint8                                        _bConfirmUnsavedPlay{ SW_FALSE }; ///< 다음 그리기에서 미저장 확인 모달을 연다
         uint8                                        _bStartAtCamera{ SW_FALSE };      ///< Play 를 에디터 카메라 위치에서 시작한다
         uint8                                        _bAutoplayOffered{ SW_FALSE };    ///< 마지막 프레임에 자동 플레이 단추를 내놓았다(줄에 그렸거나 ">>" 펼침 안에 있다)
-        EnumArray<EditorPlayToolbarSection, float32> _sectionWidths{};                 ///< 묶음마다 마지막으로 그린 폭(넘침 판정)
+        EnumArray<EditorPlayToolbarSection, float32> _arrSectionWidth{};               ///< 묶음마다 마지막으로 그린 폭(넘침 판정)
     };
 
     /** @brief 툴바가 한 프레임 그릴 값입니다(`EditorPlayToolbarViewModel::gather`). */

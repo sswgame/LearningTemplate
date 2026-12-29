@@ -55,8 +55,8 @@ namespace sw
 
             static uint64 computeFrameBytes( const AnimationRewindFrame& frame )
             {
-                return kFrameOverheadBytes + frame._poseByte.size() + ( frame._state._notifies.size() + frame._state._curveNames.size() ) * sizeof( hashed_string ) +
-                       frame._state._curveValues.size() * sizeof( float32 );
+                return kFrameOverheadBytes + frame._poseByte.size() + ( frame._state._listNotify.size() + frame._state._listCurveName.size() ) * sizeof( hashed_string ) +
+                       frame._state._listCurveValue.size() * sizeof( float32 );
             }
 
             static int16 quantize( float32 value, float32 range )
@@ -96,12 +96,12 @@ namespace sw
                 return line.toString();
             }
 
-            static DevCommandResult runAnimationRewind( const vector<string>& arguments )
+            static DevCommandResult runAnimationRewind( const vector<string>& listArgument )
             {
-                if ( arguments.size() == 1 )
+                if ( listArgument.size() == 1 )
                 {
                     bool bOn = false;
-                    if ( StringUtil::tryParseBool( arguments[0], bOn ) == false )
+                    if ( StringUtil::tryParseBool( listArgument[0], bOn ) == false )
                         return DevCommandFailure::invalidArguments();
                     AnimationRewindRecorder::setRecordingRequested( bOn );
                 }
@@ -124,13 +124,13 @@ namespace sw
                     return;
                 }
                 writer.addLine( "rewind", describeRewind( *pRewind ) );
-                const vector<AnimationRewindTrack>& tracks = pRewind->getTracks();
-                if ( tracks.empty() )
+                const vector<AnimationRewindTrack>& listTrack = pRewind->getTracks();
+                if ( listTrack.empty() )
                     return;
                 const DebugHUDRegistrySubsystem* const pRegistry = engine::findSubsystem<DebugHUDRegistrySubsystem>();
                 const GameObjectHandle                 target    = pRegistry != nullptr ? pRegistry->getTarget() : GameObjectHandle{};
-                const AnimationRewindTrack*            pTrack    = tracks.data();
-                for ( const AnimationRewindTrack& track : tracks )
+                const AnimationRewindTrack*            pTrack    = listTrack.data();
+                for ( const AnimationRewindTrack& track : listTrack )
                 {
                     if ( target.isValid() && track._target.objectID() == target.objectID() )
                     {
@@ -144,17 +144,17 @@ namespace sw
                     writer.addLine( "latest frame", to_string( pTrack->getFrame( pTrack->_count - 1 )._frameIndex ) );
             }
 
-            static DevCommandResult runAnimationRewindSeconds( const vector<string>& arguments )
+            static DevCommandResult runAnimationRewindSeconds( const vector<string>& listArgument )
             {
                 float32    seconds                 = 0.0f;
-                const bool bInvalidWindowArguments = DevCommandRegistrySubsystem::readPositiveFloatArgument( arguments[0], seconds ) == false;
+                const bool bInvalidWindowArguments = DevCommandRegistrySubsystem::readPositiveFloatArgument( listArgument[0], seconds ) == false;
                 if ( bInvalidWindowArguments )
                     return DevCommandFailure::invalidArguments();
                 AnimationRewindRecorder::setRequestedWindowSeconds( Duration::fromSeconds( seconds ) );
                 return DevCommandReply::okFormat( "rewind window = %# s", AnimationRewindRecorder::getRequestedWindowSeconds().toSecondsFloat32() );
             }
 
-            static DevCommandResult runAnimationRewindScrub( const vector<string>& arguments )
+            static DevCommandResult runAnimationRewindScrub( const vector<string>& listArgument )
             {
                 AnimationSubsystem* pSystem = findActiveAnimationSystem();
                 if ( pSystem == nullptr )
@@ -163,13 +163,13 @@ namespace sw
                 if ( pRewind == nullptr )
                     return DevCommandFailure::make( "the active scene's animation system has no rewind observer" );
                 AnimationRewindRecorder& rewind = *pRewind;
-                if ( arguments.size() == 1 && StringUtil::equals( arguments[0], "resume", TextCase::IgnoreCase ) )
+                if ( listArgument.size() == 1 && StringUtil::equals( listArgument[0], "resume", TextCase::IgnoreCase ) )
                 {
                     rewind.clearScrub();
                     return DevCommandReply::ok( describeRewind( rewind ) );
                 }
                 float32    secondsAgo              = 0.0f;
-                const bool bInvalidRewindArguments = DevCommandRegistrySubsystem::readFloatArgument( arguments[0], 0.0f, MathUtil::kMaxFloat, secondsAgo ) == false;
+                const bool bInvalidRewindArguments = DevCommandRegistrySubsystem::readFloatArgument( listArgument[0], 0.0f, MathUtil::kMaxFloat, secondsAgo ) == false;
                 if ( bInvalidRewindArguments )
                     return DevCommandFailure::invalidArguments();
                 if ( rewind.getTracks().empty() )
@@ -192,7 +192,7 @@ namespace sw
             AnimationRewindHook()
                 : _recorder{}
                 , _scratchPose{}
-                , _handleScratchList{}
+                , _listHandleScratch{}
                 , _bApplied{ SW_FALSE }
             {
             }
@@ -243,7 +243,7 @@ namespace sw
                     _recorder.recordMesh( *pSkeletalMesh, frameIndex );
                 }
                 AnimationDebugState state;
-                system.getObjectManager().forEachActiveRegistered<SpriteAnimatorComponent>( _handleScratchList, [this, &state, frameIndex]( SpriteAnimatorComponent& animator )
+                system.getObjectManager().forEachActiveRegistered<SpriteAnimatorComponent>( _listHandleScratch, [this, &state, frameIndex]( SpriteAnimatorComponent& animator )
                 {
                     if ( animator.isPlaying() == false )
                         return;
@@ -264,11 +264,11 @@ namespace sw
                     if ( pFrame == nullptr || pFrame->_boneCount == 0 )
                         continue;
                     AnimationRewindRecorder::decodePose( *pFrame, _scratchPose );
-                    _scratchPose.setSegmentScales( pTrack->_segmentScales );
+                    _scratchPose.setSegmentScales( pTrack->_listSegmentScale );
                     if ( pSkeletalMesh->applyRewindPose( _scratchPose ) )
                         _bApplied = SW_TRUE;
                 }
-                system.getObjectManager().forEachActiveRegistered<SpriteAnimatorComponent>( _handleScratchList, [this, scrubTime]( SpriteAnimatorComponent& animator )
+                system.getObjectManager().forEachActiveRegistered<SpriteAnimatorComponent>( _listHandleScratch, [this, scrubTime]( SpriteAnimatorComponent& animator )
                 {
                     if ( animator.isPlaying() == false )
                         return;
@@ -282,7 +282,7 @@ namespace sw
         private:
             AnimationRewindRecorder _recorder;
             Pose                    _scratchPose;       ///< 되감기 포즈를 해석할 임시 포즈다(재사용)
-            vector<ComponentHandle> _handleScratchList; ///< 스프라이트 애니메이터 순회의 핸들 사본이다(재사용)
+            vector<ComponentHandle> _listHandleScratch; ///< 스프라이트 애니메이터 순회의 핸들 사본이다(재사용)
             uint8                   _bApplied : 1;      ///< 지난 프레임에 되감기 포즈를 적용했다는 표시다. 되감기가 끝나면 다시 평가하게 한다
         };
 
@@ -324,8 +324,8 @@ namespace sw
     }
 
     AnimationRewindRecorder::AnimationRewindRecorder()
-        : _tracks{}
-        , _trackIndexMap{}
+        : _listTrack{}
+        , _mapTrackIndex{}
         , _byteCount{ 0 }
         , _clock{ 0.0 }
         , _scrubTime{ 0.0 }
@@ -390,42 +390,42 @@ namespace sw
     AnimationRewindTrack& AnimationRewindRecorder::getOrCreateTrack( const Component& target, AnimationRewindType type )
     {
         const ComponentHandle handle  = target.getHandle();
-        const auto            foundIt = _trackIndexMap.find( handle );
-        if ( foundIt != _trackIndexMap.end() )
-            return _tracks[foundIt->second];
+        const auto            foundIt = _mapTrackIndex.find( handle );
+        if ( foundIt != _mapTrackIndex.end() )
+            return _listTrack[foundIt->second];
         AnimationRewindTrack track{};
         track._target = handle;
         track._type   = type;
         track._label  = string( target.getOwnerName().c_str() );
-        _trackIndexMap.emplace( handle, static_cast<uint32>( _tracks.size() ) );
-        _tracks.push_back( std::move( track ) );
-        return _tracks.back();
+        _mapTrackIndex.emplace( handle, static_cast<uint32>( _listTrack.size() ) );
+        _listTrack.push_back( std::move( track ) );
+        return _listTrack.back();
     }
 
     AnimationRewindFrame& AnimationRewindRecorder::appendFrame( AnimationRewindTrack& track )
     {
         // 가장 오래된 프레임이 창 밖이면 그 자리를 다시 쓴다(용량 · 목록의 할당을 그대로 쓴다). 아니면 고리를 늘린다.
         // 고리가 꽉 찼을 때만 다시 쓴다. 빈 자리가 있는데 다시 쓰면 새 프레임이 살아 있는 범위 밖에 놓여, 버린 옛 프레임이 가장 새 것이 된다.
-        const bool bFull          = track._count == track._frames.size();
+        const bool bFull          = track._count == track._listFrame.size();
         const bool bOldestExpired = track._count > 0 && _clock - track.getFrame( 0 )._time > _window.toSeconds();
         if ( bFull && bOldestExpired )
         {
-            AnimationRewindFrame& reused = track._frames[track._head];
+            AnimationRewindFrame& reused = track._listFrame[track._head];
             _byteCount -= AnimationRewindRecorderInternal::computeFrameBytes( reused ); // 새 내용은 채운 쪽이 더한다
-            track._head = ( track._head + 1 ) % static_cast<uint32>( track._frames.size() );
+            track._head = ( track._head + 1 ) % static_cast<uint32>( track._listFrame.size() );
             return reused;
         }
-        if ( track._count < track._frames.size() )
+        if ( track._count < track._listFrame.size() )
         {
             ++track._count;
-            return track._frames[( track._head + track._count - 1 ) % track._frames.size()];
+            return track._listFrame[( track._head + track._count - 1 ) % track._listFrame.size()];
         }
         // 꽉 찼다 — 순서대로 펴고(머리 = 0) 뒤에 붙인다.
-        std::rotate( track._frames.begin(), track._frames.begin() + track._head, track._frames.end() );
+        std::rotate( track._listFrame.begin(), track._listFrame.begin() + track._head, track._listFrame.end() );
         track._head = 0;
-        track._frames.emplace_back();
+        track._listFrame.emplace_back();
         ++track._count;
-        return track._frames.back();
+        return track._listFrame.back();
     }
 
     void AnimationRewindRecorder::recordMesh( const SkeletalMeshComponent& skeletalMesh, uint64 frameIndex )
@@ -433,15 +433,15 @@ namespace sw
         if ( _bEnabled == SW_FALSE || _bScrubbing == SW_TRUE )
             return;
         AnimationRewindTrack& track = getOrCreateTrack( skeletalMesh, AnimationRewindType::Skeletal );
-        if ( track._parentIndices.size() != skeletalMesh.getSkeleton().getBoneCount() )
-            track._parentIndices = skeletalMesh.getSkeleton().getParentIndices();
+        if ( track._listParentIndex.size() != skeletalMesh.getSkeleton().getBoneCount() )
+            track._listParentIndex = skeletalMesh.getSkeleton().getParentIndices();
         AnimationRewindFrame& frame             = appendFrame( track );
         frame._time                             = _clock;
         frame._frameIndex                       = frameIndex;
         const GameObjectManager* const pManager = skeletalMesh.findManager();
         frame._absoluteMatrix                   = pManager != nullptr ? pManager->getWorldOrigin().toAbsolute( skeletalMesh.getWorldMatrix() ) : skeletalMesh.getWorldMatrix();
         encodePose( skeletalMesh.getLocalPose(), frame );
-        track._segmentScales = skeletalMesh.getLocalPose().getSegmentScales();
+        track._listSegmentScale = skeletalMesh.getLocalPose().getSegmentScales();
         frame._state.reset();
         skeletalMesh.collectDebugState( frame._state );
         _byteCount += AnimationRewindRecorderInternal::computeFrameBytes( frame );
@@ -465,28 +465,28 @@ namespace sw
     void AnimationRewindRecorder::trimToSpan()
     {
         const float64 oldest = _clock - _window.toSeconds();
-        for ( AnimationRewindTrack& track : _tracks )
+        for ( AnimationRewindTrack& track : _listTrack )
         {
             while ( track._count > 0 && track.getFrame( 0 )._time < oldest )
             {
                 _byteCount -= AnimationRewindRecorderInternal::computeFrameBytes( track.getFrame( 0 ) );
-                track._head = ( track._head + 1 ) % static_cast<uint32>( track._frames.size() );
+                track._head = ( track._head + 1 ) % static_cast<uint32>( track._listFrame.size() );
                 --track._count;
             }
         }
-        const size_t trackCountBefore = _tracks.size();
-        VectorUtil::removeIf( _tracks, []( const AnimationRewindTrack& track )
+        const size_t trackCountBefore = _listTrack.size();
+        VectorUtil::removeIf( _listTrack, []( const AnimationRewindTrack& track )
         { return track._count == 0; } );
-        if ( _tracks.size() != trackCountBefore )
+        if ( _listTrack.size() != trackCountBefore )
             rebuildTrackIndex();
     }
 
     void AnimationRewindRecorder::rebuildTrackIndex()
     {
-        _trackIndexMap.clear();
-        for ( uint32 trackIndex = 0; trackIndex < static_cast<uint32>( _tracks.size() ); ++trackIndex )
+        _mapTrackIndex.clear();
+        for ( uint32 trackIndex = 0; trackIndex < static_cast<uint32>( _listTrack.size() ); ++trackIndex )
         {
-            _trackIndexMap.emplace( _tracks[trackIndex]._target, trackIndex );
+            _mapTrackIndex.emplace( _listTrack[trackIndex]._target, trackIndex );
         }
     }
 
@@ -499,7 +499,7 @@ namespace sw
     float64 AnimationRewindRecorder::getEarliestTime() const
     {
         float64 earliest = _clock;
-        for ( const AnimationRewindTrack& track : _tracks )
+        for ( const AnimationRewindTrack& track : _listTrack )
         {
             earliest = MathUtil::min( earliest, track.getFrame( 0 )._time );
         }
@@ -510,7 +510,7 @@ namespace sw
     {
         float64 latest    = 0.0;
         bool    bAnyFrame = false;
-        for ( const AnimationRewindTrack& track : _tracks )
+        for ( const AnimationRewindTrack& track : _listTrack )
         {
             latest    = bAnyFrame ? MathUtil::max( latest, track.getFrame( track._count - 1 )._time ) : track.getFrame( track._count - 1 )._time;
             bAnyFrame = true;
@@ -520,14 +520,14 @@ namespace sw
 
     const AnimationRewindTrack* AnimationRewindRecorder::findTrack( const ComponentHandle& target ) const
     {
-        const auto foundIt = _trackIndexMap.find( target );
-        return foundIt != _trackIndexMap.end() ? &_tracks[foundIt->second] : nullptr;
+        const auto foundIt = _mapTrackIndex.find( target );
+        return foundIt != _mapTrackIndex.end() ? &_listTrack[foundIt->second] : nullptr;
     }
 
     void AnimationRewindRecorder::clear()
     {
-        _tracks.clear();
-        _trackIndexMap.clear();
+        _listTrack.clear();
+        _mapTrackIndex.clear();
         _byteCount  = 0;
         _bScrubbing = SW_FALSE;
     }
@@ -557,11 +557,11 @@ namespace sw
         for ( uint32 boneIndex = 0; boneIndex < boneCount; ++boneIndex )
         {
             // 회전은 w ≥ 0 쪽으로 맞춰(같은 회전) 성분마다 [-1, 1] 을 int16 으로.
-            quaternion rotation        = pose.getRotations()[boneIndex];
-            rotation                   = rotation.normalized();
-            const float32 sign         = rotation._w < 0.0f ? -1.0f : 1.0f;
-            const float32 rotations[4] = { rotation._x * sign, rotation._y * sign, rotation._z * sign, rotation._w * sign };
-            for ( const float32 component : rotations )
+            quaternion rotation          = pose.getRotations()[boneIndex];
+            rotation                     = rotation.normalized();
+            const float32 sign           = rotation._w < 0.0f ? -1.0f : 1.0f;
+            const float32 arrRotation[4] = { rotation._x * sign, rotation._y * sign, rotation._z * sign, rotation._w * sign };
+            for ( const float32 component : arrRotation )
             {
                 ByteOrderCodec::appendInt16( outFrame._poseByte, AnimationRewindRecorderInternal::quantize( component, 1.0f ) );
             }
@@ -609,19 +609,19 @@ namespace sw
         }
     }
 
-    void AnimationRewindRecorder::computeAbsoluteBonePositions( const AnimationRewindTrack& track, const AnimationRewindFrame& frame, vector<AbsolutePosition>& outPositions )
+    void AnimationRewindRecorder::computeAbsoluteBonePositions( const AnimationRewindTrack& track, const AnimationRewindFrame& frame, vector<AbsolutePosition>& outListPosition )
     {
-        outPositions.clear();
-        if ( frame._boneCount == 0 || track._parentIndices.size() != frame._boneCount )
+        outListPosition.clear();
+        if ( frame._boneCount == 0 || track._listParentIndex.size() != frame._boneCount )
             return;
         Pose pose;
         decodePose( frame, pose );
-        pose.setSegmentScales( track._segmentScales );
-        vector<float4x4> models;
-        pose.computeModelSpace( track._parentIndices, models );
-        for ( const float4x4& model : models )
+        pose.setSegmentScales( track._listSegmentScale );
+        vector<float4x4> listModel;
+        pose.computeModelSpace( track._listParentIndex, listModel );
+        for ( const float4x4& model : listModel )
         {
-            outPositions.push_back( AbsolutePosition{ float3::transform( model.getTranslation(), frame._absoluteMatrix ) } );
+            outListPosition.push_back( AbsolutePosition{ float3::transform( model.getTranslation(), frame._absoluteMatrix ) } );
         }
     }
 

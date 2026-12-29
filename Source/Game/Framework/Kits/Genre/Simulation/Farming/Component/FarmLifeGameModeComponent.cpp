@@ -367,20 +367,20 @@ namespace sw
         const Inventory* const pBag = findBag();
         if ( pBag == nullptr )
             return;
-        vector<hashed_string> items;
+        vector<hashed_string> listItem;
         for ( int32 slot = 0; slot < pBag->getSlotCount(); ++slot )
         {
             const InventorySlot& stack = pBag->getSlot( slot );
             if ( stack.isEmpty() == false )
-                (void)VectorUtil::addUnique( items, stack._itemID );
+                (void)VectorUtil::addUnique( listItem, stack._itemID );
         }
-        if ( items.empty() )
+        if ( listItem.empty() )
         {
             _state._heldItem = hashed_string{};
             return;
         }
-        const optional<size_t> current = VectorUtil::findIndex( items, _state._heldItem );
-        _state._heldItem               = items[current.has_value() ? ( *current + 1 ) % items.size() : 0];
+        const optional<size_t> current = VectorUtil::findIndex( listItem, _state._heldItem );
+        _state._heldItem               = listItem[current.has_value() ? ( *current + 1 ) % listItem.size() : 0];
         SW_LOG_INFO_ID( "FarmLife.Held", "[Farm] 손에 든 것: %#", _state._heldItem.c_str() );
     }
 
@@ -447,7 +447,7 @@ namespace sw
         FarmGameModeComponent* const pFarm = getOwner().getComponent<FarmGameModeComponent>();
         if ( pFarm == nullptr )
             return false;
-        for ( const GameObjectHandle handle : _spots )
+        for ( const GameObjectHandle handle : _listSpot )
         {
             const FarmInteractionPointComponent* const pSpot = findOn<FarmInteractionPointComponent>( handle );
             AbsolutePosition                           position;
@@ -475,7 +475,7 @@ namespace sw
         const FarmGameModeComponent* const   pFarm    = getOwner().getComponent<FarmGameModeComponent>();
         const FarmInteractionPointComponent* pNearest = nullptr;
         float32                              nearest  = _spotReach;
-        for ( const GameObjectHandle handle : _spots )
+        for ( const GameObjectHandle handle : _listSpot )
         {
             AbsolutePosition spot;
             if ( pFarm == nullptr || pFarm->tryGetObjectPosition( handle, spot ) == false )

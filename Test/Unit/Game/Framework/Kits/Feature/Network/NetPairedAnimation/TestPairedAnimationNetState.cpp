@@ -18,14 +18,14 @@ SW_TEST_CASE( PairedAnimationNetStateTest, StateRoundTripsAndRejectsOverLimits )
     using Message = NetPairedAnimationMessage;
     PairedAnimationNetState sent;
     sent._assetPath                 = "Character/Paired/Takedown.pairedanim.json";
-    sent._roleNetIDs             = { 0x1122334455667788ull, 0, 42 };
+    sent._listRoleNetID             = { 0x1122334455667788ull, 0, 42 };
     sent._snapshot._sessionID       = 9;
     sent._snapshot._anchorTime      = 0.75f;
     sent._snapshot._nextNotifyIndex = 2;
     PairedAnimationRoleSnapshot role;
     role._phase           = PairedAnimationRolePhase::Playing;
     role._entryAnchorTime = 0.25f;
-    sent._snapshot._roles.push_back( role );
+    sent._snapshot._listRole.push_back( role );
     PairedAnimationSessionStateBody body;
     SW_REQUIRE_TRUE( sent.tryMakeBody( body ) );
     test::NetBodyTestUtil::expectStrict<Message::Table::MessageOf<NetPairedAnimationSessionStateMessage>>( body );
@@ -34,11 +34,11 @@ SW_TEST_CASE( PairedAnimationNetStateTest, StateRoundTripsAndRejectsOverLimits )
     PairedAnimationNetState received;
     SW_REQUIRE_TRUE( PairedAnimationNetState::tryFromBody( body, received ) );
     SW_EXPECT_TRUE( received._assetPath == sent._assetPath );
-    SW_EXPECT_TRUE( received._roleNetIDs == sent._roleNetIDs );
+    SW_EXPECT_TRUE( received._listRoleNetID == sent._listRoleNetID );
     SW_EXPECT_EQUAL( uint32{ 9 }, received._snapshot._sessionID );
     SW_EXPECT_EQUAL( 0.75f, received._snapshot._anchorTime );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, received._snapshot._roles.size() );
-    SW_EXPECT_TRUE( received._snapshot._roles[0]._phase == PairedAnimationRolePhase::Playing );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, received._snapshot._listRole.size() );
+    SW_EXPECT_TRUE( received._snapshot._listRole[0]._phase == PairedAnimationRolePhase::Playing );
 
     PairedAnimationNetState noPath = sent;
     noPath._assetPath.clear();
@@ -46,7 +46,7 @@ SW_TEST_CASE( PairedAnimationNetStateTest, StateRoundTripsAndRejectsOverLimits )
     SW_EXPECT_FALSE( noPath.tryMakeBody( noPathBody ) );
 
     PairedAnimationSessionStateBody crowded = body;
-    crowded._roleNetIDs.assign( static_cast<size_t>( PairedAnimationNetLimit::kMaxRoleCount ) + 1, NetObjectID{ 1 } );
+    crowded._listRoleNetID.assign( static_cast<size_t>( PairedAnimationNetLimit::kMaxRoleCount ) + 1, NetObjectID{ 1 } );
     test::NetBodyTestUtil::expectWriteRefused<Message::Table::MessageOf<NetPairedAnimationSessionStateMessage>>( crowded );
     PairedAnimationSessionStateBody longPath = body;
     longPath._assetPath.assign( static_cast<size_t>( PairedAnimationNetLimit::kMaxAssetPathBytes ) + 1, 'a' );
@@ -54,7 +54,7 @@ SW_TEST_CASE( PairedAnimationNetStateTest, StateRoundTripsAndRejectsOverLimits )
 
     // 스냅숏도 칸 선언이다 — 역할 상한을 넘거나 시각이 유한하지 않으면 바이트를 내지 않는다.
     PairedAnimationSessionSnapshot crowdedSnapshot = sent._snapshot;
-    crowdedSnapshot._roles.resize( static_cast<size_t>( PairedAnimationSessionSnapshot::kMaxRoleCount ) + 1 );
+    crowdedSnapshot._listRole.resize( static_cast<size_t>( PairedAnimationSessionSnapshot::kMaxRoleCount ) + 1 );
     vector<uint8> snapshotBytes;
     SW_EXPECT_FALSE( crowdedSnapshot.writeBytes( snapshotBytes ) );
     SW_EXPECT_TRUE( snapshotBytes.empty() );

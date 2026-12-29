@@ -36,7 +36,7 @@ namespace sw
         struct VulkanRHIDeviceResourcesInternal
         {
             /** @brief 정점 속성 형식의 VkFormat 입니다. Half4 는 정점 입력 필수 지원 형식이다(VK 명세 필수 형식 표). */
-            static constexpr auto kVkVertexFormats = EnumArray<RHIVertexAttributeFormat, VkFormat>::makeKeyed( {
+            static constexpr auto kArrVkVertexFormat = EnumArray<RHIVertexAttributeFormat, VkFormat>::makeKeyed( {
                 {  RHIVertexAttributeFormat::Float2,       VK_FORMAT_R32G32_SFLOAT},
                 {  RHIVertexAttributeFormat::Float3,    VK_FORMAT_R32G32B32_SFLOAT},
                 {  RHIVertexAttributeFormat::Float4, VK_FORMAT_R32G32B32A32_SFLOAT},
@@ -192,7 +192,7 @@ namespace sw
     bool VulkanRHIDevice::allocateStructuredUploadStaging( uint64 sizeBytes, uint64& outOffset, VkBuffer& outBuffer )
     {
         const uint32                           slotIndex = getFrameSlot();
-        VulkanRHIDevice::StructuredUploadSlot& slot      = _structuredUploadSlots[slotIndex];
+        VulkanRHIDevice::StructuredUploadSlot& slot      = _arrStructuredUploadSlot[slotIndex];
 
         // 슬롯이 다시 내 차례가 됐다는 것은 beginFrame 이 그 슬롯의 펜스를 기다렸다는 뜻이다. 오프셋을 되감는다.
         // 같은 펜스 구간(같은 프레임) 안의 두 번째 호출은 앞선 복사가 아직 스테이징을 읽을 수 있으므로 이어 쓴다.
@@ -294,10 +294,10 @@ namespace sw
 
         // 프레임 스트림에 기록하는 길만 쓴다(다른 길 · 빈 갱신은 만들지 않는다). 렌더 스레드가 프레임마다 여러 번 부르는 길이라 조각이 인라인 칸 안이면 힙을 잡지 않는다.
         constexpr size_t                               kInlineRegionCount = 16;
-        small_vector<VkBufferCopy, kInlineRegionCount> regionList;
-        regionList.reserve( regionCount );
+        small_vector<VkBufferCopy, kInlineRegionCount> listRegion;
+        listRegion.reserve( regionCount );
 
-        const VulkanAllocation& staging = _structuredUploadSlots[getFrameSlot()]._memory;
+        const VulkanAllocation& staging = _arrStructuredUploadSlot[getFrameSlot()]._memory;
         regions.packTo( staging._pMapped + stagingOffset );
         uint64 cursor{ stagingOffset };
         for ( uint32 regionIndex = 0; regionIndex < regionCount; ++regionIndex )
@@ -305,10 +305,10 @@ namespace sw
             const RHIBufferCopyRegion& region = regions.getRegion( regionIndex );
             if ( region._sizeBytes == 0 )
                 continue;
-            regionList.push_back( VkBufferCopy{ cursor, region._destinationOffset, region._sizeBytes } );
+            listRegion.push_back( VkBufferCopy{ cursor, region._destinationOffset, region._sizeBytes } );
             cursor += region._sizeBytes;
         }
-        if ( regionList.empty() )
+        if ( listRegion.empty() )
             return RHISubmitResult::Accepted;
         _memoryAllocator.flush( staging, stagingOffset, cursor - stagingOffset );
 
@@ -318,7 +318,7 @@ namespace sw
         _frameStreamContext->endRenderPassForCopy();
 
         // 정점 · 인덱스 버퍼도 이 길로 올린다(R-15). 앞 · 뒤 쓰임은 복사 한 곳(`recordBufferCopyWithBarriers`)이 정한다.
-        recordBufferCopyWithBarriers( cmd, stagingBuffer, pRecord->_buffer, regionList.data(), static_cast<uint32>( regionList.size() ) );
+        recordBufferCopyWithBarriers( cmd, stagingBuffer, pRecord->_buffer, listRegion.data(), static_cast<uint32>( listRegion.size() ) );
         return RHISubmitResult::Accepted;
     }
 
@@ -340,7 +340,7 @@ namespace sw
         if ( allocateStructuredUploadStaging( size, stagingOffset, stagingBuffer ) == false )
             return RHISubmitResult::Busy;
         // 할당은 값으로 쥔다. 본문이 다시 올려 칸의 스테이징이 커져도 이 버퍼와 매핑은 펜스 뒤에야 놓인다.
-        const VulkanAllocation staging        = _structuredUploadSlots[getFrameSlot()]._memory;
+        const VulkanAllocation staging        = _arrStructuredUploadSlot[getFrameSlot()]._memory;
         const uint64           reservedSerial = _frameFenceRing.getRecordingSerial();
         write.fill( staging._pMapped + stagingOffset );
         if ( reservedSerial != _frameFenceRing.getRecordingSerial() )
@@ -613,7 +613,7 @@ namespace sw
                     SW_LOG_ERROR_ID( "VulkanRHIDevice.CreateTextureSliceViewCreation", "createTexture: slice view %# creation failed", slice );
                     break;
                 }
-                record._views._sliceViews.emplace_back().attach( _device.get(), sliceView );
+                record._views._listSliceView.emplace_back().attach( _device.get(), sliceView );
             }
         }
 
@@ -660,7 +660,7 @@ namespace sw
             return RHITransferSubmit::fromUnaccepted( allocateResult );
 
         // 소스 복사는 전송 락 밖에서 한다(계약 1: 반환 전에 소스를 복사한다).
-        VkBufferImageCopy regionArray[constant::render::kMaxTextureMipCount]{};
+        VkBufferImageCopy arrRegion[constant::render::kMaxTextureMipCount]{};
         uint64            ringOffset = span.getOffsetBytes();
         for ( uint32 mip = 0; mip < mipCount; ++mip )
         {
@@ -669,7 +669,7 @@ namespace sw
             Memory::copy( ring.getSpanBuffer( span )._memory._pMapped + ringOffset, mipSpan._pData, mipSpan._sizeBytes );
             _memoryAllocator.flush( ring.getSpanBuffer( span )._memory, ringOffset, mipSpan._sizeBytes );
 
-            VkBufferImageCopy& region              = regionArray[mip];
+            VkBufferImageCopy& region              = arrRegion[mip];
             region.bufferOffset                    = ringOffset;
             region.bufferRowLength                 = 0; // 0 = 빈틈없는 행
             region.bufferImageHeight               = 0;
@@ -695,7 +695,7 @@ namespace sw
                 // 처음 쓰는 이미지라 이전 없이 복사 큐 패밀리가 갖는다(UNDEFINED 에서 출발 — 명세상 내용이 필요 없으면 소유권 이전을 건너뛴다).
                 // 복사 뒤 release 와 acquire 는 같은 레이아웃 · 패밀리 · 범위다. 그래픽스 큐 쪽 acquire 버퍼는 `submitToGraphicsQueue` 가 다음 제출 앞에 낸다.
                 VulkanRHIDeviceResourcesInternal::recordWholeLayoutBarrier( job._commandBuffer, pRecord->_image, VK_IMAGE_LAYOUT_UNDEFINED, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, VK_IMAGE_ASPECT_COLOR_BIT );
-                vkCmdCopyBufferToImage( job._commandBuffer, ring.getSpanBuffer( span )._buffer, pRecord->_image, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, mipCount, regionArray );
+                vkCmdCopyBufferToImage( job._commandBuffer, ring.getSpanBuffer( span )._buffer, pRecord->_image, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, mipCount, arrRegion );
                 VulkanRHIDeviceResourcesInternal::recordQueueTransferBarrier( job._commandBuffer, VulkanRHIBarrier::makeImageRelease( pRecord->_image, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,
                                                                                                                                       VK_IMAGE_ASPECT_COLOR_BIT, _copyQueueFamilyIndex, _graphicsQueueFamilyIndex ) );
                 VulkanRHIDeviceResourcesInternal::recordQueueTransferBarrier( job._acquireCommandBuffer, VulkanRHIBarrier::makeImageAcquire( pRecord->_image, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,
@@ -704,7 +704,7 @@ namespace sw
             }
             // 앞선 큐 작업(이미 낸 프레임 · 전송)이 추적 레이아웃의 쓰임으로 만진 뒤에 쓴다. 추적 레이아웃(서브리소스마다일 수 있다 — R-10)에서 전체를 TRANSFER_DST 로 옮긴다.
             recordTemporaryLayoutTransition( job._commandBuffer, *pRecord, VK_IMAGE_ASPECT_COLOR_BIT, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, true );
-            vkCmdCopyBufferToImage( job._commandBuffer, ring.getSpanBuffer( span )._buffer, pRecord->_image, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, mipCount, regionArray );
+            vkCmdCopyBufferToImage( job._commandBuffer, ring.getSpanBuffer( span )._buffer, pRecord->_image, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, mipCount, arrRegion );
             // 뒤에 낼 프레임의 셰이더 읽기가 이 쓰기를 본다(배리어의 두 번째 범위는 제출 순서상 뒤의 모든 명령이다 — 계약 3).
             VulkanRHIDeviceResourcesInternal::recordWholeLayoutBarrier( job._commandBuffer, pRecord->_image, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL, VK_IMAGE_ASPECT_COLOR_BIT );
         }, [this]( VulkanRHIDevice::VulkanTransferJob& job )
@@ -1163,12 +1163,12 @@ namespace sw
         // 스테이지 모듈(정점 · 픽셀 · 지오메트리 · 헐 · 도메인)은 여기 담는다. 파이프라인을 만든 뒤든 중간에 돌아가든 이 함수가 끝날 때 놓인다.
         // 모듈을 하나라도 못 만들면 PSO 도 만들지 않는다(핸들 0). 진입점은 컴파일에 쓴 이름이다("VSMain" 으로 박으면 다른 진입점을 쓰는 XML 에서 Vulkan 만 실패한다).
         // 선택 스테이지는 장치 기능이 없으면 앞단이 기동 능력으로 이미 거절했다.
-        VulkanOwned<VkShaderModule>     ownedModules[5];
-        VkPipelineShaderStageCreateInfo shaderStages[5]{};
+        VulkanOwned<VkShaderModule>     arrOwnedModule[5];
+        VkPipelineShaderStageCreateInfo arrShaderStage[5]{};
         uint32                          shaderStageCount{ 0 };
         const auto                      addStage = [&]( VkShaderStageFlagBits stage, const RHICompiledShaderStage& stageDesc, const utf8* pStageName, const string& path )
         {
-            const bool bCreated = VulkanRHIDeviceResourcesInternal::createShaderStage( _device.get(), stage, stageDesc, pStageName, path.c_str(), ownedModules[shaderStageCount], shaderStages[shaderStageCount] );
+            const bool bCreated = VulkanRHIDeviceResourcesInternal::createShaderStage( _device.get(), stage, stageDesc, pStageName, path.c_str(), arrOwnedModule[shaderStageCount], arrShaderStage[shaderStageCount] );
             shaderStageCount += bCreated ? 1u : 0u;
             return bCreated;
         };
@@ -1194,33 +1194,33 @@ namespace sw
         const uint32                    consumedMask    = stages._consumedAttributeMask;
         const uint32                    vertexSlotMask  = stages._vertexSlotMask;
         const RHIVertexAttribute* const pAttributeTable = constant::render::MeshVertexTable::getAttributes( desc._meshVertexFormat );
-        VkVertexInputBindingDescription bindingDescriptions[constant::render::kVertexBufferSlotCount]{};
+        VkVertexInputBindingDescription arrBindingDescription[constant::render::kVertexBufferSlotCount]{};
         uint32                          bindingCount{ 0 };
         for ( uint32 slot = 0; slot < constant::render::kVertexBufferSlotCount; ++slot )
         {
             if ( ( vertexSlotMask & ( 1u << slot ) ) == 0 )
                 continue;
-            const VkVertexInputRate inputRate   = slot == constant::render::kInstanceSlotStreamSlot ? VK_VERTEX_INPUT_RATE_INSTANCE : VK_VERTEX_INPUT_RATE_VERTEX;
-            bindingDescriptions[bindingCount++] = VkVertexInputBindingDescription{ slot, constant::render::MeshVertexTable::getVertexSlotStride( desc._meshVertexFormat, slot ), inputRate };
+            const VkVertexInputRate inputRate     = slot == constant::render::kInstanceSlotStreamSlot ? VK_VERTEX_INPUT_RATE_INSTANCE : VK_VERTEX_INPUT_RATE_VERTEX;
+            arrBindingDescription[bindingCount++] = VkVertexInputBindingDescription{ slot, constant::render::MeshVertexTable::getVertexSlotStride( desc._meshVertexFormat, slot ), inputRate };
         }
-        VkVertexInputAttributeDescription attributeDescriptions[constant::render::kVertexAttributeCount]{};
+        VkVertexInputAttributeDescription arrAttributeDescription[constant::render::kVertexAttributeCount]{};
         uint32                            attributeCount{ 0 };
         for ( uint32 attributeIndex = 0; attributeIndex < constant::render::kVertexAttributeCount; ++attributeIndex )
         {
             if ( ( consumedMask & ( 1u << attributeIndex ) ) == 0 )
                 continue;
             const RHIVertexAttribute&          attribute   = pAttributeTable[attributeIndex];
-            VkVertexInputAttributeDescription& description = attributeDescriptions[attributeCount++];
+            VkVertexInputAttributeDescription& description = arrAttributeDescription[attributeCount++];
             description.binding                            = attribute._inputSlot;
             description.location                           = attribute._location;
-            description.format                             = VulkanRHIDeviceResourcesInternal::kVkVertexFormats[attribute._format];
+            description.format                             = VulkanRHIDeviceResourcesInternal::kArrVkVertexFormat[attribute._format];
             description.offset                             = attribute._byteOffset;
         }
 
         vertexInputInfo.vertexBindingDescriptionCount   = bindingCount;
-        vertexInputInfo.pVertexBindingDescriptions      = bindingDescriptions;
+        vertexInputInfo.pVertexBindingDescriptions      = arrBindingDescription;
         vertexInputInfo.vertexAttributeDescriptionCount = attributeCount;
-        vertexInputInfo.pVertexAttributeDescriptions    = attributeDescriptions;
+        vertexInputInfo.pVertexAttributeDescriptions    = arrAttributeDescription;
 
         VkPipelineInputAssemblyStateCreateInfo inputAssembly{};
         inputAssembly.sType                  = VK_STRUCTURE_TYPE_PIPELINE_INPUT_ASSEMBLY_STATE_CREATE_INFO;
@@ -1256,31 +1256,31 @@ namespace sw
         const uint32 renderTargetCount = stages._renderTargetCount;
         const uint32 blendCount        = ( renderTargetCount > kMaxColorAttachments ) ? kMaxColorAttachments : renderTargetCount;
 
-        VkPipelineColorBlendAttachmentState colorBlendAttachments[kMaxColorAttachments]{};
+        VkPipelineColorBlendAttachmentState arrColorBlendAttachment[kMaxColorAttachments]{};
         for ( uint32 blendIndex = 0; blendIndex < blendCount; ++blendIndex )
         {
-            const BlendTargetState& source                   = renderState._blendTargets[blendIndex];
-            colorBlendAttachments[blendIndex].colorWriteMask = static_cast<VkColorComponentFlags>( source._colorWriteMask ); // 비트가 같다(ColorWriteMask)
+            const BlendTargetState& source                     = renderState._arrBlendTarget[blendIndex];
+            arrColorBlendAttachment[blendIndex].colorWriteMask = static_cast<VkColorComponentFlags>( source._colorWriteMask ); // 비트가 같다(ColorWriteMask)
             // 블렌드 지원은 형식마다 선택이다(R16G16_SNORM 등, lavapipe 는 없다). 못 섞는 첨부는 덮어쓴다 - 겹침 보기가 G버퍼 전체에 블렌드를 켜도 값을 보는 것은 알베도 칸이다.
             // 형식이 없으면 ensurePipelineRenderPass 가 R8G8B8A8_UNORM 으로 두며 그 형식은 블렌드가 필수다.
-            const VkFormat     attachmentFormat = VulkanRHIUtil::toVulkanTextureFormat( desc._rtvFormats[blendIndex] );
+            const VkFormat     attachmentFormat = VulkanRHIUtil::toVulkanTextureFormat( desc._arrRTVFormat[blendIndex] );
             VkFormatProperties formatProperties{};
             vkGetPhysicalDeviceFormatProperties( _physicalDevice, attachmentFormat, &formatProperties );
             const bool bBlendable = attachmentFormat == VK_FORMAT_UNDEFINED || ( formatProperties.optimalTilingFeatures & VK_FORMAT_FEATURE_COLOR_ATTACHMENT_BLEND_BIT ) != 0;
 
-            colorBlendAttachments[blendIndex].blendEnable         = ( source._bEnableBlend != SW_FALSE && bBlendable ) ? VK_TRUE : VK_FALSE;
-            colorBlendAttachments[blendIndex].srcColorBlendFactor = VulkanRHIUtil::toVulkanBlendFactor( source._sourceColor );
-            colorBlendAttachments[blendIndex].dstColorBlendFactor = VulkanRHIUtil::toVulkanBlendFactor( source._destinationColor );
-            colorBlendAttachments[blendIndex].colorBlendOp        = VulkanRHIUtil::toVulkanBlendOp( source._colorOp );
-            colorBlendAttachments[blendIndex].srcAlphaBlendFactor = VulkanRHIUtil::toVulkanBlendFactor( source._sourceAlpha );
-            colorBlendAttachments[blendIndex].dstAlphaBlendFactor = VulkanRHIUtil::toVulkanBlendFactor( source._destinationAlpha );
-            colorBlendAttachments[blendIndex].alphaBlendOp        = VulkanRHIUtil::toVulkanBlendOp( source._alphaOp );
+            arrColorBlendAttachment[blendIndex].blendEnable         = ( source._bEnableBlend != SW_FALSE && bBlendable ) ? VK_TRUE : VK_FALSE;
+            arrColorBlendAttachment[blendIndex].srcColorBlendFactor = VulkanRHIUtil::toVulkanBlendFactor( source._sourceColor );
+            arrColorBlendAttachment[blendIndex].dstColorBlendFactor = VulkanRHIUtil::toVulkanBlendFactor( source._destinationColor );
+            arrColorBlendAttachment[blendIndex].colorBlendOp        = VulkanRHIUtil::toVulkanBlendOp( source._colorOp );
+            arrColorBlendAttachment[blendIndex].srcAlphaBlendFactor = VulkanRHIUtil::toVulkanBlendFactor( source._sourceAlpha );
+            arrColorBlendAttachment[blendIndex].dstAlphaBlendFactor = VulkanRHIUtil::toVulkanBlendFactor( source._destinationAlpha );
+            arrColorBlendAttachment[blendIndex].alphaBlendOp        = VulkanRHIUtil::toVulkanBlendOp( source._alphaOp );
         }
         // independentBlend 가 없으면 첨부 상태가 모두 같아야 한다(VUID-VkPipelineColorBlendStateCreateInfo-pAttachments-00605). 섞을 수 없는 형식이 블렌드를 끈 것까지 같이 본다 —
         // 와이어프레임 · 깊이 클립처럼 다르게 그리지 않고 거절한다.
         for ( uint32 blendIndex = 1; blendIndex < blendCount && _bIndependentBlend == 0; ++blendIndex )
         {
-            if ( Memory::compare( &colorBlendAttachments[blendIndex], &colorBlendAttachments[0], sizeof( VkPipelineColorBlendAttachmentState ) ) != 0 )
+            if ( Memory::compare( &arrColorBlendAttachment[blendIndex], &arrColorBlendAttachment[0], sizeof( VkPipelineColorBlendAttachmentState ) ) != 0 )
             {
                 SW_LOG_ERROR_ID( "VulkanRHIDevice.CreatePipelineStateIndependentBlendNeeds", "createPipelineState: render target %# blends differently from target 0, which needs the independentBlend device feature ('%#')",
                                  blendIndex, desc._vertexShaderPath );
@@ -1292,7 +1292,7 @@ namespace sw
         colorBlending.sType           = VK_STRUCTURE_TYPE_PIPELINE_COLOR_BLEND_STATE_CREATE_INFO;
         colorBlending.logicOpEnable   = VK_FALSE;
         colorBlending.attachmentCount = blendCount;
-        colorBlending.pAttachments    = blendCount > 0 ? colorBlendAttachments : nullptr;
+        colorBlending.pAttachments    = blendCount > 0 ? arrColorBlendAttachment : nullptr;
 
         // 이 PSO 의 첨부 형식으로 만든 렌더 패스다. 못 만들면 스왑체인 렌더 패스로 대신하지 않는다 — 형식이 달라 그릴 때 호환되지 않는 PSO 가 조용히 선다.
         const VkRenderPass pipelineRp = ensurePipelineRenderPass( desc, blendCount );
@@ -1314,11 +1314,11 @@ namespace sw
         depthStencil.back                  = VulkanRHIDeviceResourcesInternal::makeStencilFace( renderState._stencilBackFail, renderState._stencilBackDepthFail, renderState._stencilBackPass,
                                                                                                 renderState._stencilBackCompare, renderState );
 
-        constexpr VkDynamicState         kDynamicStates[] = { VK_DYNAMIC_STATE_VIEWPORT, VK_DYNAMIC_STATE_SCISSOR };
+        constexpr VkDynamicState         kArrDynamicState[] = { VK_DYNAMIC_STATE_VIEWPORT, VK_DYNAMIC_STATE_SCISSOR };
         VkPipelineDynamicStateCreateInfo dynamicState{};
         dynamicState.sType             = VK_STRUCTURE_TYPE_PIPELINE_DYNAMIC_STATE_CREATE_INFO;
-        dynamicState.dynamicStateCount = static_cast<uint32>( SW_COUNT_OF( kDynamicStates ) );
-        dynamicState.pDynamicStates    = kDynamicStates;
+        dynamicState.dynamicStateCount = static_cast<uint32>( SW_COUNT_OF( kArrDynamicState ) );
+        dynamicState.pDynamicStates    = kArrDynamicState;
 
         VkGraphicsPipelineCreateInfo pipelineInfo{};
         pipelineInfo.sType      = VK_STRUCTURE_TYPE_GRAPHICS_PIPELINE_CREATE_INFO;
@@ -1327,7 +1327,7 @@ namespace sw
         tessellationState.sType              = VK_STRUCTURE_TYPE_PIPELINE_TESSELLATION_STATE_CREATE_INFO;
         tessellationState.patchControlPoints = 3;
         pipelineInfo.pTessellationState      = stages._hull.isPresent() ? &tessellationState : nullptr;
-        pipelineInfo.pStages                 = shaderStages;
+        pipelineInfo.pStages                 = arrShaderStage;
         pipelineInfo.pVertexInputState       = &vertexInputInfo;
         pipelineInfo.pInputAssemblyState     = &inputAssembly;
         pipelineInfo.pViewportState          = &viewportState;

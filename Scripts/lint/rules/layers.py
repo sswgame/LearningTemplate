@@ -366,7 +366,7 @@ class LayersRule(LintRule):
     id = "layers"
     group = "경계"
     blocks = ("아래 층 파일이 위 층 헤더에 include 를 따라 닿음(Core · Engine · GameFramework · Editor 층 표) · 에디터 Model ↔ View 경계 · [folderGuard] · 폴더 기준 include · 같은 엔진 층의 폴더끼리 서로 include(층 안 순환) · "
-              "타깃 · 모듈 의존(_dependencies) · 개발 전용 · 서버 / 클라이언트 구성이 볼 수 없는 헤더에 include 를 따라 닿음(타깃 가드 표) · "
+              "타깃 · 모듈 의존(_listDependency) · 개발 전용 · 서버 / 클라이언트 구성이 볼 수 없는 헤더에 include 를 따라 닿음(타깃 가드 표) · "
               "Core · Engine · GameFramework 런타임 · DevTools · Editor 가 위 타깃 클래스를 friend · 전방 선언으로 받음(타깃 가드 표) · "
               "높이(Core → Foundation → Engine → Game → Host)나 종류(Runtime → Dev → Editor)가 더 높은 격자 칸의 헤더를 include 함(지금 어긋남은 기준선)")
     why_not_type = ("include 는 글자라 컴파일러가 방향을 모른다 — Source 가 모든 타깃의 include 루트라 컴파일 · 링크가 지난다. 헤더 자리마다 #error 파일을 쓰던 가드는 "
@@ -388,12 +388,12 @@ class LayersRule(LintRule):
 
 
 # ------------------------------------------------------------------------------
-# 모듈(키트 · 에디터 확장 · 게임 · 개발 기능)이 직접 include 하는 헤더의 주인 모듈이 그 모듈의 `_dependencies`(자기 포함)에 없으면 막는다.
+# 모듈(키트 · 에디터 확장 · 게임 · 개발 기능)이 직접 include 하는 헤더의 주인 모듈이 그 모듈의 `_listDependency`(자기 포함)에 없으면 막는다.
 #
 # 왜 따로 보는가. 타깃 경계(`lint layers` 의 `targets` 갈래)는 include 를 따라 닿는 헤더를 전이 폐쇄까지 연다. 그런데 개발 기능 DLL 의 섀도 복사는 DLL 이 import 하는 모듈이
 # 직접 의존 목록에 있는지 본다(`ModuleShadowCopy` 의 `ModuleImportsButDoes`). 직접 include 한 헤더의 모듈은 그 DLL 이 곧 import 하는 모듈이라, 직접 목록에 없으면 로드 때에야 진다.
 # 이 규칙은 타깃 경계와 같은 함수(`collect_header_owners`)로 직접 include 줄만 직접 의존 목록에 대조한다.
-# 직접 목록인 까닭: 의존 `A` 가 의존하는 `B` 의 헤더를 직접 include 해 쓰면 `A` 를 거치지 않고 `B` 를 import 하므로, 전이 폐쇄 안이어도 `_dependencies` 에 `B` 를 적어야 한다.
+# 직접 목록인 까닭: 의존 `A` 가 의존하는 `B` 의 헤더를 직접 include 해 쓰면 `A` 를 거치지 않고 `B` 를 import 하므로, 전이 폐쇄 안이어도 `_listDependency` 에 `B` 를 적어야 한다.
 # 매니페스트(`*.module.json`)가 바뀌면 다른 파일의 판정도 바뀌므로 저장소 전체를 다시 본다. 매니페스트는 색인(`repo_index`)에서 읽어 커밋 훅이 스테이지 밖 파일을 열지 않는다.
 #
 #   py -3 -m Scripts lint module-dependency [--self-check]
@@ -404,7 +404,7 @@ def find_includes(text: str) -> list[list]:
 
 
 def find_dependency_problems(map_include: Mapping[str, Sequence[Sequence]], list_module: list[ModuleManifest]) -> list[str]:
-    """@p map_include(경로 → `[줄, include]`)에서 모듈 밖 헤더를 `_dependencies` 에 적지 않고 include 한 줄. 전이 의존은 인정하지 않는다(머리 글)."""
+    """@p map_include(경로 → `[줄, include]`)에서 모듈 밖 헤더를 `_listDependency` 에 적지 않고 include 한 줄. 전이 의존은 인정하지 않는다(머리 글)."""
     map_folder_of_name = {module.name: module.folder for module in list_module if module.category != "Game"}
     map_visible = {module.folder: {module.folder, *(map_folder_of_name[name] for name in module.list_dependency if name in map_folder_of_name)}
                    for module in list_module if module.category in MODULE_TYPES}
@@ -420,7 +420,7 @@ def find_dependency_problems(map_include: Mapping[str, Sequence[Sequence]], list
         for line, include in list_row:
             owner = map_owner.get(include)
             if owner is not None and owner not in set_visible:
-                list_problem.append(f"{path}:{line}: #include \"{include}\" 는 모듈 {map_name[owner]} 의 헤더인데 {map_name[includer]} 의 _dependencies 에 없다 — "
+                list_problem.append(f"{path}:{line}: #include \"{include}\" 는 모듈 {map_name[owner]} 의 헤더인데 {map_name[includer]} 의 _listDependency 에 없다 — "
                                     f"{map_name[includer]}.module.json 에 {map_name[owner]} 를 적거나 공유 형식을 아래로 내린다")
     return list_problem
 
@@ -428,7 +428,7 @@ def find_dependency_problems(map_include: Mapping[str, Sequence[Sequence]], list
 class ModuleDependencyRule(LintRule):
     id = "module-dependency"
     group = "경계"
-    blocks = "모듈이 직접 include 하는 헤더의 모듈이 _dependencies 에 없는 것"
+    blocks = "모듈이 직접 include 하는 헤더의 모듈이 _listDependency 에 없는 것"
     why_not_type = "include 는 파일 글이고 매니페스트 의존은 JSON 이라 형식이 잇지 못한다. 링크는 전이 의존만으로도 지난다"
     roots = (SOURCE_ROOT,)
     suffixes = CPP_LAYERED_SUFFIXES

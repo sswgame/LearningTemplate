@@ -11,8 +11,8 @@
 namespace sw
 {
     DebugChannel::DebugChannel()
-        : _connections{}
-        , _requests{}
+        : _listConnection{}
+        , _listRequest{}
         , _settings{}
         , _execute{}
         , _mutex{}
@@ -68,8 +68,8 @@ namespace sw
         _settings.reset(); // initialize 가 한 번 정한다 — 다시 시작할 수 있게 비운다
         _execute.reset();
         ScopedLock<mutex> lock{ _mutex };
-        _connections.clear();
-        _requests.clear();
+        _listConnection.clear();
+        _listRequest.clear();
     }
 
     uint16 DebugChannel::getListenPort() const
@@ -88,17 +88,17 @@ namespace sw
 
     uint32 DebugChannel::poll()
     {
-        vector<Request> requests;
+        vector<Request> listRequest;
         {
             ScopedLock<mutex> lock{ _mutex };
-            requests.swap( _requests );
+            listRequest.swap( _listRequest );
         }
-        for ( const Request& request : requests )
+        for ( const Request& request : listRequest )
         {
             const DebugChannelReply reply = _execute.get()( request._command );
             sendReply( request._packedHandle, reply.has_value(), reply.has_value() ? *reply : reply.error() );
         }
-        return static_cast<uint32>( requests.size() );
+        return static_cast<uint32>( listRequest.size() );
     }
 
     void DebugChannel::onStreamOpened( StreamConnectionHandle handle, const NetAddress& /*remote*/, StreamOpenOrigin origin )
@@ -106,7 +106,7 @@ namespace sw
         if ( origin != StreamOpenOrigin::Accepted )
             return;
         ScopedLock<mutex> lock{ _mutex };
-        Connection&       connection = _connections.emplace_back();
+        Connection&       connection = _listConnection.emplace_back();
         connection._packedHandle     = handle.getPacked();
     }
 
@@ -117,7 +117,7 @@ namespace sw
         bool bTooLong = false;
         {
             ScopedLock<mutex> lock{ _mutex };
-            Connection* const pConnection = VectorUtil::findBy<&Connection::_packedHandle>( _connections, handle.getPacked() );
+            Connection* const pConnection = VectorUtil::findBy<&Connection::_packedHandle>( _listConnection, handle.getPacked() );
             if ( pConnection == nullptr )
                 return;
             pConnection->_buffer.append( pData, static_cast<size_t>( size ) );
@@ -137,13 +137,13 @@ namespace sw
                 {
                     bReject = true;
                 }
-                else if ( static_cast<int32>( _requests.size() ) >= _settings->_maxQueuedLines )
+                else if ( static_cast<int32>( _listRequest.size() ) >= _settings->_maxQueuedLines )
                 {
                     bTooBusy = true;
                 }
                 else if ( space != string_view::npos )
                 {
-                    Request& request      = _requests.emplace_back();
+                    Request& request      = _listRequest.emplace_back();
                     request._packedHandle = handle.getPacked();
                     request._command      = string( StringUtil::trim( line.substr( space + 1 ) ) );
                 }
@@ -169,10 +169,10 @@ namespace sw
     {
         ScopedLock<mutex> lock{ _mutex };
         const uint64      packedHandle = handle.getPacked();
-        if ( const optional<size_t> connectionIndex = VectorUtil::findIndexBy<&Connection::_packedHandle>( _connections, packedHandle ) )
-            VectorUtil::removeAt( _connections, static_cast<size_t>( *connectionIndex ) );
+        if ( const optional<size_t> connectionIndex = VectorUtil::findIndexBy<&Connection::_packedHandle>( _listConnection, packedHandle ) )
+            VectorUtil::removeAt( _listConnection, static_cast<size_t>( *connectionIndex ) );
         // 닫힌 연결이 남긴 요청은 답할 곳이 없다.
-        VectorUtil::removeIf( _requests, [packedHandle]( const Request& request )
+        VectorUtil::removeIf( _listRequest, [packedHandle]( const Request& request )
         { return request._packedHandle == packedHandle; } );
     }
 

@@ -104,10 +104,10 @@ namespace sw
     struct QuestReward
     {
         ItemStackList          _items{};
-        StatBlock              _values{};  ///< `xp="100" gold="50" rep.town="10"` 형식이다. 이름의 뜻은 게임이 해석한다
-        vector<GameActionCall> _actions{}; ///< `<Action call="flag.set(wolvesDead)"/>` — 단계에 들어설 때 일지가 부른다(공통 조건 · 동작)
+        StatBlock              _values{};     ///< `xp="100" gold="50" rep.town="10"` 형식이다. 이름의 뜻은 게임이 해석한다
+        vector<GameActionCall> _listAction{}; ///< `<Action call="flag.set(wolvesDead)"/>` — 단계에 들어설 때 일지가 부른다(공통 조건 · 동작)
 
-        bool isEmpty() const { return _items.isEmpty() && _values.isEmpty() && _actions.empty(); }
+        bool isEmpty() const { return _items.isEmpty() && _values.isEmpty() && _listAction.empty(); }
     };
 
     /** @brief 단계 하나입니다. */
@@ -122,9 +122,9 @@ namespace sw
         hashed_string _nextStage{}; ///< 목표를 다 하면 넘어갈 단계. 비어 있으면 완료나 실패 단계이거나 선택지 단계이다
         PROPERTY()
         string                 _text{}; ///< 일지에 표시할 텍스트
-        vector<QuestObjective> _objectives{};
-        vector<QuestBranch>    _branches{}; ///< 있으면 목표를 다 한 뒤 선택을 기다린다
-        QuestReward            _reward{};   ///< 이 단계에 들어설 때 준다. 완료 단계이면 퀘스트 보상이다
+        vector<QuestObjective> _listObjective{};
+        vector<QuestBranch>    _listBranch{}; ///< 있으면 목표를 다 한 뒤 선택을 기다린다
+        QuestReward            _reward{};     ///< 이 단계에 들어설 때 준다. 완료 단계이면 퀘스트 보상이다
         PROPERTY( Name = "time", Min = 0, Units = s )
         Duration _timeLimit{}; ///< 넘으면 실패한다. 0 이면 제한이 없다
         PROPERTY()
@@ -156,11 +156,11 @@ namespace sw
         PROPERTY()
         string _name{}; ///< 적지 않으면 id
         PROPERTY( Name = "requires" )
-        vector<hashed_string> _requiredQuests{}; ///< 끝낸(완료한) 퀘스트
-        vector<QuestStep>     _stages{};
+        vector<hashed_string> _listRequiredQuest{}; ///< 끝낸(완료한) 퀘스트
+        vector<QuestStep>     _listStage{};
         PROPERTY( Name = "requiresFailed" )
-        vector<hashed_string> _requiredFailedQuests{}; ///< 실패한 적 있는 퀘스트 — 실패 분기 퀘스트가 적는다
-        QuestReward           _failure{};              ///< `<Failure>` — 실패하면 부르는 동작(세계 상태 · 평판 · NPC). 재도전해도 되돌리지 않는다
+        vector<hashed_string> _listRequiredFailedQuest{}; ///< 실패한 적 있는 퀘스트 — 실패 분기 퀘스트가 적는다
+        QuestReward           _failure{};                 ///< `<Failure>` — 실패하면 부르는 동작(세계 상태 · 평판 · NPC). 재도전해도 되돌리지 않는다
         PROPERTY( Name = "level" )
         int32 _requiredLevel{ 0 }; ///< 받을 수 있는 최소 레벨
         PROPERTY()

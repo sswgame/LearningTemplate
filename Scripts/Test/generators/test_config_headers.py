@@ -162,7 +162,7 @@ class DevSourceFoldersTest(unittest.TestCase):
     def test_prefixes_lose_the_source_folder(self) -> None:
         tables = self._load(GOOD)
         self.assertEqual(["Game/Samples/"], tables["_devFolderAllowed"])
-        self.assertIn('inline constexpr const char* kDevModuleRoots[] = { "Dev/Tools/" };', make_dev_source_folders_header(tables))
+        self.assertIn('inline constexpr const char* kArrDevModuleRoot[] = { "Dev/Tools/" };', make_dev_source_folders_header(tables))
 
     def test_bad_rows_are_errors(self) -> None:
         for section, prefix in (("_devModuleRoots", "Source/Missing/"), ("_devModuleRoots", "Engine/"), ("_devFolderAllowed", "Source/Game/Samples"), ("_editorFolderAllowed", "Source\\Games/")):
@@ -387,7 +387,7 @@ LIGHT = {"_name": "light", "_base": "dark.tokens.json", "_color": {"Base.Text": 
 class EditorCheckedNamesTest(unittest.TestCase):
     def _read_icons(self, rows: str) -> list[str]:
         with tempfile.TemporaryDirectory() as folder:
-            return read_icon_names(write_fixture_file(Path(folder) / "icons.glyphs.xml", f"<EditorIconGlyphTable><_icons>{rows}</_icons></EditorIconGlyphTable>"))
+            return read_icon_names(write_fixture_file(Path(folder) / "icons.glyphs.xml", f"<EditorIconGlyphTable><_listIcon>{rows}</_listIcon></EditorIconGlyphTable>"))
 
     def _read_themes(self, map_theme: dict[str, object]) -> tuple[str, list[str], list[str]]:
         with tempfile.TemporaryDirectory() as folder:
@@ -491,9 +491,9 @@ class InputActionNamesTest(unittest.TestCase):
 
     def test_editor_code_actions_are_the_map_minus_command_actions(self) -> None:
         with tempfile.TemporaryDirectory() as folder:
-            write_fixture_file(Path(folder) / "a.commands.xml", '<EditorCommandInfoTable><_commands><EditorCommandInfo _id="edit.undo" _inputAction="edit.undo" />'
-                                                                '<EditorCommandInfo _id="edit.none" _inputAction="" /></_commands></EditorCommandInfoTable>')
-            write_fixture_file(Path(folder) / "b.commands.xml", '<EditorCommandInfoTable><_commands><EditorCommandInfo _id="asset.save" _inputAction="asset.save" /></_commands></EditorCommandInfoTable>')
+            write_fixture_file(Path(folder) / "a.commands.xml", '<EditorCommandInfoTable><_listCommand><EditorCommandInfo _id="edit.undo" _inputAction="edit.undo" />'
+                                                                '<EditorCommandInfo _id="edit.none" _inputAction="" /></_listCommand></EditorCommandInfoTable>')
+            write_fixture_file(Path(folder) / "b.commands.xml", '<EditorCommandInfoTable><_listCommand><EditorCommandInfo _id="asset.save" _inputAction="asset.save" /></_listCommand></EditorCommandInfoTable>')
             self.assertEqual({"edit.undo", "asset.save"}, read_command_input_actions(Path(folder)))
         with tempfile.TemporaryDirectory() as folder, self.assertRaises(GeneratorError):
             read_command_input_actions(Path(folder))   # 표시 파일이 없으면 모든 액션이 코드 액션이 된다

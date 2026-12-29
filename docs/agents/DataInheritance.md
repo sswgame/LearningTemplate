@@ -9,8 +9,8 @@
 | 속성 | 자식이 적은 것만 덮는다(빈 값 `attr=""` 도 적은 것) |
 | 구조체 칸 | 안으로 들어가 같은 규칙. 두 번 적으면 오류(`FieldRepeated`) |
 | 열쇠 있는 목록 | 원소의 `InheritKey` 칸으로 합친다: 작업 없음 = 있으면 합치고 없으면 끝에 더함, `_op="Replace"` · `_op="Remove"`(없는 열쇠는 오류), `_before="X"` · `_after="X"`(둘 다 적으면 오류). 위에서 아래로 차례로 얹는다 |
-| 열쇠가 글인 목록(`kTextKey` — 머티리얼 `_alwaysDefines`. 리플렉션 글 목록은 `PROPERTY( InheritKey )` + 표 `key="#text"`, 파이프라인 `_permutations` · `_renderFeatureRefs`) | 글 하나씩 더하고 `<item _op="Remove">글</item>` 로 지운다 |
-| 열쇠 없는 목록 · 글 값 | 자식이 적으면 통째로 바뀐다. 빈 원소(`<_inputs />`)는 비운다 |
+| 열쇠가 글인 목록(`kTextKey` — 머티리얼 `_alwaysDefines`. 리플렉션 글 목록은 `PROPERTY( InheritKey )` + 표 `key="#text"`, 파이프라인 `_listPermutation` · `_listRenderFeatureRef`) | 글 하나씩 더하고 `<item _op="Remove">글</item>` 로 지운다 |
+| 열쇠 없는 목록 · 글 값 | 자식이 적으면 통째로 바뀐다. 빈 원소(`<_listInput />`)는 비운다 |
 
 - 순환 · 없는 부모 · 형식이 다른 부모 · 깊이 초과(`_dataInheritanceMaxDepth`)는 로드 실패 — 로드 강제. 부모 없이 자식 칸만으로 읽지 않는다.
 - 열쇠를 잘못 적으면 새 원소가 더해진다 — 빈 칸은 그 형식의 검증이 잡으니 새 형식은 검증을 꼭 둔다.
@@ -18,7 +18,7 @@
 ## 새 형식을 올리는 법
 
 1. `SW_ASSET_TYPE` 한 줄([AssetLoading](AssetLoading.md) "에셋 읽기 입구"). 다른 에셋을 가리키는 칸은 `AssetRef<T>`.
-2. 리플렉션 형식: 목록 원소의 이름 칸에 `PROPERTY( InheritKey )`(본보기 `RenderGraphPassDesc`). **Engine 형식도 문서 표에 한 줄**(`<Document root="…"><Field name="_stages" key="_name"/></Document>`)을 둔다. 팩 쿠커는 게임 모듈 전에 돌아 리플렉션을 못 읽는다. 빠지면 `DataInheritance.NoSchema`, 코드와 다르면 `AssetComposerTest` 가 진다.
+2. 리플렉션 형식: 목록 원소의 이름 칸에 `PROPERTY( InheritKey )`(본보기 `RenderGraphPassDesc`). **Engine 형식도 문서 표에 한 줄**(`<Document root="…"><Field name="_listStage" key="_name"/></Document>`)을 둔다. 팩 쿠커는 게임 모듈 전에 돌아 리플렉션을 못 읽는다. 빠지면 `DataInheritance.NoSchema`, 코드와 다르면 `AssetComposerTest` 가 진다.
 3. Engine 손 XML 형식: `SW_DATA_INHERITANCE_SCHEMA` + `AssetComposer::compose`(본보기 `MaterialXML::makeInheritanceSchema`). 게임 · 키트 · DevTools 손 형식은 문서 표 줄만으로 된다(`SW_DATA_INHERITANCE_SCHEMA` 는 Engine 모듈만, `SW_GAME_AUTO_REGISTER_MODULE` 단언).
 4. 칸 덮어쓰기로 안 풀리는(차이가 쌓이는) Engine 형식만 `SW_DATA_INHERITANCE_MERGE`.
 5. 카탈로그는 `Content/engine/resource/settings/data_catalog_inheritance.xml` 에 `<Entry name key>` 한 줄. 읽는 코드는 고치지 않는다.
@@ -49,7 +49,7 @@
 - `_if` 는 에셋 태그(`축.값`)만 묻는다. 게임 상태 · 모르는 축은 읽기 오류. 게임 플래그는 `flag` 축 태그로 넣는다.
 - 축: `platform` · `target` 은 쿠킹(쿠킹본에서 풀린다), `quality` · `locale` · `region` · `feature` · `flag` · `layer` 는 로드(태그가 바뀌면 그 에셋을 다시 읽는다).
 - 부모의 조건을 지운 차이 저장은 오류(`DataInheritance.WhenDropped`).
-- 덮어쓰기 층은 게임 팩 설정 `<Engine _assetLayers>`. 층 파일 `<뿌리>/X` 는 루트에 `_base="<X 의 GUID 참조>"` 를 적은 차이다. 없거나 X 가 아니면 읽기 오류(`AssetLayer.NoBase` · `BaseMismatch`). 쿠킹 때 펼치지 않고 읽을 때 얹는다.
+- 덮어쓰기 층은 게임 팩 설정 `<Engine _listAssetLayer>`. 층 파일 `<뿌리>/X` 는 루트에 `_base="<X 의 GUID 참조>"` 를 적은 차이다. 없거나 X 가 아니면 읽기 오류(`AssetLayer.NoBase` · `BaseMismatch`). 쿠킹 때 펼치지 않고 읽을 때 얹는다.
 - 바이너리(텍스처 · 오디오 · 메시)는 `<Engine _assetRemap>` 경로 교체. 사슬은 오류, 쿠킹 안에서는 바꾸지 않는다.
 - **네트워크 게임플레이 값을 로드 축에 기대지 않는다** — 서버가 에셋 합성 해시를 대조해 다르면 끊는다(`Net.AssetDigestMismatch`). `PerClient` 축(품질 · 언어)만 달라도 된다. 시뮬레이션 데이터에 쿠킹 축과 로드 축 조건을 섞지 않는다.
 - 한 프로세스의 태그 문맥은 하나다(캐시 열쇠가 경로뿐). 플레이어마다 다른 값은 데이터 키로 나눈다.
@@ -100,7 +100,7 @@
 입력은 공통 맵 하나 위에 미니게임 여럿의 차이가 함께 얹혀야 해 부모 사슬이 아니라 레이어 쌓기다. `hub.gamesettings.xml` 의 `<inputMap path="…"/>` 줄이 공통 맵(`common/input/common.input.xml`) → 미니게임 차이(`game/input/<미니게임>/`)를 쌓는다(읽는 차례는 적은 줄 차례. 기본 맵은 없다). 공통 맵은 파일 하나다. 게임이 Hub 하나라 골라 쌓을 일이 없으므로 기능마다 파일을 나누지 않고, 새 공용 액션도 이 파일에 더한다(사용자 지적 2026-12-26). 차이 파일은 `<action>`(새 액션) · `<override>`(바인딩을 통째로) · `<remove>` 를 적는다. 키트 시연의 맵도 같은 줄로 적는다.
 
 - 시간 · 거리 문턱은 엔진 입력 설정의 값이고 맵 파일에 적으면 모르는 속성 오류다. 맵 전체 기본 레이어도 없다. 바인딩 · 액션 · 감싼 `<layer>` 가운데 하나가 레이어를 적는다. 맵 파일이 적는 맵 전체 값은 `virtualCursor` 하나인데 공통 맵에는 적지 않는다(`Move` 의 왼쪽 스틱, `Jump` · `Duck` 의 패드 A · B 와 겹쳐 묶음이 거절된다). 가상 커서는 쓰는 미니게임의 레이어에 적는다(`<layer virtualCursor>`).
-- 레이어는 한 파일이 정의하고, 공통 맵은 기능마다 레이어를 나눈다(다른 기능 · 미니게임과 같은 키를 쓸 수 있게). 한 장소 · 미니게임만 쓰는 레이어는 `enabled="0"` 으로 두고 폰의 `_inputLayers` 나 미니게임의 `inputContexts` 가 켠다.
+- 레이어는 한 파일이 정의하고, 공통 맵은 기능마다 레이어를 나눈다(다른 기능 · 미니게임과 같은 키를 쓸 수 있게). 한 장소 · 미니게임만 쓰는 레이어는 `enabled="0"` 으로 두고 폰의 `_listInputLayer` 나 미니게임의 `inputContexts` 가 켠다.
 - `<override>` 는 `layer` 를 적지 않으면 덮는 액션의 레이어에 남는다. 한 액션은 묶음에서 한 번만 덮거나 지운다.
 - 같은 레이어 · 발화 규칙 · 입력의 두 액션, 없는 액션을 가리킨 차이, 깨진 묶음은 오류로 게임을 띄우지 않는다(`InputMap::loadSources` — 게임 시작 · 쿠킹 · `InputMapSourceListTest` · 패널 다시 읽기 강제).
 - **액션 이름**: 두 미니게임 이상이 같은 뜻이면 접두어 없는 공용 이름(`Move`, `Interact`; 정의는 공통 맵), 한 미니게임만 쓰면 그 접두어(`Farm.Use`, 다른 미니게임에 같은 뜻이 생기면 공용으로 옮긴다). 기준은 묶인 키가 아니라 뜻이다. 장치 이름공간(`Camera.Pan`)과 별도 맵 이름(`Photo.Move`, `UI.Pause`)은 접두어를 유지한다.
@@ -111,4 +111,4 @@
 
 ## 합치지 않은 것
 
-- `PrefabOverrides` 합치기(열쇠가 지역 id 키, 씬 인스턴스는 사라진 대상을 경고로 넘긴다), `_renderFeatureRefs`(여러 파일 믹스인 — 이름이 겹치면 오류), JSON 설정(`ConfigSubsystem` 층), 오디오 `_parentEvent`(래퍼 안 이벤트), `AudioEffectDef` 목록(열쇠가 비는 원소), 스케줄 `<Archetype>`, `SkeletonVariant` 칸(곱해지고 쌓인다 — `Skeleton::mergeVariantText`)은 위 구조에 올리지 않는다. 같은 일을 다시 하려면 이 줄의 까닭이 사라졌는지 먼저 본다.
+- `PrefabOverrides` 합치기(열쇠가 지역 id 키, 씬 인스턴스는 사라진 대상을 경고로 넘긴다), `_listRenderFeatureRef`(여러 파일 믹스인 — 이름이 겹치면 오류), JSON 설정(`ConfigSubsystem` 층), 오디오 `_parentEvent`(래퍼 안 이벤트), `AudioEffectDef` 목록(열쇠가 비는 원소), 스케줄 `<Archetype>`, `SkeletonVariant` 칸(곱해지고 쌓인다 — `Skeleton::mergeVariantText`)은 위 구조에 올리지 않는다. 같은 일을 다시 하려면 이 줄의 까닭이 사라졌는지 먼저 본다.

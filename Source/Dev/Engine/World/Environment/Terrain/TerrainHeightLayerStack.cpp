@@ -21,10 +21,10 @@ namespace sw
         };
     } // namespace
 
-    void TerrainHeightLayer::applyTo( vector<float32>& inoutHeights, uint32 resolution, const TerrainSampleRect& rect ) const
+    void TerrainHeightLayer::applyTo( vector<float32>& inoutListHeight, uint32 resolution, const TerrainSampleRect& rect ) const
     {
         const size_t sampleCount = static_cast<size_t>( resolution ) * resolution;
-        const bool   bSizesMatch = inoutHeights.size() == sampleCount && _heights.size() == sampleCount && _weights.size() == sampleCount;
+        const bool   bSizesMatch = inoutListHeight.size() == sampleCount && _listHeight.size() == sampleCount && _listWeight.size() == sampleCount;
         const bool   bEmptyRect  = _rect.isEmpty() || rect.isEmpty();
         if ( bSizesMatch == false || bEmptyRect )
             return;
@@ -37,28 +37,28 @@ namespace sw
             for ( uint32 sampleX = minX; sampleX <= maxX; ++sampleX )
             {
                 const size_t  index  = static_cast<size_t>( sampleZ ) * resolution + sampleX;
-                const float32 weight = _weights[index];
-                float32&      height = inoutHeights[index];
-                height               = _blend == TerrainHeightBlend::Replace ? MathUtil::lerp( height, _heights[index], weight ) : height + _heights[index] * weight;
+                const float32 weight = _listWeight[index];
+                float32&      height = inoutListHeight[index];
+                height               = _blend == TerrainHeightBlend::Replace ? MathUtil::lerp( height, _listHeight[index], weight ) : height + _listHeight[index] * weight;
             }
         }
     }
 
     TerrainHeightLayerStack::TerrainHeightLayerStack()
         : TerrainHeightOverlay{ &TerrainHeightLayerStackInternal::kType }
-        , _layers{}
-        , _composedHeights{}
+        , _listLayer{}
+        , _listComposedHeight{}
     {
     }
 
-    const vector<float32>& TerrainHeightLayerStack::compose( const vector<float32>& bases, uint32 resolution, const TerrainSampleRect& rect )
+    const vector<float32>& TerrainHeightLayerStack::compose( const vector<float32>& listBase, uint32 resolution, const TerrainSampleRect& rect )
     {
-        _composedHeights = bases;
-        for ( const TerrainHeightLayer& layer : _layers )
+        _listComposedHeight = listBase;
+        for ( const TerrainHeightLayer& layer : _listLayer )
         {
-            layer.applyTo( _composedHeights, resolution, rect );
+            layer.applyTo( _listComposedHeight, resolution, rect );
         }
-        return _composedHeights;
+        return _listComposedHeight;
     }
 
     TerrainHeightLayerStack* TerrainHeightLayerStack::findMutable( const TerrainComponent& terrain )
@@ -80,7 +80,7 @@ namespace sw
         const uint32              resolution  = heightfield.getResolution();
         const size_t              sampleCount = static_cast<size_t>( resolution ) * resolution;
         const bool                bRectFits   = layer._rect.isEmpty() || ( layer._rect._maxX < resolution && layer._rect._maxZ < resolution );
-        const bool                bFits       = heightfield.isValid() && layer._pSource != nullptr && layer._heights.size() == sampleCount && layer._weights.size() == sampleCount && bRectFits;
+        const bool                bFits       = heightfield.isValid() && layer._pSource != nullptr && layer._listHeight.size() == sampleCount && layer._listWeight.size() == sampleCount && bRectFits;
         if ( bFits == false )
         {
             SW_LOG_ERROR_ID( "TerrainComponent.HeightLayerDoesNotFit", "Terrain '%#': a height layer needs a loaded terrain, a source and %# heights and weights", terrain.getHeightfieldPath().c_str(),
@@ -95,10 +95,10 @@ namespace sw
             terrain.setHeightOverlay( std::move( stack ) ); // 첫 레이어다. 지형이 지금 높이장을 원본 사본으로 둔다
         }
         TerrainSampleRect         dirty     = layer._rect;
-        TerrainHeightLayer* const pExisting = VectorUtil::findBy<&TerrainHeightLayer::_pSource>( pStack->_layers, layer._pSource );
+        TerrainHeightLayer* const pExisting = VectorUtil::findBy<&TerrainHeightLayer::_pSource>( pStack->_listLayer, layer._pSource );
         if ( pExisting == nullptr )
         {
-            pStack->_layers.push_back( std::move( layer ) );
+            pStack->_listLayer.push_back( std::move( layer ) );
         }
         else
         {
@@ -109,7 +109,7 @@ namespace sw
             }
             *pExisting = std::move( layer );
         }
-        VectorUtil::sort<SortStability::Stable>( pStack->_layers, []( const TerrainHeightLayer& lhs, const TerrainHeightLayer& rhs )
+        VectorUtil::sort<SortStability::Stable>( pStack->_listLayer, []( const TerrainHeightLayer& lhs, const TerrainHeightLayer& rhs )
         { return lhs._order < rhs._order; } );
         return dirty.isEmpty() || terrain.composeHeights( dirty );
     }
@@ -119,16 +119,16 @@ namespace sw
         TerrainHeightLayerStack* const pStack = findMutable( terrain );
         if ( pStack == nullptr )
             return false;
-        vector<TerrainHeightLayer>& layers = pStack->_layers;
-        for ( size_t index = 0; index < layers.size(); ++index )
+        vector<TerrainHeightLayer>& listLayer = pStack->_listLayer;
+        for ( size_t index = 0; index < listLayer.size(); ++index )
         {
-            if ( layers[index]._pSource != pSource )
+            if ( listLayer[index]._pSource != pSource )
                 continue;
-            const TerrainSampleRect dirty = layers[index]._rect;
-            VectorUtil::removeAt( layers, index );
+            const TerrainSampleRect dirty = listLayer[index]._rect;
+            VectorUtil::removeAt( listLayer, index );
             if ( dirty.isEmpty() == false )
                 (void)terrain.composeHeights( dirty ); // 범위는 레이어를 넣을 때 맞췄다. 높이장이 없으면 고칠 것이 없다
-            if ( layers.empty() )
+            if ( listLayer.empty() )
                 terrain.setHeightOverlay( nullptr ); // 이제 높이장이 곧 원본이다. 이 스택은 여기서 사라진다
             return true;
         }

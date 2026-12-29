@@ -38,17 +38,17 @@ namespace sw
 
     optional<int32> ElementMaterialDef::getParam( const hashed_string& name ) const
     {
-        const ElementMaterialParam* pParam = VectorUtil::findBy<&ElementMaterialParam::_name>( _params, name );
+        const ElementMaterialParam* pParam = VectorUtil::findBy<&ElementMaterialParam::_name>( _listParam, name );
         return pParam != nullptr ? optional<int32>{ pParam->_value } : nullopt;
     }
 
     void ElementRuleCatalog::clear()
     {
-        _flags.clear();
-        _materials.clear();
-        _statuses.clear();
-        _stimuli.clear();
-        _stepRules.clear();
+        _listFlag.clear();
+        _listMaterial.clear();
+        _listStatus.clear();
+        _listStimulus.clear();
+        _listStepRule.clear();
         _stepTime = ElementRuleRootParams::kDefaultStepTime;
     }
 
@@ -57,39 +57,39 @@ namespace sw
         optional<int32> existing = findFlag( id );
         if ( existing.has_value() )
             return existing;
-        if ( static_cast<int32>( _flags.size() ) >= kMaxFlagCount )
+        if ( static_cast<int32>( _listFlag.size() ) >= kMaxFlagCount )
             return nullopt;
-        _flags.push_back( id );
-        return static_cast<int32>( _flags.size() ) - 1;
+        _listFlag.push_back( id );
+        return static_cast<int32>( _listFlag.size() ) - 1;
     }
 
-    optional<int32> ElementRuleCatalog::addMaterial( const hashed_string& id, const vector<hashed_string>& flags )
+    optional<int32> ElementRuleCatalog::addMaterial( const hashed_string& id, const vector<hashed_string>& listFlag )
     {
-        if ( findMaterial( id ).has_value() || static_cast<int32>( _materials.size() ) >= kMaxMaterialCount )
+        if ( findMaterial( id ).has_value() || static_cast<int32>( _listMaterial.size() ) >= kMaxMaterialCount )
             return nullopt;
         ElementMaterialDef material;
         material._id = id;
-        for ( const hashed_string& flagName : flags )
+        for ( const hashed_string& flagName : listFlag )
         {
             const optional<int32> flag = findFlag( flagName );
             if ( flag.has_value() == false )
                 return nullopt;
             material._flags |= 1u << static_cast<uint32>( *flag );
         }
-        _materials.push_back( material );
-        return static_cast<int32>( _materials.size() ) - 1;
+        _listMaterial.push_back( material );
+        return static_cast<int32>( _listMaterial.size() ) - 1;
     }
 
     optional<int32> ElementRuleCatalog::addStatus( const hashed_string& id, ElementStatusType type, int32 steps )
     {
-        if ( findStatus( id ).has_value() || static_cast<int32>( _statuses.size() ) >= kMaxStatusCount )
+        if ( findStatus( id ).has_value() || static_cast<int32>( _listStatus.size() ) >= kMaxStatusCount )
             return nullopt;
         ElementStatusDef status;
         status._id    = id;
         status._type  = type;
         status._steps = steps;
-        _statuses.push_back( status );
-        return static_cast<int32>( _statuses.size() ) - 1;
+        _listStatus.push_back( status );
+        return static_cast<int32>( _listStatus.size() ) - 1;
     }
 
     int32 ElementRuleCatalog::addStimulus( const hashed_string& id )
@@ -99,47 +99,47 @@ namespace sw
             return *existing;
         ElementStimulusDef stimulus;
         stimulus._id = id;
-        _stimuli.push_back( stimulus );
-        return static_cast<int32>( _stimuli.size() ) - 1;
+        _listStimulus.push_back( stimulus );
+        return static_cast<int32>( _listStimulus.size() ) - 1;
     }
 
     void ElementRuleCatalog::addStimulusRule( int32 stimulus, const ElementStimulusRule& rule )
     {
-        if ( VectorUtil::isValidIndex( _stimuli, stimulus ) )
-            _stimuli[static_cast<size_t>( stimulus )]._rules.push_back( rule );
+        if ( VectorUtil::isValidIndex( _listStimulus, stimulus ) )
+            _listStimulus[static_cast<size_t>( stimulus )]._listRule.push_back( rule );
     }
 
     void ElementRuleCatalog::addStepRule( const ElementStepRule& rule )
     {
-        _stepRules.push_back( rule );
+        _listStepRule.push_back( rule );
     }
 
     optional<int32> ElementRuleCatalog::findFlag( const hashed_string& id ) const
     {
-        return VectorUtil::findIndex<int32>( _flags, id );
+        return VectorUtil::findIndex<int32>( _listFlag, id );
     }
 
     optional<int32> ElementRuleCatalog::findMaterial( const hashed_string& id ) const
     {
-        return VectorUtil::findIndexBy<&ElementMaterialDef::_id, int32>( _materials, id );
+        return VectorUtil::findIndexBy<&ElementMaterialDef::_id, int32>( _listMaterial, id );
     }
 
     optional<int32> ElementRuleCatalog::findStatus( const hashed_string& id ) const
     {
-        return VectorUtil::findIndexBy<&ElementStatusDef::_id, int32>( _statuses, id );
+        return VectorUtil::findIndexBy<&ElementStatusDef::_id, int32>( _listStatus, id );
     }
 
     optional<int32> ElementRuleCatalog::findStimulus( const hashed_string& id ) const
     {
-        return VectorUtil::findIndexBy<&ElementStimulusDef::_id, int32>( _stimuli, id );
+        return VectorUtil::findIndexBy<&ElementStimulusDef::_id, int32>( _listStimulus, id );
     }
 
     bool ElementRuleCatalog::hasFlag( int32 material, int32 flag ) const
     {
-        const bool bInvalidFlagRequest = VectorUtil::isValidIndex( _materials, material ) == false || flag < 0;
+        const bool bInvalidFlagRequest = VectorUtil::isValidIndex( _listMaterial, material ) == false || flag < 0;
         if ( bInvalidFlagRequest )
             return false;
-        return ( _materials[static_cast<size_t>( material )]._flags & ( 1u << static_cast<uint32>( flag ) ) ) != 0;
+        return ( _listMaterial[static_cast<size_t>( material )]._flags & ( 1u << static_cast<uint32>( flag ) ) ) != 0;
     }
 
     bool ElementRuleCatalog::loadFromAsset( const AssetID& assetID )
@@ -231,15 +231,15 @@ namespace sw
         auto [rootParams, bRoot] = root.readProperties<ElementRuleRootParams>( context ); // stepTime > 0 은 PROPERTY 가 본다
         _stepTime                = bRoot ? rootParams._stepTime : _stepTime;
         // 이름은 앞에서 선언한 것만 가리킬 수 있다. 그래서 플래그, 상태, 재질을 먼저 모두 읽고 규칙을 읽는다.
-        using Element                        = XMLCatalogElement<ElementRuleCatalog>;
-        static constexpr Element kElements[] = {
+        using Element                          = XMLCatalogElement<ElementRuleCatalog>;
+        static constexpr Element kArrElement[] = {
             Element::of<&ElementRuleCatalog::loadFlag>( "Flag" ).uncounted(),
             Element::of<&ElementRuleCatalog::loadStatus>( "Status" ).uncounted(),
             Element::of<&ElementRuleCatalog::loadMaterial>( "Material" ).uncounted(),
             Element::of<&ElementRuleCatalog::loadStimulus>( "Stimulus" ).uncounted(),
             Element::of<&ElementRuleCatalog::loadStep>( "Step" ).uncounted(),
         };
-        return XMLCatalogLoader::readInTableOrder( *this, root, context, kElements ).isClean() && bRoot;
+        return XMLCatalogLoader::readInTableOrder( *this, root, context, kArrElement ).isClean() && bRoot;
     }
 
     bool ElementRuleCatalog::loadFlag( const XMLNode& node, ValidationContext& context )
@@ -267,13 +267,13 @@ namespace sw
     bool ElementRuleCatalog::loadMaterial( const XMLNode& child, ValidationContext& context )
     {
         auto [params, bValid]          = XMLFields::readProperties<ElementMaterialParams>( child, context );
-        const optional<int32> material = addMaterial( params._id, params._flags );
+        const optional<int32> material = addMaterial( params._id, params._listFlag );
         if ( material.has_value() == false )
         {
             context.addWarning( "ElementRuleCatalog.MaterialIdDuplicateNames", "<Material id=\"%#\"> is a duplicate or names an undeclared flag", params._id.c_str() );
             return false;
         }
-        _materials[static_cast<size_t>( *material )]._params = std::move( params._params );
+        _listMaterial[static_cast<size_t>( *material )]._listParam = std::move( params._listParam );
         return bValid;
     }
 
@@ -296,10 +296,10 @@ namespace sw
     bool ElementRuleCatalog::loadStep( const XMLNode& stepNode, ValidationContext& context )
     {
         // 규칙은 적힌 순서대로 모으고 적용한다(문서 순서).
-        using Element                        = XMLCatalogElement<ElementRuleCatalog>;
-        static constexpr Element kElements[] = {
+        using Element                          = XMLCatalogElement<ElementRuleCatalog>;
+        static constexpr Element kArrElement[] = {
             Element::accepting<&ElementRuleCatalog::loadStepRule>( &ElementRuleCatalogInternal::isStepRuleElement ),
         };
-        return XMLElementReadResult::readChildren( *this, stepNode, context, kElements, XMLSourceText{} ).isClean();
+        return XMLElementReadResult::readChildren( *this, stepNode, context, kArrElement, XMLSourceText{} ).isClean();
     }
 } // namespace sw

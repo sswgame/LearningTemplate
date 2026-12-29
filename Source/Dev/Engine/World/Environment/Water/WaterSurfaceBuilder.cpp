@@ -43,28 +43,28 @@ namespace sw
             {
                 MeshVertex vertex{};
                 vertex.setPosition( localPosition );
-                vertex._normals[1] = 1.0f;
+                vertex._arrNormal[1] = 1.0f;
                 vertex.setUV( float2{ localPosition._x, localPosition._z } );
                 // UV 가 xz 그대로라 평평한 수면(호수)의 탄젠트는 +x, 손잡이 +1 이다(`Mesh::computeTangents` 가 구하는 값). 강은 높이가 변해 다시 구한다.
                 vertex.setTangent( float3{ 1.0f, 0.0f, 0.0f } );
-                vertex._tangents[3] = 1.0f;
+                vertex._arrTangent[3] = 1.0f;
                 // 색: rg 는 흐름 방향 × 급류 배율(강), b 는 거친 정도(0..1, 띠의 옆 가장자리는 두 배 — 1 을 넘는 몫이 흩어지는 정도), a 는 물 깊이(m)다. water.hlsl 이 읽는다.
-                vertex._colors[0] = flow._x;
-                vertex._colors[1] = flow._y;
-                vertex._colors[2] = turbulence;
-                vertex._colors[3] = depth;
+                vertex._arrColor[0] = flow._x;
+                vertex._arrColor[1] = flow._y;
+                vertex._arrColor[2] = turbulence;
+                vertex._arrColor[3] = depth;
                 return vertex;
             }
 
             /** @brief 격자 사각형 하나를 위에서 앞면으로 넣습니다(PrimitiveMeshBuilder::createBuiltinPlane 과 같은 감김). */
-            static void appendQuad( vector<MeshVertex>& outVertices, const MeshVertex& v00, const MeshVertex& v10, const MeshVertex& v01, const MeshVertex& v11 )
+            static void appendQuad( vector<MeshVertex>& outListVertex, const MeshVertex& v00, const MeshVertex& v10, const MeshVertex& v01, const MeshVertex& v11 )
             {
-                outVertices.push_back( v00 );
-                outVertices.push_back( v01 );
-                outVertices.push_back( v11 );
-                outVertices.push_back( v00 );
-                outVertices.push_back( v11 );
-                outVertices.push_back( v10 );
+                outListVertex.push_back( v00 );
+                outListVertex.push_back( v01 );
+                outListVertex.push_back( v11 );
+                outListVertex.push_back( v00 );
+                outListVertex.push_back( v11 );
+                outListVertex.push_back( v10 );
             }
 
             /** @brief 경로 위 샘플 하나입니다. 중심(로컬)과 진행 방향(xz)을 담습니다. */
@@ -76,15 +76,15 @@ namespace sw
             };
 
             /** @brief 경로를 @p spacing 간격으로 다시 뽑습니다. 점이 둘 미만이면 비어 있습니다. */
-            static void resampleRiver( const vector<float3>& points, float32 spacing, vector<RiverSample>& outSamples )
+            static void resampleRiver( const vector<float3>& listPoint, float32 spacing, vector<RiverSample>& outListSample )
             {
-                outSamples.clear();
-                if ( points.size() < 2 )
+                outListSample.clear();
+                if ( listPoint.size() < 2 )
                     return;
-                for ( size_t segment = 0; segment + 1 < points.size(); ++segment )
+                for ( size_t segment = 0; segment + 1 < listPoint.size(); ++segment )
                 {
-                    const float3  start  = points[segment];
-                    const float3  end    = points[segment + 1];
+                    const float3  start  = listPoint[segment];
+                    const float3  end    = listPoint[segment + 1];
                     const float32 length = float2{ end._x - start._x, end._z - start._z }.getLength();
                     if ( ( end - start ).getLength() <= MathUtil::kEpsilon )
                         continue; // 겹친 점은 샘플을 내지 않는다 — 같은 자리 둘은 방향이 한쪽만 남아 띠가 꼬인다. 높이만 다른 점(폭포)은 남긴다
@@ -94,32 +94,32 @@ namespace sw
                         const float32 ratio = static_cast<float32>( step ) / static_cast<float32>( steps );
                         RiverSample   sample;
                         sample._center = start + ( end - start ) * ratio;
-                        outSamples.push_back( sample );
+                        outListSample.push_back( sample );
                     }
                 }
-                if ( outSamples.empty() == false )
+                if ( outListSample.empty() == false )
                 {
                     RiverSample sample;
-                    sample._center = points.back();
-                    outSamples.push_back( sample );
+                    sample._center = listPoint.back();
+                    outListSample.push_back( sample );
                 }
                 // 진행 방향은 앞뒤 샘플의 차로 구한다. 꺾이는 곳에서 띠가 갈라지지 않는다.
-                for ( size_t index = 0; index < outSamples.size(); ++index )
+                for ( size_t index = 0; index < outListSample.size(); ++index )
                 {
-                    const float3& previous = outSamples[index > 0 ? index - 1 : index]._center;
-                    const float3& next     = outSamples[index + 1 < outSamples.size() ? index + 1 : index]._center;
+                    const float3& previous = outListSample[index > 0 ? index - 1 : index]._center;
+                    const float3& next     = outListSample[index + 1 < outListSample.size() ? index + 1 : index]._center;
                     const float2  delta{ next._x - previous._x, next._z - previous._z };
-                    const float32 length         = delta.getLength();
-                    outSamples[index]._steepness = WaterBodyComponent::computeSteepness( next - previous );
+                    const float32 length            = delta.getLength();
+                    outListSample[index]._steepness = WaterBodyComponent::computeSteepness( next - previous );
                     if ( length > MathUtil::kEpsilon )
-                        outSamples[index]._tangent = delta * ( 1.0f / length );
+                        outListSample[index]._tangent = delta * ( 1.0f / length );
                     else if ( index > 0 )
-                        outSamples[index]._tangent = outSamples[index - 1]._tangent; // 끝이 수직 낙차면 앞 방향을 잇는다
+                        outListSample[index]._tangent = outListSample[index - 1]._tangent; // 끝이 수직 낙차면 앞 방향을 잇는다
                 }
             }
 
             /** @brief 호수 격자 삼각형 정점입니다(깊이는 @p pTerrain 에서). */
-            static void makeLakeVertices( const WaterBodyComponent& water, const float3& origin, const TerrainHeightfield* pTerrain, vector<MeshVertex>& outVertices )
+            static void makeLakeVertices( const WaterBodyComponent& water, const float3& origin, const TerrainHeightfield* pTerrain, vector<MeshVertex>& outListVertex )
             {
                 const float2& size     = water.getSize();
                 const float32 cellSize = water.getCellSize(); // 하한은 PROPERTY Min 이다 — 로드가 범위 밖 값을 거절한다(`PropertyConstraints::isWithinDeclaredRanges`)
@@ -127,18 +127,18 @@ namespace sw
                 const uint32  cellsZ   = MathUtil::roundToIntClamped<uint32>( MathUtil::ceil( size._y / cellSize ), 1u, kMaxCellsPerSide );
                 const float32 stepX    = size._x / static_cast<float32>( cellsX );
                 const float32 stepZ    = size._y / static_cast<float32>( cellsZ );
-                outVertices.reserve( static_cast<size_t>( cellsX ) * cellsZ * 6 );
+                outListVertex.reserve( static_cast<size_t>( cellsX ) * cellsZ * 6 );
                 // 모서리 정점은 사각형 넷이 쓴다 — 격자를 한 번만 만들어 지형 높이 조회가 정점마다 한 번이게 한다.
                 const size_t       rowStride = static_cast<size_t>( cellsX ) + 1;
-                vector<MeshVertex> grids;
-                grids.reserve( rowStride * ( static_cast<size_t>( cellsZ ) + 1 ) );
+                vector<MeshVertex> listGrid;
+                listGrid.reserve( rowStride * ( static_cast<size_t>( cellsZ ) + 1 ) );
                 for ( uint32 gridZ = 0; gridZ <= cellsZ; ++gridZ )
                 {
                     for ( uint32 gridX = 0; gridX <= cellsX; ++gridX )
                     {
                         const float3  local{ -0.5f * size._x + static_cast<float32>( gridX ) * stepX, 0.0f, -0.5f * size._y + static_cast<float32>( gridZ ) * stepZ };
                         const float32 depth = computeDepth( pTerrain, origin._x + local._x, origin._z + local._z, origin._y );
-                        grids.push_back( makeVertex( local, float2{}, 0.0f, depth ) );
+                        listGrid.push_back( makeVertex( local, float2{}, 0.0f, depth ) );
                     }
                 }
                 for ( size_t gridZ = 0; gridZ < cellsZ; ++gridZ )
@@ -146,45 +146,45 @@ namespace sw
                     for ( size_t gridX = 0; gridX < cellsX; ++gridX )
                     {
                         const size_t base = gridZ * rowStride + gridX;
-                        appendQuad( outVertices, grids[base], grids[base + 1], grids[base + rowStride], grids[base + rowStride + 1] );
+                        appendQuad( outListVertex, listGrid[base], listGrid[base + 1], listGrid[base + rowStride], listGrid[base + rowStride + 1] );
                     }
                 }
             }
 
-            /** @brief 셀 (@p x0, @p z0)-(@p x1, @p z1) 를 가운데 부채꼴로 넣습니다. 더 촘촘한 단과 맞닿는 변(@p bMidPoints, -x · +z · +x · -z 순)은 변의 중점을 넣어 틈(T 접합)을 없앱니다. */
-            static void appendStitchedCell( vector<MeshVertex>& outVertices, float32 x0, float32 z0, float32 x1, float32 z1, const bool ( &bMidPoints )[4] )
+            /** @brief 셀 (@p x0, @p z0)-(@p x1, @p z1) 를 가운데 부채꼴로 넣습니다. 더 촘촘한 단과 맞닿는 변(@p arrMidPoint, -x · +z · +x · -z 순)은 변의 중점을 넣어 틈(T 접합)을 없앱니다. */
+            static void appendStitchedCell( vector<MeshVertex>& outListVertex, float32 x0, float32 z0, float32 x1, float32 z1, const bool ( &arrMidPoint )[4] )
             {
                 const float32 midX = 0.5f * ( x0 + x1 );
                 const float32 midZ = 0.5f * ( z0 + z1 );
                 // `appendQuad` 와 같은 도는 방향: (x0,z0) → (x0,z1) → (x1,z1) → (x1,z0). 변마다 시작 모서리 뒤에 중점을 끼운다.
-                const float2 corners[4] = {
+                const float2 arrCorner[4] = {
                     float2{x0, z0},
                     float2{x0, z1},
                     float2{x1, z1},
                     float2{x1, z0}
                 };
-                const float2 midPoints[4] = {
+                const float2 arrMidPoint[4] = {
                     float2{  x0, midZ},
                     float2{midX,   z1},
                     float2{  x1, midZ},
                     float2{midX,   z0}
                 };
-                float2 loops[8]{};
+                float2 arrLoop[8]{};
                 size_t loopCount = 0;
                 for ( size_t edge = 0; edge < 4; ++edge )
                 {
-                    loops[loopCount++] = corners[edge];
-                    if ( bMidPoints[edge] )
-                        loops[loopCount++] = midPoints[edge];
+                    arrLoop[loopCount++] = arrCorner[edge];
+                    if ( arrMidPoint[edge] )
+                        arrLoop[loopCount++] = arrMidPoint[edge];
                 }
                 const MeshVertex center = makeVertex( float3{ midX, 0.0f, midZ }, float2{}, 0.0f, kOpenWaterDepth );
                 for ( size_t index = 0; index < loopCount; ++index )
                 {
-                    const float2& from = loops[index];
-                    const float2& to   = loops[( index + 1 ) % loopCount];
-                    outVertices.push_back( center );
-                    outVertices.push_back( makeVertex( float3::fromHorizontal( from ), float2{}, 0.0f, kOpenWaterDepth ) );
-                    outVertices.push_back( makeVertex( float3::fromHorizontal( to ), float2{}, 0.0f, kOpenWaterDepth ) );
+                    const float2& from = arrLoop[index];
+                    const float2& to   = arrLoop[( index + 1 ) % loopCount];
+                    outListVertex.push_back( center );
+                    outListVertex.push_back( makeVertex( float3::fromHorizontal( from ), float2{}, 0.0f, kOpenWaterDepth ) );
+                    outListVertex.push_back( makeVertex( float3::fromHorizontal( to ), float2{}, 0.0f, kOpenWaterDepth ) );
                 }
             }
 
@@ -192,7 +192,7 @@ namespace sw
              * @brief 바다의 LOD 격자입니다(원점 중심, 단마다 셀과 반 변이 두 배). 안쪽 단이 덮는 셀은 비우고, 그 경계의 바깥 셀만 중점을 넣어 잇습니다.
              * @details 지형 깊이를 굽지 않는다 — 시점을 따라 옮겨 다니는 메시라 한 자리의 깊이가 아니다. shortcut: 바다 해안선에는 거품이 없다. 해안 거품이 필요하면 지형 높이 텍스처를 셰이더가 읽는다.
              */
-            static void makeOceanVertices( const WaterBodyComponent& water, vector<MeshVertex>& outVertices )
+            static void makeOceanVertices( const WaterBodyComponent& water, vector<MeshVertex>& outListVertex )
             {
                 const float32 cellSize   = water.getCellSize();
                 const float32 halfExtent = 0.5f * MathUtil::max( water.getSize()._x, water.getSize()._y );
@@ -211,39 +211,39 @@ namespace sw
                         {
                             if ( isHole( x, z ) )
                                 continue;
-                            const bool midPointHoles[4] = { isHole( x - 1, z ), isHole( x, z + 1 ), isHole( x + 1, z ), isHole( x, z - 1 ) };
-                            appendStitchedCell( outVertices, static_cast<float32>( x ) * cell, static_cast<float32>( z ) * cell, static_cast<float32>( x + 1 ) * cell,
-                                                static_cast<float32>( z + 1 ) * cell, midPointHoles );
+                            const bool arrMidPointHole[4] = { isHole( x - 1, z ), isHole( x, z + 1 ), isHole( x + 1, z ), isHole( x, z - 1 ) };
+                            appendStitchedCell( outListVertex, static_cast<float32>( x ) * cell, static_cast<float32>( z ) * cell, static_cast<float32>( x + 1 ) * cell,
+                                                static_cast<float32>( z + 1 ) * cell, arrMidPointHole );
                         }
                     }
                 }
             }
 
             /** @brief 강 띠 삼각형 정점입니다. 점이 둘 미만이면 비어 있습니다. */
-            static void makeRiverVertices( const WaterBodyComponent& water, const float3& origin, const TerrainHeightfield* pTerrain, vector<MeshVertex>& outVertices )
+            static void makeRiverVertices( const WaterBodyComponent& water, const float3& origin, const TerrainHeightfield* pTerrain, vector<MeshVertex>& outListVertex )
             {
                 const float32         cellSize    = water.getCellSize();
                 const float32         width       = water.getRiverWidth();
-                const vector<float3>& points      = water.getRiverPoints();
+                const vector<float3>& listPoint   = water.getRiverPoints();
                 float32               totalLength = 0.0f;
-                for ( size_t segment = 0; segment + 1 < points.size(); ++segment )
+                for ( size_t segment = 0; segment + 1 < listPoint.size(); ++segment )
                 {
-                    totalLength += float2{ points[segment + 1]._x - points[segment]._x, points[segment + 1]._z - points[segment]._z }.getLength();
+                    totalLength += float2{ listPoint[segment + 1]._x - listPoint[segment]._x, listPoint[segment + 1]._z - listPoint[segment]._z }.getLength();
                 }
                 // 길이 방향 샘플 수도 호수 격자처럼 상한을 둔다 — 길이 · 셀 크기는 데이터라 긴 강이 정점 수를 끝없이 키운다. 넘으면 간격을 넓힌다.
                 const float32       spacing = MathUtil::max( cellSize, totalLength / static_cast<float32>( WaterSurfaceBuilder::kMaxRiverSampleCount ) );
-                vector<RiverSample> samples;
-                resampleRiver( points, spacing, samples );
-                if ( samples.size() < 2 )
+                vector<RiverSample> listSample;
+                resampleRiver( listPoint, spacing, listSample );
+                if ( listSample.size() < 2 )
                     return;
                 const uint32  acrossCells = MathUtil::roundToIntClamped<uint32>( MathUtil::ceil( width / cellSize ), 1u, kMaxCellsPerSide );
                 const float32 halfWidth   = 0.5f * width;
-                outVertices.reserve( ( samples.size() - 1 ) * acrossCells * 6 );
+                outListVertex.reserve( ( listSample.size() - 1 ) * acrossCells * 6 );
                 // 모서리 정점은 사각형 넷이 쓴다 — 격자(샘플 × 폭 방향 칸)를 한 번만 만들어 지형 높이 조회가 정점마다 한 번이게 한다.
                 const size_t       rowStride = static_cast<size_t>( acrossCells ) + 1;
-                vector<MeshVertex> grids;
-                grids.reserve( samples.size() * rowStride );
-                for ( const RiverSample& sample : samples )
+                vector<MeshVertex> listGrid;
+                listGrid.reserve( listSample.size() * rowStride );
+                for ( const RiverSample& sample : listSample )
                 {
                     const float2 side{ -sample._tangent._y, sample._tangent._x };
                     // 가파른 자리는 무늬가 빨리 흐르고 거품이 선다(질의 `tryGetRiverFlow` 와 같은 식). 낙수 발치의 거품은 질의에서 읽는다.
@@ -262,16 +262,16 @@ namespace sw
                         // 폭이 한 칸이면 두 가장자리가 전부라 띠 전체가 비치므로 두지 않는다.
                         const bool    bSideEdge = acrossCells > 1 && ( across == 0 || across == acrossCells );
                         const float32 encoded   = bSideEdge ? turbulence * 2.0f : turbulence;
-                        grids.push_back( makeVertex( local, sample._tangent * speedScale, encoded, depth ) );
+                        listGrid.push_back( makeVertex( local, sample._tangent * speedScale, encoded, depth ) );
                     }
                 }
-                for ( size_t sampleIndex = 0; sampleIndex + 1 < samples.size(); ++sampleIndex )
+                for ( size_t sampleIndex = 0; sampleIndex + 1 < listSample.size(); ++sampleIndex )
                 {
                     for ( size_t across = 0; across < acrossCells; ++across )
                     {
                         // 진행 방향이 +x 이고 옆(왼쪽)이 +z 일 때 위에서 본 면이 앞면이다. (x, z) 격자와 같은 감김이다.
                         const size_t base = sampleIndex * rowStride + across;
-                        appendQuad( outVertices, grids[base], grids[base + rowStride], grids[base + 1], grids[base + rowStride + 1] );
+                        appendQuad( outListVertex, listGrid[base], listGrid[base + rowStride], listGrid[base + 1], listGrid[base + rowStride + 1] );
                     }
                 }
             }
@@ -306,20 +306,20 @@ namespace sw
     {
         using Internal = WaterSurfaceBuilderInternal;
         outData        = MeshAssetData{};
-        vector<MeshVertex> vertices;
+        vector<MeshVertex> listVertex;
         const bool         bRiver = water.getShape() == WaterBodyShape::River;
         if ( bRiver )
-            Internal::makeRiverVertices( water, origin, pTerrain, vertices );
+            Internal::makeRiverVertices( water, origin, pTerrain, listVertex );
         else if ( water.getShape() == WaterBodyShape::Ocean )
-            Internal::makeOceanVertices( water, vertices );
+            Internal::makeOceanVertices( water, listVertex );
         else
-            Internal::makeLakeVertices( water, origin, pTerrain, vertices );
-        if ( vertices.empty() )
+            Internal::makeLakeVertices( water, origin, pTerrain, listVertex );
+        if ( listVertex.empty() )
             return false;
         // 호수는 평평해 탄젠트를 정점이 이미 들었다 — 정점 9 만 개의 탄젠트 구하기(Debug 0.6~1 초)를 하지 않는다. 강은 높이가 변해 구한 뒤 합친다(`Mesh::setTriangleListWelded` 와 같은 차례).
         if ( bRiver )
-            Mesh::computeTangents( vertices );
-        Mesh::weldTriangleList( vertices, outData._vertices, outData._indices );
+            Mesh::computeTangents( listVertex );
+        Mesh::weldTriangleList( listVertex, outData._listVertex, outData._listIndex );
         outData._colorEncoding = MeshVertexColorEncoding::Float32; // 색 칸이 깊이(m) · 부호 있는 흐름이다(`makeVertex`). 8 비트 색이면 깊이가 1 m 에서 잘린다
         return true;
     }
@@ -351,13 +351,13 @@ namespace sw
         return result;
     }
 
-    CookOutputResult WaterSurfaceBuilder::writeBakedSurface( const vector<SceneCookObject>& objectList, const AbsolutePath& outputPath )
+    CookOutputResult WaterSurfaceBuilder::writeBakedSurface( const vector<SceneCookObject>& listObject, const AbsolutePath& outputPath )
     {
         using Internal = WaterSurfaceBuilderInternal;
         MeshAssetData baked{};
         baked._colorEncoding = MeshVertexColorEncoding::Float32; // 구간마다 `buildSurface` 의 정점이라 색 칸도 같다
         bool bFailed         = false;
-        for ( const SceneCookObject& object : objectList )
+        for ( const SceneCookObject& object : listObject )
         {
             const GameObjectManager* const pManager = object._pObject->getManager();
             Internal::forEachWater( *object._pObject, [&]( WaterBodyComponent& water, uint32 index )
@@ -376,30 +376,30 @@ namespace sw
                     bFailed = true;
                     return;
                 }
-                const uint32 vertexBase = static_cast<uint32>( baked._vertices.size() );
+                const uint32 vertexBase = static_cast<uint32>( baked._listVertex.size() );
                 MeshSection  section;
                 section._name       = makeBakedSectionName( object._key, index );
-                section._firstIndex = static_cast<uint32>( baked._indices.size() );
-                section._indexCount = static_cast<uint32>( surface._indices.size() );
-                baked._sections.push_back( section );
-                baked._vertices.insert( baked._vertices.end(), surface._vertices.begin(), surface._vertices.end() );
-                for ( const uint32 vertexIndex : surface._indices )
+                section._firstIndex = static_cast<uint32>( baked._listIndex.size() );
+                section._indexCount = static_cast<uint32>( surface._listIndex.size() );
+                baked._listSection.push_back( section );
+                baked._listVertex.insert( baked._listVertex.end(), surface._listVertex.begin(), surface._listVertex.end() );
+                for ( const uint32 vertexIndex : surface._listIndex )
                 {
-                    baked._indices.push_back( vertexBase + vertexIndex );
+                    baked._listIndex.push_back( vertexBase + vertexIndex );
                 }
             } );
             if ( bFailed )
                 return CookOutputResult::Failed;
         }
-        if ( baked._sections.empty() )
+        if ( baked._listSection.empty() )
             return CookOutputResult::Skipped;
         if ( MeshAssetFormat::saveToFile( outputPath, baked ) == false )
         {
             SW_LOG_ERROR_ID( "WaterSurfaceBuilder.MeshNotWritten", "Water surface cook failed to write '%#'", outputPath.str() );
             return CookOutputResult::Failed;
         }
-        SW_LOG_INFO_ID( "WaterSurfaceBuilder.Baked", "Cooked water surfaces '%#' (%# sections, %# triangles)", outputPath.str(), static_cast<uint32>( baked._sections.size() ),
-                        static_cast<uint32>( baked._indices.size() / 3 ) );
+        SW_LOG_INFO_ID( "WaterSurfaceBuilder.Baked", "Cooked water surfaces '%#' (%# sections, %# triangles)", outputPath.str(), static_cast<uint32>( baked._listSection.size() ),
+                        static_cast<uint32>( baked._listIndex.size() / 3 ) );
         return CookOutputResult::Written;
     }
 } // namespace sw

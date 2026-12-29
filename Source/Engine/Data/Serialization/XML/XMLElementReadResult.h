@@ -38,18 +38,18 @@ namespace sw
          *          한 문맥에 여러 파일을 모으는 읽기(외형)는 경로와 그 파일 원문을 함께 넘긴다.
          */
         template <typename TReader, typename TRows>
-        [[nodiscard]] static XMLElementReadResult readChildren( TReader& reader, const XMLNode& parent, ValidationContext& context, const TRows& elements,
+        [[nodiscard]] static XMLElementReadResult readChildren( TReader& reader, const XMLNode& parent, ValidationContext& context, const TRows& arrElement,
                                                                 const XMLSourceText& source );
         /** @brief `readChildren` 의 표 순서 버전입니다. 파일 안의 순서와 상관없이 앞 줄을 먼저 다 읽는다(뒤 줄이 앞 줄의 결과를 찾아보는 정의). */
         template <typename TReader, typename TRows>
         [[nodiscard]] static XMLElementReadResult readChildrenInTableOrder( TReader& reader, const XMLNode& parent, ValidationContext& context,
-                                                                            const TRows& elements, const XMLSourceText& source );
+                                                                            const TRows& arrElement, const XMLSourceText& source );
         /**
          * @brief 원소 @p node 하나를 표에서 이름이 맞는 줄로 읽습니다. 부모 없이 받은 원소(문서 루트 이름으로 데이터 종류를 고르는 묶음)가 씁니다.
          * @details 표에 없는 이름은 `Xml.UnknownElement` 이고 실패로 셉니다. 줄은 @p source 로 단다(`readChildren` 과 같다).
          */
         template <typename TReader, typename TRows>
-        [[nodiscard]] static XMLElementReadResult readElement( TReader& reader, const XMLNode& node, ValidationContext& context, const TRows& elements,
+        [[nodiscard]] static XMLElementReadResult readElement( TReader& reader, const XMLNode& node, ValidationContext& context, const TRows& arrElement,
                                                                const XMLSourceText& source );
 
         /** @brief 틀린 원소(읽지 못함 · 모르는 이름 · 되풀이 · 빠진 필수 원소)가 없습니다. */
@@ -81,7 +81,7 @@ namespace sw
 
         /** @brief 표에 없는 이름의 원소, 두 번 적은 `once` 원소, 빠진 `required` 원소를 모두 알리고 그 수만큼 실패로 세어 시작합니다. */
         template <typename TRows>
-        [[nodiscard]] static XMLElementReadResult validateNames( const XMLNode& parent, ValidationContext& context, const TRows& elements,
+        [[nodiscard]] static XMLElementReadResult validateNames( const XMLNode& parent, ValidationContext& context, const TRows& arrElement,
                                                                  const XMLSourceText& source );
         template <typename TReader, typename TValueRead>
         static void addResult( XMLElementReadResult& inoutResult, const XMLElementRow<TReader, TValueRead>& element, bool bRead );

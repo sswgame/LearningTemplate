@@ -29,7 +29,7 @@ namespace sw
         PostProcessMaterialManager( const PostProcessMaterialManager& )            = delete;
         PostProcessMaterialManager& operator=( const PostProcessMaterialManager& ) = delete;
 
-        /** @brief @p inoutSettings 의 블렌더블(`_postProcess._blendableList`)을 차례대로 풀어 `_postProcessMaterials` 을 채웁니다(지우고 채운다). 읽는 중인 머티리얼은 다음 프레임에 실린다. */
+        /** @brief @p inoutSettings 의 블렌더블(`_postProcess._listBlendable`)을 차례대로 풀어 `_listPostProcessMaterial` 을 채웁니다(지우고 채운다). 읽는 중인 머티리얼은 다음 프레임에 실린다. */
         void resolve( RenderViewSettings& inoutSettings );
         /** @brief 이번 프레임에 어느 뷰도 쓰지 않은 머티리얼 참조를 놓고 프레임 번호를 넘깁니다. 모든 뷰의 `resolve` 뒤에 부릅니다. */
         void endFrame();
@@ -50,7 +50,7 @@ namespace sw
         Entry* getOrCreateEntry( const hashed_string& path );
 
     private:
-        vector<Entry> _entries;
+        vector<Entry> _listEntry;
         uint64        _frame;
     };
 } // namespace sw

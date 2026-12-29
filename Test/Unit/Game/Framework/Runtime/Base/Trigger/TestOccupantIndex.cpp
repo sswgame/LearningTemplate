@@ -25,11 +25,11 @@ SW_TEST_CASE( OccupantIndexTest, AddKeepsOnePairAndTheOccupiedOrderPerRelation )
     index.add( OccupantRelation::Overlap, occupant, sourceOne );
     index.add( OccupantRelation::Overlap, occupant, sourceTwo );
     index.add( OccupantRelation::Overlap, occupant, sourceOne ); // 두 번째는 무시한다
-    const vector<GameObjectHandle>* pSources = index.findSources( OccupantRelation::Overlap, occupant );
-    SW_REQUIRE_NOT_NULL( pSources );
-    SW_REQUIRE_TRUE( pSources->size() == 2 );
-    SW_EXPECT_TRUE( ( *pSources )[0] == sourceOne );
-    SW_EXPECT_TRUE( ( *pSources )[1] == sourceTwo );
+    const vector<GameObjectHandle>* pListSource = index.findSources( OccupantRelation::Overlap, occupant );
+    SW_REQUIRE_NOT_NULL( pListSource );
+    SW_REQUIRE_TRUE( pListSource->size() == 2 );
+    SW_EXPECT_TRUE( ( *pListSource )[0] == sourceOne );
+    SW_EXPECT_TRUE( ( *pListSource )[1] == sourceTwo );
 
     SW_EXPECT_TRUE( index.findSources( OccupantRelation::Seat, occupant ) == nullptr );
     SW_EXPECT_TRUE( index.findSources( OccupantRelation::Hold, occupant ) == nullptr );
@@ -49,10 +49,10 @@ SW_TEST_CASE( OccupantIndexTest, RemoveDropsTheEntryWithTheLastSource )
     index.add( OccupantRelation::Seat, occupant, sourceOne );
     index.add( OccupantRelation::Seat, occupant, sourceTwo );
     index.remove( OccupantRelation::Seat, occupant, sourceOne );
-    const vector<GameObjectHandle>* pSources = index.findSources( OccupantRelation::Seat, occupant );
-    SW_REQUIRE_NOT_NULL( pSources );
-    SW_REQUIRE_TRUE( pSources->size() == 1 );
-    SW_EXPECT_TRUE( ( *pSources )[0] == sourceTwo );
+    const vector<GameObjectHandle>* pListSource = index.findSources( OccupantRelation::Seat, occupant );
+    SW_REQUIRE_NOT_NULL( pListSource );
+    SW_REQUIRE_TRUE( pListSource->size() == 1 );
+    SW_EXPECT_TRUE( ( *pListSource )[0] == sourceTwo );
 
     index.remove( OccupantRelation::Seat, occupant, sourceOne ); // 이미 뺐다
     SW_EXPECT_TRUE( index.findSources( OccupantRelation::Seat, occupant ) != nullptr );

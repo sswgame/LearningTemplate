@@ -35,7 +35,7 @@ namespace sw
         REFLECT_BODY();
 
         PROPERTY()
-        vector<PassiveDef> _passiveList{};
+        vector<PassiveDef> _listPassive{};
         PROPERTY( Min = 0 )
         int32 _budget{ 10 };
 
@@ -49,8 +49,8 @@ namespace sw
     public:
         REFLECT_BODY();
 
-        /** @brief 전투를 마쳤습니다. 장비가 주는 @p wornList 의 숙련이 하나씩 오릅니다. */
-        void finishBattle( const PassiveRules& rules, const vector<hashed_string>& wornList );
+        /** @brief 전투를 마쳤습니다. 장비가 주는 @p listWorn 의 숙련이 하나씩 오릅니다. */
+        void finishBattle( const PassiveRules& rules, const vector<hashed_string>& listWorn );
         bool isLearned( const PassiveRules& rules, const hashed_string& passiveID ) const;
         /** @brief 배운 패시브를 비용 상한 안에서 끼웁니다. */
         [[nodiscard]] bool equip( const PassiveRules& rules, const hashed_string& passiveID );
@@ -60,8 +60,8 @@ namespace sw
 
     private:
         PROPERTY( RuntimeState )
-        vector<NamedCount> _battles{};
+        vector<NamedCount> _listBattle{};
         PROPERTY( RuntimeState )
-        vector<hashed_string> _equippedList{};
+        vector<hashed_string> _listEquipped{};
     };
 } // namespace sw

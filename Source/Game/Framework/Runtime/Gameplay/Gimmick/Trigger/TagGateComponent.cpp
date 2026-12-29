@@ -15,7 +15,7 @@ namespace sw
         , _bStaysOpen{ SW_TRUE }
         , _bPlanar{ SW_FALSE }
         , _bOpen{ SW_FALSE }
-        , _taggedList{}
+        , _listTagged{}
     {
     }
 
@@ -47,7 +47,7 @@ namespace sw
         const bool               bCannotCheckDoor = pManager == nullptr || pScene == nullptr || ( _bOpen == SW_TRUE && _bStaysOpen == SW_TRUE ) || _requiredTags.getTagCount() == 0;
         if ( bCannotCheckDoor )
             return;
-        const optional<float32> nearest    = GimmickUtil::findNearestTaggedDistance( *pManager, _requiredTags, pScene->getWorldPosition(), owner.getObjectID(), _bPlanar, _taggedList );
+        const optional<float32> nearest    = GimmickUtil::findNearestTaggedDistance( *pManager, _requiredTags, pScene->getWorldPosition(), owner.getObjectID(), _bPlanar, _listTagged );
         const bool              bQualified = nearest.has_value() && *nearest <= _openRadius;
         if ( bQualified == ( _bOpen == SW_TRUE ) )
             return;

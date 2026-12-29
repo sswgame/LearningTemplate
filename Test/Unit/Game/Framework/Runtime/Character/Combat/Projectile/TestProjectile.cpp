@@ -43,16 +43,16 @@ namespace
     class LineWorld : public IProjectileWorld
     {
     public:
-        vector<float3> _targets{};
+        vector<float3> _listTarget{};
         float32        _wallX{ 1000.0f };
         float32        _hitRadius{ 0.5f };
         bool           _bWallNormal{ true }; ///< 거짓이면 벽이 법선을 채우지 않는다(법선을 빠뜨린 세계)
 
         bool tryGetTargetPoint( const ProjectileState& projectile, float3& outPoint ) const override
         {
-            if ( projectile._target.isValid() == false || projectile._target._value >= _targets.size() )
+            if ( projectile._target.isValid() == false || projectile._target._value >= _listTarget.size() )
                 return false;
-            outPoint = _targets[projectile._target._value];
+            outPoint = _listTarget[projectile._target._value];
             return true;
         }
 
@@ -62,19 +62,19 @@ namespace
             const float32 length  = segment.getLength();
             float32       best    = length;
             bool          bHit    = false;
-            for ( size_t index = 0; index < _targets.size(); ++index )
+            for ( size_t index = 0; index < _listTarget.size(); ++index )
             {
                 if ( projectile.hasHit( ProjectileTargetID{ static_cast<uint32>( index ) } ) || length <= 0.0f )
                     continue;
                 // 선분에서 대상에 가장 가까운 점까지의 거리로 본다(시험용 단순 판정).
                 const float3  direction = segment / length;
-                const float32 along     = MathUtil::clamp( ( _targets[index] - from ).dot( direction ), 0.0f, length );
+                const float32 along     = MathUtil::clamp( ( _listTarget[index] - from ).dot( direction ), 0.0f, length );
                 const float3  closest   = from + direction * along;
-                if ( float3::getDistance( closest, _targets[index] ) <= _hitRadius && along <= best )
+                if ( float3::getDistance( closest, _listTarget[index] ) <= _hitRadius && along <= best )
                 {
                     best             = along;
                     outHit._position = closest;
-                    outHit._normal   = ProjectileHit::makeBodyNormal( closest, _targets[index], direction );
+                    outHit._normal   = ProjectileHit::makeBodyNormal( closest, _listTarget[index], direction );
                     outHit._other    = ProjectileTargetID{ static_cast<uint32>( index ) };
                     outHit._type     = ProjectileHitType::Target;
                     bHit             = true;
@@ -113,17 +113,17 @@ namespace
             return bullet;
         }
 
-        /** @brief 한 걸음의 사건을 @p inoutEvents 뒤에 모읍니다. 여러 걸음을 한 번에 세는 테스트가 씁니다. */
-        static void stepCollect( ProjectileSimulation& simulation, float32 deltaTime, const IProjectileWorld& world, vector<ProjectileEvent>& inoutEvents )
+        /** @brief 한 걸음의 사건을 @p inoutListEvent 뒤에 모읍니다. 여러 걸음을 한 번에 세는 테스트가 씁니다. */
+        static void stepCollect( ProjectileSimulation& simulation, float32 deltaTime, const IProjectileWorld& world, vector<ProjectileEvent>& inoutListEvent )
         {
-            const vector<ProjectileEvent>& steps = simulation.step( deltaTime, world );
-            inoutEvents.insert( inoutEvents.end(), steps.begin(), steps.end() );
+            const vector<ProjectileEvent>& listStep = simulation.step( deltaTime, world );
+            inoutListEvent.insert( inoutListEvent.end(), listStep.begin(), listStep.end() );
         }
 
-        static int32 countOfType( const vector<ProjectileEvent>& events, ProjectileEvent::Type type )
+        static int32 countOfType( const vector<ProjectileEvent>& listEvent, ProjectileEvent::Type type )
         {
             int32 count = 0;
-            for ( const ProjectileEvent& event : events )
+            for ( const ProjectileEvent& event : listEvent )
             {
                 count += event._type == type ? 1 : 0;
             }
@@ -149,8 +149,8 @@ namespace
             SurfaceReactionDef row;
             row._event   = SurfaceEvent::ProjectileHit;
             row._result = result;
-            _type._reactions.push_back( row );
-            return _type._reactions.back();
+            _type._listReaction.push_back( row );
+            return _type._listReaction.back();
         }
 
         bool sweep( const ProjectileState& /*projectile*/, const float3& from, const float3& to, ProjectileHit& outHit ) const override
@@ -201,13 +201,13 @@ namespace
         {
             (void)simulation.step( 1.0f / 60.0f, world );
         }
-        vector<uint32> ids;
+        vector<uint32> listID;
         for ( const ProjectileState& projectile : simulation.getProjectiles() )
         {
             if ( projectile._bStuck == SW_TRUE )
-                ids.push_back( projectile._id );
+                listID.push_back( projectile._id );
         }
-        return ids;
+        return listID;
     }
 } // namespace
 
@@ -300,7 +300,7 @@ SW_TEST_CASE( ProjectileTest, HitActionsUseTheTargetContext )
     ProjectileCatalog catalog;
     SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kProjectileXML, "test" ) );
     const ResolvedShot shot = ResolvedShot::resolve( *catalog.find( hashed_string( "incendiary" ) ), {}, {} );
-    SW_REQUIRE_EQUAL( size_t( 2 ), shot._hitActions.size() );
+    SW_REQUIRE_EQUAL( size_t( 2 ), shot._listHitAction.size() );
 
     GameFlags     flags;
     TagContainer  plainTarget;
@@ -309,9 +309,9 @@ SW_TEST_CASE( ProjectileTest, HitActionsUseTheTargetContext )
     armoredTarget.addTag( "Armor.Heavy"_tag );
     context._world.set<GameFlagsWriteContextKey>( &flags );
     context._world.set<SubjectTagsSlot>( &plainTarget );
-    ProjectileDef::runHitActions( shot._hitActions, context );
+    ProjectileDef::runHitActions( shot._listHitAction, context );
     context._world.set<SubjectTagsSlot>( &armoredTarget );
-    ProjectileDef::runHitActions( shot._hitActions, context );
+    ProjectileDef::runHitActions( shot._listHitAction, context );
     SW_EXPECT_EQUAL( 2, flags.getFlag( sw::test::declareTestFlag( "burns" ) ) );
     SW_EXPECT_EQUAL( 1, flags.getFlag( sw::test::declareTestFlag( "armorBurns" ) ) );
 }
@@ -337,7 +337,7 @@ SW_TEST_CASE( ProjectileTest, ImpactIsPredictedWithDrop )
 SW_TEST_CASE( ProjectileTest, PierceHitsTheNextTarget )
 {
     LineWorld world;
-    world._targets = {
+    world._listTarget = {
         float3{2.0f, 0.0f, 0.0f},
         float3{6.0f, 0.0f, 0.0f}
     };
@@ -346,16 +346,16 @@ SW_TEST_CASE( ProjectileTest, PierceHitsTheNextTarget )
     bullet._pierceLeft          = 1;
     (void)simulation.spawn( bullet ); // id 는 쓰지 않는다
 
-    vector<ProjectileEvent> events;
+    vector<ProjectileEvent> listEvent;
     for ( int32 step = 0; step < 10 && simulation.getProjectiles().empty() == false; ++step )
     {
-        Util::stepCollect( simulation, 1.0f / 60.0f, world, events );
+        Util::stepCollect( simulation, 1.0f / 60.0f, world, listEvent );
     }
-    SW_REQUIRE_EQUAL( 2, Util::countOfType( events, ProjectileEvent::Type::Hit ) );
-    SW_EXPECT_EQUAL( 0u, events[0]._hit._other._value );
-    SW_EXPECT_TRUE( events[0]._projectile._bAlive == SW_TRUE );
-    SW_EXPECT_EQUAL( 1u, events[1]._hit._other._value );
-    SW_EXPECT_TRUE( events[1]._projectile._bAlive == SW_FALSE );
+    SW_REQUIRE_EQUAL( 2, Util::countOfType( listEvent, ProjectileEvent::Type::Hit ) );
+    SW_EXPECT_EQUAL( 0u, listEvent[0]._hit._other._value );
+    SW_EXPECT_TRUE( listEvent[0]._projectile._bAlive == SW_TRUE );
+    SW_EXPECT_EQUAL( 1u, listEvent[1]._hit._other._value );
+    SW_EXPECT_TRUE( listEvent[1]._projectile._bAlive == SW_FALSE );
     SW_EXPECT_TRUE( simulation.getProjectiles().empty() );
 }
 
@@ -363,7 +363,7 @@ SW_TEST_CASE( ProjectileTest, PierceHitsTheNextTarget )
 SW_TEST_CASE( ProjectileTest, FastPierceHitsEveryTargetInOneStep )
 {
     LineWorld world;
-    world._targets = {
+    world._listTarget = {
         float3{4.0f, 0.0f, 0.0f},
         float3{2.0f, 0.0f, 0.0f},
         float3{6.0f, 0.0f, 0.0f},
@@ -374,16 +374,16 @@ SW_TEST_CASE( ProjectileTest, FastPierceHitsEveryTargetInOneStep )
     bullet._pierceLeft          = 2;
     (void)simulation.spawn( bullet );
 
-    const vector<ProjectileEvent>& events = simulation.step( 1.0f / 60.0f, world );
-    SW_REQUIRE_EQUAL( size_t( 3 ), events.size() );
-    SW_EXPECT_EQUAL( 1u, events[0]._hit._other._value ); // x = 2
-    SW_EXPECT_EQUAL( 0u, events[1]._hit._other._value ); // x = 4
-    SW_EXPECT_EQUAL( 2u, events[2]._hit._other._value ); // x = 6 — 관통 둘을 다 써 여기서 끝난다
-    SW_EXPECT_TRUE( events[0]._projectile._bAlive == SW_TRUE );
-    SW_EXPECT_TRUE( events[1]._projectile._bAlive == SW_TRUE );
-    SW_EXPECT_TRUE( events[2]._projectile._bAlive == SW_FALSE );
-    SW_EXPECT_EQUAL( 0, events[2]._projectile._pierceLeft );
-    SW_EXPECT_NEAR( 6.0f, events[2]._projectile._travelled, kProjectileTolerance );
+    const vector<ProjectileEvent>& listEvent = simulation.step( 1.0f / 60.0f, world );
+    SW_REQUIRE_EQUAL( size_t( 3 ), listEvent.size() );
+    SW_EXPECT_EQUAL( 1u, listEvent[0]._hit._other._value ); // x = 2
+    SW_EXPECT_EQUAL( 0u, listEvent[1]._hit._other._value ); // x = 4
+    SW_EXPECT_EQUAL( 2u, listEvent[2]._hit._other._value ); // x = 6 — 관통 둘을 다 써 여기서 끝난다
+    SW_EXPECT_TRUE( listEvent[0]._projectile._bAlive == SW_TRUE );
+    SW_EXPECT_TRUE( listEvent[1]._projectile._bAlive == SW_TRUE );
+    SW_EXPECT_TRUE( listEvent[2]._projectile._bAlive == SW_FALSE );
+    SW_EXPECT_EQUAL( 0, listEvent[2]._projectile._pierceLeft );
+    SW_EXPECT_NEAR( 6.0f, listEvent[2]._projectile._travelled, kProjectileTolerance );
     SW_EXPECT_TRUE( simulation.getProjectiles().empty() );
 }
 
@@ -391,7 +391,7 @@ SW_TEST_CASE( ProjectileTest, FastPierceHitsEveryTargetInOneStep )
 SW_TEST_CASE( ProjectileTest, PierceHitsOverlappingTargetsOnceEach )
 {
     LineWorld world;
-    world._targets = {
+    world._listTarget = {
         float3{5.0f, 0.0f, 0.0f},
         float3{5.3f, 0.0f, 0.0f}  // 맞음 반지름 0.5 — 두 대상의 맞는 구간이 겹친다
     };
@@ -400,14 +400,14 @@ SW_TEST_CASE( ProjectileTest, PierceHitsOverlappingTargetsOnceEach )
     bullet._pierceLeft          = 3;
     (void)simulation.spawn( bullet );
 
-    vector<ProjectileEvent> events;
+    vector<ProjectileEvent> listEvent;
     for ( int32 step = 0; step < 4; ++step )
     {
-        Util::stepCollect( simulation, 1.0f / 60.0f, world, events );
+        Util::stepCollect( simulation, 1.0f / 60.0f, world, listEvent );
     }
-    SW_REQUIRE_EQUAL( 2, Util::countOfType( events, ProjectileEvent::Type::Hit ) );
-    SW_EXPECT_EQUAL( 0u, events[0]._hit._other._value );
-    SW_EXPECT_EQUAL( 1u, events[1]._hit._other._value );
+    SW_REQUIRE_EQUAL( 2, Util::countOfType( listEvent, ProjectileEvent::Type::Hit ) );
+    SW_EXPECT_EQUAL( 0u, listEvent[0]._hit._other._value );
+    SW_EXPECT_EQUAL( 1u, listEvent[1]._hit._other._value );
     SW_REQUIRE_EQUAL( size_t( 1 ), simulation.getProjectiles().size() );
     SW_EXPECT_EQUAL( 1, simulation.getProjectiles()[0]._pierceLeft );
 }
@@ -422,26 +422,26 @@ SW_TEST_CASE( ProjectileTest, BounceReflectsOffSurfaces )
     ball._bounceLeft          = 1;
     ball._restitution         = 0.5f;
     (void)bouncy.spawn( ball );
-    vector<ProjectileEvent> events;
+    vector<ProjectileEvent> listEvent;
     for ( int32 step = 0; step < 5; ++step )
     {
-        Util::stepCollect( bouncy, 1.0f / 60.0f, world, events );
+        Util::stepCollect( bouncy, 1.0f / 60.0f, world, listEvent );
     }
     SW_REQUIRE_EQUAL( size_t( 1 ), bouncy.getProjectiles().size() );
-    SW_EXPECT_EQUAL( 1, Util::countOfType( events, ProjectileEvent::Type::Bounced ) );
+    SW_EXPECT_EQUAL( 1, Util::countOfType( listEvent, ProjectileEvent::Type::Bounced ) );
     SW_EXPECT_NEAR( -15.0f, bouncy.getProjectiles()[0]._velocity._x, kProjectileTolerance );
     SW_EXPECT_TRUE( bouncy.getProjectiles()[0]._position._x < 1.0f );
 
     ProjectileSimulation plain;
     (void)plain.spawn( Util::makeBullet( 30.0f ) );
-    events.clear();
+    listEvent.clear();
     for ( int32 step = 0; step < 5; ++step )
     {
-        Util::stepCollect( plain, 1.0f / 60.0f, world, events );
+        Util::stepCollect( plain, 1.0f / 60.0f, world, listEvent );
     }
     SW_EXPECT_TRUE( plain.getProjectiles().empty() );
-    SW_REQUIRE_EQUAL( 1, Util::countOfType( events, ProjectileEvent::Type::Hit ) );
-    SW_EXPECT_TRUE( events[0]._hit._type == ProjectileHitType::Surface );
+    SW_REQUIRE_EQUAL( 1, Util::countOfType( listEvent, ProjectileEvent::Type::Hit ) );
+    SW_EXPECT_TRUE( listEvent[0]._hit._type == ProjectileHitType::Surface );
 }
 
 /**
@@ -458,16 +458,16 @@ SW_TEST_CASE( ProjectileTest, BounceWithoutANormalEndsTheProjectile )
     ball._bounceLeft          = 1;
     ball._restitution         = 0.5f;
     (void)simulation.spawn( ball );
-    vector<ProjectileEvent> events;
+    vector<ProjectileEvent> listEvent;
     SW_EXPECT_LOG( "Projectile.BounceNormalMissing" );
     for ( int32 step = 0; step < 5; ++step )
     {
-        Util::stepCollect( simulation, 1.0f / 60.0f, world, events );
+        Util::stepCollect( simulation, 1.0f / 60.0f, world, listEvent );
     }
     SW_EXPECT_TRUE( simulation.getProjectiles().empty() );
-    SW_EXPECT_EQUAL( 0, Util::countOfType( events, ProjectileEvent::Type::Bounced ) );
-    SW_REQUIRE_EQUAL( 1, Util::countOfType( events, ProjectileEvent::Type::Hit ) );
-    SW_EXPECT_TRUE( events[0]._hit._normal.getLengthSquared() == 0.0f );
+    SW_EXPECT_EQUAL( 0, Util::countOfType( listEvent, ProjectileEvent::Type::Bounced ) );
+    SW_REQUIRE_EQUAL( 1, Util::countOfType( listEvent, ProjectileEvent::Type::Hit ) );
+    SW_EXPECT_TRUE( listEvent[0]._hit._normal.getLengthSquared() == 0.0f );
 }
 
 /** @brief [ProjectileTest] 구 · 원 몸의 맞음 법선은 가운데에서 맞은 점 쪽이고, 가운데를 지나면 탄이 온 쪽이다. 갈 곳도 없으면 0 이다(채운 척하지 않는다) */
@@ -485,7 +485,7 @@ SW_TEST_CASE( ProjectileTest, BodyNormalPointsOutOfTheBody )
 SW_TEST_CASE( ProjectileTest, HomingTurnsTowardTheTargetInThePlane )
 {
     LineWorld world;
-    world._targets = {
+    world._listTarget = {
         float3{ 0.0f, 10.0f, 10.0f }
     };
     world._hitRadius = 0.0f;
@@ -495,10 +495,10 @@ SW_TEST_CASE( ProjectileTest, HomingTurnsTowardTheTargetInThePlane )
     missile._target         = ProjectileTargetID{ 0 };
     missile._turnRate       = MathUtil::toRadian( 90.0f );
     (void)simulation.spawn( missile );
-    vector<ProjectileEvent> events;
+    vector<ProjectileEvent> listEvent;
     for ( int32 step = 0; step < 30; ++step )
     {
-        Util::stepCollect( simulation, 1.0f / 60.0f, world, events );
+        Util::stepCollect( simulation, 1.0f / 60.0f, world, listEvent );
     }
     SW_REQUIRE_EQUAL( size_t( 1 ), simulation.getProjectiles().size() );
     const ProjectileState& flying = simulation.getProjectiles()[0];
@@ -520,14 +520,14 @@ SW_TEST_CASE( ProjectileTest, RangeAndLifetimeEndTheProjectile )
     timed._lifetime       = Duration::fromMilliseconds( 50 );
     (void)simulation.spawn( timed );
 
-    vector<ProjectileEvent> events;
+    vector<ProjectileEvent> listEvent;
     for ( int32 step = 0; step < 20; ++step )
     {
-        Util::stepCollect( simulation, 1.0f / 60.0f, world, events );
+        Util::stepCollect( simulation, 1.0f / 60.0f, world, listEvent );
     }
     SW_EXPECT_TRUE( simulation.getProjectiles().empty() );
-    SW_REQUIRE_EQUAL( 2, Util::countOfType( events, ProjectileEvent::Type::Expired ) );
-    for ( const ProjectileEvent& event : events )
+    SW_REQUIRE_EQUAL( 2, Util::countOfType( listEvent, ProjectileEvent::Type::Expired ) );
+    for ( const ProjectileEvent& event : listEvent )
     {
         if ( event._projectile._range > 0.0f )
             SW_EXPECT_NEAR( 1.0f, event._projectile._position._x, kProjectileTolerance );
@@ -538,7 +538,7 @@ SW_TEST_CASE( ProjectileTest, RangeAndLifetimeEndTheProjectile )
 SW_TEST_CASE( ProjectileTest, StateRoundTripIsDeterministic )
 {
     LineWorld world;
-    world._targets = {
+    world._listTarget = {
         float3{ 3.0f, 1.0f, 0.0f }
     };
     ProjectileSimulation original;
@@ -548,8 +548,8 @@ SW_TEST_CASE( ProjectileTest, StateRoundTripIsDeterministic )
     missile._gravity             = 1.0f;
     missile._drag                = 0.1f;
     (void)original.spawn( missile );
-    vector<ProjectileEvent> events;
-    Util::stepCollect( original, 1.0f / 60.0f, world, events );
+    vector<ProjectileEvent> listEvent;
+    Util::stepCollect( original, 1.0f / 60.0f, world, listEvent );
 
     Archive written;
     original.writeState( written );
@@ -558,8 +558,8 @@ SW_TEST_CASE( ProjectileTest, StateRoundTripIsDeterministic )
     SW_REQUIRE_TRUE( restored.readState( reading ) );
     for ( int32 step = 0; step < 10; ++step )
     {
-        Util::stepCollect( original, 1.0f / 60.0f, world, events );
-        Util::stepCollect( restored, 1.0f / 60.0f, world, events );
+        Util::stepCollect( original, 1.0f / 60.0f, world, listEvent );
+        Util::stepCollect( restored, 1.0f / 60.0f, world, listEvent );
     }
     SW_REQUIRE_EQUAL( original.getProjectiles().size(), restored.getProjectiles().size() );
     SW_EXPECT_TRUE( original.getProjectiles()[0]._position == restored.getProjectiles()[0]._position );
@@ -567,12 +567,12 @@ SW_TEST_CASE( ProjectileTest, StateRoundTripIsDeterministic )
 
     Archive again;
     original.writeState( again );
-    vector<uint8> byteList;
-    again.writeData( byteList );
+    vector<uint8> listByte;
+    again.writeData( listByte );
     const uint32 craftedNextID = 1; // 다음 id 가 1 이면 id 1 인 탄은 있을 수 없다
-    Memory::copy( byteList.data(), &craftedNextID, sizeof( craftedNextID ) );
+    Memory::copy( listByte.data(), &craftedNextID, sizeof( craftedNextID ) );
     ProjectileSimulation refused;
-    Archive              readingFixture( byteList.data(), byteList.size() );
+    Archive              readingFixture( listByte.data(), listByte.size() );
     SW_EXPECT_FALSE( refused.readState( readingFixture ) );
     SW_EXPECT_TRUE( refused.getProjectiles().empty() );
 }
@@ -584,14 +584,14 @@ SW_TEST_CASE( ProjectileTest, StateRemapsStuckObjectID )
     (void)original.spawn( Util::makeBullet( 5.0f ) );
     original.getMutableProjectiles()[0]._stuckObject = 41;
 
-    vector<uint64> recordedList;
+    vector<uint64> listRecorded;
     Archive        written;
-    written.setObjectIDRecord( &recordedList );
+    written.setObjectIDRecord( &listRecorded );
     original.writeState( written );
-    SW_EXPECT_TRUE( recordedList == vector<uint64>{ 41 } );
+    SW_EXPECT_TRUE( listRecorded == vector<uint64>{ 41 } );
 
     ObjectIDRemap remap;
-    remap._objectIDMap.insert_or_assign( uint64{ 41 }, uint64{ 97 } );
+    remap._mapObjectID.insert_or_assign( uint64{ 41 }, uint64{ 97 } );
     Archive reading( written.getData(), written.getSize() );
     reading.setObjectIDRemap( &remap );
     ProjectileSimulation restored;
@@ -620,7 +620,7 @@ SW_TEST_CASE( ProjectileTest, StateWithDuplicateIDIsRefused )
 SW_TEST_CASE( ProjectileTest, StepReturnsOnlyThisStepEvents )
 {
     LineWorld world;
-    world._targets = {
+    world._listTarget = {
         float3{ 1.0f, 0.0f, 0.0f }
     };
     ProjectileSimulation simulation;
@@ -655,7 +655,7 @@ SW_TEST_CASE( ProjectileTest, PierceMemoryHasNoLimit )
     }
     SW_EXPECT_FALSE( bullet.hasHit( ProjectileTargetID{ kTargetCount } ) );
     SW_EXPECT_FALSE( bullet.hasHit( ProjectileTargetID{} ) );
-    SW_EXPECT_EQUAL( size_t( kTargetCount ), bullet._hitTargets.size() );
+    SW_EXPECT_EQUAL( size_t( kTargetCount ), bullet._listHitTarget.size() );
     // 첨자를 쓰는 쪽(조종사 · 차)의 왕복이다. 음수는 없음이고, 저장 바이트는 예전 -1 과 같다.
     SW_EXPECT_EQUAL( -1, ProjectileTargetID::fromIndex( -1 ).toIndex() );
     SW_EXPECT_EQUAL( 4, ProjectileTargetID::fromIndex( 4 ).toIndex() );
@@ -683,10 +683,10 @@ SW_TEST_CASE( ProjectileTest, ChanceRowIsDeterministic )
     world.addRow( SurfaceProjectileResult::Stick )._chance = 0.5f;
     world.addRow( SurfaceProjectileResult::Destroy );
 
-    const vector<uint32> firstList  = collectStuckIDs( world, 64 );
-    const vector<uint32> seconds = collectStuckIDs( world, 64 );
-    SW_EXPECT_TRUE( firstList == seconds );
-    SW_EXPECT_TRUE( firstList.size() > 8 && firstList.size() < 56 );
+    const vector<uint32> listFirst  = collectStuckIDs( world, 64 );
+    const vector<uint32> listSecond = collectStuckIDs( world, 64 );
+    SW_EXPECT_TRUE( listFirst == listSecond );
+    SW_EXPECT_TRUE( listFirst.size() > 8 && listFirst.size() < 56 );
 }
 
 /** @brief [ProjectileTest] 박힌 탄은 물체를 따라가고 상태로 오가며, 개수 상한 · 회수 · 물체 사라짐으로 없어진다 */
@@ -718,8 +718,8 @@ SW_TEST_CASE( ProjectileTest, StuckShotFollowsAndIsCappedAndRecovered )
     (void)restored.step( 1.0f / 30.0f, world );
     SW_EXPECT_EQUAL( size_t( 2 ), restored.getProjectiles().size() );
 
-    vector<ProjectileState> takenList;
-    SW_EXPECT_EQUAL( 2u, restored.takeStuck( float3{ 1.0f, 2.0f, 0.0f }, 5.0f, takenList ) );
+    vector<ProjectileState> listTaken;
+    SW_EXPECT_EQUAL( 2u, restored.takeStuck( float3{ 1.0f, 2.0f, 0.0f }, 5.0f, listTaken ) );
     SW_EXPECT_TRUE( restored.getProjectiles().empty() );
 
     world._bAnchor = false;

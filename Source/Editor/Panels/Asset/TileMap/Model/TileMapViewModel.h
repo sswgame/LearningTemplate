@@ -179,7 +179,7 @@ namespace sw::editor
         /** @brief 레이어 목록의 순번으로 레이어를 선택합니다. */
         void selectPaintLayer( int32 layerIndex );
         /** @brief 레이어 콤보에 보일 이름 목록입니다(순번은 `getPaintLayerIndex` 와 같다). */
-        void collectPaintLayerNames( vector<const utf8*>& outNames ) const;
+        void collectPaintLayerNames( vector<const utf8*>& outListName ) const;
 
         PaintLayer    getPaintLayer() const { return _layer; }
         TileFlagLayer getFlagLayer() const { return _flagLayer; }
@@ -196,13 +196,13 @@ namespace sw::editor
         bool            isErase() const { return _bErase == SW_TRUE; }
         int32&          editPaintHeight() { return _paintHeight; }
         int32&          editAtlasID() { return _atlasID; }
-        float32*        editTint() { return _tints; }
+        float32*        editTint() { return _arrTint; }
         int32&          editPaintDataValue() { return _paintDataValue; }
         int32&          editBrushIndex() { return _brushIndex; }
         string&         editWarpTarget() { return _warpBrush._target; }
         int32&          editWarpTileX() { return _warpBrush._tileX; }
         int32&          editWarpTileY() { return _warpBrush._tileY; }
-        TileWarpTarget& editEdgePreset( int32 edge ) { return _edgePresets[edge]; }
+        TileWarpTarget& editEdgePreset( int32 edge ) { return _arrEdgePreset[edge]; }
 
         // ------------------------------------------------------------------------------
         // 4) 입력칸 · 맵 읽기
@@ -223,7 +223,7 @@ namespace sw::editor
         /** @brief Tile 레이어 셀의 브러시 번호 + 1 을 맵에서 다시 옮깁니다(모르는 브러시는 0). 그리기 전에 부릅니다. */
         const vector<uint16>& refreshBrushIndices();
         /** @brief 마지막 `refreshBrushIndices` 의 셀별 브러시 번호 + 1 입니다. */
-        const vector<uint16>& getBrushIndices() const { return _brushIndices; }
+        const vector<uint16>& getBrushIndices() const { return _listBrushIndex; }
 
         /** @brief 칸 (@p x, @p y) 의 워프입니다(같은 칸이 둘이면 앞 것). 없으면 nullptr 이고, 반환값은 다음 편집까지만 유효합니다. */
         const TileMapData::Warp* findWarpAt( int32 x, int32 y ) const;
@@ -246,16 +246,16 @@ namespace sw::editor
         // ------------------------------------------------------------------------------
         // 마우스가 눌린 프레임마다 그 위치의 셀 하나만 칠하면, 빠르게 끌 때 한 프레임에 여러 셀을 지나가 그 사이 셀이 빈다.
         // 지난 프레임에 칠한 셀에서 이번 셀까지 선분으로 연결한다(유니티 Tile Palette · 그리기 도구의 획과 같다).
-        /** @brief @p from 에서 @p to 까지(두 끝 포함) 브레젠험 선분의 셀을 @p outCells 에 채웁니다. 이웃한 셀은 x · y 가 1 이하로 다릅니다. */
-        static void collectLineCells( const int2& from, const int2& to, vector<int2>& outCells );
+        /** @brief @p from 에서 @p to 까지(두 끝 포함) 브레젠험 선분의 셀을 @p outListCell 에 채웁니다. 이웃한 셀은 x · y 가 1 이하로 다릅니다. */
+        static void collectLineCells( const int2& from, const int2& to, vector<int2>& outListCell );
         /** @brief @p cornerA 와 @p cornerB 를 마주 보는 모서리로 한 사각형(두 끝 포함)의 셀 가운데 맵 안의 것을 행 우선으로 채웁니다. */
-        static void collectRectCells( const int2& cornerA, const int2& cornerB, int32 width, int32 height, vector<int2>& outCells );
+        static void collectRectCells( const int2& cornerA, const int2& cornerB, int32 width, int32 height, vector<int2>& outListCell );
         /**
          * @brief @p start 와 값이 같고 상하좌우로 연결된 셀을 모두 채웁니다(채우기 도구 — 유니티 Tile Palette 의 Fill).
-         * @param cellValues 셀마다 비교할 값(행 우선, 크기 = width x height). 레이어마다 무엇을 같다고 볼지는 부르는 쪽이 정한다
+         * @param listCellValue 셀마다 비교할 값(행 우선, 크기 = width x height). 레이어마다 무엇을 같다고 볼지는 부르는 쪽이 정한다
          * @details @p start 가 맵 밖이면 비웁니다. 재귀하지 않으므로 큰 맵에서도 스택이 넘치지 않는다.
          */
-        static void collectFloodFillCells( const vector<uint64>& cellValues, int32 width, int32 height, const int2& start, vector<int2>& outCells );
+        static void collectFloodFillCells( const vector<uint64>& listCellValue, int32 width, int32 height, const int2& start, vector<int2>& outListCell );
         /** @brief 격자 원점에서 측정한 화면 위치(@p localX, @p localY)가 놓인 셀입니다. 음수 쪽도 내림이라 원점 왼쪽 · 위는 -1 셀입니다. */
         static int2 findCellAt( float32 localX, float32 localY, float32 cellSize );
         /**
@@ -279,17 +279,17 @@ namespace sw::editor
         void               applyMapData( TileMapData data );
         /** @brief 맵이 가리키는 타일셋을 읽습니다. 이미 그 경로를 읽었으면 다시 읽지 않습니다. 읽지 못하면 상태 줄에 알립니다. */
         void refreshTileSet();
-        /** @brief `_strokeCells` 의 셀을 모두 칠합니다. 하나라도 칠했으면 true 입니다. */
+        /** @brief `_listStrokeCell` 의 셀을 모두 칠합니다. 하나라도 칠했으면 true 입니다. */
         bool paintStrokeCells();
         /** @brief 현재 레이어에서 셀마다 비교할 값을 채웁니다. 채우기 도구가 씁니다. */
-        void collectCellValues( vector<uint64>& outValues );
+        void collectCellValues( vector<uint64>& outListValue );
         /** @brief 셀의 값을 칠할 값으로 가져옵니다(스포이트). */
         void pickCell( int32 x, int32 y );
         /**
-         * @brief 셀 @p cells 에 워프를 찍고 걸을 수 있게 하거나(@p bErase 면) 그 셀의 워프를 뺍니다. 이미 있으면 그 자리에서 고쳐 순서와 짝 id(`_pairID`)를 지킵니다. 바뀐 것이 없으면 false 입니다.
+         * @brief 셀 @p listCell 에 워프를 찍고 걸을 수 있게 하거나(@p bErase 면) 그 셀의 워프를 뺍니다. 이미 있으면 그 자리에서 고쳐 순서와 짝 id(`_pairID`)를 지킵니다. 바뀐 것이 없으면 false 입니다.
          * @details 셀마다 워프 목록을 훑으면 칸 수 × 워프 수라(512² 채우기에서 약 3.4e10) 부를 때마다 셀 번호 색인을 한 번 짓고, 빼기는 목록을 한 번 거른다.
          */
-        bool paintWarpCells( const vector<int2>& cells, const TileWarpTarget& target, bool bErase );
+        bool paintWarpCells( const vector<int2>& listCell, const TileWarpTarget& target, bool bErase );
         /** @brief 워프 셀 색인입니다. 세대가 바뀌었으면 다시 짓습니다. */
         const unordered_map<uint64, uint32>& getWarpIndex() const;
         /** @brief 데이터 레이어를 골랐고 그 번호가 맵의 데이터 레이어 안이면 true 입니다. */
@@ -301,20 +301,20 @@ namespace sw::editor
         string         _pathBuffer; ///< 경로 입력칸이자 저장 자리. 고정 버퍼면 긴 경로가 잘려 다른 자리에 저장되므로 길이 상한이 없는 `string` 이다
         string         _nameBuffer; ///< 맵 이름 입력칸. 저장할 때 맵으로 옮긴다
         TileWarpTarget _warpBrush;  ///< 워프 레이어로 칠할 대상
-        TileWarpTarget _edgePresets[kEdgeCount];
-        TileMapData    _map;           ///< 편집 중인 맵(파일 스키마 그대로). 이름은 `_nameBuffer` 가 보관하고 저장할 때 옮긴다.
-        string         _tileSetBuffer; ///< Tile 레이어의 타일셋 경로 입력란
-        TileSetAsset   _tileSet;       ///< 읽은 타일셋
-        string         _loadedTileSet; ///< `_tileSet` 을 읽은 경로. 읽기에 실패한 경로도 기록해서 같은 실패를 반복하지 않는다
-        vector<uint16> _brushIndices;  ///< 맵에서 옮겨 둔 셀별 브러시 번호 + 1(`_bBrushIndexStale` 일 때만 다시 옮긴다)
-        vector<int2>   _strokeCells;   ///< 이번 프레임에 칠할 셀(지난 셀에서 이번 셀까지의 선분). 멤버로 두어 프레임마다 할당하지 않는다
-        vector<uint64> _cellValues;    ///< 채우기 도구가 비교할 셀 값. 멤버로 두어 누를 때마다 할당하지 않는다
-        /// 셀(`packInt32Pair( y, x )`) → `_map._warps` 번호. 같은 셀이 둘이면 앞 것이다. 읽을 때 `_warpIndexGeneration` 이 `_warpGeneration` 과 다르면 다시 짓는 캐시라 const 에서도 갱신한다.
-        mutable unordered_map<uint64, uint32> _cellWarpMap;
+        TileWarpTarget _arrEdgePreset[kEdgeCount];
+        TileMapData    _map;            ///< 편집 중인 맵(파일 스키마 그대로). 이름은 `_nameBuffer` 가 보관하고 저장할 때 옮긴다.
+        string         _tileSetBuffer;  ///< Tile 레이어의 타일셋 경로 입력란
+        TileSetAsset   _tileSet;        ///< 읽은 타일셋
+        string         _loadedTileSet;  ///< `_tileSet` 을 읽은 경로. 읽기에 실패한 경로도 기록해서 같은 실패를 반복하지 않는다
+        vector<uint16> _listBrushIndex; ///< 맵에서 옮겨 둔 셀별 브러시 번호 + 1(`_bBrushIndexStale` 일 때만 다시 옮긴다)
+        vector<int2>   _listStrokeCell; ///< 이번 프레임에 칠할 셀(지난 셀에서 이번 셀까지의 선분). 멤버로 두어 프레임마다 할당하지 않는다
+        vector<uint64> _listCellValue;  ///< 채우기 도구가 비교할 셀 값. 멤버로 두어 누를 때마다 할당하지 않는다
+        /// 셀(`packInt32Pair( y, x )`) → `_map._listWarp` 번호. 같은 셀이 둘이면 앞 것이다. 읽을 때 `_warpIndexGeneration` 이 `_warpGeneration` 과 다르면 다시 짓는 캐시라 const 에서도 갱신한다.
+        mutable unordered_map<uint64, uint32> _mapCellWarp;
         uint64                                _warpGeneration;      ///< 워프 목록의 셀 · 순서가 바뀔 때(맵 교체 · 크기 변경 · 워프 빼기) 올린다. 끝에 덧붙이는 칠하기는 색인을 직접 맞춘다
-        mutable uint64                        _warpIndexGeneration; ///< `_cellWarpMap` 를 지은 때의 `_warpGeneration`
+        mutable uint64                        _warpIndexGeneration; ///< `_mapCellWarp` 를 지은 때의 `_warpGeneration`
         int32                                 _brushIndex;          ///< 칠할 브러시(타일셋 순번)
-        float32                               _tints[3];
+        float32                               _arrTint[3];
         int32                                 _inputWidth;
         int32                                 _inputHeight;
         int32                                 _inputSpawnX;
@@ -323,7 +323,7 @@ namespace sw::editor
         int32                                 _atlasID;
         int2                                  _lastPaintCell;  ///< 지난 프레임에 칠한 셀. `_bStrokeActive` 일 때만 의미가 있다
         int2                                  _dragStartCell;  ///< Rect · Line 도구로 누른 셀. `_bDragActive` 일 때만 의미가 있다
-        int32                                 _dataLayerIndex; ///< 칠할 데이터 레이어(`_map._dataLayers` 번호). `_layer == Data` 일 때만 의미가 있다
+        int32                                 _dataLayerIndex; ///< 칠할 데이터 레이어(`_map._listDataLayer` 번호). `_layer == Data` 일 때만 의미가 있다
         int32                                 _paintDataValue; ///< 데이터 레이어에 칠할 값(지우기는 그 레이어의 기본값)
         uint32                                _strokeSerial;   ///< 캔버스를 누른 횟수. 획 하나를 되돌리기 기록 하나로 묶는다
         PaintLayer                            _layer;
@@ -333,6 +333,6 @@ namespace sw::editor
         uint8                                 _bStrokeActive    : 1; ///< 지난 프레임에 칠하고 있었다. 이번 프레임은 `_lastPaintCell` 에서 이어서 칠한다
         uint8                                 _bDragActive      : 1; ///< Rect · Line 도구로 누른 채 드래그하고 있다
         uint8                                 _bAwaitRelease    : 1; ///< 스포이트로 집은 버튼을 아직 놓지 않았다 — 놓을 때까지 칠하지 않는다
-        uint8                                 _bBrushIndexStale : 1; ///< 맵 교체 · 크기 변경 · 타일 칠하기 · 타일셋 교체 뒤 `_brushIndices` 를 다시 옮겨야 한다
+        uint8                                 _bBrushIndexStale : 1; ///< 맵 교체 · 크기 변경 · 타일 칠하기 · 타일셋 교체 뒤 `_listBrushIndex` 를 다시 옮겨야 한다
     };
 } // namespace sw::editor

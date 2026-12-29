@@ -158,12 +158,12 @@ namespace sw
          */
         void update( GameSeconds frameTime, bool bMounted = false );
         /**
-         * @brief 행동을 규칙에 넘깁니다. @p candidates 는 범죄를 볼 수 있는 후보입니다. 받아들였으면 true 입니다(모르는 id · 벗길 사체 없음 · 낼 현상금 없음 · 돈 모자람은 false).
+         * @brief 행동을 규칙에 넘깁니다. @p listCandidate 는 범죄를 볼 수 있는 후보입니다. 받아들였으면 true 입니다(모르는 id · 벗길 사체 없음 · 낼 현상금 없음 · 돈 모자람은 false).
          * @details 가게 행동은 @p pStore 가 하며 없으면 거절한다. 갇힌 동안의 제한은 가게 행동까지 여기 한 곳에서 건다.
          */
-        [[nodiscard]] bool performInteraction( const WesternInteraction& deed, const vector<LawWitness>& candidates, WesternStore* pStore = nullptr );
+        [[nodiscard]] bool performInteraction( const WesternInteraction& deed, const vector<LawWitness>& listCandidate, WesternStore* pStore = nullptr );
         /** @brief 법이 지금 플레이어를 보는지 알립니다(보는 동안 수배가 식지 않는다). 후보 가운데 보안관이 플레이어 자리 @p position 을 보면 그렇습니다. */
-        void updateSeenByLaw( const float3& position, const vector<LawWitness>& candidates );
+        void updateSeenByLaw( const float3& position, const vector<LawWitness>& listCandidate );
         /** @brief 지난번에 부른 뒤 법이 플레이어(의 범죄)를 확인한 자리를 꺼냅니다 — 누가 본 범죄 · 경보가 울린 범죄 · 탈옥의 자리와 보안관이 본 자리. 없으면 비어 있습니다. */
         optional<float3> takeSighting()
         {
@@ -193,13 +193,13 @@ namespace sw
         int32 getSentenceDays() const { return _custody.getRemainingDays( kPlayerPrisoner ); }
         int32 getDay() const;
         /** @brief 가진 사체 수입니다(사체를 들어 옮기는 규칙이면 말에 실은 것만 센다). */
-        int32 getCarcassCount() const { return static_cast<int32>( _carcasses.size() ); }
-        int32 getPeltCount() const { return static_cast<int32>( _pelts.size() ); }
+        int32 getCarcassCount() const { return static_cast<int32>( _listCarcass.size() ); }
+        int32 getPeltCount() const { return static_cast<int32>( _listPelt.size() ); }
         /** @brief 총마다의 때 가운데 가장 큰 값(0..100)입니다. */
         int32 getWorstFouling() const;
         /** @brief @p weaponID 의 때(0..100)입니다. */
-        int32 getFouling( const hashed_string& weaponID ) const { return NamedCount::get( _foulingList, weaponID ); }
-        int32 getPropertyCount() const { return static_cast<int32>( _properties.size() ); }
+        int32 getFouling( const hashed_string& weaponID ) const { return NamedCount::get( _listFouling, weaponID ); }
+        int32 getPropertyCount() const { return static_cast<int32>( _listProperty.size() ); }
         /** @brief 지금 주인공입니다. 주인공을 나누지 않는 맵은 비어 있습니다. */
         const hashed_string& getProtagonist() const { return _protagonist; }
         /** @brief 판을 열 때의 주인공을 적습니다(조건 없이). */
@@ -217,7 +217,7 @@ namespace sw
         /** @brief 데드아이 켜기 · 끄기 · 표시처럼 생존 상태를 바꾸는 쪽(디렉터)이 씁니다. */
         WesternSurvival& getMutableSurvival() { return _survival; }
         /** @brief 법 쪽에서 생긴 일을 꺼냅니다(로그는 `update` 가 남겼다). 디렉터가 소리로 알린다. */
-        void pollLawEvents( vector<LawEvent>& outEvents ) { _lawEventBuffer.takeAll( outEvents ); }
+        void pollLawEvents( vector<LawEvent>& outListEvent ) { _lawEventBuffer.takeAll( outListEvent ); }
 
         /**
          * @brief 법 · 구금 · 생존 · 사체 · 가죽 · 넘긴 센트 · 전리품 난수 · 지난 `update` 의 시계와 코어에서 뺄 형기 시간을 씁니다. 지갑 · 평판 · 시계는 판 상태가 싣는다.
@@ -230,7 +230,7 @@ namespace sw
                        WeatherState& weather, Inventory* pInventory, const hashed_string& regionID, float32 regionBaseTemperature, const AIPerceptionSettings& sight,
                        WesternSurvival&& survival );
 
-        [[nodiscard]] bool commitCrime( const WesternInteraction& deed, const vector<LawWitness>& candidates );
+        [[nodiscard]] bool commitCrime( const WesternInteraction& deed, const vector<LawWitness>& listCandidate );
         [[nodiscard]] bool hunt( const WesternInteraction& deed );
         [[nodiscard]] bool skinCarcasses();
         [[nodiscard]] bool sellPelts();
@@ -265,13 +265,13 @@ namespace sw
         PROPERTY( RuntimeState )
         DeterministicRandom32 _random{}; ///< 전리품 난수
         PROPERTY( RuntimeState )
-        vector<WesternCarcass> _carcasses{};
+        vector<WesternCarcass> _listCarcass{};
         PROPERTY( RuntimeState )
-        vector<WesternPelt> _pelts{};
+        vector<WesternPelt> _listPelt{};
         PROPERTY( RuntimeState )
-        vector<NamedCount> _foulingList{}; ///< 총(아이템 id)마다의 때 0..100
+        vector<NamedCount> _listFouling{}; ///< 총(아이템 id)마다의 때 0..100
         PROPERTY( RuntimeState )
-        vector<NamedCount> _properties{}; ///< 산 사업(id)마다 마지막으로 수입이 찬 게임 날
+        vector<NamedCount> _listProperty{}; ///< 산 사업(id)마다 마지막으로 수입이 찬 게임 날
         PROPERTY( RuntimeState )
         hashed_string    _protagonist{};
         Wallet*          _pWallet;     ///< 빌린 지갑(늘 있다)

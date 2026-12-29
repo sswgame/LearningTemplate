@@ -13,7 +13,7 @@
  *          - 해시는 이 빌드에 올라온 항목 전부의 영역, 메서드 테이블의 이름 순서, 메시지 타입마다의 스키마 해시(`LayoutSerializer::getSchemaHash`)를 섞습니다.
  *            필드, 순서, 범위 키, 열거자가 바뀌면 손 버전 없이 해시가 바뀝니다. 클라이언트가 키트 일부만 올려도 서버와 같은 값이 나와야 하므로 빌드 전체를 섞습니다.
  *            서버와 클라이언트는 같은 빌드로 배포하므로 같은 키트 모듈이 오르고 같은 해시가 나옵니다.
- *            한쪽만 키트 모듈을 끄거나(프로젝트 매니페스트 `_moduleOverrides`) 핫 리로드로 바꾸면 그쪽 해시만 달라져 접속이 `kVersionMismatch` 로 거절됩니다. 의도한 동작입니다.
+ *            한쪽만 키트 모듈을 끄거나(프로젝트 매니페스트 `_listModuleOverride`) 핫 리로드로 바꾸면 그쪽 해시만 달라져 접속이 `kVersionMismatch` 로 거절됩니다. 의도한 동작입니다.
  *          - 메서드와 알림 번호는 메서드 테이블의 열거자 순서이고, 그 이름 순서가 해시에 섞입니다. 같은 타입을 받는 두 메서드(`TradeIDRequest` 를 받는 Lock 과 Cancel)의
  *            번호를 맞바꾸면 이름 순서가 바뀌어 해시가 달라지므로, 빌드가 다른 서버와 클라이언트는 접속 때 갈립니다.
  *          - 프로토콜 표의 해시는 메서드마다 (요청, 응답, 호출 규칙)을 차례로 섞으므로 한 메서드가 받는 타입을 목록 안의 다른 타입으로 바꾼 빌드도 접속에서 갈립니다.
@@ -217,7 +217,7 @@ namespace sw
         }
 
         /** @brief 메서드 이름 목록과 알림 이름 목록을 순서대로 섞습니다. 순서가 와이어 번호이므로 두 이름의 위치를 맞바꾸면 값이 바뀝니다. */
-        [[nodiscard]] static uint64 computeNameOrderHash( const vector<string>& methodNames, const vector<string>& pushNames );
+        [[nodiscard]] static uint64 computeNameOrderHash( const vector<string>& listMethodName, const vector<string>& listPushName );
 
     private:
         friend struct OnlineProtocolRegistry;

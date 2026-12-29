@@ -18,8 +18,8 @@ SW_TEST_CASE( RHIBufferCopyTest, CopyRegionRecordsArguments )
 {
     test::FakeRHICommandList list{ 0 };
     list.copyBufferRegion( RHIBufferHandle{ 7 }, 1200, RHIBufferHandle{ 3 }, 48, 960 );
-    SW_REQUIRE_EQUAL( static_cast<size_t>( 1 ), list._bufferCopies.size() );
-    const test::FakeRHICommandList::BufferCopy& copy = list._bufferCopies[0];
+    SW_REQUIRE_EQUAL( static_cast<size_t>( 1 ), list._listBufferCopy.size() );
+    const test::FakeRHICommandList::BufferCopy& copy = list._listBufferCopy[0];
     SW_EXPECT_EQUAL( static_cast<RHIBufferHandle>( 7 ), copy._destination );
     SW_EXPECT_EQUAL( uint64{ 1200 }, copy._destinationOffset );
     SW_EXPECT_EQUAL( static_cast<RHIBufferHandle>( 3 ), copy._source );
@@ -136,8 +136,8 @@ SW_TEST_CASE( RHIBufferCopyTest, BufferTypeDecidesCopyIndirectAndReadback )
     context.copyBufferToReadback( structured, readback, 16 );
     SW_EXPECT_EQUAL( 16u, context._readbackCopyBytes );
 
-    uint8 destinations[16]{};
-    SW_EXPECT_FALSE( device.readReadbackBuffer( structured, 16, destinations ) );
+    uint8 arrDestination[16]{};
+    SW_EXPECT_FALSE( device.readReadbackBuffer( structured, 16, arrDestination ) );
     SW_EXPECT_EQUAL( 0u, device._readbackReadCount );
 
     context.beginRenderPass( RHIRenderPassBeginInfo::backBuffer( nullptr, RHIRenderPassLoadOp::Clear ) );
@@ -147,10 +147,10 @@ SW_TEST_CASE( RHIBufferCopyTest, BufferTypeDecidesCopyIndirectAndReadback )
     SW_EXPECT_EQUAL( 1u, context._drawNativeCount );
     context.endRenderPass();
 
-    const uint8 constants[16]{};
-    context.updateConstantBuffer( structured, constants, sizeof( constants ) ); // 상수 버퍼가 아니다
+    const uint8 arrConstant[16]{};
+    context.updateConstantBuffer( structured, arrConstant, sizeof( arrConstant ) ); // 상수 버퍼가 아니다
     SW_EXPECT_EQUAL( 0u, context._constantWriteCount );
-    context.updateConstantBuffer( constant, constants, sizeof( constants ) );
+    context.updateConstantBuffer( constant, arrConstant, sizeof( arrConstant ) );
     SW_EXPECT_EQUAL( 1u, context._constantWriteCount );
 
     device.releaseHandle( released );

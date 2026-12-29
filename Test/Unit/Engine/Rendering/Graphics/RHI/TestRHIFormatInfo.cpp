@@ -28,8 +28,8 @@ SW_TEST_CASE( RHIFormatInfoTest, RowsAnswerTheFormatFacts )
 /** @brief [RHIFormatInfoTest] sRGB 짝은 서로를 가리키고 블록이 같으며, 짝이 없는 형식은 sRGB 로 바꾸지 못합니다. sRGB 형식은 첨부로 만들지 않습니다. */
 SW_TEST_CASE( RHIFormatInfoTest, ColorSpacePairsRoundTrip )
 {
-    const RHIFormat linearArray[] = { RHIFormat::R8G8B8A8_UNORM, RHIFormat::B8G8R8A8_UNORM, RHIFormat::BC1_UNORM, RHIFormat::BC2_UNORM, RHIFormat::BC3_UNORM, RHIFormat::BC7_UNORM, RHIFormat::ASTC_4x4_UNORM, RHIFormat::ETC2_RGBA8_UNORM };
-    for ( const RHIFormat linear : linearArray )
+    const RHIFormat arrLinear[] = { RHIFormat::R8G8B8A8_UNORM, RHIFormat::B8G8R8A8_UNORM, RHIFormat::BC1_UNORM, RHIFormat::BC2_UNORM, RHIFormat::BC3_UNORM, RHIFormat::BC7_UNORM, RHIFormat::ASTC_4x4_UNORM, RHIFormat::ETC2_RGBA8_UNORM };
+    for ( const RHIFormat linear : arrLinear )
     {
         const optional<RHIFormat> srgb = RHIFormatInfo::toSRGB( linear );
         SW_REQUIRE_TRUE( srgb.has_value() );
@@ -41,8 +41,8 @@ SW_TEST_CASE( RHIFormatInfoTest, ColorSpacePairsRoundTrip )
         SW_EXPECT_EQUAL( RHIFormatInfo::getBlockInfo( linear )._blockBytes, RHIFormatInfo::getBlockInfo( *srgb )._blockBytes );
         SW_EXPECT_FALSE( RHIFormatInfo::isRenderable( *srgb ) );
     }
-    const RHIFormat noPairs[] = { RHIFormat::BC4_UNORM, RHIFormat::BC5_UNORM, RHIFormat::BC6H_UF16, RHIFormat::R8_UNORM, RHIFormat::EAC_R11_UNORM, RHIFormat::R16G16B16A16_FLOAT, RHIFormat::D24_UNORM_S8_UINT, RHIFormat::Unknown };
-    for ( const RHIFormat format : noPairs )
+    const RHIFormat arrNoPair[] = { RHIFormat::BC4_UNORM, RHIFormat::BC5_UNORM, RHIFormat::BC6H_UF16, RHIFormat::R8_UNORM, RHIFormat::EAC_R11_UNORM, RHIFormat::R16G16B16A16_FLOAT, RHIFormat::D24_UNORM_S8_UINT, RHIFormat::Unknown };
+    for ( const RHIFormat format : arrNoPair )
     {
         SW_EXPECT_FALSE( RHIFormatInfo::toSRGB( format ).has_value() );
         SW_EXPECT_TRUE( RHIFormatInfo::toLinear( format ) == format );
@@ -105,7 +105,7 @@ namespace
         table[RHIFormat::B8G8R8A8_UNORM]._native = 44u;
         return table;
     }
-    constexpr EnumArray<RHIFormat, NativeFormatRow> kNativeRows = makeNativeTable();
+    constexpr EnumArray<RHIFormat, NativeFormatRow> kArrNativeRow = makeNativeTable();
 } // namespace
 
 /** @brief [RHIFormatInfoTest] 백엔드 표 검사는 sRGB 줄이 선형 값을 다시 쓰거나 빠진 표를 거절하고, 둘 다 없는 형식은 받습니다(DX 의 ASTC 자리). */
@@ -121,7 +121,7 @@ SW_TEST_CASE( RHIFormatInfoTest, BackendSRGBRowsMustDifferFromLinear )
 SW_TEST_CASE( RHIFormatInfoTest, OutOfRangeReadsTheUnknownRow )
 {
     const RHIFormat outOfRange = RHIFormat::Count;
-    SW_EXPECT_TRUE( &RHIFormatInfoTable::find( outOfRange ) == &RHIFormatInfoTable::kRows[RHIFormat::Unknown] );
+    SW_EXPECT_TRUE( &RHIFormatInfoTable::find( outOfRange ) == &RHIFormatInfoTable::kArrRow[RHIFormat::Unknown] );
     SW_EXPECT_FALSE( RHIFormatInfo::isRenderable( outOfRange ) );
     SW_EXPECT_EQUAL( 0u, RHIFormatInfo::getBlockInfo( outOfRange )._blockBytes );
 }
@@ -129,7 +129,7 @@ SW_TEST_CASE( RHIFormatInfoTest, OutOfRangeReadsTheUnknownRow )
 /** @brief [RHIFormatInfoTest] 첨부가 되는 형식은 압축이 아니고, 깊이는 첨부가 되며 CPU 바이트를 말하지 않습니다(읽기 배치는 kRHIDepthReadbackFormat 이 말한다). */
 SW_TEST_CASE( RHIFormatInfoTest, EveryRowKeepsTheColumnsConsistent )
 {
-    for ( const RHIFormatInfo& row : RHIFormatInfoTable::kRows )
+    for ( const RHIFormatInfo& row : RHIFormatInfoTable::kArrRow )
     {
         const bool bCompressed = row._block._blockWidth > 1;
         SW_EXPECT_FALSE( row._bRenderable != 0 && bCompressed );
@@ -145,29 +145,29 @@ SW_TEST_CASE( RHIFormatInfoTest, EveryRowKeepsTheColumnsConsistent )
 /** @brief [RHIFormatInfoTest] 선호 형식이 없는 표면은 표면이 준 형식을 그대로 고르고 보고합니다. 고를 것이 없으면 실패입니다(R-8 — 예전엔 RGBA8 이라고 보고했다). */
 SW_TEST_CASE( RHIFormatInfoTest, SwapChainPickReportsTheAdoptedFormat )
 {
-    const RHIFormat           hdrOnlyArray[] = { RHIFormat::R16G16B16A16_FLOAT };
-    const optional<RHIFormat> hdr          = RHIFormatInfo::pickSwapChainFormat( RHIFormat::R8G8B8A8_UNORM, span<const RHIFormat>{ hdrOnlyArray } );
+    const RHIFormat           arrHDROnly[] = { RHIFormat::R16G16B16A16_FLOAT };
+    const optional<RHIFormat> hdr          = RHIFormatInfo::pickSwapChainFormat( RHIFormat::R8G8B8A8_UNORM, span<const RHIFormat>{ arrHDROnly } );
     SW_REQUIRE_TRUE( hdr.has_value() );
     SW_EXPECT_TRUE( *hdr == RHIFormat::R16G16B16A16_FLOAT );
 
-    const RHIFormat           bothArray[] = { RHIFormat::R8G8B8A8_UNORM, RHIFormat::B8G8R8A8_UNORM };
-    const optional<RHIFormat> bgra      = RHIFormatInfo::pickSwapChainFormat( RHIFormat::R16G16B16A16_FLOAT, span<const RHIFormat>{ bothArray } );
+    const RHIFormat           arrBoth[] = { RHIFormat::R8G8B8A8_UNORM, RHIFormat::B8G8R8A8_UNORM };
+    const optional<RHIFormat> bgra      = RHIFormatInfo::pickSwapChainFormat( RHIFormat::R16G16B16A16_FLOAT, span<const RHIFormat>{ arrBoth } );
     SW_REQUIRE_TRUE( bgra.has_value() );
     SW_EXPECT_TRUE( *bgra == RHIFormat::B8G8R8A8_UNORM );
 
-    const RHIFormat depthOnlyArray[] = { RHIFormat::D24_UNORM_S8_UINT };
-    SW_EXPECT_FALSE( RHIFormatInfo::pickSwapChainFormat( RHIFormat::R8G8B8A8_UNORM, span<const RHIFormat>{ depthOnlyArray } ).has_value() );
+    const RHIFormat arrDepthOnly[] = { RHIFormat::D24_UNORM_S8_UINT };
+    SW_EXPECT_FALSE( RHIFormatInfo::pickSwapChainFormat( RHIFormat::R8G8B8A8_UNORM, span<const RHIFormat>{ arrDepthOnly } ).has_value() );
     SW_EXPECT_FALSE( RHIFormatInfo::pickSwapChainFormat( RHIFormat::R8G8B8A8_UNORM, span<const RHIFormat>{} ).has_value() );
 }
 
 /** @brief [RHIFormatInfoTest] 백엔드 표의 역매핑은 정방향 표 하나로 찾고, 없는 값과 Unknown 행은 찾지 못합니다. */
 SW_TEST_CASE( RHIFormatInfoTest, NativeReverseLookupUsesTheForwardTable )
 {
-    const optional<RHIFormat> bgra = RHIFormatInfo::findOfNative( kNativeRows, &NativeFormatRow::_native, 44u );
+    const optional<RHIFormat> bgra = RHIFormatInfo::findOfNative( kArrNativeRow, &NativeFormatRow::_native, 44u );
     SW_REQUIRE_TRUE( bgra.has_value() );
     SW_EXPECT_TRUE( *bgra == RHIFormat::B8G8R8A8_UNORM );
-    SW_EXPECT_FALSE( RHIFormatInfo::findOfNative( kNativeRows, &NativeFormatRow::_native, 99u ).has_value() );
-    SW_EXPECT_FALSE( RHIFormatInfo::findOfNative( kNativeRows, &NativeFormatRow::_native, 0u ).has_value() );
+    SW_EXPECT_FALSE( RHIFormatInfo::findOfNative( kArrNativeRow, &NativeFormatRow::_native, 99u ).has_value() );
+    SW_EXPECT_FALSE( RHIFormatInfo::findOfNative( kArrNativeRow, &NativeFormatRow::_native, 0u ).has_value() );
 }
 
 SW_TEST_FILE_END()

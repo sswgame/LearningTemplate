@@ -120,9 +120,9 @@ namespace
         ServiceStoreResult readRecord( const hashed_string& table, string_view key, ServiceRecord& outRecord ) override { return _database.readRecord( table, key, outRecord ); }
 
     protected:
-        ServiceStoreResult listRecords( const hashed_string& table, const ServiceListQuery& query, vector<ServiceRecord>& outRecords ) override
+        ServiceStoreResult listRecords( const hashed_string& table, const ServiceListQuery& query, vector<ServiceRecord>& outListRecord ) override
         {
-            return ServiceStoreTestAccess::listRecords( _database, table, query, outRecords );
+            return ServiceStoreTestAccess::listRecords( _database, table, query, outListRecord );
         }
         ServiceStoreResult commit( const ServiceTransaction& transaction, ServiceCommitResult* pOutInfo ) override
         {
@@ -456,13 +456,13 @@ SW_TEST_CASE( AdminStoreLogicTest, ChannelOperatorNeedsSuperAndScopedSanctionKee
     ServiceChannelOperatorRecord record;
     uint64                       version = 0;
     SW_EXPECT_TRUE( ServiceSanctionStore::readOperator( fixture.database, assign._request._accountID, record, version ) == ServiceStoreResult::Ok );
-    SW_EXPECT_TRUE( record._channels.empty() );
+    SW_EXPECT_TRUE( record._listChannel.empty() );
 
     assign._adminID         = kSuper;
     assign._keyLow          = 62;
     SW_EXPECT_TRUE( AdminStoreLogic::execute( fixture.database, assign, reply ) == AdminResult::Ok );
     SW_EXPECT_TRUE( ServiceSanctionStore::readOperator( fixture.database, assign._request._accountID, record, version ) == ServiceStoreResult::Ok );
-    SW_EXPECT_EQUAL( size_t( 1 ), record._channels.size() );
+    SW_EXPECT_EQUAL( size_t( 1 ), record._listChannel.size() );
 
     // 범위 제재 — Operator 상한(픽스처) 안은 되고, Super 가 건 더 긴 제재는 Operator 가 못 줄인다
     AdminCommand ban              = makeAdjust( kSuper, 0, 63 );
@@ -495,24 +495,24 @@ SW_TEST_CASE( AdminStoreLogicTest, RollbackRevertsOnce )
 
     AdminReply preview;
     SW_REQUIRE_TRUE( AdminStoreLogic::execute( fixture.database, makeRollback( kSuper, AdminMethod::PreviewRollback::kID, 42 ), preview ) == AdminResult::Ok );
-    SW_REQUIRE_EQUAL( 2, static_cast<int32>( preview._rollbacks.size() ) );
-    SW_EXPECT_TRUE( preview._rollbacks[0]._status == AdminRollbackStatus::Ready );
-    SW_EXPECT_TRUE( preview._rollbacks[1]._status == AdminRollbackStatus::Ready );
+    SW_REQUIRE_EQUAL( 2, static_cast<int32>( preview._listRollback.size() ) );
+    SW_EXPECT_TRUE( preview._listRollback[0]._status == AdminRollbackStatus::Ready );
+    SW_EXPECT_TRUE( preview._listRollback[1]._status == AdminRollbackStatus::Ready );
     SW_EXPECT_EQUAL( int64( 70 ), getGoldOf( fixture.database ) );
 
     AdminReply applied;
     SW_REQUIRE_TRUE( AdminStoreLogic::execute( fixture.database, makeRollback( kSuper, AdminMethod::ApplyRollback::kID, 43, preview._previewDigest ), applied ) == AdminResult::Ok );
     SW_EXPECT_EQUAL( int64( 0 ), getGoldOf( fixture.database ) );
     LedgerJournalEntry original;
-    SW_EXPECT_TRUE( LedgerStore::findJournal( fixture.database, preview._rollbacks[0]._journalKey, original ) == ServiceStoreResult::Ok );
+    SW_EXPECT_TRUE( LedgerStore::findJournal( fixture.database, preview._listRollback[0]._journalKey, original ) == ServiceStoreResult::Ok );
     SW_EXPECT_TRUE( LedgerStore::findJournal( fixture.database, LedgerStore::makeRevertKey( original._journalKey ), original ) == ServiceStoreResult::Ok );
 
     const uint64 hashAfterFirst = fixture.database.computeContentHash();
     AdminReply   again;
     SW_REQUIRE_TRUE( AdminStoreLogic::execute( fixture.database, makeRollback( kSecondSuper, AdminMethod::ApplyRollback::kID, 44, preview._previewDigest ), again ) == AdminResult::Ok );
-    SW_REQUIRE_EQUAL( 2, static_cast<int32>( again._rollbacks.size() ) );
-    SW_EXPECT_TRUE( again._rollbacks[0]._status == AdminRollbackStatus::AlreadyReverted );
-    SW_EXPECT_TRUE( again._rollbacks[1]._status == AdminRollbackStatus::AlreadyReverted );
+    SW_REQUIRE_EQUAL( 2, static_cast<int32>( again._listRollback.size() ) );
+    SW_EXPECT_TRUE( again._listRollback[0]._status == AdminRollbackStatus::AlreadyReverted );
+    SW_EXPECT_TRUE( again._listRollback[1]._status == AdminRollbackStatus::AlreadyReverted );
     SW_EXPECT_EQUAL( fixture.database.computeContentHash(), hashAfterFirst );
 }
 
@@ -607,15 +607,15 @@ SW_TEST_CASE( AdminStoreLogicTest, RollbackNeverCreatesDebt )
     previewCommand._request._end = kNow + Duration::fromSeconds( 1 ); // 지급만 고른다(회수는 끝 시각이라 빠진다)
     AdminReply preview;
     SW_REQUIRE_TRUE( AdminStoreLogic::execute( fixture.database, previewCommand, preview ) == AdminResult::Ok );
-    SW_REQUIRE_EQUAL( 1, static_cast<int32>( preview._rollbacks.size() ) );
-    SW_EXPECT_TRUE( preview._rollbacks[0]._status == AdminRollbackStatus::InsufficientFunds );
+    SW_REQUIRE_EQUAL( 1, static_cast<int32>( preview._listRollback.size() ) );
+    SW_EXPECT_TRUE( preview._listRollback[0]._status == AdminRollbackStatus::InsufficientFunds );
 
     AdminCommand applyCommand  = makeRollback( kSuper, AdminMethod::ApplyRollback::kID, 56, preview._previewDigest );
     applyCommand._request._end = previewCommand._request._end;
     AdminReply applied;
     SW_REQUIRE_TRUE( AdminStoreLogic::execute( fixture.database, applyCommand, applied ) == AdminResult::Ok );
-    SW_REQUIRE_EQUAL( 1, static_cast<int32>( applied._rollbacks.size() ) );
-    SW_EXPECT_TRUE( applied._rollbacks[0]._status == AdminRollbackStatus::InsufficientFunds );
+    SW_REQUIRE_EQUAL( 1, static_cast<int32>( applied._listRollback.size() ) );
+    SW_EXPECT_TRUE( applied._listRollback[0]._status == AdminRollbackStatus::InsufficientFunds );
     SW_EXPECT_EQUAL( int64( 20 ), getGoldOf( fixture.database ) );
 }
 
@@ -624,7 +624,7 @@ SW_TEST_CASE( AdminStoreLogicTest, EscrowAndRollbackJournalsAreNotReversible )
 {
     LedgerJournalEntry entry;
     SW_EXPECT_TRUE( LedgerStore::findRevertBlock( entry ) == LedgerRevertBlockReason::None );
-    LedgerPosting& posting = entry._postings.emplace_back();
+    LedgerPosting& posting = entry._listPosting.emplace_back();
     posting._to._type      = LedgerHolderType::Escrow;
     SW_EXPECT_TRUE( LedgerStore::findRevertBlock( entry ) == LedgerRevertBlockReason::Escrow );
     entry._reason = LedgerStore::kRevertReason;
@@ -651,18 +651,18 @@ SW_TEST_CASE( AdminStoreLogicTest, BlockedRollbackCarriesTheLedgerReason )
     command._request._start = kNow + Duration::fromSeconds( 1 ); // 맡김만 고른다
     AdminReply preview;
     SW_REQUIRE_TRUE( AdminStoreLogic::execute( fixture.database, command, preview ) == AdminResult::Ok );
-    SW_REQUIRE_EQUAL( 1, static_cast<int32>( preview._rollbacks.size() ) );
-    SW_EXPECT_TRUE( preview._rollbacks[0]._status == AdminRollbackStatus::Blocked );
-    SW_EXPECT_TRUE( preview._rollbacks[0]._blockReason == LedgerRevertBlockReason::Escrow );
+    SW_REQUIRE_EQUAL( 1, static_cast<int32>( preview._listRollback.size() ) );
+    SW_EXPECT_TRUE( preview._listRollback[0]._status == AdminRollbackStatus::Blocked );
+    SW_EXPECT_TRUE( preview._listRollback[0]._blockReason == LedgerRevertBlockReason::Escrow );
 
     command._method                 = AdminMethod::ApplyRollback::kID;
     command._keyLow                 = 59;
     command._request._previewDigest = preview._previewDigest;
     AdminReply applied;
     SW_REQUIRE_TRUE( AdminStoreLogic::execute( fixture.database, command, applied ) == AdminResult::Ok );
-    SW_REQUIRE_EQUAL( 1, static_cast<int32>( applied._rollbacks.size() ) );
-    SW_EXPECT_TRUE( applied._rollbacks[0]._status == AdminRollbackStatus::Blocked );
-    SW_EXPECT_TRUE( applied._rollbacks[0]._blockReason == LedgerRevertBlockReason::Escrow );
+    SW_REQUIRE_EQUAL( 1, static_cast<int32>( applied._listRollback.size() ) );
+    SW_EXPECT_TRUE( applied._listRollback[0]._status == AdminRollbackStatus::Blocked );
+    SW_EXPECT_TRUE( applied._listRollback[0]._blockReason == LedgerRevertBlockReason::Escrow );
     SW_EXPECT_EQUAL( int64( 60 ), getGoldOf( fixture.database ) );
 }
 

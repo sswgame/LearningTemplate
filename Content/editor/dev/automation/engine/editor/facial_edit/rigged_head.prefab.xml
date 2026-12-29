@@ -1,9 +1,9 @@
 <Prefab formatVersion="0" name="FacialEditRiggedHead">
 	<!-- 제 리그 경로를 가진 머리 — head.prefab.xml 에 얼굴 컴포넌트(head.facial.xml)를 더했다. 리그 창이 그 경로를 비우지 않으면 저장할 때 얼굴이 디스크의 리그를 다시 읽어 표정이 중립으로 돌아간다. -->
 	<GameObject _schemaVersion="0" _name="FacialEditRiggedHead" _bActive="true">
-		<_components>
+		<_listComponent>
 			<SkeletalMeshComponent _localID="15127961318995883145" _localPosition="0,0,0" _localRotation="0,3.1415927,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _meshID="guid:a8bed4f48f809671826186595f09b437" _materialPath="guid:0e23c2ee4018be638b51655cf03239d2" _boundsRadius="1" _gpuSpinSeed="0" _bVisible="true" _skeletonPath="guid:5a218b04c1623225764b811a57430d35" _updateRateDivisor="1" _bFollowParentPose="false" _visibilityBasedTickOption="AlwaysTickPose" />
 			<FacialAnimationComponent _localID="11666666369737208355" _facialRigPath="guid:3edc42e7e8191da36eb67c81d4cbfae9" />
-		</_components>
+		</_listComponent>
 	</GameObject>
 </Prefab>

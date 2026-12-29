@@ -193,13 +193,13 @@ SW_TEST_CASE( WeatherStateTest, ForecastMatchesWhatActuallyHappens )
     const hashed_string current   = weather.getCurrent();
     const float32       remaining = weather.getRemaining();
 
-    vector<hashed_string> forecasts;
-    weather.forecast( WeatherStateTestUtil::kSpring, 8, forecasts );
-    SW_REQUIRE_EQUAL( size_t{ 8 }, forecasts.size() );
+    vector<hashed_string> listForecast;
+    weather.forecast( WeatherStateTestUtil::kSpring, 8, listForecast );
+    SW_REQUIRE_EQUAL( size_t{ 8 }, listForecast.size() );
     SW_EXPECT_TRUE( weather.getCurrent() == current );
     SW_EXPECT_EQUAL( remaining, weather.getRemaining() );
 
-    for ( const hashed_string& expected : forecasts )
+    for ( const hashed_string& expected : listForecast )
     {
         SW_EXPECT_TRUE( WeatherStateTestUtil::finishCurrent( weather, WeatherStateTestUtil::kSpring ) );
         SW_EXPECT_TRUE( weather.getCurrent() == expected );
@@ -243,11 +243,11 @@ SW_TEST_CASE( WeatherStateTest, StateRoundTripKeepsTheFuture )
     SW_EXPECT_EQUAL( weather.getRemaining(), loaded.getRemaining() );
     SW_EXPECT_EQUAL( weather.getBlend(), loaded.getBlend() );
 
-    vector<hashed_string> expectedList;
-    vector<hashed_string> loadedList;
-    weather.forecast( WeatherStateTestUtil::kSpring, 6, expectedList );
-    loaded.forecast( WeatherStateTestUtil::kSpring, 6, loadedList );
-    SW_EXPECT_TRUE( expectedList == loadedList );
+    vector<hashed_string> listExpected;
+    vector<hashed_string> listLoaded;
+    weather.forecast( WeatherStateTestUtil::kSpring, 6, listExpected );
+    loaded.forecast( WeatherStateTestUtil::kSpring, 6, listLoaded );
+    SW_EXPECT_TRUE( listExpected == listLoaded );
 }
 
 // 지금 표에 없는 날씨의 상태나 깨진 바이트는 거절하고 상태를 그대로 둔다.

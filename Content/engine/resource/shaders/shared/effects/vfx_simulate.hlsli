@@ -123,7 +123,7 @@
 // 군집 격자가 인자 버퍼에서 쓰는 단어 수(번호순 목록 + 임시 목록).
 #define SW_VFX_BOIDS_GRID_WORD_COUNT( poolSize ) ( ( SW_VFX_BOIDS_CELL_COUNT + ( poolSize ) ) * 2u )
 
-// 아래 구조체는 C++ 가 같은 선언을 컴파일한다(sw::shadermath). 굽기 크기 표(shaderslot::kGPUStructSizes)는 C++ sizeof 로 채운다.
+// 아래 구조체는 C++ 가 같은 선언을 컴파일한다(sw::shadermath). 굽기 크기 표(shaderslot::kArrGPUStructSize)는 C++ sizeof 로 채운다.
 SW_SHADER_SHARED_BEGIN
 
 /** @brief 입자 하나의 렌더 입력입니다(C++ 는 Engine/Rendering/VFX/GPUParticle.h 가 `sw::GPUParticle` 로 꺼낸다). CPU · GPU 시뮬레이션이 쓰고 그리기 · 정렬 · 메시 인스턴스 쓰기가 읽는다. */

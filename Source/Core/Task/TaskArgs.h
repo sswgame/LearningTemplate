@@ -20,7 +20,7 @@ namespace sw
      * @brief 여러 타입의 값을 런타임에 안전하게 보관하는 타입 소거 컨테이너입니다.
      * @details
      * - SBO(Small Buffer Optimization, 32바이트):
-     *   기본형(int32, float32, 포인터 등)과 32바이트 이하의 작은 구조체는 힙 할당(new/delete) 없이 인라인 버퍼(`_storages`)에
+     *   기본형(int32, float32, 포인터 등)과 32바이트 이하의 작은 구조체는 힙 할당(new/delete) 없이 인라인 버퍼(`_arrStorage`)에
      *   바로 저장합니다.
      * - 큰 객체는 힙에 할당:
      *   32바이트를 넘는 객체는 자동으로 힙에 할당하고 포인터로 관리합니다.
@@ -111,7 +111,7 @@ namespace sw
             if ( other._pVtable != nullptr )
             {
                 _pVtable = other._pVtable;
-                _pVtable->_pClone( other._storages, _storages );
+                _pVtable->_pClone( other._arrStorage, _arrStorage );
             }
         }
 
@@ -120,7 +120,7 @@ namespace sw
             if ( other._pVtable != nullptr )
             {
                 _pVtable = other._pVtable;
-                _pVtable->_pMove( other._storages, _storages );
+                _pVtable->_pMove( other._arrStorage, _arrStorage );
                 other._pVtable = nullptr;
             }
         }
@@ -133,7 +133,7 @@ namespace sw
                 if ( other._pVtable != nullptr )
                 {
                     _pVtable = other._pVtable;
-                    _pVtable->_pClone( other._storages, _storages );
+                    _pVtable->_pClone( other._arrStorage, _arrStorage );
                 }
             }
             return *this;
@@ -147,7 +147,7 @@ namespace sw
                 if ( other._pVtable != nullptr )
                 {
                     _pVtable = other._pVtable;
-                    _pVtable->_pMove( other._storages, _storages );
+                    _pVtable->_pMove( other._arrStorage, _arrStorage );
                     other._pVtable = nullptr;
                 }
             }
@@ -162,12 +162,12 @@ namespace sw
             if constexpr ( kIsInline<Decayed> )
             {
                 _pVtable = getInlineVtable<Decayed>();
-                sw_placement_new( _storages ) Decayed( std::forward<T>( value ) );
+                sw_placement_new( _arrStorage ) Decayed( std::forward<T>( value ) );
             }
             else
             {
-                _pVtable                                  = getHeapVtable<Decayed>();
-                *reinterpret_cast<Decayed**>( _storages ) = make_unique<Decayed>( std::forward<T>( value ) ).release(); // 소유를 저장소의 포인터 칸에 놓는다. 해제는 함수 표(`Memory::destroy`)
+                _pVtable                                    = getHeapVtable<Decayed>();
+                *reinterpret_cast<Decayed**>( _arrStorage ) = make_unique<Decayed>( std::forward<T>( value ) ).release(); // 소유를 저장소의 포인터 칸에 놓는다. 해제는 함수 표(`Memory::destroy`)
             }
         }
 
@@ -175,7 +175,7 @@ namespace sw
         {
             if ( _pVtable != nullptr )
             {
-                _pVtable->_pDestroy( _storages );
+                _pVtable->_pDestroy( _arrStorage );
                 _pVtable = nullptr;
             }
         }
@@ -193,9 +193,9 @@ namespace sw
             if ( _pVtable == nullptr || _pVtable->_typeKey != Hash::computeTypeKey<Stored>() )
                 return nullptr;
             if constexpr ( kIsInline<Stored> )
-                return reinterpret_cast<const Stored*>( _storages );
+                return reinterpret_cast<const Stored*>( _arrStorage );
             else
-                return *reinterpret_cast<const Stored* const*>( _storages );
+                return *reinterpret_cast<const Stored* const*>( _arrStorage );
         }
 
         /**
@@ -207,8 +207,8 @@ namespace sw
             if ( _pVtable == nullptr )
                 return nullptr;
             if ( _pVtable->_bIsInline )
-                return _storages;
-            return *reinterpret_cast<const void* const*>( _storages );
+                return _arrStorage;
+            return *reinterpret_cast<const void* const*>( _arrStorage );
         }
 
         /** @brief 담긴 값의 크기(`sizeof`)입니다. 비었으면 0 입니다. */
@@ -226,7 +226,7 @@ namespace sw
 
     private:
         const VTable* _pVtable{ nullptr };
-        alignas( std::max_align_t ) std::byte _storages[kInlineStorageSize]{};
+        alignas( std::max_align_t ) std::byte _arrStorage[kInlineStorageSize]{};
     };
 
     /**
@@ -244,36 +244,36 @@ namespace sw
         template <typename... Args, typename = std::enable_if_t<( sizeof...( Args ) > 0 )>>
         explicit TaskArgs( Args&&... args )
         {
-            _values.reserve( sizeof...( Args ) );
-            ( _values.emplace_back( std::forward<Args>( args ) ), ... );
+            _listValue.reserve( sizeof...( Args ) );
+            ( _listValue.emplace_back( std::forward<Args>( args ) ), ... );
         }
 
         /**
          * @brief 값 목록으로 채웁니다(`TaskArgs{ a, b }`).
-         * @note 반복자 쌍은 소괄호로 넘긴다. `_values{ begin, end }` 면 vector 의 initializer_list 생성자가 이겨 반복자
+         * @note 반복자 쌍은 소괄호로 넘긴다. `_listValue{ begin, end }` 면 vector 의 initializer_list 생성자가 이겨 반복자
          *       (`const TaskValue*`) 둘이 그대로 TaskValue 두 개로 담긴다(`Style/IteratorPairBraces` 가 막는다).
          */
-        TaskArgs( std::initializer_list<TaskValue> valueList )
-            : _values( valueList.begin(), valueList.end() ) {}
+        TaskArgs( std::initializer_list<TaskValue> listValue )
+            : _listValue( listValue.begin(), listValue.end() ) {}
 
         template <typename T>
         /** @brief 값을 하나 추가합니다. */
         void add( T&& argument )
         {
-            _values.emplace_back( std::forward<T>( argument ) );
+            _listValue.emplace_back( std::forward<T>( argument ) );
         }
 
         /** @brief 인자 개수를 반환합니다. */
-        uint32 getCount() const { return static_cast<uint32>( _values.size() ); }
+        uint32 getCount() const { return static_cast<uint32>( _listValue.size() ); }
 
         /** @brief index 번째 인자를 반환합니다. */
-        const TaskValue& get( uint32 index ) const { return _values[index]; }
+        const TaskValue& get( uint32 index ) const { return _listValue[index]; }
 
         template <typename T>
         const T* getPointer( uint32 index ) const
         {
-            if ( index < _values.size() )
-                return _values[index].getPointer<T>();
+            if ( index < _listValue.size() )
+                return _listValue[index].getPointer<T>();
             return nullptr;
         }
 
@@ -295,7 +295,7 @@ namespace sw
         }
 
     private:
-        vector<TaskValue> _values;
+        vector<TaskValue> _listValue;
     };
 
     /** @brief 위치 기반 TaskArgs 를 받는 태스크 델리게이트입니다. */

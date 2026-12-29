@@ -72,6 +72,6 @@ namespace sw
         float2 _slotSpacing{ 7.0f, 7.0f };
 
         PROPERTY( Transient )
-        vector<GameObjectHandle> _portals; ///< 세운 입구와 미리 읽기 볼륨
+        vector<GameObjectHandle> _listPortal; ///< 세운 입구와 미리 읽기 볼륨
     };
 } // namespace sw

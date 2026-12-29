@@ -44,7 +44,7 @@ namespace sw
                 return length + static_cast<int32>( CharUtil::kMaxHexDigitCount );
             }
 
-            static constexpr auto kLevelLabels = EnumArray<LogLevel, const utf8*>::makeKeyed( {
+            static constexpr auto kArrLevelLabel = EnumArray<LogLevel, const utf8*>::makeKeyed( {
                 {  LogLevel::Error,   "Error"},
                 {LogLevel::Warning, "Warning"},
                 {   LogLevel::Info,    "Info"},
@@ -125,7 +125,7 @@ namespace sw
 
     const utf8* ParsedLogLine::getLevelLabel( LogLevel level )
     {
-        return LogRecordInternal::kLevelLabels[level];
+        return LogRecordInternal::kArrLevelLabel[level];
     }
 
     bool ParsedLogLine::tryParse( string_view line, ParsedLogLine& outLine )
@@ -138,7 +138,7 @@ namespace sw
         for ( const LogLevel level : EnumRange<LogLevel>{} )
         {
             fixed_string<constant::buffer::kMax32> label;
-            formatTruncated( label, "[%#] ", LogRecordInternal::kLevelLabels[level] );
+            formatTruncated( label, "[%#] ", LogRecordInternal::kArrLevelLabel[level] );
             const size_t found     = line.find( label.view() );
             const bool   bEarliest = levelEnd == string_view::npos || found + label.size() < levelEnd;
             if ( found != string_view::npos && bEarliest )

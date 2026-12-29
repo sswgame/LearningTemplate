@@ -91,13 +91,13 @@ namespace sw
     {
         TickFrameTime             _time{};
         uint32                    _subTickID{ 0 };
-        Duration                  _interval{};   ///< 주기. 0 이면 매 프레임
-        span<const TickFrameTime> _clockTimes{}; ///< 시계별 시간(`SceneTimeClocks`). 비면 모두 `_time`
+        Duration                  _interval{};      ///< 주기. 0 이면 매 프레임
+        span<const TickFrameTime> _listClockTime{}; ///< 시계별 시간(`SceneTimeClocks`). 비면 모두 `_time`
 
         /** @brief 시계 @p clock 에 있는 컴포넌트 @p componentID 의 이번 프레임 차례입니다(`TickSchedule::compute`). */
         TickSchedule computeSchedule( uint64 componentID, uint16 clock ) const
         {
-            return TickSchedule::compute( _interval, componentID + _subTickID, clock < _clockTimes.size() ? _clockTimes[clock] : _time );
+            return TickSchedule::compute( _interval, componentID + _subTickID, clock < _listClockTime.size() ? _listClockTime[clock] : _time );
         }
     };
 } // namespace sw

@@ -24,8 +24,8 @@ namespace sw::editor
     /** @brief 라벨 한 줄입니다. */
     struct SpriteLibraryRow
     {
-        uint32          _category{ 0 }; ///< `SpriteLibrary::_categories` 의 번호
-        uint32          _label{ 0 };    ///< 그 분류의 `_labels` 번호
+        uint32          _category{ 0 }; ///< `SpriteLibrary::_listCategory` 의 번호
+        uint32          _label{ 0 };    ///< 그 분류의 `_listLabel` 번호
         optional<int32> _element{};     ///< 이 파일이 적은 라벨 원소. 비어 있으면 부모에서 물려받은 라벨이다
     };
 
@@ -41,9 +41,9 @@ namespace sw::editor
         /** @brief 런타임 로더가 부모까지 합쳐 읽은 라이브러리입니다. 읽지 못한 문서면 비어 있다. */
         const SpriteLibrary& getLibrary() const { return _runtime; }
         /** @brief 합친 라이브러리의 라벨을 분류 · 라벨 순서로 편 것입니다. */
-        const vector<SpriteLibraryRow>& getRows() const { return _rows; }
-        const SpriteLibraryCategory&    getCategory( const SpriteLibraryRow& row ) const { return _runtime._categories[row._category]; }
-        const SpriteLibraryLabel&       getLabel( const SpriteLibraryRow& row ) const { return getCategory( row )._labels[row._label]; }
+        const vector<SpriteLibraryRow>& getRows() const { return _listRow; }
+        const SpriteLibraryCategory&    getCategory( const SpriteLibraryRow& row ) const { return _runtime._listCategory[row._category]; }
+        const SpriteLibraryLabel&       getLabel( const SpriteLibraryRow& row ) const { return getCategory( row )._listLabel[row._label]; }
         /** @brief 분류 @p category 의 라벨 @p label 의 행 번호입니다. 없으면 비어 있습니다. */
         [[nodiscard]] optional<uint32> findRow( string_view category, string_view label ) const;
         /** @brief 이 파일이 적은 행 @p row 의 분류 원소 번호입니다. 물려받은 행이면 비어 있습니다. */
@@ -75,6 +75,6 @@ namespace sw::editor
         [[nodiscard]] static string makeRectText( const float4& uvRect );
 
     private:
-        vector<SpriteLibraryRow> _rows;
+        vector<SpriteLibraryRow> _listRow;
     };
 } // namespace sw::editor

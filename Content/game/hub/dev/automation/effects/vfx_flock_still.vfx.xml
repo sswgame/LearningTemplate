@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- 군집 시나리오(vfx_flock)의 음성 대조 — 새 떼(common/vfx/flock)와 같은 입자에서 군집 가중만 0 이다. 격자는 그대로 짓지만 입자를 돌리지 않는다. -->
 <VFXEffectDef _base="guid:ca14e2fe3cc64a2dafa080bdea36b8a5">
-	<_emitters>
+	<_listEmitter>
 		<VFXEmitterDef _name="Flock">
 			<_boids _separationWeight="0" _alignmentWeight="0" _cohesionWeight="0"/>
 		</VFXEmitterDef>
-	</_emitters>
+	</_listEmitter>
 </VFXEffectDef>

@@ -23,14 +23,14 @@ namespace
     class PlainCaptureOutput : public ILogOutput
     {
     public:
-        vector<string>     _jsons{};
+        vector<string>     _listJSON{};
         mutex              _mutex{};
         [[nodiscard]] bool open() override { return true; }
         void               close() override {}
         void               write( const LogRecord& record ) override
         {
             ScopedLock<mutex> lock{ _mutex };
-            _jsons.push_back( record._json );
+            _listJSON.push_back( record._json );
         }
     };
 
@@ -106,13 +106,13 @@ SW_TEST_CASE( JSONLinesLogOutputTest, BackendBuildsJSONOnlyWhenAStructuredOutput
     }
     logger.shutdown();
 
-    SW_REQUIRE_EQUAL( 2u, static_cast<uint32>( pPlain->_jsons.size() ) );
-    SW_EXPECT_TRUE( pPlain->_jsons[0].empty() ); // 장치가 달리기 전의 줄은 JSON 을 만들지 않았다
+    SW_REQUIRE_EQUAL( 2u, static_cast<uint32>( pPlain->_listJSON.size() ) );
+    SW_EXPECT_TRUE( pPlain->_listJSON[0].empty() ); // 장치가 달리기 전의 줄은 JSON 을 만들지 않았다
     // 비동기 백엔드라 "before" 가 JSON 장치를 붙인 뒤에 나갈 수 있다 — 그래도 그 줄은 JSON 없이 쓴 줄이다(만드는 때는 쓰기 때다)
-    SW_REQUIRE_TRUE( pJSON->_jsons.empty() == false && pJSON->_jsons.size() <= 2 );
-    if ( pJSON->_jsons.size() == 2 )
-        SW_EXPECT_TRUE( pJSON->_jsons[0].empty() );
-    const string& line = pJSON->_jsons.back();
+    SW_REQUIRE_TRUE( pJSON->_listJSON.empty() == false && pJSON->_listJSON.size() <= 2 );
+    if ( pJSON->_listJSON.size() == 2 )
+        SW_EXPECT_TRUE( pJSON->_listJSON[0].empty() );
+    const string& line = pJSON->_listJSON.back();
     SW_EXPECT_TRUE_MSG( line.find( "\"level\":\"info\"" ) != string::npos, line.c_str() );
     SW_EXPECT_TRUE_MSG( line.find( "\"trace\":\"00000000000000000000000000000009\"" ) != string::npos, line.c_str() );
     SW_EXPECT_TRUE_MSG( line.find( "\"id\":\"Test.Json\",\"msg\":\"after\"" ) != string::npos, line.c_str() );

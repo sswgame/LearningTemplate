@@ -15,9 +15,9 @@ namespace
     /** @brief 앞 케이스가 남긴 놓기를 비웁니다. */
     void clearPendingDrop()
     {
-        vector<string> paths;
+        vector<string> listPath;
         float2         position{};
-        (void)EditorFileDrop::takeDrop( paths, position );
+        (void)EditorFileDrop::takeDrop( listPath, position );
     }
 } // namespace
 
@@ -34,9 +34,9 @@ SW_TEST_CASE( EditorFileDropTest, AnUntakenDropExpires )
     SW_EXPECT_LOG( "EditorFileDrop.DropNotTaken" );
     EditorFileDrop::endFrame();
     SW_EXPECT_FALSE( EditorFileDrop::peekDrop( position ) );
-    vector<string> paths;
-    SW_EXPECT_FALSE( EditorFileDrop::takeDrop( paths, position ) );
-    SW_EXPECT_TRUE( paths.empty() );
+    vector<string> listPath;
+    SW_EXPECT_FALSE( EditorFileDrop::takeDrop( listPath, position ) );
+    SW_EXPECT_TRUE( listPath.empty() );
 }
 
 /**
@@ -47,11 +47,11 @@ SW_TEST_CASE( EditorFileDropTest, ADropIsTakenOnTheNextFrame )
     clearPendingDrop();
     EditorFileDrop::postAtScreenPosition( WindowFileDropPhase::Drop, { "C:/dropped/a.png" }, float2{ 10.0f, 10.0f } );
     EditorFileDrop::endFrame();
-    vector<string> paths;
+    vector<string> listPath;
     float2         position{};
-    SW_REQUIRE_TRUE( EditorFileDrop::takeDrop( paths, position ) );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, paths.size() );
-    SW_EXPECT_EQUAL( string( "C:/dropped/a.png" ), paths[0] );
+    SW_REQUIRE_TRUE( EditorFileDrop::takeDrop( listPath, position ) );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, listPath.size() );
+    SW_EXPECT_EQUAL( string( "C:/dropped/a.png" ), listPath[0] );
     EditorFileDrop::endFrame(); // 꺼낸 뒤에는 버릴 것도 경고도 없다
 }
 

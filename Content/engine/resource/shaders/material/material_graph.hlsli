@@ -12,7 +12,7 @@
  *         SW_MATERIAL_GRAPH_UNLIT — 셰이딩 모델 Unlit. 기본색 + 발광을 조명 없이 그린다(언리얼 Unlit 의 Emissive Color 자리).
  *         SW_MATERIAL_GRAPH_OCCLUSION — AmbientOcclusion 핀을 이었다. 앰비언트 · 프로브 빛에만 곱한다(SW_MATERIAL_OCCLUSION).
  *         SW_MATERIAL_CUSTOM_VARYINGS — 평가 함수가 정점 단계 입력(`context._user._objectPosition` 류)을 읽는다. 컴파일러가 이 파일 앞에 `MaterialVaryings` 를, 뒤에
- *         `computeMaterialVaryings` 를 적는다(칸 표는 MaterialGraphNodes.cpp 의 kVaryings). 읽지 않는 그래프는 기본 칸 없음이다.
+ *         `computeMaterialVaryings` 를 적는다(칸 표는 MaterialGraphNodes.cpp 의 kArrVarying). 읽지 않는 그래프는 기본 칸 없음이다.
  */
 
 #ifndef SW_ENGINE_MATERIALGRAPH_HLSLI

@@ -135,18 +135,18 @@ namespace sw
         GameObject&         owner  = getOwner();
         const uint64        selfID = owner.getObjectID();
         const float32       radius = _radius;
-        vector<BlastTarget> targets;
-        const auto          consider = [selfID, radius, &center, &targets]( GameObject* pObject, FractureBaseComponent* pFracture )
+        vector<BlastTarget> listTarget;
+        const auto          consider = [selfID, radius, &center, &listTarget]( GameObject* pObject, FractureBaseComponent* pFracture )
         {
             const SceneComponent* pOther = pObject != nullptr ? pObject->getPrimarySceneComponent() : nullptr;
             if ( pOther == nullptr || pObject->getObjectID() == selfID )
                 return;
-            if ( VectorUtil::containsBy<&BlastTarget::_pObject>( targets, pObject ) )
+            if ( VectorUtil::containsBy<&BlastTarget::_pObject>( listTarget, pObject ) )
                 return; // 트리거와 파괴 컴포넌트를 함께 가진 오브젝트는 한 번만
             const bool    bReached = pFracture != nullptr && pFracture->isReachedBy( center, radius );
             const float32 distance = float3::getDistance( pOther->getWorldPosition(), center );
             if ( bReached || distance <= radius )
-                targets.push_back( BlastTarget{ pObject, bReached ? pFracture : nullptr, distance } );
+                listTarget.push_back( BlastTarget{ pObject, bReached ? pFracture : nullptr, distance } );
         };
         const ComponentRegistry& registry = manager.getComponentRegistry();
         for ( FractureBaseComponent* pFracture : registry.getAll<FractureBaseComponent>() )
@@ -165,7 +165,7 @@ namespace sw
         }
         const GameObject* pInstigator = manager.resolveGameObject( _instigator );
         const GameObject* pSource     = pInstigator != nullptr ? pInstigator : &owner;
-        for ( const BlastTarget& target : targets )
+        for ( const BlastTarget& target : listTarget )
         {
             if ( target._pFracture != nullptr )
                 target._pFracture->applyRadialDamageAtWorld( center, radius, _fractureStrain, _blastImpulse );

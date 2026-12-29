@@ -49,9 +49,9 @@ namespace sw
         PROPERTY( Required )
         string _name{};
         PROPERTY( Name = "checkpoints" )
-        vector<hashed_string> _checkpoints{}; ///< 지나가는 순서(앞쪽 체크포인트로 되돌아가지 않는다, 속성 `checkpoints`)
+        vector<hashed_string> _listCheckpoint{}; ///< 지나가는 순서(앞쪽 체크포인트로 되돌아가지 않는다, 속성 `checkpoints`)
         PROPERTY( Name = "secrets" )
-        vector<hashed_string> _secrets{}; ///< 숨은 수집품(속성 `secrets`)
+        vector<hashed_string> _listSecret{}; ///< 숨은 수집품(속성 `secrets`)
         PROPERTY( Min = 0.1, Units = s )
         Duration _parTime{ Duration::fromSeconds( 60 ) }; ///< 이 시간 안에 깨면 시간 점수가 만점이다
         PROPERTY( Min = 1 )
@@ -68,7 +68,7 @@ namespace sw
         REFLECT_BODY();
 
         PROPERTY( RepeatedElement, Name = "Grade" )
-        vector<GradeThreshold> _grades{}; ///< 자식 `<Grade id=".." min=".."/>`, 순서는 상관없다(`GradeThreshold::find`)
+        vector<GradeThreshold> _listGrade{}; ///< 자식 `<Grade id=".." min=".."/>`, 순서는 상관없다(`GradeThreshold::find`)
         PROPERTY( Name = "time", Min = 0.0 )
         float32 _timeWeight{ 1.0f };
         PROPERTY( Name = "hits", Min = 0.0 )
@@ -183,9 +183,9 @@ namespace sw
         PROPERTY( Required )
         hashed_string _pool{};
         PROPERTY( RepeatedElement, Name = "Row" )
-        vector<ActionRoomRowDef> _rows{};
+        vector<ActionRoomRowDef> _listRow{};
         PROPERTY( RepeatedElement, Name = "Enemy" )
-        vector<ActionRoomEnemyDef> _enemies{};
+        vector<ActionRoomEnemyDef> _listEnemy{};
     };
 
     /** @brief 갈림길의 방 하나(`<Room id type startX startY>`)입니다. 적을 모두 쓰러뜨리면 지난다. */
@@ -209,11 +209,11 @@ namespace sw
         PROPERTY( Min = 0 )
         int32 _pieceCount{ 0 }; ///< 이어 붙이는 조각 수
         PROPERTY( Name = "foods" )
-        vector<hashed_string> _foods{}; ///< 지나면 이 가운데 하나를 받는 `<Food>` id
+        vector<hashed_string> _listFood{}; ///< 지나면 이 가운데 하나를 받는 `<Food>` id
         PROPERTY( RepeatedElement, Name = "Row" )
-        vector<ActionRoomRowDef> _rows{}; ///< 자식 `<Row>`, 위 줄부터
+        vector<ActionRoomRowDef> _listRow{}; ///< 자식 `<Row>`, 위 줄부터
         PROPERTY( RepeatedElement, Name = "Enemy" )
-        vector<ActionRoomEnemyDef> _enemies{}; ///< 자식 `<Enemy>`
+        vector<ActionRoomEnemyDef> _listEnemy{}; ///< 자식 `<Enemy>`
     };
 
     /** @brief 컷신의 색 하나(`<Ink key="r" color="0.9,0.2,0.2,1"/>`)입니다. */
@@ -239,7 +239,7 @@ namespace sw
         PROPERTY( Required, Min = 0.1, Units = s )
         Duration _time{ Duration::fromSeconds( 1 ) };
         PROPERTY( RepeatedElement, Name = "Row" )
-        vector<ActionRoomRowDef> _rows{};
+        vector<ActionRoomRowDef> _listRow{};
     };
 
     /** @brief 도트 컷신(`<Cutscene id>`)입니다. 그림은 데이터의 글자 격자라 새 에셋이 없다(상용 엔진의 시퀀서 자리를 이 키트의 상자 그리기에 맞춘 것). */
@@ -251,9 +251,9 @@ namespace sw
         PROPERTY( Required )
         hashed_string _id{};
         PROPERTY( RepeatedElement, Name = "Ink" )
-        vector<ActionCutscenePaletteColorDef> _inks{};
+        vector<ActionCutscenePaletteColorDef> _listInk{};
         PROPERTY( RepeatedElement, Name = "Panel" )
-        vector<ActionCutscenePanelDef> _panels{};
+        vector<ActionCutscenePanelDef> _listPanel{};
 
         /** @brief 시작에서 @p elapsed 초 뒤에 보이는 그림 번호입니다. 다 지났으면 비어 있습니다. */
         [[nodiscard]] optional<int32> findPanelIndex( float32 elapsed ) const;
@@ -318,7 +318,7 @@ namespace sw
         PROPERTY( Name = "room", Required )
         hashed_string _roomType{}; ///< 이 종류의 방을 지나면 구한다
         PROPERTY( Name = "upgrades", Required )
-        vector<CatalogKey<RunUpgradeDef>> _upgrades{}; ///< 이 시설이 파는 영구 강화. 한 판에서 강화 하나는 한 시설만 판다
+        vector<CatalogKey<RunUpgradeDef>> _listUpgrade{}; ///< 이 시설이 파는 영구 강화. 한 판에서 강화 하나는 한 시설만 판다
     };
 
     /**
@@ -359,9 +359,9 @@ namespace sw
         PROPERTY( Name = "paths", Min = 1 )
         int32 _pathCount{ 1 };
         PROPERTY( RepeatedElement, Name = "Node" )
-        vector<RunNodeRule> _nodeRules{};
+        vector<RunNodeRule> _listNodeRule{};
         PROPERTY( RepeatedElement, Name = "Floor" )
-        vector<RunForcedFloorDef> _forcedFloors{};
+        vector<RunForcedFloorDef> _listForcedFloor{};
 
         /** @brief 이 챕터의 갈림길 설정입니다(음수 층 번호는 끝에서 센다). */
         RunMapRules makeMapRules() const;
@@ -380,9 +380,9 @@ namespace sw
         PROPERTY( Required )
         hashed_string _id{};
         PROPERTY( Name = "combos" )
-        vector<hashed_string> _combos{};
+        vector<hashed_string> _listCombo{};
         PROPERTY( Name = "spells" )
-        vector<hashed_string> _spells{};
+        vector<hashed_string> _listSpell{};
         PROPERTY( Required, Min = 1 )
         int32 _health{ 1 };
         PROPERTY( Required, Min = 0 )
@@ -402,10 +402,10 @@ namespace sw
         PROPERTY()
         hashed_string _startMask{}; ///< 판을 시작하며 쓰는 `<Mask>`(비면 가면 없이 시작해 `combos` · `spells` 에서 뽑는다)
         PROPERTY( Name = "maskRooms" )
-        vector<hashed_string>          _maskRooms{}; ///< 이 종류의 방을 지나면 들지 않은 가면 가운데 하나를 고른다
-        vector<ActionRogueChapterDef>  _chapters{};  ///< 하나 이상. 마지막 챕터의 마지막 방을 지나면 이긴다
-        vector<ActionRogueFacilityDef> _facilities{};
-        vector<ActionMaskDef>          _masks{}; ///< 자식 `<Mask>`
+        vector<hashed_string>          _listMaskRoom{}; ///< 이 종류의 방을 지나면 들지 않은 가면 가운데 하나를 고른다
+        vector<ActionRogueChapterDef>  _listChapter{};  ///< 하나 이상. 마지막 챕터의 마지막 방을 지나면 이긴다
+        vector<ActionRogueFacilityDef> _listFacility{};
+        vector<ActionMaskDef>          _listMask{}; ///< 자식 `<Mask>`
 
         /** @brief 이 판의 가면 @p id 입니다. 없으면 nullptr 입니다. */
         const ActionMaskDef* findMask( const hashed_string& id ) const;

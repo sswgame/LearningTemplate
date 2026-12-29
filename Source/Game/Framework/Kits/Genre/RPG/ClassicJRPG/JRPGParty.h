@@ -56,18 +56,18 @@ namespace sw
         PROPERTY()
         hashed_string _subClassID{}; ///< 부직업. 비면 없음. 부직업이 익힌 주문과 기본 공격 피해 유형을 함께 쓴다(옥토패스)
         PROPERTY()
-        vector<hashed_string> _passiveList{}; ///< 배워서 끼운 패시브(영구 숙련은 `JRPGStoryProgress` 가 갖고, 판을 열 때 · 끼울 때 여기로 옮긴다)
+        vector<hashed_string> _listPassive{}; ///< 배워서 끼운 패시브(영구 숙련은 `JRPGStoryProgress` 가 갖고, 판을 열 때 · 끼울 때 여기로 옮긴다)
         PROPERTY()
         string _name{};
         PROPERTY()
-        vector<hashed_string> _spells{}; ///< 배운 주문(전직해도 남는다)
+        vector<hashed_string> _listSpell{}; ///< 배운 주문(전직해도 남는다)
         PROPERTY()
-        vector<JRPGSkillBookProgress> _manualList{};
+        vector<JRPGSkillBookProgress> _listManual{};
         optional<Equipment>           _equipment{}; ///< 리플렉션이 멤버를 기본 생성하므로 비어 시작한다. 파티가 멤버를 들일 때(`addMember` · 읽기) 카탈로그와 함께 만든다
         PROPERTY()
         LevelProgress _level{};
         PROPERTY( Min = 0 )
-        int32 _stats[kEnumCount<JRPGStat>]{}; ///< `JRPGStat` 마다 하나. `EnumArray` 는 리플렉션이 맵으로 보아 상태 바이트에 실리지 않는다
+        int32 _arrStat[kEnumCount<JRPGStat>]{}; ///< `JRPGStat` 마다 하나. `EnumArray` 는 리플렉션이 맵으로 보아 상태 바이트에 실리지 않는다
         PROPERTY( Min = 0 )
         int32 _hp{ 1 };
         PROPERTY( Min = 0 )
@@ -75,13 +75,13 @@ namespace sw
         PROPERTY( Min = 0 )
         int32 _inner{ 0 }; ///< 내공 게이지(무협 옵션)
         PROPERTY()
-        vector<NamedCount> _pastClasses{}; ///< 거쳐 온 직업마다 도달한 레벨(전직 요건)
+        vector<NamedCount> _listPastClass{}; ///< 거쳐 온 직업마다 도달한 레벨(전직 요건)
 
         /** @brief 장비입니다. 파티 밖에서 만든 멤버처럼 아직 만들지 않았으면 오류를 남기고 멈춥니다. */
         const Equipment& requireEquipment() const { return _equipment.value( SW_FUNCTION_SIGNATURE ); }
         Equipment&       requireEquipment() { return _equipment.value( SW_FUNCTION_SIGNATURE ); }
         bool             isAlive() const { return _hp > 0; }
-        int32            getStat( JRPGStat stat ) const { return _stats[static_cast<size_t>( stat )]; }
+        int32            getStat( JRPGStat stat ) const { return _arrStat[static_cast<size_t>( stat )]; }
         bool             hasLearnedSpell( const hashed_string& spellID ) const;
         /** @brief 비급 숙련을 반환합니다. 배우지 않았으면 비어 있습니다. */
         optional<int32> findProficiency( const hashed_string& manualID ) const;
@@ -162,9 +162,9 @@ namespace sw
         /** @brief 부직업을 정합니다. 본직업과 같으면 `SameClass` 이고, 전직 아이템과 선행 직업 조건은 전직과 같이 봅니다. 능력치와 레벨은 그대로입니다. */
         JRPGClassChangeResult setSubClass( int32 memberIndex, const hashed_string& classID );
         /** @brief 끼운 패시브를 갈아 끼웁니다(숙련 · 비용 상한은 `PassiveLoadout` 이 본다). */
-        void setPassive( int32 memberIndex, const vector<hashed_string>& passiveIDs );
+        void setPassive( int32 memberIndex, const vector<hashed_string>& listPassiveID );
         /** @brief 전투를 마칠 때 숙련이 오르는 패시브입니다(낀 장비 · 본직업 · 부직업이 주는 것). */
-        void collectTrainingPassive( int32 memberIndex, vector<hashed_string>& outPassiveList ) const;
+        void collectTrainingPassive( int32 memberIndex, vector<hashed_string>& outListPassive ) const;
         /** @brief 효과가 나는 패시브(낀 장비가 주는 것과 배워 끼운 것) 가운데 @p effect 인 것의 `_value` 합입니다. 같은 패시브는 한 번만 셉니다. */
         float32 sumPassive( int32 memberIndex, JRPGPassiveEffect effect ) const;
         /** @brief 경험치를 더하고 오른 레벨 수를 반환합니다. 레벨마다 직업 성장치를 더하고 그 레벨의 주문을 배웁니다. */
@@ -179,7 +179,7 @@ namespace sw
         void learnSkillBook( int32 memberIndex, const hashed_string& manualID );
         /** @brief 비급 숙련을 더하고 새로 열린 초식을 알립니다. 익히지 않은 비급이거나 0 이하이면 아무것도 하지 않습니다. */
         void addProficiency( int32 memberIndex, const hashed_string& manualID, int32 amount );
-        void pollEvents( vector<JRPGPartyEvent>& outEvents );
+        void pollEvents( vector<JRPGPartyEvent>& outListEvent );
         /**
          * @brief 멤버(직업, 이름, 주문, 비급 숙련, 장비 아이템 인스턴스, 레벨, 능력치, HP/MP, 내공)를 씁니다. 가방과 지갑은 빌려 온 것이라 싣지 않습니다.
          *        `writeState` 가 쓴 바이트로 상태를 바꿉니다. 모르는 직업이나 아이템이거나, 지금 슬롯 구성에 낄 수 없는 장비가 있거나, 바이트가 깨졌으면 상태를 바꾸지 않고 false 를 반환합니다(카탈로그와 슬롯 구성은 만들 때 받은 것입니다).
@@ -196,9 +196,9 @@ namespace sw
 
         /** @brief 장비의 `guardWindow` 를 더한 누르는 창 배율(1 이상)입니다. 없는 멤버는 1 입니다. */
         float32           computeGuardWindowScale( int32 memberIndex ) const;
-        int32             getMemberCount() const { return static_cast<int32>( _members.size() ); }
-        const JRPGMember& getMember( int32 memberIndex ) const { return _members[static_cast<size_t>( memberIndex )]; }
-        JRPGMember&       getMember( int32 memberIndex ) { return _members[static_cast<size_t>( memberIndex )]; }
+        int32             getMemberCount() const { return static_cast<int32>( _listMember.size() ); }
+        const JRPGMember& getMember( int32 memberIndex ) const { return _listMember[static_cast<size_t>( memberIndex )]; }
+        JRPGMember&       getMember( int32 memberIndex ) { return _listMember[static_cast<size_t>( memberIndex )]; }
 
     private:
         void growOneLevel( int32 memberIndex, const JRPGClassDef& classDef );
@@ -209,7 +209,7 @@ namespace sw
 
     private:
         PROPERTY( RuntimeState )
-        vector<JRPGMember> _members{};
+        vector<JRPGMember> _listMember{};
         PROPERTY( Transient )
         NotificationBuffer<JRPGPartyEvent> _eventBuffer;
         PROPERTY( Transient )

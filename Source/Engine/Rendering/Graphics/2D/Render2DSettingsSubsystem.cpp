@@ -31,8 +31,8 @@ namespace sw
 
     span<const utf8* const> Render2DSettingsSubsystem::getSubsystemDependencies() const
     {
-        static constexpr const utf8* kDependencies[] = { AssetManager::kSubsystemName, EngineDefaultAssetsSubsystem::kSubsystemName };
-        return kDependencies;
+        static constexpr const utf8* kArrDependency[] = { AssetManager::kSubsystemName, EngineDefaultAssetsSubsystem::kSubsystemName };
+        return kArrDependency;
     }
 
     bool Render2DSettingsSubsystem::reload()

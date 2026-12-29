@@ -42,7 +42,7 @@ namespace sw
      * @code
      *     client.initialize( &peers, router );
      *     const uint32 sequence = client.callServer( avatarID, *HubAvatar::StaticType(), "attackCreature", { ReflectedValue::make( creatureID ) } );
-     *     client.pollRejections( notifications ); // sequence 가 있으면 서버가 받지 않았다
+     *     client.pollRejections( listNotification ); // sequence 가 있으면 서버가 받지 않았다
      * @endcode
      */
     REFLECT( DevOnly )
@@ -65,15 +65,15 @@ namespace sw
          * @brief 서버 대상 @p targetID 의 `Server` 함수를 부릅니다. @p type 은 서버가 그 대상에 등록한 타입이며, 이름 · 역할 · 인자 수를 보내기 전에 여기서 봅니다.
          * @return 보낸 호출의 순번(1 부터)입니다. 그 이름의 `Server` 함수가 없거나, 인자가 많거나 그 타입으로 바뀌지 않거나, 비신뢰 호출이 1 KB 를 넘거나, 보내지 못하면 오류를 남기고 0 입니다
          */
-        [[nodiscard]] uint32 callServer( uint32 targetID, const TypeInfo& type, string_view functionName, const vector<ReflectedValue>& callArguments );
+        [[nodiscard]] uint32 callServer( uint32 targetID, const TypeInfo& type, string_view functionName, const vector<ReflectedValue>& listCallArgument );
 
         NetHandleResult receive( NetMessageKey<NetRemoteCallInvokeMessage>, const NetMessageContext& context, const RemoteCallBody& call );
         /** @brief 보류의 열쇠는 대상 번호다 — 같은 대상의 호출끼리 순서를 지킨다. */
         uint64          getHoldKey( NetMessageKey<NetRemoteCallInvokeMessage>, const RemoteCallBody& body ) const { return body._targetID; }
         NetHandleResult receive( NetMessageKey<NetRemoteCallRejectedMessage>, const NetMessageContext& context, const RemoteCallRejectedBody& body );
 
-        /** @brief 쌓인 거절 알림을 @p outNotifications 뒤에 옮깁니다. */
-        void pollRejections( vector<RemoteCallRejectedBody>& outNotifications );
+        /** @brief 쌓인 거절 알림을 @p outListNotification 뒤에 옮깁니다. */
+        void pollRejections( vector<RemoteCallRejectedBody>& outListNotification );
 
     private:
         /** @brief 대상의 구독이 풀렸습니다(번호는 대상 id + 1 — 0 은 빈 구독이다). */

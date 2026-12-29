@@ -127,8 +127,8 @@ namespace sw
         if ( pAbility == nullptr )
             return;
         const hashed_string source( kEffectSource );
-        const hashed_string wanted = _tier > 0 ? _rules._tiers[static_cast<size_t>( _tier - 1 )]._effect : hashed_string{};
-        for ( const EncumbranceTier& tier : _rules._tiers )
+        const hashed_string wanted = _tier > 0 ? _rules._listTier[static_cast<size_t>( _tier - 1 )]._effect : hashed_string{};
+        for ( const EncumbranceTier& tier : _rules._listTier )
         {
             if ( tier._effect == wanted )
                 continue;

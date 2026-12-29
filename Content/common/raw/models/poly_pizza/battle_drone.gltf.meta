@@ -1,5 +1,5 @@
 <AssetMeta _guid="828cfe05e4a3ef53844c8e8bc3cd3e9f" _source="battle_drone.gltf">
-	<_outputs>
+	<_listOutput>
 		<AssetImportOutput _name=".mesh" _guid="60c7f77013a6a69f96102060c1b2fa08" />
-	</_outputs>
+	</_listOutput>
 </AssetMeta>

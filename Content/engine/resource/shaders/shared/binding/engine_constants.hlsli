@@ -3,7 +3,7 @@
  *
  * 한 줄이 칸 하나다: X( 형식, 이름 ). 목록 하나가 버퍼 하나이고, 칸이 드는 버퍼는 그 줄이 적힌 목록이 정한다(FrameCB 에는 전역 머티리얼 값의 두 목록이 뒤에 붙는다). 여기서 나오는 것 —
  *   HLSL 그 버퍼의 필드 `형식 g_<이름>`(binding.hlsli 1 절)
- *   C++  열거 `EngineConstant`(열거자 = 이름, 차례는 Frame → View → Pass 목록의 줄 차례) · 이름과 버퍼의 표 `shaderslot::kEngineConstants`(ShaderBindingSlots.h)
+ *   C++  열거 `EngineConstant`(열거자 = 이름, 차례는 Frame → View → Pass 목록의 줄 차례) · 이름과 버퍼의 표 `shaderslot::kArrEngineConstant`(ShaderBindingSlots.h)
  * 칸을 더할 때는 C++ 가 그 값을 쓰는 때에 맞는 목록에 한 줄을 더한다: 프레임 시드(FrameRenderer::updateEngineConstants)만 쓰면 Frame, 뷰 시드(FrameRecorder::applyView*)만 쓰면 View,
  * 패스 기록 중에 고쳐 쓰면 Pass 다. View · Frame 버퍼는 뷰 · 프레임마다 한 번만 올라가므로 패스가 고쳐 쓰는 값을 거기 두면 반영되지 않는다(개발 구성의 바인더가 바이트를 견줘 알린다).
  * 드로우마다 바뀌는 값은 상수 버퍼가 아니라 루트 상수 · 인스턴스 버퍼에 둔다(binding.hlsli 2 · 3 절).
@@ -68,7 +68,7 @@
     X( float, PreviousEnvironmentTime )
 
 // 전역 머티리얼 값 — FrameCB 의 `float4 g_MaterialGlobal<이름>` 이다. 머티리얼마다 같은 값을 원소에 들지 않고 여기서 읽어, 값이 바뀌어도 머티리얼을 다시 패킹하지 않는다.
-// 한 줄이 값 하나다: X( 이름 ). 여기서 C++ 열거 `MaterialGlobal`(값은 `MaterialGlobals::_values`) · 엔진 상수 `EngineConstant::MaterialGlobal<이름>` · 셰이더 필드가 나오고,
+// 한 줄이 값 하나다: X( 이름 ). 여기서 C++ 열거 `MaterialGlobal`(값은 `MaterialGlobals::_arrValue`) · 엔진 상수 `EngineConstant::MaterialGlobal<이름>` · 셰이더 필드가 나오고,
 // 프레임 시드(FrameRenderer::updateEngineConstants)가 열거를 돌며 쓴다. 값을 더할 때는 그 값을 대는 쪽에 맞는 목록에 한 줄을 더한다.
 
 // 파라미터 묶음(*.matparams.xml)의 값이 `_global="<이름>"` 으로 먹이는 값 — 데이터가 적는 C++ 열거 `MaterialGlobalSlot` 의 열거자도 이 줄에서 나온다. 엔진 기본 묶음
@@ -126,11 +126,11 @@
     /* 화면 출력(display_encode.hlsli, C++ FrameDisplayEncode) — x 톤 곡선 어깨(SDR 1, HDR 출력에 그리는 뷰는 최대 휘도 / 종이 흰색), y 톤 곡선 번호(C++ ToneCurve), */ \
     /* z 렌더 텍스처 뷰면 1(선형으로 쓴다), w 보기 모드가 고른 화면 버퍼(C++ RenderViewScreenBuffer, post_grade.hlsli kScreenBuffer*). 톤맵 · Present 패스만 읽는다 */ \
     X( float4, DisplayOutput ) \
-    /* 컬러 그레이딩(post_grade.hlsli, C++ PostGradeConstants). 톤맵하는 패스만 읽는다. 화이트 밸런스 3x3 의 행 셋(xyz, _whiteBalances) */ \
+    /* 컬러 그레이딩(post_grade.hlsli, C++ PostGradeConstants). 톤맵하는 패스만 읽는다. 화이트 밸런스 3x3 의 행 셋(xyz, _arrWhiteBalance) */ \
     X( float4, GradeWhiteBalance0 ) \
     X( float4, GradeWhiteBalance1 ) \
     X( float4, GradeWhiteBalance2 ) \
-    /* 범위(그림자 · 중간 · 밝은 부분)마다 채도 · 대비 · 감마 · 게인 · 오프셋(rgb, 전역을 미리 합쳤다). PostGradeConstants::_ranges 와 같은 차례다 */ \
+    /* 범위(그림자 · 중간 · 밝은 부분)마다 채도 · 대비 · 감마 · 게인 · 오프셋(rgb, 전역을 미리 합쳤다). PostGradeConstants::_arrRange 와 같은 차례다 */ \
     X( float4, GradeShadowsSaturation ) \
     X( float4, GradeShadowsContrast ) \
     X( float4, GradeShadowsGamma ) \

@@ -31,7 +31,7 @@ namespace sw::editor
         , _grid{}
         , _model{ SW_DELEGATE_LAMBDA( Delegate<EditInteraction()>, []()
     { return EditorWidgets::getEditInteraction(); } ) }
-        , _hiddenList{}
+        , _listHidden{}
     {
     }
 
@@ -81,12 +81,12 @@ namespace sw::editor
                 _model.savePendingChanges( false );
                 return;
             }
-            _model.collectHiddenProperties( _hiddenList );
+            _model.collectHiddenProperties( _listHidden );
             EditorPropertyGridTarget target{};
             target._pInstance = pSelected->_pInstance;
             target._pType     = pSelected->_pfnGetType();
             target._onEdited  = SW_DELEGATE_METHOD( Delegate<void( const PropertyInfo& )>, &PreferencesPanel::onPropertyEdited, this );
-            _grid.drawProperties( target, nullptr, _hiddenList ); // 고른 섹션은 왼쪽 목록이 보인다 — 같은 이름을 머리글로 다시 쓰지 않는다
+            _grid.drawProperties( target, nullptr, _listHidden ); // 고른 섹션은 왼쪽 목록이 보인다 — 같은 이름을 머리글로 다시 쓰지 않는다
             if ( EditorWidgets::drawButton( { EditorButtonType::Text, EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "Refresh" ), SW_LOCKEY( "EdButton", "ResetSection" ), "Reset Section" ) } ) )
                 _model.resetSelectedSection();
             EditorAutomationTags::record( "preferences.resetSection" );

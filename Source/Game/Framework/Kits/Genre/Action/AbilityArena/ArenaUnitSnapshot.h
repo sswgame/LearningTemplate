@@ -17,7 +17,7 @@
 
 namespace sw
 {
-    // 아레나 유닛 종류의 목록이다. 열거자와 스폰한 오브젝트 이름(`kArenaUnitObjectNames` — `Arena` + 열거자 이름)이 여기서 나온다.
+    // 아레나 유닛 종류의 목록이다. 열거자와 스폰한 오브젝트 이름(`kArrArenaUnitObjectName` — `Arena` + 열거자 이름)이 여기서 나온다.
     // clang-format off
 #define SW_ARENA_UNIT_TYPE_LIST( X )                                                               \
     X( Player )    /* 플레이어 조종자(또는 자동 전투 AI)가 쥔다 — 세트 "ArenaPlayer" */             \
@@ -38,7 +38,7 @@ namespace sw
     };
 
     /** @brief 종류마다 스폰한 오브젝트의 이름입니다(`ArenaPlayer` · `ArenaGrunt` …). 시나리오가 이 이름으로 유닛을 찾는다. */
-    inline constexpr const utf8* kArenaUnitObjectNames[] = {
+    inline constexpr const utf8* kArrArenaUnitObjectName[] = {
 #define SW_ARENA_UNIT_TYPE_OBJECT_NAME( id ) "Arena" #id,
         SW_ARENA_UNIT_TYPE_LIST( SW_ARENA_UNIT_TYPE_OBJECT_NAME )
 #undef SW_ARENA_UNIT_TYPE_OBJECT_NAME

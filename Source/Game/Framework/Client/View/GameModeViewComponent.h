@@ -134,7 +134,7 @@ namespace sw
         GameObjectManager&    _manager;
         uint32                _localUser;
         // 질의 함수가 const 라(뷰의 입력 함수가 const 참조로 받는다) 답을 적는 칸은 mutable 이다. 값은 이 입력 함수 한 번 동안만 산다.
-        mutable vector<Slot> _slots;
+        mutable vector<Slot> _listSlot;
         mutable uint8        _buttonCount;
         mutable uint8        _eventCount;
         mutable uint8        _valueCount;
@@ -271,7 +271,7 @@ namespace sw
          * @brief 모습 묶음을 이 뷰에 등록합니다. 뷰를 받는 묶음 생성자(`PrefabViewPool{ *this }`)가 부르므로 파생은 부르지 않는다.
          * @details 등록한 묶음은 플레이가 끝날 때 베이스가 지우고, 묶음 목록 없는 `drawFrame` 이 프레임마다 비우고 끈다 — 묶음 하나를 더할 때 멤버 선언 밖에 적을 곳이 없다.
          */
-        void registerViewBatch( const GameModeViewBatch& batch ) { _viewBatches.push_back( batch ); }
+        void registerViewBatch( const GameModeViewBatch& batch ) { _listViewBatch.push_back( batch ); }
 
     protected:
         explicit GameModeViewComponent( GameObject& owner, const GameModeViewBinding& binding );
@@ -364,7 +364,7 @@ namespace sw
         PROPERTY( Transient )
         TComponentHandle<GameModeComponent> _gameMode;
         PROPERTY( Transient )
-        vector<GameModeViewBatch> _viewBatches; ///< 스스로 등록한 모습 묶음(멤버의 주소 — 생성자에서 채워지고 바뀌지 않는다)
+        vector<GameModeViewBatch> _listViewBatch; ///< 스스로 등록한 모습 묶음(멤버의 주소 — 생성자에서 채워지고 바뀌지 않는다)
         PROPERTY( Transient )
         unique_ptr<UIViewModel> _hudViewModel; ///< HUD 가 보는 값(`ensureHUDViewModel` 이 만들고 `onEndPlay` 가 지운다. HUD 는 빌려 쓴다)
         PROPERTY( Transient )

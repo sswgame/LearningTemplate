@@ -97,7 +97,7 @@ namespace sw
         SW_REGISTERED_COMPONENT( ShooterPlayerComponent );
 
         static constexpr int32 kWeaponCount = 3;
-        /** @brief 투척물 종류입니다. `_throwableIDs` 의 차례(파편, 섬광, 소이, 연막)와 같다. */
+        /** @brief 투척물 종류입니다. `_listThrowableID` 의 차례(파편, 섬광, 소이, 연막)와 같다. */
         static constexpr int32 kThrowFrag  = 0;
         static constexpr int32 kThrowFlash = 1;
         static constexpr int32 kThrowFire  = 2;
@@ -183,7 +183,7 @@ namespace sw
         /** @brief `spawnBodyObject` 로 세운 몸을 외형 부품까지 지웁니다. 이미 없으면 아무 일도 없습니다. */
         static void destroyBodyObject( GameObjectManager& manager, GameObjectHandle body );
         /** @brief 지금 근접 창에서 이미 맞힌 오브젝트입니다. 서버가 주장을 인정할 때 스윕과 같은 목록을 써 창 하나에 한 번만 맞게 합니다. */
-        vector<GameObjectHandle>& getMeleeHitTargets() { return _meleeHitTargets; }
+        vector<GameObjectHandle>& getMeleeHitTargets() { return _listMeleeHitTarget; }
         /** @brief 근접이 닿는 거리입니다(자동 플레이 AI 가 휘두를지 정한다). */
         float32 getMeleeReach() const { return _meleeReach; }
         /** @brief 맞힌 발을 하나 셉니다(근접 스윕 · 인정된 맞음 주장). 맞음 표시 · 소리를 냅니다. */
@@ -217,13 +217,13 @@ namespace sw
         FUNCTION( Watch = "Shooter.BulletsInFlight", Tooltip = "Ballistic bullets and throwables in flight" )
         uint32 getFlyingCount() const { return static_cast<uint32>( _bullets.getProjectiles().size() ); }
         FUNCTION( Watch = "Shooter.ThrowCount", Tooltip = "Throwables left of the selected type" )
-        int32 getThrowCount() const { return _throwCounts[_throwType]; }
+        int32 getThrowCount() const { return _arrThrowCount[_throwType]; }
         FUNCTION( Watch = "Shooter.Flashlight", Tooltip = "1 while the flashlight is out instead of the weapon" )
         bool isFlashlightOut() const { return _bFlashlight == SW_TRUE; }
         FUNCTION( Watch = "Shooter.InCover", Tooltip = "1 while the player is snapped to cover" )
         bool isInCover() const { return _bInCover == SW_TRUE; }
         FUNCTION( Watch = "Shooter.ThrownObjects", Tooltip = "Flash and smoke prefabs spawned this round" )
-        int32 getThrownObjectCount() const { return static_cast<int32>( _thrownObjects.size() ); }
+        int32 getThrownObjectCount() const { return static_cast<int32>( _listThrownObject.size() ); }
         FUNCTION( Watch = "Shooter.Lean", Tooltip = "Lean of the first shooter player (-1 left, 1 right)" )
         float32 getLeanBlend() const { return _handling.getLeanBlend(); }
         FUNCTION( Watch = "Shooter.HeartRate", Tooltip = "Heart rate of the first shooter player (beats per minute)" )
@@ -240,14 +240,14 @@ namespace sw
         float32          getMaxHealth() const { return _maxHealth; }
         FUNCTION( Watch = "Shooter.PlayerAlive", Tooltip = "1 while the first shooter player is alive" )
         bool               isAlive() const { return _healthStateMachine.isAlive(); }
-        const WeaponState& getCurrentWeapon() const { return _weapons[_weaponIndex]; }
+        const WeaponState& getCurrentWeapon() const { return _arrWeapon[_weaponIndex]; }
         FUNCTION( Watch = "Shooter.ReserveAmmo", Tooltip = "Reserve ammo of the first shooter player's weapon" )
         int32 getReserveAmmo() const { return getCurrentWeapon().getReserveAmmo(); }
         /** @brief 지금 무기에 장전한 탄의 한 알 피해입니다(무기 · 탄 · 수정자 조합의 결과). */
         FUNCTION( Watch = "Shooter.ShotDamage", Tooltip = "Damage of one pellet of the projectile loaded in the first shooter player's weapon" )
         float32 getShotDamage() const { return getCurrentWeapon().getShot()._damage; }
         /** @brief 무기 슬롯 @p weaponIndex(0 소총, 1 산탄총, 2 권총)의 무기입니다. */
-        const WeaponState& getWeapon( int32 weaponIndex ) const { return _weapons[weaponIndex]; }
+        const WeaponState& getWeapon( int32 weaponIndex ) const { return _arrWeapon[weaponIndex]; }
         int32              getWeaponIndex() const { return _weaponIndex; }
         /** @brief 무기의 외형 아이템(외형의 MainHand 슬롯)입니다. 무기 표의 `item` 이며, 범위 밖 슬롯이면 빈 이름입니다. */
         hashed_string getWeaponItem( int32 weaponIndex ) const;
@@ -352,7 +352,7 @@ namespace sw
 
     private:
         /**
-         * @brief 무기 슬롯 셋을 씬 데이터(`_weaponIDs`)대로 채웁니다. 1인칭 총은 몸의 MainHand 부품(그 무기 아이템의 외형)을 따라 그린다(`syncViewWeapon`).
+         * @brief 무기 슬롯 셋을 씬 데이터(`_listWeaponID`)대로 채웁니다. 1인칭 총은 몸의 MainHand 부품(그 무기 아이템의 외형)을 따라 그린다(`syncViewWeapon`).
          * @details 목록 길이가 슬롯 수와 다르거나 id 가 무기 카탈로그에 없거나 그 무기에 `item` 이 없으면 오류를 남기고 false 다. 다른 무기로 대체하지 않는다.
          */
         [[nodiscard]] bool equipWeapons();
@@ -475,7 +475,7 @@ namespace sw
         PROPERTY( Category = "Player", DisplayName = "Body Prefab", Tooltip = "Visible body (skeletal mesh, animator, appearance, ShooterViewComponent)" )
         AssetRef<PrefabAsset> _bodyPrefab;
         PROPERTY( Category = "Player", DisplayName = "Weapon IDs", Tooltip = "Weapon catalog id of each slot (keys Weapon1..Weapon3) - every id must be in *.weapons.xml" )
-        vector<CatalogKey<WeaponDef>> _weaponIDs{};
+        vector<CatalogKey<WeaponDef>> _listWeaponID{};
         PROPERTY( Category = "View", DisplayName = "Eye Height", Tooltip = "Used until the body's eye socket is known", Min = 0.0, Units = m )
         float32 _eyeHeight{ 1.6f };
         PROPERTY( DefaultName, Category = "View", DisplayName = "Eye Socket", Tooltip = "Body socket whose bind pose height is the eye height" )
@@ -528,7 +528,7 @@ namespace sw
         hashed_string _hitCoverSound{};
 
         PROPERTY( Category = "Throwables", DisplayName = "Throwable IDs", Tooltip = "Projectile catalog ids in the order frag, flash, incendiary, smoke (empty = no throwables)" )
-        vector<CatalogKey<ProjectileDef>> _throwableIDs{};
+        vector<CatalogKey<ProjectileDef>> _listThrowableID{};
         PROPERTY( Category = "Throwables", DisplayName = "Throws Per Type", Tooltip = "Throwables of each type at the start of a round", Min = 0 )
         int32 _throwsPerType{ 2 };
         PROPERTY( Category = "Throwables", DisplayName = "Fire Duration", Tooltip = "Seconds an incendiary burns", Min = 0.0, Units = s )
@@ -541,7 +541,7 @@ namespace sw
         AssetRef<PrefabAsset> _smokePrefab;
         // shortcut: 던져 세운 것은 상태에 싣지 않는다 — 판 중간에 되살리면 연막이 사라진다. 저장이 필요해지면 `SpawnLifetime::Persistent` 로 세운다.
         PROPERTY( Transient )
-        vector<GameObjectHandle> _thrownObjects;
+        vector<GameObjectHandle> _listThrownObject;
         PROPERTY( RuntimeState, Watch = "Shooter.ShotNoise", Category = "Ballistics", DisplayName = "Shot Noise", Units = m, Tooltip = "Hearing radius of the last shot" )
         float32 _shotNoiseRadius{ 0.0f }; ///< 마지막 총성의 청각 반경
         PROPERTY( Transient, ReadOnly, Watch = "Shooter.ShotRecoil", Tooltip = "Upward camera kick of the last shot (radians)" )
@@ -567,7 +567,7 @@ namespace sw
         // 게임 상태는 다음 틱의 결과를 바꾸므로 스냅숏 · 리플레이 키 · 상태 해시에 싣는다. 받은 플레이어는 onBeginPlay 가 첫 값을 둔 뒤 코덱 상태를 열어 덮는다.
         // 싣지 않는 칸은 다시 내는 것이다: 틱 안에서 쌓고 틱 뒤에 비우는 대기열, 몸 · 소켓 · HUD 같은 모습, 네트 서버가 다시 보내는 값.
         PROPERTY( RuntimeState )
-        WeaponState _weapons[kWeaponCount]{};
+        WeaponState _arrWeapon[kWeaponCount]{};
         PROPERTY( RuntimeState )
         HealthStateMachine _healthStateMachine{};
         PROPERTY( RuntimeState )
@@ -575,13 +575,13 @@ namespace sw
         PROPERTY( CustomState )
         ProjectileSimulation _bullets; ///< 낙차 · 바람을 타는 탄과 투척물. 상태 바이트는 `serializeState` 가 함께 싣는다
         PROPERTY( Transient )
-        vector<ShooterBulletRewind> _bulletRewinds; ///< 서버의 날아가는 탄만. 상태를 읽은 뒤의 탄은 지금의 몸을 본다
+        vector<ShooterBulletRewind> _listBulletRewind; ///< 서버의 날아가는 탄만. 상태를 읽은 뒤의 탄은 지금의 몸을 본다
         PROPERTY( Transient )
         Duration _bulletElapsed{}; ///< 아직 진행하지 않은 탄의 시간(틱 뒤에 쓴다)
         PROPERTY( RuntimeState, Min = 0 )
         int32 _throwType{ 0 };
         PROPERTY( RuntimeState )
-        int32 _throwCounts[kThrowCount]{};
+        int32 _arrThrowCount[kThrowCount]{};
         PROPERTY( RuntimeState )
         float3 _firePosition{}; ///< 불 지대 가운데(씬)
         PROPERTY( RuntimeState )
@@ -593,24 +593,24 @@ namespace sw
         PROPERTY( Transient )
         AppearanceSocketSetCache _weaponSockets; ///< 1인칭 총구. 무기 외형의 소켓 에셋.
         PROPERTY( Transient )
-        vector<PendingShot> _pendingShots;
+        vector<PendingShot> _listPendingShot;
         PROPERTY( Transient )
-        vector<PendingSwing> _pendingSwings;
+        vector<PendingSwing> _listPendingSwing;
         PROPERTY( RuntimeState )
-        vector<float3> _meleePreviousList{}; ///< 지난 프레임의 칼날(근접 창의 첫 프레임은 비었다)
+        vector<float3> _listMeleePrevious{}; ///< 지난 프레임의 칼날(근접 창의 첫 프레임은 비었다)
         PROPERTY( Transient )
-        vector<float3> _meleeCurrentList; ///< 이번 프레임의 칼날
+        vector<float3> _listMeleeCurrent; ///< 이번 프레임의 칼날
         PROPERTY( Transient )
         MeleeSweepScratch _meleeScratch; ///< 근접 스윕의 물리 질의 · 맞음 그릇 — 프레임마다 할당하지 않는다
         PROPERTY( Transient )
-        vector<PhysicsCastHit3D> _decalCastScratchList; ///< 몸에 맞은 탄의 데칼 면 찾기(`HitDecalComponent::findSurface`)의 질의 그릇
+        vector<PhysicsCastHit3D> _listDecalCastScratch; ///< 몸에 맞은 탄의 데칼 면 찾기(`HitDecalComponent::findSurface`)의 질의 그릇
         // 맞힌 적은 복원 뒤 감독이 새로 세우는 파생 오브젝트라 핸들이 이어지지 않는다(shortcut: 근접 창 0.25 초 안에서 되살리면 같은 적을 한 번 더 맞힐 수 있다, 적 상태를 싣게 되면 함께 싣는다).
         PROPERTY( Transient )
-        vector<GameObjectHandle> _meleeHitTargets; ///< 이번 근접 창에서 이미 맞힌 오브젝트
+        vector<GameObjectHandle> _listMeleeHitTarget; ///< 이번 근접 창에서 이미 맞힌 오브젝트
         PROPERTY( Transient )
-        vector<EffectRequest> _pendingEffects;
+        vector<EffectRequest> _listPendingEffect;
         PROPERTY( Transient )
-        vector<TracerRequest> _pendingTracers;
+        vector<TracerRequest> _listPendingTracer;
         PROPERTY( Transient )
         GameSoundQueue _soundQueue; ///< 낼 소리(틱이 끝난 뒤 처리한다. 오디오는 게임 스레드에서 다룬다).
         PROPERTY( Transient )

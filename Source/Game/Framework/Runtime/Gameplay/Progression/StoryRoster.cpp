@@ -8,7 +8,7 @@ namespace sw
 {
     const StoryCharacterDef* StoryRules::findCharacter( const hashed_string& id ) const
     {
-        return VectorUtil::findBy<&StoryCharacterDef::_id>( _characters, id );
+        return VectorUtil::findBy<&StoryCharacterDef::_id>( _listCharacter, id );
     }
 
     bool StoryRoster::switchTo( const StoryRules& rules, const hashed_string& characterID )
@@ -25,44 +25,44 @@ namespace sw
         if ( pDef == nullptr )
             return nullopt;
         const int32 done = getCompletedCount( _current );
-        if ( done >= static_cast<int32>( pDef->_chapters.size() ) )
+        if ( done >= static_cast<int32>( pDef->_listChapter.size() ) )
             return nullopt;
-        ++NamedCount::edit( _progressList, _current );
-        return pDef->_chapters[static_cast<size_t>( done )];
+        ++NamedCount::edit( _listProgress, _current );
+        return pDef->_listChapter[static_cast<size_t>( done )];
     }
 
     bool StoryRoster::isChapterDone( const StoryRules& rules, const hashed_string& chapterID ) const
     {
-        for ( const StoryCharacterDef& def : rules._characters )
+        for ( const StoryCharacterDef& def : rules._listCharacter )
         {
             const int32 done = getCompletedCount( def._id );
-            for ( int32 index = 0; index < done && index < static_cast<int32>( def._chapters.size() ); ++index )
+            for ( int32 index = 0; index < done && index < static_cast<int32>( def._listChapter.size() ); ++index )
             {
-                if ( def._chapters[static_cast<size_t>( index )] == chapterID )
+                if ( def._listChapter[static_cast<size_t>( index )] == chapterID )
                     return true;
             }
         }
         return false;
     }
 
-    optional<hashed_string> StoryRoster::playPartyChat( const StoryRules& rules, const vector<hashed_string>& parties )
+    optional<hashed_string> StoryRoster::playPartyChat( const StoryRules& rules, const vector<hashed_string>& listParty )
     {
-        for ( const PartyChatDef& chat : rules._chats )
+        for ( const PartyChatDef& chat : rules._listChat )
         {
-            if ( VectorUtil::contains( _seenChats, chat._id ) )
+            if ( VectorUtil::contains( _listSeenChat, chat._id ) )
                 continue;
             bool bReady = true;
-            for ( const hashed_string& member : chat._members )
+            for ( const hashed_string& member : chat._listMember )
             {
-                bReady = bReady && VectorUtil::contains( parties, member );
+                bReady = bReady && VectorUtil::contains( listParty, member );
             }
-            for ( const hashed_string& chapter : chat._chapters )
+            for ( const hashed_string& chapter : chat._listChapter )
             {
                 bReady = bReady && isChapterDone( rules, chapter );
             }
             if ( bReady == false )
                 continue;
-            _seenChats.push_back( chat._id );
+            _listSeenChat.push_back( chat._id );
             return chat._id;
         }
         return nullopt;

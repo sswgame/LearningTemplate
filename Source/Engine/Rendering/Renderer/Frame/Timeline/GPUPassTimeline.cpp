@@ -19,11 +19,11 @@ namespace sw
 {
     // 로그 접두어는 옮기기 전과 같게 둔다(로그를 읽는 스크립트와 사람이 같은 이름으로 찾는다).
     GPUPassTimeline::GPUPassTimeline()
-        : _passScopes{}
-        , _framePassScopes{}
+        : _listPassScope{}
+        , _listFramePassScope{}
         , _exporter{}
-        , _passSites{}
-        , _framePassSites{}
+        , _listPassSite{}
+        , _listFramePassSite{}
         , _pProfiler{ nullptr }
         , _pFailedDevice{ nullptr }
         , _computeScopeSlot{ FrameProfilerSubsystem::kInvalidSlot }
@@ -39,7 +39,7 @@ namespace sw
         _pProfiler        = pProfiler;
         _computeScopeSlot = FrameProfilerSubsystem::kInvalidSlot;
         _frameScopeSlot   = FrameProfilerSubsystem::kInvalidSlot;
-        for ( vector<ScopedPass>* pList : { &_passScopes, &_framePassScopes } )
+        for ( vector<ScopedPass>* pList : { &_listPassScope, &_listFramePassScope } )
         {
             for ( ScopedPass& scope : *pList )
             {
@@ -74,40 +74,40 @@ namespace sw
     }
 
     void GPUPassTimeline::reportAndExport( [[maybe_unused]] IRHIDevice* pDevice, [[maybe_unused]] const RHITimestampFrame& frame,
-                                           [[maybe_unused]] const vector<RenderGraphPassDesc>& passes, [[maybe_unused]] const vector<RenderGraphPassDesc>& framePasses )
+                                           [[maybe_unused]] const vector<RenderGraphPassDesc>& listPass, [[maybe_unused]] const vector<RenderGraphPassDesc>& listFramePass )
     {
 #if SW_PROFILE_COMPILED
         // 계측 스위치는 `GPUFrameTimer::readBack` 이 맞춘다. 자동 배율만 켠 프레임(프로파일러 꺼짐)은 패스 슬롯이 없어 보고하지 않는다.
         if ( isRecording() == false )
             return;
-        reportFrame( frame, passes, framePasses );
+        reportFrame( frame, listPass, listFramePass );
 
         // 같은 값을 Tracy GPU 타임라인으로도 내보낸다. 쿼리를 따로 만들지 않는다.
         exportToExternalTimeline( pDevice, frame );
 #endif
     }
 
-    void GPUPassTimeline::reportFrame( const RHITimestampFrame& frame, const vector<RenderGraphPassDesc>& passes, const vector<RenderGraphPassDesc>& framePasses )
+    void GPUPassTimeline::reportFrame( const RHITimestampFrame& frame, const vector<RenderGraphPassDesc>& listPass, const vector<RenderGraphPassDesc>& listFramePass )
     {
         if ( _pProfiler == nullptr )
             return;
-        FrameProfilerSubsystem& profiler           = *_pProfiler;
-        const vector<float32>&  gpuTimestampMicros = frame._micros;
+        FrameProfilerSubsystem& profiler              = *_pProfiler;
+        const vector<float32>&  listGPUTimestampMicro = frame._listMicro;
 
         // 한 구간을 프로파일러에 넣는다. 음수는 그 슬롯이 이번 프레임에 기록되지 않았다는 표시다(패스를
         // 건너뛰었거나 첫 사이클). 한쪽만 음수여도 구간이 성립하지 않으므로 둘 다 본다.
         // 프레임 합계 · 프레임 그래프 구간은 제출 조각 사이의 빈 구간을 뺀다(`GPUFrameTimer::measureBusyMicro`). 패스 구간은 한 조각 안이라 그대로다.
         auto reportBusy = [&]( uint32 profilerSlot, float32 beginMicro, float32 endMicro )
         {
-            const float32 micro = GPUFrameTimer::measureBusyMicro( gpuTimestampMicros, beginMicro, endMicro );
+            const float32 micro = GPUFrameTimer::measureBusyMicro( listGPUTimestampMicro, beginMicro, endMicro );
             profiler.addSample( profilerSlot, static_cast<uint64>( micro * constant::time::kNanosecondsPerMicrosecond ) );
         };
         auto reportSpan = [&]( uint32 profilerSlot, size_t beginSlot, size_t endSlot ) -> float32
         {
-            if ( endSlot >= gpuTimestampMicros.size() )
+            if ( endSlot >= listGPUTimestampMicro.size() )
                 return -1.0f;
-            const float32 beginMicro         = gpuTimestampMicros[beginSlot];
-            const float32 endMicro           = gpuTimestampMicros[endSlot];
+            const float32 beginMicro         = listGPUTimestampMicro[beginSlot];
+            const float32 endMicro           = listGPUTimestampMicro[endSlot];
             const bool    bInvalidTimestamps = beginMicro < 0.0f || endMicro < 0.0f || endMicro < beginMicro;
             if ( bInvalidTimestamps )
                 return -1.0f;
@@ -123,19 +123,19 @@ namespace sw
             float32 overlapMicro = 0.0f;
             auto    addSlotPair  = [&]( uint32 slot )
             {
-                const bool bNoPair = slot == constant::invalid_index::kUint32 || slot + 1u >= gpuTimestampMicros.size() || frame._computeQueueMask.test( slot );
+                const bool bNoPair = slot == constant::invalid_index::kUint32 || slot + 1u >= listGPUTimestampMicro.size() || frame._computeQueueMask.test( slot );
                 if ( bNoPair )
                     return;
-                const float32 otherBegin = gpuTimestampMicros[slot];
-                const float32 otherEnd   = gpuTimestampMicros[slot + 1u];
+                const float32 otherBegin = listGPUTimestampMicro[slot];
+                const float32 otherEnd   = listGPUTimestampMicro[slot + 1u];
                 if ( otherBegin >= 0.0f && otherEnd >= 0.0f )
                     overlapMicro += MathUtil::max( 0.0f, MathUtil::min( endMicro, otherEnd ) - MathUtil::max( beginMicro, otherBegin ) );
             };
-            for ( size_t passIndex = 0; passIndex < passes.size(); ++passIndex )
+            for ( size_t passIndex = 0; passIndex < listPass.size(); ++passIndex )
             {
                 addSlotPair( GPUTimestampSlotLayout::findPassSlot( passIndex ) );
             }
-            for ( size_t framePassIndex = 0; framePassIndex < framePasses.size(); ++framePassIndex )
+            for ( size_t framePassIndex = 0; framePassIndex < listFramePass.size(); ++framePassIndex )
             {
                 addSlotPair( GPUTimestampSlotLayout::findFramePassSlot( framePassIndex ) );
             }
@@ -143,37 +143,37 @@ namespace sw
         };
 
         float32 lastEndMicro{ -1.0f };
-        for ( size_t passIndex = 0; passIndex < passes.size(); ++passIndex )
+        for ( size_t passIndex = 0; passIndex < listPass.size(); ++passIndex )
         {
             const uint32 beginSlot = GPUTimestampSlotLayout::findPassSlot( passIndex );
             if ( beginSlot == constant::invalid_index::kUint32 )
                 break;
             // 줄 번호는 패스 번호다.
-            const uint32  slot     = getOrCreateSlot( _passScopes, passIndex, passes[passIndex]._name, "GPU pass", static_cast<uint32>( passIndex ) );
+            const uint32  slot     = getOrCreateSlot( _listPassScope, passIndex, listPass[passIndex]._name, "GPU pass", static_cast<uint32>( passIndex ) );
             const float32 endMicro = reportSpan( slot, beginSlot, beginSlot + 1u );
             lastEndMicro           = MathUtil::max( lastEndMicro, endMicro );
         }
         // 프레임 패스(컬링 · 그리드 · 스킨 …)는 프레임 그래프 안이라 컴퓨트 구간의 안쪽 조각이다. 마지막 패스 끝(프레임 합계)에는 넣지 않는다.
-        for ( size_t framePassIndex = 0; framePassIndex < framePasses.size(); ++framePassIndex )
+        for ( size_t framePassIndex = 0; framePassIndex < listFramePass.size(); ++framePassIndex )
         {
             const uint32 beginSlot = GPUTimestampSlotLayout::findFramePassSlot( framePassIndex );
             if ( beginSlot == constant::invalid_index::kUint32 )
                 break;
             // Tracy 에서는 프레임 그래프 구간의 자식으로 보인다(`GPUTimelineExporter::exportFrame`). 줄 번호는 뷰 패스 칸 뒤의 프레임 패스 번호다.
-            const uint32  slot     = getOrCreateSlot( _framePassScopes, framePassIndex, framePasses[framePassIndex]._name, "GPU frame pass",
+            const uint32  slot     = getOrCreateSlot( _listFramePassScope, framePassIndex, listFramePass[framePassIndex]._name, "GPU frame pass",
                                                       GPUTimestampSlotLayout::kTimedPassCapacity + static_cast<uint32>( framePassIndex ) );
             const float32 endMicro = reportSpan( slot, beginSlot, beginSlot + 1u );
             // 비동기 컴퓨트 큐의 패스 시간은 그래픽스 큐와 GPU 를 나눠 쓴 벽시계 시간이라 비용과 다르다 — 겹친 시간을 따로 낸다(그 패스 시간에서 빼지 않는다).
             if ( endMicro < 0.0f || frame._computeQueueMask.test( beginSlot ) == false )
                 continue;
-            ScopedPass& scope = _framePassScopes[framePassIndex];
+            ScopedPass& scope = _listFramePassScope[framePassIndex];
             if ( scope._overlapSlot == FrameProfilerSubsystem::kInvalidSlot )
             {
-                string overlapName{ framePasses[framePassIndex]._name.view() };
+                string overlapName{ listFramePass[framePassIndex]._name.view() };
                 overlapName += " (graphics overlap)";
                 scope._overlapSlot = profiler.registerScope( GPUTimingRow::makePassScopeName( overlapName ).c_str(), &ProfileStatGroup::kGPUPass );
             }
-            const float32 overlapMicro = computeGraphicsOverlap( gpuTimestampMicros[beginSlot], endMicro );
+            const float32 overlapMicro = computeGraphicsOverlap( listGPUTimestampMicro[beginSlot], endMicro );
             profiler.addSample( scope._overlapSlot, static_cast<uint64>( overlapMicro * constant::time::kNanosecondsPerMicrosecond ) );
         }
 
@@ -184,13 +184,13 @@ namespace sw
             _computeScopeSlot = profiler.registerScope( "GPU.Compute", &ProfileStatGroup::kGPUCompute );
         if ( _frameScopeSlot == FrameProfilerSubsystem::kInvalidSlot )
             _frameScopeSlot = profiler.registerScope( ProfileKey::kGPUFrame.c_str(), &ProfileStatGroup::kGPUFrame );
-        if ( GPUTimestampSlotLayout::kFrameBegin >= gpuTimestampMicros.size() )
+        if ( GPUTimestampSlotLayout::kFrameBegin >= listGPUTimestampMicro.size() )
             return;
-        const float32 computeBegin = gpuTimestampMicros[GPUTimestampSlotLayout::kComputeBegin];
-        const float32 computeEnd   = gpuTimestampMicros[GPUTimestampSlotLayout::kComputeEnd];
+        const float32 computeBegin = listGPUTimestampMicro[GPUTimestampSlotLayout::kComputeBegin];
+        const float32 computeEnd   = listGPUTimestampMicro[GPUTimestampSlotLayout::kComputeEnd];
         if ( computeBegin >= 0.0f && computeEnd >= computeBegin )
             reportBusy( _computeScopeSlot, computeBegin, computeEnd );
-        const float32 frameBegin = gpuTimestampMicros[GPUTimestampSlotLayout::kFrameBegin];
+        const float32 frameBegin = listGPUTimestampMicro[GPUTimestampSlotLayout::kFrameBegin];
         if ( frameBegin >= 0.0f && lastEndMicro >= frameBegin )
             reportBusy( _frameScopeSlot, frameBegin, lastEndMicro );
     }
@@ -238,17 +238,17 @@ namespace sw
         if ( s_pFrameSite == nullptr || s_pComputeSite == nullptr )
             return;
 
-        auto collectSites = []( const vector<ScopedPass>& scopes, vector<const ProfileZoneSite*>& sites )
+        auto collectSites = []( const vector<ScopedPass>& listScope, vector<const ProfileZoneSite*>& listSite )
         {
-            sites.clear();
-            for ( const ScopedPass& scope : scopes )
+            listSite.clear();
+            for ( const ScopedPass& scope : listScope )
             {
-                sites.push_back( scope._pZoneSite );
+                listSite.push_back( scope._pZoneSite );
             }
         };
-        collectSites( _passScopes, _passSites );
-        collectSites( _framePassScopes, _framePassSites );
-        std::ignore = _exporter.exportFrame( *pBackend, frame, *s_pFrameSite, *s_pComputeSite, _passSites, _framePassSites );
+        collectSites( _listPassScope, _listPassSite );
+        collectSites( _listFramePassScope, _listFramePassSite );
+        std::ignore = _exporter.exportFrame( *pBackend, frame, *s_pFrameSite, *s_pComputeSite, _listPassSite, _listFramePassSite );
 #endif
     }
 

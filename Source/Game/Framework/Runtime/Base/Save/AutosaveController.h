@@ -52,7 +52,7 @@ namespace sw
      * @struct AutosaveRules
      * @brief 자동 저장 정책의 수치입니다. 빠진 속성은 기본값을 씁니다.
      * @code
-     *     <Autosave interval="300" minimumGap="30" slots="3" group="autosave" prefix="slot" skippedTriggers="AreaChanged,Quit"/>
+     *     <Autosave interval="300" minimumGap="30" slots="3" group="autosave" prefix="slot" listSkippedTrigger="AreaChanged,Quit"/>
      * @endcode
      */
     REFLECT()
@@ -77,7 +77,7 @@ namespace sw
         PROPERTY( Name = "slots", Min = 1, Max = 64 )
         int32 _slotCount{ 3 }; ///< 순환해 쓰는 슬롯 수(1..64). 새 저장은 가장 새 슬롯을 건드리지 않는다
         PROPERTY()
-        vector<AutosaveTrigger> _skippedTriggers{}; ///< 저장하지 않을 까닭. 적지 않은 까닭은 모두 저장한다
+        vector<AutosaveTrigger> _listSkippedTrigger{}; ///< 저장하지 않을 까닭. 적지 않은 까닭은 모두 저장한다
 
         [[nodiscard]] bool loadFromAsset( const AssetID& assetID );
         [[nodiscard]] bool loadFromDetachedText( string_view xmlText, string_view sourceName = {} );
@@ -172,7 +172,7 @@ namespace sw
         [[nodiscard]] bool restoreCheckpoint();
 
         /** @brief 슬롯 기록을 순번이 큰 것(새것)부터 담습니다. */
-        void collectSlots( vector<AutosaveSlotRecord>& outSlots ) const;
+        void collectSlots( vector<AutosaveSlotRecord>& outListSlot ) const;
         /** @brief 가장 새 슬롯을 반환합니다. @p trigger 를 주면 그 까닭의 슬롯 중에서 고르며, 없으면 nullptr 입니다. */
         const AutosaveSlotRecord* findLatestSlot( optional<AutosaveTrigger> trigger = nullopt ) const;
 
@@ -224,8 +224,8 @@ namespace sw
         LoadDelegate               _onLoad;
         LocalStoreSubsystem*       _pStore;         ///< 빌려 쓴다(`initialize`)
         const SaveBlockList*       _pSaveBlockList; ///< 빌려 쓴다(`initialize`)
-        vector<AutosaveSlotRecord> _slots;          ///< 슬롯 번호마다 하나다. 기록이 없으면 `_sequence` 가 0 이다
-        AutosaveSlotRecord         _savingSlot;     ///< 쓰기를 맡긴 저장의 기록(완료에서 `_slots` 에 오른다)
+        vector<AutosaveSlotRecord> _listSlot;       ///< 슬롯 번호마다 하나다. 기록이 없으면 `_sequence` 가 0 이다
+        AutosaveSlotRecord         _savingSlot;     ///< 쓰기를 맡긴 저장의 기록(완료에서 `_listSlot` 에 오른다)
         hashed_string              _pendingLabel;
         hashed_string              _lastCheckpointID;
         hashed_string              _restoringCheckpointID; ///< 읽기를 맡긴 체크포인트 되돌리기(비면 가장 새 슬롯 되돌리기)
@@ -238,9 +238,9 @@ namespace sw
         int32                      _scanPendingCount; ///< 아직 끝나지 않은 슬롯 기록 읽기 수
         AutosaveTrigger            _pendingTrigger;
         uint8                      _bPending;
-        uint8                      _bSaving;      ///< 상태 델리게이트 안이다. 그 안에서 부른 요청은 쌓기만 한다
-        vector<Subscription>       _scanRequests; ///< 슬롯 기록 읽기 구독
-        Subscription               _saveRequest;  ///< 상태 슬롯 쓰기 구독(끝나면 꺼진다)
-        Subscription               _infoRequest;  ///< 슬롯 기록 쓰기 구독
+        uint8                      _bSaving;         ///< 상태 델리게이트 안이다. 그 안에서 부른 요청은 쌓기만 한다
+        vector<Subscription>       _listScanRequest; ///< 슬롯 기록 읽기 구독
+        Subscription               _saveRequest;     ///< 상태 슬롯 쓰기 구독(끝나면 꺼진다)
+        Subscription               _infoRequest;     ///< 슬롯 기록 쓰기 구독
     };
 } // namespace sw

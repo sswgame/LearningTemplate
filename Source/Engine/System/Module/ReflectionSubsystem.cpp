@@ -34,8 +34,8 @@ namespace sw
     span<const utf8* const> ReflectionSubsystem::getSubsystemDependents() const
     {
         // 설정 · 엔진 기본 에셋(enum 이름 풀이)과 파일 IO(기동 로그가 `getEnumName` 으로 백엔드 이름을 읽는다)는 아래 층이라 이 이름을 모른다 — 여기에 적는다.
-        static constexpr const utf8* kDependentArray[] = { ConfigSubsystem::kSubsystemName, EngineDefaultAssetsSubsystem::kSubsystemName, AsyncFileIOSubsystem::kSubsystemName };
-        return kDependentArray;
+        static constexpr const utf8* kArrDependent[] = { ConfigSubsystem::kSubsystemName, EngineDefaultAssetsSubsystem::kSubsystemName, AsyncFileIOSubsystem::kSubsystemName };
+        return kArrDependent;
     }
 
     SubsystemInitResult ReflectionSubsystem::registerEnumNames()

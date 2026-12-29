@@ -75,7 +75,7 @@ namespace sw::test
                 {
                     ShaderVertexInputInfo input{};
                     input._semantic = "POSITION";
-                    pReflection->_vertexInputs.push_back( input );
+                    pReflection->_listVertexInput.push_back( input );
                     return pReflection;
                 }
                 if ( desc._stage != ShaderStage::Compute )

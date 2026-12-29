@@ -11,11 +11,11 @@ namespace sw::editor
 {
     void AbilityDebugSnapshot::clear()
     {
-        _attributes.clear();
-        _effects.clear();
-        _tags.clear();
-        _abilities.clear();
-        _logs.clear();
+        _listAttribute.clear();
+        _listEffect.clear();
+        _listTag.clear();
+        _listAbility.clear();
+        _listLog.clear();
         _time = 0.0f;
     }
 
@@ -37,7 +37,7 @@ namespace sw::editor
                 row._name         = name.c_str();
                 row._baseValue    = pData->_baseValue;
                 row._currentValue = pData->_currentValue;
-                outSnapshot._attributes.push_back( std::move( row ) );
+                outSnapshot._listAttribute.push_back( std::move( row ) );
             }
         }
 
@@ -51,7 +51,7 @@ namespace sw::editor
             row._remainingTime = row._bInfinite ? 0.0f : pEffect->_remaining.getRemaining();
             row._stackCount    = pEffect->_stackCount;
             row._source        = pEffect->_spec._context._sourceName.c_str();
-            outSnapshot._effects.push_back( std::move( row ) );
+            outSnapshot._listEffect.push_back( std::move( row ) );
         }
 
         for ( const TagID& tag : abilitySystem.getOwnedTagCounts().getTags().getTags() )
@@ -60,12 +60,12 @@ namespace sw::editor
             const utf8*        pName = tag.getString();
             row._tag                 = pName != nullptr ? pName : "(unnamed)";
             row._count               = abilitySystem.getOwnedTagCounts().getCount( tag );
-            outSnapshot._tags.push_back( std::move( row ) );
+            outSnapshot._listTag.push_back( std::move( row ) );
         }
 
-        vector<AbilitySpecHandle> handles;
-        abilitySystem.getAbilitySpecHandles( handles );
-        for ( const AbilitySpecHandle& handle : handles )
+        vector<AbilitySpecHandle> listHandle;
+        abilitySystem.getAbilitySpecHandles( listHandle );
+        for ( const AbilitySpecHandle& handle : listHandle )
         {
             const Ability* pAbility = abilitySystem.findAbility( handle );
             if ( pAbility == nullptr )
@@ -75,12 +75,12 @@ namespace sw::editor
             row._name                 = id.empty() ? "(unnamed)" : id.c_str();
             row._bActive              = pAbility->isActive();
             row._cooldownRemaining    = pAbility->getCooldownRemaining();
-            outSnapshot._abilities.push_back( std::move( row ) );
+            outSnapshot._listAbility.push_back( std::move( row ) );
         }
 
-        vector<AbilityEffectLogEntry> logs;
-        abilitySystem.collectEffectLog( logs );
-        for ( auto it = logs.rbegin(); it != logs.rend(); ++it )
+        vector<AbilityEffectLogEntry> listLog;
+        abilitySystem.collectEffectLog( listLog );
+        for ( auto it = listLog.rbegin(); it != listLog.rend(); ++it )
         {
             AbilityDebugLogRow row;
             row._event     = getEnumName( it->_type );
@@ -88,7 +88,7 @@ namespace sw::editor
             row._source    = it->_sourceName.c_str();
             row._time      = it->_time;
             row._bRejected = it->_type == AbilityEffectLogType::RejectedMissingTag || it->_type == AbilityEffectLogType::RejectedBlockedTag;
-            outSnapshot._logs.push_back( std::move( row ) );
+            outSnapshot._listLog.push_back( std::move( row ) );
         }
     }
 } // namespace sw::editor

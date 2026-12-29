@@ -52,8 +52,8 @@ namespace sw
         bool              bComputed    = _request._hashCount > 0;
         for ( int32 index = 0; index < _request._hashCount && bComputed; ++index )
         {
-            const PasswordHashParams& hashParams = _request._hashParamsArray[index];
-            bComputed                            = _pOwner->_pHasher->tryComputePasswordHash( password, hashParams._salts, LoginConstant::kSaltSize, hashParams._params, _completion._hashes[index],
+            const PasswordHashParams& hashParams = _request._arrHashParams[index];
+            bComputed                            = _pOwner->_pHasher->tryComputePasswordHash( password, hashParams._arrSalt, LoginConstant::kSaltSize, hashParams._params, _completion._arrHash[index],
                                                                                               LoginConstant::kPasswordHashSize );
         }
         _completion._bComputed = bComputed ? SW_TRUE : SW_FALSE;
@@ -63,8 +63,8 @@ namespace sw
 
     PasswordHashQueue::PasswordHashQueue()
         : _finishedQueue{}
-        , _runningList{}
-        , _waitingList{}
+        , _listRunning{}
+        , _listWaiting{}
         , _taskGroup{}
         , _pTaskManager{ nullptr }
         , _pHasher{ nullptr }
@@ -77,8 +77,8 @@ namespace sw
 
     PasswordHashQueue::~PasswordHashQueue()
     {
-        vector<PasswordHashCompletion> droppedList;
-        shutdown( droppedList ); // 워커가 이 객체의 칸을 쓰는 채로 사라지지 않게 기다린다
+        vector<PasswordHashCompletion> listDropped;
+        shutdown( listDropped ); // 워커가 이 객체의 칸을 쓰는 채로 사라지지 않게 기다린다
     }
 
     expected<void> PasswordHashQueue::initialize( TaskSubsystem& taskManager, IPasswordHasher& hasher, const PasswordHashQueueDesc& settings )
@@ -112,14 +112,14 @@ namespace sw
         if ( _runningCount < _settings._maxConcurrentPasswordHashes )
             launch( std::move( pJob ) );
         else
-            _waitingList.push_back( std::move( pJob ) );
+            _listWaiting.push_back( std::move( pJob ) );
         return jobID;
     }
 
     void PasswordHashQueue::launch( unique_ptr<HashJob> pJob )
     {
         HashJob* const pRaw = pJob.get();
-        _runningList.push_back( std::move( pJob ) );
+        _listRunning.push_back( std::move( pJob ) );
         ++_runningCount;
         TaskSubsystem& taskManager = *_pTaskManager;
         TaskHandle     task        = taskManager.emplaceTask( PasswordHashQueueInternal::kTaskGroupName, SW_DELEGATE_METHOD( TaskDelegate, &HashJob::run, pRaw ) );
@@ -138,49 +138,49 @@ namespace sw
         --_reservedCount;
     }
 
-    int32 PasswordHashQueue::pollCompletions( vector<PasswordHashCompletion>& outCompletions )
+    int32 PasswordHashQueue::pollCompletions( vector<PasswordHashCompletion>& outListCompletion )
     {
         // 고정 걸음 실행은 시뮬레이션 시각이 벽시계보다 앞서 간다. 도는 해시를 이 걸음에서 끝내지 않으면 로그인 하나에 드는 시뮬레이션 시간이 기계 속도에 달린다.
         if ( _runningCount > 0 && DeterministicRunUtil::getRunPolicy().getFixedFrameDelta() > Duration::zero() )
             _pTaskManager->waitTaskGroup( _taskGroup, "PasswordHashQueue::pollCompletions" );
-        vector<HashJob*> finishedList;
-        _finishedQueue.takeAll( finishedList );
-        for ( HashJob* pFinished : finishedList )
+        vector<HashJob*> listFinished;
+        _finishedQueue.takeAll( listFinished );
+        for ( HashJob* pFinished : listFinished )
         {
-            for ( size_t index = 0; index < _runningList.size(); ++index )
+            for ( size_t index = 0; index < _listRunning.size(); ++index )
             {
-                if ( _runningList[index].get() != pFinished )
+                if ( _listRunning[index].get() != pFinished )
                     continue;
-                outCompletions.push_back( pFinished->_completion );
-                VectorUtil::removeAt( _runningList, index );
+                outListCompletion.push_back( pFinished->_completion );
+                VectorUtil::removeAt( _listRunning, index );
                 break;
             }
             --_runningCount;
             releaseReservation();
         }
         // 빈 돌 자리에 기다리던 일을 맡긴 순서대로 올린다.
-        while ( _waitingList.empty() == false && _runningCount < _settings._maxConcurrentPasswordHashes )
+        while ( _listWaiting.empty() == false && _runningCount < _settings._maxConcurrentPasswordHashes )
         {
-            unique_ptr<HashJob> pNext = std::move( _waitingList.front() );
-            _waitingList.pop_front();
+            unique_ptr<HashJob> pNext = std::move( _listWaiting.front() );
+            _listWaiting.pop_front();
             launch( std::move( pNext ) );
         }
-        return static_cast<int32>( finishedList.size() );
+        return static_cast<int32>( listFinished.size() );
     }
 
-    void PasswordHashQueue::shutdown( vector<PasswordHashCompletion>& outCompletions )
+    void PasswordHashQueue::shutdown( vector<PasswordHashCompletion>& outListCompletion )
     {
         if ( _pTaskManager != nullptr && _taskGroup.isValid() )
             _pTaskManager->waitTaskGroup( _taskGroup, "PasswordHashQueue::shutdown" ); // 도는 해시는 끝까지 — 워커가 쓰는 칸을 먼저 놓지 않는다
         // 기다리던 일은 돌리지 않는다 — 취소 완료로 돌려준다(먼저 빼야 아래 거두기가 올리지 않는다).
-        deque<unique_ptr<HashJob>> waitingList;
-        waitingList.swap( _waitingList );
-        (void)pollCompletions( outCompletions );
-        for ( unique_ptr<HashJob>& pWaiting : waitingList )
+        deque<unique_ptr<HashJob>> listWaiting;
+        listWaiting.swap( _listWaiting );
+        (void)pollCompletions( outListCompletion );
+        for ( unique_ptr<HashJob>& pWaiting : listWaiting )
         {
             pWaiting->_request._password.secureZero();
             pWaiting->_completion._bCancelled = SW_TRUE;
-            outCompletions.push_back( pWaiting->_completion );
+            outListCompletion.push_back( pWaiting->_completion );
             releaseReservation();
         }
         _pTaskManager = nullptr;

@@ -182,7 +182,7 @@ namespace sw
         static void logMissingSchema( const hashed_string& typeFullyQualifiedName, const Error& reason );
 
     private:
-        vector<Entry> _entries; ///< 종류 순(봉인이 정렬한다)
+        vector<Entry> _listEntry; ///< 종류 순(봉인이 정렬한다)
         uint8         _bSealed;
     };
 } // namespace sw

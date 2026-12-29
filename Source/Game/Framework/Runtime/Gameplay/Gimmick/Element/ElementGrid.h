@@ -62,8 +62,8 @@ namespace sw
         void step();
         /** @brief 시간을 진행해서 고정 스텝을 실행합니다. 실행한 스텝 수를 반환합니다. */
         int32 update( GameSeconds frameTime );
-        /** @brief 쌓인 알림을 @p outEvents 뒤에 추가하고 비웁니다. */
-        void pollEvents( vector<ElementEvent>& outEvents );
+        /** @brief 쌓인 알림을 @p outListEvent 뒤에 추가하고 비웁니다. */
+        void pollEvents( vector<ElementEvent>& outListEvent );
 
         bool  isInside( const int2& cell ) const { return _topology.isInside( cell ); }
         bool  hasStatus( const int2& cell, int32 status ) const;
@@ -97,10 +97,10 @@ namespace sw
         {
             uint8 _material{ 0 };
             uint8 _statusBits{ 0 };
-            uint8 _statusValues[ElementRuleCatalog::kMaxStatusCount]{};
+            uint8 _arrStatusValue[ElementRuleCatalog::kMaxStatusCount]{};
 
             /** @brief `write` 가 쓰는 바이트 수입니다. 필드의 크기를 더해 만들고, 필드를 늘리고 여기에 더하지 않으면 `write` 의 정적 검사가 막습니다. */
-            static constexpr uint64 kStateBytes = sizeof( _material ) + sizeof( _statusBits ) + sizeof( _statusValues );
+            static constexpr uint64 kStateBytes = sizeof( _material ) + sizeof( _statusBits ) + sizeof( _arrStatusValue );
 
             /** @brief 재질, 상태 비트, 상태 값(남은 시간, 세기)을 놓습니다. 비트만 실으면 복원한 불이 처음부터 다시 탄다. 오류는 아카이브가 기억합니다. */
             void serializeState( StateIO& io );
@@ -122,7 +122,7 @@ namespace sw
         void collectSpread( const ElementStepRule& rule, int32 ruleIndex, const int2& position );
         /** @brief `step` 1 단계입니다. 상태의 시간을 넘깁니다. 셀마다 따로 처리하므로 순서와 상관없습니다. */
         void advanceStatusTimers();
-        /** @brief `step` 2 단계입니다. 스텝 규칙을 지금 상태만 보고 `_pendingList` 에 모읍니다. 규칙 순서가 먼저이고 그다음이 행 우선입니다. */
+        /** @brief `step` 2 단계입니다. 스텝 규칙을 지금 상태만 보고 `_listPending` 에 모읍니다. 규칙 순서가 먼저이고 그다음이 행 우선입니다. */
         void collectStepChanges();
         /**
          * @brief `step` 3 단계입니다. 모은 순서대로 적용합니다.
@@ -131,9 +131,9 @@ namespace sw
         void applyStepChanges();
 
     private:
-        vector<Cell>                     _cells;
+        vector<Cell>                     _listCell;
         NotificationBuffer<ElementEvent> _eventBuffer;
-        vector<PendingChange>            _pendingList; ///< 스텝 안에서 다시 쓰는 버퍼
+        vector<PendingChange>            _listPending; ///< 스텝 안에서 다시 쓰는 버퍼
         GridSearchScratch                _floodSearch; ///< 번짐(`Flood` 규칙)에 쓰는 버퍼. 셀 표시와 큐를 규칙마다 다시 쓴다
         const ElementRuleCatalog*        _pTable;      ///< 생성자가 받은 참조다(복사 · 이동 대입이 되도록 포인터로 든다). 널이 아니다
         FixedStepTimer                   _timer;

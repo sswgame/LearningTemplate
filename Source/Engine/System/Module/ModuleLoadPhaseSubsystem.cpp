@@ -47,8 +47,8 @@ namespace sw
     {
         // 현지화 관리자는 Shared 단계라 늘 먼저 서고 여기 적지 않는다(의존 목록은 같은 단계만 받는다).
         // 씬 관리자: 모듈 타입 등록이 진행 중인 씬 로드를 기다리고 로드된 씬의 틱 표를 다시 짓게 한다(`ModuleRegistrationUtil::registerModuleTypes`) — 선 뒤에 올린다(초기화 의존 검사가 잡은 자리).
-        static constexpr const utf8* kDependencies[] = { ConfigSubsystem::kSubsystemName, kUnloadPhaseName, ReflectionSubsystem::kSubsystemName, SceneSubsystem::kSubsystemName };
-        return kDependencies;
+        static constexpr const utf8* kArrDependency[] = { ConfigSubsystem::kSubsystemName, kUnloadPhaseName, ReflectionSubsystem::kSubsystemName, SceneSubsystem::kSubsystemName };
+        return kArrDependency;
     }
 
     namespace
@@ -58,20 +58,20 @@ namespace sw
             /** @brief 내리는 짝(`ModuleLoadPhaseSubsystem::kUnloadPhaseName`)을 @p scope 에 더합니다. 정지 한 줄이라 `DelegateSubsystem` 이다. 등록 매크로 인자 안에서는 중괄호 목록의 쉼표가 인자를 가르므로 배열을 여기 둔다. */
             static void addUnloadPhase( SubsystemCollection& scope )
             {
-                static constexpr const utf8* kDependencies[] = { CompressionCodecRegistrySubsystem::kSubsystemName, ReflectionSubsystem::kSubsystemName, AssetManager::kSubsystemName,
-                                                                 TaskSubsystem::kSubsystemName };
+                static constexpr const utf8* kArrDependency[] = { CompressionCodecRegistrySubsystem::kSubsystemName, ReflectionSubsystem::kSubsystemName, AssetManager::kSubsystemName,
+                                                                  TaskSubsystem::kSubsystemName };
                 // 오디오는 헤더 없이 이름으로 적는다(`IEngineAudio::kOwnerSubsystemName`). 서버는 오디오를 짓지 않고, 없는 이름은 건너뛴다.
-                static constexpr const utf8*   kDependentArray[] = { AsyncFileIOSubsystem::kSubsystemName, IEngineAudio::kOwnerSubsystemName, InputSubsystem::kSubsystemName,
-                                                                     SceneSubsystem::kSubsystemName };
-                const ISubsystemLocator* const pScope            = &scope;
-                (void)scope.add( make_unique<DelegateSubsystem>( ModuleLoadPhaseSubsystem::kUnloadPhaseName, MemoryTag::Reflection, kDependencies, nullptr,
+                static constexpr const utf8*   kArrDependent[] = { AsyncFileIOSubsystem::kSubsystemName, IEngineAudio::kOwnerSubsystemName, InputSubsystem::kSubsystemName,
+                                                                   SceneSubsystem::kSubsystemName };
+                const ISubsystemLocator* const pScope          = &scope;
+                (void)scope.add( make_unique<DelegateSubsystem>( ModuleLoadPhaseSubsystem::kUnloadPhaseName, MemoryTag::Reflection, kArrDependency, nullptr,
                                                                  SW_DELEGATE_LAMBDA( DelegateSubsystem::StopDelegate, [pScope]()
                 {
                     ModuleLoaderSubsystem* pHost = findSubsystemFrom<ModuleLoaderSubsystem>( pScope );
                     if ( pHost != nullptr )
                         pHost->onScenesReleased();
                 } ),
-                                                                 kDependentArray ) );
+                                                                 kArrDependent ) );
             }
         };
     } // namespace

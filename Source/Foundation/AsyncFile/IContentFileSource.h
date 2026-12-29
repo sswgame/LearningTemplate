@@ -30,7 +30,7 @@ namespace sw
         /** @brief 폴더가 있으면 true 입니다. */
         [[nodiscard]] virtual bool isFolder( const DiskPath& path ) const = 0;
         /** @brief 폴더 바로 아래 파일의 경로를 모읍니다(뒤에 덧붙인다). 읽지 못하면 false 입니다. */
-        [[nodiscard]] virtual bool collectFiles( const DiskPath& folder, vector<DiskPath>& outPaths ) const = 0;
+        [[nodiscard]] virtual bool collectFiles( const DiskPath& folder, vector<DiskPath>& outListPath ) const = 0;
         /**
          * @brief 파일의 @p range 를 바이트로 동기로 읽습니다(전체는 `ByteRange::whole()`). 구간이 파일 끝을 넘으면 false 입니다(`ByteRange::tryResolveSize`).
          * @details 전체와 구간을 한 입구로 받는다. 구간 판정이 구현 한 곳에 있어 부르는 쪽(`AssetIO`)이 열기 · 위치 지정 읽기를 따로 짜지 않는다.
@@ -51,7 +51,7 @@ namespace sw
         AsyncFileHandle open( const DiskPath& path ) const override;
         bool            isFile( const DiskPath& path ) const override;
         bool            isFolder( const DiskPath& path ) const override;
-        bool            collectFiles( const DiskPath& folder, vector<DiskPath>& outPaths ) const override;
+        bool            collectFiles( const DiskPath& folder, vector<DiskPath>& outListPath ) const override;
         bool            readFile( const DiskPath& path, ByteRange range, vector<uint8>& outBytes ) const override;
         AsyncReadHandle readAsync( AsyncFileIOSubsystem& io, const DiskPath& path, ByteRange range, Priority priority, AsyncReadCompleteDelegate onComplete ) const override;
     };
@@ -71,11 +71,11 @@ namespace sw
         AsyncFileHandle open( const DiskPath& path ) const override;
         bool            isFile( const DiskPath& path ) const override;
         bool            isFolder( const DiskPath& path ) const override;
-        bool            collectFiles( const DiskPath& folder, vector<DiskPath>& outPaths ) const override;
+        bool            collectFiles( const DiskPath& folder, vector<DiskPath>& outListPath ) const override;
         bool            readFile( const DiskPath& path, ByteRange range, vector<uint8>& outBytes ) const override;
         AsyncReadHandle readAsync( AsyncFileIOSubsystem& io, const DiskPath& path, ByteRange range, Priority priority, AsyncReadCompleteDelegate onComplete ) const override;
 
     private:
-        map<DiskPath, shared_ptr<const vector<uint8>>> _fileMap; ///< 경로 글 순서라 나열이 실행마다 같다
+        map<DiskPath, shared_ptr<const vector<uint8>>> _mapFile; ///< 경로 글 순서라 나열이 실행마다 같다
     };
 } // namespace sw

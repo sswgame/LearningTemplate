@@ -73,7 +73,7 @@ namespace sw
             static constexpr int32 kFormatFloatLe       = 14; ///< SND_PCM_FORMAT_FLOAT_LE
             static constexpr int32 kAccessRwInterleaved = 3;  ///< SND_PCM_ACCESS_RW_INTERLEAVED
             /** @brief ALSA 채널 순서(FL FR RL RR FC LFE SL SR)의 자리마다 엔진 채널 번호(FL FR FC LFE BL BR SL SR)입니다. */
-            static constexpr uint32 kAlsaToEngineChannel[AudioChannelLayoutInfo::kMaxChannelCount] = { 0, 1, 4, 5, 2, 3, 6, 7 };
+            static constexpr uint32 kArrAlsaToEngineChannel[AudioChannelLayoutInfo::kMaxChannelCount] = { 0, 1, 4, 5, 2, 3, 6, 7 };
 
             using PFN_snd_pcm_open                       = int32 ( * )( void**, const utf8*, int32, int32 );
             using PFN_snd_pcm_close                      = int32 ( * )( void* );
@@ -95,7 +95,7 @@ namespace sw
                     const size_t base = static_cast<size_t>( frameIndex ) * channelCount;
                     for ( uint32 slot = 0; slot < channelCount; ++slot )
                     {
-                        pTarget[base + slot] = pSource[base + kAlsaToEngineChannel[slot]];
+                        pTarget[base + slot] = pSource[base + kArrAlsaToEngineChannel[slot]];
                     }
                 }
             }
@@ -116,8 +116,8 @@ namespace sw
         AlsaAudioBackendInternal::PFN_snd_pcm_hw_params_any              _pfnHwParamsAny;
         AlsaAudioBackendInternal::PFN_snd_pcm_hw_params_get_channels_max _pfnHwParamsGetChannelsMax;
         AlsaAudioBackendInternal::PFN_snd_config_update_free_global      _pfnConfigFreeGlobal; /**< `snd_pcm_open` 이 읽어 둔 전역 설정 트리를 놓습니다(닫는 길). */
-        vector<float32>                                                  _renders;             /**< 엔진이 렌더한 블록(엔진 채널 순서)입니다. */
-        vector<float32>                                                  _devices;             /**< 장치에 쓰는 블록(ALSA 채널 순서)입니다. */
+        vector<float32>                                                  _listRender;          /**< 엔진이 렌더한 블록(엔진 채널 순서)입니다. */
+        vector<float32>                                                  _listDevice;          /**< 장치에 쓰는 블록(ALSA 채널 순서)입니다. */
         thread                                                           _streamThread;        /**< 스트림 스레드입니다. */
         DynamicLibrary                                                   _library;             /**< `libasound.so.2` 입니다. */
         void*                                                            _pPCM;                /**< 열린 재생 장치입니다. */
@@ -136,8 +136,8 @@ namespace sw
             , _pfnHwParamsAny{ nullptr }
             , _pfnHwParamsGetChannelsMax{ nullptr }
             , _pfnConfigFreeGlobal{ nullptr }
-            , _renders{}
-            , _devices{}
+            , _listRender{}
+            , _listDevice{}
             , _streamThread{}
             , _pPCM{ nullptr }
             , _channelCount{ 0 }
@@ -232,8 +232,8 @@ namespace sw
         }
         _impl->_channelCount = channelCount;
         _impl->_underrunCount.store( 0, std::memory_order_relaxed ); // 지금 스트림의 수다(`getUnderrunCount`)
-        _impl->_renders.assign( static_cast<size_t>( Internal::kWriteFrameCount ) * channelCount, 0.0f );
-        _impl->_devices.assign( static_cast<size_t>( Internal::kWriteFrameCount ) * channelCount, 0.0f );
+        _impl->_listRender.assign( static_cast<size_t>( Internal::kWriteFrameCount ) * channelCount, 0.0f );
+        _impl->_listDevice.assign( static_cast<size_t>( Internal::kWriteFrameCount ) * channelCount, 0.0f );
         _impl->_streamThread = thread( EngineThreadAccess::getKey(), "AlsaStream", &AlsaAudioBackend::runStream, this );
         SW_LOG_INFO_ID( "AlsaAudioBackend.ALSAStreamReadyHz", "ALSA stream ready (%# Hz, %# channels, %# frames per write).", AudioBlockView::kSampleRate, channelCount, Internal::kWriteFrameCount );
         return true;
@@ -248,12 +248,12 @@ namespace sw
         ThreadUtil::setCurrentThreadTimeCritical(); // 작업 풀이 코어를 모두 채워도 장치 버퍼가 비기 전에 돌아야 한다(`AudioRenderThread` 와 같다)
         while ( stopToken.isStopRequested() == false )
         {
-            _service.getEngine().render( _impl->_renders.data(), Internal::kWriteFrameCount );
-            const float32* pWrite = _impl->_renders.data();
+            _service.getEngine().render( _impl->_listRender.data(), Internal::kWriteFrameCount );
+            const float32* pWrite = _impl->_listRender.data();
             if ( bReorder )
             {
-                Internal::reorderToAlsa( _impl->_renders.data(), _impl->_devices.data(), Internal::kWriteFrameCount, channelCount );
-                pWrite = _impl->_devices.data();
+                Internal::reorderToAlsa( _impl->_listRender.data(), _impl->_listDevice.data(), Internal::kWriteFrameCount, channelCount );
+                pWrite = _impl->_listDevice.data();
             }
             uint32 written = 0;
             while ( written < Internal::kWriteFrameCount && stopToken.isStopRequested() == false )

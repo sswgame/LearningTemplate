@@ -171,7 +171,7 @@ namespace sw
      * @brief 표준 인자의 명령줄 철자(`ArgumentList.xxx` 줄의 첫 철자, 앞의 `-` 없이)입니다 — 열거값 순서의 표입니다.
      * @details 인자 글을 코드에서 만들어야 하는 쪽(테스트가 App 을 띄울 때)이 철자를 다시 적지 않게 한다. 정본은 `ArgumentList.xxx` 한 곳이다.
      */
-    inline constexpr const utf8* kCommandLineArgumentSpellings[] = {
+    inline constexpr const utf8* kArrCommandLineArgumentSpelling[] = {
 /** @brief 줄의 철자 목록(`...`)에서 첫 철자만 고릅니다. 철자가 하나뿐인 줄에서도 가변 인자가 비지 않게 뒤에 nullptr 를 붙여 부릅니다. */
 #define SW_ARGUMENT_FIRST_SPELLING( first, ... )       first
 #define SW_REGISTER_ARGUMENT( name, valueSample, ... ) SW_ARGUMENT_FIRST_SPELLING( __VA_ARGS__, nullptr ),
@@ -190,7 +190,7 @@ namespace sw
     };
 
     /** @brief 정수 인자의 범위 표(`ArgumentList.xxx` 끝의 `SW_ARGUMENT_RANGE` 줄)입니다. 없는 인자는 int32 전체를 받는다. */
-    inline constexpr CommandLineArgumentRange kCommandLineArgumentRanges[] = {
+    inline constexpr CommandLineArgumentRange kArrCommandLineArgumentRange[] = {
 #define SW_REGISTER_ARGUMENT( ... )
 #define SW_ARGUMENT_RANGE( name, minValue, maxValue ) CommandLineArgumentRange{ CommandLineArgument::name, minValue, maxValue },
 #include "Core/CommandLine/ArgumentList.xxx"
@@ -226,7 +226,7 @@ namespace sw
             CommandLineValue       _value;       ///< 목록 타입은 되풀이해 적은 값을 적은 순서대로 모으고, 나머지는 마지막 값이 남는다
             CommandLineValue       _valueSample; ///< 저장 타입을 정하는 견본(표의 `valueSample`). 값은 읽지 않는다
             const utf8*            _pSpelling;   ///< 층이 등록한 인자(`CommandLineOption`)의 철자. 핵심 표 · `addArgument` 로 더한 인자는 nullptr
-            int32                  _minValue;    ///< int32 인자가 받는 가장 작은 값(`kCommandLineArgumentRanges` · `CommandLineOption`)
+            int32                  _minValue;    ///< int32 인자가 받는 가장 작은 값(`kArrCommandLineArgumentRange` · `CommandLineOption`)
             int32                  _maxValue;    ///< int32 인자가 받는 가장 큰 값
             uint8                  _bParsed        : 1;
             uint8                  _bSeparateValue : 1; ///< `CommandLineValueForm::JoinedOrSeparate` 로 등록했다
@@ -278,13 +278,13 @@ namespace sw
         /** @brief 표준 인자의 첫 명령줄 철자(`"scenario"`)입니다. 앞의 `-` 는 붙어 있지 않다. */
         [[nodiscard]] static constexpr const utf8* getArgumentSpelling( CommandLineArgument argument )
         {
-            return kCommandLineArgumentSpellings[static_cast<size_t>( argument )];
+            return kArrCommandLineArgumentSpelling[static_cast<size_t>( argument )];
         }
 
         /** @brief 정수 인자 @p argument 가 받는 범위입니다. 범위 표에 없으면 int32 전체입니다. */
         [[nodiscard]] static constexpr CommandLineArgumentRange getArgumentRange( CommandLineArgument argument )
         {
-            for ( const CommandLineArgumentRange& range : kCommandLineArgumentRanges )
+            for ( const CommandLineArgumentRange& range : kArrCommandLineArgumentRange )
             {
                 if ( range._argument == argument )
                     return range;
@@ -295,7 +295,7 @@ namespace sw
         /**
          * @brief ArgumentList.xxx 를 읽어 모든 구성의 인자를 등록하고, 이어서 층이 올린 인자(`CommandLineOptionAutoRegister` 사슬)를 붙입니다.
          * @details 핵심 표의 등록 순서는 그 파일의 줄 순서이고, `CommandLineArgument` 열거 멤버도 같은 파일에서 같은 순서로 만들어집니다.
-         *          그래서 열거값이 곧 `_arguments` 인덱스입니다. 그 일치를 줄마다 assert 하므로, 열거형으로 조회할 때는 이름을
+         *          그래서 열거값이 곧 `_listArgument` 인덱스입니다. 그 일치를 줄마다 assert 하므로, 열거형으로 조회할 때는 이름을
          *          만들지도 해시하지도 않습니다. 층이 올린 인자는 그 뒤에 붙고 철자로 찾는다. 표와 앞 `parse` 의 결과(원본 인자 · 거절 이유 · 보류한 `gv_` 값 · 단계 변수)를 먼저 비우므로 몇 번을 불러도 같은 표가 됩니다. 다만 그 전에
          *          `addArgument` 로 넣어 둔 커스텀 인자는 함께 사라집니다.
          */
@@ -343,7 +343,7 @@ namespace sw
         [[nodiscard]] static optional<string> findValueBeforeParse( int32 argc, utf8* pPpArgv[], const CommandLineOption& option );
 
         /** @brief `parse` 가 거절한 인자의 이유(한 줄씩)입니다. 비어 있지 않으면 기동을 멈춘다(`CommandLineSubsystem`). */
-        [[nodiscard]] const vector<string>& getParseErrors() const { return _parseErrors; }
+        [[nodiscard]] const vector<string>& getParseErrors() const { return _listParseError; }
 
         /**
          * @brief 문자열 키로 파싱된 인자 값을 찾습니다.
@@ -455,13 +455,13 @@ namespace sw
          * @brief 인자를 추가합니다.
          * @tparam T 저장 타입. 값을 반드시 적어야 하는지도 이것으로 정해집니다. `bool` 이면 `-key` 만 적을 수 있고(그때
          *         true), 나머지는 `-key=value` 를 요구합니다(`ArgumentRecord::isFlagArgument`).
-         * @param aliases 이 인자를 부르는 이름들. 하나라도 이미 쓰이고 있으면 아무것도 넣지 않습니다.
+         * @param listAlias 이 인자를 부르는 이름들. 하나라도 이미 쓰이고 있으면 아무것도 넣지 않습니다.
          * @param valueSample 저장 타입을 정하는 견본 값(값 자체는 쓰이지 않는다 — 주지 않은 인자는 `tryGetArgument` 가 false). 목록 타입이면 되풀이한 값을 모은다.
          * @param valueForm 값을 다음 인자로도 받는지입니다. bool 인자는 다음 인자를 값으로 가져가지 않는다.
-         * @return 넣었으면 true 이고 그 항목은 `_arguments` 의 끝이다
+         * @return 넣었으면 true 이고 그 항목은 `_listArgument` 의 끝이다
          */
         template <typename T>
-        bool addArgument( const std::initializer_list<string_view>& aliases, T valueSample, CommandLineValueForm valueForm = CommandLineValueForm::Joined );
+        bool addArgument( const std::initializer_list<string_view>& listAlias, T valueSample, CommandLineValueForm valueForm = CommandLineValueForm::Joined );
         /** @brief `initialize` 가 줄마다 부릅니다 — 다음 등록이 열거값 @p expected 자리인지 단언합니다(단언을 줄마다 펼치지 않으려고 함수로 둔다). */
         void assertRegistrationOrder( CommandLineArgument expected, const utf8* pName ) const;
 
@@ -484,13 +484,13 @@ namespace sw
          * @details 체인의 둘째 단계부터는 `<Launch>` 를 실행 중에 걸므로 명령줄 표에 없다. 표시하지 않으면 설정에 묶인 변수(`gv_displayOutput` — display.hdr)가 재시작에서 설정 기본값으로 돌아간다
          *          (언리얼 콘솔 변수의 SetByCommandline 이 SetByGameSetting 을 이기는 것과 같은 순서). 단계마다 통째로 바꾼다 — 빈 목록이면 지운다.
          */
-        void setStageGlobalVariables( vector<string> names ) { _stageGlobalList = std::move( names ); }
+        void setStageGlobalVariables( vector<string> listName ) { _listStageGlobal = std::move( listName ); }
 
         /** @brief 보류 중인 `gv_` 키 이름을 모두 반환합니다(오타 진단용). */
         vector<string> collectPendingGlobalNames() const;
 
         /** @brief `parse` 가 받은 원본 인자(프로그램 이름 제외, UTF-8, 적은 순서 그대로, `@파일` 은 그 안의 줄로 펼친 것)입니다. 재현 명령처럼 해석 전 글이 필요한 쪽이 읽습니다. */
-        const vector<string>& getOriginalArguments() const { return _originalArguments; }
+        const vector<string>& getOriginalArguments() const { return _listOriginalArgument; }
 
         /**
          * @brief 인자 한 줄(`-key=value` · `--key` · `key=value`)의 이름입니다 — 앞뒤 공백, `=` 뒤, 앞의 `-` 를 뗀 것(`key`).
@@ -507,10 +507,10 @@ namespace sw
         /** @brief 두 `parse` 의 몸통입니다. argv 를 원본 인자(UTF-8)에 더하고 응답 파일을 펼쳐 차례로 파싱한다. */
         template <typename TChar>
         void parseArgv( int32 argc, TChar* pPpArgv[], const AbsolutePath& baseFolder );
-        /** @brief 응답 파일 @p filePath 의 줄들을 @p outArguments 에 더합니다. 못 읽으면 `_parseErrors` 에 이유를 더합니다. */
-        void appendResponseFileArguments( string_view filePath, const AbsolutePath& baseFolder, vector<string>& outArguments );
+        /** @brief 응답 파일 @p filePath 의 줄들을 @p outListArgument 에 더합니다. 못 읽으면 `_listParseError` 에 이유를 더합니다. */
+        void appendResponseFileArguments( string_view filePath, const AbsolutePath& baseFolder, vector<string>& outListArgument );
         /**
-         * @brief 인자 한 줄(예: "--width=1280", "-fullscreen")을 파싱해 표에 반영합니다. 거절하면 `_parseErrors` 에 이유를 더합니다.
+         * @brief 인자 한 줄(예: "--width=1280", "-fullscreen")을 파싱해 표에 반영합니다. 거절하면 `_listParseError` 에 이유를 더합니다.
          * @param pNextArgument 다음 인자(없으면 nullptr) — `JoinedOrSeparate` 인자가 `=` 없이 적혔으면 이것이 값이다.
          * @return 다음 인자를 값으로 가져갔으면 true
          */
@@ -522,14 +522,14 @@ namespace sw
         /** @brief 등록된 명령줄 철자로 인자를 찾습니다. 없으면 nullptr 입니다. */
         const ArgumentRecord* findArgument( string_view key ) const;
 
-        /** @brief 열거값을 `_arguments` 인덱스로 바로 씁니다(initialize 가 그 일치를 보장합니다). */
+        /** @brief 열거값을 `_listArgument` 인덱스로 바로 씁니다(initialize 가 그 일치를 보장합니다). */
         const ArgumentRecord* findArgument( CommandLineArgument argument ) const;
 
         /** @brief 인자 값을 등록된 기본값의 타입에 맞춰 변환해 넣습니다. 변환하지 못하면 `ErrorType::InvalidArgument`(대상은 받은 값)이고 값을 바꾸지 않는다. */
         [[nodiscard]] static expected<void> trySetValue( ArgumentRecord& argument, string_view newValue, const AbsolutePath& baseFolder, const AbsolutePath& outputFolder );
 
         /** @brief 도움말 한 줄(철자들과 값 모양)을 @p inoutText 에 붙입니다. */
-        static void appendUsageLine( string& inoutText, const std::initializer_list<string_view>& aliases, const ArgumentRecord& argument );
+        static void appendUsageLine( string& inoutText, const std::initializer_list<string_view>& listAlias, const ArgumentRecord& argument );
 
         /**
          * @brief 파싱된 값(없으면 기본값)을 요청한 타입으로 꺼냅니다.
@@ -540,17 +540,17 @@ namespace sw
         [[nodiscard]] static bool readValue( const ArgumentRecord& argument, T& outValue );
 
     private:
-        vector<ArgumentRecord> _arguments;
-        /** @brief 명령줄 철자 → `_arguments` 인덱스입니다. 기본 해시가 transparent 라 string_view 로 할당 없이 조회됩니다. */
-        unordered_map<string, uint32> _argumentMap;
+        vector<ArgumentRecord> _listArgument;
+        /** @brief 명령줄 철자 → `_listArgument` 인덱스입니다. 기본 해시가 transparent 라 string_view 로 할당 없이 조회됩니다. */
+        unordered_map<string, uint32> _mapArgument;
         /** @brief 등록된 인자가 없어 보류해 둔 `gv_` 키 → 값입니다. 모듈이 나중에 선언할 때 꺼내 씁니다. */
-        unordered_map<string, string> _pendingGlobalMap;
+        unordered_map<string, string> _mapPendingGlobal;
         /** @brief `parse` 가 받은 원본 인자입니다(`getOriginalArguments`). `initialize` 가 비웁니다. */
-        vector<string> _originalArguments;
+        vector<string> _listOriginalArgument;
         /** @brief `parse` 가 거절한 인자의 이유입니다(`getParseErrors`). `initialize` 가 비웁니다. */
-        vector<string> _parseErrors;
+        vector<string> _listParseError;
         /** @brief 지금 자동화 단계의 `<Launch>` 변수 이름입니다(`setStageGlobalVariables`). */
-        vector<string> _stageGlobalList;
+        vector<string> _listStageGlobal;
         /** @brief `@파일` 을 읽는 함수입니다(`setResponseFileReader`). 없으면 `@` 인자를 거절한다. */
         ResponseFileReader _pResponseFileReader{ nullptr };
         /** @brief 이름만 받은 출력 인자의 뿌리입니다(`parse`). */
@@ -666,13 +666,13 @@ namespace sw
     }
 
     template <typename T>
-    bool CommandLine::addArgument( const std::initializer_list<string_view>& aliases, T valueSample, const CommandLineValueForm valueForm )
+    bool CommandLine::addArgument( const std::initializer_list<string_view>& listAlias, T valueSample, const CommandLineValueForm valueForm )
     {
         // 먼저 모두 검사한다. 겹치는 이름을 만난 즉시 돌아가면 그 앞에서 이미 넣은 별칭들이 끝내 만들어지지
-        // 않는 인덱스를 가리킨 채 남고, 그 별칭으로 조회하면 _arguments 범위 밖을 읽는다.
-        for ( string_view alias : aliases )
+        // 않는 인덱스를 가리킨 채 남고, 그 별칭으로 조회하면 _listArgument 범위 밖을 읽는다.
+        for ( string_view alias : listAlias )
         {
-            if ( ContainerUtil::find( _argumentMap, alias ) != _argumentMap.end() )
+            if ( ContainerUtil::find( _mapArgument, alias ) != _mapArgument.end() )
             {
                 SW_LOG_ASSERT( false, "%# is already in use", alias );
                 return false;
@@ -683,11 +683,11 @@ namespace sw
         argument._valueSample    = std::move( valueSample );
         argument._bSeparateValue = valueForm == CommandLineValueForm::JoinedOrSeparate ? SW_TRUE : SW_FALSE;
 
-        const uint32 newArgumentIndex = static_cast<uint32>( _arguments.size() );
-        _arguments.push_back( std::move( argument ) );
-        for ( string_view alias : aliases )
+        const uint32 newArgumentIndex = static_cast<uint32>( _listArgument.size() );
+        _listArgument.push_back( std::move( argument ) );
+        for ( string_view alias : listAlias )
         {
-            _argumentMap.emplace( string{ alias }, newArgumentIndex );
+            _mapArgument.emplace( string{ alias }, newArgumentIndex );
         }
         return true;
     }

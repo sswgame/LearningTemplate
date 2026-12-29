@@ -27,10 +27,10 @@ SW_TEST_CASE( MeshComponentSectionTest, SectionWaitsForTheAssignedMesh )
     const test::ScopedScratchDomain domain;
     const string                    sceneXML = test::SceneXMLTestUtil::makeMinimal( "Section",
                                                                                             "<gameObjects>"
-                                                                                            "<node id=\"1\" name=\"Slot\"><GameObject _schemaVersion=\"0\" _name=\"Slot\" _bActive=\"true\"><_components><MeshComponent _localPosition=\"0,0,0\" "
-                                                                                            "_localRotation=\"0,0,0\" _localScale=\"1,1,1\" _attachOwner=\"None\" _attachComponent=\"None\" _sectionName=\"slot1\" _bVisible=\"true\" /></_components></GameObject></node>"
-                                                                                            "<node id=\"2\" name=\"Plain\"><GameObject _schemaVersion=\"0\" _name=\"Plain\" _bActive=\"true\"><_components><MeshComponent _localPosition=\"0,0,0\" "
-                                                                                            "_localRotation=\"0,0,0\" _localScale=\"1,1,1\" _attachOwner=\"None\" _attachComponent=\"None\" _bVisible=\"true\" /></_components></GameObject></node>"
+                                                                                            "<node id=\"1\" name=\"Slot\"><GameObject _schemaVersion=\"0\" _name=\"Slot\" _bActive=\"true\"><_listComponent><MeshComponent _localPosition=\"0,0,0\" "
+                                                                                            "_localRotation=\"0,0,0\" _localScale=\"1,1,1\" _attachOwner=\"None\" _attachComponent=\"None\" _sectionName=\"slot1\" _bVisible=\"true\" /></_listComponent></GameObject></node>"
+                                                                                            "<node id=\"2\" name=\"Plain\"><GameObject _schemaVersion=\"0\" _name=\"Plain\" _bActive=\"true\"><_listComponent><MeshComponent _localPosition=\"0,0,0\" "
+                                                                                            "_localRotation=\"0,0,0\" _localScale=\"1,1,1\" _attachOwner=\"None\" _attachComponent=\"None\" _bVisible=\"true\" /></_listComponent></GameObject></node>"
                                                                                             "</gameObjects>" );
     SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "section.scene.xml" ), sceneXML ).has_value() );
     SceneDocument doc{};
@@ -52,8 +52,8 @@ SW_TEST_CASE( MeshComponentSectionTest, SectionWaitsForTheAssignedMesh )
     SW_EXPECT_TRUE( pMesh->getMesh() == nullptr ); // 다시 풀어도 같다
 
     // 두 구간짜리 메시를 실행 중에 걸면 그 메시가 이기고, 다시 풀어도 기본 도형으로 바뀌지 않는다.
-    vector<MeshVertex> vertices( 6 );
-    vector<uint32>     indices{ 0, 1, 2, 3, 4, 5 };
+    vector<MeshVertex> listVertex( 6 );
+    vector<uint32>     listIndex{ 0, 1, 2, 3, 4, 5 };
     MeshSection        slot0;
     slot0._name                 = hashed_string( "slot0" );
     slot0._firstIndex           = 0;
@@ -62,7 +62,7 @@ SW_TEST_CASE( MeshComponentSectionTest, SectionWaitsForTheAssignedMesh )
     slot1._name                 = hashed_string( "slot1" );
     slot1._firstIndex           = 3;
     const shared_ptr<Mesh> mesh = Mesh::create( MeshCPUAccess::Keep );
-    SW_REQUIRE_TRUE( mesh->setGeometry( std::move( vertices ), std::move( indices ) ) );
+    SW_REQUIRE_TRUE( mesh->setGeometry( std::move( listVertex ), std::move( listIndex ) ) );
     SW_REQUIRE_TRUE( mesh->setSections( { slot0, slot1 } ) );
     pMesh->setMesh( mesh );
     pMesh->resolveRenderAssets();

@@ -146,7 +146,7 @@ namespace sw
         /** @brief 접속한 모두의 진행 쓰기를 맡기고 라우터에서 뗍니다. 두 번 불러도 됩니다. */
         virtual void shutdown() = 0;
         /** @brief 들인 접속의 아바타를 아바타 번호 차례로 채웁니다(먼저 비운다). */
-        virtual void collectAvatars( vector<HubAvatarSession>& outSessions ) const = 0;
+        virtual void collectAvatars( vector<HubAvatarSession>& outListSession ) const = 0;
         /** @brief 서버가 움직인 폰의 자리를 아바타에 옮깁니다(`HubSimulation::moveAvatar`). 규칙이 받지 않으면 부르는 쪽이 폰을 되돌린다. */
         virtual HubActionResult moveAvatar( uint32 avatarID, const AbsolutePosition& position, StepSeconds stepSeconds, bool bRiding ) = 0;
         /**
@@ -184,9 +184,9 @@ namespace sw
         void update();
 
         /** @brief 세션 대상의 `Server` 함수를 부릅니다. 보내지 못하면 0 입니다(`RemoteCallClient::callServer`). */
-        uint32 callServerFunction( string_view functionName, const vector<ReflectedValue>& arguments );
+        uint32 callServerFunction( string_view functionName, const vector<ReflectedValue>& listArgument );
         /** @brief 서버에 선 자기 폰의 장비(`CharacterEquipmentComponent`)에서 가방 명령을 부릅니다. 아바타를 아직 받지 못했거나 보내지 못하면 0 입니다. */
-        uint32 callEquipmentFunction( string_view functionName, const vector<ReflectedValue>& arguments );
+        uint32 callEquipmentFunction( string_view functionName, const vector<ReflectedValue>& listArgument );
         /** @brief 이 클라이언트에서 서버의 자기 가방을 비출 장비 @p bag 을 겁니다. 링크가 서 있는 동안 그 가방 명령은 서버로 가고, 서버가 보낸 상태 · 결과가 그 가방에 적힙니다. */
         void bindBag( CharacterEquipmentComponent& bag );
 
@@ -210,7 +210,7 @@ namespace sw
         };
 
         /** @brief 건 장비의 명령을 서버로 보냅니다(`CharacterEquipmentComponent::setRemoteSender`). */
-        bool sendBagCommand( string_view functionName, const vector<ReflectedValue>& arguments );
+        bool sendBagCommand( string_view functionName, const vector<ReflectedValue>& listArgument );
 
     private:
         HubPlayerController                  _agent;
@@ -218,9 +218,9 @@ namespace sw
         MMOClientView                        _view;
         BagUpdates                           _bagUpdates;
         WeakRef<CharacterEquipmentComponent> _bag; ///< 서버의 가방을 비추는 장비(`bindBag`)
-        vector<RemoteCallRejectedBody>       _rejectScratchList;
-        vector<MMOClientEvent>               _eventScratchList;
-        vector<Subscription>                 _subscriptions;
+        vector<RemoteCallRejectedBody>       _listRejectScratch;
+        vector<MMOClientEvent>               _listEventScratch;
+        vector<Subscription>                 _listSubscription;
         Subscription                         _targetSubscription;  ///< 원격 호출 대상 `_agent` 의 등록
         uint32                               _lastBagCallSequence; ///< 마지막 가방 명령의 호출 순번. 호출 층의 거절이 이 명령의 것인지 가른다
         uint8                                _bActive;

@@ -55,13 +55,13 @@ namespace sw::editor
     struct ProjectSettingsJSONNode
     {
         JSONType       _type{ JSONType::Null };
-        string         _key;      ///< 객체 멤버면 키, 배열 원소 · 루트면 비었다
-        string         _text;     ///< 글 · 수 · 불의 글(따옴표 안쪽, `0.01`, `true`). 컨테이너 · null 은 비었다
-        vector<uint32> _children; ///< 배열 · 객체의 자식 노드 번호(순서 그대로)
+        string         _key;       ///< 객체 멤버면 키, 배열 원소 · 루트면 비었다
+        string         _text;      ///< 글 · 수 · 불의 글(따옴표 안쪽, `0.01`, `true`). 컨테이너 · null 은 비었다
+        vector<uint32> _listChild; ///< 배열 · 객체의 자식 노드 번호(순서 그대로)
 
-        ProjectSettingsJSONSpan _source;         ///< 원문 범위 — 바뀌지 않은 노드는 이 글을 그대로 쓴다
-        string                  _textAtOpen;     ///< 열 때의 `_text`(말단이 바뀌었는지 본다)
-        vector<uint32>          _childrenAtOpen; ///< 열 때의 `_children`(원소를 더하거나 뺐는지 본다)
+        ProjectSettingsJSONSpan _source;          ///< 원문 범위 — 바뀌지 않은 노드는 이 글을 그대로 쓴다
+        string                  _textAtOpen;      ///< 열 때의 `_text`(말단이 바뀌었는지 본다)
+        vector<uint32>          _listChildAtOpen; ///< 열 때의 `_listChild`(원소를 더하거나 뺐는지 본다)
 
         /** @brief 편집이 새로 더한 노드입니다 — 원문 범위 · 열 때의 값이 없다. 부분 집합 초기화(빠진 필드 경고)를 쓰지 않게 한 곳에서 만든다. */
         [[nodiscard]] static ProjectSettingsJSONNode makeAdded( JSONType type, string key )
@@ -76,7 +76,7 @@ namespace sw::editor
         [[nodiscard]] uint64 getHeldBytes() const
         {
             const size_t textBytes  = _key.size() + _text.size() + _textAtOpen.size();
-            const size_t childBytes = ( _children.size() + _childrenAtOpen.size() ) * sizeof( uint32 );
+            const size_t childBytes = ( _listChild.size() + _listChildAtOpen.size() ) * sizeof( uint32 );
             return static_cast<uint64>( sizeof( ProjectSettingsJSONNode ) + textBytes + childBytes );
         }
     };
@@ -121,7 +121,7 @@ namespace sw::editor
         [[nodiscard]] bool saveDocument( AssetWriter& writer );
 
         /** @brief 열려 있으면 true 입니다. */
-        [[nodiscard]] bool isOpen() const { return _nodes.empty() == false; }
+        [[nodiscard]] bool isOpen() const { return _listNode.empty() == false; }
         /** @brief 고치지 않는 파일이면 true 입니다(까닭은 `getReadOnlyReason`). */
         [[nodiscard]] bool isReadOnly() const { return _readOnlyReason != ProjectSettingsReadOnlyReason::None; }
         /** @brief 고치지 않는 까닭입니다. */
@@ -133,7 +133,7 @@ namespace sw::editor
         /** @brief 루트에서 닿는 말단 값(글 · 수 · 불 · null) 수입니다(감시 값). */
         [[nodiscard]] uint32 countLeaves() const;
         /** @brief 노드 @p node 입니다. */
-        [[nodiscard]] const ProjectSettingsJSONNode& getNode( uint32 node ) const { return _nodes[node]; }
+        [[nodiscard]] const ProjectSettingsJSONNode& getNode( uint32 node ) const { return _listNode[node]; }
 
         /**
          * @brief 말단 @p node 의 값을 @p text 로 바꿉니다. 수는 JSON 수 글, 불은 `true` · `false` 여야 한다. 맞지 않거나 컨테이너 · null · 읽기 전용이면 바꾸지 않고 false 입니다.
@@ -181,7 +181,7 @@ namespace sw::editor
         using MeasureDelegate = EditorDocumentState<vector<ProjectSettingsJSONNode>>::MeasureDelegate;
 
     private:
-        vector<ProjectSettingsJSONNode> _nodes;
+        vector<ProjectSettingsJSONNode> _listNode;
         DiskPath                        _absolutePath;
         string                          _sourceText; ///< 열 때 읽은 글 — 노드 범위(`_source`)가 가리킨다
         /// 마지막으로 읽거나 저장한 글과 트리 스냅숏 되돌리기 기록(창 스택에 오른다). 노드가 원문 범위를 들어 되돌린 트리도 바뀐 범위만 고쳐 쓴다. 미저장은 이 문서의 편집 단계 번호로 본다

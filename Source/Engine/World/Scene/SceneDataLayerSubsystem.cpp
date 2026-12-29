@@ -24,8 +24,8 @@ namespace sw
     SceneDataLayerSubsystem::SceneDataLayerSubsystem( GameObjectManager& /*manager*/ )
         : _pScene{ nullptr }
         , _settings{}
-        , _groups{}
-        , _activeLayerSet{}
+        , _listGroup{}
+        , _uniqueActiveLayer{}
         , _objectGroups{}
         , _layerTags{}
         , _activeSerial{ 0 }
@@ -34,41 +34,41 @@ namespace sw
     {
     }
 
-    void SceneDataLayerSubsystem::beginScene( Scene& scene, const SceneSettings& settings, vector<SceneDocument::GameObjectNode> layeredNodes, const bool bActivateAll )
+    void SceneDataLayerSubsystem::beginScene( Scene& scene, const SceneSettings& settings, vector<SceneDocument::GameObjectNode> listLayeredNode, const bool bActivateAll )
     {
         _pScene   = &scene;
         _settings = settings;
-        scene.recordHeldFileIDs( layeredNodes ); // 켜지 않은 레이어의 씬 오브젝트는 오브젝트가 없다
-        _groups.clear();
-        _activeLayerSet.clear();
+        scene.recordHeldFileIDs( listLayeredNode ); // 켜지 않은 레이어의 씬 오브젝트는 오브젝트가 없다
+        _listGroup.clear();
+        _uniqueActiveLayer.clear();
         _objectGroups.clear();
-        for ( const SceneDataLayerDef& layer : settings._dataLayers )
+        for ( const SceneDataLayerDef& layer : settings._listDataLayer )
         {
             if ( bActivateAll || layer._bInitiallyActive )
-                _activeLayerSet.insert( layer._name );
+                _uniqueActiveLayer.insert( layer._name );
         }
-        for ( SceneDocument::GameObjectNode& node : layeredNodes )
+        for ( SceneDocument::GameObjectNode& node : listLayeredNode )
         {
-            // 메모리에서 만든 문서는 문서 읽기의 검사를 거치지 않는다. 선언하지 않은 레이어의 묶음은 켤 수 없어 영영 안 오르고, 레이어가 없는 묶음은 묶음의 이름(`_layers[0]`)이 없다.
-            const string* pUndeclared = settings.findUndeclaredDataLayer( node._dataLayers );
-            if ( node._dataLayers.empty() || pUndeclared != nullptr )
+            // 메모리에서 만든 문서는 문서 읽기의 검사를 거치지 않는다. 선언하지 않은 레이어의 묶음은 켤 수 없어 영영 안 오르고, 레이어가 없는 묶음은 묶음의 이름(`_listLayer[0]`)이 없다.
+            const string* pUndeclared = settings.findUndeclaredDataLayer( node._listDataLayer );
+            if ( node._listDataLayer.empty() || pUndeclared != nullptr )
             {
                 SW_LOG_ERROR_ID( "SceneDataLayers.NodeLayerNotDeclared", "Scene '%#' entity '%#' is on data layer '%#' that the scene does not declare (or on none) - it is not loaded", scene.getName(), node._name,
                                  pUndeclared != nullptr ? *pUndeclared : string{} );
                 continue;
             }
-            Group* pGroup = VectorUtil::findIf( _groups, [&node]( const Group& group )
-            { return group._layers == node._dataLayers; } );
+            Group* pGroup = VectorUtil::findIf( _listGroup, [&node]( const Group& group )
+            { return group._listLayer == node._listDataLayer; } );
             if ( pGroup == nullptr )
             {
-                pGroup          = &_groups.emplace_back();
-                pGroup->_layers = node._dataLayers;
+                pGroup             = &_listGroup.emplace_back();
+                pGroup->_listLayer = node._listDataLayer;
             }
-            pGroup->_nodes.push_back( std::move( node ) );
+            pGroup->_listNode.push_back( std::move( node ) );
         }
         // 대상의 레이어 ⊆ 가리키는 쪽의 레이어이므로(쿠커가 검사한다) 집합이 작은 묶음이 먼저 올라야 한다. 이름 순서는 결정성을 위해서다.
-        VectorUtil::sort( _groups, []( const Group& lhs, const Group& rhs )
-        { return lhs._layers.size() != rhs._layers.size() ? lhs._layers.size() < rhs._layers.size() : lhs._layers < rhs._layers; } );
+        VectorUtil::sort( _listGroup, []( const Group& lhs, const Group& rhs )
+        { return lhs._listLayer.size() != rhs._listLayer.size() ? lhs._listLayer.size() < rhs._listLayer.size() : lhs._listLayer < rhs._listLayer; } );
         _bDirty = SW_FALSE;
         publishActiveLayers();
         applyGroups();
@@ -77,10 +77,10 @@ namespace sw
     void SceneDataLayerSubsystem::publishActiveLayers()
     {
         ++_activeSerial;
-        vector<string> activeList;
-        collectActiveLayers( activeList );
+        vector<string> listActive;
+        collectActiveLayers( listActive );
         // 새 몫을 건 뒤 앞 몫이 풀린다 — 그대로 켜진 레이어의 태그는 꺼졌다 켜지지 않는다. '.' 이 든 레이어 이름은 태그가 될 수 없다(`AssetTags` 가 오류로 남긴다).
-        _layerTags = engine::getSubsystem<AssetTags>().addAxisValues( AssetTags::kLayerAxis, activeList );
+        _layerTags = engine::getSubsystem<AssetTags>().addAxisValues( AssetTags::kLayerAxis, listActive );
     }
 
     void SceneDataLayerSubsystem::update( GameSeconds /*deltaTime*/ )
@@ -95,8 +95,8 @@ namespace sw
     {
         if ( _pScene == nullptr )
             return;
-        _groups.clear();
-        _activeLayerSet.clear();
+        _listGroup.clear();
+        _uniqueActiveLayer.clear();
         _objectGroups.clear();
         _pScene = nullptr;
         _bDirty = SW_FALSE;
@@ -107,9 +107,9 @@ namespace sw
     {
         // 매니저가 오브젝트를 비웠다(세이브 복원) — 묶음 · 켜진 레이어 · 떠 둔 상태는 지키고 지은 표시만 지운다. 다음 갱신이 켜진 묶음을 다시 짓는다(스트리밍 셀과 같다).
         // 씬을 받지 않은 매니저(소멸 · 미리보기)는 지킬 것이 없다.
-        for ( Group& group : _groups )
+        for ( Group& group : _listGroup )
         {
-            group._objectIDs.clear();
+            group._listObjectID.clear();
             group._bBuilt  = SW_FALSE;
             group._bFailed = SW_FALSE;
         }
@@ -126,9 +126,9 @@ namespace sw
         }
         const string key{ name };
         if ( bActive )
-            _activeLayerSet.insert( key );
+            _uniqueActiveLayer.insert( key );
         else
-            _activeLayerSet.erase( key );
+            _uniqueActiveLayer.erase( key );
         _bDirty = SW_TRUE;
         publishActiveLayers();
         return true;
@@ -136,46 +136,46 @@ namespace sw
 
     bool SceneDataLayerSubsystem::isLayerActive( string_view name ) const
     {
-        return ContainerUtil::contains( _activeLayerSet, name );
+        return ContainerUtil::contains( _uniqueActiveLayer, name );
     }
 
-    bool SceneDataLayerSubsystem::isEveryLayerActive( const vector<string>& layers ) const
+    bool SceneDataLayerSubsystem::isEveryLayerActive( const vector<string>& listLayer ) const
     {
-        for ( const string& layer : layers )
+        for ( const string& layer : listLayer )
         {
-            if ( ContainerUtil::contains( _activeLayerSet, layer ) == false )
+            if ( ContainerUtil::contains( _uniqueActiveLayer, layer ) == false )
                 return false;
         }
         return true;
     }
 
-    void SceneDataLayerSubsystem::collectActiveLayers( vector<string>& outLayers ) const
+    void SceneDataLayerSubsystem::collectActiveLayers( vector<string>& outListLayer ) const
     {
-        outLayers.clear();
-        for ( const string& layer : _activeLayerSet )
+        outListLayer.clear();
+        for ( const string& layer : _uniqueActiveLayer )
         {
-            outLayers.push_back( layer );
+            outListLayer.push_back( layer );
         }
-        VectorUtil::sort( outLayers );
+        VectorUtil::sort( outListLayer );
     }
 
     SceneDataLayerSubsystem::State SceneDataLayerSubsystem::captureState() const
     {
         State state{};
-        state._groups = _groups;
-        collectActiveLayers( state._activeLayers );
+        state._listGroup = _listGroup;
+        collectActiveLayers( state._listActiveLayer );
         return state;
     }
 
     void SceneDataLayerSubsystem::restoreState( Scene& scene, const SceneSettings& settings, State state )
     {
-        _pScene   = &scene;
-        _settings = settings;
-        _groups   = std::move( state._groups );
-        _activeLayerSet.clear();
-        for ( const string& layer : state._activeLayers )
+        _pScene    = &scene;
+        _settings  = settings;
+        _listGroup = std::move( state._listGroup );
+        _uniqueActiveLayer.clear();
+        for ( const string& layer : state._listActiveLayer )
         {
-            _activeLayerSet.insert( layer );
+            _uniqueActiveLayer.insert( layer );
         }
         rebuildObjectGroupMap();
         _bDirty = SW_FALSE;
@@ -185,9 +185,9 @@ namespace sw
     void SceneDataLayerSubsystem::rebuildObjectGroupMap()
     {
         _objectGroups.clear();
-        for ( uint32 groupIndex = 0; groupIndex < static_cast<uint32>( _groups.size() ); ++groupIndex )
+        for ( uint32 groupIndex = 0; groupIndex < static_cast<uint32>( _listGroup.size() ); ++groupIndex )
         {
-            for ( const uint64 objectID : _groups[groupIndex]._objectIDs )
+            for ( const uint64 objectID : _listGroup[groupIndex]._listObjectID )
             {
                 _objectGroups.set( objectID, groupIndex );
             }
@@ -203,7 +203,7 @@ namespace sw
     {
         const optional<uint32> groupIndex = _objectGroups.take( objectID );
         if ( groupIndex.has_value() )
-            (void)VectorUtil::removeValue( _groups[*groupIndex]._objectIDs, objectID );
+            (void)VectorUtil::removeValue( _listGroup[*groupIndex]._listObjectID, objectID );
     }
 
     bool SceneDataLayerSubsystem::isGroupObject( const uint64 objectID ) const
@@ -213,15 +213,15 @@ namespace sw
 
     void SceneDataLayerSubsystem::SavedGroup::serializeState( StateIO& io )
     {
-        io.list( _layers );
+        io.list( _listLayer );
         io.flag( _bStateHeld );
-        SceneDocument::serializeSavedNodes( io, _heldNodes, "save game (data layers)" );
+        SceneDocument::serializeSavedNodes( io, _listHeldNode, "save game (data layers)" );
     }
 
     void SceneDataLayerSubsystem::SaveState::serializeState( StateIO& io )
     {
-        io.list( _activeLayers );
-        io.list( _groups, sizeof( uint32 ) * 2 + sizeof( uint8 ), [&io]( SavedGroup& group )
+        io.list( _listActiveLayer );
+        io.list( _listGroup, sizeof( uint32 ) * 2 + sizeof( uint8 ), [&io]( SavedGroup& group )
         { io.value( group ); } );
         io.end();
     }
@@ -232,21 +232,21 @@ namespace sw
         state            = SaveState{};
         if ( _pScene != nullptr )
         {
-            collectActiveLayers( state._activeLayers );
-            state._groups.reserve( _groups.size() );
-            for ( const Group& group : _groups )
+            collectActiveLayers( state._listActiveLayer );
+            state._listGroup.reserve( _listGroup.size() );
+            for ( const Group& group : _listGroup )
             {
                 // 지은 묶음은 지금 떠서 싣는다(그동안 바뀌었을 수 있다). 내려간 묶음은 떠 둔 상태가 있으면 그것을, 없으면 문서 그대로라 싣지 않는다.
-                SavedGroup& saved = state._groups.emplace_back();
-                saved._layers     = group._layers;
+                SavedGroup& saved = state._listGroup.emplace_back();
+                saved._listLayer  = group._listLayer;
                 saved._bStateHeld = group._bBuilt || group._bStateHeld;
-                if ( group._bBuilt && _pScene->captureCellNodes( group._objectIDs, saved._heldNodes ) == false )
+                if ( group._bBuilt && _pScene->captureCellNodes( group._listObjectID, saved._listHeldNode ) == false )
                 {
                     state = SaveState{};
                     return false;
                 }
                 if ( group._bBuilt == false && group._bStateHeld )
-                    saved._heldNodes = group._heldNodes; // 내릴 때 상태를 잃은 노드는 담겨 오고 쓰기가 거절한다(`SceneDocument::writeSavedNodes`)
+                    saved._listHeldNode = group._listHeldNode; // 내릴 때 상태를 잃은 노드는 담겨 오고 쓰기가 거절한다(`SceneDocument::writeSavedNodes`)
             }
         }
         return true;
@@ -266,44 +266,44 @@ namespace sw
     {
         if ( _pScene == nullptr )
         {
-            if ( state._activeLayers.empty() == false || state._groups.empty() == false )
+            if ( state._listActiveLayer.empty() == false || state._listGroup.empty() == false )
                 SW_LOG_ERROR_ID( "SceneDataLayers.SaveWithoutLayers", "The save carries data layer state but the active scene has no data layers - it is not restored" );
             return;
         }
-        _activeLayerSet.clear();
-        for ( const string& layer : state._activeLayers )
+        _uniqueActiveLayer.clear();
+        for ( const string& layer : state._listActiveLayer )
         {
             if ( _settings.findDataLayer( layer ) == nullptr )
             {
                 SW_LOG_ERROR_ID( "SceneDataLayers.SaveLayerNotDeclared", "The save turns on data layer '%#' that this scene does not declare - it stays off", layer );
                 continue;
             }
-            _activeLayerSet.insert( layer );
+            _uniqueActiveLayer.insert( layer );
         }
-        for ( SavedGroup& saved : state._groups )
+        for ( SavedGroup& saved : state._listGroup )
         {
             Group* pGroup = nullptr;
-            for ( Group& group : _groups )
+            for ( Group& group : _listGroup )
             {
-                pGroup = pGroup == nullptr && group._layers == saved._layers ? &group : pGroup;
+                pGroup = pGroup == nullptr && group._listLayer == saved._listLayer ? &group : pGroup;
             }
             if ( pGroup == nullptr )
             {
                 SW_LOG_ERROR_ID( "SceneDataLayers.SaveGroupUnknown", "The save carries a data layer group ('%#' first) this scene does not have - its entities are not restored",
-                                 saved._layers.empty() ? string{} : saved._layers[0] );
+                                 saved._listLayer.empty() ? string{} : saved._listLayer[0] );
                 continue;
             }
             if ( pGroup->_bBuilt )
             {
-                _pScene->unloadCell( pGroup->_objectIDs ); // 복원은 비운 매니저 위다 — 남은 오브젝트가 있으면 세이브의 상태로 갈아 끼운다
-                pGroup->_objectIDs.clear();
+                _pScene->unloadCell( pGroup->_listObjectID ); // 복원은 비운 매니저 위다 — 남은 오브젝트가 있으면 세이브의 상태로 갈아 끼운다
+                pGroup->_listObjectID.clear();
                 pGroup->_bBuilt = SW_FALSE;
                 ++_groupSerial;
             }
-            _pScene->recordHeldFileIDs( saved._heldNodes );
-            pGroup->_heldNodes  = std::move( saved._heldNodes );
-            pGroup->_bStateHeld = saved._bStateHeld;
-            pGroup->_bFailed    = SW_FALSE;
+            _pScene->recordHeldFileIDs( saved._listHeldNode );
+            pGroup->_listHeldNode = std::move( saved._listHeldNode );
+            pGroup->_bStateHeld   = saved._bStateHeld;
+            pGroup->_bFailed      = SW_FALSE;
         }
         rebuildObjectGroupMap();
         _bDirty = SW_TRUE;
@@ -312,44 +312,44 @@ namespace sw
 
     void SceneDataLayerSubsystem::applyGroups()
     {
-        for ( size_t index = _groups.size(); index > 0; --index )
+        for ( size_t index = _listGroup.size(); index > 0; --index )
         {
-            Group& group = _groups[index - 1];
-            if ( group._bBuilt == SW_FALSE || isEveryLayerActive( group._layers ) )
+            Group& group = _listGroup[index - 1];
+            if ( group._bBuilt == SW_FALSE || isEveryLayerActive( group._listLayer ) )
                 continue;
-            // 다시 켤 때 이 상태로 짓는다 — 내리기 전에 뜬다(런타임 칸까지, 스트리밍 셀과 같다). 문서(`_nodes`)는 저장이 다시 쓰도록 그대로 둔다.
-            _pScene->captureNodesForUnload( group._objectIDs, group._heldNodes );
+            // 다시 켤 때 이 상태로 짓는다 — 내리기 전에 뜬다(런타임 칸까지, 스트리밍 셀과 같다). 문서(`_listNode`)는 저장이 다시 쓰도록 그대로 둔다.
+            _pScene->captureNodesForUnload( group._listObjectID, group._listHeldNode );
             group._bStateHeld = SW_TRUE;
-            for ( const uint64 objectID : group._objectIDs )
+            for ( const uint64 objectID : group._listObjectID )
             {
                 _objectGroups.erase( objectID );
             }
-            _pScene->unloadCell( group._objectIDs );
-            group._objectIDs.clear();
+            _pScene->unloadCell( group._listObjectID );
+            group._listObjectID.clear();
             group._bBuilt = SW_FALSE;
             ++_groupSerial;
         }
-        for ( Group& group : _groups )
+        for ( Group& group : _listGroup )
         {
-            const bool bStable = group._bBuilt || group._bFailed || isEveryLayerActive( group._layers ) == false;
+            const bool bStable = group._bBuilt || group._bFailed || isEveryLayerActive( group._listLayer ) == false;
             if ( bStable )
                 continue;
-            group._objectIDs.clear();
-            if ( _pScene->instantiateLayerNodes( group._bStateHeld ? group._heldNodes : group._nodes, group._objectIDs ) )
+            group._listObjectID.clear();
+            if ( _pScene->instantiateLayerNodes( group._bStateHeld ? group._listHeldNode : group._listNode, group._listObjectID ) )
             {
                 group._bBuilt = SW_TRUE;
                 ++_groupSerial;
-                for ( const uint64 objectID : group._objectIDs )
+                for ( const uint64 objectID : group._listObjectID )
                 {
-                    _objectGroups.set( objectID, static_cast<uint32>( &group - _groups.data() ) );
+                    _objectGroups.set( objectID, static_cast<uint32>( &group - _listGroup.data() ) );
                 }
                 continue;
             }
             // 묶음은 레이어가 하나 이상이다 — `beginScene` 이 레이어 없는 씬 오브젝트를 받지 않고, `restoreState` 는 그 묶음을 뜬 것이다.
-            SW_LOG_ERROR_ID( "SceneDataLayers.GroupNotBuilt", "Scene '%#' could not load the entities of a data layer group ('%#' first) - they stay unloaded", _pScene->getName(), group._layers[0] );
+            SW_LOG_ERROR_ID( "SceneDataLayers.GroupNotBuilt", "Scene '%#' could not load the entities of a data layer group ('%#' first) - they stay unloaded", _pScene->getName(), group._listLayer[0] );
             // 반쯤 지은 것을 남기지 않는다.
-            _pScene->unloadCell( group._objectIDs );
-            group._objectIDs.clear();
+            _pScene->unloadCell( group._listObjectID );
+            group._listObjectID.clear();
             group._bFailed = SW_TRUE;
         }
     }

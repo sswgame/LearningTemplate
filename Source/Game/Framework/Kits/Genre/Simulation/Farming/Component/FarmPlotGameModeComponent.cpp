@@ -55,7 +55,7 @@ namespace sw
             SW_LOG_ERROR_ID( "FarmPlot.NoHarvestedFlag", "[FarmPlot] the field cannot start - the harvested flag is not named" );
             return false;
         }
-        if ( _stateSettings._clock._seasons.empty() ) // 빈 목록은 계절 하나("Default")라 작물 계절과 맞지 않아 아무것도 자라지 않는다
+        if ( _stateSettings._clock._listSeason.empty() ) // 빈 목록은 계절 하나("Default")라 작물 계절과 맞지 않아 아무것도 자라지 않는다
         {
             SW_LOG_ERROR_ID( "FarmPlot.NoSeasons", "[FarmPlot] 디렉터의 State Settings 시계에 계절이 없어 밭을 열지 않는다" );
             return false;
@@ -102,12 +102,12 @@ namespace sw
         return true;
     }
 
-    void FarmPlotGameModeComponent::collectMinigameResult( vector<MinigameResultValue>& outValues ) const
+    void FarmPlotGameModeComponent::collectMinigameResult( vector<MinigameResultValue>& outListValue ) const
     {
         const GameObject* const      pPlayerState = findPlayerState();
         const WalletComponent* const pWallet      = pPlayerState != nullptr ? pPlayerState->getComponent<WalletComponent>() : nullptr;
         if ( pWallet != nullptr && _pCropCatalog.get() != nullptr ) // 밭이 열리지 못한 판은 카탈로그가 없다
-            MinigameResultValue::addMoney( outValues, pWallet->getWallet().getBalance( _pCropCatalog->getCurrency() ) - _startingGold );
+            MinigameResultValue::addMoney( outListValue, pWallet->getWallet().getBalance( _pCropCatalog->getCurrency() ) - _startingGold );
     }
 
     void FarmPlotGameModeComponent::updateGame( GameSeconds /*frameTime*/ )

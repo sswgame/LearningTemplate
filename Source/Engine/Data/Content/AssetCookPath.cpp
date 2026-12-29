@@ -49,38 +49,38 @@ namespace sw
         return AssetCookPathInternal::hasRole( match, AssetSuffixRole::CookSource ) && match._pType->_name == type._name;
     }
 
-    void AssetCookPath::appendSourceSuffixes( const AssetTypeDesc& type, vector<string_view>& outSuffixes )
+    void AssetCookPath::appendSourceSuffixes( const AssetTypeDesc& type, vector<string_view>& outListSuffix )
     {
         for ( uint32 index = 0; index < type._suffixCount; ++index )
         {
             if ( type._pSuffix[index]._role == AssetSuffixRole::CookSource )
-                outSuffixes.push_back( type._pSuffix[index]._text );
+                outListSuffix.push_back( type._pSuffix[index]._text );
         }
     }
 
-    bool AssetCookPath::collectFilesToCook( const AbsolutePath& contentRoot, const vector<string_view>& suffixes, vector<CookSourceFile>& outSources )
+    bool AssetCookPath::collectFilesToCook( const AbsolutePath& contentRoot, const vector<string_view>& listSuffix, vector<CookSourceFile>& outListSource )
     {
-        outSources.clear();
+        outListSource.clear();
         // 접미사가 모두 같은 확장자(`.xml`)로 끝나면 나열에서 거른다. 콘텐츠 트리의 텍스처 · 메시까지 목록에 담지 않으려는 것이다.
         const auto getLastExtension = []( string_view suffix )
         {
             const size_t dot = suffix.rfind( '.' );
             return dot == string_view::npos ? string_view{} : suffix.substr( dot );
         };
-        string_view extension = suffixes.empty() ? string_view{} : getLastExtension( suffixes.front() );
-        for ( const string_view suffix : suffixes )
+        string_view extension = listSuffix.empty() ? string_view{} : getLastExtension( listSuffix.front() );
+        for ( const string_view suffix : listSuffix )
         {
             extension = getLastExtension( suffix ) == extension ? extension : string_view{};
         }
-        vector<AbsolutePath> files;
-        if ( AssetPaths::collectContentFiles( contentRoot, extension, files ) == false )
+        vector<AbsolutePath> listFile;
+        if ( AssetPaths::collectContentFiles( contentRoot, extension, listFile ) == false )
             return false;
-        VectorUtil::sort( files ); // 같은 쿠킹본을 쓰는 두 소스 가운데 어느 것이 먼저인지 · 출력 순서가 실행마다 같다
+        VectorUtil::sort( listFile ); // 같은 쿠킹본을 쓰는 두 소스 가운데 어느 것이 먼저인지 · 출력 순서가 실행마다 같다
 
-        for ( AbsolutePath& filePath : files )
+        for ( AbsolutePath& filePath : listFile )
         {
             bool bSuffix = false;
-            for ( const string_view suffix : suffixes )
+            for ( const string_view suffix : listSuffix )
             {
                 bSuffix = bSuffix || StringUtil::endsWith( filePath.str(), suffix, TextCase::IgnoreCase );
             }
@@ -93,7 +93,7 @@ namespace sw
                 SW_LOG_ERROR_ID( "AssetCookPath.ScannedFileNotAssetID", "Cook scan listed '%#', which is not an asset id under the content root '%#'", filePath.str(), contentRoot.str() );
                 return false;
             }
-            outSources.push_back( CookSourceFile{ std::move( assetID ), std::move( filePath ) } );
+            outListSource.push_back( CookSourceFile{ std::move( assetID ), std::move( filePath ) } );
         }
         return true;
     }

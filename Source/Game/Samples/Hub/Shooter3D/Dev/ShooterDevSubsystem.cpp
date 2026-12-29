@@ -121,8 +121,8 @@ namespace sw
                     _motionTrace = "frame,dt,feetX,feetZ,lookYaw,bodyX,bodyY,bodyZ,bodyYaw,pelvisX,pelvisY,pelvisZ,spineX,spineY,spineZ,handRX,handRY,handRZ,handLX,handLY,handLZ,"
                                    "camX,camY,camZ,camYaw,viewGunX,viewGunY,viewGunZ,bodyGunX,bodyGunY,bodyGunZ,enemyX,enemyZ,state\n";
                 }
-                static constexpr const utf8* kBones[4] = { "pelvis", "spine_03", "hand_r", "hand_l" };
-                float3                       bones[4]{};
+                static constexpr const utf8* kArrBone[4] = { "pelvis", "spine_03", "hand_r", "hand_l" };
+                float3                       arrBone[4]{};
                 float3                       body{};
                 float3                       bodyGun{};
                 float32                      bodyYaw = 0.0f;
@@ -139,14 +139,14 @@ namespace sw
                         for ( uint32 boneIndex = 0; boneIndex < 4; ++boneIndex )
                         {
                             float4x4 bone;
-                            if ( pUnit->tryGetBoneModelTransform( hashed_string( kBones[boneIndex] ), bone ) )
+                            if ( pUnit->tryGetBoneModelTransform( hashed_string( kArrBone[boneIndex] ), bone ) )
                             {
-                                bones[boneIndex] = float3::transform( bone.getTranslation(), world );
+                                arrBone[boneIndex] = float3::transform( bone.getTranslation(), world );
                             }
                             else if ( _bBoneErrorShown == SW_FALSE )
                             {
                                 _bBoneErrorShown = SW_TRUE;
-                                SW_LOG_ERROR_ID( "ShooterDevSubsystem.MotionTraceBoneMissing", "[Shooter] motion trace: the body skeleton has no bone '%#' - its columns stay 0", kBones[boneIndex] );
+                                SW_LOG_ERROR_ID( "ShooterDevSubsystem.MotionTraceBoneMissing", "[Shooter] motion trace: the body skeleton has no bone '%#' - its columns stay 0", kArrBone[boneIndex] );
                             }
                         }
                     }
@@ -188,7 +188,7 @@ namespace sw
                 const float3                              feet = pPlayer->getFeetPosition()._value;
                 StringBuilder<constant::buffer::kMax1024> row;
                 row.appendFormat( "%#,%.5f,%.4f,%.4f,%.4f,%.4f,%.4f,%.4f,%.4f", _traceFrame, deltaTime.count(), feet._x, feet._z, pPlayer->getLookYaw(), body._x, body._y, body._z, bodyYaw );
-                for ( const float3& bone : bones )
+                for ( const float3& bone : arrBone )
                 {
                     row.appendFormat( ",%.4f,%.4f,%.4f", bone._x, bone._y, bone._z );
                 }

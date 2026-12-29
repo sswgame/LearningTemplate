@@ -180,9 +180,9 @@ namespace sw
         PROPERTY( CustomState )
         RespawnFlow _respawn; ///< 다시 하기 흐름. 규칙(`makeRetryRules`)은 판을 열 때와 상태를 읽을 때 건다
         PROPERTY( Transient )
-        vector<LawWitness> _witnesses; ///< 걸음마다 쓰는 목격 후보 버퍼(저장하지 않는다)
+        vector<LawWitness> _listWitness; ///< 걸음마다 쓰는 목격 후보 버퍼(저장하지 않는다)
         PROPERTY( Transient )
-        vector<QuestEvent> _questEvents; ///< 걸음마다 쓰는 일지 알림 버퍼
+        vector<QuestEvent> _listQuestEvent; ///< 걸음마다 쓰는 일지 알림 버퍼
         PROPERTY( Transient )
         unique_ptr<HarborRunnerHUDViewModel> _hudViewModel; ///< HUD 가 보는 값(이 디렉터가 소유하고 HUD 는 빌려 쓴다)
 

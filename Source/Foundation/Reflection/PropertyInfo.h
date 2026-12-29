@@ -123,8 +123,8 @@ namespace sw
          *          파서가 값 하나와 시퀀스 원소만 허용하므로 필드당 하나면 충분합니다.
          */
         hashed_string                        _handleTargetTypeName;
-        vector<hashed_string>                _aliases;  ///< `PROPERTY( Alias = … )` 로 적은 다른 키 목록이다. 이름을 바꾸기 전의 키를 적는다
-        ReflectMetadataBox<PropertyMetadata> _metadata; ///< `PROPERTY()` 에 적은 메타데이터(`PropertyMetadata.h`)
+        vector<hashed_string>                _listAlias; ///< `PROPERTY( Alias = … )` 로 적은 다른 키 목록이다. 이름을 바꾸기 전의 키를 적는다
+        ReflectMetadataBox<PropertyMetadata> _metadata;  ///< `PROPERTY()` 에 적은 메타데이터(`PropertyMetadata.h`)
         /**
          * @brief 값(`_typeName`) · 원소(`_container._elementTypeName`) · 키(`_container._keyTypeName`) 형식에 묶은 레지스트리 사실입니다(세대마다 한 번 찾는다, `ReflectValueBinding`).
          * @details 직렬화기가 값 · 원소마다 이름으로 처리기 · 열거형 · 구조체를 다시 찾지 않게 한다. 묶음은 이름과 함께 쓴다 — 칸 이름을 바꾼 사본은 다시 묶는다.
@@ -174,7 +174,7 @@ namespace sw
          */
         bool matchesRedirectHash( const uint32 oldNameHash ) const noexcept
         {
-            return ContainerUtil::containsIf( _aliases, [&]( const hashed_string& alias )
+            return ContainerUtil::containsIf( _listAlias, [&]( const hashed_string& alias )
             { return alias.empty() == false && alias.getHash() == oldNameHash; } );
         }
 
@@ -187,7 +187,7 @@ namespace sw
         {
             if ( hashed_string::matchesWrittenName( text, _name.view() ) )
                 return true;
-            return ContainerUtil::containsIf( _aliases, [&]( const hashed_string& alias )
+            return ContainerUtil::containsIf( _listAlias, [&]( const hashed_string& alias )
             { return alias.empty() == false && hashed_string::matchesWrittenName( text, alias.view() ); } );
         }
 
@@ -196,9 +196,9 @@ namespace sw
         {
             if ( _name == nameOrAlias )
                 return true;
-            if ( _aliases.empty() )
+            if ( _listAlias.empty() )
                 return false;
-            return VectorUtil::contains( _aliases, nameOrAlias );
+            return VectorUtil::contains( _listAlias, nameOrAlias );
         }
 
         /** @brief 이 프로퍼티가 직렬화 가능한 컨테이너 래퍼를 가지고 있는지 반환합니다. */
@@ -401,7 +401,7 @@ namespace sw
          */
         [[nodiscard]] uint8 getRangeComponentCount( ReflectBuiltinIndex builtinIndex ) const;
         /** @brief 값 · 원소 주소 @p pValue 를 범위와 견줄 성분으로 읽습니다. 읽은 성분 수이고, 읽지 못하는 형식이거나 @p pValue 가 nullptr 이면 0 입니다. */
-        [[nodiscard]] uint8 readRangeComponents( ReflectBuiltinIndex builtinIndex, const void* pValue, float64 ( &outComponents )[kMaxRangeComponentCount] ) const;
+        [[nodiscard]] uint8 readRangeComponents( ReflectBuiltinIndex builtinIndex, const void* pValue, float64 ( &outArrComponent )[kMaxRangeComponentCount] ) const;
         /**
          * @brief Min · Max 를 적은 칸이면 범위 검사가 그 값을 읽을 수 있는지입니다. 적지 않은 칸은 true 입니다.
          * @details 읽는 칸은 비트필드 · 접근자가 아닌 칸의 값이나 중첩이 아닌 시퀀스의 원소이고, 형식은 `getRangeComponentCount` 가 0 이 아닌 것이다(`PropertyConstraints` 와 같은 갈래).

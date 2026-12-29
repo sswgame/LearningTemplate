@@ -71,7 +71,7 @@ namespace
             pBody->setMass( 600.0f );
             pBody->setLocalPosition( position );
             pBody->setLocalRotation( float3{ 0.0f, yaw, 0.0f } );
-            vector<BuoyancyPontoon> pontoons;
+            vector<BuoyancyPontoon> listPontoon;
             for ( const float32 z : { -2.2f, 0.0f, 2.2f } )
             {
                 for ( const float32 x : { -0.7f, 0.7f } )
@@ -79,10 +79,10 @@ namespace
                     BuoyancyPontoon pontoon;
                     pontoon._localPosition = float3{ x, -0.1f, z };
                     pontoon._radius        = 0.45f;
-                    pontoons.push_back( pontoon );
+                    listPontoon.push_back( pontoon );
                 }
             }
-            pFloat->setPontoons( pontoons );
+            pFloat->setPontoons( listPontoon );
             pFloat->setLinearDrag( 120.0f );
             return pBoat;
         }

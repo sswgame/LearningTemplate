@@ -25,7 +25,7 @@ namespace sw
             }
             EngineStructuredBuffer buffer{};
             if ( EnumTableUtil::tryGetEnumIf( [&isFieldOf]( EngineStructuredBuffer candidate )
-            { return isFieldOf( string_view{}, string_view( kEngineStructuredBufferNames[candidate] ) ); }, buffer ) )
+            { return isFieldOf( string_view{}, string_view( kArrEngineStructuredBufferName[candidate] ) ); }, buffer ) )
             {
                 outField = BindlessIndexField{ BindlessIndexField::Source::EngineStructuredBuffer, static_cast<uint32>( buffer ) };
                 return true;

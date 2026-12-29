@@ -22,7 +22,7 @@ namespace sw
             static int32 computeSpecificity( const InputCommand& command )
             {
                 int32 count = 0;
-                for ( const InputCommandStep& step : command._steps )
+                for ( const InputCommandStep& step : command._listStep )
                 {
                     count += step._direction != 0 ? 1 : 0;
                     for ( uint16 bits = step._buttons; bits != 0; bits = static_cast<uint16>( bits & ( bits - 1 ) ) )
@@ -65,7 +65,7 @@ namespace sw
     // InputCommandParser
     // ------------------------------------------------------------------------------
     InputCommandParser::InputCommandParser()
-        : _buttonNames{}
+        : _listButtonName{}
     {
         const bool bSet = setButtonNames( "1,2,3,4" );
         SW_ASSERT( bSet );
@@ -73,23 +73,23 @@ namespace sw
 
     bool InputCommandParser::setButtonNames( string_view names )
     {
-        vector<string> nameList  = StringUtil::splitToStrings( names, ", ", StringUtil::kSplitDropEmpty );
-        const bool     bBadCount = nameList.empty() || nameList.size() > InputCommandBufferInternal::kMaxButtonCount;
-        if ( bBadCount || VectorUtil::findDuplicate( nameList ) != nullptr )
+        vector<string> listName  = StringUtil::splitToStrings( names, ", ", StringUtil::kSplitDropEmpty );
+        const bool     bBadCount = listName.empty() || listName.size() > InputCommandBufferInternal::kMaxButtonCount;
+        if ( bBadCount || VectorUtil::findDuplicate( listName ) != nullptr )
             return false;
-        _buttonNames = std::move( nameList );
+        _listButtonName = std::move( listName );
         return true;
     }
 
     uint16 InputCommandParser::findButtonBit( string_view name ) const
     {
         // 이름은 setButtonNames 가 겹치지 않게 지킨다.
-        const optional<size_t> index = VectorUtil::findIndexIf( _buttonNames, [name]( const string& buttonName )
+        const optional<size_t> index = VectorUtil::findIndexIf( _listButtonName, [name]( const string& buttonName )
         { return string_view( buttonName ) == name; } );
         return index.has_value() ? static_cast<uint16>( 1u << *index ) : uint16{ 0 };
     }
 
-    bool InputCommandParser::parseStep( string_view token, vector<InputCommandStep>& outSteps ) const
+    bool InputCommandParser::parseStep( string_view token, vector<InputCommandStep>& outListStep ) const
     {
         // 줄임 낱말 — 여러 단계로 펼치고, 붙은 버튼은 마지막 단계에.
         const size_t      plus = token.find( '+' );
@@ -100,7 +100,7 @@ namespace sw
         const bool        bMotionToken = head == "qcf" || head == "qcb" || head == "dp";
         if ( bMotionToken )
         {
-            const uint8 motions[3][3] = {
+            const uint8 arrMotion[3][3] = {
                 {2, 3, 6},
                 {2, 1, 4},
                 {6, 2, 3}
@@ -109,10 +109,10 @@ namespace sw
             for ( int32 index = 0; index < 2; ++index )
             {
                 InputCommandStep motionStep;
-                motionStep._direction = motions[motion][index];
-                outSteps.push_back( motionStep );
+                motionStep._direction = arrMotion[motion][index];
+                outListStep.push_back( motionStep );
             }
-            step._direction = motions[motion][2];
+            step._direction = arrMotion[motion][2];
         }
         else if ( head.empty() == false )
         {
@@ -141,17 +141,17 @@ namespace sw
         } );
         if ( bAllButtons == false )
             return false;
-        outSteps.push_back( step );
+        outListStep.push_back( step );
         return true;
     }
 
     bool InputCommandParser::parse( string_view notation, InputCommand& outCommand ) const
     {
-        outCommand._steps.clear();
+        outCommand._listStep.clear();
         bool bOk = true;
         StringUtil::forEachToken( notation, ", ", [&]( string_view token )
-        { bOk = bOk && parseStep( token, outCommand._steps ); } );
-        return bOk && outCommand._steps.empty() == false;
+        { bOk = bOk && parseStep( token, outCommand._listStep ); } );
+        return bOk && outCommand._listStep.empty() == false;
     }
 
     // ------------------------------------------------------------------------------
@@ -209,16 +209,16 @@ namespace sw
 
     bool InputCommandBuffer::isCompleted( const InputCommand& command, int32 facing ) const
     {
-        if ( command._steps.empty() || _ring.empty() )
+        if ( command._listStep.empty() || _ring.empty() )
             return false;
         // 마지막 단계는 이번 틱에, 앞 단계들은 거꾸로 `_maxGap` 안에서.
         int32 framesAgo      = 0;
         int32 laterFrame     = constant::invalid_index::kInt32;
         uint8 laterDirection = 0;
-        for ( size_t stepIndex = command._steps.size(); stepIndex > 0; --stepIndex )
+        for ( size_t stepIndex = command._listStep.size(); stepIndex > 0; --stepIndex )
         {
-            const InputCommandStep& step  = command._steps[stepIndex - 1];
-            const bool              bLast = stepIndex == command._steps.size();
+            const InputCommandStep& step  = command._listStep[stepIndex - 1];
+            const bool              bLast = stepIndex == command._listStep.size();
             const int32             limit = bLast ? 0 : command._maxGap;
             // 같은 방향이 이어지면("f,f+2") 그 사이에 한 번은 떼야 한다 — 누르고 있기는 두 번 넣기가 아니다.
             const uint8 direction    = mirrorDirection( step._direction, facing );
@@ -243,10 +243,10 @@ namespace sw
         return true;
     }
 
-    const InputCommand* InputCommandBuffer::findCompleted( const vector<InputCommand>& commands, int32 facing ) const
+    const InputCommand* InputCommandBuffer::findCompleted( const vector<InputCommand>& listCommand, int32 facing ) const
     {
         const InputCommand* pBest = nullptr;
-        for ( const InputCommand& command : commands )
+        for ( const InputCommand& command : listCommand )
         {
             if ( isCompleted( command, facing ) == false )
                 continue;
@@ -261,8 +261,8 @@ namespace sw
         if ( candidate._priority != best._priority )
             return candidate._priority > best._priority;
         // 같은 우선도 — 단계가 많은 것, 단계 수도 같으면 방향 · 버튼을 더 많이 적은 것("d/f+1" 이 "1" 을 이긴다).
-        const size_t stepCount = candidate._steps.size();
-        const size_t bestCount = best._steps.size();
+        const size_t stepCount = candidate._listStep.size();
+        const size_t bestCount = best._listStep.size();
         if ( stepCount != bestCount )
             return stepCount > bestCount;
         return InputCommandBufferInternal::computeSpecificity( candidate ) > InputCommandBufferInternal::computeSpecificity( best );

@@ -26,8 +26,8 @@ namespace sw
     } // namespace
 
     AutomationFrameStats::AutomationFrameStats()
-        : _frameMillisecondsList{}
-        , _worstFrameScopes{}
+        : _listFrameMilliseconds{}
+        , _listWorstFrameScope{}
         , _lastFrameEnd{}
         , _worstFrameIndex{ 0 }
         , _bRecording{ SW_FALSE }
@@ -36,8 +36,8 @@ namespace sw
 
     void AutomationFrameStats::begin()
     {
-        _frameMillisecondsList.clear();
-        _worstFrameScopes.clear();
+        _listFrameMilliseconds.clear();
+        _listWorstFrameScope.clear();
         _lastFrameEnd    = MonotonicClock::now();
         _worstFrameIndex = 0;
         _bRecording      = SW_TRUE;
@@ -47,11 +47,11 @@ namespace sw
     {
         if ( _bRecording == false )
             return false;
-        _bRecording                  = SW_FALSE;
-        outSummary                   = summarize( std::move( _frameMillisecondsList ) );
-        outSummary._worstFrameScopes = std::move( _worstFrameScopes );
-        _frameMillisecondsList.clear();
-        _worstFrameScopes.clear();
+        _bRecording                     = SW_FALSE;
+        outSummary                      = summarize( std::move( _listFrameMilliseconds ) );
+        outSummary._listWorstFrameScope = std::move( _listWorstFrameScope );
+        _listFrameMilliseconds.clear();
+        _listWorstFrameScope.clear();
         return true;
     }
 
@@ -66,52 +66,52 @@ namespace sw
 
     void AutomationFrameStats::recordFrame( float64 milliseconds, const FrameProfilerSubsystem& profiler )
     {
-        const bool bWorst = _frameMillisecondsList.empty() || milliseconds > _frameMillisecondsList[_worstFrameIndex];
-        _frameMillisecondsList.push_back( milliseconds );
+        const bool bWorst = _listFrameMilliseconds.empty() || milliseconds > _listFrameMilliseconds[_worstFrameIndex];
+        _listFrameMilliseconds.push_back( milliseconds );
         if ( bWorst == false )
             return;
-        _worstFrameIndex = _frameMillisecondsList.size() - 1;
-        _worstFrameScopes.clear();
+        _worstFrameIndex = _listFrameMilliseconds.size() - 1;
+        _listWorstFrameScope.clear();
         if ( profiler.isEnabled() == false )
             return;
         // 자리는 구간마다 한 번만 잡고 이름은 프로파일러의 사본을 가리킨다 — 기록기의 할당이 측정 창의 프레임당 할당 수(예산 칸)에 들지 않게.
         const uint32 scopeCount = profiler.getScopeCount();
-        _worstFrameScopes.reserve( scopeCount );
+        _listWorstFrameScope.reserve( scopeCount );
         for ( uint32 slot = 0; slot < scopeCount; ++slot )
         {
             const utf8* const pName = profiler.findScopeName( slot );
             const uint64      calls = profiler.getLastFrameCount( slot );
             if ( pName == nullptr || calls == 0 )
                 continue;
-            _worstFrameScopes.push_back( FrameStatsScopeSample{ pName, profiler.getLastFrameNanos( slot ), calls } );
+            _listWorstFrameScope.push_back( FrameStatsScopeSample{ pName, profiler.getLastFrameNanos( slot ), calls } );
         }
     }
 
-    FrameStatsSummary AutomationFrameStats::summarize( vector<float64> millisecondList )
+    FrameStatsSummary AutomationFrameStats::summarize( vector<float64> listMillisecond )
     {
         FrameStatsSummary summary;
-        // 측정 창의 `FrameProfileReport::_worstFrameMicros` 와 같은 꼴(늘 같은 수, 모자란 칸은 0)이라 읽는 쪽이 두 기록을 한 식으로 센다.
-        summary._worstMillisecondsList.assign( FrameProfileReport::kWorstFrameCount, 0.0 );
-        if ( millisecondList.empty() )
+        // 측정 창의 `FrameProfileReport::_listWorstFrameMicro` 와 같은 꼴(늘 같은 수, 모자란 칸은 0)이라 읽는 쪽이 두 기록을 한 식으로 센다.
+        summary._listWorstMilliseconds.assign( FrameProfileReport::kWorstFrameCount, 0.0 );
+        if ( listMillisecond.empty() )
             return summary;
-        VectorUtil::sort( millisecondList );
-        const size_t count = millisecondList.size();
-        for ( size_t rank = 0; rank < summary._worstMillisecondsList.size() && rank < count; ++rank )
+        VectorUtil::sort( listMillisecond );
+        const size_t count = listMillisecond.size();
+        for ( size_t rank = 0; rank < summary._listWorstMilliseconds.size() && rank < count; ++rank )
         {
-            summary._worstMillisecondsList[rank] = millisecondList[count - 1 - rank];
+            summary._listWorstMilliseconds[rank] = listMillisecond[count - 1 - rank];
         }
         float64 total = 0.0;
-        for ( const float64 milliseconds : millisecondList )
+        for ( const float64 milliseconds : listMillisecond )
         {
             total += milliseconds;
         }
         // 빈 표본은 위에서 돌아갔다 — 백분위는 늘 있다.
-        const auto percentile = [&millisecondList]( uint32 percent )
-        { return *SampleStats::findNearestRankPercentile( millisecondList, percent ); };
+        const auto percentile = [&listMillisecond]( uint32 percent )
+        { return *SampleStats::findNearestRankPercentile( listMillisecond, percent ); };
         summary._frameCount             = static_cast<uint32>( count );
         summary._averageMilliseconds    = total / static_cast<float64>( count );
-        summary._minMilliseconds        = millisecondList.front();
-        summary._maxMilliseconds        = millisecondList.back();
+        summary._minMilliseconds        = listMillisecond.front();
+        summary._maxMilliseconds        = listMillisecond.back();
         summary._p50Milliseconds        = percentile( SampleStats::kPercentMedian );
         summary._p95Milliseconds        = percentile( SampleStats::kPercentHigh );
         summary._p99Milliseconds        = percentile( SampleStats::kPercentTail );
@@ -136,7 +136,7 @@ namespace sw
         writer.valueFloat( summary._maxMilliseconds );
         writer.key( "worstMs" );
         writer.beginArray();
-        for ( const float64 milliseconds : summary._worstMillisecondsList )
+        for ( const float64 milliseconds : summary._listWorstMilliseconds )
         {
             writer.valueFloat( milliseconds );
         }
@@ -153,7 +153,7 @@ namespace sw
         // 테스트(`AutomationFrameStatsTest.JSONScopeRowsMatchReportRows`)가 리플렉션이 쓴 줄과 견준다.
         writer.key( "worstFrameScopes" );
         writer.beginArray();
-        for ( const FrameStatsScopeSample& scope : summary._worstFrameScopes )
+        for ( const FrameStatsScopeSample& scope : summary._listWorstFrameScope )
         {
             const int64 micro = static_cast<int64>( scope._nanos / constant::time::kNanosecondsPerMicrosecond );
             writer.beginObject();

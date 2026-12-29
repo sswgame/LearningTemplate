@@ -70,7 +70,7 @@ namespace sw::editor
     uint32 RenderTargetPanel::getSelectedPassUseCount() const
     {
         const RenderTargetInfo* pSelected = _viewState.findSelected();
-        return pSelected != nullptr ? static_cast<uint32>( pSelected->_producers.size() + pSelected->_consumers.size() ) : 0u;
+        return pSelected != nullptr ? static_cast<uint32>( pSelected->_listProducer.size() + pSelected->_listConsumer.size() ) : 0u;
     }
 
     void RenderTargetPanel::drawToolbar()
@@ -78,7 +78,7 @@ namespace sw::editor
         constexpr float32 kSearchColumns = 37.0f; ///< 검색 칸의 글자 칸 수
         EditorWidgets::drawSearchField( "##rtsearch", _searchFilter, SW_LOCKEY( "EditorRenderTarget", "SearchHint" ), EditorWidth::columns( kSearchColumns ) );
         ImGui::SameLine();
-        ImGui::TextDisabled( "%s", SW_LOCKEYFORMAT( "EdFormat", "Targets", TextArgumentList().addInteger( "targetCount", static_cast<int64>( _viewState._targets.size() ) ) ).c_str() );
+        ImGui::TextDisabled( "%s", SW_LOCKEYFORMAT( "EdFormat", "Targets", TextArgumentList().addInteger( "targetCount", static_cast<int64>( _viewState._listTarget.size() ) ) ).c_str() );
 
         ImGui::SameLine();
         EditorWidgets::drawInlineLabel( SW_LOCKEY( "EdField", "Zoom" ) );
@@ -105,7 +105,7 @@ namespace sw::editor
 
         const ScopedEditorChild childScope = EditorWidgets::beginChild( "##rtlist", EditorSize{ EditorWidth::columns( kListColumns ), EditorHeight::inherit() }, ImGuiChildFlags_Borders );
         uint32                  shownCount = 0;
-        for ( const RenderTargetInfo& info : _viewState._targets )
+        for ( const RenderTargetInfo& info : _viewState._listTarget )
         {
             // 포맷 이름으로도 찾을 수 있어야 한다. "이 파이프라인의 HDR 타깃이 뭐지" 가 실제로 나오는 질문이다.
             const string_view formatName{ getEnumName( info._format ) };
@@ -130,7 +130,7 @@ namespace sw::editor
             }
         }
 
-        if ( _viewState._targets.empty() )
+        if ( _viewState._listTarget.empty() )
             ImGui::TextDisabled( "%s", SW_LOCKEY( "EditorRenderTarget", "NoTargets" ) );
         else if ( shownCount == 0 )
             ImGui::TextDisabled( "%s", SW_LOCKEY( "EditorRenderTarget", "NoFilterMatch" ) );
@@ -170,9 +170,9 @@ namespace sw::editor
                 ImGui::SameLine();
                 EditorWidgets::drawInlineLabel( SW_LOCKEY( "EdField", "NearFar" ) );
                 EditorChrome::setNextItemWidthColumns( kDepthPlaneColumns );
-                float32 planes[2]{ viewParams._nearPlane, viewParams._farPlane };
-                if ( EditorWidgets::dragFloat2( SW_WIDGET_ID( "##NearFar" ), planes, EditorWidgets::kDefaultDragSpeed, kMinDepthPlane, kMaxDepthPlane, "%.3f" ) )
-                    _viewModel.setDepthPlanes( planes[0], planes[1] );
+                float32 arrPlane[2]{ viewParams._nearPlane, viewParams._farPlane };
+                if ( EditorWidgets::dragFloat2( SW_WIDGET_ID( "##NearFar" ), arrPlane, EditorWidgets::kDefaultDragSpeed, kMinDepthPlane, kMaxDepthPlane, "%.3f" ) )
+                    _viewModel.setDepthPlanes( arrPlane[0], arrPlane[1] );
                 EditorWidgets::drawTooltip( SW_LOCKEY( "EditorRenderTarget", "NearFarTip" ) );
             }
             if ( hasSnapshot() )
@@ -222,9 +222,9 @@ namespace sw::editor
             return;
         ImGui::SameLine();
         EditorChrome::setNextItemWidthColumns( kRangeColumns );
-        float32 ranges[2]{ viewParams._rangeLow, viewParams._rangeHigh };
-        if ( EditorWidgets::dragFloat2( SW_WIDGET_ID( "##ValueRange" ), ranges, kRangeDragSpeed, -kRangeLimit, kRangeLimit, "%.4f" ) )
-            _viewModel.setValueRange( ranges[0], ranges[1] );
+        float32 arrRange[2]{ viewParams._rangeLow, viewParams._rangeHigh };
+        if ( EditorWidgets::dragFloat2( SW_WIDGET_ID( "##ValueRange" ), arrRange, kRangeDragSpeed, -kRangeLimit, kRangeLimit, "%.4f" ) )
+            _viewModel.setValueRange( arrRange[0], arrRange[1] );
         EditorAutomationTags::record( "renderTargets.valueRange" );
     }
 
@@ -237,13 +237,13 @@ namespace sw::editor
         const bool                   bCounted = _viewState._bHasHistogram != SW_FALSE;
         const RenderTargetHistogram  emptyHistogram{};
         const RenderTargetHistogram& histogram = bCounted ? _viewState._histogram : emptyHistogram;
-        float32                      heights[RenderTargetHistogram::kBucketCount];
+        float32                      arrHeight[RenderTargetHistogram::kBucketCount];
         for ( uint32 bucket = 0; bucket < RenderTargetHistogram::kBucketCount; ++bucket )
         {
-            heights[bucket] = static_cast<float32>( histogram._buckets[bucket] );
+            arrHeight[bucket] = static_cast<float32>( histogram._arrBucket[bucket] );
         }
         const ImVec2 size{ ImGui::GetContentRegionAvail().x, ImGui::GetTextLineHeight() * kHistogramLines };
-        EditorWidgets::plotHistogram( "##rthistogram", heights, static_cast<int32>( RenderTargetHistogram::kBucketCount ), 0, nullptr, 0.0f,
+        EditorWidgets::plotHistogram( "##rthistogram", arrHeight, static_cast<int32>( RenderTargetHistogram::kBucketCount ), 0, nullptr, 0.0f,
                                       static_cast<float32>( MathUtil::max( histogram._peakCount, 1u ) ), EditorSize::measured( size ) );
         EditorAutomationTags::record( "renderTargets.histogram" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorRenderTarget", "HistogramTip" ) );
@@ -281,7 +281,7 @@ namespace sw::editor
         {
             if ( EditorWidgets::drawSelectable( { SW_LOCKEY( "EditorRenderTarget", "WholeFrame" ), bStopped == false } ) )
                 _viewModel.setStopAfterPass( string{} );
-            for ( const string& producer : selected._producers )
+            for ( const string& producer : selected._listProducer )
             {
                 // 깊이로 붙인 패스는 이름 끝에 " (depth)" 가 있다 — 멈춤은 패스 이름으로 듣는다.
                 const size_t suffix   = producer.find( " (" );
@@ -314,18 +314,18 @@ namespace sw::editor
         else
         {
             // G버퍼 첨부면 채널을 명세의 뜻으로 이름 짓고 푼 값을 잇는다(ViewModel 이 셰이더 읽기와 같은 식으로 풀었다).
-            const float32 values[4]{ _probe._value._x, _probe._value._y, _probe._value._z, _probe._value._w };
-            const utf8*   labels[4]{ "R", "G", "B", "A" };
+            const float32 arrValue[4]{ _probe._value._x, _probe._value._y, _probe._value._z, _probe._value._w };
+            const utf8*   arrLabel[4]{ "R", "G", "B", "A" };
             for ( uint32 channelIndex = 0; channelIndex < _probe._channelCount && channelIndex < 4; ++channelIndex )
             {
-                const utf8* pMeaning = _probe._meanings[channelIndex];
-                ImGui::Text( "%s %.4f%s%s", labels[channelIndex], static_cast<float64>( values[channelIndex] ), pMeaning != nullptr ? "  " : "",
+                const utf8* pMeaning = _probe._arrMeaning[channelIndex];
+                ImGui::Text( "%s %.4f%s%s", arrLabel[channelIndex], static_cast<float64>( arrValue[channelIndex] ), pMeaning != nullptr ? "  " : "",
                              pMeaning != nullptr ? pMeaning : "" );
             }
             if ( _probe._bGBuffer != SW_FALSE )
             {
                 ImGui::Separator();
-                for ( const GBufferDecodedValue& decoded : _probe._decodedValues )
+                for ( const GBufferDecodedValue& decoded : _probe._listDecodedValue )
                 {
                     if ( decoded._componentCount == 3 )
                     {
@@ -358,12 +358,12 @@ namespace sw::editor
         ImGui::TextDisabled( "%ux%u  %s", pSelected->_width, pSelected->_height,
                              getEnumName( pSelected->_format ) );
         // 생산자 · 소비자 · 수명(파이프라인 순서의 패스 번호) — 이 그림을 누가 쓰고 누가 읽는지로 그래픽 문제를 거슬러 찾는다.
-        const auto joinPasses = []( const vector<string>& passes ) -> string
+        const auto joinPasses = []( const vector<string>& listPass ) -> string
         {
-            return passes.empty() ? string( "-" ) : StringUtil::join( passes, ", " );
+            return listPass.empty() ? string( "-" ) : StringUtil::join( listPass, ", " );
         };
-        ImGui::TextDisabled( "%s", SW_LOCKEYFORMAT( "EditorRenderTarget", "Producers", TextArgumentList().addText( "passes", joinPasses( pSelected->_producers ) ) ).c_str() );
-        ImGui::TextDisabled( "%s", SW_LOCKEYFORMAT( "EditorRenderTarget", "Consumers", TextArgumentList().addText( "passes", joinPasses( pSelected->_consumers ) ) ).c_str() );
+        ImGui::TextDisabled( "%s", SW_LOCKEYFORMAT( "EditorRenderTarget", "Producers", TextArgumentList().addText( "passes", joinPasses( pSelected->_listProducer ) ) ).c_str() );
+        ImGui::TextDisabled( "%s", SW_LOCKEYFORMAT( "EditorRenderTarget", "Consumers", TextArgumentList().addText( "passes", joinPasses( pSelected->_listConsumer ) ) ).c_str() );
         if ( pSelected->_firstPass.has_value() && pSelected->_lastPass.has_value() ) // 쓰는 패스가 없는 첨부는 수명 줄이 없다
         {
             ImGui::TextDisabled( "%s", SW_LOCKEYFORMAT( "EditorRenderTarget", "Lifetime",

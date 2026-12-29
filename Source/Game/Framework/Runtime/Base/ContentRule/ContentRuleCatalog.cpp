@@ -15,11 +15,11 @@ namespace sw
 
     XMLElementReadResult ContentRuleCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
     {
-        using Element                        = XMLCatalogElement<ContentRuleCatalog>;
-        static constexpr Element kElements[] = {
+        using Element                          = XMLCatalogElement<ContentRuleCatalog>;
+        static constexpr Element kArrElement[] = {
             Element::of<&ContentRuleCatalog::loadRule>( "Rule" ),
         };
-        return XMLCatalogLoader::readInDocumentOrder( *this, root, context, _elementRows.with( kElements ) );
+        return XMLCatalogLoader::readInDocumentOrder( *this, root, context, _elementRows.with( kArrElement ) );
     }
 
     bool ContentRuleCatalog::loadRule( const XMLNode& node, ValidationContext& context )
@@ -36,7 +36,7 @@ namespace sw
                 context.addError( "Xml.UnknownElement", "<Rule> has unknown element <%#>", child.getName() );
                 return false;
             }
-            if ( GameDataXML::readInto( child, context, rule._ageLimits ) == false )
+            if ( GameDataXML::readInto( child, context, rule._listAgeLimit ) == false )
                 return false;
         }
         const bool bDefaultInRange = rule._minValue <= rule._defaultValue && rule._defaultValue <= rule._maxValue;

@@ -112,17 +112,17 @@ namespace sw
         /** @brief 바이트를 읽습니다. 형식이 다르거나 잘렸거나 걸음 크기(`kMinStep` 아래) · 기록이 범위 밖이면 false 를 반환하고 상태는 그대로입니다. */
         [[nodiscard]] bool deserialize( const uint8* pData, int32 byteCount );
 
-        const vector<KartGhostFrame>& getFrames() const { return _frames; }
-        const vector<KartGhostBoost>& getBoostList() const { return _boosts; }
-        int32                         getFrameCount() const { return static_cast<int32>( _frames.size() ); }
+        const vector<KartGhostFrame>& getFrames() const { return _listFrame; }
+        const vector<KartGhostBoost>& getBoostList() const { return _listBoost; }
+        int32                         getFrameCount() const { return static_cast<int32>( _listFrame.size() ); }
         const float3&                 getStartPosition() const { return _startPosition; }
         float32                       getStartYaw() const { return _startYaw; }
         float32                       getStep() const { return _step; }
         float32                       getFinishTime() const { return _finishTime; }
 
     private:
-        vector<KartGhostFrame> _frames;
-        vector<KartGhostBoost> _boosts; ///< `_frame` 순서다
+        vector<KartGhostFrame> _listFrame;
+        vector<KartGhostBoost> _listBoost; ///< `_frame` 순서다
         float3                 _startPosition;
         float32                _startYaw;
         float32                _step;
@@ -249,8 +249,8 @@ namespace sw
         KartAIDriver             _ai{};
         KinematicVehicleSettings _baseSettings{};
         KartRacerInput           _input{};
-        vector<uint64>           _lapStepCounts{}; ///< 마친 바퀴마다 걸린 걸음 수(초는 `KartRace::toSeconds`)
-        hashed_string            _itemID{};        ///< 들고 있는 아이템이다(비어 있으면 없다)
+        vector<uint64>           _listLapStepCount{}; ///< 마친 바퀴마다 걸린 걸음 수(초는 `KartRace::toSeconds`)
+        hashed_string            _itemID{};           ///< 들고 있는 아이템이다(비어 있으면 없다)
         float3                   _previousPosition{};
         float32                  _distance{ 0.0f }; ///< 중심선 거리
         float32                  _progress{ 0.0f }; ///< 순위 진행값
@@ -339,7 +339,7 @@ namespace sw
      *     (void)race.addRacer( kartSettings, false ); // 사람
      *     (void)race.addRacer( kartSettings, true );  // AI
      *     race.start();
-     *     // 매 프레임: race.setInput( 0, input ); race.update( deltaTime ); race.pollEvents( events );
+     *     // 매 프레임: race.setInput( 0, input ); race.update( deltaTime ); race.pollEvents( listEvent );
      * @endcode
      */
     REFLECT()
@@ -410,10 +410,10 @@ namespace sw
         MatchPhase getPhase() const { return _phase; }
         float32    getRaceTime() const { return toSeconds( _raceStep ); }
         float32    getCountdown() const { return _countdown.getRemaining(); }
-        /** @brief 걸음 수 @p steps 를 초로 바꿉니다(경기의 고정 걸음). 랩 기록(`KartRacer::_lapStepCounts`)을 화면에 낼 때 쓴다. */
+        /** @brief 걸음 수 @p steps 를 초로 바꿉니다(경기의 고정 걸음). 랩 기록(`KartRacer::_listLapStepCount`)을 화면에 낼 때 쓴다. */
         float32 toSeconds( KartStepCount steps ) const { return steps.getElapsed( StepSeconds{ _settings._step } ).count(); }
         float32 toSeconds( uint64 stepCount ) const { return toSeconds( KartStepCount{ stepCount } ); }
-        int32   getRacerCount() const { return static_cast<int32>( _racers.size() ); }
+        int32   getRacerCount() const { return static_cast<int32>( _listRacer.size() ); }
         /** @brief 풍선 배틀이면 true 입니다(`KartRaceRules::_balloonCount`). */
         bool isBattle() const { return _settings._balloonCount > 0; }
         /** @brief 순위가 확정된 차 수입니다(결승한 차, 시한에 끝낸 차, 탈락한 차). */
@@ -426,7 +426,7 @@ namespace sw
         /** @brief 날아가거나 놓인 아이템입니다(공통 발사체. 운동 값은 아이템의 탄 정의이고, 정의 id 는 반응을 찾는 아이템 id 다). 평면(XZ)에서 돌고 높이는 트랙을 따른다. */
         const vector<ProjectileState>& getProjectiles() const { return _projectiles.getProjectiles(); }
         bool                           isItemBoxActive( int32 boxIndex ) const;
-        void                           pollEvents( vector<KartRaceEvent>& outEvents );
+        void                           pollEvents( vector<KartRaceEvent>& outListEvent );
 
     private:
         /// 아이템에 쓰는 세 카탈로그입니다(빌린다). 아이템 없는 경기는 이 묶음 자체가 없어, 카탈로그마다 널을 검사하지 않는다.
@@ -481,11 +481,11 @@ namespace sw
     private:
         /// 차마다 Runtime 형식(KinematicVehicleMotor · KartAIDriver)과 트랙에 묶인 검사(체크포인트 수)를 가져 손 본문이 싣는다. 차 수는 설정이 정한다(expect).
         PROPERTY( CustomState )
-        vector<KartRacer> _racers;
+        vector<KartRacer> _listRacer;
         PROPERTY( Transient )
         NotificationBuffer<KartRaceEvent> _eventBuffer;
         PROPERTY( Transient )
-        vector<KinematicVehicleEvent> _vehicleEvents; ///< `pushVehicleEvents` 의 임시 목록(용량만 넘긴다)
+        vector<KinematicVehicleEvent> _listVehicleEvent; ///< `pushVehicleEvents` 의 임시 목록(용량만 넘긴다)
         PROPERTY( Transient )
         KartRaceRules _settings;
         PROPERTY( Transient )
@@ -508,9 +508,9 @@ namespace sw
         PROPERTY( RuntimeState )
         optional<KartStepCount> _firstFinishStep{}; ///< 1 등이 들어온 걸음. 아직 아무도 들어오지 않았으면 비어 있다
         PROPERTY( RuntimeState )
-        vector<Countdown> _itemBoxTimers{}; ///< 끝나 있으면 상자가 놓여 있는 것이다. 수는 트랙의 상자 수다
+        vector<Countdown> _listItemBoxTimer{}; ///< 끝나 있으면 상자가 놓여 있는 것이다. 수는 트랙의 상자 수다
         PROPERTY( RuntimeState, Min = 0 )
-        vector<int32> _placeOrders{}; ///< 순위 순서로 나열한 차 번호(비었거나 차 수만큼)
+        vector<int32> _listPlaceOrder{}; ///< 순위 순서로 나열한 차 번호(비었거나 차 수만큼)
         PROPERTY( RuntimeState )
         DeterministicRandom32 _random{};
         PROPERTY( RuntimeState )

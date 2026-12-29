@@ -4,33 +4,33 @@
   탈것은 물리 바디로 같은 필드를 받는다(뗏목이 뜬다). 탈것 대상 할 일: 물에 든 탈것을 규칙 신호(afloatVehicles)로 알린다.
 -->
 <ZoneProfile>
-	<_modules>
+	<_listModule>
 		<ZoneBehaviorDef _name="water" _type="PhysicsField">
-			<_params>
+			<_listParam>
 				<ZoneParamDef _name="direction" _value="Uniform" />
 				<ZoneParamDef _name="axis" _value="1,0,0" />
 				<ZoneParamDef _name="flowSpeed" _value="0.5" />
 				<ZoneParamDef _name="drag" _value="1.2" />
 				<ZoneParamDef _name="fluidDensity" _value="1.03" />
-			</_params>
+			</_listParam>
 		</ZoneBehaviorDef>
 		<ZoneBehaviorDef _name="wet" _type="SurfaceChannel">
-			<_params>
+			<_listParam>
 				<ZoneParamDef _name="channel" _value="Wet" />
 				<ZoneParamDef _name="rate" _value="0.5" />
-			</_params>
+			</_listParam>
 		</ZoneBehaviorDef>
 		<ZoneBehaviorDef _name="afloat" _type="Action" _target="Vehicle">
-			<_params>
+			<_listParam>
 				<ZoneParamDef _name="on" _value="Enter" />
 				<ZoneParamDef _name="do" _value="flag.add(flag=afloatVehicles)" />
-			</_params>
+			</_listParam>
 		</ZoneBehaviorDef>
 		<ZoneBehaviorDef _name="npcSwim" _type="Blackboard">
-			<_params>
+			<_listParam>
 				<ZoneParamDef _name="key" _value="Swimming" />
 				<ZoneParamDef _name="value" _value="immersion" />
-			</_params>
+			</_listParam>
 		</ZoneBehaviorDef>
-	</_modules>
+	</_listModule>
 </ZoneProfile>

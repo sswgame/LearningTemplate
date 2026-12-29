@@ -24,9 +24,9 @@ namespace sw
 
     bool NavMeshSurfaceComponent::supportsAgentType( const hashed_string& agentType, const hashed_string& defaultAgentType ) const
     {
-        if ( _agentTypes.empty() )
+        if ( _listAgentType.empty() )
             return agentType.empty() || agentType == defaultAgentType;
-        return ContainerUtil::containsIf( _agentTypes, [&]( const hashed_string& covered )
+        return ContainerUtil::containsIf( _listAgentType, [&]( const hashed_string& covered )
         { return covered == agentType || ( agentType.empty() && covered == defaultAgentType ); } );
     }
 } // namespace sw

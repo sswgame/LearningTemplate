@@ -14,7 +14,7 @@ namespace sw::editor
         , _rigTargetGizmo{}
         , _pTerrainBrush{ make_unique<TerrainBrushViewModel>() }
         , _selectionBounds{}
-        , _debugLines{}
+        , _listDebugLine{}
         , _pGatherScopes{ make_unique<EditorRegistrationScopes<EditorVisualizerRegistration>>() }
     {
     }

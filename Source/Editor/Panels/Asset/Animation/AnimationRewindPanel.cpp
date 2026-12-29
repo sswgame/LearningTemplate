@@ -148,27 +148,27 @@ namespace sw::editor
             ImGui::TextUnformatted( SW_LOCKEYFORMAT( "EdFormat", "SpriteFrame", TextArgumentList().addInteger( "spriteFrame", static_cast<int64>( *state._spriteFrame ) ) ).c_str() );
         ImGui::TextUnformatted( SW_LOCKEYFORMAT( "EdFormat", "RootMotion", TextArgumentList().addDecimal( "rootMotionTranslationX", static_cast<float64>( state._rootMotionTranslation._x ), 3 ).addDecimal( "rootMotionTranslationY", static_cast<float64>( state._rootMotionTranslation._y ), 3 ).addDecimal( "rootMotionTranslationZ", static_cast<float64>( state._rootMotionTranslation._z ), 3 ) ).c_str() );
         ImGui::TextUnformatted( SW_LOCKEYFORMAT( "EdFormat", "BonesPoseB", TextArgumentList().addInteger( "boneCount", static_cast<int64>( _viewState._boneCount ) ).addInteger( "poseByteCount", static_cast<int64>( _viewState._poseByteCount ) ) ).c_str() );
-        if ( state._notifies.empty() == false )
+        if ( state._listNotify.empty() == false )
         {
             ImGui::TextUnformatted( SW_LOCKEY( "EdText", "Notifies" ) );
-            for ( const hashed_string& notify : state._notifies )
+            for ( const hashed_string& notify : state._listNotify )
             {
                 ImGui::SameLine();
                 ImGui::TextColored( EditorColorUtil::toImVec4( SW_THEME_COLOR( "Signal", "Warning" ) ), "%s", notify.c_str() );
             }
         }
-        if ( state._curveNames.empty() == false )
+        if ( state._listCurveName.empty() == false )
         {
             if ( const ScopedEditorTable table = EditorWidgets::beginHeaderTable( "##RewindCurves", { { "Curve" }, { "Value" } }, ImGuiTableFlags_RowBg | ImGuiTableFlags_ScrollY,
                                                                                   EditorSize{ EditorWidth::inherit(), EditorHeight::lines( kCurveTableLines ) } ) )
             {
-                for ( size_t curveIndex = 0; curveIndex < state._curveNames.size() && curveIndex < state._curveValues.size(); ++curveIndex )
+                for ( size_t curveIndex = 0; curveIndex < state._listCurveName.size() && curveIndex < state._listCurveValue.size(); ++curveIndex )
                 {
                     ImGui::TableNextRow();
                     ImGui::TableNextColumn();
-                    ImGui::TextUnformatted( state._curveNames[curveIndex].c_str() );
+                    ImGui::TextUnformatted( state._listCurveName[curveIndex].c_str() );
                     ImGui::TableNextColumn();
-                    ImGui::Text( "%.3f", static_cast<float64>( state._curveValues[curveIndex] ) );
+                    ImGui::Text( "%.3f", static_cast<float64>( state._listCurveValue[curveIndex] ) );
                 }
             }
         }

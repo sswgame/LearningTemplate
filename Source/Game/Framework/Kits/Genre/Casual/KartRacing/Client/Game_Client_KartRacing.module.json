@@ -2,7 +2,7 @@
     "_name": "Game_Client_KartRacing",
     "_type": "Kit",
     "_description": "카트 레이싱 키트(클라이언트) — 운전 입력을 디렉터 명령으로 바꾸고 트랙 · 차 · 아이템을 보이며 HUD 를 채운다(뷰 · 입력 · HUD). 규칙 · 디렉터는 Game_KartRacing",
-    "_dependencies": [
+    "_listDependency": [
         {
             "_name": "GameFramework"
         },
@@ -10,11 +10,11 @@
             "_name": "Game_KartRacing"
         }
     ],
-    "_configurations": [
+    "_listConfiguration": [
         "Dev",
         "Shipping"
     ],
-    "_targets": [
+    "_listTarget": [
         "Client"
     ]
 }

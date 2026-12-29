@@ -49,9 +49,9 @@ namespace sw
         , _unitModels{}
         , _unitViewPool{}
         , _unitViews{}
-        , _cliffs{}
+        , _listCliff{}
         , _tintCache{}
-        , _unitLooks{}
+        , _listUnitLook{}
         , _bModelsChecked{ SW_FALSE }
         , _bModelsValid{ SW_FALSE }
         , _bCliffsSpawned{ SW_FALSE }
@@ -77,16 +77,16 @@ namespace sw
     {
         if ( _unitViewPool.has_value() )
             _unitViewPool->destroyAll( manager );
-        manager.destroyGameObjects( _cliffs );
+        manager.destroyGameObjects( _listCliff );
         _unitViewPool.reset();
         _unitViews.clear();
-        _cliffs.clear();
+        _listCliff.clear();
         _bCliffsSpawned = SW_FALSE;
     }
 
     const shared_ptr<MaterialInstance>& RTSBattlefieldViewComponent::findUnitVisual( const RTSUnit& unit, bool bSelected ) const
     {
-        return _unitLooks.find( computeLookCategory( unit ) * 2 + ( bSelected ? 1 : 0 ) );
+        return _listUnitLook.find( computeLookCategory( unit ) * 2 + ( bSelected ? 1 : 0 ) );
     }
 
     SRGBColor RTSBattlefieldViewComponent::computeUnitTint( const RTSUnit& unit, bool bSelected ) const
@@ -97,7 +97,7 @@ namespace sw
     int32 RTSBattlefieldViewComponent::computeLookCategory( const RTSUnit& unit ) const
     {
         using Internal          = RTSBattlefieldViewComponentInternal;
-        const int32 playerCount = static_cast<int32>( _playerColors.size() );
+        const int32 playerCount = static_cast<int32>( _listPlayerColor.size() );
         if ( unit.isResource() )
             return playerCount + ( unit._pDef->_bNeedsExtractor ? Internal::kGasLook : Internal::kMineralLook );
         // 판의 플레이어마다 색이 있음은 처음에 보았다(`hasColorForEveryPlayer`). 그 밖의 주인은 주인 없음뿐이다.
@@ -108,19 +108,19 @@ namespace sw
     SRGBColor RTSBattlefieldViewComponent::computeCategoryTint( int32 category, bool bSelected ) const
     {
         using Internal          = RTSBattlefieldViewComponentInternal;
-        const int32 playerCount = static_cast<int32>( _playerColors.size() );
+        const int32 playerCount = static_cast<int32>( _listPlayerColor.size() );
         if ( category < playerCount )
-            return Internal::computeLookColor( _playerColors.data()[category], bSelected ); // 유닛 뷰가 워커에서 부른다
-        const SRGBColor* const fixedColors[Internal::kFixedLookCount] = { &_neutralColor, &_mineralColor, &_gasColor };
-        return Internal::computeLookColor( *fixedColors[category - playerCount], bSelected );
+            return Internal::computeLookColor( _listPlayerColor.data()[category], bSelected ); // 유닛 뷰가 워커에서 부른다
+        const SRGBColor* const arrFixedColor[Internal::kFixedLookCount] = { &_neutralColor, &_mineralColor, &_gasColor };
+        return Internal::computeLookColor( *arrFixedColor[category - playerCount], bSelected );
     }
 
     bool RTSBattlefieldViewComponent::hasColorForEveryPlayer( int32 playerCount ) const
     {
-        if ( playerCount <= static_cast<int32>( _playerColors.size() ) )
+        if ( playerCount <= static_cast<int32>( _listPlayerColor.size() ) )
             return true;
-        SW_LOG_ERROR_ID( "RTSBattlefieldView.PlayerColorMissing", "RTSBattlefieldViewComponent: 판의 플레이어는 %# 명인데 플레이어 색(_playerColors)은 %# 개다 - 아무것도 그리지 않는다", playerCount,
-                         _playerColors.size() );
+        SW_LOG_ERROR_ID( "RTSBattlefieldView.PlayerColorMissing", "RTSBattlefieldViewComponent: 판의 플레이어는 %# 명인데 플레이어 색(_listPlayerColor)은 %# 개다 - 아무것도 그리지 않는다", playerCount,
+                         _listPlayerColor.size() );
         return false;
     }
 
@@ -203,17 +203,17 @@ namespace sw
             {
                 if ( world.isTerrainBlocked( x, y ) == false )
                     continue;
-                if ( _cliffPrefabs.empty() )
+                if ( _listCliffPrefab.empty() )
                 {
-                    SW_LOG_ERROR_ID( "RTSBattlefieldView.CliffPrefabsEmpty", "RTSBattlefieldViewComponent: the map has blocked terrain but _cliffPrefabs is empty - the scene must give at least one cliff prefab" );
+                    SW_LOG_ERROR_ID( "RTSBattlefieldView.CliffPrefabsEmpty", "RTSBattlefieldViewComponent: the map has blocked terrain but _listCliffPrefab is empty - the scene must give at least one cliff prefab" );
                     return;
                 }
                 const uint32      hash   = DeterministicRandom32::step( DeterministicRandom32::step( static_cast<uint32>( y * width + x ) + 1u ) );
-                const string&     prefab = _cliffPrefabs[hash % static_cast<uint32>( _cliffPrefabs.size() )].path();
+                const string&     prefab = _listCliffPrefab[hash % static_cast<uint32>( _listCliffPrefab.size() )].path();
                 GameObject* const pCliff = PrefabCache::spawnInScene( manager, prefab, SpawnLifetime::Derived, "RTSCliff" );
                 SceneComponent*   pRoot  = pCliff != nullptr ? pCliff->getComponent<SceneComponent>() : nullptr;
                 if ( pCliff != nullptr )
-                    _cliffs.push_back( pCliff->getHandle() );
+                    _listCliff.push_back( pCliff->getHandle() );
                 if ( pRoot == nullptr )
                     continue;
                 pRoot->setZeroOriginPosition( float3{ static_cast<float32>( x ) + 0.5f, 0.0f, static_cast<float32>( y ) + 0.5f } ); // RTS 월드는 절대 자리다
@@ -243,7 +243,7 @@ namespace sw
                 GameObject* const pWater = PrefabCache::spawnInScene( manager, _waterPrefab.path(), SpawnLifetime::Derived, "RTSWater" );
                 if ( pWater == nullptr )
                     continue;
-                _cliffs.push_back( pWater->getHandle() );
+                _listCliff.push_back( pWater->getHandle() );
                 MeshComponent* const pMesh = pWater->getComponent<MeshComponent>();
                 if ( pMesh != nullptr && pMesh->getMaterial() != nullptr )
                     pMesh->setMaterialInstance( _tintCache.getOrCreateInstance( pMesh->getMaterial(), _waterColor ) );
@@ -271,7 +271,7 @@ namespace sw
         if ( pMesh != nullptr )
         {
             // 모델은 유닛 종류마다 정해져 바뀌지 않는다. 그래서 여기(게임 스레드)에서 지정한다. 색, 위치, 크기, 방향은 유닛 뷰가 맞춘다.
-            if ( _unitLooks.empty() && pMesh->getMaterial() != nullptr ) // 머티리얼 없이 만들면 빈 모습이 남아 다시 만들지 않는다
+            if ( _listUnitLook.empty() && pMesh->getMaterial() != nullptr ) // 머티리얼 없이 만들면 빈 모습이 남아 다시 만들지 않는다
                 prepareUnitLooks( pMesh->getMaterial() );
             pMesh->setMeshID( pModel->_mesh.path() );
         }
@@ -283,8 +283,8 @@ namespace sw
 
     void RTSBattlefieldViewComponent::prepareUnitLooks( Material* pMaterial )
     {
-        const int32 categoryCount = static_cast<int32>( _playerColors.size() ) + RTSBattlefieldViewComponentInternal::kFixedLookCount;
-        _unitLooks.build( _tintCache, pMaterial, categoryCount * 2, [this]( int32 lookIndex )
+        const int32 categoryCount = static_cast<int32>( _listPlayerColor.size() ) + RTSBattlefieldViewComponentInternal::kFixedLookCount;
+        _listUnitLook.build( _tintCache, pMaterial, categoryCount * 2, [this]( int32 lookIndex )
         { return computeCategoryTint( lookIndex / 2, lookIndex % 2 == 1 ); } );
     }
 } // namespace sw

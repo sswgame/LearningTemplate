@@ -50,9 +50,9 @@ namespace sw
         return amount;
     }
 
-    uint32 GroundDeformationGrid::carve( vector<uint8>& inoutCellDepths, float32 x, float32 z, float32 radius, uint8 carveDepth ) const
+    uint32 GroundDeformationGrid::carve( vector<uint8>& inoutListCellDepth, float32 x, float32 z, float32 radius, uint8 carveDepth ) const
     {
-        if ( inoutCellDepths.size() != getCellCount() )
+        if ( inoutListCellDepth.size() != getCellCount() )
             return 0;
         uint32      brokenCount = 0;
         const int32 reach       = static_cast<int32>( MathUtil::ceil( radius / _cellSize ) );
@@ -67,16 +67,16 @@ namespace sw
                 const uint32 cell = findCell( x + dx, z + dz );
                 if ( cell >= getCellCount() )
                     continue;
-                brokenCount += inoutCellDepths[cell] < carveDepth / 2 ? 1u : 0u;
-                inoutCellDepths[cell] = MathUtil::max( inoutCellDepths[cell], carveDepth );
+                brokenCount += inoutListCellDepth[cell] < carveDepth / 2 ? 1u : 0u;
+                inoutListCellDepth[cell] = MathUtil::max( inoutListCellDepth[cell], carveDepth );
             }
         }
         return brokenCount;
     }
 
-    void GroundDeformationGrid::refill( vector<uint8>& inoutCellDepths, uint8 amount )
+    void GroundDeformationGrid::refill( vector<uint8>& inoutListCellDepth, uint8 amount )
     {
-        for ( uint8& cellDepth : inoutCellDepths )
+        for ( uint8& cellDepth : inoutListCellDepth )
         {
             cellDepth = static_cast<uint8>( cellDepth > amount ? cellDepth - amount : 0 );
         }
@@ -106,7 +106,7 @@ namespace sw
     uint32 DeformableGroundComponent::countCarvedCells() const
     {
         uint32 count = 0;
-        for ( const uint8 cellDepth : _cellDepths )
+        for ( const uint8 cellDepth : _listCellDepth )
         {
             count += cellDepth > 0 ? 1u : 0u;
         }
@@ -124,20 +124,20 @@ namespace sw
         if ( pRoot == nullptr )
             return;
         const GroundDeformationGrid grid = makeGrid();
-        if ( _cellDepths.size() != grid.getCellCount() )
-            _cellDepths.assign( grid.getCellCount(), 0 );
+        if ( _listCellDepth.size() != grid.getCellCount() )
+            _listCellDepth.assign( grid.getCellCount(), 0 );
 
         _currentRefillSpeed     = _refillSpeed + _snowfallRefillSpeed * GameStateComponent::readWeather( manager, _snowValue );
         const uint8 refillSteps = GroundDeformationGrid::takeRefillSteps( _refillCarry, _currentRefillSpeed * _pendingStep );
         _pendingStep            = 0.0f;
         _currentFootSink        = 0.0f;
         if ( refillSteps > 0 )
-            GroundDeformationGrid::refill( _cellDepths, refillSteps );
+            GroundDeformationGrid::refill( _listCellDepth, refillSteps );
 
         const float4x4 worldToLocal = pRoot->getWorldMatrix().inverse();
         const uint8    carveDepth   = static_cast<uint8>( MathUtil::clamp( _depth * _carveRatio * GroundDeformationGrid::kStepsPerMeter, 0.0f, GroundDeformationGrid::kMaxStepCount ) );
-        manager.getTagIndex().findObjectsWithTags( _targetTags, _taggedList );
-        for ( const GameObject* pTarget : _taggedList )
+        manager.getTagIndex().findObjectsWithTags( _targetTags, _listTagged );
+        for ( const GameObject* pTarget : _listTagged )
         {
             // 헤치는 몸은 캐릭터 컨트롤러나 선 리그를 가진 오브젝트다(사격장 몸은 컨트롤러 없이 플레이어를 따라다닌다). 감속은 컨트롤러가 있을 때만.
             CharacterControllerComponent* pController = pTarget->getComponent<CharacterControllerComponent>();
@@ -161,11 +161,11 @@ namespace sw
                 probe = foot + velocity * ( ( _bodyRadius + grid._cellSize ) / speed );
             const float3  localProbe = float3::transform( probe, worldToLocal );
             const uint32  cell       = grid.findCell( localProbe._x, localProbe._z );
-            const float32 carved     = cell < grid.getCellCount() ? static_cast<float32>( _cellDepths[cell] ) / GroundDeformationGrid::kStepsPerMeter : 0.0f;
+            const float32 carved     = cell < grid.getCellCount() ? static_cast<float32>( _listCellDepth[cell] ) / GroundDeformationGrid::kStepsPerMeter : 0.0f;
             const float32 remaining  = cell < grid.getCellCount() ? MathUtil::max( _depth - carved, 0.0f ) : 0.0f;
             if ( pController != nullptr )
                 pController->applyMoveScale( GroundDeformationGrid::computeMoveScale( remaining, _fullSlowDepth, _minMoveScale ) );
-            const uint32 brokenCount = grid.carve( _cellDepths, local._x, local._z, _bodyRadius, carveDepth );
+            const uint32 brokenCount = grid.carve( _listCellDepth, local._x, local._z, _bodyRadius, carveDepth );
             if ( brokenCount > 0 && _burstEffect.empty() == false )
                 (void)manager.getSubsystem<VFXEffectPoolSubsystem>().play( _burstEffect.getKey(), foot, _burstPoolSize ); // 전용 서버는 틀지 않는다
             if ( _footprint.isSet() )
@@ -173,7 +173,7 @@ namespace sw
             if ( pModifier == nullptr )
                 continue;
             // 발은 그려지는 골 바닥에 선다 — 격자에 판 깊이를 넘지 않고, 보이는 도장보다 깊지 않게(도장이 없으면 땅이 눌려 보이지 않는다).
-            const float32 footCarved = static_cast<float32>( _cellDepths[grid.findCell( local._x, local._z )] ) / GroundDeformationGrid::kStepsPerMeter;
+            const float32 footCarved = static_cast<float32>( _listCellDepth[grid.findCell( local._x, local._z )] ) / GroundDeformationGrid::kStepsPerMeter;
             const float32 sink       = _footprint.isSet() ? MathUtil::min( footCarved, _footprint._depth ) : 0.0f;
             const float32 highStep   = MathUtil::saturate( remaining / _fullSlowDepth ); // 앞이 새 눈일수록 다리를 높이 든다
             pModifier->getRigInstance().getBodyInput().addGroundSink( sink, highStep );

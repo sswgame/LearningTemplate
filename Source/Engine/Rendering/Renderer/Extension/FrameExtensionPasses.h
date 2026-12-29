@@ -35,9 +35,9 @@ namespace sw
      */
     struct SW_API ExtensionPassAttachmentIndex
     {
-        vector<optional<uint32>> _reads{};  ///< `ExtensionPassParams::_reads` 와 같은 차례
-        vector<optional<uint32>> _writes{}; ///< `ExtensionPassParams::_writes` 와 같은 차례
-        optional<uint32>         _depth{};  ///< `ExtensionPassParams::_depthAttachment`(없으면 비었다)
+        vector<optional<uint32>> _listRead{};  ///< `ExtensionPassParams::_listRead` 와 같은 차례
+        vector<optional<uint32>> _listWrite{}; ///< `ExtensionPassParams::_listWrite` 와 같은 차례
+        optional<uint32>         _depth{};     ///< `ExtensionPassParams::_depthAttachment`(없으면 비었다)
 
         /** @brief @p params 의 이름을 @p pipelineDesc 의 선언 첨부 번호로 바꿉니다. */
         [[nodiscard]] static ExtensionPassAttachmentIndex make( const ExtensionPassParams& params, const RenderPipelineDesc& pipelineDesc );
@@ -84,8 +84,8 @@ namespace sw
         /** @brief 요소 메시 표를 비웁니다(GPU 정점 버퍼는 디바이스의 것이다 — 다음 프레임의 셋업이 다시 읽고 올린다). */
         void releaseMeshes()
         {
-            _meshMap.clear();
-            _meshLoadMap.clear();
+            _mapMesh.clear();
+            _mapMeshLoad.clear();
         }
         /** @brief 이 뷰의 풀에 이번 프레임에 요청된 모듈 임시 텍스처를 만듭니다(이미 있으면 그대로). */
         void allocateTextures( FrameViewTarget& view ) const;
@@ -93,7 +93,7 @@ namespace sw
         void markBound() { _boundSignature = _frameSignature; }
 
         /** @brief 이번 프레임에 받아들인 패스입니다. 모듈 구간 밖에서는 비어 있습니다. */
-        const vector<ExtensionFramePass>& getPasses() const { return _passes; }
+        const vector<ExtensionFramePass>& getPasses() const { return _listPass; }
         /** @brief 이번 프레임에 프록시들이 낸 요소입니다. */
         const vector<ExtensionDrawElement>& getDrawElements() const { return _drawCollector.getElements(); }
         /** @brief 셋업이 읽고 올린 요소 메시입니다. 없으면(아직 읽는 중이거나, 읽지 못했다 — 셋업이 이유를 남겼다) nullptr 입니다. 기록 중에는 이 표를 읽기만 합니다. */
@@ -143,24 +143,24 @@ namespace sw
         const RenderPipelineAsset& _pipeline;
         FramePSOManager&           _psoManager;
         /// @brief 이번 프레임의 모듈 확장 패스입니다. 모듈 구간 안(`collectFrame` ~ `releaseFrame`)에서만 비지 않습니다.
-        vector<ExtensionFramePass> _passes;
+        vector<ExtensionFramePass> _listPass;
         /// @brief 이번 프레임의 합친 선언입니다(레지스트리 것, `collectFrame` ~ `releaseFrame` 에서만 가리킨다). 임시 텍스처 요청(`ExtensionPassBuilder::createTexture`)도 여기 있다.
         const ExtensionPassBuilder* _pDeclaration{ nullptr };
         /// @brief 받아들일 패스 · 프로그램 서술 · 프록시를 고르는 프레임마다의 임시 목록입니다(용량을 남겨 쓴다).
-        vector<AcceptedPass>          _scratchAcceptedList;
-        vector<RHIPipelineStateDesc>  _scratchProgramDescs;
-        vector<IExtensionSceneProxy*> _scratchProxies;
+        vector<AcceptedPass>          _listScratchAccepted;
+        vector<RHIPipelineStateDesc>  _listScratchProgramDesc;
+        vector<IExtensionSceneProxy*> _listScratchProxy;
         /// @brief 선언 차례마다의 검사 결과입니다(`updatePassCheck`). 프레임을 넘어 남는다.
-        vector<PassDeclarationCheck> _passChecks;
-        /// @brief `_passChecks` 를 낸 파이프라인 첨부 · 확장 셰이더 목록 · 임시 텍스처 요청입니다(바뀌면 결과를 버린다).
-        vector<RenderPassAttachment>        _checkedAttachments;
-        vector<AssetRef<ShaderSourceAsset>> _checkedShaders;
-        vector<ExtensionTextureDesc>        _checkedTextures;
+        vector<PassDeclarationCheck> _listPassCheck;
+        /// @brief `_listPassCheck` 를 낸 파이프라인 첨부 · 확장 셰이더 목록 · 임시 텍스처 요청입니다(바뀌면 결과를 버린다).
+        vector<RenderPassAttachment>        _listCheckedAttachment;
+        vector<AssetRef<ShaderSourceAsset>> _listCheckedShader;
+        vector<ExtensionTextureDesc>        _listCheckedTexture;
         ExtensionDrawCollector              _drawCollector; ///< 프록시가 낸 이번 프레임의 요소입니다. 프레임마다 비워 용량을 다시 쓴다.
         /// @brief 요소가 쓰는 메시를 쥐는 표입니다(`PrimitiveMeshBuilder::getOrCreatePrimitive` · `MeshCache` 는 약한 참조라 렌더러 쪽이 쥔다). 기록 전(셋업)에만 바꾼다.
-        unordered_map<hashed_string, shared_ptr<Mesh>> _meshMap;
-        /// @brief 워커가 아직 읽는 `.mesh` 요소 메시입니다(`MeshCache::request`). 준비되면 `_meshMap` 로 옮긴다. 기록 전(셋업)에만 바꾼다.
-        unordered_map<hashed_string, MeshHandle> _meshLoadMap;
+        unordered_map<hashed_string, shared_ptr<Mesh>> _mapMesh;
+        /// @brief 워커가 아직 읽는 `.mesh` 요소 메시입니다(`MeshCache::request`). 준비되면 `_mapMesh` 로 옮긴다. 기록 전(셋업)에만 바꾼다.
+        unordered_map<hashed_string, MeshHandle> _mapMeshLoad;
         /// @brief 이번 프레임 모듈 패스 선언의 해시(0 = 없음)와 그래프에 묶인 선언의 해시입니다. 다르면 그래프를 다시 묶는다. 프레임 끝에 0 으로 돌린다.
         uint64 _frameSignature{ 0 };
         uint64 _boundSignature{ 0 };

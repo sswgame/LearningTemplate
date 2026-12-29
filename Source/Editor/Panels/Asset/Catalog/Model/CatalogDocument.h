@@ -32,8 +32,8 @@ namespace sw::editor
         struct Group
         {
             string         _name{};
-            vector<int32>  _rows{};        ///< 원소 인덱스(문서 순서)
-            vector<string> _columns{};     ///< 속성 이름의 합집합(처음 나온 순서)
+            vector<int32>  _listRow{};     ///< 원소 인덱스(문서 순서)
+            vector<string> _listColumn{};  ///< 속성 이름의 합집합(처음 나온 순서)
             string         _duplicateID{}; ///< 두 행이 같이 쓰는 첫 id(규칙 표가 선언한 열쇠 칸, `CatalogInheritanceView::findKeyAttribute`). 없으면 비어 있습니다 — 로더는 겹친 id 를 거절하므로 저장 전에 알린다
         };
 
@@ -69,7 +69,7 @@ namespace sw::editor
         bool                  isParsed() const { return _parsed.isParsed(); }
         const string&         getError() const { return _error; }
         const CatalogXMLText& getParsed() const { return _parsed; }
-        const vector<Group>&  getGroups() const { return _groups; }
+        const vector<Group>&  getGroups() const { return _listGroup; }
         /** @brief 모든 표의 행 수입니다. */
         uint32 countRows() const;
         /** @brief 문서 루트 원소의 이름입니다. 훑지 못했으면 빈 문자열입니다. */
@@ -90,9 +90,9 @@ namespace sw::editor
         /** @brief 이 원소를 부모로 하는 변형을 만들 수 있으면(규칙 표에 있는 종류의 행이면) true 입니다. */
         bool canCreateVariant( int32 elementIndex ) const;
         /** @brief 행의 자식 원소를 규칙대로 펼친 표들입니다(`CatalogInheritanceView::collectChildSections`). 먼저 출력 목록을 비웁니다. */
-        void collectChildSections( int32 elementIndex, vector<CatalogChildSection>& outSections ) const;
+        void collectChildSections( int32 elementIndex, vector<CatalogChildSection>& outListSection ) const;
         /** @brief 표의 행 중 속성 값이 @p filter 를 포함하는 행을 문서 순서로 모읍니다(대소문자 무시). 필터가 비면 모두입니다. 먼저 출력 목록을 비웁니다. */
-        void collectVisibleRows( const Group& group, string_view filter, vector<int32>& outRows ) const;
+        void collectVisibleRows( const Group& group, string_view filter, vector<int32>& outListRow ) const;
 
         // ------------------------------------------------------------------------------
         // 편집 — 성공하면 되돌리기 스택에 이전 원문을 한 단계 쌓습니다. 실패하면 아무것도 바뀌지 않고 `getError` 에 이유가 있습니다.
@@ -135,7 +135,7 @@ namespace sw::editor
         /** @brief 규칙에 없는 칸의 물려받은 원소를 이 항목에 그대로 적어 고칠 수 있게 합니다. 글 값이 있는 원소는 글 상자에서 고칩니다(false). */
         [[nodiscard]] bool overrideChildGroup( int32 rowIndex, const CatalogChildPath& ownerPath, string_view name );
         /** @brief 어느 깊이의 원소든 @p parentIndex 의 마지막 자식으로 `<name a="…" />` 를 더합니다(곡선 키처럼 중첩된 원소를 고치는 길). 부모가 없으면 false 입니다. */
-        [[nodiscard]] bool addChild( int32 parentIndex, string_view name, const vector<CatalogXMLNewAttribute>& attributes );
+        [[nodiscard]] bool addChild( int32 parentIndex, string_view name, const vector<CatalogXMLNewAttribute>& listAttribute );
         /** @brief 여러 단계로 고친 원문을 한 단계로 넣습니다. 훑지 못하는 글이면 거절합니다. */
         [[nodiscard]] bool replaceTextChecked( string_view text );
         /** @brief 원문 고치기(`CatalogXMLText` 의 편집 함수)의 결과를 받습니다. 고치기가 실패했으면 그 이유를 상태 글로 남기고 false 입니다. */
@@ -183,7 +183,7 @@ namespace sw::editor
         EditorDocumentState<string> _state; ///< 저장된 원문 · 되돌리기
         string                      _error;
         CatalogXMLText              _parsed;
-        vector<Group>               _groups;
+        vector<Group>               _listGroup;
         CatalogInheritanceView      _inheritance;
         Delegate<void()>            _onUndoApplied; ///< `setUndoAppliedDelegate`
         uint32                      _generation;    ///< `rebuildFromText` 마다 하나 오른다
@@ -200,12 +200,12 @@ namespace sw::editor
         /** @brief @p document 의 모든 표를 @p filter 로 거릅니다. 문서 · 세대 · 거르개가 지난번과 같으면 아무것도 하지 않습니다. */
         void sync( const CatalogDocument& document, string_view filter );
         /** @brief 표 번호 @p groupIndex(`CatalogDocument::getGroups` 의 순서)의 보이는 행입니다. `sync` 뒤에 부릅니다. */
-        const vector<int32>& get( size_t groupIndex ) const { return _groupRows[groupIndex]; }
+        const vector<int32>& get( size_t groupIndex ) const { return _listGroupRow[groupIndex]; }
 
     private:
         const CatalogDocument* _pDocument{ nullptr }; ///< 주소만 견준다
         uint32                 _generation{ 0 };
         string                 _filter;
-        vector<vector<int32>>  _groupRows;
+        vector<vector<int32>>  _listGroupRow;
     };
 } // namespace sw::editor

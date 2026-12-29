@@ -98,23 +98,23 @@ namespace sw
                         const size_t space = rest.find( ' ' );
                         if ( space == string_view::npos || parseWriteTime( rest.substr( 0, space ), time ) == false )
                             return false;
-                        outRecord._dependencies.push_back( ManifestDependency{ FileUtil::toDiskPath( rest.substr( space + 1 ) ), time } );
+                        outRecord._listDependency.push_back( ManifestDependency{ FileUtil::toDiskPath( rest.substr( space + 1 ) ), time } );
                     }
                     else if ( takeKeyedRest( line, kManifestTypeKey, rest ) )
                     {
-                        outRecord._typeLines.emplace_back( rest );
+                        outRecord._listTypeLine.emplace_back( rest );
                     }
                     else if ( takeKeyedRest( line, kManifestLayoutSchemaKey, rest ) )
                     {
-                        outRecord._layoutSchemas.emplace_back( rest );
+                        outRecord._listLayoutSchema.emplace_back( rest );
                     }
                     else if ( takeKeyedRest( line, kManifestAssetFieldKey, rest ) )
                     {
-                        outRecord._assetProperties.emplace_back( rest );
+                        outRecord._listAssetProperty.emplace_back( rest );
                     }
                     else if ( takeKeyedRest( line, kManifestFlagEnumKey, rest ) )
                     {
-                        outRecord._flagEnums.emplace_back( rest );
+                        outRecord._listFlagEnum.emplace_back( rest );
                     }
                     else
                     {
@@ -176,10 +176,10 @@ namespace sw
         return true;
     }
 
-    bool GeneratedFileUtil::writeIfChanged( const AbsolutePath& path, const vector<string>& lines )
+    bool GeneratedFileUtil::writeIfChanged( const AbsolutePath& path, const vector<string>& listLine )
     {
         StringBuilder<constant::buffer::kMax8192> text;
-        for ( const string& line : lines )
+        for ( const string& line : listLine )
         {
             text.append( line );
             text.append( '\n' );
@@ -192,23 +192,23 @@ namespace sw
         StringBuilder<constant::buffer::kMax4096> manifestText;
         manifestText.appendFormat( "%#\n%# %#\n%# %#\n", _sourcePath.str(), GeneratedFileUtilInternal::kManifestInputTimeKey, _inputWriteTime, GeneratedFileUtilInternal::kManifestArgsKey,
                                    _argsHash );
-        for ( const string& flagEnum : _flagEnums )
+        for ( const string& flagEnum : _listFlagEnum )
         {
             manifestText.appendFormat( "%# %#\n", GeneratedFileUtilInternal::kManifestFlagEnumKey, flagEnum );
         }
-        for ( const string& typeLine : _typeLines )
+        for ( const string& typeLine : _listTypeLine )
         {
             manifestText.appendFormat( "%# %#\n", GeneratedFileUtilInternal::kManifestTypeKey, typeLine );
         }
-        for ( const string& schemaLine : _layoutSchemas )
+        for ( const string& schemaLine : _listLayoutSchema )
         {
             manifestText.appendFormat( "%# %#\n", GeneratedFileUtilInternal::kManifestLayoutSchemaKey, schemaLine );
         }
-        for ( const string& assetField : _assetProperties )
+        for ( const string& assetField : _listAssetProperty )
         {
             manifestText.appendFormat( "%# %#\n", GeneratedFileUtilInternal::kManifestAssetFieldKey, assetField );
         }
-        for ( const ManifestDependency& dependency : _dependencies )
+        for ( const ManifestDependency& dependency : _listDependency )
         {
             manifestText.appendFormat( "%# %# %#\n", GeneratedFileUtilInternal::kManifestDependencyKey, dependency._writeTime, dependency._path.str() );
         }
@@ -254,7 +254,7 @@ namespace sw
         // libclang 판이 바뀌면(LLVM 올림) 같은 헤더도 AST · 형식 철자가 달라질 수 있다 — 파서 실행 파일 시각만으로는 공유 라이브러리 교체를 모른다.
         hasher.add( libclangVersion, TextCase::Exact );
         // 목록은 개수부터 섞는다 — 인자가 다른 목록으로 옮겨 가도(`--include X` → `--target-arg X`) 같은 해시가 되지 않게.
-        hasher.addEach( params._includePaths, TextCase::Exact ).addEach( params._targetFlags, TextCase::Exact ).addEach( params._targetArguments, TextCase::Exact );
+        hasher.addEach( params._listIncludePath, TextCase::Exact ).addEach( params._listTargetFlag, TextCase::Exact ).addEach( params._listTargetArgument, TextCase::Exact );
         return hasher.finish();
     }
 
@@ -262,14 +262,14 @@ namespace sw
         : _newestToolWriteTime{ 0 }
         , _argsHash{ makeArgsHash( params, libclangVersion ) }
     {
-        vector<AbsolutePath> toolFiles;
+        vector<AbsolutePath> listToolFile;
         // 생성 글의 골격과 내장 표(`ReflectBuiltins.xxx`)도 파서 실행 파일 안에 있다 — 실행 파일 시각이 그 변경을 덮는다.
-        toolFiles.push_back( FileUtil::getExecutablePath() );
-        for ( const AbsolutePath& configFile : config._loadedFiles )
+        listToolFile.push_back( FileUtil::getExecutablePath() );
+        for ( const AbsolutePath& configFile : config._listLoadedFile )
         {
-            toolFiles.push_back( configFile );
+            listToolFile.push_back( configFile );
         }
-        for ( const AbsolutePath& toolFile : toolFiles )
+        for ( const AbsolutePath& toolFile : listToolFile )
         {
             _newestToolWriteTime = MathUtil::max( _newestToolWriteTime, GeneratedFileUtil::getWriteTime( toolFile ) );
         }
@@ -303,7 +303,7 @@ namespace sw
         if ( record._inputWriteTime != inputTime )
             return false;
         // include 한 헤더도 같아야 한다. 없어졌으면(시각 0) 다시 만든다.
-        for ( const ManifestDependency& dependency : record._dependencies )
+        for ( const ManifestDependency& dependency : record._listDependency )
         {
             if ( dependency._writeTime == 0 || getDependencyWriteTime( dependency._path ) != dependency._writeTime )
                 return false;
@@ -315,15 +315,15 @@ namespace sw
     {
         {
             ScopedLock<mutex> guard( _dependencyTimeMutex );
-            const auto        cacheIt = _dependencyWriteTimeMap.find( path.str() );
-            if ( cacheIt != _dependencyWriteTimeMap.end() )
+            const auto        cacheIt = _mapDependencyWriteTime.find( path.str() );
+            if ( cacheIt != _mapDependencyWriteTime.end() )
                 return cacheIt->second;
         }
         const uint64 writeTime = GeneratedFileUtil::getWriteTime( path );
         if ( writeTime != 0 )
         {
             ScopedLock<mutex> guard( _dependencyTimeMutex );
-            _dependencyWriteTimeMap.emplace( path.str(), writeTime );
+            _mapDependencyWriteTime.emplace( path.str(), writeTime );
         }
         return writeTime;
     }
@@ -424,16 +424,16 @@ namespace sw
 
     string CodeEmit::floatText( const float64 value )
     {
-        utf8 buffers[constant::buffer::kMax64]{};
-        if ( formatInto( buffers, sizeof( buffers ), "%.9g", value ).isTruncated() ) // 잘린 수는 다른 상수를 만든다
-            SW_LOW_LEVEL_FATAL( "float literal does not fit %u bytes", static_cast<uint32>( sizeof( buffers ) ) );
-        return string( buffers );
+        utf8 arrBuffer[constant::buffer::kMax64]{};
+        if ( formatInto( arrBuffer, sizeof( arrBuffer ), "%.9g", value ).isTruncated() ) // 잘린 수는 다른 상수를 만든다
+            SW_LOW_LEVEL_FATAL( "float literal does not fit %u bytes", static_cast<uint32>( sizeof( arrBuffer ) ) );
+        return string( arrBuffer );
     }
 
-    void CodeEmit::textTable( const string_view tableName, const vector<string>& textList )
+    void CodeEmit::textTable( const string_view tableName, const vector<string>& listText )
     {
         StringBuilder<constant::buffer::kMax256> texts;
-        for ( const string& text : textList )
+        for ( const string& text : listText )
         {
             texts.append( texts.size() > 0 ? ", " : "" );
             texts.append( quoted( text ) );
@@ -441,14 +441,14 @@ namespace sw
         linef( "static constexpr const ::utf8* %#[] = { %# };", tableName, texts.view() );
     }
 
-    string CodeEmit::flagExpr( const vector<string>& flags, const utf8* pFlagEnum )
+    string CodeEmit::flagExpr( const vector<string>& listFlag, const utf8* pFlagEnum )
     {
         StringBuilder<constant::buffer::kMax256> b;
-        for ( const string& flag : flags )
+        for ( const string& flag : listFlag )
         {
             b.appendFormat( "%#%#::%#", b.size() > 0 ? " | " : "", pFlagEnum, flag );
         }
-        if ( flags.empty() )
+        if ( listFlag.empty() )
             b.appendFormat( "%#::None", pFlagEnum );
         return b.toString();
     }
@@ -460,10 +460,10 @@ namespace sw
         return b.toString();
     }
 
-    string CodeEmit::cellList( std::initializer_list<pair<string, string_view>> cells )
+    string CodeEmit::cellList( std::initializer_list<pair<string, string_view>> listCell )
     {
-        size_t count = cells.size();
-        while ( count > 0 && string_view( ( cells.begin() + ( count - 1 ) )->first ) == ( cells.begin() + ( count - 1 ) )->second )
+        size_t count = listCell.size();
+        while ( count > 0 && string_view( ( listCell.begin() + ( count - 1 ) )->first ) == ( listCell.begin() + ( count - 1 ) )->second )
         {
             --count;
         }
@@ -471,7 +471,7 @@ namespace sw
         for ( size_t index = 0; index < count; ++index )
         {
             b.append( index > 0 ? ", " : "" );
-            b.append( ( cells.begin() + index )->first );
+            b.append( ( listCell.begin() + index )->first );
         }
         return b.toString();
     }

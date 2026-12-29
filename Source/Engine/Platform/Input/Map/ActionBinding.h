@@ -273,7 +273,7 @@ namespace sw
         uint8            _deviceIndex{ 0 };
         ModifierKey      _modifierMask{ ModifierKey::None }; /**< ModifierKey::Ctrl | Shift | Alt | Super */
         hashed_string    _holdAction{};                      /**< GamepadGyro2D: 조준 중을 판정할 액션 */
-        InputKey         _slots[4]{};                        /**< SingleSlot[0], Axis1D[0=Neg,1=Pos], Vector2D[0=Up,1=Down,2=Left,3=Right], Chord[0=Mod,1=Trig] */
+        InputKey         _arrSlot[4]{};                      /**< SingleSlot[0], Axis1D[0=Neg,1=Pos], Vector2D[0=Up,1=Down,2=Left,3=Right], Chord[0=Mod,1=Trig] */
         GamepadStick     _stick{ GamepadStick::Left };
         GamepadStickAxis _stickAxis{ GamepadStickAxis::Both }; /**< GamepadStick2D: 내는 성분. X · Y 면 그 성분이 1D 값(x)이다. */
         float32          _deadzone{ 0.0f };                    /**< Vector2DComposite · VirtualJoystick2D 의 안쪽 데드존. 스틱은 `_stickDeadzone` 이다. */
@@ -296,7 +296,7 @@ namespace sw
         Duration _triggerTime{};
         /** @brief MultiTap 이 발화하는 누름 횟수입니다(2 이상). 다른 트리거는 쓰지 않는다. XML 의 `taps` 속성이며 기본값 2 는 적지 않는다. */
         uint8          _tapCount{ 2 };
-        mutable uint32 _cachedLayerIndex{ kInvalidLayerIndex }; /**< `_layerEntries` 의 안정된 인덱스입니다. 포인터가 아니라 인덱스라서 재할당되어도 안전합니다. */
+        mutable uint32 _cachedLayerIndex{ kInvalidLayerIndex }; /**< `_listLayerEntry` 의 안정된 인덱스입니다. 포인터가 아니라 인덱스라서 재할당되어도 안전합니다. */
         mutable float2 _joystickAnchor{ 0.0f, 0.0f };           /**< VirtualJoystick2D 전용입니다. 드래그를 시작한 순간의 마우스 위치(플로팅 앵커)입니다. */
 
         ActionBinding()
@@ -313,9 +313,9 @@ namespace sw
         bool hasSameDefinition( const ActionBinding& other ) const
         {
             bool bSame = _layer == other._layer && _type == other._type && _trigger == other._trigger && _deviceIndex == other._deviceIndex && _modifierMask == other._modifierMask;
-            for ( uint32 slotIndex = 0; bSame && slotIndex < SW_COUNT_OF( _slots ); ++slotIndex )
+            for ( uint32 slotIndex = 0; bSame && slotIndex < SW_COUNT_OF( _arrSlot ); ++slotIndex )
             {
-                bSame = _slots[slotIndex] == other._slots[slotIndex];
+                bSame = _arrSlot[slotIndex] == other._arrSlot[slotIndex];
             }
             bSame = bSame && _stick == other._stick && _stickAxis == other._stickAxis && _deadzone == other._deadzone && _stickDeadzone == other._stickDeadzone;
             bSame = bSame && _outerDeadzone == other._outerDeadzone && _responseExponent == other._responseExponent && _scale == other._scale && _axisScale == other._axisScale;

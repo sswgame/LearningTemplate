@@ -2,7 +2,7 @@
  * @file WesternStore.h
  * @brief 마을 가게에서 집고 · 계산하고 · 들고 나가 말에 싣는 규칙입니다(레드 데드 2 의 매장 쇼핑 · 말 짐, GTA 6 의 바로 입어 보기).
  * @details 재고의 정본은 `ShopManager` 하나입니다. 진열대 · 계산대 · 몸 · 말의 메시는 여기서 낸 목록(`computeShelf` · 바구니 · `computeWorn` · `getLoadedItems`)만 그립니다.
- *          분류가 카탈로그의 시술 분류(`WesternStoreDef::_styleCategories`)인 아이템은 시술이라 분류마다 하나만 걸치고, 짐으로 싣지 않으며, 계산 없이 나가면 훔치지 못하고 원래대로 돌아옵니다.
+ *          분류가 카탈로그의 시술 분류(`WesternStoreDef::_listStyleCategory`)인 아이템은 시술이라 분류마다 하나만 걸치고, 짐으로 싣지 않으며, 계산 없이 나가면 훔치지 못하고 원래대로 돌아옵니다.
  */
 #pragma once
 #include "Core/Base/Macros.h"

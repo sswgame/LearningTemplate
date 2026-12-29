@@ -21,26 +21,26 @@ namespace sw::test
         }
 
         /**
-         * @brief 지난 차례 목록 @p publishedList 에 구간 @p ranges 만 덮은 결과가 @p slots 과 같으면 true 입니다(렌더 스레드의 구간 업로드를 흉내 낸다).
+         * @brief 지난 차례 목록 @p listPublished 에 구간 @p listRange 만 덮은 결과가 @p listSlot 과 같으면 true 입니다(렌더 스레드의 구간 업로드를 흉내 낸다).
          * @details 구간은 시작 순 · 겹침 없음 · 목록 안이어야 그대로 복사 구간이 된다.
          */
-        static bool isSameAfterRanges( const vector<uint32>& publishedList, const vector<uint32>& slots, const vector<GPUInstanceDirtyRange>& ranges )
+        static bool isSameAfterRanges( const vector<uint32>& listPublished, const vector<uint32>& listSlot, const vector<GPUInstanceDirtyRange>& listRange )
         {
-            vector<uint32> uploads = publishedList;
-            uploads.resize( slots.size(), constant::invalid_index::kUint32 );
+            vector<uint32> listUpload = listPublished;
+            listUpload.resize( listSlot.size(), constant::invalid_index::kUint32 );
             uint32 previousEnd = 0;
-            for ( const GPUInstanceDirtyRange& range : ranges )
+            for ( const GPUInstanceDirtyRange& range : listRange )
             {
                 const bool bOrdered = range._count > 0u && range._start >= previousEnd;
-                if ( bOrdered == false || range._start + range._count > slots.size() )
+                if ( bOrdered == false || range._start + range._count > listSlot.size() )
                     return false;
                 previousEnd = range._start + range._count;
                 for ( uint32 index = range._start; index < previousEnd; ++index )
                 {
-                    uploads[index] = slots[index];
+                    listUpload[index] = listSlot[index];
                 }
             }
-            return uploads == slots;
+            return listUpload == listSlot;
         }
     };
 } // namespace sw::test

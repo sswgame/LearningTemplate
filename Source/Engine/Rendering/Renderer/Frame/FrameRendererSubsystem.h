@@ -54,7 +54,7 @@ namespace sw
         RenderPacketBuilder&     getPacketBuilder() const { return *_packetBuilder; }
         /**
          * @brief (게임 스레드, 프레임마다) 파이프라인 XML 이 다시 읽혔으면(에디터 핫 리로드 — 공유 캐시의 다시 읽기 횟수) 지금 고른 파이프라인을 새 판으로 다시 고릅니다.
-         * @details `_base` 부모를 고쳐도 자식이 함께 다시 읽힌다(에디터의 연쇄 리로드). 렌더 패스 묶음(`_renderFeatureRefs`)만 고친 것은 파이프라인 파일을 다시 저장해야 따라온다.
+         * @details `_base` 부모를 고쳐도 자식이 함께 다시 읽힌다(에디터의 연쇄 리로드). 렌더 패스 묶음(`_listRenderFeatureRef`)만 고친 것은 파이프라인 파일을 다시 저장해야 따라온다.
          */
         void refreshReloadedPipeline();
 
@@ -74,7 +74,7 @@ namespace sw
         unique_ptr<RenderPacketBuilder>     _packetBuilder;
         const RHISubsystem&                 _rhiSubsystem;
         /** @brief 파이프라인 변수(`gv_renderPipeline` · `gv_deferredShading`) 변경 훅의 구독입니다. 백엔드 교체로 내렸다 세울 때 다시 건다. */
-        Subscription _pipelineVariableSubscriptions[2];
+        Subscription _arrPipelineVariableSubscription[2];
         Subscription _configReloadedSubscription; ///< 엔진 설정 다시 읽기(품질 단계) 구독
         /// @brief 게임 스레드가 마지막으로 고른 파이프라인 경로입니다 — 품질 단계가 바뀌었을 때 고른 결과가 달라졌는지 본다(렌더러의 경로는 렌더 스레드가 바꾼다).
         string _chosenPipelinePath;

@@ -5,7 +5,7 @@
  *          `zoneDepth01`(가장자리 0 → 중심 1, 모양 기준), `distanceToCenter`(당김 중심까지 수평 거리), `immersion`(윗면 아래로 잠긴 비율), 흐름 방향(흐름 점이 있으면).
  *          처리(진입 · 체류 · 이탈 · 조건 전환 · 대상 역할)는 `ZoneTracker` 하나가 하고, 건 효과의 출처는 `volume:<오브젝트 이름>` 이다(Ability 디버거).
  *          런타임 영역: 같은 컴포넌트에 수명(`_lifetime`, 끝나면 오브젝트를 지운다)과 퍼짐(`_growthRate` · `_maxGrowth`, 크기가 는다)을 두면 독가스 살포 프리팹이 된다.
- *          세 층: 프리셋 · 변형은 프로필 파일이, 이 자리의 차이는 `_moduleOverrides`(같은 형식, 이름 열쇠 · `_op`)가 맡는다 — 같은 사구라도 빠지는 속도 · NPC 반응을 자리마다.
+ *          세 층: 프리셋 · 변형은 프로필 파일이, 이 자리의 차이는 `_listModuleOverride`(같은 형식, 이름 열쇠 · `_op`)가 맡는다 — 같은 사구라도 빠지는 속도 · NPC 반응을 자리마다.
  *          S6 의 `AbilityEffectVolumeComponent` 를 대신한다 — 이펙트 하나 · 진입/체류/이탈 정책이던 것이 프로필의 할 일 모듈이 됐다. 언리얼 `APhysicsVolume` · GAS 이펙트 볼륨, 유니티 트리거 + Effector 자리(기억).
  *          모양 · 당김 중심 · 흐름 점은 오너 로컬 공간이다 — 회전 · 배율을 따른다(언리얼 볼륨 브러시 · 유니티 트리거 콜라이더와 같다). 기울인 늪 · 돌린 상자 영역이 그대로 맞는다.
  *          나타남 `_bIgnoreSpawnInside`: 트리거 계약대로 안에서 생긴 대상은 진입이다(기본 거짓 — 언리얼 `APhysicsVolume` 도 안에서 스폰한 폰에 `ActorEnteredVolume` 을 낸다, 늪 · 독가스는 이대로).
@@ -72,8 +72,8 @@ namespace sw
         /** @brief 지금 퍼진 크기(m, 반 크기 · 반지름에 더한다)입니다. */
         float32 getGrowthDistance() const { return _growth; }
         /** @brief 덮어쓰기 목록입니다(인스펙터가 물려받은 값과 바꾼 값을 가른다). */
-        const vector<ZoneBehaviorDef>& getModuleOverrides() const { return _moduleOverrides; }
-        vector<ZoneBehaviorDef>&       getModuleOverrides() { return _moduleOverrides; }
+        const vector<ZoneBehaviorDef>& getModuleOverrides() const { return _listModuleOverride; }
+        vector<ZoneBehaviorDef>&       getModuleOverrides() { return _listModuleOverride; }
         /** @brief 참조한 프로필 경로입니다. */
         const AssetRef<ZoneProfile>& getProfileRef() const { return _zoneProfile; }
 
@@ -119,7 +119,7 @@ namespace sw
         PROPERTY( Required, Category = "Zone", DisplayName = "Zone Profile", Tooltip = "Zone profile (*.zone.xml) this volume runs" )
         AssetRef<ZoneProfile> _zoneProfile;
         PROPERTY( Category = "Zone", DisplayName = "Module Overrides", Tooltip = "This placement's changes: modules by name (_op Merge/Replace/Remove), only the fields that differ" )
-        vector<ZoneBehaviorDef> _moduleOverrides{};
+        vector<ZoneBehaviorDef> _listModuleOverride{};
         PROPERTY( Category = "Shape", DisplayName = "Shape" )
         ZoneVolumeShape _shape{ ZoneVolumeShape::Box };
         // 판정은 오너 로컬 공간이다(`trySampleInWorld`). 모양도 월드 행렬 그대로(Transform) 그려 늘인 구 · 원기둥이 타원체 · 타원 기둥으로 보인다.
@@ -129,7 +129,7 @@ namespace sw
         PROPERTY( Category = "Shape", DisplayName = "Pull Center", Units = m, Tooltip = "Offset of the pull center from the owner (zone values distanceToCenter, ToCenter and Swirl fields)" )
         float3 _pullCenterOffset{};
         PROPERTY( Category = "Shape", DisplayName = "Flow Points", Units = m, Tooltip = "Path of the flow relative to the owner (Flow fields follow the nearest segment)", Meta = "Shape=Points,ShapeScale=Transform" )
-        vector<float3> _flowPoints{};
+        vector<float3> _listFlowPoint{};
         PROPERTY( Category = "Runtime", DisplayName = "Lifetime", Min = 0.0, Tooltip = "Seconds before the volume's object is destroyed (0: stays) - spread gas, temporary fields", Units = s )
         Duration _lifetime{};
         PROPERTY( Category = "Runtime", DisplayName = "Growth Rate", Min = 0.0, Units = "m/s", Tooltip = "How fast the size grows (added to the half extents and radius)" )
@@ -147,9 +147,9 @@ namespace sw
         PROPERTY( Transient )
         ZoneTracker _tracker;
         PROPERTY( Transient )
-        vector<ZoneOccupantCandidate> _candidateScratchList; ///< 격자 질의 결과 재사용 버퍼
+        vector<ZoneOccupantCandidate> _listCandidateScratch; ///< 격자 질의 결과 재사용 버퍼
         PROPERTY( Transient )
-        vector<Component*> _keyScratchList; ///< 색인 질의의 열쇠 버퍼(재사용)
+        vector<Component*> _listKeyScratch; ///< 색인 질의의 열쇠 버퍼(재사용)
         PROPERTY( Transient )
         hashed_string _sourceName; ///< 동작의 출처 이름 `volume:<오브젝트 이름>` — 열 때 한 번 짓는다
         PROPERTY( Transient )

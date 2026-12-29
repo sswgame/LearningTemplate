@@ -37,7 +37,7 @@ namespace sw::test
             resource._registerSpace = space;
             resource._bindPoint     = bindPoint;
             resource._bindCount     = bindCount;
-            reflection._resources.push_back( resource );
+            reflection._listResource.push_back( resource );
         }
     };
 } // namespace sw::test

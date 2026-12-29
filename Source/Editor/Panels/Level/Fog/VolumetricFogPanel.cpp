@@ -92,7 +92,7 @@ namespace sw::editor
             FogDebugView _view;
             const utf8*  _pLabel;
         };
-        const ViewChip chips[] = {
+        const ViewChip arrChip[] = {
             {         FogDebugView::None, SW_LOCKEY( "EditorVolumetricFog",        "ViewNormal" )},
             {      FogDebugView::Compare, SW_LOCKEY( "EditorVolumetricFog",       "ViewCompare" )},
             {   FogDebugView::Scattering, SW_LOCKEY( "EditorVolumetricFog",    "ViewScattering" )},
@@ -100,7 +100,7 @@ namespace sw::editor
         };
         const string& current = _viewState._debugView;
         ImGui::SeparatorText( SW_LOCKEY( "EditorVolumetricFog", "DebugView" ) );
-        for ( const ViewChip& chip : chips )
+        for ( const ViewChip& chip : arrChip )
         {
             const utf8* pName   = getEnumName( chip._view );
             const bool  bActive = current == pName;

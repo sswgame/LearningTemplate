@@ -82,7 +82,7 @@ namespace sw
         /** @brief 읽는 동안의 상태입니다. 지금 항목과 다 읽은 항목들을 가집니다. */
         struct PortableObjectParseState
         {
-            vector<PortableObjectEntry> _entries;
+            vector<PortableObjectEntry> _listEntry;
             PortableObjectEntry         _current;
             string                      _language;
             string                      _projectName;
@@ -100,7 +100,7 @@ namespace sw
                 }
                 else if ( _bHasSource )
                 {
-                    _entries.push_back( std::move( _current ) );
+                    _listEntry.push_back( std::move( _current ) );
                 }
                 _current         = PortableObjectEntry{};
                 _bHasSource      = false;
@@ -139,12 +139,12 @@ namespace sw
                 }
                 else if ( StringUtil::startsWith( line, "#." ) )
                 {
-                    _current._extractedComments.push_back( string( StringUtil::trim( line.substr( 2 ) ) ) );
+                    _current._listExtractedComment.push_back( string( StringUtil::trim( line.substr( 2 ) ) ) );
                     _field = PortableObjectField::None;
                 }
                 else if ( StringUtil::startsWith( line, "#:" ) )
                 {
-                    _current._references.push_back( string( StringUtil::trim( line.substr( 2 ) ) ) );
+                    _current._listReference.push_back( string( StringUtil::trim( line.substr( 2 ) ) ) );
                     _field = PortableObjectField::None;
                 }
                 else if ( line[0] == '#' )
@@ -252,7 +252,7 @@ namespace sw
         state.finishEntry();
         _language    = state._language;
         _projectName = state._projectName;
-        _entries     = std::move( state._entries );
+        _listEntry   = std::move( state._listEntry );
         return {};
     }
 
@@ -263,7 +263,7 @@ namespace sw
         StringBuilder<>::appendFormatTo( text, "\"Language: %#\\n\"\n\"X-Localization-Project: %#\\n\"\n", escapeText( _language ), escapeText( _projectName ) );
         text.append( "\"MIME-Version: 1.0\\n\"\n\"Content-Type: text/plain; charset=UTF-8\\n\"\n\"Content-Transfer-Encoding: 8bit\\n\"\n" );
         text.append( "\"X-Message-Format: ICU\\n\"\n\"X-Generator: SWEngine LocalizationTools\\n\"\n" );
-        for ( const PortableObjectEntry& entry : _entries )
+        for ( const PortableObjectEntry& entry : _listEntry )
         {
             text.push_back( '\n' );
             if ( entry._translatorComment.empty() == false )
@@ -273,11 +273,11 @@ namespace sw
                     text.append( "# " ).append( line ).append( "\n" );
                 }
             }
-            for ( const string& comment : entry._extractedComments )
+            for ( const string& comment : entry._listExtractedComment )
             {
                 text.append( "#. " ).append( comment ).append( "\n" );
             }
-            for ( const string& reference : entry._references )
+            for ( const string& reference : entry._listReference )
             {
                 text.append( "#: " ).append( reference ).append( "\n" );
             }

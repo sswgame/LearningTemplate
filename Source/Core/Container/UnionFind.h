@@ -21,30 +21,30 @@ namespace sw
         /** @brief 원소 @p elementCount 개를 저마다 따로인 집합으로 다시 둡니다. 배열 할당은 재사용한다(다시 지을 때마다 부르는 쪽 · 애니메이션 성분 묶기). */
         void reset( uint32 elementCount )
         {
-            _parents.resize( elementCount );
+            _listParent.resize( elementCount );
             for ( uint32 index = 0; index < elementCount; ++index )
             {
-                _parents[index] = index;
+                _listParent[index] = index;
             }
         }
 
         /** @brief 원소 수입니다. */
-        [[nodiscard]] uint32 getElementCount() const { return static_cast<uint32>( _parents.size() ); }
+        [[nodiscard]] uint32 getElementCount() const { return static_cast<uint32>( _listParent.size() ); }
 
         /** @brief @p element 의 루트를 찾고, 가는 경로의 원소를 루트에 바로 잇습니다(경로 압축). 범위 밖이면 단언합니다. */
         [[nodiscard]] uint32 findRoot( uint32 element ) const
         {
             SW_ASSERT( element < getElementCount() && "UnionFind element out of range" );
             uint32 root = element;
-            while ( _parents[root] != root )
+            while ( _listParent[root] != root )
             {
-                root = _parents[root];
+                root = _listParent[root];
             }
-            while ( _parents[element] != root )
+            while ( _listParent[element] != root )
             {
-                const uint32 next = _parents[element];
-                _parents[element] = root;
-                element           = next;
+                const uint32 next    = _listParent[element];
+                _listParent[element] = root;
+                element              = next;
             }
             return root;
         }
@@ -57,12 +57,12 @@ namespace sw
             if ( rootLhs == rootRhs )
                 return;
             if ( rootLhs < rootRhs )
-                _parents[rootRhs] = rootLhs;
+                _listParent[rootRhs] = rootLhs;
             else
-                _parents[rootLhs] = rootRhs;
+                _listParent[rootLhs] = rootRhs;
         }
 
     private:
-        mutable vector<uint32> _parents; ///< 원소 → 부모(루트는 자기 자신). 찾기가 경로를 압축해 const 조회도 쓴다 — 여러 스레드가 함께 부르지 않는다
+        mutable vector<uint32> _listParent; ///< 원소 → 부모(루트는 자기 자신). 찾기가 경로를 압축해 const 조회도 쓴다 — 여러 스레드가 함께 부르지 않는다
     };
 } // namespace sw

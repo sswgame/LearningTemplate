@@ -27,12 +27,12 @@ namespace
         {
             SignificancePolicy policy;
             policy._tag = hashed_string( "crowd" );
-            policy._table._tiers.push_back( SignificanceTier{} );
-            policy._table._tiers.push_back( SignificanceTier{} );
-            policy._table._tiers[0]._maxDistance = 10.0f;
-            policy._table._tiers[0]._maxCount    = nearMaxCount;
-            policy._table._tiers[1]._maxDistance = 100.0f;
-            policy._table._tiers[1]._framePeriod = 4;
+            policy._table._listTier.push_back( SignificanceTier{} );
+            policy._table._listTier.push_back( SignificanceTier{} );
+            policy._table._listTier[0]._maxDistance = 10.0f;
+            policy._table._listTier[0]._maxCount    = nearMaxCount;
+            policy._table._listTier[1]._maxDistance = 100.0f;
+            policy._table._listTier[1]._framePeriod = 4;
             policy._table._hysteresis               = 2.0f;
             return policy;
         }
@@ -68,29 +68,29 @@ namespace
             GameObjectManager  manager;
             const Subscription subscription = manager.getSubsystem<SignificanceSubsystem>().registerPolicy( makePolicy( 2 ) );
             createSource( manager );
-            const utf8* const      names[]    = { "A", "B", "C", "D" };
-            constexpr float32      starts[]   = { 5.0f, 6.0f, 60.0f, 6.0f };
-            SignificanceComponent* targets[4] = {};
+            const utf8* const      arrName[]    = { "A", "B", "C", "D" };
+            constexpr float32      arrStart[]   = { 5.0f, 6.0f, 60.0f, 6.0f };
+            SignificanceComponent* arrTarget[4] = {};
             if ( bShifted )
                 (void)createTarget( manager, "Dummy", 90.0f );
             for ( uint32 order = 0; order < 4; ++order )
             {
                 const uint32 index = bShifted ? 3 - order : order;
-                targets[index]   = createTarget( manager, names[index], starts[index] );
+                arrTarget[index]   = createTarget( manager, arrName[index], arrStart[index] );
             }
-            vector<float32> values;
+            vector<float32> listValue;
             for ( uint32 frame = 0; frame < 40; ++frame )
             {
-                SceneComponent* const pRoot = targets[2]->getOwner().getPrimarySceneComponent();
+                SceneComponent* const pRoot = arrTarget[2]->getOwner().getPrimarySceneComponent();
                 pRoot->setLocalPosition( float3{ 60.0f - 1.5f * static_cast<float32>( frame ), 0.0f, 0.0f } );
                 step( manager );
-                for ( const SignificanceComponent* pTarget : targets )
+                for ( const SignificanceComponent* pTarget : arrTarget )
                 {
-                    values.push_back( static_cast<float32>( pTarget->getTier() ) );
-                    values.push_back( pTarget->getScheduledDuration().toSecondsFloat32() );
+                    listValue.push_back( static_cast<float32>( pTarget->getTier() ) );
+                    listValue.push_back( pTarget->getScheduledDuration().toSecondsFloat32() );
                 }
             }
-            return values;
+            return listValue;
         }
     };
 } // namespace
@@ -140,14 +140,14 @@ SW_TEST_CASE( SignificanceTest, TurnsCarryTheSkippedTime )
  */
 SW_TEST_CASE( SignificanceTest, FasterClockGetsTheSameTurns )
 {
-    vector<float32> turnSecondsArray[2];
+    vector<float32> arrTurnSeconds[2];
     for ( uint32 run = 0; run < 2; ++run )
     {
         GameObjectManager  manager;
-        vector<float32>&   turns = turnSecondsArray[run];
+        vector<float32>&   listTurn = arrTurnSeconds[run];
         SignificancePolicy policy   = SignificanceSubsystemTestInternal::makePolicy( 0 );
-        policy._onAssigned          = SW_DELEGATE_LAMBDA( Delegate<void( SignificanceComponent& )>, [&turns]( SignificanceComponent& component )
-        { turns.push_back( component.getScheduledDuration().toSecondsFloat32() ); } );
+        policy._onAssigned          = SW_DELEGATE_LAMBDA( Delegate<void( SignificanceComponent& )>, [&listTurn]( SignificanceComponent& component )
+        { listTurn.push_back( component.getScheduledDuration().toSecondsFloat32() ); } );
         const Subscription subscription = manager.getSubsystem<SignificanceSubsystem>().registerPolicy( policy );
         SignificanceSubsystemTestInternal::createSource( manager );
         SignificanceComponent* const pTarget = SignificanceSubsystemTestInternal::createTarget( manager, "Far", 50.0f );
@@ -163,23 +163,23 @@ SW_TEST_CASE( SignificanceTest, FasterClockGetsTheSameTurns )
         }
     }
 
-    SW_REQUIRE_EQUAL( size_t{ 16 }, turnSecondsArray[0].size() );
-    SW_REQUIRE_EQUAL( turnSecondsArray[0].size(), turnSecondsArray[1].size() );
-    for ( size_t index = 0; index < turnSecondsArray[0].size(); ++index )
+    SW_REQUIRE_EQUAL( size_t{ 16 }, arrTurnSeconds[0].size() );
+    SW_REQUIRE_EQUAL( arrTurnSeconds[0].size(), arrTurnSeconds[1].size() );
+    for ( size_t index = 0; index < arrTurnSeconds[0].size(); ++index )
     {
-        SW_EXPECT_EQUAL( turnSecondsArray[0][index], turnSecondsArray[1][index] );
+        SW_EXPECT_EQUAL( arrTurnSeconds[0][index], arrTurnSeconds[1][index] );
     }
 }
 
 /** @brief [SignificanceTest] 같은 입력이면 컴포넌트 id · 생성 차례가 달라도 단계(수 제한의 동점 포함)와 차례가 같다 */
 SW_TEST_CASE( SignificanceTest, SameInputsGiveTheSameTiersAndTurns )
 {
-    const vector<float32> firstList  = SignificanceSubsystemTestInternal::record( false );
-    const vector<float32> seconds = SignificanceSubsystemTestInternal::record( true );
-    SW_REQUIRE_EQUAL( firstList.size(), seconds.size() );
-    for ( size_t index = 0; index < firstList.size(); ++index )
+    const vector<float32> listFirst  = SignificanceSubsystemTestInternal::record( false );
+    const vector<float32> listSecond = SignificanceSubsystemTestInternal::record( true );
+    SW_REQUIRE_EQUAL( listFirst.size(), listSecond.size() );
+    for ( size_t index = 0; index < listFirst.size(); ++index )
     {
-        SW_EXPECT_EQUAL( firstList[index], seconds[index] );
+        SW_EXPECT_EQUAL( listFirst[index], listSecond[index] );
     }
 }
 

@@ -17,7 +17,7 @@ namespace sw::editor
 {
     /**
      * @class HapticEffectEditModel
-     * @brief 파일 머리말 참고. 키 번호는 `HapticEffectDef::_keys` 의 번호이자 문서 순서다.
+     * @brief 파일 머리말 참고. 키 번호는 `HapticEffectDef::_listKey` 의 번호이자 문서 순서다.
      */
     class SW_EDITOR_API HapticEffectEditModel final : public CatalogRuntimeEditModel<HapticEffectDef>
     {
@@ -30,7 +30,7 @@ namespace sw::editor
         /** @brief 런타임 로더가 읽은 효과입니다. 읽지 못한 문서면 키가 없다. */
         const HapticEffectDef& getEffect() const { return _runtime; }
         /** @brief 키마다의 원소 번호입니다. */
-        const vector<int32>& getKeyElements() const { return _keyElements; }
+        const vector<int32>& getKeyElements() const { return _listKeyElement; }
 
         /** @brief 키 @p key 바로 뒤에 키를 더합니다. 다음 키와의 가운데 시각 · 세기라 곡선은 그대로다. 마지막 키면 `kNewKeyInterval` 뒤에 같은 세기로 선다. */
         [[nodiscard]] bool addKey( uint32 key );
@@ -38,12 +38,12 @@ namespace sw::editor
         [[nodiscard]] bool removeKey( uint32 key );
 
         /** @brief 0 초에서 길이까지 같은 간격 @p sampleCount(2 이상)개로 읽은 두 모터의 세기를 담습니다(먼저 비운다). 끝난 뒤의 반복은 곡선에 담지 않는다. */
-        void collectCurves( uint32 sampleCount, vector<float32>& outLowList, vector<float32>& outHighList ) const;
+        void collectCurves( uint32 sampleCount, vector<float32>& outListLow, vector<float32>& outListHigh ) const;
 
     private:
         void rebuildRows() override;
 
     private:
-        vector<int32> _keyElements; ///< 키 원소 번호(문서 순서)
+        vector<int32> _listKeyElement; ///< 키 원소 번호(문서 순서)
     };
 } // namespace sw::editor

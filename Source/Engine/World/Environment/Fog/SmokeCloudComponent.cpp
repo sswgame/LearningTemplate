@@ -86,13 +86,13 @@ namespace sw
             _drift = _drift + windVelocity * ( _windDrift * deltaTime );
 
         uint32 keepCount = 0;
-        for ( SmokeHole hole : _holes ) // 사본을 늙힌 뒤 살아 있으면 앞 칸에 다시 쓴다
+        for ( SmokeHole hole : _listHole ) // 사본을 늙힌 뒤 살아 있으면 앞 칸에 다시 쓴다
         {
             hole._age += deltaTime;
             if ( hole.isExpired() == false )
-                _holes[keepCount++] = hole;
+                _listHole[keepCount++] = hole;
         }
-        _holes.resize( keepCount );
+        _listHole.resize( keepCount );
     }
 
     void SmokeCloudComponent::addHole( const SmokeHole& hole )
@@ -109,9 +109,9 @@ namespace sw
         if ( float3::getDistanceSquaredToSegment( center, hole._start, hole._end ) > reach * reach )
             return;
 
-        if ( _holes.size() >= kMaxHoleCount )
-            _holes.erase( _holes.begin() );
-        _holes.push_back( hole );
+        if ( _listHole.size() >= kMaxHoleCount )
+            _listHole.erase( _listHole.begin() );
+        _listHole.push_back( hole );
     }
 
     float32 SmokeCloudComponent::computeDepth( const float3& from, const float3& to ) const
@@ -146,7 +146,7 @@ namespace sw
             const float32 edge      = MathUtil::saturate( ( 1.0f - radius ) / SmokeCloudComponentInternal::kEdgeSoftness );
             const float3  position  = from + ( to - from ) * t;
             float32       clearance = 0.0f;
-            for ( const SmokeHole& hole : _holes )
+            for ( const SmokeHole& hole : _listHole )
             {
                 clearance = MathUtil::max( clearance, hole.computeClearance( position ) );
             }

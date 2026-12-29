@@ -54,10 +54,10 @@ namespace sw
             gradient._hdriTexture     = hashed_string( _hdriTexture.c_str() );
             gradient._hdriRadianceMap = _hdriRadianceMap.getKey();
             // 칸 수가 틀리면 간접 조명을 지어내지 않는다 — 계수는 0 이고 하늘 그림만 나온다.
-            if ( _hdriAmbientList.size() == SH9Color::kCoefficientCount )
-                Memory::copy( gradient._hdriAmbient._coefficients, _hdriAmbientList.data(), sizeof( gradient._hdriAmbient._coefficients ) );
+            if ( _listHdriAmbient.size() == SH9Color::kCoefficientCount )
+                Memory::copy( gradient._hdriAmbient._arrCoefficient, _listHdriAmbient.data(), sizeof( gradient._hdriAmbient._arrCoefficient ) );
             else
-                SW_LOG_ERROR_ONCE_ID( "Sky.HdriAmbientCount", "HDRI sky needs %# ambient SH coefficients (got %#) - probes get no sky light", SH9Color::kCoefficientCount, static_cast<uint32>( _hdriAmbientList.size() ) );
+                SW_LOG_ERROR_ONCE_ID( "Sky.HdriAmbientCount", "HDRI sky needs %# ambient SH coefficients (got %#) - probes get no sky light", SH9Color::kCoefficientCount, static_cast<uint32>( _listHdriAmbient.size() ) );
         }
 
         gradient._atmosphere    = _atmosphere;

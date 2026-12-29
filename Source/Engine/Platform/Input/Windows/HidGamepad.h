@@ -81,8 +81,8 @@ namespace sw
         void restartSeeking( uint32 slotIndex );
 
     private:
-        vector<wstring>  _claimedPaths{};
-        vector<Rejected> _rejectedList{};
+        vector<wstring>  _listClaimedPath{};
+        vector<Rejected> _listRejected{};
         optional<uint32> _seekingSlot{};
         uint32           _claimedXInputUserMask{ 0 }; ///< 칸이 쥔 XInput 사용자 번호의 비트
     };
@@ -169,7 +169,7 @@ namespace sw
 
     private:
         shared_ptr<PadClaimTracker> _pClaimTracker;
-        Channel                     _channels[kMaxChannelCount];
+        Channel                     _arrChannel[kMaxChannelCount];
         SonyPadProtocol             _sony;
         uint32                      _slotIndex;
         uint32                      _channelCount;

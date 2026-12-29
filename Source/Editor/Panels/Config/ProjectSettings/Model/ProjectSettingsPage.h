@@ -37,18 +37,18 @@ namespace sw::editor
          *          매니페스트는 Modules 창이, XML 은 손으로 쓴 주석이 있어 다시 쓰면 잃기 때문이다.
          *          게임별 프리셋 폴더(`config::kDirRuntimeGamePreset` · `kDirRuntimeServerPreset`)의 파일은 `_gameName` 에 게임 이름을 적는다(게임은 하나다).
          */
-        static void collectLoaded( const ConfigSubsystem& configManager, const DiskPath& projectRoot, vector<ProjectSettingsEntry>& outEntries );
+        static void collectLoaded( const ConfigSubsystem& configManager, const DiskPath& projectRoot, vector<ProjectSettingsEntry>& outListEntry );
 
         /** @brief 표 페이지를 훑는 폴더(프로젝트 루트 기준)입니다. */
         static constexpr const utf8* kTableFolder = "Config";
 
         /**
-         * @brief @p projectRoot 의 `Config/` 아래 모든 JSON 가운데 @p typedList(반사 형식 페이지)가 들지 않은 파일을 표 페이지로 @p outTables 에 모읍니다(먼저 비운다). 순서는 경로 사전순입니다.
+         * @brief @p projectRoot 의 `Config/` 아래 모든 JSON 가운데 @p listTyped(반사 형식 페이지)가 들지 않은 파일을 표 페이지로 @p outListTable 에 모읍니다(먼저 비운다). 순서는 경로 사전순입니다.
          * @details 린트 · 격리 · 환경 표와 C++ 가 직접 읽는 개발 표처럼 에디터가 형식으로 읽지 않는 설정도 고칠 수 있게 한다 — `_typeName` 이 비어 범용 JSON 페이지(`ProjectSettingsJSONDocument`)로 연다
          *          (Godot ProjectSettings 가 형식 없는 값을 칸으로 고치는 자리). 도구가 만든 표(루트에 `_generated` 칸)도 목록에 들되 읽기 전용이다.
          * @return 폴더를 훑지 못하면 오류를 남기고 false 입니다.
          */
-        [[nodiscard]] static bool collectTables( const DiskPath& projectRoot, const vector<ProjectSettingsEntry>& typedList, vector<ProjectSettingsEntry>& outTables );
+        [[nodiscard]] static bool collectTables( const DiskPath& projectRoot, const vector<ProjectSettingsEntry>& listTyped, vector<ProjectSettingsEntry>& outListTable );
         /** @brief 반사 형식 없이 범용 JSON 페이지로 여는 표면 true 입니다. */
         [[nodiscard]] bool isTable() const { return _typeName.empty(); }
 
@@ -100,12 +100,12 @@ namespace sw::editor
         [[nodiscard]] uint32 countKeys() const;
 
         /** @brief 저장하지 않은 쪽이 하나라도 있으면 true 입니다. */
-        static bool hasUnsaved( const vector<unique_ptr<ProjectSettingsPage>>& pages );
+        static bool hasUnsaved( const vector<unique_ptr<ProjectSettingsPage>>& listPage );
         /**
-         * @brief 창의 목록을 다시 만듭니다(@p outPages 를 비우고 채운다): 활성 팩의 `<Engine>` 요소가 맨 앞, 다음은 설정 테이블이 파일에서 읽은 설정(`ProjectSettingsEntry::collectLoaded`),
+         * @brief 창의 목록을 다시 만듭니다(@p outListPage 를 비우고 채운다): 활성 팩의 `<Engine>` 요소가 맨 앞, 다음은 설정 테이블이 파일에서 읽은 설정(`ProjectSettingsEntry::collectLoaded`),
          *        끝은 형식 페이지가 들지 않은 `Config/` 의 나머지 JSON 표입니다(`ProjectSettingsEntry::collectTables`).
          * @details 팩 폴더를 찾지 못했거나 설정 관리자가 없으면 그 페이지를 만들지 않고 오류를 남긴다(빈 루트에 이어 붙이면 작업 폴더의 파일을 열고 쓴다).
          */
-        static void collectPages( CommandStack& stack, const ProjectSettingsDocument::InteractionDelegate& readInteraction, vector<unique_ptr<ProjectSettingsPage>>& outPages );
+        static void collectPages( CommandStack& stack, const ProjectSettingsDocument::InteractionDelegate& readInteraction, vector<unique_ptr<ProjectSettingsPage>>& outListPage );
     };
 } // namespace sw::editor

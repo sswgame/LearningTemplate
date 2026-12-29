@@ -37,7 +37,7 @@ namespace sw::editor
     /** @brief 타입 하나에 걸리는 확장과 그 확장이 그리는 반사 칸입니다(`ComponentInspectorSubsystem::getInspectorsForType`). 비어 있으면 모든 칸을 반사로 그린다. */
     struct ComponentInspectorSet
     {
-        vector<IComponentInspector*> _inspectors;      ///< 기반 → 파생 순서
-        vector<hashed_string>        _drawnProperties; ///< 확장이 걸린 타입이 `InspectorExtension` 으로 선언한 칸
+        vector<IComponentInspector*> _listInspector;     ///< 기반 → 파생 순서
+        vector<hashed_string>        _listDrawnProperty; ///< 확장이 걸린 타입이 `InspectorExtension` 으로 선언한 칸
     };
 } // namespace sw::editor

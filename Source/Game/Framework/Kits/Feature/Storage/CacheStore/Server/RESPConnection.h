@@ -92,12 +92,12 @@ namespace sw
         bool handleClosed( StreamConnectionHandle handle, StreamCloseReason reason );
 
         /** @brief 명령 연결은 짝지은 답을, 구독 연결은 받은 메시지(`message` 배열)를 꺼냅니다. */
-        void takeReplyRecords( vector<RESPReplyRecord>& outRecords );
-        void takePushValues( vector<RESPValue>& outValues );
+        void takeReplyRecords( vector<RESPReplyRecord>& outListRecord );
+        void takePushValues( vector<RESPValue>& outListValue );
 
         RESPConnectionState    getState() const { return _state; }
         StreamConnectionHandle getHandle() const { return _peer != nullptr ? _peer->getHandle() : StreamConnectionHandle{}; }
-        int32                  getAwaitingCount() const { return static_cast<int32>( _awaitTags.size() ); }
+        int32                  getAwaitingCount() const { return static_cast<int32>( _listAwaitTag.size() ); }
 
     private:
         /** @brief 파서에서 값을 꺼내 태그와 짝짓습니다. 프레임이 깨졌거나 태그 없는 답이면 false 를 반환합니다. */
@@ -109,7 +109,7 @@ namespace sw
     private:
         ClockReference               _clock;
         RESPParser                   _parser;
-        deque<RESPCommandTag>        _awaitTags;
+        deque<RESPCommandTag>        _listAwaitTag;
         EventBuffer<RESPReplyRecord> _replyRecordBuffer;
         EventBuffer<RESPValue>       _pushValueBuffer;
         SecretBuffer                 _pendingSendBytes;   ///< 연결이 열리기 전에 모은 평문이다(첫 명령이 `AUTH` 다)

@@ -57,7 +57,7 @@ namespace sw
         int32                _teamCount{ 0 };
         int32                _averageRating{ 0 };
         uint8                _bTaken{ SW_FALSE }; ///< 꺼냈다(`takeSeat`). 같은 명단이 버스와 기록으로 두 번 와도 다시 채우지 않는다
-        vector<LobbySetting> _settings{};         ///< 로비 경기의 방 설정이다. 설정 없는 백필 명단은 같은 경기의 값을 두고 간다
+        vector<LobbySetting> _listSetting{};      ///< 로비 경기의 방 설정이다. 설정 없는 백필 명단은 같은 경기의 값을 두고 간다
     };
 
     struct CacheReply;
@@ -116,18 +116,18 @@ namespace sw
         void trimToCapacity();
 
     private:
-        mutable mutex                                                _mutex;                  ///< 접속 예정자 목록을 지킨다(인증기는 네트워크 스레드)
-        unordered_map<AccountID, UnixMilliseconds> _accountToExpires SW_GUARDED_BY( _mutex ); ///< 접속 예정자와 받는 시한이다
-        mutable uint8 _bReadRequested                                SW_GUARDED_BY( _mutex ); ///< 명단에 없는 계정이 접속을 시도했다. 다음 `update` 가 목록을 바로 읽는다
-        unordered_map<string, UnixMilliseconds>                      _recordToExpires;        ///< 읽었거나 읽는 중인 기록 이름과 끝나는 시각이다. 같은 기록을 다시 읽지 않는다
-        unordered_map<AccountID, MatchPlayerSlot>                    _accountToSeat;          ///< 명단의 계정마다 경기 · 팀이다(서버 루프만 쓴다)
-        CacheStoreRouter*                                            _pRouter;
-        Subscription                                                 _replyOwner; ///< 라우터 답의 주인 몫(`startReading` 이 열고 `shutdown` 이 놓는다)
-        uint64                                                       _serverID;
-        MatchServerRosterSettings                                    _policy;       ///< 운영 값(`initialize`)
-        uint8                                                        _bListPending; ///< 목록 읽기를 기다린다
-        UnixMilliseconds                                             _nextListRead;
-        UnixMilliseconds                                             _now;
-        int32                                                        _seatCapacity; ///< 이 서버의 정원이다
+        mutable mutex                                                   _mutex;                  ///< 접속 예정자 목록을 지킨다(인증기는 네트워크 스레드)
+        unordered_map<AccountID, UnixMilliseconds> _mapAccountToExpires SW_GUARDED_BY( _mutex ); ///< 접속 예정자와 받는 시한이다
+        mutable uint8 _bReadRequested                                   SW_GUARDED_BY( _mutex ); ///< 명단에 없는 계정이 접속을 시도했다. 다음 `update` 가 목록을 바로 읽는다
+        unordered_map<string, UnixMilliseconds>                         _mapRecordToExpires;     ///< 읽었거나 읽는 중인 기록 이름과 끝나는 시각이다. 같은 기록을 다시 읽지 않는다
+        unordered_map<AccountID, MatchPlayerSlot>                       _mapAccountToSeat;       ///< 명단의 계정마다 경기 · 팀이다(서버 루프만 쓴다)
+        CacheStoreRouter*                                               _pRouter;
+        Subscription                                                    _replyOwner; ///< 라우터 답의 주인 몫(`startReading` 이 열고 `shutdown` 이 놓는다)
+        uint64                                                          _serverID;
+        MatchServerRosterSettings                                       _policy;       ///< 운영 값(`initialize`)
+        uint8                                                           _bListPending; ///< 목록 읽기를 기다린다
+        UnixMilliseconds                                                _nextListRead;
+        UnixMilliseconds                                                _now;
+        int32                                                           _seatCapacity; ///< 이 서버의 정원이다
     };
 } // namespace sw

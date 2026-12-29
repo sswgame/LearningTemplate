@@ -104,9 +104,9 @@ namespace sw
                 return evaluateBounceArc( time, kBounceCenter3, kBounceFloor3 );
             }
 
-            static float32 evaluateCustom( const vector<BlendCurveKey>& keys, float32 normalizedTime )
+            static float32 evaluateCustom( const vector<BlendCurveKey>& listKey, float32 normalizedTime )
             {
-                return keys.empty() ? normalizedTime : MathUtil::lerpKeys( keys, normalizedTime );
+                return listKey.empty() ? normalizedTime : MathUtil::lerpKeys( listKey, normalizedTime );
             }
         };
     } // namespace
@@ -252,7 +252,7 @@ namespace sw
             }
             case BlendCurve::Custom:
             {
-                return BlendCurveInternal::evaluateCustom( curveDef._customKeys, time );
+                return BlendCurveInternal::evaluateCustom( curveDef._listCustomKey, time );
             }
             case BlendCurve::Count:
             {

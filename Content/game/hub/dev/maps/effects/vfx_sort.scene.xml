@@ -7,7 +7,7 @@
 	<gameObjects>
 		<node id="1" name="GameCamera">
 			<GameObject _schemaVersion="0" _name="GameCamera" _bActive="true">
-				<_components>
+				<_listComponent>
 					<CameraComponent _localID="17709685451340727998" _localPosition="0,1.5,-8"
 					                 _localRotation="0,0,0"
 					                 _localScale="1,1,1"
@@ -20,12 +20,12 @@
 					                 _priority="0"
 					                 _role="Game"
 					                 _bOrthographic="false" />
-				</_components>
+				</_listComponent>
 			</GameObject>
 		</node>
 		<node id="2" name="PipCamera">
 			<GameObject _schemaVersion="0" _name="PipCamera" _bActive="true">
-				<_components>
+				<_listComponent>
 					<CameraComponent _localID="17709685451340727998" _localPosition="0,1.5,12"
 					                 _localRotation="0,3.14159265,0"
 					                 _localScale="1,1,1"
@@ -40,12 +40,12 @@
 					                 _bOrthographic="false">
 						<_renderOutput _screenRect="0.6,0.05,0.35,0.35" _target="ScreenRect" />
 					</CameraComponent>
-				</_components>
+				</_listComponent>
 			</GameObject>
 		</node>
 		<node id="3" name="Sun">
 			<GameObject _schemaVersion="0" _name="Sun" _bActive="true">
-				<_components>
+				<_listComponent>
 					<DirectionalLightComponent _localID="51927904365891271" _localPosition="0,0,0"
 					                           _localRotation="0.628882,0.93002,0"
 					                           _localScale="1,1,1"
@@ -57,12 +57,12 @@
 					                           _shadowExtent="8"
 					                           _shadowDistance="20"
 					                           _bCastShadow="false" />
-				</_components>
+				</_listComponent>
 			</GameObject>
 		</node>
 		<node id="4" name="Ground">
 			<GameObject _schemaVersion="0" _name="Ground" _bActive="true">
-				<_components>
+				<_listComponent>
 					<MeshComponent _localID="163493842152903304" _localPosition="0,0,2"
 					               _localRotation="0,0,0"
 					               _localScale="16,1,16"
@@ -71,12 +71,12 @@
 					               _meshID="Plane"
 					               _materialPath="guid:8c9750760f544d393d0405c50debad00"
 					               _boundsRadius="12" />
-				</_components>
+				</_listComponent>
 			</GameObject>
 		</node>
 		<node id="5" name="CpuPuffs">
 			<GameObject _schemaVersion="0" _name="CpuPuffs" _bActive="true">
-				<_components>
+				<_listComponent>
 					<VFXComponent _localID="7647927963071728401" _localPosition="-1.5,1.5,4"
 					              _localRotation="0,0,0"
 					              _localScale="1,1,1"
@@ -85,12 +85,12 @@
 					              _effectPath="guid:cc0e07ab74f24e34b041da04cc54c4ec"
 					              _seed="1"
 					              _bPlayOnBegin="true" />
-				</_components>
+				</_listComponent>
 			</GameObject>
 		</node>
 		<node id="6" name="GpuPuffs">
 			<GameObject _schemaVersion="0" _name="GpuPuffs" _bActive="true">
-				<_components>
+				<_listComponent>
 					<VFXComponent _localID="7647927963071728401" _localPosition="1.5,1.5,4"
 					              _localRotation="0,0,0"
 					              _localScale="1,1,1"
@@ -99,7 +99,7 @@
 					              _effectPath="guid:9c5bf0b9948d45feacf90fce92ef935f"
 					              _seed="1"
 					              _bPlayOnBegin="true" />
-				</_components>
+				</_listComponent>
 			</GameObject>
 		</node>
 	</gameObjects>

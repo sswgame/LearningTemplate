@@ -64,9 +64,9 @@ SW_TEST_CASE( RenderTargetImageFileTest, FloatTexelsUnpackByValue )
     layout._width    = 1;
     layout._height   = 1;
     layout._rowBytes = 8;
-    const float32 values[2]{ 1.0f, -2.0f };
-    vector<uint8> bytes( sizeof( values ) );
-    Memory::copy( bytes.data(), values, sizeof( values ) );
+    const float32 arrValue[2]{ 1.0f, -2.0f };
+    vector<uint8> bytes( sizeof( arrValue ) );
+    Memory::copy( bytes.data(), arrValue, sizeof( arrValue ) );
 
     vector<uint8> rgba;
     SW_EXPECT_TRUE( RenderTargetImageFile::unpackRGBA8( bytes, layout, RHIFormat::R32G32_FLOAT, rgba ) );

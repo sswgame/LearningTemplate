@@ -50,9 +50,9 @@ namespace
     struct CityFixture
     {
         const sw::CityCatalog*       _pCatalog{ nullptr };
-        sw::vector<sw::CityTile>     _tiles{};
-        sw::vector<sw::CityBuilding> _buildings{};
-        sw::vector<sw::CityWalker>   _walkers{};
+        sw::vector<sw::CityTile>     _listTile{};
+        sw::vector<sw::CityBuilding> _listBuilding{};
+        sw::vector<sw::CityWalker>   _listWalker{};
         uint64                       _stepTicks{ 20 };
         sw::optional<uint64>         _waterServedTicks{}; ///< 첫 서비스 행(Water)을 받은 걸음
         float32                      _floodFertility{ 0.8f };
@@ -65,45 +65,45 @@ namespace
 
         explicit CityFixture( const sw::CityCatalog& catalog )
             : _pCatalog{ &catalog }
-            , _tiles{}
+            , _listTile{}
         {
-            _tiles.resize( static_cast<size_t>( kCitySize * kCitySize ), sw::CityTile{} );
-            _tiles[toIndex( 0, 0 )]._bRoad         = SW_TRUE;
-            _tiles[toIndex( 0, 0 )]._roadComponent = 0;
-            _tiles[toIndex( 1, 0 )]._bRoad         = SW_TRUE;
-            _tiles[toIndex( 1, 0 )]._roadComponent = 0;
-            _tiles[toIndex( 1, 1 )]._buildingIndex = 0;
+            _listTile.resize( static_cast<size_t>( kCitySize * kCitySize ), sw::CityTile{} );
+            _listTile[toIndex( 0, 0 )]._bRoad         = SW_TRUE;
+            _listTile[toIndex( 0, 0 )]._roadComponent = 0;
+            _listTile[toIndex( 1, 0 )]._bRoad         = SW_TRUE;
+            _listTile[toIndex( 1, 0 )]._roadComponent = 0;
+            _listTile[toIndex( 1, 1 )]._buildingIndex = 0;
 
             sw::CityBuilding hut;
             hut._pDef       = catalog.findBuilding( "hut" );
             hut._origin     = sw::int2{ 1, 1 };
             hut._accessTile = sw::int2{ 1, 0 };
             hut._population = 3;
-            _buildings.push_back( hut );
+            _listBuilding.push_back( hut );
 
             sw::CityWalker walker;
             walker._tile         = sw::int2{ 1, 0 };
             walker._nextTile     = sw::int2{ 0, 0 };
             walker._homeBuilding = 0;
             walker._stepsLeft    = 4;
-            _walkers.push_back( walker );
+            _listWalker.push_back( walker );
         }
 
         /** @brief 행 id 목록(땅 · 서비스)입니다 — 도시가 행 번호로 든 값 앞에 온다. */
         template <typename TDef>
-        static void writeRows( sw::Archive& outArchive, const sw::vector<TDef>& defs )
+        static void writeRows( sw::Archive& outArchive, const sw::vector<TDef>& listDef )
         {
-            outArchive << static_cast<uint32>( defs.size() );
-            for ( const TDef& def : defs )
+            outArchive << static_cast<uint32>( listDef.size() );
+            for ( const TDef& def : listDef )
             {
                 sw::StateIO::writeName( outArchive, def._id );
             }
         }
 
-        static void writeTiles( sw::Archive& outArchive, const sw::vector<sw::int2>& tiles )
+        static void writeTiles( sw::Archive& outArchive, const sw::vector<sw::int2>& listTile )
         {
-            outArchive << static_cast<uint32>( tiles.size() );
-            for ( const sw::int2& tile : tiles )
+            outArchive << static_cast<uint32>( listTile.size() );
+            for ( const sw::int2& tile : listTile )
             {
                 sw::StateIO::writeInt2( outArchive, tile );
             }
@@ -117,7 +117,7 @@ namespace
             writeRows( written, _pCatalog->getTerrainRows() );
             writeRows( written, _pCatalog->getServiceRows() );
             writeRows( written, _pCatalog->getZones() );
-            for ( const sw::CityTile& tile : _tiles )
+            for ( const sw::CityTile& tile : _listTile )
             {
                 written << tile._buildingIndex;
                 written << tile._roadComponent;
@@ -126,8 +126,8 @@ namespace
                 written << tile._bRoad;
                 written << tile._zone;
             }
-            written << static_cast<uint32>( _buildings.size() );
-            for ( const sw::CityBuilding& building : _buildings )
+            written << static_cast<uint32>( _listBuilding.size() );
+            for ( const sw::CityBuilding& building : _listBuilding )
             {
                 sw::StateIO::writeName( written, building._pDef != nullptr ? building._pDef->_id : sw::hashed_string{} );
                 building._stock.writeState( written );
@@ -152,11 +152,11 @@ namespace
                 written << building._population;
                 written << building._bAlive;
             }
-            written << static_cast<uint32>( _walkers.size() );
-            for ( const sw::CityWalker& walker : _walkers )
+            written << static_cast<uint32>( _listWalker.size() );
+            for ( const sw::CityWalker& walker : _listWalker )
             {
-                writeTiles( written, walker._paths );
-                writeTiles( written, walker._visitedList );
+                writeTiles( written, walker._listPath );
+                writeTiles( written, walker._listVisited );
                 sw::StateIO::writeName( written, walker._cargoGood );
                 sw::StateIO::writeInt2( written, walker._tile );
                 sw::StateIO::writeInt2( written, walker._previousTile );
@@ -479,65 +479,65 @@ SW_TEST_CASE_F( CityReadStateTest, RefusesTilesAndBuildingsThatDoNotMatch )
     SW_REQUIRE_TRUE( CityFixture( _catalog ).readInto( *_city ) );
 
     CityFixture indexOutside( _catalog );
-    indexOutside._tiles[0]                                           = sw::CityTile{};
-    indexOutside._tiles[CityFixture::toIndex( 2, 2 )]._buildingIndex = 1;
+    indexOutside._listTile[0]                                           = sw::CityTile{};
+    indexOutside._listTile[CityFixture::toIndex( 2, 2 )]._buildingIndex = 1;
     SW_EXPECT_FALSE( indexOutside.readInto( *_city ) );
 
     CityFixture indexBroken( _catalog );
-    indexBroken._tiles[CityFixture::toIndex( 2, 2 )]._buildingIndex = -2;
+    indexBroken._listTile[CityFixture::toIndex( 2, 2 )]._buildingIndex = -2;
     SW_EXPECT_FALSE( indexBroken.readInto( *_city ) );
 
     CityFixture tileToDead( _catalog );
-    tileToDead._walkers.clear();
-    tileToDead._buildings[0]._bAlive = SW_FALSE;
+    tileToDead._listWalker.clear();
+    tileToDead._listBuilding[0]._bAlive = SW_FALSE;
     SW_EXPECT_FALSE( tileToDead.readInto( *_city ) );
 
     CityFixture footprintMissing( _catalog );
-    footprintMissing._tiles[CityFixture::toIndex( 1, 1 )]._buildingIndex = -1;
+    footprintMissing._listTile[CityFixture::toIndex( 1, 1 )]._buildingIndex = -1;
     SW_EXPECT_FALSE( footprintMissing.readInto( *_city ) );
 
     CityFixture strayTile( _catalog );
-    strayTile._tiles[CityFixture::toIndex( 3, 3 )]._buildingIndex = 0;
+    strayTile._listTile[CityFixture::toIndex( 3, 3 )]._buildingIndex = 0;
     SW_EXPECT_FALSE( strayTile.readInto( *_city ) );
 
     CityFixture roadUnderBuilding( _catalog );
-    roadUnderBuilding._tiles[CityFixture::toIndex( 1, 1 )]._bRoad = SW_TRUE;
+    roadUnderBuilding._listTile[CityFixture::toIndex( 1, 1 )]._bRoad = SW_TRUE;
     SW_EXPECT_FALSE( roadUnderBuilding.readInto( *_city ) );
 
     CityFixture roadBroken( _catalog );
-    roadBroken._tiles[0]._bRoad = 2;
+    roadBroken._listTile[0]._bRoad = 2;
     SW_EXPECT_FALSE( roadBroken.readInto( *_city ) );
 
     CityFixture terrainOutside( _catalog );
-    terrainOutside._tiles[0]._terrain = static_cast<uint8>( _catalog.getTerrainRows().size() );
+    terrainOutside._listTile[0]._terrain = static_cast<uint8>( _catalog.getTerrainRows().size() );
     SW_EXPECT_FALSE( terrainOutside.readInto( *_city ) );
 
     CityFixture componentBroken( _catalog );
-    componentBroken._tiles[0]._roadComponent = -2;
+    componentBroken._listTile[0]._roadComponent = -2;
     SW_EXPECT_FALSE( componentBroken.readInto( *_city ) );
-    componentBroken._tiles[0]._roadComponent = 1 << 30; // 조각 수만큼 공급망 표를 잡으므로 타일 수를 넘는 번호는 깨진 상태다
+    componentBroken._listTile[0]._roadComponent = 1 << 30; // 조각 수만큼 공급망 표를 잡으므로 타일 수를 넘는 번호는 깨진 상태다
     SW_EXPECT_FALSE( componentBroken.readInto( *_city ) );
 
     CityFixture aliveNoDef( _catalog );
-    aliveNoDef._buildings[0]._pDef = nullptr;
+    aliveNoDef._listBuilding[0]._pDef = nullptr;
     SW_EXPECT_FALSE( aliveNoDef.readInto( *_city ) );
 
     CityFixture originOutside( _catalog );
-    originOutside._buildings[0]._origin = sw::int2{ kCitySize, 0 };
+    originOutside._listBuilding[0]._origin = sw::int2{ kCitySize, 0 };
     SW_EXPECT_FALSE( originOutside.readInto( *_city ) );
 
     CityFixture footprintOver( _catalog );
-    footprintOver._buildings[0]._pDef       = _catalog.findBuilding( "garden" );
-    footprintOver._buildings[0]._origin     = sw::int2{ 3, 3 }; // 두 칸짜리가 격자 끝을 넘는다
-    footprintOver._buildings[0]._population = 0;
+    footprintOver._listBuilding[0]._pDef       = _catalog.findBuilding( "garden" );
+    footprintOver._listBuilding[0]._origin     = sw::int2{ 3, 3 }; // 두 칸짜리가 격자 끝을 넘는다
+    footprintOver._listBuilding[0]._population = 0;
     SW_EXPECT_FALSE( footprintOver.readInto( *_city ) );
 
     CityFixture accessOutside( _catalog );
-    accessOutside._buildings[0]._accessTile = sw::int2{ kCitySize, 0 };
+    accessOutside._listBuilding[0]._accessTile = sw::int2{ kCitySize, 0 };
     SW_EXPECT_FALSE( accessOutside.readInto( *_city ) );
 
     CityFixture accessBroken( _catalog );
-    accessBroken._buildings[0]._accessTile = sw::int2{ -2, 0 };
+    accessBroken._listBuilding[0]._accessTile = sw::int2{ -2, 0 };
     SW_EXPECT_FALSE( accessBroken.readInto( *_city ) );
 
     SW_EXPECT_EQUAL( 3, _city->getPopulation() );
@@ -552,43 +552,43 @@ SW_TEST_CASE_F( CityReadStateTest, RefusesBuildingValuesOutOfRange )
     SW_REQUIRE_TRUE( CityFixture( _catalog ).readInto( *_city ) );
 
     CityFixture efficiencyOver( _catalog );
-    efficiencyOver._buildings[0]._efficiency = 1.5f;
+    efficiencyOver._listBuilding[0]._efficiency = 1.5f;
     SW_EXPECT_FALSE( efficiencyOver.readInto( *_city ) );
 
     CityFixture efficiencyNegative( _catalog );
-    efficiencyNegative._buildings[0]._efficiency = -0.5f;
+    efficiencyNegative._listBuilding[0]._efficiency = -0.5f;
     SW_EXPECT_FALSE( efficiencyNegative.readInto( *_city ) );
 
     CityFixture timerNegative( _catalog );
-    timerNegative._buildings[0]._evolveTimer = -1.0f; // 간격 시계(Countdown)는 늦음을 음수로 실으므로 지속 시계로 본다
+    timerNegative._listBuilding[0]._evolveTimer = -1.0f; // 간격 시계(Countdown)는 늦음을 음수로 실으므로 지속 시계로 본다
     SW_EXPECT_FALSE( timerNegative.readInto( *_city ) );
 
     CityFixture productionNegative( _catalog );
-    productionNegative._buildings[0]._productionProgress = -1.0f;
+    productionNegative._listBuilding[0]._productionProgress = -1.0f;
     SW_EXPECT_FALSE( productionNegative.readInto( *_city ) );
 
     CityFixture assignedOver( _catalog );
-    assignedOver._buildings[0]._assignedWorkers = 1; // 집은 일꾼이 필요 없다
+    assignedOver._listBuilding[0]._assignedWorkers = 1; // 집은 일꾼이 필요 없다
     SW_EXPECT_FALSE( assignedOver.readInto( *_city ) );
 
     CityFixture activeNegative( _catalog );
-    activeNegative._buildings[0]._activeWalkerCount = -1;
+    activeNegative._listBuilding[0]._activeWalkerCount = -1;
     SW_EXPECT_FALSE( activeNegative.readInto( *_city ) );
 
     CityFixture levelOver( _catalog );
-    levelOver._buildings[0]._level = 1;
+    levelOver._listBuilding[0]._level = 1;
     SW_EXPECT_FALSE( levelOver.readInto( *_city ) );
 
     CityFixture levelNegative( _catalog );
-    levelNegative._buildings[0]._level = -1;
+    levelNegative._listBuilding[0]._level = -1;
     SW_EXPECT_FALSE( levelNegative.readInto( *_city ) );
 
     CityFixture populationNegative( _catalog );
-    populationNegative._buildings[0]._population = -1;
+    populationNegative._listBuilding[0]._population = -1;
     SW_EXPECT_FALSE( populationNegative.readInto( *_city ) );
 
     CityFixture aliveBroken( _catalog );
-    aliveBroken._buildings[0]._bAlive = 2;
+    aliveBroken._listBuilding[0]._bAlive = 2;
     SW_EXPECT_FALSE( aliveBroken.readInto( *_city ) );
 
     SW_EXPECT_EQUAL( 3, _city->getPopulation() );
@@ -602,71 +602,71 @@ SW_TEST_CASE_F( CityReadStateTest, RefusesBrokenWalkers )
     SW_REQUIRE_TRUE( CityFixture( _catalog ).readInto( *_city ) );
 
     CityFixture targetOutside( _catalog );
-    targetOutside._walkers[0]._targetBuilding = 1;
+    targetOutside._listWalker[0]._targetBuilding = 1;
     SW_EXPECT_FALSE( targetOutside.readInto( *_city ) );
 
     CityFixture homeless( _catalog );
-    homeless._walkers[0]._homeBuilding = -1;
+    homeless._listWalker[0]._homeBuilding = -1;
     SW_EXPECT_FALSE( homeless.readInto( *_city ) );
 
     CityFixture homeOutside( _catalog );
-    homeOutside._walkers[0]._homeBuilding = 1;
+    homeOutside._listWalker[0]._homeBuilding = 1;
     SW_EXPECT_FALSE( homeOutside.readInto( *_city ) );
 
     CityFixture      homeDead( _catalog );
     sw::CityBuilding dead;
     dead._bAlive = SW_FALSE;
-    homeDead._buildings.push_back( dead );
-    homeDead._walkers[0]._homeBuilding = 1;
+    homeDead._listBuilding.push_back( dead );
+    homeDead._listWalker[0]._homeBuilding = 1;
     SW_EXPECT_FALSE( homeDead.readInto( *_city ) );
 
     CityFixture targetDead( _catalog );
-    targetDead._buildings.push_back( dead );
-    targetDead._walkers[0]._targetBuilding = 1;
+    targetDead._listBuilding.push_back( dead );
+    targetDead._listWalker[0]._targetBuilding = 1;
     SW_EXPECT_FALSE( targetDead.readInto( *_city ) );
 
     CityFixture progressHuge( _catalog );
-    progressHuge._walkers[0]._progress = 1.0e30f;
+    progressHuge._listWalker[0]._progress = 1.0e30f;
     SW_EXPECT_FALSE( progressHuge.readInto( *_city ) );
 
     CityFixture progressNegative( _catalog );
-    progressNegative._walkers[0]._progress = -1.0f;
+    progressNegative._listWalker[0]._progress = -1.0f;
     SW_EXPECT_FALSE( progressNegative.readInto( *_city ) );
 
     CityFixture tileOutside( _catalog );
-    tileOutside._walkers[0]._tile = sw::int2{ kCitySize, 0 };
+    tileOutside._listWalker[0]._tile = sw::int2{ kCitySize, 0 };
     SW_EXPECT_FALSE( tileOutside.readInto( *_city ) );
 
     CityFixture nextOutside( _catalog );
-    nextOutside._walkers[0]._nextTile = sw::int2{ 0, -1 };
+    nextOutside._listWalker[0]._nextTile = sw::int2{ 0, -1 };
     SW_EXPECT_FALSE( nextOutside.readInto( *_city ) );
 
     CityFixture previousOutside( _catalog );
-    previousOutside._walkers[0]._previousTile = sw::int2{ kCitySize, 0 };
+    previousOutside._listWalker[0]._previousTile = sw::int2{ kCitySize, 0 };
     SW_EXPECT_FALSE( previousOutside.readInto( *_city ) );
 
     CityFixture pathOutside( _catalog );
-    pathOutside._walkers[0]._paths = {
+    pathOutside._listWalker[0]._listPath = {
         sw::int2{ kCitySize, 0 }
     };
     SW_EXPECT_FALSE( pathOutside.readInto( *_city ) );
 
     CityFixture visitedOutside( _catalog );
-    visitedOutside._walkers[0]._visitedList = {
+    visitedOutside._listWalker[0]._listVisited = {
         sw::int2{ -1, 0 }
     };
     SW_EXPECT_FALSE( visitedOutside.readInto( *_city ) );
 
     CityFixture cargoNegative( _catalog );
-    cargoNegative._walkers[0]._cargoAmount = -1;
+    cargoNegative._listWalker[0]._cargoAmount = -1;
     SW_EXPECT_FALSE( cargoNegative.readInto( *_city ) );
 
     CityFixture serviceOutside( _catalog );
-    serviceOutside._walkers[0]._service = static_cast<int32>( _catalog.getServiceRows().size() );
+    serviceOutside._listWalker[0]._service = static_cast<int32>( _catalog.getServiceRows().size() );
     SW_EXPECT_FALSE( serviceOutside.readInto( *_city ) );
 
     CityFixture returningBroken( _catalog );
-    returningBroken._walkers[0]._bReturning = 2;
+    returningBroken._listWalker[0]._bReturning = 2;
     SW_EXPECT_FALSE( returningBroken.readInto( *_city ) );
 
     SW_REQUIRE_EQUAL( size_t( 1 ), _city->getWalkers().size() );

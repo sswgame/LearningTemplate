@@ -66,14 +66,14 @@ namespace sw
         {
             for ( uint32 index = 0; index < _slotCount; ++index )
             {
-                if ( _slots[index]._id == slotID )
-                    return _slots[index]._pValue;
+                if ( _arrSlot[index]._id == slotID )
+                    return _arrSlot[index]._pValue;
             }
             return nullptr;
         }
 
     private:
-        Slot   _slots[kMaxSlot]{};
+        Slot   _arrSlot[kMaxSlot]{};
         uint32 _slotCount{ 0 };
         uint32 _seed{ 0 };
     };

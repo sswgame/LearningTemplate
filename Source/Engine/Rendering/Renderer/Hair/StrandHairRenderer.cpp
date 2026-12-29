@@ -55,7 +55,7 @@ namespace sw
     {
         RHIPipelineStateDesc desc = opaqueDesc;
         desc.setVertexPixelShader( shaderPath );
-        desc._shaderDefines.clear();
+        desc._listShaderDefine.clear();
         desc._renderState._cullMode          = CullMode::None;
         desc._renderState._fillMode          = FillMode::Solid;
         desc._renderState._bEnableDepthWrite = SW_TRUE;
@@ -68,15 +68,15 @@ namespace sw
         desc.setVertexPixelShader( shaderPath );
         desc._pixelShaderPath.clear();
         desc._pixelEntryPoint.clear();
-        desc._shaderDefines.clear();
+        desc._listShaderDefine.clear();
         desc._renderState._cullMode = CullMode::None;
         desc._renderState._fillMode = FillMode::Solid;
         return desc;
     }
 
     StrandHairRenderer::StrandHairRenderer()
-        : _instances{}
-        , _depthPSOs{}
+        : _listInstance{}
+        , _listDepthPSO{}
         , _shadowDrawCount{ 0 }
         , _psoSource{ 0 }
         , _psoDescHash{ 0 }
@@ -89,15 +89,15 @@ namespace sw
     void StrandHairRenderer::ensureDepthPSO( FramePSOManager& psoManager, const RenderGraphPassDesc& pass )
     {
         DepthPSO* pEntry = nullptr;
-        for ( DepthPSO& entry : _depthPSOs )
+        for ( DepthPSO& entry : _listDepthPSO )
         {
             if ( entry._pPass == &pass )
                 pEntry = &entry;
         }
         if ( pEntry == nullptr )
         {
-            _depthPSOs.push_back( DepthPSO{ &pass } );
-            pEntry = &_depthPSOs.back();
+            _listDepthPSO.push_back( DepthPSO{ &pass } );
+            pEntry = &_listDepthPSO.back();
         }
         const RHIPipelineStateHandle source   = psoManager.getPassPSO( pass );
         const bool                   bCurrent = source == pEntry->_source && ( pEntry->_descHash == 0 || psoManager.findGlobalPSO( pEntry->_descHash ) != nullptr );
@@ -113,15 +113,15 @@ namespace sw
         (void)psoManager.getOrCreateGlobalPSO( desc, "strand_hair_depth" ); // 못 만들면 이유를 남기고 0 을 적는다. 그 패스에 머리카락이 빠진다
     }
 
-    void StrandHairRenderer::ensurePSO( FramePSOManager& psoManager, const vector<RenderGraphPassDesc>& passes, bool bHasHair )
+    void StrandHairRenderer::ensurePSO( FramePSOManager& psoManager, const vector<RenderGraphPassDesc>& listPass, bool bHasHair )
     {
         if ( bHasHair == false )
         {
-            _depthPSOs.clear();
+            _listDepthPSO.clear();
         }
         else
         {
-            for ( const RenderGraphPassDesc& pass : passes )
+            for ( const RenderGraphPassDesc& pass : listPass )
             {
                 if ( RenderPassTypeInfo::find( pass._type ).shouldDrawStrandHairDepth() )
                     ensureDepthPSO( psoManager, pass );
@@ -152,37 +152,37 @@ namespace sw
         (void)psoManager.getOrCreateGlobalPSO( desc, "strand_hair" ); // 못 만들면 이유를 남기고 0 을 적는다. 머리카락을 그리지 않는다
     }
 
-    void StrandHairRenderer::prepareFrame( const RHIUploadPhase& phase, const vector<StrandHairDrawData>& draws, float32 time, const float4& wind )
+    void StrandHairRenderer::prepareFrame( const RHIUploadPhase& phase, const vector<StrandHairDrawData>& listDraw, float32 time, const float4& wind )
     {
         _shadowDrawCount.store( 0 );
         IRHIDevice&   device    = phase.getDevice();
         const bool    bCompute  = device.getCapabilities()._bCompute != SW_FALSE;
         const float32 deltaTime = MathUtil::clamp( time - _previousTime, 0.0f, StrandHairRendererInternal::kMaxStepSeconds );
         _previousTime           = time;
-        for ( Instance& instance : _instances )
+        for ( Instance& instance : _listInstance )
         {
             instance._bSeen = false;
         }
         if ( bCompute )
         {
-            for ( const StrandHairDrawData& draw : draws )
+            for ( const StrandHairDrawData& draw : listDraw )
             {
                 prepareInstance( device, draw, deltaTime, wind );
             }
         }
-        else if ( draws.empty() == false )
+        else if ( listDraw.empty() == false )
         {
             SW_LOG_WARNING_ONCE_ID( "StrandHairRenderer.NoCompute", "컴퓨트가 없는 백엔드라 가닥 머리카락을 그리지 않는다" );
         }
-        for ( size_t instanceIndex = 0; instanceIndex < _instances.size(); )
+        for ( size_t instanceIndex = 0; instanceIndex < _listInstance.size(); )
         {
-            if ( _instances[instanceIndex]._bSeen )
+            if ( _listInstance[instanceIndex]._bSeen )
             {
                 ++instanceIndex;
                 continue;
             }
-            releaseBuffers( &device, _instances[instanceIndex] );
-            VectorUtil::removeAtSwap( _instances, instanceIndex );
+            releaseBuffers( &device, _listInstance[instanceIndex] );
+            VectorUtil::removeAtSwap( _listInstance, instanceIndex );
         }
     }
 
@@ -190,7 +190,7 @@ namespace sw
     {
         if ( pipeline.isValid() == false )
             return;
-        for ( Instance& instance : _instances )
+        for ( Instance& instance : _listInstance )
         {
             cmd.transitionBuffer( instance._state._buffer, RHIBufferState::UnorderedAccess );
             cmd.transitionBuffer( instance._density._buffer, RHIBufferState::UnorderedAccess );
@@ -200,9 +200,9 @@ namespace sw
             {
                 shadermath::GPUStrandHairParams params = instance._params;
                 params._strandHairMode                 = mode;
-                instance._paramsCbs[mode].update( cmd, &params, sizeof( params ) );
+                instance._arrParamsCb[mode].update( cmd, &params, sizeof( params ) );
                 const uint32 threadCount = mode == SW_STRAND_HAIR_MODE_CLEAR ? StrandHairRendererInternal::kGridCellCount : params._strandHairStrandCount;
-                if ( StrandHairRendererInternal::dispatch( cmd, pipeline, instance._paramsCbs[mode]._index, instance._rest._srv, instance._state._uav,
+                if ( StrandHairRendererInternal::dispatch( cmd, pipeline, instance._arrParamsCb[mode]._index, instance._rest._srv, instance._state._uav,
                                                            instance._density._uav, threadCount ) == false )
                     break;
                 if ( mode == SW_STRAND_HAIR_MODE_SOLVE )
@@ -216,7 +216,7 @@ namespace sw
 
     void StrandHairRenderer::draw( IRHIPassCommandList& cmd ) const
     {
-        for ( const Instance& instance : _instances )
+        for ( const Instance& instance : _listInstance )
         {
             if ( instance._bSimulated == false )
                 continue;
@@ -232,7 +232,7 @@ namespace sw
 
     RHIPipelineStateHandle StrandHairRenderer::findDepthPSO( const FramePSOManager& psoManager, const RenderGraphPassDesc& pass ) const
     {
-        for ( const DepthPSO& entry : _depthPSOs )
+        for ( const DepthPSO& entry : _listDepthPSO )
         {
             if ( entry._pPass == &pass && entry._descHash != 0 )
                 return psoManager.findGlobalPSO( entry._descHash );
@@ -243,7 +243,7 @@ namespace sw
     uint32 StrandHairRenderer::computeSimulatedStrandCount() const
     {
         uint32 strandCount = 0;
-        for ( const Instance& instance : _instances )
+        for ( const Instance& instance : _listInstance )
         {
             if ( instance._bSimulated )
                 strandCount += instance._shape._strandCount;
@@ -253,12 +253,12 @@ namespace sw
 
     void StrandHairRenderer::release( IRHIDevice* pDevice )
     {
-        for ( Instance& instance : _instances )
+        for ( Instance& instance : _listInstance )
         {
             releaseBuffers( pDevice, instance );
         }
-        _instances.clear();
-        _depthPSOs.clear();
+        _listInstance.clear();
+        _listDepthPSO.clear();
         _psoSource    = RHIPipelineStateHandle{ 0 };
         _psoDescHash  = 0;
         _previousTime = 0.0f;
@@ -266,14 +266,14 @@ namespace sw
 
     StrandHairRenderer::Instance& StrandHairRenderer::getOrCreateInstance( uint64 key )
     {
-        for ( Instance& instance : _instances )
+        for ( Instance& instance : _listInstance )
         {
             if ( instance._key == key )
                 return instance;
         }
-        _instances.emplace_back();
-        _instances.back()._key = key;
-        return _instances.back();
+        _listInstance.emplace_back();
+        _listInstance.back()._key = key;
+        return _listInstance.back();
     }
 
     void StrandHairRenderer::prepareInstance( IRHIDevice& device, const StrandHairDrawData& draw, float32 deltaTime, const float4& wind )
@@ -306,9 +306,9 @@ namespace sw
         params._strandHairCapsuleCount          = MathUtil::min( draw._capsuleCount, static_cast<uint32>( SW_STRAND_HAIR_CAPSULE_CAPACITY ) );
         for ( uint32 capsuleIndex = 0; capsuleIndex < params._strandHairCapsuleCount; ++capsuleIndex )
         {
-            const StrandHairCapsule& capsule              = draw._capsules[capsuleIndex];
-            params._strandHairCapsuleStarts[capsuleIndex] = float4{ capsule._start._x, capsule._start._y, capsule._start._z, capsule._radius };
-            params._strandHairCapsuleEnds[capsuleIndex]   = float4{ capsule._end._x, capsule._end._y, capsule._end._z, 0.0f };
+            const StrandHairCapsule& capsule                = draw._arrCapsule[capsuleIndex];
+            params._arrStrandHairCapsuleStart[capsuleIndex] = float4{ capsule._start._x, capsule._start._y, capsule._start._z, capsule._radius };
+            params._arrStrandHairCapsuleEnd[capsuleIndex]   = float4{ capsule._end._x, capsule._end._y, capsule._end._z, 0.0f };
         }
         params._strandHairStrandCount = draw._shape._strandCount;
         params._strandHairPointCount  = draw._shape._pointCount;
@@ -318,21 +318,21 @@ namespace sw
     bool StrandHairRenderer::createBuffers( IRHIDevice& device, const StrandHairDrawData& draw, Instance& instance )
     {
         releaseBuffers( &device, instance );
-        vector<float4> points;
+        vector<float4> listPoint;
         if ( draw._pGroom != nullptr )
-            draw._pGroom->computeRestPoints( points );
+            draw._pGroom->computeRestPoints( listPoint );
         else
-            draw._shape.computeRestPoints( points );
-        const uint32     pointCount = static_cast<uint32>( points.size() );
+            draw._shape.computeRestPoints( listPoint );
+        const uint32     pointCount = static_cast<uint32>( listPoint.size() );
         constexpr uint32 kStride    = static_cast<uint32>( sizeof( float4 ) );
         // 상태: 머리 칸, 이번 점, 지난 점
         const uint32 stateCount     = SW_STRAND_HAIR_HEADER_COUNT + pointCount + pointCount;
-        const bool   bCreated       = instance._rest.ensureCapacity( &device, kStride, pointCount, kRHIStructuredReadUsage, true, false, points.data() ) &&
+        const bool   bCreated       = instance._rest.ensureCapacity( &device, kStride, pointCount, kRHIStructuredReadUsage, true, false, listPoint.data() ) &&
                                       instance._state.ensureCapacity( &device, kStride, stateCount, kRHIStructuredReadWriteUsage, true, true, nullptr ) &&
                                       instance._density.ensureCapacity( &device, static_cast<uint32>( sizeof( uint32 ) ), StrandHairRendererInternal::kGridCellCount,
                                                                         kRHIStructuredReadWriteUsage, false, true, nullptr );
         bool         bParamsCreated = true;
-        for ( RHIConstantBuffer& paramsCb : instance._paramsCbs )
+        for ( RHIConstantBuffer& paramsCb : instance._arrParamsCb )
         {
             bParamsCreated = bParamsCreated && paramsCb.create( &device, static_cast<uint32>( sizeof( shadermath::GPUStrandHairParams ) ) );
         }
@@ -345,7 +345,7 @@ namespace sw
         instance._shape     = draw._shape;
         instance._pGroom    = draw._pGroom;
         instance._restReach = 0.0f;
-        for ( const float4& point : points )
+        for ( const float4& point : listPoint )
         {
             instance._restReach = MathUtil::max( instance._restReach, float3{ point._x, point._y, point._z }.getLength() );
         }
@@ -357,7 +357,7 @@ namespace sw
         instance._rest.release( pDevice );
         instance._state.release( pDevice );
         instance._density.release( pDevice );
-        for ( RHIConstantBuffer& paramsCb : instance._paramsCbs )
+        for ( RHIConstantBuffer& paramsCb : instance._arrParamsCb )
         {
             paramsCb.release( pDevice );
         }

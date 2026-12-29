@@ -18,13 +18,13 @@ namespace sw
     {
     }
 
-    void RTSCatalog::findProducts( const hashed_string& producerID, vector<const RTSUnitDef*>& outDefs ) const
+    void RTSCatalog::findProducts( const hashed_string& producerID, vector<const RTSUnitDef*>& outListDef ) const
     {
-        outDefs.clear();
+        outListDef.clear();
         for ( const RTSUnitDef& def : getAll() )
         {
             if ( def._producedBy == producerID )
-                outDefs.push_back( &def );
+                outListDef.push_back( &def );
         }
     }
 
@@ -34,11 +34,11 @@ namespace sw
         auto [rootDef, bRootDefRead] = root.readProperties<RTSCatalogRootDef>( context );
         if ( bRootDefRead )
             _supplyMax = rootDef._supplyMax;
-        using Element                        = XMLCatalogElement<RTSCatalog>;
-        static constexpr Element kElements[] = {
+        using Element                          = XMLCatalogElement<RTSCatalog>;
+        static constexpr Element kArrElement[] = {
             Element::of<&RTSCatalog::loadUnit>( "Unit" ),
         };
-        const XMLElementReadResult result = XMLCatalogLoader::readInDocumentOrder( *this, root, context, _elementRows.with( kElements ) );
+        const XMLElementReadResult result = XMLCatalogLoader::readInDocumentOrder( *this, root, context, _elementRows.with( kArrElement ) );
         // 생산자 · 선행 유닛은 참조 표(`engine/settings/data_catalog_references.xml`)가 보고 없으면 로드를 멈춘다(예전에는 오류만 남기고 로드가 성공했다).
         return result;
     }
@@ -47,7 +47,7 @@ namespace sw
     {
         auto [def, bValid] = XMLFields::readProperties<RTSUnitDef>( node, context );
         // 적지 않으면 초기값(지상)이 남는다. 구분자만 적으면 비어 아무것도 공격하지 못한다.
-        if ( bValid && def._targets.empty() )
+        if ( bValid && def._listTarget.empty() )
         {
             context.addError( "RTSCatalog.TargetsEmpty", "'%#' has an empty targets list (Ground, Air)", def._id.c_str() );
             bValid = false;
@@ -70,9 +70,9 @@ namespace sw
             context.addError( "RTSCatalog.RoleInvalid", "'%#' has infantry, capturer, spy, wall, gate, garrison or naval on the wrong type of unit", def._id.c_str() );
             bValid = false;
         }
-        for ( size_t index = 0; index < def._costs.size(); ++index )
+        for ( size_t index = 0; index < def._listCost.size(); ++index )
         {
-            const RTSResourceAmount& cost = def._costs[index];
+            const RTSResourceAmount& cost = def._listCost[index];
             if ( _rules.hasResource( cost._resource ) == false )
             {
                 context.addError( "RTSCatalog.CostInvalid", "'%#' has a cost '%#' that is not one of the rules' resources", def._id.c_str(), cost._resource.c_str() );
@@ -81,7 +81,7 @@ namespace sw
             // 같은 자원을 두 번 적으면 값 검사(`RTSSimulation::evaluateCost`)는 줄마다 따로 통과하고, 치를 때(`payCost`) 뒤 줄이 모자라 앞 줄만 빠진다.
             for ( size_t earlier = 0; earlier < index; ++earlier )
             {
-                if ( def._costs[earlier]._resource != cost._resource )
+                if ( def._listCost[earlier]._resource != cost._resource )
                     continue;
                 context.addError( "RTSCatalog.CostRepeated", "'%#' 의 cost 에 자원 '%#' 이 두 번 적혔다", def._id.c_str(), cost._resource.c_str() );
                 bValid = false;
@@ -93,8 +93,8 @@ namespace sw
             context.addError( "RTSCatalog.ResourceUnknown", "resource node '%#' names a resource the rules do not declare", def._id.c_str() );
             bValid = false;
         }
-        def._bTargetsGround = VectorUtil::contains( def._targets, RTSAttackTarget::Ground );
-        def._bTargetsAir    = VectorUtil::contains( def._targets, RTSAttackTarget::Air );
+        def._bTargetsGround = VectorUtil::contains( def._listTarget, RTSAttackTarget::Ground );
+        def._bTargetsAir    = VectorUtil::contains( def._listTarget, RTSAttackTarget::Air );
         // 건물과 자원의 몸 반지름은 막는 셀(`footprint`)이 정한다 — 두 값이 어긋나지 않게 데이터에 따로 적지 않는다.
         if ( def._type != RTSUnitType::Unit )
             def._radius = static_cast<float32>( def._footprint ) * 0.5f;

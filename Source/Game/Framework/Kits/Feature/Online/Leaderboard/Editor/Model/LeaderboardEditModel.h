@@ -22,17 +22,17 @@ namespace sw
 
 namespace sw::editor
 {
-    /** @brief 시즌 하나의 문서 원소입니다. 보상 구간은 `LeaderboardSeason::_rewardTiers` 와 같은 차례다. */
+    /** @brief 시즌 하나의 문서 원소입니다. 보상 구간은 `LeaderboardSeason::_listRewardTier` 와 같은 차례다. */
     struct LeaderboardSeasonRow
     {
-        vector<int32> _rewardElements{}; ///< `<Reward>` 원소 번호
-        int32         _element{ 0 };     ///< `<Season>` 원소 번호
+        vector<int32> _listRewardElement{}; ///< `<Reward>` 원소 번호
+        int32         _element{ 0 };        ///< `<Season>` 원소 번호
     };
 
-    /** @brief 보드 하나의 문서 원소입니다. 시즌은 `LeaderboardDef::_seasons` 과 같은 차례다. */
+    /** @brief 보드 하나의 문서 원소입니다. 시즌은 `LeaderboardDef::_listSeason` 과 같은 차례다. */
     struct LeaderboardBoardRow
     {
-        vector<LeaderboardSeasonRow> _seasons{};
+        vector<LeaderboardSeasonRow> _listSeason{};
         int32                        _element{ 0 }; ///< `<Board>` 원소 번호
     };
 
@@ -50,8 +50,8 @@ namespace sw::editor
 
         /** @brief 런타임 로더가 읽은 카탈로그입니다. 읽지 못한 문서면 비어 있다. */
         const LeaderboardCatalog&          getCatalog() const { return _runtime; }
-        const vector<LeaderboardBoardRow>& getBoardRows() const { return _boards; }
-        const vector<int32>&               getAchievementElements() const { return _achievementElements; }
+        const vector<LeaderboardBoardRow>& getBoardRows() const { return _listBoard; }
+        const vector<int32>&               getAchievementElements() const { return _listAchievementElement; }
 
         /** @brief 겹치지 않는 id 의 보드를 끝에 더합니다. */
         [[nodiscard]] bool addBoard();
@@ -80,7 +80,7 @@ namespace sw::editor
         const LeaderboardSeasonRow* findSeason( uint32 board, uint32 season ) const;
 
     private:
-        vector<LeaderboardBoardRow> _boards;              ///< 보드(문서 순서)
-        vector<int32>               _achievementElements; ///< `<Achievement>` 원소 번호(문서 순서)
+        vector<LeaderboardBoardRow> _listBoard;              ///< 보드(문서 순서)
+        vector<int32>               _listAchievementElement; ///< `<Achievement>` 원소 번호(문서 순서)
     };
 } // namespace sw::editor

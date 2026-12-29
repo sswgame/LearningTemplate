@@ -204,8 +204,8 @@ namespace sw
         bool clearByName( const hashed_string& name );
 
         uint32 getRevision() const { return _revision; }
-        /** @brief 둔 값의 키 이름을 이름순으로 @p outKeys 에 채웁니다(먼저 비운다). 디버거가 읽는다. */
-        void collectKeys( vector<hashed_string>& outKeys ) const;
+        /** @brief 둔 값의 키 이름을 이름순으로 @p outListKey 에 채웁니다(먼저 비운다). 디버거가 읽는다. */
+        void collectKeys( vector<hashed_string>& outListKey ) const;
 
     private:
         /** @brief 선언 하나입니다. 값의 종류(`_value._type`)는 두지 않았으면 `None`, 두면 `_type` 다. */
@@ -238,7 +238,7 @@ namespace sw
         static uint64  loadValue( const BlackboardValue& value, const uint64* ) { return value._object; }
 
     private:
-        vector<Entry> _entries; ///< 선언 차례. 키가 수십 개 이하라 해시 비교로 훑는 쪽이 해시 표보다 싸고, 값을 두고 지울 때 할당이 없다
+        vector<Entry> _listEntry; ///< 선언 차례. 키가 수십 개 이하라 해시 비교로 훑는 쪽이 해시 표보다 싸고, 값을 두고 지울 때 할당이 없다
         uint32        _revision;
     };
 } // namespace sw

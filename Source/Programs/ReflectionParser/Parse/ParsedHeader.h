@@ -59,8 +59,8 @@ namespace sw
         string                       _tooltip;
         string                       _color; ///< 테마 색 토큰 이름(`ENUMERATOR( Color = "Signal.Error" )`)
         string                       _unit;
-        string                       _text; ///< 열거자 이름과 다른 고정 글(`ENUMERATOR( Text = "viewer" )`). 런타임 `EnumInfoDesc::_texts` 로 실린다
-        vector<pair<string, string>> _customMetas;
+        string                       _text; ///< 열거자 이름과 다른 고정 글(`ENUMERATOR( Text = "viewer" )`). 런타임 `EnumInfoDesc::_listText` 로 실린다
+        vector<pair<string, string>> _listCustomMeta;
         uint8                        _bHidden  : 1; ///< 에디터 선택지에서 숨긴다(`ENUMERATOR( Hidden )`)
         [[maybe_unused]] uint8       _reserved : 7;
 
@@ -145,7 +145,7 @@ namespace sw
     {
         string                       _fullyQualifiedName;
         string                       _underlyingTypeName; ///< 정규 이름(`uint8`)
-        vector<ParsedEnumeratorInfo> _enumerators;        ///< 선언 순서, `Count` 포함
+        vector<ParsedEnumeratorInfo> _listEnumerator;     ///< 선언 순서, `Count` 포함
         string                       _countEnumerator;    ///< 개수 표식 이름입니다(`ENUM( Count = … )` 또는 끝 열거자 `Count` — `CursorReader::resolveCountEnumerator`). 없으면 비어 있습니다
         uint8                        _bIsBitFlag : 1;
         [[maybe_unused]] uint8       _reserved   : 7;
@@ -168,7 +168,7 @@ namespace sw
         shared_ptr<ParsedLayoutType> _element;            ///< Vector · StaticArray 의 원소
         shared_ptr<ParsedLayoutEnum> _enum;               ///< Enum 의 열거자
         LayoutValueType              _type;
-        vector<string>               _mathMembers;      ///< Math 의 성분 멤버(선언 순서) — `ReflectBuiltins.xxx` 에서 Layout 이 f32 · i32 인 줄의 Members 칸
+        vector<string>               _listMathMember;   ///< Math 의 성분 멤버(선언 순서) — `ReflectBuiltins.xxx` 에서 Layout 이 f32 · i32 인 줄의 Members 칸
         uint8                        _bPacked      : 1; ///< 압축 타입(`ReflectBuiltins.xxx` 의 `packed` 줄)입니다. 스키마 결합형 인코딩 표에 없어 생성 오류로 알립니다
         uint8                        _bIntegerMath : 1; ///< Math 의 성분이 int32 다(Layout `i32`)
         uint8                        _bAngle       : 1; ///< 라디안 float32 하나(Layout `angle`) — 도로 적힌 숫자 경계를 라디안으로 바꾼다
@@ -191,7 +191,7 @@ namespace sw
         /** @brief `PROPERTY( ExternalKey = "_Color" )` 의 글입니다. 적었으면 `_name` 이 이 글이 되고 직렬화 키도 그대로다(`DeclarationValidator::applyExternalKey`). */
         string                       _externalKey;
         string                       _typeName;
-        vector<string>               _aliases;
+        vector<string>               _listAlias;
         string                       _category;
         string                       _displayName;
         string                       _tooltip;
@@ -206,7 +206,7 @@ namespace sw
         string                       _watch;         ///< `Watch = "Save.Written"` — 이 이름의 자동화 감시 값
         string                       _interfaceName; ///< `Interface = I` — 칸이 아닌 포트 표지라 `MemberCollector::recordField` 가 따로 읽는다
         string                       _units;         ///< `Units = m` — 단위 표(`ReflectUnit.h`)에 있어야 한다. 런타임 메타데이터 `PropertyMetadata::_unit` 으로 실린다. `Duration` 칸은 시간 단위가 필수다
-        vector<pair<string, string>> _customMetas;
+        vector<pair<string, string>> _listCustomMeta;
         /** @brief 타입 핸들(`TComponentHandle<T>`)의 대상 타입 `T` 입니다. 타입 핸들이 아니면 비어 있습니다. 이때 위 타입 이름은 내장 `ComponentHandle` 로 바뀌어 있습니다. */
         string _handleTargetTypeName;
         /** @brief 값 형식의 컨테이너 트리 뿌리입니다. 컨테이너가 아니면 `_bIsContainer` 가 꺼진 노드입니다. */
@@ -313,7 +313,7 @@ namespace sw
     struct ParsedMethodSignature
     {
         string         _name;
-        vector<string> _parameterTypeNames; ///< 정규 타입 이름 — const · 참조는 벗겼다
+        vector<string> _listParameterTypeName; ///< 정규 타입 이름 — const · 참조는 벗겼다
     };
 
     /** @brief 함수 · 이벤트의 인자 하나입니다. */
@@ -347,7 +347,7 @@ namespace sw
         string                       _name;
         string                       _returnTypeName;
         string                       _optionalValueTypeName; ///< `optional<T>` 를 돌려주면 T 의 정규 이름이다. 반사에는 T 로 오르고, 비면 호출 결과가 값 없음이다(`emitMethodInvoker`)
-        vector<ParsedParameterInfo>  _parameters;
+        vector<ParsedParameterInfo>  _listParameter;
         string                       _category;
         string                       _displayName;
         string                       _tooltip;
@@ -356,7 +356,7 @@ namespace sw
         string                       _watch;                 ///< `Watch = "Save.Written"` — 이 이름의 자동화 감시 값
         string                       _clock;                 ///< `Clock = Wall` — 감시 값이 바깥 일을 따라 바뀐다(벽시계 감시 값). `Wall` 만 받는다
         string                       _maxCallsPerSecondName; ///< `MaxCallsPerSecond = kName` — 상수 이름이면 생성 코드가 그 이름을 그대로 쓴다(못 찾으면 컴파일 오류)
-        vector<pair<string, string>> _customMetas;
+        vector<pair<string, string>> _listCustomMeta;
         uint32                       _maxCallsPerSecond; ///< `MaxCallsPerSecond = 5` — 원격 호출의 함수별 초당 상한. 0 이면 적지 않았다
         FunctionNetRole              _netRole;
         uint8                        _bReliable            : 1;
@@ -371,7 +371,7 @@ namespace sw
         uint8                        _bReturnsExpected     : 1; ///< optional 이 아닌 `expected<T, E>` 를 돌려준다
         uint8                        _bReturnsExpectedVoid : 1; ///< 그 가운데 `expected<void>` 다(개발 명령이 실패 까닭을 싣는 꼴)
         uint8                        _bReturnsVoid         : 1; ///< 돌려주는 값이 없다(clang 정규 형식이 `void` · 생성자). 반환 형식 철자로 가르지 않는다
-        uint8                        _bDevOnly             : 1; ///< `FUNCTION( DevOnly )` — 개발 구성 메서드(`ParsedTypeInfo::_devMethods`). 인자 · 반환 형식을 반사하지 않고 선언 서명으로 부른다
+        uint8                        _bDevOnly             : 1; ///< `FUNCTION( DevOnly )` — 개발 구성 메서드(`ParsedTypeInfo::_listDevMethod`). 인자 · 반환 형식을 반사하지 않고 선언 서명으로 부른다
         [[maybe_unused]] uint8       _reservedReturn       : 3;
         [[maybe_unused]] uint8       _padding;
 
@@ -386,7 +386,7 @@ namespace sw
     struct ParsedEventInfo
     {
         string                      _memberName; ///< C++ 필드 이름. 리플렉션 이름은 `_annotation._name`(기본은 이 이름)
-        vector<ParsedParameterInfo> _parameters;
+        vector<ParsedParameterInfo> _listParameter;
         ParsedPropertyInfo          _annotation; ///< 프로퍼티 표로 읽은 애노테이션(표시 메타만 쓴다)
     };
 
@@ -407,28 +407,28 @@ namespace sw
         string                       _category;
         string                       _displayName;
         string                       _tooltip;
-        vector<string>               _aliases;
-        vector<string>               _removedProperties; ///< `REFLECT( RemovedField = "_<옛 이름>, _<옛 이름>" )` — 지운 필드 이름(세이브의 해시 공간에 남는다)
-        vector<string>               _removedTypes;      ///< `REFLECT( RemovedType = "sw::OldThing" )` — 지운 타입 이름(바이너리 태그의 타입 해시 공간에 남는다)
-        string                       _readValidate;      ///< `REFLECT( ReadValidate = fn )` — 같은 타입의 `void fn( ValidationContext& )`, 배포에서도 도는 읽기 검사
-        string                       _tickMode;          ///< `REFLECT( TickMode = Batch|Task|Main )` 의 글. 비면 Batch(`DeclarationValidator::validateTickMode` 가 철자를 본다)
-        string                       _versionName;       ///< `REFLECT( Version = kName )` 의 상수 이름. 숫자로 적었으면 비고 `_version` 이 찬다(생성 코드가 이름을 그대로 쓴다)
-        vector<pair<string, string>> _customMetas;
-        vector<ParsedPropertyInfo>   _properties;
+        vector<string>               _listAlias;
+        vector<string>               _listRemovedProperty; ///< `REFLECT( RemovedField = "_<옛 이름>, _<옛 이름>" )` — 지운 필드 이름(세이브의 해시 공간에 남는다)
+        vector<string>               _listRemovedType;     ///< `REFLECT( RemovedType = "sw::OldThing" )` — 지운 타입 이름(바이너리 태그의 타입 해시 공간에 남는다)
+        string                       _readValidate;        ///< `REFLECT( ReadValidate = fn )` — 같은 타입의 `void fn( ValidationContext& )`, 배포에서도 도는 읽기 검사
+        string                       _tickMode;            ///< `REFLECT( TickMode = Batch|Task|Main )` 의 글. 비면 Batch(`DeclarationValidator::validateTickMode` 가 철자를 본다)
+        string                       _versionName;         ///< `REFLECT( Version = kName )` 의 상수 이름. 숫자로 적었으면 비고 `_version` 이 찬다(생성 코드가 이름을 그대로 쓴다)
+        vector<pair<string, string>> _listCustomMeta;
+        vector<ParsedPropertyInfo>   _listProperty;
         /**
          * @brief 개발 구성에서만 칸이 되는 상태 선언 멤버(`PROPERTY( Transient )` · `PROPERTY( CustomState )` 단독)입니다(`MemberCollector::collectDevProperties`).
          * @details 생성 코드가 따로 표(`kDevProperties` · `withDevProperties`)를 `#if !defined( SW_SHIPPING )` 안에 낸다 — 배포의 칸 · 서술자는 그대로이고, 런타임도 병합 목록에 넣지 않아
-         *          직렬화 · 인스펙터 · 되돌리기 같은 칸 걷기가 보지 않는다(`TypeInfo::_devProperties`). 일반 칸 목록과 따로 두어 그 목록을 읽는 검사 · 레이아웃 스키마 · 목록 산출물이 바뀌지 않는다.
+         *          직렬화 · 인스펙터 · 되돌리기 같은 칸 걷기가 보지 않는다(`TypeInfo::_listDevProperty`). 일반 칸 목록과 따로 두어 그 목록을 읽는 검사 · 레이아웃 스키마 · 목록 산출물이 바뀌지 않는다.
          */
-        vector<ParsedPropertyInfo> _devProperties;
-        vector<ParsedFunctionInfo> _methods;
-        /** @brief `FUNCTION( DevOnly )` 메서드입니다(`MemberCollector::collectMethod`). 생성 코드가 개발 구성에만 표(`kDevMethods` · `withDevMethods`)를 낸다. `_methods` 와 따로라 그 목록을 읽는 검사 · 목록 산출물이 바뀌지 않는다. */
-        vector<ParsedFunctionInfo>    _devMethods;
-        vector<ParsedEventInfo>       _events;
-        vector<ParsedInterfaceExport> _interfaceExports; ///< `PROPERTY( Interface = I )` 포트들(선언 차례)
-        string                        _site;             ///< 선언 위치 `파일:줄`(`SW_PARSER_LOG_ERROR_AT` 가 싣는다)
-        uint32                        _version;          ///< `REFLECT( Version = N )` — 타입의 저장 판. 적지 않았으면 첫 판(0)
-        uint32                        _baseCount;        ///< 기반 클래스 수입니다. 둘 이상이면 `collectBase` 가 생성 오류로 멈추므로 코드젠에는 0 이나 1 만 옵니다
+        vector<ParsedPropertyInfo> _listDevProperty;
+        vector<ParsedFunctionInfo> _listMethod;
+        /** @brief `FUNCTION( DevOnly )` 메서드입니다(`MemberCollector::collectMethod`). 생성 코드가 개발 구성에만 표(`kDevMethods` · `withDevMethods`)를 낸다. `_listMethod` 와 따로라 그 목록을 읽는 검사 · 목록 산출물이 바뀌지 않는다. */
+        vector<ParsedFunctionInfo>    _listDevMethod;
+        vector<ParsedEventInfo>       _listEvent;
+        vector<ParsedInterfaceExport> _listInterfaceExport; ///< `PROPERTY( Interface = I )` 포트들(선언 차례)
+        string                        _site;                ///< 선언 위치 `파일:줄`(`SW_PARSER_LOG_ERROR_AT` 가 싣는다)
+        uint32                        _version;             ///< `REFLECT( Version = N )` — 타입의 저장 판. 적지 않았으면 첫 판(0)
+        uint32                        _baseCount;           ///< 기반 클래스 수입니다. 둘 이상이면 `collectBase` 가 생성 오류로 멈추므로 코드젠에는 0 이나 1 만 옵니다
         uint8                         _bAbstract         : 1;
         uint8                         _bStatic           : 1;
         uint8                         _bReflectBody      : 1;
@@ -468,11 +468,11 @@ namespace sw
     {
         string                       _name;
         string                       _fullyQualifiedName;
-        vector<string>               _aliases;
-        vector<pair<string, string>> _valueAliases;       ///< `ValueAlias = "Old:Current"` — 이름을 바꾼 열거자의 (옛 이름, 지금 열거자)
-        vector<pair<string, string>> _removedEnumerators; ///< `Removed = "Old:Replacement"` — 지운 열거자의 (옛 이름, 대신 읽을 열거자)
-        vector<pair<string, string>> _customMetas;
-        vector<ParsedEnumeratorInfo> _enumerators;
+        vector<string>               _listAlias;
+        vector<pair<string, string>> _listValueAlias;        ///< `ValueAlias = "Old:Current"` — 이름을 바꾼 열거자의 (옛 이름, 지금 열거자)
+        vector<pair<string, string>> _listRemovedEnumerator; ///< `Removed = "Old:Replacement"` — 지운 열거자의 (옛 이름, 대신 읽을 열거자)
+        vector<pair<string, string>> _listCustomMeta;
+        vector<ParsedEnumeratorInfo> _listEnumerator;
         string                       _invalidEnumerator;
         string                       _countEnumerator;
         /** @brief 기반 정수 타입의 원본 철자입니다(`uint8` 이 아니라 `unsigned char`). 전방 선언을 코드젠하는 데 씁니다. */
@@ -495,8 +495,8 @@ namespace sw
      */
     struct ParsedHeader
     {
-        vector<ParsedTypeInfo> _types;
-        vector<ParsedEnumInfo> _enums;
+        vector<ParsedTypeInfo> _listType;
+        vector<ParsedEnumInfo> _listEnum;
         /** @brief 이 헤더에서 리플렉션 오류가 났습니다. 산출물을 쓰지 않습니다(같은 TU 의 다른 헤더는 계속 모읍니다). */
         uint8                  _bHasError : 1;
         [[maybe_unused]] uint8 _reserved  : 7;

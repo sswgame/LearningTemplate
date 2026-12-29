@@ -57,11 +57,11 @@ namespace
 SW_TEST_CASE( CallbackInputWindowTest, FocusChangeIsDeliveredAsInput )
 {
     FakeCallbackWindow        window;
-    vector<PlatformInputType> types;
-    const Subscription        subscription = window.registerCustomMessageHandler( SW_DELEGATE_LAMBDA( WindowMessageHandlerDelegate, [&types]( const NativeWindowEvent& event )
+    vector<PlatformInputType> listType;
+    const Subscription        subscription = window.registerCustomMessageHandler( SW_DELEGATE_LAMBDA( WindowMessageHandlerDelegate, [&listType]( const NativeWindowEvent& event )
            {
         if ( event._message == NativeWindowEvent::kMessagePlatformInput && event._lParam != 0 )
-            types.push_back( reinterpret_cast<const PlatformInputEvent*>( event._lParam )->_type );
+            listType.push_back( reinterpret_cast<const PlatformInputEvent*>( event._lParam )->_type );
         return true;
     } ) );
 
@@ -70,29 +70,29 @@ SW_TEST_CASE( CallbackInputWindowTest, FocusChangeIsDeliveredAsInput )
     window.simulateFocus( false );
     SW_EXPECT_FALSE( window.hasFocus() );
     SW_EXPECT_TRUE( window.processMessages() );
-    SW_REQUIRE_EQUAL( size_t{ 2 }, types.size() );
-    SW_EXPECT_TRUE( types[0] == PlatformInputType::FocusGained );
-    SW_EXPECT_TRUE( types[1] == PlatformInputType::FocusLost );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, listType.size() );
+    SW_EXPECT_TRUE( listType[0] == PlatformInputType::FocusGained );
+    SW_EXPECT_TRUE( listType[1] == PlatformInputType::FocusLost );
 }
 
 /**
  * @brief [CallbackInputWindowTest] 콜백 창(웹 숨은 글 칸 · Android 화면 키보드)의 조합 · 확정 글이 키와 받은 차례 그대로, 데스크톱 창과 같은 글 메시지(`kMessageTextInput`)로 나간다(감사 P-4).
- *        확정 글은 자르지 않는다 — 예전에는 플랫폼 입력 한 칸(`PlatformInputEvent::_texts`, 32 바이트)에 실어 긴 확정(자동 완성 낱말 · 화면 키보드의 붙여넣기)이 잘렸다.
+ *        확정 글은 자르지 않는다 — 예전에는 플랫폼 입력 한 칸(`PlatformInputEvent::_arrText`, 32 바이트)에 실어 긴 확정(자동 완성 낱말 · 화면 키보드의 붙여넣기)이 잘렸다.
  */
 SW_TEST_CASE( CallbackInputWindowTest, TextInputKeepsOrderWithKeys )
 {
     FakeCallbackWindow window;
-    vector<string>     receivedList;
-    const Subscription subscription = window.registerCustomMessageHandler( SW_DELEGATE_LAMBDA( WindowMessageHandlerDelegate, [&receivedList]( const NativeWindowEvent& event )
+    vector<string>     listReceived;
+    const Subscription subscription = window.registerCustomMessageHandler( SW_DELEGATE_LAMBDA( WindowMessageHandlerDelegate, [&listReceived]( const NativeWindowEvent& event )
     {
         if ( event._message == NativeWindowEvent::kMessagePlatformInput && event._lParam != 0 )
-            receivedList.emplace_back( reinterpret_cast<const PlatformInputEvent*>( event._lParam )->_type == PlatformInputType::KeyDown ? "down" : "up" );
+            listReceived.emplace_back( reinterpret_cast<const PlatformInputEvent*>( event._lParam )->_type == PlatformInputType::KeyDown ? "down" : "up" );
         if ( event._message == NativeWindowEvent::kMessageTextInput && event._lParam != 0 )
         {
             const WindowTextInputEvent&              text = *reinterpret_cast<const WindowTextInputEvent*>( event._lParam );
             StringBuilder<constant::buffer::kMax256> received;
             received.appendFormat( "%#%#", text._type == WindowTextInputType::Commit ? "commit:" : "composition:", text._text );
-            receivedList.emplace_back( received.view() );
+            listReceived.emplace_back( received.view() );
         }
         return true;
     } ) );
@@ -104,22 +104,22 @@ SW_TEST_CASE( CallbackInputWindowTest, TextInputKeepsOrderWithKeys )
     window.simulateText( WindowTextInputType::Commit, longCommit );
     window.simulateKey( PlatformInputType::KeyUp );
     window.simulateText( WindowTextInputType::Composition, string_view{} ); // 마지막 키 뒤의 글
-    SW_EXPECT_TRUE( receivedList.empty() );                                 // 모았다가 메시지 처리에서 넘긴다
+    SW_EXPECT_TRUE( listReceived.empty() );                                 // 모았다가 메시지 처리에서 넘긴다
 
     SW_EXPECT_TRUE( window.processMessages() );
-    SW_REQUIRE_EQUAL( size_t{ 6 }, receivedList.size() );
-    SW_EXPECT_TRUE( receivedList[0] == "commit:x" );
-    SW_EXPECT_TRUE( receivedList[1] == "down" );
-    SW_EXPECT_TRUE( receivedList[2] == "composition:\xED\x95\x9C" );
+    SW_REQUIRE_EQUAL( size_t{ 6 }, listReceived.size() );
+    SW_EXPECT_TRUE( listReceived[0] == "commit:x" );
+    SW_EXPECT_TRUE( listReceived[1] == "down" );
+    SW_EXPECT_TRUE( listReceived[2] == "composition:\xED\x95\x9C" );
     StringBuilder<constant::buffer::kMax256> expectedCommit;
     expectedCommit.appendFormat( "commit:%#", longCommit );
-    SW_EXPECT_TRUE( string_view( receivedList[3] ) == expectedCommit.view() );
-    SW_EXPECT_TRUE( receivedList[4] == "up" );
-    SW_EXPECT_TRUE( receivedList[5] == "composition:" );
+    SW_EXPECT_TRUE( string_view( listReceived[3] ) == expectedCommit.view() );
+    SW_EXPECT_TRUE( listReceived[4] == "up" );
+    SW_EXPECT_TRUE( listReceived[5] == "composition:" );
 
-    receivedList.clear();
+    listReceived.clear();
     SW_EXPECT_TRUE( window.processMessages() ); // 넘긴 것은 비웠다
-    SW_EXPECT_TRUE( receivedList.empty() );
+    SW_EXPECT_TRUE( listReceived.empty() );
 }
 
 /**
@@ -159,20 +159,20 @@ SW_TEST_CASE( CallbackInputWindowTest, MotionSensorRequestReachesPlatformOnChang
 SW_TEST_CASE( CallbackInputWindowTest, SendFocusEventTakesTheInputPath )
 {
     FakeCallbackWindow        window;
-    vector<PlatformInputType> types;
-    const Subscription        subscription = window.registerCustomMessageHandler( SW_DELEGATE_LAMBDA( WindowMessageHandlerDelegate, [&types]( const NativeWindowEvent& event )
+    vector<PlatformInputType> listType;
+    const Subscription        subscription = window.registerCustomMessageHandler( SW_DELEGATE_LAMBDA( WindowMessageHandlerDelegate, [&listType]( const NativeWindowEvent& event )
            {
         if ( event._message == NativeWindowEvent::kMessagePlatformInput && event._lParam != 0 )
-            types.push_back( reinterpret_cast<const PlatformInputEvent*>( event._lParam )->_type );
+            listType.push_back( reinterpret_cast<const PlatformInputEvent*>( event._lParam )->_type );
         return true;
     } ) );
 
     SW_EXPECT_TRUE( window.sendFocusEvent( true ) );
     SW_EXPECT_TRUE( window.sendFocusEvent( false ) );
     SW_EXPECT_TRUE( window.processMessages() );
-    SW_REQUIRE_EQUAL( size_t{ 2 }, types.size() );
-    SW_EXPECT_TRUE( types[0] == PlatformInputType::FocusGained );
-    SW_EXPECT_TRUE( types[1] == PlatformInputType::FocusLost );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, listType.size() );
+    SW_EXPECT_TRUE( listType[0] == PlatformInputType::FocusGained );
+    SW_EXPECT_TRUE( listType[1] == PlatformInputType::FocusLost );
     SW_EXPECT_FALSE( window.hasFocus() );
 }
 

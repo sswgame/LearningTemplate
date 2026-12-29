@@ -59,12 +59,12 @@ namespace
             {
                 for ( uint32 column = 0; column < 2; ++column )
                 {
-                    geometry._positions.push_back( float3{ static_cast<float32>( column ), static_cast<float32>( row ), 0.0f } );
-                    geometry._normals.push_back( float3{ 0.0f, 0.0f, -1.0f } );
-                    geometry._uvs.push_back( float2{ 0.0f, 0.0f } );
+                    geometry._listPosition.push_back( float3{ static_cast<float32>( column ), static_cast<float32>( row ), 0.0f } );
+                    geometry._listNormal.push_back( float3{ 0.0f, 0.0f, -1.0f } );
+                    geometry._listUV.push_back( float2{ 0.0f, 0.0f } );
                 }
             }
-            geometry._indices = { 0, 1, 2, 1, 3, 2, 2, 3, 4, 3, 5, 4 };
+            geometry._listIndex = { 0, 1, 2, 1, 3, 2, 2, 3, 4, 3, 5, 4 };
             return geometry;
         }
 
@@ -72,59 +72,59 @@ namespace
         static shared_ptr<Mesh> makeBodyMesh()
         {
             const AppearanceGeometry strip = makeStrip();
-            vector<MeshVertex>       vertices;
-            vector<MeshSkinVertex>   skins;
-            for ( const uint32 index : strip._indices )
+            vector<MeshVertex>       listVertex;
+            vector<MeshSkinVertex>   listSkin;
+            for ( const uint32 index : strip._listIndex )
             {
                 MeshVertex vertex{};
-                vertex._positions[0] = strip._positions[index]._x;
-                vertex._positions[1] = strip._positions[index]._y;
-                vertex._normals[2]   = -1.0f;
-                vertices.push_back( vertex );
+                vertex._arrPosition[0] = strip._listPosition[index]._x;
+                vertex._arrPosition[1] = strip._listPosition[index]._y;
+                vertex._arrNormal[2]   = -1.0f;
+                listVertex.push_back( vertex );
                 MeshSkinVertex skin{};
-                skin._joints[0]  = index >= 4 ? uint16{ 1 } : uint16{ 0 };
-                skin._weights[0] = 1.0f;
-                skins.push_back( skin );
+                skin._arrJoint[0]  = index >= 4 ? uint16{ 1 } : uint16{ 0 };
+                skin._arrWeight[0] = 1.0f;
+                listSkin.push_back( skin );
             }
             shared_ptr<Mesh> mesh = Mesh::create( MeshCPUAccess::Keep );
-            mesh->setVertices( std::move( vertices ) );
-            SW_EXPECT_TRUE( mesh->setSkin( std::move( skins ), MeshSkinBinding::makeIdentity( 2u ) ) );
+            mesh->setVertices( std::move( listVertex ) );
+            SW_EXPECT_TRUE( mesh->setSkin( std::move( listSkin ), MeshSkinBinding::makeIdentity( 2u ) ) );
             return mesh;
         }
 
         /** @brief 몸 삼각형 하나(본 0)와 닫힌 손 상자(본 1, 0.2 m)의 스킨 메시입니다. 손을 자르면 조각이 부피 있는 볼록 껍질이 된다. */
         static shared_ptr<Mesh> makeBoxHandMesh()
         {
-            vector<MeshVertex>     vertices;
-            vector<MeshSkinVertex> skins;
-            const auto             addCorner = [&vertices, &skins]( const float3& position, uint16 joint )
+            vector<MeshVertex>     listVertex;
+            vector<MeshSkinVertex> listSkin;
+            const auto             addCorner = [&listVertex, &listSkin]( const float3& position, uint16 joint )
             {
                 MeshVertex vertex{};
                 vertex.setPosition( position );
-                vertex._normals[1]   = 1.0f;
-                vertices.push_back( vertex );
+                vertex._arrNormal[1]   = 1.0f;
+                listVertex.push_back( vertex );
                 MeshSkinVertex skin{};
-                skin._joints[0]  = joint;
-                skin._weights[0] = 1.0f;
-                skins.push_back( skin );
+                skin._arrJoint[0]  = joint;
+                skin._arrWeight[0] = 1.0f;
+                listSkin.push_back( skin );
             };
             addCorner( float3{ -1.0f, 0.0f, 0.0f }, 0 );
             addCorner( float3{ -1.0f, 0.0f, 1.0f }, 0 );
             addCorner( float3{ -0.5f, 0.0f, 0.0f }, 0 );
             constexpr float32 kHalf = 0.1f;
-            float3            corners[8];
+            float3            arrCorner[8];
             for ( uint32 corner = 0; corner < 8; ++corner )
             {
-                corners[corner] = float3{ ( corner & 1u ) != 0 ? kHalf : -kHalf, ( corner & 2u ) != 0 ? kHalf : -kHalf, ( corner & 4u ) != 0 ? kHalf : -kHalf };
+                arrCorner[corner] = float3{ ( corner & 1u ) != 0 ? kHalf : -kHalf, ( corner & 2u ) != 0 ? kHalf : -kHalf, ( corner & 4u ) != 0 ? kHalf : -kHalf };
             }
-            constexpr uint32 kBoxIndices[36] = { 0, 2, 1, 1, 2, 3, 4, 5, 6, 5, 7, 6, 0, 1, 4, 1, 5, 4, 2, 6, 3, 3, 6, 7, 0, 4, 2, 2, 4, 6, 1, 3, 5, 3, 7, 5 };
-            for ( const uint32 index : kBoxIndices )
+            constexpr uint32 kArrBoxIndex[36] = { 0, 2, 1, 1, 2, 3, 4, 5, 6, 5, 7, 6, 0, 1, 4, 1, 5, 4, 2, 6, 3, 3, 6, 7, 0, 4, 2, 2, 4, 6, 1, 3, 5, 3, 7, 5 };
+            for ( const uint32 index : kArrBoxIndex )
             {
-                addCorner( corners[index], 1 );
+                addCorner( arrCorner[index], 1 );
             }
             shared_ptr<Mesh> mesh = Mesh::create( MeshCPUAccess::Keep );
-            mesh->setVertices( std::move( vertices ) );
-            SW_EXPECT_TRUE( mesh->setSkin( std::move( skins ), MeshSkinBinding::makeIdentity( 2u ) ) );
+            mesh->setVertices( std::move( listVertex ) );
+            SW_EXPECT_TRUE( mesh->setSkin( std::move( listSkin ), MeshSkinBinding::makeIdentity( 2u ) ) );
             return mesh;
         }
 
@@ -132,9 +132,9 @@ namespace
         static string writeMesh( const test::ScopedScratchDomain& domain, const utf8* pFileName, const Mesh& mesh )
         {
             MeshAssetData data{};
-            data._vertices     = mesh.getCPUView().getVertices();
-            data._indices      = mesh.getIndices();
-            data._skinVertices = mesh.getSkinVertices();
+            data._listVertex     = mesh.getCPUView().getVertices();
+            data._listIndex      = mesh.getIndices();
+            data._listSkinVertex = mesh.getSkinVertices();
             data._skinBinding    = mesh.getSkinBinding();
             vector<uint8> bytes;
             MeshAssetFormat::makeBytes( data, bytes );
@@ -158,26 +158,26 @@ namespace
 SW_TEST_CASE( SkeletalDismembermentTest, TriangleWithTwoSeveredVerticesGoesWithThePiece )
 {
     const AppearanceGeometry strip         = SkeletalDismembermentTestUtil::makeStrip();
-    const uint16             regions[6]  = { 0, 0, 0, 0, 1, 1 };
+    const uint16             arrRegion[6]  = { 0, 0, 0, 0, 1, 1 };
     const uint16             severedRegion = 1;
     DismemberResult          result;
-    SW_REQUIRE_TRUE( DismemberResult::severRegions( strip, vector_reference<const uint16>{ regions, 6 }, vector_reference<const uint16>{ &severedRegion, 1 }, result ) );
-    SW_REQUIRE_EQUAL( size_t{ 4 }, result._triangleSeveredList.size() );
-    SW_EXPECT_TRUE( result._triangleSeveredList[0] == SW_FALSE );
-    SW_EXPECT_TRUE( result._triangleSeveredList[1] == SW_FALSE );
-    SW_EXPECT_TRUE( result._triangleSeveredList[2] == SW_FALSE );
-    SW_EXPECT_TRUE( result._triangleSeveredList[3] == SW_TRUE );
+    SW_REQUIRE_TRUE( DismemberResult::severRegions( strip, vector_reference<const uint16>{ arrRegion, 6 }, vector_reference<const uint16>{ &severedRegion, 1 }, result ) );
+    SW_REQUIRE_EQUAL( size_t{ 4 }, result._listTriangleSevered.size() );
+    SW_EXPECT_TRUE( result._listTriangleSevered[0] == SW_FALSE );
+    SW_EXPECT_TRUE( result._listTriangleSevered[1] == SW_FALSE );
+    SW_EXPECT_TRUE( result._listTriangleSevered[2] == SW_FALSE );
+    SW_EXPECT_TRUE( result._listTriangleSevered[3] == SW_TRUE );
 }
 
 /** @brief [SkeletalDismembermentTest] 잘라 낼 영역의 삼각형이 없으면 false 이고 남은 몸이 원본이다 */
 SW_TEST_CASE( SkeletalDismembermentTest, NothingToSeverReturnsFalse )
 {
     const AppearanceGeometry strip         = SkeletalDismembermentTestUtil::makeStrip();
-    const uint16             regions[6]  = { 0, 0, 0, 0, 1, 1 };
+    const uint16             arrRegion[6]  = { 0, 0, 0, 0, 1, 1 };
     const uint16             severedRegion = 7;
     DismemberResult          result;
-    SW_EXPECT_FALSE( DismemberResult::severRegions( strip, vector_reference<const uint16>{ regions, 6 }, vector_reference<const uint16>{ &severedRegion, 1 }, result ) );
-    SW_EXPECT_EQUAL( strip._indices.size(), result._remaining._indices.size() );
+    SW_EXPECT_FALSE( DismemberResult::severRegions( strip, vector_reference<const uint16>{ arrRegion, 6 }, vector_reference<const uint16>{ &severedRegion, 1 }, result ) );
+    SW_EXPECT_EQUAL( strip._listIndex.size(), result._remaining._listIndex.size() );
 }
 
 /** @brief [SkeletalDismembermentTest] 자른 적이 없는 몸(갓 스폰)은 되돌려도 몸 메시 · 잘린 영역 · 조각이 그대로다 — 풀이 처음 만든 인스턴스로 계약을 확인할 때 아무것도 바꾸지 않는다 */
@@ -369,11 +369,11 @@ SW_TEST_CASE( SkeletalDismembermentTest, SeveredPieceKeyReplaysExactly )
     SW_REQUIRE_TRUE( world.captureKey( key ) );
     SW_REQUIRE_EQUAL( size_t{ 1 }, pDismemberment->getPieces().size() );
     const GameObjectHandle capturedPiece = pDismemberment->getPieces()[0]._object;
-    vector<float3>         recordedList;
+    vector<float3>         listRecorded;
     for ( uint32 step = 0; step < kStepCount; ++step )
     {
         world.stepTick();
-        recordedList.push_back( test::ReplayBodyTestUtil::readPosition( manager.resolveGameObject( capturedPiece ) ) );
+        listRecorded.push_back( test::ReplayBodyTestUtil::readPosition( manager.resolveGameObject( capturedPiece ) ) );
     }
 
     SW_REQUIRE_TRUE( world.restoreKey( 0, key ) );
@@ -387,7 +387,7 @@ SW_TEST_CASE( SkeletalDismembermentTest, SeveredPieceKeyReplaysExactly )
     for ( uint32 step = 0; step < kStepCount; ++step )
     {
         world.stepTick();
-        SW_EXPECT_TRUE( test::ReplayBodyTestUtil::isSame( test::ReplayBodyTestUtil::readPosition( manager.resolveGameObject( restoredPiece ) ), recordedList[step] ) );
+        SW_EXPECT_TRUE( test::ReplayBodyTestUtil::isSame( test::ReplayBodyTestUtil::readPosition( manager.resolveGameObject( restoredPiece ) ), listRecorded[step] ) );
     }
     manager.endPlay();
 }

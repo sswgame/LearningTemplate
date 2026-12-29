@@ -82,11 +82,11 @@ namespace sw
 
         // ---- 운행 상태(시뮬레이션이 쓴다) ----
         PROPERTY()
-        vector<uint32> _queues{};            ///< 줄 선 손님 id(앞에서부터)
-        vector<float3> _queuePoints{};       ///< 줄이 늘어서는 길의 점(입구에서 정문까지)이다. 처음 줄을 설 때 걷는 격자에서 구하는 사본이라 상태 바이트에 싣지 않는다
-        float32        _queueLength{ 0.0f }; ///< `_queuePoints` 를 이은 길이이다(길을 구할 때 한 번 센다 — 줄 선 손님마다 걸음마다 다시 세지 않는다). 사본이라 싣지 않는다
+        vector<uint32> _listQueue{};         ///< 줄 선 손님 id(앞에서부터)
+        vector<float3> _listQueuePoint{};    ///< 줄이 늘어서는 길의 점(입구에서 정문까지)이다. 처음 줄을 설 때 걷는 격자에서 구하는 사본이라 상태 바이트에 싣지 않는다
+        float32        _queueLength{ 0.0f }; ///< `_listQueuePoint` 를 이은 길이이다(길을 구할 때 한 번 센다 — 줄 선 손님마다 걸음마다 다시 세지 않는다). 사본이라 싣지 않는다
         PROPERTY()
-        vector<uint32> _riders{}; ///< 지금 탄 손님 id
+        vector<uint32> _listRider{}; ///< 지금 탄 손님 id
         PROPERTY()
         Countdown _cycleTimer{}; ///< 이번 운행의 남은 시간
         PROPERTY()
@@ -158,7 +158,7 @@ namespace sw
         PROPERTY()
         float3 _walkTo{}; ///< 지금 걷는 다리의 끝
         PROPERTY()
-        vector<float3> _walkPoints{}; ///< `_walkTo` 다음에 지날 점(마지막이 목적지)이다. 비면 `_walkTo` 가 목적지다
+        vector<float3> _listWalkPoint{}; ///< `_walkTo` 다음에 지날 점(마지막이 목적지)이다. 비면 `_walkTo` 가 목적지다
         PROPERTY( Min = 1 )
         uint32 _id{ 0 };
         PROPERTY( Min = 0 )
@@ -424,10 +424,10 @@ namespace sw
          */
         void claimLand( LandRegistry& land );
         /**
-         * @brief @p from 에서 @p to 로 걷는 길의 점(시작은 뺀다, 마지막이 @p to)을 @p outPoints 에 채웁니다. 곧게 지날 수 있거나 격자 밖이면 @p to 하나입니다.
+         * @brief @p from 에서 @p to 로 걷는 길의 점(시작은 뺀다, 마지막이 @p to)을 @p outListPoint 에 채웁니다. 곧게 지날 수 있거나 격자 밖이면 @p to 하나입니다.
          * @details 손님의 걸음과 깔리는 길의 모습이 같은 함수를 부른다 — 길은 손님이 걷는 자리에 놓인다.
          */
-        static void findWalkRoute( const NavGrid& grid, GridPathfinder& inoutPathfinder, const float3& from, const float3& to, vector<float3>& outPoints );
+        static void findWalkRoute( const NavGrid& grid, GridPathfinder& inoutPathfinder, const float3& from, const float3& to, vector<float3>& outListPoint );
         /** @brief 놀이기구를 짓고 놀이기구 index 를 반환합니다. 지갑에 @p buildCost 가 없거나 영역의 공유 땅이 남의 것이면 짓지 않고 -1 을 반환합니다. */
         int32 buildRide( const ParkRide& ride, int32 buildCost );
         /** @brief 놀이기구를 닫거나 엽니다. 닫으면 줄 선 손님은 줄에서 나와 다른 것을 고릅니다. */
@@ -453,11 +453,11 @@ namespace sw
         static float32 computeRideValue( const ParkRide& ride );
 
         int32                      getParkRating() const { return _parkRating; }
-        const vector<ParkRide>&    getRides() const { return _rides; }
-        const vector<ParkGuest>&   getGuests() const { return _guests; }
-        const vector<ParkStaff>&   getStaff() const { return _staffs; }
-        const vector<float3>&      getLitter() const { return _litters; }
-        const vector<ParkExhibit>& getExhibits() const { return _exhibits; }
+        const vector<ParkRide>&    getRides() const { return _listRide; }
+        const vector<ParkGuest>&   getGuests() const { return _listGuest; }
+        const vector<ParkStaff>&   getStaff() const { return _listStaff; }
+        const vector<float3>&      getLitter() const { return _listLitter; }
+        const vector<ParkExhibit>& getExhibits() const { return _listExhibit; }
         const ParkExhibit*         findExhibit( int32 rideIndex ) const;
         const ParkGuest*           findGuestByID( uint32 guestID ) const;
         uint32                     getLitterCleanedCount() const { return _litterCleaned; }
@@ -529,19 +529,19 @@ namespace sw
         PROPERTY( Transient )
         NeedCatalog _needCatalog; ///< 손님 수치 정의. `initialize` 가 설정에서 세운다
         PROPERTY( RuntimeState )
-        vector<ParkRide> _rides{};
+        vector<ParkRide> _listRide{};
         PROPERTY( RuntimeState )
-        vector<ParkGuest> _guests{};
+        vector<ParkGuest> _listGuest{};
         PROPERTY( RuntimeState )
-        vector<ParkStaff> _staffs{};
+        vector<ParkStaff> _listStaff{};
         PROPERTY( RuntimeState )
-        vector<float3> _litters{};
+        vector<float3> _listLitter{};
         PROPERTY( RuntimeState )
-        vector<ParkExhibit> _exhibits{};
+        vector<ParkExhibit> _listExhibit{};
         PROPERTY( Transient )
-        vector<uint8> _litterClaims{}; ///< `_litters` 와 같은 번호 — 이번 걸음에 맡은 청소부가 있으면 SW_TRUE. `updateStaff` 가 걸음마다 비운다
+        vector<uint8> _listLitterClaim{}; ///< `_listLitter` 와 같은 번호 — 이번 걸음에 맡은 청소부가 있으면 SW_TRUE. `updateStaff` 가 걸음마다 비운다
         PROPERTY( Transient )
-        vector<uint8> _rideClaims{}; ///< `_rides` 와 같은 번호 — 이번 걸음에 맡은 직원의 일(`ParkStaffRole`)마다 한 비트. `updateStaff` 가 걸음마다 비운다
+        vector<uint8> _listRideClaim{}; ///< `_listRide` 와 같은 번호 — 이번 걸음에 맡은 직원의 일(`ParkStaffRole`)마다 한 비트. `updateStaff` 가 걸음마다 비운다
         PROPERTY( RuntimeState, Min = 0 )
         float32 _accidentPenalty{ 0.0f }; ///< 사고가 깎고 있는 평가(시간이 지나며 돌아온다)
         PROPERTY( RuntimeState )

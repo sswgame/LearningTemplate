@@ -1,7 +1,7 @@
 <!-- 재 무더기 — 용암 지역(zones/lava.zone.xml)의 경우 목록이 불붙는 물체(Flammable)를 이것으로 바꾼다(object.replace). 낮은 어두운 상자다. -->
 <Prefab formatVersion="0" name="ZoneAsh">
 	<GameObject _schemaVersion="0" _name="ZoneAsh" _bActive="true">
-		<_components>
+		<_listComponent>
 			<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
 			               _bActive="true"
 			               _localPosition="0,0.05,0"
@@ -12,6 +12,6 @@
 			               _meshID="Cube"
 			               _materialPath="guid:51749176fa5a59f663092304d160221f"
 			               _boundsRadius="0.5" />
-		</_components>
+		</_listComponent>
 	</GameObject>
 </Prefab>

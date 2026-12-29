@@ -1,10 +1,10 @@
 /**
  * @file FramePassRecorder.h
- * @brief 프레임 패스(파이프라인 XML 의 `_framePasses`)의 실행입니다 — 깊이 히스토리 · HZB · GPU 입자 · 인스턴스 애니메이션 · 메시 모프 · 메시 스킨 ·
+ * @brief 프레임 패스(파이프라인 XML 의 `_listFramePass`)의 실행입니다 — 깊이 히스토리 · HZB · GPU 입자 · 인스턴스 애니메이션 · 메시 모프 · 메시 스킨 ·
  *        GPU 컬링(+ 인스턴스 정렬) · 라이트 그리드 · 볼륨 안개 · 실시간 프로브 · 화면 마커 투영.
  * @details 종류마다의 기록 함수(실행 원형)는 `<원형>PassExecutor.cpp` 에 있고 이 클래스는 원형들이 함께 쓰는 상태 · 도움 함수와 프레임의 처음 · 끝을 맡는다.
  *          무엇이 어떤 순서로 도는지는 코드가 아니라 파이프라인 XML 이 정한다. 프레임 그래프(`FrameRenderState::_frameGraph`)가 패스의 읽기 · 쓰기 선언
- *          (`_resources` 의 이름)으로 순서를 정하고, 패스마다 `executePass` 가 그 종류의 일을 기록한다. 뷰 그래프(`_passes`)와 달리 프레임에 한 번
+ *          (`_listResource` 의 이름)으로 순서를 정하고, 패스마다 `executePass` 가 그 종류의 일을 기록한다. 뷰 그래프(`_listPass`)와 달리 프레임에 한 번
  *          돌고 모든 뷰의 몫(컬링 슬롯 · 라이트 그리드 · 깊이 히스토리)을 한꺼번에 기록한다 — 뷰 그래프보다 먼저 큐에 낸다(인다이렉트 인자 준비가 앞선다).
  *          언리얼 RDG 는 한 그래프에 뷰 패스와 컴퓨트 패스를 함께 넣지만, 이 엔진의 뷰 그래프는 뷰마다 다시 돌아 프레임 범위 일을 따로 둔다.
  *          패스 실행기(`FrameRecorder`)가 소유한다. 렌더러는 업로드 전에 `usesGPUGeneratedCommands` · `prepareMeshMorphPool` · `makeVFXSimulationInput` 을 묻는다.
@@ -72,7 +72,7 @@ namespace sw
         void releaseResources();
         /**
          * @brief 프레임 그래프를 돌리기 전에 부릅니다 — 앞 프레임들의 셰이더 메시지 기록이 도착했으면 로그로 내고, 이번 프레임의 컬링 · HZB · 가림 타일 표시를 비우고,
-         *        그래프가 전이를 낼 자원(지금은 HZB · 가림 타일 — 짓는 뷰만)을 @p table 에 등록합니다(뷰 칸 = 뷰 번호 `FrameRenderState::_views`).
+         *        그래프가 전이를 낼 자원(지금은 HZB · 가림 타일 — 짓는 뷰만)을 @p table 에 등록합니다(뷰 칸 = 뷰 번호 `FrameRenderState::_listView`).
          * @details 표시를 여기서 비우는 까닭: 파이프라인이 그 패스를 선언하지 않으면 패스가 돌지 않아 지난 파이프라인의 값이 남는다.
          *          짓지 않는 뷰는 등록하지 않는다 — 등록하면 그래프가 쓰지 않는 버퍼에 전이를 낸다(가림 판정은 기본 끔).
          * @param cmd 프레임 그래프를 기록할 리스트입니다 — 셰이더 메시지 링의 UAV 전이를 그래프 앞에 넣는다.
@@ -204,7 +204,7 @@ namespace sw
          */
         void dispatchCullAndSort( const RenderGraphPassContext& graphContext, uint32 instanceCount );
         /**
-         * @brief 이번 프레임에 돌릴 컬링 슬롯(`_cullJobs`)과 2 단계 가림 차례 표시를 프레임 시작에 갖춥니다(`beginFrame`). 컬링을 돌릴 수 없으면 목록이 빈다.
+         * @brief 이번 프레임에 돌릴 컬링 슬롯(`_listCullJob`)과 2 단계 가림 차례 표시를 프레임 시작에 갖춥니다(`beginFrame`). 컬링을 돌릴 수 없으면 목록이 빈다.
          * @details 표 등록(`registerCullResources`)과 디스패치가 같은 목록을 본다. 준비되지 않은 추가 뷰는 여기서 쉬게 한다(`_bRenderThisFrame`).
          */
         void collectCullJobs( uint32 instanceCount );
@@ -213,7 +213,7 @@ namespace sw
         /** @brief 컬링 슬롯 @p cullViewIndex 를 @p renderView 로 돌릴 수 있으면 true 입니다(슬롯 · 인자 · 가시 목록 UAV · 컬링 상수 버퍼가 있다). */
         bool isCullViewReady( uint32 cullViewIndex, const RenderView& renderView ) const;
         /**
-         * @brief 돌 수 있는 컬링 슬롯이면 일감 목록(`_cullJobs`)에 넣고 true 입니다. 전이는 그래프가, 디스패치는 `dispatchCullAndSort` 가 목록을 따라 낸다.
+         * @brief 돌 수 있는 컬링 슬롯이면 일감 목록(`_listCullJob`)에 넣고 true 입니다. 전이는 그래프가, 디스패치는 `dispatchCullAndSort` 가 목록을 따라 낸다.
          * @details 일감의 `_pView` 는 뷰의 시점 슬롯이면 그 뷰(LOD 카메라 · 가림 · 투명 순번 테이블), 그림자 슬롯이면 nullptr 입니다(LOD 는 주 카메라, 가림은 보지 않는다).
          */
         bool enqueueCullView( const CullJob& job );
@@ -304,7 +304,7 @@ namespace sw
         /// @brief 2 단계 가림 뒤 단계의 컬링 상수입니다 — 주 시점 슬롯의 상수 버퍼는 앞 단계가 이미 이번 프레임에 썼다(한 버퍼는 프레임에 한 번만 쓴다).
         RHIConstantBuffer _lateCullCb{};
         /// @brief meshlet 컬링 상수입니다(뷰마다 — 0 주 시점, 1.. 캐스케이드). 주 시점의 뒤 단계는 따로 쓴다(한 버퍼는 프레임에 한 번).
-        vector<RHIConstantBuffer> _meshletCullCbs;
+        vector<RHIConstantBuffer> _listMeshletCullCb;
         RHIConstantBuffer         _meshletLateCullCb{};
         /// @brief 2 단계 가림의 가려진 차례 목록(uint — 머리 넷 + 앞 단계가 가려 빠뜨린 차례, gpu_cull.hlsl u3 · binding_slots.hlsli SW_OCCLUDED_ORDERS_*)입니다. 주 시점 하나만 쓴다.
         RHIStructuredBuffer _occludedOrders{};
@@ -326,9 +326,9 @@ namespace sw
         /// @brief 이번 프레임의 LOD 전환 진행량(0 ~ 255)입니다. 0 이면 크로스페이드 없이 바로 바꾼다(`dispatchCullAndSort` 가 정하고 `dispatchCullGroup` 이 컬링 상수로 싣는다).
         uint32 _lodFadeStep{ 0 };
         /// @brief 이번 프레임의 컬링 일감입니다. 프레임마다 다시 쓰고 용량은 지닌다.
-        vector<CullJob> _cullJobs;
+        vector<CullJob> _listCullJob;
         /// @brief GPU 메시 입자 되읽기의 이번 프레임 출처입니다(`endFrame`). 프레임마다 다시 쓰고 용량은 지닌다.
-        vector<VFXGPUSimulation::MeshProbeSource> _scratchMeshProbeSources;
+        vector<VFXGPUSimulation::MeshProbeSource> _listScratchMeshProbeSource;
         /// @brief 이번 프레임에 컬링 컴퓨트가 실제로 돌았는지입니다(`isGPUCullingActive`).
         uint8 _bGPUCullingActive{ 0 };
         /// @brief 이번 프레임 컬링 일감이 그려야 할 슬롯을 모두 덮는지입니다(`collectCullJobs` — 빠진 슬롯이 있으면 CPU 개수로 그린다).

@@ -3,11 +3,11 @@
   느린 사구(변형 프리셋 ②) — 모래 함몰과 같고 가라앉음만 1 초마다(절반 빠르기). 바뀌는 칸 하나만 적는다.
 -->
 <ZoneProfile _base="guid:017ad72b980733a1bee80ffb4478a86a">
-	<_modules>
+	<_listModule>
 		<ZoneBehaviorDef _name="sink">
-			<_params>
+			<_listParam>
 				<ZoneParamDef _name="interval" _value="1" />
-			</_params>
+			</_listParam>
 		</ZoneBehaviorDef>
-	</_modules>
+	</_listModule>
 </ZoneProfile>

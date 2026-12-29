@@ -93,7 +93,7 @@ namespace sw
 
         /**
          * @brief 옮기지 않습니다. 이 클래스는 자기 주소로 얽혀 있는 계층의 노드입니다.
-         * @details 자식의 `_pParent`, 부모의 `_children` 항목, 매니저의 루트 레지스트리가 모두
+         * @details 자식의 `_pParent`, 부모의 `_listChild` 항목, 매니저의 루트 레지스트리가 모두
          *          이 객체의 주소를 가지고 있어, 옮기려면 그 셋을 모두 새 주소로 고쳐야 합니다.
          *          컴포넌트는 풀 안의 제자리에서 만들고 없애므로 실제로 옮겨지는 일이 없습니다. 그래서 막습니다.
          */
@@ -200,7 +200,7 @@ namespace sw
          */
         float4x4 getWorldMatrix() const;
         /**
-         * @brief 월드 행렬 변경 번호입니다(`SceneTransformPage::_worldVersions`). 월드가 다시 합성될 때마다 오릅니다(부모가 움직여도).
+         * @brief 월드 행렬 변경 번호입니다(`SceneTransformPage::_arrWorldVersion`). 월드가 다시 합성될 때마다 오릅니다(부모가 움직여도).
          * @details 트랜스폼을 따르는 쪽은 지난번 번호와 같으면 행렬을 읽거나 풀지 않는다. 더티면 `getWorldMatrix` 처럼 먼저 합성하고 읽는다
          *          (병렬 틱 중에는 캐시의 번호). 같은 칸을 쓰는 동안만 비교할 수 있다 — 다른 컴포넌트의 번호와는 견주지 않는다.
          */
@@ -231,8 +231,8 @@ namespace sw
          * @details `tryGetWorldBox` 와 달리 에셋이 아직 없으면 그 자리에서 읽어 잰다(나누기는 결과를 그 자리에서 쓴다, 워커에서도 부른다). 런타임 프레임 경로에서는 부르지 않는다.
          */
         virtual bool tryComputeStreamingBounds( AABB& outBox ) const { return tryGetWorldBox( outBox ); }
-        /** @brief HLOD 대리 굽기(`SceneCellSplitter`)가 묻는, 메시를 그리는 월드 자리들을 @p inoutWorlds 끝에 더합니다 — 자기 월드 행렬 하나이고, 인스턴스 메시는 인스턴스마다 하나다. */
-        virtual void collectDrawnTransforms( vector<float4x4>& inoutWorlds ) const { inoutWorlds.push_back( getWorldMatrix() ); }
+        /** @brief HLOD 대리 굽기(`SceneCellSplitter`)가 묻는, 메시를 그리는 월드 자리들을 @p inoutListWorld 끝에 더합니다 — 자기 월드 행렬 하나이고, 인스턴스 메시는 인스턴스마다 하나다. */
+        virtual void collectDrawnTransforms( vector<float4x4>& inoutListWorld ) const { inoutListWorld.push_back( getWorldMatrix() ); }
 
         /**
          * @brief 부모 캐시가 이미 유효하다고 보고 이 노드의 월드 캐시를 갱신합니다.
@@ -264,7 +264,7 @@ namespace sw
         SceneComponent* getParent() const { return _pParent; }
 
         /** @brief 자식 SceneComponent 목록을 반환합니다. */
-        const vector<SceneComponent*>& getChildren() const { return _children; }
+        const vector<SceneComponent*>& getChildren() const { return _listChild; }
 
         /** @brief 트랜스폼이 바뀌었을 때 행렬 캐시를 다시 계산하도록 더티로 표시합니다. */
         void markTransformDirty();
@@ -282,7 +282,7 @@ namespace sw
         /**
          * @brief `_pParent` 에서 부착 직렬화 필드를 채웁니다. 같은 오브젝트의 부모는 소유자 필드를 비우고, 다른 오브젝트는 이름과 id 를 적습니다.
          * @details 부모가 없는데 찾지 못한 참조를 남겨 두었으면(`keepUnresolvedAttach`) 그것을 그대로 적는다. 지우지 않는다. 남겨 둔 id 가
-         *          지금 쓰는 공간(`params._pSavedIDMap` 유무)과 다르면 id 를 비우고 이름과 컴포넌트 키만 적는다.
+         *          지금 쓰는 공간(`params._pMapSavedID` 유무)과 다르면 id 를 비우고 이름과 컴포넌트 키만 적는다.
          */
         void syncAttachSerializeProperties( const ObjectSaveParams& params ) const;
         /** @brief 상태에서 읽은 부착 필드를 반환합니다. 공간은 `ObjectStateBatch` 가 알고 있으므로 `_idSpace` 는 채우지 않습니다. */
@@ -348,7 +348,7 @@ namespace sw
         /**
          * @brief 부모에서 지금 당장 분리합니다(미루지 않습니다).
          * @details `detachFromComponent` 는 틱 중이면 일을 미루고 그냥 반환한다. 소멸자가 그
-         *          경로를 타면 `_children` 가 줄지 않아 루프가 끝나지 않고, 미룬 일이 큐에
+         *          경로를 타면 `_listChild` 가 줄지 않아 루프가 끝나지 않고, 미룬 일이 큐에
          *          무한히 쌓인다. 소멸 중에는 미룰 대상(나중에 핸들로 다시 찾을 자기 자신)이
          *          없으므로 소멸자는 반드시 이 함수를 쓴다.
          */
@@ -376,13 +376,13 @@ namespace sw
     private:
         /** @brief 로컬 위치 값이 있는 슬롯의 참조입니다. 리플렉션은 이 함수로 `_localPosition` 을 찾습니다. */
         PROPERTY( InspectorExtension, Name = "_localPosition", Category = "Transform", DisplayName = "Position", Tooltip = "Local translation vector", Units = m )
-        float3& getLocalPositionRef() { return _pTransformPage->_localPositions[getPageIndex()]; }
+        float3& getLocalPositionRef() { return _pTransformPage->_arrLocalPosition[getPageIndex()]; }
         /** @brief 로컬 회전 값이 있는 슬롯의 참조입니다. 리플렉션은 이 함수로 `_localRotation` 을 찾습니다. */
         PROPERTY( InspectorExtension, Name = "_localRotation", Category = "Transform", DisplayName = "Rotation", Tooltip = "Local Euler angles (Pitch, Yaw, Roll)", Units = rad )
-        float3& getLocalRotationRef() { return _pTransformPage->_localRotations[getPageIndex()]; }
+        float3& getLocalRotationRef() { return _pTransformPage->_arrLocalRotation[getPageIndex()]; }
         /** @brief 로컬 스케일 값이 있는 슬롯의 참조입니다. 리플렉션은 이 함수로 `_localScale` 을 찾습니다. */
         PROPERTY( InspectorExtension, Name = "_localScale", Category = "Transform", DisplayName = "Scale", Tooltip = "Local scale vector" )
-        float3& getLocalScaleRef() { return _pTransformPage->_localScales[getPageIndex()]; }
+        float3& getLocalScaleRef() { return _pTransformPage->_arrLocalScale[getPageIndex()]; }
 
     private:
         /** @brief 부모 오브젝트의 이름입니다. 같은 오브젝트이면 비어 있습니다. 사람이 읽는 값이고, 다른 오브젝트는 `_attachOwnerID` 로 찾습니다. */
@@ -422,7 +422,7 @@ namespace sw
         GameObjectManager* _pManager;
         SceneComponent*    _pParent;
         PROPERTY( Transient )
-        vector<SceneComponent*> _children;
+        vector<SceneComponent*> _listChild;
         /** @brief 찾지 못한 부착 참조입니다(`keepUnresolvedAttach`). 거의 늘 비어 있어 따로 둡니다. 컴포넌트마다 40 바이트를 차지하지 않게 하기 위해서입니다. */
         PROPERTY( Transient )
         unique_ptr<SceneAttachReference> _unresolvedAttach;
@@ -447,7 +447,7 @@ namespace sw
         PROPERTY( Transient )
         atomic<uint16> _originShiftSerial;
         /**
-         * @brief 부모의 `_children` 에서 자기 자리입니다. 부모가 없으면 `kNotInList` 입니다.
+         * @brief 부모의 `_listChild` 에서 자기 자리입니다. 부모가 없으면 `kNotInList` 입니다.
          * @details 떼기가 이 자리로 swap-pop 한다(한 부모 아래 자식 N 개를 한 번에 떼도 N² 비교가 없다).
          *          자식 목록 차례에는 뜻이 없다. 형제 차례는 `GameObject::setSiblingOrder` 키가 정한다.
          */

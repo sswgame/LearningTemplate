@@ -21,10 +21,10 @@ namespace sw::editor
         string                   _source;
         string                   _context;
         string                   _comment;
-        vector<string>           _translations; ///< `LocalizationSheet::_cultures` 와 같은 순서
-        vector<TranslationState> _states;       ///< 문화권마다의 지금 상태. 읽은 값에 이번 편집을 더한 것이다(`DataTableViewModel` 이 고친다). 저장은 `Current` 인 줄의 번역을 지금 원문의 것으로 적는다
+        vector<string>           _listTranslation; ///< `LocalizationSheet::_listCulture` 와 같은 순서
+        vector<TranslationState> _listState;       ///< 문화권마다의 지금 상태. 읽은 값에 이번 편집을 더한 것이다(`DataTableViewModel` 이 고친다). 저장은 `Current` 인 줄의 번역을 지금 원문의 것으로 적는다
         uint32                   _maxLength{ 0 };
-        uint32                   _tableIndex{ 0 }; ///< 이 키가 있는 원문 테이블(`LocalizationSheet::_tablePaths`)
+        uint32                   _tableIndex{ 0 }; ///< 이 키가 있는 원문 테이블(`LocalizationSheet::_listTablePath`)
         bool                     _bModified{ false };
 
         /** @brief 문화권 @p cultureIndex 번역의 글자 수(바이트가 아니라 UTF-8 코드 포인트)입니다. */
@@ -40,10 +40,10 @@ namespace sw::editor
     {
         DiskPath                   _projectPath;
         string                     _sourceCulture;
-        vector<string>             _cultures;
-        vector<DiskPath>           _tablePaths;
-        vector<LocalizationRecord> _records;
-        vector<string>             _removedKeys; ///< 테이블에서 지운 키. 저장할 때 원문 테이블과 번역 테이블에서 지운다
+        vector<string>             _listCulture;
+        vector<DiskPath>           _listTablePath;
+        vector<LocalizationRecord> _listRecord;
+        vector<string>             _listRemovedKey; ///< 테이블에서 지운 키. 저장할 때 원문 테이블과 번역 테이블에서 지운다
     };
 
     /** @brief 팩 하나의 데이터 폴더입니다. 팩 이름은 디스크 경로에서 되짚지 않는다(경로의 끝 폴더는 팩이 아니라 종류 `resource` 다). */

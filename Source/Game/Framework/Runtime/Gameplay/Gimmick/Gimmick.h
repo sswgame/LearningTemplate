@@ -116,10 +116,10 @@ namespace sw
 
         /** @brief id 의 노드 번호입니다. 없으면 비어 있습니다. */
         optional<int32>        findNode( const hashed_string& id ) const;
-        int32                  getNodeCount() const { return static_cast<int32>( _nodes.size() ); }
-        const GimmickNodeType& getType( int32 node ) const { return *_nodes[static_cast<size_t>( node )]._pType; }
-        const hashed_string&   getNodeID( int32 node ) const { return _nodes[static_cast<size_t>( node )]._id; }
-        uint32                 getOutputBits( int32 node ) const { return _nodes[static_cast<size_t>( node )]._outputBits; }
+        int32                  getNodeCount() const { return static_cast<int32>( _listNode.size() ); }
+        const GimmickNodeType& getType( int32 node ) const { return *_listNode[static_cast<size_t>( node )]._pType; }
+        const hashed_string&   getNodeID( int32 node ) const { return _listNode[static_cast<size_t>( node )]._id; }
+        uint32                 getOutputBits( int32 node ) const { return _listNode[static_cast<size_t>( node )]._outputBits; }
         bool                   getOutput( int32 node, int32 port ) const { return port >= 0 && ( getOutputBits( node ) & ( 1u << static_cast<uint32>( port ) ) ) != 0; }
         /**
          * @brief 노드 @p node 의 출력 @p name 의 포트 번호입니다. 종류가 선언하지 않은 이름이면 비어 있습니다.
@@ -134,10 +134,10 @@ namespace sw
             return portIndex.has_value() && getOutput( node, *portIndex );
         }
         /**
-         * @brief 지금 스텝에 출력 `portsByNode[node]`(포트 번호)가 켜진 노드를 노드 순서로 @p inoutNodes 뒤에 붙입니다(음수 칸 · 목록 밖 노드는 건너뛴다).
+         * @brief 지금 스텝에 출력 `listPortByNode[node]`(포트 번호)가 켜진 노드를 노드 순서로 @p inoutListNode 뒤에 붙입니다(음수 칸 · 목록 밖 노드는 건너뛴다).
          * @details 스텝마다 부르면 목록이 (스텝, 노드) 순서가 된다 — 회로 컴포넌트가 한 틱의 펄스 작동기(스폰 · 소리 · 피해 틱)를 틱 뒤에 그 순서로 한 번에 돌리는 자리.
          */
-        void appendRaisedOutputs( const vector<int32>& portsByNode, vector<int32>& inoutNodes ) const;
+        void appendRaisedOutputs( const vector<int32>& listPortByNode, vector<int32>& inoutListNode ) const;
         /** @brief 액추에이터가 오브젝트에 적용하는 값입니다. 상태 float[0] 이며 열림, 거리, 높이, 각도를 나타냅니다. 실수 상태가 없으면 0 입니다. */
         float32 getActuatorValue( int32 node ) const;
         float32 getFloatState( int32 node, int32 slot ) const;
@@ -176,19 +176,19 @@ namespace sw
         uint64 computeStateHash() const;
 
         /**
-         * @brief 최근 출력 전이(오래된 것부터)를 @p outTransitions 에 채웁니다(먼저 비운다). 고정 용량 `kTransitionCapacity` — 넘으면 오래된 것이 밀린다.
+         * @brief 최근 출력 전이(오래된 것부터)를 @p outListTransition 에 채웁니다(먼저 비운다). 고정 용량 `kTransitionCapacity` — 넘으면 오래된 것이 밀린다.
          * @details 상태가 아니라 진단이다(저장 · 해시 · 롤백에 들지 않는다). 기록은 스텝이 이미 계산한 출력과 지난 출력을 비교할 뿐이라 비용이 노드당 비교 하나다.
          */
-        void collectRecentTransitions( vector<GimmickOutputTransition>& outTransitions ) const;
+        void collectRecentTransitions( vector<GimmickOutputTransition>& outListTransition ) const;
         /** @brief 노드 @p node 로 들어오는 입력 비트(지난 스텝 값)입니다. */
-        uint32 getPreviousInputBits( int32 node ) const { return _nodes[static_cast<size_t>( node )]._previousInputBits; }
+        uint32 getPreviousInputBits( int32 node ) const { return _listNode[static_cast<size_t>( node )]._previousInputBits; }
         /** @brief 트리거 노드의 지금 수준 값입니다. */
-        float32 getTriggerValue( int32 node ) const { return _nodes[static_cast<size_t>( node )]._triggerValue; }
+        float32 getTriggerValue( int32 node ) const { return _listNode[static_cast<size_t>( node )]._triggerValue; }
 
         /** @brief 최근 출력 전이 기록의 용량입니다. */
         static constexpr uint32 kTransitionCapacity = 16;
 
-        bool    isBuilt() const { return _nodes.empty() == false; }
+        bool    isBuilt() const { return _listNode.empty() == false; }
         uint32  getStepIndex() const { return _stepIndex; }
         float32 getStepTime() const { return _stepTime; }
 
@@ -201,7 +201,7 @@ namespace sw
             uint32                 _paramStart{ 0 };
             uint32                 _floatStart{ 0 };
             uint32                 _intStart{ 0 };
-            uint32                 _wireStart{ 0 }; ///< 이 노드로 들어오는 배선(`_inputWires`)의 시작 위치
+            uint32                 _wireStart{ 0 }; ///< 이 노드로 들어오는 배선(`_listInputWire`)의 시작 위치
             uint32                 _wireCount{ 0 };
             uint32                 _outputBits{ 0 };
             uint32                 _previousInputBits{ 0 };
@@ -240,17 +240,17 @@ namespace sw
         void copyState( const GimmickState& state );
 
     private:
-        vector<NodeInstance>                                     _nodes;
-        vector<InputWire>                                        _inputWires;
-        vector<GimmickParamValue>                                _params;
-        vector<float32>                                          _floatStates;
-        vector<int32>                                            _intStates;
-        vector<uint32>                                           _orders; ///< 평가 순서. 고리를 끊는 노드가 먼저 온다
+        vector<NodeInstance>                                     _listNode;
+        vector<InputWire>                                        _listInputWire;
+        vector<GimmickParamValue>                                _listParam;
+        vector<float32>                                          _listFloatState;
+        vector<int32>                                            _listIntState;
+        vector<uint32>                                           _listOrder; ///< 평가 순서. 고리를 끊는 노드가 먼저 온다
         GimmickState                                             _initialState;
         FixedStepTimer                                           _timer;
         uint32                                                   _stepIndex;
         float32                                                  _stepTime;
-        RingBuffer<GimmickOutputTransition, kTransitionCapacity> _transitions; ///< 최근 출력 전이 고리(진단 — 상태가 아니다)
+        RingBuffer<GimmickOutputTransition, kTransitionCapacity> _listTransition; ///< 최근 출력 전이 고리(진단 — 상태가 아니다)
     };
 
     /**

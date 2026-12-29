@@ -30,7 +30,7 @@ namespace sw
 
     QuestProgress* QuestLog::findProgressMutable( const hashed_string& questID )
     {
-        return VectorUtil::findBy<&QuestProgress::_questID>( _progressList, questID );
+        return VectorUtil::findBy<&QuestProgress::_questID>( _listProgress, questID );
     }
 
     const QuestProgress* QuestLog::findProgress( const hashed_string& questID ) const
@@ -66,10 +66,10 @@ namespace sw
         const bool bCountingObjectives = pProgress->_status == QuestStatus::Active && pProgress->_bAwaitingChoice == SW_FALSE;
         if ( bCountingObjectives == false )
             return false;
-        for ( size_t index = 0; index < pStage->_objectives.size(); ++index )
+        for ( size_t index = 0; index < pStage->_listObjective.size(); ++index )
         {
-            const QuestObjective& objective = pStage->_objectives[index];
-            if ( matchObjective( objective ) && pProgress->_counts[index] < objective._count )
+            const QuestObjective& objective = pStage->_listObjective[index];
+            if ( matchObjective( objective ) && pProgress->_listCount[index] < objective._count )
                 return true;
         }
         return false;
@@ -104,13 +104,13 @@ namespace sw
             return QuestStartResult::RetryForbidden;
         if ( bFailed && pProgress->_retryWait > 0.0f )
             return QuestStartResult::RetryPending;
-        for ( const hashed_string& requiredID : pQuest->_requiredQuests )
+        for ( const hashed_string& requiredID : pQuest->_listRequiredQuest )
         {
             const QuestProgress* pRequired = findProgress( requiredID );
             if ( pRequired == nullptr || pRequired->_completedCount <= 0 )
                 return QuestStartResult::RequirementMissing;
         }
-        for ( const hashed_string& requiredID : pQuest->_requiredFailedQuests )
+        for ( const hashed_string& requiredID : pQuest->_listRequiredFailedQuest )
         {
             const QuestProgress* pRequired = findProgress( requiredID );
             if ( pRequired == nullptr || pRequired->_failedCount <= 0 )
@@ -130,13 +130,13 @@ namespace sw
         QuestProgress*  pProgress = findProgressMutable( questID );
         if ( pProgress == nullptr )
         {
-            _progressList.push_back( QuestProgress{} );
-            pProgress           = &_progressList.back();
+            _listProgress.push_back( QuestProgress{} );
+            pProgress           = &_listProgress.back();
             pProgress->_questID = questID;
         }
         // 실패 뒤의 재도전이면 체크포인트 단계부터, 아니면 첫 단계부터
         const bool          bResume    = pProgress->_status == QuestStatus::Failed && pProgress->_checkpointStageID.empty() == false;
-        const hashed_string firstStage = bResume ? pProgress->_checkpointStageID : pQuest->_stages.front()._id;
+        const hashed_string firstStage = bResume ? pProgress->_checkpointStageID : pQuest->_listStage.front()._id;
         if ( bResume == false )
             pProgress->_checkpointStageID = hashed_string{};
         pProgress->_status = QuestStatus::Active;
@@ -159,7 +159,7 @@ namespace sw
         pEntered->_stageID         = stageID;
         pEntered->_stageTime       = 0.0f;
         pEntered->_bAwaitingChoice = SW_FALSE;
-        pEntered->_counts.assign( pStage->_objectives.size(), 0 );
+        pEntered->_listCount.assign( pStage->_listObjective.size(), 0 );
         if ( pStage->_bCheckpoint )
             pEntered->_checkpointStageID = stageID;
         pushEvent( QuestEvent::Type::StageEntered, *pEntered, nullopt, 0, pStage->_reward.isEmpty() ? nullptr : &pStage->_reward );
@@ -186,7 +186,7 @@ namespace sw
 
     void QuestLog::invokeActions( const QuestReward& reward, const hashed_string& questID, const hashed_string& stageID )
     {
-        for ( const GameActionCall& call : reward._actions )
+        for ( const GameActionCall& call : reward._listAction )
         {
             ActionContext context;
             context._world = _actionWorld;
@@ -217,7 +217,7 @@ namespace sw
         const QuestStep* pStage = quest.findStage( inoutProgress._stageID );
         if ( pStage == nullptr )
         {
-            inoutProgress._counts.clear();
+            inoutProgress._listCount.clear();
             inoutProgress._bAwaitingChoice = SW_FALSE;
             if ( inoutProgress._status != QuestStatus::Active )
                 return;
@@ -225,12 +225,12 @@ namespace sw
             inoutProgress._status = QuestStatus::Failed;
             return;
         }
-        inoutProgress._counts.resize( pStage->_objectives.size(), 0 );
-        for ( size_t index = 0; index < inoutProgress._counts.size(); ++index )
+        inoutProgress._listCount.resize( pStage->_listObjective.size(), 0 );
+        for ( size_t index = 0; index < inoutProgress._listCount.size(); ++index )
         {
-            inoutProgress._counts[index] = MathUtil::clamp( inoutProgress._counts[index], 0, pStage->_objectives[index]._count );
+            inoutProgress._listCount[index] = MathUtil::clamp( inoutProgress._listCount[index], 0, pStage->_listObjective[index]._count );
         }
-        if ( pStage->_branches.empty() )
+        if ( pStage->_listBranch.empty() )
             inoutProgress._bAwaitingChoice = SW_FALSE;
     }
 
@@ -240,13 +240,13 @@ namespace sw
         const QuestStep* pStage = pQuest != nullptr ? pQuest->findStage( progress._stageID ) : nullptr;
         if ( pStage == nullptr || progress._bAwaitingChoice )
             return;
-        for ( size_t index = 0; index < pStage->_objectives.size(); ++index )
+        for ( size_t index = 0; index < pStage->_listObjective.size(); ++index )
         {
-            const QuestObjective& objective = pStage->_objectives[index];
-            if ( objective._bOptional == SW_FALSE && progress._counts[index] < objective._count )
+            const QuestObjective& objective = pStage->_listObjective[index];
+            if ( objective._bOptional == SW_FALSE && progress._listCount[index] < objective._count )
                 return;
         }
-        if ( pStage->_branches.empty() == false )
+        if ( pStage->_listBranch.empty() == false )
         {
             progress._bAwaitingChoice = SW_TRUE;
             pushEvent( QuestEvent::Type::AwaitingChoice, progress );
@@ -261,9 +261,9 @@ namespace sw
         int32 advancedCount = 0;
         // 단계가 넘어가면서 진행 목록이 바뀌어도 안전하도록 인덱스로 순회한다(보상 동작이 다른 퀘스트를 시작해 목록이 커질 수 있다).
         // NOLINTNEXTLINE(modernize-loop-convert): 위 주석대로 `tryAdvance` 의 보상 동작이 목록을 키울 수 있다
-        for ( size_t questIndex = 0; questIndex < _progressList.size(); ++questIndex )
+        for ( size_t questIndex = 0; questIndex < _listProgress.size(); ++questIndex )
         {
-            QuestProgress& progress     = _progressList[questIndex];
+            QuestProgress& progress     = _listProgress[questIndex];
             const bool     bOtherQuest  = questID.empty() == false && progress._questID != questID;
             const bool     bNotCounting = progress._status != QuestStatus::Active || progress._bAwaitingChoice;
             if ( bOtherQuest || bNotCounting )
@@ -272,19 +272,19 @@ namespace sw
             if ( pStage == nullptr )
                 continue;
             bool bChanged = false;
-            for ( size_t index = 0; index < pStage->_objectives.size(); ++index )
+            for ( size_t index = 0; index < pStage->_listObjective.size(); ++index )
             {
-                const QuestObjective& objective = pStage->_objectives[index];
+                const QuestObjective& objective = pStage->_listObjective[index];
                 const bool            bMatches  = tag.isValid() ? objective.matchesTag( type, tag ) : objective.matches( type, target );
                 if ( bMatches == false )
                     continue;
-                const int32 before = progress._counts[index];
+                const int32 before = progress._listCount[index];
                 const int64 wanted = bAbsolute ? static_cast<int64>( value ) : static_cast<int64>( before ) + value; // 보상이 int32 끝값까지 알린다 — 더하기가 넘치지 않게
                 const int32 after  = static_cast<int32>( MathUtil::clamp<int64>( wanted, 0, objective._count ) );
                 if ( after == before )
                     continue;
-                progress._counts[index] = after;
-                bChanged                = true;
+                progress._listCount[index] = after;
+                bChanged                   = true;
                 ++advancedCount;
                 pushEvent( QuestEvent::Type::ObjectiveProgress, progress, static_cast<int32>( index ), after );
                 if ( after >= objective._count )
@@ -327,7 +327,7 @@ namespace sw
         const QuestStep* pStage = pQuest != nullptr ? pQuest->findStage( pProgress->_stageID ) : nullptr;
         if ( pStage == nullptr )
             return false;
-        const QuestBranch* pBranch = VectorUtil::findBy<&QuestBranch::_choice>( pStage->_branches, choice );
+        const QuestBranch* pBranch = VectorUtil::findBy<&QuestBranch::_choice>( pStage->_listBranch, choice );
         if ( pBranch == nullptr )
             return false;
         enterStage( questID, *pQuest, pBranch->_nextStage, 0 );
@@ -361,7 +361,7 @@ namespace sw
     bool QuestLog::advanceTime( float32 deltaTime )
     {
         bool bExpired = false;
-        for ( QuestProgress& progress : _progressList )
+        for ( QuestProgress& progress : _listProgress )
         {
             if ( progress._status == QuestStatus::Failed )
                 progress._retryWait = MathUtil::max( progress._retryWait - deltaTime, 0.0f );
@@ -380,9 +380,9 @@ namespace sw
     {
         // 실패 동작이 다른 퀘스트를 시작하면 목록이 커진다 — 인덱스로 돈다
         // NOLINTNEXTLINE(modernize-loop-convert): 위 주석대로 `markFailed` 의 실패 동작이 목록을 키울 수 있다
-        for ( size_t index = 0; index < _progressList.size(); ++index )
+        for ( size_t index = 0; index < _listProgress.size(); ++index )
         {
-            const QuestProgress& progress = _progressList[index];
+            const QuestProgress& progress = _listProgress[index];
             if ( progress._status != QuestStatus::Active )
                 continue;
             const QuestStep* pStage = findStageOf( progress );
@@ -392,13 +392,13 @@ namespace sw
         }
     }
 
-    void QuestLog::collectActive( vector<hashed_string>& outQuests ) const
+    void QuestLog::collectActive( vector<hashed_string>& outListQuest ) const
     {
-        outQuests.clear();
-        for ( const QuestProgress& progress : _progressList )
+        outListQuest.clear();
+        for ( const QuestProgress& progress : _listProgress )
         {
             if ( progress._status == QuestStatus::Active )
-                outQuests.push_back( progress._questID );
+                outListQuest.push_back( progress._questID );
         }
     }
 
@@ -414,9 +414,9 @@ namespace sw
         _eventBuffer.push( event );
     }
 
-    void QuestLog::pollEvents( vector<QuestEvent>& outEvents )
+    void QuestLog::pollEvents( vector<QuestEvent>& outListEvent )
     {
-        _eventBuffer.takeAll( outEvents );
+        _eventBuffer.takeAll( outListEvent );
     }
 
     void QuestLog::serializeState( StateIO& io )
@@ -426,9 +426,9 @@ namespace sw
 
     void QuestLog::validateRead( ValidationContext& context ) const
     {
-        if ( VectorUtil::containsBy<&QuestProgress::_questID>( _progressList, hashed_string{} ) )
+        if ( VectorUtil::containsBy<&QuestProgress::_questID>( _listProgress, hashed_string{} ) )
             context.addError( "퀘스트 일지에 id 없는 진행이 있다" );
-        if ( VectorUtil::findDuplicateBy<&QuestProgress::_questID>( _progressList ) != nullptr )
+        if ( VectorUtil::findDuplicateBy<&QuestProgress::_questID>( _listProgress ) != nullptr )
             context.addError( "퀘스트 일지에 같은 퀘스트가 둘 있다" );
     }
 
@@ -436,8 +436,8 @@ namespace sw
     {
         // 읽은 진행을 지금 카탈로그에 맞춘다 — 리플렉션 밖 일(정의 대조)이다. 일지를 칸으로 든 형식의 상태 읽기도 이 처리기를 탄다
         const bool            bHasDefinitions = _pCatalog->isEmpty() == false; // 정의 없이 연 허브는 다른 게임이 남긴 진행을 지우지 않는다
-        vector<QuestProgress> restoredList;
-        for ( QuestProgress& progress : _progressList )
+        vector<QuestProgress> listRestored;
+        for ( QuestProgress& progress : _listProgress )
         {
             const QuestDef* pQuest = _pCatalog->find( progress._questID );
             if ( bHasDefinitions && pQuest == nullptr )
@@ -447,9 +447,9 @@ namespace sw
             }
             if ( pQuest != nullptr )
                 reconcileWithDefinition( progress, *pQuest );
-            restoredList.push_back( std::move( progress ) );
+            listRestored.push_back( std::move( progress ) );
         }
-        _progressList = std::move( restoredList );
+        _listProgress = std::move( listRestored );
         _eventBuffer.clear();
     }
 

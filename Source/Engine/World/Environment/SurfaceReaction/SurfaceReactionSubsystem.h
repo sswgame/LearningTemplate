@@ -1,6 +1,6 @@
 /**
  * @file SurfaceReactionSubsystem.h
- * @brief 강체 접촉 사건을 표면 반응 표(`SurfaceTypeDef::_reactions`)의 충돌 · 끌림 · 구름 줄로 바꿔 소리 · 효과 · 데칼을 냅니다.
+ * @brief 강체 접촉 사건을 표면 반응 표(`SurfaceTypeDef::_listReaction`)의 충돌 · 끌림 · 구름 줄로 바꿔 소리 · 효과 · 데칼을 냅니다.
  * @details 접촉 사건(`PhysicsContactEvent`)이 두 셰이프의 표면 종류 · 상대 속도 · 충격량을 싣는다. 판정은 상태를 가진 순수 해석기(`RigidBodyReactionResolver`)가 하고,
  *          씬 서브시스템(`SurfaceReactionSubsystem`)은 해석기가 낸 일을 소리 창구 · VFX 풀 · 데칼로 옮긴다(테스트는 해석기를 바로 본다).
  *          - 충돌(Impact): 시작 사건의 충격량이 문턱 이상이고 같은 짝의 지난 충돌에서 반복 억제 시간이 지났으면 한 번 낸다.
@@ -69,20 +69,20 @@ namespace sw
         explicit RigidBodyReactionResolver( const RigidBodyReactionSettings& config );
 
         /**
-         * @brief 시각 @p now(초) 의 사건 @p events 를 표 @p table 로 판정해 일을 @p outRequests 끝에 붙입니다.
+         * @brief 시각 @p now(초) 의 사건 @p listEvent 를 표 @p table 로 판정해 일을 @p outListRequest 끝에 붙입니다.
          * @details 셰이프가 재질 이름을 적지 않은 쪽(빈 표면)은 @p unnamedSurface 다 — 부르는 쪽이 `SurfaceSample::resolveMaterialName` 으로 구해 광선 표면과 같은 규칙을 쓴다.
          */
-        void resolve( span<const PhysicsContactEvent3D> events, const SurfaceTypeCatalog& table, const hashed_string& unnamedSurface, float64 now,
-                      vector<SurfaceReactionRequest>& outRequests );
+        void resolve( span<const PhysicsContactEvent3D> listEvent, const SurfaceTypeCatalog& table, const hashed_string& unnamedSurface, float64 now,
+                      vector<SurfaceReactionRequest>& outListRequest );
         /** @brief 2D 사건입니다(점 · 벡터의 z 는 0). 규칙은 3D 와 같습니다. */
-        void resolve( span<const PhysicsContactEvent2D> events, const SurfaceTypeCatalog& table, const hashed_string& unnamedSurface, float64 now,
-                      vector<SurfaceReactionRequest>& outRequests );
+        void resolve( span<const PhysicsContactEvent2D> listEvent, const SurfaceTypeCatalog& table, const hashed_string& unnamedSurface, float64 now,
+                      vector<SurfaceReactionRequest>& outListRequest );
         /** @brief 잡은 반복 소리를 모두 놓는 일을 붙이고 기억을 비웁니다(표가 바뀌었다 · 씬을 비운다). */
-        void releaseAll( vector<SurfaceReactionRequest>& outRequests );
+        void releaseAll( vector<SurfaceReactionRequest>& outListRequest );
         /** @brief 지금 잡은 반복 소리 수입니다. */
-        uint32 getLoopCount() const { return static_cast<uint32>( _loopMap.size() ); }
+        uint32 getLoopCount() const { return static_cast<uint32>( _mapLoop.size() ); }
         /** @brief 반복 억제를 위해 기억하는 짝 수입니다(억제 시간 안에 충돌한 짝만 남는다). */
-        uint32 getImpactMemoryCount() const { return static_cast<uint32>( _lastImpactMap.size() ); }
+        uint32 getImpactMemoryCount() const { return static_cast<uint32>( _mapLastImpact.size() ); }
         /** @brief 정책 값입니다. */
         const RigidBodyReactionSettings& getConfig() const { return _config; }
 
@@ -91,19 +91,19 @@ namespace sw
         void removeExpiredImpacts( float64 now );
         /** @brief 두 `resolve` 의 몸통입니다. 사건 형식(`PhysicsContactEvent3D` · `2D`)만 다르고, 정의는 그 둘만 만드는 `.cpp` 에 있다. */
         template <typename TEvent>
-        void resolveEvents( span<const TEvent> events, const SurfaceTypeCatalog& table, const hashed_string& unnamedSurface, float64 now,
-                            vector<SurfaceReactionRequest>& outRequests );
+        void resolveEvents( span<const TEvent> listEvent, const SurfaceTypeCatalog& table, const hashed_string& unnamedSurface, float64 now,
+                            vector<SurfaceReactionRequest>& outListRequest );
         /** @brief 사건 하나를 판정합니다(차원을 지운 값 — `resolve` 가 부른다). */
         void resolveOne( const PhysicsBodyPairKey& pair, PhysicsContactPhase phase, const hashed_string& surfaceA, const hashed_string& surfaceB, const float3& point,
                          const float3& normal, const float3& relativeVelocity, const float3& relativeLinearVelocity, float32 impulse, const SurfaceTypeCatalog& table, float64 now,
-                         vector<SurfaceReactionRequest>& outRequests );
+                         vector<SurfaceReactionRequest>& outListRequest );
         /** @brief 사건 @p event 의 줄입니다 — A 쪽 종류를 먼저, 없으면 B 쪽. @p bOutSideB 는 B 쪽에서 찾았는지입니다. */
         static const SurfaceReactionDef* findReaction( const SurfaceTypeCatalog& table, const hashed_string& surfaceA, const hashed_string& surfaceB, SurfaceEvent event, bool& bOutSideB );
 
     private:
         RigidBodyReactionSettings                                    _config;
-        unordered_map<PhysicsBodyPairKey, float64>                   _lastImpactMap; ///< 짝 → 지난 충돌 시각(억제 시간이 지나면 `removeExpiredImpacts` 가 지운다)
-        unordered_map<PhysicsBodyPairKey, const SurfaceReactionDef*> _loopMap;       ///< 짝 → 잡은 반복 소리의 줄
+        unordered_map<PhysicsBodyPairKey, float64>                   _mapLastImpact; ///< 짝 → 지난 충돌 시각(억제 시간이 지나면 `removeExpiredImpacts` 가 지운다)
+        unordered_map<PhysicsBodyPairKey, const SurfaceReactionDef*> _mapLoop;       ///< 짝 → 잡은 반복 소리의 줄
     };
 
     /**
@@ -116,17 +116,17 @@ namespace sw
     {
     public:
         /**
-         * @brief 이번 프레임에 @p minSpeed(m/s) 이상으로 내려가며 수면을 지난 바디마다 사건을 @p outEvents 끝에 붙입니다.
+         * @brief 이번 프레임에 @p minSpeed(m/s) 이상으로 내려가며 수면을 지난 바디마다 사건을 @p outListEvent 끝에 붙입니다.
          * @details 표면은 두 쪽 모두 그 물의 종류다(비면 표의 물 종류 — `resolve` 의 이름 없는 표면으로 넘긴다). 강체의 재질을 적으면 충돌 줄 없는 물(용암)이 강체의 부딪힘 소리를 낸다.
          *          충격량은 질량 × 내려가는 속력, 점은 수면, 법선은 위쪽이다.
          */
-        void collect( const GameObjectManager& manager, float32 minSpeed, vector<PhysicsContactEvent3D>& outEvents );
+        void collect( const GameObjectManager& manager, float32 minSpeed, vector<PhysicsContactEvent3D>& outListEvent );
         /** @brief 기억을 비웁니다(씬을 비운다). */
         void clear();
 
     private:
-        unordered_set<uint64> _aboveWaterSet{};     ///< 지난 호출에서 물 위에 있던 바디(`PhysicsBodyHandle::getPacked`)
-        unordered_set<uint64> _nextAboveWaterSet{}; ///< 이번 호출에서 모으는 집합(용량을 다시 쓴다)
+        unordered_set<uint64> _uniqueAboveWater{};     ///< 지난 호출에서 물 위에 있던 바디(`PhysicsBodyHandle::getPacked`)
+        unordered_set<uint64> _uniqueNextAboveWater{}; ///< 이번 호출에서 모으는 집합(용량을 다시 쓴다)
     };
 
     /**
@@ -164,10 +164,10 @@ namespace sw
          */
         GameObject* spawnDecal( const string& prefabPath, const float4x4& world );
         /**
-         * @brief 데칼 @p decal 을 @p inoutDecals(오래된 것부터) 끝에 넣습니다. 스스로 사라진(수명 · 비) 핸들을 먼저 빼고, @p maxCount 에 닿아 있으면 가장 오래된 것부터 지운다.
+         * @brief 데칼 @p decal 을 @p inoutListDecal(오래된 것부터) 끝에 넣습니다. 스스로 사라진(수명 · 비) 핸들을 먼저 빼고, @p maxCount 에 닿아 있으면 가장 오래된 것부터 지운다.
          * @details 상한 규칙의 한 곳이다. 씬 상태 없이 목록과 상한만 받아 테스트가 바로 본다.
          */
-        static void addDecalWithLimit( GameObjectManager& manager, vector<GameObjectHandle>& inoutDecals, GameObjectHandle decal, uint32 maxCount );
+        static void addDecalWithLimit( GameObjectManager& manager, vector<GameObjectHandle>& inoutListDecal, GameObjectHandle decal, uint32 maxCount );
         /** @brief 지금 잡은 반복 소리 수입니다(감시 값 · 테스트). */
         uint32 getLoopCount() const { return _pResolver != nullptr ? _pResolver->getLoopCount() : 0; }
         /** @brief 이 씬에서 세운 반응 데칼(탄흔 · 충돌 자국) 수입니다(누적 — 감시 값 `Decal.HitSpawned`). */
@@ -175,7 +175,7 @@ namespace sw
         /** @brief 지금 살아 있는 반응 데칼 수입니다 — 수명 · 비로 스스로 사라진 것과 상한으로 지운 것은 빠진다(감시 값 `Decal.HitActive`). */
         uint32 countActiveDecals() const;
         /** @brief 마지막에 세운 반응 데칼입니다(없으면 빈 핸들 — 감시 값 `Decal.HitAngleError`). 사라졌으면 핸들이 풀리지 않는다. */
-        GameObjectHandle getLastDecal() const { return _decals.empty() ? GameObjectHandle{} : _decals.back(); }
+        GameObjectHandle getLastDecal() const { return _listDecal.empty() ? GameObjectHandle{} : _listDecal.back(); }
         /** @brief 마지막에 낸 반응 소리(충돌 · 반복 시작)의 이벤트 이름입니다(감시 값 `Surface.LastReaction`). 낸 적이 없으면 빈 이름입니다. */
         const hashed_string& getLastReactionSound() const { return _lastReactionSound; }
 
@@ -195,11 +195,11 @@ namespace sw
         unique_ptr<RigidBodyReactionResolver>        _pResolver;         ///< 엔진 설정이 없는 씬(엔진 없이 선 테스트 매니저)은 없고 아무것도 내지 않는다
         SharedAssetRef<SurfaceTypeCatalog>           _tableRef;          ///< 기본 표면 종류 표를 따라가는 참조(처음 받는다 — 프레임마다 경로를 찾지 않는다)
         shared_ptr<const SurfaceTypeCatalog>         _pTable;            ///< 잡은 반복 소리의 줄이 사는 표(`_tableRef` 가 새 판으로 옮기면 소리를 모두 놓고 바꾼다)
-        unordered_map<PhysicsBodyPairKey, LoopVoice> _voiceMap;          ///< 짝 → 잡은 반복 소리
-        vector<SurfaceReactionRequest>               _requests;          ///< 프레임마다 다시 쓰는 일 목록
+        unordered_map<PhysicsBodyPairKey, LoopVoice> _mapVoice;          ///< 짝 → 잡은 반복 소리
+        vector<SurfaceReactionRequest>               _listRequest;       ///< 프레임마다 다시 쓰는 일 목록
         WaterEntryTracker                            _waterEntryTracker; ///< 물 위에 있던 강체를 기억한다
-        vector<PhysicsContactEvent3D>                _waterEntries;      ///< 프레임마다 다시 쓰는 입수 사건
-        vector<GameObjectHandle>                     _decals;            ///< 세운 반응 데칼(오래된 것부터)
+        vector<PhysicsContactEvent3D>                _listWaterEntry;    ///< 프레임마다 다시 쓰는 입수 사건
+        vector<GameObjectHandle>                     _listDecal;         ///< 세운 반응 데칼(오래된 것부터)
         hashed_string                                _lastReactionSound; ///< 마지막에 낸 반응 소리(씬을 비우면 빈 이름)
         float64                                      _now;               ///< 이 씬의 반응 시계(초)
         uint32                                       _decalSpawnedCount; ///< 세운 반응 데칼 누계(씬을 비우면 0)

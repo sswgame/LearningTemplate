@@ -54,7 +54,7 @@ namespace sw
         PROPERTY( Min = 0 )
         int64 _refundedQuantity{ 0 };
         PROPERTY( MaxCount = LedgerConstant::kMaxPostingCount )
-        vector<LedgerAssetAmount> _grants{}; ///< 한 개마다 준 자산과 양이다(양은 1 이상, `EconomyStoreLogic` 의 줄 검사가 본다). 규칙 밖 자산 id 는 레코드 읽기가 거절한다(`LedgerAssetID::validateRead`)
+        vector<LedgerAssetAmount> _listGrant{}; ///< 한 개마다 준 자산과 양이다(양은 1 이상, `EconomyStoreLogic` 의 줄 검사가 본다). 규칙 밖 자산 id 는 레코드 읽기가 거절한다(`LedgerAssetID::validateRead`)
     };
 
     /**
@@ -71,9 +71,9 @@ namespace sw
         PROPERTY()
         EconomyReceiptState _state{ EconomyReceiptState::None };
         PROPERTY( MaxCount = kMaxLineCount )
-        vector<EconomyReceiptLine> _lines{};
+        vector<EconomyReceiptLine> _listLine{};
         PROPERTY( MaxCount = kMaxRefundCount )
-        vector<EconomyReceiptRefundMark> _refunds{};
+        vector<EconomyReceiptRefundMark> _listRefund{};
         PROPERTY()
         uint64 _issueSeed{ 0 }; ///< 장비 개체를 발행한 난수. 같은 영수증이 다시 오면 이 값으로 같은 분개를 짠다. 장비가 없는 지급은 0 이다
 
@@ -149,7 +149,7 @@ namespace sw
     {
         REFLECT_BODY();
         PROPERTY( MaxCount = EconomyListingLimit::kMaxPageCount )
-        vector<string> _keys{}; ///< `econ_listing` 의 키
+        vector<string> _listKey{}; ///< `econ_listing` 의 키
 
         ServiceRecordUnknownFields _unknownProperties{};
     };

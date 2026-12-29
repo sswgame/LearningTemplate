@@ -47,7 +47,7 @@ namespace sw
         PROPERTY( Min = 0.0 )
         float32 _weight{ 1.0f };
         PROPERTY( Tooltip = "Section materials; empty draws the whole mesh with the component material" )
-        vector<MeshSectionMaterial> _sections{};
+        vector<MeshSectionMaterial> _listSection{};
     };
 
     /** @brief 흩뿌리기 설정입니다. 컴포넌트가 칸 하나로 들고 계산 입력(`PropScatterParams`)이 그대로 싣는다 — 기본값은 이 선언 한 곳이다. */
@@ -79,9 +79,9 @@ namespace sw
     /** @brief 흩뿌리기의 입력입니다. 컴포넌트의 설정 · 모델에 마스크 모양을 더한 것이며, 계산은 씬 없이 테스트할 수 있습니다. */
     struct PropScatterParams
     {
-        vector<PropScatterModel>  _models{};
-        vector<PlacedVolumeShape> _maskShapes{}; ///< 아무것도 놓지 않는 모양(Placement 채널 마스크 볼륨을 영역과 같은 좌표로 옮긴 것)
-        PropScatterSettings       _settings{};   ///< 영역은 놓을 좌표계(프레임 로컬이나 지금 월드 원점 기준)다
+        vector<PropScatterModel>  _listModel{};
+        vector<PlacedVolumeShape> _listMaskShape{}; ///< 아무것도 놓지 않는 모양(Placement 채널 마스크 볼륨을 영역과 같은 좌표로 옮긴 것)
+        PropScatterSettings       _settings{};      ///< 영역은 놓을 좌표계(프레임 로컬이나 지금 월드 원점 기준)다
     };
 
     /** @brief 놓을 것 하나입니다. */
@@ -101,13 +101,13 @@ namespace sw
         // 배치 계산입니다. 같은 입력이면 같은 배치가 나옵니다.
         // 난수는 `DeterministicRandom32`(xorshift32)이고 모델은 그 가중치 고르기로 고른다. 시드 0 은 거절한다(단언 오류).
         /** @brief 배치를 계산합니다. 높이는 영역의 최소 y 입니다. */
-        static void computePlacements( const PropScatterParams& params, vector<PropScatterPlacement>& outPlacements );
+        static void computePlacements( const PropScatterParams& params, vector<PropScatterPlacement>& outListPlacement );
         /**
          * @brief 모델 목록이 그릴 수 있는 모양인지 봅니다. 문제가 있으면 첫 문제가 오류입니다.
          * @details 메시가 비면 안 된다. 구간을 적은 모델은 구간마다 이름 · 머티리얼이 있어야 하고 이름이 겹치면 안 되며, 컴포넌트 머티리얼(@p componentMaterial)과
          *          함께 적으면 안 된다(어느 쪽이 그릴지 모호하다). 구간 없는 모델은 컴포넌트 머티리얼로 그린다(비면 장면 기본).
          */
-        [[nodiscard]] static expected<void> validateModels( const vector<PropScatterModel>& modelList, string_view componentMaterial );
+        [[nodiscard]] static expected<void> validateModels( const vector<PropScatterModel>& listModel, string_view componentMaterial );
     };
 
     /**
@@ -132,12 +132,12 @@ namespace sw
         void onEndPlay() override;
 
         /** @brief 고를 모델 목록을 바꿉니다. 다음 시작부터 적용됩니다. */
-        void setModels( const vector<PropScatterModel>& modelList ) { _models = modelList; }
+        void setModels( const vector<PropScatterModel>& listModel ) { _listModel = listModel; }
         /** @brief 지금 PROPERTY 값으로 계산 입력을 만듭니다. */
         PropScatterParams makeParams() const;
         /** @brief 플레이 시작에 스폰해 둔 소품 수입니다. */
         FUNCTION( Watch = "PropScatter.PlacedCount", Tooltip = "Props the target's scatter spawned at play start" )
-        uint32 getPlacedCount() const { return static_cast<uint32>( _spawnedList.size() ); }
+        uint32 getPlacedCount() const { return static_cast<uint32>( _listSpawned.size() ); }
 
     private:
         void spawnProps();
@@ -148,7 +148,7 @@ namespace sw
 
     private:
         PROPERTY( Category = "Scatter", DisplayName = "Models", Tooltip = "Meshes to pick from, with weights" )
-        vector<PropScatterModel> _models{};
+        vector<PropScatterModel> _listModel{};
         PROPERTY( Category = "Scatter", DisplayName = "Material", Tooltip = "Material of every prop; empty uses the scene default" )
         AssetRef<Material> _materialPath;
         PROPERTY( Required, Category = "Scatter", DisplayName = "Prop Name", Tooltip = "Name of the spawned objects" )
@@ -157,6 +157,6 @@ namespace sw
         PropScatterSettings _settings{};
 
         PROPERTY( Category = "Scatter", DisplayName = "Spawned", Tooltip = "Props spawned at play start (runtime)" )
-        vector<GameObjectHandle> _spawnedList{};
+        vector<GameObjectHandle> _listSpawned{};
     };
 } // namespace sw

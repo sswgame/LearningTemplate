@@ -31,7 +31,7 @@ namespace sw
         Enter = 0, ///< 파일을 끈 포인터가 창에 들어왔다(경로는 아직 없다 — 놓기 전에는 데이터를 받지 않는다)
         Over,      ///< 창 안에서 움직였다(경로 없음)
         Leave,     ///< 놓지 않고 나갔다
-        Drop,      ///< 놓았다 — `_paths` 가 놓은 파일의 디스크 경로다
+        Drop,      ///< 놓았다 — `_listPath` 가 놓은 파일의 디스크 경로다
     };
 
     /**
@@ -41,17 +41,17 @@ namespace sw
     struct SW_API WindowFileDropEvent
     {
         WindowFileDropPhase _phase{ WindowFileDropPhase::Drop };
-        int32               _x{ 0 };  ///< 창 클라이언트 좌표(픽셀). 놓은 자리 · 지금 자리
-        int32               _y{ 0 };  ///< 위와 같다
-        vector<string>      _paths{}; ///< `Drop` 의 파일 경로(OS 가 준 그대로 — 믿지 않는다)
+        int32               _x{ 0 };     ///< 창 클라이언트 좌표(픽셀). 놓은 자리 · 지금 자리
+        int32               _y{ 0 };     ///< 위와 같다
+        vector<string>      _listPath{}; ///< `Drop` 의 파일 경로(OS 가 준 그대로 — 믿지 않는다)
 
         /**
-         * @brief `text/uri-list`(RFC 2483 — X11 XDND · Wayland 가 주는 형식)를 로컬 파일 경로로 바꿔 @p outPaths 끝에 덧붙입니다. OS 헤더 없는 순수 함수라 단위 테스트가 바로 부른다.
+         * @brief `text/uri-list`(RFC 2483 — X11 XDND · Wayland 가 주는 형식)를 로컬 파일 경로로 바꿔 @p outListPath 끝에 덧붙입니다. OS 헤더 없는 순수 함수라 단위 테스트가 바로 부른다.
          * @details 줄은 CRLF 또는 LF, `#` 줄은 주석이다. `file://` 만 받는다(`file:///경로` 와 `file://localhost/경로`) — 다른 호스트 · 다른 스킴(http 등)은 버린다.
          *          `%XX` 를 풀고, 풀린 글에 NUL 이 있거나 `%` 뒤가 16진이 아니면 그 줄을 버린다. 빈 경로도 버린다.
          * @return 버린 줄 수입니다(받는 쪽이 거절 사유로 알린다).
          */
-        static uint32 parseURIList( string_view text, vector<string>& outPaths );
+        static uint32 parseURIList( string_view text, vector<string>& outListPath );
     };
 
     SW_DECLARE_DELEGATE( void, WindowFileDropDelegate, const WindowFileDropEvent& event );

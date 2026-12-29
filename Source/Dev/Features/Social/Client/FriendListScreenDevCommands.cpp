@@ -24,13 +24,13 @@ namespace sw
     {
         struct FriendListScreenDevCommandsInternal
         {
-            static DevCommandResult runOpen( const vector<string>& arguments )
+            static DevCommandResult runOpen( const vector<string>& listArgument )
             {
                 FriendList* const  pFriends = game::findSubsystem<FriendList>();
                 UISubsystem* const pUI      = game::findSubsystem<UISubsystem>();
                 if ( pFriends == nullptr || pUI == nullptr )
                     return DevCommandFailure::make( "social.friendlist: no friend list model in the game scope" );
-                const expected<string, DevCommandFailure> documentPath = DevCommandRegistrySubsystem::readAssetArgument( arguments[0] );
+                const expected<string, DevCommandFailure> documentPath = DevCommandRegistrySubsystem::readAssetArgument( listArgument[0] );
                 if ( documentPath.has_value() == false )
                     return DevCommandFailure::make( documentPath.error() );
                 if ( ( FriendListScreen::open( *pUI, *documentPath, *pFriends ) != kInvalidUIScreenHandle ) == false )

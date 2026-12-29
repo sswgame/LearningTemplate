@@ -75,7 +75,7 @@ namespace sw
             static constexpr Duration    kBlastFlashTime = Duration::fromMilliseconds( 200 );
 
             /** @brief 눈에서 점까지 막는 상자가 없으면 true 입니다(시야). */
-            static bool isVisible( const float3& eye, const float3& point, const vector<ShooterArenaBox>& boxes )
+            static bool isVisible( const float3& eye, const float3& point, const vector<ShooterArenaBox>& listBox )
             {
                 const float3  toPoint  = point - eye;
                 const float32 distance = toPoint.getLength();
@@ -84,7 +84,7 @@ namespace sw
                 Ray ray;
                 ray._origin    = eye;
                 ray._direction = toPoint * ( 1.0f / distance );
-                for ( const ShooterArenaBox& box : boxes )
+                for ( const ShooterArenaBox& box : listBox )
                 {
                     float32 hitDistance = 0.0f;
                     float3  normal{};
@@ -102,13 +102,13 @@ namespace sw
         };
     } // namespace
 
-    float3 ShooterArenaMath::resolveCircle( const vector<ShooterArenaBox>& boxes, const float3& position, float32 radius )
+    float3 ShooterArenaMath::resolveCircle( const vector<ShooterArenaBox>& listBox, const float3& position, float32 radius )
     {
         float3 resolved = position;
         // 두 번 처리한다. 모서리에서 두 상자에 동시에 닿아도 빠져나온다.
         for ( int32 iteration = 0; iteration < 2; ++iteration )
         {
-            for ( const ShooterArenaBox& box : boxes )
+            for ( const ShooterArenaBox& box : listBox )
             {
                 if ( resolved._y >= box.getTop() )
                     continue; // 상자 위다. 뛰어 오른 경우는 막지 않는다(높이가 낮은 상자).
@@ -123,11 +123,11 @@ namespace sw
                 if ( length < MathUtil::kEpsilon )
                 {
                     // 중심이 상자 안이면 가장 얕은 면으로 민다.
-                    const float32 pushes[4] = { local._x + half._x, half._x - local._x, local._z + half._z, half._z - local._z };
-                    int32         shallow   = 0;
+                    const float32 arrPush[4] = { local._x + half._x, half._x - local._x, local._z + half._z, half._z - local._z };
+                    int32         shallow    = 0;
                     for ( int32 sideIndex = 1; sideIndex < 4; ++sideIndex )
                     {
-                        shallow = pushes[sideIndex] < pushes[shallow] ? sideIndex : shallow;
+                        shallow = arrPush[sideIndex] < arrPush[shallow] ? sideIndex : shallow;
                     }
                     if ( shallow == 0 )
                         local._x = -half._x - radius;
@@ -152,25 +152,25 @@ namespace sw
 
     ShooterGameModeComponent::ShooterGameModeComponent( GameObject& owner )
         : MatchGameModeComponent( owner, Duration::zero() ) // 결과를 보이지 않고 바로 끝낸다 — 매치 결과는 돌아간 맵이 보인다
-        , _boxes{}
-        , _floors{}
+        , _listBox{}
+        , _listFloor{}
         , _floorStepStartSeconds{ 0.0 }
-        , _enemyViews{}
+        , _listEnemyView{}
         , _pProfile{}
         , _pTable{}
         , _director{}
-        , _directorEvents{}
-        , _enemies{}
+        , _listDirectorEvent{}
+        , _listEnemy{}
         , _effectPool{ string{}, 0, SpawnLifetime::Derived }
         , _tracerPool{ string{}, 0, SpawnLifetime::Derived }
-        , _pendingEnemies{}
-        , _restoredEnemies{}
-        , _replicaSamples{}
-        , _pendingReplicas{}
+        , _listPendingEnemy{}
+        , _listRestoredEnemy{}
+        , _listReplicaSample{}
+        , _listPendingReplica{}
         , _tintCache{}
         , _autoPlay{}
-        , _playerViews{}
-        , _playerScratchList{}
+        , _listPlayerView{}
+        , _listPlayerScratch{}
         , _resultKillCount{}
         , _pendingHeal{ 0.0f }
         , _profileReload{}
@@ -190,7 +190,7 @@ namespace sw
     {
         collectBoxes();
         collectFloors();
-        _restoredEnemies.clear(); // 앞 판에서 읽고 세우기 전에 끝난 기록이다
+        _listRestoredEnemy.clear(); // 앞 판에서 읽고 세우기 전에 끝난 기록이다
         const SceneNetContext* pLink = SceneNetContextSubsystem::findBoundFor( *this );
         _bReplica                    = pLink != nullptr && pLink->_role == NetPeerRole::Client ? SW_TRUE : SW_FALSE;
         if ( _bReplica == SW_FALSE )
@@ -200,7 +200,7 @@ namespace sw
                 requestBoss(); // 이어 할 상태를 들고 있으면 보스가 섰는지 · 쓰러졌는지는 그 상태가 정한다
         }
         _killCount = 0;
-        _playerViews.clear(); // 앞 판의 보기다 — 복원한 상태가 채우거나 `onGameStarted` 가 지금 자리로 채운다
+        _listPlayerView.clear(); // 앞 판의 보기다 — 복원한 상태가 채우거나 `onGameStarted` 가 지금 자리로 채운다
         // 자동 플레이로 시작하면 플레이어 조종자가 폰을 먼저 조종하지 않게 한다(마우스를 잠갔다 풀지 않게 하려는 것이다). 첫 플러시가 자동 조준 AI 에게 넘긴다.
         PawnComponent* pPawn = findOn<PawnComponent>( _player );
         if ( pPawn != nullptr && isAutoPlayOn() )
@@ -211,7 +211,7 @@ namespace sw
     void ShooterGameModeComponent::onGameStarted()
     {
         // 시작 전에 읽은 상태(세이브 · 리플레이 키)가 보기를 채웠으면 그것이 다음 틱이 읽을 값이다 — 지금 자리로 덮지 않는다.
-        if ( _playerViews.empty() )
+        if ( _listPlayerView.empty() )
             updatePlayerView();
     }
 
@@ -229,32 +229,32 @@ namespace sw
         io.value( _enemyNetIDAllocator );
         // 판 보기는 규칙이 틱 뒤에 적고 다음 틱의 조종(AI 감각) · 적의 틱이 읽는다(`kTickReadSafe`). 복원 바로 뒤 틱이 지금 자리로 다시 만든 보기를 읽으면 기록과 한 프레임 어긋난다.
         // 오브젝트 핸들은 월드마다 달라 싣지 않는다 — 플레이어는 보기의 차례로, 적은 다시 세운 기록으로 짝짓는다.
-        vector<ShooterPlayerView> playerViews;
+        vector<ShooterPlayerView> listPlayerView;
         if ( io.isWriting() )
-            playerViews = _playerViews;
-        io.list( playerViews, ShooterGameModeComponentInternal::kPlayerViewBytes, [&io]( ShooterPlayerView& view )
+            listPlayerView = _listPlayerView;
+        io.list( listPlayerView, ShooterGameModeComponentInternal::kPlayerViewBytes, [&io]( ShooterPlayerView& view )
         {
             io.value( view._feet._value );
             io.flag( view._bAlive );
         } );
-        // 지난 바닥 시각은 다음 걸음의 시작이다 — 없으면 복원 뒤 첫 걸음이 엉뚱한 구간을 싣는다. 이번 걸음(`_floorSteps`)은 상태 칸이다.
+        // 지난 바닥 시각은 다음 걸음의 시작이다 — 없으면 복원 뒤 첫 걸음이 엉뚱한 구간을 싣는다. 이번 걸음(`_listFloorStep`)은 상태 칸이다.
         float64 floorSeconds = _floorStepStartSeconds;
         io.value( floorSeconds );
         io.validate( floorSeconds >= 0.0 ); // NaN 도 거절한다
         // 적은 복원 뒤 걷히고(`onViewsDespawned`) 다음 플러시가 이 기록대로 다시 세운다. 무리 · 정예와 쓰러져 시체 시간을 기다리는 적도 싣는다.
         // 적 몸의 상태(규칙 · 래그돌 · 폰)는 베이스가 복제 번호 열쇠로 싣는다 — 여기는 어느 적을 왜 세웠는지만 싣는다.
-        vector<RestoredEnemy> enemies;
+        vector<RestoredEnemy> listEnemy;
         if ( io.isWriting() && _bReplica == SW_FALSE )
         {
-            for ( const EnemyRecord& record : _enemies )
+            for ( const EnemyRecord& record : _listEnemy )
             {
-                RestoredEnemy& saved = enemies.emplace_back();
+                RestoredEnemy& saved = listEnemy.emplace_back();
                 saved._record        = record;
-                if ( const ShooterEnemyView* pView = VectorUtil::findBy<&ShooterEnemyView::_object>( _enemyViews, record._object ) )
+                if ( const ShooterEnemyView* pView = VectorUtil::findBy<&ShooterEnemyView::_object>( _listEnemyView, record._object ) )
                     saved._view = *pView;
             }
         }
-        io.list( enemies, ShooterGameModeComponentInternal::kMinEnemyStateBytes, [this, &io]( RestoredEnemy& enemy )
+        io.list( listEnemy, ShooterGameModeComponentInternal::kMinEnemyStateBytes, [this, &io]( RestoredEnemy& enemy )
         {
             EnemyRecord& record = enemy._record;
             io.value( record._spawnID );
@@ -281,15 +281,15 @@ namespace sw
         io.end();
         if ( io.isReading() == false || io.isOk() == false )
             return;
-        _restoredEnemies = std::move( enemies );
+        _listRestoredEnemy = std::move( listEnemy );
         collectPlayerObjects();
         size_t viewIndex = 0;
-        for ( const GameObjectHandle object : _playerScratchList )
+        for ( const GameObjectHandle object : _listPlayerScratch )
         {
-            if ( viewIndex < playerViews.size() && findOn<ShooterPlayerComponent>( object ) != nullptr )
-                playerViews[viewIndex++]._object = object;
+            if ( viewIndex < listPlayerView.size() && findOn<ShooterPlayerComponent>( object ) != nullptr )
+                listPlayerView[viewIndex++]._object = object;
         }
-        _playerViews           = std::move( playerViews );
+        _listPlayerView        = std::move( listPlayerView );
         _floorStepStartSeconds = floorSeconds;
     }
 
@@ -341,21 +341,21 @@ namespace sw
     {
         const GameObjectManager* const pManager       = findManager();
         const bool                     bAutoPlayStale = pManager != nullptr && _autoPlay.isStale( *pManager, findAutoPlayPawn(), isAutoPlayOn() );
-        return _pendingEnemies.empty() == false || _pendingReplicas.empty() == false || _bAmmoPending == SW_TRUE || _pendingHeal > 0.0f || bAutoPlayStale;
+        return _listPendingEnemy.empty() == false || _listPendingReplica.empty() == false || _bAmmoPending == SW_TRUE || _pendingHeal > 0.0f || bAutoPlayStale;
     }
 
     void ShooterGameModeComponent::onViewsDespawned()
     {
         _autoPlay.reset(); // 자동 플레이 AI 오브젝트도 걷혔다 — 다음 플러시가 다시 세운다
-        _enemies.clear();
+        _listEnemy.clear();
         // 풀의 인스턴스는 풀이 쥔다(스폰 목록에 없다) — 씬 오브젝트로 스냅샷에 실리지 않게 함께 걷는다.
         if ( GameObjectManager* pManager = findMutableManager() )
         {
             _effectPool.destroyAll( *pManager );
             _tracerPool.destroyAll( *pManager );
         }
-        _enemyViews.clear();
-        _pendingEnemies.clear(); // 판을 열며 쌓은 요청이다. 복원한 적은 `_restoredEnemies` 가 다음 플러시에서 다시 세운다
+        _listEnemyView.clear();
+        _listPendingEnemy.clear(); // 판을 열며 쌓은 요청이다. 복원한 적은 `_listRestoredEnemy` 가 다음 플러시에서 다시 세운다
     }
 
     void ShooterGameModeComponent::restartRound()
@@ -374,7 +374,7 @@ namespace sw
         _resultKillCount.reset();
         if ( _bPacingReady == SW_TRUE )
             _director.restart();
-        _directorEvents.clear();
+        _listDirectorEvent.clear();
         requestBoss(); // 매치 서버도 모두 나가면 이 길로 판을 다시 연다 — 다음 사람들에게 새 보스가 선다
     }
 
@@ -394,22 +394,22 @@ namespace sw
         return true;
     }
 
-    void ShooterGameModeComponent::collectExtraResult( vector<MinigameResultValue>& outValues ) const
+    void ShooterGameModeComponent::collectExtraResult( vector<MinigameResultValue>& outListValue ) const
     {
-        outValues.push_back( MinigameResultValue{ hashed_string( ShooterGameModeComponentInternal::kValueKills ), static_cast<int64>( _resultKillCount.has_value() ? *_resultKillCount : _killCount ) } );
+        outListValue.push_back( MinigameResultValue{ hashed_string( ShooterGameModeComponentInternal::kValueKills ), static_cast<int64>( _resultKillCount.has_value() ? *_resultKillCount : _killCount ) } );
     }
 
     void ShooterGameModeComponent::clearEnemies()
     {
         GameObjectManager* pManager = findMutableManager();
-        for ( EnemyRecord& enemy : _enemies )
+        for ( EnemyRecord& enemy : _listEnemy )
         {
             if ( pManager != nullptr )
                 retireEnemy( *pManager, enemy._typeIndex, enemy._object );
         }
-        _enemies.clear();
-        _enemyViews.clear();
-        _pendingEnemies.clear();
+        _listEnemy.clear();
+        _listEnemyView.clear();
+        _listPendingEnemy.clear();
     }
 
     void ShooterGameModeComponent::reportPlayerDamage( float32 amount )
@@ -457,7 +457,7 @@ namespace sw
     // ------------------------------------------------------------------------------
     void ShooterGameModeComponent::collectBoxes()
     {
-        _boxes.clear();
+        _listBox.clear();
         GameObjectManager* pManager = findMutableManager();
         if ( pManager == nullptr )
             return;
@@ -465,7 +465,7 @@ namespace sw
         for ( ShooterBlockerComponent* pBlocker : pManager->getComponentRegistry().getAll<ShooterBlockerComponent>() )
         {
             if ( pBlocker->isBlocking() )
-                _boxes.push_back( pBlocker->computeBox() );
+                _listBox.push_back( pBlocker->computeBox() );
         }
     }
 
@@ -475,13 +475,13 @@ namespace sw
         if ( pManager == nullptr )
             return;
         // 방금 터진 드럼통 · 설치물의 섬광과 플레이어 피해다(적과 다른 드럼통은 폭발이 때린다). 냈는지는 드럼통의 상태 칸이라 저장이 사이에 끼어도 한 번이다.
-        vector<const ExplosiveBarrelComponent*> explodedList;
+        vector<const ExplosiveBarrelComponent*> listExploded;
         for ( ExplosiveBarrelComponent* pBarrel : pManager->getComponentRegistry().getAll<ExplosiveBarrelComponent>() )
         {
             if ( pBarrel->consumeBlast() )
-                explodedList.push_back( pBarrel );
+                listExploded.push_back( pBarrel );
         }
-        for ( const ExplosiveBarrelComponent* pBarrel : explodedList )
+        for ( const ExplosiveBarrelComponent* pBarrel : listExploded )
         {
             presentBlast( *pBarrel );
         }
@@ -492,12 +492,12 @@ namespace sw
         {
             if ( pBlocker->isBlocking() == false )
                 continue;
-            bSame = sameCount < _boxes.size() && _boxes[sameCount]._ownerID == pBlocker->getOwner().getObjectID();
+            bSame = sameCount < _listBox.size() && _listBox[sameCount]._ownerID == pBlocker->getOwner().getObjectID();
             if ( bSame == false )
                 break;
             ++sameCount;
         }
-        if ( bSame == false || sameCount != _boxes.size() )
+        if ( bSame == false || sameCount != _listBox.size() )
             collectBoxes();
     }
 
@@ -512,7 +512,7 @@ namespace sw
         const float3 center = pScene->getWorldPosition();
         spawnEffect( center, radius * ShooterGameModeComponentInternal::kBlastFlashSize, _blastFlashColor, ShooterGameModeComponentInternal::kBlastFlashTime );
         collectPlayerObjects();
-        for ( const GameObjectHandle object : _playerScratchList )
+        for ( const GameObjectHandle object : _listPlayerScratch )
         {
             GameObject*             pPlayerObject = pManager->resolveGameObject( object );
             ShooterPlayerComponent* pPlayer       = pPlayerObject != nullptr ? pPlayerObject->getComponent<ShooterPlayerComponent>() : nullptr;
@@ -528,40 +528,40 @@ namespace sw
 
     void ShooterGameModeComponent::collectFloors()
     {
-        _floors.clear();
-        _floorSteps.clear();
+        _listFloor.clear();
+        _listFloorStep.clear();
         GameObjectManager* pManager = findMutableManager();
         if ( pManager == nullptr )
             return;
-        vector<InterpToMovementComponent*> movers;
+        vector<InterpToMovementComponent*> listMover;
         for ( InterpToMovementComponent* pMover : pManager->getComponentRegistry().getAll<InterpToMovementComponent>() )
         {
-            movers.push_back( pMover );
+            listMover.push_back( pMover );
         }
-        VectorUtil::sort( movers, []( const InterpToMovementComponent* pLeft, const InterpToMovementComponent* pRight )
+        VectorUtil::sort( listMover, []( const InterpToMovementComponent* pLeft, const InterpToMovementComponent* pRight )
         { return string_view{ pLeft->getOwner().getName().c_str() } < string_view{ pRight->getOwner().getName().c_str() }; } );
-        for ( const InterpToMovementComponent* pMover : movers )
+        for ( const InterpToMovementComponent* pMover : listMover )
         {
             const RigidBodyComponent* pBody     = pMover->getOwner().getComponent<RigidBodyComponent>();
             const bool                bHasShape = pBody != nullptr && pBody->getShapes().empty() == false;
             if ( bHasShape == false || pBody->getShapes().front()._type != PhysicsShapeType3D::Box )
                 continue; // 상자가 아닌 장치는 디딜 윗면이 없다
-            if ( _floors.size() >= kMaxFloor )
+            if ( _listFloor.size() >= kMaxFloor )
             {
                 SW_LOG_ERROR_ID( "ShooterGameMode.TooManyFloors", "[Shooter] the scene has more than %# moving floors - the further ones do not carry bodies", kMaxFloor );
                 return;
             }
-            _floors.push_back( ArenaFloor{ pMover->getOwner().getHandle(), pBody->getShapes().front()._halfExtents } );
+            _listFloor.push_back( ArenaFloor{ pMover->getOwner().getHandle(), pBody->getShapes().front()._halfExtents } );
         }
     }
 
     bool ShooterGameModeComponent::tryComputeFloorPose( uint8 floorNumber, float64 seconds, float3& outPosition, float32& outYaw ) const
     {
         const GameObjectManager* pManager    = findManager();
-        const bool               bFloorKnown = floorNumber != 0 && floorNumber <= _floors.size();
+        const bool               bFloorKnown = floorNumber != 0 && floorNumber <= _listFloor.size();
         if ( pManager == nullptr || bFloorKnown == false )
             return false;
-        const GameObject*                pObject = pManager->resolveGameObject( _floors[floorNumber - 1u]._object );
+        const GameObject*                pObject = pManager->resolveGameObject( _listFloor[floorNumber - 1u]._object );
         const InterpToMovementComponent* pMover  = pObject != nullptr ? pObject->getComponent<InterpToMovementComponent>() : nullptr;
         quaternion                       rotation;
         if ( pMover == nullptr || pMover->tryComputePose( seconds, outPosition, rotation ) == false )
@@ -571,36 +571,36 @@ namespace sw
         return true;
     }
 
-    void ShooterGameModeComponent::computeFloorSteps( float64 fromSeconds, float64 toSeconds, vector<ShooterFloorStep>& outFloors ) const
+    void ShooterGameModeComponent::computeFloorSteps( float64 fromSeconds, float64 toSeconds, vector<ShooterFloorStep>& outListFloor ) const
     {
-        outFloors.clear();
-        for ( size_t floorIndex = 0; floorIndex < _floors.size(); ++floorIndex )
+        outListFloor.clear();
+        for ( size_t floorIndex = 0; floorIndex < _listFloor.size(); ++floorIndex )
         {
             const uint8       floorNumber = static_cast<uint8>( floorIndex + 1u );
-            ShooterFloorStep& step        = outFloors.emplace_back();
+            ShooterFloorStep& step        = outListFloor.emplace_back();
             const bool        bPosed      = tryComputeFloorPose( floorNumber, fromSeconds, step._fromPosition, step._fromYaw ) && tryComputeFloorPose( floorNumber, toSeconds, step._toPosition, step._toYaw );
             if ( bPosed )
-                step._halfSize = _floors[floorIndex]._halfSize; // 사라진 바닥은 크기가 0 이다 — 번호는 그대로다
+                step._halfSize = _listFloor[floorIndex]._halfSize; // 사라진 바닥은 크기가 0 이다 — 번호는 그대로다
         }
     }
 
     void ShooterGameModeComponent::updateFloorSteps()
     {
         const GameObjectManager* pManager = findManager();
-        if ( pManager == nullptr || _floors.empty() )
+        if ( pManager == nullptr || _listFloor.empty() )
             return;
-        for ( const ArenaFloor& floor : _floors )
+        for ( const ArenaFloor& floor : _listFloor )
         {
             const GameObject*                pObject = pManager->resolveGameObject( floor._object );
             const InterpToMovementComponent* pMover  = pObject != nullptr ? pObject->getComponent<InterpToMovementComponent>() : nullptr;
             const optional<float64>          seconds = pMover != nullptr ? pMover->findCurrentSeconds( *pManager ) : optional<float64>{};
             if ( seconds.has_value() == false )
                 continue;
-            computeFloorSteps( _floorStepStartSeconds, *seconds, _floorSteps );
+            computeFloorSteps( _floorStepStartSeconds, *seconds, _listFloorStep );
             _floorStepStartSeconds = *seconds;
             return;
         }
-        _floorSteps.clear();
+        _listFloorStep.clear();
     }
 
     void ShooterGameModeComponent::startPacing()
@@ -608,7 +608,7 @@ namespace sw
         _bPacingReady = SW_FALSE;
         // 적 종류(프리팹 + 프리셋)는 씬 데이터가 정본이다(C++ 에 기본값이 없다). 비었거나 외형 표에 없는 프리셋이면 이유를 남기고 적을 내지 않는다.
         const AppearanceDatabase*          pAppearance = game::findSubsystem<AppearanceDatabase>();
-        const bool                         bEnemiesSet = _enemyTypes.empty() == false && _eliteEnemyType._prefab.empty() == false;
+        const bool                         bEnemiesSet = _listEnemyType.empty() == false && _eliteEnemyType._prefab.empty() == false;
         const ShooterAutoPlayParams* const pParams     = game::findSubsystem<ShooterAutoPlayParams>();
         if ( pParams != nullptr && pParams->isEnemiesOff() )
             return; // 개발 스위치 — 적 없는 판(두 사람 대전 시나리오)
@@ -624,7 +624,7 @@ namespace sw
         bool bPresetsKnown = pAppearance->getPresets().findPreset( _eliteEnemyType._preset.key() ) != nullptr;
         if ( bPresetsKnown == false )
             SW_LOG_ERROR_ID( "ShooterGameMode.ElitePresetNotAppearance", "[Shooter] elite preset '%#' is not in the appearance presets", _eliteEnemyType._preset.c_str() );
-        for ( const ShooterEnemyType& type : _enemyTypes )
+        for ( const ShooterEnemyType& type : _listEnemyType )
         {
             if ( pAppearance->getPresets().findPreset( type._preset.key() ) != nullptr )
                 continue;
@@ -641,7 +641,7 @@ namespace sw
         // 감독은 항목의 `effect` 를 그대로 건넨다. 이 게임이 모르는 낱말은 아무 일도 하지 않으므로 데이터 오타를 여기서 알리고 서지 않는다.
         if ( hasKnownEffects( *_pProfile, _pacingProfile.c_str() ) == false )
             return;
-        if ( matchesSpawnTable( *_pTable, _enemyTypes, _spawnTable.c_str() ) == false )
+        if ( matchesSpawnTable( *_pTable, _listEnemyType, _spawnTable.c_str() ) == false )
             return;
         _director.initialize( _pProfile.get(), _pTable.get(), static_cast<uint32>( _pacingSeed ) );
         _bPacingReady = SW_TRUE;
@@ -656,7 +656,7 @@ namespace sw
         bool bEffectsKnown = true;
         for ( const AIDirectorPoolDef& pool : profile.getPools() )
         {
-            for ( const AIDirectorEncounterDef& encounter : pool._encounters )
+            for ( const AIDirectorEncounterDef& encounter : pool._listEncounter )
             {
                 if ( ShooterGameModeComponentInternal::isKnownEffect( pool._type, encounter._effect ) )
                     continue;
@@ -668,10 +668,10 @@ namespace sw
         return bEffectsKnown;
     }
 
-    bool ShooterGameModeComponent::matchesSpawnTable( const SpawnTable& table, const vector<ShooterEnemyType>& types, string_view tableName )
+    bool ShooterGameModeComponent::matchesSpawnTable( const SpawnTable& table, const vector<ShooterEnemyType>& listType, string_view tableName )
     {
         bool bMatches = true;
-        for ( const ShooterEnemyType& type : types )
+        for ( const ShooterEnemyType& type : listType )
         {
             if ( table.findEntry( type._spawnEntryID ) != nullptr )
                 continue;
@@ -681,7 +681,7 @@ namespace sw
         }
         for ( const SpawnEntryDef& entry : table.getEntries() )
         {
-            if ( VectorUtil::findIndexBy<&ShooterEnemyType::_spawnEntryID>( types, entry._id ).has_value() )
+            if ( VectorUtil::findIndexBy<&ShooterEnemyType::_spawnEntryID>( listType, entry._id ).has_value() )
                 continue;
             SW_LOG_ERROR_ID( "ShooterGameMode.SpawnEntryUnknown", "[Shooter] spawn table '%#' has entry '%#', but no enemy type stands for it - no enemies will come", tableName, entry._id.c_str() );
             bMatches = false;
@@ -702,16 +702,16 @@ namespace sw
             request._slot    = _spawnCursor++;
             request._spawnID = spawnID;
             // 종류는 정예면 정예, 나머지는 목록을 차례로 쓴다.
-            request._typeIndex = bElite ? kEliteTypeIndex : static_cast<uint8>( request._slot % static_cast<uint32>( _enemyTypes.size() ) );
-            _pendingEnemies.push_back( request );
+            request._typeIndex = bElite ? kEliteTypeIndex : static_cast<uint8>( request._slot % static_cast<uint32>( _listEnemyType.size() ) );
+            _listPendingEnemy.push_back( request );
         }
     }
 
     void ShooterGameModeComponent::requestBoss()
     {
         const bool bNoBoss   = _bossType._prefab.empty() || _bReplica == SW_TRUE;
-        const bool bStanding = VectorUtil::findBy<&EnemyRecord::_typeIndex>( _enemies, kBossTypeIndex ) != nullptr;
-        const bool bPending  = VectorUtil::findBy<&EnemyRequest::_typeIndex>( _pendingEnemies, kBossTypeIndex ) != nullptr;
+        const bool bStanding = VectorUtil::findBy<&EnemyRecord::_typeIndex>( _listEnemy, kBossTypeIndex ) != nullptr;
+        const bool bPending  = VectorUtil::findBy<&EnemyRequest::_typeIndex>( _listPendingEnemy, kBossTypeIndex ) != nullptr;
         const bool bCalled   = bStanding || bPending;
         if ( bNoBoss || bCalled )
             return;
@@ -720,7 +720,7 @@ namespace sw
         request._speed     = computeEnemySpeed();
         request._slot      = _spawnCursor++;
         request._typeIndex = kBossTypeIndex;
-        _pendingEnemies.push_back( request );
+        _listPendingEnemy.push_back( request );
     }
 
     float32 ShooterGameModeComponent::computeEnemyHealth( float32 healthScale ) const
@@ -736,7 +736,7 @@ namespace sw
     uint32 ShooterGameModeComponent::getEliteCount() const
     {
         uint32 eliteCount = 0;
-        for ( const ShooterEnemyView& view : _enemyViews )
+        for ( const ShooterEnemyView& view : _listEnemyView )
         {
             eliteCount += view._typeIndex == kEliteTypeIndex ? 1u : 0u;
         }
@@ -751,9 +751,9 @@ namespace sw
         optional<uint8> typeIndex;
         if ( type == hashed_string( ShooterGameModeComponentInternal::kSpawnElite ) )
             typeIndex = kEliteTypeIndex;
-        for ( uint32 index = 0; index < static_cast<uint32>( _enemyTypes.size() ) && typeIndex.has_value() == false; ++index )
+        for ( uint32 index = 0; index < static_cast<uint32>( _listEnemyType.size() ) && typeIndex.has_value() == false; ++index )
         {
-            if ( _enemyTypes[index]._preset.key() == type )
+            if ( _listEnemyType[index]._preset.key() == type )
                 typeIndex = static_cast<uint8>( index );
         }
         if ( typeIndex.has_value() == false )
@@ -763,9 +763,9 @@ namespace sw
 
     void ShooterGameModeComponent::applyDirectorEvents()
     {
-        _directorEvents.clear();
-        _director.pollEvents( _directorEvents );
-        for ( const AIDirectorEvent& event : _directorEvents )
+        _listDirectorEvent.clear();
+        _director.pollEvents( _listDirectorEvent );
+        for ( const AIDirectorEvent& event : _listDirectorEvent )
         {
             switch ( event._type )
             {
@@ -820,21 +820,21 @@ namespace sw
         if ( bRespawnViews )
             spawnEffectPools( manager );
         // 복원한 적이 먼저다 — 적 목록의 차례가 저장한 때와 같아야 다음 틱이 같다.
-        for ( const RestoredEnemy& restored : _restoredEnemies )
+        for ( const RestoredEnemy& restored : _listRestoredEnemy )
         {
             spawnRestoredEnemy( manager, restored );
         }
-        _restoredEnemies.clear();
-        for ( const EnemyRequest& request : _pendingEnemies )
+        _listRestoredEnemy.clear();
+        for ( const EnemyRequest& request : _listPendingEnemy )
         {
             spawnEnemy( manager, request );
         }
-        _pendingEnemies.clear();
-        for ( const ShooterReplicatedEnemy& replica : _pendingReplicas )
+        _listPendingEnemy.clear();
+        for ( const ShooterReplicatedEnemy& replica : _listPendingReplica )
         {
             spawnReplicaEnemy( manager, replica );
         }
-        _pendingReplicas.clear();
+        _listPendingReplica.clear();
         // 어긋났으면 폰은 자동 플레이가 맡는 플레이어 폰이다(`findAutoPlayPawn` 이 네트 서버의 폰을 뺐다).
         PawnComponent* const pAutoPlayPawn = _autoPlay.isStale( manager, findAutoPlayPawn(), isAutoPlayOn() ) ? findOn<PawnComponent>( _player ) : nullptr;
         if ( pAutoPlayPawn != nullptr )
@@ -846,7 +846,7 @@ namespace sw
         const bool bPlayerPending = _bAmmoPending == SW_TRUE || _pendingHeal > 0.0f;
         if ( bPlayerPending )
         {
-            for ( const ShooterPlayerView& view : _playerViews )
+            for ( const ShooterPlayerView& view : _listPlayerView )
             {
                 ShooterPlayerComponent* pPlayer = findOn<ShooterPlayerComponent>( view._object );
                 if ( pPlayer != nullptr && _bAmmoPending == SW_TRUE )
@@ -903,9 +903,9 @@ namespace sw
         const uint32 seed = static_cast<uint32>( _pacingSeed ) * ShooterGameModeComponentInternal::kSpawnSeedStride + request._slot;
         // 스폰 위치를 차례로 돈다. 한 바퀴를 돌 때마다 옆으로 1.2m 비켜서 같은 위치에 겹쳐 스폰하지 않게 한다.
         float3 position{ 0.0f, 0.0f, 0.0f };
-        if ( _spawnPoints.empty() == false )
+        if ( _listSpawnPoint.empty() == false )
         {
-            const uint32 pointCount = static_cast<uint32>( _spawnPoints.size() );
+            const uint32 pointCount = static_cast<uint32>( _listSpawnPoint.size() );
             const float3 base       = findSpawnPoint( manager, request._slot % pointCount );
             position                = float3{ base._x + static_cast<float32>( request._slot / pointCount % 3u ) * ShooterGameModeComponentInternal::kSpawnSpread, 0.0f, base._z };
         }
@@ -914,14 +914,14 @@ namespace sw
 
     float3 ShooterGameModeComponent::findSpawnPoint( const GameObjectManager& manager, uint32 index ) const
     {
-        const GameObject*     pPoint = manager.resolveGameObject( _spawnPoints[index] );
+        const GameObject*     pPoint = manager.resolveGameObject( _listSpawnPoint[index] );
         const SceneComponent* pScene = pPoint != nullptr ? pPoint->getPrimarySceneComponent() : nullptr;
         return pScene != nullptr ? manager.getWorldOrigin().toAbsolute( pScene->getWorldPosition() ) : float3{ 0.0f, 0.0f, 0.0f };
     }
 
     GameObjectHandle ShooterGameModeComponent::spawnInvader( GameObjectManager& manager, const AbsolutePosition& watcherEye, float32 health, float32 speed )
     {
-        if ( _invaderType._prefab.empty() || _spawnPoints.empty() )
+        if ( _invaderType._prefab.empty() || _listSpawnPoint.empty() )
         {
             SW_LOG_ERROR_ID( "ShooterGameMode.InvaderNotSet", "[Shooter] 난입 저격수 종류(`_invaderType`)나 스폰 자리가 비었다" );
             return GameObjectHandle{};
@@ -930,7 +930,7 @@ namespace sw
         float3  best{ 0.0f, 0.0f, 0.0f };
         float32 bestDistance = 0.0f;
         bool    bBestClear   = false;
-        for ( uint32 index = 0; index < static_cast<uint32>( _spawnPoints.size() ); ++index )
+        for ( uint32 index = 0; index < static_cast<uint32>( _listSpawnPoint.size() ); ++index )
         {
             const float3  point    = findSpawnPoint( manager, index );
             const float32 distance = float3::getDistance( point, watcherEye._value );
@@ -949,7 +949,7 @@ namespace sw
 
     bool ShooterGameModeComponent::hasClearLine( const float3& from, const float3& to ) const
     {
-        return ShooterGameModeComponentInternal::isVisible( from, to, _boxes );
+        return ShooterGameModeComponentInternal::isVisible( from, to, _listBox );
     }
 
     GameObjectHandle ShooterGameModeComponent::standEnemy( GameObjectManager& manager, uint8 typeIndex, uint32 seed, const float3& position, float32 health, float32 speed, uint32 spawnID )
@@ -978,7 +978,7 @@ namespace sw
         record._appearanceSeed = seed;
         record._typeIndex      = typeIndex;
         pEnemy->setNetObjectID( record._netObjectID );
-        _enemies.push_back( record );
+        _listEnemy.push_back( record );
         return handle;
     }
 
@@ -1015,7 +1015,7 @@ namespace sw
             EnemyRecord record = saved;
             record._object     = pEnemy->getOwner().getHandle();
             pEnemy->setNetObjectID( record._netObjectID );
-            _enemies.push_back( record );
+            _listEnemy.push_back( record );
             // 저장할 때의 판 보기로 잇는다 — 다음 규칙 틱 전에 도는 조종(자동 조준) · 랙 보정이 기록과 같은 적 자리를 읽는다. 기록 차례로 세우니 보기 차례도 같다.
             if ( restored._view.has_value() )
             {
@@ -1024,7 +1024,7 @@ namespace sw
                 view._netObjectID     = record._netObjectID;
                 view._appearanceSeed  = record._appearanceSeed;
                 view._typeIndex       = record._typeIndex;
-                _enemyViews.push_back( view );
+                _listEnemyView.push_back( view );
             }
             return;
         }
@@ -1046,7 +1046,7 @@ namespace sw
 
     ShooterEnemyView& ShooterGameModeComponent::appendEnemyView( const EnemyRecord& record, const ShooterEnemyComponent& enemy, const AbsolutePosition& position, float32 yaw, ShooterEnemyPhase phase )
     {
-        ShooterEnemyView& view = _enemyViews.emplace_back();
+        ShooterEnemyView& view = _listEnemyView.emplace_back();
         view._object           = record._object;
         view._position         = position;
         view._radius           = enemy.getRadius();
@@ -1084,7 +1084,7 @@ namespace sw
         if ( bKnownType == false )
         {
             SW_LOG_ERROR_ID( "ShooterGameMode.ReplicaEnemyTypeUnknown", "[Shooter] the server sent enemy type %# but this scene has %# types - the enemy is not drawn", static_cast<int32>( replica._typeIndex ),
-                             static_cast<int32>( _enemyTypes.size() ) );
+                             static_cast<int32>( _listEnemyType.size() ) );
             return;
         }
         // 이름 · 외형은 서버 쪽과 같은 종류의 프리셋 · 씨앗이다
@@ -1099,7 +1099,7 @@ namespace sw
         record._netObjectID    = replica._netObjectID;
         record._appearanceSeed = replica._appearanceSeed;
         record._typeIndex      = replica._typeIndex;
-        _enemies.push_back( record );
+        _listEnemy.push_back( record );
     }
 
     // ------------------------------------------------------------------------------
@@ -1109,22 +1109,22 @@ namespace sw
     {
         GameObjectManager*             pManager = findMutableManager();
         const ShooterNetPawnComponent* pNetPawn = findOn<ShooterNetPawnComponent>( _player );
-        _enemyViews.clear();
-        _replicaSamples.clear();
+        _listEnemyView.clear();
+        _listReplicaSample.clear();
         if ( pNetPawn == nullptr )
             return;
-        pNetPawn->collectReplicatedEnemies( _replicaSamples );
-        for ( size_t enemyIndex = 0; enemyIndex < _enemies.size(); )
+        pNetPawn->collectReplicatedEnemies( _listReplicaSample );
+        for ( size_t enemyIndex = 0; enemyIndex < _listEnemy.size(); )
         {
-            const EnemyRecord&            record  = _enemies[enemyIndex];
+            const EnemyRecord&            record  = _listEnemy[enemyIndex];
             ShooterEnemyComponent*        pEnemy  = ShooterEnemyComponent::findOn( *pManager, record._object );
-            const ShooterReplicatedEnemy* pSample = VectorUtil::findBy<&ShooterReplicatedEnemy::_netObjectID>( _replicaSamples, record._netObjectID );
+            const ShooterReplicatedEnemy* pSample = VectorUtil::findBy<&ShooterReplicatedEnemy::_netObjectID>( _listReplicaSample, record._netObjectID );
             if ( pEnemy == nullptr || pSample == nullptr )
             {
                 // 스냅샷에서 빠졌다(서버에서 쓰러졌거나 관심 영역 밖) — 복제 모습은 시체를 남기지 않는다.
                 GameObjectHandle handle = record._object;
                 retireEnemy( *pManager, record._typeIndex, handle );
-                VectorUtil::removeAtSwap( _enemies, enemyIndex );
+                VectorUtil::removeAtSwap( _listEnemy, enemyIndex );
                 continue;
             }
             ++enemyIndex;
@@ -1132,43 +1132,43 @@ namespace sw
             pEnemy->setReplicatedHealth( pSample->_health, pSample->_maxHealth );
             (void)appendEnemyView( record, *pEnemy, pSample->_position, pSample->_yaw, pSample->_phase );
         }
-        for ( const ShooterReplicatedEnemy& sample : _replicaSamples )
+        for ( const ShooterReplicatedEnemy& sample : _listReplicaSample )
         {
-            const bool bSpawned = VectorUtil::findBy<&EnemyRecord::_netObjectID>( _enemies, sample._netObjectID ) != nullptr;
-            const bool bPending = VectorUtil::findBy<&ShooterReplicatedEnemy::_netObjectID>( _pendingReplicas, sample._netObjectID ) != nullptr;
+            const bool bSpawned = VectorUtil::findBy<&EnemyRecord::_netObjectID>( _listEnemy, sample._netObjectID ) != nullptr;
+            const bool bPending = VectorUtil::findBy<&ShooterReplicatedEnemy::_netObjectID>( _listPendingReplica, sample._netObjectID ) != nullptr;
             if ( bSpawned == false && bPending == false )
-                _pendingReplicas.push_back( sample );
+                _listPendingReplica.push_back( sample );
         }
     }
 
-    void ShooterGameModeComponent::collectAimCandidates( const float3& eye, vector<LockOnCandidate>& outCandidates ) const
+    void ShooterGameModeComponent::collectAimCandidates( const float3& eye, vector<LockOnCandidate>& outListCandidate ) const
     {
-        outCandidates.clear();
-        outCandidates.reserve( _enemyViews.size() );
-        for ( const ShooterEnemyView& view : _enemyViews )
+        outListCandidate.clear();
+        outListCandidate.reserve( _listEnemyView.size() );
+        for ( const ShooterEnemyView& view : _listEnemyView )
         {
             const float3 point    = view.computeAimPoint();
-            const bool   bVisible = ShooterGameModeComponentInternal::isVisible( eye, point, _boxes );
-            outCandidates.push_back( LockOnCandidate{ point, view._object.value(), 0.0f, bVisible ? SW_TRUE : SW_FALSE } );
+            const bool   bVisible = ShooterGameModeComponentInternal::isVisible( eye, point, _listBox );
+            outListCandidate.push_back( LockOnCandidate{ point, view._object.value(), 0.0f, bVisible ? SW_TRUE : SW_FALSE } );
         }
     }
 
     GameObjectHandle ShooterGameModeComponent::findEnemyObject( uint32 netObjectID ) const
     {
-        const EnemyRecord* const pRecord = VectorUtil::findBy<&EnemyRecord::_netObjectID>( _enemies, netObjectID );
+        const EnemyRecord* const pRecord = VectorUtil::findBy<&EnemyRecord::_netObjectID>( _listEnemy, netObjectID );
         return pRecord != nullptr ? pRecord->_object : GameObjectHandle{};
     }
 
     void ShooterGameModeComponent::updateEnemies()
     {
         GameObjectManager* pManager = findMutableManager();
-        _enemyViews.clear();
+        _listEnemyView.clear();
         if ( pManager == nullptr )
             return;
         int32 nearCount = 0;
-        for ( size_t enemyIndex = 0; enemyIndex < _enemies.size(); )
+        for ( size_t enemyIndex = 0; enemyIndex < _listEnemy.size(); )
         {
-            EnemyRecord&                 record = _enemies[enemyIndex];
+            EnemyRecord&                 record = _listEnemy[enemyIndex];
             const ShooterEnemyComponent* pEnemy = ShooterEnemyComponent::findOn( *pManager, record._object );
             // 쓰러진 순간 한 번만 처치 수, 신호, 효과음을 내고 감독의 예산 슬롯을 돌려준다. 시체는 시체 시간 동안 남는다.
             const bool bJustDied = pEnemy != nullptr && pEnemy->isDead() && record._bCounted == SW_FALSE;
@@ -1192,7 +1192,7 @@ namespace sw
                     releaseSpawnSlot( record._spawnID );
                 // 종류의 풀에 돌려준다(래그돌 · 절단 · 애니메이터 · 떨어진 무기 · 빙의를 스폰 상태로) — 풀이 없으면 외형 부품을 쉬게 한 뒤 지운다.
                 retireEnemy( *pManager, record._typeIndex, record._object );
-                VectorUtil::removeAtSwap( _enemies, enemyIndex );
+                VectorUtil::removeAtSwap( _listEnemy, enemyIndex );
                 continue;
             }
             ++enemyIndex;
@@ -1208,31 +1208,31 @@ namespace sw
 
     void ShooterGameModeComponent::collectPlayerObjects()
     {
-        _playerScratchList.clear();
+        _listPlayerScratch.clear();
         const ShooterNetPawnComponent* pNetPawn = findOn<ShooterNetPawnComponent>( _player );
         if ( pNetPawn != nullptr )
-            pNetPawn->collectPlayerObjects( _playerScratchList );
+            pNetPawn->collectPlayerObjects( _listPlayerScratch );
         else
-            _playerScratchList.push_back( _player );
+            _listPlayerScratch.push_back( _player );
     }
 
     void ShooterGameModeComponent::updatePlayerView()
     {
-        _playerViews.clear();
+        _listPlayerView.clear();
         collectPlayerObjects();
         float32 ammoShortage = 0.0f;
-        for ( const GameObjectHandle object : _playerScratchList )
+        for ( const GameObjectHandle object : _listPlayerScratch )
         {
             const ShooterPlayerComponent* pPlayer = findOn<ShooterPlayerComponent>( object );
             if ( pPlayer == nullptr )
                 continue;
-            ShooterPlayerView& view = _playerViews.emplace_back();
+            ShooterPlayerView& view = _listPlayerView.emplace_back();
             view._object            = object;
             view._feet              = pPlayer->getFeetPosition();
             view._bAlive            = pPlayer->isAlive() ? SW_TRUE : SW_FALSE;
             ammoShortage            = MathUtil::max( ammoShortage, pPlayer->computeAmmoShortage() );
         }
-        if ( _bPacingReady == SW_TRUE && _playerViews.empty() == false )
+        if ( _bPacingReady == SW_TRUE && _listPlayerView.empty() == false )
         {
             static const hashed_string s_lowAmmoSignal( "lowAmmo" );
             (void)_director.getBuiltinIntensityModel().setSignal( s_lowAmmoSignal, ammoShortage );
@@ -1242,7 +1242,7 @@ namespace sw
     const ShooterPlayerView* ShooterGameModeComponent::findNearestPlayer( const AbsolutePosition& from ) const
     {
         const ShooterPlayerView* pNearest = nullptr;
-        for ( const ShooterPlayerView& view : _playerViews )
+        for ( const ShooterPlayerView& view : _listPlayerView )
         {
             const bool bCloser = pNearest != nullptr && float3::getDistance( view._feet._value, from._value ) < float3::getDistance( pNearest->_feet._value, from._value );
             const bool bBetter = pNearest != nullptr && ( view._bAlive > pNearest->_bAlive || ( view._bAlive == pNearest->_bAlive && bCloser ) );
@@ -1263,6 +1263,6 @@ namespace sw
         const WeaponState& weapon = pPlayer->getCurrentWeapon();
         SW_LOG_INFO_ID( "ShooterGameMode.WaveIntensityKillsHP", "[Shooter] wave %# (%#, intensity %.2f) · kills %# · HP %# · %# %#/%# · skeletons %# · accuracy %#%%", getWave(), _director.getPhase().c_str(),
                         _director.getIntensity(), _killCount, static_cast<int32>( pPlayer->getHealth() ), weapon.getDef()._name.c_str(), weapon.getMagazineAmmo(),
-                        weapon.getReserveAmmo(), static_cast<uint32>( _enemyViews.size() ), MathUtil::roundToInt<int32>( pPlayer->computeShotAccuracy() * constant::ratio::kPercent<float64> ) );
+                        weapon.getReserveAmmo(), static_cast<uint32>( _listEnemyView.size() ), MathUtil::roundToInt<int32>( pPlayer->computeShotAccuracy() * constant::ratio::kPercent<float64> ) );
     }
 } // namespace sw

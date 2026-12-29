@@ -46,59 +46,59 @@ namespace sw
                 return pInspector;
             }
 
-            static DevCommandResult runInspect( const vector<string>& arguments )
+            static DevCommandResult runInspect( const vector<string>& listArgument )
             {
                 const expected<GPUPixelInspectorSubsystem*, DevCommandFailure> inspector = findInspectorOrFailure();
                 if ( inspector.has_value() == false )
                     return DevCommandFailure::make( inspector.error() );
                 GPUPixelInspectorSubsystem* const pInspector = *inspector;
-                if ( arguments.size() == 1 && arguments[0] == "off" )
+                if ( listArgument.size() == 1 && listArgument[0] == "off" )
                 {
                     pInspector->clearSelection();
                     return DevCommandReply::ok( "GPU pixel selection cleared" );
                 }
                 uint32     x      = 0;
                 uint32     y      = 0;
-                const bool bValid = ( arguments.size() == 2 || arguments.size() == 3 ) && parseCoordinate( arguments[0], x ) && parseCoordinate( arguments[1], y );
+                const bool bValid = ( listArgument.size() == 2 || listArgument.size() == 3 ) && parseCoordinate( listArgument[0], x ) && parseCoordinate( listArgument[1], y );
                 if ( bValid == false )
                     return DevCommandFailure::invalidArguments(); // 사용법 줄을 낸다
-                const string_view attachment = arguments.size() == 3 ? string_view( arguments[2] ) : string_view{};
+                const string_view attachment = listArgument.size() == 3 ? string_view( listArgument[2] ) : string_view{};
                 pInspector->requestPixelInspection( x, y, attachment );
                 return DevCommandReply::okFormat( "inspecting pixel %#,%# - attachment values (GPUInspect.Pixel) after this frame, shader prints (GPUMessage.Print) a few frames later with -gv_gpuMessages=1", x, y );
             }
 
             /** @brief 번호 하나를 받는 선택 명령의 본문입니다. @p pType 는 답에 적을 번호의 종류다. */
-            static DevCommandResult selectIndex( const vector<string>& arguments, void ( GPUPixelInspectorSubsystem::*pfnSelect )( uint32 ), const utf8* pType )
+            static DevCommandResult selectIndex( const vector<string>& listArgument, void ( GPUPixelInspectorSubsystem::*pfnSelect )( uint32 ), const utf8* pType )
             {
                 const expected<GPUPixelInspectorSubsystem*, DevCommandFailure> inspector = findInspectorOrFailure();
                 if ( inspector.has_value() == false )
                     return DevCommandFailure::make( inspector.error() );
                 GPUPixelInspectorSubsystem* const pInspector = *inspector;
                 uint32                            index      = 0;
-                if ( parseCoordinate( arguments[0], index ) == false )
+                if ( parseCoordinate( listArgument[0], index ) == false )
                     return DevCommandFailure::invalidArguments();
                 ( pInspector->*pfnSelect )( index );
                 return DevCommandReply::okFormat( "SW_GPU_PRINT_TEXT now writes for %# %#", pType, index );
             }
 
-            static DevCommandResult runThread( const vector<string>& arguments ) { return selectIndex( arguments, &GPUPixelInspectorSubsystem::selectThread, "compute dispatch thread" ); }
-            static DevCommandResult runVertex( const vector<string>& arguments ) { return selectIndex( arguments, &GPUPixelInspectorSubsystem::selectVertex, "vertex" ); }
-            static DevCommandResult runPrimitive( const vector<string>& arguments ) { return selectIndex( arguments, &GPUPixelInspectorSubsystem::selectPrimitive, "primitive" ); }
+            static DevCommandResult runThread( const vector<string>& listArgument ) { return selectIndex( listArgument, &GPUPixelInspectorSubsystem::selectThread, "compute dispatch thread" ); }
+            static DevCommandResult runVertex( const vector<string>& listArgument ) { return selectIndex( listArgument, &GPUPixelInspectorSubsystem::selectVertex, "vertex" ); }
+            static DevCommandResult runPrimitive( const vector<string>& listArgument ) { return selectIndex( listArgument, &GPUPixelInspectorSubsystem::selectPrimitive, "primitive" ); }
 
-            static DevCommandResult runShow( const vector<string>& arguments )
+            static DevCommandResult runShow( const vector<string>& listArgument )
             {
                 const expected<GPUPixelInspectorSubsystem*, DevCommandFailure> inspector = findInspectorOrFailure();
                 if ( inspector.has_value() == false )
                     return DevCommandFailure::make( inspector.error() );
                 GPUPixelInspectorSubsystem* const pInspector = *inspector;
-                const bool                        bOff       = arguments[0] == "off";
-                pInspector->setVisualizedAttachment( bOff ? string_view{} : string_view( arguments[0] ) );
+                const bool                        bOff       = listArgument[0] == "off";
+                pInspector->setVisualizedAttachment( bOff ? string_view{} : string_view( listArgument[0] ) );
                 if ( bOff )
                     return DevCommandReply::ok( "showing the normal output" );
-                return DevCommandReply::okFormat( "showing attachment '%#' on screen (gpu.show off to return)", arguments[0].c_str() );
+                return DevCommandReply::okFormat( "showing attachment '%#' on screen (gpu.show off to return)", listArgument[0].c_str() );
             }
 
-            static DevCommandResult runRHIContract( const vector<string>& /*arguments*/ )
+            static DevCommandResult runRHIContract( const vector<string>& /*listArgument*/ )
             {
                 RenderDebugRegistrySubsystem* const pRegistry = engine::findSubsystem<RenderDebugRegistrySubsystem>();
                 if ( pRegistry == nullptr )
@@ -107,27 +107,27 @@ namespace sw
                 return DevCommandReply::ok( "checking the RHI contract on this device - RHIContractCheck.Done follows in a few frames" );
             }
 
-            static DevCommandResult runTimings( const vector<string>& arguments )
+            static DevCommandResult runTimings( const vector<string>& listArgument )
             {
                 FrameProfilerSubsystem* const pProfiler = engine::findSubsystem<FrameProfilerSubsystem>();
                 if ( pProfiler == nullptr )
                     return DevCommandFailure::make( "no frame profiler in this process" );
-                if ( arguments.size() == 1 )
+                if ( listArgument.size() == 1 )
                 {
                     bool bOn = false;
-                    if ( DevCommandRegistrySubsystem::readOptionalBoolArgument( arguments, 0, bOn ) == false )
+                    if ( DevCommandRegistrySubsystem::readOptionalBoolArgument( listArgument, 0, bOn ) == false )
                         return DevCommandFailure::invalidArguments();
                     pProfiler->getCommandRequests()._gpuTimings.set( bOn ); // GPU 타임스탬프는 계측이 켜졌을 때만 쓴다(GPUPassTimeline::isRecording)
                     return DevCommandReply::ok( bOn ? "GPU timings on - run gpu.timings again after a few frames" : "GPU timings off" );
                 }
                 if ( pProfiler->isEnabled() == false )
                     return DevCommandFailure::make( "the profiler is off - run gpu.timings on first" );
-                const vector<GPUTimingRow> rows = GPUTimingRow::collect( *pProfiler );
-                for ( const GPUTimingRow& row : rows )
+                const vector<GPUTimingRow> listRow = GPUTimingRow::collect( *pProfiler );
+                for ( const GPUTimingRow& row : listRow )
                 {
                     SW_LOG_INFO_ID( "GPUTiming.Pass", "GPU %# ms %#", row._milliseconds, row._name.c_str() );
                 }
-                return DevCommandReply::okFormat( "%# GPU scopes logged (GPUTiming.Pass, slowest first)", static_cast<uint32>( rows.size() ) );
+                return DevCommandReply::okFormat( "%# GPU scopes logged (GPUTiming.Pass, slowest first)", static_cast<uint32>( listRow.size() ) );
             }
         };
     } // namespace

@@ -148,8 +148,8 @@ namespace sw
     } // namespace
 
     ModuleHotReloadManager::ModuleHotReloadManager( FileChangeWatcher& fileWatch, ModuleOpenMode openMode, unique_ptr<IModuleImageSource> pImageSource )
-        : _moduleMap{}
-        , _sharedModules{}
+        : _mapModule{}
+        , _listSharedModule{}
         , _pImageSource{ std::move( pImageSource ) }
         , _failedBuildName{}
         , _buildWatch{ fileWatch }
@@ -179,7 +179,7 @@ namespace sw
     {
         // 아래 언로드가 콜백을 부르지 않도록 칸을 지금 비우고 구독을 무효로 만든다(매니저가 내려가는 중이라 다시 설 인스턴스가 없다).
         _flushWorkers.clear();
-        for ( auto& [name, pRecord] : _moduleMap )
+        for ( auto& [name, pRecord] : _mapModule )
         {
             pRecord->_client.clear();
         }
@@ -188,7 +188,7 @@ namespace sw
 
         // 단계가 끝날 때마다 한 줄을 남긴다(ModuleUnloadStage 의 몫은 줄의 시각 차이로 가른다). `SW_PROFILE_SCOPE` 는 쓰지 않는다 — 종료 뒤에는 프레임 표가 다시 접히지 않고,
         // 소멸자의 두 번째 호출 · 엔진 없는 테스트에서는 구간이 찾는 프로파일러 서비스가 없다. 모듈이 없는 호출(그 두 번째 호출)은 남기지 않는다.
-        const bool bHasModules = _moduleMap.empty() == false;
+        const bool bHasModules = _mapModule.empty() == false;
         const auto logPhase    = [bHasModules]( const utf8* pPhaseName )
         {
             if ( bHasModules )
@@ -202,23 +202,23 @@ namespace sw
         _deferredUnloadQueue.unloadAll();
         logPhase( "deferredUnload" );
 
-        vector<string> names;
-        names.reserve( _moduleMap.size() );
-        for ( const auto& [name, pRecord] : _moduleMap )
+        vector<string> listName;
+        listName.reserve( _mapModule.size() );
+        for ( const auto& [name, pRecord] : _mapModule )
         {
-            names.push_back( name );
+            listName.push_back( name );
         }
 
         // 의존 순서의 역순으로 언로드한다 — 의존하는 모듈을 먼저, 기반 모듈을 나중에. 그래프가 깨졌거나 정렬이 지면 등록 표 순서(아무 순서) 그대로 내린다.
-        vector<string> orders;
-        const bool     bSorted = _bReloadGraphBroken == SW_FALSE && ModuleDependencyOrder::sortByDependency( makeDependsOnMap(), names, orders );
+        vector<string> listOrder;
+        const bool     bSorted = _bReloadGraphBroken == SW_FALSE && ModuleDependencyOrder::sortByDependency( makeDependsOnMap(), listName, listOrder );
         if ( bSorted == false && _bReloadGraphBroken == SW_FALSE )
             SW_LOG_ERROR_ID( "ModuleHotReloadManager.TopologicalSortFailedDuring", "Topological sort failed during shutdown — unloading in arbitrary order" );
-        const vector<string>& unloads = bSorted ? orders : names;
+        const vector<string>& listUnload = bSorted ? listOrder : listName;
         logPhase( "sortOrder" );
-        for ( size_t index = 0; index < unloads.size(); ++index )
+        for ( size_t index = 0; index < listUnload.size(); ++index )
         {
-            const string& name = bSorted ? unloads[unloads.size() - 1 - index] : unloads[index];
+            const string& name = bSorted ? listUnload[listUnload.size() - 1 - index] : listUnload[index];
             if ( ModuleRecord* const pRecord = findRecord( name ) )
                 unloadModule( *pRecord );
         }
@@ -234,7 +234,7 @@ namespace sw
 
     bool ModuleHotReloadManager::loadSharedModule( string_view moduleName )
     {
-        for ( [[maybe_unused]] const auto& [registeredName, pRegisteredRecord] : _moduleMap )
+        for ( [[maybe_unused]] const auto& [registeredName, pRegisteredRecord] : _mapModule )
         {
             if ( ModuleHotReloadManagerInternal::isSameModuleName( registeredName, moduleName ) )
             {
@@ -242,7 +242,7 @@ namespace sw
                 return false;
             }
         }
-        for ( const ModuleLibrary& loaded : _sharedModules )
+        for ( const ModuleLibrary& loaded : _listSharedModule )
         {
             if ( ModuleHotReloadManagerInternal::isSameModuleName( loaded.getName(), moduleName ) )
                 return true;
@@ -265,16 +265,16 @@ namespace sw
             SW_LOG_ERROR_ID( "ModuleHotReloadManager.FailedLoadSharedModule", "Failed to load the shared module %#", modulePath.str() );
             return false;
         }
-        _sharedModules.push_back( std::move( sharedModule ) );
+        _listSharedModule.push_back( std::move( sharedModule ) );
         SW_LOG_INFO_ID( "ModuleHotReloadManager.SharedModuleLoaded", "Shared module loaded: %#", moduleName );
         return true;
     }
 
-    bool ModuleHotReloadManager::registerModule( string_view moduleName, const vector<string>& dependsOnList )
+    bool ModuleHotReloadManager::registerModule( string_view moduleName, const vector<string>& listDependsOn )
     {
         // 공용 모듈(GameFramework)은 키트 · 게임보다 오래 산다는 전제가 그 함수 정적(데이터 표 캐시 · 카탈로그 · 서비스 표)의 근거다.
-        // 리로드 대상(_moduleMap)에 오르는 길은 여기 하나뿐이므로, 공용 모듈을 내리거나 다시 올리는 길을 여기서 막는다.
-        for ( const ModuleLibrary& shared : _sharedModules )
+        // 리로드 대상(_mapModule)에 오르는 길은 여기 하나뿐이므로, 공용 모듈을 내리거나 다시 올리는 길을 여기서 막는다.
+        for ( const ModuleLibrary& shared : _listSharedModule )
         {
             if ( ModuleHotReloadManagerInternal::isSameModuleName( shared.getName(), moduleName ) )
             {
@@ -295,22 +295,22 @@ namespace sw
 
         // 의존의 의존도 제 의존이다 — 바탕 키트를 상속한 규칙 키트의 헤더를 쓰면 링커가 바탕 키트까지 import 에 적는데, 매니페스트는 직접 의존만 적는다.
         // 의존은 먼저 등록되므로 그 기록의 목록은 이미 전이까지 펼친 것이다.
-        vector<string> allDependsOnList;
-        for ( const string& dependencyName : dependsOnList )
+        vector<string> listAllDependsOn;
+        for ( const string& dependencyName : listDependsOn )
         {
-            VectorUtil::addUnique( allDependsOnList, dependencyName );
+            VectorUtil::addUnique( listAllDependsOn, dependencyName );
             const ModuleRecord* const pDependency = findRecord( dependencyName );
             if ( pDependency == nullptr )
                 continue; // 이 매니저가 올리지 않은 의존(공용 GameFramework · Engine)
-            for ( const string& indirectName : pDependency->_dependsOnList )
+            for ( const string& indirectName : pDependency->_listDependsOn )
             {
-                VectorUtil::addUnique( allDependsOnList, indirectName );
+                VectorUtil::addUnique( listAllDependsOn, indirectName );
             }
         }
 
         // 의존 목록은 로드 전에 둔다 — 섀도 복사본이 의존 모듈의 import 를 그 의존의 지금 이름으로 바꿀 때 읽는다.
         ModuleRecord& moduleRecord       = getOrCreateRecord( moduleName );
-        moduleRecord._dependsOnList      = std::move( allDependsOnList );
+        moduleRecord._listDependsOn      = std::move( listAllDependsOn );
         moduleRecord._moduleName         = moduleName;
         moduleRecord._tempModulePath     = {};
         moduleRecord._originalModulePath = _pImageSource->findModulePath( moduleName );
@@ -328,9 +328,9 @@ namespace sw
             unloadModule( moduleRecord );
             ModuleShadowCopy::removeArtifacts( moduleRecord._tempModulePath );
         }
-        const auto recordIt = ContainerUtil::find( _moduleMap, moduleName );
-        if ( recordIt != _moduleMap.end() )
-            _moduleMap.erase( recordIt );
+        const auto recordIt = ContainerUtil::find( _mapModule, moduleName );
+        if ( recordIt != _mapModule.end() )
+            _mapModule.erase( recordIt );
         return false;
     }
 
@@ -373,18 +373,18 @@ namespace sw
             (void)_failedBuildName.add( build._finishedModuleName ); // 이미 있으면 같은 낡음이다
             // 실패한 빌드가 다시 쓴 모듈은 반쯤 완성된 집합일 수 있으므로 로드하지 않는다. 파일은 그대로라 다음에 성공한 빌드의 변경과 함께 로드된다.
             // 리로드 잡음(`addReloadLock`)에 막혀 대기로 남은 모듈도 같다 — 잡음이 풀릴 때 읽을 원본은 진 빌드가 쓴 것이다.
-            const vector<string> droppedList = takeScheduledReloads();
-            for ( [[maybe_unused]] const string& name : droppedList )
+            const vector<string> listDropped = takeScheduledReloads();
+            for ( [[maybe_unused]] const string& name : listDropped )
             {
                 SW_LOG_WARNING_ID( "ModuleHotReloadManager.BuildFailedNotReloaded", "Build failed - %# is not reloaded from its partial output", name );
             }
-            if ( droppedList.empty() == false )
+            if ( listDropped.empty() == false )
                 ++_finishedReloadCount; // 버린 예약도 끝난 것이다 — 세지 않으면 예약한 쪽(`ModuleHotReloadController::isReloadPending`)이 오지 않을 연쇄를 기다린다
             return;
         }
         // 성공: 다시 쓴 모듈은 `update` 가 바깥 빌드와 같은 길(`queueRebuiltModules`)로 올린다. 여기서는 빌드를 청한 모듈만 따로 예약한다 —
         // 바뀐 것이 없어도(할 일 없는 빌드) 한 번 다시 올려, 예약한 쪽(`ModuleHotReloadController::queueRebuild`)이 기다리는 연쇄가 끝난다.
-        if ( build._finishedModuleName.empty() == false && ContainerUtil::contains( _moduleMap, build._finishedModuleName ) )
+        if ( build._finishedModuleName.empty() == false && ContainerUtil::contains( _mapModule, build._finishedModuleName ) )
             queueReload( build._finishedModuleName );
     }
 
@@ -392,7 +392,7 @@ namespace sw
     {
         if ( _openMode == ModuleOpenMode::Direct )
             return; // 원본을 바로 연 실행은 갈아 끼우지 못한다(`queueReload` 가 같은 까닭으로 거절한다)
-        for ( auto& [name, pContext] : _moduleMap )
+        for ( auto& [name, pContext] : _mapModule )
         {
             ModuleRecord& context = *pContext;
             FileStat      sourceStat{};
@@ -406,33 +406,33 @@ namespace sw
     void ModuleHotReloadManager::clearFailedBuilds()
     {
         HotReloadTrackerSubsystem* const pTracker = engine::findSubsystem<HotReloadTrackerSubsystem>();
-        vector<ReloadBatchResult>        results;
+        vector<ReloadBatchResult>        listResult;
         for ( string& name : _failedBuildName.takeAll() )
         {
             const ModuleRecord* const pRecord    = findRecord( name );
             const bool                bScheduled = pRecord != nullptr && ( pRecord->_bPendingReload || pRecord->_bMtimeDebouncing || pRecord->_bForceReload );
             if ( bScheduled == false )
-                results.push_back( ReloadBatchResult{ std::move( name ), string{}, ReloadBatchResultType::Unchanged } );
+                listResult.push_back( ReloadBatchResult{ std::move( name ), string{}, ReloadBatchResultType::Unchanged } );
         }
         if ( pTracker != nullptr )
-            pTracker->recordBatch( HotReloadType::Module, results ); // `Unchanged` 는 낡은 이름만 풀고 갱신으로 세지 않는다
+            pTracker->recordBatch( HotReloadType::Module, listResult ); // `Unchanged` 는 낡은 이름만 풀고 갱신으로 세지 않는다
     }
 
     vector<string> ModuleHotReloadManager::takeScheduledReloads()
     {
-        vector<string> names;
-        for ( auto& [name, pContext] : _moduleMap )
+        vector<string> listName;
+        for ( auto& [name, pContext] : _mapModule )
         {
             ModuleRecord& context    = *pContext;
             const bool    bScheduled = context._bPendingReload || context._bMtimeDebouncing || context._bForceReload;
             if ( bScheduled == false )
                 continue;
-            names.push_back( context._moduleName );
+            listName.push_back( context._moduleName );
             context._bPendingReload   = false;
             context._bMtimeDebouncing = false;
             context._bForceReload     = false;
         }
-        return names;
+        return listName;
     }
 
     void ModuleHotReloadManager::update()
@@ -449,7 +449,7 @@ namespace sw
             queueRebuiltModules();
             clearFailedBuilds();
         }
-        for ( auto& [name, pContext] : _moduleMap )
+        for ( auto& [name, pContext] : _mapModule )
         {
             ModuleRecord& context = *pContext;
             if ( context._bMtimeDebouncing == false || bBuildInProgress )
@@ -483,15 +483,15 @@ namespace sw
         if ( _bReloadGraphBroken == SW_TRUE )
         {
             // 막힌 그래프에서 온 변경은 올리지 못한다. 말없이 대기로 두면 새 코드가 돌고 있다고 여기므로 실패로 알리고 예약을 비운다.
-            const vector<string>             refusedList = takeScheduledReloads();
+            const vector<string>             listRefused = takeScheduledReloads();
             HotReloadTrackerSubsystem* const pTracker    = engine::findSubsystem<HotReloadTrackerSubsystem>();
-            for ( const string& name : refusedList )
+            for ( const string& name : listRefused )
             {
                 SW_LOG_ERROR_ID( "ModuleHotReloadManager.ReloadGraphBrokenRestart", "Reload graph is broken — restart the process (ignored %#)", name );
                 if ( pTracker != nullptr )
                     pTracker->record( HotReloadType::Module, name, ReloadResult::Failed, "the reload graph is broken - restart the process" );
             }
-            if ( refusedList.empty() == false )
+            if ( listRefused.empty() == false )
                 ++_finishedReloadCount;
             return;
         }
@@ -500,33 +500,33 @@ namespace sw
         { return bHold; } ) )
             return;
 
-        vector<string> pendingRoots;
+        vector<string> listPendingRoot;
         BLOCK( "Collect Pending Reloads" )
         {
-            for ( auto& [name, pContext] : _moduleMap )
+            for ( auto& [name, pContext] : _mapModule )
             {
                 ModuleRecord& context = *pContext;
                 if ( context._bPendingReload )
                 {
                     context._bPendingReload = false;
-                    pendingRoots.push_back( context._moduleName );
+                    listPendingRoot.push_back( context._moduleName );
                 }
             }
         }
 
-        if ( pendingRoots.empty() )
+        if ( listPendingRoot.empty() )
             return; // 의존 표는 모듈 수만큼 이름 · 목록을 복사한다 — 리로드가 없는 프레임마다 짓지 않는다
         BLOCK( "Reload Cascade" )
         {
-            vector<string>                            subgraphs;
-            const ModuleDependencyOrder::DependsOnMap dependsOnMap = makeDependsOnMap();
-            for ( const string& root : pendingRoots )
+            vector<string>                            listSubgraph;
+            const ModuleDependencyOrder::DependsOnMap mapDependsOn = makeDependsOnMap();
+            for ( const string& root : listPendingRoot )
             {
-                ModuleDependencyOrder::collectDependentClosure( dependsOnMap, root, subgraphs );
+                ModuleDependencyOrder::collectDependentClosure( mapDependsOn, root, listSubgraph );
             }
             // 이 연쇄가 대상 모듈을 지금 원본으로 다시 올린다 — 기다리던 예약(디바운스 · 강제)까지 치른 것이다. 남겨 두면 디바운스가 끝난 뒤 같은 원본을 한 번 더 올리고,
             // 준비에서 진 연쇄도 같은 원본으로 한 번 더 진다(빌드를 청한 모듈은 `applyFinishedBuild` 가 강제 예약도 건다).
-            for ( const string& name : subgraphs )
+            for ( const string& name : listSubgraph )
             {
                 if ( ModuleRecord* const pRecord = findRecord( name ) )
                 {
@@ -534,8 +534,8 @@ namespace sw
                     pRecord->_bForceReload     = false;
                 }
             }
-            if ( subgraphs.empty() == false )
-                reloadCascade( subgraphs );
+            if ( listSubgraph.empty() == false )
+                reloadCascade( listSubgraph );
         }
     }
 
@@ -569,7 +569,7 @@ namespace sw
     bool ModuleHotReloadManager::validateModuleBindings() const
     {
         bool bAllBound = true;
-        for ( const auto& [moduleName, pModuleRecord] : _moduleMap )
+        for ( const auto& [moduleName, pModuleRecord] : _mapModule )
         {
             if ( validateBindings( moduleName, *pModuleRecord ) == false )
                 bAllBound = false;
@@ -582,11 +582,11 @@ namespace sw
         if ( moduleRecord._library.isValid() == false )
             return true;
         bool bAllBound = true;
-        for ( const string& dependencyName : moduleRecord._dependsOnList )
+        for ( const string& dependencyName : moduleRecord._listDependsOn )
         {
             // 이 매니저가 로드하지 않은 의존(Engine 처럼 처음부터 링크된 것)은 교체되지 않으므로 검사할 것이 없다.
-            const auto dependencyIt = _moduleMap.find( dependencyName );
-            if ( dependencyIt == _moduleMap.end() || dependencyIt->second->_library.isValid() == false )
+            const auto dependencyIt = _mapModule.find( dependencyName );
+            if ( dependencyIt == _mapModule.end() || dependencyIt->second->_library.isValid() == false )
                 continue;
 
             const void*                   pActual{ nullptr };
@@ -622,13 +622,13 @@ namespace sw
 
     ModuleHotReloadManager::ModuleRecord* ModuleHotReloadManager::findRecord( string_view moduleName ) const
     {
-        const auto it = ContainerUtil::find( _moduleMap, moduleName );
-        return it != _moduleMap.end() ? it->second.get() : nullptr;
+        const auto it = ContainerUtil::find( _mapModule, moduleName );
+        return it != _mapModule.end() ? it->second.get() : nullptr;
     }
 
     ModuleHotReloadManager::ModuleRecord& ModuleHotReloadManager::getOrCreateRecord( string_view moduleName )
     {
-        unique_ptr<ModuleRecord>& pRecord = _moduleMap[string( moduleName )];
+        unique_ptr<ModuleRecord>& pRecord = _mapModule[string( moduleName )];
         if ( pRecord == nullptr )
             pRecord = make_unique<ModuleRecord>();
         return *pRecord;
@@ -637,18 +637,18 @@ namespace sw
     void ModuleHotReloadManager::clearRecords()
     {
         // `clear()` 는 용량을 남긴다. 이 관리자는 엔진의 종료 누수 보고 뒤에 사라지므로, 기준선 뒤 모듈 등록이 키운 표를 빈 표로 바꿔 놓는다(두 구성 모두 버퍼를 놓는다).
-        _moduleMap = decltype( _moduleMap )(); // `= {}` 는 std 구성에서 initializer_list 대입을 골라 복사할 수 없는 값(unique_ptr)에서 막힌다
+        _mapModule = decltype( _mapModule )(); // `= {}` 는 std 구성에서 initializer_list 대입을 골라 복사할 수 없는 값(unique_ptr)에서 막힌다
     }
 
     ModuleDependencyOrder::DependsOnMap ModuleHotReloadManager::makeDependsOnMap() const
     {
-        ModuleDependencyOrder::DependsOnMap dependsOnMap;
-        dependsOnMap.reserve( _moduleMap.size() );
-        for ( const auto& [name, pRecord] : _moduleMap )
+        ModuleDependencyOrder::DependsOnMap mapDependsOn;
+        mapDependsOn.reserve( _mapModule.size() );
+        for ( const auto& [name, pRecord] : _mapModule )
         {
-            dependsOnMap.emplace( name, pRecord->_dependsOnList );
+            mapDependsOn.emplace( name, pRecord->_listDependsOn );
         }
-        return dependsOnMap;
+        return mapDependsOn;
     }
 
     void ModuleHotReloadManager::populateShadowCopyParams( const ModuleRecord& context, ShadowCopyParams& outParams ) const
@@ -661,18 +661,18 @@ namespace sw
         outParams._bCopyDebugSymbols          = pCommandLine == nullptr || pCommandLine->isAutomatedRun() == false || Process::isDebuggerPresent();
 
         // 이 매니저가 올리지 않은 의존(공용 GameFramework · Engine)은 넣지 않는다 — 원래 이름 그대로 이미 올라온 라이브러리에 묶인다.
-        for ( const string& dependencyName : context._dependsOnList )
+        for ( const string& dependencyName : context._listDependsOn )
         {
-            const auto dependencyIt = _moduleMap.find( dependencyName );
-            if ( dependencyIt != _moduleMap.end() )
-                outParams._dependencyLibraries.push_back( ShadowCopyModuleLibrary{ dependencyIt->first, &dependencyIt->second->_libraryName } );
+            const auto dependencyIt = _mapModule.find( dependencyName );
+            if ( dependencyIt != _mapModule.end() )
+                outParams._listDependencyLibrary.push_back( ShadowCopyModuleLibrary{ dependencyIt->first, &dependencyIt->second->_libraryName } );
         }
 
-        outParams._registeredLibraries.reserve( _moduleMap.size() );
-        for ( const auto& [registeredName, pRegisteredRecord] : _moduleMap )
+        outParams._listRegisteredLibrary.reserve( _mapModule.size() );
+        for ( const auto& [registeredName, pRegisteredRecord] : _mapModule )
         {
             const ModuleRecord& registeredRecord = *pRegisteredRecord;
-            outParams._registeredLibraries.push_back( ShadowCopyModuleLibrary{ registeredName, &registeredRecord._libraryName } );
+            outParams._listRegisteredLibrary.push_back( ShadowCopyModuleLibrary{ registeredName, &registeredRecord._libraryName } );
         }
     }
 
@@ -905,21 +905,21 @@ namespace sw
 
     void ModuleHotReloadManager::unloadSharedModules()
     {
-        if ( _sharedModules.empty() )
+        if ( _listSharedModule.empty() )
             return;
         // 서비스가 이미 내려갔으면 등록을 제 이름으로 해제할 곳이 없다. `ModuleLibrary::unload` 가 라이브러리를 프로세스 끝까지 둔다.
         if ( engine::isEveryEngineSubsystemBound() == false )
         {
-            _sharedModules.clear();
+            _listSharedModule.clear();
             return;
         }
         flushTasksBeforeUnload();
-        for ( auto it = _sharedModules.rbegin(); it != _sharedModules.rend(); ++it )
+        for ( auto it = _listSharedModule.rbegin(); it != _listSharedModule.rend(); ++it )
         {
             SW_LOG_INFO_ID( "ModuleHotReloadManager.UnloadingSharedModuleHandle", "Unloading shared module %# (handle=%#)", it->getName().c_str(), it->getView().getOSHandle() );
             it->unload();
         }
-        _sharedModules.clear();
+        _listSharedModule.clear();
     }
 
     void ModuleHotReloadManager::flushTasksBeforeUnload()
@@ -950,13 +950,13 @@ namespace sw
             pEventDispatcher->processEvents();
     }
 
-    expected<void> ModuleHotReloadManager::prepareCascade( const vector<string>& orders, vector<PreparedEntry>& outPreparedList )
+    expected<void> ModuleHotReloadManager::prepareCascade( const vector<string>& listOrder, vector<PreparedEntry>& outListPrepared )
     {
-        outPreparedList.reserve( orders.size() );
-        for ( const string& name : orders )
+        outListPrepared.reserve( listOrder.size() );
+        for ( const string& name : listOrder )
         {
-            auto found = _moduleMap.find( name );
-            if ( found == _moduleMap.end() )
+            auto found = _mapModule.find( name );
+            if ( found == _mapModule.end() )
                 continue;
             PreparedEntry entry;
             entry._pRecord                = found->second.get();
@@ -966,24 +966,24 @@ namespace sw
                 SW_LOG_ERROR_ID( "ModuleHotReloadManager.CascadePrepareFailedAborting", "Cascade prepare failed for %# — aborting, previous modules kept", name );
                 return prepared;
             }
-            outPreparedList.push_back( std::move( entry ) );
+            outListPrepared.push_back( std::move( entry ) );
         }
         return {};
     }
 
-    void ModuleHotReloadManager::abortPrepared( vector<PreparedEntry>& inoutPreparedList )
+    void ModuleHotReloadManager::abortPrepared( vector<PreparedEntry>& inoutListPrepared )
     {
-        for ( PreparedEntry& entry : inoutPreparedList )
+        for ( PreparedEntry& entry : inoutListPrepared )
         {
             if ( entry._shadow._bSwapped == false )
                 abortShadowCopy( *entry._pRecord, entry._shadow );
         }
     }
 
-    expected<void> ModuleHotReloadManager::commitCascade( vector<PreparedEntry>& inoutPreparedList )
+    expected<void> ModuleHotReloadManager::commitCascade( vector<PreparedEntry>& inoutListPrepared )
     {
         expected<void> result{};
-        for ( PreparedEntry& entry : inoutPreparedList )
+        for ( PreparedEntry& entry : inoutListPrepared )
         {
             result = commitShadowCopy( *entry._pRecord, entry._shadow );
             if ( result.has_value() == false )
@@ -996,29 +996,29 @@ namespace sw
         if ( result.has_value() == false )
         {
             SW_LOG_ERROR_ID( "ModuleHotReloadManager.CascadeCommitFailedAborting", "Cascade commit failed — aborting remaining commits: %#", result.error() );
-            abortPrepared( inoutPreparedList );
+            abortPrepared( inoutListPrepared );
             if ( _bReloadGraphBroken == SW_FALSE )
-                rollBackCascade( inoutPreparedList );
+                rollBackCascade( inoutListPrepared );
         }
-        for ( PreparedEntry& entry : inoutPreparedList )
+        for ( PreparedEntry& entry : inoutListPrepared )
         {
             retireImage( *entry._pRecord, entry._shadow );
         }
         return result;
     }
 
-    void ModuleHotReloadManager::rollBackCascade( vector<PreparedEntry>& inoutPreparedList )
+    void ModuleHotReloadManager::rollBackCascade( vector<PreparedEntry>& inoutListPrepared )
     {
-        for ( size_t remaining = inoutPreparedList.size(); remaining > 0; --remaining )
+        for ( size_t remaining = inoutListPrepared.size(); remaining > 0; --remaining )
         {
-            PreparedEntry& entry = inoutPreparedList[remaining - 1];
+            PreparedEntry& entry = inoutListPrepared[remaining - 1];
             detachImage( *entry._pRecord );
             if ( entry._shadow._bSwapped )
                 swapImage( *entry._pRecord, entry._shadow );
         }
 
         bool bRestored = true;
-        for ( const PreparedEntry& entry : inoutPreparedList )
+        for ( const PreparedEntry& entry : inoutListPrepared )
         {
             const expected<void> restored = startImage( *entry._pRecord );
             if ( restored.has_value() )
@@ -1028,20 +1028,20 @@ namespace sw
         }
         if ( bRestored && validateModuleBindings() )
         {
-            SW_LOG_WARNING_ID( "ModuleHotReloadManager.CascadeRolledBack", "The reload was rolled back - %# module(s) run their previous images", inoutPreparedList.size() );
+            SW_LOG_WARNING_ID( "ModuleHotReloadManager.CascadeRolledBack", "The reload was rolled back - %# module(s) run their previous images", inoutListPrepared.size() );
             return;
         }
         if ( _bReloadGraphBroken == SW_FALSE ) // 다시 세우다 난 결함은 이미 막았다
             markGraphBroken( "the previous modules could not be restored" );
     }
 
-    void ModuleHotReloadManager::reloadCascade( const vector<string>& subgraphNames )
+    void ModuleHotReloadManager::reloadCascade( const vector<string>& listSubgraphName )
     {
         const MonotonicNanoseconds start         = MonotonicClock::now();
         _cascadePhases                           = ModuleReloadPhases{};
         const MonotonicNanoseconds buildFinished = _buildWatch.takeBuildFinishedTime();
         _cascadePhases._wait                     = buildFinished != MonotonicNanoseconds::min() ? start - buildFinished : Duration::zero();
-        const expected<void> result              = runCascade( subgraphNames );
+        const expected<void> result              = runCascade( listSubgraphName );
         ++_finishedReloadCount;
         if ( result.has_value() )
             ++_completedReloadCount;
@@ -1051,7 +1051,7 @@ namespace sw
         fixed_string<constant::buffer::kMax512> reason;
         if ( result.has_value() == false )
             (void)formatTruncated( reason, "%#", result.error() ); // 집계 표의 한 줄이라 넘치면 자른다
-        for ( const string& moduleName : subgraphNames )
+        for ( const string& moduleName : listSubgraphName )
         {
             pTracker->record( HotReloadType::Module, moduleName, result.has_value() ? ReloadResult::Reloaded : ReloadResult::Failed, reason.view() );
         }
@@ -1061,24 +1061,24 @@ namespace sw
                         _cascadePhases.getPhaseMilliseconds( &ModuleReloadPhases::_prepare ), _cascadePhases.getPhaseMilliseconds( &ModuleReloadPhases::_suspend ), _cascadePhases.getPhaseMilliseconds( &ModuleReloadPhases::_commit ) );
     }
 
-    expected<void> ModuleHotReloadManager::runCascade( const vector<string>& subgraphNames )
+    expected<void> ModuleHotReloadManager::runCascade( const vector<string>& listSubgraphName )
     {
-        vector<string> orders;
-        if ( ModuleDependencyOrder::sortByDependency( makeDependsOnMap(), subgraphNames, orders ) == false )
+        vector<string> listOrder;
+        if ( ModuleDependencyOrder::sortByDependency( makeDependsOnMap(), listSubgraphName, listOrder ) == false )
         {
             markGraphBroken( "dependency cycle" );
             return unexpected( Error{ ErrorType::Cycle, "the module dependencies form a cycle - restart the process" } );
         }
 
-        SW_LOG_TRACE_ID( "ModuleHotReloadManager.CascadeReloadCount", "Cascade reload count=%#", static_cast<uint32>( orders.size() ) );
+        SW_LOG_TRACE_ID( "ModuleHotReloadManager.CascadeReloadCount", "Cascade reload count=%#", static_cast<uint32>( listOrder.size() ) );
 
         Stopwatch             phaseWatch;
-        vector<PreparedEntry> preparedList;
-        expected<void>        prepared = prepareCascade( orders, preparedList );
+        vector<PreparedEntry> listPrepared;
+        expected<void>        prepared = prepareCascade( listOrder, listPrepared );
         _cascadePhases._prepare        = phaseWatch.getElapsed();
         if ( prepared.has_value() == false )
         {
-            abortPrepared( preparedList );
+            abortPrepared( listPrepared );
             return prepared;
         }
 
@@ -1086,18 +1086,18 @@ namespace sw
         // 나중에 더한 것(바깥 층)부터 부르고 처음 거절에서 멈춘다. 콜백이 자기 구독을 놓아도 그 항목은 순회가 끝난 뒤 빠진다.
         phaseWatch.restart();
         const bool bCommitAccepted = _onBeforeCommitBatch.broadcastUntilReverse( []( bool bAccepted )
-        { return bAccepted == false; }, orders ) == false;
+        { return bAccepted == false; }, listOrder ) == false;
         _cascadePhases._suspend    = phaseWatch.getElapsed();
         if ( bCommitAccepted == false )
         {
             SW_LOG_ERROR_ID( "ModuleHotReloadManager.CascadeReloadRefusedBefore", "Cascade reload refused before the first commit — keeping the previous modules" );
-            abortPrepared( preparedList );
+            abortPrepared( listPrepared );
             return unexpected( Error{ ErrorType::Conflict, "the host refused the swap before the first commit (see the log)" } );
         }
 
         _deferredUnloadQueue.beginBatch();
         phaseWatch.restart();
-        const expected<void> committed = commitCascade( preparedList );
+        const expected<void> committed = commitCascade( listPrepared );
         _cascadePhases._commit         = phaseWatch.getElapsed();
         return committed;
     }
@@ -1105,7 +1105,7 @@ namespace sw
     ModuleHotReloadManager::ModuleRecord::ModuleRecord() noexcept
         : _client{}
         , _moduleName{}
-        , _dependsOnList{}
+        , _listDependsOn{}
         , _originalModulePath{}
         , _tempModulePath{}
         , _libraryName{}

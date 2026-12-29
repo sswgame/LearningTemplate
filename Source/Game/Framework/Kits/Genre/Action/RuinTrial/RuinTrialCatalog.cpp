@@ -31,7 +31,7 @@ namespace sw
 
     RuinTrialCatalog::RuinTrialCatalog()
         : _rules{}
-        , _loads{}
+        , _listLoad{}
         , _catalogGear{}
         , _catalogStance{}
         , _catalogFoe{}
@@ -50,12 +50,12 @@ namespace sw
 
     const RuinTrialLoadDef& RuinTrialCatalog::findLoad( float32 ratio ) const
     {
-        for ( const RuinTrialLoadDef& load : _loads )
+        for ( const RuinTrialLoadDef& load : _listLoad )
         {
             if ( ratio <= load._maxRatio )
                 return load;
         }
-        return _loads.back();
+        return _listLoad.back();
     }
 
     XMLElementReadResult RuinTrialCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
@@ -65,8 +65,8 @@ namespace sw
             return XMLElementReadResult::makeFailed();
         _rules = rules;
 
-        using Element                        = XMLCatalogElement<RuinTrialCatalog>;
-        static constexpr Element kElements[] = {
+        using Element                          = XMLCatalogElement<RuinTrialCatalog>;
+        static constexpr Element kArrElement[] = {
             Element::of<&RuinTrialCatalog::loadLoad>( "Load" ),
             Element::of<&RuinTrialCatalog::loadGear>( "Gear" ),
             Element::of<&RuinTrialCatalog::loadStance>( "Stance" ),
@@ -81,9 +81,9 @@ namespace sw
             Element::of<&RuinTrialCatalog::loadDefense>( "Defense" ),
             Element::of<&RuinTrialCatalog::loadStamina>( "Stamina" ),
         };
-        const XMLElementReadResult result = XMLCatalogLoader::readInDocumentOrder( *this, root, context, kElements );
+        const XMLElementReadResult result = XMLCatalogLoader::readInDocumentOrder( *this, root, context, kArrElement );
 
-        const bool bLists    = _loads.empty() == false && _catalogGear.getAll().empty() == false && _catalogStance.getAll().empty() == false;
+        const bool bLists    = _listLoad.empty() == false && _catalogGear.getAll().empty() == false && _catalogStance.getAll().empty() == false;
         const bool bPhrase   = _catalogPhrase.getAll().empty() == false && _catalogWord.getAll().empty() == false;
         const bool bSingle   = _singleMask == RuinTrialSingleElement::All;
         const bool bComplete = bLists && bPhrase;
@@ -98,14 +98,14 @@ namespace sw
     bool RuinTrialCatalog::loadLoad( const XMLNode& node, ValidationContext& context )
     {
         auto [def, bValid]     = XMLFields::readProperties<RuinTrialLoadDef>( node, context );
-        const bool bOutOfOrder = _loads.empty() == false && def._maxRatio <= _loads.back()._maxRatio;
+        const bool bOutOfOrder = _listLoad.empty() == false && def._maxRatio <= _listLoad.back()._maxRatio;
         if ( bValid && bOutOfOrder )
         {
             context.addError( "RuinTrial.LoadOrder", "<Load id=\"%#\"> must have a larger maxRatio than the one before it", def._id.c_str() );
             bValid = false;
         }
         if ( bValid )
-            _loads.push_back( def );
+            _listLoad.push_back( def );
         return bValid;
     }
 

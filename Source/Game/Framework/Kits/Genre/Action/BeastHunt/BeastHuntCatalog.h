@@ -188,9 +188,9 @@ namespace sw
         Duration _reload{ Duration::fromSeconds( 1 ) };
 
         PROPERTY( RepeatedElement, Name = "Move" )
-        vector<BeastHuntMoveDef> _moves{};
+        vector<BeastHuntMoveDef> _listMove{};
         PROPERTY( RepeatedElement, Name = "Sharpness" )
-        vector<BeastHuntSharpnessDef> _sharpnesses{};
+        vector<BeastHuntSharpnessDef> _listSharpness{};
 
         bool isRanged() const { return _magazine > 0; }
     };
@@ -260,7 +260,7 @@ namespace sw
         PROPERTY( Required )
         hashed_string _id{};
 
-        vector<BeastHuntSetBonusDef> _bonuses{};
+        vector<BeastHuntSetBonusDef> _listBonus{};
     };
 
     /** @brief `<Loadout>` 의 `<Piece>` 한 줄입니다. */
@@ -284,7 +284,7 @@ namespace sw
         PROPERTY()
         string _name{};
 
-        vector<hashed_string> _armors{};
+        vector<hashed_string> _listArmor{};
     };
 
     /**
@@ -431,10 +431,10 @@ namespace sw
 
         AwakeningRules               _rage{};
         BeastHuntRivalDef            _rival{}; ///< `_id` 가 비면 영역 다툼이 없다
-        vector<BeastHuntAttackDef>   _attacks{};
+        vector<BeastHuntAttackDef>   _listAttack{};
         BeastHuntHeavyDef            _heavy{};
-        vector<BeastHuntWeaknessDef> _weaknesses{};
-        vector<BeastHuntWaypointDef> _waypoints{}; ///< 비면 처음부터 사냥꾼을 안다
+        vector<BeastHuntWeaknessDef> _listWeakness{};
+        vector<BeastHuntWaypointDef> _listWaypoint{}; ///< 비면 처음부터 사냥꾼을 안다
     };
 
     /** @brief 사냥터의 물웅덩이 하나입니다(`<Water id x z radius table/>`). 잠수하면 괴물이 못 보고, 바닥의 것을 한 번 건집니다. */
@@ -587,7 +587,7 @@ namespace sw
         GameCatalog<BeastHuntWaterDef>   _catalogWater;
         GameCatalog<BeastHuntMonsterDef> _catalogMonster;
         GameCatalog<BeastHuntSetDef>     _catalogSet;
-        vector<BeastHuntPartyDef>        _parties;
+        vector<BeastHuntPartyDef>        _listParty;
         GameCatalog<BeastHuntSeasonDef>  _catalogSeason;
         ItemStackList                    _starterPantry;
     };

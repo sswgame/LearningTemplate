@@ -50,23 +50,23 @@ namespace sw
 
             static string makePairGlyph( const utf8* pFormat, const ActionBinding& binding, InputGlyphStyle style )
             {
-                return formatGlyph( pFormat, InputKey::toGlyphText( binding._slots[0], style ), InputKey::toGlyphText( binding._slots[1], style ) );
+                return formatGlyph( pFormat, InputKey::toGlyphText( binding._arrSlot[0], style ), InputKey::toGlyphText( binding._arrSlot[1], style ) );
             }
 
             static string makeKeyboardSingleGlyph( const ActionBinding& binding, InputGlyphStyle style )
             {
-                return isKeyboardOrMouseSlot( binding._slots[0] ) ? makeSingleGlyph( binding._slots[0], style ) : string{};
+                return isKeyboardOrMouseSlot( binding._arrSlot[0] ) ? makeSingleGlyph( binding._arrSlot[0], style ) : string{};
             }
 
             static string makeKeyboardAxisGlyph( const ActionBinding& binding, InputGlyphStyle style )
             {
-                return isKeyboardOrMouseSlot( binding._slots[0] ) ? makePairGlyph( "[ %# / %# ]", binding, style ) : string{};
+                return isKeyboardOrMouseSlot( binding._arrSlot[0] ) ? makePairGlyph( "[ %# / %# ]", binding, style ) : string{};
             }
 
             static string makeVector2DGlyph( const ActionBinding& binding, InputGlyphStyle style )
             {
-                return formatGlyph( "[ %#%#%#%# ]", InputKey::toGlyphText( binding._slots[0], style ), InputKey::toGlyphText( binding._slots[1], style ),
-                                    InputKey::toGlyphText( binding._slots[2], style ), InputKey::toGlyphText( binding._slots[3], style ) );
+                return formatGlyph( "[ %#%#%#%# ]", InputKey::toGlyphText( binding._arrSlot[0], style ), InputKey::toGlyphText( binding._arrSlot[1], style ),
+                                    InputKey::toGlyphText( binding._arrSlot[2], style ), InputKey::toGlyphText( binding._arrSlot[3], style ) );
             }
 
             static string makeChordGlyph( const ActionBinding& binding, InputGlyphStyle style ) { return makePairGlyph( "[ %# + %# ]", binding, style ); }
@@ -77,19 +77,19 @@ namespace sw
 
             static string makeDragGlyph( const ActionBinding& binding, InputGlyphStyle style )
             {
-                return formatGlyph( "[ Drag %# ]", InputKey::toGlyphText( binding._slots[0], style ) );
+                return formatGlyph( "[ Drag %# ]", InputKey::toGlyphText( binding._arrSlot[0], style ) );
             }
 
             static string makeShortcutGlyph( const ActionBinding& binding, InputGlyphStyle style )
             {
                 StringBuilder<constant::buffer::kMax128> builder;
                 builder.append( "[ " );
-                for ( const ModifierKeyTable::Info& info : ModifierKeyTable::kInfos )
+                for ( const ModifierKeyTable::Info& info : ModifierKeyTable::kArrInfo )
                 {
                     if ( EnumUtil::hasAnyFlag( binding._modifierMask, info._bit ) )
                         builder.appendFormat( "%# + ", info._pGlyph );
                 }
-                builder.appendFormat( "%# ]", InputKey::toGlyphText( binding._slots[0], style ) );
+                builder.appendFormat( "%# ]", InputKey::toGlyphText( binding._arrSlot[0], style ) );
                 return builder.toString();
             }
 
@@ -97,12 +97,12 @@ namespace sw
 
             static string makeGamepadSingleGlyph( const ActionBinding& binding, InputGlyphStyle style )
             {
-                return binding._slots[0]._deviceType == InputDeviceType::Gamepad ? makeSingleGlyph( binding._slots[0], style ) : string{};
+                return binding._arrSlot[0]._deviceType == InputDeviceType::Gamepad ? makeSingleGlyph( binding._arrSlot[0], style ) : string{};
             }
 
             static string makeGamepadAxisGlyph( const ActionBinding& binding, InputGlyphStyle style )
             {
-                return binding._slots[0]._deviceType == InputDeviceType::Gamepad ? makePairGlyph( "[ %# / %# ]", binding, style ) : string{};
+                return binding._arrSlot[0]._deviceType == InputDeviceType::Gamepad ? makePairGlyph( "[ %# / %# ]", binding, style ) : string{};
             }
 
             static string makeStickGlyph( const ActionBinding& binding, InputGlyphStyle /*style*/ ) { return binding._stick == GamepadStick::Left ? "[ L-Stick ]" : "[ R-Stick ]"; }
@@ -115,7 +115,7 @@ namespace sw
             static bool addAxis1D( VirtualInputScript& script, const InputMap& /*inputMap*/, const ActionBinding& binding, uint32 frameIndex, uint32 holdFrameCount, const float2& value )
             {
                 // 슬롯: 0 음 · 1 양
-                return value._x == 0.0f || script.addTap( frameIndex, binding._slots[value._x < 0.0f ? 0 : 1], holdFrameCount );
+                return value._x == 0.0f || script.addTap( frameIndex, binding._arrSlot[value._x < 0.0f ? 0 : 1], holdFrameCount );
             }
 
             static bool addVector2D( VirtualInputScript& script, const InputMap& /*inputMap*/, const ActionBinding& binding, uint32 frameIndex, uint32 holdFrameCount, const float2& value )
@@ -126,7 +126,7 @@ namespace sw
                 for ( uint32 slotIndex = 0; slotIndex < 4; ++slotIndex )
                 {
                     if ( bPressed[slotIndex] )
-                        bOk = bOk && script.addTap( frameIndex, binding._slots[slotIndex], holdFrameCount );
+                        bOk = bOk && script.addTap( frameIndex, binding._arrSlot[slotIndex], holdFrameCount );
                 }
                 return bOk;
             }
@@ -164,7 +164,7 @@ namespace sw
                 if ( binding._holdAction.empty() )
                     return true;
                 const ActionBinding* const pHold = inputMap.findFirstBinding( binding._holdAction, &ActionBinding::isButton, InputDeviceType::Gamepad );
-                return pHold != nullptr && script.addTap( frameIndex, pHold->_slots[0], holdFrameCount );
+                return pHold != nullptr && script.addTap( frameIndex, pHold->_arrSlot[0], holdFrameCount );
             }
         };
 
@@ -177,7 +177,7 @@ namespace sw
 
         // 칸 차례는 `BindingTypeInfo` 선언 차례다: 이름, 충돌 슬롯, 리바인드 슬롯, 누름 슬롯, 소비 슬롯(시작, 수), 슬롯 장치, 읽는 장치, 상대값, 연속값, 가상 축 입력, 키보드 표기, 패드 표기, 읽기, 쓰기
         // clang-format off
-        constexpr auto kBindingTypeInfos = EnumArray<BindingType, BindingTypeInfo>::makeKeyed( {
+        constexpr auto kArrBindingTypeInfo = EnumArray<BindingType, BindingTypeInfo>::makeKeyed( {
             { BindingType::SingleSlot, { "bind", 1, 0, 1, 0, 1, kAnyDevice, kSlot0, false, false, nullptr,
                                          &Glyph::makeKeyboardSingleGlyph, &Glyph::makeGamepadSingleGlyph, &XML::readBind, &XML::writeBind } },
             { BindingType::Axis1DComposite, { "axis1d", 2, kNoRebind, 0, 0, 2, kAnyDevice, kSlot0, false, false, &Glyph::addAxis1D,
@@ -206,7 +206,7 @@ namespace sw
 
     const BindingTypeInfo* BindingTypes::find( BindingType type )
     {
-        return type < BindingType::Count ? &kBindingTypeInfos[type] : nullptr;
+        return type < BindingType::Count ? &kArrBindingTypeInfo[type] : nullptr;
     }
 
     const utf8* BindingTypes::toName( BindingType type )
@@ -221,7 +221,7 @@ namespace sw
         for ( const BindingType type : EnumRange<BindingType>{} )
         {
             // string_view 오버로드를 쓴다. `name.data()` 는 널 종료가 보장되지 않는다.
-            if ( StringUtil::equals( name, string_view{ kBindingTypeInfos[type]._pXMLName } ) )
+            if ( StringUtil::equals( name, string_view{ kArrBindingTypeInfo[type]._pXMLName } ) )
                 return type;
         }
         return nullopt;
@@ -272,6 +272,6 @@ namespace sw
     {
         const BindingTypeInfo* pInfo        = BindingTypes::find( _type );
         const bool             bFixedDevice = pInfo != nullptr && pInfo->_readDevice != kSlot0;
-        return bFixedDevice ? pInfo->_readDevice : _slots[0]._deviceType;
+        return bFixedDevice ? pInfo->_readDevice : _arrSlot[0]._deviceType;
     }
 } // namespace sw

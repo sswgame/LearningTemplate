@@ -5,7 +5,7 @@
  * @details 내비메시 경로(`SceneNavigationSubsystem::requestPath`)와 격자 A*(GameFramework `GridPathSolver` — RTS 유닛 경로)가 함께 쓰는 한 벌입니다. 바뀌는 것(무엇을 어떻게 구하는가)은
  *          풀이 타입 `TSolver` 하나가 갖습니다:
  *          - `using Job = …;` — 질의와 결과를 함께 담는 값(기본 생성 · 이동 가능). 요청자가 질의 칸을 채워 넘기고, 받을 때 결과 칸을 읽는다.
- *          - `void prepareBatch( vector<Job>& inoutJobs, uint32 chunkCount )` — 게임 스레드, 워커에 넘기기 직전. 질의가 가리키는 자원을 풀고(에이전트 종류 → 내비메시) 구간마다의 스크래치를 마련한다.
+ *          - `void prepareBatch( vector<Job>& inoutListJob, uint32 chunkCount )` — 게임 스레드, 워커에 넘기기 직전. 질의가 가리키는 자원을 풀고(에이전트 종류 → 내비메시) 구간마다의 스크래치를 마련한다.
  *          - `void solve( Job& inoutJob, uint32 chunkIndex )` — 워커. 자기 일과 자기 구간의 스크래치만 만진다(구간 하나는 태스크 하나라 구간 스크래치를 둘이 함께 쓰지 않는다).
  *
  *          언제 무엇이 도는가(형식이 정한다):
@@ -128,10 +128,10 @@ namespace sw
 
         explicit PathRequestQueue( TSolver& solver )
             : _slotTable{}
-            , _pendingList{}
-            , _inFlightJobs{}
-            , _inFlightHandles{}
-            , _chunks{}
+            , _listPending{}
+            , _listInFlightJob{}
+            , _listInFlightHandle{}
+            , _listChunk{}
             , _taskGroup{}
             , _pSolver{ &solver }
             , _completedCount{ 0 }
@@ -157,7 +157,7 @@ namespace sw
         {
             ScopedLock<SpinLock>    lock{ _lock };
             const PathRequestHandle handle = _slotTable.insert( Slot{ std::move( job ), PathRequestState::Pending } );
-            _pendingList.push_back( handle );
+            _listPending.push_back( handle );
             ++_ticketCount;
             return Handle{ this, handle };
         }
@@ -204,45 +204,45 @@ namespace sw
          */
         void launch( string_view taskName, TaskSubsystem* pTaskManager, uint32 maxJobCount )
         {
-            if ( _inFlightJobs.empty() == false )
+            if ( _listInFlightJob.empty() == false )
                 (void)complete(); // 수확하지 않고 다시 넘기는 자리 — 결과는 칸에 들고 증표는 여기서 쓸 데가 없다
             {
                 ScopedLock<SpinLock> lock{ _lock };
                 size_t               takenCount = 0;
-                for ( ; takenCount < _pendingList.size() && _inFlightHandles.size() < maxJobCount; ++takenCount )
+                for ( ; takenCount < _listPending.size() && _listInFlightHandle.size() < maxJobCount; ++takenCount )
                 {
                     // 줄에 선 뒤 취소했으면 칸의 세대가 올랐다 — 넘기지 않는다(상한에 세지 않는다).
-                    const PathRequestHandle& handle = _pendingList[takenCount];
+                    const PathRequestHandle& handle = _listPending[takenCount];
                     Slot* const              pSlot  = _slotTable.find( handle );
                     if ( pSlot == nullptr )
                         continue;
-                    _inFlightJobs.push_back( std::move( pSlot->_job ) );
-                    _inFlightHandles.push_back( handle );
+                    _listInFlightJob.push_back( std::move( pSlot->_job ) );
+                    _listInFlightHandle.push_back( handle );
                 }
-                _pendingList.erase( _pendingList.begin(), _pendingList.begin() + static_cast<ptrdiff_t>( takenCount ) );
+                _listPending.erase( _listPending.begin(), _listPending.begin() + static_cast<ptrdiff_t>( takenCount ) );
             }
-            const uint32 jobCount = static_cast<uint32>( _inFlightJobs.size() );
+            const uint32 jobCount = static_cast<uint32>( _listInFlightJob.size() );
             if ( jobCount == 0 )
                 return;
             const bool   bWorkers   = pTaskManager != nullptr;
             const uint32 chunkLimit = bWorkers ? pTaskManager->getWorkerCount() + 1 : 1;
             const uint32 chunkCount = MathUtil::max( 1u, MathUtil::min( jobCount, chunkLimit ) );
-            _pSolver->prepareBatch( _inFlightJobs, chunkCount );
-            _chunks.resize( chunkCount );
+            _pSolver->prepareBatch( _listInFlightJob, chunkCount );
+            _listChunk.resize( chunkCount );
             // 구간마다 이어진 범위 — 일이 서로 독립이라 나누는 모양은 결과에 영향이 없다.
             for ( uint32 chunkIndex = 0; chunkIndex < chunkCount; ++chunkIndex )
             {
-                ChunkTask&   chunk = _chunks[chunkIndex];
+                ChunkTask&   chunk = _listChunk[chunkIndex];
                 const uint32 start = static_cast<uint32>( ( static_cast<uint64>( jobCount ) * chunkIndex ) / chunkCount );
                 const uint32 end   = static_cast<uint32>( ( static_cast<uint64>( jobCount ) * ( chunkIndex + 1 ) ) / chunkCount );
                 chunk._pSolver     = _pSolver;
-                chunk._pJob        = _inFlightJobs.data() + start; // 워커는 컨테이너를 만지지 않는다 — 자기 구간의 포인터만 받는다
+                chunk._pJob        = _listInFlightJob.data() + start; // 워커는 컨테이너를 만지지 않는다 — 자기 구간의 포인터만 받는다
                 chunk._jobCount    = end - start;
                 chunk._chunkIndex  = chunkIndex;
             }
             if ( bWorkers == false )
             {
-                for ( ChunkTask& chunk : _chunks )
+                for ( ChunkTask& chunk : _listChunk )
                 {
                     chunk.run();
                 }
@@ -250,7 +250,7 @@ namespace sw
             }
             TaskSubsystem&             taskManager = *pTaskManager;
             TaskSubsystem::SubmitBatch batch{ taskManager }; // 모두 넣은 뒤 한 번 깨운다
-            for ( ChunkTask& chunk : _chunks )
+            for ( ChunkTask& chunk : _listChunk )
             {
                 TaskHandle task = taskManager.emplaceTask( taskName, SW_DELEGATE_METHOD( TaskDelegate, &ChunkTask::run, &chunk ) );
                 taskManager.addToTaskGroup( _taskGroup, task, taskName );
@@ -263,21 +263,21 @@ namespace sw
         [[nodiscard]] IdleToken complete()
         {
             waitLaunchedTasks();
-            if ( _inFlightJobs.empty() == false )
+            if ( _listInFlightJob.empty() == false )
             {
                 ScopedLock<SpinLock> lock{ _lock };
-                for ( size_t jobIndex = 0; jobIndex < _inFlightJobs.size(); ++jobIndex )
+                for ( size_t jobIndex = 0; jobIndex < _listInFlightJob.size(); ++jobIndex )
                 {
-                    Slot* const pSlot = _slotTable.find( _inFlightHandles[jobIndex] );
+                    Slot* const pSlot = _slotTable.find( _listInFlightHandle[jobIndex] );
                     if ( pSlot == nullptr )
                         continue; // 넘긴 뒤 취소했다 — 결과를 버린다
-                    pSlot->_job   = std::move( _inFlightJobs[jobIndex] );
+                    pSlot->_job   = std::move( _listInFlightJob[jobIndex] );
                     pSlot->_state = PathRequestState::Ready;
                     ++_completedCount;
                 }
             }
-            _inFlightJobs.clear();
-            _inFlightHandles.clear();
+            _listInFlightJob.clear();
+            _listInFlightHandle.clear();
             return IdleToken{};
         }
 
@@ -287,7 +287,7 @@ namespace sw
             (void)complete(); // 아래에서 결과를 모두 버린다 — 증표는 이 함수가 새로 낸다
             ScopedLock<SpinLock> lock{ _lock };
             _slotTable.clear(); // 세대는 이어 간다 — 옛 핸들이 새 요청을 가리키지 않는다
-            _pendingList.clear();
+            _listPending.clear();
             return IdleToken{};
         }
 
@@ -295,7 +295,7 @@ namespace sw
         uint32 getPendingCount() const
         {
             ScopedLock<SpinLock> lock{ _lock };
-            return static_cast<uint32>( _pendingList.size() + _inFlightHandles.size() );
+            return static_cast<uint32>( _listPending.size() + _listInFlightHandle.size() );
         }
         /** @brief 수확한 결과 수(누적, 진단)입니다. 취소해 버린 것은 세지 않습니다. */
         uint64 getCompletedCount() const
@@ -349,10 +349,10 @@ namespace sw
 
     private:
         SlotHandleTable<Slot, SlotTableSync::External> _slotTable SW_GUARDED_BY( _lock ); ///< 요청 칸(칸 번호 + 세대) — 이 줄의 잠금이 지킨다
-        vector<PathRequestHandle> _pendingList                    SW_GUARDED_BY( _lock ); ///< 요청 순서 — 워커에 넘기는 순서다
-        vector<Job>                                               _inFlightJobs;          ///< 주인 스레드가 `launch` 에서 채우고 `complete` 에서 비운다. 그 사이 워커만 원소를 쓴다
-        vector<PathRequestHandle>                                 _inFlightHandles;       ///< `_inFlightJobs` 과 같은 순서의 핸들
-        vector<ChunkTask>                                         _chunks;
+        vector<PathRequestHandle> _listPending                    SW_GUARDED_BY( _lock ); ///< 요청 순서 — 워커에 넘기는 순서다
+        vector<Job>                                               _listInFlightJob;       ///< 주인 스레드가 `launch` 에서 채우고 `complete` 에서 비운다. 그 사이 워커만 원소를 쓴다
+        vector<PathRequestHandle>                                 _listInFlightHandle;    ///< `_listInFlightJob` 과 같은 순서의 핸들
+        vector<ChunkTask>                                         _listChunk;
         TaskGroupHandle                                           _taskGroup; ///< 이 줄이 낸 태스크 전부(주인 하나가 묶는다 — `NavMeshState::_bakeTaskGroup` 와 같은 모양)
         TSolver*                                                  _pSolver;
         uint64 _completedCount                                    SW_GUARDED_BY( _lock );

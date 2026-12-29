@@ -77,14 +77,14 @@ namespace sw
             {
                 string bakeRetarget;
                 context._commandLine.overrideIfGiven( DevToolsArguments::kBakeRetarget, bakeRetarget );
-                const vector<string_view> arguments = StringUtil::split( bakeRetarget, ",", StringUtil::kSplitDropEmpty );
-                if ( arguments.size() != 3 )
+                const vector<string_view> listArgument = StringUtil::split( bakeRetarget, ",", StringUtil::kSplitDropEmpty );
+                if ( listArgument.size() != 3 )
                 {
                     SW_LOG_ERROR_ID( "Headless.BakeRetargetExpectsProfile", "--bake-retarget expects <profile>,<source clip>,<output clip>" );
                     return false;
                 }
                 // 스탬프가 없는 출력이라 버전 관리 트리에 쓰지 않는다. 콘텐츠의 리타깃 클립은 모델 임포트 규칙의 리타깃 줄(`--import-models`)이 스탬프 · 판과 함께 굽는다.
-                const string_view outClipPath = StringUtil::trim( arguments[2] );
+                const string_view outClipPath = StringUtil::trim( listArgument[2] );
                 if ( AssetPaths::isUnderSourceControl( outClipPath ) )
                 {
                     SW_LOG_ERROR_ID( "Headless.BakeRetargetIntoContent", "--bake-retarget writes '%#' inside the versioned content tree - bake content clips through the retarget lines of ModelImportConfig (--import-models), and point this tool at a build or temp folder", outClipPath );
@@ -92,7 +92,7 @@ namespace sw
                 }
                 // 출력이 부르는 쪽이 고른 자리라 스탬프가 없다. 섞은 해시는 버리고 키만 쓴다.
                 const BakeStepKey<PoseRetargeter> key = BakeStepList<PoseRetargeter>::mixVersions( 0, bakeRetarget ).makeKey<PoseRetargeter>();
-                return PoseRetargeter::bakeClipFile( key, AssetID{ StringUtil::trim( arguments[0] ) }, AssetID{ StringUtil::trim( arguments[1] ) }, outClipPath );
+                return PoseRetargeter::bakeClipFile( key, AssetID{ StringUtil::trim( listArgument[0] ) }, AssetID{ StringUtil::trim( listArgument[1] ) }, outClipPath );
             }
         };
     } // namespace

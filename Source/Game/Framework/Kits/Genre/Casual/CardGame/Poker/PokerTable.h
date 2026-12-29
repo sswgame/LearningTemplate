@@ -45,9 +45,9 @@ namespace sw
      */
     struct SW_KIT_API PokerHandValue
     {
-        Card          _bestArray[5]{}; ///< 고른 5장이다
-        uint32        _score{ 0 };     ///< 클수록 센 패이고, 같으면 무승부이다
-        uint8         _tieBreaks[5]{}; ///< 비교 숫자이다(2..14, 0 은 없음)
+        Card          _arrBest[5]{};     ///< 고른 5장이다
+        uint32        _score{ 0 };       ///< 클수록 센 패이고, 같으면 무승부이다
+        uint8         _arrTieBreak[5]{}; ///< 비교 숫자이다(2..14, 0 은 없음)
         PokerHandRank _rank{ PokerHandRank::HighCard };
 
         static constexpr uint8 kAceHigh = 14;
@@ -108,7 +108,7 @@ namespace sw
         REFLECT_BODY();
 
         PROPERTY()
-        array<Card, 2> _holes{};
+        array<Card, 2> _arrHole{};
         PROPERTY( Min = 0 )
         int32 _stack{ 0 }; ///< 앞에 남은 칩
         PROPERTY( Min = 0 )
@@ -134,7 +134,7 @@ namespace sw
         REFLECT_BODY();
 
         PROPERTY()
-        vector<int32> _eligibleSeats{}; ///< 이 팟을 가져갈 수 있는 자리이다(폴드하지 않았고 이만큼 냈다)
+        vector<int32> _listEligibleSeat{}; ///< 이 팟을 가져갈 수 있는 자리이다(폴드하지 않았고 이만큼 냈다)
         PROPERTY( Min = 0 )
         int32 _amount{ 0 };
 
@@ -142,12 +142,12 @@ namespace sw
          * @brief 자리별로 낸 금액에서 메인 팟과 사이드 팟을 만듭니다. 폴드한 자리의 칩은 팟에 들어가지만 가져갈 수 없습니다.
          * @details 가져갈 사람이 같은 이웃 팟은 하나로 합친다. 아무도 가져갈 수 없는 꼭대기(폴드한 사람만 낸 몫)는 아래 팟에 붙는다.
          */
-        static void makePots( const vector<int32>& contributions, const vector<uint8>& foldedList, vector<PokerPot>& outPots );
+        static void makePots( const vector<int32>& listContribution, const vector<uint8>& listFolded, vector<PokerPot>& outListPot );
         /**
          * @brief 팟마다 가장 높은 점수(`PokerHandValue::_score`)를 가진 자리들이 나눠 갖습니다. 나눠지지 않는 칩은 @p firstSeat 부터
-         *        자리 순서로 한 개씩 줍니다(버튼 왼쪽부터). @p outWonList 은 자리별로 받은 칩입니다.
+         *        자리 순서로 한 개씩 줍니다(버튼 왼쪽부터). @p outListWon 은 자리별로 받은 칩입니다.
          */
-        static void distributePots( const vector<PokerPot>& pots, const vector<uint32>& scores, int32 firstSeat, vector<int32>& outWonList );
+        static void distributePots( const vector<PokerPot>& listPot, const vector<uint32>& listScore, int32 firstSeat, vector<int32>& outListWon );
     };
 
     /** @brief 테이블에서 일어난 일을 알리는 이벤트입니다. */
@@ -196,10 +196,10 @@ namespace sw
         PokerTable();
 
         /**
-         * @brief 자리 수는 @p stacks 의 길이입니다. 버튼은 마지막 자리에서 시작하므로 첫 판에는 0번이 됩니다.
+         * @brief 자리 수는 @p listStack 의 길이입니다. 버튼은 마지막 자리에서 시작하므로 첫 판에는 0번이 됩니다.
          * @return 설정이 선언된 범위 안이고 칩이 모두 0 이상이면 true 입니다. 밖이면 오류를 남기고 false 이며 상태를 바꾸지 않습니다.
          */
-        [[nodiscard]] bool initialize( const PokerRules& settings, const vector<int32>& stacks );
+        [[nodiscard]] bool initialize( const PokerRules& settings, const vector<int32>& listStack );
         /** @brief 덱을 섞어 판을 엽니다. 판이 진행 중이거나 칩이 있는 자리가 둘 미만이면 false 를 반환하고 칩은 그대로입니다. */
         [[nodiscard]] bool startHand( DeterministicRandom32& random );
         /** @brief `startHand` 와 같되 키를 모르면 순서를 알 수 없게(`CardPile::shuffleSecret`) 섞습니다. 패를 숨기는 온라인 판의 서버가 씁니다. 같은 키와 판 번호(@p dealID)면 같은 판입니다. */
@@ -218,8 +218,8 @@ namespace sw
          */
         SW_DECLARE_STATE_IO();
 
-        int32            getSeatCount() const { return static_cast<int32>( _seats.size() ); }
-        const PokerSeat& getSeat( int32 seat ) const { return _seats[static_cast<size_t>( seat )]; }
+        int32            getSeatCount() const { return static_cast<int32>( _listSeat.size() ); }
+        const PokerSeat& getSeat( int32 seat ) const { return _listSeat[static_cast<size_t>( seat )]; }
         PokerStreet      getStreet() const { return _street; }
         int32            getCurrentSeat() const { return _currentSeat; }
         /** @brief 지금 레이즈하려면 최소한 이만큼(레이즈 투)을 걸어야 합니다. */
@@ -228,7 +228,7 @@ namespace sw
         bool            canRaise( int32 seat ) const;
         int32           computePotTotal() const;
         const CardPile& getBoard() const { return _board; }
-        void            pollEvents( vector<PokerEvent>& outEvents );
+        void            pollEvents( vector<PokerEvent>& outListEvent );
 
     private:
         [[nodiscard]] bool openHand();
@@ -245,9 +245,9 @@ namespace sw
 
     private:
         PROPERTY( RuntimeState )
-        vector<PokerSeat> _seats{};
+        vector<PokerSeat> _listSeat{};
         PROPERTY( RuntimeState )
-        vector<PokerPot> _lastPots{};
+        vector<PokerPot> _listLastPot{};
         PROPERTY( Transient )
         NotificationBuffer<PokerEvent> _eventBuffer;
         PROPERTY( Transient )

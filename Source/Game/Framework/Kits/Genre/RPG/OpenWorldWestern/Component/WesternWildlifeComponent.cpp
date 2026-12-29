@@ -48,16 +48,16 @@ namespace sw
         return returned;
     }
 
-    void WesternWildlifeComponent::computeDays( const vector<WesternHabitat>& habitats, const WesternHerdRules& rules, bool bPredators, int32 elapsedDays,
+    void WesternWildlifeComponent::computeDays( const vector<WesternHabitat>& listHabitat, const WesternHerdRules& rules, bool bPredators, int32 elapsedDays,
                                                 WesternHerdState& inoutState )
     {
-        const int32 habitatCount = static_cast<int32>( habitats.size() );
-        if ( static_cast<int32>( inoutState._foods.size() ) != habitatCount )
+        const int32 habitatCount = static_cast<int32>( listHabitat.size() );
+        if ( static_cast<int32>( inoutState._listFood.size() ) != habitatCount )
         {
-            inoutState._foods.clear();
-            for ( const WesternHabitat& habitat : habitats )
+            inoutState._listFood.clear();
+            for ( const WesternHabitat& habitat : listHabitat )
             {
-                inoutState._foods.push_back( habitat._foodMax );
+                inoutState._listFood.push_back( habitat._foodMax );
             }
             inoutState._habitat = 0;
         }
@@ -65,7 +65,7 @@ namespace sw
         {
             if ( habitatCount > 0 )
             {
-                int32& food = inoutState._foods[static_cast<size_t>( inoutState._habitat )];
+                int32& food = inoutState._listFood[static_cast<size_t>( inoutState._habitat )];
                 food        = MathUtil::max( 0, food - inoutState._living * rules._foodPerAnimal );
             }
             const bool bHunted = bPredators && rules._predationDays > 0;
@@ -82,22 +82,22 @@ namespace sw
             int32 best = inoutState._habitat;
             for ( int32 index = 0; index < habitatCount; ++index )
             {
-                const WesternHabitat& habitat = habitats[static_cast<size_t>( index )];
-                int32&                food    = inoutState._foods[static_cast<size_t>( index )];
+                const WesternHabitat& habitat = listHabitat[static_cast<size_t>( index )];
+                int32&                food    = inoutState._listFood[static_cast<size_t>( index )];
                 food                          = MathUtil::min( habitat._foodMax, food + habitat._foodPerDay );
-                if ( food > inoutState._foods[static_cast<size_t>( best )] )
+                if ( food > inoutState._listFood[static_cast<size_t>( best )] )
                     best = index;
             }
             bool bFed = true;
             if ( habitatCount > 0 )
             {
-                const bool bShort = inoutState._foods[static_cast<size_t>( inoutState._habitat )] < inoutState._living * rules._foodPerAnimal;
+                const bool bShort = inoutState._listFood[static_cast<size_t>( inoutState._habitat )] < inoutState._living * rules._foodPerAnimal;
                 if ( bShort && best != inoutState._habitat )
                 {
                     inoutState._habitat = best;
                     ++inoutState._migrationCount;
                 }
-                bFed = inoutState._foods[static_cast<size_t>( inoutState._habitat )] > 0;
+                bFed = inoutState._listFood[static_cast<size_t>( inoutState._habitat )] > 0;
             }
             if ( bFed == false )
                 continue; // 굶는 무리는 새끼를 늘리지 않는다
@@ -127,43 +127,43 @@ namespace sw
         const int32 elapsed = _seenDay > 0 ? day + 1 - _seenDay : 0;
         _seenDay            = day + 1;
 
-        vector<WesternInteractionComponent*> livingList;
-        vector<WesternInteractionComponent*> usedList;
+        vector<WesternInteractionComponent*> listLiving;
+        vector<WesternInteractionComponent*> listUsed;
         for ( WesternInteractionComponent* pDeed : manager.getComponentRegistry().getAll<WesternInteractionComponent>() )
         {
             if ( pDeed->isHuntOf( _animal.key() ) == false )
                 continue;
             if ( pDeed->canUse() )
-                livingList.push_back( pDeed );
+                listLiving.push_back( pDeed );
             else
-                usedList.push_back( pDeed );
+                listUsed.push_back( pDeed );
         }
 
         WesternHerdState state;
-        state._foods             = _foods;
-        state._living            = static_cast<int32>( livingList.size() );
-        state._used              = static_cast<int32>( usedList.size() );
+        state._listFood          = _listFood;
+        state._living            = static_cast<int32>( listLiving.size() );
+        state._used              = static_cast<int32>( listUsed.size() );
         state._habitat           = _habitat;
         state._returnProgress    = _progressDays;
         state._predationProgress = _predationProgress;
         state._migrationCount    = _migrationCount;
         const WesternHerdRules rules{ _foodPerAnimal, _predationDays, _minLiving, _regrowDays };
-        computeDays( _habitats, rules, countLiving( _predator.key() ) > 0, elapsed, state );
-        _foods             = state._foods;
+        computeDays( _listHabitat, rules, countLiving( _predator.key() ) > 0, elapsed, state );
+        _listFood          = state._listFood;
         _habitat           = state._habitat;
         _progressDays      = state._returnProgress;
         _predationProgress = state._predationProgress;
         _migrationCount    = state._migrationCount;
 
         // 켜고 끄기는 등록부를 다 돈 뒤에 한다
-        const int32 change = state._living - static_cast<int32>( livingList.size() );
+        const int32 change = state._living - static_cast<int32>( listLiving.size() );
         for ( int32 index = 0; index < change; ++index )
         {
-            usedList[static_cast<size_t>( index )]->restore();
+            listUsed[static_cast<size_t>( index )]->restore();
         }
         for ( int32 index = 0; index < -change; ++index )
         {
-            livingList[static_cast<size_t>( index )]->takeByPredator();
+            listLiving[static_cast<size_t>( index )]->takeByPredator();
         }
         if ( _placedCount != _migrationCount )
             placeHerd( manager );
@@ -172,21 +172,21 @@ namespace sw
     void WesternWildlifeComponent::placeHerd( GameObjectManager& manager )
     {
         _placedCount = _migrationCount;
-        if ( _habitat >= static_cast<int32>( _habitats.size() ) )
+        if ( _habitat >= static_cast<int32>( _listHabitat.size() ) )
             return;
-        vector<WesternInteractionComponent*> herds;
+        vector<WesternInteractionComponent*> listHerd;
         for ( WesternInteractionComponent* pDeed : manager.getComponentRegistry().getAll<WesternInteractionComponent>() )
         {
             if ( pDeed->isHuntOf( _animal.key() ) )
-                herds.push_back( pDeed );
+                listHerd.push_back( pDeed );
         }
         // 등록 차례는 판마다 다를 수 있다 — 오브젝트 id 차례로 세워 같은 동물이 같은 자리에 선다
-        VectorUtil::sort( herds, []( const WesternInteractionComponent* pLeft, const WesternInteractionComponent* pRight )
+        VectorUtil::sort( listHerd, []( const WesternInteractionComponent* pLeft, const WesternInteractionComponent* pRight )
         { return pLeft->getOwner().getObjectID() < pRight->getOwner().getObjectID(); } );
-        const float3 center = _habitats[static_cast<size_t>( _habitat )]._position;
-        for ( size_t index = 0; index < herds.size(); ++index )
+        const float3 center = _listHabitat[static_cast<size_t>( _habitat )]._position;
+        for ( size_t index = 0; index < listHerd.size(); ++index )
         {
-            SceneComponent* const pRoot = herds[index]->getOwner().getPrimarySceneComponent();
+            SceneComponent* const pRoot = listHerd[index]->getOwner().getPrimarySceneComponent();
             if ( pRoot != nullptr )
                 pRoot->teleportTo( center + float3( _spacing * static_cast<float32>( index ), 0.0f, 0.0f ), TeleportType::ResetPhysics );
         }

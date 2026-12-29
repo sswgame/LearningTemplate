@@ -46,33 +46,33 @@ namespace sw
                 AudioDumpSubsystem* const pBuffer = engine::findSubsystem<AudioDumpSubsystem>();
                 if ( pBuffer == nullptr )
                     return; // 엔진 범위가 없다(엔진 없는 오디오 테스트) — 쌓을 곳이 없다
-                vector<float32>& samples      = pBuffer->_samples;
+                vector<float32>& listSample   = pBuffer->_listSample;
                 const size_t     channelCount = AudioChannelLayoutInfo::getChannelCount( layout );
                 const size_t     dumpLimit    = static_cast<size_t>( kMaxDumpSeconds ) * AudioBlockView::kSampleRate * channelCount;
-                if ( samples.size() >= dumpLimit )
+                if ( listSample.size() >= dumpLimit )
                     return;
-                samples.insert( samples.end(), pSample, pSample + static_cast<size_t>( frameCount ) * channelCount );
+                listSample.insert( listSample.end(), pSample, pSample + static_cast<size_t>( frameCount ) * channelCount );
             }
 
             void onStreamEnded( AudioChannelLayout layout ) override
             {
                 AudioDumpSubsystem* const pBuffer = engine::findSubsystem<AudioDumpSubsystem>();
-                if ( pBuffer == nullptr || pBuffer->_samples.empty() )
+                if ( pBuffer == nullptr || pBuffer->_listSample.empty() )
                     return;
-                vector<float32>&   samples      = pBuffer->_samples;
+                vector<float32>&   listSample   = pBuffer->_listSample;
                 const AbsolutePath path         = gv_audioDumpPath.getPath();
                 const uint32       channelCount = AudioChannelLayoutInfo::getChannelCount( layout );
                 if ( channelCount == 0 )
                 {
                     // 범위 밖 레이아웃은 채널 수가 0 이다(`getChannelCount`). 프레임 수를 낼 수 없어 쌓은 것을 버린다.
                     SW_LOG_ERROR_ID( "AudioSubsystem.AudioDumpLayoutInvalid", "Audio dump layout %# has no channels - the dump is dropped", static_cast<int32>( layout ) );
-                    samples.clear();
+                    listSample.clear();
                     return;
                 }
                 vector<uint8> bytes;
-                AudioPCM::encodeWAVFloat32( samples.data(), static_cast<uint32>( samples.size() / channelCount ), channelCount,
+                AudioPCM::encodeWAVFloat32( listSample.data(), static_cast<uint32>( listSample.size() / channelCount ), channelCount,
                                             AudioChannelLayoutInfo::getChannelMask( layout ), AudioBlockView::kSampleRate, bytes );
-                samples.clear();
+                listSample.clear();
                 if ( FileUtil::writeFile( path, bytes ).has_value() == false )
                 {
                     SW_LOG_ERROR_ID( "AudioSubsystem.CouldNotWriteAudio", "Could not write the audio dump '%#'", path.str() );

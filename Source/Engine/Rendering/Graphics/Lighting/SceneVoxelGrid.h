@@ -34,13 +34,13 @@ namespace sw
         /** @brief 격자 칸의 직육면체 구간입니다(축 x · y · z 마다 처음 · 끝 칸, 끝 포함). */
         struct CellRange
         {
-            uint32 _firstArray[3]{};
-            uint32 _lastArray[3]{};
+            uint32 _arrFirst[3]{};
+            uint32 _arrLast[3]{};
 
             /** @brief 구간의 칸 수입니다. */
             uint32 getCellCount() const
             {
-                return ( _lastArray[0] - _firstArray[0] + 1u ) * ( _lastArray[1] - _firstArray[1] + 1u ) * ( _lastArray[2] - _firstArray[2] + 1u );
+                return ( _arrLast[0] - _arrFirst[0] + 1u ) * ( _arrLast[1] - _arrFirst[1] + 1u ) * ( _arrLast[2] - _arrFirst[2] + 1u );
             }
         };
 

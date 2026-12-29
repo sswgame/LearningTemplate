@@ -91,17 +91,17 @@ namespace sw
     void RHIPipelineCacheFile::write()
     {
         // 캐시를 내지 못하면(오류는 백엔드가 남겼다) 저장만 건너뛴다 — 다음 실행이 파이프라인을 새로 만들 뿐이다.
-        vector<uint8> cacheDataBytes;
-        if ( _serialize( cacheDataBytes ) == false || cacheDataBytes.empty() )
+        vector<uint8> listCacheData;
+        if ( _serialize( listCacheData ) == false || listCacheData.empty() )
             return;
         // 새 파이프라인이 없던 실행은 같은 바이트다 — 다시 쓰지 않는다. 드라이버가 같은 내용에 다른 바이트를 내면 쓴다.
-        vector<uint8> savedDataBytes;
-        const bool    bUnchanged = FileUtil::exists( _path ) && FileUtil::readFile( _path, savedDataBytes ).has_value() && savedDataBytes.size() == cacheDataBytes.size() &&
-                                   Memory::compare( savedDataBytes.data(), cacheDataBytes.data(), cacheDataBytes.size() ) == 0;
+        vector<uint8> listSavedData;
+        const bool    bUnchanged = FileUtil::exists( _path ) && FileUtil::readFile( _path, listSavedData ).has_value() && listSavedData.size() == listCacheData.size() &&
+                                   Memory::compare( listSavedData.data(), listCacheData.data(), listCacheData.size() ) == 0;
         if ( bUnchanged )
-            SW_LOG_INFO_ID( "RHI.PipelineCacheUnchanged", "Pipeline cache unchanged (%# bytes) - not saved.", cacheDataBytes.size() );
-        else if ( FileUtil::writeFile( _path, cacheDataBytes ).has_value() )
-            SW_LOG_INFO_ID( "RHI.SavedPipelineCacheBytes", "Saved pipeline cache (%# bytes).", cacheDataBytes.size() );
+            SW_LOG_INFO_ID( "RHI.PipelineCacheUnchanged", "Pipeline cache unchanged (%# bytes) - not saved.", listCacheData.size() );
+        else if ( FileUtil::writeFile( _path, listCacheData ).has_value() )
+            SW_LOG_INFO_ID( "RHI.SavedPipelineCacheBytes", "Saved pipeline cache (%# bytes).", listCacheData.size() );
         else
             SW_LOG_WARNING_ID( "RHI.CouldNotSavePipelineCache", "Could not save the pipeline cache - the next run builds pipelines from scratch" );
     }
@@ -111,11 +111,11 @@ namespace sw
         return Hasher{}.add( vendor, TextCase::Exact ).add( renderer, TextCase::Exact ).add( version, TextCase::Exact ).finish();
     }
 
-    uint64 RHIProgramBinaryTable::computeProgramKey( uint64 driverHash, std::initializer_list<const RHICompiledShaderStage*> stages )
+    uint64 RHIProgramBinaryTable::computeProgramKey( uint64 driverHash, std::initializer_list<const RHICompiledShaderStage*> listStage )
     {
         Hasher hasher;
-        hasher.add( driverHash ).add( static_cast<uint32>( stages.size() ) );
-        for ( const RHICompiledShaderStage* pStage : stages )
+        hasher.add( driverHash ).add( static_cast<uint32>( listStage.size() ) );
+        for ( const RHICompiledShaderStage* pStage : listStage )
         {
             hasher.add( pStage->_entryPoint, TextCase::Exact ).add( static_cast<uint64>( pStage->_bytecode.size() ) );
             hasher.add( pStage->_bytecode.data(), pStage->_bytecode.size() );
@@ -125,7 +125,7 @@ namespace sw
 
     RHIProgramBinaryTable::RHIProgramBinaryTable( uint64 maxBytes )
         : _mutex{}
-        , _entryMap{}
+        , _mapEntry{}
         , _byteCount{ 0 }
         , _maxBytes{ maxBytes }
     {
@@ -134,7 +134,7 @@ namespace sw
     expected<void> RHIProgramBinaryTable::load( const vector<uint8>& bytes, uint64 driverHash )
     {
         const ScopedLock<mutex> lock{ _mutex };
-        _entryMap.clear();
+        _mapEntry.clear();
         _byteCount = 0;
         if ( bytes.empty() )
             return {};
@@ -154,8 +154,8 @@ namespace sw
             uint64        _key{ 0 };
             uint32        _binaryFormat{ 0 };
         };
-        vector<LoadedEntry> loadedList;
-        const bool          bRead = reader.readCountedList( loadedList, kProgramTableMinEntryBytes, [&reader]( LoadedEntry& outLoaded )
+        vector<LoadedEntry> listLoaded;
+        const bool          bRead = reader.readCountedList( listLoaded, kProgramTableMinEntryBytes, [&reader]( LoadedEntry& outLoaded )
         {
             outLoaded._key          = reader.readUint64();
             outLoaded._binaryFormat = reader.readUint32();
@@ -163,7 +163,7 @@ namespace sw
         } );
         if ( bRead == false || reader.isFullyRead() == false )
             return unexpected( Error{ ErrorType::InvalidArgument, "program binary cache is truncated or malformed" } );
-        for ( LoadedEntry& loaded : loadedList )
+        for ( LoadedEntry& loaded : listLoaded )
         {
             storeLocked( loaded._key, loaded._binaryFormat, std::move( loaded._binary ) );
         }
@@ -174,15 +174,15 @@ namespace sw
     {
         const ScopedLock<mutex> lock{ _mutex };
         outBytes.clear();
-        if ( _entryMap.empty() )
+        if ( _mapEntry.empty() )
             return false;
         ByteWriter writer{ outBytes };
         kFormat.write( outBytes );
         writer.writeUint64( driverHash );
         const size_t hashOffset = writer.getByteCount();
         writer.writeUint64( 0 );
-        writer.writeUint32( static_cast<uint32>( _entryMap.size() ) );
-        for ( const auto& [key, entry] : _entryMap )
+        writer.writeUint32( static_cast<uint32>( _mapEntry.size() ) );
+        for ( const auto& [key, entry] : _mapEntry )
         {
             writer.writeUint64( key );
             writer.writeUint32( entry._binaryFormat );
@@ -195,8 +195,8 @@ namespace sw
     bool RHIProgramBinaryTable::tryGet( uint64 key, uint32& outBinaryFormat, vector<uint8>& outBinary ) const
     {
         const ScopedLock<mutex> lock{ _mutex };
-        const auto              iter = _entryMap.find( key );
-        if ( iter == _entryMap.end() )
+        const auto              iter = _mapEntry.find( key );
+        if ( iter == _mapEntry.end() )
             return false;
         outBinaryFormat = iter->second._binaryFormat;
         outBinary       = iter->second._binary;
@@ -212,11 +212,11 @@ namespace sw
     void RHIProgramBinaryTable::remove( uint64 key )
     {
         const ScopedLock<mutex> lock{ _mutex };
-        const auto              iter = _entryMap.find( key );
-        if ( iter == _entryMap.end() )
+        const auto              iter = _mapEntry.find( key );
+        if ( iter == _mapEntry.end() )
             return;
         _byteCount -= iter->second._binary.size();
-        _entryMap.erase( key );
+        _mapEntry.erase( key );
     }
 
     uint64 RHIProgramBinaryTable::getByteCount() const
@@ -229,19 +229,19 @@ namespace sw
     {
         if ( binary.empty() || binary.size() > _maxBytes )
             return;
-        const auto iter = _entryMap.find( key );
-        if ( iter != _entryMap.end() )
+        const auto iter = _mapEntry.find( key );
+        if ( iter != _mapEntry.end() )
         {
             _byteCount -= iter->second._binary.size();
-            _entryMap.erase( key );
+            _mapEntry.erase( key );
         }
         if ( _byteCount + binary.size() > _maxBytes )
         {
-            _entryMap.clear(); // shortcut 은 `kDefaultMaxBytes` 주석
+            _mapEntry.clear(); // shortcut 은 `kDefaultMaxBytes` 주석
             _byteCount = 0;
         }
         _byteCount += binary.size();
-        Entry& entry        = _entryMap[key];
+        Entry& entry        = _mapEntry[key];
         entry._binary       = std::move( binary );
         entry._binaryFormat = binaryFormat;
     }

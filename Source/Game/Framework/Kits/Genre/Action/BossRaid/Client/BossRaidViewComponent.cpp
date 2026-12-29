@@ -161,16 +161,16 @@ namespace sw
             return;
         }
         director.setMoveInput( move.clampedToLength( 1.0f ) );
-        const hashed_string* const skillArray[] = { &_skill1Action, &_skill2Action, &_skill3Action, &_skill4Action };
-        for ( int32 slot = 0; slot < static_cast<int32>( SW_COUNT_OF( skillArray ) ); ++slot )
+        const hashed_string* const arrSkill[] = { &_skill1Action, &_skill2Action, &_skill3Action, &_skill4Action };
+        for ( int32 slot = 0; slot < static_cast<int32>( SW_COUNT_OF( arrSkill ) ); ++slot )
         {
-            if ( input.wasActionTriggered( *skillArray[slot] ) )
+            if ( input.wasActionTriggered( *arrSkill[slot] ) )
                 director.pressSkill( slot );
         }
-        const hashed_string* const items[] = { &_potionAction, &_grenadeAction, &_bombAction };
-        for ( int32 slot = 0; slot < static_cast<int32>( SW_COUNT_OF( items ) ); ++slot )
+        const hashed_string* const arrItem[] = { &_potionAction, &_grenadeAction, &_bombAction };
+        for ( int32 slot = 0; slot < static_cast<int32>( SW_COUNT_OF( arrItem ) ); ++slot )
         {
-            if ( input.wasActionTriggered( *items[slot] ) )
+            if ( input.wasActionTriggered( *arrItem[slot] ) )
                 director.pressItem( slot );
         }
         if ( input.wasActionTriggered( _identityAction ) )
@@ -183,13 +183,13 @@ namespace sw
     {
         if ( director.isPreparing() )
             return;
-        const BossRaidEncounter&         encounter                              = director.getEncounter();
-        const BossRaidPhase              stage                                  = encounter.getPhase();
-        const bool                       bEnded                                 = stage == BossRaidPhase::Cleared || stage == BossRaidPhase::Wiped;
-        const int32                      mvp                                    = encounter.findMvpIndex();
-        const SRGBColor                  colors[BossRaidEncounter::kColorCount] = { _redColor, _blueColor, _greenColor };
-        const BossRaidMechanicDef* const pGimmick                               = encounter.findGimmick();
-        const bool                       bColorGimmick                          = pGimmick != nullptr && pGimmick->_type == BossRaidMechanicType::Color;
+        const BossRaidEncounter&         encounter                                = director.getEncounter();
+        const BossRaidPhase              stage                                    = encounter.getPhase();
+        const bool                       bEnded                                   = stage == BossRaidPhase::Cleared || stage == BossRaidPhase::Wiped;
+        const int32                      mvp                                      = encounter.findMvpIndex();
+        const SRGBColor                  arrColor[BossRaidEncounter::kColorCount] = { _redColor, _blueColor, _greenColor };
+        const BossRaidMechanicDef* const pGimmick                                 = encounter.findGimmick();
+        const bool                       bColorGimmick                            = pGimmick != nullptr && pGimmick->_type == BossRaidMechanicType::Color;
 
         for ( int32 index = 0; index < static_cast<int32>( encounter.getMembers().size() ); ++index )
         {
@@ -198,7 +198,7 @@ namespace sw
                 continue;
             const float2    position = director.computeShownMemberPosition( index );
             const float32   lift     = bEnded && index == mvp ? kMvpLift : 0.0f;
-            const SRGBColor color    = bColorGimmick ? colors[member._color] : ( index == director.getLocalMember() ? _playerColor : _allyColor );
+            const SRGBColor color    = bColorGimmick ? arrColor[member._color] : ( index == director.getLocalMember() ? _playerColor : _allyColor );
             (void)_partyViews.show( manager, _fighterPrefab, AbsolutePosition{
                                                                  float3{ position._x, lift, position._y }
             },
@@ -225,7 +225,7 @@ namespace sw
             const float2 pillar = BossRaidEncounter::computePillarPosition( index );
             SRGBColor    color  = _pillarColor;
             if ( bColorGimmick && index < BossRaidEncounter::kColorCount )
-                color = colors[index];
+                color = arrColor[index];
             else if ( pGimmick->_type == BossRaidMechanicType::Position && float2::getDistance( pillar, encounter.getSafeSpot() ) < kPillarScale )
                 color = _safeColor;
             (void)_blockViews.show( manager, _blockPrefab, AbsolutePosition{ float3::fromHorizontal( pillar ) },
@@ -238,8 +238,8 @@ namespace sw
         InstancedMeshComponent* const pMesh = getOwner().findComponentByName<InstancedMeshComponent>( hashed_string( "Telegraph" ) );
         if ( pMesh == nullptr )
             return;
-        vector<InstancedMeshTransform> tiles;
-        tiles.reserve( static_cast<size_t>( kTileCapacity ) ); // 끝 크기가 정해져 있다 — 채우는 동안 다시 할당하지 않는다
+        vector<InstancedMeshTransform> listTile;
+        listTile.reserve( static_cast<size_t>( kTileCapacity ) ); // 끝 크기가 정해져 있다 — 채우는 동안 다시 할당하지 않는다
         const BossRaidEncounter& encounter = director.getEncounter();
         if ( director.isPreparing() == false && encounter.findPattern() != nullptr )
         {
@@ -249,18 +249,18 @@ namespace sw
                 for ( int32 column = -half; column <= half; ++column )
                 {
                     const float2 point{ static_cast<float32>( column ) * kTileSize, static_cast<float32>( row ) * kTileSize };
-                    const bool   bFull    = static_cast<int32>( tiles.size() ) >= kTileCapacity;
+                    const bool   bFull    = static_cast<int32>( listTile.size() ) >= kTileCapacity;
                     const bool   bOutside = point.getLength() > BossRaidEncounter::kArenaRadius || encounter.isInPattern( point ) == false;
                     if ( bFull || bOutside )
                         continue;
                     InstancedMeshTransform tile;
                     tile._position = float3{ point._x, kTileHeight, point._y };
                     tile._scale    = float3{ kTileSize, kTileHeight, kTileSize };
-                    tiles.push_back( tile );
+                    listTile.push_back( tile );
                 }
             }
         }
-        pMesh->moveInstancesPadded( std::move( tiles ), static_cast<size_t>( kTileCapacity ) ); // 늘 같은 수를 내 배치를 다시 짓지 않는다
+        pMesh->moveInstancesPadded( std::move( listTile ), static_cast<size_t>( kTileCapacity ) ); // 늘 같은 수를 내 배치를 다시 짓지 않는다
     }
 
     void BossRaidViewComponent::updateHUD( const BossRaidGameModeComponent& director )
@@ -297,21 +297,21 @@ namespace sw
                                                   .addInteger( "revives", encounter.getRevivesLeft() )
                                                   .str();
 
-        vector<string> skillList;
-        for ( int32 slot = 0; slot < static_cast<int32>( player._cooldowns.size() ); ++slot )
+        vector<string> listSkill;
+        for ( int32 slot = 0; slot < static_cast<int32>( player._listCooldown.size() ); ++slot )
         {
-            const float32    remaining = player._cooldowns[static_cast<size_t>( slot )].getRemaining();
+            const float32    remaining = player._listCooldown[static_cast<size_t>( slot )].getRemaining();
             LocalizedMessage skill     = remaining > 0.0f ? SW_LOCALIZED_MESSAGE( "BossRaid", "SkillCooling" ) : SW_LOCALIZED_MESSAGE( "BossRaid", "Skill" );
-            skill.addInteger( "slot", slot + 1 ).addKey( "name", classDef._skills[static_cast<size_t>( slot )]._name.c_str() );
+            skill.addInteger( "slot", slot + 1 ).addKey( "name", classDef._listSkill[static_cast<size_t>( slot )]._name.c_str() );
             if ( remaining > 0.0f )
                 skill.addInteger( "seconds", static_cast<int32>( remaining ) + 1 );
-            skillList.push_back( skill.str() );
+            listSkill.push_back( skill.str() );
         }
 
-        static constexpr const utf8*     kPillarNames[BossRaidEncounter::kPillarCount] = { SW_LOCKEYREF( "BossRaid", "PillarNorth" ), SW_LOCKEYREF( "BossRaid", "PillarEast" ),
-                                                                                           SW_LOCKEYREF( "BossRaid", "PillarSouth" ), SW_LOCKEYREF( "BossRaid", "PillarWest" ) };
-        static constexpr const utf8*     kColorNames[BossRaidEncounter::kColorCount]   = { SW_LOCKEYREF( "BossRaid", "ColorRed" ), SW_LOCKEYREF( "BossRaid", "ColorBlue" ),
-                                                                                           SW_LOCKEYREF( "BossRaid", "ColorGreen" ) };
+        static constexpr const utf8*     kArrPillarName[BossRaidEncounter::kPillarCount] = { SW_LOCKEYREF( "BossRaid", "PillarNorth" ), SW_LOCKEYREF( "BossRaid", "PillarEast" ),
+                                                                                             SW_LOCKEYREF( "BossRaid", "PillarSouth" ), SW_LOCKEYREF( "BossRaid", "PillarWest" ) };
+        static constexpr const utf8*     kArrColorName[BossRaidEncounter::kColorCount]   = { SW_LOCKEYREF( "BossRaid", "ColorRed" ), SW_LOCKEYREF( "BossRaid", "ColorBlue" ),
+                                                                                             SW_LOCKEYREF( "BossRaid", "ColorGreen" ) };
         string                           prompt;
         const BossRaidMechanicDef* const pGimmick = encounter.findGimmick();
         if ( pGimmick != nullptr )
@@ -326,17 +326,17 @@ namespace sw
                 }
                 case BossRaidMechanicType::Order:
                 {
-                    vector<string> pillars;
+                    vector<string> listPillar;
                     for ( const int32 pillar : encounter.getOrder() )
                     {
-                        pillars.push_back( kPillarNames[pillar] );
+                        listPillar.push_back( kArrPillarName[pillar] );
                     }
-                    gimmick = SW_LOCALIZED_MESSAGE( "BossRaid", "GimmickOrder" ).addKey( "order", LocalizedMessage::join( " ", pillars ) ).str();
+                    gimmick = SW_LOCALIZED_MESSAGE( "BossRaid", "GimmickOrder" ).addKey( "order", LocalizedMessage::join( " ", listPillar ) ).str();
                     break;
                 }
                 case BossRaidMechanicType::Color:
                 {
-                    gimmick = SW_LOCALIZED_MESSAGE( "BossRaid", "GimmickColor" ).addKey( "color", kColorNames[player._color] ).str();
+                    gimmick = SW_LOCALIZED_MESSAGE( "BossRaid", "GimmickColor" ).addKey( "color", kArrColorName[player._color] ).str();
                     break;
                 }
                 case BossRaidMechanicType::Stagger:
@@ -360,7 +360,7 @@ namespace sw
             prompt = SW_LOCKEYREF( "BossRaid", "Enraged" );
         }
         const string result = director.findResultLine();
-        hud.setLines( status, LocalizedMessage::join( "  ", skillList ), result.empty() ? prompt : result );
+        hud.setLines( status, LocalizedMessage::join( "  ", listSkill ), result.empty() ? prompt : result );
     }
 } // namespace sw
 

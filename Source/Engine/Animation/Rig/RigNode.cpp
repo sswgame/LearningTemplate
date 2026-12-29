@@ -37,35 +37,35 @@ namespace sw
         return true;
     }
 
-    bool RigBindContext::tryGetBones( const vector<hashed_string>& names, vector<uint32>& outBones, bool bChain ) const
+    bool RigBindContext::tryGetBones( const vector<hashed_string>& listName, vector<uint32>& outListBone, bool bChain ) const
     {
-        outBones.clear();
-        for ( const hashed_string& name : names )
+        outListBone.clear();
+        for ( const hashed_string& name : listName )
         {
             uint32 bone = 0;
             if ( tryGetBone( name, bone ) == false )
                 return false;
-            outBones.push_back( bone );
+            outListBone.push_back( bone );
         }
         if ( bChain == false )
             return true;
-        for ( size_t index = 1; index < outBones.size(); ++index )
+        for ( size_t index = 1; index < outListBone.size(); ++index )
         {
             // 사슬은 각 본이 다음 본의 조상이어야 한다(사이에 본이 끼어도 된다. 예를 들어 팔뚝, 손목, 손 순서다).
-            if ( _pSkeleton->hasAncestor( outBones[index], outBones[index - 1] ) == false )
+            if ( _pSkeleton->hasAncestor( outListBone[index], outListBone[index - 1] ) == false )
             {
-                SW_LOG_ERROR_ID( "Rig.RigChainBoneNot", "Rig '%#': chain bone '%#' is not a descendant of '%#'", _label, names[index].c_str(), names[index - 1].c_str() );
+                SW_LOG_ERROR_ID( "Rig.RigChainBoneNot", "Rig '%#': chain bone '%#' is not a descendant of '%#'", _label, listName[index].c_str(), listName[index - 1].c_str() );
                 return false;
             }
         }
         return true;
     }
 
-    optional<RigOutputPinRef> RigOutputPin::find( span<const RigOutputPin> pins, string_view output )
+    optional<RigOutputPinRef> RigOutputPin::find( span<const RigOutputPin> listPin, string_view output )
     {
-        for ( uint32 pinIndex = 0; pinIndex < pins.size(); ++pinIndex )
+        for ( uint32 pinIndex = 0; pinIndex < listPin.size(); ++pinIndex )
         {
-            const RigOutputPin& pin = pins[pinIndex];
+            const RigOutputPin& pin = listPin[pinIndex];
             if ( pin._bIndexed == false )
             {
                 if ( output == pin._name )

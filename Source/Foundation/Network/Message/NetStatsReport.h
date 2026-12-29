@@ -36,7 +36,7 @@ namespace sw
         {
             if ( size <= 0 )
                 return;
-            NetMessageTypeStats& stats = _statsArray[pData[0]];
+            NetMessageTypeStats& stats = _arrStats[pData[0]];
             ++stats._messageCount;
             stats._byteCount += static_cast<uint64>( size );
         }
@@ -45,14 +45,14 @@ namespace sw
         {
             for ( int32 type = 0; type < kTypeCount; ++type )
             {
-                _statsArray[type]._messageCount += other._statsArray[type]._messageCount;
-                _statsArray[type]._byteCount += other._statsArray[type]._byteCount;
+                _arrStats[type]._messageCount += other._arrStats[type]._messageCount;
+                _arrStats[type]._byteCount += other._arrStats[type]._byteCount;
             }
         }
-        const NetMessageTypeStats& get( uint8 type ) const { return _statsArray[type]; }
+        const NetMessageTypeStats& get( uint8 type ) const { return _arrStats[type]; }
 
     private:
-        NetMessageTypeStats _statsArray[kTypeCount]{};
+        NetMessageTypeStats _arrStats[kTypeCount]{};
     };
 
     /** @brief 메시지 종류 하나의 셈입니다(보고 줄의 `types=`(받은 쪽) · `sentTypes=`(보낸 쪽) 칸 한 항목). */
@@ -97,9 +97,9 @@ namespace sw
         /** @brief 복제 셈의 이름으로 쓸 수 있는가(비어 있지 않고 `[a-z0-9_.-]` 만)입니다. */
         [[nodiscard]] static bool isValidReplicaName( string_view name );
 
-        vector<NetStatsTypeEntry>    _typeEntries{};              ///< 받은 메시지 — 바이트가 큰 순서
-        vector<NetStatsTypeEntry>    _sentTypeEntries{};          ///< 보낸 메시지(큐에 넣은 것) — 바이트가 큰 순서
-        vector<NetStatsReplicaEntry> _replicaEntries{};           ///< 복제 키트가 올린 셈 — 바이트가 큰 순서, 최대 `kMaxReplicaEntry` 개
+        vector<NetStatsTypeEntry>    _listTypeEntry{};            ///< 받은 메시지 — 바이트가 큰 순서
+        vector<NetStatsTypeEntry>    _listSentTypeEntry{};        ///< 보낸 메시지(큐에 넣은 것) — 바이트가 큰 순서
+        vector<NetStatsReplicaEntry> _listReplicaEntry{};         ///< 복제 키트가 올린 셈 — 바이트가 큰 순서, 최대 `kMaxReplicaEntry` 개
         uint64                       _sentPacketCount{ 0 };       ///< 연결들이 보낸 패킷의 합(누적)
         uint64                       _receivedPacketCount{ 0 };   ///< 연결들이 받은 패킷의 합(누적)
         uint64                       _resentMessageCount{ 0 };    ///< 연결들이 다시 보낸 신뢰 메시지의 합(누적)
@@ -111,14 +111,14 @@ namespace sw
         uint64                       _truncatedLineBytes{ 0 }; ///< 읽은 줄이 `DebugReplyLine::kMaxBytes` 때문에 복제 셈을 잘라 냈으면 잘리기 전 길이, 아니면 0(`makeLine` 은 이 값을 쓰지 않고 새로 잰다)
 
         /**
-         * @brief 받은 쪽(라우터) · 보낸 쪽(엔드포인트) 종류별 셈에서 바이트가 큰 종류 `kMaxTypeEntry` 개씩으로 `_typeEntries` · `_sentTypeEntries` 를 채웁니다.
+         * @brief 받은 쪽(라우터) · 보낸 쪽(엔드포인트) 종류별 셈에서 바이트가 큰 종류 `kMaxTypeEntry` 개씩으로 `_listTypeEntry` · `_listSentTypeEntry` 를 채웁니다.
          *        한 번도 세지 않은 종류는 뺍니다.
          */
         void populateTypes( const NetMessageTypeStatsTable& receivedStats, const NetMessageTypeStatsTable& sentStats );
         /** @brief 한 방향의 종류별 셈입니다. */
         const vector<NetStatsTypeEntry>& getTypeEntries( NetStatsTypeDirection direction ) const
         {
-            return direction == NetStatsTypeDirection::Sent ? _sentTypeEntries : _typeEntries;
+            return direction == NetStatsTypeDirection::Sent ? _listSentTypeEntry : _listTypeEntry;
         }
         /** @brief 보고 한 줄을 만듭니다. `DebugReplyLine::kMaxBytes` 를 넘지 않으며(`DebugReplyLine::makeCapped`), 복제 셈을 일부 뺐으면 줄 끝에 ` truncated=<원래 길이>` 가 붙습니다. */
         string makeLine() const;

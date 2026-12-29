@@ -17,7 +17,7 @@ namespace sw
     {
         /// 칸 역할마다 파이프라인 첨부가 맡을 수 있는지입니다. 줄마다 열거자를 적어(EnumArray::makeKeyed) 새 칸을 더하면 여기서 정하게 한다.
         /// false 인 칸은 프레임이 스스로 건다(쿠키 아틀라스 · 노출 · 그레이딩 LUT · 먼지 마스크 · 표면 변형 · 비 가림 · 물 잔물결 · 가상 그림자 풀).
-        constexpr auto s_attachmentRoles = EnumArray<EngineTextureRole, bool>::makeKeyed( {
+        constexpr auto s_arrAttachmentRole = EnumArray<EngineTextureRole, bool>::makeKeyed( {
             {           EngineTextureRole::ShadowMap,  true},
             {         EngineTextureRole::SourceColor,  true},
             {       EngineTextureRole::GBufferAlbedo,  true},
@@ -64,12 +64,12 @@ namespace sw
     bool tryParseAttachmentRole( string_view roleName, EngineTextureRole& outRole )
     {
         return EnumTableUtil::tryGetEnumIf( [roleName]( EngineTextureRole role )
-        { return s_attachmentRoles[role] && roleName == getEnumName( role ); }, outRole );
+        { return s_arrAttachmentRole[role] && roleName == getEnumName( role ); }, outRole );
     }
 
     bool isAttachmentRole( EngineTextureRole role )
     {
-        return role < EngineTextureRole::Count && s_attachmentRoles[role];
+        return role < EngineTextureRole::Count && s_arrAttachmentRole[role];
     }
 
     bool tryParseRoleIndexVariable( string_view variableName, EngineTextureRole& outRole )
@@ -86,7 +86,7 @@ namespace sw
         if ( bTextureField == false )
             return false;
         const EngineTextureRole role = static_cast<EngineTextureRole>( field._ordinal );
-        if ( s_attachmentRoles[role] == false )
+        if ( s_arrAttachmentRole[role] == false )
             return false;
         outRole = role;
         return true;
@@ -94,14 +94,14 @@ namespace sw
 
     bool RenderPassInputSignature::hasRole( EngineTextureRole role ) const
     {
-        const EngineTextureRole* const pOptionalEnd = _optionalArray + _optionalCount;
-        return isRequired( role ) || std::find( _optionalArray, pOptionalEnd, role ) != pOptionalEnd;
+        const EngineTextureRole* const pOptionalEnd = _arrOptional + _optionalCount;
+        return isRequired( role ) || std::find( _arrOptional, pOptionalEnd, role ) != pOptionalEnd;
     }
 
     bool RenderPassInputSignature::isRequired( EngineTextureRole role ) const
     {
-        const EngineTextureRole* const pRequiredEnd = _requiredArray + _requiredCount;
-        return std::find( _requiredArray, pRequiredEnd, role ) != pRequiredEnd;
+        const EngineTextureRole* const pRequiredEnd = _arrRequired + _requiredCount;
+        return std::find( _arrRequired, pRequiredEnd, role ) != pRequiredEnd;
     }
 
     const RenderPassInputSignature* RenderPassInputSignature::find( const hashed_string& type )

@@ -1,15 +1,15 @@
 <LiveLinkFaceMapping _layoutPath="guid:fb4d1aa497ad2448288bd7509d0980a1">
-	<_expressions>
+	<_listExpression>
 		<LiveLinkFaceExpression _expression="Happy">
-			<_channels>
+			<_listChannel>
 				<LiveLinkFaceChannelWeight _channel="MouthSmileLeft" _scale="0.5" />
 				<LiveLinkFaceChannelWeight _channel="MouthSmileRight" _scale="0.5" />
-			</_channels>
+			</_listChannel>
 		</LiveLinkFaceExpression>
 		<LiveLinkFaceExpression _expression="Surprised">
-			<_channels>
+			<_listChannel>
 				<LiveLinkFaceChannelWeight _channel="JawOpen" _scale="1.0" />
-			</_channels>
+			</_listChannel>
 		</LiveLinkFaceExpression>
-	</_expressions>
+	</_listExpression>
 </LiveLinkFaceMapping>

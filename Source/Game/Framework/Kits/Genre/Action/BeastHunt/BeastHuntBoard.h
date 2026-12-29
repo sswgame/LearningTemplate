@@ -88,9 +88,9 @@ namespace sw
         string _terrain{}; ///< 아래 줄부터 `/` 로 나눈 줄마다 `.` · `^` · `~`
 
         PROPERTY( RepeatedElement, Name = "Piece" )
-        vector<BeastHuntPieceDef> _pieces{};
+        vector<BeastHuntPieceDef> _listPiece{};
         PROPERTY( RepeatedElement, Name = "Place" )
-        vector<BeastHuntPlacementDef> _placements{};
+        vector<BeastHuntPlacementDef> _listPlacement{};
 
         /** @brief 지형 글 · 말 배치가 판과 맞는지 봅니다. 틀리면 그 이유를 돌려주고, 맞으면 빈 글입니다. */
         const utf8*              findProblem() const;
@@ -99,7 +99,7 @@ namespace sw
         int32 findTerrain( int32 x, int32 y ) const;
     };
 
-    /** @brief 말 하나의 상태입니다. 종류는 같은 번호의 배치(`_placements`)가 정합니다. */
+    /** @brief 말 하나의 상태입니다. 종류는 같은 번호의 배치(`_listPlacement`)가 정합니다. */
     REFLECT()
     struct BeastHuntBoardPiece
     {
@@ -135,7 +135,7 @@ namespace sw
         /** @brief 차례를 넘기고 상대가 둡니다. */
         void endTurn();
 
-        const vector<BeastHuntBoardPiece>& getPieces() const { return _pieces; }
+        const vector<BeastHuntBoardPiece>& getPieces() const { return _listPiece; }
         const BeastHuntBoardDef*           findDef() const { return _pDef; }
         BeastHuntBoardResult               getResult() const { return _result; }
         int32                              getCursorX() const { return _cursorX; }
@@ -146,8 +146,8 @@ namespace sw
         optional<int32> findSelected() const;
 
     private:
-        BeastHuntBoardSide       getSide( size_t index ) const { return _pDef->_placements[index]._side; }
-        const BeastHuntPieceDef& getPieceDef( size_t index ) const { return *_pDef->findPiece( _pDef->_placements[index]._piece ); }
+        BeastHuntBoardSide       getSide( size_t index ) const { return _pDef->_listPlacement[index]._side; }
+        const BeastHuntPieceDef& getPieceDef( size_t index ) const { return *_pDef->findPiece( _pDef->_listPlacement[index]._piece ); }
         /** @brief 살아 있는 말이 (@p x, @p y) 에 있으면 그 번호입니다. */
         optional<int32> findPieceAt( int32 x, int32 y ) const;
         /** @brief 말 @p index 가 (@p x, @p y) 로 갈 수 있는지입니다(제자리 포함). */
@@ -166,7 +166,7 @@ namespace sw
         const BeastHuntBoardDef* _pDef{ nullptr };
 
         PROPERTY( RuntimeState )
-        vector<BeastHuntBoardPiece> _pieces{};
+        vector<BeastHuntBoardPiece> _listPiece{};
         PROPERTY( RuntimeState )
         int32 _cursorX{ 0 };
         PROPERTY( RuntimeState )

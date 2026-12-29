@@ -277,7 +277,7 @@ namespace sw
         : _mutex{}
         , _queueCv{}
         , _idleCv{}
-        , _queues{}
+        , _arrQueue{}
         , _wakeDelegate{}
         , _pTaskManager{ settings._pTaskManager }
         , _maxInFlightCount{ settings._maxInFlightCount > 0 ? settings._maxInFlightCount : 1 }
@@ -297,7 +297,7 @@ namespace sw
                 return _stopStatus;
             pRequest->_pQueue = this;
             pRequest->_state.store( AsyncReadState::Queued, std::memory_order_release );
-            _queues[AsyncFileIOSubsystemInternal::toQueueIndex( pRequest->_priority )].push_back( pRequest );
+            _arrQueue[AsyncFileIOSubsystemInternal::toQueueIndex( pRequest->_priority )].push_back( pRequest );
             ++_outstandingCount;
         }
         _queueCv.notify_one(); // 요청 하나에 꺼낼 스레드 하나
@@ -351,7 +351,7 @@ namespace sw
     {
         for ( uint32 index = PriorityInfo::kCount; index > 0; --index )
         {
-            deque<shared_ptr<AsyncReadRequest>>& queue = _queues[index - 1];
+            deque<shared_ptr<AsyncReadRequest>>& queue = _arrQueue[index - 1];
             while ( queue.empty() == false )
             {
                 shared_ptr<AsyncReadRequest> pRequest = std::move( queue.front() );
@@ -527,26 +527,26 @@ namespace sw
 
     void AsyncFileIOQueue::stop( const AsyncIOStatus stopStatus, const AsyncIOStatus queuedStatus )
     {
-        vector<shared_ptr<AsyncReadRequest>> canceledList;
+        vector<shared_ptr<AsyncReadRequest>> listCanceled;
         {
             ScopedLock<mutex> lock{ _mutex };
             if ( _bStopping == false )
                 _stopStatus = stopStatus; // 먼저 멈춘 까닭을 지킨다(내리는 중에 백엔드가 죽어도 늦은 요청은 ShutDown)
             _bStopping = true;
-            for ( deque<shared_ptr<AsyncReadRequest>>& queue : _queues )
+            for ( deque<shared_ptr<AsyncReadRequest>>& queue : _arrQueue )
             {
                 for ( shared_ptr<AsyncReadRequest>& pRequest : queue )
                 {
                     if ( pRequest->_state.load( std::memory_order_acquire ) != AsyncReadState::Queued )
                         continue; // 이미 취소해 전달한 칸이다 — 두 번 끝내지 않는다
                     pRequest->_state.store( AsyncReadState::Delivering, std::memory_order_release );
-                    canceledList.push_back( std::move( pRequest ) );
+                    listCanceled.push_back( std::move( pRequest ) );
                 }
                 queue.clear();
             }
         }
         _queueCv.notify_all(); // 멈춘다 — 기다리는 IO 스레드가 모두 나간다
-        for ( const shared_ptr<AsyncReadRequest>& pRequest : canceledList )
+        for ( const shared_ptr<AsyncReadRequest>& pRequest : listCanceled )
         {
             pRequest->_result._status = queuedStatus;
             deliver( pRequest );
@@ -597,7 +597,7 @@ namespace sw
     {
     public:
         ThreadPoolAsyncFileIOBackend( AsyncFileIOQueue& queue, uint32 threadCount )
-            : _threads{}
+            : _listThread{}
             , _pQueue{ &queue }
             , _threadCount{ threadCount > 0 ? threadCount : 1 }
         {
@@ -607,22 +607,22 @@ namespace sw
 
         bool start() override
         {
-            _threads.reserve( _threadCount );
+            _listThread.reserve( _threadCount );
             for ( uint32 index = 0; index < _threadCount; ++index )
             {
-                _threads.emplace_back( FoundationThreadAccess::getKey(), "IO", &ThreadPoolAsyncFileIOBackend::runWorker, this );
+                _listThread.emplace_back( FoundationThreadAccess::getKey(), "IO", &ThreadPoolAsyncFileIOBackend::runWorker, this );
             }
             return true;
         }
 
         void stop() override
         {
-            for ( sw::thread& thread : _threads )
+            for ( sw::thread& thread : _listThread )
             {
                 if ( thread.joinable() )
                     thread.join();
             }
-            _threads.clear();
+            _listThread.clear();
         }
 
         void wake() override {} // 워커는 큐의 조건 변수에서 깬다
@@ -651,7 +651,7 @@ namespace sw
         }
 
     private:
-        vector<sw::thread> _threads;
+        vector<sw::thread> _listThread;
         AsyncFileIOQueue*  _pQueue;
         uint32             _threadCount;
     };

@@ -37,7 +37,7 @@ namespace sw
     class SubsystemCollection;
 
     /** @brief 리로드 묶음을 시작하기 전에 부르는 델리게이트입니다(바꿀 모듈 이름들). false 면 이번 묶음을 미룬다. */
-    using BeforeReloadBatchDelegate = Delegate<bool( const vector<string>& moduleNames )>;
+    using BeforeReloadBatchDelegate = Delegate<bool( const vector<string>& listModuleName )>;
 
     /** @brief 호스트 서비스가 선 뒤 한 번 하고 끝나는 작업(`IDevToolsModule::runAfterHostSubsystems`)의 결과입니다. */
     ENUM()

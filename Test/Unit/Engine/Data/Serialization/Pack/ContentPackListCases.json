@@ -1,44 +1,44 @@
 {
-  "_comment": "게임이 싣는 팩 목록(C++ ContentPackList::loadWith · 파이썬 pack_files.read_pack_list)의 공통 사례. 두 쪽 테스트가 이 파일을 함께 읽는다. _packs 이 없으면 오류가 나야 하는 사례다.",
-  "_cases": [
+  "_comment": "게임이 싣는 팩 목록(C++ ContentPackList::loadWith · 파이썬 pack_files.read_pack_list)의 공통 사례. 두 쪽 테스트가 이 파일을 함께 읽는다. _listPack 이 없으면 오류가 나야 하는 사례다.",
+  "_listCase": [
     {
       "_name": "game pack first, then Depends in written order breadth-first, each pack once",
       "_game": "game/hub/",
-      "_manifests": [
+      "_listManifest": [
         { "_pack": "game/hub", "_text": "<ContentPack><Depends pack=\"common\"/><Depends pack=\"game/a\"/><Depends pack=\"game/b\"/></ContentPack>" },
         { "_pack": "common", "_text": "<ContentPack/>" },
         { "_pack": "game/a", "_text": "<ContentPack><Depends pack=\"game/c\"/><Depends pack=\"common\"/></ContentPack>" },
         { "_pack": "game/b", "_text": "<ContentPack><Depends pack=\"GAME/A/\"/></ContentPack>" },
         { "_pack": "game/c", "_text": "<ContentPack><Depends pack=\"game/hub\"/></ContentPack>" }
       ],
-      "_packs": ["game/hub", "common", "game/a", "game/b", "game/c"],
-      "_automationOnlyList": []
+      "_listPack": ["game/hub", "common", "game/a", "game/b", "game/c"],
+      "_listAutomationOnly": []
     },
     {
       "_name": "automationOnly on the root marks a pack for automation and the editor only",
       "_game": "game/hub",
-      "_manifests": [
+      "_listManifest": [
         { "_pack": "game/hub", "_text": "<ContentPack><Depends pack=\"dev/game\" automationOnly=\"true\"/><Depends pack=\"game/arena\"/></ContentPack>" },
         { "_pack": "dev/game", "_text": "<ContentPack automationOnly=\"true\"/>" },
         { "_pack": "game/arena", "_text": "<ContentPack automationOnly=\"false\"/>" }
       ],
-      "_packs": ["game/hub", "dev/game", "game/arena"],
-      "_automationOnlyList": ["dev/game"]
+      "_listPack": ["game/hub", "dev/game", "game/arena"],
+      "_listAutomationOnly": ["dev/game"]
     },
     {
       "_name": "an automation-only dependency whose manifest is missing (a shipped build left the pack out) drops out of the list",
       "_game": "game/hub",
-      "_manifests": [
+      "_listManifest": [
         { "_pack": "game/hub", "_text": "<ContentPack><Depends pack=\"dev/game\" automationOnly=\"true\"/><Depends pack=\"game/arena\"/></ContentPack>" },
         { "_pack": "game/arena", "_text": "<ContentPack/>" }
       ],
-      "_packs": ["game/hub", "game/arena"],
-      "_automationOnlyList": []
+      "_listPack": ["game/hub", "game/arena"],
+      "_listAutomationOnly": []
     },
     {
       "_name": "a Depends line without automationOnly on an automation-only pack is an error",
       "_game": "game/hub",
-      "_manifests": [
+      "_listManifest": [
         { "_pack": "game/hub", "_text": "<ContentPack><Depends pack=\"dev/game\"/></ContentPack>" },
         { "_pack": "dev/game", "_text": "<ContentPack automationOnly=\"true\"/>" }
       ],
@@ -47,7 +47,7 @@
     {
       "_name": "a Depends line with automationOnly on a shipped pack is an error",
       "_game": "game/hub",
-      "_manifests": [
+      "_listManifest": [
         { "_pack": "game/hub", "_text": "<ContentPack><Depends pack=\"game/arena\" automationOnly=\"true\"/></ContentPack>" },
         { "_pack": "game/arena", "_text": "<ContentPack/>" }
       ],
@@ -56,7 +56,7 @@
     {
       "_name": "a pack that one line marks automationOnly but another needs must exist",
       "_game": "game/hub",
-      "_manifests": [
+      "_listManifest": [
         { "_pack": "game/hub", "_text": "<ContentPack><Depends pack=\"dev/game\" automationOnly=\"true\"/><Depends pack=\"game/arena\"/></ContentPack>" },
         { "_pack": "game/arena", "_text": "<ContentPack><Depends pack=\"dev/game\"/></ContentPack>" }
       ],
@@ -65,7 +65,7 @@
     {
       "_name": "a pack in the list without a manifest stops the list",
       "_game": "game/hub",
-      "_manifests": [
+      "_listManifest": [
         { "_pack": "game/hub", "_text": "<ContentPack><Depends pack=\"game/missing\"/></ContentPack>" }
       ],
       "_bError": true
@@ -73,7 +73,7 @@
     {
       "_name": "a manifest whose root is not ContentPack stops the list",
       "_game": "game/hub",
-      "_manifests": [
+      "_listManifest": [
         { "_pack": "game/hub", "_text": "<ContentPack><Depends pack=\"game/a\"/></ContentPack>" },
         { "_pack": "game/a", "_text": "<Pack/>" }
       ],
@@ -82,7 +82,7 @@
     {
       "_name": "a Depends line on a DLC pack is an error - a player who does not own it could not start the game",
       "_game": "game/hub",
-      "_manifests": [
+      "_listManifest": [
         { "_pack": "game/hub", "_text": "<ContentPack><Depends pack=\"dlc/arena\"/></ContentPack>" },
         { "_pack": "dlc/arena", "_text": "<ContentPack dlcAppID=\"10\"/>" }
       ],
@@ -91,7 +91,7 @@
     {
       "_name": "dlcAppID on a pack that is not a DLC is an error",
       "_game": "game/hub",
-      "_manifests": [
+      "_listManifest": [
         { "_pack": "game/hub", "_text": "<ContentPack dlcAppID=\"10\"/>" }
       ],
       "_bError": true
@@ -99,7 +99,7 @@
     {
       "_name": "an empty game pack root has no list",
       "_game": "",
-      "_manifests": [],
+      "_listManifest": [],
       "_bError": true
     }
   ]

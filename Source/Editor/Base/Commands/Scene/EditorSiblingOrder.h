@@ -36,8 +36,8 @@ namespace sw::editor
          * @return 틈이 없으면(뒤 키가 앞 키보다 크지 않거나 사이에 정수가 없거나 `uint32` 끝에 닿았으면) 없음 — 부르는 쪽이 그 부모의 형제만 `spread` 한다.
          */
         [[nodiscard]] static optional<uint32> between( optional<uint32> previous, optional<uint32> next );
-        /** @brief @p count 개를 고르게 편 키(오름차순, 첫 키는 0 이 아니다)를 @p outKeys 에 채웁니다(먼저 비운다). 틈이 다 찼을 때만 쓴다. */
-        static void spread( uint32 count, vector<uint32>& outKeys );
+        /** @brief @p count 개를 고르게 편 키(오름차순, 첫 키는 0 이 아니다)를 @p outListKey 에 채웁니다(먼저 비운다). 틈이 다 찼을 때만 쓴다. */
+        static void spread( uint32 count, vector<uint32>& outListKey );
     };
 
     /**
@@ -63,14 +63,14 @@ namespace sw::editor
         /** @brief 표시 순서에서 @p pLeft 가 @p pRight 보다 앞이면 true 입니다(형제 번호, 같으면 오브젝트 id). */
         static bool isBefore( const GameObject* pLeft, const GameObject* pRight );
         /** @brief 형제 목록을 표시 순서로 정렬합니다(안정 정렬). */
-        static void sortSiblings( vector<GameObject*>& inoutSiblings );
+        static void sortSiblings( vector<GameObject*>& inoutListSibling );
         /** @brief @p parent 의 자식을 표시 순서로 모읍니다(먼저 비운다). */
-        static void collectChildrenInOrder( const GameObject& parent, vector<GameObject*>& outChildren );
+        static void collectChildrenInOrder( const GameObject& parent, vector<GameObject*>& outListChild );
         /**
-         * @brief 표시 순서 목록 @p siblings 의 @p movedPosition 자리에 옮겨 넣은 오브젝트가 그 자리에 서도록 바꿀 키를 정합니다(먼저 비운다). 키는 아직 쓰지 않는다.
+         * @brief 표시 순서 목록 @p listSibling 의 @p movedPosition 자리에 옮겨 넣은 오브젝트가 그 자리에 서도록 바꿀 키를 정합니다(먼저 비운다). 키는 아직 쓰지 않는다.
          * @details 이미 앞 · 뒤 키 사이에 있으면 비고, 사이에 틈이 있으면 옮긴 오브젝트 하나, 틈이 없으면(옛 씬의 같은 키 · 다 찬 틈) 형제 전체를 고르게 편 키 중 바뀐 것들이다.
          */
-        static void planKeys( const vector<GameObject*>& siblings, size_t movedPosition, vector<SiblingOrderEdit>& outEdits );
+        static void planKeys( const vector<GameObject*>& listSibling, size_t movedPosition, vector<SiblingOrderEdit>& outListEdit );
 
         /**
          * @brief @p pDragged 를 @p pTarget 의 @p side 쪽(Previous 면 앞, Next 면 뒤) 형제로 옮깁니다. 부모가 다르면 먼저 재부모(월드 위치 유지)합니다.

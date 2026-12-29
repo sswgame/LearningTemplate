@@ -75,6 +75,6 @@ namespace sw
         static void requireOverlapSensor( const GameObject& source, const utf8* pReader );
 
     private:
-        unordered_map<GameObjectHandle, vector<GameObjectHandle>> _sourceMaps[static_cast<size_t>( OccupantRelation::Count )];
+        unordered_map<GameObjectHandle, vector<GameObjectHandle>> _arrMapSource[static_cast<size_t>( OccupantRelation::Count )];
     };
 } // namespace sw

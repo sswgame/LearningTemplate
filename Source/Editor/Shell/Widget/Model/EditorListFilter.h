@@ -43,7 +43,7 @@ namespace sw::editor
         bool matches( string_view field ) const;
 
         /** @brief 필드 중 하나라도 일치하면 true 입니다. 필터가 비어 있으면 항상 true 입니다. */
-        bool matchesAny( std::initializer_list<string_view> texts ) const;
+        bool matchesAny( std::initializer_list<string_view> listText ) const;
 
     private:
         string_view _filter;

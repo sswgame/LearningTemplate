@@ -48,8 +48,8 @@ namespace sw
         [[nodiscard]] static InventoryCommandResult moveItem( Inventory& bag, int32 fromSlot, int32 toSlot );
         /** @brief 칸 @p fromSlot 에서 @p count 개를 떼어 빈 칸에 둡니다. 전부를 떼면 옮기기이고 가진 것보다 많으면 복제 요청이라 `InvalidCount` 입니다. */
         [[nodiscard]] static InventoryCommandResult splitItem( Inventory& bag, int32 fromSlot, int32 count );
-        /** @brief 칸 @p fromSlot 에서 @p count 개를 꺼내 개체 상태째 @p outDroppedList 뒤에 붙입니다 — 월드에 놓는 일은 부르는 쪽이다. 귀속 · 서버 개체는 `Refused` 입니다. */
-        [[nodiscard]] static InventoryCommandResult dropItem( Inventory& bag, int32 fromSlot, int32 count, vector<InventorySlot>& outDroppedList );
+        /** @brief 칸 @p fromSlot 에서 @p count 개를 꺼내 개체 상태째 @p outListDropped 뒤에 붙입니다 — 월드에 놓는 일은 부르는 쪽이다. 귀속 · 서버 개체는 `Refused` 입니다. */
+        [[nodiscard]] static InventoryCommandResult dropItem( Inventory& bag, int32 fromSlot, int32 count, vector<InventorySlot>& outListDropped );
         /** @brief 칸 @p fromSlot 의 아이템을 장비 칸 @p equipSlot(비우면 받는 칸을 고른다)에 낄 수 있는지 봅니다. 바꾸지 않습니다. */
         [[nodiscard]] static InventoryCommandResult evaluateEquipItem( const Inventory& bag, const Equipment& equipment, int32 fromSlot, const hashed_string& equipSlot );
         /** @brief 칸 @p fromSlot 의 아이템을 장비 칸 @p equipSlot 에 낍니다. 벗겨진 것은 가방으로 갑니다. */

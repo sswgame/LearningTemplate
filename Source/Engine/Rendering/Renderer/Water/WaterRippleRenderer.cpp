@@ -30,11 +30,11 @@ namespace sw
     } // namespace
 
     WaterRippleRenderer::WaterRippleRenderer()
-        : _states{}
+        : _arrState{}
         , _sources{}
         , _output{}
-        , _trackedList{}
-        , _sourceElements{}
+        , _listTracked{}
+        , _listSourceElement{}
         , _constants{}
         , _sceneIdentity{}
         , _originCellX{ 0 }
@@ -66,18 +66,18 @@ namespace sw
         return MathUtil::saturate( distance / ( deltaTime * MathUtil::max( draw._fullSpeed, WaterRippleRendererInternal::kMinFullSpeed ) ) );
     }
 
-    uint32 WaterRippleRenderer::writeSources( const vector<WaterWakeDrawData>& sources, float32 deltaTime )
+    uint32 WaterRippleRenderer::writeSources( const vector<WaterWakeDrawData>& listSource, float32 deltaTime )
     {
-        for ( TrackedSource& tracked : _trackedList )
+        for ( TrackedSource& tracked : _listTracked )
         {
             tracked._bSeen = false;
         }
-        _sourceElements.clear();
+        _listSourceElement.clear();
         uint32 sourceCount = 0;
-        for ( const WaterWakeDrawData& draw : sources )
+        for ( const WaterWakeDrawData& draw : listSource )
         {
             TrackedSource* pTracked = nullptr;
-            for ( TrackedSource& tracked : _trackedList )
+            for ( TrackedSource& tracked : _listTracked )
             {
                 if ( tracked._key == draw._key )
                     pTracked = &tracked;
@@ -85,7 +85,7 @@ namespace sw
             // 처음 본 원천은 지난 자리가 없어 이번 걸음에는 누르지 않는다.
             const float32 strength = pTracked != nullptr ? computeSourceStrength( draw, pTracked->_position, deltaTime ) : 0.0f;
             if ( pTracked == nullptr )
-                pTracked = &_trackedList.emplace_back();
+                pTracked = &_listTracked.emplace_back();
             pTracked->_key      = draw._key;
             pTracked->_position = draw._position;
             pTracked->_bSeen    = true;
@@ -96,26 +96,26 @@ namespace sw
                 SW_LOG_WARNING_ONCE_ID( "WaterRippleRenderer.SourceOverCapacity", "움직이는 항적 원천이 %#개를 넘어 넘는 것은 물을 누르지 않는다", SW_WATER_RIPPLE_SOURCE_CAPACITY );
                 continue;
             }
-            _sourceElements.push_back( float4{ draw._position._x, draw._position._z, draw._radius, draw._depth * strength } );
-            _sourceElements.push_back( float4{ draw._foam * strength, 0.0f, 0.0f, 0.0f } );
+            _listSourceElement.push_back( float4{ draw._position._x, draw._position._z, draw._radius, draw._depth * strength } );
+            _listSourceElement.push_back( float4{ draw._foam * strength, 0.0f, 0.0f, 0.0f } );
             ++sourceCount;
         }
-        VectorUtil::removeIf( _trackedList, []( const TrackedSource& tracked )
+        VectorUtil::removeIf( _listTracked, []( const TrackedSource& tracked )
         { return tracked._bSeen == false; } );
         // 버퍼 전체를 올린다 — 쓰지 않는 원소도 정해진 값(0)이다.
-        _sourceElements.resize( WaterRippleRendererInternal::kSourceElementCount, float4{} );
+        _listSourceElement.resize( WaterRippleRendererInternal::kSourceElementCount, float4{} );
         return sourceCount;
     }
 
     void WaterRippleRenderer::discardState()
     {
-        _trackedList.clear();
+        _listTracked.clear();
         _sourceCount = 0;
         _idleTime    = Duration{};
         _bHasState   = SW_FALSE;
     }
 
-    void WaterRippleRenderer::beginFrame( const vector<WaterWakeDrawData>& sources, const IdentityToken& sceneIdentity, const float3& viewPosition, float32 time, bool bSupported )
+    void WaterRippleRenderer::beginFrame( const vector<WaterWakeDrawData>& listSource, const IdentityToken& sceneIdentity, const float3& viewPosition, float32 time, bool bSupported )
     {
         // 창은 걸음을 정할 때 옮기므로, 디스패치하지 못한 걸음(PSO 준비 전 · 버린 프레임)이 남았으면 상태는 옛 창의 것이다.
         if ( _bStepPending != SW_FALSE )
@@ -132,7 +132,7 @@ namespace sw
         if ( bSupported == false )
             return;
         // 속력은 자르지 않은 프레임 길이로 잰다 — 자른 길이로 나누면 30 fps 아래에서 원천이 실제보다 빠르게 움직인 것이 된다.
-        _sourceCount = writeSources( sources, frameSeconds );
+        _sourceCount = writeSources( listSource, frameSeconds );
         if ( _sourceCount > 0 )
             _idleTime = Duration{};
         // 원천이 없고 물이 이미 가라앉았으면(상태가 없거나 쉰 지 오래다) 걷지 않고 층을 끈다.
@@ -172,7 +172,7 @@ namespace sw
     {
         constexpr uint32 kStride = static_cast<uint32>( sizeof( float4 ) );
         bool             bReady  = _sources.ensureCapacity( &device, kStride, WaterRippleRendererInternal::kSourceElementCount, kRHIStructuredReadUsage, true, false, nullptr );
-        for ( RHIStructuredBuffer& state : _states )
+        for ( RHIStructuredBuffer& state : _arrState )
         {
             // 처음 걸음은 지난 상태를 0 으로 읽고(`_reset`) 쓰는 쪽 전체를 덮는다 — 시작 내용을 올리지 않는다.
             bReady = bReady && state.ensureCapacity( &device, kStride, WaterRippleRendererInternal::kTexelCount, kRHIStructuredReadWriteUsage, true, true, nullptr );
@@ -197,7 +197,7 @@ namespace sw
         IRHIDevice& device    = phase.getDevice();
         const bool  bHadState = _bHasState != SW_FALSE;
         const bool  bReady    = ensureResources( device ) &&
-                                _sources.upload( phase, _sourceElements.data(), static_cast<uint32>( _sourceElements.size() * sizeof( float4 ) ) ) == RHISubmitResult::Accepted;
+                                _sources.upload( phase, _listSourceElement.data(), static_cast<uint32>( _listSourceElement.size() * sizeof( float4 ) ) ) == RHISubmitResult::Accepted;
         if ( bReady == false )
         {
             SW_LOG_ERROR_ONCE_ID( "WaterRippleRenderer.ResourceCreate", "물 잔물결 층의 버퍼 · 텍스처를 갖추지 못했다. 항적을 그리지 않는다" );
@@ -218,8 +218,8 @@ namespace sw
     {
         if ( _bStepPending == SW_FALSE || pipeline.isValid() == false )
             return;
-        const RHIStructuredBuffer& previous = _states[_readIndex];
-        const RHIStructuredBuffer& next     = _states[1u - _readIndex];
+        const RHIStructuredBuffer& previous = _arrState[_readIndex];
+        const RHIStructuredBuffer& next     = _arrState[1u - _readIndex];
         cmd.transitionBuffer( previous._buffer, RHIBufferState::ShaderResource );
         cmd.transitionBuffer( next._buffer, RHIBufferState::UnorderedAccess );
         cmd.transitionTextureToUnorderedAccess( _output._texture );
@@ -256,7 +256,7 @@ namespace sw
 
     void WaterRippleRenderer::release( IRHIDevice* pDevice )
     {
-        for ( RHIStructuredBuffer& state : _states )
+        for ( RHIStructuredBuffer& state : _arrState )
         {
             state.release( pDevice );
         }

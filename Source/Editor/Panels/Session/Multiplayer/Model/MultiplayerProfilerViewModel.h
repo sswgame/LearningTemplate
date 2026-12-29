@@ -20,7 +20,7 @@ namespace sw::editor
     /** @brief 그래프 한 장(채널 하나)의 값입니다. */
     struct MultiplayerProfilerGraph
     {
-        vector<float32> _values{}; ///< 오래된 것부터
+        vector<float32> _listValue{}; ///< 오래된 것부터
         float32         _latest{ 0.0f };
         float32         _peak{ 0.0f };
     };
@@ -28,9 +28,9 @@ namespace sw::editor
     /** @brief Profiler 탭이 한 프레임 그릴 값입니다. 포인터 · 참조를 두지 않는다(MVVM 계약). */
     struct MultiplayerProfilerViewState
     {
-        EnumArray<EditorNetProfilerChannel, MultiplayerProfilerGraph> _graphs{};             ///< 채널 순서
-        vector<EditorNetTypeShare>                                    _typeShares{};         ///< 바이트가 큰 순서
-        vector<EditorNetReplicaRate>                                  _replicaRates{};       ///< 초당 바이트가 큰 순서
+        EnumArray<EditorNetProfilerChannel, MultiplayerProfilerGraph> _arrGraph{};           ///< 채널 순서
+        vector<EditorNetTypeShare>                                    _listTypeShare{};      ///< 바이트가 큰 순서
+        vector<EditorNetReplicaRate>                                  _listReplicaRate{};    ///< 초당 바이트가 큰 순서
         int32                                                         _connectionCount{ 0 }; ///< 대상의 마지막 보고의 연결 수
         int32                                                         _sampleCount{ 0 };     ///< 대상 시계열의 표본 수
         uint8                                                         _bHasData{ SW_FALSE }; ///< 대상의 표본이 있다 — 아니면 안내 한 줄만 그린다
@@ -55,6 +55,6 @@ namespace sw::editor
         void clear();
 
     private:
-        vector<NetStatsTypeEntry> _typeEntryScratchList;
+        vector<NetStatsTypeEntry> _listTypeEntryScratch;
     };
 } // namespace sw::editor

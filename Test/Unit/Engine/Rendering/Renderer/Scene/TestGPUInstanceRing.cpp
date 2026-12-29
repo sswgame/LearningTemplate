@@ -23,10 +23,10 @@ SW_TEST_CASE( GPUInstanceRingTest, ShrinkThenGrowCatchesUpTheTail )
     GPUInstanceRing ring;
 
     // 발행 1 — 슬롯 A, 길이 5. 손잡이를 쥐어 다음 두 발행이 다른 슬롯을 고르게 한다.
-    vector<GPUInstance>& firstList = ring.allocateWriteSlot();
+    vector<GPUInstance>& listFirst = ring.allocateWriteSlot();
     for ( uint32 slot = 0; slot < 5u; ++slot )
     {
-        firstList.push_back( test::GPUTestInstance::makeAt( static_cast<float32>( slot ) ) );
+        listFirst.push_back( test::GPUTestInstance::makeAt( static_cast<float32>( slot ) ) );
     }
     shared_ptr<const vector<GPUInstance>> pFirst = ring.publish( true, {} );
 
@@ -37,21 +37,21 @@ SW_TEST_CASE( GPUInstanceRingTest, ShrinkThenGrowCatchesUpTheTail )
 
     // 발행 3 — 슬롯 C, 길이 5. 늘어난 칸은 구간에 싣지 않는다(빌더가 끝에 붙인 구멍 칸처럼).
     ring.syncWriteFromPublished();
-    vector<GPUInstance>& thirdList = ring.allocateWriteSlot();
-    thirdList.push_back( test::GPUTestInstance::makeAt( 30.0f ) );
-    thirdList.push_back( test::GPUTestInstance::makeAt( 40.0f ) );
+    vector<GPUInstance>& listThird = ring.allocateWriteSlot();
+    listThird.push_back( test::GPUTestInstance::makeAt( 30.0f ) );
+    listThird.push_back( test::GPUTestInstance::makeAt( 40.0f ) );
     (void)ring.publish( false, {} );
 
     // 슬롯 A 를 놓고 다시 쓴다 — A 는 길이 5 였지만 [3, 5) 는 낡았다.
     pFirst.reset();
     ring.syncWriteFromPublished();
-    const vector<GPUInstance>& caughtUpList   = ring.allocateWriteSlot();
+    const vector<GPUInstance>& listCaughtUp   = ring.allocateWriteSlot();
     const vector<GPUInstance>* pPublished = ring.getPublished();
     SW_REQUIRE_TRUE( pPublished != nullptr );
-    SW_REQUIRE_EQUAL( pPublished->size(), caughtUpList.size() );
-    SW_EXPECT_NEAR( 30.0f, caughtUpList[3]._world._41, 0.0f );
-    SW_EXPECT_NEAR( 40.0f, caughtUpList[4]._world._41, 0.0f );
-    SW_EXPECT_EQUAL( 0, Memory::compare( caughtUpList.data(), pPublished->data(), caughtUpList.size() * sizeof( GPUInstance ) ) );
+    SW_REQUIRE_EQUAL( pPublished->size(), listCaughtUp.size() );
+    SW_EXPECT_NEAR( 30.0f, listCaughtUp[3]._world._41, 0.0f );
+    SW_EXPECT_NEAR( 40.0f, listCaughtUp[4]._world._41, 0.0f );
+    SW_EXPECT_EQUAL( 0, Memory::compare( listCaughtUp.data(), pPublished->data(), listCaughtUp.size() * sizeof( GPUInstance ) ) );
 }
 
 /**
@@ -61,10 +61,10 @@ SW_TEST_CASE( GPUInstanceRingTest, SameLengthCopiesOnlyDirtyRuns )
 {
     GPUInstanceRing ring;
 
-    vector<GPUInstance>& firstList = ring.allocateWriteSlot();
+    vector<GPUInstance>& listFirst = ring.allocateWriteSlot();
     for ( uint32 slot = 0; slot < 4u; ++slot )
     {
-        firstList.push_back( test::GPUTestInstance::makeAt( static_cast<float32>( slot ) ) );
+        listFirst.push_back( test::GPUTestInstance::makeAt( static_cast<float32>( slot ) ) );
     }
     (void)ring.publish( true, {} );
 
@@ -77,10 +77,10 @@ SW_TEST_CASE( GPUInstanceRingTest, SameLengthCopiesOnlyDirtyRuns )
 
     // 발행 1 의 슬롯이 다시 골라진다 — 칸 2 만 따라잡으면 발행본과 같다.
     ring.syncWriteFromPublished();
-    const vector<GPUInstance>& caughtUpList = ring.allocateWriteSlot();
-    SW_REQUIRE_EQUAL( size_t( 4 ), caughtUpList.size() );
-    SW_EXPECT_NEAR( 20.0f, caughtUpList[2]._world._41, 0.0f );
-    SW_EXPECT_NEAR( 1.0f, caughtUpList[1]._world._41, 0.0f );
+    const vector<GPUInstance>& listCaughtUp = ring.allocateWriteSlot();
+    SW_REQUIRE_EQUAL( size_t( 4 ), listCaughtUp.size() );
+    SW_EXPECT_NEAR( 20.0f, listCaughtUp[2]._world._41, 0.0f );
+    SW_EXPECT_NEAR( 1.0f, listCaughtUp[1]._world._41, 0.0f );
 }
 
 /**
@@ -94,21 +94,21 @@ SW_TEST_CASE( GPUInstanceRingTest, LargeCopiesMatchThePublishedArray )
 
     GPUInstanceRing ring;
 
-    vector<GPUInstance>& firstList = ring.allocateWriteSlot();
+    vector<GPUInstance>& listFirst = ring.allocateWriteSlot();
     for ( uint32 slot = 0; slot < 5000u; ++slot )
     {
-        firstList.push_back( test::GPUTestInstance::makeAt( static_cast<float32>( slot ) ) );
+        listFirst.push_back( test::GPUTestInstance::makeAt( static_cast<float32>( slot ) ) );
     }
     shared_ptr<const vector<GPUInstance>> pFirst = ring.publish( true, {} );
 
     // 발행 2 — 새 슬롯이라 통째 복사. 구간 [1000, 3500) 을 바꾼다.
     ring.syncWriteFromPublished();
-    vector<GPUInstance>& seconds = ring.allocateWriteSlot();
-    SW_REQUIRE_EQUAL( pFirst->size(), seconds.size() );
-    SW_EXPECT_EQUAL( 0, Memory::compare( seconds.data(), pFirst->data(), seconds.size() * sizeof( GPUInstance ) ) );
+    vector<GPUInstance>& listSecond = ring.allocateWriteSlot();
+    SW_REQUIRE_EQUAL( pFirst->size(), listSecond.size() );
+    SW_EXPECT_EQUAL( 0, Memory::compare( listSecond.data(), pFirst->data(), listSecond.size() * sizeof( GPUInstance ) ) );
     for ( uint32 slot = 1000u; slot < 3500u; ++slot )
     {
-        seconds[slot] = test::GPUTestInstance::makeAt( static_cast<float32>( slot + 10000u ) );
+        listSecond[slot] = test::GPUTestInstance::makeAt( static_cast<float32>( slot + 10000u ) );
     }
     (void)ring.publish( false, {
                                    GPUInstanceDirtyRange{ 1000u, 2500u }
@@ -116,36 +116,36 @@ SW_TEST_CASE( GPUInstanceRingTest, LargeCopiesMatchThePublishedArray )
 
     // 발행 3 — 꼬리를 2000 칸 붙인다.
     ring.syncWriteFromPublished();
-    vector<GPUInstance>& thirdList = ring.allocateWriteSlot();
+    vector<GPUInstance>& listThird = ring.allocateWriteSlot();
     for ( uint32 slot = 5000u; slot < 7000u; ++slot )
     {
-        thirdList.push_back( test::GPUTestInstance::makeAt( static_cast<float32>( slot ) ) );
+        listThird.push_back( test::GPUTestInstance::makeAt( static_cast<float32>( slot ) ) );
     }
     (void)ring.publish( false, {} );
 
     // 발행 1 의 슬롯 — 구간과 꼬리를 따라잡는다.
     pFirst.reset();
     ring.syncWriteFromPublished();
-    const vector<GPUInstance>& caughtUpList   = ring.allocateWriteSlot();
+    const vector<GPUInstance>& listCaughtUp   = ring.allocateWriteSlot();
     const vector<GPUInstance>* pPublished = ring.getPublished();
     SW_REQUIRE_TRUE( pPublished != nullptr );
-    SW_REQUIRE_EQUAL( pPublished->size(), caughtUpList.size() );
-    SW_EXPECT_EQUAL( 0, Memory::compare( caughtUpList.data(), pPublished->data(), caughtUpList.size() * sizeof( GPUInstance ) ) );
+    SW_REQUIRE_EQUAL( pPublished->size(), listCaughtUp.size() );
+    SW_EXPECT_EQUAL( 0, Memory::compare( listCaughtUp.data(), pPublished->data(), listCaughtUp.size() * sizeof( GPUInstance ) ) );
 }
 
 /** @brief [GPUInstanceRingTest] 렌더 큐가 모든 슬롯을 쥐면 상한에서 더 자라지 않고 `canAllocateWriteSlot` 가 false 다. 하나를 놓으면 다시 잡힌다 */
 SW_TEST_CASE( GPUInstanceRingTest, FullRingAppliesBackpressure )
 {
     GPUInstanceRing                                    ring;
-    vector<shared_ptr<const vector<GPUInstance>>> heldList;
+    vector<shared_ptr<const vector<GPUInstance>>> listHeld;
     for ( size_t slot = 0; slot < GPUInstanceRing::kMaxSlotCount; ++slot )
     {
         SW_EXPECT_TRUE( ring.canAllocateWriteSlot() );
         ring.allocateWriteSlot().push_back( test::GPUTestInstance::makeAt( static_cast<float32>( slot ) ) );
-        heldList.push_back( ring.publish( true, vector<GPUInstanceDirtyRange>{} ) ); // 렌더 큐의 패킷이 쥔 발행본
+        listHeld.push_back( ring.publish( true, vector<GPUInstanceDirtyRange>{} ) ); // 렌더 큐의 패킷이 쥔 발행본
     }
     SW_EXPECT_FALSE( ring.canAllocateWriteSlot() );
-    heldList.erase( heldList.begin() ); // 가장 오래된 패킷을 렌더 스레드가 놓는다
+    listHeld.erase( listHeld.begin() ); // 가장 오래된 패킷을 렌더 스레드가 놓는다
     SW_EXPECT_TRUE( ring.canAllocateWriteSlot() );
 }
 

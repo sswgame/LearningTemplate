@@ -108,11 +108,11 @@ SW_TEST_CASE( SequenceTriggerProgressTest, ProgressFlagIsTheOnceRecord )
     SW_EXPECT_FALSE( fixture._pPlayer->isPlaying() );
 
     // 세이브 왕복 — 플래그 목록을 지웠다 되살리면(발동 수가 없는 새 볼륨이 판단한다) 여전히 틀지 않는다
-    vector<GameFlagEntry> entries;
-    fixture._pSession->getFlags().fillEntries( entries );
+    vector<GameFlagEntry> listEntry;
+    fixture._pSession->getFlags().fillEntries( listEntry );
     fixture._pSession->getFlags().clear();
     SW_EXPECT_FALSE( pSecond->hasFired() );
-    fixture._pSession->getFlags().restoreEntries( entries );
+    fixture._pSession->getFlags().restoreEntries( listEntry );
     SW_EXPECT_TRUE( pSecond->hasFired() );
     SW_EXPECT_FALSE( pSecond->activate( fixture._pRider ) );
     SW_EXPECT_EQUAL( 1, fixture.getSeenFlag() );

@@ -44,17 +44,17 @@ namespace
 
         explicit FakeBundledReader( const utf8* pScratchName )
             : _bundledPath{ test::makeScratchPath( pScratchName ).str() }
-            , _entries{}
+            , _listEntry{}
         {
         }
 
-        /** @brief @p files 을 (이름, 내용) 순서로 이어 묶음 파일을 씁니다. */
-        bool write( const vector<pair<string, string>>& files )
+        /** @brief @p listFile 을 (이름, 내용) 순서로 이어 묶음 파일을 씁니다. */
+        bool write( const vector<pair<string, string>>& listFile )
         {
             vector<uint8> bytes{ 'A', 'P', 'K', '!' }; // 묶음 머리 — 첫 파일도 0 에서 시작하지 않는다
-            for ( const auto& [name, content] : files )
+            for ( const auto& [name, content] : listFile )
             {
-                _entries.push_back( Entry{ name, bytes.size(), content.size() } );
+                _listEntry.push_back( Entry{ name, bytes.size(), content.size() } );
                 bytes.insert( bytes.end(), content.begin(), content.end() );
                 bytes.push_back( '#' ); // 다음 파일 앞 구분 — 구간 끝을 넘어 읽으면 섞인다
             }
@@ -65,7 +65,7 @@ namespace
         {
             if ( ThreadUtil::getCurrentThreadID() == _callerThread )
                 _callerOpenCount.fetch_add( 1 );
-            for ( const Entry& entry : _entries )
+            for ( const Entry& entry : _listEntry )
             {
                 if ( entry._name == bundledName )
                     return AsyncFileHandle::openNativeRange( PlatformFileUtil::openNativeFileForRead( FileUtil::toDiskPath( _bundledPath ) ), entry._offset, entry._size, entry._name );
@@ -73,23 +73,23 @@ namespace
             return AsyncFileHandle{};
         }
 
-        bool collectFileNames( string_view bundledFolder, vector<string>& outFileNames ) const override
+        bool collectFileNames( string_view bundledFolder, vector<string>& outListFileName ) const override
         {
             StringBuilder<constant::buffer::kMax1024> prefixBuilder;
             prefixBuilder.appendFormat( "%#/", bundledFolder );
             const string prefix( prefixBuilder.view() );
-            for ( const Entry& entry : _entries )
+            for ( const Entry& entry : _listEntry )
             {
                 const bool bUnder = entry._name.compare( 0, prefix.size(), prefix ) == 0 && entry._name.find( '/', prefix.size() ) == string::npos;
                 if ( bUnder )
-                    outFileNames.push_back( entry._name.substr( prefix.size() ) );
+                    outListFileName.push_back( entry._name.substr( prefix.size() ) );
             }
             return true;
         }
 
     private:
         string        _bundledPath;
-        vector<Entry> _entries;
+        vector<Entry> _listEntry;
     };
 
     vector<uint8> toBytes( string_view text )
@@ -133,19 +133,19 @@ SW_TEST_CASE( BundledContentFileSourceTest, ListsAndReadsBundledFiles )
     SW_EXPECT_FALSE( source.isFile( makeRootedPath( "app/Packs" ) ) );
     SW_EXPECT_FALSE( source.isFile( makeRootedPath( "app/Other/a.txt" ) ) ); // 걸린 폴더 밖은 묶음에 있어도 보이지 않는다
 
-    vector<DiskPath> paths;
-    SW_REQUIRE_TRUE( source.collectFiles( makeRootedPath( "app/Packs/" ), paths ) );
-    SW_REQUIRE_EQUAL( size_t{ 2 }, paths.size() ); // 하위 폴더 안은 빠진다
-    SW_EXPECT_TRUE( paths[0] == makeRootedPath( "app/Packs/engine.pack" ) );
-    SW_EXPECT_TRUE( paths[1] == makeRootedPath( "app/Packs/game.pack" ) );
+    vector<DiskPath> listPath;
+    SW_REQUIRE_TRUE( source.collectFiles( makeRootedPath( "app/Packs/" ), listPath ) );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, listPath.size() ); // 하위 폴더 안은 빠진다
+    SW_EXPECT_TRUE( listPath[0] == makeRootedPath( "app/Packs/engine.pack" ) );
+    SW_EXPECT_TRUE( listPath[1] == makeRootedPath( "app/Packs/game.pack" ) );
 
     const AsyncFileHandle file = source.open( makeRootedPath( "app/Packs/engine.pack" ) );
     SW_REQUIRE_TRUE( file.isValid() );
     SW_EXPECT_EQUAL( uint64{ 10 }, file.getSize() );
-    utf8 byteArray[3]{};
-    SW_REQUIRE_TRUE( file.readAt( 7, byteArray, 3 ) );
-    SW_EXPECT_TRUE( byteArray[0] == '7' && byteArray[2] == '9' );
-    SW_EXPECT_FALSE( file.readAt( 8, byteArray, 3 ) ); // 구간 끝을 넘으면 묶음 파일에 바이트가 있어도 실패한다
+    utf8 arrByte[3]{};
+    SW_REQUIRE_TRUE( file.readAt( 7, arrByte, 3 ) );
+    SW_EXPECT_TRUE( arrByte[0] == '7' && arrByte[2] == '9' );
+    SW_EXPECT_FALSE( file.readAt( 8, arrByte, 3 ) ); // 구간 끝을 넘으면 묶음 파일에 바이트가 있어도 실패한다
 
     vector<uint8> bytes;
     SW_REQUIRE_TRUE( source.readFile( makeRootedPath( "app/Packs/engine.pack" ), ByteRange::whole(), bytes ) );

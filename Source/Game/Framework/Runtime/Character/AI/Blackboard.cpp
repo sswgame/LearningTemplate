@@ -80,8 +80,8 @@ namespace sw
             }
         };
 
-        using BlackboardOps                                                               = BlackboardValueOps;
-        constexpr EnumArray<BlackboardValueType, BlackboardValueRow> kBlackboardValueRows = EnumArray<BlackboardValueType, BlackboardValueRow>::makeKeyed( {
+        using BlackboardOps                                                                 = BlackboardValueOps;
+        constexpr EnumArray<BlackboardValueType, BlackboardValueRow> kArrBlackboardValueRow = EnumArray<BlackboardValueType, BlackboardValueRow>::makeKeyed( {
             {  BlackboardValueType::None,                            { &BlackboardOps::computeNone, &BlackboardOps::formatNone, &BlackboardOps::serializeNone, &BlackboardOps::isNeverSet, nullptr }},
             { BlackboardValueType::Float, { &BlackboardOps::computeFloat, &BlackboardOps::formatFloat, &BlackboardOps::serializeFloat, &BlackboardOps::isAlwaysSet, &BlackboardOps::tryAssignFloat }},
             {   BlackboardValueType::Int,         { &BlackboardOps::computeInt, &BlackboardOps::formatInt, &BlackboardOps::serializeInt, &BlackboardOps::isAlwaysSet, &BlackboardOps::tryAssignInt }},
@@ -93,23 +93,23 @@ namespace sw
 
     float32 BlackboardValue::computeNumeric() const
     {
-        return kBlackboardValueRows[_type]._pComputeNumeric( *this );
+        return kArrBlackboardValueRow[_type]._pComputeNumeric( *this );
     }
 
     fixed_string<constant::buffer::kMax128> BlackboardValue::formatText() const
     {
         fixed_string<constant::buffer::kMax128> text;
-        kBlackboardValueRows[_type]._pFormat( *this, text );
+        kArrBlackboardValueRow[_type]._pFormat( *this, text );
         return text;
     }
 
     bool BlackboardValue::isNumberType( BlackboardValueType type )
     {
-        return kBlackboardValueRows[type]._pTryAssignNumber != nullptr;
+        return kArrBlackboardValueRow[type]._pTryAssignNumber != nullptr;
     }
 
     Blackboard::Blackboard()
-        : _entries{}
+        : _listEntry{}
         , _revision{ 0 }
     {
     }
@@ -119,7 +119,7 @@ namespace sw
         const optional<uint32> index = findIndex( hash );
         if ( index.has_value() )
         {
-            const Entry& entry = _entries[*index];
+            const Entry& entry = _listEntry[*index];
             if ( entry._type != type )
                 SW_LOG_ERROR_ID( "Blackboard.KeyTypeConflict", "blackboard key '%#' is declared twice with different types (%# and %#)", name.c_str(), static_cast<uint32>( entry._type ), static_cast<uint32>( type ) );
             SW_ASSERT( entry._type == type );
@@ -129,7 +129,7 @@ namespace sw
         entry._name = name;
         entry._hash = hash;
         entry._type = type;
-        _entries.push_back( entry );
+        _listEntry.push_back( entry );
     }
 
     void Blackboard::declareByName( const hashed_string& name, BlackboardValueType type )
@@ -144,7 +144,7 @@ namespace sw
 
     optional<uint32> Blackboard::findIndex( NameHash hash ) const
     {
-        return VectorUtil::findIndexBy<&Entry::_hash, uint32>( _entries, hash );
+        return VectorUtil::findIndexBy<&Entry::_hash, uint32>( _listEntry, hash );
     }
 
     optional<uint32> Blackboard::requireIndex( NameHash hash, const utf8* pName ) const
@@ -159,7 +159,7 @@ namespace sw
     const BlackboardValue* Blackboard::findDeclared( NameHash hash, const utf8* pName ) const
     {
         const optional<uint32> index = requireIndex( hash, pName );
-        return index.has_value() ? &_entries[*index]._value : nullptr;
+        return index.has_value() ? &_listEntry[*index]._value : nullptr;
     }
 
     BlackboardValue* Blackboard::prepareValueForWrite( NameHash hash, const utf8* pName )
@@ -167,7 +167,7 @@ namespace sw
         const optional<uint32> index = requireIndex( hash, pName );
         if ( index.has_value() == false )
             return nullptr;
-        Entry& entry       = _entries[*index];
+        Entry& entry       = _listEntry[*index];
         entry._value._type = entry._type;
         ++_revision;
         return &entry._value;
@@ -177,7 +177,7 @@ namespace sw
     {
         if ( index.has_value() == false )
             return;
-        BlackboardValue& value = _entries[*index]._value;
+        BlackboardValue& value = _listEntry[*index]._value;
         if ( value._type == BlackboardValueType::None )
             return;
         value = BlackboardValue{};
@@ -186,12 +186,12 @@ namespace sw
 
     bool BlackboardValue::isSet() const
     {
-        return kBlackboardValueRows[_type]._pIsSet( *this );
+        return kArrBlackboardValueRow[_type]._pIsSet( *this );
     }
 
     void Blackboard::clear()
     {
-        for ( Entry& entry : _entries )
+        for ( Entry& entry : _listEntry )
         {
             entry._value = BlackboardValue{};
         }
@@ -200,7 +200,7 @@ namespace sw
 
     void Blackboard::shiftWorldOrigin( const float3& delta )
     {
-        for ( Entry& entry : _entries )
+        for ( Entry& entry : _listEntry )
         {
             if ( entry._value._type == BlackboardValueType::Vector )
                 entry._value._vector = entry._value._vector + delta;
@@ -214,76 +214,76 @@ namespace sw
             hashed_string   _key{};
             BlackboardValue _value{};
         };
-        vector<SavedValue> savedList;
+        vector<SavedValue> listSaved;
         if ( io.isWriting() )
         {
-            vector<hashed_string> keys;
-            collectKeys( keys ); // 이름순이라 같은 값이면 같은 바이트다
-            for ( const hashed_string& key : keys )
+            vector<hashed_string> listKey;
+            collectKeys( listKey ); // 이름순이라 같은 값이면 같은 바이트다
+            for ( const hashed_string& key : listKey )
             {
-                savedList.push_back( SavedValue{ key, *findValue( key ) } );
+                listSaved.push_back( SavedValue{ key, *findValue( key ) } );
             }
         }
-        io.list( savedList, sizeof( uint32 ) + sizeof( uint8 ), [&io, &origin]( SavedValue& saved )
+        io.list( listSaved, sizeof( uint32 ) + sizeof( uint8 ), [&io, &origin]( SavedValue& saved )
         {
             BlackboardValue& value = saved._value;
             io.value( saved._key );
             io.enumValue( value._type );
-            kBlackboardValueRows[value._type]._pSerialize( io, value, origin );
+            kArrBlackboardValueRow[value._type]._pSerialize( io, value, origin );
         } );
         if ( io.isWriting() || io.isOk() == false )
             return;
-        const bool bDeclared = VectorUtil::allOf( savedList, [this]( const SavedValue& saved )
+        const bool bDeclared = VectorUtil::allOf( listSaved, [this]( const SavedValue& saved )
         {
             const optional<uint32> index = findIndexByName( saved._key );
-            return index.has_value() && _entries[*index]._type == saved._value._type;
+            return index.has_value() && _listEntry[*index]._type == saved._value._type;
         } );
         if ( io.validate( bDeclared ) == false )
             return;
-        for ( Entry& entry : _entries )
+        for ( Entry& entry : _listEntry )
         {
             entry._value = BlackboardValue{};
         }
-        for ( const SavedValue& saved : savedList )
+        for ( const SavedValue& saved : listSaved )
         {
-            _entries[*findIndexByName( saved._key )]._value = saved._value;
+            _listEntry[*findIndexByName( saved._key )]._value = saved._value;
         }
         ++_revision;
     }
 
     optional<uint32> Blackboard::findIndexByName( const hashed_string& name ) const
     {
-        return VectorUtil::findIndexBy<&Entry::_name, uint32>( _entries, name );
+        return VectorUtil::findIndexBy<&Entry::_name, uint32>( _listEntry, name );
     }
 
     const BlackboardValue* Blackboard::findValue( const hashed_string& name ) const
     {
         const optional<uint32> index = findIndexByName( name );
-        return index.has_value() ? &_entries[*index]._value : nullptr;
+        return index.has_value() ? &_listEntry[*index]._value : nullptr;
     }
 
     BlackboardValueType Blackboard::getDeclaredType( const hashed_string& name ) const
     {
         const optional<uint32> index = findIndexByName( name );
-        return index.has_value() ? _entries[*index]._type : BlackboardValueType::None;
+        return index.has_value() ? _listEntry[*index]._type : BlackboardValueType::None;
     }
 
     optional<float3> Blackboard::findPositionByName( const hashed_string& name ) const
     {
         const optional<uint32> index = findIndexByName( name );
-        if ( index.has_value() == false || _entries[*index]._type != BlackboardValueType::Vector )
+        if ( index.has_value() == false || _listEntry[*index]._type != BlackboardValueType::Vector )
         {
             SW_LOG_ERROR_ID( "Blackboard.NotPositionKey", "blackboard key '%#' is not a declared position key", name.c_str() );
             return nullopt;
         }
-        const BlackboardValue& value = _entries[*index]._value;
+        const BlackboardValue& value = _listEntry[*index]._value;
         return value._type == BlackboardValueType::Vector ? optional<float3>{ value._vector } : nullopt;
     }
 
     bool Blackboard::setNumberByName( const hashed_string& name, float32 value )
     {
         const optional<uint32> index      = findIndexByName( name );
-        Entry*                 pEntry     = index.has_value() ? &_entries[*index] : nullptr;
+        Entry*                 pEntry     = index.has_value() ? &_listEntry[*index] : nullptr;
         const bool             bNumberKey = pEntry != nullptr && BlackboardValue::isNumberType( pEntry->_type );
         if ( bNumberKey == false )
         {
@@ -291,7 +291,7 @@ namespace sw
             return false;
         }
         // NaN 은 모든 비교를 거짓으로 만든다. 칸 형식을 넘는 수는 줄의 수 쓰기가 거절한다.
-        const bool bAssigned = MathUtil::isFinite( value ) && kBlackboardValueRows[pEntry->_type]._pTryAssignNumber( pEntry->_value, value );
+        const bool bAssigned = MathUtil::isFinite( value ) && kArrBlackboardValueRow[pEntry->_type]._pTryAssignNumber( pEntry->_value, value );
         if ( bAssigned == false )
         {
             SW_LOG_ERROR_ID( "Blackboard.NumberOutOfRange", "blackboard key '%#' refused %# - the value must be finite and fit the key type", name.c_str(), value );
@@ -307,15 +307,15 @@ namespace sw
         const optional<uint32> fromIndex     = findIndexByName( from );
         const optional<uint32> toIndex       = findIndexByName( to );
         const bool             bBothDeclared = fromIndex.has_value() && toIndex.has_value();
-        if ( bBothDeclared == false || _entries[*fromIndex]._type != _entries[*toIndex]._type )
+        if ( bBothDeclared == false || _listEntry[*fromIndex]._type != _listEntry[*toIndex]._type )
         {
             SW_LOG_ERROR_ID( "Blackboard.CopyTypeMismatch", "blackboard copy '%#' -> '%#' needs two declared keys of the same type", from.c_str(), to.c_str() );
             return false;
         }
-        const BlackboardValue& source = _entries[*fromIndex]._value;
+        const BlackboardValue& source = _listEntry[*fromIndex]._value;
         if ( source._type == BlackboardValueType::None )
             return false;
-        _entries[*toIndex]._value = source;
+        _listEntry[*toIndex]._value = source;
         ++_revision;
         return true;
     }
@@ -332,14 +332,14 @@ namespace sw
         return true;
     }
 
-    void Blackboard::collectKeys( vector<hashed_string>& outKeys ) const
+    void Blackboard::collectKeys( vector<hashed_string>& outListKey ) const
     {
-        outKeys.clear();
-        for ( const Entry& entry : _entries )
+        outListKey.clear();
+        for ( const Entry& entry : _listEntry )
         {
             if ( entry._value._type != BlackboardValueType::None )
-                outKeys.push_back( entry._name );
+                outListKey.push_back( entry._name );
         }
-        VectorUtil::sort( outKeys, HashedStringLexicalLess{} );
+        VectorUtil::sort( outListKey, HashedStringLexicalLess{} );
     }
 } // namespace sw

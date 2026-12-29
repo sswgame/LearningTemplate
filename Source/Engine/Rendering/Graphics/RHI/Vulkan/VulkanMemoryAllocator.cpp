@@ -295,8 +295,8 @@ namespace sw
             return false;
         const VkPhysicalDeviceMemoryProperties* pProperties{ nullptr };
         vmaGetMemoryProperties( _allocator, &pProperties );
-        VmaBudget budgets[VK_MAX_MEMORY_HEAPS]{};
-        vmaGetHeapBudgets( _allocator, budgets );
+        VmaBudget arrBudget[VK_MAX_MEMORY_HEAPS]{};
+        vmaGetHeapBudgets( _allocator, arrBudget );
 
         // 사용량은 모든 힙(로컬 + 호스트 가시)의 합이다 — 추적기가 호스트 가시 버퍼도 센다. 예산 · 남은 양은 로컬 힙만 본다.
         uint64 usageBytes{ 0 };
@@ -304,11 +304,11 @@ namespace sw
         uint64 localBudgetBytes{ 0 };
         for ( uint32 heapIndex = 0; heapIndex < pProperties->memoryHeapCount; ++heapIndex )
         {
-            usageBytes += budgets[heapIndex].usage;
+            usageBytes += arrBudget[heapIndex].usage;
             if ( ( pProperties->memoryHeaps[heapIndex].flags & VK_MEMORY_HEAP_DEVICE_LOCAL_BIT ) == 0 )
                 continue;
-            localUsageBytes += budgets[heapIndex].usage;
-            localBudgetBytes += budgets[heapIndex].budget;
+            localUsageBytes += arrBudget[heapIndex].usage;
+            localBudgetBytes += arrBudget[heapIndex].budget;
         }
         outBudget = RHIMemoryBudget::makeKnown( RHIMemoryScope::Process, usageBytes, localUsageBytes, localBudgetBytes );
         return true;
@@ -322,10 +322,10 @@ namespace sw
         vmaGetMemoryProperties( _allocator, &pProperties );
         VmaTotalStatistics statistics{};
         vmaCalculateStatistics( _allocator, &statistics );
-        VmaBudget budgets[VK_MAX_MEMORY_HEAPS]{};
-        vmaGetHeapBudgets( _allocator, budgets );
-        vector<RHIMemoryHeapStats> heaps;
-        heaps.reserve( pProperties->memoryHeapCount );
+        VmaBudget arrBudget[VK_MAX_MEMORY_HEAPS]{};
+        vmaGetHeapBudgets( _allocator, arrBudget );
+        vector<RHIMemoryHeapStats> listHeap;
+        listHeap.reserve( pProperties->memoryHeapCount );
         for ( uint32 heapIndex = 0; heapIndex < pProperties->memoryHeapCount; ++heapIndex )
         {
             const VmaDetailedStatistics& detail = statistics.memoryHeap[heapIndex];
@@ -334,22 +334,22 @@ namespace sw
             heap._allocationBytes       = detail.statistics.allocationBytes;
             heap._largestFreeRangeBytes = detail.unusedRangeSizeMax;
             heap._bBudgetKnown          = _bMemoryBudget;
-            heap._budgetBytes           = _bMemoryBudget != SW_FALSE ? budgets[heapIndex].budget : 0;
+            heap._budgetBytes           = _bMemoryBudget != SW_FALSE ? arrBudget[heapIndex].budget : 0;
             heap._heapIndex             = heapIndex;
             heap._bDeviceLocal          = ( pProperties->memoryHeaps[heapIndex].flags & VK_MEMORY_HEAP_DEVICE_LOCAL_BIT ) != 0 ? SW_TRUE : SW_FALSE;
-            heaps.push_back( heap );
+            listHeap.push_back( heap );
         }
-        return heaps;
+        return listHeap;
     }
 
     uint32 VulkanMemoryAllocator::computeBlockCount() const
     {
         if ( _allocator == nullptr )
             return 0;
-        VmaBudget budgets[VK_MAX_MEMORY_HEAPS]{}; // 장치에 없는 힙의 칸은 0 으로 남는다
-        vmaGetHeapBudgets( _allocator, budgets );
+        VmaBudget arrBudget[VK_MAX_MEMORY_HEAPS]{}; // 장치에 없는 힙의 칸은 0 으로 남는다
+        vmaGetHeapBudgets( _allocator, arrBudget );
         uint32 blockCount{ 0 };
-        for ( const VmaBudget& budget : budgets )
+        for ( const VmaBudget& budget : arrBudget )
         {
             blockCount += budget.statistics.blockCount;
         }
@@ -377,7 +377,7 @@ namespace sw
         const ScopedDeferredLog deferredLog;
         ScopedLock<mutex>       lock{ _mutex };
         added._createdFrame = _currentFrame;
-        LiveBlock& block    = _liveMap[added._memory];
+        LiveBlock& block    = _mapLive[added._memory];
         // 산 구간이 서로 겹치지 않으면 새 구간과 겹칠 수 있는 것은 오프셋 순의 앞뒤 이웃 둘뿐이다.
         const LiveBlock::const_iterator next = block.lower_bound( added._offset );
         if ( next != block.end() )
@@ -402,8 +402,8 @@ namespace sw
         VmaAllocationInfo info{};
         vmaGetAllocationInfo( allocator, allocation._allocation, &info );
         ScopedLock<mutex> lock{ _mutex };
-        const auto        blockIt = _liveMap.find( info.deviceMemory );
-        if ( blockIt == _liveMap.end() )
+        const auto        blockIt = _mapLive.find( info.deviceMemory );
+        if ( blockIt == _mapLive.end() )
             return;
         LiveBlock& block = blockIt->second;
         const auto it    = block.find( info.offset );
@@ -413,11 +413,11 @@ namespace sw
         freed._freedFrame = _currentFrame;
         block.erase( it );
         if ( block.empty() )
-            _liveMap.erase( blockIt );
-        if ( _freedList.size() < kFreedPlacementCount )
-            _freedList.push_back( freed );
+            _mapLive.erase( blockIt );
+        if ( _listFreed.size() < kFreedPlacementCount )
+            _listFreed.push_back( freed );
         else
-            _freedList[_freedCursor] = freed;
+            _listFreed[_freedCursor] = freed;
         _freedCursor = ( _freedCursor + 1u ) % kFreedPlacementCount;
     }
 
@@ -433,15 +433,15 @@ namespace sw
         own._size   = info.size;
         const ScopedDeferredLog deferredLog;
         ScopedLock<mutex>       lock{ _mutex };
-        const auto              blockIt = _liveMap.find( own._memory ); // 겹침은 같은 메모리 블록 안에서만 일어난다
-        if ( blockIt != _liveMap.end() )
+        const auto              blockIt = _mapLive.find( own._memory ); // 겹침은 같은 메모리 블록 안에서만 일어난다
+        if ( blockIt != _mapLive.end() )
         {
             for ( const auto& entry : blockIt->second )
             {
                 reportUse( own, entry.second, _currentFrame );
             }
         }
-        for ( const Placement& other : _freedList )
+        for ( const Placement& other : _listFreed )
         {
             reportUse( own, other, _currentFrame );
         }

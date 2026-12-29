@@ -26,9 +26,9 @@ SW_TEST_CASE( CookJobTest, RecordsDiskReadsAsAbsoluteDiskInputs )
 
     CookJob              job( CookJobDesc::make( CookerID::Scene, 0, "Test" ) );
     vector<uint8>        bytes;
-    vector<AbsolutePath> files;
+    vector<AbsolutePath> listFile;
     SW_REQUIRE_TRUE( AssetIO::readBinaryFile( filePath, bytes ) );
-    SW_REQUIRE_TRUE( CookJob::collectFiles( folder, ".txt", files ) );
+    SW_REQUIRE_TRUE( CookJob::collectFiles( folder, ".txt", listFile ) );
 
     SW_REQUIRE_EQUAL( size_t( 2 ), job.getInputs().size() );
     for ( const CookInput& input : job.getInputs() )

@@ -30,13 +30,13 @@ namespace sw::test
         /** @brief 받은 문장 하나입니다. */
         struct Statement
         {
-            vector<SQLValue> _params{};
+            vector<SQLValue> _listParam{};
             string           _sql{};
         };
 
         FakeSQLDriver()
-            : _rules{}
-            , _statements{}
+            : _listRule{}
+            , _listStatement{}
             , _mutex{}
             , _openCount{ 0 }
             , _allowedOpenCount{ -1 }
@@ -46,10 +46,10 @@ namespace sw::test
 
         /** @brief @p fragment 가 든 문장에 @p result 로 답합니다. @p useCount 번 쓰면 사라지고, -1 이면 계속입니다. */
         void addResult( string_view fragment, SQLResult result, int32 useCount = -1 ) { addRule( fragment, result, {}, 1, useCount ); }
-        /** @brief @p fragment 가 든 문장에 행 @p rows 와 바뀐 행 수로 답합니다. */
-        void addRows( string_view fragment, vector<vector<SQLValue>> rows, int64 affectedRowCount = 0, int32 useCount = -1 )
+        /** @brief @p fragment 가 든 문장에 행 @p listRow 와 바뀐 행 수로 답합니다. */
+        void addRows( string_view fragment, vector<vector<SQLValue>> listRow, int64 affectedRowCount = 0, int32 useCount = -1 )
         {
-            addRule( fragment, SQLResult::Ok, std::move( rows ), affectedRowCount, useCount );
+            addRule( fragment, SQLResult::Ok, std::move( listRow ), affectedRowCount, useCount );
         }
 
         /** @brief 지금까지의 시도(실패 포함)를 넘는 열기를 @p allowedOpenCount 번까지만 허락합니다. -1 이면 끝이 없습니다. */
@@ -72,24 +72,24 @@ namespace sw::test
         vector<Statement> getStatements() const
         {
             ScopedLock<mutex> lock{ _mutex };
-            return _statements;
+            return _listStatement;
         }
         vector<string> getSQLLog() const
         {
             ScopedLock<mutex> lock{ _mutex };
-            vector<string>    sqls;
-            for ( const Statement& statement : _statements )
+            vector<string>    listSQL;
+            for ( const Statement& statement : _listStatement )
             {
-                sqls.push_back( statement._sql );
+                listSQL.push_back( statement._sql );
             }
-            return sqls;
+            return listSQL;
         }
         /** @brief @p fragment 가 든 문장의 수입니다. */
         int32 countSQL( string_view fragment ) const
         {
             ScopedLock<mutex> lock{ _mutex };
             int32             count = 0;
-            for ( const Statement& statement : _statements )
+            for ( const Statement& statement : _listStatement )
             {
                 if ( statement._sql.find( string( fragment ) ) != string::npos )
                     ++count;
@@ -99,7 +99,7 @@ namespace sw::test
         void clearLog()
         {
             ScopedLock<mutex> lock{ _mutex };
-            _statements.clear();
+            _listStatement.clear();
         }
 
         const utf8*                          getName() const override { return kName; }
@@ -115,13 +115,13 @@ namespace sw::test
         SQLResult answer( string_view sql, const SQLValue* pParam, int32 paramCount, SQLRowSet* pOutRowSet )
         {
             ScopedLock<mutex> lock{ _mutex };
-            Statement&        statement = _statements.emplace_back();
+            Statement&        statement = _listStatement.emplace_back();
             statement._sql              = string( sql );
             if ( paramCount > 0 )
-                statement._params.assign( pParam, pParam + paramCount );
+                statement._listParam.assign( pParam, pParam + paramCount );
             if ( pOutRowSet != nullptr )
                 pOutRowSet->clear();
-            for ( Rule& rule : _rules )
+            for ( Rule& rule : _listRule )
             {
                 if ( rule._useCount == 0 || sql.find( rule._fragment ) == string_view::npos )
                     continue;
@@ -131,7 +131,7 @@ namespace sw::test
                     ++_generation;
                 if ( pOutRowSet != nullptr && rule._result == SQLResult::Ok )
                 {
-                    pOutRowSet->_rows          = rule._rows;
+                    pOutRowSet->_listRow          = rule._listRow;
                     pOutRowSet->_affectedRowCount = rule._affectedRowCount;
                 }
                 return rule._result;
@@ -150,27 +150,27 @@ namespace sw::test
     private:
         struct Rule
         {
-            vector<vector<SQLValue>> _rows{};
+            vector<vector<SQLValue>> _listRow{};
             string                   _fragment{};
             int64                    _affectedRowCount{ 0 };
             int32                    _useCount{ -1 };
             SQLResult                _result{ SQLResult::Ok };
         };
 
-        void addRule( string_view fragment, SQLResult result, vector<vector<SQLValue>> rows, int64 affectedRowCount, int32 useCount )
+        void addRule( string_view fragment, SQLResult result, vector<vector<SQLValue>> listRow, int64 affectedRowCount, int32 useCount )
         {
             ScopedLock<mutex> lock{ _mutex };
-            Rule&             rule = *_rules.emplace( _rules.begin() );
+            Rule&             rule = *_listRule.emplace( _listRule.begin() );
             rule._fragment         = string( fragment );
             rule._result           = result;
-            rule._rows          = std::move( rows );
+            rule._listRow          = std::move( listRow );
             rule._affectedRowCount = affectedRowCount;
             rule._useCount         = useCount;
         }
 
     private:
-        vector<Rule>      _rules;
-        vector<Statement> _statements;
+        vector<Rule>      _listRule;
+        vector<Statement> _listStatement;
         mutable mutex     _mutex;
         int32             _openCount;
         int32             _allowedOpenCount;

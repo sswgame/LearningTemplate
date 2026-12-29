@@ -65,7 +65,7 @@ namespace sw
         , _bActivateOnBeginPlay{ SW_FALSE }
         , _bPlaying{ SW_FALSE }
         , _reserved{ 0 }
-        , _points{}
+        , _listPoint{}
         , _baseObject{}
         , _fillObject{}
     {
@@ -78,12 +78,12 @@ namespace sw
         GameObjectManager* pManager = findMutableManager();
         if ( pManager == nullptr )
             return;
-        GameObjectHandle* const handles[]  = { &_baseObject, &_fillObject };
-        const utf8* const       suffixes[] = { "AreaBase", "AreaFill" };
+        GameObjectHandle* const arrHandle[] = { &_baseObject, &_fillObject };
+        const utf8* const       arrSuffix[] = { "AreaBase", "AreaFill" };
         for ( uint32 layer = 0; layer < 2; ++layer )
         {
             StringBuilder<constant::buffer::kMax128> name;
-            name.appendFormat( "%#_%#", getOwner().getName().c_str(), suffixes[layer] );
+            name.appendFormat( "%#_%#", getOwner().getName().c_str(), arrSuffix[layer] );
             GameObject* pLayer = pManager->createGameObject( hashed_string( name.view() ) );
             if ( pLayer == nullptr )
                 continue;
@@ -92,7 +92,7 @@ namespace sw
             if ( pMesh != nullptr )
                 pMesh->setMaterialPath( _materialPath );
             pLayer->setActive( false );
-            *handles[layer] = pLayer->getHandle();
+            *arrHandle[layer] = pLayer->getHandle();
         }
         if ( _bActivateOnBeginPlay == SW_TRUE )
             activate();
@@ -106,7 +106,7 @@ namespace sw
             pManager->destroyGameObject( _baseObject );
             pManager->destroyGameObject( _fillObject );
         }
-        _points.clear();
+        _listPoint.clear();
         _bPlaying     = SW_FALSE;
         _shownFillRow = kNotShown;
         Component::onEndPlay();
@@ -133,7 +133,7 @@ namespace sw
         _elapsed      = 0.0f;
         _bPlaying     = SW_TRUE;
         _shownFillRow = kNotShown;
-        _points.clear();
+        _listPoint.clear();
     }
 
     AreaShape AreaIndicatorComponent::makeShape() const
@@ -167,7 +167,7 @@ namespace sw
         const bool   bSamePlace = float3::getDistance( origin, _previewOrigin ) < MathUtil::kCoarseEpsilon && float3::getDistance( ahead, _previewAhead ) < MathUtil::kCoarseEpsilon;
         const bool   bSameAngle = shape._halfAngle.radians() == _halfAngle.radians();
         const bool   bSameLook  = bSameShape && bSameAngle;
-        const bool   bBuilt     = bSamePlace && _points.empty() == false;
+        const bool   bBuilt     = bSamePlace && _listPoint.empty() == false;
         if ( bSameLook && bBuilt )
             return;
         _shapeType     = shape._type;
@@ -177,37 +177,37 @@ namespace sw
         _width         = shape._width;
         _previewOrigin = origin;
         _previewAhead  = ahead;
-        _points.clear();
+        _listPoint.clear();
         computeGroundPoints( manager );
         showLayer( manager, _baseObject, kRowCount, kBaseAlpha );
     }
 
     void AreaIndicatorComponent::hidePreview( GameObjectManager& manager )
     {
-        if ( _bPlaying == SW_TRUE || _points.empty() )
+        if ( _bPlaying == SW_TRUE || _listPoint.empty() )
             return;
-        _points.clear();
+        _listPoint.clear();
         showLayer( manager, _baseObject, 0, 0.0f );
     }
 
-    void AreaIndicatorComponent::rebuildVertices( const vector<float3>& points, uint32 rowCount, vector<MeshVertex>& outVertices )
+    void AreaIndicatorComponent::rebuildVertices( const vector<float3>& listPoint, uint32 rowCount, vector<MeshVertex>& outListVertex )
     {
-        outVertices.clear();
-        if ( points.size() != kPointCount )
+        outListVertex.clear();
+        if ( listPoint.size() != kPointCount )
             return;
-        outVertices.reserve( static_cast<size_t>( kRowCount ) * kVerticesPerRow );
+        outListVertex.reserve( static_cast<size_t>( kRowCount ) * kVerticesPerRow );
         const float3 up{ 0.0f, 1.0f, 0.0f };
         for ( uint32 row = 0; row < kRowCount; ++row )
         {
             for ( uint32 column = 0; column < kColumnCount; ++column )
             {
-                const uint32 nearIndex                 = row * ( kColumnCount + 1 ) + column;
-                const uint32 farIndex                  = nearIndex + kColumnCount + 1;
-                const uint32 indices[kVerticesPerCell] = { nearIndex, farIndex, nearIndex + 1, nearIndex + 1, farIndex, farIndex + 1, nearIndex, nearIndex + 1, farIndex, nearIndex + 1, farIndex + 1, farIndex };
+                const uint32 nearIndex                  = row * ( kColumnCount + 1 ) + column;
+                const uint32 farIndex                   = nearIndex + kColumnCount + 1;
+                const uint32 arrIndex[kVerticesPerCell] = { nearIndex, farIndex, nearIndex + 1, nearIndex + 1, farIndex, farIndex + 1, nearIndex, nearIndex + 1, farIndex, nearIndex + 1, farIndex + 1, farIndex };
                 for ( uint32 corner = 0; corner < kVerticesPerCell; ++corner )
                 {
-                    const float3& point = points[row < rowCount ? indices[corner] : 0u];
-                    outVertices.push_back( MeshVertex::make( point, corner < kVerticesPerCell / 2 ? up : up * -1.0f, float2{ 0.0f, 0.0f } ) );
+                    const float3& point = listPoint[row < rowCount ? arrIndex[corner] : 0u];
+                    outListVertex.push_back( MeshVertex::make( point, corner < kVerticesPerCell / 2 ? up : up * -1.0f, float2{ 0.0f, 0.0f } ) );
                 }
             }
         }
@@ -224,7 +224,7 @@ namespace sw
         const AreaShape                shape = makeShape();
         const ScenePhysicsRaycastQuery query{ manager };
         const float3                   reach{ 0.0f, _height, 0.0f };
-        _points.reserve( kPointCount );
+        _listPoint.reserve( kPointCount );
         for ( uint32 row = 0; row <= kRowCount; ++row )
         {
             for ( uint32 column = 0; column <= kColumnCount; ++column )
@@ -233,7 +233,7 @@ namespace sw
                 float3       point = origin + right * local._x + ahead * local._y;
                 (void)tryGetGround( manager, query, point + reach, point - reach, point._y );
                 point._y += kGroundLift;
-                _points.push_back( point );
+                _listPoint.push_back( point );
             }
         }
     }
@@ -266,7 +266,7 @@ namespace sw
     {
         if ( _bPlaying == SW_FALSE )
             return;
-        if ( _points.empty() )
+        if ( _listPoint.empty() )
             computeGroundPoints( manager );
         const float32 fillTime = _fillTime.toSecondsFloat32();
         const float32 fill     = fillTime > 0.0f ? MathUtil::saturate( _elapsed / fillTime ) : 1.0f;
@@ -298,9 +298,9 @@ namespace sw
         if ( tryComputeShapeAxes( origin, right, up, ahead ) == false )
             return;
         const AreaShape     shape = makeShape();
-        vector<GameObject*> targets;
-        manager.getTagIndex().findObjectsWithTags( _targetTags, targets );
-        for ( const GameObject* pTarget : targets )
+        vector<GameObject*> listTarget;
+        manager.getTagIndex().findObjectsWithTags( _targetTags, listTarget );
+        for ( const GameObject* pTarget : listTarget )
         {
             const SceneComponent* pScene = pTarget->getPrimarySceneComponent();
             if ( pScene == nullptr || pTarget == &getOwner() )
@@ -320,25 +320,25 @@ namespace sw
         MeshComponent* pMesh  = pLayer != nullptr ? pLayer->getComponent<MeshComponent>() : nullptr;
         if ( pMesh == nullptr )
             return;
-        vector<MeshVertex> vertices;
+        vector<MeshVertex> listVertex;
         if ( rowCount > 0 )
-            rebuildVertices( _points, rowCount, vertices );
-        if ( vertices.empty() )
+            rebuildVertices( _listPoint, rowCount, listVertex );
+        if ( listVertex.empty() )
         {
             pLayer->setActive( false );
             return;
         }
         if ( alphaScale >= 1.0f )
         {
-            for ( MeshVertex& vertex : vertices )
+            for ( MeshVertex& vertex : listVertex )
             {
                 vertex.setPosition( vertex.getPosition() + float3{ 0.0f, kLayerLift, 0.0f } );
             }
         }
         // 메시는 띠마다 한 번 만든다(정점 수 고정).
-        const bool       bReuse = pMesh->getRawMesh() != nullptr && pMesh->getRawMesh()->getVertexCount() == vertices.size();
+        const bool       bReuse = pMesh->getRawMesh() != nullptr && pMesh->getRawMesh()->getVertexCount() == listVertex.size();
         shared_ptr<Mesh> mesh   = bReuse ? pMesh->getMesh() : Mesh::create( MeshCPUAccess::Keep );
-        if ( mesh->setDynamicVertices( std::move( vertices ) ) == false )
+        if ( mesh->setDynamicVertices( std::move( listVertex ) ) == false )
             return;
         if ( bReuse )
             pMesh->markMeshGeometryDirty();

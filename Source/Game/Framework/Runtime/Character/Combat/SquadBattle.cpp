@@ -13,14 +13,14 @@ namespace sw
 {
     bool SquadBattle::start( const SquadBattleDef& setup, const WeaponCatalog& weapons, const ProjectileCatalog& projectiles, const SquadModifiers& modifiers, uint32 seed )
     {
-        _members.clear();
-        _partHPs.clear();
-        _partAuras.clear();
-        if ( setup._members.empty() || setup._parts.empty() )
+        _listMember.clear();
+        _listPartHP.clear();
+        _listPartAura.clear();
+        if ( setup._listMember.empty() || setup._listPart.empty() )
             return false;
-        for ( size_t index = 0; index < setup._members.size(); ++index )
+        for ( size_t index = 0; index < setup._listMember.size(); ++index )
         {
-            const SquadMemberDef&      def         = setup._members[index];
+            const SquadMemberDef&      def         = setup._listMember[index];
             const WeaponDef* const     pWeapon     = weapons.find( def._weaponID );
             const ProjectileDef* const pProjectile = pWeapon != nullptr ? projectiles.find( pWeapon->_projectileID ) : nullptr;
             SquadMemberState           member;
@@ -28,18 +28,18 @@ namespace sw
                 pProjectile != nullptr && member._weapon.equip( *pWeapon, *pProjectile, pWeapon->_maxReserveAmmo, WorldSeed::makeFixed( seed + static_cast<uint32>( index ) ) );
             if ( bEquipped == false )
             {
-                _members.clear();
+                _listMember.clear();
                 return false;
             }
             member._cover._coverHP  = MathUtil::roundToIntClamped<int32>( static_cast<float32>( def._coverHP ) * modifiers._coverScale );
             member._cover._memberHP = def._memberHP;
-            _members.push_back( member );
+            _listMember.push_back( member );
         }
-        for ( const SquadPartDef& part : setup._parts )
+        for ( const SquadPartDef& part : setup._listPart )
         {
-            _partHPs.push_back( MathUtil::roundToIntClamped<int32>( static_cast<float32>( part._hp ) * modifiers._bossHPScale ) );
+            _listPartHP.push_back( MathUtil::roundToIntClamped<int32>( static_cast<float32>( part._hp ) * modifiers._bossHPScale ) );
         }
-        _partAuras.resize( _partHPs.size() );
+        _listPartAura.resize( _listPartHP.size() );
         _reactionCount      = 0;
         _damageScale        = modifiers._damageScale;
         _burstDurationScale = modifiers._burstDurationScale;
@@ -56,7 +56,7 @@ namespace sw
 
     void SquadBattle::update( const SquadBattleDef& setup, const ElementChart* pChart, bool bFire, GameSeconds frameTime )
     {
-        if ( _result != SquadResult::Ongoing || _members.size() != setup._members.size() )
+        if ( _result != SquadResult::Ongoing || _listMember.size() != setup._listMember.size() )
             return;
         _burst.update( frameTime );
         for ( int32 member = 0; member < getMemberCount() && _result == SquadResult::Ongoing; ++member )
@@ -71,8 +71,8 @@ namespace sw
 
     void SquadBattle::updateMember( const SquadBattleDef& setup, const ElementChart* pChart, int32 member, bool bFire, GameSeconds frameTime )
     {
-        SquadMemberState&     state = _members[static_cast<size_t>( member )];
-        const SquadMemberDef& def   = setup._members[static_cast<size_t>( member )];
+        SquadMemberState&     state = _listMember[static_cast<size_t>( member )];
+        const SquadMemberDef& def   = setup._listMember[static_cast<size_t>( member )];
         state._weapon.update( frameTime );
         if ( isMemberAlive( member ) == false )
         {
@@ -120,13 +120,13 @@ namespace sw
             scale         = 1.0f + ( def._chargeScale - 1.0f ) * chargeRatio;
             state._charge = 0.0f;
         }
-        applyShot( setup, pChart, member, static_cast<int32>( shot._rays.size() ), scale );
+        applyShot( setup, pChart, member, static_cast<int32>( shot._listRay.size() ), scale );
     }
 
     void SquadBattle::applyShot( const SquadBattleDef& setup, const ElementChart* pChart, int32 member, int32 pelletCount, float32 scale )
     {
-        const SquadMemberDef& def    = setup._members[static_cast<size_t>( member )];
-        const float32         damage = _members[static_cast<size_t>( member )]._weapon.getShot().computeDamage( setup._distance, false ) * scale;
+        const SquadMemberDef& def    = setup._listMember[static_cast<size_t>( member )];
+        const float32         damage = _listMember[static_cast<size_t>( member )]._weapon.getShot().computeDamage( setup._distance, false ) * scale;
         for ( int32 pellet = 0; pellet < pelletCount; ++pellet )
         {
             const optional<int32> aimedPart = findAimedPart( setup );
@@ -135,7 +135,7 @@ namespace sw
             const int32 aimed = *aimedPart;
             damagePart( setup, pChart, member, aimed, damage, true );
             int32 pierced = 0;
-            for ( int32 part = 0; part < static_cast<int32>( _partHPs.size() ); ++part )
+            for ( int32 part = 0; part < static_cast<int32>( _listPartHP.size() ); ++part )
             {
                 if ( part == aimed || getPartHP( part ) <= 0 )
                     continue;
@@ -154,23 +154,23 @@ namespace sw
 
     void SquadBattle::damagePart( const SquadBattleDef& setup, const ElementChart* pChart, int32 member, int32 part, float32 damage, bool bAllowFollowUp )
     {
-        int32& hp = _partHPs[static_cast<size_t>( part )];
+        int32& hp = _listPartHP[static_cast<size_t>( part )];
         if ( hp <= 0 || _result != SquadResult::Ongoing )
             return;
-        const SquadMemberDef& def     = setup._members[static_cast<size_t>( member )];
-        const SquadPartDef&   partDef = setup._parts[static_cast<size_t>( part )];
-        vector<hashed_string> companies;
-        for ( const SquadMemberDef& other : setup._members )
+        const SquadMemberDef& def     = setup._listMember[static_cast<size_t>( member )];
+        const SquadPartDef&   partDef = setup._listPart[static_cast<size_t>( part )];
+        vector<hashed_string> listCompany;
+        for ( const SquadMemberDef& other : setup._listMember )
         {
-            companies.push_back( other._company );
+            listCompany.push_back( other._company );
         }
-        float32 scale = _damageScale * partDef._damageScale * SquadBurst::computeFormationBonus( companies );
+        float32 scale = _damageScale * partDef._damageScale * SquadBurst::computeFormationBonus( listCompany );
         scale *= 1.0f + setup._levelBonus * static_cast<float32>( computeSyncedLevel( setup, member ) - 1 );
         if ( _burst.isFullBurst() )
             scale *= setup._fullBurstScale;
         if ( pChart != nullptr )
         {
-            const ElementReactionResult reaction = pChart->applyElement( _partAuras[static_cast<size_t>( part )], def._element );
+            const ElementReactionResult reaction = pChart->applyElement( _listPartAura[static_cast<size_t>( part )], def._element );
             scale *= pChart->getMultiplier( def._element, partDef._element ) * reaction._multiplier;
             _reactionCount += reaction._reaction.empty() ? 0 : 1;
         }
@@ -188,12 +188,12 @@ namespace sw
             return;
         for ( int32 other = 0; other < getMemberCount(); ++other )
         {
-            const SquadMemberDef& otherDef = setup._members[static_cast<size_t>( other )];
+            const SquadMemberDef& otherDef = setup._listMember[static_cast<size_t>( other )];
             const optional<int32> target   = findAimedPart( setup );
             const bool            bFollows = otherDef._followUpScale > 0.0f && isMemberAlive( other );
             if ( bFollows == false || target.has_value() == false )
                 continue;
-            const float32 followUp = _members[static_cast<size_t>( other )]._weapon.getShot().computeDamage( setup._distance, false ) * otherDef._followUpScale;
+            const float32 followUp = _listMember[static_cast<size_t>( other )]._weapon.getShot().computeDamage( setup._distance, false ) * otherDef._followUpScale;
             damagePart( setup, pChart, other, *target, followUp, false );
         }
     }
@@ -203,7 +203,7 @@ namespace sw
         const optional<int32> target = findAliveMember( _nextTarget );
         if ( target.has_value() == false )
             return;
-        _members[static_cast<size_t>( *target )]._cover.takeDamage( computeBossAttack( setup ) );
+        _listMember[static_cast<size_t>( *target )]._cover.takeDamage( computeBossAttack( setup ) );
         _nextTarget = ( *target + 1 ) % getMemberCount();
         if ( findAliveMember( 0 ).has_value() == false )
         {
@@ -228,26 +228,26 @@ namespace sw
 
     void SquadBattle::switchControlled()
     {
-        if ( _members.empty() )
+        if ( _listMember.empty() )
             return;
         const optional<int32> next = findAliveMember( ( _controlled + 1 ) % getMemberCount() );
         if ( next.has_value() == false )
             return;
         // 내려놓는 총은 모으던 것을 버리고, 새로 잡은 총은 누름을 새로 센다
-        _members[static_cast<size_t>( _controlled )]._charge       = 0.0f;
-        _members[static_cast<size_t>( _controlled )]._bTriggerHeld = false;
-        _members[static_cast<size_t>( *next )]._bTriggerHeld       = false;
-        _members[static_cast<size_t>( *next )]._charge             = 0.0f; // 스스로 모으던 몫은 버린다(안 눌렀는데 '뗌' 으로 나간다)
-        _controlled                                                = *next;
+        _listMember[static_cast<size_t>( _controlled )]._charge       = 0.0f;
+        _listMember[static_cast<size_t>( _controlled )]._bTriggerHeld = false;
+        _listMember[static_cast<size_t>( *next )]._bTriggerHeld       = false;
+        _listMember[static_cast<size_t>( *next )]._charge             = 0.0f; // 스스로 모으던 몫은 버린다(안 눌렀는데 '뗌' 으로 나간다)
+        _controlled                                                   = *next;
     }
 
     void SquadBattle::cycleAim( const SquadBattleDef& setup )
     {
-        const int32 count = static_cast<int32>( _partHPs.size() );
+        const int32 count = static_cast<int32>( _listPartHP.size() );
         for ( int32 step = 1; step <= count; ++step )
         {
             const int32 part = ( _aimPart + step ) % count;
-            if ( getPartHP( part ) > 0 && part < static_cast<int32>( setup._parts.size() ) )
+            if ( getPartHP( part ) > 0 && part < static_cast<int32>( setup._listPart.size() ) )
             {
                 _aimPart = part;
                 return;
@@ -261,7 +261,7 @@ namespace sw
             return _aimPart;
         // 자동 조준: 코어가 아닌 산 부위 가운데 체력이 가장 적은 것, 없으면 코어
         optional<int32> best{};
-        for ( int32 part = 0; part < static_cast<int32>( _partHPs.size() ) && part < static_cast<int32>( setup._parts.size() ); ++part )
+        for ( int32 part = 0; part < static_cast<int32>( _listPartHP.size() ) && part < static_cast<int32>( setup._listPart.size() ); ++part )
         {
             if ( getPartHP( part ) <= 0 )
                 continue;
@@ -270,8 +270,8 @@ namespace sw
                 best = part;
                 continue;
             }
-            const bool bBestCore = setup._parts[static_cast<size_t>( *best )]._bCore;
-            const bool bCore     = setup._parts[static_cast<size_t>( part )]._bCore;
+            const bool bBestCore = setup._listPart[static_cast<size_t>( *best )]._bCore;
+            const bool bCore     = setup._listPart[static_cast<size_t>( part )]._bCore;
             const bool bOverCore = bBestCore && bCore == false;
             const bool bLowerHP  = bBestCore == bCore && getPartHP( part ) < getPartHP( *best );
             if ( bOverCore || bLowerHP )
@@ -282,12 +282,12 @@ namespace sw
 
     bool SquadBattle::burst( const SquadBattleDef& setup )
     {
-        if ( _result != SquadResult::Ongoing || _members.size() != setup._members.size() )
+        if ( _result != SquadResult::Ongoing || _listMember.size() != setup._listMember.size() )
             return false;
         const int32 nextStage = _burst.getStage() + 1;
         for ( int32 member = 0; member < getMemberCount(); ++member )
         {
-            if ( isMemberAlive( member ) && setup._members[static_cast<size_t>( member )]._burstStage == nextStage )
+            if ( isMemberAlive( member ) && setup._listMember[static_cast<size_t>( member )]._burstStage == nextStage )
                 return _burst.tryBurst( nextStage, setup._fullBurstDuration.scaledBy( _burstDurationScale ) );
         }
         return false;
@@ -297,20 +297,20 @@ namespace sw
     {
         if ( _controlled >= getMemberCount() )
             return;
-        SquadMemberState& state = _members[static_cast<size_t>( _controlled )];
+        SquadMemberState& state = _listMember[static_cast<size_t>( _controlled )];
         if ( state._weapon.startReload() ) // 가득이거나 예비탄이 없으면 그대로다
             state._charge = 0.0f;
     }
 
     int32 SquadBattle::getPartHP( int32 part ) const
     {
-        return 0 <= part && part < static_cast<int32>( _partHPs.size() ) ? _partHPs[static_cast<size_t>( part )] : 0;
+        return 0 <= part && part < static_cast<int32>( _listPartHP.size() ) ? _listPartHP[static_cast<size_t>( part )] : 0;
     }
 
     int32 SquadBattle::countBrokenParts() const
     {
         int32 count = 0;
-        for ( const int32 hp : _partHPs )
+        for ( const int32 hp : _listPartHP )
         {
             count += hp <= 0 ? 1 : 0;
         }
@@ -320,26 +320,26 @@ namespace sw
     int32 SquadBattle::computeBossAttack( const SquadBattleDef& setup ) const
     {
         float32 share = 1.0f;
-        for ( int32 part = 0; part < static_cast<int32>( setup._parts.size() ); ++part )
+        for ( int32 part = 0; part < static_cast<int32>( setup._listPart.size() ); ++part )
         {
             if ( getPartHP( part ) > 0 )
-                share += setup._parts[static_cast<size_t>( part )]._attackShare;
+                share += setup._listPart[static_cast<size_t>( part )]._attackShare;
         }
         return MathUtil::roundToIntClamped<int32>( static_cast<float32>( setup._bossAttack ) * share );
     }
 
     const SquadMemberState* SquadBattle::findMember( int32 member ) const
     {
-        return 0 <= member && member < getMemberCount() ? &_members[static_cast<size_t>( member )] : nullptr;
+        return 0 <= member && member < getMemberCount() ? &_listMember[static_cast<size_t>( member )] : nullptr;
     }
 
     int32 SquadBattle::computeSyncedLevel( const SquadBattleDef& setup, int32 member ) const
     {
-        vector<int32> levels;
-        for ( const SquadMemberDef& def : setup._members )
+        vector<int32> listLevel;
+        for ( const SquadMemberDef& def : setup._listMember )
         {
-            levels.push_back( def._level );
+            listLevel.push_back( def._level );
         }
-        return SquadBurst::computeSyncedLevel( levels, setup._members[static_cast<size_t>( member )]._level, setup._syncTopCount );
+        return SquadBurst::computeSyncedLevel( listLevel, setup._listMember[static_cast<size_t>( member )]._level, setup._syncTopCount );
     }
 } // namespace sw

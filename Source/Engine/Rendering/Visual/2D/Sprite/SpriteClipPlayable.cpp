@@ -39,12 +39,12 @@ namespace sw
         _playLength           = computeFrameStart( _frameCount );
         // 구간의 알림은 같은 첫 프레임과 프레임 수를 가진 이름 붙은 구간에서 복사한다.
         _notifyTrack.clear();
-        for ( size_t animationIndex = 0; _pClip != nullptr && animationIndex < _pClip->_animations.size(); ++animationIndex )
+        for ( size_t animationIndex = 0; _pClip != nullptr && animationIndex < _pClip->_listAnimation.size(); ++animationIndex )
         {
-            const SpriteClipAnimation& animation = _pClip->_animations[animationIndex];
+            const SpriteClipAnimation& animation = _pClip->_listAnimation[animationIndex];
             if ( animation._firstFrame != _firstFrame || animation._frameCount != _frameCount )
                 continue;
-            for ( const AnimationNotifyEvent& event : animation._notifies )
+            for ( const AnimationNotifyEvent& event : animation._listNotify )
             {
                 _notifyTrack.addEvent( event );
             }

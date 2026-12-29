@@ -1,6 +1,6 @@
 <Prefab formatVersion="0" name="Villager">
 	<GameObject _schemaVersion="0" _name="Villager" _bActive="true">
-		<_components>
+		<_listComponent>
 			<SkeletalMeshComponent _localID="15127961318995883145" _componentName="SkeletalMeshComponent"
 			                       _bActive="true"
 			                       _localPosition="0,0,0"
@@ -45,6 +45,6 @@
 			                       _gameMode="0"
 			                       _npcIndex="-1"
 			                       _heightOffset="0" />
-		</_components>
+		</_listComponent>
 	</GameObject>
 </Prefab>

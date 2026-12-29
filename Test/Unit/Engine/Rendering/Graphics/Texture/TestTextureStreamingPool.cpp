@@ -36,13 +36,13 @@ SW_TEST_CASE( TextureStreamingPoolTest, ReservationReturnsBytesOnce )
 {
     TextureStreamingPool pool;
     {
-        vector<TextureStreamingReservation>   heldList;
+        vector<TextureStreamingReservation>   listHeld;
         optional<TextureStreamingReservation> reservation = pool.tryReserve( 30, 100 );
         SW_REQUIRE_TRUE( reservation.has_value() );
-        heldList.push_back( std::move( reservation.value() ) );
-        heldList.push_back( std::move( pool.tryReserve( 20, 100 ).value() ) ); // 옮기며 늘어나도 바이트가 두 번 빠지지 않는다
+        listHeld.push_back( std::move( reservation.value() ) );
+        listHeld.push_back( std::move( pool.tryReserve( 20, 100 ).value() ) ); // 옮기며 늘어나도 바이트가 두 번 빠지지 않는다
         SW_EXPECT_EQUAL( uint64( 50 ), pool.getUsedBytes() );
-        heldList[0] = TextureStreamingReservation{};
+        listHeld[0] = TextureStreamingReservation{};
         SW_EXPECT_EQUAL( uint64( 20 ), pool.getUsedBytes() );
     }
     SW_EXPECT_EQUAL( uint64( 0 ), pool.getUsedBytes() );

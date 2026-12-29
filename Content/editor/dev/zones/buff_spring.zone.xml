@@ -3,24 +3,24 @@
   버프 샘 — 들어오면 회복(0.5 초마다 5, 나가면 지운다)과 가속(10 초, 나와도 남는다).
 -->
 <ZoneProfile>
-	<_modules>
+	<_listModule>
 		<ZoneBehaviorDef _name="regen" _type="Action">
-			<_params>
+			<_listParam>
 				<ZoneParamDef _name="on" _value="Enter" />
 				<ZoneParamDef _name="do" _value="ability.applyEffect(effect=GE_SpringRegen)" />
-			</_params>
+			</_listParam>
 		</ZoneBehaviorDef>
 		<ZoneBehaviorDef _name="haste" _type="Action">
-			<_params>
+			<_listParam>
 				<ZoneParamDef _name="on" _value="Enter" />
 				<ZoneParamDef _name="do" _value="ability.applyEffect(effect=GE_SpringHaste)" />
-			</_params>
+			</_listParam>
 		</ZoneBehaviorDef>
 		<ZoneBehaviorDef _name="release" _type="Action">
-			<_params>
+			<_listParam>
 				<ZoneParamDef _name="on" _value="Exit" />
 				<ZoneParamDef _name="do" _value="ability.removeEffect(effect=GE_SpringRegen)" />
-			</_params>
+			</_listParam>
 		</ZoneBehaviorDef>
-	</_modules>
+	</_listModule>
 </ZoneProfile>

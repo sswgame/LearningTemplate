@@ -274,7 +274,7 @@ namespace sw
         scaled._radius                     = shape._radius * ( shape.hasUniformRadius() ? shapeScale._sphereRadius : shapeScale._radius );
         scaled._halfHeight                 = shape._halfHeight * shapeScale._halfHeight;
         scaled._localPosition              = float3::multiply( shape._localPosition, scale );
-        for ( float3& point : scaled._points )
+        for ( float3& point : scaled._listPoint )
         {
             point = float3::multiply( point, scale );
         }
@@ -289,7 +289,7 @@ namespace sw
         scaled._radius                     = shape._radius * ( shape._type == PhysicsShapeType2D::Capsule ? shapeScale._capsuleRadius : shapeScale._radius );
         scaled._halfHeight                 = shape._halfHeight * shapeScale._halfHeight;
         scaled._localPosition              = float2{ shape._localPosition._x * scale._x, shape._localPosition._y * scale._y };
-        for ( float2& point : scaled._points )
+        for ( float2& point : scaled._listPoint )
         {
             point = float2{ point._x * scale._x, point._y * scale._y };
         }

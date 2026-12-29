@@ -22,10 +22,10 @@ namespace
         {
             DWORD processID = 0;
             (void)GetWindowThreadProcessId( hWnd, &processID );
-            wchar_t classNames[64]{};
-            if ( processID != GetCurrentProcessId() || GetClassNameW( hWnd, classNames, 64 ) == 0 )
+            wchar_t arrClassName[64]{};
+            if ( processID != GetCurrentProcessId() || GetClassNameW( hWnd, arrClassName, 64 ) == 0 )
                 return TRUE;
-            if ( wcscmp( classNames, L"SWSplashWindowClass" ) != 0 )
+            if ( wcscmp( arrClassName, L"SWSplashWindowClass" ) != 0 )
                 return TRUE;
             reinterpret_cast<Win32SplashBackendTestUtil*>( lParam )->_hFound = hWnd;
             return FALSE;

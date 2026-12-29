@@ -19,10 +19,10 @@ namespace sw
         return loadRequired( _unitDataPath, _pCatalog );
     }
 
-    bool RTSGameModeComponent::hasUnits( std::initializer_list<const CatalogKey<RTSUnitDef>*> unitIDs ) const
+    bool RTSGameModeComponent::hasUnits( std::initializer_list<const CatalogKey<RTSUnitDef>*> listUnitID ) const
     {
         bool bKnown = true;
-        for ( const CatalogKey<RTSUnitDef>* pUnitID : unitIDs )
+        for ( const CatalogKey<RTSUnitDef>* pUnitID : listUnitID )
         {
             if ( _pCatalog->find( *pUnitID ) != nullptr )
                 continue;

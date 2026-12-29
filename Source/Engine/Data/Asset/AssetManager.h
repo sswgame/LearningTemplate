@@ -63,7 +63,7 @@ namespace sw
 
         /**
          * @brief 콘텐츠를 로드합니다. 검색 우선순위 적용, 시작 팩 마운트 순서로 진행합니다.
-         * @param searchPriorities 검색 우선순위 토큰 목록. 비우면 지금 설정된 것을 그대로 씁니다.
+         * @param listSearchPriority 검색 우선순위 토큰 목록. 비우면 지금 설정된 것을 그대로 씁니다.
          * @param source 콘텐츠 정책. 팩 매니저에 걸어 모든 읽기가 본다(`AssetIO::getContentSource`). 소스(`ContentSource::Source`: 개발 실행 · 쿠킹)면 팩을
          *               마운트하지 않고 느슨한 소스 파일만 읽습니다. 쿠킹의 입력은 소스이고 팩은 그 산출물이라, 팩을 올리면 지난 빌드의 결과(엔진 데이터,
          *               프리팹)를 다시 읽거나 소스와 어긋난 것을 읽습니다.
@@ -76,7 +76,7 @@ namespace sw
          *          `initialize()` 와 나눈 이유가 그것이다. "설정이 먼저"라는 전제가 부르는 쪽에 드러나고,
          *          우선순위 적용과 마운트가 한 호출로 묶여 사이가 벌어지지 않는다.
          */
-        [[nodiscard]] bool mountContent( const vector<string>& searchPriorities, ContentSource source );
+        [[nodiscard]] bool mountContent( const vector<string>& listSearchPriority, ContentSource source );
 
         /** @brief 마운트된 팩을 언마운트하고, 등록된 에셋 캐시를 비웁니다. */
         void shutdown();
@@ -121,11 +121,11 @@ namespace sw
          */
         size_t collectUnusedAssets( uint32 graceFrames ) const;
         /**
-         * @brief 내용이 바뀐 에셋 @p assetIDs(팩을 붙이거나 뗐다 — 모드)를 쥔 캐시마다 다시 읽습니다. 다시 읽은 수를 돌려줍니다.
-         * @details 쥔 캐시가 제자리 다시 읽기를 못 하면(`AssetCacheBase::reloadComposed` 가 false 인 GPU 수명 캐시) 그 id 를 @p outStaleList 뒤에 덧붙인다.
+         * @brief 내용이 바뀐 에셋 @p listAssetID(팩을 붙이거나 뗐다 — 모드)를 쥔 캐시마다 다시 읽습니다. 다시 읽은 수를 돌려줍니다.
+         * @details 쥔 캐시가 제자리 다시 읽기를 못 하면(`AssetCacheBase::reloadComposed` 가 false 인 GPU 수명 캐시) 그 id 를 @p outListStale 뒤에 덧붙인다.
          *          그 캐시는 옛 내용을 계속 내준다. 부르는 쪽이 오류로 멈출지 정한다(모드는 적용을 거절한다). 게임 스레드, 틱 밖에서 부른다(`reloadComposedDependents` 와 같다).
          */
-        uint32 reloadChangedPaths( const vector<string>& assetIDs, vector<string>& outStaleList ) const;
+        uint32 reloadChangedPaths( const vector<string>& listAssetID, vector<string>& outListStale ) const;
 
         // ----------------------------------------------------------------------
         // 에셋 캐시 레지스트리: 종류를 추가하는 곳
@@ -241,7 +241,7 @@ namespace sw
         };
         /** @brief 캐시마다 `AssetCacheBase::dropRetention` 을 부릅니다(쥔 항목이 낡았을 수 있는 다시 읽기 · 도메인 떼기). */
         void dropAssetRetention() const;
-        /** @brief 내장 캐시(`_builtInAssetCaches`)인지 확인합니다. 종료 경고와 모듈 코드 순회에서 제외합니다. */
+        /** @brief 내장 캐시(`_listBuiltInAssetCache`)인지 확인합니다. 종료 경고와 모듈 코드 순회에서 제외합니다. */
         bool isBuiltInAssetCache( const AssetCacheBase* pCache ) const;
         /** @brief 캐시 등록 구독이 풀렸습니다. 목록과 리로드 함수 표에서 뺍니다. */
         void releaseAssetCache( AssetCacheBase* pCache );
@@ -254,8 +254,8 @@ namespace sw
          *          짝 잃은 `.meta`)은 경고로 남기고 결함 파일은 색인에 들지 않는다(그 GUID 참조는 읽을 때 오류다). 규칙 파일을 못 읽으면 false 입니다.
          */
         [[nodiscard]] bool installAssetIndex( ContentSource source );
-        /** @brief 바닥 층(쿠킹 도메인마다 `assetindex.xml`, 소스면 저작 스캔 한 층)을 지어 @p outLayers 에 담습니다. 못 지으면 오류를 남기고 false 입니다. */
-        [[nodiscard]] bool tryMakeBaseIndexLayers( ContentSource source, const vector<string>& domains, vector<AssetIndexLayer>& outLayers ) const;
+        /** @brief 바닥 층(쿠킹 도메인마다 `assetindex.xml`, 소스면 저작 스캔 한 층)을 지어 @p outListLayer 에 담습니다. 못 지으면 오류를 남기고 false 입니다. */
+        [[nodiscard]] bool tryMakeBaseIndexLayers( ContentSource source, const vector<string>& listDomain, vector<AssetIndexLayer>& outListLayer ) const;
         /** @brief 설정 다시 읽기 알림입니다. 엔진 설정이면 사본을 다시 뜹니다. */
         void onConfigReloaded( const hashed_string& configTypeName );
         /** @brief 디스크 도메인 떼기 알림입니다(`AssetPaths::onDiskDomainUnmounted`). 등록된 캐시마다 그 도메인 칸을 뗀다(`AssetCacheBase::evictDomain`). */
@@ -264,10 +264,10 @@ namespace sw
     private:
         mutable mutex                      _loadTaskGroupMutex;
         TaskGroupHandle _loadTaskGroup     SW_GUARDED_BY( _loadTaskGroupMutex ); ///< 워커 로드 태스크를 묶는 그룹(처음 낼 때 만들고 다시 쓴다 — `addLoadTask`)
-        vector<unique_ptr<AssetCacheBase>> _ownedAssetCaches;                    ///< 기능 폴더가 등록한 소유 캐시(`SW_BUILT_IN_ASSET_CACHE`)다. 매니저마다 하나씩 가진다
+        vector<unique_ptr<AssetCacheBase>> _listOwnedAssetCache;                 ///< 기능 폴더가 등록한 소유 캐시(`SW_BUILT_IN_ASSET_CACHE`)다. 매니저마다 하나씩 가진다
         unique_ptr<PackManager>            _pPackManager;
-        unique_ptr<PackChunkLoader>        _pPackChunks;        ///< 기동 팩을 올린 뒤 만든다(`mountStartupPacks`) — 씬 청크를 받고 마운트한다
-        vector<AssetCacheBase*>            _builtInAssetCaches; ///< 내장 캐시 전부다(`_ownedAssetCaches` 의 것)를 종류 이름 순으로 올린다
+        unique_ptr<PackChunkLoader>        _pPackChunks;           ///< 기동 팩을 올린 뒤 만든다(`mountStartupPacks`) — 씬 청크를 받고 마운트한다
+        vector<AssetCacheBase*>            _listBuiltInAssetCache; ///< 내장 캐시 전부다(`_listOwnedAssetCache` 의 것)를 종류 이름 순으로 올린다
         /**
          * @brief 등록된 캐시 목록입니다. 소유하지 않습니다(내장 캐시는 위 멤버가, 모듈이 등록한 것은 그 모듈이 소유합니다).
          * @details 종류 이름(`getAssetTypeName`)은 등록할 때 복사한다. 모듈이 자기 캐시를 제거하지 않고 사라지면 그 포인터의 가상 함수 테이블도
@@ -275,11 +275,11 @@ namespace sw
          *          같은 종류 이름의 둘째 캐시는 거절한다(이름으로 찾는 쪽이 어느 것을 받을지 정해지지 않는다).
          */
         RegistrationList<AssetCacheBase> _registeredAssetCache;
-        vector<ReloadEntry>              _reloadEntries;                   ///< 리로드 함수가 있는 캐시만(배포는 늘 비었다)
+        vector<ReloadEntry>              _listReloadEntry;                 ///< 리로드 함수가 있는 캐시만(배포는 늘 비었다)
         atomic<uint32>                   _reloadEpoch;                     ///< 공유 캐시 다시 읽기 · 등록마다 오른다(`getReloadEpoch`)
         Subscription                     _configReloadedSubscription;      ///< 설정 다시 읽기 알림 구독(`publishLoadPolicy`)
         Subscription                     _diskDomainUnmountedSubscription; ///< 디스크 도메인 떼기 알림 구독(`onDiskDomainUnmounted`)
-        vector<AssetIndexLayer>          _baseIndexLayers;                 ///< 마지막으로 지은 바닥 층(`tryMakeBaseIndexLayers`) — 다시 짓기가 패치 층을 뒤에 쌓는다
+        vector<AssetIndexLayer>          _listBaseIndexLayer;              ///< 마지막으로 지은 바닥 층(`tryMakeBaseIndexLayers`) — 다시 짓기가 패치 층을 뒤에 쌓는다
         uint8                            _bSourceIndexBaseReady : 1;       ///< 소스 바닥 층(콘텐츠 스캔)을 지었으면 1 — 다시 짓기가 스캔을 건너뛴다
 
         SW_SUBSYSTEM_SLOT( AssetManager, Required, GameVisible );

@@ -31,18 +31,18 @@ namespace
 SW_TEST_CASE( NetSecurityLoginCryptoTest, KeyedHashMatchesRfc5869 )
 {
     NetSecurityLoginCrypto crypto{ &game::getSubsystem<INetSecurityProvider>() };
-    uint8                  keys[22];
-    for ( uint8& value : keys )
+    uint8                  arrKey[22];
+    for ( uint8& value : arrKey )
     {
         value = 0x0b;
     }
-    static constexpr uint8 kExpectedArray[42] = { 0x8d, 0xa4, 0xe7, 0x75, 0xa5, 0x63, 0xc1, 0x8f, 0x71, 0x5f, 0x80, 0x2a, 0x06, 0x3c, 0x5a, 0x31, 0xb8, 0xa1, 0x1f, 0x5c, 0x5e,
+    static constexpr uint8 kArrExpected[42] = { 0x8d, 0xa4, 0xe7, 0x75, 0xa5, 0x63, 0xc1, 0x8f, 0x71, 0x5f, 0x80, 0x2a, 0x06, 0x3c, 0x5a, 0x31, 0xb8, 0xa1, 0x1f, 0x5c, 0x5e,
                                                 0xe1, 0x87, 0x9e, 0xc3, 0x45, 0x4e, 0x5f, 0x3c, 0x73, 0x8d, 0x2d, 0x9d, 0x20, 0x13, 0x95, 0xfa, 0xa4, 0xb6, 0x1a, 0x96, 0xc8 };
-    uint8                  outArray[42]       = {};
-    SW_REQUIRE_TRUE( crypto.tryComputeKeyedHash( keys, 22, nullptr, 0, outArray, 42 ) );
+    uint8                  arrOut[42]       = {};
+    SW_REQUIRE_TRUE( crypto.tryComputeKeyedHash( arrKey, 22, nullptr, 0, arrOut, 42 ) );
     for ( int32 index = 0; index < 42; ++index )
     {
-        SW_EXPECT_EQUAL( static_cast<int32>( kExpectedArray[index] ), static_cast<int32>( outArray[index] ) );
+        SW_EXPECT_EQUAL( static_cast<int32>( kArrExpected[index] ), static_cast<int32>( arrOut[index] ) );
     }
 }
 
@@ -60,21 +60,21 @@ SW_TEST_CASE( NetSecurityLoginCryptoTest, PasswordHashIsDeterministicPerSalt )
     const NetPasswordHashParams params = NetSecurityLoginCryptoTestUtil::makeSmallParams();
     SW_REQUIRE_TRUE( crypto.tryProbePasswordHash( params ) );
 
-    uint8 saltAs[16]  = {};
-    uint8 saltBs[16]  = {};
-    saltBs[0]         = 1;
-    uint8 firstArray[32]  = {};
-    uint8 seconds[32] = {};
-    uint8 otherArray[32]  = {};
-    SW_REQUIRE_TRUE( crypto.tryComputePasswordHash( "correct horse", saltAs, 16, params, firstArray, 32 ) );
-    SW_REQUIRE_TRUE( crypto.tryComputePasswordHash( "correct horse", saltAs, 16, params, seconds, 32 ) );
-    SW_REQUIRE_TRUE( crypto.tryComputePasswordHash( "correct horse", saltBs, 16, params, otherArray, 32 ) );
+    uint8 arrSaltA[16]  = {};
+    uint8 arrSaltB[16]  = {};
+    arrSaltB[0]         = 1;
+    uint8 arrFirst[32]  = {};
+    uint8 arrSecond[32] = {};
+    uint8 arrOther[32]  = {};
+    SW_REQUIRE_TRUE( crypto.tryComputePasswordHash( "correct horse", arrSaltA, 16, params, arrFirst, 32 ) );
+    SW_REQUIRE_TRUE( crypto.tryComputePasswordHash( "correct horse", arrSaltA, 16, params, arrSecond, 32 ) );
+    SW_REQUIRE_TRUE( crypto.tryComputePasswordHash( "correct horse", arrSaltB, 16, params, arrOther, 32 ) );
     bool bSame      = true;
     bool bDifferent = false;
     for ( int32 index = 0; index < 32; ++index )
     {
-        bSame      = bSame && firstArray[index] == seconds[index];
-        bDifferent = bDifferent || firstArray[index] != otherArray[index];
+        bSame      = bSame && arrFirst[index] == arrSecond[index];
+        bDifferent = bDifferent || arrFirst[index] != arrOther[index];
     }
     SW_EXPECT_TRUE( bSame );
     SW_EXPECT_TRUE( bDifferent );
@@ -84,23 +84,23 @@ SW_TEST_CASE( NetSecurityLoginCryptoTest, PasswordHashIsDeterministicPerSalt )
 SW_TEST_CASE( NetSecurityLoginCryptoTest, RandomFillsAndMissingProviderFails )
 {
     NetSecurityLoginCrypto crypto{ &game::getSubsystem<INetSecurityProvider>() };
-    uint8                  firstArray[32]  = {};
-    uint8                  seconds[32] = {};
-    SW_REQUIRE_TRUE( crypto.fillRandom( firstArray, 32 ) );
-    SW_REQUIRE_TRUE( crypto.fillRandom( seconds, 32 ) );
+    uint8                  arrFirst[32]  = {};
+    uint8                  arrSecond[32] = {};
+    SW_REQUIRE_TRUE( crypto.fillRandom( arrFirst, 32 ) );
+    SW_REQUIRE_TRUE( crypto.fillRandom( arrSecond, 32 ) );
     bool bDifferent = false;
     for ( int32 index = 0; index < 32; ++index )
     {
-        bDifferent = bDifferent || firstArray[index] != seconds[index];
+        bDifferent = bDifferent || arrFirst[index] != arrSecond[index];
     }
     SW_EXPECT_TRUE( bDifferent );
 
     NetSecurityLoginCrypto missing{ nullptr };
-    uint8                  outArray[16] = {};
-    SW_EXPECT_FALSE( missing.fillRandom( outArray, 16 ) );
-    SW_EXPECT_FALSE( missing.tryComputeKeyedHash( outArray, 16, nullptr, 0, outArray, 16 ) );
+    uint8                  arrOut[16] = {};
+    SW_EXPECT_FALSE( missing.fillRandom( arrOut, 16 ) );
+    SW_EXPECT_FALSE( missing.tryComputeKeyedHash( arrOut, 16, nullptr, 0, arrOut, 16 ) );
     NetSecurityPasswordHasher missingHasher{ nullptr };
-    SW_EXPECT_FALSE( missingHasher.tryComputePasswordHash( "x", outArray, 16, NetSecurityLoginCryptoTestUtil::makeSmallParams(), outArray, 16 ) );
+    SW_EXPECT_FALSE( missingHasher.tryComputePasswordHash( "x", arrOut, 16, NetSecurityLoginCryptoTestUtil::makeSmallParams(), arrOut, 16 ) );
 }
 
 SW_TEST_FILE_END()

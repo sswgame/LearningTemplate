@@ -39,10 +39,10 @@ namespace sw
 
         /** @brief 이 월드의 목록을 받았으면 true 입니다. */
         bool                            isKnown() const { return _bKnown == SW_TRUE; }
-        const vector<MinigameNetEntry>& getEntries() const { return _entries; }
+        const vector<MinigameNetEntry>& getEntries() const { return _listEntry; }
 
     private:
-        vector<MinigameNetEntry> _entries;
+        vector<MinigameNetEntry> _listEntry;
         NetMessageWriter         _writer;
         INetPeers*               _pPeers;
         uint8                    _bKnown;

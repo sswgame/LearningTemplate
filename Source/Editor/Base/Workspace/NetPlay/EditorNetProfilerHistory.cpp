@@ -18,13 +18,13 @@ namespace sw::editor
         return _ring.empty() ? nullptr : &_ring.back();
     }
 
-    void EditorNetProfilerSeries::copyChannel( EditorNetProfilerChannel channel, vector<float32>& outValues ) const
+    void EditorNetProfilerSeries::copyChannel( EditorNetProfilerChannel channel, vector<float32>& outListValue ) const
     {
-        outValues.clear();
-        outValues.reserve( _ring.size() );
+        outListValue.clear();
+        outListValue.reserve( _ring.size() );
         for ( const EditorNetProfilerSample& sample : _ring )
         {
-            outValues.push_back( sample._values[channel] );
+            outListValue.push_back( sample._arrValue[channel] );
         }
     }
 
@@ -33,7 +33,7 @@ namespace sw::editor
         float32 peak = 0.0f;
         for ( const EditorNetProfilerSample& sample : _ring )
         {
-            peak = MathUtil::max( peak, sample._values[channel] );
+            peak = MathUtil::max( peak, sample._arrValue[channel] );
         }
         return peak;
     }
@@ -48,84 +48,84 @@ namespace sw::editor
     EditorNetProfilerSample EditorNetProfilerSample::makeSample( const NetStatsReport* pPrevious, Duration elapsed, const NetStatsReport& report )
     {
         EditorNetProfilerSample sample;
-        sample._values[EditorNetProfilerChannel::SentBytesPerSecond]     = report._sentBytesPerSecond;
-        sample._values[EditorNetProfilerChannel::ReceivedBytesPerSecond] = report._receivedBytesPerSecond;
-        sample._values[EditorNetProfilerChannel::RttMilliseconds]        = report._rttMilliseconds;
-        sample._values[EditorNetProfilerChannel::LossPercent]            = report._lossPercent;
+        sample._arrValue[EditorNetProfilerChannel::SentBytesPerSecond]     = report._sentBytesPerSecond;
+        sample._arrValue[EditorNetProfilerChannel::ReceivedBytesPerSecond] = report._receivedBytesPerSecond;
+        sample._arrValue[EditorNetProfilerChannel::RttMilliseconds]        = report._rttMilliseconds;
+        sample._arrValue[EditorNetProfilerChannel::LossPercent]            = report._lossPercent;
         if ( pPrevious == nullptr )
             return sample;
         const float64 elapsedSeconds = elapsed.toSeconds();
-        sample._values[EditorNetProfilerChannel::SentPacketsPerSecond] =
+        sample._arrValue[EditorNetProfilerChannel::SentPacketsPerSecond] =
             computeRate( pPrevious->_sentPacketCount, report._sentPacketCount, elapsedSeconds );
-        sample._values[EditorNetProfilerChannel::ReceivedPacketsPerSecond] =
+        sample._arrValue[EditorNetProfilerChannel::ReceivedPacketsPerSecond] =
             computeRate( pPrevious->_receivedPacketCount, report._receivedPacketCount, elapsedSeconds );
-        sample._values[EditorNetProfilerChannel::ResentMessagesPerSecond] =
+        sample._arrValue[EditorNetProfilerChannel::ResentMessagesPerSecond] =
             computeRate( pPrevious->_resentMessageCount, report._resentMessageCount, elapsedSeconds );
         return sample;
     }
 
-    void EditorNetProfilerSample::computeTypeShares( const vector<NetStatsTypeEntry>& entries, vector<EditorNetTypeShare>& outShares )
+    void EditorNetProfilerSample::computeTypeShares( const vector<NetStatsTypeEntry>& listEntry, vector<EditorNetTypeShare>& outListShare )
     {
-        outShares.clear();
+        outListShare.clear();
         uint64 totalBytes = 0;
-        for ( const NetStatsTypeEntry& entry : entries )
+        for ( const NetStatsTypeEntry& entry : listEntry )
         {
             totalBytes += entry._byteCount;
             // 종류는 많아야 수십 개라 차례로 본다.
-            EditorNetTypeShare* pShare = VectorUtil::findBy<&EditorNetTypeShare::_type>( outShares, entry._type );
+            EditorNetTypeShare* pShare = VectorUtil::findBy<&EditorNetTypeShare::_type>( outListShare, entry._type );
             if ( pShare == nullptr )
             {
-                outShares.push_back( EditorNetTypeShare{ entry._messageCount, entry._byteCount, 0.0f, entry._type } );
+                outListShare.push_back( EditorNetTypeShare{ entry._messageCount, entry._byteCount, 0.0f, entry._type } );
                 continue;
             }
             pShare->_messageCount += entry._messageCount;
             pShare->_byteCount += entry._byteCount;
         }
-        for ( EditorNetTypeShare& share : outShares )
+        for ( EditorNetTypeShare& share : outListShare )
         {
             share._share = totalBytes > 0 ? static_cast<float32>( static_cast<float64>( share._byteCount ) / static_cast<float64>( totalBytes ) ) : 0.0f;
         }
-        VectorUtil::sort( outShares, Lexicographic<Descending<&EditorNetTypeShare::_byteCount>, Ascending<&EditorNetTypeShare::_type>>{} ); // 큰 것부터, 같으면 종류 번호 순
+        VectorUtil::sort( outListShare, Lexicographic<Descending<&EditorNetTypeShare::_byteCount>, Ascending<&EditorNetTypeShare::_type>>{} ); // 큰 것부터, 같으면 종류 번호 순
     }
 
-    void EditorNetProfilerSample::computeReplicaRates( const vector<NetStatsReplicaEntry>& previousList, const vector<NetStatsReplicaEntry>& currentList, float64 elapsedSeconds,
-                                                       vector<EditorNetReplicaRate>& outRates )
+    void EditorNetProfilerSample::computeReplicaRates( const vector<NetStatsReplicaEntry>& listPrevious, const vector<NetStatsReplicaEntry>& listCurrent, float64 elapsedSeconds,
+                                                       vector<EditorNetReplicaRate>& outListRate )
     {
-        outRates.clear();
+        outListRate.clear();
         if ( elapsedSeconds <= 0.0 )
             return;
         // 항목은 오브젝트별 이름이라 보고마다 수천이 될 수 있다 — 앞 보고를 이름으로 한 번 색인해 N^2 로 훑지 않는다(이름이 겹치면 첫 항목).
-        unordered_map<string, const NetStatsReplicaEntry*> previousMap;
-        previousMap.reserve( previousList.size() );
-        for ( const NetStatsReplicaEntry& previous : previousList )
+        unordered_map<string, const NetStatsReplicaEntry*> mapPrevious;
+        mapPrevious.reserve( listPrevious.size() );
+        for ( const NetStatsReplicaEntry& previous : listPrevious )
         {
-            previousMap.emplace( previous._name, &previous );
+            mapPrevious.emplace( previous._name, &previous );
         }
         float64 totalBytesPerSecond = 0.0;
-        for ( const NetStatsReplicaEntry& current : currentList )
+        for ( const NetStatsReplicaEntry& current : listCurrent )
         {
             EditorNetReplicaRate rate;
             rate._name                               = current._name;
-            const auto                  itPrevious   = previousMap.find( current._name );
-            const NetStatsReplicaEntry* pPrevious    = itPrevious != previousMap.end() ? itPrevious->second : nullptr;
+            const auto                  itPrevious   = mapPrevious.find( current._name );
+            const NetStatsReplicaEntry* pPrevious    = itPrevious != mapPrevious.end() ? itPrevious->second : nullptr;
             const bool                  bHasBaseline = pPrevious != nullptr && pPrevious->_updateCount <= current._updateCount && pPrevious->_byteCount <= current._byteCount;
             rate._updatesPerSecond                   = bHasBaseline ? computeRate( pPrevious->_updateCount, current._updateCount, elapsedSeconds ) : 0.0f;
             rate._bytesPerSecond                     = bHasBaseline ? computeRate( pPrevious->_byteCount, current._byteCount, elapsedSeconds ) : 0.0f;
             totalBytesPerSecond += static_cast<float64>( rate._bytesPerSecond );
-            outRates.push_back( rate );
+            outListRate.push_back( rate );
         }
-        for ( EditorNetReplicaRate& rate : outRates )
+        for ( EditorNetReplicaRate& rate : outListRate )
         {
             rate._share = totalBytesPerSecond > 0.0 ? static_cast<float32>( static_cast<float64>( rate._bytesPerSecond ) / totalBytesPerSecond ) : 0.0f;
         }
-        VectorUtil::sort( outRates, []( const EditorNetReplicaRate& left, const EditorNetReplicaRate& right )
+        VectorUtil::sort( outListRate, []( const EditorNetReplicaRate& left, const EditorNetReplicaRate& right )
         {
             return left._bytesPerSecond != right._bytesPerSecond ? left._bytesPerSecond > right._bytesPerSecond : left._name < right._name;
         } );
     }
 
     EditorNetProfilerHistory::EditorNetProfilerHistory()
-        : _tracks{}
+        : _listTrack{}
         , _lastQuery{}
         , _sessionSerial{ 0 }
         , _bQueried{ SW_FALSE }
@@ -146,12 +146,12 @@ namespace sw::editor
             return;
         followSession( session.getSessionSerial() );
         const int32 processCount = session.getProcessCount();
-        if ( _tracks.size() < static_cast<size_t>( processCount ) )
-            _tracks.resize( static_cast<size_t>( processCount ) );
+        if ( _listTrack.size() < static_cast<size_t>( processCount ) )
+            _listTrack.resize( static_cast<size_t>( processCount ) );
         for ( int32 processIndex = 0; processIndex < processCount; ++processIndex )
         {
             const EditorNetPlayProcessStatus& status = session.getProcessStatus( processIndex );
-            EditorNetProfilerTrack&           track  = _tracks[static_cast<size_t>( processIndex )];
+            EditorNetProfilerTrack&           track  = _listTrack[static_cast<size_t>( processIndex )];
             if ( status._statsReportCount != track._seenReportCount )
             {
                 track._seenReportCount = status._statsReportCount;
@@ -173,13 +173,13 @@ namespace sw::editor
     {
         if ( processIndex < 0 )
             return;
-        if ( _tracks.size() <= static_cast<size_t>( processIndex ) )
-            _tracks.resize( static_cast<size_t>( processIndex ) + 1 );
-        EditorNetProfilerTrack& track   = _tracks[static_cast<size_t>( processIndex )];
+        if ( _listTrack.size() <= static_cast<size_t>( processIndex ) )
+            _listTrack.resize( static_cast<size_t>( processIndex ) + 1 );
+        EditorNetProfilerTrack& track   = _listTrack[static_cast<size_t>( processIndex )];
         const Duration          elapsed = time - track._lastTime;
-        EditorNetProfilerSample::computeReplicaRates( track._lastReport._replicaEntries, report._replicaEntries, elapsed.toSeconds(), track._replicaRates );
+        EditorNetProfilerSample::computeReplicaRates( track._lastReport._listReplicaEntry, report._listReplicaEntry, elapsed.toSeconds(), track._listReplicaRate );
         if ( track._bHasReport == false )
-            track._replicaRates.clear();
+            track._listReplicaRate.clear();
         track._series.push( EditorNetProfilerSample::makeSample( track._bHasReport ? &track._lastReport : nullptr, elapsed, report ) );
         track._lastReport = report;
         track._lastTime   = time;
@@ -188,7 +188,7 @@ namespace sw::editor
 
     void EditorNetProfilerHistory::clear()
     {
-        _tracks.clear();
+        _listTrack.clear();
         _lastQuery     = MonotonicNanoseconds{};
         _sessionSerial = 0;
         _bQueried      = SW_FALSE;
@@ -196,15 +196,15 @@ namespace sw::editor
 
     const EditorNetProfilerTrack* EditorNetProfilerHistory::findTrack( int32 processIndex ) const
     {
-        if ( processIndex < 0 || _tracks.size() <= static_cast<size_t>( processIndex ) )
+        if ( processIndex < 0 || _listTrack.size() <= static_cast<size_t>( processIndex ) )
             return nullptr;
-        return &_tracks[static_cast<size_t>( processIndex )];
+        return &_listTrack[static_cast<size_t>( processIndex )];
     }
 
     int32 EditorNetProfilerHistory::computeSampleCount() const
     {
         int32 count = 0;
-        for ( const EditorNetProfilerTrack& track : _tracks )
+        for ( const EditorNetProfilerTrack& track : _listTrack )
         {
             count += track._series.getCount();
         }
@@ -214,21 +214,21 @@ namespace sw::editor
     float32 EditorNetProfilerHistory::computePeak( EditorNetProfilerChannel channel ) const
     {
         float32 peak = 0.0f;
-        for ( const EditorNetProfilerTrack& track : _tracks )
+        for ( const EditorNetProfilerTrack& track : _listTrack )
         {
             peak = MathUtil::max( peak, track._series.computePeak( channel ) );
         }
         return peak;
     }
 
-    void EditorNetProfilerHistory::collectTypeEntries( NetStatsTypeDirection direction, vector<NetStatsTypeEntry>& outEntries ) const
+    void EditorNetProfilerHistory::collectTypeEntries( NetStatsTypeDirection direction, vector<NetStatsTypeEntry>& outListEntry ) const
     {
-        for ( const EditorNetProfilerTrack& track : _tracks )
+        for ( const EditorNetProfilerTrack& track : _listTrack )
         {
             if ( track._bHasReport == false )
                 continue;
-            const vector<NetStatsTypeEntry>& entries = track._lastReport.getTypeEntries( direction );
-            outEntries.insert( outEntries.end(), entries.begin(), entries.end() );
+            const vector<NetStatsTypeEntry>& listEntry = track._lastReport.getTypeEntries( direction );
+            outListEntry.insert( outListEntry.end(), listEntry.begin(), listEntry.end() );
         }
     }
 } // namespace sw::editor

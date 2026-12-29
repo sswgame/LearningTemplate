@@ -48,7 +48,7 @@ namespace sw
              * @details `gv_editorStateDir`(에디터 상태 폴더, `EditorPaths`), `gv_userSettingsFile`(사용자 설정 파일, `DevToolsHostSubsystem`). 산출물 경로(`gv_screenshot` · 트레이스 · 보고)는
              *          쓰기만 하고 다음 실행이 읽지 않아 여기 넣지 않는다. 새 상태 자리 변수를 만들면 여기에 더한다.
              */
-            static constexpr StateVariable kStateVariables[] = {
+            static constexpr StateVariable kArrStateVariable[] = {
                 {  SW_GLOBAL_VARIABLE_NAME( gv_editorStateDir ),   &gv_editorStateDir},
                 {SW_GLOBAL_VARIABLE_NAME( gv_userSettingsFile ), &gv_userSettingsFile},
             };
@@ -115,18 +115,18 @@ namespace sw
 
     vector<string> AutomationUserDataRoot::makePersonFolders()
     {
-        vector<string> folders{ ProcessRoots::get()._state.join( config::kDirEditorState ).str() };
+        vector<string> listFolder{ ProcessRoots::get()._state.join( config::kDirEditorState ).str() };
         // 게임마다 폴더의 부모(`SWEngine` · `swengine`) — 모든 게임의 사람 세이브 · 설정이다. 모르면(샌드박스) 그 칸이 없다.
-        const string gameFolders[] = { UserDataPath::findPlatformDataFolder( "" ).str(), UserDataPath::findPlatformConfigFolder( "" ).str() };
-        for ( const string& gameFolder : gameFolders )
+        const string arrListGameFolder[] = { UserDataPath::findPlatformDataFolder( "" ).str(), UserDataPath::findPlatformConfigFolder( "" ).str() };
+        for ( const string& gameFolder : arrListGameFolder )
         {
             if ( gameFolder.empty() == false )
-                folders.push_back( string( PathUtil::getFolderPart( gameFolder ) ) );
+                listFolder.push_back( string( PathUtil::getFolderPart( gameFolder ) ) );
         }
-        return folders;
+        return listFolder;
     }
 
-    expected<void> AutomationUserDataRoot::validateStatePath( string_view name, string_view path, const vector<string>& personFolders )
+    expected<void> AutomationUserDataRoot::validateStatePath( string_view name, string_view path, const vector<string>& listPersonFolder )
     {
         // 막는 판정이라 글이나 실제 자리 어느 쪽이든 사람의 폴더면 거절한다. 실제 자리는 쓰기 입구와 같은 증명(`FileWriteTarget` — 연 폴더 핸들에서 읽은 자리)이다.
         // 열 수 없는 자리(길을 막는 항목 · 끊어진 링크)는 어디에 닿을지 몰라 막는다. 디스크 경로 꼴이 아닌 글(다른 OS 의 경로)은 글로만 본다.
@@ -135,7 +135,7 @@ namespace sw
         expected<FileWriteTarget>    target    = unexpected( Error{ ErrorType::InvalidArgument, "the state path is not a disk path", path } );
         if ( statePath.has_value() )
             target = FileWriteTarget::open( *statePath );
-        for ( const string& folder : personFolders )
+        for ( const string& folder : listPersonFolder )
         {
             const optional<AbsolutePath> personPath = AbsolutePath::tryMake( folder );
             bool                         bPerson    = PathUtil::isPathUnderRoot( folder, path, RootInclusion::IncludeRoot );
@@ -153,13 +153,13 @@ namespace sw
         return {};
     }
 
-    optional<string> AutomationUserDataRoot::findSharedStateArgument( const vector<string>& arguments )
+    optional<string> AutomationUserDataRoot::findSharedStateArgument( const vector<string>& listArgument )
     {
         using Internal = AutomationUserDataRootInternal;
-        for ( const string& argument : arguments )
+        for ( const string& argument : listArgument )
         {
             const string_view name = CommandLine::getArgumentName( argument );
-            for ( const Internal::StateVariable& variable : Internal::kStateVariables )
+            for ( const Internal::StateVariable& variable : Internal::kArrStateVariable )
             {
                 if ( name == variable._pName )
                     return argument;
@@ -232,13 +232,13 @@ namespace sw
         // 실행마다 따로 써야 하는 상태 자리를 명령줄로 옮겼으면 그 자리도 사람의 폴더가 아니어야 한다(뿌리와 같은 판정 — 주지 않았으면 자동 자리라 볼 것이 없다).
         if ( bAllowOutside == false )
         {
-            const vector<string> personFolders = AutomationUserDataRoot::makePersonFolders();
-            for ( const Internal::StateVariable& variable : Internal::kStateVariables )
+            const vector<string> listPersonFolder = AutomationUserDataRoot::makePersonFolders();
+            for ( const Internal::StateVariable& variable : Internal::kArrStateVariable )
             {
                 const string path = variable._pVariable->get(); // 디스크 경로 변수는 받을 때 이미 절대로 풀었다
                 if ( path.empty() )
                     continue;
-                expected<void> allowed = AutomationUserDataRoot::validateStatePath( variable._pName, path, personFolders );
+                expected<void> allowed = AutomationUserDataRoot::validateStatePath( variable._pName, path, listPersonFolder );
                 if ( allowed.has_value() == false )
                     return reject( allowed.error() );
             }

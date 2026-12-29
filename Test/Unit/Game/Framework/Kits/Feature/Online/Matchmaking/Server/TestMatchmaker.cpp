@@ -37,12 +37,12 @@ namespace
         ticket._enqueued = UnixMilliseconds{ enqueuedMs };
         for ( int32 index = 0; index < memberCount; ++index )
         {
-            ticket._members.push_back( MatchMember{ ticketID * 10 + static_cast<uint64>( index ), rating } );
+            ticket._listMember.push_back( MatchMember{ ticketID * 10 + static_cast<uint64>( index ), rating } );
         }
         return ticket;
     }
 
-    constexpr const utf8* kBackfillField = "_backfills"; ///< `Matchmaker` 의 `PROPERTY( Transient )` 칸
+    constexpr const utf8* kBackfillField = "_listBackfill"; ///< `Matchmaker` 의 `PROPERTY( Transient )` 칸
 
     constexpr const utf8* kAnchorAttemptField = "_anchorAttemptCount"; ///< `Matchmaker` 의 `PROPERTY( Transient )` 칸
 
@@ -94,16 +94,16 @@ SW_TEST_CASE( MatchMakerTest, TicketsWithinTheWindowFormAMatch )
     SW_REQUIRE_TRUE( maker.addTicket( makeTicket( 2, 1560, "eu", 0 ) ) == MatchmakingResult::Ok );
     SW_REQUIRE_TRUE( maker.addTicket( makeTicket( 3, 1900, "eu", 0 ) ) == MatchmakingResult::Ok );
 
-    vector<MatchFormed> matches;
-    vector<MatchTicket> timedOutList;
-    maker.process( UnixMilliseconds{ 0 }, matches, timedOutList );
-    SW_REQUIRE_EQUAL( size_t( 1 ), matches.size() );
-    SW_EXPECT_EQUAL( size_t( 2 ), matches[0]._teams.size() );
-    SW_EXPECT_EQUAL( string( "eu" ), matches[0]._region );
-    SW_EXPECT_EQUAL( uint64( 0 ), matches[0]._matchID ); // 경기 id 는 서버에 하나인 발급기(`MatchQueueLogic`)가 매긴다
+    vector<MatchFormed> listMatch;
+    vector<MatchTicket> listTimedOut;
+    maker.process( UnixMilliseconds{ 0 }, listMatch, listTimedOut );
+    SW_REQUIRE_EQUAL( size_t( 1 ), listMatch.size() );
+    SW_EXPECT_EQUAL( size_t( 2 ), listMatch[0]._listTeam.size() );
+    SW_EXPECT_EQUAL( string( "eu" ), listMatch[0]._region );
+    SW_EXPECT_EQUAL( uint64( 0 ), listMatch[0]._matchID ); // 경기 id 는 서버에 하나인 발급기(`MatchQueueLogic`)가 매긴다
     SW_EXPECT_TRUE( maker.hasTicket( 3 ) );
     SW_EXPECT_FALSE( maker.hasTicket( 1 ) || maker.hasTicket( 2 ) );
-    SW_EXPECT_TRUE( timedOutList.empty() );
+    SW_EXPECT_TRUE( listTimedOut.empty() );
 }
 
 /** @brief [MatchMakerTest] 지역이 다른 티켓은 완화 시간 전에는 묶지 않고, 넘긴 뒤에는 앵커의 지역으로 묶는다 */
@@ -113,13 +113,13 @@ SW_TEST_CASE( MatchMakerTest, RegionsStayApartUntilTheRelaxTime )
     SW_REQUIRE_TRUE( maker.addTicket( makeTicket( 1, 1500, "eu", 0 ) ) == MatchmakingResult::Ok );
     SW_REQUIRE_TRUE( maker.addTicket( makeTicket( 2, 1500, "us", 1000 ) ) == MatchmakingResult::Ok );
 
-    vector<MatchFormed> matches;
-    vector<MatchTicket> timedOutList;
-    maker.process( UnixMilliseconds{ 5000 }, matches, timedOutList );
-    SW_EXPECT_TRUE( matches.empty() );
-    maker.process( UnixMilliseconds{ 10000 }, matches, timedOutList );
-    SW_REQUIRE_EQUAL( size_t( 1 ), matches.size() );
-    SW_EXPECT_EQUAL( string( "eu" ), matches[0]._region ); // 가장 오래 기다린 티켓이 앵커다
+    vector<MatchFormed> listMatch;
+    vector<MatchTicket> listTimedOut;
+    maker.process( UnixMilliseconds{ 5000 }, listMatch, listTimedOut );
+    SW_EXPECT_TRUE( listMatch.empty() );
+    maker.process( UnixMilliseconds{ 10000 }, listMatch, listTimedOut );
+    SW_REQUIRE_EQUAL( size_t( 1 ), listMatch.size() );
+    SW_EXPECT_EQUAL( string( "eu" ), listMatch[0]._region ); // 가장 오래 기다린 티켓이 앵커다
 }
 
 /** @brief [MatchMakerTest] 시한을 넘긴 티켓은 빼서 돌려준다 */
@@ -127,12 +127,12 @@ SW_TEST_CASE( MatchMakerTest, TicketsPastTheMaxWaitAreReturned )
 {
     Matchmaker maker = makeMaker( 2, 1 );
     SW_REQUIRE_TRUE( maker.addTicket( makeTicket( 1, 1500, "eu", 0 ) ) == MatchmakingResult::Ok );
-    vector<MatchFormed> matches;
-    vector<MatchTicket> timedOutList;
-    maker.process( UnixMilliseconds{ 60001 }, matches, timedOutList );
-    SW_EXPECT_TRUE( matches.empty() );
-    SW_REQUIRE_EQUAL( size_t( 1 ), timedOutList.size() );
-    SW_EXPECT_EQUAL( uint64( 1 ), timedOutList[0]._ticketID );
+    vector<MatchFormed> listMatch;
+    vector<MatchTicket> listTimedOut;
+    maker.process( UnixMilliseconds{ 60001 }, listMatch, listTimedOut );
+    SW_EXPECT_TRUE( listMatch.empty() );
+    SW_REQUIRE_EQUAL( size_t( 1 ), listTimedOut.size() );
+    SW_EXPECT_EQUAL( uint64( 1 ), listTimedOut[0]._ticketID );
     SW_EXPECT_EQUAL( 0, maker.getTicketCount() );
 }
 
@@ -157,19 +157,19 @@ SW_TEST_CASE( MatchMakerTest, PartiesStayTogetherAndTeamsBalance )
     SW_REQUIRE_TRUE( maker.addTicket( makeTicket( 2, 1520, "eu", 0 ) ) == MatchmakingResult::Ok );
     SW_REQUIRE_TRUE( maker.addTicket( makeTicket( 3, 1480, "eu", 0 ) ) == MatchmakingResult::Ok );
 
-    vector<MatchFormed> matches;
-    vector<MatchTicket> timedOutList;
-    maker.process( UnixMilliseconds{ 0 }, matches, timedOutList );
-    SW_REQUIRE_EQUAL( size_t( 1 ), matches.size() );
-    const MatchFormed& match = matches[0];
-    SW_REQUIRE_EQUAL( size_t( 2 ), match._teams.size() );
-    SW_EXPECT_EQUAL( size_t( 2 ), match._teams[0]._members.size() );
-    SW_EXPECT_EQUAL( size_t( 2 ), match._teams[1]._members.size() );
+    vector<MatchFormed> listMatch;
+    vector<MatchTicket> listTimedOut;
+    maker.process( UnixMilliseconds{ 0 }, listMatch, listTimedOut );
+    SW_REQUIRE_EQUAL( size_t( 1 ), listMatch.size() );
+    const MatchFormed& match = listMatch[0];
+    SW_REQUIRE_EQUAL( size_t( 2 ), match._listTeam.size() );
+    SW_EXPECT_EQUAL( size_t( 2 ), match._listTeam[0]._listMember.size() );
+    SW_EXPECT_EQUAL( size_t( 2 ), match._listTeam[1]._listMember.size() );
     // 파티(10 · 11)는 한 팀이다
-    for ( const MatchFormedTeam& team : match._teams )
+    for ( const MatchFormedTeam& team : match._listTeam )
     {
-        const bool bHasFirst  = team._members[0]._accountID == 10 || team._members[1]._accountID == 10;
-        const bool bHasSecond = team._members[0]._accountID == 11 || team._members[1]._accountID == 11;
+        const bool bHasFirst  = team._listMember[0]._accountID == 10 || team._listMember[1]._accountID == 10;
+        const bool bHasSecond = team._listMember[0]._accountID == 11 || team._listMember[1]._accountID == 11;
         SW_EXPECT_EQUAL( bHasFirst, bHasSecond );
     }
 }
@@ -182,7 +182,7 @@ SW_TEST_CASE( MatchMakerTest, BackfillFillsOneTeamsOpenSlot )
     request._modeID        = "duel";
     request._region        = "eu";
     request._matchID       = 900;
-    request._openSlots  = { 1, 0 };
+    request._listOpenSlot  = { 1, 0 };
     request._averageRating = 1500;
     SW_REQUIRE_TRUE( maker.addBackfill( request ) == MatchmakingResult::Ok );
     MatchBackfillRequest wrongMode = request;
@@ -196,11 +196,11 @@ SW_TEST_CASE( MatchMakerTest, BackfillFillsOneTeamsOpenSlot )
     SW_REQUIRE_TRUE( maker.addTicket( makeTicket( 1, 1520, "eu", 0, 2 ) ) == MatchmakingResult::Ok ); // 빈 슬롯 하나에 둘은 안 들어간다
     SW_REQUIRE_TRUE( maker.addTicket( makeTicket( 2, 1510, "eu", 0 ) ) == MatchmakingResult::Ok );
 
-    vector<MatchBackfilled> backfilledList;
-    maker.processBackfills( UnixMilliseconds{ 0 }, backfilledList );
-    SW_REQUIRE_EQUAL( size_t( 1 ), backfilledList.size() );
-    SW_EXPECT_EQUAL( uint64( 2 ), backfilledList[0]._ticket._ticketID );
-    SW_EXPECT_EQUAL( 0, backfilledList[0]._team );
+    vector<MatchBackfilled> listBackfilled;
+    maker.processBackfills( UnixMilliseconds{ 0 }, listBackfilled );
+    SW_REQUIRE_EQUAL( size_t( 1 ), listBackfilled.size() );
+    SW_EXPECT_EQUAL( uint64( 2 ), listBackfilled[0]._ticket._ticketID );
+    SW_EXPECT_EQUAL( 0, listBackfilled[0]._team );
     SW_EXPECT_EQUAL( 0, getBackfillCount( maker ) );
     SW_EXPECT_TRUE( maker.hasTicket( 1 ) );
 }
@@ -211,22 +211,22 @@ SW_TEST_CASE( MatchMakerTest, ExtremeRatingsDoNotWrapIntoTheWindow )
     Matchmaker maker = makeMaker( 2, 1 );
     SW_REQUIRE_TRUE( maker.addTicket( makeTicket( 1, INT32_MAX, "eu", 0 ) ) == MatchmakingResult::Ok );
     SW_REQUIRE_TRUE( maker.addTicket( makeTicket( 2, INT32_MIN, "eu", 0 ) ) == MatchmakingResult::Ok );
-    vector<MatchFormed> matches;
-    vector<MatchTicket> timedOutList;
-    maker.process( UnixMilliseconds{ 0 }, matches, timedOutList );
-    SW_EXPECT_TRUE( matches.empty() );
+    vector<MatchFormed> listMatch;
+    vector<MatchTicket> listTimedOut;
+    maker.process( UnixMilliseconds{ 0 }, listMatch, listTimedOut );
+    SW_EXPECT_TRUE( listMatch.empty() );
 
     MatchBackfillRequest request;
     request._modeID        = "duel";
     request._region        = "eu";
     request._matchID       = 900;
-    request._openSlots  = { 1, 0 };
+    request._listOpenSlot  = { 1, 0 };
     request._averageRating = INT32_MIN;
     SW_REQUIRE_TRUE( maker.addBackfill( request ) == MatchmakingResult::Ok );
-    vector<MatchBackfilled> backfilledList;
-    maker.processBackfills( UnixMilliseconds{ 0 }, backfilledList );
-    SW_REQUIRE_EQUAL( size_t( 1 ), backfilledList.size() ); // 같은 끝 실력(2)만 들어간다
-    SW_EXPECT_EQUAL( uint64( 2 ), backfilledList[0]._ticket._ticketID );
+    vector<MatchBackfilled> listBackfilled;
+    maker.processBackfills( UnixMilliseconds{ 0 }, listBackfilled );
+    SW_REQUIRE_EQUAL( size_t( 1 ), listBackfilled.size() ); // 같은 끝 실력(2)만 들어간다
+    SW_EXPECT_EQUAL( uint64( 2 ), listBackfilled[0]._ticket._ticketID );
 }
 
 /** @brief [MatchMakerTest] 후보는 앵커에 가까운 실력 순, 거리가 같으면 오래 기다린 순이다 — 실력이 앵커 아래인 같은 실력 묶음 안에서도 오래 기다린 쪽이 먼저다 */
@@ -238,13 +238,13 @@ SW_TEST_CASE( MatchMakerTest, CandidatesComeByRatingDistanceThenAge )
     SW_REQUIRE_TRUE( maker.addTicket( makeTicket( 5, 1440, "eu", 250 ) ) == MatchmakingResult::Ok );
     SW_REQUIRE_TRUE( maker.addTicket( makeTicket( 3, 1440, "eu", 200 ) ) == MatchmakingResult::Ok );
 
-    vector<MatchFormed> matches;
-    vector<MatchTicket> timedOutList;
-    maker.process( UnixMilliseconds{ 1000 }, matches, timedOutList );
-    SW_REQUIRE_EQUAL( size_t( 1 ), matches.size() ); // 남은 2 · 5 는 실력 차 120 이 창 100 밖이다
-    SW_REQUIRE_EQUAL( size_t( 2 ), matches[0]._tickets.size() );
-    SW_EXPECT_EQUAL( uint64( 1 ), matches[0]._tickets[0]._ticketID );
-    SW_EXPECT_EQUAL( uint64( 3 ), matches[0]._tickets[1]._ticketID );
+    vector<MatchFormed> listMatch;
+    vector<MatchTicket> listTimedOut;
+    maker.process( UnixMilliseconds{ 1000 }, listMatch, listTimedOut );
+    SW_REQUIRE_EQUAL( size_t( 1 ), listMatch.size() ); // 남은 2 · 5 는 실력 차 120 이 창 100 밖이다
+    SW_REQUIRE_EQUAL( size_t( 2 ), listMatch[0]._listTicket.size() );
+    SW_EXPECT_EQUAL( uint64( 1 ), listMatch[0]._listTicket[0]._ticketID );
+    SW_EXPECT_EQUAL( uint64( 3 ), listMatch[0]._listTicket[1]._ticketID );
     SW_EXPECT_TRUE( maker.hasTicket( 2 ) && maker.hasTicket( 5 ) );
 }
 
@@ -254,26 +254,26 @@ SW_TEST_CASE( MatchMakerTest, OutOfOrderTicketsKeepTheAgeOrder )
     Matchmaker maker = makeMaker( 2, 1 );
     SW_REQUIRE_TRUE( maker.addTicket( makeTicket( 1, 1500, "us", 500 ) ) == MatchmakingResult::Ok );
     SW_REQUIRE_TRUE( maker.addTicket( makeTicket( 2, 1500, "eu", 100 ) ) == MatchmakingResult::Ok );
-    vector<MatchFormed> matches;
-    vector<MatchTicket> timedOutList;
-    maker.process( UnixMilliseconds{ 20000 }, matches, timedOutList ); // 둘 다 지역 완화 뒤다
-    SW_REQUIRE_EQUAL( size_t( 1 ), matches.size() );
-    SW_EXPECT_EQUAL( string( "eu" ), matches[0]._region ); // 앵커는 먼저 기다린 2 다
+    vector<MatchFormed> listMatch;
+    vector<MatchTicket> listTimedOut;
+    maker.process( UnixMilliseconds{ 20000 }, listMatch, listTimedOut ); // 둘 다 지역 완화 뒤다
+    SW_REQUIRE_EQUAL( size_t( 1 ), listMatch.size() );
+    SW_EXPECT_EQUAL( string( "eu" ), listMatch[0]._region ); // 앵커는 먼저 기다린 2 다
 
     Matchmaker           backfillMaker = makeMaker( 2, 1 );
     MatchBackfillRequest request;
     request._modeID        = "duel";
     request._region        = "eu";
     request._matchID       = 900;
-    request._openSlots  = { 1, 0 };
+    request._listOpenSlot  = { 1, 0 };
     request._averageRating = 1500;
     SW_REQUIRE_TRUE( backfillMaker.addBackfill( request ) == MatchmakingResult::Ok );
     SW_REQUIRE_TRUE( backfillMaker.addTicket( makeTicket( 7, 1500, "eu", 500 ) ) == MatchmakingResult::Ok );
     SW_REQUIRE_TRUE( backfillMaker.addTicket( makeTicket( 8, 1500, "eu", 100 ) ) == MatchmakingResult::Ok );
-    vector<MatchBackfilled> backfilledList;
-    backfillMaker.processBackfills( UnixMilliseconds{ 1000 }, backfilledList );
-    SW_REQUIRE_EQUAL( size_t( 1 ), backfilledList.size() );
-    SW_EXPECT_EQUAL( uint64( 8 ), backfilledList[0]._ticket._ticketID );
+    vector<MatchBackfilled> listBackfilled;
+    backfillMaker.processBackfills( UnixMilliseconds{ 1000 }, listBackfilled );
+    SW_REQUIRE_EQUAL( size_t( 1 ), listBackfilled.size() );
+    SW_EXPECT_EQUAL( uint64( 8 ), listBackfilled[0]._ticket._ticketID );
     SW_EXPECT_TRUE( backfillMaker.hasTicket( 7 ) );
 }
 
@@ -283,19 +283,19 @@ SW_TEST_CASE( MatchMakerTest, UnchangedTicketsAreNotReexaminedUntilTheWindowReac
     Matchmaker maker = makeMaker( 2, 1 );
     SW_REQUIRE_TRUE( maker.addTicket( makeTicket( 1, 1500, "eu", 0 ) ) == MatchmakingResult::Ok );
     SW_REQUIRE_TRUE( maker.addTicket( makeTicket( 2, 1650, "eu", 300 ) ) == MatchmakingResult::Ok ); // 실력 차 150 — 1 의 창이 2 초에 닿는다
-    vector<MatchFormed> matches;
-    vector<MatchTicket> timedOutList;
-    maker.process( UnixMilliseconds{ 300 }, matches, timedOutList );
+    vector<MatchFormed> listMatch;
+    vector<MatchTicket> listTimedOut;
+    maker.process( UnixMilliseconds{ 300 }, listMatch, listTimedOut );
     SW_EXPECT_EQUAL( uint64( 2 ), getAnchorAttemptCount( maker ) );
     for ( int64 now = 316; now < 2000; now += 16 )
     {
-        maker.process( UnixMilliseconds{ now }, matches, timedOutList );
+        maker.process( UnixMilliseconds{ now }, listMatch, listTimedOut );
     }
-    maker.process( UnixMilliseconds{ 1999 }, matches, timedOutList );
+    maker.process( UnixMilliseconds{ 1999 }, listMatch, listTimedOut );
     SW_EXPECT_EQUAL( uint64( 2 ), getAnchorAttemptCount( maker ) );
-    SW_EXPECT_TRUE( matches.empty() );
-    maker.process( UnixMilliseconds{ 2000 }, matches, timedOutList );
-    SW_EXPECT_EQUAL( size_t( 1 ), matches.size() );
+    SW_EXPECT_TRUE( listMatch.empty() );
+    maker.process( UnixMilliseconds{ 2000 }, listMatch, listTimedOut );
+    SW_EXPECT_EQUAL( size_t( 1 ), listMatch.size() );
     SW_EXPECT_EQUAL( 0, maker.getTicketCount() );
 }
 
@@ -304,14 +304,14 @@ SW_TEST_CASE( MatchMakerTest, ArrivingTicketWakesTheOldestAnchor )
 {
     Matchmaker maker = makeMaker( 2, 1 );
     SW_REQUIRE_TRUE( maker.addTicket( makeTicket( 1, 1500, "eu", 0 ) ) == MatchmakingResult::Ok );
-    vector<MatchFormed> matches;
-    vector<MatchTicket> timedOutList;
-    maker.process( UnixMilliseconds{ 15000 }, matches, timedOutList );
-    SW_EXPECT_TRUE( matches.empty() );
+    vector<MatchFormed> listMatch;
+    vector<MatchTicket> listTimedOut;
+    maker.process( UnixMilliseconds{ 15000 }, listMatch, listTimedOut );
+    SW_EXPECT_TRUE( listMatch.empty() );
     SW_REQUIRE_TRUE( maker.addTicket( makeTicket( 2, 1500, "us", 15000 ) ) == MatchmakingResult::Ok );
-    maker.process( UnixMilliseconds{ 15000 }, matches, timedOutList );
-    SW_REQUIRE_EQUAL( size_t( 1 ), matches.size() );
-    SW_EXPECT_EQUAL( string( "eu" ), matches[0]._region );
+    maker.process( UnixMilliseconds{ 15000 }, listMatch, listTimedOut );
+    SW_REQUIRE_EQUAL( size_t( 1 ), listMatch.size() );
+    SW_EXPECT_EQUAL( string( "eu" ), listMatch[0]._region );
 }
 
 /** @brief [MatchMakerTest] 인원이 넘쳐 진 앵커는 티켓이 빠지면 다시 본다 — 1 · 2 · 2 명은 네 자리를 못 채우고, 혼자가 빠지면 2 · 2 가 묶인다 */
@@ -321,14 +321,14 @@ SW_TEST_CASE( MatchMakerTest, RemovedTicketRetriesAnOversizedPick )
     SW_REQUIRE_TRUE( maker.addTicket( makeTicket( 1, 1500, "eu", 0 ) ) == MatchmakingResult::Ok );
     SW_REQUIRE_TRUE( maker.addTicket( makeTicket( 2, 1500, "eu", 1, 2 ) ) == MatchmakingResult::Ok );
     SW_REQUIRE_TRUE( maker.addTicket( makeTicket( 3, 1500, "eu", 2, 2 ) ) == MatchmakingResult::Ok );
-    vector<MatchFormed> matches;
-    vector<MatchTicket> timedOutList;
-    maker.process( UnixMilliseconds{ 10 }, matches, timedOutList );
-    SW_EXPECT_TRUE( matches.empty() );
+    vector<MatchFormed> listMatch;
+    vector<MatchTicket> listTimedOut;
+    maker.process( UnixMilliseconds{ 10 }, listMatch, listTimedOut );
+    SW_EXPECT_TRUE( listMatch.empty() );
     SW_REQUIRE_TRUE( maker.removeTicket( 1 ) );
-    maker.process( UnixMilliseconds{ 11 }, matches, timedOutList );
-    SW_REQUIRE_EQUAL( size_t( 1 ), matches.size() );
-    SW_EXPECT_EQUAL( size_t( 2 ), matches[0]._tickets.size() );
+    maker.process( UnixMilliseconds{ 11 }, listMatch, listTimedOut );
+    SW_REQUIRE_EQUAL( size_t( 1 ), listMatch.size() );
+    SW_EXPECT_EQUAL( size_t( 2 ), listMatch[0]._listTicket.size() );
     SW_EXPECT_TRUE( maker.addTicket( makeTicket( 2, 1500, "eu", 20, 2 ) ) == MatchmakingResult::Ok ); // 경기에 쓴 티켓의 id 는 비었다
 }
 

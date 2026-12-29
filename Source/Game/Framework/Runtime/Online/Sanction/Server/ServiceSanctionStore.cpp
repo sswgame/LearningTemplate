@@ -25,12 +25,12 @@ namespace sw
 
             static bool isEmpty( const ServiceSanctionState& state )
             {
-                for ( const UnixMilliseconds until : state._untilByType )
+                for ( const UnixMilliseconds until : state._arrUntilByType )
                 {
                     if ( until != UnixMilliseconds{} )
                         return false;
                 }
-                return state._scopedList.empty();
+                return state._listScoped.empty();
             }
         };
     } // namespace
@@ -61,14 +61,14 @@ namespace sw
         const int32 typeIndex = static_cast<int32>( type );
         if ( typeIndex < 0 || typeIndex >= ServiceSanctionStoreInternal::kTypeCount )
             return false;
-        return state._untilByType[type] > now;
+        return state._arrUntilByType[type] > now;
     }
 
     UnixMilliseconds ServiceSanctionStore::getLoginBlockedUntil( const ServiceSanctionState& state, UnixMilliseconds now, string_view serverScope )
     {
         UnixMilliseconds until = getScopedUntil( state, ServiceScopedSanctionType::EntryBan, serverScope, {}, now );
-        if ( isActive( state, ServiceSanctionType::Suspend, now ) && until < state._untilByType[ServiceSanctionType::Suspend] )
-            until = state._untilByType[ServiceSanctionType::Suspend];
+        if ( isActive( state, ServiceSanctionType::Suspend, now ) && until < state._arrUntilByType[ServiceSanctionType::Suspend] )
+            until = state._arrUntilByType[ServiceSanctionType::Suspend];
         if ( isActive( state, ServiceSanctionType::Ban, now ) )
             until = ServiceSanctionState::kPermanent;
         return until;
@@ -77,7 +77,7 @@ namespace sw
     UnixMilliseconds ServiceSanctionStore::getScopedUntil( const ServiceSanctionState& state, ServiceScopedSanctionType type, string_view scope, string_view serverScope, UnixMilliseconds now )
     {
         UnixMilliseconds until{};
-        for ( const ServiceScopedSanction& sanction : state._scopedList )
+        for ( const ServiceScopedSanction& sanction : state._listScoped )
         {
             const bool bScope  = ( scope.empty() == false && sanction._scope == scope ) || ( serverScope.empty() == false && sanction._scope == serverScope );
             const bool bMatch  = sanction._type == type && bScope;
@@ -90,24 +90,24 @@ namespace sw
 
     bool ServiceSanctionStore::setScoped( ServiceSanctionState& inoutState, ServiceScopedSanctionType type, string_view scope, UnixMilliseconds until, UnixMilliseconds now )
     {
-        vector<ServiceScopedSanction> keptList;
-        for ( const ServiceScopedSanction& sanction : inoutState._scopedList )
+        vector<ServiceScopedSanction> listKept;
+        for ( const ServiceScopedSanction& sanction : inoutState._listScoped )
         {
             const bool bReplaced = sanction._type == type && sanction._scope == scope;
             if ( bReplaced == false && sanction._until > now )
-                keptList.push_back( sanction );
+                listKept.push_back( sanction );
         }
         if ( until > now )
         {
-            if ( static_cast<int32>( keptList.size() ) >= ServiceSanctionState::kMaxScopedCount )
+            if ( static_cast<int32>( listKept.size() ) >= ServiceSanctionState::kMaxScopedCount )
                 return false;
             ServiceScopedSanction added;
             added._scope = string( scope );
             added._until = until;
             added._type  = type;
-            keptList.push_back( std::move( added ) );
+            listKept.push_back( std::move( added ) );
         }
-        inoutState._scopedList = std::move( keptList );
+        inoutState._listScoped = std::move( listKept );
         return true;
     }
 
@@ -128,7 +128,7 @@ namespace sw
     void ServiceSanctionStore::stageOperator( ServiceTransaction& inoutTransaction, uint64 accountID, const ServiceChannelOperatorRecord& record, uint64 version )
     {
         const ServiceSanctionKey key{ accountID };
-        if ( record._channels.empty() )
+        if ( record._listChannel.empty() )
         {
             if ( version != ServiceRecord::kAbsentVersion )
                 inoutTransaction.erase( getOperatorTable(), key.view(), version );

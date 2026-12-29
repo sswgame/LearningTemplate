@@ -9,7 +9,7 @@ namespace sw
     int32 ContentRuleDef::limitValue( int32 chosen, int32 allowedAge ) const
     {
         int32 value = MathUtil::clamp( chosen, _minValue, _maxValue );
-        for ( const ContentAgeLimit& limit : _ageLimits )
+        for ( const ContentAgeLimit& limit : _listAgeLimit )
         {
             if ( allowedAge < limit._belowAge )
                 value = MathUtil::min( value, limit._maxValue );
@@ -17,11 +17,11 @@ namespace sw
         return value;
     }
 
-    int32 ContentRegionRating::computeAllowedAge( const vector<ContentRegionRating>& ratings, const hashed_string& region, int32 playerAge, int32 lockAge )
+    int32 ContentRegionRating::computeAllowedAge( const vector<ContentRegionRating>& listRating, const hashed_string& region, int32 playerAge, int32 lockAge )
     {
         int32 regionAge = MathUtil::kMaxInt32;
         int32 lowestAge = MathUtil::kMaxInt32;
-        for ( const ContentRegionRating& rating : ratings )
+        for ( const ContentRegionRating& rating : listRating )
         {
             lowestAge = MathUtil::min( lowestAge, rating._age );
             if ( rating._region == region )

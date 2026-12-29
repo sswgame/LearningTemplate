@@ -130,9 +130,9 @@ SW_TEST_CASE( GlobalVariableTest, Registration )
     SW_REQUIRE_NOT_NULL( pStrInfo );
     SW_EXPECT_EQUAL( sw::string( "InitialValue" ), pStrInfo->getValueAsString() );
 
-    sw::vector<sw::GlobalVariableInfo*> variables;
-    fixture._manager.collectVariables( variables );
-    SW_EXPECT_EQUAL( size_t{ 4 }, variables.size() );
+    sw::vector<sw::GlobalVariableInfo*> listVariable;
+    fixture._manager.collectVariables( listVariable );
+    SW_EXPECT_EQUAL( size_t{ 4 }, listVariable.size() );
     SW_EXPECT_LOG( "Registration.DuplicateName" ); // 이미 등록된 이름은 공용 겹침 줄을 남기고 거절한다(`DuplicateNamePolicy::Reject`)
     SW_EXPECT_FALSE( fixture._manager.registerVariable( "gv_testInt", fixture._intValue, int32{ 0 }, "duplicate" ) );
 }
@@ -504,14 +504,14 @@ SW_TEST_CASE( GlobalVariableTest, FoundPointerSurvivesOtherRegistrations )
 
     // 맵을 여러 번 재할당시킨다 — 값이 밀집 배열 안에 있었다면 pWatched 는 여기서 죽는다.
     constexpr size_t                                     kFillCount = 256;
-    sw::vector<sw::unique_ptr<sw::GlobalValue<int32>>> storages;
+    sw::vector<sw::unique_ptr<sw::GlobalValue<int32>>> listStorage;
     for ( size_t fillIndex = 0; fillIndex < kFillCount; ++fillIndex )
     {
         sw::StringBuilder<sw::constant::buffer::kMax256> nameBuilder;
         nameBuilder.appendFormat( "gv_filler%#", fillIndex );
         const sw::string name{ nameBuilder.view() };
-        storages.push_back( sw::make_unique<sw::GlobalValue<int32>>( 0 ) );
-        SW_REQUIRE_TRUE( gvm.registerVariable( name, *storages.back(), int32{ 0 }, "" ) );
+        listStorage.push_back( sw::make_unique<sw::GlobalValue<int32>>( 0 ) );
+        SW_REQUIRE_TRUE( gvm.registerVariable( name, *listStorage.back(), int32{ 0 }, "" ) );
     }
 
     SW_EXPECT_TRUE_MSG( pWatched == gvm.findVariable( "gv_watched" ),
@@ -524,9 +524,9 @@ SW_TEST_CASE( GlobalVariableTest, FoundPointerSurvivesOtherRegistrations )
 
     // 위 등록들은 모듈 이름이 비어 있어 전부 걷힌다. 걷힌 뒤에는 없어야 한다.
     SW_EXPECT_TRUE( gvm.findVariable( "gv_watched" ) == nullptr );
-    sw::vector<sw::GlobalVariableInfo*> remainingList;
-    gvm.collectVariables( remainingList );
-    SW_EXPECT_TRUE( remainingList.empty() );
+    sw::vector<sw::GlobalVariableInfo*> listRemaining;
+    gvm.collectVariables( listRemaining );
+    SW_EXPECT_TRUE( listRemaining.empty() );
 }
 
 /**
@@ -544,18 +544,18 @@ SW_TEST_CASE( GlobalVariableTest, RegistrationGenerationTracksRegisterAndUnload 
     const uint64 generationRegistered = gvm.getRegistrationGeneration();
     SW_EXPECT_TRUE( generationRegistered > generationEmpty );
 
-    sw::vector<sw::GlobalVariableInfo*> variables;
-    gvm.collectVariables( variables );
-    SW_EXPECT_EQUAL( 2u, static_cast<uint32>( variables.size() ) );
+    sw::vector<sw::GlobalVariableInfo*> listVariable;
+    gvm.collectVariables( listVariable );
+    SW_EXPECT_EQUAL( 2u, static_cast<uint32>( listVariable.size() ) );
 
     SW_REQUIRE_TRUE( gvm.setValueFromString( "gv_genGame", "7" ) );
     SW_EXPECT_EQUAL( generationRegistered, gvm.getRegistrationGeneration() );
 
     gvm.unregisterVariablesByModule( "Game" );
     SW_EXPECT_TRUE( gvm.getRegistrationGeneration() > generationRegistered );
-    gvm.collectVariables( variables );
-    SW_REQUIRE_EQUAL( 1u, static_cast<uint32>( variables.size() ) );
-    SW_EXPECT_EQUAL( sw::string( "gv_genCore" ), variables[0]->_name );
+    gvm.collectVariables( listVariable );
+    SW_REQUIRE_EQUAL( 1u, static_cast<uint32>( listVariable.size() ) );
+    SW_EXPECT_EQUAL( sw::string( "gv_genCore" ), listVariable[0]->_name );
 }
 
 /**
@@ -621,9 +621,9 @@ SW_TEST_CASE( GlobalVariableTest, UnregisterDuringBroadcastAsserts )
 
     // 방송이 끝난 뒤의 해제는 단언하지 않는다.
     manager.unregisterVariablesByModule( "Game" );
-    sw::vector<sw::GlobalVariableInfo*> remainingList;
-    manager.collectVariables( remainingList );
-    SW_EXPECT_TRUE( remainingList.empty() );
+    sw::vector<sw::GlobalVariableInfo*> listRemaining;
+    manager.collectVariables( listRemaining );
+    SW_EXPECT_TRUE( listRemaining.empty() );
 }
 #endif
 

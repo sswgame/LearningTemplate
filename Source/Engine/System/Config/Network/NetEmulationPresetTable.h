@@ -64,7 +64,7 @@ namespace sw
         REFLECT_BODY();
 
         PROPERTY()
-        vector<NetEmulationPresetDef> _presets;
+        vector<NetEmulationPresetDef> _listPreset;
 
         /**
          * @brief 읽은 표를 검사합니다(빈 표 · 이름 없음 · 겹친 이름). 읽기는 `loadFromAsset` · `loadFromFile` 이고, 틀리면 false 이고 표는 부르기 전 값 그대로다.

@@ -35,10 +35,10 @@ namespace sw
                 return pGameMode;
             }
 
-            static DevCommandResult runConfirm( const vector<string>& arguments )
+            static DevCommandResult runConfirm( const vector<string>& listArgument )
             {
                 int2       cell{};
-                const bool bRead = DevCommandRegistrySubsystem::readIntArgument( arguments[0], 0, kMaxCell, cell._x ) && DevCommandRegistrySubsystem::readIntArgument( arguments[1], 0, kMaxCell, cell._y );
+                const bool bRead = DevCommandRegistrySubsystem::readIntArgument( listArgument[0], 0, kMaxCell, cell._x ) && DevCommandRegistrySubsystem::readIntArgument( listArgument[1], 0, kMaxCell, cell._y );
                 if ( bRead == false )
                     return DevCommandFailure::invalidArguments();
                 const expected<SRPGGameModeComponent*, DevCommandFailure> director = findDirector();
@@ -49,7 +49,7 @@ namespace sw
                 return DevCommandReply::okFormat( "srpg: confirmed (%#, %#)", cell._x, cell._y );
             }
 
-            static DevCommandResult runEndPhase( const vector<string>& /*arguments*/ )
+            static DevCommandResult runEndPhase( const vector<string>& /*listArgument*/ )
             {
                 const expected<SRPGGameModeComponent*, DevCommandFailure> director = findDirector();
                 if ( director.has_value() == false )
@@ -73,9 +73,9 @@ namespace sw
                     return false;
                 GridReachability reach;
                 gameMode.getField().computeMoveRange( gameMode.getSelectedUnit(), reach );
-                vector<int2> cells;
-                reach.collectReachable( cells );
-                outValue = static_cast<float64>( cells.size() );
+                vector<int2> listCell;
+                reach.collectReachable( listCell );
+                outValue = static_cast<float64>( listCell.size() );
                 return true;
             }
 

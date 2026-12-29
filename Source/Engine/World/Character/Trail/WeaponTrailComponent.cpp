@@ -18,7 +18,7 @@ namespace sw
 {
     WeaponTrailComponent::WeaponTrailComponent( GameObject& owner )
         : Component{ owner }
-        , _samples{}
+        , _listSample{}
         , _trailObject{}
         , _mesh{}
         , _bShown{ SW_FALSE }
@@ -51,7 +51,7 @@ namespace sw
         GameObjectManager* pManager = findMutableManager();
         if ( pManager != nullptr )
             pManager->destroyGameObject( _trailObject );
-        _samples.clear();
+        _listSample.clear();
         _mesh.reset();
         _bShown = SW_FALSE;
         Component::onEndPlay();
@@ -60,7 +60,7 @@ namespace sw
     void WeaponTrailComponent::onTick( TickContext& context )
     {
         Component::onTick( context );
-        if ( _samples.empty() && _bShown == SW_FALSE )
+        if ( _listSample.empty() && _bShown == SW_FALSE )
             return;
         advanceSamples( MathUtil::max( context.getDeltaTime().count(), 0.0f ) );
         // 띠는 다른 오브젝트다 — 메시 쓰기는 틱 뒤에 한다.
@@ -70,62 +70,62 @@ namespace sw
 
     void WeaponTrailComponent::addSample( const float3& base, const float3& tip )
     {
-        if ( _samples.size() >= computeMaxSampleCount() )
-            _samples.erase( _samples.begin() );
-        _samples.push_back( WeaponTrailSample{ base, tip, 0.0f } );
+        if ( _listSample.size() >= computeMaxSampleCount() )
+            _listSample.erase( _listSample.begin() );
+        _listSample.push_back( WeaponTrailSample{ base, tip, 0.0f } );
         ++_sampleTotal;
     }
 
     void WeaponTrailComponent::advanceSamples( float32 deltaSeconds )
     {
-        for ( WeaponTrailSample& sample : _samples )
+        for ( WeaponTrailSample& sample : _listSample )
         {
             sample._age += deltaSeconds;
         }
         const float32 lifetime = _lifetime.toSecondsFloat32();
         // 표본은 넣은 차례라 늙은 것이 앞에 모인다.
         size_t expiredCount = 0;
-        while ( expiredCount < _samples.size() && _samples[expiredCount]._age >= lifetime )
+        while ( expiredCount < _listSample.size() && _listSample[expiredCount]._age >= lifetime )
         {
             ++expiredCount;
         }
-        _samples.erase( _samples.begin(), _samples.begin() + static_cast<ptrdiff_t>( expiredCount ) );
+        _listSample.erase( _listSample.begin(), _listSample.begin() + static_cast<ptrdiff_t>( expiredCount ) );
     }
 
-    bool WeaponTrailComponent::rebuildVertices( const vector<WeaponTrailSample>& samples, uint32 maxSampleCount, float32 lifetime, vector<MeshVertex>& outVertices )
+    bool WeaponTrailComponent::rebuildVertices( const vector<WeaponTrailSample>& listSample, uint32 maxSampleCount, float32 lifetime, vector<MeshVertex>& outListVertex )
     {
-        outVertices.clear();
-        const bool bTooFew = samples.size() < kMinSampleCount || maxSampleCount < kMinSampleCount;
+        outListVertex.clear();
+        const bool bTooFew = listSample.size() < kMinSampleCount || maxSampleCount < kMinSampleCount;
         if ( bTooFew || lifetime <= 0.0f )
             return false;
         const uint32 segmentCount = maxSampleCount - 1;
-        outVertices.reserve( static_cast<size_t>( segmentCount ) * kVerticesPerSegment );
-        const float3 fold = samples.back()._tip;
+        outListVertex.reserve( static_cast<size_t>( segmentCount ) * kVerticesPerSegment );
+        const float3 fold = listSample.back()._tip;
         for ( uint32 segment = 0; segment < segmentCount; ++segment )
         {
-            float3     corners[4] = { fold, fold, fold, fold }; // 밑동0 · 끝0 · 밑동1 · 끝1
-            const bool bUsed      = static_cast<size_t>( segment ) + 1 < samples.size();
+            float3     arrCorner[4] = { fold, fold, fold, fold }; // 밑동0 · 끝0 · 밑동1 · 끝1
+            const bool bUsed        = static_cast<size_t>( segment ) + 1 < listSample.size();
             if ( bUsed )
             {
                 for ( size_t end = 0; end < 2; ++end )
                 {
-                    const WeaponTrailSample& sample = samples[segment + end];
-                    corners[end * 2]                = sample._base + ( sample._tip - sample._base ) * MathUtil::saturate( sample._age / lifetime );
-                    corners[end * 2 + 1]            = sample._tip;
+                    const WeaponTrailSample& sample = listSample[segment + end];
+                    arrCorner[end * 2]              = sample._base + ( sample._tip - sample._base ) * MathUtil::saturate( sample._age / lifetime );
+                    arrCorner[end * 2 + 1]          = sample._tip;
                 }
             }
-            const float3 normal      = ( corners[1] - corners[0] ).cross( corners[2] - corners[0] ).normalized();
-            const uint32 faces[2][6] = {
+            const float3 normal        = ( arrCorner[1] - arrCorner[0] ).cross( arrCorner[2] - arrCorner[0] ).normalized();
+            const uint32 arrFace[2][6] = {
                 {0, 1, 2, 2, 1, 3},
                 {0, 2, 1, 2, 3, 1}
             };
             for ( uint32 face = 0; face < 2; ++face )
             {
-                for ( const uint32 corner : faces[face] )
+                for ( const uint32 corner : arrFace[face] )
                 {
                     const uint32 sampleIndex = segment + corner / 2; // 모서리 0 · 1 은 앞 샘플, 2 · 3 은 뒤 샘플
                     const float2 uv{ static_cast<float32>( sampleIndex ) / static_cast<float32>( segmentCount ), static_cast<float32>( corner % 2 ) };
-                    outVertices.push_back( MeshVertex::make( corners[corner], face == 0 ? normal : normal * -1.0f, uv ) );
+                    outListVertex.push_back( MeshVertex::make( arrCorner[corner], face == 0 ? normal : normal * -1.0f, uv ) );
                 }
             }
         }
@@ -144,17 +144,17 @@ namespace sw
         MeshComponent*     pMesh    = pTrail != nullptr ? pTrail->getComponent<MeshComponent>() : nullptr;
         if ( pMesh == nullptr )
             return;
-        vector<MeshVertex> vertices;
-        if ( rebuildVertices( _samples, computeMaxSampleCount(), _lifetime.toSecondsFloat32(), vertices ) == false )
+        vector<MeshVertex> listVertex;
+        if ( rebuildVertices( _listSample, computeMaxSampleCount(), _lifetime.toSecondsFloat32(), listVertex ) == false )
         {
             pTrail->setActive( false );
             _bShown = SW_FALSE;
             return;
         }
-        const bool bReuse = _mesh != nullptr && pMesh->getRawMesh() == _mesh.get() && _mesh->getVertexCount() == vertices.size();
+        const bool bReuse = _mesh != nullptr && pMesh->getRawMesh() == _mesh.get() && _mesh->getVertexCount() == listVertex.size();
         if ( bReuse == false )
             _mesh = Mesh::create( MeshCPUAccess::Keep );
-        if ( _mesh->setDynamicVertices( std::move( vertices ) ) == false )
+        if ( _mesh->setDynamicVertices( std::move( listVertex ) ) == false )
             return;
         if ( bReuse )
             pMesh->markMeshGeometryDirty();

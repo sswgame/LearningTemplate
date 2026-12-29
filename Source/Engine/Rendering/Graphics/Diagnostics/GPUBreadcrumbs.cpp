@@ -21,7 +21,7 @@ namespace sw
         ScopedLock<mutex>       lock{ _mutex };
         for ( uint32 index = 0; index < _count; ++index )
         {
-            if ( _hashes[index] == hash )
+            if ( _arrHash[index] == hash )
                 return index + 1;
         }
         if ( _count >= GPUBreadcrumbs::kMaxName )
@@ -29,8 +29,8 @@ namespace sw
             SW_LOG_ERROR_ONCE_ID( "GPUBreadcrumbs.GPUBreadcrumbTableFull", "GPU breadcrumb table is full (%# pass names) - new passes leave no breadcrumb", GPUBreadcrumbs::kMaxName );
             return 0;
         }
-        _hashes[_count] = hash;
-        _names[_count].assignTruncated( name ); // 찾기는 해시가 하고 이름은 보고 글에만 쓴다
+        _arrHash[_count] = hash;
+        _arrName[_count].assignTruncated( name ); // 찾기는 해시가 하고 이름은 보고 글에만 쓴다
         ++_count;
         return _count;
     }
@@ -40,7 +40,7 @@ namespace sw
         ScopedLock<mutex> lock{ _mutex };
         if ( id == 0 || id > _count )
             return false;
-        formatTruncated( pOutName, capacity, "%#", _names[id - 1].c_str() );
+        formatTruncated( pOutName, capacity, "%#", _arrName[id - 1].c_str() );
         return true;
     }
 
@@ -84,10 +84,10 @@ namespace sw
             bool bKnown = false;
             for ( uint32 knownIndex = 0; knownIndex < report._inFlightCount; ++knownIndex )
             {
-                bKnown = bKnown || report._inFlightIDs[knownIndex] == marker;
+                bKnown = bKnown || report._arrInFlightID[knownIndex] == marker;
             }
             if ( bKnown == false && report._inFlightCount < kMaxReported )
-                report._inFlightIDs[report._inFlightCount++] = marker;
+                report._arrInFlightID[report._inFlightCount++] = marker;
         }
         return report;
     }
@@ -99,9 +99,9 @@ namespace sw
         {
             if ( pCrashHandler == nullptr )
                 return;
-            utf8 lines[constant::buffer::kMax256];
-            formatTruncated( lines, sizeof( lines ), lineFormat, pBackendName, pName );
-            pCrashHandler->addBreadcrumb( lines );
+            utf8 arrLine[constant::buffer::kMax256];
+            formatTruncated( arrLine, sizeof( arrLine ), lineFormat, pBackendName, pName );
+            pCrashHandler->addBreadcrumb( arrLine );
             if ( bSetContext )
                 pCrashHandler->setContextValue( key, pName );
         }
@@ -116,9 +116,9 @@ namespace sw
         const utf8* pBackendName = pBackend != nullptr ? pBackend : "unknown";
         // 크래시 문맥 · 빵부스러기는 엔진 서비스의 처리기에 남긴다. 엔진 없는 도구면 처리기가 없다 — 로그만 남는다.
         CrashHandler* const pCrashHandler = engine::findSubsystem<CrashHandler>();
-        utf8                names[constant::buffer::kMax64];
-        const auto          resolveName = [pLog, &names]( uint32 id )
-        { return pLog != nullptr && pLog->tryResolve( id, names, sizeof( names ) ); };
+        utf8                arrName[constant::buffer::kMax64];
+        const auto          resolveName = [pLog, &arrName]( uint32 id )
+        { return pLog != nullptr && pLog->tryResolve( id, arrName, sizeof( arrName ) ); };
 
         // GPU 가 닿은 표지 - 끝난 패스와 돌던 패스로 갈라 이름으로 푼다. 쓰지 못한 백엔드는 없다.
         const Report report   = parse( pGPUID, gpuCount );
@@ -128,8 +128,8 @@ namespace sw
             if ( resolveName( report._lastCompletedID ) )
             {
                 ++reported;
-                SW_LOG_ERROR_ID( "GPUBreadcrumbs.DeviceLostLastCompleted", "Device lost (%#): the last pass the GPU completed was '%#' (breadcrumb %#)", pBackendName, names, report._lastCompletedID );
-                addCrashPass( pCrashHandler, "gpu device lost (%#) - GPU last completed pass '%#'", pBackendName, names, CrashContextKey::GPULastCompletedPass, true );
+                SW_LOG_ERROR_ID( "GPUBreadcrumbs.DeviceLostLastCompleted", "Device lost (%#): the last pass the GPU completed was '%#' (breadcrumb %#)", pBackendName, arrName, report._lastCompletedID );
+                addCrashPass( pCrashHandler, "gpu device lost (%#) - GPU last completed pass '%#'", pBackendName, arrName, CrashContextKey::GPULastCompletedPass, true );
             }
             else
             {
@@ -138,16 +138,16 @@ namespace sw
         }
         for ( uint32 index = 0; index < report._inFlightCount; ++index )
         {
-            const uint32 id = report._inFlightIDs[index];
+            const uint32 id = report._arrInFlightID[index];
             if ( resolveName( id ) == false )
             {
                 SW_LOG_ERROR_ID( "GPUBreadcrumbs.DeviceLostGPUBreadcrumb", "Device lost (%#): the GPU breadcrumb %# is not in the pass name table", pBackendName, id );
                 continue;
             }
             ++reported;
-            SW_LOG_ERROR_ID( "GPUBreadcrumbs.DeviceLostGPULast", "Device lost (%#): the GPU was running the pass '%#' (breadcrumb %#, started but not completed)", pBackendName, names, id );
+            SW_LOG_ERROR_ID( "GPUBreadcrumbs.DeviceLostGPULast", "Device lost (%#): the GPU was running the pass '%#' (breadcrumb %#, started but not completed)", pBackendName, arrName, id );
             // 크래시 문맥은 키 하나에 값 하나다 - 첫 "돌던 패스" 를 마지막 패스(원인 후보)로 싣는다. 모두 빵부스러기에 남는다.
-            addCrashPass( pCrashHandler, "gpu device lost (%#) - GPU was running pass '%#'", pBackendName, names, CrashContextKey::GPULastPass, index == 0 );
+            addCrashPass( pCrashHandler, "gpu device lost (%#) - GPU was running pass '%#'", pBackendName, arrName, CrashContextKey::GPULastPass, index == 0 );
         }
         if ( reported == 0 )
             SW_LOG_ERROR_ID( "GPUBreadcrumbs.DeviceLostBackendLeaves", "Device lost (%#): this backend leaves no GPU-side breadcrumb (or none was written)", pBackendName );
@@ -155,8 +155,8 @@ namespace sw
         // CPU 가 마지막으로 기록한 패스 - GPU 표지가 없는 백엔드의 유일한 단서이고, 있는 백엔드에는 "어디까지 기록했나" 의 비교 기준이다.
         if ( pLog != nullptr && resolveName( pLog->getLastRecordedID() ) )
         {
-            SW_LOG_ERROR_ID( "GPUBreadcrumbs.DeviceLostLastPass", "Device lost (%#): the last pass recorded on the CPU was '%#'", pBackendName, names );
-            addCrashPass( pCrashHandler, "gpu device lost (%#) - last pass recorded on the CPU '%#'", pBackendName, names, CrashContextKey::GPULastRecordedPass, true );
+            SW_LOG_ERROR_ID( "GPUBreadcrumbs.DeviceLostLastPass", "Device lost (%#): the last pass recorded on the CPU was '%#'", pBackendName, arrName );
+            addCrashPass( pCrashHandler, "gpu device lost (%#) - last pass recorded on the CPU '%#'", pBackendName, arrName, CrashContextKey::GPULastRecordedPass, true );
         }
         if ( pCrashHandler != nullptr )
             pCrashHandler->setContextValue( CrashContextKey::GPULostBackend, pBackendName );

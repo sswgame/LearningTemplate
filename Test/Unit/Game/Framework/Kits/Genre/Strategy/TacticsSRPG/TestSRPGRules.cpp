@@ -116,11 +116,11 @@ namespace
     struct SRPGRulesTest
     {
         sw::SRPGCatalog                                 _catalog{};
-        sw::vector<sw::unique_ptr<sw::SRPGCatalog>>     _ruleCatalogs{}; ///< `makeField` 가 규칙마다 읽는 카탈로그다(전장이 주소를 빌리므로 힙에 둔다)
+        sw::vector<sw::unique_ptr<sw::SRPGCatalog>>     _listRuleCatalog{}; ///< `makeField` 가 규칙마다 읽는 카탈로그다(전장이 주소를 빌리므로 힙에 둔다)
         sw::optional<sw::SRPGBattlefield>               _field{};           ///< `open` 이 연다(카탈로그 없는 전장은 형식으로 없다)
         sw::SRPGRules                                   _settings{};
         sw::ConsumerToken                               _consumerToken{};
-        sw::vector<sw::SRPGEvent>                       _events{};
+        sw::vector<sw::SRPGEvent>                       _listEvent{};
 
         SRPGRulesTest()
         {
@@ -142,17 +142,17 @@ namespace
         {
             sw::unique_ptr<sw::SRPGCatalog> pCatalog = sw::make_unique<sw::SRPGCatalog>();
             SW_EXPECT_TRUE( pCatalog->loadFromDetachedText( makeCatalogXML( makeRulesXML( settings ) ).c_str(), "SRPGTest" ) );
-            _ruleCatalogs.push_back( std::move( pCatalog ) );
-            return sw::SRPGBattlefield( *_ruleCatalogs.back(), width, height, defaultTerrain, seed );
+            _listRuleCatalog.push_back( std::move( pCatalog ) );
+            return sw::SRPGBattlefield( *_listRuleCatalog.back(), width, height, defaultTerrain, seed );
         }
 
         sw::expected<int32> place( const sw::hashed_string& unitID, int32 team, const sw::int2& cell ) { return _field->addUnit( unitID, "rookie", team, cell ); }
 
         int32 countEvents( sw::SRPGEvent::Type type )
         {
-            _field->makeEventPoller().takeAll( _consumerToken, _events );
+            _field->makeEventPoller().takeAll( _consumerToken, _listEvent );
             int32 count = 0;
-            for ( const sw::SRPGEvent& event : _events )
+            for ( const sw::SRPGEvent& event : _listEvent )
             {
                 count += event._type == type ? 1 : 0;
             }
@@ -197,7 +197,7 @@ namespace
             settings._floorCount  = floors;
             settings._columnCount = columns;
             settings._pathCount   = paths;
-            settings._rules.push_back( rule );
+            settings._listRule.push_back( rule );
             return settings;
         }
     };
@@ -312,9 +312,9 @@ SW_TEST_CASE_F( SRPGRulesTest, WeaponStatusAndForecastRefusals )
     SW_EXPECT_EQUAL( sw::SRPGWeaponStatus::NotEnoughEnergy, _field->computeWeaponStatus( shooter, 0, false ) );
     shooter._en = 10; // 딱 맞으면 된다
     SW_EXPECT_EQUAL( sw::SRPGWeaponStatus::Ok, _field->computeWeaponStatus( shooter, 0, false ) );
-    shooter._ammoList[0] = 0;
+    shooter._listAmmo[0] = 0;
     SW_EXPECT_EQUAL( sw::SRPGWeaponStatus::NoAmmo, _field->computeWeaponStatus( shooter, 0, false ) );
-    shooter._ammoList[0] = 2;
+    shooter._listAmmo[0] = 2;
     SW_EXPECT_EQUAL( sw::SRPGWeaponStatus::LowMorale, _field->computeWeaponStatus( shooter, 2, false ) );
     shooter._morale = 120;
     SW_EXPECT_EQUAL( sw::SRPGWeaponStatus::Ok, _field->computeWeaponStatus( shooter, 2, false ) );
@@ -349,10 +349,10 @@ SW_TEST_CASE_F( SRPGRulesTest, ExecuteAttackAppliesEverything )
     SW_EXPECT_EQUAL( sw::SRPGWeaponStatus::CannotAct, _field->executeAttack( target, 0, attacker, result ) ); // 적 차례가 아니다
 
     SW_REQUIRE_EQUAL( sw::SRPGWeaponStatus::Ok, _field->executeAttack( attacker, 0, target, result ) );
-    SW_REQUIRE_EQUAL( size_t( 1 ), result._strikes.size() ); // 표적은 무기가 없어 반격이 없다
-    SW_EXPECT_EQUAL( sw::SRPGStrikeRole::Main, result._strikes[0]._role );
-    SW_EXPECT_TRUE( result._strikes[0]._bHit == SW_TRUE );
-    SW_EXPECT_EQUAL( 1500, result._strikes[0]._damage );
+    SW_REQUIRE_EQUAL( size_t( 1 ), result._listStrike.size() ); // 표적은 무기가 없어 반격이 없다
+    SW_EXPECT_EQUAL( sw::SRPGStrikeRole::Main, result._listStrike[0]._role );
+    SW_EXPECT_TRUE( result._listStrike[0]._bHit == SW_TRUE );
+    SW_EXPECT_EQUAL( 1500, result._listStrike[0]._damage );
     SW_EXPECT_EQUAL( 1500, unit( target )._hp );
     SW_EXPECT_TRUE( unit( attacker )._bAttacked == SW_TRUE );
     SW_EXPECT_TRUE( unit( attacker )._bMoved == SW_TRUE );
@@ -363,12 +363,12 @@ SW_TEST_CASE_F( SRPGRulesTest, ExecuteAttackAppliesEverything )
     SW_EXPECT_EQUAL( 1, countEvents( sw::SRPGEvent::Type::Hit ) );
 
     SW_EXPECT_EQUAL( sw::SRPGWeaponStatus::CannotAct, _field->executeAttack( attacker, 0, target, result ) );
-    SW_EXPECT_TRUE( result._strikes.empty() );
+    SW_EXPECT_TRUE( result._listStrike.empty() );
     SW_EXPECT_EQUAL( 1500, unit( target )._hp );
 
     SW_REQUIRE_EQUAL( sw::SRPGWeaponStatus::Ok, _field->executeAttack( rifleman, 0, target, result ) );
     SW_EXPECT_EQUAL( 90, unit( rifleman )._en );
-    SW_EXPECT_EQUAL( 1, unit( rifleman )._ammoList[0] );
+    SW_EXPECT_EQUAL( 1, unit( rifleman )._listAmmo[0] );
 }
 
 /**
@@ -384,10 +384,10 @@ SW_TEST_CASE_F( SRPGRulesTest, CritAndKill )
 
     sw::SRPGCombatResult result;
     SW_REQUIRE_EQUAL( sw::SRPGWeaponStatus::Ok, _field->executeAttack( attacker, 1, tough, result ) );
-    SW_REQUIRE_EQUAL( size_t( 1 ), result._strikes.size() ); // 격파되어 반격이 없다
-    SW_EXPECT_TRUE( result._strikes[0]._bCrit == SW_TRUE );
-    SW_EXPECT_EQUAL( 2250, result._strikes[0]._damage );
-    SW_EXPECT_TRUE( result._strikes[0]._bDestroyed == SW_TRUE );
+    SW_REQUIRE_EQUAL( size_t( 1 ), result._listStrike.size() ); // 격파되어 반격이 없다
+    SW_EXPECT_TRUE( result._listStrike[0]._bCrit == SW_TRUE );
+    SW_EXPECT_EQUAL( 2250, result._listStrike[0]._damage );
+    SW_EXPECT_TRUE( result._listStrike[0]._bDestroyed == SW_TRUE );
     SW_EXPECT_TRUE( unit( tough )._bAlive == SW_FALSE );
     SW_EXPECT_EQUAL( 0, unit( tough )._hp );
     SW_EXPECT_EQUAL( 107, unit( attacker )._morale ); // 2 + 5
@@ -456,8 +456,8 @@ SW_TEST_CASE_F( SRPGRulesTest, CounterAttack )
 
     sw::SRPGCombatResult result;
     SW_REQUIRE_EQUAL( sw::SRPGWeaponStatus::Ok, _field->executeAttack( attacker, 0, fighter, result ) );
-    SW_REQUIRE_EQUAL( size_t( 2 ), result._strikes.size() );
-    SW_EXPECT_EQUAL( sw::SRPGStrikeRole::Counter, result._strikes[1]._role );
+    SW_REQUIRE_EQUAL( size_t( 2 ), result._listStrike.size() );
+    SW_EXPECT_EQUAL( sw::SRPGStrikeRole::Counter, result._listStrike[1]._role );
     SW_EXPECT_EQUAL( 1500, unit( attacker )._hp );
 
     sw::SRPGForecast forecast;
@@ -515,18 +515,18 @@ SW_TEST_CASE_F( SRPGRulesTest, SupportAttack )
 
     sw::SRPGCombatResult result;
     SW_REQUIRE_EQUAL( sw::SRPGWeaponStatus::Ok, _field->executeAttack( attacker, 0, frail, result ) );
-    SW_EXPECT_EQUAL( size_t( 1 ), result._strikes.size() );
+    SW_EXPECT_EQUAL( size_t( 1 ), result._listStrike.size() );
     SW_EXPECT_TRUE( unit( helper )._bSupportUsed == SW_FALSE );
     SW_EXPECT_EQUAL( 100, unit( helper )._en );
 
     unit( attacker )._bAttacked = SW_FALSE; // 같은 판에서 한 번 더 친다
     SW_REQUIRE_EQUAL( sw::SRPGWeaponStatus::Ok, _field->executeAttack( attacker, 0, tall, result ) );
-    SW_REQUIRE_EQUAL( size_t( 2 ), result._strikes.size() );
-    SW_EXPECT_EQUAL( sw::SRPGStrikeRole::Support, result._strikes[1]._role );
-    SW_EXPECT_EQUAL( helper, result._strikes[1]._preview._attacker );
+    SW_REQUIRE_EQUAL( size_t( 2 ), result._listStrike.size() );
+    SW_EXPECT_EQUAL( sw::SRPGStrikeRole::Support, result._listStrike[1]._role );
+    SW_EXPECT_EQUAL( helper, result._listStrike[1]._preview._attacker );
     SW_EXPECT_TRUE( unit( helper )._bSupportUsed == SW_TRUE );
     SW_EXPECT_EQUAL( 90, unit( helper )._en ); // 닿는 무기는 소총뿐이고 그 EN 을 썼다
-    SW_EXPECT_EQUAL( 1, unit( helper )._ammoList[0] );
+    SW_EXPECT_EQUAL( 1, unit( helper )._listAmmo[0] );
 }
 
 /**
@@ -543,20 +543,20 @@ SW_TEST_CASE_F( SRPGRulesTest, SyncAttack )
     (void)outside;
     _field->startBattle();
     unit( target )._hp           = 100000;
-    unit( partner )._ammoList[0] = 1;
+    unit( partner )._listAmmo[0] = 1;
 
     sw::SRPGForecast forecast;
     SW_REQUIRE_EQUAL( sw::SRPGWeaponStatus::Ok, _field->computeForecast( attacker, 0, target, forecast ) );
-    SW_REQUIRE_EQUAL( size_t( 1 ), forecast._syncs.size() );
-    SW_EXPECT_EQUAL( partner, forecast._syncs[0]._attacker );
+    SW_REQUIRE_EQUAL( size_t( 1 ), forecast._listSync.size() );
+    SW_EXPECT_EQUAL( partner, forecast._listSync[0]._attacker );
 
     sw::SRPGCombatResult result;
     SW_REQUIRE_EQUAL( sw::SRPGWeaponStatus::Ok, _field->executeAttack( attacker, 0, target, result ) );
-    SW_REQUIRE_EQUAL( size_t( 2 ), result._strikes.size() );
-    SW_EXPECT_EQUAL( sw::SRPGStrikeRole::Sync, result._strikes[1]._role );
-    SW_EXPECT_EQUAL( forecast._syncs[0]._damage, result._strikes[1]._preview._damage );
+    SW_REQUIRE_EQUAL( size_t( 2 ), result._listStrike.size() );
+    SW_EXPECT_EQUAL( sw::SRPGStrikeRole::Sync, result._listStrike[1]._role );
+    SW_EXPECT_EQUAL( forecast._listSync[0]._damage, result._listStrike[1]._preview._damage );
     SW_EXPECT_EQUAL( 100, unit( partner )._en ); // 쓰지 않는다
-    SW_EXPECT_EQUAL( 1, unit( partner )._ammoList[0] );
+    SW_EXPECT_EQUAL( 1, unit( partner )._listAmmo[0] );
 
     sw::SRPGBattlefield second = makeField( 8, 8, "plain", _settings, 7 );
     const int32 killer = second.addUnit( "striker", "rookie", sw::kPlayerTeam, sw::int2{ 0, 0 } ).value();
@@ -565,7 +565,7 @@ SW_TEST_CASE_F( SRPGRulesTest, SyncAttack )
     second.startBattle();
     second.getMutableUnit( victim )->_hp = 1;
     SW_REQUIRE_EQUAL( sw::SRPGWeaponStatus::Ok, second.executeAttack( killer, 0, victim, result ) );
-    SW_EXPECT_EQUAL( size_t( 1 ), result._strikes.size() );
+    SW_EXPECT_EQUAL( size_t( 1 ), result._listStrike.size() );
 }
 
 /**
@@ -575,30 +575,30 @@ SW_TEST_CASE_F( SRPGRulesTest, MapWeaponCells )
 {
     open();
     const int32          gm = place( "gm", sw::kPlayerTeam, sw::int2{ 2, 2 } ).value();
-    sw::vector<sw::int2> cells;
+    sw::vector<sw::int2> listCell;
 
-    SW_REQUIRE_TRUE( _field->collectMapCells( gm, 3, sw::int2{ 7, 3 }, cells ) ); // 동쪽이 더 멀다
-    SW_REQUIRE_EQUAL( size_t( 2 ), cells.size() );
-    SW_EXPECT_TRUE( cells[0] == ( sw::int2{ 3, 2 } ) );
-    SW_EXPECT_TRUE( cells[1] == ( sw::int2{ 4, 2 } ) );
-    SW_REQUIRE_TRUE( _field->collectMapCells( gm, 3, sw::int2{ 0, 2 }, cells ) );
-    SW_EXPECT_TRUE( cells[1] == ( sw::int2{ 0, 2 } ) );
-    SW_REQUIRE_TRUE( _field->collectMapCells( gm, 3, sw::int2{ 2, 7 }, cells ) );
-    SW_EXPECT_TRUE( cells[0] == ( sw::int2{ 2, 3 } ) );
-    SW_REQUIRE_TRUE( _field->collectMapCells( gm, 3, sw::int2{ 2, 0 }, cells ) );
-    SW_EXPECT_TRUE( cells[1] == ( sw::int2{ 2, 0 } ) );
-    SW_EXPECT_FALSE( _field->collectMapCells( gm, 3, sw::int2{ 2, 2 }, cells ) ); // 자기 자리는 방향이 없다
+    SW_REQUIRE_TRUE( _field->collectMapCells( gm, 3, sw::int2{ 7, 3 }, listCell ) ); // 동쪽이 더 멀다
+    SW_REQUIRE_EQUAL( size_t( 2 ), listCell.size() );
+    SW_EXPECT_TRUE( listCell[0] == ( sw::int2{ 3, 2 } ) );
+    SW_EXPECT_TRUE( listCell[1] == ( sw::int2{ 4, 2 } ) );
+    SW_REQUIRE_TRUE( _field->collectMapCells( gm, 3, sw::int2{ 0, 2 }, listCell ) );
+    SW_EXPECT_TRUE( listCell[1] == ( sw::int2{ 0, 2 } ) );
+    SW_REQUIRE_TRUE( _field->collectMapCells( gm, 3, sw::int2{ 2, 7 }, listCell ) );
+    SW_EXPECT_TRUE( listCell[0] == ( sw::int2{ 2, 3 } ) );
+    SW_REQUIRE_TRUE( _field->collectMapCells( gm, 3, sw::int2{ 2, 0 }, listCell ) );
+    SW_EXPECT_TRUE( listCell[1] == ( sw::int2{ 2, 0 } ) );
+    SW_EXPECT_FALSE( _field->collectMapCells( gm, 3, sw::int2{ 2, 2 }, listCell ) ); // 자기 자리는 방향이 없다
 
-    SW_REQUIRE_TRUE( _field->collectMapCells( gm, 4, sw::int2{ 4, 2 }, cells ) );
-    SW_EXPECT_TRUE( cells[0] == ( sw::int2{ 4, 2 } ) );
-    SW_EXPECT_FALSE( _field->collectMapCells( gm, 4, sw::int2{ 3, 2 }, cells ) ); // 최소 사거리 안
-    SW_EXPECT_FALSE( _field->collectMapCells( gm, 4, sw::int2{ 7, 2 }, cells ) ); // 사거리 밖
-    SW_EXPECT_FALSE( _field->collectMapCells( gm, 0, sw::int2{ 3, 2 }, cells ) ); // MAP 병기가 아니다
-    SW_EXPECT_FALSE( _field->collectMapCells( 99, 3, sw::int2{ 3, 2 }, cells ) );
+    SW_REQUIRE_TRUE( _field->collectMapCells( gm, 4, sw::int2{ 4, 2 }, listCell ) );
+    SW_EXPECT_TRUE( listCell[0] == ( sw::int2{ 4, 2 } ) );
+    SW_EXPECT_FALSE( _field->collectMapCells( gm, 4, sw::int2{ 3, 2 }, listCell ) ); // 최소 사거리 안
+    SW_EXPECT_FALSE( _field->collectMapCells( gm, 4, sw::int2{ 7, 2 }, listCell ) ); // 사거리 밖
+    SW_EXPECT_FALSE( _field->collectMapCells( gm, 0, sw::int2{ 3, 2 }, listCell ) ); // MAP 병기가 아니다
+    SW_EXPECT_FALSE( _field->collectMapCells( 99, 3, sw::int2{ 3, 2 }, listCell ) );
 
     const int32 corner = place( "gm", sw::kPlayerTeam, sw::int2{ 0, 0 } ).value();
-    SW_REQUIRE_TRUE( _field->collectMapCells( corner, 3, sw::int2{ -5, 0 }, cells ) );
-    SW_EXPECT_TRUE( cells.empty() );
+    SW_REQUIRE_TRUE( _field->collectMapCells( corner, 3, sw::int2{ -5, 0 }, listCell ) );
+    SW_EXPECT_TRUE( listCell.empty() );
 }
 
 /**
@@ -622,8 +622,8 @@ SW_TEST_CASE_F( SRPGRulesTest, MapAttack )
     SW_EXPECT_TRUE( unit( gm )._bAttacked == SW_FALSE );
 
     SW_REQUIRE_EQUAL( sw::SRPGWeaponStatus::Ok, _field->executeMapAttack( gm, 3, sw::int2{ 7, 2 }, false, result ) );
-    SW_REQUIRE_EQUAL( size_t( 2 ), result._strikes.size() );
-    SW_EXPECT_EQUAL( sw::SRPGStrikeRole::Map, result._strikes[0]._role );
+    SW_REQUIRE_EQUAL( size_t( 2 ), result._listStrike.size() );
+    SW_EXPECT_EQUAL( sw::SRPGStrikeRole::Map, result._listStrike[0]._role );
     SW_EXPECT_EQUAL( 1500, unit( closeFoe )._hp );
     SW_EXPECT_EQUAL( 1500, unit( next )._hp );
     SW_EXPECT_EQUAL( 80, unit( gm )._en );
@@ -650,7 +650,7 @@ SW_TEST_CASE_F( SRPGRulesTest, FriendlyFireRuleOverridesTheCatalog )
     SW_REQUIRE_NOT_NULL( pRules );
     sw::ContentRuleDef rule;
     rule._id = sw::hashed_string( "friendly_fire" );
-    sw::test::ReflectedFieldRead::edit<sw::vector<sw::ContentRuleDef>>( *pRules, "_rules" ).push_back( rule );
+    sw::test::ReflectedFieldRead::edit<sw::vector<sw::ContentRuleDef>>( *pRules, "_listRule" ).push_back( rule );
     SW_EXPECT_FALSE( sw::SRPGGameModeComponent::isMapFriendlyFire( &manager, _settings ) );
 }
 
@@ -661,27 +661,27 @@ SW_TEST_CASE_F( SRPGRulesTest, CombatIsDeterministic )
 {
     open();
     sw::SRPGBattlefield twin = makeField( 8, 8, "plain", _settings, 7 );
-    sw::vector<int32> attackers;
+    sw::vector<int32> listAttacker;
     for ( int32 column = 0; column < 6; ++column )
     {
-        attackers.push_back( place( "gm", sw::kPlayerTeam, sw::int2{ column, 0 } ).value() );
+        listAttacker.push_back( place( "gm", sw::kPlayerTeam, sw::int2{ column, 0 } ).value() );
         (void)twin.addUnit( "gm", "rookie", sw::kPlayerTeam, sw::int2{ column, 0 } );
     }
     const int32 target = place( "heavy", sw::kEnemyTeam, sw::int2{ 3, 2 } ).value();
     (void)twin.addUnit( "heavy", "rookie", sw::kEnemyTeam, sw::int2{ 3, 2 } );
     _field->startBattle();
     twin.startBattle();
-    for ( const int32 attacker : attackers )
+    for ( const int32 attacker : listAttacker )
     {
         sw::SRPGCombatResult       left;
         sw::SRPGCombatResult       right;
         const sw::SRPGWeaponStatus status = _field->executeAttack( attacker, 0, target, left );
         SW_EXPECT_EQUAL( status, twin.executeAttack( attacker, 0, target, right ) );
-        SW_REQUIRE_EQUAL( left._strikes.size(), right._strikes.size() );
-        for ( size_t index = 0; index < left._strikes.size(); ++index )
+        SW_REQUIRE_EQUAL( left._listStrike.size(), right._listStrike.size() );
+        for ( size_t index = 0; index < left._listStrike.size(); ++index )
         {
-            SW_EXPECT_EQUAL( left._strikes[index]._bHit, right._strikes[index]._bHit );
-            SW_EXPECT_EQUAL( left._strikes[index]._bCrit, right._strikes[index]._bCrit );
+            SW_EXPECT_EQUAL( left._listStrike[index]._bHit, right._listStrike[index]._bHit );
+            SW_EXPECT_EQUAL( left._listStrike[index]._bCrit, right._listStrike[index]._bCrit );
         }
     }
     SW_EXPECT_EQUAL( unit( target )._hp, twin.findUnit( target )->_hp );
@@ -832,10 +832,10 @@ SW_TEST_CASE_F( SRPGRulesTest, ThreatCells )
     const int32 runner = place( "runner", sw::kPlayerTeam, sw::int2{ 0, 0 } ).value();
     const auto  covers = [this]( int32 index, int32 column )
     {
-        sw::vector<sw::int2> cells;
-        _field->collectThreatCells( index, cells );
+        sw::vector<sw::int2> listCell;
+        _field->collectThreatCells( index, listCell );
         int32 count = 0;
-        for ( const sw::int2& cell : cells )
+        for ( const sw::int2& cell : listCell )
         {
             count += cell._x == column ? 1 : 0;
         }
@@ -945,20 +945,20 @@ SW_TEST_CASE_F( SRPGRulesTest, Development )
 {
     open();
     const int32                   gm = place( "gm", sw::kPlayerTeam, sw::int2{ 0, 0 } ).value();
-    sw::vector<sw::hashed_string> choices;
-    _field->collectDevelopChoices( gm, choices );
-    SW_EXPECT_TRUE( choices.empty() ); // 레벨 1
+    sw::vector<sw::hashed_string> listChoice;
+    _field->collectDevelopChoices( gm, listChoice );
+    SW_EXPECT_TRUE( listChoice.empty() ); // 레벨 1
     SW_EXPECT_FALSE( _field->upgradeUnit( gm, "gundam" ) );
 
     _field->addXP( gm, 10 );
     SW_EXPECT_EQUAL( 2, unit( gm )._unitLevel.getLevel() );
-    _field->collectDevelopChoices( gm, choices );
-    SW_REQUIRE_EQUAL( size_t( 1 ), choices.size() );
+    _field->collectDevelopChoices( gm, listChoice );
+    SW_REQUIRE_EQUAL( size_t( 1 ), listChoice.size() );
     SW_EXPECT_FALSE( _field->upgradeUnit( gm, "striker" ) ); // 분기가 아니다
 
     unit( gm )._bAlive = SW_FALSE;
-    _field->collectDevelopChoices( gm, choices );
-    SW_EXPECT_TRUE( choices.empty() );
+    _field->collectDevelopChoices( gm, listChoice );
+    SW_EXPECT_TRUE( listChoice.empty() );
     SW_EXPECT_FALSE( _field->upgradeUnit( gm, "gundam" ) );
     unit( gm )._bAlive = SW_TRUE;
 
@@ -968,7 +968,7 @@ SW_TEST_CASE_F( SRPGRulesTest, Development )
     SW_EXPECT_EQUAL( 5000, unit( gm )._hp );
     SW_EXPECT_EQUAL( 200, unit( gm )._en );
     SW_EXPECT_EQUAL( 1, unit( gm )._unitLevel.getLevel() );
-    SW_EXPECT_EQUAL( size_t( 1 ), unit( gm )._weapons.size() );
+    SW_EXPECT_EQUAL( size_t( 1 ), unit( gm )._listWeapon.size() );
     SW_EXPECT_EQUAL( 1, countEvents( sw::SRPGEvent::Type::Developed ) );
 }
 
@@ -995,7 +995,7 @@ SW_TEST_CASE_F( SRPGRulesTest, StateRoundTrip )
     SW_EXPECT_EQUAL( sw::hashed_string( "forest" ), restored.findTerrainAt( sw::int2{ 5, 5 } )->_id );
     SW_REQUIRE_EQUAL( size_t( 2 ), restored.getUnits().size() );
     SW_EXPECT_EQUAL( unit( attacker )._en, restored.findUnit( attacker )->_en );
-    SW_EXPECT_EQUAL( unit( attacker )._ammoList[0], restored.findUnit( attacker )->_ammoList[0] );
+    SW_EXPECT_EQUAL( unit( attacker )._listAmmo[0], restored.findUnit( attacker )->_listAmmo[0] );
     SW_EXPECT_TRUE( restored.findUnit( attacker )->_bAttacked == SW_TRUE );
     for ( int32 roll = 0; roll < 8; ++roll )
     {
@@ -1084,7 +1084,7 @@ SW_TEST_CASE_F( SRPGRulesTest, MissionOutcomes )
 
     rule._objective = sw::SRPGObjective::ReachCell;
     SW_EXPECT_EQUAL( sw::MatchResult::Ongoing, sw::SRPGMissionRule::evaluate( *_field, rule ) ); // 목표 없음
-    rule._goalCells.push_back( sw::int2{ 1, 0 } );
+    rule._listGoalCell.push_back( sw::int2{ 1, 0 } );
     SW_EXPECT_EQUAL( sw::MatchResult::Win, sw::SRPGMissionRule::evaluate( *_field, rule ) );
     unit( ally )._bAlive = SW_FALSE; // 죽은 유닛은 서 있지 않다
     SW_EXPECT_EQUAL( sw::MatchResult::Ongoing, sw::SRPGMissionRule::evaluate( *_field, rule ) );
@@ -1156,16 +1156,16 @@ SW_TEST_CASE( SRPGRunMapTest, ShapeHoldsForManySeeds )
     {
         sw::RunMap map;
         SW_REQUIRE_TRUE( map.generate( SRPGTestUtil::makeMapSettings( 8, 5, 4 ), seed ) );
-        const sw::vector<sw::RunNode>& nodes = map.getNodes();
+        const sw::vector<sw::RunNode>& listNode = map.getNodes();
         int32                          boss     = 0;
-        for ( const sw::RunNode& node : nodes )
+        for ( const sw::RunNode& node : listNode )
         {
             boss += node._floor == 7 ? 1 : 0;
-            SW_EXPECT_TRUE( node._floor == 7 || node._nextList.empty() == false ); // 막힌 길이 없다
+            SW_EXPECT_TRUE( node._floor == 7 || node._listNext.empty() == false ); // 막힌 길이 없다
             SW_EXPECT_FALSE( node._type.empty() );
-            for ( const int32 next : node._nextList )
+            for ( const int32 next : node._listNext )
             {
-                const sw::RunNode& target = nodes[static_cast<size_t>( next )];
+                const sw::RunNode& target = listNode[static_cast<size_t>( next )];
                 SW_EXPECT_EQUAL( node._floor + 1, target._floor );
                 SW_EXPECT_TRUE( node._floor == 6 || sw::MathUtil::abs( target._column - node._column ) <= 1 );
             }
@@ -1173,33 +1173,33 @@ SW_TEST_CASE( SRPGRunMapTest, ShapeHoldsForManySeeds )
         SW_EXPECT_EQUAL( 1, boss );
 
         // 아래에서 왼쪽에 있는 쪽의 위가 오른쪽을 넘지 않아야 엇갈리지 않는다
-        for ( const sw::RunNode& lhs : nodes )
+        for ( const sw::RunNode& lhs : listNode )
         {
-            for ( const sw::RunNode& rhs : nodes )
+            for ( const sw::RunNode& rhs : listNode )
             {
                 const bool bLeftOnSameFloor = lhs._floor == rhs._floor && lhs._column < rhs._column;
                 if ( bLeftOnSameFloor == false || lhs._floor >= 6 )
                     continue;
-                for ( const int32 lhsNext : lhs._nextList )
+                for ( const int32 lhsNext : lhs._listNext )
                 {
-                    for ( const int32 rhsNext : rhs._nextList )
+                    for ( const int32 rhsNext : rhs._listNext )
                     {
-                        SW_EXPECT_TRUE( nodes[static_cast<size_t>( lhsNext )]._column <= nodes[static_cast<size_t>( rhsNext )]._column );
+                        SW_EXPECT_TRUE( listNode[static_cast<size_t>( lhsNext )]._column <= listNode[static_cast<size_t>( rhsNext )]._column );
                     }
                 }
             }
         }
 
-        sw::vector<int32> choices;
-        map.collectChoices( choices );
-        SW_EXPECT_TRUE( choices.size() >= 2 ); // 첫 두 길은 다른 열이다
+        sw::vector<int32> listChoice;
+        map.collectChoices( listChoice );
+        SW_EXPECT_TRUE( listChoice.size() >= 2 ); // 첫 두 길은 다른 열이다
         int32      steps     = 0;
-        const auto hasChoice = [&map, &choices]()
-        { return map.isFinished() == false && choices.empty() == false; };
+        const auto hasChoice = [&map, &listChoice]()
+        { return map.isFinished() == false && listChoice.empty() == false; };
         while ( hasChoice() && steps < 16 )
         {
-            SW_REQUIRE_TRUE( map.moveTo( choices.back() ) );
-            map.collectChoices( choices );
+            SW_REQUIRE_TRUE( map.moveTo( listChoice.back() ) );
+            map.collectChoices( listChoice );
             ++steps;
         }
         SW_EXPECT_TRUE( map.isFinished() );
@@ -1207,11 +1207,11 @@ SW_TEST_CASE( SRPGRunMapTest, ShapeHoldsForManySeeds )
 
         sw::RunMap twin;
         SW_REQUIRE_TRUE( twin.generate( SRPGTestUtil::makeMapSettings( 8, 5, 4 ), seed ) );
-        SW_REQUIRE_EQUAL( nodes.size(), twin.getNodes().size() );
-        for ( size_t index = 0; index < nodes.size(); ++index )
+        SW_REQUIRE_EQUAL( listNode.size(), twin.getNodes().size() );
+        for ( size_t index = 0; index < listNode.size(); ++index )
         {
-            SW_EXPECT_EQUAL( nodes[index]._column, twin.getNodes()[index]._column );
-            SW_EXPECT_EQUAL( nodes[index]._nextList.size(), twin.getNodes()[index]._nextList.size() );
+            SW_EXPECT_EQUAL( listNode[index]._column, twin.getNodes()[index]._column );
+            SW_EXPECT_EQUAL( listNode[index]._listNext.size(), twin.getNodes()[index]._listNext.size() );
         }
     }
 }
@@ -1222,9 +1222,9 @@ SW_TEST_CASE( SRPGRunMapTest, ShapeHoldsForManySeeds )
 SW_TEST_CASE( SRPGRunMapTest, SmallestMaps )
 {
     sw::RunMap        empty;
-    sw::vector<int32> choices;
-    empty.collectChoices( choices );
-    SW_EXPECT_TRUE( choices.empty() );
+    sw::vector<int32> listChoice;
+    empty.collectChoices( listChoice );
+    SW_EXPECT_TRUE( listChoice.empty() );
     SW_EXPECT_FALSE( empty.isFinished() );
     SW_EXPECT_FALSE( empty.moveTo( 0 ) );
     SW_EXPECT_TRUE( empty.findNode( 0 ) == nullptr );
@@ -1232,19 +1232,19 @@ SW_TEST_CASE( SRPGRunMapTest, SmallestMaps )
     sw::RunMap map;
     SW_REQUIRE_TRUE( map.generate( SRPGTestUtil::makeMapSettings( 2, 1, 1 ), 5 ) );
     SW_REQUIRE_EQUAL( size_t( 2 ), map.getNodes().size() );
-    map.collectChoices( choices );
-    SW_REQUIRE_EQUAL( size_t( 1 ), choices.size() );
+    map.collectChoices( listChoice );
+    SW_REQUIRE_EQUAL( size_t( 1 ), listChoice.size() );
     SW_EXPECT_FALSE( map.isFinished() );
     SW_EXPECT_FALSE( map.moveTo( 99 ) );
     SW_EXPECT_FALSE( map.moveTo( -1 ) );
     SW_EXPECT_EQUAL( sw::RunMap::kStart, map.getCurrent() );
-    SW_REQUIRE_TRUE( map.moveTo( choices[0] ) );
-    map.collectChoices( choices );
-    SW_REQUIRE_EQUAL( size_t( 1 ), choices.size() );
-    SW_REQUIRE_TRUE( map.moveTo( choices[0] ) );
+    SW_REQUIRE_TRUE( map.moveTo( listChoice[0] ) );
+    map.collectChoices( listChoice );
+    SW_REQUIRE_EQUAL( size_t( 1 ), listChoice.size() );
+    SW_REQUIRE_TRUE( map.moveTo( listChoice[0] ) );
     SW_EXPECT_TRUE( map.isFinished() );
-    map.collectChoices( choices );
-    SW_EXPECT_TRUE( choices.empty() );
+    map.collectChoices( listChoice );
+    SW_EXPECT_TRUE( listChoice.empty() );
 }
 
 /**
@@ -1260,26 +1260,26 @@ SW_TEST_CASE( SRPGRunMapTest, NodeTypes )
     rest._bNoRepeat          = true;
     rest._minFloor           = 2;
     sw::RunMapRules settings = SRPGTestUtil::makeMapSettings( 12, 1, 1 );
-    settings._rules       = { battle, rest };
-    settings._forcedFloors.assign( 12, sw::hashed_string{} );
-    settings._forcedFloors[11] = "Boss";
+    settings._listRule       = { battle, rest };
+    settings._listForcedFloor.assign( 12, sw::hashed_string{} );
+    settings._listForcedFloor[11] = "Boss";
 
     sw::RunMap map;
     SW_REQUIRE_TRUE( map.generate( settings, 9 ) );
     SW_REQUIRE_EQUAL( size_t( 12 ), map.getNodes().size() );
-    sw::vector<sw::hashed_string> types( 12 );
+    sw::vector<sw::hashed_string> listType( 12 );
     for ( const sw::RunNode& node : map.getNodes() )
     {
-        types[static_cast<size_t>( node._floor )] = node._type;
+        listType[static_cast<size_t>( node._floor )] = node._type;
     }
-    SW_EXPECT_EQUAL( sw::hashed_string( "Boss" ), types[11] );
-    SW_EXPECT_EQUAL( sw::hashed_string( "Battle" ), types[0] ); // 최소 층 전
-    SW_EXPECT_EQUAL( sw::hashed_string( "Battle" ), types[1] );
+    SW_EXPECT_EQUAL( sw::hashed_string( "Boss" ), listType[11] );
+    SW_EXPECT_EQUAL( sw::hashed_string( "Battle" ), listType[0] ); // 최소 층 전
+    SW_EXPECT_EQUAL( sw::hashed_string( "Battle" ), listType[1] );
     int32 restCount = 0;
-    for ( size_t floor = 0; floor + 1 < types.size(); ++floor )
+    for ( size_t floor = 0; floor + 1 < listType.size(); ++floor )
     {
-        restCount += types[floor] == sw::hashed_string( "Rest" ) ? 1 : 0;
-        SW_EXPECT_FALSE( types[floor] == sw::hashed_string( "Rest" ) && types[floor + 1] == sw::hashed_string( "Rest" ) );
+        restCount += listType[floor] == sw::hashed_string( "Rest" ) ? 1 : 0;
+        SW_EXPECT_FALSE( listType[floor] == sw::hashed_string( "Rest" ) && listType[floor + 1] == sw::hashed_string( "Rest" ) );
     }
     SW_EXPECT_TRUE( restCount >= 2 ); // 무게가 커서 많이 나온 판이다
 }
@@ -1293,8 +1293,8 @@ SW_TEST_CASE( SRPGRunMapTest, LoadSettingsRefusesBrokenData )
     sw::RunMapRules       settings;
     SW_REQUIRE_TRUE( sw::RunMap::loadSettings( kGoodXML, "SRPGTest", settings ) );
     SW_EXPECT_EQUAL( 4, settings._floorCount );
-    SW_REQUIRE_EQUAL( size_t( 4 ), settings._forcedFloors.size() );
-    SW_EXPECT_EQUAL( sw::hashed_string( "Boss" ), settings._forcedFloors[3] );
+    SW_REQUIRE_EQUAL( size_t( 4 ), settings._listForcedFloor.size() );
+    SW_EXPECT_EQUAL( sw::hashed_string( "Boss" ), settings._listForcedFloor[3] );
 
     SW_EXPECT_LOG( "XMLFields.ValueOutOfRange" );
     SW_EXPECT_LOG( "Serialization.ValueOutOfRange" );
@@ -1321,15 +1321,15 @@ SW_TEST_CASE( SRPGRunMapTest, LoadSettingsRefusesBrokenData )
 SW_TEST_CASE( SRPGRunMapTest, FloorWithoutTypeIsRefused )
 {
     sw::RunMapRules uncovered        = SRPGTestUtil::makeMapSettings( 4, 1, 1 );
-    uncovered._rules[0]._maxFloor = 1;
+    uncovered._listRule[0]._maxFloor = 1;
     sw::RunMap map;
     SW_EXPECT_LOG( "RunMap.FloorWithoutType" );
     SW_EXPECT_FALSE( map.generate( uncovered, 3 ) );
     SW_EXPECT_TRUE( map.getNodes().empty() );
 
     sw::RunMapRules onlyRest         = SRPGTestUtil::makeMapSettings( 4, 1, 1 );
-    onlyRest._rules[0]._type      = "Rest";
-    onlyRest._rules[0]._bNoRepeat = true;
+    onlyRest._listRule[0]._type      = "Rest";
+    onlyRest._listRule[0]._bNoRepeat = true;
     SW_REQUIRE_TRUE( map.generate( onlyRest, 3 ) );
     for ( const sw::RunNode& node : map.getNodes() )
     {
@@ -1360,9 +1360,9 @@ SW_TEST_CASE( SRPGRunMapTest, ReadStateChecksCells )
 {
     sw::RunMap map;
     SW_REQUIRE_TRUE( map.generate( SRPGTestUtil::makeMapSettings( 5, 3, 2 ), 5 ) );
-    sw::vector<int32> choices;
-    map.collectChoices( choices );
-    SW_REQUIRE_TRUE( map.moveTo( choices[0] ) );
+    sw::vector<int32> listChoice;
+    map.collectChoices( listChoice );
+    SW_REQUIRE_TRUE( map.moveTo( listChoice[0] ) );
 
     sw::Archive written;
     map.writeState( written );
@@ -1371,10 +1371,10 @@ SW_TEST_CASE( SRPGRunMapTest, ReadStateChecksCells )
     SW_REQUIRE_TRUE( restored.readState( reading ) );
     SW_EXPECT_EQUAL( map.getCurrent(), restored.getCurrent() );
     SW_EXPECT_EQUAL( map.getFloorCount(), restored.getFloorCount() );
-    sw::vector<int32> restoredList;
-    restored.collectChoices( restoredList );
-    map.collectChoices( choices );
-    SW_EXPECT_EQUAL( choices.size(), restoredList.size() );
+    sw::vector<int32> listRestored;
+    restored.collectChoices( listRestored );
+    map.collectChoices( listChoice );
+    SW_EXPECT_EQUAL( listChoice.size(), listRestored.size() );
 
     const auto readFixture = [&restored]( int32 floor, int32 column, int32 cell, int32 current )
     {
@@ -1384,8 +1384,8 @@ SW_TEST_CASE( SRPGRunMapTest, ReadStateChecksCells )
         node._floor  = floor;
         node._column = column;
         sw::RunMap                source;
-        sw::test::ReflectedFieldRead::edit<sw::vector<sw::RunNode>>( source, "_nodes" ).push_back( node );
-        sw::test::ReflectedFieldRead::edit<sw::vector<int32>>( source, "_cells" ).push_back( cell );
+        sw::test::ReflectedFieldRead::edit<sw::vector<sw::RunNode>>( source, "_listNode" ).push_back( node );
+        sw::test::ReflectedFieldRead::edit<sw::vector<int32>>( source, "_listCell" ).push_back( cell );
         sw::test::ReflectedFieldRead::edit<int32>( source, "_floorCount" )  = 1;
         sw::test::ReflectedFieldRead::edit<int32>( source, "_columnCount" ) = 1;
         sw::test::ReflectedFieldRead::edit<int32>( source, "_current" )     = current;
@@ -1401,8 +1401,8 @@ SW_TEST_CASE( SRPGRunMapTest, ReadStateChecksCells )
     SW_EXPECT_EQUAL( map.getFloorCount(), restored.getFloorCount() ); // 거절은 상태를 두었다
 
     SW_EXPECT_TRUE( readFixture( 0, 0, 0, sw::RunMap::kStart ) ); // 형식은 맞다
-    restored.collectChoices( restoredList );
-    SW_REQUIRE_EQUAL( size_t( 1 ), restoredList.size() );
+    restored.collectChoices( listRestored );
+    SW_REQUIRE_EQUAL( size_t( 1 ), listRestored.size() );
     SW_EXPECT_TRUE( restored.moveTo( 0 ) );
 }
 
@@ -1412,8 +1412,8 @@ SW_TEST_CASE( SRPGRunMapTest, ReadStateChecksCells )
 SW_TEST_CASE_F( SRPGRulesTest, CampaignRun )
 {
     sw::RunMapRules settings = SRPGTestUtil::makeMapSettings( 2, 1, 1 );
-    settings._forcedFloors.assign( 2, sw::hashed_string{} );
-    settings._forcedFloors[1] = "Boss";
+    settings._listForcedFloor.assign( 2, sw::hashed_string{} );
+    settings._listForcedFloor[1] = "Boss";
     sw::SRPGCampaign campaign;
     SW_REQUIRE_TRUE( campaign.initialize( settings, 5 ) );
     SW_EXPECT_FALSE( campaign.addRosterEntry( _catalog, "nothing", "rookie" ).has_value() );
@@ -1422,16 +1422,16 @@ SW_TEST_CASE_F( SRPGRulesTest, CampaignRun )
     SW_EXPECT_TRUE( campaign.addRosterEntry( _catalog, "dummy", "rookie" ) == 1 );
     SW_EXPECT_TRUE( campaign.getMissionType().empty() ); // 아직 어디에도 없다
 
-    sw::vector<int32> choices;
-    campaign.collectChoices( choices );
-    SW_REQUIRE_EQUAL( size_t( 1 ), choices.size() );
+    sw::vector<int32> listChoice;
+    campaign.collectChoices( listChoice );
+    SW_REQUIRE_EQUAL( size_t( 1 ), listChoice.size() );
     SW_EXPECT_FALSE( campaign.startMission( 99 ) );
     SW_EXPECT_FALSE( isInMission( campaign ) );
-    SW_REQUIRE_TRUE( campaign.startMission( choices[0] ) );
+    SW_REQUIRE_TRUE( campaign.startMission( listChoice[0] ) );
     SW_EXPECT_TRUE( isInMission( campaign ) );
     SW_EXPECT_EQUAL( sw::hashed_string( "Battle" ), campaign.getMissionType() );
-    campaign.collectChoices( choices );
-    SW_EXPECT_FALSE( campaign.startMission( choices[0] ) ); // 작전 중
+    campaign.collectChoices( listChoice );
+    SW_EXPECT_FALSE( campaign.startMission( listChoice[0] ) ); // 작전 중
 
     open();
     SW_EXPECT_EQUAL( 2, campaign.deployRoster( *_field, {
@@ -1456,8 +1456,8 @@ SW_TEST_CASE_F( SRPGRulesTest, CampaignRun )
     campaign.finishMission( *_field, sw::MatchResult::Lose, sw::SRPGMissionRule{} ); // 작전 밖에서는 아무 일도 없다
     SW_EXPECT_EQUAL( sw::MatchResult::Ongoing, campaign.getResult() );
 
-    campaign.collectChoices( choices );
-    SW_REQUIRE_TRUE( campaign.startMission( choices[0] ) );
+    campaign.collectChoices( listChoice );
+    SW_REQUIRE_TRUE( campaign.startMission( listChoice[0] ) );
     SW_EXPECT_EQUAL( sw::hashed_string( "Boss" ), campaign.getMissionType() );
     open();
     SW_EXPECT_EQUAL( 1, campaign.deployRoster( *_field, {
@@ -1478,9 +1478,9 @@ SW_TEST_CASE_F( SRPGRulesTest, CampaignFailure )
     SW_REQUIRE_TRUE( defeated.initialize( SRPGTestUtil::makeMapSettings( 3, 1, 1 ), 5 ) );
     (void)defeated.addRosterEntry( _catalog, "gm", "rookie" );
     (void)defeated.addRosterEntry( _catalog, "gm", "rookie" );
-    sw::vector<int32> choices;
-    defeated.collectChoices( choices );
-    SW_REQUIRE_TRUE( defeated.startMission( choices[0] ) );
+    sw::vector<int32> listChoice;
+    defeated.collectChoices( listChoice );
+    SW_REQUIRE_TRUE( defeated.startMission( listChoice[0] ) );
     open();
     SW_EXPECT_EQUAL( 1, defeated.deployRoster( *_field, {
                                                            sw::int2{ 0, 0 }
@@ -1488,14 +1488,14 @@ SW_TEST_CASE_F( SRPGRulesTest, CampaignFailure )
     SW_EXPECT_EQUAL( 0, defeated.deployRoster( *_field, {} ) );
     defeated.finishMission( *_field, sw::MatchResult::Lose, sw::SRPGMissionRule{} );
     SW_EXPECT_EQUAL( sw::MatchResult::Lose, defeated.getResult() );
-    defeated.collectChoices( choices );
-    SW_EXPECT_FALSE( defeated.startMission( choices[0] ) );
+    defeated.collectChoices( listChoice );
+    SW_EXPECT_FALSE( defeated.startMission( listChoice[0] ) );
 
     sw::SRPGCampaign wiped;
     SW_REQUIRE_TRUE( wiped.initialize( SRPGTestUtil::makeMapSettings( 3, 1, 1 ), 5 ) );
     (void)wiped.addRosterEntry( _catalog, "gm", "rookie" );
-    wiped.collectChoices( choices );
-    SW_REQUIRE_TRUE( wiped.startMission( choices[0] ) );
+    wiped.collectChoices( listChoice );
+    SW_REQUIRE_TRUE( wiped.startMission( listChoice[0] ) );
     open();
     SW_EXPECT_EQUAL( 1, wiped.deployRoster( *_field, {
                                                         sw::int2{ 0, 0 }
@@ -1520,10 +1520,10 @@ SW_TEST_CASE_F( SRPGRulesTest, CampaignState )
     sw::SRPGCampaign twin;
     SW_REQUIRE_TRUE( twin.initialize( SRPGTestUtil::makeMapSettings( 4, 3, 2 ), 5 ) );
 
-    sw::vector<int32> choices;
-    campaign.collectChoices( choices );
-    SW_REQUIRE_TRUE( campaign.startMission( choices[0] ) );
-    SW_REQUIRE_TRUE( twin.startMission( choices[0] ) );
+    sw::vector<int32> listChoice;
+    campaign.collectChoices( listChoice );
+    SW_REQUIRE_TRUE( campaign.startMission( listChoice[0] ) );
+    SW_REQUIRE_TRUE( twin.startMission( listChoice[0] ) );
     SW_EXPECT_EQUAL( campaign.getMissionSeed(), twin.getMissionSeed() );
 
     sw::Archive written;
@@ -1616,7 +1616,7 @@ SW_TEST_CASE_F( SRPGRulesTest, CommanderMovesTowardEnemy )
 
     sw::SRPGCombatResult result;
     SW_REQUIRE_TRUE( ai.runUnit( *_field, unitIndex, &result ) );
-    SW_EXPECT_EQUAL( size_t( 1 ), result._strikes.size() );
+    SW_EXPECT_EQUAL( size_t( 1 ), result._listStrike.size() );
     SW_EXPECT_TRUE( unit( unitIndex )._cell == ( sw::int2{ 2, 0 } ) );
     SW_EXPECT_EQUAL( 1500, unit( foe )._hp );
     SW_EXPECT_FALSE( _field->canAct( unitIndex ) ); // 행동이 끝났다
@@ -1657,7 +1657,7 @@ SW_TEST_CASE_F( SRPGRulesTest, CommanderAttacksAfterAlreadyMoving )
     ai.setSettings( SRPGCommanderTestUtil::makeSettings() );
     sw::SRPGCombatResult result;
     SW_REQUIRE_TRUE( ai.runUnit( *_field, unitIndex, &result ) );
-    SW_EXPECT_EQUAL( size_t( 1 ), result._strikes.size() );
+    SW_EXPECT_EQUAL( size_t( 1 ), result._listStrike.size() );
     SW_EXPECT_EQUAL( 1500, unit( foe )._hp );
     SW_EXPECT_TRUE( unit( unitIndex )._cell == ( sw::int2{ 2, 0 } ) );
 }
@@ -1826,7 +1826,7 @@ SW_TEST_CASE_F( SRPGRulesTest, MoraleTiers )
     peak._morale              = 130;
     peak._hitBonus            = 10;
     peak._critBonus           = 25;
-    _settings._moraleTiers = { high, peak };
+    _settings._listMoraleTier = { high, peak };
     open();
     const int32 attacker = place( "gm", sw::kPlayerTeam, sw::int2{ 0, 0 } ).value();
     const int32 target   = place( "gm", sw::kEnemyTeam, sw::int2{ 1, 0 } ).value();
@@ -1852,7 +1852,7 @@ SW_TEST_CASE_F( SRPGRulesTest, MoraleTiers )
     SW_EXPECT_EQUAL( 3, countEvents( sw::SRPGEvent::Type::MoraleTier ) ); // 첫 단계 · 둘째 단계 · 단계 없음
 
     sw::SRPGRules outOfOrder   = _settings;
-    outOfOrder._moraleTiers = { peak, high };
+    outOfOrder._listMoraleTier = { peak, high };
     sw::SRPGCatalog refused;
     SW_EXPECT_FALSE( refused.loadFromDetachedText( makeCatalogXML( makeRulesXML( outOfOrder ) ).c_str(), "SRPGTest" ) );
 }
@@ -1904,14 +1904,14 @@ SW_TEST_CASE_F( SRPGRulesTest, SupportUnitRepairsNeighbors )
 SW_TEST_CASE_F( SRPGRulesTest, CampaignRewardsCaptureAndDraw )
 {
     _settings._drawCost = 100;
-    open(); // 뽑기 값을 적은 카탈로그(`_ruleCatalogs` 의 마지막)로 전장을 연다
-    const sw::SRPGCatalog& catalog = *_ruleCatalogs.back();
+    open(); // 뽑기 값을 적은 카탈로그(`_listRuleCatalog` 의 마지막)로 전장을 연다
+    const sw::SRPGCatalog& catalog = *_listRuleCatalog.back();
     sw::SRPGCampaign       campaign;
     SW_REQUIRE_TRUE( campaign.initialize( SRPGTestUtil::makeMapSettings( 3, 1, 1 ), 5 ) );
     (void)campaign.addRosterEntry( catalog, "gm", "rookie" );
-    sw::vector<int32> choices;
-    campaign.collectChoices( choices );
-    SW_REQUIRE_TRUE( campaign.startMission( choices[0] ) );
+    sw::vector<int32> listChoice;
+    campaign.collectChoices( listChoice );
+    SW_REQUIRE_TRUE( campaign.startMission( listChoice[0] ) );
     SW_REQUIRE_EQUAL( 1, campaign.deployRoster( *_field, { sw::int2{ 0, 0 } } ) );
     const int32 boss  = place( "dummy", sw::kEnemyTeam, sw::int2{ 7, 7 } ).value();
     const int32 grunt = place( "runner", sw::kEnemyTeam, sw::int2{ 6, 7 } ).value();
@@ -1933,7 +1933,7 @@ SW_TEST_CASE_F( SRPGRulesTest, CampaignRewardsCaptureAndDraw )
     sw::SRPGMissionRule rule;
     rule._objective     = sw::SRPGObjective::DefeatCommander;
     rule._bCaptureOnWin = SW_TRUE;
-    rule._challenges = { fast, clean, sweep };
+    rule._listChallenge = { fast, clean, sweep };
 
     SW_EXPECT_FALSE( campaign.drawUnit( catalog, "rookie" ).has_value() ); // 자금이 없다
     campaign.finishMission( *_field, sw::MatchResult::Win, rule );
@@ -1973,8 +1973,8 @@ SW_TEST_CASE_F( SRPGRulesTest, CampaignRewardsCaptureAndDraw )
     SW_EXPECT_EQUAL( 2, restored.getDrawCount() );
     SW_EXPECT_EQUAL( 1, restored.getCaptureCount() );
 
-    campaign.collectChoices( choices );
-    SW_REQUIRE_TRUE( campaign.startMission( choices[0] ) );
+    campaign.collectChoices( listChoice );
+    SW_REQUIRE_TRUE( campaign.startMission( listChoice[0] ) );
     campaign.finishMission( *_field, sw::MatchResult::Lose, rule ); // 진 작전은 보상도 노획도 없다
     SW_EXPECT_EQUAL( 50, campaign.getFunds() );
     SW_EXPECT_EQUAL( 1, campaign.getCaptureCount() );
@@ -2025,8 +2025,8 @@ SW_TEST_CASE( SRPGCatalogTest, ReportsBrokenElements )
     sw::SRPGCatalog  catalog;
     SW_REQUIRE_TRUE( catalog.loadFromDetachedText( cleanXML.c_str(), "SRPGTest" ) );
     SW_REQUIRE_TRUE( catalog.findTerrain( "fine" ) != nullptr );
-    SW_EXPECT_EQUAL( -1, catalog.findTerrain( "fine" )->_moveCosts[1] );
-    SW_EXPECT_EQUAL( 0, catalog.findTerrain( "fine" )->_moveCosts[3] );
+    SW_EXPECT_EQUAL( -1, catalog.findTerrain( "fine" )->_arrMoveCost[1] );
+    SW_EXPECT_EQUAL( 0, catalog.findTerrain( "fine" )->_arrMoveCost[3] );
     SW_REQUIRE_TRUE( catalog.findWeapon( "good" ) != nullptr );
     SW_EXPECT_FALSE( catalog.findWeapon( "good" )->_bCounter ); // 적어도 MAP 병기는 반격하지 않는다
 

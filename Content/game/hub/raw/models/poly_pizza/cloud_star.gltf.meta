@@ -1,5 +1,5 @@
 <AssetMeta _guid="b2f5729e3b87acc873a50809b408a279" _source="cloud_star.gltf">
-	<_outputs>
+	<_listOutput>
 		<AssetImportOutput _name=".mesh" _guid="39b57d7f896369a17d02fa3c120bfc80" />
-	</_outputs>
+	</_listOutput>
 </AssetMeta>

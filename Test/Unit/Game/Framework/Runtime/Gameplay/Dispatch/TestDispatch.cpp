@@ -30,12 +30,12 @@ SW_TEST_CASE( DispatchTest, SeverityAddsUnitsWithoutReordering )
     DispatchCatalog catalog;
     SW_REQUIRE_TRUE( DispatchTestUtil::load( catalog ) );
     const hashed_string                  service( "Police" );
-    const vector<const DispatchUnitDef*> lowList  = catalog.collectUnits( service, 1, 0, false );
-    const vector<const DispatchUnitDef*> highList = catalog.collectUnits( service, 2, 0, false );
-    SW_REQUIRE_EQUAL( size_t{ 2 }, lowList.size() );
-    SW_REQUIRE_EQUAL( size_t{ 3 }, highList.size() );
-    SW_EXPECT_TRUE( highList[0] == lowList[0] && highList[1] == lowList[1] );
-    SW_EXPECT_EQUAL( 2, highList[2]->_minSeverity );
+    const vector<const DispatchUnitDef*> listLow  = catalog.collectUnits( service, 1, 0, false );
+    const vector<const DispatchUnitDef*> listHigh = catalog.collectUnits( service, 2, 0, false );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, listLow.size() );
+    SW_REQUIRE_EQUAL( size_t{ 3 }, listHigh.size() );
+    SW_EXPECT_TRUE( listHigh[0] == listLow[0] && listHigh[1] == listLow[1] );
+    SW_EXPECT_EQUAL( 2, listHigh[2]->_minSeverity );
 
     SW_EXPECT_TRUE( catalog.collectUnits( service, 1, 0, true ).empty() );
     SW_EXPECT_EQUAL( size_t{ 2 }, catalog.collectUnits( service, 2, 9, true ).size() ); // 사람 수는 봉쇄 차에 쓰지 않는다

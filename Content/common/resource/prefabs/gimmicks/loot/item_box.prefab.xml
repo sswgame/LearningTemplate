@@ -1,6 +1,6 @@
 <Prefab formatVersion="0" name="ItemBox">
 	<GameObject _schemaVersion="0" _name="ItemBox" _bActive="true">
-		<_components>
+		<_listComponent>
 			<BoxCollider2DComponent _localID="17134987369502387536" _componentName="BoxCollider2DComponent"
 			                        _bActive="true"
 			                        _localPosition="0,0,0"
@@ -28,12 +28,12 @@
 			               _gpuSpinSeed="0"
 			               _bVisible="true" />
 			<ItemBoxComponent _localID="811355330383306693" _componentName="ItemBoxComponent" _bActive="true" _respawnDelay="3" _seed="1">
-				<_choices>
+				<_listChoice>
 					<ItemBoxChoice _item="potion_health" _weight="3" _count="1" />
 					<ItemBoxChoice _item="herb_wild" _weight="2" _count="1" />
 					<ItemBoxChoice _item="fish_trout" _weight="1" _count="1" />
-				</_choices>
+				</_listChoice>
 			</ItemBoxComponent>
-		</_components>
+		</_listComponent>
 	</GameObject>
 </Prefab>

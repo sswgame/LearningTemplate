@@ -433,7 +433,7 @@ class XMLCatalogRootTableTest(unittest.TestCase):
             self.assertEqual(list_root, ["Alpha", "BetaCatalog", "GammaCatalog"])   # 테스트의 카탈로그와 주석 속 예시는 팩에 없다
             text = cmake_tables.make_xml_catalog_root_header_text(list_root)
             self.assertEqual(re.findall(r'^        (?:"(\w+)",|(nullptr))$', text, re.M), [("Alpha", ""), ("BetaCatalog", ""), ("GammaCatalog", ""), ("", "nullptr")])
-            self.assertIn("inline constexpr const utf8* kXMLCatalogRoots[] = {", text)
+            self.assertIn("inline constexpr const utf8* kArrXMLCatalogRoot[] = {", text)
             self.assertIn("nullptr\n    };", cmake_tables.make_xml_catalog_root_header_text([]))   # 빈 표도 배열이 선다
 
     def test_unread_declaration_name_stops_configure(self) -> None:

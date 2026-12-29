@@ -86,22 +86,22 @@ namespace sw::editor
         return 0;
     }
 
-    void AssetSourceLocator::collectStoredSources( const AbsolutePath& folder, vector<AbsolutePath>& inoutSourcePaths )
+    void AssetSourceLocator::collectStoredSources( const AbsolutePath& folder, vector<AbsolutePath>& inoutListSourcePath )
     {
-        unordered_set<string> listedSet;
-        for ( const AbsolutePath& path : inoutSourcePaths )
+        unordered_set<string> uniqueListed;
+        for ( const AbsolutePath& path : inoutListSourcePath )
         {
-            listedSet.insert( path.str() );
+            uniqueListed.insert( path.str() );
         }
-        vector<AbsolutePath> metaPaths;
-        (void)EditorContentScan::collectSidecarFiles( folder, metaPaths, ScanDepth::Recursive ); // 폴더를 훑지 못한 까닭은 FileUtil 이 남긴다
-        for ( const AbsolutePath& metaPath : metaPaths )
+        vector<AbsolutePath> listMetaPath;
+        (void)EditorContentScan::collectSidecarFiles( folder, listMetaPath, ScanDepth::Recursive ); // 폴더를 훑지 못한 까닭은 FileUtil 이 남긴다
+        for ( const AbsolutePath& metaPath : listMetaPath )
         {
             const AbsolutePath sourcePath = metaPath.removeExtension(); // `.meta` 를 뗀 원본
-            if ( ContainerUtil::contains( listedSet, sourcePath.str() ) || FileUtil::isRegularFile( sourcePath ) )
+            if ( ContainerUtil::contains( uniqueListed, sourcePath.str() ) || FileUtil::isRegularFile( sourcePath ) )
                 continue; // 파일이 있다(거의 모든 원본 — 서술을 열지 않는다)
             if ( AssetSourceLocatorInternal::findStoredAddress( sourcePath ).has_value() )
-                inoutSourcePaths.push_back( sourcePath );
+                inoutListSourcePath.push_back( sourcePath );
         }
     }
 

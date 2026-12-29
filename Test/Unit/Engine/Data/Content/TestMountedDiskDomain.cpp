@@ -233,10 +233,10 @@ SW_TEST_CASE( MountedDiskDomainTest, CookSessionOverlaysTheCookedFolder )
 SW_TEST_CASE( MountedDiskDomainTest, BareDomainIDResolvesToTheMountedFolder )
 {
     const ScopedScratchDomain domain;
-    vector<DiskPath>          folders;
-    engine::getSubsystem<AssetPaths>().collectLooseFolders( ScopedScratchDomain::kDomain, folders );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, folders.size() );
-    SW_EXPECT_TRUE( folders[0].str() == domain.getFolder().str() );
+    vector<DiskPath>          listFolder;
+    engine::getSubsystem<AssetPaths>().collectLooseFolders( ScopedScratchDomain::kDomain, listFolder );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, listFolder.size() );
+    SW_EXPECT_TRUE( listFolder[0].str() == domain.getFolder().str() );
     const optional<DiskPath> writePath = engine::getSubsystem<AssetPaths>().toDiskPath( ScopedScratchDomain::kDomain );
     SW_REQUIRE_TRUE( writePath.has_value() );
     SW_EXPECT_TRUE( writePath->str() == domain.getFolder().str() );

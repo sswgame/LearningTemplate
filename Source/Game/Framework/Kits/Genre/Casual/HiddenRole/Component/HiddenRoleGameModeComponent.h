@@ -184,15 +184,15 @@ namespace sw
         float2 _move;
 
         PROPERTY( Transient )
-        vector<float2> _remoteMoves{}; ///< 자리마다 접속한 사람의 걸음
+        vector<float2> _listRemoteMove{}; ///< 자리마다 접속한 사람의 걸음
         PROPERTY( Transient )
-        vector<HiddenRoleCommandEntry> _pendingCommands{};
+        vector<HiddenRoleCommandEntry> _listPendingCommand{};
         PROPERTY( Transient )
         uint32 _remoteMask{ 0 };
         PROPERTY( Transient )
         NetPoseTrack _hostTrack{}; ///< 클라이언트: 서버가 보낸 사람 자리(칸 = 플레이어 번호)
         PROPERTY( Transient )
-        vector<NetInputAck> _inputAcks{}; ///< 서버: 자리마다 접속한 사람의 입력을 어디까지 치렀는가
+        vector<NetInputAck> _listInputAck{}; ///< 서버: 자리마다 접속한 사람의 입력을 어디까지 치렀는가
         PROPERTY( Transient )
         NetSelfPose _selfPose{}; ///< 클라이언트: 내 예측 자리
         PROPERTY( Transient )

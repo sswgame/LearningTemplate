@@ -140,7 +140,7 @@ namespace sw
         /** @brief 군중에 건 중간 목표입니다. `isFollowingCoarseRoute` 일 때만 뜻이 있습니다. */
         const float3& getRouteTarget() const { return _routeTarget; }
         /** @brief 중간 목표 너머의 대략 점(클러스터 중심들 · 마지막은 목적지)입니다. 가상 이동은 이것을 따라간다. */
-        const vector<float3>& getCoarseRoutePoints() const { return _routePoints; }
+        const vector<float3>& getCoarseRoutePoints() const { return _listRoutePoint; }
 
         const hashed_string& getAgentType() const { return _agentType; }
         void                 setAgentType( const hashed_string& agentType ) { _agentType = agentType; }
@@ -217,7 +217,7 @@ namespace sw
         PROPERTY( Transient )
         hashed_string _linkType; ///< 건너는 링크의 종류 이름
         PROPERTY( Transient )
-        vector<float3> _routePoints; ///< 먼 경로 — 중간 목표 너머의 대략 점(`NavStreamRoute`)
+        vector<float3> _listRoutePoint; ///< 먼 경로 — 중간 목표 너머의 대략 점(`NavStreamRoute`)
         PROPERTY( Transient )
         float3 _routeTarget; ///< 먼 경로 — 군중에 건 중간 목표
         PROPERTY( Transient )

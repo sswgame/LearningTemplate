@@ -61,7 +61,7 @@ namespace sw
         static constexpr string_view kLineEnd = "\r\n";
         static constexpr string_view kHeadEnd = "\r\n\r\n";
 
-        vector<HTTP1Field> _headers{};
+        vector<HTTP1Field> _listHeader{};
         string_view        _method{};           ///< 요청만: 방법 토큰(대소문자 그대로)
         string_view        _target{};           ///< 요청만: origin-form 대상(`/` 로 시작, 질의 포함)
         uint64             _contentLength{ 0 }; ///< `_framing` 이 ContentLength 일 때 몸 길이

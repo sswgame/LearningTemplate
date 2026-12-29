@@ -29,7 +29,7 @@ namespace sw
         ContentFolderWatcher( const ContentFolderWatcher& )            = delete;
         ContentFolderWatcher& operator=( const ContentFolderWatcher& ) = delete;
 
-        [[nodiscard]] Subscription watchAssetFolder( string_view folderID, const vector<string>& extensions, const ChangedDelegate& onChanged ) override;
+        [[nodiscard]] Subscription watchAssetFolder( string_view folderID, const vector<string>& listExtension, const ChangedDelegate& onChanged ) override;
         /** @brief 이번 프레임에 바뀐 감시의 알림을 부릅니다(게임 스레드, 프레임 끝 — `FileChangeWatcher::update` 뒤). */
         void update();
 
@@ -39,7 +39,7 @@ namespace sw
 
     private:
         FileChangeWatcher&        _fileWatch;
-        vector<unique_ptr<Watch>> _watches;
+        vector<unique_ptr<Watch>> _listWatch;
         IDAllocator<uint64>       _watchIDAllocator;
         uint8                     _bTypeSourceArmed : 1;                                                                                                  ///< 첫 `update` 에서 팩 매니페스트 종류 칸이 감시를 다시 걸게 했다
         uint8                     _bInBroadcast     : 1;                                                                                                  ///< `update` 가 알림을 부르는 중 — 그동안 풀린 감시는 지우지 않고 표시만 한다(부르는 중인 델리게이트를 지우지 않게)

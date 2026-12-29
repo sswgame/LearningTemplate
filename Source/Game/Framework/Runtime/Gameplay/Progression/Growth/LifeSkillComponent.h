@@ -81,7 +81,7 @@ namespace sw
 
     private:
         PROPERTY( RuntimeState )
-        vector<int64> _xpList{};
+        vector<int64> _listXP{};
         PROPERTY( RuntimeState, Min = 0 )
         int32 _spentEnergy{ 0 };
         PROPERTY( CustomState )

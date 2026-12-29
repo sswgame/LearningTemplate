@@ -68,8 +68,8 @@ namespace sw
 
     LocalPlatformServices::LocalPlatformServices( unique_ptr<ILocalStore> store )
         : _store{ std::move( store ) }
-        , _unlockedList{}
-        , _statMap{}
+        , _listUnlocked{}
+        , _mapStat{}
         , _bAchievementsDirty{ SW_FALSE }
         , _bStatsDirty{ SW_FALSE }
         , _bAchievementsKept{ SW_TRUE }
@@ -88,7 +88,7 @@ namespace sw
     {
         if ( achievementID.empty() )
             return false;
-        if ( VectorUtil::addUnique( _unlockedList, achievementID ) == false )
+        if ( VectorUtil::addUnique( _listUnlocked, achievementID ) == false )
             return true; // 이미 풀렸어도 true 다(계약)
         _bAchievementsDirty = SW_TRUE;
         return true;
@@ -98,7 +98,7 @@ namespace sw
     {
         if ( statID.empty() )
             return false;
-        _statMap[string( statID )] = value;
+        _mapStat[string( statID )] = value;
         _bStatsDirty               = SW_TRUE;
         return true;
     }
@@ -151,12 +151,12 @@ namespace sw
     {
         const uint64                 requestID = _store->submitRead( slot, LocalStoreSeal::None );
         const Deadline               deadline  = Deadline::after( ClockReference::realTime(), Duration::fromMilliseconds( kReadTimeoutMs ) );
-        vector<LocalStoreCompletion> completions;
+        vector<LocalStoreCompletion> listCompletion;
         while ( true )
         {
-            completions.clear();
-            (void)_store->pollCompletions( completions );
-            for ( LocalStoreCompletion& completion : completions )
+            listCompletion.clear();
+            (void)_store->pollCompletions( listCompletion );
+            for ( LocalStoreCompletion& completion : listCompletion )
             {
                 // 완료는 맡긴 순서로 오고 읽기 뒤에 맡긴 일은 없다 - 앞의 쓰기만 넘기면 된다.
                 if ( completion._requestID == requestID )
@@ -212,16 +212,16 @@ namespace sw
         const ReadResult result = readPlayerSlot( kAchievementsSlot, bytes );
         if ( result != ReadResult::Read )
             return result == ReadResult::Missing; // 없으면 처음 실행이다
-        vector<string> loadedList;
-        const bool     bDecoded = Internal::decodeList( bytes, Internal::kAchievementsFormat, kAchievementsSlot, Internal::kMinAchievementBytes, loadedList,
+        vector<string> listLoaded;
+        const bool     bDecoded = Internal::decodeList( bytes, Internal::kAchievementsFormat, kAchievementsSlot, Internal::kMinAchievementBytes, listLoaded,
                                                         []( ByteReader& reader, string& outID )
         { outID = reader.readString(); } );
         if ( bDecoded == false )
             return false;
-        for ( const string& achievementID : loadedList )
+        for ( const string& achievementID : listLoaded )
         {
             if ( achievementID.empty() == false )
-                VectorUtil::addUnique( _unlockedList, achievementID );
+                VectorUtil::addUnique( _listUnlocked, achievementID );
         }
         return true;
     }
@@ -233,8 +233,8 @@ namespace sw
         const ReadResult result = readPlayerSlot( kStatsSlot, bytes );
         if ( result != ReadResult::Read )
             return result == ReadResult::Missing; // 없으면 처음 실행이다
-        vector<Internal::StatEntry> loadedList;
-        const bool                  bDecoded = Internal::decodeList( bytes, Internal::kStatsFormat, kStatsSlot, Internal::kMinStatBytes, loadedList,
+        vector<Internal::StatEntry> listLoaded;
+        const bool                  bDecoded = Internal::decodeList( bytes, Internal::kStatsFormat, kStatsSlot, Internal::kMinStatBytes, listLoaded,
                                                                      []( ByteReader& reader, Internal::StatEntry& outStat )
         {
             outStat._id    = reader.readString();
@@ -242,10 +242,10 @@ namespace sw
         } );
         if ( bDecoded == false )
             return false;
-        for ( Internal::StatEntry& stat : loadedList )
+        for ( Internal::StatEntry& stat : listLoaded )
         {
             if ( stat._id.empty() == false )
-                _statMap[std::move( stat._id )] = stat._value;
+                _mapStat[std::move( stat._id )] = stat._value;
         }
         return true;
     }
@@ -254,7 +254,7 @@ namespace sw
     {
         using Internal = LocalPlatformServicesInternal;
         vector<uint8> bytes;
-        const bool    bEncoded = Internal::encodeList( _unlockedList, Internal::kAchievementsFormat, kAchievementsSlot, bytes,
+        const bool    bEncoded = Internal::encodeList( _listUnlocked, Internal::kAchievementsFormat, kAchievementsSlot, bytes,
                                                        []( ByteWriter& writer, const string& achievementID )
         { writer.writeString( achievementID ); } );
         if ( bEncoded == false )
@@ -266,7 +266,7 @@ namespace sw
     {
         using Internal = LocalPlatformServicesInternal;
         vector<uint8> bytes;
-        const bool    bEncoded = Internal::encodeList( _statMap, Internal::kStatsFormat, kStatsSlot, bytes,
+        const bool    bEncoded = Internal::encodeList( _mapStat, Internal::kStatsFormat, kStatsSlot, bytes,
                                                        []( ByteWriter& writer, const auto& stat )
         {
             writer.writeString( stat.first );
@@ -279,9 +279,9 @@ namespace sw
 
     void LocalPlatformServices::pollWriteCompletions()
     {
-        vector<LocalStoreCompletion> completions;
-        (void)_store->pollCompletions( completions );
-        for ( const LocalStoreCompletion& completion : completions )
+        vector<LocalStoreCompletion> listCompletion;
+        (void)_store->pollCompletions( listCompletion );
+        for ( const LocalStoreCompletion& completion : listCompletion )
         {
             handleWriteCompletion( completion );
         }

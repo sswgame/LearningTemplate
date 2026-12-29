@@ -26,8 +26,8 @@ namespace sw
 
         virtual ~IMinigameResultSource() = default;
 
-        /** @brief 지금까지 번 결과 값을 @p outValues 뒤에 더합니다(비우지 않는다). */
-        virtual void collectMinigameResult( vector<MinigameResultValue>& outValues ) const = 0;
+        /** @brief 지금까지 번 결과 값을 @p outListValue 뒤에 더합니다(비우지 않는다). */
+        virtual void collectMinigameResult( vector<MinigameResultValue>& outListValue ) const = 0;
     };
 
     /**
@@ -42,9 +42,9 @@ namespace sw
         {
         }
 
-        void collectMinigameResult( vector<MinigameResultValue>& outValues ) const override
+        void collectMinigameResult( vector<MinigameResultValue>& outListValue ) const override
         {
-            _owner->collectMinigameResult( outValues );
+            _owner->collectMinigameResult( outListValue );
         }
 
     private:

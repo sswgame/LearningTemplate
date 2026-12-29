@@ -94,11 +94,11 @@ namespace
         }
 
         CharacterGrowthComponent* addGrowth( AbilitySystemComponent& ability, PlayerStats* pStats = nullptr, const hashed_string& linkRecord = hashed_string{},
-                                             const vector<GrowthLinkDef>& links = {} ) const
+                                             const vector<GrowthLinkDef>& listLink = {} ) const
         {
             CharacterGrowthComponent* const pGrowth = ability.getOwner().addComponent<CharacterGrowthComponent>();
             pGrowth->setStats( pStats );
-            pGrowth->setLinkRules( linkRecord, links );
+            pGrowth->setLinkRules( linkRecord, listLink );
             pGrowth->setSkillTreeCatalog( &_skills );
             pGrowth->setRules( ExperienceCurveParams{ 100.0f, 0.0f, 0.0f, 10 }, 3, 2, hashed_string( "GE_Grow" ),
                                { GrowthStatDef{ hashed_string( "strength" ), CatalogKey<AbilityEffectDef>( hashed_string( "GE_Strength" ) ) } } );
@@ -441,15 +441,15 @@ SW_TEST_CASE( CharacterGrowthTest, LinkSkillFollowsAnotherCharactersLevel )
     StatCatalog catalog;
     SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<StatCatalog><Stat id="link_donor" type="Max" name="Donor"/></StatCatalog>)", "growth test stats" ) );
     PlayerStats                 stats( catalog ); // 컴포넌트가 빌려 쓰므로 무대보다 먼저 선언한다
-    const vector<GrowthLinkDef> links{ GrowthLinkDef{ hashed_string( "link_donor" ), CatalogKey<AbilityEffectDef>( hashed_string( "GE_Strength" ) ), 3, 2 } };
+    const vector<GrowthLinkDef> listLink{ GrowthLinkDef{ hashed_string( "link_donor" ), CatalogKey<AbilityEffectDef>( hashed_string( "GE_Strength" ) ), 3, 2 } };
 
     GrowthFixture                             fixture;
     AbilitySystemComponent* const   pDonor       = fixture.makeHero( "Donor" );
-    CharacterGrowthComponent* const pDonorGrowth = fixture.addGrowth( *pDonor, &stats, hashed_string( "link_donor" ), links );
+    CharacterGrowthComponent* const pDonorGrowth = fixture.addGrowth( *pDonor, &stats, hashed_string( "link_donor" ), listLink );
     (void)pDonorGrowth->addExperience( 200 ); // 레벨 3 = 연계 1
     AbilitySystemComponent* const   pReceiver   = fixture.makeHero( "Receiver" );
     const float32                   baseAttack  = GrowthFixture::attack( *pReceiver );
-    CharacterGrowthComponent* const pLinkGrowth = fixture.addGrowth( *pReceiver, &stats, hashed_string{}, links );
+    CharacterGrowthComponent* const pLinkGrowth = fixture.addGrowth( *pReceiver, &stats, hashed_string{}, listLink );
     SW_EXPECT_NEAR( baseAttack + 2.0f, GrowthFixture::attack( *pReceiver ), 1.0e-4f );
     const uint32 effectCount = static_cast<uint32>( pReceiver->getActiveEffectCount() );
 

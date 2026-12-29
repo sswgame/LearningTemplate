@@ -4,7 +4,7 @@
  *        [--store-config=<서버 설정 json>]) [--game=<ip:port> --game-server-id=<이름> --game-wire-version=<16 진 8 자>] [--clients=N] [--report=<json> | --automation-report] [--max-error-percent=N]`.
  * @details - 실행 파일(`Main.cpp`)이 엔진을 세우고 이 모듈을 올린 뒤 부른다(`LoadBotModuleEntry.h`). 로그는 엔진 로거(콘솔 · 파일)로 간다.
  *          - 인자는 `CommandLine` 이 읽는다(경로는 기동 폴더 기준으로 한 번 절대화, 틀린 인자는 모두 모아 `ProcessExitCode::UsageError`).
- *          - 부하 값(봇 수 · 늘리는 시간 · 길이)과 단계 나무는 시나리오 JSON 한 파일에서 온다(`_load` · `_steps`).
+ *          - 부하 값(봇 수 · 늘리는 시간 · 길이)과 단계 나무는 시나리오 JSON 한 파일에서 온다(`_load` · `_listStep`).
  *          - `--clients=N` 은 시나리오의 봇 수를 N 으로 바꾼다(도착률 실행기는 도착률도 같은 비율로 — `LoadBotScenario::scaleToBotCount`). 부하 ctest(`OnlineLoadBot.load.<시나리오>.x<N>`)가 규모마다 준다.
  *          - `--local-server` 는 같은 프로세스에 서버 조립(`LoadBotLocalServer` — 전용 서버와 같은 `OnlineServerRuntime`)을 띄우고 루프백 TCP(플랫폼 전송, 평문)로 붙는다.
  *            키트 목록 · 옵션은 `--online-config`(`LoadBot.online.json`)를 전용 서버와 같은 로더로 읽는다. 포트 0 이면 OS 가 고른다. 서버 시각은 UTC 벽시계, 봇 지연은 주입한 `SystemMonotonicClock`.

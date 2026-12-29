@@ -125,71 +125,71 @@ namespace sw
      */
     struct EconomyCallReply
     {
-        vector<LedgerBalance>       _balances{};
-        vector<EconomyHistoryEntry> _histories{};
-        vector<LedgerBalance>       _withdrawnList{};
-        vector<LedgerBalance>       _stashes{};
+        vector<LedgerBalance>       _listBalance{};
+        vector<EconomyHistoryEntry> _listHistory{};
+        vector<LedgerBalance>       _listWithdrawn{};
+        vector<LedgerBalance>       _listStash{};
         string                      _productID{};
         string                      _nextCursor{};
         int32                       _slotCount{ 0 };
         int32                       _expansionCount{ 0 };
         EconomyResult               _result{ EconomyResult::Ok };
         uint8                       _bReplayed{ SW_FALSE };
-        vector<EconomyListingView>  _listings{};
+        vector<EconomyListingView>  _listListing{};
         int64                       _monthPaid{ 0 };
-        vector<EconomyPurchaseUse>  _purchaseUses{};
+        vector<EconomyPurchaseUse>  _listPurchaseUse{};
         LedgerItem                  _item{};
         EnhanceResult               _enhance{ EnhanceResult::None };
 
         void assign( const EconomyWalletReply& reply )
         {
-            _balances     = reply._balances;
-            _monthPaid    = reply._monthPaid;
-            _purchaseUses = reply._purchaseUses;
+            _listBalance     = reply._listBalance;
+            _monthPaid       = reply._monthPaid;
+            _listPurchaseUse = reply._listPurchaseUse;
         }
         void assign( const EconomyMarketReply& reply )
         {
-            _listings   = reply._listings;
-            _nextCursor = reply._nextCursor;
-            _result     = reply._result;
+            _listListing = reply._listListing;
+            _nextCursor  = reply._nextCursor;
+            _result      = reply._result;
         }
         void assign( const EconomyWorkshopReply& reply )
         {
-            _balances  = reply._balances;
-            _item      = reply._item;
-            _enhance   = reply._enhance;
-            _result    = reply._result;
-            _bReplayed = reply._bReplayed;
+            _listBalance = reply._listBalance;
+            _item        = reply._item;
+            _enhance     = reply._enhance;
+            _result      = reply._result;
+            _bReplayed   = reply._bReplayed;
         }
         void assign( const EconomyHistoryReply& reply )
         {
-            _histories  = reply._histories;
-            _nextCursor = reply._nextCursor;
+            _listHistory = reply._listHistory;
+            _nextCursor  = reply._nextCursor;
         }
         void assign( const EconomyPurchaseReply& reply )
         {
-            _balances  = reply._balances;
-            _result    = reply._result;
-            _bReplayed = reply._bReplayed;
+            _listBalance = reply._listBalance;
+            _result      = reply._result;
+            _bReplayed   = reply._bReplayed;
         }
         void assign( const EconomyRedeemReply& reply )
         {
-            _balances  = reply._balances;
-            _productID = reply._productID;
-            _result    = reply._result;
-            _bReplayed = reply._bReplayed;
+            _listBalance = reply._listBalance;
+            _productID   = reply._productID;
+            _result      = reply._result;
+            _bReplayed   = reply._bReplayed;
         }
         void assign( const EconomyWithdrawReply& reply )
         {
-            _balances      = reply._balances;
-            _withdrawnList = reply._withdrawnList;
+            _listBalance   = reply._listBalance;
+            _listWithdrawn = reply._listWithdrawn;
             _result        = reply._result;
             _bReplayed     = reply._bReplayed;
         }
         void assign( const EconomyStashReply& reply )
         {
-            _balances       = reply._balances;
-            _stashes        = reply._stashes;
+            _listBalance    = reply._listBalance;
+            _listStash      = reply._listStash;
             _slotCount      = reply._slotCount;
             _expansionCount = reply._expansionCount;
             _result         = reply._result;
@@ -260,7 +260,7 @@ namespace sw
         void onServiceTick( OnlineServiceHost& host, UnixMilliseconds now ) override;
         void onHostShutdown( OnlineServiceHost& host ) override;
         /** @brief 잔액 변경을 계정에 알립니다. 이 서버에 붙은 계정이면 바로, 다른 서버에 붙었으면 접속 상태를 찾아 중계한다. `getBalanceListener` 가 이 함수로 넘깁니다. */
-        void notifyBalancesChanged( AccountID accountID, const vector<LedgerBalance>& balances );
+        void notifyBalancesChanged( AccountID accountID, const vector<LedgerBalance>& listBalance );
         /** @brief 다른 키트(GM · 우편함)에 거는 잔액 변경 알림 창구입니다. 이 서비스와 수명이 같습니다. */
         IBalanceChangedListener& getBalanceListener() { return _balanceNotification; }
         // 예약 작업 — 보존 검사 회차를 차지했다
@@ -312,7 +312,7 @@ namespace sw
             {
             }
 
-            void notifyBalancesChanged( AccountID accountID, const vector<LedgerBalance>& balances ) override { _service.notifyBalancesChanged( accountID, balances ); }
+            void notifyBalancesChanged( AccountID accountID, const vector<LedgerBalance>& listBalance ) override { _service.notifyBalancesChanged( accountID, listBalance ); }
 
         private:
             EconomyService& _service;
@@ -331,9 +331,9 @@ namespace sw
         /** @brief 보존 검사의 완료입니다. 지표와 로그를 남기고 예약 회차를 마칩니다. */
         void completeLedgerAudit( ServiceStoreResult result, const LedgerAuditReport& report, ServiceStoreCompletion completion );
         /** @brief 환불 회수의 완료입니다. 지표와 로그를 남기고 회수로 바뀐 잔액을 계정에 알립니다. 회수를 끝내지 못했으면 제공자가 그 환불을 잊어 겹친 조회가 다시 알립니다. */
-        void completeRefund( const ReceiptRefundNotification& notification, EconomyServiceResult result, const vector<LedgerBalanceChange>& changes, ServiceStoreCompletion completion );
+        void completeRefund( const ReceiptRefundNotification& notification, EconomyServiceResult result, const vector<LedgerBalanceChange>& listChange, ServiceStoreCompletion completion );
         /** @brief 기준 시각 읽기의 완료입니다. 읽었으면 제공자에 넘기고, 못 읽었으면 다시 읽게 합니다. */
-        void completeRefundCursorRead( const vector<EconomyRefundCursor>& cursors, ServiceStoreResult result, ServiceStoreCompletion completion );
+        void completeRefundCursorRead( const vector<EconomyRefundCursor>& listCursor, ServiceStoreResult result, ServiceStoreCompletion completion );
         /** @brief 기준 시각 쓰기의 완료입니다. */
         void completeRefundCursorWrite( const EconomyRefundCursor& cursor, ServiceStoreResult result, ServiceStoreCompletion completion );
         /** @brief 지급 분개가 커밋된 영수증을 스토어에 알립니다. 지급의 완료가 부릅니다. 알릴 것이 없는 영수증이면 아무것도 하지 않습니다. */
@@ -363,19 +363,19 @@ namespace sw
 
     private:
         LocalCallTable                            _localCalls;
-        unordered_map<uint64, EconomyReceiptCall> _ticketToCall; ///< 영수증 검증을 기다리는 호출(검증 표지 → 호출)
+        unordered_map<uint64, EconomyReceiptCall> _mapTicketToCall; ///< 영수증 검증을 기다리는 호출(검증 표지 → 호출)
         EconomyServiceDesc                        _settings;
-        AccountPresenceTracker                    _presenceFinds;       ///< 다른 서버에 붙은 계정을 찾는 잔액 변경 알림(`initialize` 가 묶고 `shutdown` 이 푼다)
-        unordered_set<string>                     _deliveryInFlightSet; ///< 제공자에 맡겨 결과를 기다리는 지급 알림의 레코드 키
-        unordered_set<string>                     _deliveryAlarmedSet;  ///< 기한 오류 로그를 이미 남긴 레코드 키
-        string                                    _deliveryScanCursor;  ///< 다음 지급 알림 훑기가 이 키 뒤에서 잇는다. 비면 처음부터 읽는다
-        BalanceChangedListener                    _balanceNotification; ///< 잔액 변경 알림 창구(`getBalanceListener`)
-        MetricRegistry&                           _metricRegistry;      ///< 호출 표 · 원장 검사 · 환불 결과 지표를 센다(만들 때 받는다)
-        ServicePeriodicJob                        _auditJob;            ///< 원장 보존 검사이다. 주기 없이 예약 회차와 `requestLedgerAudit` 로 돈다
-        ServicePeriodicJob                        _refundCursorJob;     ///< 환불 조회 기준 시각 읽기이다. 못 읽으면 `_refundCursorRetry` 뒤에 다시 읽는다
-        ServicePeriodicJob                        _deliveryJob;         ///< 남은 지급 알림 훑기이다. 기동 직후 한 번, 그 뒤 `_deliveryScanInterval` 마다
-        ServiceTTLDuePass                         _listingExpiryPass;   ///< 만료 등록 정리가 돌고 있는 바퀴다. 묶음 사이에 이어 준다
-        ServicePeriodicJob                        _listingExpiryJob;    ///< 만료 등록 정리이다. 기동 직후 한 번, 그 뒤 `_market._expirySweepInterval` 마다
+        AccountPresenceTracker                    _presenceFinds;             ///< 다른 서버에 붙은 계정을 찾는 잔액 변경 알림(`initialize` 가 묶고 `shutdown` 이 푼다)
+        unordered_set<string>                     _uniqueSetDeliveryInFlight; ///< 제공자에 맡겨 결과를 기다리는 지급 알림의 레코드 키
+        unordered_set<string>                     _uniqueSetDeliveryAlarmed;  ///< 기한 오류 로그를 이미 남긴 레코드 키
+        string                                    _deliveryScanCursor;        ///< 다음 지급 알림 훑기가 이 키 뒤에서 잇는다. 비면 처음부터 읽는다
+        BalanceChangedListener                    _balanceNotification;       ///< 잔액 변경 알림 창구(`getBalanceListener`)
+        MetricRegistry&                           _metricRegistry;            ///< 호출 표 · 원장 검사 · 환불 결과 지표를 센다(만들 때 받는다)
+        ServicePeriodicJob                        _auditJob;                  ///< 원장 보존 검사이다. 주기 없이 예약 회차와 `requestLedgerAudit` 로 돈다
+        ServicePeriodicJob                        _refundCursorJob;           ///< 환불 조회 기준 시각 읽기이다. 못 읽으면 `_refundCursorRetry` 뒤에 다시 읽는다
+        ServicePeriodicJob                        _deliveryJob;               ///< 남은 지급 알림 훑기이다. 기동 직후 한 번, 그 뒤 `_deliveryScanInterval` 마다
+        ServiceTTLDuePass                         _listingExpiryPass;         ///< 만료 등록 정리가 돌고 있는 바퀴다. 묶음 사이에 이어 준다
+        ServicePeriodicJob                        _listingExpiryJob;          ///< 만료 등록 정리이다. 기동 직후 한 번, 그 뒤 `_market._expirySweepInterval` 마다
         PROPERTY( Transient )
         uint8                          _bLastAuditBalanced;
         uint8                          _bRefundCursorsRestored; ///< 기준 시각을 제공자에 넘겼다(넘길 제공자가 없어도 선다)

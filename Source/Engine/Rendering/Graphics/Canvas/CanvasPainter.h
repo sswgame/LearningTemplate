@@ -167,7 +167,7 @@ namespace sw
         void   setAnchor( uint32 anchor ) { _anchor = anchor; }
         uint32 getAnchor() const { return _anchor; }
         /** @brief 지금 자르기가 쌓여 있으면 true 입니다. */
-        bool hasClip() const { return _clips.empty() == false; }
+        bool hasClip() const { return _listClip.empty() == false; }
         /**
          * @brief 지금까지 `drawGlyph` 가 래스터화 예산(`GlyphCache::getOrCreateGlyph` 의 `Deferred`) 때문에 못 그린 글리프의 수입니다.
          * @details 그리기 순회가 위젯마다 앞뒤 값을 견줘, 못 그린 글리프가 있는 위젯을 다음 프레임에 다시 칠한다(`UIPaintContext`). 캐시가 빈 글리프 상태로 굳지 않게 하는 길이다.
@@ -191,8 +191,8 @@ namespace sw
 
     private:
         CanvasDrawList*         _pDrawList; ///< 칠하는 목록(소유하지 않는다).
-        vector<CanvasTransform> _transforms;
-        vector<ClipState>       _clips;
+        vector<CanvasTransform> _listTransform;
+        vector<ClipState>       _listClip;
         float32                 _uiScale;
         uint32                  _anchor;             ///< 사각형에 붙일 화면 앵커 번호(없으면 constant::invalid_index::kUint32)
         uint32                  _deferredGlyphCount; ///< 래스터화 예산 때문에 미룬 글리프 수입니다(`drawGlyph` 가 올린다).

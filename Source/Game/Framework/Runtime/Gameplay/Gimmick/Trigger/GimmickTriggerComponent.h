@@ -91,15 +91,15 @@ namespace sw
 
         /** @brief 겹친 것으로 인정할 오브젝트인지 판정합니다. 필요한 태그를 모두 가지고 있으면 true 이고, 필요한 태그가 없으면 모든 오브젝트를 인정합니다. */
         bool canAcceptOccupant( const GameObject& object ) const;
-        /** @brief 바깥(테스트나 게임 규칙)이 겹친 것을 직접 추가하거나 뺍니다. 겹침 사건과 같은 목록 · 겹침 색인을 씁니다(`_occupants` 를 바꾸는 유일한 길). */
+        /** @brief 바깥(테스트나 게임 규칙)이 겹친 것을 직접 추가하거나 뺍니다. 겹침 사건과 같은 목록 · 겹침 색인을 씁니다(`_listOccupant` 를 바꾸는 유일한 길). */
         void addOccupant( const GameObject& object );
         void removeOccupant( GameObjectHandle handle );
 
-        int32 getOccupantCount() const { return static_cast<int32>( _occupants.size() ); }
+        int32 getOccupantCount() const { return static_cast<int32>( _listOccupant.size() ); }
         /** @brief 겹친 것들의 무게 합입니다. `TriggerWeightOverrideComponent`, 강체 질량, 기본 무게 순으로 찾아서 씁니다. 사라진 것은 세지 않습니다. */
         FUNCTION( Watch = "Gimmick.OccupantWeight", Tooltip = "Weight of what overlaps the target's gimmick trigger (kg, the pressure plate's reading)" )
         float32                         computeOccupantWeight() const;
-        const vector<GameObjectHandle>& getOccupants() const { return _occupants; }
+        const vector<GameObjectHandle>& getOccupants() const { return _listOccupant; }
 
         /** @brief 피해를 받습니다. 아무 스레드에서 불러도 됩니다. 다음 회로 스텝의 Damage 트리거가 소비합니다. */
         void applyDamage( float32 amount );
@@ -128,7 +128,7 @@ namespace sw
         /** @brief 겹침이 끝난 것(`GameObjectEvents::_overlapEnd`)을 목록에서 뺍니다. 몸과 트리거를 함께 세면 둘 다 나가야 뺍니다. 상대가 사라졌으면 살아 있지 않은 핸들을 모두 뺍니다. */
         void handleOverlapEnd( const OverlapInfo& overlap );
 
-        /** @brief 겹침 색인입니다(등록된 동안 있다). `_occupants` 는 `addOccupant` · `removeOccupant` 로만 바꿔 색인과 같이 간다. */
+        /** @brief 겹침 색인입니다(등록된 동안 있다). `_listOccupant` 는 `addOccupant` · `removeOccupant` 로만 바꿔 색인과 같이 간다. */
         OccupantIndex* findOccupantIndex() const;
 
     private:
@@ -141,11 +141,11 @@ namespace sw
         PROPERTY( Category = "Trigger", DisplayName = "Required Tags", Tooltip = "Only objects with all of these tags count; empty counts everything" )
         TagContainer _requiredTags{};
         PROPERTY( Category = "Trigger", DisplayName = "Occupants", Tooltip = "Objects overlapping now (runtime)" )
-        vector<GameObjectHandle> _occupants{};
+        vector<GameObjectHandle> _listOccupant{};
         PROPERTY( Category = "Trigger", DisplayName = "Body Occupants", Tooltip = "Objects whose body overlaps now (runtime)" )
-        vector<GameObjectHandle> _bodyOccupants{};
+        vector<GameObjectHandle> _listBodyOccupant{};
         PROPERTY( Category = "Trigger", DisplayName = "Trigger Occupants", Tooltip = "Objects whose trigger overlaps now, counted with Count Triggers (runtime)" )
-        vector<GameObjectHandle> _triggerOccupants{};
+        vector<GameObjectHandle> _listTriggerOccupant{};
         PROPERTY( Category = "Trigger", DisplayName = "Default Weight", Min = 0.0, Tooltip = "Weight of an occupant without a TriggerWeightOverrideComponent", Units = kg )
         float32 _defaultWeight{ 1.0f };
         PROPERTY( Category = "Trigger", DisplayName = "Count Triggers", Tooltip = "Also count the other object's trigger colliders" )

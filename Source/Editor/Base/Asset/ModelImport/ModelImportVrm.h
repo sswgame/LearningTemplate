@@ -62,7 +62,7 @@ namespace sw::editor
         [[nodiscard]] static bool writeSectionPrefab( const AssetPaths& assetPaths, const ModelImportResult& result, const AbsolutePath& meshPath, const AbsolutePath& sideFolder, string_view stem );
 
         /** @brief 임포트 구간 표를 메시 구간(`MeshSection`)으로 바꿉니다. */
-        static vector<MeshSection> makeMeshSections( const vector<ModelImportSection>& sections );
+        static vector<MeshSection> makeMeshSections( const vector<ModelImportSection>& listSection );
 
         /** @brief 원본 바이트에 VRM 확장 이름(`"VRM"` · `VRMC_vrm`)이 있으면 true 입니다. 원본 해시에 아바타 형식 버전을 섞을지 정합니다. */
         static bool containsVrmExtension( const vector<uint8>& bytes );

@@ -70,9 +70,9 @@ namespace sw
         IRHIDevice*         _pDevice;
         RHIStructuredBuffer _buffer;
         AsyncBufferReadback _readback;
-        vector<string>      _slotNames;
-        vector<uint32>      _previousCounts; ///< 슬롯마다 지난번까지 읽은 카운터(NaN · Inf 순서로 둘씩)
-        vector<uint8>       _pollBytes;      ///< `poll` 이 되읽기와 맞바꾸는 그릇(프레임마다 다시 잡지 않게)
+        vector<string>      _listSlotName;
+        vector<uint32>      _listPreviousCount; ///< 슬롯마다 지난번까지 읽은 카운터(NaN · Inf 순서로 둘씩)
+        vector<uint8>       _listPollByte;      ///< `poll` 이 되읽기와 맞바꾸는 그릇(프레임마다 다시 잡지 않게)
         uint64              _frameSerial;
         uint64              _badTexelCount;
         uint8               _bScannedThisFrame;

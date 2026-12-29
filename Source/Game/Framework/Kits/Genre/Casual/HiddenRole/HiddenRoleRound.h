@@ -129,11 +129,11 @@ namespace sw
         PROPERTY()
         float2 _lightPanelPosition{};
         PROPERTY( MaxCount = 32 )
-        vector<float2> _taskPositions{};
+        vector<float2> _listTaskPosition{};
         PROPERTY( MaxCount = 8 )
-        vector<float2> _ventPositions{};
+        vector<float2> _listVentPosition{};
         PROPERTY( MaxCount = 32 )
-        vector<HiddenRoleWall> _walls{};
+        vector<HiddenRoleWall> _listWall{};
     };
 
     /** @brief 한 사람의 상태입니다. */
@@ -242,7 +242,7 @@ namespace sw
         HiddenRoleWinner                getWinner() const { return _winner; }
         HiddenRoleEvent                 getEvent() const { return _event; }
         int32                           getEventSubject() const { return _eventSubject; }
-        const vector<HiddenRolePlayer>& getPlayers() const { return _players; }
+        const vector<HiddenRolePlayer>& getPlayers() const { return _listPlayer; }
         int32                           getAliveCount() const;
         int32                           getTaskDoneCount() const;
         int32                           getTaskTotalCount() const;
@@ -264,11 +264,11 @@ namespace sw
         void castBotVotes( const HiddenRoleRules& rules );
         void decideWinner( const HiddenRoleRules& rules );
         void setEvent( HiddenRoleEvent event, int32 subject );
-        bool isValidPlayer( int32 playerIndex ) const { return 0 <= playerIndex && playerIndex < static_cast<int32>( _players.size() ); }
+        bool isValidPlayer( int32 playerIndex ) const { return 0 <= playerIndex && playerIndex < static_cast<int32>( _listPlayer.size() ); }
 
     private:
         PROPERTY( RuntimeState )
-        vector<HiddenRolePlayer> _players{};
+        vector<HiddenRolePlayer> _listPlayer{};
         PROPERTY( RuntimeState )
         DeterministicRandom32 _random{};
         PROPERTY( RuntimeState )

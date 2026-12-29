@@ -64,7 +64,7 @@ namespace sw
         PROPERTY( Required, Category = "Camera", DisplayName = "Context", Tooltip = "Camera context name (<Context> of the preset catalog) kept on while the followed object is inside" )
         hashed_string _context{};
         PROPERTY( RuntimeState, Category = "Camera", DisplayName = "Occupants", Tooltip = "Bodies inside (runtime)" )
-        vector<GameObjectHandle> _occupants{};
+        vector<GameObjectHandle> _listOccupant{};
         PROPERTY( Transient )
         uint8 _bHoldsContext : 1; ///< 상황을 붙들어 둔 디렉터가 있다(빈 볼륨이 프레임마다 디렉터를 훑지 않게)
     };

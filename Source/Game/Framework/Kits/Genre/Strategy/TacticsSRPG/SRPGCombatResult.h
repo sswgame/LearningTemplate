@@ -44,7 +44,7 @@ namespace sw
     /** @brief 공격 전에 보여 주는 예측입니다. */
     struct SRPGForecast
     {
-        vector<SRPGStrikePreview> _syncs{}; ///< 동기 공격이다(켜져 있을 때만 채운다)
+        vector<SRPGStrikePreview> _listSync{}; ///< 동기 공격이다(켜져 있을 때만 채운다)
         SRPGStrikePreview         _attack{};
         SRPGStrikePreview         _supportAttack{};
         SRPGStrikePreview         _counter{}; ///< 방어자가 살아남을 때의 반격이다
@@ -67,7 +67,7 @@ namespace sw
     /** @brief 공격 한 번의 결과입니다. 타격 순서대로 담습니다. */
     struct SRPGCombatResult
     {
-        vector<SRPGStrikeResult> _strikes{};
+        vector<SRPGStrikeResult> _listStrike{};
         SRPGWeaponStatus         _status{ SRPGWeaponStatus::InvalidTarget };
     };
 } // namespace sw

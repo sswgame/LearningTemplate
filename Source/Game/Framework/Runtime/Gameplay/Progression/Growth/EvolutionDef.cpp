@@ -44,9 +44,9 @@ namespace sw
         return nullptr;
     }
 
-    const EvolutionDef* EvolutionDef::findChoice( const vector<EvolutionDef>& evolutions, const EvolutionContext& context, const hashed_string& targetID, const Inventory* pBag )
+    const EvolutionDef* EvolutionDef::findChoice( const vector<EvolutionDef>& listEvolution, const EvolutionContext& context, const hashed_string& targetID, const Inventory* pBag )
     {
-        for ( const EvolutionDef& evolution : evolutions )
+        for ( const EvolutionDef& evolution : listEvolution )
         {
             if ( evolution._targetID != targetID )
                 continue;
@@ -61,13 +61,13 @@ namespace sw
         return nullptr;
     }
 
-    void EvolutionDef::collectMet( const vector<EvolutionDef>& evolutions, const EvolutionContext& context, const Inventory* pBag, vector<hashed_string>& outTargets )
+    void EvolutionDef::collectMet( const vector<EvolutionDef>& listEvolution, const EvolutionContext& context, const Inventory* pBag, vector<hashed_string>& outListTarget )
     {
-        outTargets.clear();
-        for ( const EvolutionDef& evolution : evolutions )
+        outListTarget.clear();
+        for ( const EvolutionDef& evolution : listEvolution )
         {
-            if ( findChoice( evolutions, context, evolution._targetID, pBag ) != nullptr )
-                (void)VectorUtil::addUnique( outTargets, evolution._targetID ); // 이미 있으면 그대로다
+            if ( findChoice( listEvolution, context, evolution._targetID, pBag ) != nullptr )
+                (void)VectorUtil::addUnique( outListTarget, evolution._targetID ); // 이미 있으면 그대로다
         }
     }
 
@@ -81,26 +81,26 @@ namespace sw
         if ( chosen._materialID.empty() == false && pBag->consumeItem( chosen._materialID.key(), chosen._materialCount ) == false )
             return false;
         if ( chosen._bRevertible )
-            _pastForms.push_back( currentID );
+            _listPastForm.push_back( currentID );
         else
-            _pastForms.clear();
+            _listPastForm.clear();
         return true;
     }
 
     optional<hashed_string> EvolutionRecord::revert()
     {
-        if ( _pastForms.empty() )
+        if ( _listPastForm.empty() )
             return nullopt;
-        const hashed_string formID = _pastForms.back();
-        _pastForms.pop_back();
+        const hashed_string formID = _listPastForm.back();
+        _listPastForm.pop_back();
         return formID;
     }
 
-    bool PendingEvolution::start( const vector<EvolutionDef>& evolutions, const EvolutionContext& context, const Inventory* pBag )
+    bool PendingEvolution::start( const vector<EvolutionDef>& listEvolution, const EvolutionContext& context, const Inventory* pBag )
     {
         cancel();
-        EvolutionDef::collectMet( evolutions, context, pBag, _targets );
-        if ( _targets.empty() )
+        EvolutionDef::collectMet( listEvolution, context, pBag, _listTarget );
+        if ( _listTarget.empty() )
             return false;
         _itemID = context._itemID;
         _bTrade = context._bTrade;
@@ -109,11 +109,11 @@ namespace sw
 
     optional<hashed_string> PendingEvolution::advance( float32 deltaTime, Duration showTime )
     {
-        if ( _targets.size() != 1 )
+        if ( _listTarget.size() != 1 )
             return nullopt;
         _elapsed += deltaTime;
         if ( _elapsed < showTime.toSecondsFloat32() )
             return nullopt;
-        return _targets.front();
+        return _listTarget.front();
     }
 } // namespace sw

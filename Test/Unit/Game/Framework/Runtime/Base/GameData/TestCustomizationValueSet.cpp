@@ -19,7 +19,7 @@ namespace
 {
     struct CustomizationValueSetTestInternal
     {
-        /** @brief 비공개 칸 `_values` 입니다. 공개 API 는 겹침 · 빈 이름을 만들지 않아 읽기가 넣는 모양을 프로퍼티로 만든다. */
+        /** @brief 비공개 칸 `_listValue` 입니다. 공개 API 는 겹침 · 빈 이름을 만들지 않아 읽기가 넣는 모양을 프로퍼티로 만든다. */
         static vector<CustomizationValue>& getList( const PropertyInfo& list, CustomizationValueSet& set ) { return *static_cast<vector<CustomizationValue>*>( list.getRawPointer( &set ) ); }
 
         static CustomizationValue makeValue( const utf8* pParameter, float32 number )
@@ -40,7 +40,7 @@ SW_TEST_CASE( CustomizationValueSetTest, RepeatedOrEmptyParameterFailsReadCheck 
     using Internal              = CustomizationValueSetTestInternal;
     const TypeInfo* const pType = CustomizationValueSet::StaticType();
     SW_REQUIRE_NOT_NULL( pType );
-    const PropertyInfo* const pList = pType->findProperty( hashed_string( "_values" ) );
+    const PropertyInfo* const pList = pType->findProperty( hashed_string( "_listValue" ) );
     SW_REQUIRE_NOT_NULL( pList );
 
     CustomizationValueSet repeated;

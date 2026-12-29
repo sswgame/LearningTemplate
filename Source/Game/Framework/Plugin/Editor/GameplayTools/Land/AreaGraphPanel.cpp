@@ -84,7 +84,7 @@ namespace sw::editor
 
     private:
         AreaGraphEditModel     _model;
-        EditorPlaneCanvasState _stateMap;     ///< 지도의 끄는 손잡이
+        EditorPlaneCanvasState _mapState;     ///< 지도의 끄는 손잡이
         uint32                 _selectedArea; ///< 고른 방 번호. 방 수 이상이면 고른 방이 없다
         uint8                  _bLinking : 1; ///< 잇는 중 — 다음에 누른 방이 상대다
     };
@@ -104,7 +104,7 @@ namespace sw::editor
     AreaGraphPanel::AreaGraphPanel()
         : CatalogDomainPanel( CatalogPanelDesc{ kInitialSize, "areaGraph", EditorWidth::columns( kListColumns ) } )
         , _model{ getDocumentCommandStack(), SW_DELEGATE_FUNCTION( CatalogDocument::InteractionDelegate, &EditorWidgets::getEditInteraction ) } // 기반이 먼저 섰다 — 편집이 이 창의 문서 스택에 오른다
-        , _stateMap{}
+        , _mapState{}
         , _selectedArea{ 0 }
         , _bLinking{ SW_FALSE }
     {
@@ -153,16 +153,16 @@ namespace sw::editor
 
     void AreaGraphPanel::drawCatalogList()
     {
-        const vector<AreaRow>& areas = _model.getAreaRows();
+        const vector<AreaRow>& listArea = _model.getAreaRows();
         optional<uint32>       pressed;
-        if ( const ScopedEditorChild scopes = EditorWidgets::beginChild( "##areaList", EditorSize{ EditorWidth::inherit(), EditorHeight::fillLeaving( ImGui::GetFrameHeightWithSpacing() ) } ) )
+        if ( const ScopedEditorChild listScope = EditorWidgets::beginChild( "##areaList", EditorSize{ EditorWidth::inherit(), EditorHeight::fillLeaving( ImGui::GetFrameHeightWithSpacing() ) } ) )
         {
-            for ( uint32 area = 0; area < static_cast<uint32>( areas.size() ); ++area )
+            for ( uint32 area = 0; area < static_cast<uint32>( listArea.size() ); ++area )
             {
                 const ScopedEditorID idScope( static_cast<int32>( area ) );
-                if ( EditorWidgets::drawSelectable( { areas[area]._id.c_str(), area == _selectedArea } ) )
+                if ( EditorWidgets::drawSelectable( { listArea[area]._id.c_str(), area == _selectedArea } ) )
                     pressed = area;
-                EditorAutomationTags::recordFormat( "areaGraph.item.%#", areas[area]._id ); // 시나리오가 방을 고른다(editor/area_graph_edit)
+                EditorAutomationTags::recordFormat( "areaGraph.item.%#", listArea[area]._id ); // 시나리오가 방을 고른다(editor/area_graph_edit)
             }
         }
         if ( pressed.has_value() )
@@ -195,16 +195,16 @@ namespace sw::editor
 
     void AreaGraphPanel::drawMap()
     {
-        const vector<AreaRow>& areas = _model.getAreaRows();
+        const vector<AreaRow>& listArea = _model.getAreaRows();
         // 지도는 방 좌표 그대로(x 가 가로, y 가 세로)이고 모든 방을 담는다.
         float2 viewMin{};
         float2 viewMax{ kMapMinExtent, kMapMinExtent };
-        if ( areas.empty() == false )
+        if ( listArea.empty() == false )
         {
-            viewMin = areas.front()._min;
-            viewMax = areas.front()._max;
+            viewMin = listArea.front()._min;
+            viewMax = listArea.front()._max;
         }
-        for ( const AreaRow& area : areas )
+        for ( const AreaRow& area : listArea )
         {
             viewMin = float2{ MathUtil::min( viewMin._x, area._min._x ), MathUtil::min( viewMin._y, area._min._y ) };
             viewMax = float2{ MathUtil::max( viewMax._x, area._max._x ), MathUtil::max( viewMax._y, area._max._y ) };
@@ -218,13 +218,13 @@ namespace sw::editor
         float2           movedCorner{};
         optional<float2> resizedCorner;
         {
-            EditorPlaneCanvas canvas( "##areaMap", EditorHeight::lines( kMapLines ), viewMin, viewMax, _stateMap );
+            EditorPlaneCanvas canvas( "##areaMap", EditorHeight::lines( kMapLines ), viewMin, viewMax, _mapState );
             canvas.drawGrid( "areaGraph.map" );
-            vector<float2> centers; // 끄는 방은 놓일 자리의 가운데다 — 연결 선이 따라간다
-            centers.reserve( areas.size() );
-            for ( uint32 area = 0; area < static_cast<uint32>( areas.size() ); ++area )
+            vector<float2> listCenter; // 끄는 방은 놓일 자리의 가운데다 — 연결 선이 따라간다
+            listCenter.reserve( listArea.size() );
+            for ( uint32 area = 0; area < static_cast<uint32>( listArea.size() ); ++area )
             {
-                const AreaRow&                row       = areas[area];
+                const AreaRow&                row       = listArea[area];
                 const bool                    bSelected = area == _selectedArea;
                 const float2                  center    = row.getCenter();
                 const EditorPlaneHandleResult handle    = canvas.drawHandle( static_cast<int32>( area ), center, bSelected );
@@ -236,7 +236,7 @@ namespace sw::editor
                 float2       corner = row._max + shift;
                 if ( bSelected )
                 {
-                    const EditorPlaneHandleResult cornerHandle = canvas.drawHandle( static_cast<int32>( areas.size() ), corner, true );
+                    const EditorPlaneHandleResult cornerHandle = canvas.drawHandle( static_cast<int32>( listArea.size() ), corner, true );
                     EditorAutomationTags::record( "areaGraph.corner" );
                     corner = cornerHandle._position;
                     if ( cornerHandle._bReleased )
@@ -250,13 +250,13 @@ namespace sw::editor
                     moved       = area;
                     movedCorner = row._min + shift;
                 }
-                centers.push_back( handle._position );
+                listCenter.push_back( handle._position );
             }
             for ( const AreaLinkRow& link : _model.getLinkRows() )
             {
                 // 잠긴 연결(조건이 있다)은 강조색, 늘 열린 연결은 흐린 색
                 const uint32 color = ImGui::GetColorU32( link._requires.empty() ? ImGuiCol_TextDisabled : ImGuiCol_PlotHistogram );
-                canvas.drawLine( centers[link._from], centers[link._to], color, kLinkThickness );
+                canvas.drawLine( listCenter[link._from], listCenter[link._to], color, kLinkThickness );
             }
         }
         if ( moved.has_value() )
@@ -311,17 +311,17 @@ namespace sw::editor
     void AreaGraphPanel::drawLinkDetail()
     {
         ImGui::SeparatorText( SW_LOCKEY( "EdAreaGraph", "Links" ) );
-        const vector<AreaRow>&     areas = _model.getAreaRows();
-        const vector<AreaLinkRow>& links = _model.getLinkRows();
-        bool                       bAny  = false;
-        for ( uint32 index = 0; index < static_cast<uint32>( links.size() ); ++index )
+        const vector<AreaRow>&     listArea = _model.getAreaRows();
+        const vector<AreaLinkRow>& listLink = _model.getLinkRows();
+        bool                       bAny     = false;
+        for ( uint32 index = 0; index < static_cast<uint32>( listLink.size() ); ++index )
         {
-            const AreaLinkRow& link = links[index];
+            const AreaLinkRow& link = listLink[index];
             if ( link._from != _selectedArea && link._to != _selectedArea )
                 continue;
             bAny = true;
             const ScopedEditorID idScope( static_cast<int32>( index ) );
-            ImGui::Text( "%s %s %s", areas[link._from]._id.c_str(), link._bOneWay ? "->" : "<->", areas[link._to]._id.c_str() );
+            ImGui::Text( "%s %s %s", listArea[link._from]._id.c_str(), link._bOneWay ? "->" : "<->", listArea[link._to]._id.c_str() );
             const bool bRemove = EditorWidgets::drawInlineButton( { EditorButtonType::Text, SW_LOCKEY( "EdPlugin", "Remove" ) } );
             EditorAutomationTags::recordFormat( "areaGraph.removeLink.%#", index );
             if ( bRemove )

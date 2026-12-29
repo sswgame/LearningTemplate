@@ -56,14 +56,14 @@ namespace sw
         /** @brief 전이 중인지 반환합니다. */
         bool isActive() const { return _bActive == SW_TRUE; }
         /** @brief 오프셋을 가진 본 수입니다. */
-        uint32 getBoneCount() const { return static_cast<uint32>( _translationOffsets.size() ); }
+        uint32 getBoneCount() const { return static_cast<uint32>( _listTranslationOffset.size() ); }
 
     private:
-        vector<float3> _translationOffsets;    ///< 본마다 시작 위치 오프셋(source - target)
-        vector<float3> _translationVelocities; ///< 본마다 시작 위치 속도 차이(source 속도 - target 속도)
-        vector<float3> _rotationOffsets;       ///< 본마다 시작 회전 오프셋(축-각 벡터)
-        vector<float3> _rotationVelocities;    ///< 본마다 시작 각속도 차이(축-각 벡터 / 초)
-        Duration       _halfLife;              ///< 감쇠 식에서 쓸 때 초로 바꾼다
+        vector<float3> _listTranslationOffset;   ///< 본마다 시작 위치 오프셋(source - target)
+        vector<float3> _listTranslationVelocity; ///< 본마다 시작 위치 속도 차이(source 속도 - target 속도)
+        vector<float3> _listRotationOffset;      ///< 본마다 시작 회전 오프셋(축-각 벡터)
+        vector<float3> _listRotationVelocity;    ///< 본마다 시작 각속도 차이(축-각 벡터 / 초)
+        Duration       _halfLife;                ///< 감쇠 식에서 쓸 때 초로 바꾼다
         float32        _elapsedSeconds;
         uint8          _bActive;
     };

@@ -107,7 +107,7 @@ namespace sw
          * @brief 이 빛 원소 바로 뒤에 붙는 원소를 씁니다(자유 모양 2D 빛의 변). 기본은 없습니다.
          * @details 셰이더는 빛 원소의 개수 칸(자유 모양은 `_extra.z`)만큼 뒤 원소를 읽는다 — 모으는 쪽(`GPULightBuffer::collectSceneLights`)이 `writeGPULight` 바로 다음에 부른다.
          */
-        virtual void appendGPUTrailingElements( vector<GPULight>& /*inoutLights*/ ) const {}
+        virtual void appendGPUTrailingElements( vector<GPULight>& /*inoutListLight*/ ) const {}
         /**
          * @brief 이 빛의 확장 원소(조명 채널 · 쿠키 · 빛 축)를 @p outExtension 에 씁니다.
          * @details 확장을 받는 종류(`LightFeatureFlags::Extension`, 3D 빛)만 모으는 쪽(`GPULightBuffer::collectSceneLights`)이 부른다. IES 프로필 자리는 프로브 버퍼를 쥔 모으는 쪽이 채우고,

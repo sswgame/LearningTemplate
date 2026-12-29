@@ -20,7 +20,7 @@ namespace sw
     namespace
     {
         // 층은 팀 × 종류마다 하나다. 이름이 층의 열쇠라 팀마다 이름이 다르다. 사용자 수 0 — 원천이 셀을 걸면 바로 맞추고, 읽는 쪽은 질의만 한다.
-        const SpatialGridLayerDesc kStimulusLayers[AIStimulusSourceComponent::kTeamCount][kEnumCount<AIStimulusType>] = {
+        const SpatialGridLayerDesc kArrStimulusLayer[AIStimulusSourceComponent::kTeamCount][kEnumCount<AIStimulusType>] = {
             {{ "AIStimulusSight0", WorldPlane::XZ, 0 }, { "AIStimulusHearing0", WorldPlane::XZ, 0 }},
             {{ "AIStimulusSight1", WorldPlane::XZ, 0 }, { "AIStimulusHearing1", WorldPlane::XZ, 0 }},
             {{ "AIStimulusSight2", WorldPlane::XZ, 0 }, { "AIStimulusHearing2", WorldPlane::XZ, 0 }},
@@ -33,7 +33,7 @@ namespace sw
         , _bVisible{ SW_TRUE }
         , _bClearPending{ SW_FALSE }
         , _noiseRadius{ 0.0f }
-        , _entries{}
+        , _arrEntry{}
     {
         setCanEverTick( false ); // 자리는 색인이 따라간다
     }
@@ -41,7 +41,7 @@ namespace sw
     const SpatialGridLayerDesc& AIStimulusSourceComponent::getLayer( uint8 team, AIStimulusType type )
     {
         SW_ASSERT( team < kTeamCount && type < AIStimulusType::Count );
-        return kStimulusLayers[team < kTeamCount ? team : 0][static_cast<size_t>( type )];
+        return kArrStimulusLayer[team < kTeamCount ? team : 0][static_cast<size_t>( type )];
     }
 
     void AIStimulusSourceComponent::setTeam( uint8 team )
@@ -103,13 +103,13 @@ namespace sw
             return;
         }
         if ( _bVisible )
-            SpatialLayerUtil::syncEntry( *this, getLayer( _team, AIStimulusType::Sight ), 0.0f, _entries[static_cast<size_t>( AIStimulusType::Sight )] );
-        SpatialLayerUtil::syncEntry( *this, getLayer( _team, AIStimulusType::Hearing ), _noiseRadius, _entries[static_cast<size_t>( AIStimulusType::Hearing )] );
+            SpatialLayerUtil::syncEntry( *this, getLayer( _team, AIStimulusType::Sight ), 0.0f, _arrEntry[static_cast<size_t>( AIStimulusType::Sight )] );
+        SpatialLayerUtil::syncEntry( *this, getLayer( _team, AIStimulusType::Hearing ), _noiseRadius, _arrEntry[static_cast<size_t>( AIStimulusType::Hearing )] );
     }
 
     void AIStimulusSourceComponent::removeFromIndex( GameObjectManager& manager )
     {
-        for ( SlotHandle& entry : _entries )
+        for ( SlotHandle& entry : _arrEntry )
         {
             SpatialLayerUtil::removeEntry( manager, entry );
         }
@@ -142,21 +142,21 @@ namespace sw
     void AIStimulusSourceComponent::applyHearingExtent()
     {
         const GameObjectManager* pManager = findManager();
-        if ( pManager == nullptr || _entries[static_cast<size_t>( AIStimulusType::Hearing )].isValid() == false )
+        if ( pManager == nullptr || _arrEntry[static_cast<size_t>( AIStimulusType::Hearing )].isValid() == false )
             return;
         // 틱(워커)에서도 불린다 — 색인은 게임 스레드에서만 고친다(`InteractableComponent::syncSpatialExtent` 와 같다).
         pManager->executeOrDeferPostTickOnComponent( *this, []( AIStimulusSourceComponent& component )
         {
             GameObjectManager* pTarget = component.findMutableManager();
-            const SlotHandle   entry   = component._entries[static_cast<size_t>( AIStimulusType::Hearing )];
+            const SlotHandle   entry   = component._arrEntry[static_cast<size_t>( AIStimulusType::Hearing )];
             if ( pTarget != nullptr && entry.isValid() )
                 pTarget->getSubsystem<SceneSpatialGridSubsystem>().setExtent( entry, component._noiseRadius );
         } );
     }
 
-    void AIStimulusSourceComponent::collectStimuli( const GameObjectManager& manager, uint8 ownTeam, const float3& eye, float32 range, float32 hearingScale, vector<AIStimulus>& outStimuli, vector<Component*>& inoutKeys )
+    void AIStimulusSourceComponent::collectStimuli( const GameObjectManager& manager, uint8 ownTeam, const float3& eye, float32 range, float32 hearingScale, vector<AIStimulus>& outListStimulus, vector<Component*>& inoutListKey )
     {
-        outStimuli.clear();
+        outListStimulus.clear();
         const SceneSpatialGridSubsystem& grid = manager.getSubsystem<SceneSpatialGridSubsystem>();
         for ( uint8 team = 0; team < kTeamCount; ++team )
         {
@@ -164,14 +164,14 @@ namespace sw
                 continue;
             for ( size_t typeIndex = 0; typeIndex < kEnumCount<AIStimulusType>; ++typeIndex )
             {
-                const SpatialGridLayerDesc& layer = kStimulusLayers[team][typeIndex];
+                const SpatialGridLayerDesc& layer = kArrStimulusLayer[team][typeIndex];
                 if ( grid.isActive( layer ) == false )
                     continue;
                 // 소리 층은 항목 반 크기가 소리 반경이라 같은 상자로 "상자 + 반경 안" 이 걸린다. 밝은 귀는 반경 × 배율까지 들으므로 넘는 몫만큼 상자를 넓힌다.
                 const bool    bHearing = typeIndex == static_cast<size_t>( AIStimulusType::Hearing );
                 const float32 half     = bHearing && hearingScale > 1.0f ? range + ( hearingScale - 1.0f ) * grid.getMaxExtent( layer ) : range;
-                grid.queryAround( layer, eye, half, inoutKeys );
-                for ( Component* pKey : inoutKeys )
+                grid.queryAround( layer, eye, half, inoutListKey );
+                for ( Component* pKey : inoutListKey )
                 {
                     // 이 층들의 열쇠는 원천 자신이다(`onRegister`). 해제가 항목을 빼므로 살아 있다.
                     const AIStimulusSourceComponent& source = *static_cast<const AIStimulusSourceComponent*>( pKey );
@@ -183,11 +183,11 @@ namespace sw
                     if ( typeIndex == static_cast<size_t>( AIStimulusType::Sight ) )
                     {
                         if ( TargetFilter::isSelectable( owner ) )
-                            outStimuli.push_back( AIStimulus::makeSight( position, owner.getHandle().value() ) );
+                            outListStimulus.push_back( AIStimulus::makeSight( position, owner.getHandle().value() ) );
                     }
                     else if ( source._noiseRadius > 0.0f )
                     {
-                        outStimuli.push_back( AIStimulus::makeHearing( position, owner.getHandle().value(), source._noiseRadius ) ); // 조용한 원천은 소리 자극이 아니다
+                        outListStimulus.push_back( AIStimulus::makeHearing( position, owner.getHandle().value(), source._noiseRadius ) ); // 조용한 원천은 소리 자극이 아니다
                     }
                 }
             }

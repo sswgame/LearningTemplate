@@ -25,8 +25,8 @@ namespace
         static PackDigest makeDigest( uint16 value )
         {
             PackDigest digest;
-            digest._byteArray[kPackDigestSize - 2] = static_cast<uint8>( value >> 8 );
-            digest._byteArray[kPackDigestSize - 1] = static_cast<uint8>( value & 0xFFu );
+            digest._arrByte[kPackDigestSize - 2] = static_cast<uint8>( value >> 8 );
+            digest._arrByte[kPackDigestSize - 1] = static_cast<uint8>( value & 0xFFu );
             return digest;
         }
 
@@ -41,7 +41,7 @@ namespace
             settings._maxEntryBytes         = 4096;
             settings._maxUnpackedBytes      = 16 * 4096;
             settings._packBlockSize         = kPackMinBlockSize;
-            settings._overridablePrefixes = { "game/data/test/" };
+            settings._listOverridablePrefix = { "game/data/test/" };
             return settings;
         }
 
@@ -62,19 +62,19 @@ namespace
             dependency._id         = string{ id };
             dependency._minVersion = ModuleVersion{ 1, 0, 0 };
             dependency._bOptional  = bOptional;
-            manifest._dependencies.push_back( dependency );
+            manifest._listDependency.push_back( dependency );
         }
 
         /** @brief 순서를 id 글(`a,b,c`)로 돌려줍니다. 거절이면 `<rejected>` 입니다. */
-        static string resolveIDs( const vector<ModManifest>& manifests )
+        static string resolveIDs( const vector<ModManifest>& listManifest )
         {
-            vector<size_t> orders;
-            if ( ModResolver::tryResolveOrder( manifests, makeSettings(), orders ) == false )
+            vector<size_t> listOrder;
+            if ( ModResolver::tryResolveOrder( listManifest, makeSettings(), listOrder ) == false )
                 return "<rejected>";
             StringBuilder<constant::buffer::kMax256> text;
-            for ( const size_t index : orders )
+            for ( const size_t index : listOrder )
             {
-                text.appendFormat( "%#%#", text.size() == 0 ? "" : ",", manifests[index]._id );
+                text.appendFormat( "%#%#", text.size() == 0 ? "" : ",", listManifest[index]._id );
             }
             return text.toString();
         }
@@ -103,10 +103,10 @@ SW_TEST_CASE( ModManifestTest, ReadsEveryField )
     SW_EXPECT_EQUAL( string( "1.2.3" ), manifest._version.toString() );
     SW_EXPECT_EQUAL( 4u, manifest._maxContentVersion );
     SW_EXPECT_EQUAL( -5, manifest._priority );
-    SW_REQUIRE_EQUAL( size_t{ 2 }, manifest._dependencies.size() );
-    SW_EXPECT_TRUE( manifest._dependencies[1]._bOptional );
-    SW_EXPECT_EQUAL( string( "dark_mode" ), manifest._conflicts[0] );
-    SW_EXPECT_EQUAL( string( "game/data/test/welcome.xml" ), manifest._overrides[0] );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, manifest._listDependency.size() );
+    SW_EXPECT_TRUE( manifest._listDependency[1]._bOptional );
+    SW_EXPECT_EQUAL( string( "dark_mode" ), manifest._listConflict[0] );
+    SW_EXPECT_EQUAL( string( "game/data/test/welcome.xml" ), manifest._listOverride[0] );
     SW_EXPECT_EQUAL( string( "mods/lantern_2" ), ModManifest::makePackRoot( manifest._id ) );
 }
 
@@ -119,9 +119,9 @@ SW_TEST_CASE( ModManifestTest, ReadsLayersUnderTheOverrideRules )
         <Layer path="game/data/test/monsters.xml"/>
     </Mod>)",
                                                 "test", manifest ) );
-    SW_REQUIRE_EQUAL( size_t{ 2 }, manifest._layers.size() );
-    SW_EXPECT_EQUAL( string( "game/data/test/monsters.xml" ), manifest._layers[1] );
-    SW_EXPECT_TRUE( manifest._overrides.empty() );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, manifest._listLayer.size() );
+    SW_EXPECT_EQUAL( string( "game/data/test/monsters.xml" ), manifest._listLayer[1] );
+    SW_EXPECT_TRUE( manifest._listOverride.empty() );
     SW_EXPECT_EQUAL( string( "mods/tide/layer" ), ModManifest::makeLayerRoot( manifest._id ) );
 
     SW_EXPECT_LOG( "ModManifest.DuplicateOverride" ); // 같은 에셋을 덮어쓰면서 층을 얹는다
@@ -133,14 +133,14 @@ SW_TEST_CASE( ModManifestTest, ReadsLayersUnderTheOverrideRules )
         ModManifest::parseXMLText( R"(<Mod id="a" version="1.0.0" minContentVersion="1" maxContentVersion="1" priority="0"><Layer path="mods/b/data/q.xml"/></Mod>)", "test", manifest ) );
 
     // 정책 밖의 층은 거절, 두 모드가 같은 표에 얹는 것은 충돌이 아니다.
-    vector<ModManifest> manifests{ ModManifestTestInternal::makeManifest( "outside", 0 ) };
-    manifests[0]._layers.push_back( "game/test/database.xml" );
+    vector<ModManifest> listManifest{ ModManifestTestInternal::makeManifest( "outside", 0 ) };
+    listManifest[0]._listLayer.push_back( "game/test/database.xml" );
     SW_EXPECT_LOG( "ModResolver.LayerNotAllowed" );
-    SW_EXPECT_EQUAL( string( "<rejected>" ), ModManifestTestInternal::resolveIDs( manifests ) );
-    manifests = { ModManifestTestInternal::makeManifest( "first", 0 ), ModManifestTestInternal::makeManifest( "second", 1 ) };
-    manifests[0]._layers.push_back( "game/data/test/quests.xml" );
-    manifests[1]._layers.push_back( "game/data/test/quests.xml" );
-    SW_EXPECT_EQUAL( string( "first,second" ), ModManifestTestInternal::resolveIDs( manifests ) );
+    SW_EXPECT_EQUAL( string( "<rejected>" ), ModManifestTestInternal::resolveIDs( listManifest ) );
+    listManifest = { ModManifestTestInternal::makeManifest( "first", 0 ), ModManifestTestInternal::makeManifest( "second", 1 ) };
+    listManifest[0]._listLayer.push_back( "game/data/test/quests.xml" );
+    listManifest[1]._listLayer.push_back( "game/data/test/quests.xml" );
+    SW_EXPECT_EQUAL( string( "first,second" ), ModManifestTestInternal::resolveIDs( listManifest ) );
 }
 
 // id 는 폴더 이름과 에셋 경로가 된다 — 구분자 · `..` · 대문자 · 드라이브는 형식에서 막는다.
@@ -221,7 +221,7 @@ SW_TEST_CASE( ModResolverTest, RejectsBrokenSets )
     SW_EXPECT_LOG( "ModResolver.MissingDependency" );
     SW_EXPECT_EQUAL( string( "<rejected>" ), Internal::resolveIDs( { needsBase } ) );
 
-    needsBase._dependencies[0]._minVersion = ModuleVersion{ 2, 0, 0 };
+    needsBase._listDependency[0]._minVersion = ModuleVersion{ 2, 0, 0 };
     SW_EXPECT_LOG( "ModResolver.DependencyTooOld" );
     SW_EXPECT_EQUAL( string( "<rejected>" ), Internal::resolveIDs( { needsBase, Internal::makeManifest( "base", 0 ) } ) );
 
@@ -233,7 +233,7 @@ SW_TEST_CASE( ModResolverTest, RejectsBrokenSets )
     SW_EXPECT_EQUAL( string( "<rejected>" ), Internal::resolveIDs( { first, second } ) );
 
     ModManifest light = Internal::makeManifest( "light", 0 );
-    light._conflicts.push_back( "dark" );
+    light._listConflict.push_back( "dark" );
     SW_EXPECT_LOG( "ModResolver.Conflict" );
     SW_EXPECT_EQUAL( string( "<rejected>" ), Internal::resolveIDs( { light, Internal::makeManifest( "dark", 0 ) } ) );
 
@@ -243,7 +243,7 @@ SW_TEST_CASE( ModResolverTest, RejectsBrokenSets )
     SW_EXPECT_EQUAL( string( "<rejected>" ), Internal::resolveIDs( { future } ) );
 
     ModManifest engineSkin = Internal::makeManifest( "engine_skin", 0 );
-    engineSkin._overrides.push_back( "engine/shaders/core.hlsl" );
+    engineSkin._listOverride.push_back( "engine/shaders/core.hlsl" );
     SW_EXPECT_LOG( "ModResolver.OverrideNotAllowed" );
     SW_EXPECT_EQUAL( string( "<rejected>" ), Internal::resolveIDs( { engineSkin } ) );
 
@@ -259,9 +259,9 @@ SW_TEST_CASE( ModResolverTest, OverrideCollisionNeedsADependency )
 {
     using Internal  = ModManifestTestInternal;
     ModManifest red = Internal::makeManifest( "red", 0 );
-    red._overrides.push_back( "game/data/test/welcome.xml" );
+    red._listOverride.push_back( "game/data/test/welcome.xml" );
     ModManifest blue = Internal::makeManifest( "blue", 1 );
-    blue._overrides.push_back( "game/data/test/welcome.xml" );
+    blue._listOverride.push_back( "game/data/test/welcome.xml" );
     SW_EXPECT_LOG( "ModResolver.OverrideCollision" );
     SW_EXPECT_EQUAL( string( "<rejected>" ), Internal::resolveIDs( { red, blue } ) );
 
@@ -321,7 +321,7 @@ SW_TEST_CASE( ModSetDigestTest, ForgedTextWithDuplicatesOrTooManyEntriesIsRefuse
     }
     SW_EXPECT_LOG( "ModSetDigest.TooManyEntries" );
     SW_EXPECT_FALSE( ModSetDigest::parseText( many, parsed ) );
-    SW_EXPECT_TRUE( parsed._entries.empty() );
+    SW_EXPECT_TRUE( parsed._listEntry.empty() );
 }
 
 // 제거된 모드가 든 세이브는 읽지 않는다. 새로 켠 모드는 받는다.

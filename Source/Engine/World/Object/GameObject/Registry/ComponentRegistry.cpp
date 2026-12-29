@@ -23,13 +23,13 @@ namespace sw
         /** @brief 등록이 없는 칸을 물으면 돌려주는 빈 목록입니다. */
         const vector<ComponentRegistry::Entry>& getEmptyList()
         {
-            static const vector<ComponentRegistry::Entry> s_emptyList;
-            return s_emptyList;
+            static const vector<ComponentRegistry::Entry> s_listEmpty;
+            return s_listEmpty;
         }
     } // namespace
 
     ComponentRegistry::ComponentRegistry()
-        : _bucketMap{}
+        : _mapBucket{}
         , _mutex{}
     {
     }
@@ -80,8 +80,8 @@ namespace sw
 
     ComponentRegistry::Bucket* ComponentRegistry::findBucket( uint32 typeKey, uint32 channel ) const
     {
-        const auto found = _bucketMap.find( makeBucketKey( typeKey, channel ) );
-        return found != _bucketMap.end() ? found->second.get() : nullptr;
+        const auto found = _mapBucket.find( makeBucketKey( typeKey, channel ) );
+        return found != _mapBucket.end() ? found->second.get() : nullptr;
     }
 
     void ComponentRegistry::addEntry( uint32 typeKey, uint32 channel, Component* pComponent )
@@ -91,10 +91,10 @@ namespace sw
         ScopedLock<mutex> lock{ _mutex };
         Bucket*           pBucket = findBucket( typeKey, channel );
         if ( pBucket == nullptr )
-            pBucket = _bucketMap.try_emplace( makeBucketKey( typeKey, channel ), sw::make_unique<Bucket>() ).first->second.get();
-        if ( pBucket->_componentToSerial.try_emplace( pComponent, pBucket->_nextSerial ).second == false )
+            pBucket = _mapBucket.try_emplace( makeBucketKey( typeKey, channel ), sw::make_unique<Bucket>() ).first->second.get();
+        if ( pBucket->_mapComponentToSerial.try_emplace( pComponent, pBucket->_nextSerial ).second == false )
             return; // 이미 있다(멱등)
-        pBucket->_entries.push_back( Entry{ pComponent, pComponent->getHandle(), pBucket->_nextSerial } );
+        pBucket->_listEntry.push_back( Entry{ pComponent, pComponent->getHandle(), pBucket->_nextSerial } );
         ++pBucket->_nextSerial;
     }
 
@@ -106,19 +106,19 @@ namespace sw
         Bucket*           pBucket = findBucket( typeKey, channel );
         if ( pBucket == nullptr )
             return;
-        const auto found = pBucket->_componentToSerial.find( pComponent );
-        if ( found == pBucket->_componentToSerial.end() )
+        const auto found = pBucket->_mapComponentToSerial.find( pComponent );
+        if ( found == pBucket->_mapComponentToSerial.end() )
             return;
         // 순서를 지키며 뺀다 — 모두 도는 순회의 차례가 실행마다 같다. 순번이 오름차순이라 자리는 이분 검색이고, 뒤쪽은 바이트로 당긴다.
-        const auto itEntry = VectorUtil::lowerBoundBy<&Entry::_serial>( pBucket->_entries, found->second );
-        pBucket->_entries.erase( itEntry );
-        pBucket->_componentToSerial.erase( found );
+        const auto itEntry = VectorUtil::lowerBoundBy<&Entry::_serial>( pBucket->_listEntry, found->second );
+        pBucket->_listEntry.erase( itEntry );
+        pBucket->_mapComponentToSerial.erase( found );
     }
 
     const vector<ComponentRegistry::Entry>& ComponentRegistry::findEntries( uint32 typeKey, uint32 channel ) const
     {
         const Bucket* pBucket = findBucket( typeKey, channel );
-        return pBucket != nullptr ? pBucket->_entries : getEmptyList();
+        return pBucket != nullptr ? pBucket->_listEntry : getEmptyList();
     }
 
     void ComponentRegistry::reportDuplicateUnique( const TypeInfo* pType, const Component& first, const Component& second )

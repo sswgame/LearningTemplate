@@ -50,7 +50,7 @@ namespace sw::editor
     struct EditorVisualizerStats
     {
         EditorDebugDrawStats                        _debugDraw{};
-        EnumArray<EditorVisualizerStatSlot, uint32> _drawnCounts{}; ///< 칸마다 지난 프레임에 그린 선 · 글자 수(시나리오 감시 값 `Editor.PhysicsShapeSegments` 들이 읽는다)
+        EnumArray<EditorVisualizerStatSlot, uint32> _arrDrawnCount{}; ///< 칸마다 지난 프레임에 그린 선 · 글자 수(시나리오 감시 값 `Editor.PhysicsShapeSegments` 들이 읽는다)
     };
 
     class EditorViewportToolSubsystem;
@@ -67,7 +67,7 @@ namespace sw::editor
         /** @brief 씬의 카메라 레지스트리입니다. 프러스텀 시각화가 씬 전체를 스캔하지 않게 합니다. 매니저가 없으면 nullptr 입니다. */
         const CameraRegistry* _pCameraRegistry{ nullptr };
         /** @brief 씬의 콜라이더 레지스트리 목록입니다(`ScenePhysicsSubsystem::getColliders2D`). 매니저가 없으면 nullptr 입니다. */
-        const vector<BoxCollider2DComponent*>* _pColliders{ nullptr };
+        const vector<BoxCollider2DComponent*>* _pListCollider{ nullptr };
         /** @brief 이번 프레임의 디버그 도형 큐입니다(`DebugDrawQueueSubsystem` 엔진 서비스). 없으면 nullptr 입니다. */
         const DebugDrawQueueSubsystem* _pDebugDrawQueue{ nullptr };
         /** @brief 이 프레임의 씬 오브젝트 매니저입니다. 씬 서브시스템(내비게이션)을 읽는 시각화가 씁니다. 활성 씬이 없으면 nullptr 입니다. */
@@ -125,16 +125,16 @@ namespace sw::editor
         static const EditorVisualizerRegistration& getAt( uint32 index );
         /**
          * @brief 모은 도형 값(@p drawList, `EditorVisualizerDrawList::gatherAll`)을 그리고, @p toggles 에서 켜진 도구(`_pTool`)를 부릅니다.
-         * @details 도형을 그릴 때 화면에 남은 선 · 글자 수를 `args._pStats` 에 적는다(통계는 매 프레임 다시 센다). 아이콘 배지는 그은 화면 자리를 @p outScreenBillboards 에 남긴다(먼저 비운다) —
+         * @details 도형을 그릴 때 화면에 남은 선 · 글자 수를 `args._pStats` 에 적는다(통계는 매 프레임 다시 센다). 아이콘 배지는 그은 화면 자리를 @p outListScreenBillboard 에 남긴다(먼저 비운다) —
          *          클릭 선택(`EditorViewportPicker`)이 그 목록으로 배지를 집는다.
          */
         static void drawAll( const EditorViewportVisualizerArgs& args, const EditorVisualizerToggles& toggles, const EditorVisualizerDrawList& drawList,
-                             vector<EditorVisualizerScreenBillboard>& outScreenBillboards );
+                             vector<EditorVisualizerScreenBillboard>& outListScreenBillboard );
         /**
          * @brief 월드 선분 값들을 캔버스에 긋습니다(근평면에서 잘라 투영, 테마 색 역할을 푼다). 그린 선분 수를 돌려준다(다 잘린 것은 빼고).
          * @details 미리보기 패널처럼 시각화 등록 밖에서 모은 선(소켓 축 · 관통 점 …)을 같은 규칙으로 그릴 때 쓴다.
          */
-        static uint32 drawLines( ImDrawList* pDrawList, const float4x4& viewProj, const float2& canvasPosition, const float2& canvasSize, const vector<EditorVisualizerLine>& lines );
+        static uint32 drawLines( ImDrawList* pDrawList, const float4x4& viewProj, const float2& canvasPosition, const float2& canvasSize, const vector<EditorVisualizerLine>& listLine );
     };
 } // namespace sw::editor
 

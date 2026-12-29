@@ -22,7 +22,7 @@ const kGuidC = 'c'.repeat(32);
 
 function makeMeta(guid, listOutput = []) {
     const rows = listOutput.map(([name, outputGuid]) => `\t\t<AssetImportOutput _name="${name}"\n\t\t                   _guid="${outputGuid}" />\n`).join('');
-    return listOutput.length === 0 ? `<AssetMeta _guid="${guid}" _source="x" />` : `<AssetMeta _guid="${guid}" _source="x">\n\t<_outputs>\n${rows}\t</_outputs>\n</AssetMeta>`;
+    return listOutput.length === 0 ? `<AssetMeta _guid="${guid}" _source="x" />` : `<AssetMeta _guid="${guid}" _source="x">\n\t<_listOutput>\n${rows}\t</_listOutput>\n</AssetMeta>`;
 }
 
 function writeFile(root, relativePath, text) {

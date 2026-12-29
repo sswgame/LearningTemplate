@@ -21,7 +21,7 @@ namespace sw
 
     /**
      * @class ContentRuleCatalog
-     * @brief `<ContentRuleCatalog><Rule id="difficulty" minValue="0" maxValue="2" defaultValue="1" choices="Easy, Normal, Hard"/></ContentRuleCatalog>` 를 읽습니다. 연령 제한은 `<Rule>` 의 `<AgeLimit belowAge maxValue/>` 자식입니다.
+     * @brief `<ContentRuleCatalog><Rule id="difficulty" minValue="0" maxValue="2" defaultValue="1" listChoice="Easy, Normal, Hard"/></ContentRuleCatalog>` 를 읽습니다. 연령 제한은 `<Rule>` 의 `<AgeLimit belowAge maxValue/>` 자식입니다.
      */
     class SW_GAME_API ContentRuleCatalog : public GameCatalog<ContentRuleDef, XMLCatalog<ContentRuleCatalog>>
     {
@@ -31,15 +31,15 @@ namespace sw
         ContentRuleCatalog();
 
         /** @brief 이 에셋 종류의 접미사입니다(`AssetRef<ContentRuleCatalog>` 가 접미사로 가른다). */
-        static constexpr AssetSuffix kAssetSuffixes[] = {
+        static constexpr AssetSuffix kArrAssetSuffix[] = {
             { ".contentrules.xml", AssetSuffixRole::Plain },
         };
-        static constexpr AssetTypeDesc kAssetType{ "ContentRuleCatalog", kAssetSuffixes, static_cast<uint32>( SW_COUNT_OF( kAssetSuffixes ) ), {}, 0, {} };
+        static constexpr AssetTypeDesc kAssetType{ "ContentRuleCatalog", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} };
 
         /** @brief 등급 카탈로그의 지역 등급 표 · 나이 구간 · 정책 · 가릴 말입니다. 규칙만 적는 카탈로그는 비어 있습니다. */
-        const vector<ContentRegionRating>&  getRatings() const { return _ratings; }
-        const vector<ContentAgeBand>&       getBands() const { return _bands; }
-        const vector<ContentProfanityWord>& getProfanity() const { return _profanities; }
+        const vector<ContentRegionRating>&  getRatings() const { return _listRating; }
+        const vector<ContentAgeBand>&       getBands() const { return _listBand; }
+        const vector<ContentProfanityWord>& getProfanity() const { return _listProfanity; }
         const ContentRatingPolicy&          getPolicy() const { return _policy; }
 
     private:
@@ -50,9 +50,9 @@ namespace sw
 
     private:
         XMLCatalogFieldList<ContentRuleCatalog> _elementRows{};
-        vector<ContentRegionRating>             _ratings{ _elementRows.add<&ContentRuleCatalog::_ratings>( "Rating" ) };
-        vector<ContentAgeBand>                  _bands{ _elementRows.add<&ContentRuleCatalog::_bands>( "Band" ) };
-        vector<ContentProfanityWord>            _profanities{ _elementRows.add<&ContentRuleCatalog::_profanities>( "Profanity" ) };
+        vector<ContentRegionRating>             _listRating{ _elementRows.add<&ContentRuleCatalog::_listRating>( "Rating" ) };
+        vector<ContentAgeBand>                  _listBand{ _elementRows.add<&ContentRuleCatalog::_listBand>( "Band" ) };
+        vector<ContentProfanityWord>            _listProfanity{ _elementRows.add<&ContentRuleCatalog::_listProfanity>( "Profanity" ) };
         ContentRatingPolicy                     _policy{ _elementRows.add<&ContentRuleCatalog::_policy>( "Policy" ) };
     };
 

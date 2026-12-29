@@ -95,21 +95,21 @@ namespace sw::editor
         // ------------------------------------------------------------------------------
         // 창이 그리는 행 만들기(엔진 상태 → 값)
         // ------------------------------------------------------------------------------
-        /** @brief @p names 에서 @p filter 를 (대소문자 무시) 품은 이름만 사전순으로 @p outNames 에 담습니다. 필터가 비면 전부입니다. */
-        static void filterEventNames( const vector<hashed_string>& names, string_view filter, vector<hashed_string>& outNames );
+        /** @brief @p listName 에서 @p filter 를 (대소문자 무시) 품은 이름만 사전순으로 @p outListName 에 담습니다. 필터가 비면 전부입니다. */
+        static void filterEventNames( const vector<hashed_string>& listName, string_view filter, vector<hashed_string>& outListName );
         /**
          * @brief 오디오 서비스가 돌면 그 엔진이 게시한 통계를 @p outStats 에 담고 true 입니다. 서비스가 없거나 서지 않았으면 false 입니다.
          * @details 서비스 · 엔진은 여기(Model)서만 찾는다 — 창과 감시 값은 값만 받는다(MVVM 계약).
          */
         [[nodiscard]] static bool tryGetStats( AudioEngineStats& outStats );
         /**
-         * @brief 이벤트 라이브러리가 바뀌었으면(엔진이 새로 떴거나 세대가 바뀜) 이벤트 이름을 @p outNames 에 다시 모으고 true 입니다.
+         * @brief 이벤트 라이브러리가 바뀌었으면(엔진이 새로 떴거나 세대가 바뀜) 이벤트 이름을 @p outListName 에 다시 모으고 true 입니다.
          * @param inoutEngineKey 지난번에 모은 엔진의 표지(비교에만 쓴다 — 창이 값으로 든다)
          * @param inoutGeneration 지난번에 모은 때의 라이브러리 세대
          */
-        [[nodiscard]] static bool collectEventNamesIfChanged( const void*& inoutEngineKey, uint32& inoutGeneration, vector<hashed_string>& outNames );
-        /** @brief 재생 중인 인스턴스 상태를 @p outStatuses 에 담습니다(비우고 채운다). */
-        static void collectInstanceStatuses( vector<AudioInstanceStatus>& outStatuses );
+        [[nodiscard]] static bool collectEventNamesIfChanged( const void*& inoutEngineKey, uint32& inoutGeneration, vector<hashed_string>& outListName );
+        /** @brief 재생 중인 인스턴스 상태를 @p outListStatus 에 담습니다(비우고 채운다). */
+        static void collectInstanceStatuses( vector<AudioInstanceStatus>& outListStatus );
         /** @brief 이벤트 @p eventName 의 설명자 · 감쇠 · 그것을 가진 라이브러리 경로를 찾습니다. 없으면(라이브러리가 언로드됨) false 입니다. */
         [[nodiscard]] static bool tryGetEventDesc( const hashed_string& eventName, AudioEventDef& outEventDesc, hashed_string& outLibrary, AudioAttenuationDef& outAttenuation );
         /** @brief 이벤트 @p eventName 을 한 번 보냅니다(Post Event — 재생 id 는 쓰지 않는다, 끝나면 저절로 멈춘다). */
@@ -118,12 +118,12 @@ namespace sw::editor
         /** @brief 데이터 파일 @p path 를 연결된 도구로 엽니다(`EditorAssetCommands::openPath`). 여는 도구가 없으면 false 입니다. */
         [[nodiscard]] static bool openDataFile( string_view path );
         /** @brief 이벤트 설명자와 감쇠 프리셋에서 속성 테이블 행을 만듭니다(비우고 채웁니다). 감쇠 이름이 비면 반경 줄은 "2D" 입니다. */
-        static void makeEventFieldRows( const AudioEventDef& eventDesc, const AudioAttenuationDef& attenuation, vector<AudioEventFieldRow>& outRows );
+        static void makeEventFieldRows( const AudioEventDef& eventDesc, const AudioAttenuationDef& attenuation, vector<AudioEventFieldRow>& outListRow );
         /**
          * @brief 재생 중 인스턴스 테이블 행을 만듭니다(비우고 채웁니다). @p eventFilter 가 비지 않으면 그 이벤트만 담습니다.
          * @details 남은 시간이 짧은 것이 위에 오고, 끝을 모르는 것(반복 · 클립 대기)은 맨 아래에 재생 id 순으로 둡니다.
          */
-        static void makeInstanceRows( const vector<AudioInstanceStatus>& statuses, const hashed_string& eventFilter, vector<AudioInstanceStatus>& outRows );
+        static void makeInstanceRows( const vector<AudioInstanceStatus>& listStatus, const hashed_string& eventFilter, vector<AudioInstanceStatus>& outListRow );
         /** @brief 엔진 통계에서 보이스 프로파일을 만듭니다. */
         static AudioVoiceProfile makeVoiceProfile( const AudioEngineStats& stats );
         /** @brief 남은 시간 칸의 글입니다. 음수면 "loop" 계열 표시(현지화)이고, 아니면 "1.25 s" 입니다. */

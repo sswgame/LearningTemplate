@@ -31,22 +31,22 @@ namespace sw
                 return ( 3 - static_cast<int32>( info._type ) ) * 4 + info._piValue;
             }
 
-            static void collectSameMonth( const CardPile& floor, uint8 month, vector<uint16>& outCardIDs )
+            static void collectSameMonth( const CardPile& floor, uint8 month, vector<uint16>& outListCardID )
             {
-                outCardIDs.clear();
+                outListCardID.clear();
                 for ( const Card& card : floor.getCards() )
                 {
                     if ( HwatuDeck::getMonth( card ) == month )
-                        outCardIDs.push_back( card._id );
+                        outListCardID.push_back( card._id );
                 }
             }
 
             static bool hasFourOfMonth( const CardPile& floor )
             {
-                int32 counts[HwatuDeck::kMonthCount + 1]{};
+                int32 arrCount[HwatuDeck::kMonthCount + 1]{};
                 for ( const Card& card : floor.getCards() )
                 {
-                    if ( ++counts[HwatuDeck::getMonth( card )] >= 4 )
+                    if ( ++arrCount[HwatuDeck::getMonth( card )] >= 4 )
                         return true;
                 }
                 return false;
@@ -55,10 +55,10 @@ namespace sw
             /** @brief 섞은 @p deck 을 사람마다 손패, 바닥, 남은 더미 순으로 나눕니다. */
             static void dealLayout( const MatgoRules& settings, CardPile&& deck, MatgoLayout& outLayout )
             {
-                outLayout._hands.clear();
-                outLayout._hands.resize( static_cast<size_t>( settings._playerCount ) );
+                outLayout._listHand.clear();
+                outLayout._listHand.resize( static_cast<size_t>( settings._playerCount ) );
                 outLayout._floor.clear();
-                (void)deck.deal( outLayout._hands, settings._handSize );
+                (void)deck.deal( outLayout._listHand, settings._handSize );
                 (void)deck.drawInto( outLayout._floor, settings._floorSize );
                 outLayout._drawPile = std::move( deck );
             }
@@ -133,7 +133,7 @@ namespace sw
             };
 
             // 월마다 앞의 둘은 특별한 장(광, 열끗, 띠), 뒤는 피이다. 12월만 넷이 다르다.
-            static constexpr SpecialCard kSpecialCards[] = {
+            static constexpr SpecialCard kArrSpecialCard[] = {
                 { 1, 0, HwatuType::Gwang,   HwatuRibbon::None, 0,          Mark::None},
                 { 1, 1,   HwatuType::Tti,   HwatuRibbon::Hong, 0,          Mark::None},
                 { 2, 0,  HwatuType::Yeol,   HwatuRibbon::None, 0,        Mark::Godori},
@@ -164,7 +164,7 @@ namespace sw
 
             struct Table
             {
-                HwatuCardInfo _infos[HwatuDeck::kCardCount]{};
+                HwatuCardInfo _arrInfo[HwatuDeck::kCardCount]{};
 
                 Table()
                 {
@@ -173,7 +173,7 @@ namespace sw
                         set( month, 2, makeInfo( month, HwatuType::Pi ) );
                         set( month, 3, makeInfo( month, HwatuType::Pi ) );
                     }
-                    for ( const SpecialCard& card : kSpecialCards )
+                    for ( const SpecialCard& card : kArrSpecialCard )
                     {
                         HwatuCardInfo info = makeInfo( card._month, card._type, card._ribbon, card._piValue );
                         if ( card._mark == Mark::Godori )
@@ -186,7 +186,7 @@ namespace sw
                     }
                 }
 
-                void set( int32 month, int32 indexInMonth, const HwatuCardInfo& info ) { _infos[( month - 1 ) * kCardsPerMonth + indexInMonth] = info; }
+                void set( int32 month, int32 indexInMonth, const HwatuCardInfo& info ) { _arrInfo[( month - 1 ) * kCardsPerMonth + indexInMonth] = info; }
             };
 
             static const Table& getTable()
@@ -229,14 +229,14 @@ namespace sw
         if ( MatgoGameInternal::acceptSettings( settings ) == false )
             return false;
         const size_t playerCount = static_cast<size_t>( settings._playerCount );
-        if ( layout._hands.size() != playerCount )
+        if ( layout._listHand.size() != playerCount )
         {
-            SW_LOG_ERROR_ID( "MatgoGame.MatgoGameRefusedLayoutHands", "MatgoGame: refused layout - %# hands for %# players", layout._hands.size(), playerCount );
+            SW_LOG_ERROR_ID( "MatgoGame.MatgoGameRefusedLayoutHands", "MatgoGame: refused layout - %# hands for %# players", layout._listHand.size(), playerCount );
             return false;
         }
-        if ( layout._capturedList.empty() == false && layout._capturedList.size() != playerCount )
+        if ( layout._listCaptured.empty() == false && layout._listCaptured.size() != playerCount )
         {
-            SW_LOG_ERROR_ID( "MatgoGame.MatgoGameRefusedLayoutCaptured", "MatgoGame: refused layout - %# captured piles for %# players (leave it empty for none)", layout._capturedList.size(), playerCount );
+            SW_LOG_ERROR_ID( "MatgoGame.MatgoGameRefusedLayoutCaptured", "MatgoGame: refused layout - %# captured piles for %# players (leave it empty for none)", layout._listCaptured.size(), playerCount );
             return false;
         }
         if ( layout._firstPlayer < 0 || layout._firstPlayer >= settings._playerCount )
@@ -245,21 +245,21 @@ namespace sw
             return false;
         }
         _settings = settings;
-        _players.clear();
-        _players.resize( playerCount );
+        _listPlayer.clear();
+        _listPlayer.resize( playerCount );
         for ( size_t player = 0; player < playerCount; ++player )
         {
-            _players[player]._hand = layout._hands[player];
-            if ( layout._capturedList.empty() == false )
-                _players[player]._captured = layout._capturedList[player];
+            _listPlayer[player]._hand = layout._listHand[player];
+            if ( layout._listCaptured.empty() == false )
+                _listPlayer[player]._captured = layout._listCaptured[player];
         }
         _floor         = layout._floor;
         _drawPile      = layout._drawPile;
         _currentPlayer = layout._firstPlayer;
         _winner        = constant::invalid_index::kInt32;
         _phase         = MatgoPhase::Play;
-        _settlements.clear();
-        _settlements.resize( _players.size(), 0 );
+        _listSettlement.clear();
+        _listSettlement.resize( _listPlayer.size(), 0 );
         _eventBuffer.clear();
         return true;
     }
@@ -269,14 +269,14 @@ namespace sw
         if ( _phase != MatgoPhase::Play || player != _currentPlayer )
             return false;
         Card played;
-        if ( _players[static_cast<size_t>( player )]._hand.takeByID( cardID, played ) == false )
+        if ( _listPlayer[static_cast<size_t>( player )]._hand.takeByID( cardID, played ) == false )
             return false;
         _eventBuffer.push( MatgoEvent{ player, 0, played._id, MatgoEvent::Type::Played } );
 
         const uint8    month = HwatuDeck::getMonth( played );
-        vector<uint16> sameMonths;
-        MatgoGameInternal::collectSameMonth( _floor, month, sameMonths );
-        const int32 matchCount = static_cast<int32>( sameMonths.size() );
+        vector<uint16> listSameMonth;
+        MatgoGameInternal::collectSameMonth( _floor, month, listSameMonth );
+        const int32 matchCount = static_cast<int32>( listSameMonth.size() );
 
         Card       flipped;
         const bool bFlipped = _drawPile.draw( flipped );
@@ -295,7 +295,7 @@ namespace sw
             else
             {
                 // 쪽(바닥에 없었다)과 따닥(바닥에 둘): 다 먹고 피를 뺏는다.
-                for ( const uint16 floorCardID : sameMonths )
+                for ( const uint16 floorCardID : listSameMonth )
                 {
                     captureFloorCard( player, floorCardID );
                 }
@@ -317,9 +317,9 @@ namespace sw
 
     void MatgoGame::resolveCard( int32 player, const Card& card, uint16 targetID )
     {
-        vector<uint16> sameMonths;
-        MatgoGameInternal::collectSameMonth( _floor, HwatuDeck::getMonth( card ), sameMonths );
-        const int32 matchCount = static_cast<int32>( sameMonths.size() );
+        vector<uint16> listSameMonth;
+        MatgoGameInternal::collectSameMonth( _floor, HwatuDeck::getMonth( card ), listSameMonth );
+        const int32 matchCount = static_cast<int32>( listSameMonth.size() );
         if ( matchCount == 0 )
         {
             _floor.push( card );
@@ -327,9 +327,9 @@ namespace sw
         }
         if ( matchCount == 2 )
         {
-            uint16 chosenID     = sameMonths[0];
+            uint16 chosenID     = listSameMonth[0];
             int32  bestPriority = MatgoGameInternal::kNoPriority;
-            for ( const uint16 floorCardID : sameMonths )
+            for ( const uint16 floorCardID : listSameMonth )
             {
                 const int32 priority = MatgoGameInternal::computeCapturePriority( floorCardID );
                 if ( floorCardID == targetID )
@@ -348,7 +348,7 @@ namespace sw
             return;
         }
         // 한 장이면 그것을, 셋(뻑)이면 다 먹고 피를 뺏는다.
-        for ( const uint16 floorCardID : sameMonths )
+        for ( const uint16 floorCardID : listSameMonth )
         {
             captureFloorCard( player, floorCardID );
         }
@@ -362,7 +362,7 @@ namespace sw
 
     void MatgoGame::captureCard( int32 player, const Card& card )
     {
-        _players[static_cast<size_t>( player )]._captured.push( card );
+        _listPlayer[static_cast<size_t>( player )]._captured.push( card );
         _eventBuffer.push( MatgoEvent{ player, 0, card._id, MatgoEvent::Type::Captured } );
     }
 
@@ -379,7 +379,7 @@ namespace sw
         {
             if ( other == player )
                 continue;
-            CardPile& captured  = _players[static_cast<size_t>( other )]._captured;
+            CardPile& captured  = _listPlayer[static_cast<size_t>( other )]._captured;
             int32     bestIndex = constant::invalid_index::kInt32;
             // 홑피를 먼저 뺏고, 없으면 쌍피를 뺏는다.
             for ( int32 index = 0; index < captured.getCount(); ++index )
@@ -393,14 +393,14 @@ namespace sw
             if ( bestIndex < 0 )
                 continue;
             const Card stolen = captured.removeAt( bestIndex );
-            _players[static_cast<size_t>( player )]._captured.push( stolen );
+            _listPlayer[static_cast<size_t>( player )]._captured.push( stolen );
             _eventBuffer.push( MatgoEvent{ player, other, stolen._id, MatgoEvent::Type::PiStolen } );
         }
     }
 
     bool MatgoGame::isEveryHandEmpty() const
     {
-        for ( const MatgoPlayer& matgoPlayer : _players )
+        for ( const MatgoPlayer& matgoPlayer : _listPlayer )
         {
             if ( matgoPlayer._hand.isEmpty() == false )
                 return false;
@@ -415,7 +415,7 @@ namespace sw
             _eventBuffer.push( MatgoEvent{ player, 0, Card::kNoCard, MatgoEvent::Type::Sweep } );
             stealPi( player );
         }
-        const MatgoPlayer& matgoPlayer = _players[static_cast<size_t>( player )];
+        const MatgoPlayer& matgoPlayer = _listPlayer[static_cast<size_t>( player )];
         const int32        score       = computePlayerScore( player )._total;
         const bool         bCanStop    = score >= _settings._goThreshold && score > matgoPlayer._scoreAtLastGo;
         if ( bCanStop )
@@ -443,7 +443,7 @@ namespace sw
     {
         if ( _phase != MatgoPhase::GoStopChoice || player != _currentPlayer )
             return false;
-        MatgoPlayer& matgoPlayer   = _players[static_cast<size_t>( player )];
+        MatgoPlayer& matgoPlayer   = _listPlayer[static_cast<size_t>( player )];
         matgoPlayer._scoreAtLastGo = computePlayerScore( player )._total;
         ++matgoPlayer._goCount;
         _eventBuffer.push( MatgoEvent{ player, matgoPlayer._goCount, Card::kNoCard, MatgoEvent::Type::Go } );
@@ -463,14 +463,14 @@ namespace sw
     void MatgoGame::finishGame( int32 winner )
     {
         const HwatuScore winnerScore = computePlayerScore( winner );
-        const int32      goCount     = _players[static_cast<size_t>( winner )]._goCount;
+        const int32      goCount     = _listPlayer[static_cast<size_t>( winner )]._goCount;
         int32            firstTotal  = 0;
         for ( int32 offset = 1; offset < getPlayerCount(); ++offset )
         {
             const int32       loser  = ( winner + offset ) % getPlayerCount();
             const MatgoPayout payout = computePayout( winnerScore, computePlayerScore( loser ), goCount, _settings );
-            _settlements[static_cast<size_t>( loser )] -= payout._total;
-            _settlements[static_cast<size_t>( winner )] += payout._total;
+            _listSettlement[static_cast<size_t>( loser )] -= payout._total;
+            _listSettlement[static_cast<size_t>( winner )] += payout._total;
             if ( offset == 1 )
                 firstTotal = payout._total;
         }
@@ -498,7 +498,7 @@ namespace sw
         HwatuScore score;
         bool       bRainGwang  = false;
         int32      godoriCount = 0;
-        int32      ribbonCounts[MatgoGameInternal::kRibbonCount]{};
+        int32      arrRibbonCount[MatgoGameInternal::kRibbonCount]{};
         for ( const Card& card : captured.getCards() )
         {
             const HwatuCardInfo& info = HwatuDeck::getInfo( card._id );
@@ -524,7 +524,7 @@ namespace sw
                 case HwatuType::Tti:
                 {
                     ++score._ttiCount;
-                    ++ribbonCounts[static_cast<int32>( info._ribbon )];
+                    ++arrRibbonCount[static_cast<int32>( info._ribbon )];
                     break;
                 }
                 case HwatuType::Pi:
@@ -543,7 +543,7 @@ namespace sw
         score._godori = godoriCount >= 3 ? settings._godoriScore : 0;
         for ( int32 ribbon = static_cast<int32>( HwatuRibbon::Hong ); ribbon < MatgoGameInternal::kRibbonCount; ++ribbon )
         {
-            score._dan += ribbonCounts[ribbon] >= 3 ? settings._danScore : 0;
+            score._dan += arrRibbonCount[ribbon] >= 3 ? settings._danScore : 0;
         }
         score._yeol  = MatgoGameInternal::computeCountScore( score._yeolCount, settings._yeolThreshold );
         score._tti   = MatgoGameInternal::computeCountScore( score._ttiCount, settings._ttiThreshold );
@@ -568,45 +568,45 @@ namespace sw
         return payout;
     }
 
-    void MatgoGame::pollEvents( vector<MatgoEvent>& outEvents )
+    void MatgoGame::pollEvents( vector<MatgoEvent>& outListEvent )
     {
-        _eventBuffer.takeAll( outEvents );
+        _eventBuffer.takeAll( outListEvent );
     }
 
     void MatgoGame::serializeState( StateIO& io )
     {
-        const size_t savedPlayerCount = _players.size(); // 사람 수는 설정이 정한다 — 읽은 목록도 같은 수여야 한다
-        io.reflected( *this );                           // 차례 · 이긴 사람 · 단계 · 사람마다 패 · 고 · 정산 · 바닥 · 더미 — 바닥은 칸의 `PROPERTY( Min )`
+        const size_t savedPlayerCount = _listPlayer.size(); // 사람 수는 설정이 정한다 — 읽은 목록도 같은 수여야 한다
+        io.reflected( *this );                              // 차례 · 이긴 사람 · 단계 · 사람마다 패 · 고 · 정산 · 바닥 · 더미 — 바닥은 칸의 `PROPERTY( Min )`
         if ( io.isWriting() || io.isOk() == false )
             return;
-        // 정산은 사람 번호로 꺼낸다(`_settlements[player]`).
-        if ( io.validate( _players.size() == savedPlayerCount && _settlements.size() == savedPlayerCount ) == false )
+        // 정산은 사람 번호로 꺼낸다(`_listSettlement[player]`).
+        if ( io.validate( _listPlayer.size() == savedPlayerCount && _listSettlement.size() == savedPlayerCount ) == false )
             return;
-        for ( const MatgoPlayer& entry : _players )
+        for ( const MatgoPlayer& entry : _listPlayer )
         {
             // 고는 한 차례에 한 번이라 손패 수를 넘지 못한다. 터무니없는 고 횟수는 `computePayout` 의 시프트를 넘친다.
             if ( io.validate( entry._goCount <= _settings._handSize ) == false )
                 return;
         }
-        const int32 playerCount = static_cast<int32>( _players.size() );
+        const int32 playerCount = static_cast<int32>( _listPlayer.size() );
         io.validate( _currentPlayer < playerCount && _winner < playerCount ); // 상한은 사람 수가 정한다
 
         // 이긴 사람과 정산은 끝난 판에만 있고, 정산은 받은 쪽과 낸 쪽의 합이 0 이다(`finishGame`).
         int64 settlementSum = 0;
         bool  bSettled      = false;
-        for ( const int32 settlement : _settlements )
+        for ( const int32 settlement : _listSettlement )
         {
             settlementSum += settlement;
             bSettled = bSettled || settlement != 0;
         }
         io.validate( settlementSum == 0 && ( _phase == MatgoPhase::Finished || ( _winner < 0 && bSettled == false ) ) );
-        vector<const CardPile*> piles{ &_floor, &_drawPile };
-        for ( const MatgoPlayer& entry : _players )
+        vector<const CardPile*> listPile{ &_floor, &_drawPile };
+        for ( const MatgoPlayer& entry : _listPlayer )
         {
-            piles.push_back( &entry._hand );
-            piles.push_back( &entry._captured );
+            listPile.push_back( &entry._hand );
+            listPile.push_back( &entry._captured );
         }
-        io.validate( CardPile::isPileSetValid( piles, &HwatuDeck::isDeckCard ) );
+        io.validate( CardPile::isPileSetValid( listPile, &HwatuDeck::isDeckCard ) );
         _eventBuffer.clear();
     }
 
@@ -627,7 +627,7 @@ namespace sw
         static const HwatuCardInfo s_emptyInfo{};
         if ( cardID >= kCardCount )
             return s_emptyInfo;
-        return MatgoGameInternal::getTable()._infos[cardID];
+        return MatgoGameInternal::getTable()._arrInfo[cardID];
     }
 
     bool HwatuDeck::isDeckCard( const Card& card )

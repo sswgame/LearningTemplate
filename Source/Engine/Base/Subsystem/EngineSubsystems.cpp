@@ -58,28 +58,28 @@ namespace sw
             return pList != nullptr && pList->isHostOnlySubsystem( typeHash );
         }
 
-        void EngineScopeUtil::collectInitializedSubsystems( vector<Subsystem*>& outSubsystems )
+        void EngineScopeUtil::collectInitializedSubsystems( vector<Subsystem*>& outListSubsystem )
         {
-            outSubsystems.clear();
-            vector<const ISubsystemLocator*> scopes;
+            outListSubsystem.clear();
+            vector<const ISubsystemLocator*> listScope;
             for ( const ISubsystemLocator* pScope = getEngineSubsystems(); pScope != nullptr; pScope = pScope->getParentScope() )
             {
-                scopes.push_back( pScope );
+                listScope.push_back( pScope );
             }
-            for ( size_t index = scopes.size(); index > 0; --index )
+            for ( size_t index = listScope.size(); index > 0; --index )
             {
-                scopes[index - 1]->collectInitializedSubsystems( outSubsystems );
+                listScope[index - 1]->collectInitializedSubsystems( outListSubsystem );
             }
         }
 
         void EngineScopeUtil::notifyGameInstanceBoundary( GameInstanceBoundary boundary )
         {
-            vector<Subsystem*> subsystemList;
-            collectInitializedSubsystems( subsystemList );
+            vector<Subsystem*> listSubsystem;
+            collectInitializedSubsystems( listSubsystem );
             // 초기화의 역순 — 화면을 든 서브시스템(알림 · 자막)이 화면 스택보다, 화면 스택이 입력보다 먼저 비운다(종료와 같은 순서).
-            for ( size_t index = subsystemList.size(); index > 0; --index )
+            for ( size_t index = listSubsystem.size(); index > 0; --index )
             {
-                subsystemList[index - 1]->resetGameInstanceState( boundary );
+                listSubsystem[index - 1]->resetGameInstanceState( boundary );
             }
         }
 

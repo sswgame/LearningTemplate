@@ -1,6 +1,6 @@
 <Prefab formatVersion="0" name="HazardZone">
 	<GameObject _schemaVersion="0" _name="HazardZone" _bActive="true">
-		<_components>
+		<_listComponent>
 			<BoxCollider2DComponent _localID="17134987369502387536" _componentName="BoxCollider2DComponent"
 			                        _bActive="true"
 			                        _localPosition="0,0,0"
@@ -19,19 +19,19 @@
 			                        _defaultWeight="1"
 			                        _bCountTriggers="false">
 				<_requiredTags>
-					<_tags />
+					<_listTag />
 				</_requiredTags>
-				<_occupants />
+				<_listOccupant />
 			</GimmickTriggerComponent>
 			<GimmickComponent _localID="12667660158642495557" _componentName="GimmickComponent" _bActive="true" _stepTime="0.016666668">
-				<_nodes>
+				<_listNode>
 					<GimmickNodeDesc _id="hazard" _type="Hazard" _params="onTime=2; offTime=2; damage=10; damageInterval=0.5" />
-				</_nodes>
-				<_nodeTargets>
+				</_listNode>
+				<_listNodeTarget>
 					<item>0</item>
-				</_nodeTargets>
-				<_wires />
+				</_listNodeTarget>
+				<_listWire />
 			</GimmickComponent>
-		</_components>
+		</_listComponent>
 	</GameObject>
 </Prefab>

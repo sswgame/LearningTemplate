@@ -29,8 +29,8 @@ namespace sw::editor
     struct SW_EDITOR_API CatalogXMLElement
     {
         string                      _name{};
-        vector<CatalogXMLAttribute> _attributes{};
-        vector<int32>               _children{};       ///< 자식 원소의 인덱스(문서 순서)
+        vector<CatalogXMLAttribute> _listAttribute{};
+        vector<int32>               _listChild{};      ///< 자식 원소의 인덱스(문서 순서)
         optional<int32>             _parent{};         ///< 루트는 비어 있다
         uint32                      _begin{ 0 };       ///< 여는 `<`
         uint32                      _startTagEnd{ 0 }; ///< 여는 태그의 `>` 바로 뒤
@@ -66,14 +66,14 @@ namespace sw::editor
         bool isParsed() const { return _rootIndex.has_value(); }
         /** @brief 루트 원소 번호입니다. `isParsed()` 일 때만 부릅니다(아니면 멈춘다). */
         int32                            getRootIndex() const { return _rootIndex.value(); }
-        const vector<CatalogXMLElement>& getElements() const { return _elements; }
-        const CatalogXMLElement&         getElement( int32 index ) const { return _elements[static_cast<size_t>( index )]; }
+        const vector<CatalogXMLElement>& getElements() const { return _listElement; }
+        const CatalogXMLElement&         getElement( int32 index ) const { return _listElement[static_cast<size_t>( index )]; }
         /** @brief 훑은 문서에 원소 번호 @p index 가 있으면 true 입니다. 훑지 못했거나 범위 밖이면 false 다(`getElement` 앞의 검사). */
-        bool hasElement( int32 index ) const { return isParsed() && 0 <= index && static_cast<size_t>( index ) < _elements.size(); }
+        bool hasElement( int32 index ) const { return isParsed() && 0 <= index && static_cast<size_t>( index ) < _listElement.size(); }
         /** @brief @p index 가 루트의 자식(표의 행)이면 true 입니다. */
-        bool isRowElement( int32 index ) const { return hasElement( index ) && _elements[static_cast<size_t>( index )]._parent == getRootIndex(); }
+        bool isRowElement( int32 index ) const { return hasElement( index ) && _listElement[static_cast<size_t>( index )]._parent == getRootIndex(); }
         /** @brief 루트의 자식(테이블의 행)을 문서 순서로 반환합니다. */
-        const vector<int32>& getRowIndices() const { return _elements[static_cast<size_t>( getRootIndex() )]._children; }
+        const vector<int32>& getRowIndices() const { return _listElement[static_cast<size_t>( getRootIndex() )]._listChild; }
         /** @brief @p element 의 자식 가운데 이름이 @p name 인 첫 원소 번호입니다. 없으면 비어 있습니다. */
         optional<int32> findChildIndex( const CatalogXMLElement& element, string_view name ) const;
         /** @brief `findChildIndex` 의 원소입니다. 없으면 nullptr 입니다. */
@@ -93,10 +93,10 @@ namespace sw::editor
         /** @brief 속성을 뺍니다. 없으면 오류입니다. */
         [[nodiscard]] static expected<string> removeAttribute( string_view text, const CatalogXMLElement& element, string_view name );
         /** @brief @p parent 의 마지막 자식으로 `<name a="…" />` 를 더합니다. 부모가 자기 닫힘이면 열고 닫는 쌍으로 바꿉니다. 줄 끝(CRLF · LF)과 들여쓰기는 문서를 따릅니다. */
-        [[nodiscard]] static expected<string> appendChildElement( string_view text, const CatalogXMLElement& parent, const vector<CatalogXMLElement>& elements, string_view name,
-                                                                  const vector<CatalogXMLNewAttribute>& attributes );
+        [[nodiscard]] static expected<string> appendChildElement( string_view text, const CatalogXMLElement& parent, const vector<CatalogXMLElement>& listElement, string_view name,
+                                                                  const vector<CatalogXMLNewAttribute>& listAttribute );
         /** @brief @p parent 의 마지막 자식으로 원문 @p childText(원소 하나)를 그대로 넣은 새 원문입니다. 실패하지 않습니다. 나머지는 `appendChildElement` 와 같습니다. */
-        [[nodiscard]] static string appendChildText( string_view text, const CatalogXMLElement& parent, const vector<CatalogXMLElement>& elements, string_view childText );
+        [[nodiscard]] static string appendChildText( string_view text, const CatalogXMLElement& parent, const vector<CatalogXMLElement>& listElement, string_view childText );
         /** @brief 원소를 통째로 @p elementText(원소 하나 — 들여쓰기는 부르는 쪽이 맞춘다)로 바꾼 새 원문입니다. 실패하지 않습니다. */
         [[nodiscard]] static string replaceElement( string_view text, const CatalogXMLElement& element, string_view elementText );
         /** @brief 원소를 통째로 뺍니다. 그 원소만 있던 줄이면 줄째 뺍니다. 루트는 오류입니다. */
@@ -114,7 +114,7 @@ namespace sw::editor
         [[nodiscard]] expected<void> parseInternal( string_view text );
 
     private:
-        vector<CatalogXMLElement> _elements{};
+        vector<CatalogXMLElement> _listElement{};
         optional<int32>           _rootIndex{};
     };
 } // namespace sw::editor

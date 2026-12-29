@@ -72,14 +72,14 @@ namespace sw::editor
              * @details 씬은 에셋 id 로만 연다(`loadSceneWithoutPrompt`) — 디스크 경로를 그대로 넘기면 id 정규화가 비워 "씬이 아니다" 로 졌다.
              *          콘텐츠 트리 · 붙인 디스크 도메인 밖의 파일은 씬의 소스가 될 수 없어 알리고 요청하지 않는다(개발 명령 `scene.open` 과 같은 규칙).
              */
-            static void onOpenSceneDialogResult( const vector<string>& paths )
+            static void onOpenSceneDialogResult( const vector<string>& listPath )
             {
-                if ( paths.empty() )
+                if ( listPath.empty() )
                     return;
-                const string sceneID = editor::getSubsystem<AssetPaths>().toAssetID( FileUtil::toDiskPath( paths[0] ) );
+                const string sceneID = editor::getSubsystem<AssetPaths>().toAssetID( FileUtil::toDiskPath( listPath[0] ) );
                 if ( sceneID.empty() )
                 {
-                    SW_LOG_ERROR_ID( "Editor.OpenSceneOutsideContent", "Open Scene: '%#' is outside the content root and every mounted disk domain", paths[0] );
+                    SW_LOG_ERROR_ID( "Editor.OpenSceneOutsideContent", "Open Scene: '%#' is outside the content root and every mounted disk domain", listPath[0] );
                     warn( SW_LOCKEY( "EdCommon", "NotifySceneTitle" ), SW_LOCKEY( "EdCommon", "NotifySceneOpenFailed" ) );
                     return;
                 }
@@ -101,7 +101,7 @@ namespace sw::editor
                 params._description        = "Scene";
                 params._bEnableMultiselect = false;
                 // 씬 이름은 쿠커의 규칙 하나를 따른다(`EditorAssetTypeRegistry` → `AssetCookPath`). 맨 `.xml` 은 쿠커가 쿠킹하지 않는 이름이다.
-                EditorAssetTypeRegistry::appendSuffixes( EditorAssetType{ SceneDocument::kAssetType }, params._filterExtensions );
+                EditorAssetTypeRegistry::appendSuffixes( EditorAssetType{ SceneDocument::kAssetType }, params._listFilterExtension );
 
                 params._initialFolder = EditorPaths::getSceneDialogFolderPath(); // 저장 대화상자와 같은 폴더(없으면 대화상자가 정한다)
 
@@ -260,7 +260,7 @@ namespace sw::editor
             }
 
             /** @brief 고른 컴포넌트의 프리셋 파일 창을 열고, 고른 파일을 @p pRequest 로 게임 단계에 넘깁니다. 컴포넌트를 고르지 않았으면 알립니다. */
-            static void openComponentPresetDialog( FileDialogParams::Type type, const utf8* pTitle, vector<string> filterExtensions,
+            static void openComponentPresetDialog( FileDialogParams::Type type, const utf8* pTitle, vector<string> listFilterExtension,
                                                    void ( *pRequest )( uint64, const AbsolutePath& ) )
             {
                 const Component* pComp = findSelectedComponent();
@@ -270,17 +270,17 @@ namespace sw::editor
                     return;
                 }
                 FileDialogParams params{};
-                params._type               = type;
-                params._title              = pTitle;
-                params._description        = "Component Preset";
-                params._bEnableMultiselect = false;
-                params._filterExtensions   = std::move( filterExtensions );
-                params._initialFolder      = EditorGlobalVariableCommands::getComponentPresetFolderPath().str();
-                const uint64 componentID   = pComp->getComponentID();
-                FileDialog::open( params, SW_DELEGATE_LAMBDA( FileDialogDelegate, [componentID, pRequest]( const vector<string>& paths )
+                params._type                = type;
+                params._title               = pTitle;
+                params._description         = "Component Preset";
+                params._bEnableMultiselect  = false;
+                params._listFilterExtension = std::move( listFilterExtension );
+                params._initialFolder       = EditorGlobalVariableCommands::getComponentPresetFolderPath().str();
+                const uint64 componentID    = pComp->getComponentID();
+                FileDialog::open( params, SW_DELEGATE_LAMBDA( FileDialogDelegate, [componentID, pRequest]( const vector<string>& listPath )
                 {
-                    if ( paths.empty() == false )
-                        pRequest( componentID, FileUtil::toDiskPath( paths[0] ) );
+                    if ( listPath.empty() == false )
+                        pRequest( componentID, FileUtil::toDiskPath( listPath[0] ) );
                 } ) );
             }
 

@@ -69,17 +69,17 @@ namespace sw
      */
     struct InventorySlot
     {
-        /** @brief 장비 하나가 가질 수 있는 어빌리티 칸의 상한입니다(`ItemDef::_sockets`). */
+        /** @brief 장비 하나가 가질 수 있는 어빌리티 칸의 상한입니다(`ItemDef::_listSocket`). */
         static constexpr uint32 kMaxSockets = 8;
         /** @brief 낱값(`SW_INVENTORY_SLOT_VALUE_LIST`)이 상태에 쓰는 바이트의 합입니다. */
 #define SW_INVENTORY_SLOT_VALUE_BYTES( type, name, initial, stateBytes ) +stateBytes
         static constexpr uint32 kValueStateBytes = 0 SW_INVENTORY_SLOT_VALUE_LIST( SW_INVENTORY_SLOT_VALUE_BYTES );
 #undef SW_INVENTORY_SLOT_VALUE_BYTES
 
-        vector<hashed_string> _detachedParts{}; ///< 맞아서 떨어져 나간 외형 부품 이름(모자가 날아감, 갑옷 판이 깨짐)
-        vector<SocketedItem>  _socketedList{};  ///< 어빌리티 칸에 끼운 아이템(칸 번호 순서, 빈 칸은 빈 것). 뒤의 빈 것은 지운다(`replaceSocketed`)
-        vector<RolledOption>  _rolls{};         ///< 굴려 붙은 부옵션(`ItemDef::_choices`). id 가 능력치 이름이다
-        EvolutionRecord       _evolution{};     ///< 진화를 되돌릴 앞 아이템 id. 뗀 채로는 겹치지 않는다
+        vector<hashed_string> _listDetachedPart{}; ///< 맞아서 떨어져 나간 외형 부품 이름(모자가 날아감, 갑옷 판이 깨짐)
+        vector<SocketedItem>  _listSocketed{};     ///< 어빌리티 칸에 끼운 아이템(칸 번호 순서, 빈 칸은 빈 것). 뒤의 빈 것은 지운다(`replaceSocketed`)
+        vector<RolledOption>  _listRoll{};         ///< 굴려 붙은 부옵션(`ItemDef::_listChoice`). id 가 능력치 이름이다
+        EvolutionRecord       _evolution{};        ///< 진화를 되돌릴 앞 아이템 id. 뗀 채로는 겹치지 않는다
 #define SW_INVENTORY_SLOT_VALUE_MEMBER( type, name, initial, stateBytes ) type name initial;
         SW_INVENTORY_SLOT_VALUE_LIST( SW_INVENTORY_SLOT_VALUE_MEMBER )
 #undef SW_INVENTORY_SLOT_VALUE_MEMBER
@@ -90,7 +90,7 @@ namespace sw
         /** @brief 로컬에서 쓰고 꺼낼 수 있는 @p itemID 칸이면 true 입니다(서버 개체 제외). 세기 · 꺼내기 · 소비가 이 판정 하나를 봅니다. */
         bool isLocalItem( const hashed_string& itemID ) const { return _itemID == itemID && isServerItem() == false; }
         /** @brief 겹치면 잃게 되는 인스턴스 상태가 있으면 true 입니다. */
-        bool hasInstanceState() const { return _instanceID != 0 || _customization.isEmpty() == false || _detachedParts.empty() == false || _socketedList.empty() == false || _enhanceLevel > 0 || _enhanceFailCount > 0 || _damage > 0.0f || _rolls.empty() == false || _evolution.canRevert(); }
+        bool hasInstanceState() const { return _instanceID != 0 || _customization.isEmpty() == false || _listDetachedPart.empty() == false || _listSocketed.empty() == false || _enhanceLevel > 0 || _enhanceFailCount > 0 || _damage > 0.0f || _listRoll.empty() == false || _evolution.canRevert(); }
         /** @brief 아이템 @p itemID 의 품질 @p quality 묶음을 더 쌓을 수 있는 칸이면 true 입니다. 넣기 · 옮기기 · 정렬 · 자리 판정이 이 겹침 규칙 하나를 봅니다(개수 상한은 부르는 쪽). */
         bool isStackOf( const hashed_string& itemID, int32 quality ) const { return _itemID == itemID && _quality == quality && hasInstanceState() == false; }
         /** @brief @p other 와 한 칸으로 합칠 수 있으면 true 입니다(`isStackOf`). */
@@ -101,15 +101,15 @@ namespace sw
 #define SW_INVENTORY_SLOT_VALUE_SAME( type, name, initial, stateBytes ) name == other.name&&
             const bool bSameValues = SW_INVENTORY_SLOT_VALUE_LIST( SW_INVENTORY_SLOT_VALUE_SAME ) true;
 #undef SW_INVENTORY_SLOT_VALUE_SAME
-            const bool bSameLists = _evolution._pastForms == other._evolution._pastForms && _detachedParts == other._detachedParts && _socketedList == other._socketedList && _rolls == other._rolls;
+            const bool bSameLists = _evolution._listPastForm == other._evolution._listPastForm && _listDetachedPart == other._listDetachedPart && _listSocketed == other._listSocketed && _listRoll == other._listRoll;
             return bSameValues && bSameLists && _customization.isEquivalent( other._customization );
         }
         /** @brief 겹침 키(id · 품질)와 개수는 두고 개체 상태(내구도 · 피해 · 뗀 부품 · 끼운 것 · 강화 단계 · 실패 누적 · 부옵션 · 진화 기록 · 꾸미기)만 @p source 에서 옮깁니다. */
         void copyInstanceState( const InventorySlot& source )
         {
-            _detachedParts    = source._detachedParts;
-            _socketedList     = source._socketedList;
-            _rolls            = source._rolls;
+            _listDetachedPart = source._listDetachedPart;
+            _listSocketed     = source._listSocketed;
+            _listRoll         = source._listRoll;
             _enhanceLevel     = source._enhanceLevel;
             _enhanceFailCount = source._enhanceFailCount;
             _evolution        = source._evolution;
@@ -120,7 +120,7 @@ namespace sw
         }
 
         /** @brief 어빌리티 칸 @p socket 에 끼운 것입니다. 비었으면 빈 것입니다. */
-        SocketedItem getSocketed( int32 socket ) const { return 0 <= socket && socket < static_cast<int32>( _socketedList.size() ) ? _socketedList[static_cast<size_t>( socket )] : SocketedItem{}; }
+        SocketedItem getSocketed( int32 socket ) const { return 0 <= socket && socket < static_cast<int32>( _listSocketed.size() ) ? _listSocketed[static_cast<size_t>( socket )] : SocketedItem{}; }
         /**
          * @brief 어빌리티 칸 @p socket(0 이상 `kMaxSockets` 미만)에 가방 묶음 @p gem 하나를 끼우고, 그 칸에 있던 것을 한 개짜리 묶음으로 돌려줍니다(없었으면 빈 칸).
          * @details @p gem 이 비었으면 빼기만 한다. 칸에는 @p gem 의 겹침 키(id · 품질)가 남고 나온 묶음은 그 키를 그대로 지닌다 — id 만 적는 길이 없어 끼웠다 뺀 묶음의 품질이 바뀌지 않는다.
@@ -130,23 +130,23 @@ namespace sw
         {
             if ( socket < 0 || socket >= static_cast<int32>( kMaxSockets ) )
                 return gem;
-            if ( socket >= static_cast<int32>( _socketedList.size() ) )
-                _socketedList.resize( static_cast<size_t>( socket ) + 1 );
-            const InventorySlot previous                 = makeSocketedPiece( _socketedList[static_cast<size_t>( socket )] );
-            _socketedList[static_cast<size_t>( socket )] = gem.isEmpty() ? SocketedItem{} : SocketedItem{ gem._itemID, gem._quality };
-            while ( _socketedList.empty() == false && _socketedList.back().isEmpty() )
+            if ( socket >= static_cast<int32>( _listSocketed.size() ) )
+                _listSocketed.resize( static_cast<size_t>( socket ) + 1 );
+            const InventorySlot previous                 = makeSocketedPiece( _listSocketed[static_cast<size_t>( socket )] );
+            _listSocketed[static_cast<size_t>( socket )] = gem.isEmpty() ? SocketedItem{} : SocketedItem{ gem._itemID, gem._quality };
+            while ( _listSocketed.empty() == false && _listSocketed.back().isEmpty() )
             {
-                _socketedList.pop_back();
+                _listSocketed.pop_back();
             }
             return previous;
         }
-        /** @brief 끼운 것을 모두 한 개짜리 묶음으로 @p outPieces 에 덧붙입니다(분해 · 파괴 · 조합이 가방에 돌려주는 것). 이 칸의 목록은 그대로다. */
-        void appendSocketedPieces( vector<InventorySlot>& outPieces ) const
+        /** @brief 끼운 것을 모두 한 개짜리 묶음으로 @p outListPiece 에 덧붙입니다(분해 · 파괴 · 조합이 가방에 돌려주는 것). 이 칸의 목록은 그대로다. */
+        void appendSocketedPieces( vector<InventorySlot>& outListPiece ) const
         {
-            for ( const SocketedItem& socketed : _socketedList )
+            for ( const SocketedItem& socketed : _listSocketed )
             {
                 if ( socketed.isEmpty() == false )
-                    outPieces.push_back( makeSocketedPiece( socketed ) );
+                    outListPiece.push_back( makeSocketedPiece( socketed ) );
             }
         }
 
@@ -237,12 +237,12 @@ namespace sw
          * @brief 조각을 모두 넣거나 하나도 넣지 않습니다(조각마다 `addStack`). 하나라도 자리가 없으면 넣기 전 가방으로 되돌리고 false 입니다.
          * @details 결과 · 돌려줌 · 되산 조각처럼 여럿을 한 번에 받는 거래가 쓴다. 조각마다 따로 자리를 보면 앞 조각이 뒤 조각의 자리를 먹어 나머지가 버려진다.
          */
-        [[nodiscard]] bool addStacks( const vector<InventorySlot>& stacks );
+        [[nodiscard]] bool addStacks( const vector<InventorySlot>& listStack );
         /**
          * @brief `addStacks` 와 같되 되돌림은 부르는 쪽이 이미 쥔 이 가방의 @p outerRollback 이 맡습니다. 실패하면 앞 조각이 든 채 false 이고, 부르는 쪽이 확정하지 않고 돌아가면 가방 전체가 되돌아갑니다.
          * @details 재료를 꺼내고 결과를 넣는 거래(제작 · 되사기 · 장비 바꾸기)는 가방을 한 번 떠 두고 있어, 안쪽이 사본을 한 번 더 뜨지 않게 한다. 되돌림 객체를 인자로 받아 쥐지 않은 호출이 이 길을 타지 못한다.
          */
-        [[nodiscard]] bool addStacks( const vector<InventorySlot>& stacks, const ScopedRollback<Inventory>& outerRollback );
+        [[nodiscard]] bool addStacks( const vector<InventorySlot>& listStack, const ScopedRollback<Inventory>& outerRollback );
         /** @brief `addStack` 으로 넣고, 자리가 없으면 넘침 목록에 둡니다(버릴 수 없는 아이템 — 불러오기가 벗긴 장비). */
         void addStackOrOverflow( const InventorySlot& stack );
         /**
@@ -252,10 +252,10 @@ namespace sw
          */
         [[nodiscard]] bool consumeItem( const hashed_string& itemID, int32 count );
         /**
-         * @brief `consumeItem` 과 같이 빼되, 뺀 것을 슬롯 조각(내구도 · 꾸미기 · 뗀 부품째)으로 @p outTakenList 에 덧붙입니다. 모자라면 아무것도 빼지 않고 false 입니다.
+         * @brief `consumeItem` 과 같이 빼되, 뺀 것을 슬롯 조각(내구도 · 꾸미기 · 뗀 부품째)으로 @p outListTaken 에 덧붙입니다. 모자라면 아무것도 빼지 않고 false 입니다.
          * @details 되돌릴 수 있는 거래(제작 대기열의 취소)는 이 조각을 `addStack` 으로 그대로 돌려준다 — id 로 다시 넣으면 닳은 장비가 새것이 된다(Lyra 는 아이템 인스턴스를 옮긴다).
          */
-        [[nodiscard]] bool takeItem( const hashed_string& itemID, int32 count, vector<InventorySlot>& outTakenList );
+        [[nodiscard]] bool takeItem( const hashed_string& itemID, int32 count, vector<InventorySlot>& outListTaken );
         /**
          * @brief `addStack` 으로 넣은 조각 @p stack 을 도로 뺍니다(넣기를 되돌릴 때). 내용이 같은 것이 그 수만큼 없으면 아무것도 빼지 않고 false 입니다.
          * @details 겹치는 아이템(닳지 않고 개체 상태가 없다)은 id 와 품질이 같고 개체 상태가 없는 칸(`InventorySlot::isStackOf`)에서 수만큼 뺀다. 닳는 아이템과 개체 상태가 있는 것은 상태까지 같은 칸에서만 뺀다 —
@@ -289,7 +289,7 @@ namespace sw
         void clear();
 
         /** @brief 담을 자리가 없어 넘친 아이템입니다(세이브에 실린다). */
-        const vector<InventorySlot>& getOverflow() const { return _overflows; }
+        const vector<InventorySlot>& getOverflow() const { return _listOverflow; }
         /** @brief 넘침 목록의 아이템을 빈 슬롯으로 돌려받습니다(인스턴스 상태째, 앞에서부터). 돌려받은 수를 반환합니다. */
         int32 moveOverflowToSlots();
         /** @brief 넘침 목록의 @p index 번째를 꺼냅니다(UI 가 바닥에 떨어뜨리거나 보관함으로 옮긴다). 없는 번호면 빈 슬롯입니다. */
@@ -314,14 +314,14 @@ namespace sw
         {
             optional<int32> best;
             int32           bestScore = 0;
-            for ( size_t index = _slots.size(); index > 0; --index )
+            for ( size_t index = _listSlot.size(); index > 0; --index )
             {
-                const InventorySlot& slot = _slots[index - 1];
+                const InventorySlot& slot = _listSlot[index - 1];
                 if ( slot.isEmpty() || slot.isLocalItem( itemID ) == false )
                     continue;
                 // 뒤쪽 칸부터 훑으며 더 나을 때만 바꾸므로 점수 · 품질이 같으면 뒤쪽 칸이 남는다
                 const int32 slotScore = score( slot._quality );
-                const bool  bLower    = best.has_value() && slotScore == bestScore && slot._quality < _slots[static_cast<size_t>( *best )]._quality;
+                const bool  bLower    = best.has_value() && slotScore == bestScore && slot._quality < _listSlot[static_cast<size_t>( *best )]._quality;
                 const bool  bBetter   = best.has_value() == false || slotScore > bestScore || bLower;
                 if ( bBetter == false )
                     continue;
@@ -335,8 +335,8 @@ namespace sw
         int32                countEmptySlots() const;
         float32              computeWeight() const;
         float32              getMaxWeight() const { return _maxWeight; }
-        int32                getSlotCount() const { return static_cast<int32>( _slots.size() ); }
-        const InventorySlot& getSlot( int32 slot ) const { return _slots[static_cast<size_t>( slot )]; }
+        int32                getSlotCount() const { return static_cast<int32>( _listSlot.size() ); }
+        const InventorySlot& getSlot( int32 slot ) const { return _listSlot[static_cast<size_t>( slot )]; }
         /** @brief 범위 안이고 비지 않은 칸입니다. 아니면 nullptr 입니다(명령 · 거래가 받은 칸 번호를 거르는 한 곳). */
         const InventorySlot* findFilledSlot( int32 slot ) const;
         /** @brief @p count(1 이상)개 이상 든 칸입니다. 아니면 nullptr 입니다(팔기 · 맡기기 · 보내기가 칸과 수를 함께 거른다). */
@@ -397,20 +397,20 @@ namespace sw
 
         /**
          * @brief 조건 @p matches( 칸 ) 를 지난 칸에서 @p order 차례로 @p count 개를 덜어 냅니다. 모자라면 아무것도 바꾸지 않고 false 입니다.
-         * @param pOutTakenList 덜어 낸 조각을 받을 목록입니다(개체 상태째). 필요 없으면 nullptr 입니다.
+         * @param pOutListTaken 덜어 낸 조각을 받을 목록입니다(개체 상태째). 필요 없으면 nullptr 입니다.
          */
         template <typename TMatch>
-        bool takeMatching( int32 count, const TMatch& matches, vector<InventorySlot>* pOutTakenList, TakeOrder order );
-        /** @brief @p sources 를 칸 @p slotCount 개에 옮깁니다. 밖의 것은 빈 칸으로, 남으면 넘침 목록으로 갑니다. */
-        void    fitSlots( vector<InventorySlot>& sources, size_t slotCount );
+        bool takeMatching( int32 count, const TMatch& matches, vector<InventorySlot>* pOutListTaken, TakeOrder order );
+        /** @brief @p listSource 를 칸 @p slotCount 개에 옮깁니다. 밖의 것은 빈 칸으로, 남으면 넘침 목록으로 갑니다. */
+        void    fitSlots( vector<InventorySlot>& listSource, size_t slotCount );
         int32   computeWeightRoom( const hashed_string& itemID, int32 count ) const;
         float32 getItemWeight( const hashed_string& itemID ) const;
 
     private:
-        vector<InventorySlot>       _slots;
-        vector<InventorySlot>       _overflows;   ///< 담을 자리가 없어 넘친 아이템(`getOverflow`)
-        vector<InventoryServerWear> _serverWears; ///< 아직 가져가지 않은 서버 개체의 마모(`takeServerWear`)
-        const ItemCatalog*          _pCatalog;    ///< 생성자가 받은 참조다(복사 · 이동 대입이 되도록 포인터로 든다). 널이 아니다
+        vector<InventorySlot>       _listSlot;
+        vector<InventorySlot>       _listOverflow;   ///< 담을 자리가 없어 넘친 아이템(`getOverflow`)
+        vector<InventoryServerWear> _listServerWear; ///< 아직 가져가지 않은 서버 개체의 마모(`takeServerWear`)
+        const ItemCatalog*          _pCatalog;       ///< 생성자가 받은 참조다(복사 · 이동 대입이 되도록 포인터로 든다). 널이 아니다
         float32                     _maxWeight;
         float32                     _overloadRatio; ///< 무게 한도의 몇 배까지 담을 수 있는지(1 이면 한도까지)
         uint32                      _revision;

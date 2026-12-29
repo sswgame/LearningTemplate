@@ -18,27 +18,27 @@ namespace sw
     class GameObjectGroupTable
     {
     public:
-        void clear() { _ownerMap.clear(); }
-        bool empty() const { return _ownerMap.empty(); }
-        bool contains( uint64 objectID ) const { return ContainerUtil::contains( _ownerMap, objectID ); }
-        void set( uint64 objectID, const TOwner& owner ) { _ownerMap[objectID] = owner; }
-        void erase( uint64 objectID ) { _ownerMap.erase( objectID ); }
+        void clear() { _mapOwner.clear(); }
+        bool empty() const { return _mapOwner.empty(); }
+        bool contains( uint64 objectID ) const { return ContainerUtil::contains( _mapOwner, objectID ); }
+        void set( uint64 objectID, const TOwner& owner ) { _mapOwner[objectID] = owner; }
+        void erase( uint64 objectID ) { _mapOwner.erase( objectID ); }
 
         /** @brief 오브젝트 @p objectID 를 든 묶음입니다. 없으면 nullptr 입니다. */
         const TOwner* find( uint64 objectID ) const
         {
-            const auto ownerIt = _ownerMap.find( objectID );
-            return ownerIt != _ownerMap.end() ? &ownerIt->second : nullptr;
+            const auto ownerIt = _mapOwner.find( objectID );
+            return ownerIt != _mapOwner.end() ? &ownerIt->second : nullptr;
         }
 
         /** @brief 오브젝트 @p objectID 를 표에서 빼고 든 묶음을 돌려줍니다(지운 오브젝트를 묶음 목록에서 빼는 쪽이 쓴다). 없으면 nullopt 입니다. */
         optional<TOwner> take( uint64 objectID )
         {
-            const auto ownerIt = _ownerMap.find( objectID );
-            if ( ownerIt == _ownerMap.end() )
+            const auto ownerIt = _mapOwner.find( objectID );
+            if ( ownerIt == _mapOwner.end() )
                 return nullopt;
             const TOwner owner = ownerIt->second;
-            _ownerMap.erase( ownerIt );
+            _mapOwner.erase( ownerIt );
             return owner;
         }
 
@@ -46,7 +46,7 @@ namespace sw
         template <typename TObject>
         const TOwner* findInChain( const TObject* pObject ) const
         {
-            if ( _ownerMap.empty() )
+            if ( _mapOwner.empty() )
                 return nullptr;
             for ( ; pObject != nullptr; pObject = pObject->isKeptWhenParentDestroyed() ? nullptr : pObject->getParent() )
             {
@@ -58,6 +58,6 @@ namespace sw
         }
 
     private:
-        unordered_map<uint64, TOwner> _ownerMap;
+        unordered_map<uint64, TOwner> _mapOwner;
     };
 } // namespace sw

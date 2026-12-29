@@ -21,7 +21,7 @@ namespace sw
         {
 #if defined( SW_PLATFORM_WINDOWS )
             /** @brief 잡는 예외 코드입니다. 코드가 어긋나서 나는 것만 고른다 — 중단점(assert) · 스택 넘침 · C++ 예외는 여기 없다. */
-            static constexpr uint32 kFaultCodes[] = {
+            static constexpr uint32 kArrFaultCode[] = {
                 EXCEPTION_ACCESS_VIOLATION,
                 EXCEPTION_ILLEGAL_INSTRUCTION,
                 EXCEPTION_PRIV_INSTRUCTION,
@@ -35,7 +35,7 @@ namespace sw
             /** @brief `__except` 거르개입니다. 잡을 코드면 @p pOutFaultCode 에 적고 처리기로 들어갑니다. */
             static int32 filterFault( uint32 exceptionCode, uint32* pOutFaultCode )
             {
-                for ( const uint32 faultCode : kFaultCodes )
+                for ( const uint32 faultCode : kArrFaultCode )
                 {
                     if ( faultCode == exceptionCode )
                     {
@@ -60,11 +60,11 @@ namespace sw
                 return true;
             }
 #elif defined( SW_PLATFORM_LINUX )
-            static constexpr int32  kFaultSignals[]   = { SIGSEGV, SIGBUS, SIGFPE, SIGILL };
-            static constexpr uint32 kFaultSignalCount = static_cast<uint32>( SW_COUNT_OF( kFaultSignals ) );
+            static constexpr int32  kArrFaultSignal[] = { SIGSEGV, SIGBUS, SIGFPE, SIGILL };
+            static constexpr uint32 kFaultSignalCount = static_cast<uint32>( SW_COUNT_OF( kArrFaultSignal ) );
 
-            static inline struct sigaction                   s_previousActions[kFaultSignalCount]{}; ///< 설치 전의 처리기(크래시 처리기). 바깥 호출이 채운다
-            static inline int32                              s_installDepth{ 0 };                    ///< 겹친 호출 깊이. 0 → 1 에서 설치, 1 → 0 에서 해제
+            static inline struct sigaction                   s_arrPreviousAction[kFaultSignalCount]{}; ///< 설치 전의 처리기(크래시 처리기). 바깥 호출이 채운다
+            static inline int32                              s_installDepth{ 0 };                      ///< 겹친 호출 깊이. 0 → 1 에서 설치, 1 → 0 에서 해제
             static inline thread_local sigjmp_buf*           t_pJump{ nullptr };
             static inline thread_local volatile sig_atomic_t t_faultSignal{ 0 };
 
@@ -76,8 +76,8 @@ namespace sw
                     // 지키는 호출 밖(다른 스레드)의 결함이다. 원래 처리기로 돌려놓고 돌아가면 같은 명령이 다시 결함을 내 그쪽이 받는다.
                     for ( uint32 signalIndex = 0; signalIndex < kFaultSignalCount; ++signalIndex )
                     {
-                        if ( kFaultSignals[signalIndex] == signalNumber )
-                            sigaction( signalNumber, &s_previousActions[signalIndex], nullptr );
+                        if ( kArrFaultSignal[signalIndex] == signalNumber )
+                            sigaction( signalNumber, &s_arrPreviousAction[signalIndex], nullptr );
                     }
                     return;
                 }
@@ -96,7 +96,7 @@ namespace sw
                     sigemptyset( &action.sa_mask );
                     for ( uint32 signalIndex = 0; signalIndex < kFaultSignalCount; ++signalIndex )
                     {
-                        sigaction( kFaultSignals[signalIndex], &action, &s_previousActions[signalIndex] );
+                        sigaction( kArrFaultSignal[signalIndex], &action, &s_arrPreviousAction[signalIndex] );
                     }
                 }
 
@@ -120,7 +120,7 @@ namespace sw
                 {
                     for ( uint32 signalIndex = 0; signalIndex < kFaultSignalCount; ++signalIndex )
                     {
-                        sigaction( kFaultSignals[signalIndex], &s_previousActions[signalIndex], nullptr );
+                        sigaction( kArrFaultSignal[signalIndex], &s_arrPreviousAction[signalIndex], nullptr );
                     }
                 }
                 return bCompleted;

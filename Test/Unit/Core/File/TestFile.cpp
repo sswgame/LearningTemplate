@@ -253,10 +253,10 @@ SW_TEST_CASE( FileTest, PlainFileNameStaysInItsFolder )
     SW_EXPECT_TRUE( sw::PathUtil::isPlainFileName( "dark" ) );
     SW_EXPECT_TRUE( sw::PathUtil::isPlainFileName( "a..b.tokens.json" ) );
     SW_EXPECT_TRUE( sw::PathUtil::isPlainFileName( ".hidden" ) );
-    const sw::string_view refusedArray[] = {
+    const sw::string_view arrRefused[] = {
         "", ".", "..", "../dark", "a/b", "a\\b", "C:dark", sw::string_view{ "a\0b", 3 }
     };
-    for ( const sw::string_view name : refusedArray )
+    for ( const sw::string_view name : arrRefused )
     {
         SW_EXPECT_FALSE( sw::PathUtil::isPlainFileName( name ) );
     }
@@ -284,7 +284,7 @@ SW_TEST_CASE( FileTest, StripFolderPrefixKeepsComponentBoundaryAndCase )
  */
 SW_TEST_CASE( FileTest, SameDiskPathMatchesComparableKeys )
 {
-    const sw::string_view pairs[][2] = {
+    const sw::string_view arrPair[][2] = {
         {"C:/Proj/A.txt",   "c:\\proj\\a.txt"},
         {"C:/Proj/A.txt",    "C:/Proj/A.txt/"},
         {"C:/Proj/A.txt", "C:/Proj/A.txt\\\\"},
@@ -297,7 +297,7 @@ SW_TEST_CASE( FileTest, SameDiskPathMatchesComparableKeys )
         {             "",                  ""},
         {          "a/b",               "a/c"},
     };
-    for ( const auto& pair : pairs )
+    for ( const auto& pair : arrPair )
     {
         const bool bByKeys = sw::PathUtil::makeComparableDiskPath( pair[0] ) == sw::PathUtil::makeComparableDiskPath( pair[1] );
         SW_EXPECT_EQUAL( bByKeys, sw::PathUtil::isSameDiskPath( pair[0], pair[1] ) );
@@ -452,21 +452,21 @@ SW_TEST_CASE( FileTest, CollectPreservesPathCase )
     const sw::string       content  = "collect-case";
     SW_EXPECT_TRUE( sw::FileUtil::writeFile( filePath, reinterpret_cast<const uint8*>( content.data() ), content.size() ).has_value() );
 
-    sw::vector<sw::AbsolutePath> folders;
-    SW_EXPECT_TRUE( sw::FileUtil::collectFolders( rootDir, folders, sw::ScanDepth::TopOnly ) );
-    SW_EXPECT_EQUAL( 1u, static_cast<uint32>( folders.size() ) );
-    if ( folders.empty() == false )
-        SW_EXPECT_EQUAL( subDir.str(), folders[0].str() );
+    sw::vector<sw::AbsolutePath> listFolder;
+    SW_EXPECT_TRUE( sw::FileUtil::collectFolders( rootDir, listFolder, sw::ScanDepth::TopOnly ) );
+    SW_EXPECT_EQUAL( 1u, static_cast<uint32>( listFolder.size() ) );
+    if ( listFolder.empty() == false )
+        SW_EXPECT_EQUAL( subDir.str(), listFolder[0].str() );
 
-    sw::vector<sw::AbsolutePath> files;
-    SW_EXPECT_TRUE( sw::FileUtil::collectFiles( rootDir, ".bin", files, sw::ScanDepth::Recursive ) );
-    SW_EXPECT_EQUAL( 1u, static_cast<uint32>( files.size() ) );
-    if ( files.empty() == false )
+    sw::vector<sw::AbsolutePath> listFile;
+    SW_EXPECT_TRUE( sw::FileUtil::collectFiles( rootDir, ".bin", listFile, sw::ScanDepth::Recursive ) );
+    SW_EXPECT_EQUAL( 1u, static_cast<uint32>( listFile.size() ) );
+    if ( listFile.empty() == false )
     {
         // 수집한 경로를 가공 없이 다시 열 수 있어야 한다 — 이게 이 함수의 계약이다.
-        SW_EXPECT_EQUAL( filePath.str(), files[0].str() );
+        SW_EXPECT_EQUAL( filePath.str(), listFile[0].str() );
         sw::vector<uint8> readBuffer;
-        SW_EXPECT_TRUE( sw::FileUtil::readFile( files[0], readBuffer ).has_value() );
+        SW_EXPECT_TRUE( sw::FileUtil::readFile( listFile[0], readBuffer ).has_value() );
         SW_EXPECT_EQUAL( content, sw::string( readBuffer.begin(), readBuffer.end() ) );
     }
 }
@@ -540,41 +540,41 @@ SW_TEST_CASE( FileTest, DirectoryWalkCollectsFilesAndFolders )
 
     BLOCK( "비재귀 파일 — 바로 아래만, 확장자 필터가 걸린다" )
     {
-        sw::vector<sw::AbsolutePath> files;
-        SW_EXPECT_TRUE( sw::FileUtil::collectFiles( rootDir, ".txt", files, sw::ScanDepth::TopOnly ) );
-        SW_EXPECT_EQUAL( size_t( 1 ), files.size() );
+        sw::vector<sw::AbsolutePath> listFile;
+        SW_EXPECT_TRUE( sw::FileUtil::collectFiles( rootDir, ".txt", listFile, sw::ScanDepth::TopOnly ) );
+        SW_EXPECT_EQUAL( size_t( 1 ), listFile.size() );
     }
 
     BLOCK( "재귀 파일 — 하위까지 본다" )
     {
-        sw::vector<sw::AbsolutePath> files;
-        SW_EXPECT_TRUE( sw::FileUtil::collectFiles( rootDir, ".txt", files, sw::ScanDepth::Recursive ) );
-        SW_EXPECT_EQUAL( size_t( 2 ), files.size() );
+        sw::vector<sw::AbsolutePath> listFile;
+        SW_EXPECT_TRUE( sw::FileUtil::collectFiles( rootDir, ".txt", listFile, sw::ScanDepth::Recursive ) );
+        SW_EXPECT_EQUAL( size_t( 2 ), listFile.size() );
     }
 
     BLOCK( "필터가 비면 전부" )
     {
-        sw::vector<sw::AbsolutePath> files;
-        SW_EXPECT_TRUE( sw::FileUtil::collectFiles( rootDir, "", files, sw::ScanDepth::Recursive ) );
-        SW_EXPECT_EQUAL( size_t( 3 ), files.size() );
+        sw::vector<sw::AbsolutePath> listFile;
+        SW_EXPECT_TRUE( sw::FileUtil::collectFiles( rootDir, "", listFile, sw::ScanDepth::Recursive ) );
+        SW_EXPECT_EQUAL( size_t( 3 ), listFile.size() );
     }
 
     BLOCK( "폴더 — 비재귀와 재귀" )
     {
-        sw::vector<sw::AbsolutePath> folders;
-        SW_EXPECT_TRUE( sw::FileUtil::collectFolders( rootDir, folders, sw::ScanDepth::TopOnly ) );
-        SW_EXPECT_EQUAL( size_t( 1 ), folders.size() );
+        sw::vector<sw::AbsolutePath> listFolder;
+        SW_EXPECT_TRUE( sw::FileUtil::collectFolders( rootDir, listFolder, sw::ScanDepth::TopOnly ) );
+        SW_EXPECT_EQUAL( size_t( 1 ), listFolder.size() );
 
-        folders.clear();
-        SW_EXPECT_TRUE( sw::FileUtil::collectFolders( rootDir, folders, sw::ScanDepth::Recursive ) );
-        SW_EXPECT_EQUAL( size_t( 1 ), folders.size() );
+        listFolder.clear();
+        SW_EXPECT_TRUE( sw::FileUtil::collectFolders( rootDir, listFolder, sw::ScanDepth::Recursive ) );
+        SW_EXPECT_EQUAL( size_t( 1 ), listFolder.size() );
     }
 
     BLOCK( "없는 디렉터리는 false — 던지지 않는다" )
     {
-        sw::vector<sw::AbsolutePath> files;
-        SW_EXPECT_FALSE( sw::FileUtil::collectFiles( rootDir.join( "nope" ), "", files, sw::ScanDepth::Recursive ) );
-        SW_EXPECT_TRUE( files.empty() );
+        sw::vector<sw::AbsolutePath> listFile;
+        SW_EXPECT_FALSE( sw::FileUtil::collectFiles( rootDir.join( "nope" ), "", listFile, sw::ScanDepth::Recursive ) );
+        SW_EXPECT_TRUE( listFile.empty() );
     }
 }
 
@@ -593,16 +593,16 @@ SW_TEST_CASE( FileTest, CollectedPathsAreSortedOnEveryPlatform )
     }
 
     const sw::AbsolutePath       keptPath = rootDir.join( "keep-first" );
-    sw::vector<sw::AbsolutePath> files{ keptPath }; // 부른 쪽이 넣어 둔 항목은 건드리지 않는다
-    SW_EXPECT_TRUE( sw::FileUtil::collectFiles( rootDir, ".txt", files, sw::ScanDepth::Recursive ) );
-    SW_REQUIRE_EQUAL( size_t( 6 ), files.size() );
-    SW_EXPECT_TRUE( files[0] == keptPath );
-    SW_EXPECT_TRUE( std::is_sorted( files.begin() + 1, files.end() ) );
+    sw::vector<sw::AbsolutePath> listFile{ keptPath }; // 부른 쪽이 넣어 둔 항목은 건드리지 않는다
+    SW_EXPECT_TRUE( sw::FileUtil::collectFiles( rootDir, ".txt", listFile, sw::ScanDepth::Recursive ) );
+    SW_REQUIRE_EQUAL( size_t( 6 ), listFile.size() );
+    SW_EXPECT_TRUE( listFile[0] == keptPath );
+    SW_EXPECT_TRUE( std::is_sorted( listFile.begin() + 1, listFile.end() ) );
 
-    sw::vector<sw::AbsolutePath> folders;
-    SW_EXPECT_TRUE( sw::FileUtil::collectFolders( rootDir, folders, sw::ScanDepth::Recursive ) );
-    SW_EXPECT_EQUAL( size_t( 5 ), folders.size() );
-    SW_EXPECT_TRUE( std::is_sorted( folders.begin(), folders.end() ) );
+    sw::vector<sw::AbsolutePath> listFolder;
+    SW_EXPECT_TRUE( sw::FileUtil::collectFolders( rootDir, listFolder, sw::ScanDepth::Recursive ) );
+    SW_EXPECT_EQUAL( size_t( 5 ), listFolder.size() );
+    SW_EXPECT_TRUE( std::is_sorted( listFolder.begin(), listFolder.end() ) );
 }
 
 /**
@@ -623,9 +623,9 @@ SW_TEST_CASE( FileTest, WriteReplacesAtomicallyAndLeavesNoTemporaryFile )
     SW_EXPECT_TRUE( sw::FileUtil::readTextFile( filePath, text ).has_value() );
     SW_EXPECT_EQUAL( sw::string( "3" ), text );
 
-    sw::vector<sw::AbsolutePath> files;
-    SW_EXPECT_TRUE( sw::FileUtil::collectFiles( dir, "", files, sw::ScanDepth::TopOnly ) );
-    SW_EXPECT_EQUAL( 1u, static_cast<uint32>( files.size() ) );
+    sw::vector<sw::AbsolutePath> listFile;
+    SW_EXPECT_TRUE( sw::FileUtil::collectFiles( dir, "", listFile, sw::ScanDepth::TopOnly ) );
+    SW_EXPECT_EQUAL( 1u, static_cast<uint32>( listFile.size() ) );
 
     // 빈 글자도 빈 파일로 쓴다.
     SW_EXPECT_TRUE( sw::FileUtil::writeFile( filePath, "" ).has_value() );
@@ -651,9 +651,9 @@ SW_TEST_CASE( FileTest, FailedWriteReportsFalseAndKeepsOriginal )
     SW_EXPECT_TRUE( sw::FileUtil::isFolder( blockedPath.join( "child" ) ) );
 
     // 폴더 안에 임시 파일을 남기지 않는다.
-    sw::vector<sw::AbsolutePath> files;
-    SW_EXPECT_TRUE( sw::FileUtil::collectFiles( dir, "", files, sw::ScanDepth::TopOnly ) );
-    SW_EXPECT_EQUAL( 0u, static_cast<uint32>( files.size() ) );
+    sw::vector<sw::AbsolutePath> listFile;
+    SW_EXPECT_TRUE( sw::FileUtil::collectFiles( dir, "", listFile, sw::ScanDepth::TopOnly ) );
+    SW_EXPECT_EQUAL( 0u, static_cast<uint32>( listFile.size() ) );
 
     // 길을 파일이 막아 부모 폴더를 만들 수 없으면 false 다.
     SW_REQUIRE_TRUE( sw::FileUtil::writeFile( dir.join( "blocker" ), "a file" ).has_value() );
@@ -682,10 +682,10 @@ SW_TEST_CASE( FileTest, NonASCIIPathRoundTrips )
     SW_EXPECT_TRUE( sw::FileUtil::readTextFile( filePath, text ).has_value() );
     SW_EXPECT_EQUAL( sw::string( "저장됨" ), text );
 
-    sw::vector<sw::AbsolutePath> files;
-    SW_EXPECT_TRUE( sw::FileUtil::collectFiles( dir, "txt", files, sw::ScanDepth::TopOnly ) );
-    SW_REQUIRE_EQUAL( 1u, static_cast<uint32>( files.size() ) );
-    SW_EXPECT_TRUE( sw::PathUtil::getFileNamePart( files[0].str() ) == "세이브_1.txt" );
+    sw::vector<sw::AbsolutePath> listFile;
+    SW_EXPECT_TRUE( sw::FileUtil::collectFiles( dir, "txt", listFile, sw::ScanDepth::TopOnly ) );
+    SW_REQUIRE_EQUAL( 1u, static_cast<uint32>( listFile.size() ) );
+    SW_EXPECT_TRUE( sw::PathUtil::getFileNamePart( listFile[0].str() ) == "세이브_1.txt" );
 
     SW_EXPECT_TRUE( sw::FileUtil::removeFolder( dir ).has_value() );
 }
@@ -781,10 +781,10 @@ SW_TEST_CASE( FileTest, ConcurrentWriteTargetsShareMissingParents )
         sw::atomic<int32> openCount{ 0 };
         sw::atomic<bool>  bCreated{ false };
         {
-            sw::vector<sw::thread> threads;
+            sw::vector<sw::thread> listThread;
             for ( int32 index = 0; index < kOpenerCount; ++index )
             {
-                threads.emplace_back( sw::ThreadTestAccess::getKey(), "TestWorker", [&root, &openCount, &bCreated, &failCount]
+                listThread.emplace_back( sw::ThreadTestAccess::getKey(), "TestWorker", [&root, &openCount, &bCreated, &failCount]
                 {
                     for ( bool bLast = false; bLast == false; )
                     {

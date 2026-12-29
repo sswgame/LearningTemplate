@@ -204,7 +204,7 @@ namespace sw
          */
         bool setTriggerEffect( GamepadTrigger trigger, const GamepadTriggerEffect& effect );
         /** @brief 방아쇠 @p trigger 에 둔 효과입니다(끊긴 동안 적어 둔 값 포함). */
-        const GamepadTriggerEffect& getTriggerEffect( GamepadTrigger trigger ) const { return _triggerEffects[static_cast<uint32>( trigger )]; }
+        const GamepadTriggerEffect& getTriggerEffect( GamepadTrigger trigger ) const { return _arrTriggerEffect[static_cast<uint32>( trigger )]; }
         /**
          * @brief 폴링을 쉬는 프레임에 `poll` 대신 부릅니다. 장치의 진동 · 방아쇠 효과를 끄고, 실린 끄기 명령을 내보냅니다.
          * @details 든 세기 · 효과는 그대로 두고 멈춘 동안의 새 값도 적기만 한다. 다음 `poll` 이 든 값을 다시 보낸다.
@@ -274,7 +274,7 @@ namespace sw
         float32                     _hiddenRightTrigger;     /**< 직전 오른쪽 트리거 값(같은 용도) */
         float32                     _leftMotorSpeed;         /**< 마지막으로 설정한 왼쪽(저주파) 진동 모터 세기 [0.0, 1.0] 입니다. */
         float32                     _rightMotorSpeed;        /**< 마지막으로 설정한 오른쪽(고주파) 진동 모터 세기 [0.0, 1.0] 입니다. */
-        GamepadTriggerEffect        _triggerEffects[2];      /**< 방아쇠마다 걸어 둔 적응형 효과입니다(`GamepadTrigger` 순서). 하드웨어가 붙을 때 다시 보냅니다. */
+        GamepadTriggerEffect        _arrTriggerEffect[2];    /**< 방아쇠마다 걸어 둔 적응형 효과입니다(`GamepadTrigger` 순서). 하드웨어가 붙을 때 다시 보냅니다. */
         float32                     _triggerDeadzone;        /**< 트리거 축 노이즈를 거르는 데드존입니다. 이 값 미만이면 0 으로 취급한다. `setAxis` 가 적용합니다. */
         float32                     _triggerPressThreshold;  /**< 트리거를 버튼으로 읽을 때 눌림으로 보는 값입니다(`isControlDown` · `wasControlPressed`). 받기 전에는 0 이고 판정이 단언으로 멈춘다. */
         GamepadFeedbackOutput       _feedbackOutput;         /**< 진동 출력 창구(`getFeedbackOutput`) — 이 장치의 `setVibration` 으로 넘긴다. */

@@ -113,11 +113,11 @@ namespace sw
 
         // --- 질의 ---------------------------------------------------------------------------
         /**
-         * @brief 프레임 [@p firstFrame, @p lastFrame] 의 기록을 @p outEntries 에 채웁니다(먼저 비운다).
+         * @brief 프레임 [@p firstFrame, @p lastFrame] 의 기록을 @p outListEntry 에 채웁니다(먼저 비운다).
          * @param objectID 0 이 아니면 그 오브젝트의 기록만
          * @param category 비어 있지 않으면 그 분류만
          */
-        void collect( uint64 firstFrame, uint64 lastFrame, uint64 objectID, const hashed_string& category, vector<VisualLogEntry>& outEntries ) const;
+        void collect( uint64 firstFrame, uint64 lastFrame, uint64 objectID, const hashed_string& category, vector<VisualLogEntry>& outListEntry ) const;
         /** @brief 기록이 든 가장 이른 · 늦은 프레임입니다. 기록이 없으면 false 입니다. */
         [[nodiscard]] bool tryGetFrameRange( uint64& outFirstFrame, uint64& outLastFrame ) const;
 
@@ -180,10 +180,10 @@ namespace sw
         void trimLocked() SW_REQUIRES_LOCK( _mutex );
 
     private:
-        mutable mutex                  _mutex;
-        deque<VisualLogEntry> _entries SW_GUARDED_BY( _mutex );
-        uint64 _frame                  SW_GUARDED_BY( _mutex );
-        EngineVisualLogger             _engineVisualLogger{ *this };
+        mutable mutex                    _mutex;
+        deque<VisualLogEntry> _listEntry SW_GUARDED_BY( _mutex );
+        uint64 _frame                    SW_GUARDED_BY( _mutex );
+        EngineVisualLogger               _engineVisualLogger{ *this };
 
         SW_SUBSYSTEM_SLOT( VisualLoggerSubsystem, Required, GameVisible );
     };

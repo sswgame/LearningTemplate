@@ -97,10 +97,10 @@ namespace sw
         [[nodiscard]] SW_DEV_ENGINE_API AutomationRunResult concludeWithFailures( string_view firstFailure, AutomationFailureType firstType ) const;
 
         /**
-         * @brief 통과한 판정에 처리하지 않은 로그 줄(@p unhandledList)이 남았으면 `UnhandledLog` 로 바꿉니다 — 까닭은 첫 줄과 남은 수(`… (+2)`)입니다. 줄이 없거나 통과가 아니면 그대로입니다.
+         * @brief 통과한 판정에 처리하지 않은 로그 줄(@p listUnhandled)이 남았으면 `UnhandledLog` 로 바꿉니다 — 까닭은 첫 줄과 남은 수(`… (+2)`)입니다. 줄이 없거나 통과가 아니면 그대로입니다.
          * @details 이미 진 판정은 바꾸지 않는다 — 원인은 단언 · 시한이고, 남은 줄은 보고의 `unhandledLogs` 에 있다.
          */
-        [[nodiscard]] SW_DEV_ENGINE_API AutomationRunResult concludeWithUnhandledLogs( const vector<string>& unhandledList ) const;
+        [[nodiscard]] SW_DEV_ENGINE_API AutomationRunResult concludeWithUnhandledLogs( const vector<string>& listUnhandled ) const;
 
         /**
          * @brief 반복 실패 차단(`AutomationScenarioChain` — `Config/Dev/DevConfig.json:_scenarioRun` 의 `_repeatedFailureLimit`)의 열쇠 @p key 를 붙인 사본입니다.

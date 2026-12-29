@@ -79,18 +79,18 @@ SW_TEST_CASE( ProcessTest, ExecuteHelper )
     #error "Unsupported platform"
 #endif
 
-    sw::vector<sw::string>    lines;
+    sw::vector<sw::string>    listLine;
     const sw::expected<int32> exitCode = sw::Process::execute(
         cmd,
         {},
-        SW_DELEGATE_LAMBDA( sw::ProcessOutputDelegate, [&lines]( sw::string_view line )
+        SW_DELEGATE_LAMBDA( sw::ProcessOutputDelegate, [&listLine]( sw::string_view line )
     {
-        lines.push_back( sw::string( line ) );
+        listLine.push_back( sw::string( line ) );
     } ) );
 
     SW_REQUIRE_TRUE( exitCode.has_value() );
     SW_EXPECT_EQUAL( 0, *exitCode );
-    SW_EXPECT_TRUE( lines.size() >= 2 );
+    SW_EXPECT_TRUE( listLine.size() >= 2 );
 }
 
 /**
@@ -222,8 +222,8 @@ SW_TEST_CASE( ProcessTest, ChildInheritsOnlyItsOwnPipe )
     SW_REQUIRE_TRUE( CreatePipe( &hForeignRead, &hForeignWrite, &inheritable, 0 ) != FALSE );
     const sw::ProcessCommand longCommand = sw::ProcessCommand::fromSearchPath( "ping.exe", { "127.0.0.1", "-n", "30" } ); // 테스트가 끝낼 때 죽인다 — 바쁜 기계에서도 읽기 전에 끝나지 않게 길게
 #elif defined( SW_PLATFORM_POSIX )
-    int32 foreignFds[2] = { -1, -1 };
-    SW_REQUIRE_TRUE( pipe( foreignFds ) == 0 );
+    int32 arrForeignFd[2] = { -1, -1 };
+    SW_REQUIRE_TRUE( pipe( arrForeignFd ) == 0 );
     const sw::ProcessCommand longCommand = sw::ProcessCommand::fromSearchPath( "sleep", { "30" } );
 #else
     #error "Unsupported platform"
@@ -242,10 +242,10 @@ SW_TEST_CASE( ProcessTest, ChildInheritsOnlyItsOwnPipe )
     CloseHandle( hForeignRead );
     SW_EXPECT_TRUE( bRead == FALSE || readCount == 0 );
 #elif defined( SW_PLATFORM_POSIX )
-    close( foreignFds[1] );
+    close( arrForeignFd[1] );
     utf8          byte      = 0;
-    const ssize_t readCount = read( foreignFds[0], &byte, 1 );
-    close( foreignFds[0] );
+    const ssize_t readCount = read( arrForeignFd[0], &byte, 1 );
+    close( arrForeignFd[0] );
     SW_EXPECT_EQUAL( static_cast<ssize_t>( 0 ), readCount );
 #else
     #error "Unsupported platform"
@@ -348,17 +348,17 @@ SW_TEST_CASE( ProcessTest, WaitForAnyExitReturnsWhenAChildEnds )
     sw::Process ending;
     SW_REQUIRE_TRUE( running.launch( command, params ) );
     SW_REQUIRE_TRUE( ending.launch( command, params ) );
-    const sw::vector<const sw::Process*> processes{ &running, &ending };
-    SW_EXPECT_FALSE( sw::Process::waitForAnyExit( processes, sw::Duration::zero() ) ); // 둘 다 입력을 기다린다
+    const sw::vector<const sw::Process*> listProcess{ &running, &ending };
+    SW_EXPECT_FALSE( sw::Process::waitForAnyExit( listProcess, sw::Duration::zero() ) ); // 둘 다 입력을 기다린다
 
     ending.closeInput(); // EOF 를 받은 자식만 끝난다
-    SW_EXPECT_TRUE( sw::Process::waitForAnyExit( processes, sw::Duration::fromSeconds( 20 ) ) );
+    SW_EXPECT_TRUE( sw::Process::waitForAnyExit( listProcess, sw::Duration::fromSeconds( 20 ) ) );
     SW_EXPECT_TRUE( running.isRunning() );
     SW_EXPECT_TRUE( ending.waitForExit().has_value() ); // 대기가 거두지 않았다
 
     running.closeInput();
     SW_EXPECT_TRUE( running.waitForExit().has_value() );
-    SW_EXPECT_TRUE( sw::Process::waitForAnyExit( processes, sw::Duration::zero() ) ); // 거둔 자식은 끝난 것이다
+    SW_EXPECT_TRUE( sw::Process::waitForAnyExit( listProcess, sw::Duration::zero() ) ); // 거둔 자식은 끝난 것이다
 }
 
 namespace
@@ -411,19 +411,19 @@ SW_TEST_CASE( ProcessTest, WindowsCommandLineRoundTripsThroughTheArgumentSplitte
     int32                    argumentCount = 0;
     LPWSTR*                  ppArgument    = CommandLineToArgvW( wideLine.c_str(), &argumentCount );
     SW_REQUIRE_TRUE( ppArgument != nullptr );
-    sw::vector<sw::string> parsedList;
+    sw::vector<sw::string> listParsed;
     for ( int32 index = 0; index < argumentCount; ++index )
     {
-        parsedList.push_back( sw::StringUtil::utf16ToUTF8( ppArgument[index] ) );
+        listParsed.push_back( sw::StringUtil::utf16ToUTF8( ppArgument[index] ) );
     }
     LocalFree( static_cast<HLOCAL>( ppArgument ) );
 
     const sw::string commandLine = command.toCommandLine();
-    SW_REQUIRE_TRUE_MSG( command._arguments.size() + 1 == parsedList.size(), commandLine );
-    SW_EXPECT_EQUAL( command._executable, parsedList[0] );
-    for ( size_t index = 0; index < command._arguments.size(); ++index )
+    SW_REQUIRE_TRUE_MSG( command._listArgument.size() + 1 == listParsed.size(), commandLine );
+    SW_EXPECT_EQUAL( command._executable, listParsed[0] );
+    for ( size_t index = 0; index < command._listArgument.size(); ++index )
     {
-        SW_EXPECT_TRUE_MSG( command._arguments[index] == parsedList[index + 1], commandLine );
+        SW_EXPECT_TRUE_MSG( command._listArgument[index] == listParsed[index + 1], commandLine );
     }
 }
 #endif
@@ -435,21 +435,21 @@ SW_TEST_CASE( ProcessTest, WindowsCommandLineRoundTripsThroughTheArgumentSplitte
 #if defined( SW_PLATFORM_POSIX ) // Windows 는 위 케이스가 CommandLineToArgvW 로 본다
 SW_TEST_CASE( ProcessTest, PosixChildReceivesArgumentsUnchanged )
 {
-    const sw::vector<sw::string> arguments = makeTrickyProcessArguments();
+    const sw::vector<sw::string> listArgument = makeTrickyProcessArguments();
     sw::ProcessCommand           command      = sw::ProcessCommand::fromSearchPath( "printf", { "%s\\n" } );
-    command._arguments.insert( command._arguments.end(), arguments.begin(), arguments.end() );
+    command._listArgument.insert( command._listArgument.end(), listArgument.begin(), listArgument.end() );
 
-    sw::vector<sw::string>    lines;
-    const sw::expected<int32> exitCode = sw::Process::execute( command, {}, SW_DELEGATE_LAMBDA( sw::ProcessOutputDelegate, [&lines]( sw::string_view line )
+    sw::vector<sw::string>    listLine;
+    const sw::expected<int32> exitCode = sw::Process::execute( command, {}, SW_DELEGATE_LAMBDA( sw::ProcessOutputDelegate, [&listLine]( sw::string_view line )
     {
-        lines.push_back( sw::string( line ) );
+        listLine.push_back( sw::string( line ) );
     } ) );
     SW_REQUIRE_TRUE( exitCode.has_value() );
     SW_EXPECT_EQUAL( 0, *exitCode );
-    SW_REQUIRE_EQUAL( arguments.size(), lines.size() );
-    for ( size_t index = 0; index < arguments.size(); ++index )
+    SW_REQUIRE_EQUAL( listArgument.size(), listLine.size() );
+    for ( size_t index = 0; index < listArgument.size(); ++index )
     {
-        SW_EXPECT_EQUAL( arguments[index], lines[index] );
+        SW_EXPECT_EQUAL( listArgument[index], listLine[index] );
     }
 }
 #endif
@@ -591,7 +591,7 @@ SW_TEST_CASE( ProcessTest, EnvironmentOverrideKeepsLongValues )
     constexpr const utf8* kName = "SW_PROCESS_TEST_ENV_LONG";
     const sw::string      value( 3000, 'v' );
     sw::ProcessParams     params;
-    params._environments.push_back( sw::ProcessEnvironmentEntry{ kName, value } );
+    params._listEnvironment.push_back( sw::ProcessEnvironmentEntry{ kName, value } );
 #if defined( SW_PLATFORM_WINDOWS )
     const sw::ProcessCommand command = sw::ProcessCommand::fromSearchPath( "cmd.exe", { "/c", "echo", "%SW_PROCESS_TEST_ENV_LONG%" } );
 #elif defined( SW_PLATFORM_POSIX )
@@ -640,20 +640,20 @@ SW_TEST_CASE( ProcessTest, PipeSignalBlockRestoresTheThreadMask )
 {
     sigset_t beforeMask;
     SW_REQUIRE_TRUE( pthread_sigmask( SIG_SETMASK, nullptr, &beforeMask ) == 0 );
-    int32 pipeFds[2] = { -1, -1 };
-    SW_REQUIRE_TRUE( pipe( pipeFds ) == 0 );
-    close( pipeFds[0] ); // 읽는 쪽이 없다
+    int32 arrPipeFd[2] = { -1, -1 };
+    SW_REQUIRE_TRUE( pipe( arrPipeFd ) == 0 );
+    close( arrPipeFd[0] ); // 읽는 쪽이 없다
     {
         sw::ScopedPipeSignalBlock signalBlock;
         sigset_t                  insideMask;
         SW_EXPECT_TRUE( pthread_sigmask( SIG_SETMASK, nullptr, &insideMask ) == 0 && sigismember( &insideMask, SIGPIPE ) == 1 );
         const utf8    byte         = 'x';
-        const ssize_t writtenCount = write( pipeFds[1], &byte, 1 );
+        const ssize_t writtenCount = write( arrPipeFd[1], &byte, 1 );
         const int32   writeError   = errno;
         SW_EXPECT_TRUE( writtenCount == -1 && writeError == EPIPE );
         signalBlock.consumeBrokenPipeSignal( writeError );
     }
-    close( pipeFds[1] );
+    close( arrPipeFd[1] );
     sigset_t afterMask;
     SW_REQUIRE_TRUE( pthread_sigmask( SIG_SETMASK, nullptr, &afterMask ) == 0 );
     SW_EXPECT_EQUAL( sigismember( &beforeMask, SIGPIPE ), sigismember( &afterMask, SIGPIPE ) );
@@ -679,13 +679,13 @@ namespace
             _bReady = bReplaced ? SW_TRUE : SW_FALSE;
     #elif defined( SW_PLATFORM_POSIX )
             _previousFd            = dup( STDIN_FILENO ); // 표준 입력이 닫힌 채 떴으면 -1 이고, 되돌릴 때도 닫는다
-            int32      pipeFds[2] = { -1, -1 };
-            const bool bCreated       = pipe( pipeFds ) == 0;
-            _writeFd                = pipeFds[1];
-            const bool bReplaced = bCreated && dup2( pipeFds[0], STDIN_FILENO ) == STDIN_FILENO;
+            int32      arrPipeFd[2] = { -1, -1 };
+            const bool bCreated       = pipe( arrPipeFd ) == 0;
+            _writeFd                = arrPipeFd[1];
+            const bool bReplaced = bCreated && dup2( arrPipeFd[0], STDIN_FILENO ) == STDIN_FILENO;
             _bReady = bReplaced ? SW_TRUE : SW_FALSE;
-            if ( bCreated && pipeFds[0] != STDIN_FILENO )
-                close( pipeFds[0] );
+            if ( bCreated && arrPipeFd[0] != STDIN_FILENO )
+                close( arrPipeFd[0] );
     #else
         #error "Unsupported platform"
     #endif
@@ -768,18 +768,18 @@ SW_TEST_CASE( StandardInputReaderTest, LinesArriveInOrderIncludingTheUnterminate
     reader.start();
     SW_REQUIRE_TRUE( input.write( "a\nb" ) );
     input.closeWriteEnd();
-    sw::vector<sw::string> lines;
-    const bool             bReceived = sw::test::waitUntil( [&reader, &lines]()
+    sw::vector<sw::string> listLine;
+    const bool             bReceived = sw::test::waitUntil( [&reader, &listLine]()
     {
-        reader.pollLines( lines );
-        return lines.size() >= 2;
+        reader.pollLines( listLine );
+        return listLine.size() >= 2;
     } );
     SW_REQUIRE_TRUE_MSG( bReceived, "표준 입력의 두 줄이 오지 않았다" );
     reader.stop();
-    reader.pollLines( lines );
-    SW_REQUIRE_EQUAL( static_cast<size_t>( 2 ), lines.size() );
-    SW_EXPECT_EQUAL( sw::string( "a" ), lines[0] );
-    SW_EXPECT_EQUAL( sw::string( "b" ), lines[1] );
+    reader.pollLines( listLine );
+    SW_REQUIRE_EQUAL( static_cast<size_t>( 2 ), listLine.size() );
+    SW_EXPECT_EQUAL( sw::string( "a" ), listLine[0] );
+    SW_EXPECT_EQUAL( sw::string( "b" ), listLine[1] );
 }
 
 /**
@@ -793,30 +793,30 @@ SW_TEST_CASE( StandardInputReaderTest, StopReturnsWhileTheInputStaysOpen, ._time
     sw::StandardInputReader reader;
     reader.start();
     SW_REQUIRE_TRUE( input.write( "ready\n" ) );
-    sw::vector<sw::string> lines;
-    const bool             bReceived = sw::test::waitUntil( [&reader, &lines]()
+    sw::vector<sw::string> listLine;
+    const bool             bReceived = sw::test::waitUntil( [&reader, &listLine]()
     {
-        reader.pollLines( lines );
-        return lines.empty() == false;
+        reader.pollLines( listLine );
+        return listLine.empty() == false;
     } );
     SW_REQUIRE_TRUE_MSG( bReceived, "표준 입력의 첫 줄이 오지 않았다" );
     reader.stop(); // 쓰는 끝이 열려 있어 다음 읽기는 막혀 있다
     SW_REQUIRE_TRUE( input.write( "late\n" ) );
-    reader.pollLines( lines );
-    SW_REQUIRE_EQUAL( static_cast<size_t>( 1 ), lines.size() ); // 멈춘 뒤 쓴 줄은 읽지 않는다
-    SW_EXPECT_EQUAL( sw::string( "ready" ), lines[0] );
+    reader.pollLines( listLine );
+    SW_REQUIRE_EQUAL( static_cast<size_t>( 1 ), listLine.size() ); // 멈춘 뒤 쓴 줄은 읽지 않는다
+    SW_EXPECT_EQUAL( sw::string( "ready" ), listLine[0] );
 }
 #endif
 
 /**
- * @brief `ProcessParams::_environments` 는 자식의 환경에만 닿고 부모의 환경은 그대로다. 잘못된 이름과 분리 실행은 조용히 넘기지 않고 진다
+ * @brief `ProcessParams::_listEnvironment` 는 자식의 환경에만 닿고 부모의 환경은 그대로다. 잘못된 이름과 분리 실행은 조용히 넘기지 않고 진다
  * @details 변이: 덮어쓰기를 무시하면 첫 단언이 지고, 부모 환경을 바꾸면 둘째 단언이 진다.
  */
 SW_TEST_CASE( ProcessTest, EnvironmentOverrideReachesOnlyTheChild )
 {
     constexpr const utf8* kName = "SW_PROCESS_TEST_ENV_OVERRIDE";
     sw::ProcessParams     params;
-    params._environments.push_back( sw::ProcessEnvironmentEntry{ kName, "from-option" } );
+    params._listEnvironment.push_back( sw::ProcessEnvironmentEntry{ kName, "from-option" } );
 #if defined( SW_PLATFORM_WINDOWS )
     const sw::ProcessCommand command = sw::ProcessCommand::fromSearchPath( "cmd.exe", { "/c", "echo", "%SW_PROCESS_TEST_ENV_OVERRIDE%" } );
 #elif defined( SW_PLATFORM_POSIX )
@@ -841,7 +841,7 @@ SW_TEST_CASE( ProcessTest, EnvironmentOverrideReachesOnlyTheChild )
     SW_EXPECT_LOG( "Process.InvalidEnvironmentName" );
     SW_EXPECT_LOG( "Process.DetachedEnvironment" );
     sw::ProcessParams badParams;
-    badParams._environments.push_back( sw::ProcessEnvironmentEntry{ "A=B", "x" } );
+    badParams._listEnvironment.push_back( sw::ProcessEnvironmentEntry{ "A=B", "x" } );
     sw::Process badProcess;
     SW_EXPECT_FALSE( badProcess.launch( command, badParams ) );
     SW_EXPECT_FALSE( sw::Process::launchDetached( command, params ) );

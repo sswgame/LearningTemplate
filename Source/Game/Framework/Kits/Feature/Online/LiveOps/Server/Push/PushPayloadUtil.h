@@ -43,7 +43,7 @@ namespace sw
             writer.beginArray();
             for ( int32 index = 0; index < count; ++index )
             {
-                writer.valueString( message._arguments[index] );
+                writer.valueString( message._arrArgument[index] );
             }
             writer.endArray();
         }
@@ -59,7 +59,7 @@ namespace sw
                 StringBuilder<constant::buffer::kMax256> textBuilder;
                 textBuilder.appendFormat( "arg%#", index );
                 writer.key( textBuilder.view() );
-                writer.valueString( message._arguments[index] );
+                writer.valueString( message._arrArgument[index] );
             }
         }
 

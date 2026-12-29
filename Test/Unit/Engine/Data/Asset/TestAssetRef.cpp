@@ -27,21 +27,21 @@ namespace
         static const SerializeContext& getContext() { return SerializeContext::getDefault( SerializePurpose::Authoring ); }
         static const PropertyInfo&     getReference()
         {
-            for ( const PropertyInfo& prop : AssetRefSample::StaticType()->_properties )
+            for ( const PropertyInfo& prop : AssetRefSample::StaticType()->_listProperty )
             {
                 if ( prop._name == hashed_string( "_reference" ) )
                     return prop;
             }
             SW_ASSERT( false && "_reference is declared on AssetRefSample" );
-            return AssetRefSample::StaticType()->_properties.front();
+            return AssetRefSample::StaticType()->_listProperty.front();
         }
 
         /** @brief GUID 하나를 경로 하나로 푸는 색인입니다(`test::ScopedAssetIndex` 로 건다). */
         static AssetIndex makeOne( const AssetGUID& guid, const utf8* pPath )
         {
-            vector<AssetIndexLayer> layers;
-            layers.push_back( AssetIndexLayer{ "test", { AssetIndexEntry{ guid, pPath } } } );
-            return std::move( *AssetIndex::merge( layers ) );
+            vector<AssetIndexLayer> listLayer;
+            listLayer.push_back( AssetIndexLayer{ "test", { AssetIndexEntry{ guid, pPath } } } );
+            return std::move( *AssetIndex::merge( listLayer ) );
         }
     };
 } // namespace
@@ -170,15 +170,15 @@ SW_TEST_CASE( AssetRefTest, RoundTrips )
 {
     AssetRefSample source;
     source._reference = "common/data/a.reftarget.xml";
-    source._references.emplace_back( string_view{ "common/data/b.reftarget.xml" } );
+    source._listReference.emplace_back( string_view{ "common/data/b.reftarget.xml" } );
 
     const string json = JSONSerializer::serialize( &source, *AssetRefSample::StaticType() ).value();
     SW_EXPECT_TRUE( json.find( "\"common/data/a.reftarget.xml\"" ) != string::npos );
     AssetRefSample fromJSON;
     SW_REQUIRE_TRUE( JSONSerializer::deserialize( &fromJSON, *AssetRefSample::StaticType(), json ).isRead() );
     SW_EXPECT_TRUE( fromJSON._reference == "common/data/a.reftarget.xml" );
-    SW_REQUIRE_EQUAL( fromJSON._references.size(), static_cast<size_t>( 1 ) );
-    SW_EXPECT_TRUE( fromJSON._references[0] == "common/data/b.reftarget.xml" );
+    SW_REQUIRE_EQUAL( fromJSON._listReference.size(), static_cast<size_t>( 1 ) );
+    SW_EXPECT_TRUE( fromJSON._listReference[0] == "common/data/b.reftarget.xml" );
 
     vector<uint8> bytes;
     SW_REQUIRE_TRUE( BinarySerializer::serialize( &source, *AssetRefSample::StaticType(), bytes ) );
@@ -194,9 +194,9 @@ SW_TEST_CASE( AssetRefTest, ValueComparisonFollowsTheSavedText )
     SW_REQUIRE_NOT_NULL( context.findTextEqual( hashed_string( AssetRefBase::kTypeName ) ) );
 
     const PropertyInfo* pList = nullptr;
-    for ( const PropertyInfo& prop : AssetRefSample::StaticType()->_properties )
+    for ( const PropertyInfo& prop : AssetRefSample::StaticType()->_listProperty )
     {
-        if ( prop._name == hashed_string( "_references" ) )
+        if ( prop._name == hashed_string( "_listReference" ) )
             pList = &prop;
     }
     SW_REQUIRE_NOT_NULL( pList );
@@ -214,8 +214,8 @@ SW_TEST_CASE( AssetRefTest, ValueComparisonFollowsTheSavedText )
     // 색인을 걸기 전에 넣은 경로는 GUID 없이 남는다.
     first._reference  = "common/data/g.reftarget.xml";
     second._reference = "common/data/g.reftarget.xml";
-    first._references.emplace_back( string_view{ "common/data/b.reftarget.xml" } );
-    second._references.emplace_back( string_view{ "common/data/b.reftarget.xml" } );
+    first._listReference.emplace_back( string_view{ "common/data/b.reftarget.xml" } );
+    second._listReference.emplace_back( string_view{ "common/data/b.reftarget.xml" } );
     SW_EXPECT_TRUE( reference.isEqual( ObjectAddress{ &first }, ObjectAddress{ &second } ) );
     SW_EXPECT_TRUE( list.isEqual( ObjectAddress{ &first }, ObjectAddress{ &second } ) );
 
@@ -227,7 +227,7 @@ SW_TEST_CASE( AssetRefTest, ValueComparisonFollowsTheSavedText )
                     ValueSerializer::formatValueText( ValueAddress{ &second._reference }, typeName, context ) );
     SW_EXPECT_FALSE( reference.isEqual( ObjectAddress{ &first }, ObjectAddress{ &second } ) );
 
-    second._references[0] = "common/data/c.reftarget.xml";
+    second._listReference[0] = "common/data/c.reftarget.xml";
     SW_EXPECT_FALSE( list.isEqual( ObjectAddress{ &first }, ObjectAddress{ &second } ) );
 }
 

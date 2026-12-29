@@ -1,5 +1,5 @@
 <AssetMeta _guid="bff15bc30f654b8a354b4cb32901baac" _source="pawn_hat.gltf">
-	<_outputs>
+	<_listOutput>
 		<AssetImportOutput _name=".mesh" _guid="6f362903c9732d87c9caa34eab59d50b" />
-	</_outputs>
+	</_listOutput>
 </AssetMeta>

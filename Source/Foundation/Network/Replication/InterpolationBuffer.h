@@ -125,7 +125,7 @@ namespace sw
         };
 
         InterpolationBuffer()
-            : _samples{}
+            : _listSample{}
             , _capacity{ 0 }
         {
         }
@@ -133,10 +133,10 @@ namespace sw
         /** @brief 비우고 상한을 정합니다(1보다 작으면 1). */
         void initialize( int32 capacity )
         {
-            _samples.clear();
+            _listSample.clear();
             _capacity = capacity > 0 ? capacity : 1;
         }
-        void clear() { _samples.clear(); }
+        void clear() { _listSample.clear(); }
 
         /**
          * @brief 틱 순서에 맞는 위치에 끼워 넣습니다(늦게 온 옛 표본도 제자리에 들어갑니다). 같은 틱이 있으면 @p bReplaceSameTick 일 때만 바꿉니다(멈춤 확정이 움직이는 자세를 이깁니다).
@@ -146,12 +146,12 @@ namespace sw
         void insert( uint32 tick, const T& value, bool bReplaceSameTick )
         {
             SW_ASSERT( _capacity > 0 );
-            auto iter = _samples.begin();
-            while ( iter != _samples.end() && iter->_tick < tick )
+            auto iter = _listSample.begin();
+            while ( iter != _listSample.end() && iter->_tick < tick )
             {
                 ++iter;
             }
-            if ( iter != _samples.end() && iter->_tick == tick )
+            if ( iter != _listSample.end() && iter->_tick == tick )
             {
                 if ( bReplaceSameTick )
                     iter->_value = value;
@@ -161,11 +161,11 @@ namespace sw
                 Sample sample;
                 sample._value = value;
                 sample._tick  = tick;
-                _samples.insert( iter, sample );
+                _listSample.insert( iter, sample );
             }
-            while ( static_cast<int32>( _samples.size() ) > _capacity )
+            while ( static_cast<int32>( _listSample.size() ) > _capacity )
             {
-                _samples.pop_front();
+                _listSample.pop_front();
             }
         }
 
@@ -178,16 +178,16 @@ namespace sw
             pOutFrom = nullptr;
             pOutTo   = nullptr;
             outRatio = NetSampleRatio::makeHeld();
-            if ( _samples.empty() )
+            if ( _listSample.empty() )
                 return InterpolationBracketType::Empty;
-            const Sample& first = _samples.front();
+            const Sample& first = _listSample.front();
             pOutFrom            = &first;
             if ( static_cast<float64>( first._tick ) > renderTick )
             {
                 pOutTo = &first;
                 return InterpolationBracketType::BeforeFirst;
             }
-            for ( const Sample& sample : _samples )
+            for ( const Sample& sample : _listSample )
             {
                 if ( static_cast<float64>( sample._tick ) > renderTick )
                 {
@@ -204,17 +204,17 @@ namespace sw
         /** @brief 다 쓴 표본을 버립니다. 렌더 틱 이하는 마지막 하나(보간의 앞)만 남기며, 두 개보다 적게는 줄이지 않습니다. */
         void removeConsumed( float64 renderTick )
         {
-            while ( _samples.size() > 2 && static_cast<float64>( _samples[1]._tick ) <= renderTick )
+            while ( _listSample.size() > 2 && static_cast<float64>( _listSample[1]._tick ) <= renderTick )
             {
-                _samples.pop_front();
+                _listSample.pop_front();
             }
         }
 
-        bool  isEmpty() const { return _samples.empty(); }
-        int32 getCount() const { return static_cast<int32>( _samples.size() ); }
+        bool  isEmpty() const { return _listSample.empty(); }
+        int32 getCount() const { return static_cast<int32>( _listSample.size() ); }
 
     private:
-        deque<Sample> _samples; ///< 틱 오름차순이며 틱마다 하나다.
+        deque<Sample> _listSample; ///< 틱 오름차순이며 틱마다 하나다.
         int32         _capacity;
     };
 } // namespace sw

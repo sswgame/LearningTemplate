@@ -11,54 +11,54 @@ using namespace sw;
 /** @brief [RHIStructuredBufferRegionsTest] 같은 배열은 조각이 없고, 바뀐 원소 하나는 그 원소만의 조각입니다(원본 · 목적 오프셋이 같다). */
 SW_TEST_CASE( RHIStructuredBufferRegionsTest, SingleChangedElement )
 {
-    const uint32                previousArray[6]{ 1, 2, 3, 4, 5, 6 };
-    uint32                      currentArray[6]{ 1, 2, 3, 4, 5, 6 };
-    vector<RHIBufferCopyRegion> regions;
-    RHIStructuredBuffer::collectChangedRegions( previousArray, 6, currentArray, 6, sizeof( uint32 ), regions );
-    SW_EXPECT_TRUE( regions.empty() );
+    const uint32                arrPrevious[6]{ 1, 2, 3, 4, 5, 6 };
+    uint32                      arrCurrent[6]{ 1, 2, 3, 4, 5, 6 };
+    vector<RHIBufferCopyRegion> listRegion;
+    RHIStructuredBuffer::collectChangedRegions( arrPrevious, 6, arrCurrent, 6, sizeof( uint32 ), listRegion );
+    SW_EXPECT_TRUE( listRegion.empty() );
 
-    currentArray[3] = 40;
-    RHIStructuredBuffer::collectChangedRegions( previousArray, 6, currentArray, 6, sizeof( uint32 ), regions );
-    SW_REQUIRE_EQUAL( regions.size(), static_cast<size_t>( 1 ) );
-    SW_EXPECT_EQUAL( regions[0]._sourceOffset, 12u );
-    SW_EXPECT_EQUAL( regions[0]._destinationOffset, 12u );
-    SW_EXPECT_EQUAL( regions[0]._sizeBytes, 4u );
+    arrCurrent[3] = 40;
+    RHIStructuredBuffer::collectChangedRegions( arrPrevious, 6, arrCurrent, 6, sizeof( uint32 ), listRegion );
+    SW_REQUIRE_EQUAL( listRegion.size(), static_cast<size_t>( 1 ) );
+    SW_EXPECT_EQUAL( listRegion[0]._sourceOffset, 12u );
+    SW_EXPECT_EQUAL( listRegion[0]._destinationOffset, 12u );
+    SW_EXPECT_EQUAL( listRegion[0]._sizeBytes, 4u );
 }
 
 /** @brief [RHIStructuredBufferRegionsTest] 이번 배열이 더 길면 늘어난 꼬리는 모두 바뀐 것이고, 지난 배열이 없으면 통째로 한 조각입니다. */
 SW_TEST_CASE( RHIStructuredBufferRegionsTest, GrownTailAndNoPrevious )
 {
-    const uint32                previousArray[2]{ 7, 8 };
-    const uint32                currentArray[4]{ 7, 8, 9, 10 };
-    vector<RHIBufferCopyRegion> regions;
-    RHIStructuredBuffer::collectChangedRegions( previousArray, 2, currentArray, 4, sizeof( uint32 ), regions );
-    SW_REQUIRE_EQUAL( regions.size(), static_cast<size_t>( 1 ) );
-    SW_EXPECT_EQUAL( regions[0]._destinationOffset, 8u );
-    SW_EXPECT_EQUAL( regions[0]._sizeBytes, 8u );
+    const uint32                arrPrevious[2]{ 7, 8 };
+    const uint32                arrCurrent[4]{ 7, 8, 9, 10 };
+    vector<RHIBufferCopyRegion> listRegion;
+    RHIStructuredBuffer::collectChangedRegions( arrPrevious, 2, arrCurrent, 4, sizeof( uint32 ), listRegion );
+    SW_REQUIRE_EQUAL( listRegion.size(), static_cast<size_t>( 1 ) );
+    SW_EXPECT_EQUAL( listRegion[0]._destinationOffset, 8u );
+    SW_EXPECT_EQUAL( listRegion[0]._sizeBytes, 8u );
 
-    RHIStructuredBuffer::collectChangedRegions( nullptr, 0, currentArray, 4, sizeof( uint32 ), regions );
-    SW_REQUIRE_EQUAL( regions.size(), static_cast<size_t>( 1 ) );
-    SW_EXPECT_EQUAL( regions[0]._destinationOffset, 0u );
-    SW_EXPECT_EQUAL( regions[0]._sizeBytes, 16u );
+    RHIStructuredBuffer::collectChangedRegions( nullptr, 0, arrCurrent, 4, sizeof( uint32 ), listRegion );
+    SW_REQUIRE_EQUAL( listRegion.size(), static_cast<size_t>( 1 ) );
+    SW_EXPECT_EQUAL( listRegion[0]._destinationOffset, 0u );
+    SW_EXPECT_EQUAL( listRegion[0]._sizeBytes, 16u );
 }
 
 /** @brief [RHIStructuredBufferRegionsTest] 조각 붙이기: 원본 · 목적이 둘 다 마지막 조각 끝에 이어지면 늘리고, 한쪽만 이어지면 새 조각입니다. */
 SW_TEST_CASE( RHIStructuredBufferRegionsTest, AppendRegionMergesOnlyWhenBothSidesContinue )
 {
-    vector<RHIBufferCopyRegion> regions;
-    RHIBufferCopyRegion::append( regions, RHIBufferCopyRegion{ 0, 64, 16 } );
-    RHIBufferCopyRegion::append( regions, RHIBufferCopyRegion{ 16, 80, 32 } );
-    SW_REQUIRE_EQUAL( regions.size(), static_cast<size_t>( 1 ) );
-    SW_EXPECT_EQUAL( regions[0]._sourceOffset, 0u );
-    SW_EXPECT_EQUAL( regions[0]._destinationOffset, 64u );
-    SW_EXPECT_EQUAL( regions[0]._sizeBytes, 48u );
+    vector<RHIBufferCopyRegion> listRegion;
+    RHIBufferCopyRegion::append( listRegion, RHIBufferCopyRegion{ 0, 64, 16 } );
+    RHIBufferCopyRegion::append( listRegion, RHIBufferCopyRegion{ 16, 80, 32 } );
+    SW_REQUIRE_EQUAL( listRegion.size(), static_cast<size_t>( 1 ) );
+    SW_EXPECT_EQUAL( listRegion[0]._sourceOffset, 0u );
+    SW_EXPECT_EQUAL( listRegion[0]._destinationOffset, 64u );
+    SW_EXPECT_EQUAL( listRegion[0]._sizeBytes, 48u );
 
-    RHIBufferCopyRegion::append( regions, RHIBufferCopyRegion{ 48, 256, 16 } ); // 원본만 이어진다
-    RHIBufferCopyRegion::append( regions, RHIBufferCopyRegion{ 128, 272, 16 } ); // 목적만 이어진다
-    SW_REQUIRE_EQUAL( regions.size(), static_cast<size_t>( 3 ) );
-    SW_EXPECT_EQUAL( regions[1]._destinationOffset, 256u );
-    SW_EXPECT_EQUAL( regions[2]._sourceOffset, 128u );
-    SW_EXPECT_EQUAL( regions[2]._sizeBytes, 16u );
+    RHIBufferCopyRegion::append( listRegion, RHIBufferCopyRegion{ 48, 256, 16 } ); // 원본만 이어진다
+    RHIBufferCopyRegion::append( listRegion, RHIBufferCopyRegion{ 128, 272, 16 } ); // 목적만 이어진다
+    SW_REQUIRE_EQUAL( listRegion.size(), static_cast<size_t>( 3 ) );
+    SW_EXPECT_EQUAL( listRegion[1]._destinationOffset, 256u );
+    SW_EXPECT_EQUAL( listRegion[2]._sourceOffset, 128u );
+    SW_EXPECT_EQUAL( listRegion[2]._sizeBytes, 16u );
 }
 
 /** @brief [RHIStructuredBufferRegionsTest] 한 칸 걸러 바뀐 192 바이트 원소 300 칸은 8000 칸 전부가 아니라 그 범위 한 조각입니다. 차례가 뒤섞여 들어와도 같습니다. */
@@ -66,60 +66,60 @@ SW_TEST_CASE( RHIStructuredBufferRegionsTest, EveryOtherSlotCoalescesIntoOneRegi
 {
     constexpr uint32            kStride    = 192;
     constexpr uint32            kByteSize  = 8000u * kStride;
-    vector<RHIBufferCopyRegion> regions = {};
+    vector<RHIBufferCopyRegion> listRegion = {};
     for ( uint32 index = 0; index < 300u; ++index )
     {
         const uint32 offset = ( 299u - index ) * 2u * kStride;
-        regions.push_back( RHIBufferCopyRegion{ offset, offset, kStride } );
+        listRegion.push_back( RHIBufferCopyRegion{ offset, offset, kStride } );
     }
-    RHIStructuredBuffer::coalesceDirtyRegions( regions, kByteSize );
-    SW_REQUIRE_EQUAL( regions.size(), static_cast<size_t>( 1 ) );
-    SW_EXPECT_EQUAL( regions[0]._destinationOffset, 0u );
-    SW_EXPECT_EQUAL( regions[0]._sizeBytes, 599u * kStride );
+    RHIStructuredBuffer::coalesceDirtyRegions( listRegion, kByteSize );
+    SW_REQUIRE_EQUAL( listRegion.size(), static_cast<size_t>( 1 ) );
+    SW_EXPECT_EQUAL( listRegion[0]._destinationOffset, 0u );
+    SW_EXPECT_EQUAL( listRegion[0]._sizeBytes, 599u * kStride );
 }
 
 /** @brief [RHIStructuredBufferRegionsTest] 사이가 붙일 거리 이하면 한 조각이고, 넘게 흩어진 칸은 따로 남습니다. */
 SW_TEST_CASE( RHIStructuredBufferRegionsTest, ScatteredSlotsStaySeparate )
 {
     constexpr uint32            kGap = RHIStructuredBuffer::kDirtyMergeGapBytes;
-    vector<RHIBufferCopyRegion> regions{
+    vector<RHIBufferCopyRegion> listRegion{
         RHIBufferCopyRegion{ 4 * kGap,  4 * kGap, 16},
         RHIBufferCopyRegion{        0,         0, 16},
         RHIBufferCopyRegion{16 + kGap, 16 + kGap, 16}
     };
-    RHIStructuredBuffer::coalesceDirtyRegions( regions, 1000u * kGap );
-    SW_REQUIRE_EQUAL( regions.size(), static_cast<size_t>( 2 ) );
-    SW_EXPECT_EQUAL( regions[0]._sizeBytes, 32u + kGap );
-    SW_EXPECT_EQUAL( regions[1]._destinationOffset, 4u * kGap );
+    RHIStructuredBuffer::coalesceDirtyRegions( listRegion, 1000u * kGap );
+    SW_REQUIRE_EQUAL( listRegion.size(), static_cast<size_t>( 2 ) );
+    SW_EXPECT_EQUAL( listRegion[0]._sizeBytes, 32u + kGap );
+    SW_EXPECT_EQUAL( listRegion[1]._destinationOffset, 4u * kGap );
 }
 
 /** @brief [RHIStructuredBufferRegionsTest] 건너뛰는 바이트가 전체의 1/`kFullUploadFraction` 이하면 전체 한 조각이고, 아래면 그대로입니다. */
 SW_TEST_CASE( RHIStructuredBufferRegionsTest, MostlyDirtyBecomesFullUpload )
 {
-    vector<RHIBufferCopyRegion> regions{
+    vector<RHIBufferCopyRegion> listRegion{
         RHIBufferCopyRegion{0, 0, 80000}
     };
-    RHIStructuredBuffer::coalesceDirtyRegions( regions, 100000u );
-    SW_REQUIRE_EQUAL( regions.size(), static_cast<size_t>( 1 ) );
-    SW_EXPECT_EQUAL( regions[0]._sizeBytes, 100000u );
+    RHIStructuredBuffer::coalesceDirtyRegions( listRegion, 100000u );
+    SW_REQUIRE_EQUAL( listRegion.size(), static_cast<size_t>( 1 ) );
+    SW_EXPECT_EQUAL( listRegion[0]._sizeBytes, 100000u );
 
-    regions = { RHIBufferCopyRegion{ 0, 0, 40000 } };
-    RHIStructuredBuffer::coalesceDirtyRegions( regions, 100000u );
-    SW_REQUIRE_EQUAL( regions.size(), static_cast<size_t>( 1 ) );
-    SW_EXPECT_EQUAL( regions[0]._sizeBytes, 40000u );
+    listRegion = { RHIBufferCopyRegion{ 0, 0, 40000 } };
+    RHIStructuredBuffer::coalesceDirtyRegions( listRegion, 100000u );
+    SW_REQUIRE_EQUAL( listRegion.size(), static_cast<size_t>( 1 ) );
+    SW_EXPECT_EQUAL( listRegion[0]._sizeBytes, 40000u );
 }
 
 /** @brief [RHIStructuredBufferRegionsTest] 원본 · 목적 오프셋이 다른 조각은 가깝거나 전체 비율을 넘어도 손대지 않습니다(사이 바이트가 원본의 그 자리에 없다). */
 SW_TEST_CASE( RHIStructuredBufferRegionsTest, DifferentOffsetsAreNeverCoalesced )
 {
-    vector<RHIBufferCopyRegion> regions{
+    vector<RHIBufferCopyRegion> listRegion{
         RHIBufferCopyRegion{ 0, 64, 64},
         RHIBufferCopyRegion{80, 96 + 32, 64}
     };
-    RHIStructuredBuffer::coalesceDirtyRegions( regions, 192u );
-    SW_REQUIRE_EQUAL( regions.size(), static_cast<size_t>( 2 ) );
-    SW_EXPECT_EQUAL( regions[0]._sizeBytes, 64u );
-    SW_EXPECT_EQUAL( regions[1]._sourceOffset, 80u );
+    RHIStructuredBuffer::coalesceDirtyRegions( listRegion, 192u );
+    SW_REQUIRE_EQUAL( listRegion.size(), static_cast<size_t>( 2 ) );
+    SW_EXPECT_EQUAL( listRegion[0]._sizeBytes, 64u );
+    SW_EXPECT_EQUAL( listRegion[1]._sourceOffset, 80u );
 }
 
 /**
@@ -131,18 +131,18 @@ SW_TEST_CASE( RHIStructuredBufferRegionsTest, RegionCountAboveCapWidensTheGap )
     constexpr uint32 kPairCount  = 200;
     constexpr uint32 kPairStride = 8192;
 
-    vector<RHIBufferCopyRegion> regions;
+    vector<RHIBufferCopyRegion> listRegion;
     for ( uint32 pairIndex = 0; pairIndex < kPairCount; ++pairIndex )
     {
         const uint32 first = pairIndex * kPairStride;
-        regions.push_back( RHIBufferCopyRegion{ first, first, 16 } );
-        regions.push_back( RHIBufferCopyRegion{ first + 2048, first + 2048, 16 } );
+        listRegion.push_back( RHIBufferCopyRegion{ first, first, 16 } );
+        listRegion.push_back( RHIBufferCopyRegion{ first + 2048, first + 2048, 16 } );
     }
-    RHIStructuredBuffer::coalesceDirtyRegions( regions, kPairCount * kPairStride );
+    RHIStructuredBuffer::coalesceDirtyRegions( listRegion, kPairCount * kPairStride );
 
-    SW_EXPECT_TRUE( regions.size() <= RHIStructuredBuffer::kMaxUploadRegionCount );
-    SW_REQUIRE_EQUAL( regions.size(), static_cast<size_t>( kPairCount ) );
-    SW_EXPECT_EQUAL( regions[0]._sizeBytes, 2064u );
+    SW_EXPECT_TRUE( listRegion.size() <= RHIStructuredBuffer::kMaxUploadRegionCount );
+    SW_REQUIRE_EQUAL( listRegion.size(), static_cast<size_t>( kPairCount ) );
+    SW_EXPECT_EQUAL( listRegion[0]._sizeBytes, 2064u );
 }
 
 /**
@@ -151,16 +151,16 @@ SW_TEST_CASE( RHIStructuredBufferRegionsTest, RegionCountAboveCapWidensTheGap )
  */
 SW_TEST_CASE( RHIStructuredBufferRegionsTest, CollectionMergesNearRunsAndThresholdIsByBytes )
 {
-    uint32 previousArray[1000]{};
-    uint32 currentArray[1000]{};
+    uint32 arrPrevious[1000]{};
+    uint32 arrCurrent[1000]{};
     for ( uint32 index = 0; index < 1000u; index += 2u )
     {
-        currentArray[index] = 1;
+        arrCurrent[index] = 1;
     }
-    vector<RHIBufferCopyRegion> regions;
-    RHIStructuredBuffer::collectChangedRegions( previousArray, 1000, currentArray, 1000, sizeof( uint32 ), regions );
-    SW_REQUIRE_EQUAL( regions.size(), static_cast<size_t>( 1 ) );
-    SW_EXPECT_EQUAL( regions[0]._sizeBytes, 999u * 4u );
+    vector<RHIBufferCopyRegion> listRegion;
+    RHIStructuredBuffer::collectChangedRegions( arrPrevious, 1000, arrCurrent, 1000, sizeof( uint32 ), listRegion );
+    SW_REQUIRE_EQUAL( listRegion.size(), static_cast<size_t>( 1 ) );
+    SW_EXPECT_EQUAL( listRegion[0]._sizeBytes, 999u * 4u );
 
     SW_EXPECT_TRUE( RHIStructuredBuffer::shouldUploadWhole( 75000u, 100000u ) );
     SW_EXPECT_FALSE( RHIStructuredBuffer::shouldUploadWhole( 74999u, 100000u ) );

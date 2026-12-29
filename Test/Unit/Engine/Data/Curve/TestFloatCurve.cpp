@@ -62,10 +62,10 @@ SW_TEST_CASE( FloatCurveTest, CubicIsHermite )
     SW_EXPECT_NEAR( 2.0f, curve.evaluate( 1.0f ).value(), FloatCurveTestInternal::kTolerance );
     SW_EXPECT_NEAR( 0.625f, curve.evaluate( 0.5f ).value(), FloatCurveTestInternal::kTolerance );
     // 접선 1 · 1, t = 0.25: h10 = 0.140625, h01 = 0.15625, h11 = -0.046875 → 0.140625 × 2 + 0.15625 × 4 - 0.046875 × 2 = 0.8125.
-    curve._keys[0]._bAutoTangent  = false;
-    curve._keys[0]._leaveTangent  = 1.0f;
-    curve._keys[1]._bAutoTangent  = false;
-    curve._keys[1]._arriveTangent = 1.0f;
+    curve._listKey[0]._bAutoTangent  = false;
+    curve._listKey[0]._leaveTangent  = 1.0f;
+    curve._listKey[1]._bAutoTangent  = false;
+    curve._listKey[1]._arriveTangent = 1.0f;
     SW_EXPECT_NEAR( 2.0f, curve.evaluate( 1.0f ).value(), FloatCurveTestInternal::kTolerance );
     SW_EXPECT_NEAR( 0.8125f, curve.evaluate( 0.5f ).value(), FloatCurveTestInternal::kTolerance );
 }
@@ -80,31 +80,31 @@ SW_TEST_CASE( FloatCurveTest, AutoTangentsAndKeyOrder )
     curve.addKey( 4.0f, 8.0f );
     const uint32 middle = curve.addKey( 2.0f, 1.0f );
     SW_REQUIRE_EQUAL( middle, 1u );
-    SW_REQUIRE_EQUAL( curve._keys.size(), size_t{ 3 } );
+    SW_REQUIRE_EQUAL( curve._listKey.size(), size_t{ 3 } );
     // 이웃 기울기는 (8 - 0) / 4 = 2 지만 앞 구간 기울기가 0.5 라 3 × 0.5 = 1.5 로 묶인다 — 2 면 첫 구간이 0 아래로 넘친다
-    SW_EXPECT_NEAR( 1.5f, curve._keys[1]._leaveTangent, FloatCurveTestInternal::kTolerance );
-    SW_EXPECT_NEAR( 1.5f, curve._keys[1]._arriveTangent, FloatCurveTestInternal::kTolerance );
-    SW_EXPECT_NEAR( 0.0f, curve._keys[0]._leaveTangent, FloatCurveTestInternal::kTolerance );
-    SW_EXPECT_NEAR( 0.0f, curve._keys[2]._arriveTangent, FloatCurveTestInternal::kTolerance );
+    SW_EXPECT_NEAR( 1.5f, curve._listKey[1]._leaveTangent, FloatCurveTestInternal::kTolerance );
+    SW_EXPECT_NEAR( 1.5f, curve._listKey[1]._arriveTangent, FloatCurveTestInternal::kTolerance );
+    SW_EXPECT_NEAR( 0.0f, curve._listKey[0]._leaveTangent, FloatCurveTestInternal::kTolerance );
+    SW_EXPECT_NEAR( 0.0f, curve._listKey[2]._arriveTangent, FloatCurveTestInternal::kTolerance );
 }
 
 /**
- * @brief [FloatCurveTest] JSON 왕복이 키를 그대로 둔다(`_keys` 는 JSON 배열)
+ * @brief [FloatCurveTest] JSON 왕복이 키를 그대로 둔다(`_listKey` 는 JSON 배열)
  */
 SW_TEST_CASE( FloatCurveTest, JSONRoundTrip )
 {
     FloatCurve source                 = FloatCurveTestInternal::makeTwoKeys( CurveInterpolation::Linear );
-    source._keys[1]._bAutoTangent  = false;
-    source._keys[1]._arriveTangent = -3.5f;
+    source._listKey[1]._bAutoTangent  = false;
+    source._listKey[1]._arriveTangent = -3.5f;
     const string json                 = JSONSerializer::serialize( &source, *FloatCurve::StaticType() ).value();
-    SW_EXPECT_TRUE( json.find( "\"_keys\":[" ) != string::npos );
+    SW_EXPECT_TRUE( json.find( "\"_listKey\":[" ) != string::npos );
     FloatCurve parsed;
     SW_REQUIRE_TRUE( JSONSerializer::deserialize( &parsed, *FloatCurve::StaticType(), json ).isRead() );
-    SW_REQUIRE_EQUAL( parsed._keys.size(), size_t{ 2 } );
-    SW_EXPECT_NEAR( 2.0f, parsed._keys[1]._time, FloatCurveTestInternal::kTolerance );
-    SW_EXPECT_NEAR( -3.5f, parsed._keys[1]._arriveTangent, FloatCurveTestInternal::kTolerance );
-    SW_EXPECT_TRUE( parsed._keys[1]._interpolation == CurveInterpolation::Linear );
-    SW_EXPECT_FALSE( parsed._keys[1]._bAutoTangent );
+    SW_REQUIRE_EQUAL( parsed._listKey.size(), size_t{ 2 } );
+    SW_EXPECT_NEAR( 2.0f, parsed._listKey[1]._time, FloatCurveTestInternal::kTolerance );
+    SW_EXPECT_NEAR( -3.5f, parsed._listKey[1]._arriveTangent, FloatCurveTestInternal::kTolerance );
+    SW_EXPECT_TRUE( parsed._listKey[1]._interpolation == CurveInterpolation::Linear );
+    SW_EXPECT_FALSE( parsed._listKey[1]._bAutoTangent );
 }
 
 /** @brief [FloatCurveTest] NaN 시간은 첫 키 값이다 — 키 하나짜리 커브도 범위 밖을 읽지 않는다 */

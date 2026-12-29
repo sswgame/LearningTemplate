@@ -25,14 +25,14 @@ SW_TEST_CASE( VFXPreviewViewModelTest, UnopenedEditCopyIsNeverSaved )
 {
     SW_EXPECT_LOG( "VFXPreview.EditCopyNotRead" );
     SW_EXPECT_LOG( "ReflectedXMLDocument.SaveRefused" ); // 거절은 편집 사본의 주인 `ReflectedXMLDocument::saveToFile` 이 한다
-    constexpr string_view           kEffect = "<VFXEffectDef><_emitters>"
+    constexpr string_view           kEffect = "<VFXEffectDef><_listEmitter>"
                                               "<VFXEmitterDef _name=\"Sparks\" _texturePath=\"game/vfx/spark.dds\" _loopMode=\"Loop\" _maxParticles=\"8\" _duration=\"1\" _spawnRate=\"8\" _lifetimeMin=\"1\" _lifetimeMax=\"1\">"
-                                              "<_sizeOverLife><_keys><FloatCurveKey _time=\"0\" _value=\"1\"/></_keys></_sizeOverLife>"
-                                              "<_colorOverLife><_red><_keys><FloatCurveKey _time=\"0\" _value=\"1\"/></_keys></_red>"
-                                              "<_green><_keys><FloatCurveKey _time=\"0\" _value=\"1\"/></_keys></_green>"
-                                              "<_blue><_keys><FloatCurveKey _time=\"0\" _value=\"1\"/></_keys></_blue>"
-                                              "<_alpha><_keys><FloatCurveKey _time=\"0\" _value=\"1\"/></_keys></_alpha></_colorOverLife>"
-                                              "</VFXEmitterDef></_emitters></VFXEffectDef>";
+                                              "<_sizeOverLife><_listKey><FloatCurveKey _time=\"0\" _value=\"1\"/></_listKey></_sizeOverLife>"
+                                              "<_colorOverLife><_red><_listKey><FloatCurveKey _time=\"0\" _value=\"1\"/></_listKey></_red>"
+                                              "<_green><_listKey><FloatCurveKey _time=\"0\" _value=\"1\"/></_listKey></_green>"
+                                              "<_blue><_listKey><FloatCurveKey _time=\"0\" _value=\"1\"/></_listKey></_blue>"
+                                              "<_alpha><_listKey><FloatCurveKey _time=\"0\" _value=\"1\"/></_listKey></_alpha></_colorOverLife>"
+                                              "</VFXEmitterDef></_listEmitter></VFXEffectDef>";
     constexpr string_view           kBroken = "<VFXEffectDef";
     const test::EditorScratchDomain domain;
     const AbsolutePath              path    = domain.makeDiskPath( "unopened.vfx.xml" );

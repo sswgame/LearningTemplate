@@ -50,7 +50,7 @@ namespace sw::editor
             /** @brief 보이는 시간 범위를 픽셀 두 칸마다 표본으로 꺾은선을 그립니다. */
             static void drawCurveLine( ImDrawList& drawList, const EditorCurveView& view, const FloatCurve& curve, ImU32 color, float32 thickness, float32 pixelStep )
             {
-                if ( curve._keys.empty() )
+                if ( curve._listKey.empty() )
                     return;
                 const uint32 sampleCount = static_cast<uint32>( MathUtil::max( view._frameSize._x / pixelStep, 2.0f ) );
                 ImVec2       previous{};
@@ -77,7 +77,7 @@ namespace sw::editor
             }
 
             /** @brief 격자(시간 · 값 눈금)와 눈금 글을 그립니다. */
-            static void drawGrid( ImDrawList& drawList, const EditorCurveView& view, vector<float32>& ticks )
+            static void drawGrid( ImDrawList& drawList, const EditorCurveView& view, vector<float32>& listTick )
             {
                 const ImU32                            lineColor = ImGui::GetColorU32( ImGuiCol_Border );
                 const ImU32                            textColor = ImGui::GetColorU32( ImGuiCol_TextDisabled );
@@ -89,8 +89,8 @@ namespace sw::editor
                 fixed_string<constant::buffer::kMax32> label;
 
                 const float32 timeStep = EditorCurveView::computeGridStep( view._timeMax - view._timeMin, view._frameSize._x, gridMin );
-                EditorCurveView::collectGridTicks( view._timeMin, view._timeMax, timeStep, ticks );
-                for ( const float32 time : ticks )
+                EditorCurveView::collectGridTicks( view._timeMin, view._timeMax, timeStep, listTick );
+                for ( const float32 time : listTick )
                 {
                     const float32 x = view.toScreen( time, 0.0f )._x;
                     drawList.AddLine( ImVec2{ x, top }, ImVec2{ x, bottom }, lineColor );
@@ -98,8 +98,8 @@ namespace sw::editor
                     drawList.AddText( ImVec2{ x + 2.0f, bottom - ImGui::GetTextLineHeight() }, textColor, label.c_str() );
                 }
                 const float32 valueStep = EditorCurveView::computeGridStep( view._valueMax - view._valueMin, view._frameSize._y, gridMin );
-                EditorCurveView::collectGridTicks( view._valueMin, view._valueMax, valueStep, ticks );
-                for ( const float32 value : ticks )
+                EditorCurveView::collectGridTicks( view._valueMin, view._valueMax, valueStep, listTick );
+                for ( const float32 value : listTick )
                 {
                     const float32 y = view.toScreen( 0.0f, value )._y;
                     drawList.AddLine( ImVec2{ left, y }, ImVec2{ right, y }, lineColor );
@@ -114,7 +114,7 @@ namespace sw::editor
                 const ImVec2 minPoint = ImGui::GetItemRectMin();
                 ImDrawList&  drawList = *ImGui::GetWindowDrawList();
                 drawList.AddRectFilled( minPoint, ImVec2{ minPoint.x + size.x, minPoint.y + size.y }, background, ImGui::GetStyle().FrameRounding );
-                if ( curve._keys.empty() )
+                if ( curve._listKey.empty() )
                 {
                     drawList.AddText( ImVec2{ minPoint.x + kEmptyLabelPadX, minPoint.y + 2.0f }, ImGui::GetColorU32( ImGuiCol_TextDisabled ), SW_LOCKEY( "EdCommon", "CurveNoKeys" ) );
                     return;
@@ -130,12 +130,12 @@ namespace sw::editor
             static bool drawSelectedKeyProperties( EditorCurveEditorState& state )
             {
                 FloatCurve& curve = state._working;
-                if ( state.getSelectedKey() >= curve._keys.size() )
+                if ( state.getSelectedKey() >= curve._listKey.size() )
                 {
                     ImGui::TextDisabled( "%s", SW_LOCKEY( "EdCommon", "CurveEditorHint" ) );
                     return false;
                 }
-                FloatCurveKey&    key              = curve._keys[state.getSelectedKey()];
+                FloatCurveKey&    key              = curve._listKey[state.getSelectedKey()];
                 bool              bFinished        = false;
                 constexpr float32 kKeyFieldColumns = 16.0f; ///< 글자 칸 수
                 const float32     width            = EditorChrome::measureColumns( kKeyFieldColumns );
@@ -187,18 +187,18 @@ namespace sw::editor
                     return false;
                 FloatCurve& curve   = state._working;
                 bool        bEdited = false;
-                if ( state._menuKey < curve._keys.size() )
+                if ( state._menuKey < curve._listKey.size() )
                 {
-                    FloatCurveKey& key = curve._keys[state._menuKey];
+                    FloatCurveKey& key = curve._listKey[state._menuKey];
                     if ( EditorWidgets::drawMenuItem( { SW_LOCKEY( "EdLabel", "DeleteKey" ) } ) )
                     {
-                        VectorUtil::removeAt( curve._keys, state._menuKey );
+                        VectorUtil::removeAt( curve._listKey, state._menuKey );
                         state.selectKey( constant::invalid_index::kUint32 );
                         bEdited = true;
                     }
                     const EnumInfo* pInterpolationInfo = EnumNameCache::findEnumInfo<CurveInterpolation>();
                     SW_ASSERT( pInterpolationInfo != nullptr ); // ENUM() 열거형이고 에디터는 엔진 서비스를 묶은 뒤에 그린다
-                    for ( const EnumeratorInfo& enumerator : pInterpolationInfo->_enumerators )
+                    for ( const EnumeratorInfo& enumerator : pInterpolationInfo->_listEnumerator )
                     {
                         const CurveInterpolation mode = static_cast<CurveInterpolation>( enumerator._value );
                         if ( bEdited == false && EditorWidgets::drawMenuItem( { EditorWidgets::findEnumLabel( pInterpolationInfo, enumerator._value ), key._interpolation == mode } ) )
@@ -214,7 +214,7 @@ namespace sw::editor
                         {
                             const EnumInfo* pEasingInfo = EnumNameCache::findEnumInfo<BlendCurve>();
                             SW_ASSERT( pEasingInfo != nullptr );
-                            for ( const EnumeratorInfo& enumerator : pEasingInfo->_enumerators )
+                            for ( const EnumeratorInfo& enumerator : pEasingInfo->_listEnumerator )
                             {
                                 const BlendCurve easing   = static_cast<BlendCurve>( enumerator._value );
                                 const bool       bCurrent = key._interpolation == CurveInterpolation::Eased && key._easing == easing;
@@ -264,9 +264,9 @@ namespace sw::editor
                     state._drag       = EditorCurveDrag::None;
                     state._bDragMoved = false;
                     // 고른 Cubic 키의 접선 손잡이가 먼저다(키 점과 겹치지 않는 위치).
-                    if ( state.getSelectedKey() < curve._keys.size() && curve._keys[state.getSelectedKey()]._interpolation == CurveInterpolation::Cubic )
+                    if ( state.getSelectedKey() < curve._listKey.size() && curve._listKey[state.getSelectedKey()]._interpolation == CurveInterpolation::Cubic )
                     {
-                        const FloatCurveKey& key = curve._keys[state.getSelectedKey()];
+                        const FloatCurveKey& key = curve._listKey[state.getSelectedKey()];
                         if ( float2::getDistance( view.computeTangentHandle( key, true, handleLength ), mouse ) <= pickRadius )
                             state._drag = EditorCurveDrag::LeaveTangent;
                         else if ( float2::getDistance( view.computeTangentHandle( key, false, handleLength ), mouse ) <= pickRadius )
@@ -297,10 +297,10 @@ namespace sw::editor
                 const bool bMoving = bActive && ( pointer._delta._x != 0.0f || pointer._delta._y != 0.0f );
                 if ( bMoving && state._drag == EditorCurveDrag::Pan )
                     view.pan( pointer._delta );
-                const bool bDraggingSelectedKey = bMoving && state._drag == EditorCurveDrag::Key && state.getSelectedKey() < curve._keys.size();
+                const bool bDraggingSelectedKey = bMoving && state._drag == EditorCurveDrag::Key && state.getSelectedKey() < curve._listKey.size();
                 if ( bDraggingSelectedKey )
                 {
-                    FloatCurveKey& key = curve._keys[state.getSelectedKey()];
+                    FloatCurveKey& key = curve._listKey[state.getSelectedKey()];
                     float32        time{ 0.0f };
                     float32        value{ 0.0f };
                     view.toCurve( mouse, time, value );
@@ -312,11 +312,11 @@ namespace sw::editor
                     state._bDragMoved = true;
                 }
                 const bool bTangentDrag             = state._drag == EditorCurveDrag::LeaveTangent || state._drag == EditorCurveDrag::ArriveTangent;
-                const bool bDraggingSelectedTangent = bMoving && bTangentDrag && state.getSelectedKey() < curve._keys.size();
+                const bool bDraggingSelectedTangent = bMoving && bTangentDrag && state.getSelectedKey() < curve._listKey.size();
                 if ( bDraggingSelectedTangent )
                 {
                     // 두 접선을 함께 움직인다(매끈한 키 — 언리얼 User 접선). 손으로 정했으니 자동 접선은 끈다.
-                    FloatCurveKey& key   = curve._keys[state.getSelectedKey()];
+                    FloatCurveKey& key   = curve._listKey[state.getSelectedKey()];
                     const float32  slope = view.computeTangentFromHandle( key, mouse );
                     key._arriveTangent   = slope;
                     key._leaveTangent    = slope;
@@ -341,7 +341,7 @@ namespace sw::editor
         const ImVec2  size{ width, MathUtil::max( height.toImGui(), EditorCurveEditorStateInternal::kMinPreviewHeight ) };
         const bool    bClicked = ImGui::InvisibleButton( pID, size );
         EditorCurveEditorStateInternal::paintPreview( curve, size, ImGui::GetColorU32( ImGui::IsItemHovered() ? ImGuiCol_FrameBgHovered : ImGuiCol_FrameBg ) );
-        if ( curve._keys.empty() == false )
+        if ( curve._listKey.empty() == false )
             EditorWidgets::drawTooltip( SW_LOCKEY( "EdCommon", "CurvePreviewEdit" ) );
         return bClicked;
     }
@@ -380,16 +380,16 @@ namespace sw::editor
         ImDrawList& drawList = *ImGui::GetWindowDrawList();
         drawList.PushClipRect( minPoint, ImVec2{ minPoint.x + size.x, minPoint.y + size.y }, true );
         drawList.AddRectFilled( minPoint, ImVec2{ minPoint.x + size.x, minPoint.y + size.y }, ImGui::GetColorU32( ImGuiCol_FrameBg ) );
-        EditorCurveEditorStateInternal::drawGrid( drawList, view, state._gridTicks );
+        EditorCurveEditorStateInternal::drawGrid( drawList, view, state._listGridTick );
         EditorCurveEditorStateInternal::drawCurveLine( drawList, view, state._working, ImGui::GetColorU32( ImGuiCol_PlotLines ), 2.0f, 2.0f );
 
         const ImU32   keyColor     = ImGui::GetColorU32( ImGuiCol_Text );
         const ImU32   selectColor  = ImGui::GetColorU32( ImGuiCol_PlotLinesHovered );
         const float32 keyRadius    = EditorCurveEditorStateInternal::kKeyRadius.toScreen();
         const float32 handleLength = EditorCurveEditorStateInternal::kTangentLength.toScreen();
-        for ( size_t index = 0; index < state._working._keys.size(); ++index )
+        for ( size_t index = 0; index < state._working._listKey.size(); ++index )
         {
-            const FloatCurveKey& key       = state._working._keys[index];
+            const FloatCurveKey& key       = state._working._listKey[index];
             const float2         center    = view.toScreen( key._time, key._value );
             const bool           bSelected = index == state.getSelectedKey();
             if ( bSelected && key._interpolation == CurveInterpolation::Cubic )

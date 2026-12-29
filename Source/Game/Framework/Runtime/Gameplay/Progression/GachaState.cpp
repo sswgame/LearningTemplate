@@ -9,7 +9,7 @@ namespace sw
     float32 DrawBannerDef::computeChance( const hashed_string& id ) const
     {
         return DeterministicRandom32::computeWeightedChance(
-            _entries, []( const DrawEntryDef& entry )
+            _listEntry, []( const DrawEntryDef& entry )
         { return entry._weight; },
             [&id]( const DrawEntryDef& entry )
         { return entry._id == id; } );
@@ -19,13 +19,13 @@ namespace sw
     {
         const bool bPity = banner._pityCount > 0 && _sinceTop + 1 >= banner._pityCount;
         // 천장 차례에는 최고 등급만 가중치를 갖는다.
-        const optional<int32> index = _random.pickWeightedIndex( banner._entries, [bPity]( const DrawEntryDef& entry )
+        const optional<int32> index = _random.pickWeightedIndex( banner._listEntry, [bPity]( const DrawEntryDef& entry )
         { return bPity && entry._bTopRarity == false ? 0 : entry._weight; } );
         if ( index.has_value() == false )
             return nullopt;
-        const DrawEntryDef& entry = banner._entries[static_cast<size_t>( *index )];
+        const DrawEntryDef& entry = banner._listEntry[static_cast<size_t>( *index )];
         _sinceTop                 = entry._bTopRarity ? 0 : _sinceTop + 1;
-        ++NamedCount::edit( _ownedList, entry._id );
+        ++NamedCount::edit( _listOwned, entry._id );
         return entry._id;
     }
 

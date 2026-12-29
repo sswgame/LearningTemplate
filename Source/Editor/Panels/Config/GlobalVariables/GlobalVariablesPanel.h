@@ -45,9 +45,9 @@ namespace sw::editor
         /** @brief 핀 고정된 즐겨찾기 변수 섹션을 그립니다. */
         void drawPinnedSection();
         /** @brief 모듈별 그룹 또는 평면 모드로 변수 테이블을 그립니다. */
-        void drawVariableTable( const vector<GlobalVariableInfo*>& filteredList );
+        void drawVariableTable( const vector<GlobalVariableInfo*>& listFiltered );
         /** @brief 세션 프리셋 문서 하나입니다(`GlobalVariablesViewModel::collectFilesToSave`). */
-        void collectFilesToSave( vector<DiskPath>& outPaths ) const override;
+        void collectFilesToSave( vector<DiskPath>& outListPath ) const override;
         /** @brief 보일 변수 목록을 다시 지은 횟수입니다. 감시 값 `Editor.GlobalVariablesRebuildCount` 가 읽습니다(등록 · 검색 글이 그대로면 늘지 않는다). */
         uint32 getListRebuildCount() const { return _model.getListRebuildCount(); }
 

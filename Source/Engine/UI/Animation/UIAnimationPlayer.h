@@ -38,9 +38,9 @@ namespace sw
         UIAnimationPlayer( const UIAnimationPlayer& )            = delete;
         UIAnimationPlayer& operator=( const UIAnimationPlayer& ) = delete;
 
-        /** @brief 이름 붙은 애니메이션을 설정합니다(문서의 `<_animations>`). 재생 중인 것은 멈춥니다. */
-        void                       setAnimations( vector<UIAnimation> animations );
-        const vector<UIAnimation>& getAnimations() const { return _animations; }
+        /** @brief 이름 붙은 애니메이션을 설정합니다(문서의 `<_listAnimation>`). 재생 중인 것은 멈춥니다. */
+        void                       setAnimations( vector<UIAnimation> listAnimation );
+        const vector<UIAnimation>& getAnimations() const { return _listAnimation; }
         /** @brief 이름에 해당하는 애니메이션입니다. 없으면 nullptr 입니다. */
         const UIAnimation* findAnimation( const hashed_string& name ) const;
 
@@ -70,7 +70,7 @@ namespace sw
         /** @brief 재생 중인(멈춘 것 포함) 애니메이션 @p name 의 지금 시각과 길이(초)입니다. 재생 중이 아니면 false 입니다. */
         bool tryGetPlaybackTime( const hashed_string& name, float32& outTime, float32& outDuration ) const;
         /** @brief 재생 중인 애니메이션이나 트윈이 있으면 true 입니다. */
-        bool isAnyPlaying() const { return _activeList.empty() == false || _tweens.empty() == false; }
+        bool isAnyPlaying() const { return _listActive.empty() == false || _listTween.empty() == false; }
 
         /**
          * @brief 위젯 @p widget 의 프로퍼티 @p propertyPath 를 지금 값에서 @p endValue(텍스트 표기)까지 @p duration 동안 옮깁니다(코드 한 줄 트윈, Godot 의 `Tween` 에 해당).
@@ -78,7 +78,7 @@ namespace sw
          * @return 위젯이 없거나 경로나 값을 읽지 못하면 경고하고 false 입니다.
          */
         bool   tween( const WidgetID& widget, string_view propertyPath, string_view endValue, Duration duration, BlendCurve curve = BlendCurve::EaseOut );
-        uint32 getTweenCount() const { return static_cast<uint32>( _tweens.size() ); }
+        uint32 getTweenCount() const { return static_cast<uint32>( _listTween.size() ); }
 
         /** @brief 시간을 @p deltaSeconds 만큼 진행해 값을 쓰고 이벤트를 보냅니다. 끝난 애니메이션과 트윈은 끝 값을 쓰고 뺍니다. */
         void update( float32 deltaSeconds );
@@ -88,7 +88,7 @@ namespace sw
         struct ResolvedTrack
         {
             UIAnimatedProperty      _property{};
-            vector<UIAnimatedValue> _values{}; ///< 키마다의 값입니다(트랙 키와 같은 순서).
+            vector<UIAnimatedValue> _listValue{}; ///< 키마다의 값입니다(트랙 키와 같은 순서).
             const UIAnimationTrack* _pTrack{ nullptr };
             WidgetID                _widget{ kInvalidWidgetID };
         };
@@ -96,7 +96,7 @@ namespace sw
         /** @brief 재생 중인 애니메이션 하나입니다. */
         struct ActiveAnimation
         {
-            vector<ResolvedTrack> _tracks{};
+            vector<ResolvedTrack> _listTrack{};
             hashed_string         _name{};
             uint32                _animationIndex{ 0 };
             float32               _time{ 0.0f };
@@ -153,10 +153,10 @@ namespace sw
         static UIAnimatedValue evaluateTrack( const ResolvedTrack& track, float32 time );
 
     private:
-        vector<UIAnimation>     _animations;
-        vector<ActiveAnimation> _activeList;
-        vector<ActiveTween>     _tweens;
-        vector<PendingEvent>    _pendingEvents;
+        vector<UIAnimation>     _listAnimation;
+        vector<ActiveAnimation> _listActive;
+        vector<ActiveTween>     _listTween;
+        vector<PendingEvent>    _listPendingEvent;
         WidgetTree*             _pTree;
     };
 } // namespace sw

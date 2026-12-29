@@ -180,10 +180,10 @@ namespace sw
         [[nodiscard]] static constexpr bool isRangeInside( uint64 first, uint64 count, uint64 size ) noexcept { return first <= size && count <= size - first; }
 
         /** @brief 파일이 적은 차원들(너비 · 높이 · 층 …)의 곱을 @p outProduct 에 답합니다. 64 비트를 넘치면 false 입니다(32 비트 셋의 곱은 64 비트로도 넘친다). */
-        [[nodiscard]] static constexpr bool tryMultiplyCounts( std::initializer_list<uint64> counts, uint64& outProduct ) noexcept
+        [[nodiscard]] static constexpr bool tryMultiplyCounts( std::initializer_list<uint64> listCount, uint64& outProduct ) noexcept
         {
             uint64 product = 1;
-            for ( const uint64 count : counts )
+            for ( const uint64 count : listCount )
             {
                 if ( count != 0 && product > ~uint64{ 0 } / count )
                     return false;

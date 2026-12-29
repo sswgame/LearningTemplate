@@ -45,13 +45,13 @@ namespace sw
             static constexpr int32 kTenthScale = 10; ///< 소수 첫째 자리까지 정수로 든다(X10)
 
             /** @brief 프레임 간격 히스토그램(칸 폭은 `FrameProfileSessionSubsystem::getPacingBinLowerMicro`)에서 누적이 @p rank(1 부터)에 처음 닿는 칸의 가운데 값(마이크로초)입니다. */
-            static int64 computeBinMiddleMicroseconds( const uint32* pBins, uint32 binCount, uint64 rank )
+            static int64 computeBinMiddleMicroseconds( const uint32* pArrBin, uint32 binCount, uint64 rank )
             {
                 uint64 seen     = 0;
                 uint32 binIndex = 0;
                 for ( ; binIndex < binCount; ++binIndex )
                 {
-                    seen += pBins[binIndex];
+                    seen += pArrBin[binIndex];
                     if ( seen >= rank )
                         break;
                 }
@@ -69,15 +69,15 @@ namespace sw
              */
             static void logReport( const utf8* pTitle )
             {
-                const vector<MemoryCacheRow> rows = MemorySnapshotSources::collectEngineSources( 0 ).collectCacheRows();
+                const vector<MemoryCacheRow> listRow = MemorySnapshotSources::collectEngineSources( 0 ).collectCacheRows();
 
                 SW_LOG_INFO_ID( "CacheStats.CachesHitMissClear", "[CacheStats] %# - %# caches (hit / miss / clear counted since the measure window started; 'no counters' = the cache has no lookup to count)", pTitle,
-                                rows.size() );
-                for ( const MemoryCacheRow& row : rows )
+                                listRow.size() );
+                for ( const MemoryCacheRow& row : listRow )
                 {
-                    utf8 itemCounts[kItemCountTextSize]{};
-                    formatTruncated( itemCounts, static_cast<uint32>( sizeof( itemCounts ) ), "%#", row._itemCount );
-                    const utf8* pItemCount = row._bItemCountKnown ? itemCounts : "?";
+                    utf8 arrItemCount[kItemCountTextSize]{};
+                    formatTruncated( arrItemCount, static_cast<uint32>( sizeof( arrItemCount ) ), "%#", row._itemCount );
+                    const utf8* pItemCount = row._bItemCountKnown ? arrItemCount : "?";
                     if ( row._bCounted == false )
                     {
                         SW_LOG_INFO_ID( "CacheStats.ItemsNoCounters", "[CacheStats]   %#  items %#  no counters (%#)", row._name, pItemCount,
@@ -221,12 +221,12 @@ namespace sw
                 if ( gv_profileAllocSites > 0 )
                     pMemory->setDetailedTrackingEnabled( true );
                 // 회차 자리를 세기 전에 모두 잡는다 — 재는 쪽의 할당이 프레임당 할당 수와 기울기에 들지 않게.
-                _window._tagCurves.assign( kMemoryTagCount, MemoryCurve{} );
-                for ( MemoryCurve& curve : _window._tagCurves )
+                _window._listTagCurve.assign( kMemoryTagCount, MemoryCurve{} );
+                for ( MemoryCurve& curve : _window._listTagCurve )
                 {
-                    curve._rounds.reserve( kMemoryRoundCount );
+                    curve._listRound.reserve( kMemoryRoundCount );
                 }
-                _window._gpuCurve._rounds.reserve( kMemoryRoundCount );
+                _window._gpuCurve._listRound.reserve( kMemoryRoundCount );
                 _window._allocationCountAtStart     = pMemory->getTotalAllocationCount();
                 _window._bAllocationTrackingStarted = true;
             }
@@ -313,15 +313,15 @@ namespace sw
         report._frames             = static_cast<int64>( frames );
         report._elapsedMicro       = elapsedMicro;
         report._microPerFrame      = elapsedMicro / static_cast<int64>( frames == 0 ? 1 : frames );
-        report._worstFrameMicros.assign( std::begin( _window._worstFrameMicros ), std::end( _window._worstFrameMicros ) );
-        for ( uint32 index = 0; index < static_cast<uint32>( SW_COUNT_OF( kHitchThresholdMicros ) ); ++index )
+        report._listWorstFrameMicro.assign( std::begin( _window._arrWorstFrameMicro ), std::end( _window._arrWorstFrameMicro ) );
+        for ( uint32 index = 0; index < static_cast<uint32>( SW_COUNT_OF( kArrHitchThresholdMicro ) ); ++index )
         {
             FrameProfileHitchCount hitch{};
-            hitch._thresholdMicro = kHitchThresholdMicros[index];
-            hitch._frameCount     = _window._hitchCounts[index];
-            report._hitchCounts.push_back( hitch );
+            hitch._thresholdMicro = kArrHitchThresholdMicro[index];
+            hitch._frameCount     = _window._arrHitchCount[index];
+            report._listHitchCount.push_back( hitch );
         }
-        const FramePacing pacing     = computePacing( _window._pacingBins, kPacingBinCount );
+        const FramePacing pacing     = computePacing( _window._arrPacingBin, kPacingBinCount );
         report._pacingMedianMicro    = pacing._medianMicro;
         report._pacingOverOneAndHalf = pacing._overOneAndHalfMedian;
         report._pacingOverTwoAndHalf = pacing._overTwoAndHalfMedian;
@@ -349,40 +349,40 @@ namespace sw
                 row._name        = getMemoryTagName( tag );
                 row._peakBytes   = static_cast<int64>( stats._peakAllocatedBytes );
                 row._budgetBytes = static_cast<int64>( stats._budgetBytes );
-                _window._tagCurves[tagIndex].writeTo( row );
-                report._memoryTags.push_back( std::move( row ) );
+                _window._listTagCurve[tagIndex].writeTo( row );
+                report._listMemoryTag.push_back( std::move( row ) );
             }
-            if ( _window._gpuCurve._rounds.empty() == false )
+            if ( _window._gpuCurve._listRound.empty() == false )
             {
                 FrameProfileMemoryTag row{};
                 row._name      = kGPUMemoryTagName;
                 row._peakBytes = static_cast<int64>( _window._gpuCurve._peakBytes );
                 _window._gpuCurve.writeTo( row );
-                report._memoryTags.push_back( std::move( row ) );
+                report._listMemoryTag.push_back( std::move( row ) );
             }
         }
-        profiler.collectScopeSummaries( report._scopes );
+        profiler.collectScopeSummaries( report._listScope );
     }
 
     void FrameProfileSessionSubsystem::MemoryCurve::record( uint32 roundIndex, const LeakCurvePoint& live )
     {
         _peakBytes = MathUtil::max( _peakBytes, live._bytes );
-        if ( _rounds.size() <= roundIndex )
-            _rounds.resize( static_cast<size_t>( roundIndex ) + 1, live ); // 회차의 첫 프레임
-        LeakCurvePoint& lowest = _rounds[roundIndex];
+        if ( _listRound.size() <= roundIndex )
+            _listRound.resize( static_cast<size_t>( roundIndex ) + 1, live ); // 회차의 첫 프레임
+        LeakCurvePoint& lowest = _listRound[roundIndex];
         lowest._bytes          = MathUtil::min( lowest._bytes, live._bytes );
         lowest._blockCount     = MathUtil::min( lowest._blockCount, live._blockCount );
     }
 
     void FrameProfileSessionSubsystem::MemoryCurve::writeTo( FrameProfileMemoryTag& outRow ) const
     {
-        if ( _rounds.empty() )
+        if ( _listRound.empty() )
             return;
         LeakCurveCriteria criteria;
         criteria._warmupRounds      = kMemoryWarmupRoundCount;
-        const LeakCurveResult slope = criteria.evaluate( _rounds ); // 평평한지의 판정은 읽는 쪽(예산 대조)이 제 문턱으로 한다
-        outRow._liveBytesFirst      = static_cast<int64>( _rounds.front()._bytes );
-        outRow._liveBytesLast       = static_cast<int64>( _rounds.back()._bytes );
+        const LeakCurveResult slope = criteria.evaluate( _listRound ); // 평평한지의 판정은 읽는 쪽(예산 대조)이 제 문턱으로 한다
+        outRow._liveBytesFirst      = static_cast<int64>( _listRound.front()._bytes );
+        outRow._liveBytesLast       = static_cast<int64>( _listRound.back()._bytes );
         outRow._slopeBytesPerRound  = MathUtil::roundToIntClamped<int64>( slope._slopeBytesPerRound );
         outRow._slopeBlocksPerRound = MathUtil::roundToIntClamped<int64>( slope._slopeBlocksPerRound );
     }
@@ -400,7 +400,7 @@ namespace sw
         for ( uint32 tagIndex = 0; tagIndex < kMemoryTagCount; ++tagIndex )
         {
             const MemoryProfileStats stats = memory.getStats( static_cast<MemoryTag>( tagIndex ) );
-            _window._tagCurves[tagIndex].record( roundIndex, LeakCurvePoint{ stats._currentAllocatedBytes, stats._currentAllocationCount } );
+            _window._listTagCurve[tagIndex].record( roundIndex, LeakCurvePoint{ stats._currentAllocatedBytes, stats._currentAllocationCount } );
         }
         RHI* const pRHI = _pEngineRenderer != nullptr ? _pEngineRenderer->findRHI() : nullptr;
         if ( pRHI == nullptr || pRHI->hasDevice() == false )
@@ -411,22 +411,22 @@ namespace sw
 
     void FrameProfileSessionSubsystem::recordFrameInterval( int64 intervalMicro )
     {
-        for ( uint32 index = 0; index < static_cast<uint32>( SW_COUNT_OF( kHitchThresholdMicros ) ); ++index )
+        for ( uint32 index = 0; index < static_cast<uint32>( SW_COUNT_OF( kArrHitchThresholdMicro ) ); ++index )
         {
-            if ( intervalMicro > kHitchThresholdMicros[index] )
-                ++_window._hitchCounts[index];
+            if ( intervalMicro > kArrHitchThresholdMicro[index] )
+                ++_window._arrHitchCount[index];
         }
-        ++_window._pacingBins[findPacingBinIndex( intervalMicro )];
+        ++_window._arrPacingBin[findPacingBinIndex( intervalMicro )];
         // 큰 순으로 다섯 칸 — 들어갈 자리부터 뒤로 민다.
         for ( uint32 index = 0; index < FrameProfileReport::kWorstFrameCount; ++index )
         {
-            if ( intervalMicro <= _window._worstFrameMicros[index] )
+            if ( intervalMicro <= _window._arrWorstFrameMicro[index] )
                 continue;
             for ( uint32 moveIndex = FrameProfileReport::kWorstFrameCount - 1; moveIndex > index; --moveIndex )
             {
-                _window._worstFrameMicros[moveIndex] = _window._worstFrameMicros[moveIndex - 1];
+                _window._arrWorstFrameMicro[moveIndex] = _window._arrWorstFrameMicro[moveIndex - 1];
             }
-            _window._worstFrameMicros[index] = intervalMicro;
+            _window._arrWorstFrameMicro[index] = intervalMicro;
             return;
         }
     }
@@ -434,12 +434,12 @@ namespace sw
     void FrameProfileSessionSubsystem::reportHitches() const
     {
         StringBuilder<constant::buffer::kMax256> worst;
-        for ( const int64 micro : _report._worstFrameMicros )
+        for ( const int64 micro : _report._listWorstFrameMicro )
         {
             worst.appendFormat( "%# ", micro );
         }
         StringBuilder<constant::buffer::kMax256> over;
-        for ( const FrameProfileHitchCount& hitch : _report._hitchCounts )
+        for ( const FrameProfileHitchCount& hitch : _report._listHitchCount )
         {
             over.appendFormat( "  over%#us %#", hitch._thresholdMicro, hitch._frameCount );
         }
@@ -462,20 +462,20 @@ namespace sw
         return kPacingBinMicro * kPacingFineBinCount + static_cast<int64>( binIndex - kPacingFineBinCount ) * kPacingCoarseBinMicro;
     }
 
-    FrameProfileSessionSubsystem::FramePacing FrameProfileSessionSubsystem::computePacing( const uint32* pBins, uint32 binCount )
+    FrameProfileSessionSubsystem::FramePacing FrameProfileSessionSubsystem::computePacing( const uint32* pArrBin, uint32 binCount )
     {
         FramePacing pacing{};
         uint64      total = 0;
         for ( uint32 index = 0; index < binCount; ++index )
         {
-            total += pBins[index];
+            total += pArrBin[index];
         }
         if ( total == 0 )
             return pacing;
 
         // 순위는 다른 프레임 통계와 같은 최근접 순위다(`SampleStats`).
-        pacing._medianMicro = FrameProfileSessionSubsystemInternal::computeBinMiddleMicroseconds( pBins, binCount, SampleStats::getNearestRank( total, SampleStats::kPercentMedian ) );
-        pacing._p95Micro    = FrameProfileSessionSubsystemInternal::computeBinMiddleMicroseconds( pBins, binCount, SampleStats::getNearestRank( total, SampleStats::kPercentHigh ) );
+        pacing._medianMicro = FrameProfileSessionSubsystemInternal::computeBinMiddleMicroseconds( pArrBin, binCount, SampleStats::getNearestRank( total, SampleStats::kPercentMedian ) );
+        pacing._p95Micro    = FrameProfileSessionSubsystemInternal::computeBinMiddleMicroseconds( pArrBin, binCount, SampleStats::getNearestRank( total, SampleStats::kPercentHigh ) );
 
         // 칸 아래 끝이 문턱 이상인 칸만 센다 — 문턱이 걸친 칸을 빼서 놓침을 부풀리지 않는다.
         const int64 oneAndHalf = pacing._medianMicro * 3 / 2;
@@ -484,9 +484,9 @@ namespace sw
         {
             const int64 lowerMicro = getPacingBinLowerMicro( index );
             if ( lowerMicro >= oneAndHalf )
-                pacing._overOneAndHalfMedian += pBins[index];
+                pacing._overOneAndHalfMedian += pArrBin[index];
             if ( lowerMicro >= twoAndHalf )
-                pacing._overTwoAndHalfMedian += pBins[index];
+                pacing._overTwoAndHalfMedian += pArrBin[index];
         }
         return pacing;
     }
@@ -506,12 +506,12 @@ namespace sw
 
         if ( gv_profileAllocSites > 0 )
         {
-            const vector<CallStackAllocationStats> sites = pMemory->getTopCallStacks( TopCallStackOrder::TotalCount );
-            const size_t                           shown = MathUtil::min<size_t>( sites.size(), static_cast<size_t>( gv_profileAllocSites ) );
-            SW_LOG_INFO_ID( "FrameProfileSessionSubsystem.TopAllocationSitesCount", "[Profile] Top %# allocation sites (by count in the measure window, of %# sites):", shown, sites.size() );
+            const vector<CallStackAllocationStats> listSite = pMemory->getTopCallStacks( TopCallStackOrder::TotalCount );
+            const size_t                           shown    = MathUtil::min<size_t>( listSite.size(), static_cast<size_t>( gv_profileAllocSites ) );
+            SW_LOG_INFO_ID( "FrameProfileSessionSubsystem.TopAllocationSitesCount", "[Profile] Top %# allocation sites (by count in the measure window, of %# sites):", shown, listSite.size() );
             for ( size_t index = 0; index < shown; ++index )
             {
-                const CallStackAllocationStats& site       = sites[index];
+                const CallStackAllocationStats& site       = listSite[index];
                 const uint64                    countX10   = ( site._totalCount * FrameProfileSessionSubsystemInternal::kTenthScale ) / frames;
                 const uint64                    bytesFrame = site._totalBytes / frames;
                 SW_LOG_INFO_ID( "FrameProfileSessionSubsystem.FrameBFrameTotal", "[Profile]  #%#  [%#]  %#.%# /frame  %# B/frame  (total %#)", index + 1, getMemoryTagName( site._tag ),

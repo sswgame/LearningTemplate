@@ -1,6 +1,6 @@
 <Prefab formatVersion="0" name="bench">
 	<GameObject _schemaVersion="0" _name="bench" _bActive="true">
-		<_components>
+		<_listComponent>
 			<MeshComponent _componentName="MeshComponent"
 			               _localID="1"
 			               _bActive="true"
@@ -13,6 +13,6 @@
 			                      _attachComponent="#0000000000000001"
 			                      _materialPath="guid:5e5ffa666fcfe078a22595c607480c5a"
 			                      _sectionName="mi_trim_metal" />
-		</_components>
+		</_listComponent>
 	</GameObject>
 </Prefab>

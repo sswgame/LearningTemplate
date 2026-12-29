@@ -686,9 +686,9 @@ class NetChecks(unittest.TestCase):
             store = {ScriptMember.ServerStoreEntry._driver: "sqlite"}
             copied, _ = write_server_config(out, source, store=store, cache=cache_server.make_config_entry("test", lambda: now[0]))
             config, original = json.loads(copied.read_text(encoding="utf-8")), json.loads(source.read_text(encoding="utf-8"))
-            self.assertEqual(config[field._storeMap], {name: store for name in original[field._storeMap]})
-            self.assertEqual(set(config[field._cacheMap]), set(original[field._cacheMap]))
-            self.assertTrue(all(entry[cache_field._driver] == "resp" for entry in config[field._cacheMap].values()))
+            self.assertEqual(config[field._mapStore], {name: store for name in original[field._mapStore]})
+            self.assertEqual(set(config[field._mapCache]), set(original[field._mapCache]))
+            self.assertTrue(all(entry[cache_field._driver] == "resp" for entry in config[field._mapCache].values()))
 
             database = out / "online.sqlite"
             self.assertEqual(len(find_external_store_problems(database, cache_server.state.command_counts)), 3)
@@ -732,21 +732,21 @@ class NetChecks(unittest.TestCase):
         self.assertNotIn(online._publicAddress, hub)
         self.assertEqual((match[online._publicAddress], match[online._serverType]), ("127.0.0.1", "floor"))
         self.assertNotEqual(hub[online._serverID], match[online._serverID])
-        self.assertEqual([config[online._kitMap]["matchmaking"][kit._bGameServer] for config in (hub, match)], [False, True])
-        self.assertEqual([len(config[online._kitMap]["account"][account._seedTestAccounts]) for config in (hub, match)], [1, 0])
+        self.assertEqual([config[online._mapKit]["matchmaking"][kit._bGameServer] for config in (hub, match)], [False, True])
+        self.assertEqual([len(config[online._mapKit]["account"][account._listSeedTestAccount]) for config in (hub, match)], [1, 0])
         repository = json.loads((SCRIPTS_ROOT.parent / process_session.HUB_SERVER_CONFIG).with_suffix(".online.json").read_text(encoding="utf-8"))
         self.assertEqual(set(hub), set(repository) - {online._publicAddress})
-        self.assertEqual(set(match[online._kitMap]["matchmaking"]), set(repository[online._kitMap]["matchmaking"]))
+        self.assertEqual(set(match[online._mapKit]["matchmaking"]), set(repository[online._mapKit]["matchmaking"]))
 
     def test_bots_config_raises_only_the_shared_address_limits(self) -> None:
         """봇은 한 주소에서 함께 로그인한다 - 상한은 사본에서만 봇 수보다 크고, 티켓은 봇이 청하는 서버 이름을 가리킨다."""
         online, account = ScriptMember.OnlineServerConfig, ScriptMember.AccountKitConfig
         config = login_connect_session.make_bots_online_config()
-        login = config[online._kitMap]["account"][account._login]
+        login = config[online._mapKit]["account"][account._login]
         self.assertGreater(config[online._maxConnectionsPerRemote], login_connect_session._BOT_COUNT)
         self.assertGreater(config[online._requestBurstPerRemote], login_connect_session._BOT_COUNT)
         self.assertGreater(login[ScriptMember.LoginSettings._attemptBurst], login_connect_session._BOT_COUNT)
-        self.assertEqual(config[online._kitMap]["gameConnect"][ScriptMember.AccountGameConnectKitConfig._serverName], login_connect_session._MMO_SERVER_NAME)
+        self.assertEqual(config[online._mapKit]["gameConnect"][ScriptMember.AccountGameConnectKitConfig._serverName], login_connect_session._MMO_SERVER_NAME)
         self.assertTrue((SCRIPTS_ROOT.parent / login_connect_session._BOT_SCENARIO).is_file())
 
     def test_telemetry_run_failure_is_a_problem(self) -> None:

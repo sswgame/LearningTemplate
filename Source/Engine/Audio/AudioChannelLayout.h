@@ -86,10 +86,10 @@ namespace sw
 
     private:
         // 자기 형식을 줄로 가진 표라 클래스 안에서는 선언만 하고, 아래에서 constexpr 로 정의한다.
-        static const EnumArray<AudioChannelLayout, AudioChannelLayoutInfo> kChannelRows;
+        static const EnumArray<AudioChannelLayout, AudioChannelLayoutInfo> kArrChannelRow;
     };
 
-    inline constexpr EnumArray<AudioChannelLayout, AudioChannelLayoutInfo> AudioChannelLayoutInfo::kChannelRows =
+    inline constexpr EnumArray<AudioChannelLayout, AudioChannelLayoutInfo> AudioChannelLayoutInfo::kArrChannelRow =
         EnumArray<AudioChannelLayout, AudioChannelLayoutInfo>::makeKeyed( {
             {    AudioChannelLayout::Stereo,                                         { kStereoChannelCount, kStereoMask }},
             {AudioChannelLayout::Surround51,                                                       { 6, kSurround51Mask }},
@@ -99,12 +99,12 @@ namespace sw
 
     constexpr uint32 AudioChannelLayoutInfo::getChannelCount( AudioChannelLayout layout )
     {
-        return layout < AudioChannelLayout::Count ? kChannelRows[layout]._channelCount : 0;
+        return layout < AudioChannelLayout::Count ? kArrChannelRow[layout]._channelCount : 0;
     }
 
     constexpr uint32 AudioChannelLayoutInfo::getChannelMask( AudioChannelLayout layout )
     {
-        return layout < AudioChannelLayout::Count ? kChannelRows[layout]._channelMask : 0;
+        return layout < AudioChannelLayout::Count ? kArrChannelRow[layout]._channelMask : 0;
     }
 
     constexpr bool AudioChannelLayoutInfo::hasLfe( AudioChannelLayout layout )

@@ -39,18 +39,18 @@ namespace sw
 
 #if defined( SW_PLATFORM_WINDOWS )
         // SetThreadDescription 은 UTF-16 을 받는다. 63 바이트 안의 UTF-8 은 63 단위 안의 UTF-16 이라 넘치지 않는다(넘치면 변환이 실패해 이름이 아예 붙지 않았다).
-        utf8 shortArray[kMaxLength + 1]{};
-        copyTruncatedAtCharacter( pName, shortArray, kMaxLength );
-        utf16       wideArray[constant::buffer::kMax64]{};
-        const int32 written = MultiByteToWideChar( CP_UTF8, 0, shortArray, -1, wideArray, static_cast<int32>( constant::buffer::kMax64 ) );
+        utf8 arrShort[kMaxLength + 1]{};
+        copyTruncatedAtCharacter( pName, arrShort, kMaxLength );
+        utf16       arrWide[constant::buffer::kMax64]{};
+        const int32 written = MultiByteToWideChar( CP_UTF8, 0, arrShort, -1, arrWide, static_cast<int32>( constant::buffer::kMax64 ) );
         if ( written <= 0 )
             return;
-        SetThreadDescription( GetCurrentThread(), wideArray );
+        SetThreadDescription( GetCurrentThread(), arrWide );
 #elif defined( SW_PLATFORM_LINUX ) || defined( SW_PLATFORM_ANDROID )
         // comm 은 15 바이트까지다. 넘기면 pthread_setname_np 가 ERANGE 로 아무것도 하지 않으므로 잘라서 넘긴다.
-        utf8 shortArray[kMaxPosixLength + 1]{};
-        copyTruncatedAtCharacter( pName, shortArray, kMaxPosixLength );
-        pthread_setname_np( pthread_self(), shortArray );
+        utf8 arrShort[kMaxPosixLength + 1]{};
+        copyTruncatedAtCharacter( pName, arrShort, kMaxPosixLength );
+        pthread_setname_np( pthread_self(), arrShort );
 #elif defined( SW_PLATFORM_WEB )
         // 브라우저 개발자 도구의 워커 이름(웹에는 커널 스레드 이름이 없다).
         emscripten_set_thread_name( pthread_self(), pName );
@@ -79,13 +79,13 @@ namespace sw
         pOutName[capacity - 1] = '\0';
         return pOutName[0] != '\0';
 #elif defined( SW_PLATFORM_LINUX ) || defined( SW_PLATFORM_ANDROID )
-        utf8 shortArray[kMaxPosixLength + 1]{};
-        if ( pthread_getname_np( pthread_self(), shortArray, sizeof( shortArray ) ) != 0 )
+        utf8 arrShort[kMaxPosixLength + 1]{};
+        if ( pthread_getname_np( pthread_self(), arrShort, sizeof( arrShort ) ) != 0 )
             return false;
         uint32 length = 0;
-        while ( length + 1 < capacity && shortArray[length] != '\0' )
+        while ( length + 1 < capacity && arrShort[length] != '\0' )
         {
-            pOutName[length] = shortArray[length];
+            pOutName[length] = arrShort[length];
             ++length;
         }
         pOutName[length] = '\0';

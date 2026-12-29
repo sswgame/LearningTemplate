@@ -54,7 +54,7 @@ namespace sw
          */
         bool isSlotConsumed( const InputKey& slot, const InputSubsystem& input ) const;
         /** @brief 소비된 입력이 하나라도 있으면 true 입니다. */
-        bool hasConsumedInput() const { return _consumedSlots.empty() == false || _consumedStickMask != 0; }
+        bool hasConsumedInput() const { return _listConsumedSlot.empty() == false || _consumedStickMask != 0; }
         /** @brief 모두 해제합니다. */
         void clear();
 
@@ -67,7 +67,7 @@ namespace sw
         };
 
     private:
-        vector<ConsumedSlot> _consumedSlots;
+        vector<ConsumedSlot> _listConsumedSlot;
         uint8                _consumedStickMask; ///< 비트는 패드 번호 × 2 + 스틱(왼쪽 0, 오른쪽 1)입니다.
     };
 } // namespace sw

@@ -67,12 +67,12 @@ SW_TEST_CASE( NetChallengeTest, TokenIsBoundToTheWholeIpv6Address )
 {
     NetChallenge challenge;
     SW_REQUIRE_TRUE( challenge.initialize( 99, true ) );
-    constexpr uint8  kHosts[NetAddress::kByteCount]      = { 0x20, 0x01, 0x0d, 0xb8, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0x01 };
-    constexpr uint8  kNeighbours[NetAddress::kByteCount] = { 0x20, 0x01, 0x0d, 0xb8, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0x02 };
-    const NetAddress address                               = NetAddress::makeIpv6( kHosts, 4000 );
+    constexpr uint8  kArrHost[NetAddress::kByteCount]      = { 0x20, 0x01, 0x0d, 0xb8, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0x01 };
+    constexpr uint8  kArrNeighbour[NetAddress::kByteCount] = { 0x20, 0x01, 0x0d, 0xb8, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0x02 };
+    const NetAddress address                               = NetAddress::makeIpv6( kArrHost, 4000 );
     const uint64     token                                 = challenge.makeToken( address, 5, kStart + Duration::fromSeconds( 12 ) );
     SW_EXPECT_TRUE( challenge.isTokenValid( address, 5, token, kStart + Duration::fromSeconds( 12 ) ) );
-    SW_EXPECT_FALSE( challenge.isTokenValid( NetAddress::makeIpv6( kNeighbours, 4000 ), 5, token, kStart + Duration::fromSeconds( 12 ) ) );
+    SW_EXPECT_FALSE( challenge.isTokenValid( NetAddress::makeIpv6( kArrNeighbour, 4000 ), 5, token, kStart + Duration::fromSeconds( 12 ) ) );
     SW_EXPECT_FALSE( challenge.isTokenValid( NetAddress::make( 0x20, 0x01, 0x0d, 0xb8, 4000 ), 5, token, kStart + Duration::fromSeconds( 12 ) ) ); // 앞 4 바이트가 같은 IPv4
 }
 

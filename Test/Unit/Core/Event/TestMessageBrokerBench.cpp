@@ -34,22 +34,22 @@ namespace
 
     struct MessageBrokerBenchInternal
     {
-        static constexpr uint32 kSubscriberCounts[]   = { 10, 1000 };
-        static constexpr uint32 kTopicCounts[]   = { 1, 32 };
+        static constexpr uint32 kArrSubscriberCount[]   = { 10, 1000 };
+        static constexpr uint32 kArrTopicCount[]   = { 1, 32 };
         static constexpr uint32 kDeliverRoundCount = 200; ///< 주제마다 배달하는 수. 상한(버리는 자리)에 닿지 않게 라운드마다 꺼낸다
-        static constexpr uint32 kChannelCounts[] = { 1, 32, 1000 };
+        static constexpr uint32 kArrChannelCount[] = { 1, 32, 1000 };
         static constexpr uint32 kPublishCount      = 200000;
 
         static vector<string> makeNames( const utf8* pPrefix, uint32 count )
         {
-            vector<string> names;
+            vector<string> listName;
             for ( uint32 index = 0; index < count; ++index )
             {
                 StringBuilder<constant::buffer::kMax64> name;
                 name.appendFormat( "%#%#", pPrefix, index );
-                names.push_back( name.toString() );
+                listName.push_back( name.toString() );
             }
-            return names;
+            return listName;
         }
     };
 } // namespace
@@ -60,20 +60,20 @@ namespace
 SW_TEST_CASE( MessageBrokerBenchTest, DeliverCost, ._pTags = "bench", ._pDisabledReason = "bench - Release 에서 --test-run-disabled 로 돌린다", ._timeout = Duration::fromSeconds( 600 ) )
 {
     using Internal = MessageBrokerBenchInternal;
-    for ( const uint32 subscriberCount : Internal::kSubscriberCounts )
+    for ( const uint32 subscriberCount : Internal::kArrSubscriberCount )
     {
-        for ( const uint32 topicCount : Internal::kTopicCounts )
+        for ( const uint32 topicCount : Internal::kArrTopicCount )
         {
-            const vector<string> topics = Internal::makeNames( "topic.", topicCount );
+            const vector<string> listTopic = Internal::makeNames( "topic.", topicCount );
             MessageBroker<uint32>     broker;
-            vector<uint64>       subscriberIDs;
-            vector<Subscription> subscriptions;
+            vector<uint64>       listSubscriberID;
+            vector<Subscription> listSubscription;
             for ( uint32 index = 0; index < subscriberCount; ++index )
             {
                 uint64 subscriberID = 0;
-                subscriptions.push_back( broker.registerSubscriber( subscriberID ) );
-                subscriberIDs.push_back( subscriberID );
-                broker.subscribe( subscriberID, topics[index % topicCount] );
+                listSubscription.push_back( broker.registerSubscriber( subscriberID ) );
+                listSubscriberID.push_back( subscriberID );
+                broker.subscribe( subscriberID, listTopic[index % topicCount] );
             }
 
             const auto     makeMessage   = []() { return 1u; };
@@ -81,20 +81,20 @@ SW_TEST_CASE( MessageBrokerBenchTest, DeliverCost, ._pTags = "bench", ._pDisable
             uint64         takenCount    = 0;
             int64          deliverNanos  = 0;
             int64          takeNanos     = 0;
-            vector<uint32> messages;
+            vector<uint32> listMessage;
             for ( uint32 round = 0; round < Internal::kDeliverRoundCount; ++round )
             {
                 const Stopwatch deliverWatch;
-                for ( const string& topic : topics )
+                for ( const string& topic : listTopic )
                 {
                     receiverCount += static_cast<uint64>( broker.deliver( topic, makeMessage ) );
                 }
                 deliverNanos += deliverWatch.getElapsed().toNanoseconds();
                 const Stopwatch takeWatch;
-                for ( const uint64 subscriberID : subscriberIDs )
+                for ( const uint64 subscriberID : listSubscriberID )
                 {
-                    messages.clear();
-                    takenCount += static_cast<uint64>( broker.takeMessages( subscriberID, messages ) );
+                    listMessage.clear();
+                    takenCount += static_cast<uint64>( broker.takeMessages( subscriberID, listMessage ) );
                 }
                 takeNanos += takeWatch.getElapsed().toNanoseconds();
             }
@@ -113,20 +113,20 @@ SW_TEST_CASE( MessageBrokerBenchTest, DeliverCost, ._pTags = "bench", ._pDisable
 SW_TEST_CASE( MessageBrokerBenchTest, EventChannelCost, ._pTags = "bench", ._pDisabledReason = "bench - Release 에서 --test-run-disabled 로 돌린다", ._timeout = Duration::fromSeconds( 600 ) )
 {
     using Internal = MessageBrokerBenchInternal;
-    for ( const uint32 channelCount : Internal::kChannelCounts )
+    for ( const uint32 channelCount : Internal::kArrChannelCount )
     {
-        vector<hashed_string> channels;
+        vector<hashed_string> listChannel;
         for ( const string& name : Internal::makeNames( "bench.channel.", channelCount ) )
         {
-            channels.push_back( hashed_string{ name.c_str() } );
+            listChannel.push_back( hashed_string{ name.c_str() } );
         }
         const hashed_string      silentChannel{ "bench.channel.silent" };
         EventDispatcherSubsystem dispatcher;
         uint64                   sum = 0;
-        vector<Subscription>     subscriptions;
-        for ( const hashed_string& channel : channels )
+        vector<Subscription>     listSubscription;
+        for ( const hashed_string& channel : listChannel )
         {
-            subscriptions.push_back( dispatcher.subscribe<ChannelBenchEvent>( channel, [&sum]( const ChannelBenchEvent& event ) { sum += event._value; } ) );
+            listSubscription.push_back( dispatcher.subscribe<ChannelBenchEvent>( channel, [&sum]( const ChannelBenchEvent& event ) { sum += event._value; } ) );
         }
         ChannelBenchEvent event;
         event._value = 1;
@@ -134,7 +134,7 @@ SW_TEST_CASE( MessageBrokerBenchTest, EventChannelCost, ._pTags = "bench", ._pDi
         const Stopwatch publishWatch;
         for ( uint32 index = 0; index < Internal::kPublishCount; ++index )
         {
-            dispatcher.publish( channels[index % channelCount], event );
+            dispatcher.publish( listChannel[index % channelCount], event );
         }
         const int64 publishNanos = publishWatch.getElapsed().toNanoseconds() / static_cast<int64>( Internal::kPublishCount );
 
@@ -152,7 +152,7 @@ SW_TEST_CASE( MessageBrokerBenchTest, EventChannelCost, ._pTags = "bench", ._pDi
         {
             for ( uint32 index = 0; index < kEventsPerFrame; ++index )
             {
-                dispatcher.push( channels[index % channelCount], event );
+                dispatcher.push( listChannel[index % channelCount], event );
             }
             dispatcher.processEvents();
         }

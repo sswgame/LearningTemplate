@@ -35,8 +35,8 @@ namespace
     /** @brief 놀이기구 하나,줄 선 손님 1 번, 타고 있는 손님 2 번인 공원을 꾸밉니다. */
     struct ThemeParkFixture
     {
-        sw::vector<sw::ParkRide>  _rides{};
-        sw::vector<sw::ParkGuest> _guests{};
+        sw::vector<sw::ParkRide>  _listRide{};
+        sw::vector<sw::ParkGuest> _listGuest{};
         float32                   _arrival{ 0.0f };
         float32                   _runningCost{ 0.5f };
         uint64                    _stepTicks{ 40 };
@@ -49,27 +49,27 @@ namespace
         {
             sw::ParkRide ride;
             ride._id = "wheel";
-            ride._queues.push_back( 1 );
-            ride._riders.push_back( 2 );
-            _rides.push_back( ride );
+            ride._listQueue.push_back( 1 );
+            ride._listRider.push_back( 2 );
+            _listRide.push_back( ride );
 
             sw::ParkGuest queuing;
             queuing._id              = 1;
             queuing._cash            = 10;
             queuing._targetRideIndex = 0;
             queuing._state           = sw::ParkGuestState::Queuing;
-            queuing._needs._values.resize( 3 );
-            queuing._needs._values[0]._id    = sw::ParkGuest::getHappinessName();
-            queuing._needs._values[0]._value = 0.7f;
-            queuing._needs._values[1]._id    = sw::ParkGuest::getNauseaName();
-            queuing._needs._values[2]._id    = sw::ParkGuest::getEnergyName();
-            queuing._needs._values[2]._value = 1.0f;
-            _guests.push_back( queuing );
+            queuing._needs._listValue.resize( 3 );
+            queuing._needs._listValue[0]._id    = sw::ParkGuest::getHappinessName();
+            queuing._needs._listValue[0]._value = 0.7f;
+            queuing._needs._listValue[1]._id    = sw::ParkGuest::getNauseaName();
+            queuing._needs._listValue[2]._id    = sw::ParkGuest::getEnergyName();
+            queuing._needs._listValue[2]._value = 1.0f;
+            _listGuest.push_back( queuing );
 
             sw::ParkGuest riding = queuing;
             riding._id           = 2;
             riding._state        = sw::ParkGuestState::Riding;
-            _guests.push_back( riding );
+            _listGuest.push_back( riding );
         }
 
         bool readInto( sw::ThemeParkSimulation& inoutPark ) const
@@ -78,8 +78,8 @@ namespace
             // 리플렉션 상태 칸(놀이기구 · 손님 · 경과 · 평가 · 손님 번호 · 방문 수 · 운영비 누적 · 걸음 타이머 · 난수)은 공원 하나의 칸을 바꿔 리플렉션 코덱으로 쓴다(머리 · 칸 순서 · 열거 폭을 베끼지 않는다).
             // 그 뒤 손 본문(입장료, 도착 누적)은 리플렉션 밖이라 남긴다
             sw::ThemeParkSimulation   reflected;
-            sw::test::ReflectedFieldRead::edit<sw::vector<sw::ParkRide>>( reflected, "_rides" )   = _rides;
-            sw::test::ReflectedFieldRead::edit<sw::vector<sw::ParkGuest>>( reflected, "_guests" ) = _guests;
+            sw::test::ReflectedFieldRead::edit<sw::vector<sw::ParkRide>>( reflected, "_listRide" )   = _listRide;
+            sw::test::ReflectedFieldRead::edit<sw::vector<sw::ParkGuest>>( reflected, "_listGuest" ) = _listGuest;
             sw::test::ReflectedFieldRead::edit<sw::ParkStepCount>( reflected, "_stepCount" )              = sw::ParkStepCount{ _stepTicks };
             sw::test::ReflectedFieldRead::edit<int32>( reflected, "_parkRating" )                    = _parkRating;
             sw::test::ReflectedFieldRead::edit<sw::IDAllocator<uint32>>( reflected, "_guestIDAllocator" ).restore( _nextGuestID );
@@ -232,44 +232,44 @@ SW_TEST_CASE_F( ThemeParkReadStateTest, RefusesBrokenLinks )
     SW_REQUIRE_TRUE( ThemeParkFixture{}.readInto( _park ) );
 
     ThemeParkFixture queuingNoTarget;
-    queuingNoTarget._guests[0]._targetRideIndex = -1;
+    queuingNoTarget._listGuest[0]._targetRideIndex = -1;
     SW_EXPECT_FALSE( queuingNoTarget.readInto( _park ) );
 
     ThemeParkFixture targetOutside;
-    targetOutside._guests[0]._targetRideIndex = 1;
+    targetOutside._listGuest[0]._targetRideIndex = 1;
     SW_EXPECT_FALSE( targetOutside.readInto( _park ) );
 
     ThemeParkFixture queueMissing;
-    queueMissing._rides[0]._queues = { 7 };
+    queueMissing._listRide[0]._listQueue = { 7 };
     SW_EXPECT_FALSE( queueMissing.readInto( _park ) );
 
     ThemeParkFixture queueRepeated;
-    queueRepeated._rides[0]._queues = { 1, 1 };
+    queueRepeated._listRide[0]._listQueue = { 1, 1 };
     SW_EXPECT_FALSE( queueRepeated.readInto( _park ) );
 
     ThemeParkFixture queueAndRider;
-    queueAndRider._rides[0]._queues = { 2 };
+    queueAndRider._listRide[0]._listQueue = { 2 };
     SW_EXPECT_FALSE( queueAndRider.readInto( _park ) );
 
     ThemeParkFixture notInQueue;
-    notInQueue._rides[0]._queues.clear();
+    notInQueue._listRide[0]._listQueue.clear();
     SW_EXPECT_FALSE( notInQueue.readInto( _park ) );
 
     ThemeParkFixture notRiding;
-    notRiding._rides[0]._riders.clear();
+    notRiding._listRide[0]._listRider.clear();
     SW_EXPECT_FALSE( notRiding.readInto( _park ) );
 
     ThemeParkFixture walkingInQueue;
-    walkingInQueue._guests[0]._state = sw::ParkGuestState::Walking;
+    walkingInQueue._listGuest[0]._state = sw::ParkGuestState::Walking;
     SW_EXPECT_FALSE( walkingInQueue.readInto( _park ) );
 
     ThemeParkFixture guestsUnsorted;
-    guestsUnsorted._guests[0]._id = 2;
-    guestsUnsorted._guests[1]._id = 1;
+    guestsUnsorted._listGuest[0]._id = 2;
+    guestsUnsorted._listGuest[1]._id = 1;
     SW_EXPECT_FALSE( guestsUnsorted.readInto( _park ) );
 
     ThemeParkFixture guestsRepeated;
-    guestsRepeated._guests[1]._id = 1;
+    guestsRepeated._listGuest[1]._id = 1;
     SW_EXPECT_FALSE( guestsRepeated.readInto( _park ) );
 
     ThemeParkFixture guestAhead;
@@ -288,38 +288,38 @@ SW_TEST_CASE_F( ThemeParkReadStateTest, RefusesOutOfRangeValues )
     SW_REQUIRE_TRUE( ThemeParkFixture{}.readInto( _park ) );
 
     ThemeParkFixture capacityZero;
-    capacityZero._rides[0]._capacity = 0;
+    capacityZero._listRide[0]._capacity = 0;
     SW_EXPECT_FALSE( capacityZero.readInto( _park ) );
 
     ThemeParkFixture ridersOver;
-    ridersOver._rides[0]._capacity = 1;
-    ridersOver._guests[0]._state   = sw::ParkGuestState::Riding;
-    ridersOver._rides[0]._queues.clear();
-    ridersOver._rides[0]._riders = { 1, 2 };
+    ridersOver._listRide[0]._capacity = 1;
+    ridersOver._listGuest[0]._state   = sw::ParkGuestState::Riding;
+    ridersOver._listRide[0]._listQueue.clear();
+    ridersOver._listRide[0]._listRider = { 1, 2 };
     SW_EXPECT_FALSE( ridersOver.readInto( _park ) );
 
     ThemeParkFixture cycleZero;
-    cycleZero._rides[0]._cycleTime = sw::Duration::zero();
+    cycleZero._listRide[0]._cycleTime = sw::Duration::zero();
     SW_EXPECT_FALSE( cycleZero.readInto( _park ) );
 
     ThemeParkFixture priceNegative;
-    priceNegative._rides[0]._price = -1;
+    priceNegative._listRide[0]._price = -1;
     SW_EXPECT_FALSE( priceNegative.readInto( _park ) );
 
     ThemeParkFixture runningNegative;
-    runningNegative._rides[0]._runningCostPerMinute = -1;
+    runningNegative._listRide[0]._runningCostPerMinute = -1;
     SW_EXPECT_FALSE( runningNegative.readInto( _park ) );
 
     ThemeParkFixture ratingNegative;
-    ratingNegative._rides[0]._excitement = -1.0f;
+    ratingNegative._listRide[0]._excitement = -1.0f;
     SW_EXPECT_FALSE( ratingNegative.readInto( _park ) );
 
     ThemeParkFixture openBroken;
-    openBroken._rides[0]._bOpen = 2;
+    openBroken._listRide[0]._bOpen = 2;
     SW_EXPECT_FALSE( openBroken.readInto( _park ) );
 
     ThemeParkFixture rideNoName;
-    rideNoName._rides[0]._id = sw::hashed_string{};
+    rideNoName._listRide[0]._id = sw::hashed_string{};
     SW_EXPECT_FALSE( rideNoName.readInto( _park ) );
 
     ThemeParkFixture feeNegative;
@@ -327,27 +327,27 @@ SW_TEST_CASE_F( ThemeParkReadStateTest, RefusesOutOfRangeValues )
     SW_EXPECT_FALSE( feeNegative.readInto( _park ) );
 
     ThemeParkFixture cashNegative;
-    cashNegative._guests[0]._cash = -1;
+    cashNegative._listGuest[0]._cash = -1;
     SW_EXPECT_FALSE( cashNegative.readInto( _park ) );
 
     ThemeParkFixture happinessOver;
-    happinessOver._guests[0]._needs._values[0]._value = 1.5f;
+    happinessOver._listGuest[0]._needs._listValue[0]._value = 1.5f;
     SW_EXPECT_FALSE( happinessOver.readInto( _park ) );
 
     ThemeParkFixture nauseaNegative;
-    nauseaNegative._guests[0]._needs._values[1]._value = -0.5f;
+    nauseaNegative._listGuest[0]._needs._listValue[1]._value = -0.5f;
     SW_EXPECT_FALSE( nauseaNegative.readInto( _park ) );
 
     ThemeParkFixture energyOver;
-    energyOver._guests[0]._needs._values[2]._value = 1.5f;
+    energyOver._listGuest[0]._needs._listValue[2]._value = 1.5f;
     SW_EXPECT_FALSE( energyOver.readInto( _park ) );
 
     ThemeParkFixture needMissing;
-    needMissing._guests[0]._needs._values.pop_back();
+    needMissing._listGuest[0]._needs._listValue.pop_back();
     SW_EXPECT_FALSE( needMissing.readInto( _park ) );
 
     ThemeParkFixture intensityFlipped;
-    intensityFlipped._guests[0]._minIntensity = 7.0f;
+    intensityFlipped._listGuest[0]._minIntensity = 7.0f;
     SW_EXPECT_FALSE( intensityFlipped.readInto( _park ) );
 
     ThemeParkFixture parkRatingOver;
@@ -432,7 +432,7 @@ SW_TEST_CASE( ThemeParkSimulationTest, HandymenShareLitterAtOneSpot )
     SW_REQUIRE_TRUE( run._park.hireStaff( sw::ParkStaffRole::Handyman ) );
     const sw::float3 gate = run._park.getSettings()._gatePosition;
     const sw::float3 spot = gate + sw::float3{ 10.0f, 0.0f, 0.0f };
-    sw::test::ReflectedFieldRead::edit<sw::vector<sw::float3>>( run._park, "_litters" ).assign( 3, spot );
+    sw::test::ReflectedFieldRead::edit<sw::vector<sw::float3>>( run._park, "_listLitter" ).assign( 3, spot );
 
     run._park.update( sw::GameSeconds{ 0.5f } );
     SW_REQUIRE_EQUAL( size_t( 2 ), run._park.getStaff().size() );
@@ -456,7 +456,7 @@ SW_TEST_CASE( ThemeParkSimulationTest, SameRoleStaffSpreadOverRides )
     west._entrance = settings._gatePosition + sw::float3{ -30.0f, 0.0f, 0.0f };
     SW_REQUIRE_TRUE( run._park.buildExhibit( east, sw::ParkExhibit{}, 0 ) == 0 );
     SW_REQUIRE_TRUE( run._park.buildExhibit( west, sw::ParkExhibit{}, 0 ) == 1 );
-    for ( sw::ParkRide& ride : sw::test::ReflectedFieldRead::edit<sw::vector<sw::ParkRide>>( run._park, "_rides" ) )
+    for ( sw::ParkRide& ride : sw::test::ReflectedFieldRead::edit<sw::vector<sw::ParkRide>>( run._park, "_listRide" ) )
     {
         ride._repairTimer.start( sw::Duration::fromSeconds( 1000 ) );
     }
@@ -466,10 +466,10 @@ SW_TEST_CASE( ThemeParkSimulationTest, SameRoleStaffSpreadOverRides )
     }
 
     run._park.update( sw::GameSeconds{ 0.5f } );
-    const sw::vector<sw::ParkStaff>& staffs = run._park.getStaff();
-    SW_REQUIRE_EQUAL( size_t( 4 ), staffs.size() );
-    SW_EXPECT_TRUE( staffs[0]._target._x * staffs[1]._target._x < 0.0f );
-    SW_EXPECT_TRUE( staffs[2]._target._x * staffs[3]._target._x < 0.0f );
+    const sw::vector<sw::ParkStaff>& listStaff = run._park.getStaff();
+    SW_REQUIRE_EQUAL( size_t( 4 ), listStaff.size() );
+    SW_EXPECT_TRUE( listStaff[0]._target._x * listStaff[1]._target._x < 0.0f );
+    SW_EXPECT_TRUE( listStaff[2]._target._x * listStaff[3]._target._x < 0.0f );
 }
 
 /** @brief [ThemeParkSimulationTest] 결함: 정비공 없이 끝난 수리가 점검 경과를 0 으로 돌리지 않아 고친 직후 사고 판정에 걸렸다. 수리가 끝나면 점검한 것으로 센다 */
@@ -481,7 +481,7 @@ SW_TEST_CASE( ThemeParkSimulationTest, RepairWithoutMechanicCountsAsInspection )
     sw::ParkRide wheel;
     wheel._id = "wheel";
     SW_REQUIRE_TRUE( run._park.buildRide( wheel, 0 ) == 0 );
-    sw::ParkRide& ride    = sw::test::ReflectedFieldRead::edit<sw::vector<sw::ParkRide>>( run._park, "_rides" )[0];
+    sw::ParkRide& ride    = sw::test::ReflectedFieldRead::edit<sw::vector<sw::ParkRide>>( run._park, "_listRide" )[0];
     ride._sinceInspection = 1000.0f;
     ride._repairTimer.start( sw::Duration::fromSeconds( 2 ) );
     run._park.update( sw::GameSeconds{ 1.0f } );

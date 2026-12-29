@@ -29,8 +29,8 @@ SW_TEST_CASE( EditorCurveViewTest, ValueRangeIncludesOvershoot )
     FloatCurve curve;
     curve.addKey( 0.0f, 0.0f, CurveInterpolation::Cubic );
     curve.addKey( 2.0f, 4.0f, CurveInterpolation::Cubic );
-    curve._keys[0]._bAutoTangent = false;
-    curve._keys[0]._leaveTangent = 20.0f; // 처음에 가파르게 올라 끝 값을 넘는다
+    curve._listKey[0]._bAutoTangent = false;
+    curve._listKey[0]._leaveTangent = 20.0f; // 처음에 가파르게 올라 끝 값을 넘는다
     float32 minValue{ 0.0f };
     float32 maxValue{ 0.0f };
     SW_REQUIRE_TRUE( EditorCurveView::tryComputeValueRange( curve, minValue, maxValue ) );
@@ -94,19 +94,19 @@ SW_TEST_CASE( EditorCurveViewTest, ZoomKeepsTheSpanBounded )
  */
 SW_TEST_CASE( EditorCurveViewTest, GridTicksSurviveLargeTimesAtDeepZoom )
 {
-    vector<float32> ticks;
-    EditorCurveView::collectGridTicks( 0.0f, 1.0f, 0.25f, ticks );
-    SW_REQUIRE_EQUAL( size_t{ 5 }, ticks.size() );
-    SW_EXPECT_EQUAL( 0.75f, ticks[3] );
+    vector<float32> listTick;
+    EditorCurveView::collectGridTicks( 0.0f, 1.0f, 0.25f, listTick );
+    SW_REQUIRE_EQUAL( size_t{ 5 }, listTick.size() );
+    SW_EXPECT_EQUAL( 0.75f, listTick[3] );
 
     // 시각 1e4 · 눈금 1e-6 이면 번호가 1e10 이라 int32 를 넘는다.
-    EditorCurveView::collectGridTicks( 10000.0f, 10000.001f, 1e-6f, ticks );
-    SW_EXPECT_TRUE( ticks.empty() == false );
-    SW_EXPECT_TRUE( ticks.size() <= EditorCurveView::kMaxGridTickCount );
-    SW_EXPECT_TRUE( ticks.front() >= 9999.99f );
+    EditorCurveView::collectGridTicks( 10000.0f, 10000.001f, 1e-6f, listTick );
+    SW_EXPECT_TRUE( listTick.empty() == false );
+    SW_EXPECT_TRUE( listTick.size() <= EditorCurveView::kMaxGridTickCount );
+    SW_EXPECT_TRUE( listTick.front() >= 9999.99f );
 
-    EditorCurveView::collectGridTicks( 0.0f, 1.0f, 0.0f, ticks );
-    SW_EXPECT_TRUE( ticks.empty() );
+    EditorCurveView::collectGridTicks( 0.0f, 1.0f, 0.0f, listTick );
+    SW_EXPECT_TRUE( listTick.empty() );
 }
 
 SW_TEST_FILE_END()

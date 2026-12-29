@@ -36,17 +36,17 @@ namespace sw
 
             /**
              * @brief 의존 스키마가 모두 적격인지 따라 내려가 봅니다. 아니면 그 이유(대상은 `필드 (타입): 깊은 쪽 까닭` 경로)입니다.
-             * @param visitedList 지금 확인 중인 스키마들입니다. 서로를 담는 타입이 다시 나오면 이미 확인 중이므로 통과합니다.
+             * @param listVisited 지금 확인 중인 스키마들입니다. 서로를 담는 타입이 다시 나오면 이미 확인 중이므로 통과합니다.
              */
-            static expected<void> validateDependencies( const LayoutSchema& schema, vector<const LayoutSchema*>& visitedList )
+            static expected<void> validateDependencies( const LayoutSchema& schema, vector<const LayoutSchema*>& listVisited )
             {
                 if ( schema._dependencyState.load( std::memory_order_acquire ) == LayoutSchemaDependencyState::Valid )
                     return {};
-                if ( VectorUtil::contains( visitedList, &schema ) )
+                if ( VectorUtil::contains( listVisited, &schema ) )
                     return {};
-                if ( visitedList.size() >= kDependencyLimits._maxDepth )
+                if ( listVisited.size() >= kDependencyLimits._maxDepth )
                     return unexpected( Error{ ErrorType::Unsupported, "layout schema dependencies nest too deeply" } );
-                visitedList.push_back( &schema );
+                listVisited.push_back( &schema );
 
                 TypeRegistry& registry = engine::getSubsystem<TypeRegistry>();
                 for ( uint32 index = 0; index < schema._dependencyCount; ++index )
@@ -70,12 +70,12 @@ namespace sw
                     }
                     else
                     {
-                        nested = validateDependencies( *pNested, visitedList );
+                        nested = validateDependencies( *pNested, listVisited );
                         if ( nested.has_value() )
                             continue;
                     }
 
-                    visitedList.pop_back();
+                    listVisited.pop_back();
                     Error error{ ErrorType::Unsupported, "a field's type is not layout schema eligible", dependency._pFieldName };
                     error.appendDetail( " (" ).appendDetail( dependency._fullyQualifiedName.c_str() ).appendDetail( "): " );
                     if ( nested.has_value() )
@@ -84,7 +84,7 @@ namespace sw
                         error.appendDetail( nested.error().detail() );
                     return unexpected( error );
                 }
-                visitedList.pop_back();
+                listVisited.pop_back();
                 return {};
             }
 
@@ -790,7 +790,7 @@ namespace sw
             static const FieldOps& getFieldOps( const LayoutFieldType type ) noexcept
             {
                 // 줄 순서가 열거자 순서다(순서 · 줄 수가 틀리면 컴파일되지 않는다).
-                static constexpr EnumArray<LayoutFieldType, FieldOps> kFieldOps = EnumArray<LayoutFieldType, FieldOps>::makeKeyed( {
+                static constexpr EnumArray<LayoutFieldType, FieldOps> kArrFieldOp = EnumArray<LayoutFieldType, FieldOps>::makeKeyed( {
                     {        LayoutFieldType::Bool,               { &writeBoolField, &readBoolField, &equalsValueField<bool> }},
                     {LayoutFieldType::BitFieldBool,          { &writeBitFieldField, &readBitFieldField, &equalsBitFieldField }},
                     {     LayoutFieldType::Integer,             { &writeIntegerField, &readIntegerField, &equalsIntegerField }},
@@ -806,7 +806,7 @@ namespace sw
                     {      LayoutFieldType::Inline,                { &writeInlineField, &readInlineField, &equalsNestedField }},
                     {  LayoutFieldType::Dependency,    { &writeDependencyField, &readDependencyField, &equalsDependencyField }},
                 } );
-                return kFieldOps[type];
+                return kArrFieldOp[type];
             }
         };
     } // namespace
@@ -1015,20 +1015,20 @@ namespace sw
         if ( schema._dependencyState.load( std::memory_order_acquire ) == LayoutSchemaDependencyState::Valid )
             return {};
 
-        vector<const LayoutSchema*> visitedList;
-        expected<void>              dependencies = LayoutSerializerInternal::validateDependencies( schema, visitedList );
+        vector<const LayoutSchema*> listVisited;
+        expected<void>              dependencies = LayoutSerializerInternal::validateDependencies( schema, listVisited );
         if ( dependencies.has_value() == false )
             return unexpected( dependencies.error() );
         schema._dependencyState.store( LayoutSchemaDependencyState::Valid, std::memory_order_release );
         return {};
     }
 
-    uint64 LayoutSerializer::computeSchemaHash( const uint32 version, const string_view canonical, const std::initializer_list<uint64> nestedHashes )
+    uint64 LayoutSerializer::computeSchemaHash( const uint32 version, const string_view canonical, const std::initializer_list<uint64> listNestedHash )
     {
         // 값이 세이브 · 마이그레이션 표(기록된 해시)에 남아 글은 길이 없이 바이트로 접는다. 가변 칸은 글 하나이고 뒤는 고정 8 바이트다.
         Hasher hasher;
         hasher.add( static_cast<uint64>( version ) ).add( reinterpret_cast<const uint8*>( canonical.data() ), canonical.size() );
-        for ( const uint64 nestedHash : nestedHashes )
+        for ( const uint64 nestedHash : listNestedHash )
         {
             hasher.add( nestedHash );
         }

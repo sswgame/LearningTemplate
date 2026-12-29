@@ -18,9 +18,9 @@ namespace
 {
     vector<MetricLabel> makeOneLabel( const utf8* pName, const utf8* pValue )
     {
-        vector<MetricLabel> labels( 1 );
-        labels[0] = MetricLabel{ pName, pValue };
-        return labels;
+        vector<MetricLabel> listLabel( 1 );
+        listLabel[0] = MetricLabel{ pName, pValue };
+        return listLabel;
     }
 
     void addMany( MetricCounter* pCounter, MetricGauge* pGauge, MetricHistogram* pHistogram )
@@ -109,12 +109,12 @@ SW_TEST_CASE( MetricRegistryTest, ConcurrentUpdatesAreNotLost )
     MetricCounter*   pCounter   = registry.registerCounter( "hits_total", "Hits" );
     MetricGauge*     pGauge     = registry.registerGauge( "level", "Level" );
     MetricHistogram* pHistogram = registry.registerHistogram( "spread", "Spread", { 1.0 } );
-    sw::thread       threads[4];
-    for ( sw::thread& thread : threads )
+    sw::thread       arrThread[4];
+    for ( sw::thread& thread : arrThread )
     {
         thread = sw::thread( ThreadTestAccess::getKey(), "TestWorker", &addMany, pCounter, pGauge, pHistogram );
     }
-    for ( sw::thread& thread : threads )
+    for ( sw::thread& thread : arrThread )
     {
         thread.join();
     }

@@ -59,13 +59,13 @@ namespace sw
                 b2Body_SetMassData( bodyID, massData );
             }
 
-            static constexpr auto kBodyTypes = EnumArray<PhysicsBodyType, b2BodyType>::makeKeyed( {
+            static constexpr auto kArrBodyType = EnumArray<PhysicsBodyType, b2BodyType>::makeKeyed( {
                 {   PhysicsBodyType::Static,    b2_staticBody},
                 {PhysicsBodyType::Kinematic, b2_kinematicBody},
                 {  PhysicsBodyType::Dynamic,   b2_dynamicBody},
             } );
 
-            static b2BodyType toBodyType( PhysicsBodyType type ) { return kBodyTypes[type]; }
+            static b2BodyType toBodyType( PhysicsBodyType type ) { return kArrBodyType[type]; }
 
             /** @brief 위치 모터(관절 스프링)의 세기입니다. 목표에 1/5 초 안팎으로 붙습니다. */
             static constexpr float32 kPositionMotorHertz        = 5.0f;
@@ -94,8 +94,8 @@ namespace sw
             {
                 const Box2DPhysicsScene*          _pScene{ nullptr };
                 const PhysicsQueryFilter*         _pFilter{ nullptr };
-                const vector<PhysicsMaterialDef>* _pMaterials{ nullptr }; ///< 레이 캐스트만 준다(재질 이름을 채운다)
-                vector<PhysicsCastHit2D>*         _pHits{ nullptr };
+                const vector<PhysicsMaterialDef>* _pListMaterial{ nullptr }; ///< 레이 캐스트만 준다(재질 이름을 채운다)
+                vector<PhysicsCastHit2D>*         _pListHit{ nullptr };
                 float32                           _maxDistance{ 0.0f };
             };
 
@@ -103,7 +103,7 @@ namespace sw
             {
                 const Box2DPhysicsScene*   _pScene{ nullptr };
                 const PhysicsQueryFilter*  _pFilter{ nullptr };
-                vector<PhysicsBodyHandle>* _pBodies{ nullptr };
+                vector<PhysicsBodyHandle>* _pListBody{ nullptr };
             };
 
             struct MoverContext
@@ -137,9 +137,9 @@ namespace sw
                 return fraction; // 더 가까운 것만 찾는다
             }
 
-            /** @brief 캐스트 결과 하나를 채웁니다. 재질 이름은 @p pMaterials 을 준 레이 캐스트만 채웁니다(번호가 표 밖이면 빈 이름). */
+            /** @brief 캐스트 결과 하나를 채웁니다. 재질 이름은 @p pListMaterial 을 준 레이 캐스트만 채웁니다(번호가 표 밖이면 빈 이름). */
             static void fillHit( const Box2DPhysicsScene& scene, b2ShapeId shapeID, b2Vec2 point, b2Vec2 normal, float32 fraction, float32 maxDistance,
-                                 const vector<PhysicsMaterialDef>* pMaterials, PhysicsCastHit2D& outHit )
+                                 const vector<PhysicsMaterialDef>* pListMaterial, PhysicsCastHit2D& outHit )
             {
                 outHit           = PhysicsCastHit2D{}; // 호출자가 다시 쓰는 결과에 옛 재질 이름이 남지 않게
                 outHit._body     = scene.findHandleOfUserData( b2Body_GetUserData( b2Shape_GetBody( shapeID ) ) );
@@ -148,11 +148,11 @@ namespace sw
                 outHit._normal   = Box2DUtil::toEngine( normal );
                 outHit._fraction = fraction;
                 outHit._distance = fraction * maxDistance;
-                if ( pMaterials == nullptr )
+                if ( pListMaterial == nullptr )
                     return;
                 const uint64 materialIndex = b2Shape_GetUserMaterial( shapeID );
-                if ( materialIndex < pMaterials->size() )
-                    outHit._material = ( *pMaterials )[static_cast<size_t>( materialIndex )]._name;
+                if ( materialIndex < pListMaterial->size() )
+                    outHit._material = ( *pListMaterial )[static_cast<size_t>( materialIndex )]._name;
             }
 
             static float32 castAllResult( b2ShapeId shapeID, b2Vec2 point, b2Vec2 normal, float32 fraction, void* pContext )
@@ -161,28 +161,28 @@ namespace sw
                 if ( canAcceptShape( *context._pScene, shapeID, *context._pFilter ) == false )
                     return -1.0f; // 이 셰이프는 없는 것으로 친다
                 PhysicsCastHit2D hit;
-                fillHit( *context._pScene, shapeID, point, normal, fraction, context._maxDistance, context._pMaterials, hit );
-                context._pHits->push_back( hit );
+                fillHit( *context._pScene, shapeID, point, normal, fraction, context._maxDistance, context._pListMaterial, hit );
+                context._pListHit->push_back( hit );
                 return 1.0f; // 광선을 줄이지 않고 계속 찾는다
             }
 
             /** @brief 엔진 점들에 @p transform 을 곱해 Box2D 점으로 바꿉니다. */
-            static vector<b2Vec2> toBox2DPoints( const vector<float2>& pointList, const b2Transform& transform )
+            static vector<b2Vec2> toBox2DPoints( const vector<float2>& listPoint, const b2Transform& transform )
             {
-                vector<b2Vec2> outList;
-                outList.reserve( pointList.size() );
-                for ( const float2& point : pointList )
+                vector<b2Vec2> listOut;
+                listOut.reserve( listPoint.size() );
+                for ( const float2& point : listPoint )
                 {
-                    outList.push_back( b2TransformPoint( transform, Box2DUtil::toBox2D( point ) ) );
+                    listOut.push_back( b2TransformPoint( transform, Box2DUtil::toBox2D( point ) ) );
                 }
-                return outList;
+                return listOut;
             }
 
             static bool overlapResult( b2ShapeId shapeID, void* pContext )
             {
                 OverlapContext& context = *static_cast<OverlapContext*>( pContext );
                 if ( canAcceptShape( *context._pScene, shapeID, *context._pFilter ) )
-                    context._pBodies->push_back( context._pScene->findHandleOfUserData( b2Body_GetUserData( b2Shape_GetBody( shapeID ) ) ) );
+                    context._pListBody->push_back( context._pScene->findHandleOfUserData( b2Body_GetUserData( b2Shape_GetBody( shapeID ) ) ) );
                 return true;
             }
 
@@ -208,13 +208,13 @@ namespace sw
                 {
                     case PhysicsShapeType2D::Box:
                     {
-                        const b2Vec2 pointArray[4] = {
+                        const b2Vec2 arrPoint[4] = {
                             b2Vec2{-shape._halfExtents._x, -shape._halfExtents._y},
                             b2Vec2{ shape._halfExtents._x, -shape._halfExtents._y},
                             b2Vec2{ shape._halfExtents._x,  shape._halfExtents._y},
                             b2Vec2{-shape._halfExtents._x,  shape._halfExtents._y}
                         };
-                        outProxy = b2MakeOffsetProxy( pointArray, 4, 0.0f, world.p, world.q );
+                        outProxy = b2MakeOffsetProxy( arrPoint, 4, 0.0f, world.p, world.q );
                         return true;
                     }
                     case PhysicsShapeType2D::Circle:
@@ -225,22 +225,22 @@ namespace sw
                     }
                     case PhysicsShapeType2D::Capsule:
                     {
-                        const b2Vec2 pointArray[2] = {
+                        const b2Vec2 arrPoint[2] = {
                             b2Vec2{0.0f, -shape._halfHeight},
                             b2Vec2{0.0f,  shape._halfHeight}
                         };
-                        outProxy = b2MakeOffsetProxy( pointArray, 2, shape._radius, world.p, world.q );
+                        outProxy = b2MakeOffsetProxy( arrPoint, 2, shape._radius, world.p, world.q );
                         return true;
                     }
                     case PhysicsShapeType2D::Polygon:
                     {
-                        const vector<b2Vec2> pointList = toBox2DPoints( shape._points, b2Transform_identity );
+                        const vector<b2Vec2> listPoint = toBox2DPoints( shape._listPoint, b2Transform_identity );
                         static_assert( PhysicsShapeDesc2D::kMaxPolygonPointCount == B2_MAX_POLYGON_VERTICES, "polygon point limit follows Box2D" );
                         // 질의 셰이프는 `validateShapes` 를 지나지 않고, Box2D 는 넘는 점을 말없이 버린다.
-                        const bool bBadCount = pointList.empty() || PhysicsShapeDesc2D::kMaxPolygonPointCount < pointList.size();
+                        const bool bBadCount = listPoint.empty() || PhysicsShapeDesc2D::kMaxPolygonPointCount < listPoint.size();
                         if ( bBadCount )
                             return false;
-                        outProxy = b2MakeOffsetProxy( pointList.data(), static_cast<int32>( pointList.size() ), 0.0f, world.p, world.q );
+                        outProxy = b2MakeOffsetProxy( listPoint.data(), static_cast<int32>( listPoint.size() ), 0.0f, world.p, world.q );
                         return true;
                     }
                     case PhysicsShapeType2D::Chain:
@@ -338,16 +338,16 @@ namespace sw
         , _joints{}
         , _characters{}
         , _shapes{}
-        , _shapeToBody{}
-        , _pairToJoint{}
-        , _contactScratchList{}
+        , _mapShapeToBody{}
+        , _mapPairToJoint{}
+        , _listContactScratch{}
         , _contactTracker{}
-        , _contactEvents{}
-        , _movedBodies{}
-        , _destroyScratchSet{}
-        , _destroyedScratchList{}
-        , _destroyRecordScratchList{}
-        , _frozenBodies{}
+        , _listContactEvent{}
+        , _listMovedBody{}
+        , _uniqueDestroyScratch{}
+        , _listDestroyedScratch{}
+        , _listDestroyRecordScratch{}
+        , _listFrozenBody{}
         , _pStepFilter{ nullptr }
     {
         _layers = _settings.makeCollisionLayers();
@@ -387,8 +387,8 @@ namespace sw
 
     void Box2DPhysicsScene::step( float32 fixedDeltaTime )
     {
-        _contactEvents.clear();
-        _movedBodies.clear();
+        _listContactEvent.clear();
+        _listMovedBody.clear();
         if ( fixedDeltaTime > 0.0f )
         {
             b2World_Step( _worldID, fixedDeltaTime, static_cast<int32>( _settings._subStepCount2D ) );
@@ -403,9 +403,9 @@ namespace sw
                 const BodyRecord* const pRecord   = findBody( body );
                 const bool              bStanding = _pStepFilter != nullptr && pRecord != nullptr && _pStepFilter->isStepped( pRecord->_userData ) == false;
                 if ( bStanding == false )
-                    _movedBodies.push_back( body );
+                    _listMovedBody.push_back( body );
             }
-            VectorUtil::sortUnique( _movedBodies ); // 이벤트 순서는 일꾼 수를 따를 수 있다 — 핸들 순으로 고정한다
+            VectorUtil::sortUnique( _listMovedBody ); // 이벤트 순서는 일꾼 수를 따를 수 있다 — 핸들 순으로 고정한다
         }
         flushEvents();
     }
@@ -417,9 +417,9 @@ namespace sw
     {
         SW_ASSERT( _pStepFilter == nullptr );
         _pStepFilter = &filter;
-        _frozenBodies.clear();
-        vector<FrozenBody> steppedAwakeList; // 섬째 잠들 수 있어 흐르는 바디의 속도도 든다
-        _bodies.forEach( [this, &filter, &steppedAwakeList]( BodyRecord& record )
+        _listFrozenBody.clear();
+        vector<FrozenBody> listSteppedAwake; // 섬째 잠들 수 있어 흐르는 바디의 속도도 든다
+        _bodies.forEach( [this, &filter, &listSteppedAwake]( BodyRecord& record )
         {
             if ( record._bEnabled == false || b2Body_GetType( record._bodyID ) == b2_staticBody )
                 return;
@@ -432,23 +432,23 @@ namespace sw
             state._gravityScale    = b2Body_GetGravityScale( record._bodyID );
             state._bAwake          = b2Body_IsAwake( record._bodyID );
             if ( filter.isStepped( record._userData ) == false )
-                _frozenBodies.push_back( state );
+                _listFrozenBody.push_back( state );
             else if ( state._bAwake )
-                steppedAwakeList.push_back( state );
+                listSteppedAwake.push_back( state );
         } );
-        for ( const FrozenBody& frozen : _frozenBodies )
+        for ( const FrozenBody& frozen : _listFrozenBody )
         {
             if ( frozen._bAwake )
                 b2Body_SetAwake( frozen._bodyID, false );
         }
-        for ( const FrozenBody& stepped : steppedAwakeList )
+        for ( const FrozenBody& stepped : listSteppedAwake )
         {
             b2Body_SetAwake( stepped._bodyID, true );
             b2Body_SetLinearVelocity( stepped._bodyID, stepped._linearVelocity );
             b2Body_SetAngularVelocity( stepped._bodyID, stepped._angularVelocity );
         }
         // 흐르는 바디가 선 섬을 깨워도 선 바디는 질량 없는 벽이고 중력을 받지 않는다.
-        for ( const FrozenBody& frozen : _frozenBodies )
+        for ( const FrozenBody& frozen : _listFrozenBody )
         {
             b2Body_SetLinearVelocity( frozen._bodyID, b2Vec2{ 0.0f, 0.0f } );
             b2Body_SetAngularVelocity( frozen._bodyID, 0.0f );
@@ -460,7 +460,7 @@ namespace sw
 
     void Box2DPhysicsScene::endPartialStep()
     {
-        for ( const FrozenBody& frozen : _frozenBodies )
+        for ( const FrozenBody& frozen : _listFrozenBody )
         {
             if ( b2Body_IsValid( frozen._bodyID ) == false )
                 continue; // 걸음 사이에 지워진 바디
@@ -480,7 +480,7 @@ namespace sw
                 b2Body_SetAngularVelocity( frozen._bodyID, frozen._angularVelocity );
             }
         }
-        _frozenBodies.clear();
+        _listFrozenBody.clear();
         _pStepFilter = nullptr;
     }
 
@@ -558,7 +558,7 @@ namespace sw
     void Box2DPhysicsScene::applyFilter( const BodyRecord& record )
     {
         const b2Filter filter = makeFilter( record._layer, record.isSensor() );
-        for ( const b2ShapeId& shapeID : record._shapeIDs )
+        for ( const b2ShapeId& shapeID : record._listShapeID )
         {
             if ( b2Shape_IsValid( shapeID ) )
                 b2Shape_SetFilter( shapeID, filter );
@@ -578,24 +578,24 @@ namespace sw
         const b2Vec2 center    = Box2DUtil::toBox2D( shape._localPosition );
         const b2Rot  rotation  = b2MakeRot( shape._localAngle.radians() );
         void* const  pUserData = Box2DUtil::toUserData( handle );
-        if ( shape._points.size() < 4 )
+        if ( shape._listPoint.size() < 4 )
         {
             SW_LOG_ERROR_ID( "PhysicsScene.ChainShapeNeedsLeast", "A chain shape needs at least 4 points (Box2D)" );
             return false;
         }
-        const vector<b2Vec2> pointList = Box2DPhysicsSceneInternal::toBox2DPoints( shape._points, b2Transform{ center, rotation } );
+        const vector<b2Vec2> listPoint = Box2DPhysicsSceneInternal::toBox2DPoints( shape._listPoint, b2Transform{ center, rotation } );
         b2SurfaceMaterial    surface   = b2DefaultSurfaceMaterial();
         surface.friction               = material._friction;
         surface.restitution            = material._restitution;
         // `userMaterialId` 는 설정 표 번호다(질의가 이름으로 되돌린다). `material` 은 `resolveMaterial` 이 그 표에서 고른 칸이다.
-        surface.userMaterialId = static_cast<uint64>( &material - _settings._materials.data() );
+        surface.userMaterialId = static_cast<uint64>( &material - _settings._listMaterial.data() );
         b2ChainDef chainDef    = b2DefaultChainDef();
         // 열린 체인의 첫 점 · 끝 점은 충돌이 없는 이웃점(ghost)이다 — 셰이프 데이터의 뜻(점 n 개, 선분 n - 3 개)을 그대로 지킨다. 고리는 모든 점이 선분이다.
         const size_t ghostCount     = shape._bLoop ? 0u : 1u;
-        chainDef.points             = pointList.data() + ghostCount;
-        chainDef.pointCount         = static_cast<int32>( pointList.size() - ghostCount * 2 );
-        chainDef.ghost1             = pointList.front();
-        chainDef.ghost2             = pointList.back();
+        chainDef.points             = listPoint.data() + ghostCount;
+        chainDef.pointCount         = static_cast<int32>( listPoint.size() - ghostCount * 2 );
+        chainDef.ghost1             = listPoint.front();
+        chainDef.ghost2             = listPoint.back();
         chainDef.materials          = &surface;
         chainDef.materialCount      = 1;
         chainDef.filter             = makeFilter( record._layer, false ); // 체인은 센서가 될 수 없다
@@ -603,14 +603,14 @@ namespace sw
         chainDef.enableSensorEvents = true;
         chainDef.userData           = pUserData;
         const b2ChainId chainID     = b2CreateChain( record._bodyID, &chainDef );
-        record._chainIDs.push_back( chainID );
+        record._listChainID.push_back( chainID );
         const int32       segmentCount = b2Chain_GetSegmentCount( chainID );
-        vector<b2ShapeId> segments( static_cast<size_t>( segmentCount ) );
-        b2Chain_GetSegments( chainID, segments.data(), segmentCount );
-        for ( const b2ShapeId& segment : segments )
+        vector<b2ShapeId> listSegment( static_cast<size_t>( segmentCount ) );
+        b2Chain_GetSegments( chainID, listSegment.data(), segmentCount );
+        for ( const b2ShapeId& segment : listSegment )
         {
-            record._shapeIDs.push_back( segment );
-            _shapeToBody[Box2DUtil::makeShapeKey( segment )] = ShapeOwner{ handle, material._name };
+            record._listShapeID.push_back( segment );
+            _mapShapeToBody[Box2DUtil::makeShapeKey( segment )] = ShapeOwner{ handle, material._name };
         }
         return true;
     }
@@ -632,7 +632,7 @@ namespace sw
         shapeDef.userData                = pUserData;
         shapeDef.material.friction       = material._friction;
         shapeDef.material.restitution    = material._restitution;
-        shapeDef.material.userMaterialId = static_cast<uint64>( pMaterial - _settings._materials.data() );
+        shapeDef.material.userMaterialId = static_cast<uint64>( pMaterial - _settings._listMaterial.data() );
         shapeDef.density                 = material._density;
         shapeDef.filter                  = makeFilter( record._layer, record.isSensor() );
         shapeDef.isSensor                = record.isSensor();
@@ -667,8 +667,8 @@ namespace sw
             }
             case PhysicsShapeType2D::Polygon:
             {
-                const vector<b2Vec2> pointList = Box2DPhysicsSceneInternal::toBox2DPoints( shape._points, b2Transform_identity );
-                const b2Hull         hull      = b2ComputeHull( pointList.data(), static_cast<int32>( pointList.size() ) );
+                const vector<b2Vec2> listPoint = Box2DPhysicsSceneInternal::toBox2DPoints( shape._listPoint, b2Transform_identity );
+                const b2Hull         hull      = b2ComputeHull( listPoint.data(), static_cast<int32>( listPoint.size() ) );
                 if ( hull.count == 0 )
                 {
                     SW_LOG_ERROR_ID( "PhysicsScene.PolygonShapeNoValid", "A polygon shape has no valid convex hull (needs 3..8 points that are not collinear)" );
@@ -685,24 +685,24 @@ namespace sw
         }
         if ( B2_IS_NULL( shapeID ) )
             return false;
-        record._shapeIDs.push_back( shapeID );
-        _shapeToBody[Box2DUtil::makeShapeKey( shapeID )] = ShapeOwner{ handle, material._name };
+        record._listShapeID.push_back( shapeID );
+        _mapShapeToBody[Box2DUtil::makeShapeKey( shapeID )] = ShapeOwner{ handle, material._name };
         return true;
     }
 
-    PhysicsShapeHandle Box2DPhysicsScene::createShapeImpl( span<const PhysicsShapeDesc2D> shapeList, const hashed_string& material )
+    PhysicsShapeHandle Box2DPhysicsScene::createShapeImpl( span<const PhysicsShapeDesc2D> listShape, const hashed_string& material )
     {
         ShapeRecord record;
-        record._pShapes  = make_shared<const ShapeDescList>( shapeList.begin(), shapeList.end() );
-        record._material = material;
+        record._pListShape = make_shared<const ShapeDescList>( listShape.begin(), listShape.end() );
+        record._material   = material;
         return PhysicsShapeHandle::fromSlot( _shapes.insert( std::move( record ) ) );
     }
 
-    PhysicsShapeHandle Box2DPhysicsScene::createCompoundShapeImpl( span<const PhysicsShapeHandle> children )
+    PhysicsShapeHandle Box2DPhysicsScene::createCompoundShapeImpl( span<const PhysicsShapeHandle> listChild )
     {
         // Box2D 바디는 셰이프를 여럿 붙일 수 있으므로 자식 서술자를 이어 붙인다. 재질을 지정하지 않은 자식 셰이프에는 그 자식의 재질을 적어 둔다.
-        ShapeDescList descs;
-        for ( const PhysicsShapeHandle& child : children )
+        ShapeDescList listDesc;
+        for ( const PhysicsShapeHandle& child : listChild )
         {
             const ShapeRecord* pChild = _shapes.find( child.getSlot() );
             if ( pChild == nullptr )
@@ -710,16 +710,16 @@ namespace sw
                 SW_LOG_ERROR_ID( "PhysicsScene.CreateCompoundShapeChildShapeHandle", "createCompoundShape: a child shape handle is stale" );
                 return PhysicsShapeHandle{};
             }
-            for ( PhysicsShapeDesc2D shape : *pChild->_pShapes )
+            for ( PhysicsShapeDesc2D shape : *pChild->_pListShape )
             {
                 if ( shape._material.empty() )
                     shape._material = pChild->_material;
-                descs.push_back( std::move( shape ) );
+                listDesc.push_back( std::move( shape ) );
             }
         }
         ShapeRecord record;
-        record._material = _shapes.find( children[0].getSlot() )->_material;
-        record._pShapes  = make_shared<const ShapeDescList>( std::move( descs ) );
+        record._material   = _shapes.find( listChild[0].getSlot() )->_material;
+        record._pListShape = make_shared<const ShapeDescList>( std::move( listDesc ) );
         return PhysicsShapeHandle::fromSlot( _shapes.insert( std::move( record ) ) );
     }
 
@@ -748,14 +748,14 @@ namespace sw
 
     const Box2DPhysicsScene::ShapeOwner* Box2DPhysicsScene::findShapeOwner( b2ShapeId shapeID ) const
     {
-        const unordered_map<uint64, ShapeOwner>::const_iterator iter = _shapeToBody.find( Box2DUtil::makeShapeKey( shapeID ) );
-        return iter != _shapeToBody.end() ? &iter->second : nullptr;
+        const unordered_map<uint64, ShapeOwner>::const_iterator iter = _mapShapeToBody.find( Box2DUtil::makeShapeKey( shapeID ) );
+        return iter != _mapShapeToBody.end() ? &iter->second : nullptr;
     }
 
     PhysicsBodyHandle Box2DPhysicsScene::createBodyImpl( const PhysicsBodyDesc2D& desc )
     {
         PhysicsBodyHandle               handle{};
-        shared_ptr<const ShapeDescList> pShapes;
+        shared_ptr<const ShapeDescList> pListShape;
         hashed_string                   defaultMaterial = desc._material;
         if ( desc._sharedShape.isValid() )
         {
@@ -765,13 +765,13 @@ namespace sw
                 SW_LOG_ERROR_ID( "PhysicsScene.CreateBodySharedShapeHandle", "createBody: the shared shape handle is stale" );
                 return handle;
             }
-            pShapes = pShapeRecord->_pShapes;
+            pListShape = pShapeRecord->_pListShape;
             if ( defaultMaterial.empty() )
                 defaultMaterial = pShapeRecord->_material;
         }
         else
         {
-            pShapes = make_shared<const ShapeDescList>( desc._shapes );
+            pListShape = make_shared<const ShapeDescList>( desc._listShape );
         }
 
         b2BodyDef bodyDef            = b2DefaultBodyDef();
@@ -788,7 +788,7 @@ namespace sw
         bodyDef.motionLocks.angularZ = desc._bLockRotation;
 
         BodyRecord record;
-        record._pShapes       = pShapes;
+        record._pListShape    = pListShape;
         record._bodyID        = b2CreateBody( _worldID, &bodyDef );
         record._userData      = desc._userData;
         record._type          = desc._type;
@@ -801,7 +801,7 @@ namespace sw
         handle                = PhysicsBodyHandle::fromSlot( _bodies.insert( std::move( record ) ) );
         BodyRecord& stored    = *findBody( handle );
         b2Body_SetUserData( bodyID, Box2DUtil::toUserData( handle ) );
-        for ( const PhysicsShapeDesc2D& shape : *pShapes )
+        for ( const PhysicsShapeDesc2D& shape : *pListShape )
         {
             if ( attachShape( stored, shape, defaultMaterial, handle ) == false )
             {
@@ -814,16 +814,16 @@ namespace sw
         return handle;
     }
 
-    void Box2DPhysicsScene::createBodiesImpl( span<const PhysicsBodyDesc2D> descs, vector<PhysicsBodyHandle>& outBodies )
+    void Box2DPhysicsScene::createBodiesImpl( span<const PhysicsBodyDesc2D> listDesc, vector<PhysicsBodyHandle>& outListBody )
     {
         // Box2D 는 바디를 넣을 때 넓은 단계 트리를 항상 고치므로 배치 경로가 따로 없다. 하나씩 만든다.
-        for ( const PhysicsBodyDesc2D& desc : descs )
+        for ( const PhysicsBodyDesc2D& desc : listDesc )
         {
-            outBodies.push_back( createBodyImpl( desc ) ); // 공통 입구(`createBodies`)가 서술마다 검증했다
+            outListBody.push_back( createBodyImpl( desc ) ); // 공통 입구(`createBodies`)가 서술마다 검증했다
         }
     }
 
-    bool Box2DPhysicsScene::setBodyShapeImpl( PhysicsBodyHandle body, span<const PhysicsShapeDesc2D> shapeList, const hashed_string& material, float32 mass )
+    bool Box2DPhysicsScene::setBodyShapeImpl( PhysicsBodyHandle body, span<const PhysicsShapeDesc2D> listShape, const hashed_string& material, float32 mass )
     {
         BodyRecord* pRecord = findBody( body );
         if ( pRecord == nullptr )
@@ -833,22 +833,22 @@ namespace sw
         }
         // 옛 셰이프를 떼며 셰이프 → 바디 표에서 먼저 뺀다 — 뗄 때 Box2D 가 내는 옛 셰이프의 끝 알림은 바디를 찾지 못해 버려지고, 추적기는 이 바디가 낀 쌍의
         // 셰이프 쌍 수를 0 으로 돌린다. 새 셰이프가 다음 step 에 다시 닿으면 쌍이 이어지고(끝 · 시작 없음), 닿지 않으면 끝난다. 사슬 조각은 사슬과 함께 지운다.
-        for ( const b2ShapeId& shapeID : pRecord->_shapeIDs )
+        for ( const b2ShapeId& shapeID : pRecord->_listShapeID )
         {
-            _shapeToBody.erase( Box2DUtil::makeShapeKey( shapeID ) );
+            _mapShapeToBody.erase( Box2DUtil::makeShapeKey( shapeID ) );
             if ( B2_IS_NULL( b2Shape_GetParentChain( shapeID ) ) )
                 b2DestroyShape( shapeID, false );
         }
-        for ( const b2ChainId& chainID : pRecord->_chainIDs )
+        for ( const b2ChainId& chainID : pRecord->_listChainID )
         {
             b2DestroyChain( chainID );
         }
-        pRecord->_shapeIDs.clear();
-        pRecord->_chainIDs.clear();
+        pRecord->_listShapeID.clear();
+        pRecord->_listChainID.clear();
         _contactTracker.resetSubContacts( body );
-        pRecord->_pShapes = make_shared<const ShapeDescList>( shapeList.begin(), shapeList.end() );
-        pRecord->_mass    = mass;
-        for ( const PhysicsShapeDesc2D& shape : shapeList )
+        pRecord->_pListShape = make_shared<const ShapeDescList>( listShape.begin(), listShape.end() );
+        pRecord->_mass       = mass;
+        for ( const PhysicsShapeDesc2D& shape : listShape )
         {
             if ( attachShape( *pRecord, shape, material, body ) == false )
                 return false;
@@ -863,55 +863,55 @@ namespace sw
         destroyBodies( span<const PhysicsBodyHandle>{ &body, 1 } );
     }
 
-    void Box2DPhysicsScene::removePairJoints( const unordered_set<uint64>& bodySet )
+    void Box2DPhysicsScene::removePairJoints( const unordered_set<uint64>& uniqueBody )
     {
-        ContainerUtil::removeIf( _pairToJoint, [&bodySet]( const auto& entry )
-        { return bodySet.count( entry.first._first ) != 0 || bodySet.count( entry.first._second ) != 0; } );
+        ContainerUtil::removeIf( _mapPairToJoint, [&uniqueBody]( const auto& entry )
+        { return uniqueBody.count( entry.first._first ) != 0 || uniqueBody.count( entry.first._second ) != 0; } );
     }
 
-    void Box2DPhysicsScene::destroyBodies( span<const PhysicsBodyHandle> bodies )
+    void Box2DPhysicsScene::destroyBodies( span<const PhysicsBodyHandle> listBody )
     {
         // 바디를 먼저 모두 꺼내고 관절 표 둘을 한 번씩만 훑는다(바디마다 훑으면 파괴 조각 수 × 관절 수).
-        vector<PhysicsBodyHandle>& destroyedList = _destroyedScratchList;
-        vector<BodyRecord>&        records       = _destroyRecordScratchList;
-        destroyedList.clear();
-        records.clear();
-        _destroyScratchSet.clear();
-        for ( const PhysicsBodyHandle& body : bodies )
+        vector<PhysicsBodyHandle>& listDestroyed = _listDestroyedScratch;
+        vector<BodyRecord>&        listRecord    = _listDestroyRecordScratch;
+        listDestroyed.clear();
+        listRecord.clear();
+        _uniqueDestroyScratch.clear();
+        for ( const PhysicsBodyHandle& body : listBody )
         {
             BodyRecord record;
             if ( _bodies.take( body.getSlot(), record ) == false )
                 continue;
-            destroyedList.push_back( body );
-            records.push_back( std::move( record ) );
-            _destroyScratchSet.insert( body.getPacked() );
+            listDestroyed.push_back( body );
+            listRecord.push_back( std::move( record ) );
+            _uniqueDestroyScratch.insert( body.getPacked() );
         }
         // Box2D 가 바디에 붙은 관절을 함께 지운다. 엔진 쪽 관절 기록도 지운다. 관절이 없으면 표를 훑지 않는다(바디 하나씩 지우는 길이 바디 수만큼 부른다).
         if ( _joints.empty() == false )
         {
-            vector<PhysicsJointHandle> pendingDestroys;
+            vector<PhysicsJointHandle> listPendingDestroy;
             _joints.forEachHandle( [&]( SlotHandle slot, const JointRecord& joint )
             {
-                if ( _destroyScratchSet.count( joint._bodyA.getPacked() ) != 0 || _destroyScratchSet.count( joint._bodyB.getPacked() ) != 0 )
-                    pendingDestroys.push_back( PhysicsJointHandle::fromSlot( slot ) );
+                if ( _uniqueDestroyScratch.count( joint._bodyA.getPacked() ) != 0 || _uniqueDestroyScratch.count( joint._bodyB.getPacked() ) != 0 )
+                    listPendingDestroy.push_back( PhysicsJointHandle::fromSlot( slot ) );
             } );
-            for ( const PhysicsJointHandle& joint : pendingDestroys )
+            for ( const PhysicsJointHandle& joint : listPendingDestroy )
             {
                 _joints.erase( joint.getSlot() );
             }
         }
-        if ( _pairToJoint.empty() == false )
-            removePairJoints( _destroyScratchSet );
-        for ( const BodyRecord& record : records )
+        if ( _mapPairToJoint.empty() == false )
+            removePairJoints( _uniqueDestroyScratch );
+        for ( const BodyRecord& record : listRecord )
         {
-            for ( const b2ShapeId& shapeID : record._shapeIDs )
+            for ( const b2ShapeId& shapeID : record._listShapeID )
             {
-                _shapeToBody.erase( Box2DUtil::makeShapeKey( shapeID ) );
+                _mapShapeToBody.erase( Box2DUtil::makeShapeKey( shapeID ) );
             }
             b2DestroyBody( record._bodyID );
         }
-        _contactTracker.removeBodies( span<const PhysicsBodyHandle>{ destroyedList.data(), destroyedList.size() } );
-        records.clear(); // 기록이 쥔 목록을 놓는다(용량만 남는다)
+        _contactTracker.removeBodies( span<const PhysicsBodyHandle>{ listDestroyed.data(), listDestroyed.size() } );
+        listRecord.clear(); // 기록이 쥔 목록을 놓는다(용량만 남는다)
     }
 
     uint32 Box2DPhysicsScene::getBodyCount() const
@@ -953,17 +953,17 @@ namespace sw
         return true;
     }
 
-    void Box2DPhysicsScene::readBodyStates( span<const PhysicsBodyHandle> bodies, span<PhysicsBodyState2D> outStates ) const
+    void Box2DPhysicsScene::readBodyStates( span<const PhysicsBodyHandle> listBody, span<PhysicsBodyState2D> outListState ) const
     {
-        SW_ASSERT( bodies.size() == outStates.size() );
+        SW_ASSERT( listBody.size() == outListState.size() );
         // Box2D 의 바디 읽기는 월드를 고치지 않는다 — 스텝 밖에서 겹치지 않는 구간을 여러 스레드가 함께 읽어도 된다(계약).
-        for ( size_t index = 0; index < bodies.size(); ++index )
+        for ( size_t index = 0; index < listBody.size(); ++index )
         {
-            const BodyRecord* pRecord = findBody( bodies[index] );
+            const BodyRecord* pRecord = findBody( listBody[index] );
             if ( pRecord == nullptr )
                 reportFatalError( "Box2DPhysicsScene::readBodyStates: the body handle is not live (pass only moved bodies whose owner matched)" );
             const b2Transform   transform = b2Body_GetTransform( pRecord->_bodyID );
-            PhysicsBodyState2D& state     = outStates[index];
+            PhysicsBodyState2D& state     = outListState[index];
             state._position               = Box2DUtil::toEngine( transform.p );
             state._rotation               = b2Rot_GetAngle( transform.q );
             state._linearVelocity         = Box2DUtil::toEngine( b2Body_GetLinearVelocity( pRecord->_bodyID ) );
@@ -1025,7 +1025,7 @@ namespace sw
         // shortcut: 셰이프마다 스칼라 하나라 바디 X 축 성분만 난다(수직 벨트 · 옆면은 못 옮긴다). 그런 벨트가 생기면 pre-solve 콜백으로 올린다.
         const b2Rot   rotation     = b2Body_GetRotation( pRecord->_bodyID );
         const float32 tangentSpeed = velocity._x * rotation.c + velocity._y * rotation.s;
-        for ( const b2ShapeId& shapeID : pRecord->_shapeIDs )
+        for ( const b2ShapeId& shapeID : pRecord->_listShapeID )
         {
             b2SurfaceMaterial material = b2Shape_GetSurfaceMaterial( shapeID );
             material.tangentSpeed      = tangentSpeed;
@@ -1127,23 +1127,23 @@ namespace sw
         if ( bInvalidJointBodies )
             return;
         const PhysicsBodyPairKey                           key  = PhysicsBodyPairKey::make( bodyA, bodyB );
-        const map<PhysicsBodyPairKey, b2JointId>::iterator iter = _pairToJoint.find( key );
+        const map<PhysicsBodyPairKey, b2JointId>::iterator iter = _mapPairToJoint.find( key );
         if ( bCollide )
         {
-            if ( iter == _pairToJoint.end() )
+            if ( iter == _mapPairToJoint.end() )
                 return;
             if ( b2Joint_IsValid( iter->second ) )
                 b2DestroyJoint( iter->second );
-            _pairToJoint.erase( iter );
+            _mapPairToJoint.erase( iter );
             return;
         }
-        if ( iter != _pairToJoint.end() )
+        if ( iter != _mapPairToJoint.end() )
             return;
         // 필터 관절은 힘을 내지 않고 두 바디의 충돌만 끈다(Box2D 의 "null joint").
         b2FilterJointDef jointDef = b2DefaultFilterJointDef();
         jointDef.base.bodyIdA     = pRecordA->_bodyID;
         jointDef.base.bodyIdB     = pRecordB->_bodyID;
-        _pairToJoint[key]         = b2CreateFilterJoint( _worldID, &jointDef );
+        _mapPairToJoint[key]      = b2CreateFilterJoint( _worldID, &jointDef );
     }
 
     // --- 이벤트 -----------------------------------------------------------------------------------------------------------
@@ -1161,12 +1161,12 @@ namespace sw
         const int32 capacity  = bScanB ? capacityB : capacityA;
         if ( capacity <= 0 )
             return 0.0f;
-        _contactScratchList.resize( static_cast<size_t>( capacity ) );
-        const int32 count   = b2Body_GetContactData( ( bScanB ? pRecordB : pRecordA )->_bodyID, _contactScratchList.data(), capacity );
+        _listContactScratch.resize( static_cast<size_t>( capacity ) );
+        const int32 count   = b2Body_GetContactData( ( bScanB ? pRecordB : pRecordA )->_bodyID, _listContactScratch.data(), capacity );
         float32     impulse = 0.0f;
         for ( int32 contactIndex = 0; contactIndex < count; ++contactIndex )
         {
-            const b2ContactData&    contact = _contactScratchList[static_cast<size_t>( contactIndex )];
+            const b2ContactData&    contact = _listContactScratch[static_cast<size_t>( contactIndex )];
             const PhysicsBodyHandle bodyOfA = findHandleOfShape( contact.shapeIdA );
             const PhysicsBodyHandle bodyOfB = findHandleOfShape( contact.shapeIdB );
             const bool              bPair   = ( bodyOfA == bodyA && bodyOfB == bodyB ) || ( bodyOfA == bodyB && bodyOfB == bodyA );
@@ -1254,10 +1254,10 @@ namespace sw
         }
 
         // 시작 · 끝은 거르지 않는다 — Box2D 는 상태가 바뀔 때만 알려, 버리면 추적기가 Box2D 와 어긋난다.
-        _contactTracker.flushEvents( _contactEvents, [this]( PhysicsBodyHandle bodyA, PhysicsBodyHandle bodyB )
+        _contactTracker.flushEvents( _listContactEvent, [this]( PhysicsBodyHandle bodyA, PhysicsBodyHandle bodyB )
         { return isContactStepped( bodyA, bodyB ); } );
         // 유지의 충격량은 그 스텝에 푼 접촉 충격량이다(쉬는 상자는 무게 × 스텝). 3D(Jolt 의 유지 어림값)와 같은 의미다.
-        for ( PhysicsContactEvent2D& event : _contactEvents )
+        for ( PhysicsContactEvent2D& event : _listContactEvent )
         {
             if ( event._phase == PhysicsContactPhase::Stay && event.isOverlap() == false )
                 event._impulse = computePairImpulse( event._bodyA, event._bodyB );
@@ -1281,7 +1281,7 @@ namespace sw
             const float2  arm     = point - Box2DUtil::toEngine( b2Body_GetWorldCenter( pRecord->_bodyID ) );
             return outLinear + float2{ -angular * arm._y, angular * arm._x };
         };
-        for ( PhysicsContactEvent2D& event : _contactEvents )
+        for ( PhysicsContactEvent2D& event : _listContactEvent )
         {
             if ( event.isOverlap() || event._phase == PhysicsContactPhase::End )
                 continue;
@@ -1454,7 +1454,7 @@ namespace sw
         if ( desc._bInnerBody )
         {
             PhysicsBodyDesc2D body;
-            body._shapes.push_back( makeInnerShape( desc ) );
+            body._listShape.push_back( makeInnerShape( desc ) );
             body._position      = desc._position;
             body._userData      = desc._userData;
             body._type          = PhysicsBodyType::Kinematic;
@@ -1479,7 +1479,7 @@ namespace sw
         pRecord->_desc._radius     = radius;
         pRecord->_desc._halfHeight = halfHeight;
         BodyRecord* pInner         = findBody( pRecord->_innerBody );
-        if ( pInner == nullptr || pInner->_shapeIDs.empty() )
+        if ( pInner == nullptr || pInner->_listShapeID.empty() )
             return true;
         const PhysicsShapeDesc2D shape = makeInnerShape( pRecord->_desc );
         const b2Capsule          capsule{
@@ -1487,8 +1487,8 @@ namespace sw
             b2Vec2{shape._localPosition._x, shape._localPosition._y + shape._halfHeight},
             shape._radius
         };
-        b2Shape_SetCapsule( pInner->_shapeIDs.front(), &capsule );
-        pInner->_pShapes = make_shared<const ShapeDescList>( ShapeDescList{ shape } );
+        b2Shape_SetCapsule( pInner->_listShapeID.front(), &capsule );
+        pInner->_pListShape = make_shared<const ShapeDescList>( ShapeDescList{ shape } );
         return true;
     }
 
@@ -1510,9 +1510,9 @@ namespace sw
         _characters.erase( character.getSlot() );
     }
 
-    void Box2DPhysicsScene::moveCharacters( span<const PhysicsCharacterMove2D> moves, float32 deltaTime )
+    void Box2DPhysicsScene::moveCharacters( span<const PhysicsCharacterMove2D> listMove, float32 deltaTime )
     {
-        for ( const PhysicsCharacterMove2D& move : moves )
+        for ( const PhysicsCharacterMove2D& move : listMove )
         {
             (void)moveCharacter( move._character, move._velocity, deltaTime );
         }
@@ -1530,9 +1530,9 @@ namespace sw
         filter.categoryBits = kSolidShapeBit;
         filter.maskBits     = static_cast<uint64_t>( _layers.getLayerMask( pRecord->_desc._layer ) );
 
-        b2CollisionPlane                        planes[Box2DPhysicsSceneInternal::kMaxMoverPlaneCount];
-        b2ShapeId                               shapeArray[Box2DPhysicsSceneInternal::kMaxMoverPlaneCount];
-        Box2DPhysicsSceneInternal::MoverContext context{ planes, shapeArray, 0 };
+        b2CollisionPlane                        arrPlane[Box2DPhysicsSceneInternal::kMaxMoverPlaneCount];
+        b2ShapeId                               arrShape[Box2DPhysicsSceneInternal::kMaxMoverPlaneCount];
+        Box2DPhysicsSceneInternal::MoverContext context{ arrPlane, arrShape, 0 };
         const float2                            start    = state._position;
         float2                                  position = start;
         // 결정: 움직이는 바닥의 속도는 호출하는 쪽이 아니라 여기서 더한다(3D 와 같다). 직전 스텝에 디딘 바디(`_groundBody`)의 발 밑 점 속도(선속도 + 회전)다.
@@ -1555,7 +1555,7 @@ namespace sw
                 context._planeCount   = 0;
                 // 질의 원점은 0 이다 — 무버 · 면 · 접점이 월드 좌표 그대로다.
                 b2World_CollideMover( _worldID, b2Pos_zero, &mover, filter, &Box2DPhysicsSceneInternal::collectPlane, &context );
-                const b2PlaneSolverResult result   = b2SolvePlanes( Box2DUtil::toBox2D( target - position ), planes, context._planeCount );
+                const b2PlaneSolverResult result   = b2SolvePlanes( Box2DUtil::toBox2D( target - position ), arrPlane, context._planeCount );
                 const float32             fraction = b2World_CastMover( _worldID, b2Pos_zero, &mover, result.delta, filter );
                 const b2Vec2              delta    = b2MulSV( fraction, result.delta );
                 position                           = position + Box2DUtil::toEngine( delta );
@@ -1573,12 +1573,12 @@ namespace sw
         state._groundBody              = PhysicsBodyHandle{};
         for ( int32 planeIndex = 0; planeIndex < context._planeCount; ++planeIndex )
         {
-            const b2Vec2 normal = planes[planeIndex].plane.normal;
+            const b2Vec2 normal = arrPlane[planeIndex].plane.normal;
             if ( normal.y >= minGroundNormalY )
             {
                 state._bGrounded    = true;
                 state._groundNormal = Box2DUtil::toEngine( normal );
-                state._groundBody   = findHandleOfUserData( b2Body_GetUserData( b2Shape_GetBody( shapeArray[planeIndex] ) ) );
+                state._groundBody   = findHandleOfUserData( b2Body_GetUserData( b2Shape_GetBody( arrShape[planeIndex] ) ) );
                 break;
             }
         }
@@ -1629,7 +1629,7 @@ namespace sw
                          &context );
         if ( context._bHit == false )
             return false;
-        Box2DPhysicsSceneInternal::fillHit( *this, context._shapeID, context._point, context._normal, context._fraction, maxDistance, &_settings._materials, outHit );
+        Box2DPhysicsSceneInternal::fillHit( *this, context._shapeID, context._point, context._normal, context._fraction, maxDistance, &_settings._listMaterial, outHit );
         return true;
     }
 
@@ -1653,17 +1653,17 @@ namespace sw
     }
 
     uint32 Box2DPhysicsScene::raycastAll( const float2& origin, const float2& direction, float32 maxDistance, const PhysicsQueryFilter& filter,
-                                          vector<PhysicsCastHit2D>& outHits ) const
+                                          vector<PhysicsCastHit2D>& outListHit ) const
     {
-        const size_t                              firstIndex = outHits.size();
-        Box2DPhysicsSceneInternal::CastAllContext context{ this, &filter, &_settings._materials, &outHits, maxDistance };
+        const size_t                              firstIndex = outListHit.size();
+        Box2DPhysicsSceneInternal::CastAllContext context{ this, &filter, &_settings._listMaterial, &outListHit, maxDistance };
         b2World_CastRay( _worldID, Box2DUtil::toBox2D( origin ), Box2DUtil::toBox2D( direction * maxDistance ), makeQueryFilter( filter ),
                          &Box2DPhysicsSceneInternal::castAllResult, &context );
-        return PhysicsCastHit2D::keepNearestPerBody( outHits, firstIndex );
+        return PhysicsCastHit2D::keepNearestPerBody( outListHit, firstIndex );
     }
 
     uint32 Box2DPhysicsScene::shapeCastAll( const PhysicsShapeDesc2D& shape, const float2& position, const float32& rotation, const float2& direction,
-                                            float32 maxDistance, const PhysicsQueryFilter& filter, vector<PhysicsCastHit2D>& outHits ) const
+                                            float32 maxDistance, const PhysicsQueryFilter& filter, vector<PhysicsCastHit2D>& outListHit ) const
     {
         b2ShapeProxy proxy{};
         if ( Box2DPhysicsSceneInternal::tryMakeProxy( shape, position, rotation, proxy ) == false )
@@ -1671,14 +1671,14 @@ namespace sw
             SW_LOG_ERROR_ID( "PhysicsScene.ShapeCastAllChainCannotCast", "shapeCastAll: 체인이거나 점이 없거나 상한을 넘는 다각형은 쓸 수 없습니다" );
             return 0;
         }
-        const size_t                              firstIndex = outHits.size();
-        Box2DPhysicsSceneInternal::CastAllContext context{ this, &filter, nullptr, &outHits, maxDistance };
+        const size_t                              firstIndex = outListHit.size();
+        Box2DPhysicsSceneInternal::CastAllContext context{ this, &filter, nullptr, &outListHit, maxDistance };
         b2World_CastShape( _worldID, b2Pos_zero, &proxy, Box2DUtil::toBox2D( direction * maxDistance ), makeQueryFilter( filter ), &Box2DPhysicsSceneInternal::castAllResult, &context );
-        return PhysicsCastHit2D::keepNearestPerBody( outHits, firstIndex );
+        return PhysicsCastHit2D::keepNearestPerBody( outListHit, firstIndex );
     }
 
     uint32 Box2DPhysicsScene::overlapShape( const PhysicsShapeDesc2D& shape, const float2& position, const float32& rotation, const PhysicsQueryFilter& filter,
-                                            vector<PhysicsBodyHandle>& outBodies ) const
+                                            vector<PhysicsBodyHandle>& outListBody ) const
     {
         b2ShapeProxy proxy{};
         if ( Box2DPhysicsSceneInternal::tryMakeProxy( shape, position, rotation, proxy ) == false )
@@ -1687,12 +1687,12 @@ namespace sw
             return 0;
         }
         // 찾은 바디를 출력 끝에 바로 붙이고 그 구간만 정렬해 중복을 지운다(호출마다 임시 버퍼를 할당하지 않는다).
-        const size_t                              firstIndex = outBodies.size();
-        Box2DPhysicsSceneInternal::OverlapContext context{ this, &filter, &outBodies };
+        const size_t                              firstIndex = outListBody.size();
+        Box2DPhysicsSceneInternal::OverlapContext context{ this, &filter, &outListBody };
         b2World_OverlapShape( _worldID, b2Pos_zero, &proxy, makeQueryFilter( filter ), &Box2DPhysicsSceneInternal::overlapResult, &context );
-        const vector<PhysicsBodyHandle>::iterator first = outBodies.begin() + static_cast<ptrdiff_t>( firstIndex );
-        VectorUtil::sortRange( first, outBodies.end() );
-        outBodies.erase( std::unique( first, outBodies.end() ), outBodies.end() );
-        return static_cast<uint32>( outBodies.size() - firstIndex );
+        const vector<PhysicsBodyHandle>::iterator first = outListBody.begin() + static_cast<ptrdiff_t>( firstIndex );
+        VectorUtil::sortRange( first, outListBody.end() );
+        outListBody.erase( std::unique( first, outListBody.end() ), outListBody.end() );
+        return static_cast<uint32>( outListBody.size() - firstIndex );
     }
 } // namespace sw

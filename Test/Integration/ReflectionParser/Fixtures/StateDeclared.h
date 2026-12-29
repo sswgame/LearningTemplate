@@ -4,12 +4,12 @@
 // EXPECT-GEN: #if !defined( SW_SHIPPING )
 // EXPECT-GEN: PropertyMetadataDesc kMeta2{ PropertyMetadataFlag::Transient }
 // EXPECT-GEN: static constexpr PropertyDesc kDevProperties[] =
-// EXPECT-GEN: { "_entries",
-// EXPECT-GEN: { "_scratchList",
+// EXPECT-GEN: { "_listEntry",
+// EXPECT-GEN: { "_listScratch",
 // EXPECT-GEN: { "_bDirty",
 // EXPECT-GEN: offsetof( Self, _pOwned )
 // EXPECT-GEN: .withDevProperties( kDevProperties )
-// EXPECT-NOT-GEN: "_scratchArray"
+// EXPECT-NOT-GEN: "_arrScratch"
 // EXPECT-TYPE: sw::fixture::StateDeclaredType
 #pragma once
 #include "Core/Base/TypeAliases.h"
@@ -39,20 +39,20 @@ namespace sw::fixture
         PROPERTY( Transient, ReadOnly )
         int32 _shown{ 0 };
         PROPERTY( CustomState )
-        vector<int32> _entries{};
+        vector<int32> _listEntry{};
         PROPERTY( Transient )
-        vector<int32> _scratchList{};
+        vector<int32> _listScratch{};
         PROPERTY( Transient )
         unique_ptr<int32> _pOwned{};
         PROPERTY( Transient )
-        int32 _scratchArray[4]{};
+        int32 _arrScratch[4]{};
         PROPERTY( Transient )
         uint8                   _bDirty   : 1;
         [[maybe_unused]] uint8  _spare    : 7; // 남는 비트는 이름이 아니라 `[[maybe_unused]]` 비트 필드로 가른다
         const int32*            _pTable{ nullptr };
         const int32             _limit{ 4 };
         shared_ptr<const int32> _pShared{};
-        const int32*            _tables[2]{};
+        const int32*            _arrTable[2]{};
     };
 
     REFLECT()

@@ -112,7 +112,7 @@ namespace sw
          * @brief 지금 틱 첫머리의 오브젝트별 해시를 요약(`GameObjectHash::appendDigest`)으로 더합니다. 조종 시스템이 개발 구성에서만 부른다.
          * @details 재생이 갈리면 재생기가 이 요약과 재생 쪽 목록을 견주어 `Replay.Diverged` 에 오브젝트 이름을 싣는다. 배포 기록에는 이 덩이가 없고 갈림 글에 이름이 빠진다.
          */
-        void recordObjectHashes( const vector<GameObjectHash>& objects );
+        void recordObjectHashes( const vector<GameObjectHash>& listObject );
 
         /** @brief 첫 키를 찍은 틱(기록을 시작한 틱)입니다. */
         uint32 getStartTick() const { return _startTick; }
@@ -143,12 +143,12 @@ namespace sw
         /** @brief 세계의 지금 틱에서 키를 찍어 덩이로 더합니다. 찍지 못하면 false 입니다. */
         [[nodiscard]] bool captureKey();
         /**
-         * @brief `recordIntents` · `appendIntentHistory` 의 몸통입니다. @p inoutTracks 은 파일에 이미 이름을 실은 트랙이고, 그 자리 번호가 파일의 트랙 번호입니다.
+         * @brief `recordIntents` · `appendIntentHistory` 의 몸통입니다. @p inoutListTrack 은 파일에 이미 이름을 실은 트랙이고, 그 자리 번호가 파일의 트랙 번호입니다.
          * @details 파일의 트랙 번호를 의도 기록의 트랙 번호와 따로 둔다. 키 복원(킬캠 복귀)이 조종 시스템을 새로 지으면 의도 기록이 비고 트랙 차례가 바뀌어도 같은 폰은 같은 번호로 실린다.
          *          읽기(`ControlIntentHistory::readChunks`) · 재생(`IntentPlayback`)도 폰을 이름으로 찾는다.
          * @param nameThroughTrackCount 이 덩이가 적어도 이름을 실을 의도 기록 트랙 수. 이 틱에 의도가 있는 트랙은 이 값과 상관없이 싣는다
          */
-        [[nodiscard]] static bool appendIntents( ReplayFile& inoutFile, vector<NamedTrack>& inoutTracks, uint32 tick, const ControlIntentHistory& history, int32 nameThroughTrackCount );
+        [[nodiscard]] static bool appendIntents( ReplayFile& inoutFile, vector<NamedTrack>& inoutListTrack, uint32 tick, const ControlIntentHistory& history, int32 nameThroughTrackCount );
         /** @brief 세계의 지금 틱에 @p track 덩이로 @p bytes 를 더합니다. */
         void addChunkNow( ReplayTrack track, vector<uint8>&& bytes );
 
@@ -159,7 +159,7 @@ namespace sw
         uint32               _startTick;
         uint32               _attachTick;        ///< 조종 시스템이 받을 틱(`getAttachTick`). 떼는 조종 시스템이 쓴다
         uint32               _lastKeyTick;       ///< 마지막으로 키를 찍은 틱
-        vector<NamedTrack>   _namedTracks;       ///< 파일에 이미 이름을 실은 트랙(자리 번호가 파일의 트랙 번호)
+        vector<NamedTrack>   _listNamedTrack;    ///< 파일에 이미 이름을 실은 트랙(자리 번호가 파일의 트랙 번호)
         ControlSystem*       _pControlSystem;    ///< 틱마다 넣는 조종 시스템(붙지 않았으면 nullptr). 먼저 사라지는 쪽이 끊는다
         uint8                _bLastKeyStale : 1; ///< 마지막 키를 찍은 뒤 그 틱에서 dt 0 프레임이 돌았다(상태가 바뀌었을 수 있다)
     };

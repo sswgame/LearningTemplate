@@ -7,10 +7,10 @@
 namespace sw
 {
     CacheStoreRouter::CacheStoreRouter()
-        : _replyScratchList{}
-        , _messageScratchList{}
-        , _dispatchScratchList{}
-        , _subscribers{}
+        : _listReplyScratch{}
+        , _listMessageScratch{}
+        , _listDispatchScratch{}
+        , _listSubscriber{}
         , _replies{}
         , _pStore{ nullptr }
         , _subscriptionIDAllocator{}
@@ -32,17 +32,17 @@ namespace sw
         if ( _pStore == nullptr )
             return;
         _subscriptions.detachAll(); // 남은 구독은 무효로 — 뒤늦은 해제가 내린 앞을 부르지 않는다
-        vector<string> channels;
-        for ( const ChannelSubscriber& subscriber : _subscribers )
+        vector<string> listChannel;
+        for ( const ChannelSubscriber& subscriber : _listSubscriber )
         {
-            channels.push_back( subscriber._channel );
+            listChannel.push_back( subscriber._channel );
         }
-        VectorUtil::sortUnique( channels ); // 채널마다 한 번 푼다
-        for ( const string& channel : channels )
+        VectorUtil::sortUnique( listChannel ); // 채널마다 한 번 푼다
+        for ( const string& channel : listChannel )
         {
             _pStore->unsubscribe( channel );
         }
-        _subscribers.clear();
+        _listSubscriber.clear();
 
         _pStore = nullptr;
         _replies.answerAll( CacheReply::makeUnavailable() );
@@ -54,25 +54,25 @@ namespace sw
             return 0;
         int32 dispatchCount = 0;
 
-        _replyScratchList.clear();
-        (void)_pStore->pollReplies( _replyScratchList );
-        for ( const CacheReply& reply : _replyScratchList )
+        _listReplyScratch.clear();
+        (void)_pStore->pollReplies( _listReplyScratch );
+        for ( const CacheReply& reply : _listReplyScratch )
         {
             if ( _replies.answer( reply._requestID, reply ) )
                 ++dispatchCount; // 모르는 번호는 주인이 몫을 놓았거나 답을 보지 않는 쓰기다
         }
 
-        _messageScratchList.clear();
-        (void)_pStore->pollMessages( _messageScratchList );
-        for ( const CacheMessage& message : _messageScratchList )
+        _listMessageScratch.clear();
+        (void)_pStore->pollMessages( _listMessageScratch );
+        for ( const CacheMessage& message : _listMessageScratch )
         {
-            _dispatchScratchList.clear();
-            for ( const ChannelSubscriber& subscriber : _subscribers )
+            _listDispatchScratch.clear();
+            for ( const ChannelSubscriber& subscriber : _listSubscriber )
             {
                 if ( subscriber._channel == message._channel )
-                    _dispatchScratchList.push_back( subscriber._onMessage );
+                    _listDispatchScratch.push_back( subscriber._onMessage );
             }
-            for ( const MessageDelegate& onMessage : _dispatchScratchList )
+            for ( const MessageDelegate& onMessage : _listDispatchScratch )
             {
                 onMessage( message );
                 ++dispatchCount;
@@ -106,7 +106,7 @@ namespace sw
         }
         if ( hasChannelSubscriber( channel ) == false )
             _pStore->subscribe( channel );
-        ChannelSubscriber& subscriber = _subscribers.emplace_back();
+        ChannelSubscriber& subscriber = _listSubscriber.emplace_back();
         subscriber._channel           = string( channel );
         subscriber._onMessage         = onMessage;
         subscriber._subscriptionID    = _subscriptionIDAllocator.allocate();
@@ -116,17 +116,17 @@ namespace sw
     void CacheStoreRouter::releaseSubscription( uint64 id )
     {
         _replies.discardOwnedBy( id ); // 주인 몫이었으면 그 답들을 버린다
-        const optional<size_t> index = VectorUtil::findIndexBy<&ChannelSubscriber::_subscriptionID>( _subscribers, id );
+        const optional<size_t> index = VectorUtil::findIndexBy<&ChannelSubscriber::_subscriptionID>( _listSubscriber, id );
         if ( index.has_value() == false )
             return;
-        const string channel = std::move( _subscribers[*index]._channel );
-        VectorUtil::removeAt( _subscribers, static_cast<size_t>( *index ) );
+        const string channel = std::move( _listSubscriber[*index]._channel );
+        VectorUtil::removeAt( _listSubscriber, static_cast<size_t>( *index ) );
         if ( _pStore != nullptr && hasChannelSubscriber( channel ) == false )
             _pStore->unsubscribe( channel );
     }
 
     bool CacheStoreRouter::hasChannelSubscriber( string_view channel ) const
     {
-        return VectorUtil::containsBy<&ChannelSubscriber::_channel>( _subscribers, channel );
+        return VectorUtil::containsBy<&ChannelSubscriber::_channel>( _listSubscriber, channel );
     }
 } // namespace sw

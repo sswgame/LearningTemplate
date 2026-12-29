@@ -272,35 +272,35 @@ SW_TEST_CASE( RewindComponentTest, EveryDestroyEntryIsUndoable )
     };
 
     GameObjectManager manager;
-    GameObject*       objects[5]{};
-    RewindComponent*  rewinds[5]{};
-    uint64            objectIDs[5]{};
+    GameObject*       arrObject[5]{};
+    RewindComponent*  arrRewind[5]{};
+    uint64            arrObjectID[5]{};
     for ( int32 index = 0; index < 5; ++index )
     {
-        objects[index] = manager.createGameObject( hashed_string( "Crate" ) );
-        rewinds[index] = objects[index]->addComponent<RewindComponent>();
-        rewinds[index]->setUndoLifetime( true, false );
-        objectIDs[index] = objects[index]->getObjectID();
+        arrObject[index] = manager.createGameObject( hashed_string( "Crate" ) );
+        arrRewind[index] = arrObject[index]->addComponent<RewindComponent>();
+        arrRewind[index]->setUndoLifetime( true, false );
+        arrObjectID[index] = arrObject[index]->getObjectID();
     }
     manager.beginPlay();
     manager.update( GameSeconds{ 0.1f } );
 
-    manager.destroyGameObject( objects[0] );
-    manager.destroyGameObject( objects[1]->getHandle() );
-    vector<GameObjectHandle> handles{ objects[2]->getHandle() };
-    manager.destroyGameObjects( handles );
-    RemovalAccess::remove( manager, objects[3] );
+    manager.destroyGameObject( arrObject[0] );
+    manager.destroyGameObject( arrObject[1]->getHandle() );
+    vector<GameObjectHandle> listHandle{ arrObject[2]->getHandle() };
+    manager.destroyGameObjects( listHandle );
+    RemovalAccess::remove( manager, arrObject[3] );
     manager.update( GameSeconds{ 0.1f } );
     for ( int32 index = 0; index < 3; ++index )
     {
-        SW_EXPECT_TRUE( rewinds[index]->isRetired() );
+        SW_EXPECT_TRUE( arrRewind[index]->isRetired() );
     }
-    SW_EXPECT_TRUE( manager.findGameObjectByID( objectIDs[3] ) == nullptr );
+    SW_EXPECT_TRUE( manager.findGameObjectByID( arrObjectID[3] ) == nullptr );
 
     manager.endPlay();
-    manager.destroyGameObject( objects[4] );
+    manager.destroyGameObject( arrObject[4] );
     manager.update( GameSeconds{ 0.1f } );
-    SW_EXPECT_TRUE( manager.findGameObjectByID( objectIDs[4] ) == nullptr );
+    SW_EXPECT_TRUE( manager.findGameObjectByID( arrObjectID[4] ) == nullptr );
 }
 
 /** @brief [RewindComponentTest] 파괴를 되감으면 상태 코덱이 없는 컴포넌트의 값도 돌아오고, 내용을 넘긴 파괴는 거둘 수 있을 때만 되살립니다. */

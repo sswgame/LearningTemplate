@@ -36,7 +36,7 @@ namespace sw::editor
             static void gatherChannels( const ResolvedAppearance& resolved, BodyCustomizationViewState& outState )
             {
                 const ResolvedPart* pBody = nullptr;
-                for ( const ResolvedPart& part : resolved._parts )
+                for ( const ResolvedPart& part : resolved._listPart )
                 {
                     if ( part._owner.empty() && part._bodyShapes.empty() == false )
                         pBody = &part;
@@ -44,7 +44,7 @@ namespace sw::editor
                 if ( pBody != nullptr )
                     outState._bodyShapes = pBody->_bodyShapes;
                 const shared_ptr<const BodyShapeSet> shapes = pBody != nullptr ? SharedAssetCache<BodyShapeSet>::load( pBody->_bodyShapes.view() ).snapshot() : nullptr;
-                for ( const ResolvedBoneProportion& proportion : resolved._boneProportions )
+                for ( const ResolvedBoneProportion& proportion : resolved._listBoneProportion )
                 {
                     if ( proportion._owner.empty() == false )
                         continue;
@@ -57,19 +57,19 @@ namespace sw::editor
                         row._mapping = BodyChannelMapping::Unsupported;
                     else
                         row._mapping = BodyChannelMapping::Missing;
-                    outState._channels.push_back( row );
+                    outState._listChannel.push_back( row );
                 }
             }
 
             static void gatherSections( const AppearanceDatabase& database, const ResolvedAppearance& resolved, BodyCustomizationViewState& outState )
             {
-                for ( const ResolvedPart& part : resolved._parts )
+                for ( const ResolvedPart& part : resolved._listPart )
                 {
                     const ItemVisualDef*     pVisual = database.getVisuals().findVisual( part._visualID );
                     const AppearancePartDef* pPart   = pVisual != nullptr ? pVisual->findPart( part._partName ) : nullptr;
                     if ( pPart == nullptr )
                         continue;
-                    for ( const AppearanceSectionDef& section : pPart->_sections )
+                    for ( const AppearanceSectionDef& section : pPart->_listSection )
                     {
                         BodyCustomizationViewState::SectionRow row;
                         row._owner    = part._owner;
@@ -78,14 +78,14 @@ namespace sw::editor
                         row._section  = section._name;
                         row._alias    = section._alias;
                         row._bDyeable = section._bDyeable ? SW_TRUE : SW_FALSE;
-                        StringUtil::appendJoined( row._groups, section._groups, ", ", []( const hashed_string& group )
+                        StringUtil::appendJoined( row._groups, section._listGroup, ", ", []( const hashed_string& group )
                         { return group.c_str(); } );
-                        for ( const ResolvedMaterialValue& value : resolved._materialValues )
+                        for ( const ResolvedMaterialValue& value : resolved._listMaterialValue )
                         {
                             const bool bThisSection = value._owner == part._owner && value._section == section._name && value._target == ResolvedMaterialTarget::DyeChannel;
                             row._dyeCount += bThisSection ? 1u : 0u;
                         }
-                        outState._sections.push_back( row );
+                        outState._listSection.push_back( row );
                     }
                 }
             }
@@ -98,11 +98,11 @@ namespace sw::editor
                 const CustomizationDriveDef* pHighlight = nullptr;
                 for ( const CustomizationSchemaDef& schema : database.getSchemas().getSchemas() )
                 {
-                    for ( const CustomizationParamDef& param : schema._parameters )
+                    for ( const CustomizationParamDef& param : schema._listParameter )
                     {
-                        for ( uint32 drive = 0; drive < static_cast<uint32>( param._drives.size() ); ++drive )
+                        for ( uint32 drive = 0; drive < static_cast<uint32>( param._listDrive.size() ); ++drive )
                         {
-                            const CustomizationDriveDef& def = param._drives[drive];
+                            const CustomizationDriveDef& def = param._listDrive[drive];
                             if ( def.isSectionTargeted() == false && def._type != CustomizationDriveType::DyeChannel )
                                 continue;
                             BodyCustomizationViewState::DriveRow row;
@@ -111,9 +111,9 @@ namespace sw::editor
                             StringBuilder<constant::buffer::kMax128> label;
                             label.appendFormat( "%# / %#", param._name.c_str(), def._target.c_str() );
                             row._label = label.toString();
-                            if ( outState._drives.size() == highlightDrive )
+                            if ( outState._listDrive.size() == highlightDrive )
                                 pHighlight = &def;
-                            outState._drives.push_back( std::move( row ) );
+                            outState._listDrive.push_back( std::move( row ) );
                         }
                     }
                 }
@@ -123,7 +123,7 @@ namespace sw::editor
             /** @brief 드라이브가 고르는 구간 줄에 강조를 켭니다. 주인이 빈 드라이브는 몸(주인 없는) 부품의 구간, 아니면 그 주인의 구간이다. */
             static void markHighlighted( const AppearanceDatabase& database, const CustomizationDriveDef& drive, BodyCustomizationViewState& inoutState )
             {
-                for ( BodyCustomizationViewState::SectionRow& row : inoutState._sections )
+                for ( BodyCustomizationViewState::SectionRow& row : inoutState._listSection )
                 {
                     const ItemVisualDef*        pVisual  = database.getVisuals().findVisual( row._visual );
                     const AppearancePartDef*    pPart    = pVisual != nullptr ? pVisual->findPart( row._part ) : nullptr;
@@ -165,11 +165,11 @@ namespace sw::editor
     {
         outState.reset();
         const AppearanceSelection& selection = model.getSelection();
-        for ( const AppearanceSlotRequest& request : selection._slots )
+        for ( const AppearanceSlotRequest& request : selection._listSlot )
         {
-            outState._slots.push_back( BodyCustomizationViewState::SlotRow{ request._slot, request._itemID, request._bHiddenByPlayer } );
+            outState._listSlot.push_back( BodyCustomizationViewState::SlotRow{ request._slot, request._itemID, request._bHiddenByPlayer } );
         }
-        for ( const SkinLayerValue& value : selection._skinLayers )
+        for ( const SkinLayerValue& value : selection._listSkinLayer )
         {
             BodyCustomizationViewState::LayerRow row;
             row._value               = value;
@@ -181,13 +181,13 @@ namespace sw::editor
                 row._bPlaceable                                     = pDef->_bPlaceable ? SW_TRUE : SW_FALSE;
                 const CustomizationSchemaCatalog::Palette* pPalette = pDef->_palette.empty() ? nullptr : database.getSchemas().findPalette( pDef->_palette );
                 if ( pPalette != nullptr )
-                    row._swatches = pPalette->_swatches;
+                    row._listSwatch = pPalette->_listSwatch;
             }
-            outState._layers.push_back( row );
+            outState._listLayer.push_back( row );
         }
         for ( const SkinLayerDef& def : database.getSkinLayers().getLayers() )
         {
-            outState._availableLayers.push_back( def._id );
+            outState._listAvailableLayer.push_back( def._id );
         }
 
         const CharacterAppearanceComponent* pAppearance = pBody != nullptr ? pBody->getComponent<CharacterAppearanceComponent>() : nullptr;
@@ -205,23 +205,23 @@ namespace sw::editor
         if ( pProfile != nullptr )
         {
             outState._wrinkleIntensity = pProfile->_wrinkleIntensity;
-            for ( const RigJiggleGroupParams& jiggle : pProfile->_jiggles )
+            for ( const RigJiggleGroupParams& jiggle : pProfile->_listJiggle )
             {
-                outState._jiggles.push_back( BodyCustomizationViewState::JiggleRow{ jiggle } );
+                outState._listJiggle.push_back( BodyCustomizationViewState::JiggleRow{ jiggle } );
             }
-            for ( const WrinkleRegionDef& wrinkle : pProfile->_wrinkles )
+            for ( const WrinkleRegionDef& wrinkle : pProfile->_listWrinkle )
             {
-                outState._wrinkles.push_back( BodyCustomizationViewState::WrinkleRow{ wrinkle } );
+                outState._listWrinkle.push_back( BodyCustomizationViewState::WrinkleRow{ wrinkle } );
             }
-            for ( const BodyFluidDef& fluid : pProfile->_fluids )
+            for ( const BodyFluidDef& fluid : pProfile->_listFluid )
             {
-                outState._fluids.push_back( BodyCustomizationViewState::FluidRow{ fluid._name, fluid._pathPoints, fluid._ratePerSecond, fluid._speed, fluid._radius } );
-                VectorUtil::addUnique( outState._fluidTriggers, fluid._trigger );
+                outState._listFluid.push_back( BodyCustomizationViewState::FluidRow{ fluid._name, fluid._listPathPoint, fluid._ratePerSecond, fluid._speed, fluid._radius } );
+                VectorUtil::addUnique( outState._listFluidTrigger, fluid._trigger );
             }
-            for ( const BodyActionScaleDef& action : pProfile->_actionScales )
+            for ( const BodyActionScaleDef& action : pProfile->_listActionScale )
             {
                 const bool bActive = pBody->getTags().hasTag( action._tag, TagMatch::Exact );
-                outState._actions.push_back( BodyCustomizationViewState::ActionRow{ hashed_string( action._tag.getString() ), action._scale, static_cast<uint8>( bActive ? SW_TRUE : SW_FALSE ) } );
+                outState._listAction.push_back( BodyCustomizationViewState::ActionRow{ hashed_string( action._tag.getString() ), action._scale, static_cast<uint8>( bActive ? SW_TRUE : SW_FALSE ) } );
             }
         }
         const CharacterBodyDynamicsComponent* pDynamics = pBody->getComponent<CharacterBodyDynamicsComponent>();
@@ -244,36 +244,36 @@ namespace sw::editor
 
     bool BodyCustomizationViewModel::setAxisValue( BodyDataEditModel& shapes, const hashed_string& channel, const utf8* pAttribute, float32 value )
     {
-        const BodyDataElementKey pathArray[] = { BodyCustomizationViewModelInternal::makeKey( "Axis", &BodyShapeAxis::_name, channel ) };
-        return shapes.setAttribute( pathArray, pAttribute, BodyCustomizationViewModelInternal::formatFloat( value ) );
+        const BodyDataElementKey arrPath[] = { BodyCustomizationViewModelInternal::makeKey( "Axis", &BodyShapeAxis::_name, channel ) };
+        return shapes.setAttribute( arrPath, pAttribute, BodyCustomizationViewModelInternal::formatFloat( value ) );
     }
 
     bool BodyCustomizationViewModel::addAxis( BodyDataEditModel& shapes, const hashed_string& channel )
     {
         using Internal                       = BodyCustomizationViewModelInternal;
-        const BodyDataElementKey pathArray[] = { Internal::makeKey( "Axis", &BodyShapeAxis::_name, channel ) };
+        const BodyDataElementKey arrPath[]   = { Internal::makeKey( "Axis", &BodyShapeAxis::_name, channel ) };
         const string             minName     = XMLFields::getFieldAttributeName( &BodyShapeAxis::_min );
         const string             maxName     = XMLFields::getFieldAttributeName( &BodyShapeAxis::_max );
         const string             defaultName = XMLFields::getFieldAttributeName( &BodyShapeAxis::_default );
-        const BodyDataAttribute  values[]    = {
+        const BodyDataAttribute  arrValue[]  = {
             BodyDataAttribute{    minName.c_str(), Internal::formatFloat( kNewAxisMin )},
             BodyDataAttribute{    maxName.c_str(), Internal::formatFloat( kNewAxisMax )},
             BodyDataAttribute{defaultName.c_str(),        Internal::formatFloat( 0.0f )}
         };
-        return shapes.setAttributes( pathArray, values );
+        return shapes.setAttributes( arrPath, arrValue );
     }
 
     bool BodyCustomizationViewModel::declareUnsupported( BodyDataEditModel& shapes, const hashed_string& channel )
     {
-        const BodyDataElementKey pathArray[] = { BodyCustomizationViewModelInternal::makeKey( "Unsupported", &BodyShapeUnsupportedDef::_name, channel ) };
-        return shapes.ensureElement( pathArray );
+        const BodyDataElementKey arrPath[] = { BodyCustomizationViewModelInternal::makeKey( "Unsupported", &BodyShapeUnsupportedDef::_name, channel ) };
+        return shapes.ensureElement( arrPath );
     }
 
     bool BodyCustomizationViewModel::setJiggleValue( BodyDataEditModel& profiles, const hashed_string& profile, const hashed_string& group, const utf8* pAttribute, float32 value )
     {
-        vector<BodyDataElementKey> pathList = BodyCustomizationViewModelInternal::makeProfilePath( profile );
-        pathList.push_back( BodyCustomizationViewModelInternal::makeKey( "Jiggle", &RigJiggleGroupParams::_group, group ) );
-        return profiles.setAttribute( pathList, pAttribute, BodyCustomizationViewModelInternal::formatFloat( value ) );
+        vector<BodyDataElementKey> listPath = BodyCustomizationViewModelInternal::makeProfilePath( profile );
+        listPath.push_back( BodyCustomizationViewModelInternal::makeKey( "Jiggle", &RigJiggleGroupParams::_group, group ) );
+        return profiles.setAttribute( listPath, pAttribute, BodyCustomizationViewModelInternal::formatFloat( value ) );
     }
 
     bool BodyCustomizationViewModel::setWrinkleIntensity( BodyDataEditModel& profiles, const hashed_string& profile, float32 value )
@@ -284,38 +284,38 @@ namespace sw::editor
 
     bool BodyCustomizationViewModel::setWrinkleMask( BodyDataEditModel& profiles, const hashed_string& profile, const hashed_string& region, uint32 mask )
     {
-        vector<BodyDataElementKey> pathList = BodyCustomizationViewModelInternal::makeProfilePath( profile );
-        pathList.push_back( BodyCustomizationViewModelInternal::makeKey( "Wrinkle", &WrinkleRegionDef::_region, region ) );
-        return profiles.setAttribute( pathList, XMLFields::getFieldAttributeName( &WrinkleRegionDef::_mask ).c_str(), to_string( static_cast<int32>( mask ) ) );
+        vector<BodyDataElementKey> listPath = BodyCustomizationViewModelInternal::makeProfilePath( profile );
+        listPath.push_back( BodyCustomizationViewModelInternal::makeKey( "Wrinkle", &WrinkleRegionDef::_region, region ) );
+        return profiles.setAttribute( listPath, XMLFields::getFieldAttributeName( &WrinkleRegionDef::_mask ).c_str(), to_string( static_cast<int32>( mask ) ) );
     }
 
     bool BodyCustomizationViewModel::setWrinkleWeight( BodyDataEditModel& profiles, const hashed_string& profile, const hashed_string& region, const hashed_string& expression, float32 weight )
     {
-        vector<BodyDataElementKey> pathList = BodyCustomizationViewModelInternal::makeProfilePath( profile );
-        pathList.push_back( BodyCustomizationViewModelInternal::makeKey( "Wrinkle", &WrinkleRegionDef::_region, region ) );
-        pathList.push_back( BodyCustomizationViewModelInternal::makeKey( "Source", &WrinkleSourceDef::_expression, expression ) );
-        return profiles.setAttribute( pathList, XMLFields::getFieldAttributeName( &WrinkleSourceDef::_weight ).c_str(), BodyCustomizationViewModelInternal::formatFloat( weight ) );
+        vector<BodyDataElementKey> listPath = BodyCustomizationViewModelInternal::makeProfilePath( profile );
+        listPath.push_back( BodyCustomizationViewModelInternal::makeKey( "Wrinkle", &WrinkleRegionDef::_region, region ) );
+        listPath.push_back( BodyCustomizationViewModelInternal::makeKey( "Source", &WrinkleSourceDef::_expression, expression ) );
+        return profiles.setAttribute( listPath, XMLFields::getFieldAttributeName( &WrinkleSourceDef::_weight ).c_str(), BodyCustomizationViewModelInternal::formatFloat( weight ) );
     }
 
-    bool BodyCustomizationViewModel::setFluidPath( BodyDataEditModel& profiles, const hashed_string& profile, const hashed_string& fluid, vector_reference<const float2> points )
+    bool BodyCustomizationViewModel::setFluidPath( BodyDataEditModel& profiles, const hashed_string& profile, const hashed_string& fluid, vector_reference<const float2> listPoint )
     {
-        if ( points.size() < 2 )
+        if ( listPoint.size() < 2 )
             return false; // 경로는 점 둘 이상이다(읽기가 거절한다)
         StringBuilder<constant::buffer::kMax1024> text;
-        for ( const float2& point : points )
+        for ( const float2& point : listPoint )
         {
             text.appendFormat( "%#%# %#", text.size() == 0 ? "" : "; ", point._x, point._y );
         }
-        vector<BodyDataElementKey> pathList = BodyCustomizationViewModelInternal::makeProfilePath( profile );
-        pathList.push_back( BodyCustomizationViewModelInternal::makeKey( "Fluid", &BodyFluidDef::_name, fluid ) );
-        return profiles.setAttribute( pathList, XMLFields::getFieldAttributeName( &BodyFluidDef::_pathPoints ).c_str(), text.view() );
+        vector<BodyDataElementKey> listPath = BodyCustomizationViewModelInternal::makeProfilePath( profile );
+        listPath.push_back( BodyCustomizationViewModelInternal::makeKey( "Fluid", &BodyFluidDef::_name, fluid ) );
+        return profiles.setAttribute( listPath, XMLFields::getFieldAttributeName( &BodyFluidDef::_listPathPoint ).c_str(), text.view() );
     }
 
     bool BodyCustomizationViewModel::setFluidValue( BodyDataEditModel& profiles, const hashed_string& profile, const hashed_string& fluid, const utf8* pAttribute, float32 value )
     {
-        vector<BodyDataElementKey> pathList = BodyCustomizationViewModelInternal::makeProfilePath( profile );
-        pathList.push_back( BodyCustomizationViewModelInternal::makeKey( "Fluid", &BodyFluidDef::_name, fluid ) );
-        return profiles.setAttribute( pathList, pAttribute, BodyCustomizationViewModelInternal::formatFloat( value ) );
+        vector<BodyDataElementKey> listPath = BodyCustomizationViewModelInternal::makeProfilePath( profile );
+        listPath.push_back( BodyCustomizationViewModelInternal::makeKey( "Fluid", &BodyFluidDef::_name, fluid ) );
+        return profiles.setAttribute( listPath, pAttribute, BodyCustomizationViewModelInternal::formatFloat( value ) );
     }
 
     bool BodyCustomizationViewModel::setSectionAlias( BodyDataEditModel& visuals, const BodyCustomizationViewState::SectionRow& row, string_view alias )
@@ -336,15 +336,15 @@ namespace sw::editor
 
     optional<uint32> BodyCustomizationViewModel::findSectionRow( const BodyCustomizationViewState& state, const hashed_string& section )
     {
-        return VectorUtil::findIndexBy<&BodyCustomizationViewState::SectionRow::_section, uint32>( state._sections, section );
+        return VectorUtil::findIndexBy<&BodyCustomizationViewState::SectionRow::_section, uint32>( state._listSection, section );
     }
 
     bool BodyCustomizationViewModel::placeSkinLayer( AppearanceEditModel& model, uint32 index, const float2& uv )
     {
-        const vector<SkinLayerValue>& layers = model.getSelection()._skinLayers;
-        if ( index >= layers.size() )
+        const vector<SkinLayerValue>& listLayer = model.getSelection()._listSkinLayer;
+        if ( index >= listLayer.size() )
             return false;
-        SkinLayerValue value = layers[index];
+        SkinLayerValue value = listLayer[index];
         value._offset        = float2{ MathUtil::saturate( uv._x ), MathUtil::saturate( uv._y ) };
         return model.setSkinLayer( index, value );
     }

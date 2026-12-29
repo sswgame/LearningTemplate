@@ -17,9 +17,9 @@ namespace
 
     vector<uint64> takeDueKeys( DeadlineQueue<uint64>& queue, UnixMilliseconds now, size_t maxCount = DeadlineQueue<uint64>::kNoLimit )
     {
-        vector<uint64> dueList;
-        queue.takeDue( now, dueList, maxCount );
-        return dueList;
+        vector<uint64> listDue;
+        queue.takeDue( now, listDue, maxCount );
+        return listDue;
     }
 } // namespace
 
@@ -37,11 +37,11 @@ SW_TEST_CASE( DeadlineQueueTest, DueKeysComeOutEarliestFirst )
     SW_EXPECT_EQUAL( size_t( 4 ), queue.size() );
     SW_EXPECT_TRUE( takeDueKeys( queue, kStart + Duration::fromSeconds( 10 ) - Duration::fromMilliseconds( 1 ) ).empty() );
 
-    const vector<uint64> dueList = takeDueKeys( queue, kStart + Duration::fromSeconds( 20 ) );
-    SW_REQUIRE_EQUAL( size_t( 3 ), dueList.size() );
-    SW_EXPECT_EQUAL( uint64( 2 ), dueList[0] );
-    SW_EXPECT_EQUAL( uint64( 3 ), dueList[1] );
-    SW_EXPECT_EQUAL( uint64( 4 ), dueList[2] );
+    const vector<uint64> listDue = takeDueKeys( queue, kStart + Duration::fromSeconds( 20 ) );
+    SW_REQUIRE_EQUAL( size_t( 3 ), listDue.size() );
+    SW_EXPECT_EQUAL( uint64( 2 ), listDue[0] );
+    SW_EXPECT_EQUAL( uint64( 3 ), listDue[1] );
+    SW_EXPECT_EQUAL( uint64( 4 ), listDue[2] );
     SW_EXPECT_FALSE( queue.contains( 2 ) );
     SW_EXPECT_TRUE( queue.contains( 1 ) );
 
@@ -66,9 +66,9 @@ SW_TEST_CASE( DeadlineQueueTest, ResetAndEraseLeaveNoOldDeadline )
     queue.erase( 9 ); // 없는 열쇠
     SW_EXPECT_EQUAL( size_t( 2 ), queue.size() );
 
-    vector<uint64> dueList = takeDueKeys( queue, kStart + Duration::fromSeconds( 10 ) );
-    SW_REQUIRE_EQUAL( size_t( 1 ), dueList.size() );
-    SW_EXPECT_EQUAL( uint64( 2 ), dueList[0] );
+    vector<uint64> listDue = takeDueKeys( queue, kStart + Duration::fromSeconds( 10 ) );
+    SW_REQUIRE_EQUAL( size_t( 1 ), listDue.size() );
+    SW_EXPECT_EQUAL( uint64( 2 ), listDue[0] );
 
     for ( int32 round = 0; round < 200; ++round ) // 옛 줄이 산 줄의 두 배를 넘겨 걷어 내기가 돈다
     {
@@ -76,11 +76,11 @@ SW_TEST_CASE( DeadlineQueueTest, ResetAndEraseLeaveNoOldDeadline )
         queue.set( 5, kStart, Duration::fromSeconds( 500 - round ) );
     }
     queue.set( 4, kStart, Duration::fromSeconds( 20 ) );
-    dueList = takeDueKeys( queue, kStart + Duration::fromSeconds( 400 ) );
-    SW_REQUIRE_EQUAL( size_t( 3 ), dueList.size() );
-    SW_EXPECT_EQUAL( uint64( 4 ), dueList[0] );
-    SW_EXPECT_EQUAL( uint64( 1 ), dueList[1] );
-    SW_EXPECT_EQUAL( uint64( 5 ), dueList[2] ); // 마지막에 적은 기한은 301 초다
+    listDue = takeDueKeys( queue, kStart + Duration::fromSeconds( 400 ) );
+    SW_REQUIRE_EQUAL( size_t( 3 ), listDue.size() );
+    SW_EXPECT_EQUAL( uint64( 4 ), listDue[0] );
+    SW_EXPECT_EQUAL( uint64( 1 ), listDue[1] );
+    SW_EXPECT_EQUAL( uint64( 5 ), listDue[2] ); // 마지막에 적은 기한은 301 초다
     SW_EXPECT_TRUE( queue.empty() );
 }
 
@@ -93,16 +93,16 @@ SW_TEST_CASE( DeadlineQueueTest, TakeStopsAtTheBatchLimit )
         queue.set( static_cast<uint64>( key ), kStart, Duration::fromSeconds( 10 - key ) ); // 열쇠 5 가 가장 이르다
     }
     const UnixMilliseconds now       = kStart + Duration::fromSeconds( 60 );
-    const vector<uint64>   firstList = takeDueKeys( queue, now, 2 );
-    SW_REQUIRE_EQUAL( size_t( 2 ), firstList.size() );
-    SW_EXPECT_EQUAL( uint64( 5 ), firstList[0] );
-    SW_EXPECT_EQUAL( uint64( 4 ), firstList[1] );
+    const vector<uint64>   listFirst = takeDueKeys( queue, now, 2 );
+    SW_REQUIRE_EQUAL( size_t( 2 ), listFirst.size() );
+    SW_EXPECT_EQUAL( uint64( 5 ), listFirst[0] );
+    SW_EXPECT_EQUAL( uint64( 4 ), listFirst[1] );
     SW_EXPECT_EQUAL( size_t( 3 ), queue.size() );
     SW_EXPECT_TRUE( takeDueKeys( queue, now, 0 ).empty() );
-    const vector<uint64> rests = takeDueKeys( queue, now );
-    SW_REQUIRE_EQUAL( size_t( 3 ), rests.size() );
-    SW_EXPECT_EQUAL( uint64( 3 ), rests[0] );
-    SW_EXPECT_EQUAL( uint64( 1 ), rests[2] );
+    const vector<uint64> listRest = takeDueKeys( queue, now );
+    SW_REQUIRE_EQUAL( size_t( 3 ), listRest.size() );
+    SW_EXPECT_EQUAL( uint64( 3 ), listRest[0] );
+    SW_EXPECT_EQUAL( uint64( 1 ), listRest[2] );
 }
 
 /**
@@ -118,13 +118,13 @@ SW_TEST_CASE( DeadlineQueueTest, ClockSteppingBackDoesNotStallDeadlines )
     const UnixMilliseconds stepped = kStart - Duration::fromSeconds( 60 );
     queue.set( 2, stepped, Duration::fromSeconds( 10 ) ); // 되돌아간 시계로 적었다
     SW_EXPECT_TRUE( takeDueKeys( queue, stepped ).empty() ); // 일찍 끝내지는 않는다
-    const vector<uint64> nearList = takeDueKeys( queue, stepped + Duration::fromSeconds( 10 ) );
-    SW_REQUIRE_EQUAL( size_t( 1 ), nearList.size() );
-    SW_EXPECT_EQUAL( uint64( 2 ), nearList[0] );
+    const vector<uint64> listNear = takeDueKeys( queue, stepped + Duration::fromSeconds( 10 ) );
+    SW_REQUIRE_EQUAL( size_t( 1 ), listNear.size() );
+    SW_EXPECT_EQUAL( uint64( 2 ), listNear[0] );
     SW_EXPECT_TRUE( takeDueKeys( queue, stepped + kWait - Duration::fromMilliseconds( 1 ) ).empty() );
-    const vector<uint64> lastList = takeDueKeys( queue, stepped + kWait );
-    SW_REQUIRE_EQUAL( size_t( 1 ), lastList.size() );
-    SW_EXPECT_EQUAL( uint64( 1 ), lastList[0] );
+    const vector<uint64> listLast = takeDueKeys( queue, stepped + kWait );
+    SW_REQUIRE_EQUAL( size_t( 1 ), listLast.size() );
+    SW_EXPECT_EQUAL( uint64( 1 ), listLast[0] );
 }
 
 /**
@@ -141,13 +141,13 @@ SW_TEST_CASE( DeadlineQueueTest, ClockStepBackKeepsEachLinesOwnWait )
 
     const UnixMilliseconds stepped = kStart - Duration::fromSeconds( 1000 );
     SW_EXPECT_TRUE( takeDueKeys( queue, stepped ).empty() );
-    const vector<uint64> shortList = takeDueKeys( queue, stepped + kWait );
-    SW_REQUIRE_EQUAL( size_t( 1 ), shortList.size() );
-    SW_EXPECT_EQUAL( uint64( 1 ), shortList[0] );
+    const vector<uint64> listShort = takeDueKeys( queue, stepped + kWait );
+    SW_REQUIRE_EQUAL( size_t( 1 ), listShort.size() );
+    SW_EXPECT_EQUAL( uint64( 1 ), listShort[0] );
     SW_EXPECT_TRUE( takeDueKeys( queue, stepped + Duration::fromSeconds( 299 ) ).empty() );
-    const vector<uint64> longList = takeDueKeys( queue, stepped + Duration::fromSeconds( 300 ) );
-    SW_REQUIRE_EQUAL( size_t( 1 ), longList.size() );
-    SW_EXPECT_EQUAL( uint64( 2 ), longList[0] );
+    const vector<uint64> listLong = takeDueKeys( queue, stepped + Duration::fromSeconds( 300 ) );
+    SW_REQUIRE_EQUAL( size_t( 1 ), listLong.size() );
+    SW_EXPECT_EQUAL( uint64( 2 ), listLong[0] );
 
     queue.set( 4, kStart, kWait ); // 되돌아가기 전에 맡긴 일의 늦은 답이 옛 시각으로 적었다
     SW_EXPECT_TRUE( takeDueKeys( queue, stepped + Duration::fromSeconds( 301 ) ).empty() );
@@ -164,9 +164,9 @@ SW_TEST_CASE( DeadlineQueueTest, TakeAllEmptiesTheQueue )
     queue.set( 1, kStart, Duration::fromSeconds( 10 ) );
     queue.set( 2, kStart, Duration::fromSeconds( 20 ) );
     queue.set( 2, kStart, Duration::fromSeconds( 30 ) );
-    vector<uint64> keys;
-    queue.takeAll( keys );
-    SW_EXPECT_EQUAL( size_t( 2 ), keys.size() );
+    vector<uint64> listKey;
+    queue.takeAll( listKey );
+    SW_EXPECT_EQUAL( size_t( 2 ), listKey.size() );
     SW_EXPECT_TRUE( queue.empty() );
     SW_EXPECT_TRUE( takeDueKeys( queue, kStart + Duration::fromSeconds( 60 ) ).empty() );
 }

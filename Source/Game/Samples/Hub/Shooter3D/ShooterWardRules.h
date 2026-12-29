@@ -34,8 +34,8 @@ namespace sw
         /** @brief 눈금판 하나의 자리 수입니다. */
         static constexpr int32 kPositionCount = 4;
 
-        /** @brief 눈금을 모두 0 으로 두고 @p limit 안에 @p targets 을 맞추는 판을 엽니다. 목표가 없거나 범위 밖이면 false 이고 상태는 그대로입니다. */
-        [[nodiscard]] bool start( const vector<int32>& targets, Duration limit );
+        /** @brief 눈금을 모두 0 으로 두고 @p limit 안에 @p listTarget 을 맞추는 판을 엽니다. 목표가 없거나 범위 밖이면 false 이고 상태는 그대로입니다. */
+        [[nodiscard]] bool start( const vector<int32>& listTarget, Duration limit );
         /** @brief 고른 눈금판을 한 칸 돌립니다. 다 맞으면 바로 `Solved` 입니다. */
         void rotate();
         /** @brief 다음 눈금판을 고릅니다. */
@@ -45,14 +45,14 @@ namespace sw
 
         ShooterHackState getState() const { return _state; }
         int32            getSelected() const { return _selected; }
-        int32            getDial( int32 index ) const { return _dials[static_cast<size_t>( index )]; }
-        int32            getDialCount() const { return static_cast<int32>( _dials.size() ); }
+        int32            getDial( int32 index ) const { return _listDial[static_cast<size_t>( index )]; }
+        int32            getDialCount() const { return static_cast<int32>( _listDial.size() ); }
 
     private:
         PROPERTY( RuntimeState )
-        vector<int32> _dials{};
+        vector<int32> _listDial{};
         PROPERTY( RuntimeState )
-        vector<int32> _targets{};
+        vector<int32> _listTarget{};
         PROPERTY( RuntimeState )
         Countdown _timeLeft{};
         PROPERTY( RuntimeState )

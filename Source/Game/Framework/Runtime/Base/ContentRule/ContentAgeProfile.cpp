@@ -46,15 +46,15 @@ namespace sw
                 {
                     input.push_back( static_cast<uint8>( c ) );
                 }
-                uint8 digests[kDigestSize]{};
+                uint8 arrDigest[kDigestSize]{};
                 for ( int32 round = 0; round < kHashRounds; ++round )
                 {
-                    if ( provider.tryComputeSHA256( input.data(), static_cast<int32>( input.size() ), digests ) == false )
+                    if ( provider.tryComputeSHA256( input.data(), static_cast<int32>( input.size() ), arrDigest ) == false )
                         return false;
                     input = salt;
-                    input.insert( input.end(), digests, digests + kDigestSize );
+                    input.insert( input.end(), arrDigest, arrDigest + kDigestSize );
                 }
-                outHex = HexUtil::encodeBytes( digests, kDigestSize );
+                outHex = HexUtil::encodeBytes( arrDigest, kDigestSize );
                 return true;
             }
         };
@@ -70,10 +70,10 @@ namespace sw
         return age <= ContentAgeProfileInternal::kMaxAge ? static_cast<int32>( age ) : kUnknown;
     }
 
-    int32 ContentAgeProfile::findBand( const vector<ContentAgeBand>& bands, int32 age )
+    int32 ContentAgeProfile::findBand( const vector<ContentAgeBand>& listBand, int32 age )
     {
         int32 found = kUnknown;
-        for ( const ContentAgeBand& band : bands )
+        for ( const ContentAgeBand& band : listBand )
         {
             if ( band._minAge <= age )
                 found = MathUtil::max( found, band._minAge );
@@ -88,14 +88,14 @@ namespace sw
         return _lockAge == kUnknown ? _band : MathUtil::min( _band, _lockAge );
     }
 
-    bool ContentAgeProfile::submitBirthDate( int32 birthYear, int32 birthMonth, const CalendarDate& today, const vector<ContentAgeBand>& bands )
+    bool ContentAgeProfile::submitBirthDate( int32 birthYear, int32 birthMonth, const CalendarDate& today, const vector<ContentAgeBand>& listBand )
     {
         if ( _band != kUnknown )
             return false;
         const int32 age = computeAge( birthYear, birthMonth, today );
         if ( age == kUnknown )
             return false;
-        _band = findBand( bands, age );
+        _band = findBand( listBand, age );
         return _band != kUnknown;
     }
 
@@ -105,10 +105,10 @@ namespace sw
             return false;
         if ( hasPin() && verifyPin( provider, oldPin, policy, unixSeconds ) == false )
             return false;
-        uint8 salts[ContentAgeProfileInternal::kSaltSize]{};
-        if ( provider.fillRandomBytes( salts, ContentAgeProfileInternal::kSaltSize ) == false )
+        uint8 arrSalt[ContentAgeProfileInternal::kSaltSize]{};
+        if ( provider.fillRandomBytes( arrSalt, ContentAgeProfileInternal::kSaltSize ) == false )
             return false;
-        const string salt = HexUtil::encodeBytes( salts, ContentAgeProfileInternal::kSaltSize );
+        const string salt = HexUtil::encodeBytes( arrSalt, ContentAgeProfileInternal::kSaltSize );
         string       hash;
         if ( ContentAgeProfileInternal::hashPin( provider, newPin, salt, hash ) == false )
             return false;

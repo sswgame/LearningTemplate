@@ -34,9 +34,9 @@ namespace sw
         [[nodiscard]] bool                verifySignature( const NetPublicKey& publicKey, const uint8* pData, int32 dataSize, const uint8* pSignature, int32 signatureSize ) override;
         [[nodiscard]] bool                tryMakeSigningKeyPair( NetSignatureAlgorithm algorithm, string& outPrivateKeyPEM, NetPublicKey& outPublicKey ) override;
         [[nodiscard]] bool                signData( NetSignatureAlgorithm algorithm, string_view privateKeyPEM, const uint8* pData, int32 dataSize, vector<uint8>& outSignatureBytes ) override;
-        [[nodiscard]] bool                verifyCertificateChain( const vector<vector<uint8>>& chainDers, const string& trustedRootsPEM, int64 unixSeconds, string_view leafRequiredOid,
+        [[nodiscard]] bool                verifyCertificateChain( const vector<vector<uint8>>& listChainDer, const string& trustedRootsPEM, int64 unixSeconds, string_view leafRequiredOid,
                                                                   string_view issuerRequiredOid, NetPublicKey& outLeafPublicKey ) override;
-        [[nodiscard]] bool                tryMakeTestCertificateChain( int32 validDays, string_view leafOid, string_view issuerOid, vector<string>& outChainPEMs,
+        [[nodiscard]] bool                tryMakeTestCertificateChain( int32 validDays, string_view leafOid, string_view issuerOid, vector<string>& outListChainPEM,
                                                                        string& outLeafPrivateKeyPEM ) override;
     };
 } // namespace sw

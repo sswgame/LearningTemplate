@@ -28,8 +28,8 @@ namespace sw
         , _documentPath{}
         , _assetTagOverride{}
         , _themeOverride{}
-        , _bindings{}
-        , _styleSheets{}
+        , _listBinding{}
+        , _listStyleSheet{}
         , _styleResolver{}
         , _bindingManager{}
         , _animationPlayer{ _tree }
@@ -89,13 +89,13 @@ namespace sw
 
     void UIScreen::addBinding( const UIBindingDef& binding )
     {
-        _bindings.push_back( binding );
+        _listBinding.push_back( binding );
         _bindingManager->markRebind();
     }
 
     void UIScreen::removeOrphanBindings()
     {
-        const size_t removeCount = VectorUtil::removeIf( _bindings, [this]( const UIBindingDef& binding )
+        const size_t removeCount = VectorUtil::removeIf( _listBinding, [this]( const UIBindingDef& binding )
         { return _tree.findWidgetByID( binding._widget ) == nullptr; } );
         if ( removeCount == 0 )
             return;

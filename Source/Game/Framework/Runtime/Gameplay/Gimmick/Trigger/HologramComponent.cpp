@@ -54,11 +54,11 @@ namespace sw
         const float32 seconds = kTickInterval.toSecondsFloat32() * static_cast<float32>( _pendingStepCount );
         _pendingStepCount     = 0;
 
-        TagProximityUtil::collectWithin( manager, _viewerTags, getOwner(), _radius, _foundList );
+        TagProximityUtil::collectWithin( manager, _viewerTags, getOwner(), _radius, _listFound );
         const float32 revealSeconds = _revealTime.toSecondsFloat32();
         const float32 step          = revealSeconds > 0.0f ? seconds / revealSeconds : 1.0f;
         const float32 previous      = _reveal;
-        _reveal                     = advanceReveal( previous, _foundList.empty() == false, step );
+        _reveal                     = advanceReveal( previous, _listFound.empty() == false, step );
         const bool bShown           = _reveal > 0.0f;
         if ( bShown != ( previous > 0.0f ) )
             GimmickUtil::setBodyActive( getOwner(), bShown, this );

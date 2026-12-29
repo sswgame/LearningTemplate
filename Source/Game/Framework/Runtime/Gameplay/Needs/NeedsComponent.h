@@ -94,7 +94,7 @@ namespace sw
         PROPERTY( Interface = IMovementConstraintSource )
         MovementConstraintPort<NeedsComponent> _movementConstraintPort{ *this };
         PROPERTY( Category = "Needs", Tooltip = "Environment values the stresses read (cold, heat, darkness, campfire...)" )
-        vector<NeedInput> _environments{};
+        vector<NeedInput> _listEnvironment{};
         PROPERTY( RuntimeState )
         NeedSet _needs{};
         PROPERTY( RuntimeState, Min = 0 )

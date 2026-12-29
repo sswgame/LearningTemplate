@@ -37,8 +37,8 @@ namespace
             doc._bValid                                      = true;
             SceneDocument::StreamingCell cell{};
             cell._cell = StreamingCellCoord{ 0, 0 };
-            cell._gameObjectNodes.push_back( test::SceneTestNode::make( 1, "Music", "2,0,5" ) );
-            doc._streamingCells.push_back( std::move( cell ) );
+            cell._listGameObjectNode.push_back( test::SceneTestNode::make( 1, "Music", "2,0,5" ) );
+            doc._listStreamingCell.push_back( std::move( cell ) );
             return doc;
         }
 
@@ -84,7 +84,7 @@ SW_TEST_CASE( ScenePersistentObjectsTest, CarryKeepsStateAndAbsolutePlace )
     const GameObject* const pCarried = pTo->getObjectManager()->findGameObjectByID( rootID );
     SW_REQUIRE_TRUE( pCarried != nullptr );
     SW_EXPECT_NEAR( 10.0f, pCarried->getPrimarySceneComponent()->getLocalPosition()._x, 0.01f );                                                 // 들어온 씬의 원점은 0 이다
-    SW_EXPECT_TRUE( ( test::ScopedSceneStateRegistration::s_restoredList == vector<uint8>{ test::ScopedSceneStateRegistration::kStateByte } ) ); // 한 번, 뜬 값 그대로 되돌렸다
+    SW_EXPECT_TRUE( ( test::ScopedSceneStateRegistration::s_listRestored == vector<uint8>{ test::ScopedSceneStateRegistration::kStateByte } ) ); // 한 번, 뜬 값 그대로 되돌렸다
     SW_EXPECT_TRUE( pTo->getObjectManager()->findGameObjectByID( partID ) == nullptr );
     sceneManager.setScenePlaying( false );
 }
@@ -109,9 +109,9 @@ SW_TEST_CASE( ScenePersistentObjectsTest, MarkedObjectStaysWhenItsCellUnloads )
 
     // 다시 오른 셀이 같은 씬 오브젝트를 또 세우지 않는다.
     Util::streamAround( *pScene, float3{ 2.0f, 0.0f, 5.0f } );
-    vector<GameObject*> musicList;
-    pScene->getObjectManager()->collectGameObjectsByBaseName( "Music", musicList );
-    SW_EXPECT_EQUAL( size_t{ 1 }, musicList.size() );
+    vector<GameObject*> listMusic;
+    pScene->getObjectManager()->collectGameObjectsByBaseName( "Music", listMusic );
+    SW_EXPECT_EQUAL( size_t{ 1 }, listMusic.size() );
     sceneManager.setScenePlaying( false );
 }
 

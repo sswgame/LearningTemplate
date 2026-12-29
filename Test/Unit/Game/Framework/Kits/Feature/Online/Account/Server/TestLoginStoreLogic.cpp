@@ -30,13 +30,13 @@ namespace
     class FakeAccountDeletionHook final : public IAccountDeletionHook
     {
     public:
-        mutable vector<AccountID> _accountIDs{};
+        mutable vector<AccountID> _listAccountID{};
         mutable int32             _conflictCount{ 1 };
         uint32                    _version{ IAccountDeletionHook::kFirstVersion };
 
         ServiceStoreResult onAccountDeleted( IServiceStoreConnection& /*connection*/, AccountID accountID, UnixMilliseconds /*now*/ ) const override
         {
-            _accountIDs.push_back( accountID );
+            _listAccountID.push_back( accountID );
             if ( _conflictCount > 0 )
             {
                 --_conflictCount;
@@ -48,13 +48,13 @@ namespace
     };
 
     /** @brief 판이 오른 훅이 다 돌 때까지 다시 돌기를 거듭 부르고 부른 수를 돌려줍니다. 끝나지 않으면 @p maxCallCount 에서 멈춘다. */
-    int32 replayUntilDone( MemoryServiceDatabase& database, const vector<AccountDeletionHookEntry>& entries, int32 maxCount, int32 maxCallCount )
+    int32 replayUntilDone( MemoryServiceDatabase& database, const vector<AccountDeletionHookEntry>& listEntry, int32 maxCount, int32 maxCallCount )
     {
         int32                 callCount = 0;
         ServiceBackfillReport report;
         while ( report._bDone == false && callCount < maxCallCount )
         {
-            const ServiceStoreResult replayed = LoginStoreLogic::replayAccountDeletionHook( database, entries, maxCount, Duration::zero(), kNow, report );
+            const ServiceStoreResult replayed = LoginStoreLogic::replayAccountDeletionHook( database, listEntry, maxCount, Duration::zero(), kNow, report );
             ++callCount;
             SW_EXPECT_TRUE( replayed == ServiceStoreResult::Ok );
             if ( replayed != ServiceStoreResult::Ok )
@@ -98,8 +98,8 @@ namespace
         Fixture()
         {
             settings = test::LoginTestUtil::makeBaseSettings();
-            const uint8 masterKeys[LoginTicketAuthority::kMasterKeySize]{ 1, 2, 3 };
-            ticketAuthority.initialize( &crypto, masterKeys );
+            const uint8 arrMasterKey[LoginTicketAuthority::kMasterKeySize]{ 1, 2, 3 };
+            ticketAuthority.initialize( &crypto, arrMasterKey );
         }
 
         /** @brief 해시 줄이 하는 일(새 솔트 · 설정 매개변수로 해시)을 흉내 냅니다. */
@@ -108,8 +108,8 @@ namespace
             PasswordHashRecord  prepared;
             PasswordHashParams& input = prepared._hashParams;
             input._params             = settings._passwordHashParams;
-            SW_EXPECT_TRUE( crypto.fillRandom( input._salts, LoginConstant::kSaltSize ) );
-            SW_EXPECT_TRUE( hasher.tryComputePasswordHash( password, input._salts, LoginConstant::kSaltSize, input._params, prepared._hashes, LoginConstant::kPasswordHashSize ) );
+            SW_EXPECT_TRUE( crypto.fillRandom( input._arrSalt, LoginConstant::kSaltSize ) );
+            SW_EXPECT_TRUE( hasher.tryComputePasswordHash( password, input._arrSalt, LoginConstant::kSaltSize, input._params, prepared._arrHash, LoginConstant::kPasswordHashSize ) );
             return prepared;
         }
 
@@ -128,7 +128,7 @@ namespace
         PasswordHashResult hashChallenge( const PasswordHashChallenge& challenge, string_view password )
         {
             PasswordHashResult hashResult;
-            SW_EXPECT_TRUE( hasher.tryComputePasswordHash( password, challenge._hashParams._salts, LoginConstant::kSaltSize, challenge._hashParams._params, hashResult._hashes, LoginConstant::kPasswordHashSize ) );
+            SW_EXPECT_TRUE( hasher.tryComputePasswordHash( password, challenge._hashParams._arrSalt, LoginConstant::kSaltSize, challenge._hashParams._params, hashResult._arrHash, LoginConstant::kPasswordHashSize ) );
             if ( challenge._bRehash == SW_TRUE )
             {
                 hashResult._rehash     = prepare( password );
@@ -243,12 +243,12 @@ SW_TEST_CASE( LoginStoreLogicTest, GuestLinksCredentialOnce )
 {
     Fixture fixture;
     SW_REQUIRE_TRUE( fixture.registerAccount( "Frank_07", "correct horse" ) == LoginResult::Ok );
-    const uint8 deviceSecrets[LoginConstant::kDeviceSecretSize]{ 7, 7, 7 };
+    const uint8 arrDeviceSecret[LoginConstant::kDeviceSecretSize]{ 7, 7, 7 };
     LoginGrant  guestGrant;
     {
         LoginStoreResult result;
         LoginStoreLogic  logic( fixture.database, fixture.crypto, fixture.settings, fixture.ticketAuthority, result );
-        SW_REQUIRE_TRUE( logic.guestLogin( deviceSecrets, kNow, guestGrant ) == LoginResult::Ok );
+        SW_REQUIRE_TRUE( logic.guestLogin( arrDeviceSecret, kNow, guestGrant ) == LoginResult::Ok );
         AccountLinkSummary summary;
         SW_REQUIRE_TRUE( logic.listLinks( guestGrant._token, kNow + Duration::fromMilliseconds( 1 ), summary ) == LoginResult::Ok );
         SW_EXPECT_TRUE( summary._bGuest == SW_TRUE && summary._bHasCredential == SW_FALSE );
@@ -281,7 +281,7 @@ SW_TEST_CASE( LoginStoreLogicTest, LastLoginMethodStays )
     SW_EXPECT_TRUE( logic.unlinkPlatform( grant._token, "steam", kNow + Duration::fromMilliseconds( 4 ) ) == LoginResult::Ok );
     AccountLinkSummary summary;
     SW_REQUIRE_TRUE( logic.listLinks( grant._token, kNow + Duration::fromMilliseconds( 5 ), summary ) == LoginResult::Ok );
-    SW_EXPECT_TRUE( summary._providers.empty() );
+    SW_EXPECT_TRUE( summary._listProvider.empty() );
 }
 
 /** @brief [LoginStoreLogicTest] 생성한 표시 이름의 꼬리는 계정 id 전체(16진 16 자리)라 계정마다 다르다. 뒤 4 · 6 자리만 쓰면 수백 명에서 겹쳐 이름 찾기 · 귓속말이 다른 계정으로 간다 */
@@ -339,12 +339,12 @@ SW_TEST_CASE( LoginStoreLogicTest, DeletionWaitsForGraceAndCanBeCancelled )
     SW_REQUIRE_TRUE( fixture.registerAccount( "Ivan_11", "correct horse" ) == LoginResult::Ok );
     SW_REQUIRE_TRUE( fixture.registerAccount( "Judy_12", "correct horse" ) == LoginResult::Ok );
     const UnixMilliseconds due = kNow + fixture.settings._deletionGrace;
-    vector<uint64>         accountIDs;
+    vector<uint64>         listAccountID;
     for ( const string_view name : { string_view( "Ivan_11" ), string_view( "Judy_12" ) } )
     {
         LoginGrant grant;
         SW_REQUIRE_TRUE( fixture.login( name, "correct horse", grant ) == LoginResult::Ok );
-        accountIDs.push_back( grant._identity._accountID );
+        listAccountID.push_back( grant._identity._accountID );
         string journalKey = LedgerJournalKey::makeAccountScope( grant._identity._accountID );
         journalKey += "/test.grant";
         test::LedgerTestUtil::grant( fixture.database, test::OpenLedgerPolicy::get(), grant._identity._accountID, "cur.gold", 50, journalKey, kNow );
@@ -358,7 +358,7 @@ SW_TEST_CASE( LoginStoreLogicTest, DeletionWaitsForGraceAndCanBeCancelled )
     }
 
     FakeAccountDeletionHook                hook;
-    const vector<AccountDeletionHookEntry> hooks{
+    const vector<AccountDeletionHookEntry> listHook{
         AccountDeletionHookEntry{ &hook, "fake" }
     };
     LoginGrant ivanGrant;
@@ -368,24 +368,24 @@ SW_TEST_CASE( LoginStoreLogicTest, DeletionWaitsForGraceAndCanBeCancelled )
         LoginStoreResult result;
         LoginStoreLogic  logic( fixture.database, fixture.crypto, fixture.settings, fixture.ticketAuthority, result );
         SW_REQUIRE_TRUE( logic.cancelDeletion( ivanGrant._token, kNow + Duration::fromMilliseconds( 2000 ) ) == LoginResult::Ok );
-        SW_EXPECT_EQUAL( 1, logic.deleteDueAccounts( due + Duration::fromMilliseconds( 1 ), 8, hooks ) ); // Judy 만
-        SW_EXPECT_EQUAL( 0, logic.deleteDueAccounts( due + Duration::fromMilliseconds( 2 ), 8, hooks ) ); // 훅이 처음엔 덜 지웠다(Conflict) — 대기열에 남아 다음 회차에 다시 부른다
-        SW_EXPECT_EQUAL( 0, logic.deleteDueAccounts( due + Duration::fromMilliseconds( 3 ), 8, hooks ) ); // 다 지운 계정은 대기열에서 빠져 다시 부르지 않는다
+        SW_EXPECT_EQUAL( 1, logic.deleteDueAccounts( due + Duration::fromMilliseconds( 1 ), 8, listHook ) ); // Judy 만
+        SW_EXPECT_EQUAL( 0, logic.deleteDueAccounts( due + Duration::fromMilliseconds( 2 ), 8, listHook ) ); // 훅이 처음엔 덜 지웠다(Conflict) — 대기열에 남아 다음 회차에 다시 부른다
+        SW_EXPECT_EQUAL( 0, logic.deleteDueAccounts( due + Duration::fromMilliseconds( 3 ), 8, listHook ) ); // 다 지운 계정은 대기열에서 빠져 다시 부르지 않는다
     }
-    SW_REQUIRE_EQUAL( size_t{ 2 }, hook._accountIDs.size() );
-    SW_EXPECT_EQUAL( accountIDs[1], hook._accountIDs[0] );
-    SW_EXPECT_EQUAL( accountIDs[1], hook._accountIDs[1] );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, hook._listAccountID.size() );
+    SW_EXPECT_EQUAL( listAccountID[1], hook._listAccountID[0] );
+    SW_EXPECT_EQUAL( listAccountID[1], hook._listAccountID[1] );
     LoginGrant grant;
     SW_EXPECT_TRUE( fixture.login( "Ivan_11", "correct horse", grant, due + Duration::fromMilliseconds( 2 ) ) == LoginResult::Ok );
     SW_EXPECT_EQUAL( int64{ 0 }, grant._deletionDue.count() );
     SW_EXPECT_TRUE( fixture.login( "Judy_12", "correct horse", grant, due + Duration::fromMilliseconds( 3 ) ) == LoginResult::WrongCredentials );
 
     // 지운 Judy 의 잔액은 같은 정리에서 소각됐고 묘비가 남는다. 취소한 Ivan 의 잔액은 그대로다(감사 P0-7)
-    SW_EXPECT_EQUAL( int64{ 50 }, test::LedgerTestUtil::readAccountBalance( fixture.database, accountIDs[0], "cur.gold" ) );
-    SW_EXPECT_EQUAL( int64{ 0 }, test::LedgerTestUtil::readAccountBalance( fixture.database, accountIDs[1], "cur.gold" ) );
+    SW_EXPECT_EQUAL( int64{ 50 }, test::LedgerTestUtil::readAccountBalance( fixture.database, listAccountID[0], "cur.gold" ) );
+    SW_EXPECT_EQUAL( int64{ 0 }, test::LedgerTestUtil::readAccountBalance( fixture.database, listAccountID[1], "cur.gold" ) );
     ServiceRecord tombstone;
-    SW_EXPECT_TRUE( fixture.database.readRecord( LedgerStore::getTombstoneTable(), LedgerHolder::makeAccountKey( accountIDs[1] ), tombstone ) == ServiceStoreResult::Ok );
-    SW_EXPECT_TRUE( fixture.database.readRecord( LedgerStore::getTombstoneTable(), LedgerHolder::makeAccountKey( accountIDs[0] ), tombstone ) == ServiceStoreResult::NotFound );
+    SW_EXPECT_TRUE( fixture.database.readRecord( LedgerStore::getTombstoneTable(), LedgerHolder::makeAccountKey( listAccountID[1] ), tombstone ) == ServiceStoreResult::Ok );
+    SW_EXPECT_TRUE( fixture.database.readRecord( LedgerStore::getTombstoneTable(), LedgerHolder::makeAccountKey( listAccountID[0] ), tombstone ) == ServiceStoreResult::NotFound );
 }
 
 /** @brief [LoginStoreLogicTest] 계정의 세션 연결을 읽지 못하는 동안은 탈퇴 계정을 지우지 않고 대기열에 남긴다 — 지우면 세션 레코드가 남는다 */
@@ -449,7 +449,7 @@ SW_TEST_CASE( LoginStoreLogicTest, DeletionAfterSaltChangeAsksForANewHash )
     SW_REQUIRE_TRUE( read == LoginResult::Ok );
     SW_REQUIRE_TRUE( challenge._bKnownAccount == SW_TRUE );
     PasswordHashResult hashResult     = fixture.hashChallenge( challenge, "correct horse" );
-    challenge._hashParams._salts[0] = static_cast<uint8>( ~challenge._hashParams._salts[0] ); // 읽은 뒤 계정의 솔트가 바뀐 셈이다
+    challenge._hashParams._arrSalt[0] = static_cast<uint8>( ~challenge._hashParams._arrSalt[0] ); // 읽은 뒤 계정의 솔트가 바뀐 셈이다
     UnixMilliseconds due{ 0 };
     bool             bHashStale = false;
     SW_EXPECT_TRUE( logic.requestDeletion( grant._token, PasswordProof{ &challenge, &hashResult }, kNow, due, bHashStale ) != LoginResult::Ok );
@@ -464,11 +464,11 @@ SW_TEST_CASE( LoginStoreLogicTest, DeletionAfterSaltChangeAsksForANewHash )
 SW_TEST_CASE( LoginStoreLogicTest, GuestDeletesWithItsSession )
 {
     Fixture          fixture;
-    const uint8      deviceSecrets[LoginConstant::kDeviceSecretSize]{ 4, 5, 6 };
+    const uint8      arrDeviceSecret[LoginConstant::kDeviceSecretSize]{ 4, 5, 6 };
     LoginStoreResult result;
     LoginStoreLogic  logic( fixture.database, fixture.crypto, fixture.settings, fixture.ticketAuthority, result );
     LoginGrant       grant;
-    SW_REQUIRE_TRUE( logic.guestLogin( deviceSecrets, kNow, grant ) == LoginResult::Ok );
+    SW_REQUIRE_TRUE( logic.guestLogin( arrDeviceSecret, kNow, grant ) == LoginResult::Ok );
 
     PasswordHashChallenge challenge;
     SW_REQUIRE_TRUE( logic.readSessionChallenge( grant._token, kNow, challenge ) == LoginResult::Ok );
@@ -501,9 +501,9 @@ SW_TEST_CASE( LoginStoreLogicTest, ConfirmPasswordChecksOnlyPasswordAccounts )
     AccountIdentity identity;
     SW_EXPECT_TRUE( logic.validateSession( grant._token, kNow, identity ) == LoginResult::Ok ); // 확인은 세션을 건드리지 않는다
 
-    const uint8 deviceSecrets[LoginConstant::kDeviceSecretSize]{ 7, 8, 9 };
+    const uint8 arrDeviceSecret[LoginConstant::kDeviceSecretSize]{ 7, 8, 9 };
     LoginGrant  guestGrant;
-    SW_REQUIRE_TRUE( logic.guestLogin( deviceSecrets, kNow, guestGrant ) == LoginResult::Ok );
+    SW_REQUIRE_TRUE( logic.guestLogin( arrDeviceSecret, kNow, guestGrant ) == LoginResult::Ok );
     SW_EXPECT_TRUE( logic.confirmPassword( guestGrant._token, PasswordProof{}, kNow, bHashStale ) == LoginResult::Ok );
 }
 
@@ -550,14 +550,14 @@ SW_TEST_CASE( LoginStoreLogicTest, DeletionQueuesSkipStuckHeadEntries )
 
     FakeAccountDeletionHook hook;
     hook._conflictCount = 0;
-    const vector<AccountDeletionHookEntry> hooks{
+    const vector<AccountDeletionHookEntry> listHook{
         AccountDeletionHookEntry{ &hook, "fake" }
     };
     LoginStoreResult result;
     LoginStoreLogic  logic( fixture.database, fixture.crypto, fixture.settings, fixture.ticketAuthority, result );
-    SW_EXPECT_EQUAL( 1, logic.deleteDueAccounts( due + Duration::fromMilliseconds( 1 ), 1, hooks ) );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, hook._accountIDs.size() );
-    SW_EXPECT_EQUAL( grant._identity._accountID, hook._accountIDs[0] );
+    SW_EXPECT_EQUAL( 1, logic.deleteDueAccounts( due + Duration::fromMilliseconds( 1 ), 1, listHook ) );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, hook._listAccountID.size() );
+    SW_EXPECT_EQUAL( grant._identity._accountID, hook._listAccountID[0] );
     SW_EXPECT_TRUE( fixture.login( "Kim_13", "correct horse", grant, due + Duration::fromMilliseconds( 2 ) ) == LoginResult::WrongCredentials );
 }
 
@@ -589,29 +589,29 @@ SW_TEST_CASE( LoginStoreLogicTest, RaisedDeletionHookRunsAgainForDeletedAccounts
     raised._version = IAccountDeletionHook::kFirstVersion + 1;
     FakeAccountDeletionHook unchanged;
     unchanged._conflictCount = 0;
-    const vector<AccountDeletionHookEntry> entries{
+    const vector<AccountDeletionHookEntry> listEntry{
         AccountDeletionHookEntry{&unchanged, "unchanged"},
         AccountDeletionHookEntry{   &raised,    "raised"}
     };
 
     ServiceBackfillReport report;
     report._bDone = true;
-    SW_EXPECT_TRUE( LoginStoreLogic::replayAccountDeletionHook( fixture.database, entries, 1, Duration::zero(), kNow, report ) == ServiceStoreResult::Conflict );
+    SW_EXPECT_TRUE( LoginStoreLogic::replayAccountDeletionHook( fixture.database, listEntry, 1, Duration::zero(), kNow, report ) == ServiceStoreResult::Conflict );
     SW_EXPECT_FALSE( report._bDone );
-    SW_EXPECT_EQUAL( 3, replayUntilDone( fixture.database, entries, 1, 8 ) ); // 계정 둘과 끝 확인
-    SW_REQUIRE_EQUAL( size_t{ 3 }, raised._accountIDs.size() );
-    SW_EXPECT_EQUAL( kDeletedLow, raised._accountIDs[0] );
-    SW_EXPECT_EQUAL( kDeletedLow, raised._accountIDs[1] ); // Conflict 를 낸 계정부터 다시 불렀다
-    SW_EXPECT_EQUAL( kDeletedHigh, raised._accountIDs[2] );
-    SW_EXPECT_TRUE( unchanged._accountIDs.empty() );
+    SW_EXPECT_EQUAL( 3, replayUntilDone( fixture.database, listEntry, 1, 8 ) ); // 계정 둘과 끝 확인
+    SW_REQUIRE_EQUAL( size_t{ 3 }, raised._listAccountID.size() );
+    SW_EXPECT_EQUAL( kDeletedLow, raised._listAccountID[0] );
+    SW_EXPECT_EQUAL( kDeletedLow, raised._listAccountID[1] ); // Conflict 를 낸 계정부터 다시 불렀다
+    SW_EXPECT_EQUAL( kDeletedHigh, raised._listAccountID[2] );
+    SW_EXPECT_TRUE( unchanged._listAccountID.empty() );
 
-    SW_EXPECT_EQUAL( 1, replayUntilDone( fixture.database, entries, 1, 8 ) ); // 끝 표지가 섰다 — 읽기만 한다
-    SW_EXPECT_EQUAL( size_t{ 3 }, raised._accountIDs.size() );
+    SW_EXPECT_EQUAL( 1, replayUntilDone( fixture.database, listEntry, 1, 8 ) ); // 끝 표지가 섰다 — 읽기만 한다
+    SW_EXPECT_EQUAL( size_t{ 3 }, raised._listAccountID.size() );
 
     raised._version = IAccountDeletionHook::kFirstVersion + 2;
-    SW_EXPECT_EQUAL( 1, replayUntilDone( fixture.database, entries, 8, 8 ) ); // 쪽 하나에 둘이 다 든다
-    SW_EXPECT_EQUAL( size_t{ 5 }, raised._accountIDs.size() );
-    SW_EXPECT_TRUE( unchanged._accountIDs.empty() );
+    SW_EXPECT_EQUAL( 1, replayUntilDone( fixture.database, listEntry, 8, 8 ) ); // 쪽 하나에 둘이 다 든다
+    SW_EXPECT_EQUAL( size_t{ 5 }, raised._listAccountID.size() );
+    SW_EXPECT_TRUE( unchanged._listAccountID.empty() );
 }
 
 /**
@@ -653,19 +653,19 @@ SW_TEST_CASE( LoginStoreLogicTest, AccountDeletedBeforeTombstonesGetsDeletionHoo
 
     FakeAccountDeletionHook hook;
     hook._conflictCount = 0;
-    const vector<AccountDeletionHookEntry> hooks{
+    const vector<AccountDeletionHookEntry> listHook{
         AccountDeletionHookEntry{ &hook, "fake" }
     };
     LoginStoreResult result;
     LoginStoreLogic  logic( fixture.database, fixture.crypto, fixture.settings, fixture.ticketAuthority, result );
-    SW_EXPECT_EQUAL( 0, logic.deleteDueAccounts( kNow, 2, hooks ) ); // 첫 쪽(kNewDeleted · kLinkedOnly · kAlive · 채움 줄)에는 세울 묘비가 없다
-    SW_EXPECT_TRUE( hook._accountIDs.empty() );
-    SW_EXPECT_EQUAL( 0, logic.deleteDueAccounts( kNow, 2, hooks ) ); // 둘째 쪽이 kOldDeleted 를 대기열에 올리고 같은 회차가 훅을 부른다
-    SW_REQUIRE_EQUAL( size_t{ 1 }, hook._accountIDs.size() );
-    SW_EXPECT_EQUAL( kOldDeleted, hook._accountIDs[0] );
-    SW_EXPECT_EQUAL( 0, logic.deleteDueAccounts( kNow, 2, hooks ) ); // 빈 쪽을 읽고 끝 표지를 세운다
-    SW_EXPECT_EQUAL( 0, logic.deleteDueAccounts( kNow, 2, hooks ) );
-    SW_EXPECT_EQUAL( size_t{ 1 }, hook._accountIDs.size() ); // 다 돈 계정은 대기열에서 빠졌고 백필은 다시 훑지 않는다
+    SW_EXPECT_EQUAL( 0, logic.deleteDueAccounts( kNow, 2, listHook ) ); // 첫 쪽(kNewDeleted · kLinkedOnly · kAlive · 채움 줄)에는 세울 묘비가 없다
+    SW_EXPECT_TRUE( hook._listAccountID.empty() );
+    SW_EXPECT_EQUAL( 0, logic.deleteDueAccounts( kNow, 2, listHook ) ); // 둘째 쪽이 kOldDeleted 를 대기열에 올리고 같은 회차가 훅을 부른다
+    SW_REQUIRE_EQUAL( size_t{ 1 }, hook._listAccountID.size() );
+    SW_EXPECT_EQUAL( kOldDeleted, hook._listAccountID[0] );
+    SW_EXPECT_EQUAL( 0, logic.deleteDueAccounts( kNow, 2, listHook ) ); // 빈 쪽을 읽고 끝 표지를 세운다
+    SW_EXPECT_EQUAL( 0, logic.deleteDueAccounts( kNow, 2, listHook ) );
+    SW_EXPECT_EQUAL( size_t{ 1 }, hook._listAccountID.size() ); // 다 돈 계정은 대기열에서 빠졌고 백필은 다시 훑지 않는다
 
     SW_EXPECT_EQUAL( int64{ 0 }, test::LedgerTestUtil::readAccountBalance( fixture.database, kOldDeleted, "cur.gold" ) );
     ServiceRecord tombstone;
@@ -795,7 +795,7 @@ SW_TEST_CASE( LoginStoreLogicTest, DisconnectGraceSurvivesConflictsOrIsReported 
     LoginStoreLogic           logic( unreliable, fixture.crypto, fixture.settings, fixture.ticketAuthority, storeResult );
     unreliable._conflictCount = 1000;
     logic.markDisconnected( grant._token._sessionID, kNow );
-    SW_EXPECT_EQUAL( size_t{ 1 }, storeResult._disconnectedList.size() ); // 거듭 시도해도 한 번만 알린다
+    SW_EXPECT_EQUAL( size_t{ 1 }, storeResult._listDisconnected.size() ); // 거듭 시도해도 한 번만 알린다
     const UnixMilliseconds afterGrace = kNow + fixture.settings._reconnectGrace;
     AccountIdentity        identity;
     unreliable._conflictCount = 0;
@@ -830,9 +830,9 @@ SW_TEST_CASE( LoginStoreLogicTest, LoginUnderConflictsIsBusy )
     unreliable._conflictCount = 1000;
     LoginStoreResult storeResult;
     LoginStoreLogic  logic( unreliable, fixture.crypto, fixture.settings, fixture.ticketAuthority, storeResult );
-    const uint8      deviceSecrets[LoginConstant::kDeviceSecretSize]{ 9, 9, 9 };
+    const uint8      arrDeviceSecret[LoginConstant::kDeviceSecretSize]{ 9, 9, 9 };
     LoginGrant       grant;
-    SW_EXPECT_TRUE( logic.guestLogin( deviceSecrets, kNow, grant ).hasError( OnlineError::kBusy ) );
+    SW_EXPECT_TRUE( logic.guestLogin( arrDeviceSecret, kNow, grant ).hasError( OnlineError::kBusy ) );
     SW_EXPECT_TRUE( grant._token.isEmpty() );
 }
 

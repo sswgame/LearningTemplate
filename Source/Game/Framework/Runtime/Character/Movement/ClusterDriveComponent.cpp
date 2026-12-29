@@ -31,14 +31,14 @@ namespace sw
         const float3 move = pPawn->getIntent().computeWorldMove();
         if ( move.getLengthSquared() <= 0.0f )
             return;
-        _pendingList.clear();
-        _pendingList.push_back( &getOwner() );
-        while ( _pendingList.empty() == false )
+        _listPending.clear();
+        _listPending.push_back( &getOwner() );
+        while ( _listPending.empty() == false )
         {
-            GameObject* const pObject = _pendingList.back();
-            _pendingList.pop_back();
-            pObject->getChildren( _children );
-            _pendingList.insert( _pendingList.end(), _children.begin(), _children.end() );
+            GameObject* const pObject = _listPending.back();
+            _listPending.pop_back();
+            pObject->getChildren( _listChild );
+            _listPending.insert( _listPending.end(), _listChild.begin(), _listChild.end() );
             if ( RigidBodyComponent* const pBody = pObject->getComponent<RigidBodyComponent>() )
                 applyDrive( *pBody, move );
         }

@@ -57,8 +57,8 @@ namespace sw::editor
                 // 인자 타입은 넘길 C++ 타입의 내장 자리(`ReflectBuiltinOf<T>`)로 묻는다 — 이름 리터럴을 두지 않는다.
                 const auto isParameterOf = []( const FunctionParameterInfo& parameter, ReflectBuiltinIndex builtinIndex )
                 { return parameter._pType != nullptr && parameter._pType->_builtinIndex == builtinIndex; };
-                const bool bSignature     = method._parameters.size() == 3 && isParameterOf( method._parameters[0], ReflectBuiltinOf<string>::kIndex ) &&
-                                            isParameterOf( method._parameters[1], ReflectBuiltinOf<uint32>::kIndex ) && isParameterOf( method._parameters[2], ReflectBuiltinOf<string>::kIndex );
+                const bool bSignature     = method._listParameter.size() == 3 && isParameterOf( method._listParameter[0], ReflectBuiltinOf<string>::kIndex ) &&
+                                            isParameterOf( method._listParameter[1], ReflectBuiltinOf<uint32>::kIndex ) && isParameterOf( method._listParameter[2], ReflectBuiltinOf<string>::kIndex );
                 const bool bReturnsHandle = method._pReturnType != nullptr && method._pReturnType->_builtinIndex == ReflectBuiltinOf<GameObjectHandle>::kIndex;
                 return bSignature && bReturnsHandle && method._invoker.isBound();
             }
@@ -82,9 +82,9 @@ namespace sw::editor
         GameObjectManager* pManager = editor::EditorSceneUtil::getActiveObjectManager();
         if ( pManager == nullptr )
             return; // 선택(②): 미리보기는 씬이 없는 에디터에서도 열 수 있다. 재생할 대상이 없다
-        vector<GameObject*> objects;
-        pManager->getAllGameObjects( DevSceneIterationAccess::getKey(), objects );
-        for ( GameObject* pObject : objects )
+        vector<GameObject*> listObject;
+        pManager->getAllGameObjects( DevSceneIterationAccess::getKey(), listObject );
+        for ( GameObject* pObject : listObject )
         {
             if ( pObject == nullptr || pObject == pPrimary )
                 continue;
@@ -99,7 +99,7 @@ namespace sw::editor
     {
         GameObjectManager* pManager = editor::EditorSceneUtil::getActiveObjectManager();
         SequenceTimelineUtil::applyFrame( pManager, asset, bindings, frame, inoutState._cameraCut );
-        SequenceTimelineUtil::applySpans( pManager, asset, bindings, frame, framesPerSecond, 1.0f, inoutState._spans ); // 미리보기는 지금 프레임만 맞춘다(속도 없음)
+        SequenceTimelineUtil::applySpans( pManager, asset, bindings, frame, framesPerSecond, 1.0f, inoutState._listSpan ); // 미리보기는 지금 프레임만 맞춘다(속도 없음)
     }
 
     void EditorViewportPreview::applyDialogueLine( string_view graphPath, uint32 speakerID, string_view text )
@@ -108,14 +108,14 @@ namespace sw::editor
         GameObjectHandle   speakerObject{};
         if ( pManager != nullptr )
         {
-            vector<GameObject*> objects;
-            pManager->getAllGameObjects( DevSceneIterationAccess::getKey(), objects );
-            for ( GameObject* pObject : objects )
+            vector<GameObject*> listObject;
+            pManager->getAllGameObjects( DevSceneIterationAccess::getKey(), listObject );
+            for ( GameObject* pObject : listObject )
             {
                 if ( pObject == nullptr )
                     continue;
-                const vector<Component*> comps( pObject->getComponents().begin(), pObject->getComponents().end() );
-                for ( Component* pComp : comps )
+                const vector<Component*> listComp( pObject->getComponents().begin(), pObject->getComponents().end() );
+                for ( Component* pComp : listComp )
                 {
                     const TypeInfo* pType = ( pComp != nullptr ) ? pComp->getTypeInfo() : nullptr;
                     if ( pType == nullptr )
@@ -151,7 +151,7 @@ namespace sw::editor
             return nullptr;
         for ( const TypeInfo* pType : type.getTypeChain() )
         {
-            for ( const FunctionInfo& method : pType->_methods )
+            for ( const FunctionInfo& method : pType->_listMethod )
             {
                 if ( method._metadata->getEditor()._editorPreview == previewType )
                     return &method;

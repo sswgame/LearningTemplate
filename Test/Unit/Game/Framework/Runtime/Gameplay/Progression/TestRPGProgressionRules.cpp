@@ -16,9 +16,9 @@ SW_TEST_FILE_BEGIN( TestRPGProgressionRules )
 SW_TEST_CASE( LiveProgressTest, ResetsByDayAndWeekAndRejectsClockRollback )
 {
     sw::PeriodicProgressRules rules;
-    rules._allowances.push_back( sw::AllowanceDef{ "Fatigue", 1, sw::ResetPeriod::Daily, 0 } );
-    rules._allowances.push_back( sw::AllowanceDef{ "Dungeon", 1, sw::ResetPeriod::Weekly, 0 } );
-    rules._missions.push_back( sw::MissionDef{ "Kill", "kill", "Slayer", 2, sw::ResetPeriod::Once } );
+    rules._listAllowance.push_back( sw::AllowanceDef{ "Fatigue", 1, sw::ResetPeriod::Daily, 0 } );
+    rules._listAllowance.push_back( sw::AllowanceDef{ "Dungeon", 1, sw::ResetPeriod::Weekly, 0 } );
+    rules._listMission.push_back( sw::MissionDef{ "Kill", "kill", "Slayer", 2, sw::ResetPeriod::Once } );
 
     sw::PeriodicProgress progress;
     progress.advanceDay( rules, 7 );
@@ -43,7 +43,7 @@ SW_TEST_CASE( LiveProgressTest, ResetsByDayAndWeekAndRejectsClockRollback )
 SW_TEST_CASE( LiveProgressTest, UnusedAllowanceRestsUpToTheCap )
 {
     sw::PeriodicProgressRules rules;
-    rules._allowances.push_back( sw::AllowanceDef{ "Fatigue", 100, sw::ResetPeriod::Daily, 150 } );
+    rules._listAllowance.push_back( sw::AllowanceDef{ "Fatigue", 100, sw::ResetPeriod::Daily, 150 } );
     sw::PeriodicProgress progress;
     progress.advanceDay( rules, 10 );
     SW_EXPECT_EQUAL( 100, progress.getRemaining( rules, "Fatigue" ) ); // 처음 연 날은 이월이 없다
@@ -55,7 +55,7 @@ SW_TEST_CASE( LiveProgressTest, UnusedAllowanceRestsUpToTheCap )
     progress.advanceDay( rules, 14 );
     SW_EXPECT_EQUAL( 250, progress.getRemaining( rules, "Fatigue" ) ); // 남긴 130 + 건너뛴 이틀, 상한 150
 
-    rules._allowances[0]._restCap = 40; // 패치로 상한이 줄었다
+    rules._listAllowance[0]._restCap = 40; // 패치로 상한이 줄었다
     SW_EXPECT_EQUAL( 140, progress.getRemaining( rules, "Fatigue" ) );
 }
 
@@ -74,8 +74,8 @@ SW_TEST_CASE( LiveProgressTest, IdleRewardStampsFirstThenPaysUpToTheCap )
 SW_TEST_CASE( JobTreeTest, OpensOnRequiredLevelAndKeepsMainAndSubApart )
 {
     sw::JobTreeRules rules;
-    rules._jobs.push_back( sw::JobDef{ "Squire", {} } );
-    rules._jobs.push_back( sw::JobDef{ "Knight", { sw::JobRequirement{ "Squire", 3 } } } );
+    rules._listJob.push_back( sw::JobDef{ "Squire", {} } );
+    rules._listJob.push_back( sw::JobDef{ "Knight", { sw::JobRequirement{ "Squire", 3 } } } );
     sw::JobTree job;
     SW_EXPECT_TRUE( job.setMainJob( rules, "Squire" ) );
     SW_EXPECT_FALSE( job.setMainJob( rules, "Knight" ) );
@@ -89,8 +89,8 @@ SW_TEST_CASE( PassiveLoadoutTest, LearnsAfterBattlesAndRespectsBudget )
 {
     sw::PassiveRules rules;
     rules._budget = 3;
-    rules._passiveList.push_back( sw::PassiveDef{ "A", 2, 1 } );
-    rules._passiveList.push_back( sw::PassiveDef{ "B", 2, 2 } );
+    rules._listPassive.push_back( sw::PassiveDef{ "A", 2, 1 } );
+    rules._listPassive.push_back( sw::PassiveDef{ "B", 2, 2 } );
     sw::PassiveLoadout loadout;
     loadout.finishBattle( rules, { "A", "B" } );
     SW_EXPECT_FALSE( loadout.equip( rules, "B" ) );
@@ -105,8 +105,8 @@ SW_TEST_CASE( DrawHistoryTest, PityGuaranteesTopAndRerollKeepsLockedLines )
 {
     sw::DrawBannerDef banner;
     banner._pityCount = 3;
-    banner._entries.push_back( sw::DrawEntryDef{ "Common", 1000000, false } );
-    banner._entries.push_back( sw::DrawEntryDef{ "Star", 1, true } );
+    banner._listEntry.push_back( sw::DrawEntryDef{ "Common", 1000000, false } );
+    banner._listEntry.push_back( sw::DrawEntryDef{ "Star", 1, true } );
     sw::GachaState history;
     history.setSeed( 7 );
     for ( int32 index = 0; index < 3; ++index )
@@ -116,30 +116,30 @@ SW_TEST_CASE( DrawHistoryTest, PityGuaranteesTopAndRerollKeepsLockedLines )
     SW_EXPECT_EQUAL( 1, history.getOwnedCount( "Star" ) );
     SW_EXPECT_EQUAL( 1, history.getLimitBreakLevel( banner, "Common" ) );
 
-    const sw::vector<sw::ItemOptionDef> defs{
+    const sw::vector<sw::ItemOptionDef> listDef{
         sw::ItemOptionDef{"Attack", 3, 1, 9},
         sw::ItemOptionDef{ "Speed", 1, 1, 9}
     };
-    SW_EXPECT_NEAR( 0.75f, sw::ItemOptionDef::computeChance( defs, "Attack" ), 1.0e-6f );
+    SW_EXPECT_NEAR( 0.75f, sw::ItemOptionDef::computeChance( listDef, "Attack" ), 1.0e-6f );
     sw::DeterministicRandom32 random;
     random.setSeed( 3 );
-    sw::vector<sw::RolledOption> rolls;
-    sw::ItemOptionDef::reroll( defs, 2, 0, random, rolls );
-    SW_EXPECT_EQUAL( static_cast<size_t>( 2 ), rolls.size() );
-    if ( rolls.size() != 2 )
+    sw::vector<sw::RolledOption> listRoll;
+    sw::ItemOptionDef::reroll( listDef, 2, 0, random, listRoll );
+    SW_EXPECT_EQUAL( static_cast<size_t>( 2 ), listRoll.size() );
+    if ( listRoll.size() != 2 )
         return;
-    SW_EXPECT_TRUE( rolls[0]._id != rolls[1]._id );
-    const sw::RolledOption locked = rolls[0];
-    sw::ItemOptionDef::reroll( defs, 2, 1, random, rolls );
-    SW_EXPECT_TRUE( rolls[0]._id == locked._id && rolls[0]._value == locked._value );
+    SW_EXPECT_TRUE( listRoll[0]._id != listRoll[1]._id );
+    const sw::RolledOption locked = listRoll[0];
+    sw::ItemOptionDef::reroll( listDef, 2, 1, random, listRoll );
+    SW_EXPECT_TRUE( listRoll[0]._id == locked._id && listRoll[0]._value == locked._value );
 }
 
 SW_TEST_CASE( StoryRosterTest, KeepsProgressPerCharacterAndPlaysChatOnce )
 {
     sw::StoryRules rules;
-    rules._characters.push_back( sw::StoryCharacterDef{ "Ari", { "ari_1" } } );
-    rules._characters.push_back( sw::StoryCharacterDef{ "Bom", { "bom_1" } } );
-    rules._chats.push_back( sw::PartyChatDef{
+    rules._listCharacter.push_back( sw::StoryCharacterDef{ "Ari", { "ari_1" } } );
+    rules._listCharacter.push_back( sw::StoryCharacterDef{ "Bom", { "bom_1" } } );
+    rules._listChat.push_back( sw::PartyChatDef{
         "meet",
         { "Ari", "Bom" },
         { "ari_1" }

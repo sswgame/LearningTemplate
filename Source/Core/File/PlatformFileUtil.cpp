@@ -166,11 +166,11 @@ namespace sw
             {
                 static constexpr int32 kMaxNameAttempt = 1000;
                 const string_view      baseName        = PathUtil::getFileNamePart( path );
-                utf8                   dates[constant::buffer::kMax32]{};
+                utf8                   arrDate[constant::buffer::kMax32]{};
                 const time_t           deletionTime = ::time( nullptr );
                 tm                     localTime{};
                 (void)::localtime_r( &deletionTime, &localTime );
-                (void)::strftime( dates, sizeof( dates ), "%Y-%m-%dT%H:%M:%S", &localTime );
+                (void)::strftime( arrDate, sizeof( arrDate ), "%Y-%m-%dT%H:%M:%S", &localTime );
 
                 for ( int32 attempt = 0; attempt < kMaxNameAttempt; ++attempt )
                 {
@@ -190,7 +190,7 @@ namespace sw
                         return false;
                     }
                     StringBuilder<constant::buffer::kMax4096> text;
-                    text.appendFormat( "[Trash Info]\nPath=%#\nDeletionDate=%#\n", PercentUtil::encode( path, &PercentUtil::isUnreservedOrSlash ), dates ); // freedesktop `.trashinfo` 의 Path 는 URL 퍼센트 인코딩이다
+                    text.appendFormat( "[Trash Info]\nPath=%#\nDeletionDate=%#\n", PercentUtil::encode( path, &PercentUtil::isUnreservedOrSlash ), arrDate ); // freedesktop `.trashinfo` 의 Path 는 URL 퍼센트 인코딩이다
                     const bool bWritten = ::write( file, text.c_str(), text.size() ) == static_cast<ssize_t>( text.size() );
                     ::close( file );
                     const bool bNameTaken = ::access( destinationPath.c_str(), F_OK ) == 0; // rename 은 있는 파일을 덮어쓴다
@@ -385,27 +385,27 @@ namespace sw
 #endif
     }
 
-    bool PlatformFileUtil::moveToRecycleBin( const vector<AbsolutePath>& paths )
+    bool PlatformFileUtil::moveToRecycleBin( const vector<AbsolutePath>& listPath )
     {
-        if ( paths.empty() )
+        if ( listPath.empty() )
             return true;
 #if defined( SW_PLATFORM_WINDOWS )
         // 셸 파일 작업의 경로 목록은 경로마다 널 하나, 끝에 널 하나 더다. 셸은 `/` 를 구분자로 받지 않아 `\` 로 바꾼다.
-        vector<utf16> wideChars;
-        for ( const AbsolutePath& path : paths )
+        vector<utf16> listWideChar;
+        for ( const AbsolutePath& path : listPath )
         {
             const wstring widePath = StringUtil::utf8ToUTF16( path.c_str() );
             for ( const utf16 ch : widePath )
             {
-                wideChars.push_back( ch == L'/' ? L'\\' : ch );
+                listWideChar.push_back( ch == L'/' ? L'\\' : ch );
             }
-            wideChars.push_back( L'\0' );
+            listWideChar.push_back( L'\0' );
         }
-        wideChars.push_back( L'\0' );
+        listWideChar.push_back( L'\0' );
 
         SHFILEOPSTRUCTW operation{};
         operation.wFunc = FO_DELETE;
-        operation.pFrom = wideChars.data();
+        operation.pFrom = listWideChar.data();
         // FOF_NOCONFIRMATION 은 모든 대화상자에 "모두 예" 라 휴지통이 못 받는 항목(네트워크 드라이브 · 휴지통 크기를 넘는 파일)을 묻지 않고 영구 삭제한다.
         // FOF_WANTNUKEWARNING 이 그 경우만 다시 묻게 해, "아니요" 는 옮기지 않은 채 중단(`fAnyOperationsAborted`)으로 돌아온다.
         operation.fFlags = FOF_ALLOWUNDO | FOF_NOCONFIRMATION | FOF_WANTNUKEWARNING | FOF_NOERRORUI | FOF_SILENT;
@@ -414,7 +414,7 @@ namespace sw
         const string homeTrash = PlatformFileUtilInternal::findTrashFolder();
         if ( homeTrash.empty() || PlatformFileUtilInternal::ensureTrashFolder( homeTrash ) == false )
             return false;
-        for ( const AbsolutePath& path : paths )
+        for ( const AbsolutePath& path : listPath )
         {
             const string trashFolder = PlatformFileUtilInternal::findTrashFolderFor( path.str(), homeTrash );
             if ( trashFolder.empty() || PlatformFileUtilInternal::moveToTrash( path.str(), trashFolder ) == false )
@@ -496,10 +496,10 @@ namespace sw
             return kInvalidNativeFileHandle;
 #if defined( SW_PLATFORM_WINDOWS )
         // 힙 없이 스택에서 UTF-16 으로 바꾼다(StringUtil::utf8ToUTF16 은 할당한다).
-        utf16 widePaths[constant::buffer::kMax1024]{};
-        if ( MultiByteToWideChar( CP_UTF8, 0, pFilePath, -1, widePaths, static_cast<int32>( constant::buffer::kMax1024 ) ) == 0 )
+        utf16 arrWidePath[constant::buffer::kMax1024]{};
+        if ( MultiByteToWideChar( CP_UTF8, 0, pFilePath, -1, arrWidePath, static_cast<int32>( constant::buffer::kMax1024 ) ) == 0 )
             return kInvalidNativeFileHandle;
-        const HANDLE hFile = CreateFileW( widePaths, GENERIC_WRITE, 0, nullptr, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, nullptr );
+        const HANDLE hFile = CreateFileW( arrWidePath, GENERIC_WRITE, 0, nullptr, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, nullptr );
         if ( hFile == INVALID_HANDLE_VALUE )
             return kInvalidNativeFileHandle;
         return static_cast<NativeFileHandle>( reinterpret_cast<intptr_t>( hFile ) );

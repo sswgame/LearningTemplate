@@ -62,7 +62,7 @@ namespace sw
         /** @brief 머티리얼 파일의 확장자입니다. 에디터 종류 등록(`Editor/AssetTypeActions`)이 이 값을 씁니다. */
         static constexpr string_view kExtension = ".material";
         /** @brief 머티리얼 파일의 접미사입니다(쿠킹하지 않는다). */
-        static constexpr AssetSuffix kAssetSuffixes[] = {
+        static constexpr AssetSuffix kArrAssetSuffix[] = {
             { kExtension, AssetSuffixRole::Plain },
         };
 
@@ -74,7 +74,7 @@ namespace sw
          */
         using CreateKey = OwnerKey<Material>;
         /** @brief 머티리얼 에셋 종류입니다(등록은 `MaterialCache.cpp` 의 `SW_ASSET_TYPE`). 판 0. */
-        static constexpr AssetTypeDesc kAssetType{ "Material", kAssetSuffixes, static_cast<uint32>( SW_COUNT_OF( kAssetSuffixes ) ), {}, 0, {} };
+        static constexpr AssetTypeDesc kAssetType{ "Material", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} };
         /** @brief create() 전용 생성자입니다. 키 없이는 만들 수 없습니다. */
         explicit Material( const CreateKey& );
         /** @brief 빈 머티리얼을 Engine.dll 안에서 shared_ptr 로 만듭니다. Material 을 얻는 유일한 방법입니다. */
@@ -161,10 +161,10 @@ namespace sw
         /**
          * @brief 낡은 머티리얼들의 레이아웃을 한 번에 맞춥니다(셰이더 핫 리로드 · 매니페스트로 리플렉션 세대가 바뀐 뒤 전체 맞추기).
          * @details 리플렉션(`reflectMaterialSchema`, 셰이더 캐시 조회)은 `engine::parallelFor` 로 나눠 구하고, 맞추기(프로퍼티 · 바이트 · 오류 로그)는
-         *          부르는 스레드가 @p materials 차례대로 한다 — 결과와 로그 차례가 하나씩 맞출 때와 같다. 같은 머티리얼이 여럿 있으면 처음 것만 본다.
+         *          부르는 스레드가 @p listMaterial 차례대로 한다 — 결과와 로그 차례가 하나씩 맞출 때와 같다. 같은 머티리얼이 여럿 있으면 처음 것만 본다.
          *          게임 스레드만 부르고, 나눠 도는 동안 부르는 쪽은 기다리므로 머티리얼을 고치는 쪽이 없다. 디바이스가 없는 머티리얼은 건너뛴다.
          */
-        static void ensureShaderLayouts( const vector<Material*>& materials, const MaterialRenderInputs& inputs );
+        static void ensureShaderLayouts( const vector<Material*>& listMaterial, const MaterialRenderInputs& inputs );
         /**
          * @brief 프로퍼티 오프셋과 stride 가 지금 이 백엔드의 셰이더 레이아웃에 맞춰져 있는지 나타냅니다.
          * @details 다시 로드하면(`loadFromDetachedText`, 에셋 핫 리로드, 에디터 미리보기) XML 순서로 다시 쌓이므로 풀리고, 셰이더 리플렉션 캐시가
@@ -191,8 +191,8 @@ namespace sw
          *          못 읽은 텍스처는 엔진의 누락 텍스처 체커를 빌린다. 체커마저 못 읽으면 오류를 남기고 false 다(흰색으로 대신하지 않는다).
          */
         [[nodiscard]] bool resolveTextureAssets( IRHIDevice* pRHI );
-        /** @brief 이 머티리얼이 요청한 텍스처의 캐시 열쇠(`AssetIndex::toCacheKey` 를 요청 때 한 번 구한 것)를 @p outKeys 끝에 덧붙입니다(텍스처 밉 요청 우선순위가 프레임마다 쓴다). 뷰는 다음 슬롯 변경까지만 유효하다. */
-        void collectTextureCacheKeys( vector<string_view>& outKeys ) const;
+        /** @brief 이 머티리얼이 요청한 텍스처의 캐시 열쇠(`AssetIndex::toCacheKey` 를 요청 때 한 번 구한 것)를 @p outListKey 끝에 덧붙입니다(텍스처 밉 요청 우선순위가 프레임마다 쓴다). 뷰는 다음 슬롯 변경까지만 유효하다. */
+        void collectTextureCacheKeys( vector<string_view>& outListKey ) const;
         /** @brief resolveTextureAssets 가 빌린 텍스처를 캐시에 반환합니다. */
         void releaseTextureAssets();
         /** @brief 담은 텍스처 가운데 색 공간 알림을 기다리는 렌더 타깃이 있으면 true 입니다(`Texture2D::isAwaitingColorSpace`). 완료 감시(`MaterialPendingLoadTracker`)가 묻는다. */
@@ -236,7 +236,7 @@ namespace sw
          * @details 머티리얼을 바꾸지 않는다 — `setStaticSwitch` 뒤 `getCachedShaderDefines` · `getPermutationHash` 가 낼 값과 같다(같은 정의 함수 `computeShaderDefines`).
          *          쿠커(`ShaderCookRequestCollector`)와 런타임 PSO 미리 만들기(`MaterialCache` → `FramePSOManager::warmPinnedMaterialPSOs`)가 같은 조합을 쓴다.
          */
-        void collectRuntimeSwitchVariants( vector<vector<string>>& outDefines, vector<uint64>& outPermutationHashes ) const;
+        void collectRuntimeSwitchVariants( vector<vector<string>>& outListDefine, vector<uint64>& outListPermutationHash ) const;
         /**
          * @brief 플랫폼 · 품질 단계의 상한 둘을 정합니다. 머티리얼 품질 @p level(`RenderSettings::_materialQualityLevel`)과 셰이더 LOD @p maxShaderLOD(`RenderSettings::_maxShaderLOD`)다.
          * @details define 값은 에셋 값과 상한 중 낮은 쪽이다(`MaterialPermutation::appendQualityDefines` · `appendShaderLODDefine`). 엔진 머티리얼은 캐시가 정한다
@@ -258,7 +258,7 @@ namespace sw
         /** @brief 퍼뮤테이션 디스크립터를 반환합니다. */
         MaterialPermutationDef& getPermutations() { return _desc._permutations; }
         /** @brief 프로퍼티 목록을 반환합니다. */
-        const vector<MaterialProperty>& getProperties() const { return _data._properties; }
+        const vector<MaterialProperty>& getProperties() const { return _data._listProperty; }
         /** @brief 패킹된 상수 버퍼를 반환합니다. */
         const vector<uint8>& getBuffer() const { return _data._bytes; }
         /**
@@ -307,18 +307,18 @@ namespace sw
          */
         [[nodiscard]] bool isDrawnByPass( const MaterialPassFilter& filter ) const;
         /**
-         * @brief 정의 @p desc · 프로퍼티 @p properties 의 머티리얼이 퍼뮤테이션 정의 @p permutationDesc · 품질 상한 @p qualityLevel · 셰이더 LOD 상한 @p maxShaderLOD 로 낼 define 목록(정렬)을 만듭니다(`getCachedShaderDefines` 의 본문).
+         * @brief 정의 @p desc · 프로퍼티 @p listProperty 의 머티리얼이 퍼뮤테이션 정의 @p permutationDesc · 품질 상한 @p qualityLevel · 셰이더 LOD 상한 @p maxShaderLOD 로 낼 define 목록(정렬)을 만듭니다(`getCachedShaderDefines` 의 본문).
          * @details 값을 받는 정적 함수다. 읽기(`loadComposed`)가 옮기기 전의 새 정의로 기능 조합을 판정하고, 인스턴스는 런타임 스위치를 덮은 사본과 부모의 상한을 넘긴다.
          */
-        static void computeShaderDefines( const MaterialDef& desc, const vector<MaterialProperty>& properties, const MaterialPermutationDef& permutationDesc, MaterialQualityLevel qualityLevel,
-                                          uint32 maxShaderLOD, vector<string>& outDefines );
+        static void computeShaderDefines( const MaterialDef& desc, const vector<MaterialProperty>& listProperty, const MaterialPermutationDef& permutationDesc, MaterialQualityLevel qualityLevel,
+                                          uint32 maxShaderLOD, vector<string>& outListDefine );
         /** @brief define 목록의 퍼뮤테이션 해시입니다. define 부분은 `ShaderCooker::computePermutationHash` 이고 렌더 칸 해시를 섞는다(`getPermutationHash` 와 같은 규칙). */
-        uint64 computePermutationHash( const vector<string>& defines ) const;
+        uint64 computePermutationHash( const vector<string>& listDefine ) const;
         /**
          * @brief 런타임 스위치(`bShaderFeature="0"`)를 모두 끈 기본 변형의 define 목록(정렬)입니다. 런타임 스위치가 상한을 넘으면 에셋 상태 그대로입니다(그 조합만 쿠킹된다).
          * @details 변형 PSO 를 만드는 동안 배치를 이 변형으로 대신 그린다(`GPUShaderPermutation::_basePermutation`). 쿠커 · 미리 만들기가 모으는 조합에 들어 있어(`collectRuntimeSwitchVariants` 의 모두 끔) 배포에도 있다.
          */
-        void computeBaseShaderDefines( vector<string>& outDefines ) const;
+        void computeBaseShaderDefines( vector<string>& outListDefine ) const;
         /** @brief 퍼뮤테이션 해시를 반환합니다. define 에 렌더 상태 · 그리기 순서를 섞은 값이라 PSO 변형과 배치가 그것으로 갈린다. */
         uint64 getPermutationHash() const;
         /**
@@ -401,10 +401,10 @@ namespace sw
          */
         [[nodiscard]] bool applyShaderLayout( RHIBackend backend, const MaterialRenderInputs& inputs, const ShaderReflectionData* pReflection );
 
-        /** @brief 프로퍼티 목록이 바뀐 뒤 이름 표(`_propertyNames`)를 다시 만듭니다. */
+        /** @brief 프로퍼티 목록이 바뀐 뒤 이름 표(`_listPropertyName`)를 다시 만듭니다. */
         void rebuildPropertyNames();
-        /** @brief 읽은 프로퍼티 @p properties 를 런타임 상태로 받고 배치 · 바이트를 다시 쌓습니다. */
-        void applyProperties( vector<MaterialProperty>&& properties );
+        /** @brief 읽은 프로퍼티 @p listProperty 를 런타임 상태로 받고 배치 · 바이트를 다시 쌓습니다. */
+        void applyProperties( vector<MaterialProperty>&& listProperty );
         /** @brief 프로퍼티의 묶음 칸으로 묶음 목록을 다시 만듭니다(값은 다음 동기화에 받는다). */
         void rebuildCollectionBindings();
         /** @brief 묶음의 세대나 배치가 바뀐 프로퍼티 칸에 지금 값을 씁니다(`syncRenderState`). 프로퍼티의 파일 값(`_value`)은 그대로라 저장에 런타임 값이 섞이지 않는다. 그래서 직접 그리는 길과 인스턴스가 부모 바이트를 복사하는 길이 함께 따른다. */
@@ -458,10 +458,10 @@ namespace sw
         uint32                                   _shaderLayoutCacheGeneration;       /**< 레이아웃을 맞출 때의 ShaderReflectionLibrary 캐시 세대 */
         RHIBackend                               _shaderLayoutBackend;               /**< 레이아웃을 맞춘 백엔드. `_bShaderLayoutSynced` 일 때만 의미가 있다. */
         IRHIDevice*                              _pRHIDevice;
-        vector<TextureSlot>                      _textureSlots;       ///< 텍스처 프로퍼티 칸(자리 = 서수, 빈 칸 포함). `resolveTextureAssets` 가 채우고 `releaseTextureAssets` 가 비운다
-        vector<CollectionBinding>                _collectionBindings; ///< 묶음을 가리키는 프로퍼티(`MaterialParameterCollection`)
-        vector<hashed_string>                    _toggledSwitchNames; ///< 지금 상태가 읽은 파일과 다른 런타임 스위치(`setStaticSwitch` 가 더하고 뺀다, 다시 읽으면 빈다)
-        vector<hashed_string>                    _propertyNames;      ///< `_data._properties` 와 같은 순서의 이름. `findProperty` 가 프로퍼티마다 intern 하지 않고 정수로 비교한다
+        vector<TextureSlot>                      _listTextureSlot;       ///< 텍스처 프로퍼티 칸(자리 = 서수, 빈 칸 포함). `resolveTextureAssets` 가 채우고 `releaseTextureAssets` 가 비운다
+        vector<CollectionBinding>                _listCollectionBinding; ///< 묶음을 가리키는 프로퍼티(`MaterialParameterCollection`)
+        vector<hashed_string>                    _listToggledSwitchName; ///< 지금 상태가 읽은 파일과 다른 런타임 스위치(`setStaticSwitch` 가 더하고 뺀다, 다시 읽으면 빈다)
+        vector<hashed_string>                    _listPropertyName;      ///< `_data._listProperty` 와 같은 순서의 이름. `findProperty` 가 프로퍼티마다 intern 하지 않고 정수로 비교한다
 
         mutable MaterialDefineCache _defineCache;
         uint64                      _shaderPathHash;          ///< `getShaderPathHash`

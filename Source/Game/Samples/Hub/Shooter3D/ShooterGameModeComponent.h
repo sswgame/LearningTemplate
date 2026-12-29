@@ -51,7 +51,7 @@ namespace sw
     struct ShooterArenaMath
     {
         /** @brief 원(XZ)을 상자 밖으로 밀어냅니다. 상자 위(높이 이상)는 막지 않습니다. 뛰어 오른 경우입니다. */
-        static float3 resolveCircle( const vector<ShooterArenaBox>& boxes, const float3& position, float32 radius );
+        static float3 resolveCircle( const vector<ShooterArenaBox>& listBox, const float3& position, float32 radius );
     };
 
     class Archive;
@@ -74,7 +74,7 @@ namespace sw
         uint32            _appearanceSeed{ 0 }; ///< 외형 씨앗 — 복제 모습이 같은 얼굴이 되게 함께 보낸다
         float32           _yaw{ 0.0f };
         ShooterEnemyPhase _phase{ ShooterEnemyPhase::Rising };
-        uint8             _typeIndex{ 0 };     ///< 적 종류(`_enemyTypes` 의 자리, `kEliteTypeIndex` 는 정예)
+        uint8             _typeIndex{ 0 };     ///< 적 종류(`_listEnemyType` 의 자리, `kEliteTypeIndex` 는 정예)
         uint8             _teleportCount{ 0 }; ///< 순간 이동 번호(서버가 복제할 때 채운다)
 
         /** @brief 겨눌 몸통의 점입니다(절대). 자동 플레이 · 조준 보조 · 조준 치트가 같은 점을 겨눈다. */
@@ -148,7 +148,7 @@ namespace sw
      * @class ShooterGameModeComponent
      * @brief 아레나 한 판을 진행합니다. 플레이가 시작되면 막는 상자를 모으고 페이싱 감독(`AIDirector`, 데이터 `_pacingProfile` 과 `_spawnTable`)을 시작합니다.
      * @details 감독은 쌓기, 절정, 쉼 단계를 돌며 적 스폰(예산), 무리(절정 진입), 탄 채우기(쉼 진입), 수리(예산)를 정한다. 이 컴포넌트는 그 사건을 스켈레톤,
-     *          탄, 체력으로 바꾼다. 적은 종류(`ShooterEnemyType` — 프리팹 + 외형 프리셋)이고, 보통 적은 `_enemyTypes` 를 차례로 쓰고 정예는 `_eliteEnemyType` 이며 모습은 외형 프리셋과
+     *          탄, 체력으로 바꾼다. 적은 종류(`ShooterEnemyType` — 프리팹 + 외형 프리셋)이고, 보통 적은 `_listEnemyType` 를 차례로 쓰고 정예는 `_eliteEnemyType` 이며 모습은 외형 프리셋과
      *          스폰 순번 시드로 정한다. 긴장도 신호는 받은 피해(`reportPlayerDamage`), 쓰러뜨린 적, 가까운 적 수, 탄 부족이다. 웨이브 번호는
      *          감독의 순환 수에 1 을 더한 값이다. 스폰한 적과 효과는 핸들로 보관하고, 상태를 복원하면 정리한다(`despawnViews`). 적은 상태에 실은 기록대로 같은 복제 번호로 다시 세우고 시뮬레이션 상태를 입힌다.
      *          적의 AI 조종자는 적 폰의 자동 빙의가 만들고 폰과 함께 지워진다.
@@ -181,7 +181,7 @@ namespace sw
          * @brief 스폰 표의 항목 id 와 적 종류의 `_spawnEntryID` 가 서로 빠짐없이 맞는지 봅니다 — 표의 항목마다 종류가 하나는 있고, 종류는 모두 표에 있는 항목을 적는다.
          * @details 어긋난 것마다 `ShooterGameMode.SpawnEntryUnknown` 을 남긴다. `startPacing` 이 거짓이면 감독을 세우지 않는다. 어느 종류가 나오는지는 자리 순서(목록 차례)다.
          */
-        [[nodiscard]] static bool matchesSpawnTable( const SpawnTable& table, const vector<ShooterEnemyType>& types, string_view tableName );
+        [[nodiscard]] static bool matchesSpawnTable( const SpawnTable& table, const vector<ShooterEnemyType>& listType, string_view tableName );
 
         explicit ShooterGameModeComponent( GameObject& owner );
         ~ShooterGameModeComponent() override;
@@ -211,25 +211,25 @@ namespace sw
         void collectBoxes();
 
         // ---- 다른 컴포넌트가 읽는 것(PrePhysics 뒤의 그룹) ----
-        const vector<ShooterArenaBox>& getBoxes() const { return _boxes; }
+        const vector<ShooterArenaBox>& getBoxes() const { return _listBox; }
         /** @brief 이번 프레임의 움직이는 바닥입니다(네트가 움직이지 않는 몸 — 적 · 혼자 하는 플레이어). */
-        const vector<ShooterFloorStep>& getFloorSteps() const { return _floorSteps; }
+        const vector<ShooterFloorStep>& getFloorSteps() const { return _listFloorStep; }
         /** @brief 바닥 시각 @p fromSeconds 에서 @p toSeconds 까지의 걸음을 냅니다. 차례가 곧 바닥 번호다(서버 · 클라이언트가 같다). */
-        void computeFloorSteps( float64 fromSeconds, float64 toSeconds, vector<ShooterFloorStep>& outFloors ) const;
+        void computeFloorSteps( float64 fromSeconds, float64 toSeconds, vector<ShooterFloorStep>& outListFloor ) const;
         /** @brief 바닥 @p floorNumber(1 부터)의 그 시각 자세(절대)입니다. 없거나 사라졌으면 false 입니다. */
         [[nodiscard]] bool              tryComputeFloorPose( uint8 floorNumber, float64 seconds, float3& outPosition, float32& outYaw ) const;
-        const vector<ShooterEnemyView>& getEnemyViews() const { return _enemyViews; }
+        const vector<ShooterEnemyView>& getEnemyViews() const { return _listEnemyView; }
         /**
          * @brief 산 적을 조준 후보로 냅니다(자동 플레이 AI · 조준 보조). 자리는 겨눌 몸통의 점(`ShooterEnemyView::computeAimPoint`), id 는 적 오브젝트 핸들 값입니다.
          * @details 절대 눈 자리 @p eye 에서 막는 상자에 가리면 `_bVisible` 이 꺼집니다. 상자는 정적 강체를 만든 목록이라 물리 질의와 같은 벽이고, 틱(워커)에서도 부를 수 있습니다.
          */
-        void collectAimCandidates( const float3& eye, vector<LockOnCandidate>& outCandidates ) const;
+        void collectAimCandidates( const float3& eye, vector<LockOnCandidate>& outListCandidate ) const;
         /** @brief 복제 객체 번호 @p netObjectID 의 적 오브젝트입니다 — 쓰러졌지만 아직 거두지 않은 적도 든다(`getEnemyViews` 는 산 적만). 없으면 빈 핸들입니다. */
         [[nodiscard]] GameObjectHandle findEnemyObject( uint32 netObjectID ) const;
         /** @brief @p from 에서 가장 가까운 산 플레이어입니다(적이 이쪽으로 온다). 산 사람이 없으면 가장 가까운 쓰러진 사람이고, 판을 두는 사람이 없으면 nullptr 입니다. */
         const ShooterPlayerView* findNearestPlayer( const AbsolutePosition& from ) const;
         /** @brief 이번 프레임에 판을 두는 플레이어들입니다(혼자 · 클라이언트는 씬의 플레이어 하나, 서버는 접속한 몸마다 하나). */
-        const vector<ShooterPlayerView>& getPlayerViews() const { return _playerViews; }
+        const vector<ShooterPlayerView>& getPlayerViews() const { return _listPlayerView; }
         /** @brief 씬의 플레이어입니다. 네트 세션(`ShooterNetPawnComponent`)도 이 오브젝트에 있다. */
         GameObjectHandle getPlayer() const { return _player; }
         /** @brief 매치가 한 사람의 판을 끝내는 쓰러짐 횟수입니다. 그 전에는 자리에서 다시 태어난다. */
@@ -238,12 +238,12 @@ namespace sw
         void setResultKillCount( uint32 killCount ) { _resultKillCount = killCount; }
         /** @brief 스폰한 적 수입니다(쓰러져 정리를 기다리는 것 포함 — 진단 · 개발 기록이 읽는다). */
         FUNCTION( Watch = "Shooter.EnemyCount", Tooltip = "Enemies the shooter game mode has standing, corpses waiting to be removed included" )
-        uint32 getEnemyCount() const { return static_cast<uint32>( _enemies.size() ); }
+        uint32 getEnemyCount() const { return static_cast<uint32>( _listEnemy.size() ); }
         /** @brief 스폰한 적 @p index 의 오브젝트입니다(스폰 순서). */
-        GameObjectHandle getEnemyObject( uint32 index ) const { return _enemies[index]._object; }
+        GameObjectHandle getEnemyObject( uint32 index ) const { return _listEnemy[index]._object; }
         float32          getArenaHalfSize() const { return _arenaHalfSize; }
         /** @brief 콘텐츠 규칙 `difficulty` 값마다 사람이 받는 피해 배율입니다. */
-        const vector<float32>& getDifficultyScales() const { return _difficultyScales; }
+        const vector<float32>& getDifficultyScales() const { return _listDifficultyScale; }
         /** @brief 현재 웨이브입니다. 감독이 쌓기 단계로 돌아온 횟수에 1 을 더한 값입니다. */
         uint32            getWave() const { return static_cast<uint32>( _director.getCycle() + 1 ); }
         const AIDirector& getPacingDirector() const { return _director; }
@@ -264,7 +264,7 @@ namespace sw
         [[nodiscard]] FUNCTION( DevCommand = "shooter.spawn", Tooltip = "Stand one enemy of the type (appearance preset name, or elite) at x z" )
         bool spawnTypeAt( const hashed_string& type, float32 x, float32 z );
         /** @brief 매치 결과로 낼 처치 수(`kills`)입니다 — 매치를 끝낼 때만 모은다. */
-        void collectExtraResult( vector<MinigameResultValue>& outValues ) const override;
+        void collectExtraResult( vector<MinigameResultValue>& outListValue ) const override;
         void logStatus() const override;
 
     protected:
@@ -315,7 +315,7 @@ namespace sw
         struct RestoredEnemy
         {
             EnemyRecord                _record{}; ///< `_object` 는 쓰지 않는다
-            optional<ShooterEnemyView> _view{};   ///< 저장할 때 판 보기(`_enemyViews`)에 있던 이 적의 칸(쓰러진 적은 없다). 오브젝트 · 번호 · 얼굴 · 종류는 기록에서 채운다
+            optional<ShooterEnemyView> _view{};   ///< 저장할 때 판 보기(`_listEnemyView`)에 있던 이 적의 칸(쓰러진 적은 없다). 오브젝트 · 번호 · 얼굴 · 종류는 기록에서 채운다
         };
 
     private:
@@ -353,7 +353,7 @@ namespace sw
         /** @brief 스폰 자리 @p index 의 위치(절대)입니다. */
         float3 findSpawnPoint( const GameObjectManager& manager, uint32 index ) const;
         /** @brief 이 씬에 있는 적 종류의 번호면 true 입니다(상태 · 스냅샷 검사). */
-        bool isKnownType( uint8 typeIndex ) const { return typeIndex >= kBossTypeIndex || typeIndex < _enemyTypes.size(); }
+        bool isKnownType( uint8 typeIndex ) const { return typeIndex >= kBossTypeIndex || typeIndex < _listEnemyType.size(); }
         /** @brief 종류 @p typeIndex 의 적 오브젝트를 짝 열쇠 @p netObjectID 로 세우고 외형(@p seed)을 입힙니다. 규칙 컴포넌트가 없으면 오브젝트를 걷고 nullptr 입니다. */
         ShooterEnemyComponent* spawnEnemyObject( GameObjectManager& manager, uint8 typeIndex, uint32 seed, uint32 netObjectID );
         /** @brief 상태에서 읽은 적 하나를 다시 세웁니다. 세우지 못하면 오류를 남기고 감독의 예산 슬롯을 돌려줍니다(새 판의 적으로 대신 서지 않는다). */
@@ -365,7 +365,7 @@ namespace sw
                 return _eliteEnemyType;
             if ( typeIndex == kBossTypeIndex )
                 return _bossType;
-            return typeIndex == kInvaderTypeIndex ? _invaderType : _enemyTypes[typeIndex];
+            return typeIndex == kInvaderTypeIndex ? _invaderType : _listEnemyType[typeIndex];
         }
         /** @brief 적 하나를 걷습니다 — 종류의 풀 정책이 있으면 풀에 돌려주고(스폰 상태로 되돌린다), 없으면 외형 부품을 쉬게 한 뒤 지웁니다. @p inoutHandle 을 비웁니다. */
         void retireEnemy( GameObjectManager& manager, uint8 typeIndex, GameObjectHandle& inoutHandle );
@@ -379,7 +379,7 @@ namespace sw
         /** @brief 받은 스냅샷에 맞춰 복제 모습을 옮기고 · 세울 것을 쌓고 · 사라진 것을 지우며 적 목록을 채웁니다(네트 클라이언트). */
         void updateReplicaEnemies();
         void updatePlayerView();
-        /** @brief 판을 두는 플레이어 오브젝트를 `_playerScratchList` 에 차례로 모읍니다(혼자 · 클라이언트는 씬의 플레이어, 서버는 앉은 몸들). 보기의 차례가 이것이다. */
+        /** @brief 판을 두는 플레이어 오브젝트를 `_listPlayerScratch` 에 차례로 모읍니다(혼자 · 클라이언트는 씬의 플레이어, 서버는 앉은 몸들). 보기의 차례가 이것이다. */
         void collectPlayerObjects();
         /** @brief 자동 플레이가 다룰 플레이어 폰입니다. 네트 서버의 몸(조종은 클라이언트 입력)이거나 폰이 없으면 nullptr 입니다. */
         const PawnComponent* findAutoPlayPawn() const;
@@ -395,7 +395,7 @@ namespace sw
         PROPERTY( Required, Category = "Prefabs", DisplayName = "Auto Play Controller", Tooltip = "AI controller (with its behavior tree) that takes the player pawn while auto play is on" )
         AssetRef<PrefabAsset> _autoPlayPrefab;
         PROPERTY( Category = "Enemies", DisplayName = "Enemies", Tooltip = "Enemy types the regular spawns cycle through (seeded by the spawn order)" )
-        vector<ShooterEnemyType> _enemyTypes{};
+        vector<ShooterEnemyType> _listEnemyType{};
         PROPERTY( Category = "Enemies", DisplayName = "Elite Enemy", Tooltip = "Enemy type of the elite encounter" )
         ShooterEnemyType _eliteEnemyType{};
         PROPERTY( Category = "Enemies", DisplayName = "Invading Sniper", Tooltip = "Enemy type of the sniper that invades the round" )
@@ -409,11 +409,11 @@ namespace sw
         PROPERTY( Category = "Scene", DisplayName = "Player", Tooltip = "Object with the ShooterPlayerComponent" )
         GameObjectHandle _player{};
         PROPERTY( Category = "Scene", DisplayName = "Spawn Points", Tooltip = "Enemies rise at these objects, in order" )
-        vector<GameObjectHandle> _spawnPoints{};
+        vector<GameObjectHandle> _listSpawnPoint{};
         PROPERTY( Category = "Arena", DisplayName = "Arena Half Size", Min = 1.0, Units = m )
         float32 _arenaHalfSize{ 20.0f };
         PROPERTY( Category = "Arena", DisplayName = "Difficulty Scale", Tooltip = "Player damage taken per value of the content rule difficulty (empty: difficulty has no effect)" )
-        vector<float32> _difficultyScales{};
+        vector<float32> _listDifficultyScale{};
         PROPERTY( Category = "Pacing", DisplayName = "Pacing Profile", Tooltip = "AI director profile (*.director.xml): intensity, phases, encounter and reward pools" )
         AssetRef<AIDirectorProfile> _pacingProfile;
         PROPERTY( Category = "Pacing", DisplayName = "Spawn Table", Tooltip = "Enemy spawn budget (*.spawns.xml) the director scales per phase" )
@@ -438,43 +438,43 @@ namespace sw
         hashed_string _bestWaveStat{ "best_wave" };
 
         PROPERTY( Transient )
-        vector<ShooterArenaBox> _boxes;
+        vector<ShooterArenaBox> _listBox;
         PROPERTY( Transient )
-        vector<ArenaFloor> _floors; ///< 움직이는 바닥(번호 차례)
+        vector<ArenaFloor> _listFloor; ///< 움직이는 바닥(번호 차례)
         PROPERTY( RuntimeState )
-        vector<ShooterFloorStep> _floorSteps{}; ///< 이번 프레임의 바닥 걸음. 다음 틱의 몸이 읽는다
+        vector<ShooterFloorStep> _listFloorStep{}; ///< 이번 프레임의 바닥 걸음. 다음 틱의 몸이 읽는다
         PROPERTY( CustomState )
         float64 _floorStepStartSeconds; ///< 지난 프레임의 바닥 시각(다음 걸음의 시작). 바닥 장치의 씬 시각이라 판을 다시 열 때(`resetRuntimeState`) 0 으로 되돌리면 안 된다
         PROPERTY( CustomState )
-        vector<ShooterEnemyView>            _enemyViews; ///< 규칙이 틱 뒤에 적고 다음 틱이 읽는다. 상태에는 적 기록마다 싣는다(`RestoredEnemy::_view`)
-        shared_ptr<const AIDirectorProfile> _pProfile;   ///< 페이싱 프로필(공유 캐시의 한 벌, 떼어 내는 종류 — 다시 읽으면 감독이 번호를 이어 새 객체로 옮긴다)
+        vector<ShooterEnemyView>            _listEnemyView; ///< 규칙이 틱 뒤에 적고 다음 틱이 읽는다. 상태에는 적 기록마다 싣는다(`RestoredEnemy::_view`)
+        shared_ptr<const AIDirectorProfile> _pProfile;      ///< 페이싱 프로필(공유 캐시의 한 벌, 떼어 내는 종류 — 다시 읽으면 감독이 번호를 이어 새 객체로 옮긴다)
         BoundAssetRef<SpawnTable>           _pTable;
         PROPERTY( CustomState )
         AIDirector _director;
         PROPERTY( Transient )
-        vector<AIDirectorEvent> _directorEvents;
+        vector<AIDirectorEvent> _listDirectorEvent;
         PROPERTY( CustomState )
-        vector<EnemyRecord> _enemies; ///< 상태에는 `RestoredEnemy` 로 싣고 읽은 것은 다음 플러시가 다시 세운다
+        vector<EnemyRecord> _listEnemy; ///< 상태에는 `RestoredEnemy` 로 싣고 읽은 것은 다음 플러시가 다시 세운다
         PROPERTY( Transient )
         PrefabPool _effectPool;
         PROPERTY( Transient )
         PrefabPool _tracerPool;
         PROPERTY( Transient )
-        vector<EnemyRequest> _pendingEnemies;
+        vector<EnemyRequest> _listPendingEnemy;
         PROPERTY( Transient )
-        vector<RestoredEnemy> _restoredEnemies; ///< 상태에서 읽어 다음 플러시가 다시 세울 적(`serializeGameState`)
+        vector<RestoredEnemy> _listRestoredEnemy; ///< 상태에서 읽어 다음 플러시가 다시 세울 적(`serializeGameState`)
         PROPERTY( Transient )
-        vector<ShooterReplicatedEnemy> _replicaSamples; ///< 이번 프레임에 받은 적(네트 클라이언트)
+        vector<ShooterReplicatedEnemy> _listReplicaSample; ///< 이번 프레임에 받은 적(네트 클라이언트)
         PROPERTY( Transient )
-        vector<ShooterReplicatedEnemy> _pendingReplicas; ///< 틱 뒤에 세울 복제 모습
+        vector<ShooterReplicatedEnemy> _listPendingReplica; ///< 틱 뒤에 세울 복제 모습
         PROPERTY( Transient )
         MaterialTintCache _tintCache; ///< 효과 색(같은 색은 나눠 쓴다).
         PROPERTY( Transient )
         AutoPlayPossession _autoPlay; ///< 자동 플레이 AI 조종자(스폰한 것이며 정리할 목록에 들어 있다)와 플레이어 폰의 빙의
         PROPERTY( CustomState )
-        vector<ShooterPlayerView> _playerViews; ///< 규칙이 틱 뒤에 적고 다음 틱(AI 감각 · 적의 틱)이 읽는다. 상태에는 발 · 생사만 싣는다
+        vector<ShooterPlayerView> _listPlayerView; ///< 규칙이 틱 뒤에 적고 다음 틱(AI 감각 · 적의 틱)이 읽는다. 상태에는 발 · 생사만 싣는다
         PROPERTY( Transient )
-        vector<GameObjectHandle> _playerScratchList;
+        vector<GameObjectHandle> _listPlayerScratch;
         PROPERTY( Transient )
         optional<uint32> _resultKillCount; ///< 결과로 낼 처치 수(비었으면 이 판의 처치 수)
         PROPERTY( Transient )

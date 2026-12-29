@@ -40,15 +40,15 @@ namespace sw
         return loadFromDetachedText( bComposed ? string_view{ flatText } : string_view{ text }, path );
     }
 
-    bool SkeletonMirrorTable::tryMakeBoneMap( const Skeleton& skeleton, vector<uint32>& outMirroredBones, string_view sourceLabel ) const
+    bool SkeletonMirrorTable::tryMakeBoneMap( const Skeleton& skeleton, vector<uint32>& outListMirroredBone, string_view sourceLabel ) const
     {
-        outMirroredBones.resize( skeleton.getBoneCount() );
+        outListMirroredBone.resize( skeleton.getBoneCount() );
         for ( uint32 boneIndex = 0; boneIndex < skeleton.getBoneCount(); ++boneIndex )
         {
-            outMirroredBones[boneIndex] = boneIndex;
+            outListMirroredBone[boneIndex] = boneIndex;
         }
         bool bValid = true;
-        for ( const SkeletonMirrorPair& pair : _pairs )
+        for ( const SkeletonMirrorPair& pair : _listPair )
         {
             const optional<uint32> bone         = skeleton.findBoneIndex( pair._bone );
             const optional<uint32> mirroredBone = skeleton.findBoneIndex( pair._mirroredBone );
@@ -64,17 +64,17 @@ namespace sw
                 bValid = false;
                 continue;
             }
-            if ( outMirroredBones[*bone] != *bone || outMirroredBones[*mirroredBone] != *mirroredBone )
+            if ( outListMirroredBone[*bone] != *bone || outListMirroredBone[*mirroredBone] != *mirroredBone )
             {
                 SW_LOG_ERROR_ID( "SkeletonMirrorTable.BoneInTwoPairs", "Mirror table '%#': pair '%#' - '%#' reuses a bone that is already in another pair", sourceLabel, pair._bone.c_str(), pair._mirroredBone.c_str() );
                 bValid = false;
                 continue;
             }
-            outMirroredBones[*bone]         = *mirroredBone;
-            outMirroredBones[*mirroredBone] = *bone;
+            outListMirroredBone[*bone]         = *mirroredBone;
+            outListMirroredBone[*mirroredBone] = *bone;
         }
         if ( bValid == false )
-            outMirroredBones.clear();
+            outListMirroredBone.clear();
         return bValid;
     }
 
@@ -85,7 +85,7 @@ namespace sw
 
     SkeletonMirrorBoneMap::SkeletonMirrorBoneMap()
         : _table{}
-        , _mirroredBones{}
+        , _listMirroredBone{}
         , _builtRevision{}
         , _builtSkeletonID{}
     {
@@ -95,7 +95,7 @@ namespace sw
     {
         _table = SharedAssetRef<SkeletonMirrorTable>{ std::move( table ) };
         _builtSkeletonID.reset();
-        _mirroredBones.clear();
+        _listMirroredBone.clear();
     }
 
     const vector<uint32>* SkeletonMirrorBoneMap::getOrCreateBoneMap( const Skeleton& skeleton, string_view sourceLabel )
@@ -106,9 +106,9 @@ namespace sw
         {
             _builtSkeletonID = skeleton.getContentID();
             _builtRevision   = _table->getRevision();
-            (void)_table->tryMakeBoneMap( skeleton, _mirroredBones, sourceLabel ); // 틀리면 오류를 남기고 비운다 — 같은 내용으로 다시 만들지 않는다
+            (void)_table->tryMakeBoneMap( skeleton, _listMirroredBone, sourceLabel ); // 틀리면 오류를 남기고 비운다 — 같은 내용으로 다시 만들지 않는다
         }
-        return _mirroredBones.empty() ? nullptr : &_mirroredBones;
+        return _listMirroredBone.empty() ? nullptr : &_listMirroredBone;
     }
 
     SW_SHARED_ASSET_CACHE( SkeletonMirrorTable, SkeletonMirrorTable, SkeletonMirrorTable::kAssetType.withSuffixPathRule().withLoader( AssetTypeLoader::of<SkeletonMirrorTable>( MemoryTag::Animation ) ) );

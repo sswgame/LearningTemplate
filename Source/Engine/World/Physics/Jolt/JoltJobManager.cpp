@@ -28,7 +28,7 @@ namespace sw
 
     JoltJobManager::JoltJobManager( uint32 maxBarrierCount )
         : JPH::JobSystemWithBarrier{ maxBarrierCount }
-        , _executorSlots{}
+        , _arrExecutorSlot{}
         , _executorExit{}
         , _jobs{}
         , _queuedJob{ kMaxJobCount }
@@ -76,17 +76,17 @@ namespace sw
     void JoltJobManager::CreateJobs( const utf8* pJobName, JPH::ColorArg color, const JobFunction& jobFunction, JobHandle* pOutHandle, JPH::uint32 jobCount,
                                      JPH::uint32 dependencyCount )
     {
-        Job*        jobs[JoltJobManagerInternal::kQueueBatchCount];
+        Job*        arrJob[JoltJobManagerInternal::kQueueBatchCount];
         JPH::uint32 batchCount = 0;
         for ( JPH::uint32 jobIndex = 0; jobIndex < jobCount; ++jobIndex )
         {
-            jobs[batchCount]     = allocateJob( pJobName, color, jobFunction, dependencyCount );
-            pOutHandle[jobIndex] = JobHandle{ jobs[batchCount] };
+            arrJob[batchCount]   = allocateJob( pJobName, color, jobFunction, dependencyCount );
+            pOutHandle[jobIndex] = JobHandle{ arrJob[batchCount] };
             ++batchCount;
             if ( batchCount == JoltJobManagerInternal::kQueueBatchCount || jobIndex + 1 == jobCount )
             {
                 if ( dependencyCount == 0 )
-                    QueueJobs( jobs, batchCount );
+                    QueueJobs( arrJob, batchCount );
                 batchCount = 0;
             }
         }
@@ -166,7 +166,7 @@ namespace sw
         {
             if ( static_cast<int32>( slotIndex ) == JoltJobManagerInternal::t_executingSlot )
                 continue;
-            const ExecutorSlot& slot         = _executorSlots[slotIndex];
+            const ExecutorSlot& slot         = _arrExecutorSlot[slotIndex];
             const uint64        enteredCount = slot._enterCount.load( std::memory_order_acquire );
             while ( slot._exitCount.load( std::memory_order_acquire ) < enteredCount )
             {
@@ -200,7 +200,7 @@ namespace sw
             if ( _pTaskManager != nullptr )
             {
                 const uint32  slotIndex                 = MathUtil::min( _pTaskManager->getOrCreateCurrentThreadScratchSlot(), kMaxExecutorSlotCount - 1 );
-                ExecutorSlot& slot                      = _executorSlots[slotIndex];
+                ExecutorSlot& slot                      = _arrExecutorSlot[slotIndex];
                 const int32   previousSlot              = JoltJobManagerInternal::t_executingSlot;
                 JoltJobManagerInternal::t_executingSlot = static_cast<int32>( slotIndex );
                 slot._enterCount.fetch_add( 1, std::memory_order_acq_rel );

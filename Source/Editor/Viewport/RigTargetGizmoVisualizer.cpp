@@ -39,25 +39,25 @@ namespace sw::editor
                 if ( state._bAvailable == false )
                     return;
 
-                float32 views[kGizmoMatrixFloatCount];
-                float32 projs[kGizmoMatrixFloatCount];
-                float32 matrices[kGizmoMatrixFloatCount];
-                EditorViewportProjection::storeGizmoMatrix( views, state._view );
-                EditorViewportProjection::storeGizmoMatrix( projs, state._projection );
-                EditorViewportProjection::storeGizmoMatrix( matrices, state._world );
+                float32 arrView[kGizmoMatrixFloatCount];
+                float32 arrProj[kGizmoMatrixFloatCount];
+                float32 arrMatrix[kGizmoMatrixFloatCount];
+                EditorViewportProjection::storeGizmoMatrix( arrView, state._view );
+                EditorViewportProjection::storeGizmoMatrix( arrProj, state._projection );
+                EditorViewportProjection::storeGizmoMatrix( arrMatrix, state._world );
                 ImGuizmo::SetDrawlist( args._pDrawList );
                 ImGuizmo::SetRect( args._canvasPosition._x, args._canvasPosition._y, args._canvasSize._x, args._canvasSize._y );
                 ImGuizmo::Enable( true );
                 const ImGuizmo::OPERATION operation = state._bRotate ? ImGuizmo::ROTATE : ImGuizmo::TRANSLATE;
                 float4x4                  movedWorld{};
-                const bool                bMoved = ImGuizmo::Manipulate( views, projs, operation, ImGuizmo::LOCAL, matrices, nullptr, nullptr );
+                const bool                bMoved = ImGuizmo::Manipulate( arrView, arrProj, operation, ImGuizmo::LOCAL, arrMatrix, nullptr, nullptr );
                 if ( bMoved )
-                    EditorViewportProjection::loadGizmoMatrix( movedWorld, matrices );
+                    EditorViewportProjection::loadGizmoMatrix( movedWorld, arrMatrix );
                 // 잡기 스냅샷이 없다(되돌리기는 놓을 때 쓴 파일 글 전후) — 누름은 넘기지 않는다.
-                vector<EditorGizmoCommand> commands;
-                edit._drag.stepSingle( EditorGizmoTarget{ state._object, state._world }, false, ImGuizmo::IsUsing(), bMoved ? &movedWorld : nullptr, false, commands );
-                if ( commands.empty() == false )
-                    edit.apply( commands );
+                vector<EditorGizmoCommand> listCommand;
+                edit._drag.stepSingle( EditorGizmoTarget{ state._object, state._world }, false, ImGuizmo::IsUsing(), bMoved ? &movedWorld : nullptr, false, listCommand );
+                if ( listCommand.empty() == false )
+                    edit.apply( listCommand );
             }
         };
     } // namespace

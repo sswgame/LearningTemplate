@@ -8,8 +8,8 @@ Scripts/assets/asset_guid.py
   py -3 -m Scripts asset-ids --redirect <지울 id> <남길 id>  # 두 에셋을 합친다 — 지울 쪽을 가리키던 참조가 남길 쪽으로 풀리는 줄을 리다이렉트 표에 적는다(그 뒤 지울 쪽을 지운다)
 
 - 정체성은 모든 파일이 곁의 `<파일>.meta`
-  (`<AssetMeta _guid="…" _source="<파일 이름>" />`, 원본이 저장소 밖에 있으면 `_source="store:<SHA-256>/<파일 이름>"`, 그 에셋만의 임포트 예외는 자식 `<_importOverrides>` 의 `<AssetImportOverride _key _value/>`,
-  임포트 산출물 표는 자식 `<_outputs>` 의 `<AssetImportOutput _name _guid/>`)에 든다. GUID 는 소문자 16진 32 자 하나의 철자다.
+  (`<AssetMeta _guid="…" _source="<파일 이름>" />`, 원본이 저장소 밖에 있으면 `_source="store:<SHA-256>/<파일 이름>"`, 그 에셋만의 임포트 예외는 자식 `<_listImportOverride>` 의 `<AssetImportOverride _key _value/>`,
+  임포트 산출물 표는 자식 `<_listOutput>` 의 `<AssetImportOutput _name _guid/>`)에 든다. GUID 는 소문자 16진 32 자 하나의 철자다.
   임포트 산출물(원본과 같은 콘텐츠 경로에 두고 LFS 로 커밋한다)의 GUID 는 원본 `.meta` 의 산출물 표 줄이다(유니티 `.meta` 의 하위 에셋 표 자리) — 임포터가 결과에 맞춰 쓴다.
   표와 산출물의 어긋남은 `import-outputs` 가 찾는다.
 - `--fix` 는 조용히 새 GUID 를 만들지 않는다: `.meta` 를 잃은 파일은 HEAD 의 같은 `.meta` 에 있던 GUID 를 되살리고, 짝 잃은 `.meta` 는 원본을 내용(HEAD 의 블롭 해시)
@@ -67,7 +67,7 @@ class ImportedFolder:
     list_output_suffix: tuple[str, ...]   # 그 원본에서 나오는 산출물의 접미사 — 나오지 않는 종류(손으로 적은 표정 · 리그 표)는 산출물로 풀리지 않는다
     generated_referrers: bool   # 산출물 안의 글 에셋(임포터가 쓴 머티리얼 · 프리팹)은 참조자로 훑지 않는다 — 임포터의 몫이다
     packed_source: bool = False   # 원본이 원본 도메인이 아니라 콘텐츠 트리의 `folder` 에 있고 원본도 팩에 담는다(C++ `AssetImportedFolder::isExcludedFromPack`)
-    list_format: tuple[tuple[str, str], ...] = ()   # (접미사, 형식 폴더) — 이 접미사의 산출물은 원본 줄기 곁이 아니라 그 형식 폴더에 둔다. 폴더 이름이 산출물 이름의 첫 마디다(`/materials/…`) — C++ `_formatFolders`
+    list_format: tuple[tuple[str, str], ...] = ()   # (접미사, 형식 폴더) — 이 접미사의 산출물은 원본 줄기 곁이 아니라 그 형식 폴더에 둔다. 폴더 이름이 산출물 이름의 첫 마디다(`/materials/…`) — C++ `_listFormatFolder`
 
     # 원본 폴더 자리는 아래 두 메서드에만 둔다. move-asset · 참조 검사 사례가 이 둘을 거친다.
     def make_source_path(self, head: str, tail: str) -> str:
@@ -150,24 +150,24 @@ class Issue:
 
 def load_rules(project_root: Path) -> Rules:
     document = require_config(project_root / RULES_PATH)
-    list_skip = document.get(RulesField._skipPatterns)
+    list_skip = document.get(RulesField._listSkipPattern)
     if not isinstance(list_skip, list) or not list_skip or not all(isinstance(item, str) and item for item in list_skip):
-        raise ValueError(f"{RULES_PATH}: '{RulesField._skipPatterns}' 는 빈 글이 없는 목록이어야 한다")
+        raise ValueError(f"{RULES_PATH}: '{RulesField._listSkipPattern}' 는 빈 글이 없는 목록이어야 한다")
     list_imported = []
-    for entry in document.get(RulesField._importedFolders) or []:
-        required = {FolderField._folder, FolderField._sourceExtensions, FolderField._outputSuffixes, FolderField._bGeneratedReferrers}
+    for entry in document.get(RulesField._listImportedFolder) or []:
+        required = {FolderField._folder, FolderField._listSourceExtension, FolderField._listOutputSuffix, FolderField._bGeneratedReferrers}
         packed = entry.get(FolderField._bPackedSource, False) if isinstance(entry, dict) else False
-        list_format = entry.get(FolderField._formatFolders, []) if isinstance(entry, dict) else []
-        if not (isinstance(entry, dict) and required <= set(entry) <= required | {FolderField._bPackedSource, FolderField._formatFolders}
+        list_format = entry.get(FolderField._listFormatFolder, []) if isinstance(entry, dict) else []
+        if not (isinstance(entry, dict) and required <= set(entry) <= required | {FolderField._bPackedSource, FolderField._listFormatFolder}
                 and isinstance(list_format, list) and all(isinstance(row, dict) and set(row) == {FormatField._suffix, FormatField._folder} and all(isinstance(text, str) and text for text in row.values())
                                                           for row in list_format)
                 and isinstance(entry[FolderField._bGeneratedReferrers], bool) and isinstance(packed, bool)
-                and all(isinstance(text, str) and text for text in (entry[FolderField._folder], *entry[FolderField._sourceExtensions], *entry[FolderField._outputSuffixes]))):
-            raise ValueError(f"{RULES_PATH}: {RulesField._importedFolders} 의 원소가 틀렸다: {entry}")
-        list_imported.append(ImportedFolder(entry[FolderField._folder], tuple(entry[FolderField._sourceExtensions]), tuple(entry[FolderField._outputSuffixes]), entry[FolderField._bGeneratedReferrers], packed,
+                and all(isinstance(text, str) and text for text in (entry[FolderField._folder], *entry[FolderField._listSourceExtension], *entry[FolderField._listOutputSuffix]))):
+            raise ValueError(f"{RULES_PATH}: {RulesField._listImportedFolder} 의 원소가 틀렸다: {entry}")
+        list_imported.append(ImportedFolder(entry[FolderField._folder], tuple(entry[FolderField._listSourceExtension]), tuple(entry[FolderField._listOutputSuffix]), entry[FolderField._bGeneratedReferrers], packed,
                                             tuple((row[FormatField._suffix], row[FormatField._folder]) for row in list_format)))
     if not list_imported:
-        raise ValueError(f"{RULES_PATH}: {RulesField._importedFolders} 가 없다")
+        raise ValueError(f"{RULES_PATH}: {RulesField._listImportedFolder} 가 없다")
     return Rules(tuple(item.lower() for item in list_skip), tuple(list_imported))
 
 
@@ -202,7 +202,7 @@ def iterate_imported_sources(output_id: str, list_imported: tuple[ImportedFolder
 
     산출물 자리는 사람이 적는 뿌리의 맨 id 이고 원본은 그 콘텐츠 경로의 어느 조상이다: `x/models/a/b/c.mesh` 는 `raw/x/models/a/b/c.glb` → `…/a/b.glb` → `…/a.glb` 순서다.
     형식 폴더로 나누는 산출물(모델의 `.material` · `.animclip` · `.skeleton.xml`)은 줄기 꼴로 되돌려 푼다: `x/materials/a/b/c.material` 은 `raw/x/models/a/b.glb` 의 `/materials/c.material` 이다.
-    그 원본에서 나오지 않는 종류의 파일(`_outputSuffixes` 밖)은 내지 않는다. 폴더는 접미사를 보지 않는다."""
+    그 원본에서 나오지 않는 종류의 파일(`_listOutputSuffix` 밖)은 내지 않는다. 폴더는 접미사를 보지 않는다."""
     content_id = output_id.lower()
     if not content_id or find_import_source_content_id(content_id) or content_id == IMPORT_SOURCE_DOMAIN:
         return
@@ -377,13 +377,13 @@ def make_meta_text(source_id: str, guid: str, overrides: Overrides = (), old_sou
     blocks = ""
     if overrides:
         items = "".join(f"\t\t<AssetImportOverride {OverrideField._key}={quote_attribute(key)} {OverrideField._value}={quote_attribute(value)} />\n" for key, value in overrides)
-        blocks += f"\t<{MetaField._importOverrides}>\n{items}\t</{MetaField._importOverrides}>\n"
+        blocks += f"\t<{MetaField._listImportOverride}>\n{items}\t</{MetaField._listImportOverride}>\n"
     if outputs:
         items = "".join(f"\t\t<AssetImportOutput {OutputField._name}={quote_attribute(name)} {OutputField._guid}={quote_attribute(output_guid)} />\n" for name, output_guid in outputs)
-        blocks += f"\t<{MetaField._outputs}>\n{items}\t</{MetaField._outputs}>\n"
+        blocks += f"\t<{MetaField._listOutput}>\n{items}\t</{MetaField._listOutput}>\n"
     if remaps:
         items = "".join(f"\t\t<AssetMaterialRemap {RemapField._slot}={quote_attribute(slot)} {RemapField._material}={quote_attribute(material)} />\n" for slot, material in remaps)
-        blocks += f"\t<{MetaField._materialRemaps}>\n{items}\t</{MetaField._materialRemaps}>\n"
+        blocks += f"\t<{MetaField._listMaterialRemap}>\n{items}\t</{MetaField._listMaterialRemap}>\n"
     return "\n".join(wrap_long_line(line) for line in f"{head}>\n{blocks}</AssetMeta>".split("\n"))
 
 
@@ -397,7 +397,7 @@ def parse_meta(text: str) -> tuple[str, str, Overrides, Outputs, Remaps] | None:
     if root.tag != "AssetMeta" or set(root.attrib) != {MetaField._guid, MetaField._source} or not is_guid(root.attrib[MetaField._guid]) or _split_source(root.attrib[MetaField._source]) is None:
         return None
     list_block = list(root)
-    order = (MetaField._importOverrides, MetaField._outputs, MetaField._materialRemaps)   # C++ 칸 순서
+    order = (MetaField._listImportOverride, MetaField._listOutput, MetaField._listMaterialRemap)   # C++ 칸 순서
     list_tag = [block.tag for block in list_block]
     if any(tag not in order for tag in list_tag) or list_tag != sorted(set(list_tag), key=order.index) or any(block.attrib for block in list_block):
         return None
@@ -405,11 +405,11 @@ def parse_meta(text: str) -> tuple[str, str, Overrides, Outputs, Remaps] | None:
     outputs: Outputs = ()
     remaps: Remaps = ()
     for block in list_block:
-        if block.tag == MetaField._importOverrides:
+        if block.tag == MetaField._listImportOverride:
             if any(item.tag != "AssetImportOverride" or set(item.attrib) != {OverrideField._key, OverrideField._value} or len(item) for item in block):
                 return None
             overrides = tuple((item.attrib[OverrideField._key], item.attrib[OverrideField._value]) for item in block)
-        elif block.tag == MetaField._outputs:
+        elif block.tag == MetaField._listOutput:
             if any(item.tag != "AssetImportOutput" or set(item.attrib) != {OutputField._name, OutputField._guid} or len(item) or not item.attrib[OutputField._name] or not is_guid(item.attrib[OutputField._guid]) for item in block):
                 return None
             outputs = tuple((item.attrib[OutputField._name], item.attrib[OutputField._guid]) for item in block)

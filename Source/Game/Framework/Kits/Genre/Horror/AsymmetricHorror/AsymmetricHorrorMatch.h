@@ -341,7 +341,7 @@ namespace sw
         float32 computeSurvivorSpeed( int32 survivor ) const;
         float32 computeKillerSpeed() const;
         /** @brief 살인마 봇의 `AIPerception::sense` 에 넣을 자극을 모읍니다. 숨지 않은 생존자의 몸(시각)과 이번 걸음에 낸 소리(청각)입니다. */
-        void                       collectKillerStimuli( vector<AIStimulus>& outStimulusEntries ) const;
+        void                       collectKillerStimuli( vector<AIStimulus>& outListStimulusEntry ) const;
         const InteractionProgress* findActivityProgress( int32 survivor ) const;
         void                       makeSnapshot( AsymmetricHorrorSnapshot& outSnapshot ) const;
         /**
@@ -352,17 +352,17 @@ namespace sw
          *        살인마 id 가 지금 설정과 다르거나, 바이트가 깨졌거나, 값이 범위 밖이거나 서로 맞지 않으면(`isStateConsistent`) false 를 반환하고 상태는 그대로입니다.
          */
         SW_DECLARE_STATE_IO();
-        void pollEvents( vector<AsymmetricHorrorEvent>& outEvents );
+        void pollEvents( vector<AsymmetricHorrorEvent>& outListEvent );
 
         const AsymmetricHorrorSurvivor*  findSurvivor( int32 survivor ) const;
-        int32                            getSurvivorCount() const { return static_cast<int32>( _survivors.size() ); }
+        int32                            getSurvivorCount() const { return static_cast<int32>( _listSurvivor.size() ); }
         const AsymmetricHorrorKiller&    getKiller() const { return _killer; }
         const AsymmetricHorrorGenerator* findGenerator( int32 generator ) const;
         const AsymmetricHorrorGate*      findGate( int32 gate ) const;
         const AsymmetricHorrorWindow*    findWindow( int32 window ) const;
         PalletState                      getPalletState( int32 pallet ) const;
-        int32                            getGeneratorCount() const { return static_cast<int32>( _generators.size() ); }
-        int32                            getGateCount() const { return static_cast<int32>( _gates.size() ); }
+        int32                            getGeneratorCount() const { return static_cast<int32>( _listGenerator.size() ); }
+        int32                            getGateCount() const { return static_cast<int32>( _listGate.size() ); }
         /** @brief 상호작용 거리(카탈로그 규칙)를 반환합니다. */
         float32 getInteractRange() const;
         /** @brief 생존자 팀 번호(`getMatch().getWinningTeam()` 과 견준다)를 반환합니다. `start` 전이면 -1 입니다. */
@@ -435,23 +435,23 @@ namespace sw
         PROPERTY( CustomState )
         AsymmetricHorrorMatchRules _settings;
         PROPERTY( CustomState )
-        vector<AsymmetricHorrorSurvivor> _survivors;
+        vector<AsymmetricHorrorSurvivor> _listSurvivor;
         PROPERTY( CustomState )
-        vector<AsymmetricHorrorGenerator> _generators;
+        vector<AsymmetricHorrorGenerator> _listGenerator;
         PROPERTY( CustomState )
-        vector<AsymmetricHorrorGate> _gates;
+        vector<AsymmetricHorrorGate> _listGate;
         PROPERTY( CustomState )
-        vector<AsymmetricHorrorWindow> _windows;
+        vector<AsymmetricHorrorWindow> _listWindow;
         PROPERTY( CustomState )
-        vector<float3> _hooks;
+        vector<float3> _listHook;
         PROPERTY( CustomState )
-        vector<AsymmetricHorrorPallet> _pallets;
+        vector<AsymmetricHorrorPallet> _listPallet;
         PROPERTY( CustomState )
-        vector<AsymmetricHorrorLocker> _lockers;
+        vector<AsymmetricHorrorLocker> _listLocker;
         PROPERTY( Transient )
         NotificationBuffer<AsymmetricHorrorEvent> _eventBuffer;
         PROPERTY( Transient )
-        vector<InteractionEvent> _interactionScratchList;
+        vector<InteractionEvent> _listInteractionScratch;
         PROPERTY( CustomState )
         MatchState _match;
         PROPERTY( RuntimeState )

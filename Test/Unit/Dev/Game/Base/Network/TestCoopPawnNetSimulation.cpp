@@ -39,18 +39,18 @@ using namespace sw;
 
 namespace
 {
-    constexpr const utf8* kPawnPrefab = "<Prefab formatVersion=\"0\" name=\"CoopPawn\"><GameObject _schemaVersion=\"0\" _name=\"CoopPawn\" _bActive=\"true\"><_components>"
+    constexpr const utf8* kPawnPrefab = "<Prefab formatVersion=\"0\" name=\"CoopPawn\"><GameObject _schemaVersion=\"0\" _name=\"CoopPawn\" _bActive=\"true\"><_listComponent>"
                                         "<CharacterControllerComponent _localID=\"11\" _componentName=\"CharacterControllerComponent\" _bActive=\"true\" _localPosition=\"0,0.05,0\""
                                         " _radius=\"0.3\" _halfHeight=\"0.6\" _gravityScale=\"1\" _layer=\"Character\" />"
                                         "<PawnComponent _localID=\"12\" _componentName=\"PawnComponent\" _bActive=\"true\" _moveAction=\"Move\" _lookAction=\"None\" _upAction=\"None\" />"
                                         "<CharacterMovementComponent _localID=\"13\" _componentName=\"CharacterMovementComponent\" _bActive=\"true\" _sprintButton=\"None\" _jumpButton=\"None\""
                                         " _walkSpeed=\"3.5\" _sprintSpeed=\"3.5\" />"
-                                        "</_components></GameObject></Prefab>";
+                                        "</_listComponent></GameObject></Prefab>";
 
-    constexpr const utf8* kPickupPrefab = "<Prefab formatVersion=\"0\" name=\"Pickup\"><GameObject _schemaVersion=\"0\" _name=\"Pickup\" _bActive=\"true\"><_components>"
+    constexpr const utf8* kPickupPrefab = "<Prefab formatVersion=\"0\" name=\"Pickup\"><GameObject _schemaVersion=\"0\" _name=\"Pickup\" _bActive=\"true\"><_listComponent>"
                                           "<SceneComponent _localID=\"21\" _componentName=\"SceneComponent\" _bActive=\"true\" />"
                                           "<PickupComponent _localID=\"22\" _componentName=\"PickupComponent\" _bActive=\"true\" />"
-                                          "</_components></GameObject></Prefab>";
+                                          "</_listComponent></GameObject></Prefab>";
 
     struct CoopPawnNetSimulationGame final : public INetSimulationGame
     {
@@ -79,13 +79,13 @@ namespace
             pGroupObject->addComponent<PartyNetSessionComponent>();
             pGroupObject->addComponent<CoopPawnNetSessionComponent>();
 
-            vector<CoopSeatDef> seats( 2 );
+            vector<CoopSeatDef> listSeat( 2 );
             GameObject*         pFirst = manager.createGameObject( hashed_string( "Player0" ) );
             pFirst->addComponent<PlayerControllerComponent>();
-            seats[0]._player = pFirst->getHandle();
-            seats[1]._player = manager.createGameObject( hashed_string( "Player1" ) )->getHandle();
+            listSeat[0]._player = pFirst->getHandle();
+            listSeat[1]._player = manager.createGameObject( hashed_string( "Player1" ) )->getHandle();
 
-            test::ReflectedFieldRead::edit<vector<CoopSeatDef>>( *pGroup, "_seatDefs" )  = std::move( seats );
+            test::ReflectedFieldRead::edit<vector<CoopSeatDef>>( *pGroup, "_listSeatDef" )  = std::move( listSeat );
             test::ReflectedFieldRead::edit<AssetRef<PrefabAsset>>( *pGroup, "_pawnPrefab" ) = string_view{ _prefabID };
             return nullptr;
         }
@@ -489,8 +489,8 @@ SW_TEST_CASE( CoopPawnNetSimulationTest, DroppedPickupStateOutsideItsRangeIsReje
 SW_TEST_CASE( CoopPawnNetSimulationTest, StateOutsideItsRangeIsRejected )
 {
     CoopPawnNetState state;
-    state._bodies.resize( 2 );
-    state._bodies[1]._position = float3{ 1.0f, 2.0f, 3.0f };
+    state._listBody.resize( 2 );
+    state._listBody[1]._position = float3{ 1.0f, 2.0f, 3.0f };
     state._ownSeat               = 1;
 
     const auto readBack = []( const CoopPawnNetState& source )
@@ -502,7 +502,7 @@ SW_TEST_CASE( CoopPawnNetSimulationTest, StateOutsideItsRangeIsRejected )
     SW_EXPECT_TRUE( readBack( state ) );
 
     CoopPawnNetState farBody      = state;
-    farBody._bodies[0]._position = float3{ CoopPawnNetState::kMaxPosition * 2.0f, 0.0f, 0.0f };
+    farBody._listBody[0]._position = float3{ CoopPawnNetState::kMaxPosition * 2.0f, 0.0f, 0.0f };
     SW_EXPECT_FALSE( readBack( farBody ) );
 
     CoopPawnNetState badSeat = state;
@@ -510,11 +510,11 @@ SW_TEST_CASE( CoopPawnNetSimulationTest, StateOutsideItsRangeIsRejected )
     SW_EXPECT_FALSE( readBack( badSeat ) );
 
     CoopPawnNetState manyBodies = state;
-    manyBodies._bodies.resize( CoopGroupComponent::kMaxSeat + 1u );
+    manyBodies._listBody.resize( CoopGroupComponent::kMaxSeat + 1u );
     SW_EXPECT_FALSE( readBack( manyBodies ) );
 
     CoopPickupNetState manyPickups;
-    manyPickups._aliveIDs.resize( CoopPickupNetState::kMaxPickups + 1u, 2u );
+    manyPickups._listAliveID.resize( CoopPickupNetState::kMaxPickups + 1u, 2u );
     vector<uint8>      bytes;
     CoopPickupNetState loaded;
     SW_REQUIRE_TRUE( StateIO::writeBytes( manyPickups, bytes ) );

@@ -25,20 +25,20 @@ namespace sw::editor
 
         // 콘텐츠 브라우저가 호출하는 순수 함수 모음입니다. 언리얼 Content Browser 의 브레드크럼에 해당합니다.
         /** @brief 즐겨찾기에서 들어간 폴더의 브레드크럼을 만듭니다. `{ "Favorites", "" }, { @p label, @p absolutePath }` 입니다. */
-        static void makeFavoriteTrail( string_view label, const AbsolutePath& absolutePath, vector<ContentBrowserBreadcrumb>& outBreadcrumbs );
+        static void makeFavoriteTrail( string_view label, const AbsolutePath& absolutePath, vector<ContentBrowserBreadcrumb>& outListBreadcrumb );
 
         /**
          * @brief 루트 아래 폴더의 브레드크럼을 만듭니다. 루트 조각과, 루트에서 @p folderAbs 까지의 폴더마다 한 조각을 둡니다.
          * @details @p folderAbs 가 루트 아래가 아니면 루트 조각 없이 그 폴더 한 조각만 둔다.
          */
-        static void makeFolderTrail( string_view rootLabel, const AbsolutePath& rootAbs, const AbsolutePath& folderAbs, vector<ContentBrowserBreadcrumb>& outBreadcrumbs );
+        static void makeFolderTrail( string_view rootLabel, const AbsolutePath& rootAbs, const AbsolutePath& folderAbs, vector<ContentBrowserBreadcrumb>& outListBreadcrumb );
 
         /** @brief 현재 브레드크럼 끝에 하위 폴더 조각 하나를 추가합니다. 이름은 폴더 이름입니다. */
-        static void appendChildBreadcrumb( const AbsolutePath& childAbs, vector<ContentBrowserBreadcrumb>& inoutBreadcrumbs );
+        static void appendChildBreadcrumb( const AbsolutePath& childAbs, vector<ContentBrowserBreadcrumb>& inoutListBreadcrumb );
     };
 
     /** @brief 폴더의 직속 하위 폴더 절대 경로를 디스크에서 읽어 채우는 함수 타입입니다(`EditorFolderListing::collectChildFolders`). */
-    using ContentBrowserFolderScanFunction = void ( * )( const AbsolutePath& folderAbs, vector<AbsolutePath>& outChildren );
+    using ContentBrowserFolderScanFunction = void ( * )( const AbsolutePath& folderAbs, vector<AbsolutePath>& outListChild );
 
     /**
      * @class ContentBrowserFolderCache
@@ -58,12 +58,12 @@ namespace sw::editor
          */
         const vector<AbsolutePath>& loadChildFolders( const AbsolutePath& folderAbs );
         /** @brief 읽어 둔 것을 모두 버립니다. 다음에 물으면 다시 읽습니다. */
-        void clear() { _childFolderMap.clear(); }
+        void clear() { _mapChildFolder.clear(); }
         /** @brief 읽어 둔 폴더 수를 반환합니다. */
-        uint32 getCachedFolderCount() const { return static_cast<uint32>( _childFolderMap.size() ); }
+        uint32 getCachedFolderCount() const { return static_cast<uint32>( _mapChildFolder.size() ); }
 
     private:
-        unordered_map<string, unique_ptr<vector<AbsolutePath>>> _childFolderMap; ///< 정규화한 폴더 경로에서 하위 폴더로의 대응이다. 값을 힙에 두므로 테이블이 커져도 참조가 유효하다
+        unordered_map<string, unique_ptr<vector<AbsolutePath>>> _mapChildFolder; ///< 정규화한 폴더 경로에서 하위 폴더로의 대응이다. 값을 힙에 두므로 테이블이 커져도 참조가 유효하다
         ContentBrowserFolderScanFunction                        _pfnScan;
         string                                                  _keyScratch; ///< 조회 키를 짓는 자리다. 트리가 보이는 노드마다 프레임마다 묻는다 — 용량을 다시 써 물을 때마다 글을 잡지 않는다
     };
@@ -72,7 +72,7 @@ namespace sw::editor
     struct ContentBrowserHistoryEntry
     {
         AbsolutePath                     _folderPathAbs;
-        vector<ContentBrowserBreadcrumb> _breadcrumbs;
+        vector<ContentBrowserBreadcrumb> _listBreadcrumb;
     };
 
     /**
@@ -95,11 +95,11 @@ namespace sw::editor
          * @brief 새로 연 폴더를 적습니다. 지금 위치 뒤의 앞으로 가기 이력은 버립니다.
          * @param folderAbs 구분자를 `/` 로 맞춘 절대 경로입니다. 지금 폴더와 같으면(대소문자 · 구분자 무시) 적지 않습니다.
          */
-        void record( const AbsolutePath& folderAbs, const vector<ContentBrowserBreadcrumb>& breadcrumbs );
+        void record( const AbsolutePath& folderAbs, const vector<ContentBrowserBreadcrumb>& listBreadcrumb );
         /** @brief 이전 폴더로 돌아갈 수 있으면 true 입니다. */
         bool canNavigateBack() const { return _currentIndex > 0; }
         /** @brief 다음 폴더로 나아갈 수 있으면 true 입니다. */
-        bool canNavigateForward() const { return _currentIndex >= 0 && _currentIndex + 1 < static_cast<int32>( _entries.size() ); }
+        bool canNavigateForward() const { return _currentIndex >= 0 && _currentIndex + 1 < static_cast<int32>( _listEntry.size() ); }
         /**
          * @brief 이전 항목으로 옮기고 그 항목을 반환합니다. 돌아갈 곳이 없으면 nullptr 이고 위치는 그대로입니다.
          * @warning 반환한 포인터는 다음 `record` 전까지만 유효합니다.
@@ -108,12 +108,12 @@ namespace sw::editor
         /** @brief 다음 항목으로 옮기고 그 항목을 반환합니다. 나아갈 곳이 없으면 nullptr 입니다. 유효 기간은 `stepBack` 과 같습니다. */
         const ContentBrowserHistoryEntry* stepForward();
         /** @brief 적어 둔 항목 수를 반환합니다. */
-        uint32 getEntryCount() const { return static_cast<uint32>( _entries.size() ); }
+        uint32 getEntryCount() const { return static_cast<uint32>( _listEntry.size() ); }
         /** @brief 지금 위치를 반환합니다. 비어 있으면 -1 입니다. */
         int32 getCurrentIndex() const { return _currentIndex; }
 
     private:
-        vector<ContentBrowserHistoryEntry> _entries;
+        vector<ContentBrowserHistoryEntry> _listEntry;
         int32                              _currentIndex;
     };
 } // namespace sw::editor

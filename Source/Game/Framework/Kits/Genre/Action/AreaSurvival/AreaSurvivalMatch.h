@@ -111,7 +111,7 @@ namespace sw
         /** @brief 고정 걸음 하나를 흘립니다. */
         void step();
         /** @brief 같은 씨앗으로 다시 열어 기록한 명령을 넣으며 @p stepCount 걸음까지 흘립니다. */
-        [[nodiscard]] bool replay( const AreaSurvivalCatalog& catalog, const RecipeCatalog& recipes, const LootCatalog& loot, uint32 seed, const vector<SurvivalCommand>& commands,
+        [[nodiscard]] bool replay( const AreaSurvivalCatalog& catalog, const RecipeCatalog& recipes, const LootCatalog& loot, uint32 seed, const vector<SurvivalCommand>& listCommand,
                                    uint32 stepCount );
         /** @brief 명령을 검사해 적용하고, 받았으면 기록합니다. */
         [[nodiscard]] bool submit( const SurvivalCommand& command );
@@ -125,10 +125,10 @@ namespace sw
         [[nodiscard]] bool hurtSurvivor( int32 survivor, float32 damage );
 
         const AreaSurvivalCatalog*      getCatalog() const { return _pCatalog; }
-        const vector<Survivor>&         getSurvivors() const { return _survivors; }
-        const vector<SurvivalChest>&    getChests() const { return _chests; }
-        const vector<SurvivalWildlife>& getWildlife() const { return _wildList; }
-        const vector<SurvivalCommand>&  getCommandLog() const { return _logs; }
+        const vector<Survivor>&         getSurvivors() const { return _listSurvivor; }
+        const vector<SurvivalChest>&    getChests() const { return _listChest; }
+        const vector<SurvivalWildlife>& getWildlife() const { return _listWild; }
+        const vector<SurvivalCommand>&  getCommandLog() const { return _listLog; }
         uint32                          getStepCount() const { return _stepCount; }
         uint32                          getSeed() const { return _seed; }
         bool                            isEnded() const { return _bEnded; }
@@ -165,11 +165,11 @@ namespace sw
         Duration           computeTime() const;
 
     private:
-        vector<Survivor>           _survivors{};
-        vector<SurvivalChest>      _chests{};
-        vector<SurvivalWildlife>   _wildList{};
-        vector<SurvivalCommand>    _logs{};
-        vector<int32>              _teamRanks{};
+        vector<Survivor>           _listSurvivor{};
+        vector<SurvivalChest>      _listChest{};
+        vector<SurvivalWildlife>   _listWild{};
+        vector<SurvivalCommand>    _listLog{};
+        vector<int32>              _listTeamRank{};
         DeterministicRandom32      _random{};
         const AreaSurvivalCatalog* _pCatalog{ nullptr };
         const RecipeCatalog*       _pRecipes{ nullptr };

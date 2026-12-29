@@ -110,7 +110,7 @@ namespace sw
         void unloadModules();
 
     private:
-        vector<RHIBackendEntry> _entries;
+        vector<RHIBackendEntry> _listEntry;
         uint32                  _lastDeviceGeneration; ///< `createDevice` 가 마지막으로 붙인 장치 세대(0 은 "세대 없음")
 
         SW_SUBSYSTEM_SLOT( RHIBackendRegistrySubsystem, Required, HostOnly );

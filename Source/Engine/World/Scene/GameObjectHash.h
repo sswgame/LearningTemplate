@@ -42,18 +42,18 @@ namespace sw
         /** @brief `collectObjects` 의 (이름, 오브젝트 해시)를 그 순서로 접은 해시입니다. 오브젝트가 없으면 빈 해시 값입니다. */
         static uint64 compute( const SceneIterationKey& key, const GameObjectManager& manager );
         /** @brief 이름 있는 오브젝트마다 해시 하나를 (이름, 해시) 순으로 채웁니다. `compute` 가 이 목록을 접습니다. */
-        static void collectObjects( const SceneIterationKey& key, const GameObjectManager& manager, vector<GameObjectHash>& outObjects );
+        static void collectObjects( const SceneIterationKey& key, const GameObjectManager& manager, vector<GameObjectHash>& outListObject );
         /** @brief 한 줄에 하나(`<16자리 16진 해시> <이름>`)로 씁니다. 이름은 줄 끝까지입니다. */
-        static void writeObjectReport( const vector<GameObjectHash>& objects, string& outText );
+        static void writeObjectReport( const vector<GameObjectHash>& listObject, string& outText );
         /** @brief `writeObjectReport` 의 글을 되읽습니다. 형식이 다른 줄이 하나라도 있으면 목록을 비우고 false 입니다(다른 글을 오브젝트 목록으로 받지 않는다). */
-        [[nodiscard]] static bool parseObjectReport( string_view text, vector<GameObjectHash>& outObjects );
+        [[nodiscard]] static bool parseObjectReport( string_view text, vector<GameObjectHash>& outListObject );
         /**
          * @brief 첫 줄에 틱(`tick <번호>`)을 단 오브젝트 목록 글을 씁니다. `state.objects` 의 답 형식이다.
          * @details 오브젝트 해시가 이력의 어느 틱에 맞는지 답이 스스로 들고 있게 한다 — 두 서버의 답이 다른 틱이면 받는 쪽이 거절한다.
          */
-        static void writeTickedObjectReport( uint64 tick, const vector<GameObjectHash>& objects, string& outText );
+        static void writeTickedObjectReport( uint64 tick, const vector<GameObjectHash>& listObject, string& outText );
         /** @brief `writeTickedObjectReport` 의 글을 되읽습니다. 첫 줄이 틱이 아니거나 목록 형식이 다르면 false 이고 목록을 비웁니다. */
-        [[nodiscard]] static bool parseTickedObjectReport( string_view text, uint64& outTick, vector<GameObjectHash>& outObjects );
+        [[nodiscard]] static bool parseTickedObjectReport( string_view text, uint64& outTick, vector<GameObjectHash>& outListObject );
         /** @brief 한 줄 판의 머리입니다. 표준 입력 명령(`state.objectline`)의 답이 로그 한 줄로 나가는 길에서 에디터가 이 머리를 찾아 거둡니다(Sync 탭의 클라이언트 칸). */
         static constexpr const utf8* kObjectReportLinePrefix = "State object hashes:";
         /**
@@ -62,30 +62,30 @@ namespace sw
          *          줄 길이 상한은 `DebugReplyLine::kMaxBytes` 하나다(`StateHashHistorySubsystem::writeReportLine` 도 같다). 이 줄들은 목록을 줄여 담을 수 없는 형식이라 잘림 표시 대신,
          *          넘으면 쓰는 쪽이 오류로 멈추고(`DebugReplyLine::fits`) 읽는 쪽도 넘는 줄을 거절한다.
          */
-        [[nodiscard]] static bool writeObjectReportLine( uint64 tick, const vector<GameObjectHash>& objects, string& outLine );
+        [[nodiscard]] static bool writeObjectReportLine( uint64 tick, const vector<GameObjectHash>& listObject, string& outLine );
         /** @brief @p line 에서 `kObjectReportLinePrefix` 를 찾아 틱과 목록을 읽습니다. 머리가 없거나 항목 형식이 다르거나 `DebugReplyLine::kMaxBytes` 를 넘으면 false 이고 목록을 비웁니다. */
-        [[nodiscard]] static bool tryParseObjectReportLine( string_view line, uint64& outTick, vector<GameObjectHash>& outObjects );
+        [[nodiscard]] static bool tryParseObjectReportLine( string_view line, uint64& outTick, vector<GameObjectHash>& outListObject );
         /**
          * @brief 두 목록에서 (이름, 해시) 짝이 한쪽에만 있는 오브젝트의 이름을 이름 순으로 중복 없이 채웁니다. 이름이 같은 오브젝트가 여럿이면 개수까지 견줍니다.
          * @return 하나라도 다르면 true
          */
-        [[nodiscard]] static bool tryGetDifferingObjects( const vector<GameObjectHash>& leftList, const vector<GameObjectHash>& rightList, vector<string>& outNames );
+        [[nodiscard]] static bool tryGetDifferingObjects( const vector<GameObjectHash>& listLeft, const vector<GameObjectHash>& listRight, vector<string>& outListName );
 
         /** @brief `collectObjects` 목록을 그 순서로 접은 해시입니다(`compute` 와 같은 값). 목록을 이미 모은 쪽이 씬을 다시 훑지 않게 한다. */
-        static uint64 fold( const vector<GameObjectHash>& objects );
+        static uint64 fold( const vector<GameObjectHash>& listObject );
         /** @brief 요약 항목 하나의 바이트 수입니다(이름 해시 u32 + 오브젝트 해시의 아래 32 비트). */
         static constexpr size_t kDigestEntryBytes = 8;
         /**
          * @brief 목록을 이름 없는 요약(항목마다 `kDigestEntryBytes`)으로 @p outBytes 끝에 붙입니다. 리플레이 기록이 틱마다 실어 재생이 갈린 오브젝트를 짚게 한다.
          * @details 이름 글 대신 이름 해시를 싣는다(오브젝트 78 개면 틱당 약 620 바이트). 이름은 짚을 때 재생 쪽 목록에서 되찾는다.
          */
-        static void appendDigest( const vector<GameObjectHash>& objects, vector<uint8>& outBytes );
+        static void appendDigest( const vector<GameObjectHash>& listObject, vector<uint8>& outBytes );
         /**
-         * @brief 요약 @p digest(`appendDigest`)와 @p objects 를 견주어 한쪽에만 있는 오브젝트 이름을 채웁니다(`tryGetDifferingObjects`).
+         * @brief 요약 @p digest(`appendDigest`)와 @p listObject 를 견주어 한쪽에만 있는 오브젝트 이름을 채웁니다(`tryGetDifferingObjects`).
          * @details 요약에만 있는 오브젝트는 이름을 모르므로 `#<이름 해시 8자리 16진>` 으로 적는다.
          * @return 요약 길이가 항목 크기의 배수가 아니면 false 이고 목록을 비운다.
          */
-        [[nodiscard]] static bool tryGetDifferingFromDigest( const vector<uint8>& digest, const vector<GameObjectHash>& objects, vector<string>& outNames );
+        [[nodiscard]] static bool tryGetDifferingFromDigest( const vector<uint8>& digest, const vector<GameObjectHash>& listObject, vector<string>& outListName );
     };
 
     /**
@@ -151,13 +151,13 @@ namespace sw
         /** @brief 등록된 제공자마다 호스트 틱 @p hostTick 의 샘플을 받아 자기 줄에 남깁니다(`recordActiveScene` 이 씬 해시 뒤에 부른다). 켜져 있지 않으면 아무 일도 없습니다. */
         void recordChannels( uint64 hostTick );
         /** @brief 이름 붙은 줄의 이름을 등록 순서로 채웁니다(풀린 줄도 이력이 남아 있으면 든다). */
-        void collectChannelNames( vector<string>& outNames ) const;
+        void collectChannelNames( vector<string>& outListName ) const;
         /** @brief 이름 붙은 줄(@p name — `kSceneChannelName` 이면 씬 줄)이 있으면 true 입니다. */
         [[nodiscard]] bool hasChannel( string_view name ) const;
         /** @brief `tryGetLatest` 의 이름 붙은 줄 판입니다. 줄이 없거나 비었으면 false 입니다. */
         [[nodiscard]] bool tryGetLatestChannel( string_view name, StateHashSample& outSample ) const;
         /** @brief `collect` 의 이름 붙은 줄 판입니다. 줄이 없으면 비웁니다. */
-        void collectChannel( string_view name, uint64 fromTick, uint64 count, vector<StateHashSample>& outSamples ) const;
+        void collectChannel( string_view name, uint64 fromTick, uint64 count, vector<StateHashSample>& outListSample ) const;
 
         /** @brief 틱 하나를 남깁니다. 가득 차면 가장 오래된 것을 덮습니다. 켜져 있지 않으면 아무 일도 없습니다. */
         void record( uint64 tick, uint64 hash );
@@ -169,24 +169,24 @@ namespace sw
         /** @brief 남은 샘플 중 가장 최근 것입니다(없으면 false). */
         [[nodiscard]] bool tryGetLatest( StateHashSample& outSample ) const;
         /** @brief @p fromTick 이후(포함)의 샘플을 틱 순으로 최대 @p count 개 채웁니다. 개수는 명령 인자(u64)를 그대로 받는다(좁히면 2^32 이 0 개로 감겨 빈 답이 된다). */
-        void collect( uint64 fromTick, uint64 count, vector<StateHashSample>& outSamples ) const;
+        void collect( uint64 fromTick, uint64 count, vector<StateHashSample>& outListSample ) const;
 
         /** @brief 샘플을 한 줄에 하나(`<tick> <16자리 16진 해시>`)로 씁니다. */
-        static void writeReport( const vector<StateHashSample>& samples, string& outText );
+        static void writeReport( const vector<StateHashSample>& listSample, string& outText );
         /** @brief 샘플을 한 줄(`kReportLinePrefix <tick>:<16자리 16진 해시>,…`)로 씁니다. 표준 입력 명령의 답이 로그 한 줄로 나가는 길(멀티 프로세스 재생)에 쓴다. */
-        [[nodiscard]] static bool writeReportLine( const vector<StateHashSample>& samples, string& outText );
+        [[nodiscard]] static bool writeReportLine( const vector<StateHashSample>& listSample, string& outText );
         /**
          * @brief @p line 에서 `kReportLinePrefix` 를 찾아 뒤의 샘플을 읽습니다. 머리가 없으면 false 이고, 머리 뒤 첫 덩이의 항목이 하나라도 형식이 다르거나 줄이 `DebugReplyLine::kMaxBytes` 를 넘으면 목록을 비우고 false 입니다.
          * @details 샘플이 없으면 머리 뒤가 `-` 다(빈 이력도 답이다).
          */
-        [[nodiscard]] static bool tryParseReportLine( string_view line, vector<StateHashSample>& outSamples );
+        [[nodiscard]] static bool tryParseReportLine( string_view line, vector<StateHashSample>& outListSample );
         /** @brief `writeReport` 의 글을 되읽습니다. 빈 줄은 건너뛰고, 형식이 다른 줄이 하나라도 있으면 목록을 비우고 false 입니다. */
-        [[nodiscard]] static bool parseReport( string_view text, vector<StateHashSample>& outSamples );
+        [[nodiscard]] static bool parseReport( string_view text, vector<StateHashSample>& outListSample );
         /**
          * @brief 두 이력에서 틱이 같은데 해시가 다른 가장 이른 틱을 찾습니다. 한쪽에만 있는 틱은 건너뜁니다.
          * @return 찾았으면 true
          */
-        [[nodiscard]] static bool tryGetFirstDivergence( const vector<StateHashSample>& leftList, const vector<StateHashSample>& rightList, uint64& outTick );
+        [[nodiscard]] static bool tryGetFirstDivergence( const vector<StateHashSample>& listLeft, const vector<StateHashSample>& listRight, uint64& outTick );
 
     private:
         /** @brief 링 버퍼 하나입니다(틱 오름차순으로 쌓이고 가득 차면 가장 오래된 칸부터 덮는다). 용량은 이력이 정한다(`setCapacity`). */
@@ -207,8 +207,8 @@ namespace sw
 
     private:
         Ring                   _scene; ///< 씬 줄
-        vector<Channel>        _channels;
-        vector<GameObjectHash> _gameObjects; ///< `recordActiveScene` 이 틱마다 다시 쓰는 목록(이름 버퍼를 틱마다 다시 잡지 않는다)
+        vector<Channel>        _listChannel;
+        vector<GameObjectHash> _listGameObject; ///< `recordActiveScene` 이 틱마다 다시 쓰는 목록(이름 버퍼를 틱마다 다시 잡지 않는다)
         uint32                 _capacity{ 0 };
         /** @brief 제공자 등록의 구독입니다. 풀리면 `releaseProvider` 가 불린다. 맨 끝 멤버라 먼저 사라져 남은 구독을 무효화한다. */
         SubscriptionList<const IStateHashProvider*> _subscriptions{ SW_DELEGATE_METHOD( SubscriptionList<const IStateHashProvider*>::ReleaseFunction, &StateHashHistorySubsystem::releaseProvider, this ) };

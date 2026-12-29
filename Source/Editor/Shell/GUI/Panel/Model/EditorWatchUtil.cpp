@@ -125,10 +125,10 @@ namespace sw::editor
         const GameObjectManager* pActive = editor::EditorSceneUtil::getActiveObjectManager();
         if ( pActive == nullptr )
             return nullopt;
-        vector<pair<string, uint64>> entries;
+        vector<pair<string, uint64>> listEntry;
         ObjectSaveParams             params{ SerializePurpose::Authoring };
         params._bOmitExternalParent = SW_TRUE;
-        pActive->forEachGameObject( DevSceneIterationAccess::getKey(), [&entries, &params]( const GameObject* pObject )
+        pActive->forEachGameObject( DevSceneIterationAccess::getKey(), [&listEntry, &params]( const GameObject* pObject )
         {
             if ( pObject == nullptr || pObject->isPendingDestroy() )
                 return;
@@ -144,15 +144,15 @@ namespace sw::editor
             {
                 // 저장하지 못한 오브젝트는 0 으로 접는다 — 해시가 같아 보이지 않게 오류를 남긴다.
                 SW_LOG_ERROR_ID( "EditorWorkspaceWatches.StateNotSaved", "Scene hash: '%#' could not be saved: %#", pObject->getName().c_str(), state.error() );
-                entries.emplace_back( std::move( key ), uint64{ 0 } );
+                listEntry.emplace_back( std::move( key ), uint64{ 0 } );
                 return;
             }
-            entries.emplace_back( std::move( key ), Hash::compute( *state, TextCase::Exact ) );
+            listEntry.emplace_back( std::move( key ), Hash::compute( *state, TextCase::Exact ) );
         } );
-        VectorUtil::sort( entries );
+        VectorUtil::sort( listEntry );
         const bool bDump = gv_automationHashDump != 0;
         uint64     hash  = Hash::kSeed64;
-        for ( const pair<string, uint64>& entry : entries )
+        for ( const pair<string, uint64>& entry : listEntry )
         {
             hash = Hash::compute<HashAlgorithm::Local>( hash, Hash::compute( entry.first, TextCase::Exact ) );
             hash = Hash::compute<HashAlgorithm::Local>( hash, entry.second );

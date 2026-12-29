@@ -54,19 +54,19 @@ namespace sw::editor
                 if ( pVolume->composeProfile( merged ) == false )
                     EditorWidgets::drawEmptyHint( SW_LOCKEY( "EditorTip", "ZoneOverridesInvalid" ) );
 
-                const vector<ZoneBehaviorDef>& overrides = pVolume->getModuleOverrides();
+                const vector<ZoneBehaviorDef>& listOverride = pVolume->getModuleOverrides();
                 hashed_string                  revertName{};
                 PendingParamEdit               paramEdit{};
                 bool                           bParamEdited = false;
                 // 줄마다 세 목록을 이름으로 찾으므로 그리기 한 번에 색인을 한 번 짓는다.
-                const ModuleIndex presetMap   = indexByName( pPreset->_modules );
-                const ModuleIndex mergedMap   = indexByName( merged._modules );
-                const ModuleIndex overrideMap = indexByName( overrides );
+                const ModuleIndex mapPreset   = indexByName( pPreset->_listModule );
+                const ModuleIndex mapMerged   = indexByName( merged._listModule );
+                const ModuleIndex mapOverride = indexByName( listOverride );
                 // 프리셋 순서대로(합친 결과의 순서), 이 자리가 더한 모듈은 끝에 — 뺀 모듈도 줄로 남겨 되돌릴 수 있게 한다.
                 const auto drawRow = [&]( const hashed_string& name, bool bInPreset )
                 {
-                    const ZoneBehaviorDef*   pMerged   = findIndexed( mergedMap, name );
-                    const ZoneBehaviorDef*   pOverride = findIndexed( overrideMap, name );
+                    const ZoneBehaviorDef*   pMerged   = findIndexed( mapMerged, name );
+                    const ZoneBehaviorDef*   pOverride = findIndexed( mapOverride, name );
                     const ZoneBehaviorOrigin origin    = ZoneBehaviorOriginClassifier::classify( pOverride, bInPreset );
                     const ScopedEditorID     idScope( name.c_str() );
                     {
@@ -88,13 +88,13 @@ namespace sw::editor
                             drawParams( *pMerged, pOverride, bInPreset, paramEdit, bParamEdited );
                     }
                 };
-                for ( const ZoneBehaviorDef& presetModule : pPreset->_modules )
+                for ( const ZoneBehaviorDef& presetModule : pPreset->_listModule )
                 {
                     drawRow( presetModule._name, true );
                 }
-                for ( const ZoneBehaviorDef& over : overrides )
+                for ( const ZoneBehaviorDef& over : listOverride )
                 {
-                    if ( findIndexed( presetMap, over._name ) == nullptr )
+                    if ( findIndexed( mapPreset, over._name ) == nullptr )
                         drawRow( over._name, false );
                 }
                 // 쓰기는 요청 하나 — 게임 단계가 이 UI 프레임 뒤에 적용한다(그리는 동안 목록이 바뀌지 않는다).
@@ -109,21 +109,21 @@ namespace sw::editor
             using ModuleIndex = unordered_map<hashed_string, const ZoneBehaviorDef*>;
 
             /** @brief 이름 색인입니다. 겹친 이름은 첫 모듈입니다. */
-            static ModuleIndex indexByName( const vector<ZoneBehaviorDef>& modules )
+            static ModuleIndex indexByName( const vector<ZoneBehaviorDef>& listModule )
             {
-                ModuleIndex moduleMap;
-                for ( const ZoneBehaviorDef& module : modules )
+                ModuleIndex mapModule;
+                for ( const ZoneBehaviorDef& module : listModule )
                 {
-                    moduleMap.emplace( module._name, &module );
+                    mapModule.emplace( module._name, &module );
                 }
-                return moduleMap;
+                return mapModule;
             }
 
             /** @brief 색인에서 @p name 의 모듈입니다. 없으면 nullptr 입니다. */
-            static const ZoneBehaviorDef* findIndexed( const ModuleIndex& moduleMap, const hashed_string& name )
+            static const ZoneBehaviorDef* findIndexed( const ModuleIndex& mapModule, const hashed_string& name )
             {
-                const auto iter = moduleMap.find( name );
-                return iter != moduleMap.end() ? iter->second : nullptr;
+                const auto iter = mapModule.find( name );
+                return iter != mapModule.end() ? iter->second : nullptr;
             }
 
             /** @brief 그리는 동안 모은 매개변수 편집 하나입니다 — 목록은 그리기가 끝난 뒤 바꾼다. */
@@ -175,17 +175,17 @@ namespace sw::editor
                 // 매개변수 하나의 되돌리기는 물려받을 값이 있을 때만(프리셋에 있는 모듈) — 이 자리가 더한 모듈은 모듈째 되돌린다.
                 const utf8*                  pRevertLabel = SW_LOCKEY( "EdButton", "ZoneRevert" );
                 const float32                revertWidth  = ImGui::CalcTextSize( pRevertLabel ).x + ImGui::GetStyle().FramePadding.x * 2.0f + ImGui::GetStyle().ItemSpacing.x;
-                unordered_set<hashed_string> ownParamSet; // 이 자리가 적은 매개변수 이름
+                unordered_set<hashed_string> uniqueOwnParam; // 이 자리가 적은 매개변수 이름
                 if ( pOverride != nullptr )
                 {
-                    for ( const ZoneParamDef& param : pOverride->_params )
+                    for ( const ZoneParamDef& param : pOverride->_listParam )
                     {
-                        ownParamSet.insert( param._name );
+                        uniqueOwnParam.insert( param._name );
                     }
                 }
-                for ( const ZoneParamDef& param : merged._params )
+                for ( const ZoneParamDef& param : merged._listParam )
                 {
-                    const bool           bOwn        = ContainerUtil::contains( ownParamSet, param._name );
+                    const bool           bOwn        = ContainerUtil::contains( uniqueOwnParam, param._name );
                     const bool           bRevertable = bOwn && bInPreset;
                     const ScopedEditorID idScope( param._name.c_str() );
                     if ( bEditable == false )

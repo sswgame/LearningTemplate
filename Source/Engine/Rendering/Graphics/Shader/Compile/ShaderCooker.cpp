@@ -38,48 +38,48 @@ namespace sw
 
     } // namespace
 
-    uint64 ShaderCooker::computePermutationHash( const vector<string>& permutations )
+    uint64 ShaderCooker::computePermutationHash( const vector<string>& listPermutation )
     {
-        return computePermutationHash( makeCompileDefines( permutations ) );
+        return computePermutationHash( makeCompileDefines( listPermutation ) );
     }
 
-    vector<ShaderMacroDefine> ShaderCooker::makeCompileDefines( const vector<string>& permutations )
+    vector<ShaderMacroDefine> ShaderCooker::makeCompileDefines( const vector<string>& listPermutation )
     {
-        vector<ShaderMacroDefine> defines;
-        defines.reserve( permutations.size() );
-        ShaderMacroDefine::appendParsed( permutations, defines );
-        return defines;
+        vector<ShaderMacroDefine> listDefine;
+        listDefine.reserve( listPermutation.size() );
+        ShaderMacroDefine::appendParsed( listPermutation, listDefine );
+        return listDefine;
     }
 
-    vector<string> ShaderCooker::makeCanonicalDefines( const vector<string>& permutations )
+    vector<string> ShaderCooker::makeCanonicalDefines( const vector<string>& listPermutation )
     {
         // 쿠킹(문자열)과 런타임(ShaderMacroDefine)이 같은 해시를 내도록 문자열도 컴파일러에 갈 이름 · 값으로 먼저 푼다.
-        return makeCanonicalDefines( makeCompileDefines( permutations ) );
+        return makeCanonicalDefines( makeCompileDefines( listPermutation ) );
     }
 
-    uint64 ShaderCooker::computePermutationHash( const vector<ShaderMacroDefine>& defines )
+    uint64 ShaderCooker::computePermutationHash( const vector<ShaderMacroDefine>& listDefine )
     {
-        const vector<string> sortedList = makeCanonicalDefines( defines );
-        if ( sortedList.empty() )
+        const vector<string> listSorted = makeCanonicalDefines( listDefine );
+        if ( listSorted.empty() )
             return 0;
 
         Hasher hasher;
-        hasher.addEach( sortedList, TextCase::Exact );
+        hasher.addEach( listSorted, TextCase::Exact );
         return hasher.finish();
     }
 
-    vector<string> ShaderCooker::makeCanonicalDefines( const vector<ShaderMacroDefine>& defines )
+    vector<string> ShaderCooker::makeCanonicalDefines( const vector<ShaderMacroDefine>& listDefine )
     {
         // 컴파일러에 넘기는 이름 · 값을 그대로 적는다. 여기서 값을 따로 고치면 다른 바이트코드가 같은 키를 쓴다(빈 값은 `ShaderMacroDefine::parse` 가 1 로 맞춘다).
-        vector<string> canonicalList;
-        canonicalList.reserve( defines.size() );
-        for ( const ShaderMacroDefine& define : defines )
+        vector<string> listCanonical;
+        listCanonical.reserve( listDefine.size() );
+        for ( const ShaderMacroDefine& define : listDefine )
         {
             if ( define._name.empty() == false )
-                canonicalList.push_back( define.makeText() );
+                listCanonical.push_back( define.makeText() );
         }
-        VectorUtil::sort( canonicalList );
-        return canonicalList;
+        VectorUtil::sort( listCanonical );
+        return listCanonical;
     }
 
     string ShaderCooker::computeBinaryFileName( string_view stemLower, ShaderStage stage,
@@ -106,37 +106,37 @@ namespace sw
 
     string ShaderCooker::computeBinaryFileName( const ShaderCompileDesc& desc )
     {
-        return computeBinaryFileName( desc._source.getStemLower(), desc._stage, desc._entryPoint, computePermutationHash( desc._defines ), getExtensionForFormat( desc._targetFormat ) );
+        return computeBinaryFileName( desc._source.getStemLower(), desc._stage, desc._entryPoint, computePermutationHash( desc._listDefine ), getExtensionForFormat( desc._targetFormat ) );
     }
 
-    vector<ShaderBinaryNameCollision> ShaderCooker::findBinaryNameCollisions( const vector<ShaderCookRequest>& requests )
+    vector<ShaderBinaryNameCollision> ShaderCooker::findBinaryNameCollisions( const vector<ShaderCookRequest>& listRequest )
     {
         // 키 = (소문자 셰이더 경로, 확장자 없는 바이너리 이름). 같은 키에 정본 define 이 다르면 한 파일을 두 변형이 덮는다.
         struct Claim
         {
             size_t         _requestIndex;
-            vector<string> _canonicalList;
+            vector<string> _listCanonical;
         };
-        unordered_map<string, Claim>      claimMap;
-        vector<ShaderBinaryNameCollision> collisions;
-        for ( size_t index = 0; index < requests.size(); ++index )
+        unordered_map<string, Claim>      mapClaim;
+        vector<ShaderBinaryNameCollision> listCollision;
+        for ( size_t index = 0; index < listRequest.size(); ++index )
         {
-            const ShaderCookRequest&                 request  = requests[index];
+            const ShaderCookRequest&                 request  = listRequest[index];
             const string                             fileName = computeBinaryFileName( ShaderSourceID{ request._shaderPath }.getStemLower(), request._stage, request._entryPoint, request._permutationHash, string_view{} );
             StringBuilder<constant::buffer::kMax256> keyBuilder;
             keyBuilder.append( PathUtil::normalizePath( request._shaderPath ).view() ).append( '\n' ).append( fileName );
             string         key           = keyBuilder.toString();
-            vector<string> canonicalList = makeCanonicalDefines( request._permutations );
-            const auto     foundIt       = claimMap.find( key );
-            if ( foundIt == claimMap.end() )
+            vector<string> listCanonical = makeCanonicalDefines( request._listPermutation );
+            const auto     foundIt       = mapClaim.find( key );
+            if ( foundIt == mapClaim.end() )
             {
-                claimMap.emplace( std::move( key ), Claim{ index, std::move( canonicalList ) } );
+                mapClaim.emplace( std::move( key ), Claim{ index, std::move( listCanonical ) } );
                 continue;
             }
-            if ( ( foundIt->second._canonicalList == canonicalList ) == false )
-                collisions.push_back( ShaderBinaryNameCollision{ foundIt->second._requestIndex, index, fileName } );
+            if ( ( foundIt->second._listCanonical == listCanonical ) == false )
+                listCollision.push_back( ShaderBinaryNameCollision{ foundIt->second._requestIndex, index, fileName } );
         }
-        return collisions;
+        return listCollision;
     }
 
     string_view ShaderCooker::getSubfolderForFormat( RHIBackend format )
@@ -160,7 +160,7 @@ namespace sw
     {
         if ( subfolder.empty() )
             return nullopt;
-        for ( const RHIBackendInfo& info : RHIBackendInfoTable::kInfos )
+        for ( const RHIBackendInfo& info : RHIBackendInfoTable::kArrInfo )
         {
             if ( subfolder == string_view{ info._pShaderFolder } )
                 return info._backend;
@@ -169,7 +169,7 @@ namespace sw
     }
 
     ShaderCompileDesc ShaderCooker::makeCompileDesc( const ShaderSourceID& source, string_view entryPoint, ShaderStage stage, RHIBackend targetFormat,
-                                                     const ShaderEnginePolicy& enginePolicy, const vector<string>& permutations )
+                                                     const ShaderEnginePolicy& enginePolicy, const vector<string>& listPermutation )
     {
         ShaderCompileDesc desc{};
         desc._source       = source;
@@ -177,7 +177,7 @@ namespace sw
         desc._stage        = stage;
         desc._targetFormat = targetFormat;
         desc._enginePolicy = enginePolicy;
-        desc._defines      = makeCompileDefines( permutations );
+        desc._listDefine   = makeCompileDefines( listPermutation );
         return desc;
     }
 

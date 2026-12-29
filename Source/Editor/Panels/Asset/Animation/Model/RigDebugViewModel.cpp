@@ -72,13 +72,13 @@ namespace sw::editor
             }
 
             /** @brief 노드가 쓰는 본 이름을 "첫 본 (+n)" 꼴로 줄입니다. */
-            static string describeBones( const Skeleton& skeleton, const vector<uint32>& bones )
+            static string describeBones( const Skeleton& skeleton, const vector<uint32>& listBone )
             {
-                if ( bones.empty() )
+                if ( listBone.empty() )
                     return string{ "-" };
-                string text = bones[0] < skeleton.getBoneCount() ? string{ skeleton.getBone( bones[0] )._name.c_str() } : string{ "?" };
-                if ( bones.size() > 1 )
-                    StringBuilder<>::appendFormatTo( text, " (+%#)", bones.size() - 1 );
+                string text = listBone[0] < skeleton.getBoneCount() ? string{ skeleton.getBone( listBone[0] )._name.c_str() } : string{ "?" };
+                if ( listBone.size() > 1 )
+                    StringBuilder<>::appendFormatTo( text, " (+%#)", listBone.size() - 1 );
                 return text;
             }
 
@@ -93,15 +93,15 @@ namespace sw::editor
             /** @brief 본 @p boneName 과 그 조상의 이름을 고른 본부터 뿌리까지 차례로 모읍니다(노드 틀의 `{bone}` · `{bone1}` …). 없는 본이면 빈 목록입니다. */
             static vector<hashed_string> collectBoneChain( const Skeleton& skeleton, string_view boneName )
             {
-                vector<hashed_string> bones;
+                vector<hashed_string> listBone;
                 optional<uint32>      bone = skeleton.findBoneIndex( hashed_string( boneName ) );
                 while ( bone.has_value() )
                 {
-                    bones.push_back( skeleton.getBone( *bone )._name );
+                    listBone.push_back( skeleton.getBone( *bone )._name );
                     const int32 parent = skeleton.getBone( *bone )._parentIndex;
                     bone               = parent >= 0 ? optional<uint32>{ static_cast<uint32>( parent ) } : nullopt;
                 }
-                return bones;
+                return listBone;
             }
 
             /** @brief 고른 오브젝트의 묶인 리그 인스턴스입니다. 고른 것이 없거나 리그가 아직 묶이지 않았으면 nullptr 입니다(감시 값이 읽는다). */
@@ -171,13 +171,13 @@ namespace sw::editor
     RigDebugViewModel::RigDebugViewModel()
         : _pEditRig{ make_unique<RigDebugEditRig>() }
         , _status{}
-        , _attributes{}
-        , _boneNames{}
-        , _targetNames{}
-        , _nodeTypes{}
+        , _listAttribute{}
+        , _listBoneName{}
+        , _listTargetName{}
+        , _listNodeType{}
         , _listRigContentID{}
         , _listSkeletonID{}
-        , _attributeNodes{}
+        , _listAttributeNode{}
         , _selectedObjectID{ 0 }
         , _selectedNode{}
     {
@@ -232,48 +232,48 @@ namespace sw::editor
         const IdentityToken                rigID    = instance.getAsset()->getContentID();
         const IdentityToken                boneID   = pUnit != nullptr ? pUnit->getSkeleton().getContentID() : IdentityToken{};
         const bool                         bRigSame = rigID == _listRigContentID && boneID == _listSkeletonID;
-        if ( bRigSame && _attributeNodes == _selectedNode )
+        if ( bRigSame && _listAttributeNode == _selectedNode )
             return;
         if ( bRigSame == false )
         {
-            _boneNames.clear();
+            _listBoneName.clear();
             for ( uint32 boneIndex = 0; pUnit != nullptr && boneIndex < pUnit->getSkeleton().getBoneCount(); ++boneIndex )
             {
-                _boneNames.emplace_back( pUnit->getSkeleton().getBone( boneIndex )._name.c_str() );
+                _listBoneName.emplace_back( pUnit->getSkeleton().getBone( boneIndex )._name.c_str() );
             }
-            _targetNames.clear();
+            _listTargetName.clear();
             for ( uint32 targetIndex = 0; targetIndex < instance.getTargetCount(); ++targetIndex )
             {
-                _targetNames.emplace_back( instance.getTargetDef( targetIndex )._name.c_str() );
+                _listTargetName.emplace_back( instance.getTargetDef( targetIndex )._name.c_str() );
             }
             // 틀 없이 등록한 종류(`Jiggle`)는 창에서 더하지 못한다 — 목록에 넣지 않는다.
-            _nodeTypes.clear();
+            _listNodeType.clear();
             const RigNodeRegistrySubsystem& registry = editor::getSubsystem<RigNodeRegistrySubsystem>();
             for ( const hashed_string& typeName : registry.getTypeNames() )
             {
                 if ( RigSaveParams::hasNodeTemplate( registry, typeName ) )
-                    _nodeTypes.emplace_back( typeName.c_str() );
+                    _listNodeType.emplace_back( typeName.c_str() );
             }
         }
         // 고른 노드의 칸은 리그 파일에서 읽는다 — 인스턴스의 노드는 이름을 번호로 푼 뒤라 칸 글을 들지 않는다.
-        _attributes.clear();
-        vector<RigNodeAttribute> attributes;
+        _listAttribute.clear();
+        vector<RigNodeAttribute> listAttribute;
         if ( _selectedNode.has_value() && *_selectedNode < instance.getNodeCount() )
-            RigSaveParams::readNodeAttributes( modifier, instance.getNode( *_selectedNode ).getName(), attributes );
-        for ( RigNodeAttribute& attribute : attributes )
+            RigSaveParams::readNodeAttributes( modifier, instance.getNode( *_selectedNode ).getName(), listAttribute );
+        for ( RigNodeAttribute& attribute : listAttribute )
         {
-            _attributes.push_back( RigDebugAttributeRow{ std::move( attribute._key ), std::move( attribute._value ), Internal::findAttributeEditor( attribute._type ) } );
+            _listAttribute.push_back( RigDebugAttributeRow{ std::move( attribute._key ), std::move( attribute._value ), Internal::findAttributeEditor( attribute._type ) } );
         }
-        _listRigContentID = rigID;
-        _listSkeletonID   = boneID;
-        _attributeNodes   = _selectedNode;
+        _listRigContentID  = rigID;
+        _listSkeletonID    = boneID;
+        _listAttributeNode = _selectedNode;
     }
 
     void RigDebugViewModel::gather( RigDebugViewState& outState )
     {
         using Internal = RigDebugViewModelInternal;
-        outState._nodes.clear();
-        outState._targets.clear();
+        outState._listNode.clear();
+        outState._listTarget.clear();
         outState._content = RigDebugContent::NoRig;
 
         const uint64             objectID   = Internal::getSelectedObjectID();
@@ -305,22 +305,22 @@ namespace sw::editor
         outState._bLive             = bLive ? SW_TRUE : SW_FALSE;
         outState._bCanSave          = pModifier->getRigPath().empty() ? SW_FALSE : SW_TRUE;
         refreshEditLists( *pModifier, instance );
-        outState._attributes  = _attributes;
-        outState._boneNames   = _boneNames;
-        outState._targetNames = _targetNames;
-        outState._nodeTypes   = _nodeTypes;
+        outState._listAttribute  = _listAttribute;
+        outState._listBoneName   = _listBoneName;
+        outState._listTargetName = _listTargetName;
+        outState._listNodeType   = _listNodeType;
 
         const SkeletalMeshComponent* pUnit = Internal::findUnit( *pModifier );
-        outState._nodes.resize( instance.getNodeCount() );
+        outState._listNode.resize( instance.getNodeCount() );
         for ( uint32 nodeIndex = 0; nodeIndex < instance.getNodeCount(); ++nodeIndex )
         {
             const RigNode&   node = instance.getNode( nodeIndex );
-            RigDebugNodeRow& row  = outState._nodes[nodeIndex];
-            row._boneIndices.clear();
-            node.collectWrittenBones( row._boneIndices );
+            RigDebugNodeRow& row  = outState._listNode[nodeIndex];
+            row._listBoneIndex.clear();
+            node.collectWrittenBones( row._listBoneIndex );
             row._name       = node.getName().empty() ? "(unnamed)" : node.getName().c_str();
             row._typeName   = node.getTypeName().c_str();
-            row._bonesText  = pUnit != nullptr ? Internal::describeBones( pUnit->getSkeleton(), row._boneIndices ) : string{ "?" };
+            row._bonesText  = pUnit != nullptr ? Internal::describeBones( pUnit->getSkeleton(), row._listBoneIndex ) : string{ "?" };
             row._weightSlot = node.getWeightSlot().empty() ? "" : node.getWeightSlot().c_str();
             row._weight     = node.getWeight();
             // 커브 · 슬롯 · LOD 를 모두 곱한 이번 프레임 값 — 시퀀서 리그 슬롯 트랙이 움직이는 것이 여기 보인다. 플레이 밖의 편집용 인스턴스는 평가하지 않으니 파일 값 그대로다.
@@ -330,7 +330,7 @@ namespace sw::editor
         }
 
         // 대상 — 자기 유닛 대상(본 · 소켓)만 기즈모로 옮긴다. 바깥 대상(다른 유닛 · 오브젝트)은 부모 공간이 호스트 쪽에 있다.
-        outState._targets.resize( instance.getTargetCount() );
+        outState._listTarget.resize( instance.getTargetCount() );
         for ( uint32 targetIndex = 0; targetIndex < instance.getTargetCount(); ++targetIndex )
         {
             const RigTargetDef& def = instance.getTargetDef( targetIndex );
@@ -338,7 +338,7 @@ namespace sw::editor
             BoneTransform       combined{};
             const bool          bOwnUnit     = instance.tryGetOwnTargetBinding( targetIndex, bone, combined );
             const bool          bEditingThis = targetEdit._objectID == objectID && targetEdit._targetIndex == targetIndex;
-            RigDebugTargetRow&  row          = outState._targets[targetIndex];
+            RigDebugTargetRow&  row          = outState._listTarget[targetIndex];
             row._name                        = def._name.c_str();
             row._translation                 = bEditingThis && targetEdit._bPending == SW_TRUE ? targetEdit._pending._translation : def._offset._translation;
             row._bOwnUnit                    = bOwnUnit ? SW_TRUE : SW_FALSE;
@@ -399,7 +399,7 @@ namespace sw::editor
         RigNodeTemplateParams templateParams;
         templateParams._type           = hashed_string( typeName );
         templateParams._target         = hashed_string( targetName );
-        templateParams._bones          = Internal::collectBoneChain( pUnit->getSkeleton(), boneName );
+        templateParams._listBone       = Internal::collectBoneChain( pUnit->getSkeleton(), boneName );
         templateParams._name           = EditorNaming::makeUniqueInterned( typeName, "", [&instance]( const hashed_string& name )
         { return instance.findNode( name ) != nullptr; } );
         const expected<string> itemXML = RigSaveParams::makeNodeXML( editor::getSubsystem<RigNodeRegistrySubsystem>(), templateParams );
@@ -409,7 +409,7 @@ namespace sw::editor
             return;
         }
         RigSaveParams params;
-        params._addedNodes.push_back( *itemXML );
+        params._listAddedNode.push_back( *itemXML );
         _status = RigSaveParams::writeToRigFile( *pModifier, params, "Add Rig Node" );
     }
 
@@ -423,7 +423,7 @@ namespace sw::editor
         if ( nodeIndex >= pInstance->getNodeCount() || pInstance->getNodeCount() < 2 )
             return;
         RigSaveParams params;
-        params._removedNodes.push_back( pInstance->getNode( nodeIndex ).getName() );
+        params._listRemovedNode.push_back( pInstance->getNode( nodeIndex ).getName() );
         _status = RigSaveParams::writeToRigFile( *pModifier, params, "Remove Rig Node" );
         if ( _status == RigSaveParams::kSavedStatus )
             _selectedNode = nullopt; // 뒤 노드의 번호가 당겨진다
@@ -438,7 +438,7 @@ namespace sw::editor
         if ( bNoRig || bNoEdit )
             return;
         RigSaveParams params;
-        params._nodeAttributes.push_back( RigNodeAttributeSaveParams{ pInstance->getNode( nodeIndex ).getName(), string{ key }, string{ value } } );
+        params._listNodeAttribute.push_back( RigNodeAttributeSaveParams{ pInstance->getNode( nodeIndex ).getName(), string{ key }, string{ value } } );
         _status = RigSaveParams::writeToRigFile( *pModifier, params, "Edit Rig Node" );
     }
 
@@ -459,18 +459,18 @@ namespace sw::editor
         const bool                   bNoTarget = pUnit == nullptr || pInstance == nullptr || _selectedNode.has_value() == false || *_selectedNode >= pInstance->getNodeCount();
         if ( bNoTarget )
             return;
-        vector<uint32> bones;
-        pInstance->getNode( *_selectedNode ).collectWrittenBones( bones );
-        const vector<float4x4>&  models   = pUnit->getModelSpaceTransforms();
-        const Skeleton&          skeleton = pUnit->getSkeleton();
-        const float4x4           world    = pUnit->getWorldMatrix();
+        vector<uint32> listBone;
+        pInstance->getNode( *_selectedNode ).collectWrittenBones( listBone );
+        const vector<float4x4>&  listModel = pUnit->getModelSpaceTransforms();
+        const Skeleton&          skeleton  = pUnit->getSkeleton();
+        const float4x4           world     = pUnit->getWorldMatrix();
         const hashed_string      category( Internal::kDrawCategory );
         DebugDrawQueueSubsystem& queue = editor::getSubsystem<DebugDrawQueueSubsystem>();
-        for ( const uint32 boneIndex : bones )
+        for ( const uint32 boneIndex : listBone )
         {
-            if ( boneIndex >= models.size() || boneIndex >= skeleton.getBoneCount() )
+            if ( boneIndex >= listModel.size() || boneIndex >= skeleton.getBoneCount() )
                 continue;
-            const float3 position = float3::transform( models[boneIndex].getTranslation(), world );
+            const float3 position = float3::transform( listModel[boneIndex].getTranslation(), world );
             queue.drawSphere( position, Internal::kMarkerRadius, color, Duration::zero(), category );
             queue.drawText( position, skeleton.getBone( boneIndex )._name.c_str(), color, Duration::zero(), category );
         }

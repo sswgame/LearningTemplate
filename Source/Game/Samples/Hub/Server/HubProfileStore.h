@@ -63,8 +63,8 @@ namespace sw
         bool requestSave( uint64 accountID, const HubProfile& profile );
         /** @brief 계정의 세션이 끝났습니다 — 그 계정의 쓰기가 모두 끝나면 기억(바이트 · 판)을 지웁니다(쓰는 중이 아니면 바로). */
         void releaseAccount( uint64 accountID );
-        /** @brief 끝난 일을 거둬 끝난 읽기를 @p outLoads 뒤에 붙입니다. 기다리던 쓰기 · 읽기를 이어 맡깁니다. 쓰기 결과는 일이 로그로 남겼다. */
-        void poll( vector<HubProfileLoad>& outLoads );
+        /** @brief 끝난 일을 거둬 끝난 읽기를 @p outListLoad 뒤에 붙입니다. 기다리던 쓰기 · 읽기를 이어 맡깁니다. 쓰기 결과는 일이 로그로 남겼다. */
+        void poll( vector<HubProfileLoad>& outListLoad );
 
         /** @brief 저장소의 끝난 일이 생길 때까지(또는 @p deadline 까지) 기다립니다 — 그 뒤 `poll` 이 거둡니다. 저장소가 없으면 false 입니다. */
         [[nodiscard]] bool waitCompletions( const Deadline& deadline ) const;
@@ -74,7 +74,7 @@ namespace sw
         /** @brief 저장소 바이트와 같아 맡기지 않은 쓰기 수입니다. */
         uint64 getSkippedSaveCount() const { return _skippedSaveCount; }
         /** @brief 기억(바이트 · 판)을 든 계정 수입니다(감시 · 테스트). */
-        size_t getKnownAccountCount() const { return _accountMap.size(); }
+        size_t getKnownAccountCount() const { return _mapAccount.size(); }
 
         /** @brief 계정 id 의 레코드 키입니다(`a` + 16자 16 진수 — 키 규칙 `[0-9a-z_./-]` 안). */
         static string makeRecordKey( uint64 accountID );
@@ -95,13 +95,13 @@ namespace sw
         };
         struct Inbox
         {
-            mutex                           _mutex;
-            vector<Completion> _completions SW_GUARDED_BY( _mutex ){}; ///< `_mutex` 아래 — 완료는 저장소를 거두는 스레드가, 꺼내기는 링크가 한다
+            mutex                              _mutex;
+            vector<Completion> _listCompletion SW_GUARDED_BY( _mutex ){}; ///< `_mutex` 아래 — 완료는 저장소를 거두는 스레드가, 꺼내기는 링크가 한다
 
             void push( Completion completion )
             {
                 ScopedLock<mutex> lock{ _mutex };
-                _completions.push_back( std::move( completion ) );
+                _listCompletion.push_back( std::move( completion ) );
             }
         };
 
@@ -144,8 +144,8 @@ namespace sw
     private:
         HubServiceStoreSource               _source;
         shared_ptr<Inbox>                   _pInbox;
-        unordered_map<uint64, AccountState> _accountMap;
-        vector<Completion>                  _completionScratchList;
+        unordered_map<uint64, AccountState> _mapAccount;
+        vector<Completion>                  _listCompletionScratch;
         uint64                              _savedCount;
         uint64                              _skippedSaveCount;
         int32                               _pendingJobCount;

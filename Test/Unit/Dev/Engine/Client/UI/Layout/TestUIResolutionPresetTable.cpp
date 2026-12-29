@@ -16,12 +16,12 @@ SW_TEST_CASE( UIResolutionPresetTableTest, LoadKeepsRows )
 {
     UIResolutionPresetTable table;
     SW_REQUIRE_TRUE( table.loadFromDetachedText(
-        R"(<UIResolutionPresetTable _defaultResolution="Phone"><_resolutions><UIResolutionPreset _name="Desktop" _width="1920" _height="1080"/><UIResolutionPreset _name="Phone" _width="1080" _height="1920" _contentScale="2.5"/></_resolutions></UIResolutionPresetTable>)",
+        R"(<UIResolutionPresetTable _defaultResolution="Phone"><_listResolution><UIResolutionPreset _name="Desktop" _width="1920" _height="1080"/><UIResolutionPreset _name="Phone" _width="1080" _height="1920" _contentScale="2.5"/></_listResolution></UIResolutionPresetTable>)",
         "UIResolutionPresetTableTest" ) );
-    SW_REQUIRE_EQUAL( size_t( 2 ), table._resolutions.size() );
-    SW_EXPECT_EQUAL( 1080u, table._resolutions[1]._width );
-    SW_EXPECT_EQUAL( 1920u, table._resolutions[1]._height );
-    SW_EXPECT_EQUAL( 2.5f, table._resolutions[1]._contentScale );
+    SW_REQUIRE_EQUAL( size_t( 2 ), table._listResolution.size() );
+    SW_EXPECT_EQUAL( 1080u, table._listResolution[1]._width );
+    SW_EXPECT_EQUAL( 1920u, table._listResolution[1]._height );
+    SW_EXPECT_EQUAL( 2.5f, table._listResolution[1]._contentScale );
     SW_EXPECT_EQUAL( 1u, table.findDefaultIndex() );
 }
 
@@ -33,7 +33,7 @@ SW_TEST_CASE( UIResolutionPresetTableTest, EmptyTableIsRejected )
     UIResolutionPresetTable table;
     SW_EXPECT_LOG( "UIResolutionPresetTable.NoResolutionsListResolution" );
     SW_EXPECT_FALSE( table.loadFromDetachedText( R"(<UIResolutionPresetTable _defaultResolution="Phone"/>)", "UIResolutionPresetTableTest" ) );
-    SW_EXPECT_TRUE( table._resolutions.empty() );
+    SW_EXPECT_TRUE( table._listResolution.empty() );
 }
 
 /**
@@ -45,12 +45,12 @@ SW_TEST_CASE( UIResolutionPresetTableTest, DefaultResolutionMustNameARow )
     UIResolutionPresetTable table;
     SW_EXPECT_LOG( "UIResolutionPresetTable.DefaultResolutionNotListed" );
     SW_EXPECT_FALSE( table.loadFromDetachedText(
-        R"(<UIResolutionPresetTable _defaultResolution="Tablet"><_resolutions><UIResolutionPreset _name="Phone" _width="1080" _height="1920"/></_resolutions></UIResolutionPresetTable>)",
+        R"(<UIResolutionPresetTable _defaultResolution="Tablet"><_listResolution><UIResolutionPreset _name="Phone" _width="1080" _height="1920"/></_listResolution></UIResolutionPresetTable>)",
         "UIResolutionPresetTableTest" ) );
 
     SW_EXPECT_LOG( "Serialization.RequiredMissing" );
     SW_EXPECT_FALSE( table.loadFromDetachedText(
-        R"(<UIResolutionPresetTable><_resolutions><UIResolutionPreset _name="Phone" _width="1080" _height="1920"/></_resolutions></UIResolutionPresetTable>)",
+        R"(<UIResolutionPresetTable><_listResolution><UIResolutionPreset _name="Phone" _width="1080" _height="1920"/></_listResolution></UIResolutionPresetTable>)",
         "UIResolutionPresetTableTest" ) );
 }
 

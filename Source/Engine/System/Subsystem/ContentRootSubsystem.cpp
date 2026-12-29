@@ -27,9 +27,9 @@ namespace sw
                 SW_LOG_ERROR_ID( "AssetPaths.BasePriorityInvalid", "%# - asset paths cannot be initialized", settings.error() );
                 return {};
             }
-            const expected<AssetSearchOrder> order = AssetSearchOrder::make( settings->_assetSearchPriorities );
+            const expected<AssetSearchOrder> order = AssetSearchOrder::make( settings->_listAssetSearchPriority );
             if ( order.has_value() )
-                return settings->_assetSearchPriorities;
+                return settings->_listAssetSearchPriority;
             SW_LOG_ERROR_ID( "AssetPaths.BasePriorityInvalid", "EngineConfig.json - %# - asset paths cannot be initialized", order.error() );
             return {};
         }
@@ -58,8 +58,8 @@ namespace sw
 
     span<const utf8* const> ContentRootSubsystem::getSubsystemDependencies() const
     {
-        static constexpr const utf8* kDependencies[] = { CrashHandlerSubsystem::kSubsystemName };
-        return kDependencies;
+        static constexpr const utf8* kArrDependency[] = { CrashHandlerSubsystem::kSubsystemName };
+        return kArrDependency;
     }
 
     // 이 서브시스템이 든 에셋 경로 상태의 서브시스템 칸(경로 표 · 검색 우선순위 · 붙인 디스크 도메인 · 해석 캐시). 워커(디코드 · 쿠킹)도 경로를 풀므로 칸으로 읽는다.

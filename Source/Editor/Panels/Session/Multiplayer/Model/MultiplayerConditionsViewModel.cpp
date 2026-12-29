@@ -63,16 +63,16 @@ namespace sw::editor
             }
 
             /** @brief `netplay.command <server|client<N>|clients|all|<번호>> <명령>` — 그 프로세스들의 표준 입력에 한 줄을 보냅니다(회선 조절 · 끊기 · 개발 명령). */
-            static DevCommandResult runCommand( const vector<string>& arguments )
+            static DevCommandResult runCommand( const vector<string>& listArgument )
             {
                 EditorNetPlaySessionSubsystem* pSession = MultiplayerSessionViewModel::findRunningSession();
                 if ( pSession == nullptr )
                     return DevCommandFailure::make( "no multiplayer session is running" );
                 int32 firstIndex = 0;
                 int32 lastIndex  = 0;
-                if ( EditorNetEmulationParams::tryParseTarget( arguments[0], pSession->getProcessCount(), firstIndex, lastIndex ) == false )
-                    return DevCommandFailure::makeFormat( "no process '%#' (server, client<N>, clients, all)", arguments[0] );
-                const string command   = StringUtil::join( span<const string>( arguments.data() + 1, arguments.size() - 1 ), " " ); // 첫 낱말은 대상이다
+                if ( EditorNetEmulationParams::tryParseTarget( listArgument[0], pSession->getProcessCount(), firstIndex, lastIndex ) == false )
+                    return DevCommandFailure::makeFormat( "no process '%#' (server, client<N>, clients, all)", listArgument[0] );
+                const string command   = StringUtil::join( span<const string>( listArgument.data() + 1, listArgument.size() - 1 ), " " ); // 첫 낱말은 대상이다
                 int32        sentCount = 0;
                 for ( int32 processIndex = firstIndex; processIndex <= lastIndex; ++processIndex )
                 {
@@ -85,12 +85,12 @@ namespace sw::editor
             static int32 requestStats( EditorNetPlaySessionSubsystem& session, Duration timeout, int32& outAskedCount )
             {
                 const int32    processCount = session.getProcessCount();
-                vector<uint32> reportCounts;
-                reportCounts.reserve( static_cast<size_t>( processCount ) );
+                vector<uint32> listReportCount;
+                listReportCount.reserve( static_cast<size_t>( processCount ) );
                 outAskedCount = 0;
                 for ( int32 processIndex = 0; processIndex < processCount; ++processIndex )
                 {
-                    reportCounts.push_back( session.getProcessStatus( processIndex )._emulationReportCount );
+                    listReportCount.push_back( session.getProcessStatus( processIndex )._emulationReportCount );
                     outAskedCount += session.sendProcessCommand( processIndex, kStatsCommand ) ? 1 : 0;
                 }
                 const int32 askedCount    = outAskedCount;
@@ -100,7 +100,7 @@ namespace sw::editor
                     answeredCount = 0;
                     for ( int32 processIndex = 0; processIndex < processCount; ++processIndex )
                     {
-                        answeredCount += session.getProcessStatus( processIndex )._emulationReportCount != reportCounts[static_cast<size_t>( processIndex )] ? 1 : 0;
+                        answeredCount += session.getProcessStatus( processIndex )._emulationReportCount != listReportCount[static_cast<size_t>( processIndex )] ? 1 : 0;
                     }
                     return answeredCount >= askedCount;
                 } );
@@ -119,10 +119,10 @@ namespace sw::editor
              * @brief `netplay.stats [<초>]` — 돌고 있는 프로세스마다 `net.emulation stats` 를 묻고 모두 답할 때까지 이 프레임을 붙잡습니다.
              * @details 시나리오는 프레임 단위라 답이 언제 오는지 모른다(`netplay.wait` 와 같은 이유). 답은 감시 값 `Editor.NetPlay*` 가 읽는다.
              */
-            static DevCommandResult runStats( const vector<string>& arguments )
+            static DevCommandResult runStats( const vector<string>& listArgument )
             {
                 int32      seconds      = kDefaultStatsWaitSeconds;
-                const bool bSecondsRead = arguments.empty() || DevCommandRegistrySubsystem::readIntArgument( arguments[0], 0, MathUtil::kMaxInt32, seconds );
+                const bool bSecondsRead = listArgument.empty() || DevCommandRegistrySubsystem::readIntArgument( listArgument[0], 0, MathUtil::kMaxInt32, seconds );
                 if ( bSecondsRead == false )
                     return DevCommandFailure::invalidArguments();
                 EditorNetPlaySessionSubsystem* pSession = MultiplayerSessionViewModel::findRunningSession();
@@ -139,12 +139,12 @@ namespace sw::editor
              * @details 재전송은 연결의 벽시계 시한으로 일어납니다. 프레임 수로 기다리면 프레임이 빠른 구성(Release)에서 시한이 오기 전에 묻습니다.
              *          그래서 시간으로 기다립니다. 시한(<초>)을 넘기면 마지막 보고를 까닭으로 실패합니다. 기본 시한은 두지 않습니다.
              */
-            static DevCommandResult runWaitResent( const vector<string>& arguments )
+            static DevCommandResult runWaitResent( const vector<string>& listArgument )
             {
                 int32      wantedCount = 0;
                 int32      seconds     = 0;
-                const bool bParsed     = DevCommandRegistrySubsystem::readIntArgument( arguments[0], 0, MathUtil::kMaxInt32, wantedCount ) &&
-                                         DevCommandRegistrySubsystem::readIntArgument( arguments[1], 0, MathUtil::kMaxInt32, seconds );
+                const bool bParsed     = DevCommandRegistrySubsystem::readIntArgument( listArgument[0], 0, MathUtil::kMaxInt32, wantedCount ) &&
+                                         DevCommandRegistrySubsystem::readIntArgument( listArgument[1], 0, MathUtil::kMaxInt32, seconds );
                 if ( bParsed == false )
                     return DevCommandFailure::invalidArguments();
                 EditorNetPlaySessionSubsystem* pSession = MultiplayerSessionViewModel::findRunningSession();
@@ -227,10 +227,10 @@ namespace sw::editor
 
     string EditorNetEmulationParams::makeSpikeCommand( Duration spike )
     {
-        utf8 buffers[constant::buffer::kMax32];
-        (void)StringUtil::formatNumber( buffers, constant::buffer::kMax32, spike > Duration::zero() ? spike.toSecondsFloat32() : 0.0f );
+        utf8 arrBuffer[constant::buffer::kMax32];
+        (void)StringUtil::formatNumber( arrBuffer, constant::buffer::kMax32, spike > Duration::zero() ? spike.toSecondsFloat32() : 0.0f );
         StringBuilder<constant::buffer::kMax256> commandBuilder;
-        commandBuilder.appendFormat( "net.emulation spike %#", buffers );
+        commandBuilder.appendFormat( "net.emulation spike %#", arrBuffer );
         return commandBuilder.toString();
     }
 
@@ -273,7 +273,7 @@ namespace sw::editor
     }
 
     MultiplayerConditionsViewModel::MultiplayerConditionsViewModel()
-        : _links{}
+        : _listLink{}
         , _presetTable{}
         , _sessionPort{ 0 }
         , _bPresetTableAttempted{ SW_FALSE }
@@ -287,15 +287,15 @@ namespace sw::editor
         outState._bActive                            = targetIndex.has_value() && *targetIndex >= 0 && session.isRunning() ? SW_TRUE : SW_FALSE;
         if ( outState._bActive == SW_FALSE )
         {
-            _links.clear();
+            _listLink.clear();
             return;
         }
         if ( _sessionPort != session.getPort() )
         {
             _sessionPort = session.getPort();
-            _links.clear();
+            _listLink.clear();
         }
-        _links.resize( static_cast<size_t>( session.getProcessCount() ) );
+        _listLink.resize( static_cast<size_t>( session.getProcessCount() ) );
         const ProcessLink* pLink = findLink( *targetIndex );
         outState._up             = pLink != nullptr ? pLink->_up : EditorNetEmulationParams{};
         outState._down           = pLink != nullptr ? pLink->_down : EditorNetEmulationParams{};
@@ -307,16 +307,16 @@ namespace sw::editor
             _bPresetTableFailed    = _presetTable.loadFromAsset( AssetID{ editor::getSubsystem<const EngineDefaultAssets>()._netEmulationPresets.get() } ) ? SW_FALSE : SW_TRUE;
         }
         outState._bPresetTableFailed = _bPresetTableFailed;
-        outState._presetLabels.resize( _presetTable._presets.size() );
-        for ( size_t index = 0; index < _presetTable._presets.size(); ++index )
+        outState._listPresetLabel.resize( _presetTable._listPreset.size() );
+        for ( size_t index = 0; index < _presetTable._listPreset.size(); ++index )
         {
-            outState._presetLabels[index] = _presetTable._presets[index]._label;
+            outState._listPresetLabel[index] = _presetTable._listPreset[index]._label;
         }
     }
 
     MultiplayerConditionsViewModel::ProcessLink* MultiplayerConditionsViewModel::findLink( int32 targetIndex )
     {
-        return targetIndex >= 0 && static_cast<size_t>( targetIndex ) < _links.size() ? &_links[static_cast<size_t>( targetIndex )] : nullptr;
+        return targetIndex >= 0 && static_cast<size_t>( targetIndex ) < _listLink.size() ? &_listLink[static_cast<size_t>( targetIndex )] : nullptr;
     }
 
     void MultiplayerConditionsViewModel::setLink( int32 targetIndex, const EditorNetEmulationParams& up, const EditorNetEmulationParams& down )
@@ -342,7 +342,7 @@ namespace sw::editor
     void MultiplayerConditionsViewModel::setAllLinks( NetEmulationDirection direction, const EditorNetEmulationParams& params )
     {
         // 모두에 보낸 값은 모든 프로세스의 패널 값이다. 대상 칸만 두면 다른 프로세스를 고를 때 보낸 적 없는 옛 값이 보였다(프리셋 모두 적용과 같은 규칙).
-        for ( ProcessLink& link : _links )
+        for ( ProcessLink& link : _listLink )
         {
             if ( direction == NetEmulationDirection::Down )
                 link._down = params;
@@ -353,12 +353,12 @@ namespace sw::editor
 
     void MultiplayerConditionsViewModel::applyPreset( size_t presetIndex, int32 targetIndex, bool bApplyToAll )
     {
-        if ( presetIndex >= _presetTable._presets.size() )
+        if ( presetIndex >= _presetTable._listPreset.size() )
             return;
-        const NetEmulationPresetDef& preset     = _presetTable._presets[presetIndex];
+        const NetEmulationPresetDef& preset     = _presetTable._listPreset[presetIndex];
         const NetEmulationConditions conditions = preset.makeConditions();
         const int32                  firstIndex = bApplyToAll ? 0 : targetIndex;
-        const int32                  lastIndex  = bApplyToAll ? static_cast<int32>( _links.size() ) - 1 : targetIndex;
+        const int32                  lastIndex  = bApplyToAll ? static_cast<int32>( _listLink.size() ) - 1 : targetIndex;
         for ( int32 processIndex = firstIndex; processIndex <= lastIndex; ++processIndex )
         {
             ProcessLink* pLink = findLink( processIndex );

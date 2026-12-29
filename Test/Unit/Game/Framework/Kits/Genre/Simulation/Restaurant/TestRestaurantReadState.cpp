@@ -50,13 +50,13 @@ namespace
     /** @brief 요리사 하나, 앉아 요리를 기다리는 손님 하나, 조리 중인 주문 하나인 식당을 꾸밉니다. */
     struct RestaurantFixture
     {
-        sw::vector<sw::StaffMember>                       _staffs{};
-        sw::vector<sw::RestaurantCustomer>                _customers{};
-        sw::vector<sw::KitchenOrder>                      _orders{};
-        sw::vector<sw::MenuEntry>                         _menus{};
-        sw::vector<sw::RestaurantSimulation::StationSlot> _stations{};
-        sw::vector<float32>                               _satisfactions{ 0.5f };
-        sw::vector<sw::IngredientBatch>                   _batches{};
+        sw::vector<sw::StaffMember>                       _listStaff{};
+        sw::vector<sw::RestaurantCustomer>                _listCustomer{};
+        sw::vector<sw::KitchenOrder>                      _listOrder{};
+        sw::vector<sw::MenuEntry>                         _listMenu{};
+        sw::vector<sw::RestaurantSimulation::StationSlot> _listStation{};
+        sw::vector<float32>                               _listSatisfaction{ 0.5f };
+        sw::vector<sw::IngredientBatch>                   _listBatch{};
         sw::RestaurantDaySummary                          _today{};
         float32                                           _minutes{ 5.0f };
         int64                                             _pendingSpoilageCost{ 0 };
@@ -69,7 +69,7 @@ namespace
             cook._busyMinutes  = 3.0f;
             cook._dailyWage    = 10;
             cook._taskCustomer = 1;
-            _staffs.push_back( cook );
+            _listStaff.push_back( cook );
 
             sw::RestaurantCustomer customer;
             customer._typeID = "student";
@@ -78,7 +78,7 @@ namespace
             customer._id     = 1;
             customer._seat   = 0;
             customer._state  = sw::CustomerState::WaitingFood;
-            _customers.push_back( customer );
+            _listCustomer.push_back( customer );
 
             sw::KitchenOrder order;
             order._dishID     = "ramen";
@@ -86,21 +86,21 @@ namespace
             order._customerID = 1;
             order._cook       = 0;
             order._quality    = 1;
-            _orders.push_back( order );
+            _listOrder.push_back( order );
 
-            _menus.push_back( sw::MenuEntry{ "ramen", 40, SW_TRUE } );
-            _menus.push_back( sw::MenuEntry{ "soup", 20, SW_TRUE } );
+            _listMenu.push_back( sw::MenuEntry{ "ramen", 40, SW_TRUE } );
+            _listMenu.push_back( sw::MenuEntry{ "soup", 20, SW_TRUE } );
             sw::RestaurantSimulation::StationSlot station;
             station._station = "stove";
             station._count   = 1;
-            _stations.push_back( station );
+            _listStation.push_back( station );
 
             sw::IngredientBatch batch;
             batch._itemID   = "noodle";
             batch._unitCost = 1;
             batch._count    = 1;
             batch._daysLeft = 2;
-            _batches.push_back( batch );
+            _listBatch.push_back( batch );
         }
 
         void write( sw::Archive& outArchive ) const
@@ -116,11 +116,11 @@ namespace
             sw::WorldClock            clock;
             sw::Inventory             pantry{ items, 0 };
             sw::RestaurantSimulation  reflected{ catalog, recipes, items, shops, wallet, reputation, clock, pantry, makeRules() };
-            sw::test::ReflectedFieldRead::edit<sw::vector<sw::StaffMember>>( reflected, "_staffs" )                         = _staffs;
-            sw::test::ReflectedFieldRead::edit<sw::vector<sw::RestaurantCustomer>>( reflected, "_customers" )               = _customers;
-            sw::test::ReflectedFieldRead::edit<sw::deque<sw::KitchenOrder>>( reflected, "_orders" )                         = sw::deque<sw::KitchenOrder>( _orders.begin(), _orders.end() );
-            sw::test::ReflectedFieldRead::edit<sw::vector<sw::RestaurantSimulation::StationSlot>>( reflected, "_stations" ) = _stations;
-            sw::test::ReflectedFieldRead::edit<sw::vector<float32>>( reflected, "_satisfactions" )                          = _satisfactions;
+            sw::test::ReflectedFieldRead::edit<sw::vector<sw::StaffMember>>( reflected, "_listStaff" )                         = _listStaff;
+            sw::test::ReflectedFieldRead::edit<sw::vector<sw::RestaurantCustomer>>( reflected, "_listCustomer" )               = _listCustomer;
+            sw::test::ReflectedFieldRead::edit<sw::deque<sw::KitchenOrder>>( reflected, "_listOrder" )                         = sw::deque<sw::KitchenOrder>( _listOrder.begin(), _listOrder.end() );
+            sw::test::ReflectedFieldRead::edit<sw::vector<sw::RestaurantSimulation::StationSlot>>( reflected, "_listStation" ) = _listStation;
+            sw::test::ReflectedFieldRead::edit<sw::vector<float32>>( reflected, "_listSatisfaction" )                          = _listSatisfaction;
             sw::test::ReflectedFieldRead::edit<sw::RestaurantDaySummary>( reflected, "_today" )                                = _today;
             sw::test::ReflectedFieldRead::edit<sw::hashed_string>( reflected, "_weatherID" )                                   = sw::hashed_string( "rain" );
             sw::test::ReflectedFieldRead::edit<float32>( reflected, "_minutes" )                                               = _minutes;
@@ -130,12 +130,12 @@ namespace
             sw::test::ReflectedFieldRead::edit<sw::DeterministicRandom32>( reflected, "_random" )                              = sw::DeterministicRandom32( 9u );
             // 재고(`IngredientStock`)도 배치 칸 하나뿐인 리플렉션 상태라 그 칸을 바꾼다. 걸음 타이머 · 도착 누적은 새 식당의 값이다
             sw::IngredientStock& stock                                                                                                   = sw::test::ReflectedFieldRead::edit<sw::IngredientStock>( reflected, "_stock" );
-            sw::test::ReflectedFieldRead::edit<sw::vector<sw::IngredientBatch>>( stock, "_batches" ) = _batches;
+            sw::test::ReflectedFieldRead::edit<sw::vector<sw::IngredientBatch>>( stock, "_listBatch" ) = _listBatch;
             sw::StateIO io( outArchive );
             io.reflected( reflected );
 
-            outArchive << static_cast<uint32>( _menus.size() );
-            for ( const sw::MenuEntry& entry : _menus )
+            outArchive << static_cast<uint32>( _listMenu.size() );
+            for ( const sw::MenuEntry& entry : _listMenu )
             {
                 sw::StateIO::writeName( outArchive, entry._dishID );
                 outArchive << entry._price;
@@ -305,47 +305,47 @@ SW_TEST_CASE_F( RestaurantReadStateTest, RefusesNegativeValues )
     SW_REQUIRE_TRUE( read( RestaurantFixture{} ) );
 
     RestaurantFixture wage;
-    wage._staffs[0]._dailyWage = -1;
+    wage._listStaff[0]._dailyWage = -1;
     SW_EXPECT_FALSE( read( wage ) );
 
     RestaurantFixture busy;
-    busy._staffs[0]._busyMinutes = -1.0f;
+    busy._listStaff[0]._busyMinutes = -1.0f;
     SW_EXPECT_FALSE( read( busy ) );
 
     RestaurantFixture customerPrice;
-    customerPrice._customers[0]._price = -1;
+    customerPrice._listCustomer[0]._price = -1;
     SW_EXPECT_FALSE( read( customerPrice ) );
 
     RestaurantFixture waited;
-    waited._customers[0]._wait._waited = -1.0f;
+    waited._listCustomer[0]._wait._waited = -1.0f;
     SW_EXPECT_FALSE( read( waited ) );
 
     RestaurantFixture patience;
-    patience._customers[0]._patience = -1.0f;
+    patience._listCustomer[0]._patience = -1.0f;
     SW_EXPECT_FALSE( read( patience ) );
 
     RestaurantFixture menuPrice;
-    menuPrice._menus[0]._price = 0;
+    menuPrice._listMenu[0]._price = 0;
     SW_EXPECT_FALSE( read( menuPrice ) );
 
     RestaurantFixture stationCount;
-    stationCount._stations[0]._count = -1;
+    stationCount._listStation[0]._count = -1;
     SW_EXPECT_FALSE( read( stationCount ) );
 
     RestaurantFixture stationName;
-    stationName._stations[0]._station = sw::hashed_string{};
+    stationName._listStation[0]._station = sw::hashed_string{};
     SW_EXPECT_FALSE( read( stationName ) );
 
     RestaurantFixture satisfactionOver;
-    satisfactionOver._satisfactions[0] = 1.5f;
+    satisfactionOver._listSatisfaction[0] = 1.5f;
     SW_EXPECT_FALSE( read( satisfactionOver ) );
 
     RestaurantFixture satisfactionNegative;
-    satisfactionNegative._satisfactions[0] = -0.5f;
+    satisfactionNegative._listSatisfaction[0] = -0.5f;
     SW_EXPECT_FALSE( read( satisfactionNegative ) );
 
     RestaurantFixture satisfactionLong;
-    satisfactionLong._satisfactions = { 0.5f, 0.5f, 0.5f }; // 별점 창은 둘이다
+    satisfactionLong._listSatisfaction = { 0.5f, 0.5f, 0.5f }; // 별점 창은 둘이다
     SW_EXPECT_FALSE( read( satisfactionLong ) );
 
     RestaurantFixture revenue;
@@ -385,36 +385,36 @@ SW_TEST_CASE_F( RestaurantReadStateTest, RefusesBrokenLinks )
     SW_REQUIRE_TRUE( read( RestaurantFixture{} ) );
 
     RestaurantFixture idRepeated;
-    idRepeated._customers.push_back( idRepeated._customers[0] );
-    idRepeated._customers[1]._seat = 1;
+    idRepeated._listCustomer.push_back( idRepeated._listCustomer[0] );
+    idRepeated._listCustomer[1]._seat = 1;
     SW_EXPECT_FALSE( read( idRepeated ) );
 
     RestaurantFixture seatRepeated;
-    seatRepeated._customers.push_back( seatRepeated._customers[0] );
-    seatRepeated._customers[1]._id = 2;
+    seatRepeated._listCustomer.push_back( seatRepeated._listCustomer[0] );
+    seatRepeated._listCustomer[1]._id = 2;
     seatRepeated._nextCustomerID      = 3;
     SW_EXPECT_FALSE( read( seatRepeated ) );
 
     RestaurantFixture seatOutside;
-    seatOutside._customers[0]._seat = 4; // 설정의 자리는 넷이다
+    seatOutside._listCustomer[0]._seat = 4; // 설정의 자리는 넷이다
     SW_EXPECT_FALSE( read( seatOutside ) );
 
     RestaurantFixture seatedNowhere;
-    seatedNowhere._customers[0]._seat = -1;
+    seatedNowhere._listCustomer[0]._seat = -1;
     SW_EXPECT_FALSE( read( seatedNowhere ) );
 
     RestaurantFixture queuedOnSeat;
-    queuedOnSeat._orders.clear();
-    queuedOnSeat._staffs[0]._taskCustomer = sw::RestaurantCustomer::kNoCustomer;
-    queuedOnSeat._customers[0]._state     = sw::CustomerState::Queued;
+    queuedOnSeat._listOrder.clear();
+    queuedOnSeat._listStaff[0]._taskCustomer = sw::RestaurantCustomer::kNoCustomer;
+    queuedOnSeat._listCustomer[0]._state     = sw::CustomerState::Queued;
     SW_EXPECT_FALSE( read( queuedOnSeat ) );
 
     RestaurantFixture typeUnknown;
-    typeUnknown._customers[0]._typeID = "ghost";
+    typeUnknown._listCustomer[0]._typeID = "ghost";
     SW_EXPECT_FALSE( read( typeUnknown ) );
 
     RestaurantFixture dishUnknown;
-    dishUnknown._customers[0]._dishID = "stone";
+    dishUnknown._listCustomer[0]._dishID = "stone";
     SW_EXPECT_FALSE( read( dishUnknown ) );
 
     RestaurantFixture idAhead;
@@ -422,61 +422,61 @@ SW_TEST_CASE_F( RestaurantReadStateTest, RefusesBrokenLinks )
     SW_EXPECT_FALSE( read( idAhead ) );
 
     RestaurantFixture qualityOver;
-    qualityOver._customers[0]._quality = 3; // 라멘의 품질은 둘까지다
+    qualityOver._listCustomer[0]._quality = 3; // 라멘의 품질은 둘까지다
     SW_EXPECT_FALSE( read( qualityOver ) );
 
     RestaurantFixture taskMissing;
-    taskMissing._staffs[0]._taskCustomer = 7;
+    taskMissing._listStaff[0]._taskCustomer = 7;
     SW_EXPECT_FALSE( read( taskMissing ) );
 
     RestaurantFixture firedWorking;
-    firedWorking._staffs[0]._bHired = SW_FALSE;
+    firedWorking._listStaff[0]._bHired = SW_FALSE;
     SW_EXPECT_FALSE( read( firedWorking ) );
 
     RestaurantFixture orderMissing;
-    orderMissing._orders[0]._customerID = 7;
+    orderMissing._listOrder[0]._customerID = 7;
     SW_EXPECT_FALSE( read( orderMissing ) );
 
     RestaurantFixture orderOfPaid;
-    orderOfPaid._customers[0]._state = sw::CustomerState::Paid;
-    orderOfPaid._customers[0]._seat  = -1;
+    orderOfPaid._listCustomer[0]._state = sw::CustomerState::Paid;
+    orderOfPaid._listCustomer[0]._seat  = -1;
     SW_EXPECT_FALSE( read( orderOfPaid ) );
 
     RestaurantFixture orderDish;
-    orderDish._orders[0]._dishID = "stone";
+    orderDish._listOrder[0]._dishID = "stone";
     SW_EXPECT_FALSE( read( orderDish ) );
 
     RestaurantFixture orderQuality;
-    orderQuality._orders[0]._quality = 3;
+    orderQuality._listOrder[0]._quality = 3;
     SW_EXPECT_FALSE( read( orderQuality ) );
 
     RestaurantFixture orderCookOutside;
-    orderCookOutside._orders[0]._cook = 1;
+    orderCookOutside._listOrder[0]._cook = 1;
     SW_EXPECT_FALSE( read( orderCookOutside ) );
 
     RestaurantFixture orderServer;
-    orderServer._staffs[0]._role = sw::StaffRole::Server;
+    orderServer._listStaff[0]._role = sw::StaffRole::Server;
     SW_EXPECT_FALSE( read( orderServer ) );
 
     RestaurantFixture orderReadyCooking;
-    orderReadyCooking._orders[0]._bReady = SW_TRUE;
+    orderReadyCooking._listOrder[0]._bReady = SW_TRUE;
     SW_EXPECT_FALSE( read( orderReadyCooking ) );
 
     RestaurantFixture orderRemaining;
-    orderRemaining._orders[0]._remaining = -1.0f;
+    orderRemaining._listOrder[0]._remaining = -1.0f;
     SW_EXPECT_FALSE( read( orderRemaining ) );
 
     // 카탈로그에 없는 요리의 메뉴 항목은 빠진 요리의 설정이다 — 버리고 읽는다(감사 A-6, 메뉴는 요리 id 로 짝짓는다)
     RestaurantFixture menuUnknown;
-    menuUnknown._menus[1]._dishID = "stone";
+    menuUnknown._listMenu[1]._dishID = "stone";
     SW_EXPECT_TRUE( read( menuUnknown ) );
 
     RestaurantFixture menuRepeated;
-    menuRepeated._menus[1]._dishID = "ramen";
+    menuRepeated._listMenu[1]._dishID = "ramen";
     SW_EXPECT_FALSE( read( menuRepeated ) );
 
     RestaurantFixture stationRepeated;
-    stationRepeated._stations.push_back( stationRepeated._stations[0] );
+    stationRepeated._listStation.push_back( stationRepeated._listStation[0] );
     SW_EXPECT_FALSE( read( stationRepeated ) );
 
     SW_EXPECT_EQUAL( 1u, _simulation.getCustomers()[0]._id );
@@ -492,27 +492,27 @@ SW_TEST_CASE_F( RestaurantReadStateTest, RefusesBrokenBatches )
     SW_REQUIRE_TRUE( read( RestaurantFixture{} ) );
 
     RestaurantFixture nameEmpty;
-    nameEmpty._batches[0]._itemID = sw::hashed_string{};
+    nameEmpty._listBatch[0]._itemID = sw::hashed_string{};
     SW_EXPECT_FALSE( read( nameEmpty ) );
 
     RestaurantFixture costNegative;
-    costNegative._batches[0]._unitCost = -1;
+    costNegative._listBatch[0]._unitCost = -1;
     SW_EXPECT_FALSE( read( costNegative ) );
 
     RestaurantFixture countNegative;
-    countNegative._batches[0]._count = -1;
+    countNegative._listBatch[0]._count = -1;
     SW_EXPECT_FALSE( read( countNegative ) );
 
     RestaurantFixture daysZero;
-    daysZero._batches[0]._daysLeft = 0;
+    daysZero._listBatch[0]._daysLeft = 0;
     SW_EXPECT_FALSE( read( daysZero ) );
 
     RestaurantFixture daysBroken;
-    daysBroken._batches[0]._daysLeft = -2;
+    daysBroken._listBatch[0]._daysLeft = -2;
     SW_EXPECT_FALSE( read( daysBroken ) );
 
     RestaurantFixture neverSpoils;
-    neverSpoils._batches[0]._daysLeft = -1;
+    neverSpoils._listBatch[0]._daysLeft = -1;
     SW_REQUIRE_TRUE( read( neverSpoils ) );
     SW_EXPECT_FALSE( _simulation.getStock().findEarliestExpiry( "noodle" ).has_value() );
 }

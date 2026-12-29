@@ -8,7 +8,7 @@
                _cameraBlendIn="0"
                _cameraBlendOut="0"
                _cameraPrerollFrames="0">
-	<_bindings />
-	<_items />
-	<_tracks />
+	<_listBinding />
+	<_listItem />
+	<_listTrack />
 </SequenceAsset>

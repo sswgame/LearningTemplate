@@ -114,7 +114,7 @@ namespace
         string sendMail( int64 amount, UnixMilliseconds expires = UnixMilliseconds{ 0 }, string_view idempotencyKey = "mail.a" )
         {
             ServiceMailMessage message;
-            message._attachments.push_back( LedgerAssetAmount{ *LedgerAssetID::tryParse( "cur.gold" ), amount } );
+            message._listAttachment.push_back( LedgerAssetAmount{ *LedgerAssetID::tryParse( "cur.gold" ), amount } );
             message._titleKey           = "mail.reward";
             message._idempotencyKey     = string( idempotencyKey );
             message._fundingHolder      = LedgerHolder::makeMint();
@@ -167,21 +167,21 @@ namespace
     class FakeOfflinePush final : public IOfflinePushSink
     {
     public:
-        vector<AccountID> _accounts{};
+        vector<AccountID> _listAccount{};
 
-        void sendOfflinePush( AccountID accountID, string_view /*titleKey*/, string_view /*bodyKey*/, string_view /*deepLink*/, UnixMilliseconds /*now*/ ) override { _accounts.push_back( accountID ); }
+        void sendOfflinePush( AccountID accountID, string_view /*titleKey*/, string_view /*bodyKey*/, string_view /*deepLink*/, UnixMilliseconds /*now*/ ) override { _listAccount.push_back( accountID ); }
     };
 
     /** @brief 계정 찾기를 들고 있다가 테스트가 답하는 접속 상태입니다(서버 여러 대 구성). */
     class FakeMailPresence final : public AccountPresence
     {
     public:
-        size_t getPendingCount() const { return _finds.size(); }
+        size_t getPendingCount() const { return _listFind.size(); }
 
         uint64 submitFindByDisplayName( string_view /*displayName*/, const AccountPresenceDelegate& /*onFound*/, const Subscription& /*owner*/ ) override { return 0; }
         uint64 submitFindByAccount( AccountID /*accountID*/, const AccountPresenceDelegate& onFound, const Subscription& /*owner*/ ) override
         {
-            _finds.push_back( PendingFind{ onFound, ++_lastRequestID } );
+            _listFind.push_back( PendingFind{ onFound, ++_lastRequestID } );
             return _lastRequestID;
         }
         bool relayRemotePush( const OnlinePushRelay& /*relay*/ ) override { return false; }
@@ -189,8 +189,8 @@ namespace
         /** @brief 맨 앞 찾기에 @p read 로 답합니다. 계정 id 는 실제 구현처럼 접속해 있을 때만 싣는다. */
         void answerFront( ReadResult read )
         {
-            const PendingFind find = _finds.front();
-            _finds.erase( _finds.begin() );
+            const PendingFind find = _listFind.front();
+            _listFind.erase( _listFind.begin() );
             AccountPresenceResult result;
             result._requestID = find._requestID;
             result._read      = read;
@@ -207,7 +207,7 @@ namespace
             uint64                  _requestID;
         };
 
-        vector<PendingFind> _finds{};
+        vector<PendingFind> _listFind{};
         uint64              _lastRequestID{ 0 };
     };
 } // namespace
@@ -243,7 +243,7 @@ SW_TEST_CASE( MailboxServiceTest, ListClaimDelete )
     const OnlineResult<MailboxListReply> listed = fixture.list();
     SW_EXPECT_TRUE( listed.isOk() );
     SW_EXPECT_FALSE( listed._idempotencyKey.isValid() ); // 읽기(`ReadOnly`)는 창구가 키를 만들지 않는다
-    SW_REQUIRE_EQUAL( size_t( 1 ), listed._reply._mails.size() );
+    SW_REQUIRE_EQUAL( size_t( 1 ), listed._reply._listMail.size() );
     SW_REQUIRE_EQUAL( size_t( 1 ), fixture._client.getMails().size() );
     SW_EXPECT_EQUAL( 1, fixture._client.countUnread() );
 
@@ -254,7 +254,7 @@ SW_TEST_CASE( MailboxServiceTest, ListClaimDelete )
 
     const OnlineResult<MailboxClaimReply> claimed = fixture.call<MailboxMethod::Claim>( MailboxServiceTestUtil::makeMailRequest( mailKey ) );
     SW_EXPECT_TRUE( claimed.isOk() );
-    SW_EXPECT_FALSE( claimed._reply._balances.empty() );
+    SW_EXPECT_FALSE( claimed._reply._listBalance.empty() );
     SW_EXPECT_TRUE( claimed._idempotencyKey.isValid() ); // 키를 넘기지 않아도 창구가 만들었다
     SW_EXPECT_EQUAL( int64( 5 ), fixture.getBalanceOf( kPlayer ) );
     SW_EXPECT_TRUE( fixture._client.getMails()[0]._state == ServiceMailState::Claimed );
@@ -263,7 +263,7 @@ SW_TEST_CASE( MailboxServiceTest, ListClaimDelete )
     SW_EXPECT_TRUE( deleted.isOk() );
     SW_EXPECT_FALSE( deleted._idempotencyKey.isValid() ); // 본래 멱등(`IdempotentRemove`)도 키가 없다
     SW_EXPECT_TRUE( fixture._client.getMails().empty() );
-    SW_EXPECT_TRUE( fixture.list()._reply._mails.empty() );
+    SW_EXPECT_TRUE( fixture.list()._reply._listMail.empty() );
 }
 
 /** @brief [MailboxServiceTest] 업무 결과는 공통 범주가 아니라 응답의 결과 칸으로 온다 */
@@ -305,21 +305,21 @@ SW_TEST_CASE( MailboxServiceTest, CampaignsAppearInFirstPage )
     campaign._titleKey     = "mail.campaign";
     campaign._start        = kNow - Duration::fromMilliseconds( 1 );
     campaign._end          = kNow + Duration::fromMilliseconds( 10000 );
-    campaign._attachments.push_back( LedgerAssetAmount{ *LedgerAssetID::tryParse( "cur.gold" ), 3 } );
+    campaign._listAttachment.push_back( LedgerAssetAmount{ *LedgerAssetID::tryParse( "cur.gold" ), 3 } );
     ServiceTransaction transaction;
     SW_REQUIRE_TRUE( ServiceMailCampaign::stageCreate( campaign, transaction ) );
     SW_REQUIRE_TRUE( fixture._rig._database.commit( transaction ) == ServiceStoreResult::Ok );
 
-    SW_EXPECT_TRUE( fixture.list()._reply._mails.empty() ); // 아직 다시 읽지 않았다
+    SW_EXPECT_TRUE( fixture.list()._reply._listMail.empty() ); // 아직 다시 읽지 않았다
     fixture.update( kNow + Duration::fromMilliseconds( 1000 ) );
-    SW_EXPECT_EQUAL( size_t( 1 ), fixture.list( kNow + Duration::fromMilliseconds( 1000 ) )._reply._mails.size() );
+    SW_EXPECT_EQUAL( size_t( 1 ), fixture.list( kNow + Duration::fromMilliseconds( 1000 ) )._reply._listMail.size() );
 
     fixture._rig._database.armFault( ServiceStoreFault::RejectRead );
     fixture.update( kNow + Duration::fromMilliseconds( 2000 ) );
-    SW_EXPECT_EQUAL( size_t( 1 ), fixture.list( kNow + Duration::fromMilliseconds( 2000 ) )._reply._mails.size() );
+    SW_EXPECT_EQUAL( size_t( 1 ), fixture.list( kNow + Duration::fromMilliseconds( 2000 ) )._reply._listMail.size() );
 
     fixture.update( kNow + Duration::fromMilliseconds( 12000 ) );
-    SW_EXPECT_TRUE( fixture.list( kNow + Duration::fromMilliseconds( 12000 ) )._reply._mails.empty() );
+    SW_EXPECT_TRUE( fixture.list( kNow + Duration::fromMilliseconds( 12000 ) )._reply._listMail.empty() );
 }
 
 /** @brief [MailboxServiceTest] TTL: 끝난 캠페인과 그 수령 표식(묶음 줄 하나)을 기간 뒤에 지운다. 색인 없는 옛 표식은 백필이 캠페인을 읽어 줄을 채운다(감사 O-9) */
@@ -332,7 +332,7 @@ SW_TEST_CASE( MailboxServiceTest, EndedCampaignsAndClaimsExpire )
     campaign._titleKey     = "mail.campaign";
     campaign._start        = kNow - Duration::fromMilliseconds( 1 );
     campaign._end          = kNow + Duration::fromMilliseconds( 10000 );
-    campaign._attachments.push_back( LedgerAssetAmount{ *LedgerAssetID::tryParse( "cur.gold" ), 3 } );
+    campaign._listAttachment.push_back( LedgerAssetAmount{ *LedgerAssetID::tryParse( "cur.gold" ), 3 } );
     ServiceTransaction created;
     SW_REQUIRE_TRUE( ServiceMailCampaign::stageCreate( campaign, created ) );
     SW_REQUIRE_TRUE( database.commit( created ) == ServiceStoreResult::Ok );
@@ -361,7 +361,7 @@ SW_TEST_CASE( MailboxServiceTest, SweepRemovesExpiredMail )
     (void)fixture.sendMail( 5, kNow + Duration::fromMilliseconds( 10 ) );
     MailboxServiceTestAccess::requestSweep( fixture._service );
     fixture.update( kNow + Duration::fromMilliseconds( 11 ) );
-    SW_EXPECT_TRUE( fixture.list( kNow + Duration::fromMilliseconds( 11 ) )._reply._mails.empty() );
+    SW_EXPECT_TRUE( fixture.list( kNow + Duration::fromMilliseconds( 11 ) )._reply._listMail.empty() );
     SW_EXPECT_EQUAL( int64( 0 ), fixture.getBalanceOf( kPlayer ) ); // 발행한 재원은 받지 않으면 사라진다
 }
 
@@ -445,10 +445,10 @@ SW_TEST_CASE( MailboxServiceTest, NewMailPushReachesTheClient )
 
     ConsumerToken token;
     SW_REQUIRE_TRUE( fixture._client.makeNewMailPoller().claim( token ) );
-    vector<MailboxNewMail> newMails;
-    fixture._client.makeNewMailPoller().takeAll( token, newMails );
-    SW_REQUIRE_EQUAL( size_t( 1 ), newMails.size() );
-    SW_EXPECT_EQUAL( mailKey, newMails[0]._mailKey );
+    vector<MailboxNewMail> listNewMail;
+    fixture._client.makeNewMailPoller().takeAll( token, listNewMail );
+    SW_REQUIRE_EQUAL( size_t( 1 ), listNewMail.size() );
+    SW_EXPECT_EQUAL( mailKey, listNewMail[0]._mailKey );
 }
 
 /** @brief [MailboxServiceTest] 알림: 접속하지 않은 계정의 새 우편은 기기 푸시로 간다 */
@@ -461,8 +461,8 @@ SW_TEST_CASE( MailboxServiceTest, NewMailGoesToOfflinePushWhenAway )
     MailboxFixture fixture( settings, false );
     (void)fixture.sendMail( 5 );
     fixture.update( kNow + Duration::fromMilliseconds( 10 ) );
-    SW_REQUIRE_EQUAL( size_t( 1 ), offlinePush._accounts.size() );
-    SW_EXPECT_EQUAL( kPlayer, offlinePush._accounts[0] );
+    SW_REQUIRE_EQUAL( size_t( 1 ), offlinePush._listAccount.size() );
+    SW_EXPECT_EQUAL( kPlayer, offlinePush._listAccount[0] );
 }
 
 /**
@@ -482,15 +482,15 @@ SW_TEST_CASE( MailboxServiceTest, NewMailGoesToOfflinePushAfterPresenceLookup )
     fixture.update( kNow + Duration::fromMilliseconds( 10 ) );
     SW_REQUIRE_EQUAL( size_t( 1 ), presence.getPendingCount() );
     presence.answerFront( ReadResult::Missing );
-    SW_REQUIRE_EQUAL( size_t( 1 ), offlinePush._accounts.size() );
-    SW_EXPECT_EQUAL( kPlayer, offlinePush._accounts[0] );
+    SW_REQUIRE_EQUAL( size_t( 1 ), offlinePush._listAccount.size() );
+    SW_EXPECT_EQUAL( kPlayer, offlinePush._listAccount[0] );
 
     (void)fixture.sendMail( 5, UnixMilliseconds{ 0 }, "mail.b" );
     fixture.update( kNow + Duration::fromMilliseconds( 20 ) );
     SW_REQUIRE_EQUAL( size_t( 1 ), presence.getPendingCount() );
     presence.answerFront( ReadResult::Invalid ); // 접속 여부를 모르면 기기 푸시로 알린다
-    SW_REQUIRE_EQUAL( size_t( 2 ), offlinePush._accounts.size() );
-    SW_EXPECT_EQUAL( kPlayer, offlinePush._accounts[1] );
+    SW_REQUIRE_EQUAL( size_t( 2 ), offlinePush._listAccount.size() );
+    SW_EXPECT_EQUAL( kPlayer, offlinePush._listAccount[1] );
 }
 
 /** @brief [MailboxServiceTest] 지표: 업무 결과와 공통 범주를 메서드마다 한 표에 센다 */
@@ -508,12 +508,12 @@ SW_TEST_CASE( MailboxServiceTest, MetricsCountKitResultsAndCommonCategories )
 
     const auto readCount = [&registry]( const utf8* pMethod, const utf8* pResult )
     {
-        const vector<MetricLabel> labels = {
+        const vector<MetricLabel> listLabel = {
             {"service", "mailbox"},
             { "method",   pMethod},
             { "result",   pResult}
         };
-        const MetricCounter* pCounter = registry.registerCounter( "service_requests_total", "Service requests by method and result", labels );
+        const MetricCounter* pCounter = registry.registerCounter( "service_requests_total", "Service requests by method and result", listLabel );
         return pCounter != nullptr ? pCounter->getValue() : uint64( 0 );
     };
     SW_EXPECT_EQUAL( uint64( 1 ), readCount( "list", "ok" ) );
@@ -532,9 +532,9 @@ SW_TEST_CASE( MailboxServiceTest, ServerAssembledFromConfigServesTheClient )
     kitJSON.appendFormat( R"("economy": { "_currencyCatalog": "%#/mail.currencies.xml", "_offerCatalog": "%#/mail.offers.xml", "_refundRecovery": "Debt", "_stash": { "_baseSlotCount": 8, "_slotsPerExpansion": 4, "_maxExpansionCount": 4, "_expansionCurrency": "cur.gold", "_expansionPrice": 100 }, "_policy": { "_withdrawalSpan": 604800000, "_refundCursorRetry": 30000, "_deliveryScanInterval": 300000, "_deliveryAlarmMargin": 86400000, "_deliveryScanMaxCount": 200, "_auditMinuteOfDay": 270, "_receiptRedeemLimit": 10, "_receiptRedeemSpan": 60000, "_maxPendingReceiptPerAccount": 4, "_maxPendingReceiptCount": 256 } },
 "mailbox": { "_sweepInterval": 60000, "_claimedRetentionDays": 30, "_delivery": { "_campaignRefresh": 60000, "_notificationInterval": 1000, "_sweepBatchCount": 256, "_notificationBatchCount": 32 }, "_maxClaimAllCount": 16, "_maxClaimAllScanCount": 500, "_endedCampaignTTL": { "_expireAfterDays": 30, "_maxScanPerSweep": 100, "_maxDeletePerSweep": 100 }, "_parcel": { "_deliveryDelay": 2000, "_retention": 2592000000, "_feeCurrency": "cur.gold", "_baseFee": 5, "_attachmentFee": 1, "_insuranceFee": 10, "_lossPermille": 0, "_maxSendPerDay": 20 } })",
                           test::ScopedScratchDomain::kDomain, test::ScopedScratchDomain::kDomain );
-    constexpr const utf8*                     kServerJSON = R"({ "_storeMap": { "local": { "_driver": "memory" } }, "_cacheMap": { "local": { "_driver": "memory" } } })";
+    constexpr const utf8*                     kServerJSON = R"({ "_mapStore": { "local": { "_driver": "memory" } }, "_mapCache": { "local": { "_driver": "memory" } } })";
     StringBuilder<constant::buffer::kMax2048> onlineJSON;
-    onlineJSON.appendFormat( R"({ "_storeName": "local", "_cacheName": "local", "_kitMap": { "testLogin": {}, %# } })", kitJSON.view() );
+    onlineJSON.appendFormat( R"({ "_storeName": "local", "_cacheName": "local", "_mapKit": { "testLogin": {}, %# } })", kitJSON.view() );
 
     MailboxClient              client; // 묶음보다 먼저 선언해 나중에 지운다 - 지울 때 스스로 등록을 푼다
     test::OnlineRuntimeFixture fixture;
@@ -558,7 +558,7 @@ SW_TEST_CASE( MailboxServiceTest, ServerAssembledFromConfigServesTheClient )
     SW_EXPECT_TRUE( bReplied );
 
     StringBuilder<constant::buffer::kMax2048> unnamedJSON;
-    unnamedJSON.appendFormat( R"({ "_kitMap": { %# } })", kitJSON.view() );
+    unnamedJSON.appendFormat( R"({ "_mapKit": { %# } })", kitJSON.view() );
     test::OnlineRuntimeFixture unnamed;
     const expected<void>       failed1 = unnamed.fromConfig( test::OnlineRuntimeFixture::withServerBaseSettings( kServerJSON ), test::OnlineRuntimeFixture::withBaseSettings( unnamedJSON.view() ), kNow );
     SW_REQUIRE_FALSE( failed1.has_value() );

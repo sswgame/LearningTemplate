@@ -179,30 +179,30 @@ namespace sw
                     return false;
 
                 // 구역은 머리 뒤에 이 차례로 빈틈없이 놓인다. 개수는 읽개가 남은 바이트로 먼저 거른다.
-                vector<dtPoly>              polys;
-                vector<dtPolyDetail>        details;
-                vector<dtBVNode>            nodes;
-                vector<dtOffMeshConnection> links;
+                vector<dtPoly>              listPoly;
+                vector<dtPolyDetail>        listDetail;
+                vector<dtBVNode>            listNode;
+                vector<dtOffMeshConnection> listLink;
                 const uint64                vertexFloatCount = static_cast<uint64>( header.vertCount ) * 3u;
                 const uint64                detailFloatCount = static_cast<uint64>( header.detailVertCount ) * 3u;
                 const uint64                linkCount        = static_cast<uint64>( header.maxLinkCount );
                 const uint64                triangleCount    = static_cast<uint64>( header.detailTriCount );
-                if ( readCoordinateList( reader, vertexFloatCount ) == false || reader.readPodList( polys, static_cast<uint64>( header.polyCount ) ) == false )
+                if ( readCoordinateList( reader, vertexFloatCount ) == false || reader.readPodList( listPoly, static_cast<uint64>( header.polyCount ) ) == false )
                     return false;
                 if ( reader.validateElementCount( linkCount, sizeof( dtLink ) ) == false || reader.skipBytes( static_cast<size_t>( linkCount ) * sizeof( dtLink ) ) == false )
                     return false;
-                if ( reader.readPodList( details, static_cast<uint64>( header.detailMeshCount ) ) == false || readCoordinateList( reader, detailFloatCount ) == false )
+                if ( reader.readPodList( listDetail, static_cast<uint64>( header.detailMeshCount ) ) == false || readCoordinateList( reader, detailFloatCount ) == false )
                     return false;
                 if ( reader.validateElementCount( triangleCount, kDetailTriangleBytes ) == false )
                     return false;
                 const uint8* const pDetailTriangle = reader.readView( static_cast<size_t>( triangleCount ) * kDetailTriangleBytes );
-                const bool         bTablesRead     = reader.readPodList( nodes, static_cast<uint64>( header.bvNodeCount ) ) && reader.readPodList( links, static_cast<uint64>( header.offMeshConCount ) );
+                const bool         bTablesRead     = reader.readPodList( listNode, static_cast<uint64>( header.bvNodeCount ) ) && reader.readPodList( listLink, static_cast<uint64>( header.offMeshConCount ) );
                 if ( bTablesRead == false || reader.isFullyRead() == false )
                     return false;
 
                 for ( int32 polyIndex = 0; polyIndex < header.polyCount; ++polyIndex )
                 {
-                    const dtPoly& poly        = polys[static_cast<size_t>( polyIndex )];
+                    const dtPoly& poly        = listPoly[static_cast<size_t>( polyIndex )];
                     const bool    bGround     = polyIndex < groundCount;
                     const int32   minVertex   = bGround ? kMinGroundPolyVertexCount : kLinkPolyVertexCount;
                     const int32   maxVertex   = bGround ? DT_VERTS_PER_POLYGON : kLinkPolyVertexCount;
@@ -221,8 +221,8 @@ namespace sw
                 }
                 for ( int32 polyIndex = 0; polyIndex < groundCount; ++polyIndex )
                 {
-                    const dtPoly&       poly    = polys[static_cast<size_t>( polyIndex )];
-                    const dtPolyDetail& detail  = details[static_cast<size_t>( polyIndex )];
+                    const dtPoly&       poly    = listPoly[static_cast<size_t>( polyIndex )];
+                    const dtPolyDetail& detail  = listDetail[static_cast<size_t>( polyIndex )];
                     const bool          bRanges = ByteReader::isRangeInside( detail.vertBase, detail.vertCount, static_cast<uint64>( header.detailVertCount ) ) &&
                                                   ByteReader::isRangeInside( detail.triBase, detail.triCount, triangleCount );
                     if ( bRanges == false )
@@ -244,7 +244,7 @@ namespace sw
                 for ( int32 nodeIndex = 0; nodeIndex < header.bvNodeCount; ++nodeIndex )
                 {
                     // 잎(0 이상)은 땅 폴리곤 번호, 가지(음수)는 건너뛸 마디 수의 음수다 — 건너뛰기는 앞으로만, 끝을 넘지 않게 간다.
-                    const int64 value   = nodes[static_cast<size_t>( nodeIndex )].i;
+                    const int64 value   = listNode[static_cast<size_t>( nodeIndex )].i;
                     const bool  bLeaf   = 0 <= value && value < groundCount;
                     const bool  bBranch = value < 0 && nodeIndex - value <= header.bvNodeCount;
                     if ( bLeaf == false && bBranch == false )
@@ -253,7 +253,7 @@ namespace sw
                 for ( int32 linkIndex = 0; linkIndex < header.offMeshConCount; ++linkIndex )
                 {
                     // 링크 i 의 폴리곤은 `offMeshBase + i` 다. Detour 는 이 번호로 폴리곤과 그 두 끝점을 바로 읽고 쓴다.
-                    const dtOffMeshConnection& link = links[static_cast<size_t>( linkIndex )];
+                    const dtOffMeshConnection& link = listLink[static_cast<size_t>( linkIndex )];
                     if ( link.poly != groundCount + linkIndex || RecastUtil::isCoordinate( link.rad ) == false )
                         return false;
                     for ( const float32 value : link.pos )
@@ -310,7 +310,7 @@ namespace sw
             /** @brief 시작점이 이 타일에 포함된 오프 메시 링크만 모읍니다(Detour 는 바깥에서 시작하는 링크를 버린다). 끝은 이웃 타일이 끼워질 때 연결된다. */
             static vector<NavOffMeshLink> collectLinksInTile( const NavMeshGeometry& geometry, const AABB& tileBounds )
             {
-                vector<NavOffMeshLink> linksInTile;
+                vector<NavOffMeshLink> listLinkInTile;
                 for ( const NavOffMeshLink& link : geometry.getOffMeshLinks() )
                 {
                     const bool bStartInTile = tileBounds._min._x <= link._start._x && link._start._x < tileBounds._max._x && tileBounds._min._z <= link._start._z &&
@@ -327,9 +327,9 @@ namespace sw
                                          link._userID, link._start._x, link._start._z, link._end._x, link._end._z, tileSize );
                         continue;
                     }
-                    linksInTile.push_back( link );
+                    listLinkInTile.push_back( link );
                 }
-                return linksInTile;
+                return listLinkInTile;
             }
 
             /** @brief 타일 베이크의 중간 결과를 들고 단계(복셀화 → 부피 칠하기 → 타일 바이트)를 차례로 돌립니다. 끝에서 해제합니다(실패로 빠져나가도 해제합니다). */
@@ -352,32 +352,32 @@ namespace sw
                  * @brief 타일에 닿는 삼각형을 복셀화하고 걸을 수 있는 영역을 깎아 압축 높이장(`getCompact`)을 만듭니다. 실패하면 false 입니다.
                  * @details 타일에 닿는 삼각형만 번호와 영역을 모아 한 번에 복셀화한다. 경사가 걸을 수 없는 삼각형은 영역을 지운다(막기는 한다).
                  */
-                [[nodiscard]] bool buildCompactHeightfield( rcContext& context, const NavMeshGeometry& geometry, const vector<uint32>& triangles, const rcConfig& config )
+                [[nodiscard]] bool buildCompactHeightfield( rcContext& context, const NavMeshGeometry& geometry, const vector<uint32>& listTriangle, const rcConfig& config )
                 {
-                    const vector<float3>& vertices = geometry.getVertices();
-                    const vector<uint32>& indices  = geometry.getIndices();
-                    const vector<uint8>&  areaList = geometry.getTriangleAreas();
+                    const vector<float3>& listVertex = geometry.getVertices();
+                    const vector<uint32>& listIndex  = geometry.getIndices();
+                    const vector<uint8>&  areaList   = geometry.getTriangleAreas();
                     static_assert( sizeof( float3 ) == sizeof( float32 ) * 3, "float3 must be three packed floats for Recast" );
-                    const float32* pVertex     = reinterpret_cast<const float32*>( vertices.data() );
-                    const int32    vertexCount = static_cast<int32>( vertices.size() );
+                    const float32* pVertex     = reinterpret_cast<const float32*>( listVertex.data() );
+                    const int32    vertexCount = static_cast<int32>( listVertex.size() );
 
                     _pSolid = rcAllocHeightfield();
                     if ( _pSolid == nullptr || rcCreateHeightfield( &context, *_pSolid, config.width, config.height, config.bmin, config.bmax, config.cs, config.ch ) == false )
                         return false;
 
-                    vector<int32> triangleIndices( triangles.size() * 3 );
-                    vector<uint8> triangleAreas( triangles.size() );
-                    for ( size_t slot = 0; slot < triangles.size(); ++slot )
+                    vector<int32> listTriangleIndex( listTriangle.size() * 3 );
+                    vector<uint8> triangleAreas( listTriangle.size() );
+                    for ( size_t slot = 0; slot < listTriangle.size(); ++slot )
                     {
-                        const uint32 triangleIndex    = triangles[slot];
-                        triangleIndices[slot * 3 + 0] = static_cast<int32>( indices[triangleIndex * 3 + 0] );
-                        triangleIndices[slot * 3 + 1] = static_cast<int32>( indices[triangleIndex * 3 + 1] );
-                        triangleIndices[slot * 3 + 2] = static_cast<int32>( indices[triangleIndex * 3 + 2] );
-                        triangleAreas[slot]           = RecastUtil::toRecastArea( areaList[triangleIndex] );
+                        const uint32 triangleIndex      = listTriangle[slot];
+                        listTriangleIndex[slot * 3 + 0] = static_cast<int32>( listIndex[triangleIndex * 3 + 0] );
+                        listTriangleIndex[slot * 3 + 1] = static_cast<int32>( listIndex[triangleIndex * 3 + 1] );
+                        listTriangleIndex[slot * 3 + 2] = static_cast<int32>( listIndex[triangleIndex * 3 + 2] );
+                        triangleAreas[slot]             = RecastUtil::toRecastArea( areaList[triangleIndex] );
                     }
-                    const int32 triangleCount = static_cast<int32>( triangles.size() );
-                    rcClearUnwalkableTriangles( &context, config.walkableSlopeAngle, pVertex, vertexCount, triangleIndices.data(), triangleCount, triangleAreas.data() );
-                    if ( rcRasterizeTriangles( &context, pVertex, vertexCount, triangleIndices.data(), triangleAreas.data(), triangleCount, *_pSolid, config.walkableClimb ) == false )
+                    const int32 triangleCount = static_cast<int32>( listTriangle.size() );
+                    rcClearUnwalkableTriangles( &context, config.walkableSlopeAngle, pVertex, vertexCount, listTriangleIndex.data(), triangleCount, triangleAreas.data() );
+                    if ( rcRasterizeTriangles( &context, pVertex, vertexCount, listTriangleIndex.data(), triangleAreas.data(), triangleCount, *_pSolid, config.walkableClimb ) == false )
                         return false;
 
                     rcFilterLowHangingWalkableObstacles( &context, config.walkableClimb, *_pSolid );
@@ -393,16 +393,16 @@ namespace sw
                 }
 
                 /** @brief 볼록 부피를 칠합니다. 깎은 뒤에 칠하므로, 뚫는 부피(장애물)는 몸 반지름만큼 넓혀서 칠한다(유니티 Carve 와 같은 결과다). */
-                void markConvexVolumes( rcContext& context, const vector<NavConvexVolume>& volumes, float32 agentRadius, const rcConfig& config )
+                void markConvexVolumes( rcContext& context, const vector<NavConvexVolume>& listVolume, float32 agentRadius, const rcConfig& config )
                 {
-                    vector<float32> volumePoints;
-                    vector<float32> offsetPoints;
-                    for ( const NavConvexVolume& volume : volumes )
+                    vector<float32> listVolumePoint;
+                    vector<float32> listOffsetPoint;
+                    for ( const NavConvexVolume& volume : listVolume )
                     {
                         if ( volume.isValid() == false )
                         {
                             // NaN 점은 경계 비교를 모두 지나 Recast 칠하기에 들어간다. 덧칠 부피는 장애물 컴포넌트 같은 바깥에서 오므로 여기서 거른다.
-                            SW_LOG_ERROR_ID( "RecastNavMesh.NavmeshVolumeInvalid", "Navmesh volume has %# points or a non-finite point or height - the volume is left out", static_cast<uint32>( volume._points.size() ) );
+                            SW_LOG_ERROR_ID( "RecastNavMesh.NavmeshVolumeInvalid", "Navmesh volume has %# points or a non-finite point or height - the volume is left out", static_cast<uint32>( volume._listPoint.size() ) );
                             continue;
                         }
                         const AABB volumeBounds = volume.computeBounds();
@@ -410,25 +410,25 @@ namespace sw
                                                   config.bmin[2] <= volumeBounds._max._z;
                         if ( bOverlaps == false )
                             continue;
-                        volumePoints.clear();
-                        for ( const float3& point : volume._points )
+                        listVolumePoint.clear();
+                        for ( const float3& point : volume._listPoint )
                         {
-                            volumePoints.push_back( point._x );
-                            volumePoints.push_back( volume._minY );
-                            volumePoints.push_back( point._z );
+                            listVolumePoint.push_back( point._x );
+                            listVolumePoint.push_back( volume._minY );
+                            listVolumePoint.push_back( point._z );
                         }
                         const uint8    recastArea  = RecastUtil::toRecastArea( volume._area );
-                        const int32    pointCount  = static_cast<int32>( volume._points.size() );
-                        const float32* pPolygon    = volumePoints.data();
+                        const int32    pointCount  = static_cast<int32>( volume._listPoint.size() );
+                        const float32* pPolygon    = listVolumePoint.data();
                         int32          polygonSize = pointCount;
                         if ( recastArea == RC_NULL_AREA && agentRadius > 0.0f )
                         {
                             const int32 maxOffsetPoint = pointCount * 4 + 8;
-                            offsetPoints.assign( static_cast<size_t>( maxOffsetPoint ) * 3, 0.0f );
-                            const int32 offsetCount = rcOffsetPoly( volumePoints.data(), pointCount, agentRadius, offsetPoints.data(), maxOffsetPoint );
+                            listOffsetPoint.assign( static_cast<size_t>( maxOffsetPoint ) * 3, 0.0f );
+                            const int32 offsetCount = rcOffsetPoly( listVolumePoint.data(), pointCount, agentRadius, listOffsetPoint.data(), maxOffsetPoint );
                             if ( offsetCount >= 3 )
                             {
-                                pPolygon    = offsetPoints.data();
+                                pPolygon    = listOffsetPoint.data();
                                 polygonSize = offsetCount;
                             }
                         }
@@ -522,8 +522,8 @@ namespace sw
     RecastNavMesh::RecastNavMesh()
         : _agentType{}
         , _grid{}
-        , _disabledLinkIDSet{}
-        , _queries{}
+        , _uniqueDisabledLinkID{}
+        , _arrQuery{}
         , _querySlotCount{ 0 }
         , _pSharedQuery{ nullptr }
         , _sharedQueryMutex{}
@@ -546,9 +546,9 @@ namespace sw
         using Internal = RecastNavMeshInternal;
         shutdown();
         // 코드로 만든 표는 `NavMeshSettings::validate` 를 지나지 않았을 수 있다. 상한 밖 영역은 `toRecastArea` 가 걷지 못함으로 바꿔 길이 조용히 사라진다.
-        if ( areaTable._areas.size() > NavigationConstant::kMaxAreaCount )
+        if ( areaTable._listArea.size() > NavigationConstant::kMaxAreaCount )
         {
-            SW_LOG_ERROR_ID( "RecastNavMesh.NavmeshTooManyAreas", "Navmesh '%#' gets %# areas - at most %# fit in the polygon flags", agentType._name.c_str(), static_cast<uint32>( areaTable._areas.size() ),
+            SW_LOG_ERROR_ID( "RecastNavMesh.NavmeshTooManyAreas", "Navmesh '%#' gets %# areas - at most %# fit in the polygon flags", agentType._name.c_str(), static_cast<uint32>( areaTable._listArea.size() ),
                              static_cast<uint32>( NavigationConstant::kMaxAreaCount ) );
             return false;
         }
@@ -615,7 +615,7 @@ namespace sw
             }
         }
         _querySlotCount = engine::getParallelScratchSlotCount();
-        _queries        = make_unique<dtNavMeshQuery*[]>( _querySlotCount ); // 값 초기화 — 모두 nullptr
+        _arrQuery       = make_unique<dtNavMeshQuery*[]>( _querySlotCount ); // 값 초기화 — 모두 nullptr
         ++_revision;
         return true;
     }
@@ -624,9 +624,9 @@ namespace sw
     {
         for ( uint32 slot = 0; slot < _querySlotCount; ++slot )
         {
-            dtFreeNavMeshQuery( _queries[slot] );
+            dtFreeNavMeshQuery( _arrQuery[slot] );
         }
-        _queries.reset();
+        _arrQuery.reset();
         _querySlotCount = 0;
         ScopedLock<mutex> lock{ _sharedQueryMutex };
         dtFreeNavMeshQuery( _pSharedQuery );
@@ -655,9 +655,9 @@ namespace sw
         return region;
     }
 
-    void RecastNavMesh::collectTilesOverlapping( const AABB& bounds, vector<int2>& outTiles ) const
+    void RecastNavMesh::collectTilesOverlapping( const AABB& bounds, vector<int2>& outListTile ) const
     {
-        outTiles.clear();
+        outListTile.clear();
         const bool bNothingToQuery = _pNavMesh == nullptr || _grid._tileWorldSize <= 0.0f || bounds.isValid() == false;
         if ( bNothingToQuery )
             return;
@@ -671,12 +671,12 @@ namespace sw
         {
             for ( int32 tileX = MathUtil::max( 0, minX ); tileX <= MathUtil::min( _grid._tileCountX - 1, maxX ); ++tileX )
             {
-                outTiles.push_back( int2{ tileX, tileZ } );
+                outListTile.push_back( int2{ tileX, tileZ } );
             }
         }
     }
 
-    bool RecastNavMesh::bakeTile( const NavMeshGeometry& geometry, const vector<NavConvexVolume>* pExtraVolumes, int32 tileX, int32 tileZ,
+    bool RecastNavMesh::bakeTile( const NavMeshGeometry& geometry, const vector<NavConvexVolume>* pListExtraVolume, int32 tileX, int32 tileZ,
                                   NavTileData& outTile ) const
     {
         using Internal = RecastNavMeshInternal;
@@ -686,7 +686,7 @@ namespace sw
         if ( _pNavMesh == nullptr || _grid.containsTile( tileX, tileZ ) == false )
             return false;
         // 장애물 캐시는 장애물을 층에 베이크하지 않는다(층이 정적 몫이라 장애물이 움직이면 낡는다) — 장애물은 `addCacheObstacle` 로 넣는다.
-        const bool bCacheWithObstacleVolumes = _pTileCache != nullptr && pExtraVolumes != nullptr && pExtraVolumes->empty() == false;
+        const bool bCacheWithObstacleVolumes = _pTileCache != nullptr && pListExtraVolume != nullptr && pListExtraVolume->empty() == false;
         if ( bCacheWithObstacleVolumes )
         {
             SW_LOG_ERROR_ID( "RecastNavMesh.NavmeshUsesTileCache", "Navmesh '%#' uses the tile cache - obstacle volumes must go through addCacheObstacle, not the bake", _agentType._name.c_str() );
@@ -696,17 +696,17 @@ namespace sw
         const AABB     tileBounds = _grid.computeTileBounds( tileX, tileZ, _minY, _maxY );
         const rcConfig config     = Internal::makeConfig( _agentType, tileBounds, _minY, _maxY );
 
-        vector<uint32> triangles;
-        geometry.collectTriangles( float2{ config.bmin[0], config.bmin[2] }, float2{ config.bmax[0], config.bmax[2] }, triangles );
-        if ( triangles.empty() )
+        vector<uint32> listTriangle;
+        geometry.collectTriangles( float2{ config.bmin[0], config.bmin[2] }, float2{ config.bmax[0], config.bmax[2] }, listTriangle );
+        if ( listTriangle.empty() )
             return true;
 
         rcContext              context( false );
         Internal::BuildScratch scratch;
-        if ( scratch.buildCompactHeightfield( context, geometry, triangles, config ) == false )
+        if ( scratch.buildCompactHeightfield( context, geometry, listTriangle, config ) == false )
             return false;
-        if ( pExtraVolumes != nullptr )
-            scratch.markConvexVolumes( context, *pExtraVolumes, _agentType._radius, config );
+        if ( pListExtraVolume != nullptr )
+            scratch.markConvexVolumes( context, *pListExtraVolume, _agentType._radius, config );
 
         // 장애물 캐시 — 여기까지(복셀화 · 깎기 · 정적 부피 칠하기)가 층에 남는 정적 몫이다. 층으로 나눠 묶음으로 낸다. 폴리곤은 끼울 때 · 장애물이 바뀔 때 캐시가 짓는다.
         if ( _pTileCache != nullptr )
@@ -725,7 +725,7 @@ namespace sw
             // 실패해도 옛 묶음을 다시 지어 폴리곤 참조가 바뀌므로 번호는 늘 올린다.
             ++_revision;
             const bool bInstalled = _pTileCache->installPack( tile, *_pNavMesh );
-            if ( _disabledLinkIDSet.empty() == false )
+            if ( _uniqueDisabledLinkID.empty() == false )
                 applyLinkFlags( tile._tileX, tile._tileZ );
             return bInstalled;
         }
@@ -739,12 +739,12 @@ namespace sw
         // 새 바이트를 끼우지 못하면 옛 타일을 같은 참조(`lastRef`)로 되돌린다. 빈 자리로 두면 그 구역이 조용히 "경로 없음" 이 된다.
         // 옛 바이트는 Detour 가 쥐고(`DT_TILE_FREE_DATA`) 빼면서 놓으므로 먼저 베낀다. 막은 링크 표시도 폴리곤 칸이라 함께 돌아온다.
         const dtTileRef oldRef = _pNavMesh->getTileRefAt( tile._tileX, tile._tileZ, 0 );
-        vector<uint8>   oldBytes;
+        vector<uint8>   listOldByte;
         if ( oldRef != 0 )
         {
             const dtMeshTile* pOldTile = _pNavMesh->getTileByRef( oldRef );
-            oldBytes.resize( static_cast<size_t>( pOldTile->dataSize ) );
-            Memory::copy( oldBytes.data(), pOldTile->data, oldBytes.size() );
+            listOldByte.resize( static_cast<size_t>( pOldTile->dataSize ) );
+            Memory::copy( listOldByte.data(), pOldTile->data, listOldByte.size() );
             _pNavMesh->removeTile( oldRef, nullptr, nullptr );
         }
         const auto addCopy = [this]( const vector<uint8>& bytes, dtTileRef lastRef ) -> bool
@@ -769,7 +769,7 @@ namespace sw
         {
             SW_LOG_ERROR_ID( "RecastNavMesh.NavmeshRejectedTileBytes", "Navmesh '%#' rejected tile (%#, %#) - the bytes are not a tile of this layout; the old tile stays", _agentType._name.c_str(), tile._tileX,
                              tile._tileZ );
-            if ( oldRef != 0 && addCopy( oldBytes, oldRef ) == false )
+            if ( oldRef != 0 && addCopy( listOldByte, oldRef ) == false )
             {
                 ++_revision; // 옛 폴리곤 참조가 사라졌다
                 SW_LOG_ERROR_ID( "RecastNavMesh.OldTileNotRestored", "Navmesh '%#' could not put back the old tile (%#, %#) - that area has no navmesh", _agentType._name.c_str(), tile._tileX, tile._tileZ );
@@ -780,7 +780,7 @@ namespace sw
         if ( tile._bytes.empty() )
             return true;
         // 새 타일은 베이크한 표시(모두 열림)로 들어온다 — 막힌 링크를 다시 막는다.
-        if ( _disabledLinkIDSet.empty() == false )
+        if ( _uniqueDisabledLinkID.empty() == false )
             applyLinkFlags( tile._tileX, tile._tileZ );
         return true;
     }
@@ -789,11 +789,11 @@ namespace sw
     {
         // 자리 하나에 층 여럿이 있을 수 있다(장애물 캐시). 다시 베이크는 층 0 하나뿐이다.
         const dtNavMesh* const pConst = _pNavMesh;
-        const dtMeshTile*      tiles[RecastTileCache::kTileQueryCapacity];
-        const int32            tileCount = pConst->getTilesAt( tileX, tileZ, tiles, static_cast<int32>( RecastTileCache::kTileQueryCapacity ) );
+        const dtMeshTile*      arrTile[RecastTileCache::kTileQueryCapacity];
+        const int32            tileCount = pConst->getTilesAt( tileX, tileZ, arrTile, static_cast<int32>( RecastTileCache::kTileQueryCapacity ) );
         for ( int32 tileIndex = 0; tileIndex < tileCount; ++tileIndex )
         {
-            const dtMeshTile* const pTile = tiles[tileIndex];
+            const dtMeshTile* const pTile = arrTile[tileIndex];
             if ( pTile == nullptr || pTile->header == nullptr )
                 continue;
             const dtPolyRef base = pConst->getPolyRefBase( pTile );
@@ -801,7 +801,7 @@ namespace sw
             {
                 const dtOffMeshConnection& link      = pTile->offMeshCons[linkIndex];
                 const dtPoly&              poly      = pTile->polys[link.poly];
-                const bool                 bDisabled = _disabledLinkIDSet.count( link.userId ) > 0;
+                const bool                 bDisabled = _uniqueDisabledLinkID.count( link.userId ) > 0;
                 const uint16               flags     = bDisabled ? static_cast<uint16>( 0 ) : RecastUtil::toPolyFlags( poly.getArea() );
                 (void)_pNavMesh->setPolyFlags( base | static_cast<dtPolyRef>( link.poly ), flags ); // 참조는 방금 이 타일에서 만든 것이라 실패하지 않는다
             }
@@ -845,7 +845,7 @@ namespace sw
             return false;
         ++_revision;
         // 캐시가 다시 지은 타일은 베이크한 표시(모두 열림)로 들어온다 — 막힌 링크를 다시 막는다.
-        if ( _disabledLinkIDSet.empty() == false )
+        if ( _uniqueDisabledLinkID.empty() == false )
             applyLinkFlagsToAllTiles();
         return true;
     }
@@ -854,7 +854,7 @@ namespace sw
     {
         if ( linkID == 0 )
             return;
-        const bool bChanged = bEnabled ? _disabledLinkIDSet.erase( linkID ) > 0 : _disabledLinkIDSet.insert( linkID ).second;
+        const bool bChanged = bEnabled ? _uniqueDisabledLinkID.erase( linkID ) > 0 : _uniqueDisabledLinkID.insert( linkID ).second;
         if ( bChanged == false )
             return;
         ++_revision;
@@ -865,18 +865,18 @@ namespace sw
 
     bool RecastNavMesh::isOffMeshLinkEnabled( uint32 linkID ) const
     {
-        return _disabledLinkIDSet.count( linkID ) == 0;
+        return _uniqueDisabledLinkID.count( linkID ) == 0;
     }
 
-    void RecastNavMesh::collectTiles( vector<NavTileData>& outTiles ) const
+    void RecastNavMesh::collectTiles( vector<NavTileData>& outListTile ) const
     {
-        outTiles.clear();
+        outListTile.clear();
         if ( _pNavMesh == nullptr )
             return;
         // 장애물 캐시의 쿠킹 바이트는 층 묶음이다(장애물 없이 굽은 정적 몫 — 읽은 쪽이 `replaceTile` 로 끼운다).
         if ( _pTileCache != nullptr )
         {
-            _pTileCache->collectPacks( outTiles );
+            _pTileCache->collectPacks( outListTile );
             return;
         }
         for ( int32 tileZ = 0; tileZ < _grid._tileCountZ; ++tileZ )
@@ -891,7 +891,7 @@ namespace sw
                 tile._tileX = tileX;
                 tile._tileZ = tileZ;
                 tile._bytes.assign( pTile->data, pTile->data + pTile->dataSize );
-                outTiles.push_back( std::move( tile ) );
+                outListTile.push_back( std::move( tile ) );
             }
         }
     }
@@ -906,18 +906,18 @@ namespace sw
         const int32            maxTiles  = pConst->getMaxTiles();
         const int32            maxLayers = static_cast<int32>( RecastTileCache::kTileQueryCapacity );
         // ① 폴리곤마다 전역 자리를 매긴다 — 타일 자리(Z, X) 순, 한 자리의 층들은 함께(장애물 캐시는 자리 하나에 층 여럿).
-        vector<uint32>            tileBases( static_cast<size_t>( maxTiles ), kNoIndex );
-        vector<const dtMeshTile*> orderedTiles;
-        vector<const dtMeshTile*> layers( static_cast<size_t>( maxLayers ), nullptr );
+        vector<uint32>            listTileBase( static_cast<size_t>( maxTiles ), kNoIndex );
+        vector<const dtMeshTile*> listOrderedTile;
+        vector<const dtMeshTile*> listLayer( static_cast<size_t>( maxLayers ), nullptr );
         uint32                    polyCount = 0;
         for ( int32 tileZ = 0; tileZ < _grid._tileCountZ; ++tileZ )
         {
             for ( int32 tileX = 0; tileX < _grid._tileCountX; ++tileX )
             {
-                const int32 layerCount = pConst->getTilesAt( tileX, tileZ, layers.data(), maxLayers );
+                const int32 layerCount = pConst->getTilesAt( tileX, tileZ, listLayer.data(), maxLayers );
                 for ( int32 layerIndex = 0; layerIndex < layerCount; ++layerIndex )
                 {
-                    const dtMeshTile* pTile       = layers[static_cast<size_t>( layerIndex )];
+                    const dtMeshTile* pTile       = listLayer[static_cast<size_t>( layerIndex )];
                     const bool        bHasPolygon = pTile != nullptr && pTile->header != nullptr && pTile->header->polyCount != 0;
                     if ( bHasPolygon == false )
                         continue;
@@ -925,8 +925,8 @@ namespace sw
                     unsigned int tileIndex = 0;
                     unsigned int polyIndex = 0;
                     pConst->decodePolyId( pConst->getPolyRefBase( pTile ), salt, tileIndex, polyIndex );
-                    tileBases[tileIndex] = polyCount;
-                    orderedTiles.push_back( pTile );
+                    listTileBase[tileIndex] = polyCount;
+                    listOrderedTile.push_back( pTile );
                     polyCount += static_cast<uint32>( pTile->header->polyCount );
                 }
             }
@@ -939,16 +939,16 @@ namespace sw
             unsigned int polyIndex = 0;
             pConst->decodePolyId( ref, salt, tileIndex, polyIndex );
             outTile               = static_cast<int32>( tileIndex ) < maxTiles ? pConst->getTile( static_cast<int32>( tileIndex ) ) : nullptr;
-            const bool bTileKnown = outTile != nullptr && outTile->header != nullptr && tileBases[tileIndex] != kNoIndex;
+            const bool bTileKnown = outTile != nullptr && outTile->header != nullptr && listTileBase[tileIndex] != kNoIndex;
             if ( bTileKnown == false || static_cast<int32>( polyIndex ) >= outTile->header->polyCount )
                 return kNoIndex;
-            return tileBases[tileIndex] + polyIndex;
+            return listTileBase[tileIndex] + polyIndex;
         };
         // ② 같은 타일 자리 안의 이음(내부 이음 · 같은 자리의 링크)으로 덩어리를 묶는다(합집합 찾기).
         UnionFind              polySets( polyCount );
-        vector<NavClusterLink> crossLinks; // 다른 타일 자리로 가는 이음 — 아직 폴리곤 자리다. 덩어리를 매긴 뒤 클러스터 자리로 바꾼다
+        vector<NavClusterLink> listCrossLink; // 다른 타일 자리로 가는 이음 — 아직 폴리곤 자리다. 덩어리를 매긴 뒤 클러스터 자리로 바꾼다
         uint32                 base = 0;
-        for ( const dtMeshTile* pTile : orderedTiles )
+        for ( const dtMeshTile* pTile : listOrderedTile )
         {
             for ( int32 polyIndex = 0; polyIndex < pTile->header->polyCount; ++polyIndex )
             {
@@ -963,90 +963,90 @@ namespace sw
                     if ( pTarget->header->x == pTile->header->x && pTarget->header->y == pTile->header->y )
                         polySets.unite( source, target );
                     else
-                        crossLinks.push_back( NavClusterLink{ source, target } );
+                        listCrossLink.push_back( NavClusterLink{ source, target } );
                 }
             }
             base += static_cast<uint32>( pTile->header->polyCount );
         }
         // ③ 타일 자리마다 덩어리를 클러스터로 — 중심은 덩어리의 걷는 폴리곤 중심 평균에 가장 가까운 걷는 폴리곤 중심이다(오목한 덩어리에서도 내비메시 위 점).
-        vector<uint32>     rootClusters( polyCount, kNoIndex );
-        vector<uint32>     polyClusters( polyCount, kNoIndex );
-        vector<float3>     polyCenters( polyCount );
-        vector<uint8>      polyWalkableList( polyCount, 0 );
-        vector<NavCluster> clusters;
-        vector<float3>     sums;
-        vector<uint32>     walkableCounts;
+        vector<uint32>     listRootCluster( polyCount, kNoIndex );
+        vector<uint32>     listPolyCluster( polyCount, kNoIndex );
+        vector<float3>     listPolyCenter( polyCount );
+        vector<uint8>      listPolyWalkable( polyCount, 0 );
+        vector<NavCluster> listCluster;
+        vector<float3>     listSum;
+        vector<uint32>     listWalkableCount;
         size_t             groupBegin = 0;
         base                          = 0;
-        while ( groupBegin < orderedTiles.size() )
+        while ( groupBegin < listOrderedTile.size() )
         {
-            const int32  tileX        = orderedTiles[groupBegin]->header->x;
-            const int32  tileZ        = orderedTiles[groupBegin]->header->y;
+            const int32  tileX        = listOrderedTile[groupBegin]->header->x;
+            const int32  tileZ        = listOrderedTile[groupBegin]->header->y;
             const uint32 groupBase    = base;
-            const size_t firstCluster = clusters.size();
+            const size_t firstCluster = listCluster.size();
             size_t       groupEnd     = groupBegin;
-            for ( ; groupEnd < orderedTiles.size() && orderedTiles[groupEnd]->header->x == tileX && orderedTiles[groupEnd]->header->y == tileZ; ++groupEnd )
+            for ( ; groupEnd < listOrderedTile.size() && listOrderedTile[groupEnd]->header->x == tileX && listOrderedTile[groupEnd]->header->y == tileZ; ++groupEnd )
             {
-                const dtMeshTile* pTile = orderedTiles[groupEnd];
+                const dtMeshTile* pTile = listOrderedTile[groupEnd];
                 for ( int32 polyIndex = 0; polyIndex < pTile->header->polyCount; ++polyIndex )
                 {
                     const dtPoly& poly   = pTile->polys[polyIndex];
                     const uint32  global = base + static_cast<uint32>( polyIndex );
                     const uint32  root   = polySets.findRoot( global );
-                    if ( rootClusters[root] == kNoIndex )
+                    if ( listRootCluster[root] == kNoIndex )
                     {
-                        rootClusters[root] = static_cast<uint32>( clusters.size() );
+                        listRootCluster[root] = static_cast<uint32>( listCluster.size() );
                         NavCluster cluster{};
                         cluster._tileX = tileX;
                         cluster._tileZ = tileZ;
-                        clusters.push_back( cluster );
-                        sums.push_back( float3{} );
-                        walkableCounts.push_back( 0 );
+                        listCluster.push_back( cluster );
+                        listSum.push_back( float3{} );
+                        listWalkableCount.push_back( 0 );
                     }
-                    const uint32 clusterIndex = rootClusters[root];
-                    polyClusters[global]      = clusterIndex;
+                    const uint32 clusterIndex = listRootCluster[root];
+                    listPolyCluster[global]   = clusterIndex;
                     float3 center{};
                     for ( uint32 vertexIndex = 0; vertexIndex < poly.vertCount; ++vertexIndex )
                     {
                         center = center + float3( &pTile->verts[static_cast<size_t>( poly.verts[vertexIndex] ) * 3] );
                     }
-                    polyCenters[global] = center * ( 1.0f / static_cast<float32>( poly.vertCount > 0 ? poly.vertCount : 1 ) );
+                    listPolyCenter[global] = center * ( 1.0f / static_cast<float32>( poly.vertCount > 0 ? poly.vertCount : 1 ) );
                     if ( poly.getType() == DT_POLYTYPE_OFFMESH_CONNECTION )
                         continue; // 링크 폴리곤은 걷는 면이 아니다 — 중심을 고르는 데 넣지 않는다
-                    polyWalkableList[global]     = 1;
-                    sums[clusterIndex]           = sums[clusterIndex] + polyCenters[global];
-                    walkableCounts[clusterIndex] = walkableCounts[clusterIndex] + 1u;
+                    listPolyWalkable[global]        = 1;
+                    listSum[clusterIndex]           = listSum[clusterIndex] + listPolyCenter[global];
+                    listWalkableCount[clusterIndex] = listWalkableCount[clusterIndex] + 1u;
                 }
                 base += static_cast<uint32>( pTile->header->polyCount );
             }
-            for ( size_t clusterIndex = firstCluster; clusterIndex < clusters.size(); ++clusterIndex )
+            for ( size_t clusterIndex = firstCluster; clusterIndex < listCluster.size(); ++clusterIndex )
             {
-                const bool   bHasWalkable = walkableCounts[clusterIndex] > 0;
-                const float3 average      = bHasWalkable ? sums[clusterIndex] * ( 1.0f / static_cast<float32>( walkableCounts[clusterIndex] ) ) : float3{};
+                const bool   bHasWalkable = listWalkableCount[clusterIndex] > 0;
+                const float3 average      = bHasWalkable ? listSum[clusterIndex] * ( 1.0f / static_cast<float32>( listWalkableCount[clusterIndex] ) ) : float3{};
                 float32      best         = MathUtil::kMaxFloat;
                 for ( uint32 global = groupBase; global < base; ++global )
                 {
                     // 걷는 폴리곤이 없는 덩어리(링크 폴리곤뿐)는 그 링크 폴리곤 중심을 쓴다.
-                    const bool bCandidate = polyClusters[global] == clusterIndex && ( bHasWalkable == false || polyWalkableList[global] != 0 );
+                    const bool bCandidate = listPolyCluster[global] == clusterIndex && ( bHasWalkable == false || listPolyWalkable[global] != 0 );
                     if ( bCandidate == false )
                         continue;
-                    const float32 distanceSquared = float3::getDistanceSquared( polyCenters[global], average );
+                    const float32 distanceSquared = float3::getDistanceSquared( listPolyCenter[global], average );
                     if ( distanceSquared < best )
                     {
-                        best                           = distanceSquared;
-                        clusters[clusterIndex]._center = polyCenters[global];
+                        best                              = distanceSquared;
+                        listCluster[clusterIndex]._center = listPolyCenter[global];
                     }
                 }
             }
             groupBegin = groupEnd;
         }
         // ④ 다른 타일 자리로 가는 이음을 클러스터 사이 간선으로.
-        for ( NavClusterLink& link : crossLinks )
+        for ( NavClusterLink& link : listCrossLink )
         {
-            link._from = polyClusters[link._from];
-            link._to   = polyClusters[link._to];
+            link._from = listPolyCluster[link._from];
+            link._to   = listPolyCluster[link._to];
         }
-        return outGraph.build( std::move( clusters ), crossLinks );
+        return outGraph.build( std::move( listCluster ), listCrossLink );
     }
 
     uint32 RecastNavMesh::getLoadedTileCount() const
@@ -1079,7 +1079,7 @@ namespace sw
         const uint32 slot = engine::getParallelScratchSlot();
         if ( slot < _querySlotCount )
         {
-            dtNavMeshQuery*& pQuery = _queries[slot];
+            dtNavMeshQuery*& pQuery = _arrQuery[slot];
             if ( pQuery == nullptr )
                 pQuery = Internal::createQuery( _pNavMesh );
             return pQuery;
@@ -1101,7 +1101,7 @@ namespace sw
     {
         for ( uint32 areaIndex = 0; areaIndex < NavigationConstant::kMaxAreaCount; ++areaIndex )
         {
-            outFilter.setAreaCost( static_cast<int32>( areaIndex + 1 ), filter._areaCosts[areaIndex] );
+            outFilter.setAreaCost( static_cast<int32>( areaIndex + 1 ), filter._arrAreaCost[areaIndex] );
         }
         outFilter.setIncludeFlags( filter._includeAreaMask );
         outFilter.setExcludeFlags( filter._excludeAreaMask );
@@ -1115,11 +1115,11 @@ namespace sw
             return false;
         dtQueryFilter detourFilter;
         applyQueryFilter( filter, detourFilter );
-        float32         nearestArray[3]{};
-        const dtPolyRef polyRef = RecastNavMeshInternal::findPolyInBox( query.get(), position, searchExtent, detourFilter, nearestArray );
+        float32         arrNearest[3]{};
+        const dtPolyRef polyRef = RecastNavMeshInternal::findPolyInBox( query.get(), position, searchExtent, detourFilter, arrNearest );
         if ( polyRef == 0 )
             return false;
-        outLocation._position = float3( nearestArray );
+        outLocation._position = float3( arrNearest );
         outLocation._poly     = RecastUtil::toNavPolyRef( polyRef );
         return true;
     }
@@ -1127,8 +1127,8 @@ namespace sw
     NavPathStatus RecastNavMesh::findPath( const float3& start, const float3& end, const float3& searchExtent, const NavQueryFilter& filter, NavPath& outPath ) const
     {
         using Internal = RecastNavMeshInternal;
-        outPath._points.clear();
-        outPath._linkCrossings.clear();
+        outPath._listPoint.clear();
+        outPath._listLinkCrossing.clear();
         outPath._status    = NavPathStatus::Failed;
         outPath._polyCount = 0;
         const ScopedQuery     query{ *this };
@@ -1137,41 +1137,41 @@ namespace sw
             return NavPathStatus::Failed;
         dtQueryFilter detourFilter;
         applyQueryFilter( filter, detourFilter );
-        float32   starts[3]{};
-        float32   ends[3]{};
-        dtPolyRef startRef = Internal::findPolyInBox( pQuery, start, searchExtent, detourFilter, starts );
-        dtPolyRef endRef   = Internal::findPolyInBox( pQuery, end, searchExtent, detourFilter, ends );
+        float32   arrStart[3]{};
+        float32   arrEnd[3]{};
+        dtPolyRef startRef = Internal::findPolyInBox( pQuery, start, searchExtent, detourFilter, arrStart );
+        dtPolyRef endRef   = Internal::findPolyInBox( pQuery, end, searchExtent, detourFilter, arrEnd );
         if ( startRef == 0 || endRef == 0 )
             return NavPathStatus::Failed;
-        dtPolyRef      polies[Internal::kMaxPathPolyCount]{};
+        dtPolyRef      arrPoly[Internal::kMaxPathPolyCount]{};
         int32          polyCount = 0;
-        const dtStatus status    = pQuery->findPath( startRef, endRef, starts, ends, &detourFilter, polies, &polyCount, Internal::kMaxPathPolyCount );
+        const dtStatus status    = pQuery->findPath( startRef, endRef, arrStart, arrEnd, &detourFilter, arrPoly, &polyCount, Internal::kMaxPathPolyCount );
         if ( dtStatusFailed( status ) || polyCount == 0 )
             return NavPathStatus::Failed;
         // 끝 폴리곤에 닿지 못했으면(막혔거나 노드 상한에 걸렸으면) 닿은 마지막 폴리곤에서 끝에 가장 가까운 점까지만 간다.
-        const bool bPartial = dtStatusDetail( status, DT_PARTIAL_RESULT ) || polies[polyCount - 1] != endRef;
-        float32    goals[3]{ ends[0], ends[1], ends[2] };
+        const bool bPartial = dtStatusDetail( status, DT_PARTIAL_RESULT ) || arrPoly[polyCount - 1] != endRef;
+        float32    arrGoal[3]{ arrEnd[0], arrEnd[1], arrEnd[2] };
         if ( bPartial )
-            (void)pQuery->closestPointOnPoly( polies[polyCount - 1], ends, goals, nullptr );
+            (void)pQuery->closestPointOnPoly( arrPoly[polyCount - 1], arrEnd, arrGoal, nullptr );
 
         constexpr int32 kMaxStraight = static_cast<int32>( NavigationConstant::kMaxPathPointCount );
-        float32         straightArray[kMaxStraight * 3]{};
-        uint8           straightFlags[kMaxStraight]{};
-        dtPolyRef       straightPolies[kMaxStraight]{};
+        float32         arrStraight[kMaxStraight * 3]{};
+        uint8           arrStraightFlag[kMaxStraight]{};
+        dtPolyRef       arrStraightPoly[kMaxStraight]{};
         int32           straightCount  = 0;
-        const dtStatus  straightStatus = pQuery->findStraightPath( starts, goals, polies, polyCount, straightArray, straightFlags, straightPolies,
+        const dtStatus  straightStatus = pQuery->findStraightPath( arrStart, arrGoal, arrPoly, polyCount, arrStraight, arrStraightFlag, arrStraightPoly,
                                                                    &straightCount, kMaxStraight, 0 );
         if ( dtStatusFailed( straightStatus ) || straightCount == 0 )
             return NavPathStatus::Failed;
-        outPath._points.reserve( static_cast<size_t>( straightCount ) );
+        outPath._listPoint.reserve( static_cast<size_t>( straightCount ) );
         for ( int32 pointIndex = 0; pointIndex < straightCount; ++pointIndex )
         {
-            outPath._points.push_back( float3( &straightArray[static_cast<ptrdiff_t>( pointIndex ) * 3] ) );
+            outPath._listPoint.push_back( float3( &arrStraight[static_cast<ptrdiff_t>( pointIndex ) * 3] ) );
             // 링크에 오르는 점이다 — 그 점의 폴리곤이 링크 폴리곤이다. 링크 번호는 그 링크의 사용자 번호다.
-            if ( ( straightFlags[pointIndex] & DT_STRAIGHTPATH_OFFMESH_CONNECTION ) == 0 )
+            if ( ( arrStraightFlag[pointIndex] & DT_STRAIGHTPATH_OFFMESH_CONNECTION ) == 0 )
                 continue;
-            const dtOffMeshConnection* pLink = _pNavMesh->getOffMeshConnectionByRef( straightPolies[pointIndex] );
-            outPath._linkCrossings.push_back( NavPathLinkCrossing{ static_cast<uint32>( pointIndex ), pLink != nullptr ? pLink->userId : 0u } );
+            const dtOffMeshConnection* pLink = _pNavMesh->getOffMeshConnectionByRef( arrStraightPoly[pointIndex] );
+            outPath._listLinkCrossing.push_back( NavPathLinkCrossing{ static_cast<uint32>( pointIndex ), pLink != nullptr ? pLink->userId : 0u } );
         }
         outPath._polyCount    = static_cast<uint32>( polyCount );
         const bool bTruncated = dtStatusDetail( straightStatus, DT_BUFFER_TOO_SMALL );
@@ -1188,19 +1188,19 @@ namespace sw
             return false;
         dtQueryFilter detourFilter;
         applyQueryFilter( filter, detourFilter );
-        float32         starts[3]{};
-        const dtPolyRef startRef = RecastNavMeshInternal::findPolyInBox( pQuery, start, searchExtent, detourFilter, starts );
+        float32         arrStart[3]{};
+        const dtPolyRef startRef = RecastNavMeshInternal::findPolyInBox( pQuery, start, searchExtent, detourFilter, arrStart );
         if ( startRef == 0 )
             return false;
         float32        hitFraction = 0.0f;
-        float32        normals[3]{};
-        dtPolyRef      visitedArray[RecastNavMeshInternal::kMaxPathPolyCount]{};
+        float32        arrNormal[3]{};
+        dtPolyRef      arrVisited[RecastNavMeshInternal::kMaxPathPolyCount]{};
         int32          visitedCount = 0;
-        const dtStatus status       = pQuery->raycast( startRef, starts, end.data(), &detourFilter, &hitFraction, normals, visitedArray, &visitedCount,
+        const dtStatus status       = pQuery->raycast( startRef, arrStart, end.data(), &detourFilter, &hitFraction, arrNormal, arrVisited, &visitedCount,
                                                        RecastNavMeshInternal::kMaxPathPolyCount );
         if ( dtStatusFailed( status ) )
             return false;
-        const float3 from = float3( starts );
+        const float3 from = float3( arrStart );
         if ( hitFraction > 1.0f )
         {
             outHit._position = end;
@@ -1210,7 +1210,7 @@ namespace sw
         outHit._bHit     = true;
         outHit._fraction = hitFraction;
         outHit._position = from + ( end - from ) * hitFraction;
-        outHit._normal   = float3( normals );
+        outHit._normal   = float3( arrNormal );
         return true;
     }
 
@@ -1269,13 +1269,13 @@ namespace sw
         } );
     }
 
-    void RecastNavMesh::collectDebugTriangles( vector<float3>& outCorners, vector<uint8>& outAreas ) const
+    void RecastNavMesh::collectDebugTriangles( vector<float3>& outListCorner, vector<uint8>& outListArea ) const
     {
-        outCorners.clear();
-        outAreas.clear();
+        outListCorner.clear();
+        outListArea.clear();
         if ( _pNavMesh == nullptr )
             return;
-        RecastNavMeshInternal::forEachLoadedTile( *_pNavMesh, [&outCorners, &outAreas]( const dtMeshTile& tile )
+        RecastNavMeshInternal::forEachLoadedTile( *_pNavMesh, [&outListCorner, &outListArea]( const dtMeshTile& tile )
         {
             const dtMeshTile* const pTile = &tile;
             for ( int32 polyIndex = 0; polyIndex < pTile->header->polyCount; ++polyIndex )
@@ -1295,9 +1295,9 @@ namespace sw
                         const uint8    vertex = pTriangle[corner];
                         const float32* pPoint = vertex < poly.vertCount ? &pTile->verts[static_cast<size_t>( poly.verts[vertex] ) * 3]
                                                                         : &pTile->detailVerts[static_cast<size_t>( detail.vertBase + vertex - poly.vertCount ) * 3];
-                        outCorners.push_back( float3( pPoint ) );
+                        outListCorner.push_back( float3( pPoint ) );
                     }
-                    outAreas.push_back( engine );
+                    outListArea.push_back( engine );
                 }
             }
         } );

@@ -52,9 +52,9 @@ namespace sw
      * @brief 거리 감쇠 프리셋 하나입니다. 곡선은 엔진 공용 `FloatCurve` 다(언리얼 감쇠의 커스텀 곡선도 `FRichCurve`). 오디오 스레드가 읽으므로 키는 데이터에서 시각 순이어야 한다.
      * @code
      *     <AudioAttenuationDef _name="Footstep" _curve="Inverse" _minDistance="1" _maxDistance="25" _dopplerFactor="0">
-     *         <_lowPassCurve><_keys>
+     *         <_lowPassCurve><_listKey>
      *             <FloatCurveKey _interpolation="Linear" _time="5" _value="20000" /><FloatCurveKey _interpolation="Linear" _time="25" _value="3000" />
-     *         </_keys></_lowPassCurve>
+     *         </_listKey></_lowPassCurve>
      *     </AudioAttenuationDef>
      * @endcode
      */

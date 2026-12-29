@@ -57,9 +57,9 @@ namespace sw::editor
             {
                 return EditorPanelWatch::readPanel<PairedAnimationPanel>( [&outValue]( const PairedAnimationPanel& panel )
                 {
-                    if ( panel.getModel().getContent()._roles.empty() ) // 읽은 파일은 역할이 하나 이상이다(PairedAnimationDef 검사)
+                    if ( panel.getModel().getContent()._listRole.empty() ) // 읽은 파일은 역할이 하나 이상이다(PairedAnimationDef 검사)
                         return false;
-                    outValue = static_cast<float64>( panel.getModel().getContent()._roles.size() );
+                    outValue = static_cast<float64>( panel.getModel().getContent()._listRole.size() );
                     return true;
                 } );
             }
@@ -78,7 +78,7 @@ namespace sw::editor
     { return readEditInteraction(); } ) } // 기반이 먼저 섰다. 편집이 이 창의 문서 스택에 올라 Ctrl+Z · History 창이 닿는다
         , _gizmo{}
         , _previewController{}
-        , _firedNotifies{}
+        , _listFiredNotify{}
         , _status{}
         , _editError{}
         , _newNotifyName{ "Notify" }
@@ -100,23 +100,23 @@ namespace sw::editor
         {
         }
 
-        int32 getRowCount() const override { return static_cast<int32>( _panel._model.getContent()._roles.size() ); }
-        void  drawRowLabel( int32 row, float32 /*width*/ ) override { ImGui::TextUnformatted( _panel._model.getContent()._roles[static_cast<size_t>( row )]._name.c_str() ); }
+        int32 getRowCount() const override { return static_cast<int32>( _panel._model.getContent()._listRole.size() ); }
+        void  drawRowLabel( int32 row, float32 /*width*/ ) override { ImGui::TextUnformatted( _panel._model.getContent()._listRole[static_cast<size_t>( row )]._name.c_str() ); }
 
-        void collectRow( int32 row, vector<EditorTimelineKey>& outKeys, vector<EditorTimelineSection>& outSections ) override
+        void collectRow( int32 row, vector<EditorTimelineKey>& outListKey, vector<EditorTimelineSection>& outListSection ) override
         {
             const PairedAnimationContentDef&       content    = _panel._model.getContent();
-            const PairedAnimationRoleDef&          role       = content._roles[static_cast<size_t>( row )];
+            const PairedAnimationRoleDef&          role       = content._listRole[static_cast<size_t>( row )];
             const float32                          begin      = role._bAnchor ? 0.0f : role._startSeconds;
-            const vector<PairedAnimationRoleSlot>& slots      = _panel._previewController.getMutableSlots();
-            const Duration                         clipLength = static_cast<size_t>( row ) < slots.size() ? slots[static_cast<size_t>( row )]._clipLength : Duration::zero();
+            const vector<PairedAnimationRoleSlot>& listSlot   = _panel._previewController.getMutableSlots();
+            const Duration                         clipLength = static_cast<size_t>( row ) < listSlot.size() ? listSlot[static_cast<size_t>( row )]._clipLength : Duration::zero();
             const float32                          end        = clipLength > Duration::zero() ? begin + clipLength.toSecondsFloat32() : content._duration.toSecondsFloat32();
-            outSections.emplace_back( static_cast<float64>( begin ), static_cast<float64>( end ), ImGui::GetColorU32( ImGuiCol_Header ), role._clip.c_str(), false );
-            for ( size_t notifyIndex = 0; notifyIndex < content._notifies.size(); ++notifyIndex )
+            outListSection.emplace_back( static_cast<float64>( begin ), static_cast<float64>( end ), ImGui::GetColorU32( ImGuiCol_Header ), role._clip.c_str(), false );
+            for ( size_t notifyIndex = 0; notifyIndex < content._listNotify.size(); ++notifyIndex )
             {
-                const PairedAnimationNotifyDef& notify = content._notifies[notifyIndex];
+                const PairedAnimationNotifyDef& notify = content._listNotify[notifyIndex];
                 if ( notify._role == role._name )
-                    outKeys.emplace_back( static_cast<float64>( notify._time ), static_cast<int32>( notifyIndex ) == _panel._model.getSelectedNotify() );
+                    outListKey.emplace_back( static_cast<float64>( notify._time ), static_cast<int32>( notifyIndex ) == _panel._model.getSelectedNotify() );
             }
         }
 
@@ -128,29 +128,29 @@ namespace sw::editor
 
         void onKeysMoved( float64 delta ) override
         {
-            const vector<PairedAnimationNotifyDef>& notifies = _panel._model.getContent()._notifies;
-            const int32                             selected = _panel._model.getSelectedNotify();
+            const vector<PairedAnimationNotifyDef>& listNotify = _panel._model.getContent()._listNotify;
+            const int32                             selected   = _panel._model.getSelectedNotify();
             if ( selected < 0 )
                 return;
             const uint32  notifyIndex = static_cast<uint32>( selected );
-            const float32 time        = MathUtil::clamp( notifies[notifyIndex]._time + static_cast<float32>( delta ), 0.0f, _panel._model.getContent()._duration.toSecondsFloat32() );
+            const float32 time        = MathUtil::clamp( listNotify[notifyIndex]._time + static_cast<float32>( delta ), 0.0f, _panel._model.getContent()._duration.toSecondsFloat32() );
             _panel.reportEdit( _panel._model.setNotifyTime( notifyIndex, time ) );
         }
 
         void recordRowMark( int32 row ) const override
         {
-            EditorAutomationTags::recordFormat( "pairedanim.track.%#", _panel._model.getContent()._roles[static_cast<size_t>( row )]._name.c_str() );
+            EditorAutomationTags::recordFormat( "pairedanim.track.%#", _panel._model.getContent()._listRole[static_cast<size_t>( row )]._name.c_str() );
         }
 
         /** @brief 행 @p row 의 @p keyIndex 번째 키(`collectRow` 순서)가 가리키는 알림 번호입니다. */
         int32 findNotifyIndex( int32 row, int32 keyIndex ) const
         {
             const PairedAnimationContentDef& content = _panel._model.getContent();
-            const hashed_string&             role    = content._roles[static_cast<size_t>( row )]._name;
+            const hashed_string&             role    = content._listRole[static_cast<size_t>( row )]._name;
             int32                            seen    = 0;
-            for ( size_t notifyIndex = 0; notifyIndex < content._notifies.size(); ++notifyIndex )
+            for ( size_t notifyIndex = 0; notifyIndex < content._listNotify.size(); ++notifyIndex )
             {
-                if ( ( content._notifies[notifyIndex]._role == role ) == false )
+                if ( ( content._listNotify[notifyIndex]._role == role ) == false )
                     continue;
                 if ( seen == keyIndex )
                     return static_cast<int32>( notifyIndex );
@@ -238,8 +238,8 @@ namespace sw::editor
             return result;
         // 역할 수가 바뀌었을 수 있다 — 미리보기 오브젝트를 새로 놓는다(프리팹 경로는 같은 인덱스면 남긴다).
         _previewController.destroySpawned( getPreviewScene() );
-        _previewController.getMutableSlots().resize( _model.getContent()._roles.size() );
-        _firedNotifies.clear();
+        _previewController.getMutableSlots().resize( _model.getContent()._listRole.size() );
+        _listFiredNotify.clear();
         _previousScrubTime = 0.0f;
         resetDocumentHistory();
         _editError.clear();
@@ -280,15 +280,15 @@ namespace sw::editor
         // 앞으로 지났으면 울린 알림을 보인다(뒤로 가면 지운다 — 세션은 되감지 않는다).
         const float32 now = _model.getScrubTime();
         if ( now > _previousScrubTime )
-            _model.collectNotifiesBetween( _previousScrubTime, now, _firedNotifies );
+            _model.collectNotifiesBetween( _previousScrubTime, now, _listFiredNotify );
         else if ( now < _previousScrubTime )
-            _firedNotifies.clear();
+            _listFiredNotify.clear();
         _previousScrubTime = now;
-        for ( const uint32 notifyIndex : _firedNotifies )
+        for ( const uint32 notifyIndex : _listFiredNotify )
         {
-            if ( notifyIndex < _model.getContent()._notifies.size() )
+            if ( notifyIndex < _model.getContent()._listNotify.size() )
             {
-                const PairedAnimationNotifyDef& notify = _model.getContent()._notifies[notifyIndex];
+                const PairedAnimationNotifyDef& notify = _model.getContent()._listNotify[notifyIndex];
                 ImGui::SameLine();
                 const ScopedEditorStyle textColor{
                     { ImGuiCol_Text, SW_THEME_COLOR( "Signal", "Warning" ) }
@@ -318,11 +318,11 @@ namespace sw::editor
 
     void PairedAnimationPanel::drawRoleRows()
     {
-        const vector<PairedAnimationRoleDef>& roles = _model.getContent()._roles;
-        _previewController.getMutableSlots().resize( roles.size() );
-        for ( uint32 roleIndex = 0; roleIndex < static_cast<uint32>( roles.size() ); ++roleIndex )
+        const vector<PairedAnimationRoleDef>& listRole = _model.getContent()._listRole;
+        _previewController.getMutableSlots().resize( listRole.size() );
+        for ( uint32 roleIndex = 0; roleIndex < static_cast<uint32>( listRole.size() ); ++roleIndex )
         {
-            const PairedAnimationRoleDef&    role    = roles[roleIndex];
+            const PairedAnimationRoleDef&    role    = listRole[roleIndex];
             const PairedAnimationRolePreview preview = _model.computeRolePreview( roleIndex, _previewController.getMutableSlots()[roleIndex]._clipLength );
             const utf8*                      pStage  = preview._phase == PairedAnimationRolePhase::Waiting ? "waiting"
                                                      : preview._phase == PairedAnimationRolePhase::Playing ? "playing"
@@ -347,11 +347,11 @@ namespace sw::editor
                     reportEdit( _model.setRoleStart( roleIndex, start ) );
                 ImGui::SameLine();
             }
-            float32 blends[2] = { role._enterBlend.toSecondsFloat32(), role._exitBlend.toSecondsFloat32() };
+            float32 arrBlend[2] = { role._enterBlend.toSecondsFloat32(), role._exitBlend.toSecondsFloat32() };
             EditorWidgets::drawInlineLabel( SW_LOCKEY( "EdPluginField", "EnterExitBlendS" ) );
             EditorChrome::setNextItemWidthColumns( PairedAnimationPanelInternal::kBlendFieldColumns );
-            if ( EditorWidgets::dragFloat2( SW_WIDGET_ID( "##Enterexitblends" ), blends, EditorWidgets::kFineDragSpeed, 0.0f, PairedAnimationPanelInternal::kMaxBlend.toSecondsFloat32(), "%.3f" ) )
-                reportEdit( _model.setRoleBlend( roleIndex, Duration::fromSeconds( blends[0] ), Duration::fromSeconds( blends[1] ) ) );
+            if ( EditorWidgets::dragFloat2( SW_WIDGET_ID( "##Enterexitblends" ), arrBlend, EditorWidgets::kFineDragSpeed, 0.0f, PairedAnimationPanelInternal::kMaxBlend.toSecondsFloat32(), "%.3f" ) )
+                reportEdit( _model.setRoleBlend( roleIndex, Duration::fromSeconds( arrBlend[0] ), Duration::fromSeconds( arrBlend[1] ) ) );
 
             const bool bAligned = role._bAnchor == false && role._align != PairedAnimationAlign::None;
             if ( bAligned )
@@ -385,9 +385,9 @@ namespace sw::editor
     {
         const PairedAnimationContentDef& content     = _model.getContent();
         uint32                           removeIndex = constant::invalid_index::kUint32;
-        for ( uint32 notifyIndex = 0; notifyIndex < static_cast<uint32>( content._notifies.size() ); ++notifyIndex )
+        for ( uint32 notifyIndex = 0; notifyIndex < static_cast<uint32>( content._listNotify.size() ); ++notifyIndex )
         {
-            const PairedAnimationNotifyDef& notify = content._notifies[notifyIndex];
+            const PairedAnimationNotifyDef& notify = content._listNotify[notifyIndex];
             const ScopedEditorID            idScope( static_cast<int32>( notifyIndex ) );
             ImGui::Text( "%s", notify._name.c_str() );
             ImGui::SameLine();
@@ -400,7 +400,7 @@ namespace sw::editor
             EditorChrome::setNextItemWidthColumns( PairedAnimationPanelInternal::kRoleComboColumns );
             if ( const ScopedEditorMenu combo = EditorWidgets::beginCombo( "##Role", notify._role.c_str() ) )
             {
-                for ( const PairedAnimationRoleDef& role : content._roles )
+                for ( const PairedAnimationRoleDef& role : content._listRole )
                 {
                     if ( EditorWidgets::drawSelectable( { role._name.c_str(), role._name == notify._role } ) )
                         reportEdit( _model.setNotifyRole( notifyIndex, role._name ) );
@@ -415,13 +415,13 @@ namespace sw::editor
         EditorChrome::setNextItemWidthColumns( PairedAnimationPanelInternal::kNotifyNameColumns );
         EditorWidgets::inputText( SW_WIDGET_ID( "##NewNotify" ), _newNotifyName );
         ImGui::SameLine();
-        const bool bCanAdd = content._roles.empty() == false;
+        const bool bCanAdd = content._listRole.empty() == false;
         {
             const ScopedEditorChrome disabledScope = EditorChrome::beginDisabled( bCanAdd == false );
             if ( EditorWidgets::drawButton( { EditorButtonType::Text, SW_LOCKEY( "EdPlugin", "AddNotifyAtT" ) } ) )
             {
                 // 새 알림은 첫 역할로 받는다 — 역할은 콤보로 바꾼다.
-                reportEdit( _model.addNotify( hashed_string( _newNotifyName.c_str() ), content._roles[0]._name, _model.getScrubTime() ) );
+                reportEdit( _model.addNotify( hashed_string( _newNotifyName.c_str() ), content._listRole[0]._name, _model.getScrubTime() ) );
             }
         }
         EditorAutomationTags::record( "pairedanim.addNotify" );

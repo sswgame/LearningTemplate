@@ -93,9 +93,9 @@ namespace sw
     /** @brief 요청 하나의 결과입니다. `_method` 는 서술자의 번호(`ChatMethod::Xxx::kID`)이고, 바인딩이 그 메서드의 응답 타입으로 옮긴다. */
     struct ChatCompletion
     {
-        vector<ChatMessage> _histories{};  ///< History
-        ChatMessage         _message{};    ///< Send · Whisper
-        string              _nextCursor{}; ///< History
+        vector<ChatMessage> _listHistory{}; ///< History
+        ChatMessage         _message{};     ///< Send · Whisper
+        string              _nextCursor{};  ///< History
         Duration            _retryAfter{};
         uint64              _requestTag{ 0 };
         ChatServiceResult   _result{ ChatResult::Ok };
@@ -109,7 +109,7 @@ namespace sw
     struct ChatDelivery
     {
         ChatMessage       _message{};
-        vector<AccountID> _recipientIDs{};
+        vector<AccountID> _listRecipientID{};
     };
 
     /**
@@ -197,9 +197,9 @@ namespace sw
         /** @brief 구독한 버스 메시지를 처리합니다. 바인딩이 넘기며, 자기 서버가 낸 채팅은 메시지의 서버 id 로 거릅니다. 제재 알림은 자기 서버가 낸 것도 처리합니다. */
         void handleBusMessage( const ServerBus& bus, const ServerBusMessage& message );
 
-        void takeCompletions( vector<ChatCompletion>& outCompletions ) { _completionBuffer.takeAll( outCompletions ); }
-        void pollDeliveries( vector<ChatDelivery>& outDeliveries ) { _deliveryBuffer.takeAll( outDeliveries ); }
-        void pollBusTopicChanges( vector<ServerBusTopicChange>& outChanges ) { _busTopicBuffer.takeAll( outChanges ); }
+        void takeCompletions( vector<ChatCompletion>& outListCompletion ) { _completionBuffer.takeAll( outListCompletion ); }
+        void pollDeliveries( vector<ChatDelivery>& outListDelivery ) { _deliveryBuffer.takeAll( outListDelivery ); }
+        void pollBusTopicChanges( vector<ServerBusTopicChange>& outListChange ) { _busTopicBuffer.takeAll( outListChange ); }
 
         int32 getLocalMemberCount( string_view channelID ) const;
         /** @brief 맡겨 두고 끝나지 않은 작업(저장, 접속 상태 찾기)의 수입니다. */
@@ -209,10 +209,10 @@ namespace sw
         /** @brief 저장 일의 완료입니다. */
         void applySanction( AccountID accountID, const ServiceSanctionState& state, bool bReadOk, UnixMilliseconds now );
         /** @brief 읽은 기록에서 @p readerID 가 차단한 사람의 글을 빼고 답합니다(실시간 전달과 같은 규칙 — 기록으로 다시 읽히지 않게, 감사 O-18). */
-        void applyHistoryRead( AccountID readerID, uint64 requestTag, ChatServiceResult result, vector<ChatMessage>&& messages, string&& nextCursor );
+        void applyHistoryRead( AccountID readerID, uint64 requestTag, ChatServiceResult result, vector<ChatMessage>&& listMessage, string&& nextCursor );
         /** @brief 쌓인 기록의 앞 묶음 하나를 저장소에 맡깁니다. 트랜잭션 쓰기 상한에서 자른다. */
         void submitHistoryBatch();
-        void applyHistoryWrite( bool bCommitted, int32 messageCount, int32 rejectedCount, const vector<string>& indexKeys, ServiceStoreCompletion completion );
+        void applyHistoryWrite( bool bCommitted, int32 messageCount, int32 rejectedCount, const vector<string>& listIndexKey, ServiceStoreCompletion completion );
         /** @brief 신고 창을 지난 신고를 저장소에 맡깁니다. */
         void submitReport( AccountID accountID, const ChatReportRequest& request, UnixMilliseconds now, uint64 requestTag );
 
@@ -227,8 +227,8 @@ namespace sw
 
         struct Member
         {
-            vector<string>             _channels{};
-            vector<PendingSend>        _pendingSends{};
+            vector<string>             _listChannel{};
+            vector<PendingSend>        _listPendingSend{};
             string                     _displayName{};
             ServiceSanctionState       _sanction{};     ///< 읽은 제재. 채널마다 범위 금지가 달라 끝 시각 하나가 아니라 상태를 든다
             optional<UnixMilliseconds> _sanctionRead{}; ///< 제재를 읽은 시각. 비면 아직 읽지 않았거나 GM 이 바꿔서 캐시를 버린 것이다
@@ -267,10 +267,10 @@ namespace sw
         bool canReadChannel( AccountID accountID, string_view channelID, ChatChannelType type ) const;
 
     private:
-        unordered_map<AccountID, Member>                _accountToMember;
-        unordered_map<string, unordered_set<AccountID>> _channelToMember; ///< 채널 → 이 서버의 멤버. 집합이라 큰 채널에서 많은 계정이 함께 떠나도 한 명마다 멤버를 훑지 않는다
+        unordered_map<AccountID, Member>                _mapAccountToMember;
+        unordered_map<string, unordered_set<AccountID>> _mapChannelToMember; ///< 채널 → 이 서버의 멤버. 집합이라 큰 채널에서 많은 계정이 함께 떠나도 한 명마다 멤버를 훑지 않는다
         PROPERTY( Transient )
-        deque<ChatMessage>                 _historyQueues; ///< 저장소에 쓸 기록(받은 순서) — 앞에서 꺼내고 넘치면 앞을 버리므로 링이다
+        deque<ChatMessage>                 _listHistoryQueue; ///< 저장소에 쓸 기록(받은 순서) — 앞에서 꺼내고 넘치면 앞을 버리므로 링이다
         EventBuffer<ChatCompletion>        _completionBuffer;
         EventBuffer<ChatDelivery>          _deliveryBuffer;
         EventBuffer<ServerBusTopicChange>  _busTopicBuffer;
@@ -282,13 +282,13 @@ namespace sw
         AccountPresenceTracker             _presenceFinds; ///< 다른 서버 귓속말의 상대 찾기(`initialize` 가 묶고 `shutdown` 이 푼다)
         string                             _serverTopic;
         uint32                             _sequence;
-        uint32                             _reportSequence;      ///< 신고 키의 고유 값(서버 id 와 섞는다)
-        ServiceStoreTracker                _store;               ///< 저장소에 맡긴 일의 앞이다(기록 · 제재 · 신고)
-        ServiceBackfillJob                 _participantBackfill; ///< 귓속말 참여자 색인 백필(`backfillWhisperParticipants`)
-        unordered_set<string>              _indexedGroupKeysSet; ///< 이 서버가 커밋한 TTL 색인 줄(채널 · 날짜마다 한 번). 날짜가 바뀌면 비운다
-        UnixMilliseconds                   _indexedDayEnd;       ///< `_indexedGroupKeysSet` 가 담은 날짜의 끝
-        int32                              _historyWriteCount;   ///< 저장소에 맡겨 두고 끝나지 않은 기록 묶음 수
-        int32                              _droppedHistoryCount; ///< 대기열이 넘쳐 버린 기록 수. `update` 가 한 줄로 알리고 비운다
-        mutable LockedSwapQueue<AccountID> _deletedAccountQueue; ///< 대기열에서 기록을 뺄 탈퇴 계정이다. 저장소 스레드(`deleteAccountWithQueue`)가 쌓고 서비스 스레드(`update`)가 비운다
+        uint32                             _reportSequence;         ///< 신고 키의 고유 값(서버 id 와 섞는다)
+        ServiceStoreTracker                _store;                  ///< 저장소에 맡긴 일의 앞이다(기록 · 제재 · 신고)
+        ServiceBackfillJob                 _participantBackfill;    ///< 귓속말 참여자 색인 백필(`backfillWhisperParticipants`)
+        unordered_set<string>              _uniqueIndexedGroupKeys; ///< 이 서버가 커밋한 TTL 색인 줄(채널 · 날짜마다 한 번). 날짜가 바뀌면 비운다
+        UnixMilliseconds                   _indexedDayEnd;          ///< `_uniqueIndexedGroupKeys` 가 담은 날짜의 끝
+        int32                              _historyWriteCount;      ///< 저장소에 맡겨 두고 끝나지 않은 기록 묶음 수
+        int32                              _droppedHistoryCount;    ///< 대기열이 넘쳐 버린 기록 수. `update` 가 한 줄로 알리고 비운다
+        mutable LockedSwapQueue<AccountID> _deletedAccountQueue;    ///< 대기열에서 기록을 뺄 탈퇴 계정이다. 저장소 스레드(`deleteAccountWithQueue`)가 쌓고 서비스 스레드(`update`)가 비운다
     };
 } // namespace sw

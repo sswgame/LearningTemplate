@@ -15,7 +15,7 @@ namespace sw
         /** @brief 생성할 청크 하나의 블록입니다. 청크 밖 좌표는 읽으면 공기이고 쓰기는 버린다 — 이웃 청크에 선 나무의 잎이 이 청크에 걸친 몫만 남는다. */
         struct VoxelTerrainChunk
         {
-            vector<VoxelBlockIndex>& _blocks;
+            vector<VoxelBlockIndex>& _listBlock;
             int32                    _originX;
             int32                    _originZ;
 
@@ -24,12 +24,12 @@ namespace sw
                 return x >= _originX && z >= _originZ && x < _originX + kVoxelChunkSize && z < _originZ + kVoxelChunkSize && 0 <= y && y < kVoxelChunkHeight;
             }
             size_t          computeIndex( int32 x, int32 y, int32 z ) const { return VoxelChunk::computeLocalIndex( x - _originX, y, z - _originZ ); }
-            VoxelBlockIndex get( int32 x, int32 y, int32 z ) const { return contains( x, y, z ) ? _blocks[computeIndex( x, y, z )] : kVoxelAirBlock; }
+            VoxelBlockIndex get( int32 x, int32 y, int32 z ) const { return contains( x, y, z ) ? _listBlock[computeIndex( x, y, z )] : kVoxelAirBlock; }
             /** @brief 청크 안이면 씁니다. 청크 밖은 건너뜁니다. */
             void place( int32 x, int32 y, int32 z, VoxelBlockIndex block )
             {
                 if ( contains( x, y, z ) )
-                    _blocks[computeIndex( x, y, z )] = block;
+                    _listBlock[computeIndex( x, y, z )] = block;
             }
         };
 
@@ -145,7 +145,7 @@ namespace sw
                         const int32 topY = *foundTop;
                         if ( topY >= settings._snowHeight && chunk.get( x, topY, z ) == blocks._grass )
                             chunk.place( x, topY, z, blocks._snow );
-                        if ( blocks._ores.empty() )
+                        if ( blocks._listOre.empty() )
                             continue;
                         for ( int32 y = 1; y < topY - 3; ++y )
                         {
@@ -153,14 +153,14 @@ namespace sw
                                 continue;
                             const float32 roll      = RandomMix::toUnitFloat( RandomMix::hashCoord( x, y, z, settings._seed ^ kOreSalt ) );
                             float32       threshold = 0.0f;
-                            for ( size_t layerIndex = 0; layerIndex < blocks._ores.size(); ++layerIndex )
+                            for ( size_t layerIndex = 0; layerIndex < blocks._listOre.size(); ++layerIndex )
                             {
-                                const VoxelOreLayer& layer = settings._oreLayers[layerIndex];
+                                const VoxelOreLayer& layer = settings._listOreLayer[layerIndex];
                                 threshold += layer._chance;
                                 if ( roll >= threshold )
                                     continue;
                                 if ( y < layer._maxHeight )
-                                    chunk.place( x, y, z, blocks._ores[layerIndex] );
+                                    chunk.place( x, y, z, blocks._listOre[layerIndex] );
                                 break;
                             }
                         }
@@ -260,13 +260,13 @@ namespace sw
         return MathUtil::abs( y - center ) <= 1;
     }
 
-    VoxelTerrainReport VoxelTerrainRules::fillChunk( const VoxelWorld& world, const VoxelTerrainRules& settings, int32 chunkX, int32 chunkZ, vector<VoxelBlockIndex>& outBlocks )
+    VoxelTerrainReport VoxelTerrainRules::fillChunk( const VoxelWorld& world, const VoxelTerrainRules& settings, int32 chunkX, int32 chunkZ, vector<VoxelBlockIndex>& outListBlock )
     {
         VoxelTerrainReport report;
         report._minHeight                 = kVoxelChunkHeight;
         report._maxHeight                 = 0;
         const VoxelBlockCatalog* pCatalog = world.getCatalog();
-        outBlocks.assign( static_cast<size_t>( kVoxelChunkVolume ), kVoxelAirBlock );
+        outListBlock.assign( static_cast<size_t>( kVoxelChunkVolume ), kVoxelAirBlock );
         if ( pCatalog == nullptr )
             return report;
         // 카탈로그를 다시 읽으면 번호가 바뀔 수 있어 청크마다 푼다(블록 열 개 남짓의 해시 조회다).
@@ -274,7 +274,7 @@ namespace sw
         if ( palette.has_value() == false )
             return report;
         const VoxelTerrainPalette& blocks = *palette;
-        VoxelTerrainChunk          chunk{ outBlocks, chunkX * kVoxelChunkSize, chunkZ * kVoxelChunkSize };
+        VoxelTerrainChunk          chunk{ outListBlock, chunkX * kVoxelChunkSize, chunkZ * kVoxelChunkSize };
 
         for ( int32 z = chunk._originZ; z < chunk._originZ + kVoxelChunkSize; ++z )
         {
@@ -348,10 +348,10 @@ namespace sw
             palette._ruinWall  = resolve( settings._ruinWallBlock );
             palette._ruinFloor = resolve( settings._ruinFloorBlock );
         }
-        palette._ores.reserve( settings._oreLayers.size() );
-        for ( const VoxelOreLayer& layer : settings._oreLayers )
+        palette._listOre.reserve( settings._listOreLayer.size() );
+        for ( const VoxelOreLayer& layer : settings._listOreLayer )
         {
-            palette._ores.push_back( resolve( layer._block ) );
+            palette._listOre.push_back( resolve( layer._block ) );
         }
         if ( bAllKnown == false )
             return nullopt;
@@ -361,7 +361,7 @@ namespace sw
     VoxelChunkGenerator VoxelTerrainRules::makeChunkGenerator( const VoxelTerrainRules& settings )
     {
         // 규칙 사본은 델리게이트 인라인 버퍼(40 B)에 들지 않으므로 공유 상태로 붙잡는다.
-        return VoxelChunkGenerator( [pSettings = sw::make_shared<const VoxelTerrainRules>( settings )]( const VoxelWorld& world, int32 chunkX, int32 chunkZ, vector<VoxelBlockIndex>& outBlocks )
-        { (void)fillChunk( world, *pSettings, chunkX, chunkZ, outBlocks ); } );
+        return VoxelChunkGenerator( [pSettings = sw::make_shared<const VoxelTerrainRules>( settings )]( const VoxelWorld& world, int32 chunkX, int32 chunkZ, vector<VoxelBlockIndex>& outListBlock )
+        { (void)fillChunk( world, *pSettings, chunkX, chunkZ, outListBlock ); } );
     }
 } // namespace sw

@@ -99,8 +99,8 @@ namespace sw
         int32 _bounceCount{ 0 };
 
         PROPERTY( Transient )
-        vector<GameObject*> _taggedList; ///< 태그 색인의 답을 받는 버퍼(용량 재사용)
+        vector<GameObject*> _listTagged; ///< 태그 색인의 답을 받는 버퍼(용량 재사용)
         PROPERTY( RuntimeState, Category = "Shell", DisplayName = "Touching", Tooltip = "Runtime" )
-        vector<GameObjectHandle> _insideList{}; ///< 지금 닿아 있는 것 — 새로 닿은 것만 센다
+        vector<GameObjectHandle> _listInside{}; ///< 지금 닿아 있는 것 — 새로 닿은 것만 센다
     };
 } // namespace sw

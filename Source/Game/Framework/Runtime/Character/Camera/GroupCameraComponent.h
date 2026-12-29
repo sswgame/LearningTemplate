@@ -41,7 +41,7 @@ namespace sw
         void onTick( TickContext& context ) override;
 
         /** @brief 자리들의 수평 범위 가운데와 배율입니다. 자리가 없으면 없음입니다. */
-        static optional<GroupFraming> computeFraming( const vector<float3>& positions, float32 freeExtent, float32 zoomPerMeter, float32 maxZoom );
+        static optional<GroupFraming> computeFraming( const vector<float3>& listPosition, float32 freeExtent, float32 zoomPerMeter, float32 maxZoom );
 
     private:
         /** @brief 틱 뒤 게임 스레드: 남의 폰 자리를 읽어 자기 카메라를 옮깁니다. */

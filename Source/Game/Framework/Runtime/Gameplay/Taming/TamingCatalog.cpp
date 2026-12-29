@@ -43,7 +43,7 @@ namespace sw
         EvolutionContext context;
         context._level      = level;
         context._friendship = loyalty;
-        for ( const EvolutionDef& evolution : _evolutions )
+        for ( const EvolutionDef& evolution : _listEvolution )
         {
             if ( evolution.isMet( context ) && evolution.hasMaterials( nullptr, false ) )
                 return &evolution;
@@ -53,12 +53,12 @@ namespace sw
 
     bool TamingCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
     {
-        using Element                        = XMLCatalogElement<TamingCatalog>;
-        static constexpr Element kElements[] = {
+        using Element                          = XMLCatalogElement<TamingCatalog>;
+        static constexpr Element kArrElement[] = {
             Element::of<&TamingCatalog::loadSpecies>( "Species" ).uncounted(),
         };
         // 진화 대상 종의 존재는 카탈로그 공용 참조 검사(XMLCatalog.UnknownReference)가 본다
-        return XMLCatalogLoader::readInDocumentOrder( *this, root, context, kElements ).isClean();
+        return XMLCatalogLoader::readInDocumentOrder( *this, root, context, kArrElement ).isClean();
     }
 
     bool TamingCatalog::loadSpecies( const XMLNode& node, ValidationContext& context )
@@ -67,7 +67,7 @@ namespace sw
         bool                                 bValid = read._bValid;
         // 길든 생물에는 시간대 · 장소 · 교환을 주는 곳이 없다.
         constexpr EvolutionCondition kSupported = EvolutionCondition::Item | EvolutionCondition::Level | EvolutionCondition::Friendship | EvolutionCondition::Material;
-        for ( const EvolutionDef& evolution : read._value._evolutions )
+        for ( const EvolutionDef& evolution : read._value._listEvolution )
         {
             const utf8* const pUnsupported = evolution.findUnsupportedCondition( kSupported );
             if ( pUnsupported == nullptr )

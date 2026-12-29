@@ -66,7 +66,7 @@ SW_TEST_CASE( GameModeTest, ReopenedGameStartsFromTheDefaultState )
     SW_REQUIRE_TRUE( pGameMode->isStarted() );
     SW_EXPECT_EQUAL( 1, pGameMode->_roundCount );
     SW_EXPECT_EQUAL( 1, pGameMode->_winner );
-    SW_EXPECT_EQUAL( size_t{ 1 }, pGameMode->_scores.size() );
+    SW_EXPECT_EQUAL( size_t{ 1 }, pGameMode->_listScore.size() );
     SW_EXPECT_TRUE( pGameMode->_bBonus == SW_TRUE );
     manager.endPlay();
 
@@ -75,7 +75,7 @@ SW_TEST_CASE( GameModeTest, ReopenedGameStartsFromTheDefaultState )
     SW_REQUIRE_TRUE( pGameMode->isStarted() );
     SW_EXPECT_EQUAL( 1, pGameMode->_roundCount );
     SW_EXPECT_EQUAL( -1, pGameMode->_winner );
-    SW_EXPECT_TRUE( pGameMode->_scores.empty() );
+    SW_EXPECT_TRUE( pGameMode->_listScore.empty() );
     SW_EXPECT_TRUE( pGameMode->_bBonus == SW_FALSE );
     SW_EXPECT_TRUE( pGameMode->_bWins == SW_FALSE ); // 같은 바이트의 상태 아닌 비트는 그대로다
     manager.endPlay();

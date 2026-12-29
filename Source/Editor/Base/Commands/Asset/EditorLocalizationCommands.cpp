@@ -35,22 +35,22 @@ namespace sw::editor
                     return read;
                 outSheet._projectPath   = projectPath;
                 outSheet._sourceCulture = project._sourceCulture;
-                outSheet._cultures      = project._cultures;
-                for ( const string& tableName : project._stringTables )
+                outSheet._listCulture   = project._listCulture;
+                for ( const string& tableName : project._listStringTable )
                 {
-                    outSheet._tablePaths.push_back( LocalizationProject::makeSiblingPath( projectPath, tableName ) );
+                    outSheet._listTablePath.push_back( LocalizationProject::makeSiblingPath( projectPath, tableName ) );
                 }
                 return read;
             }
 
             /** @brief 원문 테이블들을 읽습니다. 못 읽은 테이블이 있으면 false 입니다. */
-            [[nodiscard]] static bool readSourceTables( const LocalizationSheet& sheet, vector<SourceStringTable>& outTables )
+            [[nodiscard]] static bool readSourceTables( const LocalizationSheet& sheet, vector<SourceStringTable>& outListTable )
             {
-                outTables.clear();
+                outListTable.clear();
                 bool bAllRead{ true };
-                for ( const DiskPath& tablePath : sheet._tablePaths )
+                for ( const DiskPath& tablePath : sheet._listTablePath )
                 {
-                    SourceStringTable&   table = outTables.emplace_back();
+                    SourceStringTable&   table = outListTable.emplace_back();
                     const expected<void> read  = table.loadFromFile( tablePath );
                     if ( read.has_value() == false )
                     {
@@ -83,53 +83,53 @@ namespace sw::editor
              */
             [[nodiscard]] static bool validateSheet( const LocalizationSheet& sheet )
             {
-                for ( const LocalizationRecord& record : sheet._records )
+                for ( const LocalizationRecord& record : sheet._listRecord )
                 {
-                    if ( record._tableIndex < sheet._tablePaths.size() && record._translations.size() == sheet._cultures.size() )
+                    if ( record._tableIndex < sheet._listTablePath.size() && record._listTranslation.size() == sheet._listCulture.size() )
                         continue;
                     SW_LOG_ERROR_ID( "EditorLocalizationCommands.RecordOutOfShape", "Localization is not saved - key '%#' names table %# of %# and has %# translation(s) for %# culture(s)", record._key,
-                                     record._tableIndex, sheet._tablePaths.size(), record._translations.size(), sheet._cultures.size() );
+                                     record._tableIndex, sheet._listTablePath.size(), record._listTranslation.size(), sheet._listCulture.size() );
                     return false;
                 }
                 return true;
             }
 
             /** @brief 지운 키를 모든 표에서 빼고, 고친 줄을 원문 · 번역 표에 적용합니다. 번역이 그대로면 두고(원문만 고쳤으면 그 번역은 낡은 것이 된다), 빈 번역은 지웁니다. 줄 모양은 `validateSheet` 가 봤다. */
-            static void applySheetEdits( const LocalizationSheet& sheet, vector<SourceStringTable>& inoutTables, vector<TranslationTable>& inoutTranslations )
+            static void applySheetEdits( const LocalizationSheet& sheet, vector<SourceStringTable>& inoutListTable, vector<TranslationTable>& inoutListTranslation )
             {
-                for ( const string& removedKey : sheet._removedKeys )
+                for ( const string& removedKey : sheet._listRemovedKey )
                 {
-                    for ( SourceStringTable& table : inoutTables )
+                    for ( SourceStringTable& table : inoutListTable )
                     {
                         (void)table.removeEntry( removedKey ); // 그 테이블에 없는 키면 false 이고 할 일이 없다
                     }
-                    for ( TranslationTable& translation : inoutTranslations )
+                    for ( TranslationTable& translation : inoutListTranslation )
                     {
                         (void)translation.removeEntry( removedKey ); // 번역이 없는 키면 false 이고 할 일이 없다
                     }
                 }
 
-                for ( const LocalizationRecord& record : sheet._records )
+                for ( const LocalizationRecord& record : sheet._listRecord )
                 {
                     if ( record._bModified == false )
                         continue;
-                    SourceTextEntry& source = inoutTables[record._tableIndex].getOrCreateEntry( record._key );
+                    SourceTextEntry& source = inoutListTable[record._tableIndex].getOrCreateEntry( record._key );
                     source._source          = record._source;
                     source._context         = record._context;
                     source._comment         = record._comment;
                     source._maxLength       = record._maxLength;
                     const uint64 sourceHash = SourceTextEntry::computeSourceHash( record._source );
-                    for ( size_t cultureIndex = 0; cultureIndex < inoutTranslations.size(); ++cultureIndex )
+                    for ( size_t cultureIndex = 0; cultureIndex < inoutListTranslation.size(); ++cultureIndex )
                     {
-                        TranslationTable& translation = inoutTranslations[cultureIndex];
-                        const string&     text        = record._translations[cultureIndex];
+                        TranslationTable& translation = inoutListTranslation[cultureIndex];
+                        const string&     text        = record._listTranslation[cultureIndex];
                         if ( text.empty() )
                         {
                             (void)translation.removeEntry( record._key ); // 번역이 없던 키면 false 이고 할 일이 없다
                             continue;
                         }
                         // 글이 같아도 `Current` 면 사람이 "이 원문의 번역이 맞다" 고 확인한 것이다. 낡음 · 검토 표시를 걷으려고 글을 고칠 필요가 없다(언리얼 번역 편집기의 Needs Review → Completed).
-                        const bool              bConfirmed = cultureIndex < record._states.size() && record._states[cultureIndex] == TranslationState::Current;
+                        const bool              bConfirmed = cultureIndex < record._listState.size() && record._listState[cultureIndex] == TranslationState::Current;
                         const TranslationEntry* pExisting  = translation.findEntry( record._key );
                         const bool              bSameText  = pExisting != nullptr && pExisting->_text == text;
                         if ( bSameText && bConfirmed == false )
@@ -147,23 +147,23 @@ namespace sw::editor
              * @details 표를 차례로 쓰다 중간에 지면 앞 표만 바뀐 프로젝트가 남는다(원문은 새것, 번역은 옛것). 그래서 하나라도 지면 모두 되돌린다.
              * @return 모두 썼으면 true 입니다. 아니면 오류를 남기고 아무 표도 바꾸지 않은 채 false 입니다.
              */
-            [[nodiscard]] static bool writeSheetTables( AssetWriter& writer, const LocalizationSheet& sheet, const vector<SourceStringTable>& tables, const vector<TranslationTable>& translations )
+            [[nodiscard]] static bool writeSheetTables( AssetWriter& writer, const LocalizationSheet& sheet, const vector<SourceStringTable>& listTable, const vector<TranslationTable>& listTranslation )
             {
                 EditorFileTransaction transaction{ EditorFileTransaction::getDefaultJournalRoot(), "save localization" };
                 if ( transaction.begin() == false )
                     return false;
                 bool bAllWritten{ true };
-                for ( size_t tableIndex = 0; bAllWritten && tableIndex < tables.size(); ++tableIndex )
+                for ( size_t tableIndex = 0; bAllWritten && tableIndex < listTable.size(); ++tableIndex )
                 {
-                    const DiskPath&          path  = sheet._tablePaths[tableIndex];
-                    const SourceStringTable& table = tables[tableIndex];
+                    const DiskPath&          path  = sheet._listTablePath[tableIndex];
+                    const SourceStringTable& table = listTable[tableIndex];
                     bAllWritten                    = transaction.writeFile( writer, path, [&]
                     { return writer.saveAsset( path, table ); } );
                 }
-                for ( size_t cultureIndex = 0; bAllWritten && cultureIndex < translations.size(); ++cultureIndex )
+                for ( size_t cultureIndex = 0; bAllWritten && cultureIndex < listTranslation.size(); ++cultureIndex )
                 {
-                    const DiskPath          path        = LocalizationProject::makeTranslationPath( sheet._projectPath, sheet._cultures[cultureIndex] );
-                    const TranslationTable& translation = translations[cultureIndex];
+                    const DiskPath          path        = LocalizationProject::makeTranslationPath( sheet._projectPath, sheet._listCulture[cultureIndex] );
+                    const TranslationTable& translation = listTranslation[cultureIndex];
                     if ( translation.getEntries().empty() && FileUtil::exists( path ) == false )
                         continue; // 번역이 하나도 없는 문화권의 빈 파일은 만들지 않는다
                     bAllWritten = transaction.writeFile( writer, path, [&]
@@ -182,7 +182,7 @@ namespace sw::editor
 
     uint32 LocalizationRecord::measureTranslation( size_t cultureIndex ) const
     {
-        return StringUtil::countCodepoints( _translations[cultureIndex] );
+        return StringUtil::countCodepoints( _listTranslation[cultureIndex] );
     }
 
     bool LocalizationRecord::isTranslationTooLong( size_t cultureIndex ) const
@@ -192,7 +192,7 @@ namespace sw::editor
 
     bool LocalizationRecord::needsWork() const
     {
-        for ( const TranslationState state : _states )
+        for ( const TranslationState state : _listState )
         {
             if ( state != TranslationState::Current )
                 return true;
@@ -202,14 +202,14 @@ namespace sw::editor
 
     vector<GameDataFolder> EditorLocalizationCommands::collectGameDataFolders()
     {
-        vector<GameDataFolder> folders;
+        vector<GameDataFolder> listFolder;
         for ( string& packRoot : EditorPaths::collectGamePackRoots() )
         {
             DiskPath found = EditorPaths::findContentFolder( PathUtil::joinPath( packRoot, constant::path::kDefinitionsFolder ) );
             if ( found.empty() == false )
-                folders.push_back( GameDataFolder{ std::move( packRoot ), std::move( found ) } );
+                listFolder.push_back( GameDataFolder{ std::move( packRoot ), std::move( found ) } );
         }
-        return folders;
+        return listFolder;
     }
 
     bool EditorLocalizationCommands::loadLocalizationProject( string_view projectPathView, LocalizationSheet& outSheet )
@@ -223,49 +223,49 @@ namespace sw::editor
             return false;
         }
 
-        vector<SourceStringTable> tables;
-        bool                      bAllRead = EditorLocalizationCommandsInternal::readSourceTables( outSheet, tables );
-        vector<TranslationTable>  translations( outSheet._cultures.size() );
-        for ( size_t cultureIndex = 0; cultureIndex < outSheet._cultures.size(); ++cultureIndex )
+        vector<SourceStringTable> listTable;
+        bool                      bAllRead = EditorLocalizationCommandsInternal::readSourceTables( outSheet, listTable );
+        vector<TranslationTable>  listTranslation( outSheet._listCulture.size() );
+        for ( size_t cultureIndex = 0; cultureIndex < outSheet._listCulture.size(); ++cultureIndex )
         {
-            const DiskPath path = LocalizationProject::makeTranslationPath( projectPath, outSheet._cultures[cultureIndex] );
-            bAllRead            = EditorLocalizationCommandsInternal::readTranslation( path, outSheet._cultures[cultureIndex], translations[cultureIndex] ) && bAllRead;
+            const DiskPath path = LocalizationProject::makeTranslationPath( projectPath, outSheet._listCulture[cultureIndex] );
+            bAllRead            = EditorLocalizationCommandsInternal::readTranslation( path, outSheet._listCulture[cultureIndex], listTranslation[cultureIndex] ) && bAllRead;
         }
 
-        for ( size_t tableIndex = 0; tableIndex < tables.size(); ++tableIndex )
+        for ( size_t tableIndex = 0; tableIndex < listTable.size(); ++tableIndex )
         {
-            for ( const auto& [key, entry] : tables[tableIndex].getEntries() )
+            for ( const auto& [key, entry] : listTable[tableIndex].getEntries() )
             {
-                LocalizationRecord& record = outSheet._records.emplace_back();
+                LocalizationRecord& record = outSheet._listRecord.emplace_back();
                 record._key                = key;
                 record._source             = entry._source;
                 record._context            = entry._context;
                 record._comment            = entry._comment;
                 record._maxLength          = entry._maxLength;
                 record._tableIndex         = static_cast<uint32>( tableIndex );
-                for ( const TranslationTable& translation : translations )
+                for ( const TranslationTable& translation : listTranslation )
                 {
                     const TranslationEntry* pTranslation = translation.findEntry( key );
-                    record._translations.push_back( pTranslation != nullptr ? pTranslation->_text : string{} );
-                    record._states.push_back( translation.computeState( key, &entry ) );
+                    record._listTranslation.push_back( pTranslation != nullptr ? pTranslation->_text : string{} );
+                    record._listState.push_back( translation.computeState( key, &entry ) );
                 }
             }
         }
         return bAllRead;
     }
 
-    void EditorLocalizationCommands::collectLocalizationFiles( const LocalizationSheet& sheet, vector<DiskPath>& outPaths )
+    void EditorLocalizationCommands::collectLocalizationFiles( const LocalizationSheet& sheet, vector<DiskPath>& outListPath )
     {
-        for ( const DiskPath& tablePath : sheet._tablePaths )
+        for ( const DiskPath& tablePath : sheet._listTablePath )
         {
-            outPaths.push_back( tablePath );
+            outListPath.push_back( tablePath );
         }
-        for ( const string& culture : sheet._cultures )
+        for ( const string& culture : sheet._listCulture )
         {
-            outPaths.push_back( LocalizationProject::makeTranslationPath( sheet._projectPath, culture ) );
+            outListPath.push_back( LocalizationProject::makeTranslationPath( sheet._projectPath, culture ) );
             DiskPath poPath = LocalizationTools::makePortableObjectPath( sheet._projectPath, culture );
             if ( FileUtil::exists( poPath ) )
-                outPaths.push_back( std::move( poPath ) ); // 저장이 함께 다시 쓴다 — 잠금 · 읽기 전용 확인에 든다
+                outListPath.push_back( std::move( poPath ) ); // 저장이 함께 다시 쓴다 — 잠금 · 읽기 전용 확인에 든다
         }
     }
 
@@ -274,9 +274,9 @@ namespace sw::editor
         LocalizationSheet sheet;
         if ( EditorLocalizationCommandsInternal::readProjectLayout( FileUtil::toDiskPath( projectPathView ), sheet ).has_value() == false )
             return; // 이어지는 읽기가 이유를 알린다
-        vector<DiskPath> paths;
-        collectLocalizationFiles( sheet, paths );
-        for ( const DiskPath& path : paths )
+        vector<DiskPath> listPath;
+        collectLocalizationFiles( sheet, listPath );
+        for ( const DiskPath& path : listPath )
         {
             writer.acceptRead( AssetReadBaseline{ path } );
         }
@@ -288,55 +288,55 @@ namespace sw::editor
         if ( Internal::validateSheet( inoutSheet ) == false )
             return false;
         // 표 하나라도 잠그지 않았으면(읽기 전용) 아무것도 쓰지 않는다. 패널 저장 · 표 단추가 같은 확인을 지난다.
-        vector<DiskPath> paths;
-        collectLocalizationFiles( inoutSheet, paths );
-        if ( writer.validateSave( paths ) == false )
+        vector<DiskPath> listPath;
+        collectLocalizationFiles( inoutSheet, listPath );
+        if ( writer.validateSave( listPath ) == false )
             return false;
         if ( LocalizationTools::validatePoImported( inoutSheet._projectPath.str(), {} ) == false )
             return false; // 번역가가 고친 PO 를 덮지 않는다. 고친 표시가 남아 들인 뒤 다시 저장한다
         // 디스크의 지금 내용 위에 고친 줄만 적용한다. 그래야 수집기가 적은 출처, 번역가 메모, 검토 표시가 유지된다.
         // 표마다 읽기 앞의 내용을 기준으로 받는다. 읽은 뒤 쓰기 전에 도구(글 모으기 · PO 가져오기)가 고친 표를 옛 내용으로 덮지 않는다.
-        vector<AssetReadBaseline> baselines;
-        for ( const DiskPath& path : paths )
+        vector<AssetReadBaseline> listBaseline;
+        for ( const DiskPath& path : listPath )
         {
-            baselines.emplace_back( path );
+            listBaseline.emplace_back( path );
         }
-        vector<SourceStringTable> tables;
-        if ( Internal::readSourceTables( inoutSheet, tables ) == false )
+        vector<SourceStringTable> listTable;
+        if ( Internal::readSourceTables( inoutSheet, listTable ) == false )
         {
             SW_LOG_ERROR_ID( "EditorLocalizationCommands.LocalizationNotSavedString", "Localization is not saved - a string table could not be read (fix it and save again)" );
             return false;
         }
         // 깨진 번역 표가 하나라도 있으면 아무 표도 쓰지 않는다. 덮어쓰면 그 문화권 번역이 모두 지워지고, 나머지만 쓰면 표끼리 어긋난다.
-        vector<TranslationTable> translations( inoutSheet._cultures.size() );
-        for ( size_t cultureIndex = 0; cultureIndex < inoutSheet._cultures.size(); ++cultureIndex )
+        vector<TranslationTable> listTranslation( inoutSheet._listCulture.size() );
+        for ( size_t cultureIndex = 0; cultureIndex < inoutSheet._listCulture.size(); ++cultureIndex )
         {
-            const DiskPath path = LocalizationProject::makeTranslationPath( inoutSheet._projectPath, inoutSheet._cultures[cultureIndex] );
-            if ( Internal::readTranslation( path, inoutSheet._cultures[cultureIndex], translations[cultureIndex] ) == false )
+            const DiskPath path = LocalizationProject::makeTranslationPath( inoutSheet._projectPath, inoutSheet._listCulture[cultureIndex] );
+            if ( Internal::readTranslation( path, inoutSheet._listCulture[cultureIndex], listTranslation[cultureIndex] ) == false )
             {
                 SW_LOG_ERROR_ID( "EditorLocalizationCommands.TranslationTableCouldNot2", "Localization is not saved - translation table '%#' could not be read (fix the file and save again)", path.c_str() );
                 return false;
             }
         }
 
-        for ( const AssetReadBaseline& baseline : baselines )
+        for ( const AssetReadBaseline& baseline : listBaseline )
         {
             writer.acceptRead( baseline );
         }
 
-        Internal::applySheetEdits( inoutSheet, tables, translations );
-        if ( Internal::writeSheetTables( writer, inoutSheet, tables, translations ) == false )
+        Internal::applySheetEdits( inoutSheet, listTable, listTranslation );
+        if ( Internal::writeSheetTables( writer, inoutSheet, listTable, listTranslation ) == false )
             return false; // 고친 표시를 남겨 다시 저장할 수 있게 한다
 
         bool bPoDiffers{ false };
         if ( LocalizationTools::refreshProjectPo( inoutSheet._projectPath.str(), {}, WriteMode::Apply, bPoDiffers ) == false )
             SW_LOG_WARNING_ID( "EditorLocalizationCommands.PoNotRefreshed", "'%#' 의 표는 저장했지만 PO 를 다시 쓰지 못했다(까닭은 위 로그)", inoutSheet._projectPath.c_str() );
 
-        for ( LocalizationRecord& record : inoutSheet._records )
+        for ( LocalizationRecord& record : inoutSheet._listRecord )
         {
             record._bModified = false;
         }
-        inoutSheet._removedKeys.clear();
+        inoutSheet._listRemovedKey.clear();
 
         // 콘텐츠 트리 밖의 프로젝트(id 없음)와 올리지 않은 프로젝트(NotTracked)는 다시 읽을 것이 없다. 저장은 끝났으니 다시 읽기 실패(관리자가 오류를 남겼다)는 실행 중 글이 예전 것이라는 알림이다.
         const string projectID     = editor::getSubsystem<AssetPaths>().toAssetID( inoutSheet._projectPath );
@@ -349,10 +349,10 @@ namespace sw::editor
 
     bool EditorLocalizationCommands::collectGameDataFiles( const GameDataFolder& dataFolder, vector<GameDataFileEntry>& outList )
     {
-        vector<DiskPath> files;
-        const bool       bListed = EditorContentScan::collectFiles( dataFolder._absolutePath, EditorContentScan::kDataXMLExtensions, SW_COUNT_OF( EditorContentScan::kDataXMLExtensions ), files, ScanDepth::Recursive ); // 표는 묶음 폴더(`hub/` · `velmora/`) 아래에 있다
+        vector<DiskPath> listFile;
+        const bool       bListed = EditorContentScan::collectFiles( dataFolder._absolutePath, EditorContentScan::kArrDataXMLExtension, SW_COUNT_OF( EditorContentScan::kArrDataXMLExtension ), listFile, ScanDepth::Recursive ); // 표는 묶음 폴더(`hub/` · `velmora/`) 아래에 있다
 
-        for ( const DiskPath& file : files )
+        for ( const DiskPath& file : listFile )
         {
             GameDataFileEntry entry{};
             string            relativePath;
@@ -376,18 +376,18 @@ namespace sw::editor
         return sheet;
     }
 
-    optional<vector<GameDataFileEntry>> EditorLocalizationCommands::collectGameDataJob( const vector<GameDataFolder>& dataFolders, const StopToken& stopToken )
+    optional<vector<GameDataFileEntry>> EditorLocalizationCommands::collectGameDataJob( const vector<GameDataFolder>& listDataFolder, const StopToken& stopToken )
     {
         if ( stopToken.isStopRequested() )
             return nullopt;
-        vector<GameDataFileEntry> entries;
-        for ( const GameDataFolder& dataFolder : dataFolders )
+        vector<GameDataFileEntry> listEntry;
+        for ( const GameDataFolder& dataFolder : listDataFolder )
         {
             // 표시용 목록이다 — data 폴더가 없으면 빈 목록이 맞고, 도중에 멈춘 목록은 경로와 함께 알린 뒤 모은 데까지 보인다.
-            (void)collectGameDataFiles( dataFolder, entries );
+            (void)collectGameDataFiles( dataFolder, listEntry );
         }
         if ( stopToken.isStopRequested() )
             return nullopt;
-        return entries;
+        return listEntry;
     }
 } // namespace sw::editor

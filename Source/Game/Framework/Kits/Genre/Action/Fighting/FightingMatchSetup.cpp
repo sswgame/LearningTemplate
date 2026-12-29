@@ -13,8 +13,8 @@ namespace sw
     {
         struct FightingMatchSetupInternal
         {
-            /** @brief 차례 글 @p turns 로 팀 @p teamCount 개의 후보 @p pools 밴픽을 @p outDraft 에 엽니다. 비면 열지 않고 true 입니다. */
-            [[nodiscard]] static bool openDraft( const string& turns, const vector<hashed_string>& pools, Duration turnDuration, uint32 seed, optional<DraftState>& outDraft,
+            /** @brief 차례 글 @p turns 로 팀 @p teamCount 개의 후보 @p listPool 밴픽을 @p outDraft 에 엽니다. 비면 열지 않고 true 입니다. */
+            [[nodiscard]] static bool openDraft( const string& turns, const vector<hashed_string>& listPool, Duration turnDuration, uint32 seed, optional<DraftState>& outDraft,
                                                  int32 teamCount = FightingMatchSetup::kTeamCount )
             {
                 outDraft.reset();
@@ -24,9 +24,9 @@ namespace sw
                 rules._turnDuration = turnDuration;
                 rules._teamCount    = teamCount;
                 outDraft.emplace();
-                if ( rules.parseTurns( turns ) && outDraft->start( rules, pools, seed ) )
+                if ( rules.parseTurns( turns ) && outDraft->start( rules, listPool, seed ) )
                     return true;
-                SW_LOG_ERROR_ID( "Fighting.BadDraft", "Fighting game mode: the draft turns '%#' cannot open with %# choices", turns.c_str(), static_cast<int32>( pools.size() ) );
+                SW_LOG_ERROR_ID( "Fighting.BadDraft", "Fighting game mode: the draft turns '%#' cannot open with %# choices", turns.c_str(), static_cast<int32>( listPool.size() ) );
                 outDraft.reset();
                 return false;
             }
@@ -37,24 +37,24 @@ namespace sw
                                     const string& stageTurns, const string& fighterTurns, Duration turnDuration, uint32 seed )
     {
         cancel();
-        _pCatalog      = &catalog;
-        _rules         = rules;
-        _defaultIDs[0] = defaultPlayer;
-        _defaultIDs[1] = defaultOpponent;
-        _seed          = seed;
-        _turnDuration  = turnDuration;
-        _stageIDs.clear();
+        _pCatalog        = &catalog;
+        _rules           = rules;
+        _arrDefaultID[0] = defaultPlayer;
+        _arrDefaultID[1] = defaultOpponent;
+        _seed            = seed;
+        _turnDuration    = turnDuration;
+        _listStageID.clear();
         for ( const FighterStageDef& stage : catalog.getStages() )
         {
-            _stageIDs.push_back( stage._id );
+            _listStageID.push_back( stage._id );
         }
-        _fighterIDs.clear();
+        _listFighterID.clear();
         for ( const FighterDef& fighter : catalog.getAll() )
         {
-            _fighterIDs.push_back( fighter._id );
+            _listFighterID.push_back( fighter._id );
         }
-        const bool bStage = FightingMatchSetupInternal::openDraft( stageTurns, _stageIDs, turnDuration, seed, _stageDraft );
-        if ( bStage == false || FightingMatchSetupInternal::openDraft( fighterTurns, _fighterIDs, turnDuration, seed, _fighterDraft ) == false )
+        const bool bStage = FightingMatchSetupInternal::openDraft( stageTurns, _listStageID, turnDuration, seed, _stageDraft );
+        if ( bStage == false || FightingMatchSetupInternal::openDraft( fighterTurns, _listFighterID, turnDuration, seed, _fighterDraft ) == false )
             return false;
         if ( isActive() == false )
             openStyleDraft( 0 );
@@ -63,26 +63,26 @@ namespace sw
 
     const FighterDef* FightingMatchSetup::findFighter( int32 team ) const
     {
-        return _pCatalog->find( _pickedIDs[team].empty() ? _defaultIDs[team] : _pickedIDs[team] );
+        return _pCatalog->find( _arrPickedID[team].empty() ? _arrDefaultID[team] : _arrPickedID[team] );
     }
 
     void FightingMatchSetup::openStyleDraft( int32 team )
     {
         _styleDraft.reset();
-        _styleIDs.clear();
+        _listStyleID.clear();
         for ( ; team < kTeamCount; ++team )
         {
             const FighterDef* const pFighter   = findFighter( team );
             const bool              bHasStyles = pFighter != nullptr && pFighter->isStyleFighter();
-            if ( bHasStyles == false || pFighter->_weapons.size() < 2 )
+            if ( bHasStyles == false || pFighter->_listWeapon.size() < 2 )
                 continue;
-            for ( const FighterWeaponDef& style : pFighter->_weapons )
+            for ( const FighterWeaponDef& style : pFighter->_listWeapon )
             {
-                _styleIDs.push_back( style._id );
+                _listStyleID.push_back( style._id );
             }
             _styleTeam = team;
             // 후보가 둘 이상이라 실패는 제한 시간이 0 이하일 때뿐이고, 그때는 오류가 남고 첫 스타일로 연다.
-            (void)FightingMatchSetupInternal::openDraft( "p0", _styleIDs, _turnDuration, _seed, _styleDraft, 1 );
+            (void)FightingMatchSetupInternal::openDraft( "p0", _listStyleID, _turnDuration, _seed, _styleDraft, 1 );
             return;
         }
     }
@@ -93,8 +93,8 @@ namespace sw
         const FighterDef* pOpponent = findFighter( 1 );
         if ( pPlayer == nullptr || pOpponent == nullptr )
         {
-            const hashed_string& playerID   = _pickedIDs[0].empty() ? _defaultIDs[0] : _pickedIDs[0];
-            const hashed_string& opponentID = _pickedIDs[1].empty() ? _defaultIDs[1] : _pickedIDs[1];
+            const hashed_string& playerID   = _arrPickedID[0].empty() ? _arrDefaultID[0] : _arrPickedID[0];
+            const hashed_string& opponentID = _arrPickedID[1].empty() ? _arrDefaultID[1] : _arrPickedID[1];
             SW_LOG_ERROR_ID( "Fighting.UnknownFighter", "Fighting game mode: fighter '%#' or '%#' is not in the catalog - the match does not open", playerID.c_str(), opponentID.c_str() );
             return false;
         }
@@ -109,9 +109,9 @@ namespace sw
             return false;
         for ( int32 team = 0; team < kTeamCount; ++team )
         {
-            if ( _pickedStyles[team].empty() || outMatch.selectStyle( team, _pickedStyles[team] ) )
+            if ( _arrPickedStyle[team].empty() || outMatch.selectStyle( team, _arrPickedStyle[team] ) )
                 continue;
-            SW_LOG_ERROR_ID( "Fighting.UnknownStyle", "Fighting game mode: fighter of team %# has no style '%#' - the match does not open", team, _pickedStyles[team].c_str() );
+            SW_LOG_ERROR_ID( "Fighting.UnknownStyle", "Fighting game mode: fighter of team %# has no style '%#' - the match does not open", team, _arrPickedStyle[team].c_str() );
             return false;
         }
         return true;
@@ -125,8 +125,8 @@ namespace sw
         _pickedStage = hashed_string{};
         for ( int32 team = 0; team < kTeamCount; ++team )
         {
-            _pickedIDs[team]    = hashed_string{};
-            _pickedStyles[team] = hashed_string{};
+            _arrPickedID[team]    = hashed_string{};
+            _arrPickedStyle[team] = hashed_string{};
         }
     }
 
@@ -161,14 +161,14 @@ namespace sw
     const FighterWeaponDef* FightingMatchSetup::findStyle( const hashed_string& id ) const
     {
         const FighterDef* const pFighter = _styleDraft.has_value() ? findFighter( _styleTeam ) : nullptr;
-        return pFighter != nullptr ? VectorUtil::findBy<&FighterWeaponDef::_id>( pFighter->_weapons, id ) : nullptr;
+        return pFighter != nullptr ? VectorUtil::findBy<&FighterWeaponDef::_id>( pFighter->_listWeapon, id ) : nullptr;
     }
 
     const vector<hashed_string>& FightingMatchSetup::getChoices() const
     {
         if ( _stageDraft.has_value() )
-            return _stageIDs;
-        return _styleDraft.has_value() ? _styleIDs : _fighterIDs;
+            return _listStageID;
+        return _styleDraft.has_value() ? _listStyleID : _listFighterID;
     }
 
     bool FightingMatchSetup::isAvailable( int32 team, const hashed_string& choice ) const
@@ -213,7 +213,7 @@ namespace sw
                 return false;
             for ( int32 team = 0; team < kTeamCount; ++team )
             {
-                _pickedIDs[team] = _fighterDraft->findPick( team, team, 0 );
+                _arrPickedID[team] = _fighterDraft->findPick( team, team, 0 );
             }
             _fighterDraft.reset();
             openStyleDraft( 0 );
@@ -224,7 +224,7 @@ namespace sw
         _styleDraft->update( deltaSeconds );
         if ( _styleDraft->isFinished() == false )
             return false;
-        _pickedStyles[_styleTeam] = _styleDraft->findPick( 0, 0, 0 );
+        _arrPickedStyle[_styleTeam] = _styleDraft->findPick( 0, 0, 0 );
         openStyleDraft( _styleTeam + 1 );
         return true;
     }

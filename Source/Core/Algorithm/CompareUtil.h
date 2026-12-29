@@ -10,9 +10,9 @@
  *          한쪽에 원소 대신 키 값을 주면(정렬 컨테이너의 `find( 키 )`) 그 값을 키로 견주고, 글 키는 `string_view` 로도 찾습니다.
  *
  * @code
- *   VectorUtil::sort( items, Ascending<&Item::_order>{} );
- *   VectorUtil::sort( items, Ascending<&Item::_layer, &Item::_order>{} );                  // 두 키 오름차순
- *   VectorUtil::sort( items, Lexicographic<Descending<&Item::_priority>, Ascending<&Item::_id>>{} );
+ *   VectorUtil::sort( listItem, Ascending<&Item::_order>{} );
+ *   VectorUtil::sort( listItem, Ascending<&Item::_layer, &Item::_order>{} );                  // 두 키 오름차순
+ *   VectorUtil::sort( listItem, Lexicographic<Descending<&Item::_priority>, Ascending<&Item::_id>>{} );
  * @endcode
  */
 #pragma once

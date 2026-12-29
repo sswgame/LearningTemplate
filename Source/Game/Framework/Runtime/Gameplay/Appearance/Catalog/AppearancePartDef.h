@@ -54,7 +54,7 @@ namespace sw
         /** @brief 메시 구간 이름입니다. 비우면 메시 전체다 — 머티리얼이 하나라 임포터가 구간을 나누지 않은 메시에 별칭(`alias`)을 달 때 쓴다. 그때 부품의 구간은 이것 하나다. */
         PROPERTY()
         hashed_string _name{};
-        /** @brief 구간 머티리얼입니다 — 저장 꼴은 GUID 참조(`AssetRefBase`). 해석한 부품(`ResolvedPart::_sections`)도 이 형식이라 변형 · 규칙이 바꾼 머티리얼이 여기 든다. */
+        /** @brief 구간 머티리얼입니다 — 저장 꼴은 GUID 참조(`AssetRefBase`). 해석한 부품(`ResolvedPart::_listSection`)도 이 형식이라 변형 · 규칙이 바꾼 머티리얼이 여기 든다. */
         PROPERTY( Required )
         AssetRef<Material> _material;
         /** @brief 합친 메시의 LOD 에서 이 구간을 늦게(> 1) 또는 빨리(< 1) 줄입니다(`CharacterLODSectionRule::_detail`). 적지 않으면 부품의 값입니다. */
@@ -70,7 +70,7 @@ namespace sw
         PROPERTY()
         hashed_string _alias{};
         PROPERTY( Name = "groups" )
-        vector<hashed_string> _groups{}; ///< 별칭 묶음(`groups="cloth,metal"`)
+        vector<hashed_string> _listGroup{}; ///< 별칭 묶음(`groups="cloth,metal"`)
         /** @brief 염색(`DyeChannel` 드라이브)이 이 구간을 건너뛰는지입니다(`dyeable="false"` — 버클 · 금속 장식). */
         PROPERTY( Name = "dyeable" )
         bool _bDyeable{ true };
@@ -97,7 +97,7 @@ namespace sw
          * @brief 성분 1~4 개(`value="x [y [z [w]]]"`)를 값으로 묶습니다. 모자란 성분은 0 이고, 개수가 다르면 비었습니다.
          * @details 매개변수가 스칼라인지 색인지는 읽을 때 모른다. 규칙의 `<MaterialValue>` 도 이것으로 묶는다.
          */
-        [[nodiscard]] static optional<float4> makeValue( const vector<float32>& components );
+        [[nodiscard]] static optional<float4> makeValue( const vector<float32>& listComponent );
     };
 
     /** @brief `<Material name value part section>` 의 칸입니다. 값의 성분은 1~4 개다(`AppearanceMaterialValueDef::makeValue`). */
@@ -107,7 +107,7 @@ namespace sw
         REFLECT_BODY();
 
         PROPERTY( Required, Name = "value" )
-        vector<float32> _values{};
+        vector<float32> _listValue{};
     };
 
     /**
@@ -144,8 +144,8 @@ namespace sw
     {
         REFLECT_BODY();
 
-        vector<AppearanceSectionDef>       _sections{};       ///< 이 변형을 고르면 이름이 같은 구간의 머티리얼을 바꾼다(`<Section name material>` — 부품이 적은 구간만)
-        vector<AppearanceMaterialValueDef> _materialValues{}; ///< 이 변형을 고르면 이 부품에 거는 머티리얼 값(`<Material name value section>`)
+        vector<AppearanceSectionDef>       _listSection{};       ///< 이 변형을 고르면 이름이 같은 구간의 머티리얼을 바꾼다(`<Section name material>` — 부품이 적은 구간만)
+        vector<AppearanceMaterialValueDef> _listMaterialValue{}; ///< 이 변형을 고르면 이 부품에 거는 머티리얼 값(`<Material name value section>`)
         PROPERTY( Required )
         hashed_string _name{};
         /** @brief 부품 종류가 고르는 에셋 칸입니다. `Skinned` 는 `mesh`, `SocketPrefab` 은 `prefab`, `Sprite` 는 `sprite` 하나만 적는다. 읽기가 그중 하나를 `_asset` 으로 고른다. 메시 · 프리팹은 GUID 참조로 쓴다(`AssetRef<T>` — 같은 이름의 다른 칸과 저장 꼴이 같아야 GUID 이전 도구가 칸 이름으로 가른다). */
@@ -183,19 +183,19 @@ namespace sw
     {
         REFLECT_BODY();
 
-        vector<AppearancePartVariantDef> _variants{};         ///< 메시 변형(기본, 짧은 소매, 모자 밑 머리, 망토 구멍)
-        vector<AppearancePartVariantDef> _materialVariants{}; ///< 머티리얼 변형(위장, 사막)
+        vector<AppearancePartVariantDef> _listVariant{};         ///< 메시 변형(기본, 짧은 소매, 모자 밑 머리, 망토 구멍)
+        vector<AppearancePartVariantDef> _listMaterialVariant{}; ///< 머티리얼 변형(위장, 사막)
         /**
          * @brief 스킨드 부품의 메시 구간마다 머티리얼입니다(`<Section name material>` — `_name` 은 구간 이름). 적으면 이 구간들만 그린다.
          * @details 머티리얼이 여럿인 모델(몸 · 머리카락 · 눈)을 임포터가 구간으로 나눈 메시다(`ModelImportMaterial::readSectionPBRMaterials`). 주 메시가 첫 구간을,
          *          `MeshSectionComponent` 가 나머지를 그린다(임포터의 구간 프리팹과 같은 모양). 부품의 `material` 과 함께 쓸 수 없다(어느 구간의 것인지 모른다).
          *          변형(`<Variant>` · `<MaterialVariant>` 의 `<Section>`)과 규칙(`<SwapMaterial section>`)이 구간 이름으로 머티리얼을 바꾸고, 머티리얼 값(`section`)이 구간 하나에만 걸린다.
          */
-        vector<AppearanceSectionDef>         _sections{};
-        vector<AppearanceMorphDef>           _morphs{};           ///< 몸 수정: 몸에 적용하는 모프
-        vector<AppearanceMaterialValueDef>   _materialValues{};   ///< 몸 수정: 몸 머티리얼 값
-        vector<AppearanceChannelMaterialDef> _channelMaterials{}; ///< 몸 채널이 이 부품 머티리얼에 거는 스칼라(`<ChannelMaterial>` — 머리카락 길이)
-        vector<hashed_string>                _hiddenRegions{};    ///< 몸 수정: 숨길 몸 영역
+        vector<AppearanceSectionDef>         _listSection{};
+        vector<AppearanceMorphDef>           _listMorph{};           ///< 몸 수정: 몸에 적용하는 모프
+        vector<AppearanceMaterialValueDef>   _listMaterialValue{};   ///< 몸 수정: 몸 머티리얼 값
+        vector<AppearanceChannelMaterialDef> _listChannelMaterial{}; ///< 몸 채널이 이 부품 머티리얼에 거는 스칼라(`<ChannelMaterial>` — 머리카락 길이)
+        vector<hashed_string>                _listHiddenRegion{};    ///< 몸 수정: 숨길 몸 영역
         PROPERTY( Name = "impulse" )
         float3 _breakImpulse{}; ///< 떨어져 나갈 때의 충격 힌트(부품 로컬)
         PROPERTY( Required )
@@ -265,8 +265,8 @@ namespace sw
     {
         REFLECT_BODY();
 
-        vector<AppearanceStatePlacementDef> _placements{};
-        vector<hashed_string>               _hiddenParts{};
+        vector<AppearanceStatePlacementDef> _listPlacement{};
+        vector<hashed_string>               _listHiddenPart{};
         PROPERTY( Required )
         hashed_string _name{};
     };
@@ -289,8 +289,8 @@ namespace sw
     {
         REFLECT_BODY();
 
-        vector<AppearanceStageVariantDef>  _variants{};
-        vector<AppearanceMaterialValueDef> _materialValues{};
+        vector<AppearanceStageVariantDef>  _listVariant{};
+        vector<AppearanceMaterialValueDef> _listMaterialValue{};
         PROPERTY( Required )
         hashed_string _name{};
         PROPERTY( Required, Max = 1 )

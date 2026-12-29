@@ -59,10 +59,10 @@ namespace sw
                 _paid._status         = StoreBillingStatus::Purchased;
                 return true;
             }
-            void pollResults( vector<StoreBillingResult>& outResults ) override
+            void pollResults( vector<StoreBillingResult>& outListResult ) override
             {
                 if ( _paid._status == StoreBillingStatus::Purchased )
-                    outResults.push_back( std::exchange( _paid, StoreBillingResult{} ) );
+                    outListResult.push_back( std::exchange( _paid, StoreBillingResult{} ) );
             }
             void finishPurchase( string_view /*receiptPayload*/ ) override { ++_finishedCount; }
         };
@@ -94,7 +94,7 @@ namespace sw
             static void onStoreWithdrawn( const OnlineResult<EconomyWithdrawReply>& result ) { setStoreResult( result._errorCode, result._reply._result ); }
 
             /** @brief 가짜 스토어가 낸 영수증을 서버에 냅니다(`StorePurchaseFlow::update`). */
-            static DevCommandResult runStoreRedeem( const vector<string>& /*arguments*/ )
+            static DevCommandResult runStoreRedeem( const vector<string>& /*listArgument*/ )
             {
                 if ( s_billing._flow == nullptr || s_billing._result == kPendingResult )
                     return DevCommandFailure::make( "hub.online.storeredeem: no purchase to redeem" );
@@ -104,7 +104,7 @@ namespace sw
             }
 
             /** @brief 마지막 결제의 청약을 철회합니다. */
-            static DevCommandResult runStoreWithdraw( const vector<string>& /*arguments*/ )
+            static DevCommandResult runStoreWithdraw( const vector<string>& /*listArgument*/ )
             {
                 OnlineSessionSubsystem* pSession = nullptr;
                 HubOnlineFlow*          pFlow    = nullptr;
@@ -130,7 +130,7 @@ namespace sw
                 return true;
             }
 
-            static DevCommandResult runStorePurchase( const vector<string>& arguments )
+            static DevCommandResult runStorePurchase( const vector<string>& listArgument )
             {
                 if ( s_billing._result == kPendingResult )
                     return DevCommandFailure::make( "hub.online.storepurchase: the last receipt is not answered yet" );
@@ -148,17 +148,17 @@ namespace sw
                 // shortcut: 명령마다 흐름을 새로 세워 "앞 결제 열림" 이 남지 않는다. 화면의 흐름이 막는 것은 단위 테스트가 본다
                 unique_ptr<StorePurchaseFlow> flow =
                     make_unique<StorePurchaseFlow>( s_billing._bridge, pSession->get<EconomyClient>(), *s_billing._pOffers, SW_DELEGATE_FUNCTION( StorePurchaseFlow::ReportDelegate, &onStoreReport ) );
-                if ( flow->begin( pSession->get<AccountClient>().getIdentity()._accountID, arguments[0] ) == false )
+                if ( flow->begin( pSession->get<AccountClient>().getIdentity()._accountID, listArgument[0] ) == false )
                     return DevCommandFailure::make( "hub.online.storepurchase: refused" );
                 s_billing._flow = std::move( flow );
                 return DevCommandReply::ok( "hub.online.storepurchase: opened" );
             }
 
             /** @brief 서버에 붙지 않은 채팅 기록으로 보내 봅니다. 연령 규칙이 막으면 `Forbidden`, 아니면 클라이언트가 없어 `Unavailable` 입니다. */
-            static DevCommandResult runChat( const vector<string>& arguments )
+            static DevCommandResult runChat( const vector<string>& listArgument )
             {
                 ChatLog log;
-                (void)log.send( "world", arguments[0] );
+                (void)log.send( "world", listArgument[0] );
                 s_chatErrorCode = log.getLastResult()._errorCode;
                 return DevCommandReply::ok( "hub.online.chat: tried" );
             }
@@ -175,21 +175,21 @@ namespace sw
                 return true;
             }
 
-            static DevCommandResult runFriend( const vector<string>& arguments )
+            static DevCommandResult runFriend( const vector<string>& listArgument )
             {
                 OnlineSessionSubsystem* pSession = nullptr;
                 HubOnlineFlow*          pFlow    = nullptr;
                 if ( HubOnlineDevContext::tryGetContext( pSession, pFlow ) == false )
                     return DevCommandFailure::make( HubOnlineDevContext::kNoGameReply );
-                if ( arguments[0] == "request" && arguments.size() == 2 )
+                if ( listArgument[0] == "request" && listArgument.size() == 2 )
                 {
-                    pFlow->requestFriend( *pSession, arguments[1] );
+                    pFlow->requestFriend( *pSession, listArgument[1] );
                 }
-                else if ( arguments[0] == "accept" && arguments.size() == 1 )
+                else if ( listArgument[0] == "accept" && listArgument.size() == 1 )
                 {
                     pFlow->requestAcceptFriends( *pSession );
                 }
-                else if ( arguments[0] == "list" && arguments.size() == 1 )
+                else if ( listArgument[0] == "list" && listArgument.size() == 1 )
                 {
                     if ( pFlow->getFriends().refresh() == false )
                         return DevCommandFailure::make( "hub.online.friend: the list is busy" );
@@ -213,14 +213,14 @@ namespace sw
             /** @brief 가방에서 정의 @p definition 의 서버 개체 칸들입니다. */
             static vector<int32> collectServerSlots( const Inventory& bag, string_view definition )
             {
-                vector<int32> slots;
+                vector<int32> listSlot;
                 for ( int32 slot = 0; slot < bag.getSlotCount(); ++slot )
                 {
                     const InventorySlot& held = bag.getSlot( slot );
                     if ( held.isServerItem() && definition == held._itemID.c_str() )
-                        slots.push_back( slot );
+                        listSlot.push_back( slot );
                 }
-                return slots;
+                return listSlot;
             }
 
             static bool tryMakeItemAssetID( const hashed_string& itemID, string& outAssetID )
@@ -230,14 +230,14 @@ namespace sw
                 return true;
             }
 
-            static DevCommandResult runBuy( const vector<string>& arguments )
+            static DevCommandResult runBuy( const vector<string>& listArgument )
             {
                 OnlineSessionSubsystem* pSession = nullptr;
                 HubOnlineFlow*          pFlow    = nullptr;
                 if ( HubOnlineDevContext::tryGetContext( pSession, pFlow ) == false )
                     return DevCommandFailure::make( HubOnlineDevContext::kNoGameReply );
                 EconomyPurchaseRequest request{};
-                request._offerID = arguments[0];
+                request._offerID = listArgument[0];
                 request._count   = 1;
                 (void)pSession->get<EconomyClient>().call<EconomyMethod::Purchase>( request, OnlineReplyDelegate<EconomyMethod::Purchase>{} );
                 return DevCommandReply::ok( "hub.online.buy: sent" );
@@ -262,10 +262,10 @@ namespace sw
                 const optional<int32> sideIndex = snapshot.findSideIndex( session.get<AccountClient>().getIdentity()._accountID );
                 if ( sideIndex.has_value() == false )
                     return nullptr;
-                return &snapshot._sides[bOwnSide ? *sideIndex : 1 - *sideIndex];
+                return &snapshot._arrSide[bOwnSide ? *sideIndex : 1 - *sideIndex];
             }
 
-            static DevCommandResult runTrade( const vector<string>& arguments )
+            static DevCommandResult runTrade( const vector<string>& listArgument )
             {
                 OnlineSessionSubsystem* pSession = nullptr;
                 HubOnlineFlow*          pFlow    = nullptr;
@@ -273,18 +273,18 @@ namespace sw
                     return DevCommandFailure::make( HubOnlineDevContext::kNoGameReply );
                 TradeClient&  trade          = pSession->get<TradeClient>();
                 const uint64  tradeID        = trade.getSnapshot()._tradeID;
-                const string& verb           = arguments[0];
-                const bool    bAlone         = arguments.size() == 1;
+                const string& verb           = listArgument[0];
+                const bool    bAlone         = listArgument.size() == 1;
                 int32         amount         = 0;
                 const bool    bOffer         = verb == "offer" && bAlone == false;
-                const bool    bPair          = bOffer && arguments.size() == 2;
-                const bool    bNamed         = bOffer && arguments.size() == 3;
-                const bool    bItemOffer     = bNamed && arguments[1] == "item";
-                const bool    bBorrowedOffer = bPair && arguments[1] == "borrowed";
+                const bool    bPair          = bOffer && listArgument.size() == 2;
+                const bool    bNamed         = bOffer && listArgument.size() == 3;
+                const bool    bItemOffer     = bNamed && listArgument[1] == "item";
+                const bool    bBorrowedOffer = bPair && listArgument[1] == "borrowed";
                 const bool    bGoldShape     = bPair && bBorrowedOffer == false;
                 if ( verb == "invite" && bAlone == false )
                 {
-                    (void)trade.invite( arguments[1] );
+                    (void)trade.invite( listArgument[1] );
                 }
                 else if ( verb == "accept" && bAlone )
                 {
@@ -292,34 +292,34 @@ namespace sw
                 }
                 else if ( bItemOffer )
                 {
-                    const Inventory* const pBag  = findServerBag();
-                    const vector<int32>    slots = pBag != nullptr ? collectServerSlots( *pBag, arguments[2] ) : vector<int32>{};
-                    if ( pBag == nullptr || slots.empty() )
+                    const Inventory* const pBag     = findServerBag();
+                    const vector<int32>    listSlot = pBag != nullptr ? collectServerSlots( *pBag, listArgument[2] ) : vector<int32>{};
+                    if ( pBag == nullptr || listSlot.empty() )
                         return DevCommandFailure::make( "hub.online.trade: no such equipment in the inventory (run hub.online.wallet first)" );
-                    vector<LedgerAssetAmount> legs;
-                    if ( ( TradeClient::makeLegs( *pBag, { slots.front() }, &tryMakeItemAssetID, legs ) == TradeResult::Ok ) == false )
+                    vector<LedgerAssetAmount> listLeg;
+                    if ( ( TradeClient::makeLegs( *pBag, { listSlot.front() }, &tryMakeItemAssetID, listLeg ) == TradeResult::Ok ) == false )
                         return DevCommandFailure::make( "hub.online.trade: the inventory slot cannot be offered" );
-                    (void)trade.setOffer( tradeID, legs );
+                    (void)trade.setOffer( tradeID, listLeg );
                 }
                 else if ( bBorrowedOffer )
                 {
                     // 상대가 올린 개체를 내 것처럼 올려 본다 — 서버가 소유를 보고 거절해야 한다
                     const TradeSide* const pPeer = findTradeSide( *pSession, false );
-                    if ( pPeer == nullptr || pPeer->_items.empty() )
+                    if ( pPeer == nullptr || pPeer->_listItem.empty() )
                         return DevCommandFailure::make( "hub.online.trade: the other player offers no equipment" );
                     (void)trade.setOffer( tradeID, vector<LedgerAssetAmount>{
-                                                       LedgerAssetAmount{ pPeer->_items.front()._assetID, 1 }
+                                                       LedgerAssetAmount{ pPeer->_listItem.front()._assetID, 1 }
                     } );
                 }
-                else if ( bGoldShape && DevCommandRegistrySubsystem::readIntArgument( arguments[1], 0, MathUtil::kMaxInt32, amount ) )
+                else if ( bGoldShape && DevCommandRegistrySubsystem::readIntArgument( listArgument[1], 0, MathUtil::kMaxInt32, amount ) )
                 {
                     const string&             currency = pSession->getGameSettings()._onlineSoftCurrency;
-                    vector<LedgerAssetAmount> legs;
+                    vector<LedgerAssetAmount> listLeg;
                     if ( amount > 0 && HubOnlineFlow::validateSetting( currency, "onlineSoftCurrency" ) == false )
                         return DevCommandFailure::make( "hub.online.trade: the game setting onlineSoftCurrency is empty" );
                     if ( amount > 0 )
-                        legs.push_back( LedgerAssetAmount{ LedgerAssetID::parseOrEmpty( currency ), amount } ); // 규칙 밖 설정은 서버가 거절한다
-                    (void)trade.setOffer( tradeID, legs );
+                        listLeg.push_back( LedgerAssetAmount{ LedgerAssetID::parseOrEmpty( currency ), amount } ); // 규칙 밖 설정은 서버가 거절한다
+                    (void)trade.setOffer( tradeID, listLeg );
                 }
                 else if ( verb == "lock" && bAlone )
                 {
@@ -340,44 +340,44 @@ namespace sw
                 return DevCommandReply::ok( "hub.online.trade: sent" );
             }
 
-            static DevCommandResult runLobby( const vector<string>& arguments )
+            static DevCommandResult runLobby( const vector<string>& listArgument )
             {
                 OnlineSessionSubsystem* pSession = nullptr;
                 HubOnlineFlow*          pFlow    = nullptr;
                 if ( HubOnlineDevContext::tryGetContext( pSession, pFlow ) == false )
                     return DevCommandFailure::make( HubOnlineDevContext::kNoGameReply );
-                const string& verb          = arguments[0];
+                const string& verb          = listArgument[0];
                 const bool    bRemoveMember = verb == "kick" || verb == "vote";
-                const bool    bCreateShape  = arguments.size() == 3 || arguments.size() == 4; // 만들기는 정원, 넷째는 로비 경기의 미니게임
-                const bool    bJoinShape    = arguments.size() == 2 || arguments.size() == 3; // 들어가기의 셋째는 로비 경기의 미니게임
+                const bool    bCreateShape  = listArgument.size() == 3 || listArgument.size() == 4; // 만들기는 정원, 넷째는 로비 경기의 미니게임
+                const bool    bJoinShape    = listArgument.size() == 2 || listArgument.size() == 3; // 들어가기의 셋째는 로비 경기의 미니게임
                 if ( verb == "create" && bCreateShape )
                 {
                     int32 maxMemberCount = 0;
-                    if ( DevCommandRegistrySubsystem::readIntArgument( arguments[2], PartyLobbyLimit::kMinLobbySize, PartyLobbyLimit::kMaxLobbySize, maxMemberCount ) == false )
+                    if ( DevCommandRegistrySubsystem::readIntArgument( listArgument[2], PartyLobbyLimit::kMinLobbySize, PartyLobbyLimit::kMaxLobbySize, maxMemberCount ) == false )
                         return DevCommandFailure::invalidArguments();
-                    pFlow->requestCreateLobby( *pSession, arguments[1], maxMemberCount, arguments.size() == 4 ? arguments[3] : string{} );
+                    pFlow->requestCreateLobby( *pSession, listArgument[1], maxMemberCount, listArgument.size() == 4 ? listArgument[3] : string{} );
                 }
                 else if ( verb == "join" && bJoinShape )
                 {
-                    pFlow->requestJoinFirstLobby( *pSession, arguments[1], arguments.size() == 3 ? arguments[2] : string{} );
+                    pFlow->requestJoinFirstLobby( *pSession, listArgument[1], listArgument.size() == 3 ? listArgument[2] : string{} );
                 }
-                else if ( verb == "ready" && arguments.size() == 1 )
+                else if ( verb == "ready" && listArgument.size() == 1 )
                 {
                     pFlow->requestReadyLobby( *pSession );
                 }
-                else if ( verb == "start" && arguments.size() == 1 )
+                else if ( verb == "start" && listArgument.size() == 1 )
                 {
                     pFlow->requestStartLobby( *pSession );
                 }
-                else if ( verb == "leave" && arguments.size() == 1 )
+                else if ( verb == "leave" && listArgument.size() == 1 )
                 {
                     pFlow->requestLeaveLobby( *pSession );
                 }
-                else if ( bRemoveMember && arguments.size() == 3 )
+                else if ( bRemoveMember && listArgument.size() == 3 )
                 {
                     int32                      memberIndex = 0;
-                    const optional<KickReason> reason      = tryParseEnum<KickReason>( arguments[2] );
-                    if ( reason.has_value() == false || DevCommandRegistrySubsystem::readIntArgument( arguments[1], 0, PartyLobbyLimit::kMaxLobbySize - 1, memberIndex ) == false )
+                    const optional<KickReason> reason      = tryParseEnum<KickReason>( listArgument[2] );
+                    if ( reason.has_value() == false || DevCommandRegistrySubsystem::readIntArgument( listArgument[1], 0, PartyLobbyLimit::kMaxLobbySize - 1, memberIndex ) == false )
                         return DevCommandFailure::invalidArguments();
                     if ( pFlow->requestKickMember( *pSession, memberIndex, *reason, verb == "vote" ) == false )
                         return DevCommandFailure::make( "hub.online.lobby: there is no member with that number" );
@@ -389,11 +389,11 @@ namespace sw
                 return DevCommandReply::ok( "hub.online.lobby: sent" );
             }
 
-            static size_t countLobbyMembers( const HubOnlineFlow& flow ) { return flow.getLobby()._members.size(); }
+            static size_t countLobbyMembers( const HubOnlineFlow& flow ) { return flow.getLobby()._listMember.size(); }
 
             static int32 countReadyLobbyMembers( const HubOnlineFlow& flow )
             {
-                return ContainerUtil::countIf( flow.getLobby()._members, []( const LobbyMember& member )
+                return ContainerUtil::countIf( flow.getLobby()._listMember, []( const LobbyMember& member )
                 { return member._bReady == SW_TRUE; } );
             }
 
@@ -421,7 +421,7 @@ namespace sw
                     return false;
                 const string& currency = pSession->getGameSettings()._onlineSoftCurrency;
                 int64         gold     = 0;
-                for ( const LedgerAssetAmount& leg : pSide->_legs )
+                for ( const LedgerAssetAmount& leg : pSide->_listLeg )
                 {
                     if ( leg._assetID.getText() == currency )
                         gold += leg._amount;
@@ -444,7 +444,7 @@ namespace sw
                 StringBuilder<constant::buffer::kMax512> text;
                 text.appendFormat( "%#+%#", pItem->_assetID.getDefinitionID().getName(), pItem->_state._enhanceLevel );
                 const utf8* pSeparator = " ";
-                for ( const LedgerAssetID& socketed : pItem->_state._socketedList )
+                for ( const LedgerAssetID& socketed : pItem->_state._listSocketed )
                 {
                     text.append( pSeparator );
                     text.append( socketed.getName() );
@@ -459,7 +459,7 @@ namespace sw
                 if ( pSession == nullptr )
                     return false;
                 const TradeSide* const pSide = findTradeSide( *pSession, bOwnSide );
-                setItemText( pSide != nullptr && pSide->_items.empty() == false ? &pSide->_items.front() : nullptr, outValue );
+                setItemText( pSide != nullptr && pSide->_listItem.empty() == false ? &pSide->_listItem.front() : nullptr, outValue );
                 return true;
             }
 
@@ -492,7 +492,7 @@ namespace sw
             static int32 countLockedTradeSides( const OnlineSessionSubsystem& session )
             {
                 const TradeSnapshot& snapshot = session.get<TradeClient>().getSnapshot();
-                return static_cast<int32>( snapshot._sides[0]._bLocked ) + static_cast<int32>( snapshot._sides[1]._bLocked );
+                return static_cast<int32>( snapshot._arrSide[0]._bLocked ) + static_cast<int32>( snapshot._arrSide[1]._bLocked );
             }
 
             [[nodiscard]] static bool tryGetTradeState( const AutomationWatchQuery& /*query*/, AutomationWatchValue& outValue )

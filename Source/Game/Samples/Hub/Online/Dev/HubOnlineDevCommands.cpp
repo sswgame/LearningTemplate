@@ -49,9 +49,9 @@ namespace sw
         /** @brief 개발 명령과 감시 값입니다. 세션과 흐름은 게임 범위에서 찾습니다. */
         struct HubOnlineDevCommandsInternal
         {
-            /** @brief 개발 계정을 시드하는 온라인 설정입니다. 이름 · 비밀번호는 이 파일의 계정 키트 `_seedTestAccounts` 가 정본이다(코드에 사본을 두지 않는다). */
+            /** @brief 개발 계정을 시드하는 온라인 설정입니다. 이름 · 비밀번호는 이 파일의 계정 키트 `_listSeedTestAccount` 가 정본이다(코드에 사본을 두지 않는다). */
             static constexpr const utf8* kSeedConfigPath  = "Config/Server/Online/Hub.online.json";
-            static constexpr const utf8* kSeedAccountPath = "_kitMap.account._seedTestAccounts"; ///< 계정 키트 설정의 시드 계정 목록
+            static constexpr const utf8* kSeedAccountPath = "_mapKit.account._listSeedTestAccount"; ///< 계정 키트 설정의 시드 계정 목록
 
             /** @brief 시드 계정 @p number(1 부터)의 이름 · 비밀번호를 설정 파일에서 읽습니다. 파일 · 키트 · 계정이 없으면 오류입니다(다른 계정으로 대신하지 않는다). */
             [[nodiscard]] static expected<void> readSeedAccount( int32 number, string& outLoginName, string& outPassword )
@@ -59,26 +59,26 @@ namespace sw
                 string jsonText;
                 if ( ConfigSubsystem::readConfigText( ConfigSubsystem::resolveConfigPath( kSeedConfigPath ), jsonText ) != ReadResult::Read )
                     return unexpected( Error{ ErrorType::NotFound, "cannot read the seed account config", kSeedConfigPath } );
-                const expected<string> texts = ConfigText::extractValue( jsonText, kSeedConfigPath, kSeedAccountPath );
-                if ( texts.has_value() == false )
-                    return unexpected( texts.error() );
-                vector<HubSeedAccountParams> accounts;
-                if ( JSONFields::readListText( *texts, kSeedAccountPath, accounts ) == false )
+                const expected<string> listText = ConfigText::extractValue( jsonText, kSeedConfigPath, kSeedAccountPath );
+                if ( listText.has_value() == false )
+                    return unexpected( listText.error() );
+                vector<HubSeedAccountParams> listAccount;
+                if ( JSONFields::readListText( *listText, kSeedAccountPath, listAccount ) == false )
                     return unexpected( Error{ ErrorType::InvalidArgument, "the seed account list is broken (the log names the key)", kSeedAccountPath } );
                 const size_t accountIndex = static_cast<size_t>( number - 1 );
-                if ( accountIndex >= accounts.size() )
+                if ( accountIndex >= listAccount.size() )
                     return unexpected( Error{ ErrorType::NotFound, "the config has no such seed account", kSeedAccountPath } );
-                outLoginName = std::move( accounts[accountIndex]._loginName );
-                outPassword  = std::move( accounts[accountIndex]._password );
+                outLoginName = std::move( listAccount[accountIndex]._loginName );
+                outPassword  = std::move( listAccount[accountIndex]._password );
                 return {};
             }
 
-            static DevCommandResult runLogin( const vector<string>& arguments )
+            static DevCommandResult runLogin( const vector<string>& listArgument )
             {
                 // 인자 둘이면 이름 · 비밀번호를 그대로 쓴다(실행기가 그 실행의 서버 설정 사본에만 넣은 계정 — 저장소 설정에 계정을 더하지 않는다).
-                const bool bGiven     = arguments.size() == 2;
+                const bool bGiven     = listArgument.size() == 2;
                 int32      number     = 1;
-                const bool bBadNumber = arguments.size() == 1 && DevCommandRegistrySubsystem::readIntArgument( arguments[0], 1, 2, number ) == false;
+                const bool bBadNumber = listArgument.size() == 1 && DevCommandRegistrySubsystem::readIntArgument( listArgument[0], 1, 2, number ) == false;
                 if ( bBadNumber )
                     return DevCommandFailure::invalidArguments();
                 OnlineSessionSubsystem* pSession = nullptr;
@@ -89,8 +89,8 @@ namespace sw
                 string password;
                 if ( bGiven )
                 {
-                    loginName = arguments[0];
-                    password  = arguments[1];
+                    loginName = listArgument[0];
+                    password  = listArgument[1];
                 }
                 else
                 {
@@ -102,27 +102,27 @@ namespace sw
                 return DevCommandReply::ok( "hub.online: login sent" );
             }
 
-            static DevCommandResult runSendParcel( const vector<string>& arguments )
+            static DevCommandResult runSendParcel( const vector<string>& listArgument )
             {
                 int32      amount          = 0;
-                const bool bCashOnDelivery = arguments.size() == 3 && arguments[2] == "cod";
-                const bool bUnknownExtra   = arguments.size() == 3 && bCashOnDelivery == false;
-                if ( DevCommandRegistrySubsystem::readIntArgument( arguments[1], 1, MathUtil::kMaxInt32, amount ) == false || bUnknownExtra )
+                const bool bCashOnDelivery = listArgument.size() == 3 && listArgument[2] == "cod";
+                const bool bUnknownExtra   = listArgument.size() == 3 && bCashOnDelivery == false;
+                if ( DevCommandRegistrySubsystem::readIntArgument( listArgument[1], 1, MathUtil::kMaxInt32, amount ) == false || bUnknownExtra )
                     return DevCommandFailure::invalidArguments();
                 OnlineSessionSubsystem* pSession = nullptr;
                 HubOnlineFlow*          pFlow    = nullptr;
                 if ( HubOnlineDevContext::tryGetContext( pSession, pFlow ) == false )
                     return DevCommandFailure::make( HubOnlineDevContext::kNoGameReply );
-                pFlow->requestSendParcel( *pSession, arguments[0], amount, bCashOnDelivery );
+                pFlow->requestSendParcel( *pSession, listArgument[0], amount, bCashOnDelivery );
                 return DevCommandReply::ok( "hub.online: parcel sent" );
             }
 
             /** @brief `hub.online.stashput` · `stashtake` 입니다. @p Deposit 이 방향입니다. */
             template <bool Deposit>
-            static DevCommandResult runStashMove( const vector<string>& arguments )
+            static DevCommandResult runStashMove( const vector<string>& listArgument )
             {
                 int32 amount = 0;
-                if ( DevCommandRegistrySubsystem::readIntArgument( arguments[0], 1, MathUtil::kMaxInt32, amount ) == false )
+                if ( DevCommandRegistrySubsystem::readIntArgument( listArgument[0], 1, MathUtil::kMaxInt32, amount ) == false )
                     return DevCommandFailure::invalidArguments();
                 OnlineSessionSubsystem* pSession = nullptr;
                 HubOnlineFlow*          pFlow    = nullptr;
@@ -165,7 +165,7 @@ namespace sw
                 return total;
             }
 
-            static DevCommandResult runWallet( const vector<string>& /*arguments*/ )
+            static DevCommandResult runWallet( const vector<string>& /*listArgument*/ )
             {
                 OnlineSessionSubsystem* pSession = nullptr;
                 HubOnlineFlow*          pFlow    = nullptr;
@@ -175,7 +175,7 @@ namespace sw
                 return DevCommandReply::ok( "hub.online.wallet: sent" );
             }
 
-            static DevCommandResult runLogout( const vector<string>& /*arguments*/ )
+            static DevCommandResult runLogout( const vector<string>& /*listArgument*/ )
             {
                 OnlineSessionSubsystem* pSession = nullptr;
                 HubOnlineFlow*          pFlow    = nullptr;
@@ -186,33 +186,33 @@ namespace sw
             }
 
             /** @brief `hub.online.appeal read | submit <type> <text>` — 걸린 제재를 조회하거나 이의를 냅니다. */
-            static DevCommandResult runAppeal( const vector<string>& arguments )
+            static DevCommandResult runAppeal( const vector<string>& listArgument )
             {
                 OnlineSessionSubsystem* pSession = nullptr;
                 HubOnlineFlow*          pFlow    = nullptr;
                 if ( HubOnlineDevContext::tryGetContext( pSession, pFlow ) == false )
                     return DevCommandFailure::make( HubOnlineDevContext::kNoGameReply );
-                if ( arguments.size() == 1 && arguments[0] == "read" )
+                if ( listArgument.size() == 1 && listArgument[0] == "read" )
                 {
                     (void)pSession->get<AccountClient>().readSanctions();
                     return DevCommandReply::ok( "hub.online.appeal: read sent" );
                 }
-                const bool bSubmit = arguments.size() == 3 && arguments[0] == "submit";
+                const bool bSubmit = listArgument.size() == 3 && listArgument[0] == "submit";
                 if ( bSubmit == false )
                     return DevCommandFailure::invalidArguments();
-                const optional<ServiceSanctionType> type = tryParseEnum<ServiceSanctionType>( arguments[1] );
+                const optional<ServiceSanctionType> type = tryParseEnum<ServiceSanctionType>( listArgument[1] );
                 if ( type.has_value() == false )
                     return DevCommandFailure::invalidArguments();
-                (void)pSession->get<AccountClient>().submitAppeal( *type, arguments[2] );
+                (void)pSession->get<AccountClient>().submitAppeal( *type, listArgument[2] );
                 return DevCommandReply::ok( "hub.online.appeal: submit sent" );
             }
 
             /** @brief `hub.session.kick <member> <reason>` — 세션 명단의 member 번째를 내보내 달라고 청합니다(투표, 방장이면 바로). */
-            static DevCommandResult runSessionKick( const vector<string>& arguments )
+            static DevCommandResult runSessionKick( const vector<string>& listArgument )
             {
                 int32                      memberIndex = 0;
-                const bool                 bIndexRead  = arguments.size() == 2 && DevCommandRegistrySubsystem::readIntArgument( arguments[0], 0, VoteKickState::kMaxVoteCount - 1, memberIndex );
-                const optional<KickReason> reason      = bIndexRead ? tryParseEnum<KickReason>( arguments[1] ) : nullopt;
+                const bool                 bIndexRead  = listArgument.size() == 2 && DevCommandRegistrySubsystem::readIntArgument( listArgument[0], 0, VoteKickState::kMaxVoteCount - 1, memberIndex );
+                const optional<KickReason> reason      = bIndexRead ? tryParseEnum<KickReason>( listArgument[1] ) : nullopt;
                 if ( reason.has_value() == false )
                     return DevCommandFailure::invalidArguments();
                 HubOnlineFlow* const pFlow = game::findSubsystem<HubOnlineFlow>();
@@ -253,7 +253,7 @@ namespace sw
 
             /** @brief 인자 없이 요청 하나를 보내는 명령입니다. @p Request 는 `HubOnlineFlow` 의 멤버 · 정적 함수, @p Reply 는 보낸 뒤의 답입니다. */
             template <auto Request, const utf8* Reply>
-            static DevCommandResult runRequest( const vector<string>& /*arguments*/ )
+            static DevCommandResult runRequest( const vector<string>& /*listArgument*/ )
             {
                 OnlineSessionSubsystem* pSession = nullptr;
                 HubOnlineFlow*          pFlow    = nullptr;
@@ -266,10 +266,10 @@ namespace sw
                 return DevCommandReply::ok( Reply );
             }
 
-            static DevCommandResult runSubmitKills( const vector<string>& arguments )
+            static DevCommandResult runSubmitKills( const vector<string>& listArgument )
             {
                 int32 kills = 0;
-                if ( DevCommandRegistrySubsystem::readIntArgument( arguments[0], 0, MathUtil::kMaxInt32, kills ) == false )
+                if ( DevCommandRegistrySubsystem::readIntArgument( listArgument[0], 0, MathUtil::kMaxInt32, kills ) == false )
                     return DevCommandFailure::invalidArguments();
                 OnlineSessionSubsystem* pSession = nullptr;
                 HubOnlineFlow*          pFlow    = nullptr;
@@ -279,20 +279,20 @@ namespace sw
                 return DevCommandReply::ok( "hub.online: score sent" );
             }
 
-            static DevCommandResult runTopKills( const vector<string>& arguments )
+            static DevCommandResult runTopKills( const vector<string>& listArgument )
             {
                 OnlineSessionSubsystem* pSession = nullptr;
                 HubOnlineFlow*          pFlow    = nullptr;
                 if ( HubOnlineDevContext::tryGetContext( pSession, pFlow ) == false )
                     return DevCommandFailure::make( HubOnlineDevContext::kNoGameReply );
-                pFlow->requestTopKills( *pSession, arguments.empty() ? string_view{} : string_view{ arguments[0] } );
+                pFlow->requestTopKills( *pSession, listArgument.empty() ? string_view{} : string_view{ listArgument[0] } );
                 return DevCommandReply::ok( "hub.online: top scores sent" );
             }
 
-            static DevCommandResult runJoinHub( const vector<string>& arguments )
+            static DevCommandResult runJoinHub( const vector<string>& listArgument )
             {
                 NetAddress address;
-                if ( NetAddress::parse( arguments[0], 0, address ) == false )
+                if ( NetAddress::parse( listArgument[0], 0, address ) == false )
                     return DevCommandFailure::invalidArguments();
                 OnlineSessionSubsystem* pSession = nullptr;
                 HubOnlineFlow*          pFlow    = nullptr;
@@ -320,8 +320,8 @@ namespace sw
 
             static size_t countUnclaimedMails( const OnlineSessionSubsystem& session )
             {
-                const vector<MailView>& mails = session.get<MailboxClient>().getMails();
-                return mails.size() - static_cast<size_t>( VectorUtil::countBy<&MailView::_state>( mails, ServiceMailState::Claimed ) );
+                const vector<MailView>& listMail = session.get<MailboxClient>().getMails();
+                return listMail.size() - static_cast<size_t>( VectorUtil::countBy<&MailView::_state>( listMail, ServiceMailState::Claimed ) );
             }
 
             /** @brief 길드 모델의 수 @p TGetter 입니다. */

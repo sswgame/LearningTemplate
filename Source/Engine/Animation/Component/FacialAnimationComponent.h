@@ -95,7 +95,7 @@ namespace sw
         /** @brief 비즘 트랙을 직접 말합니다(테스트 · 절차 생성 — 소리는 내지 않는다). */
         void speakTrack( const VisemeTrack& track );
         /** @brief 진폭 표본(모노 float)을 직접 말합니다(테스트 — 소리는 내지 않는다). */
-        void speakSamples( vector<float32> samples, uint32 sampleRate );
+        void speakSamples( vector<float32> listSample, uint32 sampleRate );
         /** @brief 말하기를 멈춥니다. */
         void stopSpeaking();
         /** @brief 말하는 중이면 true 입니다(트랙 · 표본이 끝나거나 `stopSpeaking` 이면 false). */
@@ -133,7 +133,7 @@ namespace sw
         ISoundPlayer* findSoundPlayer() const;
         /** @brief 게임 스레드 — 워커가 다 푼 음성이 있으면 표본 말하기로 바꿉니다. */
         void applyDecodedVoice();
-        /** @brief 말하는 트랙의 비즘 순서를 지금 리그의 비즘 번호로 잇습니다(`_trackToRigViseme`). 리그에 없는 비즘은 경고를 남깁니다. */
+        /** @brief 말하는 트랙의 비즘 순서를 지금 리그의 비즘 번호로 잇습니다(`_listTrackToRigViseme`). 리그에 없는 비즘은 경고를 남깁니다. */
         void remapTrackVisemes();
         /** @brief 유닛의 메시 · 스켈레톤에 맞춰 타깃 번호 · 눈 본 번호를 다시 짓습니다(바뀌었을 때만). */
         void refreshBindings( const SkeletalMeshComponent& skeletalMesh );
@@ -152,7 +152,7 @@ namespace sw
         /** @brief 후처리 단계 — 모프 가중치 · 눈 본을 겁니다. 메시가 아직 없으면(읽는 중) 아무것도 하지 않습니다. */
         void applyFace( SkeletalMeshComponent& skeletalMesh );
         /** @brief 포즈 하나(표정 · 비즘)를 가중치만큼 유닛에 더합니다. */
-        void addPose( SkeletalMeshComponent& skeletalMesh, const vector<optional<uint32>>& targetIndices, const FacialPose& pose, float32 weight ) const;
+        void addPose( SkeletalMeshComponent& skeletalMesh, const vector<optional<uint32>>& listTargetIndex, const FacialPose& pose, float32 weight ) const;
         /** @brief 눈 본을 목표 쪽으로 돌립니다. */
         void applyGaze( SkeletalMeshComponent& skeletalMesh );
         /** @brief 후처리 단계 — 표정 가중치로 주름 마스크 가중치를 구합니다(얼굴을 움직이지 않는 프레임은 0). */
@@ -173,34 +173,34 @@ namespace sw
         PROPERTY( Transient )
         VisemeTrack _speechTrack;
         PROPERTY( Transient )
-        vector<float32> _speechSamples; ///< 트랙이 없을 때의 진폭 립싱크 표본(모노)
+        vector<float32> _listSpeechSample; ///< 트랙이 없을 때의 진폭 립싱크 표본(모노)
         PROPERTY( Transient )
-        vector<float32> _expressionWeights; ///< 리그 표정 순서의 명시 가중치
+        vector<float32> _listExpressionWeight; ///< 리그 표정 순서의 명시 가중치
         PROPERTY( Transient )
-        vector<float32> _liveWeights; ///< 리그 표정 순서의 실시간 입력 값(게임 스레드가 프레임마다 옮겨 둔다, 입력이 없으면 0)
+        vector<float32> _listLiveWeight; ///< 리그 표정 순서의 실시간 입력 값(게임 스레드가 프레임마다 옮겨 둔다, 입력이 없으면 0)
         PROPERTY( Transient )
-        vector<optional<uint32>> _liveInputs; ///< 리그 표정 순서 → 실시간 입력 번호(입력이 안 내는 표정은 없음). 리그 · 입력 · 입력의 세대가 바뀔 때만 다시 짓는다
+        vector<optional<uint32>> _listLiveInput; ///< 리그 표정 순서 → 실시간 입력 번호(입력이 안 내는 표정은 없음). 리그 · 입력 · 입력의 세대가 바뀔 때만 다시 짓는다
         PROPERTY( Transient )
-        uint32                                      _liveInputGeneration;     ///< `_liveInputs` 을 지을 때의 `LiveLinkFaceSource::getGeneration`
+        uint32                                      _liveInputGeneration;     ///< `_listLiveInput` 을 지을 때의 `LiveLinkFaceSource::getGeneration`
         const LiveLinkFaceSource*                   _pLiveSource;             ///< 실시간 얼굴 입력(빌림, `registerLiveSource`)
         SubscriptionList<const LiveLinkFaceSource*> _liveSourceSubscriptions; ///< `_pLiveSource` 의 등록 구독을 내준다(풀리면 `unregisterLiveSource`). 리플렉션 클래스라 기반을 더하지 않고 멤버로 둔다
         PROPERTY( Transient )
-        vector<vector<optional<uint32>>> _expressionTargets; ///< 표정마다 타깃 → 메시 타깃 번호(메시에 없으면 없음)
+        vector<vector<optional<uint32>>> _listExpressionTarget; ///< 표정마다 타깃 → 메시 타깃 번호(메시에 없으면 없음)
         PROPERTY( Transient )
-        vector<vector<optional<uint32>>> _visemeTargets; ///< 비즘마다 타깃 → 메시 타깃 번호(메시에 없으면 없음)
+        vector<vector<optional<uint32>>> _listVisemeTarget; ///< 비즘마다 타깃 → 메시 타깃 번호(메시에 없으면 없음)
         PROPERTY( Transient )
-        vector<optional<uint32>> _blinkTargets; ///< 깜빡임 타깃 → 메시 타깃 번호(메시에 없으면 없음)
+        vector<optional<uint32>> _listBlinkTarget; ///< 깜빡임 타깃 → 메시 타깃 번호(메시에 없으면 없음)
         PROPERTY( Transient )
-        vector<uint32> _eyeBones; ///< 눈 본 번호(스켈레톤에 있는 것만)
+        vector<uint32> _listEyeBone; ///< 눈 본 번호(스켈레톤에 있는 것만)
         PROPERTY( Transient )
-        vector<optional<uint32>> _trackToRigViseme; ///< 립싱크 비즘 순서 → 리그 비즘 번호(리그에 없으면 없음)
+        vector<optional<uint32>> _listTrackToRigViseme; ///< 립싱크 비즘 순서 → 리그 비즘 번호(리그에 없으면 없음)
         PROPERTY( Transient )
-        vector<float32>              _scratchVisemeWeights;
+        vector<float32>              _listScratchVisemeWeight;
         shared_ptr<const WrinkleMap> _pWrinkleMap; ///< 주름 매핑(몸 프로필이 준다). 없으면 nullptr
         PROPERTY( Transient )
-        vector<hashed_string> _scratchExpressionNames; ///< 주름 계산의 표정 이름(리그 표정 순서)
+        vector<hashed_string> _listScratchExpressionName; ///< 주름 계산의 표정 이름(리그 표정 순서)
         PROPERTY( Transient )
-        vector<float32> _scratchExpressionWeights; ///< 주름 계산의 표정 가중치
+        vector<float32> _listScratchExpressionWeight; ///< 주름 계산의 표정 가중치
         PROPERTY( Transient )
         WrinkleWeights _wrinkleWeights; ///< 이번 프레임 주름 마스크 가중치(워커가 쓰고 프레임 끝에 게임 스레드가 넣는다)
         PROPERTY( Transient )
@@ -246,7 +246,7 @@ namespace sw
         PROPERTY( Transient )
         uint8 _bLipSyncSettingsReady : 1;
         PROPERTY( Transient )
-        uint8                  _bLiveInputReady : 1; ///< `_liveInputs` 이 지금 리그 · 입력에 맞는지(리그 · 입력이 바뀌면 내린다)
+        uint8                  _bLiveInputReady : 1; ///< `_listLiveInput` 이 지금 리그 · 입력에 맞는지(리그 · 입력이 바뀌면 내린다)
         [[maybe_unused]] uint8 _reserved        : 1;
     };
 } // namespace sw

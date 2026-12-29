@@ -25,28 +25,28 @@ SW_TEST_CASE( BattleRoyaleFieldTest, FragBurstsOnceAndBombingKeepsDropping )
     BattleRoyaleThrowableDef frag;
     frag._fuse   = Duration::fromSeconds( 1 );
     frag._damage = 40.0f;
-    vector<BattleRoyaleHazard> hazards{ BattleRoyaleHazard::makeThrown( frag, float2{ 5.0f, 5.0f }, 0 ) };
+    vector<BattleRoyaleHazard> listHazard{ BattleRoyaleHazard::makeThrown( frag, float2{ 5.0f, 5.0f }, 0 ) };
     DeterministicRandom32      random( 7 );
-    vector<BattleRoyaleBlast>  blasts;
-    BattleRoyaleHazard::step( hazards, 0.5f, random, blasts );
-    SW_EXPECT_TRUE( blasts.empty() );
-    BattleRoyaleHazard::step( hazards, 0.6f, random, blasts );
-    SW_EXPECT_EQUAL( 1u, static_cast<uint32>( blasts.size() ) );
-    SW_EXPECT_TRUE( hazards.empty() );
+    vector<BattleRoyaleBlast>  listBlast;
+    BattleRoyaleHazard::step( listHazard, 0.5f, random, listBlast );
+    SW_EXPECT_TRUE( listBlast.empty() );
+    BattleRoyaleHazard::step( listHazard, 0.6f, random, listBlast );
+    SW_EXPECT_EQUAL( 1u, static_cast<uint32>( listBlast.size() ) );
+    SW_EXPECT_TRUE( listHazard.empty() );
 
     BattleRoyaleBombingDef bombing;
     bombing._warning  = Duration::fromSeconds( 1 );
     bombing._duration = Duration::fromSeconds( 2 );
     bombing._interval = Duration::fromMilliseconds( 500 );
-    hazards.push_back( BattleRoyaleHazard::makeBombing( bombing, float2{ 0.0f, 0.0f } ) );
-    blasts.clear();
+    listHazard.push_back( BattleRoyaleHazard::makeBombing( bombing, float2{ 0.0f, 0.0f } ) );
+    listBlast.clear();
     for ( int32 step = 0; step < 40; ++step )
     {
-        BattleRoyaleHazard::step( hazards, 0.1f, random, blasts );
+        BattleRoyaleHazard::step( listHazard, 0.1f, random, listBlast );
     }
-    SW_EXPECT_TRUE( blasts.size() >= 3 );
-    SW_EXPECT_TRUE( hazards.empty() );
-    for ( const BattleRoyaleBlast& blast : blasts )
+    SW_EXPECT_TRUE( listBlast.size() >= 3 );
+    SW_EXPECT_TRUE( listHazard.empty() );
+    for ( const BattleRoyaleBlast& blast : listBlast )
     {
         SW_EXPECT_TRUE( float2::getDistance( blast._position, float2{ 0.0f, 0.0f } ) <= bombing._radius + 1.0e-3f );
     }
@@ -59,13 +59,13 @@ SW_TEST_CASE( BattleRoyaleFieldTest, SmokeBlocksSightAfterTheFuse )
     smoke._type     = BattleRoyaleHazardType::Smoke;
     smoke._radius   = 2.0f;
     smoke._duration = Duration::fromSeconds( 10 );
-    vector<BattleRoyaleHazard> hazards{ BattleRoyaleHazard::makeThrown( smoke, float2{ 5.0f, 0.0f }, 0 ) };
+    vector<BattleRoyaleHazard> listHazard{ BattleRoyaleHazard::makeThrown( smoke, float2{ 5.0f, 0.0f }, 0 ) };
     const float2               from{ 0.0f, 0.0f };
     const float2               to{ 10.0f, 0.0f };
-    SW_EXPECT_FALSE( BattleRoyaleHazard::isSightBlocked( hazards, from, to ) );
-    hazards.front()._delay = Duration::zero();
-    SW_EXPECT_TRUE( BattleRoyaleHazard::isSightBlocked( hazards, from, to ) );
-    SW_EXPECT_FALSE( BattleRoyaleHazard::isSightBlocked( hazards, from, float2{ 0.0f, 10.0f } ) );
+    SW_EXPECT_FALSE( BattleRoyaleHazard::isSightBlocked( listHazard, from, to ) );
+    listHazard.front()._delay = Duration::zero();
+    SW_EXPECT_TRUE( BattleRoyaleHazard::isSightBlocked( listHazard, from, to ) );
+    SW_EXPECT_FALSE( BattleRoyaleHazard::isSightBlocked( listHazard, from, float2{ 0.0f, 10.0f } ) );
 }
 
 /** @brief [BattleRoyaleFieldTest] 히트스캔은 배율 1 이고, 낙차는 엎드린 표적 · 먼 거리에서 배율을 줄이며 영점이 되돌린다 */
@@ -150,9 +150,9 @@ SW_TEST_CASE( BattleRoyaleFieldTest, SeasonRewardTotalsTheTiersReached )
                                                    "BattleRoyaleFieldTest" ) );
     const BattleRoyaleSeasonDef& season = catalog.getSeasonSettings();
     SW_EXPECT_EQUAL( 100, season._xpPerTier );
-    SW_REQUIRE_EQUAL( size_t( 2 ), season._rewards.size() );
-    const BattleRoyaleSeasonRewardDef& everyTier  = season._rewards[0];
-    const BattleRoyaleSeasonRewardDef& singleTier = season._rewards[1];
+    SW_REQUIRE_EQUAL( size_t( 2 ), season._listReward.size() );
+    const BattleRoyaleSeasonRewardDef& everyTier  = season._listReward[0];
+    const BattleRoyaleSeasonRewardDef& singleTier = season._listReward[1];
     SW_EXPECT_EQUAL( hashed_string( "honor" ), singleTier._value );
     SW_EXPECT_EQUAL( int64{ 0 }, everyTier.computeTotalAmount( 0 ) );
     SW_EXPECT_EQUAL( int64{ 30 }, everyTier.computeTotalAmount( 3 ) );

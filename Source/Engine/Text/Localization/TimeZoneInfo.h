@@ -65,7 +65,7 @@ namespace sw
     {
         REFLECT_BODY();
         PROPERTY( Required, Tooltip = "Time zones this build can convert to" )
-        vector<TimeZoneInfo> _zones;
+        vector<TimeZoneInfo> _listZone;
 
         /** @brief 이름의 시간대입니다(대소문자 구분, 없으면 nullptr). */
         const TimeZoneInfo* findZone( string_view zoneName ) const;

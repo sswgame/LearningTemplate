@@ -55,15 +55,15 @@ SW_TEST_CASE( PathRulesTest, DiskPathFollowsTheSameRules )
 /** @brief [PathRulesTest] 구간 순회는 두 구분자로 나누고 빈 구간도 넘기며, 조상 순회는 안쪽부터 오르고 맨 앞 구분자에서 멈춘다 */
 SW_TEST_CASE( PathRulesTest, ComponentAndAncestorWalks )
 {
-    vector<string_view> components;
-    PathRules::forEachComponent( "a\\b//c", [&components]( string_view component ) { components.push_back( component ); } );
-    SW_REQUIRE_EQUAL( size_t{ 4 }, components.size() );
-    SW_EXPECT_TRUE( components[0] == "a" && components[1] == "b" && components[2].empty() && components[3] == "c" );
+    vector<string_view> listComponent;
+    PathRules::forEachComponent( "a\\b//c", [&listComponent]( string_view component ) { listComponent.push_back( component ); } );
+    SW_REQUIRE_EQUAL( size_t{ 4 }, listComponent.size() );
+    SW_EXPECT_TRUE( listComponent[0] == "a" && listComponent[1] == "b" && listComponent[2].empty() && listComponent[3] == "c" );
 
-    vector<string_view> ancestors;
-    PathRules::forEachAncestorFolder( "/a/b/c.x", [&ancestors]( string_view folder ) { ancestors.push_back( folder ); } );
-    SW_REQUIRE_EQUAL( size_t{ 2 }, ancestors.size() );
-    SW_EXPECT_TRUE( ancestors[0] == "/a/b" && ancestors[1] == "/a" );
+    vector<string_view> listAncestor;
+    PathRules::forEachAncestorFolder( "/a/b/c.x", [&listAncestor]( string_view folder ) { listAncestor.push_back( folder ); } );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, listAncestor.size() );
+    SW_EXPECT_TRUE( listAncestor[0] == "/a/b" && listAncestor[1] == "/a" );
 
     uint32 visited = 0;
     PathRules::forEachAncestorFolder( "a/b/c", [&visited]( string_view ) { return ++visited < 1; } ); // 콜백이 false 를 돌려주면 멈춘다

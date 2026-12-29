@@ -80,13 +80,13 @@ namespace sw
         if ( ConfigRangeUtil::validateRanges( config, "UserContentService (usercontent kit)" ) == false )
             return false;
         const bool bWindowsValid = config.getUploadLimit().isValid() && config.getReportLimit().isValid();
-        if ( config._types.empty() || bWindowsValid == false )
+        if ( config._listType.empty() || bWindowsValid == false )
         {
-            SW_LOG_ERROR_ID( "UserContentService.SettingsMissing", "UserContentService: 받을 종류(_types)가 하나 이상이고 올리기 · 신고 창(_uploadSpan %# ms · _reportSpan %# ms)이 0 보다 커야 한다",
+            SW_LOG_ERROR_ID( "UserContentService.SettingsMissing", "UserContentService: 받을 종류(_listType)가 하나 이상이고 올리기 · 신고 창(_uploadSpan %# ms · _reportSpan %# ms)이 0 보다 커야 한다",
                              config._uploadSpan.toMilliseconds(), config._reportSpan.toMilliseconds() );
             return false;
         }
-        for ( const string& type : config._types )
+        for ( const string& type : config._listType )
         {
             const bool bTypeValid = type.size() <= static_cast<size_t>( UserContentProtocol::kMaxTypeSize ) && ServiceKeySegment::tryMake( type ).has_value();
             if ( bTypeValid == false )
@@ -95,9 +95,9 @@ namespace sw
                 return false;
             }
         }
-        if ( VectorUtil::contains( config._hiddenAuthorSanctions, ServiceSanctionType::Count ) )
+        if ( VectorUtil::contains( config._listHiddenAuthorSanction, ServiceSanctionType::Count ) )
         {
-            SW_LOG_ERROR_ID( "UserContentService.SanctionInvalid", "UserContentService: _hiddenAuthorSanctions 의 Count 는 제재 종류가 아니다" );
+            SW_LOG_ERROR_ID( "UserContentService.SanctionInvalid", "UserContentService: _listHiddenAuthorSanction 의 Count 는 제재 종류가 아니다" );
             return false;
         }
         _store.linkStore( &store );
@@ -127,7 +127,7 @@ namespace sw
     {
         if ( request._bytes.empty() )
             return UserContentServiceResult::fail( OnlineError::kInvalidRequest );
-        if ( VectorUtil::contains( _config._types, request._type ) == false )
+        if ( VectorUtil::contains( _config._listType, request._type ) == false )
             return UserContentResult::UnknownType;
         if ( request._bytes.size() > static_cast<size_t>( _config._maxContentBytes ) )
             return UserContentResult::TooLarge;
@@ -185,7 +185,7 @@ namespace sw
         input._keyHigh              = context._idempotencyKey.getHigh();
         input._keyLow               = context._idempotencyKey.getLow();
         input._maxContentPerAccount = _config._maxContentPerAccount;
-        input._hiddenAuthors        = _config._hiddenAuthorSanctions;
+        input._listHiddenAuthor     = _config._listHiddenAuthorSanction;
         if constexpr ( kIsUpload )
         {
             // 종류 · 크기는 저장소와 올리기 창을 쓰기 전에 가른다

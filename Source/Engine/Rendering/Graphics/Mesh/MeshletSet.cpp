@@ -18,61 +18,61 @@ namespace sw
         return bDeforms == false && mesh.getIndexCount() / 3u >= kMinMeshTriangles;
     }
 
-    void MeshletSet::collectBoundaries( const Mesh& mesh, vector<uint32>& outBoundaries )
+    void MeshletSet::collectBoundaries( const Mesh& mesh, vector<uint32>& outListBoundary )
     {
-        outBoundaries.clear();
+        outListBoundary.clear();
         for ( const MeshSection& section : mesh.getSections() )
         {
-            outBoundaries.push_back( section._firstIndex );
-            outBoundaries.push_back( section._firstIndex + section._indexCount );
+            outListBoundary.push_back( section._firstIndex );
+            outListBoundary.push_back( section._firstIndex + section._indexCount );
         }
         for ( const MeshLOD& lod : mesh.getLODs() )
         {
-            outBoundaries.push_back( lod._firstIndex );
-            outBoundaries.push_back( lod._firstIndex + lod._indexCount );
-            for ( const MeshLODSectionRange& range : lod._sectionRanges )
+            outListBoundary.push_back( lod._firstIndex );
+            outListBoundary.push_back( lod._firstIndex + lod._indexCount );
+            for ( const MeshLODSectionRange& range : lod._listSectionRange )
             {
-                outBoundaries.push_back( range._firstIndex );
-                outBoundaries.push_back( range._firstIndex + range._indexCount );
+                outListBoundary.push_back( range._firstIndex );
+                outListBoundary.push_back( range._firstIndex + range._indexCount );
             }
         }
-        VectorUtil::sortUnique( outBoundaries );
+        VectorUtil::sortUnique( outListBoundary );
     }
 
-    void MeshletSet::build( span<const MeshVertex> vertices, span<const MeshVertex> lodVertices, span<const uint32> indexList, span<const uint32> lodIndices,
-                            span<const uint32> boundaries )
+    void MeshletSet::build( span<const MeshVertex> listVertex, span<const MeshVertex> listLODVertex, span<const uint32> listIndex, span<const uint32> listLODIndex,
+                            span<const uint32> listBoundary )
     {
         constexpr uint32 kMeshletIndexCount = kTrianglesPerMeshlet * 3u;
-        const uint32     lod0IndexCount     = static_cast<uint32>( indexList.size() );
-        const uint32     drawIndexCount     = lod0IndexCount + static_cast<uint32>( lodIndices.size() );
-        const uint32     lod0VertexCount    = static_cast<uint32>( vertices.size() );
+        const uint32     lod0IndexCount     = static_cast<uint32>( listIndex.size() );
+        const uint32     drawIndexCount     = lod0IndexCount + static_cast<uint32>( listLODIndex.size() );
+        const uint32     lod0VertexCount    = static_cast<uint32>( listVertex.size() );
 
-        _meshlets.clear();
-        _meshlets.reserve( drawIndexCount / kMeshletIndexCount + boundaries.size() + 1u );
+        _listMeshlet.clear();
+        _listMeshlet.reserve( drawIndexCount / kMeshletIndexCount + listBoundary.size() + 1u );
         size_t boundaryCursor = 0;
         uint32 rangeStart     = 0;
         while ( rangeStart < drawIndexCount )
         {
-            while ( boundaryCursor < boundaries.size() && boundaries[boundaryCursor] <= rangeStart )
+            while ( boundaryCursor < listBoundary.size() && listBoundary[boundaryCursor] <= rangeStart )
             {
                 ++boundaryCursor;
             }
             const bool bLOD     = rangeStart >= lod0IndexCount;
             uint32     rangeEnd = MathUtil::min( rangeStart + kMeshletIndexCount, bLOD ? drawIndexCount : lod0IndexCount );
-            if ( boundaryCursor < boundaries.size() )
-                rangeEnd = MathUtil::min( rangeEnd, boundaries[boundaryCursor] );
+            if ( boundaryCursor < listBoundary.size() )
+                rangeEnd = MathUtil::min( rangeEnd, listBoundary[boundaryCursor] );
 
             // meshopt 는 정점 배열 안 번호를 받는다 — 낮은 단계 인덱스는 그릴 정점 번호라 LOD 0 정점 수를 뺀다.
-            const span<const MeshVertex> positions  = bLOD ? lodVertices : vertices;
-            const uint32*                pSource    = bLOD ? lodIndices.data() + ( rangeStart - lod0IndexCount ) : indexList.data() + rangeStart;
-            const uint32                 vertexBase = bLOD ? lod0VertexCount : 0u;
-            const uint32                 indexCount = rangeEnd - rangeStart;
-            uint32                       indexArray[kMeshletIndexCount];
+            const span<const MeshVertex> listPosition = bLOD ? listLODVertex : listVertex;
+            const uint32*                pSource      = bLOD ? listLODIndex.data() + ( rangeStart - lod0IndexCount ) : listIndex.data() + rangeStart;
+            const uint32                 vertexBase   = bLOD ? lod0VertexCount : 0u;
+            const uint32                 indexCount   = rangeEnd - rangeStart;
+            uint32                       arrIndex[kMeshletIndexCount];
             for ( uint32 index = 0; index < indexCount; ++index )
             {
-                indexArray[index] = pSource[index] - vertexBase;
+                arrIndex[index] = pSource[index] - vertexBase;
             }
-            const meshopt_Bounds bounds = meshopt_computeClusterBounds( indexArray, indexCount, positions[0]._positions, positions.size(), sizeof( MeshVertex ) );
+            const meshopt_Bounds bounds = meshopt_computeClusterBounds( arrIndex, indexCount, listPosition[0]._arrPosition, listPosition.size(), sizeof( MeshVertex ) );
 
             shadermath::GPUMeshlet meshlet{};
             meshlet._center     = float3{ bounds.center[0], bounds.center[1], bounds.center[2] };
@@ -81,29 +81,29 @@ namespace sw
             meshlet._coneCutoff = bounds.cone_cutoff;
             meshlet._firstIndex = rangeStart;
             meshlet._indexCount = indexCount;
-            _meshlets.push_back( meshlet );
+            _listMeshlet.push_back( meshlet );
             rangeStart = rangeEnd;
         }
     }
 
     span<const shadermath::GPUMeshlet> MeshletSet::find( uint32 firstIndex, uint32 indexCount ) const
     {
-        const auto   itFirst = std::lower_bound( _meshlets.begin(), _meshlets.end(), firstIndex,
+        const auto   itFirst = std::lower_bound( _listMeshlet.begin(), _listMeshlet.end(), firstIndex,
                                                  []( const shadermath::GPUMeshlet& meshlet, uint32 value )
         { return meshlet._firstIndex < value; } );
-        const size_t first   = static_cast<size_t>( itFirst - _meshlets.begin() );
+        const size_t first   = static_cast<size_t>( itFirst - _listMeshlet.begin() );
         const uint32 end     = firstIndex + indexCount;
         uint32       covered = firstIndex;
         size_t       last    = first;
-        while ( last < _meshlets.size() && covered < end )
+        while ( last < _listMeshlet.size() && covered < end )
         {
-            if ( _meshlets[last]._firstIndex != covered )
+            if ( _listMeshlet[last]._firstIndex != covered )
                 break;
-            covered += _meshlets[last]._indexCount;
+            covered += _listMeshlet[last]._indexCount;
             ++last;
         }
         if ( indexCount == 0 || covered != end )
             return {};
-        return span<const shadermath::GPUMeshlet>( _meshlets.data() + first, last - first );
+        return span<const shadermath::GPUMeshlet>( _listMeshlet.data() + first, last - first );
     }
 } // namespace sw

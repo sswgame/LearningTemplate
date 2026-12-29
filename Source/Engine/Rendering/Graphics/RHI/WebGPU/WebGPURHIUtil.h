@@ -94,15 +94,15 @@ namespace sw
         // 줄은 `SW_RHI_FORMAT_LIST` 의 WebGPU 칸이다.
 #define SW_RHI_FORMAT_WGPU_CELLS( textureFormat, requiredFeature ) { textureFormat, requiredFeature }
 #define SW_RHI_FORMAT_WGPU_ROW( id, info, dxgi, gl, vulkan, wgpu ) { RHIFormat::id, SW_RHI_FORMAT_WGPU_CELLS wgpu },
-        static constexpr auto kTextureFormatRows = EnumArray<RHIFormat, TextureFormatRow>::makeKeyed( { SW_RHI_FORMAT_LIST( SW_RHI_FORMAT_WGPU_ROW ) } );
+        static constexpr auto kArrTextureFormatRow = EnumArray<RHIFormat, TextureFormatRow>::makeKeyed( { SW_RHI_FORMAT_LIST( SW_RHI_FORMAT_WGPU_ROW ) } );
 #undef SW_RHI_FORMAT_WGPU_ROW
 #undef SW_RHI_FORMAT_WGPU_CELLS
-        static_assert( RHIFormatInfo::isEverySRGBRowDistinct( kTextureFormatRows, &TextureFormatRow::_wgpuFormat, WGPUTextureFormat_Undefined ), "kTextureFormatRows: an sRGB row reuses its linear WGPUTextureFormat" );
+        static_assert( RHIFormatInfo::isEverySRGBRowDistinct( kArrTextureFormatRow, &TextureFormatRow::_wgpuFormat, WGPUTextureFormat_Undefined ), "kArrTextureFormatRow: an sRGB row reuses its linear WGPUTextureFormat" );
 
         /** @brief 표의 줄입니다. 범위 밖이면 `Unknown` 줄입니다. */
         static const TextureFormatRow& getTextureFormatRow( RHIFormat format )
         {
-            return format < RHIFormat::Count ? kTextureFormatRows[format] : kTextureFormatRows[RHIFormat::Unknown];
+            return format < RHIFormat::Count ? kArrTextureFormatRow[format] : kArrTextureFormatRow[RHIFormat::Unknown];
         }
 
         /** @brief 널 종료 글을 WebGPU 글 뷰로 만듭니다. */
@@ -117,7 +117,7 @@ namespace sw
             return view.length == WGPU_STRLEN ? string_view( view.data ) : string_view( view.data, view.length );
         }
 
-        static constexpr auto kBlendFactors      = EnumArray<BlendFactor, WGPUBlendFactor>::makeKeyed( {
+        static constexpr auto kArrBlendFactor      = EnumArray<BlendFactor, WGPUBlendFactor>::makeKeyed( {
             {               BlendFactor::Zero,              WGPUBlendFactor_Zero},
             {                BlendFactor::One,               WGPUBlendFactor_One},
             {           BlendFactor::SrcColor,               WGPUBlendFactor_Src},
@@ -130,14 +130,14 @@ namespace sw
             {BlendFactor::InvDestinationAlpha,  WGPUBlendFactor_OneMinusDstAlpha},
             {   BlendFactor::SrcAlphaSaturate, WGPUBlendFactor_SrcAlphaSaturated},
         } );
-        static constexpr auto kBlendOperations   = EnumArray<BlendOp, WGPUBlendOperation>::makeKeyed( {
+        static constexpr auto kArrBlendOperation   = EnumArray<BlendOp, WGPUBlendOperation>::makeKeyed( {
             {            BlendOp::Add,             WGPUBlendOperation_Add},
             {       BlendOp::Subtract,        WGPUBlendOperation_Subtract},
             {BlendOp::ReverseSubtract, WGPUBlendOperation_ReverseSubtract},
             {            BlendOp::Min,             WGPUBlendOperation_Min},
             {            BlendOp::Max,             WGPUBlendOperation_Max},
         } );
-        static constexpr auto kCompareFunctions  = EnumArray<CompareOp, WGPUCompareFunction>::makeKeyed( {
+        static constexpr auto kArrCompareFunction  = EnumArray<CompareOp, WGPUCompareFunction>::makeKeyed( {
             {       CompareOp::Never,        WGPUCompareFunction_Never},
             {        CompareOp::Less,         WGPUCompareFunction_Less},
             {       CompareOp::Equal,        WGPUCompareFunction_Equal},
@@ -147,7 +147,7 @@ namespace sw
             {CompareOp::GreaterEqual, WGPUCompareFunction_GreaterEqual},
             {      CompareOp::Always,       WGPUCompareFunction_Always},
         } );
-        static constexpr auto kStencilOperations = EnumArray<StencilOp, WGPUStencilOperation>::makeKeyed( {
+        static constexpr auto kArrStencilOperation = EnumArray<StencilOp, WGPUStencilOperation>::makeKeyed( {
             {          StencilOp::Keep,           WGPUStencilOperation_Keep},
             {          StencilOp::Zero,           WGPUStencilOperation_Zero},
             {       StencilOp::Replace,        WGPUStencilOperation_Replace},
@@ -157,19 +157,19 @@ namespace sw
             { StencilOp::IncrementWrap,  WGPUStencilOperation_IncrementWrap},
             { StencilOp::DecrementWrap,  WGPUStencilOperation_DecrementWrap},
         } );
-        static constexpr auto kCullModes         = EnumArray<CullMode, WGPUCullMode>::makeKeyed( {
+        static constexpr auto kArrCullMode         = EnumArray<CullMode, WGPUCullMode>::makeKeyed( {
             { CullMode::None,  WGPUCullMode_None},
             {CullMode::Front, WGPUCullMode_Front},
             { CullMode::Back,  WGPUCullMode_Back},
         } );
         /** @brief 패치 리스트는 WebGPU 에 없다 — 테셀레이션 PSO 는 만들기 전에 거른다(`WebGPURHIDevice::createPipelineState`). 표 칸은 삼각형 리스트로 둔다. */
-        static constexpr auto kTopologies    = EnumArray<RHIPrimitiveTopology, WGPUPrimitiveTopology>::makeKeyed( {
+        static constexpr auto kArrTopology     = EnumArray<RHIPrimitiveTopology, WGPUPrimitiveTopology>::makeKeyed( {
             {RHIPrimitiveTopology::TriangleList, WGPUPrimitiveTopology_TriangleList},
             {    RHIPrimitiveTopology::LineList,     WGPUPrimitiveTopology_LineList},
             {   RHIPrimitiveTopology::PointList,    WGPUPrimitiveTopology_PointList},
             {  RHIPrimitiveTopology::PatchList3, WGPUPrimitiveTopology_TriangleList},
         } );
-        static constexpr auto kVertexFormats = EnumArray<RHIVertexAttributeFormat, WGPUVertexFormat>::makeKeyed( {
+        static constexpr auto kArrVertexFormat = EnumArray<RHIVertexAttributeFormat, WGPUVertexFormat>::makeKeyed( {
             {  RHIVertexAttributeFormat::Float2, WGPUVertexFormat_Float32x2},
             {  RHIVertexAttributeFormat::Float3, WGPUVertexFormat_Float32x3},
             {  RHIVertexAttributeFormat::Float4, WGPUVertexFormat_Float32x4},
@@ -178,17 +178,17 @@ namespace sw
             {   RHIVertexAttributeFormat::Half4, WGPUVertexFormat_Float16x4},
         } );
 
-        static WGPUBlendFactor      toBlendFactor( BlendFactor factor ) { return kBlendFactors[factor]; }
-        static WGPUBlendOperation   toBlendOperation( BlendOp op ) { return kBlendOperations[op]; }
-        static WGPUCompareFunction  toCompareFunction( CompareOp func ) { return kCompareFunctions[func]; }
-        static WGPUStencilOperation toStencilOperation( StencilOp op ) { return kStencilOperations[op]; }
-        static WGPUCullMode         toCullMode( CullMode mode ) { return kCullModes[mode]; }
+        static WGPUBlendFactor      toBlendFactor( BlendFactor factor ) { return kArrBlendFactor[factor]; }
+        static WGPUBlendOperation   toBlendOperation( BlendOp op ) { return kArrBlendOperation[op]; }
+        static WGPUCompareFunction  toCompareFunction( CompareOp func ) { return kArrCompareFunction[func]; }
+        static WGPUStencilOperation toStencilOperation( StencilOp op ) { return kArrStencilOperation[op]; }
+        static WGPUCullMode         toCullMode( CullMode mode ) { return kArrCullMode[mode]; }
 
         /** @brief 앞면 감기입니다. WebGPU 의 NDC · 프레임버퍼는 D3D 와 같은 방향이라 그대로 옮긴다(GL 처럼 뒤집지 않는다). */
         static WGPUFrontFace toFrontFace( FrontFace face ) { return face == FrontFace::Clockwise ? WGPUFrontFace_CW : WGPUFrontFace_CCW; }
 
-        static WGPUPrimitiveTopology toTopology( RHIPrimitiveTopology topology ) { return kTopologies[topology]; }
-        static WGPUVertexFormat      toVertexFormat( RHIVertexAttributeFormat format ) { return kVertexFormats[format]; }
+        static WGPUPrimitiveTopology toTopology( RHIPrimitiveTopology topology ) { return kArrTopology[topology]; }
+        static WGPUVertexFormat      toVertexFormat( RHIVertexAttributeFormat format ) { return kArrVertexFormat[format]; }
 
         static WGPULoadOp toLoadOp( RHIRenderPassLoadOp op )
         {

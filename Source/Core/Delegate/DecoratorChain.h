@@ -34,8 +34,8 @@ namespace sw
         /** @param base 사슬의 맨 안쪽(이 칸보다 오래 산다) */
         explicit DecoratorSlotImpl( T& base )
             : _pBase{ &base }
-            , _entries{}
-            , _builtList{}
+            , _listEntry{}
+            , _listBuilt{}
             , _lastID{ 0 }
             , _builtEntryCount{ 0 }
             , _bDirty{ SW_FALSE }
@@ -45,9 +45,9 @@ namespace sw
         DecoratorSlotImpl& operator=( const DecoratorSlotImpl& ) = delete;
 
         /** @brief 지금 사슬의 맨 바깥입니다(데코레이터가 없으면 기본 구현). */
-        T& get() const { return _builtList.empty() ? *_pBase : *_builtList.back()._pDecorator; }
+        T& get() const { return _listBuilt.empty() ? *_pBase : *_listBuilt.back()._pDecorator; }
         /** @brief 지금 사슬에 든 데코레이터 수입니다. */
-        size_t getBuiltCount() const { return _builtList.size(); }
+        size_t getBuiltCount() const { return _listBuilt.size(); }
         /** @brief 더하거나 뺀 것이 아직 사슬에 들지 않았으면 true 입니다. */
         bool isDirty() const { return _bDirty == SW_TRUE; }
 
@@ -55,7 +55,7 @@ namespace sw
         [[nodiscard]] Subscription add( FactoryDelegate make )
         {
             SW_ASSERT( make.isBound() );
-            _entries.push_back( Entry{ std::move( make ), ++_lastID } );
+            _listEntry.push_back( Entry{ std::move( make ), ++_lastID } );
             _bDirty = SW_TRUE;
             return issueSubscription( _lastID );
         }
@@ -70,16 +70,16 @@ namespace sw
         {
             if ( _bDirty == SW_FALSE )
                 return false;
-            T* pInner = _builtList.empty() ? _pBase : _builtList.back()._pDecorator.get();
-            for ( size_t index = _builtEntryCount; index < _entries.size(); ++index )
+            T* pInner = _listBuilt.empty() ? _pBase : _listBuilt.back()._pDecorator.get();
+            for ( size_t index = _builtEntryCount; index < _listEntry.size(); ++index )
             {
-                unique_ptr<T> pDecorator = _entries[index]._make( *pInner );
+                unique_ptr<T> pDecorator = _listEntry[index]._make( *pInner );
                 if ( pDecorator == nullptr )
                     continue;
                 pInner = pDecorator.get();
-                _builtList.push_back( BuiltLayer{ std::move( pDecorator ), _entries[index]._id } );
+                _listBuilt.push_back( BuiltLayer{ std::move( pDecorator ), _listEntry[index]._id } );
             }
-            _builtEntryCount = _entries.size();
+            _builtEntryCount = _listEntry.size();
             _bDirty          = SW_FALSE;
             return true;
         }
@@ -90,11 +90,11 @@ namespace sw
 
         void releaseSubscription( uint64 id ) override
         {
-            const optional<size_t> found = VectorUtil::findIndexBy<&Entry::_id>( _entries, id );
+            const optional<size_t> found = VectorUtil::findIndexBy<&Entry::_id>( _listEntry, id );
             if ( found.has_value() == false )
                 return;
             const size_t index = *found;
-            VectorUtil::removeAt( _entries, index );
+            VectorUtil::removeAt( _listEntry, index );
             // 놓는 DLL 이 아직 올라 있을 때 그 코드의 객체를 지운다. 그 바깥은 뺀 것을 안쪽으로 참조하므로 함께 허물고, 안쪽은 남긴다.
             removeLayersFrom( id );
             _builtEntryCount = MathUtil::min( _builtEntryCount, index );
@@ -105,9 +105,9 @@ namespace sw
         /** @brief 구독 번호가 @p firstID 이상인 층을 바깥부터 지웁니다(번호는 더한 차례라 사슬의 바깥일수록 크다). */
         void removeLayersFrom( uint64 firstID )
         {
-            while ( _builtList.empty() == false && _builtList.back()._id >= firstID )
+            while ( _listBuilt.empty() == false && _listBuilt.back()._id >= firstID )
             {
-                _builtList.pop_back();
+                _listBuilt.pop_back();
             }
         }
 
@@ -125,8 +125,8 @@ namespace sw
         };
 
         T*                 _pBase;
-        vector<Entry>      _entries;   ///< 더한 차례(안쪽 → 바깥)
-        vector<BuiltLayer> _builtList; ///< 지은 사슬(안쪽 → 바깥)
+        vector<Entry>      _listEntry; ///< 더한 차례(안쪽 → 바깥)
+        vector<BuiltLayer> _listBuilt; ///< 지은 사슬(안쪽 → 바깥)
         uint64             _lastID;
         size_t             _builtEntryCount; ///< 사슬에 든 앞쪽 항목 수(그 뒤 항목은 다음 경계에 짓는다)
         uint8              _bDirty : 1;

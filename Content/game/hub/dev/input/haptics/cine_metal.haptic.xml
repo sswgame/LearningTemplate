@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- 금속 — 고주파가 날카롭게 튀고 짧게 울린다. -->
 <HapticEffectDef>
-	<_keys>
+	<_listKey>
 		<HapticKeyDef _time="0" _low="0.2" _high="1" />
 		<HapticKeyDef _time="0.04" _low="0.1" _high="0.4" />
 		<HapticKeyDef _time="0.07" _low="0.1" _high="0.7" />
 		<HapticKeyDef _time="0.14" _low="0" _high="0" />
-	</_keys>
+	</_listKey>
 </HapticEffectDef>

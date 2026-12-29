@@ -81,7 +81,7 @@ namespace sw
         void allocate( AudioChannelLayout layout )
         {
             _channelCount = AudioChannelLayoutInfo::getChannelCount( layout );
-            _samples.assign( static_cast<size_t>( _channelCount ) * AudioBlockView::kBlockFrameCount, 0.0f );
+            _listSample.assign( static_cast<size_t>( _channelCount ) * AudioBlockView::kBlockFrameCount, 0.0f );
         }
 
         /** @brief 앞 @p frameCount 프레임을 모든 채널에서 0 으로 비웁니다. */
@@ -99,7 +99,7 @@ namespace sw
         {
             SW_CHECK_INDEX_OR_END( frameCount, AudioBlockView::kBlockFrameCount ); // 채널 하나의 칸 수를 넘으면 다음 채널을 덮는다
             AudioBlockView view;
-            view._pData        = _samples.data();
+            view._pData        = _listSample.data();
             view._channelCount = _channelCount;
             view._frameCount   = frameCount;
             return view;
@@ -109,7 +109,7 @@ namespace sw
         uint32 getChannelCount() const { return _channelCount; }
 
     private:
-        vector<float32> _samples{}; /**< 채널 연속 저장입니다. */
+        vector<float32> _listSample{}; /**< 채널 연속 저장입니다. */
         uint32          _channelCount{ 0 };
     };
 } // namespace sw

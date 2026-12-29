@@ -49,7 +49,7 @@ namespace sw
         void                  clearSlot( int32 group, int32 slot );
 
         bool          isGroupOpen( int32 group ) const;
-        int32         getGroupCount() const { return static_cast<int32>( _groups.size() ); }
+        int32         getGroupCount() const { return static_cast<int32>( _listGroup.size() ); }
         hashed_string getSkill( int32 group, int32 slot ) const;
         hashed_string getMutagen( int32 group ) const;
         /** @brief 그 그룹에서 변이원과 색이 맞는 스킬 수를 반환합니다. */
@@ -57,7 +57,7 @@ namespace sw
         /** @brief 열린 그룹의 변이원 능력치(기본 값에 맞은 스킬 수 × 맞춤 값을 더한 것)를 더합니다. */
         void addStats( StatBlock& inoutStats ) const;
         /** @brief 열린 슬롯에 끼운 스킬(능동 스킬 목록)을 반환합니다. */
-        void collectEquippedSkills( vector<hashed_string>& outSkills ) const;
+        void collectEquippedSkills( vector<hashed_string>& outListSkill ) const;
         /**
          * @brief 캐릭터 레벨과 그룹마다 끼운 스킬과 변이원을 씁니다. 카탈로그(그룹 구성)는 싣지 않습니다.
          *        `writeState` 가 쓴 바이트로 상태를 바꿉니다. 그룹이나 슬롯 수가 지금과 다르거나 모르는 변이원이거나 같은 스킬이 두 슬롯에 있거나 바이트가 깨졌으면 상태를 바꾸지 않고 false 를 반환합니다.
@@ -71,7 +71,7 @@ namespace sw
             REFLECT_BODY();
 
             PROPERTY()
-            vector<hashed_string> _skills{};
+            vector<hashed_string> _listSkill{};
             PROPERTY()
             hashed_string _mutagenID{};
         };
@@ -81,7 +81,7 @@ namespace sw
 
     private:
         PROPERTY( RuntimeState )
-        vector<Group>             _groups{};
+        vector<Group>             _listGroup{};
         const MonsterHuntCatalog* _pCatalog;
         PROPERTY( RuntimeState )
         int32 _characterLevel{ 1 };

@@ -71,11 +71,11 @@ namespace sw::editor
             const EditorSelectionSubsystem* const pSelection = editor::EditorFocusUtil::findMainSceneSelection();
             if ( pSelection == nullptr )
                 return false;
-            vector<GameObject*> selectedList;
-            pSelection->getSelectedObjects( selectedList );
+            vector<GameObject*> listSelected;
+            pSelection->getSelectedObjects( listSelected );
             const TypeRegistry& registry = editor::getSubsystem<TypeRegistry>();
             float64             sum{ 0.0 };
-            for ( GameObject* pObject : selectedList )
+            for ( GameObject* pObject : listSelected )
             {
                 Component*          pComponent = nullptr;
                 const PropertyInfo* pProperty  = nullptr;
@@ -87,7 +87,7 @@ namespace sw::editor
                 sum += value;
             }
             outValue = sum;
-            return selectedList.empty() == false;
+            return listSelected.empty() == false;
         }
 
         /** @brief 주 선택의 `-gv_editorWatchProperty` 커브(`FloatCurve`)의 키 수입니다. 커브가 아니면 값을 내지 않습니다. */
@@ -99,7 +99,7 @@ namespace sw::editor
                 return false;
             if ( pProperty->_typeName != hashed_string( "FloatCurve" ) )
                 return false;
-            outValue = static_cast<float64>( pProperty->getValuePointer<FloatCurve>( pComponent )->_keys.size() );
+            outValue = static_cast<float64>( pProperty->getValuePointer<FloatCurve>( pComponent )->_listKey.size() );
             return true;
         }
 

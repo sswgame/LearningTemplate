@@ -35,10 +35,10 @@ namespace sw
         /** @brief 세대를 올리고 @p pOwner 가 바뀌었다고 적습니다. nullptr 이면 "모두" 다(읽는 쪽이 전부 다시 본다). */
         void record( const void* pOwner );
         /**
-         * @brief 세대 (@p sinceGeneration, @p untilGeneration] 에 바뀐 주인을 중복 없이 @p outOwners 에 담습니다(앞 내용은 지운다).
+         * @brief 세대 (@p sinceGeneration, @p untilGeneration] 에 바뀐 주인을 중복 없이 @p outListOwner 에 담습니다(앞 내용은 지운다).
          * @return 고리가 그 구간을 덮지 못했거나(넘침) "모두" 변경이 끼었으면 false — 부르는 쪽은 전부 다시 본다.
          */
-        [[nodiscard]] bool collectChangedOwners( uint64 sinceGeneration, uint64 untilGeneration, vector<const void*>& outOwners ) const;
+        [[nodiscard]] bool collectChangedOwners( uint64 sinceGeneration, uint64 untilGeneration, vector<const void*>& outListOwner ) const;
 
     private:
         struct Entry
@@ -46,9 +46,9 @@ namespace sw
             uint64      _generation{ 0 };
             const void* _pOwner{ nullptr };
         };
-        mutable SpinLock       _lock;
-        vector<Entry> _entries SW_GUARDED_BY( _lock ); ///< 고리(`kCapacity` 칸). 세대 g 는 g % kCapacity 칸이다
-        atomic<uint64>         _generation;
+        mutable SpinLock         _lock;
+        vector<Entry> _listEntry SW_GUARDED_BY( _lock ); ///< 고리(`kCapacity` 칸). 세대 g 는 g % kCapacity 칸이다
+        atomic<uint64>           _generation;
     };
 
     /**
@@ -87,9 +87,9 @@ namespace sw
             void*        _pOwner{ nullptr };
             PollFunction _poll{ nullptr };
         };
-        mutable SpinLock       _lock;
-        vector<Entry> _entries SW_GUARDED_BY( _lock );
-        const void* _pPolling  SW_GUARDED_BY( _lock ){ nullptr }; ///< 지금 잠금 밖에서 묻는 주인(`pollAll` 은 한 스레드만 부른다)
-        atomic<uint32>         _pollEndCount{ 0 };                ///< 묻기 하나가 끝날 때마다 오른다. `untrack` 가 이 워드에서 잠든다(`Futex`)
+        mutable SpinLock         _lock;
+        vector<Entry> _listEntry SW_GUARDED_BY( _lock );
+        const void* _pPolling    SW_GUARDED_BY( _lock ){ nullptr }; ///< 지금 잠금 밖에서 묻는 주인(`pollAll` 은 한 스레드만 부른다)
+        atomic<uint32>           _pollEndCount{ 0 };                ///< 묻기 하나가 끝날 때마다 오른다. `untrack` 가 이 워드에서 잠든다(`Futex`)
     };
 } // namespace sw

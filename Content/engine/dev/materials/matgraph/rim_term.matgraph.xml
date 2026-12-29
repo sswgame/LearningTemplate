@@ -1,25 +1,25 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- 하위 그래프 견본(언리얼 Material Function) — 시선과 노멀로 테두리 세기를 낸다. rim_glow 가 펼쳐 넣는다. -->
 <MaterialGraphDef formatVersion="0">
-	<_nodes>
+	<_listNode>
 		<MaterialGraphNodeDef _name="Power" _type="GraphInput" _position="0,0">
-			<_values>
+			<_listValue>
 				<MaterialGraphValue _name="Name" _value="Power" />
 				<MaterialGraphValue _name="Type" _value="float" />
-			</_values>
+			</_listValue>
 		</MaterialGraphNodeDef>
 		<MaterialGraphNodeDef _name="Fresnel" _type="Fresnel" _position="240,0">
-			<_links>
+			<_listLink>
 				<MaterialGraphLink _pin="Power" _fromNode="Power" _fromPin="Out" />
-			</_links>
+			</_listLink>
 		</MaterialGraphNodeDef>
 		<MaterialGraphNodeDef _name="Rim" _type="GraphOutput" _position="480,0">
-			<_links>
+			<_listLink>
 				<MaterialGraphLink _pin="Value" _fromNode="Fresnel" _fromPin="Out" />
-			</_links>
-			<_values>
+			</_listLink>
+			<_listValue>
 				<MaterialGraphValue _name="Name" _value="Rim" />
-			</_values>
+			</_listValue>
 		</MaterialGraphNodeDef>
-	</_nodes>
+	</_listNode>
 </MaterialGraphDef>

@@ -1,6 +1,6 @@
 <Prefab formatVersion="0" name="LockedDoor">
 	<GameObject _schemaVersion="0" _name="LockedDoor" _bActive="true">
-		<_components>
+		<_listComponent>
 			<BoxCollider2DComponent _localID="17134987369502387536" _componentName="BoxCollider2DComponent"
 			                        _bActive="true"
 			                        _localPosition="0,0,0"
@@ -39,26 +39,26 @@
 			                        _defaultWeight="1"
 			                        _bCountTriggers="false">
 				<_requiredTags>
-					<_tags />
+					<_listTag />
 				</_requiredTags>
-				<_occupants />
+				<_listOccupant />
 			</GimmickTriggerComponent>
 			<GimmickComponent _localID="12667660158642495557" _componentName="GimmickComponent" _bActive="true" _stepTime="0.016666668">
-				<_nodes>
+				<_listNode>
 					<GimmickNodeDesc _id="use" _type="Interaction" _params="" />
 					<GimmickNodeDesc _id="unlocked" _type="Latch" _params="" />
 					<GimmickNodeDesc _id="door" _type="Door" _params="openTime=1; openOffset=0 3 0" />
-				</_nodes>
-				<_nodeTargets>
+				</_listNode>
+				<_listNodeTarget>
 					<item>0</item>
 					<item>0</item>
 					<item>0</item>
-				</_nodeTargets>
-				<_wires>
+				</_listNodeTarget>
+				<_listWire>
 					<GimmickWireDesc _from="use.OnUsed" _to="unlocked.Set" _bInvert="false" />
 					<GimmickWireDesc _from="unlocked.Out" _to="door.Open" _bInvert="false" />
-				</_wires>
+				</_listWire>
 			</GimmickComponent>
-		</_components>
+		</_listComponent>
 	</GameObject>
 </Prefab>

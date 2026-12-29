@@ -6,7 +6,7 @@
 	<gameObjects>
 		<node id="1" name="GameCamera">
 			<GameObject _schemaVersion="0" _name="GameCamera" _bActive="true">
-				<_components>
+				<_listComponent>
 					<CameraComponent _localID="17709685451340727998" _componentName="CameraComponent"
 					                 _bActive="true"
 					                 _localPosition="0,15,-17"
@@ -22,12 +22,12 @@
 					                 _priority="0"
 					                 _role="Game"
 					                 _bOrthographic="false" />
-				</_components>
+				</_listComponent>
 			</GameObject>
 		</node>
 		<node id="2" name="Sun">
 			<GameObject _schemaVersion="0" _name="Sun" _bActive="true">
-				<_components>
+				<_listComponent>
 					<DirectionalLightComponent _localID="51927904365891271" _componentName="DirectionalLightComponent"
 					                           _bActive="true"
 					                           _localPosition="0,0,0"
@@ -42,13 +42,13 @@
 					                           _shadowExtent="30"
 					                           _shadowDistance="60"
 					                           _bCastShadow="true" />
-				</_components>
+				</_listComponent>
 			</GameObject>
 		</node>
 		<!-- 디렉터(규칙) → 클라이언트 뷰(입력 · 모습 · HUD 값) → HUD 문서. 뷰는 같은 오브젝트에 앞서 붙은 디렉터를 찾는다. -->
 		<node id="3" name="Director">
 			<GameObject _schemaVersion="0" _name="Director" _bActive="true">
-				<_components>
+				<_listComponent>
 					<PartyGameModeComponent _localID="16549415557893916493" _componentName="PartyGameModeComponent" _bActive="true"
 					                        _items="guid:2348b0e431d001a7e61414692c11bf80"
 					                        _botCount="2"
@@ -57,7 +57,7 @@
 					                        _resultHold="3"
 					                        _seed="7"
 					                        _winReward="50" _roundSound="PartyArenaRound" _itemSpawnedSound="PartyArenaItemSpawned" _itemExpiredSound="PartyArenaItemExpired" _wonSound="PartyArenaWon" _lostSound="PartyArenaLost">
-						<_eventSounds>
+						<_arrEventSound>
 							<entry key="Bounced">PartyArenaBounce</entry>
 							<entry key="ComboBroken">PartyArenaComboBroken</entry>
 							<entry key="Attacked">PartyArenaAttack</entry>
@@ -67,7 +67,7 @@
 							<entry key="RingOut">PartyArenaRingOut</entry>
 							<entry key="Respawned">PartyArenaRespawn</entry>
 							<entry key="ItemPicked">PartyArenaItem</entry>
-						</_eventSounds>
+						</_arrEventSound>
 					</PartyGameModeComponent>
 					<PartyArenaViewComponent _localID="10385072913201604217" _componentName="PartyArenaViewComponent" _bActive="true"
 					                         _moveAction="Move"
@@ -83,7 +83,7 @@
 					                         _itemColor="1,0.85,0.2,1" />
 					<HUDControllerComponent _localID="17122754535480611078" _componentName="HUDControllerComponent" _bActive="true"
 					                        _documentPath="guid:c59a77125b8050dd40e4de3cee91abbe" />
-				</_components>
+				</_listComponent>
 			</GameObject>
 		</node>
 	</gameObjects>

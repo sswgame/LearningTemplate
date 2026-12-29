@@ -16,16 +16,16 @@ namespace
     /** @brief 동적 표의 항목 수와 크기를 `PROPERTY( Transient )` 개발 구성 칸으로 읽는 테스트 창구입니다. */
     struct HPACKDecoderTestAccess
     {
-        static constexpr const utf8* kDynamicMembers = "_dynamicList";
+        static constexpr const utf8* kListDynamicMember = "_listDynamic";
         static constexpr const utf8* kDynamicSizeField = "_dynamicSize";
 
-        static size_t getDynamicTableCount( const sw::HPACKDecoder& decoder ) { return sw::test::ReflectedFieldRead::readReference<sw::deque<sw::HTTPHeader>>( decoder, kDynamicMembers ).size(); }
+        static size_t getDynamicTableCount( const sw::HPACKDecoder& decoder ) { return sw::test::ReflectedFieldRead::readReference<sw::deque<sw::HTTPHeader>>( decoder, kListDynamicMember ).size(); }
         static uint32 getDynamicTableSize( const sw::HPACKDecoder& decoder ) { return sw::test::ReflectedFieldRead::read<uint32>( decoder, kDynamicSizeField ); }
     };
 
     sw::vector<uint8> fromHex( sw::string_view hex )
     {
-        sw::vector<uint8> byteList;
+        sw::vector<uint8> listByte;
         uint32            nibbleCount = 0;
         uint8             current     = 0;
         for ( const utf8 ch : hex )
@@ -35,22 +35,22 @@ namespace
                 continue; // 공백
             current = static_cast<uint8>( ( current << 4 ) | value );
             if ( ++nibbleCount % 2 == 0 )
-                byteList.push_back( current );
+                listByte.push_back( current );
         }
-        return byteList;
+        return listByte;
     }
 
-    bool decode( sw::HPACKDecoder& decoder, sw::string_view hex, sw::vector<sw::HTTPHeader>& outHeaders )
+    bool decode( sw::HPACKDecoder& decoder, sw::string_view hex, sw::vector<sw::HTTPHeader>& outListHeader )
     {
-        const sw::vector<uint8> byteList = fromHex( hex );
-        return decoder.decode( byteList.data(), byteList.size(), outHeaders ).has_value();
+        const sw::vector<uint8> listByte = fromHex( hex );
+        return decoder.decode( listByte.data(), listByte.size(), outListHeader ).has_value();
     }
 
-    void expectHeader( const sw::vector<sw::HTTPHeader>& headers, size_t index, sw::string_view name, sw::string_view value )
+    void expectHeader( const sw::vector<sw::HTTPHeader>& listHeader, size_t index, sw::string_view name, sw::string_view value )
     {
-        SW_REQUIRE_TRUE( index < headers.size() );
-        SW_EXPECT_EQUAL( sw::string( name ), headers[index]._name );
-        SW_EXPECT_EQUAL( sw::string( value ), headers[index]._value );
+        SW_REQUIRE_TRUE( index < listHeader.size() );
+        SW_EXPECT_EQUAL( sw::string( name ), listHeader[index]._name );
+        SW_EXPECT_EQUAL( sw::string( value ), listHeader[index]._value );
     }
 } // namespace
 
@@ -60,26 +60,26 @@ namespace
 SW_TEST_CASE( HPACKTest, DecodesRFC7541HuffmanRequests )
 {
     sw::HPACKDecoder           decoder;
-    sw::vector<sw::HTTPHeader> headers;
+    sw::vector<sw::HTTPHeader> listHeader;
 
-    SW_REQUIRE_TRUE( decode( decoder, "8286 8441 8cf1 e3c2 e5f2 3a6b a0ab 90f4 ff", headers ) );
-    SW_REQUIRE_EQUAL( size_t( 4 ), headers.size() );
-    expectHeader( headers, 0, ":method", "GET" );
-    expectHeader( headers, 1, ":scheme", "http" );
-    expectHeader( headers, 2, ":path", "/" );
-    expectHeader( headers, 3, ":authority", "www.example.com" );
+    SW_REQUIRE_TRUE( decode( decoder, "8286 8441 8cf1 e3c2 e5f2 3a6b a0ab 90f4 ff", listHeader ) );
+    SW_REQUIRE_EQUAL( size_t( 4 ), listHeader.size() );
+    expectHeader( listHeader, 0, ":method", "GET" );
+    expectHeader( listHeader, 1, ":scheme", "http" );
+    expectHeader( listHeader, 2, ":path", "/" );
+    expectHeader( listHeader, 3, ":authority", "www.example.com" );
     SW_EXPECT_EQUAL( uint32( 57 ), HPACKDecoderTestAccess::getDynamicTableSize( decoder ) );
 
-    SW_REQUIRE_TRUE( decode( decoder, "8286 84be 5886 a8eb 1064 9cbf", headers ) );
-    SW_REQUIRE_EQUAL( size_t( 5 ), headers.size() );
-    expectHeader( headers, 3, ":authority", "www.example.com" ); // 동적 표에서
-    expectHeader( headers, 4, "cache-control", "no-cache" );
+    SW_REQUIRE_TRUE( decode( decoder, "8286 84be 5886 a8eb 1064 9cbf", listHeader ) );
+    SW_REQUIRE_EQUAL( size_t( 5 ), listHeader.size() );
+    expectHeader( listHeader, 3, ":authority", "www.example.com" ); // 동적 표에서
+    expectHeader( listHeader, 4, "cache-control", "no-cache" );
 
-    SW_REQUIRE_TRUE( decode( decoder, "8287 85bf 4088 25a8 49e9 5ba9 7d7f 8925 a849 e95b b8e8 b4bf", headers ) );
-    SW_REQUIRE_EQUAL( size_t( 5 ), headers.size() );
-    expectHeader( headers, 1, ":scheme", "https" );
-    expectHeader( headers, 2, ":path", "/index.html" );
-    expectHeader( headers, 4, "custom-key", "custom-value" );
+    SW_REQUIRE_TRUE( decode( decoder, "8287 85bf 4088 25a8 49e9 5ba9 7d7f 8925 a849 e95b b8e8 b4bf", listHeader ) );
+    SW_REQUIRE_EQUAL( size_t( 5 ), listHeader.size() );
+    expectHeader( listHeader, 1, ":scheme", "https" );
+    expectHeader( listHeader, 2, ":path", "/index.html" );
+    expectHeader( listHeader, 4, "custom-key", "custom-value" );
     SW_EXPECT_EQUAL( size_t( 3 ), HPACKDecoderTestAccess::getDynamicTableCount( decoder ) );
     SW_EXPECT_EQUAL( uint32( 164 ), HPACKDecoderTestAccess::getDynamicTableSize( decoder ) );
 }
@@ -89,22 +89,22 @@ SW_TEST_CASE( HPACKTest, DecodesRFC7541HuffmanRequests )
  */
 SW_TEST_CASE( HPACKTest, EncoderRoundTrips )
 {
-    const sw::vector<sw::HTTPHeader> headers{
+    const sw::vector<sw::HTTPHeader> listHeader{
         {     ":method",             "POST"},
         {       ":path",        "/v1/token"},
         {"content-type", "application/json"},
         {     "x-trace",           "abc123"}
     };
     sw::SecretBuffer block;
-    SW_REQUIRE_TRUE( sw::HPACKEncoder::encode( headers, block ) );
+    SW_REQUIRE_TRUE( sw::HPACKEncoder::encode( listHeader, block ) );
 
     sw::HPACKDecoder           decoder;
-    sw::vector<sw::HTTPHeader> decodedList;
-    SW_REQUIRE_TRUE( decoder.decode( block.data(), block.size(), decodedList ) );
-    SW_REQUIRE_EQUAL( headers.size(), decodedList.size() );
-    for ( size_t index = 0; index < headers.size(); ++index )
+    sw::vector<sw::HTTPHeader> listDecoded;
+    SW_REQUIRE_TRUE( decoder.decode( block.data(), block.size(), listDecoded ) );
+    SW_REQUIRE_EQUAL( listHeader.size(), listDecoded.size() );
+    for ( size_t index = 0; index < listHeader.size(); ++index )
     {
-        expectHeader( decodedList, index, headers[index]._name, headers[index]._value );
+        expectHeader( listDecoded, index, listHeader[index]._name, listHeader[index]._value );
     }
 
     sw::SecretBuffer refused;
@@ -131,10 +131,10 @@ SW_TEST_CASE( HPACKTest, CredentialHeadersAreNeverIndexed )
         const uint8 expectedFlags = name == "x-trace" ? 0x00 : 0x10;
         SW_EXPECT_EQUAL( expectedFlags, static_cast<uint8>( block.data()[0] & 0xF0u ) );
         sw::HPACKDecoder           decoder;
-        sw::vector<sw::HTTPHeader> decodedList;
-        SW_REQUIRE_TRUE( decoder.decode( block.data(), block.size(), decodedList ).has_value() );
-        SW_REQUIRE_EQUAL( size_t( 1 ), decodedList.size() );
-        expectHeader( decodedList, 0, name, "test-value" );
+        sw::vector<sw::HTTPHeader> listDecoded;
+        SW_REQUIRE_TRUE( decoder.decode( block.data(), block.size(), listDecoded ).has_value() );
+        SW_REQUIRE_EQUAL( size_t( 1 ), listDecoded.size() );
+        expectHeader( listDecoded, 0, name, "test-value" );
         SW_EXPECT_EQUAL( size_t( 0 ), HPACKDecoderTestAccess::getDynamicTableCount( decoder ) );
     }
 }
@@ -151,18 +151,18 @@ SW_TEST_CASE( HPACKTest, RefusesAHeaderListThatExpandsPastTheLimit )
     block.appendByte( 0x01 );
     block.appendByte( 'x' );
     sw::HPACKEncoder::writeInteger( kEntryValueBytes, 7, 0x00, block );
-    const sw::vector<uint8> values( kEntryValueBytes, static_cast<uint8>( 'v' ) );
-    block.append( values.data(), values.size() );
-    sw::vector<sw::HTTPHeader> headers;
+    const sw::vector<uint8> listValue( kEntryValueBytes, static_cast<uint8>( 'v' ) );
+    block.append( listValue.data(), listValue.size() );
+    sw::vector<sw::HTTPHeader> listHeader;
     sw::HPACKDecoder           oneEntry;
-    SW_REQUIRE_TRUE( oneEntry.decode( block.data(), block.size(), headers ).has_value() ); // 항목 하나는 받는다
+    SW_REQUIRE_TRUE( oneEntry.decode( block.data(), block.size(), listHeader ).has_value() ); // 항목 하나는 받는다
     SW_EXPECT_EQUAL( size_t( 1 ), HPACKDecoderTestAccess::getDynamicTableCount( oneEntry ) );
 
-    const sw::vector<uint8> repeats( kRepeatCount, static_cast<uint8>( 0xBE ) ); // 색인 62 — 방금 더한 항목
-    block.append( repeats.data(), repeats.size() );
+    const sw::vector<uint8> listRepeat( kRepeatCount, static_cast<uint8>( 0xBE ) ); // 색인 62 — 방금 더한 항목
+    block.append( listRepeat.data(), listRepeat.size() );
     sw::HPACKDecoder bomb;
-    SW_EXPECT_FALSE( bomb.decode( block.data(), block.size(), headers ).has_value() );
-    SW_EXPECT_TRUE( headers.empty() );
+    SW_EXPECT_FALSE( bomb.decode( block.data(), block.size(), listHeader ).has_value() );
+    SW_EXPECT_TRUE( listHeader.empty() );
 }
 
 /**
@@ -170,26 +170,26 @@ SW_TEST_CASE( HPACKTest, RefusesAHeaderListThatExpandsPastTheLimit )
  */
 SW_TEST_CASE( HPACKTest, RefusesMalformedBlocks )
 {
-    sw::vector<sw::HTTPHeader> headers;
+    sw::vector<sw::HTTPHeader> listHeader;
     sw::HPACKDecoder           outOfTable;
-    SW_EXPECT_FALSE( decode( outOfTable, "be", headers ) ); // 색인 62 — 동적 표가 비었다
-    SW_EXPECT_TRUE( headers.empty() );
+    SW_EXPECT_FALSE( decode( outOfTable, "be", listHeader ) ); // 색인 62 — 동적 표가 비었다
+    SW_EXPECT_TRUE( listHeader.empty() );
     sw::HPACKDecoder zeroIndex;
-    SW_EXPECT_FALSE( decode( zeroIndex, "80", headers ) ); // 색인 0 은 없다
+    SW_EXPECT_FALSE( decode( zeroIndex, "80", listHeader ) ); // 색인 0 은 없다
 
     sw::HPACKDecoder small( 256 );
-    SW_EXPECT_FALSE( decode( small, "3fe1 1f", headers ) ); // 표 크기 갱신 4096 > 알린 256
+    SW_EXPECT_FALSE( decode( small, "3fe1 1f", listHeader ) ); // 표 크기 갱신 4096 > 알린 256
 
     sw::HPACKDecoder lateSizeUpdate;
-    SW_EXPECT_FALSE( decode( lateSizeUpdate, "82 20", headers ) ); // 항목(:method GET) 뒤의 표 크기 갱신 — 블록 머리에만 온다(RFC 7541 4.2)
+    SW_EXPECT_FALSE( decode( lateSizeUpdate, "82 20", listHeader ) ); // 항목(:method GET) 뒤의 표 크기 갱신 — 블록 머리에만 온다(RFC 7541 4.2)
     sw::HPACKDecoder leadingSizeUpdate;
-    SW_EXPECT_TRUE( decode( leadingSizeUpdate, "20 82", headers ) ); // 머리의 갱신은 받는다
+    SW_EXPECT_TRUE( decode( leadingSizeUpdate, "20 82", listHeader ) ); // 머리의 갱신은 받는다
 
     sw::HPACKDecoder truncated;
-    SW_EXPECT_FALSE( decode( truncated, "4088 25a8 49e9", headers ) ); // 이름 길이 8 인데 4 바이트뿐
+    SW_EXPECT_FALSE( decode( truncated, "4088 25a8 49e9", listHeader ) ); // 이름 길이 8 인데 4 바이트뿐
 
     sw::HPACKDecoder badPadding;
-    SW_EXPECT_FALSE( decode( badPadding, "4081 00 8125", headers ) ); // 패딩이 1 이 아닌 허프만 이름
+    SW_EXPECT_FALSE( decode( badPadding, "4081 00 8125", listHeader ) ); // 패딩이 1 이 아닌 허프만 이름
 }
 
 SW_TEST_FILE_END()

@@ -13,7 +13,7 @@ namespace
     class FakeMacroSink : public sw::IGameMacroContext
     {
     public:
-        sw::vector<sw::hashed_string> _actions{};
+        sw::vector<sw::hashed_string> _listAction{};
         sw::hashed_string             _blocked{};
         sw::optional<float32>     _targetDistance{};
         float32                   _health{ 1.0f };
@@ -24,7 +24,7 @@ namespace
         bool                      canPerform( const sw::QuickSlotEntry& action ) const override { return action._entryID != _blocked; }
         bool                      perform( const sw::QuickSlotEntry& action ) override
         {
-            _actions.push_back( action._entryID );
+            _listAction.push_back( action._entryID );
             return true;
         }
     };
@@ -58,12 +58,12 @@ SW_TEST_CASE( GameMacroTest, SequenceRunsInOrderThenStops )
 
     runner.advance( sw::GameSeconds{ 0.0f }, macro, policy, sink );
     runner.advance( sw::GameSeconds{ 0.01f }, macro, policy, sink ); // 지연 중
-    SW_EXPECT_EQUAL( static_cast<size_t>( 1 ), sink._actions.size() );
+    SW_EXPECT_EQUAL( static_cast<size_t>( 1 ), sink._listAction.size() );
 
     runner.advance( sw::GameSeconds{ kLongStep }, macro, policy, sink );
-    SW_REQUIRE_EQUAL( static_cast<size_t>( 2 ), sink._actions.size() );
-    SW_EXPECT_TRUE( sink._actions[0] == kSlash );
-    SW_EXPECT_TRUE( sink._actions[1] == kBurst );
+    SW_REQUIRE_EQUAL( static_cast<size_t>( 2 ), sink._listAction.size() );
+    SW_EXPECT_TRUE( sink._listAction[0] == kSlash );
+    SW_EXPECT_TRUE( sink._listAction[1] == kBurst );
     SW_EXPECT_FALSE( runner.isRunning() );
 }
 
@@ -84,9 +84,9 @@ SW_TEST_CASE( GameMacroTest, PriorityPicksFirstPerformableStep )
     runner.advance( sw::GameSeconds{ 0.0f }, macro, policy, sink );
     sink._blocked = sw::hashed_string{};
     runner.advance( sw::GameSeconds{ kLongStep }, macro, policy, sink );
-    SW_REQUIRE_EQUAL( static_cast<size_t>( 2 ), sink._actions.size() );
-    SW_EXPECT_TRUE( sink._actions[0] == kBurst );
-    SW_EXPECT_TRUE( sink._actions[1] == kSlash );
+    SW_REQUIRE_EQUAL( static_cast<size_t>( 2 ), sink._listAction.size() );
+    SW_EXPECT_TRUE( sink._listAction[0] == kBurst );
+    SW_EXPECT_TRUE( sink._listAction[1] == kSlash );
 }
 
 /**
@@ -105,13 +105,13 @@ SW_TEST_CASE( GameMacroTest, PolicyLimitsOrForbidsMacros )
     SW_EXPECT_FALSE( runner.isRunning() );
     runner.start( kName );
     runner.advance( sw::GameSeconds{ kLongStep }, macro, policy, sink );
-    SW_REQUIRE_EQUAL( static_cast<size_t>( 2 ), sink._actions.size() );
-    SW_EXPECT_TRUE( sink._actions[1] == kBurst );
+    SW_REQUIRE_EQUAL( static_cast<size_t>( 2 ), sink._listAction.size() );
+    SW_EXPECT_TRUE( sink._listAction[1] == kBurst );
 
     policy._bAllowed = false;
     runner.start( kName );
     runner.advance( sw::GameSeconds{ kLongStep }, macro, policy, sink );
-    SW_EXPECT_EQUAL( static_cast<size_t>( 2 ), sink._actions.size() );
+    SW_EXPECT_EQUAL( static_cast<size_t>( 2 ), sink._listAction.size() );
 }
 
 /**
@@ -135,7 +135,7 @@ SW_TEST_CASE( GameMacroTest, StopsOnLowHealthOrDown )
     runner.start( kName );
     runner.advance( sw::GameSeconds{ 0.0f }, macro, policy, sink );
     SW_EXPECT_FALSE( runner.isRunning() );
-    SW_EXPECT_TRUE( sink._actions.empty() );
+    SW_EXPECT_TRUE( sink._listAction.empty() );
 }
 
 /**
@@ -147,21 +147,21 @@ SW_TEST_CASE( GameMacroTest, TargetDistancePicksRangedOrMelee )
     sw::GameMacro             macro       = makeCombo( policy );
     macro._mode                           = sw::GameMacroRunMode::Priority;
     macro._repeat                         = 0;
-    macro._steps[0]._minTargetDistance = 2.0f;
-    macro._steps[1]._maxTargetDistance = 2.0f;
+    macro._listStep[0]._minTargetDistance = 2.0f;
+    macro._listStep[1]._maxTargetDistance = 2.0f;
     FakeMacroSink       sink;
     sw::GameMacroRunner runner;
     runner.start( kName );
 
     runner.advance( sw::GameSeconds{ 0.0f }, macro, policy, sink ); // 대상 없음
-    SW_EXPECT_TRUE( sink._actions.empty() );
+    SW_EXPECT_TRUE( sink._listAction.empty() );
     sink._targetDistance = 5.0f;
     runner.advance( sw::GameSeconds{ kLongStep }, macro, policy, sink );
     sink._targetDistance = 1.0f;
     runner.advance( sw::GameSeconds{ kLongStep }, macro, policy, sink );
-    SW_REQUIRE_EQUAL( static_cast<size_t>( 2 ), sink._actions.size() );
-    SW_EXPECT_TRUE( sink._actions[0] == kSlash );
-    SW_EXPECT_TRUE( sink._actions[1] == kBurst );
+    SW_REQUIRE_EQUAL( static_cast<size_t>( 2 ), sink._listAction.size() );
+    SW_EXPECT_TRUE( sink._listAction[0] == kSlash );
+    SW_EXPECT_TRUE( sink._listAction[1] == kBurst );
 }
 
 /**
@@ -171,11 +171,11 @@ SW_TEST_CASE( GameMacroTest, TextRoundTripRejectsBadInput )
 {
     const sw::GameMacroPolicy policy;
     sw::GameMacro        macro      = makeCombo( policy );
-    macro._steps[0]._attribute    = sw::hashed_string{ "mana" };
-    macro._steps[0]._minAttribute = 10.0f;
-    macro._steps[1]._bNeedsTarget = true;
-    macro._steps[1]._minTargetDistance = 2.0f;
-    macro._steps[1]._maxTargetDistance = 8.0f;
+    macro._listStep[0]._attribute    = sw::hashed_string{ "mana" };
+    macro._listStep[0]._minAttribute = 10.0f;
+    macro._listStep[1]._bNeedsTarget = true;
+    macro._listStep[1]._minTargetDistance = 2.0f;
+    macro._listStep[1]._maxTargetDistance = 8.0f;
 
     const sw::optional<sw::GameMacro> read = sw::GameMacro::fromText( macro.toText() );
     SW_REQUIRE_TRUE( read.has_value() );

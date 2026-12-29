@@ -22,10 +22,10 @@ namespace sw
             static constexpr Duration kMaxStall = Duration::fromSeconds( 5 );
 
             /** @brief `profile.stall <ms>`: 다음 게임 스레드 프레임을 그만큼 붙잡습니다(프로파일러 스파이크 정지 확인). */
-            static DevCommandResult runStall( const vector<string>& arguments )
+            static DevCommandResult runStall( const vector<string>& listArgument )
             {
                 int32 milliseconds = 0;
-                if ( StringUtil::parseInt( arguments[0], milliseconds ) == false )
+                if ( StringUtil::parseInt( listArgument[0], milliseconds ) == false )
                     return DevCommandFailure::invalidArguments();
                 const bool bInRange = 1 <= milliseconds && Duration::fromMilliseconds( milliseconds ) <= kMaxStall;
                 if ( bInRange == false )

@@ -58,8 +58,8 @@ namespace sw
 
     span<const utf8* const> UITooltipSubsystem::getSubsystemDependencies() const
     {
-        static constexpr const utf8* kDependencies[] = { UISubsystem::kSubsystemName };
-        return kDependencies;
+        static constexpr const utf8* kArrDependency[] = { UISubsystem::kSubsystemName };
+        return kArrDependency;
     }
 
     float2 UITooltipSubsystem::computePlacement( const float2& pointer, const float2& tooltipSize, const float2& screenSize )
@@ -79,7 +79,7 @@ namespace sw
 
     CursorShape UITooltipSubsystem::resolveCursorShape( const WidgetTree& tree, const UIWidgetPath& path )
     {
-        for ( auto it = path._widgets.rbegin(); it != path._widgets.rend(); ++it )
+        for ( auto it = path._listWidget.rbegin(); it != path._listWidget.rend(); ++it )
         {
             const Widget* pWidget = tree.findWidgetByID( *it );
             if ( pWidget == nullptr )
@@ -93,7 +93,7 @@ namespace sw
 
     const Widget* UITooltipSubsystem::findTooltipOwner( const WidgetTree& tree, const UIWidgetPath& path )
     {
-        for ( auto it = path._widgets.rbegin(); it != path._widgets.rend(); ++it )
+        for ( auto it = path._listWidget.rbegin(); it != path._listWidget.rend(); ++it )
         {
             const Widget* pWidget = tree.findWidgetByID( *it );
             if ( pWidget != nullptr && pWidget->getTooltip().empty() == false )

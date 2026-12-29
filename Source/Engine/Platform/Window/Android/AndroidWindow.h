@@ -122,12 +122,12 @@ namespace sw
         static int32 onInputEvent( android_app* pApp, AInputEvent* pEvent );
 
     private:
-        int32                        _gamepadDeviceIDs[kMaxGamepadSlot]; ///< 칸마다 붙은 입력 장치 번호(-1 이면 빈 칸)
-        uint32                       _gamepadScanCountdown;              ///< 다음 장치 대조까지 남은 메시지 처리 수
-        unique_ptr<AndroidInputView> _pInputView;                        ///< 입력기 조합을 받는 Java 뷰의 짝(창이 선 동안)
+        int32                        _arrGamepadDeviceID[kMaxGamepadSlot]; ///< 칸마다 붙은 입력 장치 번호(-1 이면 빈 칸)
+        uint32                       _gamepadScanCountdown;                ///< 다음 장치 대조까지 남은 메시지 처리 수
+        unique_ptr<AndroidInputView> _pInputView;                          ///< 입력기 조합을 받는 Java 뷰의 짝(창이 선 동안)
         AndroidGyroSensor            _gyroSensor;
-        AndroidPadGyro               _padGyros[kMaxGamepadSlot]; ///< 칸마다의 패드 자체 자이로(없으면 닫힌 채)
-        int32                        _displayQuarterTurns;       ///< `Display.getRotation`(0 ~ 3)
+        AndroidPadGyro               _arrPadGyro[kMaxGamepadSlot]; ///< 칸마다의 패드 자체 자이로(없으면 닫힌 채)
+        int32                        _displayQuarterTurns;         ///< `Display.getRotation`(0 ~ 3)
     };
 } // namespace sw
 

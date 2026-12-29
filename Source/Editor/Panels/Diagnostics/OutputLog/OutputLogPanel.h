@@ -98,7 +98,7 @@ namespace sw::editor
         uint32 getRowCount() const
         {
             _uiThread.assertHeld();
-            return static_cast<uint32>( _rows.size() );
+            return static_cast<uint32>( _listRow.size() );
         }
         /** @brief 보관 중인 로그를 모두 지웁니다. Clear 버튼과 Clear on Play 가 부릅니다. */
         void clearEntries();
@@ -114,12 +114,12 @@ namespace sw::editor
         void drawContent() override;
 
     private:
-        deque<OutputLogEntry> _entries             SW_GUARDED_BY( _entriesMutex );
+        deque<OutputLogEntry> _listEntry           SW_GUARDED_BY( _entriesMutex );
         ThreadRole                                 _uiThread;                  ///< UI 스레드 역할 — 그리기용 사본 · 행 · 선택은 패널을 그리는 스레드만 만진다(잠금이 아니라 분석용 능력)
-        deque<OutputLogEntry> _drawSnapshots       SW_GUARDED_BY( _uiThread ); ///< 꽉 찬 뒤에도 새 줄마다 앞줄을 O(1) 로 뺀다(vector 앞 지우기는 전체를 민다)
-        vector<string> _tagCaches                  SW_GUARDED_BY( _uiThread ); ///< 태그 팝업이 보이는 태그 목록. `_snapshotGeneration` 이 바뀐 뒤 팝업을 열 때만 다시 짓는다
-        vector<const OutputLogEntry*> _visibleList SW_GUARDED_BY( _uiThread );
-        vector<OutputLogRow> _rows                 SW_GUARDED_BY( _uiThread );
+        deque<OutputLogEntry> _listDrawSnapshot    SW_GUARDED_BY( _uiThread ); ///< 꽉 찬 뒤에도 새 줄마다 앞줄을 O(1) 로 뺀다(vector 앞 지우기는 전체를 민다)
+        vector<string> _listTagCache               SW_GUARDED_BY( _uiThread ); ///< 태그 팝업이 보이는 태그 목록. `_snapshotGeneration` 이 바뀐 뒤 팝업을 열 때만 다시 짓는다
+        vector<const OutputLogEntry*> _listVisible SW_GUARDED_BY( _uiThread );
+        vector<OutputLogRow> _listRow              SW_GUARDED_BY( _uiThread );
         ListSelection _selection                   SW_GUARDED_BY( _uiThread ); ///< 고른 행(Shift · 끌기는 구간, Ctrl 은 낱개)
         string                                     _cachedFilter;
         EditorLogTagFilter                         _tagFilter;
@@ -132,15 +132,15 @@ namespace sw::editor
         uint64                                     _snapshotSerial;                ///< 그리기용 복사본이 따라잡은 누계. UI 스레드만 쓴다
         uint64                                     _seenErrorSerial;               ///< Error Pause 가 마지막으로 확인한 누계
         uint64                                     _snapshotGeneration;            ///< 그리기용 복사본이 바뀔 때(새 줄 · 지우기)마다 오른다. UI 스레드만 쓴다
-        uint64                                     _tagCacheGeneration;            ///< `_tagCaches` 를 지은 때의 `_snapshotGeneration`
+        uint64                                     _tagCacheGeneration;            ///< `_listTagCache` 를 지은 때의 `_snapshotGeneration`
         uint64                                     _levelCountGeneration;          ///< `_levelCounts` 를 센 때의 `_snapshotGeneration`. 복사본이 바뀐 프레임에만 다시 센다
         LevelCounts                                _levelCounts;                   ///< 툴바 칩의 레벨별 줄 수
-        uint64                                     _visibleGeneration;             ///< `_visibleList` · `_rows` 를 지은 때의 `_snapshotGeneration`. 둘은 복사본 원소를 가리키므로 세대가 다르면 읽지 않는다
+        uint64                                     _visibleGeneration;             ///< `_listVisible` · `_listRow` 를 지은 때의 `_snapshotGeneration`. 둘은 복사본 원소를 가리키므로 세대가 다르면 읽지 않는다
         fixed_string<constant::buffer::kMax128>    _filterBuffer;
         DevConsole                                 _devConsole;
         fixed_string<constant::buffer::kMax512>    _commandBuffer;
-        EnumArray<LogLevel, bool>                  _levelEnabledArray;             ///< 레벨마다 보이는지
-        EnumArray<LogLevel, bool>                  _cachedLevelEnabledArray;       ///< 목록을 지은 때의 `_levelEnabledArray`
+        EnumArray<LogLevel, bool>                  _arrLevelEnabled;               ///< 레벨마다 보이는지
+        EnumArray<LogLevel, bool>                  _arrCachedLevelEnabled;         ///< 목록을 지은 때의 `_arrLevelEnabled`
         bool _bHasNewLogs                          SW_GUARDED_BY( _entriesMutex ); ///< NOLINT(sw-bool-flag): 로그 스레드가 잠금 아래 쓴다 — 잠금 없이 UI 스레드가 쓰는 아래 깃발 비트와 같은 바이트에 두면 갱신이 사라진다
         uint8                                      _bAutoScroll     : 1;
         uint8                                      _bCollapse       : 1; ///< 같은 행을 한 행으로 접는다(유니티의 Collapse)

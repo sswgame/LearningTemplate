@@ -66,16 +66,16 @@ namespace sw
                     return false;
                 }
                 const SceneNavigationSubsystem& navigation = query._pManager->getSubsystem<SceneNavigationSubsystem>();
-                vector<hashed_string>           agentTypes;
-                navigation.collectBakedAgentTypes( agentTypes );
-                if ( agentTypes.empty() )
+                vector<hashed_string>           listAgentType;
+                navigation.collectBakedAgentTypes( listAgentType );
+                if ( listAgentType.empty() )
                 {
                     outValue.setText( "no navmesh baked yet" );
                     return false;
                 }
                 // 대상이 내비 에이전트면 그 종류의 경로다(행위자 종류마다 영역 비용이 다르다 — 화염 정령은 용암을 지난다). 아니면 첫 베이크된 종류다.
                 const NavMeshAgentComponent* pAgent    = pStart->getComponent<NavMeshAgentComponent>();
-                const hashed_string          agentType = pAgent != nullptr ? pAgent->getAgentType() : agentTypes.front();
+                const hashed_string          agentType = pAgent != nullptr ? pAgent->getAgentType() : listAgentType.front();
                 if ( pAgent != nullptr && navigation.findNavMesh( agentType ) == nullptr )
                 {
                     outValue.setText( "the target's agent type has no navmesh baked yet" );
@@ -133,10 +133,10 @@ namespace sw
             {
                 if ( pManager == nullptr )
                     return false;
-                vector<NavStreamStats> statsList;
-                pManager->getSubsystem<SceneNavigationSubsystem>().collectStreamStats( statsList );
+                vector<NavStreamStats> listStats;
+                pManager->getSubsystem<SceneNavigationSubsystem>().collectStreamStats( listStats );
                 float64 sum = 0.0;
-                for ( const NavStreamStats& stats : statsList )
+                for ( const NavStreamStats& stats : listStats )
                 {
                     sum += static_cast<float64>( stats.*member );
                 }
@@ -157,7 +157,7 @@ namespace sw
                 NavPath path;
                 if ( tryGetQueryPath( query, outValue, path ) == false )
                     return false;
-                outValue.setNumber( path._linkCrossings.size() );
+                outValue.setNumber( path._listLinkCrossing.size() );
                 return true;
             }
         };

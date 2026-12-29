@@ -119,8 +119,8 @@ namespace sw::editor
         UIScreen* findPreviewScreen() const;
         /** @brief 미리보기 렌더 텍스처(`_targetPath`)의 RHI 핸들입니다. 아직 없거나 GPU 에 올라가지 않았으면 0 입니다. */
         RHITextureHandle findTargetTexture() const;
-        /** @brief 툴바 테마 콤보에 올릴 테마 이름을 목록 순서로 @p outNames 에 채웁니다(비우고 채운다). 테마 서비스는 Model 안에서만 찾는다. */
-        static void collectThemeNames( vector<hashed_string>& outNames );
+        /** @brief 툴바 테마 콤보에 올릴 테마 이름을 목록 순서로 @p outListName 에 채웁니다(비우고 채운다). 테마 서비스는 Model 안에서만 찾는다. */
+        static void collectThemeNames( vector<hashed_string>& outListName );
         /** @brief 마지막으로 열지 못한 까닭입니다. 비면 오류가 없다. */
         const string& getError() const { return _error; }
 
@@ -139,7 +139,7 @@ namespace sw::editor
         const hashed_string&           getTheme() const { return _theme; }
         void                           setTheme( const hashed_string& theme ) { _theme = theme; }
         /** @brief 언어 콤보의 코드 목록입니다(첫 줄 = 게임 언어). */
-        const vector<string>& getLanguageChoices() const { return _languages; }
+        const vector<string>& getLanguageChoices() const { return _listLanguage; }
         /** @brief 고른 언어 코드입니다. 비면 게임 언어 그대로입니다. */
         const string& getLanguage() const { return _language; }
         /** @brief 언어 콤보의 @p index 번째 줄을 고릅니다. */
@@ -183,7 +183,7 @@ namespace sw::editor
          * @details 게임 모듈이 내려가면 목록의 타입 포인터가 끊긴다 — 프레임 간격으로 모으면 그 사이에 끊긴 포인터를 읽는다.
          */
         void                           refreshPalette();
-        const vector<const TypeInfo*>& getPaletteTypes() const { return _paletteTypes; }
+        const vector<const TypeInfo*>& getPaletteTypes() const { return _listPaletteType; }
         const hashed_string&           getPaletteType() const { return _paletteType; }
         void                           setPaletteType( const hashed_string& typeName ) { _paletteType = typeName; }
         /** @brief 위젯 타입 @p typeName 을 @p pTarget 에 붙이고(패널이면 그 안에, 아니면 그 뒤에) 되돌리기 항목을 남깁니다. 붙였으면 true 입니다. */
@@ -299,18 +299,18 @@ namespace sw::editor
         unique_ptr<UndoRecorder>          _pUndoRecorder;       ///< 패널 문서의 스택에 되돌리기를 올린다(모델이 사라지면 그 명령이 빠진다). 포인터라 헤더가 되돌리기 배관을 끌지 않는다(MVVM View include 계약)
         Delegate<void( bool )>            _onDirtyChanged;      ///< 문서 dirty 를 패널에 알린다
         Delegate<void()>                  _onTargetReleasing;   ///< 렌더 텍스처를 놓기 직전에 뷰에 알린다
-        vector<UIPreviewWidgetRow>        _rows;                ///< 위젯 목록 행. 트리나 그 구조 세대가 바뀔 때만 다시 짓는다
-        const WidgetTree*                 _pRowTree;            ///< `_rows` 를 지은 트리
-        uint64                            _rowTreeGeneration;   ///< `_rows` 를 지은 때의 `WidgetTree::getStructureGeneration`(세대는 1 부터)
-        vector<string>                    _languages;           ///< 언어 콤보의 코드(첫 줄 = 게임 언어)
-        vector<BaselineValue>             _baselines;           ///< 고른 위젯의 프로퍼티 기준 값
+        vector<UIPreviewWidgetRow>        _listRow;             ///< 위젯 목록 행. 트리나 그 구조 세대가 바뀔 때만 다시 짓는다
+        const WidgetTree*                 _pRowTree;            ///< `_listRow` 를 지은 트리
+        uint64                            _rowTreeGeneration;   ///< `_listRow` 를 지은 때의 `WidgetTree::getStructureGeneration`(세대는 1 부터)
+        vector<string>                    _listLanguage;        ///< 언어 콤보의 코드(첫 줄 = 게임 언어)
+        vector<BaselineValue>             _listBaseline;        ///< 고른 위젯의 프로퍼티 기준 값
         optional<PendingPropertyEdit>     _pendingPropertyEdit; ///< 쥔 상호작용 구간(그리드 끌기 · 글 칸). 끝나면 되돌리기 항목 하나가 된다
-        vector<const TypeInfo*>           _paletteTypes;        ///< 팔레트의 위젯 타입(이름순)
+        vector<const TypeInfo*>           _listPaletteType;     ///< 팔레트의 위젯 타입(이름순)
         hashed_string                     _paletteType;         ///< 팔레트에서 고른 타입(Add 가 붙인다)
         string                            _openedDocument;      ///< 지금 미리보기 화면의 문서
         string                            _targetPath;          ///< 지금 렌더 텍스처 경로
         string                            _nextTargetPath;      ///< `syncPreview` 가 프레임마다 다시 쓰는 크기 맞춘 경로(칸을 다시 써 프레임 할당이 없다)
-        vector<Widget*>                   _watchWidgets;        ///< `updateWatchValues` 가 프레임마다 다시 채우는 문서 순서 위젯 목록
+        vector<Widget*>                   _listWatchWidget;     ///< `updateWatchValues` 가 프레임마다 다시 채우는 문서 순서 위젯 목록
         string                            _error;               ///< 마지막으로 열지 못한 까닭
         string                            _language;            ///< 고른 언어 코드. 빈 값 = 게임 언어 그대로
         hashed_string                     _theme;               ///< 빈 이름 = 게임의 지금 테마

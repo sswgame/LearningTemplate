@@ -66,20 +66,22 @@ COMPONENT_SUFFIX = "Component"
 VARIABLE_TYPES = ("member", "constant", "variable")
 _NAME_HEAD = r"(?:s_|t_|_)?"                                # 범위 접두어
 _TYPE_HEAD = r"(?:k|pInOut|pOut|inout|out|pp|p)"            # 형식 접두어 앞에 오던 머리 — 뒤 낱말은 대문자로 시작한다
-#: 어떤 형식이든 막는 접두어 꼴(갈래 → 꼴 · 안내). 낱말로 읽을 수 있는 `list` · `map` · `unique` 는 선언 형식을 아는 `CONTAINER_NAME` 이 본다
+#: 어떤 형식이든 막는 접두어 꼴(갈래 → 꼴 · 안내)
 SHAPE_PREFIXES = {
-    "static": (re.compile(r"_[st]_"), "private 정적 · 스레드 지역 변수도 `s_` · `t_` 로 시작한다(`_s_` · `_t_` 를 쓰는 게임 엔진이 없다 — 유니티 · CryEngine `s_`)"),
-    "outb": (re.compile(_NAME_HEAD + r"(?:pp?)?(?:in)?outb[A-Z]"), "bool 출력 인자는 `bOut…` · `bInOut…` 이다(언리얼 `bOutResult`)"),
-    "kb": (re.compile(_NAME_HEAD + r"kb[A-Z]"), "상수는 `k` 뒤에 형식 접두어 없이 뜻만 적는다(`kShipping`)"),
+    "kb": (re.compile(_NAME_HEAD + r"kb[A-Z]"), "상수는 `k` 뒤에 `b` · `p` 없이 뜻만 적는다(`kShipping`)"),
     "num": (re.compile(_NAME_HEAD + r"(?:num|kNum)[A-Z]"), "개수 변수는 `xCount` 다(`threadCount` · `kShardCount` — NamingCpp One verb per concept 아래 개수 줄)"),
-    "arr": (re.compile(_NAME_HEAD + rf"(?:arr|{_TYPE_HEAD}Arr)[A-Z]\w"), "배열 이름은 복수 명사다(`_corners` · `kRanges`, 언리얼 `FVector Corners[8]`)"),
 }
-#: 컨테이너 형식으로 선언한 이름의 옛 형식 접두어(`collect_container_declarations` 의 갈래 → 꼴 · 안내). `listA` 처럼 한 글자만 붙은 이름은 낱말 그대로 읽혀 받는다
-CONTAINER_NAME = {
-    "list": (re.compile(_NAME_HEAD + rf"(?:list|{_TYPE_HEAD}List)[A-Z]\w"), "목록 이름은 복수 명사다(`_items` · `outItems`, 언리얼 `TArray<AActor*> Actors`). 명사가 아니면 `…List`"),
-    "map": (re.compile(_NAME_HEAD + rf"(?:map|{_TYPE_HEAD}Map)[A-Z]\w"), "연관 컨테이너 이름은 `키To값`(`_idToName`) 이나 `…Map` 이다(언리얼 `TMap<…> NameToIndex`)"),
-    "unique": (re.compile(_NAME_HEAD + rf"(?:unique|{_TYPE_HEAD}Unique)[A-Z]\w"), "집합 이름은 `…Set` 이나 복수 명사다(언리얼 `TSet<FName> VisitedNodes`)"),
+#: 선언 형식을 보고 막는 이름(`collect_container_declarations` 의 갈래 → 안내)
+CONTAINER_HINT = {
+    "list": "목록은 `list` + 단수(`_listItem` · `outListItem`)",
+    "arr": "고정 배열은 `arr` + 단수(`_arrCorner` · `kArrRange`)",
+    "map": "연관 컨테이너는 `map` + 내용(`_mapIDToName`)",
+    "unique": "집합은 `unique` + 단수(`_uniqueOutputID`)",
+    "outb": "bool 출력 인자는 `outb…` · `inoutb…`(`outbChanged`)",
 }
+CONTAINER_PREFIXED = re.compile(_NAME_HEAD + rf"(?:(?:list|arr|map|unique)|{_TYPE_HEAD}(?:List|Arr|Map|Unique))[A-Z0-9]")
+CONTAINER_TAIL = {"list", "array", "map", "set"}   # 접두어 대신 꼬리로 적은 컨테이너(`itemList` · `idToNameMap`)
+LINK_WORDS = {"by", "in", "of", "to", "for", "with", "at", "from", "per", "on", "under"}   # 앞 낱말이 이름의 명사다(`itemsByID`)
 PLURAL_ENDINGS = (("ies", "y"), ("ves", "f"), ("es", ""), ("s", ""))   # 복수 끝 → 단수 끝(앞에서부터 맞는 것 모두 본다)
 
 
@@ -441,7 +443,7 @@ class NameTable:
         return found
 
     def find_singular(self, word: str) -> str:
-        """@p word 가 아는 낱말 · 범위 낱말의 복수 꼴이면 그 단수, 아니면 @p word 그대로 — 컨테이너 이름이 복수 명사라(NamingCpp) 복수마다 표에 줄을 더하지 않는다."""
+        """@p word 가 아는 낱말 · 범위 낱말의 복수 꼴이면 그 단수, 아니면 @p word 그대로 — 함수 · 열거자 이름의 복수(`collectItems`)마다 표에 줄을 더하지 않는다."""
         if word in self.known or word in self.scoped or len(word) < 3:
             return word[:1] if len(word) == 2 and word[1] == "s" else word   # 한 글자의 복수(`xs`)는 한 글자다 — 한 글자 낱말은 보지 않는다
         list_candidate = [self.irregular_plurals.get(word, "")] + [word[:-len(plural)] + singular for plural, singular in PLURAL_ENDINGS if word.endswith(plural)]
@@ -458,7 +460,7 @@ class NameTable:
         return [Row("word", name, found[0], path, found[1]) for category, name in dict.fromkeys(list_name) if (found := self.find_word_problem(category, name, path)) is not None]
 
     def classify_prefixes(self, path: str, code: str, list_name: Iterable[tuple[str, str]]) -> list[Row]:
-        """prefix 판정 — 게임 엔진이 쓰지 않는 접두어 꼴(`SHAPE_PREFIXES`)과 컨테이너 형식으로 선언한 이름의 형식 접두어(`CONTAINER_NAME`)."""
+        """prefix 판정 — 막는 접두어 꼴(`SHAPE_PREFIXES`)과, 컨테이너 · bool 출력으로 선언했는데 형식 접두어 없이 복수 명사 · `…List` · `…Map` · `…Set` 으로 지은 이름."""
         list_row: list[Row] = []
 
         def record(key: str, name: str, hint: str) -> None:
@@ -470,11 +472,18 @@ class NameTable:
                 for key, (shape, hint) in SHAPE_PREFIXES.items():
                     if shape.match(name):
                         record(key, name, hint)
-        for key, name in dict.fromkeys(collect_container_declarations(code) if CONTAINER_NAME else ()):
-            shape, hint = CONTAINER_NAME[key]
-            if shape.match(name):
-                record(key, name, hint)
+        for key, name in dict.fromkeys(collect_container_declarations(code)):
+            if key == "outb" or (CONTAINER_PREFIXED.match(name) is None and self.is_plural_name(name)):
+                record(key, name, CONTAINER_HINT[key])
         return list_row
+
+    def is_plural_name(self, name: str) -> bool:
+        """@p name 이 복수 명사(`_items` · `itemsByID`)나 컨테이너 꼬리(`itemList`)로 지은 이름인가. `list` · `outSet` 처럼 컨테이너 자체를 부르는 낱말 하나와 바이트 버퍼(`…Bytes`)는 아니다."""
+        words = split_lower_words(name, "variable")
+        if not words or words[-1] == "bytes":
+            return False
+        list_noun = [words[-1]] + [words[index - 1] for index, word in enumerate(words) if index and word in LINK_WORDS][:1]
+        return (len(words) > 1 and words[-1] in CONTAINER_TAIL) or any(noun in self.irregular_plurals or (noun not in self.known and self.find_singular(noun) != noun) for noun in list_noun)
 
     def classify_acronyms(self, path: str, code: str) -> list[Row]:
         """약어를 첫 글자만 대문자로 쓴 이름 — 파일 · 폴더 이름과 C++ 식별자."""
@@ -556,10 +565,9 @@ def _compile_banned_names(list_name: tuple[str, ...]) -> re.Pattern:
 # - timing — 배포에 컴파일되는 헤더(`Source/Core` · `Foundation` · `Engine` · `GameFramework` 의 `DevTools` · `Editor` · `Dev` 밖)에 `get…(Nanoseconds|Microseconds|Milliseconds)`
 #   꼴 접근자를 선언하면 실패한다 — 감시 값 재료로 프레임마다 시계를 읽어 칸에 쌓고 공개 접근자로 읽는 모양이 배포에 남았다(2026-11-21 `GameModeComponent::getLastStepMicroseconds`).
 #   시간은 프로파일러 구간(`SW_PROFILE_SCOPE`)으로 재고 감시 값이 그 구간을 읽는다. 시계 형식 자체 · 계산한 예산처럼 측정이 아닌 이름은 `_timingAccessorKeep` 에 까닭과 함께.
-# - prefix — 게임 엔진(언리얼 · 유니티 · Godot · CryEngine)이 쓰지 않는 접두어 꼴을 막는다: 컨테이너 형식 접두어(`listItem` · `arrCorner` · `mapIDToName` · `uniqueID` —
-#   엔진은 복수 명사 · `…Map` · `…Set`), bool 출력 `outb…`(언리얼 `bOut…`), private 정적 `_s_` · `_t_`(엔진은 `s_`), bool 상수 `kb…`, 개수 변수 `num…`(규칙은 `xCount`). `list` · `map` · `unique` 는
-#   낱말로도 읽혀(`mapSize` · `listView` · `uniqueName`) 컨테이너 형식으로 선언한 이름만 본다. 낱말 표는 낱말이 있는지만 봐서 접두어의 자리 · 뜻을 보지 못한다
-#   (2026-12-28 접두어 이름 약 1 만 개를 전수 개명한 뒤 새로 들어오지 않게 둔다). 복수 낱말은 단수가 표에 있으면 받는다(`_irregularPlurals` 는 불규칙 복수).
+# - prefix — 컨테이너 형식으로 선언한 이름은 형식 접두어 + 단수다(`_listItem` · `kArrRange` · `_mapIDToName` · `_uniqueOutputID`, docs/agents/NamingCpp.md Pointers and containers).
+#   사용자가 정한 컨벤션이라 업계 관례(복수 명사)보다 앞선다 — 2026-12-28 에 승인 없이 복수 명사로 바꾼 이름을 되돌리고(2026-12-29) 복수 꼴을 막는다.
+#   bool 출력 인자는 `outb…` 다. 형식을 모르는 `auto` 와 접두어 없는 단수 이름(`path`)은 보지 않는다. 상수 `kb…` 와 개수 변수 `num…`(규칙은 `xCount`)도 막는다.
 # - 이름 하나씩의 예외는 `_keep`, 전수 개명한 옛 이름은 이름 이력 표(`Scripts/lint/tables/NamingWordsBannedNames.json` 의 `_bannedNames`, C++ 는 주석 · 문자열 밖 코드, 스크립트는 선언 · 파일 · CLI 명령 이름을 본다).
 # - 개념표(`_concepts` — 개념 → 고른 낱말 · 동의어)는 판정을 따로 두지 않는다. 동의어마다 막는 줄(`_banned` · `_bannedTerms` · `_bannedPhrases` · `_scopedWords`)이 있어야 하고,
 #   `naming-census` 가 개념마다 동의어 수를 낸다.
@@ -783,12 +791,12 @@ class NamingWordsRule(LintRule):
         assert find_code_problems(suffix_code, suffix_table, "a.cpp")["suffix"] == found - {"YawUtil"}   # Util 짝은 헤더만
 
         code = strip_comments_and_strings("#define SW_SCENE_WATCH 1\nenum class Mode { Idle, Walk };\nusing Alias = int;\nstruct SceneWalkKey {};\n"
-                         "void hoverMark( int bOutChanged, const Foo& inoutCrumbs ) { float _walkSpeed = 1; const int kMaxCount = 2; }")
+                         "void hoverMark( int outbChanged, const Foo& inoutListCrumb ) { float _walkSpeed = 1; const int kMaxCount = 2; }")
         declared = set(collect_declarations(code))
         for item in (("macro", "SW_SCENE_WATCH"), ("enumerator", "Walk"), ("alias", "Alias"), ("type", "SceneWalkKey"), ("function", "hoverMark"),
-                     ("variable", "bOutChanged"), ("variable", "inoutCrumbs"), ("member", "_walkSpeed"), ("constant", "kMaxCount")):
+                     ("variable", "outbChanged"), ("variable", "inoutListCrumb"), ("member", "_walkSpeed"), ("constant", "kMaxCount")):
             assert item in declared, (item, declared)
-        assert split_lower_words("bOutChanged", "variable") == ["changed"] and split_lower_words("inoutCrumbs", "variable") == ["crumbs"]
+        assert split_lower_words("outbChanged", "variable") == ["changed"] and split_lower_words("inoutListCrumb", "variable") == ["crumb"]
         assert split_lower_words("D3D12Vector3D", "type") == ["vector"] and split_lower_words("setAxisTags", "function") == ["set", "axis", "tags"]
         assert collect_path_names("Source/Game/Samples/Walk/WalkPath.h") == [("folder", "Game"), ("folder", "Samples"), ("folder", "Walk"), ("file", "WalkPath")]
         table_words = {"_words": {"a": ["scene", "key", "speed", "area", "mark", "hover", "rc", "at", "panel", "project"], "b": ["ghost"]}, "_keep": {},
@@ -877,14 +885,15 @@ class NamingWordsRule(LintRule):
         assert _find_bad_words("gv_editorUiScale", acronyms) == []
         assert _find_bad_words("kArrUv2", acronyms) == ["Uv2"]
 
-        # prefix — 접두어 꼴과 컨테이너 형식으로 선언한 이름
+        # prefix — 막는 접두어 꼴과 접두어 없이 복수로 지은 컨테이너 이름
         prefix_code = strip_comments_and_strings(
-            "struct A { static int32 _s_count; static thread_local int32* _t_pCurrent; static int32 s_count; vector<int32> _listItem; vector<int32> _items; float32 _arrCorner[4]; float32 _corners[4]; };"
-            "void f( bool& outbChanged, bool& bOutChanged, vector<int32>& outListItem, vector<int32>& outItems, const unordered_map<int32, vector<pair<int32, int32>>>& mapIDToRow, int32 mapSize );"
-            "constexpr bool kbShipping = true; constexpr int32 kNumShards = 4; uint32 numberOfTries = 0; constexpr int32 kArrRange[] = { 1 }; unordered_set<int32> uniqueID; string uniqueName; vector<int32> listA; ListView listView; unordered_map<int32, int32> idToName;")
-        prefix_found = {(row.key, row.name) for row in NameTable(table).classify_prefixes("a.h", prefix_code, collect_declarations(prefix_code))}
-        assert prefix_found == {("static", "_s_count"), ("static", "_t_pCurrent"), ("list", "_listItem"), ("arr", "_arrCorner"), ("outb", "outbChanged"), ("list", "outListItem"),
-                                ("map", "mapIDToRow"), ("kb", "kbShipping"), ("num", "kNumShards"), ("arr", "kArrRange"), ("unique", "uniqueID")}, prefix_found   # 음성: 복수 명사 · 낱말로 읽는 map · list · unique · 한 글자 꼬리
+            "struct A { vector<int32> _listItem; vector<int32> _items; mutable vector<int32> _tags SW_GUARDED_BY( _mutex ); float32 _arrCorner[4]; float32 _corners[4]; EnumArray<int32, B> _arrSlot; vector<uint8> _payloadBytes; };"
+            "void f( bool& outbChanged, bool& bOutChanged, vector<int32>& outListItem, vector<int32>& outItems, vector<int32>& outList, const unordered_map<int32, vector<pair<int32, int32>>>& rowMap, int32 mapSize );"
+            "constexpr bool kbShipping = true; constexpr int32 kNumShards = 4; uint32 numberOfTries = 0; constexpr int32 kRanges[] = { 1 }; unordered_set<int32> itemsByID; string uniqueName; vector<int32> path; int32 items = 0;")
+        prefix_table = dict(table, _words={"a": ["item", "tag", "corner", "range", "row", "path", "by", "id", "changed", "slot"], "b": []})
+        prefix_found = {(row.key, row.name) for row in NameTable(prefix_table).classify_prefixes("a.h", prefix_code, collect_declarations(prefix_code))}
+        assert prefix_found == {("list", "_items"), ("list", "_tags"), ("arr", "_corners"), ("list", "outItems"), ("map", "rowMap"),
+                                ("kb", "kbShipping"), ("num", "kNumShards"), ("arr", "kRanges"), ("unique", "itemsByID")}, prefix_found   # 음성: 접두어 + 단수 · 접두어 없는 단수 · 컨테이너 자체 이름 · 바이트 버퍼 · 스칼라
         plural_table = {"_words": {"a": ["item", "entry", "child", "box", "leaf", "status"], "b": []}, "_keep": {}, "_scopedWords": {"lane": {"paths": ["Source/Game"], "hint": "h"}},
                         "_irregularPlurals": {"children": "child"}}
         found = find_word_problems([("member", "_items", "Source/a.h"), ("member", "_entries", "Source/a.h"), ("member", "_children", "Source/a.h"), ("member", "_boxes", "Source/a.h"),
@@ -929,7 +938,7 @@ TRY_VERB = re.compile(rf"(?:get|find|make|compute|resolve|sample){NAME_END}")
 QUERY_VERB = re.compile(rf"(?:find|is|has|can|compute|count|get|peek){NAME_END}")
 REQUIRE_VERB = re.compile(rf"require{NAME_END}")
 GET_OR_CREATE_WORD = re.compile(rf"(?:OrAdd|AndCache|^find\w*?Or(?:Create|Make|Insert|Load|Build)|^getOr(?:Load|Make|Insert|Build)){NAME_END}")   # find 는 없을 수 있다는 약속이라 만드는 조회가 아니다
-OUTPUT_PARAMETER = re.compile(r"[&*]\s*(?:out[A-Z]\w*|bOut[A-Z]\w*|pp?Out\w*)")   # NamingCpp Parameters 의 출력 인자 이름
+OUTPUT_PARAMETER = re.compile(r"[&*]\s*(?:out[A-Zb]\w*|pp?Out\w*)")   # NamingCpp Parameters 의 출력 인자 이름
 MUTABLE_RESULT = re.compile(r"[iI]terator|_reference\b|\bspan\b|[a-z]View\b|^decltype|^auto\b")   # 값으로 돌려줘도 고칠 자리다(`AudioBlockView`). `string_view` 는 읽기만 한다
 GET_OR_NAME = re.compile(r"(?:get|find)Or[A-Z]")
 FORMAT_TAG = re.compile(r'^\s*(?:static\s+|inline\s+)*constexpr\s+(?:sw::)?(?:State)?FormatDesc\s+\w+\{\s*"(.{4})"', re.M)   # 줄 머리부터 맞춰 주석의 예를 뺀다
@@ -1033,7 +1042,7 @@ class NamingContractsRule(LintRule):
 
         bad = ("namespace sw {\nstruct Foo {\n    [[nodiscard]] bool getValue( int32 id, float3& outValue ) const;\n    static bool makeKey( uint8* pOutKey );\n"
                "    bool isReady() { return _b = true; }\n    const vector<int32>& getRows();\n    SW_API virtual int32 countRows() = 0;\n    uint32 findOrAddSlot( int32 id ) const;\n};\n"
-               "bool findHit( const vector<pair<int32, int32>>& rows, Hit& outHit );\nbool getFlag( int32 id, bool& bOutSet );\nexpected<void, Error> requireWritable( const Path& path );\nshared_ptr<Foo> loadAndCache( string_view path );\n}\n")
+               "bool findHit( const vector<pair<int32, int32>>& rows, Hit& outHit );\nbool getFlag( int32 id, bool& outbSet );\nexpected<void, Error> requireWritable( const Path& path );\nshared_ptr<Foo> loadAndCache( string_view path );\n}\n")
         assert labels(bad) == {("try-out", "Foo::getValue"), ("try-out", "Foo::makeKey"), ("mutable-query", "Foo::isReady"), ("mutable-query", "Foo::getRows"), ("mutable-query", "Foo::countRows"),
                                ("get-or-create", "Foo::findOrAddSlot"), ("try-out", "findHit"), ("try-out", "getFlag"), ("failing-require", "requireWritable"), ("get-or-create", "loadAndCache")}, labels(bad)
         assert labels("Foo* findOrCreateFoo( int32 id );\nFoo* getOrLoadFoo( int32 id );\n") == {("get-or-create", "findOrCreateFoo"), ("get-or-create", "getOrLoadFoo")}

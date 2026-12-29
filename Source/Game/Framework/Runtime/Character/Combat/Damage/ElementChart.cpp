@@ -16,10 +16,10 @@
 namespace sw
 {
     ElementChart::ElementChart()
-        : _elements{}
-        , _ruleMap{}
-        , _statusChances{}
-        , _reactions{}
+        : _listElement{}
+        , _mapRule{}
+        , _listStatusChance{}
+        , _listReaction{}
     {
     }
 
@@ -28,7 +28,7 @@ namespace sw
         ElementReactionResult result;
         if ( trigger.empty() )
             return result;
-        for ( const ElementReactionParams& reaction : _reactions )
+        for ( const ElementReactionParams& reaction : _listReaction )
         {
             if ( reaction._aura != inoutAura || reaction._trigger != trigger )
                 continue;
@@ -44,12 +44,12 @@ namespace sw
     {
         if ( element.empty() || hasElement( element ) )
             return;
-        _elements.push_back( element );
+        _listElement.push_back( element );
     }
 
     bool ElementChart::hasElement( const hashed_string& element ) const
     {
-        return VectorUtil::contains( _elements, element );
+        return VectorUtil::contains( _listElement, element );
     }
 
     bool ElementChart::setMultiplier( const hashed_string& attack, const hashed_string& defend, float32 multiplier )
@@ -59,7 +59,7 @@ namespace sw
             SW_LOG_ERROR_ID( "ElementChart.ElementChartRefusedMultiplierMust", "ElementChart: refused multiplier %# for %# -> %# - it must not be negative", multiplier, attack.c_str(), defend.c_str() );
             return false;
         }
-        _ruleMap[attack][defend] = multiplier;
+        _mapRule[attack][defend] = multiplier;
         return true;
     }
 
@@ -67,22 +67,22 @@ namespace sw
     {
         ElementStatusChance entry = statusChance;
         entry._chance             = MathUtil::saturate( entry._chance );
-        _statusChances.push_back( entry );
+        _listStatusChance.push_back( entry );
     }
 
     float32 ElementChart::getMultiplier( const hashed_string& attack, const hashed_string& defend ) const
     {
-        const auto attackIter = _ruleMap.find( attack );
-        if ( attackIter == _ruleMap.end() )
+        const auto attackIter = _mapRule.find( attack );
+        if ( attackIter == _mapRule.end() )
             return 1.0f;
         const auto defendIter = attackIter->second.find( defend );
         return defendIter != attackIter->second.end() ? defendIter->second : 1.0f;
     }
 
-    float32 ElementChart::computeMultiplier( const hashed_string& attack, const vector<hashed_string>& defends ) const
+    float32 ElementChart::computeMultiplier( const hashed_string& attack, const vector<hashed_string>& listDefend ) const
     {
         float32 multiplier = 1.0f;
-        for ( const hashed_string& defend : defends )
+        for ( const hashed_string& defend : listDefend )
         {
             multiplier *= getMultiplier( attack, defend );
         }
@@ -91,7 +91,7 @@ namespace sw
 
     hashed_string ElementChart::rollStatus( const hashed_string& element, DeterministicRandom32& random ) const
     {
-        for ( const ElementStatusChance& entry : _statusChances )
+        for ( const ElementStatusChance& entry : _listStatusChance )
         {
             if ( entry._element == element && random.nextChance( entry._chance ) )
                 return entry._status;
@@ -102,14 +102,14 @@ namespace sw
     XMLElementReadResult ElementChart::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
     {
         // 빈 표에 읽는다(`XMLCatalog` 가 새 값에 읽고 통과해야 옮긴다). 규칙 · 상태는 선언한 속성만 가리키므로 속성을 먼저 다 읽는다.
-        using Element                        = XMLCatalogElement<ElementChart>;
-        static constexpr Element kElements[] = {
+        using Element                          = XMLCatalogElement<ElementChart>;
+        static constexpr Element kArrElement[] = {
             Element::of<&ElementChart::loadElement>( "Element" ),
             Element::of<&ElementChart::loadRule>( "Rule" ).uncounted(),
             Element::of<&ElementChart::loadStatus>( "Status" ).uncounted(),
             Element::of<&ElementChart::loadReaction>( "Reaction" ).uncounted(),
         };
-        return XMLCatalogLoader::readInTableOrder( *this, root, context, kElements ); // 틀린 규칙 · 상태가 하나라도 있으면 파일째 읽지 않는다
+        return XMLCatalogLoader::readInTableOrder( *this, root, context, kArrElement ); // 틀린 규칙 · 상태가 하나라도 있으면 파일째 읽지 않는다
     }
 
     bool ElementChart::loadElement( const XMLNode& node, ValidationContext& context )

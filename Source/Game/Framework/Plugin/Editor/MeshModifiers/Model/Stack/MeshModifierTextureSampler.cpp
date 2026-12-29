@@ -34,12 +34,12 @@ namespace sw::editor
             uint64                        _contentHash = 0; ///< 디코드한 바이트의 내용 해시(`ContentHash`) — 다시 읽기는 쓰기 시각이 아니라 내용으로 판정한다
             int32                         _width       = 0; ///< 가로 텍셀 수
             int32                         _height      = 0; ///< 세로 텍셀 수
-            vector<float4>                _texels;          ///< 행 우선, 첫 행이 v = 0 쪽입니다
+            vector<float4>                _listTexel;       ///< 행 우선, 첫 행이 v = 0 쪽입니다
             atomic<MonotonicMilliseconds> _lastCheck{};     ///< 마지막으로 파일 내용을 본 시각
             atomic<MonotonicMilliseconds> _lastUse{};       ///< 마지막으로 표본한 시각 - 캐시 상한을 넘으면 오래된 것부터 내린다
 
-            bool   isValid() const { return _width > 0 && _height > 0 && _texels.empty() == false; }
-            size_t getByteSize() const { return _texels.size() * sizeof( float4 ); }
+            bool   isValid() const { return _width > 0 && _height > 0 && _listTexel.empty() == false; }
+            size_t getByteSize() const { return _listTexel.size() * sizeof( float4 ); }
             float4 sample( const float2& uv ) const override;
         };
 
@@ -84,7 +84,7 @@ namespace sw::editor
                 }
                 else
                 {
-                    if ( RawImageData::loadFloat4FromMemory( bytes.data(), bytes.size(), pTexture->_texels, pTexture->_width, pTexture->_height ) == false )
+                    if ( RawImageData::loadFloat4FromMemory( bytes.data(), bytes.size(), pTexture->_listTexel, pTexture->_width, pTexture->_height ) == false )
                         SW_LOG_WARNING_ID( "MeshModifierTextureSampler.MeshModifierTextureCould2", "Mesh modifier texture '%#' could not be decoded", string( assetPath ).c_str() );
                 }
                 return pTexture;
@@ -207,7 +207,7 @@ namespace sw::editor
 
             static const float4& texelAt( const DecodedTexture& texture, int32 x, int32 y )
             {
-                return texture._texels[static_cast<size_t>( y ) * static_cast<size_t>( texture._width ) + static_cast<size_t>( x )];
+                return texture._listTexel[static_cast<size_t>( y ) * static_cast<size_t>( texture._width ) + static_cast<size_t>( x )];
             }
 
             static float4 sampleBilinear( const DecodedTexture& texture, const float2& uv )

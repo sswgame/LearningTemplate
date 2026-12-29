@@ -71,18 +71,18 @@ namespace sw
     SceneAudioSubsystem::SceneAudioSubsystem( GameObjectManager& manager )
         : _listener{ "SceneAudioSubsystem.Listener", SW_DELEGATE_METHOD( RegistrationList<AudioListenerComponent>::ReleaseFunction, &SceneAudioSubsystem::releaseListener, this ) }
         , _emitter{}
-        , _emitterSortedList{}
-        , _emitterSnapshots{}
-        , _emitterMotions{}
-        , _zoneValues{}
-        , _zoneCurrentList{}
-        , _followedOneShots{}
+        , _listEmitterSorted{}
+        , _listEmitterSnapshot{}
+        , _listEmitterMotion{}
+        , _listZoneValue{}
+        , _listZoneCurrent{}
+        , _listFollowedOneShot{}
         , _manager{ manager }
         , _pAudioSubsystem{ findSubsystemFrom<AudioSubsystem>( manager.getSceneEngineSubsystems()._pEngineSubsystems ) }
         , _pEngineOverride{ nullptr }
         , _pOcclusionOverride{ nullptr }
         , _primaryListenerPosition{}
-        , _cameraPositions{}
+        , _listCameraPosition{}
         , _mutex{}
         , _pEngineConfig{ findSubsystemFrom<EngineConfig>( manager.getSceneEngineSubsystems()._pEngineSubsystems ) }
         , _occlusionCursor{ 0 }
@@ -107,23 +107,23 @@ namespace sw
             if ( ( _activeListenerMask & ( 1u << listenerIndex ) ) != 0 )
                 pEngine->setListener( listenerIndex, AudioListenerState{} );
         }
-        for ( const ZoneValue& value : _zoneValues )
+        for ( const ZoneValue& value : _listZoneValue )
         {
             if ( pEngine != nullptr )
                 pEngine->setSnapshotIntensity( value._snapshot, 0.0f );
         }
         // 남은 한 번 소리는 배속 1 로 마저 낸다.
-        for ( const FollowedOneShot& sound : _followedOneShots )
+        for ( const FollowedOneShot& sound : _listFollowedOneShot )
         {
             if ( pEngine == nullptr )
                 break;
             pEngine->setEmitter( sound._emitterID, sound._position, float3{}, 1.0f );
             pEngine->removeEmitter( sound._emitterID );
         }
-        _followedOneShots.clear();
+        _listFollowedOneShot.clear();
         _activeListenerMask = 0;
-        _zoneValues.clear();
-        _cameraPositions.clear();
+        _listZoneValue.clear();
+        _listCameraPosition.clear();
     }
 
     void SceneAudioSubsystem::onSceneCleared()
@@ -212,15 +212,15 @@ namespace sw
             collectEmitters();
             bListenerMoved = previousListenerPosition != _primaryListenerPosition;
         }
-        _emitterMotions.resize( _emitterSnapshots.size() );
-        engine::parallelFor( span<EmitterMotion>( _emitterMotions ), ParallelSchedule::byCost(), [this, deltaSeconds, bListenerMoved]( uint32 index, EmitterMotion& outMotion )
-        { computeEmitterMotion( *_emitterSnapshots[index], deltaSeconds, bListenerMoved, outMotion ); } );
+        _listEmitterMotion.resize( _listEmitterSnapshot.size() );
+        engine::parallelFor( span<EmitterMotion>( _listEmitterMotion ), ParallelSchedule::byCost(), [this, deltaSeconds, bListenerMoved]( uint32 index, EmitterMotion& outMotion )
+        { computeEmitterMotion( *_listEmitterSnapshot[index], deltaSeconds, bListenerMoved, outMotion ); } );
         // 엔진에 넣기(`setEmitter` — 엔진의 명령 줄)는 이 스레드가 사본(컴포넌트 id) 순서로 한다.
-        for ( size_t index = 0; index < _emitterSnapshots.size(); ++index )
+        for ( size_t index = 0; index < _listEmitterSnapshot.size(); ++index )
         {
-            const GameObject& owner = _emitterSnapshots[index]->getOwner();
+            const GameObject& owner = _listEmitterSnapshot[index]->getOwner();
             const float32     rate  = static_cast<const GameObjectManager&>( _manager ).getTimeClocks().computeScale( owner.getTimeClock() );
-            pEngine->setEmitter( _emitterSnapshots[index]->getEmitterID(), _emitterMotions[index]._position, _emitterMotions[index]._velocity, rate );
+            pEngine->setEmitter( _listEmitterSnapshot[index]->getEmitterID(), _listEmitterMotion[index]._position, _listEmitterMotion[index]._velocity, rate );
         }
         updateOcclusion( *pEngine, pScene3D, pScene2D );
         ScopedLock<mutex> lock{ _mutex };
@@ -231,12 +231,12 @@ namespace sw
     void SceneAudioSubsystem::followObjectClock( SoundPlayingID playingID, AudioEmitterID emitterID, const float3& position, const GameObject& source )
     {
         ScopedLock<mutex> lock{ _mutex };
-        _followedOneShots.push_back( FollowedOneShot{ playingID, emitterID, position, source.getHandle() } );
+        _listFollowedOneShot.push_back( FollowedOneShot{ playingID, emitterID, position, source.getHandle() } );
     }
 
     void SceneAudioSubsystem::updateFollowedOneShots( AudioEngine& audioEngine )
     {
-        VectorUtil::removeIf( _followedOneShots, [this, &audioEngine]( const FollowedOneShot& sound )
+        VectorUtil::removeIf( _listFollowedOneShot, [this, &audioEngine]( const FollowedOneShot& sound )
         {
             const GameObject* const pSource   = _manager.resolveGameObject( sound._source );
             const bool              bFinished = audioEngine.isPlaying( sound._playingID ) == false;
@@ -255,11 +255,11 @@ namespace sw
             pEngine->shiftWorldOrigin( delta );
         ScopedLock<mutex> lock{ _mutex };
         _primaryListenerPosition += delta;
-        for ( FollowedOneShot& sound : _followedOneShots )
+        for ( FollowedOneShot& sound : _listFollowedOneShot )
         {
             sound._position += delta;
         }
-        for ( optional<float3>& position : _cameraPositions )
+        for ( optional<float3>& position : _listCameraPosition )
         {
             if ( position.has_value() )
                 *position += delta;
@@ -280,7 +280,7 @@ namespace sw
     float32 SceneAudioSubsystem::getZoneIntensity( const hashed_string& snapshot ) const
     {
         ScopedLock<mutex>      lock{ _mutex };
-        const ZoneValue* const pValue = VectorUtil::findBy<&ZoneValue::_snapshot>( _zoneValues, snapshot );
+        const ZoneValue* const pValue = VectorUtil::findBy<&ZoneValue::_snapshot>( _listZoneValue, snapshot );
         return pValue != nullptr ? pValue->_intensity : 0.0f;
     }
 
@@ -314,7 +314,7 @@ namespace sw
             // 씬의 뷰 목록이 없으면(화면을 모으지 않는 테스트 · 서버) 받은 카메라 하나를 쓴다. 곧 볼 카메라(프리롤)는 목록에 없다.
             const uint32 viewCount   = _manager.getFrameViewCount();
             const uint32 cameraCount = MathUtil::min( MathUtil::max( viewCount, 1u ), AudioEngine::kMaxListenerCount );
-            _cameraPositions.resize( cameraCount );
+            _listCameraPosition.resize( cameraCount );
             for ( uint32 cameraIndex = 0; cameraIndex < cameraCount; ++cameraIndex )
             {
                 const CameraComponent* const pView = viewCount == 0 ? pCamera : _manager.getFrameView( cameraIndex );
@@ -322,14 +322,14 @@ namespace sw
                     continue;
                 AudioListenerState state;
                 state.setPose( pView->getWorldMatrix() );
-                state._velocity = SceneAudioSubsystemInternal::computeVelocity( state._position, _cameraPositions[cameraIndex], deltaSeconds );
+                state._velocity = SceneAudioSubsystemInternal::computeVelocity( state._position, _listCameraPosition[cameraIndex], deltaSeconds );
                 if ( pView->isOrthographic() )
                 {
                     state._mode            = AudioSpatialMode::Screen2D;
                     state._screenHalfWidth = pView->getOrthoHeight() * SceneAudioSubsystemInternal::kAssumedAspect * 0.5f;
                 }
-                state._bActive                = SW_TRUE;
-                _cameraPositions[cameraIndex] = state._position;
+                state._bActive                   = SW_TRUE;
+                _listCameraPosition[cameraIndex] = state._position;
                 if ( bHavePrimary == false )
                     _primaryListenerPosition = state._position;
                 bHavePrimary = true;
@@ -353,22 +353,22 @@ namespace sw
         // 정렬은 등록이 바뀐 프레임에만 한다 — 프레임마다는 정렬된 목록에서 쓸 수 있는 것만 거른다(순서 유지).
         if ( _bEmitterSortDirty == SW_TRUE )
         {
-            _emitterSortedList.clear();
+            _listEmitterSorted.clear();
             for ( AudioEmitterComponent* pEmitter : _emitter )
             {
-                _emitterSortedList.push_back( pEmitter );
+                _listEmitterSorted.push_back( pEmitter );
             }
-            VectorUtil::sort( _emitterSortedList, []( const AudioEmitterComponent* pLeft, const AudioEmitterComponent* pRight )
+            VectorUtil::sort( _listEmitterSorted, []( const AudioEmitterComponent* pLeft, const AudioEmitterComponent* pRight )
             {
                 return pLeft->getComponentID() < pRight->getComponentID();
             } );
             _bEmitterSortDirty = SW_FALSE;
         }
-        _emitterSnapshots.clear();
-        for ( AudioEmitterComponent* pEmitter : _emitterSortedList )
+        _listEmitterSnapshot.clear();
+        for ( AudioEmitterComponent* pEmitter : _listEmitterSorted )
         {
             if ( SceneAudioSubsystemInternal::isUsable( pEmitter ) )
-                _emitterSnapshots.push_back( pEmitter );
+                _listEmitterSnapshot.push_back( pEmitter );
         }
     }
 
@@ -406,7 +406,7 @@ namespace sw
                 pQuery = &physicsQuery;
             }
         }
-        const uint32 emitterCount = static_cast<uint32>( _emitterSnapshots.size() );
+        const uint32 emitterCount = static_cast<uint32>( _listEmitterSnapshot.size() );
         if ( pQuery != nullptr && emitterCount > 0 )
         {
             // 예산은 프레임마다 설정에서 읽어 다시 읽은 설정이 바로 닿게 한다. 설정 파일의 0 은 읽기가 거절하므로(`Min = 1`) 남는 빈 경우는 엔진 설정 없이 선 매니저뿐이다.
@@ -419,11 +419,11 @@ namespace sw
             for ( uint32 checkOffset = 0; checkOffset < checkCount; ++checkOffset )
             {
                 const uint32           index    = ( _occlusionCursor + checkOffset ) % emitterCount;
-                AudioEmitterComponent* pEmitter = _emitterSnapshots[index];
+                AudioEmitterComponent* pEmitter = _listEmitterSnapshot[index];
                 if ( pEmitter->usesOcclusion() == false )
                     continue;
                 // 자리는 `computeEmitterMotion` 이 같은 순서로 채운 칸이다
-                const float3&                 emitter = _emitterMotions[index]._position;
+                const float3&                 emitter = _listEmitterMotion[index]._position;
                 const optional<SceneLinkPath> path    = SceneLinkComponent::findShortestPath( _manager, _primaryListenerPosition, emitter );
                 pEmitter->setHeardThroughLink( path.has_value() );
                 if ( path.has_value() == false )
@@ -447,32 +447,32 @@ namespace sw
     {
         // 리버브 존 — 볼륨 규칙(`BlendVolumeComponent::blendAt`)으로 우선순위가 낮은 존부터 섞는다. 존 하나는 세기 목록을 "그 스냅샷 1, 나머지 0" 쪽으로 무게만큼 옮긴다.
         // 리스너처럼 프레임마다 넣는다(바뀐 것만 넣으면 겹쳐 뜬 앞 씬이 내려가며 0 으로 내린 값이 되살아나지 않는다). 이번에 거는 존이 없는 스냅샷은 0 으로 내린다.
-        _zoneCurrentList.clear();
-        vector<ZoneValue>& currentList = _zoneCurrentList;
+        _listZoneCurrent.clear();
+        vector<ZoneValue>& listCurrent = _listZoneCurrent;
         BlendVolumeComponent::blendAt( _manager.getComponentRegistry().getAll<AudioReverbZoneComponent>(), _primaryListenerPosition,
-                                       [&currentList]( const AudioReverbZoneComponent& zone, float32 weight )
+                                       [&listCurrent]( const AudioReverbZoneComponent& zone, float32 weight )
         {
             if ( zone.getSnapshot().empty() )
                 return; // 스냅샷이 없는 존은 아무 칸도 덮지 않는다(후처리 볼륨의 켠 칸 없음과 같다)
             bool bFound = false;
-            for ( ZoneValue& value : currentList )
+            for ( ZoneValue& value : listCurrent )
             {
                 const bool bTarget = value._snapshot == zone.getSnapshot();
                 value._intensity   = MathUtil::lerp( value._intensity, bTarget ? 1.0f : 0.0f, weight );
                 bFound             = bFound || bTarget;
             }
             if ( bFound == false )
-                currentList.push_back( ZoneValue{ zone.getSnapshot(), weight } );
+                listCurrent.push_back( ZoneValue{ zone.getSnapshot(), weight } );
         } );
-        for ( const ZoneValue& current : _zoneCurrentList )
+        for ( const ZoneValue& current : _listZoneCurrent )
         {
             audioEngine.setSnapshotIntensity( current._snapshot, current._intensity );
         }
-        for ( const ZoneValue& previous : _zoneValues )
+        for ( const ZoneValue& previous : _listZoneValue )
         {
-            if ( VectorUtil::containsBy<&ZoneValue::_snapshot>( _zoneCurrentList, previous._snapshot ) == false )
+            if ( VectorUtil::containsBy<&ZoneValue::_snapshot>( _listZoneCurrent, previous._snapshot ) == false )
                 audioEngine.setSnapshotIntensity( previous._snapshot, 0.0f );
         }
-        _zoneValues.swap( _zoneCurrentList );
+        _listZoneValue.swap( _listZoneCurrent );
     }
 } // namespace sw

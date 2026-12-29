@@ -5,7 +5,7 @@
 	<gameObjects>
 		<node id="1" name="ViewCamera">
 			<GameObject _schemaVersion="0" _name="ViewCamera" _bActive="true">
-				<_components>
+				<_listComponent>
 					<CameraComponent _localID="17709685451340727998" _componentName="CameraComponent"
 					                 _bActive="true"
 					                 _localPosition="0,1.4,-5"
@@ -21,12 +21,12 @@
 					                 _priority="10"
 					                 _role="Game"
 					                 _bOrthographic="false" />
-				</_components>
+				</_listComponent>
 			</GameObject>
 		</node>
 		<node id="2" name="Sun">
 			<GameObject _schemaVersion="0" _name="Sun" _bActive="true">
-				<_components>
+				<_listComponent>
 					<DirectionalLightComponent _localID="51927904365891271" _componentName="DirectionalLightComponent"
 					                           _bActive="true"
 					                           _localPosition="0,0,0"
@@ -41,12 +41,12 @@
 					                           _shadowExtent="8"
 					                           _shadowDistance="16"
 					                           _bCastShadow="true" />
-				</_components>
+				</_listComponent>
 			</GameObject>
 		</node>
 		<node id="3" name="Floor">
 			<GameObject _schemaVersion="0" _name="Floor" _bActive="true">
-				<_components>
+				<_listComponent>
 					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
 					               _bActive="true"
 					               _localPosition="0,0,0"
@@ -60,12 +60,12 @@
 					               _boundsRadius="0.866"
 					               _gpuSpinSeed="0"
 					               _bVisible="true" />
-				</_components>
+				</_listComponent>
 			</GameObject>
 		</node>
 		<node id="4" name="Lead">
 			<GameObject _schemaVersion="0" _name="Lead" _bActive="true">
-				<_components>
+				<_listComponent>
 					<SkeletalMeshComponent _localID="15127961318995883145" _componentName="SkeletalMeshComponent"
 					                       _bActive="true"
 					                       _localPosition="-1,0,0"
@@ -102,12 +102,12 @@
 					<PairedAnimationRestartTestComponent _localID="18135226774077271908" _componentName="PairedAnimationRestartTestComponent"
 					                                    _bActive="true"
 					                                    _restartDelay="0" />
-				</_components>
+				</_listComponent>
 			</GameObject>
 		</node>
 		<node id="5" name="Partner">
 			<GameObject _schemaVersion="0" _name="Partner" _bActive="true">
-				<_components>
+				<_listComponent>
 					<SkeletalMeshComponent _localID="15127961318995883145" _componentName="SkeletalMeshComponent"
 					                       _bActive="true"
 					                       _localPosition="1,0,0"
@@ -141,14 +141,14 @@
 					                          _pairedAnimationPath="guid:6b467fe664d56ca6293c02f253842736"
 					                          _role="Partner"
 					                          _bStartOnPlay="false" />
-				</_components>
+				</_listComponent>
 			</GameObject>
 		</node>
 		<node id="6" name="PairedAnimationNetSession">
 			<GameObject _schemaVersion="0" _name="PairedAnimationNetSession" _bActive="true">
-				<_components>
+				<_listComponent>
 					<PairedAnimationNetSessionComponent _localID="8986425461241644317" _componentName="PairedAnimationNetSessionComponent" _bActive="true" />
-				</_components>
+				</_listComponent>
 			</GameObject>
 		</node>
 	</gameObjects>

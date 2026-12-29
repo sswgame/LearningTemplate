@@ -80,8 +80,8 @@ namespace sw
             ScopedLock<mutex> lock{ _mutex };
             for ( uint32 index = 0; index < _entryCount; ++index )
             {
-                if ( _entries[index]._layoutHash == layoutHash )
-                    return _entries[index];
+                if ( _arrEntry[index]._layoutHash == layoutHash )
+                    return _arrEntry[index];
             }
             return nullopt;
         }
@@ -97,19 +97,19 @@ namespace sw
             ScopedLock<mutex>       lock{ _mutex };
             for ( uint32 index = 0; index < _entryCount; ++index )
             {
-                if ( _entries[index]._layoutHash == layoutHash )
-                    return _entries[index];
+                if ( _arrEntry[index]._layoutHash == layoutHash )
+                    return _arrEntry[index];
             }
             Entry made       = make();
             made._layoutHash = layoutHash;
             if ( made._index != kInvalidDescriptorIndex && _entryCount < kMaxEntryCount )
-                _entries[_entryCount++] = made;
+                _arrEntry[_entryCount++] = made;
             return made;
         }
 
     private:
         mutable mutex _mutex;
-        Entry         _entries[kMaxEntryCount]{};
+        Entry         _arrEntry[kMaxEntryCount]{};
         uint32        _entryCount{ 0 };
         uint32        _generation{ 1 }; ///< 0 은 "찾은 적 없음" 이라 1 부터다
     };
@@ -142,7 +142,7 @@ namespace sw
          */
         struct SlotBytes
         {
-            alignas( kSlotByteAlignment ) uint8 _byteArray[kSlotBytes]{};
+            alignas( kSlotByteAlignment ) uint8 _arrByte[kSlotBytes]{};
             uint32 _size{};
         };
         /// @brief 덩어리 하나의 바이트 수입니다. 머티리얼 페이지와 같은 크기라 다섯 백엔드가 이미 받는 버퍼 크기다(DX11 상수 버퍼 · WebGPU 균일 버퍼 묶음 한도 64 KiB).
@@ -200,14 +200,14 @@ namespace sw
         void ensureCapacity( IRHIDevice* pDevice, uint32 needed );
 
         /** @brief 지금 묶음에 만들어 둔 슬롯 수입니다. */
-        uint32 getSlotCount() const { return static_cast<uint32>( _frameSlots[_currentFrameSlots]._slots.size() ); }
+        uint32 getSlotCount() const { return static_cast<uint32>( _arrFrameSlots[_currentFrameSlots]._listSlot.size() ); }
 
     private:
         /** @brief 한 프레임이 쓰는 덩어리 묶음입니다. 덩어리 버퍼와, 그것을 자른 슬롯(구간 · 디스크립터)이다. */
         struct FrameSlots
         {
-            vector<RHIBufferHandle> _chunks;
-            vector<Slot>            _slots;
+            vector<RHIBufferHandle> _listChunk;
+            vector<Slot>            _listSlot;
         };
 
         /** @brief @p frameSlots 에 덩어리를 하나 더 붙입니다. 버퍼나 디스크립터를 못 만들면 만든 것을 되돌리고 false 입니다. */
@@ -216,7 +216,7 @@ namespace sw
         void growForTicket( uint32 ticket );
 
     private:
-        FrameSlots     _frameSlots[constant::render::kMaxFrameCountInFlight];
+        FrameSlots     _arrFrameSlots[constant::render::kMaxFrameCountInFlight];
         IRHIDevice*    _pDevice;            ///< `initialize` 의 장치. 기록 중 늘리기 · `reserveForRecording` 이 쓴다
         uint32         _frameSlotsCount;    ///< 돌려 쓰는 묶음 수(구간 쓰기가 그 자리에 가는 백엔드만 비행 중 프레임 수)
         uint32         _currentFrameSlots;  ///< 이번 프레임의 묶음

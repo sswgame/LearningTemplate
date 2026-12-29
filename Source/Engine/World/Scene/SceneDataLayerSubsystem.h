@@ -16,12 +16,12 @@
  * 묶음은 레이어 수가 적은 것부터 짓는다. 쿠커가 "대상의 레이어 ⊆ 가리키는 쪽의 레이어" 를 검사하므로(`SceneCooker`) 가리키는 쪽이 오를 때 대상은 늘 올라 있다.
  *
  * [상태 보존 — 스트리밍 셀과 같다(설계 "스트리밍 셀 경계 정합 · 저장")]
- * 레이어를 꺼 묶음을 내릴 때 오브젝트의 지금 상태를 떠 두고(`Scene::captureCellNodes` — 목적 `Snapshot`, 런타임 칸까지) 다시 켜면 그 상태로 짓는다(`_heldNodes`).
+ * 레이어를 꺼 묶음을 내릴 때 오브젝트의 지금 상태를 떠 두고(`Scene::captureCellNodes` — 목적 `Snapshot`, 런타임 칸까지) 다시 켜면 그 상태로 짓는다(`_listHeldNode`).
  * 세이브 복원이 매니저를 비우면(`onSceneCleared`) 묶음 · 켜진 레이어를 지키고 지은 표시만 지운다 — 다음 갱신이 다시 짓는다. 세이브 봉투는 묶음 오브젝트를 씬 섹션에서 빼고(`isGroupObject`)
  * 켜진 레이어와 묶음마다의 상태를 씬 몫에 싣는다(`captureSaveState` · `readSaveState` · `applySaveState`).
  *
  * [저장]
- * 짓지 않은 묶음의 씬 오브젝트는 문서 그대로 저장에 다시 쓴다(`Scene::serializeToDocument`, `_nodes` — 떠 둔 상태는 스냅숏이라 저작 파일에 쓰지 않는다). 그래서 레이어를 끈 채 열고 저장해도 그 씬 오브젝트를 잃지 않는다.
+ * 짓지 않은 묶음의 씬 오브젝트는 문서 그대로 저장에 다시 쓴다(`Scene::serializeToDocument`, `_listNode` — 떠 둔 상태는 스냅숏이라 저작 파일에 쓰지 않는다). 그래서 레이어를 끈 채 열고 저장해도 그 씬 오브젝트를 잃지 않는다.
  */
 #pragma once
 #include "Core/Base/Macros.h"
@@ -70,10 +70,10 @@ namespace sw
 
         /**
          * @brief 씬 @p scene 의 레이어와 레이어가 붙은 씬 오브젝트를 받고, 켜져 있는 묶음을 지금 짓습니다(`Scene::instantiate`). 레이어가 없거나 선언하지 않은 레이어에 붙은 씬 오브젝트는 오류를 남기고 받지 않습니다.
-         * @param layeredNodes 값으로 받아 묶음으로 옮겨 담는다(부르는 쪽이 더 안 쓰면 `std::move` — 씬 오브젝트 사본이 하나 줄어든다).
+         * @param listLayeredNode 값으로 받아 묶음으로 옮겨 담는다(부르는 쪽이 더 안 쓰면 `std::move` — 씬 오브젝트 사본이 하나 줄어든다).
          * @param bActivateAll 선언한 레이어를 모두 켭니다(쿠커 — 모든 씬 오브젝트를 지어 봐야 한다).
          */
-        void beginScene( Scene& scene, const SceneSettings& settings, vector<SceneDocument::GameObjectNode> layeredNodes, bool bActivateAll );
+        void beginScene( Scene& scene, const SceneSettings& settings, vector<SceneDocument::GameObjectNode> listLayeredNode, bool bActivateAll );
 
         /** @brief 씬을 내립니다(`Scene::shutdown`) — 묶음을 버리고 켜진 레이어 태그를 비웁니다. 받은 씬이 없으면 아무것도 하지 않습니다(다른 씬의 태그를 지우지 않게). */
         void endScene();
@@ -90,8 +90,8 @@ namespace sw
         [[nodiscard]] bool setLayerActive( string_view name, bool bActive );
         /** @brief 레이어 @p name 이 켜져 있으면 true 입니다. */
         [[nodiscard]] bool isLayerActive( string_view name ) const;
-        /** @brief @p layers 가 모두 켜져 있으면 true 입니다. 빈 목록은 true 입니다. */
-        [[nodiscard]] bool isEveryLayerActive( const vector<string>& layers ) const;
+        /** @brief @p listLayer 가 모두 켜져 있으면 true 입니다. 빈 목록은 true 입니다. */
+        [[nodiscard]] bool isEveryLayerActive( const vector<string>& listLayer ) const;
         /** @brief 켜진 레이어 집합이 바뀔 때마다 오르는 번호입니다. 레이어에 기댄 판정을 들고 있는 쪽이 다시 볼 때를 안다. */
         uint64 getActiveSerial() const { return _activeSerial; }
         /**
@@ -101,20 +101,20 @@ namespace sw
          */
         uint64 getGroupSerial() const { return _groupSerial; }
         /** @brief 켜진 레이어 이름을 정렬해 채웁니다(비우고 채웁니다). */
-        void collectActiveLayers( vector<string>& outLayers ) const;
+        void collectActiveLayers( vector<string>& outListLayer ) const;
         /** @brief 묶음 목록입니다(레이어 수 · 이름 순서). */
-        const vector<Group>& getGroups() const { return _groups; }
+        const vector<Group>& getGroups() const { return _listGroup; }
         /** @brief 묶음이 든 씬 오브젝트(문서 몫 · 떠 둔 몫)를 고치며 돕니다. 짓지 않은 묶음은 저장이 문서 몫을 그대로 쓰므로 에셋 경로 바꾸기(`Scene::remapAssetPaths`)가 함께 고친다. */
         template <typename FnVisit>
         void forEachHeldNode( FnVisit&& visitFunction )
         {
-            for ( Group& group : _groups )
+            for ( Group& group : _listGroup )
             {
-                for ( SceneDocument::GameObjectNode& node : group._nodes )
+                for ( SceneDocument::GameObjectNode& node : group._listNode )
                 {
                     visitFunction( node );
                 }
-                for ( SceneDocument::GameObjectNode& node : group._heldNodes )
+                for ( SceneDocument::GameObjectNode& node : group._listHeldNode )
                 {
                     visitFunction( node );
                 }
@@ -124,8 +124,8 @@ namespace sw
         /** @brief 세이브에 싣는 묶음 하나의 상태입니다. */
         struct SW_API SavedGroup
         {
-            vector<string>                        _layers;
-            vector<SceneDocument::GameObjectNode> _heldNodes;
+            vector<string>                        _listLayer;
+            vector<SceneDocument::GameObjectNode> _listHeldNode;
             bool                                  _bStateHeld{ false };
 
             void serializeState( StateIO& io );
@@ -133,8 +133,8 @@ namespace sw
         /** @brief 세이브의 데이터 레이어 몫입니다. 바이트 하나를 다 차지한다(읽기 끝에 남은 바이트가 없어야 한다). */
         struct SW_API SaveState
         {
-            vector<string>     _activeLayers;
-            vector<SavedGroup> _groups;
+            vector<string>     _listActiveLayer;
+            vector<SavedGroup> _listGroup;
 
             SW_DECLARE_STATE_IO();
         };
@@ -171,8 +171,8 @@ namespace sw
     private:
         Scene*                       _pScene; ///< 받은 씬(빌림)
         SceneSettings                _settings;
-        vector<Group>                _groups;
-        unordered_set<string>        _activeLayerSet;
+        vector<Group>                _listGroup;
+        unordered_set<string>        _uniqueActiveLayer;
         GameObjectGroupTable<uint32> _objectGroups; ///< 지은 묶음 오브젝트 id → 묶음 번호(`isGroupObject`)
         Subscription                 _layerTags;    ///< 켜진 레이어를 에셋 태그 `layer` 축에 더한 몫(`publishActiveLayers`)
         uint64                       _activeSerial; ///< `getActiveSerial`

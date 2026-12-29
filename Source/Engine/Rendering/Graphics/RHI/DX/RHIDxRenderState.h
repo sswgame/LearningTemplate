@@ -42,7 +42,7 @@ namespace sw
     /** @brief 렌더 상태 값을 D3D 값으로 옮깁니다. 표는 D3D12 값이고(위 static_assert 로 D3D11 과 같다) 상태를 더하고 줄을 잊으면 `EnumArray::makeKeyed` 가 컴파일을 멈춘다. */
     struct RHIDxRenderState
     {
-        static constexpr auto kBlends     = EnumArray<BlendFactor, D3D12_BLEND>::makeKeyed( {
+        static constexpr auto kArrBlend     = EnumArray<BlendFactor, D3D12_BLEND>::makeKeyed( {
             {               BlendFactor::Zero,           D3D12_BLEND_ZERO},
             {                BlendFactor::One,            D3D12_BLEND_ONE},
             {           BlendFactor::SrcColor,      D3D12_BLEND_SRC_COLOR},
@@ -55,14 +55,14 @@ namespace sw
             {BlendFactor::InvDestinationAlpha, D3D12_BLEND_INV_DEST_ALPHA},
             {   BlendFactor::SrcAlphaSaturate,  D3D12_BLEND_SRC_ALPHA_SAT},
         } );
-        static constexpr auto kBlendOps   = EnumArray<BlendOp, D3D12_BLEND_OP>::makeKeyed( {
+        static constexpr auto kArrBlendOp   = EnumArray<BlendOp, D3D12_BLEND_OP>::makeKeyed( {
             {            BlendOp::Add,          D3D12_BLEND_OP_ADD},
             {       BlendOp::Subtract,     D3D12_BLEND_OP_SUBTRACT},
             {BlendOp::ReverseSubtract, D3D12_BLEND_OP_REV_SUBTRACT},
             {            BlendOp::Min,          D3D12_BLEND_OP_MIN},
             {            BlendOp::Max,          D3D12_BLEND_OP_MAX},
         } );
-        static constexpr auto kCompares   = EnumArray<CompareOp, D3D12_COMPARISON_FUNC>::makeKeyed( {
+        static constexpr auto kArrCompare   = EnumArray<CompareOp, D3D12_COMPARISON_FUNC>::makeKeyed( {
             {       CompareOp::Never,         D3D12_COMPARISON_FUNC_NEVER},
             {        CompareOp::Less,          D3D12_COMPARISON_FUNC_LESS},
             {       CompareOp::Equal,         D3D12_COMPARISON_FUNC_EQUAL},
@@ -72,7 +72,7 @@ namespace sw
             {CompareOp::GreaterEqual, D3D12_COMPARISON_FUNC_GREATER_EQUAL},
             {      CompareOp::Always,        D3D12_COMPARISON_FUNC_ALWAYS},
         } );
-        static constexpr auto kStencilOps = EnumArray<StencilOp, D3D12_STENCIL_OP>::makeKeyed( {
+        static constexpr auto kArrStencilOp = EnumArray<StencilOp, D3D12_STENCIL_OP>::makeKeyed( {
             {          StencilOp::Keep,     D3D12_STENCIL_OP_KEEP},
             {          StencilOp::Zero,     D3D12_STENCIL_OP_ZERO},
             {       StencilOp::Replace,  D3D12_STENCIL_OP_REPLACE},
@@ -82,7 +82,7 @@ namespace sw
             { StencilOp::IncrementWrap,     D3D12_STENCIL_OP_INCR},
             { StencilOp::DecrementWrap,     D3D12_STENCIL_OP_DECR},
         } );
-        static constexpr auto kCullModes  = EnumArray<CullMode, D3D12_CULL_MODE>::makeKeyed( {
+        static constexpr auto kArrCullMode  = EnumArray<CullMode, D3D12_CULL_MODE>::makeKeyed( {
             { CullMode::None,  D3D12_CULL_MODE_NONE},
             {CullMode::Front, D3D12_CULL_MODE_FRONT},
             { CullMode::Back,  D3D12_CULL_MODE_BACK},
@@ -91,25 +91,25 @@ namespace sw
         template <typename TDxEnum>
         static TDxEnum toBlend( BlendFactor factor )
         {
-            return static_cast<TDxEnum>( kBlends[factor] );
+            return static_cast<TDxEnum>( kArrBlend[factor] );
         }
 
         template <typename TDxEnum>
         static TDxEnum toBlendOp( BlendOp op )
         {
-            return static_cast<TDxEnum>( kBlendOps[op] );
+            return static_cast<TDxEnum>( kArrBlendOp[op] );
         }
 
         template <typename TDxEnum>
         static TDxEnum toCompare( CompareOp func )
         {
-            return static_cast<TDxEnum>( kCompares[func] );
+            return static_cast<TDxEnum>( kArrCompare[func] );
         }
 
         template <typename TDxEnum>
         static TDxEnum toStencilOp( StencilOp op )
         {
-            return static_cast<TDxEnum>( kStencilOps[op] );
+            return static_cast<TDxEnum>( kArrStencilOp[op] );
         }
 
         /** @brief 래스터 칸(채우기 · 컬 · 앞면 · 깊이 자르기 · 바이어스)을 `D3D11_RASTERIZER_DESC` · `D3D12_RASTERIZER_DESC` 에 옮깁니다(필드 이름 · 값이 같다). 가위 · 다중 표본 칸은 부르는 쪽 몫이다. */
@@ -118,7 +118,7 @@ namespace sw
         {
             const D3D12_FILL_MODE fillMode = state._fillMode == FillMode::Wireframe ? D3D12_FILL_MODE_WIREFRAME : D3D12_FILL_MODE_SOLID;
             outValue.FillMode              = static_cast<decltype( outValue.FillMode )>( fillMode );
-            outValue.CullMode              = static_cast<decltype( outValue.CullMode )>( kCullModes[state._cullMode] );
+            outValue.CullMode              = static_cast<decltype( outValue.CullMode )>( kArrCullMode[state._cullMode] );
             outValue.FrontCounterClockwise = state._frontFace == FrontFace::CounterClockwise ? TRUE : FALSE;
             // 기본은 가까운 · 먼 평면에서 자른다(Vulkan depthClampEnable 끔 · GL GL_DEPTH_CLAMP 끔과 같다). D3D12 서술의 0 기본값은 자르지 않는다.
             outValue.DepthClipEnable      = state._bEnableDepthClip != SW_FALSE ? TRUE : FALSE;

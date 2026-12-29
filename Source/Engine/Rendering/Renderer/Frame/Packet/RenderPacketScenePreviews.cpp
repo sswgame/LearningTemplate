@@ -13,7 +13,7 @@
 namespace sw
 {
     RenderPacketScenePreviews::RenderPacketScenePreviews()
-        : _entries{}
+        : _listEntry{}
         , _pDevice{ nullptr }
     {
     }
@@ -23,7 +23,7 @@ namespace sw
     void RenderPacketScenePreviews::initialize( IRHIDevice& device )
     {
         _pDevice = &device;
-        for ( ScenePreviewEntry& entry : _entries )
+        for ( ScenePreviewEntry& entry : _listEntry )
         {
             entry._collector->initialize( device );
         }
@@ -31,46 +31,46 @@ namespace sw
 
     void RenderPacketScenePreviews::clear()
     {
-        for ( ScenePreviewEntry& entry : _entries )
+        for ( ScenePreviewEntry& entry : _listEntry )
         {
             entry._collector->shutdown();
         }
-        _entries.clear();
+        _listEntry.clear();
     }
 
     RenderPacketScenePreviews::ScenePreviewEntry& RenderPacketScenePreviews::getOrCreateEntry( SceneKey sceneKey )
     {
-        ScenePreviewEntry* pFound = VectorUtil::findBy<&ScenePreviewEntry::_sceneKey>( _entries, sceneKey );
+        ScenePreviewEntry* pFound = VectorUtil::findBy<&ScenePreviewEntry::_sceneKey>( _listEntry, sceneKey );
         if ( pFound != nullptr )
             return *pFound;
         ScenePreviewEntry created;
         created._collector = make_unique<RenderPacketSceneCollector>();
         created._collector->initialize( *_pDevice );
         created._sceneKey = sceneKey;
-        _entries.push_back( std::move( created ) );
-        return _entries.back();
+        _listEntry.push_back( std::move( created ) );
+        return _listEntry.back();
     }
 
     void RenderPacketScenePreviews::populate( RenderFramePacket& packet, const FrameViewports& views, const SceneSubsystem& sceneManager, GPUUploadQueue* pUploadQueue )
     {
         packet._scenePreviewCount = 0;
-        packet._deltas._retiredSceneKeys.clear();
+        packet._deltas._listRetiredSceneKey.clear();
         if ( _pDevice == nullptr )
             return; // 기동 단계가 디바이스를 주기 전이다(`initialize`)
 
         const uint32 requestCount = MathUtil::min( views._previewViewCount, kMaxPreviewSceneView );
         for ( uint32 requestIndex = 0; requestIndex < requestCount; ++requestIndex )
         {
-            const PreviewSceneView& request = views._previewViews[requestIndex];
+            const PreviewSceneView& request = views._arrPreviewView[requestIndex];
             Scene* const            pScene  = sceneManager.findPreviewScene( request._sceneKey );
             if ( pScene == nullptr || request._target.isValid() == false )
                 continue;
             const SceneKey sceneKey = request._sceneKey; // 찾았으면 미리보기 키다(`findPreviewScene` 이 활성 씬 키를 거른다)
 
             // 저장소를 다시 쓴다 — 미리보기 패킷의 스냅샷 · 라이트 목록이 프레임마다 새로 할당되지 않게 한다.
-            if ( packet._scenePreviews.size() <= packet._scenePreviewCount )
-                packet._scenePreviews.push_back( make_unique<RenderFramePacket>() );
-            RenderFramePacket& preview = *packet._scenePreviews[packet._scenePreviewCount];
+            if ( packet._listScenePreview.size() <= packet._scenePreviewCount )
+                packet._listScenePreview.push_back( make_unique<RenderFramePacket>() );
+            RenderFramePacket& preview = *packet._listScenePreview[packet._scenePreviewCount];
             ++packet._scenePreviewCount;
             preview.resetForFrame();
             preview._sceneKey   = sceneKey;
@@ -89,11 +89,11 @@ namespace sw
         }
 
         // 사라진 씬의 채우기를 내리고(머티리얼 · 인스턴스 소유를 놓는다) 렌더 스레드에 그 씬의 렌더러를 내리게 한다. 요청만 끊긴 씬(창을 가렸다)은 남긴다 — 다시 보일 때 다시 짓지 않는다.
-        VectorUtil::removeIf( _entries, [&packet, &sceneManager]( ScenePreviewEntry& entry )
+        VectorUtil::removeIf( _listEntry, [&packet, &sceneManager]( ScenePreviewEntry& entry )
         {
             if ( sceneManager.findScene( entry._sceneKey ) != nullptr )
                 return false;
-            packet._deltas._retiredSceneKeys.push_back( entry._sceneKey );
+            packet._deltas._listRetiredSceneKey.push_back( entry._sceneKey );
             entry._collector->shutdown();
             return true;
         } );

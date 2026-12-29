@@ -37,7 +37,7 @@ namespace sw
 
     const UIThemeDef* UIThemeCatalog::findTheme( const hashed_string& name ) const
     {
-        return VectorUtil::findBy<&UIThemeDef::_name>( _themes, name );
+        return VectorUtil::findBy<&UIThemeDef::_name>( _listTheme, name );
     }
 
     /** @brief UI 테마 카탈로그 데이터 파일 종류입니다(스키마 테스트와 카탈로그 편집기가 이 줄로 파일을 읽는다). */
@@ -47,9 +47,9 @@ namespace sw
     {
         /** @brief 시트를 캐시에서 읽습니다(변형 @p tagOverride — 빈 집합이면 엔진 판. 읽지 못한 것은 오류를 남기고 제외합니다). */
         template <typename TPath>
-        void appendStyleSheets( UIDocumentCacheSubsystem& styleSheetCache, const vector<TPath>& paths, const AssetTagSet& tagOverride, vector<shared_ptr<const UIStyleSheetAsset>>& inoutSheets )
+        void appendStyleSheets( UIDocumentCacheSubsystem& styleSheetCache, const vector<TPath>& listPath, const AssetTagSet& tagOverride, vector<shared_ptr<const UIStyleSheetAsset>>& inoutListSheet )
         {
-            for ( const TPath& path : paths )
+            for ( const TPath& path : listPath )
             {
                 const expected<shared_ptr<const UIStyleSheetAsset>> sheet = styleSheetCache.loadStyleSheet( path, tagOverride );
                 if ( sheet.has_value() == false )
@@ -57,7 +57,7 @@ namespace sw
                     SW_LOG_ERROR_ID( "UIThemeSubsystem.StyleSheetNotLoaded", "[UI] Style sheet is not loaded: %#", sheet.error() );
                     continue;
                 }
-                inoutSheets.push_back( *sheet );
+                inoutListSheet.push_back( *sheet );
             }
         }
     } // namespace
@@ -96,8 +96,8 @@ namespace sw
 
     span<const utf8* const> UIThemeSubsystem::getSubsystemDependencies() const
     {
-        static constexpr const utf8* kDependencies[] = { PackEngineSettingsSubsystem::kSubsystemName, UIDocumentCacheSubsystem::kSubsystemName, UserSettingsSubsystem::kSubsystemName };
-        return kDependencies;
+        static constexpr const utf8* kArrDependency[] = { PackEngineSettingsSubsystem::kSubsystemName, UIDocumentCacheSubsystem::kSubsystemName, UserSettingsSubsystem::kSubsystemName };
+        return kArrDependency;
     }
 
     void UIThemeSubsystem::setCatalog( const UIThemeCatalog& catalog )
@@ -162,7 +162,7 @@ namespace sw
             return;
         const string setting = gv_uiTheme.get();
         _setting             = setting;
-        if ( setting.empty() || _catalog._themes.empty() )
+        if ( setting.empty() || _catalog._listTheme.empty() )
             return;
         (void)setTheme( findSettingTheme().empty() ? hashed_string( setting ) : findEffectiveTheme() );
     }
@@ -176,18 +176,18 @@ namespace sw
     void UIThemeSubsystem::rebuildStyleResolver( UIScreen& screen ) const
     {
         UIDocumentCacheSubsystem&                   styleSheetCache = *_pStyleSheets;
-        vector<shared_ptr<const UIStyleSheetAsset>> sheets;
+        vector<shared_ptr<const UIStyleSheetAsset>> listSheet;
         const UIThemeDef*                           pTheme = findTheme( screen._themeOverride );
         if ( pTheme != nullptr )
-            appendStyleSheets( styleSheetCache, pTheme->_styleSheets, screen._assetTagOverride, sheets );
-        appendStyleSheets( styleSheetCache, screen._styleSheets, screen._assetTagOverride, sheets );
+            appendStyleSheets( styleSheetCache, pTheme->_listStyleSheet, screen._assetTagOverride, listSheet );
+        appendStyleSheets( styleSheetCache, screen._listStyleSheet, screen._assetTagOverride, listSheet );
         if ( screen._styleResolver == nullptr )
             screen._styleResolver = make_unique<UIStyleResolver>();
-        screen._styleResolver->setSheets( std::move( sheets ) );
+        screen._styleResolver->setSheets( std::move( listSheet ) );
         // 트리 전체를 다시 맞춘다. 루트의 Style 은 계산이 바뀐 만큼 자손으로 내려가며, 규칙이 바뀌었으므로 자손도 모두 표시한다.
-        vector<Widget*> widgets;
-        screen.getTree().collectWidgetsInDocumentOrder( widgets );
-        for ( Widget* pWidget : widgets )
+        vector<Widget*> listWidget;
+        screen.getTree().collectWidgetsInDocumentOrder( listWidget );
+        for ( Widget* pWidget : listWidget )
         {
             pWidget->invalidate( WidgetDirty::Style );
         }

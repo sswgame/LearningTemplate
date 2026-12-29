@@ -237,8 +237,8 @@ namespace sw
         atomic<uint32>                                  _presentInterval;                    ///< 그린 프레임 몇 개마다 하나를 내보내는가(`setPresentInterval` — 0 = 내보내지 않음)
         uint32                                          _presentFrameCounter;                ///< 내보내기 간격을 세는 렌더 스레드의 그린 프레임 수
         mutable mutex                                   _sceneReadinessMutex;                ///< 아래 표를 지킨다(렌더 스레드가 프레임마다 쓰고 게임 스레드가 읽는다)
-        array<SceneReadiness, 1 + kMaxPreviewSceneView> _sceneReadinessArray;                ///< 지난 프레임에 그린 씬(주 화면 + 미리보기)마다의 값
-        uint32                                          _sceneReadinessCount;                ///< `_sceneReadinessArray` 에 쓴 칸 수
+        array<SceneReadiness, 1 + kMaxPreviewSceneView> _arrSceneReadiness;                  ///< 지난 프레임에 그린 씬(주 화면 + 미리보기)마다의 값
+        uint32                                          _sceneReadinessCount;                ///< `_arrSceneReadiness` 에 쓴 칸 수
         ScreenshotRequest                               _requestedScreenshot;                ///< 받은 `requestScreenshot` 요청(렌더 스레드만 쓴다). 표(`_ticket`)가 0 이면 요청이 없다. `_texture` 가 0 이면 Present 캡처다
         uint32                                          _requestedScreenshotWaitFrames;      ///< 쓰기 전에 더 그릴 프레임 수(캡처를 켠 프레임은 비어 있을 수 있다)
         shared_ptr<atomic<uint32>>                      _pRequestedScreenshotWritesInFlight; ///< 워커가 쓰는 중인 실행 중 요청 수(잡이 같이 들어 이 객체보다 오래 살 수 있다). 0 이 아니면 다음 요청을 꺼내지 않는다
@@ -248,7 +248,7 @@ namespace sw
         static constexpr uint32 kBudgetRefreshFrames{ 30 };
         // 게임 스레드와 렌더 스레드가 이 링을 동시에 만진다. 그래서 레이스 탐지기가 붙은
         // sw::array 대신 C 배열로 둔다. 이유는 Core/Container/array.h 머리말에 있다.
-        RenderFramePacket _ringBuffers[kRingCapacity];
+        RenderFramePacket _arrRingBuffer[kRingCapacity];
         atomic<uint32>    _head; ///< 생산자(GT)가 쓴다.
         atomic<uint32>    _tail; ///< 소비자(RT)가 쓴다.
 

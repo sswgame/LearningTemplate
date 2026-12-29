@@ -51,7 +51,7 @@ namespace sw
         void runFramePass( GameObjectManager& manager )
         {
             const SceneTimeClocks& clocks = manager.getTimeClocks();
-            manager.forEachActiveRegistered<TComponent>( _handleScratchList, [&manager, &clocks]( TComponent& component )
+            manager.forEachActiveRegistered<TComponent>( _listHandleScratch, [&manager, &clocks]( TComponent& component )
             {
                 // 빠른 시계의 추가 걸음에 남의 컴포넌트가 지난 틱의 시간을 다시 쓰지 않게.
                 if ( clocks.isSteppedOut( component.getOwner().getTimeClock() ) == false )
@@ -65,6 +65,6 @@ namespace sw
         ComponentFrameSystem() = default;
 
     private:
-        vector<ComponentHandle> _handleScratchList; ///< 도는 동안의 핸들 사본(재사용 버퍼)
+        vector<ComponentHandle> _listHandleScratch; ///< 도는 동안의 핸들 사본(재사용 버퍼)
     };
 } // namespace sw

@@ -50,16 +50,16 @@ namespace sw::editor
         return count;
     }
 
-    size_t MeshModifierParamUtil::getRowCount( const vector<float32>& numbers, const MeshModifierParamDef& def )
+    size_t MeshModifierParamUtil::getRowCount( const vector<float32>& listNumber, const MeshModifierParamDef& def )
     {
-        return numbers.size() / def.getSafeStride();
+        return listNumber.size() / def.getSafeStride();
     }
 
-    void MeshModifierParamUtil::appendRow( vector<float32>& inoutNumbers, const MeshModifierParamDef& def )
+    void MeshModifierParamUtil::appendRow( vector<float32>& inoutListNumber, const MeshModifierParamDef& def )
     {
         const size_t stride = def.getSafeStride();
-        inoutNumbers.resize( getRowCount( inoutNumbers, def ) * stride ); // 남는 원소는 버린다(저장 시 어차피 잘린다)
-        inoutNumbers.insert( inoutNumbers.end(), stride, 0.0f );
+        inoutListNumber.resize( getRowCount( inoutListNumber, def ) * stride ); // 남는 원소는 버린다(저장 시 어차피 잘린다)
+        inoutListNumber.insert( inoutListNumber.end(), stride, 0.0f );
     }
 
     bool MeshModifierParamUtil::matchesComponentHint( const GameObject& object, const utf8* pComponentHint )
@@ -82,11 +82,11 @@ namespace sw::editor
         return bFound;
     }
 
-    void MeshModifierParamUtil::makeGroupOrder( const vector<MeshModifierParamDef>& defs, vector<const utf8*>& outGroups )
+    void MeshModifierParamUtil::makeGroupOrder( const vector<MeshModifierParamDef>& listDef, vector<const utf8*>& outListGroup )
     {
-        outGroups.clear();
+        outListGroup.clear();
         bool bHasUngrouped = false;
-        for ( const MeshModifierParamDef& def : defs )
+        for ( const MeshModifierParamDef& def : listDef )
         {
             if ( def._pGroup == nullptr || def._pGroup[0] == '\0' )
             {
@@ -95,13 +95,13 @@ namespace sw::editor
             }
             // 구역 이름은 정의 표의 정적 글이라 복사하지 않는다. 같은 이름의 글이 주소만 다를 수 있어(다른 번역 단위의 리터럴) 주소가 아니라 글로 견준다.
             const string_view group{ def._pGroup };
-            const bool        bKnown = VectorUtil::findIf( outGroups, [group]( const utf8* pKnown )
+            const bool        bKnown = VectorUtil::findIf( outListGroup, [group]( const utf8* pKnown )
             { return string_view( pKnown ) == group; } ) != nullptr;
             if ( bKnown == false )
-                outGroups.push_back( def._pGroup );
+                outListGroup.push_back( def._pGroup );
         }
         if ( bHasUngrouped )
-            outGroups.insert( outGroups.begin(), "" );
+            outListGroup.insert( outListGroup.begin(), "" );
     }
 
     bool MeshModifierParamUtil::isInGroup( const MeshModifierParamDef& def, string_view group )

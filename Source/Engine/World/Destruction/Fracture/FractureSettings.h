@@ -22,7 +22,7 @@ namespace sw
     {
         Uniform = 0, ///< 메시 안에 고르게 놓는다.
         Clustered,   ///< 맞은 지점(`_impactPoint`) 둘레에 몰리게 놓는다. 가까이는 잘게, 멀리는 크게 쪼갠다.
-        Slices,      ///< 격자(`_sliceCounts`)에 흔들림을 준 위치에 놓는다. 한 축이면 평면 조각, 두 축이면 벽돌이 된다.
+        Slices,      ///< 격자(`_arrSliceCount`)에 흔들림을 준 위치에 놓는다. 한 축이면 평면 조각, 두 축이면 벽돌이 된다.
     };
 
     /**
@@ -49,7 +49,7 @@ namespace sw
         static constexpr uint32 kMaxLevelCount = 16;
 
         PROPERTY( Name = "levels", Min = 1, MaxCount = FractureSettings::kMaxLevelCount )
-        vector<uint32> _levelCounts{}; ///< 클러스터 레벨마다 클러스터 수다(위에서 아래로). 비면 루트 하나다.
+        vector<uint32> _listLevelCount{}; ///< 클러스터 레벨마다 클러스터 수다(위에서 아래로). 비면 루트 하나다.
         PROPERTY()
         SRGBColor _interiorColor{ 0.809f, 0.786f, 0.748f, 1.0f }; ///< 안쪽 면의 색이다. 정점 색으로 구울 때 선형으로 푼다.
         PROPERTY()
@@ -67,7 +67,7 @@ namespace sw
         PROPERTY( Name = "pieces", Min = 1, Max = FractureSettings::kMaxPieceCount )
         uint32 _pieceCount{ 16 }; ///< Uniform, Clustered 에서 조각 수다(시드 수이며, 메시 밖 셀은 빠진다).
         PROPERTY( Name = "slices", Min = 1, Max = FractureSettings::kMaxPieceCount )
-        uint32 _sliceCounts[3]{ 4, 1, 1 }; ///< Slices 에서 축마다 셀 수다.
+        uint32 _arrSliceCount[3]{ 4, 1, 1 }; ///< Slices 에서 축마다 셀 수다.
         PROPERTY( Name = "maxHullPoints", Min = 1 )
         uint32 _maxHullPoint{ 48 }; ///< 조각 껍질 점의 상한이다. 넘으면 고른 방향의 끝점만 남긴다.
         PROPERTY()

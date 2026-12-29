@@ -52,9 +52,9 @@ namespace sw
         PROPERTY( Required, Min = 1 )
         uint64 _maxUnpackedBytes{ 0 }; ///< 팩 하나의 풀린 크기 합 상한. 항목 수 × 항목 상한만으로는 수십 GB 를 허락한다
         PROPERTY( Required, Min = 65536, Max = 262144 )
-        uint32         _packBlockSize{ 0 };  ///< 모드 팩을 묶을 때(`ModPackBuilder`)의 블록 크기 — 2 의 거듭제곱(`kPackMinBlockSize` ~ `kPackMaxBlockSize`). 런타임에는 `Config/` 의 팩 설정이 없어 게임 데이터가 든다
-        vector<string> _overridablePrefixes; ///< 모드가 덮어쓸 수 있는 기본 에셋 id 접두(끝 `/`). 이것과 `_overridablePaths` 가 모두 비면 덮어쓰기를 받지 않는다
-        vector<string> _overridablePaths;    ///< 모드가 덮어쓸 수 있는 기본 에셋 id 하나씩 — 여러 미니게임의 표가 함께 든 폴더를 통째로 열지 않으려고 파일로 연다
+        uint32         _packBlockSize{ 0 };    ///< 모드 팩을 묶을 때(`ModPackBuilder`)의 블록 크기 — 2 의 거듭제곱(`kPackMinBlockSize` ~ `kPackMaxBlockSize`). 런타임에는 `Config/` 의 팩 설정이 없어 게임 데이터가 든다
+        vector<string> _listOverridablePrefix; ///< 모드가 덮어쓸 수 있는 기본 에셋 id 접두(끝 `/`). 이것과 `_listOverridablePath` 가 모두 비면 덮어쓰기를 받지 않는다
+        vector<string> _listOverridablePath;   ///< 모드가 덮어쓸 수 있는 기본 에셋 id 하나씩 — 여러 미니게임의 표가 함께 든 폴더를 통째로 열지 않으려고 파일로 연다
 
         /** @brief 설정 글을 읽습니다. 모르는 원소 · 빠진 칸 · 0 인 한계 · 끝이 `/` 가 아니거나 정규형이 아닌 접두 · 정규형 파일이 아닌 경로면 이유를 오류로 남기고 false 입니다. */
         [[nodiscard]] static bool parseXMLText( string_view text, string_view sourceName, ModSupportSettings& outSettings );

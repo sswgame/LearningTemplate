@@ -47,9 +47,9 @@ namespace sw
 
     AutomationLogCapture::AutomationLogCapture( size_t maxLogLine )
         : _mutex{}
-        , _logLines{}
+        , _listLogLine{}
         , _listenerSubscription{}
-        , _frameStarts{}
+        , _listFrameStart{}
         , _droppedLineCount{ 0 }
         , _gapTracker{}
         , _maxLogLine{ maxLogLine }
@@ -81,15 +81,15 @@ namespace sw
     void AutomationLogCapture::setFrameIndex( uint32 frameIndex )
     {
         ScopedLock<mutex> lock{ _mutex };
-        if ( _frameStarts.empty() || _frameStarts.back()._frameIndex != frameIndex )
-            _frameStarts.push_back( FrameStart{ LogMetadata::getNextSequence(), frameIndex } );
+        if ( _listFrameStart.empty() || _listFrameStart.back()._frameIndex != frameIndex )
+            _listFrameStart.push_back( FrameStart{ LogMetadata::getNextSequence(), frameIndex } );
     }
 
     uint32 AutomationLogCapture::countLinesWithID( const string& id, const string& contains, uint32 sinceFrame ) const
     {
         uint32            matchCount = 0;
         ScopedLock<mutex> lock{ _mutex };
-        for ( const AutomationLogLine& line : _logLines )
+        for ( const AutomationLogLine& line : _listLogLine )
         {
             const bool bMatch = line._frameIndex >= sinceFrame && line._id == id && ( contains.empty() || line._message.find( contains ) != string::npos );
             if ( bMatch )
@@ -102,14 +102,14 @@ namespace sw
     {
         AutomationLogCheckResult result;
         ScopedLock<mutex>        lock{ _mutex };
-        for ( const AutomationLogLine& line : _logLines )
+        for ( const AutomationLogLine& line : _listLogLine )
         {
             policy.evaluate( line._level, line._id, line._message, result );
         }
         if ( _droppedLineCount > 0 )
         {
             // 상한 뒤의 줄은 보지 못했다. 그 안에 처리하지 않은 경고 · 오류가 있을 수 있으니 통과로 치지 않는다.
-            StringBuilder<constant::buffer::kMax256>::emplaceFormatTo( result._unhandledList, "[Error] (id=Automation.LogCaptureOverflow) %# log line(s) past the %#-line capture limit were not evaluated", _droppedLineCount, static_cast<uint32>( _maxLogLine ) );
+            StringBuilder<constant::buffer::kMax256>::emplaceFormatTo( result._listUnhandled, "[Error] (id=Automation.LogCaptureOverflow) %# log line(s) past the %#-line capture limit were not evaluated", _droppedLineCount, static_cast<uint32>( _maxLogLine ) );
         }
         return result;
     }
@@ -118,16 +118,16 @@ namespace sw
     {
         ScopedLock<mutex> lock{ _mutex };
         // 실행기 줄은 다른 줄의 글을 옮겨 적을 수 있다(실패 보고) — 그 사건이 남은 것으로 치지 않는다.
-        return ContainerUtil::containsIf( _logLines, [&]( const AutomationLogLine& line )
+        return ContainerUtil::containsIf( _listLogLine, [&]( const AutomationLogLine& line )
         { return line._bRunnerLine == SW_FALSE && string_view( line._message ).find( needle ) != string_view::npos; } );
     }
 
     uint32 AutomationLogCapture::findFrameIndex( uint64 sequence ) const
     {
         // 거의 모든 줄이 마지막 프레임의 것이라 뒤에서부터 본다.
-        for ( size_t index = _frameStarts.size(); index > 0; --index )
+        for ( size_t index = _listFrameStart.size(); index > 0; --index )
         {
-            const FrameStart& start = _frameStarts[index - 1];
+            const FrameStart& start = _listFrameStart[index - 1];
             if ( start._firstSequence <= sequence )
                 return start._frameIndex;
         }
@@ -148,7 +148,7 @@ namespace sw
         if ( test::isExpectedLog( entry._pID ) )
             return;
         // 실행기 자신의 줄([Scenario])도 모은다. ExpectLog 는 id 로 세므로 실패 줄(Automation.EvaluationWarning)이 단언 문구를 되풀이해도 다른 id 를 맞추지 않고,
-        // 실행기 사건(Automation.HeldClockFrame)은 셀 수 있어야 한다. 로그 게이트는 이 줄도 id 로 판정한다(`AutomationLogPolicy::kRunnerDeclaredIDs`).
+        // 실행기 사건(Automation.HeldClockFrame)은 셀 수 있어야 한다. 로그 게이트는 이 줄도 id 로 판정한다(`AutomationLogPolicy::kArrRunnerDeclaredID`).
         const bool bRunnerLine     = AutomationLogPolicy::isRunnerMessage( string_view{ entry._message } );
         const bool bWarningOrError = entry._level == LogLevel::Warning || entry._level == LogLevel::Error;
         if ( bRunnerLine == false && bWarningOrError )
@@ -161,12 +161,12 @@ namespace sw
         line._bRunnerLine = bRunnerLine ? SW_TRUE : SW_FALSE;
         ScopedLock<mutex> lock{ _mutex };
         _gapTracker.recordLine( line._id, MonotonicClock::now() );
-        if ( _logLines.size() >= _maxLogLine )
+        if ( _listLogLine.size() >= _maxLogLine )
         {
             ++_droppedLineCount; // 버린 줄은 판정하지 못했다 — `evaluateLines` 가 게이트를 지운다
             return;
         }
         line._frameIndex = findFrameIndex( entry._metadata._sequence );
-        _logLines.push_back( std::move( line ) );
+        _listLogLine.push_back( std::move( line ) );
     }
 } // namespace sw

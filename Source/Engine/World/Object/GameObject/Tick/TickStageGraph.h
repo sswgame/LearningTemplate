@@ -55,7 +55,7 @@ namespace sw
         void refresh( GameObjectManager& manager, bool bDispatchChanged, bool bTypeOrder, TickTypeDispatchCache& dispatchCache );
 
         /** @brief 스테이지 목록(그룹 순)입니다. `refresh` 직후에만 맞습니다(`TickRegistry::getStages`). */
-        const vector<TickStage>& getStages() const { return _stages; }
+        const vector<TickStage>& getStages() const { return _listStage; }
         /** @brief 스테이지가 처리하는 항목 수입니다. */
         uint32 getStageItemCount() const { return _stageItemCount; }
 
@@ -81,7 +81,7 @@ namespace sw
          *          선행 조건은 핸들의 오브젝트 id 로 그 오브젝트의 항목만 찾아 그룹을 본다. 그다음 그룹마다 후보 사이의 선행 조건 DAG 를 Kahn 알고리즘으로
          *          레벨별 스테이지로 나누고(레벨은 쓰기를 보는 간선 `ReadsWrites` 만 올리고 순서만 간선은 같은 레벨에 남긴다) 레벨 하나를 다시
          *          오브젝트별 스테이지로 나눈다. 같은 오브젝트의 항목이 한 스테이지에서 나란히 실행되지 않게 하려는 것이다. 칸은 레벨 안 위상 순으로 고르고
-         *          순서만 간선의 뒤쪽이 앞쪽보다 앞 칸에 들지 않게 해서, 같은 칸의 간선은 스테이지의 태스크 간선(`_edges`)이 되고 앞 칸의 간선은 장벽이 지킨다.
+         *          순서만 간선의 뒤쪽이 앞쪽보다 앞 칸에 들지 않게 해서, 같은 칸의 간선은 스테이지의 태스크 간선(`_listEdge`)이 되고 앞 칸의 간선은 장벽이 지킨다.
          *          쓰기를 기다리는 레벨의 첫 스테이지에 `TickStage::_bApplyBefore` 를 켠다.
          *          순환은 남은 항목을 순서 키 순으로 마지막 스테이지에 붙여 방어한다.
          */
@@ -114,14 +114,14 @@ namespace sw
         void refreshStageBatches( TickBatchRegistrySubsystem* pBatchRegistry, TickTypeDispatchCache& dispatchCache );
 
     private:
-        uint32                 _stageItemCount;        ///< 스테이지가 도는 항목 수
-        uint64                 _stageEditOrder;        ///< 스테이지 편집 요청마다 오르는 순번이다(제거와 끼움의 선후를 가린다)
-        vector<StageRemoval>   _stageRemovals;         ///< 스테이지에서 빼 달라는 대기 요청이다. `flushStageEdits` 가 적용한다
-        vector<StageInsertion> _stageInsertions;       ///< 레벨 0 스테이지에 끼울 대기 항목이다(요청 순서)
-        uint64                 _stageGeneration;       ///< 선행 조건에 걸린 오브젝트가 바뀔 때마다 오른다
-        uint64                 _builtStageGeneration;  ///< `_stages` 를 만든 세대
-        set<uint64>            _dependentObjectIDSet;  ///< 선행 조건을 가진 항목이 있는 오브젝트 id(id 순 — 스테이지가 늘 같은 순서로 지어진다)
-        set<uint64>            _referencedObjectIDSet; ///< 지난 스테이지 빌드에서 선행 조건이 가리킨 오브젝트 id 다. 바뀌면 다시 만든다
-        vector<TickStage>      _stages;                ///< 선행 조건을 가진 항목의 스테이지(그룹 순)
+        uint32                 _stageItemCount;           ///< 스테이지가 도는 항목 수
+        uint64                 _stageEditOrder;           ///< 스테이지 편집 요청마다 오르는 순번이다(제거와 끼움의 선후를 가린다)
+        vector<StageRemoval>   _listStageRemoval;         ///< 스테이지에서 빼 달라는 대기 요청이다. `flushStageEdits` 가 적용한다
+        vector<StageInsertion> _listStageInsertion;       ///< 레벨 0 스테이지에 끼울 대기 항목이다(요청 순서)
+        uint64                 _stageGeneration;          ///< 선행 조건에 걸린 오브젝트가 바뀔 때마다 오른다
+        uint64                 _builtStageGeneration;     ///< `_listStage` 를 만든 세대
+        set<uint64>            _uniqueDependentObjectID;  ///< 선행 조건을 가진 항목이 있는 오브젝트 id(id 순 — 스테이지가 늘 같은 순서로 지어진다)
+        set<uint64>            _uniqueReferencedObjectID; ///< 지난 스테이지 빌드에서 선행 조건이 가리킨 오브젝트 id 다. 바뀌면 다시 만든다
+        vector<TickStage>      _listStage;                ///< 선행 조건을 가진 항목의 스테이지(그룹 순)
     };
 } // namespace sw

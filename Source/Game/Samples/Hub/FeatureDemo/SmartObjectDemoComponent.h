@@ -79,6 +79,6 @@ namespace sw
         PROPERTY( Transient )
         ScheduleSimulation _schedule;
         PROPERTY( Transient )
-        vector<uint32> _claims; ///< NPC 마다 점유 중인 예약 번호(0 은 없음)
+        vector<uint32> _listClaim; ///< NPC 마다 점유 중인 예약 번호(0 은 없음)
     };
 } // namespace sw

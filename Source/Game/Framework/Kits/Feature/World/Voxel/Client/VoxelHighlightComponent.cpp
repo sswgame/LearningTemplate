@@ -79,7 +79,7 @@ namespace sw
         float32 _outlineWidth{ 0.015f };
 
         PROPERTY( Transient )
-        shared_ptr<MaterialInstance> _levelLooks[kLevelCount];
+        shared_ptr<MaterialInstance> _arrLevelLook[kLevelCount];
         PROPERTY( Transient )
         PrefabViewPool _outlineViews;
         PROPERTY( Transient )
@@ -93,7 +93,7 @@ namespace sw
 
     VoxelHighlightComponent::VoxelHighlightComponent( GameObject& owner )
         : Component{ owner }
-        , _levelLooks{}
+        , _arrLevelLook{}
         , _outlineViews{}
         , _targetCenter{}
         , _level{ constant::invalid_index::kInt32 }
@@ -114,10 +114,10 @@ namespace sw
         for ( int32 level = 0; level < kLevelCount && pMesh->getMaterial() != nullptr; ++level )
         {
             const float32 step      = static_cast<float32>( level );
-            _levelLooks[level]      = MaterialInstance::create( pMesh->getMaterial() );
+            _arrLevelLook[level]    = MaterialInstance::create( pMesh->getMaterial() );
             const float4 levelColor = _color.toEncoded() + _colorPerLevel * step; // 적은 sRGB 끼리 더한 뒤 한 번 푼다
-            if ( _levelLooks[level] != nullptr )
-                _levelLooks[level]->setLinearColorParameter( kMaterialStandardProperties._color.makeName(), SRGBColor{ levelColor._x, levelColor._y, levelColor._z, levelColor._w }.toLinear() );
+            if ( _arrLevelLook[level] != nullptr )
+                _arrLevelLook[level]->setLinearColorParameter( kMaterialStandardProperties._color.makeName(), SRGBColor{ levelColor._x, levelColor._y, levelColor._z, levelColor._w }.toLinear() );
         }
         _level = constant::invalid_index::kInt32;
         pMesh->setVisible( false );
@@ -158,10 +158,10 @@ namespace sw
             return;
         pMesh->setZeroOriginPosition( _targetCenter._value );
         const int32 level = static_cast<int32>( MathUtil::clamp( pPlayer->getBreakProgress(), 0.0f, kMaxBreakProgress ) * static_cast<float32>( kLevelCount ) );
-        if ( level != _level && _levelLooks[level] != nullptr )
+        if ( level != _level && _arrLevelLook[level] != nullptr )
         {
             _level = level;
-            pMesh->setMaterialInstance( _levelLooks[level] );
+            pMesh->setMaterialInstance( _arrLevelLook[level] );
         }
     }
 

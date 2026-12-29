@@ -43,20 +43,20 @@ namespace sw
     /** @brief 한 번 뽑은 접근성 트리입니다. 노드는 읽는 순서이고 부모가 자식보다 앞에 온다. */
     struct SW_API UIAccessibilitySnapshot
     {
-        vector<AccessibleNode> _nodes{};
+        vector<AccessibleNode> _listNode{};
         optional<uint32>       _focusedNode{}; ///< 포커스 위젯의 노드 번호입니다(없으면 비어 있다).
         optional<uint32>       _firstRoot{};   ///< 접근성 루트 바로 아래 첫 노드입니다(화면마다 `appendTree` 가 이어 붙여 루트 형제는 화면을 건넌다).
         optional<uint32>       _lastRoot{};    ///< 접근성 루트 바로 아래 마지막 노드입니다.
         /// 위젯 토큰 키(`WidgetID::getKey`) → 노드 번호입니다. 노드가 토큰을 들고 있어 키는 스냅샷 동안 고유하다.
-        unordered_map<uint64, uint32> _widgetKeyToNode{};
+        unordered_map<uint64, uint32> _mapWidgetKeyToNode{};
 
         void clear()
         {
-            _nodes.clear();
+            _listNode.clear();
             _focusedNode.reset();
             _firstRoot.reset();
             _lastRoot.reset();
-            _widgetKeyToNode.clear();
+            _mapWidgetKeyToNode.clear();
         }
         /** @brief @p node 를 목록 끝에 더하고 부모 · 형제 이음과 위젯 색인을 맺습니다. 노드의 이음 칸은 덮어 쓰며, @p node 의 `_parent` 는 이미 더한 노드여야 합니다. 새 노드 번호를 돌려줍니다. */
         uint32 appendNode( AccessibleNode node );

@@ -44,7 +44,7 @@ namespace sw::editor
 
     bool ProfilerViewModel::gatherMemory( ProfilerMemoryViewState& outState )
     {
-        outState._tags.clear(); // 행 저장소는 다시 쓴다
+        outState._listTag.clear(); // 행 저장소는 다시 쓴다
         MemoryProfiler* pProfiler = findMemoryProfiler();
         if ( pProfiler == nullptr )
             return false;
@@ -57,7 +57,7 @@ namespace sw::editor
             const MemoryProfileStats stats = pProfiler->getStats( tag );
             if ( tag != MemoryTag::Unknown && stats._totalAllocatedBytes == 0 )
                 continue;
-            outState._tags.push_back( ProfilerMemoryTagRow{ tag, stats } );
+            outState._listTag.push_back( ProfilerMemoryTagRow{ tag, stats } );
         }
         return true;
     }
@@ -68,12 +68,12 @@ namespace sw::editor
         if ( pProfiler == nullptr )
             return;
         const MonotonicNanoseconds now    = MonotonicClock::now();
-        const bool                 bFresh = outState._topStacks.empty() == false && now - outState._topStackTime < kTopCallStackInterval;
+        const bool                 bFresh = outState._listTopStack.empty() == false && now - outState._topStackTime < kTopCallStackInterval;
         if ( bFresh )
             return;
-        outState._topStacks    = pProfiler->getTopCallStacks();
+        outState._listTopStack = pProfiler->getTopCallStacks();
         outState._topStackTime = now;
-        outState._stackTextMap.clear(); // 못 푼 채 주소만 남은 글과 모듈 리로드 전 주소의 글이 남지 않는다
+        outState._mapStackText.clear(); // 못 푼 채 주소만 남은 글과 모듈 리로드 전 주소의 글이 남지 않는다
     }
 
     void ProfilerViewModel::setMemoryTracking( bool bEnabled )
@@ -112,11 +112,11 @@ namespace sw::editor
         const RHIMemoryTracker& tracker = pDevice->getMemoryTracker();
         outState._backendName           = pDevice->getBackendName();
         outState._summary               = tracker.makeSummary();
-        outState._rows.clear();
+        outState._listRow.clear();
         // 로그 보고와 같은 순서(바이트가 큰 항목부터)와 같은 이름을 쓴다.
         for ( const RHIMemoryType type : tracker.makeTypeOrderByLiveBytes() )
         {
-            outState._rows.push_back( ProfilerGPUMemoryRow{ type, tracker.getStats( type ) } );
+            outState._listRow.push_back( ProfilerGPUMemoryRow{ type, tracker.getStats( type ) } );
         }
         return true;
     }
@@ -139,7 +139,7 @@ namespace sw::editor
         const bool bGathered = outState._bHasScene == SW_TRUE && pManager != nullptr;
         if ( bGathered && outState._structureGeneration == pManager->getStructureGeneration() )
             return;
-        outState._rows.clear(); // 행 저장소는 다시 쓴다
+        outState._listRow.clear(); // 행 저장소는 다시 쓴다
         outState._objectCount         = 0;
         outState._rootCount           = 0;
         outState._componentCount      = 0;
@@ -152,7 +152,7 @@ namespace sw::editor
 
         // 타입 이름으로 묶으므로 게임 · 키트의 컴포넌트도 표에 나온다. 한 오브젝트에 같은 타입이 여럿이면 그 수만큼 센다("Active Instances").
         // 키는 타입 포인터다 — 컴포넌트마다 이름 글을 만들어 글 키 맵을 찾지 않고 이름은 타입 수만큼만 만든다.
-        unordered_map<const TypeInfo*, uint32> typeToCount;
+        unordered_map<const TypeInfo*, uint32> mapTypeToCount;
         pManager->forEachGameObject( DevSceneIterationAccess::getKey(), [&]( GameObject* pObject )
         {
             if ( pObject == nullptr )
@@ -167,17 +167,17 @@ namespace sw::editor
                 ++outState._componentCount;
                 const TypeInfo* pTypeInfo = pComp->getTypeInfo();
                 if ( pTypeInfo != nullptr )
-                    ++typeToCount[pTypeInfo];
+                    ++mapTypeToCount[pTypeInfo];
             } );
         } );
 
-        outState._rows.reserve( typeToCount.size() );
-        for ( const auto& [pTypeInfo, count] : typeToCount )
+        outState._listRow.reserve( mapTypeToCount.size() );
+        for ( const auto& [pTypeInfo, count] : mapTypeToCount )
         {
-            outState._rows.push_back( ProfilerComponentRow{ string{ pTypeInfo->_name.c_str() }, count } );
+            outState._listRow.push_back( ProfilerComponentRow{ string{ pTypeInfo->_name.c_str() }, count } );
         }
         // 많은 것부터 보여 주고, 수가 같으면 이름순으로 둔다.
-        VectorUtil::sort( outState._rows, []( const ProfilerComponentRow& lhs, const ProfilerComponentRow& rhs )
+        VectorUtil::sort( outState._listRow, []( const ProfilerComponentRow& lhs, const ProfilerComponentRow& rhs )
         {
             if ( lhs._instanceCount != rhs._instanceCount )
                 return lhs._instanceCount > rhs._instanceCount;

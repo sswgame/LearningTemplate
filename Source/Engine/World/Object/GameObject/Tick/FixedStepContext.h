@@ -49,7 +49,7 @@ namespace sw
      */
     struct FixedStepClockGroup
     {
-        span<const uint16> _fastClocks{};        ///< 지금 세계보다 빠른 시계. 비면 묶음이 하나라 거르지 않는다
+        span<const uint16> _listFastClock{};     ///< 지금 세계보다 빠른 시계. 비면 묶음이 하나라 거르지 않는다
         uint64             _lastStepSerial{ 0 }; ///< 이 묶음이 마지막으로 돈 고정 스텝의 번호(`RigidBodyMotion` 의 깨어 있음 표시)
         uint16             _clock{ 0 };          ///< 이 묶음의 시계. 0 은 세계 묶음
 
@@ -58,7 +58,7 @@ namespace sw
         {
             if ( _clock != 0 )
                 return clock == _clock;
-            for ( const uint16 fastClock : _fastClocks )
+            for ( const uint16 fastClock : _listFastClock )
             {
                 if ( fastClock == clock )
                     return false;

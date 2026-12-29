@@ -76,7 +76,7 @@ namespace sw
             Subscription                             _binding; ///< 칸 걸기. 값보다 뒤에 두어 값을 놓기 전에 칸에서 뗀다
         };
         /** @brief 읽어 칸에 건 기본 설정들입니다(진단 · 테스트가 모두 읽었는지 본다). */
-        const vector<LoadedSettings>& getLoadedSettings() const { return _loadedSettingsList; }
+        const vector<LoadedSettings>& getLoadedSettings() const { return _listLoadedSettings; }
 
     private:
         /** @brief 건 기본 설정을 모두 칸에서 떼고 놓습니다. */
@@ -84,7 +84,7 @@ namespace sw
 
     private:
         unique_ptr<EngineDefaultAssets> _defaultAssets;
-        vector<LoadedSettings>          _loadedSettingsList;
+        vector<LoadedSettings>          _listLoadedSettings;
 
         // 게임 프레임워크도 기동 설정(캐릭터 LOD 표)을 읽어 게임 모듈에 보인다.
         SW_SUBSYSTEM_SLOT( EngineDefaultAssetsSubsystem, Required, GameVisible );

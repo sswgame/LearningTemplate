@@ -112,11 +112,11 @@ namespace sw
         return static_cast<float64>( pControl->getServerTick() ) * static_cast<float64>( NetClock::kTickStep );
     }
 
-    void InterpToMovementComponent::setPath( const vector<float3>& waypoints, Duration segment, LoopMode loopMode )
+    void InterpToMovementComponent::setPath( const vector<float3>& listWaypoint, Duration segment, LoopMode loopMode )
     {
-        _waypoints = waypoints;
-        _segment   = segment;
-        _loopMode  = loopMode;
+        _listWaypoint = listWaypoint;
+        _segment      = segment;
+        _loopMode     = loopMode;
     }
 
     bool InterpToMovementComponent::tryComputePose( float64 seconds, float3& outPosition, quaternion& outRotation ) const
@@ -124,7 +124,7 @@ namespace sw
         const GameObject& owner = getOwner();
         if ( _bStarted == false )
             return false;
-        outPosition = owner.getManager()->getWorldOrigin().toLocal( _startPosition ) + computeOffset( _waypoints, _segment, _loopMode, seconds );
+        outPosition = owner.getManager()->getWorldOrigin().toLocal( _startPosition ) + computeOffset( _listWaypoint, _segment, _loopMode, seconds );
         outRotation = quaternion::makeFromYawPitchRoll( _startRotation._y + computeTurn( _turnRate, seconds ), _startRotation._x, _startRotation._z );
         return true;
     }
@@ -156,12 +156,12 @@ namespace sw
             pScene->setLocalRotation( float3{ _startRotation._x, _startRotation._y + computeTurn( _turnRate, seconds ), _startRotation._z } );
     }
 
-    float3 InterpToMovementComponent::computeOffset( const vector<float3>& waypoints, Duration segmentSeconds, LoopMode loopMode, float64 seconds )
+    float3 InterpToMovementComponent::computeOffset( const vector<float3>& listWaypoint, Duration segmentSeconds, LoopMode loopMode, float64 seconds )
     {
-        if ( waypoints.empty() || segmentSeconds <= Duration::zero() )
+        if ( listWaypoint.empty() || segmentSeconds <= Duration::zero() )
             return float3{};
         // 점 열: 시작(0) → 경유점들. Once 는 마지막 경유점에서 멈추고, Loop 는 끝에서 시작으로 한 구간 더, PingPong 은 끝에서 되돌아온다.
-        const size_t  pointCount   = waypoints.size() + 1;
+        const size_t  pointCount   = listWaypoint.size() + 1;
         const size_t  segmentCount = loopMode == LoopMode::PingPong ? ( pointCount - 1 ) * 2 : ( loopMode == LoopMode::Loop ? pointCount : pointCount - 1 );
         const float64 cycle        = static_cast<float64>( segmentCount ) * segmentSeconds.toSeconds();
         float64       phase        = 0.0;
@@ -194,8 +194,8 @@ namespace sw
         }
         if ( loopMode == LoopMode::Loop && toIndex == pointCount )
             toIndex = 0;
-        const float3 from = fromIndex == 0 ? float3{} : waypoints[fromIndex - 1];
-        const float3 to   = toIndex == 0 ? float3{} : waypoints[toIndex - 1];
+        const float3 from = fromIndex == 0 ? float3{} : listWaypoint[fromIndex - 1];
+        const float3 to   = toIndex == 0 ? float3{} : listWaypoint[toIndex - 1];
         return float3::lerp( from, to, alpha );
     }
 } // namespace sw

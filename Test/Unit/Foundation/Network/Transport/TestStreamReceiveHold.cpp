@@ -16,41 +16,41 @@ using namespace sw;
 SW_TEST_CASE( StreamReceiveHoldTest, HoldsWhilePausedAndReleasesInOrder )
 {
     StreamReceiveHold hold;
-    const uint8       firstArray[]  = { 1, 2 };
-    const uint8       seconds[] = { 3 };
-    const uint8       thirdArray[]  = { 4, 5 };
-    SW_EXPECT_TRUE( hold.accept( firstArray, 2, 16 ) == StreamReceiveHoldResult::Deliver );
+    const uint8       arrFirst[]  = { 1, 2 };
+    const uint8       arrSecond[] = { 3 };
+    const uint8       arrThird[]  = { 4, 5 };
+    SW_EXPECT_TRUE( hold.accept( arrFirst, 2, 16 ) == StreamReceiveHoldResult::Deliver );
 
     hold.setPaused( true );
-    SW_EXPECT_TRUE( hold.accept( firstArray, 2, 16 ) == StreamReceiveHoldResult::Held );
-    SW_EXPECT_TRUE( hold.accept( seconds, 1, 16 ) == StreamReceiveHoldResult::Held );
+    SW_EXPECT_TRUE( hold.accept( arrFirst, 2, 16 ) == StreamReceiveHoldResult::Held );
+    SW_EXPECT_TRUE( hold.accept( arrSecond, 1, 16 ) == StreamReceiveHoldResult::Held );
     SW_EXPECT_TRUE( hold.takeReleasable().empty() ); // 멈춘 동안은 꺼내지 않는다
 
     hold.setPaused( false );
     // 다시 열었어도 든 것이 넘어가기 전에 온 바이트는 뒤에 붙인다(순서).
-    SW_EXPECT_TRUE( hold.accept( thirdArray, 2, 16 ) == StreamReceiveHoldResult::Held );
+    SW_EXPECT_TRUE( hold.accept( arrThird, 2, 16 ) == StreamReceiveHoldResult::Held );
     const SecretBuffer released      = hold.takeReleasable();
-    const uint8        expectedArray[] = { 1, 2, 3, 4, 5 };
-    SW_REQUIRE_EQUAL( sizeof( expectedArray ), released.size() );
-    SW_EXPECT_TRUE( Memory::compare( released.data(), expectedArray, sizeof( expectedArray ) ) == 0 );
-    SW_EXPECT_TRUE( hold.accept( seconds, 1, 16 ) == StreamReceiveHoldResult::Deliver ); // 든 것이 남지 않았다
+    const uint8        arrExpected[] = { 1, 2, 3, 4, 5 };
+    SW_REQUIRE_EQUAL( sizeof( arrExpected ), released.size() );
+    SW_EXPECT_TRUE( Memory::compare( released.data(), arrExpected, sizeof( arrExpected ) ) == 0 );
+    SW_EXPECT_TRUE( hold.accept( arrSecond, 1, 16 ) == StreamReceiveHoldResult::Deliver ); // 든 것이 남지 않았다
 }
 
 /** @brief [StreamReceiveHoldTest] 상한을 넘게 되는 바이트는 들지 않고 Overflow 다 — 든 것은 그대로다. */
 SW_TEST_CASE( StreamReceiveHoldTest, OverflowBeyondLimitKeepsHeldBytes )
 {
     StreamReceiveHold hold;
-    const uint8       rawBytes[] = { 1, 2, 3, 4 };
+    const uint8       arrBytes[] = { 1, 2, 3, 4 };
     hold.setPaused( true );
-    SW_EXPECT_TRUE( hold.accept( rawBytes, 4, 6 ) == StreamReceiveHoldResult::Held );
-    SW_EXPECT_TRUE( hold.accept( rawBytes, 4, 6 ) == StreamReceiveHoldResult::Overflow );
+    SW_EXPECT_TRUE( hold.accept( arrBytes, 4, 6 ) == StreamReceiveHoldResult::Held );
+    SW_EXPECT_TRUE( hold.accept( arrBytes, 4, 6 ) == StreamReceiveHoldResult::Overflow );
     hold.setPaused( false );
     SW_EXPECT_EQUAL( size_t{ 4 }, hold.takeReleasable().size() );
 
     hold.setPaused( true );
-    SW_EXPECT_TRUE( hold.accept( rawBytes, 4, 6 ) == StreamReceiveHoldResult::Held );
+    SW_EXPECT_TRUE( hold.accept( arrBytes, 4, 6 ) == StreamReceiveHoldResult::Held );
     hold.clear();
-    SW_EXPECT_TRUE( hold.accept( rawBytes, 4, 6 ) == StreamReceiveHoldResult::Deliver ); // 멈춤도 든 것도 풀렸다
+    SW_EXPECT_TRUE( hold.accept( arrBytes, 4, 6 ) == StreamReceiveHoldResult::Deliver ); // 멈춤도 든 것도 풀렸다
 }
 
 SW_TEST_FILE_END()

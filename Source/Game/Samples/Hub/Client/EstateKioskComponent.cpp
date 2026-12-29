@@ -87,25 +87,25 @@ namespace sw
         return _screen.isHeld();
     }
 
-    void EstateKioskComponent::populateRows( vector<PanelRow>& outRows )
+    void EstateKioskComponent::populateRows( vector<PanelRow>& outListRow )
     {
-        outRows.clear();
+        outListRow.clear();
         const EstateGameModeComponent* const pDirector = findDirector();
         const EstateCatalog* const           pCatalog  = pDirector != nullptr ? pDirector->findCatalog() : nullptr;
         if ( pCatalog == nullptr )
             return;
-        const EstateState&           state = pDirector->getState();
-        const vector<EstateNodeDef>& nodes = pCatalog->getNodes();
+        const EstateState&           state    = pDirector->getState();
+        const vector<EstateNodeDef>& listNode = pCatalog->getNodes();
 
         // 글은 현지화 메시지로 넣고 글 위젯이 그릴 때 푼다. 거점 · 일꾼 · 물품은 데이터의 id 그대로다.
         // `pCommand` 는 누르면 부를 줄 명령 함수 이름이고, 없으면 머리 줄이다.
-        const auto addRow = [&outRows]( const LocalizedMessage& label, const utf8* pCommand, const hashed_string& id, int32 argument )
-        { outRows.push_back( PanelRow{ label.str(), id, PanelRow::makeCommand( pCommand ), argument } ); };
+        const auto addRow = [&outListRow]( const LocalizedMessage& label, const utf8* pCommand, const hashed_string& id, int32 argument )
+        { outListRow.push_back( PanelRow{ label.str(), id, PanelRow::makeCommand( pCommand ), argument } ); };
 
         addRow( SW_LOCALIZED_MESSAGE( "Estate", "Header" ).addInteger( "used", state.computeUsedContribution( *pCatalog ) ).addInteger( "total", pCatalog->getRoot()._contribution ), nullptr, hashed_string{}, 0 );
-        for ( int32 index = 0; index < static_cast<int32>( nodes.size() ); ++index )
+        for ( int32 index = 0; index < static_cast<int32>( listNode.size() ); ++index )
         {
-            const EstateNodeDef& node = nodes[static_cast<size_t>( index )];
+            const EstateNodeDef& node = listNode[static_cast<size_t>( index )];
             if ( node._town == node._id )
                 continue;
             const bool       bConnected = state.isConnected( *pCatalog, node._id );
@@ -115,17 +115,17 @@ namespace sw
                 continue;
             for ( const EstateWorkerDef& worker : pCatalog->getWorkers() )
             {
-                if ( VectorUtil::findBy<&EstateHiredWorker::_worker>( state._hires, worker._id ) != nullptr )
+                if ( VectorUtil::findBy<&EstateHiredWorker::_worker>( state._listHire, worker._id ) != nullptr )
                     continue;
                 addRow( SW_LOCALIZED_MESSAGE( "Estate", "Hire" ).addText( "worker", worker._id.c_str() ).addInteger( "price", worker._hire ), SW_FUNCTION_NAME_TEXT( EstateKioskComponent, hireWorker ), worker._id, index );
             }
         }
-        for ( const EstateHiredWorker& hired : state._hires )
+        for ( const EstateHiredWorker& hired : state._listHire )
         {
             addRow( SW_LOCALIZED_MESSAGE( "Estate", "Worker" ).addText( "worker", hired._worker.c_str() ).addText( "node", hired._node.c_str() ).addInteger( "stamina", hired._stamina ), nullptr, hired._worker, 0 );
             for ( const EstateFoodDef& food : pCatalog->getFoods() )
             {
-                addRow( SW_LOCALIZED_MESSAGE( "Estate", "Feed" ).addText( "food", food._item.c_str() ), SW_FUNCTION_NAME_TEXT( EstateKioskComponent, feedWorker ), food._item.key(), static_cast<int32>( &hired - state._hires.data() ) );
+                addRow( SW_LOCALIZED_MESSAGE( "Estate", "Feed" ).addText( "food", food._item.c_str() ), SW_FUNCTION_NAME_TEXT( EstateKioskComponent, feedWorker ), food._item.key(), static_cast<int32>( &hired - state._listHire.data() ) );
             }
             addRow( SW_LOCALIZED_MESSAGE( "Estate", "Dismiss" ).addText( "worker", hired._worker.c_str() ), SW_FUNCTION_NAME_TEXT( EstateKioskComponent, dismissWorker ), hired._worker, 0 );
         }
@@ -134,12 +134,12 @@ namespace sw
         const GameObject* const         pController = pManager != nullptr ? PawnComponent::findControllerObject( *pManager, getOwner() ) : nullptr;
         const InventoryComponent* const pBag        = InventoryComponent::findForUser( getOwner() );
         const LifeSkillComponent* const pLifeSkill  = pController != nullptr ? pController->getComponent<LifeSkillComponent>() : nullptr;
-        for ( int32 index = 0; index < static_cast<int32>( nodes.size() ); ++index )
+        for ( int32 index = 0; index < static_cast<int32>( listNode.size() ); ++index )
         {
-            const EstateNodeDef& town = nodes[static_cast<size_t>( index )];
+            const EstateNodeDef& town = listNode[static_cast<size_t>( index )];
             if ( town._town != town._id )
                 continue;
-            for ( const EstateStock& stock : state._stocks )
+            for ( const EstateStock& stock : state._listStock )
             {
                 if ( stock._town != town._id || stock._count <= 0 )
                     continue;
@@ -148,9 +148,9 @@ namespace sw
                 if ( price > 0 )
                     addRow( SW_LOCALIZED_MESSAGE( "Estate", "Sell" ).addInteger( "price", price ), SW_FUNCTION_NAME_TEXT( EstateKioskComponent, sellGoods ), stock._item, index );
                 addRow( SW_LOCALIZED_MESSAGE( "Estate", "TakeAll" ), SW_FUNCTION_NAME_TEXT( EstateKioskComponent, withdrawGoods ), stock._item, index );
-                for ( int32 other = 0; other < static_cast<int32>( nodes.size() ); ++other )
+                for ( int32 other = 0; other < static_cast<int32>( listNode.size() ); ++other )
                 {
-                    const EstateNodeDef& target = nodes[static_cast<size_t>( other )];
+                    const EstateNodeDef& target = listNode[static_cast<size_t>( other )];
                     if ( other == index || target._town != target._id )
                         continue;
                     addRow( SW_LOCALIZED_MESSAGE( "Estate", "Ship" ).addText( "town", target._id.c_str() ), SW_FUNCTION_NAME_TEXT( EstateKioskComponent, shipGoods ), stock._item, index * EstateKioskComponentInternal::kTownStride + other );
@@ -158,9 +158,9 @@ namespace sw
             }
         }
 
-        for ( int32 index = 0; index < static_cast<int32>( nodes.size() ); ++index )
+        for ( int32 index = 0; index < static_cast<int32>( listNode.size() ); ++index )
         {
-            const EstateNodeDef& town = nodes[static_cast<size_t>( index )];
+            const EstateNodeDef& town = listNode[static_cast<size_t>( index )];
             if ( town._town != town._id )
                 continue;
             for ( const EstateGoodDef& good : pCatalog->getGoods() )
@@ -182,7 +182,7 @@ namespace sw
         }
         if ( state._talkTurns <= 0 )
             return;
-        for ( const hashed_string& topic : state._knowledges )
+        for ( const hashed_string& topic : state._listKnowledge )
         {
             addRow( SW_LOCALIZED_MESSAGE( "Estate", "Topic" ).addText( "topic", topic.c_str() ).addInteger( "turns", state._talkTurns ).addInteger( "interest", state._talkInterest ), SW_FUNCTION_NAME_TEXT( EstateKioskComponent, pickTopic ), topic, 0 );
         }
@@ -214,9 +214,9 @@ namespace sw
     bool EstateKioskComponent::feedWorker( const hashed_string& id, int32 argument )
     {
         EstateGameModeComponent* const pDirector = findDirector();
-        if ( pDirector == nullptr || VectorUtil::isValidIndex( pDirector->getState()._hires, argument ) == false )
+        if ( pDirector == nullptr || VectorUtil::isValidIndex( pDirector->getState()._listHire, argument ) == false )
             return false;
-        const hashed_string worker = pDirector->getState()._hires[static_cast<size_t>( argument )]._worker; // 먹이면 고용 목록이 바뀔 수 있어 사본을 넘긴다
+        const hashed_string worker = pDirector->getState()._listHire[static_cast<size_t>( argument )]._worker; // 먹이면 고용 목록이 바뀔 수 있어 사본을 넘긴다
         return pDirector->feedWorker( worker, id );
     }
 

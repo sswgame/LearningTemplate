@@ -49,21 +49,21 @@ SW_TEST_CASE( EditorDocumentAutosaveTest, WrittenCopyIsRecoverableUntilSaved )
     const sw::AbsolutePath             sessionFolder = sw::test::makeScratchPath( "DocumentAutosave" );
     const sw::AbsolutePath             projectRoot   = sw::test::makeScratchPath( "Project" );
     const sw::editor::EditorDocumentAutosaveEntry entry         = Internal::makeEntry( projectRoot.str() );
-    const sw::vector<sw::AbsolutePath> sessions{ sessionFolder };
+    const sw::vector<sw::AbsolutePath> listSession{ sessionFolder };
     SW_REQUIRE_TRUE( entry.write( sessionFolder ) );
 
-    sw::vector<sw::editor::EditorDocumentAutosaveEntry> entries;
-    sw::editor::EditorDocumentAutosaveEntry::scan( sessions, projectRoot.str(), &Internal::computeKeptSourceHash, entries );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, entries.size() );
-    SW_EXPECT_TRUE( entries[0]._documentPath == entry._documentPath );
-    SW_EXPECT_TRUE( entries[0]._refusal.empty() );
+    sw::vector<sw::editor::EditorDocumentAutosaveEntry> listEntry;
+    sw::editor::EditorDocumentAutosaveEntry::scan( listSession, projectRoot.str(), &Internal::computeKeptSourceHash, listEntry );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, listEntry.size() );
+    SW_EXPECT_TRUE( listEntry[0]._documentPath == entry._documentPath );
+    SW_EXPECT_TRUE( listEntry[0]._refusal.empty() );
     sw::string text;
-    SW_REQUIRE_TRUE( entries[0].readText( text ) );
+    SW_REQUIRE_TRUE( listEntry[0].readText( text ) );
     SW_EXPECT_TRUE( text == entry._text );
 
     sw::editor::EditorDocumentAutosaveEntry::remove( sessionFolder, entry._documentPath );
-    sw::editor::EditorDocumentAutosaveEntry::scan( sessions, projectRoot.str(), &Internal::computeKeptSourceHash, entries );
-    SW_EXPECT_EQUAL( size_t{ 0 }, entries.size() ); // 저장한 원본이 사본보다 새것이다 — 다음 기동이 묻지 않는다
+    sw::editor::EditorDocumentAutosaveEntry::scan( listSession, projectRoot.str(), &Internal::computeKeptSourceHash, listEntry );
+    SW_EXPECT_EQUAL( size_t{ 0 }, listEntry.size() ); // 저장한 원본이 사본보다 새것이다 — 다음 기동이 묻지 않는다
 }
 
 /** @brief [EditorDocumentAutosaveTest] 다른 프로젝트의 사본 · 사본 뒤에 바뀐 원본에는 거절 이유가 붙는다(남의 일을 덮지 않는다) */
@@ -72,17 +72,17 @@ SW_TEST_CASE( EditorDocumentAutosaveTest, ForeignProjectAndChangedSourceAreRefus
     using Internal                                   = EditorDocumentAutosaveTestInternal;
     const sw::AbsolutePath             sessionFolder = sw::test::makeScratchPath( "DocumentAutosave" );
     const sw::AbsolutePath             projectRoot   = sw::test::makeScratchPath( "Project" );
-    const sw::vector<sw::AbsolutePath> sessions{ sessionFolder };
+    const sw::vector<sw::AbsolutePath> listSession{ sessionFolder };
     SW_REQUIRE_TRUE( Internal::makeEntry( projectRoot.str() ).write( sessionFolder ) );
 
-    sw::vector<sw::editor::EditorDocumentAutosaveEntry> entries;
-    sw::editor::EditorDocumentAutosaveEntry::scan( sessions, projectRoot.str(), &Internal::computeEditedSourceHash, entries );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, entries.size() );
-    SW_EXPECT_FALSE( entries[0]._refusal.empty() );
+    sw::vector<sw::editor::EditorDocumentAutosaveEntry> listEntry;
+    sw::editor::EditorDocumentAutosaveEntry::scan( listSession, projectRoot.str(), &Internal::computeEditedSourceHash, listEntry );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, listEntry.size() );
+    SW_EXPECT_FALSE( listEntry[0]._refusal.empty() );
 
-    sw::editor::EditorDocumentAutosaveEntry::scan( sessions, sw::test::makeScratchPath( "OtherProject" ).str(), &Internal::computeKeptSourceHash, entries );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, entries.size() );
-    SW_EXPECT_FALSE( entries[0]._refusal.empty() );
+    sw::editor::EditorDocumentAutosaveEntry::scan( listSession, sw::test::makeScratchPath( "OtherProject" ).str(), &Internal::computeKeptSourceHash, listEntry );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, listEntry.size() );
+    SW_EXPECT_FALSE( listEntry[0]._refusal.empty() );
 }
 
 /** @brief [EditorDocumentAutosaveTest] 새 문서(기록 해시 0)의 사본도 읽지 못한 원본에는 거절 이유가 붙는다 — 읽기 실패를 0(없음)으로 접으면 그 사본이 원본을 덮는다 */
@@ -91,19 +91,19 @@ SW_TEST_CASE( EditorDocumentAutosaveTest, UnreadableSourceIsRefused )
     using Internal                                   = EditorDocumentAutosaveTestInternal;
     const sw::AbsolutePath             sessionFolder = sw::test::makeScratchPath( "DocumentAutosave" );
     const sw::AbsolutePath             projectRoot   = sw::test::makeScratchPath( "Project" );
-    const sw::vector<sw::AbsolutePath> sessions{ sessionFolder };
+    const sw::vector<sw::AbsolutePath> listSession{ sessionFolder };
     sw::editor::EditorDocumentAutosaveEntry entry = Internal::makeEntry( projectRoot.str() );
     entry._sourceContentHash                 = 0;
     SW_REQUIRE_TRUE( entry.write( sessionFolder ) );
 
-    sw::vector<sw::editor::EditorDocumentAutosaveEntry> entries;
-    sw::editor::EditorDocumentAutosaveEntry::scan( sessions, projectRoot.str(), &Internal::computeNewSourceHash, entries );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, entries.size() );
-    SW_EXPECT_TRUE( entries[0]._refusal.empty() ); // 원본이 아직 없다 — 복원할 수 있다
+    sw::vector<sw::editor::EditorDocumentAutosaveEntry> listEntry;
+    sw::editor::EditorDocumentAutosaveEntry::scan( listSession, projectRoot.str(), &Internal::computeNewSourceHash, listEntry );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, listEntry.size() );
+    SW_EXPECT_TRUE( listEntry[0]._refusal.empty() ); // 원본이 아직 없다 — 복원할 수 있다
 
-    sw::editor::EditorDocumentAutosaveEntry::scan( sessions, projectRoot.str(), &Internal::computeUnreadableSourceHash, entries );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, entries.size() );
-    SW_EXPECT_FALSE( entries[0]._refusal.empty() );
+    sw::editor::EditorDocumentAutosaveEntry::scan( listSession, projectRoot.str(), &Internal::computeUnreadableSourceHash, listEntry );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, listEntry.size() );
+    SW_EXPECT_FALSE( listEntry[0]._refusal.empty() );
 }
 
 /** @brief [EditorDocumentAutosaveTest] 상태 문서의 사본은 패널 id 를 싣고, 파일 id 는 프로젝트 기준 경로로 적혀 같은 파일로 풀린다(절대 경로를 사본 이름에 쓰지 않는다) */
@@ -112,7 +112,7 @@ SW_TEST_CASE( EditorDocumentAutosaveTest, StateDocumentCopyKeepsItsPanel )
     using Internal                                   = EditorDocumentAutosaveTestInternal;
     const sw::AbsolutePath             sessionFolder = sw::test::makeScratchPath( "DocumentAutosave" );
     const sw::AbsolutePath             projectRoot   = sw::test::makeScratchPath( "Project" );
-    const sw::vector<sw::AbsolutePath> sessions{ sessionFolder };
+    const sw::vector<sw::AbsolutePath> listSession{ sessionFolder };
     const sw::AbsolutePath             configPath = sw::ProcessRoots::get()._project.join( "Config/Engine/Probe.json" );
     sw::editor::EditorDocumentAutosaveEntry entry      = Internal::makeEntry( projectRoot.str() );
     entry._documentPath                           = sw::editor::EditorDocumentAutosaveEntry::makeFileID( configPath.str() );
@@ -123,11 +123,11 @@ SW_TEST_CASE( EditorDocumentAutosaveTest, StateDocumentCopyKeepsItsPanel )
     SW_EXPECT_TRUE( sw::PathUtil::isSameDiskPath( resolved->str(), configPath.str() ) );
     SW_REQUIRE_TRUE( entry.write( sessionFolder ) );
 
-    sw::vector<sw::editor::EditorDocumentAutosaveEntry> entries;
-    sw::editor::EditorDocumentAutosaveEntry::scan( sessions, projectRoot.str(), &Internal::computeKeptSourceHash, entries );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, entries.size() );
-    SW_EXPECT_EQUAL( sw::string( "projectsettings" ), entries[0]._panelID );
-    SW_EXPECT_EQUAL( entry._documentPath, entries[0]._documentPath );
+    sw::vector<sw::editor::EditorDocumentAutosaveEntry> listEntry;
+    sw::editor::EditorDocumentAutosaveEntry::scan( listSession, projectRoot.str(), &Internal::computeKeptSourceHash, listEntry );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, listEntry.size() );
+    SW_EXPECT_EQUAL( sw::string( "projectsettings" ), listEntry[0]._panelID );
+    SW_EXPECT_EQUAL( entry._documentPath, listEntry[0]._documentPath );
 }
 
 /** @brief [EditorDocumentAutosaveTest] 문서를 옮긴 뒤에도 사본은 그 문서의 것이다 — 경로로 적으면 옛 자리에 새로 생긴 문서가 남의 사본을 이어받는다 */
@@ -136,19 +136,19 @@ SW_TEST_CASE( EditorDocumentAutosaveTest, CopyFollowsTheMovedDocument )
     using Internal                                   = EditorDocumentAutosaveTestInternal;
     const sw::AbsolutePath             sessionFolder = sw::test::makeScratchPath( "DocumentAutosave" );
     const sw::AbsolutePath             projectRoot   = sw::test::makeScratchPath( "Project" );
-    const sw::vector<sw::AbsolutePath> sessions{ sessionFolder };
+    const sw::vector<sw::AbsolutePath> listSession{ sessionFolder };
     const sw::editor::EditorDocumentAutosaveEntry entry   = Internal::makeEntry( projectRoot.str() );
     const sw::string                   newPath = "game/materials/hub/moved/probe.material";
-    sw::vector<sw::AssetIndexLayer>    layers;
-    layers.push_back( sw::AssetIndexLayer{ "test", { sw::AssetIndexEntry{ sw::AssetGUID::create(), entry._documentPath } } } );
-    const sw::test::ScopedAssetIndex scope{ std::move( *sw::AssetIndex::merge( layers ) ) };
+    sw::vector<sw::AssetIndexLayer>    listLayer;
+    listLayer.push_back( sw::AssetIndexLayer{ "test", { sw::AssetIndexEntry{ sw::AssetGUID::create(), entry._documentPath } } } );
+    const sw::test::ScopedAssetIndex scope{ std::move( *sw::AssetIndex::merge( listLayer ) ) };
     SW_EXPECT_TRUE( entry.write( sessionFolder ) );
     SW_EXPECT_TRUE( sw::AssetIndex::move( entry._documentPath, newPath ) );
 
-    sw::vector<sw::editor::EditorDocumentAutosaveEntry> entries;
-    sw::editor::EditorDocumentAutosaveEntry::scan( sessions, projectRoot.str(), &Internal::computeKeptSourceHash, entries );
-    SW_EXPECT_EQUAL( size_t{ 1 }, entries.size() );
-    for ( const sw::editor::EditorDocumentAutosaveEntry& recovered : entries )
+    sw::vector<sw::editor::EditorDocumentAutosaveEntry> listEntry;
+    sw::editor::EditorDocumentAutosaveEntry::scan( listSession, projectRoot.str(), &Internal::computeKeptSourceHash, listEntry );
+    SW_EXPECT_EQUAL( size_t{ 1 }, listEntry.size() );
+    for ( const sw::editor::EditorDocumentAutosaveEntry& recovered : listEntry )
     {
         SW_EXPECT_TRUE( recovered._documentPath == newPath );
         SW_EXPECT_TRUE( recovered._refusal.empty() );
@@ -158,10 +158,10 @@ SW_TEST_CASE( EditorDocumentAutosaveTest, CopyFollowsTheMovedDocument )
 
     // 지운 문서(색인에 없다)의 사본은 다른 문서에 얹지 않는다.
     (void)sw::AssetIndex::install( sw::AssetIndex{} );
-    sw::editor::EditorDocumentAutosaveEntry::scan( sessions, projectRoot.str(), &Internal::computeKeptSourceHash, entries );
-    SW_EXPECT_EQUAL( size_t{ 1 }, entries.size() );
-    if ( entries.empty() == false )
-        SW_EXPECT_FALSE( entries[0]._refusal.empty() );
+    sw::editor::EditorDocumentAutosaveEntry::scan( listSession, projectRoot.str(), &Internal::computeKeptSourceHash, listEntry );
+    SW_EXPECT_EQUAL( size_t{ 1 }, listEntry.size() );
+    if ( listEntry.empty() == false )
+        SW_EXPECT_FALSE( listEntry[0]._refusal.empty() );
 }
 
 /** @brief [EditorDocumentAutosaveTest] 메타 글은 쓴 칸을 그대로 읽는다. 기록 해시가 있는데 원본 해시가 0 이면(사라진 원본) 거절하고, 같은 해시면 복원할 수 있다 */

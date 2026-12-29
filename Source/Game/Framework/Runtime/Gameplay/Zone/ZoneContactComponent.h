@@ -52,7 +52,7 @@ namespace sw
             ZoneCompiledProfile _compiled{};
             ZoneTracker         _tracker{};
             uint8               _bValid{ SW_FALSE }; ///< 프로필을 읽고 컴파일했다(틀렸으면 다시 시도하지 않는다 — 오류는 한 번)
-            uint8               _reservedArray[3]{};
+            uint8               _arrReserved[3]{};
         };
 
         explicit ZoneContactComponent( GameObject& owner );
@@ -65,7 +65,7 @@ namespace sw
         /** @brief 모든 표면 지역의 대상을 내보냅니다(이탈 할 일이 돈다). 꺼진 컴포넌트에 `ZoneSystem` 이 부른다 — 지역은 남겨 다시 켜지면 다음 갱신에서 진입한다. */
         void releaseOccupants( GameObjectManager& manager );
         /** @brief 지금까지 만든 표면 지역입니다(감시 값 · 진단). */
-        const vector<unique_ptr<SurfaceZone>>& getSurfaceZones() const { return _surfaceZones; }
+        const vector<unique_ptr<SurfaceZone>>& getSurfaceZones() const { return _listSurfaceZone; }
 
     protected:
         /** @brief 씬의 컴포넌트 레지스트리에 오르고 지역 프레임 시스템(`ZoneSystem`)을 붙이고, 접촉 시작을 구독하고 접촉 유지를 듣게 올립니다(유지는 opt-in — 감사 S-1). */
@@ -106,11 +106,11 @@ namespace sw
         float32 _touchDistance{ 0.15f };
 
         PROPERTY( Transient )
-        vector<unique_ptr<SurfaceZone>> _surfaceZones; ///< 종류마다(처음 닿을 때 만든다). 기록이 처리기 기억을 가리키므로 자리가 움직이지 않게 힙에 둔다
+        vector<unique_ptr<SurfaceZone>> _listSurfaceZone; ///< 종류마다(처음 닿을 때 만든다). 기록이 처리기 기억을 가리키므로 자리가 움직이지 않게 힙에 둔다
         PROPERTY( Transient )
-        vector<ContactRecord> _collisions; ///< 지난 갱신 뒤 강체 접촉 사건이 적은 것
+        vector<ContactRecord> _listCollision; ///< 지난 갱신 뒤 강체 접촉 사건이 적은 것
         PROPERTY( Transient )
-        vector<ContactRecord>              _contactScratchList;    ///< `updateContacts` 가 이번 프레임에 닿은 표면을 모으는 재사용 버퍼
+        vector<ContactRecord>              _listContactScratch;    ///< `updateContacts` 가 이번 프레임에 닿은 표면을 모으는 재사용 버퍼
         SharedAssetRef<SurfaceTypeCatalog> _surfaceTypes;          ///< 기본 표면 종류 표(처음 갱신에서 한 번 받는다 — 프레임마다 경로를 찾지 않는다)
         Subscription                       _collisionSubscription; ///< 막는 접촉 시작 구독(`recordCollision`)
         Subscription                       _staySubscription;      ///< 막는 접촉 유지 구독(`receiveCollisionStay`)

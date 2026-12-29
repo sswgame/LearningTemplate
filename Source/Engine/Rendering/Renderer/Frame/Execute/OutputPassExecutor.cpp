@@ -43,7 +43,7 @@ namespace sw
                 drawTonemapToOutput( input );
                 return;
             }
-            recorder.executeFullscreenInto( input._context, recorder._psoManager.getPassPSO( input._passDesc ), input._declaredColors[0]._attachment );
+            recorder.executeFullscreenInto( input._context, recorder._psoManager.getPassPSO( input._passDesc ), input._listDeclaredColor[0]._attachment );
         }
 
         /** @brief Tonemap 패스의 그리기를 주 출력(캡처를 미리 돌린 화면에 내는 프레임은 화면에도 한 번 더)에 합니다. 입력은 부른 쪽이 걸었습니다. */
@@ -53,7 +53,7 @@ namespace sw
             // shortcut: 톤맵 첨부는 그대로 잡혀 있고 렌더 타깃 목록은 쓰지 않은 그 첨부를 보인다. 메모리를 아끼거나 캡처에 필요해지면 고친다.
             FramePassContext&                  context = input._context;
             const FrameRecorder::PresentTarget target  = recorder.resolvePresentTarget( true );
-            recorder.applyPassResolutionSpace( context, recorder.findTransientAttachment( input._declaredColors[0]._attachment )._space );
+            recorder.applyPassResolutionSpace( context, recorder.findTransientAttachment( input._listDeclaredColor[0]._attachment )._space );
             const auto drawTo = [&]( const FrameRecorder::PresentTarget& to )
             {
                 const RHISurfaceRotation rotation = to.getRotation();

@@ -74,7 +74,7 @@ namespace sw
          */
         [[nodiscard]] SpawnStateReset resetToSpawnState() override;
         /**
-         * @brief 데이터 키(`_blackboardKeys`)를 블랙보드에 선언합니다. 파생 생성자가 선언한 코드 키 뒤, 트리를 붙이기(`prepareBehaviorTree`) 전이다.
+         * @brief 데이터 키(`_listBlackboardKey`)를 블랙보드에 선언합니다. 파생 생성자가 선언한 코드 키 뒤, 트리를 붙이기(`prepareBehaviorTree`) 전이다.
          * @details 같은 이름이 코드에서 다른 종류로 선언됐으면 오류 로그와 어설트다. 선언은 상태 바이트에 싣지 않는다 — 키 복원 · 풀 반환 뒤에도 이 데이터에서 남는다.
          */
         void onPostLoad() override;
@@ -174,7 +174,7 @@ namespace sw
         PROPERTY( Category = "AI", DisplayName = "Think Interval", Min = 1, Tooltip = "Control frames between thinks (senses + behavior tree); the frames in between are summed into the next think. Use 1 where the match must be deterministic" )
         uint32 _thinkInterval{ 1 };
         PROPERTY( Category = "AI", DisplayName = "Blackboard Keys", Tooltip = "Blackboard keys this controller declares besides the ones its code declares; zone modules and behavior trees write only declared keys" )
-        vector<BlackboardKeyDeclaration> _blackboardKeys;
+        vector<BlackboardKeyDeclaration> _listBlackboardKey;
 
         SharedAssetRef<BehaviorTreeAsset> _pBehaviorTree; ///< 읽은 트리(공유 캐시의 한 벌). 실행기가 그 트리를 가리킨다
         PROPERTY( CustomState )

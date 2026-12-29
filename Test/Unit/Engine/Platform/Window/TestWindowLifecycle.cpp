@@ -32,15 +32,15 @@ SW_TEST_CASE( WindowLifecycleTest, PausesUntilBothSurfaceAndAppReturn )
 SW_TEST_CASE( WindowLifecycleTest, NotifiesOnlyOnStateChange )
 {
     FakeWindow                   window;
-    vector<WindowLifecycleEvent> events;
-    const Subscription           subscription = window.registerLifecycleCallback( SW_DELEGATE_LAMBDA( WindowLifecycleDelegate, [&events]( WindowLifecycleEvent event )
-              { events.push_back( event ); } ) );
+    vector<WindowLifecycleEvent> listEvent;
+    const Subscription           subscription = window.registerLifecycleCallback( SW_DELEGATE_LAMBDA( WindowLifecycleDelegate, [&listEvent]( WindowLifecycleEvent event )
+              { listEvent.push_back( event ); } ) );
 
     window.notifyLifecycleEvent( WindowLifecycleEvent::SurfaceLost );
     window.notifyLifecycleEvent( WindowLifecycleEvent::SurfaceLost );
     window.notifyLifecycleEvent( WindowLifecycleEvent::AppResumed ); // 멈춘 적이 없다
-    SW_REQUIRE_EQUAL( size_t{ 1 }, events.size() );
-    SW_EXPECT_TRUE( events[0] == WindowLifecycleEvent::SurfaceLost );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, listEvent.size() );
+    SW_EXPECT_TRUE( listEvent[0] == WindowLifecycleEvent::SurfaceLost );
 }
 
 /** @brief [WindowLifecycleTest] 흉내 낸 멈춤은 주어진 틱 뒤에 돌아오고, 멈춘 채 지난 틱만 셉니다. */
@@ -67,17 +67,17 @@ SW_TEST_CASE( WindowLifecycleTest, SimulatedInterruptionEndsAfterItsTicks )
 SW_TEST_CASE( WindowLifecycleTest, ListenersRunBeforeRendererCallback )
 {
     FakeWindow         window;
-    vector<int32>      orders;
-    const Subscription renderer = window.registerLifecycleCallback( SW_DELEGATE_LAMBDA( WindowLifecycleDelegate, [&orders]( WindowLifecycleEvent )
-    { orders.push_back( 0 ); } ) );
-    const Subscription listener = window.registerLifecycleListener( SW_DELEGATE_LAMBDA( WindowLifecycleDelegate, [&orders]( WindowLifecycleEvent )
-    { orders.push_back( 1 ); } ) );
+    vector<int32>      listOrder;
+    const Subscription renderer = window.registerLifecycleCallback( SW_DELEGATE_LAMBDA( WindowLifecycleDelegate, [&listOrder]( WindowLifecycleEvent )
+    { listOrder.push_back( 0 ); } ) );
+    const Subscription listener = window.registerLifecycleListener( SW_DELEGATE_LAMBDA( WindowLifecycleDelegate, [&listOrder]( WindowLifecycleEvent )
+    { listOrder.push_back( 1 ); } ) );
 
     window.notifyLifecycleEvent( WindowLifecycleEvent::AppSuspended );
     window.notifyLifecycleEvent( WindowLifecycleEvent::AppSuspended ); // 바뀌지 않으면 아무도 받지 않는다
-    SW_REQUIRE_EQUAL( size_t{ 2 }, orders.size() );
-    SW_EXPECT_EQUAL( 1, orders[0] );
-    SW_EXPECT_EQUAL( 0, orders[1] );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, listOrder.size() );
+    SW_EXPECT_EQUAL( 1, listOrder[0] );
+    SW_EXPECT_EQUAL( 0, listOrder[1] );
 }
 
 /**
@@ -87,25 +87,25 @@ SW_TEST_CASE( WindowLifecycleTest, ListenersRunBeforeRendererCallback )
 SW_TEST_CASE( WindowLifecycleTest, ResizeIsAppliedOncePerFrameWithTheLastSize )
 {
     FakeWindow         window;
-    vector<uint32>     widths;
+    vector<uint32>     listWidth;
     uint32             lastHeight = 0;
-    const Subscription resize     = window.registerResizeCallback( SW_DELEGATE_LAMBDA( WindowResizeDelegate, [&widths, &lastHeight]( uint32 width, uint32 height )
+    const Subscription resize     = window.registerResizeCallback( SW_DELEGATE_LAMBDA( WindowResizeDelegate, [&listWidth, &lastHeight]( uint32 width, uint32 height )
         {
-        widths.push_back( width );
+        listWidth.push_back( width );
         lastHeight = height;
     } ) );
 
     window.simulateResize( 800, 600 );
     window.simulateResize( 900, 650 );
     window.simulateResize( 1000, 700 );
-    SW_EXPECT_TRUE( widths.empty() ); // 메시지 처리 안에서는 부르지 않는다
+    SW_EXPECT_TRUE( listWidth.empty() ); // 메시지 처리 안에서는 부르지 않는다
     SW_EXPECT_TRUE( window.hasPendingResize() );
     SW_EXPECT_EQUAL( 1000u, window.getWidth() );
 
     window.applyPendingResize();
     window.applyPendingResize(); // 대기가 없으면 다시 부르지 않는다
-    SW_REQUIRE_EQUAL( size_t{ 1 }, widths.size() );
-    SW_EXPECT_EQUAL( 1000u, widths[0] );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, listWidth.size() );
+    SW_EXPECT_EQUAL( 1000u, listWidth[0] );
     SW_EXPECT_EQUAL( 700u, lastHeight );
     SW_EXPECT_FALSE( window.hasPendingResize() );
 

@@ -56,8 +56,8 @@ namespace sw
     /** @brief 지도 한 장입니다. */
     struct SW_KIT_CLIENT_API AreaMapDesc
     {
-        vector<AreaMapRoom>   _rooms{};
-        vector<AreaMapMarker> _markers{};
+        vector<AreaMapRoom>   _listRoom{};
+        vector<AreaMapMarker> _listMarker{};
 
         /** @brief 문서 @p documentPath 로 이 지도의 화면(`AreaMapScreen`)을 엽니다. 열지 못하면 무효 핸들입니다. */
         UIScreenHandle open( UISubsystem& ui, string_view documentPath ) const;
@@ -71,8 +71,8 @@ namespace sw
         float2  _center{};
         float32 _scale{ 1.0f };
 
-        /** @brief @p rooms 이 모두 @p panelSize 안에 들어오는 가장 큰 배율입니다. 방이 없거나 넓이가 없으면 빈 값입니다. */
-        [[nodiscard]] static optional<AreaMapProjection> make( const vector<AreaMapRoom>& rooms, const float2& panelSize );
+        /** @brief @p listRoom 이 모두 @p panelSize 안에 들어오는 가장 큰 배율입니다. 방이 없거나 넓이가 없으면 빈 값입니다. */
+        [[nodiscard]] static optional<AreaMapProjection> make( const vector<AreaMapRoom>& listRoom, const float2& panelSize );
 
         float2 computePanelPosition( const float2& mapPosition ) const { return float2{ ( mapPosition._x - _center._x ) * _scale, ( _center._y - mapPosition._y ) * _scale }; }
     };

@@ -101,10 +101,10 @@ namespace sw
             _globalParameters           = MaterialParameterCollection::load( AssetID{ engine::getSubsystem<EngineDefaultAssets>()._materialGlobals.get() } ); // 읽지 못하면 받기가 오류를 남긴다
         }
         MaterialGlobals globals;
-        globals._values[MaterialGlobal::Environment] = _environment;
+        globals._arrValue[MaterialGlobal::Environment] = _environment;
         WindSettings wind;
         if ( WindComponent::tryGetWind( _manager, wind ) )
-            globals._values[MaterialGlobal::Wind] = float4{ wind._direction._x, wind._direction._y, wind._speed, wind._strength };
+            globals._arrValue[MaterialGlobal::Wind] = float4{ wind._direction._x, wind._direction._y, wind._speed, wind._strength };
         FoliageInfluencerComponent::collectNearest( _manager, float3{ _environment._x, _environment._y, _environment._z }, globals );
         if ( _globalParameters != nullptr && _globalParameters->writeGlobals( globals ) == false )
             SW_LOG_ERROR_ONCE_ID( "SceneEnvironmentSubsystem.MaterialGlobalMissing", "The material globals collection (EngineDefaultAssets _materialGlobals) does not feed every MaterialGlobalSlot - the missing globals stay zero" );

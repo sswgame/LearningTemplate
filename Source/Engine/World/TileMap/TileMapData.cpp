@@ -37,10 +37,10 @@ namespace sw
             /** @brief 테이블이 레이어 값 순서인지, 본문으로 저장하는 레이어가 하나뿐인지 확인합니다. */
             static constexpr bool isFlagLayerTableValid()
             {
-                if ( EnumTableUtil::isEnumKeyedTableOrdered( kTileFlagLayerInfos, &TileFlagLayerInfo::_layer ) == false )
+                if ( EnumTableUtil::isEnumKeyedTableOrdered( kArrTileFlagLayerInfo, &TileFlagLayerInfo::_layer ) == false )
                     return false;
                 size_t textLayerCount{ 0 }; // 상수식이다. VectorUtil 함수는 constexpr 가 아니라 여기서 부르지 못한다
-                for ( const TileFlagLayerInfo& info : kTileFlagLayerInfos )
+                for ( const TileFlagLayerInfo& info : kArrTileFlagLayerInfo )
                 {
                     if ( info._pXMLAttribute == nullptr )
                         ++textLayerCount;
@@ -49,7 +49,7 @@ namespace sw
             }
 
             // `<t>` 는 `TileCellParams` 로 읽는다. 철자가 틀린 이름(`atlass`)이 조용히 기본값이 되지 않게 칸도 레이어 표의 이름도 아닌 속성은 읽기 오류다.
-            static constexpr const utf8* kKnownTileLayerChildren[] = { "palette", "cells" };
+            static constexpr const utf8* kArrKnownTileLayerChild[] = { "palette", "cells" };
 
             /**
              * @brief `<t>` 하나의 레이어 값을 @p data 의 셀 @p elementIndex 에 채웁니다. 본문 레이어는 "0" 으로 시작하면 0 이고, 적지 않은 레이어는 레이어 표의 기본값입니다.
@@ -57,7 +57,7 @@ namespace sw
              */
             [[nodiscard]] static bool readFlags( const TileCellParams& cell, TileMapData& data, size_t elementIndex, ValidationContext& context )
             {
-                for ( const TileFlagLayerInfo& info : kTileFlagLayerInfos )
+                for ( const TileFlagLayerInfo& info : kArrTileFlagLayerInfo )
                 {
                     uint8& flag = data.getFlagLayer( info._layer )[elementIndex];
                     flag        = info._defaultValue;
@@ -65,11 +65,11 @@ namespace sw
                         flag = cell._text[0] != '0' ? 1 : 0;
                 }
                 bool bKnown = true;
-                for ( const TileFlagValue& value : cell._flags )
+                for ( const TileFlagValue& value : cell._listFlag )
                 {
                     // 속성 이름은 레이어 표 하나가 정본이다(이름을 따로 적지 않는다).
                     const TileFlagLayerInfo* pFound = nullptr;
-                    for ( const TileFlagLayerInfo& info : kTileFlagLayerInfos )
+                    for ( const TileFlagLayerInfo& info : kArrTileFlagLayerInfo )
                     {
                         if ( XMLNode::isSameName( value._name.c_str(), info._pXMLAttribute ) )
                             pFound = &info;
@@ -197,7 +197,7 @@ namespace sw
 
                     TileMapData::Visual tileVisual{};
                     makeTileVisual( cell, written, index, bEncounter, bWalkable, bPassThrough, context, tileVisual, bInOutValid );
-                    data._visualList[elementIndex] = tileVisual;
+                    data._listVisual[elementIndex] = tileVisual;
                     ++index;
                 }
             }
@@ -222,27 +222,27 @@ namespace sw
                         continue;
                     }
                     params._targetMap = std::move( target->_path );
-                    data._warps.push_back( std::move( params ) );
+                    data._listWarp.push_back( std::move( params ) );
                 }
             }
 
-            /** @brief `<cells>` 의 팔레트 번호 목록 @p valueList 를 @p data 의 타일 셀에 채웁니다. 팔레트 밖 번호나 셀 수가 안 맞는 목록은 false 입니다. */
-            [[nodiscard]] static bool fillTileCells( const vector<int32>& valueList, TileMapData& data, size_t count, ValidationContext& context )
+            /** @brief `<cells>` 의 팔레트 번호 목록 @p listValue 를 @p data 의 타일 셀에 채웁니다. 팔레트 밖 번호나 셀 수가 안 맞는 목록은 false 입니다. */
+            [[nodiscard]] static bool fillTileCells( const vector<int32>& listValue, TileMapData& data, size_t count, ValidationContext& context )
             {
-                data._tileCells.reserve( count );
-                for ( const int32 value : valueList )
+                data._listTileCell.reserve( count );
+                for ( const int32 value : listValue )
                 {
-                    const bool bInvalidPaletteIndex = value < 0 || static_cast<size_t>( value ) > data._paletteNames.size();
+                    const bool bInvalidPaletteIndex = value < 0 || static_cast<size_t>( value ) > data._listPaletteName.size();
                     if ( bInvalidPaletteIndex )
                     {
-                        context.addError( "TileMap.InvalidTileLayer", "tile cell %# is outside the palette (%# names)", value, static_cast<uint32>( data._paletteNames.size() ) );
+                        context.addError( "TileMap.InvalidTileLayer", "tile cell %# is outside the palette (%# names)", value, static_cast<uint32>( data._listPaletteName.size() ) );
                         return false;
                     }
-                    data._tileCells.push_back( static_cast<uint16>( value ) );
+                    data._listTileCell.push_back( static_cast<uint16>( value ) );
                 }
-                if ( data._tileCells.size() != count )
+                if ( data._listTileCell.size() != count )
                 {
-                    context.addError( "TileMap.InvalidTileLayer", "<cells> has %# values, the map has %# cells", static_cast<uint32>( data._tileCells.size() ), static_cast<uint32>( count ) );
+                    context.addError( "TileMap.InvalidTileLayer", "<cells> has %# values, the map has %# cells", static_cast<uint32>( data._listTileCell.size() ), static_cast<uint32>( count ) );
                     return false;
                 }
                 return true;
@@ -252,7 +252,7 @@ namespace sw
             [[nodiscard]] static bool readTileLayer( const XMLNode& tileLayer, TileMapData& data, size_t count, ValidationContext& context )
             {
                 auto [layerParams, bKnownAttributes] = XMLFields::readProperties<TileLayerParams>( tileLayer, context );
-                const bool bKnownChildren            = tileLayer.reportUnknownChildren( kKnownTileLayerChildren, context );
+                const bool bKnownChildren            = tileLayer.reportUnknownChildren( kArrKnownTileLayerChild, context );
                 if ( ( bKnownChildren && bKnownAttributes ) == false )
                     return false;
                 data._tileSetPath = layerParams._tileSet.path();
@@ -261,7 +261,7 @@ namespace sw
                     auto [entryParams, bEntryParamsRead] = XMLFields::readProperties<TilePaletteEntryParams>( entry, context );
                     if ( bEntryParamsRead == false )
                         return false;
-                    data._paletteNames.push_back( std::move( entryParams._name ) );
+                    data._listPaletteName.push_back( std::move( entryParams._name ) );
                 }
                 // 셀 목록은 `<cells>` 의 본문 칸이다(데이터 레이어와 같은 정수 목록). 원소가 없으면 빈 목록이라 셀 수 판정이 알린다.
                 TileCellListParams cells;
@@ -271,7 +271,7 @@ namespace sw
                     context.addError( "TileMap.InvalidTileLayer", "<cells> holds something that is not a number" );
                     return false;
                 }
-                return fillTileCells( cells._values, data, count, context );
+                return fillTileCells( cells._listValue, data, count, context );
             }
 
             /** @brief `<dataLayers>` 의 `<layer>` 를 읽습니다. 이름 · 기본값 필수, 이름은 겹치지 않고, 값 수 = 셀 수. 하나라도 어긋나면 false 입니다(모자란 칸을 기본값으로 메우지 않는다). */
@@ -286,7 +286,7 @@ namespace sw
                         context.addError( "TileMap.InvalidDataLayer", "<dataLayers><layer> needs a unique non-empty name, a default and integer values (name '%#')", params._name );
                         return false;
                     }
-                    if ( params._values.size() != count )
+                    if ( params._listValue.size() != count )
                     {
                         context.addError( "TileMap.InvalidDataLayer", "data layer '%#' needs %# integer values (one per cell)", params._name, static_cast<uint32>( count ) );
                         return false;
@@ -294,8 +294,8 @@ namespace sw
                     TileMapData::DataLayer layer;
                     layer._name         = std::move( params._name );
                     layer._defaultValue = params._default;
-                    layer._values       = std::move( params._values );
-                    data._dataLayers.push_back( std::move( layer ) );
+                    layer._listValue    = std::move( params._listValue );
+                    data._listDataLayer.push_back( std::move( layer ) );
                 }
                 return true;
             }
@@ -334,10 +334,10 @@ namespace sw
             static void appendTiles( const XMLNode& tiles, const TileMapData& data, AssetFieldWrite fieldWrite )
             {
                 const size_t count     = static_cast<size_t>( data._width ) * static_cast<size_t>( data._height );
-                size_t       tileCount = MathUtil::min( count, data._visualList.size() );
-                for ( const vector<uint8>& flags : data._flagLayers )
+                size_t       tileCount = MathUtil::min( count, data._listVisual.size() );
+                for ( const vector<uint8>& listFlag : data._arrFlagLayer )
                 {
-                    tileCount = MathUtil::min( tileCount, flags.size() );
+                    tileCount = MathUtil::min( tileCount, listFlag.size() );
                 }
                 if ( tileCount < count )
                     SW_LOG_WARNING_ID( "TileMap.ShortTileArray", "The tile array is shorter than %#x%# (%# cells) - missing cells are written as defaults.", data._width, data._height, static_cast<uint32>( tileCount ) );
@@ -347,11 +347,11 @@ namespace sw
                 {
                     const bool                 bHasTile   = tileIndex < tileCount;
                     const XMLNode              tileNode   = tiles.appendChild( "t" );
-                    const TileMapData::Visual& tileVisual = bHasTile ? data._visualList[tileIndex] : defaultVisual;
+                    const TileMapData::Visual& tileVisual = bHasTile ? data._listVisual[tileIndex] : defaultVisual;
                     tileNode.setAttribute( "h", static_cast<int32>( tileVisual._height ) );
                     // 레이어는 테이블 순서로 적는다. 속성은 기본값과 다를 때만 적고, 본문 레이어는 맨 끝 본문이 된다.
                     const utf8* pTextFlag = nullptr;
-                    for ( const TileFlagLayerInfo& info : kTileFlagLayerInfos )
+                    for ( const TileFlagLayerInfo& info : kArrTileFlagLayerInfo )
                     {
                         const uint8 value = bHasTile ? data.getFlagLayer( info._layer )[tileIndex] : info._defaultValue;
                         if ( info._pXMLAttribute == nullptr )
@@ -373,7 +373,7 @@ namespace sw
             static void appendWarps( const XMLNode& root, const TileMapData& data )
             {
                 const XMLNode warps = root.appendChild( "warps" );
-                for ( const TileMapData::Warp& warp : data._warps )
+                for ( const TileMapData::Warp& warp : data._listWarp )
                 {
                     TileMapData::Warp written = warp;
                     written._targetMap        = AssetIndex::makeIndexedReferenceText( warp._targetMap );
@@ -391,7 +391,7 @@ namespace sw
                 layerParams._tileSet = data._tileSetPath;
                 XMLFields::writeProperties( tileLayer, layerParams );
                 const XMLNode palette = tileLayer.appendChild( "palette" );
-                for ( const string& name : data._paletteNames )
+                for ( const string& name : data._listPaletteName )
                 {
                     XMLFields::writeProperties( palette.appendChild( "b" ), TilePaletteEntryParams{ name } );
                 }
@@ -403,7 +403,7 @@ namespace sw
                     for ( int32 x = 0; x < data._width; ++x )
                     {
                         const size_t cellIndex     = grid.toOffset( x, y );
-                        const uint16 paletteNumber = ( cellIndex < data._tileCells.size() ) ? data._tileCells[cellIndex] : 0;
+                        const uint16 paletteNumber = ( cellIndex < data._listTileCell.size() ) ? data._listTileCell[cellIndex] : 0;
                         cells.appendFormat( "%#", static_cast<uint32>( paletteNumber ) );
                         cells.append( ( x + 1 < data._width ) ? ' ' : '\n' );
                     }
@@ -414,11 +414,11 @@ namespace sw
             /** @brief 데이터 레이어를 씁니다. 있을 때만 쓴다(없는 맵은 이전과 바이트까지 같다). 값은 한 행씩 줄을 바꿔 적고, 배열이 짧으면 모자란 칸은 그 레이어의 기본값이다(`appendTiles` 와 같은 규칙). */
             static void appendDataLayers( const XMLNode& root, const TileMapData& data )
             {
-                if ( data._dataLayers.empty() )
+                if ( data._listDataLayer.empty() )
                     return;
                 const XMLNode      dataLayers = root.appendChild( "dataLayers" );
                 const GridTopology grid       = data.getTopology();
-                for ( const TileMapData::DataLayer& layer : data._dataLayers )
+                for ( const TileMapData::DataLayer& layer : data._listDataLayer )
                 {
                     StringBuilder<constant::buffer::kMax4096> values;
                     values.append( '\n' );
@@ -427,7 +427,7 @@ namespace sw
                         for ( int32 x = 0; x < data._width; ++x )
                         {
                             const size_t cellIndex = grid.toOffset( x, y );
-                            values.appendFormat( "%#", cellIndex < layer._values.size() ? layer._values[cellIndex] : layer._defaultValue );
+                            values.appendFormat( "%#", cellIndex < layer._listValue.size() ? layer._listValue[cellIndex] : layer._defaultValue );
                             values.append( ( x + 1 < data._width ) ? ' ' : '\n' );
                         }
                     }
@@ -437,7 +437,7 @@ namespace sw
             }
         };
 
-        static_assert( TileMapDataInternal::isFlagLayerTableValid(), "kTileFlagLayerInfos must be ordered by TileFlagLayer and have at most one text layer" );
+        static_assert( TileMapDataInternal::isFlagLayerTableValid(), "kArrTileFlagLayerInfo must be ordered by TileFlagLayer and have at most one text layer" );
     } // namespace
 
     bool TileMapData::load( const AssetID& assetID )
@@ -506,9 +506,9 @@ namespace sw
             const size_t count = static_cast<size_t>( staged._width ) * static_cast<size_t>( staged._height );
 
             // 모르는 이름(`atlass` 같은 철자 오류)이 조용히 빠지지 않게 표에 없는 원소는 읽기 오류다(MaterialXML 과 같은 규칙).
-            using Reader                 = TileMapDataInternal::RootReader;
-            using Row                    = XMLElementRow<Reader>;
-            static constexpr Row kRows[] = {
+            using Reader                   = TileMapDataInternal::RootReader;
+            using Row                      = XMLElementRow<Reader>;
+            static constexpr Row kArrRow[] = {
                 Row::known( "spawn" ).once(),
                 Row::of<&Reader::readTilesElement>( "tiles" ).once(),
                 Row::of<&Reader::readWarpsElement>( "warps" ).once(),
@@ -516,7 +516,7 @@ namespace sw
                 Row::of<&Reader::readDataLayersElement>( "dataLayers" ).once(),
             };
             Reader reader{ staged, count, bValid };
-            if ( XMLElementReadResult::readChildren( reader, root, context, kRows, XMLSourceText::make( doc ) ).isClean() == false )
+            if ( XMLElementReadResult::readChildren( reader, root, context, kArrRow, XMLSourceText::make( doc ) ).isClean() == false )
                 return false;
             bValid = reader._bValid;
             if ( bValid == false )
@@ -539,24 +539,24 @@ namespace sw
         _width             = width;
         _height            = height;
         const size_t count = static_cast<size_t>( width ) * static_cast<size_t>( height );
-        for ( const TileFlagLayerInfo& info : kTileFlagLayerInfos )
+        for ( const TileFlagLayerInfo& info : kArrTileFlagLayerInfo )
         {
             getFlagLayer( info._layer ).assign( count, info._defaultValue );
         }
-        _visualList.assign( count, Visual{} );
-        for ( DataLayer& layer : _dataLayers )
+        _listVisual.assign( count, Visual{} );
+        for ( DataLayer& layer : _listDataLayer )
         {
-            layer._values.assign( count, layer._defaultValue );
+            layer._listValue.assign( count, layer._defaultValue );
         }
-        _warps.clear();
-        if ( _tileSetPath.empty() == false || _tileCells.empty() == false )
-            _tileCells.assign( count, 0 );
+        _listWarp.clear();
+        if ( _tileSetPath.empty() == false || _listTileCell.empty() == false )
+            _listTileCell.assign( count, 0 );
         return true;
     }
 
     optional<uint32> TileMapData::findDataLayer( string_view name ) const
     {
-        return VectorUtil::findIndexBy<&DataLayer::_name, uint32>( _dataLayers, name );
+        return VectorUtil::findIndexBy<&DataLayer::_name, uint32>( _listDataLayer, name );
     }
 
     bool TileMapData::addDataLayer( string_view name, int32 defaultValue )
@@ -566,8 +566,8 @@ namespace sw
         DataLayer layer;
         layer._name         = string( name );
         layer._defaultValue = defaultValue;
-        layer._values.assign( static_cast<size_t>( MathUtil::max( _width, 0 ) ) * static_cast<size_t>( MathUtil::max( _height, 0 ) ), defaultValue );
-        _dataLayers.push_back( std::move( layer ) );
+        layer._listValue.assign( static_cast<size_t>( MathUtil::max( _width, 0 ) ) * static_cast<size_t>( MathUtil::max( _height, 0 ) ), defaultValue );
+        _listDataLayer.push_back( std::move( layer ) );
         return true;
     }
 
@@ -579,59 +579,59 @@ namespace sw
     bool TileMapData::tryGetCellData( int32 layerIndex, int32 x, int32 y, int32& outValue ) const
     {
         const optional<size_t> cellIndex = getTopology().findOffset( x, y );
-        const bool             bOutside  = layerIndex < 0 || static_cast<size_t>( layerIndex ) >= _dataLayers.size() || cellIndex.has_value() == false;
+        const bool             bOutside  = layerIndex < 0 || static_cast<size_t>( layerIndex ) >= _listDataLayer.size() || cellIndex.has_value() == false;
         if ( bOutside )
             return false;
-        const vector<int32>& valueList = _dataLayers[static_cast<size_t>( layerIndex )]._values;
-        if ( *cellIndex >= valueList.size() )
+        const vector<int32>& listValue = _listDataLayer[static_cast<size_t>( layerIndex )]._listValue;
+        if ( *cellIndex >= listValue.size() )
             return false;
-        outValue = valueList[*cellIndex];
+        outValue = listValue[*cellIndex];
         return true;
     }
 
     bool TileMapData::setCellData( int32 layerIndex, int32 x, int32 y, int32 value )
     {
         const optional<size_t> cellIndex = getTopology().findOffset( x, y );
-        const bool             bOutside  = layerIndex < 0 || static_cast<size_t>( layerIndex ) >= _dataLayers.size() || cellIndex.has_value() == false;
+        const bool             bOutside  = layerIndex < 0 || static_cast<size_t>( layerIndex ) >= _listDataLayer.size() || cellIndex.has_value() == false;
         if ( bOutside )
             return false;
-        vector<int32>& valueList = _dataLayers[static_cast<size_t>( layerIndex )]._values;
-        if ( *cellIndex >= valueList.size() )
+        vector<int32>& listValue = _listDataLayer[static_cast<size_t>( layerIndex )]._listValue;
+        if ( *cellIndex >= listValue.size() )
             return false;
-        valueList[*cellIndex] = value;
+        listValue[*cellIndex] = value;
         return true;
     }
 
     string_view TileMapData::getTileBrushName( int32 x, int32 y ) const
     {
         const optional<size_t> cellIndex = getTopology().findOffset( x, y );
-        if ( cellIndex.has_value() == false || *cellIndex >= _tileCells.size() )
+        if ( cellIndex.has_value() == false || *cellIndex >= _listTileCell.size() )
             return {};
-        const uint16 paletteNumber = _tileCells[*cellIndex];
-        if ( paletteNumber == 0 || paletteNumber > _paletteNames.size() )
+        const uint16 paletteNumber = _listTileCell[*cellIndex];
+        if ( paletteNumber == 0 || paletteNumber > _listPaletteName.size() )
             return {};
-        return _paletteNames[paletteNumber - 1u];
+        return _listPaletteName[paletteNumber - 1u];
     }
 
-    bool TileMapData::mapTileCells( const TileSetAsset& tileSet, vector<uint16>& outBrushIndices ) const
+    bool TileMapData::mapTileCells( const TileSetAsset& tileSet, vector<uint16>& outListBrushIndex ) const
     {
-        vector<optional<uint32>> paletteToBrush( _paletteNames.size() );
+        vector<optional<uint32>> listPaletteToBrush( _listPaletteName.size() );
         bool                     bAllKnown = true;
-        for ( size_t paletteIndex = 0; paletteIndex < _paletteNames.size(); ++paletteIndex )
+        for ( size_t paletteIndex = 0; paletteIndex < _listPaletteName.size(); ++paletteIndex )
         {
-            paletteToBrush[paletteIndex] = tileSet.findBrush( hashed_string( string_view( _paletteNames[paletteIndex] ) ) );
-            bAllKnown                    = bAllKnown && paletteToBrush[paletteIndex].has_value();
+            listPaletteToBrush[paletteIndex] = tileSet.findBrush( hashed_string( string_view( _listPaletteName[paletteIndex] ) ) );
+            bAllKnown                        = bAllKnown && listPaletteToBrush[paletteIndex].has_value();
         }
         const size_t count = static_cast<size_t>( _width ) * static_cast<size_t>( _height );
-        outBrushIndices.assign( count, 0 );
-        for ( size_t cellIndex = 0; cellIndex < count && cellIndex < _tileCells.size(); ++cellIndex )
+        outListBrushIndex.assign( count, 0 );
+        for ( size_t cellIndex = 0; cellIndex < count && cellIndex < _listTileCell.size(); ++cellIndex )
         {
-            const uint16 paletteValue = _tileCells[cellIndex];
-            if ( paletteValue == 0 || paletteValue > paletteToBrush.size() )
+            const uint16 paletteValue = _listTileCell[cellIndex];
+            if ( paletteValue == 0 || paletteValue > listPaletteToBrush.size() )
                 continue;
-            const optional<uint32>& brush = paletteToBrush[paletteValue - 1u];
+            const optional<uint32>& brush = listPaletteToBrush[paletteValue - 1u];
             if ( brush.has_value() )
-                outBrushIndices[cellIndex] = static_cast<uint16>( *brush + 1u );
+                outListBrushIndex[cellIndex] = static_cast<uint16>( *brush + 1u );
         }
         return bAllKnown;
     }
@@ -643,18 +643,18 @@ namespace sw
         if ( cellIndex.has_value() == false )
             return false;
         const size_t count = static_cast<size_t>( grid.getCellCount() );
-        if ( _tileCells.size() != count )
-            _tileCells.assign( count, 0 );
+        if ( _listTileCell.size() != count )
+            _listTileCell.assign( count, 0 );
         uint16 value = 0;
         if ( brushName.empty() == false )
         {
-            const optional<size_t> found        = VectorUtil::findIndex( _paletteNames, brushName );
-            const size_t           paletteIndex = found.has_value() ? *found : _paletteNames.size();
+            const optional<size_t> found        = VectorUtil::findIndex( _listPaletteName, brushName );
+            const size_t           paletteIndex = found.has_value() ? *found : _listPaletteName.size();
             if ( found.has_value() == false )
-                _paletteNames.push_back( string( brushName ) );
+                _listPaletteName.push_back( string( brushName ) );
             value = static_cast<uint16>( paletteIndex + 1 );
         }
-        _tileCells[*cellIndex] = value;
+        _listTileCell[*cellIndex] = value;
         return true;
     }
 

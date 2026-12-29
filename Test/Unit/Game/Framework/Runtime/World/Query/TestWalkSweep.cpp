@@ -33,7 +33,7 @@ SW_TEST_CASE( WalkSweepTest, WalkWithinMatchesTheOldClampAfterWalk )
         float2 _ground;
         float2 _delta;
     };
-    const Row rows[] = {
+    const Row arrRow[] = {
         { { 0.0f, 0.0f },  { 1.0f, 0.5f }}, // 안
         {{ 13.5f, 0.0f },  { 2.0f, 0.0f }}, // 오른쪽 밖으로
         {{ -1.5f, 0.0f }, { -2.0f, 0.0f }}, // 왼쪽 밖으로
@@ -44,7 +44,7 @@ SW_TEST_CASE( WalkSweepTest, WalkWithinMatchesTheOldClampAfterWalk )
         {{ 20.0f, 9.0f },  { 0.0f, 0.0f }}, // 이미 밖에서 시작하면 안으로 끌어온다
         {{ 13.0f, 2.0f }, { 4.0f, -8.0f }}, // 두 축이 함께 밖
     };
-    for ( const Row& row : rows )
+    for ( const Row& row : arrRow )
     {
         WalkSweepTestInternal::expectSame( WalkSweepTestInternal::oldWalk( row._ground, row._delta, min, max ), WalkSweep::walkWithin( nullptr, row._ground, row._delta, 0.3f, min, max ) );
     }

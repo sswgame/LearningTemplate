@@ -85,14 +85,14 @@ SW_TEST_CASE( HairShadingTest, LongitudinalLobeHasUnitArea )
 // 흰 머리카락의 세 갈래 구 적분은 1 근처다(언리얼 근사의 에너지 — 빛 세기를 머티리얼마다 맞출 일이 없다). 시선을 바꿔도 같다.
 SW_TEST_CASE( HairShadingTest, WhiteHairLobesIntegrateNearOne )
 {
-    const float3 views[] = {
+    const float3 arrView[] = {
         float3{0.0f,  0.0f, 1.0f},
         float3{0.0f,  0.5f, 1.0f}
             .normalized(),
         float3{0.3f, -0.4f, 1.0f}
             .normalized()
     };
-    for ( const float3& toView : views )
+    for ( const float3& toView : arrView )
     {
         const float3 energy = HairTestUtil::integrateOverSphere( toView, float3{ 1.0f, 1.0f, 1.0f }, 0.3f );
         SW_EXPECT_TRUE( 0.85f < energy._x && energy._x < 1.15f );

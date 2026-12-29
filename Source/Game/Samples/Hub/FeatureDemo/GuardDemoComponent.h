@@ -51,9 +51,9 @@ namespace sw
         /** @brief 이 오브젝트의 눈 자리와 앞 방향(로컬 +Z)입니다. 씬 컴포넌트가 없으면 false 입니다. */
         [[nodiscard]] bool tryGetEye( float3& outEye, float3& outForward ) const;
         /** @brief 기억하는 대상을 록온 후보로 옮깁니다(지금 보이는 것만 `_bVisible`). */
-        void collectLockOnCandidates( vector<LockOnCandidate>& outCandidates ) const;
+        void collectLockOnCandidates( vector<LockOnCandidate>& outListCandidate ) const;
         /** @brief 눈 자리와 록온 후보를 함께 읽습니다. 눈을 읽지 못하면 false 입니다(후보는 모으지 않는다). */
-        [[nodiscard]] bool tryGetEyeAndCandidates( float3& outEye, float3& outForward, vector<LockOnCandidate>& outCandidates ) const;
+        [[nodiscard]] bool tryGetEyeAndCandidates( float3& outEye, float3& outForward, vector<LockOnCandidate>& outListCandidate ) const;
         /** @brief 오브젝트 id 의 이름입니다. 0 이거나 사라졌으면 빈 이름입니다. */
         [[nodiscard]] hashed_string findName( uint64 objectID ) const;
         /** @brief 록온 대상 이름을 상태 칸에 적습니다. */

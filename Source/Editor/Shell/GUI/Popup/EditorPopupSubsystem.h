@@ -81,7 +81,7 @@ namespace sw::editor
         void clear();
 
     private:
-        vector<EditorPopupEntry> _popups;
+        vector<EditorPopupEntry> _listPopup;
         uint32                   _syncedGeneration{ constant::invalid_index::kUint32 }; ///< 마지막으로 맞춘 등록 세대(맞춘 적이 없으면 kUint32)
     };
 } // namespace sw::editor

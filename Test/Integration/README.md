@@ -23,11 +23,11 @@ using namespace sw;
 
 SW_TEST_CASE( Base64UtilTest, URLAlphabetHasNoPaddingAndRoundTrips )
 {
-    const uint8 byteArray[] = { 0xFB, 0xFF, 0xBF, 0x00, 0x10 };
-    SW_EXPECT_EQUAL( string( "-_-_ABA" ), Base64Util::encode( byteArray, sizeof( byteArray ), Base64Alphabet::URLSafe ) );
-    vector<uint8> decodedList;
-    SW_REQUIRE_TRUE( Base64Util::decode( "-_-_ABA", decodedList, Base64Alphabet::URLSafe ) ); // 실패하면 이 케이스를 여기서 끝낸다
-    SW_EXPECT_EQUAL( sizeof( byteArray ), decodedList.size() );
+    const uint8 arrByte[] = { 0xFB, 0xFF, 0xBF, 0x00, 0x10 };
+    SW_EXPECT_EQUAL( string( "-_-_ABA" ), Base64Util::encode( arrByte, sizeof( arrByte ), Base64Alphabet::URLSafe ) );
+    vector<uint8> listDecoded;
+    SW_REQUIRE_TRUE( Base64Util::decode( "-_-_ABA", listDecoded, Base64Alphabet::URLSafe ) ); // 실패하면 이 케이스를 여기서 끝낸다
+    SW_EXPECT_EQUAL( sizeof( arrByte ), listDecoded.size() );
 }
 
 SW_TEST_FILE_END()
@@ -48,8 +48,8 @@ SW_TEST_CASE( NetTest, Reconnects, ._pDisabledReason = "서버 픽스처를 고�
 struct TempSceneFixture { TempSceneFixture() { /* 준비 */ } ~TempSceneFixture() { /* 정리 */ } Scene _scene; };
 SW_TEST_CASE_F( TempSceneFixture, SpawnsOne ) { SW_EXPECT_EQUAL( 0u, _scene.count() ); }  // 케이스마다 새 픽스처
 
-static constexpr uint32 kSizes[] = { 1, 2, 64 };
-SW_TEST_CASE_EACH( PoolTest, KeepsCapacity, kSizes ) { SW_EXPECT_TRUE( Pool( param ).capacity() >= param ); } // PoolTest.KeepsCapacity/0 · /1 · /2
+static constexpr uint32 kArrSize[] = { 1, 2, 64 };
+SW_TEST_CASE_EACH( PoolTest, KeepsCapacity, kArrSize ) { SW_EXPECT_TRUE( Pool( param ).capacity() >= param ); } // PoolTest.KeepsCapacity/0 · /1 · /2
 ```
 
 - 원소 형식에 `const utf8* _pTestName` 칸을 두면 매개변수 케이스 이름이 번호 대신 그 글이 된다(`PoolTest.KeepsCapacity/small`).

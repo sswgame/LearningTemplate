@@ -19,7 +19,7 @@
 namespace sw::editor
 {
     MeshModifiersViewModel::MeshModifiersViewModel()
-        : _nestedPaths{}
+        : _listNestedPath{}
         , _nestedRootID{}
         , _nestedSelectedIndex{ constant::invalid_index::kInt32 }
         , _enterRequest{ constant::invalid_index::kInt32 }
@@ -35,7 +35,7 @@ namespace sw::editor
 
     void MeshModifiersViewModel::resetNestedPath()
     {
-        _nestedPaths.clear();
+        _listNestedPath.clear();
         _nestedSelectedIndex = constant::invalid_index::kInt32;
     }
 
@@ -55,9 +55,9 @@ namespace sw::editor
             resetNestedPath();
         }
         // 보여 줄 스택 = 경로가 가리키는 묶음의 하위 스택(빈 경로면 고른 묶음 자신의 하위 스택). 경로가 무효가 되면 처음으로
-        if ( _nestedPaths.empty() )
+        if ( _listNestedPath.empty() )
             return root.getStack();
-        MeshModifier*  pOwner = GroupModifier::findByPath( root.getStack(), _nestedPaths );
+        MeshModifier*  pOwner = GroupModifier::findByPath( root.getStack(), _listNestedPath );
         GroupModifier* pGroup = pOwner != nullptr ? pOwner->asGroup() : nullptr;
         if ( pGroup != nullptr )
             return pGroup->getStack();
@@ -69,13 +69,13 @@ namespace sw::editor
     {
         if ( _enterRequest >= 0 )
         {
-            _nestedPaths.push_back( _enterRequest );
+            _listNestedPath.push_back( _enterRequest );
             _nestedSelectedIndex = constant::invalid_index::kInt32;
         }
-        else if ( _bLeaveRequested && _nestedPaths.empty() == false )
+        else if ( _bLeaveRequested && _listNestedPath.empty() == false )
         {
-            _nestedSelectedIndex = _nestedPaths.back();
-            _nestedPaths.pop_back();
+            _nestedSelectedIndex = _listNestedPath.back();
+            _listNestedPath.pop_back();
         }
         clearNestedRequest();
     }

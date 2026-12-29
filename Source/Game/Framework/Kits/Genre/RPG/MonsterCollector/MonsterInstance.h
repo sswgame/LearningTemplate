@@ -43,7 +43,7 @@ namespace sw
 
     struct MonsterGrowthEvent;
 
-    /** @brief 개체 하나(잡은 몬스터, 야생, 트레이너의 몬스터)입니다. 능력치 `_stats` 는 `MonsterInstance::computeStats` 가 채웁니다. */
+    /** @brief 개체 하나(잡은 몬스터, 야생, 트레이너의 몬스터)입니다. 능력치 `_arrStat` 는 `MonsterInstance::computeStats` 가 채웁니다. */
     REFLECT( ReadValidate = validateRead )
     struct SW_KIT_API MonsterInstance
     {
@@ -62,13 +62,13 @@ namespace sw
         PROPERTY( RuntimeState )
         hashed_string _heldItemID{}; ///< 지닌 물건(`<Trait item="true">`). 비면 없음
         PROPERTY( RuntimeState )
-        MonsterMoveSlot _moves[kMoveSlotCount]{};
+        MonsterMoveSlot _arrMove[kMoveSlotCount]{};
         PROPERTY( RuntimeState, Min = 0, Max = MonsterInstance::kMaxIv )
-        int32 _ivs[kMonsterStatCount]{ 0, 0, 0, 0, 0, 0 };
+        int32 _arrIv[kMonsterStatCount]{ 0, 0, 0, 0, 0, 0 };
         PROPERTY( RuntimeState, Min = 0, Max = MonsterInstance::kMaxEvPerStat )
-        int32 _evs[kMonsterStatCount]{ 0, 0, 0, 0, 0, 0 };
+        int32 _arrEv[kMonsterStatCount]{ 0, 0, 0, 0, 0, 0 };
         PROPERTY( RuntimeState, Min = 1 )
-        int32 _stats[kMonsterStatCount]{ 1, 1, 1, 1, 1, 1 }; ///< 지금 레벨의 능력치(HP 는 최대 HP)
+        int32 _arrStat[kMonsterStatCount]{ 1, 1, 1, 1, 1, 1 }; ///< 지금 레벨의 능력치(HP 는 최대 HP)
         PROPERTY( RuntimeState, Min = 0 )
         int64 _exp{ 0 }; ///< 총 경험치
         PROPERTY( RuntimeState, Min = 1, Max = MonsterCollectorCatalog::kMaxLevel )
@@ -86,8 +86,8 @@ namespace sw
         PROPERTY( RuntimeState, Min = 0 )
         int32 _hatchStepsLeft{ 0 }; ///< 0 보다 크면 알이고 남은 걸음 수다. 알은 HP 0 이라 싸우지 못하고 쉼터도 되살리지 않는다
 
-        int32 getMaxHP() const { return _stats[static_cast<size_t>( MonsterStat::HP )]; }
-        int32 getStat( MonsterStat stat ) const { return _stats[static_cast<size_t>( stat )]; }
+        int32 getMaxHP() const { return _arrStat[static_cast<size_t>( MonsterStat::HP )]; }
+        int32 getStat( MonsterStat stat ) const { return _arrStat[static_cast<size_t>( stat )]; }
         bool  isFainted() const { return _hp <= 0; }
         bool  isEgg() const { return _hatchStepsLeft > 0; }
         /**
@@ -138,7 +138,7 @@ namespace sw
          * @brief 경험치를 더하고 오른 레벨 수를 반환합니다. 레벨마다 능력치와 친밀도를 올리고 그 레벨의 기술을 배우며(슬롯이 차면 막힘 알림),
          *        마지막에 레벨과 친밀도 진화 조건을 확인합니다.
          */
-        static int32 addXP( const MonsterCollectorCatalog& catalog, MonsterInstance& inoutMonster, int64 amount, vector<MonsterGrowthEvent>& outEvents );
+        static int32 addXP( const MonsterCollectorCatalog& catalog, MonsterInstance& inoutMonster, int64 amount, vector<MonsterGrowthEvent>& outListEvent );
         /** @brief 기술을 배웁니다. 빈 슬롯이 있으면 거기에, 없으면 @p replaceSlot 을 바꿉니다(−1이면 실패). 이미 아는 기술도 실패합니다. */
         [[nodiscard]] static bool learnMove( const MonsterCollectorCatalog& catalog, MonsterInstance& inoutMonster, const hashed_string& moveID,
                                              int32 replaceSlot = constant::invalid_index::kInt32 );
@@ -147,8 +147,8 @@ namespace sw
          * @param context 계기(아이템 · 교환 · 없으면 성장)와 시간대 · 장소. 레벨 · 친밀도는 개체의 값을 씁니다(`EvolutionDef`).
          */
         static hashed_string findEvolution( const MonsterCollectorCatalog& catalog, const MonsterInstance& monster, EvolutionContext context );
-        /** @brief 종을 바꾸고 능력치를 다시 계산하며 새 종이 지금 레벨에 배우는 기술을 배웁니다(개체값, 노력치, 성격, 경험치는 그대로 둡니다). 배웠거나 슬롯이 차 막힌 기술은 @p outEvents 에 더합니다. */
-        [[nodiscard]] static bool evolve( const MonsterCollectorCatalog& catalog, MonsterInstance& inoutMonster, const hashed_string& targetSpeciesID, vector<MonsterGrowthEvent>& outEvents );
+        /** @brief 종을 바꾸고 능력치를 다시 계산하며 새 종이 지금 레벨에 배우는 기술을 배웁니다(개체값, 노력치, 성격, 경험치는 그대로 둡니다). 배웠거나 슬롯이 차 막힌 기술은 @p outListEvent 에 더합니다. */
+        [[nodiscard]] static bool evolve( const MonsterCollectorCatalog& catalog, MonsterInstance& inoutMonster, const hashed_string& targetSpeciesID, vector<MonsterGrowthEvent>& outListEvent );
         /** @brief HP, PP, 상태이상을 모두 회복합니다(포켓몬 센터). 알은 그대로 둡니다. */
         static void restore( MonsterInstance& inoutMonster );
 
@@ -223,8 +223,8 @@ namespace sw
         void markSeen( const hashed_string& speciesID );
         /** @brief 도감에 가진 적 있는 종으로 적습니다(만난 것이기도 하다). `add` 가 부르고, 진화 · 교환처럼 개체의 종이 바뀌는 쪽도 부른다. */
         void  markCaught( const hashed_string& speciesID );
-        int32 getSeenCount() const { return static_cast<int32>( _seenList.size() ); }
-        int32 getCaughtCount() const { return static_cast<int32>( _caughtList.size() ); }
+        int32 getSeenCount() const { return static_cast<int32>( _listSeen.size() ); }
+        int32 getCaughtCount() const { return static_cast<int32>( _listCaught.size() ); }
         bool  hasCaught( const hashed_string& speciesID ) const;
         /**
          * @brief 파티와 박스의 개체를 씁니다. 박스 정원은 만들 때 받은 설정이라 싣지 않습니다.
@@ -233,22 +233,22 @@ namespace sw
         SW_DECLARE_STATE_IO();
 
         bool                           hasUsableMonster() const;
-        const vector<MonsterInstance>& getParty() const { return _parties; }
-        vector<MonsterInstance>&       getParty() { return _parties; }
-        const vector<MonsterInstance>& getBox() const { return _boxes; }
+        const vector<MonsterInstance>& getParty() const { return _listParty; }
+        vector<MonsterInstance>&       getParty() { return _listParty; }
+        const vector<MonsterInstance>& getBox() const { return _listBox; }
 
     private:
         MonsterStorage( const MonsterCollectorCatalog& catalog, int32 boxCapacity );
 
     private:
         PROPERTY( RuntimeState )
-        vector<MonsterInstance> _parties{};
+        vector<MonsterInstance> _listParty{};
         PROPERTY( RuntimeState )
-        vector<MonsterInstance> _boxes{};
+        vector<MonsterInstance> _listBox{};
         PROPERTY( RuntimeState )
-        vector<hashed_string> _seenList{}; ///< 도감 — 만난 종(종마다 한 번)
+        vector<hashed_string> _listSeen{}; ///< 도감 — 만난 종(종마다 한 번)
         PROPERTY( RuntimeState )
-        vector<hashed_string>          _caughtList{}; ///< 도감 — 가진 적 있는 종
+        vector<hashed_string>          _listCaught{}; ///< 도감 — 가진 적 있는 종
         const MonsterCollectorCatalog* _pCatalog;
         PROPERTY( Transient )
         int32 _boxCapacity; ///< 만들 때 받은 설정이다. 런타임만 읽어 getter 가 없고 테스트는 반사 칸으로 읽는다

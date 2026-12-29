@@ -1,6 +1,6 @@
 /**
  * lens_flare_sprite.hlsli: 렌즈 플레어 스프라이트 원소(lens_flare.hlsl 의 g_LensFlareSprites). 셰이더와 C++ `LensFlareSpriteBuffer` 가 이 선언 하나를 컴파일한다.
- * 굽기 크기 표(shaderslot::kGPUStructSizes)는 C++ sizeof 로 채운다. 두 언어 갈래는 shader_shared.hlsli 가 고른다.
+ * 굽기 크기 표(shaderslot::kArrGPUStructSize)는 C++ sizeof 로 채운다. 두 언어 갈래는 shader_shared.hlsli 가 고른다.
  */
 
 #ifndef SW_ENGINE_LENSFLARESPRITE_HLSLI

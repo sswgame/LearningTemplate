@@ -52,7 +52,7 @@ namespace sw
         void returnBelongings( GameObject& prisoner );
         /** @brief 문을 부숩니다. 모두 나가고 풀려난 수를 반환합니다. */
         int32 open();
-        int32 getCaptiveCount() const { return static_cast<int32>( _captives.size() ); }
+        int32 getCaptiveCount() const { return static_cast<int32>( _listCaptive.size() ); }
 
     private:
         [[nodiscard]] bool confine( GameObject& who );
@@ -68,7 +68,7 @@ namespace sw
         PROPERTY( Category = "Cell", DisplayName = "Escort Speed", Min = 0.1, Tooltip = "Walking speed of a prisoner on the way to this cell" )
         float32 _escortSpeed{ 1.5f };
         PROPERTY( RuntimeState )
-        vector<GameObjectHandle> _captives{};
+        vector<GameObjectHandle> _listCaptive{};
         PROPERTY( RuntimeState )
         GameObjectHandle _belongingsOwner{}; ///< 보관함에 맡긴 소지품의 주인(없으면 무효)
     };

@@ -1,5 +1,5 @@
 <SpriteClipAsset _atlasPath="guid:b25928d220fc7e6543eadeee841ed8e9" _atlasPixelSize="272,256">
-	<_frames>
+	<_listFrame>
 		<SpriteClipFrame _uvRect="0.0,0.0,0.05882353,0.125" _borderPixels="0,0,0,0" _durationMs="120" />
 		<SpriteClipFrame _uvRect="0.05882353,0.0,0.05882353,0.125" _borderPixels="0,0,0,0" _durationMs="120" />
 		<SpriteClipFrame _uvRect="0.11764706,0.0,0.05882353,0.125" _borderPixels="0,0,0,0" _durationMs="120" />
@@ -16,32 +16,32 @@
 		<SpriteClipFrame _uvRect="0.05882353,0.375,0.05882353,0.125" _borderPixels="0,0,0,0" _durationMs="120" />
 		<SpriteClipFrame _uvRect="0.11764706,0.375,0.05882353,0.125" _borderPixels="0,0,0,0" _durationMs="120" />
 		<SpriteClipFrame _uvRect="0.17647059,0.375,0.05882353,0.125" _borderPixels="0,0,0,0" _durationMs="120" />
-	</_frames>
-	<_keys />
-	<_animations>
+	</_listFrame>
+	<_listKey />
+	<_listAnimation>
 		<SpriteClipAnimation _name="walk_Down" _firstFrame="0" _frameCount="4" _loopMode="Loop">
-			<_notifies />
+			<_listNotify />
 		</SpriteClipAnimation>
 		<SpriteClipAnimation _name="idle_Down" _firstFrame="0" _frameCount="1" _loopMode="Loop">
-			<_notifies />
+			<_listNotify />
 		</SpriteClipAnimation>
 		<SpriteClipAnimation _name="walk_Right" _firstFrame="4" _frameCount="4" _loopMode="Loop">
-			<_notifies />
+			<_listNotify />
 		</SpriteClipAnimation>
 		<SpriteClipAnimation _name="idle_Right" _firstFrame="4" _frameCount="1" _loopMode="Loop">
-			<_notifies />
+			<_listNotify />
 		</SpriteClipAnimation>
 		<SpriteClipAnimation _name="walk_Up" _firstFrame="8" _frameCount="4" _loopMode="Loop">
-			<_notifies />
+			<_listNotify />
 		</SpriteClipAnimation>
 		<SpriteClipAnimation _name="idle_Up" _firstFrame="8" _frameCount="1" _loopMode="Loop">
-			<_notifies />
+			<_listNotify />
 		</SpriteClipAnimation>
 		<SpriteClipAnimation _name="walk_Left" _firstFrame="12" _frameCount="4" _loopMode="Loop">
-			<_notifies />
+			<_listNotify />
 		</SpriteClipAnimation>
 		<SpriteClipAnimation _name="idle_Left" _firstFrame="12" _frameCount="1" _loopMode="Loop">
-			<_notifies />
+			<_listNotify />
 		</SpriteClipAnimation>
-	</_animations>
+	</_listAnimation>
 </SpriteClipAsset>

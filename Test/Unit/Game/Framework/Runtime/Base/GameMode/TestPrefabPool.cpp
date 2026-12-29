@@ -80,9 +80,9 @@ SW_TEST_CASE( PrefabPoolTest, UsageIsRecordedInTheManagerStatistics )
 
     const auto findExternal = [&manager]() -> ObjectPoolUsage
     {
-        vector<ObjectPoolUsage> usages;
-        manager.collectPoolUsage( usages );
-        for ( const ObjectPoolUsage& usage : usages )
+        vector<ObjectPoolUsage> listUsage;
+        manager.collectPoolUsage( listUsage );
+        for ( const ObjectPoolUsage& usage : listUsage )
         {
             if ( usage._key != 0 )
                 return usage;
@@ -254,7 +254,7 @@ SW_TEST_CASE( PrefabPoolTest, PrefabWithoutPoolableMarkRefusesThePool )
     SW_EXPECT_LOG( "PrefabPool.PrefabNotPoolable" );
     const test::ScopedScratchDomain domain;
     const string                    unmarked( "<Prefab formatVersion=\"0\" name=\"Unmarked\"><GameObject _schemaVersion=\"0\" _name=\"Unmarked\" _bActive=\"true\">"
-                                              "<_components></_components></GameObject></Prefab>" );
+                                              "<_listComponent></_listComponent></GameObject></Prefab>" );
     SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "unmarked.prefab.xml" ), unmarked ).has_value() );
 
     SubsystemCollection scope;
@@ -278,11 +278,11 @@ SW_TEST_CASE( PrefabPoolTest, EveryComponentOfAPooledContentPrefabCanReset )
     if constexpr ( build::kWithClientCode == false )
         SW_TEST_SKIP( "client view components of the content prefabs do not exist in a server build" );
     const AbsolutePath   contentRoot = engine::getSubsystem<AssetPaths>().getRootFolderPath();
-    vector<AbsolutePath> files;
-    SW_REQUIRE_TRUE( AssetPaths::collectContentFiles( contentRoot, ".xml", files ) );
+    vector<AbsolutePath> listFile;
+    SW_REQUIRE_TRUE( AssetPaths::collectContentFiles( contentRoot, ".xml", listFile ) );
 
-    vector<string> pooledList;
-    for ( const AbsolutePath& file : files )
+    vector<string> listPooled;
+    for ( const AbsolutePath& file : listFile )
     {
         if ( StringUtil::endsWith( file.str(), ".prefab.xml", TextCase::IgnoreCase ) == false )
             continue;
@@ -290,14 +290,14 @@ SW_TEST_CASE( PrefabPoolTest, EveryComponentOfAPooledContentPrefabCanReset )
         PrefabAsset  prefab;
         SW_REQUIRE_TRUE( prefab.loadFromSourceFile( AssetID{ assetID } ) );
         if ( prefab.getStateData().find( "<PoolableComponent" ) != string::npos )
-            pooledList.push_back( assetID );
+            listPooled.push_back( assetID );
     }
-    SW_REQUIRE_TRUE( pooledList.empty() == false );
+    SW_REQUIRE_TRUE( listPooled.empty() == false );
 
     // 중첩 인스턴스의 원본은 표시가 없어도 풀이 계층째 되돌리므로 검사 목록에 뒤이어 더한다(도는 중에 늘어 색인으로 돈다).
-    for ( size_t index = 0; index < pooledList.size(); ++index )
+    for ( size_t index = 0; index < listPooled.size(); ++index )
     {
-        const string assetID = pooledList[index];
+        const string assetID = listPooled[index];
         PrefabAsset  prefab;
         SW_REQUIRE_TRUE( prefab.loadFromSourceFile( AssetID{ assetID } ) );
         GameObjectManager manager( GameObjectManager::TransientTag{} ); // 컴포넌트만 짓는다(훅 · 에셋 해석 없음)
@@ -312,7 +312,7 @@ SW_TEST_CASE( PrefabPoolTest, EveryComponentOfAPooledContentPrefabCanReset )
         for ( const PrefabInstanceNode& node : prefab.getNestedInstances() )
         {
             if ( node._prefabPath.empty() == false )
-                pooledList.push_back( node._prefabPath );
+                listPooled.push_back( node._prefabPath );
         }
     }
 }

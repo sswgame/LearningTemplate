@@ -69,7 +69,7 @@ namespace sw
         }
 
     private:
-        uint32 _matrices[kLayerCount]; ///< 무시가 아닌 쌍(막음 + 겹침)
-        uint32 _overlaps[kLayerCount]; ///< 겹침 쌍 — 늘 `_matrices` 의 부분집합
+        uint32 _arrMatrix[kLayerCount];  ///< 무시가 아닌 쌍(막음 + 겹침)
+        uint32 _arrOverlap[kLayerCount]; ///< 겹침 쌍 — 늘 `_arrMatrix` 의 부분집합
     };
 } // namespace sw

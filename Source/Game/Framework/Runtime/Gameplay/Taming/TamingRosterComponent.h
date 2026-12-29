@@ -57,7 +57,7 @@ namespace sw
         [[nodiscard]] bool takeBackStored( uint64 receipt, const hashed_string& speciesID );
 
         FUNCTION( Watch = "Taming.StoredCount", Tooltip = "Number of creatures stored on target" )
-        int32 getStoredCount() const { return static_cast<int32>( _records.size() ); }
+        int32 getStoredCount() const { return static_cast<int32>( _listRecord.size() ); }
 
     private:
         /** @brief 이 월드가 상태를 정하는 쪽(혼자 하는 판 · 서버)이면 true 입니다. */
@@ -71,6 +71,6 @@ namespace sw
         PROPERTY( Category = "Taming", DisplayName = "Capacity", Min = 1 )
         int32 _capacity{ 6 };
         PROPERTY( RuntimeState )
-        vector<TamedCreatureRecord> _records{};
+        vector<TamedCreatureRecord> _listRecord{};
     };
 } // namespace sw

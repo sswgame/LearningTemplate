@@ -107,7 +107,7 @@ namespace sw
         }
         const int32 targetSegment = static_cast<int32>( *targetFound );
 
-        const hashed_string            currentName = _playback._segment.has_value() ? _playback._pDesc->_segments[static_cast<size_t>( *_playback._segment )]._name : hashed_string{};
+        const hashed_string            currentName = _playback._segment.has_value() ? _playback._pDesc->_listSegment[static_cast<size_t>( *_playback._segment )]._name : hashed_string{};
         const AudioMusicTransitionDef* pRule       = _playback._pDesc->findTransition( currentName, segment );
         const Duration                 fadeIn      = pRule != nullptr ? pRule->_fadeIn : Duration::zero();
 
@@ -151,12 +151,12 @@ namespace sw
 
     void AudioMusicPlayer::scheduleSegment( AudioEngine& voices, int32 segmentIndex, uint64 startFrame, Duration fadeInSeconds ) const
     {
-        const AudioMusicSegmentDef& segment = _playback._pDesc->_segments[static_cast<size_t>( segmentIndex )];
+        const AudioMusicSegmentDef& segment = _playback._pDesc->_listSegment[static_cast<size_t>( segmentIndex )];
         const hashed_string         bus     = getBus();
-        for ( size_t layerIndex = 0; layerIndex < segment._layers.size(); ++layerIndex )
+        for ( size_t layerIndex = 0; layerIndex < segment._listLayer.size(); ++layerIndex )
         {
             AudioMusicVoiceRequest request;
-            request._clipPath   = segment._layers[layerIndex]._path.getKey();
+            request._clipPath   = segment._listLayer[layerIndex]._path.getKey();
             request._bus        = bus;
             request._playingID  = _playback._playingID;
             request._startFrame = startFrame;
@@ -178,7 +178,7 @@ namespace sw
 
     float32 AudioMusicPlayer::computeLayerGain( const AudioEngine& voices, int32 segmentIndex, int32 layerIndex ) const
     {
-        const AudioMusicLayerDef& layer    = _playback._pDesc->_segments[static_cast<size_t>( segmentIndex )]._layers[static_cast<size_t>( layerIndex )];
+        const AudioMusicLayerDef& layer    = _playback._pDesc->_listSegment[static_cast<size_t>( segmentIndex )]._listLayer[static_cast<size_t>( layerIndex )];
         float32                   volumeDb = layer._volumeDb;
         if ( layer._parameter.empty() == false )
             volumeDb += *layer._curve.evaluate( voices.getParameterValue( layer._parameter ) ); // AudioMusicDef 검사가 빈 곡선을 거절했다
@@ -203,7 +203,7 @@ namespace sw
         // 루프하지 않는 구간이다. 다음 구간이 있으면 끝에 연결하고, 없으면 끝나면 멈춘다.
         if ( _playback._segment.has_value() && _playback._pendingSegment.has_value() == false )
         {
-            const AudioMusicSegmentDef& segment = _playback._pDesc->_segments[static_cast<size_t>( *_playback._segment )];
+            const AudioMusicSegmentDef& segment = _playback._pDesc->_listSegment[static_cast<size_t>( *_playback._segment )];
             if ( segment._loopMode == LoopMode::Once )
             {
                 if ( segment._next.empty() == false )

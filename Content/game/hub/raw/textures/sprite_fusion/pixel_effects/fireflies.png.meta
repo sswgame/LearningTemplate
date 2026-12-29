@@ -1,8 +1,8 @@
 <AssetMeta _guid="dc3c4aa3569a495cba7569e93fe413cc" _source="fireflies.png">
-	<_importOverrides>
+	<_listImportOverride>
 		<AssetImportOverride _key="type" _value="&quot;&quot;PixelArt&quot;&quot;" />
-	</_importOverrides>
-	<_outputs>
+	</_listImportOverride>
+	<_listOutput>
 		<AssetImportOutput _name=".dds" _guid="9cd7ab2152cb4be983ea5cccd684ce9e" />
-	</_outputs>
+	</_listOutput>
 </AssetMeta>

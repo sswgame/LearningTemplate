@@ -18,7 +18,7 @@ namespace sw
     } // namespace
 
     VoxelLight::VoxelLight()
-        : _levels{}
+        : _listLevel{}
         , _originX{ 0 }
         , _originZ{ 0 }
         , _sizeX{ 0 }
@@ -33,21 +33,21 @@ namespace sw
         _sizeX   = sizeX + kReach * 2;
         _sizeZ   = sizeZ + kReach * 2;
 
-        array<bool, VoxelLightInternal::kBlockTableSize>  opaqueArray{};
-        array<uint8, VoxelLightInternal::kBlockTableSize> emissions{};
+        array<bool, VoxelLightInternal::kBlockTableSize>  arrOpaque{};
+        array<uint8, VoxelLightInternal::kBlockTableSize> arrEmission{};
         if ( const VoxelBlockCatalog* pCatalog = world.getCatalog() )
         {
             for ( const VoxelBlockDef& block : pCatalog->getBlocks() )
             {
-                opaqueArray[block._index] = block._bOpaque;
-                emissions[block._index]   = static_cast<uint8>( block._light );
+                arrOpaque[block._index]   = block._bOpaque;
+                arrEmission[block._index] = static_cast<uint8>( block._light );
             }
         }
 
         const size_t cellCount = static_cast<size_t>( _sizeX ) * static_cast<size_t>( _sizeZ ) * static_cast<size_t>( kVoxelChunkHeight );
-        _levels.assign( cellCount, uint8{} );
-        vector<uint8> opaqueList( cellCount, uint8{} );
-        vector<int32> queues[kMaxLevel + 1];
+        _listLevel.assign( cellCount, uint8{} );
+        vector<uint8> listOpaque( cellCount, uint8{} );
+        vector<int32> arrQueue[kMaxLevel + 1];
         for ( int32 localZ = 0; localZ < _sizeZ; ++localZ )
         {
             for ( int32 localX = 0; localX < _sizeX; ++localX )
@@ -61,15 +61,15 @@ namespace sw
                 const VoxelChunk* const pChunk = world.findChunk( chunkX, chunkZ );
                 for ( int32 y = kVoxelChunkHeight - 1; y >= 0; --y )
                 {
-                    const VoxelBlockIndex block              = pChunk != nullptr ? pChunk->_blocks[VoxelChunk::computeLocalIndex( x - chunkX * kVoxelChunkSize, y, z - chunkZ * kVoxelChunkSize )] : kVoxelAirBlock;
+                    const VoxelBlockIndex block              = pChunk != nullptr ? pChunk->_listBlock[VoxelChunk::computeLocalIndex( x - chunkX * kVoxelChunkSize, y, z - chunkZ * kVoxelChunkSize )] : kVoxelAirBlock;
                     const int32           index              = computeIndex( localX, y, localZ );
-                    opaqueList[static_cast<size_t>( index )] = opaqueArray[block];
-                    bOpenSky                                 = bOpenSky && opaqueArray[block] == false;
-                    const uint8 level                        = MathUtil::max( bOpenSky ? skyLevel : uint8{}, emissions[block] );
+                    listOpaque[static_cast<size_t>( index )] = arrOpaque[block];
+                    bOpenSky                                 = bOpenSky && arrOpaque[block] == false;
+                    const uint8 level                        = MathUtil::max( bOpenSky ? skyLevel : uint8{}, arrEmission[block] );
                     if ( level == uint8{} )
                         continue;
-                    _levels[static_cast<size_t>( index )] = level;
-                    queues[level].push_back( index );
+                    _listLevel[static_cast<size_t>( index )] = level;
+                    arrQueue[level].push_back( index );
                 }
             }
         }
@@ -80,20 +80,20 @@ namespace sw
         for ( int32 level = kMaxLevel; level > 1; --level )
         {
             const uint8 nextLevel = static_cast<uint8>( level - 1 );
-            for ( const int32 index : queues[level] )
+            for ( const int32 index : arrQueue[level] )
             {
-                if ( _levels[static_cast<size_t>( index )] != level )
+                if ( _listLevel[static_cast<size_t>( index )] != level )
                     continue;
                 const int32 localX        = index % _sizeX;
                 const int32 localZ        = ( index / strideZ ) % _sizeZ;
                 const int32 y             = index / strideY;
-                const auto  spreadToIndex = [this, &opaqueList, &queues, nextLevel]( int32 neighbor )
+                const auto  spreadToIndex = [this, &listOpaque, &arrQueue, nextLevel]( int32 neighbor )
                 {
                     const size_t target = static_cast<size_t>( neighbor );
-                    if ( opaqueList[target] || _levels[target] >= nextLevel )
+                    if ( listOpaque[target] || _listLevel[target] >= nextLevel )
                         return;
-                    _levels[target] = nextLevel;
-                    queues[nextLevel].push_back( neighbor );
+                    _listLevel[target] = nextLevel;
+                    arrQueue[nextLevel].push_back( neighbor );
                 };
                 if ( 0 < localX )
                     spreadToIndex( index - 1 );
@@ -121,6 +121,6 @@ namespace sw
         const bool  bInColumn = bInX && bInZ;
         if ( bInHeight == false || bInColumn == false )
             return kMaxLevel;
-        return _levels[static_cast<size_t>( computeIndex( localX, y, localZ ) )];
+        return _listLevel[static_cast<size_t>( computeIndex( localX, y, localZ ) )];
     }
 } // namespace sw

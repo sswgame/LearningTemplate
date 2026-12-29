@@ -540,20 +540,20 @@ namespace sw
          * @details 목록이 비면 안 된다 — 빈 목록의 뜻(0, 진행 그대로)은 부르는 쪽이 정한다. 블렌드 곡선의 `Custom` 키와 클립 커브가 이것 하나를 쓴다.
          */
         template <typename TKeyList>
-        static float32 lerpKeys( const TKeyList& keys, float32 time )
+        static float32 lerpKeys( const TKeyList& listKey, float32 time )
         {
-            if ( time <= keys.front()._time )
-                return keys.front()._value;
-            for ( size_t index = 1; index < keys.size(); ++index )
+            if ( time <= listKey.front()._time )
+                return listKey.front()._value;
+            for ( size_t index = 1; index < listKey.size(); ++index )
             {
-                const typename TKeyList::value_type& next = keys[index];
+                const typename TKeyList::value_type& next = listKey[index];
                 if ( time > next._time )
                     continue;
-                const typename TKeyList::value_type& previous = keys[index - 1];
+                const typename TKeyList::value_type& previous = listKey[index - 1];
                 const float32                        span     = next._time - previous._time;
                 return span > 0.0f ? lerp( previous._value, next._value, ( time - previous._time ) / span ) : next._value;
             }
-            return keys.back()._value;
+            return listKey.back()._value;
         }
 
         /**

@@ -66,7 +66,7 @@ namespace sw
         PROPERTY( Transient )
         LiveLinkFaceFrame _frame;
         PROPERTY( Transient )
-        SecretBuffer _receives;
+        SecretBuffer _listReceive;
         PROPERTY( Transient, Units = ms )
         Duration _sincePacket{}; ///< 마지막 유효 패킷 뒤로 흐른 게임 시간
         PROPERTY( Transient )

@@ -34,9 +34,9 @@ namespace sw
 
         /** @brief 목록 한 쪽을 읽습니다. 보호 멤버 `listRecords` 대신 기반 참조로 `ServiceRecordReader` 를 거친다. */
         [[nodiscard]] static ServiceStoreResult listRecords( IServiceStoreConnection& connection, const hashed_string& table, const ServiceListQuery& query,
-                                                             vector<ServiceRecord>& outRecords )
+                                                             vector<ServiceRecord>& outListRecord )
         {
-            return ServiceRecordReader::readPage( connection, table, query._keyPrefix, query._cursorKey, query._maxCount, query._order, outRecords )._result;
+            return ServiceRecordReader::readPage( connection, table, query._keyPrefix, query._cursorKey, query._maxCount, query._order, outListRecord )._result;
         }
     };
 
@@ -74,9 +74,9 @@ namespace sw
             --_lostReplyCount;
             return ServiceStoreResult::Unavailable;
         }
-        [[nodiscard]] ServiceStoreResult listRecords( const hashed_string& table, const ServiceListQuery& query, vector<ServiceRecord>& outRecords ) override
+        [[nodiscard]] ServiceStoreResult listRecords( const hashed_string& table, const ServiceListQuery& query, vector<ServiceRecord>& outListRecord ) override
         {
-            return ServiceStoreTestAccess::listRecords( _inner, table, query, outRecords );
+            return ServiceStoreTestAccess::listRecords( _inner, table, query, outListRecord );
         }
 
     private:

@@ -72,7 +72,7 @@ namespace sw
         /** @brief 저장할 수 없는 칸이면 @p saveBlockList 에 막기를 걸고, 할 수 있으면 풉니다. 쌓기(`MinigameStack::push`)는 스스로 부르고, 쌓인 칸의 정의 · 돌아올 자리를 바꾼 쪽이 부른다. */
         void updateSaveBlock( SaveBlockList& saveBlockList );
         /** @brief 매치 칸이면 정의의 점수 값(`_matchScore`)을 결과 값 목록에서 뺍니다 — 점수는 매치 서버가 순위표에 낸다(`MinigameSubsystem::findMatchScore`). 허브 보상 표로 가지 않게 한다. */
-        void removeMatchScore( vector<MinigameResultValue>& inoutValues ) const;
+        void removeMatchScore( vector<MinigameResultValue>& inoutListValue ) const;
     };
 
     /** @brief 결과에 실려 바탕 판으로 넘어가는 값 하나입니다(번 돈 · 얻은 물건 수 · 점수). 이름의 뜻은 결과를 받는 쪽(허브 디렉터)이 정한다. */
@@ -85,17 +85,17 @@ namespace sw
         int64         _amount{ 0 };
         hashed_string _claimKey{}; ///< 비면 이번 판의 값이고, 있으면 `_amount` 는 이 이름으로 지금까지 쌓인 합이다(`addCumulative`)
 
-        /** @brief 번 돈 @p profit 이 있으면(0 보다 크면) 값 `kMoneyName` 으로 @p outValues 에 더합니다 — 손해는 바탕 판으로 나가지 않는다. */
-        static void addMoney( vector<MinigameResultValue>& outValues, int64 profit )
+        /** @brief 번 돈 @p profit 이 있으면(0 보다 크면) 값 `kMoneyName` 으로 @p outListValue 에 더합니다 — 손해는 바탕 판으로 나가지 않는다. */
+        static void addMoney( vector<MinigameResultValue>& outListValue, int64 profit )
         {
             if ( profit > 0 )
-                outValues.push_back( MinigameResultValue{ hashed_string( kMoneyName ), profit } );
+                outListValue.push_back( MinigameResultValue{ hashed_string( kMoneyName ), profit } );
         }
         /**
-         * @brief 계정 진행(시즌 단계)에서 나온 보상의 합 @p total 을 @p claimKey 이름으로 @p outValues 에 더합니다. 같은 이름 · 값의 줄은 하나로 모은다.
+         * @brief 계정 진행(시즌 단계)에서 나온 보상의 합 @p total 을 @p claimKey 이름으로 @p outListValue 에 더합니다. 같은 이름 · 값의 줄은 하나로 모은다.
          * @details 진행은 플랫폼 통계에, 받은 보상은 허브 세이브에 있어 저장되는 때가 다르다. 이번에 는 양만 내면 그 사이에 끝난 실행의 보상이 사라지므로 늘 합을 내고, 받는 쪽이 준 양을 빼고 준다(`MinigameRewardComponent`).
          */
-        static void addCumulative( vector<MinigameResultValue>& outValues, const hashed_string& claimKey, const hashed_string& name, int64 total );
+        static void addCumulative( vector<MinigameResultValue>& outListValue, const hashed_string& claimKey, const hashed_string& name, int64 total );
     };
 
     /**
@@ -107,7 +107,7 @@ namespace sw
     {
         hashed_string               _minigame;   ///< 끝난 미니게임 이름
         hashed_string               _resultName; ///< 결과 이름(미니게임이 정한다 — 예: `win` · `lose`). 비었으면 결과 없이 나왔다
-        vector<MinigameResultValue> _values;     ///< 바탕 판에 넘길 값(디렉터의 `collectMinigameResult`). 비었으면 넘길 것이 없다
+        vector<MinigameResultValue> _listValue;  ///< 바탕 판에 넘길 값(디렉터의 `collectMinigameResult`). 비었으면 넘길 것이 없다
     };
 
     /** @brief 세이브에 실린 칸 하나입니다(아래부터 위로) — 정의는 이름으로 다시 읽는다. */
@@ -127,8 +127,8 @@ namespace sw
     /** @brief 세이브에 실린 미니게임 상태입니다(`MinigameStack::writeSaveState`). 바이트 하나를 다 차지한다(읽기 끝에 남은 바이트가 없어야 한다). */
     struct SW_GAME_API MinigameSavedState
     {
-        vector<MinigameSavedFrame>    _frames;  ///< 아래부터 위로
-        vector<MinigamePendingResult> _results; ///< 넘기지 못한 결과(건 순서대로)
+        vector<MinigameSavedFrame>    _listFrame;  ///< 아래부터 위로
+        vector<MinigamePendingResult> _listResult; ///< 넘기지 못한 결과(건 순서대로)
 
         /** @brief 칸마다 미니게임 이름 · 돌아올 자리 갈래 번호와 그 값, 결과마다 받을 씬 · 이름 · 값입니다. 씬은 GUID 참조로 놓고, 찍은 씬은 세이브 봉투만 싣는다. */
         SW_DECLARE_STATE_IO();
@@ -151,9 +151,9 @@ namespace sw
         MinigameStack& operator=( MinigameStack&& )      = default;
 
         /** @brief 칸이 없으면 true 입니다. */
-        bool isEmpty() const { return _frames.empty(); }
+        bool isEmpty() const { return _listFrame.empty(); }
         /** @brief 칸 수입니다(쌓인 깊이). */
-        uint32 getDepth() const { return static_cast<uint32>( _frames.size() ); }
+        uint32 getDepth() const { return static_cast<uint32>( _listFrame.size() ); }
         /** @brief 칸을 하나 더 쌓아도 깊이 @p depthLimit 를 넘지 않으면 true 입니다. 한도가 0 이면(설정이 없다) false 입니다. */
         bool canPush( uint32 depthLimit ) const { return depthLimit > 0 && getDepth() < depthLimit; }
 
@@ -165,35 +165,35 @@ namespace sw
         [[nodiscard]] bool writeSaveState( vector<uint8>& outBytes ) const;
         /** @brief `writeSaveState` 의 짝입니다. 빈 바이트면 빈 상태이고, 깨졌으면 오류를 남기고 false 입니다(@p outState 는 그대로). */
         [[nodiscard]] static bool readSaveState( const vector<uint8>& bytes, MinigameSavedState& outState );
-        /** @brief 칸의 미니게임 이름 · 돌아올 자리 갈래가 @p frames 과 순서까지 같으면 true 입니다(세이브를 이 자리에서 되살릴 수 있다). */
-        bool matches( const vector<MinigameSavedFrame>& frames ) const;
-        /** @brief 칸의 돌아올 자리를 @p frames 의 것으로 바꿉니다(같은 미니게임 안에서 세이브를 되살린 뒤 — `matches` 인 목록만 받는다). */
-        void applyReturnPoints( vector<MinigameSavedFrame> frames, SaveBlockList& saveBlockList );
+        /** @brief 칸의 미니게임 이름 · 돌아올 자리 갈래가 @p listFrame 과 순서까지 같으면 true 입니다(세이브를 이 자리에서 되살릴 수 있다). */
+        bool matches( const vector<MinigameSavedFrame>& listFrame ) const;
+        /** @brief 칸의 돌아올 자리를 @p listFrame 의 것으로 바꿉니다(같은 미니게임 안에서 세이브를 되살린 뒤 — `matches` 인 목록만 받는다). */
+        void applyReturnPoints( vector<MinigameSavedFrame> listFrame, SaveBlockList& saveBlockList );
         /** @brief 칸을 모두 버립니다(저장 막기도 풀린다). 넘기지 못한 결과는 남습니다. */
-        void clear() { _frames.clear(); }
+        void clear() { _listFrame.clear(); }
         /** @brief 바탕 씬 @p scenePath 에서 받을 결과를 남깁니다. */
         void pushResult( const string& scenePath, MinigameResult result );
         /** @brief 바탕 씬 @p scenePath 에서 받을 결과를 건 순서대로 꺼냅니다(꺼낸 것은 남지 않는다). 없으면 빈 목록입니다. */
         [[nodiscard]] vector<MinigameResult> takeResults( const string& scenePath );
         /** @brief 넘기지 못한 결과를 모두 버립니다 — 그 결과를 번 진행이 끝났다. */
-        void clearResults() { _results.clear(); }
-        /** @brief 넘기지 못한 결과를 @p results 로 바꿉니다(되살린 세이브의 것). */
-        void setResults( vector<MinigamePendingResult> results ) { _results = std::move( results ); }
+        void clearResults() { _listResult.clear(); }
+        /** @brief 넘기지 못한 결과를 @p listResult 로 바꿉니다(되살린 세이브의 것). */
+        void setResults( vector<MinigamePendingResult> listResult ) { _listResult = std::move( listResult ); }
         /** @brief 넘기지 못한 결과 수입니다. */
-        size_t getResultCount() const { return _results.size(); }
+        size_t getResultCount() const { return _listResult.size(); }
 
         /** @brief 칸 목록입니다(아래부터 위로). */
-        const vector<MinigameFrame>& getFrames() const { return _frames; }
+        const vector<MinigameFrame>& getFrames() const { return _listFrame; }
         /** @brief 맨 위 칸입니다. 비었으면 nullptr 입니다. */
-        MinigameFrame*       findTop() { return _frames.empty() ? nullptr : &_frames.back(); }
-        const MinigameFrame* findTop() const { return _frames.empty() ? nullptr : &_frames.back(); }
+        MinigameFrame*       findTop() { return _listFrame.empty() ? nullptr : &_listFrame.back(); }
+        const MinigameFrame* findTop() const { return _listFrame.empty() ? nullptr : &_listFrame.back(); }
         /** @brief 맨 위 칸 바로 아래 칸(맨 위가 덮은 미니게임)입니다. 없으면 nullptr 입니다. */
-        const MinigameFrame* findCovered() const { return _frames.size() < 2 ? nullptr : &_frames[_frames.size() - 2]; }
+        const MinigameFrame* findCovered() const { return _listFrame.size() < 2 ? nullptr : &_listFrame[_listFrame.size() - 2]; }
         /** @brief 쌓인 매치 칸의 매치입니다(매치는 한 번에 하나). 없으면 0 입니다. */
         uint64 findMatchID() const;
 
     private:
-        vector<MinigameFrame>         _frames;  ///< 아래부터 위로
-        vector<MinigamePendingResult> _results; ///< 건 순서대로
+        vector<MinigameFrame>         _listFrame;  ///< 아래부터 위로
+        vector<MinigamePendingResult> _listResult; ///< 건 순서대로
     };
 } // namespace sw

@@ -121,10 +121,10 @@ namespace sw
                 string text;
                 for ( int32 sideIndex = 0; sideIndex < 2; ++sideIndex )
                 {
-                    const TradeSide& side = trade._sides[sideIndex];
+                    const TradeSide& side = trade._arrSide[sideIndex];
                     text += sideIndex == 0 ? "a=" : ";b=";
                     text += ServiceKeyUtil::makeHex64( side._accountID );
-                    for ( const LedgerAssetAmount& leg : side._legs )
+                    for ( const LedgerAssetAmount& leg : side._listLeg )
                     {
                         StringBuilder<>::appendFormatTo( text, ",%#x%#", leg._assetID.getText(), leg._amount );
                     }
@@ -190,16 +190,16 @@ namespace sw
         uint64 candidate = seed;
         return ServiceCommitRunner::run<TradeServiceResult>( _connection, "Trade.Invite", [&]( ServiceCommitAttempt& attempt ) -> optional<TradeServiceResult>
         {
-            candidate                     = Internal::mixSeed( candidate );
-            const uint64       tradeID    = candidate == 0 ? 1 : candidate;
-            const AccountID    parties[2] = { fromID, toID };
+            candidate                      = Internal::mixSeed( candidate );
+            const uint64       tradeID     = candidate == 0 ? 1 : candidate;
+            const AccountID    arrParty[2] = { fromID, toID };
             ServiceTransaction transaction;
-            uint64             linkVersions[2] = { ServiceRecord::kAbsentVersion, ServiceRecord::kAbsentVersion };
-            uint64             closedTradeID   = 0;
+            uint64             arrLinkVersion[2] = { ServiceRecord::kAbsentVersion, ServiceRecord::kAbsentVersion };
+            uint64             closedTradeID     = 0;
             for ( int32 sideIndex = 0; sideIndex < 2; ++sideIndex )
             {
                 uint64                   linkedTradeID = 0;
-                const ServiceStoreResult linkRead      = getActiveTable().read( attempt, TradeActiveKey{ parties[sideIndex] }.view(), linkedTradeID, &linkVersions[sideIndex] );
+                const ServiceStoreResult linkRead      = getActiveTable().read( attempt, TradeActiveKey{ arrParty[sideIndex] }.view(), linkedTradeID, &arrLinkVersion[sideIndex] );
                 if ( linkRead == ServiceStoreResult::NotFound )
                     continue;
                 if ( linkRead != ServiceStoreResult::Ok )
@@ -243,15 +243,15 @@ namespace sw
                     return TradeResult::PeerOffline;
             }
             TradeSnapshot trade;
-            trade._tradeID             = tradeID;
-            trade._created             = now;
-            trade._updated             = now;
-            trade._state               = TradeState::Invited;
-            trade._sides[0]._accountID = fromID;
-            trade._sides[1]._accountID = toID;
+            trade._tradeID               = tradeID;
+            trade._created               = now;
+            trade._updated               = now;
+            trade._state                 = TradeState::Invited;
+            trade._arrSide[0]._accountID = fromID;
+            trade._arrSide[1]._accountID = toID;
             // 쓰기 번호 0과 1이 두 활성 링크이다. Conflict 번호로 누가 바쁜지 구분한다
-            transaction.put( getActiveTable(), TradeActiveKey{ fromID }.view(), tradeID, linkVersions[0] );
-            transaction.put( getActiveTable(), TradeActiveKey{ toID }.view(), tradeID, linkVersions[1] );
+            transaction.put( getActiveTable(), TradeActiveKey{ fromID }.view(), tradeID, arrLinkVersion[0] );
+            transaction.put( getActiveTable(), TradeActiveKey{ toID }.view(), tradeID, arrLinkVersion[1] );
             if ( Internal::stageSession( trade, _serverID, ServiceRecord::kAbsentVersion, transaction ) == false )
                 return TradeServiceResult::fail( OnlineError::kInvalidRequest );
             transaction.put( getOwnerTable(), TradeOwnerKey{ _serverID, tradeID }.view(), ServiceRecord::kAbsentVersion );
@@ -306,7 +306,7 @@ namespace sw
                 const optional<int32> sideIndex = next.findSideIndex( command._instigatorID );
                 if ( sideIndex.has_value() == false )
                     return TradeResult::NotParty;
-                TradeSide&               side    = next._sides[*sideIndex];
+                TradeSide&               side    = next._arrSide[*sideIndex];
                 const TradeServiceResult checked = command._type == TradeCommandType::SetOffer ? fillOfferedItems( attempt, side ) : evaluateFunds( attempt, side );
                 if ( checked != TradeResult::Ok )
                     return checked;
@@ -386,7 +386,7 @@ namespace sw
         } );
     }
 
-    TradeServiceResult TradeStoreLogic::recoverOwned( UnixMilliseconds now, vector<TradeSnapshot>& outClosedList )
+    TradeServiceResult TradeStoreLogic::recoverOwned( UnixMilliseconds now, vector<TradeSnapshot>& outListClosed )
     {
         using Internal = TradeStoreLogicInternal;
         // 이 서버가 연 거래를 끝까지 닫는다 — 한 쪽만 닫으면 뒤의 거래는 주인 서버가 없는 채 열려 남는다(기동 때 한 번만 돈다)
@@ -394,7 +394,7 @@ namespace sw
         const ServiceStoreResult listed    = ServiceRecordReader::visitAll( _connection, getOwnerTable(), TradeOwnerKey::makePrefix( _serverID ), Internal::kRecoverPageSize,
                                                                             [&]( const ServiceRecord& owned )
         {
-            recovered = recoverOne( owned, now, outClosedList );
+            recovered = recoverOne( owned, now, outListClosed );
             return recovered == TradeResult::Ok;
         } );
         if ( recovered != TradeResult::Ok )
@@ -402,7 +402,7 @@ namespace sw
         return listed == ServiceStoreResult::Ok ? TradeServiceResult{ TradeResult::Ok } : TradeServiceResult::fail( OnlineError::kUnavailable );
     }
 
-    TradeServiceResult TradeStoreLogic::recoverOne( const ServiceRecord& owned, UnixMilliseconds now, vector<TradeSnapshot>& outClosedList )
+    TradeServiceResult TradeStoreLogic::recoverOne( const ServiceRecord& owned, UnixMilliseconds now, vector<TradeSnapshot>& outListClosed )
     {
         uint64 ownerServerID = 0;
         uint64 tradeID       = 0;
@@ -424,7 +424,7 @@ namespace sw
             TradeSnapshot                      closed;
             const optional<TradeServiceResult> serviceResult = closeSession( attempt, session, TradeCloseReason::ServerRestart, now, closed );
             if ( serviceResult.has_value() && *serviceResult == TradeResult::Ok )
-                outClosedList.push_back( std::move( closed ) );
+                outListClosed.push_back( std::move( closed ) );
             return serviceResult;
         } );
     }
@@ -460,9 +460,9 @@ namespace sw
                                                          StagedSettlement& outStage, LedgerTransferResult& outLedger )
     {
         // 제시 때 본 규칙을 정산 직전에 다시 본다. 레코드는 앞 실행(카탈로그가 바뀌기 전)이 썼을 수 있고, 이전 불가 자산이 하나라도 있으면 아무것도 옮기지 않는다
-        for ( const TradeSide& side : inoutNext._sides )
+        for ( const TradeSide& side : inoutNext._arrSide )
         {
-            const TradeServiceResult validated = TradeStateMachine::validateOffer( side._legs, _policy );
+            const TradeServiceResult validated = TradeStateMachine::validateOffer( side._listLeg, _policy );
             if ( validated != TradeResult::Ok )
                 return validated;
         }
@@ -475,15 +475,15 @@ namespace sw
         request._instigatorID   = command._instigatorID; // 마지막 확정이다. 분개는 두 계정 모두의 내역에 들어간다
         for ( int32 sideIndex = 0; sideIndex < 2; ++sideIndex )
         {
-            const TradeSide& giver    = inoutNext._sides[sideIndex];
-            const TradeSide& receiver = inoutNext._sides[1 - sideIndex];
-            for ( const LedgerAssetAmount& leg : giver._legs )
+            const TradeSide& giver    = inoutNext._arrSide[sideIndex];
+            const TradeSide& receiver = inoutNext._arrSide[1 - sideIndex];
+            for ( const LedgerAssetAmount& leg : giver._listLeg )
             {
-                request._postings.push_back(
+                request._listPosting.push_back(
                     LedgerPosting{ LedgerHolder::makeAccount( giver._accountID ), LedgerHolder::makeAccount( receiver._accountID ), leg._assetID, leg._amount } );
             }
         }
-        if ( request._postings.empty() )
+        if ( request._listPosting.empty() )
         {
             TradeStateMachine::close( inoutNext, TradeState::Settled, TradeCloseReason::None, now ); // 빈 거래도 닫는다. 원장은 건드리지 않는다
             return TradeResult::Ok;
@@ -550,7 +550,7 @@ namespace sw
     {
         if ( TradeStoreLogicInternal::stageSession( closed, session._ownerServerID, session._version, inoutTransaction ) == false )
             return false;
-        for ( const TradeSide& side : closed._sides )
+        for ( const TradeSide& side : closed._arrSide )
         {
             inoutTransaction.erase( getActiveTable(), TradeActiveKey{ side._accountID }.view() );
         }
@@ -560,7 +560,7 @@ namespace sw
 
     TradeServiceResult TradeStoreLogic::evaluateFunds( ServiceCommitAttempt& attempt, const TradeSide& side )
     {
-        for ( const LedgerAssetAmount& leg : side._legs )
+        for ( const LedgerAssetAmount& leg : side._listLeg )
         {
             LedgerBalance balance;
             if ( LedgerStore::readBalance( attempt, LedgerHolder::makeAccount( side._accountID ), leg._assetID, balance ) != ServiceStoreResult::Ok )
@@ -574,9 +574,9 @@ namespace sw
     bool TradeStoreLogic::hasSameOfferedItems( ServiceCommitAttempt& attempt, const TradeSnapshot& snapshot, bool& bOutSame )
     {
         bOutSame = true;
-        for ( const TradeSide& side : snapshot._sides )
+        for ( const TradeSide& side : snapshot._arrSide )
         {
-            for ( const LedgerItem& offered : side._items )
+            for ( const LedgerItem& offered : side._listItem )
             {
                 LedgerItemState current;
                 if ( LedgerStore::readItem( attempt, offered._assetID, current ) != ServiceStoreResult::Ok )
@@ -589,8 +589,8 @@ namespace sw
 
     TradeServiceResult TradeStoreLogic::fillOfferedItems( ServiceCommitAttempt& attempt, TradeSide& inoutSide )
     {
-        inoutSide._items.clear();
-        for ( const LedgerAssetAmount& leg : inoutSide._legs )
+        inoutSide._listItem.clear();
+        for ( const LedgerAssetAmount& leg : inoutSide._listLeg )
         {
             if ( leg._assetID.getType() != LedgerAssetType::ItemInstance )
                 continue;
@@ -606,7 +606,7 @@ namespace sw
                 return TradeServiceResult::fail( OnlineError::kUnavailable );
             if ( read == ServiceStoreResult::NotFound || item._state.isTransferable() == false )
                 return TradeResult::NotTradable;
-            inoutSide._items.push_back( std::move( item ) );
+            inoutSide._listItem.push_back( std::move( item ) );
         }
         return TradeResult::Ok;
     }

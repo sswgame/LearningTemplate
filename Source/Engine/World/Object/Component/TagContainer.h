@@ -26,7 +26,7 @@ namespace sw
         /** @brief 빈 컨테이너로 만듭니다. */
         TagContainer() = default;
         /** @brief 초기 태그 목록으로 만듭니다. 잘못된 태그는 `addTag` 처럼 버립니다. */
-        TagContainer( std::initializer_list<TagID> tags );
+        TagContainer( std::initializer_list<TagID> listTag );
 
         /**
          * @brief 목록의 불변식(정렬 · 유일 · 유효한 태그만)을 다시 세우고 버린 잘못된 태그 수를 돌려줍니다.
@@ -41,7 +41,7 @@ namespace sw
         void normalizeAndReport( const utf8* pOwnerName );
 
         /** @brief 용량을 예약합니다. */
-        void reserve( uint32 capacity ) { _tags.reserve( capacity ); }
+        void reserve( uint32 capacity ) { _listTag.reserve( capacity ); }
 
         /** @brief 태그를 추가합니다. */
         void addTag( TagID tag );
@@ -65,16 +65,16 @@ namespace sw
         bool matchesTags( const TagContainer& required, const TagContainer& forbidden ) const;
 
         /** @brief 태그 개수를 반환합니다. */
-        uint32 getTagCount() const { return static_cast<uint32>( _tags.size() ); }
+        uint32 getTagCount() const { return static_cast<uint32>( _listTag.size() ); }
 
         /** @brief 태그를 모두 지웁니다. */
-        void clear() { _tags.clear(); }
+        void clear() { _listTag.clear(); }
 
         /** @brief 태그 목록을 반환합니다. */
-        const vector<TagID>& getTags() const { return _tags; }
+        const vector<TagID>& getTags() const { return _listTag; }
 
     private:
         PROPERTY()
-        vector<TagID> _tags{};
+        vector<TagID> _listTag{};
     };
 } // namespace sw

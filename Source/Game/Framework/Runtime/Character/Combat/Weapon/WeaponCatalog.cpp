@@ -80,7 +80,7 @@ namespace sw
 
     GamepadTriggerEffect WeaponDef::getTriggerEffect( GamepadTrigger trigger ) const
     {
-        const TriggerEffectDef* const pEffect = VectorUtil::findBy<&TriggerEffectDef::_trigger>( _triggerEffects, trigger );
+        const TriggerEffectDef* const pEffect = VectorUtil::findBy<&TriggerEffectDef::_trigger>( _listTriggerEffect, trigger );
         return pEffect != nullptr ? static_cast<const GamepadTriggerEffect&>( *pEffect ) : GamepadTriggerEffect{};
     }
 
@@ -107,13 +107,13 @@ namespace sw
     // WeaponCatalog
     // ------------------------------------------------------------------------------
     WeaponCatalog::WeaponCatalog()
-        : _attachments{}
+        : _listAttachment{}
     {
     }
 
     const WeaponAttachmentDef* WeaponCatalog::findAttachment( const hashed_string& id ) const
     {
-        return VectorUtil::findBy<&WeaponAttachmentDef::_id>( _attachments, id );
+        return VectorUtil::findBy<&WeaponAttachmentDef::_id>( _listAttachment, id );
     }
 
     bool WeaponCatalog::loadAttachment( const XMLNode& node, ValidationContext& context )
@@ -128,18 +128,18 @@ namespace sw
             context.addError( "Weapon.AttachmentSkipped", "attachment '%#' has invalid fields or a duplicate id - skipped", attachment._id.c_str() );
             return false;
         }
-        _attachments.push_back( attachment );
+        _listAttachment.push_back( attachment );
         return true;
     }
 
     XMLElementReadResult WeaponCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
     {
-        using Element                        = XMLCatalogElement<WeaponCatalog>;
-        static constexpr Element kElements[] = {
+        using Element                          = XMLCatalogElement<WeaponCatalog>;
+        static constexpr Element kArrElement[] = {
             Element::of<&WeaponCatalog::loadWeapon>( "Weapon" ),
             Element::of<&WeaponCatalog::loadAttachment>( "Attachment" ),
         };
-        return XMLCatalogLoader::readInDocumentOrder( *this, root, context, kElements );
+        return XMLCatalogLoader::readInDocumentOrder( *this, root, context, kArrElement );
     }
 
     bool WeaponCatalog::loadWeapon( const XMLNode& node, ValidationContext& context )
@@ -154,14 +154,14 @@ namespace sw
             weapon._name = pID;
         bValid = weapon.compileAccepts( context.getSourceLabel() ) && bValid;
         // 방아쇠 하나에 줄 하나다 — 둘이면 어느 쪽이 걸리는지 줄 차례에 달린다
-        const size_t effectCount  = weapon._triggerEffects.size();
-        const bool   bSameTrigger = effectCount == 2 && weapon._triggerEffects[0]._trigger == weapon._triggerEffects[1]._trigger;
+        const size_t effectCount  = weapon._listTriggerEffect.size();
+        const bool   bSameTrigger = effectCount == 2 && weapon._listTriggerEffect[0]._trigger == weapon._listTriggerEffect[1]._trigger;
         if ( effectCount > 2 || bSameTrigger )
         {
             context.addError( "Weapon.TriggerEffectRepeated", "weapon '%#' has more than one <TriggerEffect> for the same trigger", pID );
             bValid = false;
         }
-        for ( const TriggerEffectDef& effect : weapon._triggerEffects )
+        for ( const TriggerEffectDef& effect : weapon._listTriggerEffect )
         {
             // 패드가 아무 힘도 내지 않는 값이다. 끄려면 mode="Off" 로 적는다
             const bool bEmptyRange = effect._mode == GamepadTriggerEffectMode::Weapon && effect._end <= effect._start;
@@ -210,7 +210,7 @@ namespace sw
         , _baseDef{}
         , _shot{}
         , _baseProjectile{}
-        , _attachments{}
+        , _listAttachment{}
         , _bFireSound{ SW_FALSE }
         , _bReloadSound{ SW_FALSE }
         , _bEmptySound{ SW_FALSE }
@@ -241,19 +241,19 @@ namespace sw
         return true;
     }
 
-    bool WeaponState::replaceDefinition( const WeaponDef& weapon, const ProjectileDef& projectile, const vector<WeaponAttachmentDef>& attachments )
+    bool WeaponState::replaceDefinition( const WeaponDef& weapon, const ProjectileDef& projectile, const vector<WeaponAttachmentDef>& listAttachment )
     {
         if ( weapon.canAccept( projectile ) == false )
         {
             SW_LOG_ERROR_ID( "Weapon.RefusedProjectile", "weapon '%#' does not accept projectile '%#' (accepts='%#')", weapon._id.c_str(), projectile._id.c_str(), weapon._accepts.c_str() );
             return false;
         }
-        _baseDef     = weapon;
-        _attachments = attachments;
-        _attachmentIDs.clear();
-        for ( const WeaponAttachmentDef& attachment : _attachments )
+        _baseDef        = weapon;
+        _listAttachment = listAttachment;
+        _listAttachmentID.clear();
+        for ( const WeaponAttachmentDef& attachment : _listAttachment )
         {
-            _attachmentIDs.push_back( attachment._id );
+            _listAttachmentID.push_back( attachment._id );
         }
         rebuild( projectile );
         _boundWeaponID = _def._id;
@@ -278,19 +278,19 @@ namespace sw
         if ( attachment._fitsExpr.evaluate( context ) == false )
             return false;
         uint32 slotIndex = 0;
-        while ( slotIndex < _attachments.size() && _attachments[slotIndex]._slot != attachment._slot )
+        while ( slotIndex < _listAttachment.size() && _listAttachment[slotIndex]._slot != attachment._slot )
         {
             ++slotIndex;
         }
-        if ( slotIndex < _attachments.size() )
+        if ( slotIndex < _listAttachment.size() )
         {
-            _attachments[slotIndex]   = attachment;
-            _attachmentIDs[slotIndex] = attachment._id;
+            _listAttachment[slotIndex]   = attachment;
+            _listAttachmentID[slotIndex] = attachment._id;
         }
         else
         {
-            _attachments.push_back( attachment );
-            _attachmentIDs.push_back( attachment._id );
+            _listAttachment.push_back( attachment );
+            _listAttachmentID.push_back( attachment._id );
         }
         rebuild( ProjectileDef{ _baseProjectile } );
         return true;
@@ -300,14 +300,14 @@ namespace sw
     {
         _baseProjectile = projectile;
         _def            = _baseDef;
-        vector<ShotModifierDef> modifiers;
-        for ( const WeaponAttachmentDef& attachment : _attachments )
+        vector<ShotModifierDef> listModifier;
+        for ( const WeaponAttachmentDef& attachment : _listAttachment )
         {
             _def._minSpread     = _def._minSpread * attachment._spreadScale;
             _def._maxSpread     = _def._maxSpread * attachment._spreadScale;
             _def._spreadPerShot = _def._spreadPerShot * attachment._spreadScale;
             _def._recoilPitch   = _def._recoilPitch * attachment._recoilScale;
-            for ( WeaponRecoilStep& step : _def._recoils )
+            for ( WeaponRecoilStep& step : _def._listRecoil )
             {
                 step._pitch = step._pitch * attachment._recoilScale;
                 step._yaw   = step._yaw * attachment._recoilScale;
@@ -322,12 +322,12 @@ namespace sw
             _def._magazineSize += attachment._magazineBonus;
             if ( attachment._fireSound.empty() == false )
                 _def._fireSound = attachment._fireSound;
-            for ( const ShotModifierDef& modifier : attachment._modifiers )
+            for ( const ShotModifierDef& modifier : attachment._listModifier )
             {
-                modifiers.push_back( modifier );
+                listModifier.push_back( modifier );
             }
         }
-        _shot              = ResolvedShot::resolve( _baseProjectile, _def._modifiers, modifiers );
+        _shot              = ResolvedShot::resolve( _baseProjectile, _def._listModifier, listModifier );
         _boundProjectileID = _shot._id;
         // 탄창이 작아졌으면(부착물 · 다시 읽은 무기 표) 넘는 탄은 예비탄으로 돌려준다
         const int32 excess = _magazineAmmo - getCapacity();
@@ -368,7 +368,7 @@ namespace sw
 
     WeaponFireResult WeaponState::pullTrigger( const Ray& aim, bool bTriggerJustPressed, WeaponShot& outShot, float32 spreadScale )
     {
-        outShot._rays.clear();
+        outShot._listRay.clear();
         outShot._spreadAtFire = getCurrentSpread() * spreadScale;
         outShot._recoilPitch  = Radians{};
         outShot._recoilYaw    = Radians{};
@@ -400,7 +400,7 @@ namespace sw
 
         if ( _recoilWindow.isActive() == false )
             _recoilIndex = 0;
-        if ( _def._recoils.empty() )
+        if ( _def._listRecoil.empty() )
         {
             const float32 side   = ( _recoilIndex % 2 ) == 0 ? 1.0f : -1.0f;
             outShot._recoilPitch = _def._recoilPitch;
@@ -408,8 +408,8 @@ namespace sw
         }
         else
         {
-            const int32             last = static_cast<int32>( _def._recoils.size() ) - 1;
-            const WeaponRecoilStep& step = _def._recoils[static_cast<uint32>( MathUtil::min( _recoilIndex, last ) )];
+            const int32             last = static_cast<int32>( _def._listRecoil.size() ) - 1;
+            const WeaponRecoilStep& step = _def._listRecoil[static_cast<uint32>( MathUtil::min( _recoilIndex, last ) )];
             outShot._recoilPitch         = step._pitch;
             outShot._recoilYaw           = step._yaw;
         }
@@ -425,7 +425,7 @@ namespace sw
             Ray ray;
             ray._origin    = aim._origin;
             ray._direction = WeaponCatalogInternal::applySpread( aim._direction, coneHalfAngle, _random );
-            outShot._rays.push_back( ray );
+            outShot._listRay.push_back( ray );
         }
         _currentSpread = MathUtil::min( _def._maxSpread, getCurrentSpread() + _def._spreadPerShot ).radians();
         return WeaponFireResult::Fired;

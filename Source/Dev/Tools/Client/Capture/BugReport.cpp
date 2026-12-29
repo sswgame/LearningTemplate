@@ -77,7 +77,7 @@ namespace sw
                 string BugReport::* _pMember{ nullptr };
                 bool                _bEnvironment{ false }; ///< 재생 전에 기록과 지금을 견주는 칸
             };
-            static constexpr TextField kTextRows[] = {
+            static constexpr TextField kArrTextRow[] = {
                 {      kKeyNote,               &BugReport::_note, false},
                 {     kKeyScene,          &BugReport::_scenePath, false},
                 {       kKeyRHI,         &BugReport::_rhiBackend,  true},
@@ -125,10 +125,10 @@ namespace sw
             /** @brief 공백으로 나뉜 값 셋을 읽습니다. */
             [[nodiscard]] static bool parseFloat3( string_view text, float3& outValue )
             {
-                float32 values[3]{};
-                if ( StringUtil::parseExactFloats( text, " ", values, 3 ) == false )
+                float32 arrValue[3]{};
+                if ( StringUtil::parseExactFloats( text, " ", arrValue, 3 ) == false )
                     return false;
-                outValue = float3{ values[0], values[1], values[2] };
+                outValue = float3{ arrValue[0], arrValue[1], arrValue[2] };
                 return true;
             }
 
@@ -172,9 +172,9 @@ namespace sw
             }
 
             /** @brief `bugreport [메모…]` — 낱말을 공백으로 다시 이은 것이 메모다. */
-            static DevCommandResult runBugReport( const vector<string>& arguments )
+            static DevCommandResult runBugReport( const vector<string>& listArgument )
             {
-                const string note = StringUtil::join( arguments, " " );
+                const string note = StringUtil::join( listArgument, " " );
                 AbsolutePath directory;
                 if ( BugReport::capture( BugReport::makeInputs( note ), directory ) == false )
                     return DevCommandFailure::make( "bugreport failed (see the log)" );
@@ -182,10 +182,10 @@ namespace sw
             }
 
             /** @brief `bugreport.input.start <프레임 수>` — 세션 입력 기록을 시작한다. 프레임 수는 1 ~ `kMaxInputFrameCount`(필수, 기본값을 두지 않는다). */
-            static DevCommandResult runInputStart( const vector<string>& arguments )
+            static DevCommandResult runInputStart( const vector<string>& listArgument )
             {
                 int32      frameCount = 0;
-                const bool bValid     = DevCommandRegistrySubsystem::readIntArgument( arguments[0], 1, static_cast<int32>( BugReport::kMaxInputFrameCount ), frameCount );
+                const bool bValid     = DevCommandRegistrySubsystem::readIntArgument( listArgument[0], 1, static_cast<int32>( BugReport::kMaxInputFrameCount ), frameCount );
                 if ( bValid == false )
                     return DevCommandFailure::makeFormat( "bugreport.input.start <frames 1..%#>", BugReport::kMaxInputFrameCount );
                 getSubsystemFrom<DevToolsHostSubsystem>( engine::getEngineSubsystems() ).startSessionInputRecording( static_cast<uint32>( frameCount ) );
@@ -193,7 +193,7 @@ namespace sw
             }
 
             /** @brief `bugreport.input.stop` — 세션 입력 기록을 멈춘다. 담은 프레임은 다음 bugreport 가 담는다. */
-            static DevCommandResult runInputStop( const vector<string>& /*arguments*/ )
+            static DevCommandResult runInputStop( const vector<string>& /*listArgument*/ )
             {
                 DevToolsHostSubsystem& host = getSubsystemFrom<DevToolsHostSubsystem>( engine::getEngineSubsystems() );
                 host.stopSessionInputRecording();
@@ -204,10 +204,10 @@ namespace sw
              * @brief `bugreport.replay [폴더]` — goto 로 씬 · 카메라를 맞춘 뒤 그 폴더의 input.swreplay 를 배타 가상 입력으로 붙인다.
              * @details 환경이 다르면(빌드 · 플랫폼 · 타깃 · RHI · 씬 · 설정 해시) 다른 칸을 경고로 남기고 재생한다 — 같은 빌드 · 콘텐츠에서만 같은 결과를 기대한다.
              */
-            static DevCommandResult runReplay( const vector<string>& arguments )
+            static DevCommandResult runReplay( const vector<string>& listArgument )
             {
                 DevToolsHostSubsystem& host   = getSubsystemFrom<DevToolsHostSubsystem>( engine::getEngineSubsystems() );
-                const AbsolutePath     folder = arguments.empty() ? BugReport::findLatestFolder( BugReport::getRoot() ) : FileUtil::toDiskPath( arguments[0] );
+                const AbsolutePath     folder = listArgument.empty() ? BugReport::findLatestFolder( BugReport::getRoot() ) : FileUtil::toDiskPath( listArgument[0] );
                 BugReport              recorded;
                 if ( folder.empty() || BugReport::readInfo( folder, recorded ) == false )
                     return DevCommandFailure::make( "bugreport.replay: could not read the report info (see the log)" );
@@ -226,9 +226,9 @@ namespace sw
             }
 
             /** @brief `bugreport.goto [폴더]` — 폴더를 주지 않으면 가장 최근 BugReport 폴더다. */
-            static DevCommandResult runBugReportGoto( const vector<string>& arguments )
+            static DevCommandResult runBugReportGoto( const vector<string>& listArgument )
             {
-                return BugReport::goTo( engine::getSubsystem<SceneSubsystem>(), arguments.empty() ? string_view{} : string_view( arguments[0] ) );
+                return BugReport::goTo( engine::getSubsystem<SceneSubsystem>(), listArgument.empty() ? string_view{} : string_view( listArgument[0] ) );
             }
         };
     } // namespace
@@ -237,7 +237,7 @@ namespace sw
     {
         using Internal = BugReportInternal;
         StringBuilder<constant::buffer::kMax1024> text;
-        for ( const Internal::TextField& field : Internal::kTextRows )
+        for ( const Internal::TextField& field : Internal::kArrTextRow )
         {
             // info.txt 는 한 줄에 칸 하나다. 메모 칸(여러 줄 입력)의 줄 바꿈을 그대로 쓰면 둘째 줄부터 잃고, `scene = …` 같은 줄은 다른 칸을 덮는다.
             string value = this->*field._pMember;
@@ -265,7 +265,7 @@ namespace sw
             string_view value;
             if ( StringUtil::trySplitKeyValue( line, key, value ) == false )
                 return;
-            for ( const BugReportInternal::TextField& field : BugReportInternal::kTextRows )
+            for ( const BugReportInternal::TextField& field : BugReportInternal::kArrTextRow )
             {
                 if ( key == field._pKey )
                 {
@@ -296,10 +296,10 @@ namespace sw
 
     AbsolutePath BugReport::makeUniqueFolder( const AbsolutePath& root, const LocalCalendarTime& localTime )
     {
-        utf8 fileNames[LocalCalendarTime::kFileNameTextLength + 1];
-        localTime.writeFileNameText( fileNames );
+        utf8 arrFileName[LocalCalendarTime::kFileNameTextLength + 1];
+        localTime.writeFileNameText( arrFileName );
         // 같은 초에 다른 프로세스(병렬 실행)가 같은 이름을 고를 수 있다 — 만들기가 곧 자리 잡기다.
-        return FileUtil::reserveUniquePath( root.join( fileNames ), {}, FileEntryType::Folder, BugReportInternal::kMaxSameSecondSuffix );
+        return FileUtil::reserveUniquePath( root.join( arrFileName ), {}, FileEntryType::Folder, BugReportInternal::kMaxSameSecondSuffix );
     }
 
     AbsolutePath BugReport::findLatestFolder( const AbsolutePath& root )
@@ -320,13 +320,13 @@ namespace sw
 
     bool BugReport::tryComputeFolderHash( const AbsolutePath& folder, uint64& outHash )
     {
-        vector<AbsolutePath> files;
-        if ( FileUtil::collectFiles( folder, {}, files, ScanDepth::Recursive ) == false )
+        vector<AbsolutePath> listFile;
+        if ( FileUtil::collectFiles( folder, {}, listFile, ScanDepth::Recursive ) == false )
             return false;
-        VectorUtil::sort( files );
+        VectorUtil::sort( listFile );
         Hasher        hasher;
         vector<uint8> bytes;
-        for ( const AbsolutePath& filePath : files )
+        for ( const AbsolutePath& filePath : listFile )
         {
             // 상대 경로를 같이 접는다(같은 바이트의 파일이 이름만 바뀌어도 다른 설정이다). 칸마다 길이를 앞에 두어 경로 "a" + 내용 "bc" 와 "ab" + "c" 를 가른다.
             const string_view relative = string_view( filePath.str() ).substr( MathUtil::min( filePath.str().size(), folder.str().size() ) );
@@ -342,17 +342,17 @@ namespace sw
 
     vector<string> BugReport::findEnvironmentMismatches( const BugReport& recorded, const BugReport& current )
     {
-        vector<string> lines;
-        for ( const BugReportInternal::TextField& field : BugReportInternal::kTextRows )
+        vector<string> listLine;
+        for ( const BugReportInternal::TextField& field : BugReportInternal::kArrTextRow )
         {
             const string& recordedValue = recorded.*field._pMember;
             const string& currentValue  = current.*field._pMember;
             const bool    bCompared     = field._bEnvironment && recordedValue.empty() == false && currentValue.empty() == false;
             if ( bCompared == false || recordedValue == currentValue )
                 continue;
-            StringBuilder<constant::buffer::kMax256>::emplaceFormatTo( lines, "%#: %# -> %#", field._pKey, recordedValue, currentValue );
+            StringBuilder<constant::buffer::kMax256>::emplaceFormatTo( listLine, "%#: %# -> %#", field._pKey, recordedValue, currentValue );
         }
-        return lines;
+        return listLine;
     }
 
     BugReportInputs BugReport::makeInputs( string_view note )

@@ -11,9 +11,9 @@ SW_TEST_CASE( DraftStateTest, AlternatingBanPick )
     sw::DraftRules rules;
     rules._seatsPerTeam = 2;
     SW_EXPECT_TRUE( rules.parseTurns( "b0 b1 p0 p1 p1 p0" ) );
-    const sw::vector<sw::hashed_string> pools{ "a", "b", "c", "d", "e", "f" };
+    const sw::vector<sw::hashed_string> listPool{ "a", "b", "c", "d", "e", "f" };
     sw::DraftState                      draft;
-    SW_EXPECT_TRUE( draft.start( rules, pools, 1 ) );
+    SW_EXPECT_TRUE( draft.start( rules, listPool, 1 ) );
     SW_EXPECT_TRUE( draft.submit( 1, "a" ) == sw::DraftResult::NotYourTurn );
     SW_EXPECT_TRUE( draft.submit( 0, "a" ) == sw::DraftResult::Ok );
     SW_EXPECT_TRUE( draft.submit( 1, "a" ) == sw::DraftResult::Taken );
@@ -34,11 +34,11 @@ SW_TEST_CASE( DraftStateTest, TimeoutIsDeterministic )
     sw::DraftRules rules;
     rules._turnDuration = sw::Duration::fromSeconds( 1 );
     SW_EXPECT_TRUE( rules.parseTurns( "b0 p0 p1" ) );
-    const sw::vector<sw::hashed_string> pools{ "a", "b", "c" };
+    const sw::vector<sw::hashed_string> listPool{ "a", "b", "c" };
     sw::DraftState                      first;
     sw::DraftState                      second;
-    SW_EXPECT_TRUE( first.start( rules, pools, 9 ) );
-    SW_EXPECT_TRUE( second.start( rules, pools, 9 ) );
+    SW_EXPECT_TRUE( first.start( rules, listPool, 9 ) );
+    SW_EXPECT_TRUE( second.start( rules, listPool, 9 ) );
     for ( int32 step = 0; step < 3; ++step )
     {
         first.update( 1.0f );
@@ -57,15 +57,15 @@ SW_TEST_CASE( DraftStateTest, TurnSeatsAndSwapTime )
     rules._seatsPerTeam = 2;
     rules._swapDuration = sw::Duration::fromSeconds( 2 );
     SW_EXPECT_TRUE( rules.parseTurns( "b0 b1 p0 p1 p1 p0" ) );
-    const sw::vector<sw::hashed_string> pools{ "a", "b", "c", "d", "e", "f" };
+    const sw::vector<sw::hashed_string> listPool{ "a", "b", "c", "d", "e", "f" };
     sw::DraftState                      draft;
-    SW_EXPECT_TRUE( draft.start( rules, pools, 1 ) );
-    const int32 seats[] = { 0, 0, 0, 0, 1, 1 };
-    const int32 teams[] = { 0, 1, 0, 1, 1, 0 };
+    SW_EXPECT_TRUE( draft.start( rules, listPool, 1 ) );
+    const int32 arrSeat[] = { 0, 0, 0, 0, 1, 1 };
+    const int32 arrTeam[] = { 0, 1, 0, 1, 1, 0 };
     for ( int32 turn = 0; turn < 6; ++turn )
     {
-        SW_EXPECT_EQUAL( seats[turn], draft.findTurnSeat() );
-        SW_EXPECT_TRUE( draft.submit( teams[turn], pools[static_cast<size_t>( turn )] ) == sw::DraftResult::Ok );
+        SW_EXPECT_EQUAL( arrSeat[turn], draft.findTurnSeat() );
+        SW_EXPECT_TRUE( draft.submit( arrTeam[turn], listPool[static_cast<size_t>( turn )] ) == sw::DraftResult::Ok );
     }
     SW_EXPECT_EQUAL( sw::DraftState::kNoSeat, draft.findTurnSeat() );
     SW_EXPECT_TRUE( draft.isPicked() );
@@ -82,9 +82,9 @@ SW_TEST_CASE( DraftStateTest, BlindHidesOpponent )
 {
     sw::DraftRules rules;
     rules._bBlind = true;
-    const sw::vector<sw::hashed_string> pools{ "a" };
+    const sw::vector<sw::hashed_string> listPool{ "a" };
     sw::DraftState                      draft;
-    SW_EXPECT_TRUE( draft.start( rules, pools, 1 ) );
+    SW_EXPECT_TRUE( draft.start( rules, listPool, 1 ) );
     SW_EXPECT_TRUE( draft.submit( 0, "a" ) == sw::DraftResult::Ok );
     SW_EXPECT_TRUE( draft.findPick( 1, 0, 0 ).empty() );
     SW_EXPECT_TRUE( draft.submit( 1, "a" ) == sw::DraftResult::Ok );

@@ -41,7 +41,7 @@ namespace sw
     }
 
     ScopedMovingPlatformPose::ScopedMovingPlatformPose( GameObjectManager& manager, uint32 stride )
-        : _floors{}
+        : _listFloor{}
         , _pScene{ manager.getSubsystem<ScenePhysicsSubsystem>().findScene3D() }
         , _stepSeconds{ MovingPlatformTickOffset::toSeconds( 1.0, stride ) }
     {
@@ -60,13 +60,13 @@ namespace sw
                 continue;
             floor._savedLinearVelocity  = _pScene->getLinearVelocity( floor._body );
             floor._savedAngularVelocity = _pScene->getAngularVelocity( floor._body );
-            _floors.push_back( floor );
+            _listFloor.push_back( floor );
         }
     }
 
     ScopedMovingPlatformPose::~ScopedMovingPlatformPose()
     {
-        for ( const Floor& floor : _floors )
+        for ( const Floor& floor : _listFloor )
         {
             _pScene->setBodyTransform( floor._body, floor._savedPosition, floor._savedRotation );
             _pScene->setLinearVelocity( floor._body, floor._savedLinearVelocity );
@@ -86,7 +86,7 @@ namespace sw
     {
         // 두 틱이 멀어도 걸음 하나(_stepSeconds) 안에 그 사이를 가는 속도다 — 디딘 몸이 바닥 위의 같은 자리에 남는다.
         const float32 tickSpan = static_cast<float32>( tick - fromTick );
-        for ( const Floor& floor : _floors )
+        for ( const Floor& floor : _listFloor )
         {
             place( floor, fromTick );
             float3     fromPosition;
@@ -103,7 +103,7 @@ namespace sw
 
     void ScopedMovingPlatformPose::endTick( int64 tick )
     {
-        for ( const Floor& floor : _floors )
+        for ( const Floor& floor : _listFloor )
         {
             place( floor, tick );
         }

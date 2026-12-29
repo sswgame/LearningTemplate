@@ -54,12 +54,12 @@ namespace sw
         [[nodiscard]] bool populate( const float4x4& viewProj, const GPULight* pLight, uint32 lightCount );
 
         /** @brief 그리드 단어입니다. 비었으면 그리드가 없습니다. */
-        const vector<uint32>& getWords() const { return _words; }
+        const vector<uint32>& getWords() const { return _listWord; }
 
         /** @brief 이 월드 위치가 든 클러스터 번호입니다. 셰이더 `LightGrid::computeCluster` 와 같은 식입니다. 그리드가 비었으면 0 입니다. */
         uint32 computeClusterIndex( const float3& worldPosition ) const;
         /** @brief 셰이더 커서와 같은 순서(전역 구간, 클러스터 목록)로 이 위치를 비추는 라이트 번호를 모읍니다. 테스트와 디버그 보기용입니다. */
-        void collectLights( const float3& worldPosition, vector<uint32>& outLightIndices ) const;
+        void collectLights( const float3& worldPosition, vector<uint32>& outListLightIndex ) const;
         /** @brief 전역 구간(방향광)의 라이트 수입니다. */
         uint32 getGlobalLightCount() const;
         /** @brief 클러스터 하나의 라이트 수입니다(전역 구간 제외). */
@@ -84,10 +84,10 @@ namespace sw
         bool tryComputeLightRange( const float4x4& viewProj, const GPULight& light, ClusterRange& outRange ) const;
 
     private:
-        vector<uint32>       _words;
-        vector<ClusterRange> _rangeScratchList;   ///< 라이트마다의 범위(프레임마다 다시 쓴다)
-        vector<uint32>       _clusterScratchList; ///< 클러스터마다의 개수, 이어서 채우기 커서
-        vector<uint32>       _globalScratchList;  ///< 전역 구간의 라이트 번호
+        vector<uint32>       _listWord;
+        vector<ClusterRange> _listRangeScratch;   ///< 라이트마다의 범위(프레임마다 다시 쓴다)
+        vector<uint32>       _listClusterScratch; ///< 클러스터마다의 개수, 이어서 채우기 커서
+        vector<uint32>       _listGlobalScratch;  ///< 전역 구간의 라이트 번호
         float4x4             _viewProj{};
         LightGridSlicing     _slicing{};
     };

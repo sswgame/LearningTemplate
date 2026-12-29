@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
   에디터 시나리오 — 스플라인 조절점 손잡이: 조절점 셋짜리 스플라인(spline_handle/spline_handle.scene.xml)을 고르면 프로퍼티 선언(`Shape=Points`)만으로 점마다 손잡이가 선다
-  (표식 propertyshape.handle._controlPoints.<자리>). 가운데 점을 끌면 되돌리기 하나가 남고(Editor.PropertyShapeCommitCount) Ctrl+Z 로 점이 처음 자리로 돌아온다.
+  (표식 propertyshape.handle._listControlPoint.<자리>). 가운데 점을 끌면 되돌리기 하나가 남고(Editor.PropertyShapeCommitCount) Ctrl+Z 로 점이 처음 자리로 돌아온다.
   곡선은 시각화 gameplay.splines(기본 켜짐)가 그린다 — 캡처로 본다.
   실행: App -EnableEditor -scenario=dev/editor/automation/testbed/editor/spline_handle.scenario.xml -unattended
 -->
@@ -19,7 +19,7 @@
 	<EditorWaitStable/>
 	<CaptureEditorUI file="splinehandle/selected.png"/>
 	<Store watch="Editor.PropertyShapeCommitCount" as="commits"/>
-	<EditorDrag mark="propertyshape.handle._controlPoints.1" dx="0" dy="-60"/>
+	<EditorDrag mark="propertyshape.handle._listControlPoint.1" dx="0" dy="-60"/>
 	<WaitUntil watch="Editor.PropertyShapeCommitCount" increaseFrom="commits" increaseBy="1" timeoutFrames="150"/>
 	<Expect watch="Editor.UndoCount" atLeast="1"/>
 	<Expect watch="Editor.PropertyShapePointSum" atLeast="0.51"/>

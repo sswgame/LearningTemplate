@@ -6,7 +6,7 @@
  *          - `{n, number}`, `{n, number, integer}`, `{n, number, percent}`, `{n, number, currency}`(문화권의 기본 통화), `{n, number, ::currency/USD}`(통화 지정)
  *          - `{d, date, short|medium|long}`, `{d, time, short|medium|long}`. 시간대를 아는 값(`addUnixTime`)은 time 의 `long` 이 `UTC+9` 같은 오프셋을 붙인다.
  *          - `{n, plural, offset:1 =0 {없음} one {# 개} other {# 개}}`. `#` 은 (값 - offset) 을 문화권 숫자로 쓰며, `=N` 이 범주보다 앞선다.
- *          - `{n, selectordinal, one {#st} two {#nd} few {#rd} other {#th}}`. 서수 범주는 문화권의 `<ordinalRules>`(CLDR 규칙 글)가 고른다(offset 은 없다).
+ *          - `{n, selectordinal, one {#st} two {#nd} few {#rd} other {#th}}`. 서수 범주는 문화권의 `<mapOrdinalRule>`(CLDR 규칙 글)가 고른다(offset 은 없다).
  *          - `{g, select, female {그녀} male {그} other {그들}}`
  *          - 작은따옴표: `''` 는 `'` 하나, `'{'` 처럼 `{` `}` (복수형 안에서는 `#`) 앞의 따옴표는 다음 따옴표까지 글자 그대로(ICU DOUBLE_OPTIONAL).
  *          `spellout` 은 없다. plural · selectordinal · select 에는 `other` 가 반드시 있어야 한다(ICU 와 같다).
@@ -72,13 +72,13 @@ namespace sw
         /** @brief 그 이름의 인자입니다(없으면 nullptr). */
         const TextArgument* findArgument( string_view name ) const;
         /** @brief 인자 수입니다. */
-        size_t getCount() const { return _arguments.size(); }
+        size_t getCount() const { return _listArgument.size(); }
 
     private:
         TextArgument& getOrCreateArgument( string_view name );
 
     private:
-        vector<TextArgument> _arguments;
+        vector<TextArgument> _listArgument;
     };
 
     /** @brief 패턴의 텍스트 조각(구문이 아닌 부분)을 바꾸는 함수입니다. 조각은 따옴표가 포함된 원문 그대로이고, 반환값이 그 위치에 들어갑니다. */
@@ -99,7 +99,7 @@ namespace sw
         /** @brief 구문만 검사합니다(인자 없이). 틀리면 그 까닭입니다. */
         [[nodiscard]] static expected<void> validatePattern( string_view pattern );
         /** @brief 패턴이 쓰는 인자 이름입니다(사전 순이며 중복 없음). 구문 오류면 읽은 데까지입니다. 원문과 번역의 플레이스홀더가 같은지 확인할 때 씁니다. */
-        static void collectArgumentNames( string_view pattern, vector<string>& outNames );
+        static void collectArgumentNames( string_view pattern, vector<string>& outListName );
         /** @brief 구문은 그대로 두고 텍스트 조각만 @p pfnMap 으로 바꾼 패턴입니다(plural 과 select 의 모든 분기 포함). 구문 오류면 원문 그대로입니다. */
         static string mapLiteralText( string_view pattern, TextLiteralMapFunction pfnMap );
     };

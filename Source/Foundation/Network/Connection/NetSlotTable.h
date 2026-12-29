@@ -118,22 +118,22 @@ namespace sw
         void setDueTime( int32 slotIndex, MonotonicNanoseconds dueTime );
         /** @brief 살아 있는 슬롯 가운데 가장 이른 기한입니다. 살아 있는 슬롯이 없으면 `max()` 입니다(`NetEndpoint` 가 다음 갱신 시각을 정한다). */
         MonotonicNanoseconds getNextDueTime() const;
-        /** @brief 기한(@p now 이하)이 된 살아 있는 슬롯 번호를 @p outSlots 에 비운 뒤 번호 순으로 담습니다. */
-        void collectDueSlots( MonotonicNanoseconds now, vector<int32>& outSlots ) const;
+        /** @brief 기한(@p now 이하)이 된 살아 있는 슬롯 번호를 @p outListSlot 에 비운 뒤 번호 순으로 담습니다. */
+        void collectDueSlots( MonotonicNanoseconds now, vector<int32>& outListSlot ) const;
         /** @brief 살아 있는 슬롯 목록(번호 순)입니다. 받은 메시지 꺼내기 · 보내기처럼 연결된 것만 도는 쪽이 씁니다. */
-        const vector<NetLiveSlot>& getLiveSlots() const { return _liveSlots; }
+        const vector<NetLiveSlot>& getLiveSlots() const { return _listLiveSlot; }
 
-        int32                  getCount() const { return static_cast<int32>( _slots.size() ); }
+        int32                  getCount() const { return static_cast<int32>( _listSlot.size() ); }
         bool                   isValid( int32 slotIndex ) const;
-        NetEndpointSlot&       get( int32 slotIndex ) { return _slots[static_cast<size_t>( slotIndex )]; }
-        const NetEndpointSlot& get( int32 slotIndex ) const { return _slots[static_cast<size_t>( slotIndex )]; }
+        NetEndpointSlot&       get( int32 slotIndex ) { return _listSlot[static_cast<size_t>( slotIndex )]; }
+        const NetEndpointSlot& get( int32 slotIndex ) const { return _listSlot[static_cast<size_t>( slotIndex )]; }
         /** @brief 연결된(Connected) 슬롯이면 그 슬롯, 아니면 nullptr 입니다. 범위 밖 번호도 nullptr 입니다. */
         NetEndpointSlot*       findConnected( int32 slotIndex );
         const NetEndpointSlot* findConnected( int32 slotIndex ) const;
-        NetEndpointSlot*       begin() { return _slots.data(); }
-        NetEndpointSlot*       end() { return _slots.data() + _slots.size(); }
-        const NetEndpointSlot* begin() const { return _slots.data(); }
-        const NetEndpointSlot* end() const { return _slots.data() + _slots.size(); }
+        NetEndpointSlot*       begin() { return _listSlot.data(); }
+        NetEndpointSlot*       end() { return _listSlot.data() + _listSlot.size(); }
+        const NetEndpointSlot* begin() const { return _listSlot.data(); }
+        const NetEndpointSlot* end() const { return _listSlot.data() + _listSlot.size(); }
 
         /** @brief 이 주소에 묶인 슬롯 번호입니다. 없으면 비어 있습니다. */
         [[nodiscard]] optional<int32> findByAddress( const NetAddress& address ) const;
@@ -154,15 +154,15 @@ namespace sw
         /**
          * @brief @p remote 와 상한 키(`NetAddress::makeLimitKey` — 포트를 빼고 IPv6 는 /64)가 같은 살아 있는 슬롯 수입니다. O(1) 입니다.
          * @details 챌린지를 통과한 응답마다 부르고 상한에 걸린 거절은 챌린지를 쓰지 않아, 응답 하나를 되풀이하는 상대가 패킷마다 살아 있는 슬롯 전체를 세게 했다.
-         *          그래서 열기 · 닫기 · 주소 바꾸기가 주소별 수를 맞춘다(`StreamConnectionTable::_remoteCountMap` 와 같다).
+         *          그래서 열기 · 닫기 · 주소 바꾸기가 주소별 수를 맞춘다(`StreamConnectionTable::_mapRemoteCount` 와 같다).
          */
         int32 countLiveFromRemote( const NetAddress& remote ) const;
         /** @brief 빈 슬롯이 아닌 슬롯 수입니다 — 살아 있는 것과, 닫혔지만 게임 스레드가 끊김 사건을 꺼내지 않아 붙잡아 둔 것(`countReleasePending`). */
-        int32 countOccupied() const { return getCount() - static_cast<int32>( _freeSlotSet.size() ); }
+        int32 countOccupied() const { return getCount() - static_cast<int32>( _uniqueFreeSlot.size() ); }
         /** @brief 닫혔지만 게임 스레드가 끊김 사건을 꺼내지 않아 붙잡아 둔 슬롯 수입니다(`NetEndpointSlot::_bReleasePending`). 곧 빈 슬롯이 된다. */
-        int32 countReleasePending() const { return countOccupied() - static_cast<int32>( _liveSlots.size() ); }
-        /** @brief 연결된 슬롯 번호를 @p outConnections 에 비운 뒤 담습니다. */
-        void collectConnected( vector<int32>& outConnections ) const;
+        int32 countReleasePending() const { return countOccupied() - static_cast<int32>( _listLiveSlot.size() ); }
+        /** @brief 연결된 슬롯 번호를 @p outListConnection 에 비운 뒤 담습니다. */
+        void collectConnected( vector<int32>& outListConnection ) const;
 
     private:
         /** @brief 살아 있는 목록에서 @p slotIndex 의 자리입니다(정렬돼 있어 이분 탐색). 없으면 비어 있습니다. */
@@ -175,11 +175,11 @@ namespace sw
         void removeLiveRemoteCount( const NetAddress& address );
 
     private:
-        vector<NetEndpointSlot>          _slots;
-        vector<NetLiveSlot>              _liveSlots;         ///< 살아 있는 슬롯, 번호 오름차순 — 순서를 번호 순으로 두어 사건 · 메시지를 꺼내는 순서가 예전 전 슬롯 훑기와 같다.
-        set<int32>                       _freeSlotSet;       ///< 빈 슬롯, 번호 오름차순 — 처음이 가장 낮은 번호다.
-        unordered_map<uint32, int32>     _slotByToken;       ///< 연결 값 → 슬롯 — 주소가 바뀐 연결을 찾는다(QUIC 의 연결 ID 자리)
-        unordered_map<NetAddress, int32> _slotByAddress;     ///< 연결이 많아도 패킷마다 선형 탐색하지 않게 한다. 키는 주소 전체다 — 줄인 키는 IPv6 두 상대를 한 슬롯에 묶는다
-        unordered_map<uint64, int32>     _liveCountByRemote; ///< 상한 키(`NetAddress::makeLimitKey`) → 살아 있는 슬롯 수. 0 인 칸은 두지 않는다
+        vector<NetEndpointSlot>          _listSlot;
+        vector<NetLiveSlot>              _listLiveSlot;         ///< 살아 있는 슬롯, 번호 오름차순 — 순서를 번호 순으로 두어 사건 · 메시지를 꺼내는 순서가 예전 전 슬롯 훑기와 같다.
+        set<int32>                       _uniqueFreeSlot;       ///< 빈 슬롯, 번호 오름차순 — 처음이 가장 낮은 번호다.
+        unordered_map<uint32, int32>     _mapSlotByToken;       ///< 연결 값 → 슬롯 — 주소가 바뀐 연결을 찾는다(QUIC 의 연결 ID 자리)
+        unordered_map<NetAddress, int32> _mapSlotByAddress;     ///< 연결이 많아도 패킷마다 선형 탐색하지 않게 한다. 키는 주소 전체다 — 줄인 키는 IPv6 두 상대를 한 슬롯에 묶는다
+        unordered_map<uint64, int32>     _mapLiveCountByRemote; ///< 상한 키(`NetAddress::makeLimitKey`) → 살아 있는 슬롯 수. 0 인 칸은 두지 않는다
     };
 } // namespace sw

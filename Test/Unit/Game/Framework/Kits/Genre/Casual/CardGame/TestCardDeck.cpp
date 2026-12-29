@@ -23,12 +23,12 @@ namespace
 
     sw::vector<uint16> collectIDs( const sw::CardPile& pile )
     {
-        sw::vector<uint16> ids;
+        sw::vector<uint16> listID;
         for ( const sw::Card& card : pile.getCards() )
         {
-            ids.push_back( card._id );
+            listID.push_back( card._id );
         }
-        return ids;
+        return listID;
     }
 } // namespace
 
@@ -129,12 +129,12 @@ SW_TEST_CASE( CardDeckTest, ShuffleIsDeterministicPerSeedAndKeepsCards )
     sw::CardPile::makeStandardDeck( ordered );
     SW_EXPECT_FALSE( collectIDs( first ) == collectIDs( ordered ) ); // 52 장이 그대로일 확률은 무시할 만하다
 
-    bool seenArray[52] = {};
+    bool arrSeen[52] = {};
     for ( const uint16 cardID : collectIDs( first ) )
     {
         SW_REQUIRE_TRUE( cardID < 52 );
-        SW_EXPECT_FALSE( seenArray[cardID] );
-        seenArray[cardID] = true;
+        SW_EXPECT_FALSE( arrSeen[cardID] );
+        arrSeen[cardID] = true;
     }
     SW_EXPECT_EQUAL( 52, first.getCount() );
 }
@@ -146,15 +146,15 @@ SW_TEST_CASE( CardDeckTest, DealRoundRobinAndReportsShortDeck )
 {
     sw::CardPile deck;
     sw::CardPile::makePileInDrawOrder( { makeCard( 1, 0, 1 ), makeCard( 2, 0, 2 ), makeCard( 3, 0, 3 ), makeCard( 4, 0, 4 ), makeCard( 5, 0, 5 ) }, deck );
-    sw::vector<sw::CardPile> hands( 2 );
-    SW_REQUIRE_TRUE( deck.deal( hands, 2 ) );
-    SW_EXPECT_TRUE( collectIDs( hands[0] ) == sw::vector<uint16>( { 1, 3 } ) );
-    SW_EXPECT_TRUE( collectIDs( hands[1] ) == sw::vector<uint16>( { 2, 4 } ) );
+    sw::vector<sw::CardPile> listHand( 2 );
+    SW_REQUIRE_TRUE( deck.deal( listHand, 2 ) );
+    SW_EXPECT_TRUE( collectIDs( listHand[0] ) == sw::vector<uint16>( { 1, 3 } ) );
+    SW_EXPECT_TRUE( collectIDs( listHand[1] ) == sw::vector<uint16>( { 2, 4 } ) );
     SW_EXPECT_EQUAL( 1, deck.getCount() );
 
-    SW_EXPECT_FALSE( deck.deal( hands, 1 ) ); // 한 장으로 둘에게 줄 수 없다
-    SW_EXPECT_EQUAL( 3, hands[0].getCount() );
-    SW_EXPECT_EQUAL( 2, hands[1].getCount() );
+    SW_EXPECT_FALSE( deck.deal( listHand, 1 ) ); // 한 장으로 둘에게 줄 수 없다
+    SW_EXPECT_EQUAL( 3, listHand[0].getCount() );
+    SW_EXPECT_EQUAL( 2, listHand[1].getCount() );
     SW_EXPECT_TRUE( deck.isEmpty() );
 }
 
@@ -168,15 +168,15 @@ SW_TEST_CASE( CardDeckTest, ActionBytesRoundTripAndRejectBadFrames )
     action._cardID   = 0x1234;
     action._targetID = sw::Card::kNoCard;
     action._amount   = -500;
-    sw::vector<uint8> byteList;
-    sw::CardAction::encodeAction( action, byteList );
-    SW_REQUIRE_EQUAL( size_t( sw::CardAction::kEncodedSize ), byteList.size() );
-    SW_EXPECT_EQUAL( sw::CardAction::kTag, byteList[0] );
-    SW_EXPECT_EQUAL( uint8( 0x34 ), byteList[2] ); // 리틀 엔디언
-    SW_EXPECT_EQUAL( uint8( 0x12 ), byteList[3] );
+    sw::vector<uint8> listByte;
+    sw::CardAction::encodeAction( action, listByte );
+    SW_REQUIRE_EQUAL( size_t( sw::CardAction::kEncodedSize ), listByte.size() );
+    SW_EXPECT_EQUAL( sw::CardAction::kTag, listByte[0] );
+    SW_EXPECT_EQUAL( uint8( 0x34 ), listByte[2] ); // 리틀 엔디언
+    SW_EXPECT_EQUAL( uint8( 0x12 ), listByte[3] );
 
     sw::CardAction decoded;
-    SW_REQUIRE_TRUE( sw::CardAction::decodeAction( byteList, decoded ) );
+    SW_REQUIRE_TRUE( sw::CardAction::decodeAction( listByte, decoded ) );
     SW_EXPECT_EQUAL( uint8( 3 ), decoded._type );
     SW_EXPECT_EQUAL( uint16( 0x1234 ), decoded._cardID );
     SW_EXPECT_EQUAL( sw::Card::kNoCard, decoded._targetID );
@@ -184,14 +184,14 @@ SW_TEST_CASE( CardDeckTest, ActionBytesRoundTripAndRejectBadFrames )
 
     sw::CardAction untouched;
     untouched._amount            = 77;
-    sw::vector<uint8> badTags = byteList;
-    badTags[0]                = 0xCB;
-    sw::vector<uint8> shortList( byteList.begin(), byteList.end() - 1 );
-    sw::vector<uint8> longList = byteList;
-    longList.push_back( 0 );
-    SW_EXPECT_FALSE( sw::CardAction::decodeAction( badTags, untouched ) );
-    SW_EXPECT_FALSE( sw::CardAction::decodeAction( shortList, untouched ) );
-    SW_EXPECT_FALSE( sw::CardAction::decodeAction( longList, untouched ) );
+    sw::vector<uint8> listBadTag = listByte;
+    listBadTag[0]                = 0xCB;
+    sw::vector<uint8> listShort( listByte.begin(), listByte.end() - 1 );
+    sw::vector<uint8> listLong = listByte;
+    listLong.push_back( 0 );
+    SW_EXPECT_FALSE( sw::CardAction::decodeAction( listBadTag, untouched ) );
+    SW_EXPECT_FALSE( sw::CardAction::decodeAction( listShort, untouched ) );
+    SW_EXPECT_FALSE( sw::CardAction::decodeAction( listLong, untouched ) );
     SW_EXPECT_FALSE( sw::CardAction::decodeAction( {}, untouched ) );
     SW_EXPECT_EQUAL( 77, untouched._amount );
 }

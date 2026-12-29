@@ -30,8 +30,8 @@ SW_TEST_CASE( GameSettingsTest, RequiredDataNamesThePackOfAType )
   <RequiredData type="appearance" pack="common"/>
 </GameSettings>)",
                                                     "GameSettingsTest" ) );
-    SW_REQUIRE_EQUAL( size_t( 2 ), settings._requiredDataPackMap.size() );
-    SW_EXPECT_EQUAL( sw::string( "common" ), settings._requiredDataPackMap.at( "items" ) );
+    SW_REQUIRE_EQUAL( size_t( 2 ), settings._mapRequiredDataPack.size() );
+    SW_EXPECT_EQUAL( sw::string( "common" ), settings._mapRequiredDataPack.at( "items" ) );
 
     sw::string path;
     SW_REQUIRE_TRUE( sw::GamePackDataUtil::tryMakeTypePath( "common", "items", path ) );
@@ -81,13 +81,13 @@ SW_TEST_CASE( GameSettingsTest, InputMapLinesAreReadWithTheSettings )
                                                     "<inputMap path=\"game/probe/input/common.input.xml\"/><inputMap path=\"game/probe/input/probe.input.xml\"/>"
                                                     "</GameSettings>",
                                                     "probe" ) );
-    SW_REQUIRE_EQUAL( size_t( 2 ), settings._inputMaps.size() );
-    SW_EXPECT_EQUAL( sw::string( "game/probe/input/common.input.xml" ), settings._inputMaps[0].str() );
-    SW_EXPECT_EQUAL( sw::string( "game/probe/input/probe.input.xml" ), settings._inputMaps[1].str() );
+    SW_REQUIRE_EQUAL( size_t( 2 ), settings._listInputMap.size() );
+    SW_EXPECT_EQUAL( sw::string( "game/probe/input/common.input.xml" ), settings._listInputMap[0].str() );
+    SW_EXPECT_EQUAL( sw::string( "game/probe/input/probe.input.xml" ), settings._listInputMap[1].str() );
 
     // 다시 읽으면 앞 묶음이 남지 않는다(새 값에 읽어 옮긴다).
     SW_REQUIRE_TRUE( settings.loadFromDetachedText( "<GameSettings startMap=\"game/probe/maps/start.scene.xml\" defaultLanguage=\"ko_kr\" />", "probe" ) );
-    SW_EXPECT_TRUE( settings._inputMaps.empty() );
+    SW_EXPECT_TRUE( settings._listInputMap.empty() );
 }
 
 /**
@@ -145,8 +145,8 @@ SW_TEST_CASE( GameSettingsTest, WrittenValuesRoundTrip )
 {
     sw::GameSettings read;
     SW_REQUIRE_TRUE( read.loadFromDetachedText( "<GameSettings startMap=\"game/probe/maps/start.scene.xml\" defaultLanguage=\"ko_kr\" gameFeatures=\"Alpha, Beta\" onlineHubReconnect=\"30\" minSessionKickVote=\"2\" />", "probe" ) );
-    SW_REQUIRE_EQUAL( size_t( 2 ), read._gameFeatures.size() );
-    SW_EXPECT_TRUE( read._gameFeatures[1] == sw::hashed_string( "Beta" ) );
+    SW_REQUIRE_EQUAL( size_t( 2 ), read._listGameFeature.size() );
+    SW_EXPECT_TRUE( read._listGameFeature[1] == sw::hashed_string( "Beta" ) );
 
     sw::XMLDocument document;
     sw::XMLFields::writeProperties( document.appendRoot( "GameSettings" ), read );
@@ -154,7 +154,7 @@ SW_TEST_CASE( GameSettingsTest, WrittenValuesRoundTrip )
     SW_REQUIRE_TRUE( again.loadFromDetachedText( document.getRoot().toString(), "round trip" ) );
     SW_EXPECT_EQUAL( read._startMap.get(), again._startMap.get() );
     SW_EXPECT_EQUAL( read._defaultLanguage, again._defaultLanguage );
-    SW_EXPECT_TRUE( read._gameFeatures == again._gameFeatures );
+    SW_EXPECT_TRUE( read._listGameFeature == again._listGameFeature );
     SW_EXPECT_TRUE( read._onlineHubReconnect == again._onlineHubReconnect );
     SW_EXPECT_EQUAL( read._minSessionKickVote, again._minSessionKickVote );
 }

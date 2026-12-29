@@ -23,11 +23,11 @@ namespace sw::test
 
         const utf8* getName() const override { return _name.c_str(); }
         uint64      submitVerification( const SecretBytes& ticketBytes, UnixMilliseconds now ) override;
-        int32       pollVerifications( vector<PlatformLoginVerification>& outVerifications ) override;
+        int32       pollVerifications( vector<PlatformLoginVerification>& outListVerification ) override;
         void        update( UnixMilliseconds now ) override;
         bool        supportsRevocation() const override { return _bRevocationEnabled == SW_TRUE; }
         uint64      submitRevocation( string_view linkSecret, UnixMilliseconds now ) override;
-        int32       pollRevocations( vector<PlatformLoginRevocation>& outRevocations ) override;
+        int32       pollRevocations( vector<PlatformLoginRevocation>& outListRevocation ) override;
 
         int32 getSubmittedCount() const { return _submittedCount; }
         /** @brief 켜면 티켓이 `subject:<주체>|<서버 nonce>` 이어야 합니다(OIDC 제공자와 같은 nonce 계약). */
@@ -39,7 +39,7 @@ namespace sw::test
         /** @brief 켜면 다음 철회들이 제공자에 닿지 못한 것(`_bUnavailable`)으로 끝납니다. */
         void setRevocationUnavailable( bool bUnavailable ) { _bRevocationUnavailable = bUnavailable ? SW_TRUE : SW_FALSE; }
         /** @brief 철회가 성공한 연동 비밀들입니다(철회한 순서). */
-        const vector<string>& getRevokedSecrets() const { return _revokedSecrets; }
+        const vector<string>& getRevokedSecrets() const { return _listRevokedSecret; }
 
     private:
         struct PendingTicket
@@ -54,10 +54,10 @@ namespace sw::test
             uint64 _revocationID{ 0 };
         };
 
-        vector<PendingTicket>                  _pendingList;
+        vector<PendingTicket>                  _listPending;
         EventBuffer<PlatformLoginVerification> _verificationBuffer;
-        vector<PendingRevocation>              _pendingRevocations;
-        vector<string>                         _revokedSecrets;
+        vector<PendingRevocation>              _listPendingRevocation;
+        vector<string>                         _listRevokedSecret;
         string                                 _name;
         string                                 _linkSecret;
         IDAllocator<uint64>                    _verificationIDAllocator;

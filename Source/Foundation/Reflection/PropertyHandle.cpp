@@ -18,7 +18,7 @@ namespace sw
         for ( const TypeInfo* pLevel : type.getTypeChain() )
         {
             const TypeInfo&             declaring = *pLevel;
-            const vector<PropertyInfo>& list      = declaring._properties;
+            const vector<PropertyInfo>& list      = declaring._listProperty;
             const bool                  bInList   = list.empty() == false && list.data() <= &property && &property < list.data() + list.size();
             if ( bInList )
                 return PropertyHandle{ &declaring, static_cast<uint32>( &property - list.data() ), declaring._contentGeneration };
@@ -29,8 +29,8 @@ namespace sw
 
     const PropertyInfo* PropertyHandle::find() const
     {
-        const bool bStale = _pType == nullptr || _pType->isAlive() == false || _pType->_contentGeneration != _generation || _index >= _pType->_properties.size();
-        return bStale ? nullptr : &_pType->_properties[_index];
+        const bool bStale = _pType == nullptr || _pType->isAlive() == false || _pType->_contentGeneration != _generation || _index >= _pType->_listProperty.size();
+        return bStale ? nullptr : &_pType->_listProperty[_index];
     }
 
     const PropertyInfo& PropertyHandle::get() const

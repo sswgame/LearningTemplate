@@ -23,23 +23,23 @@
   <!-- _uiPauseMenu: 적으면 Esc · 패드 Start 가 그 일시정지 메뉴를 연다(런타임 UI 시나리오 frontend · pause_menu) -->
   <!-- 컷씬 입력 레이어가 이동을 막는 동안에도 메뉴 · 옵션이 열리는지 automation/cutscenetrigger 가 본다. -->
   <!-- 사용자 설정 스키마(키 바인딩)는 미니게임들의 몫을 한 파일에 모은다(settings/hub.settings.xml). -->
-  <!-- _requiredRenderFeatures: 탄 맞음이 DBuffer 데칼(탄흔 · 피)을 세운다. 파이프라인 파일은 플랫폼의 계열(EngineConfig _renderPipelines)에서 이 기능을 받는 첫 파일이다(데스크톱 forwardprepass, Android forwardmobileprepass). 언리얼 r.DBuffer · 유니티 URP DBuffer 데칼 Renderer Feature 자리다. -->
+  <!-- _listRequiredRenderFeature: 탄 맞음이 DBuffer 데칼(탄흔 · 피)을 세운다. 파이프라인 파일은 플랫폼의 계열(EngineConfig _listRenderPipeline)에서 이 기능을 받는 첫 파일이다(데스크톱 forwardprepass, Android forwardmobileprepass). 언리얼 r.DBuffer · 유니티 URP DBuffer 데칼 Renderer Feature 자리다. -->
   <Engine _windowTitle="SWEngine" _userSettingsSchema="guid:b77aba8b701558d4d656f0f051fcb23f" _telemetrySchema="guid:6189150233e1fa27bea913340207ef87"
           _uiScaleSettings="guid:5613fe742b1bb3ba904e6a4a829df553" _uiThemes="guid:a3dfc0b75dc69d456de8d4412e725345" _uiOptionsMenu="guid:db7b591135294205db91782a0cbdc89f" _uiPauseMenu="guid:042f0aebab522b80e56176bc8b5be9de">
-    <_requiredRenderFeatures>
+    <_listRequiredRenderFeature>
       <item>DBufferDecal</item>
-    </_requiredRenderFeatures>
+    </_listRequiredRenderFeature>
     <!-- 팩이 사용자 설정의 기본값을 바꾸는 길(automation/packsettingdefault). 시나리오 화면에 닿지 않는 값(HDR 출력에서만 쓰는 종이 흰색)으로 본다. 시야각을 바꾸면 3 인칭 카메라 골든이 모두 바뀐다. -->
-    <_userSettingDefaultMap>
+    <_mapUserSettingDefault>
       <entry key="display.hdrPaperWhite">240</entry>
-    </_userSettingDefaultMap>
-    <_assetLayers>
+    </_mapUserSettingDefault>
+    <_listAssetLayer>
       <item>game/layers/hub/zones</item>
       <!-- 픽셀 미니게임(pixeltown · pixelgallery)의 글꼴 가족과 UI 테마 -->
       <item>game/layers/hub/pixel_fonts</item>
       <!-- 표면 반응(사격장이 쓰던 층 — 표면 종류의 반응 표에 발걸음 소리 이벤트 한 칸과 탄 맞음 줄을 얹는다) -->
       <item>game/layers/shooter_3d/surface_reactions</item>
-    </_assetLayers>
+    </_listAssetLayer>
   </Engine>
   <!-- 입력 맵 묶음(docs/agents/DataInheritance.md "입력 맵 묶음" 절) — 공통 맵 하나(common/input/common.input.xml) 위에 미니게임 차이를 얹는다. 공통 액션을 덮는 줄이 있어 공통이 맨 앞이다. -->
   <inputMap path="guid:9388b05f69f96a839b1b3c45255de35d"/>

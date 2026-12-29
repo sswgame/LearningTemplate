@@ -56,7 +56,7 @@ namespace sw
 
     PanelWidget::PanelWidget()
         : Widget{}
-        , _children{}
+        , _listChild{}
         , _bClipChildren{ SW_FALSE }
         , _maxChildSlotHeight{ 0.0f }
     {
@@ -66,7 +66,7 @@ namespace sw
 
     Widget* PanelWidget::addChild( unique_ptr<Widget> child )
     {
-        return insertChild( static_cast<uint32>( _children.size() ), std::move( child ) );
+        return insertChild( static_cast<uint32>( _listChild.size() ), std::move( child ) );
     }
 
     Widget* PanelWidget::insertChild( uint32 index, unique_ptr<Widget> child )
@@ -75,8 +75,8 @@ namespace sw
             return nullptr;
         SW_ASSERT( child->_pParent == nullptr && child->getTree() == nullptr );
         Widget* const pChild = child.get();
-        const uint32  at     = MathUtil::min( index, static_cast<uint32>( _children.size() ) );
-        _children.insert( _children.begin() + at, std::move( child ) );
+        const uint32  at     = MathUtil::min( index, static_cast<uint32>( _listChild.size() ) );
+        _listChild.insert( _listChild.begin() + at, std::move( child ) );
         pChild->_pParent = this;
         if ( getTree() != nullptr )
             pChild->attachToTree( getTree(), this, computeTreeDepth() + 1 );
@@ -90,8 +90,8 @@ namespace sw
         if ( index.has_value() == false )
             return {};
         WidgetTree* const  pTree = getTree();
-        unique_ptr<Widget> child = std::move( _children[*index] );
-        VectorUtil::removeAt( _children, static_cast<size_t>( *index ) );
+        unique_ptr<Widget> child = std::move( _listChild[*index] );
+        VectorUtil::removeAt( _listChild, static_cast<size_t>( *index ) );
         child->detachFromTree();
         child->_pParent = nullptr;
         invalidate( WidgetDirty::Layout );
@@ -101,12 +101,12 @@ namespace sw
 
     void PanelWidget::clearChildren()
     {
-        if ( _children.empty() )
+        if ( _listChild.empty() )
             return;
         WidgetTree* const          pTree = getTree();
-        vector<unique_ptr<Widget>> children;
-        children.swap( _children );
-        for ( unique_ptr<Widget>& child : children )
+        vector<unique_ptr<Widget>> listChild;
+        listChild.swap( _listChild );
+        for ( unique_ptr<Widget>& child : listChild )
         {
             child->detachFromTree();
             child->_pParent = nullptr;
@@ -121,20 +121,20 @@ namespace sw
         return false;
     }
 
-    void PanelWidget::collectPaintOrder( vector<uint32>& outIndices ) const
+    void PanelWidget::collectPaintOrder( vector<uint32>& outListIndex ) const
     {
-        outIndices.clear();
+        outListIndex.clear();
         for ( uint32 index = 0; index < getChildCount(); ++index )
         {
-            outIndices.push_back( index );
+            outListIndex.push_back( index );
         }
     }
 
     optional<uint32> PanelWidget::findChildIndex( const Widget* pChild ) const
     {
-        for ( uint32 index = 0; index < static_cast<uint32>( _children.size() ); ++index )
+        for ( uint32 index = 0; index < static_cast<uint32>( _listChild.size() ); ++index )
         {
-            if ( _children[index].get() == pChild )
+            if ( _listChild[index].get() == pChild )
                 return index;
         }
         return nullopt;

@@ -25,7 +25,7 @@ namespace sw
         struct UIInputRouterInternal
         {
             /** @brief 마우스 버튼 중 UI 가 이벤트로 받는 것(왼쪽, 오른쪽, 가운데)입니다. */
-            static constexpr MouseButton kPointerButtons[] = { MouseButton::Left, MouseButton::Right, MouseButton::Middle };
+            static constexpr MouseButton kArrPointerButton[] = { MouseButton::Left, MouseButton::Right, MouseButton::Middle };
 
             /** @struct NavigationAction @brief 탐색 액션 이름과 방향입니다. */
             struct NavigationAction
@@ -33,7 +33,7 @@ namespace sw
                 const utf8*           _pAction;
                 UINavigationDirection _direction;
             };
-            static constexpr NavigationAction kNavigationActions[] = {
+            static constexpr NavigationAction kArrNavigationAction[] = {
                 {   UIActionName::kNavigateUp,       UINavigationDirection::Up},
                 { UIActionName::kNavigateDown,     UINavigationDirection::Down},
                 { UIActionName::kNavigateLeft,     UINavigationDirection::Left},
@@ -43,7 +43,7 @@ namespace sw
             };
 
             /** @brief 위젯 경로로 먼저 보내는 액션입니다. 첫 줄(확인)만 위젯이 못 받아도 화면이 처리하지 않고, 나머지는 `UIScreen::onUnhandledAction` 이 받는다. */
-            static constexpr const utf8* kRoutedActions[] = { UIActionName::kAccept, UIActionName::kTabNext, UIActionName::kTabPrevious, UIActionName::kContextMenu };
+            static constexpr const utf8* kArrRoutedAction[] = { UIActionName::kAccept, UIActionName::kTabNext, UIActionName::kTabPrevious, UIActionName::kContextMenu };
 
             /**
              * @struct TextAction
@@ -55,7 +55,7 @@ namespace sw
                 const utf8* _pAction;
                 const utf8* _pShadowedBy; ///< 이 액션이 발화한 프레임에 이 액션을 건너뛰게 하는 액션입니다(없으면 nullptr).
             };
-            static constexpr TextAction kTextActions[] = {
+            static constexpr TextAction kArrTextAction[] = {
                 {  UIActionName::kTextBackspace,                        nullptr},
                 {     UIActionName::kTextDelete,                        nullptr},
                 {  UIActionName::kTextCaretLeft,  UIActionName::kTextSelectLeft},
@@ -82,10 +82,10 @@ namespace sw
                 hashed_string _back;
                 hashed_string _stick;
                 hashed_string _scroll;
-                hashed_string _navigations[SW_COUNT_OF( kNavigationActions )]; ///< `kNavigationActions` 과 같은 순서
-                hashed_string _routedArray[SW_COUNT_OF( kRoutedActions )];     ///< `kRoutedActions` 과 같은 순서
-                hashed_string _texts[SW_COUNT_OF( kTextActions )];             ///< `kTextActions` 과 같은 순서
-                hashed_string _textShadows[SW_COUNT_OF( kTextActions )];       ///< 가리는 액션(없으면 빈 열쇠)
+                hashed_string _arrNavigation[SW_COUNT_OF( kArrNavigationAction )]; ///< `kArrNavigationAction` 과 같은 순서
+                hashed_string _arrRouted[SW_COUNT_OF( kArrRoutedAction )];         ///< `kArrRoutedAction` 과 같은 순서
+                hashed_string _arrText[SW_COUNT_OF( kArrTextAction )];             ///< `kArrTextAction` 과 같은 순서
+                hashed_string _arrTextShadow[SW_COUNT_OF( kArrTextAction )];       ///< 가리는 액션(없으면 빈 열쇠)
             };
 
             /** @brief 표를 만듭니다(`getActionKeys` 의 첫 부름에서 한 번). */
@@ -96,18 +96,18 @@ namespace sw
                 keys._back   = hashed_string( UIActionName::kBack );
                 keys._stick  = hashed_string( UIActionName::kNavigateStick );
                 keys._scroll = hashed_string( UIActionName::kScroll );
-                for ( size_t index = 0; index < SW_COUNT_OF( kNavigationActions ); ++index )
+                for ( size_t index = 0; index < SW_COUNT_OF( kArrNavigationAction ); ++index )
                 {
-                    keys._navigations[index] = hashed_string( kNavigationActions[index]._pAction );
+                    keys._arrNavigation[index] = hashed_string( kArrNavigationAction[index]._pAction );
                 }
-                for ( size_t index = 0; index < SW_COUNT_OF( kRoutedActions ); ++index )
+                for ( size_t index = 0; index < SW_COUNT_OF( kArrRoutedAction ); ++index )
                 {
-                    keys._routedArray[index] = hashed_string( kRoutedActions[index] );
+                    keys._arrRouted[index] = hashed_string( kArrRoutedAction[index] );
                 }
-                for ( size_t index = 0; index < SW_COUNT_OF( kTextActions ); ++index )
+                for ( size_t index = 0; index < SW_COUNT_OF( kArrTextAction ); ++index )
                 {
-                    keys._texts[index]       = hashed_string( kTextActions[index]._pAction );
-                    keys._textShadows[index] = kTextActions[index]._pShadowedBy != nullptr ? hashed_string( kTextActions[index]._pShadowedBy ) : hashed_string{};
+                    keys._arrText[index]       = hashed_string( kArrTextAction[index]._pAction );
+                    keys._arrTextShadow[index] = kArrTextAction[index]._pShadowedBy != nullptr ? hashed_string( kArrTextAction[index]._pShadowedBy ) : hashed_string{};
                 }
                 return keys;
             }
@@ -125,7 +125,7 @@ namespace sw
         : _focus{}
         , _pointer{}
         , _hitPath{}
-        , _framePointerEvents{}
+        , _listFramePointerEvent{}
         , _consumption{}
         , _uiInputMap{}
         , _pInput{ nullptr }
@@ -187,7 +187,7 @@ namespace sw
     {
         _inputDeltaSeconds   = deltaSeconds;
         _bFocusOnlyThisFrame = SW_FALSE;
-        _framePointerEvents.clear();
+        _listFramePointerEvent.clear();
         _consumption.update( *_pInput );
         if ( _uiInputMap != nullptr )
             _uiInputMap->update( deltaSeconds );
@@ -266,7 +266,7 @@ namespace sw
         return true;
     }
 
-    void UIInputRouter::processTouch( const vector<unique_ptr<UIScreen>>& screens, const UIViewport& viewport )
+    void UIInputRouter::processTouch( const vector<unique_ptr<UIScreen>>& listScreen, const UIViewport& viewport )
     {
         const TouchDevice* const pTouch = _pInput->getTouch();
         if ( pTouch == nullptr )
@@ -287,29 +287,29 @@ namespace sw
         {
             // 손가락은 호버가 없다 — 닿는 자리로 먼저 옮겨야 누름이 그 위젯에 간다(마우스의 Move → Down 순서와 같게).
             event._type = UIPointerEventType::Move;
-            (void)dispatchPointerEvent( screens, event );
+            (void)dispatchPointerEvent( listScreen, event );
             event._type = UIPointerEventType::Down;
-            (void)dispatchPointerEvent( screens, event );
+            (void)dispatchPointerEvent( listScreen, event );
             _bTouchActive = SW_TRUE;
         }
         else if ( bDown && bReleased == false )
         {
             event._type = UIPointerEventType::Move;
-            (void)dispatchPointerEvent( screens, event );
+            (void)dispatchPointerEvent( listScreen, event );
         }
         if ( bReleased )
         {
             event._type = UIPointerEventType::Up;
-            (void)dispatchPointerEvent( screens, event );
+            (void)dispatchPointerEvent( listScreen, event );
             _bTouchActive = SW_FALSE;
             _pointer.clearHover(); // 손가락을 떼면 그 자리에 호버가 남지 않는다
         }
         (void)setInputMode( UIInputMode::Pointer );
     }
 
-    void UIInputRouter::processPointer( const vector<unique_ptr<UIScreen>>& screens, const UIViewport& viewport )
+    void UIInputRouter::processPointer( const vector<unique_ptr<UIScreen>>& listScreen, const UIViewport& viewport )
     {
-        processTouch( screens, viewport );
+        processTouch( listScreen, viewport );
         const MouseDevice* pMouse = _pInput->getMouse();
         if ( pMouse == nullptr )
             return;
@@ -334,22 +334,22 @@ namespace sw
         if ( bMoved )
         {
             event._type = UIPointerEventType::Move;
-            (void)dispatchPointerEvent( screens, event );
+            (void)dispatchPointerEvent( listScreen, event );
         }
-        for ( const MouseButton button : UIInputRouterInternal::kPointerButtons )
+        for ( const MouseButton button : UIInputRouterInternal::kArrPointerButton )
         {
             event._button = button;
             // 위젯이 처리한 버튼은 소비한다. 게임의 "왼쪽 클릭 = 사격" 이 메뉴 클릭을 같이 받지 않게 하기 위해서다. 빈 곳 클릭은 게임으로 넘어간다.
             if ( pMouse->wasButtonPressed( button ) )
             {
                 event._type = UIPointerEventType::Down;
-                if ( dispatchPointerEvent( screens, event ) )
+                if ( dispatchPointerEvent( listScreen, event ) )
                     _consumption.consumeMouseButton( event );
             }
             if ( pMouse->wasButtonReleased( button ) )
             {
                 event._type = UIPointerEventType::Up;
-                if ( dispatchPointerEvent( screens, event ) )
+                if ( dispatchPointerEvent( listScreen, event ) )
                     _consumption.consumeMouseButton( event );
             }
         }
@@ -358,17 +358,17 @@ namespace sw
         {
             event._type  = UIPointerEventType::Wheel;
             event._wheel = wheel;
-            (void)dispatchPointerEvent( screens, event );
+            (void)dispatchPointerEvent( listScreen, event );
         }
     }
 
-    bool UIInputRouter::dispatchPointerEvent( const vector<unique_ptr<UIScreen>>& screens, const UIPointerEvent& event )
+    bool UIInputRouter::dispatchPointerEvent( const vector<unique_ptr<UIScreen>>& listScreen, const UIPointerEvent& event )
     {
         // 포인터를 잡은 위젯이 있으면 그 트리로, 없으면 점 아래 맨 위 화면으로 보낸다.
         UIScreen* pTarget = nullptr;
         if ( _pointer.getCaptureTree() != nullptr )
         {
-            for ( const unique_ptr<UIScreen>& screen : screens )
+            for ( const unique_ptr<UIScreen>& screen : listScreen )
             {
                 if ( &screen->getTree() == _pointer.getCaptureTree() )
                     pTarget = screen.get();
@@ -377,13 +377,13 @@ namespace sw
         UIWidgetPath* pHitPath = nullptr; // 화면을 점으로 골랐으면 그 히트 테스트 경로를 포인터 상태가 다시 찾지 않고 쓴다
         if ( pTarget == nullptr )
         {
-            pTarget  = findPointerScreen( screens, event._position, _hitPath );
+            pTarget  = findPointerScreen( listScreen, event._position, _hitPath );
             pHitPath = &_hitPath;
         }
         UIRoutedPointerEvent routed{};
         routed._event             = event;
         routed._bOverScreenWidget = pTarget != nullptr ? SW_TRUE : SW_FALSE;
-        _framePointerEvents.push_back( routed );
+        _listFramePointerEvent.push_back( routed );
         if ( pTarget == nullptr )
         {
             _pointer.clearHover();
@@ -395,13 +395,13 @@ namespace sw
         return result._bHandled == SW_TRUE;
     }
 
-    UIScreen* UIInputRouter::findPointerScreen( const vector<unique_ptr<UIScreen>>& screens, const float2& point, UIWidgetPath& outPath )
+    UIScreen* UIInputRouter::findPointerScreen( const vector<unique_ptr<UIScreen>>& listScreen, const float2& point, UIWidgetPath& outPath )
     {
         // 모달 아래 화면은 클릭을 받지 않는다.
-        const uint32 floor = UIScreenStack::getInputBarrierIndex( screens );
-        for ( uint32 index = static_cast<uint32>( screens.size() ); index > floor; --index )
+        const uint32 floor = UIScreenStack::getInputBarrierIndex( listScreen );
+        for ( uint32 index = static_cast<uint32>( listScreen.size() ); index > floor; --index )
         {
-            UIScreen* pScreen = screens[index - 1].get();
+            UIScreen* pScreen = listScreen[index - 1].get();
             if ( pScreen->receivesInput() && UIWidgetPath::hitTest( pScreen->getTree(), point, outPath ) )
                 return pScreen;
         }
@@ -437,10 +437,10 @@ namespace sw
         const InputMap&                          uiMap      = *_uiInputMap;
         const UIInputRouterInternal::ActionKeys& keys       = UIInputRouterInternal::getActionKeys();
 
-        for ( size_t index = 0; index < SW_COUNT_OF( UIInputRouterInternal::kNavigationActions ); ++index )
+        for ( size_t index = 0; index < SW_COUNT_OF( UIInputRouterInternal::kArrNavigationAction ); ++index )
         {
-            const UIInputRouterInternal::NavigationAction& entry         = UIInputRouterInternal::kNavigationActions[index];
-            const hashed_string&                           action        = keys._navigations[index];
+            const UIInputRouterInternal::NavigationAction& entry         = UIInputRouterInternal::kArrNavigationAction[index];
+            const hashed_string&                           action        = keys._arrNavigation[index];
             const bool                                     bTab          = entry._direction == UINavigationDirection::Next || entry._direction == UINavigationDirection::Previous;
             const bool                                     bTextKeepsKey = bTextFocus && bTab == false;
             if ( bTextKeepsKey || uiMap.wasActionTriggered( action ) == false )
@@ -455,9 +455,9 @@ namespace sw
         }
 
         // 일시정지(Esc)가 메뉴를 열면 UI 층이 켜지는데, 그 Esc 를 아직 누르고 있어도 입력 맵이 눌린 채 켜진 입력을 Held 로 시작시키므로(`InputMap::update`) Back 은 발화하지 않는다.
-        for ( size_t index = 0; index < SW_COUNT_OF( UIInputRouterInternal::kRoutedActions ); ++index )
+        for ( size_t index = 0; index < SW_COUNT_OF( UIInputRouterInternal::kArrRoutedAction ); ++index )
         {
-            const hashed_string& action = keys._routedArray[index];
+            const hashed_string& action = keys._arrRouted[index];
             if ( bTextFocus || uiMap.wasActionTriggered( action ) == false )
                 continue;
             // 위젯이 먼저 처리하고, 아무도 소비하지 않은 탭 · 동작 메뉴 액션은 화면이 처리한다(옵션 메뉴의 탭 줄, 인벤토리의 칸 메뉴).
@@ -471,12 +471,12 @@ namespace sw
         // 텍스트 입력 위젯: 지우기와 커서 이동 · 선택 · 복사 붙여넣기는 위젯이 키보드 포커스를 가진 동안만 처리한다(그 밖에서 이 키들은 UI 의 것이 아니다).
         if ( bTextFocus )
         {
-            for ( size_t index = 0; index < SW_COUNT_OF( UIInputRouterInternal::kTextActions ); ++index )
+            for ( size_t index = 0; index < SW_COUNT_OF( UIInputRouterInternal::kArrTextAction ); ++index )
             {
-                const hashed_string& action = keys._texts[index];
+                const hashed_string& action = keys._arrText[index];
                 if ( uiMap.wasActionTriggered( action ) == false )
                     continue;
-                const hashed_string& shadowedBy = keys._textShadows[index];
+                const hashed_string& shadowedBy = keys._arrTextShadow[index];
                 if ( shadowedBy.empty() == false && uiMap.wasActionTriggered( shadowedBy ) )
                     continue;
                 if ( routeAction( *pActive, action, float2{} ) )

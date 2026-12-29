@@ -38,13 +38,13 @@ namespace sw
         PROPERTY()
         string _type{};
         PROPERTY( ExtraAttributes )
-        vector<OnlineProviderSetting> _settings{};
+        vector<OnlineProviderSetting> _listSetting{};
 
         /** @brief 나머지 키를 종류의 구조체 @p TSettings 로 읽습니다. 모르는 키 · 빠진 필수 키 · 읽지 못한 값은 키 이름이 로그에 남고 오류입니다. */
         template <typename TSettings>
         [[nodiscard]] PropertyReadResult<TSettings> readSettings( string_view sourceName ) const
         {
-            return JSONFields::readNamedValues<TSettings>( _settings, sourceName );
+            return JSONFields::readNamedValues<TSettings>( _listSetting, sourceName );
         }
     };
 
@@ -59,21 +59,21 @@ namespace sw
         using EntryReader = expected<void> ( * )( const OnlineProviderEntry& entry, Config& outConfig );
 
         /**
-         * @brief 제공자 파일 @p providersFile 의 항목을 모두 @p readEntry 로 읽어 @p outConfigs 에 담습니다.
+         * @brief 제공자 파일 @p providersFile 의 항목을 모두 @p readEntry 로 읽어 @p outListConfig 에 담습니다.
          * @param pProvidersOption · pTrustOption 오류 글에 쓸 옵션 이름(`pushProvidersFile` · `pushTrustFile`)
          * @return 파일을 정하지 않았으면 빈 목록으로 성공이다(제공자 없음). 신뢰 PEM 만 정했거나, 파일을 못 읽거나, JSON · 항목이 틀리면 그 이유입니다.
          */
         template <typename Config>
         [[nodiscard]] static expected<void> read( const optional<AbsolutePath>& providersFile, const optional<AbsolutePath>& trustFile, const utf8* pProvidersOption,
-                                                  const utf8* pTrustOption, EntryReader<Config> readEntry, vector<Config>& outConfigs )
+                                                  const utf8* pTrustOption, EntryReader<Config> readEntry, vector<Config>& outListConfig )
         {
-            outConfigs.clear();
-            const expected<vector<OnlineProviderEntry>> entries = readEntries( providersFile, trustFile, pProvidersOption, pTrustOption );
-            if ( entries.has_value() == false )
-                return unexpected( entries.error() );
-            for ( const OnlineProviderEntry& entry : *entries )
+            outListConfig.clear();
+            const expected<vector<OnlineProviderEntry>> listEntry = readEntries( providersFile, trustFile, pProvidersOption, pTrustOption );
+            if ( listEntry.has_value() == false )
+                return unexpected( listEntry.error() );
+            for ( const OnlineProviderEntry& entry : *listEntry )
             {
-                expected<void> read = readEntry( entry, outConfigs.emplace_back() );
+                expected<void> read = readEntry( entry, outListConfig.emplace_back() );
                 if ( read.has_value() == false )
                     return read;
             }

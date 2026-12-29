@@ -87,18 +87,18 @@ namespace
 
         LiveOpsServiceResult takeResult()
         {
-            vector<LiveOpsCompletion> completions;
-            _service.takeCompletions( completions );
+            vector<LiveOpsCompletion> listCompletion;
+            _service.takeCompletions( listCompletion );
             LiveOpsCompletion missing;
             missing._result = LiveOpsServiceResult::fail( OnlineError::kUnavailable );
-            return test::OnlineCompletionTestUtil::takeOnly( completions, missing )._result;
+            return test::OnlineCompletionTestUtil::takeOnly( listCompletion, missing )._result;
         }
 
         vector<LiveEventState> active( string_view region, UnixMilliseconds now, bool bClientOnly = true ) const
         {
-            vector<LiveEventState> events;
-            _service.computeActiveEvents( kPlayer, region, 0, now, bClientOnly, events );
-            return events;
+            vector<LiveEventState> listEvent;
+            _service.computeActiveEvents( kPlayer, region, 0, now, bClientOnly, listEvent );
+            return listEvent;
         }
 
         void setConfigText( string_view key, string_view text, uint8 bClientVisible = SW_TRUE )
@@ -154,10 +154,10 @@ SW_TEST_CASE( LiveOpsLogicTest, PutReloadRemove )
     SW_EXPECT_TRUE( fixture.setEvent( LiveOpsTestUtil::makeEvent() ) == LiveOpsResult::Ok );
     SW_EXPECT_EQUAL( 1, fixture._database.countRecords( ServiceAuditLog::getTable() ) );
     fixture.update( kStart );
-    const vector<LiveEventState> openList = fixture.active( "kr", kStart );
-    SW_REQUIRE_EQUAL( size_t( 1 ), openList.size() );
-    SW_EXPECT_EQUAL( string( "spring.sale" ), openList[0]._eventID );
-    SW_EXPECT_TRUE( kEnd == openList[0]._windowEnd );
+    const vector<LiveEventState> listOpen = fixture.active( "kr", kStart );
+    SW_REQUIRE_EQUAL( size_t( 1 ), listOpen.size() );
+    SW_EXPECT_EQUAL( string( "spring.sale" ), listOpen[0]._eventID );
+    SW_EXPECT_TRUE( kEnd == listOpen[0]._windowEnd );
     SW_EXPECT_TRUE( fixture.active( "kr", kStart - Duration::fromMilliseconds( 1 ) ).empty() );
     SW_EXPECT_TRUE( fixture.active( "kr", kEnd ).empty() ); // 반열림이다
     SW_EXPECT_TRUE( fixture._service.isEventActive( "spring.sale", kPlayer, "kr", 0, kStart ) );
@@ -211,10 +211,10 @@ SW_TEST_CASE( LiveOpsLogicTest, MissedChangeIsReadAfterTheConfiguredPeriod )
     otherServer.initialize( dependencies );
     otherServer.setEvent( LiveOpsTestUtil::makeEvent(), makeGM(), "memo", kStart, 5 );
     fixture.poll();
-    vector<LiveOpsCompletion> completions;
-    otherServer.takeCompletions( completions );
-    SW_REQUIRE_EQUAL( size_t( 1 ), completions.size() );
-    SW_EXPECT_TRUE( completions[0]._result == LiveOpsResult::Ok );
+    vector<LiveOpsCompletion> listCompletion;
+    otherServer.takeCompletions( listCompletion );
+    SW_REQUIRE_EQUAL( size_t( 1 ), listCompletion.size() );
+    SW_EXPECT_TRUE( listCompletion[0]._result == LiveOpsResult::Ok );
 
     fixture.update( kStart + kReloadPeriod - Duration::fromMilliseconds( 1 ) );
     SW_EXPECT_TRUE( fixture.active( "kr", kStart ).empty() );
@@ -252,7 +252,7 @@ SW_TEST_CASE( LiveOpsLogicTest, StateChangeFiresOnAudienceChange )
     fixture.update( kStart );
     SW_EXPECT_TRUE( fixture._service.takeStateChange() );
 
-    definition._regions.push_back( "kr" );
+    definition._listRegion.push_back( "kr" );
     SW_EXPECT_TRUE( fixture.setEvent( definition ) == LiveOpsResult::Ok );
     fixture._service.notifyChanged();
     fixture.update( kStart + Duration::fromMilliseconds( 1 ) );
@@ -264,33 +264,33 @@ SW_TEST_CASE( LiveOpsLogicTest, StartPushOncePerWindow )
 {
     LiveOpsFixture fixture;
     LiveEventDef   withPush = LiveOpsTestUtil::makeEvent( "with.push" );
-    withPush._parameters.push_back( LiveOpsTestUtil::makeParameter( LiveOpsPushConstant::kTitleParameter, "push.title.key" ) );
-    withPush._regions.push_back( "kr" );
+    withPush._listParameter.push_back( LiveOpsTestUtil::makeParameter( LiveOpsPushConstant::kTitleParameter, "push.title.key" ) );
+    withPush._listRegion.push_back( "kr" );
     SW_EXPECT_TRUE( fixture.setEvent( withPush ) == LiveOpsResult::Ok );
     SW_EXPECT_TRUE( fixture.setEvent( LiveOpsTestUtil::makeEvent( "no.push" ) ) == LiveOpsResult::Ok );
 
     fixture.update( kStart );
     fixture.update( kStart + Duration::fromMilliseconds( 1 ) );
-    vector<LiveEventStart> starts;
-    fixture._service.takeStartedEvents( starts );
-    SW_REQUIRE_EQUAL( size_t( 1 ), starts.size() );
-    SW_EXPECT_EQUAL( string( "with.push" ), starts[0]._eventID );
-    SW_EXPECT_EQUAL( string( "push.title.key" ), starts[0]._message._titleKey );
-    SW_EXPECT_TRUE( kEnd == starts[0]._windowEnd );
-    SW_REQUIRE_EQUAL( size_t( 1 ), starts[0]._regions.size() );
+    vector<LiveEventStart> listStart;
+    fixture._service.takeStartedEvents( listStart );
+    SW_REQUIRE_EQUAL( size_t( 1 ), listStart.size() );
+    SW_EXPECT_EQUAL( string( "with.push" ), listStart[0]._eventID );
+    SW_EXPECT_EQUAL( string( "push.title.key" ), listStart[0]._message._titleKey );
+    SW_EXPECT_TRUE( kEnd == listStart[0]._windowEnd );
+    SW_REQUIRE_EQUAL( size_t( 1 ), listStart[0]._listRegion.size() );
 
     LiveOpsFixture late;
     SW_EXPECT_TRUE( late.setEvent( withPush ) == LiveOpsResult::Ok );
     late.update( kStart + kStartGrace + Duration::fromMilliseconds( 1 ) );
-    starts.clear();
-    late._service.takeStartedEvents( starts );
-    SW_EXPECT_TRUE( starts.empty() );
+    listStart.clear();
+    late._service.takeStartedEvents( listStart );
+    SW_EXPECT_TRUE( listStart.empty() );
 
     LiveOpsFixture inGrace;
     SW_EXPECT_TRUE( inGrace.setEvent( withPush ) == LiveOpsResult::Ok );
     inGrace.update( kStart + kStartGrace );
-    inGrace._service.takeStartedEvents( starts );
-    SW_EXPECT_EQUAL( size_t( 1 ), starts.size() ); // 설정이 준 유예의 끝까지는 알린다
+    inGrace._service.takeStartedEvents( listStart );
+    SW_EXPECT_EQUAL( size_t( 1 ), listStart.size() ); // 설정이 준 유예의 끝까지는 알린다
 }
 
 /** @brief [LiveOpsLogicTest] 대상: 지역이 다르면 보이지 않고, 클라이언트에게 숨긴 이벤트는 서버 쪽 조회에서만 보인다 */
@@ -298,7 +298,7 @@ SW_TEST_CASE( LiveOpsLogicTest, AudienceFilters )
 {
     LiveOpsFixture fixture;
     LiveEventDef   regional = LiveOpsTestUtil::makeEvent( "regional" );
-    regional._regions.push_back( "kr" );
+    regional._listRegion.push_back( "kr" );
     LiveEventDef hidden    = LiveOpsTestUtil::makeEvent( "hidden" );
     hidden._bClientVisible = SW_FALSE;
     SW_EXPECT_TRUE( fixture.setEvent( regional ) == LiveOpsResult::Ok );
@@ -317,9 +317,9 @@ SW_TEST_CASE( LiveOpsLogicTest, ParametersResolveRemoteConfig )
     LiveOpsFixture fixture;
     fixture.setConfigText( "sale.percent", "30" );
     LiveEventDef definition = LiveOpsTestUtil::makeEvent();
-    definition._parameters.push_back( LiveOpsTestUtil::makeParameter( "percent", "@sale.percent" ) );
-    definition._parameters.push_back( LiveOpsTestUtil::makeParameter( "missing", "@no.such.key" ) );
-    definition._parameters.push_back( LiveOpsTestUtil::makeParameter( "plain", "literal" ) );
+    definition._listParameter.push_back( LiveOpsTestUtil::makeParameter( "percent", "@sale.percent" ) );
+    definition._listParameter.push_back( LiveOpsTestUtil::makeParameter( "missing", "@no.such.key" ) );
+    definition._listParameter.push_back( LiveOpsTestUtil::makeParameter( "plain", "literal" ) );
     SW_EXPECT_TRUE( fixture.setEvent( definition ) == LiveOpsResult::Ok );
     fixture.update( kStart );
 
@@ -344,7 +344,7 @@ SW_TEST_CASE( LiveOpsLogicTest, ParametersDoNotResolveHiddenRemoteConfig )
     LiveOpsFixture fixture;
     fixture.setConfigText( "server.secret", "hidden-value", SW_FALSE );
     LiveEventDef definition = LiveOpsTestUtil::makeEvent();
-    definition._parameters.push_back( LiveOpsTestUtil::makeParameter( "leak", "@server.secret" ) );
+    definition._listParameter.push_back( LiveOpsTestUtil::makeParameter( "leak", "@server.secret" ) );
     SW_EXPECT_TRUE( fixture.setEvent( definition ) == LiveOpsResult::Ok );
     fixture.update( kStart );
 
@@ -381,11 +381,11 @@ SW_TEST_CASE( LiveOpsLogicTest, JSONRoundTrip )
     LiveOpsFixture fixture;
     SW_EXPECT_TRUE( fixture.setEvent( LiveOpsTestUtil::makeEvent() ) == LiveOpsResult::Ok );
     fixture.update( kStart );
-    vector<string> jsons;
-    fixture._service.collectEventJSON( jsons );
-    SW_REQUIRE_EQUAL( size_t( 1 ), jsons.size() );
+    vector<string> listJSON;
+    fixture._service.collectEventJSON( listJSON );
+    SW_REQUIRE_EQUAL( size_t( 1 ), listJSON.size() );
 
-    fixture._service.setEventJSON( jsons[0], makeGM(), "m", kStart, 6 );
+    fixture._service.setEventJSON( listJSON[0], makeGM(), "m", kStart, 6 );
     fixture.poll();
     SW_EXPECT_TRUE( fixture.takeResult() == LiveOpsResult::Ok );
 
@@ -398,7 +398,7 @@ SW_TEST_CASE( LiveOpsLogicTest, DeviceReplyKeepsTheEventCache )
 {
     LiveOpsClient     client;
     LiveOpsStateReply stateReply;
-    stateReply._events.emplace_back()._type = "double_xp";
+    stateReply._listEvent.emplace_back()._type = "double_xp";
     client.onCallSucceeded( LiveOpsMethod::GetLiveState{}, LiveOpsStateRequest{}, stateReply );
     SW_EXPECT_TRUE( client.hasEventType( "double_xp" ) );
     const uint64 revision = getRevision( client );

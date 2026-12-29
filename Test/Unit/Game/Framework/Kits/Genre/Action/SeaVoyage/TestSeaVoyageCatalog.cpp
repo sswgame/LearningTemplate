@@ -506,13 +506,13 @@ SW_TEST_CASE( SeaVoyageSimulationTest, SnapshotRoundTripsAndRejectsBadShape )
     client.initialize( ship, ship, SeaVoyageCatalogTestInternal::getCurrency(), {} );
     SW_REQUIRE_TRUE( client.applySnapshot( snapshot ) );
     SW_EXPECT_TRUE( client.getShip( sw::SeaVoyageSimulation::kEnemyShip ).computeHull() == host.getShip( sw::SeaVoyageSimulation::kEnemyShip ).computeHull() );
-    SW_EXPECT_TRUE( client.getShip( sw::SeaVoyageSimulation::kPlayerShip )._crews.size() == host.getShip( sw::SeaVoyageSimulation::kPlayerShip )._crews.size() );
+    SW_EXPECT_TRUE( client.getShip( sw::SeaVoyageSimulation::kPlayerShip )._listCrew.size() == host.getShip( sw::SeaVoyageSimulation::kPlayerShip )._listCrew.size() );
 
     sw::SeaVoyageSnapshot unknownUpgrade = snapshot;
     unknownUpgrade._upgradeCount         = 1; // 카탈로그에 없는 강화
     SW_EXPECT_FALSE( client.applySnapshot( unknownUpgrade ) );
     sw::SeaVoyageSnapshot shortHull = snapshot;
-    shortHull._enemy._sections.clear();
+    shortHull._enemy._listSection.clear();
     SW_EXPECT_FALSE( client.applySnapshot( shortHull ) );
 }
 

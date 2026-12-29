@@ -56,9 +56,9 @@ namespace sw
 
         /** @brief 표의 단계를 적힌 순서대로, 단계마다 제 용도 구간 안에서 부릅니다. 단계가 프레임을 닫았으면 `GameStepFlow::EndFrame` 입니다. */
         template <size_t StepCount>
-        static GameStepFlow run( TFrame& frame, const FrameStep ( &steps )[StepCount] )
+        static GameStepFlow run( TFrame& frame, const FrameStep ( &arrStep )[StepCount] )
         {
-            for ( const FrameStep& step : steps )
+            for ( const FrameStep& step : arrStep )
             {
                 const ScopedMemoryTag memoryScope{ step._memoryTag };
                 if ( step._pFunction != nullptr )
@@ -160,7 +160,7 @@ namespace sw
         void clear();
 
         /** @brief 붙은 훅이 있으면 true 입니다. 부르는 쪽은 없으면 문맥을 만들지 않는다. */
-        bool isBound() const { return _hooks.isBound(); }
+        bool isBound() const { return _listHook.isBound(); }
 
         /** @brief 프레임 앞 훅(`_onFrameBegin`)을 모두 부릅니다. */
         void notifyFrameBegin( const EngineFrameContext& context );
@@ -190,7 +190,7 @@ namespace sw
         using FrameHookDelegate = Delegate<EngineFrameExit( FramePoint, const EngineFrameContext& )>;
         using FrameHookList     = MulticastDelegate<EngineFrameExit( FramePoint, const EngineFrameContext& )>;
 
-        FrameHookList _hooks; ///< 붙인 훅 묶음(붙인 순서)
+        FrameHookList _listHook; ///< 붙인 훅 묶음(붙인 순서)
     };
 
     /**

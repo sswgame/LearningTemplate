@@ -58,10 +58,10 @@ namespace sw
 
     UIRect WidgetGeometry::computeScreenBounds() const
     {
-        const float2 corners[4] = { transformPoint( float2{ 0.0f, 0.0f } ), transformPoint( float2{ _size._x, 0.0f } ), transformPoint( float2{ 0.0f, _size._y } ),
-                                    transformPoint( _size ) };
-        UIRect       bounds{ corners[0]._x, corners[0]._y, corners[0]._x, corners[0]._y };
-        for ( const float2& corner : corners )
+        const float2 arrCorner[4] = { transformPoint( float2{ 0.0f, 0.0f } ), transformPoint( float2{ _size._x, 0.0f } ), transformPoint( float2{ 0.0f, _size._y } ),
+                                      transformPoint( _size ) };
+        UIRect       bounds{ arrCorner[0]._x, arrCorner[0]._y, arrCorner[0]._x, arrCorner[0]._y };
+        for ( const float2& corner : arrCorner )
         {
             bounds._left   = MathUtil::min( bounds._left, corner._x );
             bounds._top    = MathUtil::min( bounds._top, corner._y );

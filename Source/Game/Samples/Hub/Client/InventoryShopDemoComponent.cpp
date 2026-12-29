@@ -126,7 +126,7 @@ namespace sw
         PROPERTY( CustomState )
         optional<ShopManager> _shop; ///< 비어 있으면 열리지 않은 판이다(카탈로그를 받아야 만들 수 있다)
         PROPERTY( Transient )
-        vector<ShopEvent> _shopEvents; ///< 이번 프레임의 가게 알림(용량만 넘긴다)
+        vector<ShopEvent> _listShopEvent; ///< 이번 프레임의 가게 알림(용량만 넘긴다)
         PROPERTY( RuntimeState )
         Wallet _wallet{}; ///< 공급자가 주소를 빌린다 — 읽기는 제자리에 대입해 주소가 그대로다
         PROPERTY( Transient )
@@ -157,7 +157,7 @@ namespace sw
         , _pItemCatalog{}
         , _shopContext{}
         , _shop{}
-        , _shopEvents{}
+        , _listShopEvent{}
         , _currency{}
         , _provider{}
         , _inventoryScreen{}
@@ -209,9 +209,9 @@ namespace sw
 
     void InventoryShopDemoComponent::updateGame( GameSeconds /*frameTime*/ )
     {
-        _shopEvents.clear();
-        requireShop().pollEvents( _shopEvents );
-        for ( const ShopEvent& event : _shopEvents )
+        _listShopEvent.clear();
+        requireShop().pollEvents( _listShopEvent );
+        for ( const ShopEvent& event : _listShopEvent )
         {
             getSoundQueue().queueEvent( findSound( event._type ) );
         }

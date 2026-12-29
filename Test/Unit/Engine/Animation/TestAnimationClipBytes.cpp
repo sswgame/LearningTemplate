@@ -42,8 +42,8 @@ namespace
             ClipOffsets   offsets{};
             vector<uint8> bytes;
             ByteWriter    writer{ bytes };
-            const uint8   magics[4] = { 'S', 'W', 'A', 'C' };
-            writer.writeBytes( magics, sizeof( magics ) );
+            const uint8   arrMagic[4] = { 'S', 'W', 'A', 'C' };
+            writer.writeBytes( arrMagic, sizeof( arrMagic ) );
             writer.writeUint32( AnimationClip::kVersion );
             writer.writeUint32( 1u ); // 반복
             offsets._duration = writer.getByteCount();
@@ -115,8 +115,8 @@ SW_TEST_CASE( AnimationClipBytesTest, WellFormedBytesRead )
     SW_EXPECT_TRUE( clip.getTrackNames()[1] == hashed_string( "Head" ) );
     SW_EXPECT_EQUAL( -1, clip.getRootMotionTrack() );
     SW_REQUIRE_EQUAL( size_t{ 1 }, clip.getCurves().size() );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, clip.getCurves()[0]._keys.size() );
-    SW_EXPECT_NEAR( 0.75f, clip.getCurves()[0]._keys[0]._value, 0.0f );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, clip.getCurves()[0]._listKey.size() );
+    SW_EXPECT_NEAR( 0.75f, clip.getCurves()[0]._listKey[0]._value, 0.0f );
 }
 
 /** @brief [AnimationClipBytesTest] 진 다시 읽기는 앞서 읽은 클립을 그대로 둔다(새 값에 읽고 성공할 때만 옮긴다) */
@@ -183,7 +183,7 @@ SW_TEST_CASE( AnimationClipBytesTest, UnsortedCurveKeyTimesAreRefused )
     SW_REQUIRE_TRUE( source.readFromBytes( good.data(), good.size(), "good" ) );
     AnimationClipCurve curve;
     curve._name    = hashed_string( "Unsorted" );
-    curve._keys = { AnimationClipCurveKey{ 0.5f, 0.0f }, AnimationClipCurveKey{ 1.0f, 1.0f } };
+    curve._listKey = { AnimationClipCurveKey{ 0.5f, 0.0f }, AnimationClipCurveKey{ 1.0f, 1.0f } };
     AnimationClip sorted;
     SW_REQUIRE_TRUE( sorted.readFromBytes( good.data(), good.size(), "good" ) );
     sorted.addCurve( curve );
@@ -191,7 +191,7 @@ SW_TEST_CASE( AnimationClipBytesTest, UnsortedCurveKeyTimesAreRefused )
     sorted.makeBytes( bytes );
     AnimationClip accepted;
     SW_REQUIRE_TRUE( accepted.readFromBytes( bytes.data(), bytes.size(), "sorted" ) ); // 대조: 오름차순은 받는다
-    curve._keys = { AnimationClipCurveKey{ 1.0f, 0.0f }, AnimationClipCurveKey{ 0.5f, 1.0f } };
+    curve._listKey = { AnimationClipCurveKey{ 1.0f, 0.0f }, AnimationClipCurveKey{ 0.5f, 1.0f } };
     source.addCurve( curve );
     vector<uint8> unsortedBytes;
     source.makeBytes( unsortedBytes );

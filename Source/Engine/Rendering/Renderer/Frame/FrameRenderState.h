@@ -144,9 +144,9 @@ namespace sw
         /// @brief 가림 판정 설정(엔진 설정 `_render._occlusionCulling`)입니다. 게임 스레드가 엔진 설정에서 꺼내 렌더러 초기화에 넘긴다 — 화면 밖 렌더러는 주 렌더러의 사본이다.
         OcclusionCullingSettings _occlusionConfig{};
         GPUScene                 _gpuScene{};
-        /** @brief 파이프라인 XML 의 `_passes` 로 만든 뷰 그래프입니다. 뷰마다 다시 돈다. 렌더러가 다시 만들고(`selectPipeline`) 패스 실행이 콜백을 묶고 돌립니다. */
+        /** @brief 파이프라인 XML 의 `_listPass` 로 만든 뷰 그래프입니다. 뷰마다 다시 돈다. 렌더러가 다시 만들고(`selectPipeline`) 패스 실행이 콜백을 묶고 돌립니다. */
         RenderGraph _graph{};
-        /** @brief 파이프라인 XML 의 `_framePasses` 로 만든 프레임 그래프입니다. 프레임에 한 번, 뷰 그래프보다 먼저 돈다(`FrameRecorder::recordFrameGraph`). */
+        /** @brief 파이프라인 XML 의 `_listFramePass` 로 만든 프레임 그래프입니다. 프레임에 한 번, 뷰 그래프보다 먼저 돈다(`FrameRecorder::recordFrameGraph`). */
         RenderGraph _frameGraph{};
         /** @brief 렌더링 런타임 디버그 우편함(프레임 디버거 · 통계 · 그래프 사본 · 버퍼 보기)입니다. 주 렌더러만 호스트가 건다 — 화면 밖 렌더러는 nullptr 이라 기록하지 않는다. */
         RenderDebugRegistrySubsystem* _pRenderDebug{ nullptr };
@@ -167,25 +167,25 @@ namespace sw
          * @details 뷰마다 자기 풀 · 히스토리 · 컬링 입력(행렬, 절두체, 상수 버퍼) · 컬링 슬롯을 가진다(언리얼 `FSceneViewFamily::Views` 처럼 주 시점도 목록의 한 원소다).
          *          주의: 이 값들을 뷰 밖 멤버로 흩어 두면 "이 값은 어느 뷰 것인가" 를 사람이 기억해야 하고, 주 시점과 추가 뷰를 따로 도는 코드가 한쪽만 고쳐진다.
          */
-        vector<unique_ptr<FrameViewTarget>> _views = makeMainViewList();
+        vector<unique_ptr<FrameViewTarget>> _listView = makeMainViewList();
         /**
          * @brief 주 시점 방향광 캐스케이드마다의 그림자 컬링 입력(절두체 · 자기 컬링 상수 버퍼)입니다. 앞 `_cascadeCullCount` 개만 씁니다.
          * @details 컬링 슬롯은 추가 뷰 슬롯 뒤에 붙는다(`_cascadeCullSlotBase` + 캐스케이드 번호). 추가 뷰(CCTV · PiP)는 작은 장면이라 합친 칸 하나를 그대로 쓴다.
          */
-        RenderView _cascadeCullInputs[shaderslot::kShadowCascadeMax]{};
+        RenderView _arrCascadeCullInput[shaderslot::kShadowCascadeMax]{};
         uint32     _cascadeCullSlotBase{ 0 }; ///< 캐스케이드 컬링 슬롯의 첫 번호
         uint32     _cascadeCullCount{ 0 };    ///< 이번 프레임 캐스케이드 컬링 슬롯 수. 0 이면 합친 칸(`_shadowCullSlot`) 하나로 모든 타일을 거른다
         /**
          * @brief 점광 · 스폿 그림자 타일(점광은 큐브 면)마다의 그림자 컬링 입력입니다(감사 RN-5 — 합친 칸은 방향광 볼륨까지 덮는다).
-         * @details 슬롯은 캐스케이드 슬롯 뒤에 붙는다(`_localShadowCullSlotBase` + 타일 번호). 타일 번호는 `FrameShadowData::_localTiles` 의 번호(빛 우선순위 순서)이고
+         * @details 슬롯은 캐스케이드 슬롯 뒤에 붙는다(`_localShadowCullSlotBase` + 타일 번호). 타일 번호는 `FrameShadowData::_listLocalTile` 의 번호(빛 우선순위 순서)이고
          *          앞 `_localShadowCullCount` 개 타일만 자기 슬롯을 가진다(상한 `RenderSettings::_shadowLocalCullSlotLimit`). 나머지는 합친 칸이다.
          *          목록은 줄이지 않는다 — 슬롯 수가 바뀌면 GPU 장면을 통째로 다시 올리므로 빛이 들고 나도 칸 수를 지킨다.
          */
-        vector<RenderView>            _localShadowCullInputs{};
+        vector<RenderView>            _listLocalShadowCullInput{};
         uint32                        _localShadowCullSlotBase{ 0 }; ///< 점광 · 스폿 컬링 슬롯의 첫 번호
         uint32                        _localShadowCullCount{ 0 };    ///< 이번 프레임에 자기 컬링 슬롯을 가진 타일 수
-        vector<GPUSortStep>           _scratchSortStages{};          ///< 뷰마다의 다단 정렬 단계(`FramePassRecorder::dispatchMultiPassSort`, 프레임 그래프 패스 하나가 부른다). 용량이 남는다
-        vector<GPUCullSlotVisibility> _scratchCullSlots{};           ///< 슬롯마다의 패스 · 레이어를 모으는 칸(`FrameRenderer::assignCullSlotVisibility` → `GPUScene::setCullSlots`). 프레임마다 다시 채워 용량이 남는다
+        vector<GPUSortStep>           _listScratchSortStage{};       ///< 뷰마다의 다단 정렬 단계(`FramePassRecorder::dispatchMultiPassSort`, 프레임 그래프 패스 하나가 부른다). 용량이 남는다
+        vector<GPUCullSlotVisibility> _listScratchCullSlot{};        ///< 슬롯마다의 패스 · 레이어를 모으는 칸(`FrameRenderer::assignCullSlotVisibility` → `GPUScene::setCullSlots`). 프레임마다 다시 채워 용량이 남는다
         /**
          * @brief 프레임 단위 패스 상태입니다. 직렬 경로에서 쓰며 병렬 패스의 시드가 됩니다.
          * @details 병렬 기록에서는 패스마다 이것을 복사해 각자의 커맨드 리스트와 상수 버퍼를 붙인다.
@@ -207,15 +207,15 @@ namespace sw
         /// @brief 서 있는 점광 · 스폿의 그림자 캐시(규칙 · 캐시 층)입니다. `FrameRenderer::applyFrameShadow` 가 프레임마다 정하고 그림자 패스가 그린다(`_settings._bShadowCache`).
         ShadowCache _shadowCache{};
         /// @brief 이번 프레임 실시간 프로브 갱신 요청입니다(패킷 경로도 여기에 받는다). 기록은 읽기만 합니다.
-        vector<RealtimeProbeRequest> _frameRealtimeProbes{};
+        vector<RealtimeProbeRequest> _listFrameRealtimeProbe{};
         RealtimeProbeUpdater         _probeUpdater{}; ///< 실시간 프로브 갱신의 버퍼와 컴퓨트 기록(`FrameRenderer::prepareRealtimeProbes` · `dispatchRealtimeProbes`(RealtimeProbePassExecutor.cpp))
         /// @brief 이번 프레임 렌즈 플레어를 단 빛들입니다(패킷 경로가 받는다). 기록은 읽기만 합니다.
-        vector<LensFlareRequest> _frameLensFlares{};
-        /** @brief 이번 프레임의 데칼입니다(패킷 `_decals` — 그리는 차례). 셋업(`FrameRenderer::prepareFrameDecals`)이 텍스처를 풀어 `_frameDecalDraws` 를 만든다. */
-        vector<DecalDrawData> _frameDecals{};
+        vector<LensFlareRequest> _listFrameLensFlare{};
+        /** @brief 이번 프레임의 데칼입니다(패킷 `_listDecal` — 그리는 차례). 셋업(`FrameRenderer::prepareFrameDecals`)이 텍스처를 풀어 `_listFrameDecalDraw` 를 만든다. */
+        vector<DecalDrawData> _listFrameDecal{};
         /**
          * @brief 데칼 구조 버퍼(decal.hlsl `g_SwDecals`)의 원소 하나입니다. 칸은 셰이더와 함께 컴파일하는 `DecalData`(decal_data.hlsli) 하나에 적고 여기서는 물려받는다.
-         * @details 텍스처 번호는 네이티브 bindless 면 SRV 번호, 에뮬(DX11 · GL · WebGPU)이면 머티리얼 텍스처 칸 순번(0 · 1 — 그리기의 `_textureSRVs` 를 그 칸에 건다)이다(MaterialTexture::sampleIndex 와 같은 뜻).
+         * @details 텍스처 번호는 네이티브 bindless 면 SRV 번호, 에뮬(DX11 · GL · WebGPU)이면 머티리얼 텍스처 칸 순번(0 · 1 — 그리기의 `_arrTextureSRV` 를 그 칸에 건다)이다(MaterialTexture::sampleIndex 와 같은 뜻).
          *          별칭이 아니라 물려받는 까닭은 C++ 만 쓰는 판정(`overlaps`)이 붙어서다.
          */
         struct GPUDecal : shadermath::DecalData
@@ -229,10 +229,10 @@ namespace sw
                                      0.5f * ( MathUtil::abs( _world._13 ) + MathUtil::abs( _world._23 ) + MathUtil::abs( _world._33 ) ) };
                 return frustum.overlapsBox( center - extent, center + extent );
             }
-            /** @brief @p frustums(이번 프레임에 그리는 뷰들) 가운데 하나라도 `overlaps` 면 true 입니다. 어느 뷰에도 닿지 않는 데칼은 올리지도 그리지도 않는다(`FrameRenderer::prepareFrameDecals`). */
-            bool overlapsAny( const vector<Frustum>& frustums ) const
+            /** @brief @p listFrustum(이번 프레임에 그리는 뷰들) 가운데 하나라도 `overlaps` 면 true 입니다. 어느 뷰에도 닿지 않는 데칼은 올리지도 그리지도 않는다(`FrameRenderer::prepareFrameDecals`). */
+            bool overlapsAny( const vector<Frustum>& listFrustum ) const
             {
-                for ( const Frustum& frustum : frustums )
+                for ( const Frustum& frustum : listFrustum )
                 {
                     if ( overlaps( frustum ) )
                         return true;
@@ -244,28 +244,28 @@ namespace sw
         /**
          * @brief 이번 프레임에 그릴 데칼 하나입니다. 값은 데칼 구조 버퍼(`_decalBuffer`)의 같은 번호 원소이고, Decal 패스가 텍스처가 같은 이웃끼리 인스턴스 그리기 하나로 그린다
          *        (`executeDecalPass`(DecalPassExecutor.cpp) — 네이티브 bindless 는 모두 하나).
-         * @details `_textureSRVs` 는 에뮬 백엔드가 머티리얼 텍스처 칸에 거는 SRV 이고, 네이티브 bindless 는 검사에만 쓴다.
+         * @details `_arrTextureSRV` 는 에뮬 백엔드가 머티리얼 텍스처 칸에 거는 SRV 이고, 네이티브 bindless 는 검사에만 쓴다.
          *          렌더 레이어는 데칼 쪽에서 거른다(유니티 URP 데칼 프로젝터가 카메라 cullingMask 로 빠지는 자리). 받는 쪽 거르기(언리얼 bReceivesDecals)는 G버퍼에 칸이 없어 아직 없다.
          */
         struct FrameDecalDraw
         {
             GPUDecal           _element{};
-            RHITextureSRVIndex _textureSRVs[shaderslot::kMaterialTextureCount]{}; ///< 기본값이 무효 번호다
-            uint32             _renderLayerMask{ 1u };                            ///< 데칼의 렌더 레이어(`DecalDrawData::_renderLayerMask`). 뷰의 레이어와 겹쳐야 그 뷰에 그린다
+            RHITextureSRVIndex _arrTextureSRV[shaderslot::kMaterialTextureCount]{}; ///< 기본값이 무효 번호다
+            uint32             _renderLayerMask{ 1u };                              ///< 데칼의 렌더 레이어(`DecalDrawData::_renderLayerMask`). 뷰의 레이어와 겹쳐야 그 뷰에 그린다
 
             /** @brief 뷰 레이어 @p viewLayerMask(`RenderViewSettings::_renderLayerMask`)와 겹치면 true 입니다. */
             bool isInLayers( uint32 viewLayerMask ) const { return ( _renderLayerMask & viewLayerMask ) != 0; }
 
             /**
-             * @brief @p decals 의 @p first 부터 인스턴스 그리기 하나로 묶을 끝(포함하지 않음)입니다. @p first 는 뷰에 드는 데칼이어야 한다.
+             * @brief @p listDecal 의 @p first 부터 인스턴스 그리기 하나로 묶을 끝(포함하지 않음)입니다. @p first 는 뷰에 드는 데칼이어야 한다.
              * @details 인스턴스는 `DecalFirst` 부터 이어진 원소라 뷰에 들지 않는 데칼에서 끊는다. @p bShareTextures 가 false 면(에뮬 백엔드) 텍스처가 같은 이웃끼리만 묶는다.
              */
-            static uint32 findDrawRunEnd( const vector<FrameDecalDraw>& decals, uint32 first, uint32 viewLayerMask, bool bShareTextures )
+            static uint32 findDrawRunEnd( const vector<FrameDecalDraw>& listDecal, uint32 first, uint32 viewLayerMask, bool bShareTextures )
             {
-                const uint32 decalCount   = static_cast<uint32>( decals.size() );
+                const uint32 decalCount   = static_cast<uint32>( listDecal.size() );
                 uint32       end          = first + 1u;
                 const auto   continuesRun = [&]( uint32 index )
-                { return decals[index].isInLayers( viewLayerMask ) && ( bShareTextures || hasSameTextures( decals[first], decals[index] ) ); };
+                { return listDecal[index].isInLayers( viewLayerMask ) && ( bShareTextures || hasSameTextures( listDecal[first], listDecal[index] ) ); };
                 while ( end < decalCount && continuesRun( end ) )
                 {
                     ++end;
@@ -278,34 +278,34 @@ namespace sw
             {
                 for ( uint32 slot = 0; slot < shaderslot::kMaterialTextureCount; ++slot )
                 {
-                    if ( lhs._textureSRVs[slot] != rhs._textureSRVs[slot] )
+                    if ( lhs._arrTextureSRV[slot] != rhs._arrTextureSRV[slot] )
                         return false;
                 }
                 return true;
             }
         };
-        vector<FrameDecalDraw> _frameDecalDraws{};
-        vector<GPUDecal>       _decalUploadScratchList{}; ///< 데칼 원소를 이어 올리는 자리(`FrameRenderer::prepareFrameDecals`) — 프레임마다 다시 잡지 않는다
-        vector<Frustum>        _decalViewScratchList{};   ///< 이번 프레임에 그리는 뷰의 절두체(`prepareFrameDecals` 가 데칼을 거른다) — 프레임마다 다시 잡지 않는다
+        vector<FrameDecalDraw> _listFrameDecalDraw{};
+        vector<GPUDecal>       _listDecalUploadScratch{}; ///< 데칼 원소를 이어 올리는 자리(`FrameRenderer::prepareFrameDecals`) — 프레임마다 다시 잡지 않는다
+        vector<Frustum>        _listDecalViewScratch{};   ///< 이번 프레임에 그리는 뷰의 절두체(`prepareFrameDecals` 가 데칼을 거른다) — 프레임마다 다시 잡지 않는다
         RHIStructuredBuffer    _decalBuffer{};            ///< 이번 프레임 데칼 원소(decal.hlsl `g_SwDecals`) — 셋업이 기록 전에 한 번 올리고 Decal 패스가 읽는다(객체 빈도 데이터를 패스 상수에서 뺐다)
-        /** @brief 이번 프레임의 지역 안개 볼륨입니다(패킷 `_localFogVolumes`). 셋업(`FrameRenderer::uploadLocalFogVolumes`)이 상한 · 화면 사각형으로 걸러 `_localFogVolumeBuffer` 에 올린다. */
-        vector<LocalFogVolumeDrawData> _frameLocalFogVolumes{};
-        /** @brief 이번 프레임의 연막 구멍입니다(패킷 `_smokeHoles`). 올릴 때 볼륨 원소 뒤에 붙인다. */
-        vector<SmokeHoleDrawData> _frameSmokeHoles{};
-        /** @brief 이번 프레임의 가닥 머리카락 그룸입니다(패킷 `_strandHairs`). `_strandHairRenderer` 가 기록 전에 읽습니다. */
-        vector<StrandHairDrawData> _frameStrandHairs{};
+        /** @brief 이번 프레임의 지역 안개 볼륨입니다(패킷 `_listLocalFogVolume`). 셋업(`FrameRenderer::uploadLocalFogVolumes`)이 상한 · 화면 사각형으로 걸러 `_localFogVolumeBuffer` 에 올린다. */
+        vector<LocalFogVolumeDrawData> _listFrameLocalFogVolume{};
+        /** @brief 이번 프레임의 연막 구멍입니다(패킷 `_listSmokeHole`). 올릴 때 볼륨 원소 뒤에 붙인다. */
+        vector<SmokeHoleDrawData> _listFrameSmokeHole{};
+        /** @brief 이번 프레임의 가닥 머리카락 그룸입니다(패킷 `_listStrandHair`). `_strandHairRenderer` 가 기록 전에 읽습니다. */
+        vector<StrandHairDrawData> _listFrameStrandHair{};
         /// @brief 가닥 머리카락의 GPU 상태 · 시뮬레이션 · 그리기입니다(`gv_strandHair`).
         StrandHairRenderer _strandHairRenderer{};
-        /** @brief 이번 프레임의 항적 원천입니다(패킷 `_waterWakes`). `_waterRipple` 이 엔진 상수 시드 앞에서 읽습니다. */
-        vector<WaterWakeDrawData> _frameWaterWakes{};
+        /** @brief 이번 프레임의 항적 원천입니다(패킷 `_listWaterWake`). `_waterRipple` 이 엔진 상수 시드 앞에서 읽습니다. */
+        vector<WaterWakeDrawData> _listFrameWaterWake{};
         /// @brief 물 잔물결 층(항적 · 물거품)의 GPU 상태 · 시뮬레이션입니다(`gv_waterRipple`).
         WaterRippleRenderer _waterRipple{};
         /** @brief 지역 안개 볼륨 구조 버퍼(volumetric_fog.hlsl `g_SwLocalFogVolumes`)의 원소 하나입니다. 칸은 셰이더와 함께 컴파일하는 local_fog_volume_data.hlsli 에 있다. */
         using GPULocalFogVolume = shadermath::LocalFogVolumeData;
-        vector<GPULocalFogVolume> _localFogVolumeUploadScratchList{}; ///< 이번 프레임 올릴 원소(화면에 걸린 것만, 상한까지)
+        vector<GPULocalFogVolume> _listLocalFogVolumeUploadScratch{}; ///< 이번 프레임 올릴 원소(화면에 걸린 것만, 상한까지)
         RHIStructuredBuffer       _localFogVolumeBuffer{};            ///< froxel 주입이 읽는 지역 안개 볼륨(`executeVolumetricFogPass`(FogPassExecutor.cpp))
         LensFlareSpriteBuffer     _lensFlare{};                       ///< 주 시점 렌즈 플레어 스프라이트의 버퍼(`FrameRenderer` 가 기록 전에 채우고 `executeLensFlarePass`(LensFlarePassExecutor.cpp) 가 그린다)
-        vector<float4x4>          _shadowTileViews{};                 ///< 이번 프레임 그림자 타일 표의 원소(`FrameShadowData::collectLocalTileViews`). 비었으면 표를 못 올렸고 그림자 패스는 타일마다 따로 그린다
+        vector<float4x4>          _listShadowTileView{};              ///< 이번 프레임 그림자 타일 표의 원소(`FrameShadowData::collectLocalTileViews`). 비었으면 표를 못 올렸고 그림자 패스는 타일마다 따로 그린다
         RHIStructuredBuffer       _shadowTileViewBuffer{};            ///< 그림자 패스가 타일을 한 묶음으로 그릴 때 정점 셰이더가 읽는 표(binding.hlsli g_SwShadowTiles, `FrameRecorder::drawShadowTiles`)
         SkyGradient               _frameSkySource{};                  ///< 이번 프레임 하늘의 원본 값입니다(실시간 프로브 갱신이 하늘 SH 를 투영한다). `_bHasFrameSky` 가 0 이면 기본값
         hashed_string             _skyHdriPath{};                     ///< 지금 쥔 HDRI 하늘 텍스처의 경로입니다(`FrameRenderer::applyFrameSky`). 비었으면 쥔 것이 없다
@@ -369,8 +369,8 @@ namespace sw
         uint8  _bHasFrameSky{ SW_FALSE }; ///< 이번 프레임의 씬에 하늘이 있다(`_frameSky`). 기록 전에 정하고 패스 콜백은 읽기만 한다
 
         /** @brief 주 시점(뷰 0 번)입니다. 파이프라인이 선언한 첨부(창 크기로 만들고 구성이 바뀔 때만 다시 만든다), TAA 히스토리, 직렬 리스트, 출력 사각형을 가집니다. */
-        FrameViewTarget&       getMainView() { return *_views[kMainViewIndex]; }
-        const FrameViewTarget& getMainView() const { return *_views[kMainViewIndex]; }
+        FrameViewTarget&       getMainView() { return *_listView[kMainViewIndex]; }
+        const FrameViewTarget& getMainView() const { return *_listView[kMainViewIndex]; }
         /**
          * @brief 시간으로 구동하는 컴퓨트가 읽을 시간(초)입니다. 렌더러 시계(`_frameClock`)의 누적 시간을 스냅샷의 주기로 접은 값입니다.
          * @details 셰이더 칸이 float 라 접지 않으면 긴 실행에서 끊긴다(감사 C-12). 이 함수를 부르는 디스패치는 업로드된 스냅샷이 있을 때만 돈다.

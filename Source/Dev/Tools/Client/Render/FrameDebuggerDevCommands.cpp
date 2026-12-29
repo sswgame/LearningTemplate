@@ -29,27 +29,27 @@ namespace sw
                     return DevCommandReply::ok( "frame debugger off" );
                 if ( settings._stopPass.empty() )
                     return DevCommandReply::ok( "frame debugger on - recording the whole frame (framedebug next to stop at the first draw)" );
-                vector<FrameDebugDrawEvent> events;
-                registry.copyDrawEvents( events );
+                vector<FrameDebugDrawEvent> listEvent;
+                registry.copyDrawEvents( listEvent );
                 DevCommandReply reply = DevCommandReply::okFormat( "stopped at %# draw %#", settings._stopPass.c_str(), settings._stopDraw );
-                if ( const optional<uint32> index = RenderDebugRegistrySubsystem::findStopEvent( events, settings ) )
+                if ( const optional<uint32> index = RenderDebugRegistrySubsystem::findStopEvent( listEvent, settings ) )
                 {
-                    const FrameDebugDrawEvent& event = events[*index];
-                    reply.appendFormat( " (event %# of %#, PSO %#, %# indices, %# batches)", *index + 1, static_cast<uint32>( events.size() ), event._pso, event._indexCount,
+                    const FrameDebugDrawEvent& event = listEvent[*index];
+                    reply.appendFormat( " (event %# of %#, PSO %#, %# indices, %# batches)", *index + 1, static_cast<uint32>( listEvent.size() ), event._pso, event._indexCount,
                                         event._groupCount );
                 }
                 return reply;
             }
 
-            static DevCommandResult runFrameDebug( const vector<string>& arguments )
+            static DevCommandResult runFrameDebug( const vector<string>& listArgument )
             {
                 RenderDebugRegistrySubsystem* const pRegistry = engine::findSubsystem<RenderDebugRegistrySubsystem>();
                 if ( pRegistry == nullptr )
                     return DevCommandFailure::make( "no renderer debug registry in this process" );
                 FrameDebuggerSettings settings    = pRegistry->getFrameDebugger();
-                const bool            bStepsEvent = arguments.size() == 1 && ( arguments[0] == "next" || arguments[0] == "prev" );
+                const bool            bStepsEvent = listArgument.size() == 1 && ( listArgument[0] == "next" || listArgument[0] == "prev" );
                 bool                  bEnabled    = false;
-                const bool            bToggles    = arguments.size() == 1 && DevCommandRegistrySubsystem::readOptionalBoolArgument( arguments, 0, bEnabled );
+                const bool            bToggles    = listArgument.size() == 1 && DevCommandRegistrySubsystem::readOptionalBoolArgument( listArgument, 0, bEnabled );
                 if ( bToggles )
                 {
                     if ( bEnabled )
@@ -58,16 +58,16 @@ namespace sw
                 }
                 else if ( bStepsEvent )
                 {
-                    vector<FrameDebugDrawEvent> events;
-                    pRegistry->copyDrawEvents( events );
-                    settings = RenderDebugRegistrySubsystem::stepStop( events, settings, arguments[0] == "next" ? 1 : -1 );
+                    vector<FrameDebugDrawEvent> listEvent;
+                    pRegistry->copyDrawEvents( listEvent );
+                    settings = RenderDebugRegistrySubsystem::stepStop( listEvent, settings, listArgument[0] == "next" ? 1 : -1 );
                 }
-                else if ( arguments.size() == 2 )
+                else if ( listArgument.size() == 2 )
                 {
                     int32 drawIndex = 0;
-                    if ( DevCommandRegistrySubsystem::readIntArgument( arguments[1], 0, MathUtil::kMaxInt32, drawIndex ) == false )
+                    if ( DevCommandRegistrySubsystem::readIntArgument( listArgument[1], 0, MathUtil::kMaxInt32, drawIndex ) == false )
                         return DevCommandFailure::invalidArguments(); // 사용법 줄을 낸다
-                    settings._stopPass = arguments[0];
+                    settings._stopPass = listArgument[0];
                     settings._stopDraw = static_cast<uint32>( drawIndex );
                     settings._bEnabled = SW_TRUE;
                 }

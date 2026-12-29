@@ -56,14 +56,14 @@ SW_TEST_CASE( ProcessRootsTest, WriteRootsAreSeparate )
     const ProcessRoots&  roots     = ProcessRoots::get();
     if ( roots._bSourceTree == SW_FALSE )
         return;
-    const AbsolutePath   rootArray[] = { roots._output, roots._cache, roots._state };
-    constexpr size_t     kRootCount = SW_COUNT_OF( rootArray );
+    const AbsolutePath   arrRoot[] = { roots._output, roots._cache, roots._state };
+    constexpr size_t     kRootCount = SW_COUNT_OF( arrRoot );
     for ( size_t outer = 0; outer < kRootCount; ++outer )
     {
         for ( size_t inner = 0; inner < kRootCount; ++inner )
         {
             if ( outer != inner )
-                SW_EXPECT_FALSE( PathUtil::isPathUnderRoot( rootArray[outer].str(), rootArray[inner].str(), RootInclusion::IncludeRoot ) );
+                SW_EXPECT_FALSE( PathUtil::isPathUnderRoot( arrRoot[outer].str(), arrRoot[inner].str(), RootInclusion::IncludeRoot ) );
         }
     }
 }

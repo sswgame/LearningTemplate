@@ -132,13 +132,13 @@ namespace sw
             ScopedLock<SpinLock> lock{ _queueSpinLock };
             const int32          allocIndex = _activeAllocatorIndex.load( std::memory_order_relaxed );
 
-            void* pMemory = _frameAllocators[allocIndex].allocate( sizeof( T ), alignof( T ) );
+            void* pMemory = _arrFrameAllocator[allocIndex].allocate( sizeof( T ), alignof( T ) );
             if ( pMemory == nullptr )
             {
                 // 아레나와 같은 정렬을 지킨다. 할당 실패에 말없이 이벤트를 버리면 구독자는 왜 못 받았는지 알 수 없다.
                 MemoryBlock overflowBlock = MemoryBlock::allocateAligned( sizeof( T ), alignof( T ) );
                 pMemory                   = overflowBlock.get();
-                _overflowAllocationLists[allocIndex].push_back( std::move( overflowBlock ) );
+                _arrListOverflowAllocation[allocIndex].push_back( std::move( overflowBlock ) );
             }
 
             T* pQueuedEvent = sw_placement_new( pMemory ) T( std::move( eventCopy ) );
@@ -148,7 +148,7 @@ namespace sw
             else
                 _queue._pHead = pQueuedEvent;
             _queue._pTail = pQueuedEvent;
-            _queuedChannels.push_back( channel );
+            _listQueuedChannel.push_back( channel );
         }
 
         /** @brief 큐에 쌓인 이벤트를 모두 브로드캐스트하고 프레임 아레나를 되감습니다. */
@@ -250,14 +250,14 @@ namespace sw
          * @details 같은 키로 멀티캐스트를 가리키는 표를 따로 두지 말 것 — 항상 함께 쓰이고 함께 비워지는 같은 표를 두 벌 두면,
          *          한쪽만 고친 날 디스패치가 이미 사라진 멀티캐스트를 부르게 됩니다.
          */
-        unordered_map<ChannelTypeKey, shared_ptr<ChannelMulticast>> _channelDispatchTable SW_GUARDED_BY( _busSpinLock );
+        unordered_map<ChannelTypeKey, shared_ptr<ChannelMulticast>> _mapChannelDispatchTable SW_GUARDED_BY( _busSpinLock );
         /**
          * @brief 모든 채널의 대기 이벤트 한 줄과, 이벤트마다의 채널(같은 차례)입니다.
          * @details 채널마다 줄을 따로 두면 채널 사이의 차례가 채널 표의 순회 순서(처음 넣은 채널부터)가 되어, 다른 채널에 먼저 넣은 이벤트가 뒤에 나갔다.
          *          언리얼 · Godot 의 미룬 호출 큐(`MessageQueue`)처럼 넣은 차례 하나로 나눈다.
          */
-        QueuedEventList _queue                SW_GUARDED_BY( _queueSpinLock );
-        vector<hashed_string> _queuedChannels SW_GUARDED_BY( _queueSpinLock );
+        QueuedEventList _queue                   SW_GUARDED_BY( _queueSpinLock );
+        vector<hashed_string> _listQueuedChannel SW_GUARDED_BY( _queueSpinLock );
 
         /**
          * @brief 큐를 비우는 스레드입니다. 첫 `processEvents` 가 정합니다. 기본값이면 아직 주인이 없습니다.
@@ -265,10 +265,10 @@ namespace sw
          */
         atomic<thread::id> _busThreadID;
         /// `processEvents` 가 꺼낸 이벤트마다의 채널(버스 스레드만 만진다). 큐의 목록과 맞바꿔 프레임마다 새로 할당하지 않는다
-        vector<hashed_string> _dispatchChannels;
+        vector<hashed_string> _listDispatchChannel;
 
-        LinearAllocator     _frameAllocators[2] SW_GUARDED_BY( _queueSpinLock );
-        vector<MemoryBlock> _overflowAllocationLists[2] SW_GUARDED_BY( _queueSpinLock ); ///< 프레임 아레나에 못 담은 이벤트의 블록. 목록이 소유한다
+        LinearAllocator     _arrFrameAllocator[2] SW_GUARDED_BY( _queueSpinLock );
+        vector<MemoryBlock> _arrListOverflowAllocation[2] SW_GUARDED_BY( _queueSpinLock ); ///< 프레임 아레나에 못 담은 이벤트의 블록. 목록이 소유한다
         atomic<int32>       _activeAllocatorIndex;
         uint8               _bDispatching : 1; ///< `processEvents` 가 이벤트를 나눠 주는 중이다. 버스 스레드만 만진다(재진입 막기)
 

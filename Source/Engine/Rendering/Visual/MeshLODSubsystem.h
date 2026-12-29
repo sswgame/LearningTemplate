@@ -41,8 +41,8 @@ namespace sw
     /** @brief 고르기에 드는 메시 단계 표의 값 사본입니다. 워커가 메시 대신 읽습니다(핫 리로드가 메시를 제자리에서 바꾼다). */
     struct SW_API MeshLODTable
     {
-        vector<float32> _errors;       ///< LOD 1 이상의 단순화 오차(거칠수록 작아지지 않는다)
-        vector<uint32>  _vertexCounts; ///< LOD 0 부터의 정점 수
+        vector<float32> _listError;       ///< LOD 1 이상의 단순화 오차(거칠수록 작아지지 않는다)
+        vector<uint32>  _listVertexCount; ///< LOD 0 부터의 정점 수
 
         MeshLODTable() = default;
         explicit MeshLODTable( const Mesh& mesh ) { assign( mesh ); }
@@ -104,10 +104,10 @@ namespace sw
         FrameJob* findFrameJob() override { return _job.getFrameJob(); }
 
         /** @brief 메시 칸 사본입니다(게임 스레드, `update` 가 맞춘 것). 뷰도 고정 단계도 없으면 비어 있습니다. */
-        const vector<MeshSlotCopy>& getSlotCopies() const { return _job.getInput()._slots; }
+        const vector<MeshSlotCopy>& getSlotCopies() const { return _job.getInput()._listSlot; }
 
         /** @brief 이번 프레임에 그린 뷰들입니다(렌더 패킷 빌더, 게임 스레드). 뷰가 없으면(받기 전 · 카메라 없는 프레임) 고르지 않고 지난 단계를 둔다(`hasViews`). */
-        void setViews( const vector<LODView>& viewList );
+        void setViews( const vector<LODView>& listView );
         /** @brief 곧 볼 시점(대기 뷰)을 넣습니다. 풀 때까지 그 시점의 화면 크기도 본다. */
         void setPendingView( const LODView& view );
         void clearPendingView();
@@ -183,7 +183,7 @@ namespace sw
          *          단계는 배율을 곱한 허용으로 `selectNextLOD` 를 다시 돌려 정한다. 예산 때문에 내려간 캐릭터도 배율 × 허용이 여유(@p refineHysteresis)만큼 줄어야 고운 쪽으로 돌아온다.
          *          예산이 남으면 아무것도 바꾸지 않는다. 메시와 수만 보므로 테스트가 뷰 없이 부른다.
          */
-        static uint64 fitSkinDeformBudget( vector<SkinBudgetCandidate>& inoutCandidates, uint64 budgetVertices, float32 refineHysteresis );
+        static uint64 fitSkinDeformBudget( vector<SkinBudgetCandidate>& inoutListCandidate, uint64 budgetVertices, float32 refineHysteresis );
         /**
          * @brief 컴포넌트 하나의 LOD 판정을 한 줄로 설명합니다(LOD 판정 확인 — 개발 명령 `lod.explain`).
          * @details `LOD <지금>/<단계 수> screen <화면 크기> allowed error <허용 오차> errors [<단계별 오차>] by <고른 쪽>`. 고른 쪽은 forced(고정 단계) · no-views(뷰 없음, 지난 단계) ·
@@ -218,7 +218,7 @@ namespace sw
         struct PickInput
         {
             LODViewSet           _views;
-            vector<MeshSlotCopy> _slots;                    ///< 메시 칸 순서의 사본
+            vector<MeshSlotCopy> _listSlot;                 ///< 메시 칸 순서의 사본
             uint64               _skinBudget{ 0 };          ///< 변형 풀 예산(정점)
             float32              _errorNDC{ 0.0f };         ///< 허용 화면 오차(`MeshLODSettings::computeErrorNDC`)
             float32              _refineHysteresis{ 0.0f }; ///< 고운 쪽 여유(`MeshLODSettings::_refineHysteresis`)
@@ -233,18 +233,18 @@ namespace sw
         /** @brief 넘긴 고르기의 출력입니다. */
         struct PickOutput
         {
-            vector<LODSelection>        _pickedList;         ///< 메시 칸 순서의 고른 단계(재사용)
-            vector<SkinBudgetCandidate> _skinCandidates;     ///< 스킨 예산 후보(재사용)
-            vector<uint32>              _skinCandidatePicks; ///< 후보마다 `_pickedList` 의 칸 번호(재사용)
+            vector<LODSelection>        _listPicked;            ///< 메시 칸 순서의 고른 단계(재사용)
+            vector<SkinBudgetCandidate> _listSkinCandidate;     ///< 스킨 예산 후보(재사용)
+            vector<uint32>              _listSkinCandidatePick; ///< 후보마다 `_listPicked` 의 칸 번호(재사용)
         };
 
         /** @brief 칸 사본 하나에 줄 단계입니다. */
         static LODSelection computeLOD( const PickInput& input, const MeshSlotCopy& copy );
-        /** @brief 바뀐 칸의 사본을 맞춥니다. 새 칸 · 다시 쓴 칸 · 메시가 바뀐 칸 · 순간이동한 칸은 `_freshSlots` 에 담습니다. */
-        void refreshSlotCopies( vector<MeshSlotCopy>& inoutSlots );
+        /** @brief 바뀐 칸의 사본을 맞춥니다. 새 칸 · 다시 쓴 칸 · 메시가 바뀐 칸 · 순간이동한 칸은 `_listFreshSlot` 에 담습니다. */
+        void refreshSlotCopies( vector<MeshSlotCopy>& inoutListSlot );
         /** @brief 사본을 비우고 다음에 전부 다시 베끼게 합니다. */
         void releaseSlotCopies();
-        /** @brief 새 칸(`_freshSlots`)을 게임 스레드에서 바로 고르고 적용합니다. */
+        /** @brief 새 칸(`_listFreshSlot`)을 게임 스레드에서 바로 고르고 적용합니다. */
         void selectFreshSlots( PickInput& inoutInput, PickOutput& inoutOutput );
         /** @brief 칸 @p slot 에 판정을 적용하고 적용한 단계를 돌려줍니다. 칸이 사본을 뜬 때의 컴포넌트 · 메시 내용이 아니거나 그 뒤 순간이동했으면 버리고 값이 없습니다. */
         optional<uint8> applySelection( uint32 slot, const MeshSlotCopy& copy, const LODSelection& pick );
@@ -260,9 +260,9 @@ namespace sw
     private:
         GameObjectManager&                      _manager;
         LODViewSet                              _views;
-        vector<uint32>                          _changedSlots;        ///< 이번에 맞출 칸(재사용)
-        vector<uint8>                           _changedFreshList;    ///< `_changedSlots` 순서의 "새 칸" 깃발(재사용)
-        vector<uint32>                          _freshSlots;          ///< 이번에 바로 고를 칸(재사용)
+        vector<uint32>                          _listChangedSlot;     ///< 이번에 맞출 칸(재사용)
+        vector<uint8>                           _listChangedFresh;    ///< `_listChangedSlot` 순서의 "새 칸" 깃발(재사용)
+        vector<uint32>                          _listFreshSlot;       ///< 이번에 바로 고를 칸(재사용)
         uint64                                  _copyGeneration;      ///< 사본을 맞춘 때의 메시 변경 세대(0 이면 전부 다시)
         uint32                                  _copyReloadEpoch;     ///< 사본을 맞춘 때의 에셋 다시 읽기 판
         uint32                                  _skinnedSlotCount;    ///< 스킨 메시를 스킨 칸으로 그리는 사본 수
@@ -271,6 +271,6 @@ namespace sw
         uint8                                   _bGPUSelectionActive; ///< GPU 컬링이 단계를 고르는 중이다(`setGPUSelectionActive`)
         uint8                                   _bViewCutRequested;   ///< 다음 `update` 가 뷰 컷으로 고른다(`selectForViewCut`)
         SnapshotFrameJob<PickInput, PickOutput> _job;                 ///< 넘긴 고르기 일. 사본 · 고른 단계를 갖는다
-        vector<unique_ptr<ImpostorDraw>>        _impostorDraws;       ///< `getOrCreateImpostorDraw`
+        vector<unique_ptr<ImpostorDraw>>        _listImpostorDraw;    ///< `getOrCreateImpostorDraw`
     };
 } // namespace sw

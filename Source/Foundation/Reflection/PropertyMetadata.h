@@ -246,7 +246,7 @@ namespace sw
             if constexpr ( std::is_same_v<T, Duration> )
                 return value.toKeyUnit( kSiteKeyUnitNanoseconds );
             else if constexpr ( kIsPackedValue<T> )
-                return static_cast<float64>( PackedValueTraits<T>::toFloats( value )._values[0] );
+                return static_cast<float64>( PackedValueTraits<T>::toFloats( value )._arrValue[0] );
             else
                 return static_cast<float64>( value );
         }

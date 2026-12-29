@@ -2,16 +2,16 @@
     "_name": "Game_Admin",
     "_type": "Kit",
     "_description": "GM 도구 키트(공유) — 권한 등급 · 명령 형식. 클라이언트(AdminClient)는 에디터 확장 Game_EditorPlugin_Admin 에 있다 (온라인 게임)",
-    "_dependencies": [
+    "_listDependency": [
         {
             "_name": "GameFramework"
         }
     ],
-    "_configurations": [
+    "_listConfiguration": [
         "Dev",
         "Shipping"
     ],
-    "_targets": [
+    "_listTarget": [
         "Client",
         "Server"
     ],

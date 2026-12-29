@@ -73,7 +73,7 @@ SW_TEST_CASE( AircraftFlightTest, IntentMapsStickAndRudder )
     sw::ControlIntent intent{};
     intent._move          = sw::float2{ 0.5f, 1.0f };
     intent._moveUp        = -1.0f;
-    intent._analogArray[1]  = 0.75f;
+    intent._arrAnalog[1]  = 0.75f;
     const sw::AircraftInput input = sw::AircraftComponent::toAircraftInput( intent, sw::optional<int32>{ 1 } );
     SW_EXPECT_NEAR( -1.0f, input._pitch, 0.0001f ); // 앞으로 밀면 기수를 내린다
     SW_EXPECT_NEAR( 0.5f, input._roll, 0.0001f );

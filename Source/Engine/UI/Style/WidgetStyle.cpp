@@ -40,9 +40,9 @@ namespace sw
             template <size_t... Index>
             static constexpr EnumArray<UIStyleField, WidgetStyleFieldRow> makeTable( std::index_sequence<Index...> )
             {
-                EnumArray<UIStyleField, WidgetStyleFieldRow> rows{};
-                ( ( rows[static_cast<UIStyleField>( Index )] = make<static_cast<UIStyleField>( Index )>() ), ... );
-                return rows;
+                EnumArray<UIStyleField, WidgetStyleFieldRow> arrRow{};
+                ( ( arrRow[static_cast<UIStyleField>( Index )] = make<static_cast<UIStyleField>( Index )>() ), ... );
+                return arrRow;
             }
         };
 
@@ -51,13 +51,13 @@ namespace sw
             using FieldRow = WidgetStyleFieldRow;
 
             // 클래스 본문 안에서는 자기 constexpr 멤버 함수를 상수식에 못 쓰므로 표를 만드는 함수는 줄 형식이 든다.
-            static constexpr EnumArray<UIStyleField, FieldRow> kRows = FieldRow::makeTable( std::make_index_sequence<kEnumCount<UIStyleField>>{} );
+            static constexpr EnumArray<UIStyleField, FieldRow> kArrRow = FieldRow::makeTable( std::make_index_sequence<kEnumCount<UIStyleField>>{} );
 
             /** @brief 수치가 아닌 줄 수입니다. `isSameValue` 가 따로 견주는 필드(Font · Transition)와 같은 수여야 합니다(아래 static_assert). */
             static constexpr uint32 countNonNumericRows()
             {
                 uint32 count = 0;
-                for ( const FieldRow& row : kRows )
+                for ( const FieldRow& row : kArrRow )
                 {
                     count += row._componentCount == 0 ? 1u : 0u;
                 }
@@ -70,14 +70,14 @@ namespace sw
                 const FieldRow* pPrevious = nullptr;
                 for ( const UIStyleField field : EnumRange<UIStyleField>{} )
                 {
-                    if ( pPrevious != nullptr && kRows[field]._offset <= pPrevious->_offset )
+                    if ( pPrevious != nullptr && kArrRow[field]._offset <= pPrevious->_offset )
                         return false;
-                    pPrevious = &kRows[field];
+                    pPrevious = &kArrRow[field];
                 }
                 return true;
             }
 
-            static const FieldRow& getRow( UIStyleField field ) { return kRows[field]; }
+            static const FieldRow& getRow( UIStyleField field ) { return kArrRow[field]; }
 
             /** @brief 수치 줄의 성분을 @p outArr 앞쪽에 읽습니다(성분 수 0 이면 아무것도 읽지 않는다). */
             static void loadComponents( const WidgetStyle& style, const FieldRow& row, float32 ( &outArr )[WidgetStyle::kComponentCount] )
@@ -94,13 +94,13 @@ namespace sw
                 const uint32    componentCount = row._componentCount;
                 if ( componentCount > 0 )
                 {
-                    float32 leftArray[WidgetStyle::kComponentCount]{};
-                    float32 rightArray[WidgetStyle::kComponentCount]{};
-                    loadComponents( lhs, row, leftArray );
-                    loadComponents( rhs, row, rightArray );
+                    float32 arrLeft[WidgetStyle::kComponentCount]{};
+                    float32 arrRight[WidgetStyle::kComponentCount]{};
+                    loadComponents( lhs, row, arrLeft );
+                    loadComponents( rhs, row, arrRight );
                     for ( uint32 component = 0; component < componentCount; ++component )
                     {
-                        if ( leftArray[component] != rightArray[component] )
+                        if ( arrLeft[component] != arrRight[component] )
                             return false;
                     }
                     return true;
@@ -111,19 +111,19 @@ namespace sw
             }
         };
         // 클래스 본문 안에서는 멤버 constexpr 함수를 상수식에 못 쓰므로 정의가 끝난 뒤에 확인한다.
-        static_assert( WidgetStyleInternal::kRows[UIStyleField::Font]._componentCount == 0 && WidgetStyleInternal::kRows[UIStyleField::Transition]._componentCount == 0 && WidgetStyleInternal::countNonNumericRows() == 2,
+        static_assert( WidgetStyleInternal::kArrRow[UIStyleField::Font]._componentCount == 0 && WidgetStyleInternal::kArrRow[UIStyleField::Transition]._componentCount == 0 && WidgetStyleInternal::countNonNumericRows() == 2,
                        "Font and Transition must be the only non-numeric style fields; a new one needs its own comparison in isSameValue" );
         static_assert( WidgetStyleInternal::isDeclarationOrder(), "UIStyleField must follow the WidgetStyle member declaration order" );
     } // namespace
 
     UIStyleFieldFlag UIStyleFieldTable::getFlags( UIStyleField field )
     {
-        return field < UIStyleField::Count ? WidgetStyleInternal::kRows[field]._flags : UIStyleFieldFlag::None;
+        return field < UIStyleField::Count ? WidgetStyleInternal::kArrRow[field]._flags : UIStyleFieldFlag::None;
     }
 
     uint32 UIStyleFieldTable::getComponentCount( UIStyleField field )
     {
-        return field < UIStyleField::Count ? WidgetStyleInternal::kRows[field]._componentCount : 0u;
+        return field < UIStyleField::Count ? WidgetStyleInternal::kArrRow[field]._componentCount : 0u;
     }
 
     void WidgetStyle::readComponents( UIStyleField field, float32 ( &outArr )[kComponentCount] ) const
@@ -162,11 +162,11 @@ namespace sw
 
     bool UIStyleFieldTable::tryGetField( string_view name, UIStyleField& outField )
     {
-        const PropertyListView properties = WidgetStyle::StaticType()->getProperties();
-        const uint32           fieldCount = MathUtil::min( static_cast<uint32>( properties.size() ), static_cast<uint32>( UIStyleField::Count ) );
+        const PropertyListView listProperty = WidgetStyle::StaticType()->getProperties();
+        const uint32           fieldCount   = MathUtil::min( static_cast<uint32>( listProperty.size() ), static_cast<uint32>( UIStyleField::Count ) );
         for ( uint32 index = 0; index < fieldCount; ++index )
         {
-            if ( hashed_string::matchesWrittenName( name, properties[index]._name.view() ) )
+            if ( hashed_string::matchesWrittenName( name, listProperty[index]._name.view() ) )
             {
                 outField = static_cast<UIStyleField>( index );
                 return true;

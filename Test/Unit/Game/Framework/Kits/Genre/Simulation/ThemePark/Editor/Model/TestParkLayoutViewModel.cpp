@@ -43,11 +43,11 @@ namespace
             return text.toString();
         }
 
-        static string makeLayout( std::initializer_list<string_view> bodies )
+        static string makeLayout( std::initializer_list<string_view> listBody )
         {
             StringBuilder<constant::buffer::kMax8192> text;
             text.appendFormat( "<ParkLayout gateX=\"20\" gateZ=\"-40\" startingCash=\"14000\" entryFee=\"5\">%#", kParkRules );
-            for ( const string_view body : bodies )
+            for ( const string_view body : listBody )
             {
                 text.append( body );
             }
@@ -158,12 +158,12 @@ SW_TEST_CASE( ParkLayoutViewModelTest, CoasterTrackIsDrawnAsAClosedCircuit )
     ParkLayoutViewModel model;
     (void)Util::apply( model, Util::makeCleanLayout() );
     SW_REQUIRE_EQUAL( size_t{ 3 }, model.getRides().size() );
-    const vector<float3>& points = model.getRides()[2]._trackPoints;
-    SW_REQUIRE_TRUE( points.size() > 2 );
-    SW_EXPECT_EQUAL( points.front()._x, points.back()._x );
-    SW_EXPECT_EQUAL( points.front()._y, points.back()._y );
-    SW_EXPECT_EQUAL( points.front()._z, points.back()._z );
-    SW_EXPECT_TRUE( model.getRides()[0]._trackPoints.empty() );
+    const vector<float3>& listPoint = model.getRides()[2]._listTrackPoint;
+    SW_REQUIRE_TRUE( listPoint.size() > 2 );
+    SW_EXPECT_EQUAL( listPoint.front()._x, listPoint.back()._x );
+    SW_EXPECT_EQUAL( listPoint.front()._y, listPoint.back()._y );
+    SW_EXPECT_EQUAL( listPoint.front()._z, listPoint.back()._z );
+    SW_EXPECT_TRUE( model.getRides()[0]._listTrackPoint.empty() );
 }
 
 // 코스터를 더블클릭하면 스테이션(4 m)이 아니라 트랙 전체가 화면에 들어와야 한다(언리얼 · 유니티의 F 키가 범위를 담는 것과 같다).
@@ -180,7 +180,7 @@ SW_TEST_CASE( ParkLayoutViewModelTest, FocusHoldsTheWholeRide )
 
     const ParkRidePreview& coaster = model.getRides()[2];
     SW_EXPECT_TRUE( coaster.computeFocusRadius() > 20.0f );
-    for ( const float3& point : coaster._trackPoints )
+    for ( const float3& point : coaster._listTrackPoint )
     {
         SW_EXPECT_TRUE( float3::getDistance( coaster.computeFocusCenter(), point ) <= coaster.computeFocusRadius() + 0.01f );
     }
@@ -191,12 +191,12 @@ SW_TEST_CASE( ParkLayoutViewModelTest, CheckFindsOverlapsOnBothRides )
     ParkLayoutViewModel model;
     (void)Util::apply( model, Util::makeLayout( { Util::makeFlatRide( "a", "A", "0", "-10", "1" ), Util::makeFlatRide( "b", "B", "5", "-10", "1" ), Util::makeFlatRide( "c", "C", "50", "-10", "1" ) } ) );
     SW_REQUIRE_EQUAL( size_t{ 3 }, model.getRides().size() );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, model.getRides()[0]._issues.size() );
-    SW_EXPECT_TRUE( model.getRides()[0]._issues[0]._type == ParkRideIssueType::Overlap );
-    SW_EXPECT_EQUAL( 1u, model.getRides()[0]._issues[0]._otherRide );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, model.getRides()[1]._issues.size() );
-    SW_EXPECT_EQUAL( 0u, model.getRides()[1]._issues[0]._otherRide );
-    SW_EXPECT_TRUE( model.getRides()[2]._issues.empty() );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, model.getRides()[0]._listIssue.size() );
+    SW_EXPECT_TRUE( model.getRides()[0]._listIssue[0]._type == ParkRideIssueType::Overlap );
+    SW_EXPECT_EQUAL( 1u, model.getRides()[0]._listIssue[0]._otherRide );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, model.getRides()[1]._listIssue.size() );
+    SW_EXPECT_EQUAL( 0u, model.getRides()[1]._listIssue[0]._otherRide );
+    SW_EXPECT_TRUE( model.getRides()[2]._listIssue.empty() );
     SW_EXPECT_EQUAL( 2u, model.countIssues() );
 }
 
@@ -205,47 +205,47 @@ SW_TEST_CASE( ParkLayoutViewModelTest, CheckFindsEntranceInsideAndDuplicateID )
     ParkLayoutViewModel model;
     (void)Util::apply( model, Util::makeLayout( { Util::makeFlatRide( "a", "A", "0", "1", "1" ), Util::makeFlatRide( "b", "B", "50", "-10", "1" ), Util::makeFlatRide( "b", "B2", "100", "-10", "1" ) } ) );
     SW_REQUIRE_EQUAL( size_t{ 3 }, model.getRides().size() );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, model.getRides()[0]._issues.size() );
-    SW_EXPECT_TRUE( model.getRides()[0]._issues[0]._type == ParkRideIssueType::EntranceInsideFootprint );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, model.getRides()[1]._issues.size() );
-    SW_EXPECT_TRUE( model.getRides()[1]._issues[0]._type == ParkRideIssueType::DuplicateID );
-    SW_EXPECT_EQUAL( 2u, model.getRides()[1]._issues[0]._otherRide );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, model.getRides()[0]._listIssue.size() );
+    SW_EXPECT_TRUE( model.getRides()[0]._listIssue[0]._type == ParkRideIssueType::EntranceInsideFootprint );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, model.getRides()[1]._listIssue.size() );
+    SW_EXPECT_TRUE( model.getRides()[1]._listIssue[0]._type == ParkRideIssueType::DuplicateID );
+    SW_EXPECT_EQUAL( 2u, model.getRides()[1]._listIssue[0]._otherRide );
 }
 
 SW_TEST_CASE( ParkLayoutViewModelTest, RowsAreFilteredByNameOrIDAndSortedStably )
 {
     ParkLayoutViewModel model;
     (void)Util::apply( model, Util::makeCleanLayout() );
-    vector<uint32> rows;
+    vector<uint32> listRow;
 
-    model.collectRows( EditorListFilter{ "" }, ParkRideSortColumn::FileOrder, SortOrder::Ascending, rows );
-    SW_REQUIRE_EQUAL( size_t{ 3 }, rows.size() );
-    SW_EXPECT_EQUAL( 0u, rows[0] );
-    SW_EXPECT_EQUAL( 2u, rows[2] );
+    model.collectRows( EditorListFilter{ "" }, ParkRideSortColumn::FileOrder, SortOrder::Ascending, listRow );
+    SW_REQUIRE_EQUAL( size_t{ 3 }, listRow.size() );
+    SW_EXPECT_EQUAL( 0u, listRow[0] );
+    SW_EXPECT_EQUAL( 2u, listRow[2] );
 
-    model.collectRows( EditorListFilter{ "merry" }, ParkRideSortColumn::FileOrder, SortOrder::Ascending, rows );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, rows.size() );
-    SW_EXPECT_EQUAL( 1u, rows[0] );
-    model.collectRows( EditorListFilter{ "cups" }, ParkRideSortColumn::FileOrder, SortOrder::Ascending, rows );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, rows.size() );
-    SW_EXPECT_EQUAL( 0u, rows[0] );
+    model.collectRows( EditorListFilter{ "merry" }, ParkRideSortColumn::FileOrder, SortOrder::Ascending, listRow );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, listRow.size() );
+    SW_EXPECT_EQUAL( 1u, listRow[0] );
+    model.collectRows( EditorListFilter{ "cups" }, ParkRideSortColumn::FileOrder, SortOrder::Ascending, listRow );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, listRow.size() );
+    SW_EXPECT_EQUAL( 0u, listRow[0] );
 
-    model.collectRows( EditorListFilter{ "" }, ParkRideSortColumn::BuildCost, SortOrder::Ascending, rows );
-    SW_REQUIRE_EQUAL( size_t{ 3 }, rows.size() );
-    SW_EXPECT_EQUAL( 1u, rows[0] ); // 1500
-    SW_EXPECT_EQUAL( 0u, rows[1] ); // 2000
-    SW_EXPECT_EQUAL( 2u, rows[2] ); // 4000
-    model.collectRows( EditorListFilter{ "" }, ParkRideSortColumn::BuildCost, SortOrder::Descending, rows );
-    SW_EXPECT_EQUAL( 2u, rows[0] );
+    model.collectRows( EditorListFilter{ "" }, ParkRideSortColumn::BuildCost, SortOrder::Ascending, listRow );
+    SW_REQUIRE_EQUAL( size_t{ 3 }, listRow.size() );
+    SW_EXPECT_EQUAL( 1u, listRow[0] ); // 1500
+    SW_EXPECT_EQUAL( 0u, listRow[1] ); // 2000
+    SW_EXPECT_EQUAL( 2u, listRow[2] ); // 4000
+    model.collectRows( EditorListFilter{ "" }, ParkRideSortColumn::BuildCost, SortOrder::Descending, listRow );
+    SW_EXPECT_EQUAL( 2u, listRow[0] );
 
     // 값이 같으면 파일 순서다 — 평지 둘의 정원이 같다.
-    model.collectRows( EditorListFilter{ "" }, ParkRideSortColumn::Capacity, SortOrder::Ascending, rows );
-    SW_EXPECT_EQUAL( 0u, rows[0] );
-    SW_EXPECT_EQUAL( 1u, rows[1] );
+    model.collectRows( EditorListFilter{ "" }, ParkRideSortColumn::Capacity, SortOrder::Ascending, listRow );
+    SW_EXPECT_EQUAL( 0u, listRow[0] );
+    SW_EXPECT_EQUAL( 1u, listRow[1] );
 
-    model.collectRows( EditorListFilter{ "" }, ParkRideSortColumn::Name, SortOrder::Ascending, rows );
-    SW_EXPECT_EQUAL( 2u, rows[0] ); // Little Dipper
-    SW_EXPECT_EQUAL( 1u, rows[1] ); // Merry-Go-Round
+    model.collectRows( EditorListFilter{ "" }, ParkRideSortColumn::Name, SortOrder::Ascending, listRow );
+    SW_EXPECT_EQUAL( 2u, listRow[0] ); // Little Dipper
+    SW_EXPECT_EQUAL( 1u, listRow[1] ); // Merry-Go-Round
 }
 
 SW_TEST_CASE( ParkLayoutViewModelTest, SelectionSurvivesAReloadAndFollowsTheRide )
@@ -284,17 +284,17 @@ SW_TEST_CASE( ParkLayoutViewModelTest, SegmentsUseTheSelectedColorAndMarkEntranc
     colors._selected = float4{ 1.0f, 0.0f, 0.0f, 1.0f };
 
     EditorVisualizerDrawList            drawList;
-    const vector<EditorVisualizerLine>& segments = drawList._lines;
+    const vector<EditorVisualizerLine>& listSegment = drawList._listLine;
     model.appendSegments( colors, drawList );
-    SW_REQUIRE_EQUAL( size_t{ 12 + 1 + 3 }, segments.size() ); // 상자 12, 줄 입구 1, 정문 3
-    SW_EXPECT_EQUAL( 1.0f, segments[0]._color._y );            // 고르지 않은 놀이기구는 자기 색(흰색)이다
-    SW_EXPECT_EQUAL( -10.0f, segments[12]._from._z );          // 줄 입구
-    SW_EXPECT_EQUAL( 1.0f, segments.back()._color._y );
+    SW_REQUIRE_EQUAL( size_t{ 12 + 1 + 3 }, listSegment.size() ); // 상자 12, 줄 입구 1, 정문 3
+    SW_EXPECT_EQUAL( 1.0f, listSegment[0]._color._y );            // 고르지 않은 놀이기구는 자기 색(흰색)이다
+    SW_EXPECT_EQUAL( -10.0f, listSegment[12]._from._z );          // 줄 입구
+    SW_EXPECT_EQUAL( 1.0f, listSegment.back()._color._y );
 
     model.selectRide( 0 );
-    drawList._lines.clear();
+    drawList._listLine.clear();
     model.appendSegments( colors, drawList );
-    SW_EXPECT_EQUAL( 0.0f, segments[0]._color._y );
+    SW_EXPECT_EQUAL( 0.0f, listSegment[0]._color._y );
 }
 
 /** @brief [ParkLayoutViewModelTest] 바닥 영역 겹침은 게임의 땅 얻기와 같은 사각형이다 — 둥근 놀이기구 둘이 모서리만 닿아도(원으로는 떨어져 있어도) 겹친다 */

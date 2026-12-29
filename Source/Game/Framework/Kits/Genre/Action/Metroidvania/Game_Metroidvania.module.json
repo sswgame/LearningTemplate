@@ -2,7 +2,7 @@
     "_name": "Game_Metroidvania",
     "_type": "Kit",
     "_description": "메트로배니아 · 2D 소울라이크 키트 — 능력 잠금(몸 설정 · 길 잠금) · 지도(탐색률 · 지도 구매 · 아이템 표시 · 지점) · 휴식 · 시체 · 물약 · 스태미나 · 패리 · 강인도 · 부적",
-    "_dependencies": [
+    "_listDependency": [
         {
             "_name": "GameFramework"
         },
@@ -10,11 +10,11 @@
             "_name": "Game_ActionBase"
         }
     ],
-    "_configurations": [
+    "_listConfiguration": [
         "Dev",
         "Shipping"
     ],
-    "_targets": [
+    "_listTarget": [
         "Client",
         "Server"
     ]

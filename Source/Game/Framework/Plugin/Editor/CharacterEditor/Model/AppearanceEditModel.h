@@ -80,9 +80,9 @@ namespace sw::editor
         /** @brief @p other 가 @p param 과 같은 대칭 그룹의 다른 매개변수(같은 종류)이면 true 입니다. */
         static bool isSymmetryPartner( const CustomizationParamDef& param, const CustomizationParamDef& other );
         /** @brief 값을 정하고 대칭 그룹(좌우 귀)의 짝도 같은 값으로 바꿉니다. 짝은 자기 범위로 자릅니다. */
-        void setNumberSymmetric( const vector<CustomizationParamDef>& parameters, const CustomizationParamDef& param, float32 value );
+        void setNumberSymmetric( const vector<CustomizationParamDef>& listParameter, const CustomizationParamDef& param, float32 value );
         /** @brief 색을 정하고 대칭 그룹의 짝도 같은 색으로 바꿉니다. */
-        void setColorSymmetric( const vector<CustomizationParamDef>& parameters, const CustomizationParamDef& param, const float4& color );
+        void setColorSymmetric( const vector<CustomizationParamDef>& listParameter, const CustomizationParamDef& param, const float4& color );
         /** @brief 꾸미기 값을 지웁니다(스키마 기본값으로 돌아갑니다). 없으면 false 입니다. */
         [[nodiscard]] bool removeValue( const hashed_string& parameter );
         bool               setBodyType( const hashed_string& bodyType );
@@ -109,11 +109,11 @@ namespace sw::editor
         /**
          * @brief 슬롯에 입힐 수 있는 아이템 id 를 모읍니다 — 아이템 카탈로그의 장비 중 슬롯이 받는 종류(`accept`, 비면 슬롯 이름)와 같은 것. 카탈로그가 없으면 비어 있습니다.
          */
-        static void collectSlotItems( const AppearanceDatabase& database, const hashed_string& slot, vector<hashed_string>& outItems );
+        static void collectSlotItems( const AppearanceDatabase& database, const hashed_string& slot, vector<hashed_string>& outListItem );
         /** @brief 세트의 조각을 지금 몸 종류(`_bodyType`)에 맞춰 슬롯에 입힙니다(조각의 첫 아이템). 되돌리기 한 단계입니다. 세트가 없거나 바뀌는 것이 없으면 false 입니다. */
         bool equipSet( const AppearanceDatabase& database, const hashed_string& setID );
         /**
-         * @brief 지금 선택을 콘텐츠에 맞춰 펼쳐 봅니다(입혀 보기). 규칙 설명은 @p outResolved 의 `_traces`, 버려지거나 기본으로 돌아간 것은 @p outReport 에 있습니다.
+         * @brief 지금 선택을 콘텐츠에 맞춰 펼쳐 봅니다(입혀 보기). 규칙 설명은 @p outResolved 의 `_listTrace`, 버려지거나 기본으로 돌아간 것은 @p outReport 에 있습니다.
          * @details 아무것도 바꾸지 않습니다. 몸 종류 · 규칙 판정에 쓰는 현재 외형(`current`)은 비어 있다고 본다 — 전체 선택은 기준 프리셋이 시드이다.
          */
         void previewResolved( const AppearanceDatabase& database, ResolvedAppearance& outResolved, AppearanceSelectionReport& outReport ) const;

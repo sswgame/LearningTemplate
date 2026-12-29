@@ -1,8 +1,8 @@
 <AssetMeta _guid="8719b9d19bec19486afb8725f484d869" _source="smoke_04.png">
-	<_importOverrides>
+	<_listImportOverride>
 		<AssetImportOverride _key="type" _value="&quot;&quot;Color&quot;&quot;" />
-	</_importOverrides>
-	<_outputs>
+	</_listImportOverride>
+	<_listOutput>
 		<AssetImportOutput _name=".dds" _guid="fc441c743c5ba08b2cea30d58bbc255f" />
-	</_outputs>
+	</_listOutput>
 </AssetMeta>

@@ -141,20 +141,20 @@ namespace sw
         PROPERTY( Required )
         string _name{};
         PROPERTY( Name = "types" )
-        vector<hashed_string> _types{}; ///< 1~2개
+        vector<hashed_string> _listType{}; ///< 1~2개
         PROPERTY( Name = "eggGroups" )
-        vector<hashed_string> _eggGroups{}; ///< 알 그룹(포켓몬). 하나라도 겹치는 둘이 알을 낳고, 없으면 낳지 못한다
+        vector<hashed_string> _listEggGroup{}; ///< 알 그룹(포켓몬). 하나라도 겹치는 둘이 알을 낳고, 없으면 낳지 못한다
         PROPERTY( Min = 0 )
         int32 _hatchSteps{ 20 }; ///< 이 종의 알이 부화하기까지 파티에 든 채 걷는 걸음 수. 0 이면 받자마자 태어난다
         PROPERTY( RepeatedElement, Name = "Learn" )
-        vector<MonsterLearnEntry> _learns{}; ///< 레벨 오름차순
+        vector<MonsterLearnEntry> _listLearn{}; ///< 레벨 오름차순
         PROPERTY( RepeatedElement, Name = "Evolve" )
-        vector<EvolutionDef> _evolutions{};
+        vector<EvolutionDef> _listEvolution{};
         // 능력치 여섯 칸은 HP · 공격 · 방어 · 특공 · 특방 · 스피드 차례다(`MonsterStat`).
         PROPERTY( Required, Name = "stats", Min = 1 )
-        int32 _baseStats[kMonsterStatCount]{ 50, 50, 50, 50, 50, 50 };
+        int32 _arrBaseStat[kMonsterStatCount]{ 50, 50, 50, 50, 50, 50 };
         PROPERTY( Name = "evYield", Min = 0 )
-        int32 _evYields[kMonsterStatCount]{ 0, 0, 0, 0, 0, 0 }; ///< 쓰러뜨린 쪽이 받는 노력치
+        int32 _arrEvYield[kMonsterStatCount]{ 0, 0, 0, 0, 0, 0 }; ///< 쓰러뜨린 쪽이 받는 노력치
         PROPERTY( Min = 1, Max = 255 )
         int32 _catchRate{ 45 }; ///< 1..255
         PROPERTY( Min = 1 )
@@ -245,7 +245,7 @@ namespace sw
         PROPERTY( Name = "weaken" )
         hashed_string _weakenedType{}; ///< 이 타입 기술은 `MonsterBattleRules::_weatherPenaltyScale` 배
         PROPERTY( Name = "immune" )
-        vector<hashed_string> _chipImmuneTypes{}; ///< 턴 끝 피해를 받지 않는 타입
+        vector<hashed_string> _listChipImmuneType{}; ///< 턴 끝 피해를 받지 않는 타입
         PROPERTY( Name = "chip", Min = 0 )
         int32 _chipDivisor{ 0 }; ///< 턴 끝에 최대 HP 를 이 값으로 나눈 만큼 잃는다(0이면 없음)
         PROPERTY( Min = 1 )
@@ -262,7 +262,7 @@ namespace sw
         REFLECT_BODY();
 
         PROPERTY( Name = "critDivisor", Min = 1 )
-        vector<int32> _critDivisors{ 24, 8, 2 }; ///< 급소 단계마다의 확률 분모(단계가 넘치면 반드시 급소)
+        vector<int32> _listCritDivisor{ 24, 8, 2 }; ///< 급소 단계마다의 확률 분모(단계가 넘치면 반드시 급소)
         PROPERTY( Min = 0 )
         int32 _levelFactor{ 2 }; ///< 피해 = (레벨 × 이 값 / `_levelDivisor` + `_levelBase`) × 위력 × 공격 / 방어 / `_powerDivisor` + `_damageBase`
         PROPERTY( Min = 1 )
@@ -362,9 +362,9 @@ namespace sw
         PROPERTY( Required )
         hashed_string _area{};
         PROPERTY( Name = "time" )
-        vector<hashed_string> _times{}; ///< 비어 있으면 아무 때나
+        vector<hashed_string> _listTime{}; ///< 비어 있으면 아무 때나
         PROPERTY( RepeatedElement, Name = "Slot" )
-        vector<MonsterEncounterSlot> _slots{};
+        vector<MonsterEncounterSlot> _listSlot{};
     };
 
     /** @brief `<StatusImmunity>` 한 줄입니다. 이 타입들은 이 상태에 걸리지 않습니다. */
@@ -376,7 +376,7 @@ namespace sw
         PROPERTY( Required )
         MonsterStatus _status{ MonsterStatus::None };
         PROPERTY( Name = "types" )
-        vector<hashed_string> _types{};
+        vector<hashed_string> _listType{};
     };
 
     /**
@@ -410,7 +410,7 @@ namespace sw
         MonsterCollectorCatalog();
 
         /** @brief 경험치 그룹의 곡선입니다(표 곡선, 최고 레벨 `kMaxLevel`). 총 경험치는 `computeTotalXP`, 레벨은 `computeLevel` 이 낸다. */
-        const ExperienceCurve& getXPCurve( MonsterExperienceGroup group ) const { return _expCurves[static_cast<size_t>( group )]; }
+        const ExperienceCurve& getXPCurve( MonsterExperienceGroup group ) const { return _arrExpCurve[static_cast<size_t>( group )]; }
 
         /**
          * @brief 지역과 시간대에 맞는 모든 테이블의 슬롯을 모아 가중치로 하나를 뽑고, 레벨을 범위 안에서 굴립니다.
@@ -419,7 +419,7 @@ namespace sw
         [[nodiscard]] bool rollEncounter( const hashed_string& area, const hashed_string& timeOfDay, DeterministicRandom32& random, hashed_string& outSpeciesID,
                                           int32& outLevel ) const;
         /** @brief @p type 이 @p status 에 면역인지 반환합니다(불꽃은 화상, 전기는 마비 등). */
-        bool isStatusImmune( MonsterStatus status, const vector<hashed_string>& types ) const;
+        bool isStatusImmune( MonsterStatus status, const vector<hashed_string>& listType ) const;
 
         const MonsterSpeciesDef*         findSpecies( const hashed_string& id ) const { return _speciesCatalog.find( id ); }
         const vector<MonsterSpeciesDef>& getSpecies() const { return _speciesCatalog.getAll(); }
@@ -436,7 +436,7 @@ namespace sw
         /** @brief 이름("Attack", "SpecialDefense" 등)을 능력치로 읽습니다. 모르는 이름이면 false 를 반환합니다. */
         [[nodiscard]] static bool parseStat( string_view text, MonsterStat& outStat );
         /** @brief 두 타입 목록에 같은 타입이 하나라도 있는지입니다(상태이상 · 날씨 면역 판정). */
-        [[nodiscard]] static bool hasSharedType( const vector<hashed_string>& types, const vector<hashed_string>& otherTypes );
+        [[nodiscard]] static bool hasSharedType( const vector<hashed_string>& listType, const vector<hashed_string>& listOtherType );
 
     private:
         static constexpr const utf8* kXMLRootName = "MonsterCollectorCatalog"; ///< 루트 원소(`XMLCatalog`)
@@ -457,10 +457,10 @@ namespace sw
         GameCatalog<MonsterWeatherDef>   _weatherCatalog{ _elementRows.add<&MonsterCollectorCatalog::_weatherCatalog>( "Weather" ) };
         GameCatalog<MonsterEncounterDef> _encounterCatalog;
         GameCatalog<MonsterTraitDef>     _traitCatalog;
-        vector<MonsterStatusImmunityDef> _statusImmunities;
+        vector<MonsterStatusImmunityDef> _listStatusImmunity;
         MonsterBattleRules               _battleRules{ _elementRows.add<&MonsterCollectorCatalog::_battleRules>( "Rules" ) };
         BondRules                        _friendshipRules;
-        ExperienceCurve                  _expCurves[3]; ///< `MonsterExperienceGroup` 순서(빠름 · 보통 · 느림)
+        ExperienceCurve                  _arrExpCurve[3]; ///< `MonsterExperienceGroup` 순서(빠름 · 보통 · 느림)
     };
 
     /** @brief 공유 캐시는 이 카탈로그의 .cpp 가 인스턴스화합니다. 쓰는 쪽은 사본을 읽지 않고 `SharedAssetCache<MonsterCollectorCatalog>::load` 로 한 벌을 받습니다. */

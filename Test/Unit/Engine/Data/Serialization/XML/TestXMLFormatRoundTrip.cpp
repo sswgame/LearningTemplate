@@ -8,7 +8,7 @@ SW_TEST_FILE_BEGIN( TestXMLFormatRoundTrip )
 
 namespace
 {
-    const sw::FormatSample kFormatSamples[] = {
+    const sw::FormatSample kArrFormatSample[] = {
         { "sw::RigTargetListParams", R"(<targets><item name="a" bone="hand" translation="1, 2, 3" rotation="10, 20, 30"/><item name="b" trace_from="hand" trace_direction="0, 0, 1" trace_distance="2" surface_offset="0.5" blend_speed="4"/><item name="c" skeletalMesh="weapon" socket="grip" space="hand"/><item name="d" object="door"/><item name="e" point="true"/></targets>)" },
         { "sw::RigConstraintParams", R"(<item type="T" name="n" weight="0.5" weight_curve="curve" weight_slot="slot" max_lod="2" enabled="false" bone="hand" target="t" maintain_offset="true"/>)" },
         { "sw::RigCopyTransformParams", R"(<item type="T" name="n" bone="hand" target="t" position="false" rotation="false"/>)" },
@@ -65,7 +65,7 @@ namespace
  * @brief [XMLFormatRoundTripTest] 견본을 읽어 쓴 원소는 견본과 꼴이 같고(적은 칸이 빠지지도 늘지도 않는다), 그 글을 다시 읽어 쓰면 값까지 같다
  * @details 형식은 이름으로 찾는다 — 공개 헤더에 없는 칸 구조체(카탈로그 .cpp 안의 줄)도 같은 표로 본다. 결함이면 읽는 칸을 쓰기가 잃거나 쓴 값을 읽기가 못 받는다.
  */
-SW_TEST_CASE_EACH( XMLFormatRoundTripTest, SampleSurvivesRewrite, kFormatSamples )
+SW_TEST_CASE_EACH( XMLFormatRoundTripTest, SampleSurvivesRewrite, kArrFormatSample )
 {
     sw::FormatRoundTripTestUtil::expectXMLSurvivesRewrite( param._pTypeName, param._pXML );
 }

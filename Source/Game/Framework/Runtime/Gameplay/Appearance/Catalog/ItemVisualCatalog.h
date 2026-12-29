@@ -46,7 +46,7 @@ namespace sw
         REFLECT_BODY();
 
         PROPERTY( Name = "bodies" )
-        vector<hashed_string> _bodies{}; ///< 몸 외형 id(`CharacterAppearance` 의 `body`)
+        vector<hashed_string> _listBody{}; ///< 몸 외형 id(`CharacterAppearance` 의 `body`)
         PROPERTY( Required )
         hashed_string _visual{}; ///< 그 몸이 입을 외형(자기 `<ForBody>` 가 없어야 한다 — 한 단계만)
     };
@@ -57,11 +57,11 @@ namespace sw
     {
         REFLECT_BODY();
 
-        vector<AppearancePartDef>        _parts{};
-        vector<AppearanceStateDef>       _states{};
-        vector<AppearanceDamageLevelDef> _damageStages{}; ///< 임계값 오름차순
-        vector<BodyChannelLayerDef>      _bodyChannels{}; ///< 입고 있는 동안 몸 채널에 얹는 층(`<BodyChannel>` — 가슴 조임 · 어깨 폭 · 굽 높이). 뼈 이름은 모른다
-        vector<ItemVisualBodyVariant>    _bodyVariants{}; ///< 몸마다 다른 외형(`<ForBody>`)
+        vector<AppearancePartDef>        _listPart{};
+        vector<AppearanceStateDef>       _listState{};
+        vector<AppearanceDamageLevelDef> _listDamageStage{}; ///< 임계값 오름차순
+        vector<BodyChannelLayerDef>      _listBodyChannel{}; ///< 입고 있는 동안 몸 채널에 얹는 층(`<BodyChannel>` — 가슴 조임 · 어깨 폭 · 굽 높이). 뼈 이름은 모른다
+        vector<ItemVisualBodyVariant>    _listBodyVariant{}; ///< 몸마다 다른 외형(`<ForBody>`)
         PROPERTY()
         TagContainer _tags{}; ///< 외형 규칙이 참조하는 태그(`Helmet.FullFace`, `Sleeve.Long`). 형상 변경이면 보이는 외형의 태그를 쓴다
         PROPERTY( Required )

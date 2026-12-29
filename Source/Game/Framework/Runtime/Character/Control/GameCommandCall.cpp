@@ -69,24 +69,24 @@ namespace sw
             SW_LOG_ERROR_ID( "GameCommand.CallUnknown", "'%#' 에 명령 함수 '%#' 이 없습니다 — 결과 형식이 '%#' 인 `FUNCTION( Command )` 만 명령입니다", type._name.c_str(), functionName.c_str(), resultTypeName.c_str() );
             return false;
         }
-        vector<ReflectedValue> arguments;
-        arguments.reserve( pFunction->_parameters.size() );
-        for ( const FunctionParameterInfo& parameter : pFunction->_parameters )
+        vector<ReflectedValue> listArgument;
+        listArgument.reserve( pFunction->_listParameter.size() );
+        for ( const FunctionParameterInfo& parameter : pFunction->_listParameter )
         {
             const ReflectBuiltinIndex builtinIndex = parameter._pType != nullptr ? parameter._pType->_builtinIndex : ReflectBuiltinIndex::kNone;
             const bool                bText        = builtinIndex == ReflectBuiltinOf<string>::kIndex || builtinIndex == ReflectBuiltinOf<hashed_string>::kIndex;
             string                    text;
             if ( builtinIndex == ReflectBuiltinOf<int32>::kIndex )
             {
-                arguments.push_back( ReflectedValue::make( reader.readVarInt<int32>() ) );
+                listArgument.push_back( ReflectedValue::make( reader.readVarInt<int32>() ) );
             }
             else if ( builtinIndex == ReflectBuiltinOf<float32>::kIndex )
             {
-                arguments.push_back( ReflectedValue::make( reader.readFiniteFloat() ) );
+                listArgument.push_back( ReflectedValue::make( reader.readFiniteFloat() ) );
             }
             else if ( bText && readCommandText( reader, text ) )
             {
-                arguments.push_back( ReflectedValue::makeText( text ) );
+                listArgument.push_back( ReflectedValue::makeText( text ) );
             }
             else
             {
@@ -100,7 +100,7 @@ namespace sw
             SW_LOG_ERROR_ID( "GameCommand.CallBroken", "'%#' 의 명령 호출 바이트가 깨졌습니다(%# 의 인자) — 부르지 않습니다", type._name.c_str(), pFunction->_name.c_str() );
             return false;
         }
-        const ReflectCallResult called = ReflectionInvoke::call( *pFunction, pInstance, arguments, &outResult );
+        const ReflectCallResult called = ReflectionInvoke::call( *pFunction, pInstance, listArgument, &outResult );
         if ( called != ReflectCallResult::Ok )
             SW_LOG_ERROR_ID( "GameCommand.CallFailed", "명령 함수 %#::%# 을 부르지 못했습니다: %#", type._name.c_str(), pFunction->_name.c_str(), getEnumName( called ) );
         return called == ReflectCallResult::Ok;

@@ -33,7 +33,7 @@ namespace
 
         [[nodiscard]] static bool hasDefine( const Material& material, string_view define )
         {
-            return VectorUtil::contains( material.getPermutations()._alwaysDefines, string( define ) );
+            return VectorUtil::contains( material.getPermutations()._listAlwaysDefine, string( define ) );
         }
 
         /**
@@ -50,18 +50,18 @@ namespace
         /** @brief @p pFolder (프로젝트 기준) 의 .material 을 모두 에셋 id 로 읽습니다(`_base` 를 펼친 결과). 하나라도 못 읽으면 실패를 남긴다. */
         [[nodiscard]] static vector<LoadedMaterial> loadAll( const utf8* pFolder )
         {
-            vector<LoadedMaterial>                   loadedList;
-            vector<AbsolutePath>                     paths;
+            vector<LoadedMaterial>                   listLoaded;
+            vector<AbsolutePath>                     listPath;
             StringBuilder<constant::buffer::kMax256> folder;
             folder.appendFormat( "%#/%#", ProcessRoots::get()._project.str(), pFolder );
-            SW_EXPECT_TRUE( FileUtil::collectFiles( FileUtil::toDiskPath( folder.view() ), ".material", paths, ScanDepth::Recursive ) );
-            for ( const AbsolutePath& path : paths )
+            SW_EXPECT_TRUE( FileUtil::collectFiles( FileUtil::toDiskPath( folder.view() ), ".material", listPath, ScanDepth::Recursive ) );
+            for ( const AbsolutePath& path : listPath )
             {
                 LoadedMaterial loaded{ AssetPaths::toContentAssetID( ProcessRoots::get()._content, path.str() ), Material::create() };
                 SW_EXPECT_TRUE_MSG( loaded._material->loadFromAsset( AssetID{ loaded._id } ), loaded._id.c_str() );
-                loadedList.push_back( std::move( loaded ) );
+                listLoaded.push_back( std::move( loaded ) );
             }
-            return loadedList;
+            return listLoaded;
         }
 
         /** @brief 머티리얼 텍스처 칸 @p pName 의 에셋 id 입니다. 칸이 없거나 비었으면 빈 글입니다. */
@@ -76,11 +76,11 @@ namespace
 /** @brief [MaterialLibraryTest] 모든 프리셋이 읽히고 뿌리와 같은 셰이더 · 같은 프로퍼티 순서다(셰이더 구조체와 1:1 — 프리셋이 칸을 더하거나 빼지 않는다) */
 SW_TEST_CASE( MaterialLibraryTest, EveryPresetLoadsWithTheRootLayout )
 {
-    const vector<MaterialLibraryTestUtil::LoadedMaterial> loadedList = MaterialLibraryTestUtil::loadAll( MaterialLibraryTestUtil::kLibraryFolder );
-    SW_REQUIRE_TRUE( loadedList.size() > 40 );
+    const vector<MaterialLibraryTestUtil::LoadedMaterial> listLoaded = MaterialLibraryTestUtil::loadAll( MaterialLibraryTestUtil::kLibraryFolder );
+    SW_REQUIRE_TRUE( listLoaded.size() > 40 );
     const shared_ptr<Material> root = Material::create();
     SW_REQUIRE_TRUE( root->loadFromAsset( AssetID{ MaterialLibraryTestUtil::kRootID } ) );
-    for ( const MaterialLibraryTestUtil::LoadedMaterial& loaded : loadedList )
+    for ( const MaterialLibraryTestUtil::LoadedMaterial& loaded : listLoaded )
     {
         const Material& material = *loaded._material;
         SW_EXPECT_TRUE_MSG( material.getShaderPath() == root->getShaderPath(), loaded._id.c_str() );
@@ -112,7 +112,7 @@ SW_TEST_CASE( MaterialLibraryTest, FeatureCombinationsMatchTheirRenderState )
         }
         // 무늬 define 은 하나만 — 둘이면 셰이더의 #elif 가 첫째만 고른다.
         int32 patternCount = 0;
-        for ( const string& define : material.getPermutations()._alwaysDefines )
+        for ( const string& define : material.getPermutations()._listAlwaysDefine )
         {
             patternCount += StringUtil::startsWith( define, "MATERIAL_PATTERN_" ) ? 1 : 0;
         }
@@ -130,12 +130,12 @@ SW_TEST_CASE( MaterialLibraryTest, FeatureCombinationsMatchTheirRenderState )
 SW_TEST_CASE( MaterialLibraryTest, TerrainMaterialsDeformVertices )
 {
     static constexpr const utf8*             kTerrainShader = "engine/shaders/surface/terrain.hlsl";
-    vector<AbsolutePath>                     paths;
+    vector<AbsolutePath>                     listPath;
     StringBuilder<constant::buffer::kMax256> folder;
     folder.appendFormat( "%#/Content/engine/resource/materials", ProcessRoots::get()._project.str() );
-    SW_REQUIRE_TRUE( FileUtil::collectFiles( FileUtil::toDiskPath( folder.view() ), ".material", paths, ScanDepth::Recursive ) );
+    SW_REQUIRE_TRUE( FileUtil::collectFiles( FileUtil::toDiskPath( folder.view() ), ".material", listPath, ScanDepth::Recursive ) );
     uint32 terrainCount = 0;
-    for ( const AbsolutePath& path : paths )
+    for ( const AbsolutePath& path : listPath )
     {
         const string               id       = AssetPaths::toContentAssetID( ProcessRoots::get()._content, path.str() );
         const shared_ptr<Material> material = Material::create();
@@ -165,7 +165,7 @@ SW_TEST_CASE( MaterialLibraryTest, RootDeclaresSkinLayerSurfaceMap )
 SW_TEST_CASE( MaterialLibraryTest, UbcAppearanceKeepsTheImportedSurface )
 {
     // 옷 하나를 부위 모델 여럿이 나눠 쓴다 — 짝은 이름이 아니라 같은 색 맵으로 찾아 부위마다 다 본다.
-    const vector<MaterialLibraryTestUtil::LoadedMaterial> importedList = MaterialLibraryTestUtil::loadAll( MaterialLibraryTestUtil::kImportedFolder );
+    const vector<MaterialLibraryTestUtil::LoadedMaterial> listImported = MaterialLibraryTestUtil::loadAll( MaterialLibraryTestUtil::kImportedFolder );
     for ( const utf8* pAppearanceName : { "ubc_peasant", "ubc_ranger", "ubc_male_skin", "ubc_female_skin", "ubc_regular_female_skin", "ubc_regular_male_skin" } )
     {
         StringBuilder<constant::buffer::kMax256> appearancePath;
@@ -175,7 +175,7 @@ SW_TEST_CASE( MaterialLibraryTest, UbcAppearanceKeepsTheImportedSurface )
         const string albedoMap = MaterialLibraryTestUtil::findTexture( *appearance, "_albedoMap" );
         SW_REQUIRE_FALSE( albedoMap.empty() );
         uint32 pairCount = 0;
-        for ( const MaterialLibraryTestUtil::LoadedMaterial& imported : importedList )
+        for ( const MaterialLibraryTestUtil::LoadedMaterial& imported : listImported )
         {
             if ( MaterialLibraryTestUtil::findTexture( *imported._material, "_albedoMap" ) != albedoMap )
                 continue;
@@ -205,13 +205,13 @@ SW_TEST_CASE( MaterialLibraryTest, LayeredShadingModelMatchesLobeValues )
 {
     static constexpr const utf8*             kEnvironmentShader = "engine/shaders/surface/environment_surface.hlsl";
     static constexpr const utf8*             kAppearanceShader  = "engine/shaders/appearance/appearance_lit.hlsl";
-    vector<AbsolutePath>                     paths;
+    vector<AbsolutePath>                     listPath;
     StringBuilder<constant::buffer::kMax256> folder;
     folder.appendFormat( "%#/Content/engine/resource/materials", ProcessRoots::get()._project.str() );
-    SW_REQUIRE_TRUE( FileUtil::collectFiles( FileUtil::toDiskPath( folder.view() ), ".material", paths, ScanDepth::Recursive ) );
+    SW_REQUIRE_TRUE( FileUtil::collectFiles( FileUtil::toDiskPath( folder.view() ), ".material", listPath, ScanDepth::Recursive ) );
     uint32 coatCount        = 0;
     uint32 anisotropicCount = 0;
-    for ( const AbsolutePath& path : paths )
+    for ( const AbsolutePath& path : listPath )
     {
         const string               id       = AssetPaths::toContentAssetID( ProcessRoots::get()._content, path.str() );
         const shared_ptr<Material> material = Material::create();

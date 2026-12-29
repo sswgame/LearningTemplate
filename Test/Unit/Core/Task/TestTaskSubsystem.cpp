@@ -83,11 +83,11 @@ namespace
         if ( manager.initialize( kWorkerCount ) == false )
             return;
         {
-            sw::vector<sw::TaskGroupHandle> taskGroups;
-            taskGroups.reserve( groupCount );
+            sw::vector<sw::TaskGroupHandle> listTaskGroup;
+            listTaskGroup.reserve( groupCount );
             for ( uint32 index = 0; index < groupCount; ++index )
             {
-                taskGroups.push_back( manager.createTaskGroup() );
+                listTaskGroup.push_back( manager.createTaskGroup() );
             }
         }
         manager.shutdown();
@@ -102,26 +102,26 @@ namespace
         static constexpr uint32 kCapacity = 256;
 
         sw::atomic<uint32> _count{ 0 };
-        sw::atomic<uint64> _calls[kCapacity]{}; ///< 여러 스레드가 쓴다 — 레이스 탐지기가 붙은 sw::array 대신 C 배열(Core/Container/array.h 머리말)
+        sw::atomic<uint64> _arrCall[kCapacity]{}; ///< 여러 스레드가 쓴다 — 레이스 탐지기가 붙은 sw::array 대신 C 배열(Core/Container/array.h 머리말)
 
         void record( uint32 start, uint32 end )
         {
             const uint32 slot = _count.fetch_add( 1, std::memory_order_relaxed );
             if ( slot < kCapacity )
-                _calls[slot].store( ( static_cast<uint64>( start ) << 32 ) | end, std::memory_order_relaxed );
+                _arrCall[slot].store( ( static_cast<uint64>( start ) << 32 ) | end, std::memory_order_relaxed );
         }
 
         /** @brief 부른 차례의 구간 목록입니다(호출이 모두 끝난 뒤에 읽는다). */
         sw::vector<sw::pair<uint32, uint32>> list() const
         {
-            sw::vector<sw::pair<uint32, uint32>> calls;
+            sw::vector<sw::pair<uint32, uint32>> listCall;
             const uint32                          count = sw::MathUtil::min( _count.load(), kCapacity );
             for ( uint32 index = 0; index < count; ++index )
             {
-                const uint64 packed = _calls[index].load();
-                calls.emplace_back( static_cast<uint32>( packed >> 32 ), static_cast<uint32>( packed & 0xFFFFFFFFu ) );
+                const uint64 packed = _arrCall[index].load();
+                listCall.emplace_back( static_cast<uint32>( packed >> 32 ), static_cast<uint32>( packed & 0xFFFFFFFFu ) );
             }
-            return calls;
+            return listCall;
         }
     };
 
@@ -446,12 +446,12 @@ SW_TEST_CASE( TaskManagerTest, ParallelCoversEveryIndexExactlyOnce )
     SW_REQUIRE_TRUE( manager.initialize( kWorkerCount ) );
 
     constexpr uint32              kCount = 1000;
-    sw::vector<sw::atomic<int32>> hits( kCount );
+    sw::vector<sw::atomic<int32>> listHit( kCount );
 
     // 워커 안에서는 `sw::vector` 를 첨자로 만지지 않는다. `operator[]` 에 레이스 탐지기가
     // 붙어 있어서, 여러 워커가 동시에 들어오면 그것이 먼저 울린다(진짜 레이스는 없다 —
     // 원소가 원자라 원소별 접근은 안전하다). 시작 전에 주소만 한 번 받아 둔다.
-    sw::atomic<int32>* pHit = hits.data();
+    sw::atomic<int32>* pHit = listHit.data();
 
     sw::TaskHandle handle = manager.emplaceParallel( "Cover", kCount,
                                                      SW_DELEGATE_LAMBDA( sw::ParallelTaskDelegate, [pHit]( uint32 index )
@@ -490,10 +490,10 @@ SW_TEST_CASE( TaskManagerTest, ParallelBlockCoversTheWholeRangeExactlyOnce )
 
     constexpr uint32              kBeginIndex = 7;
     constexpr uint32              kEndIndex   = 1007;
-    sw::vector<sw::atomic<int32>> hits( kEndIndex );
+    sw::vector<sw::atomic<int32>> listHit( kEndIndex );
 
     // 위 케이스와 같은 이유로 주소를 미리 받는다(`operator[]` 의 레이스 탐지기를 피한다).
-    sw::atomic<int32>* pHit = hits.data();
+    sw::atomic<int32>* pHit = listHit.data();
 
     sw::TaskHandle handle = manager.emplaceParallelBlock( kBeginIndex, kEndIndex,
                                                           SW_DELEGATE_LAMBDA( sw::ParallelBlockDelegate, [pHit]( uint32 start, uint32 end )
@@ -666,8 +666,8 @@ SW_TEST_CASE( TaskManagerTest, WhenAnyOnAStoppedManagerReturnsAnEmptyHandle )
 
     SW_EXPECT_LOG( "Task.EmplaceRefused" );
     sw::TaskSubsystem                idleManager; // 초기화하지 않았다 — 노드를 만들지 못한다
-    const sw::vector<sw::TaskHandle> inputs{ input };
-    const sw::TaskHandle             next = idleManager.whenAny( inputs, sw::TaskDelegate{} );
+    const sw::vector<sw::TaskHandle> listInput{ input };
+    const sw::TaskHandle             next = idleManager.whenAny( listInput, sw::TaskDelegate{} );
     SW_EXPECT_FALSE( next.isValid() );
 
     input.submit();
@@ -784,25 +784,25 @@ SW_TEST_CASE( TaskManagerTest, WhenAllRunsOnceAfterEveryDependency )
     sw::atomic<int32> continuationCount{ 0 };
     sw::atomic<int32> observedAtContinuation{ -1 };
 
-    sw::vector<sw::TaskHandle> taskList;
-    taskList.reserve( kDependencyCount );
+    sw::vector<sw::TaskHandle> listTask;
+    listTask.reserve( kDependencyCount );
     for ( int32 index = 0; index < kDependencyCount; ++index )
     {
-        taskList.push_back( manager.emplaceTask( "Dep", SW_DELEGATE_LAMBDA( sw::TaskDelegate, [&finishedCount]()
+        listTask.push_back( manager.emplaceTask( "Dep", SW_DELEGATE_LAMBDA( sw::TaskDelegate, [&finishedCount]()
         {
             sw::ThreadUtil::sleep( sw::Duration::fromMilliseconds( 2 ) );
             finishedCount.fetch_add( 1, std::memory_order_release );
         } ) ) );
     }
 
-    sw::TaskHandle joined = manager.whenAll( taskList,
+    sw::TaskHandle joined = manager.whenAll( listTask,
                                              SW_DELEGATE_LAMBDA( sw::TaskDelegate, [&finishedCount, &continuationCount, &observedAtContinuation]()
     {
         observedAtContinuation.store( finishedCount.load( std::memory_order_acquire ), std::memory_order_release );
         continuationCount.fetch_add( 1, std::memory_order_release );
     } ) );
 
-    for ( sw::TaskHandle& task : taskList )
+    for ( sw::TaskHandle& task : listTask )
     {
         task.submit();
     }
@@ -872,11 +872,11 @@ SW_TEST_CASE( TaskManagerTest, ConcurrentSubmitLosesNothing )
     constexpr int32   kPerProducer   = 500;
     sw::atomic<int32> ranCount{ 0 };
 
-    sw::vector<sw::thread> producers;
-    producers.reserve( kProducerCount );
+    sw::vector<sw::thread> listProducer;
+    listProducer.reserve( kProducerCount );
     for ( int32 producerIndex = 0; producerIndex < kProducerCount; ++producerIndex )
     {
-        producers.emplace_back( sw::ThreadTestAccess::getKey(), "TestWorker", [&manager, &ranCount]()
+        listProducer.emplace_back( sw::ThreadTestAccess::getKey(), "TestWorker", [&manager, &ranCount]()
         {
             for ( int32 index = 0; index < kPerProducer; ++index )
             {
@@ -888,7 +888,7 @@ SW_TEST_CASE( TaskManagerTest, ConcurrentSubmitLosesNothing )
             }
         } );
     }
-    for ( sw::thread& producer : producers )
+    for ( sw::thread& producer : listProducer )
     {
         producer.join();
     }
@@ -928,7 +928,7 @@ SW_TEST_CASE( TaskManagerTest, DestroyedManagerReturnsItsTaskGroupNodes )
     // 임계값을 태스크 그룹 수로 둔 것은 로거가 아직 안 비운 메시지 같은 잡음을 결함으로 읽지 않기 위해서다.
     const uint64                                     leaked = after > before ? after - before : 0;
     sw::StringBuilder<sw::constant::buffer::kMax256> textBuilder;
-    textBuilder.appendFormat( "%# live allocations remain after the manager is destroyed - %# taskGroups were not returned", leaked, kLeakProbeGroupCount );
+    textBuilder.appendFormat( "%# live allocations remain after the manager is destroyed - %# listTaskGroup were not returned", leaked, kLeakProbeGroupCount );
     SW_EXPECT_TRUE_MSG( leaked < kLeakProbeGroupCount,
                         textBuilder.toString() );
 }
@@ -1040,8 +1040,8 @@ SW_TEST_CASE( TaskManagerTest, RunParallelInsideWorkerTaskCoversEveryIndex )
         SW_REQUIRE_TRUE( manager.initialize( workerCount ) );
 
         constexpr uint32              kCount = 2048;
-        sw::vector<sw::atomic<int32>> hits( kCount );
-        sw::atomic<int32>*            pHit = hits.data();
+        sw::vector<sw::atomic<int32>> listHit( kCount );
+        sw::atomic<int32>*            pHit = listHit.data();
         sw::atomic<bool>              bReturned{ false };
 
         sw::TaskHandle outer = manager.emplaceTask( "NestedParallel", SW_DELEGATE_LAMBDA( sw::TaskDelegate, [&manager, pHit, &bReturned]()
@@ -1191,8 +1191,8 @@ SW_TEST_CASE( TaskManagerTest, ParallelParentWithMainAffinityCompletesOnMainOnly
     SW_REQUIRE_TRUE( manager.initialize( kWorkerCount ) );
 
     constexpr uint32              kCount = 512;
-    sw::vector<sw::atomic<int32>> hits( kCount );
-    sw::atomic<int32>*            pHit = hits.data();
+    sw::vector<sw::atomic<int32>> listHit( kCount );
+    sw::atomic<int32>*            pHit = listHit.data();
 
     sw::TaskGroupHandle taskGroup  = manager.createTaskGroup();
     sw::TaskHandle      handle = manager.emplaceParallel( "MainParentGroup", kCount,
@@ -1278,13 +1278,13 @@ SW_TEST_CASE( TaskManagerTest, SuccessorAddedAfterCompletionStillRuns )
     SW_REQUIRE_TRUE( first.runBefore( late ) );
     late.submit();
 
-    sw::vector<sw::TaskHandle> doneList{ first };
-    sw::TaskHandle             all = manager.whenAll( doneList, SW_DELEGATE_LAMBDA( sw::TaskDelegate, [&ranCount]()
+    sw::vector<sw::TaskHandle> listDone{ first };
+    sw::TaskHandle             all = manager.whenAll( listDone, SW_DELEGATE_LAMBDA( sw::TaskDelegate, [&ranCount]()
                 {
         ranCount.fetch_add( 1 );
     } ) );
     all.submit();
-    sw::TaskHandle any = manager.whenAny( doneList, SW_DELEGATE_LAMBDA( sw::TaskDelegate, [&ranCount]()
+    sw::TaskHandle any = manager.whenAny( listDone, SW_DELEGATE_LAMBDA( sw::TaskDelegate, [&ranCount]()
     {
         ranCount.fetch_add( 1 );
     } ) );
@@ -1306,8 +1306,8 @@ SW_TEST_CASE( TaskManagerTest, AbandonedTasksDoNotBlockWaitAll )
 
     sw::atomic<int32> ranCount{ 0 };
     {
-        sw::vector<sw::TaskHandle> invalidList{ sw::TaskHandle{}, sw::TaskHandle{} };
-        sw::TaskHandle             any = manager.whenAny( invalidList, SW_DELEGATE_LAMBDA( sw::TaskDelegate, [&ranCount]()
+        sw::vector<sw::TaskHandle> listInvalid{ sw::TaskHandle{}, sw::TaskHandle{} };
+        sw::TaskHandle             any = manager.whenAny( listInvalid, SW_DELEGATE_LAMBDA( sw::TaskDelegate, [&ranCount]()
                     {
             ranCount.fetch_add( 1 );
         } ) );
@@ -1432,8 +1432,8 @@ SW_TEST_CASE( TaskManagerTest, WhenAnyContinuationCannotRunBeforeItsInput )
     sw::atomic<int32>                ranCount{ 0 };
     sw::TaskHandle                   taskA = makeOrderedTask( manager, "A", sequence, orderA );
     sw::TaskHandle                   taskB = makeOrderedTask( manager, "B", sequence, orderB );
-    const sw::vector<sw::TaskHandle> inputs{ taskA, taskB };
-    sw::TaskHandle                   any = manager.whenAny( inputs, SW_DELEGATE_LAMBDA( sw::TaskDelegate, [&ranCount]()
+    const sw::vector<sw::TaskHandle> listInput{ taskA, taskB };
+    sw::TaskHandle                   any = manager.whenAny( listInput, SW_DELEGATE_LAMBDA( sw::TaskDelegate, [&ranCount]()
                       { ranCount.fetch_add( 1 ); } ) );
     {
         SW_EXPECT_LOG( "Task.DependencyCycle" ); // a whenAny continuation must not run before its input
@@ -1504,14 +1504,14 @@ SW_TEST_CASE( TaskManagerTest, CycleCheckVisitsEachNodeOnceOnOverlappingDiamonds
     constexpr int32 kLadderSteps = 40;
 
     sw::atomic<int32>          ranCount{ 0 };
-    sw::vector<sw::TaskHandle> taskList;
+    sw::vector<sw::TaskHandle> listTask;
     const sw::TaskDelegate     countRun = SW_DELEGATE_LAMBDA( sw::TaskDelegate, [&ranCount]()
         {
         ranCount.fetch_add( 1 );
     } );
 
     sw::TaskHandle head = manager.emplaceTask( "Head", countRun );
-    taskList.push_back( head );
+    listTask.push_back( head );
     sw::TaskHandle joint = head;
     for ( int32 step = 0; step < kLadderSteps; ++step )
     {
@@ -1522,26 +1522,26 @@ SW_TEST_CASE( TaskManagerTest, CycleCheckVisitsEachNodeOnceOnOverlappingDiamonds
         SW_REQUIRE_TRUE( joint.runBefore( right ) );
         SW_REQUIRE_TRUE( left.runBefore( nextJoint ) );
         SW_REQUIRE_TRUE( right.runBefore( nextJoint ) );
-        taskList.push_back( left );
-        taskList.push_back( right );
-        taskList.push_back( nextJoint );
+        listTask.push_back( left );
+        listTask.push_back( right );
+        listTask.push_back( nextJoint );
         joint = nextJoint;
     }
 
     // 새 태스크 → 사다리 맨 앞. 사다리 전체(경로 2^40)를 훑어도 새 태스크에는 닿지 않으므로 사이클이 아니다.
     sw::TaskHandle before = manager.emplaceTask( "BeforeHead", countRun );
-    taskList.push_back( before );
+    listTask.push_back( before );
     const sw::Deadline checkDeadline = sw::Deadline::after( sw::ClockReference::realTime(), kWaitTimeout );
     SW_REQUIRE_TRUE( before.runBefore( head ) );
     SW_EXPECT_FALSE_MSG( checkDeadline.isExpired(), "겹치는 다이아몬드에서 사이클 검사가 노드를 되풀이해 훑었습니다" );
 
-    for ( sw::TaskHandle& task : taskList )
+    for ( sw::TaskHandle& task : listTask )
     {
         task.submit();
     }
     manager.waitAll( "TaskManagerTest" );
     SW_EXPECT_EQUAL( 0u, manager.getActiveTaskCount() );
-    SW_EXPECT_EQUAL( static_cast<int32>( taskList.size() ), ranCount.load() );
+    SW_EXPECT_EQUAL( static_cast<int32>( listTask.size() ), ranCount.load() );
 
     manager.shutdown();
 }
@@ -1964,8 +1964,8 @@ SW_TEST_CASE( TaskManagerTest, RunParallelByCostCoversEveryIndexOnLightAndHeavyB
         for ( const bool bHeavy : { false, true } )
         {
             const uint32                  heavyCount = bHeavy ? sw::MathUtil::min( count, 256u ) : count;
-            sw::vector<sw::atomic<int32>> hits( heavyCount );
-            sw::atomic<int32>*            pHit = hits.data();
+            sw::vector<sw::atomic<int32>> listHit( heavyCount );
+            sw::atomic<int32>*            pHit = listHit.data();
             sw::TaskSubsystem::parallelFor( &manager, heavyCount, sw::ParallelSchedule::byCost(), SW_DELEGATE_LAMBDA( sw::ParallelBlockDelegate, [pHit, bHeavy]( uint32 start, uint32 end )
             {
                 for ( uint32 index = start; index < end; ++index )
@@ -2017,13 +2017,13 @@ SW_TEST_CASE( TaskManagerTest, RunParallelByCostSplitsHeavyItemsAtTheFirstItem )
         }
     } ) );
 
-    const sw::vector<sw::pair<uint32, uint32>> calls = recorder.list();
-    SW_REQUIRE_TRUE( calls.empty() == false );
-    SW_EXPECT_EQUAL( 0u, calls.front().first );
-    SW_EXPECT_EQUAL( 1u, calls.front().second );
-    SW_EXPECT_TRUE( calls.size() >= 3u );
+    const sw::vector<sw::pair<uint32, uint32>> listCall = recorder.list();
+    SW_REQUIRE_TRUE( listCall.empty() == false );
+    SW_EXPECT_EQUAL( 0u, listCall.front().first );
+    SW_EXPECT_EQUAL( 1u, listCall.front().second );
+    SW_EXPECT_TRUE( listCall.size() >= 3u );
     bool bRestInOneBlock = false;
-    for ( const sw::pair<uint32, uint32>& call : calls )
+    for ( const sw::pair<uint32, uint32>& call : listCall )
     {
         if ( call.first == 1u && call.second == 64u )
             bRestInOneBlock = true;
@@ -2043,11 +2043,11 @@ SW_TEST_CASE( TaskManagerTest, RunParallelByCostKeepsVeryLightJobsSerial )
     SW_REQUIRE_TRUE( manager.initialize( kWorkerCount ) );
 
     constexpr uint32                      kCount = 4000;
-    sw::vector<sw::pair<uint32, uint32>> expectedList;
+    sw::vector<sw::pair<uint32, uint32>> listExpected;
     for ( uint32 done = 0, chunk = 1; done < kCount; chunk *= 2 )
     {
         const uint32 end = sw::MathUtil::min( kCount, done + chunk );
-        expectedList.emplace_back( done, end );
+        listExpected.emplace_back( done, end );
         done = end;
     }
 
@@ -2058,7 +2058,7 @@ SW_TEST_CASE( TaskManagerTest, RunParallelByCostKeepsVeryLightJobsSerial )
     {
         pRecorder->record( start, end );
     } ) );
-    SW_EXPECT_TRUE( recorder.list() == expectedList );
+    SW_EXPECT_TRUE( recorder.list() == listExpected );
     manager.shutdown();
 }
 
@@ -2079,18 +2079,18 @@ SW_TEST_CASE( TaskManagerTest, RunParallelByCostSplitsWhenClockSaysCostly )
         pRecorder->record( start, end );
     } ) );
 
-    const sw::vector<sw::pair<uint32, uint32>> calls = recorder.list();
-    SW_REQUIRE_TRUE( calls.empty() == false );
-    SW_EXPECT_EQUAL( 0u, calls.front().first );
-    SW_EXPECT_EQUAL( 1u, calls.front().second );
+    const sw::vector<sw::pair<uint32, uint32>> listCall = recorder.list();
+    SW_REQUIRE_TRUE( listCall.empty() == false );
+    SW_EXPECT_EQUAL( 0u, listCall.front().first );
+    SW_EXPECT_EQUAL( 1u, listCall.front().second );
     bool bRestInOneBlock = false;
-    for ( const sw::pair<uint32, uint32>& call : calls )
+    for ( const sw::pair<uint32, uint32>& call : listCall )
     {
         if ( call.first == 1u && call.second == 4000u )
             bRestInOneBlock = true;
     }
     SW_EXPECT_FALSE( bRestInOneBlock );
-    SW_EXPECT_TRUE( calls.size() >= 3u );
+    SW_EXPECT_TRUE( listCall.size() >= 3u );
     manager.shutdown();
 }
 
@@ -2288,10 +2288,10 @@ SW_TEST_CASE( TaskManagerTest, RunParallelInsideEachPriorityCoversEveryIndex )
     SW_REQUIRE_TRUE( manager.initialize( 2 ) );
 
     constexpr uint32              kCount = 256;
-    sw::vector<sw::atomic<int32>> hits( kCount );
-    sw::atomic<int32>*            pHit = hits.data();
-    const sw::Priority            priorities[]{ sw::Priority::High, sw::Priority::Normal, sw::Priority::Low };
-    for ( const sw::Priority priority : priorities )
+    sw::vector<sw::atomic<int32>> listHit( kCount );
+    sw::atomic<int32>*            pHit = listHit.data();
+    const sw::Priority            arrPriority[]{ sw::Priority::High, sw::Priority::Normal, sw::Priority::Low };
+    for ( const sw::Priority priority : arrPriority )
     {
         sw::TaskHandle outer = manager.emplaceTask( "PriorityParallel", SW_DELEGATE_LAMBDA( sw::TaskDelegate, [&manager, pHit]()
         {
@@ -2324,16 +2324,16 @@ SW_TEST_CASE( TaskManagerTest, RunParallelIntoFillsEverySlotWithItsOwnIndex )
     sw::TaskSubsystem manager;
     SW_REQUIRE_TRUE( manager.initialize( kWorkerCount ) );
     constexpr uint32   kCount = 4096;
-    sw::vector<uint32> fixedList( kCount, 0u );
-    sw::vector<uint32> byCostList( kCount, 0u );
+    sw::vector<uint32> listFixed( kCount, 0u );
+    sw::vector<uint32> listByCost( kCount, 0u );
     auto               fill = []( uint32 index, uint32& outSlot )
     { outSlot += index * 3u + 1u; };
-    sw::TaskSubsystem::parallelFor( &manager, sw::span<uint32>( fixedList ), sw::ParallelSchedule::serialBelow( 1 ), fill );
-    sw::TaskSubsystem::parallelFor( &manager, sw::span<uint32>( byCostList ), sw::ParallelSchedule::byCost(), fill );
+    sw::TaskSubsystem::parallelFor( &manager, sw::span<uint32>( listFixed ), sw::ParallelSchedule::serialBelow( 1 ), fill );
+    sw::TaskSubsystem::parallelFor( &manager, sw::span<uint32>( listByCost ), sw::ParallelSchedule::byCost(), fill );
     uint32 wrongCount = 0;
     for ( uint32 index = 0; index < kCount; ++index )
     {
-        if ( fixedList[index] != index * 3u + 1u || byCostList[index] != index * 3u + 1u )
+        if ( listFixed[index] != index * 3u + 1u || listByCost[index] != index * 3u + 1u )
             ++wrongCount;
     }
     SW_EXPECT_EQUAL( 0u, wrongCount );
@@ -2347,16 +2347,16 @@ SW_TEST_CASE( TaskManagerTest, RunParallelIntoFillsEverySlotWithItsOwnIndex )
 SW_TEST_CASE( TaskManagerTest, ParallelForWithoutPoolRunsWholeRangeOnCaller )
 {
     constexpr uint32                      kCount = 100;
-    sw::vector<sw::pair<uint32, uint32>> calls;
-    sw::TaskSubsystem::parallelFor( nullptr, kCount, sw::ParallelSchedule::byCost(), SW_DELEGATE_LAMBDA( sw::ParallelBlockDelegate, [&calls]( uint32 start, uint32 end )
-    { calls.emplace_back( start, end ); } ) );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, calls.size() );
-    SW_EXPECT_EQUAL( 0u, calls[0].first );
-    SW_EXPECT_EQUAL( kCount, calls[0].second );
+    sw::vector<sw::pair<uint32, uint32>> listCall;
+    sw::TaskSubsystem::parallelFor( nullptr, kCount, sw::ParallelSchedule::byCost(), SW_DELEGATE_LAMBDA( sw::ParallelBlockDelegate, [&listCall]( uint32 start, uint32 end )
+    { listCall.emplace_back( start, end ); } ) );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, listCall.size() );
+    SW_EXPECT_EQUAL( 0u, listCall[0].first );
+    SW_EXPECT_EQUAL( kCount, listCall[0].second );
 
-    sw::vector<uint32> slots( kCount, 0u );
-    sw::vector<uint32> ranges( kCount, 0u );
-    sw::TaskSubsystem::parallelFor( nullptr, sw::span<uint32>( slots ), sw::ParallelSchedule::serialBelow( 1 ), []( uint32 index, uint32& outSlot )
+    sw::vector<uint32> listSlot( kCount, 0u );
+    sw::vector<uint32> listRange( kCount, 0u );
+    sw::TaskSubsystem::parallelFor( nullptr, sw::span<uint32>( listSlot ), sw::ParallelSchedule::serialBelow( 1 ), []( uint32 index, uint32& outSlot )
     { outSlot = index + 1u; } );
     sw::TaskSubsystem::parallelFor( nullptr, kCount, sw::ParallelSchedule::serialBelow( 1 ), []( uint32 start, uint32 end, sw::span<uint32> outRange )
     {
@@ -2364,11 +2364,11 @@ SW_TEST_CASE( TaskManagerTest, ParallelForWithoutPoolRunsWholeRangeOnCaller )
         {
             outRange[index - start] = index + 1u;
         }
-    }, sw::span<uint32>( ranges ) );
+    }, sw::span<uint32>( listRange ) );
     uint32 wrongCount = 0;
     for ( uint32 index = 0; index < kCount; ++index )
     {
-        if ( slots[index] != index + 1u || ranges[index] != index + 1u )
+        if ( listSlot[index] != index + 1u || listRange[index] != index + 1u )
             ++wrongCount;
     }
     SW_EXPECT_EQUAL( 0u, wrongCount );
@@ -2468,33 +2468,33 @@ SW_TEST_CASE( TaskManagerTest, RunParallelRangeIntoHandsEachRangeItsOwnSlices )
     constexpr uint32  kCount = 5000;
     sw::atomic<int32> nonEmptyAbsentCount{ 0 };
     sw::atomic<int32> wrongSliceCount{ 0 };
-    auto              fill = [&nonEmptyAbsentCount, &wrongSliceCount]( uint32 start, uint32 end, sw::span<uint32> outIndices, sw::span<float32> outHalves, sw::span<uint8> outAbsent )
+    auto              fill = [&nonEmptyAbsentCount, &wrongSliceCount]( uint32 start, uint32 end, sw::span<uint32> outListIndex, sw::span<float32> outListHalf, sw::span<uint8> outAbsent )
     {
         if ( outAbsent.empty() == false )
             nonEmptyAbsentCount.fetch_add( 1, std::memory_order_relaxed );
-        if ( outIndices.size() != end - start || outHalves.size() != end - start )
+        if ( outListIndex.size() != end - start || outListHalf.size() != end - start )
         {
             wrongSliceCount.fetch_add( 1, std::memory_order_relaxed );
             return;
         }
         for ( uint32 index = start; index < end; ++index )
         {
-            outIndices[index - start] += index + 1u;
-            outHalves[index - start] += static_cast<float32>( index ) * 0.5f;
+            outListIndex[index - start] += index + 1u;
+            outListHalf[index - start] += static_cast<float32>( index ) * 0.5f;
         }
     };
     for ( uint32 round = 0; round < 2; ++round )
     {
-        sw::vector<uint32>  indices( kCount, 0u );
-        sw::vector<float32> halves( kCount, 0.0f );
+        sw::vector<uint32>  listIndex( kCount, 0u );
+        sw::vector<float32> listHalf( kCount, 0.0f );
         if ( round == 0 )
-            sw::TaskSubsystem::parallelFor( &manager, kCount, sw::ParallelSchedule::serialBelow( 1 ), fill, sw::span<uint32>( indices ), sw::span<float32>( halves ), sw::span<uint8>{} );
+            sw::TaskSubsystem::parallelFor( &manager, kCount, sw::ParallelSchedule::serialBelow( 1 ), fill, sw::span<uint32>( listIndex ), sw::span<float32>( listHalf ), sw::span<uint8>{} );
         else
-            sw::TaskSubsystem::parallelFor( &manager, kCount, sw::ParallelSchedule::byCost(), fill, sw::span<uint32>( indices ), sw::span<float32>( halves ), sw::span<uint8>{} );
+            sw::TaskSubsystem::parallelFor( &manager, kCount, sw::ParallelSchedule::byCost(), fill, sw::span<uint32>( listIndex ), sw::span<float32>( listHalf ), sw::span<uint8>{} );
         uint32 wrongCount = 0;
         for ( uint32 index = 0; index < kCount; ++index )
         {
-            if ( indices[index] != index + 1u || halves[index] != static_cast<float32>( index ) * 0.5f )
+            if ( listIndex[index] != index + 1u || listHalf[index] != static_cast<float32>( index ) * 0.5f )
                 ++wrongCount;
         }
         SW_EXPECT_EQUAL( 0u, wrongCount );
@@ -2621,12 +2621,12 @@ SW_TEST_CASE( TaskManagerTest, ChainLongerThanContinuationLimitKeepsOrderAndAffi
     sw::atomic<int32> highRanCount{ 0 };
     sw::atomic<int32> mainLinkOnMainCount{ 0 };
 
-    sw::vector<sw::TaskHandle> links;
-    links.reserve( kChainLength );
+    sw::vector<sw::TaskHandle> listLink;
+    listLink.reserve( kChainLength );
     for ( int32 index = 0; index < kChainLength; ++index )
     {
         const sw::TaskThreadAffinity affinity = index == kMainLinkIndex ? sw::TaskThreadAffinity::MainThread : sw::TaskThreadAffinity::Any;
-        links.push_back( manager.emplaceTask( "ChainLink", SW_DELEGATE_LAMBDA( sw::TaskDelegate, [&manager, &nextLink, &outOfOrderCount, &mainLinkOnMainCount, index]()
+        listLink.push_back( manager.emplaceTask( "ChainLink", SW_DELEGATE_LAMBDA( sw::TaskDelegate, [&manager, &nextLink, &outOfOrderCount, &mainLinkOnMainCount, index]()
         {
             if ( nextLink.fetch_add( 1, std::memory_order_acq_rel ) != index )
                 outOfOrderCount.fetch_add( 1, std::memory_order_relaxed );
@@ -2635,17 +2635,17 @@ SW_TEST_CASE( TaskManagerTest, ChainLongerThanContinuationLimitKeepsOrderAndAffi
         } ),
                                                  affinity ) );
         if ( index > 0 )
-            SW_REQUIRE_TRUE( links[static_cast<size_t>( index - 1 )].runBefore( links.back() ) );
+            SW_REQUIRE_TRUE( listLink[static_cast<size_t>( index - 1 )].runBefore( listLink.back() ) );
 
         sw::TaskHandle high = manager.emplaceTask( "ChainSideHigh", SW_DELEGATE_LAMBDA( sw::TaskDelegate, [&highRanCount]()
         {
             highRanCount.fetch_add( 1, std::memory_order_relaxed );
         } ) );
         high.setPriority( sw::Priority::High );
-        SW_REQUIRE_TRUE( links.back().runBefore( high ) );
+        SW_REQUIRE_TRUE( listLink.back().runBefore( high ) );
         high.submit();
     }
-    for ( sw::TaskHandle& link : links )
+    for ( sw::TaskHandle& link : listLink )
     {
         link.submit();
     }

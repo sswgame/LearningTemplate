@@ -70,7 +70,7 @@ namespace
             SkirmishPlayerStart start;
             start._team     = team;
             start._position = position;
-            _map._playerStarts.push_back( start );
+            _map._listPlayerStart.push_back( start );
         }
 
         /** @brief 본진(@p cell 이 왼쪽 아래) · 그 왼쪽의 광물 · 일꾼 넷입니다. */
@@ -90,7 +90,7 @@ namespace
             placement._unitID = CatalogKey<RTSUnitDef>{ hashed_string( pUnitID ) };
             placement._owner  = owner;
             placement._cell   = cell;
-            _map._placements.push_back( placement );
+            _map._listPlacement.push_back( placement );
         }
 
         [[nodiscard]] bool open( SkirmishMatch& match, const RTSCatalog& catalog, uint8 humanSeatMask, const SkirmishMatchRules& settings,
@@ -189,26 +189,26 @@ SW_TEST_CASE( SkirmishMatchTest, IncompleteMapRefusesTheMatch )
     {
         SW_EXPECT_LOG( "SkirmishMatch.MapLayerMissing" );
         SkirmishTestMap map;
-        map._tileMap._dataLayers.clear();
+        map._tileMap._listDataLayer.clear();
         SW_EXPECT_TRUE( isRefused( map ) );
     }
     {
         SW_EXPECT_LOG( "SkirmishMatch.MapPlayerCount" );
         SW_EXPECT_LOG( "SkirmishMatch.MapOwnerUnknown" ); // 둘째 기지의 주인이 없어졌다
         SkirmishTestMap map;
-        map._map._playerStarts.resize( 1 );
+        map._map._listPlayerStart.resize( 1 );
         SW_EXPECT_TRUE( isRefused( map ) );
     }
     {
         SW_EXPECT_LOG( "SkirmishMatch.MapStartOutside" );
         SkirmishTestMap map;
-        map._map._playerStarts[1]._position = float2{ static_cast<float32>( kMapWidth ), 4.0f };
+        map._map._listPlayerStart[1]._position = float2{ static_cast<float32>( kMapWidth ), 4.0f };
         SW_EXPECT_TRUE( isRefused( map ) );
     }
     {
         SW_EXPECT_LOG( "SkirmishMatch.MapPlacementsMissing" );
         SkirmishTestMap map;
-        map._map._placements.clear();
+        map._map._listPlacement.clear();
         SW_EXPECT_TRUE( isRefused( map ) );
     }
     {
@@ -315,7 +315,7 @@ SW_TEST_CASE( SkirmishMatchTest, MissionTriggersFireOnceAndDeclareTheWinner )
     spawn._unitID = CatalogKey<RTSUnitDef>{ hashed_string( "worker" ) };
     spawn._owner  = 0;
     spawn._cell   = int2{ 12, 6 };
-    wave._spawns.push_back( spawn );
+    wave._listSpawn.push_back( spawn );
     SkirmishTrigger victory;
     victory._id          = hashed_string( "victory" );
     victory._condition   = SkirmishTriggerCondition::AtMost;
@@ -325,7 +325,7 @@ SW_TEST_CASE( SkirmishMatchTest, MissionTriggersFireOnceAndDeclareTheWinner )
     victory._position    = float2{ 8.0f, 8.0f };
     victory._radius      = 1.0f; // 반지름 안에는 일꾼이 거의 없어 곧 맞는다
     victory._winningTeam = 0;
-    map._map._triggers = { wave };
+    map._map._listTrigger = { wave };
 
     SkirmishMatch match;
     SW_REQUIRE_TRUE( map.open( match, catalog, kBothHuman, makeSettings() ) );
@@ -344,7 +344,7 @@ SW_TEST_CASE( SkirmishMatchTest, MissionTriggersFireOnceAndDeclareTheWinner )
     run( restored, 40 );
     SW_EXPECT_EQUAL( kStartWorkers + 1, restored.makeSummary( 0 )._workers );
 
-    map._map._triggers = { victory };
+    map._map._listTrigger = { victory };
     SkirmishMatch won;
     SW_REQUIRE_TRUE( map.open( won, catalog, kBothHuman, makeSettings() ) );
     run( won, 2 );
@@ -363,12 +363,12 @@ SW_TEST_CASE( SkirmishMatchTest, ReplayReproducesTheMatch )
     SkirmishMatch         played;
     SW_REQUIRE_TRUE( map.open( played, catalog, kBothHuman, makeSettings() ) );
     run( played, 40 );
-    vector<RTSUnitID> workers;
+    vector<RTSUnitID> listWorker;
     played.getWorld().collectUnits( []( const RTSUnit& unit )
-    { return unit._owner == 0 && unit.isMobile(); }, workers );
+    { return unit._owner == 0 && unit.isMobile(); }, listWorker );
     RTSCommand command;
     command._type     = RTSCommandType::GroupMove;
-    command._units = workers;
+    command._listUnit = listWorker;
     command._target   = float3{ 14.0f, 0.0f, 14.0f };
     SW_REQUIRE_TRUE( played.applyCommand( 0, command ) > 0 );
     run( played, 60 );

@@ -61,11 +61,11 @@ namespace
     class FakeStepContext final : public IAutomationStepContext
     {
     public:
-        vector<string> _failures{};
+        vector<string> _listFailure{};
         uint32         _frameIndex{ 0 };
 
     public:
-        void                    recordFailure( const AutomationStep& /*step*/, string_view message ) override { _failures.emplace_back( message ); }
+        void                    recordFailure( const AutomationStep& /*step*/, string_view message ) override { _listFailure.emplace_back( message ); }
         AutomationStepReadiness waitUntilReady( const AutomationStep&, InputSubsystem&, bool, uint32, string_view ) override { return AutomationStepReadiness::Run; }
         bool                    isWaitingForDue() const override { return false; }
         IAutomationStepState*   findHeldStepState( const AutomationStep& ) const override { return _pHeldState.get(); }
@@ -129,11 +129,11 @@ namespace
         }
 
         /** @brief 속성 쌍으로 단계 하나를 짓습니다(시나리오 읽기가 내는 것과 같은 모양). */
-        static AutomationStep makeStep( const utf8* pType, std::initializer_list<NamedText> attributes )
+        static AutomationStep makeStep( const utf8* pType, std::initializer_list<NamedText> listAttribute )
         {
             AutomationStep step{};
             step._type = pType;
-            for ( const NamedText& attribute : attributes )
+            for ( const NamedText& attribute : listAttribute )
             {
                 step.setAttribute( attribute._name, attribute._value );
             }
@@ -141,9 +141,9 @@ namespace
         }
 
         /** @brief `<Expect>` 의 속성으로 비교 하나를 돌립니다(글을 짓는 길). */
-        WatchCompareResult compare( std::initializer_list<NamedText> attributes ) const
+        WatchCompareResult compare( std::initializer_list<NamedText> listAttribute ) const
         {
-            const AutomationStep         step   = makeStep( "Expect", attributes );
+            const AutomationStep         step   = makeStep( "Expect", listAttribute );
             const AutomationExpectParams params = step.readValidatedProperties<AutomationExpectParams>();
             WatchCompareResult           result;
             result._bRead = _evaluator.compareWatch( _context, params, AutomationWatchText::Build, result._bMatched, result._message );
@@ -262,12 +262,12 @@ SW_TEST_CASE( AutomationEvaluatorTest, AssetRulePassesAndFails )
     const optional<AssetGUID> watchedGUID = AssetGUID::tryParse( "0000000000000000000000000000a001" );
     const optional<AssetGUID> otherGUID   = AssetGUID::tryParse( "0000000000000000000000000000a002" );
     SW_REQUIRE_TRUE( watchedGUID.has_value() && otherGUID.has_value() );
-    vector<AssetIndexLayer> layers;
-    layers.push_back( AssetIndexLayer{
+    vector<AssetIndexLayer> listLayer;
+    listLayer.push_back( AssetIndexLayer{
         "test",
         { AssetIndexEntry{ *watchedGUID, "common/data/watched.xml" }, AssetIndexEntry{ *otherGUID, "common/data/other.xml" } }
     } );
-    expected<AssetIndex> index = AssetIndex::merge( layers );
+    expected<AssetIndex> index = AssetIndex::merge( listLayer );
     SW_REQUIRE_TRUE( index.has_value() );
     const test::ScopedAssetIndex scope{ std::move( *index ) };
 
@@ -310,7 +310,7 @@ SW_TEST_CASE( AutomationEvaluatorTest, StoredValueRulesPassAndFail )
     SW_EXPECT_TRUE( nothingToCountFrom._message.find( "EvaluatorTest.Number (increaseFrom 'before')" ) == 0 );
 
     fixture.store( "EvaluatorTest.Number", "before" ); // 3
-    SW_EXPECT_TRUE( fixture._context._failures.empty() );
+    SW_EXPECT_TRUE( fixture._context._listFailure.empty() );
     SW_EXPECT_TRUE( fixture.matchesNumber( "sameAs", "before" ) );
     SW_EXPECT_FALSE( fixture.matchesNumber( "differsFrom", "before" ) );
     SW_EXPECT_FALSE( fixture.matchesNumber( "oppositeOf", "before" ) );
@@ -435,13 +435,13 @@ SW_TEST_CASE( AutomationEvaluatorTest, StepsRecordOneFailureLinePerMiss )
                                                                                      NamedText{ "watch", "EvaluatorTest.Number"},
                                                                                      NamedText{"equals",                    "3"},
     } ) );
-    SW_EXPECT_TRUE( fixture._context._failures.empty() );
+    SW_EXPECT_TRUE( fixture._context._listFailure.empty() );
     fixture._evaluator.runExpect( fixture._context, Fixture::makeStep( "Expect", {
                                                                                      NamedText{ "watch", "EvaluatorTest.Number"},
                                                                                      NamedText{"equals",                    "4"},
     } ) );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, fixture._context._failures.size() );
-    SW_EXPECT_EQUAL( string( "Expect EvaluatorTest.Number == 4, got 3" ), fixture._context._failures[0] );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, fixture._context._listFailure.size() );
+    SW_EXPECT_EQUAL( string( "Expect EvaluatorTest.Number == 4, got 3" ), fixture._context._listFailure[0] );
 
     fixture._context._frameIndex      = 12;
     const AutomationStep recordNumber = Fixture::makeStep( "Record", {
@@ -462,10 +462,10 @@ SW_TEST_CASE( AutomationEvaluatorTest, StepsRecordOneFailureLinePerMiss )
     fixture._evaluator.runExpect( fixture._context, expectText );
     fixture._evaluator.runRecord( fixture._context, recordText );
     fixture.store( "EvaluatorTest.Text", "state" );
-    SW_REQUIRE_EQUAL( size_t{ 4 }, fixture._context._failures.size() );
-    SW_EXPECT_EQUAL( string( "EvaluatorTest.Text has no value (the panel is closed)" ), fixture._context._failures[1] );
-    SW_EXPECT_EQUAL( string( "Record EvaluatorTest.Text has no value (the panel is closed)" ), fixture._context._failures[2] );
-    SW_EXPECT_EQUAL( string( "Store EvaluatorTest.Text has no value (the panel is closed)" ), fixture._context._failures[3] );
+    SW_REQUIRE_EQUAL( size_t{ 4 }, fixture._context._listFailure.size() );
+    SW_EXPECT_EQUAL( string( "EvaluatorTest.Text has no value (the panel is closed)" ), fixture._context._listFailure[1] );
+    SW_EXPECT_EQUAL( string( "Record EvaluatorTest.Text has no value (the panel is closed)" ), fixture._context._listFailure[2] );
+    SW_EXPECT_EQUAL( string( "Store EvaluatorTest.Text has no value (the panel is closed)" ), fixture._context._listFailure[3] );
     SW_EXPECT_EQUAL( size_t{ 1 }, fixture._evaluator.getRecords().size() ); // 값이 없는 기록은 남지 않는다
 
     // 읽지 못한 `<Store>` 는 이름을 남기지 않는다 — 뒤의 `sameAs` 가 빈 글과 견줘 통과하지 않는다.
@@ -490,11 +490,11 @@ SW_TEST_CASE( AutomationEvaluatorTest, ExpectLogCountsTheCapturedLines )
     SW_LOG_INFO_ID( "Test.EvaluatorLine", "second" );
     fixture._evaluator.stopLogCapture();
 
-    const auto expectLog = [&fixture]( std::initializer_list<NamedText> attributes )
+    const auto expectLog = [&fixture]( std::initializer_list<NamedText> listAttribute )
     {
-        const size_t before = fixture._context._failures.size();
-        fixture._evaluator.runExpectLog( fixture._context, Fixture::makeStep( "ExpectLog", attributes ) );
-        return fixture._context._failures.size() == before ? string{} : fixture._context._failures.back();
+        const size_t before = fixture._context._listFailure.size();
+        fixture._evaluator.runExpectLog( fixture._context, Fixture::makeStep( "ExpectLog", listAttribute ) );
+        return fixture._context._listFailure.size() == before ? string{} : fixture._context._listFailure.back();
     };
     SW_EXPECT_EQUAL( string{
     },
@@ -553,16 +553,16 @@ SW_TEST_CASE( AutomationEvaluatorTest, DeferredLimitFailsWhenOverOrNeverMeasured
     fixture._evaluator.deferExpectAtMost( step, "over", 0.3, pOver );
     fixture._evaluator.deferExpectAtMost( step, "pending", 0.3, pPending );
     fixture._evaluator.deferExpectAtMost( step, "failed", 0.3, pFailed );
-    SW_EXPECT_TRUE( fixture._context._failures.empty() ); // 미루는 동안은 판정하지 않는다
+    SW_EXPECT_TRUE( fixture._context._listFailure.empty() ); // 미루는 동안은 판정하지 않는다
 
     fixture._evaluator.evaluateDeferred( fixture._context );
-    SW_REQUIRE_EQUAL( size_t{ 3 }, fixture._context._failures.size() );
-    SW_EXPECT_EQUAL( string( "over, got 0.5" ), fixture._context._failures[0] );
-    SW_EXPECT_TRUE( fixture._context._failures[1].find( "pending: the value was never measured" ) == 0 );
-    SW_EXPECT_EQUAL( string( "failed: the value could not be measured" ), fixture._context._failures[2] );
+    SW_REQUIRE_EQUAL( size_t{ 3 }, fixture._context._listFailure.size() );
+    SW_EXPECT_EQUAL( string( "over, got 0.5" ), fixture._context._listFailure[0] );
+    SW_EXPECT_TRUE( fixture._context._listFailure[1].find( "pending: the value was never measured" ) == 0 );
+    SW_EXPECT_EQUAL( string( "failed: the value could not be measured" ), fixture._context._listFailure[2] );
 
     fixture._evaluator.evaluateDeferred( fixture._context ); // 판정한 것은 비운다 — 두 번 적지 않는다
-    SW_EXPECT_EQUAL( size_t{ 3 }, fixture._context._failures.size() );
+    SW_EXPECT_EQUAL( size_t{ 3 }, fixture._context._listFailure.size() );
 }
 
 // `<ExpectVisited>` 는 프레임마다 모은 값 이력에서 차례를 본다. 같은 값이 이어지는 프레임은 이력에 한 번만 남는다.
@@ -589,13 +589,13 @@ SW_TEST_CASE( AutomationEvaluatorTest, ExpectVisitedFollowsTheSampledOrder )
     fixture._evaluator.stopLogCapture();
 
     fixture._evaluator.runExpectVisited( fixture._context, scenario.getSteps()[0] );
-    SW_EXPECT_TRUE( fixture._context._failures.empty() );
+    SW_EXPECT_TRUE( fixture._context._listFailure.empty() );
     fixture._evaluator.runExpectVisited( fixture._context, scenario.getSteps()[1] );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, fixture._context._failures.size() );
-    SW_EXPECT_EQUAL( string( "EvaluatorTest.Text never went through 'Harvest > Idle' since frame 0 (missing 'Idle'), saw: Idle@1 > Harvest@3" ), fixture._context._failures[0] );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, fixture._context._listFailure.size() );
+    SW_EXPECT_EQUAL( string( "EvaluatorTest.Text never went through 'Harvest > Idle' since frame 0 (missing 'Idle'), saw: Idle@1 > Harvest@3" ), fixture._context._listFailure[0] );
     // `since` 프레임에 이미 들어 있던 값(그 앞의 마지막 바뀜)도 거친 것으로 본다.
     fixture._evaluator.runExpectVisited( fixture._context, scenario.getSteps()[2] );
-    SW_EXPECT_EQUAL( size_t{ 1 }, fixture._context._failures.size() );
+    SW_EXPECT_EQUAL( size_t{ 1 }, fixture._context._listFailure.size() );
 }
 
 // 로그 게이트(`applyLogCheck`)는 통과한 시나리오만 뒤집는다. 처리하지 않은 줄은 진 실행에도 남고, 선언한 id 는 줄이 되지 않는다.

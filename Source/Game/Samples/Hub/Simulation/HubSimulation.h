@@ -6,7 +6,7 @@
  *          - 판정: 공격은 사거리 · 재사용 대기 · 대상 생존, 채집은 거리 · 대상 생존을 서버가 본다(클라이언트 값은 요청일 뿐이다).
  *          - 자리: 아바타의 자리는 서버가 움직인 폰의 자리다(`HubPawnReplicationComponent` — 클라이언트는 조종 의도만 보낸다). 규칙은 그 자리가 허브 경계 안이고 걸음 · 탑승의
  *            속도 한도(`_moveSpeed` · `_rideSpeed`)로 갈 수 있는 거리인지 다시 본다 — 순간이동 · 발사처럼 이동기 밖에서 옮긴 자리를 규칙이 받지 않는다(심층 방어).
- *          - 보상: 짐승을 쓰러뜨리면 경험을 나눔 거리 안의 파티원에게 똑같이(올림) 나누고 동전은 마지막으로 친 사람이 갖는다. 경험이 단계표(`_levelExperiences`)를 넘으면 레벨이 오른다.
+ *          - 보상: 짐승을 쓰러뜨리면 경험을 나눔 거리 안의 파티원에게 똑같이(올림) 나누고 동전은 마지막으로 친 사람이 갖는다. 경험이 단계표(`_listLevelExperience`)를 넘으면 레벨이 오른다.
  *          - 파티: 초대 → 수락. 초대한 쪽이 파티가 없으면 새로 만들고 이끈다. 이끄는 사람이 떠나면 남은 첫 사람이 이끈다. 한 사람만 남으면 파티가 풀린다.
  *          - 상용 MMO 의 이름 · 내용을 따르지 않는다 — 장르의 접속 → 전투/생활 → 보상 · 성장 → 저장 후 재접속 루프만 보인다.
  */
@@ -110,7 +110,7 @@ namespace sw
         Duration _remoteCallRefill{};
         /** @brief 연결 상한 위에 함수마다 더 거는 상한입니다. 여기 없는 함수는 연결 상한만 받는다. */
         PROPERTY( Required, Tooltip = "Calls per second one connection may make to a single Server function, on top of the connection limit" )
-        vector<RemoteCallFunctionRate> _remoteCallRates{};
+        vector<RemoteCallFunctionRate> _listRemoteCallRate{};
         PROPERTY( Min = 1.0, Units = m, Tooltip = "The hub spans -extent..extent on X and Z - pawns and horses are kept inside" )
         float32 _worldHalfExtent{ 64.0f };
         PROPERTY( Min = 2, Max = 8 )
@@ -121,14 +121,14 @@ namespace sw
         Duration _autosave{ Duration::fromSeconds( 30 ) };
         /** @brief 새 계정이 서는 시작 자리입니다(차례가 앞선 빈 자리부터 — `HubSimulation::chooseAvatarStart`). */
         PROPERTY( Required )
-        vector<RespawnSpawnPoint> _avatarStarts{};
+        vector<RespawnSpawnPoint> _listAvatarStart{};
         PROPERTY( Min = 0.0, Units = m, Tooltip = "A start point is taken while another avatar stands within this distance" )
         float32 _startClearance{ 1.0f };
         /** @brief 레벨 n + 1 에 오르는 누적 경험(첫 칸이 레벨 2)입니다. 오름차순이어야 하고, 마지막 칸을 넘으면 최고 레벨입니다. */
         PROPERTY( Required )
-        vector<int32> _levelExperiences{};
+        vector<int32> _listLevelExperience{};
         PROPERTY( Required )
-        vector<HubPlacement> _placements{};
+        vector<HubPlacement> _listPlacement{};
 
         /** @brief 칸 사이의 관계(단계표 오름차순 · 놓을 것 수 · 자리가 경계 안)를 봅니다. 어긋난 것마다 오류를 남기고 false 입니다. */
         [[nodiscard]] bool validate() const;
@@ -194,7 +194,7 @@ namespace sw
     /** @brief 파티 하나입니다. 첫 사람이 이끈다. */
     struct HubParty
     {
-        vector<uint32> _members{};
+        vector<uint32> _listMember{};
         uint32         _partyID{ 0 };
     };
 
@@ -206,8 +206,8 @@ namespace sw
     {
     public:
         /** @brief 놓인 것의 id 는 이 수부터 놓인 차례대로입니다. 아바타 id 와 함께 복제 객체 id 로 쓰므로 범위는 `HubNetIDRanges` 가 나눠 준다. */
-        static constexpr uint32 kPlacementIDBase = kHubNetIDRanges._placements._first;
-        static constexpr uint32 kMaxPlacement    = kHubNetIDRanges._placements.getCount();
+        static constexpr uint32 kPlacementIDBase = kHubNetIDRanges._listPlacement._first;
+        static constexpr uint32 kMaxPlacement    = kHubNetIDRanges._listPlacement.getCount();
         static constexpr int32  kMaxLevelStep    = 64;
 
         HubSimulation();
@@ -254,11 +254,11 @@ namespace sw
         bool consumeDirtyFlag( uint32 avatarID );
 
         const HubRules&                  getRules() const { return _rules; }
-        const vector<HubPlacementState>& getPlacements() const { return _placements; }
+        const vector<HubPlacementState>& getPlacements() const { return _listPlacement; }
         template <typename Func>
         void forEachAvatar( Func&& func ) const
         {
-            for ( const auto& entry : _avatarMap )
+            for ( const auto& entry : _mapAvatar )
             {
                 func( entry.second );
             }
@@ -278,9 +278,9 @@ namespace sw
 
     private:
         HubRules                         _rules;
-        unordered_map<uint32, HubAvatar> _avatarMap;
-        unordered_map<uint32, HubParty>  _partyMap;
-        vector<HubPlacementState>        _placements;
+        unordered_map<uint32, HubAvatar> _mapAvatar;
+        unordered_map<uint32, HubParty>  _mapParty;
+        vector<HubPlacementState>        _listPlacement;
         IDAllocator<uint32>              _avatarIDAllocator;
         IDAllocator<uint32>              _partyIDAllocator;
     };

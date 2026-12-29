@@ -40,9 +40,9 @@ namespace sw
         NativeSurfaceType getSurfaceType() const override { return _surfaceType; }
         float32           getContentScale() const override { return 1.0f; }
         float4            getSafeAreaInsets() const override { return float4{}; }
-        bool              tryGetMonitors( vector<WindowMonitor>& outMonitors ) const override
+        bool              tryGetMonitors( vector<WindowMonitor>& outListMonitor ) const override
         {
-            outMonitors.clear();
+            outListMonitor.clear();
             return false;
         }
         bool isVisible() const override { return true; }

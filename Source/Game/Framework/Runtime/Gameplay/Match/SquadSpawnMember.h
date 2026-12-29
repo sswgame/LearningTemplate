@@ -18,9 +18,9 @@ namespace sw
         bool   _bAlive{ true };
 
         /** @brief @p member 의 수평 @p radius 안에 살아 있는 적이 있으면 교전 중입니다. */
-        static bool isEngaged( const vector<SquadSpawnMember>& soldiers, const SquadSpawnMember& member, float32 radius )
+        static bool isEngaged( const vector<SquadSpawnMember>& listSoldier, const SquadSpawnMember& member, float32 radius )
         {
-            for ( const SquadSpawnMember& other : soldiers )
+            for ( const SquadSpawnMember& other : listSoldier )
             {
                 if ( other._team == member._team || other._bAlive == false )
                     continue;
@@ -30,19 +30,19 @@ namespace sw
             return false;
         }
 
-        /** @brief @p self 가 부활할 수 있는 분대원의 첨자를 @p outIndices 에 담습니다. */
-        static void collectSpawnCandidates( const vector<SquadSpawnMember>& soldiers, int32 self, float32 engagedRadius, vector<int32>& outIndices )
+        /** @brief @p self 가 부활할 수 있는 분대원의 첨자를 @p outListIndex 에 담습니다. */
+        static void collectSpawnCandidates( const vector<SquadSpawnMember>& listSoldier, int32 self, float32 engagedRadius, vector<int32>& outListIndex )
         {
-            outIndices.clear();
-            const SquadSpawnMember& selfState = soldiers[static_cast<size_t>( self )];
-            for ( int32 index = 0; index < static_cast<int32>( soldiers.size() ); ++index )
+            outListIndex.clear();
+            const SquadSpawnMember& selfState = listSoldier[static_cast<size_t>( self )];
+            for ( int32 index = 0; index < static_cast<int32>( listSoldier.size() ); ++index )
             {
-                const SquadSpawnMember& other      = soldiers[static_cast<size_t>( index )];
+                const SquadSpawnMember& other      = listSoldier[static_cast<size_t>( index )];
                 const bool              bSameSquad = other._team == selfState._team && other._squad == selfState._squad;
                 const bool              bStanding  = index != self && other._bAlive;
                 const bool              bCandidate = bSameSquad && bStanding;
-                if ( bCandidate && isEngaged( soldiers, other, engagedRadius ) == false )
-                    outIndices.push_back( index );
+                if ( bCandidate && isEngaged( listSoldier, other, engagedRadius ) == false )
+                    outListIndex.push_back( index );
             }
         }
     };

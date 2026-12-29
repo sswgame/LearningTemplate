@@ -4,7 +4,7 @@
  * 그래픽스(binding.hlsli 가 g_SwInstances 로 건다)와 컴퓨트 셋(gpu_cull · instance_sort 는 읽고, instance_animation 은 고쳐 쓴다)이
  * **이 파일 하나**를 include 한다. 구조체를 셰이더마다 베끼면 한쪽만 고쳤을 때 원소가 아무 말 없이 어긋난다.
  * C++ 도 이 선언을 컴파일한다(`sw::shadermath::InstanceData` 를 C++ `GPUInstance` 가 물려받고(GPUSceneSnapshot.h), `SpriteInstanceData` 를
- * `GPUSpriteInstanceData` 가 물려받는다). 굽기 크기 표(shaderslot::kGPUStructSizes)는 이 sizeof 로 채운다. 두 언어 갈래는 shader_shared.hlsli 가 고른다.
+ * `GPUSpriteInstanceData` 가 물려받는다). 굽기 크기 표(shaderslot::kArrGPUStructSize)는 이 sizeof 로 채운다. 두 언어 갈래는 shader_shared.hlsli 가 고른다.
  *
  * 스프라이트 칸(_sprite)은 **머티리얼 인스턴스를 만들지 않고** 인스턴스마다 다른 값을 싣는 자리다(언리얼 Custom Primitive
  * Data · 유니티 MaterialPropertyBlock 의 자리). 배치 키는 머티리얼 인스턴스라, 프레임마다 바뀌는 아틀라스 프레임 · 색을 인스턴스로

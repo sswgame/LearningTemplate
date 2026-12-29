@@ -89,8 +89,8 @@ namespace sw
         /** @brief 선 몹을 모두 걷습니다(월드의 블록이 통째로 바뀔 때). 준 피해의 합 · 생성 간격 · 난수는 그대로 잇습니다 — 합을 지우면 플레이어가 줄어든 만큼 회복한다. */
         void removeAll();
 
-        int32                   getCount() const { return static_cast<int32>( _mobs.size() ); }
-        const vector<VoxelMob>& getMobs() const { return _mobs; }
+        int32                   getCount() const { return static_cast<int32>( _listMob.size() ); }
+        const vector<VoxelMob>& getMobs() const { return _listMob; }
         const VoxelMobRules&    getRules() const { return _rules; }
         /** @brief 지금까지 몹이 플레이어에게 준 피해의 합입니다. 플레이어는 늘어난 만큼 체력을 깎습니다. */
         int32 getDealtDamage() const { return _dealtDamage; }
@@ -103,7 +103,7 @@ namespace sw
         void               removeAt( size_t index );
 
     private:
-        vector<VoxelMob>      _mobs;
+        vector<VoxelMob>      _listMob;
         SpawnDirector         _director;
         DeterministicRandom32 _random;
         VoxelMobRules         _rules;

@@ -1,8 +1,8 @@
 <UIDocument _schemaVersion="0">
 	<UIScreenDef _layer="Modal" _bModal="true" _defaultFocus="Keep" />
-	<_styleSheets>
+	<_listStyleSheet>
 		<item>guid:d36bc0fca75bc70df406ac878b0e9a37</item>
-	</_styleSheets>
+	</_listStyleSheet>
 	<CanvasPanel>
 		<BorderPanel _name="Window" _styleClass="window modal">
 			<_slot _anchorMin="0.5,0.5" _anchorMax="0.5,0.5" _offsetMin="-280,-110" _offsetMax="280,110" />

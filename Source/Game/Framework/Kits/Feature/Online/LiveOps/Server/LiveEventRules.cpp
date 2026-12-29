@@ -60,7 +60,7 @@ namespace sw
     {
         if ( buildVersion < definition._minBuildVersion )
             return false;
-        if ( definition._regions.empty() == false && VectorUtil::contains( definition._regions, region ) == false )
+        if ( definition._listRegion.empty() == false && VectorUtil::contains( definition._listRegion, region ) == false )
             return false;
         if ( definition._rolloutBasisPoints >= RemoteConfigValue::kFullRolloutPoints )
             return true;
@@ -74,19 +74,19 @@ namespace sw
         const bool bRepeatOk     = definition._recurrence == LiveEventRecurrence::Once ||
                                    ( definition._activeDuration > Duration::zero() && ServiceScheduler::isValidDefinition( makeNamedSchedule( definition ) ) );
         const bool bRolloutOk    = 0 <= definition._rolloutBasisPoints && definition._rolloutBasisPoints <= RemoteConfigValue::kFullRolloutPoints;
-        const bool bCountOk      = static_cast<int32>( definition._parameters.size() ) <= LiveOpsLimit::kMaxParameterCount &&
-                                   static_cast<int32>( definition._regions.size() ) <= LiveOpsLimit::kMaxRegionCount;
+        const bool bCountOk      = static_cast<int32>( definition._listParameter.size() ) <= LiveOpsLimit::kMaxParameterCount &&
+                                   static_cast<int32>( definition._listRegion.size() ) <= LiveOpsLimit::kMaxRegionCount;
         const bool bInvalidEvent = bIDOk == false || bTimeOk == false || bRepeatOk == false || bRolloutOk == false || bCountOk == false ||
                                    definition._recurrence >= LiveEventRecurrence::Count;
         if ( bInvalidEvent )
             return false;
-        for ( const LiveEventParameter& parameter : definition._parameters )
+        for ( const LiveEventParameter& parameter : definition._listParameter )
         {
             if ( LiveOpsLimit::isValidKey( parameter._key, LiveOpsLimit::kMaxParameterKey ) == false ||
                  parameter._value.size() > static_cast<size_t>( LiveOpsLimit::kMaxParameterValue ) )
                 return false;
         }
-        for ( const string& region : definition._regions )
+        for ( const string& region : definition._listRegion )
         {
             if ( ServerRecord::isValidName( region ) == false )
                 return false;

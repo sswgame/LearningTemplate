@@ -1,5 +1,5 @@
 <Skeleton _bPartial="false">
-	<_bones>
+	<_listBone>
 		<SkeletonBone _name="root" _parentIndex="-1">
 			<_referencePose _translation="-0,0,0" _rotation="0,-1.19209275e-07,-0,1" _scale="1,1,1" />
 		</SkeletonBone>
@@ -195,8 +195,8 @@
 			                _rotation="-0.50000006,-0.49999994,-0.5,0.50000006"
 			                _scale="1,1,1" />
 		</SkeletonBone>
-	</_bones>
-	<_attachments>
+	</_listBone>
+	<_listAttachment>
 		<SkeletonAttachment _name="Skeleton_Rogue_Hood" _meshPath="guid:83e919aea9c2ab765e5286497bc3877b" _parentBone="head">
 			<_localTransform _translation="-1.9073486e-06,-0.02555221,-1.3783574e-07"
 			                 _rotation="-3.0893166e-15,0,-7.105426e-15,1"
@@ -207,6 +207,6 @@
 			                 _rotation="4.448479e-36,7.1054274e-15,6.260678e-22,1"
 			                 _scale="1,1,1" />
 		</SkeletonAttachment>
-	</_attachments>
-	<_sockets />
+	</_listAttachment>
+	<_listSocket />
 </Skeleton>

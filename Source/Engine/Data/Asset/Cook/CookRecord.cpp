@@ -227,7 +227,7 @@ namespace sw
         CookRecord record;
         record._key        = job.computeKey();
         record._outputHash = outputHash;
-        record._inputs     = job.getInputs();
+        record._listInput  = job.getInputs();
         return record;
     }
 
@@ -244,7 +244,7 @@ namespace sw
         string text = makeHeader();
         text.append( "\nkey " ).append( HexUtil::encodeUint64( _key ) );
         text.append( "\noutput " ).append( HexUtil::encodeUint64( _outputHash ) );
-        for ( const CookInput& input : _inputs )
+        for ( const CookInput& input : _listInput )
         {
             const string hashColumn = input._contentHash.has_value() ? HexUtil::encodeUint64( *input._contentHash ) : string( CookRecordInternal::kMissingHashText );
             text.append( "\n" ).append( getEnumName( input._type ) ).append( " " ).append( hashColumn ).append( " " );
@@ -268,11 +268,11 @@ namespace sw
             SW_LOG_WARNING_ID( "CookRecord.CookRecordCannotRead", "Cook record '%#' cannot be read - the job is cooked again", absPath.str() );
             return false;
         }
-        vector<string_view> lines;
-        StringUtil::forEachLine( text, [&lines]( string_view line )
-        { lines.push_back( line ); } );
+        vector<string_view> listLine;
+        StringUtil::forEachLine( text, [&listLine]( string_view line )
+        { listLine.push_back( line ); } );
         const string      currentHeader = makeHeader();
-        const string_view header        = lines.empty() ? string_view{} : StringUtil::trim( lines[0] );
+        const string_view header        = listLine.empty() ? string_view{} : StringUtil::trim( listLine[0] );
         if ( header != currentHeader )
         {
             // 다른 판의 기록은 깨진 것이 아니다 — 판을 올리면 모든 기록이 한 번 이 길로 와 조용히 다시 굽는다(경고면 그 실행의 시나리오가 진다).
@@ -283,9 +283,9 @@ namespace sw
         }
         bool bHasKey    = false;
         bool bHasOutput = false;
-        for ( size_t lineIndex = 1; lineIndex < lines.size(); ++lineIndex )
+        for ( size_t lineIndex = 1; lineIndex < listLine.size(); ++lineIndex )
         {
-            const string_view line = StringUtil::trim( lines[lineIndex] );
+            const string_view line = StringUtil::trim( listLine[lineIndex] );
             if ( line.empty() )
                 continue;
             const size_t                  firstSpace   = line.find( ' ' );
@@ -313,7 +313,7 @@ namespace sw
                 input._type   = *type;
                 input._source = string( afterHash );
                 bParsed       = CookRecordInternal::parseInputHash( rest.substr( 0, kHashWidth ), input._contentHash );
-                outRecord._inputs.push_back( std::move( input ) );
+                outRecord._listInput.push_back( std::move( input ) );
             }
             else if ( type == CookInputType::Listing && bHasFolder )
             {
@@ -322,7 +322,7 @@ namespace sw
                 input._extension = string( afterHash.substr( 0, extensionEnd ) );
                 input._source    = string( afterHash.substr( extensionEnd + 1 ) );
                 bParsed          = CookRecordInternal::parseInputHash( rest.substr( 0, kHashWidth ), input._contentHash );
-                outRecord._inputs.push_back( std::move( input ) );
+                outRecord._listInput.push_back( std::move( input ) );
             }
             if ( bParsed == false )
             {
@@ -347,24 +347,24 @@ namespace sw
 
     bool CookRecord::isKeyCurrent( const CookJobDesc& desc ) const
     {
-        return CookJob::computeKey( desc, _inputs ) == _key;
+        return CookJob::computeKey( desc, _listInput ) == _key;
     }
 
     const CookInput* CookRecord::findChangedInput() const
     {
         // 읽지 못한 입력은 바뀐 것이다 — 다시 굽는 길이 읽기 실패를 알린다.
-        return VectorUtil::findIf( _inputs, []( const CookInput& input )
+        return VectorUtil::findIf( _listInput, []( const CookInput& input )
         { return input.isChangedFrom( input.computeCurrentHash() ); } );
     }
 
     void DerivedDataSettings::validate( ValidationContext& context ) const
     {
-        if ( _layers.empty() )
+        if ( _listLayer.empty() )
         {
             context.addError( "DerivedDataSettings.Invalid", "the DDC config needs at least one layer" );
             return;
         }
-        for ( const DerivedDataLayerSettings& entry : _layers )
+        for ( const DerivedDataLayerSettings& entry : _listLayer )
         {
             // 폴더와 환경 변수 중 정확히 하나 — 둘 다 적으면 어느 쪽이 이기는지가 숨은 규칙이 된다.
             if ( entry._name.empty() || entry._root.empty() == entry._rootEnvironment.empty() )
@@ -375,8 +375,8 @@ namespace sw
         }
     }
 
-    DerivedDataCache::DerivedDataCache( vector<DerivedDataLayer> layers, const DerivedDataCacheConstructKey& )
-        : _layers{ std::move( layers ) }
+    DerivedDataCache::DerivedDataCache( vector<DerivedDataLayer> listLayer, const DerivedDataCacheConstructKey& )
+        : _listLayer{ std::move( listLayer ) }
     {
     }
 
@@ -389,8 +389,8 @@ namespace sw
         const expected<DerivedDataSettings> config = ConfigSubsystem::readConfig( DerivedDataSettings::kConfigFile );
         if ( config.has_value() == false )
             return unexpected( config.error() );
-        vector<DerivedDataLayer> layers;
-        for ( const DerivedDataLayerSettings& entry : config->_layers )
+        vector<DerivedDataLayer> listLayer;
+        for ( const DerivedDataLayerSettings& entry : config->_listLayer )
         {
             string environmentRoot;
             if ( entry._root.empty() && Process::tryReadEnvironmentNonEmpty( entry._rootEnvironment, environmentRoot ) == false )
@@ -400,15 +400,15 @@ namespace sw
             }
             // 환경 변수는 머신마다 다른 절대 경로다 — 상대 글이면 toDiskPath 가 오류를 남기고 빈 경로라 그 층의 I/O 가 실패한다(폴백 없음).
             const AbsolutePath rootPath = entry._root.empty() ? FileUtil::toDiskPath( environmentRoot ) : ProcessRoots::get()._cache.join( entry._root );
-            layers.push_back( DerivedDataLayer{ rootPath.join( bucketName ), entry._access } );
+            listLayer.push_back( DerivedDataLayer{ rootPath.join( bucketName ), entry._access } );
         }
-        return DerivedDataCache{ std::move( layers ), DerivedDataCacheConstructKey{} };
+        return DerivedDataCache{ std::move( listLayer ), DerivedDataCacheConstructKey{} };
     }
 
     AbsolutePath DerivedDataCache::makePath( size_t layerIndex, uint64 key ) const
     {
         const string hex = HexUtil::encodeUint64( key );
-        return _layers[layerIndex]._rootPath.join( string_view( hex ).substr( 0, 2 ) ).join( hex );
+        return _listLayer[layerIndex]._rootPath.join( string_view( hex ).substr( 0, 2 ) ).join( hex );
     }
 
     AbsolutePath DerivedDataCache::makeRecordPath( size_t layerIndex, uint64 actionKey ) const
@@ -416,17 +416,17 @@ namespace sw
         StringBuilder<constant::buffer::kMax64> name;
         const string                            hex = HexUtil::encodeUint64( actionKey );
         name.appendFormat( "%#.cookrec", hex );
-        return _layers[layerIndex]._rootPath.join( string_view( hex ).substr( 0, 2 ) ).join( name.view() );
+        return _listLayer[layerIndex]._rootPath.join( string_view( hex ).substr( 0, 2 ) ).join( name.view() );
     }
 
     bool DerivedDataCache::readRecord( uint64 actionKey, CookRecord& outRecord ) const
     {
-        for ( size_t layerIndex = 0; layerIndex < _layers.size(); ++layerIndex )
+        for ( size_t layerIndex = 0; layerIndex < _listLayer.size(); ++layerIndex )
         {
             const AbsolutePath path = makeRecordPath( layerIndex, actionKey );
             if ( CookRecord::read( path, outRecord ) == false )
                 continue;
-            CookRecordInternal::touchEntry( _layers[layerIndex], path );
+            CookRecordInternal::touchEntry( _listLayer[layerIndex], path );
             return true;
         }
         return false;
@@ -435,9 +435,9 @@ namespace sw
     bool DerivedDataCache::writeRecord( uint64 actionKey, const CookRecord& record ) const
     {
         bool bAllWritten = true;
-        for ( size_t layerIndex = 0; layerIndex < _layers.size(); ++layerIndex )
+        for ( size_t layerIndex = 0; layerIndex < _listLayer.size(); ++layerIndex )
         {
-            if ( _layers[layerIndex]._access == DerivedDataAccess::ReadWrite )
+            if ( _listLayer[layerIndex]._access == DerivedDataAccess::ReadWrite )
                 bAllWritten = record.write( makeRecordPath( layerIndex, actionKey ) ) && bAllWritten;
         }
         return bAllWritten;
@@ -445,13 +445,13 @@ namespace sw
 
     bool DerivedDataCache::tryGet( uint64 key, string_view keyDescription, vector<uint8>& outBytes ) const
     {
-        for ( size_t layerIndex = 0; layerIndex < _layers.size(); ++layerIndex )
+        for ( size_t layerIndex = 0; layerIndex < _listLayer.size(); ++layerIndex )
         {
             const AbsolutePath path        = makePath( layerIndex, key );
             uint64             payloadHash = 0; // 검증이 읽으며 구한 본문 해시라 채우기가 본문을 다시 해시하지 않는다
             if ( CookRecordInternal::reportEntry( path, validateEntry( path, keyDescription, outBytes, payloadHash ) ) == false )
                 continue;
-            CookRecordInternal::touchEntry( _layers[layerIndex], path );
+            CookRecordInternal::touchEntry( _listLayer[layerIndex], path );
             // 뒤 층 히트는 앞의 쓰기 가능 층에 채운다 — 다음 찾기는 가까운 층에서 끝난다. 채우기 실패는 히트를 무르지 않는다(다음에 다시 채운다).
             (void)CookRecordInternal::writeWritableLayers( *this, layerIndex, key, keyDescription, payloadHash, [&]( AtomicFileWriter& writer )
             { return writer.append( outBytes.data(), outBytes.size() ).has_value(); } );
@@ -463,7 +463,7 @@ namespace sw
 
     bool DerivedDataCache::tryGet( uint64 key, string_view keyDescription, const AbsolutePath& outputPath ) const
     {
-        for ( size_t layerIndex = 0; layerIndex < _layers.size(); ++layerIndex )
+        for ( size_t layerIndex = 0; layerIndex < _listLayer.size(); ++layerIndex )
         {
             const AbsolutePath path = makePath( layerIndex, key );
             if ( FileUtil::isRegularFile( path ) == false )
@@ -483,7 +483,7 @@ namespace sw
                 continue; // writer 가 소멸하며 임시 파일을 지운다
             if ( writer.commit().has_value() == false )
                 return false;
-            CookRecordInternal::touchEntry( _layers[layerIndex], path );
+            CookRecordInternal::touchEntry( _listLayer[layerIndex], path );
             (void)CookRecordInternal::writeWritableLayers( *this, layerIndex, key, keyDescription, payloadHash, [&]( AtomicFileWriter& fillWriter )
             { return CookRecordInternal::appendFile( fillWriter, outputPath ); } );
             return true;
@@ -493,7 +493,7 @@ namespace sw
 
     bool DerivedDataCache::store( uint64 key, string_view keyDescription, const vector<uint8>& bytes ) const
     {
-        return CookRecordInternal::writeWritableLayers( *this, _layers.size(), key, keyDescription, ContentHash::computeBytesHash( bytes ), [&]( AtomicFileWriter& writer )
+        return CookRecordInternal::writeWritableLayers( *this, _listLayer.size(), key, keyDescription, ContentHash::computeBytesHash( bytes ), [&]( AtomicFileWriter& writer )
         { return writer.append( bytes.data(), bytes.size() ).has_value(); } );
     }
 
@@ -505,7 +505,7 @@ namespace sw
             SW_LOG_WARNING_ID( "DDC.SourceUnreadable", "DDC: cannot read '%#' to store it - the next run cooks it again", sourcePath.str() );
             return false;
         }
-        return CookRecordInternal::writeWritableLayers( *this, _layers.size(), key, keyDescription, *payloadHash, [&]( AtomicFileWriter& writer )
+        return CookRecordInternal::writeWritableLayers( *this, _listLayer.size(), key, keyDescription, *payloadHash, [&]( AtomicFileWriter& writer )
         { return CookRecordInternal::appendFile( writer, sourcePath ); } );
     }
 

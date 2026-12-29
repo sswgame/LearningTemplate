@@ -1,7 +1,7 @@
 /**
  * @file PluralRuleSet.h
  * @brief CLDR 복수형 규칙 글(`i = 1 and v = 0 @integer 1`, `v = 0 and i % 10 = 2..4 and i % 100 != 12..14 @integer 2~4, 22~24, …`)을 읽어 범주를 고르는 규칙 묶음과 그 피연산자입니다.
- * @details 규칙은 문화권 데이터(`*.cultures.xml` 의 `<_pluralRules><entry key="one">…</entry></_pluralRules>` · `<_ordinalRules>`)이고, 코드는 CLDR 문법(UTS #35 Part 3 "Language Plural Rules")만 안다 —
+ * @details 규칙은 문화권 데이터(`*.cultures.xml` 의 `<_mapPluralRule><entry key="one">…</entry></_mapPluralRule>` · `<_mapOrdinalRule>`)이고, 코드는 CLDR 문법(UTS #35 Part 3 "Language Plural Rules")만 안다 —
  *          언어를 더할 때 코드를 고치지 않는다(언리얼 · ICU 는 CLDR plurals.xml 을 그대로 쓴다).
  *          지원하는 문법: `condition = and_condition ('or' and_condition)*`, `and_condition = relation ('and' relation)*`,
  *          `relation = operand (('mod' | '%') value)? ('=' | '!=') range_list`, `range_list = (value | value'..'value) (',' …)*`.
@@ -62,7 +62,7 @@ namespace sw
                 float64 _max{ 0.0 };
             };
 
-            vector<Range> _ranges{};
+            vector<Range> _listRange{};
             float64       _modulus{ 0.0 }; ///< 0 이면 나머지를 내지 않는다
             utf8          _operand{ 'n' }; ///< n · i · v · f · t
             bool          _bNegated{ false };
@@ -74,8 +74,8 @@ namespace sw
         /** @brief 범주 하나의 규칙입니다. `or` 로 이은 조건들이고, 비어 있으면 이 범주는 고르지 않는다. */
         using Rule = vector<AndCondition>;
 
-        Rule                   _rules[5]{};   ///< zero · one · two · few · many(`PluralCategory` 순서)
-        vector<PluralOperands> _samples[6]{}; ///< 범주마다(other 포함) 규칙 글의 보기 — `verifySamples` 가 대조한다
+        Rule                   _arrRule[5]{};   ///< zero · one · two · few · many(`PluralCategory` 순서)
+        vector<PluralOperands> _arrSample[6]{}; ///< 범주마다(other 포함) 규칙 글의 보기 — `verifySamples` 가 대조한다
 
         /**
          * @brief 범주 키워드 @p keyword(`one` … `other`)의 규칙 글을 읽어 넣습니다. `other` 는 조건 없이 보기만 받는다(나머지 범주다).

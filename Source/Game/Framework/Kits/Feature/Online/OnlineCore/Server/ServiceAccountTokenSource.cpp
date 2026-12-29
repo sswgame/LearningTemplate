@@ -48,10 +48,10 @@ namespace sw
     {
         JSONDocument                              document{ TextCase::Exact };
         const bool                                bParsed = document.tryParse( json ) && document.getRoot().isObject();
-        vector<string>                            ignoredKeys;
+        vector<string>                            listIgnoredKey;
         PropertyReadResult<ServiceAccountKeyFile> keyFile{};
         if ( bParsed )
-            keyFile = JSONFields::readExternal<ServiceAccountKeyFile>( document.getRoot(), "service account", ignoredKeys );
+            keyFile = JSONFields::readExternal<ServiceAccountKeyFile>( document.getRoot(), "service account", listIgnoredKey );
         document.secureZero(); // DOM 에 남은 키 글을 지운다(성공 · 실패 모두)
         if ( bParsed == false )
             return unexpected( Error{ ErrorType::InvalidArgument, "the service account is not a JSON object" } );
@@ -90,15 +90,15 @@ namespace sw
             SW_LOG_ERROR_ID( "ServiceAccountTokenSource.CouldNotSignToken", "Could not sign the token request of service account '%#' with its key", _credentials._clientEmail.c_str() );
             return false;
         }
-        vector<HTTPHeader> forms;
-        forms.push_back( HTTPHeader{ "grant_type", "urn:ietf:params:oauth:grant-type:jwt-bearer" } );
-        forms.push_back( HTTPHeader{ "assertion", assertion } );
+        vector<HTTPHeader> listForm;
+        listForm.push_back( HTTPHeader{ "grant_type", "urn:ietf:params:oauth:grant-type:jwt-bearer" } );
+        listForm.push_back( HTTPHeader{ "assertion", assertion } );
         HTTPClientRequest httpRequest;
         httpRequest._method  = HTTPMethod::Post;
         httpRequest._url     = _credentials._tokenURL;
         httpRequest._timeout = _requestTimeout;
-        HTTPHeader::encodeForm( forms, httpRequest._bodyBytes );
-        httpRequest._headers.push_back( HTTPHeader{ "Content-Type", "application/x-www-form-urlencoded" } );
+        HTTPHeader::encodeForm( listForm, httpRequest._bodyBytes );
+        httpRequest._listHeader.push_back( HTTPHeader{ "Content-Type", "application/x-www-form-urlencoded" } );
         _requestID = _pHTTPClient->submitRequest( httpRequest );
         // 한 시간 유효한 서명 어서션의 사본을 지운다. 폼 · 요청은 사라질 때 형식이 지운다
         StringUtil::wipeSecret( assertion );
@@ -111,10 +111,10 @@ namespace sw
             return ResponseResult::None;
         _requestID = 0;
         JSONDocument                                    document{ TextCase::Exact };
-        vector<string>                                  ignoredKeys;
+        vector<string>                                  listIgnoredKey;
         PropertyReadResult<ServiceAccountTokenResponse> granted{};
         if ( response.isSuccess() && document.tryParse( response.getBodyText() ) )
-            granted = JSONFields::readExternal<ServiceAccountTokenResponse>( document.getRoot(), "service account token response", ignoredKeys );
+            granted = JSONFields::readExternal<ServiceAccountTokenResponse>( document.getRoot(), "service account token response", listIgnoredKey );
         document.secureZero(); // 응답 DOM 의 액세스 토큰 사본을 지운다
         if ( granted._bValid )
         {

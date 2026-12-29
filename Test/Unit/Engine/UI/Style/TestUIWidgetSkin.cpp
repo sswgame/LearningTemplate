@@ -126,13 +126,13 @@ SW_TEST_CASE( UIWidgetSkinTest, DisabledOpacityMultipliesAlpha )
 SW_TEST_CASE( UIWidgetSkinTest, MissingValuesAreErrors )
 {
     const string                         text      = Util::readSheetText();
-    const pair<string_view, string_view> cases[] = {
+    const pair<string_view, string_view> arrCase[] = {
         {           "<Rule _selector=\"ButtonWidget:hover\" _backgroundColor=\"0.24,0.264,0.324,0.95\" />", "ButtonWidget:hover _backgroundColor"},
         {                                    "<Rule _selector=\"RotatorWidget\" _padding=\"32,8,32,8\" />",              "RotatorWidget _padding"},
         {"<Rule _selector=\"SliderWidget.thumb\" _backgroundColor=\"0.95,0.95,0.98,1\" _size=\"16,16\" />", "SliderWidget.thumb _backgroundColor"},
         {                                                                                 " _size=\"2,0\"",         "TextInputWidget.caret _size"},
     };
-    for ( const pair<string_view, string_view>& row : cases )
+    for ( const pair<string_view, string_view>& row : arrCase )
     {
         const expected<UIWidgetSkin> skin = Util::create( Util::replaceOnce( text, row.first, "" ) );
         SW_EXPECT_FALSE( skin.has_value() );

@@ -38,38 +38,38 @@ namespace
     class RecordingMemoryTagDevice final : public test::FakeRHIDevice
     {
     public:
-        vector<MemoryTag> _nativeTags; /**< 생성 · 이름 · 등록 · 전송 · 등록 해제 · 자원 해제 몸통에 닿은 호출마다의 태그(닿은 순서) */
+        vector<MemoryTag> _listNativeTag; /**< 생성 · 이름 · 등록 · 전송 · 등록 해제 · 자원 해제 몸통에 닿은 호출마다의 태그(닿은 순서) */
 
     protected:
-        void setTextureDebugNameNative( RHITextureHandle, const utf8* ) override { _nativeTags.push_back( Memory::getCurrentMemoryTag() ); }
+        void setTextureDebugNameNative( RHITextureHandle, const utf8* ) override { _listNativeTag.push_back( Memory::getCurrentMemoryTag() ); }
         bool pollTextureTransferReadyNative() override
         {
-            _nativeTags.push_back( Memory::getCurrentMemoryTag() );
+            _listNativeTag.push_back( Memory::getCurrentMemoryTag() );
             return true;
         }
         RHIBufferHandle createBufferNative( const RHIBufferDesc& desc ) override
         {
-            _nativeTags.push_back( Memory::getCurrentMemoryTag() );
+            _listNativeTag.push_back( Memory::getCurrentMemoryTag() );
             return FakeRHIDevice::createBufferNative( desc );
         }
         RHITextureHandle createTextureNative( const RHITextureDesc& desc ) override
         {
-            _nativeTags.push_back( Memory::getCurrentMemoryTag() );
+            _listNativeTag.push_back( Memory::getCurrentMemoryTag() );
             return FakeRHIDevice::createTextureNative( desc );
         }
         RHITextureSRVIndex registerBindlessTextureNative( RHITextureHandle texture ) override
         {
-            _nativeTags.push_back( Memory::getCurrentMemoryTag() );
+            _listNativeTag.push_back( Memory::getCurrentMemoryTag() );
             return FakeRHIDevice::registerBindlessTextureNative( texture );
         }
         bool unregisterBindlessTextureNative( RHITextureSRVIndex index ) override
         {
-            _nativeTags.push_back( Memory::getCurrentMemoryTag() );
+            _listNativeTag.push_back( Memory::getCurrentMemoryTag() );
             return FakeRHIDevice::unregisterBindlessTextureNative( index );
         }
         bool destroyTextureNative( RHITextureHandle texture, RHIReleasedResource& outReleased ) override
         {
-            _nativeTags.push_back( Memory::getCurrentMemoryTag() );
+            _listNativeTag.push_back( Memory::getCurrentMemoryTag() );
             return FakeRHIDevice::destroyTextureNative( texture, outReleased );
         }
     };
@@ -142,7 +142,7 @@ SW_TEST_CASE( RHIResourceFrontTest, InvalidCreationNeverReachesTheBackend )
     SW_EXPECT_FALSE( geometry.createVertex( device, nullptr, sizeof( value ) ) );
     SW_EXPECT_FALSE( geometry.createIndex( device, &value, 0 ) );
     SW_EXPECT_FALSE( geometry.createGPUVertex( device, 0 ) );
-    SW_EXPECT_TRUE( device._liveBufferSet.empty() );
+    SW_EXPECT_TRUE( device._uniqueLiveBuffer.empty() );
     SW_EXPECT_TRUE( geometry.createVertex( device, &value, sizeof( value ) ) );
     geometry.release( &device );
 }
@@ -155,11 +155,11 @@ SW_TEST_CASE( RHIResourceFrontTest, IndexBufferSizeIsRoundedUpToTheCopyAlignment
 {
     test::FakeRHIDevice device;
 
-    const uint16      indices[3]{ 0x0102, 0x0304, 0x0506 };
+    const uint16      arrIndex[3]{ 0x0102, 0x0304, 0x0506 };
     RHIGeometryBuffer geometry;
-    SW_EXPECT_TRUE( geometry.createIndex( device, indices, sizeof( indices ) ) );
+    SW_EXPECT_TRUE( geometry.createIndex( device, arrIndex, sizeof( arrIndex ) ) );
     SW_EXPECT_EQUAL( size_t( 8 ), device._lastIndexContent.size() );
-    SW_EXPECT_TRUE( Memory::compare( device._lastIndexContent.data(), indices, sizeof( indices ) ) == 0 );
+    SW_EXPECT_TRUE( Memory::compare( device._lastIndexContent.data(), arrIndex, sizeof( arrIndex ) ) == 0 );
     SW_EXPECT_EQUAL( uint8( 0 ), device._lastIndexContent[6] );
     SW_EXPECT_EQUAL( uint8( 0 ), device._lastIndexContent[7] );
     geometry.release( &device );
@@ -294,7 +294,7 @@ SW_TEST_CASE( RHIResourceFrontTest, ConstantRingOver32BitsIsRejected )
 
     RHIConstantBuffer over;
     SW_EXPECT_FALSE( over.create( &device, 0x60000000u ) ); // 256 B 배수 × 3 칸 = 0x1_2000_0000
-    SW_EXPECT_TRUE( device._liveConstantBuffers.empty() );
+    SW_EXPECT_TRUE( device._listLiveConstantBuffer.empty() );
     RHIConstantBuffer fits; // 가짜는 바이트를 실제로 잡으므로 작은 크기로 지나는 쪽만 본다
     SW_EXPECT_TRUE( fits.create( &device, kPageBytes ) );
     fits.release( &device );
@@ -342,8 +342,8 @@ SW_TEST_CASE( RHIResourceFrontTest, BackendRunsUnderTheDeviceMemoryTag )
     SW_EXPECT_TRUE( bReadback );
     if constexpr ( kMemoryTagScopesEnabled )
     {
-        SW_EXPECT_EQUAL( size_t( 7 ), device._nativeTags.size() ); // 버퍼 생성 · 텍스처 생성 · 이름 · SRV 등록 · 전송 · SRV 해제 · 텍스처 해제
-        for ( const MemoryTag nativeTag : device._nativeTags )
+        SW_EXPECT_EQUAL( size_t( 7 ), device._listNativeTag.size() ); // 버퍼 생성 · 텍스처 생성 · 이름 · SRV 등록 · 전송 · SRV 해제 · 텍스처 해제
+        for ( const MemoryTag nativeTag : device._listNativeTag )
         {
             SW_EXPECT_TRUE( nativeTag == ScopedRHIDeviceMemoryTag::kMemoryTag );
         }

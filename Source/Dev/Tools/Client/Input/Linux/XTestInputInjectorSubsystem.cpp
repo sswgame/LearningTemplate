@@ -187,9 +187,9 @@ namespace sw
             return false;
         }
 
-        DevCommandResult runXTest( const vector<string>& arguments )
+        DevCommandResult runXTest( const vector<string>& listArgument )
         {
-            const string verb = StringUtil::toLower( arguments[0].c_str() );
+            const string verb = StringUtil::toLower( listArgument[0].c_str() );
 
             // 인자부터 읽고(사용법 거절) 그다음에 서버에 닿는다.
             int32 x        = 0;
@@ -200,20 +200,20 @@ namespace sw
             if ( verb == "move" )
             {
                 // 루트 창 좌표라 음수가 없다.
-                const bool bPointRead = DevCommandRegistrySubsystem::readIntArgument( arguments[1], 0, MathUtil::kMaxInt32, x ) &&
-                                        DevCommandRegistrySubsystem::readIntArgument( arguments[2], 0, MathUtil::kMaxInt32, y );
+                const bool bPointRead = DevCommandRegistrySubsystem::readIntArgument( listArgument[1], 0, MathUtil::kMaxInt32, x ) &&
+                                        DevCommandRegistrySubsystem::readIntArgument( listArgument[2], 0, MathUtil::kMaxInt32, y );
                 if ( bPointRead == false )
                     return DevCommandFailure::invalidArguments();
             }
             else if ( verb == "button" )
             {
-                const bool bButtonRead = DevCommandRegistrySubsystem::readIntArgument( arguments[1], 1, 9, button ) && parseAction( arguments[2], bPress, bRelease );
+                const bool bButtonRead = DevCommandRegistrySubsystem::readIntArgument( listArgument[1], 1, 9, button ) && parseAction( listArgument[2], bPress, bRelease );
                 if ( bButtonRead == false )
                     return DevCommandFailure::invalidArguments();
             }
             else if ( verb == "key" )
             {
-                if ( parseAction( arguments[2], bPress, bRelease ) == false )
+                if ( parseAction( listArgument[2], bPress, bRelease ) == false )
                     return DevCommandFailure::invalidArguments();
             }
             else
@@ -245,9 +245,9 @@ namespace sw
             else
             {
                 if ( bPress )
-                    bOk = injector.setKey( arguments[1], true );
+                    bOk = injector.setKey( listArgument[1], true );
                 if ( bOk && bRelease )
-                    bOk = injector.setKey( arguments[1], false );
+                    bOk = injector.setKey( listArgument[1], false );
             }
             if ( bOk == false )
                 return DevCommandFailure::make( "failed (unknown key name or injection rejected)" );

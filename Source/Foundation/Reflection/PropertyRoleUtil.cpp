@@ -95,7 +95,7 @@ namespace sw
             /** @brief 섞을 수 있는 내장 타입이면 그 함수, 아니면 nullptr 입니다. 목록은 `ReflectBuiltins.xxx` 의 Interp 역할 하나다(파서의 `PROPERTY( Interp )` 검사와 같은 칸). */
             static BlendFunction findBlend( const PropertyInfo& prop, const TypeRegistry& registry )
             {
-                static constexpr BlendFunction kBlends[] = {
+                static constexpr BlendFunction kArrBlend[] = {
 #define SW_REFLECT_BUILTIN_TYPE( Canon, CppType, ... ) pickBlend<CppType, ReflectBuiltinTraitTable::get( ReflectBuiltinIndex::k##Canon ).hasRole( ReflectBuiltinRole::Interp )>(),
 #include "Core/ReflectionSchema/ReflectBuiltins.xxx"
 #undef SW_REFLECT_BUILTIN_TYPE
@@ -103,26 +103,26 @@ namespace sw
                 if ( prop._bIsContainer == SW_TRUE || prop._bIsBitField == SW_TRUE )
                     return nullptr;
                 const ReflectBuiltinIndex builtinIndex = prop.resolveValueTypes( registry )._builtinIndex;
-                return builtinIndex < ReflectBuiltinIndex::kCount ? kBlends[static_cast<size_t>( builtinIndex )] : nullptr;
+                return builtinIndex < ReflectBuiltinIndex::kCount ? kArrBlend[static_cast<size_t>( builtinIndex )] : nullptr;
             }
 
             /** @brief @p type 의 프로퍼티(기반 포함) 가운데 @p isWanted 가 참인 것을 모읍니다. 역할 깃발이 비트필드라 멤버 포인터 대신 술어를 받는다. */
             template <typename TPredicate>
-            static void collectProperties( const TypeInfo& type, vector<const PropertyInfo*>& outProperties, TPredicate&& isWanted )
+            static void collectProperties( const TypeInfo& type, vector<const PropertyInfo*>& outListProperty, TPredicate&& isWanted )
             {
-                outProperties.clear();
+                outListProperty.clear();
                 for ( const PropertyInfo& prop : type.getProperties() )
                 {
                     if ( isWanted( *prop._metadata ) )
-                        outProperties.push_back( &prop );
+                        outListProperty.push_back( &prop );
                 }
             }
         };
     } // namespace
 
-    void PropertyRoleUtil::collectReplicatedProperties( const TypeInfo& type, vector<const PropertyInfo*>& outProperties )
+    void PropertyRoleUtil::collectReplicatedProperties( const TypeInfo& type, vector<const PropertyInfo*>& outListProperty )
     {
-        PropertyRoleUtilInternal::collectProperties( type, outProperties, []( const PropertyMetadata& metadata )
+        PropertyRoleUtilInternal::collectProperties( type, outListProperty, []( const PropertyMetadata& metadata )
         { return metadata.hasFlag( PropertyMetadataFlag::Replicated ); } );
     }
 

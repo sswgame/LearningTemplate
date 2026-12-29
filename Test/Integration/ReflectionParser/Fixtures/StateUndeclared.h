@@ -1,4 +1,4 @@
-// EXPECT-ERROR: 'sw::fixture::StateUndeclaredType::_entries' has no state declaration
+// EXPECT-ERROR: 'sw::fixture::StateUndeclaredType::_listEntry' has no state declaration
 #pragma once
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
@@ -14,6 +14,6 @@ namespace sw::fixture
         REFLECT_BODY();
         PROPERTY( RuntimeState )
         int32         _count{ 0 };
-        vector<int32> _entries{};
+        vector<int32> _listEntry{};
     };
 } // namespace sw::fixture

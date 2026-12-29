@@ -38,8 +38,8 @@ namespace sw
         void setPoint( uint32 netObjectID, const float3& position );
         void removePoint( uint32 netObjectID );
 
-        /** @brief @p center 의 들어오는 반경 안 복제 객체 키를 @p outKeys 에 채웁니다(비우고 채운다). 키의 id 는 `getNetObjectID` 로 읽습니다. */
-        void queryEntering( const float3& center, vector<SlotHandle>& outKeys ) const;
+        /** @brief @p center 의 들어오는 반경 안 복제 객체 키를 @p outListKey 에 채웁니다(비우고 채운다). 키의 id 는 `getNetObjectID` 로 읽습니다. */
+        void queryEntering( const float3& center, vector<SlotHandle>& outListKey ) const;
         /** @brief @p position 이 @p center 의 나가는 반경 밖이면 true 입니다(수평 거리). 이미 보이는 복제 객체를 뺄지 정합니다. */
         bool isOutsideLeaveRadius( const float3& center, const float3& position ) const;
 

@@ -94,7 +94,7 @@ namespace sw::editor
             return;
         // 명령은 수백 개다 — 걸러 낸 줄 가운데 보이는 것만 그리고 조합 글도 그 줄만 만든다(걸러내지 않을 때는 모든 줄이 든다).
         string label;
-        _rows.clear();
+        _listRow.clear();
         for ( const EditorCommandDesc& desc : registry.getCommands() )
         {
             if ( desc._inputAction.empty() )
@@ -105,14 +105,14 @@ namespace sw::editor
                 if ( filter.matchesAny( { desc._label, desc._id, desc._category, label } ) == false )
                     continue;
             }
-            _rows.push_back( &desc );
+            _listRow.push_back( &desc );
         }
-        EditorVirtualList virtualList( static_cast<int32>( _rows.size() ) );
+        EditorVirtualList virtualList( static_cast<int32>( _listRow.size() ) );
         while ( virtualList.step() )
         {
             for ( int32 row = virtualList.getBegin(); row < virtualList.getEnd(); ++row )
             {
-                const EditorCommandDesc& desc = *_rows[static_cast<size_t>( row )];
+                const EditorCommandDesc& desc = *_listRow[static_cast<size_t>( row )];
                 shortcuts.formatShortcutLabel( desc._inputAction, label );
                 drawShortcutRow( shortcuts, bindings, desc, label );
             }

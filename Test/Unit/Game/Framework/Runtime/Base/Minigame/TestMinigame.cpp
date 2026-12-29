@@ -55,7 +55,7 @@ namespace
         {
         }
 
-        void collectExtraResult( vector<MinigameResultValue>& outValues ) const override { outValues.push_back( MinigameResultValue{ hashed_string( "gold" ), _roundMoney } ); }
+        void collectExtraResult( vector<MinigameResultValue>& outListValue ) const override { outListValue.push_back( MinigameResultValue{ hashed_string( "gold" ), _roundMoney } ); }
         void finishMatchForTest() { finishMatch( MatchResult::Win ); }
 
     protected:
@@ -122,11 +122,11 @@ SW_TEST_CASE( MinigameTest, ReadsDefinition )
     SW_EXPECT_EQUAL( string( "arcade" ), string( definition._name.view() ) );
     SW_EXPECT_EQUAL( string( "testproject/minigame/arcade.scene.xml" ), definition._map.get() );
     SW_EXPECT_TRUE( definition._entry == MinigameEntry::SceneSwitch );
-    SW_REQUIRE_TRUE( definition._features.size() == 1 );
-    SW_EXPECT_TRUE( definition._features[0] == hashed_string( "TestFeature" ) );
-    SW_REQUIRE_TRUE( definition._inputContexts.size() == 2 );
-    SW_EXPECT_TRUE( definition._inputContexts[1] == hashed_string( "menu" ) );
-    SW_REQUIRE_TRUE( definition._uis.size() == 1 );
+    SW_REQUIRE_TRUE( definition._listFeature.size() == 1 );
+    SW_EXPECT_TRUE( definition._listFeature[0] == hashed_string( "TestFeature" ) );
+    SW_REQUIRE_TRUE( definition._listInputContext.size() == 2 );
+    SW_EXPECT_TRUE( definition._listInputContext[1] == hashed_string( "menu" ) );
+    SW_REQUIRE_TRUE( definition._listUI.size() == 1 );
     SW_EXPECT_TRUE( definition._uiTheme == hashed_string( "pixel" ) );
 }
 
@@ -211,17 +211,17 @@ SW_TEST_CASE( MinigameTest, PortalSlotsAreOrdered )
     SW_REQUIRE_TRUE( loadMinigame( R"(<Minigame name="b" map="a/b.scene.xml" entry="SceneSwitch" portalSlot="9"/>)", second ) );
     SW_REQUIRE_TRUE( loadMinigame( R"(<Minigame name="a" map="a/a.scene.xml" entry="SceneSwitch" portalSlot="0"/>)", first ) );
     SW_EXPECT_TRUE( second.hasPortal() );
-    vector<MinigameDef> portals;
-    MinigameDef::insertPortal( portals, second );
-    MinigameDef::insertPortal( portals, first );
-    SW_REQUIRE_TRUE( portals.size() == 2 );
-    SW_EXPECT_TRUE( portals[0]._name == hashed_string( "a" ) );
+    vector<MinigameDef> listPortal;
+    MinigameDef::insertPortal( listPortal, second );
+    MinigameDef::insertPortal( listPortal, first );
+    SW_REQUIRE_TRUE( listPortal.size() == 2 );
+    SW_EXPECT_TRUE( listPortal[0]._name == hashed_string( "a" ) );
 
     // 자리: 열(기본 8)을 넘으면 다음 줄(Z)이다.
     GameObject spawnerOwner;
     const MinigamePortalSpawnerComponent spawner{ spawnerOwner };
-    const float3                         firstPosition  = spawner.computeSlotPosition( portals[0]._portalSlot );
-    const float3                         secondPosition = spawner.computeSlotPosition( portals[1]._portalSlot );
+    const float3                         firstPosition  = spawner.computeSlotPosition( listPortal[0]._portalSlot );
+    const float3                         secondPosition = spawner.computeSlotPosition( listPortal[1]._portalSlot );
     SW_EXPECT_EQUAL( 0.0f, firstPosition._x );
     SW_EXPECT_EQUAL( 7.0f, secondPosition._x );
     SW_EXPECT_EQUAL( 7.0f, secondPosition._z );
@@ -282,11 +282,11 @@ SW_TEST_CASE( MinigameTest, RefusesCursorLayerBesideTheLayerThatBindsItsStick )
 </InputMap>)",
                                                     "MinigameTest" ) );
     MinigameDef definition;
-    definition._inputContexts = { hashed_string( "Command" ) };
+    definition._listInputContext = { hashed_string( "Command" ) };
     SW_EXPECT_TRUE( definition.validateInputLayers( inputMap, "x.minigames.xml" ) );
     SW_EXPECT_LOG( "InputMap.InputMapActionBindsVirtual" );
     SW_EXPECT_LOG( "MinigameDef.InputContextsConflict" );
-    definition._inputContexts.push_back( hashed_string( "Movement" ) );
+    definition._listInputContext.push_back( hashed_string( "Movement" ) );
     SW_EXPECT_FALSE( definition.validateInputLayers( inputMap, "x.minigames.xml" ) );
 }
 
@@ -345,17 +345,17 @@ SW_TEST_CASE( MinigameTest, MatchScoreLeavesTheRewardValues )
     frame._definition._matchBoard = "kills";
     frame._definition._matchScore = hashed_string( "kills" );
 
-    vector<MinigameResultValue> values{
+    vector<MinigameResultValue> listValue{
         MinigameResultValue{hashed_string( "kills" ), 7},
         MinigameResultValue{ hashed_string( "gold" ), 2}
     };
-    frame.removeMatchScore( values ); // 배정 없이 선 칸(서버가 첫 판으로 띄운 것)
-    SW_EXPECT_EQUAL( 2u, static_cast<uint32>( values.size() ) );
+    frame.removeMatchScore( listValue ); // 배정 없이 선 칸(서버가 첫 판으로 띄운 것)
+    SW_EXPECT_EQUAL( 2u, static_cast<uint32>( listValue.size() ) );
 
     frame._matchID = 41;
-    frame.removeMatchScore( values );
-    SW_REQUIRE_TRUE( values.size() == 1 );
-    SW_EXPECT_TRUE( values[0]._name == hashed_string( "gold" ) );
+    frame.removeMatchScore( listValue );
+    SW_REQUIRE_TRUE( listValue.size() == 1 );
+    SW_EXPECT_TRUE( listValue[0]._name == hashed_string( "gold" ) );
 
     SaveBlockList      saveBlockList;
     MinigameStack stack;
@@ -444,40 +444,40 @@ SW_TEST_CASE( MinigameTest, SaveStateRoundTripsTheFrames )
     SW_REQUIRE_TRUE( stack.writeSaveState( bytes ) );
 
     MinigameSavedState                state;
-    const vector<MinigameSavedFrame>& frames = state._frames;
+    const vector<MinigameSavedFrame>& listFrame = state._listFrame;
     SW_REQUIRE_TRUE( MinigameStack::readSaveState( bytes, state ) );
     // 넘기지 못한 결과는 진행이다 — 받을 씬 · 값까지 세이브에 실린다.
-    SW_REQUIRE_EQUAL( size_t{ 1 }, state._results.size() );
-    SW_EXPECT_EQUAL( string( "game/maps/test/town.scene.xml" ), state._results[0]._scenePath );
-    SW_EXPECT_TRUE( state._results[0]._result._minigame == hashed_string( "fishing" ) );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, state._results[0]._result._values.size() );
-    SW_EXPECT_TRUE( state._results[0]._result._values[0]._amount == 30 );
-    SW_EXPECT_TRUE( state._results[0]._result._values[0]._claimKey == hashed_string( "season" ) ); // 빠지면 쌓인 합을 통째로 다시 준다
+    SW_REQUIRE_EQUAL( size_t{ 1 }, state._listResult.size() );
+    SW_EXPECT_EQUAL( string( "game/maps/test/town.scene.xml" ), state._listResult[0]._scenePath );
+    SW_EXPECT_TRUE( state._listResult[0]._result._minigame == hashed_string( "fishing" ) );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, state._listResult[0]._result._listValue.size() );
+    SW_EXPECT_TRUE( state._listResult[0]._result._listValue[0]._amount == 30 );
+    SW_EXPECT_TRUE( state._listResult[0]._result._listValue[0]._claimKey == hashed_string( "season" ) ); // 빠지면 쌓인 합을 통째로 다시 준다
     stack.clearResults();
     vector<uint8> noResult;
     SW_REQUIRE_TRUE( stack.writeSaveState( noResult ) ); // 칸 셋 + 결과 수 0
-    SW_REQUIRE_TRUE( frames.size() == 3 );
-    SW_EXPECT_TRUE( frames[0]._minigame == hashed_string( "farm" ) );
-    const MinigameSuspendedScene* const pSuspended = std::get_if<MinigameSuspendedScene>( &frames[0]._returnPoint );
+    SW_REQUIRE_TRUE( listFrame.size() == 3 );
+    SW_EXPECT_TRUE( listFrame[0]._minigame == hashed_string( "farm" ) );
+    const MinigameSuspendedScene* const pSuspended = std::get_if<MinigameSuspendedScene>( &listFrame[0]._returnPoint );
     SW_REQUIRE_NOT_NULL( pSuspended );
     SW_EXPECT_EQUAL( string( "game/maps/test/town.scene.xml" ), pSuspended->_scenePath );
     SW_EXPECT_TRUE( pSuspended->_snapshot.empty() ); // 스냅숏 목적의 봉투는 다른 실행에서 쓰지 않는다
     SW_EXPECT_TRUE( ( pSuspended->_saveSnapshot == vector<uint8>{ 4, 5 } ) );
-    const MinigameSubLevelReturn* const pSubLevel = std::get_if<MinigameSubLevelReturn>( &frames[1]._returnPoint );
+    const MinigameSubLevelReturn* const pSubLevel = std::get_if<MinigameSubLevelReturn>( &listFrame[1]._returnPoint );
     SW_REQUIRE_NOT_NULL( pSubLevel );
     SW_EXPECT_TRUE( pSubLevel->_subLevelName == hashed_string( "cardtable" ) );
-    SW_EXPECT_TRUE( std::holds_alternative<MinigameEntranceReturn>( frames[2]._returnPoint ) );
+    SW_EXPECT_TRUE( std::holds_alternative<MinigameEntranceReturn>( listFrame[2]._returnPoint ) );
 
     // 같은 미니게임 안이면 씬을 다시 열지 않고 돌아올 자리만 바꾼다. 칸이 다르면 같은 미니게임이 아니다.
-    SW_EXPECT_TRUE( stack.matches( frames ) );
-    stack.applyReturnPoints( frames, saveBlockList );
+    SW_EXPECT_TRUE( stack.matches( listFrame ) );
+    stack.applyReturnPoints( listFrame, saveBlockList );
     const MinigameSuspendedScene* const pApplied = std::get_if<MinigameSuspendedScene>( &stack.findCovered()->_returnPoint );
     SW_EXPECT_NULL( pApplied ); // 맨 위 바로 아래는 하위 레벨 칸이다
     SW_EXPECT_FALSE( saveBlockList.isBlocked() );
     MinigameFrame popped;
     SW_REQUIRE_TRUE( stack.pop( popped ) );
-    SW_EXPECT_FALSE( stack.matches( frames ) );
-    SW_EXPECT_FALSE( MinigameStack{}.matches( frames ) );
+    SW_EXPECT_FALSE( stack.matches( listFrame ) );
+    SW_EXPECT_FALSE( MinigameStack{}.matches( listFrame ) );
     SW_EXPECT_TRUE( MinigameStack{}.matches( vector<MinigameSavedFrame>{} ) );
 
     // 잘린 바이트 · 모르는 갈래는 읽지 않고 받은 목록도 그대로다.
@@ -488,28 +488,28 @@ SW_TEST_CASE( MinigameTest, SaveStateRoundTripsTheFrames )
     vector<uint8> unknownType                              = noResult;
     unknownType[unknownType.size() - sizeof( uint32 ) - 1] = 0xFFu; // 마지막 칸(입구)의 갈래 번호 — 뒤는 결과 수뿐이다
     SW_EXPECT_FALSE( MinigameStack::readSaveState( unknownType, state ) );
-    SW_EXPECT_TRUE( frames.size() == 3 );
+    SW_EXPECT_TRUE( listFrame.size() == 3 );
 }
 
 /** @brief [MinigameTest] 결과 통로: 꺼낸 칸의 이름이 결과의 미니게임이 되고, 결과는 받는 쪽(onFinished)이 구독하는 동안만 닿는다 */
 SW_TEST_CASE( MinigameTest, ResultReachesSubscribers )
 {
     MinigameSubsystem::FinishedDelegate finished;
-    vector<MinigameResult>              receivedList;
-    Subscription                        subscription = finished.add( SW_DELEGATE_LAMBDA( Delegate<void( const MinigameResult& )>, [&receivedList]( const MinigameResult& result )
-                           { receivedList.push_back( result ); } ) );
+    vector<MinigameResult>              listReceived;
+    Subscription                        subscription = finished.add( SW_DELEGATE_LAMBDA( Delegate<void( const MinigameResult& )>, [&listReceived]( const MinigameResult& result )
+                           { listReceived.push_back( result ); } ) );
     SaveBlockList                            saveBlockList;
     MinigameStack                       stack;
     stack.push( MinigameFrame{ makeMinigame( "fishing", MinigameEntry::SceneSwitch ), MinigameReturnPoint{ MinigameEntranceReturn{} } }, saveBlockList );
     MinigameFrame popped;
     SW_REQUIRE_TRUE( stack.pop( popped ) );
     finished.broadcast( MinigameResult{ popped._definition._name, hashed_string( "win" ), {} } );
-    SW_REQUIRE_TRUE( receivedList.size() == 1 );
-    SW_EXPECT_TRUE( receivedList[0]._minigame == hashed_string( "fishing" ) );
-    SW_EXPECT_TRUE( receivedList[0]._resultName == hashed_string( "win" ) );
+    SW_REQUIRE_TRUE( listReceived.size() == 1 );
+    SW_EXPECT_TRUE( listReceived[0]._minigame == hashed_string( "fishing" ) );
+    SW_EXPECT_TRUE( listReceived[0]._resultName == hashed_string( "win" ) );
     subscription.reset();
     finished.broadcast( MinigameResult{ hashed_string( "fishing" ), hashed_string( "lose" ), {} } );
-    SW_EXPECT_TRUE( receivedList.size() == 1 );
+    SW_EXPECT_TRUE( listReceived.size() == 1 );
 }
 
 /** @brief [MinigameTest] 넘기지 못한 결과는 칸을 비워도(바깥 이동) 남고, 받을 씬에서 건 순서로 한 번만 꺼내지며, 진행이 갈리면 버린다 */
@@ -522,10 +522,10 @@ SW_TEST_CASE( MinigameTest, PendingResultWaitsForItsScene )
     stack.clear(); // MinigameSubsystem::clearForOutsideTravel 가 하는 비우기
     SW_EXPECT_TRUE( stack.takeResults( string( "game/maps/test/arcade.scene.xml" ) ).empty() );
     SW_EXPECT_EQUAL( size_t{ 2 }, stack.getResultCount() );
-    const vector<MinigameResult> takenList = stack.takeResults( town );
-    SW_REQUIRE_EQUAL( size_t{ 2 }, takenList.size() );
-    SW_EXPECT_TRUE( takenList[0]._minigame == hashed_string( "fishing" ) );
-    SW_EXPECT_TRUE( takenList[1]._minigame == hashed_string( "kart" ) );
+    const vector<MinigameResult> listTaken = stack.takeResults( town );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, listTaken.size() );
+    SW_EXPECT_TRUE( listTaken[0]._minigame == hashed_string( "fishing" ) );
+    SW_EXPECT_TRUE( listTaken[1]._minigame == hashed_string( "kart" ) );
     SW_EXPECT_TRUE( stack.takeResults( town ).empty() ); // 한 번만
     stack.pushResult( town, MinigameResult{ hashed_string( "fishing" ), hashed_string( "win" ), {} } );
     stack.clearResults(); // 세이브를 되살렸다 · 게임이 끝났다
@@ -538,30 +538,30 @@ SW_TEST_CASE( MinigameTest, ResultCarriesDirectorOwnedValues )
     GameObject directorOwner;
     MinigameDirectorTestComponent director{ directorOwner };
     director._roundMoney = 120;
-    vector<MinigameResultValue> values;
-    director.collectMinigameResult( values );
+    vector<MinigameResultValue> listValue;
+    director.collectMinigameResult( listValue );
     MinigameSubsystem::FinishedDelegate finished;
-    vector<MinigameResult>              receivedList;
-    Subscription                        subscription = finished.add( SW_DELEGATE_LAMBDA( Delegate<void( const MinigameResult& )>, [&receivedList]( const MinigameResult& result )
-                           { receivedList.push_back( result ); } ) );
-    finished.broadcast( MinigameResult{ hashed_string( "fishing" ), hashed_string( "win" ), std::move( values ) } );
-    SW_REQUIRE_TRUE( receivedList.size() == 1 );
-    SW_REQUIRE_TRUE( receivedList[0]._values.size() == 1 );
-    SW_EXPECT_TRUE( receivedList[0]._values[0]._name == hashed_string( "gold" ) );
-    SW_EXPECT_TRUE( receivedList[0]._values[0]._amount == 120 );
+    vector<MinigameResult>              listReceived;
+    Subscription                        subscription = finished.add( SW_DELEGATE_LAMBDA( Delegate<void( const MinigameResult& )>, [&listReceived]( const MinigameResult& result )
+                           { listReceived.push_back( result ); } ) );
+    finished.broadcast( MinigameResult{ hashed_string( "fishing" ), hashed_string( "win" ), std::move( listValue ) } );
+    SW_REQUIRE_TRUE( listReceived.size() == 1 );
+    SW_REQUIRE_TRUE( listReceived[0]._listValue.size() == 1 );
+    SW_EXPECT_TRUE( listReceived[0]._listValue[0]._name == hashed_string( "gold" ) );
+    SW_EXPECT_TRUE( listReceived[0]._listValue[0]._amount == 120 );
 }
 
 /** @brief [MinigameTest] 번 돈은 공통 값 이름으로 나가고 손해 · 본전은 나가지 않는다 — 통화 보상은 0 보다 커야 한다 */
 SW_TEST_CASE( MinigameTest, MoneyResultSkipsLoss )
 {
-    vector<MinigameResultValue> values;
-    MinigameResultValue::addMoney( values, -30 );
-    MinigameResultValue::addMoney( values, 0 );
-    SW_EXPECT_TRUE( values.empty() );
-    MinigameResultValue::addMoney( values, 45 );
-    SW_REQUIRE_TRUE( values.size() == 1 );
-    SW_EXPECT_TRUE( values[0]._name == hashed_string( MinigameResultValue::kMoneyName ) );
-    SW_EXPECT_TRUE( values[0]._amount == 45 );
+    vector<MinigameResultValue> listValue;
+    MinigameResultValue::addMoney( listValue, -30 );
+    MinigameResultValue::addMoney( listValue, 0 );
+    SW_EXPECT_TRUE( listValue.empty() );
+    MinigameResultValue::addMoney( listValue, 45 );
+    SW_REQUIRE_TRUE( listValue.size() == 1 );
+    SW_EXPECT_TRUE( listValue[0]._name == hashed_string( MinigameResultValue::kMoneyName ) );
+    SW_EXPECT_TRUE( listValue[0]._amount == 45 );
 }
 
 /** @brief [MinigameTest] 디렉터 계약 ③: 켜진 미니게임이 없는 판(허브 · 미니게임 흐름 없음)에서 끝내기는 오류로 거절된다(조용히 무시하지 않는다) */
@@ -615,22 +615,22 @@ SW_TEST_CASE( MinigameTest, EveryGameDefinitionFileIsDeclaredInThePack )
     const AbsolutePath&                               contentRoot = engine::getSubsystem<AssetPaths>().getRootFolderPath();
     const expected<shared_ptr<const ContentPackList>> packs       = ContentPackList::loadCached( "game" );
     SW_REQUIRE_TRUE( packs.has_value() );
-    const expected<vector<string>> assetIDs = ( *packs )->resolveTypeInEveryPack( MinigameCatalog::kDataType );
-    SW_REQUIRE_TRUE( assetIDs.has_value() );
-    vector<AbsolutePath> declaredList;
-    for ( const string& assetID : *assetIDs )
+    const expected<vector<string>> listAssetID = ( *packs )->resolveTypeInEveryPack( MinigameCatalog::kDataType );
+    SW_REQUIRE_TRUE( listAssetID.has_value() );
+    vector<AbsolutePath> listDeclared;
+    for ( const string& assetID : *listAssetID )
     {
-        declaredList.push_back( AssetPaths::joinContentPath( contentRoot, assetID ) );
+        listDeclared.push_back( AssetPaths::joinContentPath( contentRoot, assetID ) );
         // 런타임이 읽는 길로 읽는다 — 깨진 XML · 모르는 속성 · 겹친 이름과 입구 자리도 여기서 진다
         const SharedAssetRef<MinigameCatalog> pCatalog = SharedAssetCache<MinigameCatalog>::load( assetID );
         SW_EXPECT_EQUAL( string(), pCatalog != nullptr ? string() : assetID );
     }
-    vector<AbsolutePath> files;
-    SW_REQUIRE_TRUE( FileUtil::collectFiles( AssetPaths::joinContentPath( contentRoot, "game" ), ".minigames.xml", files, ScanDepth::Recursive ) );
-    SW_REQUIRE_TRUE( files.empty() == false ); // 하나도 못 모으면 아래 검사가 빈 채로 지나간다
-    for ( const AbsolutePath& file : files )
+    vector<AbsolutePath> listFile;
+    SW_REQUIRE_TRUE( FileUtil::collectFiles( AssetPaths::joinContentPath( contentRoot, "game" ), ".minigames.xml", listFile, ScanDepth::Recursive ) );
+    SW_REQUIRE_TRUE( listFile.empty() == false ); // 하나도 못 모으면 아래 검사가 빈 채로 지나간다
+    for ( const AbsolutePath& file : listFile )
     {
-        if ( VectorUtil::contains( declaredList, file ) == false )
+        if ( VectorUtil::contains( listDeclared, file ) == false )
             SW_EXPECT_EQUAL( string(), string( file.str() ) ); // 선언이 빠진 파일이 실패 글에 보인다
     }
 }

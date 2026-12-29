@@ -27,8 +27,8 @@ namespace
         /** @brief +Z 를 보는 사각형(반 변 @p halfExtent, XY 평면에 나란하고 z = @p depth)을 @p inoutData 에 덧붙입니다. */
         static void appendQuad( MeshAssetData& inoutData, float32 halfExtent, float32 depth )
         {
-            const uint32  firstVertex       = static_cast<uint32>( inoutData._vertices.size() );
-            const float32 positions[4][2] = {
+            const uint32  firstVertex       = static_cast<uint32>( inoutData._listVertex.size() );
+            const float32 arrPosition[4][2] = {
                 {-halfExtent, -halfExtent},
                 { halfExtent, -halfExtent},
                 { halfExtent,  halfExtent},
@@ -37,22 +37,22 @@ namespace
             for ( uint32 index = 0; index < 4; ++index )
             {
                 MeshVertex vertex{};
-                vertex._positions[0] = positions[index][0];
-                vertex._positions[1] = positions[index][1];
-                vertex._positions[2] = depth;
-                vertex._normals[2]   = 1.0f;
-                vertex._uvs[0]       = positions[index][0] + 0.5f;
-                vertex._uvs[1]       = 0.5f - positions[index][1];
-                for ( float32& channel : vertex._colors )
+                vertex._arrPosition[0] = arrPosition[index][0];
+                vertex._arrPosition[1] = arrPosition[index][1];
+                vertex._arrPosition[2] = depth;
+                vertex._arrNormal[2]   = 1.0f;
+                vertex._arrUV[0]       = arrPosition[index][0] + 0.5f;
+                vertex._arrUV[1]       = 0.5f - arrPosition[index][1];
+                for ( float32& channel : vertex._arrColor )
                 {
                     channel = 1.0f;
                 }
-                inoutData._vertices.push_back( vertex );
+                inoutData._listVertex.push_back( vertex );
             }
-            constexpr uint32 kCorners[6] = { 0, 1, 2, 0, 2, 3 };
-            for ( const uint32 corner : kCorners )
+            constexpr uint32 kArrCorner[6] = { 0, 1, 2, 0, 2, 3 };
+            for ( const uint32 corner : kArrCorner )
             {
-                inoutData._indices.push_back( firstVertex + corner );
+                inoutData._listIndex.push_back( firstVertex + corner );
             }
         }
 
@@ -83,13 +83,13 @@ SW_TEST_CASE( MeshImpostorTest, HemisphereOctahedralRoundTrips )
 {
     const float3 tilted         = float3{ 0.3f, 0.8f, -0.5f }.normalized();
     const float3 lowAngle       = float3{ -0.7f, 0.1f, 0.7f }.normalized();
-    const float3 directions[] = {
+    const float3 arrDirection[] = {
         float3{0.0f, 1.0f,  0.0f},
         float3{1.0f, 0.0f,  0.0f},
         float3{0.0f, 0.0f, -1.0f},
         tilted, lowAngle
     };
-    for ( const float3& direction : directions )
+    for ( const float3& direction : arrDirection )
     {
         const float2 uv = MeshImpostor::encodeHemisphereOctahedral( direction );
         SW_EXPECT_TRUE( 0.0f <= uv._x && uv._x <= 1.0f && 0.0f <= uv._y && uv._y <= 1.0f );
@@ -115,7 +115,7 @@ SW_TEST_CASE( MeshImpostorTest, SelectFramesBlendsNearestThree )
             float32                        own   = 0.0f;
             for ( uint32 slot = 0; slot < 3; ++slot )
             {
-                own += ( blend._frameXs[slot] == frameX && blend._frameYs[slot] == frameY ) ? blend._weights[slot] : 0.0f;
+                own += ( blend._arrFrameX[slot] == frameX && blend._arrFrameY[slot] == frameY ) ? blend._arrWeight[slot] : 0.0f;
             }
             SW_EXPECT_NEAR( 1.0f, own, 1.0e-4f );
         }
@@ -125,9 +125,9 @@ SW_TEST_CASE( MeshImpostorTest, SelectFramesBlendsNearestThree )
     float32                        sum   = 0.0f;
     for ( uint32 slot = 0; slot < 3; ++slot )
     {
-        SW_EXPECT_TRUE( 0.0f <= blend._weights[slot] && blend._weights[slot] <= 1.0f );
-        SW_EXPECT_TRUE( blend._frameXs[slot] < impostor._framesPerAxis && blend._frameYs[slot] < impostor._framesPerAxis );
-        sum += blend._weights[slot];
+        SW_EXPECT_TRUE( 0.0f <= blend._arrWeight[slot] && blend._arrWeight[slot] <= 1.0f );
+        SW_EXPECT_TRUE( blend._arrFrameX[slot] < impostor._framesPerAxis && blend._arrFrameY[slot] < impostor._framesPerAxis );
+        sum += blend._arrWeight[slot];
     }
     SW_EXPECT_NEAR( 1.0f, sum, 1.0e-5f );
 }
@@ -139,22 +139,22 @@ SW_TEST_CASE( MeshImpostorTest, SelectFramesBlendsNearestThree )
 SW_TEST_CASE( MeshImpostorTest, BakeWritesAlbedoNormalDepthIntoFrame )
 {
     const MeshAssetData         quad = MeshImpostorTestInternal::makeQuad();
-    vector<MeshImpostorSurface> surfaces( 1 );
-    surfaces[0]._baseColor = float4{ 1.0f, 0.0f, 0.0f, 1.0f };
+    vector<MeshImpostorSurface> listSurface( 1 );
+    listSurface[0]._baseColor = float4{ 1.0f, 0.0f, 0.0f, 1.0f };
     MeshImpostor      impostor{};
     MeshImpostorAtlas atlas{};
-    SW_REQUIRE_TRUE( MeshImpostor::bake( MeshImpostorTestInternal::makeBakeKey(), quad, surfaces, 4, 16, impostor, atlas ) );
+    SW_REQUIRE_TRUE( MeshImpostor::bake( MeshImpostorTestInternal::makeBakeKey(), quad, listSurface, 4, 16, impostor, atlas ) );
     SW_EXPECT_EQUAL( 64u, atlas._size );
     SW_EXPECT_NEAR( MathUtil::sqrt( 0.5f ), impostor._radius, 1.0e-5f );
 
     const MeshImpostor::FrameBlend front = impostor.selectFrames( float3{ 0.0f, 0.0f, 1.0f } );
-    SW_REQUIRE_TRUE( front._weights[0] > 0.9999f );
-    const uint32 frameX  = front._frameXs[0];
-    const uint32 frameY  = front._frameYs[0];
+    SW_REQUIRE_TRUE( front._arrWeight[0] > 0.9999f );
+    const uint32 frameX  = front._arrFrameX[0];
+    const uint32 frameY  = front._arrFrameY[0];
     const size_t center  = ( ( static_cast<size_t>( frameY ) * 16u + 8u ) * atlas._size + static_cast<size_t>( frameX ) * 16u + 8u ) * 4u;
     const size_t corner  = ( ( static_cast<size_t>( frameY ) * 16u ) * atlas._size + static_cast<size_t>( frameX ) * 16u ) * 4u;
-    const uint8* pAlbedo = atlas._albedos.data();
-    const uint8* pNormal = atlas._normalDepths.data();
+    const uint8* pAlbedo = atlas._listAlbedo.data();
+    const uint8* pNormal = atlas._listNormalDepth.data();
     SW_EXPECT_EQUAL( 255u, static_cast<uint32>( pAlbedo[center + 0] ) );
     SW_EXPECT_EQUAL( 0u, static_cast<uint32>( pAlbedo[center + 1] ) );
     SW_EXPECT_EQUAL( 255u, static_cast<uint32>( pAlbedo[center + 3] ) );
@@ -176,17 +176,17 @@ SW_TEST_CASE( MeshImpostorTest, BakedDepthDecodesToSurfaceHeight )
     MeshAssetData     data{};
     MeshImpostorTestInternal::appendQuad( data, 0.25f, kPlaneOffset );
     MeshImpostorTestInternal::appendQuad( data, 0.5f, -kPlaneOffset );
-    vector<MeshImpostorSurface> surfaces( 1 );
+    vector<MeshImpostorSurface> listSurface( 1 );
     MeshImpostor                impostor{};
     MeshImpostorAtlas           atlas{};
-    SW_REQUIRE_TRUE( MeshImpostor::bake( MeshImpostorTestInternal::makeBakeKey(), data, surfaces, 4, 16, impostor, atlas ) );
+    SW_REQUIRE_TRUE( MeshImpostor::bake( MeshImpostorTestInternal::makeBakeKey(), data, listSurface, 4, 16, impostor, atlas ) );
 
     const MeshImpostor::FrameBlend front = impostor.selectFrames( float3{ 0.0f, 0.0f, 1.0f } );
-    SW_REQUIRE_TRUE( front._weights[0] > 0.9999f );
+    SW_REQUIRE_TRUE( front._arrWeight[0] > 0.9999f );
     const auto readHeight = [&atlas, &impostor, &front]( uint32 texelX, uint32 texelY )
     {
-        const size_t texel = ( ( static_cast<size_t>( front._frameYs[0] ) * 16u + texelY ) * atlas._size + static_cast<size_t>( front._frameXs[0] ) * 16u + texelX ) * 4u;
-        return shadermath::ImpostorMath::decodeDepth( static_cast<float32>( atlas._normalDepths[texel + 3] ) / 255.0f ) * impostor._radius;
+        const size_t texel = ( ( static_cast<size_t>( front._arrFrameY[0] ) * 16u + texelY ) * atlas._size + static_cast<size_t>( front._arrFrameX[0] ) * 16u + texelX ) * 4u;
+        return shadermath::ImpostorMath::decodeDepth( static_cast<float32>( atlas._listNormalDepth[texel + 3] ) / 255.0f ) * impostor._radius;
     };
     // 가운데 텍셀(8, 8)은 앞 판, 텍셀(3, 8)은 앞 판 밖이라 뒤 판이다(x = -0.5625 × 반지름 0.768 = -0.43). 8 비트 칸의 한 단계는 반지름 / 127.5 = 0.006 이다.
     SW_EXPECT_NEAR( kPlaneOffset, readHeight( 8, 8 ), 0.01f );
@@ -200,15 +200,15 @@ SW_TEST_CASE( MeshImpostorTest, BakedDepthDecodesToSurfaceHeight )
 SW_TEST_CASE( MeshImpostorTest, BakeFlipsBackFaceNormalByWinding )
 {
     MeshAssetData quad = MeshImpostorTestInternal::makeQuad();
-    quad._indices    = vector<uint32>{ 0, 2, 1, 0, 3, 2 };
-    vector<MeshImpostorSurface> surfaces( 1 );
+    quad._listIndex    = vector<uint32>{ 0, 2, 1, 0, 3, 2 };
+    vector<MeshImpostorSurface> listSurface( 1 );
     MeshImpostor                impostor{};
     MeshImpostorAtlas           atlas{};
-    SW_REQUIRE_TRUE( MeshImpostor::bake( MeshImpostorTestInternal::makeBakeKey(), quad, surfaces, 4, 16, impostor, atlas ) );
+    SW_REQUIRE_TRUE( MeshImpostor::bake( MeshImpostorTestInternal::makeBakeKey(), quad, listSurface, 4, 16, impostor, atlas ) );
     const MeshImpostor::FrameBlend front  = impostor.selectFrames( float3{ 0.0f, 0.0f, 1.0f } );
-    const size_t                   center = ( ( static_cast<size_t>( front._frameYs[0] ) * 16u + 8u ) * atlas._size + static_cast<size_t>( front._frameXs[0] ) * 16u + 8u ) * 4u;
-    SW_EXPECT_EQUAL( 255u, static_cast<uint32>( atlas._albedos[center + 3] ) );
-    SW_EXPECT_NEAR( 0.0f, static_cast<float32>( atlas._normalDepths[center + 2] ) / 255.0f, 0.01f );
+    const size_t                   center = ( ( static_cast<size_t>( front._arrFrameY[0] ) * 16u + 8u ) * atlas._size + static_cast<size_t>( front._arrFrameX[0] ) * 16u + 8u ) * 4u;
+    SW_EXPECT_EQUAL( 255u, static_cast<uint32>( atlas._listAlbedo[center + 3] ) );
+    SW_EXPECT_NEAR( 0.0f, static_cast<float32>( atlas._listNormalDepth[center + 2] ) / 255.0f, 0.01f );
 }
 
 /** @brief [MeshImpostorTest] 짝수가 아닌 프레임 수 · 2 의 거듭제곱이 아닌 해상도 · 표면 수가 구간과 다른 굽기는 거절한다 */
@@ -217,11 +217,11 @@ SW_TEST_CASE( MeshImpostorTest, BakeRefusesOutOfRangeSettings )
     SW_EXPECT_LOG( "MeshImpostor.BakeSettings" );
     SW_EXPECT_LOG( "MeshImpostor.BakeInput" );
     const MeshAssetData         quad = MeshImpostorTestInternal::makeQuad();
-    vector<MeshImpostorSurface> surfaces( 1 );
+    vector<MeshImpostorSurface> listSurface( 1 );
     MeshImpostor                impostor{};
     MeshImpostorAtlas           atlas{};
-    SW_EXPECT_FALSE( MeshImpostor::bake( MeshImpostorTestInternal::makeBakeKey(), quad, surfaces, 5, 16, impostor, atlas ) );
-    SW_EXPECT_FALSE( MeshImpostor::bake( MeshImpostorTestInternal::makeBakeKey(), quad, surfaces, 4, 24, impostor, atlas ) );
+    SW_EXPECT_FALSE( MeshImpostor::bake( MeshImpostorTestInternal::makeBakeKey(), quad, listSurface, 5, 16, impostor, atlas ) );
+    SW_EXPECT_FALSE( MeshImpostor::bake( MeshImpostorTestInternal::makeBakeKey(), quad, listSurface, 4, 24, impostor, atlas ) );
     SW_EXPECT_FALSE( MeshImpostor::bake( MeshImpostorTestInternal::makeBakeKey(), quad, vector<MeshImpostorSurface>( 2 ), 4, 16, impostor, atlas ) );
     SW_EXPECT_FALSE( impostor.isValid() );
 }
@@ -255,25 +255,25 @@ SW_TEST_CASE( MeshImpostorTest, ChunkRoundTrips )
 /** @brief [MeshImpostorTest] 프로젝트 규칙표(`Config/Dev/AssetIdentity.json`)가 아틀라스 두 장을 모델 원본의 산출물로 푼다 — 접미사가 표에 없으면 텍스처 원본만 후보라 원본 없는 산출물이 된다 */
 SW_TEST_CASE( MeshImpostorTest, AtlasesBelongToTheirModelSource )
 {
-    const vector<string> sourceIDs{ "raw/common/models/tree.gltf" };
-    const vector<string> outputIDs{ MeshImpostor::makeAlbedoPath( "common/models/tree.mesh" ), MeshImpostor::makeNormalDepthPath( "common/models/tree.mesh" ) };
-    vector<size_t>       sourceIndices;
-    engine::getSubsystem<EngineDefaultAssetsSubsystem>().getIdentityRules().matchImportedOutputs( sourceIDs, outputIDs, sourceIndices );
-    SW_REQUIRE_EQUAL( outputIDs.size(), sourceIndices.size() );
-    SW_EXPECT_EQUAL( size_t{ 0 }, sourceIndices[0] );
-    SW_EXPECT_EQUAL( size_t{ 0 }, sourceIndices[1] );
+    const vector<string> listSourceID{ "raw/common/models/tree.gltf" };
+    const vector<string> listOutputID{ MeshImpostor::makeAlbedoPath( "common/models/tree.mesh" ), MeshImpostor::makeNormalDepthPath( "common/models/tree.mesh" ) };
+    vector<size_t>       listSourceIndex;
+    engine::getSubsystem<EngineDefaultAssetsSubsystem>().getIdentityRules().matchImportedOutputs( listSourceID, listOutputID, listSourceIndex );
+    SW_REQUIRE_EQUAL( listOutputID.size(), listSourceIndex.size() );
+    SW_EXPECT_EQUAL( size_t{ 0 }, listSourceIndex[0] );
+    SW_EXPECT_EQUAL( size_t{ 0 }, listSourceIndex[1] );
 }
 
 /** @brief [MeshImpostorTest] 팩 쿠킹이 `.mesh` 에서 아틀라스 두 장을 곁 파일로 찾는다 — 식생은 이름 규칙으로 걸어 참조 칸이 없으므로 규칙이 없으면 팩에서 빠진다 */
 SW_TEST_CASE( MeshImpostorTest, AtlasesAreMeshCompanions )
 {
-    vector<string> companions;
-    AssetCompanionRule::appendCompanionPaths( "common/models/tree.mesh", companions );
-    SW_EXPECT_TRUE( VectorUtil::contains( companions, MeshImpostor::makeAlbedoPath( "common/models/tree.mesh" ) ) );
-    SW_EXPECT_TRUE( VectorUtil::contains( companions, MeshImpostor::makeNormalDepthPath( "common/models/tree.mesh" ) ) );
-    vector<string> textureCompanions;
-    AssetCompanionRule::appendCompanionPaths( "common/textures/tree.png", textureCompanions );
-    SW_EXPECT_FALSE( VectorUtil::contains( textureCompanions, MeshImpostor::makeAlbedoPath( "common/textures/tree.png" ) ) );
+    vector<string> listCompanion;
+    AssetCompanionRule::appendCompanionPaths( "common/models/tree.mesh", listCompanion );
+    SW_EXPECT_TRUE( VectorUtil::contains( listCompanion, MeshImpostor::makeAlbedoPath( "common/models/tree.mesh" ) ) );
+    SW_EXPECT_TRUE( VectorUtil::contains( listCompanion, MeshImpostor::makeNormalDepthPath( "common/models/tree.mesh" ) ) );
+    vector<string> listTextureCompanion;
+    AssetCompanionRule::appendCompanionPaths( "common/textures/tree.png", listTextureCompanion );
+    SW_EXPECT_FALSE( VectorUtil::contains( listTextureCompanion, MeshImpostor::makeAlbedoPath( "common/textures/tree.png" ) ) );
 }
 
 /** @brief [MeshImpostorTest] 화면 크기가 문턱보다 작으면 임포스터, 돌아오려면 여유를 넘어야 하고, 화면 밖(0)은 지금 상태를 두며, 문턱 0 은 끈 것이다 */

@@ -39,24 +39,24 @@ namespace
 SW_TEST_CASE( DeterministicRandom32Test, IntWeightsSkipNonPositiveAndFollowRatio )
 {
     sw::DeterministicRandom32      random( 2024u );
-    const sw::vector<WeightedItem> items   = { { 1 }, { 0 }, { -5 }, { 3 } };
-    int32                          hits[4]  = {};
+    const sw::vector<WeightedItem> listItem   = { { 1 }, { 0 }, { -5 }, { 3 } };
+    int32                          arrHit[4]  = {};
     constexpr int32                kDrawCount = 4000;
     for ( int32 draw = 0; draw < kDrawCount; ++draw )
     {
-        const sw::optional<int32> index = random.pickWeightedIndex( items, getWeight );
+        const sw::optional<int32> index = random.pickWeightedIndex( listItem, getWeight );
         SW_REQUIRE_TRUE( index == 0 || index == 3 );
-        ++hits[*index];
+        ++arrHit[*index];
     }
-    SW_EXPECT_EQUAL( 0, hits[1] );
-    SW_EXPECT_EQUAL( 0, hits[2] );
-    SW_EXPECT_NEAR( 0.25, static_cast<float64>( hits[0] ) / kDrawCount, 0.03 );
+    SW_EXPECT_EQUAL( 0, arrHit[1] );
+    SW_EXPECT_EQUAL( 0, arrHit[2] );
+    SW_EXPECT_NEAR( 0.25, static_cast<float64>( arrHit[0] ) / kDrawCount, 0.03 );
 
-    const sw::vector<WeightedItem> zeros = { { 0 }, { -1 } };
-    SW_EXPECT_FALSE( random.pickWeightedIndex( zeros, getWeight ).has_value() );
+    const sw::vector<WeightedItem> listZero = { { 0 }, { -1 } };
+    SW_EXPECT_FALSE( random.pickWeightedIndex( listZero, getWeight ).has_value() );
     SW_EXPECT_FALSE( random.pickWeightedIndex( sw::vector<WeightedItem>{}, getWeight ).has_value() );
-    const sw::vector<WeightedItem> oneList = { { 0 }, { 7 }, { 0 } };
-    SW_EXPECT_TRUE( random.pickWeightedIndex( oneList, getWeight ) == 1 );
+    const sw::vector<WeightedItem> listOne = { { 0 }, { 7 }, { 0 } };
+    SW_EXPECT_TRUE( random.pickWeightedIndex( listOne, getWeight ) == 1 );
 }
 
 /**
@@ -64,20 +64,20 @@ SW_TEST_CASE( DeterministicRandom32Test, IntWeightsSkipNonPositiveAndFollowRatio
  */
 SW_TEST_CASE( DeterministicRandom32Test, WeightedPickConsumesExactlyOneDraw )
 {
-    const sw::vector<WeightedItem> items = { { 2 }, { 5 }, { 1 } };
+    const sw::vector<WeightedItem> listItem = { { 2 }, { 5 }, { 1 } };
 
     sw::DeterministicRandom32 picked( 99u );
     sw::DeterministicRandom32 manual( 99u );
-    SW_EXPECT_TRUE( picked.pickWeightedIndex( items, getWeight ) == sw::DeterministicRandom32::findWeightedIndex( items, getWeight, manual.nextInt( 0, 7 ) ) );
+    SW_EXPECT_TRUE( picked.pickWeightedIndex( listItem, getWeight ) == sw::DeterministicRandom32::findWeightedIndex( listItem, getWeight, manual.nextInt( 0, 7 ) ) );
     SW_EXPECT_EQUAL( manual.getState(), picked.getState() );
 
-    SW_EXPECT_TRUE( picked.pickWeightedIndex( items, getFloatWeight ) == sw::DeterministicRandom32::findWeightedIndex( items, getFloatWeight, manual.nextFloat() * 8.0f ) );
+    SW_EXPECT_TRUE( picked.pickWeightedIndex( listItem, getFloatWeight ) == sw::DeterministicRandom32::findWeightedIndex( listItem, getFloatWeight, manual.nextFloat() * 8.0f ) );
     SW_EXPECT_EQUAL( manual.getState(), picked.getState() );
 
     const uint32                   stateBefore = picked.getState();
-    const sw::vector<WeightedItem> zeros    = { { 0 } };
-    SW_EXPECT_FALSE( picked.pickWeightedIndex( zeros, getFloatWeight ).has_value() );
-    SW_EXPECT_FALSE( picked.pickWeightedIndex( zeros, getWeight, 5 ).has_value() ); // "없음" 몫만 있으면 고를 것이 없다
+    const sw::vector<WeightedItem> listZero    = { { 0 } };
+    SW_EXPECT_FALSE( picked.pickWeightedIndex( listZero, getFloatWeight ).has_value() );
+    SW_EXPECT_FALSE( picked.pickWeightedIndex( listZero, getWeight, 5 ).has_value() ); // "없음" 몫만 있으면 고를 것이 없다
     SW_EXPECT_EQUAL( stateBefore, picked.getState() );
 }
 
@@ -87,22 +87,22 @@ SW_TEST_CASE( DeterministicRandom32Test, WeightedPickConsumesExactlyOneDraw )
 SW_TEST_CASE( DeterministicRandom32Test, FloatWeightsNeverPickNonPositive )
 {
     sw::DeterministicRandom32      random( 5u );
-    const sw::vector<WeightedItem> items  = { { 0 }, { 4 }, { -2 }, { 1 } };
-    int32                          hits[4] = {};
+    const sw::vector<WeightedItem> listItem  = { { 0 }, { 4 }, { -2 }, { 1 } };
+    int32                          arrHit[4] = {};
     for ( int32 draw = 0; draw < 2000; ++draw )
     {
-        const sw::optional<int32> index = random.pickWeightedIndex( items, getFloatWeight );
+        const sw::optional<int32> index = random.pickWeightedIndex( listItem, getFloatWeight );
         SW_REQUIRE_TRUE( index.has_value() && 0 <= *index && *index < 4 );
-        ++hits[*index];
+        ++arrHit[*index];
     }
-    SW_EXPECT_EQUAL( 0, hits[0] );
-    SW_EXPECT_EQUAL( 0, hits[2] );
-    SW_EXPECT_NEAR( 0.8, static_cast<float64>( hits[1] ) / 2000.0, 0.04 );
+    SW_EXPECT_EQUAL( 0, arrHit[0] );
+    SW_EXPECT_EQUAL( 0, arrHit[2] );
+    SW_EXPECT_NEAR( 0.8, static_cast<float64>( arrHit[1] ) / 2000.0, 0.04 );
 
-    const sw::vector<WeightedItem> lastList = { { 0 }, { 0 }, { 3 } };
+    const sw::vector<WeightedItem> listLast = { { 0 }, { 0 }, { 3 } };
     for ( int32 draw = 0; draw < 50; ++draw )
     {
-        SW_EXPECT_TRUE( random.pickWeightedIndex( lastList, getFloatWeight ) == 2 );
+        SW_EXPECT_TRUE( random.pickWeightedIndex( listLast, getFloatWeight ) == 2 );
     }
 }
 
@@ -112,16 +112,16 @@ SW_TEST_CASE( DeterministicRandom32Test, FloatWeightsNeverPickNonPositive )
 SW_TEST_CASE( DeterministicRandom32Test, NoneWeightLeavesTheTailEmpty )
 {
     sw::DeterministicRandom32      random( 77u );
-    const sw::vector<WeightedItem> items  = { { 1 }, { 1 } };
+    const sw::vector<WeightedItem> listItem  = { { 1 }, { 1 } };
     int32                          noneCount = 0;
     for ( int32 draw = 0; draw < 4000; ++draw )
     {
-        noneCount += random.pickWeightedIndex( items, getFloatWeight, 2.0f ).has_value() ? 0 : 1;
+        noneCount += random.pickWeightedIndex( listItem, getFloatWeight, 2.0f ).has_value() ? 0 : 1;
     }
     SW_EXPECT_NEAR( 0.5, static_cast<float64>( noneCount ) / 4000.0, 0.03 );
     for ( int32 draw = 0; draw < 50; ++draw )
     {
-        SW_EXPECT_TRUE( random.pickWeightedIndex( items, getWeight, -3 ).has_value() );
+        SW_EXPECT_TRUE( random.pickWeightedIndex( listItem, getWeight, -3 ).has_value() );
     }
 }
 
@@ -130,13 +130,13 @@ SW_TEST_CASE( DeterministicRandom32Test, NoneWeightLeavesTheTailEmpty )
  */
 SW_TEST_CASE( DeterministicRandom32Test, FindWeightedIndexUsesHalfOpenRanges )
 {
-    const sw::vector<WeightedItem> items = { { 3 }, { 0 }, { 2 } };
-    SW_EXPECT_TRUE( sw::DeterministicRandom32::findWeightedIndex( items, getWeight, 0 ) == 0 );
-    SW_EXPECT_TRUE( sw::DeterministicRandom32::findWeightedIndex( items, getWeight, 2 ) == 0 );
-    SW_EXPECT_TRUE( sw::DeterministicRandom32::findWeightedIndex( items, getWeight, 3 ) == 2 );
-    SW_EXPECT_TRUE( sw::DeterministicRandom32::findWeightedIndex( items, getWeight, 4 ) == 2 );
-    SW_EXPECT_FALSE( sw::DeterministicRandom32::findWeightedIndex( items, getWeight, 5 ).has_value() );
-    SW_EXPECT_EQUAL( 5, sw::DeterministicRandom32::sumWeights( items, getWeight ) );
+    const sw::vector<WeightedItem> listItem = { { 3 }, { 0 }, { 2 } };
+    SW_EXPECT_TRUE( sw::DeterministicRandom32::findWeightedIndex( listItem, getWeight, 0 ) == 0 );
+    SW_EXPECT_TRUE( sw::DeterministicRandom32::findWeightedIndex( listItem, getWeight, 2 ) == 0 );
+    SW_EXPECT_TRUE( sw::DeterministicRandom32::findWeightedIndex( listItem, getWeight, 3 ) == 2 );
+    SW_EXPECT_TRUE( sw::DeterministicRandom32::findWeightedIndex( listItem, getWeight, 4 ) == 2 );
+    SW_EXPECT_FALSE( sw::DeterministicRandom32::findWeightedIndex( listItem, getWeight, 5 ).has_value() );
+    SW_EXPECT_EQUAL( 5, sw::DeterministicRandom32::sumWeights( listItem, getWeight ) );
 }
 
 /**
@@ -144,25 +144,25 @@ SW_TEST_CASE( DeterministicRandom32Test, FindWeightedIndexUsesHalfOpenRanges )
  */
 SW_TEST_CASE( DeterministicRandom32Test, ShuffleIsDeterministicPermutation )
 {
-    sw::vector<int32> firstList;
+    sw::vector<int32> listFirst;
     for ( int32 value = 0; value < 20; ++value )
     {
-        firstList.push_back( value );
+        listFirst.push_back( value );
     }
-    sw::vector<int32> seconds = firstList;
+    sw::vector<int32> listSecond = listFirst;
 
     sw::DeterministicRandom32 randomA( 31337u );
     sw::DeterministicRandom32 randomB( 31337u );
-    randomA.shuffle( firstList );
-    randomB.shuffle( seconds );
-    SW_EXPECT_TRUE( firstList == seconds );
+    randomA.shuffle( listFirst );
+    randomB.shuffle( listSecond );
+    SW_EXPECT_TRUE( listFirst == listSecond );
 
-    bool seenArray[20] = {};
-    for ( const int32 value : firstList )
+    bool arrSeen[20] = {};
+    for ( const int32 value : listFirst )
     {
         SW_REQUIRE_TRUE( 0 <= value && value < 20 );
-        SW_EXPECT_FALSE( seenArray[value] );
-        seenArray[value] = true;
+        SW_EXPECT_FALSE( arrSeen[value] );
+        arrSeen[value] = true;
     }
 
     sw::DeterministicRandom32 manual( 31337u );
@@ -173,12 +173,12 @@ SW_TEST_CASE( DeterministicRandom32Test, ShuffleIsDeterministicPermutation )
     SW_EXPECT_EQUAL( manual.getState(), randomA.getState() );
 
     const uint32      stateBefore = randomA.getState();
-    sw::vector<int32> emptyList;
-    sw::vector<int32> singleList = { 7 };
-    randomA.shuffle( emptyList );
-    randomA.shuffle( singleList );
+    sw::vector<int32> listEmpty;
+    sw::vector<int32> listSingle = { 7 };
+    randomA.shuffle( listEmpty );
+    randomA.shuffle( listSingle );
     SW_EXPECT_EQUAL( stateBefore, randomA.getState() );
-    SW_EXPECT_EQUAL( 7, singleList[0] );
+    SW_EXPECT_EQUAL( 7, listSingle[0] );
 }
 
 /**
@@ -187,28 +187,28 @@ SW_TEST_CASE( DeterministicRandom32Test, ShuffleIsDeterministicPermutation )
 SW_TEST_CASE( DeterministicRandom32Test, ShuffleWithIndexAsksOncePerRemainingSlot )
 {
     int32             callCount = 0;
-    sw::vector<int32> emptyList;
-    sw::vector<int32> singleList = { 7 };
+    sw::vector<int32> listEmpty;
+    sw::vector<int32> listSingle = { 7 };
     const auto        countCalls = [&callCount]( size_t )
     {
         ++callCount;
         return size_t{ 0 };
     };
-    sw::DeterministicRandom32::shuffleWithIndex( emptyList, countCalls );
-    sw::DeterministicRandom32::shuffleWithIndex( singleList, countCalls );
+    sw::DeterministicRandom32::shuffleWithIndex( listEmpty, countCalls );
+    sw::DeterministicRandom32::shuffleWithIndex( listSingle, countCalls );
     SW_EXPECT_EQUAL( 0, callCount );
-    SW_EXPECT_EQUAL( 7, singleList[0] );
+    SW_EXPECT_EQUAL( 7, listSingle[0] );
 
     // 늘 첫 자리를 고르면 뒤에서부터 첫 칸과 바꾼다: {0,1,2,3} → {3,1,2,0} → {2,1,3,0} → {1,2,3,0}
-    sw::vector<int32>  values = { 0, 1, 2, 3 };
-    sw::vector<size_t> askedList;
-    sw::DeterministicRandom32::shuffleWithIndex( values, [&askedList]( size_t count )
+    sw::vector<int32>  listValue = { 0, 1, 2, 3 };
+    sw::vector<size_t> listAsked;
+    sw::DeterministicRandom32::shuffleWithIndex( listValue, [&listAsked]( size_t count )
     {
-        askedList.push_back( count );
+        listAsked.push_back( count );
         return size_t{ 0 };
     } );
-    SW_EXPECT_TRUE( ( askedList == sw::vector<size_t>{ 4, 3, 2 } ) );
-    SW_EXPECT_TRUE( ( values == sw::vector<int32>{ 1, 2, 3, 0 } ) );
+    SW_EXPECT_TRUE( ( listAsked == sw::vector<size_t>{ 4, 3, 2 } ) );
+    SW_EXPECT_TRUE( ( listValue == sw::vector<int32>{ 1, 2, 3, 0 } ) );
 }
 
 /**
@@ -262,12 +262,12 @@ SW_TEST_CASE( DeterministicRandom32Test, WeightedChanceCountsNegativeWeightsAsZe
     const auto isHeavy = []( const WeightedItem& item )
     { return item._weight >= 3 || item._weight < 0; };
 
-    const sw::vector<WeightedItem> items = { { 1 }, { 3 }, { -8 }, { 4 } };
-    SW_EXPECT_NEAR( 7.0f / 8.0f, sw::DeterministicRandom32::computeWeightedChance( items, getWeight, isHeavy ), 1e-6f );
-    SW_EXPECT_NEAR( 7.0f / 8.0f, sw::DeterministicRandom32::computeWeightedChance( items, getFloatWeight, isHeavy ), 1e-6f );
+    const sw::vector<WeightedItem> listItem = { { 1 }, { 3 }, { -8 }, { 4 } };
+    SW_EXPECT_NEAR( 7.0f / 8.0f, sw::DeterministicRandom32::computeWeightedChance( listItem, getWeight, isHeavy ), 1e-6f );
+    SW_EXPECT_NEAR( 7.0f / 8.0f, sw::DeterministicRandom32::computeWeightedChance( listItem, getFloatWeight, isHeavy ), 1e-6f );
 
-    const sw::vector<WeightedItem> nonPositiveList = { { 0 }, { -2 } };
-    SW_EXPECT_EQUAL( 0.0f, sw::DeterministicRandom32::computeWeightedChance( nonPositiveList, getWeight, isHeavy ) );
+    const sw::vector<WeightedItem> listNonPositive = { { 0 }, { -2 } };
+    SW_EXPECT_EQUAL( 0.0f, sw::DeterministicRandom32::computeWeightedChance( listNonPositive, getWeight, isHeavy ) );
     SW_EXPECT_EQUAL( 0.0f, sw::DeterministicRandom32::computeWeightedChance( sw::vector<WeightedItem>{}, getWeight, isHeavy ) );
 }
 
@@ -277,22 +277,22 @@ SW_TEST_CASE( DeterministicRandom32Test, WeightedChanceCountsNegativeWeightsAsZe
 SW_TEST_CASE( DeterministicRandom32Test, IntWeightSumPastInt32AssertsAndSaturates )
 {
     constexpr int32                kMaxWeight = std::numeric_limits<int32>::max();
-    const sw::vector<WeightedItem> withinList = { { kMaxWeight - 1 }, { 1 } };
+    const sw::vector<WeightedItem> listWithin = { { kMaxWeight - 1 }, { 1 } };
     {
         const sw::test::ScopedAssertCapture capture;
-        SW_EXPECT_EQUAL( kMaxWeight, sw::DeterministicRandom32::sumWeights( withinList, getWeight ) ); // 꼭 닿는 합은 넘침이 아니다
+        SW_EXPECT_EQUAL( kMaxWeight, sw::DeterministicRandom32::sumWeights( listWithin, getWeight ) ); // 꼭 닿는 합은 넘침이 아니다
         SW_EXPECT_EQUAL( 0u, capture.getCount() );
     }
 
     SW_EXPECT_LOG( SW_ASSERT_LOG_ID );
     const sw::test::ScopedAssertCapture capture;
-    const sw::vector<WeightedItem>      overList = { { kMaxWeight }, { kMaxWeight }, { 5 } };
-    SW_EXPECT_EQUAL( kMaxWeight, sw::DeterministicRandom32::sumWeights( overList, getWeight ) );
+    const sw::vector<WeightedItem>      listOver = { { kMaxWeight }, { kMaxWeight }, { 5 } };
+    SW_EXPECT_EQUAL( kMaxWeight, sw::DeterministicRandom32::sumWeights( listOver, getWeight ) );
     if constexpr ( sw::test::ScopedAssertCapture::kAssertsAreActive )
         SW_EXPECT_EQUAL( 2u, capture.getCount() );
 
     sw::DeterministicRandom32 random( 3u );
-    const sw::optional<int32> index = random.pickWeightedIndex( overList, getWeight );
+    const sw::optional<int32> index = random.pickWeightedIndex( listOver, getWeight );
     SW_EXPECT_TRUE( index == 0 ); // 굴림은 [0, 최댓값) 이라 첫 원소의 구간 안이다
 }
 

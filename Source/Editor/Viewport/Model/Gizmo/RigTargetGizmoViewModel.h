@@ -61,7 +61,7 @@ namespace sw::editor
          * @brief 기즈모 명령들을 차례로 적용합니다. 끌기는 옮긴 행렬을 대상의 부모 공간으로 옮겨 남겨 두고, 놓기는 남겨 둔 값을 리그 파일에 되써 넣는다(되돌리기 하나).
          * @details 잡기는 받지 않는다(되돌리기는 파일 글 전후다). 옮기지 않은 끌기의 놓기는 쓰지 않는다. 저장하지 못했으면 남겨 둔 값을 버려 기즈모가 파일 값으로 돌아온다.
          */
-        void apply( const vector<EditorGizmoCommand>& commands );
+        void apply( const vector<EditorGizmoCommand>& listCommand );
 
         /** @brief 활성 씬 오브젝트 @p objectID 의 리그 컴포넌트입니다. 없으면 nullptr 입니다. 리그 디버그 창도 이것으로 찾는다. */
         static PoseModifierComponent* findModifier( uint64 objectID );

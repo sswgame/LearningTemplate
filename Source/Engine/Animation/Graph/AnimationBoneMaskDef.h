@@ -53,9 +53,9 @@ namespace sw
         REFLECT_BODY();
 
         PROPERTY( ChildElement, ItemElement = "entry", Name = "roots" )
-        vector<AnimationBoneMaskEntryParams> _roots{};
+        vector<AnimationBoneMaskEntryParams> _listRoot{};
         PROPERTY( ChildElement, ItemElement = "entry", Name = "bones" )
-        vector<AnimationBoneMaskEntryParams> _bones{};
+        vector<AnimationBoneMaskEntryParams> _listBone{};
     };
 
     /**
@@ -67,15 +67,15 @@ namespace sw
         /** @brief 본 마스크 프리셋 파일의 접미사입니다. */
         static constexpr string_view kExtension = ".bonemask.xml";
         /** @brief 이 에셋 종류의 접미사입니다(종류 표 `AssetTypeRegistry`). */
-        static constexpr AssetSuffix kAssetSuffixes[] = {
+        static constexpr AssetSuffix kArrAssetSuffix[] = {
             { kExtension, AssetSuffixRole::Plain },
         };
         /** @brief 이 에셋 종류입니다(등록은 `AnimationBoneMaskDef.cpp` 의 `SW_ASSET_TYPE`). */
-        static constexpr AssetTypeDesc kAssetType{ "AnimationBoneMaskDef", kAssetSuffixes, static_cast<uint32>( SW_COUNT_OF( kAssetSuffixes ) ), {}, 0, {} };
+        static constexpr AssetTypeDesc kAssetType{ "AnimationBoneMaskDef", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} };
 
         hashed_string                  _name{};
         string                         _filePath{}; ///< 프리셋 파일에서 읽었으면 그 경로입니다. 그래프를 쓸 때 본문 대신 이 경로를 씁니다.
-        vector<AnimationBoneMaskEntry> _entries{};
+        vector<AnimationBoneMaskEntry> _listEntry{};
 
         /** @brief 읽은 칸 @p params 의 항목으로 바꿉니다. 항목이 하나도 없으면 @p context 에 오류를 적고 false 입니다. */
         [[nodiscard]] bool assignEntries( const AnimationBoneMaskRootParams& params, ValidationContext& context );
@@ -84,9 +84,9 @@ namespace sw
         /** @brief 항목을 파일 칸으로 옮깁니다(`assignEntries` 의 짝). */
         [[nodiscard]] AnimationBoneMaskRootParams makeParams() const;
         /**
-         * @brief 스켈레톤의 본마다 가중치를 구해 @p outWeights(본 수 크기)에 씁니다.
-         * @return 스켈레톤에 없는 본을 가리키면 오류를 남기고 false 입니다. 그때 @p outWeights 는 모두 0 입니다.
+         * @brief 스켈레톤의 본마다 가중치를 구해 @p outListWeight(본 수 크기)에 씁니다.
+         * @return 스켈레톤에 없는 본을 가리키면 오류를 남기고 false 입니다. 그때 @p outListWeight 는 모두 0 입니다.
          */
-        [[nodiscard]] bool tryComputeBoneWeights( const Skeleton& skeleton, vector<float32>& outWeights ) const;
+        [[nodiscard]] bool tryComputeBoneWeights( const Skeleton& skeleton, vector<float32>& outListWeight ) const;
     };
 } // namespace sw

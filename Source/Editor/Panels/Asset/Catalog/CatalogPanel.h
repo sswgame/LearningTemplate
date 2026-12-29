@@ -62,7 +62,7 @@ namespace sw::editor
         const utf8*               getNoFileHint() const override;
 
     private:
-        void rebuildFileList( const vector<EditorAssetIndexEntry>& entries );
+        void rebuildFileList( const vector<EditorAssetIndexEntry>& listEntry );
         /** @brief 목록의 @p rowIndex 번째 파일 줄(이름 + 회색 폴더)을 그립니다. @p bFirstFile 이면 시나리오 표식 `catalog.file.first` 를 단다. */
         void drawCatalogFileRow( uint32 rowIndex, bool bFirstFile );
         void restorePreviousFile();

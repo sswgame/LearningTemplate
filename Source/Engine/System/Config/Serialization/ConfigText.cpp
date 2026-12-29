@@ -16,7 +16,7 @@ namespace sw
         {
             /** @brief @p fileObject 의 키마다 두 쪽 값이 같은 JSON 이면 경로를 담습니다. 파일 쪽이 객체면 안으로 들어간다(구조체 칸). */
             static void collectEqualMembers( const JSONValue& fileObject, const JSONValue& left, const JSONValue& right, const string& prefix,
-                                             vector<string>& outKeys )
+                                             vector<string>& outListKey )
             {
                 for ( const string& key : fileObject.getMemberNames() )
                 {
@@ -33,7 +33,7 @@ namespace sw
                     const bool bRecurseIntoMembers = fileValue.isObject() && leftValue.isObject() && rightValue.isObject() && fileValue.getMemberNames().empty() == false;
                     if ( bRecurseIntoMembers )
                     {
-                        collectEqualMembers( fileValue, leftValue, rightValue, path, outKeys );
+                        collectEqualMembers( fileValue, leftValue, rightValue, path, outListKey );
                         continue;
                     }
                     // 글로 못 쓰는 값(잘못된 UTF-8)은 같다고 보지 않는다 - 같은 키로 모이면 파일에서 지워진다.
@@ -41,7 +41,7 @@ namespace sw
                     const expected<string> rightText = rightValue.dump();
                     const bool             bBothText = leftText.has_value() && rightText.has_value();
                     if ( bBothText && *leftText == *rightText )
-                        outKeys.push_back( path );
+                        outListKey.push_back( path );
                 }
             }
         };
@@ -83,8 +83,8 @@ namespace sw
         const bool   bParsed = fileDocument.parse( fileJSON ) && leftDocument.parse( leftJSON ) && rightDocument.parse( rightJSON );
         if ( bParsed == false )
             return nullopt;
-        vector<string> keys;
-        ConfigTextInternal::collectEqualMembers( fileDocument.getRoot(), leftDocument.getRoot(), rightDocument.getRoot(), string(), keys );
-        return keys;
+        vector<string> listKey;
+        ConfigTextInternal::collectEqualMembers( fileDocument.getRoot(), leftDocument.getRoot(), rightDocument.getRoot(), string(), listKey );
+        return listKey;
     }
 } // namespace sw

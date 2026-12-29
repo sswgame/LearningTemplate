@@ -141,10 +141,10 @@ SW_TEST_CASE_F( ConquestGameModeTest, AutoPlayedMatchIsWonWithTheReward )
         advance( 1 );
     }
     SW_REQUIRE_EQUAL( MatchResult::Win, _pGameMode->getMatchResult() );
-    vector<MinigameResultValue> values;
-    _pGameMode->collectMinigameResult( values );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, values.size() );
-    SW_EXPECT_EQUAL( int64{ 60 }, values[0]._amount );
+    vector<MinigameResultValue> listValue;
+    _pGameMode->collectMinigameResult( listValue );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, listValue.size() );
+    SW_EXPECT_EQUAL( int64{ 60 }, listValue[0]._amount );
     advance( 60 ); // 결과 0.5 초를 넘긴다
     _manager.endPlay();
 }

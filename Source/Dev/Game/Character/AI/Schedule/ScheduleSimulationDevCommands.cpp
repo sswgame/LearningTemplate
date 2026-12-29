@@ -29,15 +29,15 @@ namespace sw
              * @details 예전에는 테스트용 전역 변수를 일정 시스템이 틱마다 읽었다. 묻는 쪽이 부르는 명령으로 바꿔 런타임 틱에서 개발 분기를 뺐다.
              *          시작부터 찍으려면 `-gv_devConsoleExec=schedule.trace *`.
              */
-            static DevCommandResult runTrace( const vector<string>& arguments )
+            static DevCommandResult runTrace( const vector<string>& listArgument )
             {
                 DevCommandReply                   reply   = DevCommandReply::ok();
-                const string&                     request = arguments[0];
+                const string&                     request = listArgument[0];
                 const bool                        bAll    = request == "*";
-                vector<const ScheduleSimulation*> systems;
-                ScheduleSimulation::collectLiveSystems( systems );
+                vector<const ScheduleSimulation*> listSystem;
+                ScheduleSimulation::collectLiveSystems( listSystem );
                 string text;
-                for ( const ScheduleSimulation* pSystem : systems )
+                for ( const ScheduleSimulation* pSystem : listSystem )
                 {
                     for ( int32 npcIndex = 0; npcIndex < pSystem->getNPCCount(); ++npcIndex )
                     {

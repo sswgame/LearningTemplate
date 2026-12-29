@@ -18,7 +18,7 @@ namespace sw
     int32 DishDef::computeQuality( int32 cookLevel ) const
     {
         int32 quality = 0;
-        for ( const int32 threshold : _qualityLevels )
+        for ( const int32 threshold : _listQualityLevel )
         {
             if ( cookLevel >= threshold )
                 ++quality;
@@ -30,7 +30,7 @@ namespace sw
         : _dishCatalog{}
         , _customerCatalog{}
         , _staffCurve{}
-        , _arrivalRates{}
+        , _arrArrivalRate{}
         , _openHour{ RestaurantCatalogRootDef{}._openHour }
         , _closeHour{ RestaurantCatalogRootDef{}._closeHour }
         , _ratingWindow{ RestaurantCatalogRootDef{}._ratingWindow }
@@ -41,7 +41,7 @@ namespace sw
     {
         if ( hour < 0 || hour >= kHoursPerDay )
             return 0.0f;
-        return _arrivalRates[hour];
+        return _arrArrivalRate[hour];
     }
 
     float32 RestaurantCatalog::findWeatherScale( const hashed_string& weatherID ) const
@@ -65,14 +65,14 @@ namespace sw
         _closeHour    = rootDef._closeHour;
         _ratingWindow = rootDef._ratingWindow;
 
-        using Element                        = XMLCatalogElement<RestaurantCatalog>;
-        static constexpr Element kElements[] = {
+        using Element                          = XMLCatalogElement<RestaurantCatalog>;
+        static constexpr Element kArrElement[] = {
             Element::of<&RestaurantCatalog::loadDish>( "Dish" ),
             Element::of<&RestaurantCatalog::loadCustomer>( "Customer" ),
             Element::of<&RestaurantCatalog::loadArrival>( "Arrival" ).uncounted(),
             Element::of<&RestaurantCatalog::loadStaffCurve>( "ExperienceCurve" ).uncounted(),
         };
-        return XMLCatalogLoader::readInDocumentOrder( *this, root, context, _elementRows.with( kElements ) );
+        return XMLCatalogLoader::readInDocumentOrder( *this, root, context, _elementRows.with( kArrElement ) );
     }
 
     bool RestaurantCatalog::loadArrival( const XMLNode& node, ValidationContext& context )
@@ -80,7 +80,7 @@ namespace sw
         auto [arrival, bArrivalRead] = XMLFields::readProperties<RestaurantArrivalDef>( node, context );
         if ( bArrivalRead == false )
             return false;
-        _arrivalRates[arrival._hour] = arrival._rate;
+        _arrArrivalRate[arrival._hour] = arrival._rate;
         return true;
     }
 
@@ -96,7 +96,7 @@ namespace sw
     bool RestaurantCatalog::loadDish( const XMLNode& node, ValidationContext& context )
     {
         auto [dish, bValid] = XMLFields::readProperties<DishDef>( node, context );
-        VectorUtil::sort( dish._qualityLevels );
+        VectorUtil::sort( dish._listQualityLevel );
         return bValid && GameDataXML::validateAdded( _dishCatalog.tryAdd( dish ), context );
     }
 

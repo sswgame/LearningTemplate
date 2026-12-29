@@ -52,11 +52,11 @@ class AssetReferenceFieldListTest(unittest.TestCase):
     def test_parallel_updates_keep_every_owner(self) -> None:
         with tempfile.TemporaryDirectory() as folder:
             table_path = Path(folder) / "AssetReferenceFields.generated.json"
-            table_path.write_text(json.dumps({"owners": [{"owner": "", "properties": ["Engine._path"]}]}) + "\n", encoding="utf-8")
+            table_path.write_text(json.dumps({"listOwner": [{"owner": "", "listProperty": ["Engine._path"]}]}) + "\n", encoding="utf-8")
             context = multiprocessing.get_context("spawn")
             with concurrent.futures.ProcessPoolExecutor(max_workers=OWNER_COUNT, mp_context=context) as pool:
                 list(pool.map(_update_one_owner, [(str(table_path), index) for index in range(OWNER_COUNT)]))
-            list_owner = json.loads(table_path.read_text(encoding="utf-8"))["owners"]
+            list_owner = json.loads(table_path.read_text(encoding="utf-8"))["listOwner"]
             set_owner = {entry["owner"] for entry in list_owner}
             self.assertEqual(set_owner, {""} | {f"game:owner{index}" for index in range(OWNER_COUNT)})
             self.assertEqual([path.name for path in Path(folder).iterdir()], [table_path.name])  # 임시 파일이 남지 않는다
@@ -64,7 +64,7 @@ class AssetReferenceFieldListTest(unittest.TestCase):
     def test_unchanged_table_is_not_rewritten(self) -> None:
         with tempfile.TemporaryDirectory() as folder:
             table_path = Path(folder) / "AssetReferenceFields.generated.json"
-            table_path.write_text(json.dumps({"owners": []}) + "\n", encoding="utf-8")
+            table_path.write_text(json.dumps({"listOwner": []}) + "\n", encoding="utf-8")
             self.assertTrue(update_table(table_path, {"game:a": ({"A._x"}, set())}, {"a"}))
             self.assertFalse(update_table(table_path, {"game:a": ({"A._x"}, set())}, {"a"}))
 
@@ -75,22 +75,22 @@ class AssetReferenceFieldListTest(unittest.TestCase):
             self.assertTrue(update_table(table_path, {"game:a": ({"A._x", "A._render"}, {"A._render"})}, {"a"}))
             self.assertFalse(update_table(table_path, {"game:a": ({"A._x"}, set())}, {"a"}, add_only=True))
             self.assertTrue(update_table(table_path, {"game:a": ({"A._x"}, set())}, {"a"}))
-            self.assertEqual(json.loads(table_path.read_text(encoding="utf-8"))["owners"], [{"owner": "game:a", "properties": ["A._x"]}])
+            self.assertEqual(json.loads(table_path.read_text(encoding="utf-8"))["listOwner"], [{"owner": "game:a", "listProperty": ["A._x"]}])
 
     def test_table_of_older_key_shape_is_rebuilt(self) -> None:
-        """키 이름을 바꾸기 전 빌드가 남긴 표(`listOwner` · `listField`)는 읽다 멈추지 않고 이 구성의 줄로 다시 쓴다."""
+        """키 이름을 바꾸기 전 빌드가 남긴 표(`listField` · `owners`)는 읽다 멈추지 않고 이 구성의 줄로 다시 쓴다."""
         with tempfile.TemporaryDirectory() as folder:
             table_path = Path(folder) / "table.json"
-            for old_table in ({"listOwner": [{"owner": "game:a", "listField": ["A._old"]}]}, {"owners": [{"owner": "game:a", "listField": ["A._old"]}]}):
+            for old_table in ({"listOwner": [{"owner": "game:a", "listField": ["A._old"]}]}, {"owners": [{"owner": "game:a", "properties": ["A._old"]}]}):
                 table_path.write_text(json.dumps(old_table) + "\n", encoding="utf-8")
                 self.assertTrue(update_table(table_path, {"game:a": ({"A._x"}, set())}, {"a"}, add_only=True))
-                self.assertEqual(json.loads(table_path.read_text(encoding="utf-8"))["owners"], [{"owner": "game:a", "properties": ["A._x"]}])
+                self.assertEqual(json.loads(table_path.read_text(encoding="utf-8"))["listOwner"], [{"owner": "game:a", "listProperty": ["A._x"]}])
 
     def test_table_carries_the_generated_marker(self) -> None:
         """표는 머리 칸 `_generated` 로 생성물임을 적는다 — 편집기 · 훅이 파일 이름 대신 이 칸을 본다."""
         with tempfile.TemporaryDirectory() as folder:
             table_path = Path(folder) / "table.json"
-            table_path.write_text(json.dumps({"owners": []}) + "\n", encoding="utf-8")
+            table_path.write_text(json.dumps({"listOwner": []}) + "\n", encoding="utf-8")
             self.assertTrue(update_table(table_path, {"game:a": ({"A._x"}, set())}, {"a"}))
             self.assertEqual(json.loads(table_path.read_text(encoding="utf-8"))[GeneratedFileKey._generated], GENERATOR_PATH)
 
@@ -105,8 +105,8 @@ class AssetReferenceFieldListTest(unittest.TestCase):
             list_path.write_text("_mesh\tMesh\tread\n_base\t-\tread\n_mesh\tMesh\tread\n", encoding="utf-8")
             inputs_path = Path(folder) / "inputs.txt"
             inputs_path.write_text(f"game:a\t{list_path}\n", encoding="utf-8")
-            list_owner = merge_owners([{"owner": "game:b", "properties": ["_x"], "listTextField": ["_y"]}, {"owner": "game:c", "properties": []}], read_built_owners(inputs_path))
-            self.assertEqual(list_owner, [{"owner": "game:a", "properties": ["_base", "_mesh"]}, {"owner": "game:b", "properties": ["_x"]}])
+            list_owner = merge_owners([{"owner": "game:b", "listProperty": ["_x"], "listTextField": ["_y"]}, {"owner": "game:c", "listProperty": []}], read_built_owners(inputs_path))
+            self.assertEqual(list_owner, [{"owner": "game:a", "listProperty": ["_base", "_mesh"]}, {"owner": "game:b", "listProperty": ["_x"]}])
 
     def test_write_targets_come_from_the_use_column(self) -> None:
         """쓰는 자리(`write`)는 경로 칸 목록에도 남고 따로 한 목록이 된다. 이 구성이 짓지 않은 주인의 쓰는 자리 목록은 그대로다."""
@@ -115,10 +115,10 @@ class AssetReferenceFieldListTest(unittest.TestCase):
             list_path.write_text("_outputFolder\t-\twrite\noutputFolder\t-\twrite\n_mesh\tMesh\tread\n", encoding="utf-8")
             inputs_path = Path(folder) / "inputs.txt"
             inputs_path.write_text(f"game:a\t{list_path}\n", encoding="utf-8")
-            list_owner = merge_owners([{"owner": "game:b", "properties": ["_x", "_y"], "writeTargetProperties": ["_y"]}], read_built_owners(inputs_path))
+            list_owner = merge_owners([{"owner": "game:b", "listProperty": ["_x", "_y"], "listWriteTargetProperty": ["_y"]}], read_built_owners(inputs_path))
             self.assertEqual(list_owner, [
-                {"owner": "game:a", "properties": ["_mesh", "_outputFolder", "outputFolder"], "writeTargetProperties": ["_outputFolder", "outputFolder"]},
-                {"owner": "game:b", "properties": ["_x", "_y"], "writeTargetProperties": ["_y"]},
+                {"owner": "game:a", "listProperty": ["_mesh", "_outputFolder", "outputFolder"], "listWriteTargetProperty": ["_outputFolder", "outputFolder"]},
+                {"owner": "game:b", "listProperty": ["_x", "_y"], "listWriteTargetProperty": ["_y"]},
             ])
 
     def test_lines_of_other_parser_versions_are_refused(self) -> None:
@@ -368,7 +368,7 @@ class ThirdPartyNoticesTest(unittest.TestCase):
 # 빌드 쪽 모듈 해석(`Scripts/generators/resolve_modules.py`) 회귀 검사.
 #
 # - 정적 모듈 구성은 고른 RHI 백엔드 하나만 켠다. 동적 구성은 모두 켠다. `auto` 는 쿠킹 표의 플랫폼 기본으로 풀리고, 표에 없는 이름 · 플랫폼은 멈춘다.
-# - 키트의 클라이언트 모듈(`Game_Client_<X>`)은 전용 서버 구성에서 꺼지고 공유 키트(`Game_<X>`)는 켜진다. 실제 매니페스트의 `_targets` 으로 본다.
+# - 키트의 클라이언트 모듈(`Game_Client_<X>`)은 전용 서버 구성에서 꺼지고 공유 키트(`Game_<X>`)는 켜진다. 실제 매니페스트의 `_listTarget` 으로 본다.
 # - 게임이 공유 키트 `Game_<X>` 만 의존해도 짝(`Game_Client_<X>` · `Game_Server_<X>`)은 쓰는 키트다(정적 구성이 짝을 빼던 회귀).
 # - 키트 · 게임의 모듈 폴더(`<키트>/` · Runtime · Client · Server · Editor)가 모듈 이름 · 종류를 정하고, 다르면 구성을 세운다.
 # - 쓰지 않아 뺀 키트의 에디터 확장도 빠지고, 뺀 키트에 기대는 매니페스트는 모듈 표에서 빠진다.
@@ -430,7 +430,7 @@ class ClientKitModuleTest(unittest.TestCase):
 
     @staticmethod
     def targets(path: Path) -> tuple[str, ...]:
-        return tuple(json.loads(path.read_text(encoding="utf-8"))["_targets"])
+        return tuple(json.loads(path.read_text(encoding="utf-8"))["_listTarget"])
 
     def test_every_client_kit_targets_only_the_client(self) -> None:
         list_manifest = sorted(self.KITS.rglob("Client/*.module.json"))   # 폴더가 대상을 정한다(`find_folder_problem`)
@@ -492,7 +492,7 @@ class GameKitDependencyTest(unittest.TestCase):
     def test_repository_game_lists_no_kit_and_depends_on_every_kit(self) -> None:
         list_manifest = read_module_manifests(get_project_root() / "Source")
         project = next(manifest for manifest in list_manifest if manifest.category == "Game")
-        written = [row["_name"] for row in json.loads(project.path.read_text(encoding="utf-8"))["_dependencies"]]
+        written = [row["_name"] for row in json.loads(project.path.read_text(encoding="utf-8"))["_listDependency"]]
         set_kit = {manifest.name for manifest in list_manifest if is_game_kit(manifest.name, manifest.category)}
         self.assertEqual(set_kit.intersection(written), set())   # 적으면 `read_module_manifests` 가 멈춘다
         set_excluded = {manifest.name for manifest in list_manifest if manifest.name in set_kit and manifest.game_dependency is False}
@@ -610,7 +610,7 @@ class ManifestDefaultTest(unittest.TestCase):
             source_dir = Path(folder)
             path = source_dir / "Game/Framework/Kits/Genre/Casual/Rhythm/Game_Rhythm.module.json"
             path.parent.mkdir(parents=True)
-            data = {"_name": "Game_Rhythm", "_type": "Kit", "_configurations": ["Dev"], "_targets": ["Client"]}
+            data = {"_name": "Game_Rhythm", "_type": "Kit", "_listConfiguration": ["Dev"], "_listTarget": ["Client"]}
             path.write_text(json.dumps(data), encoding="utf-8")
             manifest = read_module_manifest(path, source_dir, words)
             self.assertEqual((manifest.version, manifest.enabled_by_default), (DEFAULT_VERSION, True))

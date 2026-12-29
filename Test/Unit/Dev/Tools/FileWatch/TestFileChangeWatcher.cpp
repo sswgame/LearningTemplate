@@ -42,15 +42,15 @@ namespace
     /** @brief 받은 사건을 모으는 구독자입니다. */
     struct Receiver
     {
-        vector<string> _names;
+        vector<string> _listName;
         uint32         _batchCount{ 0 };
 
-        void onChanged( const vector<FileChangeEvent>& events )
+        void onChanged( const vector<FileChangeEvent>& listEvent )
         {
             ++_batchCount;
-            for ( const FileChangeEvent& changeEvent : events )
+            for ( const FileChangeEvent& changeEvent : listEvent )
             {
-                _names.push_back( changeEvent._filename );
+                _listName.push_back( changeEvent._filename );
             }
         }
         FileChangeDelegate makeDelegate() { return SW_DELEGATE_METHOD( FileChangeDelegate, &Receiver::onChanged, this ); }
@@ -59,12 +59,12 @@ namespace
     /** @brief 받은 사건으로 파일 집합을 고쳐 가는 구독자입니다 — 에디터의 에셋 색인이 하는 일의 모양이다. */
     struct SetReceiver
     {
-        unordered_set<string> _fileSet;
+        unordered_set<string> _uniqueSetFile;
         uint32                _modifiedCount{ 0 };
 
-        void onChanged( const vector<FileChangeEvent>& events )
+        void onChanged( const vector<FileChangeEvent>& listEvent )
         {
-            for ( const FileChangeEvent& changeEvent : events )
+            for ( const FileChangeEvent& changeEvent : listEvent )
             {
                 const string key = PathUtil::makeComparableDiskPath( changeEvent._filename ).str();
                 switch ( changeEvent._action )
@@ -72,19 +72,19 @@ namespace
                     case FileWatcherAction::Removed:
                     case FileWatcherAction::RenamedOldName:
                     {
-                        _fileSet.erase( key );
+                        _uniqueSetFile.erase( key );
                         break;
                     }
                     case FileWatcherAction::Modified:
                     {
                         ++_modifiedCount;
-                        _fileSet.insert( key );
+                        _uniqueSetFile.insert( key );
                         break;
                     }
                     case FileWatcherAction::Added:
                     case FileWatcherAction::RenamedNewName:
                     {
-                        _fileSet.insert( key );
+                        _uniqueSetFile.insert( key );
                         break;
                     }
                 }
@@ -96,27 +96,27 @@ namespace
     /** @brief @p root 아래 파일의 비교용 상대 경로 집합입니다(디스크가 정답). */
     unordered_set<string> listDiskFiles( const AbsolutePath& root )
     {
-        vector<AbsolutePath>  paths;
-        unordered_set<string> fileSet;
-        if ( FileUtil::collectFiles( root, {}, paths, ScanDepth::Recursive ) == false )
-            return fileSet; // 빈 집합이라 견주는 쪽이 진다
-        for ( const AbsolutePath& path : paths )
+        vector<AbsolutePath>  listPath;
+        unordered_set<string> uniqueSetFile;
+        if ( FileUtil::collectFiles( root, {}, listPath, ScanDepth::Recursive ) == false )
+            return uniqueSetFile; // 빈 집합이라 견주는 쪽이 진다
+        for ( const AbsolutePath& path : listPath )
         {
             string relative;
             if ( PathUtil::tryMakePathUnderRoot( root.str(), path.str(), relative ) )
-                fileSet.insert( PathUtil::makeComparableDiskPath( relative ).str() );
+                uniqueSetFile.insert( PathUtil::makeComparableDiskPath( relative ).str() );
         }
-        return fileSet;
+        return uniqueSetFile;
     }
 
     /** @brief 두 집합의 원소가 같으면 true 입니다. */
-    bool isSameSet( const unordered_set<string>& lhsSet, const unordered_set<string>& rhsSet )
+    bool isSameSet( const unordered_set<string>& uniqueLhs, const unordered_set<string>& uniqueRhs )
     {
-        if ( lhsSet.size() != rhsSet.size() )
+        if ( uniqueLhs.size() != uniqueRhs.size() )
             return false;
-        for ( const string& item : lhsSet )
+        for ( const string& item : uniqueLhs )
         {
-            if ( ContainerUtil::contains( rhsSet, item ) == false )
+            if ( ContainerUtil::contains( uniqueRhs, item ) == false )
                 return false;
         }
         return true;
@@ -141,14 +141,14 @@ namespace
     /** @brief 가짜 감시자를 만드는 창구와 그것이 연 감시자들입니다. */
     struct ServiceFixture
     {
-        vector<FakeWatcher*> _openList;
+        vector<FakeWatcher*> _listOpen;
         FileChangeWatcher    _service;
         MonotonicNanoseconds _now{};
 
         explicit ServiceFixture( uint32 quietMilliseconds = 0, uint32 maxHoldMilliseconds = 1 )
-            : _openList{}
+            : _listOpen{}
             , _service{ SW_DELEGATE_LAMBDA( FileChangeWatcher::CreateWatcherDelegate, [this]()
-        { return unique_ptr<FileWatcher>{ make_unique<FakeWatcher>( _openList ) }; } ),
+        { return unique_ptr<FileWatcher>{ make_unique<FakeWatcher>( _listOpen ) }; } ),
                         makePolicy( quietMilliseconds, maxHoldMilliseconds ) }
         {
         }
@@ -179,36 +179,36 @@ namespace
             StringBuilder<constant::buffer::kMax64> rootName;
             rootName.appendFormat( "Bench%#x%#", eventCount, folderCount );
             const AbsolutePath root = makeFolder( rootName.view() );
-            vector<string>     fileNames;
-            fileNames.reserve( fileCount );
+            vector<string>     listFileName;
+            listFileName.reserve( fileCount );
             for ( uint32 number = 0; number < fileCount; ++number )
             {
-                fileNames.push_back( makeFileName( number ) );
+                listFileName.push_back( makeFileName( number ) );
             }
 
             ServiceFixture       fixture;
             Receiver             receiver;
-            vector<Subscription> watches;
+            vector<Subscription> listWatch;
             for ( uint32 folderIndex = 0; folderIndex < folderCount; ++folderIndex )
             {
                 StringBuilder<constant::buffer::kMax32> folderName;
                 folderName.appendFormat( "folder%#", folderIndex );
                 const AbsolutePath folder = root.join( folderName.view() );
-                for ( const string& fileName : fileNames )
+                for ( const string& fileName : listFileName )
                 {
                     if ( FileUtil::writeFile( folder.join( fileName ), "v1" ).has_value() == false )
                         return false;
                 }
-                watches.push_back( fixture._service.watch( folder, ScanDepth::Recursive, {}, receiver.makeDelegate() ) );
+                listWatch.push_back( fixture._service.watch( folder, ScanDepth::Recursive, {}, receiver.makeDelegate() ) );
             }
             fixture.runUntilIdle(); // 첫 스냅숏은 재지 않는다
-            if ( fixture._openList.size() != folderCount )
+            if ( fixture._listOpen.size() != folderCount )
                 return false;
 
             const Stopwatch pushWatch;
-            for ( FakeWatcher* pWatcher : fixture._openList )
+            for ( FakeWatcher* pWatcher : fixture._listOpen )
             {
-                for ( const string& fileName : fileNames )
+                for ( const string& fileName : listFileName )
                 {
                     pWatcher->push( FileWatcherAction::Modified, fileName );
                 }
@@ -219,8 +219,8 @@ namespace
             const int64 deliverMicros = deliverWatch.getElapsed().toMicroseconds();
             const bool  bOverflow     = fileCount > FakeWatcher::kQueueCapacity;
             SW_LOG_INFO_ID( "FileChangeWatcherBenchTest.BurstCost", "%# events in %# folder(s): push %# us / scan and deliver %# us (%# delivered%#)", fileCount * folderCount, folderCount, pushMicros,
-                            deliverMicros, receiver._names.size(), bOverflow ? ", queue overflowed" : "" );
-            return bOverflow || receiver._names.size() == static_cast<size_t>( fileCount ) * folderCount;
+                            deliverMicros, receiver._listName.size(), bOverflow ? ", queue overflowed" : "" );
+            return bOverflow || receiver._listName.size() == static_cast<size_t>( fileCount ) * folderCount;
         }
     };
 } // namespace
@@ -245,7 +245,7 @@ SW_TEST_CASE( FileChangeWatcherTest, RootsAreSharedAndReleased )
     SW_EXPECT_EQUAL( size_t( 1 ), fixture._service.getRootCount() );
     nested.reset();
     SW_EXPECT_EQUAL( size_t( 0 ), fixture._service.getRootCount() );
-    SW_EXPECT_NULL( fixture._openList[0] );
+    SW_EXPECT_NULL( fixture._listOpen[0] );
 }
 
 /** @brief [FileChangeWatcherTest] 접두사 · 확장자 · 깊이가 맞는 구독자만 받고, 한 묶음에 같은 파일의 같은 동작은 한 번이다(지움 → 만듦은 차례 그대로) */
@@ -260,8 +260,8 @@ SW_TEST_CASE( FileChangeWatcherTest, OneBatchPerFrameReachesOnlyMatchingWatches 
     // 모든 사건이 맞는 감시를 맨 뒤에 둔다 — 앞 감시들이 사건을 옮겨 가면(마지막 감시가 아닌데) 이 묶음의 이름이 빈다.
     Receiver           lateTree;
     const Subscription lateTreeWatch = fixture._service.watch( makeFolder( "Content" ), ScanDepth::Recursive, {}, lateTree.makeDelegate() );
-    SW_REQUIRE_EQUAL( size_t( 1 ), fixture._openList.size() );
-    FakeWatcher& watcher = *fixture._openList[0];
+    SW_REQUIRE_EQUAL( size_t( 1 ), fixture._listOpen.size() );
+    FakeWatcher& watcher = *fixture._listOpen[0];
     const string fileA = "common/resource/data/a.xml";
     const string fileB = "common/resource/data/b.xml";
     const string image = "common/resource/data/a.png"; // 확장자 밖
@@ -273,15 +273,15 @@ SW_TEST_CASE( FileChangeWatcherTest, OneBatchPerFrameReachesOnlyMatchingWatches 
     watcher.push( FileWatcherAction::Added, fileA );
     watcher.push( FileWatcherAction::Modified, "top.txt" );
     fixture.runUntilIdle();
-    SW_EXPECT_TRUE( data._names == ( vector<string>{ fileA, fileB, fileA, fileA } ) );
-    SW_EXPECT_TRUE( rootOnly._names == vector<string>{ "top.txt" } );
+    SW_EXPECT_TRUE( data._listName == ( vector<string>{ fileA, fileB, fileA, fileA } ) );
+    SW_EXPECT_TRUE( rootOnly._listName == vector<string>{ "top.txt" } );
     SW_EXPECT_EQUAL( uint32( 1 ), lateTree._batchCount );
-    SW_EXPECT_EQUAL( size_t( 6 ), lateTree._names.size() );
-    SW_EXPECT_TRUE( VectorUtil::contains( lateTree._names, fileB ) );
-    SW_EXPECT_TRUE( VectorUtil::contains( lateTree._names, image ) );
-    SW_EXPECT_TRUE( VectorUtil::contains( lateTree._names, string{ "top.txt" } ) );
+    SW_EXPECT_EQUAL( size_t( 6 ), lateTree._listName.size() );
+    SW_EXPECT_TRUE( VectorUtil::contains( lateTree._listName, fileB ) );
+    SW_EXPECT_TRUE( VectorUtil::contains( lateTree._listName, image ) );
+    SW_EXPECT_TRUE( VectorUtil::contains( lateTree._listName, string{ "top.txt" } ) );
     fixture.runUntilIdle(); // 비운 뒤에는 다시 오지 않는다
-    SW_EXPECT_EQUAL( size_t( 4 ), data._names.size() );
+    SW_EXPECT_EQUAL( size_t( 4 ), data._listName.size() );
 }
 
 /**
@@ -305,8 +305,8 @@ SW_TEST_CASE( FileChangeWatcherTest, RescanAfterOverflowMatchesDisk )
     ServiceFixture     fixture;
     SetReceiver        receiver;
     const Subscription watch = fixture._service.watch( root, ScanDepth::Recursive, {}, receiver.makeDelegate() );
-    SW_REQUIRE_EQUAL( size_t( 1 ), fixture._openList.size() );
-    receiver._fileSet = listDiskFiles( root ); // 받는 쪽은 기동 때 디스크를 읽었다
+    SW_REQUIRE_EQUAL( size_t( 1 ), fixture._listOpen.size() );
+    receiver._uniqueSetFile = listDiskFiles( root ); // 받는 쪽은 기동 때 디스크를 읽었다
     fixture.runUntilIdle();                          // 첫 스냅숏이 지어졌다
 
     for ( uint32 number = 0; number < kGroup; ++number )
@@ -336,12 +336,12 @@ SW_TEST_CASE( FileChangeWatcherTest, RescanAfterOverflowMatchesDisk )
         SW_REQUIRE_TRUE( FileUtil::writeFile( root.join( makeFileName( number ) ), "new" ).has_value() );
     }
 
-    fixture._openList[0]->pushOverflow();
+    fixture._listOpen[0]->pushOverflow();
     fixture._service.update( fixture._now );
-    SW_EXPECT_TRUE_MSG( receiver._fileSet.size() == kFileCount, "the update that started the rescan already dispatched - the tree walk ran inside the frame" );
+    SW_EXPECT_TRUE_MSG( receiver._uniqueSetFile.size() == kFileCount, "the update that started the rescan already dispatched - the tree walk ran inside the frame" );
     fixture.runUntilIdle();
 
-    SW_EXPECT_TRUE_MSG( isSameSet( receiver._fileSet, listDiskFiles( root ) ), "after the overflow the receiver's file set differs from the disk" );
+    SW_EXPECT_TRUE_MSG( isSameSet( receiver._uniqueSetFile, listDiskFiles( root ) ), "after the overflow the receiver's file set differs from the disk" );
     SW_EXPECT_EQUAL( kGroup, receiver._modifiedCount ); // 고친 파일만 Modified — 그대로인 파일은 다시 알리지 않는다
 }
 
@@ -358,19 +358,19 @@ SW_TEST_CASE( FileChangeWatcherTest, LostRootIsNotReused )
     ServiceFixture     fixture;
     Receiver           first;
     const Subscription firstWatch = fixture._service.watch( folder, ScanDepth::Recursive, {}, first.makeDelegate() );
-    SW_REQUIRE_EQUAL( size_t( 1 ), fixture._openList.size() );
+    SW_REQUIRE_EQUAL( size_t( 1 ), fixture._listOpen.size() );
     fixture.runUntilIdle();
-    fixture._openList[0]->loseWatch();
+    fixture._listOpen[0]->loseWatch();
     fixture.runUntilIdle(); // 잃은 것을 알아채고 감시자를 내린다
-    SW_EXPECT_NULL( fixture._openList[0] );
+    SW_EXPECT_NULL( fixture._listOpen[0] );
 
     Receiver           later;
     const Subscription laterWatch = fixture._service.watch( folder, ScanDepth::Recursive, {}, later.makeDelegate() );
-    SW_REQUIRE_EQUAL( size_t( 2 ), fixture._openList.size() );
-    SW_REQUIRE_TRUE( fixture._openList[1] != nullptr );
-    fixture._openList[1]->push( FileWatcherAction::Modified, "a.txt" );
+    SW_REQUIRE_EQUAL( size_t( 2 ), fixture._listOpen.size() );
+    SW_REQUIRE_TRUE( fixture._listOpen[1] != nullptr );
+    fixture._listOpen[1]->push( FileWatcherAction::Modified, "a.txt" );
     fixture.runUntilIdle();
-    SW_EXPECT_TRUE( later._names == vector<string>{ "a.txt" } );
+    SW_EXPECT_TRUE( later._listName == vector<string>{ "a.txt" } );
 }
 
 /**
@@ -389,17 +389,17 @@ SW_TEST_CASE( FileChangeWatcherTest, FolderMoveExpandsToFiles )
     ServiceFixture     fixture;
     SetReceiver        receiver;
     const Subscription watch = fixture._service.watch( root, ScanDepth::Recursive, {}, receiver.makeDelegate() );
-    receiver._fileSet  = listDiskFiles( root );
+    receiver._uniqueSetFile  = listDiskFiles( root );
     fixture.runUntilIdle();
 
     SW_REQUIRE_TRUE( FileUtil::renamePath( root.join( "before" ), root.join( "after" ) ).has_value() );
-    fixture._openList[0]->push( FileWatcherAction::RenamedOldName, "before" );
-    fixture._openList[0]->push( FileWatcherAction::RenamedNewName, "after" );
+    fixture._listOpen[0]->push( FileWatcherAction::RenamedOldName, "before" );
+    fixture._listOpen[0]->push( FileWatcherAction::RenamedNewName, "after" );
     fixture.runUntilIdle();
 
-    receiver._fileSet.erase( "before" ); // 폴더 사건 자체는 받는 쪽이 폴더로 알아본다(확장자 없음)
-    receiver._fileSet.erase( "after" );
-    SW_EXPECT_TRUE( isSameSet( receiver._fileSet, listDiskFiles( root ) ) );
+    receiver._uniqueSetFile.erase( "before" ); // 폴더 사건 자체는 받는 쪽이 폴더로 알아본다(확장자 없음)
+    receiver._uniqueSetFile.erase( "after" );
+    SW_EXPECT_TRUE( isSameSet( receiver._uniqueSetFile, listDiskFiles( root ) ) );
 }
 
 /**
@@ -411,7 +411,7 @@ SW_TEST_CASE( FileChangeWatcherTest, BatchesUntilQuiet )
     ServiceFixture     fixture{ 100, 1000 };
     Receiver           receiver;
     const Subscription watch   = fixture._service.watch( makeFolder( "Settle" ), ScanDepth::Recursive, {}, receiver.makeDelegate() );
-    FakeWatcher&       watcher = *fixture._openList[0];
+    FakeWatcher&       watcher = *fixture._listOpen[0];
     fixture._service.update( atMilliseconds( 0 ) ); // 첫 스냅숏 짓기를 낸다
     fixture._service.waitForScan();
 
@@ -422,15 +422,15 @@ SW_TEST_CASE( FileChangeWatcherTest, BatchesUntilQuiet )
     fixture._service.update( atMilliseconds( 159 ) ); // 마지막 사건 뒤 99 ms — 아직 쓰는 중으로 본다
     fixture._service.waitForScan();
     fixture._service.update( atMilliseconds( 159 ) );
-    SW_EXPECT_TRUE_MSG( receiver._names.empty(), "changes were dispatched before the root was quiet for the quiet time" );
+    SW_EXPECT_TRUE_MSG( receiver._listName.empty(), "changes were dispatched before the root was quiet for the quiet time" );
     fixture._service.update( atMilliseconds( 160 ) );
     fixture._service.waitForScan();
     fixture._service.update( atMilliseconds( 161 ) );
-    SW_EXPECT_TRUE( receiver._names == ( vector<string>{ "a.txt", "b.txt" } ) );
+    SW_EXPECT_TRUE( receiver._listName == ( vector<string>{ "a.txt", "b.txt" } ) );
     SW_EXPECT_EQUAL( 1u, receiver._batchCount ); // 둘이 한 묶음으로 한 번 불렸다
 
     // 50 ms 마다 쓰기가 이어져도 첫 사건 뒤 1000 ms 에 넘긴다.
-    receiver._names.clear();
+    receiver._listName.clear();
     int64 nowMilliseconds = 200;
     for ( uint32 number = 0; nowMilliseconds < 1200; ++number, nowMilliseconds += 50 )
     {
@@ -438,12 +438,12 @@ SW_TEST_CASE( FileChangeWatcherTest, BatchesUntilQuiet )
         fixture._service.update( atMilliseconds( nowMilliseconds ) );
         fixture._service.waitForScan();
     }
-    SW_EXPECT_TRUE_MSG( receiver._names.empty(), "changes were dispatched before the max hold while writes kept coming" );
+    SW_EXPECT_TRUE_MSG( receiver._listName.empty(), "changes were dispatched before the max hold while writes kept coming" );
     watcher.push( FileWatcherAction::Modified, "last.txt" );
     fixture._service.update( atMilliseconds( 1200 ) );
     fixture._service.waitForScan();
     fixture._service.update( atMilliseconds( 1201 ) );
-    SW_EXPECT_EQUAL( size_t( 21 ), receiver._names.size() );
+    SW_EXPECT_EQUAL( size_t( 21 ), receiver._listName.size() );
 }
 
 /** @brief [FileChangeWatcherBenchTest] 사건 1 천 · 1 만 개를 감시 폴더 1 · 32 개에 한 번에 넣고 나눠 줄 때까지의 비용입니다. 폴더 하나에 1 만 개는 큐 상한을 넘어 리스캔이 돈다. */

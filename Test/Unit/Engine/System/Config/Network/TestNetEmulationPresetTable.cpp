@@ -22,7 +22,7 @@ SW_TEST_CASE( NetEmulationPresetTableTest, ShippedTableMakesConditionsByName )
 {
     NetEmulationPresetTable table;
     SW_REQUIRE_TRUE( table.loadFromAsset( AssetID{ engine::getSubsystem<EngineDefaultAssets>()._netEmulationPresets.get() } ) );
-    SW_REQUIRE_TRUE( table._presets.empty() == false );
+    SW_REQUIRE_TRUE( table._listPreset.empty() == false );
 
     const NetEmulationPresetDef* pLTE = table.findPreset( "LTE" );
     SW_REQUIRE_NOT_NULL( pLTE );
@@ -41,9 +41,9 @@ SW_TEST_CASE( NetEmulationPresetTableTest, ShippedTableMakesConditionsByName )
 
     // 이름은 쉼표 · 공백 하나로 잇고 앞뒤에 구분자가 남지 않는다.
     NetEmulationPresetTable pair;
-    pair._presets.resize( 2 );
-    pair._presets[0]._name = "off";
-    pair._presets[1]._name = "lte";
+    pair._listPreset.resize( 2 );
+    pair._listPreset[0]._name = "off";
+    pair._listPreset[1]._name = "lte";
     SW_EXPECT_EQUAL( string( "off, lte" ), pair.makePresetNames() );
 }
 
@@ -55,32 +55,32 @@ namespace
         const utf8* _pExpectedID;
     };
 
-    const BrokenPresetTable kBrokenPresetTables[] = {
-        {                                   "<NetEmulationPresetTable><_presets><NetEmulationPresetDef _name=\"a\" _label=\"A\" _pingMs=\"5\"/></_presets></NetEmulationPresetTable>",
+    const BrokenPresetTable kArrBrokenPresetTable[] = {
+        {                                   "<NetEmulationPresetTable><_listPreset><NetEmulationPresetDef _name=\"a\" _label=\"A\" _pingMs=\"5\"/></_listPreset></NetEmulationPresetTable>",
          "Serialization.OrphanValue"                                                                                                                                                                                        },
-        {                            "<NetEmulationPresetTable><_presets><NetEmulationPresetDef _name=\"a\" _label=\"A\" _lossPercent=\"150\"/></_presets></NetEmulationPresetTable>",
+        {                            "<NetEmulationPresetTable><_listPreset><NetEmulationPresetDef _name=\"a\" _label=\"A\" _lossPercent=\"150\"/></_listPreset></NetEmulationPresetTable>",
          "Serialization.ValueOutOfRange"                                                                                                                                                                                    },
-        {"<NetEmulationPresetTable><_presets><NetEmulationPresetDef _name=\"a\" _label=\"A\"/><NetEmulationPresetDef _name=\"A\" _label=\"B\"/></_presets></NetEmulationPresetTable>",
+        {"<NetEmulationPresetTable><_listPreset><NetEmulationPresetDef _name=\"a\" _label=\"A\"/><NetEmulationPresetDef _name=\"A\" _label=\"B\"/></_listPreset></NetEmulationPresetTable>",
          "Net.PresetDuplicate"                                                                                                                                                                                              },
-        {                                                                                                  "<NetEmulationPresetTable><_presets></_presets></NetEmulationPresetTable>",          "Net.PresetTableEmpty"},
+        {                                                                                                  "<NetEmulationPresetTable><_listPreset></_listPreset></NetEmulationPresetTable>",          "Net.PresetTableEmpty"},
         // 대역폭 × 1024 가 int32 를 넘는 값(2,097,152 KB/s 부터) · 연결 시한을 넘는 지연은 범위 밖이다
-        {        "<NetEmulationPresetTable><_presets><NetEmulationPresetDef _name=\"a\" _label=\"A\" _bandwidthKilobytesPerSecond=\"2097152\"/></_presets></NetEmulationPresetTable>",
+        {        "<NetEmulationPresetTable><_listPreset><NetEmulationPresetDef _name=\"a\" _label=\"A\" _bandwidthKilobytesPerSecond=\"2097152\"/></_listPreset></NetEmulationPresetTable>",
          "Serialization.ValueOutOfRange"                                                                                                                                                                                    },
-        {                              "<NetEmulationPresetTable><_presets><NetEmulationPresetDef _name=\"a\" _label=\"A\" _latency=\"60000\"/></_presets></NetEmulationPresetTable>", "Serialization.ValueOutOfRange"},
+        {                              "<NetEmulationPresetTable><_listPreset><NetEmulationPresetDef _name=\"a\" _label=\"A\" _latency=\"60000\"/></_listPreset></NetEmulationPresetTable>", "Serialization.ValueOutOfRange"},
     };
 } // namespace
 
 /**
  * @brief [NetEmulationPresetTableTest] 틀린 표는 로드 시점에 오류다 — 모르는 속성, 범위 밖 값, 겹친 이름, 빈 표. 실패하면 표가 비어 코드 폴백이 없다
  */
-SW_TEST_CASE_EACH( NetEmulationPresetTableTest, BrokenTableIsRejectedAtLoad, kBrokenPresetTables )
+SW_TEST_CASE_EACH( NetEmulationPresetTableTest, BrokenTableIsRejectedAtLoad, kArrBrokenPresetTable )
 {
     const AbsolutePath path = test::makeScratchPath( "broken.presets.xml" );
     SW_REQUIRE_TRUE( FileUtil::writeFile( path, param._pXML ).has_value() );
     SW_EXPECT_LOG( param._pExpectedID );
     NetEmulationPresetTable table;
     SW_EXPECT_FALSE_MSG( table.loadFromFile( path ), param._pXML );
-    SW_EXPECT_TRUE( table._presets.empty() );
+    SW_EXPECT_TRUE( table._listPreset.empty() );
 }
 
 SW_TEST_FILE_END()

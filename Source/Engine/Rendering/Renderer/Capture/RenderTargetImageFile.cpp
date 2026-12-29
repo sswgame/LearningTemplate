@@ -130,10 +130,10 @@ namespace sw
 
     AbsolutePath RenderTargetImageFile::makeScreenshotPath( const LocalCalendarTime& localTime )
     {
-        utf8 fileNames[LocalCalendarTime::kFileNameTextLength + 1];
-        localTime.writeFileNameText( fileNames );
+        utf8 arrFileName[LocalCalendarTime::kFileNameTextLength + 1];
+        localTime.writeFileNameText( arrFileName );
         StringBuilder<constant::buffer::kMax32> fileName;
-        fileName.appendFormat( "%#.png", fileNames );
+        fileName.appendFormat( "%#.png", arrFileName );
         return ProcessRoots::get()._output.join( constant::path::kScreenshotsFolder ).join( fileName.view() );
     }
 

@@ -116,32 +116,32 @@ namespace sw::editor
         }
         EditorAutomationTags::record( "memory.captureRemote" );
 
-        if ( _viewState._snapshotLabels.empty() )
+        if ( _viewState._listSnapshotLabel.empty() )
             return;
 
         // 보는 스냅숏 · 비교 앞 — 범위를 고르는 칸은 왼쪽, 내보내기는 오른쪽(scope 왼쪽 · utility 오른쪽).
         EditorChrome::setNextItemWidthColumns( MemoryPanelInternal::kComboColumns );
         const auto getSnapshotLabel = [this]( uint32 index )
-        { return _viewState._snapshotLabels[index].c_str(); };
+        { return _viewState._listSnapshotLabel[index].c_str(); };
         uint32 snapshotIndex = static_cast<uint32>( _viewState._currentIndex );
-        if ( EditorWidgets::comboIndex( "##memorySnapshot", getSnapshotLabel( snapshotIndex ), static_cast<uint32>( _viewState._snapshotLabels.size() ), getSnapshotLabel, snapshotIndex ) )
+        if ( EditorWidgets::comboIndex( "##memorySnapshot", getSnapshotLabel( snapshotIndex ), static_cast<uint32>( _viewState._listSnapshotLabel.size() ), getSnapshotLabel, snapshotIndex ) )
             _viewModel.selectSnapshot( static_cast<int32>( snapshotIndex ) );
         EditorAutomationTags::record( "memory.snapshot" );
 
         ImGui::SameLine();
         const utf8* pNoComparison = SW_LOCKEY( "EditorMemory", "NoComparison" );
-        const utf8* pPreview      = _viewState._compareIndex >= 0 ? _viewState._snapshotLabels[static_cast<size_t>( _viewState._compareIndex )].c_str() : pNoComparison;
+        const utf8* pPreview      = _viewState._compareIndex >= 0 ? _viewState._listSnapshotLabel[static_cast<size_t>( _viewState._compareIndex )].c_str() : pNoComparison;
         EditorChrome::setNextItemWidthColumns( MemoryPanelInternal::kComboColumns );
         if ( const ScopedEditorMenu combo = EditorWidgets::beginCombo( "##memoryCompare", pPreview ) )
         {
             if ( EditorWidgets::drawSelectable( { pNoComparison, _viewState._compareIndex < 0 } ) )
                 _viewModel.setCompareIndex( ListSelection::kNone );
-            for ( int32 index = 0; index < static_cast<int32>( _viewState._snapshotLabels.size() ); ++index )
+            for ( int32 index = 0; index < static_cast<int32>( _viewState._listSnapshotLabel.size() ); ++index )
             {
                 if ( index == _viewState._currentIndex )
                     continue;
                 const ScopedEditorID idScope( index );
-                if ( EditorWidgets::drawSelectable( { _viewState._snapshotLabels[static_cast<size_t>( index )].c_str(), index == _viewState._compareIndex } ) )
+                if ( EditorWidgets::drawSelectable( { _viewState._listSnapshotLabel[static_cast<size_t>( index )].c_str(), index == _viewState._compareIndex } ) )
                     _viewModel.setCompareIndex( index );
             }
         }
@@ -181,7 +181,7 @@ namespace sw::editor
             EditorThemeUtil::textMuted( _viewState._gpuDescription.c_str() );
         }
         drawHeapTable();
-        if ( _viewState._tagBars.empty() )
+        if ( _viewState._listTagBar.empty() )
             return;
         constexpr ImGuiTableFlags kFlags = ImGuiTableFlags_SizingStretchProp | ImGuiTableFlags_NoSavedSettings;
         const ScopedEditorTable   table  = EditorWidgets::beginTable( "##memoryTagBars",
@@ -191,7 +191,7 @@ namespace sw::editor
                                                                       kFlags );
         if ( table.isOpen() == false )
             return;
-        for ( const MemoryTagBar& bar : _viewState._tagBars )
+        for ( const MemoryTagBar& bar : _viewState._listTagBar )
         {
             ImGui::TableNextRow();
             ImGui::TableNextColumn();
@@ -210,7 +210,7 @@ namespace sw::editor
         if ( section.isOpen() == false )
             return;
         EditorAutomationTags::record( "memory.gpuHeaps" );
-        if ( _viewState._heapRows.empty() )
+        if ( _viewState._listHeapRow.empty() )
         {
             EditorThemeUtil::textMuted( SW_LOCKEY( "EditorMemory", "GPUHeapsUnavailable" ) );
             return;
@@ -226,7 +226,7 @@ namespace sw::editor
                                                                             kFlags );
         if ( table.isOpen() == false )
             return;
-        for ( const MemoryHeapRow& row : _viewState._heapRows )
+        for ( const MemoryHeapRow& row : _viewState._listHeapRow )
         {
             ImGui::TableNextRow();
             ImGui::TableNextColumn();
@@ -275,14 +275,14 @@ namespace sw::editor
     {
         if ( EditorWidgets::drawSearchField( "##memoryNameFilter", _nameFilter, SW_LOCKEY( "EditorMemory", "FilterHint" ), EditorWidth::columns( MemoryPanelInternal::kSearchColumns ), true, "memory.nameFilter" ) )
             _viewModel.setNameFilter( _nameFilter.c_str() );
-        if ( _viewState._filterChoices.empty() == false )
+        if ( _viewState._listFilterChoice.empty() == false )
         {
             ImGui::SameLine();
             EditorChrome::setNextItemWidthColumns( MemoryPanelInternal::kTypeFilterColumns );
             const auto getFilterLabel = [this]( uint32 index )
-            { return _viewState._filterChoices[index].c_str(); };
+            { return _viewState._listFilterChoice[index].c_str(); };
             uint32 filterIndex = _viewState._filterIndex;
-            if ( EditorWidgets::comboIndex( "##memoryTypeFilter", getFilterLabel( filterIndex ), static_cast<uint32>( _viewState._filterChoices.size() ), getFilterLabel, filterIndex ) )
+            if ( EditorWidgets::comboIndex( "##memoryTypeFilter", getFilterLabel( filterIndex ), static_cast<uint32>( _viewState._listFilterChoice.size() ), getFilterLabel, filterIndex ) )
                 _viewModel.setFilterIndex( filterIndex );
             EditorAutomationTags::record( "memory.typeFilter" );
         }
@@ -297,15 +297,15 @@ namespace sw::editor
             EditorAutomationTags::record( "memory.reveal" );
         }
         ImGui::SameLine();
-        ImGui::TextDisabled( "%u / %u", static_cast<uint32>( _viewState._rows.size() ), _viewState._sheetRowCount );
+        ImGui::TextDisabled( "%u / %u", static_cast<uint32>( _viewState._listRow.size() ), _viewState._sheetRowCount );
     }
 
     void MemoryPanel::drawTable()
     {
-        const vector<MemoryTableColumn>& columnList = _viewState._columns;
-        if ( columnList.empty() )
+        const vector<MemoryTableColumn>& listColumn = _viewState._listColumn;
+        if ( listColumn.empty() )
             return;
-        if ( _viewState._rows.empty() )
+        if ( _viewState._listRow.empty() )
         {
             EditorWidgets::drawEmptyHint( SW_LOCKEY( "EditorMemory", "NoRows" ) );
             return;
@@ -314,17 +314,17 @@ namespace sw::editor
         constexpr ImGuiTableFlags kFlags = ImGuiTableFlags_Sortable | ImGuiTableFlags_Resizable | ImGuiTableFlags_ScrollY | ImGuiTableFlags_BordersInnerH | ImGuiTableFlags_NoBordersInBody |
                                            ImGuiTableFlags_SizingStretchProp | ImGuiTableFlags_NoSavedSettings; // 줄 전체가 고르기다 — 몸의 칸 경계가 누름을 먹지 않게 칸 폭은 머리에서만 끈다
         const ScopedEditorID      idScope( static_cast<int32>( _viewState._sheet ) * MemoryPanelInternal::kTableIDStride + ( _viewState._bCompareMode != SW_FALSE ? 1 : 0 ) );
-        vector<EditorTableColumn> tableColumns;
-        tableColumns.reserve( columnList.size() );
-        for ( uint32 column = 0; column < static_cast<uint32>( columnList.size() ); ++column )
+        vector<EditorTableColumn> listTableColumn;
+        listTableColumn.reserve( listColumn.size() );
+        for ( uint32 column = 0; column < static_cast<uint32>( listColumn.size() ); ++column )
         {
-            ImGuiTableColumnFlags flags = columnList[column]._bNumeric != SW_FALSE ? ImGuiTableColumnFlags_PreferSortDescending : ImGuiTableColumnFlags_None;
+            ImGuiTableColumnFlags flags = listColumn[column]._bNumeric != SW_FALSE ? ImGuiTableColumnFlags_PreferSortDescending : ImGuiTableColumnFlags_None;
             if ( column == _viewState._sortColumn )
                 flags |= ImGuiTableColumnFlags_DefaultSort;
             // 이름 칸(첫 칸)이 가장 넓다 — 경로 · 콜스택 글이 잘리지 않게.
-            tableColumns.push_back( EditorTableColumn::stretch( columnList[column]._name.c_str(), column == 0 ? MemoryPanelInternal::kNameColumnWeight : MemoryPanelInternal::kValueWeight, flags ).withUserID( column ) );
+            listTableColumn.push_back( EditorTableColumn::stretch( listColumn[column]._name.c_str(), column == 0 ? MemoryPanelInternal::kNameColumnWeight : MemoryPanelInternal::kValueWeight, flags ).withUserID( column ) );
         }
-        const ScopedEditorTable table = EditorWidgets::beginHeaderTable( "##memoryTable", tableColumns, kFlags, EditorSize::fill() );
+        const ScopedEditorTable table = EditorWidgets::beginHeaderTable( "##memoryTable", listTableColumn, kFlags, EditorSize::fill() );
         if ( table.isOpen() == false )
             return;
         ImGuiTableSortSpecs* pSortSpecs   = ImGui::TableGetSortSpecs();
@@ -337,38 +337,38 @@ namespace sw::editor
         }
 
         const bool        bCompareMode = _viewState._bCompareMode != SW_FALSE;
-        const size_t      columnCount  = columnList.size();
-        EditorVirtualList virtualList( static_cast<int32>( _viewState._rows.size() ) );
+        const size_t      columnCount  = listColumn.size();
+        EditorVirtualList virtualList( static_cast<int32>( _viewState._listRow.size() ) );
         while ( virtualList.step() )
         {
             for ( int32 rowIndex = virtualList.getBegin(); rowIndex < virtualList.getEnd(); ++rowIndex )
             {
-                const MemoryTableRow& row = _viewState._rows[static_cast<size_t>( rowIndex )];
+                const MemoryTableRow& row = _viewState._listRow[static_cast<size_t>( rowIndex )];
                 const ScopedEditorID  idScope2( rowIndex );
                 ImGui::TableNextRow();
-                for ( size_t column = 0; column < columnCount && column < row._cells.size(); ++column )
+                for ( size_t column = 0; column < columnCount && column < row._listCell.size(); ++column )
                 {
                     ImGui::TableNextColumn();
-                    const bool bNumeric = columnList[column]._bNumeric != SW_FALSE;
+                    const bool bNumeric = listColumn[column]._bNumeric != SW_FALSE;
                     if ( column == 0 )
                     {
                         // 줄 고르기 — 첫 칸의 고르기 칸이 줄 전체에 걸친다(고른 줄만 강조색).
                         const bool bSelected = row._assetPath.empty() == false && row._assetPath == _selectedAssetPath;
-                        if ( EditorWidgets::drawSelectable( { row._cells[column].c_str(), bSelected, EditorSelectableFlags::SpanAllColumns } ) && row._assetPath.empty() == false )
+                        if ( EditorWidgets::drawSelectable( { row._listCell[column].c_str(), bSelected, EditorSelectableFlags::SpanAllColumns } ) && row._assetPath.empty() == false )
                             _selectedAssetPath = row._assetPath;
                         continue;
                     }
                     const bool bDiffValue = bCompareMode && column + MemoryPanelInternal::kDiffTailColumns >= columnCount; // Delta · Status 칸
                     if ( bDiffValue )
-                        MemoryPanelInternal::drawStatusText( row._cells[column], row._status, bNumeric );
+                        MemoryPanelInternal::drawStatusText( row._listCell[column], row._status, bNumeric );
                     else if ( bNumeric )
-                        MemoryPanelInternal::drawTextRightAligned( row._cells[column] );
+                        MemoryPanelInternal::drawTextRightAligned( row._listCell[column] );
                     else
-                        ImGui::TextUnformatted( row._cells[column].c_str() );
+                        ImGui::TextUnformatted( row._listCell[column].c_str() );
                 }
             }
         }
-        if ( _viewState._rows.empty() == false )
+        if ( _viewState._listRow.empty() == false )
             EditorAutomationTags::record( "memory.table" );
     }
 

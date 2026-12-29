@@ -97,7 +97,7 @@ namespace sw
 
         // ---- 다른 컴포넌트가 읽는 것(PrePhysics 뒤의 그룹) ----
         /** @brief 이번 프레임의 유닛 스냅샷입니다. 워커에서는 인덱스 대신 `data()` 로 읽습니다. */
-        const vector<ArenaUnitSnapshot>& getUnitViews() const { return _unitViews; }
+        const vector<ArenaUnitSnapshot>& getUnitViews() const { return _listUnitView; }
         /** @brief 유닛 몸 반지름입니다. 탄 맞음과 적끼리 밀기(`ArenaUnitComponent`)가 함께 쓴다. */
         float32 getUnitRadius() const { return _unitRadius; }
         /** @brief 유닛이 적을 찾는 거리입니다. 적 AI 와 자동 전투 AI 가 같은 값을 씁니다. */
@@ -134,7 +134,7 @@ namespace sw
         /** @brief 날고 있는 탄 전부입니다. 탄 id 는 판 안에서 늘기만 한다 — 뷰(`ArenaViewComponent`)가 처음 보는 탄에 모습을 세웁니다(틱 밖). */
         const vector<ProjectileState>& getProjectiles() const { return _projectiles.getProjectiles(); }
         /** @brief 스폰한 유닛 전부입니다(쓰러져 정리를 기다리는 것 포함). 이번 프레임에 스폰한 것도 있다 — 뷰가 처음 보는 유닛에 색을 입힙니다(틱 밖). */
-        const vector<ArenaUnit>& getUnits() const { return _units; }
+        const vector<ArenaUnit>& getUnits() const { return _listUnit; }
         [[nodiscard]] bool       tryGetCameraFocus( GameObjectHandle& outFocusObject, float3& outFocusPosition ) const
         {
             outFocusObject   = _playerObject;
@@ -184,7 +184,7 @@ namespace sw
         void serializeGameState( StateIO& io ) override;
 
     public:
-        /** @brief 스폰할 유닛 하나입니다. 틱이 끝난 뒤 프리팹으로 스폰합니다. 상태 칸(`_pendingUnits`)의 원소라 리플렉션 생성 코드가 보도록 공개한다. */
+        /** @brief 스폰할 유닛 하나입니다. 틱이 끝난 뒤 프리팹으로 스폰합니다. 상태 칸(`_listPendingUnit`)의 원소라 리플렉션 생성 코드가 보도록 공개한다. */
         REFLECT()
         struct SpawnRequest
         {
@@ -280,7 +280,7 @@ namespace sw
 
     private:
         PROPERTY( Required, Category = "Abilities", DisplayName = "Ability Sets", Tooltip = "Ability set id in *.abilities.xml granted to each unit type (every key must be written)" )
-        EnumArray<ArenaUnitType, CatalogKey<AbilitySetDef>> _abilitySets{};
+        EnumArray<ArenaUnitType, CatalogKey<AbilitySetDef>> _arrAbilitySet{};
         PROPERTY( Required, Category = "Abilities", DisplayName = "Grunt Monster", Tooltip = "Row of the monster table (*.monsters.xml) that gives the grunt its health, attack power and move speed" )
         CatalogKey<MonsterDef> _gruntMonster{};
         PROPERTY( Required, Category = "Abilities", DisplayName = "Caster Monster", Tooltip = "Row of the monster table (*.monsters.xml) that gives the caster its health, attack power and move speed" )
@@ -338,13 +338,13 @@ namespace sw
         hashed_string _enemyFellSound;
 
         PROPERTY( CustomState )
-        vector<ArenaUnit> _units; ///< 파생 오브젝트라 손 본문이 몸 · 보기에서 기록(`RestoredUnit`)을 만들어 싣는다
+        vector<ArenaUnit> _listUnit; ///< 파생 오브젝트라 손 본문이 몸 · 보기에서 기록(`RestoredUnit`)을 만들어 싣는다
         PROPERTY( CustomState )
-        vector<ArenaUnitSnapshot> _unitViews; ///< 규칙이 틱 뒤에 적고 다음 틱의 탄 · 밀기 · AI 가 읽는다. 유닛 기록에 실린다
+        vector<ArenaUnitSnapshot> _listUnitView; ///< 규칙이 틱 뒤에 적고 다음 틱의 탄 · 밀기 · AI 가 읽는다. 유닛 기록에 실린다
         PROPERTY( CustomState )
-        vector<ProjectilePayload> _projectilePayloads; ///< 이펙트 정의 포인터 ↔ id 라 손 본문이 싣는다
+        vector<ProjectilePayload> _listProjectilePayload; ///< 이펙트 정의 포인터 ↔ id 라 손 본문이 싣는다
         PROPERTY( Transient )
-        vector<RestoredUnit> _restoredUnits; ///< 읽은 유닛 — 다음 플러시가 다시 세운다(`_bStateRestored`)
+        vector<RestoredUnit> _listRestoredUnit; ///< 읽은 유닛 — 다음 플러시가 다시 세운다(`_bStateRestored`)
         PROPERTY( Transient )
         GameObjectHandle _playerObject; ///< 이번 프레임 스냅샷의 플레이어. 복원하면 다시 세운 플레이어 몸이다
         PROPERTY( Transient )
@@ -358,7 +358,7 @@ namespace sw
         PROPERTY( RuntimeState )
         ProjectileSimulation _projectiles{};
         PROPERTY( RuntimeState )
-        vector<SpawnRequest> _pendingUnits{};
+        vector<SpawnRequest> _listPendingUnit{};
         PROPERTY( RuntimeState )
         float3 _playerFocus{ 0.0f, 0.0f, 0.0f };
         PROPERTY( RuntimeState, Watch = "Arena.PlayerShotCount", Tooltip = "Projectiles the player team fired this game" )
@@ -374,12 +374,12 @@ namespace sw
         PROPERTY( CustomState )
         LinkAttackTracker _linkTracker;
         PROPERTY( CustomState )
-        vector<PendingLinkAttack> _pendingLinkAttacks; ///< 피해 알림에서 쌓고 다음 디렉터 틱이 건다
+        vector<PendingLinkAttack> _listPendingLinkAttack; ///< 피해 알림에서 쌓고 다음 디렉터 틱이 건다
         Subscription              _damageSubscription;
         PROPERTY( RuntimeState )
         uint8 _bUnitsRequested : 1; ///< 플레이어와 웨이브를 스폰하라고 요청했다(새 판 · 복원 실패 뒤 정리하면 다음 틱이 다시 요청한다).
         PROPERTY( Transient )
-        uint8 _bStateRestored : 1; ///< 상태를 읽었다 — 정리는 읽은 판을 지우지 않고 다음 플러시가 `_restoredUnits` 을 다시 세운다
+        uint8 _bStateRestored : 1; ///< 상태를 읽었다 — 정리는 읽은 판을 지우지 않고 다음 플러시가 `_listRestoredUnit` 을 다시 세운다
         PROPERTY( Transient )
         uint8                  _bApplyingLink : 1; ///< 연계 효과를 거는 중이다
         [[maybe_unused]] uint8 _reserved      : 5;

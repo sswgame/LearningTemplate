@@ -56,19 +56,19 @@ namespace sw::editor
 
     private:
         EditorNetPlayParams          _playParams;        ///< 이 프레임에 고치는 구성 사본(모은 값에서 복사한다 — 저장 공간을 다시 쓴다)
-        vector<EditorNetPlayLogLine> _logRows;           ///< 거른 로그 줄(보일 때, 로그나 출처가 바뀌었을 때만 모은다)
+        vector<EditorNetPlayLogLine> _listLogRow;        ///< 거른 로그 줄(보일 때, 로그나 출처가 바뀌었을 때만 모은다)
         string                       _presetName;        ///< 저장할 프리셋 이름(편집 필드). 비어 있으면 고른 프리셋을 덮는다
-        uint64                       _gatheredLogSerial; ///< `_logRows` 를 모은 때의 세션 로그 번호
+        uint64                       _gatheredLogSerial; ///< `_listLogRow` 를 모은 때의 세션 로그 번호
         int32                        _stepTickCount;     ///< "Step" 이 서버를 돌릴 틱 수
         int32                        _logSource;         ///< 로그 거르기 — -1 이면 모두, 아니면 프로세스 번호
-        int32                        _gatheredLogSource; ///< `_logRows` 를 모은 때의 출처
+        int32                        _gatheredLogSource; ///< `_listLogRow` 를 모은 때의 출처
         uint8                        _bFollowLog;        ///< 새 줄이 오면 끝으로 스크롤
         uint8                        _bLogGathered : 1;  ///< 한 번이라도 모았다(번호가 0 부터라 첫 프레임을 번호로 가를 수 없다)
     };
 
     MultiplayerSessionTab::MultiplayerSessionTab()
         : _playParams{}
-        , _logRows{}
+        , _listLogRow{}
         , _presetName{}
         , _gatheredLogSerial{ 0 }
         , _stepTickCount{ 1 }
@@ -103,7 +103,7 @@ namespace sw::editor
             string pickedName;
             if ( const ScopedEditorMenu combo = EditorWidgets::beginCombo( "##NetPlayPreset", selectedName.empty() ? "(none)" : selectedName.c_str() ) )
             {
-                for ( const string& presetName : state._presetNames )
+                for ( const string& presetName : state._listPresetName )
                 {
                     if ( EditorWidgets::drawSelectable( { presetName.c_str(), presetName == selectedName } ) )
                         pickedName = presetName;
@@ -236,7 +236,7 @@ namespace sw::editor
 
     void MultiplayerSessionTab::drawProcessTable( const MultiplayerSessionViewState& state )
     {
-        const int32 processCount = static_cast<int32>( state._processes.size() );
+        const int32 processCount = static_cast<int32>( state._listProcess.size() );
         if ( processCount == 0 )
         {
             ImGui::TextDisabled( "%s", SW_LOCKEY( "EditorMultiplayer", "NoProcesses" ) );
@@ -255,7 +255,7 @@ namespace sw::editor
             return;
         for ( int32 processIndex = 0; processIndex < processCount; ++processIndex )
         {
-            const MultiplayerProcessRow& status = state._processes[static_cast<size_t>( processIndex )];
+            const MultiplayerProcessRow& status = state._listProcess[static_cast<size_t>( processIndex )];
             ImGui::TableNextRow();
             ImGui::TableNextColumn();
             ImGui::TextUnformatted( status._label.c_str() );
@@ -285,17 +285,17 @@ namespace sw::editor
 
     void MultiplayerSessionTab::drawLog( MultiplayerSessionViewModel& viewModel, const MultiplayerSessionViewState& state )
     {
-        const int32 processCount = static_cast<int32>( state._processes.size() );
+        const int32 processCount = static_cast<int32>( state._listProcess.size() );
         if ( _logSource >= processCount )
             _logSource = constant::invalid_index::kInt32;
         EditorWidth::em( SW_THEME_METRIC( "Layout", "FieldMediumEm" ) ).applyToNextItem();
-        if ( const ScopedEditorMenu combo = EditorWidgets::beginCombo( "##LogSource", _logSource < 0 ? "All processes" : state._processes[static_cast<size_t>( _logSource )]._label.c_str() ) )
+        if ( const ScopedEditorMenu combo = EditorWidgets::beginCombo( "##LogSource", _logSource < 0 ? "All processes" : state._listProcess[static_cast<size_t>( _logSource )]._label.c_str() ) )
         {
             if ( EditorWidgets::drawSelectable( { EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdWidget", "AllProcesses" ), "All processes" ), _logSource < 0 } ) )
                 _logSource = constant::invalid_index::kInt32;
             for ( int32 processIndex = 0; processIndex < processCount; ++processIndex )
             {
-                if ( EditorWidgets::drawSelectable( { state._processes[static_cast<size_t>( processIndex )]._label.c_str(), _logSource == processIndex } ) )
+                if ( EditorWidgets::drawSelectable( { state._listProcess[static_cast<size_t>( processIndex )]._label.c_str(), _logSource == processIndex } ) )
                     _logSource = processIndex;
             }
         }
@@ -307,20 +307,20 @@ namespace sw::editor
         const bool bLogChanged = state._logSerial != _gatheredLogSerial || _logSource != _gatheredLogSource || _bLogGathered == SW_FALSE;
         if ( bLogChanged )
         {
-            viewModel.gatherLog( _logSource, _logRows );
+            viewModel.gatherLog( _logSource, _listLogRow );
             _gatheredLogSerial = state._logSerial;
             _gatheredLogSource = _logSource;
             _bLogGathered      = SW_TRUE;
         }
         if ( const ScopedEditorChild childScope = EditorWidgets::beginChild( "##NetPlayLog", EditorSize::inherit(), ImGuiChildFlags_Borders ) )
         {
-            EditorVirtualList virtualList( static_cast<int32>( _logRows.size() ) ); // 보이는 줄만 그린다
+            EditorVirtualList virtualList( static_cast<int32>( _listLogRow.size() ) ); // 보이는 줄만 그린다
             while ( virtualList.step() )
             {
                 for ( int32 rowIndex = virtualList.getBegin(); rowIndex < virtualList.getEnd(); ++rowIndex )
                 {
-                    const EditorNetPlayLogLine& line = _logRows[static_cast<size_t>( rowIndex )];
-                    ImGui::TextDisabled( "[%s]", line._processIndex < processCount ? state._processes[static_cast<size_t>( line._processIndex )]._label.c_str() : "?" );
+                    const EditorNetPlayLogLine& line = _listLogRow[static_cast<size_t>( rowIndex )];
+                    ImGui::TextDisabled( "[%s]", line._processIndex < processCount ? state._listProcess[static_cast<size_t>( line._processIndex )]._label.c_str() : "?" );
                     ImGui::SameLine();
                     ImGui::TextUnformatted( line._text.c_str() );
                 }

@@ -47,7 +47,7 @@ namespace sw
             const utf8* _pName;
             const utf8* _pGlyph;
         };
-        static constexpr Info kInfos[] = {
+        static constexpr Info kArrInfo[] = {
             { ModifierKey::Ctrl, Key::LeftControl, Key::RightControl,  "Ctrl",  "Ctrl"},
             {ModifierKey::Shift,   Key::LeftShift,   Key::RightShift, "Shift", "Shift"},
             {  ModifierKey::Alt,     Key::LeftAlt,     Key::RightAlt,   "Alt",   "Alt"},
@@ -57,7 +57,7 @@ namespace sw
         /** @brief @p key 가 수정 키(좌우 어느 쪽이든)면 그 비트, 아니면 `None` 입니다. */
         static constexpr ModifierKey findBit( Key key )
         {
-            for ( const Info& info : kInfos )
+            for ( const Info& info : kArrInfo )
             {
                 if ( key == info._left || key == info._right )
                     return info._bit;
@@ -68,7 +68,7 @@ namespace sw
 
     /**
      * @brief 원시 입력 이벤트 종류입니다. 번호가 리플레이 파일에 저장되므로 뒤(`Count` 앞)에만 더한다.
-     *        종류를 더하면 여기 열거자와 아래 `kRawInputEventTypeInfos` 의 줄을 더하고(줄이 빠지면 컴파일이 멈춘다), 장치에 적용하는 일은 `InputSubsystem::dispatchRawEvent` 의 갈래에 적는다.
+     *        종류를 더하면 여기 열거자와 아래 `kArrRawInputEventTypeInfo` 의 줄을 더하고(줄이 빠지면 컴파일이 멈춘다), 장치에 적용하는 일은 `InputSubsystem::dispatchRawEvent` 의 갈래에 적는다.
      */
     ENUM()
     enum class RawInputEventType : uint8
@@ -157,7 +157,7 @@ namespace sw
 
             struct
             {
-                utf8 _utf8Array[constant::buffer::kMax32];
+                utf8 _arrUTF8[constant::buffer::kMax32];
             } _textData;
         } _payload;
 
@@ -301,7 +301,7 @@ namespace sw
          */
         [[nodiscard]] string_view getText() const
         {
-            const utf8* pText  = _payload._textData._utf8Array;
+            const utf8* pText  = _payload._textData._arrUTF8;
             size_t      length = 0;
             while ( length < constant::buffer::kMax32 && pText[length] != '\0' )
             {
@@ -338,8 +338,8 @@ namespace sw
         {
             const size_t length = StringUtil::floorToUTF8Boundary( text, kMaxTextBytes );
             if ( length > 0 )
-                Memory::copy( outEvent._payload._textData._utf8Array, text.data(), length );
-            outEvent._payload._textData._utf8Array[length] = '\0';
+                Memory::copy( outEvent._payload._textData._arrUTF8, text.data(), length );
+            outEvent._payload._textData._arrUTF8[length] = '\0';
         }
 
         // 누름 · 뗌 짝 팩토리가 함께 쓰는 몸통입니다.
@@ -401,7 +401,7 @@ namespace sw
 
     // 칸 차례: 누름 종류, 컨트롤 번호, 쥔 채 남는가, 재생해도 되는가
     // clang-format off
-    inline constexpr auto kRawInputEventTypeInfos = EnumArray<RawInputEventType, RawInputEventTypeInfo>::makeKeyed( {
+    inline constexpr auto kArrRawInputEventTypeInfo = EnumArray<RawInputEventType, RawInputEventTypeInfo>::makeKeyed( {
         { RawInputEventType::None,                     { RawInputEventType::None,                     nullptr, nullptr, &RawInputEvent::hasPlayableIntegers } },
         { RawInputEventType::KeyDown,                  { RawInputEventType::KeyDown,                  &RawInputEvent::getKeyControl, &RawInputEvent::isAlwaysHeld, &RawInputEvent::hasPlayableIntegers } },
         { RawInputEventType::KeyUp,                    { RawInputEventType::KeyDown,                  &RawInputEvent::getKeyControl, nullptr, &RawInputEvent::hasPlayableIntegers } },
@@ -430,7 +430,7 @@ namespace sw
 
     inline const RawInputEventTypeInfo* RawInputEventTypeInfo::find( RawInputEventType type )
     {
-        return type < RawInputEventType::Count ? &kRawInputEventTypeInfos[type] : nullptr;
+        return type < RawInputEventType::Count ? &kArrRawInputEventTypeInfo[type] : nullptr;
     }
 
     inline RawInputEventType RawInputEvent::getPressType( RawInputEventType type )
@@ -506,8 +506,8 @@ namespace sw
     public:
         virtual ~IVirtualInputSource() = default;
 
-        /** @brief @p frameIndex 프레임에 적용할 이벤트를 @p outEvents 끝에 더합니다. `_bSynthetic` 은 부르는 쪽이 켭니다. */
-        virtual void emitFrame( uint32 frameIndex, vector<RawInputEvent>& outEvents ) = 0;
+        /** @brief @p frameIndex 프레임에 적용할 이벤트를 @p outListEvent 끝에 더합니다. `_bSynthetic` 은 부르는 쪽이 켭니다. */
+        virtual void emitFrame( uint32 frameIndex, vector<RawInputEvent>& outListEvent ) = 0;
         /** @brief @p frameIndex 부터 더 낼 이벤트가 없으면 true 입니다. */
         virtual bool isFinished( uint32 frameIndex ) const = 0;
 

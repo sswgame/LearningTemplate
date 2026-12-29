@@ -3,7 +3,7 @@
 	<gameObjects>
 		<node id="10" name="Director">
 			<GameObject _schemaVersion="0" _name="Director" _bActive="true">
-				<_components>
+				<_listComponent>
 					<RestaurantGameModeComponent _localID="8504174413167791898"
 					                             _shops="guid:32165336c534916bbdaac60579720456"
 					                             _shop="harbor_market"
@@ -21,7 +21,7 @@
 					                             _dayCount="2"
 					                             _targetProfit="150"
 					                             _resultHold="3" _buySound="RestaurantBuy" _stationSound="RestaurantStation" _openSound="RestaurantOpen" _closeSound="RestaurantClose" _wonSound="RestaurantWon" _lostSound="RestaurantLost">
-						<_eventSounds>
+						<_arrEventSound>
 							<entry key="CustomerArrived">RestaurantArrived</entry>
 							<entry key="OrderPlaced">RestaurantOrder</entry>
 							<entry key="DishCooked">RestaurantCooked</entry>
@@ -29,15 +29,15 @@
 							<entry key="CustomerLeft">RestaurantLeft</entry>
 							<entry key="StaffLevelUp">RestaurantLevelUp</entry>
 							<entry key="IngredientSpoiled">RestaurantSpoiled</entry>
-						</_eventSounds>
-						<_ingredients>
+						</_arrEventSound>
+						<_listIngredient>
 							<item>broth_noodle</item>
 							<item>harbor_fish</item>
-						</_ingredients>
-						<_stations>
+						</_listIngredient>
+						<_listStation>
 							<item>Stove</item>
 							<item>Grill</item>
-						</_stations>
+						</_listStation>
 						<_settings _marketVolatility="0" _seatCount="4" />
 					</RestaurantGameModeComponent>
 					<RestaurantCounterComponent _localID="16741858994222196965"
@@ -62,7 +62,7 @@
 					                            _queueColor="0.6,0.6,0.65,1"
 					                            _orderColor="0.9,0.4,0.2,1" />
 					<HUDControllerComponent _localID="17122754535480611078" _documentPath="guid:ce34c2a6849a59377c1ba4a0f44c74f3" />
-				</_components>
+				</_listComponent>
 			</GameObject>
 		</node>
 	</gameObjects>

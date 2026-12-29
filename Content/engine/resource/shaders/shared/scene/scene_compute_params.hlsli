@@ -1,7 +1,7 @@
 /**
  * scene_compute_params.hlsli: GPU 장면 컴퓨트(컬링 · 인스턴스 정렬 · 인스턴스 애니메이션 · 메시 모프 · 메시 스킨)의 상수 버퍼 구조체. 셰이더와 C++ 가 이 선언 하나를 컴파일한다.
  *
- * 셰이더는 `cbuffer 이름 { 구조체 g_X; }` 로 받고, C++ 는 `sw::shadermath::GPU*Params` 를 채워 올린다. 굽기 크기 표(shaderslot::kGPUStructSizes)는 C++ sizeof 로 채운다.
+ * 셰이더는 `cbuffer 이름 { 구조체 g_X; }` 로 받고, C++ 는 `sw::shadermath::GPU*Params` 를 채워 올린다. 굽기 크기 표(shaderslot::kArrGPUStructSize)는 C++ sizeof 로 채운다.
  * 상수 버퍼 배치 규칙(16 바이트 경계) 때문에 스칼라 배열을 두지 않는다. 배열 원소는 하나가 16 바이트 칸 하나라 C++ 배치와 어긋난다. 남는 칸은 uint4 로 채운다.
  * 두 언어 갈래는 shader_shared.hlsli 가 고른다(C++ 의 uint4 는 uint32[4]).
  */
@@ -143,8 +143,8 @@ struct GPUStrandHairParams
     uint     _strandHairCapsuleCount;
     float    _strandHairRepulsion; // 걸음마다 붐비는 칸에서 벗어나는 거리(칸 한 변 비율). 0 이면 격자를 만들지 않는다
     uint2    _strandHairPad;
-    float4   _strandHairCapsuleStarts[SW_STRAND_HAIR_CAPSULE_CAPACITY]; // xyz 월드 시작점, w 반지름
-    float4   _strandHairCapsuleEnds[SW_STRAND_HAIR_CAPSULE_CAPACITY];   // xyz 월드 끝점(구는 시작점과 같다)
+    float4   _arrStrandHairCapsuleStart[SW_STRAND_HAIR_CAPSULE_CAPACITY]; // xyz 월드 시작점, w 반지름
+    float4   _arrStrandHairCapsuleEnd[SW_STRAND_HAIR_CAPSULE_CAPACITY];   // xyz 월드 끝점(구는 시작점과 같다)
 };
 
 SW_SHADER_SHARED_END

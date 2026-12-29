@@ -30,7 +30,7 @@ namespace sw
         ThreadedLocalStore( unique_ptr<ILocalStoreBackend> storage, const LocalSealContext& sealContext );
         ~ThreadedLocalStore() override;
 
-        int32 pollCompletions( vector<LocalStoreCompletion>& outCompletions ) override;
+        int32 pollCompletions( vector<LocalStoreCompletion>& outListCompletion ) override;
         int32 getPendingCount() const override;
         void  waitForCompletion( Duration timeout ) override;
         void  shutdown() override;
@@ -44,13 +44,13 @@ namespace sw
         void processRequest( LocalStoreRequest& request, bool bStopping );
 
     private:
-        vector<LocalStoreCompletion> _completions SW_GUARDED_BY( _mutex );
-        LocalSealContext                          _sealContext;
-        unique_ptr<ILocalStoreBackend>            _storage;
-        DedicatedWorker<LocalStoreRequest>        _worker;
-        mutable mutex                             _mutex;           ///< 완료 목록과 대기 수를 보호한다
-        condition_variable                        _completionReady; ///< 완료를 쌓은 뒤 깨운다 — `waitForCompletion` 이 `_mutex` 아래에서 잠든다
-        IDAllocator<uint64> _requestIDAllocator   SW_GUARDED_BY( _mutex );
-        int32 _pendingCount                       SW_GUARDED_BY( _mutex );
+        vector<LocalStoreCompletion> _listCompletion SW_GUARDED_BY( _mutex );
+        LocalSealContext                             _sealContext;
+        unique_ptr<ILocalStoreBackend>               _storage;
+        DedicatedWorker<LocalStoreRequest>           _worker;
+        mutable mutex                                _mutex;           ///< 완료 목록과 대기 수를 보호한다
+        condition_variable                           _completionReady; ///< 완료를 쌓은 뒤 깨운다 — `waitForCompletion` 이 `_mutex` 아래에서 잠든다
+        IDAllocator<uint64> _requestIDAllocator      SW_GUARDED_BY( _mutex );
+        int32 _pendingCount                          SW_GUARDED_BY( _mutex );
     };
 } // namespace sw

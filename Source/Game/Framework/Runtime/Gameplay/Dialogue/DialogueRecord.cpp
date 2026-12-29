@@ -8,23 +8,23 @@ namespace sw
 {
     void DialogueRecord::addLine( const string& speaker, const string& text, uint32 nodeID )
     {
-        VectorUtil::pushKeepingLast( _backlogs, DialogueRunnerLine{ speaker, text, nodeID }, kMaxBacklogLines );
+        VectorUtil::pushKeepingLast( _listBacklog, DialogueRunnerLine{ speaker, text, nodeID }, kMaxBacklogLines );
     }
 
     bool DialogueRecord::hasSeen( uint32 nodeID ) const
     {
-        return VectorUtil::contains( _seenNodes, nodeID );
+        return VectorUtil::contains( _listSeenNode, nodeID );
     }
 
     void DialogueRecord::markSeen( uint32 nodeID )
     {
         if ( hasSeen( nodeID ) == false )
-            _seenNodes.push_back( nodeID );
+            _listSeenNode.push_back( nodeID );
     }
 
     optional<DialogueCheckRecord> DialogueRecord::findCheck( uint32 nodeID ) const
     {
-        const DialogueCheckRecord* pCheck = VectorUtil::findBy<&DialogueCheckRecord::_nodeID>( _checks, nodeID );
+        const DialogueCheckRecord* pCheck = VectorUtil::findBy<&DialogueCheckRecord::_nodeID>( _listCheck, nodeID );
         if ( pCheck == nullptr )
             return nullopt;
         return *pCheck;
@@ -32,7 +32,7 @@ namespace sw
 
     void DialogueRecord::setCheck( const DialogueCheckRecord& check )
     {
-        for ( DialogueCheckRecord& stored : _checks )
+        for ( DialogueCheckRecord& stored : _listCheck )
         {
             if ( stored._nodeID == check._nodeID )
             {
@@ -40,7 +40,7 @@ namespace sw
                 return;
             }
         }
-        _checks.push_back( check );
+        _listCheck.push_back( check );
     }
 
     void DialogueRecord::recordWrongPresent( int32 penalty )
@@ -52,7 +52,7 @@ namespace sw
     DialogueChapterStats DialogueRecord::computeStats() const
     {
         DialogueChapterStats stats;
-        for ( const DialogueChoiceRecord& choice : _choices )
+        for ( const DialogueChoiceRecord& choice : _listChoice )
         {
             ++stats._choiceCount;
             if ( choice._choiceIndex < 0 )
@@ -60,7 +60,7 @@ namespace sw
             if ( choice._bRemember )
                 ++stats._rememberedCount;
         }
-        for ( const DialogueCheckRecord& check : _checks )
+        for ( const DialogueCheckRecord& check : _listCheck )
         {
             if ( check._bSuccess )
                 ++stats._passedCheckCount;
@@ -74,10 +74,10 @@ namespace sw
 
     void DialogueRecord::clear()
     {
-        _backlogs.clear();
-        _seenNodes.clear();
-        _choices.clear();
-        _checks.clear();
+        _listBacklog.clear();
+        _listSeenNode.clear();
+        _listChoice.clear();
+        _listCheck.clear();
         _evidence.clear();
         _lostTrust         = 0;
         _pressCount        = 0;
@@ -88,8 +88,8 @@ namespace sw
     bool DialogueRecord::isConsistent() const
     {
         const bool bNegativeCount = _lostTrust < 0 || _pressCount < 0 || _wrongPresentCount < 0;
-        if ( bNegativeCount || _backlogs.size() > kMaxBacklogLines )
+        if ( bNegativeCount || _listBacklog.size() > kMaxBacklogLines )
             return false;
-        return _evidence.isConsistent() && VectorUtil::findDuplicate( _seenNodes ) == nullptr;
+        return _evidence.isConsistent() && VectorUtil::findDuplicate( _listSeenNode ) == nullptr;
     }
 } // namespace sw
