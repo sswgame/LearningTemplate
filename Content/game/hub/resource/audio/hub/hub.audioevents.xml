@@ -17,6 +17,7 @@
 	 무기 · 주문 · 기술 · 표식의 소리(JRPGBlade · JRPGSpark · MonsterCollectorMove · MonsterHuntGust …)는 그 카탈로그(*.jrpg.xml · *.monstercollector.xml · *.monsterhunt.xml)와 사냥 씬이 고른다.
 	AsymmetricHorror* · Scavenger* · GhostHunt* · SurvivalHorror* 는 공포 미니게임 넷(asymmetrichorror · coopscavenger · ghosthunt · survivalhorror)의 디렉터가 규칙의 알림마다 낸다 — 위에서 내려다보는 판이라 모두 2D 다.
 	Gimmick* 는 장치의 연출 신호(*.abilities.xml 의 AbilityCue — 폭발 · 파괴 단계 · 소리 내기)가 그 자리에서 3D 로 낸다.
+	Music.* 는 미니게임의 배경 음악이다 — 판의 씬에 놓은 에미터가 시작할 때 내고 끝날 때 멈춘다(2D).
 	Footstep.* 는 발걸음이다(표면 종류 표의 반응 — 덮어쓰기 층 layers/shooter_3d/surface_reactions 가 종류마다 적는다).
 -->
 <AudioEventLibrary>
@@ -102,6 +103,62 @@
 		<AudioEventDef _name="Radio.Beacon" _bus="sfx" _priority="45" _fadeIn="0.2" _fadeOut="0.2" _maxInstances="1" _steal="Oldest" _loopMode="Loop">
 			<_listClip>
 				<AudioClipEntry _path="guid:0cec7bdb18e844138ed83f6725b7d035" />
+			</_listClip>
+		</AudioEventDef>
+		<!-- 미니게임 배경 음악 — 그 판 씬의 Music 오브젝트(AudioEmitterComponent)가 낸다. CC0 Komiku(Content/common/resource/credits.md). 원곡이 효과음보다 커서 -8 dB 로 낮춘다. -->
+		<AudioEventDef _name="Music.LanternDeep" _bus="music" _priority="45" _volumeDbMin="-8" _volumeDbMax="-8" _fadeIn="1" _fadeOut="1" _maxInstances="1" _steal="Oldest" _virtual="KeepReal" _loopMode="Loop">
+			<_listClip>
+				<AudioClipEntry _path="guid:177f3bd1c4ec68cbad1de017dbc064bd" />
+			</_listClip>
+		</AudioEventDef>
+		<AudioEventDef _name="Music.BelfryRun" _bus="music" _priority="45" _volumeDbMin="-8" _volumeDbMax="-8" _fadeIn="1" _fadeOut="1" _maxInstances="1" _steal="Oldest" _virtual="KeepReal" _loopMode="Loop">
+			<_listClip>
+				<AudioClipEntry _path="guid:dd999b2a0e1c3997f8da96dbc3680114" />
+			</_listClip>
+		</AudioEventDef>
+		<AudioEventDef _name="Music.Ironfront" _bus="music" _priority="45" _volumeDbMin="-8" _volumeDbMax="-8" _fadeIn="1" _fadeOut="1" _maxInstances="1" _steal="Oldest" _virtual="KeepReal" _loopMode="Loop">
+			<_listClip>
+				<AudioClipEntry _path="guid:5a334990e8af59dfd03fccf05eae6d4f" />
+			</_listClip>
+		</AudioEventDef>
+		<AudioEventDef _name="Music.ValleyRestore" _bus="music" _priority="45" _volumeDbMin="-8" _volumeDbMax="-8" _fadeIn="1" _fadeOut="1" _maxInstances="1" _steal="Oldest" _virtual="KeepReal" _loopMode="Loop">
+			<_listClip>
+				<AudioClipEntry _path="guid:c3d9c8c878db231949adf4c269e6d35c" />
+			</_listClip>
+		</AudioEventDef>
+		<AudioEventDef _name="Music.SunkenShrine" _bus="music" _priority="45" _volumeDbMin="-8" _volumeDbMax="-8" _fadeIn="1" _fadeOut="1" _maxInstances="1" _steal="Oldest" _virtual="KeepReal" _loopMode="Loop">
+			<_listClip>
+				<AudioClipEntry _path="guid:761dcebeedd39adee5a6db3be013a59d" />
+			</_listClip>
+		</AudioEventDef>
+		<AudioEventDef _name="Music.MaskRelay" _bus="music" _priority="45" _volumeDbMin="-8" _volumeDbMax="-8" _fadeIn="1" _fadeOut="1" _maxInstances="1" _steal="Oldest" _virtual="KeepReal" _loopMode="Loop">
+			<_listClip>
+				<AudioClipEntry _path="guid:352df09fdeea99dab5b14e78e6b1358e" />
+			</_listClip>
+		</AudioEventDef>
+		<AudioEventDef _name="Music.StarRoad" _bus="music" _priority="45" _volumeDbMin="-8" _volumeDbMax="-8" _fadeIn="1" _fadeOut="1" _maxInstances="1" _steal="Oldest" _virtual="KeepReal" _loopMode="Loop">
+			<_listClip>
+				<AudioClipEntry _path="guid:8846d6ef631b914bab80a0bdaca4b289" />
+			</_listClip>
+		</AudioEventDef>
+		<AudioEventDef _name="Music.LastCamp" _bus="music" _priority="45" _volumeDbMin="-8" _volumeDbMax="-8" _fadeIn="1" _fadeOut="1" _maxInstances="1" _steal="Oldest" _virtual="KeepReal" _loopMode="Loop">
+			<_listClip>
+				<AudioClipEntry _path="guid:1d6a932f0812973bc2b11315d3348d7b" />
+			</_listClip>
+		</AudioEventDef>
+		<AudioEventDef _name="Music.ScrapRun" _bus="music" _priority="45" _volumeDbMin="-8" _volumeDbMax="-8" _fadeIn="1" _fadeOut="1" _maxInstances="1" _steal="Oldest" _virtual="KeepReal" _loopMode="Loop">
+			<_listClip>
+				<AudioClipEntry _path="guid:99e4f4c969b4a1b4b1efc29e94aef966" />
+			</_listClip>
+		</AudioEventDef>
+		<AudioEventDef _name="Music.MoonDuel" _bus="music" _priority="45" _volumeDbMin="-8" _volumeDbMax="-8" _fadeIn="1" _fadeOut="1" _maxInstances="1" _steal="Oldest" _virtual="KeepReal" _loopMode="Loop">
+			<_listClip>
+				<AudioClipEntry _path="guid:c2142f815094af440836331da578166b" />
+			</_listClip>
+		</AudioEventDef>
+		<AudioEventDef _name="Music.HarborRunner" _bus="music" _priority="45" _volumeDbMin="-8" _volumeDbMax="-8" _fadeIn="1" _fadeOut="1" _maxInstances="1" _steal="Oldest" _virtual="KeepReal" _loopMode="Loop">
+			<_listClip>
+				<AudioClipEntry _path="guid:0b73e67547a6c6132912dd106acc1803" />
 			</_listClip>
 		</AudioEventDef>
 		<AudioEventDef _name="CinematicCue" _bus="sfx" _priority="60" _cooldown="0" _maxInstances="1" _steal="Oldest">
