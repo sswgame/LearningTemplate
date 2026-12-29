@@ -19,7 +19,7 @@ namespace sw
     struct OnlineProviderGroupTestAccess
     {
         template <typename TConfig>
-        static expected<void> initialize( OnlineProviderGroup<TConfig>& self, const optional<AbsolutePath>& providersFile, const optional<AbsolutePath>& trustFile, const IClock& clock,
+        static expected<void> initialize( OnlineProviderGroup<TConfig>& self, const optional<AbsolutePath>& providersFile, const optional<AbsolutePath>& trustFile, ClockReference clock,
                                           const HTTP2ConnectionDesc& http2Settings )
         {
             SubsystemCollection kits;
