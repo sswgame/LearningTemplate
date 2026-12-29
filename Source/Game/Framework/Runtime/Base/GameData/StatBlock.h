@@ -11,6 +11,7 @@
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
+#include "Engine/Data/Serialization/XML/NamedText.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
@@ -35,7 +36,7 @@ namespace sw
     /**
      * @class StatBlock
      * @brief 넣은 순서를 지키는 작은 이름 → 값 목록입니다(보통 열 개 안팎이라 선형 조회가 맵보다 빠르다).
-     * @details XML 은 `<Stats armor="5" speed="-0.1"/>` 처럼 속성 이름이 곧 능력치 이름입니다. 능력치 종류를 데이터가 정해 칸으로 선언할 수 없으므로 값 목록이 모든 속성을 받는다(`PROPERTY( ExtraAttributes )`).
+     * @details XML 은 `<Stats armor="5" speed="-0.1"/>` 처럼 속성 이름이 곧 능력치 이름입니다. 능력치 종류를 데이터가 정해 칸으로 선언할 수 없으므로 값 목록이 모든 속성을 받는다(`ExtraAttributeList`).
      *          다른 칸과 한 원소에 적을 때는 `PROPERTY` 칸으로 두고 `cost="gold:5 wood:2"` 로 적는다(`XMLFields` 의 목록 칸).
      */
     REFLECT( ReadValidate = validateRead )
@@ -90,8 +91,8 @@ namespace sw
         float32& getOrCreateValue( const hashed_string& name );
 
     private:
-        PROPERTY( RuntimeState, ExtraAttributes )
-        vector<StatValue> _values{};
+        PROPERTY( RuntimeState )
+        ExtraAttributeList<StatValue> _values{};
     };
 
     /**

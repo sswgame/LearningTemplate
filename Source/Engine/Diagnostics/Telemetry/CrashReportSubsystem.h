@@ -16,6 +16,7 @@
 #include "Core/Subsystem/SubsystemSlot.h"
 
 #include "Engine/Base/Subsystem/EngineSubsystemHost.h"
+#include "Engine/Data/Serialization/JSON/RawJSONText.h"
 #include "Engine/Diagnostics/Telemetry/ConsentSettingListener.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
@@ -82,7 +83,7 @@ namespace sw
 
     /**
      * @brief 묶음의 매니페스트(`manifest.json`) 스키마입니다. 파이썬 도구도 같은 키로 읽고 쓴다(`CrashReportManifestKey`).
-     * @details 보고 프로세스는 엔진 없이 읽으므로(`ScopedStartupTypeRegistry`) 칸은 내장 형식뿐이다. 객체 · 배열 칸은 원문(`RawJSON`)이고, 모르는 상태 이름은 Local 로 본다.
+     * @details 보고 프로세스는 엔진 없이 읽으므로(`ScopedStartupTypeRegistry`) 칸은 내장 형식뿐이다. 객체 · 배열 칸은 원문(`RawJSONText`)이고, 모르는 상태 이름은 Local 로 본다.
      */
     REFLECT()
     struct CrashReportManifest
@@ -97,8 +98,8 @@ namespace sw
         uint64 _crashTime{ 0 }; ///< 크래시 파일 시각(초)
         PROPERTY( Name = "bundledBy" )
         string _bundledBy; ///< 묶은 실행의 세션
-        PROPERTY( Name = "context", RawJSON )
-        string _context; ///< 컨텍스트 파일의 `키 : 값` 줄
+        PROPERTY( Name = "context" )
+        RawJSONText _context; ///< 컨텍스트 파일의 `키 : 값` 줄
         PROPERTY( Name = "reason" )
         string _reason;
         PROPERTY( Name = "buildID" )
@@ -111,10 +112,10 @@ namespace sw
         string _rhi;
         PROPERTY( Name = "gpu" )
         string _gpu;
-        PROPERTY( Name = "system", RawJSON )
-        string _system; ///< 묶은 기계의 사양
-        PROPERTY( Name = "files", RawJSON )
-        string _files; ///< 묶은 파일(`CrashReportFileEntry` 배열)
+        PROPERTY( Name = "system" )
+        RawJSONText _system; ///< 묶은 기계의 사양
+        PROPERTY( Name = "files" )
+        RawJSONText _files; ///< 묶은 파일(`CrashReportFileEntry` 배열)
         PROPERTY( Name = "breadcrumbCount" )
         uint32 _breadcrumbCount{ 0 };
         PROPERTY( Required, Name = "attempts" )

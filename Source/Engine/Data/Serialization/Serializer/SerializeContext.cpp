@@ -23,6 +23,7 @@
 
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Data/Serialization/Compose/AssetTags.h"
+#include "Engine/Data/Serialization/JSON/RawJSONText.h"
 #include "Engine/Data/Serialization/Reference/AssetRefBase.h"
 #include "Engine/Data/Serialization/Reference/CatalogKey.h"
 #include "Engine/Data/Serialization/Reference/DataPath.h"
@@ -802,6 +803,7 @@ namespace sw
             context.registerTextValue<AssetTagName>();
             context.registerTextValue<AssetRefBase>();
             context.registerTextValue<CatalogKeyBase>();
+            context.registerTextValue<RawJSONText>();
             Secret32::registerSerializeHandler( context );
             SecretText::registerSerializeHandler( context );
             SecretBytes::registerSerializeHandler( context );

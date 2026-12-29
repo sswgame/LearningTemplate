@@ -71,9 +71,9 @@ namespace sw
         hashed_string _id{};
         PROPERTY( Required )
         hashed_string _start{}; ///< 상태 목록에 있는 id 여야 한다(참조 표가 본다)
-        PROPERTY( RepeatedElement, Name = "State" )
+        PROPERTY( XMLForm = Repeated, Name = "State" )
         vector<AIPatternStateDef> _states{};
-        PROPERTY( RepeatedElement, Name = "Phase" )
+        PROPERTY( XMLForm = Repeated, Name = "Phase" )
         vector<AIPatternPhaseDef> _phases{}; ///< 자식 `<Phase>`, `below` 가 큰 것부터 적는다
 
         /**

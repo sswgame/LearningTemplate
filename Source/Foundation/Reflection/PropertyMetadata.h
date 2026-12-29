@@ -125,27 +125,22 @@ namespace sw
          *          설정 파일 읽기(`readProperties`)는 이 표시와 상관없다.
          */
         LooseNumber = 1u << 15,
-        /** @brief 선언하지 않은 이름의 속성 · 키를 모두 받는 목록 칸입니다(`PROPERTY( ExtraAttributes )`). 원소 구조체의 첫 칸이 이름, 둘째 칸이 값이다(`XMLFields::readProperties` · `JSONFields`). */
+        /** @brief 선언하지 않은 이름의 속성 · 키를 모두 받는 목록 칸입니다(칸 형식 `ExtraAttributeList<T>`). 원소 구조체의 첫 칸이 이름, 둘째 칸이 값이다(`XMLFields::readProperties` · `JSONFields`). */
         ExtraAttributes = 1u << 16,
         /**
          * @brief XML 에서 자식 원소로 적는 칸입니다(`PROPERTY( ChildElement )`). 구조체는 원소 하나, 목록은 감싼 원소 안의 줄(`PropertyMetadata::_itemElement`)이다.
          * @details 표시가 없는 칸은 속성 하나다. JSON · 바이너리는 이 표시와 상관없이 값 그대로 싣는다.
          */
         ChildElement = 1u << 17,
-        /** @brief XML 에서 부모 바로 아래 되풀이하는 자식 원소의 목록입니다(`PROPERTY( RepeatedElement )`). 원소 이름은 칸 이름이다. */
+        /** @brief XML 에서 부모 바로 아래 되풀이하는 자식 원소의 목록입니다(`PROPERTY( XMLForm = Repeated )`). 원소 이름은 칸 이름이다. */
         RepeatedElement = 1u << 18,
         /** @brief 반드시 적고 원소가 하나 이상이어야 하는 목록입니다(`PROPERTY( NonEmpty )`, `Required` 가 함께 켜진다). 빈 목록은 글 형식의 칸 읽기(`XMLFields` · `JSONFields`)가 본다. */
         NonEmpty = 1u << 19,
         /**
-         * @brief XML 원소의 본문 글이 값인 칸입니다(`PROPERTY( ElementText )`, `<layer name="cost">1 2 3</layer>`). 형식마다 하나다.
+         * @brief XML 원소의 본문 글이 값인 칸입니다(`PROPERTY( XMLForm = Text )`, `<layer name="cost">1 2 3</layer>`). 형식마다 하나다.
          * @details 빈 본문은 적지 않은 것이다. 목록 칸은 속성 글 목록과 같은 구분자로 낱말을 잇는다. JSON · 바이너리는 이 표시와 상관없이 값 그대로 싣는다.
          */
         ElementText = 1u << 20,
-        /**
-         * @brief 글 칸이 JSON 값의 원문(한 줄)입니다(`PROPERTY( RawJSON )`). `"글"` 의 따옴표 · `true` · `[1,2]` 가 그대로 남아 다시 쓰면 같은 값이다.
-         * @details 빈 글은 적지 않은 것이다. 열린 이름 목록(`ExtraAttributes`)의 값 칸에 달면 목록이 받는 값도 원문이다. XML · 바이너리는 이 표시와 상관없이 글로 싣는다.
-         */
-        RawJSON = 1u << 21,
     };
 
     /// @brief `PROPERTY()` 에 적은 런타임 메타데이터입니다. 범위, 직렬화 · 복제 · 세이브 플래그를 담습니다.

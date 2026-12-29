@@ -85,7 +85,7 @@ namespace sw
             return isFieldName( *TDef::StaticType(), pName );
         }
         /**
-         * @brief 원소 @p node 의 자식 원소가 모두 @p typeInfo 의 자식 원소 칸(`PROPERTY( ChildElement )` · `PROPERTY( RepeatedElement )`) 이름인지 봅니다. 모르는 자식은 오류(`Xml.UnknownElement`)이고 false 입니다.
+         * @brief 원소 @p node 의 자식 원소가 모두 @p typeInfo 의 자식 원소 칸(`PROPERTY( ChildElement )` · `PROPERTY( XMLForm = Repeated )`) 이름인지 봅니다. 모르는 자식은 오류(`Xml.UnknownElement`)이고 false 입니다.
          * @details 자식 원소 칸이 있는 형식은 칸 읽기가 이것을 부른다. 없는 형식의 원소가 자식을 받지 않는다고 볼 때만 따로 부른다.
          *          함께 읽는 다른 스키마(`AcceptAttributeFunction`)는 속성 이름만 답하므로 받지 않는다 — 속성 칸을 자식 원소로 적은 오타(`<stiffness>`)가 통과한다.
          */
@@ -175,11 +175,11 @@ namespace sw
          *          목록 칸은 속성 하나에 낱말을 잇는다: 구조체 원소는 `:` 로 칸을 가르고(`archer:2`), 벡터 원소는 성분 수만큼이 하나고(`0,0 1,0`), 고정 배열은 칸 수가 맞아야 한다.
          *          칸이 하나뿐인 구조체 값(`TagContainer` · `LedgerAssetID`)은 그 칸의 글로 읽는다(`Required` 면 빈 글은 오류).`PROPERTY( Required )` 칸이 빠지면 오류다. 모르는 속성 · 읽지 못한 값 · `Min`/`Max` 밖 값도 이름과 함께 오류다.
          *          읽는 코드가 리터럴로 기본값을 채우거나 범위를 조용히 자르지 않게 하는 창구다(언리얼 DataTable 행 구조체 · Godot Resource 의 export 칸 자리).
-         *          자식 원소는 `PROPERTY( ChildElement )`(구조체 하나 `<source …/>`, 감싼 목록 `<nodes><node …/></nodes>` — 줄 이름은 `ItemElement`) · `PROPERTY( RepeatedElement )`(부모 아래 되풀이) 칸이 받는다.
+         *          자식 원소는 `PROPERTY( ChildElement )`(구조체 하나 `<source …/>`, 감싼 목록 `<nodes><node …/></nodes>` — 줄 이름은 `ItemElement`) · `PROPERTY( XMLForm = Repeated )`(부모 아래 되풀이) 칸이 받는다.
          *          줄이 구조체면 이 규칙으로 다시 읽고, 아니면 줄의 글 하나가 원소다. 칸이 하나뿐인 구조체 줄은 글로도 적는다(`<Frame>0.1,0.2</Frame>`). 모르는 자식 · 두 번 적은 감싼 원소는 오류고, 빈 단일 원소는 안 적은 것이다.
          *          공용 머리(`isCommonHeaderName`)도 받는다.
-         *          원소의 본문 글은 `PROPERTY( ElementText )` 칸이 받는다(`<layer name="cost">1 2 3</layer>` — 목록이면 속성 글 목록과 같은 구분자, 빈 본문은 안 적은 것).
-         *          이름의 종류를 데이터가 정하는 원소(능력치 표 · 노드 매개변수)는 `PROPERTY( ExtraAttributes )` 목록 칸이 나머지 이름을 모두 받는다(원소의 첫 칸이 이름, 둘째 칸이 값).
+         *          원소의 본문 글은 `PROPERTY( XMLForm = Text )` 칸이 받는다(`<layer name="cost">1 2 3</layer>` — 목록이면 속성 글 목록과 같은 구분자, 빈 본문은 안 적은 것).
+         *          이름의 종류를 데이터가 정하는 원소(능력치 표 · 노드 매개변수)는 `ExtraAttributeList` 칸이 나머지 이름을 모두 받는다(원소의 첫 칸이 이름, 둘째 칸이 값).
          *          @p pfnOtherSchema 는 한 원소를 함께 읽는 다른 스키마의 이름을 답한다(그 이름은 열린 이름 목록에도 들지 않는다).
          *          오류(id 와 글)는 @p context 에 적는다. 로그는 읽기를 끝낸 자리의 `report` 다(글 머리의 출처 이름도 report 가 붙인다).
          * @return 오류가 하나도 없으면 true 입니다. 오류가 있어도 읽을 수 있는 칸은 채웁니다.
@@ -206,7 +206,7 @@ namespace sw
             return result;
         }
         /**
-         * @brief 열린 이름 목록 @p entries(`PROPERTY( ExtraAttributes )` 가 받은 이름 · 글)를 구조체 @p TDef 의 칸으로 읽습니다. 규칙은 원소 하나의 속성 읽기(`readProperties`)와 같다.
+         * @brief 열린 이름 목록 @p entries(`ExtraAttributeList` 가 받은 이름 · 글)를 구조체 @p TDef 의 칸으로 읽습니다. 규칙은 원소 하나의 속성 읽기(`readProperties`)와 같다.
          * @details 종류 키가 줄의 형식을 고르는 목록(부하 시나리오 단계)이 머리 칸과 열린 이름을 한 번에 읽은 뒤, 고른 형식으로 나머지를 읽는다.
          *          @p elementName 은 오류 글의 원소 이름이다.
          */
@@ -219,7 +219,7 @@ namespace sw
         }
         /**
          * @brief 글 @p text 를 값 하나로 읽습니다(칸 읽기와 같은 글 코덱 — 수 · 불리언 · 쉼표나 공백으로 가른 세 수 · 이름). 실패하면 @p outValue 는 그대로입니다.
-         * @details 종류를 등록 표가 실행 중에 정하는 인자(알림 처리기 인자)가 열린 이름 목록(`PROPERTY( ExtraAttributes )`)의 글을 그 종류로 읽는다. 구조체로 적을 수 있으면 `readNamedValues` 다.
+         * @details 종류를 등록 표가 실행 중에 정하는 인자(알림 처리기 인자)가 열린 이름 목록(`ExtraAttributeList`)의 글을 그 종류로 읽는다. 구조체로 적을 수 있으면 `readNamedValues` 다.
          *          이름은 비었거나 빈 이름의 철자(`none`)면 읽지 못한 값이다.
          */
         [[nodiscard]] static bool readValueText( string_view text, float32& outValue );
@@ -268,7 +268,7 @@ namespace sw
          * @details 필수 칸(`Required`)은 늘 쓰고, 나머지는 @p pDefaults(같은 타입의 기본 인스턴스)와 글이 다를 때만 쓴다 — 손으로 쓴 파일처럼 기본값을 생략한다.
          *          @p pDefaults 가 없으면 모든 칸을 쓴다(`writeEveryField`).
          *          자식 원소 칸은 자식 원소로, 표시 없는 목록 칸은 속성 하나의 글로(`readProperties` 가 읽는 꼴) 쓴다. optional 칸은 값이 있을 때만 쓴다.
-         *          열린 이름 목록(`PROPERTY( ExtraAttributes )`)은 원소마다 제 이름의 속성으로 쓴다.
+         *          열린 이름 목록(`ExtraAttributeList`)은 원소마다 제 이름의 속성으로 쓴다.
          */
         static void writeProperties( const XMLNode& node, const void* pInstance, const void* pDefaults, const TypeInfo& typeInfo );
         /** @brief `writeProperties` 의 타입 지정 버전입니다. 기본값은 `TDef{}` 입니다. */
@@ -311,7 +311,7 @@ namespace sw
         /** @brief `writeProperties` · `writeEveryAttribute` 의 몸통입니다. @p bElements 가 false 면 자식 원소 칸을 건너뛴다. */
         static void writeProperties( const XMLNode& node, const void* pInstance, const void* pDefaults, const TypeInfo& typeInfo, bool bElements );
         /**
-         * @brief 선언하지 않은 이름 하나를 열린 이름 목록 칸 @p prop(`PROPERTY( ExtraAttributes )`)에 더합니다. 첫 원소를 더할 때 옛 목록을 비웁니다.
+         * @brief 선언하지 않은 이름 하나를 열린 이름 목록 칸 @p prop(`ExtraAttributeList`)에 더합니다. 첫 원소를 더할 때 옛 목록을 비웁니다.
          * @return 이름이나 값을 원소 구조체의 첫 두 칸으로 읽지 못하면 false 입니다. 그 원소는 더하지 않습니다.
          */
         [[nodiscard]] static bool appendExtraAttribute( const PropertyInfo& prop, void* pInstance, size_t elementIndex, string_view name, string_view value );

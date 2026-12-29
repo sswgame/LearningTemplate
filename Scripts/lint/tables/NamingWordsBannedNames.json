@@ -2087,7 +2087,7 @@
     "parkMouse": "moveMouseAway — 포인터를 어떤 창에도 닿지 않는 자리로 치운다",
     "ThreadCreateKey": "ThreadCreationKey — 패스키 이름은 허락하는 일의 명사(SceneIterationKey 와 같은 모양)",
     "getNodeForHandRead": "getRawNode — 표를 거치지 않는 원본 노드",
-    "HandRead": "PROPERTY( ChildElement · RepeatedElement · ExtraAttributes ) · optional<T> · XMLFields::readNamedValues — 주인이 손으로 읽는 칸 지정자는 없다. 형식이 데이터를 표현하지 못하면 리플렉션을 넓힌다(docs/agents/AssetLoading.md)",
+    "HandRead": "PROPERTY( ChildElement · XMLForm = Repeated ) · ExtraAttributeList<T> · optional<T> · XMLFields::readNamedValues — 주인이 손으로 읽는 칸 지정자는 없다. 형식이 데이터를 표현하지 못하면 리플렉션을 넓힌다(docs/agents/AssetLoading.md)",
     "kHandRead": "PropertyMetadataFlag 의 kChildElement · kRepeatedElement · kExtraAttributes — 손 읽기 표시는 지웠다",
     "HandReadSubject": "ElementFieldSubject · SingleCountSubject — 손 읽기 지정자의 테스트 샘플은 지웠다",
     "ToolGate": "hook_policy — 도구 호출을 허락 · 거절하는 규칙 표는 policy(Claude Code 훅 permission policy · OPA)",

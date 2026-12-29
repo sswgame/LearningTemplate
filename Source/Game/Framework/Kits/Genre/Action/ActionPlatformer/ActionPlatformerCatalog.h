@@ -67,7 +67,7 @@ namespace sw
     {
         REFLECT_BODY();
 
-        PROPERTY( RepeatedElement, Name = "Grade" )
+        PROPERTY( XMLForm = Repeated, Name = "Grade" )
         vector<GradeThreshold> _grades{}; ///< 자식 `<Grade id=".." min=".."/>`, 순서는 상관없다(`GradeThreshold::find`)
         PROPERTY( Name = "time", Min = 0.0 )
         float32 _timeWeight{ 1.0f };
@@ -182,9 +182,9 @@ namespace sw
         hashed_string _id{};
         PROPERTY( Required )
         hashed_string _pool{};
-        PROPERTY( RepeatedElement, Name = "Row" )
+        PROPERTY( XMLForm = Repeated, Name = "Row" )
         vector<ActionRoomRowDef> _rows{};
-        PROPERTY( RepeatedElement, Name = "Enemy" )
+        PROPERTY( XMLForm = Repeated, Name = "Enemy" )
         vector<ActionRoomEnemyDef> _enemies{};
     };
 
@@ -210,9 +210,9 @@ namespace sw
         int32 _pieceCount{ 0 }; ///< 이어 붙이는 조각 수
         PROPERTY( Name = "foods" )
         vector<hashed_string> _foods{}; ///< 지나면 이 가운데 하나를 받는 `<Food>` id
-        PROPERTY( RepeatedElement, Name = "Row" )
+        PROPERTY( XMLForm = Repeated, Name = "Row" )
         vector<ActionRoomRowDef> _rows{}; ///< 자식 `<Row>`, 위 줄부터
-        PROPERTY( RepeatedElement, Name = "Enemy" )
+        PROPERTY( XMLForm = Repeated, Name = "Enemy" )
         vector<ActionRoomEnemyDef> _enemies{}; ///< 자식 `<Enemy>`
     };
 
@@ -238,7 +238,7 @@ namespace sw
         string _text{};
         PROPERTY( Required, Min = 0.1, Units = s )
         Duration _time{ Duration::fromSeconds( 1 ) };
-        PROPERTY( RepeatedElement, Name = "Row" )
+        PROPERTY( XMLForm = Repeated, Name = "Row" )
         vector<ActionRoomRowDef> _rows{};
     };
 
@@ -250,9 +250,9 @@ namespace sw
 
         PROPERTY( Required )
         hashed_string _id{};
-        PROPERTY( RepeatedElement, Name = "Ink" )
+        PROPERTY( XMLForm = Repeated, Name = "Ink" )
         vector<ActionCutscenePaletteColorDef> _inks{};
-        PROPERTY( RepeatedElement, Name = "Panel" )
+        PROPERTY( XMLForm = Repeated, Name = "Panel" )
         vector<ActionCutscenePanelDef> _panels{};
 
         /** @brief 시작에서 @p elapsed 초 뒤에 보이는 그림 번호입니다. 다 지났으면 비어 있습니다. */
@@ -358,9 +358,9 @@ namespace sw
         int32 _columnCount{ 1 };
         PROPERTY( Name = "paths", Min = 1 )
         int32 _pathCount{ 1 };
-        PROPERTY( RepeatedElement, Name = "Node" )
+        PROPERTY( XMLForm = Repeated, Name = "Node" )
         vector<RunNodeRule> _nodeRules{};
-        PROPERTY( RepeatedElement, Name = "Floor" )
+        PROPERTY( XMLForm = Repeated, Name = "Floor" )
         vector<RunForcedFloorDef> _forcedFloors{};
 
         /** @brief 이 챕터의 갈림길 설정입니다(음수 층 번호는 끝에서 센다). */

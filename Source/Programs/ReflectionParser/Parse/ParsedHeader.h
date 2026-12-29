@@ -199,6 +199,7 @@ namespace sw
         string                       _repNotify;        ///< `RepNotify = fn` — 같은 타입의 메서드 이름(모양은 `validateMemberFunctions` 가 본다)
         string                       _nameSource;       ///< `NameSource = CollisionProfile` — 이름 칸이 고르는 표의 출처 이름(`PropertyNameSource`)
         string                       _itemElement;      ///< `ItemElement = "node"` — 자식 원소 목록의 줄 이름(적지 않으면 `item`)
+        string                       _xmlForm;          ///< `XMLForm = Repeated | Text` — XML 에서 칸을 적는 꼴(낱말은 `DeclarationValidator::validatePropertyFlags` 가 본다)
         string                       _editCondition;    ///< `EditCondition = "…"` — 생성기가 컴파일된 판정(`PropertyMetadata::_pEditCondition`)으로 낸다
         string                       _visibleCondition; ///< `VisibleCondition = "…"` — 식과 판정은 `_editCondition` 과 같고 거짓이면 숨긴다. 둘 중 하나만 적는다
         string                       _fileFilter;       ///< `FileFilter = "*.png;*.dds"`
@@ -243,18 +244,12 @@ namespace sw
         uint8 _bInheritKey : 1;
         /** @brief 바깥 문서의 숫자 · 숫자 글을 둘 다 받는 칸입니다(PROPERTY(LooseNumber)). */
         uint8 _bLooseNumber : 1;
-        /** @brief 선언하지 않은 이름의 속성을 모두 받는 목록 칸입니다(PROPERTY(ExtraAttributes)). 컨테이너가 아닌 칸에 달면 파서 오류입니다. */
+        /** @brief 선언하지 않은 이름의 속성을 모두 받는 목록 칸(`ExtraAttributeList<T>`)입니다. 형식에서 온 사실이다(애노테이션 줄이 아니다). */
         uint8 _bExtraAttributes : 1;
         /** @brief XML 자식 원소로 적는 구조체 · 목록 칸입니다(PROPERTY(ChildElement)). */
         uint8 _bChildElement : 1;
-        /** @brief 부모 바로 아래 되풀이하는 자식 원소의 목록입니다(PROPERTY(RepeatedElement)). */
-        uint8 _bRepeatedElement : 1;
         /** @brief 반드시 적고 원소가 하나 이상이어야 하는 목록입니다(PROPERTY(NonEmpty)). `_bRequired` 도 켜진다(`DeclarationValidator::applyNonEmpty`). */
         uint8 _bNonEmpty : 1;
-        /** @brief 원소의 본문 글이 값인 칸입니다(PROPERTY(ElementText)). */
-        uint8 _bElementText : 1;
-        /** @brief JSON 값의 원문을 받는 글 칸입니다(PROPERTY(RawJSON)). 글 칸이 아니면 파서 오류입니다. */
-        uint8 _bRawJSON : 1;
         /**
          * @brief 값이 객체 밖에 있습니다 — `PROPERTY` 가 필드가 아니라 값 참조(`T&`)를 돌려주는 인자 없는 메서드에 붙었습니다.
          * @details 코드젠은 오프셋 대신 그 메서드를 부르는 `PropertyInfo::_pValueAccessor` 를 냅니다(`_memberName` 이 메서드 이름).
@@ -286,6 +281,7 @@ namespace sw
         uint8 _bHasNameLiteralDefault : 1;
         /** @brief `_name` 이 `PROPERTY( Name = "…" )` 로 적은 글입니다. 데이터의 키도 그대로다(`getAttributeName`). */
         uint8                   _bExactName : 1;
+        [[maybe_unused]] uint8  _reserved   : 4;
         [[maybe_unused]] uint16 _padding;
 
         ParsedPropertyInfo() noexcept;
@@ -301,6 +297,10 @@ namespace sw
         const string& getConditionText() const noexcept { return _visibleCondition.empty() ? _editCondition : _visibleCondition; }
         /** @brief 값의 정규 타입 이름입니다. 컨테이너면 원소 타입입니다. */
         const string& getLeafTypeName() const noexcept { return _container._bIsContainer == SW_TRUE ? _container._elementTypeName : _typeName; }
+        /** @brief 부모 바로 아래 되풀이하는 자식 원소의 목록입니다(`XMLForm = Repeated`). */
+        bool isRepeatedElement() const noexcept { return _xmlForm == "Repeated"; }
+        /** @brief 원소의 본문 글이 값인 칸입니다(`XMLForm = Text`). */
+        bool isElementText() const noexcept { return _xmlForm == "Text"; }
     };
 
     /**

@@ -52,10 +52,10 @@
   | 데이터의 꼴 | 칸 |
   | --- | --- |
   | 속성 하나에 적는 목록 | `vector` · 고정 배열. 구분자는 `XMLReadUtil::kSeparators` 하나, 구조체 원소는 칸 차례대로 `이름:수`(`archer:2`, 구간은 `5:9`), 벡터 원소는 성분 수만큼의 낱말이고 `;` 가 원소의 끝이다(`0 0; 1 0`) |
-  | 자식 원소 하나 · 감싼 목록 · 되풀이하는 원소 | `ChildElement`(줄 이름은 `ItemElement`) · `RepeatedElement`. 비면 안 되는 목록은 `NonEmpty` |
-  | 원소의 본문 글 | `ElementText`(글 하나나 수 목록) |
-  | 이름을 데이터가 정하는 속성 · 키 | `ExtraAttributes` 목록(첫 칸이 이름, 둘째 칸이 값). 종류 키로 형식을 고른 뒤 `readNamedValues<TDef>` 로 그 형식에 읽는다 |
-  | JSON 의 이름 → 객체 표, 없을 수 있는 객체 | `map<string, TDef>` · `optional<TDef>`. 다른 읽기에 넘길 JSON 원문은 `RawJSON` |
+  | 자식 원소 하나 · 감싼 목록 · 되풀이하는 원소 | `ChildElement`(줄 이름은 `ItemElement`) · `XMLForm = Repeated`. 비면 안 되는 목록은 `NonEmpty` |
+  | 원소의 본문 글 | `XMLForm = Text`(글 하나나 수 목록) |
+  | 이름을 데이터가 정하는 속성 · 키 | `ExtraAttributeList<T>`(원소의 첫 칸이 이름, 둘째 칸이 값). 종류 키로 형식을 고른 뒤 `readNamedValues<TDef>` 로 그 형식에 읽는다 |
+  | JSON 의 이름 → 객체 표, 없을 수 있는 객체 | `map<string, TDef>` · `optional<TDef>`. 다른 읽기에 넘길 JSON 원문은 `RawJSONText` |
   | 적었는지가 뜻인 칸 | `optional<T>`. 실행 형식을 그대로 읽는 곳만 `PropertyWrittenSet` |
   | 한 원소를 구조체 둘이 읽음 | 서로의 `XMLFields::isFieldName<TOther>` 를 `pfnOtherSchema` 로 넘긴다 |
 

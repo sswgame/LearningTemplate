@@ -8,6 +8,7 @@
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Data/Serialization/Format/SchemaOrphanValue.h"
 #include "Engine/Data/Serialization/JSON/JSONDocument.h"
+#include "Engine/Data/Serialization/JSON/RawJSONText.h"
 #include "Engine/Data/Serialization/Serializer/ContainerVisitor.h"
 #include "Engine/Data/Serialization/Serializer/ObjectReadSession.h"
 #include "Engine/Data/Serialization/Serializer/PropertyConstraints.h"
@@ -157,6 +158,14 @@ namespace sw
             {
                 if ( destination.isValid() == false )
                     return;
+                if ( RawJSONText::isRawType( typeName ) )
+                {
+                    // 컨테이너 원소 · optional 의 원문이다. 빈 원문은 null 로 남는다(칸은 `writeProperty` 가 키째 뺀다).
+                    const string& rawText = static_cast<const RawJSONText*>( value.get() )->_text;
+                    if ( rawText.empty() == false && destination.assignRawText( rawText ) == false )
+                        SW_LOG_ERROR_ID( "JSONSerializer.RawTextInvalid", "원소의 원문이 JSON 이 아니라 null 로 썼다" );
+                    return;
+                }
 
                 // 묶음(`pBinding`)이 있으면 이름 조회 없이 고른다(`ValueSerializer::findValueCodecs`). 글 처리기 · 열거형이 구조체보다 앞선다(`valueToText` 와 같은 차례).
                 const ValueSerializer::ValueCodecs codecs        = ValueSerializer::findValueCodecs( typeName, pBinding, context );
@@ -413,6 +422,14 @@ namespace sw
                 const optional<bool> secretRead = source.readSecretField( typeName, pValuePointer );
                 if ( secretRead.has_value() )
                     return ContainerVisitor::makeFieldResult( *secretRead );
+                // 원문 칸은 글의 따옴표까지 적힌 그대로 받는다. 글 처리기에는 따옴표를 벗은 글이 간다.
+                if ( RawJSONText::isRawType( typeName ) )
+                {
+                    expected<string> rawText = source.dump();
+                    if ( rawText.has_value() )
+                        static_cast<RawJSONText*>( pValuePointer )->_text = std::move( *rawText );
+                    return ContainerVisitor::makeFieldResult( rawText.has_value() );
+                }
 
                 const ValueSerializer::ValueCodecs        codecs      = ValueSerializer::findValueCodecs( typeName, pBinding, context );
                 const SerializeContext::TextReadFunction* pTextReader = codecs.findTextReader( context );
@@ -483,7 +500,7 @@ namespace sw
                     parent.set( keyName ).assignFrom( parsed.getRoot() );
             }
 
-            /** @brief 원문 칸(`PROPERTY( RawJSON )`)의 글을 그 값으로 씁니다. 빈 글은 적지 않은 것이라 키를 쓰지 않는다. JSON 이 아닌 글은 오류를 남기고 쓰지 않는다. */
+            /** @brief 원문 칸(`RawJSONText`)의 글을 그 값으로 씁니다. 빈 글은 적지 않은 것이라 키를 쓰지 않는다. JSON 이 아닌 글은 오류를 남기고 쓰지 않는다. */
             static void writeRawJSON( JSONValue parent, string_view keyName, const string& rawText )
             {
                 JSONDocument parsed;
@@ -534,9 +551,9 @@ namespace sw
                     }
                     case PropertyFieldCategory::Value:
                     {
-                        if ( prop._metadata->hasFlag( PropertyMetadataFlag::RawJSON ) )
+                        if ( RawJSONText::isRawType( prop._typeName ) )
                         {
-                            writeRawJSON( parent, keyName, *static_cast<const string*>( propValue.get() ) );
+                            writeRawJSON( parent, keyName, static_cast<const RawJSONText*>( propValue.get() )->_text );
                             break;
                         }
                         writeJSONValue( parent.set( keyName ), propValue, prop._typeName, prop.findValueBinding(), context );
@@ -607,13 +624,6 @@ namespace sw
                     }
                     case PropertyFieldCategory::Value:
                     {
-                        if ( prop._metadata->hasFlag( PropertyMetadataFlag::RawJSON ) )
-                        {
-                            expected<string> rawText = field.dump();
-                            if ( rawText.has_value() )
-                                *static_cast<string*>( propValue.get() ) = std::move( *rawText );
-                            return ContainerVisitor::makeFieldResult( rawText.has_value() );
-                        }
                         return readJSONValue( propValue, prop._typeName, prop.findValueBinding(), field, context );
                     }
                 }

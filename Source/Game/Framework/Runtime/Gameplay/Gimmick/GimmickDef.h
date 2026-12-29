@@ -25,6 +25,7 @@
 #include "Engine/Base/EngineFwd.h"
 #include "Engine/Data/Asset/Cache/SharedAssetCache.h"
 #include "Engine/Data/Content/AssetTypeRegistry.h"
+#include "Engine/Data/Serialization/XML/NamedText.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
@@ -67,8 +68,8 @@ namespace sw
         hashed_string _id{};
         PROPERTY()
         hashed_string _type{};
-        PROPERTY( ExtraAttributes )
-        vector<GimmickParamDef> _params{};
+        PROPERTY()
+        ExtraAttributeList<GimmickParamDef> _params{};
     };
 
     /** @brief 노드 하나입니다. 회로 안에서 유일한 id, 종류 이름, 매개변수를 담습니다. */

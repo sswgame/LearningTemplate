@@ -170,7 +170,7 @@ namespace sw
             }
 
             // ------------------------------------------------------------------------------
-            // 자식 원소 칸(`PROPERTY( ChildElement )` · `PROPERTY( RepeatedElement )`)
+            // 자식 원소 칸(`PROPERTY( ChildElement )` · `PROPERTY( XMLForm = Repeated )`)
             // ------------------------------------------------------------------------------
 
             /** @brief 자식 원소로 적는 칸이면 true 입니다. */
@@ -466,12 +466,12 @@ namespace sw
                     (void)node.removeChild( child );
             }
 
-            /** @brief 열린 이름 목록 칸(`PROPERTY( ExtraAttributes )`)의 원소 형식입니다 — 첫 칸이 이름, 둘째 칸이 값이다. 그 꼴이 아니면 단언이고 nullptr 입니다. */
+            /** @brief 열린 이름 목록 칸(`ExtraAttributeList`)의 원소 형식입니다 — 첫 칸이 이름, 둘째 칸이 값이다. 그 꼴이 아니면 단언이고 nullptr 입니다. */
             [[nodiscard]] static const TypeInfo* findNamedValueType( const PropertyInfo& prop, const SerializeContext& context )
             {
                 const TypeInfo* const pElementType = prop.findFlatSequence() != nullptr ? ValueSerializer::findNestedObjectType( prop._container._elementTypeName, prop.findElementBinding(), context ) : nullptr;
                 const bool            bNamedValue  = pElementType != nullptr && pElementType->getProperties().size() >= 2;
-                SW_ASSERT( bNamedValue && "PROPERTY( ExtraAttributes ) needs a list of structs (name, value)" );
+                SW_ASSERT( bNamedValue && "ExtraAttributeList needs struct entries (name, value)" );
                 return bNamedValue ? pElementType : nullptr;
             }
 
@@ -495,7 +495,7 @@ namespace sw
             }
 
             /**
-             * @brief 본문 칸(`PROPERTY( ElementText )`)을 원소의 글로 씁니다(본문 읽기의 짝). @p pDefaults 와 같은 칸은 필수가 아니면 쓰지 않는다.
+             * @brief 본문 칸(`PROPERTY( XMLForm = Text )`)을 원소의 글로 씁니다(본문 읽기의 짝). @p pDefaults 와 같은 칸은 필수가 아니면 쓰지 않는다.
              * @details 빈 글도 쓰지 않는다 — 줄을 나눠 적는 큰 목록(타일맵 셀)은 쓰는 쪽이 본문을 먼저 적고 이 칸을 비워 둔다.
              */
             static void writeElementText( const XMLNode& node, const PropertyInfo& prop, const void* pInstance, const void* pDefaults, const SerializeContext& context )
@@ -546,11 +546,7 @@ namespace sw
             const PropertyListView properties = pElementType->getProperties();
             if ( PropertySerializer::applyPropertyText( properties[0], MutableObjectAddress{ pElement }, name, context ) == false )
                 return false;
-            if ( properties[1]._metadata->hasFlag( PropertyMetadataFlag::RawJSON ) == false )
-                return PropertySerializer::applyPropertyText( properties[1], MutableObjectAddress{ pElement }, value, context );
-            // 원문 칸은 글 처리기를 거치지 않는다. 글 처리기는 바깥 따옴표를 벗겨 `"true"` 와 `true` 가 같아진다(칸은 `string` 이다 — 파서가 본다).
-            *static_cast<string*>( properties[1].getRawPointer( pElement ) ) = string( value );
-            return true;
+            return PropertySerializer::applyPropertyText( properties[1], MutableObjectAddress{ pElement }, value, context );
         } ) );
         // 못 읽은 원소는 기본값인 채 끝에 남는다 — 범위 검사 · 쓰는 쪽이 그 값을 데이터로 보지 않게 뺀다.
         if ( bAppended == false && elementIndex < pSequence->getSize( pContainer ) )
@@ -688,8 +684,8 @@ namespace sw
         vector<string> attributeNames;
         vector<uint8>  writtenList( properties.size(), uint8{ 0 } ); // 범위는 적힌 칸만 본다 — 적지 않은 칸은 코드의 초기값이다
         attributeNames.reserve( properties.size() );
-        optional<size_t> extraProperty; // 선언하지 않은 이름을 받는 목록 칸(`PROPERTY( ExtraAttributes )`)
-        optional<size_t> textProperty;  // 원소의 본문 글을 받는 칸(`PROPERTY( ElementText )`)
+        optional<size_t> extraProperty; // 선언하지 않은 이름을 받는 목록 칸(`ExtraAttributeList`)
+        optional<size_t> textProperty;  // 원소의 본문 글을 받는 칸(`PROPERTY( XMLForm = Text )`)
         size_t           extraCount = 0;
         for ( size_t propIndex = 0; propIndex < properties.size(); ++propIndex )
         {
@@ -773,7 +769,7 @@ namespace sw
             }
         }
 
-        // 1-2) 본문 칸(`PROPERTY( ElementText )`)은 원소의 글을 읽는다. 빈 본문은 적지 않은 것이다.
+        // 1-2) 본문 칸(`PROPERTY( XMLForm = Text )`)은 원소의 글을 읽는다. 빈 본문은 적지 않은 것이다.
         if ( bodyText.empty() == false )
         {
             writtenList[*textProperty] = uint8{ 1 };

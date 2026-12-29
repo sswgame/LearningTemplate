@@ -164,6 +164,7 @@ namespace sw
         , _repNotify{}
         , _nameSource{}
         , _itemElement{}
+        , _xmlForm{}
         , _editCondition{}
         , _visibleCondition{}
         , _fileFilter{}
@@ -197,10 +198,7 @@ namespace sw
         , _bLooseNumber{ SW_FALSE }
         , _bExtraAttributes{ SW_FALSE }
         , _bChildElement{ SW_FALSE }
-        , _bRepeatedElement{ SW_FALSE }
         , _bNonEmpty{ SW_FALSE }
-        , _bElementText{ SW_FALSE }
-        , _bRawJSON{ SW_FALSE }
         , _bIsAccessor{ SW_FALSE }
         , _bReplicated{ SW_FALSE }
         , _bSaveGame{ SW_FALSE }
@@ -218,6 +216,7 @@ namespace sw
         , _bCustomSave{ SW_FALSE }
         , _bHasNameLiteralDefault{ SW_FALSE }
         , _bExactName{ SW_FALSE }
+        , _reserved{ 0 }
         , _padding{ 0 }
     {
     }

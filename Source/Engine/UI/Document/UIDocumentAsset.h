@@ -38,9 +38,9 @@ namespace sw
     {
         REFLECT_BODY();
 
-        PROPERTY( ExtraAttributes )
-        vector<NamedText> _attributes{};
-        PROPERTY( ElementText )
+        PROPERTY()
+        ExtraAttributeList<NamedText> _attributes{};
+        PROPERTY( XMLForm = Text )
         string _text{};
     };
 

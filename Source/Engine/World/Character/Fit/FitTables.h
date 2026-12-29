@@ -130,13 +130,13 @@ namespace sw
     {
         REFLECT_BODY();
 
-        PROPERTY( RepeatedElement, Name = "Layer" )
+        PROPERTY( XMLForm = Repeated, Name = "Layer" )
         vector<FitLayerDef> _layers{};
-        PROPERTY( RepeatedElement, Name = "Region" )
+        PROPERTY( XMLForm = Repeated, Name = "Region" )
         vector<BodyRegionDef> _regions{};
-        PROPERTY( RepeatedElement, Name = "Profile" )
+        PROPERTY( XMLForm = Repeated, Name = "Profile" )
         vector<FitProfileDef> _profiles{};
-        PROPERTY( RepeatedElement, Name = "Interaction" )
+        PROPERTY( XMLForm = Repeated, Name = "Interaction" )
         vector<FitInteractionDef> _interactions{};
     };
 

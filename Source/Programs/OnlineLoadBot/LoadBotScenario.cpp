@@ -50,8 +50,8 @@ namespace sw
         string _action{};
         PROPERTY( Name = "_weight" )
         optional<int32> _weight{};
-        PROPERTY( ExtraAttributes )
-        vector<NamedText> _arguments{};
+        PROPERTY()
+        ExtraAttributeList<NamedText> _arguments{};
     };
 
     /**

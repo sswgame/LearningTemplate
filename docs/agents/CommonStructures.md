@@ -171,7 +171,7 @@
 | 리플렉트 형식의 가상 `getTypeInfo` | `REFLECT_BODY( Override )`(`StaticType()` 을 돌려준다) | Foundation/Reflection/ReflectionMacros.h | 손 `getTypeInfo` 정의 |
 | 코드가 가리키는 속성 이름(`onPropertyChanged` · 바인딩 · 편집 경로) | `SW_PROPERTY_NAME( 형식, 멤버 )` · `SW_PROPERTY_NAME_TEXT`, 데이터 이름만 `PropertyName::fromData`, 반사 칸에서는 `PropertyInfo::getPropertyName` | Foundation/Reflection/ReflectionMacros.h | `hashed_string( "_member" )`, 숨길 이름 목록(대신 칸에 `PROPERTY( Inspector = Custom )` · `Inspector = Hidden`) |
 | 리플렉션 칸의 XML 속성 이름(오류 글 · 편집 모델) | `XMLFields::getFieldAttributeName(def, def._field)`, 값이 없으면 `(&TDef::_field)`, 표의 함수 칸은 `getMemberAttributeName<&TDef::_field>`, 멤버 이름을 그대로 적는 문서(`CatalogFieldNaming::Member`)는 상수식 `SW_PROPERTY_NAME_TEXT( TDef, _field )` | Engine/Data/Serialization/XML/XMLFields.h | 이름 상수 · 글자 다시 적기 |
-| 이름을 데이터가 정하는 이름 · 글 쌍 | `PROPERTY( ExtraAttributes ) vector<NamedText>` → `XMLFields::readNamedValues<TDef>`. 값이 글이 아니면 제 구조체 | Engine/Data/Serialization/XML/NamedText.h | `{ _name; _value; }` 구조체 사본, 원문 값은 `RawJSON` |
+| 이름을 데이터가 정하는 이름 · 글 쌍 | `ExtraAttributeList<NamedText>` → `XMLFields::readNamedValues<TDef>`. 값이 글이 아니면 제 구조체 | Engine/Data/Serialization/XML/NamedText.h | `{ _name; _value; }` 구조체 사본, 원문 값은 `RawJSON` |
 | XML 원문에서 태그를 닫는 `>` 찾기 | `XMLDocument::findTagEnd`(따옴표 안 `>` 건너뜀) | Engine/Data/Serialization/XML/XMLDocument.h | 손 따옴표 루프 |
 | XML 원문에서 선언 · 주석 · `<!…>` 건너뛰기 | `XMLDocument::findMarkupEnd`(파이썬 `asset_reference_scan._find_markup_end`) | Engine/Data/Serialization/XML/XMLDocument.h | 첫 `>` 까지 건너뛰기 |
 | XML 자식 돌기(이름 거르기 포함) | `XMLNode::children( 이름 )` → `XMLChildRange` | Engine/Data/Serialization/XML/XMLDocument.h | `findChild` · `findNextSibling` 루프 |

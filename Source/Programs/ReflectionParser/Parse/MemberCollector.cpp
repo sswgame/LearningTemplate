@@ -230,8 +230,9 @@ namespace sw
             }
             // `sw::vector` 는 std 구성(`SW_ENABLE_STL_CONTAINER`)에서 std::vector 의 별칭이라 정규 형식이 `std::vector` 다. 표에 둘 다 있다.
             // 링(`RingBuffer<T, N>`)은 오래된 값부터 도는 가변 길이 시퀀스다. 첫 인자가 원소이고 개수 상한은 `MaxCount`(용량)로 적는다.
-            const bool bVector = VectorUtil::contains( typeidentity::kVectorTemplates, identity ) || identity == typeidentity::kRingBuffer;
-            const bool bArray  = VectorUtil::contains( typeidentity::kArrayTemplates, identity );
+            const bool bVectorLike = identity == typeidentity::kRingBuffer || identity == typeidentity::kExtraAttributeList;
+            const bool bVector     = VectorUtil::contains( typeidentity::kVectorTemplates, identity ) || bVectorLike;
+            const bool bArray      = VectorUtil::contains( typeidentity::kArrayTemplates, identity );
             if ( bVector || bArray )
             {
                 result->_type    = bVector ? LayoutValueType::Vector : LayoutValueType::StaticArray;

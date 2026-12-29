@@ -146,9 +146,9 @@ namespace sw
         vector<hashed_string> _eggGroups{}; ///< 알 그룹(포켓몬). 하나라도 겹치는 둘이 알을 낳고, 없으면 낳지 못한다
         PROPERTY( Min = 0 )
         int32 _hatchSteps{ 20 }; ///< 이 종의 알이 부화하기까지 파티에 든 채 걷는 걸음 수. 0 이면 받자마자 태어난다
-        PROPERTY( RepeatedElement, Name = "Learn" )
+        PROPERTY( XMLForm = Repeated, Name = "Learn" )
         vector<MonsterLearnEntry> _learns{}; ///< 레벨 오름차순
-        PROPERTY( RepeatedElement, Name = "Evolve" )
+        PROPERTY( XMLForm = Repeated, Name = "Evolve" )
         vector<EvolutionDef> _evolutions{};
         // 능력치 여섯 칸은 HP · 공격 · 방어 · 특공 · 특방 · 스피드 차례다(`MonsterStat`).
         PROPERTY( Required, Name = "stats", Min = 1 )
@@ -363,7 +363,7 @@ namespace sw
         hashed_string _area{};
         PROPERTY( Name = "time" )
         vector<hashed_string> _times{}; ///< 비어 있으면 아무 때나
-        PROPERTY( RepeatedElement, Name = "Slot" )
+        PROPERTY( XMLForm = Repeated, Name = "Slot" )
         vector<MonsterEncounterSlot> _slots{};
     };
 

@@ -102,8 +102,8 @@ namespace sw
 
         PROPERTY( Required, Name = "_selector" )
         string _selector{};
-        PROPERTY( ExtraAttributes )
-        vector<NamedText> _entries{};
+        PROPERTY()
+        ExtraAttributeList<NamedText> _entries{};
     };
 
     /** @brief `<Rule>` 의 자식 원소(구조체 스타일 필드 하나)입니다. 속성은 그 구조체의 칸이라 열린 이름 목록이 받는다. */
@@ -112,8 +112,8 @@ namespace sw
     {
         REFLECT_BODY();
 
-        PROPERTY( ExtraAttributes )
-        vector<NamedText> _entries{};
+        PROPERTY()
+        ExtraAttributeList<NamedText> _entries{};
     };
 
     /** @struct UIStyleRule @brief 선택자 하나와 필드들입니다. */

@@ -124,7 +124,7 @@ namespace sw
     {
         REFLECT_BODY();
 
-        PROPERTY( ElementText )
+        PROPERTY( XMLForm = Text )
         string _text;
     };
 

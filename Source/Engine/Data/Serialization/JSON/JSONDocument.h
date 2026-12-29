@@ -190,7 +190,7 @@ namespace sw
         string describe() const;
         /** @brief 다른 핸들의 값을 이 노드에 복사합니다. */
         void assignFrom( const JSONValue& other ) const;
-        /** @brief JSON 값 하나의 원문 @p jsonText 를 이 노드에 넣습니다(`PROPERTY( RawJSON )` 칸의 쓰기). JSON 이 아니면 false 이고 노드는 그대로입니다. */
+        /** @brief JSON 값 하나의 원문 @p jsonText 를 이 노드에 넣습니다(`RawJSONText` 칸의 쓰기). JSON 이 아니면 false 이고 노드는 그대로입니다. */
         [[nodiscard]] bool assignRawText( string_view jsonText ) const;
 
         // ------------------------------------------------------------------------------

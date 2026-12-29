@@ -1,4 +1,4 @@
-// EXPECT-ERROR: ListPlaceOnSetOrMapType::_setTag' - the field must be a list. Write ChildElement for one struct
+// EXPECT-ERROR: ListPlaceOnSetOrMapType::_setTag' - the field must be a list.
 // EXPECT-ERROR: ListPlaceOnSetOrMapType::_setMark' - the field must be a list. Write Required for one value
 // EXPECT-ERROR: ListPlaceOnSetOrMapType::_valueMap' - a set, a map or a nested container has no rows
 #pragma once
@@ -15,7 +15,7 @@ namespace sw::fixture
     struct ListPlaceOnSetOrMapType
     {
         REFLECT_BODY();
-        PROPERTY( RepeatedElement )
+        PROPERTY( XMLForm = Repeated )
         set<string> _setTag;
         PROPERTY( NonEmpty )
         set<string> _setMark;

@@ -1106,7 +1106,7 @@ SW_TEST_CASE( ReflectionContainersTest, AttributeTextListReadsStructsVectorsAndF
 }
 
 /**
- * @brief [ReflectionContainersTest] 선언하지 않은 이름의 속성은 `PROPERTY( ExtraAttributes )` 목록이 적은 차례대로 받는다
+ * @brief [ReflectionContainersTest] 선언하지 않은 이름의 속성은 `ExtraAttributeList` 가 적은 차례대로 받는다
  * @details 선언한 칸이 먼저다. 못 읽은 값은 오류이고 목록에 남지 않으며, 다른 스키마가 맡은 이름은 들지 않는다.
  */
 SW_TEST_CASE( ReflectionContainersTest, ExtraAttributesCollectUndeclaredNames )
@@ -1162,7 +1162,7 @@ SW_TEST_CASE( ReflectionContainersTest, FieldNameWinsOverOtherReaderPredicate )
 }
 
 /**
- * @brief [ReflectionContainersTest] 자식 원소는 자식 원소 칸(`ChildElement` · `RepeatedElement`)의 이름만 받는다(`XMLFields::hasOnlyFieldChildren`)
+ * @brief [ReflectionContainersTest] 자식 원소는 자식 원소 칸(`ChildElement` · `XMLForm = Repeated`)의 이름만 받는다(`XMLFields::hasOnlyFieldChildren`)
  * @details 결함이면 철자가 틀린 자식 원소나 자식으로 적은 속성 칸이 읽히지 않은 채 지나가 그 내용이 조용히 빠진다.
  */
 SW_TEST_CASE( ReflectionContainersTest, FieldChildrenAcceptOnlyDeclaredNames )
@@ -1194,7 +1194,7 @@ SW_TEST_CASE( ReflectionContainersTest, FieldChildrenAcceptOnlyDeclaredNames )
 }
 
 /**
- * @brief [ReflectionContainersTest] 자식 원소 칸(`ChildElement` · `ItemElement` · `RepeatedElement`)은 구조체 · 선택 구조체 · 감싼 목록 · 글 줄 · 되풀이하는 원소를 읽고, 쓴 글을 다시 읽으면 같다
+ * @brief [ReflectionContainersTest] 자식 원소 칸(`ChildElement` · `ItemElement` · `XMLForm = Repeated`)은 구조체 · 선택 구조체 · 감싼 목록 · 글 줄 · 되풀이하는 원소를 읽고, 쓴 글을 다시 읽으면 같다
  * @details 빈 단일 원소(`<target/>`)는 안 적은 것이다 — 부모와의 차이 파일이 물려받은 원소를 그렇게 비운다. 결함이면 원소마다 손 파서가 다시 생긴다.
  */
 SW_TEST_CASE( ReflectionContainersTest, ChildElementsRoundTrip )
@@ -1332,7 +1332,7 @@ SW_TEST_CASE( ReflectionContainersTest, WriteEveryAttributeLeavesChildElementsTo
 }
 
 /**
- * @brief [ReflectionContainersTest] 본문 칸(`PROPERTY( ElementText )`)은 원소의 글을 읽고 쓴다. 빈 본문은 적지 않은 것이고, 본문 칸 이름의 속성은 모르는 이름이다
+ * @brief [ReflectionContainersTest] 본문 칸(`PROPERTY( XMLForm = Text )`)은 원소의 글을 읽고 쓴다. 빈 본문은 적지 않은 것이고, 본문 칸 이름의 속성은 모르는 이름이다
  * @details 결함이면 속성과 본문을 함께 가진 원소(타일맵 셀 · 데이터 레이어)가 본문만 손 읽기로 돌아간다.
  */
 SW_TEST_CASE( ReflectionContainersTest, ElementTextReadsAndWritesTheBody )
@@ -1426,33 +1426,33 @@ SW_TEST_CASE( ReflectionContainersTest, TypeKeyedRowReadsItsOpenNamesAsAStruct )
 }
 
 /**
- * @brief [ReflectionContainersTest] 원문 칸(`PROPERTY( RawJSON )`)은 JSON 값을 적힌 형식 그대로 받고 그 값으로 다시 쓴다 — 글의 따옴표 · 불리언 · 배열 · null 이 글로 뭉개지지 않는다
+ * @brief [ReflectionContainersTest] 원문 칸(`RawJSONText`)은 JSON 값을 적힌 형식 그대로 받고 그 값으로 다시 쓴다 — 글의 따옴표 · 불리언 · 배열 · null 이 글로 뭉개지지 않는다
  * @details 결함이면 이 빌드가 모르는 설정 값(`"true"` 와 `true`)을 다시 쓸 때 형식이 바뀐다.
  */
 SW_TEST_CASE( ReflectionContainersTest, RawJSONKeepsTheWrittenValue )
 {
     const auto [read, bRead] = sw::JSONFields::readText<sw::RawJSONSubject>( R"({ "body": { "a": [ 1, "2" ] }, "text": "true", "flag": true, "none": null, "list": [ 1, 2 ] })", "Row" );
     SW_REQUIRE_TRUE( bRead );
-    SW_EXPECT_EQUAL( sw::string( R"({"a":[1,"2"]})" ), read._body );
+    SW_EXPECT_EQUAL( sw::string( R"({"a":[1,"2"]})" ), read._body._text );
     SW_REQUIRE_EQUAL( size_t{ 4 }, read._rests.size() );
     const sw::string expectedArray[] = { R"("true")", "true", "null", "[1,2]" };
     for ( size_t index = 0; index < SW_COUNT_OF( expectedArray ); ++index )
     {
-        SW_EXPECT_EQUAL( expectedArray[index], read._rests[index]._rawJSON );
+        SW_EXPECT_EQUAL( expectedArray[index], read._rests[index]._rawJSON._text );
     }
 
     // 배열은 글 처리기의 `1,2` 꼴로 읽히지 않는다. 쓰기는 원문의 값을 싣고, 빈 원문은 키를 쓰지 않는다.
     for ( const utf8* pRaw : { "[1,2]", R"("true")", "7" } )
     {
         sw::RawJSONSubject written;
-        written._body                  = pRaw;
+        written._body._text            = pRaw;
         const sw::expected<sw::string> text = sw::JSONSerializer::serialize( &written, *sw::RawJSONSubject::StaticType() );
         SW_REQUIRE_TRUE( text.has_value() );
         sw::JSONDocument document;
         SW_REQUIRE_TRUE( document.parse( *text ) );
         SW_EXPECT_EQUAL( sw::string( pRaw ), document.getRoot().get( "body" ).describe() );
         const auto [reread, bReread] = sw::JSONFields::readProperties<sw::RawJSONSubject>( document.getRoot(), "Row" );
-        SW_EXPECT_TRUE( bReread && reread._body == written._body );
+        SW_EXPECT_TRUE( bReread && reread._body.hasSameText( written._body ) );
     }
     const sw::RawJSONSubject       blank;
     const sw::expected<sw::string> blankText = sw::JSONSerializer::serialize( &blank, *sw::RawJSONSubject::StaticType() );
@@ -1461,7 +1461,7 @@ SW_TEST_CASE( ReflectionContainersTest, RawJSONKeepsTheWrittenValue )
 
     SW_EXPECT_LOG( "JSONSerializer.RawTextInvalid" );
     sw::RawJSONSubject broken;
-    broken._body = "{ x";
+    broken._body._text = "{ x";
     SW_EXPECT_TRUE( sw::JSONSerializer::serialize( &broken, *sw::RawJSONSubject::StaticType() ).has_value() );
 }
 
@@ -1603,11 +1603,11 @@ SW_TEST_CASE( ReflectionContainersTest, JSONWriteRoundTripsThroughTheKeyRules )
     SW_EXPECT_TRUE( rawRoot.get( "flag" ).isBool() && rawRoot.get( "text" ).isString() && rawRoot.get( "none" ).isNull() );
     const auto [rawReread, bRawReread] = sw::JSONFields::readProperties<sw::RawJSONSubject>( rawRoot, "Row" );
     SW_REQUIRE_TRUE( bRawReread );
-    SW_EXPECT_EQUAL( raw._body, rawReread._body );
+    SW_EXPECT_EQUAL( raw._body._text, rawReread._body._text );
     SW_REQUIRE_EQUAL( raw._rests.size(), rawReread._rests.size() );
     for ( size_t index = 0; index < raw._rests.size(); ++index )
     {
-        SW_EXPECT_EQUAL( raw._rests[index]._rawJSON, rawReread._rests[index]._rawJSON );
+        SW_EXPECT_EQUAL( raw._rests[index]._rawJSON._text, rawReread._rests[index]._rawJSON._text );
     }
 
     // 바깥 키는 앞 밑줄째, 수는 손으로 적은 꼴(0.27)로 쓴다.

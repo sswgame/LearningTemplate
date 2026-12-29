@@ -1166,6 +1166,13 @@ namespace sw
             output._flags.emplace_back( "HasMinRange" );
         if ( prop._bHasMaxRange != SW_FALSE )
             output._flags.emplace_back( "HasMaxRange" );
+        // 칸 형식 · `XMLForm` 의 낱말에서 온 XML 자리다(낱말은 `DeclarationValidator::validatePropertyFlags` 가 먼저 봤다).
+        if ( prop._bExtraAttributes != SW_FALSE )
+            output._flags.emplace_back( "ExtraAttributes" );
+        if ( prop.isRepeatedElement() )
+            output._flags.emplace_back( "RepeatedElement" );
+        if ( prop.isElementText() )
+            output._flags.emplace_back( "ElementText" );
 
         string textTable( "nullptr" );
         if ( output._texts.empty() == false )

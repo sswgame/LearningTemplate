@@ -1,4 +1,4 @@
-// EXPECT-ERROR: the field must be a list. Write ChildElement for one struct
+// EXPECT-ERROR: PROPERTY( XMLForm = Repeated ) on
 #pragma once
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
@@ -11,7 +11,7 @@ namespace sw::fixture
     struct RepeatedElementOnScalarType
     {
         REFLECT_BODY();
-        PROPERTY( RepeatedElement )
+        PROPERTY( XMLForm = Repeated )
         int32 _value{ 0 };
     };
 } // namespace sw::fixture

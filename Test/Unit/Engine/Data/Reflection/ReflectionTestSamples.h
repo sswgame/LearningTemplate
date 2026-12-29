@@ -22,6 +22,7 @@
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Base/EngineMinimal.h"
+#include "Engine/Data/Serialization/JSON/RawJSONText.h"
 #include "Engine/Data/Serialization/Serializer/ReflectedAny.h"
 #include "Engine/Data/Serialization/Serializer/SecretText.h"
 #include "Engine/Data/Serialization/XML/NamedText.h"
@@ -1248,8 +1249,8 @@ namespace sw
 
         PROPERTY()
         int32 _limit{ 1 };
-        PROPERTY( ExtraAttributes )
-        vector<TextListEntrySubject> _entries{};
+        PROPERTY()
+        ExtraAttributeList<TextListEntrySubject> _entries{};
     };
 
     /** @brief 칸이 수 목록 하나뿐인 줄 샘플입니다(`<Frame>0.1; 0.2</Frame>`). */
@@ -1302,9 +1303,9 @@ namespace sw
         vector<ElementRowSubject> _nodes{};
         PROPERTY( ChildElement, ItemElement = "Frame", Name = "frames" )
         vector<ElementTextRowSubject> _frames{};
-        PROPERTY( RepeatedElement, Name = "clip" )
+        PROPERTY( XMLForm = Repeated, Name = "clip" )
         vector<ElementRowSubject> _clips{};
-        PROPERTY( RepeatedElement, Name = "level" )
+        PROPERTY( XMLForm = Repeated, Name = "level" )
         vector<ElementRangedRowSubject> _levels{};
         PROPERTY( ChildElement, NonEmpty, Name = "marks" )
         vector<hashed_string> _marks{};
@@ -1318,8 +1319,8 @@ namespace sw
 
         PROPERTY( Required )
         string _type{};
-        PROPERTY( ExtraAttributes )
-        vector<NamedText> _arguments{};
+        PROPERTY()
+        ExtraAttributeList<NamedText> _arguments{};
     };
 
     /** @brief 이름과 JSON 원문을 받는 열린 이름 원소 샘플입니다. */
@@ -1330,20 +1331,20 @@ namespace sw
 
         PROPERTY()
         string _key{};
-        PROPERTY( RawJSON )
-        string _rawJSON{};
+        PROPERTY()
+        RawJSONText _rawJSON{};
     };
 
-    /** @brief JSON 원문 칸(`PROPERTY( RawJSON )`)과 원문을 받는 열린 이름 목록 샘플입니다(`ReflectionContainersTest.RawJSONKeepsTheWrittenValue`). */
+    /** @brief JSON 원문 칸(`RawJSONText`)과 원문을 받는 열린 이름 목록 샘플입니다(`ReflectionContainersTest.RawJSONKeepsTheWrittenValue`). */
     REFLECT()
     struct RawJSONSubject
     {
         REFLECT_BODY();
 
-        PROPERTY( Name = "body", RawJSON )
-        string _body{};
-        PROPERTY( Name = "rest", ExtraAttributes )
-        vector<RawJSONEntrySubject> _rests{};
+        PROPERTY( Name = "body" )
+        RawJSONText _body{};
+        PROPERTY( Name = "rest" )
+        ExtraAttributeList<RawJSONEntrySubject> _rests{};
     };
 
     /** @brief 맵 · optional 칸이 담는 구조체 샘플입니다(`StructMapSubject`). */
@@ -1372,7 +1373,7 @@ namespace sw
         optional<StructMapValueSubject> _choice{};
     };
 
-    /** @brief 속성과 본문 칸(`PROPERTY( ElementText )`)을 함께 가진 원소 샘플입니다(`ReflectionContainersTest.ElementTextReadsAndWritesTheBody`). */
+    /** @brief 속성과 본문 칸(`PROPERTY( XMLForm = Text )`)을 함께 가진 원소 샘플입니다(`ReflectionContainersTest.ElementTextReadsAndWritesTheBody`). */
     REFLECT()
     struct ElementTextSubject
     {
@@ -1380,7 +1381,7 @@ namespace sw
 
         PROPERTY()
         hashed_string _name{};
-        PROPERTY( ElementText )
+        PROPERTY( XMLForm = Text )
         vector<int32> _values{};
     };
 
@@ -1390,7 +1391,7 @@ namespace sw
     {
         REFLECT_BODY();
 
-        PROPERTY( Required, ElementText )
+        PROPERTY( Required, XMLForm = Text )
         string _text{};
     };
 } // namespace sw

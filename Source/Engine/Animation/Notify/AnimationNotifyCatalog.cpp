@@ -68,8 +68,8 @@ namespace sw
         hashed_string _notify{};
         PROPERTY( Required, Name = "handler" )
         hashed_string _handlerName{};
-        PROPERTY( ExtraAttributes )
-        vector<NamedText> _arguments{};
+        PROPERTY()
+        ExtraAttributeList<NamedText> _arguments{};
     };
 
     namespace

@@ -157,7 +157,7 @@ namespace sw
         MonsterStatsDef _stats{}; ///< `<Stats>`
         PROPERTY( ChildElement, Name = "AI" )
         MonsterAIDef _ai{}; ///< `<AI>`
-        PROPERTY( RepeatedElement, Name = "Shot" )
+        PROPERTY( XMLForm = Repeated, Name = "Shot" )
         vector<MonsterShotDef> _shots{}; ///< 한 번 쏠 때 나가는 탄 목록. 비어 있으면 쏘지 않는다
 
         /** @brief 모습 프리팹입니다(`<Monster prefab="guid:...">`). 프리팹의 첫 메시가 몸 반지름으로 늘어 보입니다. 비면 뷰의 공통 프리팹을 씁니다. */

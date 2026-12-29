@@ -39,7 +39,7 @@ namespace sw
          *          `PROPERTY( Required )` 칸이 빠지면 오류이고, 모르는 키 · 읽지 못한 값 · `Min`/`Max` 밖 값도 이름과 함께 오류다.
          *          리플렉션 구조체 칸은 객체를 받아 같은 규칙으로 들어간다. 구조체의 `vector` · `deque` 칸은 객체 배열을 받아 원소마다 같은 규칙으로 들어가고, 오류 글 · 무시 목록에 `<키>[<번호>]` 를 싣는다.
          *          구조체의 `map` 칸은 멤버 이름이 키(글 · 열거자 이름)인 객체를 받고 출처는 `<키>.<멤버>` 다. 구조체의 `optional` 칸은 객체를 받으며 null 은 값 없음이고, 덮어쓰기 읽기는 이미 있는 값 위에 얹는다. 벡터 · 색 칸(`float3` · `float4` · `quaternion`)은 글 `"1,2,3"`, 숫자 배열 `[1, 2, 3]`, 축 객체 `{"x":1,"y":2,"z":3}` 를 모두 받는다.
-         *          선언하지 않은 키는 열린 이름 목록(`PROPERTY( ExtraAttributes )`)이 있으면 그 목록이 받고(글 · 수는 그 글, 배열 · 객체는 한 줄 JSON 글, 값 칸이 `PROPERTY( RawJSON )` 이면 모두 원문), 공용 머리(`XMLFields::isCommonHeaderName`)는 늘 받는다.
+         *          선언하지 않은 키는 열린 이름 목록(`ExtraAttributeList`)이 있으면 그 목록이 받고(글 · 수는 그 글, 배열 · 객체는 한 줄 JSON 글, 값 칸이 `RawJSONText` 이면 모두 원문), 공용 머리(`XMLFields::isCommonHeaderName`)는 늘 받는다.
          * @return 오류가 하나도 없으면 true 입니다. 오류가 있어도 읽을 수 있는 칸은 채웁니다.
          */
         [[nodiscard]] static bool readProperties( const JSONValue& object, void* pInstance, const void* pDefaults, const TypeInfo& typeInfo, string_view sourceName );
@@ -57,7 +57,7 @@ namespace sw
         /**
          * @brief 엔진 데이터 JSON 글 @p jsonText 의 뿌리 객체를 새 `TDef{}` 로 읽습니다(`readProperties` 규칙). 로더의 입구다 — 문서(`JSONDocument`)를 들지 않고 값은 모두 칸으로 받는다.
          * @details 구문 오류는 문서가, 객체가 아닌 뿌리 · 칸 오류는 칸 읽기가 @p sourceName 과 함께 로그로 알린다. 종류 키가 형식을 고르는 줄은 머리 구조체의
-         *          열린 이름 목록(`PROPERTY( ExtraAttributes )`)으로 받아 `readNamedValues` 로 그 종류의 구조체에 읽는다.
+         *          열린 이름 목록(`ExtraAttributeList`)으로 받아 `readNamedValues` 로 그 종류의 구조체에 읽는다.
          */
         template <typename TDef>
         [[nodiscard]] static PropertyReadResult<TDef> readText( string_view jsonText, string_view sourceName )
@@ -76,7 +76,7 @@ namespace sw
         }
         /**
          * @brief JSON 배열 글 @p jsonText 의 원소마다 새 `TRow{}` 에 읽어 @p outRows 에 담습니다(`readProperties` 규칙, 오류 글의 출처는 `<sourceName>[<번호>]`).
-         * @details 줄이 자기 형식의 줄 목록을 품는 나무(반복 · 고르기 단계)는 품은 목록을 열린 이름 목록(`PROPERTY( ExtraAttributes )`)의 글로 받아 이 입구로 다시 읽는다 —
+         * @details 줄이 자기 형식의 줄 목록을 품는 나무(반복 · 고르기 단계)는 품은 목록을 열린 이름 목록(`ExtraAttributeList`)의 글로 받아 이 입구로 다시 읽는다 —
          *          자기 형식의 목록을 칸으로 든 구조체를 두지 않는다. 읽지 못한 줄이 있으면 false 이고 @p outRows 는 그대로입니다.
          */
         template <typename TRow>
@@ -89,9 +89,9 @@ namespace sw
             return true;
         }
         /**
-         * @brief 열린 이름 목록 @p entries(`PROPERTY( ExtraAttributes )`, 값 칸은 `PROPERTY( RawJSON )`)를 객체 하나의 키로 보고 새 `TDef{}` 에 읽습니다(`readProperties` 규칙).
+         * @brief 열린 이름 목록 @p entries(`ExtraAttributeList`, 값 칸은 `RawJSONText`)를 객체 하나의 키로 보고 새 `TDef{}` 에 읽습니다(`readProperties` 규칙).
          * @details 종류 키가 줄의 형식을 고르는 설정(온라인 제공자 항목)이 머리와 나머지를 한 번에 받은 뒤 고른 형식으로 읽는다. 값이 원문이라 글 `"1200"` 과 수 `1200` 이 갈린 채 칸에 온다.
-         *          @p TEntry 는 글 칸 `_name` · `_value` 를 가진 원소 구조체다(글만 담는 목록은 `XMLFields::readNamedValues`).
+         *          @p TEntry 는 이름 칸 `_name` 과 원문 칸 `_value` 를 가진 원소 구조체다(글만 담는 목록은 `XMLFields::readNamedValues`).
          */
         template <typename TDef, typename TEntry>
         [[nodiscard]] static PropertyReadResult<TDef> readNamedValues( const vector<TEntry>& entries, string_view sourceName )
@@ -100,7 +100,7 @@ namespace sw
             texts.reserve( entries.size() );
             for ( const TEntry& entry : entries )
             {
-                texts.push_back( NamedText{ entry._name, entry._value } );
+                texts.push_back( NamedText{ entry._name, entry._value._text } );
             }
             PropertyReadResult<TDef> result{};
             result._bValid = readNamedTexts( texts, sourceName, &result._value, *TDef::StaticType() );
@@ -164,7 +164,7 @@ namespace sw
          *          @p pDefaults 가 없으면 모든 칸을 쓴다(`writeEveryField`).
          *          구조체 칸은 객체로, 구조체의 `vector` · `deque` 칸은 객체 배열로, 구조체의 `map` 칸은 멤버 이름이 키인 객체로 들어가 같은 규칙으로 쓴다(원소는 모든 칸을 쓴다).
          *          빈 `optional` 칸은 키를 쓰지 않는다. 벡터 · 색 칸은 글(`"1,2,3"`)로 쓴다(직렬화기와 같다, 읽기는 글 · 배열 · 축 객체를 모두 받는다).
-         *          열린 이름 목록(`PROPERTY( ExtraAttributes )`)은 원소마다 제 이름의 키로 쓴다(값 칸이 `RawJSON` 이면 원문, 아니면 글).
+         *          열린 이름 목록(`ExtraAttributeList`)은 원소마다 제 이름의 키로 쓴다(값 칸이 `RawJSONText` 이면 원문, 아니면 글).
          *          비밀을 품은 칸은 쓰지 않고 `JSONFields.SecretNotWritten` 으로 알린다. @p object 가 이미 객체면 다른 키는 그대로 둔다(주인이 문서째 쓰는 키와 한 객체에 쓴다).
          */
         static void writeProperties( const JSONValue& object, const void* pInstance, const void* pDefaults, const TypeInfo& typeInfo );

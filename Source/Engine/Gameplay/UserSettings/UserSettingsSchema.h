@@ -141,7 +141,7 @@ namespace sw
         string _descriptionKey{}; ///< 설명 로컬라이제이션 키(없으면 빈 글)
         PROPERTY( Name = "default" )
         string _defaultValue{}; ///< 정규화한 기본값입니다(게임 프리셋 덮어쓰기 전).
-        PROPERTY( RepeatedElement, Name = "Option" )
+        PROPERTY( XMLForm = Repeated, Name = "Option" )
         vector<UserSettingOption> _choices{}; ///< 열거형 선택지(공급자를 쓰면 빈 목록)
         PROPERTY( Name = "optionsFrom" )
         hashed_string _optionProvider{}; ///< 런타임 선택지 공급자 이름(`optionsFrom`)
@@ -149,7 +149,7 @@ namespace sw
         hashed_string _targetName{}; ///< 대상 이름(전역 변수 이름 또는 핸들러 이름). 종류는 `targetType` 칸이 정한다
         PROPERTY( Name = "param" )
         string _targetParam{}; ///< 핸들러에 넘기는 인자입니다(`param`, 예: 버스 이름, 액션 이름).
-        PROPERTY( RepeatedElement, Name = "EnabledWhen" )
+        PROPERTY( XMLForm = Repeated, Name = "EnabledWhen" )
         vector<UserSettingCondition> _enabledConditions{}; ///< 모두 참일 때만 켜집니다(`<EnabledWhen setting value/>` 자식)
         PROPERTY( Name = "platforms" )
         vector<UserSettingPlatform> _platforms{}; ///< 그 플랫폼에서만 보이고 적용됩니다. 비면 모든 플랫폼이다
@@ -212,7 +212,7 @@ namespace sw
 
         PROPERTY( Required )
         hashed_string _name{}; ///< 번들 설정(`graphics.quality`)의 선택지 이름입니다.
-        PROPERTY( RepeatedElement, Name = "Value" )
+        PROPERTY( XMLForm = Repeated, Name = "Value" )
         vector<ScalabilityPresetValue> _values{};
     };
 
@@ -257,9 +257,9 @@ namespace sw
         hashed_string _settingID{};
         PROPERTY( Name = "custom" )
         string _customValue{};
-        PROPERTY( RepeatedElement, Name = "Preset" )
+        PROPERTY( XMLForm = Repeated, Name = "Preset" )
         vector<ScalabilityPresetDef> _presets{};
-        PROPERTY( RepeatedElement, Name = "AutoDetect" )
+        PROPERTY( XMLForm = Repeated, Name = "AutoDetect" )
         vector<ScalabilityAutoDetectRule> _autoDetectRules{}; ///< 적은 차례대로 본다(조건을 모두 넘는 첫 규칙이 이긴다)
         PROPERTY()
         hashed_string _autoDetectFallback{}; ///< 어느 규칙에도 맞지 않을 때의 프리셋입니다.

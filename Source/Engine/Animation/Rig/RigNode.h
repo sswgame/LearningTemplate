@@ -122,7 +122,7 @@ namespace sw
     {
         REFLECT_BODY();
 
-        PROPERTY( RepeatedElement, Name = "item" )
+        PROPERTY( XMLForm = Repeated, Name = "item" )
         vector<RigTargetParams> _targets{};
     };
 

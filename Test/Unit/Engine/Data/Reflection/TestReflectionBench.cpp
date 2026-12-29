@@ -170,7 +170,7 @@ SW_TEST_CASE( ReflectionBenchTest, CallWithTextCost, ._pTags = "bench", ._pDisab
 /**
  * @brief [ReflectionBenchTest] 구조체 원소 1 천 · 1 만 개 목록을 든 XML 문서를 해석하는 비용과, 해석한 문서에서 형식으로 읽는 비용(원소당 ns)을 잽니다.
  * @details 두 크기의 원소당 값이 같아야 한다. 원소마다 형제를 처음부터 훑으면 원소 수를 따라 는다.
- *          자식 원소로 적는 목록 둘(부모 바로 아래에 되풀이하는 `RepeatedElement`, 감싼 원소 안에 적는 `ItemElement`)도 같은 크기로 잰다 — 카탈로그 · 에셋 파일이 줄을 이렇게 적는다.
+ *          자식 원소로 적는 목록 둘(부모 바로 아래에 되풀이하는 `XMLForm = Repeated`, 감싼 원소 안에 적는 `ItemElement`)도 같은 크기로 잰다 — 카탈로그 · 에셋 파일이 줄을 이렇게 적는다.
  */
 SW_TEST_CASE( ReflectionBenchTest, ReadXMLListCost, ._pTags = "bench", ._pDisabledReason = "bench - Release 에서 --test-run-disabled 로 돌린다", ._timeout = Duration::fromSeconds( 600 ) )
 {
@@ -209,7 +209,7 @@ SW_TEST_CASE( ReflectionBenchTest, ReadXMLListCost, ._pTags = "bench", ._pDisabl
         const utf8*                                     _pName;
         vector<ElementRowSubject> ElementFieldSubject::*_pList;
     };
-    static const ElementListCase kCases[] = { { "RepeatedElement", &ElementFieldSubject::_clips }, { "ItemElement", &ElementFieldSubject::_nodes } };
+    static const ElementListCase kCases[] = { { "Repeated", &ElementFieldSubject::_clips }, { "ItemElement", &ElementFieldSubject::_nodes } };
     for ( const ElementListCase& cases : kCases )
     {
         for ( const int32 elementCount : kElementCounts )

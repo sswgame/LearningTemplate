@@ -9,6 +9,7 @@
 #include "Engine/Data/Content/AssetID.h"
 #include "Engine/Data/Serialization/Format/SchemaOrphanValue.h"
 #include "Engine/Data/Serialization/JSON/JSONDocument.h"
+#include "Engine/Data/Serialization/JSON/RawJSONText.h"
 #include "Engine/Data/Serialization/Serializer/ContainerVisitor.h"
 #include "Engine/Data/Serialization/Serializer/JSONSerializer.h"
 #include "Engine/Data/Serialization/Serializer/PropertyConstraints.h"
@@ -29,11 +30,11 @@ namespace sw
     {
         struct JSONFieldsInternal
         {
-            /** @brief 열린 이름 목록 @p extra 의 값 칸이 원문(`PROPERTY( RawJSON )`)이면 true 입니다. */
+            /** @brief 열린 이름 목록 @p extra 의 값 칸이 원문(`RawJSONText`)이면 true 입니다. */
             [[nodiscard]] static bool hasRawValue( const PropertyInfo& extra, const SerializeContext& context )
             {
                 const TypeInfo* const pElementType = ValueSerializer::findNestedObjectType( extra._container._elementTypeName, extra.findElementBinding(), context );
-                return pElementType != nullptr && pElementType->getProperties().size() >= 2 && pElementType->getProperties()[1]._metadata->hasFlag( PropertyMetadataFlag::RawJSON );
+                return pElementType != nullptr && pElementType->getProperties().size() >= 2 && RawJSONText::isRawType( pElementType->getProperties()[1]._typeName );
             }
 
             /** @brief 원소(맵은 값)가 리플렉션 구조체인 칸(vector · deque · optional · map)이면 그 형식입니다. 고정 배열 · set · 겹친 컨테이너 · 구조체가 아닌 원소는 nullptr 이고 직렬화기가 읽는다. */
@@ -78,14 +79,12 @@ namespace sw
             }
 
             /**
-             * @brief 바깥 문서 값 @p field 의 JSON 형식이 칸 @p prop 의 형식(글 · 불리언 · 정수 · 실수)과 맞는지 봅니다. 내장 스칼라가 아닌 칸(열거 · 구조체 · 벡터 · 시간 · 컨테이너)은 늘 true 이고 그 읽기가 본다.
+             * @brief 바깥 문서 값 @p field 의 JSON 형식이 칸 @p prop 의 형식(글 · 불리언 · 정수 · 실수)과 맞는지 봅니다. 내장 스칼라가 아닌 칸(열거 · 구조체 · 벡터 · 시간 · 컨테이너 · JSON 원문)은 늘 true 이고 그 읽기가 본다.
              * @details 글 처리기는 숫자 · 객체를 덤프한 글도, 수 처리기는 숫자 글도 받는다. 그대로 두면 서명한 클레임의 `iss` 자리에 숫자가 와도 읽힌다.
              *          `PROPERTY( LooseNumber )` 칸만 글 칸이 정수를, 수 칸이 글을 받는다(그 글은 수 처리기가 읽는다). 설정 파일 읽기는 이 검사를 거치지 않는다.
              */
             [[nodiscard]] static bool matchesExternalShape( const JSONValue& field, const PropertyInfo& prop, const SerializeContext& context )
             {
-                if ( prop._metadata->hasFlag( PropertyMetadataFlag::RawJSON ) )
-                    return true; // 원문 칸은 어떤 값이든 받는다
                 const ISequenceContainerWrapper* const pOptional = PropertySerializer::findOptional( prop );
                 if ( pOptional != nullptr && field.isNull() )
                     return true; // null 은 빈 optional 이다
@@ -117,7 +116,7 @@ namespace sw
                 }
             }
 
-            /** @brief 열린 이름 목록 칸 @p prop 의 원소마다 제 이름의 키를 씁니다(`readKeys` 가 선언하지 않은 키를 받는 자리의 짝). 값 칸이 원문(`RawJSON`)이면 원문, 아니면 글입니다. */
+            /** @brief 열린 이름 목록 칸 @p prop 의 원소마다 제 이름의 키를 씁니다(`readKeys` 가 선언하지 않은 키를 받는 자리의 짝). 값 칸이 원문(`RawJSONText`)이면 원문, 아니면 글입니다. */
             static void writeExtraKeys( const JSONValue& object, const PropertyInfo& prop, const void* pInstance, const SerializeContext& context )
             {
                 const ISequenceContainerWrapper* const pSequence    = prop.findFlatSequence();
@@ -125,7 +124,7 @@ namespace sw
                 if ( pElementType == nullptr || pElementType->getProperties().size() < 2 )
                     return;
                 const PropertyListView properties   = pElementType->getProperties();
-                const bool             bRaw         = properties[1]._metadata->hasFlag( PropertyMetadataFlag::RawJSON );
+                const bool             bRaw         = RawJSONText::isRawType( properties[1]._typeName );
                 const void* const      pContainer   = prop.getRawPointer( pInstance );
                 const size_t           elementCount = pSequence->getSize( pContainer );
                 for ( size_t elementIndex = 0; elementIndex < elementCount; ++elementIndex )
@@ -137,8 +136,7 @@ namespace sw
                         object.set( name ).setString( PropertySerializer::formatPropertyText( properties[1], element, context ) );
                         continue;
                     }
-                    // 원문 칸은 글 처리기를 거치지 않는다(읽기 `XMLFields::appendExtraAttribute` 와 같다).
-                    const string& rawText = *static_cast<const string*>( properties[1].getRawPointer( element.get() ) );
+                    const string& rawText = static_cast<const RawJSONText*>( properties[1].getRawPointer( element.get() ) )->_text;
                     if ( object.set( name ).assignRawText( rawText ) == false )
                         SW_LOG_ERROR_ID( "JSONFields.RawTextInvalid", "'%#' 의 원문이 JSON 이 아니라 null 로 썼다", name );
                 }
@@ -300,7 +298,7 @@ namespace sw
             keyNames.push_back( XMLFields::getAttributeName( prop ) );
         }
 
-        // 선언하지 않은 키를 받는 목록 칸(`PROPERTY( ExtraAttributes )`)이다 — XML 속성 읽기와 같은 규칙으로 제 칸 이름으로는 읽지 않는다.
+        // 선언하지 않은 키를 받는 목록 칸(`ExtraAttributeList`)이다 — XML 속성 읽기와 같은 규칙으로 제 칸 이름으로는 읽지 않는다.
         optional<size_t> extraProperty;
         size_t           extraCount = 0;
         for ( size_t propIndex = 0; propIndex < properties.size(); ++propIndex )
@@ -332,7 +330,7 @@ namespace sw
                 continue;
             if ( propIndex >= properties.size() && extraProperty.has_value() )
             {
-                // 글 · 수 · 불리언은 그 글, 배열 · 객체는 한 줄 JSON 글로 받는다. null 은 적지 않은 것이다. 값 칸이 원문(RawJSON)이면 모두 원문이고 null 도 받는다. 못 읽은 값은 오류 글에 싣지 않는다(바깥 문서의 값일 수 있다).
+                // 글 · 수 · 불리언은 그 글, 배열 · 객체는 한 줄 JSON 글로 받는다. null 은 적지 않은 것이다. 값 칸이 원문(`RawJSONText`)이면 모두 원문이고 null 도 받는다. 못 읽은 값은 오류 글에 싣지 않는다(바깥 문서의 값일 수 있다).
                 const JSONValue extraField = object.get( key );
                 if ( extraField.isNull() && bExtraRaw == false )
                     continue;
@@ -425,7 +423,7 @@ namespace sw
                 }
             }
             // 숫자 꼴(배열 · 축 객체)로 못 읽으면 직렬화기에 넘긴다. 객체 값을 따로 읽는 처리기 형식이 있을 수 있다.
-            const bool bNumberShape = prop._bIsContainer == SW_FALSE && prop._metadata->hasFlag( PropertyMetadataFlag::RawJSON ) == false && ( field.isArray() || field.isObject() );
+            const bool bNumberShape = prop._bIsContainer == SW_FALSE && RawJSONText::isRawType( prop._typeName ) == false && ( field.isArray() || field.isObject() );
             const bool bNumbers     = pElementType == nullptr && bNumberShape && JSONFieldsInternal::readNumbers( field, prop, pInstance, context );
             const bool bRead        = pElementType != nullptr || bNumbers || JSONSerializer::readField( field, prop, pInstance, context ) == FieldReadResult::Read;
             if ( bWrongLength || bRead == false )
@@ -475,8 +473,7 @@ namespace sw
         {
             const JSONValue field = object.get( keyNames[propIndex] );
             // 비밀 칸의 글은 판정에 쓰이지 않는다(빈 비밀은 위에서 거절했다). 지우지 않는 `string` 사본을 만들지 않는다.
-            bOutText = field.isValid() && field.isString() && SecretTypeUtil::isSecretType( properties[propIndex]._typeName ) == false &&
-                       properties[propIndex]._metadata->hasFlag( PropertyMetadataFlag::RawJSON ) == false;
+            bOutText = field.isValid() && field.isString() && SecretTypeUtil::isSecretType( properties[propIndex]._typeName ) == false;
             if ( bOutText )
                 outText = field.asString();
             return field.isValid();

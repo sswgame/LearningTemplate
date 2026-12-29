@@ -62,7 +62,7 @@ namespace sw
     {
         REFLECT_BODY();
 
-        PROPERTY( RepeatedElement, Name = "clip" )
+        PROPERTY( XMLForm = Repeated, Name = "clip" )
         vector<AnimationSetClipParams> _clips{};
     };
 
