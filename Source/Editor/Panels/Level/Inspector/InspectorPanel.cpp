@@ -600,7 +600,9 @@ namespace sw::editor
         if ( _state._bHasParent == SW_TRUE )
         {
             ImGui::TextUnformatted( SW_LOCKEYFORMAT( "EdFormat", "Parent", TextArgumentList().addText( "parent", _state._parentName.c_str() ) ).c_str() );
-            if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonType::SmallText, SW_LOCKEY( "EdText", "Unparent" ), SW_LOCKEY( "EditorInspector", "Unparent" ) ) ) )
+            const bool bUnparent = EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonType::SmallText, SW_LOCKEY( "EdText", "Unparent" ), SW_LOCKEY( "EditorInspector", "Unparent" ) ) );
+            EditorAutomationTags::record( "inspector.unparent" );
+            if ( bUnparent )
                 _viewModel.detachObjectFromParent( _state._objectID );
         }
         else
