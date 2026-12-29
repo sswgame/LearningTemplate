@@ -49,7 +49,7 @@ namespace
     };
 } // namespace
 
-/** @brief [VFXEmitterClockTest] 3600 단계 밀린 재생을 다시 실으면 디스패치할 단계가 수명 창 이하로 줄고, 그 뒤 일정은 처음부터 돈 시계와 같습니다(RN-9). */
+/** @brief [VFXEmitterClockTest] 3600 단계 밀린 재생을 다시 실으면 디스패치할 단계가 수명 창 이하로 줄고, 그 뒤 일정은 처음부터 돈 시계와 같습니다. */
 SW_TEST_CASE( VFXEmitterClockTest, SkipExpiredStepsKeepsScheduleWithinLifetimeWindow )
 {
     const float32                         step   = constant::time::kDefaultFixedStepSeconds;

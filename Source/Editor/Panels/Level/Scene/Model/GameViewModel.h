@@ -62,7 +62,7 @@ namespace sw::editor
         void forwardDetachedKeyboard( bool bForward, const vector<RawInputEvent>& listEvent );
 
         /**
-         * @brief 게임 뷰의 디버그 드로우 겹치기를 켜거나 끕니다(서버 디버깅 S6).
+         * @brief 게임 뷰의 디버그 드로우 겹치기를 켜거나 끕니다.
          * @details 이 에디터의 게임 뷰와, 멀티 프로세스 재생이 띄운 자식 프로세스(클라이언트의 권위 고스트) 모두에 같은 값을 건다.
          */
         static void setDebugDrawShown( bool bShown );

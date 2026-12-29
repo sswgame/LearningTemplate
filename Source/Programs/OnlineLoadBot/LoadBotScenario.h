@@ -110,7 +110,7 @@ namespace sw
         WaitMatch,
         PartyCreate,
         LiveOpsState,
-        GameConnect,       ///< 게임 UDP 포트에 붙는다(전용 서버는 실행 인자 `--game` 과 접속 티켓, 로컬 서버는 평문) — Profiler 탭이 보는 `net.stats` 세션(서버 디버깅 S5)
+        GameConnect,       ///< 게임 UDP 포트에 붙는다(전용 서버는 실행 인자 `--game` 과 접속 티켓, 로컬 서버는 평문) — Profiler 탭이 보는 `net.stats` 세션
         GameDisconnect,    ///< 게임 UDP 세션을 끊는다
         Pick,              ///< 자식 단계 하나를 `_weight` 비율로 골라 돈다(행동 비율)
         EconomyWallet,     ///< 지갑(원장 잔액) 읽기

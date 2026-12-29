@@ -4,7 +4,7 @@
  * @details 동작은 세 부분으로 나뉜다.
  *          1. 관심 영역: Core 의 관심 영역 격자(`NetInterestGrid` — XZ 평면 공간 해시)로 근처 복제 객체를 찾는다.
  *             나가는 반경을 들어오는 반경보다 크게 잡아서 경계에서 복제 객체가 들락날락하지 않게 한다(히스테리시스).
- *             해시의 칸은 월드 스트리밍 격자(`StreamingCellGrid`, D1-7)와 같은 것이다 — `initialize` 가 격자를 받고 칸 크기를 따로 두지 않는다.
+ *             해시의 칸은 월드 스트리밍 격자(`StreamingCellGrid`)와 같은 것이다 — `initialize` 가 격자를 받고 칸 크기를 따로 두지 않는다.
  *             서버는 관찰자 둘레의 셀만 올리므로(`feedStreamingSources` → `SceneStreamingSubsystem::setExternalSources`) 나가는 반경이
  *             격자의 로딩 반경보다 크면 보이는 복제 객체가 올라 있지 않은 셀에 있을 수 있다. 그 설정은 `initialize` 가 거절한다.
  *          2. 전송: 틱마다 새로 보이는 복제 객체를 신뢰 메시지 하나에 묶어 전체 상태로 보낸다(Core 가 64 KB까지 조각으로 나눠 전송한다). 갱신은 비신뢰 메시지로 보낸다.

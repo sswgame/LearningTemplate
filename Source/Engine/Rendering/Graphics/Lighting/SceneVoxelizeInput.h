@@ -2,7 +2,7 @@
  * @file SceneVoxelizeInput.h
  * @brief 실시간 프로브 갱신이 광선을 쏠 장면입니다 — 복셀 격자의 모양과, 그 격자에 칠할 메시 목록입니다(칠한 칸은 GPU 버퍼에만 있다).
  * @details 게임 스레드(`SceneVoxelizer`)가 레지스트리에서 모아 만들고, 렌더 스레드(`RealtimeProbeUpdater`)가 메시의 GPU 원본 정점(렌더 프록시 버퍼의 복사)으로 칠한다 —
- *          CPU 정점을 읽지 않으므로 메시가 CPU 정점을 놓아도 된다(`MeshCPUAccess`, R-15). 만든 뒤에는 바뀌지 않는 공유 값이다(컴포넌트가 캐시로, 렌더 스레드가 지난 장면으로 든다).
+ *          CPU 정점을 읽지 않으므로 메시가 CPU 정점을 놓아도 된다(`MeshCPUAccess`). 만든 뒤에는 바뀌지 않는 공유 값이다(컴포넌트가 캐시로, 렌더 스레드가 지난 장면으로 든다).
  */
 #pragma once
 #include "Core/Base/Macros.h"

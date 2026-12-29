@@ -16,7 +16,7 @@ namespace sw::editor
         {
             /**
              * @brief 렌더 스레드를 기다리는 상한입니다. 한 프레임 안에 끝나는 기다림이라 이만큼 걸리면 렌더 스레드가 멈췄거나 `endRender` 를 빠뜨린 것이다.
-             * @details 넘으면 슬롯 상태와 함께 멈춘다 — 그대로 돌면 UI 스레드가 CPU 를 다 쓰며 영원히 돈다(D4-10 B1). 언리얼의 렌더 스레드 응답 없음 검사(`FRenderCommandFence` 대기의 hang 보고)와 같은 자리다.
+             * @details 넘으면 슬롯 상태와 함께 멈춘다 — 그대로 돌면 UI 스레드가 CPU 를 다 쓰며 영원히 돈다. 언리얼의 렌더 스레드 응답 없음 검사(`FRenderCommandFence` 대기의 hang 보고)와 같은 자리다.
              */
             static constexpr int64 kRenderStallLimitSeconds = 60;
 

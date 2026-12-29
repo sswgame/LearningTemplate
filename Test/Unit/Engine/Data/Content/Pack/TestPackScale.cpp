@@ -1,4 +1,4 @@
-// PackScaleTest — 30 만 항목 합성 팩의 마운트 · 색인 메모리 · 조회와 1 GiB 패치 확인 비용을 잰다(감사 A-9 ~ A-12, 설계 PK-1).
+// PackScaleTest — 30 만 항목 합성 팩의 마운트 · 색인 메모리 · 조회와 1 GiB 패치 확인 비용을 잰다(감사 A-9 ~ A-12).
 #include "pch.h"
 
 #include "Core/Algorithm/VectorUtil.h"
@@ -188,7 +188,7 @@ SW_TEST_CASE( PackScaleTest, Index300k, ._pTags = "bench", ._pDisabledReason = "
 }
 
 /**
- * @brief [PackScaleTest] 1 GiB 패치 팩의 서명 확인 비용입니다 — 색인 서명(PK-5) 뒤에는 여는 핸들로 색인 구역만 요약한다(고치기 전은 팩 전체 읽기 + SHA-256).
+ * @brief [PackScaleTest] 1 GiB 패치 팩의 서명 확인 비용입니다 — 색인 서명 뒤에는 여는 핸들로 색인 구역만 요약한다(고치기 전은 팩 전체 읽기 + SHA-256).
  * @details 값: `Pack.Scale.patchVerifyMs`(문턱 10 ms 이하 — 색인 크기에만 비례). 암호 제공자(GameFramework OpenSSL)가 공개돼 있지 않으면 요약 없이 연 시간만 남긴다.
  */
 SW_TEST_CASE( PackScaleTest, Patch1g, ._pTags = "bench", ._pDisabledReason = "bench - Release 에서 --test-run-disabled 로 돌린다", ._timeout = Duration::fromSeconds( 900 ) )

@@ -1,6 +1,6 @@
 /**
  * @file TestTexture2DMipLayout.cpp
- * @brief 읽은 이미지로 센 밉 구간(`Texture2D::makeMipLayout`)이 파일 머리로 센 구간(`TextureMipLayout::parse`)과 같은가입니다(MR-2 — 올리기 줄이 다시 읽는 구간).
+ * @brief 읽은 이미지로 센 밉 구간(`Texture2D::makeMipLayout`)이 파일 머리로 센 구간(`TextureMipLayout::parse`)과 같은가입니다(올리기 줄이 다시 읽는 구간).
  */
 #include "pch.h"
 
@@ -22,7 +22,7 @@ SW_TEST_FILE_BEGIN( TestTexture2DMipLayout )
 using namespace sw;
 
 /**
- * @brief [Texture2DMipLayoutTest] 읽은 이미지로 센 밉 구간(`Texture2D::makeMipLayout`)이 머리로 센 구간과 같다 — 올리기 줄이 다시 읽는 구간이 파일의 그 밉이다(MR-2)
+ * @brief [Texture2DMipLayoutTest] 읽은 이미지로 센 밉 구간(`Texture2D::makeMipLayout`)이 머리로 센 구간과 같다 — 올리기 줄이 다시 읽는 구간이 파일의 그 밉이다
  * @details 변이: `DDSImageData::_dataOffset` 를 적지 않으면 첫 구간이 머리만큼 앞으로 어긋나 진다.
  */
 SW_TEST_CASE( Texture2DMipLayoutTest, ImageLayoutMatchesHeaderLayout )

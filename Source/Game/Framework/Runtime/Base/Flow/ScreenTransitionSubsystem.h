@@ -79,7 +79,7 @@ namespace sw
 
         /**
          * @brief 범용 전환 시퀀스(FadeOut → onExecute 콜백 실행 → FadeIn)를 시작합니다.
-         * @details 어두워지는 중(`FadePhase::FadingOut`)이면 `AlreadyExists` 로 거절한다 — 받으면 아직 안 부른 앞 액션을 덮어 잃는다(G-13, 언리얼 `SeamlessTravel` 도 진행 중 새 이동을 거절한다).
+         * @details 어두워지는 중(`FadePhase::FadingOut`)이면 `AlreadyExists` 로 거절한다 — 받으면 아직 안 부른 앞 액션을 덮어 잃는다(언리얼 `SeamlessTravel` 도 진행 중 새 이동을 거절한다).
          *          액션 안(`FadePhase::HoldBlack`, "다음 맵이 또 전환을 건다")과 밝아지는 중에는 받는다 — 앞 액션은 이미 불렸다.
          */
         [[nodiscard]] expected<void> beginTransition( Delegate<void()> onExecute, Duration fadeOutDuration = kDefaultFadeDuration, Duration fadeInDuration = kDefaultFadeDuration );

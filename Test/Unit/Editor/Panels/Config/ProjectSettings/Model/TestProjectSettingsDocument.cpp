@@ -33,7 +33,7 @@ SW_TEST_FILE_BEGIN( TestProjectSettingsDocument )
 using namespace sw;
 using namespace sw::editor;
 
-// ProjectSettingsDocumentTest — 플랫폼 덮어쓰기(A-23): 설정 창은 바탕 파일 글을 직접 읽고 그 파일에만 쓴다. 합친 값(바탕 + 덮어쓰기)을 읽어 저장하면 덮어쓰기 값이 바탕으로 샌다.
+// ProjectSettingsDocumentTest — 플랫폼 덮어쓰기: 설정 창은 바탕 파일 글을 직접 읽고 그 파일에만 쓴다. 합친 값(바탕 + 덮어쓰기)을 읽어 저장하면 덮어쓰기 값이 바탕으로 샌다.
 
 namespace
 {

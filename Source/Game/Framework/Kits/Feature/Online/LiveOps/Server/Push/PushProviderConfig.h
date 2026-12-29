@@ -1,6 +1,6 @@
 /**
  * @file PushProviderConfig.h
- * @brief 실제 푸시 제공자 하나의 설정과, 그 설정으로 제공자를 만드는 그룹 계약(`OnlineProviderGroup<PushProviderConfig>`)입니다(OnlineKits G4).
+ * @brief 실제 푸시 제공자 하나의 설정과, 그 설정으로 제공자를 만드는 그룹 계약(`OnlineProviderGroup<PushProviderConfig>`)입니다.
  * @details - 설정 파일은 `{"providers":[{"type":"fcm","serviceAccountEnvironment":"<변수>","tokenUrl":"…","sendUrl":"…"},
  *            {"type":"apns","keyEnvironment":"<변수>","keyId":"…","teamId":"…","topic":"<번들 id>","sendUrl":"…"}]}` 이다. 자격(서비스 계정 키 · 인증 키)은 파일에 쓰지 않고
  *            환경 변수에서 읽는다. 변수가 없거나 키가 틀리면 서버 기동이 실패한다(가짜로 대신 뜨지 않는다). 설정 파일이 없으면 실제 제공자를 만들지 않는다.

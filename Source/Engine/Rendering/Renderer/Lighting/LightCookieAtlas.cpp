@@ -150,7 +150,7 @@ namespace sw
             if ( pTexture == nullptr )
                 continue;
             const RHITextureHandle handle = pTexture->getHandle();
-            // 내용이 바뀌면(밉 올리기 · 핫 리로드 · 장치 교체) 텍스처 핸들이 바뀐다 — SRV 번호는 그대로라(R-6) 핸들로 견준다. 전역 다시 읽기 세대는 보지 않는다.
+            // 내용이 바뀌면(밉 올리기 · 핫 리로드 · 장치 교체) 텍스처 핸들이 바뀐다 — SRV 번호는 그대로라 핸들로 견준다. 전역 다시 읽기 세대는 보지 않는다.
             const bool bChanged = bAtlasRecreated || handle != entry._drawnHandle;
             const bool bRedraw  = bChanged || entry._bRedrawNextFrame == SW_TRUE;
             if ( bRedraw && handle != nullptr )

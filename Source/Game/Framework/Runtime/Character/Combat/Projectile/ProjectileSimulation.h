@@ -91,7 +91,7 @@ namespace sw
         ProjectileTargetID _target;     ///< 유도 대상(없으면 무효)
         int32              _pierceLeft; ///< 남은 관통 수
         int32              _bounceLeft; ///< 남은 튕김 수
-        /// 꿰뚫은 대상(겹침 없음). 쓰는 쪽의 `sweep` 은 `hasHit` 인 대상을 건너뛴다 — "방금 하나" 만 기억하면 겹친 두 대상을 번갈아 다시 맞힌다(G-10).
+        /// 꿰뚫은 대상(겹침 없음). 쓰는 쪽의 `sweep` 은 `hasHit` 인 대상을 건너뛴다 — "방금 하나" 만 기억하면 겹친 두 대상을 번갈아 다시 맞힌다.
         /// 언리얼 GAS 타깃 데이터의 "이미 맞힌 액터" 목록(`TArray`)과 같은 자리 — 상한이 없어 관통 수가 커도 먼저 맞힌 것을 잊지 않는다. 꿰뚫지 않는 탄은 비어 있어 할당이 없다.
         vector<ProjectileTargetID> _listHitTarget;
         uint8                      _bAlive     : 1;
@@ -204,7 +204,7 @@ namespace sw
     public:
         /**
          * @brief 상태 바이트(`serializeState`)에서 탄 한 줄의 칸 자리입니다. 줄 끝(깃발 다음)에서 잰 거리이고, 정의 이름은 길이(4) 뒤 글자라 줄 앞에 놓인다.
-         * @details 깨진 바이트를 만드는 테스트가 손으로 세지 않고 이 값을 쓴다 — 칸을 더하면 여기 한 곳만 고친다(손으로 센 세 테스트가 G-10 뒤 함께 낡았다).
+         * @details 깨진 바이트를 만드는 테스트가 손으로 세지 않고 이 값을 쓴다 — 칸을 더하면 여기 한 곳만 고친다(손으로 센 세 테스트가 칸을 더한 뒤 함께 낡았다).
          */
         struct StateOffsetFromEnd
         {

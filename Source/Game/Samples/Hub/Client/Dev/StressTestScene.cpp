@@ -306,7 +306,7 @@ namespace sw
 
     /**
      * @brief `-gv_stressTestMaterialTextures=1`: 큐브마다 준 머티리얼 인스턴스(`-gv_stressTestMaterialInstances=1`)가 색 대신 알베도 맵만 바꿉니다(설정 `_listBenchTexture` 를 돌려 쓴다).
-     * @details 셰이더 · 파라미터 값이 같고 텍스처만 다른 머티리얼의 병합 측정 장면(bindless 계획 S2)이다. 네이티브 bindless(DX12 · Vulkan)는 이런 배치를 멀티 드로우 하나로 묶고,
+     * @details 셰이더 · 파라미터 값이 같고 텍스처만 다른 머티리얼의 병합 측정 장면이다. 네이티브 bindless(DX12 · Vulkan)는 이런 배치를 멀티 드로우 하나로 묶고,
      *          에뮬(DX11 · GL · WebGPU)은 텍스처 칸이 달라 따로 그린다 — `RT.Draw.indirectCalls` 로 견준다.
      */
     SW_TEST_GLOBAL_VARIABLE( int32, gv_stressTestMaterialTextures, 0, "큐브별 머티리얼 인스턴스가 알베도 맵만 바꾼다 (0=색을 바꾼다)" );

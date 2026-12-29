@@ -129,7 +129,7 @@ namespace sw
             bool                            _bPinned{ false };                                     ///< CPU 텍스처 — `releaseCPUTexture` 전에는 참조가 0 이어도 지우지 않는다
             bool                            _bUpgrading{ false };                                  ///< 렌더 스레드가 위쪽 밉을 업로드하는 중(`updateStreaming`) — 참조가 0 이어도 지우지 않고, 다시 읽기는 기다린다
             TextureStreamingReservationSlot _streamingReservation;                                 ///< 밉 스트리밍이 풀(`_streamingPool`)에서 쥔 바이트 — 항목이 사라지면 돌려준다(지우는 자리마다 빼지 않는다). 바꾸다 실패하면 옛 크기 그대로다
-            TextureMipLayout                _mipLayout;                                            ///< 위쪽 밉을 다시 읽을 파일 구간(로드가 끝날 때 적는다 — 픽셀은 쥐지 않는다, MR-2)
+            TextureMipLayout                _mipLayout;                                            ///< 위쪽 밉을 다시 읽을 파일 구간(로드가 끝날 때 적는다 — 픽셀은 쥐지 않는다)
             string                          _mipReadPath;                                          ///< 그 구간을 읽을 경로(형식 변형이 있으면 변형 파일 — 첫 로드가 읽은 파일과 같다)
             uint32                          _idleFrames{ 0 };                                      ///< 화면 크기를 알리지 않은 `updateStreaming` 수(R6-6)
             uint32                          _wantedFirstMip{ 0 };                                  ///< 마지막으로 알린 화면 크기가 요구한 가장 큰 밉(R6-6)
@@ -202,7 +202,7 @@ namespace sw
         vector<shared_ptr<TextureLoadOperation>> _listAwaitingUpload      SW_GUARDED_BY( _awaitingMutex ); ///< 워커가 읽기를 마치고 업로드를 기다리는 로드(`completePendingLoads` 가 비운다, `_awaitingMutex`)
         vector<shared_ptr<TextureLoadOperation>> _listUploading           SW_GUARDED_BY( _awaitingMutex ); ///< 업로드를 제출했고 끝남 확인을 기다리는 로드(`completePendingLoads` 가 폴링한다, `_awaitingMutex`)
         mutex                                                             _streamingMutex;
-        vector<TextureMipRequest> _listStreamingUpgrade                   SW_GUARDED_BY( _streamingMutex );         ///< 위쪽 밉을 기다리는 밉 요청(먼저 들어온 것부터, `updateStreaming` 이 비운다) — 바이트를 쥐지 않는다(MR-2)
+        vector<TextureMipRequest> _listStreamingUpgrade                   SW_GUARDED_BY( _streamingMutex );         ///< 위쪽 밉을 기다리는 밉 요청(먼저 들어온 것부터, `updateStreaming` 이 비운다) — 바이트를 쥐지 않는다
         vector<TextureUpgradeOrderKey> _listScratchUpgradeOrder           SW_GUARDED_BY( _streamingMutex );         ///< 줄 정렬 키(`updateStreaming`) — 프레임마다 할당하지 않게 둔다
         vector<TextureMipRequest> _listScratchUpgradeSorted               SW_GUARDED_BY( _streamingMutex );         ///< 정렬한 차례로 옮겨 담고 줄과 맞바꾸는 자리
         vector<StreamingRead> _listReading                                SW_GUARDED_BY( _streamingMutex );         ///< 범위를 읽는 중이거나 읽어 제출을 기다리는 요청
@@ -294,7 +294,7 @@ namespace sw
         }
 
         /**
-         * @brief 위쪽 밉을 기다리는 줄에 밉 요청을 넣습니다(로드 작업의 완료 단계). 줄은 바이트를 쥐지 않는다 — 항목에 파일 구간과 읽을 경로만 적고, 올릴 때 범위로 다시 읽는다(MR-2).
+         * @brief 위쪽 밉을 기다리는 줄에 밉 요청을 넣습니다(로드 작업의 완료 단계). 줄은 바이트를 쥐지 않는다 — 항목에 파일 구간과 읽을 경로만 적고, 올릴 때 범위로 다시 읽는다.
          * @details 언리얼 `FRenderAssetStreamingManager` 의 대기 줄도 "어느 텍스처의 어느 밉" 만 든다(`FTexture2DStreamIn_IO` 가 그때 벌크 데이터를 오프셋으로 읽는다).
          */
         void queueMipRequest( const string& key, TextureMipLayout layout, string readPath )
@@ -346,7 +346,7 @@ namespace sw
         }
 
         /**
-         * @brief 텍스처 번호 @p index 를 누락 체커로 다시 묶습니다(올리다 실패 — 그 번호를 쥔 머티리얼이 옛 텍스처 · 빈 칸을 그리지 않게, R-6).
+         * @brief 텍스처 번호 @p index 를 누락 체커로 다시 묶습니다(올리다 실패 — 그 번호를 쥔 머티리얼이 옛 텍스처 · 빈 칸을 그리지 않게).
          * @details 디바이스를 쓰는 스레드에서 부른다(등록표를 바꾼다). 체커가 없으면(엔진 서비스 없음) 오류를 남기고 번호를 놓은 뒤 false 다.
          */
         bool pointAtMissingChecker( IRHIDevice& device, RHITextureSRVIndex index, const string& key ) const
@@ -361,7 +361,7 @@ namespace sw
             return false;
         }
 
-        /** @brief 다시 만들다 실패한 @p texture 가 지키던 번호를 누락 체커로 다시 묶습니다. 번호는 해제 줄로 간 옛 텍스처를 가리킨다. 텍스처는 그 번호를 계속 지키고, 묶지 못해 놓았으면 내려놓는다(R-6). */
+        /** @brief 다시 만들다 실패한 @p texture 가 지키던 번호를 누락 체커로 다시 묶습니다. 번호는 해제 줄로 간 옛 텍스처를 가리킨다. 텍스처는 그 번호를 계속 지키고, 묶지 못해 놓았으면 내려놓는다. */
         void pointKeptSRVAtMissingChecker( IRHIDevice& device, Texture2D& texture, const string& key ) const
         {
             const RHITextureSRVIndex kept = texture.getKeptSRV();
@@ -609,11 +609,11 @@ namespace sw
             return TextureHandle{ std::move( pFailed ) };
         }
 
-        // 비동기 요청은 자리 텍스처를 먼저 올려 둔다(잠금 밖 — 동기 `acquire` 로 올린다). 새 항목의 번호가 처음 가리킬 텍스처다(R-6).
+        // 비동기 요청은 자리 텍스처를 먼저 올려 둔다(잠금 밖 — 동기 `acquire` 로 올린다). 새 항목의 번호가 처음 가리킬 텍스처다.
         if ( placement == TaskExecutionThread::Worker )
             ensurePlaceholderTextures();
         Texture2D* const pLoadingStandIn = _impl->_pLoadingPlaceholder.load( std::memory_order_acquire );
-        // 번호를 예약해 로드 중 텍스처를 가리키게 한다 — 업로드가 끝나면 같은 번호를 진짜 텍스처로 다시 묶는다(R-6). 동기 요청도 자리 텍스처가 이미 있으면 예약한다 — 그 로드를
+        // 번호를 예약해 로드 중 텍스처를 가리키게 한다 — 업로드가 끝나면 같은 번호를 진짜 텍스처로 다시 묶는다. 동기 요청도 자리 텍스처가 이미 있으면 예약한다 — 그 로드를
         // 기다리던 비동기 요청이 번호 없는 로드를 받지 않게. 장치가 바뀌면 진행 중이던 로드의 번호는 옛 장치와 함께 갔다 — 새 장치의 요청이 그 로드를 이어받을 때 다시 예약한다.
         // 예약은 장치 호출이라 잠금 밖에서 한다(잠금은 잎, `releaseReference` 와 같다). 잠금 안에서 항목에 `_bReservingSRV` 를 세워 같은 키의 다른 요청은 기다렸다가
         // 번호가 붙은 텍스처를 받고, 로드 작업의 완료(`markCompleting`)도 예약이 끝난 뒤에 지키는 번호를 읽는다.
@@ -773,7 +773,7 @@ namespace sw
     {
         if ( pDevice == nullptr )
             return 0;
-        // 0) 예약한 번호를 살린다 — 이번에 끝나는 로드가 그 번호를 다시 묶는다(R-6). 프레임 시작도 살리지만 차단 판(`flushPendingLoads`)은 프레임 밖에서도 돈다.
+        // 0) 예약한 번호를 살린다 — 이번에 끝나는 로드가 그 번호를 다시 묶는다. 프레임 시작도 살리지만 차단 판(`flushPendingLoads`)은 프레임 밖에서도 돈다.
         pDevice->activateReservedBindlessTextures();
         // 1) 이미 제출한 로드의 끝남 확인 — 값싼 폴링이라 상한 없이 모두 한다. 끝나지 않은 로드 작업은 `onUploadSubmitted` 가 목록에 다시 넣는다.
         vector<shared_ptr<TextureLoadOperation>> listUploading;
@@ -867,7 +867,7 @@ namespace sw
             }
             if ( pErased != nullptr )
                 pErased->releaseRHI( pDevice );
-            // 밉을 올려도 SRV 번호는 그대로다(`rebindBindlessTexture`, R-6). 그래서 머티리얼은 다시 묶지 않는다.
+            // 밉을 올려도 SRV 번호는 그대로다(`rebindBindlessTexture`). 그래서 머티리얼은 다시 묶지 않는다.
             if ( bUpgraded )
                 ++upgradedCount;
             _impl->_cvLoaded.notify_all();
@@ -921,7 +921,7 @@ namespace sw
         if ( budget._viewHeightPixels > 0 )
             collectStreamingDecisions( mapFrameDemand, budget, mapDemotionKey );
 
-        // 2) 다 읽은 밉 구간을 제출한다 — 프레임당 상한은 제출 수다. 읽는 중인 것은 줄에 남는다(MR-2).
+        // 2) 다 읽은 밉 구간을 제출한다 — 프레임당 상한은 제출 수다. 읽는 중인 것은 줄에 남는다.
         // 결정적 실행은 앞 프레임에 낸 읽기를 모두 기다린다 — 잠금 밖에서 기다린다(완료 콜백은 결과만 쓴다).
         if ( bFinishThisFrame )
         {
@@ -1518,11 +1518,11 @@ namespace sw
         }
         lock.unlock();
 
-        // 이전 프레임이 옛 텍스처를 읽고 있을 수 있다. 기다리지 않고 옛 텍스처를 해제 줄에 넘긴다(RHIAsyncUploads U13 — `waitIdle` 을 지웠다): 게임 스레드가
+        // 이전 프레임이 옛 텍스처를 읽고 있을 수 있다. 기다리지 않고 옛 텍스처를 해제 줄에 넘긴다(`waitIdle` 을 지웠다): 게임 스레드가
         // `releaseRetiredTextures` 로 `releaseHandle` 하면 이미 만든 패킷이 끝난 뒤에 돌아간다(스트리밍 교체와 같은 길). SRV 번호는 지켜 새 텍스처로 다시 묶는다 —
-        // 번호의 디스크립터는 고리 칸마다 따로라 이전 프레임의 칸은 옛 텍스처를 가리킨 채 끝난다(R-6).
+        // 번호의 디스크립터는 고리 칸마다 따로라 이전 프레임의 칸은 옛 텍스처를 가리킨 채 끝난다.
         RHIBindlessTexture retired{};
-        pTexture->detachRHIKeepingSRV( pDevice, retired ); // 새 렌더 타깃이 같은 SRV 번호를 받는다(R-6)
+        pTexture->detachRHIKeepingSRV( pDevice, retired ); // 새 렌더 타깃이 같은 SRV 번호를 받는다
         _impl->_retired.add( pDevice, retired );
         const bool bReady = pTexture->createRenderTarget( pDevice, key, width, height, constant::render::kOffscreenColorFormat, pTexture->getRenderTargetColorSpace() );
         if ( bReady == false )
@@ -1886,8 +1886,8 @@ namespace sw
             return {};
         // 읽기와 머리 풀기는 한 함수라 `IO` 하나에 적는다(`AssetLoadPhase` 규칙). 올리기는 완료 단계의 따로 된 기록(`TextureUpload`)이다.
         ScopedAssetLoad loadScope( TextureCache::kAssetTypeName, getPath() );
-        _readPath = Texture2D::findReadPath( AssetID{ getPath() } ); // 위쪽 밉을 범위로 다시 읽을 파일(MR-2)
-        // 스트리밍 로드는 머리와 꼬리 밉 구간만 읽는다(MR-3) — 위쪽 밉은 올리기 줄이 뒤에 범위로 읽는다. 동기 로드(도구 · 미리보기)와 밉 전부는 통째로 읽는다.
+        _readPath = Texture2D::findReadPath( AssetID{ getPath() } ); // 위쪽 밉을 범위로 다시 읽을 파일
+        // 스트리밍 로드는 머리와 꼬리 밉 구간만 읽는다 — 위쪽 밉은 올리기 줄이 뒤에 범위로 읽는다. 동기 로드(도구 · 미리보기)와 밉 전부는 통째로 읽는다.
         if ( _residency == TextureResidency::StreamingBase )
         {
             const expected<uint64> bytesRead = readHeadAndTail();
@@ -1990,7 +1990,7 @@ namespace sw
         _pImage.reset();
         _tailBytes = vector<uint8>{};
         _mipLayout = TextureMipLayout{};
-        // 실패 — 텍스처가 지키던 번호(예약 · 옛 텍스처)를 이 로드 작업이 맡아 누락 체커로 다시 묶는다. 실패한 항목은 지워질 수 있으므로(`finishLoad`) 텍스처에 두지 않는다(R-6).
+        // 실패 — 텍스처가 지키던 번호(예약 · 옛 텍스처)를 이 로드 작업이 맡아 누락 체커로 다시 묶는다. 실패한 항목은 지워질 수 있으므로(`finishLoad`) 텍스처에 두지 않는다.
         // 그 번호를 읽기 전에 `request` 의 잠금 밖 예약이 끝나기를 기다리고 새 예약을 막는다. 아니면 읽은 뒤 붙은 번호를 아무도 맡지 않는다.
         cache.markCompleting( getPath() );
         IRHIDevice* const pDevice      = _pDevice.load( std::memory_order_acquire );
@@ -2053,7 +2053,7 @@ namespace sw
                 // 제출 CPU 시간(장치 자원 만들기 · 스테이징 복사 · 전송 제출). GPU 전송 완료까지는 아니다(이후 프레임의 폴링). `Busy`(스테이징이 참)는 실패 수로 보인다.
                 ScopedAssetLoad uploadScope( "TextureUpload", getPath() );
                 uploadScope.beginPhase( AssetLoadPhase::Upload );
-                const bool                bTail = _source == Source::File && _pImage == nullptr; // 머리 + 꼬리로 읽은 스트리밍 로드(MR-3)
+                const bool                bTail = _source == Source::File && _pImage == nullptr; // 머리 + 꼬리로 읽은 스트리밍 로드
                 const size_t              bytes = bTail ? _tailBytes.size() : ( _pImage != nullptr ? _pImage->_bytes.size() : 0u );
                 const Texture2DUploadStep step  = bTail                   ? _pTexture->beginUploadTail( pDevice, getPath(), _mipLayout, _tailFirstMip, _tailBytes, pCache->_qualityMipDrop.load( std::memory_order_relaxed ), asyncWait )
                                                 : _source == Source::File ? _pTexture->beginUploadFromImage( pDevice, getPath(), *_pImage, _residency, pCache->_qualityMipDrop.load( std::memory_order_relaxed ), asyncWait )
@@ -2137,7 +2137,7 @@ namespace sw
             // 이전 프레임이 아직 이 텍스처와 그 bindless SRV 인덱스를 읽고 있을 수 있어도 GPU 를 기다리지 않는다. `releaseRHI` 의 `releaseHandle` 이 이미 만든 패킷 뒤로 반환을 미루므로
             // 새 텍스처는 새 인덱스를 받고, DX12 · Vulkan 은 그 뒤 펜스까지, DX11 · GL 은 기록 때 슬롯으로 풀었으니 그 패킷이 끝난 것으로 충분하다. 렌더 스레드만 비운다 — 등록은 병렬 기록 중에 할 수 없다.
             pDevice->flushRenderThread();
-            // 옛 텍스처만 해제 줄로 보내고 SRV 번호는 지킨다 — 다시 읽은 텍스처가 같은 번호를 받아 머티리얼을 다시 묶지 않는다(R-6).
+            // 옛 텍스처만 해제 줄로 보내고 SRV 번호는 지킨다 — 다시 읽은 텍스처가 같은 번호를 받아 머티리얼을 다시 묶지 않는다.
             RHIBindlessTexture retired{};
             pTexture->detachRHIKeepingSRV( pDevice, retired );
             _impl->_retired.add( pDevice, retired );

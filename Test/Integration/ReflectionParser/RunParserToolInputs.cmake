@@ -2,7 +2,7 @@
 # 내장 표(`ReflectBuiltins.xxx`)는 파서에 컴파일되어 칸 규칙을 파서 빌드의 static_assert 가 본다(`ParserSession.cpp`).
 #   MODE=determinism        같은 입력으로 두 번 생성한다(둘째는 스탬프를 지워 다시 파싱하게 한다). 산출물 바이트가 같고, 내용이 같으면 다시 쓰지 않아 시각도 그대로다
 #                           (`GeneratedFileUtil::writeIfChanged` — 다시 쓰면 그 파일을 include 하는 TU 가 모두 다시 컴파일된다).
-#   MODE=args-changed       같은 입력 · 같은 도구로 `--module` 만 바꿔 다시 돈다. 파일 시각은 그대로라도 다시 파싱해야 한다(스탬프의 `args` 줄 — A-8).
+#   MODE=args-changed       같은 입력 · 같은 도구로 `--module` 만 바꿔 다시 돈다. 파일 시각은 그대로라도 다시 파싱해야 한다(스탬프의 `args` 줄).
 #   MODE=broken-config      설정 파일이 JSON 이 아니다. 깨진 입력은 0 이 아닌 종료여야 한다 — 기본값으로 이어 가면 빌드가 틀린 생성 코드로 지나간다(폴백 없음).
 # 입력: MODE · TARGET_ARGS · PARSER · FIXTURE · WORK_DIR · SOURCE_ROOT · GENERATED_DIR · CONFIG · GEN_CPP_SUFFIX
 

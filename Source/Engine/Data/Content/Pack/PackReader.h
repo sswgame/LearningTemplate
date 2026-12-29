@@ -50,7 +50,7 @@ namespace sw
      *          잠금은 색인을 찾는 동안만 쥡니다(압축 해제 · CRC 는 잠금 밖). 같은 핸들로 `readAsync` 가 비동기 IO 에 구간 읽기를 겁니다.
      *          색인은 디스크 그대로다. FAT(경로 해시 오름차순 — 아니면 열지 않는다)을 정렬 배열로 들고 이진 탐색하며, 경로는 스트링 풀을 가리키고
      *          폴더 나열은 (폴더 해시, 항목 번호) 정렬 배열이다. 예전에는 항목마다 경로 사본을 지은 해시 맵 둘을 들었다(감사 A-12) — 항목당 48 B + 풀이다.
-     *          구간 읽기(`readFile` 의 `ByteRange`)는 걸친 블록만 읽어 푼다(밉 범위 읽기 R-6 의 자리).
+     *          구간 읽기(`readFile` 의 `ByteRange`)는 걸친 블록만 읽어 푼다(밉 범위 읽기의 자리).
      */
     class SW_API PackReader
     {
@@ -103,7 +103,7 @@ namespace sw
 
         /** @brief 64비트 경로 해시로 파일이 있는지 확인합니다(이진 탐색). */
         bool hasFile( uint64 pathHash ) const;
-        /** @brief 항목 @p pathHash 의 원본 크기입니다(없으면 nullopt) — 범위 읽기가 머리를 풀 때 파일 길이로 쓴다(`TextureMipLayout::parse`, MR-3). */
+        /** @brief 항목 @p pathHash 의 원본 크기입니다(없으면 nullopt) — 범위 읽기가 머리를 풀 때 파일 길이로 쓴다(`TextureMipLayout::parse`). */
         [[nodiscard]] optional<uint64> findFileSize( uint64 pathHash ) const;
 
         /** @brief 가상 상대 경로로 파일이 있는지 확인합니다. */

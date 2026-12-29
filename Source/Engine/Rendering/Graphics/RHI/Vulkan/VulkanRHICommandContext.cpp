@@ -336,7 +336,7 @@ namespace sw
                 if ( pTexture == nullptr )
                     return RHIRenderPassBeginResult::Failed;
                 constexpr uint32 aspect = VK_IMAGE_ASPECT_COLOR_BIT;
-                // 그리는 밉만 옮긴다(면은 전체 — 예전과 같다). 다른 밉을 읽는 다운샘플 체인이 그 밉의 레이아웃을 지킨다(R-10).
+                // 그리는 밉만 옮긴다(면은 전체 — 예전과 같다). 다른 밉을 읽는 다운샘플 체인이 그 밉의 레이아웃을 지킨다.
                 _pDevice->transitionTextureLayout( cmd, *pTexture, VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL, aspect, RHISubresourceRange{ key._arrColorMip[colorIndex], 1u, 0u, RHISubresourceRange::kAll } );
             }
             if ( key._depth != nullptr )
@@ -630,7 +630,7 @@ namespace sw
         namespace bindless = shaderslot::bindless;
 
         // 텍스처 배열 세트(set 1)는 커맨드버퍼가 사는 동안 안 바뀐다. 두 바인드 포인트에 한 번씩 건다.
-        // 이번 링 슬롯의 세트다(R-6 — 산 번호 다시 쓰기는 슬롯의 차례에만 그 세트에 쓴다).
+        // 이번 링 슬롯의 세트다(산 번호 다시 쓰기는 슬롯의 차례에만 그 세트에 쓴다).
         const VkDescriptorSet textureSet = _pDevice->getTextureSet( _pDevice->getFrameSlot() );
         if ( _pState->_bTextureSetBound == SW_FALSE && textureSet != VK_NULL_HANDLE )
         {

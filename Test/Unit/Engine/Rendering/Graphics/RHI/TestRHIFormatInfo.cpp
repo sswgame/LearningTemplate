@@ -142,7 +142,7 @@ SW_TEST_CASE( RHIFormatInfoTest, EveryRowKeepsTheColumnsConsistent )
     }
 }
 
-/** @brief [RHIFormatInfoTest] 선호 형식이 없는 표면은 표면이 준 형식을 그대로 고르고 보고합니다. 고를 것이 없으면 실패입니다(R-8 — 예전엔 RGBA8 이라고 보고했다). */
+/** @brief [RHIFormatInfoTest] 선호 형식이 없는 표면은 표면이 준 형식을 그대로 고르고 보고합니다. 고를 것이 없으면 실패입니다(예전엔 RGBA8 이라고 보고했다). */
 SW_TEST_CASE( RHIFormatInfoTest, SwapChainPickReportsTheAdoptedFormat )
 {
     const RHIFormat           arrHDROnly[] = { RHIFormat::R16G16B16A16_FLOAT };

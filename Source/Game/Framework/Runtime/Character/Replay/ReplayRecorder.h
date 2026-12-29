@@ -94,7 +94,7 @@ namespace sw
         void recordSeed( uint64 seed );
         /**
          * @brief 비동기로 도착한 것(스트리밍 셀 · 에셋)입니다. 원천은 `SceneStreamingSubsystem` 의 조각이 `Loaded` 로 오른 것이고(`collectLoadedCellKeysSince`) id 는 셀 키다.
-         *        기록 세션(`ReplaySubsystem`)이 프레임 앞에서 거둬 다음에 돌 틱에 적는다. 재생은 그 틱까지 도착을 붙잡고 그 틱에 내놓는다(NEXT 0.5 P9).
+         *        기록 세션(`ReplaySubsystem`)이 프레임 앞에서 거둬 다음에 돌 틱에 적는다. 재생은 그 틱까지 도착을 붙잡고 그 틱에 내놓는다.
          */
         void recordArrival( uint64 arrivalID );
         /**

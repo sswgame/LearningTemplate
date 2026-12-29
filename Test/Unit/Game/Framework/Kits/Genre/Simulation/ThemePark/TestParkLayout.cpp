@@ -88,7 +88,7 @@ SW_TEST_CASE( ParkLayoutTest, SharedCacheHoldsTheSamePackCoasterLayouts )
 
     SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "data/rides.parklayout.xml" ), Util::makeLayout( "9" ) ).has_value() );
     SW_REQUIRE_TRUE( SharedAssetCache<ParkLayout>::reloadShared( layoutID ) );
-    SW_EXPECT_EQUAL( 5, pHeld->getEntryFee() ); // 쥔 객체는 바뀌지 않는다(A-7)
+    SW_EXPECT_EQUAL( 5, pHeld->getEntryFee() ); // 쥔 객체는 바뀌지 않는다
     const shared_ptr<const ParkLayout> pFresh = SharedAssetCache<ParkLayout>::load( layoutID ).snapshot();
     SW_REQUIRE_TRUE( pFresh != nullptr );
     SW_EXPECT_EQUAL( 9, pFresh->getEntryFee() ); // 다시 받은 쪽이 새 값을 본다

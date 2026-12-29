@@ -180,7 +180,7 @@ SW_TEST_CASE( ScreenTransitionTest, ResetDropsPendingAction )
     SW_EXPECT_NEAR( 0.0f, manager.getFade().getOverlayAlpha(), kTolerance );
 }
 
-/** @brief [ScreenTransitionTest] 어두워지는 중에 건 새 전환은 거절되고 앞 액션은 까만 화면에서 그대로 불린다 — 받으면 앞 액션을 덮어 잃는다(G-13) */
+/** @brief [ScreenTransitionTest] 어두워지는 중에 건 새 전환은 거절되고 앞 액션은 까만 화면에서 그대로 불린다 — 받으면 앞 액션을 덮어 잃는다 */
 SW_TEST_CASE( ScreenTransitionTest, SecondTransitionDuringFadeOutDoesNotDropFirstAction )
 {
     ScreenTransitionSubsystem manager;

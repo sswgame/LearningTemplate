@@ -193,7 +193,7 @@ SW_TEST_CASE( StringBenchTest, FormatPrefixCost, ._pTags = "bench", ._pDisabledR
 
 /**
  * @brief [StringBenchTest] 서식 쓰기 한 번의 비용입니다 — `StringBuilder<256>::appendFormat`(스택 안), 넘쳐 힙으로 한 번 늘려 다시 쓰는 `StringBuilder<16>`,
- *        `formatstring( fixed_string& )`. C14 관문(10 % 넘게 느려지면 멈춤)의 기준 줄입니다.
+ *        `formatstring( fixed_string& )`. 회귀 관문(10 % 넘게 느려지면 멈춤)의 기준 줄입니다.
  */
 SW_TEST_CASE( StringBenchTest, FormatAppendCost, ._pTags = "bench", ._pDisabledReason = "bench - Release 에서 --test-run-disabled 로 돌린다", ._timeout = Duration::fromSeconds( 600 ) )
 {

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  에디터 시나리오 — Output Log(N5): 같은 경고 줄을 열 번 남기는 개발 명령(log.repeat)을 넣고, 검색 칸으로 그 줄만 남긴다(Info 를 꺼서 명령 메아리 줄도 숨긴다).
+  에디터 시나리오 — Output Log: 같은 경고 줄을 열 번 남기는 개발 명령(log.repeat)을 넣고, 검색 칸으로 그 줄만 남긴다(Info 를 꺼서 명령 메아리 줄도 숨긴다).
   접기 전에는 열 줄, Collapse 를 켜면 한 줄, Clear 를 누르면 0 줄이다.
   실행: App -EnableEditor -scenario=dev/editor/automation/engine/editor/output_log.scenario.xml -unattended
 -->

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  에디터 시나리오 — 플레이 옵션(N6).
+  에디터 시나리오 — 플레이 옵션.
   1) 플레이 중 인스펙터로 GameCamera 의 _priority 를 7 로 바꾸면 바로 들어가고(감시 값 Editor.SelectedProperty), Stop 이 0 으로 되돌린다.
   2) (3 · 4 뒤에) 다시 플레이해 7 로 바꾸고 Play > Keep Simulation Changes 를 쓰면 Stop 뒤에도 7 이고, 그 남김은 되돌리기 하나다(Ctrl+Z 로 0).
   1-1) 플레이 중 여러 오브젝트를 골라도 편집이 막히지 않는다.

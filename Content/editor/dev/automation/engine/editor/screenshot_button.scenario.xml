@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  에디터 시나리오 — 스크린샷 단추(EditorPlus G2): 게임 뷰 툴바의 카메라 단추 → 씬 뷰 툴바의 카메라 단추 → 개발 명령 screenshot <파일>.
+  에디터 시나리오 — 스크린샷 단추: 게임 뷰 툴바의 카메라 단추 → 씬 뷰 툴바의 카메라 단추 → 개발 명령 screenshot <파일>.
   단추마다 렌더 스레드가 "Screenshot saved: <경로>" 를 남긴다. 파일 크기와 PNG 머리를 보는 테스트는 지금 없다(옛 RenderPassGPUTest.ScreenshotDumpWritesPngAndPpm, 3f70e665f3 에서 지웠다).
   실행: App -EnableEditor -scenario=dev/editor/automation/engine/editor/screenshot_button.scenario.xml -unattended
 -->

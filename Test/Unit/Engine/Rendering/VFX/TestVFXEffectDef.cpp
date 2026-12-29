@@ -487,7 +487,7 @@ SW_TEST_CASE( VFXEffectDefTest, GPUViewDepthOverSortLimitIsLoadError )
     SW_EXPECT_TRUE( ValidationContext::validateAndReport( gpu, "test" ) );
     gpu._maxParticles = VFXEmitterDef::kMaxGPUSortedParticles + 1u;
     SW_EXPECT_FALSE( ValidationContext::validateAndReport( gpu, "test" ) );
-    gpu._sortMode = VFXSortMode::OldestFirst; // 나이 순서도 같은 워크그룹 정렬이라 한도가 걸린다(RN-15 결정 5 를 넓혔다)
+    gpu._sortMode = VFXSortMode::OldestFirst; // 나이 순서도 같은 워크그룹 정렬이라 한도가 걸린다(정렬 한도 결정을 넓혔다)
     SW_EXPECT_FALSE( ValidationContext::validateAndReport( gpu, "test" ) );
     gpu._sortMode = VFXSortMode::YoungestFirst;
     SW_EXPECT_FALSE( ValidationContext::validateAndReport( gpu, "test" ) );

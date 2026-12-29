@@ -313,7 +313,7 @@ namespace sw
     private:
         struct OffscreenTargetView;
 
-        /// @brief 오프스크린 RTV · DSV 힙 한 쪽의 칸 수입니다. 칸이 모자라면 쪽을 하나 더 만든다 — 상한이 없다(R-11, 언리얼 `FD3D12OfflineDescriptorManager` 의 힙 목록과 같다).
+        /// @brief 오프스크린 RTV · DSV 힙 한 쪽의 칸 수입니다. 칸이 모자라면 쪽을 하나 더 만든다 — 상한이 없다(언리얼 `FD3D12OfflineDescriptorManager` 의 힙 목록과 같다).
         ///        면마다 칸 하나를 쓴다(큐브 하나가 여섯). 크기는 비용이 아니라 힙 생성 횟수만 정한다.
         static constexpr uint32 kOffscreenViewPageSize = 64;
         // 루트 시그니처. 언리얼 FD3D12RootSignature 와 같은 배치다. b# 는 루트 CBV(GPU 주소)이고, t#/u# 슬롯은 디스크립터 테이블이다
@@ -340,7 +340,7 @@ namespace sw
             uint32                      _dsvIndex{ 0 };
             DXGI_FORMAT                 _format = DXGI_FORMAT_UNKNOWN; ///< 뷰 포맷(깊이면 DSV 포맷). 서술의 포맷과 다르다
             /// @brief (밉, 면) 의 RTV, DSV 칸 번호와 그 디스크립터입니다. 칸 `mip * _info._arraySize + slice - 1` 이 그 자리다((0, 0) 은 `_rtvIndex`, `_dsvIndex`). 하나뿐이면 비어 있습니다.
-            /// 밉마다 RTV · DSV 를 만든다(다운샘플 체인이 밉 하나에 그린다 — R-10).
+            /// 밉마다 RTV · DSV 를 만든다(다운샘플 체인이 밉 하나에 그린다).
             /// @details 핸들을 함께 든다 — 기록 경로는 쪽 목록(`_listOffscreenRTVPage`)을 잠그지 않고 읽어야 하므로 번호로 다시 찾지 않는다.
             vector<uint32>                      _listExtraRTVIndex;
             vector<uint32>                      _listExtraDSVIndex;
@@ -360,7 +360,7 @@ namespace sw
         {
             Microsoft::WRL::ComPtr<ID3D12Resource>            _resource;
             OffscreenTextureRecord                            _offscreen{}; ///< 뷰 · 서술(만든 뒤에는 바뀌지 않는다)
-            RHITrackedSubresourceState<D3D12_RESOURCE_STATES> _state;       ///< 서브리소스(밉 × 면) 단위 상태(R-10)
+            RHITrackedSubresourceState<D3D12_RESOURCE_STATES> _state;       ///< 서브리소스(밉 × 면) 단위 상태
         };
 
         /// @brief 버퍼 핸들 테이블의 칸입니다. 구조 버퍼(`createBuffer(Structured)`)만 상태를 추적한다.
@@ -573,7 +573,7 @@ namespace sw
         const TextureRecord* findTextureRecord( RHITextureHandle handle ) const { return _gpuTextures.find( handle ); }
         /**
          * @brief 전송 리스트 @p pList 에 텍스처를 추적 상태에서 @p detourState 로(@p bLeave) 또는 그 반대로 옮기는 배리어를 기록합니다. 추적 값은 바꾸지 않는다.
-         * @details 복사 전이는 추적 상태에서 출발해 같은 상태로 돌아와야 SRV 바인딩 경로(COMMON 암묵 승격)가 그대로 맞는다. 상태가 서브리소스마다 갈라졌으면 서브리소스마다 낸다(R-10).
+         * @details 복사 전이는 추적 상태에서 출발해 같은 상태로 돌아와야 SRV 바인딩 경로(COMMON 암묵 승격)가 그대로 맞는다. 상태가 서브리소스마다 갈라졌으면 서브리소스마다 낸다.
          *          추적하지 않는 텍스처(오프스크린이 아닌 것)는 COMMON 이다. 복사 큐 리스트에는 아무것도 기록하지 않는다(COMMON 에서 암시적 승격 · 감쇠).
          */
         void recordTemporaryStateTransition( ID3D12GraphicsCommandList* pList, RHITextureHandle texture, ID3D12Resource* pResource, D3D12_RESOURCE_STATES detourState, bool bLeave );
@@ -1041,7 +1041,7 @@ namespace sw
         /// @brief 오프스크린 RTV · DSV 힙 쪽입니다(쪽마다 `kOffscreenViewPageSize` 칸). 늘기만 하고 장치 종료가 비운다. 기록 경로는 레코드의 핸들만 읽는다.
         vector<Microsoft::WRL::ComPtr<ID3D12DescriptorHeap>> _listOffscreenRTVPage SW_GUARDED_BY( _offscreenViewMutex );
         vector<Microsoft::WRL::ComPtr<ID3D12DescriptorHeap>> _listOffscreenDSVPage SW_GUARDED_BY( _offscreenViewMutex );
-        RHIDescriptorRingMirror _bindlessRingMirror                                SW_GUARDED_BY( _bindless._mutex ); ///< 산 번호 다시 쓰기를 링 슬롯마다 그 차례에 쓰도록 예약한다(R-6)
+        RHIDescriptorRingMirror _bindlessRingMirror                                SW_GUARDED_BY( _bindless._mutex ); ///< 산 번호 다시 쓰기를 링 슬롯마다 그 차례에 쓰도록 예약한다
         RHIConstantBufferMirror                                                    _constantBufferMirror;             ///< 한 번 쓴 상수 버퍼를 나머지 링 슬롯에도 채운다.
 
         SlotHandleTable<D3D12PipelineStateRecord, SlotTableSync::Internal, RHIFrameFenceRing, RHIPipelineStateHandle> _pipelineStates;

@@ -15,7 +15,7 @@ SW_TEST_FILE_BEGIN( TestAudioEmitterActivation )
 using namespace sw;
 
 /**
- * @brief [AudioEmitterActivationTest] 반복 소리를 내는 에미터의 주인을 끄면 인스턴스가 사라지고, 다시 켜면 다시 재생된다 — 풀에 든 적의 소리가 마지막 자리에서 계속 나던 결함(K-11)
+ * @brief [AudioEmitterActivationTest] 반복 소리를 내는 에미터의 주인을 끄면 인스턴스가 사라지고, 다시 켜면 다시 재생된다 — 풀에 든 적의 소리가 마지막 자리에서 계속 나던 결함
  * @details 변이: `onOwnerActiveInHierarchyChanged` 의 멈춤을 빼면 둘째 단언이, 다시 내기를 빼면 셋째 단언이 진다. 켠 채로 둔 대조 구간에서 인스턴스가 그대로인지도 본다.
  */
 SW_TEST_CASE( AudioEmitterActivationTest, OwnerDeactivationStopsAndReactivationReplays )

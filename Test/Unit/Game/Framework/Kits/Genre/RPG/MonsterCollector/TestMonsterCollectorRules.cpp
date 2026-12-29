@@ -1268,7 +1268,7 @@ SW_TEST_CASE_F( MonsterCollectorRulesTest, NoPpLeftStrugglesUntilTheBattleEnds )
 }
 
 /**
- * @brief [MonsterCollectorRulesTest] 쓰는 쪽 능력 변화는 상대가 쓰러져도 걸린다(인파이트). 예전에는 쓰러뜨리면 바로 돌아가 건너뛰었다(MC-05)
+ * @brief [MonsterCollectorRulesTest] 쓰는 쪽 능력 변화는 상대가 쓰러져도 걸린다(인파이트). 예전에는 쓰러뜨리면 바로 돌아가 건너뛰었다
  */
 SW_TEST_CASE_F( MonsterCollectorRulesTest, SelfStatChangeAppliesOnKnockOut )
 {

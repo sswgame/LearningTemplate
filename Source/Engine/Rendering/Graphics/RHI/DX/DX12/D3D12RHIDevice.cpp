@@ -263,7 +263,7 @@ namespace sw
                                                          bool bLeave )
     {
         // 전송 리스트의 복사는 추적 상태에서 잠시 @p detourState 로 갔다가 같은 상태로 돌아온다 — 추적 값은 바꾸지 않는다. 서브리소스마다 상태가 갈라졌으면
-        // 서브리소스마다 배리어를 낸다(R-10). 추적하지 않는 텍스처는 COMMON 에서 출발한다.
+        // 서브리소스마다 배리어를 낸다. 추적하지 않는 텍스처는 COMMON 에서 출발한다.
         // 복사 큐 리스트에는 배리어를 내지 않는다. 복사 큐는 COMMON 에서 시작한 리소스만 받고(shouldUploadOnCopyQueue 가 보장), 복사가 COPY_DEST · COPY_SOURCE 로
         // 암시적 승격하며, ExecuteCommandLists 가 끝나면 COMMON 으로 감쇠한다. COPY_DEST 로 바꾸는 배리어는 디버그 레이어가 오류로 본다(enhanced barriers 의 복사 큐는
         // COMMON 레이아웃만 쓴다). https://learn.microsoft.com/windows/win32/direct3d12/using-resource-barriers-to-synchronize-resource-states-in-direct3d-12#implicit-state-transitions
@@ -856,7 +856,7 @@ namespace sw
             {
                 debugController->EnableDebugLayer();
                 SW_LOG_INFO_ID( "D3D12.DebugLayerEnabled", "Debug layer enabled." );
-                // GPU 기반 검증(GBV)은 장치를 만들기 전에만 켤 수 있다(ID3D12Debug1::SetEnableGPUBasedValidation 문서). 켜 달라고 했는데 인터페이스가 없으면 멈춘다(R-9).
+                // GPU 기반 검증(GBV)은 장치를 만들기 전에만 켤 수 있다(ID3D12Debug1::SetEnableGPUBasedValidation 문서). 켜 달라고 했는데 인터페이스가 없으면 멈춘다.
                 if ( deviceDesc._bGPUBasedValidation )
                 {
                     Microsoft::WRL::ComPtr<ID3D12Debug1> debugController1;
@@ -1053,7 +1053,7 @@ namespace sw
         _rtvDescriptorSize = _device->GetDescriptorHandleIncrementSize( D3D12_DESCRIPTOR_HEAP_TYPE_RTV );
 
         D3D12_DESCRIPTOR_HEAP_DESC cbvHeapDesc{};
-        cbvHeapDesc.NumDescriptors = kShaderVisibleHeapDescriptorCount; // bindless 구간을 링 슬롯마다 한 벌(R-6)
+        cbvHeapDesc.NumDescriptors = kShaderVisibleHeapDescriptorCount; // bindless 구간을 링 슬롯마다 한 벌
         cbvHeapDesc.Type           = D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV;
         cbvHeapDesc.Flags          = D3D12_DESCRIPTOR_HEAP_FLAG_SHADER_VISIBLE;
         if ( D3DInfoQueueUtil::isHrSuccess( _device->CreateDescriptorHeap( &cbvHeapDesc, IID_PPV_ARGS( _cbvHeap.GetAddressOf() ) ), "CreateDescriptorHeap" ) == false )
@@ -2159,7 +2159,7 @@ namespace sw
     void D3D12RHIDevice::beginFrameInternal()
     {
         if ( _pipelineLibrary != nullptr && _pipelineCacheFile.isIntervalPassed() )
-            _pipelineCacheFile.saveIfDue( static_cast<uint64>( _pipelineLibrary->GetSerializedSize() ) ); // 실행 중에 죽어도 주기 앞까지의 컴파일이 남는다(R-13)
+            _pipelineCacheFile.saveIfDue( static_cast<uint64>( _pipelineLibrary->GetSerializedSize() ) ); // 실행 중에 죽어도 주기 앞까지의 컴파일이 남는다
         if ( _frameStreamState._bRecording == SW_FALSE )
         {
             prepareRecordingSlot();
@@ -2348,7 +2348,7 @@ namespace sw
         bindBindlessComputeRootState( pList );
         if ( _rootSignature == nullptr )
             return;
-        // 유일한 테이블(텍스처 배열)이 이번 링 슬롯의 bindless 사본을 가리킨다(R-6 — 산 번호 다시 쓰기는 슬롯의 차례에만 그 사본에 쓴다). 리스트가 사는 동안 바뀌지 않는다.
+        // 유일한 테이블(텍스처 배열)이 이번 링 슬롯의 bindless 사본을 가리킨다(산 번호 다시 쓰기는 슬롯의 차례에만 그 사본에 쓴다). 리스트가 사는 동안 바뀌지 않는다.
         // 상수버퍼는 이후 루트 CBV 로, t/u 는 슬롯 테이블로 건다.
         pList->SetGraphicsRootSignature( _rootSignature.Get() );
         pList->SetGraphicsRootDescriptorTable( kBindlessTextureTableParam, shaderVisibleGPUAt( getBindlessRingBase( _frameFenceRing.getRecordingSlot() ) ) );
@@ -2367,7 +2367,7 @@ namespace sw
         if ( _rootSignature == nullptr )
             return;
         pList->SetComputeRootSignature( _rootSignature.Get() );
-        const D3D12_GPU_DESCRIPTOR_HANDLE heapStart = shaderVisibleGPUAt( getBindlessRingBase( _frameFenceRing.getRecordingSlot() ) ); // 이번 링 슬롯의 bindless 사본(R-6)
+        const D3D12_GPU_DESCRIPTOR_HANDLE heapStart = shaderVisibleGPUAt( getBindlessRingBase( _frameFenceRing.getRecordingSlot() ) ); // 이번 링 슬롯의 bindless 사본
         pList->SetComputeRootDescriptorTable( kBindlessTextureTableParam, heapStart );
         for ( uint32 slot = 0; slot < shaderslot::kConstantBufferSlotCount; ++slot )
         {
@@ -2583,7 +2583,7 @@ namespace sw
 
     bool D3D12RHIDevice::isBindlessIndexLive( RHIViewableType space, RHIDescriptorIndex index ) const
     {
-        // 락이 없다(L-1). 드로우마다 묻는 진단이 `_bindless._mutex` 읽기 락을 잡던 자리다. 기록 경로와 같은 고정 표를 본다(종류까지, `RHIBindlessReadSlot::isLive`).
+        // 락이 없다. 드로우마다 묻는 진단이 `_bindless._mutex` 읽기 락을 잡던 자리다. 기록 경로와 같은 고정 표를 본다(종류까지, `RHIBindlessReadSlot::isLive`).
         return index < kBindlessDescriptorCapacity && _arrBindlessReadSlot.get()[index].isLive( space );
     }
 

@@ -537,7 +537,7 @@ namespace sw::editor
             return;
         _bPreviewDirty      = SW_FALSE;
         _bStagePreviewDirty = SW_TRUE; // 단계 미리보기도 같은 스택 상태를 따라간다
-        // 구간 이름이 미리보기 비용의 측정 질문(MeshModifierPreviewCost MM2)이 읽는 자리다: 스택 적용(CPU) → 셰이딩 미리보기 갱신(GPU 프로그램 또는 CPU 결과 메시).
+        // 구간 이름이 미리보기 비용의 측정 질문이 읽는 자리다: 스택 적용(CPU) → 셰이딩 미리보기 갱신(GPU 프로그램 또는 CPU 결과 메시).
         SW_PROFILE_SCOPE( "Editor.MeshModifiers.Refresh" );
         MeshModifierEvaluation evaluation = makeEvaluation();
         updatePrefixCache( evaluation, true );

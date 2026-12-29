@@ -150,7 +150,7 @@ SW_TEST_CASE( LogContextTest, TickTagAppearsOnlyWhileTheTickNumberIsSet )
         ScopedLogContext scope( context );
         logger.writeEvent( LogEvent{ LogLevel::Info, "Test", "tick and context", source_location::current() } );
     }
-    // 리슨 호스트(App)는 고정 틱이 없어 프레임 번호를 "frame" 으로 적는다(결정 기록 5-12 `D7-3.6`).
+    // 리슨 호스트(App)는 고정 틱이 없어 프레임 번호를 "frame" 으로 적는다.
     Logger::setClockNumber( LogClock::Frame, 77 );
     SW_EXPECT_TRUE( Logger::tryGetClockNumber( clock, tickNumber ) );
     SW_EXPECT_TRUE( clock == LogClock::Frame );

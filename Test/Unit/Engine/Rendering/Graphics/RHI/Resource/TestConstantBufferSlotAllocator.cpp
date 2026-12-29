@@ -39,7 +39,7 @@ SW_TEST_CASE( ConstantBufferSlotAllocatorTest, SizeClassIsTheSmallestFittingPowe
 
 /**
  * @brief [ConstantBufferSlotAllocatorTest] 머티리얼 300 개(각 200 B → 256 B 칸)는 페이지 둘(64 KiB 에 256 칸)이고, 칸은 256 B 정렬이며 겹치지 않는다.
- *        결함이면 인스턴스마다 백엔드 할당이 하나씩 남아 Vulkan 할당 한도에 닿는다(R-4)
+ *        결함이면 인스턴스마다 백엔드 할당이 하나씩 남아 Vulkan 할당 한도에 닿는다
  */
 SW_TEST_CASE( ConstantBufferSlotAllocatorTest, PacksManySmallBuffersIntoFewPages )
 {

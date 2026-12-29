@@ -22,7 +22,7 @@ namespace sw
 
 SW_TEST_FILE_BEGIN( TestVFXParticleRenderer )
 
-// 입자 그리기의 셰이더 계약(PS-2) — 순서 목록 슬롯이 띠(t4..)와 겹치지 않고, 플래그 칸의 순서 구간 비트가 C++ 과 particle.hlsl 에서 같다.
+// 입자 그리기의 셰이더 계약 — 순서 목록 슬롯이 띠(t4..)와 겹치지 않고, 플래그 칸의 순서 구간 비트가 C++ 과 particle.hlsl 에서 같다.
 
 using namespace sw;
 
@@ -42,7 +42,7 @@ SW_TEST_CASE( VFXParticleRendererTest, ShaderReadsOrderRangeFromFlags )
                         "particle.hlsl kParticleOrderShift must read SW_PARTICLE_ORDER_SHIFT like VFXParticleRenderer::kRootFlagOrderShift" );
 }
 
-/** @brief [VFXParticleRendererTest] GPU 정렬 한도(C++ 로드 검사)와 정렬 셰이더의 워크그룹 크기가 같고, 셰이더의 모드 값이 VFXSortMode 와 같다(PS-3 계약). */
+/** @brief [VFXParticleRendererTest] GPU 정렬 한도(C++ 로드 검사)와 정렬 셰이더의 워크그룹 크기가 같고, 셰이더의 모드 값이 VFXSortMode 와 같다(정렬 셰이더 계약). */
 SW_TEST_CASE( VFXParticleRendererTest, GPUSortLimitMatchesShader )
 {
     const string sortText = test::EngineShaderText::read( "effects/vfx_particle_sort.hlsl" );

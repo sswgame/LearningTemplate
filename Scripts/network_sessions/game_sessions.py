@@ -465,7 +465,7 @@ def _run_lockstep(preset: str) -> int:
 
 class LockstepSessionCommand(Command):
     """
-    락스텝 2 인 대전 실행(ctest `Net.lockstep.run`) — Hub 의 RTS 매치 미니게임(starskirmish)을 리슨 호스트(0 번)와 클라이언트(1 번) 두 프로세스로 띄워, 명령만 나누는 락스텝이 같은 판을 같은 걸음으로 돌리는지 본다(K3).
+    락스텝 2 인 대전 실행(ctest `Net.lockstep.run`) — Hub 의 RTS 매치 미니게임(starskirmish)을 리슨 호스트(0 번)와 클라이언트(1 번) 두 프로세스로 띄워, 명령만 나누는 락스텝이 같은 판을 같은 걸음으로 돌리는지 본다.
 
       py -3 -m Scripts lockstep-session run --preset Ninja-Release
 
@@ -850,7 +850,7 @@ def _run_telemetry(argument: argparse.Namespace) -> int:
 
 class TelemetrySessionCommand(Command):
     """
-    텔레메트리 · 크래시 업로드 로컬 실행(ctest `Net.telemetry.run`) — 루프백 HTTP 수신기를 띄우고 게임을 네 번 띄워, 동의한 텔레메트리 스풀 파일과 크래시 묶음이 실제 HTTP 로 오는지 본다(H1).
+    텔레메트리 · 크래시 업로드 로컬 실행(ctest `Net.telemetry.run`) — 루프백 HTTP 수신기를 띄우고 게임을 네 번 띄워, 동의한 텔레메트리 스풀 파일과 크래시 묶음이 실제 HTTP 로 오는지 본다.
 
       py -3 -m Scripts telemetry-session run                 # 게임은 활성 게임(Hub), 프리셋 Ninja-Release
 

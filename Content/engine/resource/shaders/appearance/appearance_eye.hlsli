@@ -12,7 +12,7 @@
  * `_pupilMinRadius` · `_pupilMaxRadius` 확장 0 · 1 의 동공 크기(홍채 반지름 비, 틈 모양은 긴 축) · `_patternAmount` 홍채 집광 세기 · `_wetMeniscus` 눈물 띠 세기 ·
  * `_tearLineHeight` 눈물 띠 높이(오브젝트 Y, 구 반지름 비 — 아래 눈꺼풀이 닿는 자리).
  * 인스턴스 값(런타임 — 배치를 가르지 않는다, MeshComponent `_customData0` · `_customData1`):
- *   `_customData0.x` 동공 확장 0..1 — 매 프레임 W16 의 환경 밝기 구동기가 쓴다(ShadingMath::computeDilationFromLuminance 가 밝기 → 확장 식). 에셋에 굽지 않는다.
+ *   `_customData0.x` 동공 확장 0..1 — 매 프레임 환경 밝기 구동기가 쓴다(ShadingMath::computeDilationFromLuminance 가 밝기 → 확장 식). 에셋에 굽지 않는다.
  *   `_customData1.rgb` 이 눈의 홍채 색, `.a` 그 색의 무게(0 이면 머티리얼 색 — 짝짝이 눈은 한쪽만 1).
  */
 

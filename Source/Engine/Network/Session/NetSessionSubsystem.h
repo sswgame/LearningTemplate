@@ -14,7 +14,7 @@
  *            샤드 번호를 접어 넣은 묶음(`ShardedNetPeers`)이다. 어느 샤드 포트로 붙을지는 서버 배정(`ServerDescriptor::pickPort`)이 계정마다 정한다.
  *            샤드 여럿에 포트 0 은 받지 않는다(연이은 포트가 배정의 계약이다).
  *          - 서버(개발 덮어쓰기): 개발 도구가 건 기동 덮어쓰기(`setLaunchOverride` — `Dev/Tools/Network/NetListenLaunchSubsystem` 의 `-gv_netListenPort`)로 연다. 리슨 호스트(`App`)는
- *            이 길뿐이고, 전용 서버에서는 설정보다 우선한다. 배포에는 개발 도구가 없어 이 길도 없다 — 평문 리슨은 루프백 · 개발 빌드로만 남긴다(U4).
+ *            이 길뿐이고, 전용 서버에서는 설정보다 우선한다. 배포에는 개발 도구가 없어 이 길도 없다 — 평문 리슨은 루프백 · 개발 빌드로만 남긴다.
  *          - 브라우저 클라이언트: UDP 소켓이 없어 스트림(WebSocket)으로 붙는다(`NetSessionParams::_bStreamLink` — UDP 없는 플랫폼의 기본값). 서버는 `ServerConfig::_gameStreamPort` 를
  *            켜면 UDP 샤드 뒤에 스트림 샤드(`StreamNetTransport`)를 더 세운다 — 엔드포인트 · 키트 · 접속 티켓은 UDP 와 같은 길이다. WebTransport 는 서버에 HTTP/3 가 없어 두지 않는다.
  *          - 클라이언트: `-gv_netConnectAddress=<호스트:포트>` 로 붙는다(Shipping 에도 있다). 호스트는 이름이어도 된다(`PlatformSocketUtil::tryResolveAddress` — HTTP 클라이언트와 같은 해석기,
@@ -39,7 +39,7 @@
  *          접속 로그의 클라이언트 주소는 가린 형식(`NetAddress::toMaskedString`)이다.
  *          배포 빌드에는 개발 도구가 없어 감싸지 않는다.
  *
- *          서버 틱(서버 디버깅 S7): 전용 서버가 틱마다 `finishServerTick` 으로 방금 끝낸 틱 번호를 이력에 남기고 모두에게 보내고(비신뢰 순서, 엔진 영역 `NetSessionMessage`),
+ *          서버 틱: 전용 서버가 틱마다 `finishServerTick` 으로 방금 끝낸 틱 번호를 이력에 남기고 모두에게 보내고(비신뢰 순서, 엔진 영역 `NetSessionMessage`),
  *          클라이언트는 가장 새 번호를 `tryGetServerTick` 으로 답한다. 클라이언트는 이 번호로 자기 씬 해시를 이력에 남겨(`StateHashHistorySubsystem`) 서버 이력과 비교한다.
  *          번호는 메시지가 닿은 때의 것이라, 복제 지연이 있는 키트에서는 서버가 멈춘 동안(`pause` · `step`)이나 결정적 키트(락스텝)에서 두 이력이 맞는다.
  *
@@ -300,7 +300,7 @@ namespace sw
         NetSessionSubsystem& operator=( const NetSessionSubsystem& ) = delete;
 
         /**
-         * @brief 접속 티켓을 내밀어 @p serverAddress 에 붙는 클라이언트 세션 인자를 만듭니다(OnlineKits F5 의 클라이언트 쪽).
+         * @brief 접속 티켓을 내밀어 @p serverAddress 에 붙는 클라이언트 세션 인자를 만듭니다(접속 티켓의 클라이언트 쪽).
          * @details 연결을 암호화하고 티켓의 세션 비밀에 묶는다. 주소는 서버 배정(`ServerDescriptor::pickPort`)이 정하고 티켓은 계정 키트의 `AccountClient::makeConnectCredentials` 가 만든다.
          *          그래서 실행 인자(`-gv_netConnectAddress`, 자격 없이 붙는 길)가 아니라 로그인 뒤 게임 코드가 이 인자로 `initialize` 한다.
          *          티켓이 비었거나 암호 제공자가 없으면(`getConnectSecurity().setProvider` 로 넣지 않았다) 오류 로그와 false 다 — 자격 없이 붙는 클라이언트로 대신 만들지 않는다.
@@ -406,12 +406,12 @@ namespace sw
         /**
          * @brief 전용 서버 루프가 틱 @p tick 을 끝낼 때 부릅니다. 세션이 그 번호를 들고(`tryGetServerTick`), 로그의 틱 시계에 걸고, 상태 해시 이력이 켜져 있으면 그 번호로 씬 해시를 남긴 뒤 클라이언트에 번호를 보냅니다.
          *        서버 틱 번호를 받는 입구는 이것 하나다.
-         * @details 이력의 틱과 보내는 틱이 한 값에서 나와야 클라이언트가 같은 번호로 자기 해시를 남긴다(S7). 언리얼 `UNetDriver::TickFlush` 자리다.
+         * @details 이력의 틱과 보내는 틱이 한 값에서 나와야 클라이언트가 같은 번호로 자기 해시를 남긴다. 언리얼 `UNetDriver::TickFlush` 자리다.
          *          번호는 비신뢰 순서로 가고 옛 번호는 받는 쪽이 버린다. 세션을 열지 않은 서버도 이력은 남긴다.
          */
         void finishServerTick( uint64 tick );
         /**
-         * @brief 서버가 내려가기 시작함을 모든 클라이언트에 알립니다(신뢰 순서 — 서버 종료 드레인 O3). 서버가 아니면 아무 일도 없습니다.
+         * @brief 서버가 내려가기 시작함을 모든 클라이언트에 알립니다(신뢰 순서 — 서버 종료 드레인). 서버가 아니면 아무 일도 없습니다.
          * @details 연결이 끊기기 전에 "왜" 를 전하는 길이다 — 끊김 패킷에는 사유가 실리지 않는다. 클라이언트는 `tryGetShutdownNotification` 로 읽고 사유에 맞게(재접속 · 점검 안내) 움직인다.
          */
         void sendShutdownNotification( const NetShutdownNotification& notification );
@@ -420,7 +420,7 @@ namespace sw
         /**
          * @brief 클라이언트 호스트(App)의 프레임 훅입니다. 엔진이 기동 끝에 붙인다 — 전용 서버는 자기 틱 루프가 같은 일을 하므로(`ServerApp::run`) 붙이지 않는다.
          * @details 프레임 앞: 이 세션이 서버(리슨 호스트)이면 로그 줄마다 `[frame=N]` 을 붙이고(고정 틱이 없어 전용 서버의 `[tick=N]` 과 구분한다), 서버가 아니게 되면 뗀다.
-         *          프레임 끝: 클라이언트 쪽 상태 해시 이력(서버 디버깅 S7, `-gv_stateHashHistory=N`)을 서버가 알린 틱 번호로 남긴다 — 서버 이력과 같은 틱끼리 비교한다(같은 틱은 한 번만 남는다).
+         *          프레임 끝: 클라이언트 쪽 상태 해시 이력(`-gv_stateHashHistory=N`)을 서버가 알린 틱 번호로 남긴다 — 서버 이력과 같은 틱끼리 비교한다(같은 틱은 한 번만 남는다).
          */
         [[nodiscard]] EngineFrameHooks makeClientHostFrameHooks();
 

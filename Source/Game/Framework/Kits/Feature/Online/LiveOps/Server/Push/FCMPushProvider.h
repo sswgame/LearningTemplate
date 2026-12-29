@@ -1,6 +1,6 @@
 /**
  * @file FCMPushProvider.h
- * @brief 안드로이드 푸시 제공자(FCM HTTP v1)입니다(OnlineKits G4). 서비스 계정 키로 서명한 JWT 를 OAuth 토큰으로 바꿔 캐시하고, 메시지를 `messages:send` 에 보냅니다.
+ * @brief 안드로이드 푸시 제공자(FCM HTTP v1)입니다. 서비스 계정 키로 서명한 JWT 를 OAuth 토큰으로 바꿔 캐시하고, 메시지를 `messages:send` 에 보냅니다.
  * @details - 자격(서비스 계정 JSON)은 설정 파일에 쓰지 않고 환경 변수(서버 비밀)에서 읽는다(`ServiceAccountCredentials::read`). 설정이 없으면 이 제공자를 만들지 않는다.
  *          - 토큰은 `ServiceAccountTokenSource`(범위 `firebase.messaging`)가 받아 캐시한다. 토큰을 기다리는 배달은 토큰이 오면 보낸다.
  *          - 문구는 현지화 키다. 안드로이드 `title_loc_key` · `body_loc_key` 와 iOS(`apns`) `title-loc-key` · `loc-key` 에 싣고, 기기가 자기 언어로 푼다 —

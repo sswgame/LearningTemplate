@@ -144,7 +144,7 @@ SW_TEST_CASE( MeshIndicesTest, AssetRoundTripKeepsIndicesAndSections )
 }
 
 /**
- * @brief [MeshIndicesTest] 인덱스 폭은 정점 수가 정한다 — 65536 개 이하면 2 바이트, 넘으면 4 바이트이고, 작은 메시의 `.mesh` 는 인덱스를 2 바이트로 싣는다(R-15)
+ * @brief [MeshIndicesTest] 인덱스 폭은 정점 수가 정한다 — 65536 개 이하면 2 바이트, 넘으면 4 바이트이고, 작은 메시의 `.mesh` 는 인덱스를 2 바이트로 싣는다
  * @details 예전엔 모든 메시가 uint32 인덱스였다(작은 메시도 인덱스 바이트가 두 배). 경계(65536 · 65537)를 함께 본다.
  */
 SW_TEST_CASE( MeshIndicesTest, IndexWidthFollowsVertexCount )
@@ -189,7 +189,7 @@ SW_TEST_CASE( MeshIndicesTest, WeldTriangleListMergesOnlyBitIdenticalVertices )
 }
 
 /**
- * @brief [MeshIndicesTest] CPU 정점은 접근 토큰(`MeshCPUView`)으로만 읽고, `Keep` 으로 만든 메시의 토큰은 정점 · 낮은 단계 정점을 준다(R-15)
+ * @brief [MeshIndicesTest] CPU 정점은 접근 토큰(`MeshCPUView`)으로만 읽고, `Keep` 으로 만든 메시의 토큰은 정점 · 낮은 단계 정점을 준다
  * @details 변이: `getCPUView` 가 `Keep` 메시에도 빈 토큰을 주면 정점 수 단언이 진다.
  */
 SW_TEST_CASE( MeshIndicesTest, CPUViewReadsKeptVertices )

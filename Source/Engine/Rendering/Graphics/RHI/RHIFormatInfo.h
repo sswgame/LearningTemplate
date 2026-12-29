@@ -91,7 +91,7 @@ namespace sw
 
         /**
          * @brief 표면이 줄 수 있는 형식 @p listAvailable 에서 스왑체인 형식을 고릅니다. 요청 → BGRA8 → RGBA8 → 표면의 첫 형식 순이고, 고를 것이 없으면 `nullopt`(생성 실패)입니다.
-         * @details 고른 값이 곧 `getBackBufferFormat` 이 보고하는 값이다. 선호 형식이 없을 때 표면의 첫 형식을 쓰면서 RGBA8 이라고 보고하면 안 된다(R-8).
+         * @details 고른 값이 곧 `getBackBufferFormat` 이 보고하는 값이다. 선호 형식이 없을 때 표면의 첫 형식을 쓰면서 RGBA8 이라고 보고하면 안 된다.
          *          @p listAvailable 은 백엔드가 RHIFormat 으로 역매핑한 것만 담는다(대응이 없는 표면 형식은 고를 수 없다). 언리얼 `FVulkanSwapChain` 과 같은 순서다.
          */
         [[nodiscard]] static optional<RHIFormat> pickSwapChainFormat( RHIFormat requested, span<const RHIFormat> listAvailable );

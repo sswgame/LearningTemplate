@@ -1,6 +1,6 @@
 /**
  * @file ReceiptProviderConfig.h
- * @brief 실제 영수증 검증 제공자 하나의 설정과, 그 설정으로 제공자를 만드는 그룹 계약(`OnlineProviderGroup<ReceiptProviderConfig>`)입니다(OnlineKits H3).
+ * @brief 실제 영수증 검증 제공자 하나의 설정과, 그 설정으로 제공자를 만드는 그룹 계약(`OnlineProviderGroup<ReceiptProviderConfig>`)입니다.
  * @details - 설정 파일은 `{"providers":[{"type":"steam","appId":"480","keySecretEnvironment":"<변수>","sandbox":false,"reportPoll":3600,"buyerBinding":"linkedLogin","buyerLoginProvider":"steam"},
  *            {"type":"google","packageName":"com.example.game","serviceAccountEnvironment":"<변수>","voidedPoll":3600,"buyerBinding":"accountToken"},
  *            {"type":"apple","issuerId":"<발급자 id>","keyId":"<키 id>","bundleId":"com.example.game","signingKeySecretEnvironment":"<변수>","rootCertificateFile":"Config/AppleRootCA-G3.pem","historyPoll":3600,"buyerBinding":"accountToken"}]}` 이다. 자격(퍼블리셔 키, 서비스 계정 키)은

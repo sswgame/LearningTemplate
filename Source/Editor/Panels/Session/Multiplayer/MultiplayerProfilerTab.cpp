@@ -22,7 +22,7 @@ namespace sw::editor
 {
     /**
      * @class MultiplayerProfilerTab
-     * @brief Profiler 탭 — 고른 대상 프로세스의 연결 · 트래픽 수치를 시간축 그래프로, 받은 메시지를 종류별 비중으로 보입니다(서버 디버깅 S5).
+     * @brief Profiler 탭 — 고른 대상 프로세스의 연결 · 트래픽 수치를 시간축 그래프로, 받은 메시지를 종류별 비중으로 보입니다.
      * @details 언리얼 Network Insights · 유니티 Netcode Runtime Stats Monitor 에 해당. 보일 때만 0.5 초마다 자식 프로세스에 `net.stats` 를 묻는다 —
      *          자식은 이미 세는 연결 통계와 라우터 셈을 한 줄로 옮길 뿐이라 프레임에 수집이 더해지지 않는다. 수집 · 값 모으기는 `MultiplayerProfilerViewModel`(MVVM 계약).
      */

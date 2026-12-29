@@ -489,7 +489,7 @@ SW_TEST_CASE( DestructionProfileTest, SharedCacheGivesOneObjectAndReloadDetaches
     SW_REQUIRE_TRUE( SharedAssetCache<DestructionProfile>::reloadShared( id ) );
     watch.markSeen();
     SW_EXPECT_EQUAL( reloadsBefore + 1, watch.getSeenCount() );
-    SW_EXPECT_NEAR( 3.0f, pHeld->_root._density, 0.0001f ); // 쥔 객체는 바뀌지 않는다(A-7)
+    SW_EXPECT_NEAR( 3.0f, pHeld->_root._density, 0.0001f ); // 쥔 객체는 바뀌지 않는다
     const shared_ptr<const DestructionProfile> pFresh = SharedAssetCache<DestructionProfile>::load( id ).snapshot();
     SW_REQUIRE_TRUE( pFresh != nullptr );
     SW_EXPECT_TRUE( pFresh.get() != pHeld.get() );

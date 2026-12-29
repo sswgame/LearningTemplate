@@ -220,7 +220,7 @@ namespace sw::editor
                         const auto        itParent     = pParentJoint != nullptr ? outMapJointBone.find( pParentJoint ) : outMapJointBone.end();
                         if ( pParentJoint != nullptr && itParent == outMapJointBone.end() )
                         {
-                            // 깊이 우선이라 부모 관절이 먼저 본이 된다. 없으면 0 번 본으로 조용히 묶지 않고 멈춘다(D4-09).
+                            // 깊이 우선이라 부모 관절이 먼저 본이 된다. 없으면 0 번 본으로 조용히 묶지 않고 멈춘다.
                             SW_LOG_ERROR_ID( "ModelImporter.GlTFParentJointMissing", "glTF '%#': the parent joint of '%#' has no bone yet", sourcePath, ModelImportUtil::makeNodeName( data, *pNode ).c_str() );
                             return false;
                         }
@@ -271,7 +271,7 @@ namespace sw::editor
 
             /**
              * @brief 스킨마다 관절 번호 → 본 번호 표를 @p outListBinding 에 만듭니다.
-             * @return 본이 없는 관절이 있으면 오류를 남기고 false 입니다 — 표의 `operator[]` 가 없는 관절을 0 번 본으로 채우던 자리다(D4-09).
+             * @return 본이 없는 관절이 있으면 오류를 남기고 false 입니다 — 표의 `operator[]` 가 없는 관절을 0 번 본으로 채우던 자리다.
              */
             [[nodiscard]] static bool tryMakeSkinBindings( const cgltf_data& data, const unordered_map<const cgltf_node*, int32>& mapJointBone, string_view sourcePath, vector<ModelImportUtil::SkinBinding>& outListBinding )
             {
@@ -307,7 +307,7 @@ namespace sw::editor
                 if ( itJointBone == mapJointBone.end() )
                 {
                     SW_LOG_ERROR_ID( "ModelImporter.GlTFAttachmentJointMissing", "glTF '%#': attachment '%#' hangs under a joint with no bone", sourcePath, ModelImportUtil::makeNodeName( data, node ).c_str() );
-                    return false; // 0 번 본에 조용히 붙이지 않는다(D4-09)
+                    return false; // 0 번 본에 조용히 붙이지 않는다
                 }
                 float32               arrIdentity[ModelImportUtil::kMatrixFloatCount]{ 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f };
                 ModelImportAttachment attachment{};
@@ -937,7 +937,7 @@ namespace sw::editor
 
             /**
              * @brief @p importedMeshPath 의 옆 폴더 아래에 결과를 두는 다른 원본들의 자리를 @p outUniqueStemKey 에 모읍니다(원본 트리의 같은 자리 `Content/<x>/raw/models/<y>/` 의 모델 파일).
-             * @return 원본 폴더를 끝까지 훑지 못하면 false 입니다. 모자란 목록이면 상위 모델 임포트가 하위 모델의 결과를 제 옆 파일로 알고 치운다(D4-09).
+             * @return 원본 폴더를 끝까지 훑지 못하면 false 입니다. 모자란 목록이면 상위 모델 임포트가 하위 모델의 결과를 제 옆 파일로 알고 치운다.
              */
             [[nodiscard]] static bool collectNestedStems( const AbsolutePath& importedMeshPath, unordered_set<string>& outUniqueStemKey )
             {
@@ -1116,7 +1116,7 @@ namespace sw::editor
                     SW_LOG_ERROR_ID( "ModelImporter.ImportRuleBodyMesh", "Import rule '%#': body mesh '%#' for the surface transfer of %# cannot be read", rule._name.c_str(), rule._bodySurface.c_str(), sourcePath );
                     return false;
                 }
-                // 몸이 스킨이 아니면 옮길 가중치가 없다 — 진행하면 옷의 스킨 정점에 빈 바인드가 붙는다(D4-09). 몸 규칙이 틀린 것이라 멈춘다.
+                // 몸이 스킨이 아니면 옮길 가중치가 없다 — 진행하면 옷의 스킨 정점에 빈 바인드가 붙는다. 몸 규칙이 틀린 것이라 멈춘다.
                 if ( bodyData._skinBinding.getBoneCount() == 0 )
                 {
                     SW_LOG_ERROR_ID( "ModelImporter.ImportRuleBodyNotSkinned", "Import rule '%#': body mesh '%#' for the surface transfer of %# has no skin - the garment would get no weights", rule._name.c_str(),
@@ -1335,7 +1335,7 @@ namespace sw::editor
         if ( transaction.begin() == false )
             return false;
         vector<AbsolutePath> listOldSideFile;
-        // 옆 파일 목록이 모자라면 남은 앞 판 파일이 새 판에 섞이고, 하위 모델 자취가 모자라면 그 결과를 치운다 — 임포트하지 않는다(D4-09).
+        // 옆 파일 목록이 모자라면 남은 앞 판 파일이 새 판에 섞이고, 하위 모델 자취가 모자라면 그 결과를 치운다 — 임포트하지 않는다.
         bool bSetAside = collectSideFiles( outputPath, listOldSideFile );
         // `.mesh` · `.fracture` 는 그 자리에 둔 채 백업한다(원자적 바꿔 끼우기로 다시 쓴다 — 도는 동안 요청 로드가 없는 메시를 읽지 않게). 옆 파일은 앞 판에서도 먼저 지웠다.
         bSetAside = bSetAside && transaction.prepareOverwrite( outputPath ) && transaction.prepareOverwrite( FileUtil::toDiskPath( FractureAsset::makePathForMesh( outputPath.str() ) ) );
@@ -1649,7 +1649,7 @@ namespace sw::editor
     {
         vector<AbsolutePath> listFile;
         if ( collectSideFiles( importedMeshPath, listFile ) == false )
-            return false; // 모자란 목록으로 "다 있다" 고 답하지 않는다(D4-09)
+            return false; // 모자란 목록으로 "다 있다" 고 답하지 않는다
         const AbsolutePath imageFolder = ModelImporterInternal::findImageFolder( importedMeshPath );
         if ( imageFolder.empty() )
             return true;                                                                                               // 뿌리 밖 결과는 이미지를 꺼내지 않는다

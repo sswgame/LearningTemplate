@@ -97,7 +97,7 @@ namespace sw
         /**
          * @brief 이 값 자체(배열 원소처럼 키가 없는 값)를 타입 T 로 읽습니다. 무효 · null 이면 nullopt, 타입이 다르면(정수 칸의 실수 · 범위 밖 포함)
          *        값을 적어 오류를 남기고 nullopt 입니다.
-         * @details 폴백을 받던 `asInt( fallback )` · `asFloat( fallback )` · `asBool( fallback )` 를 대신한다(데이터 주도 계획 D9). 없음을 어떻게 다룰지는
+         * @details 폴백을 받던 `asInt( fallback )` · `asFloat( fallback )` · `asBool( fallback )` 를 대신한다. 없음을 어떻게 다룰지는
          *          부르는 쪽이 정한다. 타입으로 가지를 칠 때는 `isNumber()` 같은 검사를 먼저 쓴다. T 는 `readMember` 와 같다.
          *          `optional<bool>` 은 조건식에서 "값이 있다"로 읽히므로 `if ( value.read<bool>() )` 로 쓰지 말고 `== true` 로 비교한다.
          */

@@ -339,7 +339,7 @@ namespace sw
         {
             VulkanOwned<VkImageView> _sampleView; ///< 깊이 텍스처 샘플링용 DEPTH 단일 aspect 뷰입니다. 컬러는 비어 있고 `_imageView` 를 그대로 씁니다.
             VulkanOwned<VkImageView> _imageView;
-            /// @brief 면이 여럿이거나 밉이 여럿일 때 (밉, 면) 마다의 2D 뷰입니다(렌더 패스 첨부용 — 밉 하나 · 면 하나). 이때 `_imageView` 는 셰이더가 보는 전체 뷰다(R-10).
+            /// @brief 면이 여럿이거나 밉이 여럿일 때 (밉, 면) 마다의 2D 뷰입니다(렌더 패스 첨부용 — 밉 하나 · 면 하나). 이때 `_imageView` 는 셰이더가 보는 전체 뷰다.
             vector<VulkanOwned<VkImageView>> _listSliceView;
             VulkanOwned<VkRenderPass>        _ownedRenderPass; ///< 포맷 전용 렌더 패스. 공용 오프스크린 패스를 빌리는 텍스처는 비어 있다
             /// @brief (밉, 면) 마다의 오프스크린 프레임버퍼입니다. 칸은 `mip * _arrayLayers + slice` 이고, 면 · 밉이 하나뿐이면 원소 하나다. 렌더 타깃이 아니면 비어 있다.
@@ -357,7 +357,7 @@ namespace sw
             VkRenderPass                 _renderPass{ nullptr }; ///< 오프스크린 프레임버퍼의 렌더 패스(빌린 값 — 공용 패스이거나 `_views._ownedRenderPass`)
             uint32                       _format{ 0 };           ///< VkFormat
             RHITextureInfo               _info{};                ///< 만들 때의 서술(`RHITextureInfo::fromDesc`). `describeTextureNative` 가 그대로 돌려준다
-            /// @brief VkImageLayout(UNDEFINED=0)입니다. 서브리소스(밉 × 면) 단위다(R-10 — DX12 `TextureRecord::_state` 와 같은 형식). 병렬 기록 워커가 함께 바꾼다.
+            /// @brief VkImageLayout(UNDEFINED=0)입니다. 서브리소스(밉 × 면) 단위다(DX12 `TextureRecord::_state` 와 같은 형식). 병렬 기록 워커가 함께 바꾼다.
             RHITrackedSubresourceState<uint32> _layout;
             uint32                             _width{ 0 };
             uint32                             _height{ 0 };
@@ -426,7 +426,7 @@ namespace sw
             VulkanTextureRecord* _pRecord{ nullptr };
             uint32               _targetLayout{ 0 }; ///< VkImageLayout
             uint32               _aspect{ 0 };       ///< VkImageAspectFlags
-            RHISubresourceRange  _range{};           ///< 옮길 밉 · 면(기본 전체 — R-10)
+            RHISubresourceRange  _range{};           ///< 옮길 밉 · 면(기본 전체)
         };
         /// @brief 프레임 밖에서 기록된 리스트가 바꾼 레이아웃의 원래 값입니다.
         struct VulkanPendingLayout
@@ -664,7 +664,7 @@ namespace sw
         void writeBindlessTextureSlotAt( uint32 slot, RHIDescriptorIndex index, VkImageView view, uint32 imageLayout );
         /** @brief 텍스처 @p texture 를 샘플할 뷰와 그 시점 레이아웃을 줍니다(깊이는 DEPTH 단일 aspect 뷰와 DEPTH_STENCIL_READ_ONLY). 없으면 false 입니다. */
         [[nodiscard]] bool tryGetBindlessSampleView( RHITextureHandle texture, VkImageView& outView, uint32& outLayout );
-        /** @brief 링이 @p slot 에 들어온 직후(펜스 뒤, 기록 전) 그 슬롯 세트에 예약된 다시 쓰기를 씁니다(R-6). */
+        /** @brief 링이 @p slot 에 들어온 직후(펜스 뒤, 기록 전) 그 슬롯 세트에 예약된 다시 쓰기를 씁니다. */
         void flushBindlessRingSlot( uint32 slot );
         /** @brief 이번 기록 슬롯의 텍스처 세트입니다. */
         VkDescriptorSet getTextureSet( uint32 slot ) const { return _arrTextureSet[slot % constant::render::kMaxFrameCountInFlight]; }
@@ -724,7 +724,7 @@ namespace sw
         void rememberDroppedFrameLayout( VkCommandBuffer cmd, VkImage image, const RHITrackedSubresourceState<uint32>& layoutBefore );
         /**
          * @brief 전송 리스트 @p cmd 에 텍스처를 추적 레이아웃에서 @p detourLayout 으로(@p bLeave) 또는 그 반대로 옮기는 배리어를 기록합니다. 추적 값은 바꾸지 않는다.
-         * @details 레이아웃이 서브리소스마다 갈라졌으면 서브리소스마다 낸다(R-10). 같은 레이아웃이어도 접근 순서를 위해 배리어를 낸다. 단계 · 접근은 두 레이아웃의 쓰임 표(`VulkanRHIBarrier`)가 정한다.
+         * @details 레이아웃이 서브리소스마다 갈라졌으면 서브리소스마다 낸다. 같은 레이아웃이어도 접근 순서를 위해 배리어를 낸다. 단계 · 접근은 두 레이아웃의 쓰임 표(`VulkanRHIBarrier`)가 정한다.
          */
         void recordTemporaryLayoutTransition( VkCommandBuffer cmd, const VulkanTextureRecord& record, uint32 aspect, uint32 detourLayout, bool bLeave );
         /**
@@ -948,7 +948,7 @@ namespace sw
         [[nodiscard]] bool            destroyTransientHeapNative( RHITransientHeapHandle heap ) override;
         void                          setTextureDebugNameNative( RHITextureHandle texture, const utf8* pName ) override;
         [[nodiscard]] bool            destroyTextureNative( RHITextureHandle texture, RHIReleasedResource& outReleased ) override;
-        // 전송(RHIAsyncUploads U6): 업로드 · 되읽기 링에 놓고 전송 작업(커맨드 버퍼 + 펜스)으로 내며 기다리지 않는다. 완료는 pollTransfer 가 펜스 줄의 연속 구간 워터마크로 본다.
+        // 전송(비동기): 업로드 · 되읽기 링에 놓고 전송 작업(커맨드 버퍼 + 펜스)으로 내며 기다리지 않는다. 완료는 pollTransfer 가 펜스 줄의 연속 구간 워터마크로 본다.
         [[nodiscard]] bool              pollTextureTransferReadyNative() override;
         [[nodiscard]] RHITransferSubmit submitTextureUploadNative( const RHICheckedTextureUpload& upload ) override;
         [[nodiscard]] RHITransferSubmit submitTextureRegionUploadNative( const RHICheckedTextureRegionUpload& upload ) override;
@@ -1168,9 +1168,9 @@ namespace sw
         uint16               _bDeviceFault                        : 1; ///< 디바이스에 VK_EXT_device_fault 를 켰는가(디바이스 손실 때 결함 주소 · 공급사 코드 질의)
         uint16               _bFragmentStores                     : 1; ///< 프래그먼트 셰이더가 스토리지 버퍼에 쓸 수 있는가(fragmentStoresAndAtomics — 셰이더 메시지 채널의 픽셀 단계)
         uint16               _bWaveOperations                     : 1; ///< 컴퓨트 서브그룹 BASIC + BALLOT 이 있다(`VulkanPhysicalDeviceCapabilities::hasWaveOperations`)
-        uint16               _bGPUAssistedValidationRequested     : 1; ///< 검증 레이어의 GPU 보조 검증을 켠다(`RHIDeviceDesc::_bGPUBasedValidation`, R-9)
-        uint16               _bSynchronizationValidationRequested : 1; ///< 검증 레이어의 동기화 검증을 켠다(`RHIDeviceDesc::_bSynchronizationValidation`, R-9)
-        /// @brief 새 번호를 세 링 세트에 바로 쓰는가(장치 생성 때 고정 — `descriptorBindingUpdateUnusedWhilePending` 이 있으면). 없으면 지금 슬롯 세트만 쓰고 나머지는 그 슬롯의 차례에 쓴다(R-6).
+        uint16               _bGPUAssistedValidationRequested     : 1; ///< 검증 레이어의 GPU 보조 검증을 켠다(`RHIDeviceDesc::_bGPUBasedValidation`)
+        uint16               _bSynchronizationValidationRequested : 1; ///< 검증 레이어의 동기화 검증을 켠다(`RHIDeviceDesc::_bSynchronizationValidation`)
+        /// @brief 새 번호를 세 링 세트에 바로 쓰는가(장치 생성 때 고정 — `descriptorBindingUpdateUnusedWhilePending` 이 있으면). 없으면 지금 슬롯 세트만 쓰고 나머지는 그 슬롯의 차례에 쓴다.
         uint16 _bWriteAllRingSetsNow : 1;
         // 1바이트 필드는 위 비트필드 뒤에 모은다. 8바이트 필드 사이에 끼면 필드마다 패딩이 생긴다.
         /// @brief 렌더 스레드가 `beginFrame` · `endFrame` 에서 쓰고 기록 워커가 레이아웃 기록(`transitionTextureLayouts`)에서 읽는다. 비트필드에 두면 같은 워드의 다른 깃발 쓰기와 경합한다.
@@ -1224,7 +1224,7 @@ namespace sw
         /// @brief PSO 호환 렌더 패스, 합성 프레임버퍼, desc 렌더 패스 캐시입니다. Vulkan 만 가지고 있습니다(스왑체인 RP 는 스왑체인이 든다 — `VulkanRHISwapChain::getRenderPass`).
         VulkanRHIRenderPassCache _renderPassCache;
 
-        RHIDescriptorRingMirror _bindlessRingMirror SW_GUARDED_BY( _bindless._mutex ); ///< 산 텍스처 번호 다시 쓰기를 링 슬롯마다 그 차례에 쓰도록 예약한다(R-6)
+        RHIDescriptorRingMirror _bindlessRingMirror SW_GUARDED_BY( _bindless._mutex ); ///< 산 텍스처 번호 다시 쓰기를 링 슬롯마다 그 차례에 쓰도록 예약한다
         RHIDescriptorRingMirror _storageRingMirror  SW_GUARDED_BY( _bindless._mutex ); ///< RW 텍스처 원소를 링 슬롯마다 그 차례에 쓰도록 예약한다(`_bWriteAllRingSetsNow` 가 거짓인 장치만)
 
         /// @brief set 1(텍스처 배열)을 프레임 링 슬롯마다 한 벌 둔다(감사 R-6). 커맨드 버퍼마다 이번 슬롯의 것을 한 번 바인딩한다(`getTextureSet`).

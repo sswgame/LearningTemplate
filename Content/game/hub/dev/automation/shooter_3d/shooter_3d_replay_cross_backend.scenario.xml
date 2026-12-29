@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  사격장 리플레이 백엔드 교차(P9) — D3D12 에서 기록한 것을 Vulkan · OpenGL 로 바꿔 차례로 튼다. 시뮬레이션은 렌더 백엔드를 보지 않으므로 틱마다의 상태 해시가 그대로여야 한다.
+  사격장 리플레이 백엔드 교차 — D3D12 에서 기록한 것을 Vulkan · OpenGL 로 바꿔 차례로 튼다. 시뮬레이션은 렌더 백엔드를 보지 않으므로 틱마다의 상태 해시가 그대로여야 한다.
   둘 다 끝까지 돌아 `ReplaySubsystem.PlaybackFinished` 가 두 번, `Replay.Diverged` 는 0 번이다. 백엔드 교체는 동적 모듈 구성에만 있다(`SwapBackend`).
   실행: App -scenario=dev/game/automation/shooter_3d/shooter_3d_replay_cross_backend.scenario.xml -unattended
 -->

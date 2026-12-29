@@ -22,7 +22,7 @@ namespace sw::editor
 
     /**
      * @class MultiplayerConditionsTab
-     * @brief Conditions 탭 — 고른 대상 프로세스의 회선 흉내를 실행 중에 바꿉니다(서버 디버깅 S4, 언리얼 Net Emulation · 유니티 Network Simulator 에 해당합니다).
+     * @brief Conditions 탭 — 고른 대상 프로세스의 회선 흉내를 실행 중에 바꿉니다(언리얼 Net Emulation · 유니티 Network Simulator 에 해당합니다).
      * @details 프리셋, 올림 · 내림 슬라이더(지연 · 흔들림 · 손실 · 대역폭), 끊기 · 재접속 · 스파이크를 `MultiplayerConditionsViewModel` 의 명령으로 보낸다.
      *          패널 값은 ViewModel 이 프로세스마다 들고, 이 탭은 대상의 값을 모아 그리고 슬라이더를 끄는 동안 돌려준다(MVVM 계약).
      */

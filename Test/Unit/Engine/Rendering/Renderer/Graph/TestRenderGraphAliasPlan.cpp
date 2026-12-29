@@ -96,7 +96,7 @@ SW_TEST_CASE( RenderGraphAliasPlanTest, PlanIsDeterministic )
 }
 
 /**
- * @brief [RenderGraphAliasPlanTest] 꺼진 효과 셋이 잇따라 원본을 가리키는 사슬(A ← B ← C ← D)은 모두 사슬 전체의 구간을 받는다(RN-12)
+ * @brief [RenderGraphAliasPlanTest] 꺼진 효과 셋이 잇따라 원본을 가리키는 사슬(A ← B ← C ← D)은 모두 사슬 전체의 구간을 받는다
  * @details 짝마다 둘만 맞추면 A 는 C · D 의 끝 레벨을 받지 못해, D 를 읽는 패스가 도는 동안 A 의 텍스처를 다른 첨부에 넘긴다. 짝의 순서를 뒤섞어도 같아야 한다.
  */
 SW_TEST_CASE( RenderGraphAliasPlanTest, JoinLifetimesSpansWholeBypassChain )

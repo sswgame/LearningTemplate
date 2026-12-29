@@ -106,7 +106,7 @@ namespace sw
         RHIBufferHandle getVertexBuffer() const { return _vertex._buffer; }
         /** @brief GPU 인덱스 버퍼 핸들을 반환합니다(그릴 인덱스 흐름 — LOD 0 뒤에 낮은 단계, 값은 정점 흐름 번호). 한 칸의 바이트는 `getIndexStride` 다. */
         RHIBufferHandle getIndexBuffer() const { return _index._buffer; }
-        /** @brief 올린 인덱스 버퍼 한 칸의 바이트입니다(그릴 정점이 65536 개 이하면 2, 아니면 4 — `MeshAssetFormat::getIndexBytes`, R-15). 거는 쪽은 이 값으로 건다. */
+        /** @brief 올린 인덱스 버퍼 한 칸의 바이트입니다(그릴 정점이 65536 개 이하면 2, 아니면 4 — `MeshAssetFormat::getIndexBytes`). 거는 쪽은 이 값으로 건다. */
         uint32 getIndexStride() const { return _indexStride; }
         /** @brief 올린 메시의 meshlet 입니다. 대상이 아니면(`MeshletSet::isEligible`) 비어 있습니다. */
         const MeshletSet& getMeshlets() const { return _meshlets; }

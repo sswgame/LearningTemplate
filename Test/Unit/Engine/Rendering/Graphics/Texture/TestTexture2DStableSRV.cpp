@@ -76,7 +76,7 @@ SW_TEST_CASE( Texture2DStableSRVTest, PromotionKeepsSRV )
     SW_REQUIRE_FALSE( texture.isFullyResident() );
     const RHITextureSRVIndex srv     = texture.getSRV();
     const RHITextureHandle   lowMips = texture.getHandle();
-    // 올리기 줄은 바이트를 쥐지 않고 밉 범위를 다시 읽는다(MR-2) — 여기서는 그 범위를 이미지에서 잘라 넘긴다.
+    // 올리기 줄은 바이트를 쥐지 않고 밉 범위를 다시 읽는다 — 여기서는 그 범위를 이미지에서 잘라 넘긴다.
     const TextureMipLayout layout   = Texture2D::makeMipLayout( image );
     const uint32           firstMip = Texture2D::computeStreamInFirstMip( layout, 0 );
     uint64                 offset{ 0 };
@@ -391,7 +391,7 @@ SW_TEST_CASE( Texture2DStableSRVTest, DemotionKeepsSRV )
 }
 
 /**
- * @brief [Texture2DStableSRVTest] 첫 로드를 꼬리 밉 구간만으로 올리고(MR-3), 위쪽 밉 구간을 받아 같은 SRV 번호로 다 올린다 — 머리 + 꼬리만 읽어도 결과가 전체 읽기와 같다
+ * @brief [Texture2DStableSRVTest] 첫 로드를 꼬리 밉 구간만으로 올리고, 위쪽 밉 구간을 받아 같은 SRV 번호로 다 올린다 — 머리 + 꼬리만 읽어도 결과가 전체 읽기와 같다
  * @details 변이: `beginUploadTail` 이 위쪽 밉 수를 0 으로 두면 올리기 줄이 이 텍스처를 고르지 않아(`isFullyResident`) 첫 단언 묶음이 진다.
  */
 SW_TEST_CASE( Texture2DStableSRVTest, FirstLoadReadsTailOnly )

@@ -1,4 +1,4 @@
-// PhysicsScene3DTest — 3D 물리 씬의 용량 설정 · 임시 블록 폴백(감사 S-2), 캐릭터 속 바디 · 캐릭터끼리 막기(S-7), 캐릭터 일괄 이동 · 청크 결정성(S-8, PhysicsCharacterTest). 디바이스 없음(nogpu).
+// PhysicsScene3DTest — 3D 물리 씬의 용량 설정 · 임시 블록 폴백(감사 S-2), 캐릭터 속 바디 · 캐릭터끼리 막기, 캐릭터 일괄 이동 · 청크 결정성(PhysicsCharacterTest). 디바이스 없음(nogpu).
 #include "pch.h"
 
 #include "Core/Base/BuildConfig.h"

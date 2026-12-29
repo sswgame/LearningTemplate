@@ -1,6 +1,6 @@
 /**
  * @file FrameExtensionPasses.h
- * @brief 모듈 렌더 확장(ExtensionRenderPass M3 · M4)을 렌더러 한 프레임에 받아들이는 자리입니다 — 확장 훅 · 프록시 요소를 모으고, 패스 선언을 검사하고, 프로그램 PSO · 임시 텍스처 · 요소 메시를 기록 전에 갖춥니다.
+ * @brief 모듈 렌더 확장을 렌더러 한 프레임에 받아들이는 자리입니다 — 확장 훅 · 프록시 요소를 모으고, 패스 선언을 검사하고, 프로그램 PSO · 임시 텍스처 · 요소 메시를 기록 전에 갖춥니다.
  * @details 받아들인 패스(`ExtensionFramePass`)를 그래프 노드로 묶고 기록하는 일은 렌더러가 한다(`FrameRecorder::registerPassCallbacks` · `executeExtensionPass`) — 그리는 길은 엔진 패스와 같다.
  *          언리얼 `FSceneViewExtensions` 가 확장을 모으고(`GatherActiveExtensions`) 렌더러가 훅 자리마다 부르는 것과 같은 나눔이다.
  */

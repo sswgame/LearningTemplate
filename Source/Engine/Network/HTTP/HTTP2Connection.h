@@ -1,6 +1,6 @@
 /**
  * @file HTTP2Connection.h
- * @brief HTTP/2 클라이언트 연결 하나의 상태 기계입니다(RFC 9113). 연결 서문 · SETTINGS · 스트림 · 흐름 제어 · PING · GOAWAY 를 다루고 요청마다 응답 하나를 만듭니다(온라인 키트 G4, H2-4).
+ * @brief HTTP/2 클라이언트 연결 하나의 상태 기계입니다(RFC 9113). 연결 서문 · SETTINGS · 스트림 · 흐름 제어 · PING · GOAWAY 를 다루고 요청마다 응답 하나를 만듭니다.
  * @details - 소켓과 TLS 를 모른다. 받은 평문 바이트를 `feed` 로 넣으면 보낼 바이트가 `outBytes` 뒤에 붙고, 끝난 응답은 `takeResponses` 로 꺼낸다(`HTTPClient` 가 길을 잇는다). 시계도 모른다 — 시한은 부르는 쪽이 `cancel` 로 건다.
  *          - 요청 하나는 응답 하나로 반드시 끝난다(실패도 `setTransportFailed` 응답). 같은 요청 id 로 두 번 끝나지 않는다.
  *          - 동시 스트림 상한(상대의 SETTINGS)을 넘는 요청은 줄을 서고 스트림이 끝나면 열린다. 연결 · 스트림의 보내기 창이 모자라면 본문은 WINDOW_UPDATE 가 올 때까지 기다린다.

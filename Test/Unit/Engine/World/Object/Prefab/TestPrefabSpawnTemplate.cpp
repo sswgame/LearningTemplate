@@ -123,7 +123,7 @@ SW_TEST_CASE( PrefabSpawnTemplateTest, AssetOutsideCacheHasNoTemplate )
 }
 
 /**
- * @brief [PrefabSpawnTemplateTest] 모르는 타입의 컴포넌트와 그것을 가리키는 핸들이 원형을 지나도 남는다 — 스폰한 인스턴스를 다시 글로 쓰면 원래 원소 · 참조 글이 그대로다(A-1)
+ * @brief [PrefabSpawnTemplateTest] 모르는 타입의 컴포넌트와 그것을 가리키는 핸들이 원형을 지나도 남는다 — 스폰한 인스턴스를 다시 글로 쓰면 원래 원소 · 참조 글이 그대로다
  */
 SW_TEST_CASE( PrefabSpawnTemplateTest, MissingComponentAndHandleSurviveTemplate )
 {

@@ -1424,7 +1424,7 @@ namespace sw
             if ( part._owner.empty() == false || part.isSkinnedFollower() == false )
                 continue; // 몸은 휘는 스킨드다(`AppearanceSocketRig` 의 몸 부품과 같은 판정)
             // 스켈레톤을 먼저 적용한다. 메시의 스킨 사본이 그 본 수를 참조하기 때문이다.
-            // 적지 않은 스켈레톤은 빈 경로(암묵 스켈레톤)다 — 빈 이름의 `view()` 는 빈 글이다(C-59).
+            // 적지 않은 스켈레톤은 빈 경로(암묵 스켈레톤)다 — 빈 이름의 `view()` 는 빈 글이다.
             const string_view skeletonPath = part._skeleton.view();
             if ( string_view( body.getSkeletonPath() ) != skeletonPath )
                 body.setSkeletonPath( skeletonPath );
@@ -1636,7 +1636,7 @@ namespace sw
         const bool   bSynced     = _syncedPartsKey.has_value() && *_syncedPartsKey == syncKey;
         if ( bSynced && bPartsAlive )
             return;
-        // 부품을 스폰하는 비용(풀이 내주지 못한 부품, 계획 ShooterCharacterIntegration S6)이 이 구간에 든다.
+        // 부품을 스폰하는 비용(풀이 내주지 못한 부품)이 이 구간에 든다.
         SW_PROFILE_SCOPE( "GT.Appearance.syncParts" );
         _partSyncCount.add();
         _syncedPartsKey = syncKey; // 스폰하지 못한 부품이 있으면 아래에서 비운다 — 다음 조립이 다시 스폰을 시도한다

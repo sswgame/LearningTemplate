@@ -17,7 +17,7 @@ namespace sw
 
 SW_TEST_FILE_BEGIN( TestTextureStreamingPool )
 
-// 텍스처 밉 스트리밍의 풀 예산(R-6) — 예산을 넘는 승급은 예약을 받지 못하고, 예약은 쥔 쪽(텍스처 항목)이 사라질 때 풀에 돌아간다.
+// 텍스처 밉 스트리밍의 풀 예산 — 예산을 넘는 승급은 예약을 받지 못하고, 예약은 쥔 쪽(텍스처 항목)이 사라질 때 풀에 돌아간다.
 
 using namespace sw;
 

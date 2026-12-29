@@ -176,7 +176,7 @@ SW_TEST_CASE( MinigameTest, CatalogIsOneSharedCopy )
     const MinigameDef* const pFreshDefinition = pFresh->findMinigame( hashed_string( "arcade" ) );
     SW_REQUIRE_NOT_NULL( pFreshDefinition );
     SW_EXPECT_EQUAL( 2, pFreshDefinition->_portalSlot );
-    SW_EXPECT_FALSE( pHeldDefinition->hasPortal() ); // 쥔 판은 바뀌지 않는다(A-7)
+    SW_EXPECT_FALSE( pHeldDefinition->hasPortal() ); // 쥔 판은 바뀌지 않는다
 }
 
 /** @brief [MinigameTest] 한 파일에 겹친 이름은 읽기 오류다 — 파일째 거절하고 앞 내용을 그대로 둔다 */

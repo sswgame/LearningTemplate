@@ -296,7 +296,7 @@ SW_TEST_CASE( NetEmulationTest, CorruptionFlipsOneBytePerPacket )
 }
 
 /**
- * @brief [NetEmulationTest] 키-값 덮어쓰기는 틀리면 아무것도 바꾸지 않는다(회선 조절 S4 의 개발 명령 · 에디터 패널이 쓴다). 이름 있는 프리셋은 Engine 의 표다(`NetEmulationPresetTableTest`)
+ * @brief [NetEmulationTest] 키-값 덮어쓰기는 틀리면 아무것도 바꾸지 않는다(회선 조절의 개발 명령 · 에디터 패널이 쓴다). 이름 있는 프리셋은 Engine 의 표다(`NetEmulationPresetTableTest`)
  */
 SW_TEST_CASE( NetEmulationTest, OverridesMakeConditions )
 {

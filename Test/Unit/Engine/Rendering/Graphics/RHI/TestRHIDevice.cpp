@@ -111,7 +111,7 @@ namespace
 } // namespace
 
 /**
- * @brief [RHIRenderResourceTest] 장치가 리소스에 통보하는 동안 다른 스레드가 그 리소스를 파괴하면 단언한다(R-17)
+ * @brief [RHIRenderResourceTest] 장치가 리소스에 통보하는 동안 다른 스레드가 그 리소스를 파괴하면 단언한다
  * @details 통보는 잠금 밖이라(통보가 다른 리소스를 파괴할 수 있다) 다른 스레드의 파괴를 막지 못한다 — 예전엔 아무도 알리지 않아 해제 후 사용으로 끝났다.
  *          통보받는 쪽은 `this` 를 다시 읽지 않는다(파괴된 뒤라). 래치는 바깥 원자값이다.
  */
@@ -581,7 +581,7 @@ SW_TEST_CASE( VulkanAPIVersionTest, DeviceBelowTheShaderTargetIsRejected )
 }
 
 /**
- * @brief [RHIPipelineCacheFileTest] 파이프라인 캐시 파일이 장치 · 드라이버마다 따로다(R-13)
+ * @brief [RHIPipelineCacheFileTest] 파이프라인 캐시 파일이 장치 · 드라이버마다 따로다
  * @details 파일이 하나면 하드웨어 → software → 하드웨어 실행이 하드웨어 캐시를 덮어(드라이버가 다른 장치의 데이터를 버린다) 매번 처음부터 컴파일한다.
  */
 SW_TEST_CASE( RHIPipelineCacheFileTest, FileIsPerDeviceAndDriver )
@@ -593,7 +593,7 @@ SW_TEST_CASE( RHIPipelineCacheFileTest, FileIsPerDeviceAndDriver )
 }
 
 /**
- * @brief [RHIPipelineCacheFileTest] 파이프라인 캐시는 주기가 지나고 크기가 바뀌었을 때 저장한다(R-13)
+ * @brief [RHIPipelineCacheFileTest] 파이프라인 캐시는 주기가 지나고 크기가 바뀌었을 때 저장한다
  * @details 예전엔 종료 때만 저장해 실행 중에 죽으면 그 실행의 컴파일이 모두 사라졌다. 크기가 그대로면 새 파이프라인이 없으므로 디스크를 건드리지 않는다.
  */
 SW_TEST_CASE( RHIPipelineCacheFileTest, PeriodicSaveNeedsIntervalAndGrowth )

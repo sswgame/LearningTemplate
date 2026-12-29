@@ -34,7 +34,7 @@ namespace sw
             /** @brief 목록을 지킵니다. 목록과 같은 까닭으로 소멸자를 부르지 않습니다. */
             mutex                             _mutex;
             unordered_set<RHIRenderResource*> _uniqueSetResource;
-            /// @brief 지금 잠금 밖에서 통보받는 리소스들입니다(`notifyOne`, 준비는 여러 워커가 함께 돈다). 다른 스레드가 그 리소스를 파괴하면 소멸자가 단언한다(R-17).
+            /// @brief 지금 잠금 밖에서 통보받는 리소스들입니다(`notifyOne`, 준비는 여러 워커가 함께 돈다). 다른 스레드가 그 리소스를 파괴하면 소멸자가 단언한다.
             vector<NotifiedEntry> _listNotified;
         };
 

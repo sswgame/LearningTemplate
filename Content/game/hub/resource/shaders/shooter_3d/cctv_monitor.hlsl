@@ -1,7 +1,7 @@
 /**
  * @file cctv_monitor.hlsl
  * @brief 사격장 의 CCTV 모니터 화면 — 렌더 텍스처를 빛 없이(스스로 빛나는 화면) 내고 가로 주사선을 겹친다.
- * @details 게임 도메인의 첫 머티리얼 셰이더다(계획 MaterialShaderHooks G1). 엔진 셰이더와 같은 공개 계약(material_shader.hlsli 머리말)을 쓴다 —
+ * @details 게임 도메인의 첫 머티리얼 셰이더다. 엔진 셰이더와 같은 공개 계약(material_shader.hlsli 머리말)을 쓴다 —
  *          include 는 engine · common 헤더뿐이고, 이 파일은 표면 훅 하나만 정의한다. 나머지 네 훅은 기본을 명시해 고른다
  *          (조명 없음 · 사용자 보간 칸 없음, 월드 위치 오프셋 · 외곽선은 그 퍼뮤테이션이 없어 부르지 않는다).
  *          주사선의 줄 수와 세기는 머티리얼(cctv_monitor.material)이 정한다. 셰이더는 형식만 가진다.

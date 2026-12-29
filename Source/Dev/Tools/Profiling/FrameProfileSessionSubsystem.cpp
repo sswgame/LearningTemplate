@@ -42,7 +42,7 @@ namespace sw
         /** @brief 프레임 간격 백분위 읽기와 캐시 계측(`CacheStats`) 보고입니다 — 측정 창 보고만 쓴다(개발 도구 전용이라 배포 엔진에 두지 않는다). */
         struct FrameProfileSessionSubsystemInternal
         {
-            static constexpr int32 kTenthScale = 10; ///< 소수 첫째 자리까지 정수로 든다(X10)
+            static constexpr int32 kTenthScale = 10; ///< 소수 첫째 자리까지 정수로 든다
 
             /** @brief 프레임 간격 히스토그램(칸 폭은 `FrameProfileSessionSubsystem::getPacingBinLowerMicro`)에서 누적이 @p rank(1 부터)에 처음 닿는 칸의 가운데 값(마이크로초)입니다. */
             static int64 computeBinMiddleMicroseconds( const uint32* pArrBin, uint32 binCount, uint64 rank )

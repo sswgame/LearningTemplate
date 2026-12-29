@@ -60,7 +60,7 @@ namespace sw
 
     /**
      * @brief 글리프 아틀라스에 담는 거리장 종류입니다(폰트 카탈로그 `_glyphField`).
-     * @details `Sdf` 는 단일 채널 R8(FreeType `sdf` 렌더러, 결정 R2)이고 `MSDF` 는 RGBA8 이다 — RGB 가 멀티채널 거리장, A 가 일반 SDF 다. MSDF 는 큰 글자의 모서리가 날카롭지만
+     * @details `Sdf` 는 단일 채널 R8(FreeType `sdf` 렌더러)이고 `MSDF` 는 RGBA8 이다 — RGB 가 멀티채널 거리장, A 가 일반 SDF 다. MSDF 는 큰 글자의 모서리가 날카롭지만
      *          글리프당 CPU 비용이 더 들고 페이지 메모리가 네 배다. 셰이더가 알도록 글리프 사각형에 `CanvasQuadFlag::MultiChannelGlyph` 가 붙는다.
      */
     ENUM()

@@ -1,6 +1,6 @@
 /**
  * @file EditorNetProfilerHistory.h
- * @brief Multiplayer 창 Profiler 탭(서버 디버깅 S5)의 시계열과 메시지 종류별 비중 계산입니다. ImGui 에 의존하지 않습니다.
+ * @brief Multiplayer 창 Profiler 탭의 시계열과 메시지 종류별 비중 계산입니다. ImGui 에 의존하지 않습니다.
  * @details 자식 프로세스마다 `net.stats` 를 0.5 초 간격으로 묻고, 응답(`NetStatsReport`)이 올 때마다 표본 하나를 링 버퍼에 넣는다.
  *          누적 값(패킷 수, 재전송)은 앞 보고와의 차이를 시간으로 나눠 초당 값으로 바꾸고, 대역폭과 RTT, 손실은 보고 값을 그대로 쓴다.
  *          프레임에 수집 비용을 더하지 않는다. 자식은 이미 세고 있는 연결 통계와 라우터 집계를 한 줄로 옮길 뿐이고, 묻는 일은 탭이 보일 때와

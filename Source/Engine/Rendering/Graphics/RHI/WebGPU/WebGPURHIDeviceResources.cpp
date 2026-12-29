@@ -528,7 +528,7 @@ namespace sw
     RHIBufferHandle WebGPURHIDevice::createBufferNative( const RHIBufferDesc& desc )
     {
         // 종류마다의 용도 비트도 여기서 정한다(레코드 `_usage` 에 남는다). 컬링 컴퓨트가 간접 인자를 구조 버퍼로 쓰고 간접 그리기로 읽는다(Storage | Indirect).
-        // 정점 버퍼는 프록시 → 정점 풀 복사의 원본이다(CopySrc, R-15). GPU 정점 버퍼는 복사의 도착 · 원본이고, 동적 메시는 구조 버퍼 갱신(큐 쓰기)으로 채운다(GPUMeshVertexPool).
+        // 정점 버퍼는 프록시 → 정점 풀 복사의 원본이다(CopySrc). GPU 정점 버퍼는 복사의 도착 · 원본이고, 동적 메시는 구조 버퍼 갱신(큐 쓰기)으로 채운다(GPUMeshVertexPool).
         constexpr WGPUBufferUsage kVertexUsage = WGPUBufferUsage_Vertex | WGPUBufferUsage_Storage | WGPUBufferUsage_CopyDst | WGPUBufferUsage_CopySrc;
         switch ( desc._type )
         {

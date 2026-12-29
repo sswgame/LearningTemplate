@@ -857,7 +857,7 @@ static float2 LightProbe::sampleVisibilityMoments( uint firstElement, float3 dir
 /**
  * @brief 프로브 볼륨 원소 하나(binding_slots.hlsli 8 절의 SW_LIGHT_TYPE_PROBE_VOLUME 배치)에서 이 위치의 간접광을 구합니다.
  * @return rgb = 조도 / π(이웃 프로브 여덟의 가중 보간), a = 가중치 — 상자 안이면 1, 밖이면 0 이다. 상자 밖을 가장 가까운 프로브로 자르지 않는다
- *         (IndirectLighting.md P3 계약 — 볼륨이 없는 곳은 볼륨의 빛을 받지 않는다). 프로브 버퍼가 안 걸렸으면 0 이다.
+ *         (라이트 프로브 계약 — 볼륨이 없는 곳은 볼륨의 빛을 받지 않는다). 프로브 버퍼가 안 걸렸으면 0 이다.
  * @param normal 표면 노멀 — 띄우기 · 뒷면 가중에 쓴다
  * @param irradianceNormal SH 를 읽는 방향. GTAO 굽은 노멀이 있으면 그것이고 없으면 노멀이다(언리얼이 간접 확산을 굽은 노멀로 읽는 자리)
  * @param toView 표면에서 카메라 쪽 단위 벡터 — 자기 그림자 바이어스에 쓴다
@@ -1239,9 +1239,9 @@ bool LightCursor::next( out LightData outLight )
 }
 
 // ------------------------------------------------------------------------------
-// 금속도 · 거칠기 PBR (IndirectLighting.md P5) — 언리얼 기본 셰이딩 모델과 같은 모양이다: 확산은 램버트, 반사는 GGX 분포 · 스미스 결합 가시성(근사) · 슐릭 프레넬.
+// 금속도 · 거칠기 PBR — 언리얼 기본 셰이딩 모델과 같은 모양이다: 확산은 램버트, 반사는 GGX 분포 · 스미스 결합 가시성(근사) · 슐릭 프레넬.
 // 단위: 이 엔진의 확산 항은 π 로 나누지 않는다(빛 세기가 π 를 품는다). 반사 항도 같은 단위가 되게 BRDF 에 π 를 곱한다 — 두 항의 비는 물리식과 같다.
-// 툰(toon.hlsl)은 이 식을 쓰지 않는다(결정 기록 5-12 D2-12 — 툰은 별도 경로).
+// 툰(toon.hlsl)은 이 식을 쓰지 않는다(툰은 별도 경로).
 // ------------------------------------------------------------------------------
 static const float kDielectricSpecular = 0.04f;                    // 유전체의 수직 반사율 F0(언리얼 Specular 0.5)
 static const float kMinRoughness       = SW_SURFACE_MIN_ROUGHNESS; // 거칠기 0 의 GGX 는 점 하나라 반짝임이 사라지고 나눗셈이 터진다(필라멘트의 하한)
@@ -1298,7 +1298,7 @@ float3 SurfacePBR::computeEnergyCompensation()
 
 /**
  * @brief 고른 환경광 아래의 반사 비율(반구 적분)의 근사입니다 — 언리얼 모바일 `EnvBRDFApprox`(Karis 2014).
- * @details 환경 반사의 빛은 반사 프로브(IndirectLighting.md P4)가 덮는 곳은 그 프로브의 빛, 아니면 스카이 라이트(거칠기로 거른 하늘), 하늘도 없으면 앰비언트 색 하나다
+ * @details 환경 반사의 빛은 반사 프로브가 덮는 곳은 그 프로브의 빛, 아니면 스카이 라이트(거칠기로 거른 하늘), 하늘도 없으면 앰비언트 색 하나다
  *          (SurfaceBRDF::shadeLights). 이 비율을 곱해야 금속이 그늘에서 검게 죽지 않는다. 다중 산란 배율을 곱해 F0 = 1 이면 1 이 된다(흰 화로).
  */
 float3 SurfacePBR::computeEnvironmentSpecular( float normalDotView )
@@ -1405,10 +1405,10 @@ float SurfaceBRDF::getCoatReflectionRoughness()
 
 /**
  * @brief 이 표면을 이 위치를 비추는 **모든 라이트**로 셰이딩합니다. 빛 하나의 응답은 표면 BRDF(기본 PBR 또는 셰이딩 모델)가 낸다.
- * @details 방향광 그림자는 루프 앞에서 한 번, 지역 빛 그림자는 빛마다 `LightData::computeShadow` 가 읽는다. 3D 라이트가 하나도 없으면 앰비언트만 남습니다. 키 라이트로 대신 비추지 않습니다. 3D 씬은 방향광이나 스카이를 데이터로 가집니다(결정 기록 5-12 D2-13).
+ * @details 방향광 그림자는 루프 앞에서 한 번, 지역 빛 그림자는 빛마다 `LightData::computeShadow` 가 읽는다. 3D 라이트가 하나도 없으면 앰비언트만 남습니다. 키 라이트로 대신 비추지 않습니다. 3D 씬은 방향광이나 스카이를 데이터로 가집니다.
  *          이 위치를 덮는 라이트 프로브 볼륨(커서가 도는 SW_LIGHT_TYPE_PROBE_VOLUME 원소)이 있으면 확산 앰비언트 대신 그 볼륨들의 SH 를 가중 평균해 쓴다
- *          (IndirectLighting.md P3). 볼륨이 없는 곳은 지금까지의 앰비언트 그대로다. 이 위치를 덮는 반사 프로브(SW_LIGHT_TYPE_REFLECTION_PROBE 원소)가 있으면
- *          반사 앰비언트를 그 프로브가 찍어 거른 빛으로 바꾼다(P4 — 거칠기로 단계를 고르고 반사 방향으로 읽는다). 프로브가 없는 곳은 앰비언트 그대로다.
+ *         . 볼륨이 없는 곳은 지금까지의 앰비언트 그대로다. 이 위치를 덮는 반사 프로브(SW_LIGHT_TYPE_REFLECTION_PROBE 원소)가 있으면
+ *          반사 앰비언트를 그 프로브가 찍어 거른 빛으로 바꾼다(거칠기로 단계를 고르고 반사 방향으로 읽는다). 프로브가 없는 곳은 앰비언트 그대로다.
  *          앰비언트(프로브 밖의 환경광)는 씬에 하늘이 있으면 스카이 라이트다 — 확산은 하늘 SH9 의 조도 / π, 반사는 반사 방향 · 거칠기로 읽은 거른 하늘(SkyLight).
  *          하늘이 없으면 키 라이트 색 × 앰비언트 세기 하나다. 이것은 폴백이 아니라 "하늘 없는 장면" 의 정의다(언리얼의 Sky Light 없는 레벨 · 유니티 Environment Lighting Source = Color).
  *          우선순위: 반사 = 반사 프로브 → 스카이 라이트 → 앰비언트 색, 확산 = 프로브 볼륨 → 스카이 라이트 → 앰비언트 색.
@@ -1517,7 +1517,7 @@ float3 SurfaceBRDF::shadeLights( float3 worldPosition, uint receiverChannels )
         lit += diffuseColor * ( probeSum / probeWeight - diffuseAmbient );
         lit -= ( environmentSpecular * specularAmbient + coatEnvironmentSpecular * coatAmbient ) * ( 1.0f - skyVisibility );
     }
-    // 반사 프로브가 덮는 곳은 반사 앰비언트를 프로브의 빛으로 바꾼다(IndirectLighting.md P4). 겹친 프로브는 가중 평균이고, 가중치 합이 1 보다 작은 경계는
+    // 반사 프로브가 덮는 곳은 반사 앰비언트를 프로브의 빛으로 바꾼다. 겹친 프로브는 가중 평균이고, 가중치 합이 1 보다 작은 경계는
     // 모자란 몫을 앰비언트(스카이 라이트 또는 앰비언트 색)로 채워 상자 밖과 이어진다. 덮지 않으면 아무 연산도 더하지 않는다.
     if ( reflectionWeight > 0.0f )
     {

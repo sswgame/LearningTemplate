@@ -15,7 +15,7 @@ SW_TEST_FILE_BEGIN( TestPackEntryStorageRule )
 using namespace sw;
 
 /**
- * @brief [PackEntryStorageRuleTest] 목록의 확장자는 Stored, 나머지는 Blocks 이고, 범위로 읽는 텍스처(`.dds`)가 Blocks 가 되면 오류다(MR-3)
+ * @brief [PackEntryStorageRuleTest] 목록의 확장자는 Stored, 나머지는 Blocks 이고, 범위로 읽는 텍스처(`.dds`)가 Blocks 가 되면 오류다
  * @details 변이: 확장자 비교가 대소문자를 가리면 `.DDS` 가 목록을 지나쳐 오류가 된다. `.dds` 검사를 빼면 마지막 단언이 진다.
  */
 SW_TEST_CASE( PackEntryStorageRuleTest, CompressedTextureEntry )

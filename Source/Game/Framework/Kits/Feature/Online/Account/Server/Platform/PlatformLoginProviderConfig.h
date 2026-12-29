@@ -46,7 +46,7 @@ namespace sw
          */
         TicketQuery,
         /**
-         * @brief OIDC ID 토큰(`OIDC` 와 같다)에 인가 코드를 교환해 받은 refresh token 을 연동 비밀로 보관하고 탈퇴 때 철회한다(`AppleLoginProvider`, OnlineKits A4).
+         * @brief OIDC ID 토큰(`OIDC` 와 같다)에 인가 코드를 교환해 받은 refresh token 을 연동 비밀로 보관하고 탈퇴 때 철회한다(`AppleLoginProvider`).
          * @details 티켓은 `ID 토큰|nonce|인가 코드`(nonce 가 없으면 `ID 토큰||인가 코드`)다. client secret 은 서명 키(`keySecretEnvironment` 의 PEM)로 서버가 JWT(ES256)로 만든다.
          */
         AppleSignIn,

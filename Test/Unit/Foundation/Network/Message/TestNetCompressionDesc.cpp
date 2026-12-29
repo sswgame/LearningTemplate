@@ -139,7 +139,7 @@ SW_TEST_CASE( NetCompressionTest, BombAndUnknownCodecAreRejectedBeforeInflating 
     SW_EXPECT_FALSE( NetCompressionDesc::decompressEnvelope( arrZero, 3, 1024, 1024, restoredBytes, &registry ) );
     SW_EXPECT_EQUAL( 1, decompressCount );
 
-    // 압축 3 바이트로는 나올 수 없는 원래 크기(8, 이 코덱의 상한은 1 배) — 상한 안이어도 할당 · 코덱 호출 전에 끊는다(B-5).
+    // 압축 3 바이트로는 나올 수 없는 원래 크기(8, 이 코덱의 상한은 1 배) — 상한 안이어도 할당 · 코덱 호출 전에 끊는다.
     const uint8 arrShort[5] = { 255, 8, 1, 2, 3 };
     SW_EXPECT_FALSE( NetCompressionDesc::decompressEnvelope( arrShort, 5, 1024, 1024, restoredBytes, &registry ) );
     SW_EXPECT_TRUE( restoredBytes.empty() );

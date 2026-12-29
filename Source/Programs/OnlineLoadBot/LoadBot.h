@@ -47,7 +47,7 @@ namespace sw
 
     /**
      * @class LoadBotGameSession
-     * @brief 봇의 게임 UDP 세션 하나 — 전용 서버의 게임 포트(UDP)에 붙는 클라이언트 `NetEndpoint` 입니다(서버 디버깅 S5: Profiler 탭이 보는 `net.stats` 는 이 세션의 것이다). 실행기 스레드 하나에서만 부릅니다.
+     * @brief 봇의 게임 UDP 세션 하나 — 전용 서버의 게임 포트(UDP)에 붙는 클라이언트 `NetEndpoint` 입니다(Profiler 탭이 보는 `net.stats` 는 이 세션의 것이다). 실행기 스레드 하나에서만 부릅니다.
      * @details 서비스 연결(TCP — 로그인 · 채팅 …)과 따로 산다. 봇 수천이 한 스레드에서 `update` 로 펌프하므로 네트워크 스레드를 두지 않는다(`NetEndpointThread` 는 봇마다 스레드).
      *          연결 인자는 게임 클라이언트와 같은 `NetSessionParams` 다. 접속 티켓이 실렸으면(`NetSessionSubsystem::tryMakeTicketClientParams`) 전용 서버에 암호화로, 없으면 로컬 서버에 평문으로 붙는다.
      *          게임 안 메시지는 보내지 않고 받은 것은 비우기만 한다(연결 유지 패킷과 RTT 가 서버 쪽 연결 통계를 채운다 — 서버의 연결 수 · 틱 · 드레인을 재는 것이 목적이다).

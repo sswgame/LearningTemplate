@@ -1,6 +1,6 @@
 /**
  * @file AccountTicketSubsystem.h
- * @brief 로그인 서버에 계정으로 로그인해 게임 접속 티켓을 받아 오는 막는 도우미입니다(OnlineKits F5 의 클라이언트 쪽 구동기).
+ * @brief 로그인 서버에 계정으로 로그인해 게임 접속 티켓을 받아 오는 막는 도우미입니다(접속 티켓의 클라이언트 쪽 구동기).
  * @details 로그인 서비스 포트에 연결해 Hello → 로그인 → 티켓 요청까지 시한 안에 진행하고 `NetConnectCredentials` 를 돌려준다. 그 뒤 부르는 쪽이
  *          `NetSessionSubsystem::tryMakeTicketClientParams( 게임 주소, 자격 )` 로 세션 인자를 만들어 `initialize` 한다(`net.ticketconnect` 개발 명령이 그 조립이다).
  *          티켓은 계정 세션에 묶여 있어 로그인 연결을 열어 둔 채 쓴다 — 도우미 객체가 살아 있는 동안 연결이 유지되고 `shutdown` 이 닫는다.

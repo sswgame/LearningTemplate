@@ -26,7 +26,7 @@ from common.script_command import Command, ScriptContext
 #
 #   py -3 -m Scripts create-kit Inventory --group Feature/Online [--dry-run]
 #
-# 폴더 틀(서버 온라인 조사 P11): `Source/Game/Framework/Kits/Feature/Online/<이름>/`
+# 폴더 틀: `Source/Game/Framework/Kits/Feature/Online/<이름>/`
 #   Runtime/  공유 모듈 `Game_<이름>`(대상 Client · Server) — 메서드 · 요청/응답 형식(`<이름>Protocol`) · 클라이언트(`<이름>Client`)
 #   Server/   서버 모듈 `Game_Server_<이름>`(대상 Server, `Game_Server_OnlineCore` 위) — 서비스(`<이름>Service`) · 서버 조립 · 테스트
 # 중앙 표는 서버 키트 이름(`OnlineServerKitName::k<이름>`) 한 곳에 한 줄을 더한다. 메서드 영역은 새 키트의 `<이름>Protocol::kMethodRange` 가 갖고,

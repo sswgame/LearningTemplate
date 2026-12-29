@@ -28,7 +28,7 @@ namespace sw
      * @class IRHIPassCommandList
      * @brief 패스 몸통이 받는 기록 면입니다 — 그리기 · 바인딩 · 디스패치 · 렌더 패스는 있고 자원 상태 전이 · UAV 배리어 · 버퍼 복사와 기록 범위(열기 · 닫기)는 없다.
      * @details 그래프 패스 몸통(뷰 · 프레임)이 이 형식을 받는다. 전이는 그래프가 선언에서 내고(레벨 프롤로그 · 실행 끝의 되돌림), 패스 안 왕복과 연속 디스패치의 UAV 배리어는
-     *          쓰기로 선언한 자원만 `RenderGraphPassContext::transition` · `uavBarrier` 로 한다 — 병렬 기록에서 선언하지 않은 자원의 추적 상태를 워커가 바꾸던 모양(RHI 검토 S1)을
+     *          쓰기로 선언한 자원만 `RenderGraphPassContext::transition` · `uavBarrier` 로 한다 — 병렬 기록에서 선언하지 않은 자원의 추적 상태를 워커가 바꾸던 모양을
      *          쓸 수 없게 한다. wgpu 의 `RenderPassEncoder` 가 전이 · 복사를 받지 않고 언리얼 RDG 패스가 전이를 선언에서 받는 것과 같은 자리다.
      *          전이까지 하는 전체 리스트는 이것을 넓힌 `IRHICommandList` 다(그래프 · 프레임 단위 일 · 백엔드).
      */

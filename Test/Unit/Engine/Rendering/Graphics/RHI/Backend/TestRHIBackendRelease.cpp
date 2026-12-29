@@ -339,7 +339,7 @@ SW_TEST_CASE( RHIBindlessRegistryTest, DestroyOfPreviousOwnerKeepsReboundIndex )
 }
 
 /**
- * @brief [RHIBindlessRegistryTest] 예약해 살린 번호(빌린 칸)는 가리키는 텍스처를 부숴도 놓이지 않는다 — 번호를 받은 쪽(텍스처 캐시)이 `release` 로만 놓는다(R-6)
+ * @brief [RHIBindlessRegistryTest] 예약해 살린 번호(빌린 칸)는 가리키는 텍스처를 부숴도 놓이지 않는다 — 번호를 받은 쪽(텍스처 캐시)이 `release` 로만 놓는다
  * @details 변이: `store` 가 빌린 칸도 주인 목록에 올리면 로드 중 텍스처를 부술 때 그 텍스처를 가리키던 예약 번호가 모두 풀려 다른 자원에 다시 나간다.
  */
 SW_TEST_CASE( RHIBindlessRegistryTest, BorrowedIndexSurvivesTargetDestroy )
@@ -362,7 +362,7 @@ SW_TEST_CASE( RHIBindlessRegistryTest, BorrowedIndexSurvivesTargetDestroy )
 }
 
 /**
- * @brief [BindlessReadSlotTest] 놓은 번호는 살아 있지 않고, 종류(텍스처 · 버퍼)가 다르면 살아 있지 않다 — 진단이 락 없이 이 칸만 본다(L-1)
+ * @brief [BindlessReadSlotTest] 놓은 번호는 살아 있지 않고, 종류(텍스처 · 버퍼)가 다르면 살아 있지 않다 — 진단이 락 없이 이 칸만 본다
  */
 SW_TEST_CASE( BindlessReadSlotTest, RetiredIndexIsNotLive )
 {
@@ -814,7 +814,7 @@ SW_TEST_CASE( RHITrackedStateTest, TransitionReportsBeforeOnce )
 }
 
 /**
- * @brief [RHITrackedSubresourceStateTest] 밉 하나만 옮기면 그 서브리소스만 배리어를 내고, 나머지는 옛 상태로 남는다(R-10)
+ * @brief [RHITrackedSubresourceStateTest] 밉 하나만 옮기면 그 서브리소스만 배리어를 내고, 나머지는 옛 상태로 남는다
  * @details 예전 추적은 자원 하나에 값 하나라 밉 하나를 렌더 타깃으로 쓰려면 전체를 옮겨야 했다(다른 밉을 읽는 다운샘플이 같은 자원에서 불가능).
  */
 SW_TEST_CASE( RHITrackedSubresourceStateTest, PartialTransitionSplitsAndCollapses )

@@ -89,7 +89,7 @@ namespace sw
     {
         /**
          * @class StateHashRecorderSubsystem
-         * @brief 기동 단계 서브시스템입니다 — 초기화 때 `-gv_stateHashHistory` 가 0 보다 크면 엔진 서비스 `StateHashHistorySubsystem` 의 용량을 그만큼 둡니다(서버 디버깅 S7).
+         * @brief 기동 단계 서브시스템입니다 — 초기화 때 `-gv_stateHashHistory` 가 0 보다 크면 엔진 서비스 `StateHashHistorySubsystem` 의 용량을 그만큼 둡니다.
          * @details 서비스 범위는 기동 단계보다 먼저 서므로 초기화 때 이력이 이미 있다. 배포 호스트는 DevTools 를 링크하지 않아 늘 꺼져 있다.
          */
         class StateHashRecorderSubsystem final : public Subsystem
@@ -281,9 +281,9 @@ namespace sw
         (void)startup.emplaceSubsystem<FrameProfileSessionSubsystem>( pEngineRenderer );
         // 메모리 스냅숏 내보내기 — 개발 명령 `memory.export` 의 워커 쓰기와 `-memory-export` 의 루프 끝 쓰기의 주인이다.
         (void)startup.emplaceSubsystem<MemoryExportSubsystem>();
-        // 틱별 상태 해시 이력(`-gv_stateHashHistory`) — 이력 서비스는 서비스 범위라 이미 섰다. 초기화 때 용량을 건다(서버 디버깅 S7).
+        // 틱별 상태 해시 이력(`-gv_stateHashHistory`) — 이력 서비스는 서비스 범위라 이미 섰다. 초기화 때 용량을 건다.
         (void)startup.emplaceSubsystem<StateHashRecorderSubsystem>();
-        // 서버 포즈 고스트 — 서버가 가진 위치를 클라이언트 씬에 겹친다(`-gv_serverPoseOverlayPort` 가 0 이면 아무 일도 없다, 서버 디버깅 S6).
+        // 서버 포즈 고스트 — 서버가 가진 위치를 클라이언트 씬에 겹친다(`-gv_serverPoseOverlayPort` 가 0 이면 아무 일도 없다).
         (void)startup.emplaceSubsystem<ServerPoseOverlaySubsystem>();
         // 디버그 HUD 설정 — 사용자 파일보다 먼저 읽어야 저장된 HUD 값이 버려지지 않는다(설정 매니저는 아직 초기화 전이다).
         // 사용자 설정 파일 자리(`-gv_userSettingsFile`)도 초기화 전에 정한다 — 초기화가 그 자리를 읽는다.

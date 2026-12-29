@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  에디터 시나리오 — 콘텐츠 브라우저(A1): 게임 루트는 활성 게임이 싣는 팩(게임 팩 + 의존 팩, ContentPackList)이고 공용 팩은 세지 않는다.
+  에디터 시나리오 — 콘텐츠 브라우저: 게임 루트는 활성 게임이 싣는 팩(게임 팩 + 의존 팩, ContentPackList)이고 공용 팩은 세지 않는다.
   참조 역색인이 다 만들어지면 활성 팩의 crate_medium.mesh 를 오른쪽 클릭해 Find References 를 누르고, 그 메시를 쓰는 씬이 결과에 나오는지 본다.
   데이터 파일(렌즈 플레어)을 두 번 누르면 그 종류의 전용 창이 열린다.
   CaptureEditorUI 의 PNG({out}/)는 결과 창까지 든 화면이다.

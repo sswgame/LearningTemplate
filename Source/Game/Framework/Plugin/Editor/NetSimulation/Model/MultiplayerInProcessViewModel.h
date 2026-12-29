@@ -1,7 +1,7 @@
 /**
  * @file MultiplayerInProcessViewModel.h
  * @brief Multiplayer 창 In process 탭의 ViewModel — 한 프로세스 재생(`NetSimulationEditorSubsystem`)의 게임 목록 · 진행 상태 · 월드를 모으고(`gather`), 시작 · 멈춤 · 진행 · 입력 초점 명령을 받습니다. ImGui 를 모릅니다.
- * @details 세션은 이 확장의 에디터 서브시스템이고 탭이 그리는 프레임에 진행한다(`advance` — 하니스는 탭이 보이는 프레임에만 돈다, ServerDebug S8).
+ * @details 세션은 이 확장의 에디터 서브시스템이고 탭이 그리는 프레임에 진행한다(`advance` — 하니스는 탭이 보이는 프레임에만 돈다).
  *          재생 세션이지 씬 문서가 아니라 되돌리기에 남지 않는다(`docs/agents/EditorUI.md` MVVM 계약).
  */
 #pragma once

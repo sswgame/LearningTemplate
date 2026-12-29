@@ -1,6 +1,6 @@
 /**
  * @file ServerObservability.h
- * @brief 전용 서버의 운영 관측 — 지표 · 상태 레지스트리, 운영 HTTP 엔드포인트, 프로세스 지표, 틱 지표, 프레임 이력(O1)과 느린 틱 덤프, 틱 사용률(O5).
+ * @brief 전용 서버의 운영 관측 — 지표 · 상태 레지스트리, 운영 HTTP 엔드포인트, 프로세스 지표, 틱 지표, 프레임 이력과 느린 틱 덤프, 틱 사용률.
  * @details `ServerApp` 이 호스트 서브시스템 `Observability` 로 세우고 내리는 협력 객체다(언리얼 전용 서버의 FPerfCounters · CSV 프로파일러가 엔진 루프 밖 모듈인 것과 같은 자리).
  *          서버 루프는 틱마다 `recordTick`, 초마다 `updateEverySecond` 를 부르고, 드레인 · 점검 모드는 `getHealthRegistry` 로 `/readyz` 를 바꾼다.
  *          서버 서비스와 게임 · 키트는 지표와 상태 레지스트리를 서버 문맥(`ServerServiceContext`)으로 받는다.
@@ -58,7 +58,7 @@ namespace sw
         /** @brief 틱 사용률 창을 지금부터 셉니다(서버가 준비된 순간). */
         void beginLoadWindow( MonotonicNanoseconds now );
         /**
-         * @brief 틱 하나를 끝낸 뒤 부릅니다. 틱 지표 · 상태 박동을 남기고, 프레임 이력(O1)에 더하고, 느린 틱이면 이력을 덤프하고, 틱 사용률 창(O5)에 더합니다.
+         * @brief 틱 하나를 끝낸 뒤 부릅니다. 틱 지표 · 상태 박동을 남기고, 프레임 이력에 더하고, 느린 틱이면 이력을 덤프하고, 틱 사용률 창에 더합니다.
          * @param tickTime 틱 본문 시간
          * @param tickCount 끝낸 틱 수(덤프 파일 이름 · 이력 표본)
          * @param connectionCount 서버 서비스가 받고 있는 연결 수
@@ -76,7 +76,7 @@ namespace sw
     private:
         /** @brief 크래시 핸들러가 부르는 글쓰기(`_crashExtraTextSource`, @p pUser 는 이 객체)입니다. 이력과 설정의 꼬리 틱 수를 함께 읽어야 해 멤버다. */
         static uint32 writeFrameCrashTail( void* pUser, utf8* pOutText, uint32 capacity );
-        /** @brief 초마다 부릅니다 — 틱 사용률 지표 · 경고(O5)를 갱신합니다. */
+        /** @brief 초마다 부릅니다 — 틱 사용률 지표 · 경고를 갱신합니다. */
         void updateLoad( MonotonicNanoseconds now );
         /** @brief 프레임 이력과 메시지 종류별 누적 셈을 `ServerReports/frames_<세션>_<틱>_<까닭>.txt` 로 씁니다. 이력이 비었거나 폴더를 만들 수 없으면 경고만 남깁니다. */
         void dumpFrameHistory( const utf8* pReason, uint64 tickCount );
@@ -90,8 +90,8 @@ namespace sw
         MetricHistogram*                    _pTickHistogram;             ///< server_tick_seconds. 틱 본문 시간.
         MetricCounter*                      _pDroppedTickCounter;        ///< server_dropped_ticks_total
         MetricGauge*                        _pServiceConnectionGauge;    ///< server_service_connections. 서버 서비스가 받고 있는 연결 수
-        MetricGauge*                        _pTickUtilizationGauge;      ///< server_tick_utilization_ratio. 최근 1 초 틱 본문 시간 ÷ 흐른 시간(O5)
-        unique_ptr<ServerFrameHistory>      _frameHistory;               ///< 최근 N 틱 기록(O1)
+        MetricGauge*                        _pTickUtilizationGauge;      ///< server_tick_utilization_ratio. 최근 1 초 틱 본문 시간 ÷ 흐른 시간
+        unique_ptr<ServerFrameHistory>      _frameHistory;               ///< 최근 N 틱 기록
         CrashExtraTextSource                _crashExtraTextSource;       ///< 크래시 문맥 파일에 `_frameHistory` 를 싣는 함수와 이 객체(구독보다 먼저 서고 늦게 사라진다)
         CrashHandler::ExtraTextSubscription _crashExtraTextSubscription; ///< `_crashExtraTextSource` 의 구독(이력보다 먼저 푼다)
         MonotonicNanoseconds                _lastFrameDump;              ///< 마지막 덤프 시각(느린 틱 덤프의 간격 제한)

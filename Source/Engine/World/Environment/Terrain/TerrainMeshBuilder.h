@@ -90,7 +90,7 @@ namespace sw
                                        const uint32 ( &arrNeighborLOD )[static_cast<uint32>( TerrainChunkSide::Count )], vector<MeshVertex>& outListVertex );
 
         /**
-         * @brief 지오모프 값을 정점의 색 · 탄젠트 칸에 씁니다(E4). `makeChunkVertices` 로 만든 정점 배열 @p inoutListVertex 를 그대로 받는다 - 정점의 UV 가 샘플 좌표를 되돌려 준다.
+         * @brief 지오모프 값을 정점의 색 · 탄젠트 칸에 씁니다. `makeChunkVertices` 로 만든 정점 배열 @p inoutListVertex 를 그대로 받는다 - 정점의 UV 가 샘플 좌표를 되돌려 준다.
          * @details 정점 셰이더(`terrain.hlsl` 의 `computeWorldPositionOffset`)가 카메라와 청크 사이 거리로 섞는 비율을 구해 높이를 한 걸음 거친 LOD 의 높이로 옮긴다.
          *          청크가 거친 LOD 로 바뀌는 순간 정점이 이미 그 모양이라 튐이 없다. 거리는 컴포넌트가 LOD 를 고르는 거리(`computeChunkDistance` - 청크 상자까지의 평면 거리와 중앙 샘플 높이 차)와 같은 식이다.
          *          칸 배치(월드 값): 색 = (거친 LOD 높이 - 지금 높이, 섞기 시작 거리, 섞기 끝 거리, 청크 최소 x), 탄젠트 = (청크 최소 z, 청크 최대 x, 청크 최대 z, 중앙 샘플 높이).

@@ -6,7 +6,7 @@
  *          처리(진입 · 체류 · 이탈 · 조건 전환 · 대상 역할)는 `ZoneTracker` 하나가 하고, 건 효과의 출처는 `volume:<오브젝트 이름>` 이다(Ability 디버거).
  *          런타임 영역: 같은 컴포넌트에 수명(`_lifetime`, 끝나면 오브젝트를 지운다)과 퍼짐(`_growthRate` · `_maxGrowth`, 크기가 는다)을 두면 독가스 살포 프리팹이 된다.
  *          세 층: 프리셋 · 변형은 프로필 파일이, 이 자리의 차이는 `_listModuleOverride`(같은 형식, 이름 열쇠 · `_op`)가 맡는다 — 같은 사구라도 빠지는 속도 · NPC 반응을 자리마다.
- *          S6 의 `AbilityEffectVolumeComponent` 를 대신한다 — 이펙트 하나 · 진입/체류/이탈 정책이던 것이 프로필의 할 일 모듈이 됐다. 언리얼 `APhysicsVolume` · GAS 이펙트 볼륨, 유니티 트리거 + Effector 자리(기억).
+ *          옛 `AbilityEffectVolumeComponent` 를 대신한다 — 이펙트 하나 · 진입/체류/이탈 정책이던 것이 프로필의 할 일 모듈이 됐다. 언리얼 `APhysicsVolume` · GAS 이펙트 볼륨, 유니티 트리거 + Effector 자리(기억).
  *          모양 · 당김 중심 · 흐름 점은 오너 로컬 공간이다 — 회전 · 배율을 따른다(언리얼 볼륨 브러시 · 유니티 트리거 콜라이더와 같다). 기울인 늪 · 돌린 상자 영역이 그대로 맞는다.
  *          나타남 `_bIgnoreSpawnInside`: 트리거 계약대로 안에서 생긴 대상은 진입이다(기본 거짓 — 언리얼 `APhysicsVolume` 도 안에서 스폰한 폰에 `ActorEnteredVolume` 을 낸다, 늪 · 독가스는 이대로).
  *          지역 이름 알림 · 도착 할 일처럼 부활 · 불러오기 자리에서 다시 돌지 않을 영역은 켠다. 활성자 볼륨과 같은 판정으로 나타난 대상을 나갈 때까지 세지 않는다(`ZoneTracker`).

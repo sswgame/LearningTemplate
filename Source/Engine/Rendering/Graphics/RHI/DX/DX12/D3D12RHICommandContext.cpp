@@ -158,7 +158,7 @@ namespace sw
                 { RHIBufferState::UnorderedAccess,                                                                       D3D12_RESOURCE_STATE_UNORDERED_ACCESS},
                 {RHIBufferState::IndirectArgument,                                                                      D3D12_RESOURCE_STATE_INDIRECT_ARGUMENT},
                 { RHIBufferState::CopyDestination,                                                                              D3D12_RESOURCE_STATE_COPY_DEST},
-                // 정점 버퍼는 셰이더도 읽는다(모프 · 스킨 컴퓨트가 풀을 SRV 로) — 읽기 상태는 합칠 수 있다. GPU 전용 정점 버퍼(R-15)가 이 상태로 돌아온다.
+                // 정점 버퍼는 셰이더도 읽는다(모프 · 스킨 컴퓨트가 풀을 SRV 로) — 읽기 상태는 합칠 수 있다. GPU 전용 정점 버퍼가 이 상태로 돌아온다.
                 {RHIBufferState::VertexOrConstant,
                  D3D12_RESOURCE_STATE_VERTEX_AND_CONSTANT_BUFFER | D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE | D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE},
                 {           RHIBufferState::Index,                                                                           D3D12_RESOURCE_STATE_INDEX_BUFFER},
@@ -456,7 +456,7 @@ namespace sw
             return 0;
         // 상태 확인과 상태 바꾸기가 한 덩어리여야 한다. RenderGraph::executeParallel 이 같은 레벨의 패스 콜백을 여러 스레드에서 돌리는데,
         // 둘이 같은 텍스처를 전이하면 둘 다 같은 "이전 상태" 를 보고 각자 배리어를 쏴서 두 번째가 before==after 가 된다(검증 오류 → 디바이스 제거).
-        // 추적 상태가 한 번에 정해 이긴 쪽 하나만 배리어를 낸다(`RHITrackedSubresourceState`). 일부 밉 · 면만 옮기면 서브리소스마다 낸다(R-10).
+        // 추적 상태가 한 번에 정해 이긴 쪽 하나만 배리어를 낸다(`RHITrackedSubresourceState`). 일부 밉 · 면만 옮기면 서브리소스마다 낸다.
         ID3D12Resource* const pResource = pRecord->_resource.Get();
         return pRecord->_state.transitionTo( range, newState, [this, pResource, newState]( uint32 subresource, D3D12_RESOURCE_STATES stateBefore )
         {
@@ -492,7 +492,7 @@ namespace sw
                 // 첨부가 없는 텍스처는 COMMON 에서 SRV 로 암묵 승격된다 — 옮길 것이 없다.
                 if ( pRecord->_offscreen._bHasRTV == SW_FALSE && bDepth == false )
                     return false;
-                // 모든 셰이더 단계의 읽기다(R-9 — 픽셀 단계만이면 컴퓨트 · 정점 셰이더의 SRV 읽기가 틀린 상태다). 컴퓨트 큐 리스트는 아래 상태 거르기가 PIXEL 을 뺀다.
+                // 모든 셰이더 단계의 읽기다(픽셀 단계만이면 컴퓨트 · 정점 셰이더의 SRV 읽기가 틀린 상태다). 컴퓨트 큐 리스트는 아래 상태 거르기가 PIXEL 을 뺀다.
                 outState = D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE | D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE;
                 return true;
             }
@@ -554,7 +554,7 @@ namespace sw
         if ( pSourceResource == nullptr || pDestination == nullptr )
             return;
 
-        // 스왑체인 백버퍼의 상태는 스왑체인 객체만 바꾼다. 오프스크린은 추적 상태가 서브리소스마다 옮긴다(R-10).
+        // 스왑체인 백버퍼의 상태는 스왑체인 객체만 바꾼다. 오프스크린은 추적 상태가 서브리소스마다 옮긴다.
         _pDevice->reportBarrierDuringRecording( "blitTexture" );
         const D3D12_RESOURCE_STATES backStateBefore  = _pDevice->_swapChain.getState();
         const D3D12_RESOURCE_STATES sourceState      = blit.isResolve() ? D3D12_RESOURCE_STATE_RESOLVE_SOURCE : D3D12_RESOURCE_STATE_COPY_SOURCE;
@@ -743,7 +743,7 @@ namespace sw
                     return RHIRenderPassBeginResult::Failed;
                 }
                 _pDevice->reportBarrierDuringRecording( "beginRenderPass(color)" );
-                // 그리는 밉만 옮긴다(면은 전체 — 예전과 같다). 같은 텍스처의 다른 밉을 읽는 다운샘플 체인이 그 밉의 상태를 지킨다(R-10).
+                // 그리는 밉만 옮긴다(면은 전체 — 예전과 같다). 같은 텍스처의 다른 밉을 읽는 다운샘플 체인이 그 밉의 상태를 지킨다.
                 transitionTexture( colorHandle, D3D12_RESOURCE_STATE_RENDER_TARGET, RHISubresourceRange{ static_cast<uint16>( mip ), 1u, 0u, RHISubresourceRange::kAll } );
                 if ( view._bSliceInRange == SW_FALSE )
                 {

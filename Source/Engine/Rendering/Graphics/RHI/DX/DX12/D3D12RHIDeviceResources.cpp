@@ -910,7 +910,7 @@ namespace sw
         const bool bSliced = desc._dimension != RHITextureDimension::Texture2D;
 
         // RTV · DSV 칸 발급기만 잠근다. 오프스크린 레코드는 핸들 테이블 칸에 들어가고, 핸들을 돌려주기 전이라 기록 워커가 그 칸을 아직 모른다.
-        // 칸은 쪽 목록이라 상한이 없다. 쪽을 만들지 못하면(힙 메모리 부족) 뷰 없는 텍스처를 유효 핸들로 내보내지 않고 생성 실패다(R-11 — 예전엔 128 · 64 칸을 넘으면 로그 뒤 뷰 없이 나갔다).
+        // 칸은 쪽 목록이라 상한이 없다. 쪽을 만들지 못하면(힙 메모리 부족) 뷰 없는 텍스처를 유효 핸들로 내보내지 않고 생성 실패다(예전엔 128 · 64 칸을 넘으면 로그 뒤 뷰 없이 나갔다).
         const uint32 mipLevels     = desc._mipLevels;
         const uint32 viewCount     = RHISubresourceRange::getViewCount( mipLevels, desc._arraySize );
         bool         bViewsCreated = pNative != nullptr;
@@ -1162,7 +1162,7 @@ namespace sw
         }
 
         // 상수 버퍼는 루트 CBV 로만 건다(resolveBufferAddress 가 이번 링 슬롯 주소를 낸다). 힙에는 뷰를 만들지 않는다 — 셰이더는 힙에서 CBV 를 읽지 않고
-        // (b# 는 루트 서술자, 힙 테이블은 t# · u# 범위다), 예전엔 등록 때 두 개를 만들고 프레임마다 링 슬롯으로 다시 썼다(R-7). 번호는 바인딩 열쇠로만 쓴다.
+        // (b# 는 루트 서술자, 힙 테이블은 t# · u# 범위다), 예전엔 등록 때 두 개를 만들고 프레임마다 링 슬롯으로 다시 썼다. 번호는 바인딩 열쇠로만 쓴다.
         const D3D12RHIDevice::BufferRecord* const pRecord = findBufferRecord( buffer );
         if ( pRecord == nullptr || pRecord->_constantAlignedSize == 0 )
         {
@@ -1271,7 +1271,7 @@ namespace sw
         if ( pTarget->assign( index, record, link ) == false )
             FatalFormat::reportFatalError( "D3D12: bindless index %# was written twice without a release", index.getValue() );
         publishBindlessReadSlot( index, registry, record );
-        // 새 번호는 모든 링 사본에 바로 쓴다 — 펜스 뒤에야 다시 나간 번호라 진행 중 프레임이 읽지 않는다(R-6).
+        // 새 번호는 모든 링 사본에 바로 쓴다 — 펜스 뒤에야 다시 나간 번호라 진행 중 프레임이 읽지 않는다.
         copyBindlessDescriptorToAllRingSlots( index );
     }
 

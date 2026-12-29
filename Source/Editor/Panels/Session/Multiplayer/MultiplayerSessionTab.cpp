@@ -30,7 +30,7 @@ namespace sw::editor
     /**
      * @class MultiplayerSessionTab
      * @brief Session 탭 — 사용자 프리셋, 구성(Net Mode · 트레이스 · 클라이언트 인자 · 창 배치), Play · Stop, 서버 일시정지 · 한 틱 진행, 프로세스 목록,
-     *        출처별 로그(서버 디버깅 S1 · S2).
+     *        출처별 로그.
      * @details 세션 값은 창이 모은 `MultiplayerSessionViewState` 에서 읽고, 바꾸는 일은 `MultiplayerSessionViewModel` 의 명령으로 한다(MVVM 계약).
      *          구성은 사본(`_playParams`)을 고쳐 바뀐 프레임에만 돌려준다.
      */

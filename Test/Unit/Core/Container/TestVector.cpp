@@ -783,7 +783,7 @@ SW_TEST_CASE( VectorTest, FrameVectorGrowsInArenaAndReusesAfterReset )
 
 /**
  * @brief [VectorTest] 소멸 · 값 초기화를 형식에 따라 건너뛰거나 한 번에 해도 결과는 원소 루프와 같다
- * @details 소멸 루프는 `destroyRangeInternal` 하나로 모였고, 소멸자가 할 일이 없는 타입이면 루프가 없다(B-5: Debug · 계측 빌드에서
+ * @details 소멸 루프는 `destroyRangeInternal` 하나로 모였고, 소멸자가 할 일이 없는 타입이면 루프가 없다(Debug · 계측 빌드에서
  *          620 MB `vector<uint8>` 의 clear 가 원소마다 돌았다). 소멸자가 있는 타입은 clear · 줄이는 resize · 범위 erase · 줄이는 대입
  *          모두에서 정확히 그만큼 소멸해야 하고, `uint8` 의 늘리는 resize 는 예전 값이 남은 자리도 0 으로 채워야 한다(`Memory::set` 경로).
  */

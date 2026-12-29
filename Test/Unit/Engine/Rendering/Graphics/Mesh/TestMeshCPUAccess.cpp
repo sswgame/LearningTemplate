@@ -1,4 +1,4 @@
-// MeshCPUAccessTest — CPU 정점의 수명(R-15): 그리기용으로 요청한 파일 메시는 업로드 뒤 CPU 정점을 놓고, 장치가 바뀌거나 쥐도록 요청하면 `.mesh` 를 다시 읽는다. 디바이스 없음(nogpu).
+// MeshCPUAccessTest — CPU 정점의 수명: 그리기용으로 요청한 파일 메시는 업로드 뒤 CPU 정점을 놓고, 장치가 바뀌거나 쥐도록 요청하면 `.mesh` 를 다시 읽는다. 디바이스 없음(nogpu).
 #include "pch.h"
 
 #include "Core/File/FileUtil.h"

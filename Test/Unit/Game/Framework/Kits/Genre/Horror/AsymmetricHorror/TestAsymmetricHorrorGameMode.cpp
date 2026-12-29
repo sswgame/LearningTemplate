@@ -136,7 +136,7 @@ SW_TEST_CASE( AsymmetricHorrorGameModeTest, EmptyStageDoesNotOpen )
     manager.endPlay();
 }
 
-/** @brief [AsymmetricHorrorGameModeTest] 갈고리 없는 무대는 열지 않는다. 열렸다면 사물함에서 든 생존자를 걸 곳이 없어 살인마가 멈췄다(AH-08) */
+/** @brief [AsymmetricHorrorGameModeTest] 갈고리 없는 무대는 열지 않는다. 열렸다면 사물함에서 든 생존자를 걸 곳이 없어 살인마가 멈췄다 */
 SW_TEST_CASE( AsymmetricHorrorGameModeTest, StageWithoutHookDoesNotOpen )
 {
     SW_EXPECT_LOG( "AsymmetricHorrorMapLayout.Incomplete" );

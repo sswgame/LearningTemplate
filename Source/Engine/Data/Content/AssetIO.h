@@ -118,7 +118,7 @@ namespace sw
          */
         static AsyncReadHandle readBinaryAssetAsync( const AssetID& id, ByteRange range, Priority priority, const AssetReadCompleteDelegate& onComplete );
         /**
-         * @brief 에셋의 바이트 길이입니다(없으면 nullopt). 찾는 순서는 읽기와 같다. 낱개 파일은 파일 길이, 팩은 항목의 원본 크기다(MR-3, 범위 읽기의 머리 풀이).
+         * @brief 에셋의 바이트 길이입니다(없으면 nullopt). 찾는 순서는 읽기와 같다. 낱개 파일은 파일 길이, 팩은 항목의 원본 크기다(범위 읽기의 머리 풀이).
          */
         [[nodiscard]] static optional<uint64> findAssetSize( const AssetID& id );
         /**

@@ -9,7 +9,7 @@
  *          스킨 칸으로 그리는 컴포넌트는 고른 단계의 정점 합이 변형 풀 예산을 넘으면 화면 오차가 작게 느는 쪽부터 거친 단계로 내린다(`fitSkinDeformBudget`).
  *          단계를 바꾸면 컴포넌트가 렌더 상태를 더티로 표시하고, 렌더 수집이 그 단계의 정점 범위로 배치를 나눈다(`MeshComponent::tryGetDrawSection`).
  *          GPU 가 고를 수 있는 메시(`isGPUSelectable`)는 컬링이 인스턴스마다 고르고 단계 사이를 디더 크로스페이드한다(`gpu_cull.hlsl` `advanceLODFade`). CPU 가 고르는 컴포넌트의
- *          크로스페이드는 계획 PreloadAndLOD P9 의 남은 일이다.
+ *          크로스페이드는 남은 일이다.
  *
  *          워커 일은 살아 있는 객체를 읽지 않는다(`SnapshotFrameJob`). 일이 가진 메시 칸 사본(`MeshSlotCopy`, 바뀐 칸만 갱신)과 베낀 뷰만 읽고, 다음 프레임의 `FlushEnd` 앞에서 합류해 적용한다
  *          (언리얼 `FPrimitiveSceneProxy` 처럼 게임 객체와 따로 둔 사본). `GPUSceneBuilder` 의 후보는 렌더러 층이고 렌더가 없는 실행에는 없어 여기서 따로 든다.

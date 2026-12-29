@@ -400,7 +400,7 @@ SW_TEST_CASE( RHIRecordingBindingsTest, IndirectIndexedDrawNeedsZeroIndexOffset 
 }
 
 /**
- * @brief [RHIRecordingBindingsTest] 백엔드가 타깃을 못 걸어 Failed · NoBackBuffer 로 답한 패스의 드로우는 백엔드에 닿지 않는다(D9: DX11 이 늘 Begun 이던 결함)
+ * @brief [RHIRecordingBindingsTest] 백엔드가 타깃을 못 걸어 Failed · NoBackBuffer 로 답한 패스의 드로우는 백엔드에 닿지 않는다(DX11 이 늘 Begun 이던 결함)
  * @details Failed 는 알리고 버리고, NoBackBuffer(최소화 · 백버퍼 RTV 없음)는 조용히 버린다. 용도가 틀린 타깃은 백엔드에 닿기 전에 공용 입구가 거절한다
  *          (PassOnUnusableTargetIsNotOpened). 변이: 기반이 Begun 이 아닌 결과를 열린 패스로 다루면 드로우 수가 오른다.
  */

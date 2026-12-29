@@ -197,7 +197,7 @@ SW_TEST_CASE( SceneSpatialGridTest, AddAndRemoveAreVisibleImmediately )
 }
 
 /**
- * @brief [SceneSpatialGridTest] 주인이 계층에서 꺼진 항목은 질의에 들지 않고, 다시 켜면 같은 자리로 돌아온다 — 풀에 든 적이 지역 · 상호작용 판정에 잡히던 결함(K-11)
+ * @brief [SceneSpatialGridTest] 주인이 계층에서 꺼진 항목은 질의에 들지 않고, 다시 켜면 같은 자리로 돌아온다 — 풀에 든 적이 지역 · 상호작용 판정에 잡히던 결함
  */
 SW_TEST_CASE( SceneSpatialGridTest, InactiveOwnerIsLeftOutOfQueries )
 {

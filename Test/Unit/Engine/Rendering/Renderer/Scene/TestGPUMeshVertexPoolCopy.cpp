@@ -33,7 +33,7 @@ namespace
 } // namespace
 
 /**
- * @brief [GPUMeshVertexPoolCopyTest] 프록시 버퍼가 있는 메시는 풀에 GPU 복사(위치 · 속성 두 구간)로 들고, 복사는 프레임 업로드 단계가 기록할 때까지 쌓인다(R-15)
+ * @brief [GPUMeshVertexPoolCopyTest] 프록시 버퍼가 있는 메시는 풀에 GPU 복사(위치 · 속성 두 구간)로 들고, 복사는 프레임 업로드 단계가 기록할 때까지 쌓인다
  * @details 변이: 풀이 CPU 정점으로 쓰면 복사가 쌓이지 않고 스테이징 갱신 수가 오른다. 속성 구간 원본 오프셋을 0 으로 두면 둘째 복사 단언이 진다.
  */
 SW_TEST_CASE( GPUMeshVertexPoolCopyTest, ProxyMeshFillsByGPUCopy )

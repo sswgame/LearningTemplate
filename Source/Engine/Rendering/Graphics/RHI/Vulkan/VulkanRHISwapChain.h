@@ -124,7 +124,7 @@ namespace sw
         void destroyAll();
 
         /**
-         * @brief 다시 만들기 전에 프레임버퍼 · 이미지 뷰를 놓고 스왑체인 핸들은 다음 `create` 의 `oldSwapchain` 으로 물려줍니다(R-8).
+         * @brief 다시 만들기 전에 프레임버퍼 · 이미지 뷰를 놓고 스왑체인 핸들은 다음 `create` 의 `oldSwapchain` 으로 물려줍니다.
          * @details 명세상 옛 스왑체인을 넘기면 표시 엔진이 자원을 넘겨받아 깜빡임 없이 바꾸고, 넘긴 옛 스왑체인은 생성이 실패해도 은퇴한다 — `create` 가 그 뒤 파괴한다.
          *          언리얼 `FVulkanSwapChain` 재생성과 같다.
          */

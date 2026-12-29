@@ -21,7 +21,7 @@
 
 SW_TEST_FILE_BEGIN( TestShaderEnginePolicy )
 
-// 셰이더가 읽는 렌더 정책 값(RN-16) — 설정 파일(EngineConfig `_render`)이 정본이고, 엔진이 모든 컴파일에 넣는 define 한 경로로만 셰이더에 간다.
+// 셰이더가 읽는 렌더 정책 값 — 설정 파일(EngineConfig `_render`)이 정본이고, 엔진이 모든 컴파일에 넣는 define 한 경로로만 셰이더에 간다.
 
 using namespace sw;
 
@@ -327,7 +327,7 @@ SW_TEST_CASE( ShaderEngineDefinesTest, LiveCodegenComesFromTheCarriedFlag )
 }
 
 /**
- * @brief [ShaderEngineDefinesTest] 단계마다 컴파일러가 넣는 매크로가 있고 모두 다르다(R-15 — 머티리얼 샘플이 픽셀 단계에서만 밉 바이어스를 더한다)
+ * @brief [ShaderEngineDefinesTest] 단계마다 컴파일러가 넣는 매크로가 있고 모두 다르다(머티리얼 샘플이 픽셀 단계에서만 밉 바이어스를 더한다)
  * @details 변이: 두 단계가 같은 매크로를 쓰면 정점 셰이더에도 `SampleBias` 가 들어가 컴파일이 깨진다.
  */
 SW_TEST_CASE( ShaderEngineDefinesTest, StageMacroIsUniquePerStage )

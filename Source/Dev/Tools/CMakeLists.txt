@@ -83,7 +83,7 @@ if(SW_ENABLE_TRACY AND NOT SW_STATIC_MODULES AND TARGET Tracy::TracyClient)
 endif()
 
 # ------------------------------------------------------------------------------
-# 리플렉션 — 머티리얼 그래프 에셋 형식(`Material/` — 컴파일러가 Engine `Graphics/Material/Dev` 에서 옮겨 왔다, 설계 2026-11-17 G2)이 DevTools 의 첫 REFLECT 타입이다.
+# 리플렉션 — 머티리얼 그래프 에셋 형식(`Material/` — 컴파일러가 Engine `Graphics/Material/Dev` 에서 옮겨 왔다)이 DevTools 의 첫 REFLECT 타입이다.
 # HEADERS 를 비워 DevTools 전체에서 REFLECT · ENUM 헤더를 훑는다. 손으로 적은 목록은 새 반사 형식을 빠뜨려 링크에서야 드러났다.
 # 주인(CONTENT_OWNER)을 비워 호스트 소유로 둔다. 개발 호스트가 늘 DevTools 를 링크한다.
 # 셰이더 쿠커(`ShaderBatchCooker`)는 쿠킹 전에 `MaterialGraphCooker::refreshAll` 을 직접 부른다(같은 DevTools).

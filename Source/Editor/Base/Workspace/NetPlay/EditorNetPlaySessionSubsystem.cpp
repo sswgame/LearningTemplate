@@ -509,7 +509,7 @@ namespace sw::editor
         const AbsolutePath clientPath = playParams._clientExecutablePath.empty() ? EditorNetPlaySessionSubsystemInternal::makeDefaultExecutablePath( "App" ) : FileUtil::toDiskPath( playParams._clientExecutablePath );
         // 사용자가 적은 추가 인자(백엔드 스위치)는 공백으로 나눈다 — 셸이 아니므로 그 글이 명령을 늘리지 못한다.
         const vector<string> listUserClientArgument = StringUtil::splitQuotedTokens( playParams._clientArguments );
-        // 클라이언트도 서버 틱 번호로 해시를 남긴다(S7). 포커스는 한 창만 가지므로 나머지 클라이언트가 배경 상한에 걸리지 않게 전속을 명시로 고른다
+        // 클라이언트도 서버 틱 번호로 해시를 남긴다. 포커스는 한 창만 가지므로 나머지 클라이언트가 배경 상한에 걸리지 않게 전속을 명시로 고른다
         // (`FramePacingState::FullSpeed`). 리슨 호스트는 넷 역할로 이미 전속(`Server`)이다.
         vector<string> listClientArgument;
         StringBuilder<>::emplaceFormatTo( listClientArgument, "-%#=127.0.0.1:%#", SW_GLOBAL_VARIABLE_NAME( gv_netConnectAddress ), _port );

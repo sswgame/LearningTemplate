@@ -77,7 +77,7 @@
 	<ExpectLog id="Editor.UndoCoverageNoTarget" count="0"/>
 	<ExpectLog id="Editor.UndoCoverageSkipped" count="2"/>
 	<Expect watch="Editor.SceneHash" sameAs="start"/>
-	<!-- 인스펙터 프로퍼티 전수(설계 E-7) — 고른 오브젝트 · 컴포넌트의 프로퍼티마다 인스펙터 편집 모델로 한 번 고치고 되돌려 씬 해시를 맞댄다.
+	<!-- 인스펙터 프로퍼티 전수 — 고른 오브젝트 · 컴포넌트의 프로퍼티마다 인스펙터 편집 모델로 한 번 고치고 되돌려 씬 해시를 맞댄다.
 	     값 글 하나로 되돌리는 기록이 한 쓰기가 고친 다른 상태(onPropertyChanged)를 놓치면 PropertyMismatch 로 그 프로퍼티 이름이 나온다 -->
 	<DevCommand line="editor.undoCoverageProperties"/>
 	<EditorWaitStable/>

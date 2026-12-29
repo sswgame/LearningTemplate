@@ -1,5 +1,5 @@
 // FontSubsystemTest — 글꼴 카탈로그 · 가족 고르기(굵기 · 가짜 굵게) · 문화권 대체 사슬 · 못 찾은 가족의 경고 한 번. 디바이스 없음(nogpu).
-// 실제 글꼴 테스트(CatalogDefaultFamilyOpens)은 저장소 글꼴로만 단언한다 — 시스템 글꼴은 기계마다 달라 보지 않는다(결정 R1).
+// 실제 글꼴 테스트(CatalogDefaultFamilyOpens)은 저장소 글꼴로만 단언한다 — 시스템 글꼴은 기계마다 달라 보지 않는다.
 #include "pch.h"
 
 #include "Core/Base/BuildConfig.h"
@@ -188,7 +188,7 @@ SW_TEST_CASE( FontSubsystemTest, MissingFamilyWarnsOnceAndIsSkipped )
 
 /**
  * @brief [FontSubsystemTest] 카탈로그의 시스템 가족이 이 기계에 설치되지 않은 것은 경고가 아니다 — 사슬에서 빠지고 Info 한 줄이다
- * @details 현지화 대체 목록의 시스템 글꼴(Noto Sans 등)은 기계마다 설치가 달라, 없을 때마다 깨끗한 에디터 실행이 Warning 을 남겼다(패널 점검 D25).
+ * @details 현지화 대체 목록의 시스템 글꼴(Noto Sans 등)은 기계마다 설치가 달라, 없을 때마다 깨끗한 에디터 실행이 Warning 을 남겼다.
  */
 SW_TEST_CASE( FontSubsystemTest, MissingSystemFallbackIsNotAWarning )
 {

@@ -223,7 +223,7 @@ namespace sw
      * @enum SerializeReadResult
      * @brief 리플렉션 읽기(`deserialize`)의 결과입니다. 실패를 셋으로 가릅니다.
      * @details "본문을 못 읽음" 과 "읽었지만 범위 밖 값" 을 가른다. 둘이 같으면 호출부가 실패에서 바로 돌아가며 이미 모은 orphan(모르는 키 · 읽지 못한 값)을
-     *          알리지 않고, 범위 밖 값을 "JSON 이 아니다" 로 알린다(C-60). 부르는 쪽의 한 모양: `NotParsed` 만 바로 돌아간다(모은 것이 없다).
+     *          알리지 않고, 범위 밖 값을 "JSON 이 아니다" 로 알린다. 부르는 쪽의 한 모양: `NotParsed` 만 바로 돌아간다(모은 것이 없다).
      *          `Rejected` 는 orphan 을 모두 알린 뒤 실패로 돌려준다.
      */
     ENUM()

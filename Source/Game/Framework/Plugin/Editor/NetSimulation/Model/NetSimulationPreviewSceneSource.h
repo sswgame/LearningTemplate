@@ -1,6 +1,6 @@
 /**
  * @file NetSimulationPreviewSceneSource.h (키트의 편집기 쪽 — 한 프로세스 재생 탭만 쓴다)
- * @brief 하니스 월드에 `SceneSubsystem` 의 미리보기 씬을 빌려 줍니다. 에디터의 한 프로세스 재생이 월드마다 자기 렌더 타깃에 그리는 바닥입니다(ServerDebug S8).
+ * @brief 하니스 월드에 `SceneSubsystem` 의 미리보기 씬을 빌려 줍니다. 에디터의 한 프로세스 재생이 월드마다 자기 렌더 타깃에 그리는 바닥입니다.
  * @details 미리보기 씬은 활성 씬과 따로 렌더된다(씬마다 렌더러 — `EditorMultiWorld` 단계 2). 정책은 틱 없음(하니스가 매니저를 직접 틱한다) · 물리 켬 ·
  *          오디오 끔(오디오 엔진이 하나라 월드끼리 덮어쓴다) · 플레이 없음(하니스가 `beginPlay` 를 부른다)이다.
  */

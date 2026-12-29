@@ -191,7 +191,7 @@ namespace sw
         /**
          * @brief 이 패스의 기록 면입니다 — 텍스처 상태 전이 · 기록 범위가 없는 형식이다(`IRHIPassCommandList`). 리스트가 없으면(GPU 없는 테스트) nullptr 입니다.
          * @details 전이는 그래프가 선언에서 내고, 패스 안 왕복은 `transition` 하나다. 패스 몸통에서 보이는 형식에 전체 리스트를 두지 않는다 — 선언하지 않은 자원을 병렬 레벨에서
-         *          옮기던 모양(RHI 검토 S1)을 쓸 수 없게 한다.
+         *          옮기던 모양을 쓸 수 없게 한다.
          */
         IRHIPassCommandList* getCommandList() const;
         /** @brief 이 패스를 기록할 리스트를 싣습니다 — 그래프 실행(`recordPassBody`) · 실행기 · 테스트가 부른다. 다시 꺼내는 길은 패스 기록 면(`getCommandList`)뿐이다. */
