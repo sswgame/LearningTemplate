@@ -13,12 +13,12 @@ namespace sw
     void NavMeshSurfaceComponent::onRegister( GameObjectManager& manager )
     {
         Component::onRegister( manager );
-        _navRegistration = manager.getSubsystem<SceneNavigationSubsystem>().registerSurface( this );
+        manager.getSubsystem<SceneNavigationSubsystem>().onSurfaceRegistered( *this );
     }
 
     void NavMeshSurfaceComponent::onUnregister( GameObjectManager& manager )
     {
-        _navRegistration.reset();
+        manager.getSubsystem<SceneNavigationSubsystem>().onSurfaceUnregistered( *this );
         Component::onUnregister( manager );
     }
 

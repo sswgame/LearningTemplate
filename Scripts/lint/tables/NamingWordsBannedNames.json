@@ -7236,7 +7236,7 @@
     "recomputeSnapshotHash": "computeSnapshotHash — 값 산출은 compute 하나(NamingCpp 동사 표)(2026-12-02)",
     "recomputeStats": "computeStats — 값 산출은 compute 하나(NamingCpp 동사 표)(2026-12-02)",
     "recomputeSupply": "computeSupply — 값 산출은 compute 하나(NamingCpp 동사 표)(2026-12-02)",
-    "addListener": "registerListenerComponent — 나중에 불리는 것을 넘기는 등록은 register(NamingCpp 동사 표 — add*Listener 금지)(2026-12-02)",
+    "addListener": "register*Listener — 나중에 불리는 것을 넘기는 등록은 register(NamingCpp 동사 표 — add*Listener 금지)(2026-12-02)",
     "addLifecycleListener": "registerLifecycleListener — 나중에 불리는 것을 넘기는 등록은 register(NamingCpp 동사 표 — add*Listener 금지)(2026-12-02)",
     "despawnAllViews": "지움 — 찍을 때 세운 것을 걷지 않는다(Component::recordSpawnedChild)(2026-12-02)",
     "registerGameMode": "registerStatefulComponent — 찍을 때 세운 것을 걷는 길을 지웠다. 디렉터가 세운 것은 파생으로 적힌다(Component::recordSpawnedChild)(2026-12-02)",

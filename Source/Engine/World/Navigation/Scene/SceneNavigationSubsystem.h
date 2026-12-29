@@ -31,7 +31,6 @@
 #include "Core/Container/string.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
-#include "Core/Delegate/SubscriptionList.h"
 #include "Core/Math/AABB.h"
 #include "Core/Math/Math.h"
 #include "Core/Memory/Memory.h"
@@ -59,6 +58,7 @@ namespace sw
     struct NavMeshState;
     class Subscription;
 
+    class ComponentRegistry;
     class GameObject;
     class GameObjectManager;
     class INavCrowd;
@@ -97,18 +97,17 @@ namespace sw
 
         /** @brief @p flags(`NavDebugDrawFlag`)의 선(테두리 · 경로 · 속도 · 장애물 · 대략 그래프와 먼 경로)을 로컬 월드로 냅니다(내비메시 · 군중의 절대 자리는 @p origin 으로 옮긴다). */
         static void drawLines( IPhysicsDebugRenderer& renderer, NavDebugDrawFlag flags, const WorldOrigin& origin, const vector<unique_ptr<NavMeshState>>& listRuntime,
-                               const vector<NavMeshObstacleComponent*>& listObstacle, const vector<NavMeshAgentComponent*>& listAgent );
+                               const ComponentRegistry& registry );
         /**
          * @brief @p bShown 이고 내비메시가 있으면 걷는 면(영역 색 · 폴리곤마다 명암 — 내비메시 판이 바뀐 때만 다시 짓는다)과 에이전트 경로 띠를
          *        메시 하나씩으로 지어 씬의 오브젝트(베이크에서 빠진다)에 걸고, 아니면 그 오브젝트를 지웁니다.
          */
-        void updateSolidView( GameObjectManager& manager, bool bShown, const vector<unique_ptr<NavMeshState>>& listRuntime,
-                              const vector<NavMeshAgentComponent*>& listAgent );
+        void updateSolidView( GameObjectManager& manager, bool bShown, const vector<unique_ptr<NavMeshState>>& listRuntime );
 
     private:
         /** @brief 대략 그래프(클러스터 · 간선 — 타일 스트리밍 단계 색)와 에이전트의 먼 경로를 선으로 냅니다(`NavDebugDrawFlag::Cluster`). */
         static void drawClusterGraph( IPhysicsDebugRenderer& renderer, const WorldOrigin& origin, const vector<unique_ptr<NavMeshState>>& listRuntime,
-                                      const vector<NavMeshAgentComponent*>& listAgent );
+                                      const ComponentRegistry& registry );
 
     private:
         /** @brief 걷는 면 메시를 지은 내비메시와 그 판(`INavMesh::getRevision`)입니다. */
@@ -172,7 +171,7 @@ namespace sw
     public:
         REFLECT_BODY( DevReflect );
         static constexpr SubsystemSimulationState kSimulationState = SubsystemSimulationState::snapshotted( 0 );
-        /** @brief 레지스트리에 없는 자리입니다. */
+        /** @brief 군중에 없는 자리입니다(`_crowdIndex`). */
         static constexpr uint32 kNotRegistered = constant::invalid_index::kUint32;
         /** @brief 서브시스템 이름입니다(씬 범위의 의존 칸이 이 상수를 가리킨다). */
         SW_SUBSYSTEM_NAME( "SceneNavigationSubsystem", MemoryTag::Navigation );
@@ -187,7 +186,7 @@ namespace sw
         SceneNavigationSubsystem( const SceneNavigationSubsystem& )            = delete;
         SceneNavigationSubsystem& operator=( const SceneNavigationSubsystem& ) = delete;
 
-        /** @brief 베이크하던 일을 기다리고 내비메시 · 군중을 모두 놓습니다. 레지스트리는 그대로입니다(컴포넌트가 스스로 뺀다). */
+        /** @brief 베이크하던 일을 기다리고 내비메시 · 군중을 모두 놓고, 컴포넌트가 든 군중 · 장애물 상태를 처음으로 돌립니다. */
         void      onSceneCleared() override;
         FrameJob* findFrameJob() override { return &_crowdJob; }
 
@@ -223,16 +222,21 @@ namespace sw
          */
         void onWorldOriginShifted( const float3& delta ) override;
 
-        // 컴포넌트 등록은 구독을 돌려준다. 컴포넌트가 들고 `onUnregister` 에서 놓으면 빠진다. nullptr 이거나 이미 등록했으면 빈 구독이다.
-        [[nodiscard]] Subscription registerAgent( NavMeshAgentComponent* pAgent );
-        /** @brief 에이전트를 군중에서 뺍니다(등록은 지킨다 — 플레이를 다시 시작하면 다시 든다). */
-        void                       releaseAgent( NavMeshAgentComponent* pAgent );
-        [[nodiscard]] Subscription registerSurface( NavMeshSurfaceComponent* pSurface );
-        [[nodiscard]] Subscription registerObstacle( NavMeshObstacleComponent* pObstacle );
+        // 에이전트 · 표면 · 장애물 · 링크는 컴포넌트 레지스트리(`SW_REGISTERED_COMPONENT`, 등록 순서)에서 찾는다. 아래 알림은 목록 밖에 상태가 있는 것만이고
+        // 컴포넌트의 `onRegister` · `onUnregister` 가 부른다.
+        /** @brief 에이전트가 들어왔습니다. 복원한 슬롯을 든 채 다시 든 것이면 다음 갱신이 먼저 군중에 넣습니다. */
+        void onAgentRegistered( const NavMeshAgentComponent& agent );
+        /** @brief 에이전트를 군중에서 뺍니다(컴포넌트가 남으면 플레이를 다시 시작할 때 다시 든다). */
+        void releaseAgent( NavMeshAgentComponent* pAgent );
+        /** @brief 표면이 들어왔습니다. 표면이 없어 실패로 둔 종류 가운데 이 표면이 맡는 것을 다시 마련합니다. */
+        void onSurfaceRegistered( const NavMeshSurfaceComponent& surface );
+        /** @brief 표면이 빠졌습니다. 그 표면으로 마련한 내비메시의 참조를 끊습니다. */
+        void onSurfaceUnregistered( const NavMeshSurfaceComponent& surface );
+        /** @brief 장애물이 빠졌습니다. 내비메시에서 뺍니다. */
+        void onObstacleUnregistered( NavMeshObstacleComponent& obstacle );
         /** @brief 기하 소스를 올리고 그 구독을 돌려줍니다. 구독이 사라지면 빠집니다. nullptr 이거나 이미 올라 있으면 빈 구독입니다. */
         [[nodiscard]] Subscription registerGeometrySource( INavGeometrySource* pSource );
-        [[nodiscard]] Subscription registerLink( NavMeshLinkComponent* pLink );
-        /** @brief 지금 자세의 번호가 @p linkID 인 링크 컴포넌트입니다(에이전트가 건너는 링크의 종류 찾기). 없으면 nullptr 입니다. 링크 수만큼 훑습니다. */
+        /** @brief 지금 자세의 번호가 @p linkID 인 링크 컴포넌트입니다(에이전트가 건너는 링크의 종류 찾기). 없으면 nullptr 입니다. 링크는 씬당 수십 ~ 수백이라 선형으로 훑습니다(수천이 되면 id 색인). */
         const NavMeshLinkComponent* findLink( uint32 linkID ) const;
 
         /**
@@ -309,7 +313,7 @@ namespace sw
         /** @brief 베이크하는 중 · 줄에 선 타일을 모두 지금 베이크하고 끼웁니다(게임 스레드 — 테스트 · 쿠킹). */
         void flushTileBakes();
         /** @brief 지금 등록된 에이전트 수입니다. */
-        uint32 getAgentCount() const { return static_cast<uint32>( _listAgent.size() ); }
+        uint32 getAgentCount() const;
 
         /** @brief @p flags(`NavDebugDrawFlag`)의 것을 선으로 냅니다. */
         void drawDebug( IPhysicsDebugRenderer& renderer, NavDebugDrawFlag flags ) const;
@@ -392,19 +396,10 @@ namespace sw
         void waitCrowdUpdates();
         /** @brief 막기 · 풀기가 바뀐 링크를 모든 내비메시에 넣습니다(타일 교체와 같은 시점 — 질의가 없는 동안). */
         void applyLinkStates( const NavMeshWriteAccess& access );
-        // 등록 구독이 풀렸을 때 부르는 해제 — 종류마다 구독 목록 하나라 id 에 종류를 싣지 않는다. 구독은 컴포넌트 · 소스가 살아 있는 동안 풀린다(`onUnregister`).
-        /** @brief 기하 소스를 순서를 지키며 뺍니다. */
+        /** @brief 내비메시를 읽고 쓰는 일을 기다리고 내비메시 · 군중 · 요청을 놓습니다. 컴포넌트는 만지지 않습니다(소멸자도 지난다). */
+        void releaseNavMeshes();
+        /** @brief 기하 소스를 순서를 지키며 뺍니다(구독이 풀렸을 때). */
         void releaseGeometrySource( INavGeometrySource* pSource );
-        /** @brief @p pItem 을 목록 끝에 넣고 `_navIndex` 에 자리를 적는다. nullptr · 이미 든 것은 false 다(에이전트 · 장애물 · 링크가 같은 꼴이다). */
-        template <typename TComponent>
-        static bool addIndexed( vector<TComponent*>& list, TComponent* pItem );
-        /** @brief @p pItem 이 `addIndexed` 로 목록에 들어 있으면 true 다. */
-        template <typename TComponent>
-        static bool isIndexed( const vector<TComponent*>& list, const TComponent* pItem );
-        void        unregisterAgent( NavMeshAgentComponent* pAgent );
-        void        unregisterSurface( NavMeshSurfaceComponent* pSurface );
-        void        unregisterObstacle( NavMeshObstacleComponent* pObstacle );
-        void        unregisterLink( NavMeshLinkComponent* pLink );
         /** @brief 경로 — 거름을 줍니다. */
         NavPathStatus findPath( const hashed_string& agentType, const float3& start, const float3& end, const NavQueryFilter& filter, NavPath& outPath ) const;
         /** @brief 이미 마련한 군중입니다(자리는 절대). 없으면 nullptr 입니다. */
@@ -427,15 +422,11 @@ namespace sw
         const INavMesh* ensureNavMesh( const hashed_string& agentType );
 
     private:
-        mutable NavMeshSettings           _settings;
-        string                            _sourcePath;
-        shared_ptr<const NavMeshAsset>    _pCookedAsset;
-        vector<unique_ptr<NavMeshState>>  _listRuntime;
-        vector<NavMeshAgentComponent*>    _listAgent;
-        vector<NavMeshSurfaceComponent*>  _listSurface;
-        vector<hashed_string>             _listSurfaceAgentTypeScratch; ///< 갱신이 `collectSurfaceAgentTypes` 로 채우는 칸(프레임마다 할당하지 않게 둔다)
-        vector<NavMeshObstacleComponent*> _listObstacle;
-        vector<NavMeshLinkComponent*>     _listLink; ///< 링크 컴포넌트(등록 · 해제는 `_navIndex` 로 O(1)). 순회는 매 갱신 `applyLinkStates` 의 켜짐 표지 확인과 `findLink`(에이전트가 링크에 오른 첫 갱신) 뿐이다. 링크는 문 · 사다리 · 점프 지점이라 씬당 수십 ~ 수백이어서 선형으로 충분하다. 수천이 되면 껐다 켠 링크만 모으는 목록과 id 색인으로 바꾼다
+        mutable NavMeshSettings          _settings;
+        string                           _sourcePath;
+        shared_ptr<const NavMeshAsset>   _pCookedAsset;
+        vector<unique_ptr<NavMeshState>> _listRuntime;
+        vector<hashed_string>            _listSurfaceAgentTypeScratch; ///< 갱신이 `collectSurfaceAgentTypes` 로 채우는 칸(프레임마다 할당하지 않게 둔다)
 
         uint64                               _streamingChangeSerial{ 0 };   ///< 셀이 오르내린 번호(`SceneStreamingSubsystem::getChangeSerial`)를 스트리밍 타일이 어디까지 반영했는가
         uint64                               _streamingSubLevelSerial{ 0 }; ///< 하위 레벨이 오르내린 번호(`SceneSubLevelSubsystem::getContentSerial`)를 스트리밍 타일이 어디까지 반영했는가
@@ -450,7 +441,7 @@ namespace sw
         PathRequestQueue<NavPathSolver> _pathQueue;               ///< 비동기 경로 요청(⓪ 수확 · ④ 넘기기)
         vector<SceneTransformWrite>     _listAgentTransformWrite; ///< ⑥ 에서 모은 부모 없는 에이전트의 자리 · 회전 쓰기(`applyTransformBatch` 한 번 — 할당을 재사용한다)
         vector<NavMeshAgentComponent*>  _listWrittenAgent;        ///< ⑥ 에서 결과를 쓴 에이전트(쓰기를 펼친 뒤 쓴 번호를 적는다)
-        vector<NavAgentWriteResult>     _listAgentWriteResult;    ///< ⑥ 의 `_listAgent` 와 같은 순서의 결과. 워커는 자기 칸에만 쓴다
+        vector<NavAgentWriteResult>     _listAgentWriteResult;    ///< ⑥ 의 에이전트 등록 순서와 같은 순서의 결과. 워커는 자기 칸에만 쓴다
         GameObjectManager*              _pManager;
         uint32                          _waitingMeshCount; ///< 이번 갱신에 마련을 미룬(`NavPendingMeshPolicy::Defer`) 모으기들이 센, 아직 읽는 중인 메시 수. 갱신 첫머리에 0 으로 돌린다
         float32                         _crowdDeltaTime;   ///< ⑤ 에서 넘긴 진행의 시간 — ⑥ 의 몸 돌리기가 같은 값을 쓴다
@@ -461,10 +452,5 @@ namespace sw
         /// 키를 뜨는 쪽과 입히는 쪽이 다 지은 같은 내비메시에서 잇는다. 마련이 밀린 동안은 남는다. 키를 뜨는 const 길도 세우므로 mutable 이다.
         mutable uint8 _bFinishTileJobs : 1;
         FrameJob      _crowdJob; ///< ⑤ 에서 넘긴 군중 진행 일 전부(`completeFrameJob` · `waitCrowdUpdates` 가 기다린다). 결과가 남아 있으면 ⑥ 이 아직 쓰지 않았다
-        // 슬롯 색인(`_navIndex`)으로 O(1) 빼는 목록 넷의 등록 구독입니다. 풀리면 그 종류의 `unregister…` 가 불린다. 맨 끝 멤버라 먼저 사라져 남은 구독을 무효화한다.
-        SubscriptionList<NavMeshAgentComponent*>    _agentSubscriptions{ SW_DELEGATE_METHOD( SubscriptionList<NavMeshAgentComponent*>::ReleaseFunction, &SceneNavigationSubsystem::unregisterAgent, this ) };
-        SubscriptionList<NavMeshSurfaceComponent*>  _surfaceSubscriptions{ SW_DELEGATE_METHOD( SubscriptionList<NavMeshSurfaceComponent*>::ReleaseFunction, &SceneNavigationSubsystem::unregisterSurface, this ) };
-        SubscriptionList<NavMeshObstacleComponent*> _obstacleSubscriptions{ SW_DELEGATE_METHOD( SubscriptionList<NavMeshObstacleComponent*>::ReleaseFunction, &SceneNavigationSubsystem::unregisterObstacle, this ) };
-        SubscriptionList<NavMeshLinkComponent*>     _linkSubscriptions{ SW_DELEGATE_METHOD( SubscriptionList<NavMeshLinkComponent*>::ReleaseFunction, &SceneNavigationSubsystem::unregisterLink, this ) };
     };
 } // namespace sw

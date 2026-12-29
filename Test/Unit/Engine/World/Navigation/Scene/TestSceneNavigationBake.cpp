@@ -624,4 +624,39 @@ SW_TEST_CASE( SceneNavigationBakeTest, ModifierOnParentRebakesTheChildTiles )
     SW_EXPECT_FALSE( navigation.tryGetNearestPoint( agentName, onChild, location ) );
 }
 
+/**
+ * @brief [SceneNavigationBakeTest] 컴포넌트를 빼면 그것만 빠지고 남은 표면의 순서는 등록 순서 그대로다 — 순서가 첫 표면 고르기 · 군중 슬롯 · 덧칠 부피 해시를 정한다
+ * @details 변이: 표면을 따로 든 목록에서 맞바꿔 지우면 순서가 `{ C, B }` 가 되어 지고, 빠진 컴포넌트가 남으면 수 단언이 진다.
+ */
+SW_TEST_CASE( SceneNavigationBakeTest, ComponentOrderSurvivesRemoval )
+{
+    GameObjectManager         manager;
+    SceneNavigationSubsystem& navigation = manager.getSubsystem<SceneNavigationSubsystem>();
+    const hashed_string       arrType[3] = { hashed_string{ "A" }, hashed_string{ "B" }, hashed_string{ "C" } };
+    GameObject*               arrObject[3]{};
+    NavMeshSurfaceComponent*  arrSurface[3]{};
+    NavMeshAgentComponent*    arrAgent[3]{};
+    for ( uint32 index = 0; index < 3; ++index )
+    {
+        arrObject[index] = manager.createGameObject( arrType[index] );
+        SW_REQUIRE_NOT_NULL( arrObject[index] );
+        arrSurface[index] = arrObject[index]->addComponent<NavMeshSurfaceComponent>();
+        arrAgent[index]   = arrObject[index]->addComponent<NavMeshAgentComponent>();
+        SW_REQUIRE_NOT_NULL( arrSurface[index] );
+        SW_REQUIRE_NOT_NULL( arrAgent[index] );
+        arrSurface[index]->setAgentTypes( { arrType[index] } );
+    }
+    manager.mergePendingAdds();
+    SW_EXPECT_EQUAL( 3u, navigation.getAgentCount() );
+
+    SW_REQUIRE_TRUE( arrObject[0]->removeComponent( arrSurface[0] ) );
+    SW_REQUIRE_TRUE( arrObject[0]->removeComponent( arrAgent[0] ) );
+    SW_EXPECT_EQUAL( 2u, navigation.getAgentCount() );
+    vector<hashed_string> listType;
+    navigation.collectSurfaceAgentTypes( listType );
+    SW_REQUIRE_EQUAL( 2u, static_cast<uint32>( listType.size() ) );
+    SW_EXPECT_TRUE( listType[0] == arrType[1] );
+    SW_EXPECT_TRUE( listType[1] == arrType[2] );
+}
+
 SW_TEST_FILE_END()

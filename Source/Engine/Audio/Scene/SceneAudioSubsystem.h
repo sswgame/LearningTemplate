@@ -3,7 +3,7 @@
  * @brief 씬 하나의 오디오 묶기 — 리스너(리스너 컴포넌트, 없으면 게임 카메라) · 에미터 자리와 속도 · 레이캐스트 가림 · 리버브 존 세기를 프레임마다 엔진에 넣습니다.
  * @details 씬 서브시스템(`ISceneSubsystem`)입니다. 이 .cpp 의 `SW_SCENE_SUBSYSTEM` 줄로 매니저마다 하나 생깁니다(`manager.getSubsystem<sw::SceneAudioSubsystem>()`).
  *          프레임 진행은 `FlushEnd` 의 `update` 하나입니다. 에미터 자리 · 속도 계산만 워커에 나누고(`parallelFor`) 리스너 · 에미터 · 가림 · 리버브를 그 프레임에 넣습니다.
- *          오디오 컴포넌트는 틱하지 않고 여기에 등록합니다. 엔진은 생성자로 받은 오디오 서비스의 것이고, 테스트는 `setAudioEngine` 으로 바꿉니다.
+ *          오디오 컴포넌트는 틱하지 않고, 리스너 · 에미터 · 리버브 존은 컴포넌트 레지스트리(`SW_REGISTERED_COMPONENT`)에서 찾습니다. 엔진은 생성자로 받은 오디오 서비스의 것이고, 테스트는 `setAudioEngine` 으로 바꿉니다.
  *
  *          2D 게임: 리스너 컴포넌트가 없고 게임 카메라가 직교면 리스너를 `Screen2D`(화면 평면 팬, 반폭 = 직교 높이 × 16/9 ÷ 2)로 둡니다.
  *          가림: 3D 물리 씬이 있으면 `PhysicsAudioOcclusionQuery`(레이 셋)로, 없고 2D 물리 씬이 있으면 같은 질의의 2D 씬(월드 XY)로,
@@ -13,11 +13,8 @@
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Concurrency/mutex.h"
-#include "Core/Container/unordered_set.h"
 #include "Core/Container/vector.h"
-#include "Core/Delegate/SubscriptionList.h"
 #include "Core/Math/Math.h"
-#include "Core/Registry/RegistrationList.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Audio/AudioMath.h"
@@ -38,7 +35,6 @@ namespace sw
     struct EngineConfig;
     class GameObjectManager;
     class IAudioOcclusionQuery;
-    class Subscription;
 
     /** @class SceneAudioSubsystem @brief 씬 하나의 오디오 묶기입니다. 파일 머리말 참고. */
     REFLECT( DevReflect )
@@ -70,7 +66,7 @@ namespace sw
         void update( GameSeconds deltaTime ) override;
         /** @brief 미리보기 정책의 오디오 켜기(`ScenePreviewPolicy::_bAudio`)를 따릅니다 — 미리보기 창이 게임의 소리를 흔들지 않게. */
         void applyPreviewPolicy( const ScenePreviewPolicy& policy ) override;
-        /** @brief 씬을 비울 때 부릅니다. 엔진에 걸어 둔 것(리스너 칸 · 리버브 존 스냅샷)을 내립니다. 등록은 컴포넌트가 스스로 푼다. */
+        /** @brief 씬을 비울 때 부릅니다. 엔진에 걸어 둔 것(리스너 칸 · 리버브 존 스냅샷)을 내립니다. */
         void onSceneCleared() override;
         /** @brief 리스너의 지난 자리와 엔진이 든 자리(리스너 · 에미터 — 끝까지 나는 한 번짜리 소리 포함)를 옮깁니다. */
         void onWorldOriginShifted( const float3& delta ) override;
@@ -90,12 +86,6 @@ namespace sw
          * @details 낸 순간의 배속으로 굳히면 시간을 멈춘 동안 낸 소리가 영영 남는다 — 프레임마다 다시 넣는다. 오브젝트가 사라지면 배속 1 로 마저 냅니다.
          */
         void followObjectClock( SoundPlayingID playingID, AudioEmitterID emitterID, const float3& position, const GameObject& source );
-
-        // 두 등록은 구독을 돌려준다. 구독이 사라지면 뺀다. 거절(nullptr · 이미 올라 있음)이면 빈 구독이다. 리버브 존은 컴포넌트 레지스트리에서 찾는다(후처리 볼륨과 같은 볼륨 규칙).
-        /** @brief 리스너 컴포넌트를 올립니다. */
-        [[nodiscard]] Subscription registerListenerComponent( AudioListenerComponent* pListener );
-        /** @brief 에미터 컴포넌트를 올립니다. 뺄 때 엔진에서 에미터를 지운다 — 소리는 마지막 자리에서 끝까지 간다. */
-        [[nodiscard]] Subscription addEmitter( AudioEmitterComponent* pEmitter );
 
     private:
         /**
@@ -130,17 +120,11 @@ namespace sw
         /** @brief 따라가는 한 번 소리에 원본의 배속을 넣고, 끝난 것은 에미터를 지우고 뺍니다. */
         void updateFollowedOneShots( AudioEngine& audioEngine ) SW_REQUIRES_LOCK( _mutex );
 
-        // 등록 구독이 풀렸습니다 — 목록마다 해제 함수 하나. 주소로만 찾고 역참조하지 않는다(컴포넌트가 소멸 중에 놓는다).
-        /** @brief 리스너를 뺍니다. */
-        void releaseListener( AudioListenerComponent* pListener );
-        /** @brief 에미터를 빼고, 빠졌으면 잠금 밖에서 엔진의 에미터를 지웁니다. */
-        void releaseEmitter( AudioEmitterComponent* pEmitter );
-
         // `update` 의 단계들입니다.
         /** @brief 리스너 — 리스너 컴포넌트가 있으면 그것들, 없으면 화면 뷰마다의 카메라(뷰 목록이 비면 @p pCamera, 직교면 2D 화면 팬). 지난 프레임에 켰는데 이번에 없는 칸은 끈다. */
         void updateListeners( AudioEngine& audioEngine, float32 deltaSeconds, const CameraComponent* pCamera ) SW_REQUIRES_LOCK( _mutex );
-        /** @brief 쓸 수 있는 에미터를 사본 목록(`_listEmitterSnapshot`)에 모읍니다 — 자리 진행과 가림 측정이 잠금 밖에서 이 사본을 돈다. */
-        void collectEmitters() SW_REQUIRES_LOCK( _mutex );
+        /** @brief 쓸 수 있는 에미터를 `_listEmitterSnapshot` 에 모읍니다 — 자리 진행 · 엔진에 넣기 · 가림 측정이 이 목록을 돈다. */
+        void collectEmitters();
         /** @brief 에미터 하나의 자리 · 속도를 구합니다(워커). 리스너가 그대로이고 에미터 트랜스폼이 그대로면 자리를 다시 구하지 않습니다. */
         void computeEmitterMotion( AudioEmitterComponent& emitter, float32 deltaSeconds, bool bListenerMoved, EmitterMotion& outMotion ) const;
         /** @brief 가림 — 프레임마다 몇 개씩 돌아가며 측정한다(엔진이 부드럽게 따라간다). */
@@ -157,29 +141,23 @@ namespace sw
         void updateScene( float32 deltaSeconds, const CameraComponent* pCamera, const IPhysicsScene3D* pScene3D, const IPhysicsScene2D* pScene2D = nullptr );
 
     private:
-        RegistrationList<AudioListenerComponent> _listener SW_GUARDED_BY( _mutex ); /**< 리스너 컴포넌트입니다(구독으로 올린다). 화면 분할 칸마다 하나라 많아야 한 자릿수이므로 선형 등록 목록으로 충분하다. */
-        unordered_set<AudioEmitterComponent*> _emitter     SW_GUARDED_BY( _mutex ); /**< 에미터 컴포넌트입니다. 수가 많고 씬 중에 자주 오르내려 넣기 · 빼기가 O(1) 이다(순회 순서는 포인터 해시라 `collectEmitters` 가 컴포넌트 id 순으로 정렬한 사본을 쓴다). */
-        vector<AudioEmitterComponent*> _listEmitterSorted  SW_GUARDED_BY( _mutex ); /**< `_emitter` 를 컴포넌트 id 순으로 둔 목록입니다. 등록이 바뀐 프레임에만 다시 짓는다(`_bEmitterSortDirty`). */
-        vector<AudioEmitterComponent*>                     _listEmitterSnapshot;    /**< 프레임마다 잠금 밖에서 도는 에미터 사본입니다. `update` 안에서만 읽는다. */
-        vector<EmitterMotion>                              _listEmitterMotion;      /**< 사본과 같은 순서의 이번 프레임 자리 · 속도(재사용)입니다. 워커는 자기 칸에만 쓴다. */
-        vector<ZoneValue> _listZoneValue                   SW_GUARDED_BY( _mutex ); /**< 지난 프레임의 스냅샷 세기입니다. */
-        vector<ZoneValue>                                  _listZoneCurrent;        /**< 이번 프레임의 스냅샷 세기(작업 목록)입니다. */
-        vector<FollowedOneShot> _listFollowedOneShot       SW_GUARDED_BY( _mutex ); /**< 오브젝트의 시계를 따라가는 한 번 소리들입니다. */
-        GameObjectManager&                                 _manager;                /**< 이 서비스를 가진 씬의 매니저입니다(카메라 · 물리 서비스를 찾는다). */
-        AudioSubsystem*                                    _pAudioSubsystem;        /**< 생성자로 받은 오디오 서비스(빌림)입니다. */
+        vector<AudioEmitterComponent*>               _listEmitterSnapshot;    /**< 이번 프레임에 쓸 수 있는 에미터(레지스트리의 등록 순서, 재사용)입니다. `update` 안에서만 읽는다. */
+        vector<EmitterMotion>                        _listEmitterMotion;      /**< 사본과 같은 순서의 이번 프레임 자리 · 속도(재사용)입니다. 워커는 자기 칸에만 쓴다. */
+        vector<ZoneValue> _listZoneValue             SW_GUARDED_BY( _mutex ); /**< 지난 프레임의 스냅샷 세기입니다. */
+        vector<ZoneValue>                            _listZoneCurrent;        /**< 이번 프레임의 스냅샷 세기(작업 목록)입니다. */
+        vector<FollowedOneShot> _listFollowedOneShot SW_GUARDED_BY( _mutex ); /**< 오브젝트의 시계를 따라가는 한 번 소리들입니다. */
+        GameObjectManager&                           _manager;                /**< 이 서비스를 가진 씬의 매니저입니다(카메라 · 물리 서비스를 찾는다). */
+        AudioSubsystem*                              _pAudioSubsystem;        /**< 생성자로 받은 오디오 서비스(빌림)입니다. */
         PROPERTY( NoSave )
         AudioEngine* _pEngineOverride; /**< 테스트가 정한 엔진입니다. */
         PROPERTY( NoSave )
         const IAudioOcclusionQuery* _pOcclusionOverride;      /**< 바꾼 가림 질의입니다. */
         float3                      _primaryListenerPosition; /**< 첫 리스너 자리입니다. */
         vector<optional<float3>>    _listCameraPosition;      /**< 카메라 리스너 칸마다의 지난 자리입니다(속도). 그 칸을 카메라 리스너로 쓴 적이 없으면 비어 있습니다. */
-        mutable mutex               _mutex;                   /**< 등록 목록을 지킵니다(비동기 씬 로드는 워커에서 등록한다). */
+        mutable mutex               _mutex;                   /**< 따라가는 한 번 소리 · 존 세기 · 켠 리스너 칸을 지킵니다. */
         const EngineConfig*         _pEngineConfig;           /**< 가림 예산(`_audio._occlusionChecksPerFrame`)을 읽는 엔진 설정(빌림)입니다. 엔진 없이 선 매니저면 nullptr 이고 가림을 재지 않는다. */
         uint32                      _occlusionCursor;         /**< 가림을 측정할 다음 에미터 자리입니다. */
         uint32                      _activeListenerMask;      /**< 지난 프레임에 켠 리스너 칸입니다. */
-        uint8                       _bUpdateEnabled    : 1;   /**< 미리보기 정책이 끄면 false 입니다(`applyPreviewPolicy`). */
-        uint8                       _bEmitterSortDirty : 1;   /**< `_emitter` 가 바뀌어 `_listEmitterSorted` 를 다시 지어야 하면 true 입니다. */
-        /** @brief 에미터 등록의 구독입니다(에미터는 O(1) 목록이라 `RegistrationList::subscribe` 가 아니다). 풀리면 `releaseEmitter` 가 불린다. 맨 끝 멤버라 먼저 사라져 남은 구독을 무효화한다. */
-        SubscriptionList<AudioEmitterComponent*> _emitterSubscriptions{ SW_DELEGATE_METHOD( SubscriptionList<AudioEmitterComponent*>::ReleaseFunction, &SceneAudioSubsystem::releaseEmitter, this ) };
+        uint8                       _bUpdateEnabled : 1;      /**< 미리보기 정책이 끄면 false 입니다(`applyPreviewPolicy`). */
     };
 } // namespace sw

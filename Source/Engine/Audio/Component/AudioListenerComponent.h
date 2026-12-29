@@ -6,7 +6,6 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
-#include "Core/Delegate/Subscription.h"
 
 #include "Engine/Audio/Spatial/AudioSpatializer.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
@@ -15,8 +14,6 @@
 
 namespace sw
 {
-    class GameObjectManager;
-
     /**
      * @class AudioListenerComponent
      * @brief 리스너 칸 하나입니다. 앞 · 위는 이 컴포넌트의 월드 회전(+Z 앞, +Y 위)입니다.
@@ -26,6 +23,7 @@ namespace sw
     {
     public:
         REFLECT_BODY();
+        SW_REGISTERED_COMPONENT( AudioListenerComponent ); ///< 씬 오디오가 레지스트리에서 찾는다
 
         /** @brief 지난 프레임에 엔진에 넣은 상태입니다(속도는 자리 차이로, 트랜스폼이 그대로면 자리 · 앞 · 위를 이것에서 잇는다). `SceneAudioSubsystem` 만 씁니다. */
         PROPERTY( NoSave )
@@ -54,12 +52,6 @@ namespace sw
         /** @brief 칸 번호입니다. */
         uint32 getListenerIndex() const { return _listenerIndex; }
 
-    protected:
-        /** @brief 씬 오디오에 등록합니다. */
-        void onRegister( GameObjectManager& manager ) override;
-        /** @brief 씬 오디오에서 뺍니다. */
-        void onUnregister( GameObjectManager& manager ) override;
-
     private:
         PROPERTY( Category = "Listener", DisplayName = "Screen Half Width", Min = 0.01, Tooltip = "Screen2D: horizontal distance where panning reaches full left/right", Units = m )
         float32 _screenHalfWidth{ 10.0f };
@@ -67,7 +59,5 @@ namespace sw
         uint32 _listenerIndex{ 0 };
         PROPERTY( Category = "Listener", DisplayName = "Mode", Tooltip = "World3D (camera axes) or Screen2D (screen-plane panning, no elevation)" )
         AudioSpatialMode _mode{ AudioSpatialMode::World3D };
-        /** @brief 씬 오디오 등록 구독입니다(`onRegister` 가 받고 `onUnregister` 가 놓는다). */
-        Subscription _sceneAudioSubscription;
     };
 } // namespace sw

@@ -4,7 +4,6 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Log/LogOnce.h"
-#include "Core/Log/ScopedDeferredLog.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Subsystem/SubsystemCollection.h"
 #include "Core/Task/TaskSubsystem.h"
@@ -69,10 +68,7 @@ namespace sw
     SW_SCENE_SUBSYSTEM( SceneAudioSubsystem, FlushEnd, SceneFrameAccess::make( SceneDataTypeSet{}, SceneDataTypeSet{}, SceneDataTypeSet{ SceneDataType::Structure, SceneDataType::Transform } ) )
 
     SceneAudioSubsystem::SceneAudioSubsystem( GameObjectManager& manager )
-        : _listener{ "SceneAudioSubsystem.Listener", SW_DELEGATE_METHOD( RegistrationList<AudioListenerComponent>::ReleaseFunction, &SceneAudioSubsystem::releaseListener, this ) }
-        , _emitter{}
-        , _listEmitterSorted{}
-        , _listEmitterSnapshot{}
+        : _listEmitterSnapshot{}
         , _listEmitterMotion{}
         , _listZoneValue{}
         , _listZoneCurrent{}
@@ -88,7 +84,6 @@ namespace sw
         , _occlusionCursor{ 0 }
         , _activeListenerMask{ 0 }
         , _bUpdateEnabled{ SW_TRUE }
-        , _bEmitterSortDirty{ SW_FALSE }
     {
     }
 
@@ -141,50 +136,9 @@ namespace sw
         return &_pAudioSubsystem->getEngine();
     }
 
-    Subscription SceneAudioSubsystem::registerListenerComponent( AudioListenerComponent* pListener )
-    {
-        const ScopedDeferredLog deferredLog;
-        ScopedLock<mutex>       lock{ _mutex };
-        return _listener.subscribe( pListener, "Audio listener" );
-    }
-
-    Subscription SceneAudioSubsystem::addEmitter( AudioEmitterComponent* pEmitter )
-    {
-        const ScopedDeferredLog deferredLog;
-        ScopedLock<mutex>       lock{ _mutex };
-        if ( RegistrationUtil::validateUnnamed( pEmitter, "Audio emitter" ) == false )
-            return {};
-        if ( _emitter.insert( pEmitter ).second == false )
-            return {}; // 이미 올라 있다 — 먼저 받은 구독이 쥔다
-        _bEmitterSortDirty = SW_TRUE;
-        return _emitterSubscriptions.issue( pEmitter );
-    }
-
-    void SceneAudioSubsystem::releaseListener( AudioListenerComponent* pListener )
-    {
-        ScopedLock<mutex> lock{ _mutex };
-        (void)_listener.remove( pListener ); // 구독 하나가 등록 하나라 늘 있다
-    }
-
-    void SceneAudioSubsystem::releaseEmitter( AudioEmitterComponent* pEmitter )
-    {
-        {
-            ScopedLock<mutex> lock{ _mutex };
-            if ( _emitter.erase( pEmitter ) == 0 )
-                return;
-            _bEmitterSortDirty = SW_TRUE;
-        }
-        AudioEngine* pEngine = findAudioEngine();
-        if ( pEngine != nullptr )
-            pEngine->removeEmitter( pEmitter->getEmitterID() );
-    }
-
     void SceneAudioSubsystem::applyPreviewPolicy( const ScenePreviewPolicy& policy )
     {
-        {
-            ScopedLock<mutex> lock{ _mutex }; // 로더의 `addEmitter` 가 같은 바이트의 `_bEmitterSortDirty` 를 잠금 안에서 쓴다
-            _bUpdateEnabled = policy._bAudio;
-        }
+        _bUpdateEnabled = policy._bAudio;
         if ( _bUpdateEnabled == false )
             releaseEngineState();
     }
@@ -209,13 +163,13 @@ namespace sw
             ScopedLock<mutex> lock{ _mutex };
             const float3      previousListenerPosition = _primaryListenerPosition;
             updateListeners( *pEngine, deltaSeconds, pCamera );
-            collectEmitters();
             bListenerMoved = previousListenerPosition != _primaryListenerPosition;
         }
+        collectEmitters();
         _listEmitterMotion.resize( _listEmitterSnapshot.size() );
         EngineThreadAccess::parallelFor( span<EmitterMotion>( _listEmitterMotion ), ParallelSchedule::byCost(), [this, deltaSeconds, bListenerMoved]( uint32 index, EmitterMotion& outMotion )
         { computeEmitterMotion( *_listEmitterSnapshot[index], deltaSeconds, bListenerMoved, outMotion ); } );
-        // 엔진에 넣기(`setEmitter` — 엔진의 명령 줄)는 이 스레드가 사본(컴포넌트 id) 순서로 한다.
+        // 엔진에 넣기(`setEmitter` — 엔진의 명령 줄)는 이 스레드가 사본 순서(등록 순서)로 한다.
         for ( size_t index = 0; index < _listEmitterSnapshot.size(); ++index )
         {
             const GameObject& owner = _listEmitterSnapshot[index]->getOwner();
@@ -289,7 +243,7 @@ namespace sw
         // 리스너 — 리스너 컴포넌트가 있으면 그것들, 없으면 화면 뷰마다의 카메라(분할 화면의 칸마다 하나).
         uint32 listenerMask = 0;
         bool   bHavePrimary = false;
-        for ( AudioListenerComponent* pListener : _listener.getItems() )
+        for ( AudioListenerComponent* pListener : _manager.getComponentRegistry().getAll<AudioListenerComponent>() )
         {
             if ( SceneAudioSubsystemInternal::isUsable( pListener ) == false )
                 continue;
@@ -349,23 +303,9 @@ namespace sw
 
     void SceneAudioSubsystem::collectEmitters()
     {
-        // 집합은 포인터 해시 순서로 돈다(실행마다 다르다). 컴포넌트 id 순으로 맞춰 엔진에 넣는 순서 · 가림 측정 순환이 실행마다 같게 한다.
-        // 정렬은 등록이 바뀐 프레임에만 한다 — 프레임마다는 정렬된 목록에서 쓸 수 있는 것만 거른다(순서 유지).
-        if ( _bEmitterSortDirty == SW_TRUE )
-        {
-            _listEmitterSorted.clear();
-            for ( AudioEmitterComponent* pEmitter : _emitter )
-            {
-                _listEmitterSorted.push_back( pEmitter );
-            }
-            VectorUtil::sort( _listEmitterSorted, []( const AudioEmitterComponent* pLeft, const AudioEmitterComponent* pRight )
-            {
-                return pLeft->getComponentID() < pRight->getComponentID();
-            } );
-            _bEmitterSortDirty = SW_FALSE;
-        }
+        // 레지스트리는 등록 순서라 실행마다 같다 — 엔진에 넣는 순서와 가림 측정 순환도 같다.
         _listEmitterSnapshot.clear();
-        for ( AudioEmitterComponent* pEmitter : _listEmitterSorted )
+        for ( AudioEmitterComponent* pEmitter : _manager.getComponentRegistry().getAll<AudioEmitterComponent>() )
         {
             if ( SceneAudioSubsystemInternal::isUsable( pEmitter ) )
                 _listEmitterSnapshot.push_back( pEmitter );

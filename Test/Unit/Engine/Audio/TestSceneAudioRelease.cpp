@@ -125,7 +125,7 @@ SW_TEST_CASE( SceneAudioReleaseTest, OriginShiftMovesPositionsHeldByTheEngine )
 
 /**
  * @brief [SceneAudioReleaseTest] 에미터 자리는 그 프레임의 `update` 가 엔진에 넣고, 바로 파괴한 에미터는 다음 `update` 가 되살리지 않는다
- * @details 변이: 에미터 반영을 다음 프레임으로 미루면 첫 단언이, `releaseEmitter` 가 목록에서 빼지 않으면 마지막 단언이 진다.
+ * @details 변이: 에미터 반영을 다음 프레임으로 미루면 첫 단언이, `AudioEmitterComponent::onUnregister` 가 엔진의 에미터를 지우지 않으면 마지막 단언이 진다.
  */
 SW_TEST_CASE( SceneAudioReleaseTest, EmitterReachesTheEngineInTheSameUpdate )
 {
@@ -227,6 +227,37 @@ SW_TEST_CASE( SceneAudioReleaseTest, ListenersFollowTheFrameViews )
     SceneAudioSubsystemTestAccess::update( sceneAudio, 0.016f, arrCamera[0], nullptr, nullptr );
     offline.renderBlocks( 1 );
     SW_EXPECT_TRUE( ( AudioEngineTestAccess::getListenerPosition( offline.getEngine(), 1 ) == float3{} ) );
+    SceneAudioSubsystemTestAccess::setAudioEngine( sceneAudio, nullptr );
+}
+
+/**
+ * @brief [SceneAudioReleaseTest] 리스너 컴포넌트는 붙이면 씬 오디오가 찾고, 빼면 더 넣지 않고 켜 둔 칸을 끈다
+ * @details 변이: 뺀 컴포넌트가 씬 오디오의 목록에 남으면 둘째 수 단언이 진다(죽은 포인터를 읽는다).
+ */
+SW_TEST_CASE( SceneAudioReleaseTest, ListenerComponentIsFoundUntilRemoved )
+{
+    test::OfflineAudioEngine offline;
+    GameObjectManager        manager;
+    SceneAudioSubsystem&     sceneAudio = manager.getSubsystem<SceneAudioSubsystem>();
+    SceneAudioSubsystemTestAccess::setAudioEngine( sceneAudio, &offline.getEngine() );
+    GameObject* const pObject = manager.createGameObject( hashed_string( "Ear" ) );
+    SW_REQUIRE_NOT_NULL( pObject );
+    AudioListenerComponent* const pListener = pObject->addComponent<AudioListenerComponent>();
+    SW_REQUIRE_NOT_NULL( pListener );
+    pListener->setWorldPosition( float3{ 3.0f, 0.0f, 0.0f } );
+    manager.mergePendingAdds();
+    manager.beginPlay();
+    manager.flushSceneTransforms();
+
+    SceneAudioSubsystemTestAccess::update( sceneAudio, 0.016f, nullptr, nullptr );
+    offline.renderBlocks( 1 );
+    SW_EXPECT_EQUAL( 1u, sceneAudio.getActiveListenerCount() );
+    SW_EXPECT_TRUE( ( AudioEngineTestAccess::getListenerPosition( offline.getEngine(), 0 ) == float3{ 3.0f, 0.0f, 0.0f } ) );
+
+    SW_REQUIRE_TRUE( pObject->removeComponent( pListener ) );
+    SceneAudioSubsystemTestAccess::update( sceneAudio, 0.016f, nullptr, nullptr );
+    offline.renderBlocks( 1 );
+    SW_EXPECT_EQUAL( 0u, sceneAudio.getActiveListenerCount() );
     SceneAudioSubsystemTestAccess::setAudioEngine( sceneAudio, nullptr );
 }
 

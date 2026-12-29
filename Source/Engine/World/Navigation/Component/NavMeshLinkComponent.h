@@ -13,7 +13,6 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
-#include "Core/Delegate/Subscription.h"
 #include "Core/Math/AABB.h"
 #include "Core/Math/Math.h"
 #include "Core/String/Name/hashed_string.h"
@@ -35,6 +34,7 @@ namespace sw
     {
     public:
         REFLECT_BODY();
+        SW_REGISTERED_COMPONENT( NavMeshLinkComponent ); ///< 내비게이션이 레지스트리에서 찾는다
 
         explicit NavMeshLinkComponent( GameObject& owner );
         ~NavMeshLinkComponent() override = default;
@@ -83,8 +83,6 @@ namespace sw
         PROPERTY( NoSave )
         AABB _reportedBounds; ///< 마지막으로 다시 베이크하게 한 영역(로컬 월드 — 원점을 옮기면 `SceneNavigationSubsystem` 이 함께 옮긴다)
         PROPERTY( NoSave )
-        uint32       _navIndex;
-        Subscription _navRegistration; ///< `SceneNavigationSubsystem` 등록 구독(`onRegister` 가 받고 `onUnregister` 가 놓는다)
         PROPERTY( NoSave )
         uint8 _bEnabledDirty : 1; ///< 막기 · 풀기를 아직 내비메시에 넣지 않았다
         PROPERTY( Category = "Link", Tooltip = "Agents can also cross from the end to the start" )

@@ -13,7 +13,6 @@
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
-#include "Core/Delegate/Subscription.h"
 #include "Core/Math/Math.h"
 #include "Core/String/Name/TagID.h"
 #include "Core/String/Name/hashed_string.h"
@@ -39,6 +38,7 @@ namespace sw
     {
     public:
         REFLECT_BODY();
+        SW_REGISTERED_COMPONENT( NavMeshSurfaceComponent ); ///< 내비게이션이 레지스트리에서 찾는다
 
         explicit NavMeshSurfaceComponent( GameObject& owner )
             : Component{ owner }
@@ -70,7 +70,5 @@ namespace sw
         vector<TagID> _listExcludeTag{};
         PROPERTY( Category = "Surface", DisplayName = "Bounds Half Extents", Tooltip = "Bake only inside this box around the object (0 = everything)", Units = m )
         float3 _boundsHalfExtents{ 0.0f, 0.0f, 0.0f };
-
-        Subscription _navRegistration; ///< `SceneNavigationSubsystem` 등록 구독(`onRegister` 가 받고 `onUnregister` 가 놓는다)
     };
 } // namespace sw
