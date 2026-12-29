@@ -333,10 +333,11 @@ namespace sw
         buffer.appendFormat( "%#\n// Source: %#\n// Include this file at the end of the source, at global scope.\n\n", sw::config::kTextReflectionBanner, _sourceFilePath );
         // 파서가 그 .cpp 를 다시 읽을 때 지난 생성 글을 보지 않게 한다. 지운 형식을 가리키는 옛 등록 코드가 파싱을 깨뜨린다.
         buffer.appendFormat( "%#\n", emitdirective::kIfndefParser );
-        // 열거만 있으면 선언 헤더 둘로 족하다. 형식이 있어도 Engine 아래 층(`--below-engine`)은 Foundation 몫만 넣는다 — Engine 헤더는 층 가드에 걸린다.
+        // 열거만 있으면 선언 헤더 셋으로 족하다(`DescProvider` 선언까지 — 원본이 `ReflectionEnumMacros.h` 만 봐도 선다). 형식이 있어도 Engine 아래 층(`--below-engine`)은
+        // Foundation 몫만 넣는다 — Engine 헤더는 층 가드에 걸린다.
         if ( _header._listType.empty() )
         {
-            buffer.append( "#include \"Foundation/Reflection/DescAutoRegister.h\"\n#include \"Foundation/Reflection/TypeDesc.h\"\n" );
+            buffer.append( "#include \"Foundation/Reflection/DescAutoRegister.h\"\n#include \"Foundation/Reflection/ReflectionMacros.h\"\n#include \"Foundation/Reflection/TypeDesc.h\"\n" );
         }
         else
         {

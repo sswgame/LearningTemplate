@@ -1032,7 +1032,8 @@ class CppStyleRule(LintRule):
         def unmarked(path: str) -> list[str]:
             return [key.split("|")[1] for *_, key in find_unmarked_enum_problems(strip_code(enums), strip_comments_and_strings(enums), path)]
         assert unmarked("Source/Engine/A.h") == ["B", "E"], "templates, function bodies and #if are not reflectable"
-        assert unmarked("Source/Core/A.h") == [] and unmarked("Source/Foundation/A.cpp") == [], "no reflection step reaches these"
+        assert unmarked("Source/Core/A.h") == [], "no reflection step reaches these"
+        assert unmarked("Source/Foundation/A.cpp") == ["B", "E"], "Foundation_objects reflects its own sources"
         by_value = "void f( hashed_string a, const hashed_string b = {} ); void g( const hashed_string& c ); hashed_string make(); void h() { hashed_string d; for ( hashed_string e : list ) {} }"
         assert len(_find_name_by_value_problems(by_value)) == 2, "only by-value parameters"
         prefixed = "void f( const utf8* str, int32** ppOut, void* pData, bool value, bool& outbDone, const bool bX );\ntemplate <bool TFlag> struct A { float32* _values; bool _bOn; x = a && &boolValue; };\n"

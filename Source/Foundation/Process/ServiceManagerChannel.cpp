@@ -8,6 +8,8 @@
 #include "Core/Process/Process.h"
 #include "Core/String/StringUtil.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 #include <limits>
 
 #if defined( SW_PLATFORM_WINDOWS )
@@ -27,6 +29,7 @@ namespace sw
         struct ServiceManagerChannelInternal
         {
             /** @brief 받는 쪽 줄이 찼을 때입니다. 생존 알림은 게임 틱을 세우지 않게 버리고 다음 간격에 다시 보낸다. */
+            ENUM()
             enum class FullQueue : uint8
             {
                 Wait,
@@ -135,3 +138,5 @@ namespace sw
             SW_LOG_WARNING_ID( "ServiceManager.WatchdogNotSent", "서비스 관리자('%#')에 생존을 알리지 못했다 - 다음 간격에 다시 보낸다", _socketAddress.c_str() );
     }
 } // namespace sw
+
+#include "ServiceManagerChannel.cpp.gen.inl"
