@@ -136,7 +136,7 @@ namespace sw
         , _bUseLineOfSight{ SW_TRUE }
         , _session{}
         , _resumeState{}
-        , _montageStep{ constant::invalid_index::kInt32 }
+        , _montageStep{ constant::InvalidIndex::kInt32 }
         , _pairedSessionID{ 0 }
         , _prompt{}
         , _listCandidate{}
@@ -478,14 +478,14 @@ namespace sw
             if ( event == InteractionSessionEvent::Cancelled )
             {
                 InteractorComponentInternal::restoreMontage( owner, _resumeState );
-                _montageStep = constant::invalid_index::kInt32;
+                _montageStep = constant::InvalidIndex::kInt32;
                 deferPairedAnimationAbort( context );
             }
             if ( event == InteractionSessionEvent::Completed )
             {
                 // 페어드 애니메이션은 상호작용이 끝나도 자기 타임라인 끝까지 간다(세션은 계속 쥐어 진행을 싣고, 다음 상호작용의 취소로는 끊지 않는다).
                 _resumeState          = hashed_string{};
-                _montageStep          = constant::invalid_index::kInt32;
+                _montageStep          = constant::InvalidIndex::kInt32;
                 _bPairedAbortOnCancel = SW_FALSE;
                 finishSession( context, owner );
             }
@@ -600,7 +600,7 @@ namespace sw
         {
             // 본문은 몽타주 단계 · 되돌릴 상태를 제자리에 읽는다. 반쯤 읽은 값으로 잇지 않는다.
             _session              = InteractionSession{};
-            _montageStep          = constant::invalid_index::kInt32;
+            _montageStep          = constant::InvalidIndex::kInt32;
             _resumeState          = hashed_string{};
             _bPairedAbortOnCancel = SW_FALSE;
             _pairedAnimationPath.clear();

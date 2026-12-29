@@ -231,7 +231,7 @@ namespace sw
         PROPERTY( NoSave )
         shared_ptr<MaterialInstance> _arrGuestLook[3];
         PROPERTY( NoSave, ReadOnly, Watch = "ThemePark.RidingPlacement", Tooltip = "Placement index being ridden, -1 for none" )
-        int32 _ridingPlacement{ constant::invalid_index::kInt32 }; ///< 0 이상이면 그 배치의 놀이기구에 타고 있다
+        int32 _ridingPlacement{ constant::InvalidIndex::kInt32 }; ///< 0 이상이면 그 배치의 놀이기구에 타고 있다
         PROPERTY( NoSave, ReadOnly, Watch = "ThemePark.SelectedGuest", Tooltip = "Id of the selected guest, 0 for none" )
         uint32 _selectedGuest{ 0 }; ///< 고른 손님 id(0 은 없음)
         PROPERTY( NoSave )

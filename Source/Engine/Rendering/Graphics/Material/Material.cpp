@@ -896,7 +896,7 @@ namespace sw
     MaterialParameterHandle Material::findParameter( const hashed_string& name ) const
     {
         MaterialParameterHandle handle;
-        handle._index            = VectorUtil::findIndex<uint32>( _listPropertyName, name ).value_or( constant::invalid_index::kUint32 );
+        handle._index            = VectorUtil::findIndex<uint32>( _listPropertyName, name ).value_or( constant::InvalidIndex::kUint32 );
         handle._layoutGeneration = _layoutGeneration;
         return handle;
     }

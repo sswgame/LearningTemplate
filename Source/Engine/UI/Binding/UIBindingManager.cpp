@@ -497,7 +497,7 @@ namespace sw
                 widget.notifyPropertyWritten( binding._choices.getRootProperty() );
             }
         }
-        const uint32 index = pOption != nullptr ? static_cast<uint32>( pOption - listChoice.data() ) : constant::invalid_index::kUint32;
+        const uint32 index = pOption != nullptr ? static_cast<uint32>( pOption - listChoice.data() ) : constant::InvalidIndex::kUint32;
         return UIBindingValue::makeNumber( static_cast<float64>( index ), true );
     }
 

@@ -142,7 +142,7 @@ namespace sw
         }
         ++_framesSinceReset;
         ++_framesSinceStart;
-        if ( _framesSinceChange != constant::invalid_index::kUint32 )
+        if ( _framesSinceChange != constant::InvalidIndex::kUint32 )
             ++_framesSinceChange;
     }
 

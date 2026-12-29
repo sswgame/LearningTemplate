@@ -70,7 +70,7 @@ namespace sw
         PROPERTY( Min = 0, Max = 1 )
         int32 _currentSeat{ 0 };
         PROPERTY( Min = -1, Max = 2 )
-        int32 _winner{ constant::invalid_index::kInt32 }; ///< 이긴 자리, 승자가 없는 판(나가리 · 비김)은 `HubCardTurnPolicy::kDrawSeat`, 두는 중이면 -1
+        int32 _winner{ constant::InvalidIndex::kInt32 }; ///< 이긴 자리, 승자가 없는 판(나가리 · 비김)은 `HubCardTurnPolicy::kDrawSeat`, 두는 중이면 -1
         PROPERTY()
         SheddingCardColor _color{ SheddingCardColor::Red }; ///< 지금 색(와일드가 정한 색 포함)
         PROPERTY( Min = 0 )
@@ -175,7 +175,7 @@ namespace sw
 
         /** @brief 앉은 자리입니다(0 · 1). 앉지 않았으면 -1 입니다. */
         FUNCTION( Watch = "Hub.CardsSeat", Tooltip = "Seat at the card table (-1 without one)" )
-        int32 getSeat() const { return _role == NetSessionRole::Client ? _client.getSeat() : constant::invalid_index::kInt32; }
+        int32 getSeat() const { return _role == NetSessionRole::Client ? _client.getSeat() : constant::InvalidIndex::kInt32; }
         FUNCTION( Watch = "Hub.CardsStarted", Tooltip = "1 once both seats of the card table are taken" )
         int32 getStartedValue() const { return _role == NetSessionRole::Client && _client.isStarted() ? 1 : 0; }
         FUNCTION( Watch = "Hub.CardsMyTurn", Tooltip = "1 while it is this client's turn at the card table" )

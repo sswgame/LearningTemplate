@@ -76,7 +76,7 @@ namespace sw
              * @brief 남는 삼각형을 순서대로 옮기고, 그 삼각형이 쓰는 정점에 오프셋과 피팅 델타를 얹어 처음 쓰인 순서로 모읍니다(구간은 연속한 인덱스 범위라 순서를 지키면 구간도 연속이다).
              * @param pWelded 피팅을 쓸 때만 있습니다(@p pFit 과 함께 있거나 함께 없습니다).
              * @param outListBakedIndex 남은 삼각형의 새 인덱스입니다(원본 삼각형 순서).
-             * @param outListNewIndex 원본 정점 번호마다 새 번호입니다. 남은 삼각형이 쓰지 않는 정점은 `constant::invalid_index::kUint32` 입니다.
+             * @param outListNewIndex 원본 정점 번호마다 새 번호입니다. 남은 삼각형이 쓰지 않는 정점은 `constant::InvalidIndex::kUint32` 입니다.
              * @param outListTriangleKept 원본 삼각형마다 남았으면 SW_TRUE 입니다(구간 범위를 옮길 때 쓴다).
              */
             static void bakeVertices( const Mesh& source, const vector<float3>& listPositionOffset, const vector<float3>& listNormalOffset, const AppearanceGeometry* pWelded,
@@ -89,7 +89,7 @@ namespace sw
                 const bool                    bUseFit       = pWelded != nullptr && pFit != nullptr;
                 const bool                    bSkinned      = source.hasSkin();
                 const vector<MeshSkinVertex>& listSkin      = source.getSkinVertices();
-                outListNewIndex.assign( source.getVertexCount(), constant::invalid_index::kUint32 );
+                outListNewIndex.assign( source.getVertexCount(), constant::InvalidIndex::kUint32 );
                 outListTriangleKept.assign( triangleCount, SW_FALSE );
                 outListBaked.reserve( source.getVertexCount() );
                 outListBakedIndex.reserve( source.getIndexCount() );
@@ -104,7 +104,7 @@ namespace sw
                     {
                         const uint32 cornerIndex = triangle * 3 + corner;
                         const uint32 vertexIndex = listIndex[cornerIndex];
-                        if ( outListNewIndex[vertexIndex] != constant::invalid_index::kUint32 )
+                        if ( outListNewIndex[vertexIndex] != constant::InvalidIndex::kUint32 )
                         {
                             outListBakedIndex.push_back( outListNewIndex[vertexIndex] );
                             continue;
@@ -166,7 +166,7 @@ namespace sw
                     kept._listDelta.reserve( target._listDelta.size() );
                     for ( const MeshMorphDelta& delta : target._listDelta )
                     {
-                        if ( delta._vertexIndex >= vertexCount || listNewIndex[delta._vertexIndex] == constant::invalid_index::kUint32 )
+                        if ( delta._vertexIndex >= vertexCount || listNewIndex[delta._vertexIndex] == constant::InvalidIndex::kUint32 )
                             continue;
                         MeshMorphDelta moved = delta;
                         moved._vertexIndex   = listNewIndex[delta._vertexIndex];
@@ -302,13 +302,13 @@ namespace sw
             static void appendPieceGeometry( const MergePiece& piece, const Mesh& mesh, const IMeshMergeHook* pHooks, vector<MeshVertex>& inoutListVertex, vector<uint32>& inoutListIndex,
                                              vector<uint32>& outListNewIndex )
             {
-                outListNewIndex.assign( mesh.getVertexCount(), constant::invalid_index::kUint32 );
+                outListNewIndex.assign( mesh.getVertexCount(), constant::InvalidIndex::kUint32 );
                 const vector<uint32>&     listIndex  = mesh.getIndices();
                 const vector<MeshVertex>& listVertex = mesh.getCPUView().getVertices();
                 for ( uint32 corner = piece._firstIndex; corner < piece._firstIndex + piece._indexCount; ++corner )
                 {
                     const uint32 index = listIndex[corner];
-                    if ( outListNewIndex[index] == constant::invalid_index::kUint32 )
+                    if ( outListNewIndex[index] == constant::InvalidIndex::kUint32 )
                     {
                         outListNewIndex[index] = static_cast<uint32>( inoutListVertex.size() );
                         MeshVertex vertex      = listVertex[index];
@@ -338,7 +338,7 @@ namespace sw
                     }
                     for ( MeshMorphDelta delta : target._listDelta )
                     {
-                        if ( delta._vertexIndex >= listNewIndex.size() || listNewIndex[delta._vertexIndex] == constant::invalid_index::kUint32 )
+                        if ( delta._vertexIndex >= listNewIndex.size() || listNewIndex[delta._vertexIndex] == constant::InvalidIndex::kUint32 )
                             continue;
                         delta._vertexIndex = listNewIndex[delta._vertexIndex];
                         if ( pRestTransform != nullptr )
@@ -597,7 +597,7 @@ namespace sw
                     for ( size_t vertex = 0; vertex < listNewIndex.size(); ++vertex )
                     {
                         const uint32 newIndex = listNewIndex[vertex];
-                        if ( newIndex == constant::invalid_index::kUint32 )
+                        if ( newIndex == constant::InvalidIndex::kUint32 )
                             continue;
                         listSkin[newIndex] = mesh.getSkinVertices()[vertex];
                         if ( bRebind )
@@ -644,7 +644,7 @@ namespace sw
         vector<MeshVertex>        listVertex;
         vector<uint32>            listIndex;
         vector<MeshSkinVertex>    listSkin;
-        vector<uint32>            listNewIndex( _mesh->getVertexCount(), constant::invalid_index::kUint32 );
+        vector<uint32>            listNewIndex( _mesh->getVertexCount(), constant::InvalidIndex::kUint32 );
         for ( const MeshMergeRange& range : pPart->_listRange )
         {
             for ( uint32 vertex = range._firstVertex; vertex < range._firstVertex + range._vertexCount; ++vertex )

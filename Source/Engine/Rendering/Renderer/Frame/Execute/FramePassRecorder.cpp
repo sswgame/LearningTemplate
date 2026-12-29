@@ -473,7 +473,7 @@ namespace sw
         for ( const GPUInstance& instance : _state._gpuScene.getInstances() )
         {
             const uint32 skinSlot = instance._skinSlot;
-            if ( skinSlot == constant::invalid_index::kUint32 )
+            if ( skinSlot == constant::InvalidIndex::kUint32 )
                 continue;
             if ( skinSlot >= deform._listScratchDrawnSkinSlot.size() )
                 deform._listScratchDrawnSkinSlot.resize( static_cast<size_t>( skinSlot ) + 1u, SW_FALSE );

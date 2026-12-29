@@ -107,7 +107,7 @@ namespace sw
             GameObjectHandle _soil{};
             GameObjectHandle _crop{};
             hashed_string    _shownCrop{};
-            int32            _shownStage{ constant::invalid_index::kInt32 }; ///< 아직 그리지 않았으면 무효 값
+            int32            _shownStage{ constant::InvalidIndex::kInt32 }; ///< 아직 그리지 않았으면 무효 값
             bool             _bShownReady{ false };
             bool             _bShownWithered{ false };
         };

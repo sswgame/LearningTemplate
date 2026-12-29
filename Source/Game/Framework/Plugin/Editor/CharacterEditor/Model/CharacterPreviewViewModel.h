@@ -111,7 +111,7 @@ namespace sw::editor
         /** @brief 집기가 켜져 있으면 true 입니다(구간 고르기 · 층 배치). */
         bool isPicking() const { return _bBodyPicking == SW_TRUE; }
         /** @brief 배치 집기 층을 잡아 두었으면 true 입니다. */
-        bool isPlacingLayer() const { return _bodyPickLayer != constant::invalid_index::kUint32; }
+        bool isPlacingLayer() const { return _bodyPickLayer != constant::InvalidIndex::kUint32; }
         /** @brief 집기로 층 @p layerIndex 를 배치하는 중이면 true 입니다. */
         bool isPlacingLayerAt( uint32 layerIndex ) const { return isPicking() && _bodyPickLayer == layerIndex; }
         /** @brief 배치 층을 끄는 중이면 true 입니다 — 편집 모델이 되돌리기 한 구간으로 쥔다. */

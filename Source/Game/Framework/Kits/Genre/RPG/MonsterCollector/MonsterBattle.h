@@ -229,7 +229,7 @@ namespace sw
             PROPERTY()
             MonsterAction _action{};
             PROPERTY( Min = -1 )
-            int32 _activeIndex{ constant::invalid_index::kInt32 }; ///< 파티 인덱스. 빈 자리는 `invalid_index`
+            int32 _activeIndex{ constant::InvalidIndex::kInt32 }; ///< 파티 인덱스. 빈 자리는 `InvalidIndex`
             PROPERTY()
             bool _bNeedsSwitch{ false }; ///< NOLINT(sw-bool-flag): 집합체다(중괄호 · 지정 초기화로 만든다) — C++17 비트필드는 기본값을 둘 수 없어 `T x;` 가 값을 남기지 않는다
         };

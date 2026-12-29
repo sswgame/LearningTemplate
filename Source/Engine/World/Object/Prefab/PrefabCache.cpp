@@ -57,7 +57,7 @@ namespace sw
             }
 
             /** @brief 로드 검증에서 순환이 없다는 값입니다(`PrefabThreadChain::_cycleFloor`). */
-            static constexpr size_t kNoCycle = static_cast<size_t>( constant::invalid_index::kUint64 );
+            static constexpr size_t kNoCycle = static_cast<size_t>( constant::InvalidIndex::kUint64 );
 
             static constexpr const utf8* kDefaultInstance = "PrefabInstance";
 

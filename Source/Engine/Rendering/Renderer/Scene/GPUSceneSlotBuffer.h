@@ -26,7 +26,7 @@ namespace sw
     {
     public:
         /** @brief 구멍 칸의 배치 번호입니다. 컬링(`gpu_cull.hlsl`)은 배치 번호가 표 밖인 칸을 건너뛴다. */
-        static constexpr uint32 kHoleBatchIndex = constant::invalid_index::kUint32;
+        static constexpr uint32 kHoleBatchIndex = constant::InvalidIndex::kUint32;
 
         /** @brief 구멍 칸의 내용입니다(배치 번호 무효 · 회전 없음 · 기록 열쇠 없음). */
         static GPUInstance makeHole();

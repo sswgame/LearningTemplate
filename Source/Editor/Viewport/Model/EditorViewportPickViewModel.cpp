@@ -50,13 +50,13 @@ namespace sw::editor
 
     uint32 EditorViewportPickViewModel::findBillboardAt( const vector<EditorVisualizerScreenBillboard>& listBillboard, const float2& point )
     {
-        uint32  bestIndex    = constant::invalid_index::kUint32;
+        uint32  bestIndex    = constant::InvalidIndex::kUint32;
         float32 bestDistance = 0.0f;
         for ( size_t index = 0; index < listBillboard.size(); ++index )
         {
             const EditorVisualizerScreenBillboard& badge    = listBillboard[index];
             const float32                          distance = float2::getDistanceSquared( badge._screen, point );
-            const bool                             bCloser  = distance <= badge._radius * badge._radius && ( bestIndex == constant::invalid_index::kUint32 || distance <= bestDistance );
+            const bool                             bCloser  = distance <= badge._radius * badge._radius && ( bestIndex == constant::InvalidIndex::kUint32 || distance <= bestDistance );
             if ( bCloser == false )
                 continue;
             bestDistance = distance;
@@ -78,7 +78,7 @@ namespace sw::editor
         if ( input._pListScreenBillboard != nullptr )
         {
             const uint32 index = findBillboardAt( *input._pListScreenBillboard, mouse );
-            if ( index != constant::invalid_index::kUint32 )
+            if ( index != constant::InvalidIndex::kUint32 )
             {
                 const EditorVisualizerScreenBillboard& badge = ( *input._pListScreenBillboard )[index];
                 if ( workspace.isObjectLocked( badge._objectID ) || pManager->findGameObjectByID( badge._objectID ) == nullptr )

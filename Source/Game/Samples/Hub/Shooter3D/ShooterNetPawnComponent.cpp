@@ -506,7 +506,7 @@ namespace sw
                 _sessionKick.leave( pawn._connectionID );
                 pawn._leftAccountID = pawn._accountID;
                 pawn._accountID     = 0;
-                pawn._connectionID  = constant::invalid_index::kInt32;
+                pawn._connectionID  = constant::InvalidIndex::kInt32;
                 pawn._nextInputTick = kInputTickUnknown;
                 pawn._floorTickOffset.reset(); // 다음 사람의 입력 시계는 다르다 — 앞사람의 바닥 틱에서 싣지 않는다
                 pawn._bLeft = SW_TRUE;

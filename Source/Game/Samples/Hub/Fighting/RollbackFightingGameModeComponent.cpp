@@ -68,8 +68,8 @@ namespace sw
 
     RollbackFightingGameModeComponent::RollbackFightingGameModeComponent( GameObject& owner )
         : FightingGameModeComponent{ owner }
-        , _pendingChoice{ constant::invalid_index::kInt32 }
-        , _pendingTurn{ constant::invalid_index::kInt32 }
+        , _pendingChoice{ constant::InvalidIndex::kInt32 }
+        , _pendingTurn{ constant::InvalidIndex::kInt32 }
         , _rollback{}
     {
     }
@@ -86,8 +86,8 @@ namespace sw
     {
         if ( FightingGameModeComponent::startGame() == false || _rollback.open() == false )
             return false;
-        _pendingChoice = constant::invalid_index::kInt32;
-        _pendingTurn   = constant::invalid_index::kInt32;
+        _pendingChoice = constant::InvalidIndex::kInt32;
+        _pendingTurn   = constant::InvalidIndex::kInt32;
         return true;
     }
 
@@ -142,7 +142,7 @@ namespace sw
         const FightingMatchSetup& setup    = getSetup();
         const optional<int32>     turnTeam = setup.findTurnTeam();
         if ( turnTeam.has_value() == false || *turnTeam != _rollback.getLocalPlayer() )
-            return FightingRollbackSession::makeDraftByte( constant::invalid_index::kInt32 );
+            return FightingRollbackSession::makeDraftByte( constant::InvalidIndex::kInt32 );
         const int32 turnKey = setup.computeTurnKey();
         if ( bAutoPlay && _pendingTurn != turnKey )
         {
@@ -153,7 +153,7 @@ namespace sw
             }
         }
         // 차례가 넘어갈 때까지 계속 싣는다 — 한 번만 실으면 멈춘 프레임에 먼저 실린 값에 가려진다.
-        return FightingRollbackSession::makeDraftByte( _pendingTurn == turnKey ? _pendingChoice : constant::invalid_index::kInt32 );
+        return FightingRollbackSession::makeDraftByte( _pendingTurn == turnKey ? _pendingChoice : constant::InvalidIndex::kInt32 );
     }
 
     void RollbackFightingGameModeComponent::pollMatchEvents( vector<FightingEvent>& outListEvent )

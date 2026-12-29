@@ -319,12 +319,12 @@ namespace sw
                 , _writer{ DevSceneIterationAccess::getKey() }
                 , _listView{}
                 , _listShownScratch{}
-                , _seenRevision{ constant::invalid_index::kUint64 }
+                , _seenRevision{ constant::InvalidIndex::kUint64 }
                 , _panel{ std::move( panel ) }
                 , _column{ std::move( column ) }
                 , _sinceRefresh{ DebugHUDSubsystemInternal::kRefreshInterval }
                 , _seenOpacity{ -1.0f }
-                , _seenCorner{ constant::invalid_index::kInt32 }
+                , _seenCorner{ constant::InvalidIndex::kInt32 }
                 , _seenStateGeneration{ 0 }
                 , _seenDrawMode{ 0 }
             {
@@ -559,7 +559,7 @@ namespace sw
                 , _listSectionName{}
                 , _listCheckBox{}
                 , _listLastChecked{}
-                , _seenRevision{ constant::invalid_index::kUint64 }
+                , _seenRevision{ constant::InvalidIndex::kUint64 }
             {
             }
 
@@ -584,7 +584,7 @@ namespace sw
                 }
             }
 
-            void onTreeRebuilt() override { _seenRevision = constant::invalid_index::kUint64; }
+            void onTreeRebuilt() override { _seenRevision = constant::InvalidIndex::kUint64; }
 
         private:
             static constexpr utf8 kSectionsName[] = "Sections"; ///< 섹션 체크 상자를 담는 문서의 패널

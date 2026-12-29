@@ -137,11 +137,11 @@ namespace sw
      */
     struct SW_API RealtimeProbeAccumulation
     {
-        uint32 _framesSinceReset{ 0 };                                 ///< 되돌린 뒤의 갱신 프레임 수
-        uint32 _framesSinceChange{ constant::invalid_index::kUint32 }; ///< 마지막 변화 뒤의 갱신 프레임 수(바뀐 프레임이 1). 바뀐 적이 없으면 무한
-        uint32 _framesSinceStart{ 0 };                                 ///< 이어진 변화가 시작한 뒤의 갱신 프레임 수
-        uint32 _longestGap{ 1 };                                       ///< 마지막으로 정착한 뒤 본 가장 긴 틈(프레임마다 바뀌면 1) — 이보다 긴 틈 뒤의 변화는 처음부터 센다
-        uint32 _longestInnerGap{ 1 };                                  ///< 지금 이어진 변화 안에서 본 가장 긴 틈 — 이보다 조용하면 멈춘 것이다
+        uint32 _framesSinceReset{ 0 };                                ///< 되돌린 뒤의 갱신 프레임 수
+        uint32 _framesSinceChange{ constant::InvalidIndex::kUint32 }; ///< 마지막 변화 뒤의 갱신 프레임 수(바뀐 프레임이 1). 바뀐 적이 없으면 무한
+        uint32 _framesSinceStart{ 0 };                                ///< 이어진 변화가 시작한 뒤의 갱신 프레임 수
+        uint32 _longestGap{ 1 };                                      ///< 마지막으로 정착한 뒤 본 가장 긴 틈(프레임마다 바뀌면 1) — 이보다 긴 틈 뒤의 변화는 처음부터 센다
+        uint32 _longestInnerGap{ 1 };                                 ///< 지금 이어진 변화 안에서 본 가장 긴 틈 — 이보다 조용하면 멈춘 것이다
 
         /**
          * @brief 갱신한 프레임 하나를 셉니다.

@@ -678,7 +678,7 @@ namespace sw
             if ( channel < 0.0f )
                 continue;
             const uint32 uploaded = _state._lightBuffer.findUploadedLightIndex( MathUtil::roundToInt<uint32>( channel ) );
-            channel               = uploaded == constant::invalid_index::kUint32 ? -1.0f : static_cast<float32>( uploaded );
+            channel               = uploaded == constant::InvalidIndex::kUint32 ? -1.0f : static_cast<float32>( uploaded );
         }
         context._passValues.setFloat4( names.get( EngineConstant::ContactShadowLights ), float4{ arrChannel[0], arrChannel[1], arrChannel[2], arrChannel[3] } );
     }
@@ -1348,7 +1348,7 @@ namespace sw
 #if SW_PROFILE_COMPILED
         const uint32 frameSlot        = GPUTimestampSlotLayout::findFramePassSlot( passIndex );
         const bool   bQueueComparable = pCmd == _pCmd || ( _pDevice != nullptr && _pDevice->isComputeQueueTimestampComparable() );
-        const bool   bWriteGPUTime    = _pDevice != nullptr && bQueueComparable && _state._gpuPassTimeline.isRecording() && frameSlot != constant::invalid_index::kUint32 &&
+        const bool   bWriteGPUTime    = _pDevice != nullptr && bQueueComparable && _state._gpuPassTimeline.isRecording() && frameSlot != constant::InvalidIndex::kUint32 &&
                                         ( frameSlot + 1u ) < _pDevice->getTimestampSlotCount();
         if ( bWriteGPUTime )
             timestampBeginSlot = frameSlot;
@@ -1396,7 +1396,7 @@ namespace sw
             for ( size_t slot = 0; pListSlot != nullptr && slot < pListSlot->size(); ++slot )
             {
                 const uint32 entryIndex = ( *pListSlot )[slot];
-                if ( entryIndex == constant::invalid_index::kUint32 || table.getEntries()[entryIndex]._viewable != barrier._viewable )
+                if ( entryIndex == constant::InvalidIndex::kUint32 || table.getEntries()[entryIndex]._viewable != barrier._viewable )
                     continue;
                 const RenderGraphImportedResourceTable::Entry& entry = table.getEntries()[entryIndex];
                 bRegistered                                          = true;
@@ -1544,7 +1544,7 @@ namespace sw
         const uint32 timestampBegin = GPUTimestampSlotLayout::findPassSlot( passIndex );
         // 패스 슬롯은 패스 번호로 고정이라 주 시점만 기록한다(추가 뷰가 같은 슬롯을 다시 쓰면 주 시점의 시간이 덮인다).
         const bool bWriteGPUTime = _pDevice != nullptr && isRenderingExtraView() == false && _state._gpuPassTimeline.isRecording() &&
-                                   timestampBegin != constant::invalid_index::kUint32 && ( timestampBegin + 1u ) < _pDevice->getTimestampSlotCount();
+                                   timestampBegin != constant::InvalidIndex::kUint32 && ( timestampBegin + 1u ) < _pDevice->getTimestampSlotCount();
         if ( bWriteGPUTime )
             passContext._pCmd->writeTimestamp( timestampBegin );
 #endif
@@ -2285,7 +2285,7 @@ namespace sw
         // 그리드 첫 단어와 버퍼는 같이 켜지고 같이 꺼진다 — 첫 단어만 있고 버퍼가 없으면 셰이더가 빈 슬롯을 읽는다(LightGrid::hasGrid 가 둘 다 본다).
         const RHIStructuredBuffer* pGridBuffer = _state._lightBuffer.isBindable() ? _state._lightBuffer.findGridBuffer() : nullptr;
         const bool                 bGridReady  = pGridBuffer != nullptr && pGridBuffer->_buffer != nullptr && pGridBuffer->_srv != kInvalidDescriptorIndex;
-        const uint32               gridBase    = bGridReady ? _state._lightBuffer.getGridBase( _pActiveView->_lightGridIndex ) : constant::invalid_index::kUint32;
+        const uint32               gridBase    = bGridReady ? _state._lightBuffer.getGridBase( _pActiveView->_lightGridIndex ) : constant::InvalidIndex::kUint32;
         context._passValues.setUint( EngineConstantNames::getBuiltin().get( EngineConstant::SwLightGridBase ), gridBase );
         context._passValues.setUint( EngineConstantNames::getBuiltin().get( EngineConstant::SwLightGridWordCount ), bGridReady ? pGridBuffer->_capacityElements : 0u );
         // 라이트 프로브 SH9 · 반사 프로브 · 스카이 라이트(t13) — 올린 원소가 있는 프레임에만 있다. 셰이더는 g_SwLightProbesIndex 로 걸렸는지 본다.
@@ -2370,7 +2370,7 @@ namespace sw
         // 원본(SourceColor) 번호도 루트로 싣는다(binding.hlsli g_SwDrawSource). 쿠키 칸 · 이어 그린 후처리처럼 원본만 바뀌는 그리기가 PassCB 칸을 새로 잡지 않는다.
         const RHIBindlessTexture& source = context._resourceRegistry.getTexture( EngineTextureRole::SourceColor );
         DrawRootConstants         root   = context._drawRoot;
-        root._shadowTileEntry            = constant::invalid_index::kUint32;
+        root._shadowTileEntry            = constant::InvalidIndex::kUint32;
         root._shadowTileFirstSlot        = 0u;
         root._surfaceQuarterTurns        = surfaceQuarterTurns;
         root._source                     = static_cast<uint32>( source._srv );
@@ -2661,7 +2661,7 @@ namespace sw
         if ( bOtherBatchNotDrawable )
             return DrawGroupBreak::Excluded;
         // meshlet 인자로 그리는 배치는 자기 개수 버퍼 드로우 하나다.
-        const bool bMeshletBatch = headBinding._meshletJob != constant::invalid_index::kUint32 || otherBinding._meshletJob != constant::invalid_index::kUint32;
+        const bool bMeshletBatch = headBinding._meshletJob != constant::InvalidIndex::kUint32 || otherBinding._meshletJob != constant::InvalidIndex::kUint32;
         if ( state._bMeshletDraws && bMeshletBatch )
             return DrawGroupBreak::Meshlet;
         // 정점 · 인덱스 버퍼는 짝이다(풀의 둘, 아니면 메시의 둘) — 정점 버퍼가 같으면 인덱스 버퍼도 같다.
@@ -2749,7 +2749,7 @@ namespace sw
         }
 #endif
         // meshlet 이 맡은 배치는 컬링 슬롯의 meshlet 인자가 있으면 그것으로, 없으면 배치 인자로 그린다.
-        const bool bMeshletBatch = inoutState._bMeshletDraws && headBinding._meshletJob != constant::invalid_index::kUint32;
+        const bool bMeshletBatch = inoutState._bMeshletDraws && headBinding._meshletJob != constant::InvalidIndex::kUint32;
         if ( inoutState._listShadowTile.empty() )
         {
             if ( bMeshletBatch && drawMeshletArgs( context, inoutState._argsBuffer, context._cullViewIndex, headBinding._meshletJob ) )
@@ -2932,7 +2932,7 @@ namespace sw
         // 텍스처 칸을 루트 상수로 채운다 — 네이티브 bindless 는 전역 번호, 에뮬 백엔드는 머티리얼 칸에 걸고 그 서수(캔버스와 같은 길).
         const auto bindTexture = [this]( const Texture2D* pTexture, uint32 slot, uint32& outRoot )
         {
-            outRoot = pTexture != nullptr ? Texture2D::bindMaterialTexture( *_pCmd, pTexture->getSRV(), slot, pTexture ) : constant::invalid_index::kUint32;
+            outRoot = pTexture != nullptr ? Texture2D::bindMaterialTexture( *_pCmd, pTexture->getSRV(), slot, pTexture ) : constant::InvalidIndex::kUint32;
         };
         const auto findReady = [&textures]( const string& path ) -> const Texture2D*
         {

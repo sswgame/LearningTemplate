@@ -79,7 +79,7 @@ namespace sw
             float32       _worldScale{ 1.0f };
             float32       _uvDensity{ 0.0f }; ///< 메시 UV 밀도 / 메시 반지름(텍스처 스트리밍)
             uint32        _serial{ 0 };       ///< 칸에 들어온 차례(`PrimitiveRegistry::getPrimitiveSerials`)
-            uint32        _skinSlot{ constant::invalid_index::kUint32 };
+            uint32        _skinSlot{ constant::InvalidIndex::kUint32 };
             uint16        _teleportSerial{ 0 };
             uint8         _lodIndex{ 0 };
             uint8         _bSectionComponent : 1;
@@ -210,7 +210,7 @@ namespace sw
         const ImpostorDraw* getOrCreateImpostorDraw( const MeshComponent& component, const Mesh& mesh, const float4& tint );
 
         /** @brief `LODSelection` 의 "단계를 건드리지 않는다" 입니다(구간 컴포넌트 · GPU 가 고르는 것 · 뷰 없음). */
-        static constexpr uint32 kKeepLOD = constant::invalid_index::kUint32;
+        static constexpr uint32 kKeepLOD = constant::InvalidIndex::kUint32;
 
         /** @brief 칸 하나의 판정입니다. */
         struct LODSelection

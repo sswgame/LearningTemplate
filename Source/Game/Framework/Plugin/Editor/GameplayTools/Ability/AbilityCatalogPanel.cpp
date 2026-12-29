@@ -176,7 +176,7 @@ namespace sw::editor
         , _filter{}
         , _listScratchReference{}
         , _listScratchID{}
-        , _selectedEntry{ constant::invalid_index::kInt32 }
+        , _selectedEntry{ constant::InvalidIndex::kInt32 }
     {
     }
 
@@ -220,7 +220,7 @@ namespace sw::editor
         if ( result == ReadResult::Invalid )
             return result;
         _pathInput     = string{ path };
-        _selectedEntry = _model.getEntries().empty() ? constant::invalid_index::kInt32 : 0;
+        _selectedEntry = _model.getEntries().empty() ? constant::InvalidIndex::kInt32 : 0;
         SW_LOG_INFO_ID( "AbilityCatalogPanel.Opened", "Ability catalog opened %#", path );
         // 잘 짜이지 않은 글도 열린 문서다 — 원문 오류를 보이고 저장은 세션이 막는다(미저장 표시는 읽은 뒤 기반이 지운다).
         return ReadResult::Read;
@@ -426,7 +426,7 @@ namespace sw::editor
             const bool bRemoved = _model.removeEntry( entry );
             reportEdit( bRemoved );
             if ( bRemoved )
-                _selectedEntry = constant::invalid_index::kInt32;
+                _selectedEntry = constant::InvalidIndex::kInt32;
         }
         EditorAutomationTags::record( "abilityCatalog.remove" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EdAbilityCatalog", "RemoveTip" ) );

@@ -903,7 +903,7 @@ namespace sw::editor
                 {
                     const ScopedEditorMenu combo = EditorWidgets::beginCombo( _pLabel, row._valueText.empty() ? SW_LOCKEY( "EdCommon", "NoneChoice" ) : row._valueText.c_str() );
                     if ( combo.isOpen() == false && _openRowID == row._rowID )
-                        _openRowID = constant::invalid_index::kUint32;
+                        _openRowID = constant::InvalidIndex::kUint32;
                     if ( combo.isOpen() )
                     {
                         const string undoLabel = PropertyGridLayout::makeUndoLabel( row._label.c_str() ); // 콤보가 열린 동안만 쓴다(닫힌 행마다 프레임마다 짓지 않는다)
@@ -934,9 +934,9 @@ namespace sw::editor
             }
 
         private:
-            vector<string> _listID{};                                      ///< 연 콤보의 항목 id(이름순)
-            uint32         _openRowID{ constant::invalid_index::kUint32 }; ///< 콤보가 열린 행 — 바뀌면 다시 모은다
-            bool           _bListed{ false };                              ///< 표에 그 종류의 줄이 있었다
+            vector<string> _listID{};                                     ///< 연 콤보의 항목 id(이름순)
+            uint32         _openRowID{ constant::InvalidIndex::kUint32 }; ///< 콤보가 열린 행 — 바뀌면 다시 모은다
+            bool           _bListed{ false };                             ///< 표에 그 종류의 줄이 있었다
         };
 
         class Float3Property : public TypedProperty<float3>
@@ -1030,7 +1030,7 @@ namespace sw::editor
     PropertyDrawerSubsystem::PropertyDrawerSubsystem()
         : _registry{ kSubsystemName, RegistrationOrder::Insertion, TextCase::IgnoreCase }
         , _listDrawerSubscription{}
-        , _syncedGeneration{ constant::invalid_index::kUint32 }
+        , _syncedGeneration{ constant::InvalidIndex::kUint32 }
     {
     }
 
@@ -1046,7 +1046,7 @@ namespace sw::editor
         _listDrawerSubscription.clear();
         _registry.clear();
         registerBuiltins();
-        _syncedGeneration = constant::invalid_index::kUint32;
+        _syncedGeneration = constant::InvalidIndex::kUint32;
         syncWithRegistry();
     }
 

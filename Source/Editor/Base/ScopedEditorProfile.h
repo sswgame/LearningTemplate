@@ -60,7 +60,7 @@ namespace sw::editor
     template <typename TRegistration>
     struct EditorRegistrationScopes
     {
-        uint32                 _generation{ constant::invalid_index::kUint32 };
+        uint32                 _generation{ constant::InvalidIndex::kUint32 };
         vector<ProfileScopeID> _listScopeID;
 
         /** @brief 순서대로 @p index 번째 줄의 구간입니다. 목록이 바뀌었으면 그 자리에서 다시 받는다. */

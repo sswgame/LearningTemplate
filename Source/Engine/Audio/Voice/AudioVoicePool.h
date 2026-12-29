@@ -39,10 +39,10 @@ namespace sw
         optional<uint32> _attenuationIndex{}; ///< 감쇠 테이블 번호다(비어 있으면 2D).
         optional<uint32> _instanceIndex{};    ///< 이벤트 인스턴스(비어 있으면 클립 재생)
         int32            _priority{ 50 };
-        int32            _musicSegment{ constant::invalid_index::kInt32 }; ///< 음악 레이어의 구간이다(-1 = 음악 아님).
-        int32            _musicLayer{ constant::invalid_index::kInt32 };   ///< 음악 레이어 번호다.
-        float32          _musicGain{ 1.0f };                               ///< 파라미터로 페이드하는 레이어 게인이다.
-        uint64           _startFrame{ 0 };                                 ///< 음악에서 소리가 시작할 음악 시계의 프레임이다. 클립이 늦게 와도 박을 지킨다.
+        int32            _musicSegment{ constant::InvalidIndex::kInt32 }; ///< 음악 레이어의 구간이다(-1 = 음악 아님).
+        int32            _musicLayer{ constant::InvalidIndex::kInt32 };   ///< 음악 레이어 번호다.
+        float32          _musicGain{ 1.0f };                              ///< 파라미터로 페이드하는 레이어 게인이다.
+        uint64           _startFrame{ 0 };                                ///< 음악에서 소리가 시작할 음악 시계의 프레임이다. 클립이 늦게 와도 박을 지킨다.
         AudioVirtualMode _virtualMode{ AudioVirtualMode::Virtualize };
         LoopMode         _loopMode{ LoopMode::Once };
         bool             _bInUse{ false };

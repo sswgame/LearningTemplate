@@ -160,7 +160,7 @@ namespace sw
             Connected = 0,
             Disconnected,
         };
-        int32               _connectionID{ constant::invalid_index::kInt32 };
+        int32               _connectionID{ constant::InvalidIndex::kInt32 };
         NetDisconnectReason _reason{ NetDisconnectReason::None };
         Type                _type{ Type::Connected };
     };
@@ -198,7 +198,7 @@ namespace sw
     struct NetInboundMessage
     {
         size_t         _offset{ 0 }; ///< 모든 연결이 나눠 쓰는 아레나의 자리라 아레나 크기와 같은 형식이다(연결 · 채널마다 최대 1 MiB 라 int32 는 512 연결에서 넘친다)
-        int32          _connectionID{ constant::invalid_index::kInt32 };
+        int32          _connectionID{ constant::InvalidIndex::kInt32 };
         int32          _size{ 0 };
         NetChannelType _channel{ NetChannelType::ReliableOrdered };
     };
@@ -235,10 +235,10 @@ namespace sw
         };
 
         static constexpr NetSendTarget connection( int32 connectionID ) { return NetSendTarget{ connectionID, Type::Connection }; }
-        static constexpr NetSendTarget all( int32 exceptID = constant::invalid_index::kInt32 ) { return NetSendTarget{ exceptID, Type::All }; }
-        static constexpr NetSendTarget peers() { return NetSendTarget{ constant::invalid_index::kInt32, Type::Peers }; }
+        static constexpr NetSendTarget all( int32 exceptID = constant::InvalidIndex::kInt32 ) { return NetSendTarget{ exceptID, Type::All }; }
+        static constexpr NetSendTarget peers() { return NetSendTarget{ constant::InvalidIndex::kInt32, Type::Peers }; }
 
-        int32 _connectionID{ constant::invalid_index::kInt32 };
+        int32 _connectionID{ constant::InvalidIndex::kInt32 };
         Type  _type{ Type::Connection };
     };
 

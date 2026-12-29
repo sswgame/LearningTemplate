@@ -374,7 +374,7 @@ namespace sw
     bool NetSimulationHarness::setInputFocus( int32 worldIndex )
     {
         NetSimulationWorld* const pTarget = findWorld( worldIndex );
-        if ( worldIndex != constant::invalid_index::kInt32 && pTarget == nullptr )
+        if ( worldIndex != constant::InvalidIndex::kInt32 && pTarget == nullptr )
             return false;
         if ( _pServer != nullptr )
             _pServer->_bInputFocus = SW_FALSE;
@@ -396,7 +396,7 @@ namespace sw
             if ( pWorld->_bInputFocus )
                 return pWorld->getWorldIndex();
         }
-        return constant::invalid_index::kInt32;
+        return constant::InvalidIndex::kInt32;
     }
 
     NetSimulationWorld* NetSimulationHarness::findClient( int32 worldIndex ) const

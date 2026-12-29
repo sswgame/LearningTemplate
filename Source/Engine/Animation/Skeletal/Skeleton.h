@@ -43,7 +43,7 @@ namespace sw
         PROPERTY( Required, Tooltip = "Bone name" )
         hashed_string _name;
         PROPERTY( Required, Tooltip = "Index of the parent bone, an earlier bone in the list (-1: root)" )
-        int32 _parentIndex{ constant::invalid_index::kInt32 };
+        int32 _parentIndex{ constant::InvalidIndex::kInt32 };
         /** @brief 부모 기준 레퍼런스(바인드) 로컬 변환입니다. */
         PROPERTY( Required, Tooltip = "Reference (bind) local transform from the parent" )
         BoneTransform _referencePose{};
@@ -198,7 +198,7 @@ namespace sw
         PROPERTY( Tooltip = "Bases, nearest first" )
         vector<string> _listBasePath{};
         PROPERTY( Tooltip = "First bone a variant appended" )
-        uint32 _firstAddedBone{ constant::invalid_index::kUint32 };
+        uint32 _firstAddedBone{ constant::InvalidIndex::kUint32 };
         PROPERTY( Tooltip = "Pelvis height ratio to the top skeleton" )
         float32 _translationRatio{ 1.0f };
 

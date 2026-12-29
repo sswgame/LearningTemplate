@@ -172,7 +172,7 @@ namespace sw
         {
             vector<int32> _listNoteIndex{}; ///< 그 레인의 노트(시각 순)
             size_t        _cursor{ 0 };     ///< 아직 머리를 판정하지 않은 첫 노트이다
-            int32         _holdingNote{ constant::invalid_index::kInt32 };
+            int32         _holdingNote{ constant::InvalidIndex::kInt32 };
         };
 
         float32 computeTargetTime( const RhythmNote& note ) const { return note._time + _settings._globalOffset.toSecondsFloat32(); }

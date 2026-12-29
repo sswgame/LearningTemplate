@@ -132,7 +132,7 @@ namespace sw::editor
 
     int32 NetSimulationEditorSubsystem::getInputFocus() const
     {
-        return _pHarness != nullptr ? _pHarness->getInputFocus() : constant::invalid_index::kInt32;
+        return _pHarness != nullptr ? _pHarness->getInputFocus() : constant::InvalidIndex::kInt32;
     }
 
     void NetSimulationEditorSubsystem::collectWorldIndices( vector<int32>& outListWorldIndex ) const

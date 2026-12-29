@@ -281,11 +281,11 @@ namespace sw
         const int32          team        = computeTeam( position );
         const int32          partySize   = static_cast<int32>( _arrTeam[team]._listMonster.size() );
         const bool           bNoCommand  = entry._action._type == MonsterActionType::None;
-        const bool           bEmptyState = entry._activeIndex == constant::invalid_index::kInt32 && entry._bNeedsSwitch == false && bNoCommand;
+        const bool           bEmptyState = entry._activeIndex == constant::InvalidIndex::kInt32 && entry._bNeedsSwitch == false && bNoCommand;
         // 시작 전(개체 없음)과 안 쓰는 자리는 빈 값이다. 1:1 의 자리는 늘 채워져 있다.
         if ( partySize == 0 || isPositionUsed( position ) == false )
             return bEmptyState;
-        if ( entry._activeIndex == constant::invalid_index::kInt32 )
+        if ( entry._activeIndex == constant::InvalidIndex::kInt32 )
             return bEmptyState && _slotCount > 1;
         const bool bActiveInRange = 0 <= entry._activeIndex && entry._activeIndex < partySize;
         if ( bActiveInRange == false || canUseAction( position, entry._action ) == false )

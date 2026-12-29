@@ -143,8 +143,8 @@ namespace sw
         {
             ScheduleDef          _definition{};
             ScheduledJobFunction _function{};
-            UnixMilliseconds     _handledOccurrence{ constant::invalid_index::kInt64 }; ///< 이 서버가 돌았거나 끝난 것을 본 마지막 회차
-            UnixMilliseconds     _retryOccurrence{ constant::invalid_index::kInt64 };   ///< `_retryAt` 가 가리키는 회차
+            UnixMilliseconds     _handledOccurrence{ constant::InvalidIndex::kInt64 }; ///< 이 서버가 돌았거나 끝난 것을 본 마지막 회차
+            UnixMilliseconds     _retryOccurrence{ constant::InvalidIndex::kInt64 };   ///< `_retryAt` 가 가리키는 회차
             UnixMilliseconds     _retryAt{};
             ExponentialBackoff   _retryBackoff{ ExponentialBackoff::createWithRandomSeed( kFirstRetryDelay ) }; ///< 저장소에 닿지 못할 때의 간격
             uint8                _bClaimPending{ SW_FALSE };

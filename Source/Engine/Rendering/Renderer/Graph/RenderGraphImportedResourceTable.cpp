@@ -59,7 +59,7 @@ namespace sw
             return;
         }
         vector<uint32>& listSlotEntry = _mapSlotEntry[entry._name];
-        if ( entry._slot < listSlotEntry.size() && listSlotEntry[entry._slot] != constant::invalid_index::kUint32 )
+        if ( entry._slot < listSlotEntry.size() && listSlotEntry[entry._slot] != constant::InvalidIndex::kUint32 )
         {
             // Reject: 프레임마다 다시 짓는 표라 먼저 것을 두고 그 프레임을 그린다(언리얼 RDG 도 같은 외부 자원을 두 번 들이면 먼저 것을 돌려준다).
             StringBuilder<constant::buffer::kMax256> slotName;
@@ -83,7 +83,7 @@ namespace sw
         if ( bFirst )
             _listFirstEntry.push_back( entryIndex );
         if ( entry._slot >= listSlotEntry.size() )
-            listSlotEntry.resize( static_cast<size_t>( entry._slot ) + 1u, constant::invalid_index::kUint32 );
+            listSlotEntry.resize( static_cast<size_t>( entry._slot ) + 1u, constant::InvalidIndex::kUint32 );
         listSlotEntry[entry._slot] = entryIndex;
         _listEntry.push_back( entry );
     }
@@ -108,7 +108,7 @@ namespace sw
     {
         const vector<uint32>* pListSlot = findSlots( name );
         const bool            bNoSlot   = pListSlot == nullptr || slot >= pListSlot->size();
-        if ( bNoSlot || ( *pListSlot )[slot] == constant::invalid_index::kUint32 )
+        if ( bNoSlot || ( *pListSlot )[slot] == constant::InvalidIndex::kUint32 )
             return nullptr;
         return &_listEntry[( *pListSlot )[slot]];
     }

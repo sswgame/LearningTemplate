@@ -60,7 +60,7 @@ namespace sw::editor
     {
         unordered_map<const TypeInfo*, EditorComponentIconName> _mapRow{};
         EditorComponentIconName                                 _objectRow{}; ///< 빌보드 컴포넌트가 없는 오브젝트 줄 — 계층 패널이 줄마다 묻는다(색 키를 줄마다 이어 붙이지 않게)
-        uint32                                                  _generation{ constant::invalid_index::kUint32 };
+        uint32                                                  _generation{ constant::InvalidIndex::kUint32 };
         bool                                                    _bObjectRow{ false };
     };
 

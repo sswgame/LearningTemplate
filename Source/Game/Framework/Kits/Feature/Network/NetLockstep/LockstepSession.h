@@ -73,7 +73,7 @@ namespace sw
             vector<uint8>         _listHas{};
         };
 
-        static constexpr uint32 kNoLeaveTick   = constant::invalid_index::kUint32;
+        static constexpr uint32 kNoLeaveTick   = constant::InvalidIndex::kUint32;
         static constexpr int32  kMaxInputDelay = 64;
         /** @brief 받는 입력 틱 창 [지금, 지금 + 창)의 크기입니다. */
         static constexpr uint32 kInputWindow = 256;

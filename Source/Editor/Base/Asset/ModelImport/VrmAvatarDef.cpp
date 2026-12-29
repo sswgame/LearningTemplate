@@ -951,7 +951,7 @@ namespace sw::editor
                     }
                     current._listBone.clear();
                 };
-                int32 lastBone = constant::invalid_index::kInt32; // 스켈레톤의 부모 번호에서 루트의 부모(없음)
+                int32 lastBone = constant::InvalidIndex::kInt32; // 스켈레톤의 부모 번호에서 루트의 부모(없음)
                 for ( const VrmSpringJoint& joint : spring._listJoint )
                 {
                     const optional<uint32> foundBone = skeleton.findBoneIndex( hashed_string( joint._bone ) );

@@ -100,7 +100,7 @@ namespace sw
         SecretBuffer _decompressScratch     SW_GUARDED_BY( _mutex ); ///< 받은 봉투를 푼 본문. 사건으로 옮긴 뒤 지운다.
         NetAddress                          _remote{};
         StreamConnectionHandle              _handle{};
-        atomic<int64>                       _roundTripNanoseconds{ constant::invalid_index::kInt64 };
+        atomic<int64>                       _roundTripNanoseconds{ constant::InvalidIndex::kInt64 };
         atomic<int32>                       _pendingBytes{ 0 }; ///< 큐에 쌓였지만 아직 poll 가 넘기지 않은 본문 바이트.
         /// 엔드포인트가 연결을 끊은 이유(ProtocolError, SendQueueOverflow, ReceiveOverflow, SecurityFailure). 전송이 알려 주는 이유보다 우선한다.
         /// 쓰기는 연결 잠금 안이고, 닫힘 콜백(`onStreamClosed`)은 잠금 없이 읽는다 — 그 콜백은 연결 잠금을 쥔 채 전송을 닫는 길에서도 불려 잠금을 잡을 수 없다.
@@ -619,7 +619,7 @@ namespace sw
     float64 StreamMessageEndpoint::getRoundTripSeconds( StreamConnectionHandle handle ) const
     {
         const shared_ptr<Connection> connection  = findConnection( handle );
-        const int64                  nanoseconds = connection != nullptr ? connection->_roundTripNanoseconds.load( std::memory_order_relaxed ) : constant::invalid_index::kInt64;
+        const int64                  nanoseconds = connection != nullptr ? connection->_roundTripNanoseconds.load( std::memory_order_relaxed ) : constant::InvalidIndex::kInt64;
         return nanoseconds >= 0 ? Duration::fromNanoseconds( nanoseconds ).toSeconds() : -1.0;
     }
 

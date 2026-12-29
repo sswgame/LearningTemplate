@@ -38,11 +38,11 @@ namespace sw
     /** @brief `VectorUtil::findMaxIndex` 의 결과입니다. 동점을 어떻게 처리할지는 부르는 쪽 규칙이라 값으로만 알린다. */
     struct MaxIndexResult
     {
-        int32 _index{ constant::invalid_index::kInt32 }; ///< 가장 큰 점수를 낸 첫 번호. 후보가 없으면 -1
-        bool  _bTied{ false };                           ///< 같은 최고 점수를 낸 번호가 둘 이상이다
+        int32 _index{ constant::InvalidIndex::kInt32 }; ///< 가장 큰 점수를 낸 첫 번호. 후보가 없으면 -1
+        bool  _bTied{ false };                          ///< 같은 최고 점수를 낸 번호가 둘 이상이다
 
         /** @brief 최고 점수가 하나뿐일 때만 그 번호이고, 후보가 없거나 동점이면 -1 입니다. */
-        [[nodiscard]] int32 findUniqueIndex() const { return _bTied ? constant::invalid_index::kInt32 : _index; }
+        [[nodiscard]] int32 findUniqueIndex() const { return _bTied ? constant::InvalidIndex::kInt32 : _index; }
     };
 
     /**

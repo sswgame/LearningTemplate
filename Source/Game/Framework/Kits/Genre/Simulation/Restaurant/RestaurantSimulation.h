@@ -148,7 +148,7 @@ namespace sw
         PROPERTY( Min = 1 )
         uint32 _id{ kNoCustomer };
         PROPERTY( Min = -1 )
-        int32 _seat{ constant::invalid_index::kInt32 }; ///< 자리 수 상한은 설정이라 시뮬레이션 본문이 본다
+        int32 _seat{ constant::InvalidIndex::kInt32 }; ///< 자리 수 상한은 설정이라 시뮬레이션 본문이 본다
         PROPERTY( Min = 0 )
         int32 _quality{ 0 }; ///< 받은 요리의 품질이다(0 이면 아직 받지 못함)
         PROPERTY()
@@ -174,7 +174,7 @@ namespace sw
         PROPERTY( Min = 1 )
         uint32 _customerID{ RestaurantCustomer::kNoCustomer };
         PROPERTY( Min = -1 )
-        int32 _cook{ constant::invalid_index::kInt32 }; ///< 맡은 요리사이다(-1 이면 기다리는 중)
+        int32 _cook{ constant::InvalidIndex::kInt32 }; ///< 맡은 요리사이다(-1 이면 기다리는 중)
         PROPERTY( Min = 0 )
         int32 _quality{ 0 };
         PROPERTY( Min = 0, Max = 1 )

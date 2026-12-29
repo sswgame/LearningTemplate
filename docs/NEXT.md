@@ -50,7 +50,14 @@
   - `Core/Container` 를 줄인다(줄일 목록은 검토 중, `reports/w-container-reduce.md`). 자체 구현(`array` · `pair` · `map` · `set` · `DynamicBitset` 등)은 std 로 바꿔 없애지 않는다. 그 밖의 것만 본다: 폴더를 옮기기, 쓰는 형식 안으로 넣기, 파일 합치기(사용자 결정 2026-12-30).
   - RHI 검사기는 `Engine` 에 중립 창구만 두고 검사 구현은 Dev 에 둔다(`w-devhook`). `Engine` 은 개발 기능을 모르고 Dev 가 창구에 붙는다(사용자 설명 2026-12-30).
   - `Core/Log` 의 주인이 하나뿐인 최상위 형식을 내부 클래스로 넣는다(사용자 결정 2026-12-30, `w-logtypes` 가 하는 중): `LogContext::Scope` · `ParsedLogLine` 의 상수 · `LogEvent::Metadata` · `LogRecord::LineText` · `JSONLinesLogOutput::Fields` · `FileLogOutput::Folder` · `LogOnce::Type` · `LogOnce::KeySet` · `Logger::Format`. `AsyncLogBackend` 는 `Writer` 와 `OutputSet` 으로 나누고, `DebugReplyLine` 은 `Core/String` 으로 옮긴다.
-- `ScopedDisallowDiskIO` 를 없앤다(사용자 결정 2026-12-30). 렌더 패킷이 디스크를 읽을 일 자체를 없앤다: 셰이더와 PSO 를 미리 준비하고, 준비되지 않은 것은 건너뛰거나 대체 머티리얼로 그리면서 비동기로 요청한다. 설계가 나온 뒤 구현한다.
+- `ScopedDisallowDiskIO` 를 없앤다(사용자 승인 2026-12-30). 렌더 패킷이 디스크를 읽을 일 자체를 없앤다. 통합 빌드가 통과한 뒤 아래 차례로 한다.
+  - (0) 기준선을 잰다: `ShaderCacheSubsystem::runOnLoadThread` 첫머리에 임시로 `SW_PROFILE_SCOPE( "RT.Shader.loadWait" )` 한 줄을 두고, 상황 여섯(첫 기동 · 후처리 볼륨 첫 진입 · 확장 등록 · 파이프라인 바꾸기 · 핫 리로드 · 에디터 HDR 전환)을 DX12 · Vulkan 에서 5 번씩 재 중앙값을 적는다.
+  - (1) 코드가 만드는 PSO(입자 · 머리카락 · 쿠키 · 층 굽기 · 타일 조명 · 확장 · 후처리)를 `MaterialPSOBuilder` 로 비동기로 만든다. `FramePSOManager::getOrCreateGlobalPSO` 를 `requestGlobalPSO`(Ready · Pending · Failed)로 바꾼다. Pending 이면 건너뛰되 쿠키 · 층 굽기 요청은 남긴다. 핫 리로드 때는 만드는 중인 표를 비우고 옛 PSO 를 돌려준다. 캡처가 기다리는 수에 Pending 요청을 더한다.
+  - (2) 패스 PSO 는 건너뛸 수 없다. 바꾸기 전에 워커가 캐시를 채우고(`FrameRendererSubsystem::warmPassShaders`) 그동안 옛 것으로 그린다.
+  - (3) `RHIContractCheck` 의 컴파일을 게임 스레드로 옮긴다. `MaterialPSOVariantManager` 는 결정적 실행이면 요청하지 않는다.
+  - (4) 임시 단언으로 상황 여섯을 확인한 뒤 갈라진 길 · `runOnLoadThread` · `LoadThread` · `ScopedDisallowDiskIO` · 단언 셋을 한 커밋으로 지운다.
+  - (5) 고를 수 있는 일: 로딩 화면이 PSO 를 기다리게 한다(`GameSceneSubsystem.cpp:81`).
+- `Core/Process` 의 형식을 `Process` 의 내부 클래스나 `.cpp` 의 Internal 로 정리한다(사용자 결정 2026-12-30, `w-proctypes` 가 하는 중).
 - `SourcePathUtil.h` 에 박힌 폴더 이름을 고친다(사용자 승인 2026-12-30, `w-srcpath` 가 하는 중). 테스트 뿌리와 폴더 이름을 `Config/Build/DevFolders.json` 표로 모아 C++ · CMake · 파이썬이 함께 읽고, 헤더의 `static_assert` 40 여 줄은 단위 테스트로 옮긴다.
 - 상수 하나를 들려고 만든 형식을 없애고 관련된 형식의 `static constexpr` 로 옮긴다(사용자 결정 2026-12-30, 예: `Core/Path/PathKey.h` 의 `LowercaseFold` · `DiskCaseFold`. `w-constholder` 가 하는 중). 규칙은 CppStyle 「Constants」 에 적었다.
 - `w-splitengine` 이 고친 결함 셋에 회귀 테스트를 더한다(`reports/w-splitengine.md`): 클립을 기다리다 풀로 돌아간 애니메이터가 빈 상태 이름을 틀던 것, 물리 시계를 되돌릴 때 지면 누적기만 바뀌던 것, DX12 에서 놓인 텍스처의 전송 시리얼 칸이 남던 것.

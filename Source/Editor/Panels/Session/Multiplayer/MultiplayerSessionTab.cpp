@@ -72,8 +72,8 @@ namespace sw::editor
         , _presetName{}
         , _gatheredLogSerial{ 0 }
         , _stepTickCount{ 1 }
-        , _logSource{ constant::invalid_index::kInt32 }
-        , _gatheredLogSource{ constant::invalid_index::kInt32 }
+        , _logSource{ constant::InvalidIndex::kInt32 }
+        , _gatheredLogSource{ constant::InvalidIndex::kInt32 }
         , _bFollowLog{ SW_TRUE }
         , _bLogGathered{ SW_FALSE }
     {
@@ -287,12 +287,12 @@ namespace sw::editor
     {
         const int32 processCount = static_cast<int32>( state._listProcess.size() );
         if ( _logSource >= processCount )
-            _logSource = constant::invalid_index::kInt32;
+            _logSource = constant::InvalidIndex::kInt32;
         EditorWidth::em( SW_THEME_METRIC( "Layout", "FieldMediumEm" ) ).applyToNextItem();
         if ( const ScopedEditorMenu combo = EditorWidgets::beginCombo( "##LogSource", _logSource < 0 ? "All processes" : state._listProcess[static_cast<size_t>( _logSource )]._label.c_str() ) )
         {
             if ( EditorWidgets::drawSelectable( { EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdWidget", "AllProcesses" ), "All processes" ), _logSource < 0 } ) )
-                _logSource = constant::invalid_index::kInt32;
+                _logSource = constant::InvalidIndex::kInt32;
             for ( int32 processIndex = 0; processIndex < processCount; ++processIndex )
             {
                 if ( EditorWidgets::drawSelectable( { state._listProcess[static_cast<size_t>( processIndex )]._label.c_str(), _logSource == processIndex } ) )

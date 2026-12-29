@@ -56,7 +56,7 @@ namespace sw
         PROPERTY( Min = 0 )
         float32 _looseElapsed{ 0.0f }; ///< 탈출한 뒤 지난 시간(s)
         PROPERTY( Min = -1 )
-        int32 _rideIndex{ constant::invalid_index::kInt32 };
+        int32 _rideIndex{ constant::InvalidIndex::kInt32 };
         PROPERTY( Min = 0 )
         int32 _animalCount{ 2 };
         PROPERTY( Min = 1 )

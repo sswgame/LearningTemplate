@@ -49,7 +49,7 @@ namespace sw
         _damageTaken    = 0.0f;
         _bExploded      = SW_FALSE;
         _bBlastConsumed = SW_FALSE;
-        _fuseStepsLeft  = constant::invalid_index::kInt32;
+        _fuseStepsLeft  = constant::InvalidIndex::kInt32;
         _instigator     = GameObjectHandle{};
         onStateApplied( true );
     }

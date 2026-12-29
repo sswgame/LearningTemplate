@@ -217,7 +217,7 @@ namespace sw
         {
             if ( VectorUtil::containsBy<&RemoteSeat::_connection>( _listSeat, context._connectionID ) )
                 return NetHandleResult::Handled; // 다시 온 요청이다
-            for ( int32 order = 0; TTraits::findSeat( *_pCatalog, order ) != constant::invalid_index::kInt32; ++order )
+            for ( int32 order = 0; TTraits::findSeat( *_pCatalog, order ) != constant::InvalidIndex::kInt32; ++order )
             {
                 const int32 slot = TTraits::findSeat( *_pCatalog, order );
                 if ( isSeated( slot ) )
@@ -297,7 +297,7 @@ namespace sw
         };
 
         /** @brief 클라이언트 — 서버가 정한 내 자리를 받았으면 true 입니다. */
-        bool isSeatKnown() const { return _seatSlot != constant::invalid_index::kInt32; }
+        bool isSeatKnown() const { return _seatSlot != constant::InvalidIndex::kInt32; }
         /** @brief 서버 — 자리 @p slot 에 원격 연결이 앉아 있으면 true 입니다. */
         bool isSeated( int32 slot ) const { return VectorUtil::containsBy<&RemoteSeat::_slot>( _listSeat, slot ); }
         /** @brief 서버 — 메시지 하나를 보냅니다. 신뢰 창이 차거나 쓸 수 없는 값이면 false 이고 다음 갱신에 다시 보냅니다. */
@@ -311,7 +311,7 @@ namespace sw
             _listReceived.clear();
             _listSeat.clear();
             _serverStep    = 0;
-            _seatSlot      = constant::invalid_index::kInt32;
+            _seatSlot      = constant::InvalidIndex::kInt32;
             _sinceJoin     = kJoinInterval.toSecondsFloat32();
             _bStepReceived = SW_FALSE;
         }
@@ -334,7 +334,7 @@ namespace sw
         vector<Command>    _listReceived{}; ///< 서버는 원격의 요청, 클라이언트는 서버가 받아들인 명령
         vector<RemoteSeat> _listSeat{};
         uint32             _serverStep{ 0 };
-        int32              _seatSlot{ constant::invalid_index::kInt32 }; ///< 클라이언트 — 서버가 정한 내 자리
+        int32              _seatSlot{ constant::InvalidIndex::kInt32 }; ///< 클라이언트 — 서버가 정한 내 자리
         float32            _sinceJoin{ kJoinInterval.toSecondsFloat32() };
         uint8              _bStepReceived{ SW_FALSE };
     };

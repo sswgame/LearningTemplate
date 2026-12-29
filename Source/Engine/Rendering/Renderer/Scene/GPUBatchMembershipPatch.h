@@ -47,7 +47,7 @@ namespace sw
         void takeChanges( vector<GPUInstanceDirtyRange>& outListRange );
 
     private:
-        static constexpr uint32 kUnchanged = constant::invalid_index::kUint32;
+        static constexpr uint32 kUnchanged = constant::InvalidIndex::kUint32;
 
         vector<uint32>                _listSlot;
         vector<GPUInstanceDirtyRange> _listChanged;               ///< 정렬 · 합치기 전의 바뀐 구간

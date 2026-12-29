@@ -35,7 +35,7 @@ namespace sw
         struct DestructionStateInternal
         {
             static constexpr StateFormatDesc kFormat{ "SWDS" };
-            static constexpr uint32          kNoActiveNode = constant::invalid_index::kUint32;
+            static constexpr uint32          kNoActiveNode = constant::InvalidIndex::kUint32;
 
             /** @brief 0 또는 1 인 바이트 목록을 비트로 씁니다. */
             static void writeFlagBits( BitWriter& writer, const vector<uint8>& listFlag )
@@ -352,7 +352,7 @@ namespace sw
             }
         }
         // 덩어리 순서는 가장 작은 노드 순이다(노드 목록이 오름차순이므로 루트가 가장 작은 인덱스다).
-        vector<int32> listComponentOfRoot( listNode.size(), constant::invalid_index::kInt32 );
+        vector<int32> listComponentOfRoot( listNode.size(), constant::InvalidIndex::kInt32 );
         for ( uint32 index = 0; index < static_cast<uint32>( listNode.size() ); ++index )
         {
             const uint32 root = components.findRoot( index );
@@ -386,13 +386,13 @@ namespace sw
                     if ( otherAt.has_value() == false || *otherAt == index )
                         continue;
                     const uint32 other = *otherAt;
-                    uint32       pair  = constant::invalid_index::kUint32;
+                    uint32       pair  = constant::InvalidIndex::kUint32;
                     for ( const OverloadNeighbor& neighbor : outGraph._listNeighbor[index] )
                     {
                         if ( neighbor._other == other )
                             pair = neighbor._pairIndex;
                     }
-                    if ( pair == constant::invalid_index::kUint32 )
+                    if ( pair == constant::InvalidIndex::kUint32 )
                     {
                         pair = static_cast<uint32>( outGraph._listPairLink.size() );
                         outGraph._listPairLink.push_back( vector<uint32>{} );
@@ -419,7 +419,7 @@ namespace sw
     void DestructionState::measureAnchorDepth( const vector<uint32>& listNode, const OverloadGraph& graph, vector<uint32>& outListDepth, vector<uint32>& outListQueue ) const
     {
         const uint32 nodeCount = static_cast<uint32>( listNode.size() );
-        outListDepth.assign( nodeCount, constant::invalid_index::kUint32 );
+        outListDepth.assign( nodeCount, constant::InvalidIndex::kUint32 );
         outListQueue.clear();
         for ( uint32 index = 0; index < nodeCount; ++index )
         {
@@ -434,7 +434,7 @@ namespace sw
             const uint32 current = outListQueue[cursor];
             for ( const OverloadNeighbor& neighbor : graph._listNeighbor[current] )
             {
-                if ( outListDepth[neighbor._other] != constant::invalid_index::kUint32 )
+                if ( outListDepth[neighbor._other] != constant::InvalidIndex::kUint32 )
                     continue;
                 outListDepth[neighbor._other] = outListDepth[current] + 1;
                 outListQueue.push_back( neighbor._other );

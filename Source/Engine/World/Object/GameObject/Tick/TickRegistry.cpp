@@ -319,7 +319,7 @@ namespace sw
             Component* const      pComp      = item._pComponent;
             const TypeInfo* const pType      = pComp->getCachedTypeInfo();
             const uint32          typeID     = pType != nullptr ? pType->_typeID : 0u;
-            const uint32          blockIndex = pComp->_pPoolEntry != nullptr ? pComp->_pPoolEntry->_pool.getBlockIndex( pComp ) : constant::invalid_index::kUint32;
+            const uint32          blockIndex = pComp->_pPoolEntry != nullptr ? pComp->_pPoolEntry->_pool.getBlockIndex( pComp ) : constant::InvalidIndex::kUint32;
             item._batchKey                   = ( static_cast<uint64>( typeID ) << 32 ) | blockIndex;
             pBatchList->_listPending.push_back( PendingTickElement{
                 item._batchKey, TickBatchElement::make( *pComp, *pObject ) } );

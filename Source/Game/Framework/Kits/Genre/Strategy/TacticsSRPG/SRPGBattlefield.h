@@ -66,8 +66,8 @@ namespace sw
         int32                        _hp{ 0 };
         int32                        _en{ 0 };
         int32                        _morale{ 100 };
-        int32                        _dodge{ 0 };                                     ///< 이동 회피로 쌓인 값
-        int32                        _rosterIndex{ constant::invalid_index::kInt32 }; ///< 캠페인 명단의 슬롯이다(없으면 -1)
+        int32                        _dodge{ 0 };                                    ///< 이동 회피로 쌓인 값
+        int32                        _rosterIndex{ constant::InvalidIndex::kInt32 }; ///< 캠페인 명단의 슬롯이다(없으면 -1)
         int32                        _team{ kPlayerTeam };
         int32                        _extraActions{ 0 }; ///< 이번 차례에 격파로 얻은 추가 행동 수(`SRPGRules::_extraActionLimit` 까지)
         uint8                        _bAlive{ SW_TRUE };
@@ -318,7 +318,7 @@ namespace sw
         PROPERTY( RuntimeState, Min = 0 )
         int32 _turn{ 0 };
         PROPERTY( RuntimeState, Min = -1 )
-        int32 _activeUnit{ constant::invalid_index::kInt32 };
+        int32 _activeUnit{ constant::InvalidIndex::kInt32 };
         PROPERTY( RuntimeState, Min = 0, Max = 2 )
         int32 _phaseTeam{ kPlayerTeam };
         PROPERTY( RuntimeState )

@@ -181,18 +181,18 @@ namespace sw
         static uint32 computeRealtimeElementCount( uint32 probeCount );
 
     private:
-        vector<uint64>                   _listKeyScratch;                                          ///< 이번 수집의 열쇠(원본마다 두 단어)
-        vector<uint32>                   _listMeshChangeScratch;                                   ///< `getMutableMeshChangeScratch`
-        vector<const void*>              _listChangedOwnerScratch;                                 ///< `getMutableChangedOwnerScratch`
-        vector<uint64>                   _listKey;                                                 ///< `_pListElement` 를 만든 열쇠
-        vector<Source>                   _listSourceScratch;                                       ///< 이번 수집의 원본(차례대로)
-        uint32                           _elementCountScratch{ 0 };                                ///< 이번 수집에서 잡은 원소 수(float4)
-        uint32                           _ltcTableBaseScratch{ constant::invalid_index::kUint32 }; ///< 이번 수집의 LTC 표 첫 원소(잡지 않았으면 무효)
-        SkyLightConstants                _skyLight{};                                              ///< 이번 수집의 스카이 라이트 상수(`getSkyLight`)
-        shared_ptr<const vector<float4>> _pListElement;                                            ///< 마지막으로 만든 묶음
-        vector<LightProfileEntry>        _listProfileEntry;                                        ///< 경로마다 읽은 IES 프로필(수집을 넘어 쥔다. 못 읽은 경로도 남아 다시 읽지 않는다)
-        vector<LightProfileSlot>         _listProfileSlotScratch;                                  ///< 이번 수집이 붙인 IES 판
-        vector<LightProfileSlot>         _listProfileSlotBuilt;                                    ///< `_pListElement` 를 만든 판 — 열쇠가 가리키는 주소가 다른 객체에 다시 쓰이지 않게 쥔다
+        vector<uint64>                   _listKeyScratch;                                         ///< 이번 수집의 열쇠(원본마다 두 단어)
+        vector<uint32>                   _listMeshChangeScratch;                                  ///< `getMutableMeshChangeScratch`
+        vector<const void*>              _listChangedOwnerScratch;                                ///< `getMutableChangedOwnerScratch`
+        vector<uint64>                   _listKey;                                                ///< `_pListElement` 를 만든 열쇠
+        vector<Source>                   _listSourceScratch;                                      ///< 이번 수집의 원본(차례대로)
+        uint32                           _elementCountScratch{ 0 };                               ///< 이번 수집에서 잡은 원소 수(float4)
+        uint32                           _ltcTableBaseScratch{ constant::InvalidIndex::kUint32 }; ///< 이번 수집의 LTC 표 첫 원소(잡지 않았으면 무효)
+        SkyLightConstants                _skyLight{};                                             ///< 이번 수집의 스카이 라이트 상수(`getSkyLight`)
+        shared_ptr<const vector<float4>> _pListElement;                                           ///< 마지막으로 만든 묶음
+        vector<LightProfileEntry>        _listProfileEntry;                                       ///< 경로마다 읽은 IES 프로필(수집을 넘어 쥔다. 못 읽은 경로도 남아 다시 읽지 않는다)
+        vector<LightProfileSlot>         _listProfileSlotScratch;                                 ///< 이번 수집이 붙인 IES 판
+        vector<LightProfileSlot>         _listProfileSlotBuilt;                                   ///< `_pListElement` 를 만든 판 — 열쇠가 가리키는 주소가 다른 객체에 다시 쓰이지 않게 쥔다
     };
 
     /**
@@ -267,7 +267,7 @@ namespace sw
         /** @brief GPU 에 올라간 라이트 수(CPU 라이트 + GPU 구간)입니다. 셰이더 루프가 이 수만큼 돕니다. */
         uint32 getCount() const { return _count; }
         /**
-         * @brief `populate` 에 준 라이트 목록의 번호 @p sourceIndex 가 올라간 버퍼에서 몇 번인지 돌려줍니다. 상한을 넘어 빠진 원소면 `constant::invalid_index::kUint32` 입니다.
+         * @brief `populate` 에 준 라이트 목록의 번호 @p sourceIndex 가 올라간 버퍼에서 몇 번인지 돌려줍니다. 상한을 넘어 빠진 원소면 `constant::InvalidIndex::kUint32` 입니다.
          * @details 상한을 넘은 프레임은 원소를 골라 줄이므로(`cullLightsToLimit`) 번호가 당겨진다. 목록 번호를 셰이더에 넘기는 값(접촉 그림자 채널)은 이 번호로 옮긴다.
          *          `update` 전에는 번호를 그대로 돌려준다(줄이기는 `update` 가 한다).
          */
@@ -280,8 +280,8 @@ namespace sw
         uint32 getGPULightCount() const { return _gpuLightCount; }
         /** @brief GPU 구간을 쓰는 컴퓨트의 UAV 입니다. 구간이 없거나 UAV 를 만들지 못했으면 `kInvalidDescriptorIndex` 입니다. */
         RHIUnorderedAccessIndex getGPULightUAV() const { return _gpuLightCount > 0 ? _buffer._uav : kInvalidDescriptorIndex; }
-        /** @brief `update` 에 준 뷰 @p gridIndex 의 그리드 첫 단어입니다(PassCB `g_SwLightGridBase`). 그리드가 없으면 `constant::invalid_index::kUint32` 입니다. */
-        uint32 getGridBase( uint32 gridIndex ) const { return gridIndex < _listGridBase.size() ? _listGridBase[gridIndex] : constant::invalid_index::kUint32; }
+        /** @brief `update` 에 준 뷰 @p gridIndex 의 그리드 첫 단어입니다(PassCB `g_SwLightGridBase`). 그리드가 없으면 `constant::InvalidIndex::kUint32` 입니다. */
+        uint32 getGridBase( uint32 gridIndex ) const { return gridIndex < _listGridBase.size() ? _listGridBase[gridIndex] : constant::InvalidIndex::kUint32; }
         /** @brief 이번 프레임의 그리드 버퍼(t12)입니다. 생산자가 CPU 면 동적 버퍼, GPU 면 기본 힙 버퍼입니다. 그리드가 없으면 nullptr 입니다. */
         const RHIStructuredBuffer* findGridBuffer() const;
         /** @brief 마스크 볼륨의 첫 원소 번호입니다(PassCB `g_SwMaskVolumeFirst`). */
@@ -354,7 +354,7 @@ namespace sw
          *          방향광 · 전역 2D 빛은 늘 남는다. 경계 구를 가진 원소(점광 · 스폿 · 2D 빛 · 프로브)는 어느 뷰(@p listViewProj)의 절두체에도 닿지 않으면 빠지고,
          *          남은 것은 세기(색의 최댓값 × 세기, 프로브는 1) × 반경 / 카메라 깊이가 큰 쪽이 먼저다. 2D 가림막은 화면 밖에서도 화면 안으로 그림자를 드리우므로
          *          빼지 않고 빛 다음 차례다. 뷰가 없으면 절두체 판정 없이 세기 × 반경이다. 언리얼 · 유니티 HDRP 의 광원 컬링(가시성 → 중요도 예산) 자리다.
-         * @param outListSourceToKept 원래 번호마다 남은 번호(빠졌으면 `constant::invalid_index::kUint32`). 넘지 않았으면 비운다.
+         * @param outListSourceToKept 원래 번호마다 남은 번호(빠졌으면 `constant::InvalidIndex::kUint32`). 넘지 않았으면 비운다.
          * @param inoutScratch 임시 목록(호출 사이에 쥐어 용량을 다시 쓴다)
          * @return 남은 원소 수
          */
@@ -386,7 +386,7 @@ namespace sw
         vector<LightGrid>                _listGrid;                                ///< 뷰마다의 라이트 그리드(CPU 생산자, 저장소를 프레임마다 다시 쓴다)
         vector<uint32>                   _listGridWordScratch;                     ///< 뷰마다의 그리드 단어를 이어 붙인 업로드 임시 버퍼(CPU 생산자)
         vector<float4>                   _listGridViewScratch;                     ///< 뷰마다의 뷰 정보(GPU 생산자)
-        vector<uint32>                   _listGridBase;                            ///< 뷰마다 그리드의 첫 단어(없으면 constant::invalid_index::kUint32)
+        vector<uint32>                   _listGridBase;                            ///< 뷰마다 그리드의 첫 단어(없으면 constant::InvalidIndex::kUint32)
         uint32                           _count{ 0 };                              ///< 셰이더가 보는 라이트 수 = CPU 라이트 + GPU 구간
         uint32                           _cpuCount{ 0 };                           ///< 올라간 CPU 라이트 수(= GPU 구간의 첫 번호)
         uint32                           _gpuLightCount{ 0 };                      ///< 받은 GPU 구간의 슬롯 수

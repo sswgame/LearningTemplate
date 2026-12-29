@@ -12756,6 +12756,7 @@
     "ThreadCrashStack": "ThreadUtil — initializeCurrentThreadCrashStack · releaseCurrentThreadCrashStack",
     "BoundedLockedSwapQueue": "LockedSwapQueue<T, 용량> — 상한 큐는 용량 인자를 주고 tryPush 로 쌓는다",
     "LockedSwapQueueStorage": "LockedSwapQueue — 큐는 한 형식이고 상한은 형식 인자다",
+    "invalid_index": "InvalidIndex — 무효 인덱스 표지는 `constant::InvalidIndex::k*` 다(네임스페이스 대신 형식 안의 상수, 표지 형식은 InvalidIndexValue)",
     "~": "끝 표지 —이 줄은 늘 맨 끝에 둔다. 새 줄은 이 위에 쉼표와 함께 더한다(갈래 둘이 끝 줄을 따로 더하면 병합이 쉼표 없이 이어 붙여 표가 깨졌다)"
   }
 }

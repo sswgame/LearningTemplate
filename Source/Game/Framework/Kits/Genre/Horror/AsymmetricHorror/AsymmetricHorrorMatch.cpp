@@ -633,7 +633,7 @@ namespace sw
             return KillerAttackResult::NotReady;
         const AsymmetricHorrorKillerDef& def    = *_killer._pDef;
         const float32                    minDot = MathUtil::cos( def._lungeAngle.radians() * 0.5f );
-        int32                            victim = constant::invalid_index::kInt32;
+        int32                            victim = constant::InvalidIndex::kInt32;
         float32                          best   = MathUtil::kMaxFloat;
         for ( int32 index = 0; index < getSurvivorCount(); ++index )
         {
@@ -739,7 +739,7 @@ namespace sw
             return false;
         const int32               survivor = _killer._carrying;
         AsymmetricHorrorSurvivor& target   = _listSurvivor[static_cast<size_t>( survivor )];
-        _killer._carrying                  = constant::invalid_index::kInt32;
+        _killer._carrying                  = constant::InvalidIndex::kInt32;
         target._position                   = position;
         target._hookStage += 1;
         target._hookStageRemaining.start( rules._hook._stageTime );
@@ -969,7 +969,7 @@ namespace sw
         leaveActivity( survivorIndex );
         releaseHealers( survivorIndex, true );
         if ( _killer._carrying == survivorIndex )
-            _killer._carrying = constant::invalid_index::kInt32;
+            _killer._carrying = constant::InvalidIndex::kInt32;
         survivor._healthStateMachine.kill( nullopt );
         survivor._healthStateMachine.discardEvents();
         survivor._state    = SurvivorState::Sacrificed;
@@ -1030,7 +1030,7 @@ namespace sw
             {
                 AsymmetricHorrorLocker* const pLocker = VectorUtil::findAt( _listLocker, target );
                 if ( pLocker != nullptr )
-                    pLocker->_occupant = constant::invalid_index::kInt32;
+                    pLocker->_occupant = constant::InvalidIndex::kInt32;
                 break;
             }
             case SurvivorActivity::Vaulting:
@@ -1052,7 +1052,7 @@ namespace sw
         const int32 survivorIndex = _killer._carrying;
         if ( VectorUtil::isValidIndex( _listSurvivor, survivorIndex ) == false )
             return;
-        _killer._carrying                  = constant::invalid_index::kInt32;
+        _killer._carrying                  = constant::InvalidIndex::kInt32;
         AsymmetricHorrorSurvivor& survivor = _listSurvivor[static_cast<size_t>( survivorIndex )];
         restoreInjured( survivor );
         survivor._position = _killer._position;
@@ -1064,7 +1064,7 @@ namespace sw
     {
         _killer._stunRemaining.extendTo( stun );
         _killer._busyRemaining.clear();
-        _killer._breakingPallet = constant::invalid_index::kInt32;
+        _killer._breakingPallet = constant::InvalidIndex::kInt32;
         if ( _killer._bVaulting == SW_TRUE )
         {
             _killer._position  = _killer._busyExit;
@@ -1262,8 +1262,8 @@ namespace sw
             serializeSurvivor( io, _listSurvivor[static_cast<size_t>( survivor )] );
         }
         // 살인마는 리플렉션 칸으로 실렸다. 든 생존자 · 부수는 판자 번호는 무대 · 생존자를 다시 세운 지금에야 범위를 안다.
-        io.validate( constant::invalid_index::kInt32 <= _killer._carrying && _killer._carrying < static_cast<int32>( survivorCount ) &&
-                     constant::invalid_index::kInt32 <= _killer._breakingPallet && _killer._breakingPallet < static_cast<int32>( palletCount ) );
+        io.validate( constant::InvalidIndex::kInt32 <= _killer._carrying && _killer._carrying < static_cast<int32>( survivorCount ) &&
+                     constant::InvalidIndex::kInt32 <= _killer._breakingPallet && _killer._breakingPallet < static_cast<int32>( palletCount ) );
         if ( io.isWriting() || io.isOk() == false )
             return;
         _bStarted = bStarted;
@@ -1279,7 +1279,7 @@ namespace sw
         const MatchParticipant* pKillerEntry    = _match.findParticipant( _killer._participant );
         const bool              bMatchInvalid   = bStarted ? ( _match.findTeam( _survivorTeam ) == nullptr || _match.findTeam( _killerTeam ) == nullptr || _survivorTeam == _killerTeam || pKillerEntry == nullptr || pKillerEntry->_team != _killerTeam ||
                                                                ( _bEndReported == SW_TRUE ) != isMatchEnded() )
-                                                           : ( _survivorTeam != constant::invalid_index::kInt32 || _killerTeam != constant::invalid_index::kInt32 || _killer._participant != constant::invalid_index::kInt32 || _bEndReported == SW_TRUE );
+                                                           : ( _survivorTeam != constant::InvalidIndex::kInt32 || _killerTeam != constant::InvalidIndex::kInt32 || _killer._participant != constant::InvalidIndex::kInt32 || _bEndReported == SW_TRUE );
         const bool              bEndgameInvalid = ( _bHatchOpen == SW_TRUE && ( _bHatchPlaced == SW_FALSE || _bHatchClosed == SW_TRUE ) ) || ( _bCollapseStarted == SW_FALSE && _collapseRemaining.isActive() );
         if ( bMatchInvalid || bEndgameInvalid )
             return false;
@@ -1343,7 +1343,7 @@ namespace sw
                     break;
             }
             const MatchParticipant* pEntry           = _match.findParticipant( survivor._participant );
-            const bool              bEntryInvalid    = bStarted ? ( pEntry == nullptr || pEntry->_team != _survivorTeam ) : survivor._participant != constant::invalid_index::kInt32;
+            const bool              bEntryInvalid    = bStarted ? ( pEntry == nullptr || pEntry->_team != _survivorTeam ) : survivor._participant != constant::InvalidIndex::kInt32;
             const bool              bCarryInvalid    = ( survivor._state == SurvivorState::Carried ) != ( _killer._carrying == index );
             const bool              bSurvivorInvalid = bBodyValid == false || bEntryInvalid || bCarryInvalid || survivor._hookStage > rules._hook._stages;
             if ( bSurvivorInvalid )
@@ -1352,7 +1352,7 @@ namespace sw
             const int32 target = survivor._activityTarget;
             if ( survivor._activity == SurvivorActivity::None )
             {
-                if ( target != constant::invalid_index::kInt32 )
+                if ( target != constant::InvalidIndex::kInt32 )
                     return false;
                 continue;
             }
@@ -1431,7 +1431,7 @@ namespace sw
         for ( size_t index = 0; index < _listLocker.size(); ++index )
         {
             const int32 occupant = _listLocker[index]._occupant;
-            if ( occupant == constant::invalid_index::kInt32 )
+            if ( occupant == constant::InvalidIndex::kInt32 )
                 continue;
             const bool bInvalid = VectorUtil::isValidIndex( _listSurvivor, occupant ) == false || _listSurvivor[static_cast<size_t>( occupant )]._activity != SurvivorActivity::InLocker || _listSurvivor[static_cast<size_t>( occupant )]._activityTarget != static_cast<int32>( index );
             if ( bInvalid )
@@ -1501,7 +1501,7 @@ namespace sw
         for ( uint32 index = 0; index < lockerCount && io.isOk(); ++index )
         {
             float3 position = io.isWriting() ? _listLocker[index]._position : float3{};
-            int32  occupant = io.isWriting() ? _listLocker[index]._occupant : constant::invalid_index::kInt32;
+            int32  occupant = io.isWriting() ? _listLocker[index]._occupant : constant::InvalidIndex::kInt32;
             io.value( position );
             io.value( occupant );
             if ( io.isReading() )
@@ -1595,7 +1595,7 @@ namespace sw
             const int32             pallet = _killer._breakingPallet;
             AsymmetricHorrorPallet& broken = _listPallet[static_cast<size_t>( pallet )]; // 부수기 시작에서 번호를 보았고, 복원은 isStateConsistent 가 본다
             broken._state                  = PalletState::Broken;
-            _killer._breakingPallet        = constant::invalid_index::kInt32;
+            _killer._breakingPallet        = constant::InvalidIndex::kInt32;
             awardScore( _killer._score, AsymmetricHorrorScoreAction::BreakPallet, 1.0f );
             pushEvent( AsymmetricHorrorEvent::Type::PalletBroken, nullopt, pallet, 0.0f, broken._position );
         }

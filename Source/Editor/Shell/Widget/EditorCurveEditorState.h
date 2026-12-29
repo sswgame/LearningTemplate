@@ -37,19 +37,19 @@ namespace sw::editor
     struct SW_EDITOR_API EditorCurveEditorState
     {
         EditorCurveView _view{};
-        FloatCurve      _working{};                                   ///< 편집 중인 복사본
-        uint32          _menuKey{ constant::invalid_index::kUint32 }; ///< 오른쪽 클릭 메뉴가 가리키는 키다. 빈 곳이면 없다
-        float32         _menuTime{ 0.0f };                            ///< 오른쪽 클릭한 위치(커브 좌표)
+        FloatCurve      _working{};                                  ///< 편집 중인 복사본
+        uint32          _menuKey{ constant::InvalidIndex::kUint32 }; ///< 오른쪽 클릭 메뉴가 가리키는 키다. 빈 곳이면 없다
+        float32         _menuTime{ 0.0f };                           ///< 오른쪽 클릭한 위치(커브 좌표)
         float32         _menuValue{ 0.0f };
         EditorCurveDrag _drag{ EditorCurveDrag::None };
         bool            _bDragMoved{ false }; ///< 드래그하는 동안 실제로 움직였으면 true 다. 놓을 때만 편집으로 남긴다
         bool            _bFitPending{ true }; ///< 다음 그리기에서 화면을 커브에 맞춘다. 처음 열 때와 F 키를 눌렀을 때 켠다
         vector<float32> _listGridTick{};      ///< 격자 눈금 좌표(그릴 때마다 채운다. 프레임 사이에 저장 공간을 다시 쓴다)
 
-        /** @brief 선택한 키 번호입니다. 없으면 `constant::invalid_index::kUint32` 입니다. */
-        [[nodiscard]] uint32 getSelectedKey() const { return _selectedKey.isSet() ? static_cast<uint32>( _selectedKey.get() ) : constant::invalid_index::kUint32; }
-        /** @brief 키 @p index 를 고릅니다. `constant::invalid_index::kUint32` 면 선택을 풉니다. */
-        void selectKey( uint32 index ) { _selectedKey.select( index == constant::invalid_index::kUint32 ? ListSelection::kNone : static_cast<int32>( index ) ); }
+        /** @brief 선택한 키 번호입니다. 없으면 `constant::InvalidIndex::kUint32` 입니다. */
+        [[nodiscard]] uint32 getSelectedKey() const { return _selectedKey.isSet() ? static_cast<uint32>( _selectedKey.get() ) : constant::InvalidIndex::kUint32; }
+        /** @brief 키 @p index 를 고릅니다. `constant::InvalidIndex::kUint32` 면 선택을 풉니다. */
+        void selectKey( uint32 index ) { _selectedKey.select( index == constant::InvalidIndex::kUint32 ? ListSelection::kNone : static_cast<int32>( index ) ); }
 
         // 언리얼 Curve Editor 와 유니티 CurveField 에 해당합니다. 미리보기는 프로퍼티 행이, 편집기는 그 행에서 여는 팝업이 그립니다.
         /** @brief 폭 전체와 높이 @p height 의 미리보기(꺾은선)를 그립니다. 눌렀으면 true 입니다. */

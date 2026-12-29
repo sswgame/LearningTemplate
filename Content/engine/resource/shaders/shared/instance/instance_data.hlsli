@@ -44,7 +44,7 @@ struct InstanceData
     uint _highlight             SW_SHADER_SHARED_VALUE_INIT;      // 강조 — 하위 3 바이트 RGB8 색, 비트 24~26 방식(SW_HIGHLIGHT_STYLE_*), 비트 27~31 불투명도. C++ `GPUInstanceHighlight`, highlight_outline.hlsl 이 읽는다
     float _appearance           SW_SHADER_SHARED_DEFAULT( 1.0f ); // 등장 비율(0 ~ 1) — 1 보다 작으면 디더 변형(SW_APPEARANCE_DITHER)이 그 비율만큼의 픽셀만 남긴다(binding.hlsli Appearance::clipDither)
     // 스킨 칸(유닛 · 군중 묶음마다 게임 스레드가 준 번호) — g_SwSkinResultOffsets 로 스킨 결과 시작을 찾는다. kInvalidIndex 면 스킨 결과를 읽지 않는다
-    uint _skinSlot      SW_SHADER_SHARED_DEFAULT( constant::invalid_index::kUint32 );
+    uint _skinSlot      SW_SHADER_SHARED_DEFAULT( constant::InvalidIndex::kUint32 );
     float4 _customData0 SW_SHADER_SHARED_VALUE_INIT; // 사용자 값 0(C++ InstanceCustomData) — 머티리얼 셰이더가 getCustomData 로 읽는다. 배치 키가 아니다
     float4 _customData1 SW_SHADER_SHARED_VALUE_INIT; // 사용자 값 1
     // 움직임 기록의 열쇠(C++ 는 GPUInstance::getMotionKey 로 64 비트를 읽는다, [0] 이 아래 32 비트). FXC 에 64 비트 정수가 없어 uint2 다.

@@ -25,10 +25,10 @@ struct CanvasQuad
     float4 _params SW_SHADER_SHARED_VALUE_INIT; // Rect: x 테두리 · Glyph: x 거리 배율 · y 외곽선 · z 굵게 · Shadow: y 흐림 · w 둥근 자르기 반지름
     uint _type     SW_SHADER_SHARED_VALUE_INIT; // C++ CanvasQuadType
     // 일괄 텍스처 번호(0..3), 없음 = kInvalidIndex(C++ CanvasQuad::kNoTextureSlot)
-    uint _textureSlot SW_SHADER_SHARED_DEFAULT( constant::invalid_index::kUint32 );
+    uint _textureSlot SW_SHADER_SHARED_DEFAULT( constant::InvalidIndex::kUint32 );
     uint _flags       SW_SHADER_SHARED_VALUE_INIT; // C++ CanvasQuadFlag
     // 화면 앵커 번호(C++ CanvasFrameData::_listAnchor), 없음 = kInvalidIndex — 앵커는 버퍼 맨 앞 원소들이고 rect 가 (x, y, 배율, -) 다(C++ CanvasAnchor)
-    uint _anchor SW_SHADER_SHARED_DEFAULT( constant::invalid_index::kUint32 );
+    uint _anchor SW_SHADER_SHARED_DEFAULT( constant::InvalidIndex::kUint32 );
 };
 
 /** @brief 화면 마커 하나의 화면 위치 판정입니다(UI 단위, y 아래가 +). */

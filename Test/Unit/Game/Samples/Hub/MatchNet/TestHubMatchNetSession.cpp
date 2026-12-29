@@ -72,14 +72,14 @@ SW_TEST_CASE( HubMatchNetSessionTest, RemoteSeatsAreGivenInOrderAndReused )
 {
     constexpr int32    kSeatCount = 4; ///< 0 번은 호스트다
     HubRemoteSeatTable table;
-    SW_EXPECT_EQUAL( constant::invalid_index::kInt32, table.getSeat( 7 ) );
+    SW_EXPECT_EQUAL( constant::InvalidIndex::kInt32, table.getSeat( 7 ) );
     SW_EXPECT_EQUAL( 1, table.assign( 7, kSeatCount ) );
     SW_EXPECT_EQUAL( 2, table.assign( 0, kSeatCount ) );
     SW_EXPECT_EQUAL( 1, table.assign( 7, kSeatCount ) );
     SW_EXPECT_FALSE( table.isSeated( 0 ) || table.isSeated( 3 ) );
 
     SW_EXPECT_EQUAL( 3, table.assign( 2, kSeatCount ) );
-    SW_EXPECT_EQUAL( constant::invalid_index::kInt32, table.assign( 3, kSeatCount ) );
+    SW_EXPECT_EQUAL( constant::InvalidIndex::kInt32, table.assign( 3, kSeatCount ) );
 
     table.release( 7 );
     SW_EXPECT_FALSE( table.isSeated( 1 ) );

@@ -150,7 +150,7 @@ namespace sw
             if ( _policy._listChannel[index]._number == number )
                 return static_cast<int32>( index );
         }
-        return constant::invalid_index::kInt32;
+        return constant::InvalidIndex::kInt32;
     }
 
     const ChannelDef* ChannelLogic::findDef( uint32 number ) const

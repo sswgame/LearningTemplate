@@ -140,8 +140,8 @@ namespace sw
 
     private:
         const AreaGraph* _pGraph;
-        vector<int32>    _listStep{};   ///< 방마다 지나는 연결 수(닿지 못하면 `constant::invalid_index::kInt32`)
-        vector<int32>    _listParent{}; ///< 방마다 길의 앞 방(출발한 방과 닿지 못한 방은 `constant::invalid_index::kInt32`)
+        vector<int32>    _listStep{};   ///< 방마다 지나는 연결 수(닿지 못하면 `constant::InvalidIndex::kInt32`)
+        vector<int32>    _listParent{}; ///< 방마다 길의 앞 방(출발한 방과 닿지 못한 방은 `constant::InvalidIndex::kInt32`)
     };
 
     /**

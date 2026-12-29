@@ -54,8 +54,8 @@ namespace sw::editor
                 const uint32              generation = editor::EditorSubsystem::getSubsystem<TypeRegistry>().getGeneration();
                 if ( cache._generation != generation )
                 {
-                    if ( cache._generation != constant::invalid_index::kUint32 ) // 처음은 기동이 봤다(`ImGuiEditor::initializeEditorScope`)
-                        (void)EditorComponentIconRow::validateNames();           // 다시 읽은 모듈의 메타 — 없는 이름은 오류 로그다
+                    if ( cache._generation != constant::InvalidIndex::kUint32 ) // 처음은 기동이 봤다(`ImGuiEditor::initializeEditorScope`)
+                        (void)EditorComponentIconRow::validateNames();          // 다시 읽은 모듈의 메타 — 없는 이름은 오류 로그다
                     cache._mapRow.clear();
                     cache._bObjectRow = false;
                     cache._generation = generation;

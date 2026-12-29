@@ -69,7 +69,7 @@ namespace sw
             }
 
             /** @brief 그리기 하나의 루트 상수입니다. @p textureIndex 는 엔진 텍스처 칸의 번호다(걸지 않으면 무효). */
-            static void setConstants( IRHICommandList& cmd, const float4& color, uint32 textureIndex = constant::invalid_index::kUint32 )
+            static void setConstants( IRHICommandList& cmd, const float4& color, uint32 textureIndex = constant::InvalidIndex::kUint32 )
             {
                 shadermath::RHIContractRootConstants constants;
                 constants._color        = color;

@@ -32,7 +32,7 @@ namespace sw
      */
     struct SW_API VFXParticleOrder
     {
-        uint32 _first{ constant::invalid_index::kUint32 };
+        uint32 _first{ constant::InvalidIndex::kUint32 };
         uint32 _count{ 0 };
 
         /**

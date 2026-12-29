@@ -269,7 +269,7 @@ namespace sw
         PROPERTY( RuntimeState, Min = 0 )
         float32 _reviveSpeedScale{ 1.0f }; ///< 음수면 부활이 거꾸로 가 끝나지 않는다(setter 와 같이 0 이상)
         PROPERTY( RuntimeState )
-        int32 _reviverID{ constant::invalid_index::kInt32 };
+        int32 _reviverID{ constant::InvalidIndex::kInt32 };
         PROPERTY( RuntimeState )
         optional<int32> _lastInstigatorID{};
         PROPERTY( RuntimeState, Min = 0 )

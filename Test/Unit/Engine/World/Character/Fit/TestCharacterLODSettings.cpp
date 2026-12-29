@@ -269,10 +269,10 @@ namespace
                 }
                 level._error  = MathUtil::max( relativeError * errorScale, previousError );
                 previousError = level._error;
-                vector<uint32> listNewIndex( listVertex.size(), constant::invalid_index::kUint32 );
+                vector<uint32> listNewIndex( listVertex.size(), constant::InvalidIndex::kUint32 );
                 for ( uint32& index : listLevelIndex )
                 {
-                    if ( listNewIndex[index] == constant::invalid_index::kUint32 )
+                    if ( listNewIndex[index] == constant::InvalidIndex::kUint32 )
                     {
                         listNewIndex[index] = static_cast<uint32>( level._listVertex.size() );
                         level._listVertex.push_back( listVertex[index] );

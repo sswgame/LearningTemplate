@@ -123,7 +123,7 @@ namespace sw
             static int32 computeWinnerSeat( const MatgoGame& game )
             {
                 if ( game.getPhase() != MatgoPhase::Finished )
-                    return constant::invalid_index::kInt32;
+                    return constant::InvalidIndex::kInt32;
                 return game.getWinner() >= 0 ? game.getWinner() : HubCardTurnPolicy::kDrawSeat; // 나가리는 승자가 없다
             }
             static void fillView( const MatgoGame& game, int32 seat, HubCardSeatView& outView )
@@ -174,7 +174,7 @@ namespace sw
             static int32 computeWinnerSeat( const PokerTable& game )
             {
                 if ( game.getStreet() != PokerStreet::HandOver )
-                    return constant::invalid_index::kInt32;
+                    return constant::InvalidIndex::kInt32;
                 const MaxIndexResult best = VectorUtil::findMaxIndex(
                     game.getSeatCount(),
                     [&game]( int32 seat )

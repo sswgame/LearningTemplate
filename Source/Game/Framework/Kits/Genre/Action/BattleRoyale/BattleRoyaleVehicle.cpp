@@ -37,7 +37,7 @@ namespace sw
     {
         if ( _driver == person )
         {
-            _driver = constant::invalid_index::kInt32;
+            _driver = constant::InvalidIndex::kInt32;
             return true;
         }
         const size_t before = _listPassenger.size();
@@ -50,7 +50,7 @@ namespace sw
     {
         if ( _driver == person )
         {
-            _driver = constant::invalid_index::kInt32;
+            _driver = constant::InvalidIndex::kInt32;
             _listPassenger.push_back( person );
             return true;
         }

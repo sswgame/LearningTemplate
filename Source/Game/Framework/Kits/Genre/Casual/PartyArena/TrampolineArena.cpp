@@ -119,7 +119,7 @@ namespace sw
                 io.enumValue( body._state );
                 io.value( body._jumpPressStep );
                 io.value( body._lastHitStep );
-                io.validate( constant::invalid_index::kInt32 <= body._lastHitter && body._lastHitter < playerCount && 0 <= body._combo && body._combo <= maxCombo && body._knockbackTaken >= 0.0f && body._knockbackDealt >= 0.0f );
+                io.validate( constant::InvalidIndex::kInt32 <= body._lastHitter && body._lastHitter < playerCount && 0 <= body._combo && body._combo <= maxCombo && body._knockbackTaken >= 0.0f && body._knockbackDealt >= 0.0f );
                 io.validate( body._landStep <= now && ( body._jumpPressStep.has_value() == false || *body._jumpPressStep <= now ) && ( body._lastHitStep.has_value() == false || *body._lastHitStep <= now ) );
             }
         };

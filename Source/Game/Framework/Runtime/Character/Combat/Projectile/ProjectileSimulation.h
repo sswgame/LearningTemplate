@@ -52,7 +52,7 @@ namespace sw
         static ProjectileTargetID fromIndex( const optional<int32>& index ) { return index.has_value() ? fromIndex( *index ) : ProjectileTargetID{}; }
         constexpr bool            isValid() const { return _value != kNoneValue; }
         /** @brief 첨자로 되돌립니다. 없음이면 -1 입니다(쓰는 쪽의 첨자 검사가 받는 꼴). int32 를 넘는 값은 음수가 되어 첨자 검사에서 진다. */
-        constexpr int32 toIndex() const { return isValid() ? static_cast<int32>( _value ) : constant::invalid_index::kInt32; }
+        constexpr int32 toIndex() const { return isValid() ? static_cast<int32>( _value ) : constant::InvalidIndex::kInt32; }
         constexpr bool  operator==( const ProjectileTargetID& other ) const { return _value == other._value; }
         constexpr bool  operator!=( const ProjectileTargetID& other ) const { return _value != other._value; }
     };

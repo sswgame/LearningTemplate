@@ -75,7 +75,7 @@ namespace sw
         PROPERTY()
         uint32 _roomID{ 0 };
         PROPERTY( Min = -1 )
-        int32 _seat{ constant::invalid_index::kInt32 }; ///< 바라는 자리. -1 이면 빈 자리 어디든
+        int32 _seat{ constant::InvalidIndex::kInt32 }; ///< 바라는 자리. -1 이면 빈 자리 어디든
         PROPERTY()
         uint64 _token{ 0 }; ///< 전에 받은 자리 토큰. 0 이면 처음이다
         PROPERTY()
@@ -222,11 +222,11 @@ namespace sw
     /** @brief 방의 자리 하나입니다. */
     struct TurnSeat
     {
-        uint64 _token{ 0 };                                             ///< 다시 들어올 때 내는 값. 서버가 정한다. 0 이면 아무도 돌아올 수 없다(비었거나 스스로 떠났다)
-        uint64 _principalID{ 0 };                                       ///< 앉은 연결의 주체(0 은 계정 없는 세션). 같은 주체만 돌아온다
-        int32  _connectionID{ constant::invalid_index::kInt32 };        ///< -1이면 끊긴 상태이다. 자리는 남는다
-        int32  _sentActionCount{ 0 };                                   ///< 서버가 이 자리의 연결에 보낸 행동 수. 그다음 행동부터 이어서 보낸다
-        int32  _sentViewActionCount{ constant::invalid_index::kInt32 }; ///< 이 자리의 연결에 마지막으로 보낸 모습이 담은 행동 수. -1 이면 아직 보내지 않았다
+        uint64 _token{ 0 };                                            ///< 다시 들어올 때 내는 값. 서버가 정한다. 0 이면 아무도 돌아올 수 없다(비었거나 스스로 떠났다)
+        uint64 _principalID{ 0 };                                      ///< 앉은 연결의 주체(0 은 계정 없는 세션). 같은 주체만 돌아온다
+        int32  _connectionID{ constant::InvalidIndex::kInt32 };        ///< -1이면 끊긴 상태이다. 자리는 남는다
+        int32  _sentActionCount{ 0 };                                  ///< 서버가 이 자리의 연결에 보낸 행동 수. 그다음 행동부터 이어서 보낸다
+        int32  _sentViewActionCount{ constant::InvalidIndex::kInt32 }; ///< 이 자리의 연결에 마지막으로 보낸 모습이 담은 행동 수. -1 이면 아직 보내지 않았다
         uint8  _bTaken{ SW_FALSE };
     };
 
@@ -234,7 +234,7 @@ namespace sw
     struct TurnAction
     {
         vector<uint8> _buffer{};
-        int32         _seat{ constant::invalid_index::kInt32 };
+        int32         _seat{ constant::InvalidIndex::kInt32 };
     };
 
     /** @brief 방 하나입니다. 정책이 읽는 상태입니다. */
@@ -318,8 +318,8 @@ namespace sw
             RoomClosed,     ///< 방이 되돌려졌다. 클라이언트는 자리 · 토큰 · 모습을 버렸고 다시 들어올 수 있다
         };
         // 자리 · 행동 번호는 선 메시지(`NetTurnRelayMessage`)의 칸을 그대로 옮긴다 — 선 형식이라 "없음" 을 optional 이 아닌 이름 단 -1 로 둔다(언리얼 `INDEX_NONE`).
-        static constexpr int32 kNoSeat  = constant::invalid_index::kInt32; ///< 자리가 실리지 않는 이벤트(거절 · 거부)
-        static constexpr int32 kNoIndex = constant::invalid_index::kInt32; ///< 행동 번호가 실리지 않는 이벤트(입장 · 시작 · 자리 이탈)
+        static constexpr int32 kNoSeat  = constant::InvalidIndex::kInt32; ///< 자리가 실리지 않는 이벤트(거절 · 거부)
+        static constexpr int32 kNoIndex = constant::InvalidIndex::kInt32; ///< 행동 번호가 실리지 않는 이벤트(입장 · 시작 · 자리 이탈)
 
         vector<uint8>    _buffer{};
         uint32           _roomID{ 0 };
@@ -386,7 +386,7 @@ namespace sw
         struct PendingMessage
         {
             NetQueuedMessage _message{}; ///< 바이트와 서술자의 채널(`NetMessageWriter::makeQueuedMessage`) — 줄에서 꺼낼 때 채널을 다시 고르지 않는다
-            int32            _connectionID{ constant::invalid_index::kInt32 };
+            int32            _connectionID{ constant::InvalidIndex::kInt32 };
         };
 
         TurnRoom* findRoomMutable( uint32 roomID );
@@ -441,7 +441,7 @@ namespace sw
 
         void initialize( INetPeers* pHost );
         /** @brief 방에 들어갑니다. 자리가 -1이면 빈 자리 어디든 받습니다. 전에 받은 토큰이 있으면 그 자리로 돌아갑니다. 다른 방이면 지난 방의 행동 · 모습 · 토큰 · 자리 · 시작 표시를 버립니다. 아직 접속 중이라 못 보내면 `update` 가 보냅니다. */
-        void join( uint32 roomID, int32 seat = constant::invalid_index::kInt32 );
+        void join( uint32 roomID, int32 seat = constant::InvalidIndex::kInt32 );
         /** @brief 매 틱 부릅니다. 접속 중이거나 창이 차서 못 보낸 입장 요청을 보냅니다. */
         void update();
         /** @brief 방을 떠납니다 — 서버에 알리고 자리 · 토큰 · 행동 · 모습을 버립니다. 들어온 방이 없으면 아무 일도 하지 않습니다. */

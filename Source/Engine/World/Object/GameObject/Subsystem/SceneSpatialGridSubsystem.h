@@ -203,11 +203,11 @@ namespace sw
             uint64                _sequence{ 0 };      ///< 올린 순서(질의 결과의 순서)
             float32               _extent{ 0.0f };
             uint32                _layerIndex{ 0 };
-            uint32                _sourceSlot{ 0 };                                  ///< 소스의 트랜스폼 칸(살아 있는지 본다)
-            uint32                _positionInLayer{ 0 };                             ///< 층의 `_listEntryIndex` 안 자리
-            uint32                _generation{ 1 };                                  ///< 핸들 세대(0 은 무효)
-            uint32                _nextOfSource{ constant::invalid_index::kUint32 }; ///< 같은 소스의 다음 항목(`_mapSourceEntry` 의 줄)
-            uint32                _arrSeenVersion[2]{};                              ///< 버퍼마다 마지막에 넣은 월드 변경 번호. 0 이면 넣지 않았다(번호는 1 부터 오른다)
+            uint32                _sourceSlot{ 0 };                                 ///< 소스의 트랜스폼 칸(살아 있는지 본다)
+            uint32                _positionInLayer{ 0 };                            ///< 층의 `_listEntryIndex` 안 자리
+            uint32                _generation{ 1 };                                 ///< 핸들 세대(0 은 무효)
+            uint32                _nextOfSource{ constant::InvalidIndex::kUint32 }; ///< 같은 소스의 다음 항목(`_mapSourceEntry` 의 줄)
+            uint32                _arrSeenVersion[2]{};                             ///< 버퍼마다 마지막에 넣은 월드 변경 번호. 0 이면 넣지 않았다(번호는 1 부터 오른다)
         };
         /** @brief 층 하나입니다. */
         struct Layer

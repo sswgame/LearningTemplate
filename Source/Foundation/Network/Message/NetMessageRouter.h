@@ -34,7 +34,7 @@ namespace sw
     struct NetReceivedMessage
     {
         SecretBuffer   _buffer{}; ///< 복호한 메시지 사본 — 사라질 때 지운다
-        int32          _connectionID{ constant::invalid_index::kInt32 };
+        int32          _connectionID{ constant::InvalidIndex::kInt32 };
         NetChannelType _channel{ NetChannelType::ReliableOrdered };
     };
 

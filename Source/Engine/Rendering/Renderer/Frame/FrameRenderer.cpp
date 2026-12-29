@@ -745,7 +745,7 @@ namespace sw
         _listScratchGridViewProj.clear();
         for ( unique_ptr<FrameViewTarget>& pView : _state._listView )
         {
-            pView->_lightGridIndex = constant::invalid_index::kUint32;
+            pView->_lightGridIndex = constant::InvalidIndex::kUint32;
         }
         const LightGridProducer producer = selectLightGridProducer();
         if ( producer != LightGridProducer::None )

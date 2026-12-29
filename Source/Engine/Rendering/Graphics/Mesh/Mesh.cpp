@@ -1208,12 +1208,12 @@ namespace sw
             listRepresentative[listOrder[orderIndex]] = bSameAsPrevious ? listRepresentative[listOrder[orderIndex - 1]] : listOrder[orderIndex];
         }
         // 대표 모서리를 처음 쓰인 순서로 번호 매긴다.
-        vector<uint32> listOutput( cornerCount, constant::invalid_index::kUint32 );
+        vector<uint32> listOutput( cornerCount, constant::InvalidIndex::kUint32 );
         outListIndex.reserve( cornerCount );
         for ( uint32 corner = 0; corner < cornerCount; ++corner )
         {
             const uint32 representative = listRepresentative[corner];
-            if ( listOutput[representative] == constant::invalid_index::kUint32 )
+            if ( listOutput[representative] == constant::InvalidIndex::kUint32 )
             {
                 listOutput[representative] = static_cast<uint32>( outListVertex.size() );
                 outListVertex.push_back( listTriangleVertex[representative] );

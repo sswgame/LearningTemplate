@@ -188,9 +188,9 @@ namespace sw
         PROPERTY( RuntimeState, Min = 0 )
         int32 _pendingDraw{ 0 };
         PROPERTY( RuntimeState, Min = -1 )
-        int32 _lastCardTarget{ constant::invalid_index::kInt32 }; ///< 마지막 한 장을 선언하지 않고 한 장을 남긴 사람이다(-1 이면 없다)
+        int32 _lastCardTarget{ constant::InvalidIndex::kInt32 }; ///< 마지막 한 장을 선언하지 않고 한 장을 남긴 사람이다(-1 이면 없다)
         PROPERTY( RuntimeState, Min = -1 )
-        int32 _winner{ constant::invalid_index::kInt32 };
+        int32 _winner{ constant::InvalidIndex::kInt32 };
         PROPERTY( RuntimeState )
         SheddingCardColor _color{ SheddingCardColor::Red };
         PROPERTY( RuntimeState )

@@ -105,7 +105,7 @@ namespace sw
         struct Member
         {
             AccountID _accountID{ kInvalidAccountID };
-            int32     _connectionID{ constant::invalid_index::kInt32 };
+            int32     _connectionID{ constant::InvalidIndex::kInt32 };
         };
 
         /** @brief 그 연결의 멤버입니다. 없으면 nullptr 입니다. */

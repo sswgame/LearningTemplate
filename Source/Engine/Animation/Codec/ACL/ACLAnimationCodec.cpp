@@ -105,7 +105,7 @@ namespace sw
         {
             acl::track_desc_transformf desc{};
             desc.output_index   = trackIndex;
-            const int32 parent  = trackIndex < rawClip._listTrackParent.size() ? rawClip._listTrackParent[trackIndex] : constant::invalid_index::kInt32;
+            const int32 parent  = trackIndex < rawClip._listTrackParent.size() ? rawClip._listTrackParent[trackIndex] : constant::InvalidIndex::kInt32;
             desc.parent_index   = parent >= 0 ? static_cast<uint32_t>( parent ) : acl::k_invalid_track_index;
             desc.precision      = settings._precision;
             desc.shell_distance = settings._shellDistance;

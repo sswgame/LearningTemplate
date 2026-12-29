@@ -164,7 +164,7 @@ namespace sw
             body._input   = pTickInput->_listInput[static_cast<size_t>( player )];
             if ( _messageWriter.writeMessage<NetLockstepMessage::Table, NetLockstepInputMessage>( body ) == false )
                 continue; // 받을 때 길이를 봤다 — 여기서 넘치지 않는다
-            if ( connectionID == constant::invalid_index::kInt32 )
+            if ( connectionID == constant::InvalidIndex::kInt32 )
                 (void)_messageWriter.send( *_pHost, NetSendTarget::peers() );
             else
                 (void)_messageWriter.send( *_pHost, NetSendTarget::connection( connectionID ) ); // 닫히는 중이면 보낼 곳이 없다
@@ -177,7 +177,7 @@ namespace sw
         if ( bChangeMatch == false )
             return;
         _matchID = generation;
-        resendInputs( _localPlayer, constant::invalid_index::kInt32 ); // 옛 번호로 낸 것은 서버가 버렸다
+        resendInputs( _localPlayer, constant::InvalidIndex::kInt32 ); // 옛 번호로 낸 것은 서버가 버렸다
     }
 
     bool LockstepSession::submitLocalInput( const vector<uint8>& listInput )
@@ -234,7 +234,7 @@ namespace sw
 
     bool LockstepSession::evaluateChecksum( uint32 tick, const vector<int64>& listChecksum )
     {
-        int64 expected = constant::invalid_index::kInt64;
+        int64 expected = constant::InvalidIndex::kInt64;
         for ( int32 player = 0; player < _playerCount; ++player )
         {
             if ( isPresentAt( player, tick ) == false )
@@ -263,7 +263,7 @@ namespace sw
         if ( pListChecksum == nullptr )
         {
             pListChecksum = &_listTickChecksum.claim( tick );
-            pListChecksum->assign( static_cast<size_t>( _playerCount ), constant::invalid_index::kInt32 );
+            pListChecksum->assign( static_cast<size_t>( _playerCount ), constant::InvalidIndex::kInt32 );
         }
         ( *pListChecksum )[static_cast<size_t>( player )] = static_cast<int64>( checksum );
         if ( evaluateChecksum( tick, *pListChecksum ) )

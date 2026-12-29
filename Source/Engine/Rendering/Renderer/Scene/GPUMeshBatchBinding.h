@@ -103,8 +103,8 @@ namespace sw
         uint32 _morphVertexBase{ kInvalidPoolBase };
         /** @brief 정점 애니메이션(VAT) 테이블에서 이 배치 메시의 첫 원소입니다. `kInvalidPoolBase` 면 VAT 가 없습니다(`GPUScene::assignVertexAnimationBases`). */
         uint32 _vertexAnimationBase{ kInvalidPoolBase };
-        /** @brief 이 배치를 맡은 meshlet 컬링 일의 번호입니다(`GPUMeshletCulling::getJobs`). `invalid_index` 면 배치 단위 간접 인자로 그립니다. */
-        uint32 _meshletJob{ constant::invalid_index::kUint32 };
+        /** @brief 이 배치를 맡은 meshlet 컬링 일의 번호입니다(`GPUMeshletCulling::getJobs`). `InvalidIndex` 면 배치 단위 간접 인자로 그립니다. */
+        uint32 _meshletJob{ constant::InvalidIndex::kUint32 };
         /**
          * @brief 변형(모프 · 스킨 · VAT)이 필요한 메시인데 풀이 받지 못했습니다(상한 초과 · 버퍼 생성 실패). 이 배치는 그리지 않습니다.
          * @details 바인드 · 레스트 포즈로 대신 그리지 않는다 — 풀이 이유를 오류로 남겼다(`FrameRecorder::shouldDrawBatchInPass` 가 거른다).

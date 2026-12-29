@@ -123,7 +123,7 @@ namespace sw::editor
         void onRowPressed( int32 row, const EditorTimelinePress& press ) override
         {
             // 키가 아닌 곳을 누르면 고름을 풀고, 공유 시각을 옮기는 것은 위젯 결과(패널)가 한다.
-            _panel._model.selectNotify( press._keyIndex >= 0 ? findNotifyIndex( row, press._keyIndex ) : constant::invalid_index::kInt32 );
+            _panel._model.selectNotify( press._keyIndex >= 0 ? findNotifyIndex( row, press._keyIndex ) : constant::InvalidIndex::kInt32 );
         }
 
         void onKeysMoved( float64 delta ) override
@@ -156,7 +156,7 @@ namespace sw::editor
                     return static_cast<int32>( notifyIndex );
                 ++seen;
             }
-            return constant::invalid_index::kInt32;
+            return constant::InvalidIndex::kInt32;
         }
     };
 
@@ -384,7 +384,7 @@ namespace sw::editor
     void PairedAnimationPanel::drawNotifyRows()
     {
         const PairedAnimationContentDef& content     = _model.getContent();
-        uint32                           removeIndex = constant::invalid_index::kUint32;
+        uint32                           removeIndex = constant::InvalidIndex::kUint32;
         for ( uint32 notifyIndex = 0; notifyIndex < static_cast<uint32>( content._listNotify.size() ); ++notifyIndex )
         {
             const PairedAnimationNotifyDef& notify = content._listNotify[notifyIndex];
@@ -409,7 +409,7 @@ namespace sw::editor
             if ( EditorWidgets::drawInlineButton( { EditorButtonType::SmallText, SW_LOCKEY( "EdPlugin", "Remove" ) } ) )
                 removeIndex = notifyIndex;
         }
-        if ( removeIndex != constant::invalid_index::kUint32 )
+        if ( removeIndex != constant::InvalidIndex::kUint32 )
             reportEdit( _model.removeNotify( removeIndex ) );
 
         EditorChrome::setNextItemWidthColumns( PairedAnimationPanelInternal::kNotifyNameColumns );

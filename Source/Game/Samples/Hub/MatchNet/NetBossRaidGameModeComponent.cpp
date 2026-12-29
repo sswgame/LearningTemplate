@@ -140,7 +140,7 @@ namespace sw
         for ( const int32 connectionID : _listConnection )
         {
             const int32 member    = _seatTable.assign( connectionID, BossRaidEncounter::kPartySize );
-            const bool  bSeated   = member != constant::invalid_index::kInt32;
+            const bool  bSeated   = member != constant::InvalidIndex::kInt32;
             snapshot._localMember = bSeated ? member : BossRaidSnapshot::kNoMember; // 자리가 다 찼으면 구경만 한다
             snapshot._inputAck    = bSeated ? listInputAck[static_cast<size_t>( member )] : 0u;
             _session.sendTo( connectionID, snapshot, isMatchEnded() );
@@ -164,7 +164,7 @@ namespace sw
         {
             // 공격대원은 보낸 연결의 자리가 정한다(메시지의 값을 믿지 않는다). 자리 없는 연결(구경 · 떠남 · 아직 판을 받지 못함)의 조작은 버린다
             const int32 member = _seatTable.getSeat( remote._connection );
-            if ( member == constant::invalid_index::kInt32 )
+            if ( member == constant::InvalidIndex::kInt32 )
                 continue;
             applyMemberInput( member, remote._input );
             _remoteInputCount += remote._input._bAutoPlay == SW_FALSE ? 1 : 0;

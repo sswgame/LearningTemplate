@@ -146,8 +146,8 @@ namespace sw
      */
     struct GPUSkinResultOffset
     {
-        uint32 _resultStart{ constant::invalid_index::kUint32 }; ///< 모프 풀 안 결과의 첫 원소. 결과가 없는 칸은 무효다
-        uint32 _firstVertex{ 0 };                                ///< 변형한 단계의 첫 정점(LOD 0 · 모든 단계면 0)
+        uint32 _resultStart{ constant::InvalidIndex::kUint32 }; ///< 모프 풀 안 결과의 첫 원소. 결과가 없는 칸은 무효다
+        uint32 _firstVertex{ 0 };                               ///< 변형한 단계의 첫 정점(LOD 0 · 모든 단계면 0)
     };
     static_assert( sizeof( GPUSkinResultOffset ) == 8, "스킨 칸 표의 칸은 uint2 다(binding.hlsli g_SwSkinResultOffsets)" );
 

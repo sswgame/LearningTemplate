@@ -29,7 +29,7 @@ namespace sw
     uint32 MeshSectionComponent::getSkinSlot() const
     {
         const MeshComponent* pSource = findSourceMeshComponent();
-        return pSource != nullptr ? pSource->getSkinSlot() : constant::invalid_index::kUint32;
+        return pSource != nullptr ? pSource->getSkinSlot() : constant::InvalidIndex::kUint32;
     }
 
     float32 MeshSectionComponent::getBoundsRadius() const

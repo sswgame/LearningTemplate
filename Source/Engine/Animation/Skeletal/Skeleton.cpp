@@ -50,7 +50,7 @@ namespace sw
         , _listClipRule{}
         , _listBasePath{}
         , _contentID{ IdentityToken::make() }
-        , _firstAddedBone{ constant::invalid_index::kUint32 }
+        , _firstAddedBone{ constant::InvalidIndex::kUint32 }
         , _translationRatio{ 1.0f }
         , _bPartial{ SW_FALSE }
         , _reserved{ 0 }
@@ -61,7 +61,7 @@ namespace sw
     {
         // 부모가 자식보다 뒤에 있으면 모델 공간을 한 번 훑어서 구할 수 없다. 읽을 때 걸러 낸다.
         const int32 boneCount = static_cast<int32>( _listBone.size() );
-        if ( parentIndex < constant::invalid_index::kInt32 || boneCount <= parentIndex )
+        if ( parentIndex < constant::InvalidIndex::kInt32 || boneCount <= parentIndex )
             return unexpected( Error{ ErrorType::InvalidArgument, "the parent is not an already-added bone", name.c_str() } );
         // 이름이 본을 찾는 열쇠다(`findBoneIndex` 는 첫 일치). 겹치면 리그 · 클립 트랙 · 소켓이 뒤 본을 찾지 못한다(언리얼 FBX 임포트도 같은 이름 본을 거절한다).
         if ( findBoneIndex( name ).has_value() )
@@ -143,7 +143,7 @@ namespace sw
         _listVariantState.clear();
         _listClipRule.clear();
         _listBasePath.clear();
-        _firstAddedBone   = constant::invalid_index::kUint32;
+        _firstAddedBone   = constant::InvalidIndex::kUint32;
         _translationRatio = 1.0f;
         _bPartial         = SW_FALSE;
         _contentID        = IdentityToken::make();

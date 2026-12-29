@@ -852,7 +852,7 @@ namespace sw
         for ( size_t slot = 0; slot < _listMesh.size() && bSame; ++slot )
         {
             const Mesh*  pMesh      = _listMesh[slot];
-            const uint64 generation = ( pMesh != nullptr ) ? pMesh->getGPUDeformProgramGeneration() : constant::invalid_index::kUint64;
+            const uint64 generation = ( pMesh != nullptr ) ? pMesh->getGPUDeformProgramGeneration() : constant::InvalidIndex::kUint64;
             bSame                   = _listProgramGeneration[slot] == generation;
         }
         if ( bSame )
@@ -865,7 +865,7 @@ namespace sw
             const Mesh* pMesh = _listMesh[slot];
             if ( pMesh == nullptr )
             {
-                _listProgramGeneration[slot] = constant::invalid_index::kUint64;
+                _listProgramGeneration[slot] = constant::InvalidIndex::kUint64;
                 continue;
             }
             _listProgramGeneration[slot]                   = pMesh->getGPUDeformProgramGeneration(); // 사본보다 먼저 읽는다 - 사이에 바뀌면 다음 프레임에 다시 올린다

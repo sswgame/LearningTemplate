@@ -76,7 +76,7 @@ namespace sw::editor
         , _viewModel{}
         , _viewState{}
         , _listTab{}
-        , _tabGeneration{ constant::invalid_index::kUint32 }
+        , _tabGeneration{ constant::InvalidIndex::kUint32 }
         , _targetProcessIndex{ EditorNetPlayParams::kServerProcessIndex }
     {
     }

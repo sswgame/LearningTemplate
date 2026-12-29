@@ -111,7 +111,7 @@ namespace sw
             // 레인마다 다음 일 하나를 보고 가장 이른 것부터 처리해, 콤보 순서가 시각 순이 되게 한다.
             // 순서의 키는 그 일이 일어난 시각이다(놓침은 창이 닫힌 시각). 노트 시각으로 줄 세우면 갱신을 프레임마다 한 판과 입력 시각에만 한 판(`verifyReplay`)이 다른 순서로 처리한다.
             RhythmPlaySessionInternal::DueType dueType = RhythmPlaySessionInternal::DueType::None;
-            int32                              dueLane = constant::invalid_index::kInt32;
+            int32                              dueLane = constant::InvalidIndex::kInt32;
             float32                            dueTime = 0.0f;
             float32                            dueKey  = 0.0f;
             for ( size_t laneIndex = 0; laneIndex < _listLane.size(); ++laneIndex )
@@ -179,7 +179,7 @@ namespace sw
                 case RhythmPlaySessionInternal::DueType::TailComplete:
                 {
                     const int32 noteIndex = lane._holdingNote;
-                    lane._holdingNote     = constant::invalid_index::kInt32;
+                    lane._holdingNote     = constant::InvalidIndex::kInt32;
                     applyJudgment( noteIndex, &_judge.getWindows().front(), 0.0f, true );
                     break;
                 }
@@ -223,7 +223,7 @@ namespace sw
         if ( queue._holdingNote < 0 )
             return;
         const int32 noteIndex = queue._holdingNote;
-        queue._holdingNote    = constant::invalid_index::kInt32;
+        queue._holdingNote    = constant::InvalidIndex::kInt32;
         // 끝보다 먼저 뗐다. 끝 시각에 판정하고, 창 밖으로 이르면 Miss 이다.
         const RhythmNote&  note   = _pChart->getNotes()[static_cast<size_t>( noteIndex )];
         const TimingResult result = _judge.judge( computeTargetEndTime( note ), time );
@@ -262,7 +262,7 @@ namespace sw
             io.value( lane._holdingNote );
             if ( io.isWriting() )
                 continue;
-            if ( io.validate( cursor <= lane._listNoteIndex.size() && constant::invalid_index::kInt32 <= lane._holdingNote ) == false )
+            if ( io.validate( cursor <= lane._listNoteIndex.size() && constant::InvalidIndex::kInt32 <= lane._holdingNote ) == false )
                 return;
             // 누르고 있는 노트는 이 레인에서 방금 머리를 판정한 롱노트이다(`pressInternal`). 보통 노트나 아직 안 온 노트를 들면 끝 판정만 공짜로 받는다.
             const bool bHoldsJudgedNote = lane._holdingNote >= 0 && cursor > 0 && lane._listNoteIndex[cursor - 1] == lane._holdingNote;

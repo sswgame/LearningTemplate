@@ -83,7 +83,7 @@ namespace sw
         PROPERTY()
         uint32 _tick{ 0 };
         PROPERTY( Min = -1, Max = 255 )
-        int32 _killerCarrying{ constant::invalid_index::kInt32 };
+        int32 _killerCarrying{ constant::InvalidIndex::kInt32 };
         PROPERTY()
         MatchPhase _phase{ MatchPhase::Waiting };
         PROPERTY( Min = 0, Max = 1 )

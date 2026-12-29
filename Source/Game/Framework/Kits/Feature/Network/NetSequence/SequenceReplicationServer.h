@@ -136,7 +136,7 @@ namespace sw
             GameObjectHandle        _activator{};
             NetObjectID             _directorNetID{ 0 }; ///< 클라이언트가 틀 씬 디렉터의 번호(트리거의 `getSequence`)
             NetObjectID             _activatorNetID{ 0 };
-            int32                   _targetConnection{ constant::invalid_index::kInt32 }; ///< `Activator` 재생의 대상 연결(없으면 원격에 보낼 곳이 없다)
+            int32                   _targetConnection{ constant::InvalidIndex::kInt32 }; ///< `Activator` 재생의 대상 연결(없으면 원격에 보낼 곳이 없다)
             SequenceTriggerAudience _audience{ SequenceTriggerAudience::Everyone };
         };
 

@@ -116,7 +116,7 @@ namespace sw
             *pOutInfo = info;
             // 덧붙인 조건이 어긋났으면 부르는 쪽의 트랜잭션에는 그 번호가 없다 — 알 수 없음(-1)으로 준다
             if ( info._conflictIndex >= static_cast<int32>( listWrite.size() ) )
-                pOutInfo->_conflictIndex = constant::invalid_index::kInt32;
+                pOutInfo->_conflictIndex = constant::InvalidIndex::kInt32;
         }
         return committed;
     }

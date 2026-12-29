@@ -109,7 +109,7 @@ namespace sw
             const auto pushNamed = [&push, &ordinal, &cmd]( bool bBound, RHITextureSRVIndex srv )
             {
                 // 걸지 않는 칸(빠진 입력 · 버린 기록)은 무효 번호다 — 셰이더가 기본값을 쓴다. 칸 차례는 그래도 하나 넘긴다.
-                push( bBound ? static_cast<uint32>( cmd.bindComputeTextureParameter( RHITextureParameter::makeMaterialSlot( ordinal ), srv ) ) : constant::invalid_index::kUint32 );
+                push( bBound ? static_cast<uint32>( cmd.bindComputeTextureParameter( RHITextureParameter::makeMaterialSlot( ordinal ), srv ) ) : constant::InvalidIndex::kUint32 );
                 ++ordinal;
             };
             const RenderGraphPassDesc::ResolvedAttachment& target = input._listDeclaredColor[0];

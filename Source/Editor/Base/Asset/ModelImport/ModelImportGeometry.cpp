@@ -687,7 +687,7 @@ namespace sw::editor
         // 원본 정점을 처음 쓰인 순서로 한 번씩 싣는다(정점 읽기 순서가 삼각형 순서를 따른다 — meshopt 의 정점 가져오기 최적화와 같은 순서).
         // 노멀이 없는 원본 정점만 삼각형마다 나눈다 — 면 노멀이 삼각형마다 다르다. 형상 정점 순서(`CharacterMeshUtil::makeWeldedGeometry`)는
         // 풀어 쓰던 때와 같다: 위치가 처음 나오는 모서리에서 그 정점이 처음 만들어진다.
-        vector<uint32> listSourceToOutput( inoutMesh._listVertex.size(), constant::invalid_index::kUint32 );
+        vector<uint32> listSourceToOutput( inoutMesh._listVertex.size(), constant::InvalidIndex::kUint32 );
         vector<uint32> listOutputSource; // 출력 정점마다 원본 정점(모프 차이를 옮길 때 쓴다)
         outData._listVertex.reserve( inoutMesh._listVertex.size() );
         outData._listIndex.reserve( listIndex.size() );
@@ -702,7 +702,7 @@ namespace sw::editor
             {
                 const uint32 source  = listIndex[triangleStart + corner];
                 const bool   bShared = arrCorner[corner]->_bHasNormal;
-                if ( bShared && listSourceToOutput[source] != constant::invalid_index::kUint32 )
+                if ( bShared && listSourceToOutput[source] != constant::InvalidIndex::kUint32 )
                 {
                     outData._listIndex.push_back( listSourceToOutput[source] );
                     continue;

@@ -35,9 +35,9 @@ namespace sw
         PROPERTY( LooseNumber, Name = "purchaseTimeMillis" )
         int64 _purchaseTime{ 0 };
         PROPERTY( Required, Name = "purchaseState" )
-        int32 _purchaseState{ constant::invalid_index::kInt32 };
+        int32 _purchaseState{ constant::InvalidIndex::kInt32 };
         PROPERTY( Name = "purchaseType" )
-        int32 _purchaseType{ constant::invalid_index::kInt32 }; ///< 테스트 구매에만 있다
+        int32 _purchaseType{ constant::InvalidIndex::kInt32 }; ///< 테스트 구매에만 있다
         PROPERTY( Name = "acknowledgementState" )
         int32 _acknowledgementState{ 0 }; ///< 말하지 않으면 확인 전으로 본다 — 확인된 구매를 다시 알리면 스토어가 거절할 뿐이지만, 알리지 않은 구매는 사흘 뒤 환불되고 지급한 재화를 거둔다
         PROPERTY( Name = "quantity" )

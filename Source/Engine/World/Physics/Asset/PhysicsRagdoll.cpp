@@ -27,7 +27,7 @@ namespace sw
                 for ( size_t boneIndex = 0; boneIndex < boneCount; ++boneIndex )
                 {
                     const int32 parent = skeleton._listParentIndex[boneIndex];
-                    if ( parent >= static_cast<int32>( boneIndex ) || parent < constant::invalid_index::kInt32 )
+                    if ( parent >= static_cast<int32>( boneIndex ) || parent < constant::InvalidIndex::kInt32 )
                     {
                         SW_LOG_ERROR_ID( "PhysicsRagdoll.RagdollSkeletonBoneParent", "Ragdoll skeleton bone %# has parent %# - parents must come before their children", boneIndex, parent );
                         return false;
@@ -72,7 +72,7 @@ namespace sw
         const size_t boneCount = skeleton._listBoneName.size();
         const size_t bodyCount = asset._listBody.size();
         outRagdoll._listBodyOfBone.assign( boneCount, nullopt );
-        outRagdoll._listBoneIndex.assign( bodyCount, int32{ constant::invalid_index::kInt32 } );
+        outRagdoll._listBoneIndex.assign( bodyCount, int32{ constant::InvalidIndex::kInt32 } );
         for ( size_t bodyIndex = 0; bodyIndex < bodyCount; ++bodyIndex )
         {
             const optional<uint32> boneIndex = VectorUtil::findIndex<uint32>( skeleton._listBoneName, asset._listBody[bodyIndex]._bone );

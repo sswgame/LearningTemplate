@@ -186,7 +186,7 @@ namespace sw
         , _pTrack{ nullptr }
         , _items{}
         , _pGhost{ nullptr }
-        , _ghostRacer{ constant::invalid_index::kInt32 }
+        , _ghostRacer{ constant::InvalidIndex::kInt32 }
     {
     }
 
@@ -226,7 +226,7 @@ namespace sw
         _listItemBoxTimer.clear();
         _listItemBoxTimer.resize( track.getItemBoxPositions().size() );
         _pGhost     = nullptr;
-        _ghostRacer = constant::invalid_index::kInt32;
+        _ghostRacer = constant::InvalidIndex::kInt32;
         _raceStep   = KartStepCount{};
         _countdown.clear();
         _bestLapTime.reset();
@@ -1210,7 +1210,7 @@ namespace sw
             for ( const ProjectileState& projectile : _projectiles.getProjectiles() )
             {
                 // 아이템 종류는 정의 id 가 정한다(빈 id 는 아이템이 아니다).
-                io.validate( projectile._defID.empty() == false && isKnownItem( projectile._defID ) && constant::invalid_index::kInt32 <= projectile._owner.toIndex() && projectile._owner.toIndex() < racerCount && constant::invalid_index::kInt32 <= projectile._target.toIndex() &&
+                io.validate( projectile._defID.empty() == false && isKnownItem( projectile._defID ) && constant::InvalidIndex::kInt32 <= projectile._owner.toIndex() && projectile._owner.toIndex() < racerCount && constant::InvalidIndex::kInt32 <= projectile._target.toIndex() &&
                              projectile._target.toIndex() < racerCount );
             }
         }
@@ -1422,10 +1422,10 @@ namespace sw
         , _pTrack{ nullptr }
         , _frameIndex{ 0 }
         , _boostIndex{ 0 }
-        , _lastBoostPad{ constant::invalid_index::kInt32 }
+        , _lastBoostPad{ constant::InvalidIndex::kInt32 }
         , _baseSettings{}
         , _coinCount{ 0 }
-        , _lastCoin{ constant::invalid_index::kInt32 }
+        , _lastCoin{ constant::InvalidIndex::kInt32 }
     {
     }
 
@@ -1435,10 +1435,10 @@ namespace sw
         _pTrack       = &track;
         _frameIndex   = 0;
         _boostIndex   = 0;
-        _lastBoostPad = constant::invalid_index::kInt32;
+        _lastBoostPad = constant::InvalidIndex::kInt32;
         _baseSettings = settings;
         _coinCount    = 0;
-        _lastCoin     = constant::invalid_index::kInt32;
+        _lastCoin     = constant::InvalidIndex::kInt32;
         _motor.setSettings( settings );
         _motor.setGround( &track );
         _motor.reset( ghost.getStartPosition(), ghost.getStartYaw() );

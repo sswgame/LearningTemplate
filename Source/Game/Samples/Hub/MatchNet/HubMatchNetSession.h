@@ -84,9 +84,9 @@ namespace sw
     class HubRemoteSeatTable
     {
     public:
-        /** @brief @p connectionID 의 자리입니다. 없으면 @p seatCount 안의 빈 번호를 맡깁니다. 자리가 다 찼으면 `constant::invalid_index::kInt32` 입니다. */
+        /** @brief @p connectionID 의 자리입니다. 없으면 @p seatCount 안의 빈 번호를 맡깁니다. 자리가 다 찼으면 `constant::InvalidIndex::kInt32` 입니다. */
         int32 assign( int32 connectionID, int32 seatCount );
-        /** @brief @p connectionID 의 자리입니다. 맡은 적이 없으면 `constant::invalid_index::kInt32` 입니다. */
+        /** @brief @p connectionID 의 자리입니다. 맡은 적이 없으면 `constant::InvalidIndex::kInt32` 입니다. */
         int32 getSeat( int32 connectionID ) const;
         bool  isSeated( int32 seat ) const { return VectorUtil::containsBy<&RemoteSeat::_seat>( _listSeat, seat ); }
         void  release( int32 connectionID ) { (void)VectorUtil::removeSingleBy<&RemoteSeat::_connection>( _listSeat, connectionID ); }

@@ -372,17 +372,17 @@ namespace sw
         if ( pCatalog == nullptr )
         {
             SW_LOG_ERROR_ID( "ActionCombatRoom.MonsterNoMonsterCatalogRegistered", "Monster '%#': no MonsterCatalog is registered as a game service - the action room does not spawn it", monsterID.c_str() );
-            return constant::invalid_index::kInt32;
+            return constant::InvalidIndex::kInt32;
         }
         const MonsterDef* pFound = pCatalog->find( monsterID );
         if ( pFound == nullptr )
         {
             SW_LOG_ERROR_ID( "Action.RoomMonsterNotInCatalog", "Monster '%#' is not in the monster catalog - the action room does not spawn it", monsterID.c_str() );
-            return constant::invalid_index::kInt32;
+            return constant::InvalidIndex::kInt32;
         }
         vector<ResolvedShot> listShot;
         if ( ActionCombatRoomInternal::tryResolveShots( *pFound, listShot ) == false )
-            return constant::invalid_index::kInt32;
+            return constant::InvalidIndex::kInt32;
         if ( pFound->_patternID.empty() == false )
         {
             // 패턴 표는 이번 싸움의 첫 패턴 종에서 통째로 한 번 뜬다 — 뒤에 더하지 않으므로 두뇌가 빌린 패턴의 주소가 바뀌지 않고, 싸움 도중 카탈로그를 다시 읽어도 그대로다.
@@ -391,7 +391,7 @@ namespace sw
             if ( _pPatternTable->find( pFound->_patternID ) == nullptr )
             {
                 SW_LOG_ERROR_ID( "ActionCombatRoom.PatternNotInCatalog", "몬스터 '%#' 의 패턴 '%#' 이 몬스터 표에 없다 - 액션 룸이 세우지 않는다", monsterID.c_str(), pFound->_patternID.c_str() );
-                return constant::invalid_index::kInt32;
+                return constant::InvalidIndex::kInt32;
             }
         }
         _listMonsterDef.push_back( *pFound );

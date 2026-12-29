@@ -47,7 +47,7 @@ namespace sw::editor
     public:
         REFLECT_BODY( DevReflect );
         /** @brief 렌더 슬롯이 없음을 뜻하는 값입니다. */
-        static constexpr uint32 kInvalidSlot = constant::invalid_index::kUint32;
+        static constexpr uint32 kInvalidSlot = constant::InvalidIndex::kUint32;
         // 슬롯 수는 인플라이트 프레임 수와 같은 개념이므로 constant::render::kMaxFrameCountInFlight 를 직접 쓴다. 별칭을 두지 않는다.
         static_assert( constant::render::kMaxFrameCountInFlight >= 2, "draw 스냅샷은 최소 2개(더블 버퍼) 이상이어야 합니다." );
 

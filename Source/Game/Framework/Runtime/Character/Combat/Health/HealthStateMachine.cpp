@@ -275,7 +275,7 @@ namespace sw
     void HealthStateMachine::clearRevive( bool bKeepProgress )
     {
         _bReviving        = SW_FALSE;
-        _reviverID        = constant::invalid_index::kInt32;
+        _reviverID        = constant::InvalidIndex::kInt32;
         _reviveSpeedScale = 1.0f;
         if ( bKeepProgress == false )
             _reviveElapsed = 0.0f;

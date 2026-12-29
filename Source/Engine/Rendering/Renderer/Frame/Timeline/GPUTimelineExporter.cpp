@@ -131,7 +131,7 @@ namespace sw
         for ( size_t passIndex = 0; passIndex < listPassSite.size(); ++passIndex )
         {
             const uint32 beginSlot = GPUTimestampSlotLayout::findPassSlot( passIndex );
-            if ( beginSlot == constant::invalid_index::kUint32 )
+            if ( beginSlot == constant::InvalidIndex::kUint32 )
                 break;
             int64      beginNanos{ 0 };
             int64      endNanos{ 0 };
@@ -151,7 +151,7 @@ namespace sw
         for ( size_t framePassIndex = 0; framePassIndex < listFramePassSite.size(); ++framePassIndex )
         {
             const uint32 beginSlot = GPUTimestampSlotLayout::findFramePassSlot( framePassIndex );
-            if ( beginSlot == constant::invalid_index::kUint32 )
+            if ( beginSlot == constant::InvalidIndex::kUint32 )
                 break;
             int64      beginNanos{ 0 };
             int64      endNanos{ 0 };

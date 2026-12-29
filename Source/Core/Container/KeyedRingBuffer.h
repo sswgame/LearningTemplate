@@ -117,7 +117,7 @@ namespace sw
         static_assert( kWraps == false || kIsFixed, "a wrapping key needs a fixed power-of-2 capacity (a divisor of the key space)" );
 
     public:
-        static constexpr uint32 kEmpty = constant::invalid_index::kUint32;
+        static constexpr uint32 kEmpty = constant::InvalidIndex::kUint32;
 
         KeyedRingBuffer()
             : _listEntry{}

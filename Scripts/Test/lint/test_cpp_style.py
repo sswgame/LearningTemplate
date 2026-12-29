@@ -56,7 +56,7 @@ def _problem_lines(source: str, header: str = HEADER) -> list[int]:
 
 class PropertyCtorDefaultTest(unittest.TestCase):
     def test_constant_in_init_list_is_flagged(self) -> None:
-        source = "Turret::Turret()\n    : _speed{ 3.5f }\n    , _index( constant::invalid_index::kInt32 )\n{\n}\n"
+        source = "Turret::Turret()\n    : _speed{ 3.5f }\n    , _index( constant::InvalidIndex::kInt32 )\n{\n}\n"
         self.assertEqual(_problem_lines(source), [2, 3])
 
     def test_repeating_declaration_default_is_flagged(self) -> None:

@@ -351,7 +351,7 @@ namespace sw
         , _id{ 0 }
         , _payload{ 0 }
         , _owner{}
-        , _team{ constant::invalid_index::kInt32 }
+        , _team{ constant::InvalidIndex::kInt32 }
         , _target{}
         , _pierceLeft{ 0 }
         , _bounceLeft{ 0 }

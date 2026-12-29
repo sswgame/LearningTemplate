@@ -56,7 +56,7 @@ namespace sw
         /** @brief 이 전송 쪽 연결 하나 — 어느 링크의 어느 쪽인지(칸 번호 + 세대는 `SlotHandleTable` 이 든다). */
         struct LoopbackHandleSlot
         {
-            int32 _linkIndex{ constant::invalid_index::kInt32 };
+            int32 _linkIndex{ constant::InvalidIndex::kInt32 };
             uint8 _side{ 0 };
         };
 

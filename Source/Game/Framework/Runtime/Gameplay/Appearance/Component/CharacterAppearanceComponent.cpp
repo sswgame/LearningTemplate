@@ -409,7 +409,7 @@ namespace sw
         , _fitTablesReload{}
         , _fitPartReload{}
         , _checkedReloadEpoch{ 0 }
-        , _bodyPart{ constant::invalid_index::kInt32 }
+        , _bodyPart{ constant::InvalidIndex::kInt32 }
         , _bPartsVisible{ SW_TRUE }
         , _bMergeParts{ SW_FALSE }
         , _bAssembleScheduled{ SW_FALSE }
@@ -427,8 +427,8 @@ namespace sw
         , _surface{}
         , _surfaceBinding{}
         , _loadedSurfaceChannels{}
-        , _surfaceAppliedRevision{ constant::invalid_index::kUint64 }
-        , _socketPoseRevision{ constant::invalid_index::kUint64 }
+        , _surfaceAppliedRevision{ constant::InvalidIndex::kUint64 }
+        , _socketPoseRevision{ constant::InvalidIndex::kUint64 }
         , _surfaceRegionCount{ 0 }
         , _skinBake{}
         , _syncedPartsKey{}
@@ -1346,7 +1346,7 @@ namespace sw
         _bodyBonesCapture = _bodyBindBones;                          // 맞바꾸는 짝이라 바인드 로컬도 같아야 한다
         (void)CharacterPoseUtil::copyUnitPose( *pBody, _bodyBones ); // 포즈가 아직 없으면 바인드 본 그대로 소켓을 계산한다
         _bBodyPoseCaptured  = SW_FALSE;                              // 마무리 중의 콜백이 다시 입히면 그 전의 캡처는 버린다
-        _socketPoseRevision = constant::invalid_index::kUint64;      // 부품 · 소켓 표가 바뀌었다 — 본이 그대로여도 다음 마무리가 한 번 다시 놓는다
+        _socketPoseRevision = constant::InvalidIndex::kUint64;       // 부품 · 소켓 표가 바뀌었다 — 본이 그대로여도 다음 마무리가 한 번 다시 놓는다
         ValidationContext socketIssues;
         // 캐시는 쥔 소켓을 다시 읽지 않는다. 비우는 자리가 조립 하나라야 대조를 거치지 않은 조립(풀에서 꺼냄)도 새 파일을 읽는다.
         if ( _socketCache.isStale() )
@@ -1434,7 +1434,7 @@ namespace sw
             return static_cast<int32>( partIndex );
         }
         SW_LOG_WARNING_ID( "CharacterAppearance.AppearanceNoBodyPart", "Appearance '%#' has no body part (a Skinned part without an owner)", _presetID.c_str() );
-        return constant::invalid_index::kInt32;
+        return constant::InvalidIndex::kInt32;
     }
 
     const AppearanceDatabase* CharacterAppearanceComponent::findDatabase() const
@@ -1645,7 +1645,7 @@ namespace sw
         vector<uint8>       listPartCovered( _state.getResolved()._listPart.size(), SW_FALSE );
         for ( const SpawnedPart& spawned : _listSpawnedPart )
         {
-            int32 matched = constant::invalid_index::kInt32;
+            int32 matched = constant::InvalidIndex::kInt32;
             for ( size_t partIndex = 0; partIndex < _state.getResolved()._listPart.size(); ++partIndex )
             {
                 const ResolvedPart& candidate  = _state.getResolved()._listPart[partIndex];
@@ -1936,7 +1936,7 @@ namespace sw
         _surface.initialize( *pChannels, MathUtil::max( regionCount, 1u ), partCount );
         _loadedSurfaceChannels  = _surfaceChannelsPath.path();
         _surfaceRegionCount     = regionCount;
-        _surfaceAppliedRevision = constant::invalid_index::kUint64;
+        _surfaceAppliedRevision = constant::InvalidIndex::kUint64;
     }
 
     void CharacterAppearanceComponent::clearSurfaceState()
@@ -1945,7 +1945,7 @@ namespace sw
         _surface = CharacterSurfaceState{};
         _loadedSurfaceChannels.clear();
         _surfaceRegionCount     = 0;
-        _surfaceAppliedRevision = constant::invalid_index::kUint64;
+        _surfaceAppliedRevision = constant::InvalidIndex::kUint64;
     }
 
     void CharacterAppearanceComponent::applySurface( GameObjectManager& manager, bool bForce )
@@ -2054,7 +2054,7 @@ namespace sw
         const CharacterLODSettings*          _pLODSettings{ nullptr };
         uint64                               _bakeKey{ 0 };
         uint64                               _mergedKey{ 0 };
-        int32                                _bodyPart{ constant::invalid_index::kInt32 };
+        int32                                _bodyPart{ constant::InvalidIndex::kInt32 };
         bool                                 _bPreview{ false };
         bool                                 _bBakeCached{ false }; ///< 구운 메시를 캐시에서 받았다(굽지 않는다)
         // 입력이자 결과

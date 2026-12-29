@@ -167,7 +167,7 @@ namespace sw
      *          큐는 머리 위치가 앞으로만 가는 배열이라 꺼낸 셀도 남는다. `getVisitOrder` 가 방문 순서를 그대로 돌려준다.
      * @code
      *     _search.begin( topology.getCellCount() );
-     *     _search.visit( topology.toIndex( start ), constant::invalid_index::kInt32 );
+     *     _search.visit( topology.toIndex( start ), constant::InvalidIndex::kInt32 );
      *     while ( _search.hasNext() )
      *     {
      *         const int32 index = _search.popNext();
@@ -186,7 +186,7 @@ namespace sw
             if ( _listGeneration.size() < count )
             {
                 _listGeneration.resize( count, 0u );
-                _listParent.resize( count, constant::invalid_index::kInt32 );
+                _listParent.resize( count, constant::InvalidIndex::kInt32 );
             }
             ++_generation;
             if ( _generation == 0u )

@@ -108,7 +108,7 @@ namespace sw
 
         REFLECT_BODY();
         /** @brief 등록되지 않았다는 표시입니다. */
-        static constexpr uint32 kNotRegistered = constant::invalid_index::kUint32;
+        static constexpr uint32 kNotRegistered = constant::InvalidIndex::kUint32;
 
         explicit PhysicsComponent( GameObject& owner, PhysicsComponentPhase phase );
         ~PhysicsComponent() override = default;

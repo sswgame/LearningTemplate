@@ -362,10 +362,10 @@ namespace sw::editor
         uint32                            _snapshotRevision{ 0 }; ///< `_listEnabledSnapshot` 을 낸 때의 `_commandRevision`. 다르면 값 묶음이 낡았다
         vector<uint64>                    _listEnabledNanos;      ///< `-gv_editorCommandTimes` 가 모으는 조건마다의 판정 시간 합(명령 인덱스 순)
         uint32                            _timedPublishCount{ 0 };
-        uint32                            _syncedGeneration{ constant::invalid_index::kUint32 };   ///< 마지막으로 맞춘 커맨드 등록 세대
-        uint32                            _syncedTextRevision{ constant::invalid_index::kUint32 }; ///< 마지막으로 푼 현지화 글 판(언어 · 표가 바뀌면 명령 글을 다시 푼다)
-        LockedSwapQueue<RequestedCommand> _requestedQueue;                                         ///< `request` 가 넘긴 씬 편집 명령(요청 순서). UI 가 넣고 게임 스레드가 꺼낸다
-        vector<RequestedCommand>          _listRunning;                                            ///< 이번 게임 단계가 실행하는 명령(게임 스레드만 — 프레임마다 재사용)
+        uint32                            _syncedGeneration{ constant::InvalidIndex::kUint32 };   ///< 마지막으로 맞춘 커맨드 등록 세대
+        uint32                            _syncedTextRevision{ constant::InvalidIndex::kUint32 }; ///< 마지막으로 푼 현지화 글 판(언어 · 표가 바뀌면 명령 글을 다시 푼다)
+        LockedSwapQueue<RequestedCommand> _requestedQueue;                                        ///< `request` 가 넘긴 씬 편집 명령(요청 순서). UI 가 넣고 게임 스레드가 꺼낸다
+        vector<RequestedCommand>          _listRunning;                                           ///< 이번 게임 단계가 실행하는 명령(게임 스레드만 — 프레임마다 재사용)
     };
 
     /**

@@ -54,7 +54,7 @@ namespace sw
 
     void TurnOrderDemoComponent::advanceTurn()
     {
-        _currentCombatant = _order.next().value_or( constant::invalid_index::kInt32 );
+        _currentCombatant = _order.next().value_or( constant::InvalidIndex::kInt32 );
         refreshState();
     }
 

@@ -290,7 +290,7 @@ namespace sw::editor
         PendingRowEdit                                      _pendingEdit;              ///< 미룬 편집
         uint32                                              _pendingEditRowID;         ///< 미룬 편집의 행(컨테이너 편집은 컨테이너 행)
         uint32                                              _pendingEditIndex;         ///< 미룬 편집의 원소 · 항목 자리
-        uint32                                              _measureRowID;             ///< 높이를 재는 중인 깊이 0 행. `constant::invalid_index::kUint32` 면 없다
+        uint32                                              _measureRowID;             ///< 높이를 재는 중인 깊이 0 행. `constant::InvalidIndex::kUint32` 면 없다
         float32                                             _measureStartY;            ///< 그 행이 시작한 높이(칸 여백 안)
         OpenAllRequest                                      _openAllRequest;           ///< 이번 프레임의 모두 펼치기 · 접기 요청
         uint8                                               _bFavoritesOnly    : 1;    ///< 다음 `drawTargetProperties` 한 번만 즐겨찾기 프로퍼티로 거른다

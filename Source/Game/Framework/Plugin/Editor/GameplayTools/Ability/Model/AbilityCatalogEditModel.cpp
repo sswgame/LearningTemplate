@@ -41,8 +41,8 @@ namespace sw::editor
         : _attribute{}
         , _label{}
         , _targetID{}
-        , _from{ constant::invalid_index::kInt32 }
-        , _element{ constant::invalid_index::kInt32 }
+        , _from{ constant::InvalidIndex::kInt32 }
+        , _element{ constant::InvalidIndex::kInt32 }
         , _target{}
         , _targetType{ AbilityEntryType::Effect }
         , _bRequired{ SW_FALSE }

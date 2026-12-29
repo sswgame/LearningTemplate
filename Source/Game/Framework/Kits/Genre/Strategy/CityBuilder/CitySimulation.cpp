@@ -55,7 +55,7 @@ namespace sw
                 for ( const hashed_string& id : listID )
                 {
                     const optional<size_t> index = VectorUtil::findIndexBy<&TDef::_id>( listDef, id );
-                    listIndex.push_back( index.has_value() ? static_cast<int32>( *index ) : constant::invalid_index::kInt32 );
+                    listIndex.push_back( index.has_value() ? static_cast<int32>( *index ) : constant::InvalidIndex::kInt32 );
                 }
                 return listIndex;
             }
@@ -85,7 +85,7 @@ namespace sw
                 if ( building._pDef == nullptr )
                     return false;
                 const CityBuildingDef& def         = *building._pDef;
-                const bool             bPlaceValid = topology.isRectInside( building._origin, int2{ def._size, def._size } ) && ( building.hasRoadAccess() ? topology.isInside( building._accessTile ) : building._accessTile == int2{ constant::invalid_index::kInt32, constant::invalid_index::kInt32 } );
+                const bool             bPlaceValid = topology.isRectInside( building._origin, int2{ def._size, def._size } ) && ( building.hasRoadAccess() ? topology.isInside( building._accessTile ) : building._accessTile == int2{ constant::InvalidIndex::kInt32, constant::InvalidIndex::kInt32 } );
                 const bool             bTimeValid  = 0.0f <= building._productionProgress && 0.0f <= building._evolveTimer && 0.0f <= building._devolveTimer; // 간격 시계(Countdown)는 늦음을 음수로 싣는다
                 const bool             bJobValid   = 0.0f <= building._efficiency && building._efficiency <= 1.0f && 0 <= building._assignedWorkers && building._assignedWorkers <= def._workers && 0 <= building._activeWalkerCount;
                 const int32            levelCount  = static_cast<int32>( catalog.getHouseLevels().size() );
@@ -99,9 +99,9 @@ namespace sw
                 const int32 buildingCount = static_cast<int32>( listBuilding.size() );
                 for ( const CityTile& tile : listTile )
                 {
-                    const bool bIndexValid = constant::invalid_index::kInt32 <= tile._buildingIndex && tile._buildingIndex < buildingCount && ( tile._buildingIndex < 0 || listBuilding[static_cast<size_t>( tile._buildingIndex )]._bAlive != SW_FALSE );
+                    const bool bIndexValid = constant::InvalidIndex::kInt32 <= tile._buildingIndex && tile._buildingIndex < buildingCount && ( tile._buildingIndex < 0 || listBuilding[static_cast<size_t>( tile._buildingIndex )]._bAlive != SW_FALSE );
                     // 도로 위에는 건물을 짓지 못한다(`placeBuilding`).
-                    const bool bComponentValid = constant::invalid_index::kInt32 <= tile._roadComponent && tile._roadComponent < static_cast<int32>( listTile.size() ); // 조각 수만큼 공급망 표를 잡는다
+                    const bool bComponentValid = constant::InvalidIndex::kInt32 <= tile._roadComponent && tile._roadComponent < static_cast<int32>( listTile.size() ); // 조각 수만큼 공급망 표를 잡는다
                     const bool bRoadValid      = tile._bRoad <= SW_TRUE && bComponentValid && ( tile._bRoad == SW_FALSE || tile._buildingIndex < 0 );
                     if ( bIndexValid == false || bRoadValid == false )
                         return false;
@@ -135,7 +135,7 @@ namespace sw
                     return true;
                 const bool bHomeAlive       = walker._homeBuilding >= 0 && listBuilding[static_cast<size_t>( walker._homeBuilding )]._bAlive != SW_FALSE;
                 const bool bTargetAlive     = walker._targetBuilding < 0 || listBuilding[static_cast<size_t>( walker._targetBuilding )]._bAlive != SW_FALSE;
-                const bool bTilesValid      = topology.isInside( walker._tile ) && topology.isInside( walker._nextTile ) && ( walker._previousTile == int2{ constant::invalid_index::kInt32, constant::invalid_index::kInt32 } || topology.isInside( walker._previousTile ) );
+                const bool bTilesValid      = topology.isInside( walker._tile ) && topology.isInside( walker._nextTile ) && ( walker._previousTile == int2{ constant::InvalidIndex::kInt32, constant::InvalidIndex::kInt32 } || topology.isInside( walker._previousTile ) );
                 const bool bLinksValid      = bHomeAlive && bTargetAlive && bTilesValid;
                 const bool bProgressInvalid = walker._progress < 0.0f || 1.0f <= walker._progress;
                 if ( bLinksValid == false || bProgressInvalid )
@@ -229,7 +229,7 @@ namespace sw
     int32 CitySimulation::getRoadComponent( const int2& tile ) const
     {
         const CityTile* pTile = findTile( tile._x, tile._y );
-        return pTile != nullptr ? pTile->_roadComponent : constant::invalid_index::kInt32;
+        return pTile != nullptr ? pTile->_roadComponent : constant::InvalidIndex::kInt32;
     }
 
     // ------------------------------------------------------------------------------
@@ -453,7 +453,7 @@ namespace sw
         listDemand.assign( listSupply.size(), 0.0f );
         for ( const CityBuilding& building : _listBuilding )
         {
-            const int32 component = building._bAlive != SW_FALSE ? getRoadComponent( building._accessTile ) : constant::invalid_index::kInt32;
+            const int32 component = building._bAlive != SW_FALSE ? getRoadComponent( building._accessTile ) : constant::InvalidIndex::kInt32;
             if ( component < 0 )
                 continue;
             const size_t first = static_cast<size_t>( component ) * utilityCount;
@@ -564,7 +564,7 @@ namespace sw
         CityBuilding& building = _listBuilding[static_cast<size_t>( index )];
         GridTopology::forEachCellInRect( building._origin, int2{ building._pDef->_size, building._pDef->_size },
                                          [this]( int32 cellX, int32 cellY )
-        { _listTile[_topology.toOffset( cellX, cellY )]._buildingIndex = constant::invalid_index::kInt32; } );
+        { _listTile[_topology.toOffset( cellX, cellY )]._buildingIndex = constant::InvalidIndex::kInt32; } );
         _land.releaseRect( building._origin._x, building._origin._y, building._origin._x + building._pDef->_size - 1, building._origin._y + building._pDef->_size - 1 );
         building._bAlive     = SW_FALSE;
         building._population = 0;
@@ -581,7 +581,7 @@ namespace sw
     void CitySimulation::refreshAccess( CityBuilding& building ) const
     {
         // 둘레 한 셀 안의 도로를 찾는다(대각선은 제외). 집은 파라오처럼 두 셀 안이면 된다.
-        building._accessTile  = int2{ constant::invalid_index::kInt32, constant::invalid_index::kInt32 };
+        building._accessTile  = int2{ constant::InvalidIndex::kInt32, constant::InvalidIndex::kInt32 };
         const int32 size      = building._pDef->_size;
         const int32 reach     = building.isHouse() ? 2 : 1;
         int32       bestScore = 1 << 30;
@@ -610,7 +610,7 @@ namespace sw
     {
         for ( CityTile& tile : _listTile )
         {
-            tile._roadComponent = constant::invalid_index::kInt32;
+            tile._roadComponent = constant::InvalidIndex::kInt32;
         }
         // 도로 조각마다 너비 우선 탐색을 한다. 큐는 길 찾기와 같은 재사용 스크래치를 쓰고, 조각 번호가 타일의 "봤다" 표시를 겸한다.
         int32 component = 0;
@@ -623,7 +623,7 @@ namespace sw
                     continue;
                 seed._roadComponent = component;
                 _roadSearch.begin( _topology.getCellCount() );
-                _roadSearch.visit( _topology.toIndex( x, y ), constant::invalid_index::kInt32 );
+                _roadSearch.visit( _topology.toIndex( x, y ), constant::InvalidIndex::kInt32 );
                 while ( _roadSearch.hasNext() )
                 {
                     const int32 index = _roadSearch.popNext();
@@ -915,7 +915,7 @@ namespace sw
         // 타일 표시, 부모, 큐는 재사용 스크래치에 둔다. 일꾼을 내보낼 때마다 W x H 를 새로 할당하지 않기 위해서다.
         const int32 goal = _topology.toIndex( to );
         _roadSearch.begin( _topology.getCellCount() );
-        _roadSearch.visit( _topology.toIndex( from ), constant::invalid_index::kInt32 );
+        _roadSearch.visit( _topology.toIndex( from ), constant::InvalidIndex::kInt32 );
         while ( _roadSearch.hasNext() )
         {
             const int32 index = _roadSearch.popNext();
@@ -1363,7 +1363,7 @@ namespace sw
                 tile._zone = static_cast<uint8>( listZoneRow[static_cast<size_t>( tile._zone - 1 )] + 1 );
         },
             []( const CityTile& tile )
-        { return tile._buildingIndex == constant::invalid_index::kInt32 && tile._bRoad == SW_FALSE; } );
+        { return tile._buildingIndex == constant::InvalidIndex::kInt32 && tile._bRoad == SW_FALSE; } );
         io.list( _listBuilding, CitySimulationInternal::kMinBuildingStateBytes, [&]( CityBuilding& building )
         {
             io.reference( building._pDef, [this]( const hashed_string& defID )
@@ -1415,14 +1415,14 @@ namespace sw
             io.value( walker._cargoAmount );
             io.enumValue( walker._type );
             io.value( walker._service );
-            const bool bServiceInRange = constant::invalid_index::kInt32 <= walker._service && walker._service < static_cast<int32>( listServiceRow.size() );
+            const bool bServiceInRange = constant::InvalidIndex::kInt32 <= walker._service && walker._service < static_cast<int32>( listServiceRow.size() );
             const bool bServiceRead    = io.isReading() && io.validate( bServiceInRange );
             if ( bServiceRead && walker._service >= 0 )
                 walker._service = listServiceRow[static_cast<size_t>( walker._service )];
             io.flag( walker._bReturning );
             io.flag( walker._bAlive );
-            const bool bHomeInRange   = constant::invalid_index::kInt32 <= walker._homeBuilding && walker._homeBuilding < buildingCount;
-            const bool bTargetInRange = constant::invalid_index::kInt32 <= walker._targetBuilding && walker._targetBuilding < buildingCount;
+            const bool bHomeInRange   = constant::InvalidIndex::kInt32 <= walker._homeBuilding && walker._homeBuilding < buildingCount;
+            const bool bTargetInRange = constant::InvalidIndex::kInt32 <= walker._targetBuilding && walker._targetBuilding < buildingCount;
             const bool bLinksInRange  = bHomeInRange && bTargetInRange && 0 <= walker._cargoAmount;
             if ( io.validate( bLinksInRange ) && io.isReading() )
                 io.validate( CitySimulationInternal::isWalkerValid( walker, _listBuilding, _topology ) );

@@ -33,8 +33,8 @@ namespace sw::editor
         , _previewID{ 0 }
         , _pPendingEditLabel{ nullptr }
         , _selectedNode{}
-        , _pendingPlacedNode{ constant::invalid_index::kInt32 }
-        , _placingNode{ constant::invalid_index::kInt32 }
+        , _pendingPlacedNode{ constant::InvalidIndex::kInt32 }
+        , _placingNode{ constant::InvalidIndex::kInt32 }
         , _bOrderStale{ SW_TRUE }
         , _bOrderSorted{ SW_FALSE }
         , _reserved{ 0 }
@@ -54,8 +54,8 @@ namespace sw::editor
     void AudioGraphViewModel::clearNodeRefs()
     {
         _selectedNode.clear();
-        _pendingPlacedNode = constant::invalid_index::kInt32;
-        _placingNode       = constant::invalid_index::kInt32;
+        _pendingPlacedNode = constant::InvalidIndex::kInt32;
+        _placingNode       = constant::InvalidIndex::kInt32;
     }
 
     void AudioGraphViewModel::rebuildNodeIDs()
@@ -151,7 +151,7 @@ namespace sw::editor
     void AudioGraphViewModel::beginCanvasFrame()
     {
         _placingNode       = _pendingPlacedNode;
-        _pendingPlacedNode = constant::invalid_index::kInt32;
+        _pendingPlacedNode = constant::InvalidIndex::kInt32;
     }
 
     bool AudioGraphViewModel::tryDecodePin( uint32 pinID, bool& outbInput ) const

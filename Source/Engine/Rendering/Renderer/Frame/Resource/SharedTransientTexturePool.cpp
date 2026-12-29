@@ -9,7 +9,7 @@ namespace sw
 {
     uint32 SharedTransientTexturePool::allocate( IRHIDevice& device, const RHITextureDesc& desc, const void* pHolder, const utf8* pDebugName )
     {
-        uint32 freeIndex = constant::invalid_index::kUint32;
+        uint32 freeIndex = constant::InvalidIndex::kUint32;
         for ( uint32 index = 0; index < _listEntry.size(); ++index )
         {
             Entry& entry = _listEntry[index];
@@ -24,9 +24,9 @@ namespace sw
         Entry created;
         created._desc = desc;
         if ( created._texture.ensure( device, desc, pDebugName ) == RHITextureEnsureResult::Failed )
-            return constant::invalid_index::kUint32;
+            return constant::InvalidIndex::kUint32;
         created._listHolder.push_back( pHolder );
-        if ( freeIndex == constant::invalid_index::kUint32 )
+        if ( freeIndex == constant::InvalidIndex::kUint32 )
         {
             freeIndex = static_cast<uint32>( _listEntry.size() );
             _listEntry.push_back( std::move( created ) );

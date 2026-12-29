@@ -312,7 +312,7 @@ namespace sw
 
             struct Avatar
             {
-                int32   _connectionID{ constant::invalid_index::kInt32 };
+                int32   _connectionID{ constant::InvalidIndex::kInt32 };
                 uint32  _netObjectID{ 0 };
                 float32 _x{ 0.0f };
                 float32 _z{ 0.0f };
@@ -322,7 +322,7 @@ namespace sw
             /** @brief 연결 하나가 마지막으로 보낸 이동 입력입니다. */
             struct PendingMove
             {
-                int32  _connectionID{ constant::invalid_index::kInt32 };
+                int32  _connectionID{ constant::InvalidIndex::kInt32 };
                 uint32 _clientTick{ 0 };
                 float2 _move{ 0.0f, 0.0f };
                 bool   _bHasInput{ false };

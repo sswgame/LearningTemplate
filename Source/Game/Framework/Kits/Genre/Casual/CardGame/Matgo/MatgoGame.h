@@ -271,7 +271,7 @@ namespace sw
         PROPERTY( RuntimeState, Min = 0 )
         int32 _currentPlayer{ 0 };
         PROPERTY( RuntimeState, Min = -1 )
-        int32 _winner{ constant::invalid_index::kInt32 };
+        int32 _winner{ constant::InvalidIndex::kInt32 };
         PROPERTY( RuntimeState )
         MatgoPhase _phase{ MatgoPhase::Finished };
         PROPERTY( RuntimeState )

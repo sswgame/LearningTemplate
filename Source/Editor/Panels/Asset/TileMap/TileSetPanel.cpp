@@ -160,7 +160,7 @@ namespace sw::editor
         : EditorModelDocumentPanel{ EditorAssetType{ TileSetAsset::kAssetType }, EditorDocumentLoadPolicy::OnFocus }
         , _atlasThumbnail{}
         , _nameBuffer{}
-        , _nameBrush{ constant::invalid_index::kInt32 }
+        , _nameBrush{ constant::InvalidIndex::kInt32 }
     {
     }
 
@@ -168,7 +168,7 @@ namespace sw::editor
     {
         const ReadResult result = _model.loadDocument( path );
         if ( result != ReadResult::Invalid )
-            _nameBrush = constant::invalid_index::kInt32; // 이름 칸은 앞 문서의 브러시를 가리켰다. 읽지 못하면 앞 문서 그대로라 둔다
+            _nameBrush = constant::InvalidIndex::kInt32; // 이름 칸은 앞 문서의 브러시를 가리켰다. 읽지 못하면 앞 문서 그대로라 둔다
         return result;
     }
 
@@ -335,7 +335,7 @@ namespace sw::editor
                     const ScopedEditorID                   idScope( kTileRuleRowIDBase + ruleIndex );
                     fixed_string<constant::buffer::kMax64> label;
                     formatstring( label, "%#  %#", SW_LOCKEYFORMAT( "EditorTileSet", "RuleLabel", TextArgumentList().addInteger( "index", static_cast<int64>( ruleIndex + 1 ) ) ).c_str(),
-                                  rule._visual._listFrameCell.empty() ? int32{ constant::invalid_index::kInt32 } : rule._visual._listFrameCell.front() );
+                                  rule._visual._listFrameCell.empty() ? int32{ constant::InvalidIndex::kInt32 } : rule._visual._listFrameCell.front() );
                     if ( EditorWidgets::drawSelectable( { label.c_str(), _model.getSelectedRule() == ruleIndex } ) )
                         _model.selectRule( ruleIndex );
                     EditorAutomationTags::recordFormat( "tileSet.rule.%#", ruleIndex );
@@ -383,7 +383,7 @@ namespace sw::editor
             const int32 neighbor = kArrNeighborOfCell[cell];
             if ( neighbor < 0 )
             {
-                drawCellImage( visual._listFrameCell.empty() ? int32{ constant::invalid_index::kInt32 } : visual._listFrameCell.front(), buttonSide );
+                drawCellImage( visual._listFrameCell.empty() ? int32{ constant::InvalidIndex::kInt32 } : visual._listFrameCell.front(), buttonSide );
                 continue;
             }
             const ScopedEditorID idScope( kTileNeighborIDBase + neighbor );

@@ -38,7 +38,7 @@ namespace sw::editor
         : _content{}
         , _state{ stack, PairedAnimationDef::makeXMLText( PairedAnimationContentDef{}, AssetFieldWrite::OmitDefaults ) }
         , _scrubTime{ 0.0f }
-        , _selectedNotify{ constant::invalid_index::kInt32 }
+        , _selectedNotify{ constant::InvalidIndex::kInt32 }
     {
         _state.bindMeasured( SW_DELEGATE_LAMBDA( CaptureDelegate, [this]()
         { return _content; } ),
@@ -74,7 +74,7 @@ namespace sw::editor
         _content = std::move( staged );
         _state.reset( saveToString() );
         _scrubTime      = 0.0f;
-        _selectedNotify = constant::invalid_index::kInt32;
+        _selectedNotify = constant::InvalidIndex::kInt32;
     }
 
     expected<void> PairedAnimationEditModel::saveDocument( AssetWriter& writer, const DiskPath& path )
@@ -209,18 +209,18 @@ namespace sw::editor
             return check;
         _state.getEditRecorder().edit( "Remove Notify", [this, notifyIndex]
         { VectorUtil::removeAt( _content._listNotify, notifyIndex ); } );
-        _selectedNotify = constant::invalid_index::kInt32; // 뒤 알림의 번호가 당겨진다
+        _selectedNotify = constant::InvalidIndex::kInt32; // 뒤 알림의 번호가 당겨진다
         return {};
     }
 
     void PairedAnimationEditModel::selectNotify( int32 notifyIndex )
     {
-        _selectedNotify = VectorUtil::isValidIndex( _content._listNotify, notifyIndex ) ? notifyIndex : constant::invalid_index::kInt32;
+        _selectedNotify = VectorUtil::isValidIndex( _content._listNotify, notifyIndex ) ? notifyIndex : constant::InvalidIndex::kInt32;
     }
 
     int32 PairedAnimationEditModel::getSelectedNotify() const
     {
-        return VectorUtil::isValidIndex( _content._listNotify, _selectedNotify ) ? _selectedNotify : constant::invalid_index::kInt32;
+        return VectorUtil::isValidIndex( _content._listNotify, _selectedNotify ) ? _selectedNotify : constant::InvalidIndex::kInt32;
     }
 
     expected<void> PairedAnimationEditModel::setNotifyTime( uint32 notifyIndex, float32 time )

@@ -332,7 +332,7 @@ namespace sw
         {
             unique_ptr<NetEmulationTransport> _pEmulation{};
             NetAddress                        _address{};
-            int32                             _worldIndex{ constant::invalid_index::kInt32 };
+            int32                             _worldIndex{ constant::InvalidIndex::kInt32 };
         };
 
         Link* createLink( int32 worldIndex );

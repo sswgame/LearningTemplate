@@ -29,7 +29,7 @@ namespace sw
     };
 
     /** @brief 군중 안의 에이전트 번호입니다. 음수는 없음입니다. */
-    using NavCrowdAgentID = TypedID<struct NavCrowdAgentIDTag, int32, constant::invalid_index::kInt32>;
+    using NavCrowdAgentID = TypedID<struct NavCrowdAgentIDTag, int32, constant::InvalidIndex::kInt32>;
 
     struct NavigationConstant
     {

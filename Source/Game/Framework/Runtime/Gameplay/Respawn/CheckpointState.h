@@ -97,7 +97,7 @@ namespace sw
         PROPERTY( RuntimeState )
         vector<CheckpointRecord> _listActivated{}; ///< 켠 순서
         PROPERTY( RuntimeState, Min = -1 )
-        int32 _currentIndex{ constant::invalid_index::kInt32 }; ///< 지금 부활 지점의 목록 자리(−1 이면 없음)
+        int32 _currentIndex{ constant::InvalidIndex::kInt32 }; ///< 지금 부활 지점의 목록 자리(−1 이면 없음)
         PROPERTY( NoSave )
         uint8 _bForwardOnly; ///< 규칙 — 상태 바이트에 싣지 않는다
     };

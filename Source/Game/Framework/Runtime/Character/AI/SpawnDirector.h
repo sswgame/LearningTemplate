@@ -286,7 +286,7 @@ namespace sw
         PROPERTY( RuntimeState, Min = 0 )
         float32 _time{ 0.0f };
         PROPERTY( RuntimeState, Min = -1 )
-        int32 _pendingIndex{ constant::invalid_index::kInt32 }; ///< -1 이면 골라 둔 것이 없다
+        int32 _pendingIndex{ constant::InvalidIndex::kInt32 }; ///< -1 이면 골라 둔 것이 없다
         PROPERTY( RuntimeState )
         IDAllocator<uint32> _spawnIDAllocator{};
         PROPERTY( RuntimeState, Min = 0, Max = 1 )

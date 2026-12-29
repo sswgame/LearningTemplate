@@ -27,7 +27,7 @@ namespace sw::test
         static bool isSameAfterRanges( const vector<uint32>& listPublished, const vector<uint32>& listSlot, const vector<GPUInstanceDirtyRange>& listRange )
         {
             vector<uint32> listUpload = listPublished;
-            listUpload.resize( listSlot.size(), constant::invalid_index::kUint32 );
+            listUpload.resize( listSlot.size(), constant::InvalidIndex::kUint32 );
             uint32 previousEnd = 0;
             for ( const GPUInstanceDirtyRange& range : listRange )
             {

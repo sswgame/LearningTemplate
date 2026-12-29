@@ -99,7 +99,7 @@ namespace sw::editor
 
         /** @brief 알림 @p notifyIndex 를 고릅니다. 범위 밖이면(음수 포함) 고름을 풉니다. */
         void selectNotify( int32 notifyIndex );
-        /** @brief 고른 알림 번호입니다. 없거나 되돌리기로 범위를 벗어났으면 -1(`constant::invalid_index::kInt32`)입니다. */
+        /** @brief 고른 알림 번호입니다. 없거나 되돌리기로 범위를 벗어났으면 -1(`constant::InvalidIndex::kInt32`)입니다. */
         int32 getSelectedNotify() const;
 
         // 되돌리기는 창 스택의 undo · redo 하나다(Ctrl+Z · History 창 · 단추). 창 스택에는 미리보기 씬 편집도 오른다.

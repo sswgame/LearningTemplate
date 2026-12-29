@@ -72,13 +72,13 @@ namespace sw
         const bool bReliable       = channel == NetChannelType::ReliableOrdered || channel == NetChannelType::ReliableUnordered;
         if ( mode._order == NetReliableOrder::Barrier && bReliable == false )
         {
-            SW_LOG_ERROR_ID( "Net.BarrierNeedsReliable", "INetPeers: 장벽은 신뢰 메시지에만 답니다(종류 0x%02x)", size > 0 && pData != nullptr ? static_cast<int32>( pData[0] ) : constant::invalid_index::kInt32 );
+            SW_LOG_ERROR_ID( "Net.BarrierNeedsReliable", "INetPeers: 장벽은 신뢰 메시지에만 답니다(종류 0x%02x)", size > 0 && pData != nullptr ? static_cast<int32>( pData[0] ) : constant::InvalidIndex::kInt32 );
             return 0;
         }
         if ( bUnreliableOnly && channel != NetChannelType::Unreliable )
         {
             SW_LOG_ERROR_ID( "Net.MessageNotifiedNeedsUnreliable", "INetPeers: message type 0x%02x is not an unreliable message - delivery notices and after-reliable order only ride unreliable messages",
-                             size > 0 && pData != nullptr ? static_cast<int32>( pData[0] ) : constant::invalid_index::kInt32 );
+                             size > 0 && pData != nullptr ? static_cast<int32>( pData[0] ) : constant::InvalidIndex::kInt32 );
             return 0;
         }
         return sendTo( resolveTarget( target ), channel, pData, size, mode );

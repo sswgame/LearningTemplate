@@ -400,7 +400,7 @@ namespace sw
             return;
         // 결과는 이 화면의 플레이어 쪽에서 본다(자리가 없으면 진 쪽). 2 인 대전은 두 프로세스가 같은 걸음에서 서로 반대 결과로 끝내고, 마지막 팀들이 같은 걸음에 함께 탈락하면 둘 다 무승부다.
         const RTSPlayer* const pLocal    = world.findPlayer( getLocalPlayer() );
-        const int32            localTeam = pLocal != nullptr ? pLocal->_team : constant::invalid_index::kInt32;
+        const int32            localTeam = pLocal != nullptr ? pLocal->_team : constant::InvalidIndex::kInt32;
         finishMatch( computeTeamResult( world.getWinningTeam(), localTeam ) );
     }
 

@@ -41,7 +41,7 @@ namespace sw
         const vector<ParsedHeader>& getParsedHeaders() const noexcept { return _listHeader; }
 
     private:
-        static constexpr int32 kNoTarget = constant::invalid_index::kInt32;
+        static constexpr int32 kNoTarget = constant::InvalidIndex::kInt32;
 
         static CXChildVisitResult visitCursor( CXCursor cursor, CXCursor parent, CXClientData clientData );
         /** @brief 대상 헤더의 글에서 `#if` 아래 놓인 리플렉션 매크로(REFLECT · ENUM · PROPERTY · FUNCTION · REFLECT_CONTAINER · REFLECT_BODY)를 찾아 알립니다. 없으면 true 입니다(W-R3 d). */

@@ -189,7 +189,7 @@ namespace sw
         FUNCTION( Watch = "BattleRoyale.Hazards", Tooltip = "Thrown, burning, smoking and bombing areas" )
         int32 getHazardCount() const { return static_cast<int32>( _listHazard.size() ); }
         FUNCTION( Watch = "BattleRoyale.Vehicle", Tooltip = "Vehicle index the player sits in, -1 on foot" )
-        int32 getPlayerVehicle() const { return findVehicleOf( kPlayer ).value_or( constant::invalid_index::kInt32 ); }
+        int32 getPlayerVehicle() const { return findVehicleOf( kPlayer ).value_or( constant::InvalidIndex::kInt32 ); }
         FUNCTION( Watch = "BattleRoyale.Driving", Tooltip = "1 while the player is the driver" )
         int32 getDrivingWatch() const { return isDriver( kPlayer ) ? 1 : 0; }
         FUNCTION( Watch = "BattleRoyale.Fuel", Tooltip = "Fuel of the first vehicle" )
@@ -476,7 +476,7 @@ namespace sw
         PROPERTY( RuntimeState, Min = 0 )
         float32 _flightTime{ 0.0f };
         PROPERTY( NoSave )
-        int32 _spectatorTarget{ constant::invalid_index::kInt32 }; ///< 죽은 뒤 고른 관전 대상(없음 값이면 아직 고르지 않음). 클라이언트의 화면 선택이라 싣지 않는다
+        int32 _spectatorTarget{ constant::InvalidIndex::kInt32 }; ///< 죽은 뒤 고른 관전 대상(없음 값이면 아직 고르지 않음). 클라이언트의 화면 선택이라 싣지 않는다
         PROPERTY( RuntimeState )
         BattleRoyalePhase _phase{ BattleRoyalePhase::Drop };
         PROPERTY( NoSave )
@@ -490,7 +490,7 @@ namespace sw
         PROPERTY( RuntimeState, Min = 0 )
         int32 _bombingIndex{ 0 }; ///< 다음 폭격 시각의 자리
         PROPERTY( RuntimeState, Watch = "BattleRoyale.Killer", Tooltip = "Person who killed the player, -1 while alive or killed by the environment" )
-        int32 _killer{ constant::invalid_index::kInt32 };
+        int32 _killer{ constant::InvalidIndex::kInt32 };
         PROPERTY( RuntimeState )
         Countdown _deathcam{};
         PROPERTY( NoSave )

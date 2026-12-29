@@ -355,7 +355,7 @@ namespace sw::editor
         PropertyValueRow& appendRow( PropertyGridViewState& outState, PropertyRowType type, uint16 depth, uint64 key );
         /**
          * @brief 프로퍼티 @p prop 의 값 행(과 펼친 자식)을 채웁니다.
-         * @param rootRowID 깊이 0 조상 행. 깊이 0 행이면 `constant::invalid_index::kUint32` 를 넘긴다(자신이 된다).
+         * @param rootRowID 깊이 0 조상 행. 깊이 0 행이면 `constant::InvalidIndex::kUint32` 를 넘긴다(자신이 된다).
          * @param bDisabled 편집을 막는다(조상이 막혔거나 `EditCondition` 이 거짓이거나 막힌 컨테이너의 원소).
          * @param pDisplay 묶음 줄의 표시 정보. 묶음 밖(중첩 필드 · 원소 · 맵 값)이면 nullptr 이고 단위를 그때 계산한다.
          */

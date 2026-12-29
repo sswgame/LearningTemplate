@@ -223,7 +223,7 @@ namespace sw
         const optional<int32> pad  = motor.isAirborne() ? nullopt : findBoostPadAt( motor.getPosition() );
         const bool            bNew = pad.has_value() && *pad != inoutLastPad;
         if ( motor.isAirborne() == false )
-            inoutLastPad = pad.value_or( constant::invalid_index::kInt32 ); // 저장 상태 칸(`KartRacer::_lastBoostPad`)의 "패드 밖"
+            inoutLastPad = pad.value_or( constant::InvalidIndex::kInt32 ); // 저장 상태 칸(`KartRacer::_lastBoostPad`)의 "패드 밖"
         if ( bNew == false )
             return false;
         const KartBoostPadDef& def = _listBoostPad[static_cast<size_t>( *pad )]._def;

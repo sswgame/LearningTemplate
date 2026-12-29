@@ -158,7 +158,7 @@ namespace sw
             [[nodiscard]] static bool isMeleeStateValid( const MechPilot& pilot, const MoveCatalog& moves )
             {
                 if ( pilot._comboStage < 0 )
-                    return pilot._meleeSlot == constant::invalid_index::kInt32 && pilot._melee.isPlaying() == false;
+                    return pilot._meleeSlot == constant::InvalidIndex::kInt32 && pilot._melee.isPlaying() == false;
                 const MechDef*                   pMech      = pilot.getMech();
                 const vector<MechWeaponSlotDef>& listWeapon = pMech->_listMode[static_cast<size_t>( pilot._mode )]._listWeapon;
                 const int32                      slotInMode = pilot._meleeSlot - pMech->computeSlotOffset( pilot._mode );
@@ -210,7 +210,7 @@ namespace sw
             {
                 const int32 ownerTeam = VectorUtil::isValidIndex( _world._listPilot, projectile._owner.toIndex() ) ? _world._listPilot[static_cast<size_t>( projectile._owner._value )]._team : kNoTeam;
                 const Ray   ray{ from, segment / length };
-                int32       hitPilot    = constant::invalid_index::kInt32;
+                int32       hitPilot    = constant::InvalidIndex::kInt32;
                 float32     hitDistance = length;
                 float3      hitCenter{};
                 for ( int32 other = 0; other < _world.getPilotCount(); ++other )
@@ -811,7 +811,7 @@ namespace sw
         {
             // 즉시 탄(광선)은 사거리 안에서 가장 가까운 적을 맞힌다.
             const Ray ray{ origin, direction };
-            int32     hitPilot    = constant::invalid_index::kInt32;
+            int32     hitPilot    = constant::InvalidIndex::kInt32;
             float32   hitDistance = projectile._range;
             for ( int32 other = 0; other < getPilotCount(); ++other )
             {
@@ -875,8 +875,8 @@ namespace sw
         if ( result._bIgnored == SW_TRUE )
             return;
         const int32           victimParticipant   = target.getParticipant();
-        const int32           attackerSeat        = bAttacker ? _listPilot[static_cast<size_t>( attacker )].getParticipant() : constant::invalid_index::kInt32;
-        const optional<int32> attackerParticipant = attackerSeat != constant::invalid_index::kInt32 ? optional<int32>( attackerSeat ) : nullopt;
+        const int32           attackerSeat        = bAttacker ? _listPilot[static_cast<size_t>( attacker )].getParticipant() : constant::InvalidIndex::kInt32;
+        const optional<int32> attackerParticipant = attackerSeat != constant::InvalidIndex::kInt32 ? optional<int32>( attackerSeat ) : nullopt;
         _match.reportDamage( attackerParticipant, victimParticipant, result._healthDamage );
         pushEvent( MechArenaEvent::Type::Hit, victim, instigator, result._healthDamage, moveID );
 
@@ -1052,7 +1052,7 @@ namespace sw
         for ( const ProjectileState& projectile : _projectiles.getProjectiles() )
         {
             // 탄속 0 인 탄은 날아가지 않는 광선이라 쏠 때 탄이 되지 않는다. 사거리 없는 탄은 판 밖에 닿기 전까지 남는다 — 둘 다 이 판이 쏘지 않는 탄이다.
-            io.validate( projectile.getSpeed() > 0.0f && projectile._range > 0.0f && constant::invalid_index::kInt32 <= projectile._owner.toIndex() && projectile._owner.toIndex() < static_cast<int32>( pilotCount ) &&
+            io.validate( projectile.getSpeed() > 0.0f && projectile._range > 0.0f && constant::InvalidIndex::kInt32 <= projectile._owner.toIndex() && projectile._owner.toIndex() < static_cast<int32>( pilotCount ) &&
                          -1 <= projectile._target.toIndex() && projectile._target.toIndex() < static_cast<int32>( pilotCount ) && findProjectileSlot( projectile._payload ) != nullptr );
         }
         _eventBuffer.clear();
@@ -1092,7 +1092,7 @@ namespace sw
         io.flag( bWasOverheated );
         const bool bTeamValid   = 0 <= pilot._team && pilot._team < static_cast<int32>( _listTeamName.size() );
         const bool bDeckValid   = 0 <= pilot._deckIndex && pilot._deckIndex < deckSize && 0 <= pilot._nextDeckIndex && pilot._nextDeckIndex < deckSize;
-        const bool bCountsValid = constant::invalid_index::kInt32 <= pilot._comboStage && 0 <= pilot._kills && 0 <= pilot._deaths;
+        const bool bCountsValid = constant::InvalidIndex::kInt32 <= pilot._comboStage && 0 <= pilot._kills && 0 <= pilot._deaths;
         const bool bPilotValid  = bTeamValid && bDeckValid && bCountsValid;
         if ( io.validate( bPilotValid ) == false )
             return;
@@ -1113,7 +1113,7 @@ namespace sw
         if ( io.validate( participantCount == ( _bStarted == SW_TRUE ? deckCount : 0u ) ) == false )
             return;
         if ( io.isReading() )
-            pilot._listParticipant.assign( participantCount, constant::invalid_index::kInt32 );
+            pilot._listParticipant.assign( participantCount, constant::InvalidIndex::kInt32 );
         for ( int32& participant : pilot._listParticipant )
         {
             io.value( participant );
@@ -1396,7 +1396,7 @@ namespace sw
             return;
         const MechWeaponSlotDef& slot   = pilot.getSlot( pilot._meleeSlot );
         const MechDef*           pMech  = pilot.getMech();
-        int32                    target = constant::invalid_index::kInt32;
+        int32                    target = constant::InvalidIndex::kInt32;
         float32                  best   = MathUtil::kMaxFloat;
         for ( int32 other = 0; other < getPilotCount(); ++other )
         {

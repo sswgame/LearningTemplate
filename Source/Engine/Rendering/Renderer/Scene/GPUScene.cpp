@@ -542,7 +542,7 @@ namespace sw
         const vector<uint32>*      pListOrder   = _snapshot._pListInstanceSlot.get();
         for ( uint32 orderIndex = batch._instanceBase; orderIndex < batch._instanceBase + batch._instanceCount; ++orderIndex )
         {
-            const uint32 slot = pListOrder != nullptr ? ( orderIndex < pListOrder->size() ? ( *pListOrder )[orderIndex] : constant::invalid_index::kUint32 ) : orderIndex;
+            const uint32 slot = pListOrder != nullptr ? ( orderIndex < pListOrder->size() ? ( *pListOrder )[orderIndex] : constant::InvalidIndex::kUint32 ) : orderIndex;
             if ( slot >= listInstance.size() )
                 return true;
             const GPUInstance& instance = listInstance[slot];
@@ -635,7 +635,7 @@ namespace sw
         { return count == 0; } )
                                  ? SW_FALSE
                                  : SW_TRUE;
-        uint32 compactHead   = constant::invalid_index::kUint32;
+        uint32 compactHead   = constant::InvalidIndex::kUint32;
         uint32 compactEnd    = 0;
         for ( uint32 argumentIndex = 0; argumentIndex < argsCount; ++argumentIndex )
         {
@@ -688,7 +688,7 @@ namespace sw
                 compactHead = argumentIndex;
                 compactEnd  = argumentIndex + _listCompactSegmentCount[argumentIndex];
             }
-            _listScratchBatchInfo[argumentIndex]._compactHead  = argumentIndex < compactEnd ? compactHead : constant::invalid_index::kUint32;
+            _listScratchBatchInfo[argumentIndex]._compactHead  = argumentIndex < compactEnd ? compactHead : constant::InvalidIndex::kUint32;
             _listScratchBatchInfo[argumentIndex]._compactCount = _listCompactSegmentCount[argumentIndex];
         }
         // 배치 표는 부를 때마다 통째로 올린다.
@@ -761,7 +761,7 @@ namespace sw
     {
         for ( GPUMeshBatchBinding& binding : _listBatchBinding )
         {
-            binding._meshletJob = constant::invalid_index::kUint32;
+            binding._meshletJob = constant::InvalidIndex::kUint32;
         }
         const vector<GPUMeshletDrawJob>& listJob = _meshletCulling.getJobs();
         for ( uint32 jobIndex = 0; jobIndex < static_cast<uint32>( listJob.size() ); ++jobIndex )
@@ -782,7 +782,7 @@ namespace sw
         const auto isDrawable = [&listBatch, &listBinding]( uint32 index )
         {
             const GPUMeshBatchBinding& binding = listBinding[index];
-            return binding.hasGeometry() && listBatch[index].hasDrawSlots() && binding._bDeformRefused == SW_FALSE && binding._meshletJob == constant::invalid_index::kUint32;
+            return binding.hasGeometry() && listBatch[index].hasDrawSlots() && binding._bDeformRefused == SW_FALSE && binding._meshletJob == constant::InvalidIndex::kUint32;
         };
         const auto isSameSegment = [&listBatch, &listBinding]( uint32 head, uint32 other )
         {

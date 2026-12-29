@@ -91,7 +91,7 @@ namespace sw
         if ( _timeline.isPlaying() )
         {
             const bool bCanEnter = pNext->_switchMove.empty() == false && _timeline.canCancelInto( *_pMoves->find( pNext->_switchMove ) ) &&
-                                   playMove( pNext->_switchMove, constant::invalid_index::kInt32 );
+                                   playMove( pNext->_switchMove, constant::InvalidIndex::kInt32 );
             if ( bCanEnter == false )
             {
                 _pCombo = pPrevious;
@@ -214,7 +214,7 @@ namespace sw
             if ( _timeline.isPlaying() == false )
             {
                 pushEvent( ActionPlatformerCombatEventType::ComboEnded, hashed_string{}, _chainCount );
-                _comboIndex = constant::invalid_index::kInt32;
+                _comboIndex = constant::InvalidIndex::kInt32;
                 _chainCount = 0;
             }
         }
@@ -251,7 +251,7 @@ namespace sw
     void ActionPlatformerCombatSimulation::cancelActions()
     {
         _timeline.cancel();
-        _comboIndex         = constant::invalid_index::kInt32;
+        _comboIndex         = constant::InvalidIndex::kInt32;
         _chainCount         = 0;
         _attackBufferFrames = 0;
         _defense            = DefenseState{};

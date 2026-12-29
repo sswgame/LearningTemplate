@@ -48,7 +48,7 @@ namespace sw
         , _pendingPeakCount{ 0 }
         , _methodCount{ 0 }
         , _resultCount{ 0 }
-        , _errorResultBase{ constant::invalid_index::kInt32 }
+        , _errorResultBase{ constant::InvalidIndex::kInt32 }
     {
     }
 
@@ -64,7 +64,7 @@ namespace sw
                 break;
             }
         }
-        observeRequest( methodIndex, _errorResultBase >= 0 ? _errorResultBase + labelIndex : constant::invalid_index::kInt32, received );
+        observeRequest( methodIndex, _errorResultBase >= 0 ? _errorResultBase + labelIndex : constant::InvalidIndex::kInt32, received );
     }
 
     void ServiceMetrics::initializeWithNames( MetricRegistry& registry, const utf8* pServiceName, const vector<string>& listMethodName, const vector<string>& listResultName )

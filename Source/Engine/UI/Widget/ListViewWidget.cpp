@@ -36,7 +36,7 @@ namespace sw
         _itemCount = itemCount;
         for ( uint32& item : _listRowItem )
         {
-            item = constant::invalid_index::kUint32; // 모두 다시 연결한다
+            item = constant::InvalidIndex::kUint32; // 모두 다시 연결한다
         }
         _scrollOffset = getScrollRange().clampOffset( _scrollOffset );
         invalidate( WidgetDirty::Layout );
@@ -77,7 +77,7 @@ namespace sw
     {
         const optional<uint32> rowIndex  = findChildIndex( &row );
         const bool             bRowKnown = rowIndex.has_value() && *rowIndex < _listRowItem.size();
-        if ( bRowKnown == false || _listRowItem[*rowIndex] == constant::invalid_index::kUint32 )
+        if ( bRowKnown == false || _listRowItem[*rowIndex] == constant::InvalidIndex::kUint32 )
             return nullopt;
         return _listRowItem[*rowIndex];
     }
@@ -124,7 +124,7 @@ namespace sw
             if ( row == nullptr )
                 return;
             (void)addChild( std::move( row ) );
-            _listRowItem.push_back( constant::invalid_index::kUint32 );
+            _listRowItem.push_back( constant::InvalidIndex::kUint32 );
         }
     }
 
@@ -148,7 +148,7 @@ namespace sw
             if ( itemIndex >= _itemCount )
             {
                 row.setVisibility( WidgetVisibility::Collapsed );
-                _listRowItem[rowIndex] = constant::invalid_index::kUint32;
+                _listRowItem[rowIndex] = constant::InvalidIndex::kUint32;
                 continue;
             }
             if ( row.getVisibility() == WidgetVisibility::Collapsed )

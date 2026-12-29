@@ -153,7 +153,7 @@ namespace sw
         PROPERTY( NoSave )
         NotificationBuffer<ActionPlatformerCombatEvent> _eventBuffer;
         PROPERTY( RuntimeState, Min = -1 )
-        int32 _comboIndex{ constant::invalid_index::kInt32 }; ///< 지금 기술의 콤보 인덱스(−1이면 쉬는 중이거나 전환 진입 공격 중)
+        int32 _comboIndex{ constant::InvalidIndex::kInt32 }; ///< 지금 기술의 콤보 인덱스(−1이면 쉬는 중이거나 전환 진입 공격 중)
         PROPERTY( RuntimeState, Min = 0 )
         int32 _chainCount{ 0 }; ///< 쉬지 않고 이어 낸 기술 수(전환해도 이어진다)
         PROPERTY( RuntimeState, Min = 0 )

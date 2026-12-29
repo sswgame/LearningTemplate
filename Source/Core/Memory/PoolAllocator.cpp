@@ -164,7 +164,7 @@ namespace sw
         uint32             blockIndex = 0;
         const Chunk* const pChunk     = findChunk( pBlock, blockIndex );
         SW_ASSERT( pChunk != nullptr && "PoolAllocator::getBlockIndex: Pointer is not a block of this pool" );
-        return pChunk != nullptr ? pChunk->_index * _blocksPerChunk + blockIndex : constant::invalid_index::kUint32;
+        return pChunk != nullptr ? pChunk->_index * _blocksPerChunk + blockIndex : constant::InvalidIndex::kUint32;
     }
 
 #if defined( SW_DO_CHECKS )

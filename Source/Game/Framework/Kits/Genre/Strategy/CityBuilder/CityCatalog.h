@@ -204,8 +204,8 @@ namespace sw
         PROPERTY( Name = "preventedBy" )
         hashed_string _preventedBy{}; ///< 이 서비스를 받는 집은 피해가 없다(소방 · 병원의 자리)
         PROPERTY( Name = "minPopulation", Min = 0 )
-        int32 _minPopulation{ 0 };                                       ///< 인구가 이보다 적으면 저절로 일어나지 않는다
-        int32 _preventedServiceIndex{ constant::invalid_index::kInt32 }; ///< `_preventedBy` 의 행 번호 — 읽을 때 푼다
+        int32 _minPopulation{ 0 };                                      ///< 인구가 이보다 적으면 저절로 일어나지 않는다
+        int32 _preventedServiceIndex{ constant::InvalidIndex::kInt32 }; ///< `_preventedBy` 의 행 번호 — 읽을 때 푼다
     };
 
     /** @brief 건물 하나입니다. */
@@ -258,9 +258,9 @@ namespace sw
         hashed_string _utility{}; ///< 적었으면 그 공급망에 `supply` 만큼 낸다(일꾼이 있어야 낸다)
         PROPERTY( Min = 0 )
         int32 _supply{ 0 };
-        int32 _utilityIndex{ constant::invalid_index::kInt32 }; ///< `_utility` 의 행 번호 — 읽을 때 푼다
-        int32 _serviceIndex{ constant::invalid_index::kInt32 }; ///< `_service` 의 행 번호(없으면 -1) — 읽을 때 푼다
-        int32 _terrainIndex{ constant::invalid_index::kInt32 }; ///< `_requiredTerrain` 의 행 번호(없으면 -1) — 읽을 때 푼다
+        int32 _utilityIndex{ constant::InvalidIndex::kInt32 }; ///< `_utility` 의 행 번호 — 읽을 때 푼다
+        int32 _serviceIndex{ constant::InvalidIndex::kInt32 }; ///< `_service` 의 행 번호(없으면 -1) — 읽을 때 푼다
+        int32 _terrainIndex{ constant::InvalidIndex::kInt32 }; ///< `_requiredTerrain` 의 행 번호(없으면 -1) — 읽을 때 푼다
 
         bool needsTerrain() const { return _terrainIndex >= 0; }
     };

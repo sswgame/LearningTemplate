@@ -198,8 +198,8 @@ namespace sw
                 size_t                                afterIndex  = 0;
                 while ( beforeIndex < listBefore.size() || afterIndex < listAfter.size() )
                 {
-                    const uint32 beforeSlot = beforeIndex < listBefore.size() ? listBefore[beforeIndex]._slot : constant::invalid_index::kUint32;
-                    const uint32 afterSlot  = afterIndex < listAfter.size() ? listAfter[afterIndex]._slot : constant::invalid_index::kUint32;
+                    const uint32 beforeSlot = beforeIndex < listBefore.size() ? listBefore[beforeIndex]._slot : constant::InvalidIndex::kUint32;
+                    const uint32 afterSlot  = afterIndex < listAfter.size() ? listAfter[afterIndex]._slot : constant::InvalidIndex::kUint32;
                     const bool   bSameSlot  = beforeSlot == afterSlot;
                     if ( bSameSlot && listBefore[beforeIndex]._source.hasSameVoxelization( listAfter[afterIndex]._source ) )
                     {

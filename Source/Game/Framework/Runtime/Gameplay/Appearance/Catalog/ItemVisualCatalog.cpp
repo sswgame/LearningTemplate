@@ -662,7 +662,7 @@ namespace sw
 
     int32 ItemVisualDef::computeDamageStageIndex( float32 damage ) const
     {
-        int32 stageIndex = constant::invalid_index::kInt32;
+        int32 stageIndex = constant::InvalidIndex::kInt32;
         for ( size_t index = 0; index < _listDamageStage.size(); ++index )
         {
             if ( _listDamageStage[index]._threshold <= damage )

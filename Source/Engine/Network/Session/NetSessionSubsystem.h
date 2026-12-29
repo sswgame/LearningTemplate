@@ -489,17 +489,17 @@ namespace sw
          */
         struct SessionState
         {
-            TaskFuture<NetConnectResult>  _connectFuture{};                                           ///< 클라이언트 — 기다리는 연결(결과를 알리면 비운다)
-            NetAddress                    _serverAddress{};                                           ///< 클라이언트 — 붙은(붙는 중인) 서버. 서버 세션은 비었다
-            NetConnectCredentials         _credentials{};                                             ///< 클라이언트 — 내미는 접속 티켓. 거절되면 지운다(옛 비밀을 들고 있지 않는다)
-            uint64                        _latestServerTick{ 0 };                                     ///< 전용 서버는 끝낸 틱, 클라이언트는 받은 가장 새 틱(`_bServerTickKnown` 일 때만 뜻이 있다)
-            optional<NetSessionParams>    _deferredListen{};                                          ///< 서버 — `startListening` 을 기다리는 인자(와이어 판을 섞은 것). 받기 시작하거나 닫으면 비운다
-            NetSessionWireContent         _wireContent{};                                             ///< 열린 세션에 섞은 와이어 내용
-            Subscription                  _worldTimeShare{};                                          ///< 열려 있는 동안 이 기계의 시간을 상대와 함께 쓴다(`GameTimeScaleSubsystem::shareWorldTime`)
-            NetShutdownNotification       _shutdownNotification{};                                    ///< 클라이언트 — 받은 서버 종료 통지(`_bShutdownNotificationKnown` 일 때만 뜻이 있다)
-            optional<NetDisconnectReason> _lostReason{};                                              ///< 클라이언트 — 서버를 잃었거나 거절당한 까닭
-            uint64                        _digestSentRevision{ 0 };                                   ///< 클라이언트 — 합성 줄을 어디까지 보냈는가
-            int32                         _digestServerConnection{ constant::invalid_index::kInt32 }; ///< 클라이언트 — 합성 줄을 보낼 연결. 음수면 붙어 있지 않다
+            TaskFuture<NetConnectResult>  _connectFuture{};                                          ///< 클라이언트 — 기다리는 연결(결과를 알리면 비운다)
+            NetAddress                    _serverAddress{};                                          ///< 클라이언트 — 붙은(붙는 중인) 서버. 서버 세션은 비었다
+            NetConnectCredentials         _credentials{};                                            ///< 클라이언트 — 내미는 접속 티켓. 거절되면 지운다(옛 비밀을 들고 있지 않는다)
+            uint64                        _latestServerTick{ 0 };                                    ///< 전용 서버는 끝낸 틱, 클라이언트는 받은 가장 새 틱(`_bServerTickKnown` 일 때만 뜻이 있다)
+            optional<NetSessionParams>    _deferredListen{};                                         ///< 서버 — `startListening` 을 기다리는 인자(와이어 판을 섞은 것). 받기 시작하거나 닫으면 비운다
+            NetSessionWireContent         _wireContent{};                                            ///< 열린 세션에 섞은 와이어 내용
+            Subscription                  _worldTimeShare{};                                         ///< 열려 있는 동안 이 기계의 시간을 상대와 함께 쓴다(`GameTimeScaleSubsystem::shareWorldTime`)
+            NetShutdownNotification       _shutdownNotification{};                                   ///< 클라이언트 — 받은 서버 종료 통지(`_bShutdownNotificationKnown` 일 때만 뜻이 있다)
+            optional<NetDisconnectReason> _lostReason{};                                             ///< 클라이언트 — 서버를 잃었거나 거절당한 까닭
+            uint64                        _digestSentRevision{ 0 };                                  ///< 클라이언트 — 합성 줄을 어디까지 보냈는가
+            int32                         _digestServerConnection{ constant::InvalidIndex::kInt32 }; ///< 클라이언트 — 합성 줄을 보낼 연결. 음수면 붙어 있지 않다
             uint16                        _listenPort{ 0 };
             NetSessionRole                _role{ NetSessionRole::None };
             uint8                         _bTicketBound{ SW_FALSE };               ///< 티켓에 묶인 세션이다 — 서버는 모든 연결에 티켓을 요구하고, 클라이언트는 티켓을 내민다(티켓이 지워진 뒤에는 새 티켓 없이 다시 붙지 않는다)

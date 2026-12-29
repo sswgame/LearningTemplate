@@ -222,7 +222,7 @@ namespace sw
 
         StreamConnectionHandle makeOuterHandle( uint32 listener, StreamConnectionHandle inner ) const
         {
-            SW_ASSERT( inner.index() <= ( constant::invalid_index::kUint32 - listener ) / _listenerCount );
+            SW_ASSERT( inner.index() <= ( constant::InvalidIndex::kUint32 - listener ) / _listenerCount );
             return StreamConnectionHandle::make( inner.index() * _listenerCount + listener, inner.generation() );
         }
 

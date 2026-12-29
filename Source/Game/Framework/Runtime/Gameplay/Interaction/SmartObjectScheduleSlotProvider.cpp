@@ -121,7 +121,7 @@ namespace sw
 
         vector<Candidate> listCandidate;
         collectCandidates( request._objectType, listCandidate );
-        int32   bestIndex    = constant::invalid_index::kInt32;
+        int32   bestIndex    = constant::InvalidIndex::kInt32;
         float32 bestDistance = 0.0f;
         for ( int32 candidateIndex = 0; candidateIndex < static_cast<int32>( listCandidate.size() ); ++candidateIndex )
         {

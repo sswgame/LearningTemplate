@@ -39,7 +39,7 @@ struct AutoExposureRootConstants
     float _rateDown    SW_SHADER_SHARED_DEFAULT( 1.0f ); // 장면이 어두워질 때 다가가는 비율(0..1)
     uint _sourceWidth  SW_SHADER_SHARED_VALUE_INIT;      // 원본에서 뷰 사각형이 덮는 크기(px) — 텍스처 전체가 아니다(자동 렌더 배율)
     uint _sourceHeight SW_SHADER_SHARED_VALUE_INIT;
-    uint _output       SW_SHADER_SHARED_DEFAULT( constant::invalid_index::kUint32 ); // 이번 기록 칸의 RW 번호(히스토그램 컴퓨트). 풀스크린은 쓰지 않는다
+    uint _output       SW_SHADER_SHARED_DEFAULT( constant::InvalidIndex::kUint32 ); // 이번 기록 칸의 RW 번호(히스토그램 컴퓨트). 풀스크린은 쓰지 않는다
 };
 
 /** hzb_build.hlsl — C++ HZBOcclusion. */
@@ -66,8 +66,8 @@ struct DisplayEncodeRootConstants
 /** deferred_tile_classify.hlsl — C++ `executeTiledLighting`(LightingPassExecutor.cpp). */
 struct DeferredTileRootConstants
 {
-    uint _albedoIndex SW_SHADER_SHARED_DEFAULT( constant::invalid_index::kUint32 ); // G버퍼 알베도의 bindless SRV 번호(에뮬은 0 — 칸으로 읽는다)
-    uint _width       SW_SHADER_SHARED_VALUE_INIT;                                  // 뷰 사각형 크기(px) — 자동 렌더 배율이면 첨부보다 작다
+    uint _albedoIndex SW_SHADER_SHARED_DEFAULT( constant::InvalidIndex::kUint32 ); // G버퍼 알베도의 bindless SRV 번호(에뮬은 0 — 칸으로 읽는다)
+    uint _width       SW_SHADER_SHARED_VALUE_INIT;                                 // 뷰 사각형 크기(px) — 자동 렌더 배율이면 첨부보다 작다
     uint _height      SW_SHADER_SHARED_VALUE_INIT;
     uint _capacity    SW_SHADER_SHARED_VALUE_INIT; // 종류 하나의 타일 목록 칸 수(풀 크기의 타일 수) — 종류 c 의 목록은 c × 칸 수에서 시작한다
     uint _mode        SW_SHADER_SHARED_VALUE_INIT; // SW_DEFERRED_TILE_MODE_CLEAR(간접 인자 지우기) · SW_DEFERRED_TILE_MODE_CLASSIFY(분류)

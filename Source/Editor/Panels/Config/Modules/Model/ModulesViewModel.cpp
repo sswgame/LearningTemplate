@@ -89,7 +89,7 @@ namespace sw::editor
         , _loadError{}
         , _selectedModule{}
         , _pendingModule{}
-        , _typeFilter{ constant::invalid_index::kInt32 }
+        , _typeFilter{ constant::InvalidIndex::kInt32 }
         , _stateFilter{ ModuleStateFilter::All }
         , _listNewlyInactive{}
         , _listNewlyActive{}

@@ -164,7 +164,7 @@ namespace sw
         PROPERTY( Min = 0 )
         int32 _cash{ 0 };
         PROPERTY( Min = -1 )
-        int32 _targetRideIndex{ constant::invalid_index::kInt32 }; ///< 걷거나 줄 선 놀이기구이다(없으면 -1)
+        int32 _targetRideIndex{ constant::InvalidIndex::kInt32 }; ///< 걷거나 줄 선 놀이기구이다(없으면 -1)
         PROPERTY()
         uint32 _rideCount{ 0 };
         /** @brief 기분 · 멀미 · 기력(모두 0..1)입니다. 정의 표는 시뮬레이션이 설정에서 세우며, 기력이 다 떨어지면 집에 간다. */

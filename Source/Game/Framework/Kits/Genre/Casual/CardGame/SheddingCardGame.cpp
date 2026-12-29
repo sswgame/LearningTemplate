@@ -188,8 +188,8 @@ namespace sw
         _currentPlayer  = layout._firstPlayer;
         _direction      = 1;
         _pendingDraw    = 0;
-        _lastCardTarget = constant::invalid_index::kInt32;
-        _winner         = constant::invalid_index::kInt32;
+        _lastCardTarget = constant::InvalidIndex::kInt32;
+        _winner         = constant::InvalidIndex::kInt32;
         _color          = layout._color;
         _eventBuffer.clear();
         return true;
@@ -273,8 +273,8 @@ namespace sw
         if ( bIllegalWildDrawFour )
             return false; // 지금 색이 있으면 +4 를 낼 수 없다
 
-        _lastCardTarget = constant::invalid_index::kInt32; // 앞사람을 잡을 기회는 다음 행동에서 닫힌다
-        (void)hand.removeAt( index );                      // 뺀 카드는 위에서 읽어 둔 card 이다
+        _lastCardTarget = constant::InvalidIndex::kInt32; // 앞사람을 잡을 기회는 다음 행동에서 닫힌다
+        (void)hand.removeAt( index );                     // 뺀 카드는 위에서 읽어 둔 card 이다
         _discardPile.push( card );
         _eventBuffer.push( SheddingCardEvent{ player, 0, card._id, SheddingCardEvent::Type::Played } );
         _color = bWild ? chosenColor : static_cast<SheddingCardColor>( card._suit );
@@ -342,7 +342,7 @@ namespace sw
     {
         if ( _winner >= 0 || player != _currentPlayer )
             return false;
-        _lastCardTarget   = constant::invalid_index::kInt32;
+        _lastCardTarget   = constant::InvalidIndex::kInt32;
         const int32 count = _pendingDraw > 0 ? _pendingDraw : 1;
         const int32 drawn = drawInto( player, count );
         _pendingDraw      = 0;
@@ -357,7 +357,7 @@ namespace sw
         if ( bCannotCallLastCard )
             return false;
         const int32 target = _lastCardTarget;
-        _lastCardTarget    = constant::invalid_index::kInt32;
+        _lastCardTarget    = constant::InvalidIndex::kInt32;
         if ( getHand( target ).getCount() != 1 )
             return false;
         if ( caller == target )

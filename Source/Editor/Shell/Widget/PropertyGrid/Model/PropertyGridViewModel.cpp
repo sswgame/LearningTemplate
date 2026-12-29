@@ -644,7 +644,7 @@ namespace sw::editor
                 }
 
                 const uint32 rowID = outState._rowCount;
-                appendValueRow( outState, instance, prop, 0, constant::invalid_index::kUint32, rowKey, nullopt, editState == PropertyEditState::Disabled, item._pDisplay );
+                appendValueRow( outState, instance, prop, 0, constant::InvalidIndex::kUint32, rowKey, nullopt, editState == PropertyEditState::Disabled, item._pDisplay );
                 // 깊이 0 행만의 값: 이름 칸(혼합 · 즐겨찾기 · 되돌리기 단추 · 표식). 자식이 행을 더했어도 번호로 다시 찾는다.
                 PropertyValueRow& row = outState._listRow[rowID];
                 row._markName         = type._name.c_str();
@@ -697,7 +697,7 @@ namespace sw::editor
         bind._instance          = instance;
         bind._pProp             = &prop;
         bind._pDisplay          = pDisplay;
-        bind._rootRowID         = rootRowID == constant::invalid_index::kUint32 ? rowID : rootRowID;
+        bind._rootRowID         = rootRowID == constant::InvalidIndex::kUint32 ? rowID : rootRowID;
         bind._child             = child;
 
         const bool bReadOnly = prop._metadata->hasFlag( PropertyMetadataFlag::ReadOnly );

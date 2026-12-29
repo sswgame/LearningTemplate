@@ -34,7 +34,7 @@ namespace sw
     {
     public:
         /** @brief GPU 컨텍스트를 만들지 못했을 때의 값입니다. */
-        static constexpr uint32 kInvalidGPUContext = constant::invalid_index::kUint32;
+        static constexpr uint32 kInvalidGPUContext = constant::InvalidIndex::kUint32;
 
         virtual ~IProfilerGPUTimeline() = default;
 

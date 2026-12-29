@@ -111,7 +111,7 @@ namespace sw
             if ( chunk._track != ReplayTrack::Intent )
                 continue;
             // 마지막 틱 값은 고리의 빈 칸 표시라 그 틱의 의도는 담기지 않는다(`KeyedRingBuffer::kEmpty`). 파일 값이라 읽는 자리에서 거절한다.
-            if ( chunk._tick == constant::invalid_index::kUint32 )
+            if ( chunk._tick == constant::InvalidIndex::kUint32 )
                 return Internal::reject( label, "intent chunk stands at the reserved last tick", chunk._tick );
             BitReader    reader( chunk._bytes.data(), static_cast<int32>( chunk._bytes.size() ) );
             const uint64 newTrackCount = reader.readVarUint();

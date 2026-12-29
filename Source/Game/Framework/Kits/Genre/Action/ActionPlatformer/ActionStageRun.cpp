@@ -74,7 +74,7 @@ namespace sw
     int32 ActionStageRun::getCheckpointIndex() const
     {
         const CheckpointRecord* pCurrent = _checkpoints.getCurrent();
-        return pCurrent != nullptr ? pCurrent->_order : constant::invalid_index::kInt32;
+        return pCurrent != nullptr ? pCurrent->_order : constant::InvalidIndex::kInt32;
     }
 
     bool ActionStageRun::collectSecret( const hashed_string& secretID )

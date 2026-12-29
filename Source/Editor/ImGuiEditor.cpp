@@ -376,7 +376,7 @@ namespace sw::editor
         {
         public:
             ScopedImGuiOSInputFilter()
-                : _firstIndex{ constant::invalid_index::kInt32 }
+                : _firstIndex{ constant::InvalidIndex::kInt32 }
             {
                 const ImGuiContext* const pContext = ImGui::GetCurrentContext();
                 if ( ImGuiEditorInternal::isOSDeviceInputBlocked() && pContext != nullptr )

@@ -105,7 +105,7 @@ SW_TEST_CASE( VFXParticleRendererTest, CPUParticlesAreCopiedToTheirBatchBase )
     // 방출기 차례와 다른 시작 칸: 첫 방출기는 3 부터, 셋째는 0 부터다
     vector<uint32> listBatchBase;
     listBatchBase.push_back( 3u );
-    listBatchBase.push_back( constant::invalid_index::kUint32 );
+    listBatchBase.push_back( constant::InvalidIndex::kUint32 );
     listBatchBase.push_back( 0u );
     VFXParticleRendererTestAccess::copyCPUParticles( listBatch, listBatchBase, listCopied.data() );
     const uint32 arrExpected[kParticleCount] = { 2u, 3u, 4u, 0u, 1u };

@@ -158,7 +158,7 @@ namespace sw
         if ( CustomizationParamDef::isOptionType( param._type ) || bSwatch )
         {
             vector<string> listChoice;
-            uint32         selected = constant::invalid_index::kUint32;
+            uint32         selected = constant::InvalidIndex::kUint32;
             if ( bSwatch )
             {
                 for ( uint32 index = 0; index < param._listSwatch.size(); ++index )

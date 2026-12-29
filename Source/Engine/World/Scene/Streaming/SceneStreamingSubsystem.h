@@ -336,12 +336,12 @@ namespace sw
             uint64                                _hlodFileID{ 0 };    ///< 이 조각의 HLOD 대리 씬 오브젝트(늘 올라 있음)의 파일 id — 0 이면 대리가 없다(`SceneDocument::StreamingCell::_hlodFileID`)
             uint64                                _hlodObjectID{ 0 };  ///< 풀어 둔 대리 오브젝트 id(`resolveHLODObject` 만 쓴다) — 0 이거나 그 오브젝트가 사라졌으면 파일 id 로 다시 푼다
             CellState                             _state{ CellState::Unloaded };
-            StreamingCellBounds                   _bounds{};                                        ///< 셀 사각형 + 내용 경계(절대) — 올리기 · 내리기를 이것으로 잰다
-            uint32                                _slotIndex{ 0 };                                  ///< 자기 번호(`_listCell`)
-            uint32                                _activeIndex{ constant::invalid_index::kUint32 }; ///< `_listActive` 안 자리(없으면 무효 — `setSlotState` 만 쓴다)
-            uint64                                _changeSerial{ 0 };                               ///< 마지막으로 오르거나 내려간 때의 `SceneStreamingSubsystem::_changeSerial`
-            bool                                  _bContentHeld{ SW_FALSE };                        ///< `_listNode` 를 짓고 나서도 든다(메모리 문서의 셀 · 떠 둔 상태) — 아니면 지은 뒤 버리고 다시 올릴 때 다시 읽는다
-            bool                                  _bFromDocument{ SW_FALSE };                       ///< 문서(쿠킹본)의 조각이다 — 바닥이 될 정적 바디가 있을 수 있다. 옮겨 온 오브젝트를 받으려 만든 조각은 아니다
+            StreamingCellBounds                   _bounds{};                                       ///< 셀 사각형 + 내용 경계(절대) — 올리기 · 내리기를 이것으로 잰다
+            uint32                                _slotIndex{ 0 };                                 ///< 자기 번호(`_listCell`)
+            uint32                                _activeIndex{ constant::InvalidIndex::kUint32 }; ///< `_listActive` 안 자리(없으면 무효 — `setSlotState` 만 쓴다)
+            uint64                                _changeSerial{ 0 };                              ///< 마지막으로 오르거나 내려간 때의 `SceneStreamingSubsystem::_changeSerial`
+            bool                                  _bContentHeld{ SW_FALSE };                       ///< `_listNode` 를 짓고 나서도 든다(메모리 문서의 셀 · 떠 둔 상태) — 아니면 지은 뒤 버리고 다시 올릴 때 다시 읽는다
+            bool                                  _bFromDocument{ SW_FALSE };                      ///< 문서(쿠킹본)의 조각이다 — 바닥이 될 정적 바디가 있을 수 있다. 옮겨 온 오브젝트를 받으려 만든 조각은 아니다
 
             /** @brief 상태를 뜨고 내려간 때의 세계 시계 때입니다. 다시 지으면 그 차이만큼 따라잡습니다(`ITimeCatchUp`). */
             optional<Duration> _heldSince{};
@@ -436,7 +436,7 @@ namespace sw
 
     private:
         /** @brief 셀에 들지 않았다는 조각 번호입니다(`moveObjectGroup`). */
-        static constexpr uint32 kNoSlot = constant::invalid_index::kUint32;
+        static constexpr uint32 kNoSlot = constant::InvalidIndex::kUint32;
 
         GameObjectManager*                    _pManager; ///< 이 서비스의 매니저(빌림)
         Scene*                                _pScene;   ///< 셀을 받은 씬(빌림). nullptr 이면 스트리밍하지 않는다

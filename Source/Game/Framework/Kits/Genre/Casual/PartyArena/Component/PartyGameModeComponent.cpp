@@ -206,7 +206,7 @@ namespace sw
 
     int32 PartyGameModeComponent::findLeader() const
     {
-        static_assert( kNoWinner == constant::invalid_index::kInt32 );
+        static_assert( kNoWinner == constant::InvalidIndex::kInt32 );
         const PartySeriesState& series = requireSeries();
         const MaxIndexResult    best   = VectorUtil::findMaxIndex(
             series.getPlayerCount(), [&series]( int32 player )

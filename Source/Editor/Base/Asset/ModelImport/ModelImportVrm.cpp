@@ -86,7 +86,7 @@ namespace sw::editor
                 {
                     const cgltf_node& node = data.nodes[nodeIndex];
                     outNames._listNodeName.push_back( ModelImportUtil::makeNodeName( data, node ) );
-                    outNames._listNodeMesh.push_back( node.mesh != nullptr ? static_cast<int32>( node.mesh - data.meshes ) : int32{ constant::invalid_index::kInt32 } );
+                    outNames._listNodeMesh.push_back( node.mesh != nullptr ? static_cast<int32>( node.mesh - data.meshes ) : int32{ constant::InvalidIndex::kInt32 } );
                     for ( cgltf_size childIndex = 0; childIndex < node.children_count; ++childIndex )
                     {
                         if ( node.children[childIndex] != nullptr )

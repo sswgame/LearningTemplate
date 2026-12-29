@@ -97,7 +97,7 @@ namespace sw::editor
     EditorStateHashComparer::EditorStateHashComparer()
         : _arrSource{}
         , _arrChannel{}
-        , _arrClientProcess{ constant::invalid_index::kInt32, constant::invalid_index::kInt32 }
+        , _arrClientProcess{ constant::InvalidIndex::kInt32, constant::InvalidIndex::kInt32 }
         , _comparison{}
         , _listDifferingObject{}
         , _lastError{}
@@ -166,8 +166,8 @@ namespace sw::editor
         EditorStateHashSource& source = _arrSource[sourceIndex];
         source._label                 = string( label );
         source._listSample.swap( listSample );
-        _arrChannel[sourceIndex]       = ChannelOrigin{};                 // 채널에서 읽었으면 loadFromChannel 이 곧 다시 채운다
-        _arrClientProcess[sourceIndex] = constant::invalid_index::kInt32; // 클라이언트에서 읽었으면 탭이 setClientOrigin 으로 다시 적는다
+        _arrChannel[sourceIndex]       = ChannelOrigin{};                // 채널에서 읽었으면 loadFromChannel 이 곧 다시 채운다
+        _arrClientProcess[sourceIndex] = constant::InvalidIndex::kInt32; // 클라이언트에서 읽었으면 탭이 setClientOrigin 으로 다시 적는다
         _bComparisonCurrent            = SW_FALSE;
         _bObjectComparison             = SW_FALSE;
         return true;
@@ -264,7 +264,7 @@ namespace sw::editor
 
     int32 EditorStateHashComparer::getClientOrigin( int32 sourceIndex ) const
     {
-        return 0 <= sourceIndex && sourceIndex < kSourceCount ? _arrClientProcess[sourceIndex] : int32{ constant::invalid_index::kInt32 };
+        return 0 <= sourceIndex && sourceIndex < kSourceCount ? _arrClientProcess[sourceIndex] : int32{ constant::InvalidIndex::kInt32 };
     }
 
     bool EditorStateHashComparer::compareObjects( uint64 leftTick, const vector<GameObjectHash>& listLeft, uint64 rightTick, const vector<GameObjectHash>& listRight )
@@ -316,7 +316,7 @@ namespace sw::editor
             return;
         _arrSource[sourceIndex]        = EditorStateHashSource{};
         _arrChannel[sourceIndex]       = ChannelOrigin{};
-        _arrClientProcess[sourceIndex] = constant::invalid_index::kInt32;
+        _arrClientProcess[sourceIndex] = constant::InvalidIndex::kInt32;
         _bComparisonCurrent            = SW_FALSE;
         _bObjectComparison             = SW_FALSE;
     }

@@ -153,6 +153,6 @@ namespace sw::editor
          *        값이 바뀌는 자리(`applyEdit` · `applyText` · `restoreDifferenceText` · `revert` · `replaceWithDefault` · `shutdown`)가 `kStaleKeyCount` 로 비운다.
          */
         mutable uint32          _nonDefaultKeyCount;
-        static constexpr uint32 kStaleKeyCount = constant::invalid_index::kUint32;
+        static constexpr uint32 kStaleKeyCount = constant::InvalidIndex::kUint32;
     };
 } // namespace sw::editor

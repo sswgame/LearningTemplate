@@ -66,7 +66,7 @@ namespace sw
         float32             _cost{ 0.0f };
         uint32              _spawnID{ 0 };
         int32               _count{ 0 };
-        int32               _detail{ constant::invalid_index::kInt32 };
+        int32               _detail{ constant::InvalidIndex::kInt32 };
         AIDirectorEventType _type{ AIDirectorEventType::PhaseChanged };
     };
 
@@ -247,7 +247,7 @@ namespace sw
         PROPERTY( RuntimeState )
         uint32 _pickSerial{ 0 }; ///< 고른 횟수. 확률 절의 해시 키로 쓴다
         PROPERTY( RuntimeState, Min = 0 )
-        int32 _phaseIndex{ constant::invalid_index::kInt32 };
+        int32 _phaseIndex{ constant::InvalidIndex::kInt32 };
         PROPERTY( RuntimeState, Min = 0 )
         int32 _cycle{ 0 };
         PROPERTY( RuntimeState, Min = 0 )

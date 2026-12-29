@@ -24,11 +24,11 @@ struct BatchData
     uint _instanceCount       SW_SHADER_SHARED_VALUE_INIT; // CPU 가 센 개수 (컬링은 간접 인자에 자기 개수를 따로 만든다)
     uint _sortMode            SW_SHADER_SHARED_VALUE_INIT; // 컬링 전용 (C++ GPUBatchSortMode) — 0 없음(불투명), 1 압축 뒤 CPU 순서로 되돌림(한 디스패치), 2 같은 일을 여러 디스패치로(큰 배치)
     // 모프 정점 풀에서 이 배치 메시의 시작(정점 단위). kInvalidIndex = 모프 안 함
-    uint _morphVertexBase SW_SHADER_SHARED_DEFAULT( constant::invalid_index::kUint32 );
+    uint _morphVertexBase SW_SHADER_SHARED_DEFAULT( constant::InvalidIndex::kUint32 );
     // 정점 풀(C++ GPUMeshVertexPool)에서 이 배치 메시의 시작 (간접 인자의 baseVertex, 풀 밖의 메시는 0). SV_VertexID 가 이 값을 포함하는지는 API 마다 다르다 — MorphPool::computeElement 참고
     uint _baseVertex SW_SHADER_SHARED_VALUE_INIT;
     // 정점 애니메이션(VAT) 표에서 이 메시의 머리 원소. kInvalidIndex = VAT 없음 (InstanceData::loadAnimatedVertex)
-    uint _vertexAnimationBase SW_SHADER_SHARED_DEFAULT( constant::invalid_index::kUint32 );
+    uint _vertexAnimationBase SW_SHADER_SHARED_DEFAULT( constant::InvalidIndex::kUint32 );
     // 가시 목록(g_VisibleInstanceIDs) 안에서 이 배치 구간의 시작(C++ GPUMeshBatch::_visibleBase). 인스턴스 구간(_instanceBase)과 다른 축이다 — LOD 그룹이 없으면 둘이 같다
     uint _visibleBase SW_SHADER_SHARED_VALUE_INIT;
 
@@ -38,7 +38,7 @@ struct BatchData
     float _uvDensity      SW_SHADER_SHARED_VALUE_INIT; // UV 한 단위가 덮는 메시 공간 길이(C++ Mesh::getUVDensity, 0 이면 UV 가 없다) — 머티리얼 변위가 원래 꼭짓점의 높이 밉을 고른다(material_displacement.hlsli)
     float _meanEdgeLength SW_SHADER_SHARED_VALUE_INIT; // 메시 공간 평균 변 길이(C++ Mesh::getMeanEdgeLength, 같은 쓰임)
     // 간접 인자 압축 구간의 머리 배치(kInvalidIndex = 압축하지 않는다, C++ GPUScene::collectCompactSegments) — gpu_cull.hlsl SW_CULL_COMPACT_ARGS
-    uint _compactHead  SW_SHADER_SHARED_DEFAULT( constant::invalid_index::kUint32 );
+    uint _compactHead  SW_SHADER_SHARED_DEFAULT( constant::InvalidIndex::kUint32 );
     uint _compactCount SW_SHADER_SHARED_VALUE_INIT; // 머리 배치 행: 구간의 배치 수(그 밖의 행은 0)
 
 #if !defined( __cplusplus )

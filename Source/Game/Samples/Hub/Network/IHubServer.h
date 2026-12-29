@@ -69,9 +69,9 @@ namespace sw
         PROPERTY()
         uint32 _attackReadyTick{ 0 }; ///< 다음 공격을 받아 주는 월드 서버 틱(`SceneNetContextSubsystem::getServerClock`)
 
-        HubSimulation*                                          _pWorld{ nullptr };                               ///< 서버 — 판정하는 허브. 클라이언트는 비어 있다
-        Delegate<void( HubPlayerController&, HubActionResult )> _onAction{};                                      ///< 서버 — 판정을 알릴 곳(서버 링크)
-        int32                                                   _connectionID{ constant::invalid_index::kInt32 }; ///< 서버 — 이 객체의 연결
+        HubSimulation*                                          _pWorld{ nullptr };                              ///< 서버 — 판정하는 허브. 클라이언트는 비어 있다
+        Delegate<void( HubPlayerController&, HubActionResult )> _onAction{};                                     ///< 서버 — 판정을 알릴 곳(서버 링크)
+        int32                                                   _connectionID{ constant::InvalidIndex::kInt32 }; ///< 서버 — 이 객체의 연결
 
         /** @brief 짐승 하나를 칩니다. */
         FUNCTION( Server, Reliable, Validate )
@@ -127,9 +127,9 @@ namespace sw
     /** @brief 들인 접속 하나의 아바타입니다(`IHubServer::collectAvatars`) — 서버의 폰이 접속마다 서고 거두어지는 기준이다. */
     struct HubAvatarSession
     {
-        AbsolutePosition _position{};                                      ///< 아바타의 지금 자리(들일 때는 저장된 자리)
-        uint32           _avatarID{ 0 };                                   ///< 복제 객체 id 로도 쓴다
-        int32            _connectionID{ constant::invalid_index::kInt32 }; ///< 그 아바타를 조종하는 연결
+        AbsolutePosition _position{};                                     ///< 아바타의 지금 자리(들일 때는 저장된 자리)
+        uint32           _avatarID{ 0 };                                  ///< 복제 객체 id 로도 쓴다
+        int32            _connectionID{ constant::InvalidIndex::kInt32 }; ///< 그 아바타를 조종하는 연결
     };
 
     /**

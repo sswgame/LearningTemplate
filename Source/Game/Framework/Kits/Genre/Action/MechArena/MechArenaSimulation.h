@@ -104,7 +104,7 @@ namespace sw
         PROPERTY()
         float32 _moveZ{ 0.0f };
         PROPERTY()
-        int32 _skillSlot{ constant::invalid_index::kInt32 }; ///< 수동 스킬 슬롯(−1이면 없음)
+        int32 _skillSlot{ constant::InvalidIndex::kInt32 }; ///< 수동 스킬 슬롯(−1이면 없음)
         PROPERTY()
         MechButton _buttons{ MechButton::None }; ///< 누르고 있는 버튼
 
@@ -126,7 +126,7 @@ namespace sw
         void clearTaps()
         {
             _buttons   = EnumUtil::clearFlag( _buttons, MechButton::TapMask );
-            _skillSlot = constant::invalid_index::kInt32;
+            _skillSlot = constant::InvalidIndex::kInt32;
         }
     };
 
@@ -221,8 +221,8 @@ namespace sw
         int32                       _deckIndex{ 0 };     ///< 지금 장착한 덱 슬롯. 격추된 동안은 격추된 슬롯이다(무기 상태가 이 기체의 것이고 그 참가자의 부활을 기다린다)
         int32                       _nextDeckIndex{ 0 }; ///< 다음 출격에 탈 덱 슬롯(`requestMechSwap`). 출격할 때 `_deckIndex` 가 된다
         int32                       _mode{ 0 };
-        int32                       _comboStage{ constant::invalid_index::kInt32 }; ///< 근접 콤보의 지금 단(−1이면 근접 중이 아님)
-        int32                       _meleeSlot{ constant::invalid_index::kInt32 };
+        int32                       _comboStage{ constant::InvalidIndex::kInt32 }; ///< 근접 콤보의 지금 단(−1이면 근접 중이 아님)
+        int32                       _meleeSlot{ constant::InvalidIndex::kInt32 };
         int32                       _kills{ 0 };
         int32                       _deaths{ 0 };
         MechPilotState              _state{ MechPilotState::Waiting };
@@ -235,15 +235,15 @@ namespace sw
         const MechModeDef* getMode() const;
         /** @brief 메카 전체 번호(`MechArenaSimulation::findSlot` 가 주는 번호)의 슬롯 정의입니다. 번호는 이 기체의 슬롯에서 왔어야 합니다. */
         const MechWeaponSlotDef& getSlot( int32 slotIndex ) const;
-        /** @brief 지금 장착한 덱 슬롯의 `MatchState` 참가자입니다. 출격 전(참가자 없음)은 `constant::invalid_index::kInt32` 입니다. */
-        int32 getParticipant() const { return _listParticipant.empty() ? constant::invalid_index::kInt32 : _listParticipant[static_cast<size_t>( _deckIndex )]; }
+        /** @brief 지금 장착한 덱 슬롯의 `MatchState` 참가자입니다. 출격 전(참가자 없음)은 `constant::InvalidIndex::kInt32` 입니다. */
+        int32 getParticipant() const { return _listParticipant.empty() ? constant::InvalidIndex::kInt32 : _listParticipant[static_cast<size_t>( _deckIndex )]; }
         bool  canAct() const { return _state == MechPilotState::Active && _staggerRemaining.isActive() == false; }
         /** @brief 근접을 끊습니다. 콤보 단과 슬롯을 한 곳에서 함께 비워 짝이 어긋나지 않게 한다(읽을 때 `isMeleeStateValid` 가 같은 짝을 본다). */
         void cancelMelee()
         {
             _melee.cancel();
-            _comboStage   = constant::invalid_index::kInt32;
-            _meleeSlot    = constant::invalid_index::kInt32;
+            _comboStage   = constant::InvalidIndex::kInt32;
+            _meleeSlot    = constant::InvalidIndex::kInt32;
             _bMeleeQueued = SW_FALSE;
         }
     };

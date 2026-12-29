@@ -1008,7 +1008,7 @@ namespace sw
     void NetSessionSubsystem::EngineMessageHandler::onConnectionClosed( int32 connectionID, NetDisconnectReason /*reason*/ )
     {
         if ( _role == NetSessionRole::Client )
-            _owner._state._digestServerConnection = constant::invalid_index::kInt32;
+            _owner._state._digestServerConnection = constant::InvalidIndex::kInt32;
         else
             _owner._digestComparer.removePeer( connectionID );
     }

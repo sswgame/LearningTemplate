@@ -27,7 +27,7 @@ namespace
         }
 
         /** @brief 칸 s 의 인스턴스가 x = s 인 칸 순 배열입니다(@p holeSlot 칸은 구멍). */
-        static vector<GPUInstance> makeSlots( uint32 slotCount, uint32 holeSlot = constant::invalid_index::kUint32 )
+        static vector<GPUInstance> makeSlots( uint32 slotCount, uint32 holeSlot = constant::InvalidIndex::kUint32 )
         {
             vector<GPUInstance> listSlot;
             for ( uint32 slot = 0; slot < slotCount; ++slot )

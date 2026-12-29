@@ -68,7 +68,7 @@ namespace sw
     int32 AreaSurvivalNetTraits::findSeatSurvivor( int32 order, int32 teamCount, int32 teamSize )
     {
         if ( order < 0 || order >= teamCount * teamSize - 1 )
-            return constant::invalid_index::kInt32;
+            return constant::InvalidIndex::kInt32;
         // 0 번(호스트)을 뺀 자리를 팀 1 첫 사람부터 팀을 돌아가며 채운다.
         const int32 seat = order + 1;
         return ( seat % teamCount ) * teamSize + seat / teamCount;

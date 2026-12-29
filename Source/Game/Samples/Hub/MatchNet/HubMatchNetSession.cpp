@@ -14,7 +14,7 @@ namespace sw
     int32 HubRemoteSeatTable::assign( int32 connectionID, int32 seatCount )
     {
         const int32 assigned = getSeat( connectionID );
-        if ( assigned != constant::invalid_index::kInt32 )
+        if ( assigned != constant::InvalidIndex::kInt32 )
             return assigned;
         for ( int32 seat = 1; seat < seatCount; ++seat )
         {
@@ -24,12 +24,12 @@ namespace sw
             SW_LOG_INFO_ID( "HubMatchNet.Seated", "[HubMatchNet] connection %# takes seat %#", connectionID, seat );
             return seat;
         }
-        return constant::invalid_index::kInt32;
+        return constant::InvalidIndex::kInt32;
     }
 
     int32 HubRemoteSeatTable::getSeat( int32 connectionID ) const
     {
         const RemoteSeat* const pSeat = VectorUtil::findBy<&RemoteSeat::_connection>( _listSeat, connectionID );
-        return pSeat != nullptr ? pSeat->_seat : constant::invalid_index::kInt32;
+        return pSeat != nullptr ? pSeat->_seat : constant::InvalidIndex::kInt32;
     }
 } // namespace sw

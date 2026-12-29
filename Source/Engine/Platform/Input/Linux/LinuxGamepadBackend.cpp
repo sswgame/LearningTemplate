@@ -92,10 +92,10 @@ namespace sw
 
     LinuxGamepadBackend::LinuxGamepadBackend( uint32 userIndex )
         : _userIndex{ userIndex }
-        , _fdJoystick{ constant::invalid_index::kInt32 }
-        , _fdForceFeedback{ constant::invalid_index::kInt32 }
-        , _fdMotion{ constant::invalid_index::kInt32 }
-        , _ffEffectID{ constant::invalid_index::kInt16 }
+        , _fdJoystick{ constant::InvalidIndex::kInt32 }
+        , _fdForceFeedback{ constant::InvalidIndex::kInt32 }
+        , _fdMotion{ constant::InvalidIndex::kInt32 }
+        , _ffEffectID{ constant::InvalidIndex::kInt16 }
         , _ffStrongMagnitude{ 0 }
         , _ffWeakMagnitude{ 0 }
         , _reconnectTimer{}
@@ -223,7 +223,7 @@ namespace sw
         if ( _fdMotion >= 0 )
         {
             close( _fdMotion );
-            _fdMotion = constant::invalid_index::kInt32;
+            _fdMotion = constant::InvalidIndex::kInt32;
         }
     }
 
@@ -254,7 +254,7 @@ namespace sw
         if ( _fdJoystick >= 0 )
         {
             close( _fdJoystick );
-            _fdJoystick = constant::invalid_index::kInt32;
+            _fdJoystick = constant::InvalidIndex::kInt32;
         }
     }
 
@@ -315,7 +315,7 @@ namespace sw
         if ( _fdForceFeedback >= 0 )
         {
             close( _fdForceFeedback );
-            _fdForceFeedback = constant::invalid_index::kInt32;
+            _fdForceFeedback = constant::InvalidIndex::kInt32;
         }
     }
 
@@ -454,7 +454,7 @@ namespace sw
         if ( _fdForceFeedback >= 0 && _ffEffectID >= 0 )
         {
             ioctl( _fdForceFeedback, EVIOCRMFF, _ffEffectID );
-            _ffEffectID = constant::invalid_index::kInt16;
+            _ffEffectID = constant::InvalidIndex::kInt16;
         }
         _ffStrongMagnitude = 0;
         _ffWeakMagnitude   = 0;

@@ -295,9 +295,9 @@ namespace sw::editor
     int32 MeshModifiersPanel::drawStackRows( MeshModifierEditorSubsystem& session, MeshModifierStack& stack, int32 selectedIndex, const utf8* pMarkPrefix, int32* pOutEnterIndex )
     {
         int32 selected    = selectedIndex;
-        int32 removeIndex = constant::invalid_index::kInt32;
-        int32 upIndex     = constant::invalid_index::kInt32;
-        int32 downIndex   = constant::invalid_index::kInt32;
+        int32 removeIndex = constant::InvalidIndex::kInt32;
+        int32 upIndex     = constant::InvalidIndex::kInt32;
+        int32 downIndex   = constant::InvalidIndex::kInt32;
         // 묶음(Deformable) 줄은 ">" 단추로 그 하위 스택에 들어간다 - 단추 칸만큼 이름 칸을 줄인다
         const float32 buttonWidth = pOutEnterIndex != nullptr ? MeshModifiersPanelInternal::kEnterRowButtonWidth : MeshModifiersPanelInternal::kRowButtonWidth;
         for ( int32 index = 0; index < stack.getModifierCount(); ++index )
@@ -380,7 +380,7 @@ namespace sw::editor
             const optional<int32> added = drawAddMenu( session, shown, "meshmodifiers.nested" );
             if ( added.has_value() )
                 _model.setNestedSelectedIndex( *added );
-            int32 enterIndex = constant::invalid_index::kInt32;
+            int32 enterIndex = constant::InvalidIndex::kInt32;
             _model.setNestedSelectedIndex( drawStackRows( session, shown, _model.getNestedSelectedIndex(), "meshmodifiers.nested.row", &enterIndex ) );
             if ( enterIndex >= 0 )
                 _model.requestEnterNested( enterIndex );
@@ -711,7 +711,7 @@ namespace sw::editor
         const MeshModifierParamDef& def = modifier.getParamDefs()[paramIndex];
         ImGui::TextUnformatted( def._pName );
         EditorWidgets::drawTooltip( def._pTooltip );
-        drawCurveField( session, modifier, paramIndex, constant::invalid_index::kInt32, modifier.getParamValue( paramIndex )._curve );
+        drawCurveField( session, modifier, paramIndex, constant::InvalidIndex::kInt32, modifier.getParamValue( paramIndex )._curve );
     }
 
     void MeshModifiersPanel::drawCurveField( MeshModifierEditorSubsystem& session, MeshModifier& modifier, uint32 paramIndex, int32 itemIndex, const FloatCurve& curve )

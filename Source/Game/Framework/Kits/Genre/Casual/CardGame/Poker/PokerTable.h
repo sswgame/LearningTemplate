@@ -246,9 +246,9 @@ namespace sw
         PROPERTY( NoSave )
         PokerRules _settings; ///< `initialize` 가 넣는 설정이라 싣지 않는다
         PROPERTY( RuntimeState, Min = -1 )
-        int32 _button{ constant::invalid_index::kInt32 };
+        int32 _button{ constant::InvalidIndex::kInt32 };
         PROPERTY( RuntimeState, Min = -1 )
-        int32 _currentSeat{ constant::invalid_index::kInt32 };
+        int32 _currentSeat{ constant::InvalidIndex::kInt32 };
         PROPERTY( RuntimeState, Min = 0 )
         int32 _currentBet{ 0 };
         PROPERTY( RuntimeState, Min = 0 )

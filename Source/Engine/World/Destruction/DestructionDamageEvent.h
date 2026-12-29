@@ -42,7 +42,7 @@ namespace sw
         REFLECT_BODY();
 
         /** @brief 잎 힌트가 없다는 값입니다(네트워크로 그대로 보내는 칸이라 optional 로 두지 않는다 — `DestructionReplication`). */
-        static constexpr int32 kNoLeafHint = constant::invalid_index::kInt32;
+        static constexpr int32 kNoLeafHint = constant::InvalidIndex::kInt32;
 
         PROPERTY( Min = -1000000000, Max = 1000000000 )
         float3 _position{}; ///< 중심이다(메시 공간).

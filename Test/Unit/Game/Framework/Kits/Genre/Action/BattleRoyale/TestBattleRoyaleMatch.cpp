@@ -353,7 +353,7 @@ SW_TEST_CASE( BattleRoyaleMatchTest, DeadPlayerSpectatesMatesThenOthers )
     (void)fixture._match->applyDamage( 0, 1, 150.0f, sw::BattleRoyaleHitZone::Limb );
     SW_REQUIRE_TRUE( fixture.player( 0 ).isDead() );
 
-    const sw::optional<int32> first = fixture._match->findSpectatorTarget( 0, sw::constant::invalid_index::kInt32 );
+    const sw::optional<int32> first = fixture._match->findSpectatorTarget( 0, sw::constant::InvalidIndex::kInt32 );
     SW_REQUIRE_TRUE( first.has_value() );
     SW_EXPECT_TRUE( *first != 0 );
     const sw::optional<int32> second = fixture._match->findSpectatorTarget( 0, *first );

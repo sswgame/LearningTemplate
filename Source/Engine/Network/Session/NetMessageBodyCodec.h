@@ -146,7 +146,7 @@ namespace sw
         int32 measureBits( const TPart& part )
         {
             _scratch.clear();
-            return NetMessageBodyCodec::write( part, _scratch ) ? _scratch.getBitCount() : constant::invalid_index::kInt32;
+            return NetMessageBodyCodec::write( part, _scratch ) ? _scratch.getBitCount() : constant::InvalidIndex::kInt32;
         }
 
     private:

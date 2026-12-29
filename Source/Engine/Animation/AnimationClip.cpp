@@ -117,7 +117,7 @@ namespace sw
         , _notifyTrack{}
         , _listCurve{}
         , _duration{}
-        , _rootMotionTrack{ constant::invalid_index::kInt32 }
+        , _rootMotionTrack{ constant::InvalidIndex::kInt32 }
         , _rootMotionStart{}
         , _rootMotionEnd{}
         , _codecID{ AnimationCodecID::Raw }
@@ -376,7 +376,7 @@ namespace sw
             uint32     codecTrackCount = 0;
             const bool bTracksMatch    = pCodec != nullptr && pCodec->readTrackCount( staged.getCodecData(), staged._codecByteCount, codecTrackCount ) &&
                                          codecTrackCount == staged._listTrackName.size();
-            const bool bRootInRange    = constant::invalid_index::kInt32 <= staged._rootMotionTrack && staged._rootMotionTrack < static_cast<int32>( staged._listTrackName.size() );
+            const bool bRootInRange    = constant::InvalidIndex::kInt32 <= staged._rootMotionTrack && staged._rootMotionTrack < static_cast<int32>( staged._listTrackName.size() );
             const bool bValidHeader    = durationSeconds >= 0.0f && Duration::fromKeyUnit( durationSeconds, constant::time::kNanosecondsPerSecond, staged._duration );
             // 커브 평가(`AnimationClipCurve::evaluate`)는 키 시각이 오름차순이라고 믿는다. NaN 도 여기서 진다.
             bool bCurveTimesSorted = true;

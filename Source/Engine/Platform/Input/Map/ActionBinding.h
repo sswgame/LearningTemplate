@@ -72,7 +72,7 @@ namespace sw
 
         const utf8* _pXMLName;          ///< 입력 맵 XML 의 바인딩 원소 이름입니다. 단축키는 `<bind modifier=…>` 라 단일 슬롯과 같다.
         uint32      _conflictSlotCount; ///< 키 충돌 검사가 훑을 슬롯 수입니다(0 이면 특정 키를 점유하지 않음).
-        uint32      _rebindSlotIndex;   ///< 키 하나로 다시 잡을 때 바뀌는 슬롯입니다(없으면 `constant::invalid_index::kUint32`).
+        uint32      _rebindSlotIndex;   ///< 키 하나로 다시 잡을 때 바뀌는 슬롯입니다(없으면 `constant::InvalidIndex::kUint32`).
         uint32      _pressSlotCount;    ///< 누름이 완성된 순간을 재는 슬롯 수입니다(`InputMap::tryGetActionPressInstant`).
         /** @brief UI 가 "누름" 으로 소비하는 슬롯 범위 [_consumeSlotFirst, + _consumeSlotCount) 입니다. 조합 키는 방아쇠 키만 듭니다(수정 키를 소비하면 달리기 Shift 가 묶인다). 스틱은 기울기로 따로 본다. */
         uint32 _consumeSlotFirst;
@@ -235,7 +235,7 @@ namespace sw
      */
     struct ActionHandle
     {
-        static constexpr uint32 kInvalidIndex = constant::invalid_index::kUint32;
+        static constexpr uint32 kInvalidIndex = constant::InvalidIndex::kUint32;
 
         uint32 _index{ kInvalidIndex };
         uint32 _generation{ 0 };
@@ -250,7 +250,7 @@ namespace sw
     struct ActionBinding
     {
         /** @brief `_cachedLayerIndex` 가 아직 정해지지 않았음을 나타내는 무효값입니다. */
-        static constexpr uint32 kInvalidLayerIndex = constant::invalid_index::kUint32;
+        static constexpr uint32 kInvalidLayerIndex = constant::InvalidIndex::kUint32;
 
         hashed_string    _layer{};
         BindingType      _type{ BindingType::SingleSlot };

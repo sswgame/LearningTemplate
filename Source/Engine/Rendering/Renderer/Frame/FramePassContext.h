@@ -42,16 +42,16 @@ namespace sw
      */
     struct DrawRootConstants
     {
-        uint32   _materialCount{ 0 };                                  ///< g_SwMaterialCount — 이 그리기 묶음의 머티리얼 원소 수
-        uint32   _shadowTileEntry{ constant::invalid_index::kUint32 }; ///< g_SwShadowTileEntry — 타일을 묶어 그리는 묶음만 덮는다(`drawBatchGroup`)
-        uint32   _shadowTileFirstSlot{ 0 };                            ///< g_SwShadowTileFirstSlot
-        uint32   _surfaceQuarterTurns{ 0 };                            ///< g_SwSurfaceQuarterTurns — 미리 돌린 백버퍼에 쓰는 풀스크린 그리기만 0 이 아니다
-        float4x4 _matrix{};                                            ///< g_SwDrawMatrix — 그림자 패스의 빛 뷰-투영(타일이면 타일 것), 확장 요소의 월드
-        uint32   _first{ 0 };                                          ///< g_SwDrawFirst — 데칼 묶음 첫 원소 · 렌즈 플레어 구간 첫 스프라이트
-        uint32   _texture{ constant::invalid_index::kUint32 };         ///< g_SwDrawTexture — 렌즈 플레어 Image 구간의 텍스처 번호
-        float32  _weight{ 0.0f };                                      ///< g_SwDrawWeight — 후처리 머티리얼의 블렌더블 무게
+        uint32   _materialCount{ 0 };                                 ///< g_SwMaterialCount — 이 그리기 묶음의 머티리얼 원소 수
+        uint32   _shadowTileEntry{ constant::InvalidIndex::kUint32 }; ///< g_SwShadowTileEntry — 타일을 묶어 그리는 묶음만 덮는다(`drawBatchGroup`)
+        uint32   _shadowTileFirstSlot{ 0 };                           ///< g_SwShadowTileFirstSlot
+        uint32   _surfaceQuarterTurns{ 0 };                           ///< g_SwSurfaceQuarterTurns — 미리 돌린 백버퍼에 쓰는 풀스크린 그리기만 0 이 아니다
+        float4x4 _matrix{};                                           ///< g_SwDrawMatrix — 그림자 패스의 빛 뷰-투영(타일이면 타일 것), 확장 요소의 월드
+        uint32   _first{ 0 };                                         ///< g_SwDrawFirst — 데칼 묶음 첫 원소 · 렌즈 플레어 구간 첫 스프라이트
+        uint32   _texture{ constant::InvalidIndex::kUint32 };         ///< g_SwDrawTexture — 렌즈 플레어 Image 구간의 텍스처 번호
+        float32  _weight{ 0.0f };                                     ///< g_SwDrawWeight — 후처리 머티리얼의 블렌더블 무게
         /// g_SwDrawSource: 원본(SourceColor) 역할의 텍스처 번호. 쿠키 칸 · 이어 그린 후처리는 원본이 그리기마다 바뀌어 `bindForDraw` 가 레지스트리에서 채운다
-        uint32 _source{ constant::invalid_index::kUint32 };
+        uint32 _source{ constant::InvalidIndex::kUint32 };
         /// g_SwDrawConstants: 확장 요소 상수(`ExtensionDrawElement::_arrConstant`, 칸 수 대조는 `FrameRecorder::drawExtensionElements`). 확장 요소 그리기만 채운다
         float4 _arrConstant[2]{};
 

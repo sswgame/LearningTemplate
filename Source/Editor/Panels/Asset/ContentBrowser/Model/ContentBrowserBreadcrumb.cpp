@@ -86,7 +86,7 @@ namespace sw::editor
 
     ContentBrowserHistory::ContentBrowserHistory()
         : _listEntry{}
-        , _currentIndex{ constant::invalid_index::kInt32 }
+        , _currentIndex{ constant::InvalidIndex::kInt32 }
     {
     }
 

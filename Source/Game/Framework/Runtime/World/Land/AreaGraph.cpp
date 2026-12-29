@@ -295,8 +295,8 @@ namespace sw
     AreaRoutes AreaGraph::computeRoutes( const hashed_string& fromID, const GameFlags& flags ) const
     {
         AreaRoutes routes{ *this };
-        routes._listStep.resize( _catalog.getCount(), constant::invalid_index::kInt32 );
-        routes._listParent.resize( _catalog.getCount(), constant::invalid_index::kInt32 );
+        routes._listStep.resize( _catalog.getCount(), constant::InvalidIndex::kInt32 );
+        routes._listParent.resize( _catalog.getCount(), constant::InvalidIndex::kInt32 );
         const optional<int32> fromIndex = _catalog.findIndex( fromID );
         if ( fromIndex.has_value() == false )
             return routes;

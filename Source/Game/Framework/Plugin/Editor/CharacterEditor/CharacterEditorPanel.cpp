@@ -529,10 +529,10 @@ namespace sw::editor
             const Skeleton& skeleton  = _document.getSkeleton();
             const uint32    boneCount = skeleton.getBoneCount();
             _listBoneFirstChild.clear(); // 비운 뒤 늘리면 모든 칸이 새 값으로 채워진다(저장 공간은 그대로)
-            _listBoneFirstChild.resize( boneCount, constant::invalid_index::kInt32 );
+            _listBoneFirstChild.resize( boneCount, constant::InvalidIndex::kInt32 );
             _listBoneNextSibling.clear();
-            _listBoneNextSibling.resize( boneCount, constant::invalid_index::kInt32 );
-            int32 firstRoot = constant::invalid_index::kInt32;
+            _listBoneNextSibling.resize( boneCount, constant::InvalidIndex::kInt32 );
+            int32 firstRoot = constant::InvalidIndex::kInt32;
             for ( uint32 index = boneCount; index-- > 0; )
             {
                 const int32 parentIndex     = skeleton.getBone( index )._parentIndex;
@@ -739,7 +739,7 @@ namespace sw::editor
         if ( const ScopedEditorMenu combo = EditorWidgets::beginCombo( EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdPlugin", "HighlightDrive" ), "HighlightDrive" ), pDriveLabel ) )
         {
             if ( EditorWidgets::drawSelectable( { SW_LOCKEY( "EdPlugin", "HighlightNone" ), highlightDrive >= state._listDrive.size() } ) )
-                _preview.setHighlightDrive( constant::invalid_index::kUint32 );
+                _preview.setHighlightDrive( constant::InvalidIndex::kUint32 );
             for ( uint32 drive = 0; drive < static_cast<uint32>( state._listDrive.size() ); ++drive )
             {
                 if ( EditorWidgets::drawSelectable( { state._listDrive[drive]._label.c_str(), drive == highlightDrive } ) )

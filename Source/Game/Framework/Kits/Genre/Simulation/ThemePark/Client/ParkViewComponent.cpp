@@ -195,7 +195,7 @@ namespace sw
         };
         if ( _ridingPlacement >= 0 )
         {
-            _ridingPlacement = constant::invalid_index::kInt32;
+            _ridingPlacement = constant::InvalidIndex::kInt32;
         }
         else if ( VectorUtil::isValidIndex( listPlacement, _selectedPlacement ) && canRide( _selectedPlacement ) )
         {
@@ -304,7 +304,7 @@ namespace sw
             // 처음이거나 걷은 뒤, 또는 공원이 복원됐다 — 손님 풀과 지은 것을 모두 다시 세운다. 탑승 중이던 열차는 없는 것으로 친다.
             if ( bShownBefore )
             {
-                _ridingPlacement = constant::invalid_index::kInt32;
+                _ridingPlacement = constant::InvalidIndex::kInt32;
                 _selectedGuest   = 0;
             }
             destroyViews( manager );
@@ -471,7 +471,7 @@ namespace sw
         const ParkRide* const                       pRide     = VectorUtil::findAt( director.getSimulation().getRides(), placement._rideIndex );
         if ( pRide == nullptr || pRide->isStopped() )
         {
-            _ridingPlacement = constant::invalid_index::kInt32; // 사고 · 고장 · 닫힘 — 내린다
+            _ridingPlacement = constant::InvalidIndex::kInt32; // 사고 · 고장 · 닫힘 — 내린다
             return;
         }
         CameraDirectorComponent* const pRig = CameraDirectorComponent::findOnObject( manager, _cameraRig );

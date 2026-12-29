@@ -37,11 +37,11 @@ namespace sw
     struct SceneVoxelizeTarget
     {
         const SceneVoxelizeInput* _pScene{ nullptr };
-        const SceneVoxelizeInput* _pPainted{ nullptr };                                      ///< 지금 자리에 칠해져 있는 장면 — nullptr 이면 격자 전체를 새로 칠한다
-        uint32                    _wordOffset{ 0 };                                          ///< 점유 단어의 첫 단어
-        uint32                    _emissionOffset{ 0 };                                      ///< 발광 단어의 첫 단어. 발광 칸이 없으면 `SceneVoxelizer::kNoEmission`
-        uint32                    _staticWordOffset{ constant::invalid_index::kUint32 };     ///< 정적 사본의 점유 첫 단어(`SceneVoxelizer::kNoStaticCopy` 면 움직이는 층이 없는 장면 — 그 자리에 바로 칠한다)
-        uint32                    _staticEmissionOffset{ constant::invalid_index::kUint32 }; ///< 정적 사본의 발광 첫 단어(`kNoEmission` 이면 없다)
+        const SceneVoxelizeInput* _pPainted{ nullptr };                                     ///< 지금 자리에 칠해져 있는 장면 — nullptr 이면 격자 전체를 새로 칠한다
+        uint32                    _wordOffset{ 0 };                                         ///< 점유 단어의 첫 단어
+        uint32                    _emissionOffset{ 0 };                                     ///< 발광 단어의 첫 단어. 발광 칸이 없으면 `SceneVoxelizer::kNoEmission`
+        uint32                    _staticWordOffset{ constant::InvalidIndex::kUint32 };     ///< 정적 사본의 점유 첫 단어(`SceneVoxelizer::kNoStaticCopy` 면 움직이는 층이 없는 장면 — 그 자리에 바로 칠한다)
+        uint32                    _staticEmissionOffset{ constant::InvalidIndex::kUint32 }; ///< 정적 사본의 발광 첫 단어(`kNoEmission` 이면 없다)
     };
 
     /**
@@ -106,8 +106,8 @@ namespace sw
         static constexpr uint32 kNoEmission     = SW_VOXEL_NO_EMISSION;    ///< 발광 칸이 없는 격자의 발광 단어 번호(scene_voxelize.hlsl · probe_update.hlsl kNoEmission)
         static constexpr uint32 kJobModePaint   = SW_VOXEL_JOB_MODE_PAINT; ///< 입력 행 머리의 일 종류 — 칠하기(scene_voxelize.hlsl kMode*)
         static constexpr uint32 kJobModeClear   = SW_VOXEL_JOB_MODE_CLEAR;
-        static constexpr uint32 kJobModeRestore = SW_VOXEL_JOB_MODE_RESTORE;        ///< 정적 사본에서 되돌리기
-        static constexpr uint32 kNoStaticCopy   = constant::invalid_index::kUint32; ///< 정적 사본이 없는 격자의 정적 단어 번호
+        static constexpr uint32 kJobModeRestore = SW_VOXEL_JOB_MODE_RESTORE;       ///< 정적 사본에서 되돌리기
+        static constexpr uint32 kNoStaticCopy   = constant::InvalidIndex::kUint32; ///< 정적 사본이 없는 격자의 정적 단어 번호
 
         /** @brief 1 차원 스레드를 한 줄 `kThreadsPerRow` 씩 접은 디스패치 스레드 수(가로 x, 세로 y)입니다. */
         struct DispatchSize

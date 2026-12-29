@@ -84,7 +84,7 @@ namespace sw
         REFLECT_BODY();
 
         /** @brief 등록되지 않은 프리미티브의 번호입니다. */
-        static constexpr uint32 kInvalidPrimitiveIndex = constant::invalid_index::kUint32;
+        static constexpr uint32 kInvalidPrimitiveIndex = constant::InvalidIndex::kUint32;
 
         /** @brief 기본 소멸자입니다. */
         ~PrimitiveComponent() override = default;

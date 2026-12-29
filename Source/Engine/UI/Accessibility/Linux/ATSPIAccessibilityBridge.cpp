@@ -641,7 +641,7 @@ namespace sw
                     }
                     else if ( member == "GetChildAtIndex" )
                     {
-                        dbus_int32_t index = constant::invalid_index::kInt32;
+                        dbus_int32_t index = constant::InvalidIndex::kInt32;
                         dbus_message_get_args( pMessage, nullptr, DBUS_TYPE_INT32, &index, DBUS_TYPE_INVALID );
                         const optional<uint32> child = 0 <= index ? getSnapshot().findChildAt( toParentIndex( target ), static_cast<uint32>( index ) ) : nullopt;
                         if ( child.has_value() )
@@ -651,7 +651,7 @@ namespace sw
                     }
                     else if ( member == "GetIndexInParent" )
                     {
-                        int32 position = constant::invalid_index::kInt32; // AT-SPI 규약: 부모가 없으면 -1
+                        int32 position = constant::InvalidIndex::kInt32; // AT-SPI 규약: 부모가 없으면 -1
                         if ( target._bRoot == false )
                             position = static_cast<int32>( getSnapshot()._listNode[target._node]._indexInParent );
                         appendInt( &iter, position );
@@ -767,7 +767,7 @@ namespace sw
                 if ( target._bRoot )
                     return replyError( pMessage, DBUS_ERROR_UNKNOWN_METHOD, "the application root has no actions" );
                 const AccessibleNode& node  = getNodeOf( target );
-                dbus_int32_t          index = constant::invalid_index::kInt32;
+                dbus_int32_t          index = constant::InvalidIndex::kInt32;
                 dbus_message_get_args( pMessage, nullptr, DBUS_TYPE_INT32, &index, DBUS_TYPE_INVALID );
                 return replyWith( pMessage, [&]( DBusMessageIter* pIter )
                 {

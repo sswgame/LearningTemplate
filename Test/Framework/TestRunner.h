@@ -178,7 +178,7 @@ namespace sw::test
      * @details 스냅숏이 없거나 다르면 실패이고, `--update-snapshots` 로 돌면 파일을 쓰고 통과한다(쓴 것을 보고에 적는다). 손으로 옮겨 적는 기대값을 대신한다.
      */
     SW_API static bool checkSnapshot( string_view name, string_view actual, source_location location = source_location::current() );
-    /** @brief 견주고 찍을 값입니다. 무효 인덱스 표지(`constant::InvalidIndex`)는 그 정수다 — 부호가 다른 정수 규칙(`isValueEqual`)이 표지에도 선다. */
+    /** @brief 견주고 찍을 값입니다. 무효 인덱스 표지(`constant::InvalidIndexValue`)는 그 정수다 — 부호가 다른 정수 규칙(`isValueEqual`)이 표지에도 선다. */
     template <typename T>
     static constexpr const T& toComparable( const T& value )
     {
@@ -186,7 +186,7 @@ namespace sw::test
     }
 
     template <typename T>
-    static constexpr T toComparable( const constant::InvalidIndex<T>& marker )
+    static constexpr T toComparable( const constant::InvalidIndexValue<T>& marker )
     {
         return marker;
     }

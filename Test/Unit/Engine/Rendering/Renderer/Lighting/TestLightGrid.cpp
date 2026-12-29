@@ -247,7 +247,7 @@ SW_TEST_CASE( LightGridTest, FrameLightCullKeepsListWithinLimit )
 SW_TEST_CASE( LightGridTest, FrameLightCullDropsOutsideViewAndLeastImportant )
 {
     using Internal                       = LightGridTestInternal;
-    const uint32                   kNone = sw::constant::invalid_index::kUint32;
+    const uint32                   kNone = sw::constant::InvalidIndex::kUint32;
     const sw::vector<sw::float4x4> listViewProj{ LightGridTestInternal::makePerspectiveViewProj( sw::float3{ 0.0f, 2.0f, 0.0f }, sw::float3{ 0.0f, 2.0f, 10.0f } ) };
 
     sw::vector<sw::GPULight> listLight = Internal::makeList();
@@ -294,7 +294,7 @@ SW_TEST_CASE( LightGridTest, FrameLightCullKeepsExtensionWithItsLightAndRelinks 
     sw::vector<uint32> listMap;
     sw::GPULightBuffer::LightCullScratch scratch;
     SW_REQUIRE_EQUAL( GPULightBufferTestAccess::cullLightsToLimit( listLight, 3u, sw::vector<sw::float4x4>{}, listMap, scratch ), 3u );
-    SW_EXPECT_EQUAL( listMap[0], sw::constant::invalid_index::kUint32 );
+    SW_EXPECT_EQUAL( listMap[0], sw::constant::InvalidIndex::kUint32 );
     SW_EXPECT_EQUAL( listMap[1], 0u );
     SW_EXPECT_EQUAL( listMap[2], 1u );
     SW_EXPECT_NEAR( listLight[0]._extra._w, 1.0f, 0.0f ); // 당긴 뒤의 확장 자리
@@ -322,7 +322,7 @@ SW_TEST_CASE( LightGridTest, FrameLightCullWithoutViewsUsesPowerTimesRadius )
     sw::vector<uint32> listMap;
     sw::GPULightBuffer::LightCullScratch scratch;
     SW_REQUIRE_EQUAL( GPULightBufferTestAccess::cullLightsToLimit( listLight, 2u, sw::vector<sw::float4x4>{}, listMap, scratch ), 2u );
-    SW_EXPECT_EQUAL( listMap[0], sw::constant::invalid_index::kUint32 );
+    SW_EXPECT_EQUAL( listMap[0], sw::constant::InvalidIndex::kUint32 );
     SW_EXPECT_EQUAL( listMap[1], 0u );
     SW_EXPECT_EQUAL( listMap[2], 1u );
 }

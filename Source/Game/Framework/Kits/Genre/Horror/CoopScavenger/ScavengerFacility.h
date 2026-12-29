@@ -46,9 +46,9 @@ namespace sw
         PROPERTY( Min = 0 )
         int32 _value{ 0 };
         PROPERTY( Min = -1 )
-        int32 _bodyOf{ constant::invalid_index::kInt32 }; ///< 시신이면 그 사람의 번호이다
+        int32 _bodyOf{ constant::InvalidIndex::kInt32 }; ///< 시신이면 그 사람의 번호이다
         PROPERTY()
-        int32 _day{ constant::invalid_index::kInt32 }; ///< 우주선에 실은 날이다(전멸 손실과 기록에 쓴다)
+        int32 _day{ constant::InvalidIndex::kInt32 }; ///< 우주선에 실은 날이다(전멸 손실과 기록에 쓴다)
         PROPERTY( Min = 0, Max = 1 )
         uint8 _bTwoHanded{ SW_FALSE };
 

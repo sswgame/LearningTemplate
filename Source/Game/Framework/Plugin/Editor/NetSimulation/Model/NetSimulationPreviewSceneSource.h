@@ -39,7 +39,7 @@ namespace sw
         struct BorrowedScene
         {
             Scene*   _pScene{ nullptr };
-            int32    _worldIndex{ constant::invalid_index::kInt32 };
+            int32    _worldIndex{ constant::InvalidIndex::kInt32 };
             SceneKey _sceneKey{};
         };
 

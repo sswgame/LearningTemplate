@@ -24,7 +24,7 @@ namespace sw
             /** @brief 라우터 알림의 대상입니다. 무효 id 면 상대 모두(연결이 열릴 때 다시 보낸다), 아니면 그 연결 하나다. */
             static NetSendTarget makeAnnounceTarget( int32 connectionID )
             {
-                return connectionID == constant::invalid_index::kInt32 ? NetSendTarget::peers() : NetSendTarget::connection( connectionID );
+                return connectionID == constant::InvalidIndex::kInt32 ? NetSendTarget::peers() : NetSendTarget::connection( connectionID );
             }
         };
     } // namespace
@@ -301,7 +301,7 @@ namespace sw
         _worldSceneID        = sceneID;
         _announcedGeneration = static_cast<uint8>( SlotHandle::nextGeneration( _announcedGeneration, std::numeric_limits<uint8>::max() ) );
         setWorldGeneration( peers, _announcedGeneration );
-        sendWorldGeneration( peers, constant::invalid_index::kInt32 );
+        sendWorldGeneration( peers, constant::InvalidIndex::kInt32 );
     }
 
     void NetMessageRouter::setLocalScene( INetPeers& peers, uint64 sceneID )
@@ -884,7 +884,7 @@ namespace sw
         if ( _bWireVersionsChanged != SW_FALSE )
         {
             _bWireVersionsChanged = SW_FALSE;
-            sendWireVersions( peers, constant::invalid_index::kInt32 );
+            sendWireVersions( peers, constant::InvalidIndex::kInt32 );
             vector<int32> listConnection;
             for ( const auto& entry : _mapPeerWireVersion )
             {

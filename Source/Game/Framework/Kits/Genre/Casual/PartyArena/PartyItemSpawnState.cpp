@@ -116,7 +116,7 @@ namespace sw
 
     bool PartyItemSpawnState::tryPickUp( const float3& position, float32 radius, PartyItemInstance& outItem )
     {
-        int32   bestIndex  = constant::invalid_index::kInt32;
+        int32   bestIndex  = constant::InvalidIndex::kInt32;
         float32 bestDistSq = radius * radius;
         for ( size_t index = 0; index < _listInstance.size(); ++index )
         {

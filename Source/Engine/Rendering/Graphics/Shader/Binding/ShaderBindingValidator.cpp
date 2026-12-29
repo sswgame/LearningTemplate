@@ -177,7 +177,7 @@ namespace sw
             static bool isTypeInVulkanRange( const RegisterClassRow& rangeClass, ShaderBindingType type ) { return ( rangeClass._vulkanTypeMask & makeTypeBit( type ) ) != 0; }
 
             /// @brief CB 목록에서만 온 줄의 `ShaderReflectedBinding::_bindCount` 입니다(배열 크기를 모름). 리소스 목록에서 온 줄은 배열 크기(무제한=0)다.
-            static constexpr uint32 kUnknownCount = constant::invalid_index::kUint32;
+            static constexpr uint32 kUnknownCount = constant::InvalidIndex::kUint32;
 
             /// @brief CB 목록과 리소스 목록을 (이름, 종류)로 중복 없이 합칩니다. DX 리플렉션은 cbuffer 를 양쪽에 다 넣습니다.
             static void collect( const ShaderReflectionData& reflection, vector<ShaderReflectedBinding>& outList )
@@ -487,7 +487,7 @@ namespace sw
                                       shaderslot::kArrEngineConstant[constant]._pName );
                     }
 
-                    uint32 userParamsOffset = constant::invalid_index::kUint32;
+                    uint32 userParamsOffset = constant::InvalidIndex::kUint32;
                     for ( const ShaderVariableInfo& variable : buffer._listVariable )
                     {
                         if ( engineBuffer == EngineConstantBuffer::Pass && string_view( variable._name ) == shaderslot::kPassUserParamsBegin )

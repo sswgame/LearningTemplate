@@ -23,7 +23,7 @@ namespace sw
     struct FractureNode
     {
         /** @brief 루트 노드의 부모 값입니다(파괴 에셋이 그대로 쓰고 읽는 칸이라 optional 로 두지 않는다 — 언리얼 `INDEX_NONE` 부모와 같다). */
-        static constexpr int32 kRootParent = constant::invalid_index::kInt32;
+        static constexpr int32 kRootParent = constant::InvalidIndex::kInt32;
 
         float3  _centroid{};            ///< 부피 중심이다(메시 공간).
         float32 _volume{ 0.0f };        ///< 부피다(2D 는 넓이).

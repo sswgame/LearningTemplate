@@ -123,7 +123,7 @@ namespace sw
     public:
         REFLECT_BODY( DevReflect );
         /** @brief `setWindow` 의 끝을 정하지 않을 때 쓰는 값입니다. 창 첫 틱에 링 크기를 더한 곳까지 받습니다. */
-        static constexpr uint32 kNoWindowEnd = constant::invalid_index::kUint32;
+        static constexpr uint32 kNoWindowEnd = constant::InvalidIndex::kUint32;
 
         NetInputReceiveBuffer();
 

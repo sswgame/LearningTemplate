@@ -328,7 +328,7 @@ namespace sw
             shared_ptr<const vector<uint8>> _pBytes{}; ///< 부지 상태. 같은 갱신에 시작한 전송들이 한 벌을 나눠 든다(`startTransfer` 가 늘 채운다)
             uint64                          _plotHash{ 0 };
             int64                           _funds{ 0 };
-            int32                           _connectionID{ constant::invalid_index::kInt32 };
+            int32                           _connectionID{ constant::InvalidIndex::kInt32 };
             int32                           _offset{ 0 };
             HousingPlotOwner                _owner{ HousingPlotOwner::None };
         };
@@ -357,19 +357,19 @@ namespace sw
         struct PendingEdit
         {
             HousingEditBody _body{};
-            int32           _connectionID{ constant::invalid_index::kInt32 };
+            int32           _connectionID{ constant::InvalidIndex::kInt32 };
         };
 
         struct ConnectionLoad
         {
-            int32 _connectionID{ constant::invalid_index::kInt32 };
+            int32 _connectionID{ constant::InvalidIndex::kInt32 };
             int32 _queuedCount{ 0 };
         };
 
         struct SnapshotRequestEntry
         {
             uint64 _plotHash{ 0 };
-            int32  _connectionID{ constant::invalid_index::kInt32 };
+            int32  _connectionID{ constant::InvalidIndex::kInt32 };
         };
 
         PlotEntry& getOrCreateEntry( uint64 plotHash );

@@ -183,7 +183,7 @@ namespace sw
         struct BoundParams
         {
             GimmickParamSlot _arrSlot[GimmickSceneBinding::kMaxParam]{};
-            int32            _outputPort{ constant::invalid_index::kInt32 }; ///< `GimmickSceneBinding::_pOutput` 의 포트 번호(`Gimmick::resolveOutput`). 읽는 출력이 없으면 무효 값(음수)
+            int32            _outputPort{ constant::InvalidIndex::kInt32 }; ///< `GimmickSceneBinding::_pOutput` 의 포트 번호(`Gimmick::resolveOutput`). 읽는 출력이 없으면 무효 값(음수)
         };
 
         /** @brief 이번 틱에 읽은 충격 트리거 몫 하나입니다(틱 뒤에 그만큼 비운다). */

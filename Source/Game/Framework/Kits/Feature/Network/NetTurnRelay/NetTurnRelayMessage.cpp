@@ -359,7 +359,7 @@ namespace sw
         seat._bTaken              = SW_TRUE;
         seat._connectionID        = connectionID;
         seat._sentActionCount     = bReturning ? static_cast<int32>( MathUtil::min<uint64>( knownCount, pRoom->_listAction.size() ) ) : 0;
-        seat._sentViewActionCount = constant::invalid_index::kInt32; // 돌아온 연결도 지금 모습을 받는다
+        seat._sentViewActionCount = constant::InvalidIndex::kInt32; // 돌아온 연결도 지금 모습을 받는다
         if ( bReturning == false )
         {
             seat._token       = nextToken();
@@ -417,7 +417,7 @@ namespace sw
         vector<uint8>    actionBuffer    = body._action; // 길이 상한은 본문 읽기가 봤다(`TurnRelayLimit::kMaxActionBytes`)
         const int64      actionByteCount = static_cast<int64>( actionBuffer.size() );
         TurnRoom*        pRoom           = findRoomMutable( roomID );
-        int32            seat            = constant::invalid_index::kInt32;
+        int32            seat            = constant::InvalidIndex::kInt32;
         TurnRejectReason reason          = TurnRejectReason::UnknownRoom;
         if ( pRoom != nullptr && pRoom->_generation != body._generation )
         {
@@ -426,7 +426,7 @@ namespace sw
         else if ( pRoom != nullptr )
         {
             const optional<int32> seatIndex = VectorUtil::findIndexBy<&TurnSeat::_connectionID, int32>( pRoom->_listSeat, connectionID );
-            seat                            = seatIndex.has_value() ? *seatIndex : constant::invalid_index::kInt32;
+            seat                            = seatIndex.has_value() ? *seatIndex : constant::InvalidIndex::kInt32;
             if ( seat < 0 )
             {
                 reason = TurnRejectReason::UnknownRoom;
@@ -537,7 +537,7 @@ namespace sw
                 TurnSeat& seat = room._listSeat[index];
                 if ( seat._connectionID != connectionID )
                     continue;
-                seat._connectionID = constant::invalid_index::kInt32; // 자리와 토큰은 남긴다
+                seat._connectionID = constant::InvalidIndex::kInt32; // 자리와 토큰은 남긴다
                 TurnRelayEvent event;
                 event._type   = TurnRelayEvent::Type::SeatLeft;
                 event._roomID = room._roomID;
@@ -563,8 +563,8 @@ namespace sw
         , _roomID{ 0 }
         , _generation{ 0 }
         , _token{ 0 }
-        , _seat{ constant::invalid_index::kInt32 }
-        , _wantedSeat{ constant::invalid_index::kInt32 }
+        , _seat{ constant::InvalidIndex::kInt32 }
+        , _wantedSeat{ constant::InvalidIndex::kInt32 }
         , _submitIDs{}
         , _bStarted{ SW_FALSE }
         , _bJoinPending{ SW_FALSE }
@@ -583,7 +583,7 @@ namespace sw
         _viewBuffer.clear();
         _generation = 0;
         _token      = 0;
-        _seat       = constant::invalid_index::kInt32;
+        _seat       = constant::InvalidIndex::kInt32;
         _bStarted   = SW_FALSE;
     }
 
