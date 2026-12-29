@@ -17,7 +17,6 @@ namespace sw
     CommandMoveRunner::CommandMoveRunner()
         : _listMove{}
         , _listCommand{}
-        , _listFrame{}
         , _buffer{}
         , _timeline{}
         , _playing{ CommandMoveRunnerInternal::kIdle }
@@ -26,37 +25,32 @@ namespace sw
     {
     }
 
-    bool CommandMoveRunner::setMoves( const vector<CommandMoveDef>& listMove, const MoveCatalog& moves )
+    bool CommandMoveRunner::setMoves( const MoveCatalog& moves )
     {
         _listMove.clear();
         _listCommand.clear();
-        _listFrame.clear();
         reset();
         const InputCommandParser parser;
-        for ( const CommandMoveDef& move : listMove )
+        for ( const CommandMoveDef& move : moves.getAll() )
         {
+            if ( move._command.empty() )
+                continue;
             InputCommand command;
             if ( parser.parse( move._command, command ) == false )
             {
                 SW_LOG_ERROR_ID( "CommandMove.BadCommand", "Command move '%#' has an unreadable command '%#' - no command moves are used", move._id.c_str(), move._command.c_str() );
                 _listMove.clear();
                 _listCommand.clear();
-                _listFrame.clear();
-                return false;
-            }
-            const MoveFrameData* const pFrame = moves.find( move._id );
-            if ( pFrame == nullptr )
-            {
-                SW_LOG_ERROR_ID( "CommandMove.UnknownMove", "Command move '%#' is not in the move table - no command moves are used", move._id.c_str() );
-                _listMove.clear();
-                _listCommand.clear();
-                _listFrame.clear();
                 return false;
             }
             command._id = move._id;
             _listMove.push_back( move );
             _listCommand.push_back( command );
-            _listFrame.push_back( *pFrame );
+        }
+        if ( _listMove.empty() )
+        {
+            SW_LOG_ERROR_ID( "CommandMove.NoMoves", "No move in the move table has a command - no command moves are used" );
+            return false;
         }
         return true;
     }
@@ -89,7 +83,7 @@ namespace sw
         if ( pCommand != nullptr )
         {
             const int32          index    = static_cast<int32>( pCommand - _listCommand.data() );
-            const MoveFrameData& move     = _listFrame[static_cast<size_t>( index )];
+            const MoveFrameData& move     = _listMove[static_cast<size_t>( index )];
             const bool           bIdle    = _playing == CommandMoveRunnerInternal::kIdle;
             const bool           bCancels = bIdle == false && _timeline.canCancelInto( move );
             const bool           bAllowed = bIdle || bCancels;

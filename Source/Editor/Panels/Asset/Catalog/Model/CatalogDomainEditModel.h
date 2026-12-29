@@ -109,11 +109,13 @@ namespace sw::editor
          */
         [[nodiscard]] bool commitField( int32 element, const CatalogFieldRow& row, string_view entered );
 
-        /** @brief 이 모델이 고치는 에셋 종류입니다. 창이 받을 경로(`AssetRefBase::isPathOfTarget`)와 저장 뒤 검증의 로더가 이 하나에서 온다. */
-        const AssetTypeDesc&      getType() const { return _type; }
-        const CatalogFileSession& getSession() const { return _session; }
-        CatalogFileSession&       editSession() { return _session; }
-        const CatalogDocument&    getDocument() const { return _session.getDocument(); }
+        /** @brief 이 모델이 고치는 에셋 종류입니다. 창이 받을 경로(`canOpenPath`)와 저장 뒤 검증의 로더(`getDocumentType`)가 여기서 온다. */
+        const AssetTypeDesc& getType() const { return _type; }
+        /** @brief 창이 @p assetPath 를 받는지입니다. 기본은 `getType` 의 경로이고, 여러 종류를 여는 모델이 재정의합니다. */
+        [[nodiscard]] virtual bool canOpenPath( string_view assetPath ) const;
+        const CatalogFileSession&  getSession() const { return _session; }
+        CatalogFileSession&        editSession() { return _session; }
+        const CatalogDocument&     getDocument() const { return _session.getDocument(); }
         /** @brief 지금 원문을 런타임 로더가 읽었으면 true 입니다. 아니면 행은 비어 있고 창은 까닭만 보인다(이유는 로더가 로그에 남긴다). */
         bool isRuntimeLoaded() const { return _bRuntimeLoaded != SW_FALSE; }
         /** @brief 문서의 원소 수가 런타임 값의 수와 달라 행을 비웠으면 true 입니다(`matchRuntimeCount`). 창은 까닭만 보이고 편집 명령은 거절된다. 글로만 고칠 수 있는 문서다. */
@@ -224,6 +226,8 @@ namespace sw::editor
         [[nodiscard]] virtual bool setField( int32 element, string_view name, string_view text ) { return setText( element, name, text ); }
         /** @brief 글 @p text 를 이 종류의 런타임 로더로 읽어 파생이 든 사본에 놓습니다. 읽지 못하면 false 이고 사본은 그대로입니다. */
         [[nodiscard]] virtual bool loadRuntime( string_view text ) = 0;
+        /** @brief 열린 문서의 에셋 종류입니다(저장 뒤 검증의 로더). 여러 종류를 여는 모델이 재정의해 문서를 보고 고른다. */
+        [[nodiscard]] virtual const AssetTypeDesc& getDocumentType() const { return _type; }
         /** @brief 지금 원문 · 런타임 사본에서 화면 행을 다시 짓습니다. `isRuntimeLoaded` 가 false 면 비운다. */
         virtual void rebuildRows() = 0;
         /** @brief 수가 어긋난 표시를 내리고 `rebuildRows` 를 부릅니다. */

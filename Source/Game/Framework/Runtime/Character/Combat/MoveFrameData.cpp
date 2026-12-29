@@ -2,6 +2,7 @@
 
 #include "Game/Framework/Runtime/Character/Combat/MoveFrameData.h"
 
+#include "Core/Algorithm/ContainerUtil.h"
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringUtil.h"
@@ -112,13 +113,24 @@ namespace sw
             context.addError( "FrameData.ComboUnknownMove", "<Combo id=\"%#\"> names move '%#' that no <Move> declares", combo._id.c_str(), moveID.c_str() );
             return false;
         }
+        // 다음 단은 앞 단의 캔슬 창으로만 나간다. 묶음(group)을 빠뜨린 기술은 조용히 끊기므로 여기서 막는다.
+        for ( size_t step = 1; step < combo._listMove.size(); ++step )
+        {
+            const MoveFrameData& next       = *find( combo._listMove[step] );
+            const auto&          listWindow = find( combo._listMove[step - 1] )->_listCancel;
+            if ( ContainerUtil::containsIf( listWindow, [&next]( const MoveCancelWindow& window )
+            { return window.canCancelInto( next ); } ) )
+                continue;
+            context.addError( "FrameData.ComboUnreachableStep", "<Combo id=\"%#\"> cannot reach move '%#' - no <Cancel> of the move before it names it", combo._id.c_str(), next._id.c_str() );
+            return false;
+        }
         return GameDataXML::addUnique( combo, context, _comboCatalog );
     }
 
     bool MoveCatalog::loadMove( const XMLNode& node, ValidationContext& context )
     {
-        // 적지 않은 칸은 MoveFrameData 의 초기값이다. 깨진 값 · 범위 밖 값 · 모르는 높이는 그 기술을 넣지 않는 오류다(자르지 않는다).
-        auto [move, bValid] = XMLFields::readProperties<MoveFrameData>( node, context );
+        // 적지 않은 칸은 CommandMoveDef 의 초기값이다. 깨진 값 · 범위 밖 값 · 모르는 높이는 그 기술을 넣지 않는 오류다(자르지 않는다).
+        auto [move, bValid] = XMLFields::readProperties<CommandMoveDef>( node, context );
         if ( move._id.empty() )
             return false;
         bValid = move.readChildren( node, context ) && bValid;

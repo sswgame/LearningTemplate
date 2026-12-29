@@ -34,12 +34,6 @@
 						                               _returnMapPath="hub"
 							                               _moveDataPath="guid:901be3cb384f42b4bf9a5152c56b2277">
 						<_roomSettings _dashCooldown="0.85" _dashInvulnerable="0.22" _hitInvulnerable="0.7" _attackCooldown="0.28" _playerAttackDamage="34" _playerRadius="0.28" _attackReach="0.85" _attackRadius="0.45" />
-						<_listCommandMove>
-							<CommandMoveDef _id="strike" _command="1" _damageScale="1" />
-							<CommandMoveDef _id="rush" _command="f,f+1" _damageScale="2" />
-							<CommandMoveDef _id="awaken" _command="1+2" _effect="Awaken" />
-							<CommandMoveDef _id="swap" _command="3" _effect="SwapWeapon" />
-						</_listCommandMove>
 						<_listWeaponDamageScale>
 							<item>1</item>
 							<item>2</item>

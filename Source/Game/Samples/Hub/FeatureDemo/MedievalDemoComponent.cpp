@@ -95,9 +95,7 @@ namespace sw
         PROPERTY( Category = "Armor", DisplayName = "Outfit", Tooltip = "Items put on by the Med.Dress button" )
         vector<hashed_string> _listOutfit{};
 
-        PROPERTY( Category = "Fight", DisplayName = "Combo", Tooltip = "Command 1 is Med.Jab, 2 is Med.Heavy" )
-        vector<CommandMoveDef> _listCombo{};
-        PROPERTY( Required, Category = "Fight", DisplayName = "Move Data", Tooltip = "Move table holding the frames and cancel windows of the combo moves" )
+        PROPERTY( Required, Category = "Fight", DisplayName = "Move Data", Tooltip = "Move table of the combo: command 1 is Med.Jab, 2 is Med.Heavy" )
         AssetRef<MoveCatalog> _moveDataPath;
         PROPERTY( Category = "Fight", DisplayName = "Stamina" )
         RegenGaugeRules _staminaRules{};
@@ -235,7 +233,7 @@ namespace sw
         const bool bStamina = _stamina.initialize( _staminaRules );
         if ( bStamina == false || loadRequired( _moveDataPath, _pMoves ) == false )
             return false;
-        if ( _moveRunner.setMoves( _listCombo, *_pMoves ) == false )
+        if ( _moveRunner.setMoves( *_pMoves ) == false )
             return false;
         _crafter.emplace( *_pRecipes );
         _moveTimer.reset();

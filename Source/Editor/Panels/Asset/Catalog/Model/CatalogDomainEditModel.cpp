@@ -59,13 +59,18 @@ namespace sw::editor
 
     CatalogDomainEditModel::~CatalogDomainEditModel() = default;
 
+    bool CatalogDomainEditModel::canOpenPath( string_view assetPath ) const
+    {
+        return AssetRefBase::isPathOfTarget( assetPath, _type );
+    }
+
     ReadResult CatalogDomainEditModel::loadDocument( string_view path )
     {
         const ReadResult result = _session.loadDocument( path );
         if ( result == ReadResult::Invalid )
             return result;
         // 세션은 종류를 경로로 가린다(경로 규칙 · 팩 선언). 이 모델의 종류는 정해져 있어 그것으로 적는다 — 경로로 가릴 수 없는 사본도 같은 로더로 검증한다.
-        _session.setTypeLabel( _type._name );
+        _session.setTypeLabel( getDocumentType()._name );
         rebuild();
         return result;
     }
@@ -73,6 +78,7 @@ namespace sw::editor
     bool CatalogDomainEditModel::load( string_view text )
     {
         _session.open( string( _type._name ), string( text ) );
+        _session.setTypeLabel( getDocumentType()._name ); // 여러 종류를 여는 모델은 연 원문을 보고 정한다
         rebuild();
         return isRuntimeLoaded();
     }

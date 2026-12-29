@@ -112,6 +112,8 @@
 		       text="Open... 으로 행동 트리 파일(*.bt.xml)을 엽니다" />
 		<entry source="Open a loot table file (*.loot.xml) with Open... to see and edit its drop chances."
 		       text="Open... 으로 전리품 테이블 파일(*.loot.xml)을 열면 나올 확률을 보고 고칠 수 있습니다." />
+		<entry source="Open a move catalog (*.moves.xml) or a fighter catalog (*.fighters.xml) with Open... to edit its frame data."
+		       text="Open... 으로 기술 카탈로그(*.moves.xml)나 격투 카탈로그(*.fighters.xml)를 열면 프레임 데이터를 고칠 수 있습니다." />
 		<entry source="Open a move catalog (*.moves.xml) with Open... to edit its frame data."
 		       text="Open... 으로 기술 카탈로그(*.moves.xml)를 열면 프레임 데이터를 고칠 수 있습니다." />
 		<entry source="Open a quest file (*.quests.xml) with Open... to edit its stages."
@@ -195,6 +197,8 @@
 		       text="런타임 로더가 저장한 파일을 읽지 못했습니다. 이유는 로그를 보세요." />
 		<entry source="The runtime loader reads the saved file."
 		       text="런타임 로더가 저장한 파일을 읽습니다." />
+		<entry source="These hitboxes are inherited. Edit them on the fighter that defines them."
+		       text="물려받은 히트박스입니다. 정의한 캐릭터의 기술에서 고칩니다." />
 		<entry source="These two areas do not share an edge, so nobody can walk through this link."
 		       text="두 방이 변을 맞대지 않아 이 연결로 걸어서 지날 수 없습니다." />
 		<entry source="This file could not be opened: {statusText}" text="이 파일을 열 수 없습니다: {statusText}" />

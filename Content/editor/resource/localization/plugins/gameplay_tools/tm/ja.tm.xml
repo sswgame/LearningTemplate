@@ -113,6 +113,8 @@
 		       text="Open... でビヘイビアツリーファイル(*.bt.xml)を開きます" />
 		<entry source="Open a loot table file (*.loot.xml) with Open... to see and edit its drop chances."
 		       text="Open... で戦利品テーブルファイル(*.loot.xml)を開くと、出る確率を見て編集できます。" />
+		<entry source="Open a move catalog (*.moves.xml) or a fighter catalog (*.fighters.xml) with Open... to edit its frame data."
+		       text="Open... で技カタログ(*.moves.xml)か格闘カタログ(*.fighters.xml)を開くとフレームデータを編集できます。" />
 		<entry source="Open a move catalog (*.moves.xml) with Open... to edit its frame data."
 		       text="Open... で技カタログ(*.moves.xml)を開くとフレームデータを編集できます。" />
 		<entry source="Open a quest file (*.quests.xml) with Open... to edit its stages."
@@ -197,6 +199,8 @@
 		       text="ランタイムローダーが保存したファイルを読み込めませんでした。理由はログを確認してください。" />
 		<entry source="The runtime loader reads the saved file."
 		       text="ランタイムローダーが保存したファイルを読み込みます。" />
+		<entry source="These hitboxes are inherited. Edit them on the fighter that defines them."
+		       text="継承したヒットボックスです。定義しているキャラクターの技で編集してください。" />
 		<entry source="These two areas do not share an edge, so nobody can walk through this link."
 		       text="二つの部屋が辺を共有していないため、このつながりは歩いて通れません。" />
 		<entry source="This file could not be opened: {statusText}"

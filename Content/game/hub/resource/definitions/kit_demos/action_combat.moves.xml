@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  액션 컴뱃 시연(maps/kit_demos/kit_demo_action_combat)의 커맨드 기술 프레임(60 Hz). 커맨드 · 피해 배율 · 효과는 씬의 Command Moves 가 같은 id 로 적는다.
+  액션 컴뱃 시연(maps/kit_demos/kit_demo_action_combat)의 커맨드 기술 프레임(60 Hz). command 를 적은 기술이 커맨드로 나가고, 피해 배율(damageScale) · 효과(effect)도 같은 줄에 적는다.
 -->
 <MoveCatalog>
-	<Move id="strike" startup="1" active="1" recovery="15"><Cancel moves="rush,awaken,swap"/></Move>
-	<Move id="rush" startup="1" active="1" recovery="20"/>
-	<Move id="awaken" startup="1" active="1"/>
-	<Move id="swap" startup="1" active="1"/>
+	<Move id="strike" startup="1" active="1" recovery="15" command="1"><Cancel groups="Skill"/></Move>
+	<Move id="rush" group="Skill" startup="1" active="1" recovery="20" command="f,f+1" damageScale="2"/>
+	<Move id="awaken" group="Skill" startup="1" active="1" command="1+2" effect="Awaken"/>
+	<Move id="swap" group="Skill" startup="1" active="1" command="3" effect="SwapWeapon"/>
 </MoveCatalog>

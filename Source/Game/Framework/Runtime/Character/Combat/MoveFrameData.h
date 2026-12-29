@@ -157,8 +157,34 @@ namespace sw
         [[nodiscard]] bool readChildren( const XMLNode& node, ValidationContext& context );
     };
 
+    /** @brief 커맨드 기술이 나갈 때 하는 일입니다. */
+    ENUM()
+    enum class CommandMoveEffect : uint8
+    {
+        Attack = 0, ///< 공격한다
+        Awaken,     ///< 각성 상태를 연다
+        SwapWeapon, ///< 다음 무기로 바꾼다(후딜 중이면 무기 교체 캔슬 — 던전앤파이터 · 건즈)
+    };
+
     /**
-     * @brief 콤보 하나입니다. 같은 `MoveCatalog` 의 기술 id 를 순서대로 연결하며, 다음 기술로 가려면 그 기술의 캔슬 창이 열려 있어야 합니다.
+     * @brief `MoveCatalog` 의 `<Move>` 한 줄입니다. 프레임 데이터(물려받은 칸)에 커맨드와 효과를 더합니다.
+     * @details `command` 를 적은 기술이 커맨드 기술이고 `CommandMoveRunner` 가 낸다. 안 적은 기술은 콤보나 게임이 id 로 낸다. 그래서 기술 하나는 한 줄이다(`FighterMove` 와 같다).
+     */
+    REFLECT()
+    struct SW_GAME_API CommandMoveDef : public MoveFrameData
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Tooltip = "Command notation such as 1, f,f+1 or 1+2 (InputCommandParser)" )
+        string _command{};
+        PROPERTY( Min = 0.0, Tooltip = "Damage multiplier over the basic attack" )
+        float32 _damageScale{ 1.0f };
+        PROPERTY( Tooltip = "What the move does when it becomes active" )
+        CommandMoveEffect _effect{ CommandMoveEffect::Attack };
+    };
+
+    /**
+     * @brief 콤보 하나입니다. 같은 `MoveCatalog` 의 기술 id 를 순서대로 연결하며, 다음 기술로 가려면 그 기술의 캔슬 창이 열려 있어야 합니다. 앞 기술의 창이 다음 기술을 가리키지 않는 콤보는 읽을 때 오류입니다.
      * @details 키트마다 콤보 형식을 따로 두지 않는다. 액션 플랫포머의 무기 콤보와 메카의 근접 콤보가 이 표를 읽는다.
      */
     REFLECT()
@@ -183,12 +209,12 @@ namespace sw
      * @brief 기술의 프레임 데이터와 콤보 표(`<MoveCatalog>`)를 읽습니다.
      * @code
      *     <MoveCatalog><Move id=".." group="Normal" startSound=".." hitSound=".." blockSound=".." startup="10" active="2" recovery="15" damage="12" chip="2" hitstun="20" blockstun="12" hitstop="8"
-     *         height="Mid" launcher="false" knockdown="false" wallSplat="false" unblockable="false">
+     *         height="Mid" launcher="false" knockdown="false" wallSplat="false" unblockable="false" command="f,f+1" damageScale="2" effect="Attack">
      *         <Hitbox from="10" to="11" x=".." y=".." w=".." h=".." shape="Box"/><Cancel from="12" to="20" moves="a,b" groups="EX" onHit="true"/></Move>
      *         <Combo id="sword" moves="a,b" buffer="8" switchMove="a" switchCooldown="30"/></MoveCatalog>
      * @endcode
      */
-    class SW_GAME_API MoveCatalog : public GameCatalog<MoveFrameData, XMLCatalog<MoveCatalog>>
+    class SW_GAME_API MoveCatalog : public GameCatalog<CommandMoveDef, XMLCatalog<MoveCatalog>>
     {
         friend class XMLCatalog<MoveCatalog>;
 

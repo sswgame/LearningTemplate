@@ -41,26 +41,28 @@
 - **일이 많은 클래스는 책임별 내부 형식으로 쪼갠다**(사용자 지시 2026-12-29, 예: GameObject). 차례는 단일화가 먼저다. 모은 결과가 비대해져 관리가 어려우면 주인은 하나로 둔 채 내부 클래스로 다시 나눈다. 나누느라 다시 흩어지지 않는다(사용자 설명 2026-12-29). 함께 바뀌는 상태 · 불변식 단위로 옮기고(줄 수 기준 아님), GameObject 는 컴포넌트 저장 · 틱 관리를 내부 클래스로 옮기되 기존 공개 함수는 넘겨주는 래퍼로 남겨도 된다. 호출처는 바꾸지 않는다(사용자 결정 2026-12-29). 바깥이 알 필요 없는 상태 · 함수는 내부 클래스만 갖고, friend 도 주인 전체가 아니라 해당 내부 클래스에만 연다. 바깥 코드가 실제로 부르는 것만 주인에 남긴다(사용자 지적 2026-12-29). 내부 클래스는 바깥 클래스를 가급적 friend 로 선언하지 않는다. 바깥은 내부 클래스의 public 만 쓰고, 내부도 바깥의 private 을 뒤지지 않고 필요한 값을 인자로 받는다. 피할 수 없는 자리는 이유를 적는다(사용자 결정 2026-12-29). 조사 `LT-wt/notes/w-split.md` 뒤에 위 내부 형식 줄과 같은 파일 규칙으로 옮긴다. GameObject 첫 후보: 틱 장부(`_listTickItem` · `_arrTickIndex` · `_tickPrerequisiteCount` · `_bTickDirty` 와 `ReflectAccess<GameObjectTickAccessTag>`), 컴포넌트 저장소(목록 · 풀 슬롯 · `ScopedComponentIDRestore`). 저장 목록(`_listComponent`)까지 옮긴다 — 저장소를 `REFLECT_CONTAINER` 형식으로 만들고 멤버 이름 `_components` 를 지키면 XML 이 그대로일 수 있다 — 먼저 확인하고, 안 되면 데이터 · `kComponentListKey` 코드 · 세이브를 함께 바꾼다(사용자 의견 2026-12-29). 조사 결과 쪼갤 클래스 24.
 - `data_catalog_inheritance.xml` 의 `<Document>` 17 종 78 칸이 C++ 의 `PROPERTY( InheritKey )` 를 다시 적는다. 카탈로그 키 표(`Scripts/generators/catalog_key_table.py`)처럼 선언에서 만들어 손 표를 지운다(`reports/w-catalog.md`).
 - 미니게임 등록에서 남은 것(`reports/w-minigame.md`): (1) 입력 맵 줄은 설정 파일에 남았다. 미니게임 줄로 옮기려면 쿠커 · 편집기 입력 맵 패널이 읽는 목록을 엔진이 등록받는 구조가 먼저 필요하다. (2) `shooter_3d/` 바로 아래 시나리오 8 개는 `chain` 없이 게임 체인에서 돈다: leaking_pane · lens_blood · lens_water 는 게임 체인의 시한에 닿는지 본 뒤 정하고, aim_assist · device_gyro · dressing_mirror · gyro_aim · swap_cancel 은 `shooter3d` 에 넣을지 정한다.
-- `Core/Delegate` 에는 `Delegate` · `MulticastDelegate` · `Subscription` 셋만 남긴다(사용자 결정 2026-12-30). `DelegateSlot` 은 `w-slotcut`, `DecoratorChain` 은 `w-devhook` 이 지우는 중이다. `DecoratorChain` 을 쓰던 자리는 다른 방식으로 고친다.
+- 허브 글 원문의 남은 몫(`reports/w-hublang.md`): (1) 개발 도메인의 한글 화면 글 12 줄(`city.dispatch.xml` 9 · `walk_talk.scene.xml` 2 · `voice_log.scene.xml` 1). 이 도메인은 글을 수집하지 않아 영어로만 바꾸면 한국어 표시가 사라진다. (2) 원문 언어가 `en` 인 현지화 프로젝트에 한글 원문이 들어오면 수집기가 오류로 거절하게 한다.
+- 아래 다섯과 컴포넌트 목록 줄은 지금 합치는 갈래의 통합 빌드가 통과한 뒤 한다(사용자 승인 2026-12-30).
+  - `Core/Delegate` 에는 `Delegate` · `MulticastDelegate` · `Subscription` 셋만 남긴다(사용자 결정 2026-12-30). 차례는 0 단계(새 형식) → 다섯 갈래로 호출처 옮기기 → 옛 이름 삭제이고, 목록을 넘겨 등록하는 방식은 재검토 결과를 반영한다. 이름은 구독 용어를 쓴다(사용자 결정 2026-12-30): 설계안의 `Subscription::Source` 는 `Subscription::Target`(중첩 유지, 멤버는 `_subscriptionTarget`)으로, 구독 객체는 `Subscription` 그대로, 구독을 만들어 주는 함수 `issue` 는 `makeSubscription` 으로 한다. `DelegateSlot` 은 `w-slotcut`, `DecoratorChain` 은 `w-devhook` 이 지우는 중이다.
+  - `Core/Registry` 의 형식을 30 에서 14 로 줄인다. `ObserverSlot` · `RegistrationSlot` 은 새 형식을 만들지 않고 `Subscription::Target` 에 합친다: 하나만 받는지 여럿 받는지는 형식 인자로 받는다(사용자 결정 2026-12-30). 첫 구독 때 제어 블록을 할당해도 된다. 조건: 읽기(`get`)는 잠금과 할당이 없는 원자 읽기이고, 대상은 상수 초기화되며(할당기와 단언이 `main` 전에 읽는다), `Subscription` 을 가장 아래 층에서 쓸 수 있어야 한다. 전역 대상의 제어 블록이 누수 검사에 잡히지 않는지 구현할 때 본다. `NamingCpp.md` 의 `ObserverSlot` 예시도 새 이름으로 고친다(규칙은 바꾸지 않는다).
+  - `Core/Concurrency` 의 형식을 정리한다(`reports/w-concurrency-reduce.md`).
+  - `Core/Container` 를 줄인다(줄일 목록은 검토 중, `reports/w-container-reduce.md`). 자체 구현(`array` · `pair` · `map` · `set` · `DynamicBitset` 등)은 std 로 바꿔 없애지 않는다. 그 밖의 것만 본다: 폴더를 옮기기, 쓰는 형식 안으로 넣기, 파일 합치기(사용자 결정 2026-12-30).
+  - RHI 검사기는 `Engine` 에 중립 창구만 두고 검사 구현은 Dev 에 둔다(`w-devhook`). `Engine` 은 개발 기능을 모르고 Dev 가 창구에 붙는다(사용자 설명 2026-12-30).
+- 컴포넌트 목록 다섯(오디오 에미터 · 내비 넷)과 리스너를 `SW_REGISTERED_COMPONENT` 자동 등록으로 옮긴다.
 - 나뉠 필요가 없는 함수 · 파일은 합친다(사용자 결정 2026-12-30). 함수는 `w-toggle`, 작은 헤더는 `w-smallheader` 가 하는 중이다.
 - 개발 도구만 부르는 런타임 공개 함수 1,284 개를 도구로 옮긴다(사용자 지적 2026-12-29: 테스트 · 개발 도구만 부르는 함수는 런타임 클래스에 두지 않는다. `REFLECT( DevReflect )` 나 DevTools 모듈로 옮긴다). w-public 이 옮긴 것은 23 개다. 나머지는 비공개 값을 읽거나 도구 여러 파일이 써서 남겼다(`reports/w-public.md` 「버린 가설」 · 「남긴 것」 2). 게임 기능인데 아직 쓰는 게임이 없어 테스트만 부르는 함수는 남긴다(사용자 결정 2026-12-29).
 - 값을 하나 더할 때 두 곳 이상을 고치는 열거 19 종이 남았다(자리와 까닭은 `reports/w-switch7.md` 「남긴 것」, 판정은 합칠 때 코드를 읽고 정했다). 외부 API 값 대응은 예외다.
   - 런타임 글 메타데이터 칸 하나를 더하려면 세 곳을 적는다: `PredefinedAnnotationField.xxx` 의 줄 · `ParsedPropertyInfo` 멤버 · `PropertyMetadata` 멤버(`reports/w-enums.md` 「남긴 것」). 플래그 칸 · 에디터 칸도 함께 쓰는 애노테이션 표 전체의 구조라 표가 멤버까지 내게 할지부터 정한다(생성기를 빌드할 수 있는 메인 폴더에서).
 - 금지 이름 표를 줄인다: 병합 안 된 갈래가 없을 때 개명 이력 줄을 비우고 `CLAUDE.md` · `NamingCpp.md` · `preflight` 문장을 고친다.
 - 빌드 폴더의 옛 산출물(`ImportLibraryStage`, 옛 `generated` · `Lib` · `Bin/Packs` · `LocalState` · `DerivedData`, `CookedPacks.txt`)을 지우고 다시 쿠킹한다.
-- 허브 데이터의 한글 원문 157 줄(`Content/game/hub/resource`)을 영어 원문으로 바꾸고 한국어는 번역으로 둔다(사용자 결정 2026-12-29).
 - 저장 코드에서 같은 것을 여러 번 적는 자리 셋을 고친다(`reports/w-simplsave.md` 남긴 것 3 · 9 · 10): (1) `uint8` 깃발을 `StateIO::value` 로 읽으면 0 · 1 밖의 바이트를 받아들이는데 형식이 막지 못한다 — 저장되는 `uint8` 깃발 칸을 `bool` 이나 깃발 형식으로 바꿔 `value` 하나로 거절되게 한다. (2) 새 에셋 글의 `formatVersion="0"` 4 곳(머티리얼 그래프 · 프리팹 · 씬 템플릿, `MaterialGraphCompileResult.cpp`)을 그 종류의 지금 판에서 만들어, 판을 올릴 때 고칠 곳을 하나로 줄인다. (3) 바이트를 글 뷰로 보는 `reinterpret_cast<const utf8*>( x.data() ), x.size()` 45 줄(40 파일)을 `StringUtil` 의 뷰 함수 하나로 모은다.
-- 기술 데이터의 남은 몫(`reports/w-onesource.md` 「남긴 것」. 격투 기술과 출격의 총 · 탄 · 방어구 · 치료는 한 줄로 모았다):
-  - 프레임 데이터 창(`MoveCatalogPanel`)이 `.moves.xml` 만 연다. 격투 기술은 `.fighters.xml` 로 옮겨져 일반 카탈로그 편집기로 고쳐야 하니 창이 그 파일도 열게 한다.
-  - `belfry_run` · `platformer_combat` · `mask_relay` · `mech_arena` · `action_combat` · `medieval` · 에디터 `duel` 의 데이터에서 기술 이름을 적은 `<Cancel moves>` 17 줄을 묶음(`<Cancel groups>`)으로 바꾼다.
-  - `CommandMoveDef`(ActionCombat · Medieval 데모)는 기술 하나를 더할 때 커맨드와 프레임 두 곳에 적는다. `FighterMove` 처럼 `MoveFrameData` 를 물려받게 한다.
 - 저장 키 · 상태 바이트가 바뀌어 내부 형식으로 옮기지 않은 칸: `ShooterPlayerComponent` 의 투척(저작 6 · RuntimeState 5) · 근접(저작 6 · RuntimeState 4) · 맞음 표시 3, `ActionPlatformerGameModeComponent` 의 저작 `_rogueID` · `_upgradeDataPath` · `_rogueSeed`. 파서가 중첩 구조체의 칸을 바깥 자리에 펼쳐 쓰는 기능이 생기면 옮긴다(`reports/w-splitrest.md`).
 - `Component` · `SceneComponent` · `GameObjectManager` 가 아직 연 `friend class GameObject` 3 곳을 `GameObject::ComponentStore` 로 좁힌다. 지금은 `Component.h` 가 `GameObject.h` 를 include 해야 해 순환이 된다(`reports/w-gosplit.md`).
 - Core 밖의 테스트용 friend 31 건이 남았다(클래스 · 멤버 템플릿 21, 상태 코덱 형식 4, `SocketSet` 1, `#if` 안 멤버 2, 결과를 옮길 수 없는 함수 3). 자리는 `reports/w-devonly.md`.
 
 ## 3. 게임
 
-- 병합 뒤 `hub_portals` 로 허브 복귀 시간을 재고, 남으면 문서 내용 짓기 · 등록까지 건너뛴다. `hub.scenario.xml` 에 복귀 한 번의 게임 모드 시작 수 단언(`WesternGameMode.Opened` 1 줄)을 넣는다.
+- 병합 뒤 `hub_portals` 로 허브 복귀 시간을 재고, 남으면 문서 내용 짓기 · 등록까지 건너뛴다. `hub.scenario.xml` 에 복귀 한 번의 게임 모드 시작 수 단언(`WesternGameMode.Opened` 1 줄)을 넣는다. 단언은 갈래 `w-mainwork` 의 커밋 `dc259ddacaa` 에 적어 두었고 한 번도 돌리지 않았다.
 - 처음 보는 셰이더를 쓰는 맵의 첫 진입 시간을 단독 실행으로 잰다(`Automation.Timeline` 에 느린 프레임의 상위 구간을 싣고, 로딩 화면이 PSO 준비를 기다리게 할지 정한다).
 - 미니게임 열하나(지하 등불 · 종루 · 철갑 전선 · 골짜기 · 가라앉은 사원 · 가면 릴레이 · 별길 순례 · 마지막 야영지 · 고철 원정 · 달빛 결투 · 항구 심부름꾼)에 전용 모델 · 그림을 넣는다(메인 폴더의 임포트 작업. 음악은 이었다).
 - 사격장 보스에 전용 몸(모델)을 준다(전용 공격은 끝났다. 메인 폴더에서 임포트한다 — 미니게임 전용 모델 줄과 함께).
@@ -158,8 +160,8 @@
 - 서식 몸통이 헤더 템플릿에서 `FormatString.cpp` 로 간 뒤 `StringBenchTest` 가 10 % 넘게 느려지지 않았는지 잰다(`reports/w-freefnowner.md`, 성능 작업이라 사용자가 지시할 때만. 빌드 · 링크 · 단위 테스트는 통과했다).
 - `-scenario-backends=all -rhi-validation` 으로 시나리오 전체를 돌려 장치 소실 · `RHI.AllocationLeak` 0 을 본다(묶음 검증의 로그에서 `Serialization.*` · `XMLFields.DefaultUnrestored` · `Xml.ElementReadFailed` 는 일부러 틀린 입력을 넣는 테스트의 것뿐이다).
 - 결정성 비교에서 다시 진 네 건의 원인을 고친다(dx12 · `d10942ed239`, 견준 19 건 가운데 15 통과. 명령: `py -3 -m Scripts scenario-bisect <체인> <단계> --determinism --backend dx12 --preset Ninja-Release`, 값은 `reports/verify11.md`): (1) `auto_exposure` — 혼자와 두 번 이어가 `exposure_first` 6,221 · `exposure_adapted` 21,317 화소에서 1 다르고 `exposure_settled` 는 같다. 두 실행의 걸음 · 기다린 프레임 수는 같으니 프레임 수 탓이 아니다. `camera.cut` 바로 뒤의 `<WaitUntil watch="Render.ExposureAdaptation" atMost="0.01">` 가 한 번도 재지 않은 값 0 을 보고 바로 참이 돼 어두운 벽에 적응하기를 기다리지 않는다 — 기록을 새로 시작하면 재기 전까지 참이 될 수 없는 값을 두고 다시 견준다. (2) `shooter_3d_enemy_death` · `shooter_3d_slice` — 먼 적 둘레(x 331 ~ 367 · y 77 ~ 96)의 3 ~ 38 화소가 1 ~ 2 다르다. 뷰 기록 시작 프레임을 고친 뒤에도 남았으니 원인이 그것만은 아니다. (3) `character_surface` — `clean` 의 머리카락 가장자리 한 화소(1049, 235)가 1 다르다. 함께 고칠 것: 견줄 사진 단계가 없는 `ui_capture` 를 손으로 `--determinism` 으로 부르면 "앞 단계에 따라 다르다" 로 진다 — 주기 검증처럼 `takes_compared_photo` 로 먼저 가린다. `shooter_3d_slice` 는 묶음 검증에서도 한 번 졌다(`672ef563f1e`, dx12 의 `death_e` 가 골든과 1.2014 % 다름, 한도 1 %). 쓰러지는 적의 자세만 달랐고, 앞 단계 22 개를 붙여 다시 돌리면 통과했다.
+- `shooter_3d_slice` 의 `death_e` 가 가끔 지는 원인을 고친다. 실행기가 게임 걸음 여덟을 호스트 프레임 하나에 묶는데 LOD 의 뷰는 호스트 프레임마다 바뀌어, 포즈 갱신 주기와 래그돌 시작 자세가 실행마다 갈린다. 갈래 `w-mainwork` 의 커밋 `20a003b6b4b`(23 파일, 미완 — 빌드가 한 번 졌고 다시 짓지 않았다)를 빌드 → 단위 테스트 → `scenario-bisect hub.shooter3d shooter_3d_slice --determinism --backend dx12` → 네 백엔드로 끝낸다. 그 전까지 지더라도 골든을 다시 뜨지 않는다(`reports/w-mainwork.md`).
 - 골든이 바뀌었는지 남은 3 개 시나리오를 네 백엔드에서 본다: `bow_shoot` · `customize_head_hidden` · `shooter_3d_autoplay`(주기 검증이 돈다).
-- `kaykit_combat` 의 `kaykit_combat_down` 이 골든과 다른 까닭을 찾는다(`9e1b9735ec2` 의 주기 검증, 네 백엔드가 똑같이 1.5208 % 다름, 한도 1 %): 서 있는 사진은 같고 쓰러진 래그돌의 자세만 다르다. 골든을 뜬 `cf15e889b5b` 뒤의 변화다. 에셋 대기 뒤 게임 시각이 앞당겨진 탓인지부터 보고, 맞으면 다시 기록한다.
 - 겹친 미니게임에서 돌아온 바로 다음 프레임의 누름이 발동으로 잡히지 않는 까닭을 찾는다(`card_room` 이 두 걸음을 지나 누르게 피해 갔다 — 입력 맵 다시 읽기 · `resetFrameState` · 게임 레이어 켜고 끄기는 그 구간에 없고, 4 프레임을 눌러도 잡히지 않는다. 가상 입력이 그 프레임에 장치 상태를 비우는지부터 본다).
 - 저장소 밖에 둔 서버 설정에 새 필수 칸 넷을 적는다(`reports/w-onlineleft.md`, 없으면 서버가 뜨지 않는다): 경제 `_policy` 의 `_maxPendingReceiptPerAccount` · `_maxPendingReceiptCount`, 라이브 운영의 `_eventReloadPeriod` · `_eventStartGrace`.
 - 서버 목록 화면(`ServerBrowserScreen`)과 핑 휠을 여는 시나리오를 만든다(`reports/w-diagui.md` — 뷰모델을 정본으로 모은 뒤 이 두 화면만 돌린 적이 없다).
@@ -204,6 +206,7 @@
 ## 7. Linux
 
 - `linux-verify` 를 돌려 진 것을 고친다(TestNetTransport · include 대소문자 · dzn · 시퀀서 · 에디터 입력 초점 · theme_park · lavapipe blend · screen_rect_view · 오디오 3 TU · Debug 긴 테스트 시한).
+- `kaykit_combat` 의 `.vk.linux` 골든 2 장을 다시 뜬다(쓰러지는 때가 바뀌었다, `1e00608296f`).
 - `.linux` 골든을 다시 뜨고 editor.flowterrain GL 크래시를 본다.
 - Linux · Android clang 빌드에서 `-Wthread-safety` 경고가 없는지 본다(`SW_GUARDED_BY` 를 붙인 `LoopbackNetworkState` · `StreamMessageEndpoint::Connection` · 스트림 전송). `EpollStreamTransport.cpp` 는 잠금 계약을 붙인 뒤(`w-contracts`) 처음 컴파일된다.
 - `RHI/GL/Linux/GLXPlatformContext.cpp` 가 컴파일되는지 본다: 매크로 상수를 `constexpr` 로, 함수 형식을 `using` 으로 바꾸고 실패한 컨텍스트의 해제 조건을 한 겹으로 줄였다(Windows 에서는 검사할 수 없다).
