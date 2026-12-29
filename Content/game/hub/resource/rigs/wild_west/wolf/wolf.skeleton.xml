@@ -1,4 +1,4 @@
-<Skeleton _bPartial="false">
+<Skeleton>
 	<_listBone>
 		<SkeletonBone _name="Bone" _parentIndex="-1">
 			<_referencePose _translation="0.05055216,3.2183456,-1.773951"
@@ -158,5 +158,4 @@
 		</SkeletonBone>
 	</_listBone>
 	<_listAttachment />
-	<_listSocket />
 </Skeleton>

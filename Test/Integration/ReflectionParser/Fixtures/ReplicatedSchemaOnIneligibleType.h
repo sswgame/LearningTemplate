@@ -1,4 +1,4 @@
-// EXPECT-GEN: s_replicatedProperties
+// EXPECT-GEN: s_arrReplicatedProperties
 // EXPECT-GEN: , &s_replicatedSchema );
 // EXPECT-GEN: R=sw::fixture::ReplicatedSchemaHost|F=_health:int32:min=0:max=100:int|
 // EXPECT-NOT-GEN: F=_listCache

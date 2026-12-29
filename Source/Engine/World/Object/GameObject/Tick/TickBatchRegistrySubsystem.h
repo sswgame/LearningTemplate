@@ -78,9 +78,9 @@ namespace sw
          */
         struct Entry
         {
-            StaticTypeFunction _pStaticType; ///< 타입의 `StaticType`
-            TickBatchFunction  _pFunction;   ///< 그 타입의 일괄 틱 함수(Batch 모드가 쓴다)
-            TickMode           _mode;        ///< 그 타입이 선언한 모드
+            StaticTypeFunction _pStaticType{ nullptr };  ///< 타입의 `StaticType`
+            TickBatchFunction  _pFunction{ nullptr };    ///< 그 타입의 일괄 틱 함수(Batch 모드가 쓴다)
+            TickMode           _mode{ TickMode::Batch }; ///< 그 타입이 선언한 모드
             /** @brief 틱을 물려받은 형식의 줄(`TickBatchOf::makeDeclaredTickEntry`)이면 true 다. 올릴 것이 없어 레지스트리가 로그 없이 받지 않는다. 빈 포인터로 표시하면 덜 채운 줄과 구별되지 않는다. */
             bool _bInheritsTick{ false };
         };

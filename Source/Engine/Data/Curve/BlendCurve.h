@@ -74,7 +74,7 @@ namespace sw
     {
         REFLECT_BODY();
 
-        PROPERTY( Tooltip = "Keys of the Custom curve, time ascending in [0, 1]" )
+        PROPERTY( XMLForm = Repeated, Name = "Key", Tooltip = "Keys of the Custom curve, time ascending in [0, 1]" )
         vector<BlendCurveKey> _listCustomKey{};
         PROPERTY( Min = 0.0, Tooltip = "Blend length; 0 cuts", Units = s )
         Duration _duration{ Duration::fromSeconds( 0.5 ) };

@@ -495,7 +495,7 @@ SW_TEST_CASE( ReflectionPropertyInfoTest, AnnotationFlagMarksOnlyTheMarkedField 
 {
     const sw::TypeInfo* pInfo = sw::ElementRowSubject::StaticType();
     SW_REQUIRE_NOT_NULL( pInfo );
-    const sw::PropertyInfo* pTags  = pInfo->findProperty( sw::hashed_string( "_listTag" ) );
+    const sw::PropertyInfo* pTags  = pInfo->findProperty( sw::hashed_string( "tags" ) );
     const sw::PropertyInfo* pCount = pInfo->findProperty( sw::hashed_string( "_count" ) );
     SW_REQUIRE_NOT_NULL( pTags );
     SW_REQUIRE_NOT_NULL( pCount );

@@ -314,7 +314,7 @@ namespace sw
         };
 
         /** @brief `addReferenceTarget` 와 `addLoadedState` 의 본체입니다. */
-        void addEntry( Entry entry );
+        void addEntry( const Entry& entry );
 
         /** @brief 항목 하나의 씬 컴포넌트마다 부모를 찾아 붙이고, 못 찾으면 참조를 남깁니다. */
         void resolveEntry( const Entry& entry ) const;

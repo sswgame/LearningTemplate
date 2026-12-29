@@ -27,7 +27,7 @@
 
 namespace sw
 {
-    class DeterministicRandom32;
+    struct DeterministicRandom32;
     class XMLNode;
 
     /** @brief 선택지의 종류입니다. */

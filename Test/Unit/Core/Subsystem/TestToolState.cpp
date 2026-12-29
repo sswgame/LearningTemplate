@@ -29,20 +29,17 @@ SW_TEST_FILE_BEGIN( TestToolState )
 
 using namespace sw;
 
-namespace
+/** @brief 도구 상태 칸 셋을 쥔 서브시스템입니다(원자 값 둘 · 잠금 아래 글 하나). */
+class ToolStateTestSubsystem final : public Subsystem
 {
-    /** @brief 도구 상태 칸 셋을 쥔 서브시스템입니다(원자 값 둘 · 잠금 아래 글 하나). */
-    class ToolStateTestSubsystem final : public Subsystem
-    {
-    public:
-        mutex              _mutex;
-        ToolState<bool>    _bEnabled{ *this, false };
-        ToolState<float32> _volume{ *this, 1.0f };
-        ToolState<string>  _stopPass{ *this, string{}, &_mutex };
+public:
+    mutex              _mutex;
+    ToolState<bool>    _bEnabled{ *this, false };
+    ToolState<float32> _volume{ *this, 1.0f };
+    ToolState<string>  _stopPass{ *this, string{}, &_mutex };
 
-        SW_SUBSYSTEM_NAME( "ToolStateTest", MemoryTag::EngineMisc );
-    };
-} // namespace
+    SW_SUBSYSTEM_NAME( "ToolStateTest", MemoryTag::EngineMisc );
+};
 
 /** @brief [ToolStateTest] 도구가 바꾼 값은 서브시스템 되돌리기 한 번에 모두 시작 값으로 돌아간다 */
 SW_TEST_CASE( ToolStateTest, ResetRestoresEveryStartValue )

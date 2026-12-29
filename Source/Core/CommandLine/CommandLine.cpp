@@ -25,21 +25,6 @@ namespace sw
                 outListError.push_back( textBuilder.toString() );
             }
 
-            /** @brief argv 의 빈 칸이 아닌 인자를 UTF-8 로 @p outListArgument 에 붙입니다(Windows 의 UTF-16 argv 는 바꿔 담는다). */
-            template <typename TChar>
-            static void appendOriginalArguments( vector<string>& outListArgument, const int32 argc, TChar* pPpArgv[] )
-            {
-                for ( int32 tokenIndex = 1; tokenIndex < argc; ++tokenIndex )
-                {
-                    if ( pPpArgv[tokenIndex] == nullptr || pPpArgv[tokenIndex][0] == TChar( '\0' ) )
-                        continue;
-                    if constexpr ( std::is_same_v<TChar, utf16> )
-                        outListArgument.push_back( StringUtil::utf16ToUTF8( pPpArgv[tokenIndex] ) );
-                    else
-                        outListArgument.push_back( string{ pPpArgv[tokenIndex] } );
-                }
-            }
-
             /** @brief 엔진이 서기 전 @p option 이 적힌 첫 줄(앞뒤 공백을 뗀 글)입니다. 없으면 빈 값이다 — `isFlagGivenBeforeParse` · `findValueBeforeParse` 의 찾기 하나. */
             static optional<string_view> findLineBeforeParse( int32 argc, utf8* pPpArgv[], const CommandLineOption& option )
             {
@@ -192,22 +177,20 @@ namespace sw
 
     // ============================================================================
     // parse
-    // 표준 C++ · Linux 의 UTF-8 argv 와 Windows(WinMain · wmain)의 UTF-16 argv 를 UTF-8 원본 인자로 모은 뒤 응답 파일을 펼쳐 파싱한다.
+    // UTF-8 argv 를 원본 인자로 모은 뒤 응답 파일을 펼쳐 파싱한다.
     // ============================================================================
     void CommandLine::parse( const int32 argc, utf8* pPpArgv[], const AbsolutePath& baseFolder, const AbsolutePath& outputFolder )
     {
         _outputFolder = outputFolder;
-        parseArgv( argc, pPpArgv, baseFolder );
-    }
-
-    template <typename TChar>
-    void CommandLine::parseArgv( const int32 argc, TChar* pPpArgv[], const AbsolutePath& baseFolder )
-    {
         if ( argc < 2 || pPpArgv == nullptr )
             return;
 
         vector<string> listGivenArgument;
-        CommandLineInternal::appendOriginalArguments( listGivenArgument, argc, pPpArgv );
+        for ( int32 tokenIndex = 1; tokenIndex < argc; ++tokenIndex )
+        {
+            if ( pPpArgv[tokenIndex] != nullptr && pPpArgv[tokenIndex][0] != '\0' )
+                listGivenArgument.push_back( string{ pPpArgv[tokenIndex] } );
+        }
 
         // 응답 파일을 먼저 펼친다. 값이 다음 인자인 꼴(`--input <파일>`)은 펼친 뒤의 차례로 짝을 맞춘다(응답 파일 끝의 키가 다음 인자를 값으로 가져간다).
         // 원본 인자도 펼친 것이다. 그 목록을 자식 프로세스에 넘기거나 이름으로 거르는 쪽이 `@파일` 안의 인자를 놓치지 않는다.

@@ -1286,7 +1286,7 @@ SW_TEST_CASE( StringTest, FormatPlaceholderFollowedByExtensionIsLiteral )
 /**
  * @brief [StringTest] 큰 실수의 `%f` 는 고정소수점 자릿수를 전부 담는다 — |x| ≥ 1e121 에서 uint64 캐스트(UB)로 떨어지면 안 된다.
  * @details 1e300 의 double 값은 정수부 301자리(1000000000000000052504760255…)다. 그리고 값 변환은 목적지에 자리가 있으면
- *          바로 쓰고, 작은 버퍼에서는 임시를 거쳐 앞부분만 남긴다 — 두 경로의 결과가 같아야 한다.
+ *          바로 쓰고, 작은 버퍼에서는 임시를 거쳐 앞부분과 잘림 표지를 남긴다 — 두 경로의 앞부분이 같아야 한다.
  */
 SW_TEST_CASE( StringTest, FormatStringHugeFloatAndDirectWrite )
 {
@@ -1296,13 +1296,13 @@ SW_TEST_CASE( StringTest, FormatStringHugeFloatAndDirectWrite )
     SW_EXPECT_TRUE( sw::string_view( wide ).substr( 0, 29 ) == "10000000000000000525047602552" );
     SW_EXPECT_TRUE( sw::string_view( wide ).substr( 301 ) == ".000000" );
 
-    // 목적지가 넉넉한 경우(직접 쓰기)와 빠듯한 경우(임시 경유)가 같은 글자를 낸다. 빠듯한 쪽은 앞부분만 남는다.
+    // 목적지가 넉넉한 경우(직접 쓰기)와 빠듯한 경우(임시 경유)가 같은 글자를 낸다. 빠듯한 쪽은 앞부분 뒤에 잘림 표지가 붙는다.
     utf8 direct[1024]{};
     utf8 tight[12]{};
     sw::formatstring( direct, static_cast<uint32>( sizeof( direct ) ), "v=%# %#", 1234567, 3.5 );
     SW_EXPECT_TRUE( sw::formatstring( tight, static_cast<uint32>( sizeof( tight ) ), "v=%# %#", 1234567, 3.5 ).isTruncated() );
     SW_EXPECT_EQUAL( sw::string_view( "v=1234567 3.5" ), sw::string_view( direct ) ); // `%#` 은 가장 짧은 왕복 표기
-    SW_EXPECT_EQUAL( sw::string_view( "v=1234567 3" ), sw::string_view( tight ) );
+    SW_EXPECT_EQUAL( sw::string_view( "v=123456..." ), sw::string_view( tight ) );
 }
 
 /**
@@ -1743,11 +1743,11 @@ SW_TEST_CASE( StringTest, FormatSignPaddingSignedEnumAndUTF8Truncation )
     formatstring( text, "%#", SignedCode::Negative );
     SW_EXPECT_EQUAL( sw::string_view( "-1" ), sw::string_view( text.c_str() ) );
 
-    // 버퍼 5 바이트(글자 4 바이트 + 종료) 에 "가나"(6 바이트) — "가" 3 바이트만 남아야 한다.
-    utf8 arrSmall[5]{};
-    SW_EXPECT_TRUE( sw::formatstring( arrSmall, 5, "%#", "가나" ).isTruncated() );
+    // 버퍼 8 바이트(글자 7 바이트 + 종료)에 "가나다"(9 바이트) — 표지 3 바이트를 뺀 4 바이트에는 "가" 만 들어간다.
+    utf8 arrSmall[8]{};
+    SW_EXPECT_TRUE( sw::formatstring( arrSmall, 8, "%#", "가나다" ).isTruncated() );
     SW_EXPECT_TRUE( sw::StringUtil::isValidUTF8( arrSmall ) );
-    SW_EXPECT_EQUAL( sw::string_view( "가" ), sw::string_view( arrSmall ) );
+    SW_EXPECT_EQUAL( sw::string_view( "가..." ), sw::string_view( arrSmall ) );
 }
 
 /**

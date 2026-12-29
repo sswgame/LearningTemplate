@@ -20,6 +20,7 @@
 #include "Editor/Base/Asset/Texture/TextureImportConfig.h"
 #include "Editor/Base/Asset/Texture/TextureImporter.h"
 
+#include "Engine/Data/Asset/BakeStepList.h"
 #include "Engine/Data/Asset/Cook/CookRecord.h"
 #include "Engine/Data/Content/AssetIO.h"
 #include "Engine/Data/Content/AssetPaths.h"

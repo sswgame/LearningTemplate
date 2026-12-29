@@ -1007,7 +1007,7 @@ namespace sw
         entry._pObject   = pObject;
         entry._savedID   = savedID;
         entry._savedName = savedName;
-        addEntry( std::move( entry ) );
+        addEntry( entry );
     }
 
     void ObjectStateBatch::addLoadedState( GameObject* pObject, uint64 savedID, const hashed_string& savedName, const ObjectLoadContext& context )
@@ -1020,7 +1020,7 @@ namespace sw
         entry._loadedPurpose          = context.getPurpose();
         entry._savedIDScope           = context._savedIDScope;
         entry._sourceName             = hashed_string( ObjectStateSerializerInternal::getSourceLabel( context._sourceName ) );
-        addEntry( std::move( entry ) );
+        addEntry( entry );
     }
 
     void ObjectStateBatch::addComponentKeyTexts( ComponentKeyTextMap mapKeyText )
@@ -1031,7 +1031,7 @@ namespace sw
         }
     }
 
-    void ObjectStateBatch::addEntry( Entry entry )
+    void ObjectStateBatch::addEntry( const Entry& entry )
     {
         if ( entry._pObject == nullptr )
             return;
@@ -1042,7 +1042,7 @@ namespace sw
             _mapSavedIDToObject.emplace( entry._savedID, entry._pObject );
         if ( entry._savedName.empty() == false )
             _mapSavedNameToEntry.emplace( entry._savedName, static_cast<uint32>( _listEntry.size() ) );
-        _listEntry.push_back( std::move( entry ) );
+        _listEntry.push_back( entry );
     }
 
     bool ObjectStateBatch::finish()
