@@ -96,7 +96,7 @@ namespace sw
 
     void DeferredDelegateQueue::flush()
     {
-        _flushThread.assertHeld(); // drain 은 한 스레드(게임 스레드)만 부른다
+        _flushThread.assertHeld(); // `flush` 는 한 스레드(게임 스레드)만 부른다
         for ( const unique_ptr<LockedSwapQueue<KeyedCallback>>& pSlot : _listSlot )
         {
             if ( pSlot->takeAll( _listTaken ) == false )
@@ -198,11 +198,11 @@ namespace sw
         return key;
     }
 
-    ScopedStructuralFreeze::ScopedStructuralFreeze( StructuralChangeBuffer& buffer, StructuralFreezeType type )
+    ScopedStructuralFreeze::ScopedStructuralFreeze( StructuralChangeBuffer& buffer, Type type )
         : _buffer{ buffer }
         , _type{ type }
     {
-        if ( type == StructuralFreezeType::ParallelTick )
+        if ( type == Type::ParallelTick )
         {
             SW_ASSERT( buffer.isFrozen() == false ); // 틱 디스패치는 겹쳐 돌지 않는다
             buffer.freeze();
@@ -213,7 +213,7 @@ namespace sw
     ScopedStructuralFreeze::~ScopedStructuralFreeze()
     {
         _buffer._freezeDepth.fetch_sub( 1, std::memory_order_acq_rel );
-        if ( _type == StructuralFreezeType::ParallelTick )
+        if ( _type == Type::ParallelTick )
             _buffer.thaw();
     }
 
@@ -228,7 +228,7 @@ namespace sw
 
     void StructuralChangeBuffer::freeze()
     {
-        // 지난 단계의 구조 변경 큐는 `drain` 이 비웠다 — 이번 단계의 계층 변경 미룸을 새로 센다.
+        // 지난 단계의 구조 변경 큐는 `flush` 가 비웠다 — 이번 단계의 계층 변경 미룸을 새로 센다.
         _bDeferredHierarchyChange.store( SW_FALSE, std::memory_order_relaxed );
         _bFrozen.store( true, std::memory_order_release );
     }
@@ -327,8 +327,8 @@ namespace sw
                 return;
         }
         // 상한에 닿으면 남은 것을 호출하지 않고 버린다. SW_ASSERT 로 멈추면 언로드가 반쯤 끝난 채 남고, 남겨 두면 모듈이 내려간 뒤
-        // 다음 프레임 drain 이 없는 코드를 부른다. 게임 쪽 일 몇 개를 잃는 편이 안전하다.
-        SW_LOG_ERROR_ID( "StructuralChangeBuffer.DeferredWorkKeptRe", "Deferred work kept re-queueing after %# drain passes before module unload; discarding the rest", kMaxFlushPass );
+        // 다음 프레임 `flush` 가 없는 코드를 부른다. 게임 쪽 일 몇 개를 잃는 편이 안전하다.
+        SW_LOG_ERROR_ID( "StructuralChangeBuffer.DeferredWorkKeptRe", "Deferred work kept re-queueing after %# flush passes before module unload; discarding the rest", kMaxFlushPass );
         clear();
     }
 

@@ -21,16 +21,6 @@ namespace sw
         return manager.findFrameSystem<CameraSystem>();
     }
 
-    CameraSystem& CameraSystem::getOrCreate( GameObjectManager& manager )
-    {
-        return manager.getOrCreateFrameSystem<CameraSystem>();
-    }
-
-    void CameraSystem::releaseIfUnused( GameObjectManager& manager )
-    {
-        manager.removeFrameSystemIfUnused<CameraSystem, CameraDirectorComponent, CameraManagerComponent>();
-    }
-
     void CameraSystem::runMain( GameObjectManager& manager, GameSeconds /*deltaTime*/ )
     {
         // 첫 일은 `ApplyPrePhysics` 의 비우기에서 돌고, 거기서 넣은 일은 다음 비우기(`ApplyPostPhysics`)의 맨 앞에 선다 — 늦은 틱이 끝나고 그 틱이 미룬 일보다 앞이다.

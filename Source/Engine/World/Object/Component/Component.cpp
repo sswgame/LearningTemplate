@@ -17,6 +17,7 @@
 #include "Engine/World/Object/GameObject/Registry/ComponentRegistry.h"
 #include "Engine/World/Object/GameObject/Serialization/ObjectValidation.h"
 #include "Engine/World/Object/GameObject/SpawnedChildKey.h"
+#include "Engine/World/Object/GameObject/SpawnedChildRegistry.h"
 #include "Engine/World/Object/GameObject/Tick/TickRegistry.h"
 #include "Engine/World/Object/Prefab/PrefabCache.h"
 
@@ -233,31 +234,31 @@ namespace sw
         };
     } // namespace
 
-    SubTickTable::SubTickTable()
+    Component::SubTickTable::SubTickTable()
         : _activeMask{ 0 }
         , _listRecord{}
     {
     }
 
-    const vector<SubTickPrerequisite>* SubTickTable::findPrerequisites( uint32 subTickID ) const
+    const vector<SubTickPrerequisite>* Component::SubTickTable::findPrerequisites( uint32 subTickID ) const
     {
         const SubTickRecord* pInfo = VectorUtil::findBy<&SubTickRecord::_subTickID>( _listRecord, subTickID );
         return pInfo != nullptr ? &pInfo->_listPrerequisite : nullptr;
     }
 
-    bool SubTickTable::isActiveSlow( uint32 subTickID ) const
+    bool Component::SubTickTable::isActiveSlow( uint32 subTickID ) const
     {
         const SubTickRecord* pInfo = VectorUtil::findBy<&SubTickRecord::_subTickID>( _listRecord, subTickID );
         return pInfo != nullptr && pInfo->isRunnable();
     }
 
-    bool SubTickTable::isGameThread( uint32 subTickID ) const
+    bool Component::SubTickTable::isGameThread( uint32 subTickID ) const
     {
         const SubTickRecord* pInfo = VectorUtil::findBy<&SubTickRecord::_subTickID>( _listRecord, subTickID );
         return pInfo != nullptr && pInfo->_thread == SubTickThread::GameThread;
     }
 
-    void SubTickTable::add( uint32 subTickID, TickGroup group, TickPhase phase, uint8 priority, Duration interval, SubTickThread thread )
+    void Component::SubTickTable::add( uint32 subTickID, TickGroup group, TickPhase phase, uint8 priority, Duration interval, SubTickThread thread )
     {
         SubTickRecord* pInfo = VectorUtil::findBy<&SubTickRecord::_subTickID>( _listRecord, subTickID );
         if ( pInfo == nullptr )
@@ -274,7 +275,7 @@ namespace sw
         setRunnable( subTickID, true );
     }
 
-    bool SubTickTable::remove( uint32 subTickID )
+    bool Component::SubTickTable::remove( uint32 subTickID )
     {
         const optional<size_t> index = VectorUtil::findIndexBy<&SubTickRecord::_subTickID>( _listRecord, subTickID );
         if ( index.has_value() == false )
@@ -283,7 +284,7 @@ namespace sw
         return true;
     }
 
-    void SubTickTable::setRunnable( uint32 subTickID, bool bRunnable )
+    void Component::SubTickTable::setRunnable( uint32 subTickID, bool bRunnable )
     {
         if ( subTickID < kMaskCount )
         {
@@ -298,7 +299,7 @@ namespace sw
             pInfo->setRunnable( bRunnable );
     }
 
-    bool SubTickTable::addPrerequisite( uint32 subTickID, const SubTickHandle& prerequisiteHandle, TickPrerequisiteType type, bool& outbChanged )
+    bool Component::SubTickTable::addPrerequisite( uint32 subTickID, const SubTickHandle& prerequisiteHandle, TickPrerequisiteType type, bool& outbChanged )
     {
         outbChanged          = false;
         SubTickRecord* pInfo = VectorUtil::findBy<&SubTickRecord::_subTickID>( _listRecord, subTickID );
@@ -323,7 +324,7 @@ namespace sw
         return true;
     }
 
-    bool SubTickTable::removePrerequisite( uint32 subTickID, const SubTickHandle& prerequisiteHandle )
+    bool Component::SubTickTable::removePrerequisite( uint32 subTickID, const SubTickHandle& prerequisiteHandle )
     {
         SubTickRecord* pInfo = VectorUtil::findBy<&SubTickRecord::_subTickID>( _listRecord, subTickID );
         if ( pInfo == nullptr )
@@ -493,41 +494,41 @@ namespace sw
         return bRemoved;
     }
 
-    bool Component::addPrerequisite( uint32 subTickID, const SubTickHandle& prerequisiteHandle, TickPrerequisiteType type )
+    bool Component::addTickPrerequisite( uint32 tickID, const SubTickHandle& prerequisiteHandle, TickPrerequisiteType type )
     {
         if ( prerequisiteHandle.isValid() == false )
             return false;
         if ( prerequisiteHandle._objectID == 0 )
         {
             SW_LOG_WARNING_ID( "Component.SubTickPrerequisiteNames",
-                               "Tick %# (0 is the main tick) prerequisite names component %# without its object - take the handle after the component is added to an object", subTickID,
+                               "Tick %# (0 is the main tick) prerequisite names component %# without its object - take the handle after the component is added to an object", tickID,
                                prerequisiteHandle._componentID );
             return false;
         }
 
         // 자기 자신을 선행 조건으로 추가하지 못하게 한다
-        if ( prerequisiteHandle._componentID == _componentID && prerequisiteHandle._subTickID == subTickID )
+        if ( prerequisiteHandle._componentID == _componentID && prerequisiteHandle._subTickID == tickID )
             return false;
-        if ( deferIfStructureFrozen( Delegate<void( Component& )>( [subTickID, prerequisiteHandle, type]( Component& self )
-        { (void)self.addPrerequisite( subTickID, prerequisiteHandle, type ); } ) ) )
+        if ( deferIfStructureFrozen( Delegate<void( Component& )>( [tickID, prerequisiteHandle, type]( Component& self )
+        { (void)self.addTickPrerequisite( tickID, prerequisiteHandle, type ); } ) ) )
             return true;
 
         bool       bChanged  = false;
-        const bool bAccepted = _subTicks.addPrerequisite( subTickID, prerequisiteHandle, type, bChanged );
+        const bool bAccepted = _subTicks.addPrerequisite( tickID, prerequisiteHandle, type, bChanged );
         if ( bChanged )
             markOwnerTickOrderDirty();
         return bAccepted;
     }
 
-    bool Component::removePrerequisite( uint32 subTickID, const SubTickHandle& prerequisiteHandle )
+    bool Component::removeTickPrerequisite( uint32 tickID, const SubTickHandle& prerequisiteHandle )
     {
         if ( prerequisiteHandle.isValid() == false )
             return false;
-        if ( deferIfStructureFrozen( Delegate<void( Component& )>( [subTickID, prerequisiteHandle]( Component& self )
-        { (void)self.removePrerequisite( subTickID, prerequisiteHandle ); } ) ) ) // 미룬 제거 — 그때 이미 빠졌으면 할 일이 없다
+        if ( deferIfStructureFrozen( Delegate<void( Component& )>( [tickID, prerequisiteHandle]( Component& self )
+        { (void)self.removeTickPrerequisite( tickID, prerequisiteHandle ); } ) ) ) // 미룬 제거 — 그때 이미 빠졌으면 할 일이 없다
             return true;
 
-        const bool bRemoved = _subTicks.removePrerequisite( subTickID, prerequisiteHandle );
+        const bool bRemoved = _subTicks.removePrerequisite( tickID, prerequisiteHandle );
         if ( bRemoved )
             markOwnerTickOrderDirty();
         return bRemoved;
@@ -677,6 +678,6 @@ namespace sw
     bool Component::hasRestoredDerivedState( SpawnedChildKey key ) const
     {
         const GameObjectManager* const pManager = findOwnerManagerUnchecked();
-        return pManager != nullptr && pManager->hasRestoredDerivedState( *this, key );
+        return pManager != nullptr && pManager->getSpawnedChildren().hasRestoredState( getHandle(), key );
     }
 } // namespace sw

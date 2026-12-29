@@ -25,6 +25,7 @@
 
 namespace sw
 {
+    struct OverlapInfo;
     class GameFlags;
 
     /**

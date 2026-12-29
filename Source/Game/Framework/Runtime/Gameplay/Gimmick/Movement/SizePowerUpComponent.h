@@ -17,6 +17,8 @@
 
 namespace sw
 {
+    struct HitInfo;
+
     /**
      * @class SizePowerUpComponent
      * @brief 몸(루트 씬 컴포넌트)의 배율을 키워 캡슐과 그림을 함께 키웁니다. 큰 동안 맞으면 작아지고 잠시 더 맞지 않습니다. 머리 위가 막혀 있으면 커지지 않습니다.

@@ -161,7 +161,7 @@ namespace sw
     void VehicleSeatComponent::onRegister( GameObjectManager& manager )
     {
         Component::onRegister( manager );
-        (void)VehicleSeatSystem::getOrCreate( manager );
+        manager.acquireFrameSystem<VehicleSeatSystem>();
         _indexSource = getOwner().getHandle();
         manager.acquireFrameSystem<OccupantIndex>();
         _unloadSubscription = GameObjectEvents::listen<&VehicleSeatComponent::handleUnloading>( *this, &GameObjectEvents::_unloading );
@@ -198,7 +198,7 @@ namespace sw
         _occupantController        = TComponentHandle<ControllerComponent>{};
         _previousVehicleController = TComponentHandle<ControllerComponent>{};
         manager.releaseFrameSystem<OccupantIndex>();
-        VehicleSeatSystem::releaseIfUnused( manager );
+        manager.releaseFrameSystem<VehicleSeatSystem>();
         Component::onUnregister( manager );
     }
 

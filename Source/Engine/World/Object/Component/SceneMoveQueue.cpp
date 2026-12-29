@@ -26,7 +26,7 @@ namespace sw
             return;
         uint8& queued = component._pTransformPage->_arrMoveQueued[component.getPageIndex()];
         queued        = static_cast<uint8>( queued | consumerMask );
-        component._pManager->getMoveDispatch().push( component._transformSlot, consumerMask );
+        component._pManager->getMoveQueue().push( component._transformSlot, consumerMask );
     }
 
     void SceneMoveQueue::push( uint32 slot, uint8 consumerMask )
@@ -69,15 +69,15 @@ namespace sw
     }
 
     SceneMoveListener::SceneMoveListener( GameObjectManager& manager )
-        : _pDispatch{ &manager.getMoveDispatch() }
+        : _pQueue{ &manager.getMoveQueue() }
         , _pManager{ &manager }
-        , _index{ manager.getMoveDispatch().addConsumer() }
+        , _index{ manager.getMoveQueue().addConsumer() }
     {
     }
 
     SceneMoveListener::~SceneMoveListener()
     {
-        _pDispatch->removeConsumer( _index );
+        _pQueue->removeConsumer( _index );
     }
 
     void SceneMoveListener::track( const SceneComponent& component )
@@ -90,7 +90,7 @@ namespace sw
         if ( ( page._arrMoveQueued[index] & bit ) != 0 )
             return;
         page._arrMoveQueued[index] = static_cast<uint8>( page._arrMoveQueued[index] | bit );
-        _pDispatch->push( component._transformSlot, bit );
+        _pQueue->push( component._transformSlot, bit );
     }
 
     void SceneMoveListener::untrack( uint32 slot, const SceneComponent* pComponent ) const
@@ -133,12 +133,12 @@ namespace sw
             }
             listSlot.clear();
         };
-        SceneMoveQueue::ConsumerQueue& queue = _pDispatch->_arrQueue[_index];
+        SceneMoveQueue::ConsumerQueue& queue = _pQueue->_arrQueue[_index];
         for ( vector<uint32>& listSlot : queue._listScratch )
         {
             takeSlots( listSlot );
         }
-        scoped_lock<spin_lock> lock{ _pDispatch->_sharedLock };
+        scoped_lock<spin_lock> lock{ _pQueue->_sharedLock };
         takeSlots( queue._listShared );
     }
 } // namespace sw

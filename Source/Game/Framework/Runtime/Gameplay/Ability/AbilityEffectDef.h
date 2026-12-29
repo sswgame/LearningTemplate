@@ -15,8 +15,8 @@
 #include "Core/Time/Countdown.h"
 #include "Core/Time/Duration.h"
 
-#include "Engine/World/Object/Component/Component.h"
 #include "Engine/World/Object/Component/TagContainer.h"
+#include "Engine/World/Object/GameObject/GameObjectEvents.h"
 
 #include "Game/Framework/Runtime/Gameplay/Ability/ActiveEffectHandle.h"
 #include "Game/Framework/Runtime/Gameplay/Ability/EffectDurationPolicy.h"

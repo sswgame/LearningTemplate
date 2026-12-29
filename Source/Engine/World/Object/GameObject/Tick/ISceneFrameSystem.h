@@ -58,7 +58,7 @@ namespace sw
      *          엔진 · GameFramework 기반의 것만 붙이고, 그것도 자기 컴포넌트가 모두 빠지면 뗍니다(모듈을 내리면 컴포넌트가 먼저 지워진다).
      *
      *          붙인 순서가 의미입니다. 그 의미를 말하는 것이 `getFrameAccess` 입니다 — 매니저는 읽는 시스템 뒤에 쓰는 시스템을 붙이는 등록을 거절합니다
-     *          (`addFrameSystem`). 접근이 겹치지 않는 병렬 시스템끼리는 워커에서 같이 돌고(`SceneFrameSystemList::ParallelPlan`), 겹치는 것은 붙인 순서의 파도로 차례로 돕니다.
+     *          (`SceneFrameSystemList::add`). 접근이 겹치지 않는 병렬 시스템끼리는 워커에서 같이 돌고(`SceneFrameSystemList::ParallelPlan`), 겹치는 것은 붙인 순서의 파도로 차례로 돕니다.
      *          이 바탕을 바로 상속하지 않고 `ISceneMainFrameSystem` · `ISceneParallelFrameSystem` 중 하나를 상속합니다.
      */
     class ISceneFrameSystem
@@ -70,7 +70,7 @@ namespace sw
 
         /**
          * @brief 시스템이 읽고 쓰는 씬 데이터의 종류입니다. 기본값이 없어 구현체가 반드시 적습니다(건드리지 않으면 빈 집합으로 적는다).
-         * @details 늘 같은 답이어야 합니다 — `addFrameSystem` 이 이미 붙은 시스템의 선언을 다시 묻습니다. 코드를 따라가 확인한 것만 적고, 확신이 없는 종류는 쓰기로 적습니다.
+         * @details 늘 같은 답이어야 합니다 — `SceneFrameSystemList::add` 가 이미 붙은 시스템의 선언을 다시 묻습니다. 코드를 따라가 확인한 것만 적고, 확신이 없는 종류는 쓰기로 적습니다.
          */
         virtual SceneFrameAccess getFrameAccess() const = 0;
 

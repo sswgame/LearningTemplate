@@ -10,6 +10,7 @@
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/Data/Serialization/Serializer/XMLSerializer.h"
 #include "Engine/Rendering/Visual/Component/MeshComponent.h"
+#include "Engine/World/Object/GameObject/SceneViewSet.h"
 
 #include "Game/Framework/Runtime/Character/Camera/CameraDirectorComponent.h"
 #include "Game/Framework/Runtime/Character/Camera/CameraManagerComponent.h"
@@ -349,7 +350,7 @@ SW_TEST_CASE( CameraHeadHiddenTest, DirectorTellsItsTargetAndRevertsIt )
     CameraComponent* pScreenCamera = pScreen->addComponent<CameraComponent>();
     SW_REQUIRE_NOT_NULL( pScreenCamera );
     manager.mergePendingAdds();
-    manager.collectFrameViews( pScreenCamera );
+    manager.getViews().collect( pScreenCamera );
     CameraDirectorComponentTestAccess::updateCamera( *pDirector, 0.0f );
     SW_EXPECT_FALSE( pOtherMesh->isFirstPersonView() );
     // 매니저가 이 카메라를 따라가도 화면이 다른 카메라(시퀀서 컷)면 남는다. 그 매니저의 카메라가 화면이면 감춘다.
@@ -363,10 +364,10 @@ SW_TEST_CASE( CameraHeadHiddenTest, DirectorTellsItsTargetAndRevertsIt )
     CameraManagerComponentTestAccess::setViewTarget( *pCameraManager, pRig->getHandle() );
     CameraDirectorComponentTestAccess::updateCamera( *pDirector, 0.0f );
     SW_EXPECT_FALSE( pOtherMesh->isFirstPersonView() );
-    manager.collectFrameViews( pPlayerCamera );
+    manager.getViews().collect( pPlayerCamera );
     CameraDirectorComponentTestAccess::updateCamera( *pDirector, 0.0f );
     SW_EXPECT_TRUE( pOtherMesh->isFirstPersonView() );
-    manager.collectFrameViews( pDirector->getOwner().getComponent<CameraComponent>() );
+    manager.getViews().collect( pDirector->getOwner().getComponent<CameraComponent>() );
     CameraDirectorComponentTestAccess::updateCamera( *pDirector, 0.0f );
     SW_EXPECT_TRUE( pOtherMesh->isFirstPersonView() );
     manager.endPlay();

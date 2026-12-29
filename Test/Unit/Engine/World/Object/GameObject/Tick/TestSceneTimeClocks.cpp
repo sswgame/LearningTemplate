@@ -167,7 +167,7 @@ SW_TEST_CASE( SceneTimeClocksTest, FramePassRunsOncePerStepOfTheOwnersClock )
     TickStepRecorderTestComponent* const pFast   = pFastObject->addComponent<TickStepRecorderTestComponent>();
     TickStepRecorderTestComponent* const pNormal = manager.createGameObject( hashed_string( "Normal" ) )->addComponent<TickStepRecorderTestComponent>();
     manager.beginPlay();
-    (void)RecorderPassSystem::getOrCreate( manager );
+    (void)manager.getOrCreateFrameSystem<RecorderPassSystem>();
 
     manager.update( GameSeconds{ 1.0f / 64.0f } );
 

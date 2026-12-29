@@ -3,6 +3,7 @@
 #include "Engine/World/Environment/EnvironmentUtil.h"
 
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
+#include "Engine/World/Object/GameObject/SceneViewSet.h"
 
 namespace sw
 {
@@ -14,6 +15,6 @@ namespace sw
 
     bool EnvironmentUtil::tryGetView( const GameObjectManager& manager, float3& outPosition, float3& outForward )
     {
-        return manager.tryGetViewPose( outPosition, outForward );
+        return manager.getViews().tryGetPose( outPosition, outForward );
     }
 } // namespace sw

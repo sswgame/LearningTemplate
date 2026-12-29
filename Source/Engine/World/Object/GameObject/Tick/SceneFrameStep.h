@@ -38,7 +38,7 @@ namespace sw
         FrameSystems,       ///< 붙은 프레임 시스템(`ISceneFrameSystem`)을 붙인 순서의 파도로 돌린다(`SceneFrameSystemList::ParallelPlan`). 접근이 겹치지 않는 병렬 시스템(`ISceneParallelFrameSystem`)은
                             ///< 같은 파도에서 `TaskSubsystem` 워커로 병렬로 돈다. 조종 시스템이 모든 폰의 이번 틱 의도를 채운다. 붙인 순서의 뜻은 읽기 · 쓰기 선언(`SceneFrameAccess`)이 말하고 어긋나게 붙이면 거절한다
         TickPrePhysics,     ///< PrePhysics · DuringPhysics 그룹 병렬 틱(`SceneTickScheduler::tickPhase`, 구조 동결)
-        ApplyPrePhysics,    ///< 틱이 남긴 것을 적용한다. 구조 변경 → 틱 중 트랜스폼 쓰기 → 틱 뒤 큐 → 병합 → 시작(`StructuralChangeBuffer::drain`)
+        ApplyPrePhysics,    ///< 틱이 남긴 것을 적용한다. 구조 변경 → 틱 중 트랜스폼 쓰기 → 틱 뒤 큐 → 병합 → 시작(`StructuralChangeBuffer::flush`)
         Navigation,         ///< 비동기 경로 질의를 수확하고 타일을 바꾼 뒤, 틱이 건 목적지를 군중에 넣고 군중 진행 · 경로 질의를 워커로 넘긴다(애니메이션과 겹친다)
         Animation,          ///< 포즈 · 스킨 팔레트 · 루트 모션. 물리 앞이라 키네마틱 히트박스가 이번 포즈를 쫓는다
         FlushPostAnimation, ///< 본문 앞에서 군중 결과(자리 · 컨트롤러 속도)를 쓰고(`completeFrameJob`) 더티 트랜스폼을 월드로 펼친다. 그 속도 · 자리가 이번 물리에 든다
@@ -46,7 +46,7 @@ namespace sw
         FlushPostPhysics,   ///< 물리가 쓴 자리를 월드로 펼친 뒤 모은 접촉 · 겹침 이벤트를 나눠 준다(`ScenePhysicsEventsSubsystem`). 아래 틱과 이번 그림이 그 자리와 처리 결과를 본다
         SpatialIndex,       ///< 공간 색인(`SceneSpatialGridSubsystem`)이 움직인 항목을 모아 뒤 버퍼 일을 넘긴다. 접촉 처리까지 끝난 자리를 보고, 일은 아래 틱과 겹쳐 돌며 그 틱은 앞 버퍼를 읽는다
         TickPostPhysics,    ///< PostPhysics · PostUpdate 그룹 병렬 틱. 이번 프레임의 바디 자세 · 겹침을 본다
-        ApplyPostPhysics,   ///< 위 그룹이 남긴 것을 적용(`StructuralChangeBuffer::drain`)
+        ApplyPostPhysics,   ///< 위 그룹이 남긴 것을 적용(`StructuralChangeBuffer::flush`)
         FlushEnd,           ///< 그리기 전에 더티 트랜스폼을 펼친다. 뒤이어 메시 LOD · 텍스처 스트리밍 서비스가 펼친 자리로 고른다
         DestroyPost,        ///< 이 프레임에 지운 것(맞은 투사체 등)을 놓는다
         Count,

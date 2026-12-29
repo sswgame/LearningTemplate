@@ -5,6 +5,7 @@
 #include "Core/Log/Logger.h"
 
 #include "Engine/World/Object/GameObject/GameObject.h"
+#include "Engine/World/Object/GameObject/GameObjectManager.inl"
 #include "Engine/World/Object/GameObject/GameObjectManagerResolve.inl"
 #include "Engine/World/Object/GameObject/Registry/ComponentRegistry.h"
 
@@ -26,7 +27,7 @@ namespace sw
     void ControllerComponent::onRegister( GameObjectManager& manager )
     {
         Component::onRegister( manager );
-        (void)ControlSystem::getOrCreate( manager ); // 시스템을 있게만 한다 — 관리자가 쥔다
+        manager.acquireFrameSystem<ControlSystem>();
     }
 
     void ControllerComponent::onUnregister( GameObjectManager& manager )
@@ -35,7 +36,7 @@ namespace sw
         if ( ControlSystem::find( manager ) != nullptr )
             unpossess();
         _pawn = TComponentHandle<PawnComponent>{};
-        ControlSystem::releaseIfUnused( manager );
+        manager.releaseFrameSystem<ControlSystem>();
         Component::onUnregister( manager );
     }
 

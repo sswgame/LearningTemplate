@@ -37,7 +37,6 @@ namespace sw
     struct WorldOrigin;
 
     class AssetManager;
-    class CameraComponent;
     class CameraRegistry;
     class Component;
     class ComponentRegistry;
@@ -58,11 +57,12 @@ namespace sw
     class SceneTickScheduler;
     class SceneTimeClocks;
     class SceneTransformHierarchy;
+    class SceneViewSet;
+    class SpawnedChildRegistry;
     class TagIndex;
     class TickRegistry;
     struct ComponentPoolEntry;
     struct SpawnedChildState;
-    struct SpawnedChildRecord;
     struct GPULight;
     struct ScenePreviewPolicy;
     struct SubsystemSimulationRestoreContext;
@@ -129,7 +129,7 @@ namespace sw
     class SW_API GameObjectManager
     {
         friend class GameObject;
-        friend class StructuralChangeBuffer;    ///< `drain` 이 틱 뒤 시작 줄(`dispatchPendingBeginPlay`)을 돌린다
+        friend class StructuralChangeBuffer;    ///< `flush` 가 틱 뒤 시작 줄(`dispatchPendingBeginPlay`)을 돌린다
         friend class ISceneParallelFrameSystem; ///< 게임 스레드에서 도는 병렬 시스템도 같은 잡 컨텍스트(명령 버퍼 = 틱 뒤 큐)로 돈다
         friend class TickContext;               ///< 주 틱의 잡 컨텍스트도 같은 명령 버퍼(틱 뒤 큐)를 문다
         friend class Component;                 ///< 파생 기록은 주인 자신만 적는다(`Component::recordSpawnedChild`)
@@ -139,8 +139,6 @@ namespace sw
          * @details 남의 컴포넌트를 주인으로 적는 길을 막으려고 비공개로 둔다. 적는 길은 `Component::recordSpawnedChild` · `Component::spawnChild` 다.
          */
         void recordSpawnedChildKey( GameObject& derived, const Component& spawner, SpawnedChildKey key );
-        /** @brief 읽고 아직 입히지 않은 @p spawner 의 열쇠 @p key 상태가 있으면 true 입니다(저장 때 그 몸이 있었다). 묻는 길은 `Component::hasRestoredDerivedState` 하나다. */
-        [[nodiscard]] bool hasRestoredDerivedState( const Component& spawner, SpawnedChildKey key ) const;
 
     public:
         REFLECT_BODY( DevReflect );
@@ -350,14 +348,6 @@ namespace sw
         const SceneTimeClocks& getTimeClocks() const;
 
         /**
-         * @brief 프레임 시스템을 붙입니다(소유). 같은 이름이 있거나 nullptr 이면 거절하고 false 입니다. 붙인 순서가 `FrameSystems` 단계의 실행 순서입니다.
-         * @details 게임 스레드, 틱 밖에서 부릅니다. 단계가 도는 중에 붙인 것은 다음 프레임부터 돕니다.
-         *          접근 선언(`ISceneFrameSystem::getFrameAccess`)이 순서와 모순이어도 거절하고 오류를 남깁니다 — 이미 붙은 시스템이 이번 프레임의 값을 보아야 하는
-         *          종류(`SceneFrameAccess::_reads`)를 새 시스템이 쓰면, 쓰는 쪽이 읽는 쪽 뒤에 서므로 붙이지 않습니다. 거절하면 @p pSystem 은 지워집니다.
-         */
-        [[nodiscard]] bool addFrameSystem( const hashed_string& key, unique_ptr<ISceneFrameSystem> pSystem );
-
-        /**
          * @brief `TSystem::kFrameSystemKey` 로 붙은 시스템입니다. 없으면 nullptr 입니다. 키 하나에는 한 형식만 붙으므로(`getOrCreateFrameSystem`) 찾은 것을 그 형식으로 봅니다.
          * @details 언리얼 `UWorld::GetSubsystem<T>()` · 유니티 `World.GetOrCreateSystem<T>()` 자리다. 키 이름은 형식마다 한 번 만든다(프레임마다 도는 틱 뒤 일 · 조종자 틱이 부른다).
          */
@@ -366,7 +356,7 @@ namespace sw
         {
             return static_cast<TSystem*>( findFrameSystemByKey( getFrameSystemKey<TSystem>() ) );
         }
-        /** @brief @p TSystem 시스템을 반환합니다. 없으면 기본 생성해 붙입니다(게임 스레드, 틱 밖). */
+        /** @brief @p TSystem 시스템을 반환합니다. 없으면 기본 생성해 붙입니다(게임 스레드, 틱 밖). 사용자로 세지 않으므로 수명을 쥐는 쪽은 `acquireFrameSystem` 을 쓴다. */
         template <typename TSystem>
         TSystem& getOrCreateFrameSystem()
         {
@@ -382,16 +372,9 @@ namespace sw
             removeFrameSystemByKey( getFrameSystemKey<TSystem>() );
         }
         /**
-         * @brief @p TComponents 가 하나도 등록되어 있지 않으면 @p TSystem 을 뗍니다. 붙어 있지 않으면 할 일이 없다(몸체는 `GameObjectManager.inl`).
-         * @details 컴포넌트가 쓰는 프레임 시스템은 첫 컴포넌트의 `onRegister` 가 붙이고(`getOrCreateFrameSystem`) 마지막의 `onUnregister` 가 이것으로 뗀다.
-         *          모듈을 내리면 컴포넌트가 먼저 지워지므로 매니저에 그 모듈의 시스템 형식이 남지 않는다(`ISceneFrameSystem` 의 약속).
-         */
-        template <typename TSystem, typename... TComponents>
-        void removeFrameSystemIfUnused();
-        /**
          * @brief `getOrCreateFrameSystem` 에 사용자 하나를 올립니다(게임 스레드, 틱 밖). 사용자는 끝에서 `releaseFrameSystem` 으로 짝을 맞춥니다(몸체는 `GameObjectManager.inl`).
-         * @details 쓰는 쪽이 정해진 컴포넌트 형식이면 `removeFrameSystemIfUnused` 를 쓴다. 여러 형식이 함께 쓰는 시스템(새 사용자가 형식 목록을 고치지 않게)과
-         *          조건에 따라서만 쓰는 사용자는 이것으로 센다.
+         * @details 컴포넌트는 `onRegister` 에서 올리고 `onUnregister` 에서 내린다. 형식 목록이 아니라 수로 세므로 새 사용자를 더해도 시스템 쪽을 고치지 않는다.
+         *          모듈을 내리면 컴포넌트가 먼저 지워지므로 매니저에 그 모듈의 시스템 형식이 남지 않는다(`ISceneFrameSystem` 의 약속).
          */
         template <typename TSystem>
         TSystem& acquireFrameSystem();
@@ -437,7 +420,7 @@ namespace sw
          * @brief 콜백 동결 구간을 엽니다. 날 포인터 목록을 든 채 사용자 콜백(고정 스텝 훅 · 물리 사건 · 애니메이션 알림)을 부르는 자리가 그 동안 쥔다.
          * @details 구간 안의 컴포넌트 제거는 삭제 대기 표시만 하고 파괴 단계에서 해체한다. 트랜스폼 쓰기 · 컴포넌트 추가는 바로 된다(병렬 틱 동결과 다르다).
          */
-        [[nodiscard]] ScopedStructuralFreeze freezeComponentDestroy() { return ScopedStructuralFreeze{ _structuralChangeBuffer, StructuralFreezeType::Callback }; }
+        [[nodiscard]] ScopedStructuralFreeze freezeComponentDestroy() { return ScopedStructuralFreeze{ _structuralChangeBuffer, ScopedStructuralFreeze::Type::Callback }; }
 
         using StructuralChangeDelegate = StructuralChangeBuffer::Callback;
         using PostTickDelegate         = StructuralChangeBuffer::Callback;
@@ -468,7 +451,7 @@ namespace sw
         void deferPostTick( PostTickDelegate func ) { _structuralChangeBuffer.deferPostTick( std::move( func ) ); }
         /**
          * @brief 틱 뒤 큐에 @p TSystem 의 일 @p pass( 시스템, 매니저 ) 를 넣습니다. 큐가 돌 때 시스템을 다시 찾고, 떨어졌으면 부르지 않습니다.
-         * @details 시스템을 붙잡지 않는 까닭: 큐가 돌기 전에 마지막 컴포넌트가 떠나 시스템이 떨어졌을 수 있다(`releaseIfUnused`).
+         * @details 시스템을 붙잡지 않는 까닭: 큐가 돌기 전에 마지막 컴포넌트가 떠나 시스템이 떨어졌을 수 있다(`releaseFrameSystem`).
          */
         template <typename TSystem, typename TPass>
         void deferFrameSystemPass( TPass pass )
@@ -524,6 +507,9 @@ namespace sw
         }
 
     private:
+        /** @brief 타입 핸들 열쇠(`ComponentHandleCastKey`, Foundation)를 내는 접근 형식입니다. `makeTypedHandle` 만 쓴다(정의는 `GameObjectManagerResolve.inl`). */
+        struct ComponentHandleCastAccess;
+
         /** @brief 컴포넌트 일을 핸들로 다시 찾아 부르는 틱 뒤 작업입니다(위 두 함수가 함께 쓴다). 사라졌거나 삭제 대기면 부르지 않는다. */
         template <typename TComponent, typename TFunc>
         PostTickDelegate makeComponentPostTickTask( const TComponent& self, TFunc func ) const;
@@ -532,8 +518,8 @@ namespace sw
         FUNCTION( TestCallable )
         ISceneFrameSystem* findFrameSystemByKey( const hashed_string& key ) const;
         /**
-         * @brief `addFrameSystem` 과 같이 붙이고 붙은 시스템을 돌려줍니다. 거절되면 모든 구성에서 멈춥니다(`FatalFormat::reportFatalError`).
-         * @details 거절된 시스템은 지워지므로 붙기 전에 잡아 둔 포인터를 돌려주면 해제된 객체를 가리킨다. 없으면 만드는 자리(`getOrCreateFrameSystem`)가 쓴다.
+         * @brief 프레임 시스템을 붙이고(소유) 붙은 시스템을 돌려줍니다. 붙인 순서가 `FrameSystems` 단계의 실행 순서이고, 단계가 도는 중에 붙인 것은 다음 프레임부터 돕니다.
+         * @details 거절되면(`SceneFrameSystemList::add` — 같은 이름, 붙인 순서와 모순인 접근 선언) 모든 구성에서 멈춘다(`FatalFormat::reportFatalError`). 없으면 만드는 자리(`getOrCreateFrameSystem`)가 쓴다.
          */
         FUNCTION( TestCallable )
         ISceneFrameSystem& attachFrameSystem( const hashed_string& key, unique_ptr<ISceneFrameSystem>&& pSystem );
@@ -549,7 +535,7 @@ namespace sw
          */
         PrimitiveRegistry& getPrimitiveRegistry();
         /** @brief 움직인 씬 컴포넌트를 구독자마다 모으는 곳입니다. 구독은 `SceneMoveListener` 로 합니다. */
-        SceneMoveQueue& getMoveDispatch();
+        SceneMoveQueue& getMoveQueue();
         /** @brief 그릴 수 있는 컴포넌트의 레지스트리입니다. */
         const PrimitiveRegistry& getPrimitiveRegistry() const;
 
@@ -673,32 +659,10 @@ namespace sw
         {
             return getSceneScope().get<TService>();
         }
-        /**
-         * @brief 이번 프레임의 화면 뷰 목록을 모읍니다(씬이 `update` 전에 부른다). 스트리밍 원점 · 오디오 리스너처럼 시야를 따라가는 서비스가 씬을 몰라도 읽는다.
-         * @details 첫 칸은 주 화면 카메라 @p pPrimary 이고, 뒤는 화면 사각형에 그리는 켜진 카메라(분할 화면 · PiP)를 우선순위 순으로 둡니다. @p pPrimary 가 없으면 목록이 빕니다.
-         *          렌더 텍스처 캡처는 화면이 아니라 넣지 않습니다(언리얼 World Partition 의 자동 스트리밍 소스도 플레이어 화면이다). 핸들로 듭니다 — 씬을 거치지 않고
-         *          매니저를 돌리는 자리(리플레이 키 복원 뒤 재생 틱)에서 카메라가 다시 지어지면 날 포인터는 사라진 객체를 가리켰습니다.
-         */
-        void collectFrameViews( const CameraComponent* pPrimary );
-        /** @brief 이번 프레임의 화면 뷰 수입니다. */
-        uint32 getFrameViewCount() const;
-        /** @brief @p index 번째 화면 뷰의 카메라입니다. 범위 밖이거나 사라졌으면 nullptr 입니다. */
-        const CameraComponent* getFrameView( uint32 index ) const;
-        /** @brief 이번 프레임의 주 화면 카메라(`getFrameView(0)`)입니다. 없거나 사라졌으면 nullptr 입니다. */
-        const CameraComponent* findFrameCamera() const { return getFrameView( 0 ); }
-        /**
-         * @brief 이번 `update` 가 틱 전에 떠 둔 시점(자리와 앞 방향)입니다. 카메라가 없었으면 false 입니다. 병렬 틱 안에서 읽어도 됩니다.
-         * @details LOD · 날씨처럼 시야를 따라가는 것이 읽는다. 카메라는 `findFrameCamera`, 없으면 게임 카메라, 그것도 없으면 등록된 첫 카메라다.
-         *          틱 중에 카메라 컴포넌트를 찾으면 카메라를 틱하는 워커와 겹친다(언리얼 스트리밍도 지난 프레임의 뷰 자리를 읽는다).
-         */
-        [[nodiscard]] bool tryGetViewPose( float3& outPosition, float3& outForward ) const;
-        /**
-         * @brief 곧 볼 화면 카메라(컷 프리롤 — 시퀀서의 다음 컷)를 뷰 목록에 올립니다. nullptr 이면 지웁니다. 화면 뷰가 아니라 `getFrameViewCount` 에 들지 않습니다.
-         * @details 읽는 쪽은 컷 전에 미리 준비하는 것(지형 · 씬 스트리밍 원점)입니다. 칸은 씬에 하나라 넣은 쪽이 지운다(카메라 매니저). 다음 `collectFrameViews` 에도 남습니다.
-         */
-        void setPendingViewCamera( const CameraComponent* pCamera );
-        /** @brief `setPendingViewCamera` 로 올린 카메라입니다. 없거나 사라졌으면 nullptr 입니다. */
-        const CameraComponent* getPendingViewCamera() const;
+        /** @brief 이번 프레임의 화면 뷰 · 곧 볼 카메라 · 틱 전에 떠 둔 시점입니다(정의는 `SceneViewSet.h`). */
+        SceneViewSet& getViews();
+        /** @brief 이번 프레임의 화면 뷰 · 곧 볼 카메라 · 틱 전에 떠 둔 시점입니다. */
+        const SceneViewSet& getViews() const;
         /** @brief 모든 씬 서브시스템에 씬 원본 경로를 알립니다(`ISceneSubsystem::onSceneLoading`, 노드를 짓기 전에 씬이 부른다). */
         void notifySceneLoading( string_view sourcePath );
         /** @brief 이 매니저의 오브젝트 자리가 기준한 월드 원점입니다(절대 = 로컬 + 원점, 처음은 0). 바꾸는 것은 씬이다(`Scene::shiftWorldOrigin` · 복원). 틱 워커가 읽어도 된다 — 원점은 틱 밖에서만 바뀐다. */
@@ -771,15 +735,8 @@ namespace sw
          */
         bool dispatchPendingBeginPlay();
 
-        /**
-         * @brief 적힌 파생 가운데 살아 있고(삭제 대기 아님) 켜진 것을 @p outListRecord 에 채웁니다(먼저 비운다, 차례는 약속하지 않는다).
-         * @details 꺼 둔 것은 풀에서 쉬는 인스턴스라 복원이 세우지 않는다. 주인 컴포넌트가 사라진 것도 뺀다.
-         */
-        void collectDerivedSpawns( vector<SpawnedChildRecord>& outListRecord ) const;
-        /** @brief @p spawner 가 세운 파생 가운데 살아 있고 켜진 것을 차례 열쇠 순으로 @p outListRecord 에 채웁니다(먼저 비운다). */
-        void collectDerivedSpawnsOf( const Component& spawner, vector<SpawnedChildRecord>& outListRecord ) const;
-        /** @brief @p spawner 가 세운 파생이 아직 놓이지 않았거나 읽고 아직 입히지 않은 몸 상태가 있으면 true 입니다. 상태를 뜨는 쪽이 코덱 없는 주인을 거르지 않게 묻는다(놓인 파생은 지연 파괴의 소멸 알림이 장부에서 지운다). */
-        [[nodiscard]] bool hasDerivedStateOf( const Component& spawner ) const;
+        /** @brief 주인 컴포넌트가 세운 파생 오브젝트의 장부입니다(정의는 `SpawnedChildRegistry.h`). 읽기만 내준다 — 적는 길은 `Component::recordSpawnedChild` 와 `restoreDerivedStates` 다. */
+        const SpawnedChildRegistry& getSpawnedChildren() const;
         /**
          * @brief 상태 복원이 읽은 @p spawner 의 파생 몸 상태를 둡니다(앞에 둔 그 주인의 것은 버린다). `ComponentStateCodec::restoreObject` 가 주인의 상태보다 먼저 부른다.
          * @details 주인이 같은 열쇠로 다시 세우면(`Component::recordSpawnedChild`) 그 몸에 짝짓고, 다음 시작 단계(`dispatchPendingBeginPlay`) 머리에서 입힌다.
@@ -787,8 +744,6 @@ namespace sw
          *          짝짓지 못한 상태는 주인이 시작한 뒤 처음 오는 시작 단계에서 버린다(주인이 그 열쇠를 다시 세우지 않았다).
          */
         void restoreDerivedStates( const Component& spawner, vector<SpawnedChildState>&& listState );
-        /** @brief 읽고 아직 입히지 않은 @p spawner 의 상태를 @p outListState 뒤에 붙입니다. 상태를 뜨는 쪽이 같은 열쇠의 산 몸 대신 쓴다. */
-        void collectRestoredDerivedStates( const Component& spawner, vector<SpawnedChildState>& outListState ) const;
 
         /**
          * @brief 아직 병합되지 않은 오브젝트를 드러나지 않게 둡니다(`GameObjectRegistry::stageGameObjects`). 스트리밍 셀을 여러 프레임에 나눠 지을 때 다 짓기 전의 오브젝트입니다.
@@ -831,7 +786,7 @@ namespace sw
 
     private:
         /**
-         * @brief 목록에서 이미 뺀 컴포넌트를 해체합니다: `onUnregister`(정확히 한 번) → `onDestroy` → 소유자 끊기 → 소멸 → 풀 · 힙 반납. `GameObject::ComponentStore::destroy` 만 부릅니다.
+         * @brief 목록에서 이미 뺀 컴포넌트를 해체합니다: `onUnregister`(정확히 한 번) → `onDestroy` → 소유자 끊기 → 소멸 → 풀 · 힙 반납. 컴포넌트를 목록에서 뺀 `GameObject` 만 부릅니다.
          * @details 컴포넌트 해체는 이 함수 하나를 지납니다. 목록에서 빼는 일은 `GameObject::removeComponent` · `clearComponents` 가 합니다.
          */
         void destroyComponentInstance( Component* pComp );

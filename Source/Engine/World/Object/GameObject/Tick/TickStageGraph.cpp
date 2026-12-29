@@ -60,7 +60,7 @@ namespace sw
             {
                 if ( item._pComponent == nullptr )
                     return nullptr;
-                return ReflectAccess<ComponentTickAccessTag>::findTickPrerequisites( *item._pComponent, item._subTickID );
+                return item._pComponent->getSubTicks().findPrerequisites( item._subTickID );
             }
 
             /**

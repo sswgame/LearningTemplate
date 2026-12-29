@@ -13,6 +13,7 @@
 #include "Engine/World/Object/GameObject/Subsystem/SceneEngineSubsystems.h"
 #include "Engine/World/Object/GameObject/Tick/FrameJob.h"
 #include "Engine/World/Object/GameObject/Tick/ISceneFrameSystem.h"
+#include "Engine/World/Object/GameObject/Tick/SceneFrameSystemList.h"
 #include "Engine/World/Object/GameObject/Tick/StructuralChangeBuffer.h"
 #include "Engine/World/Object/GameObject/Tick/TickBatchRegistrySubsystem.h"
 #include "Engine/World/Scene/GameObjectHash.h"
@@ -739,10 +740,13 @@ SW_TEST_CASE( TickModesTest, DeferredQueueMergesThreadBuffersByKey )
  */
 SW_TEST_CASE( TickModesTest, ParallelFrameSystemRunsThroughJobContext )
 {
-    GameObjectManager manager;
     SW_EXPECT_LOG( "FrameSystem.ParallelStructure" );
-    SW_EXPECT_TRUE( manager.addFrameSystem( hashed_string( "ParallelStructure" ), make_unique<ParallelTestSystem>( true ) ) == false );
-    SW_REQUIRE_TRUE( manager.addFrameSystem( hashed_string( "ParallelTest" ), make_unique<ParallelTestSystem>( false ) ) );
+    SceneFrameSystemList refused;
+    SW_EXPECT_FALSE( refused.add( hashed_string( "ParallelStructure" ), make_unique<ParallelTestSystem>( true ) ) );
+    SW_EXPECT_TRUE( refused.isEmpty() );
+
+    GameObjectManager manager;
+    (void)GameObjectManagerTestAccess::attachFrameSystem( manager, hashed_string( "ParallelTest" ), make_unique<ParallelTestSystem>( false ) );
     (void)manager.createGameObject( hashed_string( "Anchor" ) );
     manager.beginPlay();
     manager.update( GameSeconds{ 1.0f / 60.0f } );
@@ -763,7 +767,7 @@ SW_TEST_CASE( TickModesTest, ParallelFrameSystemsDeferInAttachOrder )
     {
         utf8 key[constant::buffer::kMax32]{};
         formatstring( key, constant::buffer::kMax32, "ParallelOrder%#", index );
-        SW_REQUIRE_TRUE( manager.addFrameSystem( hashed_string( key ), make_unique<ParallelOrderTestSystem>( testState, index ) ) );
+        (void)GameObjectManagerTestAccess::attachFrameSystem( manager, hashed_string( key ), make_unique<ParallelOrderTestSystem>( testState, index ) );
     }
     (void)manager.createGameObject( hashed_string( "Anchor" ) );
     manager.beginPlay();
@@ -865,8 +869,8 @@ SW_TEST_CASE( TickModesTest, AttachFrameSystemReturnsTheAttachedSystem )
 SW_TEST_CASE( TickModesTest, FrameSystemPlanFollowsAttachAndRemoveBetweenFrames )
 {
     GameObjectManager manager;
-    SW_REQUIRE_TRUE( manager.addFrameSystem( hashed_string( "TestFirst" ), make_unique<ParallelTestSystem>( false ) ) );
-    SW_REQUIRE_TRUE( manager.addFrameSystem( hashed_string( "TestSecond" ), make_unique<ParallelTestSystem>( false ) ) );
+    (void)GameObjectManagerTestAccess::attachFrameSystem( manager, hashed_string( "TestFirst" ), make_unique<ParallelTestSystem>( false ) );
+    (void)GameObjectManagerTestAccess::attachFrameSystem( manager, hashed_string( "TestSecond" ), make_unique<ParallelTestSystem>( false ) );
     (void)manager.createGameObject( hashed_string( "Anchor" ) );
     manager.beginPlay();
     const GameSeconds         deltaTime{ 1.0f / 60.0f };
@@ -879,7 +883,7 @@ SW_TEST_CASE( TickModesTest, FrameSystemPlanFollowsAttachAndRemoveBetweenFrames 
     manager.update( deltaTime );
     SW_EXPECT_EQUAL( uint32{ 2 }, pSecond->_runCount );
 
-    SW_REQUIRE_TRUE( manager.addFrameSystem( hashed_string( "TestThird" ), make_unique<ParallelTestSystem>( false ) ) );
+    (void)GameObjectManagerTestAccess::attachFrameSystem( manager, hashed_string( "TestThird" ), make_unique<ParallelTestSystem>( false ) );
     manager.update( deltaTime );
     const ParallelTestSystem* pThird = static_cast<const ParallelTestSystem*>( GameObjectManagerTestAccess::findFrameSystem( manager, hashed_string( "TestThird" ) ) );
     SW_REQUIRE_TRUE( pThird != nullptr );
@@ -895,7 +899,7 @@ SW_TEST_CASE( TickModesTest, MainFrameSystemDefersComponentRemoval )
     GameObjectManager              manager;
     unique_ptr<RemovingMainSystem> pSystem    = make_unique<RemovingMainSystem>();
     RemovingMainSystem*            pSystemRaw = pSystem.get();
-    SW_REQUIRE_TRUE( manager.addFrameSystem( hashed_string( "RemovingMain" ), std::move( pSystem ) ) );
+    (void)GameObjectManagerTestAccess::attachFrameSystem( manager, hashed_string( "RemovingMain" ), std::move( pSystem ) );
     GameObject* pObject  = manager.createGameObject( hashed_string( "Target" ) );
     pSystemRaw->_pTarget = pObject->addComponent<SceneComponent>();
     manager.beginPlay();
@@ -1103,7 +1107,7 @@ SW_TEST_CASE( TickModesTest, MainTickPrerequisiteRaisesGroupAndIsRemoved )
     TickModeMainChainTestComponent* pFollower = fixture._pFollower;
     SW_EXPECT_FALSE( ComponentTestAccess::addTickPrerequisite( *pFollower, Component::kMainTickID, ComponentTestAccess::getTickHandle( *pFollower ), TickPrerequisiteType::OrderOnly ) );
     SW_EXPECT_FALSE( ComponentTestAccess::unregisterSubTick( *pFollower, 0 ) );
-    const vector<SubTickPrerequisite>* pListPrerequisite = ComponentTestAccess::findTickPrerequisites( *pFollower, 0 );
+    const vector<SubTickPrerequisite>* pListPrerequisite = pFollower->getSubTicks().findPrerequisites( Component::kMainTickID );
     SW_REQUIRE_TRUE( pListPrerequisite != nullptr );
     SW_EXPECT_EQUAL( size_t{ 1 }, pListPrerequisite->size() );
 
@@ -1163,14 +1167,14 @@ SW_TEST_CASE( TickModesTest, MainTickPrerequisiteAddedDuringTickIsDeferred )
     pSetter->_onFirstTick               = Delegate<void( Component& )>( [&]( Component& self )
     {
         bAccepted       = ComponentTestAccess::addTickPrerequisite( self, Component::kMainTickID, leaderHandle, TickPrerequisiteType::OrderOnly );
-        bListDuringTick = ComponentTestAccess::findTickPrerequisites( self, 0 ) != nullptr;
+        bListDuringTick = self.getSubTicks().findPrerequisites( Component::kMainTickID ) != nullptr;
     } );
     manager.beginPlay();
     manager.update( GameSeconds{ kMainChainDeltaTime } );
     SW_EXPECT_TRUE( pSetter->_bRanFrozen == SW_TRUE );
     SW_EXPECT_TRUE( bAccepted );
     SW_EXPECT_FALSE( bListDuringTick ); // 틱 중에는 목록이 얼어 있다
-    const vector<SubTickPrerequisite>* pListPrerequisite = ComponentTestAccess::findTickPrerequisites( *pSetter, 0 );
+    const vector<SubTickPrerequisite>* pListPrerequisite = pSetter->getSubTicks().findPrerequisites( Component::kMainTickID );
     SW_REQUIRE_TRUE( pListPrerequisite != nullptr );
     SW_EXPECT_EQUAL( size_t{ 1 }, pListPrerequisite->size() );
 
@@ -1328,7 +1332,7 @@ SW_TEST_CASE( TickModesTest, DestroyInParallelTickMarksAfterTheTick )
     // 병렬 프레임 시스템도 같다.
     unique_ptr<DestroyingParallelSystem> pSystem = make_unique<DestroyingParallelSystem>( manager, systemVictim );
     const DestroyingParallelSystem&      system  = *pSystem;
-    SW_REQUIRE_TRUE( manager.addFrameSystem( hashed_string( "DestroyingParallel" ), std::move( pSystem ) ) );
+    (void)GameObjectManagerTestAccess::attachFrameSystem( manager, hashed_string( "DestroyingParallel" ), std::move( pSystem ) );
     manager.update( deltaTime );
     SW_EXPECT_TRUE( system._bAliveAfterDestroy == SW_TRUE );
     SW_EXPECT_NULL( manager.resolveGameObject( systemVictim ) );

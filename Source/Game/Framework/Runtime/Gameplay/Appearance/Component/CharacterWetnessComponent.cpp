@@ -12,6 +12,7 @@
 #include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
+#include "Engine/World/Object/GameObject/GameObjectManager.inl"
 #include "Engine/World/Object/GameObject/Registry/ComponentRegistry.h"
 #include "Engine/World/Object/GameObject/Tick/TickContext.h"
 #include "Engine/World/Scene/SceneSubsystem.h"
@@ -42,12 +43,12 @@ namespace sw
     void CharacterWetnessComponent::onRegister( GameObjectManager& manager )
     {
         Component::onRegister( manager );
-        (void)CharacterWetnessSystem::getOrCreate( manager );
+        manager.acquireFrameSystem<CharacterWetnessSystem>();
     }
 
     void CharacterWetnessComponent::onUnregister( GameObjectManager& manager )
     {
-        CharacterWetnessSystem::releaseIfUnused( manager );
+        manager.releaseFrameSystem<CharacterWetnessSystem>();
         Component::onUnregister( manager );
     }
 

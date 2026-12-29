@@ -13,6 +13,7 @@
 #include "Engine/World/Object/Component/ComponentStateCodec.h"
 #include "Engine/World/Object/Component/SceneLinkTransform.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
+#include "Engine/World/Object/GameObject/GameObjectManager.inl"
 #include "Engine/World/Object/GameObject/GameObjectManagerResolve.inl"
 #include "Engine/World/Object/GameObject/Registry/ComponentRegistry.h"
 #include "Engine/World/Object/GameObject/SpawnedChildKey.h"
@@ -91,7 +92,7 @@ namespace sw
     void PawnComponent::onRegister( GameObjectManager& manager )
     {
         Component::onRegister( manager );
-        (void)ControlSystem::getOrCreate( manager ); // 시스템을 있게만 한다 — 관리자가 쥔다
+        manager.acquireFrameSystem<ControlSystem>();
     }
 
     void PawnComponent::onBeginPlay()
@@ -112,7 +113,7 @@ namespace sw
         if ( ControlSystem::find( manager ) != nullptr && _controller.isValid() )
             releaseController( manager );
         _controller = TComponentHandle<ControllerComponent>{};
-        ControlSystem::releaseIfUnused( manager );
+        manager.releaseFrameSystem<ControlSystem>();
         Component::onUnregister( manager );
     }
 

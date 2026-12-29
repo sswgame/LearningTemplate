@@ -19,8 +19,10 @@
 #include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
+#include "Engine/World/Object/GameObject/GameObjectManager.inl"
 #include "Engine/World/Object/GameObject/Registry/CameraRegistry.h"
 #include "Engine/World/Object/GameObject/Registry/ComponentRegistry.h"
+#include "Engine/World/Object/GameObject/SceneViewSet.h"
 #include "Engine/World/Physics/Component/CharacterControllerComponent.h"
 #include "Engine/World/Scene/Scene.h"
 #include "Engine/World/Scene/SceneSubsystem.h"
@@ -147,7 +149,7 @@ namespace sw
     void CameraDirectorComponent::onRegister( GameObjectManager& manager )
     {
         Component::onRegister( manager );
-        (void)CameraSystem::getOrCreate( manager );
+        manager.acquireFrameSystem<CameraSystem>();
     }
 
     CameraDirectorComponent* CameraDirectorComponent::findOnObject( GameObjectManager& manager, const GameObjectHandle& rig )
@@ -247,7 +249,7 @@ namespace sw
             _photoLayerHide.reset();
             _photoCut.reset();
         }
-        CameraSystem::releaseIfUnused( manager );
+        manager.releaseFrameSystem<CameraSystem>();
         Component::onUnregister( manager );
     }
 
@@ -707,7 +709,7 @@ namespace sw
         bool                 bHideHead = ( view._mode == CameraPresetMode::FirstPerson || view._bHideTargetHead ) && _photoMode.isActive() == false;
         if ( bHideHead && pManager != nullptr )
         {
-            const CameraComponent* pFrame = pManager->findFrameCamera();
+            const CameraComponent* pFrame = pManager->getViews().findPrimaryCamera();
             // 화면 카메라가 이 카메라이거나, 화면 카메라의 매니저가 이 카메라를 따라갈 때다. 시퀀서 컷 카메라가 화면이면 매니저의 타깃이 그대로여도 머리가 남는다.
             const CameraManagerComponent* pScreenManager = pFrame != nullptr ? pFrame->getOwner().getComponent<CameraManagerComponent>() : nullptr;
             const bool                    bFollowed      = pScreenManager != nullptr && pScreenManager->getViewTarget() == owner.getHandle();

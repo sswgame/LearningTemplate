@@ -1,7 +1,7 @@
 /**
  * @file StructuralChangeBuffer.h
  * @brief 틱 중 규칙 — 구조 동결 플래그, 틱이 미룬 구조 변경 · 틱 뒤 작업의 큐, 그것을 비우는 순서, 지금 틱하는 오브젝트(스레드별)입니다.
- * @details 유니티 DOTS `EntityCommandBuffer` 의 자리입니다 — 병렬 틱(잡)이 구조 변경을 기록하고, 정해진 동기화 지점(`drain`)에서 게임 스레드가
+ * @details 유니티 DOTS `EntityCommandBuffer` 의 자리입니다 — 병렬 틱(잡)이 구조 변경을 기록하고, 정해진 동기화 지점(`flush`)에서 게임 스레드가
  *          (디스패치, 쓴 오브젝트, 부른 순서) 순으로 재생합니다(`DeferredDelegateQueue`). `GameObjectManager` 가 소유하고, 게임이 부르는 API(`executeOrDeferPostTick` · `isStructuralMutationFrozen` …)는
  *          매니저가 같은 이름으로 전달합니다.
  *
@@ -10,7 +10,7 @@
  *          사용자 코드를 부르는 자리)은 컴포넌트 해체만 미룹니다(`isComponentDestroyDeferred`). 둘 다 지운 컴포넌트를 삭제 대기로 두었다가 파괴
  *          단계에서 해체합니다(언리얼 PendingKill · 유니티 프레임 끝 `Destroy` 와 같은 지연 파괴).
  *
- *          비우는 순서는 `drain` 한 함수가 갖습니다 — 구조 변경(같은 오브젝트는 부른 순서) → 틱 중 트랜스폼 쓰기 → 틱 뒤 큐 → 병합 → 시작. 주의: 큐를 종류마다
+ *          비우는 순서는 `flush` 한 함수가 갖습니다 — 구조 변경(같은 오브젝트는 부른 순서) → 틱 중 트랜스폼 쓰기 → 틱 뒤 큐 → 병합 → 시작. 주의: 큐를 종류마다
  *          나누거나 각 단위가 자기 큐를 자기 시점에 비우게 하면, 틱 안에서 씬 컴포넌트를 붙이고(미뤄짐) 이어 부모에 붙일 때 부착이 먼저 돌아
  *          붙일 씬 컴포넌트가 없고, 쓰기가 미룬 `KeepWorld` 부착보다 먼저 적용되어 부착이 로컬 값을 다시 구해 덮는다.
  *
@@ -143,7 +143,7 @@ namespace sw
         /// const 목록이라 여러 스레드가 동시에 칸을 찾아도 읽기다 — 쓰기 접근(`operator[]`)은 경합 검출기가 한 칸씩이 아니라 목록 전체의 쓰기로 본다.
         const vector<unique_ptr<LockedSwapQueue<KeyedCallback>>> _listSlot;
         atomic<uint64>                                           _sequence;                     ///< 넣은 순번(전역 — 틱 밖 일의 시간 순)
-        ThreadRole                                               _flushThread;                  ///< 비우는 스레드 역할 — 꺼내 온 목록은 drain 을 도는 스레드만 만진다(잠금이 아니라 분석용 능력)
+        ThreadRole                                               _flushThread;                  ///< 비우는 스레드 역할 — 꺼내 온 목록은 `flush` 를 도는 스레드만 만진다(잠금이 아니라 분석용 능력)
         vector<KeyedCallback> _listTaken                         SW_GUARDED_BY( _flushThread ); ///< 슬롯 하나에서 맞바꿔 온 일(비우는 스레드만)
         vector<KeyedCallback> _listProcessing                    SW_GUARDED_BY( _flushThread ); ///< 비우는 중인 일(비우는 스레드만)
     };
@@ -197,14 +197,6 @@ namespace sw
 
     class StructuralChangeBuffer;
 
-    /** @brief 동결 구간의 종류입니다(파일 머리말). */
-    ENUM()
-    enum class StructuralFreezeType : uint8
-    {
-        Callback,     ///< 날 포인터 목록을 든 채 사용자 콜백을 부르는 자리 — 컴포넌트 해체만 미룬다
-        ParallelTick, ///< 컴포넌트 틱 — 구조 변경을 모두 미루고 트랜스폼을 읽기 전용으로 둔다
-    };
-
     /**
      * @class ScopedStructuralFreeze
      * @brief 구조 변경 동결 구간입니다(RAII). 동결을 여는 길은 이것 하나이고, 콜백을 부르는 함수는 이 형식을 인자로 받아 구간 밖에서는 부를 수 없습니다.
@@ -213,7 +205,15 @@ namespace sw
     class SW_API ScopedStructuralFreeze
     {
     public:
-        ScopedStructuralFreeze( StructuralChangeBuffer& buffer, StructuralFreezeType type );
+        /** @brief 동결 구간의 종류입니다(파일 머리말). */
+        ENUM()
+        enum class Type : uint8
+        {
+            Callback,     ///< 날 포인터 목록을 든 채 사용자 콜백을 부르는 자리 — 컴포넌트 해체만 미룬다
+            ParallelTick, ///< 컴포넌트 틱 — 구조 변경을 모두 미루고 트랜스폼을 읽기 전용으로 둔다
+        };
+
+        ScopedStructuralFreeze( StructuralChangeBuffer& buffer, Type type );
         ~ScopedStructuralFreeze();
 
         ScopedStructuralFreeze( const ScopedStructuralFreeze& )            = delete;
@@ -223,7 +223,7 @@ namespace sw
 
     private:
         StructuralChangeBuffer& _buffer;
-        StructuralFreezeType    _type;
+        Type                    _type;
     };
 
     /** @class StructuralChangeBuffer @brief 틱 중 규칙(동결 · 지연 큐 · 비우는 순서)입니다. 파일 머리말 참고. */
@@ -273,8 +273,8 @@ namespace sw
         void flush( GameObjectManager& manager );
 
         /**
-         * @brief 두 큐가 빌 때까지 `drain` 을 되풀이합니다(모듈 언로드 직전, 틱 밖).
-         * @details `drain` 은 큐를 한 번 맞바꿔 돌므로 그 안의 콜백 · BeginPlay 가 다시 미룬 일은 남습니다. 모듈이 내려간 뒤 남은 람다가
+         * @brief 두 큐가 빌 때까지 `flush` 을 되풀이합니다(모듈 언로드 직전, 틱 밖).
+         * @details `flush` 은 큐를 한 번 맞바꿔 돌므로 그 안의 콜백 · BeginPlay 가 다시 미룬 일은 남습니다. 모듈이 내려간 뒤 남은 람다가
          *          돌면 없는 코드로 뛰므로 여기서 끝까지 비웁니다. 상한에 닿으면(서로 다시 미루는 고리) 오류를 남기고 호출 없이 버립니다.
          */
         void flushUntilEmpty( GameObjectManager& manager );

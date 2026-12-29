@@ -27,7 +27,6 @@
 #include "Engine/Diagnostics/Profiling/ProfileStatGroup.h"
 #include "Engine/Platform/Input/InputSubsystem.h"
 #include "Engine/Rendering/Graphics/DebugDraw/IDebugDrawQueue.h"
-#include "Engine/World/Object/Component/CameraComponent.h"
 #include "Engine/World/Object/Component/Component.h"
 #include "Engine/World/Object/Component/ComponentStateCodec.h"
 #include "Engine/World/Object/Component/IDestroyHandler.h"
@@ -41,6 +40,7 @@
 #include "Engine/World/Object/GameObject/Registry/CameraRegistry.h"
 #include "Engine/World/Object/GameObject/Registry/PrimitiveRegistry.h"
 #include "Engine/World/Object/GameObject/Registry/TagIndex.h"
+#include "Engine/World/Object/GameObject/SceneViewSet.h"
 #include "Engine/World/Object/GameObject/SpawnedChildRegistry.h"
 #include "Engine/World/Object/GameObject/Subsystem/ISceneSubsystem.h"
 #include "Engine/World/Object/GameObject/Subsystem/SceneEngineSubsystems.h"
@@ -248,31 +248,6 @@ namespace sw
         vector<Entry>       _listEntry; ///< 범위의 초기화 순서
     };
 
-    /** @brief 이번 프레임의 화면 뷰 · 곧 볼 카메라 · 틱 전에 뜬 시점입니다. 카메라는 핸들로만 들고, 푸는 것은 매니저가 한다. */
-    class SceneViewSet
-    {
-    public:
-        SceneViewSet();
-
-        /** @brief `GameObjectManager::collectFrameViews` 의 본문입니다. */
-        void collect( const CameraComponent* pPrimary, const CameraRegistry& registry );
-        /** @brief 시점을 떠 둡니다 — 화면 카메라 @p pFrameCamera, 없으면 게임 카메라, 그것도 없으면 등록된 첫 카메라. 게임 스레드, 틱 전. */
-        void               capturePose( const CameraComponent* pFrameCamera, const CameraRegistry& registry );
-        [[nodiscard]] bool tryGetPose( float3& outPosition, float3& outForward ) const;
-        void               setPending( ComponentHandle camera ) { _pendingCamera = camera; }
-        ComponentHandle    getPending() const { return _pendingCamera; }
-        uint32             getCount() const { return static_cast<uint32>( _listCamera.size() ); }
-        /** @brief @p index 번째 화면 뷰의 카메라입니다. 범위 밖이면 빈 핸들입니다. */
-        ComponentHandle getCamera( uint32 index ) const { return index < _listCamera.size() ? _listCamera[index] : ComponentHandle{}; }
-
-    private:
-        vector<ComponentHandle> _listCamera;    ///< 화면 뷰 카메라. 첫 칸이 주 화면
-        ComponentHandle         _pendingCamera; ///< 곧 볼 카메라. 없으면 빈 핸들
-        float3                  _position;      ///< `capturePose` 가 뜬 시점
-        float3                  _forward;
-        uint8                   _bHasPose : 1; ///< 시점이 채워졌다
-    };
-
     /** @brief 미룬 컴포넌트 등록 · 로드 뒤 처리의 줄입니다(붙은 순서). 핸들만 든다 — 훅을 부르는 것은 매니저다(`GameObjectManager::processQueuedRegistration`). */
     class DeferredRegistrationQueue
     {
@@ -324,7 +299,7 @@ namespace sw
         SceneTimeClocks         _timeClocks;  ///< 씬의 시계 트리(`getTimeClocks`). 컴포넌트가 정지 구독을 쥐므로 맨 앞에 둔다(가장 늦게 사라진다)
         WorldOrigin             _worldOrigin; ///< 오브젝트 자리가 기준한 월드 원점(`getWorldOrigin`)
         SceneTransformHierarchy _transformHierarchy;
-        SceneMoveQueue          _moveDispatch; ///< 구독자(씬 서브시스템)보다 먼저 서고 나중에 내려간다
+        SceneMoveQueue          _moveQueue; ///< 구독자(씬 서브시스템)보다 먼저 서고 나중에 내려간다
         PrimitiveRegistry       _primitiveRegistry;
         CameraRegistry          _cameraRegistry;
         TagIndex                _tagIndex;
@@ -338,7 +313,7 @@ namespace sw
         uint64                  _lastExternalPoolKey{ 0 };
 #endif
         SceneSubsystemList        _sceneSubsystems;       ///< 기능 서비스. 저장소보다 먼저 내려간다
-        SceneViewSet              _views;                 ///< 화면 뷰 · 시점(`collectFrameViews` · `tryGetViewPose`)
+        SceneViewSet              _views;                 ///< 화면 뷰 · 시점(`getViews`)
         DeferredRegistrationQueue _deferredRegistrations; ///< 미룬 등록 · 로드 뒤 처리(`beginDeferredRegistration`)
         /** @brief 파생 장부(누가 · 어떤 열쇠로 세웠나)와 읽고 아직 입히지 않은 파생 몸 상태입니다. */
         SpawnedChildRegistry _derivedSpawns;
@@ -353,7 +328,7 @@ namespace sw
             : _timeClocks{}
             , _worldOrigin{}
             , _transformHierarchy{}
-            , _moveDispatch{}
+            , _moveQueue{}
             , _primitiveRegistry{}
             , _cameraRegistry{ _componentRegistry } // 참조만 쥔다 — 타입별 레지스트리는 바로 아래 칸에서 선다
             , _tagIndex{}
@@ -361,7 +336,7 @@ namespace sw
             , _componentRegistry{}
             , _registry{ manager, _tickScheduler, structuralChangeBuffer, objectIDAllocator }
             , _sceneSubsystems{ services._pEngineSubsystems }
-            , _views{}
+            , _views{ manager }
             , _deferredRegistrations{}
             , _derivedSpawns{ _registry }
             , _frameSystems{}
@@ -528,61 +503,6 @@ namespace sw
         }
     }
 
-    SceneViewSet::SceneViewSet()
-        : _listCamera{}
-        , _pendingCamera{}
-        , _position{}
-        , _forward{}
-        , _bHasPose{ SW_FALSE }
-    {
-    }
-
-    void SceneViewSet::collect( const CameraComponent* pPrimary, const CameraRegistry& registry )
-    {
-        _listCamera.clear();
-        if ( pPrimary == nullptr )
-            return;
-        static constexpr size_t                                    kInlineRectViewCount = 4; // 분할 화면 4 인까지 할당 없이
-        small_vector<const CameraComponent*, kInlineRectViewCount> listRectView;
-        for ( const CameraComponent* pCamera : registry.getAll() )
-        {
-            const bool bRectView = pCamera != pPrimary && CameraRegistry::isUsableCamera( pCamera ) && pCamera->getRole() != CameraRole::Viewport &&
-                                   pCamera->getRenderOutput()._target == CameraOutputTarget::ScreenRect;
-            if ( bRectView )
-                listRectView.push_back( pCamera );
-        }
-        VectorUtil::sort( listRectView, []( const CameraComponent* pLeft, const CameraComponent* pRight )
-        { return pLeft->getPriority() != pRight->getPriority() ? pLeft->getPriority() > pRight->getPriority() : pLeft->getComponentID() < pRight->getComponentID(); } );
-        _listCamera.push_back( pPrimary->getHandle() );
-        for ( const CameraComponent* pCamera : listRectView )
-        {
-            _listCamera.push_back( pCamera->getHandle() );
-        }
-    }
-
-    void SceneViewSet::capturePose( const CameraComponent* pFrameCamera, const CameraRegistry& registry )
-    {
-        const CameraComponent* pCamera = pFrameCamera; // 시퀀서 컷 · 덮어쓰기를 포함해 화면이 그리는 카메라가 먼저다 — 다른 곳에서 LOD 를 고르면 컷마다 튄다
-        if ( pCamera == nullptr )
-            pCamera = registry.selectCamera( CameraRole::Game );
-        if ( pCamera == nullptr && registry.getAll().empty() == false )
-            pCamera = registry.getAll()[0];
-        _bHasPose = pCamera != nullptr ? SW_TRUE : SW_FALSE;
-        if ( pCamera == nullptr )
-            return;
-        _position = pCamera->getCameraPosition();
-        _forward  = pCamera->getCameraForward();
-    }
-
-    bool SceneViewSet::tryGetPose( float3& outPosition, float3& outForward ) const
-    {
-        if ( _bHasPose == SW_FALSE )
-            return false;
-        outPosition = _position;
-        outForward  = _forward;
-        return true;
-    }
-
     DeferredRegistrationQueue::DeferredRegistrationQueue()
         : _depth{ 0 }
         , _listRegister{}
@@ -656,34 +576,14 @@ namespace sw
         _pState->_sceneSubsystems.create( *this );
     }
 
-    void GameObjectManager::collectFrameViews( const CameraComponent* pPrimary )
+    SceneViewSet& GameObjectManager::getViews()
     {
-        _pState->_views.collect( pPrimary, getCameraRegistry() );
+        return _pState->_views;
     }
 
-    const CameraComponent* GameObjectManager::getFrameView( uint32 index ) const
+    const SceneViewSet& GameObjectManager::getViews() const
     {
-        return static_cast<const CameraComponent*>( resolveComponent( _pState->_views.getCamera( index ) ) ); // 칸에는 카메라만 넣는다
-    }
-
-    uint32 GameObjectManager::getFrameViewCount() const
-    {
-        return _pState->_views.getCount();
-    }
-
-    bool GameObjectManager::tryGetViewPose( float3& outPosition, float3& outForward ) const
-    {
-        return _pState->_views.tryGetPose( outPosition, outForward );
-    }
-
-    void GameObjectManager::setPendingViewCamera( const CameraComponent* pCamera )
-    {
-        _pState->_views.setPending( pCamera != nullptr ? pCamera->getHandle() : ComponentHandle{} );
-    }
-
-    const CameraComponent* GameObjectManager::getPendingViewCamera() const
-    {
-        return static_cast<const CameraComponent*>( resolveComponent( _pState->_views.getPending() ) ); // 칸에는 카메라만 넣는다
+        return _pState->_views;
     }
 
     GameObjectManager::~GameObjectManager()
@@ -1035,34 +935,14 @@ namespace sw
         _pState->_derivedSpawns.record( derived, spawner.getHandle(), key );
     }
 
-    void GameObjectManager::collectDerivedSpawnsOf( const Component& spawner, vector<SpawnedChildRecord>& outListRecord ) const
+    const SpawnedChildRegistry& GameObjectManager::getSpawnedChildren() const
     {
-        _pState->_derivedSpawns.collectOf( spawner.getHandle(), outListRecord );
-    }
-
-    bool GameObjectManager::hasDerivedStateOf( const Component& spawner ) const
-    {
-        return _pState->_derivedSpawns.hasStateOf( spawner.getHandle() );
+        return _pState->_derivedSpawns;
     }
 
     void GameObjectManager::restoreDerivedStates( const Component& spawner, vector<SpawnedChildState>&& listState )
     {
         _pState->_derivedSpawns.restoreStates( spawner.getHandle(), std::move( listState ) );
-    }
-
-    bool GameObjectManager::hasRestoredDerivedState( const Component& spawner, SpawnedChildKey key ) const
-    {
-        return _pState->_derivedSpawns.hasRestoredState( spawner.getHandle(), key );
-    }
-
-    void GameObjectManager::collectRestoredDerivedStates( const Component& spawner, vector<SpawnedChildState>& outListState ) const
-    {
-        _pState->_derivedSpawns.collectRestoredStates( spawner.getHandle(), outListState );
-    }
-
-    void GameObjectManager::collectDerivedSpawns( vector<SpawnedChildRecord>& outListRecord ) const
-    {
-        _pState->_derivedSpawns.collectAll( outListRecord );
     }
 
     void GameObjectManager::queueBeginPlay( ComponentHandle handle )
@@ -1110,9 +990,9 @@ namespace sw
         return _pState->_transformHierarchy.hasDirty();
     }
 
-    SceneMoveQueue& GameObjectManager::getMoveDispatch()
+    SceneMoveQueue& GameObjectManager::getMoveQueue()
     {
-        return _pState->_moveDispatch;
+        return _pState->_moveQueue;
     }
 
     PrimitiveRegistry& GameObjectManager::getPrimitiveRegistry()
@@ -1295,11 +1175,6 @@ namespace sw
         return _pState->_frameSystems.find( key );
     }
 
-    bool GameObjectManager::addFrameSystem( const hashed_string& key, unique_ptr<ISceneFrameSystem> pSystem )
-    {
-        return _pState->_frameSystems.add( key, std::move( pSystem ) );
-    }
-
     ISceneFrameSystem& GameObjectManager::attachFrameSystem( const hashed_string& key, unique_ptr<ISceneFrameSystem>&& pSystem )
     {
         if ( _pState->_frameSystems.add( key, std::move( pSystem ) ) == false )
@@ -1429,7 +1304,7 @@ namespace sw
         ++_updateCount;
         if ( deltaTime > GameSeconds{} )
             ++_runningUpdateCount;
-        _pState->_views.capturePose( findFrameCamera(), getCameraRegistry() ); // 틱이 돌기 전, 게임 스레드
+        _pState->_views.capturePose(); // 틱이 돌기 전, 게임 스레드
         // 순서는 `SceneFrameStep` 의 열거자 순서다.
         // 단계마다 본문 뒤에 그 단계에 등록한 씬 서브시스템을 부른다. 본문이 부르게 두면 부르지 않는 단계에 등록한 서비스가 조용히 돌지 않는다.
         // 본문 앞에는 이 단계에서 마치기로 한 서비스의 프레임 일을 마친다(워커 일 결과를 쓴다). 본문(트랜스폼 펼치기 등)이 그 결과를 본다.

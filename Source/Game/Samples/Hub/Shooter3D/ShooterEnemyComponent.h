@@ -25,6 +25,7 @@
 
 namespace sw
 {
+    struct AnimationNotifyInfo;
     class GameObjectManager;
     enum class PawnAutoPossess : uint8;
     class ShooterGameModeComponent;

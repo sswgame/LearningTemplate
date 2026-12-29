@@ -129,7 +129,7 @@ namespace sw
     void InfectedComponent::onRegister( GameObjectManager& manager )
     {
         Component::onRegister( manager );
-        (void)InfectedSystem::getOrCreate( manager );
+        manager.acquireFrameSystem<InfectedSystem>();
         SpatialLayerUtil::syncEntry( *this, kInfectedLayer, 0.0f, _spatialEntry );
     }
 
@@ -142,7 +142,7 @@ namespace sw
     void InfectedComponent::onUnregister( GameObjectManager& manager )
     {
         SpatialLayerUtil::removeEntry( manager, _spatialEntry );
-        InfectedSystem::releaseIfUnused( manager );
+        manager.releaseFrameSystem<InfectedSystem>();
         Component::onUnregister( manager );
     }
 

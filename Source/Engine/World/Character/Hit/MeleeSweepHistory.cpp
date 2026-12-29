@@ -9,6 +9,7 @@
 #include "Engine/World/Character/Hit/CharacterHitResult.h"
 #include "Engine/World/Object/Component/Component.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
+#include "Engine/World/Object/GameObject/GameObjectEvents.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 
 namespace sw

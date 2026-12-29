@@ -4,6 +4,7 @@
 
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
+#include "Engine/World/Object/GameObject/GameObjectManager.inl"
 #include "Engine/World/Object/GameObject/Registry/ComponentRegistry.h"
 #include "Engine/World/Physics/Component/CharacterControllerComponent.h"
 
@@ -22,12 +23,12 @@ namespace sw
     void RemoveStacksOnJumpComponent::onRegister( GameObjectManager& manager )
     {
         Component::onRegister( manager );
-        (void)ZoneSystem::getOrCreate<RemoveStacksOnJumpComponent>( manager );
+        manager.acquireFrameSystem<ZoneSystem>();
     }
 
     void RemoveStacksOnJumpComponent::onUnregister( GameObjectManager& manager )
     {
-        ZoneSystem::releaseIfUnused<RemoveStacksOnJumpComponent>( manager );
+        manager.releaseFrameSystem<ZoneSystem>();
         Component::onUnregister( manager );
     }
 

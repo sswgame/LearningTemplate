@@ -11,6 +11,7 @@
 #include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
+#include "Engine/World/Object/GameObject/GameObjectManager.inl"
 #include "Engine/World/Object/GameObject/Registry/ComponentRegistry.h"
 #include "Engine/World/Physics/Component/CharacterControllerComponent.h"
 #include "Engine/World/Physics/Component/RigidBodyComponent.h"
@@ -106,13 +107,13 @@ namespace sw
     {
         SceneComponent::onRegister( manager );
         ZoneOccupantIndex::addLayerReader( manager );
-        (void)ZoneSystem::getOrCreate<ZoneVolumeComponent>( manager );
+        manager.acquireFrameSystem<ZoneSystem>();
     }
 
     void ZoneVolumeComponent::onUnregister( GameObjectManager& manager )
     {
         ZoneOccupantIndex::removeLayerReader( manager );
-        ZoneSystem::releaseIfUnused<ZoneVolumeComponent>( manager );
+        manager.releaseFrameSystem<ZoneSystem>();
         SceneComponent::onUnregister( manager );
     }
 

@@ -549,7 +549,7 @@ namespace sw
     void CharacterAppearanceComponent::onRegister( GameObjectManager& manager )
     {
         Component::onRegister( manager );
-        manager.getOrCreateFrameSystem<AppearanceReloadSystem>();
+        manager.acquireFrameSystem<AppearanceReloadSystem>();
         _firstPersonSubscription = GameObjectEvents::listen<&CharacterAppearanceComponent::handleFirstPersonViewChanged>( *this, &GameObjectEvents::_firstPersonViewChanged );
     }
 
@@ -558,7 +558,7 @@ namespace sw
         manager.getPrimitiveRegistry().removeAssetWaiter( this );
         _bMeshAssemblyPending = SW_FALSE;
         _firstPersonSubscription.reset();
-        manager.removeFrameSystemIfUnused<AppearanceReloadSystem, CharacterAppearanceComponent>();
+        manager.releaseFrameSystem<AppearanceReloadSystem>();
         Component::onUnregister( manager );
     }
 

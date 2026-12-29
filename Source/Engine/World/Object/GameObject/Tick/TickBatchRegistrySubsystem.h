@@ -180,7 +180,7 @@ namespace sw
         {
             if ( comp.isPendingDestroy() || comp.isActiveSelf() == false )
                 return false;
-            return subTickID == 0 ? comp.canEverTick() : comp.isSubTickActive( subTickID );
+            return subTickID == 0 ? comp.canEverTick() : comp.getSubTicks().isActive( subTickID );
         }
     };
 

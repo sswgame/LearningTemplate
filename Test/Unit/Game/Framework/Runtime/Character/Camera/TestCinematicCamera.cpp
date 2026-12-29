@@ -8,6 +8,7 @@
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Object/GameObject/Registry/CameraRegistry.h"
+#include "Engine/World/Object/GameObject/SceneViewSet.h"
 
 #include "Game/Framework/Runtime/Character/Camera/CameraManagerComponent.h"
 #include "Game/Framework/Runtime/Character/Camera/CinematicCameraComponent.h"
@@ -148,16 +149,16 @@ SW_TEST_CASE( CinematicCameraTest, OtherPlayerKeepsThePendingLODView )
     CameraManagerComponentTestAccess::updateCamera( *pFirstManager, 0.0f );
     SW_REQUIRE_TRUE( AnimationSubsystemTestAccess::hasPendingLODView( animation ) );
     // 뷰 목록의 대기 카메라(스트리밍 원점)도 같은 컷 카메라다. 화면 뷰 수에는 들지 않는다.
-    SW_EXPECT_TRUE( manager.getPendingViewCamera() == pCut->getComponent<CameraComponent>() );
-    SW_EXPECT_EQUAL( 0u, manager.getFrameViewCount() );
+    SW_EXPECT_TRUE( manager.getViews().findPendingCamera() == pCut->getComponent<CameraComponent>() );
+    SW_EXPECT_EQUAL( 0u, manager.getViews().getCount() );
     CameraManagerComponentTestAccess::updateCamera( *pSecondManager, 0.0f );
     SW_EXPECT_TRUE( AnimationSubsystemTestAccess::hasPendingLODView( animation ) );
-    SW_EXPECT_NOT_NULL( manager.getPendingViewCamera() );
+    SW_EXPECT_NOT_NULL( manager.getViews().findPendingCamera() );
 
     pending.reset();
     CameraManagerComponentTestAccess::updateCamera( *pFirstManager, 0.0f );
     SW_EXPECT_FALSE( AnimationSubsystemTestAccess::hasPendingLODView( animation ) );
-    SW_EXPECT_NULL( manager.getPendingViewCamera() );
+    SW_EXPECT_NULL( manager.getViews().findPendingCamera() );
 }
 
 SW_TEST_FILE_END()

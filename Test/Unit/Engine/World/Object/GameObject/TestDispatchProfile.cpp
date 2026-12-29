@@ -20,6 +20,8 @@ namespace
     class ProfileTestSystem final : public ISceneMainFrameSystem
     {
     public:
+        static constexpr const utf8* kFrameSystemKey = "DispatchProfileTest";
+
         uint32 _runCount{ 0 };
 
         void             runMain( GameObjectManager& /*manager*/, GameSeconds /*deltaTime*/ ) override { ++_runCount; }
@@ -58,17 +60,15 @@ SW_TEST_CASE( DispatchProfileTest, FrameSystemAndServicesOpenScopesByRegisteredN
     FrameProfilerEnableRequest request;
     request.set( profiler, true );
 
-    GameObjectManager              manager;
-    unique_ptr<ProfileTestSystem> pSystem    = make_unique<ProfileTestSystem>();
-    ProfileTestSystem*            pSystemRaw = pSystem.get();
-    SW_REQUIRE_TRUE( manager.addFrameSystem( hashed_string( "DispatchProfileTest" ), std::move( pSystem ) ) );
+    GameObjectManager        manager;
+    const ProfileTestSystem& system = manager.getOrCreateFrameSystem<ProfileTestSystem>();
 
     profiler.beginFrame();
     manager.update( GameSeconds{ 1.0f / 60.0f } );
     profiler.endFrame();
     request.set( profiler, false );
 
-    SW_EXPECT_EQUAL( 1u, pSystemRaw->_runCount );
+    SW_EXPECT_EQUAL( 1u, system._runCount );
     const uint32 slot = findScopeSlot( profiler, "GT.Scene.frameSystem.DispatchProfileTest" );
     SW_REQUIRE_TRUE( slot != FrameProfilerSubsystem::kInvalidSlot );
     SW_EXPECT_EQUAL( uint64{ 1 }, profiler.getLastFrameCount( slot ) );

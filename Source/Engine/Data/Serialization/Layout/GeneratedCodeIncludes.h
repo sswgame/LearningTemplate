@@ -19,9 +19,9 @@ namespace sw
     class Component;
     class GameObject;
     template <typename T>
-    struct HasOnTickOverride; // 정의는 `Component.h` — 컴포넌트 형식의 원본은 그 헤더를 읽은 뒤다
+    extern const bool HasOnTickOverride_v; // 정의는 `Component.h` — 컴포넌트 형식의 원본은 그 헤더를 읽은 뒤다
     template <typename T>
-    struct HasOnSubTickOverride;
+    extern const bool HasOnSubTickOverride_v;
 } // namespace sw
 
 namespace sw::generated
@@ -46,8 +46,8 @@ namespace sw::generated
             TypeDescFlag flags = ::sw::HasSerializeState<T>::value ? TypeDescFlag::OverridesSerializeState : TypeDescFlag::None;
             if constexpr ( std::is_base_of_v<::sw::Component, T> )
             {
-                flags = EnumUtil::setFlag( flags, ::sw::HasOnTickOverride<T>::value ? TypeDescFlag::OverridesTick : TypeDescFlag::None );
-                flags = EnumUtil::setFlag( flags, ::sw::HasOnSubTickOverride<T>::value ? TypeDescFlag::OverridesSubTick : TypeDescFlag::None );
+                flags = EnumUtil::setFlag( flags, ::sw::HasOnTickOverride_v<T> ? TypeDescFlag::OverridesTick : TypeDescFlag::None );
+                flags = EnumUtil::setFlag( flags, ::sw::HasOnSubTickOverride_v<T> ? TypeDescFlag::OverridesSubTick : TypeDescFlag::None );
                 flags = EnumUtil::setFlag( flags, ::sw::HasRegistryList<T>::value ? TypeDescFlag::RegisteredComponent : TypeDescFlag::None );
                 flags = EnumUtil::setFlag( flags, T::kStateBytesRoot ? TypeDescFlag::StateBytesRoot : TypeDescFlag::None );
             }

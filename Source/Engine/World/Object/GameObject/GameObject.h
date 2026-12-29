@@ -368,7 +368,11 @@ namespace sw
         template <typename Func>
         void forEachComponent( Func&& func ) const
         {
-            ComponentStore::forEachLive( _listComponent, std::forward<Func>( func ) );
+            for ( Component* pComp : _listComponent )
+            {
+                if ( pComp != nullptr && pComp->isPendingDestroy() == false )
+                    func( pComp );
+            }
         }
 
         /** @brief 힙 할당 없이 타입 TComponent 와 그 파생 컴포넌트를 방문합니다. */
@@ -386,7 +390,7 @@ namespace sw
         template <typename TComponent, typename Func>
         void forEachComponentOfType( const TypeInfo* pToType, Func&& func ) const
         {
-            ComponentStore::forEachLive( _listComponent, [pToType, &func]( Component* pComp )
+            forEachComponent( [pToType, &func]( Component* pComp )
             {
                 TComponent* pTyped = TypeCastUtil::castTo<TComponent>( pComp, pToType );
                 if ( pTyped != nullptr )
@@ -480,7 +484,7 @@ namespace sw
 #endif
             static_assert( HasStaticType_v<I>, "I must be a REFLECT( Interface ) type with REFLECT_BODY()" );
             const TypeInfo* pInterface = TypeCastUtil::findStaticType<I>();
-            ComponentStore::forEachLive( _listComponent, [pInterface, &outListInterface]( Component* pComp )
+            forEachComponent( [pInterface, &outListInterface]( Component* pComp )
             {
                 if ( void* pPort = pComp->findInterfacePort( pInterface ) )
                     outListInterface.push_back( static_cast<I*>( pPort ) );
@@ -488,13 +492,28 @@ namespace sw
         }
 
     private:
+        /** @brief 살아 있는 컴포넌트를 차례로 @p convert 에 넘겨 처음 받은 유효한 `T*` 를 반환합니다. 없으면 nullptr 입니다. */
+        template <typename T, typename TConvert>
+        T* findFirstComponent( TConvert&& convert ) const
+        {
+            for ( Component* pComp : _listComponent )
+            {
+                if ( pComp == nullptr || pComp->isPendingDestroy() )
+                    continue;
+                T* pFound = convert( pComp );
+                if ( pFound != nullptr )
+                    return pFound;
+            }
+            return nullptr;
+        }
+
         /** @brief `findInterface` · `findTickSafeInterface` 의 공통 찾기입니다(병렬 틱 검사 없음). */
         template <typename I>
         I* findInterfacePortOf() const
         {
             static_assert( HasStaticType_v<I>, "I must be a REFLECT( Interface ) type with REFLECT_BODY()" );
             const TypeInfo* pInterface = TypeCastUtil::findStaticType<I>();
-            return ComponentStore::findFirstLive<I>( _listComponent, [pInterface]( Component* pComp )
+            return findFirstComponent<I>( [pInterface]( Component* pComp )
             { return static_cast<I*>( pComp->findInterfacePort( pInterface ) ); } );
         }
 
@@ -510,7 +529,7 @@ namespace sw
                 countComponentLookup();
             // T 의 TypeInfo 는 루프 밖에서 한 번 구한다. 컴포넌트마다 캐시 조회를 치르지 않는다.
             const TypeInfo* pToType = TypeCastUtil::findStaticType<T>();
-            return ComponentStore::findFirstLive<T>( _listComponent, [pToType]( Component* pComp )
+            return findFirstComponent<T>( [pToType]( Component* pComp )
             { return TypeCastUtil::castTo<T>( pComp, pToType ); } );
         }
 
@@ -537,95 +556,6 @@ namespace sw
 
         /** @brief 게임 오브젝트를 해제합니다. */
         ~GameObject();
-
-    private:
-        /**
-         * @class ComponentStore
-         * @brief 컴포넌트 목록을 훑고 바꾸는 곳입니다. primary 캐시를 들고 슬롯 잡기 · 붙이기 · 빼기 · 해체를 맡습니다.
-         * @details 목록은 부르는 쪽이 넘긴다. 목록이 GameObject 의 PROPERTY 로 남은 까닭은 저장 바이트다: 바이너리 스트림과 배치 해시가 칸의 형식 이름을 담아(`BinarySerializer` ·
-         *          `TypeInfo::getSchemaLayoutHash`) 목록을 이 형식의 칸으로 옮기면 XML 은 같아도 세이브 · 쿠킹본이 달라진다.
-         *          주인의 비공개 멤버는 보지 않는다. 미루기, 활성 전파, 틱 표시처럼 주인의 다른 상태와 맞추는 차례는 GameObject 가 정한다.
-         */
-        class ComponentStore
-        {
-        public:
-            /** @brief 컴포넌트 하나를 지을 자리입니다. 타입 항목 풀의 블록이거나(항목 포인터 있음) 힙입니다. */
-            struct Slot
-            {
-                void*               _pMemory{ nullptr };
-                ComponentPoolEntry* _pPoolEntry{ nullptr };
-            };
-
-            /** @brief 붙일 컴포넌트의 형식이 컴파일 시간에 정한 값과 그 자리입니다. */
-            struct AttachParams
-            {
-                const TypeInfo*     _pTypeInfo{ nullptr };
-                ComponentPoolEntry* _pPoolEntry{ nullptr };
-                TickGroup           _tickGroup{};             ///< 주 틱의 그룹(`T::kTickGroup`)
-                Duration            _tickInterval{};          ///< 주 틱의 주기(`T::kTickInterval`)
-                bool                _bOverridesTick{ false }; ///< `onTick` 을 오버라이드했는지(`HasOnTickOverride_v`). 아니면 실행할 것이 없으므로 주 틱을 끈다
-                bool                _bFreezeLocalID{ false }; ///< 붙인 뒤 이름 · 순번에서 정한 지역 id 를 적는지(`addComponentWithLocalID`)
-            };
-
-            ComponentStore();
-
-            /** @brief 목록의 살아 있는 컴포넌트마다 @p func 를 부릅니다. */
-            template <typename TFunc>
-            static void forEachLive( const ComponentList& listComponent, TFunc&& func )
-            {
-                for ( Component* pComp : listComponent )
-                {
-                    if ( pComp != nullptr && pComp->isPendingDestroy() == false )
-                        func( pComp );
-                }
-            }
-
-            /** @brief 살아 있는 컴포넌트를 차례로 @p convert 에 넘겨 처음 받은 유효한 `T*` 를 반환합니다. 없으면 nullptr 입니다. */
-            template <typename T, typename TConvert>
-            static T* findFirstLive( const ComponentList& listComponent, TConvert&& convert )
-            {
-                for ( Component* pComp : listComponent )
-                {
-                    if ( pComp == nullptr || pComp->isPendingDestroy() )
-                        continue;
-                    T* pFound = convert( pComp );
-                    if ( pFound != nullptr )
-                        return pFound;
-                }
-                return nullptr;
-            }
-
-            /** @brief 살아 있는 첫 씬 컴포넌트입니다. 캐시가 비었거나 죽었으면 목록에서 다시 찾아 기록합니다(`getPrimarySceneComponent`). */
-            SceneComponent* findPrimaryScene( const ComponentList& listComponent ) const;
-
-            /** @brief 타입 `pTypeInfo` 의 풀(없으면 만듭니다)에서, 풀을 만들 수 없으면 힙에서 @p typeSize 바이트를 잡습니다. 풀과 힙 모두 @p alignment 를 지킨다. */
-            static Slot allocateSlot( GameObjectManager& manager, const TypeInfo* pTypeInfo, size_t typeSize, size_t alignment );
-            /**
-             * @brief 막 만든 컴포넌트를 @p owner 에 붙입니다. id, 풀, 이름, 기본값, 목록, primary 캐시, 등록을 처리합니다. 틱 표시는 부르는 쪽이 합니다.
-             * @details @p owner 가 삭제 예정이면 컴포넌트를 삭제 예정으로 시작한다(목록과 버킷에 넣기 전에). 오브젝트와 함께 파괴되며, 순회에 보이지 않는다
-             *          (유니티에서 `Destroy` 를 부른 같은 프레임의 `AddComponent` 와 같다). `isPendingDestroy` 의 불변식이 이것으로 성립한다.
-             */
-            void attach( GameObject& owner, GameObjectManager& manager, ComponentList& inoutListComponent, Component* pComp, const AttachParams& params );
-            /** @brief 목록에서 순서를 지키며 빼고 primary 캐시를 맞춥니다. 목록에 없으면 false 입니다. 해체는 하지 않습니다. */
-            [[nodiscard]] bool remove( ComponentList& inoutListComponent, const Component* pComp );
-            /** @brief 목록을 비우고 있던 것을 반환합니다. 해체는 하지 않습니다. */
-            [[nodiscard]] ComponentList takeAll( ComponentList& inoutListComponent );
-            /** @brief 이웃과 자리를 바꿉니다(`moveComponent`). 목록에 없거나 끝이거나 둘 중 하나가 primary 면 false 입니다. */
-            [[nodiscard]] bool swapWithNeighbor( ComponentList& inoutListComponent, const Component* pComp, int32 direction ) const;
-            /**
-             * @brief 목록에서 이미 뺀 컴포넌트를 해체합니다. 매니저가 있으면 `GameObjectManager::destroyComponentInstance` 가 모두 처리합니다.
-             * @details 해제 콜백은 여기서 부르지 않는다. 매니저가 `onUnregister` 를 정확히 한 번 부른다.
-             */
-            static void destroy( GameObjectManager* pManager, Component* pComp );
-
-        private:
-            /**
-             * @brief primary SceneComponent 캐시입니다. 없거나 모르면 nullptr 이고, 다음 호출이 목록에서 찾아 기록합니다.
-             * @details 원자값으로 둔 이유는, 틱 중 워커들이 읽고 죽은 것을 발견한 워커가 다시 찾아 기록하기 때문이다(같은 값을 겹쳐 쓴다).
-             *          `Component*` 로 보관하는 이유는, 이 헤더가 SceneComponent 를 모르기 때문이다. 씬 컴포넌트인지는 플래그 비트로 안다.
-             */
-            mutable atomic<Component*> _pPrimaryScene;
-        };
 
     private:
         // 아래는 저장소와 이 클래스가 부르는 장부 · 단계다. 게임 코드는 `addComponent` · `removeComponent` 로만 바꾸고 지우기는 매니저가 한다(`GameObjectManager::destroyGameObject`)
@@ -662,15 +592,19 @@ namespace sw
         /** @brief 동결 구간(틱 · 콜백) 안이라 컴포넌트를 바로 해체할 수 없으면 true 를 반환합니다(`GameObjectManager::isComponentDestroyDeferred`). */
         bool isComponentDestroyDeferred() const;
         /**
-         * @brief 새 컴포넌트를 지을 자리를 잡습니다(`ComponentStore::allocateSlot`). 실패하면 빈 자리를 반환합니다.
-         * @details 해체 중인 오브젝트(소멸자 안)에는 잡지 않는다. 오류를 남기고 빈 자리를 돌려 `addComponent` 가 nullptr 를 반환한다. 해체가 부르는
+         * @brief 새 컴포넌트를 지을 메모리를 잡습니다. 타입 `pTypeInfo` 의 풀(없으면 만듭니다)에서, 풀을 만들 수 없으면 힙에서 잡고 @p outPoolEntry 를 비웁니다. 둘 다 @p alignment 를 지킨다.
+         * @details 해체 중인 오브젝트(소멸자 안)에는 잡지 않는다. 오류를 남기고 nullptr 를 돌려 `addComponent` 가 nullptr 를 반환한다. 해체가 부르는
          *          `onEndPlay` · `onUnregister` · `onDestroy` 에서 붙인 컴포넌트는 이미 비운 목록에 남아 파괴되지 않고, 버킷에 해제된 소유자를 가리킨 채
          *          남는다(유니티 "game object is being destroyed" 와 같은 거절). 모든 붙이기(`addComponent`, 이름으로 붙이는 `addComponentForReflection`)가 생성 전에
          *          이 함수를 지나므로 여기 하나에서 막는다.
          */
-        ComponentStore::Slot allocateComponentStorage( const TypeInfo* pTypeInfo, size_t typeSize, size_t alignment );
-        /** @brief 막 만든 컴포넌트를 이 오브젝트에 붙이고(`ComponentStore::attach`) 틱에 참여하면 틱 항목을 다시 만들게 합니다. */
-        void attachCreatedComponent( Component* pComp, const ComponentStore::AttachParams& params );
+        void* allocateComponentStorage( const TypeInfo* pTypeInfo, size_t typeSize, size_t alignment, ComponentPoolEntry*& outPoolEntry );
+        /**
+         * @brief 막 만든 컴포넌트를 이 오브젝트에 붙입니다. id, 이름, 목록, primary 캐시, 등록을 처리하고 틱에 참여하면 틱 항목을 다시 만들게 합니다. 틱 값과 풀 항목은 부르는 쪽이 먼저 적는다.
+         * @details 이 오브젝트가 삭제 예정이면 컴포넌트를 삭제 예정으로 시작한다(목록과 버킷에 넣기 전에). 오브젝트와 함께 파괴되며, 순회에 보이지 않는다
+         *          (유니티에서 `Destroy` 를 부른 같은 프레임의 `AddComponent` 와 같다). `isPendingDestroy` 의 불변식이 이것으로 성립한다.
+         */
+        void attachCreatedComponent( Component* pComp, const TypeInfo* pTypeInfo, bool bFreezeLocalID );
         /**
          * @brief `addComponent` 의 본체입니다. @p bFreezeLocalID 면 붙인 뒤 이름 · 순번에서 정한 지역 id 를 적는다(게임 코드가 붙인 컴포넌트, 세이브가 그 id 로 가리킨다).
          * @details 이름으로 만드는 길(`addComponentForReflection`: 직렬화 · 에디터)은 적지 않는다. 곧 읽을 상태의 id 가 맞고, 로드 중에 굳히면 뒤 형제의 적힌 id 와 겹칠 수 있다.
@@ -733,11 +667,16 @@ namespace sw
         atomic<bool>           _bIsPendingDestroy;    ///< 삭제 예정(묘비) 표시
         atomic<bool>           _bRenderHidden;        ///< `setRenderHidden` — 저장하지 않는다
         uint32                 _managerIndex;         ///< 저장소(`GameObjectRegistry`)의 `_listGameObject` 안 인덱스다. 플래그 뒤의 패딩 공간을 쓰며, 끝에 두면 객체 크기가 8 B 늘어난다
-        /// @brief 이 액터가 소유한 컴포넌트입니다(= `ComponentList`, 인라인 슬롯 4개). 별칭으로 적으면 리플렉션 파서가 컨테이너로 인식하지 못합니다. 바꾸기는 `_componentStore` 로만 합니다.
+        /// @brief 이 액터가 소유한 컴포넌트입니다(= `ComponentList`, 인라인 슬롯 4개). 별칭으로 적으면 리플렉션 파서가 컨테이너로 인식하지 못합니다.
+        /// 바이너리 스트림과 배치 해시가 칸의 형식 이름을 담으므로(`BinarySerializer` · `TypeInfo::getSchemaLayoutHash`) 다른 형식의 칸으로 옮기면 세이브 · 쿠킹본이 달라진다.
         PROPERTY()
         small_vector<Component*, 4> _listComponent{};
-        /** @brief `_listComponent` 를 훑고 바꾸는 곳과 그 primary 캐시입니다. */
-        ComponentStore _componentStore;
+        /**
+         * @brief primary SceneComponent 캐시입니다. 없거나 모르면 nullptr 이고, `getPrimarySceneComponent` 가 목록에서 찾아 기록합니다.
+         * @details 원자값으로 둔 이유는, 틱 중 워커들이 읽고 죽은 것을 발견한 워커가 다시 찾아 기록하기 때문이다(같은 값을 겹쳐 쓴다).
+         *          `Component*` 로 보관하는 이유는, 이 헤더가 SceneComponent 를 모르기 때문이다. 씬 컴포넌트인지는 플래그 비트로 안다.
+         */
+        mutable atomic<Component*> _pPrimaryScene;
         /** @brief 사건 델리게이트 묶음입니다(`findEvents`). 첫 구독 때 만든다 — 듣는 쪽이 없는 오브젝트는 포인터 하나만 든다. */
         unique_ptr<GameObjectEvents> _pEvents;
         /** @brief 틱 레지스트리가 쓰는 장부와 이 오브젝트의 시계입니다. */
@@ -800,15 +739,24 @@ namespace sw
         if constexpr ( HasStaticType_v<T> )
             pTypeInfo = T::StaticType();
 
-        const ComponentStore::Slot slot = allocateComponentStorage( pTypeInfo, sizeof( T ), alignof( T ) );
-        if ( slot._pMemory == nullptr )
+        ComponentPoolEntry* pPoolEntry = nullptr;
+        void* const         pMemory    = allocateComponentStorage( pTypeInfo, sizeof( T ), alignof( T ), pPoolEntry );
+        if ( pMemory == nullptr )
             return nullptr;
 
-        T* pComp = sw_placement_new( slot._pMemory ) T( *this, std::forward<Args>( args )... );
+        T* pComp = sw_placement_new( pMemory ) T( *this, std::forward<Args>( args )... );
         // 반사 호출 · 칸 캐스트는 `Component*` 를 그대로 `void*` 로 넘긴다 — 기반이 객체 맨 앞이어야 맞다(`SubsystemCollection::add` 와 같은 검사, RTTI 가 없다)
         if ( static_cast<const void*>( static_cast<Component*>( pComp ) ) != static_cast<const void*>( pComp ) )
             ::sw::internal::LowLevelReportUtil::reportFatal( "GameObject::addComponent: the Component base is not at the start of the object (multiple inheritance) - keep one base chain" );
-        attachCreatedComponent( pComp, ComponentStore::AttachParams{ pTypeInfo, slot._pPoolEntry, T::kTickGroup, T::kTickInterval, HasOnTickOverride_v<T>, bFreezeLocalID } );
+
+        // 형식이 컴파일 시간에 정한 값은 여기서 적는다. 주 틱의 기본은 "onTick 을 오버라이드했는가"다(유니티의 Update). 오버라이드한 타입은 생성자의 값(기본은 켜짐, 끄면 꺼짐)을 그대로 둔다.
+        Component& base = *pComp;
+        if constexpr ( HasOnTickOverride_v<T> == false )
+            base._bCanEverTick = SW_FALSE;
+        base._tickGroup    = T::kTickGroup;
+        base._tickInterval = T::kTickInterval;
+        base._pPoolEntry   = pPoolEntry;
+        attachCreatedComponent( pComp, pTypeInfo, bFreezeLocalID );
         return pComp;
     }
 } // namespace sw

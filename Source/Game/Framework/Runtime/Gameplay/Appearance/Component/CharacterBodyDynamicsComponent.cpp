@@ -110,12 +110,12 @@ namespace sw
         Component::onRegister( manager );
         _hitSubscription    = GameObjectEvents::listen<&CharacterBodyDynamicsComponent::handleHit>( *this, &GameObjectEvents::_hitReceived );
         _notifySubscription = GameObjectEvents::listen<&CharacterBodyDynamicsComponent::handleAnimationNotify>( *this, &GameObjectEvents::_animationNotify );
-        (void)CharacterBodyDynamicsSystem::getOrCreate( manager );
+        manager.acquireFrameSystem<CharacterBodyDynamicsSystem>();
     }
 
     void CharacterBodyDynamicsComponent::onUnregister( GameObjectManager& manager )
     {
-        CharacterBodyDynamicsSystem::releaseIfUnused( manager );
+        manager.releaseFrameSystem<CharacterBodyDynamicsSystem>();
         Component::onUnregister( manager );
     }
 

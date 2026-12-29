@@ -14,12 +14,8 @@
 
 namespace sw
 {
-    /** @struct ComponentHandleCastAccess @brief 타입 핸들 열쇠(`ComponentHandleCastKey`, Foundation)를 `GameObjectManager` 에만 냅니다(`EngineThreadAccess` 와 같은 꼴). */
-    struct ComponentHandleCastAccess : private PassKeyAccess<ComponentHandleCastKey>
+    struct GameObjectManager::ComponentHandleCastAccess : private PassKeyAccess<ComponentHandleCastKey>
     {
-    private:
-        friend class GameObjectManager;
-
         static ComponentHandleCastKey getKey() { return makeKey(); }
     };
 

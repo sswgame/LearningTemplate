@@ -45,7 +45,7 @@
  * 쿠커가 집합이 작은 조각을 앞에 두고, 짓기는 같은 좌표의 앞 조각(켜진 것)이 지어진 뒤에만 뒤 조각을 짓는다 — 읽기가 어느 순서로 끝나도 레이어 조각이 레이어 없는 조각을 파일 id 로 가리켜 끊기지 않는다.
  *
  * [원점]
- * 클라이언트는 화면 뷰 목록(`GameObjectManager::collectFrameViews`)의 카메라 자리들이다(`Scene::update` 가 프레임마다 `setCameraSources` 로 넣는다). 서버처럼 원점이 여럿이면(접속자마다) 게임 코드가
+ * 클라이언트는 화면 뷰 목록(`SceneViewSet::collect`)의 카메라 자리들이다(`Scene::update` 가 프레임마다 `setCameraSources` 로 넣는다). 서버처럼 원점이 여럿이면(접속자마다) 게임 코드가
  * `setExternalSources` 로 프레임마다 넣는다 — 한 번 넣으면 카메라 자리는 쓰지 않는다(`clearExternalSources` 로 되돌린다). 원점이 없으면 아무 셀도 원하지 않는다.
  * MMO 서버는 복제기가 관찰자 자리를 넣는다(`MMOReplicator::feedStreamingSources`). 복제기의 관심 영역 격자도 이 격자(`getGrid`)다.
  * 원점마다 반경 · 우선순위가 있다(`StreamingSource`, 언리얼 World Partition 스트리밍 소스). 올리는 셀은 원점 반경의 합집합이고, 읽기 차례는 셀을 덮는 원점 중

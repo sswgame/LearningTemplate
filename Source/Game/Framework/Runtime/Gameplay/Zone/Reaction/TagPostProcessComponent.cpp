@@ -6,6 +6,7 @@
 
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
+#include "Engine/World/Object/GameObject/GameObjectManager.inl"
 #include "Engine/World/Object/GameObject/Registry/ComponentRegistry.h"
 
 #include "Game/Framework/Runtime/Character/Camera/CameraDirectorComponent.h"
@@ -22,7 +23,7 @@ namespace sw
     void TagPostProcessComponent::onRegister( GameObjectManager& manager )
     {
         Component::onRegister( manager );
-        (void)ZoneSystem::getOrCreate<TagPostProcessComponent>( manager );
+        manager.acquireFrameSystem<ZoneSystem>();
     }
 
     void TagPostProcessComponent::onUnregister( GameObjectManager& manager )
@@ -30,7 +31,7 @@ namespace sw
         // 화면이 남지 않게 덧칠을 먼저 뺀다.
         applyToDirectors( manager, 0.0f );
         _weight = 0.0f;
-        ZoneSystem::releaseIfUnused<TagPostProcessComponent>( manager );
+        manager.releaseFrameSystem<ZoneSystem>();
         Component::onUnregister( manager );
     }
 

@@ -41,12 +41,12 @@ namespace sw
     void UtilityGridComponent::onRegister( GameObjectManager& manager )
     {
         Component::onRegister( manager );
-        (void)UtilityGridSystem::getOrCreate( manager );
+        manager.acquireFrameSystem<UtilityGridSystem>();
     }
 
     void UtilityGridComponent::onUnregister( GameObjectManager& manager )
     {
-        UtilityGridSystem::releaseIfUnused( manager );
+        manager.releaseFrameSystem<UtilityGridSystem>();
         Component::onUnregister( manager );
     }
 

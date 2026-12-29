@@ -13,6 +13,7 @@
 #include "Engine/World/Object/Component/Component.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
+#include "Engine/World/Object/GameObject/GameObjectEvents.h"
 #include "Engine/World/Physics/Component/WheeledVehicleComponent.h"
 
 #include "Game/Framework/Runtime/Gameplay/Vehicle/KinematicVehicleComponent.h"

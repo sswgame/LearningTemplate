@@ -5,12 +5,12 @@
 #pragma once
 #include "Core/Base/Macros.h"
 
-#include "Engine/World/Object/Component/Component.h" // HitInfo
-
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {
+    struct HitInfo;
+
     /**
      * @class IHittable
      * @brief 맞음 피해의 받는 쪽 계약입니다. `CharacterHitResult::deliverHit` 가 대상 오브젝트에서 이것 하나를 찾아(`findInterface<IHittable>()`) 먼저 부르고,

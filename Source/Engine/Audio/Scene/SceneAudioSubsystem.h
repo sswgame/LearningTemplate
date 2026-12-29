@@ -60,7 +60,7 @@ namespace sw
         SceneAudioSubsystem& operator=( const SceneAudioSubsystem& ) = delete;
 
         /**
-         * @brief 단계 목록이 부르는 진행입니다(`FlushEnd` — 틱이 옮긴 자리로). 카메라는 매니저의 이번 프레임 게임 카메라(`findFrameCamera`),
+         * @brief 단계 목록이 부르는 진행입니다(`FlushEnd` — 틱이 옮긴 자리로). 카메라는 매니저의 이번 프레임 게임 카메라(`SceneViewSet::findPrimaryCamera`),
          *        가림은 같은 씬의 물리 서비스로 잰다. 미리보기 정책이 끈 씬은 넣지 않는다.
          */
         void update( GameSeconds deltaTime ) override;

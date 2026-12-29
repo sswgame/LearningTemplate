@@ -58,12 +58,7 @@
   - (1) 바이트 · 글 · 상태 해시를 고정하는 테스트를 먼저 둔다. (2) `ReflectValueOps` 함수 표를 만든다. (3) 생성기에 `Value` 키를 더한다.
   - (4) ~ (6) 헤더 이동 253 파일 · 전환 · 에디터를 한 묶음으로 한다. 병합 대기 갈래가 적을 때 시작한다. (7) 정리하고 벤치를 잰다. `TagID` 와 정체 표 두 줄은 2 차로 한다.
 - `Engine/World/Object` 폴더의 구조를 전면 개편한다(사용자 결정 2026-12-30, 설계 끝: `reports/plan-object.md`). 저장 · 네트워크 바이트는 바꾸지 않고, 틱 · 조회 벤치는 시작 전 값보다 느려지지 않는다.
-  - (1) `ComponentStore` · `Slot` · `AttachParams` 를 없애고 `GameObject` 가 컴포넌트 목록을 직접 다룬다. friend 를 `ComponentStore` 로 좁히는 줄은 이때 지운다.
-  - (2) 틱 전달 세 겹을 한 겹으로 줄이고 `SubTickTable` · `StructuralFreezeType` · `ComponentHandleCastAccess` 를 주인 형식 안에 넣는다.
-  - (3) `GameObjectRegistry` 를 `GameObjectManager::State` 로 합친다. `NamingCpp.md` 두 줄이 바뀌므로 사용자 승인 뒤에만 한다. (1) 뒤에 한다.
-  - (4) 부품 접근자를 줄인다: 화면 뷰 7 개는 `getViews()` 짝, 파생 장부 읽기 4 개는 `getSpawnedChildren() const`.
-  - (5) `OverlapInfo` · `CollisionInfo` · `HitInfo` · `AnimationNotifyInfo` 를 `GameObjectEvents.h` 로 모은다.
-  - (6) 프레임 시스템의 수명 함수를 `acquireFrameSystem` · `releaseFrameSystem` 만 남긴다. 마지막 컴포넌트를 떼면 시스템이 떨어지는지 테스트한다.
+  - (3) `GameObjectRegistry` 를 `GameObjectManager::State` 로 합친다. `NamingCpp.md` 두 줄이 바뀌므로 사용자 승인 뒤에만 한다.
   - (7) 폴더 세 단을 두 단으로 줄인다(include 866 파일). 다른 갈래가 거의 없을 때 한 번에 하고 핸들 이동과 함께 한다. 서브시스템 틀 갈래와 겹치지 않게 한다.
 - 줄임말 `matgraph` 를 푼다: 생성 셰이더의 폴더 · 파일과 `.matgraph.xml` 에셋 형식 이름, 69 파일 149 곳이다. 에셋 형식 이름이 바뀌므로 데이터와 함께 옮긴다(`reports/w-naming.md`).
 - 낱말 린트가 셰이더의 파일 · 폴더 이름과 매크로 매개변수 이름을 보지 않는다. 매개변수 204 개는 지금 걸릴 것이 없고, 파일 · 폴더 이름은 `matgraph` 밖에 `cctv` · `ssgi` · `vsm` · `painterly` 를 표에 올려야 한다(`reports/w-naming.md`).
@@ -79,7 +74,6 @@
 - 금지 이름 표를 줄인다: 병합 안 된 갈래가 없을 때 개명 이력 줄을 비우고 `CLAUDE.md` · `NamingCpp.md` · `preflight` 문장을 고친다.
 - 빌드 폴더의 옛 산출물(`ImportLibraryStage`, 옛 `generated` · `Lib` · `Bin/Packs` · `LocalState` · `DerivedData`, `CookedPacks.txt`)을 지우고 다시 쿠킹한다.
 - 저장 키 · 상태 바이트가 바뀌어 내부 형식으로 옮기지 않은 칸: `ShooterPlayerComponent` 의 투척(저작 6 · RuntimeState 5) · 근접(저작 6 · RuntimeState 4) · 맞음 표시 3, `ActionPlatformerGameModeComponent` 의 저작 `_rogueID` · `_upgradeDataPath` · `_rogueSeed`. 파서가 중첩 구조체의 칸을 바깥 자리에 펼쳐 쓰는 기능이 생기면 옮긴다(`reports/w-splitrest.md`).
-- `Component` · `SceneComponent` · `GameObjectManager` 가 아직 연 `friend class GameObject` 3 곳을 `GameObject::ComponentStore` 로 좁힌다. 지금은 `Component.h` 가 `GameObject.h` 를 include 해야 해 순환이 된다(`reports/w-gosplit.md`).
 
 ## 3. 게임
 
