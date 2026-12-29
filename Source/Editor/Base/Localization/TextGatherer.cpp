@@ -21,6 +21,7 @@
 #include "Engine/Text/Localization/LocalizationProject.h"
 #include "Engine/Text/Localization/LocalizedText.h"
 #include "Engine/Text/Localization/TextFormatter.h"
+#include "Engine/Text/TextItemizer.h"
 
 #include "Foundation/Reflection/PropertyEditorMetadata.h"
 #include "Foundation/Reflection/PropertyMetadata.h"
@@ -791,6 +792,27 @@ namespace sw
                 return ContainerUtil::containsIf( listTable, [key]( const SourceStringTable* pTable )
                 { return pTable != nullptr && pTable->findEntry( key ) != nullptr; } );
             }
+
+            /** @brief 한글(음절 · 자모)이 한 글자라도 있으면 true 입니다. */
+            static bool containsHangul( string_view text )
+            {
+                static constexpr TextItemizer::CodepointRange kArrHangul[] = {
+                    {0x1100u, 0x11FFu}, // 자모
+                    {0x3130u, 0x318Fu}, // 호환 자모
+                    {0xA960u, 0xA97Fu}, // 자모 확장 A
+                    {0xAC00u, 0xD7FFu}, // 음절 · 자모 확장 B
+                };
+                for ( size_t offset = 0; offset < text.size(); )
+                {
+                    const uint32 codepoint = StringUtil::decodeUTF8( text, offset );
+                    for ( const TextItemizer::CodepointRange& range : kArrHangul )
+                    {
+                        if ( range.contains( codepoint ) )
+                            return true;
+                    }
+                }
+                return false;
+            }
         };
     } // namespace
 
@@ -932,7 +954,9 @@ namespace sw
     {
         TextGatherReport report;
         report._listIssue = _listIssue;
-        set<string> uniqueSeen;
+        set<string>   uniqueSeen;
+        const string& culture       = inoutGatherTable.getCulture();
+        const bool    bEnglishTable = culture == "en" || StringUtil::startsWith( culture, "en-" );
 
         for ( const GatheredText& text : _listText )
         {
@@ -964,6 +988,15 @@ namespace sw
                 continue;
             }
             uniqueSeen.insert( text._key );
+            // 원문 언어가 영어인 표에 한글 원문은 들이지 않는다 — 영어 화면과 번역의 원문에 한글이 그대로 나간다. 있던 줄은 고치지도 지우지도 않는다.
+            const string& sourceText = pEntry != nullptr && text._type != GatheredTextType::Keyed ? pEntry->_source : text._source;
+            if ( bEnglishTable && TextGathererInternal::containsHangul( sourceText ) )
+            {
+                StringBuilder<constant::buffer::kMax256> issueBuilder;
+                issueBuilder.appendFormat( "원문 언어가 '%#' 인 프로젝트에 한글 원문이 있다(키 '%#') - 영어로 적고 한국어는 번역 표(PO)에 둔다", culture, text._key );
+                report._listIssue.push_back( { text._listOrigin.empty() ? string{} : text._listOrigin.front(), issueBuilder.toString(), LogLevel::Error } );
+                continue;
+            }
             if ( pEntry == nullptr )
             {
                 SourceTextEntry& added = inoutGatherTable.getOrCreateEntry( text._key );
