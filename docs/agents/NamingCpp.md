@@ -1,10 +1,8 @@
 # NamingCpp
 
-이 문서의 규칙(표 · 접두어 · 동사)은 사용자 승인 없이 바꾸지 않는다. 개명 작업이 규칙과 어긋나 보이면 고치지 말고 보고한다(사용자 결정 2026-12-28).
+이 컨벤션이 업계 기준보다 앞선다. 업계 기준은 이 문서가 정하지 않은 것에만 쓴다. 이 문서의 규칙(표 · 접두어 · 단복수 · 동사 · 꼬리)은 사용자 승인 없이 바꾸지 않는다(사용자 결정 2026-12-29). 개명 작업이 규칙과 어긋나 보이면 규칙을 고치지 말고 보고한다.
 
-이름 규칙 전부(C++ · 용어 · CMake · Python · HLSL). 기준은 게임 업계다(사용자 결정 2026-12-28): 언리얼 · 유니티 · Godot 과 상용 게임 엔진(CryEngine · Source · Cocos2d-x · EA) · 게임 스튜디오의 코딩 표준에서 쓰는 꼴만 규칙으로 두고, 일반 C++ 관례(STL · Google · 서버 업계)는 근거로 쓰지 않는다. 함수 첫 단어 · 금지 이름 · 약어 · 모든 낱말과 스크립트 이름 꼴은 린트 `naming-words` 강제(표 `Scripts/lint/tables/NamingWords.json`). 콘텐츠 파일 이름은 [FolderLayout](FolderLayout.md) "콘텐츠".
-
-이름의 기준은 게임 업계다(Unreal · Unity · Godot 와 상용 게임 엔진 · 게임 스튜디오의 코딩 표준). 일반 C++ 관례(STL · Google · 서버 업계)는 근거로 쓰지 않는다(사용자 결정 2026-12-28).
+이름 규칙 전부(C++ · 용어 · CMake · Python · HLSL). 함수 첫 단어 · 금지 이름 · 약어 · 모든 낱말과 스크립트 이름 꼴은 린트 `naming-words` 강제(표 `Scripts/lint/tables/NamingWords.json`). 콘텐츠 파일 이름은 [FolderLayout](FolderLayout.md) "콘텐츠".
 
 ## Naming
 
@@ -13,21 +11,18 @@
 | 대상 | 꼴 |
 | --- | --- |
 | 네임스페이스 | `sw` 와 그 안(`sw::editor`) |
-| 클래스 · 구조체 · 열거 | `PascalCase`, 인터페이스는 `I` + `PascalCase`. 형식 종류를 말하는 접두(`F` · `U` · `E` · `T` · `C`)는 붙이지 않는다(유니티 · Godot 꼴. 언리얼 접두는 UHT 가 요구해서 쓰는 것이다) |
-| std 를 대신하는 컨테이너 · 문자열 · 스마트 포인터 | std 철자 그대로 `snake_case`(`vector` · `fixed_string` · `hashed_string` — EA 의 EASTL 꼴), 파일도 같은 철자(`fixed_string.h`). 엔진 고유 컨테이너는 `PascalCase`(`RingBuffer`) |
-| 소스 파일 | 대표 형식 이름과 같은 `PascalCase`(언리얼은 접두를 뗀 클래스 이름, 유니티는 클래스 이름이 파일 이름이다). 별칭 · 등록 매크로가 대표면 그 이름, 정적 함수 묶음은 `XxxUtil.h`, 형식 여럿을 담으면 `XxxTypes.h` · `XxxParams.h`(강제: 린트 `folder-layout` 의 main-type). 테스트는 `Test<대상>.cpp`, 벤치마크는 `Test<대상>Bench.cpp`, 에디터 자체 테스트는 `<대상>SelfTests.cpp` |
-| TU 도우미 구조체(`Internal`) | TU 이름 + `Internal`(`Foo.cpp` → `FooInternal`), 한 TU 에 하나. 테스트 파일은 `Test<대상>.cpp` → `<대상>TestInternal`, `Test<대상>Bench.cpp` → `<대상>BenchInternal`(`Test/Framework` 는 TU 이름 그대로). `Internal` 꼬리는 이 구조체만 쓴다 |
+| 클래스 · 구조체 · 열거 | `PascalCase`, 인터페이스는 `I` + `PascalCase` |
 | 함수 · 지역 · 매개변수 | `camelCase` |
 | 멤버 | `_camelCase` |
 | 상수 | `kPascalCase` |
 | 전역 | `gv_camelCase` |
-| 정적 변수 | `s_camelCase`. private 정적 멤버도 같다(`_s_` 를 쓰는 게임 엔진이 없다 — 유니티 · CryEngine `s_`). 정적 상수는 `kPascalCase` |
-| 스레드 지역 변수(`thread_local`) | `t_camelCase`(`s_` 를 쓰지 않는다 — 스레드마다 다른 칸임을 이름이 말한다) |
+| 정적 변수 | `s_camelCase`, private 정적은 `_s_camelCase` |
+| 스레드 지역 변수(`thread_local`) | `t_camelCase`, private 정적 멤버는 `_t_camelCase`(`s_` 를 쓰지 않는다 — 스레드마다 다른 칸임을 이름이 말한다) |
 | 매크로 | `SW_SCREAMING_CASE` |
 
 - 이름은 뜻을 말한다. 뜻이 안 보이는 약어를 쓰지 않고 반복 변수 `i` / `j` / `k` 도 쓰지 않는다(최소 `index`).
-- 접두어는 범위(`_` · `s_` · `t_` · `gv_`) 다음에 형식(`b` · `p`) 차례로 붙인다: `t_bInHook` · `t_pInnerScope`. 출력 표지 `Out` 은 형식 접두어 뒤에 온다(`bOutChanged` · `pOutBuffer`). 형식 접두어는 `b`(bool — 언리얼 · CryEngine)와 `p` · `pp`(포인터 — CryEngine · Source, DirectX · Vulkan 인자) 둘뿐이고 컨테이너에는 붙이지 않는다.
-- 상수는 `k` 뒤에 형식 접두어 없이 뜻만 적는다(`kShipping` · `kCommandLineArgumentRanges`) — 상수는 값이 바뀌지 않아 이름이 조건문에서 그대로 읽히고, 유니티 `k_Name` · EA `kName` 도 형식을 붙이지 않는다. 수학 상수도 예외 없이 `kPascalCase` 이고(`MathUtil::kPi` · `kTwoPi`, `PI` · `M_PI` 금지) 정밀도가 다른 사본만 비트 수 꼬리를 단다(`kPi64`).
+- 접두어는 범위(`_` · `s_` · `t_` · `gv_` · `out`) 다음에 형식(`b` · `p` · `list` …) 차례로 붙인다: `t_bInHook` · `t_pInnerScope` · `_listItem` · `outbChanged`.
+- 상수는 `k` 뒤에 컨테이너 접두어만 받는다(`kArrCommandLineArgumentRange`). bool · 포인터 상수는 `b` · `p` 없이 뜻만 적는다(`kShipping`, `kbShipping` 금지) — 상수는 값이 바뀌지 않아 이름이 조건문에서 그대로 읽히고, 구글 `kName` · 언리얼 빌드 상수도 형식을 붙이지 않는다. 수학 상수도 예외 없이 `kPascalCase` 이고(`MathUtil::kPi` · `kTwoPi`, `PI` · `M_PI` 금지) 정밀도가 다른 사본만 비트 수 꼬리를 단다(`kPi64`).
 - **전역 변수**(`Core/GlobalVariable/GlobalVariableManager.h`)는 형식을 앞에 둔다.
   - `SW_GLOBAL_VARIABLE( type, name, default, desc )`: 에디터나 배포 게임에서 바꾸는 런타임 설정. `Dev/` 소스(배포가 짓지 않는 개발 도구)에서는 컴파일 오류다(`SourcePathUtil::isDevFolderSourcePath`). 개발 도구의 스위치는 테스트용이다.
   - `SW_TEST_GLOBAL_VARIABLE`: 벤치 · 자동화 · 진단 스위치. Shipping 에서 상수로 접히고 개발 전용 자리에서만 선언한다(매크로의 `static_assert` 가 부른 파일 경로를 본다).
@@ -42,17 +37,17 @@
 | C 문자열 포인터(`const char*`) | `p`(`sz` · `psz` · `str` 없음). 바깥 API 경계 밖의 글 인자는 `string_view` | `pText`, `_pTypeToken` |
 | 이중 포인터 | `pp` | `ppMember` |
 | 삼중 이상 포인터 | 금지 | |
-| 함수 포인터 | `pfn`(Half-Life · Source SDK `pfnCallback`) | `_pfnScan`, `pfnCreate` |
-| 목록 · 배열(가변 · 고정 · `span`) | 접두어 없음. 복수 명사, 명사로 끝나지 않거나 복수가 같은 범위의 다른 이름과 겹치면 `…List` · `…Array` | `_items`, `kRanges`, `_pendingList` |
-| 연관 컨테이너 | 접두어 없음. `키To값` 이나 `…Map` | `_idToName`, `_accountMap` |
-| 집합 | 접두어 없음. `…Set`(이미 `…Set` 으로 끝나면 그대로) | `_outputIDSet` |
-| 바이트 버퍼 | 접두어 없음. `…Bytes` | `_bytes`, `outBytes`, `payloadBytes` |
+| 연관 컨테이너 | `map` | `_mapIDToName` |
+| 고정 배열 | `arr` | `_arrBuffer` |
+| 가변 배열 · 목록 | `list`(`List` 꼬리 금지) | `_listItem` |
+| 집합 | `unique` | `_uniqueOutputID` |
+| `byte` / `bytes` 라는 바이트 벡터 | 접두어 없음 | `_bytes`, `outBytes` |
 
-컨테이너 이름에 형식 접두어를 붙이지 않는다(강제: 린트 `naming-words` 의 prefix). 언리얼(`TArray<AActor*> Actors` · `TMap<FName, int32> NameToIndex` · `TSet<FName> VisitedNodes`) · 유니티(컬렉션은 복수 명사) · Godot 모두 내용을 말하는 복수 명사로 짓고, 형식을 이름 앞에 적는 엔진은 없다. 전치사가 든 이름은 앞 명사를 복수로 쓴다(`positionsByX`), 변환 표는 `xToY` 그대로(`kRGBToXYZ`). `list` · `map` · `unique` 가 낱말인 이름(`listView` · `mapSize` · `uniqueName`, 두 목록을 가르는 `listA` · `listB`)은 그대로 쓴다.
+컨테이너 · 매개변수 이름은 모두 **단수**다(`_listActors` 금지). 복수는 `unique` 접두어와 바이트 버퍼뿐이다.
 
 #### Parameters
 
-- 출력은 `out` + PascalCase(`outValue`), 컨테이너는 복수(`outItems`), bool 은 `bOut` + PascalCase(`bOutChanged`, 입출력은 `bInOutChanged` — 언리얼 `bOutResult`. 포인터 출력 `pOutBuffer` 와 같은 차례다. 형식마다 겹쳐 실은 읽기 함수의 `outValue` 는 bool 판에서도 그대로 둔다 — `XMLFields::readValueText`). 원시 포인터 출력은 `pOutBuffer` · `ppOutObject`, 포인터를 참조로 돌려주는 출력(`T*& pOutTarget`)도 `pOut` 이고, 입출력은 `inout` / `pInOut`. 헤더 선언에서 맨 `out` 은 막는다.
+- 출력은 `out` + PascalCase(`outValue`), 컨테이너는 `out` 뒤에 단수(`outListItem`), bool 은 `outb` + PascalCase(`outbChanged`, 입출력은 `inoutbChanged`. 형식마다 겹쳐 실은 읽기 함수의 `outValue` 는 bool 판에서도 그대로 둔다 — `XMLFields::readValueText`). 원시 포인터 출력은 `pOutBuffer` · `ppOutObject`, 입출력은 `inout` / `pInOut`. 헤더 선언에서 맨 `out` 은 막는다.
 
 #### GPU resource verbs (closed vocabulary)
 
@@ -85,7 +80,6 @@ RHI 자원을 소유하는 클래스는 `RHIRenderResource` 를 잇고 아래 �
 | `Subscription` | 파괴가 바인딩을 되돌리는 이동 전용 핸들(`DelegateSlot::bind` · `ObserverSlot::bind` · 이벤트 구독) |
 | `Scoped…` | 만들 때 걸고 파괴될 때 푸는 RAII 객체(`ScopedLock`). 꼬리 `…Scope` 는 적용 범위 개념(`PackRuleScope`)만, `…Guard` 는 검증 보초만 |
 | `I…Listener` · `I…Sink` · `I…Hook` | 알림을 받는 인터페이스. 상태 변화 알림은 `…Listener`, 값을 흘려 넣는 출력은 `…Sink`, 확장점은 `…Hook`. 받는 능력의 계약은 `I…able` · `I…Collector`(`IHittable` · `IItemCollector`). `Observer` · `Receiver` · `Callback` 은 인터페이스 꼬리로 쓰지 않는다(델리게이트 형식은 `…Delegate`) |
-| `…Handler` | 메시지 · 알림 하나를 받아 처리까지 하는 객체나 그 인터페이스(`INetMessageHandler` · `CrashHandler` — 언리얼 `FGenericApplicationMessageHandler`). 듣기만 하면 `…Listener` |
 | `…Backend` | 인터페이스의 플랫폼 · 라이브러리 구현 |
 | `…API` | C 함수 표 |
 
@@ -164,7 +158,6 @@ RHI 자원을 소유하는 클래스는 `RHIRenderResource` 를 잇고 아래 �
 | `Data` | 파일 내용 · 바이트 · GPU · 그리기 자료 묶음(`MeshAssetData` · `CanvasFrameData`)과 GAS 용어(`AbilityEventData`). 저작 정의는 `Def`, 만들기 인자는 `Desc`, 규칙 값은 `Rules` |
 | `Preferences` | 에디터 사용자 환경(`EditorPreferences.json` 섹션, `SW_EDITOR_PREFERENCES`). 게임 · 프로젝트 설정은 `Settings` |
 | `Params` | 호출 인자를 한 값으로 묶은 것. `Options` 꼬리 금지(호출 선택 · 명령줄 인자도 `Params`, 만들기 · 등록 서술은 `Desc`) |
-| `Input` · `Inputs` | 일 · 시뮬레이션 한 걸음에 흘려 넣는 자료(`CookInput` · `CharacterMotionInput` — 언리얼 `FShaderCompilerInput`), 렌더 패스가 받는 자원 묶음은 복수(`SkyLUTInputs` — 언리얼 `FPostProcessingInputs`). 호출의 선택 값은 `Params` |
 | `Context` | 호출 · 패스 · 프레임 하나 동안 피호출자에게 넘기는 환경. 주인이 보관하는 대상별 기록은 `Record` |
 | `Unit` | 게임플레이 단위, `AnimationSubsystem` 의 애니메이션 스켈레탈 메시, 또는 측정 단위 |
 
@@ -214,7 +207,7 @@ RHI 자원을 소유하는 클래스는 `RHIRenderResource` 를 잇고 아래 �
 | 한 판의 규칙 · 상태 컴포넌트는 `GameMode`. `Director` 는 페이싱 · 카메라 연출만. 차지할 슬롯은 `SmartObject`, 장비는 `Equipment` |
 | Def 여러 개를 담은 파일은 `<X>Catalog`. `Table` 은 가중 추첨 · 구간 표와 StringTable 만, `Set` 은 GAS 이름과 이름 → 항목 묶음만, 코드 등록 표는 `Registry` |
 | 기록 `record`, 지우기 `remove` · `clear` · `untrack`(사용자가 보는 영구 삭제 — 계정 · 에셋 · 메일 — 는 `delete`, 캐시 축출은 `evict`. `erase` 는 컨테이너 · 저장소 연산 API 와 에디터 지우개만, `discard` 는 적용하지 않은 보류분 버리기), 결과 채택 `apply` · `attach`, 허가 `allow` · `accept` |
-| 형식 끝말: 리플렉션으로 읽는 칸 묶음 `Params`(`Fields` 는 칸 자체를 다루는 도구만), 비동기 일 하나 `Job`, 결과 `Result`, 테스트 조립 `Fixture`(`Rig` 은 애니메이션 · 카메라 리그만. `Test/` 의 `…Rig` · `…Bench` · `…Harness` · `…Probe` 는 `_suffixRules` 가 막는다 — 테스트가 읽는 기록은 `…TestState`, 대역은 `Fake…` · `Counting…` · `Recording…`, 정적 도우미는 `…TestUtil`) |
+| 형식 끝말: 리플렉션으로 읽는 칸 묶음 `Params`(`Fields` 는 칸 자체를 다루는 도구만), 비동기 일 하나 `Job`, 결과 `Result`, 테스트 조립 `Fixture`(`Rig` 은 애니메이션 리그만) |
 | `Reply` 는 키트 응답 본문, `OnlineResponse` 는 전송 봉투. `Since` 는 시간을 세는 칸만 |
 | 저작 정의는 `Def` 하나. 값의 갈래(무엇인가)를 고르는 열거형과 그 값을 든 멤버 · 인자 · 지역 · 데이터 속성은 `…Type`(`LightType` · `_type` · `getType` · `type=`), 동작 방식(어떻게 하는가)은 `…Mode`(`PackPatchMode`)다 — 언리얼 `ELightComponentType` · `EBlendMode`, 유니티 `LightType` · `ForceMode`, Godot `Variant::Type`. `Kind` 는 쓰지 않는다(강제: `_scopedWords` 의 `kind` — Source · Test). `Type` 이 C++ · 리플렉션 형식 뜻과 부딪히는 자리는 `…Category`(`ContainerCategory` 옆에 형식 이름 `_containerType` 이 있다). 바깥 API 철자(libclang `CXCursorKind` 와 필드 `kind`, 그것을 든 지역 `cursorKind` · `typeKind`)와 포커 족보(`FourOfAKind`)만 남긴다 |
 | 읽기 · 쓰기 동사는 원본 종류를 넣고 짝을 맞춘다: `loadFromAsset` · `loadFromFile`/`saveToFile` · `loadFromDetachedText`(에셋 id 없는 글 — 되돌리기 · 붙여넣기 · 미리 보기)/`saveToString`. `read*`/`write*` 는 바이트 스트림 · Archive, `parse*` 는 글 → 스칼라만. `createGameObject` ↔ `destroyGameObject` |
@@ -306,8 +299,8 @@ PEP 8 을 따른다. Python 이름은 C++ 이름을 따라가지 않는다. 데�
 | 구조체 필드 | `_camelCase`, 비추는 C++ 멤버와 같은 이름 |
 | 지역 · 매개변수 | 뜻 있는 `camelCase`: 한 글자 · `idx` / `inst` / `dtid` 금지 |
 | `out` / `inout` 매개변수 | `out` / `inout` 으로 시작 |
-| 고정 크기 지역 배열 | 복수 명사(C++ 와 같다 — `offsets[4]`) |
-| `groupshared` | `s_`(`s_keys[]`) |
+| 고정 크기 지역 배열 | `arr` + 단수 명사 |
+| `groupshared` | `s_`(`s_arrKey[]`) |
 | 지역 `const`, 파일 범위 `static const` | `kPascalCase` |
 | `#define` | `SW_` + `SCREAMING_CASE`, 자원 · 함수 · 형식의 별칭으로 쓰지 않는다 |
 | include 가드 | `SW_<DOMAIN>_<FILE>_HLSLI` |
