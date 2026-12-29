@@ -14,6 +14,7 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/atomic.h"
 #include "Core/Concurrency/thread.h"
+#include "Core/Memory/Memory.h"
 
 namespace sw
 {
@@ -190,7 +191,7 @@ namespace sw
         void writeWords( const T& value, uint64 sequence )
         {
             uint64 arrWord[kWordCount]{};
-            std::memcpy( arrWord, &value, sizeof( T ) );
+            Memory::copy( arrWord, &value, sizeof( T ) );
             _sequence.store( kWriting, std::memory_order_relaxed );
             std::atomic_thread_fence( std::memory_order_release );
             for ( uint32 wordIndex = 0; wordIndex < kWordCount; ++wordIndex )
@@ -214,7 +215,7 @@ namespace sw
             std::atomic_thread_fence( std::memory_order_acquire );
             if ( _sequence.load( std::memory_order_relaxed ) != before )
                 return false;
-            std::memcpy( &outValue, arrWord, sizeof( T ) );
+            Memory::copy( &outValue, arrWord, sizeof( T ) );
             return true;
         }
 

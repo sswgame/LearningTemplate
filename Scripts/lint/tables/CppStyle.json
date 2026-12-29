@@ -59,8 +59,6 @@
         "Source/Core/Base/TypeAliases.h|view":"sw::string_view · sw::wstring_view 자신이다(std 형식의 별칭)",
         "Source/Core/Base/expected.h|bytes": "Base 층은 그 위인 Memory 층의 Memory::copy 를 쓸 수 없다",
         "Source/Core/Concurrency/Futex.cpp|condition": "주소 대기(futex) 대체 구현의 버킷 대기다. 엔진 잠금 아래 원시 층이라 std 조건 변수를 쓴다",
-        "Source/Core/Concurrency/SeqlockCell.h|bytes": "Concurrency 층은 그 위인 Memory 층의 Memory::copy 를 쓸 수 없다",
-        "Source/Core/Concurrency/StopToken.h|smartptr": "Concurrency 층은 그 위인 Memory 층의 sw::shared_ptr 을 쓸 수 없다",
         "Source/Core/Concurrency/thread.h|thread": "sw::thread · ThreadUtil 자신이다(std::thread 를 감싸 이름 · 정지 요청 · 합류를 붙이고, 스레드 id · 양보 · 잠들기의 창구다)",
         "Source/Core/Container/is_bitwise_relocatable.h|smartptr": "std 스마트 포인터가 바이트째 옮길 수 있는 형식인지 정하는 형질 특수화다",
         "Source/Core/Container/map.h|pair": "std::map 의 할당자 형식 인자가 std::pair 다(std 구성의 별칭)",

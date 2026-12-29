@@ -8,7 +8,7 @@
 [layer]
 Base = 0           # 언어 · 플랫폼 바닥(형식 · 매크로 · 원자 값 · 정의 · OS 헤더 · enum 플래그 · ASCII · 16진 글자)
 Hash = 0           # 해시 · 씨앗 상수와 비밀 비교(언리얼 Core/Hash) — 컨테이너가 기본 해시로 쓴다
-Concurrency = 1     # 원시 동기화(mutex · spin_lock · Futex)와 경합 검출 훅
+Concurrency = 2     # 원시 동기화(mutex · spin_lock · Futex) · 스레드와 경합 검출 훅 — 정지 토큰 · 스레드가 sw 스마트 포인터 · 할당 태그를 써서 Memory 와 같은 층이다(Memory 도 잠금을 쓴다)
 Math = 1
 Memory = 2          # 할당기 · 메모리 태그 · 할당 기록기 인터페이스
 Time = 2            # 단조 · 벽시계 · 타이머 · 고정 스텝 — 로그를 쓰지 않는다(로그로 남기는 ScopedTimer 는 Diagnostics). Subsystem 이 시계를 함수 포인터로 우회하지 않게 그 아래에 선다
@@ -38,9 +38,6 @@ Event = 10
 # 하위 폴더 층 — 바깥 폴더와 다른 층에 서는 하위 폴더. 키는 `/` 가 들어 있어 따옴표로 감싼다(TOML).
 [sublayer]
 "Hash/ID128.h" = 4        # 128 비트 고유 값(언리얼 FGuid) — Math · 컨테이너를 써서 Hash 층보다 위. 에셋 정체성 AssetGUID 가 든다
-"Time/Duration.h" = 0      # 시간 길이 값 — 조건 변수(Concurrency)가 받는다. 시계를 모르므로 바닥 층이다
-"Concurrency/thread.cpp" = 2  # 스레드 진입점의 구현 — 만든 쪽의 할당 태그를 새 스레드에 걸어 Memory 를 쓴다(thread.h 는 태그 이름만 알아 층 1 에 남는다)
-"Concurrency/condition_variable.cpp" = 2  # 시한을 세는 단조 시계(`MonotonicClock`, Time 층)를 쓴다(condition_variable.h 는 시계를 몰라 층 1 에 남는다)
 "Concurrency/Queue" = 3   # 스레드 사이에서 나눠 쓰는 자료 구조(ConcurrentQueue · WorkStealingDeque · LockedSwapQueue · SharedVectorPool) — vector 를 써서 Container 위
 "Log/Backend" = 11        # 기본 로그 백엔드 AsyncLogBackend(포맷 · 리스너 · 비동기 큐) — 파일 · 프로세스 · 진단을 써서 맨 위(포트는 아래, 구현은 위)
 "Log/Output" = 11         # 출력 장치(ILogOutput 과 콘솔 · 파일 · JSON lines 구현, 언리얼 FOutputDevice) — 파일 · 프로세스를 써서 맨 위
