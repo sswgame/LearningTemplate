@@ -179,27 +179,12 @@ namespace sw
 
     bool HubOnlineKioskComponent::typeText( const string& text )
     {
-        RowPanelScreen* const pScreen = static_cast<RowPanelScreen*>( _screen.find() ); // 이 컴포넌트는 `RowPanelScreen` 만 연다
-        return pScreen != nullptr && pScreen->setInputText( text );
-    }
-
-    string HubOnlineKioskComponent::getTypedText() const
-    {
-        RowPanelScreen* const pScreen = static_cast<RowPanelScreen*>( _screen.find() );
-        return pScreen != nullptr ? pScreen->getInputText() : string{};
+        return RowPanelScreen::setInputText( _screen, text );
     }
 
     bool HubOnlineKioskComponent::pickAction( const string& action, int32 nth )
     {
-        if ( action.empty() )
-            return false;
-        vector<PanelRow> listRow;
-        populateRows( listRow );
-        const optional<int32> row = RowPanelScreen::findNthRow( listRow, hashed_string( action.c_str() ), nth );
-        if ( row.has_value() == false )
-            return false;
-        handleRow( *row );
-        return true;
+        return RowPanelScreen::pressNthRow<&HubOnlineKioskComponent::populateRows, &HubOnlineKioskComponent::handleRow>( *this, hashed_string( action.c_str() ), nth );
     }
 
     bool HubOnlineKioskComponent::pickRow( int32 row )
@@ -488,13 +473,13 @@ namespace sw
 
     bool HubOnlineKioskComponent::guildInvite( const hashed_string& /*id*/, int32 /*argument*/ )
     {
-        const string text = getTypedText();
+        const string text = RowPanelScreen::getInputText( _screen );
         return HubOnlineKioskComponentInternal::isGuildTextUsable( text ) && HubOnlineKioskComponentInternal::sendGuild<SocialGuildInviteByNameMethod>( SocialTextRequest{ text } );
     }
 
     bool HubOnlineKioskComponent::guildAnnounce( const hashed_string& /*id*/, int32 /*argument*/ )
     {
-        const string text = getTypedText();
+        const string text = RowPanelScreen::getInputText( _screen );
         return HubOnlineKioskComponentInternal::isGuildTextUsable( text ) && HubOnlineKioskComponentInternal::sendGuild<SocialGuildSetAnnouncementMethod>( SocialTextRequest{ text } );
     }
 

@@ -106,7 +106,6 @@ namespace sw
         void               requestRefresh( EconomyClient& economy ) const;
         void               previewOffer( const OfferDef& offer );
         void               endPreview();
-        string             getTypedText() const; ///< 열린 화면의 글 칸. 화면이 없으면 빈 글
         [[nodiscard]] bool isMarket() const;
         /** @brief 입어 보기를 입힐 외형입니다(`_previewObject`). 없으면 nullptr 입니다. */
         CharacterAppearanceComponent* findPreviewAppearance() const;

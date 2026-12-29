@@ -184,27 +184,12 @@ namespace sw
 
     bool HubCashShopComponent::typeText( const string& text )
     {
-        RowPanelScreen* const pScreen = static_cast<RowPanelScreen*>( _screen.find() ); // 이 컴포넌트는 `RowPanelScreen` 만 연다
-        return pScreen != nullptr && pScreen->setInputText( text );
-    }
-
-    string HubCashShopComponent::getTypedText() const
-    {
-        RowPanelScreen* const pScreen = static_cast<RowPanelScreen*>( _screen.find() );
-        return pScreen != nullptr ? pScreen->getInputText() : string{};
+        return RowPanelScreen::setInputText( _screen, text );
     }
 
     bool HubCashShopComponent::pickAction( const string& action, int32 nth )
     {
-        if ( action.empty() )
-            return false;
-        vector<PanelRow> listRow;
-        populateRows( listRow );
-        const optional<int32> row = RowPanelScreen::findNthRow( listRow, hashed_string( action.c_str() ), nth );
-        if ( row.has_value() == false )
-            return false;
-        handleRow( *row );
-        return true;
+        return RowPanelScreen::pressNthRow<&HubCashShopComponent::populateRows, &HubCashShopComponent::handleRow>( *this, hashed_string( action.c_str() ), nth );
     }
 
     uint64 HubCashShopComponent::computeRevision() const
@@ -420,7 +405,7 @@ namespace sw
             return false;
         EconomyGiftRequest request;
         request._offerID       = findShownID( argument );
-        request._recipientName = getTypedText();
+        request._recipientName = RowPanelScreen::getInputText( _screen );
         if ( request._recipientName.empty() )
         {
             _notification = SW_LOCKEY( "HubShop", "NeedName" );
@@ -458,7 +443,7 @@ namespace sw
         EconomyClient* const pEconomy = HubCashShopComponentInternal::findEconomy();
         if ( pEconomy == nullptr )
             return false;
-        const string text   = getTypedText();
+        const string text   = RowPanelScreen::getInputText( _screen );
         int64        price  = 0;
         const bool   bPrice = StringUtil::parseInt64( text, price ) && price > 0;
         if ( bPrice == false )

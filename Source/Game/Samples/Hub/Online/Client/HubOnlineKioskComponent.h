@@ -153,7 +153,6 @@ namespace sw
         string findShownName( int32 argument ) const;
         /** @brief 누르면 @p id · @p name 을 쓰는 길드 · 방 줄을 붙입니다. 줄의 `_argument` 는 그 둘의 자리입니다. */
         void               addTargetRow( string label, const utf8* pCommand, uint64 id, string name = string{} );
-        string             getTypedText() const; ///< 열린 화면의 글 칸. 화면이 없으면 빈 글
         uint64             computeRevision() const;
         void               requestRefresh( OnlineSessionSubsystem& session, HubOnlineFlow& flow ) const;
         [[nodiscard]] bool isPost() const;

@@ -43,6 +43,13 @@ namespace sw
                 return button;
             }
 
+            /** @brief 떠 있는 화면의 글 칸입니다. 화면이 없거나 문서에 글 칸이 없으면 nullptr 입니다. */
+            static TextInputWidget* findInput( const UIOwnedScreen& screen )
+            {
+                UIScreen* const pScreen = screen.find();
+                return pScreen != nullptr ? pScreen->getTree().findWidget<TextInputWidget>( hashed_string( RowPanelScreen::kInputName ) ) : nullptr;
+            }
+
             /** @brief @p type 이 내장 타입 @p T 이면 true 입니다. */
             template <typename T>
             static bool isBuiltin( const ReflectTypeOps* pType )
@@ -163,15 +170,15 @@ namespace sw
             pRows->setItemCount( static_cast<uint32>( _listRow.size() ) ); // 줄 위젯은 그대로 두고 다시 잇는다
     }
 
-    string RowPanelScreen::getInputText() const
+    string RowPanelScreen::getInputText( const UIOwnedScreen& screen )
     {
-        const TextInputWidget* const pInput = getTree().findWidget<TextInputWidget>( hashed_string( kInputName ) );
+        const TextInputWidget* const pInput = RowPanelScreenInternal::findInput( screen );
         return pInput != nullptr ? pInput->getText() : string{};
     }
 
-    bool RowPanelScreen::setInputText( string_view text )
+    bool RowPanelScreen::setInputText( const UIOwnedScreen& screen, string_view text )
     {
-        TextInputWidget* const pInput = getTree().findWidget<TextInputWidget>( hashed_string( kInputName ) );
+        TextInputWidget* const pInput = RowPanelScreenInternal::findInput( screen );
         if ( pInput == nullptr )
             return false;
         pInput->setText( text );
