@@ -16,8 +16,7 @@
 #include "Core/Time/TimePoint.h"
 
 #include "Engine/Network/Server/ServerKitDirectory.h"
-
-#include "Foundation/Process/ShutdownSignal.h"
+#include "Engine/Network/Server/ShutdownSignal.h"
 
 namespace sw
 {

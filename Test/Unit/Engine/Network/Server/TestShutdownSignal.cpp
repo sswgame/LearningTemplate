@@ -2,10 +2,10 @@
 // 프로세스에 하나인 깃발을 건드리는 케이스는 격리(자식 프로세스)로 돈다 — 상태를 되돌리는 창구를 배포 코드에 두지 않는다.
 #include "pch.h"
 
-#include "Foundation/Process/ShutdownSignal.h"
+#include "Engine/Network/Server/ShutdownSignal.h"
 #include "Foundation/Reflection/EnumNameCache.h"
 #include "Framework/TestCaseRegistration.h"
-#include "Unit/Foundation/Process/ShutdownSignalTestAccess.h"
+#include "Unit/Engine/Network/Server/ShutdownSignalTestAccess.h"
 
 #if defined( SW_PLATFORM_WINDOWS )
     #include "Core/Base/PlatformOSHeaders.h"

@@ -3,7 +3,7 @@
 #include "Core/Base/Macros.h"
 #include "Core/Base/atomic.h"
 
-#include "Foundation/Process/ShutdownSignal.h"
+#include "Engine/Network/Server/ShutdownSignal.h"
 
 #include <signal.h>
 #include <unistd.h>
