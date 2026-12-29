@@ -137,12 +137,12 @@ namespace sw
                 const DevCommandRegistration* const pCommand = GameInstanceSubsystem::getSubsystem<DevCommandRegistrySubsystem>().findCommand( "teleport" );
                 if ( pCommand == nullptr )
                     return string( "the dev command 'teleport' is not registered" );
-                vector<string> listArgument{ string( kPlayerName ) };
+                vector<string> listToken{ string( "teleport" ), string( kPlayerName ) };
                 for ( const float32 coordinate : { x, kPlayerHeight, z } )
                 {
-                    StringBuilder<constant::buffer::kMax64>::emplaceFormatTo( listArgument, "%#", coordinate );
+                    StringBuilder<constant::buffer::kMax64>::emplaceFormatTo( listToken, "%#", coordinate );
                 }
-                const DevCommandResult moved = DevCommandRegistrySubsystem::run( *pCommand, listArgument );
+                const DevCommandResult moved = DevCommandRegistrySubsystem::runTokens( *pCommand, listToken );
                 return moved.has_value() ? optional<string>{} : optional<string>{ moved.error()._reason };
             }
 
