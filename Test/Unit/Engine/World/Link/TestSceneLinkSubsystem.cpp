@@ -26,28 +26,8 @@
 #include "Unit/Engine/Base/Subsystem/ScopedDeterministicRunPolicy.h"
 #include "Unit/Engine/Data/Content/ScopedScratchDomain.h"
 #include "Unit/Engine/World/Scene/SceneSettingsFixture.h"
-
-namespace sw
-{
-    /** @struct SceneLinkViewComponentTestAccess @brief `SceneLinkViewComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct SceneLinkViewComponentTestAccess
-    {
-        static optional<CameraWindowView> computeView( const SceneLinkComponent& link, const float3& viewerEye, SceneLinkViewFace face = SceneLinkViewFace::Front ) { return SceneLinkViewComponent::computeView( link, viewerEye, face ); }
-    };
-
-    /** @struct SubLevelMemberComponentTestAccess @brief `SubLevelMemberComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct SubLevelMemberComponentTestAccess
-    {
-        static void setWorldName( SubLevelMemberComponent& self, string_view worldName ) { self.setWorldName( worldName ); }
-    };
-
-    /** @struct SceneLinkSubsystemTestAccess @brief `SceneLinkSubsystem` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct SceneLinkSubsystemTestAccess
-    {
-        static uint32 getHeldWorldCount( const SceneLinkSubsystem& self ) { return static_cast<uint32>( self._listHeld.size() ); }
-        static void   advance( SceneLinkSubsystem& self, Scene& scene ) { self.advance( scene ); }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestSceneLinkSubsystem )
 
@@ -55,6 +35,32 @@ using namespace sw;
 
 namespace
 {
+    /** @struct SceneLinkViewComponentTestAccess @brief `SceneLinkViewComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct SceneLinkViewComponentTestAccess
+    {
+        static constexpr const utf8* kComputeView = "computeView";
+
+        static optional<CameraWindowView> computeView( const SceneLinkComponent& link, const float3& viewerEye, SceneLinkViewFace face = SceneLinkViewFace::Front ) { return test::ReflectedMethod<optional<CameraWindowView>( const SceneLinkComponent&, const float3&, SceneLinkViewFace )>::callStatic<SceneLinkViewComponent>( kComputeView, link, viewerEye, face ); }
+    };
+
+    /** @struct SubLevelMemberComponentTestAccess @brief `SubLevelMemberComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct SubLevelMemberComponentTestAccess
+    {
+        static constexpr const utf8* kSetWorldName = "setWorldName";
+
+        static void setWorldName( SubLevelMemberComponent& self, string_view worldName ) { test::ReflectedMethod<void( string_view )>::call( self, kSetWorldName, worldName ); }
+    };
+
+    /** @struct SceneLinkSubsystemTestAccess @brief `SceneLinkSubsystem` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct SceneLinkSubsystemTestAccess
+    {
+        static constexpr const utf8* kListHeldField = "_listHeld";
+        static constexpr const utf8* kAdvance = "advance";
+
+        static uint32 getHeldWorldCount( const SceneLinkSubsystem& self ) { return static_cast<uint32>( test::ReflectedFieldRead::readReference<vector<string>>( self, kListHeldField ).size() ); }
+        static void   advance( SceneLinkSubsystem& self, Scene& scene ) { test::ReflectedMethod<void( Scene& )>::call( self, kAdvance, scene ); }
+    };
+
     struct SceneLinkSubsystemTestUtil
     {
         static string makeObject( const utf8* pID, const utf8* pName, string_view components, const utf8* pActive = "true" )

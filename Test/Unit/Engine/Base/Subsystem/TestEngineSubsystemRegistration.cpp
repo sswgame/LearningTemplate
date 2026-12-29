@@ -19,6 +19,7 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Core/Subsystem/SubsystemCollectionTestAccess.h"
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 // 칸을 가진 타입은 외부 연결이어야 한다(칸이 형식의 정적 멤버다) — 익명 namespace 에 둘 수 없다.
 namespace sw::engine_registration_test
@@ -132,17 +133,22 @@ namespace sw::engine
     /** @struct EngineRegistrationListTestAccess @brief `EngineRegistrationList` 의 비공개 함수와 값을 테스트에 엽니다. */
     struct EngineRegistrationListTestAccess
     {
-        static const utf8*    findMissingRequiredSubsystem( const EngineRegistrationList& self ) { return self.findMissingRequiredSubsystem(); }
-        static expected<void> collectStageSubsystems( const EngineRegistrationList& self, EngineSubsystemPhase stage, vector<const EngineSubsystemRegistration*>& outListRecord ) { return self.collectStageSubsystems( stage, outListRecord ); }
+        static constexpr const utf8* kFindMissingRequiredSubsystem = "findMissingRequiredSubsystem";
+        static constexpr const utf8* kCollectStageSubsystems = "collectStageSubsystems";
+
+        static const utf8*    findMissingRequiredSubsystem( const EngineRegistrationList& self ) { return test::ReflectedMethod<const utf8*()>::call( self, kFindMissingRequiredSubsystem ); }
+        static expected<void> collectStageSubsystems( const EngineRegistrationList& self, EngineSubsystemPhase stage, vector<const EngineSubsystemRegistration*>& outListRecord ) { return test::ReflectedMethod<expected<void>( EngineSubsystemPhase, vector<const EngineSubsystemRegistration*>& )>::call( self, kCollectStageSubsystems, stage, outListRecord ); }
     };
 
     /** @struct ScopedEngineSubsystemFactoryTestAccess @brief `ScopedEngineSubsystemFactory` 의 비공개 함수와 값을 테스트에 엽니다. */
     struct ScopedEngineSubsystemFactoryTestAccess
     {
+        static constexpr const utf8* kResolveDependencyOf = "resolveDependencyOf";
+
         template <class T>
         static expected<void> resolveDependency( const ScopedEngineSubsystemFactory& self )
         {
-            return self.resolveDependencyOf( Hash::computeTypeKey<std::remove_const_t<T>>(), Hash::computeTypeKey<T>() );
+            return test::ReflectedMethod<expected<void>( uint64, uint64 )>::call( self, kResolveDependencyOf, Hash::computeTypeKey<std::remove_const_t<T>>(), Hash::computeTypeKey<T>() );
         }
     };
 } // namespace sw::engine

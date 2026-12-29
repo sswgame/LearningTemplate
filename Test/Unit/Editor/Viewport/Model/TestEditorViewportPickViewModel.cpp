@@ -5,20 +5,22 @@
 #include "Editor/Viewport/Model/Visualizer/EditorVisualizerDrawList.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
-namespace sw::editor
+SW_TEST_FILE_BEGIN( TestEditorViewportPickViewModel )
+using namespace sw;
+using namespace sw::editor;
+
+namespace
 {
     /** @struct EditorViewportPickViewModelTestAccess @brief `EditorViewportPickViewModel` 의 비공개 함수와 값을 테스트에 엽니다. */
     struct EditorViewportPickViewModelTestAccess
     {
-        static uint32 findBillboardAt( const vector<EditorVisualizerScreenBillboard>& listBillboard, const float2& point ) { return EditorViewportPickViewModel::findBillboardAt( listBillboard, point ); }
+        static constexpr const utf8* kFindBillboardAt = "findBillboardAt";
+
+        static uint32 findBillboardAt( const vector<EditorVisualizerScreenBillboard>& listBillboard, const float2& point ) { return test::ReflectedMethod<uint32( const vector<EditorVisualizerScreenBillboard>&, const float2& )>::callStatic<EditorViewportPickViewModel>( kFindBillboardAt, listBillboard, point ); }
     };
-} // namespace sw::editor
 
-SW_TEST_FILE_BEGIN( TestEditorViewportPickViewModel )
-
-namespace
-{
     sw::editor::EditorVisualizerScreenBillboard makeBillboard( uint64 objectID, float x, float y )
     {
         sw::editor::EditorVisualizerScreenBillboard billboard{};
@@ -33,21 +35,21 @@ namespace
 SW_TEST_CASE( EditorViewportPickViewModelTest, BillboardInsideRadiusIsFound )
 {
     const sw::vector<sw::editor::EditorVisualizerScreenBillboard> listBillboard{ makeBillboard( 1, 100.0f, 100.0f ) };
-    SW_EXPECT_EQUAL( uint32{ 0 }, sw::editor::EditorViewportPickViewModelTestAccess::findBillboardAt( listBillboard, sw::float2{ 110.0f, 105.0f } ) );
-    SW_EXPECT_EQUAL( sw::constant::invalid_index::kUint32, sw::editor::EditorViewportPickViewModelTestAccess::findBillboardAt( listBillboard, sw::float2{ 120.0f, 100.0f } ) );
+    SW_EXPECT_EQUAL( uint32{ 0 }, EditorViewportPickViewModelTestAccess::findBillboardAt( listBillboard, sw::float2{ 110.0f, 105.0f } ) );
+    SW_EXPECT_EQUAL( sw::constant::invalid_index::kUint32, EditorViewportPickViewModelTestAccess::findBillboardAt( listBillboard, sw::float2{ 120.0f, 100.0f } ) );
 }
 
 SW_TEST_CASE( EditorViewportPickViewModelTest, OverlappingBillboardPicksNearest )
 {
     const sw::vector<sw::editor::EditorVisualizerScreenBillboard> listBillboard{ makeBillboard( 1, 100.0f, 100.0f ), makeBillboard( 2, 110.0f, 100.0f ) };
-    SW_EXPECT_EQUAL( uint32{ 1 }, sw::editor::EditorViewportPickViewModelTestAccess::findBillboardAt( listBillboard, sw::float2{ 108.0f, 100.0f } ) );
-    SW_EXPECT_EQUAL( uint32{ 0 }, sw::editor::EditorViewportPickViewModelTestAccess::findBillboardAt( listBillboard, sw::float2{ 101.0f, 100.0f } ) );
+    SW_EXPECT_EQUAL( uint32{ 1 }, EditorViewportPickViewModelTestAccess::findBillboardAt( listBillboard, sw::float2{ 108.0f, 100.0f } ) );
+    SW_EXPECT_EQUAL( uint32{ 0 }, EditorViewportPickViewModelTestAccess::findBillboardAt( listBillboard, sw::float2{ 101.0f, 100.0f } ) );
 }
 
 SW_TEST_CASE( EditorViewportPickViewModelTest, NoBillboardFindsNothing )
 {
     const sw::vector<sw::editor::EditorVisualizerScreenBillboard> listBillboard;
-    SW_EXPECT_EQUAL( sw::constant::invalid_index::kUint32, sw::editor::EditorViewportPickViewModelTestAccess::findBillboardAt( listBillboard, sw::float2{ 0.0f, 0.0f } ) );
+    SW_EXPECT_EQUAL( sw::constant::invalid_index::kUint32, EditorViewportPickViewModelTestAccess::findBillboardAt( listBillboard, sw::float2{ 0.0f, 0.0f } ) );
 }
 
 SW_TEST_FILE_END()

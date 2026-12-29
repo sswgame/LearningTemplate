@@ -12,27 +12,34 @@
 #include "Game/Framework/Runtime/Gameplay/Gimmick/Combat/StompTargetComponent.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
-namespace sw
+SW_TEST_FILE_BEGIN( TestStompAndShell )
+
+using namespace sw;
+
+namespace
 {
     /** @struct StompTargetComponentTestAccess @brief `StompTargetComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
     struct StompTargetComponentTestAccess
     {
-        static optional<float3> computeBounce( const float3& incoming, float32 bounceSpeed ) { return StompTargetComponent::computeBounce( incoming, bounceSpeed ); }
+        static constexpr const utf8* kComputeBounce = "computeBounce";
+
+        static optional<float3> computeBounce( const float3& incoming, float32 bounceSpeed ) { return test::ReflectedMethod<optional<float3>( const float3&, float32 )>::callStatic<StompTargetComponent>( kComputeBounce, incoming, bounceSpeed ); }
     };
 
     /** @struct KickableShellComponentTestAccess @brief `KickableShellComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
     struct KickableShellComponentTestAccess
     {
-        static KickShellTouch computeTouch( KickShellState state, bool bFromAbove ) { return KickableShellComponent::computeTouch( state, bFromAbove ); }
-        static void           stepOnce( KickableShellComponent& self ) { self.stepOnce(); }
-        static void           touch( KickableShellComponent& self, GameObject& other ) { self.touch( other ); }
+        static constexpr const utf8* kComputeTouch = "computeTouch";
+        static constexpr const utf8* kStepOnce = "stepOnce";
+        static constexpr const utf8* kTouch = "touch";
+
+        static KickShellTouch computeTouch( KickShellState state, bool bFromAbove ) { return test::ReflectedMethod<KickShellTouch( KickShellState, bool )>::callStatic<KickableShellComponent>( kComputeTouch, state, bFromAbove ); }
+        static void           stepOnce( KickableShellComponent& self ) { test::ReflectedMethod<void()>::call( self, kStepOnce ); }
+        static void           touch( KickableShellComponent& self, GameObject& other ) { test::ReflectedMethod<void( GameObject& )>::call( self, kTouch, other ); }
     };
-} // namespace sw
-
-SW_TEST_FILE_BEGIN( TestStompAndShell )
-
-using namespace sw;
+} // namespace
 
 /** @brief [StompTest] 내려오는 속도만 튕김이 되고, 가로 속도는 남는다 */
 SW_TEST_CASE( StompTest, OnlyFallingBodiesBounce )

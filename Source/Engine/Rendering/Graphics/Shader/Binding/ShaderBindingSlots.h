@@ -752,8 +752,6 @@ namespace sw
             }
 
         private:
-            friend struct GPUStructSizeTestAccess; ///< 테스트만 비공개 멤버를 본다
-
             [[nodiscard]] static constexpr bool isSameText( const utf8* pLhs, const utf8* pRhs )
             {
                 if ( pLhs == nullptr || pRhs == nullptr )

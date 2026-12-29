@@ -105,11 +105,10 @@ namespace sw
         void validate( ValidationContext& context ) const;
 
     private:
-        friend struct LipSyncSettingsTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 에셋 경로의 표를 읽습니다. 종류의 로더(공유 캐시)만 부른다 — 쓰는 쪽은 `SharedAssetCache<LipSyncSettings>::load` 로 한 벌을 쥔다. */
         [[nodiscard]] bool loadFromAsset( const AssetID& assetID );
         /** @brief 비즘 번호입니다. 없으면 없음입니다. */
+        FUNCTION( DevOnly )
         optional<uint32> findVisemeIndex( const hashed_string& name ) const;
     };
 
@@ -148,8 +147,10 @@ namespace sw
      * @brief 비즘 가중치 트랙(곡선 묶음)입니다. 프레임 × 비즘 가중치이며, 음성 곁 `<…>/voice/<음성>.visemes.xml` 로 저장합니다(`App --import-models` 의 립싱크 임포트, `LipSyncImporter`).
      * @details 형식은 `<VisemeTrack _frameRate="30"><_listViseme><item>이름</item>…</_listViseme><_listFrame><Frame>가중치,가중치,…</Frame>…</_listFrame></VisemeTrack>` 이다.
      */
+    REFLECT( DevOnly )
     struct SW_API VisemeTrack
     {
+        REFLECT_BODY( DevOnly );
         /** @brief 트랙 파일 확장자입니다(음성 파일의 확장자를 이것으로 바꾼다). */
         static constexpr string_view kExtension = ".visemes.xml";
         /** @brief 이 에셋 종류의 접미사입니다(종류 표 `AssetTypeRegistry`). */
@@ -183,8 +184,6 @@ namespace sw
         static string makePathForAudio( string_view audioPath );
 
     private:
-        friend struct VisemeTrackTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 찾은 루트를 읽습니다. 글 입구(`loadFromDetachedText`)와 에셋 입구(`loadFromAsset`)가 `XMLReadUtil` 의 문서 읽기로 함께 쓴다. */
         [[nodiscard]] bool loadFromRoot( const XMLNode& root, ValidationContext& context );
 
@@ -203,6 +202,7 @@ namespace sw
          * @brief 표본 한 창의 첫째 · 둘째 포먼트(Hz)를 측정합니다 — 선형 예측(LPC) 포락선의 처음 두 봉우리입니다. 봉우리가 둘 없으면 false 입니다.
          * @details 높은 표본율은 약 16 kHz 로 평균 솎아 내고(포먼트는 4 kHz 아래다), 프리엠퍼시스 · 해밍 창 · 자기상관 · Levinson-Durbin 을 거친다(Praat 의 Burg 대신 자기상관법).
          */
-        [[nodiscard]] static bool tryComputeFormants( const float32* pSample, size_t sampleCount, uint32 sampleRate, float2& outFormantHz );
+        [[nodiscard]] FUNCTION( DevOnly )
+        static bool tryComputeFormants( const float32* pSample, size_t sampleCount, uint32 sampleRate, float2& outFormantHz );
     };
 } // namespace sw

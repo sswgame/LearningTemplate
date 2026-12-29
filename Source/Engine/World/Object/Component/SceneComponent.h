@@ -280,11 +280,10 @@ namespace sw
         /** @brief 슬롯에 렌더 프리미티브 번호를 기록합니다(`PrimitiveRegistry` 가 준 번호이며, 없으면 `SceneTransformPage::kNoPrimitive`). */
         void setTransformPrimitiveIndex( uint32 primitiveIndex );
         /** @brief 월드 원점 이동으로 좌표만 바뀐 횟수입니다(감긴다). */
+        FUNCTION( DevOnly )
         uint16 getOriginShiftSerial() const { return _originShiftSerial.load( std::memory_order_relaxed ); }
 
     private:
-        friend struct SceneComponentTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /**
          * @brief 매니저를 잡고, 부모가 없으면 루트 SceneComponent 캐시에 자기를 넣습니다. 붙는 순간(`GameObject::attachCreatedComponent`) 부른다 — 미루지 않는다, 장부는 객체 데이터다.
          * @details 언리얼의 `AttachParent` · 상대 트랜스폼이 로드 때 채워지고 `OnRegister` 가 나중에 월드에 넣는 것과 같은 나눔이다.
@@ -359,6 +358,7 @@ namespace sw
          * @brief 계층의 로컬 배율 곱입니다(언리얼 `GetComponentScale`, 거울 부호 포함). 월드 행렬의 축 길이(`float4x4::getAxisLengths`)는 회전하면 몇 ulp 흔들리지만 이 값은 흔들리지 않는다.
          * @details 회전한 자식과 고르지 않은 부모 배율이 만든 기울임은 나타내지 못한다. 그 경우까지 맞는 값은 `decomposeWorldMatrix` 가 준다.
          */
+        FUNCTION( DevOnly )
         float3 getWorldScale() const;
 
     private:

@@ -18,6 +18,8 @@
 #include "Engine/Rendering/Graphics/View/RenderViewMode.h"
 #include "Engine/Rendering/Renderer/Frame/Resource/RenderPSOCache.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw
 {
     struct ExtensionProgramDesc;
@@ -39,9 +41,11 @@ namespace sw
      * @brief 렌더러 하나의 PSO 를 만드는 정책(셋업에서만 · 비동기 빌더 · 변형 키)과 그 저장소를 가집니다.
      * @details 디바이스 · 파이프라인 에셋(패스 서술 · 첨부 포맷) · GPUScene(퍼뮤테이션 · 배치)은 렌더러의 것을 읽기만 한다.
      */
+    REFLECT( DevOnly )
     class SW_API FramePSOManager
     {
     public:
+        REFLECT_BODY( DevOnly );
         /**
          * @brief 렌더러의 디바이스 변수 · 파이프라인 에셋 · GPUScene 을 읽는 관리자를 만듭니다. 셋은 이 관리자보다 오래 산다(렌더러의 멤버).
          * @details 디바이스는 렌더러의 `_pDevice` 변수를 참조한다(`FrameRecorder` 와 같다) — 렌더러가 디바이스를 바꿀 때 따로 알릴 일이 없다.
@@ -139,10 +143,8 @@ namespace sw
                                               span<const uint32>& outListVariant ) const;
 
     private:
-        friend struct FramePSOManagerTestAccess; ///< 테스트만 비공개 멤버를 본다
-
-        const RenderPSOCache& getCache() const;
         /** @brief 패스의 렌더 상태를 @p desc 에 정합니다. 서술(@p pPassDesc)이 있으면 XML 값 그대로이고(대신 그리는 슬롯은 깊이를 쓰지 않고 LessEqual 로 견준다), 없으면 표의 값입니다. */
+        FUNCTION( DevOnly )
         static void applyPassRenderState( RHIPipelineStateDesc& desc, const hashed_string& passType, const RenderGraphPassDesc* pPassDesc );
 
     private:

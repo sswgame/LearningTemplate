@@ -16,9 +16,6 @@ namespace sw
     /** @struct Secret32TestAccess @brief `Secret32` 의 비공개 함수와 값을 테스트에 엽니다. */
     struct Secret32TestAccess
     {
-        static bool isEqual( const Secret32& self, const Secret32& other )
-        {
-            return SecureUtil::equalsConstantTime( self._arrByte, other._arrByte, sizeof( self._arrByte ) );
-        }
+        static bool isEqual( const Secret32& self, const Secret32& other ) { return SecureUtil::equalsConstantTime( self.reveal(), other.reveal(), sizeof( Secret32::Bytes ) ); }
     };
 } // namespace sw

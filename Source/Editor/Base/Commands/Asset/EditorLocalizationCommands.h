@@ -11,6 +11,8 @@
 
 #include "Editor/Base/Commands/Asset/LocalizationSheet.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw
 {
     class StopToken;
@@ -24,9 +26,11 @@ namespace sw::editor
      * @class EditorLocalizationCommands
      * @brief Data Table 패널의 파일 IO를 ImGui 없이 수행합니다.
      */
+    REFLECT( DevOnly )
     class EditorLocalizationCommands
     {
     public:
+        REFLECT_BODY( DevOnly );
         /**
          * @brief 프로젝트 하나를 테이블로 읽습니다. 번역 테이블이 없으면 그 문화권은 빈 항목이고, 있는데 못 읽으면 읽은 데까지 채운 뒤 경고하고 false 입니다.
          */
@@ -52,9 +56,8 @@ namespace sw::editor
         static optional<vector<GameDataFileEntry>> collectGameDataJob( const vector<GameDataFolder>& listDataFolder, const StopToken& stopToken );
 
     private:
-        friend struct EditorLocalizationCommandsTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief @p dataFolder(`collectGameDataFolders` 의 하나) 아래 XML 파일 목록을 @p outList 뒤에 더합니다. 에디터 상태를 읽지 않아 워커에서 불러도 된다. 폴더가 없거나 목록이 도중에 멈췄으면 false 입니다(`EditorContentScan::collectFiles` 와 같다). */
-        [[nodiscard]] static bool collectGameDataFiles( const GameDataFolder& dataFolder, vector<GameDataFileEntry>& outList );
+        [[nodiscard]] FUNCTION( DevOnly )
+        static bool collectGameDataFiles( const GameDataFolder& dataFolder, vector<GameDataFileEntry>& outList );
     };
 } // namespace sw::editor

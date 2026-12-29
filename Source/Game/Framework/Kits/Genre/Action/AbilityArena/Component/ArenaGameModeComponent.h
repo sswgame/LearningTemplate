@@ -194,8 +194,6 @@ namespace sw
         };
 
     private:
-        friend struct ArenaGameModeComponentTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /**
          * @brief 상태에서 읽은 유닛 하나입니다. 다음 플러시가 같은 번호로 다시 세웁니다. 핸들은 월드마다 달라 싣지 않는다.
          * @details 몸 · 조종자의 컴포넌트 상태는 베이스(`GameModeComponent`)가 짝 열쇠(유닛 번호)로 싣고 세울 때 입힌다. 이 기록은 어느 유닛을 어디 세웠는지만 든다.
@@ -277,7 +275,8 @@ namespace sw
          * @brief 적 몸 @p abilities 에 어빌리티 세트 @p setID 를 주되 체력 · 공격력 · 이동 속도는 몬스터 표 @p pMonsters 의 @p monster 행이 정합니다(`MonsterStatsDef::applyTo`).
          * @details 표가 없거나 행이 없거나 세트가 줄 수 없으면 이유를 남기고 false 입니다. 적 수치의 정본은 몬스터 표 하나이고 세트(`*.abilities.xml`)는 어빌리티 · 마나 · 방어만 적는다.
          */
-        [[nodiscard]] static bool giveEnemySet( AbilitySystemComponent& abilities, const hashed_string& setID, const MonsterCatalog* pMonsters, const CatalogKey<MonsterDef>& monster );
+        [[nodiscard]] FUNCTION( DevOnly )
+        static bool giveEnemySet( AbilitySystemComponent& abilities, const hashed_string& setID, const MonsterCatalog* pMonsters, const CatalogKey<MonsterDef>& monster );
 
     private:
         PROPERTY( Required, Category = "Abilities", DisplayName = "Ability Sets", Tooltip = "Ability set id in *.abilities.xml granted to each unit type (every key must be written)" )

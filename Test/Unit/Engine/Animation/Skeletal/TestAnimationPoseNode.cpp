@@ -16,21 +16,7 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Animation/TestPlayable.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
-
-namespace sw
-{
-    /** @struct SkeletonMirrorTableTestAccess @brief `SkeletonMirrorTable` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct SkeletonMirrorTableTestAccess
-    {
-        static bool loadFromDetachedText( SkeletonMirrorTable& self, string_view xml, string_view sourceLabel ) { return self.loadFromDetachedText( xml, sourceLabel ); }
-    };
-
-    /** @struct AnimationPoseNodeSetTestAccess @brief `AnimationPoseNodeSet` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct AnimationPoseNodeSetTestAccess
-    {
-        static uint32 getNodeCount( const AnimationPoseNodeSet& self ) { return static_cast<uint32>( self._listEntry.size() ); }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestAnimationPoseNode )
 
@@ -38,6 +24,22 @@ using namespace sw;
 
 namespace
 {
+    /** @struct SkeletonMirrorTableTestAccess @brief `SkeletonMirrorTable` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct SkeletonMirrorTableTestAccess
+    {
+        static constexpr const utf8* kLoadFromDetachedText = "loadFromDetachedText";
+
+        static bool loadFromDetachedText( SkeletonMirrorTable& self, string_view xml, string_view sourceLabel ) { return test::ReflectedMethod<bool( string_view, string_view )>::call( self, kLoadFromDetachedText, xml, sourceLabel ); }
+    };
+
+    /** @struct AnimationPoseNodeSetTestAccess @brief `AnimationPoseNodeSet` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct AnimationPoseNodeSetTestAccess
+    {
+        static constexpr const utf8* kListEntryField = "_listEntry";
+
+        static uint32 getNodeCount( const AnimationPoseNodeSet& self ) { return static_cast<uint32>( test::ReflectedFieldRead::readReference<vector<AnimationPoseNodeSet::Entry>>( self, kListEntryField ).size() ); }
+    };
+
     /** @brief 몽타주 노드가 지금 선 섹션 · 클립 시각을 칸으로 읽습니다(`PROPERTY( NoSave )` 개발 구성 칸). */
     struct MontagePoseNodeTestAccess
     {

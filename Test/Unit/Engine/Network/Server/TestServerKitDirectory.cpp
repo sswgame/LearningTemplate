@@ -5,21 +5,24 @@
 #include "Engine/Network/Server/ServerKitDirectory.h"
 
 #include "Framework/TestCaseRegistration.h"
-
-namespace sw
-{
-    /** @struct ServerKitDirectoryTestAccess @brief `ServerKitDirectory` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct ServerKitDirectoryTestAccess
-    {
-        static const ISubsystemLocator* findPublishedScope( const ServerKitDirectory& self ) { return self.findPublishedScope(); }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestServerKitDirectory )
 
 // 서버 키트 창구 — 서버 서비스가 선 동안만 키트 범위를 보이고, 내려가면(리로드 · stopService) 비어 게임이 매달린 범위를 보지 않는다.
 
 using namespace sw;
+
+namespace
+{
+    /** @struct ServerKitDirectoryTestAccess @brief `ServerKitDirectory` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct ServerKitDirectoryTestAccess
+    {
+        static constexpr const utf8* kFindPublishedScope = "findPublishedScope";
+
+        static const ISubsystemLocator* findPublishedScope( const ServerKitDirectory& self ) { return test::ReflectedMethod<const ISubsystemLocator*()>::call( self, kFindPublishedScope ); }
+    };
+} // namespace
 
 /** @brief [ServerKitDirectoryTest] 공개한 범위만 보이고, 거두면 비며, 다른 범위의 거두기는 무시한다 */
 SW_TEST_CASE( ServerKitDirectoryTest, PublishedScopeIsVisibleUntilWithdrawn )

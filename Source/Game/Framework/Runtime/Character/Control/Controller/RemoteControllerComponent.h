@@ -71,14 +71,13 @@ namespace sw
         void setNextInputTick( uint32 tick ) { _nextInputTick = tick; }
 
     private:
-        friend struct RemoteControllerComponentTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         PROPERTY( NoSave )
         KeyedRingBuffer<ControlIntent> _received; ///< 받은 의도(사본). 읽은 틱은 지운다
         PROPERTY( NoSave )
         ControlIntent _lastIntent; ///< 마지막으로 받은 의도(발동 비트는 지운 채)
         PROPERTY( NoSave )
-        uint32     _nextInputTick; ///< 다음에 읽을 상대 틱. 런타임만 읽어 getter 가 없고 테스트는 반사 칸으로 읽는다
+        uint32 _nextInputTick; ///< 다음에 읽을 상대 틱. 런타임만 읽어 getter 가 없고 테스트는 반사 칸으로 읽는다
+        PROPERTY( NoSave )
         DevCounter _missingTickCount;
         PROPERTY( NoSave )
         uint8 _bHasLastIntent : 1;

@@ -10,18 +10,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Editor/Base/Workspace/EditorTestWorkspace.h"
-
-namespace sw::editor
-{
-    /** @struct TileMapViewModelTestAccess @brief `TileMapViewModel` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct TileMapViewModelTestAccess
-    {
-        static int32  getDataLayerIndex( const TileMapViewModel& self ) { return self._dataLayerIndex; }
-        static uint32 getStrokeSerial( const TileMapViewModel& self ) { return self._strokeSerial; }
-        static void   collectRectCells( const int2& cornerA, const int2& cornerB, int32 width, int32 height, vector<int2>& outListCell ) { TileMapViewModel::collectRectCells( cornerA, cornerB, width, height, outListCell ); }
-        static void   collectFloodFillCells( const vector<uint64>& listCellValue, int32 width, int32 height, const int2& start, vector<int2>& outListCell ) { TileMapViewModel::collectFloodFillCells( listCellValue, width, height, start, outListCell ); }
-    };
-} // namespace sw::editor
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestTileMapViewModel )
 
@@ -30,6 +20,20 @@ using namespace sw::editor;
 
 namespace
 {
+    /** @struct TileMapViewModelTestAccess @brief `TileMapViewModel` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct TileMapViewModelTestAccess
+    {
+        static constexpr const utf8* kDataLayerIndexField = "_dataLayerIndex";
+        static constexpr const utf8* kStrokeSerialField = "_strokeSerial";
+        static constexpr const utf8* kCollectRectCells = "collectRectCells";
+        static constexpr const utf8* kCollectFloodFillCells = "collectFloodFillCells";
+
+        static int32  getDataLayerIndex( const TileMapViewModel& self ) { return test::ReflectedFieldRead::read<int32>( self, kDataLayerIndexField ); }
+        static uint32 getStrokeSerial( const TileMapViewModel& self ) { return test::ReflectedFieldRead::read<uint32>( self, kStrokeSerialField ); }
+        static void   collectRectCells( const int2& cornerA, const int2& cornerB, int32 width, int32 height, vector<int2>& outListCell ) { test::ReflectedMethod<void( const int2&, const int2&, int32, int32, vector<int2>& )>::callStatic<TileMapViewModel>( kCollectRectCells, cornerA, cornerB, width, height, outListCell ); }
+        static void   collectFloodFillCells( const vector<uint64>& listCellValue, int32 width, int32 height, const int2& start, vector<int2>& outListCell ) { test::ReflectedMethod<void( const vector<uint64>&, int32, int32, const int2&, vector<int2>& )>::callStatic<TileMapViewModel>( kCollectFloodFillCells, listCellValue, width, height, start, outListCell ); }
+    };
+
     struct TileMapViewModelTestUtil
     {
         static TileMapToolInput makeBrushInput( int32 x, int32 y )

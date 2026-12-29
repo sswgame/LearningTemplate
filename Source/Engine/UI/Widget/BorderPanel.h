@@ -49,8 +49,6 @@ namespace sw
         virtual const UIBrush& selectBackgroundBrush( [[maybe_unused]] UIStyleState styleStates ) const { return _background; }
 
     private:
-        friend struct BorderPanelTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 지금 쓰는 안쪽 여백입니다(`computeEffectiveStyle` 의 `_padding` — 스타일이 정했으면 그 값, 아니면 자기 필드 값). */
         float4 computeEffectivePadding() const;
 

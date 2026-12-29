@@ -7,16 +7,7 @@
 #include "Game/Samples/Hub/Shooter3D/ShooterGameModeComponent.h"
 
 #include "Framework/TestCaseRegistration.h"
-
-namespace sw
-{
-    /** @struct ShooterGameModeComponentTestAccess @brief `ShooterGameModeComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct ShooterGameModeComponentTestAccess
-    {
-        static bool hasKnownEffects( const AIDirectorProfile& profile, string_view profileName ) { return ShooterGameModeComponent::hasKnownEffects( profile, profileName ); }
-        static bool matchesSpawnTable( const SpawnTable& table, const vector<ShooterEnemyType>& listType, string_view tableName ) { return ShooterGameModeComponent::matchesSpawnTable( table, listType, tableName ); }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestShooterPacingProfile )
 
@@ -24,6 +15,16 @@ using namespace sw;
 
 namespace
 {
+    /** @struct ShooterGameModeComponentTestAccess @brief `ShooterGameModeComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct ShooterGameModeComponentTestAccess
+    {
+        static constexpr const utf8* kHasKnownEffects = "hasKnownEffects";
+        static constexpr const utf8* kMatchesSpawnTable = "matchesSpawnTable";
+
+        static bool hasKnownEffects( const AIDirectorProfile& profile, string_view profileName ) { return test::ReflectedMethod<bool( const AIDirectorProfile&, string_view )>::callStatic<ShooterGameModeComponent>( kHasKnownEffects, profile, profileName ); }
+        static bool matchesSpawnTable( const SpawnTable& table, const vector<ShooterEnemyType>& listType, string_view tableName ) { return test::ReflectedMethod<bool( const SpawnTable&, const vector<ShooterEnemyType>&, string_view )>::callStatic<ShooterGameModeComponent>( kMatchesSpawnTable, table, listType, tableName ); }
+    };
+
     /** @brief 조우 풀 하나 · 보상 풀 하나를 든 프로필 글입니다. 두 `%#` 는 조우 항목 · 보상 항목의 속성 글이다. */
     constexpr const utf8* kProfileFormat = R"(<AIDirector startPhase="BuildUp">
   <Phase id="BuildUp" spawnScale="1"><Exit to="Peak" minTime="5"/></Phase>

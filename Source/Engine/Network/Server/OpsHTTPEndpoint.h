@@ -21,6 +21,7 @@
 
 #include "Foundation/Network/NetAddress.h"
 #include "Foundation/Network/Transport/IStreamTransport.h"
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {
@@ -41,9 +42,11 @@ namespace sw
     };
 
     /** @class OpsHTTPEndpoint @brief 운영 HTTP 엔드포인트입니다. */
+    REFLECT( DevOnly )
     class SW_API OpsHTTPEndpoint final
     {
     public:
+        REFLECT_BODY( DevOnly );
         /** @param clock 요청 마감을 재는 시계입니다(`HTTPServer` 와 같다). */
         explicit OpsHTTPEndpoint( ClockReference clock );
         ~OpsHTTPEndpoint();
@@ -63,8 +66,6 @@ namespace sw
         [[nodiscard]] static bool isBindAllowedWithoutToken( const NetAddress& bindAddress ) { return bindAddress.isLoopbackOrPrivate(); }
 
     private:
-        friend struct OpsHTTPEndpointTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 서버 처리기입니다. I/O 스레드에서 불린다. */
         void onRequest( const HTTPServerRequest& request, HTTPServerResponse& outResponse );
 
@@ -73,6 +74,7 @@ namespace sw
          * @details 바인드는 기본값(루프백)이라 `Host` 는 이 기계 이름이어야 한다.
          * @return HTTP 상태 코드
          */
+        FUNCTION( DevOnly )
         static int32 makeResponse( string_view requestHead, const MetricRegistry& metricRegistry, const ServiceHealthRegistry* pHealthRegistry, MonotonicNanoseconds now,
                                    const SecretText& bearerToken, string& outResponse );
 
@@ -84,10 +86,12 @@ namespace sw
          * @param bearerToken 비지 않으면 요청 머리의 `Authorization: Bearer` 가 같아야 한다(길이에만 시간이 드는 비교). 틀리거나 없으면 `/metrics` 는 401,
          *                    탐침 경로(`/healthz` · `/readyz`)는 상태 코드와 짧은 글만 준다(kubelet 탐침은 비밀 머리를 실을 수 없어 서비스별 보고는 숨긴다)
          */
+        FUNCTION( DevOnly )
         static void respond( const HTTPServerRequest& request, const NetAddress& bindAddress, const MetricRegistry& metricRegistry, const ServiceHealthRegistry* pHealthRegistry,
                              MonotonicNanoseconds now, const SecretText& bearerToken, HTTPServerResponse& outResponse );
 
     private:
+        PROPERTY( NoSave )
         HTTPServer                             _server;
         OnceInit<OpsHTTPEndpointDesc>          _settings;
         OnceInit<const MetricRegistry*>        _pMetricRegistry;

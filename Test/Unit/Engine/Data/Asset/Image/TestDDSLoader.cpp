@@ -13,20 +13,24 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Data/Asset/Image/DDSFormatTestAccess.h"
-
-namespace sw
-{
-    /** @struct DDSLoaderTestAccess @brief `DDSLoader` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct DDSLoaderTestAccess
-    {
-        static span<const DDSLegacyFourCC>  getLegacyFourCCTable() { return DDSLoader::getLegacyFourCCTable(); }
-        static span<const DDSLegacyRGBMask> getLegacyRGBMaskTable() { return DDSLoader::getLegacyRGBMaskTable(); }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestDDSLoader )
 
 using namespace sw;
+
+namespace
+{
+    /** @struct DDSLoaderTestAccess @brief `DDSLoader` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct DDSLoaderTestAccess
+    {
+        static constexpr const utf8* kGetLegacyFourCCTable = "getLegacyFourCCTable";
+        static constexpr const utf8* kGetLegacyRGBMaskTable = "getLegacyRGBMaskTable";
+
+        static span<const DDSLegacyFourCC>  getLegacyFourCCTable() { return test::ReflectedMethod<span<const DDSLegacyFourCC>()>::callStatic<DDSLoader>( kGetLegacyFourCCTable ); }
+        static span<const DDSLegacyRGBMask> getLegacyRGBMaskTable() { return test::ReflectedMethod<span<const DDSLegacyRGBMask>()>::callStatic<DDSLoader>( kGetLegacyRGBMaskTable ); }
+    };
+} // namespace
 
 // DDSLoaderTest — DDS 머리 읽기: 쓰는 쪽(ImageFileWriter)과의 DX10 왕복, 옛 머리의 FourCC · D3DFMT 정수 · RGB 마스크가 가리키는 DXGI 형식,
 // 0 인 깊이 · 밉 수, 실패(짧음 · 마법 수 · 머리 크기 · 모르는 형식 · DX10 머리 잘림 · 픽셀 없음)는 출력을 비운다. 케이스 폴더에 파일 하나를 쓴다(nogpu).

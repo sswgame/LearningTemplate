@@ -23,6 +23,7 @@
 #include "Engine/Rendering/Graphics/Mesh/MeshVertex.h"
 
 #include "Foundation/Reflection/ReflectionEnumMacros.h"
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {
@@ -47,8 +48,10 @@ namespace sw
      * @details 역 바인드는 메시의 값이다(언리얼 Skeletal Mesh 의 Ref Skeleton · 유니티 `Mesh.bindposes`). 그래서 스켈레톤 한 벌을 비율이 다른 메시가 나눠 쓰고,
      *          메시 한 벌을 비율이 다른 스켈레톤 변형에 그릴 수 있다. 본 수는 이 목록의 길이이고, 스켈레톤보다 짧으면 앞쪽 본만 쓴다(변형이 뒤에 붙인 본).
      */
+    REFLECT( DevOnly )
     struct SW_API MeshSkinBinding
     {
+        REFLECT_BODY( DevOnly );
         /** @brief 본 배치를 따지지 않는 메시입니다(강체 사본 · 파괴 조각처럼 코드가 지은 것) — 본 수만 맞으면 어느 스켈레톤에도 걸린다. */
         static constexpr uint64 kAnyLayout = 0;
 
@@ -82,11 +85,10 @@ namespace sw
         static void skinVertex( const vector<float4x4>& listMatrix, const MeshSkinVertex& skin, MeshVertex& inoutVertex );
 
     private:
-        friend struct MeshSkinBindingTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 본 하나의 역 바인드가 허용 오차 안이면 true 입니다. 본 수가 같아야 합니다. */
         bool hasSameBone( const MeshSkinBinding& other, size_t boneIndex ) const;
         /** @brief 한 팔레트로 함께 그릴 수 있으면 true 입니다 — 본 수와 역 바인드가 허용 오차 안이고 본 배치가 같습니다(`kAnyLayout` 은 어느 배치와도 맞습니다). */
+        FUNCTION( DevOnly )
         bool matches( const MeshSkinBinding& other ) const;
     };
 
@@ -201,8 +203,10 @@ namespace sw
      *          굽기는 쿠킹(모델 임포트, `ModelImporter`)이 CPU 래스터로 한다(`bake`). 아틀라스 텍스처는 메시 옆 폴더의 DDS 두 장이다.
      *          사상 · 프레임 축 · 고르기 식은 셰이더(`impostor.hlsl`)와 같은 파일 `impostor_math.hlsli` 를 컴파일한다.
      */
+    REFLECT( DevOnly )
     struct SW_API MeshImpostor
     {
+        REFLECT_BODY( DevOnly );
         uint32  _framesPerAxis{ 0 };   ///< 한 축 프레임 수(짝수 — 꼭대기 바로 위 프레임이 없어 프레임 축이 늘 정해진다). 0 이면 임포스터가 없다
         uint32  _frameResolution{ 0 }; ///< 프레임 한 변 텍셀 수(2 의 거듭제곱)
         float3  _center{};             ///< 메시 공간 경계 구 중심(`Mesh::getLocalBoundsCenter` 와 같은 상자 중심)
@@ -284,16 +288,18 @@ namespace sw
         [[nodiscard]] static bool selectByScreenSize( bool bShowingImpostor, float32 screenSize, float32 threshold, float32 hysteresis );
 
     private:
-        friend struct MeshImpostorTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 아틀라스 한 변 텍셀 수입니다. */
+        FUNCTION( DevOnly )
         uint32 getAtlasSize() const { return _framesPerAxis * _frameResolution; }
         /** @brief 아틀라스 밉 수입니다(프레임 한 변이 `kMinMipFrameResolution` 이 될 때까지). */
+        FUNCTION( DevOnly )
         uint32 getMipCount() const;
         /** @brief 프레임 (@p frameX, @p frameY) 의 방향입니다(격자 꼭짓점 uv = 번호 / (N - 1)). */
-        [[nodiscard]] float3 computeFrameDirection( uint32 frameX, uint32 frameY ) const;
+        [[nodiscard]] FUNCTION( DevOnly )
+        float3 computeFrameDirection( uint32 frameX, uint32 frameY ) const;
         /** @brief `encodeHemisphereOctahedral` 의 역입니다(단위 벡터). */
-        [[nodiscard]] static float3 decodeHemisphereOctahedral( const float2& uv );
+        [[nodiscard]] FUNCTION( DevOnly )
+        static float3 decodeHemisphereOctahedral( const float2& uv );
     };
 
     /**
@@ -390,9 +396,11 @@ namespace sw
      * @brief 인덱스 삼각형 메시입니다 — 고유 정점(위치, 노멀, UV, 색)과 삼각형마다 정점 번호 셋(uint32)입니다. GPU 정점 버퍼는 렌더 프록시(`getRenderData`)가 든다.
      * @details 언리얼 · 유니티 · Godot 과 같이 모든 메시가 인덱스를 가진다(색인 없는 모드는 없다). 구간 · LOD 는 인덱스 범위이고, 스킨 · 모프 · VAT 는 고유 정점 번호다.
      */
+    REFLECT( DevOnly )
     class SW_API Mesh final
     {
     public:
+        REFLECT_BODY( DevOnly );
         /**
          * @brief 생성 키입니다. create() 만 만들 수 있습니다.
          * @details 생성자가 이 키를 요구하므로 `make_shared<Mesh>()` 도 스택의 `Mesh x;` 도 컴파일되지 않는다.
@@ -668,8 +676,6 @@ namespace sw
         MeshRenderData& getRenderData() const { return *_renderData; }
 
     private:
-        friend struct MeshTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 강체 스킨 원본 한 벌을 새로 짓습니다(`getOrCreateRigidSkinSource` 의 캐시가 없을 때 부른다). */
         static shared_ptr<Mesh> createRigidSkinSource( const Mesh& source );
         /** @brief 정점에서 경계 반지름을 다시 구합니다. */
@@ -701,6 +707,7 @@ namespace sw
          */
         void setImpostor( const MeshImpostor& impostor );
         /** @brief `.mesh` 파일 @p sourceAsset 에서 읽어 채울 빈 메시를 만듭니다. `ReleaseAfterUpload` 면 GPU 에 올린 뒤 CPU 정점을 놓고 필요할 때 이 파일을 다시 읽는다(메시 캐시가 부른다). */
+        FUNCTION( DevOnly )
         static shared_ptr<Mesh> createForAsset( const AssetID& sourceAsset, MeshCPUAccess cpuAccess );
 
     private:

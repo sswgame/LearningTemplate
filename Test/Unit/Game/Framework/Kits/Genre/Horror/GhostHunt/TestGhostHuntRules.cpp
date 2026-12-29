@@ -24,15 +24,7 @@
 #include "Unit/Engine/Data/Serialization/Serializer/StateBytesTestUtil.h"
 #include "Unit/Engine/Data/Serialization/Serializer/StateIOTestAccess.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
-
-namespace sw
-{
-    /** @struct GhostEncounterTestAccess @brief `GhostEncounter` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct GhostEncounterTestAccess
-    {
-        static bool isInCone( const GhostEncounter& self, const float3& eye, const float3& forward, const float3& position, bool bStrobe ) { return self.isInCone( eye, forward, position, bStrobe ); }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestGhostHuntRules )
 
@@ -43,6 +35,14 @@ using namespace sw;
 
 namespace
 {
+    /** @struct GhostEncounterTestAccess @brief `GhostEncounter` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct GhostEncounterTestAccess
+    {
+        static constexpr const utf8* kIsInCone = "isInCone";
+
+        static bool isInCone( const GhostEncounter& self, const float3& eye, const float3& forward, const float3& position, bool bStrobe ) { return test::ReflectedMethod<bool( const float3&, const float3&, const float3&, bool )>::call( self, kIsInCone, eye, forward, position, bStrobe ); }
+    };
+
     constexpr const utf8* kGhostHuntXML = R"(<GhostHunt currency="Souls">
   <Flashlight range="8" angle="28.64789" strobeRange="10" strobeAngle="40.107045" strobeCharge="1"/>
   <Vacuum range="4" stages="10 20" stageCosts="10" alignThreshold="0.7" alignBonus="2" surgeFill="1" surgeDamage="50" dragSpeed="2" dragReduction="0.5"/>

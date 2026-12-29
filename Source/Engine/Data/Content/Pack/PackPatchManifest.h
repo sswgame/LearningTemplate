@@ -18,6 +18,7 @@
 
 #include "Foundation/Network/Security/NetSecurityConstant.h"
 #include "Foundation/Reflection/ReflectionEnumMacros.h"
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {
@@ -110,8 +111,10 @@ namespace sw
      *          확인 비용이 색인 크기에만 비례하고 팩 크기 한도(예전 2 GiB)가 없다. 서명이 없는 목록은 시작 마운트가 신뢰 설정을 받았을 때만 거절한다.
      *          목록 판: 서명 글 머리 `SWPackPatch2`(예전 `packSHA256` 의 팩 전체 요약 목록은 서명이 맞지 않아 거절된다).
      */
+    REFLECT( DevOnly )
     struct SW_API PackPatchManifest
     {
+        REFLECT_BODY( DevOnly );
         string         _fromBuild{};       ///< 이 패치를 얹을 수 있는 빌드
         string         _toBuild{};         ///< 얹은 뒤의 빌드
         string         _packFileName{};    ///< 패치 팩 파일 이름(목록 파일과 같은 폴더)
@@ -151,13 +154,12 @@ namespace sw
         [[nodiscard]] static optional<PackIndexTrust> verify( INetSecurityProvider& provider, const NetPublicKey& publicKey, const PackPatchManifest& manifest, string_view sourceName );
 
     private:
-        friend struct PackPatchManifestTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /**
          * @brief 색인 요약과 서명 글의 꼴을 봅니다. 둘이 함께 있거나 함께 없어야 하고, 있으면 소문자 16 진 64 자 · 128 자여야 합니다. 목록을 읽을 때(`readFromBytes`) 부른다.
          * @param sourceName 오류에 적을 이름(파일 경로)입니다.
          */
-        [[nodiscard]] bool validateSignatureText( string_view sourceName ) const;
+        [[nodiscard]] FUNCTION( DevOnly )
+        bool validateSignatureText( string_view sourceName ) const;
     };
 
     /**

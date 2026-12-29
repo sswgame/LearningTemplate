@@ -14,6 +14,7 @@
 #include "Engine/Data/Asset/Cache/SharedAssetRef.h"
 
 #include "Foundation/Reflection/ReflectionEnumMacros.h"
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {
@@ -77,9 +78,11 @@ namespace sw::editor
      * @class RTSMapViewModel
      * @brief `SkirmishMap` 의 배치 · 시작 지점을 칸 단위로 고칩니다. 지형은 타일맵의 `cliff` · `water` 층이라 Tile Map 창이 칠한다.
      */
+    REFLECT( DevOnly )
     class RTSMapViewModel
     {
     public:
+        REFLECT_BODY( DevOnly );
         RTSMapViewModel();
         ~RTSMapViewModel();
 
@@ -95,15 +98,14 @@ namespace sw::editor
         void setOwner( int32 owner ) { _owner = owner; }
 
     private:
-        friend struct RTSMapViewModelTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         [[nodiscard]] RTSMapEditResult place( SkirmishMap& map, const RTSCatalog& catalog, const TileMapData& tileMap, const int2& cell ) const;
         /** @brief 씬이 적은 카탈로그 · 타일맵을 읽어 둡니다(경로와 타일맵 폴더가 그대로면 다시 읽지 않는다). 읽지 못하면 false 입니다. */
         [[nodiscard]] bool refreshAssets( string_view catalogPath, string_view tileMapPath );
         void               watchTileMapFolder();
         void               onTileMapFolderChanged() { _bTileMapStale = SW_TRUE; }
         /** @brief 지금 붓을 @p cell 에 적용합니다. 바꾸지 않았으면 `Ok` 가 아닌 까닭입니다. */
-        [[nodiscard]] RTSMapEditResult apply( SkirmishMap& map, const RTSCatalog& catalog, const TileMapData& tileMap, const int2& cell ) const;
+        [[nodiscard]] FUNCTION( DevOnly )
+        RTSMapEditResult apply( SkirmishMap& map, const RTSCatalog& catalog, const TileMapData& tileMap, const int2& cell ) const;
 
     private:
         SharedAssetRef<RTSCatalog> _catalog; ///< 다시 읽히면 새 판을 본다

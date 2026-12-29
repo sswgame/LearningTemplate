@@ -9,19 +9,19 @@
 
 #include "Framework/TestCaseRegistration.h"
 
-namespace sw::editor
+SW_TEST_FILE_BEGIN( TestEditorDragPayload )
+
+using namespace sw;
+using namespace sw::editor;
+
+namespace
 {
     /** @struct EditorPayloadTypeSetTestAccess @brief `EditorPayloadTypeSet` 의 비공개 함수와 값을 테스트에 엽니다. */
     struct EditorPayloadTypeSetTestAccess
     {
         static constexpr bool isEmpty( const EditorPayloadTypeSet& self ) { return self._bits == 0; }
     };
-} // namespace sw::editor
-
-SW_TEST_FILE_BEGIN( TestEditorDragPayload )
-
-using namespace sw;
-using namespace sw::editor;
+} // namespace
 
 /**
  * @brief [EditorDragPayloadTest] 받는 종류 집합은 적은 종류만 받는다 — 에셋 칸은 오브젝트를, 계층 행은 위젯 타입을 받지 않는다

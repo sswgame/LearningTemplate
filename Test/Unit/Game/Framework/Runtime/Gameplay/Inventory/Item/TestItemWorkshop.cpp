@@ -19,15 +19,10 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/TestTags.h"
 #include "Unit/Engine/Data/Serialization/Serializer/StateBytesTestUtil.h"
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 namespace sw
 {
-    /** @struct ItemWorkshopTestAccess @brief `ItemWorkshop` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct ItemWorkshopTestAccess
-    {
-        static InventoryCommandResult evaluateEvolve( const Inventory& bag, const Equipment& equipment, const hashed_string& equipSlot, int32 bagSlot, const hashed_string& targetID ) { return ItemWorkshop::evaluateEvolve( bag, equipment, equipSlot, bagSlot, targetID ); }
-    };
-
     /** @struct EquipmentTestAccess @brief `Equipment` 의 비공개 함수와 값을 테스트에 엽니다. */
     struct EquipmentTestAccess
     {
@@ -41,6 +36,14 @@ using namespace sw;
 
 namespace
 {
+    /** @struct ItemWorkshopTestAccess @brief `ItemWorkshop` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct ItemWorkshopTestAccess
+    {
+        static constexpr const utf8* kEvaluateEvolve = "evaluateEvolve";
+
+        static InventoryCommandResult evaluateEvolve( const Inventory& bag, const Equipment& equipment, const hashed_string& equipSlot, int32 bagSlot, const hashed_string& targetID ) { return test::ReflectedMethod<InventoryCommandResult( const Inventory&, const Equipment&, const hashed_string&, int32, const hashed_string& )>::callStatic<ItemWorkshop>( kEvaluateEvolve, bag, equipment, equipSlot, bagSlot, targetID ); }
+    };
+
     constexpr const utf8* kItemXML = R"(<ItemCatalog>
   <Item id="blade" slot="MainHand" sockets="Gem,Gem" enhance="Sure"><Stats attack="6"/><Salvage item="shard" count="2"/></Item>
   <Item id="plain_blade" slot="MainHand" sockets="Gem" enhance="Sure"/>

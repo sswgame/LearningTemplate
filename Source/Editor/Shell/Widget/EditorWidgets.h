@@ -1085,8 +1085,6 @@ namespace sw::editor
         }
 
     private:
-        friend struct EditorStyleVarTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         EditorStyleVar( int32 index, float32 x, float32 y, uint8 bVec2 )
             : _index{ index }
             , _x{ x }

@@ -11,17 +11,7 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Rendering/Graphics/RHI/FakeRHIDevice.h"
-
-namespace sw
-{
-    /** @struct LensFlareSpriteBufferTestAccess @brief `LensFlareSpriteBuffer` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct LensFlareSpriteBufferTestAccess
-    {
-        static bool    projectLight( const LensFlareRequest& request, const float4x4& viewProj, float3& outNdcDepth ) { return LensFlareSpriteBuffer::projectLight( request, viewProj, outNdcDepth ); }
-        static float32 computeEdgeFade( const float2& ndc, float32 edgeFade ) { return LensFlareSpriteBuffer::computeEdgeFade( ndc, edgeFade ); }
-        static float2  computeElementCenter( const float2& lightNdc, float32 axisPosition ) { return LensFlareSpriteBuffer::computeElementCenter( lightNdc, axisPosition ); }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestLensFlare )
 
@@ -29,6 +19,18 @@ using namespace sw;
 
 namespace
 {
+    /** @struct LensFlareSpriteBufferTestAccess @brief `LensFlareSpriteBuffer` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct LensFlareSpriteBufferTestAccess
+    {
+        static constexpr const utf8* kProjectLight = "projectLight";
+        static constexpr const utf8* kComputeEdgeFade = "computeEdgeFade";
+        static constexpr const utf8* kComputeElementCenter = "computeElementCenter";
+
+        static bool    projectLight( const LensFlareRequest& request, const float4x4& viewProj, float3& outNdcDepth ) { return test::ReflectedMethod<bool( const LensFlareRequest&, const float4x4&, float3& )>::callStatic<LensFlareSpriteBuffer>( kProjectLight, request, viewProj, outNdcDepth ); }
+        static float32 computeEdgeFade( const float2& ndc, float32 edgeFade ) { return test::ReflectedMethod<float32( const float2&, float32 )>::callStatic<LensFlareSpriteBuffer>( kComputeEdgeFade, ndc, edgeFade ); }
+        static float2  computeElementCenter( const float2& lightNdc, float32 axisPosition ) { return test::ReflectedMethod<float2( const float2&, float32 )>::callStatic<LensFlareSpriteBuffer>( kComputeElementCenter, lightNdc, axisPosition ); }
+    };
+
     struct LensFlareTestUtil
     {
         /** @brief 가림 깊이 여유입니다(셰이더 kLensFlareDepthBias 와 같은 값). */

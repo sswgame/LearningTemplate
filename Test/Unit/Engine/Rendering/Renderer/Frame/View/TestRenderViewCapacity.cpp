@@ -5,21 +5,24 @@
 #include "Engine/Rendering/Renderer/Frame/View/RenderViewCollector.h"
 
 #include "Framework/TestCaseRegistration.h"
-
-namespace sw
-{
-    /** @struct RenderViewCollectorTestAccess @brief `RenderViewCollector` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct RenderViewCollectorTestAccess
-    {
-        static bool isValidMaxExtraViewCount( uint32 count ) { return RenderViewCollector::isValidMaxExtraViewCount( count ); }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestRenderViewCapacity )
 
 // 추가 뷰 자리 수(RN-16) — 설정 파일(EngineConfig `_render._maxExtraViewCount`)이 정본이고, 구조 상한(`kExtraRenderViewCapacity`)을 넘거나 0 이면 쓰지 않는다.
 
 using namespace sw;
+
+namespace
+{
+    /** @struct RenderViewCollectorTestAccess @brief `RenderViewCollector` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct RenderViewCollectorTestAccess
+    {
+        static constexpr const utf8* kIsValidMaxExtraViewCount = "isValidMaxExtraViewCount";
+
+        static bool isValidMaxExtraViewCount( uint32 count ) { return test::ReflectedMethod<bool( uint32 )>::callStatic<RenderViewCollector>( kIsValidMaxExtraViewCount, count ); }
+    };
+} // namespace
 
 /** @brief [RenderViewCapacityTest] 자리 수는 1 ~ 구조 상한만 받는다(0 은 빠진 값이다 — 기본값으로 대신하지 않는다) */
 SW_TEST_CASE( RenderViewCapacityTest, MaxExtraViewCountRange )

@@ -170,15 +170,15 @@ namespace sw
         int32 getPendingCount() const { return _store.getOpenCount(); }
 
     private:
-        friend struct ServerDirectoryLogicTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         void                   startReload( UnixMilliseconds now );
         void                   markStatusIfChanged( UnixMilliseconds now );
         uint64                 computeVisibleHash( UnixMilliseconds now ) const;
         ServerDirectoryReader* findReader( string_view type ) const;
         void                   submitWrite( ServiceAuditedWrite&& job, uint64 requestTag );
-        void                   setMaintenance( const MaintenanceSpan& window, const ServiceOperator& instigator, string_view memo, UnixMilliseconds now, uint64 requestTag );
-        void                   postAnnouncement( const ServiceAnnouncement& announcement, const ServiceOperator& instigator, UnixMilliseconds now, uint64 requestTag );
+        FUNCTION( DevOnly )
+        void applyMaintenance( const MaintenanceSpan& window, const ServiceOperator& instigator, string_view memo, UnixMilliseconds now, uint64 requestTag );
+        FUNCTION( DevOnly )
+        void applyAnnouncement( const ServiceAnnouncement& announcement, const ServiceOperator& instigator, UnixMilliseconds now, uint64 requestTag );
 
     private:
         vector<unique_ptr<ServerDirectoryReader>>       _listReader;

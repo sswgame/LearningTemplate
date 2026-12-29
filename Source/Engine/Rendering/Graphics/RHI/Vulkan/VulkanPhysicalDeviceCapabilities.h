@@ -14,14 +14,18 @@
 #include "Engine/Rendering/Graphics/RHI/RHIConstants.h"
 #include "Engine/Rendering/Graphics/Shader/Binding/ShaderBindingSlots.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw
 {
     /**
      * @struct VulkanPhysicalDeviceCapabilities
      * @brief 물리 장치 하나의 한도 · 서브그룹 · 드라이버 값입니다(`VulkanRHIDevice::pickPhysicalDevice` · `createLogicalDevice` 가 채운다).
      */
+    REFLECT( DevOnly )
     struct VulkanPhysicalDeviceCapabilities
     {
+        REFLECT_BODY( DevOnly );
         static constexpr uint32 kShaderStageCompute     = 0x00000020;  ///< VK_SHADER_STAGE_COMPUTE_BIT
         static constexpr uint32 kSubgroupBasic          = 0x00000001;  ///< VK_SUBGROUP_FEATURE_BASIC_BIT
         static constexpr uint32 kSubgroupBallot         = 0x00000008;  ///< VK_SUBGROUP_FEATURE_BALLOT_BIT
@@ -136,14 +140,13 @@ namespace sw
         }
 
     private:
-        friend struct VulkanPhysicalDeviceCapabilitiesTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /**
          * @brief 상수 버퍼 오프셋(링 칸 · 페이지 구간, 모두 `constant::render::kConstantBufferAlignment` 배수)을 동적 오프셋으로 받는 장치인지입니다.
          * @details 동적 오프셋은 minUniformBufferOffsetAlignment 의 배수여야 한다(VUID-vkCmdBindDescriptorSets-pDynamicOffsets-01971). 명세가 그 값을 256 이하의 2 의 거듭제곱으로 묶지만
          *          엔진 정렬이 그것을 나누는지는 장치 값으로 본다(GL 의 GL_UNIFORM_BUFFER_OFFSET_ALIGNMENT 검사와 같은 자리).
          */
-        [[nodiscard]] bool isConstantBufferAlignmentAccepted() const
+        [[nodiscard]] FUNCTION( DevOnly )
+        bool isConstantBufferAlignmentAccepted() const
         {
             return _minUniformBufferOffsetAlignment != 0 && constant::render::kConstantBufferAlignment % _minUniformBufferOffsetAlignment == 0;
         }

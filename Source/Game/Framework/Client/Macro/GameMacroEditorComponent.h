@@ -82,13 +82,12 @@ namespace sw
         bool cycleStepAttribute( const hashed_string& id, int32 argument );
 
     private:
-        friend struct GameMacroEditorComponentTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 고른 매크로입니다. 고른 것이 없으면 첫 매크로를 고릅니다. */
         const GameMacro* selectCurrent( const GameMacroComponent& macros );
         /** @brief 고른 매크로를 빈 퀵슬롯(지금 쪽)에 올립니다. */
         [[nodiscard]] bool assignToQuickSlot( const hashed_string& name );
         /** @brief 지금 줄 목록을 만듭니다. */
+        FUNCTION( DevOnly )
         void populateRows( vector<PanelRow>& outListRow );
 
     private:

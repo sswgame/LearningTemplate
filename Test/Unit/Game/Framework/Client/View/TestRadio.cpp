@@ -6,17 +6,21 @@
 #include "Game/Framework/Client/View/RadioComponent.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
-namespace sw
+SW_TEST_FILE_BEGIN( TestRadio )
+using namespace sw;
+
+namespace
 {
     /** @struct RadioComponentTestAccess @brief `RadioComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
     struct RadioComponentTestAccess
     {
-        static int32 computeNextStation( int32 station, int32 stationCount ) { return RadioComponent::computeNextStation( station, stationCount ); }
-    };
-} // namespace sw
+        static constexpr const utf8* kComputeNextStation = "computeNextStation";
 
-SW_TEST_FILE_BEGIN( TestRadio )
+        static int32 computeNextStation( int32 station, int32 stationCount ) { return test::ReflectedMethod<int32( int32, int32 )>::callStatic<RadioComponent>( kComputeNextStation, station, stationCount ); }
+    };
+} // namespace
 
 SW_TEST_CASE( Radio, DialWithoutStationsStaysOff )
 {
@@ -28,9 +32,9 @@ SW_TEST_CASE( Radio, DialWithoutStationsStaysOff )
 
 SW_TEST_CASE( Radio, DialWrapsBackToOffAfterTheLastStation )
 {
-    SW_EXPECT_EQUAL( sw::RadioComponentTestAccess::computeNextStation( 0, 4 ), 1 );
-    SW_EXPECT_EQUAL( sw::RadioComponentTestAccess::computeNextStation( 3, 4 ), 4 );
-    SW_EXPECT_EQUAL( sw::RadioComponentTestAccess::computeNextStation( 4, 4 ), 0 );
+    SW_EXPECT_EQUAL( RadioComponentTestAccess::computeNextStation( 0, 4 ), 1 );
+    SW_EXPECT_EQUAL( RadioComponentTestAccess::computeNextStation( 3, 4 ), 4 );
+    SW_EXPECT_EQUAL( RadioComponentTestAccess::computeNextStation( 4, 4 ), 0 );
 }
 
 SW_TEST_FILE_END()

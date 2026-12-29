@@ -4,20 +4,23 @@
 #include "Editor/Shell/Input/Model/EditorShortcutMap.h"
 
 #include "Framework/TestCaseRegistration.h"
-
-namespace sw::editor
-{
-    /** @struct HeldKeyForwarderTestAccess @brief `HeldKeyForwarder` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct HeldKeyForwarderTestAccess
-    {
-        static const vector<Key>& getHeldKeys( const HeldKeyForwarder& self ) { return self._listHeldKey; }
-    };
-} // namespace sw::editor
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
 SW_TEST_FILE_BEGIN( TestHeldKeyForwarder )
 
 using namespace sw;
 using namespace sw::editor;
+
+namespace
+{
+    /** @struct HeldKeyForwarderTestAccess @brief `HeldKeyForwarder` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct HeldKeyForwarderTestAccess
+    {
+        static constexpr const utf8* kListHeldKeyField = "_listHeldKey";
+
+        static const vector<Key>& getHeldKeys( const HeldKeyForwarder& self ) { return test::ReflectedFieldRead::readReference<vector<Key>>( self, kListHeldKeyField ); }
+    };
+} // namespace
 
 /**
  * @brief [DetachedKeyForwarderTest] 자동 반복 누름이 여럿 와도 누른 키는 한 번만 들고, 뗌을 넣으면 빠지며, 넘기기를 멈추면 새 사건은 버리고 남은 키를 뗀다

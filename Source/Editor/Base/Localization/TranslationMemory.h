@@ -59,9 +59,11 @@ namespace sw
      * @class TranslationMemory
      * @brief 문화권 하나의 원문 → 번역 쌍입니다. `<TranslationMemory culture="ko"><entries><entry source="…" text="…" /></entries></TranslationMemory>`
      */
+    REFLECT( DevOnly )
     class SW_EDITOR_API TranslationMemory
     {
     public:
+        REFLECT_BODY( DevOnly );
         static constexpr const utf8* kExtension = ".tm.xml";
         /** @brief 이 에셋 종류의 접미사입니다(종류 표 `AssetTypeRegistry`). */
         static constexpr AssetSuffix kArrAssetSuffix[] = {
@@ -87,14 +89,14 @@ namespace sw
         void setCulture( string_view culture );
 
     private:
-        friend struct TranslationMemoryTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 0..1 유사도입니다. 1 - 편집 거리 / 긴 쪽 글자 수(UTF-8 글자 단위)로 계산합니다. */
+        FUNCTION( DevOnly )
         static float32 computeSimilarity( string_view lhs, string_view rhs );
         /** @brief 글을 읽습니다. 틀리면 그 까닭이고 내용은 그대로입니다. */
-        [[nodiscard]] expected<void> loadFromDetachedText( string_view xmlText, string_view sourceName );
+        [[nodiscard]] FUNCTION( DevOnly )
+        expected<void> loadFromDetachedText( string_view xmlText, string_view sourceName );
 
-    private:
+    public:
         /** @brief 원문 하나의 번역과 그 원문의 정규화 글입니다. 정규화는 넣을 때 한 번 한다 — 퍼지 찾기가 키마다 모든 쌍을 다시 정규화하지 않게. */
         struct Entry
         {
@@ -103,7 +105,9 @@ namespace sw
         };
 
     private:
-        string             _culture;
+        PROPERTY( NoSave )
+        string _culture;
+        PROPERTY( NoSave )
         map<string, Entry> _mapSourceToText;
     };
 } // namespace sw

@@ -23,23 +23,12 @@
 #include "Unit/Engine/Data/Reflection/TypeInfoTestAccess.h"
 #include "Unit/Engine/Data/Reflection/TypeRegistryTestAccess.h"
 #include "Unit/Engine/Data/Serialization/Serializer/ArchiveTestAccess.h"
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 #include <limits>
 
 namespace sw
 {
-    /** @struct PropertyRoleUtilTestAccess @brief `PropertyRoleUtil` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct PropertyRoleUtilTestAccess
-    {
-        static void blendProperties( const TypeInfo& type, ObjectAddress from, ObjectAddress to, float32 alpha, MutableObjectAddress out, const TypeRegistry& registry ) { PropertyRoleUtil::blendProperties( type, from, to, alpha, out, registry ); }
-    };
-
-    /** @struct ReflectBuiltinTraitTableTestAccess @brief `ReflectBuiltinTraitTable` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct ReflectBuiltinTraitTableTestAccess
-    {
-        static constexpr bool hasStateHandHandler( const ReflectBuiltinIndex builtinIndex ) { return ReflectBuiltinTraitTable::hasStateHandHandler( builtinIndex ); }
-    };
-
     /** @struct ContainerWrapperOfTestAccess @brief `ContainerWrapperOf` 의 비공개 함수와 값을 테스트에 엽니다. */
     struct ContainerWrapperOfTestAccess
     {
@@ -52,6 +41,26 @@ namespace sw
 } // namespace sw
 
 SW_TEST_FILE_BEGIN( TestReflectionPropertyRoles )
+using namespace sw;
+
+namespace
+{
+    /** @struct PropertyRoleUtilTestAccess @brief `PropertyRoleUtil` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct PropertyRoleUtilTestAccess
+    {
+        static constexpr const utf8* kBlendProperties = "blendProperties";
+
+        static void blendProperties( const TypeInfo& type, ObjectAddress from, ObjectAddress to, float32 alpha, MutableObjectAddress out, const TypeRegistry& registry ) { test::ReflectedMethod<void( const TypeInfo&, ObjectAddress, ObjectAddress, float32, MutableObjectAddress, const TypeRegistry& )>::callStatic<PropertyRoleUtil>( kBlendProperties, type, from, to, alpha, out, registry ); }
+    };
+
+    /** @struct ReflectBuiltinTraitTableTestAccess @brief `ReflectBuiltinTraitTable` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct ReflectBuiltinTraitTableTestAccess
+    {
+        static constexpr const utf8* kHasStateHandHandler = "hasStateHandHandler";
+
+        static constexpr bool hasStateHandHandler( const ReflectBuiltinIndex builtinIndex ) { return test::ReflectedMethod<bool( ReflectBuiltinIndex )>::callStatic<ReflectBuiltinTraitTable>( kHasStateHandHandler, builtinIndex ); }
+    };
+} // namespace
 
 // ReflectionPropertyRoleTest — 역할 플래그. 네트워크(Replicated · RepNotify) · 세이브(SaveGame) · 시퀀서(Interp)가 읽는 프로퍼티 메타.
 
@@ -380,7 +389,7 @@ SW_TEST_CASE( ReflectionPropertyRoleTest, BlendPropertiesMixesBlendableValuesAnd
 
     sw::PropertyRoleSubject out;
     out._heroName = "untouched";
-    sw::PropertyRoleUtilTestAccess::blendProperties( *pType, sw::ObjectAddress{ &from }, sw::ObjectAddress{ &to }, 0.5f, sw::MutableObjectAddress{ &out }, sw::engine::EngineScopeUtil::getSubsystem<sw::TypeRegistry>() );
+    PropertyRoleUtilTestAccess::blendProperties( *pType, sw::ObjectAddress{ &from }, sw::ObjectAddress{ &to }, 0.5f, sw::MutableObjectAddress{ &out }, sw::engine::EngineScopeUtil::getSubsystem<sw::TypeRegistry>() );
     SW_EXPECT_NEAR( 0.5f, out._opacity, 1e-6f );
     SW_EXPECT_EQUAL( 5, out._step );
     SW_EXPECT_EQUAL( 20, out._health ); // `Interp` 를 적지 않았어도 섞을 수 있는 형식의 칸은 섞는다
@@ -500,7 +509,7 @@ SW_TEST_CASE( ReflectionPropertyRoleTest, StateRowsHaveOneHandHandlerList )
         const sw::ReflectBuiltinTraits traits       = sw::ReflectBuiltinTraitTable::get( builtinIndex );
         const sw::hashed_string&       typeName     = sw::ReflectBuiltinInfo::getBuiltinTypeName( builtinIndex );
         SW_EXPECT_TRUE_MSG( sw::ReflectBuiltinTraitTable::isStateCarried( builtinIndex ), typeName.c_str() );
-        if ( sw::ReflectBuiltinTraitTableTestAccess::hasStateHandHandler( builtinIndex ) )
+        if ( ReflectBuiltinTraitTableTestAccess::hasStateHandHandler( builtinIndex ) )
             SW_EXPECT_TRUE_MSG( traits.hasRole( sw::ReflectBuiltinRole::State ) && traits._layout == sw::ReflectBuiltinLayout::None, typeName.c_str() );
         if ( traits._layout == sw::ReflectBuiltinLayout::Ticks )
             SW_EXPECT_FALSE_MSG( traits.hasRole( sw::ReflectBuiltinRole::State ), typeName.c_str() );

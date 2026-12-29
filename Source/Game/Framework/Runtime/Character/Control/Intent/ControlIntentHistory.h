@@ -19,6 +19,7 @@
 
 #include "Foundation/Base/ComponentHandle.h"
 #include "Foundation/Reflection/ReflectionEnumMacros.h"
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {
@@ -59,9 +60,11 @@ namespace sw
      *          언리얼의 `FSavedMove` 목록과 유니티 Netcode 의 `ICommandData` 버퍼에 해당하며, 입력 층 녹화(`ReplayRawInputTrack`)와 달리 키 바인딩과 무관하다.
      *          게임 스레드에서만 써야 한다.
      */
+    REFLECT( DevOnly )
     class SW_GAME_API ControlIntentHistory
     {
     public:
+        REFLECT_BODY( DevOnly );
         static constexpr int32 kDefaultCapacityTicks = 3600; ///< 폰마다 기본 링 버퍼 크기. 60 Hz 로 1 분이다
         static constexpr int32 kMaxTrackCount        = 4096; ///< 파일 하나의 폰 수 상한(깨진 덩이를 큰 할당으로 읽지 않게)
         static constexpr int32 kMaxNameBytes         = 256;  ///< 폰 이름 바이트 상한
@@ -111,8 +114,6 @@ namespace sw
         static uint32 computeOldestTick( const ControlIntentTrack& track );
 
     private:
-        friend struct ControlIntentHistoryTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 트랙 @p trackIndex 에 @p tick 의도를 잇거나(다음 틱) 그 틱부터 다시 쌓습니다. */
         void appendTick( int32 trackIndex, uint32 tick, const ControlIntent& intent );
         /** @brief 기록을 모두 비웁니다. 고리 크기는 그대로입니다. */
@@ -121,6 +122,7 @@ namespace sw
     private:
         vector<ControlIntentTrack>   _listTrack;
         unordered_map<uint64, int32> _mapComponentIDToTrack; ///< 기록한 폰의 컴포넌트 id 에서 트랙 인덱스로 가는 맵
-        int32                        _capacityTicks;
+        PROPERTY( NoSave )
+        int32 _capacityTicks;
     };
 } // namespace sw

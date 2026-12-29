@@ -6,16 +6,7 @@
 #include "Game/Framework/Kits/Feature/Online/Economy/Runtime/OfferCatalog.h"
 
 #include "Framework/TestCaseRegistration.h"
-
-namespace sw
-{
-    /** @struct EconomyShopPurchaseProviderTestAccess @brief `EconomyShopPurchaseProvider` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct EconomyShopPurchaseProviderTestAccess
-    {
-        static bool               tryMakeOffer( const OfferDef& def, ShopOffer& outOffer ) { return EconomyShopPurchaseProvider::tryMakeOffer( def, outOffer ); }
-        static ShopPurchaseStatus evaluateReply( const OfferDef& def, int32 count, const vector<LedgerBalance>& listBefore, const OnlineResult<EconomyPurchaseReply>& result ) { return EconomyShopPurchaseProvider::evaluateReply( def, count, listBefore, result ); }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestEconomyShopProvider )
 
@@ -23,6 +14,16 @@ using namespace sw;
 
 namespace
 {
+    /** @struct EconomyShopPurchaseProviderTestAccess @brief `EconomyShopPurchaseProvider` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct EconomyShopPurchaseProviderTestAccess
+    {
+        static constexpr const utf8* kTryMakeOffer = "tryMakeOffer";
+        static constexpr const utf8* kEvaluateReply = "evaluateReply";
+
+        static bool               tryMakeOffer( const OfferDef& def, ShopOffer& outOffer ) { return test::ReflectedMethod<bool( const OfferDef&, ShopOffer& )>::callStatic<EconomyShopPurchaseProvider>( kTryMakeOffer, def, outOffer ); }
+        static ShopPurchaseStatus evaluateReply( const OfferDef& def, int32 count, const vector<LedgerBalance>& listBefore, const OnlineResult<EconomyPurchaseReply>& result ) { return test::ReflectedMethod<ShopPurchaseStatus( const OfferDef&, int32, const vector<LedgerBalance>&, const OnlineResult<EconomyPurchaseReply>& )>::callStatic<EconomyShopPurchaseProvider>( kEvaluateReply, def, count, listBefore, result ); }
+    };
+
     /** @brief 금화 100 으로 보석 1 을 사는 상품입니다. */
     OfferDef makeGemOffer()
     {

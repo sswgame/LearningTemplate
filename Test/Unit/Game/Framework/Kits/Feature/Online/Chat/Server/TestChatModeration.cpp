@@ -9,15 +9,7 @@
 #include "Game/Framework/Kits/Feature/Online/Chat/Server/ChatWordFilter.h"
 
 #include "Framework/TestCaseRegistration.h"
-
-namespace sw
-{
-    /** @struct ChatWordFilterTestAccess @brief `ChatWordFilter` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct ChatWordFilterTestAccess
-    {
-        static int32 initialize( ChatWordFilter& self, const vector<string>& listWord, ChatFilterMode mode, const ChatTextNormalizer& normalizer ) { return self.initialize( listWord, mode, normalizer ); }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestChatModeration )
 
@@ -25,6 +17,14 @@ using namespace sw;
 
 namespace
 {
+    /** @struct ChatWordFilterTestAccess @brief `ChatWordFilter` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct ChatWordFilterTestAccess
+    {
+        static constexpr const utf8* kInitialize = "initialize";
+
+        static int32 initialize( ChatWordFilter& self, const vector<string>& listWord, ChatFilterMode mode, const ChatTextNormalizer& normalizer ) { return test::ReflectedMethod<int32( const vector<string>&, ChatFilterMode, const ChatTextNormalizer& )>::call( self, kInitialize, listWord, mode, normalizer ); }
+    };
+
     /** @brief 운영 서버가 쓰는 건너뛸 글자 파일로 만든 정규화입니다. */
     const ChatTextNormalizer& getNormalizer()
     {

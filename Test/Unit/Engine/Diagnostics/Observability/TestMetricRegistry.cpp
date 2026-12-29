@@ -8,19 +8,27 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/ThreadTestAccess.h"
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
 #include <limits>
 
-namespace sw
+SW_TEST_FILE_BEGIN( TestMetricRegistry )
+
+using namespace sw;
+
+namespace
 {
     /** @struct MetricRegistryTestAccess @brief `MetricRegistry` 의 비공개 함수와 값을 테스트에 엽니다. */
     struct MetricRegistryTestAccess
     {
+        static constexpr const utf8* kMutexField = "_mutex";
+        static constexpr const utf8* kListFamilyField = "_listFamily";
+
         static int32 getSeriesCount( const MetricRegistry& self )
         {
-            ScopedLock<mutex> lock{ self._mutex };
+            ScopedLock<mutex> lock{ const_cast<mutex&>( test::ReflectedFieldRead::readReference<mutex>( self, kMutexField ) ) };
             int32             seriesCount = 0;
-            for ( const unique_ptr<MetricRegistry::Family>& family : self._listFamily )
+            for ( const unique_ptr<MetricRegistry::Family>& family : test::ReflectedFieldRead::readReference<vector<unique_ptr<MetricRegistry::Family>>>( self, kListFamilyField ) )
             {
                 seriesCount += static_cast<int32>( family->_listSeries.size() );
             }
@@ -31,16 +39,11 @@ namespace sw
     /** @struct MetricHistogramTestAccess @brief `MetricHistogram` 의 비공개 함수와 값을 테스트에 엽니다. */
     struct MetricHistogramTestAccess
     {
-        static uint64 getCount( const MetricHistogram& self ) { return self._count.load( std::memory_order_relaxed ); }
+        static constexpr const utf8* kCountField = "_count";
+
+        static uint64 getCount( const MetricHistogram& self ) { return test::ReflectedFieldRead::readReference<atomic<uint64>>( self, kCountField ).load( std::memory_order_relaxed ); }
     };
-} // namespace sw
 
-SW_TEST_FILE_BEGIN( TestMetricRegistry )
-
-using namespace sw;
-
-namespace
-{
     vector<MetricLabel> makeOneLabel( const utf8* pName, const utf8* pValue )
     {
         vector<MetricLabel> listLabel( 1 );

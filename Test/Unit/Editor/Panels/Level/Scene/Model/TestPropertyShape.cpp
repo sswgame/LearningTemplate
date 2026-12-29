@@ -27,21 +27,24 @@
 #include "Foundation/Reflection/TypeRegistry.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Core/Math/RayTestInput.h"
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
-namespace sw::editor
+SW_TEST_FILE_BEGIN( TestPropertyShape )
+using namespace sw;
+using namespace sw::editor;
+
+namespace
 {
     /** @struct PropertyShapeHandleViewModelTestAccess @brief `PropertyShapeHandleViewModel` 의 비공개 함수와 값을 테스트에 엽니다. */
     struct PropertyShapeHandleViewModelTestAccess
     {
-        static bool                    applyDrag( Component& component, const PropertyShapeHandle& handle, const Ray& ray, const TypeRegistry& registry ) { return PropertyShapeHandleViewModel::applyDrag( component, handle, ray, registry ); }
-        static PropertyShapeDragResult computeDragResult( bool bCommit, bool bChanged, bool bSnapshot, EditorSceneEditRoute route, bool bObjectAlive ) { return PropertyShapeHandleViewModel::computeDragResult( bCommit, bChanged, bSnapshot, route, bObjectAlive ); }
+        static constexpr const utf8* kApplyDrag = "applyDrag";
+        static constexpr const utf8* kComputeDragResult = "computeDragResult";
+
+        static bool                    applyDrag( Component& component, const PropertyShapeHandle& handle, const Ray& ray, const TypeRegistry& registry ) { return test::ReflectedMethod<bool( Component&, const PropertyShapeHandle&, const Ray&, const TypeRegistry& )>::callStatic<PropertyShapeHandleViewModel>( kApplyDrag, component, handle, ray, registry ); }
+        static PropertyShapeDragResult computeDragResult( bool bCommit, bool bChanged, bool bSnapshot, EditorSceneEditRoute route, bool bObjectAlive ) { return test::ReflectedMethod<PropertyShapeDragResult( bool, bool, bool, EditorSceneEditRoute, bool )>::callStatic<PropertyShapeHandleViewModel>( kComputeDragResult, bCommit, bChanged, bSnapshot, route, bObjectAlive ); }
     };
-} // namespace sw::editor
 
-SW_TEST_FILE_BEGIN( TestPropertyShape )
-
-namespace
-{
     using sw::editor::PropertyShapeHandle;
     using sw::editor::PropertyShapeHandleType;
     using sw::editor::PropertyShapeType;
@@ -291,14 +294,14 @@ SW_TEST_CASE( PropertyShapeTest, ApplyDragWritesOnlyThePickedPoint )
 
     const sw::TypeRegistry& registry = sw::editor::PropertyGridViewModel::getTypeRegistry();
     const sw::Ray           down     = sw::test::RayTestInput::makeToward( sw::float3{ 5.0f, 10.0f, 1.0f }, sw::float3{ 5.0f, 0.0f, 1.0f } );
-    SW_EXPECT_TRUE( sw::editor::PropertyShapeHandleViewModelTestAccess::applyDrag( *pWater, listHandle[1], down, registry ) );
+    SW_EXPECT_TRUE( PropertyShapeHandleViewModelTestAccess::applyDrag( *pWater, listHandle[1], down, registry ) );
     SW_EXPECT_NEAR( 0.0f, pWater->getRiverPoints()[0]._x, Internal::kTolerance );
     SW_EXPECT_NEAR( 5.0f, pWater->getRiverPoints()[1]._x, Internal::kTolerance );
     SW_EXPECT_NEAR( 1.0f, pWater->getRiverPoints()[1]._z, Internal::kTolerance );
 
     PropertyShapeHandle gone = listHandle[1];
     gone._elementIndex       = 5;
-    SW_EXPECT_FALSE( sw::editor::PropertyShapeHandleViewModelTestAccess::applyDrag( *pWater, gone, down, registry ) );
+    SW_EXPECT_FALSE( PropertyShapeHandleViewModelTestAccess::applyDrag( *pWater, gone, down, registry ) );
 }
 
 /**
@@ -372,9 +375,9 @@ SW_TEST_CASE( PropertyShapeTest, ApplyDragWritesThroughThePropertyEditRequest )
 
     const sw::TypeRegistry& registry = sw::editor::PropertyGridViewModel::getTypeRegistry();
     const sw::Ray           down     = sw::test::RayTestInput::makeToward( sw::float3{ 6.0f, 10.0f, 0.0f }, sw::float3{ 6.0f, 0.0f, 0.0f } );
-    SW_EXPECT_TRUE( sw::editor::PropertyShapeHandleViewModelTestAccess::applyDrag( *pLight, *pPlusX, down, registry ) );
+    SW_EXPECT_TRUE( PropertyShapeHandleViewModelTestAccess::applyDrag( *pLight, *pPlusX, down, registry ) );
     SW_EXPECT_NEAR( 6.0f, pLight->getRadius(), Internal::kTolerance );
-    SW_EXPECT_FALSE( sw::editor::PropertyShapeHandleViewModelTestAccess::applyDrag( *pLight, *pPlusX, down, registry ) );
+    SW_EXPECT_FALSE( PropertyShapeHandleViewModelTestAccess::applyDrag( *pLight, *pPlusX, down, registry ) );
 }
 
 /**
@@ -916,13 +919,13 @@ SW_TEST_CASE( PropertyShapeTest, ChangedDragThatCannotBeRecordedIsLost )
     using sw::editor::PropertyShapeDragResult;
     using sw::editor::PropertyShapeHandleViewModel;
     using Route = sw::editor::EditorSceneEditRoute;
-    SW_EXPECT_TRUE( sw::editor::PropertyShapeHandleViewModelTestAccess::computeDragResult( true, true, true, Route::Record, true ) == PropertyShapeDragResult::Record );
-    SW_EXPECT_TRUE( sw::editor::PropertyShapeHandleViewModelTestAccess::computeDragResult( true, true, false, Route::Record, true ) == PropertyShapeDragResult::Lost );
-    SW_EXPECT_TRUE( sw::editor::PropertyShapeHandleViewModelTestAccess::computeDragResult( true, true, true, Route::Refused, true ) == PropertyShapeDragResult::Lost );
-    SW_EXPECT_TRUE( sw::editor::PropertyShapeHandleViewModelTestAccess::computeDragResult( true, true, true, Route::PlayCopy, true ) == PropertyShapeDragResult::Lost ); // 끄는 중에 플레이가 시작됐다
-    SW_EXPECT_TRUE( sw::editor::PropertyShapeHandleViewModelTestAccess::computeDragResult( false, true, true, Route::Refused, true ) == PropertyShapeDragResult::Lost );
-    SW_EXPECT_TRUE( sw::editor::PropertyShapeHandleViewModelTestAccess::computeDragResult( true, false, true, Route::Record, true ) == PropertyShapeDragResult::None );
-    SW_EXPECT_TRUE( sw::editor::PropertyShapeHandleViewModelTestAccess::computeDragResult( false, true, true, Route::Record, false ) == PropertyShapeDragResult::None );
+    SW_EXPECT_TRUE( PropertyShapeHandleViewModelTestAccess::computeDragResult( true, true, true, Route::Record, true ) == PropertyShapeDragResult::Record );
+    SW_EXPECT_TRUE( PropertyShapeHandleViewModelTestAccess::computeDragResult( true, true, false, Route::Record, true ) == PropertyShapeDragResult::Lost );
+    SW_EXPECT_TRUE( PropertyShapeHandleViewModelTestAccess::computeDragResult( true, true, true, Route::Refused, true ) == PropertyShapeDragResult::Lost );
+    SW_EXPECT_TRUE( PropertyShapeHandleViewModelTestAccess::computeDragResult( true, true, true, Route::PlayCopy, true ) == PropertyShapeDragResult::Lost ); // 끄는 중에 플레이가 시작됐다
+    SW_EXPECT_TRUE( PropertyShapeHandleViewModelTestAccess::computeDragResult( false, true, true, Route::Refused, true ) == PropertyShapeDragResult::Lost );
+    SW_EXPECT_TRUE( PropertyShapeHandleViewModelTestAccess::computeDragResult( true, false, true, Route::Record, true ) == PropertyShapeDragResult::None );
+    SW_EXPECT_TRUE( PropertyShapeHandleViewModelTestAccess::computeDragResult( false, true, true, Route::Record, false ) == PropertyShapeDragResult::None );
 }
 
 SW_TEST_FILE_END()

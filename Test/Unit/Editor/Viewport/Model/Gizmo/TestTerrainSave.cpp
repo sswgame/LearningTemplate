@@ -21,15 +21,7 @@
 #include "Unit/Engine/Data/Content/ScopedScratchDomain.h"
 #include "Unit/Engine/World/Environment/Terrain/TerrainComponentTestAccess.h"
 #include "Unit/Engine/World/Environment/Terrain/TerrainTestServices.h"
-
-namespace sw::editor
-{
-    /** @struct TerrainBrushViewModelTestAccess @brief `TerrainBrushViewModel` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct TerrainBrushViewModelTestAccess
-    {
-        static bool saveTerrain( AssetWriter& writer, TerrainComponent& terrain ) { return TerrainBrushViewModel::saveTerrain( writer, terrain ); }
-    };
-} // namespace sw::editor
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestTerrainSave )
 
@@ -38,6 +30,14 @@ using namespace sw::editor;
 
 namespace
 {
+    /** @struct TerrainBrushViewModelTestAccess @brief `TerrainBrushViewModel` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct TerrainBrushViewModelTestAccess
+    {
+        static constexpr const utf8* kSaveTerrain = "saveTerrain";
+
+        static bool saveTerrain( AssetWriter& writer, TerrainComponent& terrain ) { return test::ReflectedMethod<bool( AssetWriter&, TerrainComponent& )>::callStatic<TerrainBrushViewModel>( kSaveTerrain, writer, terrain ); }
+    };
+
     struct TerrainSaveTestInternal
     {
         static constexpr uint32      kResolution      = 33; ///< 청크 칸 기본값(32)의 청크 하나다

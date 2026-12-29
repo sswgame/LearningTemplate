@@ -1015,6 +1015,7 @@ namespace sw
         bool                isGPUBreadcrumbsEnabled() const { return _bGPUBreadcrumbs; }
         RHISurfaceTransform getForcedSurfaceTransform() const { return _forcedSurfaceTransform; }
         /** @brief 해제 큐에서 아직 불리지 않은 해제 · 통지 수입니다(전송을 기다리는 해제는 그 전송이 끝난 뒤부터 센다). `waitIdle` 과 `shutdown` 뒤에는 0 이어야 합니다(`shutdown` 이 단언한다). */
+        FUNCTION( DevOnly )
         uint32 getPendingReleaseCount() const { return _releaseQueue.getPendingReleaseCount(); }
 
     public:
@@ -1422,10 +1423,9 @@ namespace sw
         [[nodiscard]] bool isOffRenderThread() const { return isRenderThreadRunning() && ThreadUtil::getCurrentThreadID() != _renderThreadID.load( std::memory_order_relaxed ); }
 
     private:
-        friend struct IRHIDeviceTestAccess; ///< 테스트만 비공개 멤버를 본다
-        friend class IRHICommandContext;    ///< 통째 상수 버퍼 쓰기의 기본 구현(`updateConstantBufferNative`)이 검사한 쓰기를 장치 몸통에 넘긴다
-        friend class RHIUploadPhase;        ///< 열린 업로드 구간을 센다(개발 구성)
-        friend class Texture2D;             ///< 셰이더로 가는 머티리얼 텍스처 번호는 표시 신호 표지를 얹는 `Texture2D::getMaterialTextureIndex` 한 곳에서만 낸다
+        friend class IRHICommandContext; ///< 통째 상수 버퍼 쓰기의 기본 구현(`updateConstantBufferNative`)이 검사한 쓰기를 장치 몸통에 넘긴다
+        friend class RHIUploadPhase;     ///< 열린 업로드 구간을 센다(개발 구성)
+        friend class Texture2D;          ///< 셰이더로 가는 머티리얼 텍스처 번호는 표시 신호 표지를 얹는 `Texture2D::getMaterialTextureIndex` 한 곳에서만 낸다
         /**
          * @brief 머티리얼 텍스처 칸 @p ordinal 로 읽는 셰이더에 넘길 표지 없는 번호입니다. 네이티브 bindless 면 @p srv, 에뮬(DX11 · GL)이면 @p ordinal 이다(`bindTextureParameter` 와 같은 규약).
          * @details private 이다. 맨 번호가 머티리얼 데이터로 가면 표시 신호 렌더 타깃의 sRGB 를 셰이더가 풀지 못한다(데칼 · 렌즈 플레어가 그랬다).
@@ -1555,13 +1555,16 @@ namespace sw
          */
         [[nodiscard]] bool acceptTextureReadback( RHITextureHandle texture, const utf8* pWhat );
         /** @brief 미뤄 둔 핸들을 기한과 무관하게 모두 해제합니다. `waitIdle` 에서, 렌더 스레드를 세우거나 해제할 때, `shutdown` 에서 부릅니다. */
+        FUNCTION( DevOnly )
         void flushDeferredHandleReleases();
         /** @brief @p desc 가 범용(`Structured`) 버퍼 서술로 맞으면 true, 아니면 무엇이 틀렸는지 @p pCaller 와 함께 오류로 남기고 false 입니다. 값을 대신 채우지 않는다. */
-        [[nodiscard]] static bool isValidBufferDesc( const RHIBufferDesc& desc, const utf8* pCaller );
+        [[nodiscard]] FUNCTION( DevOnly )
+        static bool isValidBufferDesc( const RHIBufferDesc& desc, const utf8* pCaller );
         /**
          * @brief 예약한 번호 @p index 에 @p texture 를 등록해 산 칸으로 만듭니다(렌더 스레드, 병렬 기록 밖 — 등록과 같은 조건). 실패하면 false 이고 번호는 예약된 채 남는다.
          */
-        [[nodiscard]] bool activateReservedBindlessTexture( RHITextureSRVIndex index, RHITextureHandle texture );
+        [[nodiscard]] FUNCTION( DevOnly )
+        bool activateReservedBindlessTexture( RHITextureSRVIndex index, RHITextureHandle texture );
 
     protected:
         /**
@@ -1678,6 +1681,7 @@ namespace sw
         /// @brief 백엔드가 마지막으로 모은 프레임입니다(`readTimestamps` 가 준다).
         RHITimestampFrame _timestampFrame;
         /// @brief 엔진이 켜기 전에는 쿼리 자원을 만들지 않는다. `setTimestampEnabled` 는 어느 스레드에서나 부르고 기록 워커가 읽어서 atomic 이다.
+        PROPERTY( NoSave )
         atomic<uint8> _bTimestampEnabled{ SW_FALSE };
 
     private:

@@ -18,6 +18,8 @@ namespace sw
     /** @brief 보낼 줄의 개발 구성 칸(`PROPERTY( Transient )`)을 읽는 테스트 창구입니다. */
     struct StreamSendQueueTestAccess
     {
+        static constexpr const utf8* kQueuedBytesField = "_queuedBytes";
+
         static constexpr const utf8* kFreeBufferField = "_listFreeBuffer";
 
         /** @brief 다시 쓰려고 든 빈 덩이 수입니다. */
@@ -25,6 +27,6 @@ namespace sw
         {
             return static_cast<int32>( test::ReflectedFieldRead::readReference<vector<SecretBuffer>>( queue, kFreeBufferField ).size() );
         }
-        static int32 getQueuedBytes( const StreamSendQueue& self ) { return self._queuedBytes; }
+        static int32 getQueuedBytes( const StreamSendQueue& self ) { return test::ReflectedFieldRead::read<int32>( self, kQueuedBytesField ); }
     };
 } // namespace sw

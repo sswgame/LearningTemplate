@@ -16,6 +16,7 @@
 
 #include "Foundation/Reflection/ReflectTypeName.h"
 #include "Foundation/Reflection/ReflectionEnumMacros.h"
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {
@@ -48,8 +49,10 @@ namespace sw
     };
 
     /** @brief 내장 타입 줄마다의 모양 · 역할 표입니다. 순서는 `ReflectBuiltinIndex` 입니다. */
+    REFLECT( DevOnly )
     struct SW_API ReflectBuiltinTraitTable
     {
+        REFLECT_BODY( DevOnly );
         // Roles 칸 철자(`Interp|State`)를 그대로 식으로 읽게 하는 열거자 별칭입니다.
         static constexpr ReflectBuiltinRole None   = ReflectBuiltinRole::None;
         static constexpr ReflectBuiltinRole Interp = ReflectBuiltinRole::Interp;
@@ -84,12 +87,11 @@ namespace sw
         }
 
     private:
-        friend struct ReflectBuiltinTraitTableTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /**
          * @brief Layout 이 none 인 State 줄 가운데 상태 직렬화 · 상태 해시가 손으로 싣는 줄입니다. 목록은 여기 하나다 — `StateIO::reflected` · `Component::hashCombineState` ·
          *        테스트의 값 바꾸기가 이 줄마다 손 처리기를 둔다.
          */
+        FUNCTION( DevOnly )
         static constexpr bool hasStateHandHandler( const ReflectBuiltinIndex builtinIndex )
         {
             return builtinIndex == ReflectBuiltinIndex::kbool || builtinIndex == ReflectBuiltinIndex::kstring || builtinIndex == ReflectBuiltinIndex::khashed_string ||

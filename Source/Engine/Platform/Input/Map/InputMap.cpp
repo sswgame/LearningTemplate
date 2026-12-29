@@ -444,7 +444,7 @@ namespace sw
 
     bool InputMap::rebindSlot( const hashed_string& action, InputKey slot, uint32 bindIndex )
     {
-        ActionEntry* pEntry = findAction( action );
+        ActionEntry* pEntry = editAction( action );
         if ( pEntry == nullptr || bindIndex >= pEntry->_listBinding.size() )
             return false;
 
@@ -467,7 +467,7 @@ namespace sw
 
     bool InputMap::rebindKeyShortcut( const hashed_string& action, uint32 bindIndex, Key key, ModifierKey modifierMask )
     {
-        ActionEntry* pEntry      = findAction( action );
+        ActionEntry* pEntry      = editAction( action );
         const bool   bValidChord = key != Key::Unknown && ( modifierMask & ~ModifierKey::All ) == ModifierKey::None;
         const bool   bNoBinding  = pEntry == nullptr || bindIndex >= pEntry->_listBinding.size();
         if ( bNoBinding || bValidChord == false )
@@ -564,7 +564,7 @@ namespace sw
 
     bool InputMap::rebindWithResolution( const hashed_string& action, InputKey newSlot, ConflictResolution strategy, uint32 bindIndex )
     {
-        ActionEntry* pEntry = findAction( action );
+        ActionEntry* pEntry = editAction( action );
         if ( pEntry == nullptr || bindIndex >= pEntry->_listBinding.size() )
             return false;
 
@@ -609,7 +609,7 @@ namespace sw
 
         if ( conflictingAction.empty() == false )
         {
-            ActionEntry* pConflictEntry = findAction( conflictingAction );
+            ActionEntry* pConflictEntry = editAction( conflictingAction );
             if ( strategy == ConflictResolution::Swap && pConflictEntry != nullptr )
             {
                 const InputKey oldSlot  = pEntry->_listBinding[bindIndex]._binding._arrSlot[targetSlot];
@@ -697,7 +697,7 @@ namespace sw
 
     bool InputMap::resetActionToDefault( const hashed_string& action )
     {
-        ActionEntry* pEntry = findAction( action );
+        ActionEntry* pEntry = editAction( action );
         if ( pEntry == nullptr || pEntry->_listBinding.empty() )
             return false;
 
@@ -831,7 +831,7 @@ namespace sw
     template <class TEdit>
     bool InputMap::editBinding( const hashed_string& action, uint32 bindIndex, TEdit&& edit )
     {
-        ActionEntry* pEntry = findAction( action );
+        ActionEntry* pEntry = editAction( action );
         if ( pEntry == nullptr || bindIndex >= pEntry->_listBinding.size() )
             return false;
         edit( pEntry->_listBinding[bindIndex]._binding );
@@ -884,7 +884,7 @@ namespace sw
 
     bool InputMap::removeBinding( const hashed_string& action, uint32 bindIndex )
     {
-        ActionEntry* pEntry = findAction( action );
+        ActionEntry* pEntry = editAction( action );
         if ( pEntry == nullptr || bindIndex >= pEntry->_listBinding.size() )
             return false;
         VectorUtil::removeAt( pEntry->_listBinding, static_cast<size_t>( bindIndex ) );
@@ -955,7 +955,7 @@ namespace sw
         for ( const hashed_string& action : source._def._listActionName )
         {
             const ActionEntry* pRead  = source.findAction( action );
-            ActionEntry*       pEntry = findAction( action );
+            ActionEntry*       pEntry = editAction( action );
             // 바인딩 번호로 기본 바인딩과 짝지으므로 수가 같아야 한다. 에셋에서 바인딩을 더하거나 지웠으면 그 액션의 재배치는 낡았다.
             const bool bSameShape = pRead != nullptr && pEntry != nullptr && pEntry->_definition._valueType == pRead->_definition._valueType &&
                                     pEntry->_listBinding.size() == pRead->_listBinding.size();
@@ -1063,7 +1063,7 @@ namespace sw
         return it != _def._mapLayer.end() ? &_def._listLayerEntry[it->second] : nullptr;
     }
 
-    InputMap::ActionEntry* InputMap::findAction( const hashed_string& action )
+    InputMap::ActionEntry* InputMap::editAction( const hashed_string& action )
     {
         auto it = _def._mapAction.find( action );
         return it != _def._mapAction.end() ? &_def._listActionEntry[it->second] : nullptr;
@@ -1405,7 +1405,7 @@ namespace sw
 
     InputMap::ActionEntry* InputMap::findDiffTarget( const XMLNode& node, const hashed_string& action, ValidationContext& context )
     {
-        ActionEntry* pEntry = findAction( action );
+        ActionEntry* pEntry = editAction( action );
         if ( pEntry == nullptr )
         {
             context.addError( "InputMap.DiffUnknownAction", "<%#> names action '%#' that no earlier map of the bundle defines", node.getName(), action.c_str() );
@@ -1752,7 +1752,7 @@ namespace sw
 
     bool InputMap::isActionDown( const hashed_string& action ) const
     {
-        return isActionDown( getActionHandle( action ) );
+        return isActionHandleDown( getActionHandle( action ) );
     }
 
     ActionHandle InputMap::getActionHandle( const hashed_string& action ) const
@@ -1780,7 +1780,7 @@ namespace sw
         return pEntry != nullptr && pEntry->_state._bTriggered == SW_TRUE;
     }
 
-    bool InputMap::isActionDown( ActionHandle handle ) const
+    bool InputMap::isActionHandleDown( ActionHandle handle ) const
     {
         const ActionEntry* pEntry = getActionFromHandle( handle );
         return pEntry != nullptr && pEntry->_state._bDown == SW_TRUE;
@@ -1888,7 +1888,7 @@ namespace sw
         listDispatch.clear();
         for ( const hashed_string& actionName : _def._listActionName )
         {
-            ActionEntry* pEntry = findAction( actionName );
+            ActionEntry* pEntry = editAction( actionName );
             if ( pEntry == nullptr )
                 continue;
             ActionEntry& actionEntry = *pEntry;

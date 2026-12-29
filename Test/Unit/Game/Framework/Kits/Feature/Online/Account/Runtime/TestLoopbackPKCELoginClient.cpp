@@ -18,15 +18,7 @@
 #include "Unit/Foundation/Network/LoopbackStreamNetwork.h"
 #include "Unit/Foundation/Network/Security/FakeNetSecurityProvider.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
-
-namespace sw
-{
-    /** @struct LoopbackPKCELoginClientTestAccess @brief `LoopbackPKCELoginClient` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct LoopbackPKCELoginClientTestAccess
-    {
-        static void shutdown( LoopbackPKCELoginClient& self ) { self.shutdown(); }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestLoopbackPKCELoginClient )
 
@@ -34,6 +26,14 @@ using namespace sw;
 
 namespace
 {
+    /** @struct LoopbackPKCELoginClientTestAccess @brief `LoopbackPKCELoginClient` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct LoopbackPKCELoginClientTestAccess
+    {
+        static constexpr const utf8* kShutdown = "shutdown";
+
+        static void shutdown( LoopbackPKCELoginClient& self ) { test::ReflectedMethod<void()>::call( self, kShutdown ); }
+    };
+
     constexpr MonotonicMilliseconds kNow{ 1000 };
 
     /** @brief 연 주소를 적는 가짜 시스템 브라우저입니다. */

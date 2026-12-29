@@ -44,8 +44,6 @@ namespace sw
         void update( GameObjectManager& manager, int32 lawmanCount, const float3& targetPosition, bool bSeen );
 
     private:
-        friend struct LawPursuitComponentTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         PROPERTY( Category = "Pursuit", DisplayName = "Units", Tooltip = "Names of the inactive pursuer objects, sent in this order" )
         vector<hashed_string> _listUnit{};
         PROPERTY( RuntimeState, Min = 0 )

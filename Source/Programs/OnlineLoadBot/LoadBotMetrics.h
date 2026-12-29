@@ -126,9 +126,11 @@ namespace sw
      * @class LoadBotMetrics
      * @brief 부하 테스트 지표입니다.
      */
+    REFLECT( DevOnly )
     class LoadBotMetrics
     {
     public:
+        REFLECT_BODY( DevOnly );
         LoadBotMetrics();
 
         /** @brief 끝난 동작 하나 — @p errorKey 가 비면 성공입니다. */
@@ -151,13 +153,13 @@ namespace sw
         const LoadBotServerStats& getServerStats() const { return _serverStats; }
 
     private:
-        friend struct LoadBotMetricsTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 서로 다른 경기 id 수입니다. */
         int64 getDistinctMatchCount() const;
         /** @brief 봇이 받은 `kBusy`(저장소 충돌을 서버 재시도 안에 풀지 못함) 수입니다. */
         int64 getBusyCount() const;
-        void  summarize( vector<LoadBotActionSummary>& outListSummary ) const;
+        FUNCTION( DevOnly )
+        void summarize( vector<LoadBotActionSummary>& outListSummary ) const;
+        FUNCTION( DevOnly )
         int64 getErrorKeyCount( string_view errorKey ) const;
 
     private:

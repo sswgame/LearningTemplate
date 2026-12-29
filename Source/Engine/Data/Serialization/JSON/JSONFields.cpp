@@ -222,13 +222,7 @@ namespace sw
         }
     }
 
-    bool JSONFields::readProperties( const JSONValue& object, void* pInstance, const void* pDefaults, const TypeInfo& typeInfo, string_view sourceName )
-    {
-        SW_ASSERT( pDefaults != nullptr && "JSONFields::readProperties: the defaults instance is missing - use overlayProperties to keep unwritten fields" );
-        return readKeys( object, pInstance, pDefaults, typeInfo, sourceName, {} );
-    }
-
-    bool JSONFields::overlayProperties( const JSONValue& object, void* pInstance, const TypeInfo& typeInfo, string_view sourceName, XMLFields::AcceptAttributeFunction pfnOtherSchema )
+    bool JSONFields::overlayPropertiesOfType( const JSONValue& object, void* pInstance, const TypeInfo& typeInfo, string_view sourceName, XMLFields::AcceptAttributeFunction pfnOtherSchema )
     {
         return readKeys( object, pInstance, nullptr, typeInfo, sourceName, {}, nullptr, pfnOtherSchema );
     }

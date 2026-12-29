@@ -21,15 +21,7 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Rendering/VFX/VFXCPUSimulationTestAccess.h"
 #include "Unit/Engine/Rendering/VFX/VFXTestCurve.h"
-
-namespace sw
-{
-    /** @struct VFXComponentTestAccess @brief `VFXComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct VFXComponentTestAccess
-    {
-        static void setRenderFlags( VFXComponent& self, const PrimitiveRenderFlags& renderFlags ) { self.setRenderFlags( renderFlags ); }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestVFXSimulationSpace )
 
@@ -37,6 +29,14 @@ using namespace sw;
 
 namespace
 {
+    /** @struct VFXComponentTestAccess @brief `VFXComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct VFXComponentTestAccess
+    {
+        static constexpr const utf8* kSetRenderFlags = "setRenderFlags";
+
+        static void setRenderFlags( VFXComponent& self, const PrimitiveRenderFlags& renderFlags ) { test::ReflectedMethod<void( const PrimitiveRenderFlags& )>::call( self, kSetRenderFlags, renderFlags ); }
+    };
+
     struct VFXSimulationSpaceTestUtil
     {
         static constexpr float32 kStep = 0.1f;

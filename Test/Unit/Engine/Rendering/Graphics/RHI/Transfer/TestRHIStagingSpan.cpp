@@ -8,22 +8,25 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 #include <utility>
-
-namespace sw
-{
-    struct RHIStagingAllocatorTestAccess
-    {
-        /** @brief 아직 돌려받지 않은 구간 수입니다(시리얼을 붙였지만 워터마크가 아직 지나지 않은 구간과 단독 구간 포함). */
-        static uint32 getLiveCount( RHIStagingAllocator& allocator ) { return test::ReflectedFieldRead::read<uint32>( allocator, "_liveCount" ); }
-        static RHIStagingAllocateResult allocate( RHIStagingAllocator& self, uint64 sizeBytes, uint64 completedSerial, RHIStagingSpan& outSpan ) { return self.allocate( sizeBytes, completedSerial, outSpan ); }
-    };
-} // namespace sw
 
 SW_TEST_FILE_BEGIN( TestRHIStagingSpan )
 
 using namespace sw;
+
+namespace
+{
+    struct RHIStagingAllocatorTestAccess
+    {
+        static constexpr const utf8* kAllocate = "allocate";
+
+        /** @brief 아직 돌려받지 않은 구간 수입니다(시리얼을 붙였지만 워터마크가 아직 지나지 않은 구간과 단독 구간 포함). */
+        static uint32 getLiveCount( RHIStagingAllocator& allocator ) { return test::ReflectedFieldRead::read<uint32>( allocator, "_liveCount" ); }
+        static RHIStagingAllocateResult allocate( RHIStagingAllocator& self, uint64 sizeBytes, uint64 completedSerial, RHIStagingSpan& outSpan ) { return test::ReflectedMethod<RHIStagingAllocateResult( uint64, uint64, RHIStagingSpan& )>::call( self, kAllocate, sizeBytes, completedSerial, outSpan ); }
+    };
+} // namespace
 
 /**
  * @brief [RHIStagingSpanTest] 돌려주지 않은 구간은 소멸자가 돌려주고, 옮긴 구간은 한 번만 돌아간다

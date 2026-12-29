@@ -4,15 +4,7 @@
 
 #include "Framework/ScopedAssertCapture.h"
 #include "Framework/TestCaseRegistration.h"
-
-namespace sw
-{
-    /** @struct RenderGraphMemoryPlanTestAccess @brief `RenderGraphMemoryPlan` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct RenderGraphMemoryPlanTestAccess
-    {
-        static bool overlapsInTime( const RenderGraphMemoryItem& left, const RenderGraphMemoryItem& right ) { return RenderGraphMemoryPlan::overlapsInTime( left, right ); }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestRenderGraphMemoryPlan )
 
@@ -20,6 +12,14 @@ using namespace sw;
 
 namespace
 {
+    /** @struct RenderGraphMemoryPlanTestAccess @brief `RenderGraphMemoryPlan` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct RenderGraphMemoryPlanTestAccess
+    {
+        static constexpr const utf8* kOverlapsInTime = "overlapsInTime";
+
+        static bool overlapsInTime( const RenderGraphMemoryItem& left, const RenderGraphMemoryItem& right ) { return test::ReflectedMethod<bool( const RenderGraphMemoryItem&, const RenderGraphMemoryItem& )>::callStatic<RenderGraphMemoryPlan>( kOverlapsInTime, left, right ); }
+    };
+
     RenderGraphMemoryItem makeItem( const char* pName, uint64 sizeBytes, uint64 alignment, uint32 firstLevel, uint32 lastLevel )
     {
         return RenderGraphMemoryItem{ hashed_string( pName ), sizeBytes, alignment, firstLevel, lastLevel };

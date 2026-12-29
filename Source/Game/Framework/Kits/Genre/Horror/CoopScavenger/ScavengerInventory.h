@@ -67,10 +67,10 @@ namespace sw
         void validateRead( ValidationContext& context ) const;
 
     private:
-        friend struct ScavengerInventoryTestAccess; ///< 테스트만 비공개 멤버를 본다
-
+        FUNCTION( DevOnly )
         float32 computeWeight() const;
-        bool    isHoldingTwoHanded() const;
+        FUNCTION( DevOnly )
+        bool isHoldingTwoHanded() const;
 
     private:
         PROPERTY( RuntimeState )

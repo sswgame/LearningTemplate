@@ -15,21 +15,7 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Game/Framework/Runtime/Gameplay/Appearance/Catalog/AppearanceDatabaseTestAccess.h"
-
-namespace sw
-{
-    /** @struct UserAppearancePresetStoreTestAccess @brief `UserAppearancePresetStore` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct UserAppearancePresetStoreTestAccess
-    {
-        static expected<string> saveToText( const UserAppearancePresetStore& self ) { return self.saveToText(); }
-    };
-
-    /** @struct CharacterEquipmentComponentTestAccess @brief `CharacterEquipmentComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct CharacterEquipmentComponentTestAccess
-    {
-        static bool upgradeSavedItem( const AppearanceDatabase& database, InventorySlot& inoutItem ) { return CharacterEquipmentComponent::upgradeSavedItem( database, inoutItem ); }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestCustomizationShareCodeMigration )
 
@@ -37,6 +23,22 @@ using namespace sw;
 
 namespace
 {
+    /** @struct UserAppearancePresetStoreTestAccess @brief `UserAppearancePresetStore` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct UserAppearancePresetStoreTestAccess
+    {
+        static constexpr const utf8* kSaveToText = "saveToText";
+
+        static expected<string> saveToText( const UserAppearancePresetStore& self ) { return test::ReflectedMethod<expected<string>()>::call( self, kSaveToText ); }
+    };
+
+    /** @struct CharacterEquipmentComponentTestAccess @brief `CharacterEquipmentComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct CharacterEquipmentComponentTestAccess
+    {
+        static constexpr const utf8* kUpgradeSavedItem = "upgradeSavedItem";
+
+        static bool upgradeSavedItem( const AppearanceDatabase& database, InventorySlot& inoutItem ) { return test::ReflectedMethod<bool( const AppearanceDatabase&, InventorySlot& )>::callStatic<CharacterEquipmentComponent>( kUpgradeSavedItem, database, inoutItem ); }
+    };
+
     // 몸 스키마 Human 은 판 1(HairTint → HairColor). 투구의 스키마 Cloak 은 판 3: 판 1 Tint → Primary, 판 2 Dye → Outer · Inner, 판 3 Legacy 지움.
     constexpr const utf8* kSchemaXML = R"(<CustomizationSchemaCatalog>
         <Schema id="Cloak" version="3">

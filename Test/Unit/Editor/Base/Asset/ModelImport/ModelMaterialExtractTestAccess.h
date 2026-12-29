@@ -7,6 +7,8 @@
 
 #include "Editor/Base/Asset/ModelImport/ModelMaterialExtract.h"
 
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
+
 #if defined( SW_SHIPPING )
     #error "ModelMaterialExtractTestAccess.h is test-only"
 #endif
@@ -16,6 +18,8 @@ namespace sw::editor
     /** @struct ModelMaterialExtractTestAccess @brief `ModelMaterialExtract` 의 비공개 함수와 값을 테스트에 엽니다. */
     struct ModelMaterialExtractTestAccess
     {
-        static AbsolutePath makeExtractPath( const AbsolutePath& sourcePath, string_view slot ) { return ModelMaterialExtract::makeExtractPath( sourcePath, slot ); }
+        static constexpr const utf8* kMakeExtractPath = "makeExtractPath";
+
+        static AbsolutePath makeExtractPath( const AbsolutePath& sourcePath, string_view slot ) { return test::ReflectedMethod<AbsolutePath( const AbsolutePath&, string_view )>::callStatic<ModelMaterialExtract>( kMakeExtractPath, sourcePath, slot ); }
     };
 } // namespace sw::editor

@@ -106,8 +106,6 @@ namespace sw
         void setWrinkleMap( shared_ptr<const WrinkleMap> pMap );
 
     private:
-        friend struct FacialAnimationComponentTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         void prepareAnimationFrame( SkeletalMeshComponent& skeletalMesh, const AnimationFrameContext& context );
         void finishAnimationFrame( SkeletalMeshComponent& skeletalMesh );
         void onAnimationMeshDetached( SkeletalMeshComponent& skeletalMesh );
@@ -155,10 +153,13 @@ namespace sw
         bool isAnimationActive() const;
         /** @brief 이번 프레임에 모프 가중치나 눈 본을 쓸 일이 있을 때(`isDrivingFace`)만 포즈를 쓴다. 표정 · 말하기 · 깜빡임 · 시선이 모두 쉬는 얼굴은 읽기만 한다. */
         AnimationPoseAccess getPoseAccess() const;
-        const string&       getFacialRigPath() const { return _facialRigPath.path(); }
+        FUNCTION( DevOnly )
+        const string& getFacialRigPath() const { return _facialRigPath.path(); }
         /** @brief 쥔 리그입니다. 없으면 빈 리그(표정 · 비즘 · 깜빡임 · 시선 없음)입니다. */
+        FUNCTION( DevOnly )
         const FacialRig& getFacialRig() const;
-        void             runAnimationPhase( AnimationPhase phase, SkeletalMeshComponent& skeletalMesh, const AnimationFrameContext& context );
+        FUNCTION( DevOnly )
+        void runAnimationPhase( AnimationPhase phase, SkeletalMeshComponent& skeletalMesh, const AnimationFrameContext& context );
 
     private:
         PROPERTY( Category = "Facial", DisplayName = "Facial Rig", Tooltip = "Facial rig (.facial.xml): expressions, visemes, blink, gaze" )

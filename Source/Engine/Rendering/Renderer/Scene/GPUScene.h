@@ -28,6 +28,8 @@
 #include "shared/binding/binding_slots.hlsli"
 #include "shared/common/batch_data.hlsli"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw
 {
     class GPUDeformPool;
@@ -213,9 +215,11 @@ namespace sw
      * @details GPU 버퍼와 핸들은 프레임을 넘어 재사용한다. GPU 상태까지 통째로 바꿔 끼우면 직전 프레임에 올린 버퍼를
      *          `releaseGPU` 없이 잃어 매 프레임 새로 만드는 리크가 된다. 그래서 스냅샷만 교체하고 GPU 쪽은 여기에 남긴다.
      */
+    REFLECT( DevOnly )
     class SW_API GPUScene
     {
     public:
+        REFLECT_BODY( DevOnly );
         /** @brief 다단 정렬이 필요한 투명 배치 하나입니다. 배치 표를 올릴 때의 값이다 — 배치가 없는 씬은 표를 올리지 않으므로 지금 스냅샷의 배치 목록에서 되찾지 않는다. */
         struct MultiPassSortBatch
         {
@@ -488,8 +492,6 @@ namespace sw
         }
 
     private:
-        friend struct GPUSceneTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /// @brief 그룹에서 (버퍼, SRV, 원소 수)를 찾는 테이블입니다. 배치 루프가 조회 대신 읽습니다. 프레임마다 다시 채웁니다.
         struct ResolvedGroup
         {
@@ -600,6 +602,7 @@ namespace sw
          * @details 모든 인스턴스가 함께 가진 비트로 슬롯을 먼저 본다 — 기본 장면(모든 패스 · 레이어 0, 카메라 모든 레이어)은 목록을 만들지 않고 끝난다.
          *          같은 (패스, 레이어) 슬롯은 목록 하나를 나눠 쓴다. 차례 목록 @p pListOrder 가 없으면 차례가 곧 칸이다.
          */
+        FUNCTION( DevOnly )
         static void collectCPUFilteredSlotLists( const vector<GPUInstance>& listInstance, const vector<uint32>* pListOrder, uint32 orderCount, vector_reference<const GPUMeshBatch> listBatch,
                                                  vector_reference<const GPUCullSlotVisibility> listSlot, CPUFilteredSlotLists& outLists );
 
@@ -612,6 +615,7 @@ namespace sw
          * @param opaqueCount 앞쪽 불투명 배치 수입니다(뒤는 투명).
          * @param outListSegmentCount 배치마다 구간 머리면 배치 수, 아니면 0 입니다.
          */
+        FUNCTION( DevOnly )
         static void collectCompactSegments( vector_reference<const GPUMeshBatch> listBatch, vector_reference<const GPUMeshBatchBinding> listBinding, uint32 opaqueCount,
                                             vector<uint32>& outListSegmentCount );
 

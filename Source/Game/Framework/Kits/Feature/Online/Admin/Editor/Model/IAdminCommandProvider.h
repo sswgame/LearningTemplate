@@ -99,15 +99,14 @@ namespace sw::editor
         void        sendCommand( uint16 method, const AdminRequest& request, const NetIdempotencyKey& key, AdminClient::ReplyDelegate onReply ) override;
 
     private:
-        friend struct FakeAdminProviderTestAccess; ///< 테스트만 비공개 멤버를 본다
-
-        AdminServiceResult      execute( uint16 method, const AdminRequest& request, AdminReply& outReply );
-        AdminServiceResult      executeLookup( const AdminRequest& request, AdminReply& outReply ) const;
-        AdminServiceResult      executeAdjust( const AdminRequest& request, AdminReply& outReply );
-        AdminServiceResult      executeSanction( const AdminRequest& request, AdminReply& outReply );
-        AdminServiceResult      executeListAudit( const AdminRequest& request, AdminReply& outReply ) const;
-        void                    appendAudit( const utf8* pAction, const AdminRequest& request, string_view before, string_view after );
-        FakeAdminAccount*       findMutableAccount( AccountID accountID );
+        AdminServiceResult execute( uint16 method, const AdminRequest& request, AdminReply& outReply );
+        AdminServiceResult executeLookup( const AdminRequest& request, AdminReply& outReply ) const;
+        AdminServiceResult executeAdjust( const AdminRequest& request, AdminReply& outReply );
+        AdminServiceResult executeSanction( const AdminRequest& request, AdminReply& outReply );
+        AdminServiceResult executeListAudit( const AdminRequest& request, AdminReply& outReply ) const;
+        void               appendAudit( const utf8* pAction, const AdminRequest& request, string_view before, string_view after );
+        FakeAdminAccount*  findMutableAccount( AccountID accountID );
+        FUNCTION( DevOnly )
         const FakeAdminAccount* findAccount( AccountID accountID ) const;
 
     private:

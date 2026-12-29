@@ -119,7 +119,6 @@ namespace sw
             return false;
 
         // 쓰는 쪽(`compressBuffer`)은 빈 원본에 머리를 쓰지 않는다(출력이 빈다). 원본 크기 0 인 머리는 이 코드가 쓴 것이 아니다.
-        // 받아 주던 때는 벡터로 푸는 길이 체크섬 · 코덱을 보지 않고 성공했고 고정 버퍼로 푸는 길은 코덱까지 갔다 — 두 길의 답이 달랐다.
         if ( outHeader._uncompressedSize == 0 )
             return false;
 
@@ -209,32 +208,5 @@ namespace sw
         }
 
         return true;
-    }
-
-    bool CompressionStream::decompressBuffer( const void*                              pSource,
-                                              size_t                                   sourceSize,
-                                              void*                                    pDestination,
-                                              size_t                                   destinationCapacity,
-                                              size_t&                                  outUncompressedSize,
-                                              const CompressionCodecRegistrySubsystem* pRegistry )
-    {
-        outUncompressedSize = 0;
-        if ( pSource == nullptr || sourceSize == 0 )
-            return true;
-
-        if ( pDestination == nullptr )
-            return false;
-
-        CompressionHeader header{};
-        if ( verifyHeader( pSource, sourceSize, header ) == false )
-            return false;
-
-        if ( destinationCapacity < static_cast<size_t>( header._uncompressedSize ) )
-            return false;
-
-        const shared_ptr<ICompressionCodec> pCodec = CompressionStreamInternal::findCodecForHeader( header, pRegistry );
-        if ( pCodec == nullptr )
-            return false;
-        return CompressionStreamInternal::decompressPayload( header, *pCodec, pSource, pDestination, destinationCapacity, outUncompressedSize );
     }
 } // namespace sw

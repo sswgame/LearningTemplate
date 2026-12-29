@@ -16,15 +16,7 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Game/Framework/Runtime/Online/Ledger/OpenLedgerPolicy.h"
 #include "Unit/Game/Framework/Runtime/Online/Store/Server/ServiceStoreEntryTestUtil.h"
-
-namespace sw
-{
-    /** @struct LoadBotLocalServerTestAccess @brief `LoadBotLocalServer` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct LoadBotLocalServerTestAccess
-    {
-        static expected<LedgerAuditReport> runLedgerAudit( ServiceStore& store ) { return LoadBotLocalServer::runLedgerAudit( store ); }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestLoadBotLedgerAudit )
 
@@ -32,6 +24,14 @@ using namespace sw;
 
 namespace
 {
+    /** @struct LoadBotLocalServerTestAccess @brief `LoadBotLocalServer` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct LoadBotLocalServerTestAccess
+    {
+        static constexpr const utf8* kRunLedgerAudit = "runLedgerAudit";
+
+        static expected<LedgerAuditReport> runLedgerAudit( ServiceStore& store ) { return test::ReflectedMethod<expected<LedgerAuditReport>( ServiceStore& )>::callStatic<LoadBotLocalServer>( kRunLedgerAudit, store ); }
+    };
+
     constexpr uint64      kAccountID = 101;
     constexpr const utf8* kGold      = "cur.gold";
 

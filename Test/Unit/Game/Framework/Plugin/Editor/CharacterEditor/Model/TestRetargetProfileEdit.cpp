@@ -8,21 +8,7 @@
 #include "Game/Framework/Plugin/Editor/CharacterEditor/Model/RetargetProfileInspection.h"
 
 #include "Framework/TestCaseRegistration.h"
-
-namespace sw::editor
-{
-    /** @struct RetargetProfileEditModelTestAccess @brief `RetargetProfileEditModel` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct RetargetProfileEditModelTestAccess
-    {
-        static bool canAddChain( const vector<RetargetChain>& listChain, const hashed_string& name ) { return RetargetProfileEditModel::canAddChain( listChain, name ); }
-    };
-
-    /** @struct RetargetPreviewViewModelTestAccess @brief `RetargetPreviewViewModel` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct RetargetPreviewViewModelTestAccess
-    {
-        static void applySkeletons( RetargetPreviewViewModel& self, const RetargetProfile& profile, const Skeleton* pSource, const Skeleton* pTarget ) { self.applySkeletons( profile, pSource, pTarget ); }
-    };
-} // namespace sw::editor
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestRetargetProfileEdit )
 
@@ -31,6 +17,22 @@ using namespace sw::editor;
 
 namespace
 {
+    /** @struct RetargetProfileEditModelTestAccess @brief `RetargetProfileEditModel` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct RetargetProfileEditModelTestAccess
+    {
+        static constexpr const utf8* kCanAddChain = "canAddChain";
+
+        static bool canAddChain( const vector<RetargetChain>& listChain, const hashed_string& name ) { return test::ReflectedMethod<bool( const vector<RetargetChain>&, const hashed_string& )>::callStatic<RetargetProfileEditModel>( kCanAddChain, listChain, name ); }
+    };
+
+    /** @struct RetargetPreviewViewModelTestAccess @brief `RetargetPreviewViewModel` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct RetargetPreviewViewModelTestAccess
+    {
+        static constexpr const utf8* kApplySkeletons = "applySkeletons";
+
+        static void applySkeletons( RetargetPreviewViewModel& self, const RetargetProfile& profile, const Skeleton* pSource, const Skeleton* pTarget ) { test::ReflectedMethod<void( const RetargetProfile&, const Skeleton*, const Skeleton* )>::call( self, kApplySkeletons, profile, pSource, pTarget ); }
+    };
+
     struct RetargetEditTestUtil
     {
         /** @brief root → hips → thigh → shin 스켈레톤입니다. 뼈마다 위로 1 m 입니다. */

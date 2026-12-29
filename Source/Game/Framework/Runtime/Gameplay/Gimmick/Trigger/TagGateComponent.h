@@ -38,8 +38,7 @@ namespace sw
         bool isOpen() const { return _bOpen == SW_TRUE; }
 
     private:
-        friend struct TagGateComponentTestAccess; ///< 테스트만 비공개 멤버를 본다
-
+        FUNCTION( DevOnly )
         void stepOnce();
 
     private:

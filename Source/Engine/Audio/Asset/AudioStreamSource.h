@@ -133,14 +133,14 @@ namespace sw
         [[nodiscard]] bool readFrame( uint32 frame, float32& outLeft, float32& outRight );
 
     private:
-        friend struct AudioStreamWindowTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 창 뒤에 한 덩어리를 더 풉니다. @p retainFrames 만큼은 창 앞에서 남겨 옮깁니다. 하나도 못 풀면 false 입니다. */
         bool refill( uint32 retainFrames );
         /** @brief 디코더를 놓고 창을 비웁니다. */
+        FUNCTION( DevOnly )
         void close();
 
     private:
+        PROPERTY( NoSave )
         shared_ptr<IAudioStreamDecoder> _pDecoder{};
         vector<float32>                 _listWindow{}; ///< 푼 프레임(채널 교차)입니다. 첫 프레임이 `_windowStart` 입니다.
         AudioDownmix                    _downmix{};    ///< 소스의 다운믹스 행렬 복사본입니다(3 채널 이상).

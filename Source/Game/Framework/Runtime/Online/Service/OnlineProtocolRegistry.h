@@ -36,6 +36,7 @@
 #include "Game/Framework/Runtime/Online/Service/OnlineMethodDesc.h"
 
 #include "Foundation/Reflection/ReflectTypeName.h"
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 #include <tuple>
 #include <type_traits>
@@ -247,9 +248,11 @@ namespace sw
      *          키트 이미지의 항목은 모듈 등록이 붙이고 떼므로 핫 리로드는 옛 항목을 뗀 뒤 새 항목을 붙인다(겹친 이름에 멈추는 표라 새 이미지가 먼저 오르면 안 된다).
      *          메시지 스키마 해시는 타입 등록이 끝난 뒤(`OnlineProtocolRegistry::computeSchemaHash`)에 계산합니다. 정적 초기화 순서는 타입 등록보다 앞설 수 있기 때문입니다.
      */
+    REFLECT( DevOnly )
     class SW_GAME_API OnlineProtocolEntry final
     {
     public:
+        REFLECT_BODY( DevOnly );
         /** @brief 등록 표의 형식입니다. 겹친 이름은 멈춘다: 빠진 항목은 스키마 해시에서 빠져 이 빌드가 다른 서버와 어긋난다. */
         using EntryList = RegistrationList<const OnlineProtocolEntry, DuplicateNamePolicy::Fatal>;
 
@@ -277,7 +280,6 @@ namespace sw
         static EntryList& getEntries();
 
     private:
-        friend struct OnlineProtocolEntryTestAccess; ///< 테스트만 비공개 멤버를 본다
         friend struct OnlineProtocolRegistry;
 
         using SchemaHashFunction = uint64 ( * )();
@@ -295,7 +297,8 @@ namespace sw
         }
 
         /** @brief 메서드 이름 목록과 알림 이름 목록을 순서대로 섞습니다. 순서가 와이어 번호이므로 두 이름의 위치를 맞바꾸면 값이 바뀝니다. */
-        [[nodiscard]] static uint64 computeNameOrderHash( const vector<string>& listMethodName, const vector<string>& listPushName );
+        [[nodiscard]] FUNCTION( DevOnly )
+        static uint64 computeNameOrderHash( const vector<string>& listMethodName, const vector<string>& listPushName );
 
     private:
         const utf8*                                    _pName;

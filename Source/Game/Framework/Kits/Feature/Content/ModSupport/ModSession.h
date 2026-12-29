@@ -25,6 +25,7 @@
 #include "Game/Framework/Runtime/Base/Flow/IContentConfiguration.h"
 
 #include "Foundation/Reflection/ReflectionEnumMacros.h"
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {
@@ -58,9 +59,11 @@ namespace sw
      * @class ModSession
      * @brief 세션의 모드 마운트를 소유합니다. 소멸하면 뗀다.
      */
+    REFLECT( DevOnly )
     class SW_KIT_API ModSession final : public IContentConfiguration
     {
     public:
+        REFLECT_BODY( DevOnly );
         explicit ModSession( AssetManager& assets );
         ~ModSession() override;
 
@@ -93,8 +96,6 @@ namespace sw
         [[nodiscard]] static bool exportPackedMod( string_view id, string_view packRoot, AbsolutePath& outFolder );
 
     private:
-        friend struct ModSessionTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 이 세션이 바꾼 기본 에셋 id(덮어쓰기와 층, 겹치지 않게)입니다. 캐시를 다시 읽힐 목록이다. */
         vector<string> makeChangedPaths() const;
         /** @brief 켤 모드의 매니페스트를 읽습니다(id 형식 · 파일 크기 · id 와 폴더 이름의 일치). */
@@ -120,11 +121,14 @@ namespace sw
          * @return 어느 하나라도 실패하면 이유를 오류로 남기고, 이 호출이 올린 것을 모두 내린 뒤 false 입니다. 세션마다 한 번만 부른다(두 번째는 오류).
          * @details 게임 스레드, 틱 밖(게임 시작)에서 부른다 — 캐시의 제자리 다시 읽기가 틱 밖에서만 된다. @p token 은 준비 단계의 증표다(`applyForGame` 과 같다).
          */
-        [[nodiscard]] bool apply( const ContentPreparationKey& token, const ModSessionRequest& request, const ModSupportSettings& settings );
+        [[nodiscard]] FUNCTION( DevOnly )
+        bool apply( const ContentPreparationKey& token, const ModSessionRequest& request, const ModSupportSettings& settings );
         /** @brief 이 프로세스의 모드 설치 폴더(`getInstallFolder( ProcessRoots::get() )`)입니다. */
+        FUNCTION( DevOnly )
         static AbsolutePath getInstallFolder();
         /** @brief @p roots 의 모드 설치 폴더입니다. 소스 트리(`ProcessRoots::_bSourceTree`)면 `<프로젝트>/Test/Mods`(시연 모드), 아니면(패키지 · Android) `<바이너리>/Mods` 다. */
-        static AbsolutePath getInstallFolder( const ProcessRoots& roots );
+        FUNCTION( DevOnly )
+        static AbsolutePath makeInstallFolder( const ProcessRoots& roots );
 
     private:
         AssetManager&          _assets;

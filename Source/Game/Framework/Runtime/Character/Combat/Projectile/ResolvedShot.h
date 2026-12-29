@@ -9,6 +9,8 @@
 
 #include "Game/Framework/Runtime/Character/Combat/Projectile/ProjectileDef.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw
 {
     /**
@@ -18,8 +20,10 @@ namespace sw
      *          칸은 탄 정의의 칸 그대로다(기반 `ProjectileDef`, 탄 id 는 `_id`). 칸을 따로 적으면 정의에 칸을 더할 때 `resolve` 의 옮겨 담기를 빠뜨려 조용히 기본값이 된다.
      *          코드로 만드는 탄(포탑)은 기본 생성 뒤 칸을 고친다. 그때 기본값은 정의의 기본값이다.
      */
+    REFLECT( DevOnly )
     struct SW_GAME_API ResolvedShot : ProjectileDef
     {
+        REFLECT_BODY( DevOnly );
         /**
          * @brief 탄 @p projectile 에 @p listWeaponModifier(무기의 `<Modifier>`)를, 그다음 @p listAttachment(부착물 · 버프)를 적힌 순서대로 얹습니다.
          * @details 얹은 값이 음수가 되는 칸(피해 · 속도 · 사거리 · 수명 · 반지름 · 관통 · 튕김)은 0 에서 멈춘다 — 수정자 합이 음수를 만들면 "없음" 이지 거꾸로 나는 탄이 아니다.
@@ -32,9 +36,8 @@ namespace sw
         float32 computeDamage( float32 distance, bool bHeadshot ) const;
 
     private:
-        friend struct ResolvedShotTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 거리 감쇠 배율입니다. `_falloffStart` 까지 1, `_falloffEnd` 에서 `_falloffMinScale`, 그 사이는 선형입니다. */
+        FUNCTION( DevOnly )
         float32 computeFalloffScale( float32 distance ) const;
     };
 } // namespace sw

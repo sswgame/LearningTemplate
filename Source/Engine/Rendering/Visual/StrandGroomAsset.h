@@ -14,11 +14,15 @@
 #include "Engine/Data/Asset/Cache/SharedAssetCache.h"
 #include "Engine/Data/Content/AssetTypeRegistry.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw
 {
     /** @struct StrandGroomAsset @brief `.groom` 하나의 내용입니다. */
+    REFLECT( DevOnly )
     struct SW_API StrandGroomAsset
     {
+        REFLECT_BODY( DevOnly );
         friend struct AssetTypeLoader;
 
         static constexpr FormatDesc  kFormat{ "SWGR" };
@@ -43,12 +47,11 @@ namespace sw
         void makeBytes( vector<uint8>& outBytes ) const;
 
     private:
-        friend struct StrandGroomAssetTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 에셋 경로의 파일을 읽습니다. 종류의 로더(공유 캐시)만 부른다. */
         [[nodiscard]] bool loadFromAsset( const AssetID& assetID );
         /** @brief 파일 바이트를 읽습니다. 형식 · 개수 · 값이 틀리면 false 이고 내용은 부르기 전 그대로입니다. */
-        [[nodiscard]] bool readFromBytes( const uint8* pData, size_t byteCount, string_view sourceLabel );
+        [[nodiscard]] FUNCTION( DevOnly )
+        bool readFromBytes( const uint8* pData, size_t byteCount, string_view sourceLabel );
     };
 
     /** @brief 이 종류의 공유 캐시입니다 — 인스턴스화는 `StrandGroomAsset.cpp` 가 한다. */

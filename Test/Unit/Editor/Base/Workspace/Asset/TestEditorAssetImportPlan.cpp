@@ -5,15 +5,7 @@
 #include "Editor/Base/Workspace/Asset/EditorAssetImportJob.h"
 
 #include "Framework/TestCaseRegistration.h"
-
-namespace sw::editor
-{
-    /** @struct EditorAssetImportJobTestAccess @brief `EditorAssetImportJob` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct EditorAssetImportJobTestAccess
-    {
-        static vector<vector<uint32>> planBatches( const vector<EditorAssetImportItem>& listItem ) { return EditorAssetImportJob::planBatches( listItem ); }
-    };
-} // namespace sw::editor
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestEditorAssetImportPlan )
 
@@ -22,6 +14,14 @@ using namespace sw::editor;
 
 namespace
 {
+    /** @struct EditorAssetImportJobTestAccess @brief `EditorAssetImportJob` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct EditorAssetImportJobTestAccess
+    {
+        static constexpr const utf8* kPlanBatches = "planBatches";
+
+        static vector<vector<uint32>> planBatches( const vector<EditorAssetImportItem>& listItem ) { return test::ReflectedMethod<vector<vector<uint32>>( const vector<EditorAssetImportItem>& )>::callStatic<EditorAssetImportJob>( kPlanBatches, listItem ); }
+    };
+
     struct EditorAssetImportPlanTestInternal
     {
         static void importA( AssetSourceBatch& /*batch*/ ) {}

@@ -335,10 +335,10 @@ namespace sw
     bool BehaviorTreeAsset::loadFromDetachedText( string_view xmlText, string_view sourceName )
     {
         DataInheritanceAssetSource source;
-        return loadFromDetachedText( xmlText, sourceName, source );
+        return loadFromDetachedTextWithSource( xmlText, sourceName, source );
     }
 
-    bool BehaviorTreeAsset::loadFromDetachedText( string_view xmlText, string_view sourceName, DataInheritanceSource& source )
+    bool BehaviorTreeAsset::loadFromDetachedTextWithSource( string_view xmlText, string_view sourceName, DataInheritanceSource& source )
     {
         // 쿠킹본은 이미 펼쳤다 — 글 검색 한 번으로 지나간다.
         string flatText;

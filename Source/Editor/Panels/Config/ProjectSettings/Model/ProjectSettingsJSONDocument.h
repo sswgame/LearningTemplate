@@ -15,6 +15,7 @@
 #include "Engine/Data/Serialization/JSON/JSONDocument.h"
 
 #include "Foundation/Reflection/ReflectionEnumMacros.h"
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw::editor
 {
@@ -80,9 +81,11 @@ namespace sw::editor
      *          손으로 맞춘 한 줄 객체도 고친 값 밖은 바이트까지 그대로다(`ProjectSettingsJSONDocumentTest.EveryConfigFileRoundTrips` · `HandLayoutIsKeptOnEdit`).
      *          새로 더한 컨테이너만 파일의 들여쓰기(첫 들여쓴 줄의 칸 수, 없으면 한 줄)로 쓴다. 도구가 만든 파일(루트에 `_generated` 칸)은 읽기 전용이다.
      */
+    REFLECT( DevOnly )
     class ProjectSettingsJSONDocument
     {
     public:
+        REFLECT_BODY( DevOnly );
         /** @brief 루트 노드 번호입니다(열려 있을 때만 뜻이 있다). */
         static constexpr uint32 kRootNode = 0;
 
@@ -153,8 +156,6 @@ namespace sw::editor
         [[nodiscard]] bool removeChild( uint32 parentNode, size_t childIndex );
 
     private:
-        friend struct ProjectSettingsJSONDocumentTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         uint32 appendNode( const JSONValue& value, string_view key );
         uint32 appendEmptyLike( uint32 sampleNode, string_view key );
         /** @brief 원문 @p inoutPosition 부터 노드 @p node 의 범위를 찾아 적고 그 끝으로 옮깁니다. 트리와 원문이 어긋나면(겹친 키 등) false 입니다. */
@@ -166,7 +167,8 @@ namespace sw::editor
         /** @brief 범위가 없는 노드 @p node 를 파일 들여쓰기로 씁니다. */
         [[nodiscard]] bool appendSerializedText( uint32 node, string_view lineIndent, string& inoutText ) const;
         /** @brief 글 @p text 를 파일 @p absolutePath 의 내용으로 열어 트리를 만듭니다(`open` 의 본체 — 테스트가 디스크 없이 부른다). */
-        [[nodiscard]] expected<void> openText( const DiskPath& absolutePath, string_view text );
+        [[nodiscard]] FUNCTION( DevOnly )
+        expected<void> openText( const DiskPath& absolutePath, string_view text );
 
     private:
         using CaptureDelegate = EditorDocumentState<vector<ProjectSettingsJSONNode>>::CaptureDelegate;

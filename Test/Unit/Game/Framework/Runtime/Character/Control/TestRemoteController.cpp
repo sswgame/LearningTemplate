@@ -17,21 +17,20 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
-namespace sw
-{
-    /** @struct RemoteControllerComponentTestAccess @brief `RemoteControllerComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct RemoteControllerComponentTestAccess
-    {
-        static const DevCounter& getMissingTickCount( const RemoteControllerComponent& self ) { return self._missingTickCount; }
-    };
-} // namespace sw
-
 SW_TEST_FILE_BEGIN( TestRemoteController )
 
 using namespace sw;
 
 namespace
 {
+    /** @struct RemoteControllerComponentTestAccess @brief `RemoteControllerComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct RemoteControllerComponentTestAccess
+    {
+        static constexpr const utf8* kMissingTickCountField = "_missingTickCount";
+
+        static const DevCounter& getMissingTickCount( const RemoteControllerComponent& self ) { return test::ReflectedFieldRead::readReference<DevCounter>( self, kMissingTickCountField ); }
+    };
+
     // getter 가 없는 칸은 반사로 읽는다. 칸 이름은 여기 한 곳에만 적는다(이름이 바뀌면 `requireCodeProperty` 가 치명 오류로 멈춘다).
     constexpr const utf8* kNextInputTickField = "_nextInputTick";
 

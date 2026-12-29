@@ -14,21 +14,26 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Core/File/ScopedRefusedWrite.h"
 #include "Unit/Editor/Base/Localization/TextGathererTestAccess.h"
-
-namespace sw
-{
-    /** @struct LocalizationToolsTestAccess @brief `LocalizationTools` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct LocalizationToolsTestAccess
-    {
-        static bool gatherProject( string_view projectPath, const DiskPath& repositoryRoot, WriteMode mode, LocalizationGatherResult& outResult ) { return LocalizationTools::gatherProject( projectPath, repositoryRoot, mode, outResult ); }
-        static bool exportProjectPo( string_view projectPath, vector<LocalizationExchangeResult>& outListResult ) { return LocalizationTools::exportProjectPo( projectPath, outListResult ); }
-        static bool importPo( string_view projectPath, const DiskPath& poPath, LocalizationExchangeResult& outResult ) { return LocalizationTools::importPo( projectPath, poPath, outResult ); }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestLocalizationTools )
 
 using namespace sw;
+
+namespace
+{
+    /** @struct LocalizationToolsTestAccess @brief `LocalizationTools` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct LocalizationToolsTestAccess
+    {
+        static constexpr const utf8* kGatherProject = "gatherProject";
+        static constexpr const utf8* kExportProjectPo = "exportProjectPo";
+        static constexpr const utf8* kImportPo = "importPo";
+
+        static bool gatherProject( string_view projectPath, const DiskPath& repositoryRoot, WriteMode mode, LocalizationGatherResult& outResult ) { return test::ReflectedMethod<bool( string_view, const DiskPath&, WriteMode, LocalizationGatherResult& )>::callStatic<LocalizationTools>( kGatherProject, projectPath, repositoryRoot, mode, outResult ); }
+        static bool exportProjectPo( string_view projectPath, vector<LocalizationExchangeResult>& outListResult ) { return test::ReflectedMethod<bool( string_view, vector<LocalizationExchangeResult>& )>::callStatic<LocalizationTools>( kExportProjectPo, projectPath, outListResult ); }
+        static bool importPo( string_view projectPath, const DiskPath& poPath, LocalizationExchangeResult& outResult ) { return test::ReflectedMethod<bool( string_view, const DiskPath&, LocalizationExchangeResult& )>::callStatic<LocalizationTools>( kImportPo, projectPath, poPath, outResult ); }
+    };
+} // namespace
 
 /**
  * @brief [LocalizationToolsTest] 바뀐 원문 표를 쓰지 못한 수집은 오류를 보고에 남긴다 — 없으면 `--gather-text` 가 종료 코드 0 으로 끝나 낡은 표가 남은 줄 몰랐다

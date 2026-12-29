@@ -12,11 +12,15 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw
 {
     /** @struct SceneTreeRow @brief `scene.tree` 답의 오브젝트 한 줄입니다. */
+    REFLECT( DevOnly )
     struct SW_DEV_ENGINE_API SceneTreeRow
     {
+        REFLECT_BODY( DevOnly );
         string _name{};        ///< 이름(비면 이름 없는 오브젝트 — `object.dump` 로 읽을 수 없다)
         string _parentName{};  ///< 부모 이름(비면 부모가 없거나 부모에 이름이 없다)
         string _components{};  ///< 쉼표로 이은 컴포넌트 형식 이름
@@ -33,9 +37,8 @@ namespace sw
         [[nodiscard]] static optional<vector<SceneTreeRow>> tryParseReply( string_view replyText );
 
     private:
-        friend struct SceneTreeRowTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 오브젝트 줄 하나를 읽습니다. 형식이 틀리면 없음입니다. */
-        [[nodiscard]] static optional<SceneTreeRow> tryParseLine( string_view line );
+        [[nodiscard]] FUNCTION( DevOnly )
+        static optional<SceneTreeRow> tryParseLine( string_view line );
     };
 } // namespace sw

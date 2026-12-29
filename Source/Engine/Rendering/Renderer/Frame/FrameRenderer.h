@@ -391,8 +391,6 @@ namespace sw
         void releaseMaterialPSOVariants();
 
     private:
-        friend struct FrameRendererTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 핫패스에서 쓰는 TaskSubsystem 를 연결합니다. */
         void linkSubsystemSlots( TaskSubsystem* pTaskManager );
         /**
@@ -631,6 +629,7 @@ namespace sw
         RHITextureHandle          _publishedDisplaySceneTarget; ///< 렌더 타깃 목록에 마지막으로 실은 HDR 장면 출력 RT — 바뀌면 목록을 다시 공개한다(그 RT 는 풀과 따로 만든다)
 
         // 아래는 8바이트보다 작은 필드다. 사이에 끼면 패딩이 생기므로 큰 것부터 두고 작은 것을 끝에 모은다.
+        PROPERTY( NoSave )
         atomic<FrameRendererStatus> _status;                                              ///< 렌더 스레드가 파이프라인을 고칠 때 쓰고, 게임 스레드의 화면 출력 적용(`EngineRenderer::applyDisplayOutput`)이 읽는다
         RHIFormat                   _passResourcesBackBufferFormat{ RHIFormat::Unknown }; ///< 출력 패스 PSO 를 만든 백버퍼 형식 — 바뀌면 `ensurePassResources` 가 빠진 변형을 더한다
         uint8                       _bCallbacksBound        : 1;

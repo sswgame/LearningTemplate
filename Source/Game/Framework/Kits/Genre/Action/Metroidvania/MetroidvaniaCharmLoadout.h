@@ -85,17 +85,20 @@ namespace sw
         SW_DECLARE_STATE_IO();
 
     private:
-        friend struct MetroidvaniaCharmLoadoutTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         MetroidvaniaCharmLoadout( const MetroidvaniaCatalog& catalog, const ItemCatalog& items );
 
         /** @brief 부적 조각입니다. 그 아이템에 조각이 없으면 nullptr 입니다. */
         const MetroidvaniaCharmFragment* findCharm( const hashed_string& charmID ) const;
-        MetroidvaniaCharmResult          unequip( const hashed_string& charmID );
-        int32                            computeUsedNotches() const;
-        bool                             isOvercharmed() const { return computeUsedNotches() > _notchCount; }
-        bool                             isOwned( const hashed_string& charmID ) const;
-        bool                             isEquipped( const hashed_string& charmID ) const;
+        FUNCTION( DevOnly )
+        MetroidvaniaCharmResult unequip( const hashed_string& charmID );
+        FUNCTION( DevOnly )
+        int32 computeUsedNotches() const;
+        FUNCTION( DevOnly )
+        bool isOvercharmed() const { return computeUsedNotches() > _notchCount; }
+        FUNCTION( DevOnly )
+        bool isOwned( const hashed_string& charmID ) const;
+        FUNCTION( DevOnly )
+        bool isEquipped( const hashed_string& charmID ) const;
 
     private:
         const MetroidvaniaCatalog* _pCatalog;

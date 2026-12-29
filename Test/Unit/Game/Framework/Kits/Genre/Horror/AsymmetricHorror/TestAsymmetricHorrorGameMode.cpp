@@ -21,21 +21,7 @@
 #include "Unit/Engine/Data/Serialization/Serializer/StateBytesTestUtil.h"
 #include "Unit/Game/Framework/Runtime/Base/GameMode/RecordingSoundPlayer.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
-
-namespace sw
-{
-    /** @struct AsymmetricHorrorGameModeComponentTestAccess @brief `AsymmetricHorrorGameModeComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct AsymmetricHorrorGameModeComponentTestAccess
-    {
-        static bool             isHuman( const AsymmetricHorrorGameModeComponent& self, int32 survivor ) { return self.isHuman( survivor ); }
-        static int32            getCompletedGenerators( const AsymmetricHorrorGameModeComponent& self ) { return self.getCompletedGenerators(); }
-        static int32            countOpenGates( const AsymmetricHorrorGameModeComponent& self ) { return self.countOpenGates(); }
-        static int32            countEscaped( const AsymmetricHorrorGameModeComponent& self ) { return self.countEscaped(); }
-        static int32            countSacrificed( const AsymmetricHorrorGameModeComponent& self ) { return self.countSacrificed(); }
-        static bool             isEveryGatePowered( const AsymmetricHorrorGameModeComponent& self ) { return self.isEveryGatePowered(); }
-        static SurvivorActivity getPlayerActivity( const AsymmetricHorrorGameModeComponent& self ) { return self.getPlayerActivity(); }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestAsymmetricHorrorGameMode )
 
@@ -43,6 +29,26 @@ using namespace sw;
 
 namespace
 {
+    /** @struct AsymmetricHorrorGameModeComponentTestAccess @brief `AsymmetricHorrorGameModeComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct AsymmetricHorrorGameModeComponentTestAccess
+    {
+        static constexpr const utf8* kIsHuman = "isHuman";
+        static constexpr const utf8* kGetCompletedGenerators = "getCompletedGenerators";
+        static constexpr const utf8* kCountOpenGates = "countOpenGates";
+        static constexpr const utf8* kCountEscaped = "countEscaped";
+        static constexpr const utf8* kCountSacrificed = "countSacrificed";
+        static constexpr const utf8* kIsEveryGatePowered = "isEveryGatePowered";
+        static constexpr const utf8* kGetPlayerActivity = "getPlayerActivity";
+
+        static bool             isHuman( const AsymmetricHorrorGameModeComponent& self, int32 survivor ) { return test::ReflectedMethod<bool( int32 )>::call( self, kIsHuman, survivor ); }
+        static int32            getCompletedGenerators( const AsymmetricHorrorGameModeComponent& self ) { return test::ReflectedMethod<int32()>::call( self, kGetCompletedGenerators ); }
+        static int32            countOpenGates( const AsymmetricHorrorGameModeComponent& self ) { return test::ReflectedMethod<int32()>::call( self, kCountOpenGates ); }
+        static int32            countEscaped( const AsymmetricHorrorGameModeComponent& self ) { return test::ReflectedMethod<int32()>::call( self, kCountEscaped ); }
+        static int32            countSacrificed( const AsymmetricHorrorGameModeComponent& self ) { return test::ReflectedMethod<int32()>::call( self, kCountSacrificed ); }
+        static bool             isEveryGatePowered( const AsymmetricHorrorGameModeComponent& self ) { return test::ReflectedMethod<bool()>::call( self, kIsEveryGatePowered ); }
+        static SurvivorActivity getPlayerActivity( const AsymmetricHorrorGameModeComponent& self ) { return test::ReflectedMethod<SurvivorActivity()>::call( self, kGetPlayerActivity ); }
+    };
+
     constexpr const utf8* kAsymmetricGameModeXML = R"(<AsymmetricHorrorRules survivorSpeed="4" interactRange="2" generatorsRequired="1">
   <Generator time="1" scales="1" skillCheckInterval="0" maxRepairers="2"/>
   <Hook stageTime="5" stages="1" wiggleTime="30"/>

@@ -12,16 +12,7 @@
 #include "Engine/World/Physics/PhysicsBodyDesc.h"
 
 #include "Framework/TestCaseRegistration.h"
-
-namespace sw
-{
-    /** @struct CharacterMoveHistorySubsystemTestAccess @brief `CharacterMoveHistorySubsystem` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct CharacterMoveHistorySubsystemTestAccess
-    {
-        static void removeCharacter( CharacterMoveHistorySubsystem& self, const CharacterControllerComponent& character ) { self.removeCharacter( character ); }
-        static void record( CharacterMoveHistorySubsystem& self, const CharacterControllerComponent& character, const float3& stepVelocity, const PhysicsCharacterState3D& result ) { self.record( character, stepVelocity, result ); }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestCharacterMoveHistorySubsystem )
 
@@ -29,6 +20,16 @@ using namespace sw;
 
 namespace
 {
+    /** @struct CharacterMoveHistorySubsystemTestAccess @brief `CharacterMoveHistorySubsystem` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct CharacterMoveHistorySubsystemTestAccess
+    {
+        static constexpr const utf8* kRemoveCharacter = "removeCharacter";
+        static constexpr const utf8* kRecord = "record";
+
+        static void removeCharacter( CharacterMoveHistorySubsystem& self, const CharacterControllerComponent& character ) { test::ReflectedMethod<void( const CharacterControllerComponent& )>::call( self, kRemoveCharacter, character ); }
+        static void record( CharacterMoveHistorySubsystem& self, const CharacterControllerComponent& character, const float3& stepVelocity, const PhysicsCharacterState3D& result ) { test::ReflectedMethod<void( const CharacterControllerComponent&, const float3&, const PhysicsCharacterState3D& )>::call( self, kRecord, character, stepVelocity, result ); }
+    };
+
     /** @brief X 속도가 @p stepNumber 인 스텝 하나를 @p history 에 적습니다(순서를 X 로 읽는다). */
     void recordStep( CharacterMoveHistorySubsystem& history, const CharacterControllerComponent& character, uint32 stepNumber )
     {

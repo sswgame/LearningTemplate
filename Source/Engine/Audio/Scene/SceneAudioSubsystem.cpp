@@ -194,10 +194,10 @@ namespace sw
         if ( _bUpdateEnabled == false )
             return;
         const ScenePhysicsSubsystem& physics = _manager.getSubsystem<ScenePhysicsSubsystem>();
-        update( deltaTime.count(), _manager.findFrameCamera(), physics.findScene3D(), physics.findScene2D() );
+        updateScene( deltaTime.count(), _manager.findFrameCamera(), physics.findScene3D(), physics.findScene2D() );
     }
 
-    void SceneAudioSubsystem::update( float32 deltaSeconds, const CameraComponent* pCamera, const IPhysicsScene3D* pScene3D, const IPhysicsScene2D* pScene2D )
+    void SceneAudioSubsystem::updateScene( float32 deltaSeconds, const CameraComponent* pCamera, const IPhysicsScene3D* pScene3D, const IPhysicsScene2D* pScene2D )
     {
         AudioEngine* pEngine = findAudioEngine();
         if ( pEngine == nullptr )

@@ -98,9 +98,11 @@ namespace sw
      * @details 모듈이 단 콜백(글자 입력, 조합)은 구독(`Subscription`)이라 그 모듈의 소유자가 사라질 때 풀린다.
      *          모듈 라이브러리를 언로드하기 전에 그 범위의 콜백을 해제하고, 그 범위에 vtable 이 있는 장치를 등록에서 제거한다(`onModuleUnloading`).
      */
+    REFLECT( DevOnly )
     class SW_API InputSubsystem final : public Subsystem
     {
     public:
+        REFLECT_BODY( DevOnly );
         static constexpr SubsystemSimulationState kSimulationState = SubsystemSimulationState::presentation(); ///< 키에 싣지 않는다: 장치 입력이다. 재생은 기록한 의도로 돈다
         using TextInputDelegate                                    = Delegate<void( string_view )>;
 
@@ -367,8 +369,6 @@ namespace sw
         void processNativeEvent( const NativeWindowEvent& event );
 
     private:
-        friend struct InputSubsystemTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 원시 이벤트를 낸 쪽입니다. 배타 가상 입력은 `Platform`(OS · 창)의 것만 버린다. */
         ENUM()
         enum class RawEventOrigin : uint8
@@ -574,25 +574,33 @@ namespace sw
         void onWindowFocusLost();
         /** @brief 등록된 모든 장치의 입력 상태(키, 버튼, 축)를 초기화합니다(리플레이 재동기화 등에 씁니다). */
         void resetAllDeviceState();
+        FUNCTION( DevOnly )
         void unregisterDevice( IInputDevice* pDevice );
         /** @brief 장치를 등록하고 통합 맵을 만듭니다. 판정 문턱은 엔진 설정 `_input` 에서만 받는다(기본값으로 대신하지 않는다). */
-        [[nodiscard]] bool initialize( const InputSettings& settings );
-        void               shutdown();
+        [[nodiscard]] FUNCTION( DevOnly )
+        bool initialize( const InputSettings& settings );
+        FUNCTION( DevOnly )
+        void shutdown();
         /** @brief 패드를 이번 프레임에 폴링할지입니다 — 창이 포커스를 가졌거나 정책이 배경 입력을 허락하면 true 다. */
-        [[nodiscard]] static bool canPollGamepad( bool bWindowFocused, bool bBackgroundAllowed ) { return bWindowFocused || bBackgroundAllowed; }
+        [[nodiscard]] FUNCTION( DevOnly )
+        static bool canPollGamepad( bool bWindowFocused, bool bBackgroundAllowed ) { return bWindowFocused || bBackgroundAllowed; }
         /**
          * @brief 원시 이벤트를 입력 프레임 @p inputFrame 에 적용하도록 넣습니다. 그 번호의 `beginFrame`(이미 지났으면 다음 `beginFrame`)이 넣은 순서대로 적용합니다.
          * @details 에디터 UI 스레드 분리의 경계다 — 창 · ImGui 를 가진 스레드가 게임 뷰 입력을 다음 게임 프레임 번호로 넣으면
          *          스레드가 언제 돌든 같은 입력이 같은 게임 프레임에 닿는다(한 프레임 지연이 계약). 언리얼 `FDeferredWindowsMessage` 가 받은 스레드에서 수정 키 상태까지 값으로 떠 두고 나중에 처리하는 것과 같은 자리다.
          */
+        FUNCTION( DevOnly )
         bool postRawEventAt( const RawInputEvent& rawEvent, uint32 inputFrame );
         /** @brief 지금 이벤트를 모으는 입력 프레임 번호입니다(1 부터). 다음 `beginFrame` 이 이 번호까지를 적용하고 하나 올린다. */
+        FUNCTION( DevOnly )
         uint32 getCollectingInputFrame() const { return _collectingInputFrame.load( std::memory_order_acquire ); }
-        void   registerDevice( unique_ptr<IInputDevice> pDevice );
+        FUNCTION( DevOnly )
+        void registerDevice( unique_ptr<IInputDevice> pDevice );
         /**
          * @brief 조합 글을 큐에 넣습니다. 칸보다 길면 글자 경계에서 나누고 앞 조각에 이어짐(`_bTextContinued`)을 켠다 — 큐를 비울 때 이어 붙여 콜백은 온전한 글을 한 번 받는다.
          * @details 조합은 지금 상태 전체를 매번 다시 알린다 - 자르면 일본어 긴 변환이 위젯에서 끝이 잘려 보였다.
          */
+        FUNCTION( DevOnly )
         void postTextComposition( string_view text );
         void onTextInput( string_view text );
         void onTextComposition( string_view text );

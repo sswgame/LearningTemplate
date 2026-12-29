@@ -5,15 +5,7 @@
 #include "Engine/Rendering/Renderer/Frame/PostProcess/FramePostProcessMaterials.h"
 
 #include "Framework/TestCaseRegistration.h"
-
-namespace sw
-{
-    /** @struct FramePostProcessMaterialsTestAccess @brief `FramePostProcessMaterials` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct FramePostProcessMaterialsTestAccess
-    {
-        static bool isChainedDraw( const vector<FrameViewTarget::PostProcessMaterialPass>& listDraw, size_t drawIndex ) { return FramePostProcessMaterials::isChainedDraw( listDraw, drawIndex ); }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestPostProcessMaterialChain )
 
@@ -23,6 +15,14 @@ using namespace sw;
 
 namespace
 {
+    /** @struct FramePostProcessMaterialsTestAccess @brief `FramePostProcessMaterials` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct FramePostProcessMaterialsTestAccess
+    {
+        static constexpr const utf8* kIsChainedDraw = "isChainedDraw";
+
+        static bool isChainedDraw( const vector<FrameViewTarget::PostProcessMaterialPass>& listDraw, size_t drawIndex ) { return test::ReflectedMethod<bool( const vector<FrameViewTarget::PostProcessMaterialPass>&, size_t )>::callStatic<FramePostProcessMaterials>( kIsChainedDraw, listDraw, drawIndex ); }
+    };
+
     struct PostProcessMaterialChainTestUtil
     {
         static FrameViewTarget::PostProcessMaterialPass makeDraw( PostProcessBlendableLocation location, RHIPipelineStateHandle pso )

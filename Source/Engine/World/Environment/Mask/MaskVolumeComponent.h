@@ -76,8 +76,6 @@ namespace sw
         static void collectGPUElements( const GameObjectManager& manager, vector<GPULight>& outList );
 
     private:
-        friend struct MaskVolumeComponentTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /**
          * @brief 지금 변환으로 놓인 모양입니다. 무한 모양은 0 행이라 어디서나 원점이다.
          * @return 크기가 0 인 모양(반 크기 · 반지름 0, 배율 0)이면 false 다. 아무것도 가리지 않는다
@@ -86,7 +84,8 @@ namespace sw
         /** @brief 라이트 버퍼 꼬리 원소로 씁니다(배치는 binding_slots.hlsli 10 절). 모양이 비면 false 이고 @p outElement 는 그대로입니다. */
         [[nodiscard]] bool writeGPUElement( GPULight& outElement ) const;
         /** @brief 월드 점 @p worldPosition 이 모양 안(경계 포함)이면 true 입니다. */
-        [[nodiscard]] bool containsPoint( const float3& worldPosition ) const;
+        [[nodiscard]] FUNCTION( DevOnly )
+        bool containsPoint( const float3& worldPosition ) const;
 
     private:
         PROPERTY( Category = "Mask", DisplayName = "Shape", Tooltip = "Box half extents or sphere radius in the component's local space (it turns and scales with the component)" )

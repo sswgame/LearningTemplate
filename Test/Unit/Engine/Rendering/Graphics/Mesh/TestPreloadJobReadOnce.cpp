@@ -17,23 +17,26 @@
 #include "Unit/Engine/Data/Asset/AssetStreamingQueueSubsystemTestAccess.h"
 #include "Unit/Engine/Data/Content/ScopedScratchDomain.h"
 #include "Unit/Engine/Rendering/Graphics/Mesh/MeshAssetFormatTestAccess.h"
-
-namespace sw
-{
-    /** @struct PreloadJobTestAccess @brief `PreloadJob` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct PreloadJobTestAccess
-    {
-        static const vector<string>& getFailedAssets( const PreloadJob& self )
-        {
-            return self._state->_listFailed;
-        }
-        static const AssetPinSet* findPins( const PreloadJob& self ) { return self._state->_pPins.get(); }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
 SW_TEST_FILE_BEGIN( TestPreloadJobReadOnce )
 
 using namespace sw;
+
+namespace
+{
+    /** @struct PreloadJobTestAccess @brief `PreloadJob` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct PreloadJobTestAccess
+    {
+        static constexpr const utf8* kStateField = "_state";
+
+        static const vector<string>& getFailedAssets( const PreloadJob& self )
+        {
+            return test::ReflectedFieldRead::readReference<shared_ptr<PreloadJob::State>>( self, kStateField )->_listFailed;
+        }
+        static const AssetPinSet* findPins( const PreloadJob& self ) { return test::ReflectedFieldRead::readReference<shared_ptr<PreloadJob::State>>( self, kStateField )->_pPins.get(); }
+    };
+} // namespace
 
 // PreloadJobTest — (메시 층에 둔다: 메시 파일을 지어야 한다) 프리로드 세트: 고정하는 종류(메시)는 캐시의 로드가 곧 읽기라 파일을 한 번만 읽는다(감사 A-19). 읽기는 지금 콘텐츠 소스를 감싼 가짜가 센다(nogpu).
 

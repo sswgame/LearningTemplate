@@ -201,8 +201,6 @@ namespace sw
         bool useByConnection( int32 connectionID, const hashed_string& targetName );
 
     private:
-        friend struct CoopGroupComponentTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         struct Seat
         {
             PingBoard _marks{};
@@ -230,7 +228,8 @@ namespace sw
         /** @brief 자리의 조종자가 폰이 없고 AI 도 쥔 폰이 없으면 `_pawnPrefab` 을 세워 쥐게 합니다. */
         void ensurePawn( GameObjectManager& manager, uint32 seat );
         /** @brief 자리 @p seat 의 플레이어 오브젝트입니다. 씬에 적은 것, 없으면 접속이 세운 것입니다(둘 다 없으면 무효 핸들). */
-        [[nodiscard]] GameObjectHandle findPlayerHandle( uint32 seat ) const;
+        [[nodiscard]] FUNCTION( DevOnly )
+        GameObjectHandle findPlayerHandle( uint32 seat ) const;
 
     private:
         PROPERTY( Category = "Co-op", DisplayName = "Seats" )

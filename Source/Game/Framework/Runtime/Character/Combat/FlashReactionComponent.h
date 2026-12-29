@@ -65,12 +65,11 @@ namespace sw
         static void applyTo( AIPerception& perception, const GameObject& object );
 
     private:
-        friend struct FlashReactionComponentTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         void refreshValues();
         void present( GameObjectManager& manager );
         bool isDeafened() const { return _deafness >= kSenseBlockThreshold; }
         /** @brief 한 스텝(60 Hz)만큼 풉니다. */
+        FUNCTION( DevOnly )
         void stepOnce();
 
     private:

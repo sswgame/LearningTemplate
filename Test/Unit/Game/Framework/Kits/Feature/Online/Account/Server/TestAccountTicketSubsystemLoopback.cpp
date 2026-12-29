@@ -17,15 +17,7 @@
 #include "Foundation/Network/Connection/NetSecurityDesc.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Game/Framework/Runtime/Online/Service/Server/OnlineTestFixture.h"
-
-namespace sw
-{
-    /** @struct AccountTicketSubsystemTestAccess @brief `AccountTicketSubsystem` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct AccountTicketSubsystemTestAccess
-    {
-        static expected<AccountTicketStep> poll( AccountTicketSubsystem& self, MonotonicMilliseconds now, NetConnectCredentials& outCredentials ) { return self.poll( now, outCredentials ); }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestAccountTicketSubsystemLoopback )
 
@@ -33,6 +25,14 @@ using namespace sw;
 
 namespace
 {
+    /** @struct AccountTicketSubsystemTestAccess @brief `AccountTicketSubsystem` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct AccountTicketSubsystemTestAccess
+    {
+        static constexpr const utf8* kPoll = "poll";
+
+        static expected<AccountTicketStep> poll( AccountTicketSubsystem& self, MonotonicMilliseconds now, NetConnectCredentials& outCredentials ) { return test::ReflectedMethod<expected<AccountTicketStep>( MonotonicMilliseconds, NetConnectCredentials& )>::call( self, kPoll, now, outCredentials ); }
+    };
+
     constexpr UnixMilliseconds kNow{ 1700000000000ll };
     constexpr Duration         kStep         = Duration::fromMilliseconds( 10 ); ///< 한 틱에 흐르는 수동 시각
     constexpr uint8            kTicketMarker = 0xA5;

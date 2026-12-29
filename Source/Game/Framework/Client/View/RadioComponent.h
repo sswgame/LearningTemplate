@@ -40,9 +40,8 @@ namespace sw
         int32 getStation() const { return _station; }
 
     private:
-        friend struct RadioComponentTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 다이얼의 다음 칸입니다. 0(끔) → 1 … @p stationCount → 0 으로 돕니다. */
+        FUNCTION( DevOnly )
         static int32 computeNextStation( int32 station, int32 stationCount ) { return ( station + 1 ) % ( stationCount + 1 ); }
 
     private:

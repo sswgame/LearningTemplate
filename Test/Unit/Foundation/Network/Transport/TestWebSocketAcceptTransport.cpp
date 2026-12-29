@@ -10,15 +10,7 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Foundation/Network/LoopbackStreamNetwork.h"
 #include "Unit/Foundation/Network/Transport/StreamTransportPair.h"
-
-namespace sw
-{
-    /** @struct WebSocketProtocolTestAccess @brief `WebSocketProtocol` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct WebSocketProtocolTestAccess
-    {
-        static string makeAcceptKey( string_view clientKey ) { return WebSocketProtocol::makeAcceptKey( clientKey ); }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestWebSocketAcceptTransport )
 
@@ -29,6 +21,14 @@ using namespace sw;
 
 namespace
 {
+    /** @struct WebSocketProtocolTestAccess @brief `WebSocketProtocol` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct WebSocketProtocolTestAccess
+    {
+        static constexpr const utf8* kMakeAcceptKey = "makeAcceptKey";
+
+        static string makeAcceptKey( string_view clientKey ) { return test::ReflectedMethod<string( string_view )>::callStatic<WebSocketProtocol>( kMakeAcceptKey, clientKey ); }
+    };
+
     struct WebSocketFixture : test::StreamTransportPair
     {
         StreamConnectionHandle _clientHandle{};

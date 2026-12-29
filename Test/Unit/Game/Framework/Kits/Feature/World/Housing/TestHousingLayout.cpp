@@ -15,17 +15,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Data/Serialization/Serializer/StateBytesTestUtil.h"
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 #include "Engine/Base/WorldOrigin.h"
-
-namespace sw
-{
-    /** @struct HousingLayoutTestAccess @brief `HousingLayout` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct HousingLayoutTestAccess
-    {
-        static bool canUndo( const HousingLayout& self ) { return self.canUndo(); }
-        static bool canRedo( const HousingLayout& self ) { return self.canRedo(); }
-    };
-} // namespace sw
 
 SW_TEST_FILE_BEGIN( TestHousingLayout )
 
@@ -33,6 +24,16 @@ using namespace sw;
 
 namespace
 {
+    /** @struct HousingLayoutTestAccess @brief `HousingLayout` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct HousingLayoutTestAccess
+    {
+        static constexpr const utf8* kCanUndo = "canUndo";
+        static constexpr const utf8* kCanRedo = "canRedo";
+
+        static bool canUndo( const HousingLayout& self ) { return test::ReflectedMethod<bool()>::call( self, kCanUndo ); }
+        static bool canRedo( const HousingLayout& self ) { return test::ReflectedMethod<bool()>::call( self, kCanRedo ); }
+    };
+
     /** @brief 테스트 카탈로그 글입니다. 바닥 · 벽(끝 소켓) · 문 · 탁자(2x1, 자유 배치) · 침대(2x2) 와, 옛 카탈로그면 침대 대신 간이침대(cot)입니다. */
     struct HousingCatalogText
     {

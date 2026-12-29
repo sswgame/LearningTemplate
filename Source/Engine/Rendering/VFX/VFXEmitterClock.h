@@ -12,6 +12,8 @@
 
 #include "Engine/Rendering/VFX/VFXEffectDef.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw
 {
     /** @brief 단계 하나에 만들 입자입니다. 풀이 차서 만들지 못한 입자도 번호는 쓴 것으로 센다(`VFXCPUSimulation` · vfx_simulate.hlsl 가 같은 규칙). */
@@ -29,9 +31,11 @@ namespace sw
      *          생성률은 방출 시간(0.._duration) 안에서만 쌓고, 반복 방출기는 시간을 되감아 버스트를 다시 켠다. 끝을 넘은 단계의 남는 몫은 다음 바퀴의 시간이다 —
      *          그 몫에 든 버스트(0 초 버스트 포함)와 생성률을 같은 단계에 센다(몫을 버리면 바퀴마다 생성이 모자라고 0 초 버스트가 한 단계 늦는다).
      */
+    REFLECT( DevOnly )
     class SW_API VFXEmitterClock
     {
     public:
+        REFLECT_BODY( DevOnly );
         /** @brief `takeDueSteps` 한 번이 돌려줄 수 있는 단계의 상한입니다. 넘는 몫은 버립니다(긴 프레임 뒤 폭주 방지). */
         static constexpr uint32 kMaxStepsPerUpdate = 8;
 
@@ -77,8 +81,6 @@ namespace sw
         float32 getSpawnScale() const { return _spawnScale; }
 
     private:
-        friend struct VFXEmitterClockTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 이번 바퀴의 시간(`_emitterSeconds`)까지 온 버스트 가운데 아직 켜지 않은 것을 생성 몫에 더합니다(바퀴마다 한 번). */
         void accumulateDueBurst();
         /** @brief 방출 시간 @p emitSeconds 동안의 생성률을 생성 몫에 더합니다. */
@@ -86,7 +88,8 @@ namespace sw
         /**
          * @brief 입자 수명 창(단계 수)입니다 — 지금부터 이만큼 앞선 단계에 태어난 입자는 모두 죽었다(모듈은 수명을 `_lifetimeMax` 보다 늘리지 않는다).
          */
-        [[nodiscard]] static uint64 getLifetimeWindowSteps( const VFXEmitterDef& def, float32 stepSeconds );
+        [[nodiscard]] FUNCTION( DevOnly )
+        static uint64 getLifetimeWindowSteps( const VFXEmitterDef& def, float32 stepSeconds );
 
     private:
         shared_ptr<const VFXEmitterDef> _pDef;

@@ -21,15 +21,7 @@
 #include "Unit/Engine/Audio/OfflineAudioEngine.h"
 #include "Unit/Engine/Audio/Scene/SceneAudioSubsystemTestAccess.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
-
-namespace sw
-{
-    /** @struct AudioEmitterComponentTestAccess @brief `AudioEmitterComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct AudioEmitterComponentTestAccess
-    {
-        static void setOcclusion( AudioEmitterComponent& self, bool bOcclusion ) { self.setOcclusion( bOcclusion ); }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestSceneAudioOcclusionBudget )
 
@@ -37,6 +29,14 @@ using namespace sw;
 
 namespace
 {
+    /** @struct AudioEmitterComponentTestAccess @brief `AudioEmitterComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct AudioEmitterComponentTestAccess
+    {
+        static constexpr const utf8* kSetOcclusion = "setOcclusion";
+
+        static void setOcclusion( AudioEmitterComponent& self, bool bOcclusion ) { test::ReflectedMethod<void( bool )>::call( self, kSetOcclusion, bOcclusion ); }
+    };
+
     /** @brief 불린 수만 세고 늘 열림을 내는 가림 질의입니다. */
     class CountingOcclusionQuery final : public IAudioOcclusionQuery
     {

@@ -6,6 +6,8 @@
 #include "Game/Framework/Runtime/Gameplay/Ability/Ability.h"
 #include "Game/Framework/Runtime/Gameplay/Ability/AbilitySystemComponent.h"
 
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
+
 #if defined( SW_SHIPPING )
     #error "AbilitySystemComponentTestAccess.h is test-only"
 #endif
@@ -15,13 +17,23 @@ namespace sw
     /** @struct AbilitySystemComponentTestAccess @brief `AbilitySystemComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
     struct AbilitySystemComponentTestAccess
     {
-        static void              advanceTime( AbilitySystemComponent& self, GameSeconds frameTime ) { self.advanceTime( frameTime ); }
-        static AttributeSet*     addAttributeSet( AbilitySystemComponent& self, unique_ptr<AttributeSet> pAttributeSet ) { return self.addAttributeSet( std::move( pAttributeSet ) ); }
-        static AttributeSet*     findAttributeSetFor( const AbilitySystemComponent& self, const hashed_string& name ) { return self.findAttributeSetFor( name ); }
-        static TagID             getInvulnerableTag() { return AbilitySystemComponent::getInvulnerableTag(); }
-        static int32             getActiveEffectStackCount( const AbilitySystemComponent& self, ActiveEffectHandle handle ) { return self.getActiveEffectStackCount( handle ); }
-        static AbilitySpecHandle giveAbility( AbilitySystemComponent& self, unique_ptr<Ability> pAbility, int32 level = 1, int32 inputID = AbilitySpecHandle::kNoInputID ) { return self.giveAbility( std::move( pAbility ), level, inputID ); }
-        static bool              clearAbility( AbilitySystemComponent& self, AbilitySpecHandle handle ) { return self.clearAbility( handle ); }
-        static void              cancelAbilitiesWithTags( AbilitySystemComponent& self, const TagContainer& tags, const Ability* pIgnore = nullptr ) { self.cancelAbilitiesWithTags( tags, pIgnore ); }
+        static constexpr const utf8* kAttachAttributeSet = "attachAttributeSet";
+
+        static constexpr const utf8* kAdvanceTime = "advanceTime";
+        static constexpr const utf8* kFindAttributeSetFor = "findAttributeSetFor";
+        static constexpr const utf8* kGetInvulnerableTag = "getInvulnerableTag";
+        static constexpr const utf8* kGetActiveEffectStackCount = "getActiveEffectStackCount";
+        static constexpr const utf8* kGiveAbility = "giveAbility";
+        static constexpr const utf8* kClearAbility = "clearAbility";
+        static constexpr const utf8* kCancelAbilitiesWithTags = "cancelAbilitiesWithTags";
+
+        static void              advanceTime( AbilitySystemComponent& self, GameSeconds frameTime ) { test::ReflectedMethod<void( GameSeconds )>::call( self, kAdvanceTime, frameTime ); }
+        static AttributeSet*     addAttributeSet( AbilitySystemComponent& self, unique_ptr<AttributeSet> pAttributeSet ) { return test::ReflectedMethod<AttributeSet*( unique_ptr<AttributeSet> )>::call( self, kAttachAttributeSet, std::move( pAttributeSet ) ); }
+        static AttributeSet*     findAttributeSetFor( const AbilitySystemComponent& self, const hashed_string& name ) { return test::ReflectedMethod<AttributeSet*( const hashed_string& )>::call( self, kFindAttributeSetFor, name ); }
+        static TagID             getInvulnerableTag() { return test::ReflectedMethod<TagID()>::callStatic<AbilitySystemComponent>( kGetInvulnerableTag ); }
+        static int32             getActiveEffectStackCount( const AbilitySystemComponent& self, ActiveEffectHandle handle ) { return test::ReflectedMethod<int32( ActiveEffectHandle )>::call( self, kGetActiveEffectStackCount, handle ); }
+        static AbilitySpecHandle giveAbility( AbilitySystemComponent& self, unique_ptr<Ability> pAbility, int32 level = 1, int32 inputID = AbilitySpecHandle::kNoInputID ) { return test::ReflectedMethod<AbilitySpecHandle( unique_ptr<Ability>&&, int32, int32 )>::call( self, kGiveAbility, std::move( pAbility ), level, inputID ); }
+        static bool              clearAbility( AbilitySystemComponent& self, AbilitySpecHandle handle ) { return test::ReflectedMethod<bool( AbilitySpecHandle )>::call( self, kClearAbility, handle ); }
+        static void              cancelAbilitiesWithTags( AbilitySystemComponent& self, const TagContainer& tags, const Ability* pIgnore = nullptr ) { test::ReflectedMethod<void( const TagContainer&, const Ability* )>::call( self, kCancelAbilitiesWithTags, tags, pIgnore ); }
     };
 } // namespace sw

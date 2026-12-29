@@ -43,12 +43,12 @@ namespace sw
         int32 getEmitCount() const { return _emitCount; }
 
     private:
-        friend struct NoiseEmitterComponentTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 0.5 초마다 움직인 거리로 빠르기를 재어 발소리를 냅니다. */
         void stepStride();
+        FUNCTION( DevOnly )
         void stepOnce();
         /** @brief 반경 @p radius 의 소리를 냅니다. */
+        FUNCTION( DevOnly )
         void emit( float32 radius );
 
     private:

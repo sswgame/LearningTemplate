@@ -42,44 +42,56 @@
 #include "Unit/Game/Framework/Runtime/Gameplay/Gimmick/Trigger/NoiseEmitterComponentTestAccess.h"
 #include "Unit/Game/Framework/Runtime/Gameplay/Survival/InfectedComponentTestAccess.h"
 
-namespace sw
+SW_TEST_FILE_BEGIN( TestSurvivalRules )
+
+using namespace sw;
+
+namespace
 {
     /** @struct HordeSpawnerComponentTestAccess @brief `HordeSpawnerComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
     struct HordeSpawnerComponentTestAccess
     {
-        static void             advancePacing( HordeSpawnerComponent& self, const GameObjectManager& manager ) { self.advancePacing( manager ); }
-        static int32            computeBatch( const HordeSpawnerComponent& self ) { return self.computeBatch(); }
-        static optional<float3> findSpawnPoint( const HordeSpawnerComponent& self, const GameObjectManager& manager, int32 index ) { return self.findSpawnPoint( manager, index ); }
+        static constexpr const utf8* kAdvancePacing = "advancePacing";
+        static constexpr const utf8* kComputeBatch = "computeBatch";
+        static constexpr const utf8* kFindSpawnPoint = "findSpawnPoint";
+
+        static void             advancePacing( HordeSpawnerComponent& self, const GameObjectManager& manager ) { test::ReflectedMethod<void( const GameObjectManager& )>::call( self, kAdvancePacing, manager ); }
+        static int32            computeBatch( const HordeSpawnerComponent& self ) { return test::ReflectedMethod<int32()>::call( self, kComputeBatch ); }
+        static optional<float3> findSpawnPoint( const HordeSpawnerComponent& self, const GameObjectManager& manager, int32 index ) { return test::ReflectedMethod<optional<float3>( const GameObjectManager&, int32 )>::call( self, kFindSpawnPoint, manager, index ); }
     };
 
     /** @struct RescueComponentTestAccess @brief `RescueComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
     struct RescueComponentTestAccess
     {
-        static bool rescue( RescueComponent& self, const GameObject& rescuer ) { return self.rescue( rescuer ); }
+        static constexpr const utf8* kRescue = "rescue";
+
+        static bool rescue( RescueComponent& self, const GameObject& rescuer ) { return test::ReflectedMethod<bool( const GameObject& )>::call( self, kRescue, rescuer ); }
     };
 
     /** @struct TrapComponentTestAccess @brief `TrapComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
     struct TrapComponentTestAccess
     {
-        static bool setOrRearm( TrapComponent& self, const GameObject& worker ) { return self.setOrRearm( worker ); }
+        static constexpr const utf8* kSetOrRearm = "setOrRearm";
+
+        static bool setOrRearm( TrapComponent& self, const GameObject& worker ) { return test::ReflectedMethod<bool( const GameObject& )>::call( self, kSetOrRearm, worker ); }
     };
 
     /** @struct SurvivorMeleeComponentTestAccess @brief `SurvivorMeleeComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
     struct SurvivorMeleeComponentTestAccess
     {
-        static bool strike( SurvivorMeleeComponent& self, GameObjectManager& manager, bool bKick ) { return self.strike( manager, bKick ); }
+        static constexpr const utf8* kStrike = "strike";
+
+        static bool strike( SurvivorMeleeComponent& self, GameObjectManager& manager, bool bKick ) { return test::ReflectedMethod<bool( GameObjectManager&, bool )>::call( self, kStrike, manager, bKick ); }
     };
 
     /** @struct NeedStationComponentTestAccess @brief `NeedStationComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
     struct NeedStationComponentTestAccess
     {
-        static bool applyTo( NeedStationComponent& self, GameObject& target ) { return self.applyTo( target ); }
+        static constexpr const utf8* kApplyTo = "applyTo";
+
+        static bool applyTo( NeedStationComponent& self, GameObject& target ) { return test::ReflectedMethod<bool( GameObject& )>::call( self, kApplyTo, target ); }
     };
-} // namespace sw
-
-SW_TEST_FILE_BEGIN( TestSurvivalRules )
-
-using namespace sw;
+} // namespace
 
 constexpr float32 kSurvivalTolerance = MathUtil::kCoarseEpsilon;
 

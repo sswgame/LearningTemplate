@@ -35,34 +35,7 @@
 #include "Unit/Engine/UI/Widget/TextWidgetTestAccess.h"
 #include "Unit/Engine/UI/WidgetTree/WidgetTestAccess.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
-
-namespace sw
-{
-    /** @struct ChoiceButtonWidgetTestAccess @brief `ChoiceButtonWidget` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct ChoiceButtonWidgetTestAccess
-    {
-        static uint32 getSelectedIndex( const ChoiceButtonWidget& self ) { return self.getSelectedIndex(); }
-    };
-
-    /** @struct TextInputWidgetTestAccess @brief `TextInputWidget` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct TextInputWidgetTestAccess
-    {
-        static uint32 getCaretByte( const TextInputWidget& self ) { return self._caretByte; }
-        static void   setCaretByte( TextInputWidget& self, uint32 byte, bool bExtendSelection = false ) { self.setCaretByte( byte, bExtendSelection ); }
-    };
-
-    /** @struct UIBindingManagerTestAccess @brief `UIBindingManager` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct UIBindingManagerTestAccess
-    {
-        static const vector<string>& getErrors( const UIBindingManager& self ) { return self._listError; }
-    };
-
-    /** @struct UITextAssetCacheTestAccess @brief `UITextAssetCache` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct UITextAssetCacheTestAccess
-    {
-        static const DevCounter& getParseCount( const UITextAssetCache& self ) { return self._parseCount; }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestUIDocumentAsset )
 
@@ -70,6 +43,40 @@ using namespace sw;
 
 namespace
 {
+    /** @struct ChoiceButtonWidgetTestAccess @brief `ChoiceButtonWidget` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct ChoiceButtonWidgetTestAccess
+    {
+        static constexpr const utf8* kGetSelectedIndex = "getSelectedIndex";
+
+        static uint32 getSelectedIndex( const ChoiceButtonWidget& self ) { return test::ReflectedMethod<uint32()>::call( self, kGetSelectedIndex ); }
+    };
+
+    /** @struct TextInputWidgetTestAccess @brief `TextInputWidget` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct TextInputWidgetTestAccess
+    {
+        static constexpr const utf8* kCaretByteField = "_caretByte";
+        static constexpr const utf8* kSetCaretByte = "setCaretByte";
+
+        static uint32 getCaretByte( const TextInputWidget& self ) { return test::ReflectedFieldRead::read<uint32>( self, kCaretByteField ); }
+        static void   setCaretByte( TextInputWidget& self, uint32 byte, bool bExtendSelection = false ) { test::ReflectedMethod<void( uint32, bool )>::call( self, kSetCaretByte, byte, bExtendSelection ); }
+    };
+
+    /** @struct UIBindingManagerTestAccess @brief `UIBindingManager` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct UIBindingManagerTestAccess
+    {
+        static constexpr const utf8* kListErrorField = "_listError";
+
+        static const vector<string>& getErrors( const UIBindingManager& self ) { return test::ReflectedFieldRead::readReference<vector<string>>( self, kListErrorField ); }
+    };
+
+    /** @struct UITextAssetCacheTestAccess @brief `UITextAssetCache` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct UITextAssetCacheTestAccess
+    {
+        static constexpr const utf8* kParseCountField = "_parseCount";
+
+        static const DevCounter& getParseCount( const UITextAssetCache& self ) { return test::ReflectedFieldRead::readReference<DevCounter>( self, kParseCountField ); }
+    };
+
     constexpr const utf8* kDocumentXML = R"(<UIDocument _schemaVersion="0">
   <UIScreenDef _bPausesGame="true"/>
   <_listStyleSheet><item>engine/ui/a.uss.xml</item></_listStyleSheet>

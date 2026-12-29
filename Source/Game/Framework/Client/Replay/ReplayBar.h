@@ -77,8 +77,6 @@ namespace sw
         void dismiss() { markClosed(); }
 
     private:
-        friend struct ReplayBarTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 화면의 위젯이 낸 명령 `Replay.<이름>` 을 받아 그 이름의 명령 함수를 부릅니다. */
         void onCommand( const hashed_string& command, Widget& source );
         /** @brief 사용자가 슬라이더를 끌어 바꾼 값을 탐색 목표로 삼습니다(`update` 가 맞춘 값은 건너뛴다). */
@@ -89,6 +87,7 @@ namespace sw
         /** @brief 막대를 닫힌 상태로 둡니다(닫기 단추 · 뒤로 가기 · `close` 가 함께 쓴다). 막대로 건 일시정지를 풉니다. */
         void markClosed();
         /** @brief 배속 버튼이 고를 다음 단계입니다. 2 의 거듭제곱으로 올라가고 상한을 넘으면 1 로 돌아갑니다(0 · 단계 사이 값은 그 위 단계). */
+        FUNCTION( DevOnly )
         static uint32 findNextTicksPerFrame( uint32 ticksPerFrame );
 
     private:

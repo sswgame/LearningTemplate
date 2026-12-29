@@ -14,6 +14,7 @@
 #include "Engine/Data/Content/Pack/PackHeader.h"
 
 #include "Foundation/AsyncFile/AsyncFileIOSubsystem.h"
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {
@@ -52,9 +53,11 @@ namespace sw
      *          폴더 나열은 (폴더 해시, 항목 번호) 정렬 배열이다. 예전에는 항목마다 경로 사본을 지은 해시 맵 둘을 들었다(감사 A-12) — 항목당 48 B + 풀이다.
      *          구간 읽기(`readFile` 의 `ByteRange`)는 걸친 블록만 읽어 푼다(밉 범위 읽기 R-6 의 자리).
      */
+    REFLECT( DevOnly )
     class SW_API PackReader
     {
     public:
+        REFLECT_BODY( DevOnly );
         PackReader();
         ~PackReader();
 
@@ -169,8 +172,6 @@ namespace sw
         string getMountDomain() const;
 
     private:
-        friend struct PackReaderTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief `_listEntry` 안 번호입니다. */
         using EntryIndex = uint32;
 
@@ -246,7 +247,9 @@ namespace sw
         void closeLocked() SW_REQUIRES_LOCK( _fileMutex );
 
     private:
-        mutable mutex                               _fileMutex;
+        PROPERTY( NoSave )
+        mutable mutex _fileMutex;
+        PROPERTY( NoSave )
         AsyncFileHandle _file                       SW_GUARDED_BY( _fileMutex ); ///< 위치 지정 읽기 핸들(사본을 든 읽기는 닫힌 뒤에도 끝까지 읽는다)
         DiskPath _packFilePath                      SW_GUARDED_BY( _fileMutex );
         PackHeader _header                          SW_GUARDED_BY( _fileMutex );

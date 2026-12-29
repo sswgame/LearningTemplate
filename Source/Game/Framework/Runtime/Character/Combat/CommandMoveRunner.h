@@ -47,9 +47,11 @@ namespace sw
      * @class CommandMoveRunner
      * @brief 걸음마다 입력을 받아 완성된 커맨드의 기술을 진행합니다. 진행 중이면 후딜 캔슬 창에 든 기술만 끼어듭니다.
      */
+    REFLECT( DevOnly )
     class SW_GAME_API CommandMoveRunner
     {
     public:
+        REFLECT_BODY( DevOnly );
         CommandMoveRunner();
 
         /** @brief 기술 목록을 겁니다. 프레임 데이터는 @p moves 에서 베껴 둡니다. 커맨드를 읽지 못하거나 표에 없는 기술이 하나라도 있으면 오류를 남기고 false 이며 비웁니다. */
@@ -66,9 +68,8 @@ namespace sw
         int32 getCancelCount() const { return _cancelCount; }
 
     private:
-        friend struct CommandMoveRunnerTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 쌓인 입력과 진행 중인 기술을 버립니다(기술 목록은 남는다). */
+        FUNCTION( DevOnly )
         void reset();
 
     private:

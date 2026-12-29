@@ -15,6 +15,8 @@
 
 #include "Engine/Audio/AudioChannelLayout.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw
 {
     struct AudioBlockView;
@@ -54,11 +56,12 @@ namespace sw
      *          채널을 섞는 이펙트(리버브)는 LFE 를 입력에 넣지 않고 젖은 소리도 내지 않습니다. 컴프레서 · 리미터는 모든 채널을 한 검출기로 묶습니다(링크).
      * @details 파라미터가 바뀌면 `onParameterChanged` 가 계수를 다시 셉니다(오디오 스레드, 블록 경계).
      */
+    REFLECT( DevOnly )
     class SW_API AudioEffect
     {
-        friend struct AudioEffectTestAccess; ///< 테스트만 비공개 멤버를 본다
 
     public:
+        REFLECT_BODY( DevOnly );
         AudioEffect( const AudioEffectTypeInfo& typeInfo, AudioChannelLayout layout );
         virtual ~AudioEffect() = default;
 
@@ -82,10 +85,11 @@ namespace sw
         virtual void onParameterChanged() {}
 
     protected:
-        const AudioEffectTypeInfo* _pTypeInfo;     /**< 종류입니다. */
-        vector<float32>            _listParameter; /**< 파라미터 값(서술 순서)입니다. */
-        uint32                     _channelCount;  /**< 처리할 채널 수입니다(레이아웃의 채널 수). */
-        AudioChannelLayout         _layout;        /**< 처리할 레이아웃입니다. */
+        const AudioEffectTypeInfo* _pTypeInfo; /**< 종류입니다. */
+        PROPERTY( NoSave )
+        vector<float32>    _listParameter; /**< 파라미터 값(서술 순서)입니다. */
+        uint32             _channelCount;  /**< 처리할 채널 수입니다(레이아웃의 채널 수). */
+        AudioChannelLayout _layout;        /**< 처리할 레이아웃입니다. */
     };
 
     /**

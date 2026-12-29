@@ -22,6 +22,7 @@
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
 
 #include "Foundation/Reflection/ReflectionEnumMacros.h"
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {
@@ -199,9 +200,11 @@ namespace sw
      * @details 관통하면 같은 걸음의 남은 선분을 다시 `sweep` 해 한 걸음에 지나는 대상을 모두 가까운 순서로 맞힌다(사건도 그 순서다). 튕기면 방향이 바뀌므로 그 걸음은 거기서 끝나고
      *          남은 길은 다음 걸음에 간다. 다시 묻는 선분은 맞은 자리에서 시작하고 `hasHit` 이 이미 꿰뚫은 대상을 모두 건너뛰게 한다(겹친 대상도 하나씩 한 번).
      */
+    REFLECT( DevOnly )
     class SW_GAME_API ProjectileSimulation
     {
     public:
+        REFLECT_BODY( DevOnly );
         /**
          * @brief 상태 바이트(`serializeState`)에서 탄 한 줄의 칸 자리입니다. 줄 끝(깃발 다음)에서 잰 거리이고, 정의 이름은 길이(4) 뒤 글자라 줄 앞에 놓인다.
          * @details 깨진 바이트를 만드는 테스트가 손으로 세지 않고 이 값을 쓴다 — 칸을 더하면 여기 한 곳만 고친다(손으로 센 세 테스트가 G-10 뒤 함께 낡았다).
@@ -267,8 +270,6 @@ namespace sw
         SW_DECLARE_STATE_IO();
 
     private:
-        friend struct ProjectileSimulationTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 박힌 탄이 @p maxStuck 개를 넘으면 가장 오래 박힌 것부터 없애고 `Expired` 를 냅니다. */
         void limitStuck( uint32 maxStuck );
 
@@ -276,6 +277,7 @@ namespace sw
         vector<ProjectileState> _listProjectile;
         vector<ProjectileEvent> _listEventScratch; ///< 이번 걸음의 사건(`step`). 상태가 아니라 저장하지 않는다
         float3                  _planeNormal;
-        IDAllocator<uint32>     _projectileIDAllocator;
+        PROPERTY( NoSave )
+        IDAllocator<uint32> _projectileIDAllocator;
     };
 } // namespace sw

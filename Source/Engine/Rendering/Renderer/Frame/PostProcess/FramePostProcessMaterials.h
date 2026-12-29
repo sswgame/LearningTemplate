@@ -16,6 +16,8 @@
 #include "Engine/Rendering/Graphics/RHI/Resource/RHIStructuredBuffer.h"
 #include "Engine/Rendering/Renderer/Frame/View/FrameViewTarget.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw
 {
     struct MaterialRenderSnapshot;
@@ -29,9 +31,11 @@ namespace sw
      * @class FramePostProcessMaterials
      * @brief 렌더러가 소유하는 후처리 머티리얼 준비입니다. 디바이스 · 파이프라인 · PSO 관리자는 렌더러의 것을 참조로 읽는다.
      */
+    REFLECT( DevOnly )
     class SW_API FramePostProcessMaterials
     {
     public:
+        REFLECT_BODY( DevOnly );
         FramePostProcessMaterials( IRHIDevice* const& pDevice, const RenderPipelineAsset& pipeline, FramePSOManager& psoManager );
         ~FramePostProcessMaterials();
         FramePostProcessMaterials( const FramePostProcessMaterials& )            = delete;
@@ -48,8 +52,6 @@ namespace sw
         void release();
 
     private:
-        friend struct FramePostProcessMaterialsTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 머티리얼 하나의 원소 버퍼입니다. 사본이 바뀐 때만 다시 올린다(`_uploaded`). */
         struct ElementBuffer
         {
@@ -68,7 +70,8 @@ namespace sw
          * @brief @p listDraw 의 @p drawIndex 번 그리기가 같은 자리 앞 머티리얼의 결과를 이어 읽는지입니다(앞에 PSO 가 있는 같은 자리 그리기가 있다).
          * @details 톤맵 대체 자리는 잇지 않는다 — HDR 원본을 읽어 LDR 출력을 내므로 앞 결과(LDR)가 그 입력이 될 수 없다(언리얼도 대체 톤맵퍼는 하나다).
          */
-        [[nodiscard]] static bool isChainedDraw( const vector<FrameViewTarget::PostProcessMaterialPass>& listDraw, size_t drawIndex );
+        [[nodiscard]] FUNCTION( DevOnly )
+        static bool isChainedDraw( const vector<FrameViewTarget::PostProcessMaterialPass>& listDraw, size_t drawIndex );
 
     private:
         IRHIDevice* const&                          _pDevice;

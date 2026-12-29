@@ -147,8 +147,6 @@ namespace sw
         [[nodiscard]] static bool parseFloat3( string_view text, float3& outValue );
 
     private:
-        friend struct XMLReadUtilTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 문서 읽기의 몸통을 템플릿 밖에 두려고 읽기 함수를 지운 꼴입니다(`ValidationContext` 는 .cpp 에서만 완전하다). */
         using DocumentReadFunction = bool ( * )( const void* pRead, const XMLDocument& document, const XMLNode& root, ValidationContext& context );
         template <typename TRead>

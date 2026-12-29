@@ -10,6 +10,8 @@
 
 #include "Engine/Base/EngineMinimal.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw
 {
     /**
@@ -45,9 +47,11 @@ namespace sw
      * @details 바꾸기가 실패하면 텍스처는 옛 크기 그대로이므로 옛 예약을 그대로 둔다(`abandonChange`) — 0 으로 돌리면 풀이 실제보다 작게 센다. 성공하면 새 예약이 옛 예약을 밀어낸다.
      *          바꾸는 동안은 두 크기를 함께 센다(올리기는 그만큼 보수적으로 예산을 본다, 내리기는 예산을 보지 않는다 — 작아진다).
      */
+    REFLECT( DevOnly )
     class SW_API TextureStreamingReservationSlot
     {
     public:
+        REFLECT_BODY( DevOnly );
         /** @brief 바꾸기를 시작합니다 — 새 크기의 예약 @p pending 을 함께 쥔다. */
         void beginChange( TextureStreamingReservation pending ) { _pending = std::move( pending ); }
         /** @brief 바꿨다 — 새 예약이 옛 예약을 대신한다(옛 바이트는 풀에 돌아간다). */
@@ -56,8 +60,7 @@ namespace sw
         void abandonChange() { _pending = TextureStreamingReservation{}; }
 
     private:
-        friend struct TextureStreamingReservationSlotTestAccess; ///< 테스트만 비공개 멤버를 본다
-
+        PROPERTY( NoSave )
         TextureStreamingReservation _current;
         TextureStreamingReservation _pending;
     };

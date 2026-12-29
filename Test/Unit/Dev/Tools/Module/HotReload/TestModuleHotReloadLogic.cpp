@@ -28,23 +28,8 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/ThreadTestAccess.h"
 #include "Unit/Dev/Tools/Module/HotReload/ModuleShadowCopyTestAccess.h"
-
-namespace sw
-{
-    /** @struct ModuleCompilerTestAccess @brief `ModuleCompiler` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct ModuleCompilerTestAccess
-    {
-        static string         resolveBuildTarget( string_view moduleName ) { return ModuleCompiler::resolveBuildTarget( moduleName ); }
-        static vector<string> makeBuildArguments( const AbsolutePath& buildDir, string_view targetName ) { return ModuleCompiler::makeBuildArguments( buildDir, targetName ); }
-    };
-
-    /** @struct DeferredLibraryUnloadQueueTestAccess @brief `DeferredLibraryUnloadQueue` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct DeferredLibraryUnloadQueueTestAccess
-    {
-        static uint32 getLibraryCount( const DeferredLibraryUnloadQueue& self ) { return static_cast<uint32>( self._listLibrary.size() ); }
-        static void   unloadOldestBatch( DeferredLibraryUnloadQueue& self ) { self.unloadOldestBatch(); }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestModuleHotReloadLogic )
 
@@ -52,6 +37,26 @@ using namespace sw;
 
 namespace
 {
+    /** @struct ModuleCompilerTestAccess @brief `ModuleCompiler` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct ModuleCompilerTestAccess
+    {
+        static constexpr const utf8* kResolveBuildTarget = "resolveBuildTarget";
+        static constexpr const utf8* kMakeBuildArguments = "makeBuildArguments";
+
+        static string         resolveBuildTarget( string_view moduleName ) { return test::ReflectedMethod<string( string_view )>::callStatic<ModuleCompiler>( kResolveBuildTarget, moduleName ); }
+        static vector<string> makeBuildArguments( const AbsolutePath& buildDir, string_view targetName ) { return test::ReflectedMethod<vector<string>( const AbsolutePath&, string_view )>::callStatic<ModuleCompiler>( kMakeBuildArguments, buildDir, targetName ); }
+    };
+
+    /** @struct DeferredLibraryUnloadQueueTestAccess @brief `DeferredLibraryUnloadQueue` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct DeferredLibraryUnloadQueueTestAccess
+    {
+        static constexpr const utf8* kListLibraryField = "_listLibrary";
+        static constexpr const utf8* kUnloadOldestBatch = "unloadOldestBatch";
+
+        static uint32 getLibraryCount( const DeferredLibraryUnloadQueue& self ) { return static_cast<uint32>( test::ReflectedFieldRead::readReference<vector<DeferredLibraryUnloadQueue::DeferredLibrary>>( self, kListLibraryField ).size() ); }
+        static void   unloadOldestBatch( DeferredLibraryUnloadQueue& self ) { test::ReflectedMethod<void()>::call( self, kUnloadOldestBatch ); }
+    };
+
     using DependsOnMap = ModuleDependencyOrder::DependsOnMap;
 
     /** @brief A <- B <- C(C 가 B 에, B 가 A 에 의존), D 는 A 에 의존, E 는 따로입니다. */

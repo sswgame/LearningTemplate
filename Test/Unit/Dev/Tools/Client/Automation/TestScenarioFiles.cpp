@@ -17,20 +17,24 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Dev/Engine/Diagnostics/Automation/AutomationTestParamsTestAccess.h"
 #include "Unit/Dev/Tools/Client/Automation/ScenarioFileCheck.h"
-
-namespace sw
-{
-    /** @struct AutomationScenarioTestAccess @brief `AutomationScenario` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct AutomationScenarioTestAccess
-    {
-        static bool isAdvanceSimulationFrame( const AutomationScenario& self, uint32 frameIndex ) { return self.isAdvanceSimulationFrame( frameIndex ); }
-        static bool hasDrawnResultReaderFrom( const AutomationScenario& self, size_t firstStepIndex ) { return self.hasDrawnResultReaderFrom( firstStepIndex ); }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestScenarioFiles )
 
 using namespace sw;
+
+namespace
+{
+    /** @struct AutomationScenarioTestAccess @brief `AutomationScenario` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct AutomationScenarioTestAccess
+    {
+        static constexpr const utf8* kIsAdvanceSimulationFrame = "isAdvanceSimulationFrame";
+        static constexpr const utf8* kHasDrawnResultReaderFrom = "hasDrawnResultReaderFrom";
+
+        static bool isAdvanceSimulationFrame( const AutomationScenario& self, uint32 frameIndex ) { return test::ReflectedMethod<bool( uint32 )>::call( self, kIsAdvanceSimulationFrame, frameIndex ); }
+        static bool hasDrawnResultReaderFrom( const AutomationScenario& self, size_t firstStepIndex ) { return test::ReflectedMethod<bool( size_t )>::call( self, kHasDrawnResultReaderFrom, firstStepIndex ); }
+    };
+} // namespace
 
 // 실행 없이 모든 시나리오를 실행기의 읽기 · 단계 검사(`AutomationRunner::prepare` 앞부분)에 넣는다 — 엔진 · 게임 도메인의 자동화 묶음마다(하위 폴더 포함).
 SW_TEST_CASE( ScenarioFilesTest, AllScenariosParseResolveAndValidate )

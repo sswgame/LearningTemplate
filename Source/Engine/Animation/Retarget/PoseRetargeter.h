@@ -16,6 +16,8 @@
 #include "Engine/Base/EngineFwd.h"
 #include "Engine/Data/Asset/BakeStepList.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw
 {
     struct AnimationCodecSettings;
@@ -36,9 +38,11 @@ namespace sw
      *          5. IK 목표 사슬(다리)은 끝을 "원본 끝 위치 × 높이 비"에 두도록 2 본 IK(본 셋) 또는 FABRIK 으로 푼다. 다리 길이가 달라도 발이
      *             보폭과 맞게 디뎌 미끄러지지 않는다. 다 펴도 닿지 않는 목표(보폭 끝)면 골반을 그만큼 내린다. 끝 본의 모델 회전은 3 의 값을 유지한다.
      */
+    REFLECT( DevOnly )
     class SW_API PoseRetargeter
     {
     public:
+        REFLECT_BODY( DevOnly );
         /** @brief 오프라인 베이크의 판입니다. 구운 클립의 바이트가 바뀌는 수정(샘플율 · 코덱 설정 · 옮기는 규칙)이면 올린다. 가져오기 스탬프(`<구운 클립>.stamp`)가 어긋나 다시 굽는다. */
         static constexpr uint32 kBakeVersion = 0;
 
@@ -71,8 +75,6 @@ namespace sw
         void retarget( const Pose& sourcePose, Pose& outTargetPose );
 
     private:
-        friend struct PoseRetargeterTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         struct BonePair
         {
             quaternion _sourceReferenceRotation{};
@@ -115,11 +117,12 @@ namespace sw
         uint32 getTargetRootBone() const { return _targetRoot; }
 
     private:
-        vector<BonePair>        _listPair; ///< 대상 본 순서(부모가 먼저)
-        vector<IKChain>         _listIKChain;
-        vector<float3>          _listGoal; ///< IK 목표(사슬마다, 재사용)
-        vector<int32>           _listSourceParent;
-        vector<int32>           _listTargetParent;
+        vector<BonePair> _listPair; ///< 대상 본 순서(부모가 먼저)
+        vector<IKChain>  _listIKChain;
+        vector<float3>   _listGoal; ///< IK 목표(사슬마다, 재사용)
+        vector<int32>    _listSourceParent;
+        vector<int32>    _listTargetParent;
+        PROPERTY( NoSave )
         Pose                    _targetReference;
         RigPoseBuffer           _sourceBuffer;
         RigPoseBuffer           _targetBuffer;

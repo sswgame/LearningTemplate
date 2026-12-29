@@ -43,15 +43,7 @@
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 #include "Unit/Game/Framework/Runtime/Base/Subsystem/SceneNetLinkTestBinding.h"
 #include "Unit/Game/Framework/Runtime/Gameplay/Inventory/Item/PickupComponentTestAccess.h"
-
-namespace sw
-{
-    /** @struct CoopGroupComponentTestAccess @brief `CoopGroupComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct CoopGroupComponentTestAccess
-    {
-        static GameObjectHandle findPlayerHandle( const CoopGroupComponent& self, uint32 seat ) { return self.findPlayerHandle( seat ); }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestCoopGroupComponent )
 
@@ -59,6 +51,14 @@ using namespace sw;
 
 namespace
 {
+    /** @struct CoopGroupComponentTestAccess @brief `CoopGroupComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct CoopGroupComponentTestAccess
+    {
+        static constexpr const utf8* kFindPlayerHandle = "findPlayerHandle";
+
+        static GameObjectHandle findPlayerHandle( const CoopGroupComponent& self, uint32 seat ) { return test::ReflectedMethod<GameObjectHandle( uint32 )>::call( self, kFindPlayerHandle, seat ); }
+    };
+
     struct CoopTestUtil
     {
         struct Seats

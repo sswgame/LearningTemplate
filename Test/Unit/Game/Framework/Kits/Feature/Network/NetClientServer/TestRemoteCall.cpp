@@ -24,23 +24,12 @@
 #include "Unit/Foundation/Network/LoopbackCluster.h"
 #include "Unit/Foundation/Network/Message/INetMessageHandlerTestAccess.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 #include <limits>
 
 namespace sw
 {
-    /** @struct RemoteCallServerTestAccess @brief `RemoteCallServer` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct RemoteCallServerTestAccess
-    {
-        static bool hasSessionTarget( const RemoteCallServer& self, int32 connectionID ) { return self.hasSessionTarget( connectionID ); }
-    };
-
-    /** @struct RemoteCallTargetsTestAccess @brief `RemoteCallTargets` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct RemoteCallTargetsTestAccess
-    {
-        static RemoteCallTargets::FunctionTable& getOrCreateFunctionTable( const RemoteCallTargets& self, const TypeInfo& type ) { return self.getOrCreateFunctionTable( type ); }
-    };
-
     /** @brief 열거형 인자의 왕복을 보는 열거형입니다. */
     ENUM()
     enum class RemoteCallTestMode : uint8
@@ -252,6 +241,22 @@ using namespace sw;
 
 namespace
 {
+    /** @struct RemoteCallServerTestAccess @brief `RemoteCallServer` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct RemoteCallServerTestAccess
+    {
+        static constexpr const utf8* kHasSessionTarget = "hasSessionTarget";
+
+        static bool hasSessionTarget( const RemoteCallServer& self, int32 connectionID ) { return test::ReflectedMethod<bool( int32 )>::call( self, kHasSessionTarget, connectionID ); }
+    };
+
+    /** @struct RemoteCallTargetsTestAccess @brief `RemoteCallTargets` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct RemoteCallTargetsTestAccess
+    {
+        static constexpr const utf8* kGetOrCreateFunctionTable = "getOrCreateFunctionTable";
+
+        static RemoteCallTargets::FunctionTable& getOrCreateFunctionTable( const RemoteCallTargets& self, const TypeInfo& type ) { return test::ReflectedMethod<RemoteCallTargets::FunctionTable&( const TypeInfo& )>::call( self, kGetOrCreateFunctionTable, type ); }
+    };
+
     constexpr const utf8* kClientInvokedCountField = "_invokedCount"; ///< `RemoteCallClient` 의 `PROPERTY( NoSave )` 칸
 
     constexpr uint32      kAvatarID           = 11;

@@ -19,17 +19,21 @@
 #include "Unit/Engine/Data/Serialization/Serializer/StateBytesTestUtil.h"
 #include "Unit/Engine/Data/Serialization/Serializer/StateIOTestAccess.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
-namespace sw
+SW_TEST_FILE_BEGIN( TestCityReadState )
+using namespace sw;
+
+namespace
 {
     /** @struct CitySimulationTestAccess @brief `CitySimulation` 의 비공개 함수와 값을 테스트에 엽니다. */
     struct CitySimulationTestAccess
     {
-        static bool isHouseServed( const CitySimulation& self, const CityBuilding& house, int32 serviceIndex ) { return self.isHouseServed( house, serviceIndex ); }
-    };
-} // namespace sw
+        static constexpr const utf8* kIsHouseServed = "isHouseServed";
 
-SW_TEST_FILE_BEGIN( TestCityReadState )
+        static bool isHouseServed( const CitySimulation& self, const CityBuilding& house, int32 serviceIndex ) { return test::ReflectedMethod<bool( const CityBuilding&, int32 )>::call( self, kIsHouseServed, house, serviceIndex ); }
+    };
+} // namespace
 
 // CityReadStateTest — 도시 상태 바이트의 신뢰 경계: 타일 · 건물 · 일꾼이 서로 맞지 않는 값과 범위 밖 값을 거절하고 도시를 그대로 둔다.
 // 꾸민 바이트의 리플렉션 칸은 도시 하나의 칸을 바꿔 코덱으로 쓰고, 타일 · 건물 · 일꾼 · 타이머 손 본문만 `writeState` 형식을 손으로 적는다. 칸마다 맞는 값을 기본으로 두고 한 칸씩 망가뜨린다.
@@ -465,8 +469,8 @@ SW_TEST_CASE( CitySimulationTest, CartsReserveStorageAndWellsServeTheirRadius )
     run( city, 12 ); // 첫 짐은 1 초, 수레는 일곱 칸을 14 초에 간다
     SW_EXPECT_EQUAL( size_t( 1 ), city.getWalkers().size() );
     SW_EXPECT_EQUAL( 4, city.findBuildingAt( 7, 1 )->_incomingCargo );
-    SW_EXPECT_TRUE( sw::CitySimulationTestAccess::isHouseServed( city, *city.findBuildingAt( 5, 5 ), 0 ) );
-    SW_EXPECT_FALSE( sw::CitySimulationTestAccess::isHouseServed( city, *city.findBuildingAt( 6, 3 ), 0 ) );
+    SW_EXPECT_TRUE( CitySimulationTestAccess::isHouseServed( city, *city.findBuildingAt( 5, 5 ), 0 ) );
+    SW_EXPECT_FALSE( CitySimulationTestAccess::isHouseServed( city, *city.findBuildingAt( 6, 3 ), 0 ) );
 
     sw::Archive written;
     city.writeState( written );
@@ -691,8 +695,8 @@ SW_TEST_CASE_F( CityReadStateTest, RefusesCityValuesOutOfRange )
     CityFixture servedNow( _catalog );
     servedNow._waterServedTicks = servedNow._stepTicks;
     SW_REQUIRE_TRUE( servedNow.readInto( *_city ) );
-    SW_EXPECT_TRUE( sw::CitySimulationTestAccess::isHouseServed( *_city, _city->getBuildings()[0], 0 ) );
-    SW_EXPECT_FALSE( sw::CitySimulationTestAccess::isHouseServed( *_city, _city->getBuildings()[0], 1 ) );
+    SW_EXPECT_TRUE( CitySimulationTestAccess::isHouseServed( *_city, _city->getBuildings()[0], 0 ) );
+    SW_EXPECT_FALSE( CitySimulationTestAccess::isHouseServed( *_city, _city->getBuildings()[0], 1 ) );
     SW_REQUIRE_TRUE( CityFixture( _catalog ).readInto( *_city ) );
 
     CityFixture servedLater( _catalog );
@@ -825,8 +829,8 @@ SW_TEST_CASE( CityCatalogTest, SavedRowsFollowTheirIDs )
     SW_EXPECT_EQUAL( 2, static_cast<int32>( restored.findTile( 4, 4 )->_terrain ) );
     const sw::CityBuilding* pHouse = restored.findBuildingAt( 0, 1 );
     SW_REQUIRE_TRUE( pHouse != nullptr );
-    SW_EXPECT_TRUE( sw::CitySimulationTestAccess::isHouseServed( restored, *pHouse, *sw::VectorUtil::findIndexBy<&sw::CityServiceDef::_id, int32>( moved.getServiceRows(), sw::hashed_string( "Shade" ) ) ) );
-    SW_EXPECT_FALSE( sw::CitySimulationTestAccess::isHouseServed( restored, *pHouse, *sw::VectorUtil::findIndexBy<&sw::CityServiceDef::_id, int32>( moved.getServiceRows(), sw::hashed_string( "Water" ) ) ) );
+    SW_EXPECT_TRUE( CitySimulationTestAccess::isHouseServed( restored, *pHouse, *sw::VectorUtil::findIndexBy<&sw::CityServiceDef::_id, int32>( moved.getServiceRows(), sw::hashed_string( "Shade" ) ) ) );
+    SW_EXPECT_FALSE( CitySimulationTestAccess::isHouseServed( restored, *pHouse, *sw::VectorUtil::findIndexBy<&sw::CityServiceDef::_id, int32>( moved.getServiceRows(), sw::hashed_string( "Water" ) ) ) );
 
     sw::CityCatalog withoutDirt;
     SW_REQUIRE_TRUE( withoutDirt.loadFromDetachedText( Util::makeXML( R"(

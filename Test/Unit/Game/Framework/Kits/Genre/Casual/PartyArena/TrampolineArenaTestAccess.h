@@ -5,6 +5,8 @@
 #pragma once
 #include "Game/Framework/Kits/Genre/Casual/PartyArena/TrampolineArena.h"
 
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
+
 #if defined( SW_SHIPPING )
     #error "TrampolineArenaTestAccess.h is test-only"
 #endif
@@ -14,7 +16,10 @@ namespace sw
     /** @struct TrampolineArenaTestAccess @brief `TrampolineArena` 의 비공개 함수와 값을 테스트에 엽니다. */
     struct TrampolineArenaTestAccess
     {
-        static float32 computeBounceHeight( const TrampolineArena& self, int32 combo ) { return self.computeBounceHeight( combo ); }
-        static void    step( TrampolineArena& self ) { self.step(); }
+        static constexpr const utf8* kComputeBounceHeight = "computeBounceHeight";
+        static constexpr const utf8* kStep = "step";
+
+        static float32 computeBounceHeight( const TrampolineArena& self, int32 combo ) { return test::ReflectedMethod<float32( int32 )>::call( self, kComputeBounceHeight, combo ); }
+        static void    step( TrampolineArena& self ) { test::ReflectedMethod<void()>::call( self, kStep ); }
     };
 } // namespace sw

@@ -13,19 +13,22 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Rendering/Graphics/RHI/FakeRHIDevice.h"
-
-namespace sw
-{
-    /** @struct EngineRendererTestAccess @brief `EngineRenderer` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct EngineRendererTestAccess
-    {
-        static optional<RHIDeviceLostPolicy> decideDeviceLostResponse( const IRHIDevice& device, RHIBackend backend, RHIDeviceLostPolicy policy ) { return EngineRenderer::decideDeviceLostResponse( device, backend, policy ); }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestEngineRenderer )
 
 using namespace sw;
+
+namespace
+{
+    /** @struct EngineRendererTestAccess @brief `EngineRenderer` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct EngineRendererTestAccess
+    {
+        static constexpr const utf8* kDecideDeviceLostResponse = "decideDeviceLostResponse";
+
+        static optional<RHIDeviceLostPolicy> decideDeviceLostResponse( const IRHIDevice& device, RHIBackend backend, RHIDeviceLostPolicy policy ) { return test::ReflectedMethod<optional<RHIDeviceLostPolicy>( const IRHIDevice&, RHIBackend, RHIDeviceLostPolicy )>::callStatic<EngineRenderer>( kDecideDeviceLostResponse, device, backend, policy ); }
+    };
+} // namespace
 
 /**
  * @brief [EngineRendererTest] 잃지 않은 장치는 답이 없고, `rhi.removeDevice` 뒤의 장치는 `Quit` 정책이면 끝낸다(종료 코드 `DeviceLost`)

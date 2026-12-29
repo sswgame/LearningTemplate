@@ -18,6 +18,7 @@
 #include "shared/surface/shading_model_ids.hlsli"
 
 #include "Foundation/Reflection/ReflectionEnumMacros.h"
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {
@@ -50,8 +51,10 @@ namespace sw
      * @details 면광원은 지금 PBR 조명 고리(와 그 LTC 표)만 받는다 — 그림자 · 베이크 · 안개 · 툰 · 렌즈 플레어는 구현이 없어 비트가 없다(RectLightComponent.h 의 언리얼 대비 범위).
      *          2D 빛은 빛 받는 스프라이트(lighting_2d.hlsli)만 읽어 3D 처리가 하나도 없다.
      */
+    REFLECT( DevOnly )
     struct LightTypeTable
     {
+        REFLECT_BODY( DevOnly );
 
         /** @brief 종류마다의 처리 비트입니다. 정의는 이 구조체 뒤다 — 클래스 안 초기화는 아직 정의되지 않은 `makeFeatureBit` 를 상수식으로 부를 수 없다. */
         static const EnumArray<LightType, uint32> kArrFeatureBits;
@@ -79,9 +82,8 @@ namespace sw
         }
 
     private:
-        friend struct LightTypeTableTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 처리 @p ability 의 비트입니다. */
+        FUNCTION( DevOnly )
         static constexpr uint32 makeFeatureBit( LightFeatureFlags ability ) { return EnumUtil::bit<uint32>( ability ); }
     };
 

@@ -13,6 +13,7 @@
 #include "Engine/Rendering/Graphics/RHI/Vulkan/VulkanRHIBarrier.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 namespace sw
 {
@@ -25,12 +26,6 @@ namespace sw
             return self.flush( std::forward<Args>( args )... );
         }
     };
-
-    /** @struct VulkanRHIBarrierTestAccess @brief `VulkanRHIBarrier` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct VulkanRHIBarrierTestAccess
-    {
-        static const VulkanRHIBarrier::Use* findImageUse( uint32 layout ) { return VulkanRHIBarrier::findImageUse( layout ); }
-    };
 } // namespace sw
 
 SW_TEST_FILE_BEGIN( TestVulkanRHIBarrier )
@@ -39,6 +34,14 @@ using namespace sw;
 
 namespace
 {
+    /** @struct VulkanRHIBarrierTestAccess @brief `VulkanRHIBarrier` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct VulkanRHIBarrierTestAccess
+    {
+        static constexpr const utf8* kFindImageUse = "findImageUse";
+
+        static const VulkanRHIBarrier::Use* findImageUse( uint32 layout ) { return test::ReflectedMethod<const VulkanRHIBarrier::Use*( uint32 )>::callStatic<VulkanRHIBarrier>( kFindImageUse, layout ); }
+    };
+
     using Barrier = VulkanRHIBarrier;
 
     /** @brief 묶음이 낸 호출 하나입니다. 배리어 대신 번호(int)를 담는다. */

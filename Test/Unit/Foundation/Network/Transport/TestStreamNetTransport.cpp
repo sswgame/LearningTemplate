@@ -12,19 +12,8 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/TestWait.h"
 #include "Unit/Foundation/Network/LoopbackStreamNetwork.h"
-
-namespace sw
-{
-    /** @struct StreamNetTransportTestAccess @brief `StreamNetTransport` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct StreamNetTransportTestAccess
-    {
-        static int32 pollIO( StreamNetTransport& self, int32 timeoutMilli )
-        {
-            return self._pStream != nullptr ? self._pStream->pollIO( timeoutMilli ) : 0;
-        }
-        static void close( StreamNetTransport& self ) { self.close(); }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestStreamNetTransport )
 
@@ -35,6 +24,19 @@ using namespace sw;
 
 namespace
 {
+    /** @struct StreamNetTransportTestAccess @brief `StreamNetTransport` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct StreamNetTransportTestAccess
+    {
+        static constexpr const utf8* kStreamField = "_pStream";
+        static constexpr const utf8* kClose = "close";
+
+        static int32 pollIO( StreamNetTransport& self, int32 timeoutMilli )
+        {
+            return test::ReflectedFieldRead::edit<unique_ptr<IStreamTransport>>( self, kStreamField ) != nullptr ? test::ReflectedFieldRead::edit<unique_ptr<IStreamTransport>>( self, kStreamField )->pollIO( timeoutMilli ) : 0;
+        }
+        static void close( StreamNetTransport& self ) { test::ReflectedMethod<void()>::call( self, kClose ); }
+    };
+
     struct StreamNetFixture
     {
         unique_ptr<LoopbackStreamNetwork> _network{ make_unique<LoopbackStreamNetwork>( 7u ) };

@@ -23,13 +23,17 @@
 
 #include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Stack/MeshModifier.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw::editor
 {
     class MeshModifierStack;
 
     /** @brief 모디파이어 스택 → GPU 변형 프로그램 변환입니다. */
+    REFLECT( DevOnly )
     struct MeshModifierGPUProgram
     {
+        REFLECT_BODY( DevOnly );
         /** @brief 머리 float4 수입니다(x = 모디파이어 수, y = 시간, z = UV 표 시작 float4 번호 · 없으면 0, w = UV 표의 정점 수). */
         static constexpr uint32 kHeaderFloat4Count = 1;
 
@@ -50,9 +54,8 @@ namespace sw::editor
                                            const vector<vector<float32>>* pListInputWeight, uint32 vertexCount, const vector<float2>* pListUV, vector<float4>& outListProgram );
 
     private:
-        friend struct MeshModifierGPUProgramTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 셰이더 종류 번호의 수입니다. 번호는 `MeshModifier::getGPUType`(등록이 정한다)가 0 부터 이어 하나씩 쓴다. */
+        FUNCTION( DevOnly )
         static uint32 getTypeCount();
     };
 } // namespace sw::editor

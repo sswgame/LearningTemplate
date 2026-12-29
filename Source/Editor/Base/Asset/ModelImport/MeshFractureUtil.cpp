@@ -15,6 +15,7 @@
 #include "Engine/World/Destruction/DestructionRandom.h"
 #include "Engine/World/Destruction/Fracture/FractureAsset.h"
 #include "Engine/World/Destruction/Fracture/FractureGraph.h"
+#include "Engine/World/Destruction/Fracture/FractureSettings.h"
 
 #include "Foundation/Reflection/ReflectionValidation.h"
 

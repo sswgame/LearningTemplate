@@ -49,8 +49,6 @@ namespace sw::editor
         void drawContent() override;
 
     private:
-        friend struct HierarchyPanelTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 생성 버튼과 검색창이 있는 위쪽 막대를 그립니다. */
         void drawToolbar();
         /** @brief 모은 행을 그립니다. 화면 밖의 행은 같은 높이의 빈 공간으로 합치고, 펼친 행은 트리 깊이를 엽니다. */
@@ -69,15 +67,18 @@ namespace sw::editor
         void handleHierarchyShortcuts();
 
     private:
-        HierarchyViewModel                      _viewModel;
-        HierarchyViewState                      _state;              ///< 이번 프레임의 값(`HierarchyViewModel::gather` — 벡터 저장소를 재사용한다)
-        vector<ScopedEditorTreeNode>            _listOpenNode;       ///< `drawRows` 가 지금 연 트리 노드(깊이만큼, 프레임 사이에 저장 공간을 다시 쓴다). 빼면 그 노드가 닫힌다
-        vector<string>                          _listTypeFilterName; ///< 형식 필터 메뉴의 종류(메뉴를 열 때 모은다)
-        uint64                                  _lastDrawnRootID;    ///< 마지막 프레임에 그린 마지막 루트(`getLastDrawnRootID`)
+        HierarchyViewModel           _viewModel;
+        HierarchyViewState           _state;              ///< 이번 프레임의 값(`HierarchyViewModel::gather` — 벡터 저장소를 재사용한다)
+        vector<ScopedEditorTreeNode> _listOpenNode;       ///< `drawRows` 가 지금 연 트리 노드(깊이만큼, 프레임 사이에 저장 공간을 다시 쓴다). 빼면 그 노드가 닫힌다
+        vector<string>               _listTypeFilterName; ///< 형식 필터 메뉴의 종류(메뉴를 열 때 모은다)
+        PROPERTY( NoSave )
+        uint64 _lastDrawnRootID; ///< 마지막 프레임에 그린 마지막 루트(`getLastDrawnRootID`)
+        PROPERTY( NoSave )
         fixed_string<constant::buffer::kMax128> _filterBuffer;
-        string                                  _renameBuffer;          ///< 칸을 떠나기만 해도 확정하므로 이름 전체를 담는다(길이 상한 없음)
-        uint32                                  _drawnRootCount;        ///< 마지막 프레임에 실제로 그린 루트 수(`getDrawnRootCount`)
-        uint8                                   _bFocusRenameInput : 1; ///< 이름 바꾸기 칸에 다음 그리기에서 초점을 둔다(한 번)
+        string                                  _renameBuffer; ///< 칸을 떠나기만 해도 확정하므로 이름 전체를 담는다(길이 상한 없음)
+        PROPERTY( NoSave )
+        uint32 _drawnRootCount;        ///< 마지막 프레임에 실제로 그린 루트 수(`getDrawnRootCount`)
+        uint8  _bFocusRenameInput : 1; ///< 이름 바꾸기 칸에 다음 그리기에서 초점을 둔다(한 번)
         PROPERTY( NoSave )
         uint8 _bSkipOffscreenRows : 1; ///< 화면 밖의 행을 빈 공간으로 둔다(기본 켬, 테스트가 개발 구성 칸으로 끈다)
     };

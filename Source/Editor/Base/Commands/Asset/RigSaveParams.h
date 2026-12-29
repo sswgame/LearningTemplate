@@ -14,6 +14,7 @@
 #include "Core/String/Name/hashed_string.h"
 
 #include "Foundation/Reflection/ReflectionEnumMacros.h"
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {
@@ -77,8 +78,10 @@ namespace sw::editor
     };
 
     /** @brief 리그 파일 되쓰기 한 번의 값입니다. 빈 목록은 그 종류를 건드리지 않습니다. */
+    REFLECT( DevOnly )
     struct RigSaveParams
     {
+        REFLECT_BODY( DevOnly );
         vector<RigNodeSaveParams>          _listNode{};
         vector<RigTargetSaveParams>        _listTarget{};
         vector<hashed_string>              _listRemovedNode{};   ///< 뺄 노드 이름
@@ -117,8 +120,6 @@ namespace sw::editor
         static constexpr const utf8* kSavedStatus = "Saved";
 
     private:
-        friend struct RigSaveParamsTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /**
          * @brief 리그 파일 글(@p xmlText)에서 노드를 빼고 · 노드 속성을 고치고 · 노드를 더하고, 노드 `weight` · `enabled` 와 대상 `translation` · `rotation` 을
          *        @p params 의 값으로 바꾼 글을 @p outXMLText 에 씁니다(리그 디버그 창의 "Save to rig" · 노드 저작과 대상 오프셋 기즈모).
@@ -128,13 +129,16 @@ namespace sw::editor
          *          (유니티 Animation Rigging 의 제약 컴포넌트 · 언리얼 Control Rig 노드도 종류를 바꾸지 못한다).
          *          이름의 노드 · 대상이 없거나 결과가 리그 규칙에 맞지 않으면(다시 읽어 본다) 오류를 남기고 false 이며 @p outXMLText 는 그대로다.
          */
-        [[nodiscard]] static bool rewriteRigXML( string_view xmlText, string_view sourceLabel, const RigSaveParams& params, string& outXMLText );
+        [[nodiscard]] FUNCTION( DevOnly )
+        static bool rewriteRigXML( string_view xmlText, string_view sourceLabel, const RigSaveParams& params, string& outXMLText );
         /**
          * @brief 리그 파일 글 @p xmlText 에 적힌 노드 @p nodeName 의 속성을 @p outListAttribute 에 모읍니다(비우고 채운다). 이름 · 종류 · 가중치 · 켜짐은 뺀다.
          * @details 본 · 대상을 가리키는 칸인지는 그 종류의 틀이 정한다(틀에 없는 칸은 글). 변형(`_base`) 파일이 물려받기만 한 노드는 파일에 줄이 없어 빈 목록이다.
          */
+        FUNCTION( DevOnly )
         static void collectNodeAttributes( const RigNodeRegistrySubsystem& registry, string_view xmlText, string_view sourceLabel, const hashed_string& nodeName, vector<RigNodeAttribute>& outListAttribute );
         /** @brief 리그 글 @p xmlText 의 노드가 모두 @p skeleton 에 묶이는지 봅니다(쓰기 전에 — 못 묶는 리그를 쓰면 다시 읽은 뒤 리그가 선다, `bindEditInstance`). */
-        [[nodiscard]] static bool canBindNodes( string_view xmlText, string_view sourceLabel, const Skeleton& skeleton );
+        [[nodiscard]] FUNCTION( DevOnly )
+        static bool canBindNodes( string_view xmlText, string_view sourceLabel, const Skeleton& skeleton );
     };
 } // namespace sw::editor

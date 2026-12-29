@@ -17,15 +17,7 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Foundation/Network/Security/FakeNetSecurityProvider.h"
-
-namespace sw
-{
-    /** @struct PackSceneChunkPlanTestAccess @brief `PackSceneChunkPlan` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct PackSceneChunkPlanTestAccess
-    {
-        static string makeSceneChunkName( string_view sceneID ) { return PackSceneChunkPlan::makeSceneChunkName( sceneID ); }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestPackSceneChunkPlan )
 
@@ -33,6 +25,14 @@ using namespace sw;
 
 namespace
 {
+    /** @struct PackSceneChunkPlanTestAccess @brief `PackSceneChunkPlan` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct PackSceneChunkPlanTestAccess
+    {
+        static constexpr const utf8* kMakeSceneChunkName = "makeSceneChunkName";
+
+        static string makeSceneChunkName( string_view sceneID ) { return test::ReflectedMethod<string( string_view )>::callStatic<PackSceneChunkPlan>( kMakeSceneChunkName, sceneID ); }
+    };
+
     struct PackSceneChunkPlanTestUtil
     {
         static constexpr const utf8* kSceneA = "game/maps/hub/alpha.scene.xml";

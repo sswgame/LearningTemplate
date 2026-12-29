@@ -19,6 +19,10 @@ namespace sw
     /** @struct ComponentTestAccess @brief 컴포넌트의 protected · private 틱 장부를 테스트에 엽니다(개발 메서드 호출). */
     struct ComponentTestAccess
     {
+        static constexpr const utf8* kAddTickPrerequisite = "addTickPrerequisite";
+        static constexpr const utf8* kRemoveTickPrerequisite = "removeTickPrerequisite";
+        static constexpr const utf8* kGetTickHandle = "getTickHandle";
+
         static SubTickHandle registerSubTick( Component& comp, TickGroup group, uint32 subTickID, TickPhase phase, uint8 priority, Duration interval,
                                               SubTickThread thread = SubTickThread::AnyThread )
         {
@@ -31,8 +35,8 @@ namespace sw
             return test::ReflectedMethod<const vector<SubTickPrerequisite>*( uint32 )>::call( comp, "findTickPrerequisites", subTickID );
         }
         static bool hasTickJobs( const Component& comp ) { return test::ReflectedMethod<bool()>::call( comp, "hasTickJobs" ); }
-        static bool          addTickPrerequisite( Component& self, uint32 tickID, const SubTickHandle& prerequisiteHandle, TickPrerequisiteType type ) { return self.addTickPrerequisite( tickID, prerequisiteHandle, type ); }
-        static bool          removeTickPrerequisite( Component& self, uint32 tickID, const SubTickHandle& prerequisiteHandle ) { return self.removeTickPrerequisite( tickID, prerequisiteHandle ); }
-        static SubTickHandle getTickHandle( const Component& self ) { return self.getTickHandle(); }
+        static bool          addTickPrerequisite( Component& self, uint32 tickID, const SubTickHandle& prerequisiteHandle, TickPrerequisiteType type ) { return test::ReflectedMethod<bool( uint32, const SubTickHandle&, TickPrerequisiteType )>::call( self, kAddTickPrerequisite, tickID, prerequisiteHandle, type ); }
+        static bool          removeTickPrerequisite( Component& self, uint32 tickID, const SubTickHandle& prerequisiteHandle ) { return test::ReflectedMethod<bool( uint32, const SubTickHandle& )>::call( self, kRemoveTickPrerequisite, tickID, prerequisiteHandle ); }
+        static SubTickHandle getTickHandle( const Component& self ) { return test::ReflectedMethod<SubTickHandle()>::call( self, kGetTickHandle ); }
     };
 } // namespace sw

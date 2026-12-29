@@ -9,21 +9,7 @@
 
 #include "Foundation/Reflection/ReflectionValidation.h"
 #include "Framework/TestCaseRegistration.h"
-
-namespace sw
-{
-    /** @struct VisemeTrackTestAccess @brief `VisemeTrack` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct VisemeTrackTestAccess
-    {
-        static bool tryComputeFormants( const float32* pSample, size_t sampleCount, uint32 sampleRate, float2& outFormantHz ) { return VisemeTrack::tryComputeFormants( pSample, sampleCount, sampleRate, outFormantHz ); }
-    };
-
-    /** @struct LipSyncSettingsTestAccess @brief `LipSyncSettings` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct LipSyncSettingsTestAccess
-    {
-        static optional<uint32> findVisemeIndex( const LipSyncSettings& self, const hashed_string& name ) { return self.findVisemeIndex( name ); }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestVisemeTrack )
 
@@ -31,6 +17,22 @@ using namespace sw;
 
 namespace
 {
+    /** @struct VisemeTrackTestAccess @brief `VisemeTrack` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct VisemeTrackTestAccess
+    {
+        static constexpr const utf8* kTryComputeFormants = "tryComputeFormants";
+
+        static bool tryComputeFormants( const float32* pSample, size_t sampleCount, uint32 sampleRate, float2& outFormantHz ) { return test::ReflectedMethod<bool( const float32*, size_t, uint32, float2& )>::callStatic<VisemeTrack>( kTryComputeFormants, pSample, sampleCount, sampleRate, outFormantHz ); }
+    };
+
+    /** @struct LipSyncSettingsTestAccess @brief `LipSyncSettings` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct LipSyncSettingsTestAccess
+    {
+        static constexpr const utf8* kFindVisemeIndex = "findVisemeIndex";
+
+        static optional<uint32> findVisemeIndex( const LipSyncSettings& self, const hashed_string& name ) { return test::ReflectedMethod<optional<uint32>( const hashed_string& )>::call( self, kFindVisemeIndex, name ); }
+    };
+
     struct LipSyncTestUtil
     {
         static constexpr uint32 kSampleRate = 16000;

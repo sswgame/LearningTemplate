@@ -51,11 +51,10 @@ namespace sw
         const vector<float2>& getGrapplePoints() const { return _listGrapplePoint; }
 
     private:
-        friend struct ActionTerrainGridTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         int32 computeTileX( float32 worldX ) const;
         int32 computeTileY( float32 worldY ) const;
-        bool  isDirt( int32 x, int32 y ) const;
+        FUNCTION( DevOnly )
+        bool isDirt( int32 x, int32 y ) const;
 
     private:
         vector<uint8> _listDirt; ///< 칸마다 SW_TRUE 또는 SW_FALSE(`_topology` 의 칸 인덱스)

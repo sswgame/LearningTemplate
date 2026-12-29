@@ -10,19 +10,22 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
-
-namespace sw
-{
-    /** @struct ContentRulesScreenComponentTestAccess @brief `ContentRulesScreenComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct ContentRulesScreenComponentTestAccess
-    {
-        static void populateRows( ContentRulesScreenComponent& self, vector<PanelRow>& outListRow ) { self.populateRows( outListRow ); }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestContentRulesScreen )
 
 using namespace sw;
+
+namespace
+{
+    /** @struct ContentRulesScreenComponentTestAccess @brief `ContentRulesScreenComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct ContentRulesScreenComponentTestAccess
+    {
+        static constexpr const utf8* kPopulateRows = "populateRows";
+
+        static void populateRows( ContentRulesScreenComponent& self, vector<PanelRow>& outListRow ) { test::ReflectedMethod<void( vector<PanelRow>& )>::call( self, kPopulateRows, outListRow ); }
+    };
+} // namespace
 
 /** @brief [ContentRulesScreenTest] 규칙 줄은 머리 줄(빈 `_command`)이 아니라 누를 수 있는 줄이고, 누르면 줄에 실린 함수 이름(`cycleRule`)으로 값이 넘어간다 */
 SW_TEST_CASE( ContentRulesScreenTest, RuleRowsArePressableWithAuthority )

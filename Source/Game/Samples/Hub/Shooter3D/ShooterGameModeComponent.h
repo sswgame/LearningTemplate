@@ -270,8 +270,6 @@ namespace sw
         void serializeGameState( StateIO& io ) override;
 
     private:
-        friend struct ShooterGameModeComponentTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         // 디렉터가 세우는 종류마다 짝 열쇠의 위 32 비트를 나눈다(`SpawnedChildKey::make`).
         static constexpr uint32 kAutoPlaySpawnType = 0; ///< 자동 플레이 조종자(한 번에 하나)
         static constexpr uint32 kEnemySpawnType    = 1; ///< 적(아래는 복제 엔티티 번호, 늘기만 한다)
@@ -378,12 +376,14 @@ namespace sw
          * @brief 감독 프로필의 항목이 고르는 일(`effect`)이 모두 이 게임이 아는 낱말인지 봅니다(조우: 빈 글 · Elite, 보상: Ammo · Repair).
          * @details 모르는 낱말마다 `ShooterGameMode.PacingProfileUnknownEffect` 를 남긴다. `startPacing` 이 거짓이면 감독을 세우지 않는다.
          */
-        [[nodiscard]] static bool hasKnownEffects( const AIDirectorProfile& profile, string_view profileName );
+        [[nodiscard]] FUNCTION( DevOnly )
+        static bool hasKnownEffects( const AIDirectorProfile& profile, string_view profileName );
         /**
          * @brief 스폰 표의 항목 id 와 적 종류의 `_spawnEntryID` 가 서로 빠짐없이 맞는지 봅니다 — 표의 항목마다 종류가 하나는 있고, 종류는 모두 표에 있는 항목을 적는다.
          * @details 어긋난 것마다 `ShooterGameMode.SpawnEntryUnknown` 을 남긴다. `startPacing` 이 거짓이면 감독을 세우지 않는다. 어느 종류가 나오는지는 자리 순서(목록 차례)다.
          */
-        [[nodiscard]] static bool matchesSpawnTable( const SpawnTable& table, const vector<ShooterEnemyType>& listType, string_view tableName );
+        [[nodiscard]] FUNCTION( DevOnly )
+        static bool matchesSpawnTable( const SpawnTable& table, const vector<ShooterEnemyType>& listType, string_view tableName );
 
     private:
         PROPERTY( Category = "Prefabs", Tooltip = "Linear HDR color of the flash when an explosive barrel goes off" )

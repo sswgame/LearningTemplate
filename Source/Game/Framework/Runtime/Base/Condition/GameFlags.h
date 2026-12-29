@@ -43,9 +43,11 @@ namespace sw
      * @details 조건식은 `ConditionExpr` 이다. 플래그는 팩의 플래그 표(`*.flags.xml`, `FlagRegistry`)에 선언된 것만 읽는다 — 그냥 이름(`hasKey && count>=3`)도 `flag(hasKey)` 도 같다(`makeNameResolver`).
      *          조건식은 읽을 때 컴파일하므로 값을 바꾸는 함수는 글을 받지 않는다(감시 값이 글로 묻는 읽기는 `findDeclaredFlag` 하나다). 리비전은 값이 실제로 바뀔 때마다 오른다. 조건 결과를 캐시하는 쪽이 다시 셀 때를 알 수 있다.
      */
+    REFLECT( DevOnly )
     class SW_GAME_API GameFlags
     {
     public:
+        REFLECT_BODY( DevOnly );
         static constexpr StateFormatDesc kStateFormat{ "FLAG" };
         static constexpr const utf8*     kConditionName = "flag"; ///< 플래그 값을 읽는 조건(등록은 `GameConditions.cpp`)
 
@@ -94,9 +96,8 @@ namespace sw
         size_t getCount() const { return _mapFlag.size(); }
 
     private:
-        friend struct GameFlagsTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 세이브에서 복원합니다. 지금 값은 모두 지웁니다. */
+        FUNCTION( DevOnly )
         void restoreEntries( const vector<GameFlagEntry>& listEntry );
 
     private:

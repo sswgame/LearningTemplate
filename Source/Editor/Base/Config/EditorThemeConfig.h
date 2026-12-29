@@ -12,7 +12,6 @@
 #include "Core/Math/Color.h"
 #include "Core/String/Name/hashed_string.h"
 
-#include "Editor/Base/Config/EditorThemeTokens.h"
 #include "Editor/Base/EditorSubsystem.h"
 
 namespace sw

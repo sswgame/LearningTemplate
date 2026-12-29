@@ -20,6 +20,7 @@
 #include "Foundation/Network/NetAddress.h"
 #include "Foundation/Network/Security/INetSecurityProvider.h"
 #include "Foundation/Reflection/ReflectionEnumMacros.h"
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {
@@ -54,9 +55,11 @@ namespace sw
      *          티켓이 계정 세션에 묶여 로그인 연결을 쥐어야 하므로 연결의 수명은 엔진 기동 단계와 같고, 키트가 내려가면 자식 범위째 닫힌다(함수 정적 객체가 DLL 소멸까지 쥐지 않는다).
      *          언리얼 `UGameInstanceSubsystem` 의 온라인 세션 도우미와 같은 자리지만 게임을 다시 세워도 로그인이 남게 엔진 범위다.
      */
+    REFLECT( DevOnly )
     class SW_KIT_API AccountTicketSubsystem final : public Subsystem
     {
     public:
+        REFLECT_BODY( DevOnly );
         SW_SUBSYSTEM_NAME( "AccountTicketSubsystem", MemoryTag::Game );
 
         AccountTicketSubsystem();
@@ -83,8 +86,6 @@ namespace sw
         void shutdown();
 
     private:
-        friend struct AccountTicketSubsystemTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 요청의 필수 칸 · 로그인 주소를 봅니다. 연결을 열기 전에 거절한다. */
         static expected<NetAddress> validateRequest( const AccountTicketParams& request );
         /** @brief 연결을 닫고 @p error 를 돌려줍니다(실패 길 한 곳). */
@@ -93,7 +94,8 @@ namespace sw
          * @brief 연결을 한 번 돌리고 진행을 봅니다. 받았으면 @p outCredentials 를 채우고 `Received` 입니다.
          * @details 시한이 지났거나 서버가 거절했거나 시작하지 않았으면 오류이고, 실패하면 연결을 닫는다(같은 요청을 다시 하려면 `begin` 부터).
          */
-        [[nodiscard]] expected<AccountTicketStep> poll( MonotonicMilliseconds now, NetConnectCredentials& outCredentials );
+        [[nodiscard]] FUNCTION( DevOnly )
+        expected<AccountTicketStep> poll( MonotonicMilliseconds now, NetConnectCredentials& outCredentials );
 
     private:
         unique_ptr<ITLSContext>      _tlsContext; ///< 로그인 연결의 TLS(클라이언트 `_client` 가 빌린다 — 먼저 선언해 나중에 지운다)

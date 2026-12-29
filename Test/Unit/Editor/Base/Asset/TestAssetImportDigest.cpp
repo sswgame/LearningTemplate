@@ -25,16 +25,10 @@
 #include "Unit/Engine/Data/Asset/Cook/DerivedDataCacheTestAccess.h"
 #include "Unit/Engine/Data/Content/ScopedAssetIndex.h"
 #include "Unit/Engine/Data/Serialization/Reference/AssetMetaTestAccess.h"
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 namespace sw::editor
 {
-    /** @struct AssetImportPipelineTestAccess @brief `AssetImportPipeline` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct AssetImportPipelineTestAccess
-    {
-        static AssetImportSummary importAll( const AbsolutePath& contentRoot, const IAssetSourceImporter& importer, WriteMode mode, TaskSubsystem* pTaskManager, const DerivedDataCache& derivedDataCache ) { return AssetImportPipeline::importAll( contentRoot, importer, mode, pTaskManager, derivedDataCache ); }
-        static AssetImportSummary importSources( const AbsolutePath& contentRoot, const IAssetSourceImporter& importer, const vector<string>& listAssetPath, TaskSubsystem* pTaskManager, const DerivedDataCache& derivedDataCache, const AssetImportControl* pControl = nullptr ) { return AssetImportPipeline::importSources( contentRoot, importer, listAssetPath, pTaskManager, derivedDataCache, pControl ); }
-    };
-
     /** @struct AssetImportSummaryTestAccess @brief `AssetImportSummary` 의 비공개 함수와 값을 테스트에 엽니다. */
     struct AssetImportSummaryTestAccess
     {
@@ -49,6 +43,17 @@ using namespace sw::editor;
 
 namespace
 {
+    /** @struct AssetImportPipelineTestAccess @brief `AssetImportPipeline` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct AssetImportPipelineTestAccess
+    {
+        static constexpr const utf8* kImportAllWithCache = "importAllWithCache";
+
+        static constexpr const utf8* kImportSources = "importSources";
+
+        static AssetImportSummary importAll( const AbsolutePath& contentRoot, const IAssetSourceImporter& importer, WriteMode mode, TaskSubsystem* pTaskManager, const DerivedDataCache& derivedDataCache ) { return test::ReflectedMethod<AssetImportSummary( const AbsolutePath&, const IAssetSourceImporter&, WriteMode, TaskSubsystem*, const DerivedDataCache& )>::callStatic<AssetImportPipeline>( kImportAllWithCache, contentRoot, importer, mode, pTaskManager, derivedDataCache ); }
+        static AssetImportSummary importSources( const AbsolutePath& contentRoot, const IAssetSourceImporter& importer, const vector<string>& listAssetPath, TaskSubsystem* pTaskManager, const DerivedDataCache& derivedDataCache, const AssetImportControl* pControl = nullptr ) { return test::ReflectedMethod<AssetImportSummary( const AbsolutePath&, const IAssetSourceImporter&, const vector<string>&, TaskSubsystem*, const DerivedDataCache&, const AssetImportControl* )>::callStatic<AssetImportPipeline>( kImportSources, contentRoot, importer, listAssetPath, pTaskManager, derivedDataCache, pControl ); }
+    };
+
     /** @brief 부모 폴더를 만들고 글을 씁니다. */
     bool writeText( const AbsolutePath& path, string_view text )
     {

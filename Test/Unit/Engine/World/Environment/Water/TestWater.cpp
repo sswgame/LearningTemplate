@@ -19,19 +19,7 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/World/Environment/Water/WaterBodyComponentTestAccess.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
-
-namespace sw
-{
-    /** @struct WaterWaveMathTestAccess @brief `WaterWaveMath` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct WaterWaveMathTestAccess
-    {
-        template <typename... Args>
-        static decltype( auto ) computeDisplacement( Args&&... args )
-        {
-            return WaterWaveMath::computeDisplacement( std::forward<Args>( args )... );
-        }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestWater )
 
@@ -41,6 +29,18 @@ using namespace sw;
 
 namespace
 {
+    /** @struct WaterWaveMathTestAccess @brief `WaterWaveMath` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct WaterWaveMathTestAccess
+    {
+        static constexpr const utf8* kComputeDisplacement = "computeDisplacement";
+
+        template <typename... Args>
+        static decltype( auto ) computeDisplacement( Args&&... args )
+        {
+            return test::ReflectedMethod<float3( const float2&, float32, float32, const float4 ( & )[WaterWaveMath::kMaxWaveCount] )>::callStatic<WaterWaveMath>( kComputeDisplacement, std::forward<Args>( args )... );
+        }
+    };
+
     struct WaterTestUtil
     {
         static constexpr float32 kGravity = 9.81f; ///< 테스트의 파도 분산 중력(m/s²) — 엔진 설정 표의 기본값과 같다

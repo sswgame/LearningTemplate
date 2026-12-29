@@ -14,6 +14,7 @@
 #include "Editor/Base/Workspace/Undo/UndoStep.h"
 
 #include "Foundation/Reflection/ReflectionEnumMacros.h"
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {
@@ -94,9 +95,11 @@ namespace sw
      *          (오브젝트 상태를 직렬화해 기록)과 유니티의 `Undo` 와 같은 구조다. 패널 인스턴스에 묶인 코드 단계를 가진 명령은 맡길 때 버리고, 그 코드가 든
      *          코드 단계는 주인(`UndoStepOwner` — 패널)이 사라질 때 그 단계를 받은 스택에서 빠진다(스택이 주인의 사라짐을 구독한다).
      */
+    REFLECT( DevOnly )
     class SW_EDITOR_API CommandStack final
     {
     public:
+        REFLECT_BODY( DevOnly );
         /**
          * @struct Command
          * @brief 레이블과 undo/redo 단계를 담는 한 명령입니다.
@@ -233,7 +236,6 @@ namespace sw
         [[nodiscard]] bool load( Archive& archive );
 
     private:
-        friend struct CommandStackTestAccess; ///< 테스트만 비공개 멤버를 본다
         friend class ScopedCommandStackInteraction;
         /** @brief 핸들이 상호작용 하나를 닫습니다. */
         void closeInteraction();
@@ -249,7 +251,7 @@ namespace sw
          */
         uint32 removeOwnedBy( uint64 ownerID );
 
-    private:
+    public:
         /** @brief 내역 하나입니다. 지금 내역(`_history`)과 Play 동안 보관한 내역(`_suspended`)이 같은 형식이다. */
         struct History
         {
@@ -262,6 +264,7 @@ namespace sw
             uint64 getVersion() const { return _index > 0 ? _listCommand[_index - 1]._version : _baseVersion; }
         };
 
+    private:
         /**
          * @brief undo · redo 하나를 실행하고 모두 적용했으면 true 입니다. 트랜잭션 묶음이면 안쪽 명령을 차례로(undo 는 거꾸로) 실행합니다.
          * @details 안쪽 명령 하나가 적용하지 못하면 거기서 멈추고 이미 적용한 안쪽 명령을 반대 방향으로 되돌려 묶음 전 상태로 둔다(위치를 옮기지 않는 `undo` · `redo` 와 맞춘다).
@@ -289,15 +292,18 @@ namespace sw
         const History& getSavePointHistory() const { return _bHistorySuspended ? _suspended : _history; }
 
     private:
-        UndoBufferLimit                  _limit;
+        UndoBufferLimit _limit;
+        PROPERTY( NoSave )
         History                          _history;
         History                          _suspended; ///< 보관한 내역(`suspendHistory`)
         vector<Command>                  _listPendingTransactionCommand;
         DelegateSlot<ObjectEditListener> _objectEditListener;
         string                           _transactionLabel;
-        string                           _empty;
-        uint64                           _nextVersion; ///< 다음에 매길 판 번호(1 부터 늘기만 한다)
+        PROPERTY( NoSave )
+        string _empty;
+        uint64 _nextVersion; ///< 다음에 매길 판 번호(1 부터 늘기만 한다)
         /** @brief 중첩 트랜잭션 깊이입니다. 가장 바깥(0 으로 돌아올 때)에서만 하나의 복합 커맨드로 커밋합니다. */
+        PROPERTY( NoSave )
         uint32 _transactionDepth;
         uint32 _interactionDepth; ///< 열린 상호작용 수(`openInteraction`)
         uint8  _bIsExecuting         : 1;

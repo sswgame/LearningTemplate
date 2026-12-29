@@ -28,8 +28,10 @@ namespace sw
      * @struct CookRecord
      * @brief 작업 하나의 기록입니다.
      */
+    REFLECT( DevOnly )
     struct SW_API CookRecord
     {
+        REFLECT_BODY( DevOnly );
         /** @brief 기록 파일 머리 줄의 앞말입니다. 머리 줄은 `SWCOOKREC <kCookFormat 의 판>` 이다(`makeHeader`). */
         static constexpr string_view kHeaderTag{ "SWCOOKREC" };
 
@@ -58,9 +60,8 @@ namespace sw
         bool isKeyCurrent( const CookJobDesc& desc ) const;
 
     private:
-        friend struct CookRecordTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 지금 판의 머리 줄입니다. */
+        FUNCTION( DevOnly )
         static string makeHeader();
     };
 
@@ -156,9 +157,11 @@ namespace sw
      *          기록(`readRecord` · `writeRecord`)은 입력을 컴파일해야 아는 작업(셰이더)의 "동작 키 → 기록" 이다 — 기록의 입력이 새것이면 그 키로 항목을 찾는다.
      *          정리는 언리얼 Zen 캐시처럼 엔진 밖 프로세스(`py -3 -m Scripts clean-dev-caches`, 정책 `Config/Dev/DevConfig.json:_cacheEviction`)가 맡고, 엔진은 히트한 항목의 시각만 올린다.
      */
+    REFLECT( DevOnly )
     class SW_API DerivedDataCache
     {
     public:
+        REFLECT_BODY( DevOnly );
         /** @brief 항목 머리의 형식 글입니다. 형식을 바꾸면 올린다 — 옛 항목은 미스가 된다. */
         static constexpr string_view kEntryHeader{ "SWDDC 0" };
         DerivedDataCache( vector<DerivedDataLayer> listLayer, const DerivedDataCacheConstructKey& );
@@ -193,12 +196,11 @@ namespace sw
         const vector<DerivedDataLayer>& getLayers() const { return _listLayer; }
 
     private:
-        friend struct DerivedDataCacheTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 층 @p layerIndex 의 기록 파일 경로입니다(항목 옆 `<키>.cookrec`). */
         [[nodiscard]] AbsolutePath makeRecordPath( size_t layerIndex, uint64 actionKey ) const;
         /** @brief 항목 파일 @p path 를 검증합니다. Valid 면 @p outBytes 에 본문을, @p outPayloadHash 에 본문 해시(`ContentHash::computeBytesHash( outBytes )` 와 같은 값)를 담습니다. 로그를 남기지 않습니다. */
-        [[nodiscard]] static DerivedDataEntryState validateEntry( const AbsolutePath& path, string_view keyDescription, vector<uint8>& outBytes, uint64& outPayloadHash );
+        [[nodiscard]] FUNCTION( DevOnly )
+        static DerivedDataEntryState validateEntry( const AbsolutePath& path, string_view keyDescription, vector<uint8>& outBytes, uint64& outPayloadHash );
 
     private:
         vector<DerivedDataLayer> _listLayer;

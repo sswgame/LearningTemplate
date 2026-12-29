@@ -311,8 +311,6 @@ namespace sw
         [[nodiscard]] bool saveToFile( const AbsolutePath& absPath ) const;
 
     private:
-        friend struct SkeletonTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 합성 문맥을 받는 읽기의 본문입니다. `loadFromAsset` 은 에셋 id 를 실은 문맥(`withAsset`)을, 글 입구는 id 없는 문맥을 넘깁니다(덮어쓰기 층 · 다시 읽기 기록 · 접속 대조는 id 로 읽을 때만 받는다). */
         [[nodiscard]] bool loadComposed( string_view xml, string_view sourceLabel, const AssetComposeContext& context );
         /** @brief 에셋 경로의 파일을 읽습니다. 종류의 로더(공유 캐시)만 부른다 — 쓰는 쪽은 `SharedAssetCache<Skeleton>::load` 로 한 벌을 쥔다. */
@@ -331,8 +329,10 @@ namespace sw
          * @brief @p base 위에 @p variant 의 차이를 합쳐 이 스켈레톤으로 삼습니다. 부모의 본 번호는 그대로이고 더한 본은 뒤에 붙습니다.
          * @return 모르는 본을 고치거나, 있는 이름의 본 · 소켓을 더하거나, 골반 없이 ScaleByPelvisHeight 를 쓰면 오류를 남기고 내용을 비운 채 false 입니다.
          */
-        [[nodiscard]] bool applyVariant( const SkeletonVariant& variant, const Skeleton& base, string_view sourceLabel );
+        [[nodiscard]] FUNCTION( DevOnly )
+        bool applyVariant( const SkeletonVariant& variant, const Skeleton& base, string_view sourceLabel );
         /** @brief XML 본문을 만듭니다(모든 PROPERTY). */
+        FUNCTION( DevOnly )
         string toXML() const;
 
     private:

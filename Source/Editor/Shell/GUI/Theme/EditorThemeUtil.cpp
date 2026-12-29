@@ -9,6 +9,7 @@
 #include "Editor/Base/Config/EditorIconGlyphTable.h"
 #include "Editor/Base/Config/EditorPreferencesStore.h"
 #include "Editor/Base/Config/EditorThemeConfig.h"
+#include "Editor/Base/Config/EditorThemeTokens.h"
 #include "Editor/Base/Workspace/Asset/EditorAssetTypeRegistry.h"
 #include "Editor/Shell/GUI/EditorChrome.h"
 #include "Editor/Shell/GUI/Theme/EditorFontSetup.h"

@@ -4,15 +4,7 @@
 #include "Engine/Platform/Input/Map/InputMap.h"
 
 #include "Framework/TestCaseRegistration.h"
-
-namespace sw
-{
-    /** @struct GameInputViewTestAccess @brief `GameInputView` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct GameInputViewTestAccess
-    {
-        static bool isActionBlocked( const GameInputView& self, const hashed_string& action ) { return self.isActionBlocked( action ); }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestGameInputView )
 
@@ -20,6 +12,14 @@ using namespace sw;
 
 namespace
 {
+    /** @struct GameInputViewTestAccess @brief `GameInputView` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct GameInputViewTestAccess
+    {
+        static constexpr const utf8* kIsActionBlocked = "isActionBlocked";
+
+        static bool isActionBlocked( const GameInputView& self, const hashed_string& action ) { return test::ReflectedMethod<bool( const hashed_string& )>::call( self, kIsActionBlocked, action ); }
+    };
+
     /** @brief 답을 정해 둔 입력 포획 질의입니다. */
     struct GameInputViewTestUtil final : public IInputCaptureQuery
     {

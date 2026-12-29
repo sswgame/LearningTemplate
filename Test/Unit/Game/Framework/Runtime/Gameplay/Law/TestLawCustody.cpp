@@ -12,15 +12,7 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/TestFlags.h"
-
-namespace sw
-{
-    /** @struct CustodyStateTestAccess @brief `CustodyState` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct CustodyStateTestAccess
-    {
-        static int32 computeBail( const CustodyState& self, uint64 prisonerID ) { return self.computeBail( prisonerID ); }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestLawCustody )
 
@@ -30,6 +22,14 @@ using namespace sw;
 
 namespace
 {
+    /** @struct CustodyStateTestAccess @brief `CustodyState` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct CustodyStateTestAccess
+    {
+        static constexpr const utf8* kComputeBail = "computeBail";
+
+        static int32 computeBail( const CustodyState& self, uint64 prisonerID ) { return test::ReflectedMethod<int32( uint64 )>::call( self, kComputeBail, prisonerID ); }
+    };
+
     constexpr const utf8* kLawXML = R"(<LawCatalog currency="Dollar">
   <Crime id="theft" bounty="60" wanted="1"/>
   <Crime id="jailbreak" bounty="30" wanted="1"/>

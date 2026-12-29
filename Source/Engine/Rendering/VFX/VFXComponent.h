@@ -40,9 +40,11 @@ namespace sw
      *          숨김 토글은 그 칸 하나의 일이라 빌더가 부분 수집으로 그 칸만 고친다(불투명은 배치 구성원만, `GPUSceneBuilder::patchBatchMembership`).
      *          한 번에 드는 일은 지난번 · 이번 칸 수에 비례한다(배치 크기와 무관).
      */
+    REFLECT( DevOnly )
     class SW_API VFXMeshSlotVisibility
     {
     public:
+        REFLECT_BODY( DevOnly );
         /** @brief @p batch 의 칸을 모두 숨기고 표를 비웁니다. 배치를 새로 만든 뒤 등록 전에 부릅니다. */
         void reset( MeshInstanceBatch& batch );
         /**
@@ -52,8 +54,7 @@ namespace sw
         void update( MeshInstanceBatch& batch, const vector<uint32>& listSlot );
 
     private:
-        friend struct VFXMeshSlotVisibilityTestAccess; ///< 테스트만 비공개 멤버를 본다
-
+        PROPERTY( NoSave )
         vector<uint32> _listVisibleSlot; ///< 지난번 보인 칸
         vector<uint8>  _listSlotMark;    ///< 칸마다 이번에 보이면 1(배치 항목 수 길이, 지난 · 이번 칸만 고쳐 쓴다)
     };
@@ -170,8 +171,6 @@ namespace sw
         void onUnregister( GameObjectManager& manager ) override;
 
     private:
-        friend struct VFXComponentTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 방출기 하나의 시뮬레이션입니다. 대상(`ProcessorType`)마다 하나뿐이다 — 둘을 함께 들 수 없다. */
         using EmitterSimulation = std::variant<VFXCPUSimulation, VFXGPUEmitter>;
 
@@ -225,6 +224,7 @@ namespace sw
         /** @brief 되풀이하는 방출기가 하나라도 있으면 true 입니다 — 저절로 끝나지 않는 효과다. */
         [[nodiscard]] bool isLooping() const;
         /** @brief 패스 · 레이어 값을 바꿉니다. 메시 입자 배치에는 바로 싣고, 빌보드 · 띠는 다음 수집(`SceneVFXProviderSubsystem::contributeParticles`)이 읽는다. */
+        FUNCTION( DevOnly )
         void setRenderFlags( const PrimitiveRenderFlags& renderFlags );
 
     private:

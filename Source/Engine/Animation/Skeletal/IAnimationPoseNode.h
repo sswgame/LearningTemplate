@@ -319,9 +319,11 @@ namespace sw
      * @details 포즈 노드가 있는 상태 이름은 그 노드를, 나머지 이름은 클립 풀이(@p clipSource)를 돌려준다. 노드의 입력 이름은 같은 길로 푼다 — 입력이 다른 포즈 노드면 적은 차례와 무관하게 그것을 먼저 짓는다.
      *          그래프 플레이어에는 클립 풀이 대신 이 표를 건다(`AnimationGraphPlayer::setPlayableSource`).
      */
+    REFLECT( DevOnly )
     class SW_API AnimationPoseNodeSet final : public IAnimationPlayableSource
     {
     public:
+        REFLECT_BODY( DevOnly );
         AnimationPoseNodeSet();
         // 노드를 소유하고(unique_ptr) 노드가 다른 노드의 주소를 빌리므로 복사하지 않는다. SW_API 클래스는 복사 생성자도 내보내므로 명시해 지운다.
         AnimationPoseNodeSet( const AnimationPoseNodeSet& )            = delete;
@@ -340,18 +342,19 @@ namespace sw
         void clear();
 
     private:
-        friend struct AnimationPoseNodeSetTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 노드 정의 하나로 포즈 노드를 만듭니다. 입력은 이미 지은 포즈 노드나 클립 풀이에서 찾고, 못 찾으면 오류를 남기고 nullptr 입니다. */
         unique_ptr<IAnimationPoseNode> createNode( const AnimationGraphNode& node ) const;
 
-    private:
+    public:
         /** @brief 상태 이름과 그 포즈 노드입니다. */
         struct Entry
         {
             hashed_string                  _name;
             unique_ptr<IAnimationPoseNode> _node;
         };
+
+    private:
+        PROPERTY( NoSave )
         vector<Entry>                   _listEntry;
         const IAnimationPlayableSource* _pClipSource;
     };

@@ -731,7 +731,6 @@ namespace sw
         }
 
     private:
-        friend struct RenderPassTypeInfoTestAccess; ///< 테스트만 비공개 멤버를 본다
         friend struct RenderPassTypeTable;
 
         /** @brief 깃발 @p flag 가운데 하나라도 켜져 있는지 확인합니다(표 검사 · 위 질의만 쓴다). */
@@ -752,8 +751,10 @@ namespace sw
          * @brief 패스가 화면 속도를 쓰는지 반환합니다. 패스 종류가 `WritesVelocity` 이고 @p pPassDesc 의 컬러 출력에 Velocity 역할이 있어야 한다.
          * @param pPassDesc 컬러 타깃을 정하는 서술입니다(대신 그리는 슬롯은 대신 그리는 패스의 서술). nullptr 이면 false 입니다.
          */
+        FUNCTION( DevOnly )
         SW_API static bool writesVelocityTo( const hashed_string& type, const RenderGraphPassDesc* pPassDesc );
         /** @brief 패스가 셰이더에 더하는 define 입니다(XML 의 `_listPermutation` 뒤에 붙는다). 빈 글이면 없습니다. */
+        FUNCTION( DevOnly )
         const string& getPassDefine() const { return _passDefine; }
 
     private:

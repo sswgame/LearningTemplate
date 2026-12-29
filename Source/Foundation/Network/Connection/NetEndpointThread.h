@@ -61,12 +61,11 @@ namespace sw
         void stop();
 
     private:
-        friend struct NetEndpointThreadTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 스레드 본문입니다. @p stopToken 이 정지를 받을 때까지 엔드포인트를 갱신합니다. */
         void run( const StopToken& stopToken );
 
     private:
+        PROPERTY( NoSave )
         sw::thread            _thread;
         NetEndpoint*          _pHost;
         NetEndpointThreadDesc _settings;

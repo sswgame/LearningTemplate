@@ -148,9 +148,11 @@ namespace sw::editor
      * @brief 에디터 패널 인스턴스를 한곳에서 등록하고 관리합니다. 에디터 범위가 소유합니다.
      * @details 아래 층이 보는 패널 진입점(`IEditorPanelSubsystem`)도 이것이 구현한다. 에디터 범위가 그 인터페이스로도 드러낸다(`EditorBuiltinSubsystems::install`).
      */
+    REFLECT( DevOnly )
     class SW_EDITOR_API EditorPanelCollectionSubsystem : public IEditorPanelSubsystem
     {
     public:
+        REFLECT_BODY( DevOnly );
         // EditorSubsystem — 에디터 범위가 의존 순서로 초기화하고 역순으로 종료 · 소멸한다.
         /** @brief 서브시스템 이름입니다(다른 선언의 의존 칸이 이 상수를 가리킨다). */
         SW_SUBSYSTEM_NAME( "EditorPanelCollectionSubsystem", MemoryTag::Editor );
@@ -254,14 +256,13 @@ namespace sw::editor
         }
 
     private:
-        friend struct EditorPanelCollectionSubsystemTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /**
          * @brief @p listPanel 가운데 @p assetPath 를 열 패널을 고릅니다. 포커스된 창이 받으면 그 창, 아니면 전용 창, 이미 열린 창, 받는 넓이가 좁은 창(`EditorDocumentScope`) 차례입니다.
          * @details Data 종류 하나를 여러 패널이 나눠 받아(전용 카탈로그 창 · 카탈로그 편집기 · 데이터 테이블) 종류만으로는 고를 수 없다. 언리얼은 에셋 클래스마다 편집기가 하나라 이 차례가 없다.
          *          포커스가 먼저인 까닭은 데이터 테이블에서 카탈로그 파일을 고르는 사람이 표로 보기를 원한 것이기 때문이다.
          */
-        [[nodiscard]] static EditorPanel* choosePanelForDocument( const vector<EditorPanel*>& listPanel, string_view assetPath );
+        [[nodiscard]] FUNCTION( DevOnly )
+        static EditorPanel* choosePanelForDocument( const vector<EditorPanel*>& listPanel, string_view assetPath );
 
     private:
         /** @brief 아직 등록 목록과 맞춘 적이 없다는 표시값입니다. */

@@ -9,38 +9,50 @@
 
 #include "Framework/ScopedGlobalVariableValue.h"
 #include "Framework/TestCaseRegistration.h"
-
-namespace sw
-{
-    /** @struct AssetLoadProfilerSubsystemTestAccess @brief `AssetLoadProfilerSubsystem` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct AssetLoadProfilerSubsystemTestAccess
-    {
-        static void reset( AssetLoadProfilerSubsystem& self )
-        {
-            ScopedLock<mutex> lock{ self._mutex };
-            // 프레임 프로파일러 구간 번호는 그대로 둔다(같은 이름은 같은 번호다) — 누적만 비운다.
-            for ( AssetLoadProfilerSubsystem::TypeEntry& entry : self._listType )
-            {
-                const hashed_string type = entry._summary._type;
-                entry._summary           = AssetLoadTypeSummary{};
-                entry._summary._type     = type;
-            }
-            self._listSlowest.clear();
-            self._syncLoadTotal = AssetLoadProfilerSubsystem::SyncLoadTotal{};
-            self._uniqueSyncLoadPath.clear();
-        }
-        static bool                                      isEnabled( const AssetLoadProfilerSubsystem& self ) { return self.isEnabled(); }
-        static void                                      setSceneUpdateActive( AssetLoadProfilerSubsystem& self, bool bActive ) { self.setSceneUpdateActive( bActive ); }
-        static void                                      recordSyncLoad( AssetLoadProfilerSubsystem& self, const utf8* pType, string_view path, uint64 elapsedNanoseconds ) { self.recordSyncLoad( pType, path, elapsedNanoseconds ); }
-        static AssetLoadProfilerSubsystem::SyncLoadTotal getSceneUpdateSyncLoads( const AssetLoadProfilerSubsystem& self ) { return self.getSceneUpdateSyncLoads(); }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestAssetLoadProfilerSubsystem )
 
 // 에셋 로드 기록의 켜짐 — 로드 워커가 읽는 것은 게임 스레드가 뜬 사본이다(nogpu).
 
 using namespace sw;
+
+namespace
+{
+    /** @struct AssetLoadProfilerSubsystemTestAccess @brief `AssetLoadProfilerSubsystem` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct AssetLoadProfilerSubsystemTestAccess
+    {
+        static constexpr const utf8* kMutexField = "_mutex";
+        static constexpr const utf8* kListTypeField = "_listType";
+        static constexpr const utf8* kListSlowestField = "_listSlowest";
+        static constexpr const utf8* kSyncLoadTotalField = "_syncLoadTotal";
+        static constexpr const utf8* kUniqueSyncLoadPathField = "_uniqueSyncLoadPath";
+        static constexpr const utf8* kIsEnabled = "isEnabled";
+        static constexpr const utf8* kSetSceneUpdateActive = "setSceneUpdateActive";
+        static constexpr const utf8* kRecordSyncLoad = "recordSyncLoad";
+        static constexpr const utf8* kGetSceneUpdateSyncLoads = "getSceneUpdateSyncLoads";
+
+        static void reset( AssetLoadProfilerSubsystem& self )
+        {
+            ScopedLock<mutex> lock{ test::ReflectedFieldRead::edit<mutex>( self, kMutexField ) };
+            // 프레임 프로파일러 구간 번호는 그대로 둔다(같은 이름은 같은 번호다) — 누적만 비운다.
+            for ( AssetLoadProfilerSubsystem::TypeEntry& entry : test::ReflectedFieldRead::edit<vector<AssetLoadProfilerSubsystem::TypeEntry>>( self, kListTypeField ) )
+            {
+                const hashed_string type = entry._summary._type;
+                entry._summary           = AssetLoadTypeSummary{};
+                entry._summary._type     = type;
+            }
+            test::ReflectedFieldRead::edit<vector<AssetLoadRecord>>( self, kListSlowestField ).clear();
+            test::ReflectedFieldRead::edit<AssetLoadProfilerSubsystem::SyncLoadTotal>( self, kSyncLoadTotalField ) = AssetLoadProfilerSubsystem::SyncLoadTotal{};
+            test::ReflectedFieldRead::edit<unordered_set<string>>( self, kUniqueSyncLoadPathField ).clear();
+        }
+        static bool                                      isEnabled( const AssetLoadProfilerSubsystem& self ) { return test::ReflectedMethod<bool()>::call( self, kIsEnabled ); }
+        static void                                      setSceneUpdateActive( AssetLoadProfilerSubsystem& self, bool bActive ) { test::ReflectedMethod<void( bool )>::call( self, kSetSceneUpdateActive, bActive ); }
+        static void                                      recordSyncLoad( AssetLoadProfilerSubsystem& self, const utf8* pType, string_view path, uint64 elapsedNanoseconds ) { test::ReflectedMethod<void( const utf8*, string_view, uint64 )>::call( self, kRecordSyncLoad, pType, path, elapsedNanoseconds ); }
+        static AssetLoadProfilerSubsystem::SyncLoadTotal getSceneUpdateSyncLoads( const AssetLoadProfilerSubsystem& self ) { return test::ReflectedMethod<AssetLoadProfilerSubsystem::SyncLoadTotal()>::call( self, kGetSceneUpdateSyncLoads ); }
+    };
+} // namespace
 
 /**
  * @brief [AssetLoadProfilerTest] 콘솔이 `gv_assetLoadProfile` 을 바꿔도 다시 뜨기(`refreshEnabled`) 전까지 사본은 그대로고, 뜬 뒤에 새 값이다

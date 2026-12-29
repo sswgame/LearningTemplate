@@ -147,8 +147,6 @@ namespace sw
         void               serializeGameState( StateIO& io ) override;
 
     private:
-        friend struct GhostHuntGameModeComponentTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 지갑 · 깃발 · 가방 · 방 그래프를 비우고 저택을 새로 엽니다(판을 열 때 · 상태를 읽기 전). 저택이 거절하면 이유를 남기고 false 입니다. */
         [[nodiscard]] bool  initializeMansion();
         const GhostMansion& requireMansion() const { return _mansion.value( SW_FUNCTION_SIGNATURE ); }
@@ -179,7 +177,8 @@ namespace sw
         float32 getSurgeGauge() const { return requireMansion().getEncounter().getSurgeGauge(); }
         int32   getVacuumStage() const { return requireMansion().getEncounter().getVacuumStage(); }
         int32   countCaughtHidingGhosts() const { return requireMansion().countCaughtHidingGhosts(); }
-        int32   getRemainingGhosts() const { return requireMansion().getEncounter().countRemaining(); }
+        FUNCTION( DevOnly )
+        int32 getRemainingGhosts() const { return requireMansion().getEncounter().countRemaining(); }
 
     private:
         PROPERTY( Required, Category = "Mansion", DisplayName = "Area Graph", Tooltip = "Rooms (rectangles in metres) and links; the type of a locked link is the door id of the catalog" )

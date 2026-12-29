@@ -104,7 +104,7 @@ namespace sw
         return it != _mapSlotEntry.end() && it->second.empty() == false ? &it->second : nullptr;
     }
 
-    const RenderGraphImportedResourceTable::Entry* RenderGraphImportedResourceTable::findEntry( const hashed_string& name, uint32 slot ) const
+    const RenderGraphImportedResourceTable::Entry* RenderGraphImportedResourceTable::findEntryBySlot( const hashed_string& name, uint32 slot ) const
     {
         const vector<uint32>* pListSlot = findSlots( name );
         const bool            bNoSlot   = pListSlot == nullptr || slot >= pListSlot->size();
@@ -115,7 +115,7 @@ namespace sw
 
     const RenderGraphImportedResourceTable::Entry* RenderGraphImportedResourceTable::findEntry( const hashed_string& name, uint32 slot, RHIViewableType viewable ) const
     {
-        const Entry* pEntry = findEntry( name, slot );
+        const Entry* pEntry = findEntryBySlot( name, slot );
         return pEntry != nullptr && pEntry->_viewable == viewable ? pEntry : nullptr;
     }
 } // namespace sw

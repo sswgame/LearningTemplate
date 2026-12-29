@@ -8,18 +8,24 @@
 #include "Foundation/Reflection/TypeInfo.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Data/Reflection/ReflectionTestSamples.h"
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
-namespace sw::editor
+SW_TEST_FILE_BEGIN( TestInspectorMethodCall )
+using namespace sw;
+using namespace sw::editor;
+
+namespace
 {
     /** @struct PropertyGridFavoritesTestAccess @brief `PropertyGridFavorites` 의 비공개 함수와 값을 테스트에 엽니다. */
     struct PropertyGridFavoritesTestAccess
     {
-        static string makeKey( string_view typeName, string_view propertyName ) { return PropertyGridFavorites::makeKey( typeName, propertyName ); }
-        static bool   add( PropertyGridFavorites& self, string_view key ) { return self.add( key ); }
-    };
-} // namespace sw::editor
+        static constexpr const utf8* kMakeKey = "makeKey";
+        static constexpr const utf8* kAdd = "add";
 
-SW_TEST_FILE_BEGIN( TestInspectorMethodCall )
+        static string makeKey( string_view typeName, string_view propertyName ) { return test::ReflectedMethod<string( string_view, string_view )>::callStatic<PropertyGridFavorites>( kMakeKey, typeName, propertyName ); }
+        static bool   add( PropertyGridFavorites& self, string_view key ) { return test::ReflectedMethod<bool( string_view )>::call( self, kAdd, key ); }
+    };
+} // namespace
 
 // InspectorMethodCallTest — 인스펙터의 FUNCTION 호출. 인자 칸(내장 표 위젯 값)은 `ReflectedValue` 로 넘어가 인자 타입으로 바뀌고,
 // 결과 갈래(`ReflectCallResult`) · 반환 글 · 실패 수/대상 수가 결과 칸에 남는다(엔진 테스트 타입 `InvokeDemoSubject` 로 본다 — 씬 밖 대상이라 바로 부른다).
@@ -154,7 +160,7 @@ SW_TEST_CASE( InspectorMethodCallTest, ActionFavoriteKeyAndLookup )
     SW_REQUIRE_NOT_NULL( pType );
     SW_REQUIRE_NOT_NULL( pHeal );
     const sw::string key = sw::editor::PropertyGridFavorites::makeMethodKey( *pType, *pHeal );
-    SW_EXPECT_EQUAL( sw::editor::PropertyGridFavoritesTestAccess::makeKey( pType->_name.c_str(), "heal" ), key );
+    SW_EXPECT_EQUAL( PropertyGridFavoritesTestAccess::makeKey( pType->_name.c_str(), "heal" ), key );
 
     // 프로퍼티 즐겨찾기와 다른 파일이다 — 섞으면 메서드만 즐겨찾은 타입에 빈 프로퍼티 구역이 선다.
     SW_EXPECT_FALSE( sw::string_view( sw::editor::PropertyGridFavorites::kPropertyFileName ) == sw::string_view( sw::editor::PropertyGridFavorites::kActionFileName ) );
@@ -166,7 +172,7 @@ SW_TEST_CASE( InspectorMethodCallTest, ActionFavoriteKeyAndLookup )
     model.setActionFavorites( &actions );
     SW_EXPECT_TRUE( model.hasActionFavorites() );
     SW_EXPECT_FALSE( model.isActionFavorite( *pType, *pHeal ) );
-    SW_EXPECT_TRUE( sw::editor::PropertyGridFavoritesTestAccess::add( actions, key ) );
+    SW_EXPECT_TRUE( PropertyGridFavoritesTestAccess::add( actions, key ) );
     SW_EXPECT_TRUE( model.isActionFavorite( *pType, *pHeal ) );
     model.setActionFavorites( nullptr );
 }

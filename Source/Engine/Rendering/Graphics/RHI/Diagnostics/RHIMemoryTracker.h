@@ -20,6 +20,7 @@
 #include "Engine/Rendering/Graphics/RHI/Resource/RHITextureDesc.h"
 
 #include "Foundation/Reflection/ReflectionEnumMacros.h"
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {
@@ -182,9 +183,11 @@ namespace sw
      * @class RHIMemoryTracker
      * @brief 디바이스 하나의 GPU 자원 크기를 키별로 기억하고 종류별로 합합니다. 여러 스레드(게임, 렌더, 로더)에서 불러도 됩니다.
      */
+    REFLECT( DevOnly )
     class SW_API RHIMemoryTracker
     {
     public:
+        REFLECT_BODY( DevOnly );
         /**
          * @brief 서술로 텍스처의 논리 바이트를 계산합니다(밉 전부 × 면 수). 할당 크기를 물을 수 없는 백엔드(DX11, GL)가 씁니다.
          * @return 포맷의 크기를 모르면 `kRHIMemoryUnknownBytes` 입니다.
@@ -250,8 +253,6 @@ namespace sw
         void report( const utf8* pBackendName ) const;
 
     private:
-        friend struct RHIMemoryTrackerTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 키 하나가 올라 있는 동안 기억하는 값입니다. 해제는 이 값을 그대로 뺍니다. */
         struct LiveEntry
         {
@@ -269,15 +270,19 @@ namespace sw
          * @brief 텍스처 서술이 어느 항목에 속하는지 정합니다. 다섯 백엔드가 이 판정 하나를 씁니다.
          * @details 트랜지언트 풀이 만든 것(`_bIsTransient`)이 먼저이고, 렌더 타깃, 깊이, UAV 면 RenderTarget, 나머지는 Texture 다.
          */
+        FUNCTION( DevOnly )
         static RHIMemoryType classifyTexture( const RHITextureDesc& desc );
         /** @brief 할당기 통계 JSON @p pStatsJSON(nullptr 이면 빈 것)의 할당 이름을 나온 차례로 모읍니다(이름 없는 할당은 들지 않는다). */
+        FUNCTION( DevOnly )
         static vector<string> collectAllocatorStatsNames( const utf8* pStatsJSON );
 
     private:
+        PROPERTY( NoSave )
         mutable mutex                    _mutex;
         unordered_map<uint64, LiveEntry> _arrMapIDToEntry[kEnumCount<RHIMemoryKeySpace>] SW_GUARDED_BY( _mutex );
         RHIMemoryTypeStats               _arrStat[kEnumCount<RHIMemoryType>] SW_GUARDED_BY( _mutex );
-        RHIMemoryBudget _driverBudget    SW_GUARDED_BY( _mutex );
-        RHIMemorySizeBasis               _sizeBasis;
+        PROPERTY( NoSave )
+        RHIMemoryBudget _driverBudget SW_GUARDED_BY( _mutex );
+        RHIMemorySizeBasis            _sizeBasis;
     };
 } // namespace sw

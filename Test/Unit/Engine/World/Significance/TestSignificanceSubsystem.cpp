@@ -12,15 +12,7 @@
 #include "Engine/World/Significance/SignificanceSubsystem.h"
 
 #include "Framework/TestCaseRegistration.h"
-
-namespace sw
-{
-    /** @struct SignificanceComponentTestAccess @brief `SignificanceComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct SignificanceComponentTestAccess
-    {
-        static uint32 getFramePeriod( const SignificanceComponent& self ) { return self.getFramePeriod(); }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestSignificanceSubsystem )
 
@@ -28,6 +20,14 @@ using namespace sw;
 
 namespace
 {
+    /** @struct SignificanceComponentTestAccess @brief `SignificanceComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct SignificanceComponentTestAccess
+    {
+        static constexpr const utf8* kGetFramePeriod = "getFramePeriod";
+
+        static uint32 getFramePeriod( const SignificanceComponent& self ) { return test::ReflectedMethod<uint32()>::call( self, kGetFramePeriod ); }
+    };
+
     struct SignificanceSubsystemTestInternal
     {
         static constexpr float32 kFrameSeconds = 0.1f;

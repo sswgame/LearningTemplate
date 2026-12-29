@@ -25,6 +25,7 @@
 #include "Engine/Text/Localization/LocalizationProject.h"
 
 #include "Foundation/Reflection/ReflectionEnumMacros.h"
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {
@@ -67,9 +68,11 @@ namespace sw::editor
      * @details 두 문서(로컬라이즈 · 게임 데이터)를 한 창이 들기 때문에 dirty 비트가 둘이다. 어느 게임 데이터 파일을 여는지는 패널의 문서 기반(`EditorDocumentPanel`)이 정하고,
      *          모델은 받은 경로의 글만 든다(기반의 `loadDocument`). 콘텐츠 브라우저 · 시나리오가 표를 여는 길도 이 하나다.
      */
+    REFLECT( DevOnly )
     class DataTableViewModel final : public EditorDocumentModel<DataTableGameDataFile>
     {
     public:
+        REFLECT_BODY( DevOnly );
         /**
          * @param recorder 편집 알림 창구입니다(문서 패널이 쥔다). 게임 데이터 표를 고친 뒤 이리 알려 문서 되돌리기 한 단계가 된다(감사 E-13).
          * @param stack 현지화 레코드 단계가 쌓일 스택입니다(문서 패널의 스택). 한 번의 저장이 두 표를 함께 쓰므로 문서 하나 · 스택 하나다. 모델보다 오래 산다.
@@ -199,23 +202,25 @@ namespace sw::editor
         uint32 getGameDataLoadCount() const { return _gameDataLoadCount; }
 
     private:
-        friend struct DataTableViewModelTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         expected<ReadResult, string> readDocument( string_view path, DataTableGameDataFile& outStaged, string& outStatus ) const override;
         void                         applyDocument( string_view path, DataTableGameDataFile&& staged, ReadResult result ) noexcept override;
         /** @brief 원문 @p text 를 열린 파일의 저장된 내용으로 두고 문서를 다시 엽니다(깨진 원문도 글 상자로 고치게 열린다). */
         void openGameDataText( string&& text );
         /** @brief 프로젝트 목록을 바꿉니다. 고른 번호가 목록 밖이면 0 번으로 돌아갑니다. */
+        FUNCTION( DevOnly )
         void setLocalizationProjects( vector<string> listProject );
         /**
          * @brief 백그라운드 읽기의 결과 @p sheet 를 받습니다. 받았으면 true 입니다.
          * @param requestedProjectIndex 그 읽기를 건 때의 프로젝트 번호입니다. 그 사이 다른 프로젝트를 골랐으면 버린다 — 받으면 콤보는 새 프로젝트인데 표는 앞 프로젝트이고, 저장도 앞 프로젝트로 간다.
          *        고친 것이 남았어도 버린다.
          */
+        FUNCTION( DevOnly )
         bool acceptLoadedSheet( int32 requestedProjectIndex, LocalizationSheet&& sheet );
         /** @brief 도구 @p tool 이 끝났을 때 할 일입니다. @p bDirty 는 그때 화면 표에 저장하지 않은 편집이 있는지입니다. */
-        [[nodiscard]] static LocalizationReloadResult computeReloadResult( LocalizationTool tool, bool bDirty );
+        [[nodiscard]] FUNCTION( DevOnly )
+        static LocalizationReloadResult computeReloadResult( LocalizationTool tool, bool bDirty );
         /** @brief 파일 목록을 바꿉니다. 열린 파일과 고친 글은 그대로입니다(경로로 연 파일이라 목록 순서와 무관하다). */
+        FUNCTION( DevOnly )
         void setGameDataFiles( vector<GameDataFileEntry> listFile );
 
     private:
@@ -235,18 +240,19 @@ namespace sw::editor
         void collectLocalizationToolResult();
 
     private:
-        unique_ptr<EditorStateTextHistory>                                     _pLocalizationHistory;
-        unique_ptr<EditorExternalToolJob>                                      _pLocalizationToolJob;
-        optional<LocalizationRecord>                                           _pendingRecord;      ///< 칸이 활성이 될 때의 값(편집 전)
-        string                                                                 _pendingRecordLabel; ///< 쥔 편집의 되돌리기 이름(비면 아직 고치지 않았다)
-        Delegate<EditInteraction()>                                            _readInteraction;    ///< 생성자의 @p readInteraction
-        string                                                                 _localizationToolStatus;
-        LocalizationTool                                                       _runningTool;
-        const DocumentEditRecorder*                                            _pRecorder; ///< 편집 알림 창구(문서 패널이 쥔다)
-        LocalizationSheet                                                      _localizationSheet;
-        vector<string>                                                         _listLocalizationProject;
-        vector<GameDataFileEntry>                                              _listGameDataFile;
-        DiskPath                                                               _gameDataPath; ///< 열린 게임 데이터 파일의 디스크 경로(문서 패널이 정한 문서를 푼 자리)
+        unique_ptr<EditorStateTextHistory> _pLocalizationHistory;
+        unique_ptr<EditorExternalToolJob>  _pLocalizationToolJob;
+        optional<LocalizationRecord>       _pendingRecord;      ///< 칸이 활성이 될 때의 값(편집 전)
+        string                             _pendingRecordLabel; ///< 쥔 편집의 되돌리기 이름(비면 아직 고치지 않았다)
+        Delegate<EditInteraction()>        _readInteraction;    ///< 생성자의 @p readInteraction
+        string                             _localizationToolStatus;
+        LocalizationTool                   _runningTool;
+        const DocumentEditRecorder*        _pRecorder; ///< 편집 알림 창구(문서 패널이 쥔다)
+        LocalizationSheet                  _localizationSheet;
+        vector<string>                     _listLocalizationProject;
+        vector<GameDataFileEntry>          _listGameDataFile;
+        DiskPath                           _gameDataPath; ///< 열린 게임 데이터 파일의 디스크 경로(문서 패널이 정한 문서를 푼 자리)
+        PROPERTY( NoSave )
         string                                                                 _selectedGameDataRawText;
         string                                                                 _savedGameDataRawText;
         unique_ptr<CommandStack>                                               _pGameDataDraftStack; ///< 표 문서의 자체 기록. 되돌리기는 편집 알림(`DocumentEditRecorder`)이 문서 글로 패널 스택에 올리므로 이 기록은 쓰지 않는다(View 가 이 헤더를 보므로 앞 선언만 둔다)

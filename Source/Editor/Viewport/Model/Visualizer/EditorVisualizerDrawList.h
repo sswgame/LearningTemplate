@@ -146,8 +146,10 @@ namespace sw::editor
      * @struct EditorVisualizerDrawList
      * @brief 한 프레임에 모은 시각화 도형입니다. 뷰포트가 값으로 들고 프레임마다 `clear` 해 다시 쓴다(용량은 남는다).
      */
+    REFLECT( DevOnly )
     struct SW_EDITOR_API EditorVisualizerDrawList
     {
+        REFLECT_BODY( DevOnly );
         /** @brief 꺾은선이 선분을 내는 가장 적은 점 수입니다. */
         static constexpr uint32 kMinLoopPointCount = 2;
         /**
@@ -188,11 +190,11 @@ namespace sw::editor
         [[nodiscard]] bool tryReuseGathered( uint64 inputDigest );
 
     private:
-        friend struct EditorVisualizerDrawListTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 목록을 비웁니다(용량은 남긴다). */
+        FUNCTION( DevOnly )
         void clear();
         /** @brief 등록 순서 @p slot 의 모으기 함수 @p pGather 를 한 번 부릅니다(`gatherAll` 의 한 걸음). 함수가 다시 쓰기를 청했으면(`tryReuseGathered`) 새로 모은 구간을 그 칸에 간직합니다. */
+        FUNCTION( DevOnly )
         void gatherOne( uint32 slot, EditorVisualizerRetainedShapes::GatherFunction pGather, const EditorViewportVisualizerArgs& args );
     };
 

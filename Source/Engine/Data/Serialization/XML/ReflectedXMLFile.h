@@ -276,8 +276,6 @@ namespace sw
         }
 
     private:
-        friend struct ReflectedXMLAssetTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 디스크 파일에서 읽습니다(쿠커 · 도구 · 테스트 — `ReflectedXMLFile::loadDescFromDiskFile` 과 같은 자리). */
         [[nodiscard]] bool loadFromFile( const DiskPath& diskPath ) { return ReflectedXMLFile::loadAssetFromDiskFile( diskPath, static_cast<TAsset&>( *this ) ); }
     };

@@ -12,6 +12,8 @@
 
 #include "Engine/Gameplay/UserSettings/UserSettingsSchema.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw
 {
     class UserSettingsSubsystem;
@@ -66,9 +68,11 @@ namespace sw::editor
     };
 
     /** @brief 사용자 설정 창의 ViewModel 입니다. 파일 머리말 참고. */
+    REFLECT( DevOnly )
     class UserSettingsViewModel
     {
     public:
+        REFLECT_BODY( DevOnly );
         UserSettingsViewModel();
 
         /**
@@ -96,14 +100,13 @@ namespace sw::editor
         void revertDisplayChangeNow();
 
     private:
-        friend struct UserSettingsViewModelTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 사용자 설정 매니저입니다. 에디터가 서 있을 때(그리기 · 명령)만 부른다. 없으면 멈춘다. */
         static UserSettingsSubsystem& getUserSettings();
         /** @brief 보류 결과가 실패면 상태 줄에 적고, 받았으면 상태 줄을 비웁니다. */
         void reportSetResult( const hashed_string& id, UserSettingSetResult result );
         /** @brief 범주 탭에 보일 이름입니다(스키마 `text` 현지화 키, 없으면 id). 자체 테스트가 탭을 이 이름으로 찾는다. */
-        [[nodiscard]] static const utf8* getCategoryLabel( const UserSettingCategoryDef& category );
+        [[nodiscard]] FUNCTION( DevOnly )
+        static const utf8* getCategoryLabel( const UserSettingCategoryDef& category );
 
     private:
         string                        _status;     ///< 마지막 명령의 실패 한 줄(성공하면 빈다)

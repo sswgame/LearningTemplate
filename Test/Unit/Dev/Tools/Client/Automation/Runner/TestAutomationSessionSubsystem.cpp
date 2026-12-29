@@ -4,19 +4,22 @@
 #include "Dev/Tools/Client/Automation/Runner/AutomationSessionSubsystem.h"
 
 #include "Framework/TestCaseRegistration.h"
-
-namespace sw
-{
-    /** @struct AutomationSessionSubsystemTestAccess @brief `AutomationSessionSubsystem` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct AutomationSessionSubsystemTestAccess
-    {
-        static bool isPresentSkippable( bool bUnattended, bool bPresents, bool bFrameCaptureAttached ) { return AutomationSessionSubsystem::isPresentSkippable( bUnattended, bPresents, bFrameCaptureAttached ); }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestAutomationSessionSubsystem )
 
 using namespace sw;
+
+namespace
+{
+    /** @struct AutomationSessionSubsystemTestAccess @brief `AutomationSessionSubsystem` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct AutomationSessionSubsystemTestAccess
+    {
+        static constexpr const utf8* kIsPresentSkippable = "isPresentSkippable";
+
+        static bool isPresentSkippable( bool bUnattended, bool bPresents, bool bFrameCaptureAttached ) { return test::ReflectedMethod<bool( bool, bool, bool )>::callStatic<AutomationSessionSubsystem>( kIsPresentSkippable, bUnattended, bPresents, bFrameCaptureAttached ); }
+    };
+} // namespace
 
 /**
  * @brief [AutomationSessionTest] 내보내기를 건너뛰는 것은 보는 사람이 없을 때뿐이다 — 캡처 도구가 붙으면 무인 실행도 내보낸다

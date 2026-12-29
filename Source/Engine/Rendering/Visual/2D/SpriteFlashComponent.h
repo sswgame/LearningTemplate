@@ -44,11 +44,10 @@ namespace sw
         float32 getAmount() const;
 
     private:
-        friend struct SpriteFlashComponentTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 같은 오브젝트의 스프라이트마다 사용자 값 1 을 둡니다. */
         void applyToSprites() const;
         /** @brief 지난 시간 @p elapsed 초의 세기입니다. @p duration 이 0 이하면 계속 1 입니다(순수 함수 — 테스트가 직접 부릅니다). */
+        FUNCTION( DevOnly )
         static float32 computeAmount( float32 elapsed, Duration duration );
 
     private:

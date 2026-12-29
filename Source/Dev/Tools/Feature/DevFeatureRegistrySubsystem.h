@@ -25,6 +25,8 @@
 
 #include "Engine/Base/Module/ModuleEntryAutoRegister.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw
 {
     /**
@@ -44,9 +46,11 @@ namespace sw
      * @class DevFeatureRegistrySubsystem
      * @brief 올라온 개발 기능의 목록과 붙은 기능마다의 해제 토큰 묶음입니다(프로세스 범위 — DevTools 의 모듈 서브시스템).
      */
+    REFLECT( DevOnly )
     class SW_DEV_TOOLS_API DevFeatureRegistrySubsystem final : public Subsystem
     {
     public:
+        REFLECT_BODY( DevOnly );
         SW_SUBSYSTEM_NAME( "DevFeatureRegistrySubsystem", MemoryTag::EngineMisc );
 
         DevFeatureRegistrySubsystem();
@@ -70,9 +74,7 @@ namespace sw
         /** @brief 프로세스가 시작한 뒤 붙이기에 성공한 횟수입니다. 줄지 않으므로 리로드로 다시 붙었는지 본다. */
         uint64 getAttachTotal() const;
 
-    private:
-        friend struct DevFeatureRegistrySubsystemTestAccess; ///< 테스트만 비공개 멤버를 본다
-
+    public:
         /** @brief 붙은 기능 하나입니다. 붙이기가 졌으면 묶음이 비어 있고 다시 붙이지 않는다(같은 등록으로 되풀이해 지지 않게). */
         struct Attached
         {
@@ -81,13 +83,16 @@ namespace sw
             uint8                             _bSucceeded : 1;
         };
 
+    private:
         /** @brief 목록의 살아 있는 줄과 붙은 기능을 맞춥니다. 목록에 없는 기능은 풀고, 붙지 않은 줄은 붙인다(엔진이 돌지 않으면 풀기만 한다). */
         void reconcile();
         /** @brief `subscribeEntry` 의 구독 해제입니다. 잠금을 잡고 그 기능을 빼고, 뺐으면 잠금을 놓은 뒤 맞춘다(목록이 대체한 옛 줄이 돌아왔으면 옛 함수로 다시 붙는다). */
         void releaseEntry( const DevFeatureRegistration* pRegistration ) SW_EXCLUDES_LOCK( _mutex );
 
     private:
-        mutable mutex                  _mutex;
+        PROPERTY( NoSave )
+        mutable mutex _mutex;
+        PROPERTY( NoSave )
         vector<Attached> _listAttached SW_GUARDED_BY( _mutex );
         uint64 _attachTotal            SW_GUARDED_BY( _mutex ); ///< `getAttachTotal`
         /** @brief 엔진 서비스가 섰다(`_mutex` 아래에서 읽고 쓴다). 꺼진 동안의 등록은 적어만 두고, 내린 뒤 기능 DLL 이 떨어지며 부른 맞추기도 다시 붙이지 않는다. */

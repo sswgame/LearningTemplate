@@ -9,15 +9,7 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Dev/Game/Base/Network/NetSimulationHarnessTestAccess.h"
-
-namespace sw
-{
-    /** @struct NetSimulationSampleGameTestAccess @brief `NetSimulationSampleGame` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct NetSimulationSampleGameTestAccess
-    {
-        static GameObject* findAvatar( NetSimulationWorld& world, uint32 netObjectID ) { return NetSimulationSampleGame::findAvatar( world, netObjectID ); }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestNetSimulationSampleGame )
 
@@ -27,6 +19,14 @@ using namespace sw;
 
 namespace
 {
+    /** @struct NetSimulationSampleGameTestAccess @brief `NetSimulationSampleGame` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct NetSimulationSampleGameTestAccess
+    {
+        static constexpr const utf8* kFindAvatar = "findAvatar";
+
+        static GameObject* findAvatar( NetSimulationWorld& world, uint32 netObjectID ) { return test::ReflectedMethod<GameObject*( NetSimulationWorld&, uint32 )>::callStatic<NetSimulationSampleGame>( kFindAvatar, world, netObjectID ); }
+    };
+
     constexpr uint32 kConnectTickLimit  = 600;
     constexpr uint32 kFirstNetObjectID  = 1; ///< 첫 연결(0)의 아바타(복제 객체 id = 연결 id + 1)
     constexpr uint32 kSecondNetObjectID = 2;

@@ -38,14 +38,14 @@ namespace sw
         void onTick( TickContext& context ) override;
 
     private:
-        friend struct PayloadComponentTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         void queueStep() { ++_pendingStepCount; }
         /** @brief 곁의 사람을 세고 쌓인 걸음만큼 옮깁니다. 게임 스레드, 틱 밖. */
         void advance( GameObjectManager& manager );
         /** @brief 경로 점(시작 자리에서의 오프셋)을 따라 @p distance 만큼 간 오프셋입니다. 첫 점 앞에는 원점이 있습니다. 길이 밖은 끝값입니다. */
+        FUNCTION( DevOnly )
         static float3 samplePath( const vector<float3>& listPoint, float32 distance );
         /** @brief 원점에서 점들을 차례로 지나는 전체 길이입니다. */
+        FUNCTION( DevOnly )
         static float32 computePathLength( const vector<float3>& listPoint );
 
     private:

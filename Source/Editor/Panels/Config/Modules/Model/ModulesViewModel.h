@@ -14,6 +14,7 @@
 #include "Engine/System/Module/ModuleCatalog.h"
 
 #include "Foundation/Reflection/ReflectionEnumMacros.h"
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {
@@ -47,9 +48,11 @@ namespace sw::editor
      * @class ModulesViewModel
      * @brief 모듈 창의 상태와 명령입니다. 파일 머리말 참고.
      */
+    REFLECT( DevOnly )
     class ModulesViewModel
     {
     public:
+        REFLECT_BODY( DevOnly );
         /** @brief 표에 보이는 종류 순서입니다. */
         static constexpr ModuleType kArrTypeOrder[] = { ModuleType::GameFramework, ModuleType::Kit, ModuleType::EditorExtension, ModuleType::DevFeature, ModuleType::RHI, ModuleType::Editor, ModuleType::Game };
 
@@ -111,25 +114,28 @@ namespace sw::editor
         bool hasChangedSinceStart() const { return _bChangedSinceStart; }
 
     private:
-        friend struct ModulesViewModelTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         [[nodiscard]] bool writeProjectOverride( const AbsolutePath& path );
         /** @brief 해석에서 꺼진 까닭입니다. 켜져 있으면 비어 있습니다. */
+        FUNCTION( DevOnly )
         string findInactiveReason( const string& name ) const;
         /** @brief 켜짐 @p bActive 가 켜짐 필터에 맞으면 true 입니다. */
+        FUNCTION( DevOnly )
         bool matchesStateFilter( bool bActive ) const;
         /** @brief 바꾼 뒤의 카탈로그 @p after 와 지금 해석을 견줘 미리보기를 엽니다(`requestToggle` 이 생성기 출력으로 부른다). */
+        FUNCTION( DevOnly )
         void showPreview( const string& moduleName, bool bEnabled, const ModuleCatalog& after );
         /** @brief `applyPending` 과 같되 프로젝트 매니페스트 경로 @p path 를 받습니다(테스트가 소스 트리의 매니페스트를 고치지 않게 한다). */
+        FUNCTION( DevOnly )
         void applyPendingTo( const AbsolutePath& path );
 
     private:
-        ModuleCatalog               _catalog;
-        ModuleResolution            _resolution;
-        vector<ModuleRow>           _listRow;                                   ///< `applyModuleTable` 가 `_catalog` · `_resolution` 에서 만든다
-        vector<const ModuleRow*>    _arrShownRow[SW_COUNT_OF( kArrTypeOrder )]; ///< 종류마다 거른 줄(`syncShownRows`)
-        string                      _shownFilterText;                           ///< 거른 줄을 지은 때의 검색 글
-        ModuleStateFilter           _shownStateFilter;                          ///< 거른 줄을 지은 때의 켜짐 필터
+        ModuleCatalog            _catalog;
+        ModuleResolution         _resolution;
+        vector<ModuleRow>        _listRow;                                   ///< `applyModuleTable` 가 `_catalog` · `_resolution` 에서 만든다
+        vector<const ModuleRow*> _arrShownRow[SW_COUNT_OF( kArrTypeOrder )]; ///< 종류마다 거른 줄(`syncShownRows`)
+        string                   _shownFilterText;                           ///< 거른 줄을 지은 때의 검색 글
+        ModuleStateFilter        _shownStateFilter;                          ///< 거른 줄을 지은 때의 켜짐 필터
+        PROPERTY( NoSave )
         uint32                      _shownRebuildCount;
         string                      _loadError;
         string                      _selectedModule; ///< 상세 영역에 보이는 모듈(비면 상세를 그리지 않는다)

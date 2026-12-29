@@ -14,6 +14,8 @@
 
 #include "Editor/Base/Job/EditorFileCollectJob.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw
 {
     class CommandStack;
@@ -41,9 +43,11 @@ namespace sw::editor
      * @class GlobalVariablesViewModel
      * @brief 전역 변수 창의 상태와 명령입니다. 파일 머리말 참고.
      */
+    REFLECT( DevOnly )
     class GlobalVariablesViewModel
     {
     public:
+        REFLECT_BODY( DevOnly );
         /** @brief 편집 단계를 @p history(패널의 상태 글 기록 — `EditorStateDocumentPanel::getStateHistory`)로 올립니다. 기록은 모델보다 오래 산다. */
         explicit GlobalVariablesViewModel( EditorStateTextHistory& history );
         ~GlobalVariablesViewModel();
@@ -112,8 +116,6 @@ namespace sw::editor
         static string makePresetDisplayName( string_view presetFile );
 
     private:
-        friend struct GlobalVariablesViewModelTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 에디터 범위의 전역 변수 관리자입니다. 없으면 멈춘다. Model 안에서만 쓴다. */
         static GlobalVariableManager& getVariableManager();
         /** @brief 이름 @p listName 의 변수를 되돌리기 대상으로 둡니다. 단계는 이 변수들의 값만 담는다 — 전부를 담으면 그 사이 콘솔이 고친 변수까지 되돌린다. */
@@ -122,10 +124,13 @@ namespace sw::editor
          * @brief 등록 세대나 검색 글 @p filterText 가 지은 때와 다르면 보일 변수 목록을 다시 짓습니다. 패널이 그리기마다 부릅니다.
          * @return 보일 변수(모듈 · 이름 순)입니다.
          */
-        const vector<GlobalVariableInfo*>& refreshVariableList( const GlobalVariableManager& gvm, string_view filterText );
+        FUNCTION( DevOnly )
+        const vector<GlobalVariableInfo*>& refreshVariableListFrom( const GlobalVariableManager& gvm, string_view filterText );
         /** @brief `pollPresetFiles` 와 같되 훑을 폴더 @p presetFolder 를 받습니다(프리셋 폴더는 에디터 상태 폴더 아래라 테스트는 빈 폴더를 넘긴다). */
+        FUNCTION( DevOnly )
         bool pollPresetFilesIn( const DiskPath& presetFolder );
         /** @brief 다음 `pollPresetFiles` 가 목록을 다시 훑게 합니다. 지금 훑는 중이면 그 결과를 받은 뒤 한 번 더 훑는다. */
+        FUNCTION( DevOnly )
         void markPresetListStale() { _presetFiles.markStale(); }
 
     private:

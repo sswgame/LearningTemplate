@@ -227,7 +227,6 @@ namespace sw
         void onOwnerActiveInHierarchyChanged() override;
 
     private:
-        friend struct FoliageComponentTestAccess; ///< 테스트만 비공개 멤버를 본다
         friend class FoliageTerrainFollowerSubsystem;
 
         /**
@@ -333,7 +332,8 @@ namespace sw
          */
         uint32 cut( const float3& center, float32 radius );
         /** @brief 뿌리 @p root · 키 @p height 인 식물이 구 @p center · @p radius 에 닿는지입니다 — 수평 거리와 키 구간으로 본다. */
-        [[nodiscard]] static bool isTouchedByCut( const float3& root, float32 height, const float3& center, float32 radius );
+        [[nodiscard]] FUNCTION( DevOnly )
+        static bool isTouchedByCut( const float3& root, float32 height, const float3& center, float32 radius );
 
     private:
         PROPERTY( Category = "Foliage", DisplayName = "Layers" )

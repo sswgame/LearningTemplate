@@ -4,16 +4,8 @@
 #include "Engine/Rendering/Graphics/Shader/Binding/ShaderBindingSlots.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 #include "Core/Container/EnumArray.h"
-
-namespace sw
-{
-    /** @struct LightTypeTableTestAccess @brief `LightTypeTable` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct LightTypeTableTestAccess
-    {
-        static constexpr uint32 makeFeatureBit( LightFeatureFlags ability ) { return LightTypeTable::makeFeatureBit( ability ); }
-    };
-} // namespace sw
 
 SW_TEST_FILE_BEGIN( TestLightTypeTable )
 
@@ -24,6 +16,14 @@ using namespace sw;
 
 namespace
 {
+    /** @struct LightTypeTableTestAccess @brief `LightTypeTable` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct LightTypeTableTestAccess
+    {
+        static constexpr const utf8* kMakeFeatureBit = "makeFeatureBit";
+
+        static constexpr uint32 makeFeatureBit( LightFeatureFlags ability ) { return test::ReflectedMethod<uint32( LightFeatureFlags )>::callStatic<LightTypeTable>( kMakeFeatureBit, ability ); }
+    };
+
     struct LightTypeTableTestUtil
     {
         static constexpr uint32 kDirectional = 1u << shaderslot::kLightTypeDirectional;

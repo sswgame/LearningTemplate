@@ -47,9 +47,8 @@ namespace sw
         float32 getHeight() const { return getLocalPosition()._y; }
 
     private:
-        friend struct SocketAnchorComponentTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 지금 포즈의 소켓 자리 · 회전으로 로컬 변환을 맞춥니다(배율은 그대로). 소켓을 찾지 못하면 false 이고 그대로입니다. */
+        FUNCTION( DevOnly )
         bool snapToSocket();
 
     private:

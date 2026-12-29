@@ -4,19 +4,22 @@
 #include "Game/Samples/Hub/Online/Client/HubReplyState.h"
 
 #include "Framework/TestCaseRegistration.h"
-
-namespace sw
-{
-    /** @struct HubReplyStateTestAccess @brief `HubReplyState` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct HubReplyStateTestAccess
-    {
-        static void recordRefreshRefusal( HubReplyState& self, string_view errorName ) { self.recordRefreshRefusal( errorName ); }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestHubReplyState )
 
 using namespace sw;
+
+namespace
+{
+    /** @struct HubReplyStateTestAccess @brief `HubReplyState` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct HubReplyStateTestAccess
+    {
+        static constexpr const utf8* kRecordRefreshRefusal = "recordRefreshRefusal";
+
+        static void recordRefreshRefusal( HubReplyState& self, string_view errorName ) { test::ReflectedMethod<void( string_view )>::call( self, kRecordRefreshRefusal, errorName ); }
+    };
+} // namespace
 
 /**
  * @brief [HubReplyStateTest] 새로 고침의 거절은 마지막 결과보다 앞서 보이고, 새로 고침을 다시 내거나 답이 오면 지워진다

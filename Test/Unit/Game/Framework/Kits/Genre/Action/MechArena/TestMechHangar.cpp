@@ -5,15 +5,7 @@
 #include "Game/Framework/Kits/Genre/Action/MechArena/MechHangar.h"
 
 #include "Framework/TestCaseRegistration.h"
-
-namespace sw
-{
-    /** @struct MechHangarTestAccess @brief `MechHangar` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct MechHangarTestAccess
-    {
-        static SkillResult unlockMech( MechHangar& self, const hashed_string& mechID ) { return self.unlockMech( mechID ); }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestMechHangar )
 
@@ -21,6 +13,14 @@ using namespace sw;
 
 namespace
 {
+    /** @struct MechHangarTestAccess @brief `MechHangar` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct MechHangarTestAccess
+    {
+        static constexpr const utf8* kUnlockMech = "unlockMech";
+
+        static SkillResult unlockMech( MechHangar& self, const hashed_string& mechID ) { return test::ReflectedMethod<SkillResult( const hashed_string& )>::call( self, kUnlockMech, mechID ); }
+    };
+
     /** @brief vanguard(50) → bulwark(150, vanguard 필요) 트리와 그 위의 격납고입니다. */
     struct MechHangarTest
     {

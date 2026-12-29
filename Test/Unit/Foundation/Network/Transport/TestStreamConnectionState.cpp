@@ -13,17 +13,7 @@
 #include "Foundation/Network/Transport/StreamConnectionTable.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Foundation/Network/Transport/StreamSendQueueTestAccess.h"
-#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
-
-namespace sw
-{
-    /** @struct StreamConnectionStateTestAccess @brief `StreamConnectionState` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct StreamConnectionStateTestAccess
-    {
-        static optional<StreamCloseReason> findExpiredCloseLocked( const StreamConnectionState& self, MonotonicNanoseconds now, Duration idleTimeout ) SW_REQUIRES_LOCK( self._mutex ) { return self.findExpiredCloseLocked( now, idleTimeout ); }
-        static bool                        takeRetireLocked( StreamConnectionState& self, uint32 index, StreamConnectionHandle& outHandle, StreamCloseReason& outReason ) SW_REQUIRES_LOCK( self._mutex ) { return self.takeRetireLocked( index, outHandle, outReason ); }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestStreamConnectionState )
 
@@ -31,6 +21,16 @@ using namespace sw;
 
 namespace
 {
+    /** @struct StreamConnectionStateTestAccess @brief `StreamConnectionState` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct StreamConnectionStateTestAccess
+    {
+        static constexpr const utf8* kFindExpiredCloseLocked = "findExpiredCloseLocked";
+        static constexpr const utf8* kTakeRetireLocked = "takeRetireLocked";
+
+        static optional<StreamCloseReason> findExpiredCloseLocked( const StreamConnectionState& self, MonotonicNanoseconds now, Duration idleTimeout ) SW_REQUIRES_LOCK( const_cast<StreamConnectionState&>( self ).getMutex() ) { return test::ReflectedMethod<optional<StreamCloseReason>( MonotonicNanoseconds, Duration )>::call( self, kFindExpiredCloseLocked, now, idleTimeout ); }
+        static bool                        takeRetireLocked( StreamConnectionState& self, uint32 index, StreamConnectionHandle& outHandle, StreamCloseReason& outReason ) SW_REQUIRES_LOCK( self.getMutex() ) { return test::ReflectedMethod<bool( uint32, StreamConnectionHandle&, StreamCloseReason& )>::call( self, kTakeRetireLocked, index, outHandle, outReason ); }
+    };
+
     /** @brief 플랫폼 몫 없이 상태만 여는 시험용 연결입니다(소켓을 닫은 척은 `markClosedLocked`). */
     class StateOnlyConnection final : public StreamConnectionState
     {

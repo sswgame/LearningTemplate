@@ -12,15 +12,7 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Data/Reflection/ReflectionTestSamples.h"
 #include "Unit/Engine/UI/WidgetTree/UITestLeaf.h"
-
-namespace sw
-{
-    /** @struct UIAnimationPlayerTestAccess @brief `UIAnimationPlayer` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct UIAnimationPlayerTestAccess
-    {
-        static uint32 getTweenCount( const UIAnimationPlayer& self ) { return static_cast<uint32>( self._listTween.size() ); }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
 SW_TEST_FILE_BEGIN( TestUIAnimationPlayer )
 
@@ -28,6 +20,14 @@ using namespace sw;
 
 namespace
 {
+    /** @struct UIAnimationPlayerTestAccess @brief `UIAnimationPlayer` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct UIAnimationPlayerTestAccess
+    {
+        static constexpr const utf8* kListTweenField = "_listTween";
+
+        static uint32 getTweenCount( const UIAnimationPlayer& self ) { return static_cast<uint32>( test::ReflectedFieldRead::readReference<vector<UIAnimationPlayer::ActiveTween>>( self, kListTweenField ).size() ); }
+    };
+
     constexpr float32 kTolerance = MathUtil::kCoarseEpsilon;
 
     struct CommandLog

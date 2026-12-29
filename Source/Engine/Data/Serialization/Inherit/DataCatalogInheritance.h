@@ -58,8 +58,10 @@ namespace sw
      * @struct DataCatalogInheritance
      * @brief 카탈로그 문서의 펼치기입니다.
      */
+    REFLECT( DevOnly )
     struct SW_API DataCatalogInheritance
     {
+        REFLECT_BODY( DevOnly );
         static constexpr const utf8* kTableAssetID  = "engine/settings/data_catalog_inheritance.xml"; ///< 규칙 표(에셋 id). 코드 뿌리로 엔진 팩에 담긴다
         static constexpr utf8        kFileSeparator = '#';                                            ///< `_base` 에서 파일과 항목 id 를 가른다
         static constexpr const utf8* kOpClear       = "Clear";                                        ///< 열쇠 없는 되풀이 원소: `<Requires _op="Clear" />` 는 물려받은 목록을 비운다
@@ -88,8 +90,6 @@ namespace sw
         [[nodiscard]] static bool tryMakeFileDelta( string_view fullText, string_view parentFullText, const DataInheritanceSchema& schema, string_view baseID, string& outText );
 
     private:
-        friend struct DataCatalogInheritanceTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /**
          * @brief 규칙 표 글에서 루트 @p rootName 의 @p type 줄을 찾아 규칙으로 읽습니다.
          * @details 카탈로그 줄(`<Catalog root>`)은 맨 위 노드가 루트이고 `_listChild` 한 칸이 항목 종류 하나입니다(`_keyAttribute` 가 항목의 id 칸).
@@ -99,6 +99,7 @@ namespace sw
          * @param outbListed 표에 있으면 true 입니다. 없으면 @p outSchema 는 그대로입니다.
          * @return 표가 깨졌으면 오류를 남기고 false 입니다.
          */
-        [[nodiscard]] static bool parseRule( DataInheritanceRuleType type, string_view tableText, string_view rootName, DataInheritanceSchema& outSchema, bool& outbListed );
+        [[nodiscard]] FUNCTION( DevOnly )
+        static bool parseRule( DataInheritanceRuleType type, string_view tableText, string_view rootName, DataInheritanceSchema& outSchema, bool& outbListed );
     };
 } // namespace sw

@@ -242,8 +242,6 @@ namespace sw
         };
 
     private:
-        friend struct LocalizationSubsystemTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /**
          * @brief 프로젝트 파일 하나를 읽어 @p outProject 의 프로젝트 · 경로를 채웁니다(두 읽기 길의 머리). 읽지 못하면 오류를 남기고 false 입니다.
          * @details 프로젝트 · 표는 id 없이 글로 읽는다(`AssetComposer` 의 덮어쓰기 층을 얹지 않는다). 글의 덮어쓰기는 키 단위로 프로젝트 차례와 낱개 표(`rebuildTablesLocked`)가,
@@ -296,14 +294,19 @@ namespace sw
         /** @brief `syncModuleProjects` 의 몸통입니다(등록 목록과 탑재를 맞춥니다). */
         [[nodiscard]] bool syncModuleProjectsInternal();
         /** @brief 폴백 언어를 설정합니다. */
+        FUNCTION( DevOnly )
         void setFallbackLanguage( string_view languageCode );
         /** @brief 폴백 언어 코드를 값으로 반환합니다. */
+        FUNCTION( DevOnly )
         string getFallbackLanguage() const;
         /** @brief 게임 기본 언어를 적습니다. `initialize` 가 고른 언어로 부르고, 프로젝트 없이 언어 표만 올린 테스트가 직접 부릅니다. */
+        FUNCTION( DevOnly )
         void setStartupLanguage( string_view languageCode );
         /** @brief 조회 사슬에서 키를 찾습니다. 없으면 nullptr 이고 빠진 키로 알리지 않습니다. */
-        [[nodiscard]] const utf8* findString( const hashed_string& key ) const;
+        [[nodiscard]] FUNCTION( DevOnly )
+        const utf8* findString( const hashed_string& key ) const;
         /** @brief 빠진 키 기록을 비웁니다. */
+        FUNCTION( DevOnly )
         void clearMissingKeys();
 
     private:
@@ -321,7 +324,8 @@ namespace sw
         map<string, TranslationTable> _mapLooseTable   SW_GUARDED_BY( _mutex );
         unique_ptr<LocalizedTextArena>                 _pTextArena; ///< 테이블이 문자열을 두는 저장소 — 테이블보다 먼저 서고 나중에 사라진다
         unordered_map<string, unique_ptr<StringTable>> _mapLanguageTable;
-        vector<string> _listLookupCulture              SW_GUARDED_BY( _mutex );
+        PROPERTY( NoSave )
+        vector<string> _listLookupCulture SW_GUARDED_BY( _mutex );
         /// @brief 충돌 검사(`validateKeyHashesLocked`)의 키 해시입니다. 실행은 늘 `LocalizationKeyIndex::computeHash` 이고, 실제 64 비트 충돌은 만들 수 없어
         ///        테스트(`LocalizationManagerTestAccess`)만 바꿔 검사가 지는 길을 지나간다. 실행 표의 해시는 이것과 상관없다.
         PROPERTY( NoSave )

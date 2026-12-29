@@ -240,8 +240,6 @@ namespace sw
         optional<uint32> findOpaqueInstanceSlot( uint32 primitiveIndex ) const;
 
     private:
-        friend struct GPUSceneBuilderTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 이번 프레임 수집의 입력입니다(레지스트리 목록과 지난 프레임과의 같음 여부). `populateMeshesFromScene` 이 한 번 정합니다. */
         struct MeshCollectInput
         {
@@ -943,6 +941,7 @@ namespace sw
          * @param outListMask   배치마다의 비트입니다(길이 = 배치 수).
          * @return 모든 배치 비트의 합(`GPUSceneSnapshot::_highlightStyleMask`)입니다.
          */
+        FUNCTION( DevOnly )
         static uint8 computeBatchHighlightMasks( vector_reference<const GPUMeshBatch> listOpaqueBatch, const vector<uint32>& listOrderSlot, const vector<GPUInstance>& listInstance,
                                                  vector<uint8>& outListMask );
 

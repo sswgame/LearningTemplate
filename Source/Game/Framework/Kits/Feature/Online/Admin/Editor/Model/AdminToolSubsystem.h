@@ -138,8 +138,6 @@ namespace sw::editor
         [[nodiscard]] static bool isSanctionDurationValid( int64 seconds ) { return seconds > 0; }
 
     private:
-        friend struct AdminToolSubsystemTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 답을 받을 곳입니다. */
         ENUM()
         enum class ReplyRoute : uint8
@@ -168,15 +166,19 @@ namespace sw::editor
         static AdminRequest makeReportsRequest( bool bOpen );
         static string       makeReplyLine( const AdminClient::Reply& reply );
         /** @brief 메모리 제공자로 되돌립니다. */
+        FUNCTION( DevOnly )
         void useFake();
         /** @brief 실제 클라이언트로 보냅니다. @p pClient 는 빌려 쓰며 nullptr 이면 연결 없음(`Unavailable`)입니다. */
+        FUNCTION( DevOnly )
         void useServerClient( AdminClient* pClient );
         /**
          * @brief 기간(초)을 끝 시각으로 바꿉니다. 0 은 끝 없음(0)입니다.
          * @return 음수이거나 끝 시각이 int64 를 넘으면 false 입니다. 기간 0 과 같은 뜻으로 보내면 "해제" · "끝날 때까지" 가 되어 GM 이 적은 것과 반대다.
          */
-        [[nodiscard]] static bool tryMakeEnd( UnixMilliseconds now, int64 durationSeconds, UnixMilliseconds& outEnd );
+        [[nodiscard]] FUNCTION( DevOnly )
+        static bool tryMakeEnd( UnixMilliseconds now, int64 durationSeconds, UnixMilliseconds& outEnd );
         /** @brief 상태 줄과 로그의 명령 이름입니다. */
+        FUNCTION( DevOnly )
         static string_view getMethodName( uint16 method );
 
     private:

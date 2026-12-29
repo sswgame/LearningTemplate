@@ -13,15 +13,7 @@
 #include "Unit/Engine/Data/Content/ScopedScratchDomain.h"
 #include "Unit/Engine/Rendering/Graphics/Mesh/MeshAssetFormatTestAccess.h"
 #include "Unit/Engine/Rendering/Graphics/RHI/FakeRHIDevice.h"
-
-namespace sw
-{
-    /** @struct MeshCacheTestAccess @brief `MeshCache` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct MeshCacheTestAccess
-    {
-        static bool reloadShared( string_view path ) { return MeshCache::reloadShared( path ); }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestMeshCPUAccess )
 
@@ -29,6 +21,14 @@ using namespace sw;
 
 namespace
 {
+    /** @struct MeshCacheTestAccess @brief `MeshCache` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct MeshCacheTestAccess
+    {
+        static constexpr const utf8* kReloadShared = "reloadShared";
+
+        static bool reloadShared( string_view path ) { return test::ReflectedMethod<bool( string_view )>::callStatic<MeshCache>( kReloadShared, path ); }
+    };
+
     /** @brief 정점 셋의 삼각형 하나와 낮은 단계(정점 셋) 하나짜리 `.mesh` 내용입니다. 정점의 x 는 번호다. */
     MeshAssetData makeData()
     {

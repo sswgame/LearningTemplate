@@ -8,6 +8,8 @@
 
 #include "Engine/Rendering/Graphics/View/SceneViewQuery.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw
 {
     struct Ray;
@@ -36,9 +38,11 @@ namespace sw::editor
      *          게임이 만든 컴포넌트)는 기본 반지름으로 검사한다. 주 컴포넌트(`getPrimarySceneComponent()`)만 보면 게임이 만든 컴포넌트를 클릭으로 집을 수 없다.
      *          ImGui 를 쓰지 않으므로 단위 테스트(`Test/Unit/`) 가 실제 씬으로 검증한다.
      */
+    REFLECT( DevOnly )
     class EditorViewportRayPick
     {
     public:
+        REFLECT_BODY( DevOnly );
         /** @brief 기본 반지름입니다. 경계를 선언하지 않은 컴포넌트만 이 크기로 집습니다(선언한 컴포넌트에 쓰면 피벗 둘레 빈 곳이 집힌다). */
         static constexpr float32 kFallbackRadius = 0.35f;
 
@@ -61,8 +65,6 @@ namespace sw::editor
         static bool rayHitsGround( const Ray& ray, ViewDimension dimension, float3& outPoint ) { return rayHitsAxisPlane( ray, getGroundAxis( dimension ), outPoint ); }
 
     private:
-        friend struct EditorViewportRayPickTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /**
          * @brief 레이와 축 평면(axisIndex 0, 1, 2 는 각각 X, Y, Z = 0)의 교점을 구합니다. 평행하면 false 입니다.
          * @details 자는 바닥(Y = 0)을 쓰고, 애셋 드롭은 2D 에서 Z = 0, 3D 에서 Y = 0 을 쓴다. 평면이 레이 뒤에 있어도 교점을
@@ -70,6 +72,7 @@ namespace sw::editor
          */
         static bool rayHitsAxisPlane( const Ray& ray, uint32 axisIndex, float3& outPoint );
         /** @brief 보기 차원 @p dimension 의 바닥 축입니다 — 2D 는 Z(XY 평면), 3D 는 Y(XZ 평면)다. 자 · 애셋 드롭 · 맥락 메뉴 자리가 같은 바닥을 쓴다. */
+        FUNCTION( DevOnly )
         static uint32 getGroundAxis( ViewDimension dimension ) { return dimension == ViewDimension::Flat2D ? 2u : 1u; }
     };
 } // namespace sw::editor

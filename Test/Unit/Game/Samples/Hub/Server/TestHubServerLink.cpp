@@ -24,34 +24,7 @@
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 #include "Unit/Game/Framework/Runtime/Gameplay/Appearance/Catalog/AppearanceDatabaseTestAccess.h"
 #include "Unit/Game/Framework/Runtime/Online/Store/Server/MemoryServiceDatabaseTestAccess.h"
-
-namespace sw
-{
-    /** @struct HubClientLinkTestAccess @brief `HubClientLink` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct HubClientLinkTestAccess
-    {
-        static uint32 callEquipmentFunction( HubClientLink& self, string_view functionName, const vector<ReflectedValue>& listArgument ) { return self.callEquipmentFunction( functionName, listArgument ); }
-    };
-
-    /** @struct HubServerLinkTestAccess @brief `HubServerLink` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct HubServerLinkTestAccess
-    {
-        static HubSimulation&         getWorld( HubServerLink& self ) { return self._world; }
-        static const HubServerStats&  getStats( const HubServerLink& self ) { return self._stats; }
-        static const HubProfileStore& getProfiles( const HubServerLink& self ) { return self._profiles; }
-        static int32                  getOnlineCount( const HubServerLink& self ) { return static_cast<int32>( self._mapAgent.size() ); }
-        static void                   acceptConnection( HubServerLink& self, int32 connectionID, uint64 accountID ) { self.acceptConnection( connectionID, accountID ); }
-        static void                   onConnectionClosed( HubServerLink& self, int32 connectionID, NetDisconnectReason reason ) { self.onConnectionClosed( connectionID, reason ); }
-    };
-
-    /** @struct HubProfileStoreTestAccess @brief `HubProfileStore` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct HubProfileStoreTestAccess
-    {
-        static uint64 getSavedCount( const HubProfileStore& self ) { return self._savedCount; }
-        static uint64 getSkippedSaveCount( const HubProfileStore& self ) { return self._skippedSaveCount; }
-        static size_t getKnownAccountCount( const HubProfileStore& self ) { return self._mapAccount.size(); }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestHubServerLink )
 
@@ -61,6 +34,44 @@ using namespace sw;
 
 namespace
 {
+    /** @struct HubClientLinkTestAccess @brief `HubClientLink` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct HubClientLinkTestAccess
+    {
+        static constexpr const utf8* kCallEquipmentFunction = "callEquipmentFunction";
+
+        static uint32 callEquipmentFunction( HubClientLink& self, string_view functionName, const vector<ReflectedValue>& listArgument ) { return test::ReflectedMethod<uint32( string_view, const vector<ReflectedValue>& )>::call( self, kCallEquipmentFunction, functionName, listArgument ); }
+    };
+
+    /** @struct HubServerLinkTestAccess @brief `HubServerLink` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct HubServerLinkTestAccess
+    {
+        static constexpr const utf8* kWorldField = "_world";
+        static constexpr const utf8* kStatsField = "_stats";
+        static constexpr const utf8* kProfilesField = "_profiles";
+        static constexpr const utf8* kMapAgentField = "_mapAgent";
+        static constexpr const utf8* kAcceptConnection = "acceptConnection";
+        static constexpr const utf8* kOnConnectionClosed = "onConnectionClosed";
+
+        static HubSimulation&         getWorld( HubServerLink& self ) { return test::ReflectedFieldRead::edit<HubSimulation>( self, kWorldField ); }
+        static const HubServerStats&  getStats( const HubServerLink& self ) { return test::ReflectedFieldRead::readReference<HubServerStats>( self, kStatsField ); }
+        static const HubProfileStore& getProfiles( const HubServerLink& self ) { return test::ReflectedFieldRead::readReference<HubProfileStore>( self, kProfilesField ); }
+        static int32                  getOnlineCount( const HubServerLink& self ) { return static_cast<int32>( test::ReflectedFieldRead::readReference<unordered_map<int32, HubServerLink::AdmittedPlayer>>( self, kMapAgentField ).size() ); }
+        static void                   acceptConnection( HubServerLink& self, int32 connectionID, uint64 accountID ) { test::ReflectedMethod<void( int32, uint64 )>::call( self, kAcceptConnection, connectionID, accountID ); }
+        static void                   onConnectionClosed( HubServerLink& self, int32 connectionID, NetDisconnectReason reason ) { test::ReflectedMethod<void( int32, NetDisconnectReason )>::call( self, kOnConnectionClosed, connectionID, reason ); }
+    };
+
+    /** @struct HubProfileStoreTestAccess @brief `HubProfileStore` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct HubProfileStoreTestAccess
+    {
+        static constexpr const utf8* kSavedCountField = "_savedCount";
+        static constexpr const utf8* kSkippedSaveCountField = "_skippedSaveCount";
+        static constexpr const utf8* kMapAccountField = "_mapAccount";
+
+        static uint64 getSavedCount( const HubProfileStore& self ) { return test::ReflectedFieldRead::read<uint64>( self, kSavedCountField ); }
+        static uint64 getSkippedSaveCount( const HubProfileStore& self ) { return test::ReflectedFieldRead::read<uint64>( self, kSkippedSaveCountField ); }
+        static size_t getKnownAccountCount( const HubProfileStore& self ) { return test::ReflectedFieldRead::readReference<unordered_map<uint64, HubProfileStore::AccountState>>( self, kMapAccountField ).size(); }
+    };
+
     /** @brief 서버가 받은 원격 호출 통계를 `PROPERTY( NoSave )` 개발 구성 칸으로 읽습니다. */
     const RemoteCallStats& readRemoteCallStats( const HubServerLink& server )
     {

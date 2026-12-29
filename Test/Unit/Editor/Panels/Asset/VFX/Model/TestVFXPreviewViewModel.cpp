@@ -14,21 +14,25 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Editor/Base/Asset/EditorScratchDomain.h"
 #include "Unit/Editor/Base/Workspace/EditorTestWorkspace.h"
-
-namespace sw::editor
-{
-    /** @struct VFXPreviewViewModelTestAccess @brief `VFXPreviewViewModel` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct VFXPreviewViewModelTestAccess
-    {
-        static bool   computeEmitterEnabled( int32 soloEmitter, uint32 emitterIndex ) { return VFXPreviewViewModel::computeEmitterEnabled( soloEmitter, emitterIndex ); }
-        static float3 computeOrbitPosition( float32 angle ) { return VFXPreviewViewModel::computeOrbitPosition( angle ); }
-    };
-} // namespace sw::editor
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestVFXPreviewViewModel )
 
 using namespace sw;
 using namespace sw::editor;
+
+namespace
+{
+    /** @struct VFXPreviewViewModelTestAccess @brief `VFXPreviewViewModel` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct VFXPreviewViewModelTestAccess
+    {
+        static constexpr const utf8* kComputeEmitterEnabled = "computeEmitterEnabled";
+        static constexpr const utf8* kComputeOrbitPosition = "computeOrbitPosition";
+
+        static bool   computeEmitterEnabled( int32 soloEmitter, uint32 emitterIndex ) { return test::ReflectedMethod<bool( int32, uint32 )>::callStatic<VFXPreviewViewModel>( kComputeEmitterEnabled, soloEmitter, emitterIndex ); }
+        static float3 computeOrbitPosition( float32 angle ) { return test::ReflectedMethod<float3( float32 )>::callStatic<VFXPreviewViewModel>( kComputeOrbitPosition, angle ); }
+    };
+} // namespace
 
 /** @brief [VFXPreviewViewModelTest] 편집 사본을 열지 못한 효과는 저장하지 않는다 — 사본의 원문이 빈 글이라 저장하면 효과 파일이 비워진다 */
 SW_TEST_CASE( VFXPreviewViewModelTest, UnopenedEditCopyIsNeverSaved )

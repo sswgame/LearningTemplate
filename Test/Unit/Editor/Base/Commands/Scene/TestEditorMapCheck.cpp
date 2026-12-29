@@ -15,16 +15,7 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Data/Content/ScopedScratchDomain.h"
-
-namespace sw::editor
-{
-    /** @struct EditorMapCheckTestAccess @brief `EditorMapCheck` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct EditorMapCheckTestAccess
-    {
-        static vector<string> collectPackAssets( const vector<string>& listPackRoot ) { return EditorMapCheck::collectPackAssets( listPackRoot ); }
-        static uint64         makeSourceID( string_view registrationID ) { return EditorMapCheck::makeSourceID( registrationID ); }
-    };
-} // namespace sw::editor
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestEditorMapCheck )
 
@@ -33,6 +24,16 @@ using namespace sw::editor;
 
 namespace
 {
+    /** @struct EditorMapCheckTestAccess @brief `EditorMapCheck` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct EditorMapCheckTestAccess
+    {
+        static constexpr const utf8* kCollectPackAssets = "collectPackAssets";
+        static constexpr const utf8* kMakeSourceID = "makeSourceID";
+
+        static vector<string> collectPackAssets( const vector<string>& listPackRoot ) { return test::ReflectedMethod<vector<string>( const vector<string>& )>::callStatic<EditorMapCheck>( kCollectPackAssets, listPackRoot ); }
+        static uint64         makeSourceID( string_view registrationID ) { return test::ReflectedMethod<uint64( string_view )>::callStatic<EditorMapCheck>( kMakeSourceID, registrationID ); }
+    };
+
     struct EditorMapCheckTestInternal
     {
         static constexpr const utf8* kCheckID = "zztest.mapcheck";

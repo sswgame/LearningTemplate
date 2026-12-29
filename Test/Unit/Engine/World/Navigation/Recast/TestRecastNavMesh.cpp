@@ -13,15 +13,7 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/World/Navigation/NavTestSettings.h"
-
-namespace sw
-{
-    /** @brief Detour 가 타일 끼우기에서 지는 길(할당 실패)을 지나가는 테스트 창구입니다. */
-    struct RecastNavMeshTestAccess
-    {
-        static void failTileAdds( INavMesh& navMesh, uint32 count ) { static_cast<RecastNavMesh&>( navMesh )._failingTileAddCount = count; }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
 SW_TEST_FILE_BEGIN( TestRecastNavMesh )
 
@@ -29,6 +21,14 @@ using namespace sw;
 
 namespace
 {
+    /** @brief Detour 가 타일 끼우기에서 지는 길(할당 실패)을 지나가는 테스트 창구입니다. */
+    struct RecastNavMeshTestAccess
+    {
+        static constexpr const utf8* kFailingTileAddCountField = "_failingTileAddCount";
+
+        static void failTileAdds( INavMesh& navMesh, uint32 count ) { test::ReflectedFieldRead::write<uint32>( static_cast<RecastNavMesh&>( navMesh ), kFailingTileAddCountField, count ); }
+    };
+
     struct RecastNavMeshTestUtil
     {
         /** @brief 에이전트 종류 하나 · 영역 하나의 설정입니다. 타일 한 변은 `_tileSize * _cellSize`(기본 48 × 0.2 = 9.6 m)입니다. */

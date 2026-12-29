@@ -22,6 +22,8 @@
 
 #include "Engine/Base/Frame/EngineFrameHooks.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw
 {
     class AutomationLogPolicy;
@@ -43,9 +45,11 @@ namespace sw
      *          - 시작할 때 모은 재현 명령 재료(게임 · 백엔드 · 에디터 · `-scenario` 목록)를 단계 실행기에 넘긴다(보고의 `reproduce`).
      *          플레이 재생(데모 · 킬캠)은 시나리오가 아니라 리플레이(`ReplaySubsystem`)가 한다. 게임 스레드에서만 쓴다.
      */
+    REFLECT( DevOnly )
     class SW_DEV_TOOLS_API AutomationSessionSubsystem : public Subsystem
     {
     public:
+        REFLECT_BODY( DevOnly );
         /** @brief 서브시스템 이름입니다(같은 범위의 다른 서브시스템이 의존 칸에 적는다). */
         SW_SUBSYSTEM_NAME( "Automation", MemoryTag::EngineMisc );
         static constexpr SubsystemModuleVisibility kModuleVisibility = SubsystemModuleVisibility::HostModules; ///< 에디터 콘솔이 시나리오가 선언한 로그를 묻는다(`getLogPolicy`)
@@ -77,8 +81,6 @@ namespace sw
         bool isBusy() const { return _pRunner != nullptr || _recordPath.empty() == false; }
 
     private:
-        friend struct AutomationSessionSubsystemTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /**
          * @class Runtime
          * @brief 바깥 창구(`IAutomationRuntime`)입니다. 세션이 그 인터페이스를 상속하지 않고 이 멤버를 공개한다(`getPublishedProvider`). 구현은 `AutomationSessionSubsystem.cpp`.
@@ -176,6 +178,7 @@ namespace sw
          * @details 무인 실행이고 시나리오가 표시 경로를 보지 않으며(`present="true"` 아님) 프레임 캡처 도구가 붙지 않았을 때다. RenderDoc 은 Present 사이를
          *          한 프레임으로 캡처해, 붙었는데 내보내지 않으면 `renderdoc.capture` 가 영영 뜨지 않는다.
          */
+        FUNCTION( DevOnly )
         static bool isPresentSkippable( bool bUnattended, bool bPresents, bool bFrameCaptureAttached )
         {
             return bUnattended && bPresents == false && bFrameCaptureAttached == false;

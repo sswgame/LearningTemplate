@@ -28,17 +28,7 @@
 #include "Unit/Engine/Animation/Rig/RigAssetTestAccess.h"
 #include "Unit/Engine/Animation/TestPlayable.h"
 #include "Unit/Engine/Data/Content/ScopedScratchDomain.h"
-
-namespace sw::editor
-{
-    /** @struct RigSaveParamsTestAccess @brief `RigSaveParams` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct RigSaveParamsTestAccess
-    {
-        static bool rewriteRigXML( string_view xmlText, string_view sourceLabel, const RigSaveParams& params, string& outXMLText ) { return RigSaveParams::rewriteRigXML( xmlText, sourceLabel, params, outXMLText ); }
-        static void collectNodeAttributes( const RigNodeRegistrySubsystem& registry, string_view xmlText, string_view sourceLabel, const hashed_string& nodeName, vector<RigNodeAttribute>& outListAttribute ) { RigSaveParams::collectNodeAttributes( registry, xmlText, sourceLabel, nodeName, outListAttribute ); }
-        static bool canBindNodes( string_view xmlText, string_view sourceLabel, const Skeleton& skeleton ) { return RigSaveParams::canBindNodes( xmlText, sourceLabel, skeleton ); }
-    };
-} // namespace sw::editor
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestRigSaveParams )
 
@@ -47,6 +37,18 @@ using namespace sw::editor;
 
 namespace
 {
+    /** @struct RigSaveParamsTestAccess @brief `RigSaveParams` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct RigSaveParamsTestAccess
+    {
+        static constexpr const utf8* kRewriteRigXML = "rewriteRigXML";
+        static constexpr const utf8* kCollectNodeAttributes = "collectNodeAttributes";
+        static constexpr const utf8* kCanBindNodes = "canBindNodes";
+
+        static bool rewriteRigXML( string_view xmlText, string_view sourceLabel, const RigSaveParams& params, string& outXMLText ) { return test::ReflectedMethod<bool( string_view, string_view, const RigSaveParams&, string& )>::callStatic<RigSaveParams>( kRewriteRigXML, xmlText, sourceLabel, params, outXMLText ); }
+        static void collectNodeAttributes( const RigNodeRegistrySubsystem& registry, string_view xmlText, string_view sourceLabel, const hashed_string& nodeName, vector<RigNodeAttribute>& outListAttribute ) { test::ReflectedMethod<void( const RigNodeRegistrySubsystem&, string_view, string_view, const hashed_string&, vector<RigNodeAttribute>& )>::callStatic<RigSaveParams>( kCollectNodeAttributes, registry, xmlText, sourceLabel, nodeName, outListAttribute ); }
+        static bool canBindNodes( string_view xmlText, string_view sourceLabel, const Skeleton& skeleton ) { return test::ReflectedMethod<bool( string_view, string_view, const Skeleton& )>::callStatic<RigSaveParams>( kCanBindNodes, xmlText, sourceLabel, skeleton ); }
+    };
+
     /// @brief 노드 저작 테스트의 바탕 리그입니다 — 대상 `Grip`(사슬 스켈레톤의 뿌리 본)과 노드 둘(스케일 · 위치 제약). 본은 `test::PlayableTestUtil::makeChainSkeleton( 5 )` 의 것이다.
     constexpr const utf8* kAuthoringRigText = R"(<RigAsset><targets><item name="Grip" bone="bone0" /></targets><nodes>
         <item type="ScaleBone" name="Shrink" bone="bone4" scale="0.5,0.5,0.5" weight="0.5" />

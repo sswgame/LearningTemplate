@@ -7,17 +7,8 @@
 #include "Foundation/Network/Message/NetMessageRouter.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Foundation/Network/LoopbackCluster.h"
-
-namespace sw
-{
-    /** @struct HubSessionKickServerTestAccess @brief `HubSessionKickServer` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct HubSessionKickServerTestAccess
-    {
-        static bool  isOpen( const HubSessionKickServer& self ) { return self._pPeers != nullptr; }
-        static bool  isBanned( const HubSessionKickServer& self, AccountID accountID ) { return self._ballot.isBanned( accountID ); }
-        static int32 getMemberCount( const HubSessionKickServer& self ) { return self.getMemberCount(); }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestHubSessionKick )
 
@@ -27,6 +18,18 @@ using namespace sw;
 
 namespace
 {
+    /** @struct HubSessionKickServerTestAccess @brief `HubSessionKickServer` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct HubSessionKickServerTestAccess
+    {
+        static constexpr const utf8* kPeersField = "_pPeers";
+        static constexpr const utf8* kBallotField = "_ballot";
+        static constexpr const utf8* kGetMemberCount = "getMemberCount";
+
+        static bool  isOpen( const HubSessionKickServer& self ) { return test::ReflectedFieldRead::readReference<INetPeers*>( self, kPeersField ) != nullptr; }
+        static bool  isBanned( const HubSessionKickServer& self, AccountID accountID ) { return test::ReflectedFieldRead::readReference<VoteKickState>( self, kBallotField ).isBanned( accountID ); }
+        static int32 getMemberCount( const HubSessionKickServer& self ) { return test::ReflectedMethod<int32()>::call( self, kGetMemberCount ); }
+    };
+
     constexpr int32     kClientCount = 3;
     constexpr AccountID kFirstAccount{ 1000 };
     constexpr int32     kTargetIndex = 2; ///< 마지막에 들어온 사람이 대상이다

@@ -311,11 +311,10 @@ namespace sw
          */
         [[nodiscard]] bool tryMakeCameraFocus( const float3& absoluteFocus, GameObjectHandle& outFocusObject, float3& outFocusPosition ) const;
         /** @brief 개발 명령 `gamemode.holdbots` 가 컴퓨터 쪽(봇 · 적)을 세워 두었으면 true 입니다. 규칙을 도는 디렉터가 걸음마다 읽어 컴퓨터 쪽의 판단 · 공격을 건너뛴다. */
+        FUNCTION( DevOnly )
         bool isBotHeld() const { return _bBotsHeld == SW_TRUE; }
 
     private:
-        friend struct GameModeComponentTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /**
          * @brief 판이 도는 동안 @p interval 마다 `logStatus` 를 부르게 합니다(서브틱 주기). 판을 열 때 씬 칸 `_statusLogInterval` 이 0 보다 크면 베이스가 겁니다 — 디렉터마다 칸 · 거는 줄을 적지 않는다.
          * @details 멈춘 씬(델타 0)에서는 주기가 차지 않는다. 틱 뒤 게임 스레드에서 부르므로 남의 오브젝트를 읽어도 된다(규칙과 같은 자리).

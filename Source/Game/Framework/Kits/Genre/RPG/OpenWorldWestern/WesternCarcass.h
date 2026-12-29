@@ -58,15 +58,15 @@ namespace sw
         static int32 computeCarcassPrice( const WesternCatalog& catalog, const WesternCarcass& carcass );
 
     private:
-        friend struct WesternCarcassTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         // 상태가 없는 계산입니다. 등급 = 원래 품질 − (크기에 맞지 않는 무기면 1) − 부위 벌점 − (더 맞힌 발 × 벌점)이며, 0..품질 범위로 자릅니다.
         /**
          * @brief 잡은 순간의 가죽 등급(0..3)을 반환합니다. 모르는 동물이면 0 을 반환하고, 모르는 부위와 `WesternHuntWeapon` 조각이 없는 무기는 벌점이 없는 것으로 봅니다.
          * @param items 무기 조각(`WesternHuntWeaponFragment`)을 찾는 공통 아이템 카탈로그
          */
+        FUNCTION( DevOnly )
         static int32 computePeltStars( const WesternCatalog& catalog, const ItemCatalog& items, const WesternKill& kill );
         /** @brief 썩은 정도를 반영한 사체의 지금 등급을 반환합니다. */
+        FUNCTION( DevOnly )
         static int32 computeCarcassStars( const WesternCatalog& catalog, const WesternCarcass& carcass );
     };
 

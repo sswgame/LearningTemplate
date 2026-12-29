@@ -19,6 +19,8 @@
 #include "Engine/Data/Content/AssetID.h"
 #include "Engine/Data/Content/AssetTypeRegistry.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw
 {
     class Skeleton;
@@ -60,11 +62,13 @@ namespace sw
      *          루트 모션 트랙(-1 = 없음), 코덱 번호, 블롭 크기와 블롭, 알림(이름, 시각, 구간), 커브(이름, 키)다. 문자열은 길이(uint32)와 바이트로 쓴다.
      *          읽기는 현재 형식만 받는다(버전이 다르면 원본에서 다시 임포트한다).
      */
+    REFLECT( DevOnly )
     class SW_API AnimationClip final : public IAnimationPlayable
     {
         friend struct AssetTypeLoader;
 
     public:
+        REFLECT_BODY( DevOnly );
         /** @brief 클립 에셋 확장자입니다. */
         static constexpr string_view kExtension = ".animclip";
         /** @brief 이 에셋 종류의 접미사입니다(종류 표 `AssetTypeRegistry`). */
@@ -155,8 +159,6 @@ namespace sw
         [[nodiscard]] bool loadCopyFromAsset( const AssetID& assetID ) { return loadFromAsset( assetID ); }
 
     private:
-        friend struct AnimationClipTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 에셋 경로의 파일을 읽습니다. 종류의 로더(공유 캐시)만 부른다 — 쓰는 쪽은 `SharedAssetCache<AnimationClip>::load` 로 한 벌을 쥔다. */
         [[nodiscard]] bool loadFromAsset( const AssetID& assetID );
         /** @brief 블롭을 정렬된 저장소에 옮깁니다. */
@@ -169,7 +171,8 @@ namespace sw
         const uint8* getCodecData() const { return reinterpret_cast<const uint8*>( _listCodecBlock.data() ); }
 
     private:
-        hashed_string               _name;
+        hashed_string _name;
+        PROPERTY( NoSave )
         vector<hashed_string>       _listTrackName;
         vector<AnimationCodecBlock> _listCodecBlock;
         size_t                      _codecByteCount;

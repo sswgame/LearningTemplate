@@ -3,19 +3,23 @@
 #include "Game/Framework/Runtime/Gameplay/Gimmick/Combat/TelekinesisComponent.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 using namespace sw;
 
-namespace sw
+SW_TEST_FILE_BEGIN( ForcePowerTest )
+using namespace sw;
+
+namespace
 {
     /** @struct TelekinesisComponentTestAccess @brief `TelekinesisComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
     struct TelekinesisComponentTestAccess
     {
-        static optional<float3> computePushVelocity( const float3& origin, const float3& forward, const float3& target, float32 range, float32 cosHalf, float32 speed ) { return TelekinesisComponent::computePushVelocity( origin, forward, target, range, cosHalf, speed ); }
-    };
-} // namespace sw
+        static constexpr const utf8* kComputePushVelocity = "computePushVelocity";
 
-SW_TEST_FILE_BEGIN( ForcePowerTest )
+        static optional<float3> computePushVelocity( const float3& origin, const float3& forward, const float3& target, float32 range, float32 cosHalf, float32 speed ) { return test::ReflectedMethod<optional<float3>( const float3&, const float3&, const float3&, float32, float32, float32 )>::callStatic<TelekinesisComponent>( kComputePushVelocity, origin, forward, target, range, cosHalf, speed ); }
+    };
+} // namespace
 
 SW_TEST_CASE( ForcePowerTest, PushVelocityOnlyInsideTheCone )
 {

@@ -10,19 +10,22 @@
 #include "Foundation/Network/Transport/NetEmulationTransport.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Data/Serialization/XML/ReflectedXMLAssetTestAccess.h"
-
-namespace sw
-{
-    /** @struct NetEmulationPresetTableTestAccess @brief `NetEmulationPresetTable` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct NetEmulationPresetTableTestAccess
-    {
-        static const NetEmulationPresetDef* findPreset( const NetEmulationPresetTable& self, string_view name ) { return self.findPreset( name ); }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestNetEmulationPresetTable )
 
 using namespace sw;
+
+namespace
+{
+    /** @struct NetEmulationPresetTableTestAccess @brief `NetEmulationPresetTable` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct NetEmulationPresetTableTestAccess
+    {
+        static constexpr const utf8* kFindPreset = "findPreset";
+
+        static const NetEmulationPresetDef* findPreset( const NetEmulationPresetTable& self, string_view name ) { return test::ReflectedMethod<const NetEmulationPresetDef*( string_view )>::call( self, kFindPreset, name ); }
+    };
+} // namespace
 
 /**
  * @brief [NetEmulationPresetTableTest] 엔진 팩의 회선 프리셋 표를 읽고 이름(대소문자 무시)으로 조건을 만든다 — 꺼짐은 조건이 꺼져 있고, 끊김은 전부 잃는다

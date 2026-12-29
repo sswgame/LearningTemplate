@@ -12,19 +12,22 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Rendering/Visual/Component/MeshComponentTestAccess.h"
 #include "Unit/Engine/World/Object/GameObject/ObjectDestructionTestAccess.h"
-
-namespace sw
-{
-    /** @struct PrimitiveRegistryTestAccess @brief `PrimitiveRegistry` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct PrimitiveRegistryTestAccess
-    {
-        static uint32 getSlotCount( const PrimitiveRegistry& self ) { return self.getSlotCount(); }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestPrimitiveRegistry )
 
 using namespace sw;
+
+namespace
+{
+    /** @struct PrimitiveRegistryTestAccess @brief `PrimitiveRegistry` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct PrimitiveRegistryTestAccess
+    {
+        static constexpr const utf8* kGetSlotCount = "getSlotCount";
+
+        static uint32 getSlotCount( const PrimitiveRegistry& self ) { return test::ReflectedMethod<uint32()>::call( self, kGetSlotCount ); }
+    };
+} // namespace
 
 // PrimitiveRegistryTest — 프리미티브 레지스트리의 인스턴스 배치 등록 · 해제, 고정 칸 · 프리리스트, 더티 칸만으로 따라간 사본이 전체 다시 읽기와 같은지(GPUScene 부분 수집의 전제).
 

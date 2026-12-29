@@ -8,18 +8,24 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Text/FakeFontRasterizer.h"
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
-namespace sw
+SW_TEST_FILE_BEGIN( TestCanvasGlyphAtlasTexture )
+using namespace sw;
+
+namespace
 {
     /** @struct CanvasGlyphAtlasTextureTestAccess @brief `CanvasGlyphAtlasTexture` 의 비공개 함수와 값을 테스트에 엽니다. */
     struct CanvasGlyphAtlasTextureTestAccess
     {
-        static uint32 getPageCount( const CanvasGlyphAtlasTexture& self ) { return static_cast<uint32>( self._listPage.size() ); }
-        static void   mergeUploadRegions( vector<GlyphAtlasRect>& inoutListRegion, uint32 maxRegionCount ) { CanvasGlyphAtlasTexture::mergeUploadRegions( inoutListRegion, maxRegionCount ); }
-    };
-} // namespace sw
+        static constexpr const utf8* kListPageField = "_listPage";
+        static constexpr const utf8* kMergeUploadRegions = "mergeUploadRegions";
 
-SW_TEST_FILE_BEGIN( TestCanvasGlyphAtlasTexture )
+        static uint32 getPageCount( const CanvasGlyphAtlasTexture& self ) { return static_cast<uint32>( test::ReflectedFieldRead::readReference<vector<CanvasGlyphAtlasTexture::AtlasPage>>( self, kListPageField ).size() ); }
+        static void   mergeUploadRegions( vector<GlyphAtlasRect>& inoutListRegion, uint32 maxRegionCount ) { test::ReflectedMethod<void( vector<GlyphAtlasRect>&, uint32 )>::callStatic<CanvasGlyphAtlasTexture>( kMergeUploadRegions, inoutListRegion, maxRegionCount ); }
+    };
+} // namespace
 
 /** @brief [CanvasGlyphAtlasTextureTest] 한 페이지의 구간 업로드가 한도를 넘으면 경계 상자 하나로 합치고, 한도 안이면 그대로 둔다(업로드 비용은 호출 수가 지배한다) */
 SW_TEST_CASE( CanvasGlyphAtlasTextureTest, ManySmallUploadsMergeToBoundingRect )
@@ -29,7 +35,7 @@ SW_TEST_CASE( CanvasGlyphAtlasTextureTest, ManySmallUploadsMergeToBoundingRect )
     {
         listRegion.push_back( sw::GlyphAtlasRect{ 2, static_cast<uint16>( 10 + index * 20 ), 5, 8, 8 } );
     }
-    sw::CanvasGlyphAtlasTextureTestAccess::mergeUploadRegions( listRegion, sw::CanvasGlyphAtlasTexture::kMaxRegionUploadPerPage );
+    CanvasGlyphAtlasTextureTestAccess::mergeUploadRegions( listRegion, sw::CanvasGlyphAtlasTexture::kMaxRegionUploadPerPage );
     SW_EXPECT_EQUAL( size_t{ 3 }, listRegion.size() );
 
     listRegion.clear();
@@ -37,7 +43,7 @@ SW_TEST_CASE( CanvasGlyphAtlasTextureTest, ManySmallUploadsMergeToBoundingRect )
     {
         listRegion.push_back( sw::GlyphAtlasRect{ 2, static_cast<uint16>( 100 + index * 10 ), static_cast<uint16>( 40 + index ), 6, 9 } );
     }
-    sw::CanvasGlyphAtlasTextureTestAccess::mergeUploadRegions( listRegion, sw::CanvasGlyphAtlasTexture::kMaxRegionUploadPerPage );
+    CanvasGlyphAtlasTextureTestAccess::mergeUploadRegions( listRegion, sw::CanvasGlyphAtlasTexture::kMaxRegionUploadPerPage );
     SW_REQUIRE_EQUAL( size_t{ 1 }, listRegion.size() );
     const uint16 lastIndex = static_cast<uint16>( sw::CanvasGlyphAtlasTexture::kMaxRegionUploadPerPage );
     SW_EXPECT_EQUAL( 2u, static_cast<uint32>( listRegion[0]._page ) );
@@ -71,14 +77,14 @@ SW_TEST_CASE( CanvasGlyphAtlasTextureTest, MissedBatchHealsWithFullUpload )
     sw::CanvasGlyphAtlasTexture texture;
     texture.applyUploads( listUpload, &atlas );
     SW_EXPECT_TRUE( listUpload.empty() );
-    SW_EXPECT_EQUAL( 0u, sw::CanvasGlyphAtlasTextureTestAccess::getPageCount( texture ) ); // 묶음 1 을 놓쳤으므로 구간을 빈 페이지에 얹지 않는다
+    SW_EXPECT_EQUAL( 0u, CanvasGlyphAtlasTextureTestAccess::getPageCount( texture ) ); // 묶음 1 을 놓쳤으므로 구간을 빈 페이지에 얹지 않는다
 
     atlas.takeUploads( listUpload ); // 청한 전체 묶음
     SW_REQUIRE_EQUAL( 1u, static_cast<uint32>( listUpload.size() ) );
     SW_EXPECT_TRUE( listUpload[0]._bFullUpload == SW_TRUE && listUpload[0]._bWholePage == SW_TRUE );
     SW_EXPECT_EQUAL( bytes[0], listUpload[0]._bytes[( static_cast<size_t>( rect._y ) * sw::test::kTestGlyphAtlasLayout._pageSize + rect._x ) * 4] );
     texture.applyUploads( listUpload, &atlas );
-    SW_EXPECT_EQUAL( 1u, sw::CanvasGlyphAtlasTextureTestAccess::getPageCount( texture ) );
+    SW_EXPECT_EQUAL( 1u, CanvasGlyphAtlasTextureTestAccess::getPageCount( texture ) );
 
     atlas.takeUploads( listUpload );
     SW_EXPECT_TRUE( listUpload.empty() ); // 바뀐 것이 없으면 묶음도 번호도 없다
@@ -103,7 +109,7 @@ SW_TEST_CASE( CanvasGlyphAtlasTextureTest, UploadBeyondMaxPageCountIsSkipped )
 
     sw::CanvasGlyphAtlasTexture texture;
     texture.applyUploads( listUpload, nullptr );
-    SW_EXPECT_EQUAL( 0u, sw::CanvasGlyphAtlasTextureTestAccess::getPageCount( texture ) );
+    SW_EXPECT_EQUAL( 0u, CanvasGlyphAtlasTextureTestAccess::getPageCount( texture ) );
 }
 
 /**
@@ -120,7 +126,7 @@ SW_TEST_CASE( CanvasGlyphAtlasTextureTest, PageWithoutFinishedUploadIsPending )
     sw::vector<sw::GlyphAtlasUpload> listUpload;
     atlas.takeUploads( listUpload );
     texture.applyUploads( listUpload, &atlas );
-    SW_REQUIRE_EQUAL( 1u, sw::CanvasGlyphAtlasTextureTestAccess::getPageCount( texture ) );
+    SW_REQUIRE_EQUAL( 1u, CanvasGlyphAtlasTextureTestAccess::getPageCount( texture ) );
     SW_EXPECT_TRUE( texture.isPagePending( 0 ) ); // 미러에만 있다 — 첫 업로드가 끝나야 SRV 가 선다
 }
 

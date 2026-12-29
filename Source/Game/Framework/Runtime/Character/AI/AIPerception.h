@@ -158,8 +158,6 @@ namespace sw
         SW_DECLARE_STATE_IO();
 
     private:
-        friend struct AIPerceptionTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 격자 가림 선입니다(격자가 없으면 true). */
         bool hasGridLineOfSight( const float3& eyePosition, const float3& target, const NavGrid* pGrid ) const;
         /** @brief 열린 링크의 출구 둘레에서 원천을 더 골라, 링크 너머에서 닿는 후보를 겉보기 자리로 바꿉니다. */

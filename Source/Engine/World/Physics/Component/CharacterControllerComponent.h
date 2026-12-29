@@ -281,8 +281,6 @@ namespace sw
         void serializeInputState( StateIO& io ) override;
 
     private:
-        friend struct CharacterControllerComponentTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /**
          * @brief 한 걸음의 속도를 정합니다 — 요청 @p command 와 이번 프레임의 면 속도 · 루트 모션 · 필드 · 오르기(`_frame*`), 이동 계수 @p moveScale 을 이어받은 운동에 얹는다. 백엔드에 넘길 속도를 돌려준다.
          * @details 물리 고정 스텝(`onPrePhysicsStep`)과 손으로 돌리는 걸음(`simulateMotion`)이 함께 쓴다.
@@ -305,6 +303,7 @@ namespace sw
          */
         void stopMovementImmediately();
         /** @brief 지금 몸의 위 방향(월드 단위 벡터)입니다. */
+        FUNCTION( DevOnly )
         float3 getUpDirection() const { return float3::transform( float3{ 0.0f, 1.0f, 0.0f }, _gravityFrame ); }
 
     private:

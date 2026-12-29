@@ -10,18 +10,7 @@
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 
 #include "Framework/TestCaseRegistration.h"
-
-namespace sw
-{
-    /** @struct ServerPoseOverlaySubsystemTestAccess @brief `ServerPoseOverlaySubsystem` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct ServerPoseOverlaySubsystemTestAccess
-    {
-        static void parsePoses( string_view text, vector<AuthorityPose>& outListPose ) { ServerPoseOverlaySubsystem::parsePoses( text, outListPose ); }
-        static void sortByName( vector<AuthorityPose>& inoutListPose ) { ServerPoseOverlaySubsystem::sortByName( inoutListPose ); }
-        static void computeDeltas( const vector<AuthorityPose>& listLocal, const vector<AuthorityPose>& listServer, vector<AuthorityDelta>& outListDelta ) { ServerPoseOverlaySubsystem::computeDeltas( listLocal, listServer, outListDelta ); }
-        static void writeReport( const vector<AuthorityDelta>& listDelta, string& outText ) { ServerPoseOverlaySubsystem::writeReport( listDelta, outText ); }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestServerPoseOverlaySubsystem )
 
@@ -29,6 +18,20 @@ using namespace sw;
 
 namespace
 {
+    /** @struct ServerPoseOverlaySubsystemTestAccess @brief `ServerPoseOverlaySubsystem` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct ServerPoseOverlaySubsystemTestAccess
+    {
+        static constexpr const utf8* kParsePoses = "parsePoses";
+        static constexpr const utf8* kSortByName = "sortByName";
+        static constexpr const utf8* kComputeDeltas = "computeDeltas";
+        static constexpr const utf8* kWriteReport = "writeReport";
+
+        static void parsePoses( string_view text, vector<AuthorityPose>& outListPose ) { test::ReflectedMethod<void( string_view, vector<AuthorityPose>& )>::callStatic<ServerPoseOverlaySubsystem>( kParsePoses, text, outListPose ); }
+        static void sortByName( vector<AuthorityPose>& inoutListPose ) { test::ReflectedMethod<void( vector<AuthorityPose>& )>::callStatic<ServerPoseOverlaySubsystem>( kSortByName, inoutListPose ); }
+        static void computeDeltas( const vector<AuthorityPose>& listLocal, const vector<AuthorityPose>& listServer, vector<AuthorityDelta>& outListDelta ) { test::ReflectedMethod<void( const vector<AuthorityPose>&, const vector<AuthorityPose>&, vector<AuthorityDelta>& )>::callStatic<ServerPoseOverlaySubsystem>( kComputeDeltas, listLocal, listServer, outListDelta ); }
+        static void writeReport( const vector<AuthorityDelta>& listDelta, string& outText ) { test::ReflectedMethod<void( const vector<AuthorityDelta>&, string& )>::callStatic<ServerPoseOverlaySubsystem>( kWriteReport, listDelta, outText ); }
+    };
+
     struct ServerPoseOverlayTestUtil
     {
         static AuthorityPose makePose( string_view name, const float3& position )

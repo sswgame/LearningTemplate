@@ -10,19 +10,23 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 #include <limits>
 
-namespace sw
+SW_TEST_FILE_BEGIN( TestAdventureTargeting )
+using namespace sw;
+
+namespace
 {
     /** @struct AdventureTargetingTestAccess @brief `AdventureTargeting` 의 비공개 함수와 값을 테스트에 엽니다. */
     struct AdventureTargetingTestAccess
     {
-        static float3 computeMoveDirection( const AdventureTargeting& self, const float3& position, const float3& cameraForward, const float2& moveInput ) { return self.computeMoveDirection( position, cameraForward, moveInput ); }
-    };
-} // namespace sw
+        static constexpr const utf8* kComputeMoveDirection = "computeMoveDirection";
 
-SW_TEST_FILE_BEGIN( TestAdventureTargeting )
+        static float3 computeMoveDirection( const AdventureTargeting& self, const float3& position, const float3& cameraForward, const float2& moveInput ) { return test::ReflectedMethod<float3( const float3&, const float3&, const float2& )>::call( self, kComputeMoveDirection, position, cameraForward, moveInput ); }
+    };
+} // namespace
 
 // AdventureTargetingTest — Z 주목 상태 기계: 잡기와 평행 주목, 옆걸음과 입력 경계, 회피 시작과 입력 잠금, 무적 시간, 대상 놓침, 이동 방향 변환, 상태 왕복.
 // 결함: 버튼을 떼면 진행 중인 회피와 무적이 끊겼다(회피 중 다시 눌러도 상태가 덮였다) · NaN 표적 위치를 받았다. 키트 Game_ActionAdventure(nogpu).
@@ -311,14 +315,14 @@ SW_TEST_CASE( AdventureTargetingTest, MoveDirectionFollowsCameraOrTarget )
     sw::AdventureTargeting targeting;
     AdventureTargetingTestUtil::setUp( targeting );
 
-    sw::float3 direction = sw::AdventureTargetingTestAccess::computeMoveDirection( targeting, sw::float3{}, sw::float3{ 0.0f, 5.0f, 2.0f }, sw::float2{ 1.0f, 0.0f } );
+    sw::float3 direction = AdventureTargetingTestAccess::computeMoveDirection( targeting, sw::float3{}, sw::float3{ 0.0f, 5.0f, 2.0f }, sw::float2{ 1.0f, 0.0f } );
     SW_EXPECT_NEAR( 1.0f, direction._x, kHoverTolerance );
     SW_EXPECT_NEAR( 0.0f, direction._y, kHoverTolerance );
     SW_EXPECT_NEAR( 0.0f, direction._z, kHoverTolerance );
-    direction = sw::AdventureTargetingTestAccess::computeMoveDirection( targeting, sw::float3{}, kForward, sw::float2{ 0.0f, 0.5f } );
+    direction = AdventureTargetingTestAccess::computeMoveDirection( targeting, sw::float3{}, kForward, sw::float2{ 0.0f, 0.5f } );
     SW_EXPECT_NEAR( 0.5f, direction._z, kHoverTolerance );
 
-    direction = sw::AdventureTargetingTestAccess::computeMoveDirection( targeting, sw::float3{}, sw::float3{ 0.0f, 1.0f, 0.0f }, sw::float2{ 1.0f, 1.0f } ); // 카메라가 바로 위를 본다
+    direction = AdventureTargetingTestAccess::computeMoveDirection( targeting, sw::float3{}, sw::float3{ 0.0f, 1.0f, 0.0f }, sw::float2{ 1.0f, 1.0f } ); // 카메라가 바로 위를 본다
     SW_EXPECT_NEAR( 0.0f, direction.getLength(), kHoverTolerance );
 
     sw::LockOnCandidate east;
@@ -326,12 +330,12 @@ SW_TEST_CASE( AdventureTargetingTest, MoveDirectionFollowsCameraOrTarget )
     east._position = sw::float3{ 10.0f, 3.0f, 0.0f };
     const sw::vector<sw::LockOnCandidate> listEast{ east };
     SW_REQUIRE_TRUE( targeting.press( kEye, sw::float3{ 1.0f, 0.0f, 0.0f }, listEast ) );
-    direction = sw::AdventureTargetingTestAccess::computeMoveDirection( targeting, sw::float3{}, kForward, sw::float2{ 1.0f, 0.0f } ); // 앞이 +X 면 오른쪽은 -Z
+    direction = AdventureTargetingTestAccess::computeMoveDirection( targeting, sw::float3{}, kForward, sw::float2{ 1.0f, 0.0f } ); // 앞이 +X 면 오른쪽은 -Z
     SW_EXPECT_NEAR( 0.0f, direction._x, kHoverTolerance );
     SW_EXPECT_NEAR( -1.0f, direction._z, kHoverTolerance );
-    direction = sw::AdventureTargetingTestAccess::computeMoveDirection( targeting, sw::float3{}, kForward, sw::float2{ 0.0f, 1.0f } );
+    direction = AdventureTargetingTestAccess::computeMoveDirection( targeting, sw::float3{}, kForward, sw::float2{ 0.0f, 1.0f } );
     SW_EXPECT_NEAR( 1.0f, direction._x, kHoverTolerance );
-    direction = sw::AdventureTargetingTestAccess::computeMoveDirection( targeting, sw::float3{ 10.0f, 0.0f, 0.0f }, kForward, sw::float2{ 1.0f, 0.0f } ); // 대상 위에 섰다
+    direction = AdventureTargetingTestAccess::computeMoveDirection( targeting, sw::float3{ 10.0f, 0.0f, 0.0f }, kForward, sw::float2{ 1.0f, 0.0f } ); // 대상 위에 섰다
     SW_EXPECT_NEAR( 0.0f, direction.getLength(), kHoverTolerance );
 }
 

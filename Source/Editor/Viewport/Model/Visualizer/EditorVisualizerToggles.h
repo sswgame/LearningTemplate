@@ -8,6 +8,8 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw::editor
 {
     struct EditorVisualizerRegistration;
@@ -24,17 +26,18 @@ namespace sw::editor
      * @brief 뷰포트 시각화의 켬/끔입니다. 등록 줄의 기본값 위에 사용자가 바꾼 것만 id 로 보관합니다.
      * @details 등록 순서의 비트 위치로 보관하면 확장 모듈이 줄을 끼우거나 뺄 때 다른 시각화가 켜집니다. id 로 보관하면 줄이 로드되고 언로드되어도 각자의 상태가 남습니다.
      */
+    REFLECT( DevOnly )
     class SW_EDITOR_API EditorVisualizerToggles
     {
     public:
+        REFLECT_BODY( DevOnly );
         /** @brief @p registration 이 켜져 있으면 true 입니다(바꾼 기록이 없으면 등록 줄의 기본값). */
         bool isOn( const EditorVisualizerRegistration& registration ) const;
         /** @brief 켜거나 끕니다. 기본값과 같아지면 기록을 지웁니다. */
         void setOn( const EditorVisualizerRegistration& registration, bool bOn );
 
     private:
-        friend struct EditorVisualizerTogglesTestAccess; ///< 테스트만 비공개 멤버를 본다
-
+        PROPERTY( NoSave )
         vector<EditorVisualizerToggle> _listToggle;
     };
 } // namespace sw::editor

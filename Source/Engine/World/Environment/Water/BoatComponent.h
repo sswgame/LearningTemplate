@@ -103,25 +103,27 @@ namespace sw
         void releasePhysics( ScenePhysicsSubsystem& physics ) override;
 
     private:
-        friend struct BoatComponentTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 기울기 최댓값 창을 넘기고 지금 값을 더합니다. */
         void recordTilt( float32 roll, float32 pitch, GameSeconds deltaTime );
         /** @brief 닻줄 길이를 넘은 만큼 닻줄 구멍 @p bow 를 닻 쪽으로 당깁니다. 닻의 파지력을 넘으면 닻이 끌려 옵니다. */
         void pullAnchor( IPhysicsScene3D& scene, const PhysicsBodyHandle& body, const float3& bow, float32 fixedDeltaTime );
         /** @brief 겉보기 바람 각 @p sailAngle(`tryComputeSailAngle`)에서 활대를 @p trim 만큼 푼 돛의 효율 배율(0..1)입니다. 알맞은 각에서 45 도 어긋나면 0 입니다. */
+        FUNCTION( DevOnly )
         static float32 computeTrimEfficiency( float32 sailAngle, float32 trim );
         /**
          * @brief 키가 선미에 주는 옆 힘(N)입니다. 물에 대한 앞 속도 @p forwardWaterSpeed 와 조타 각 @p rudderAngle 의 사인에 비례합니다.
          * @details 양수는 선미를 왼쪽(−오른쪽)으로 미는 힘이라 선수가 오른쪽으로 돈다. 뒤로 가면(속도 음수) 부호가 바뀐다.
          */
+        FUNCTION( DevOnly )
         static float32 computeRudderForce( float32 forceRate, float32 forwardWaterSpeed, float32 rudderAngle );
         /**
          * @brief 겉보기 바람 @p apparentWind(수평 성분만 본다)이 선수 @p boatForward 와 이루는 각(0..π)입니다. 0 이면 바람이 뒤에서 앞으로 분다(순풍), π 면 정면이다(역풍).
          * @return 바람이 없으면 false 입니다.
          */
-        [[nodiscard]] static bool tryComputeSailAngle( const float3& boatForward, const float3& apparentWind, float32& outAngle );
+        [[nodiscard]] FUNCTION( DevOnly )
+        static bool tryComputeSailAngle( const float3& boatForward, const float3& apparentWind, float32& outAngle );
         /** @brief 돛의 앞 힘(N) = ½ρ × 겉보기 풍속² × 돛 넓이 × 효율입니다. */
+        FUNCTION( DevOnly )
         static float32 computeSailForce( float32 sailArea, float32 apparentWindSpeed, float32 efficiency );
 
     private:

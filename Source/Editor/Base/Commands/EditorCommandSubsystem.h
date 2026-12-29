@@ -21,6 +21,7 @@
 #include "Editor/Base/EditorSubsystem.h"
 
 #include "Foundation/Reflection/ReflectionEnumMacros.h"
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw::editor
 {
@@ -134,9 +135,11 @@ namespace sw::editor
      */
     class EditorCommandInfoSet;
 
+    REFLECT( DevOnly )
     class SW_EDITOR_API EditorCommandSubsystem : public EditorSubsystem
     {
     public:
+        REFLECT_BODY( DevOnly );
         EditorCommandSubsystem()                                           = default;
         EditorCommandSubsystem( const EditorCommandSubsystem& )            = delete;
         EditorCommandSubsystem& operator=( const EditorCommandSubsystem& ) = delete;
@@ -298,8 +301,6 @@ namespace sw::editor
         static void appendRegistrations( EditorCommandSubsystem& registry, EditorCommandInfoSet& texts );
 
     private:
-        friend struct EditorCommandSubsystemTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief `_listCommand` 의 메뉴 경로와 순서 필드에서 `_listMenu` 를 다시 만듭니다. */
         void rebuildMenus();
         /** @brief `isEnabled` 의 몸통입니다. 편집 허용 답(@p bSceneEditsAllowed)을 부른 쪽이 준다 — 값 묶음(`publishEnabledState`)은 명령마다 세션을 다시 찾지 않고 한 번 묻는다. */
@@ -341,6 +342,7 @@ namespace sw::editor
         }
 
         /** @brief 커맨드 여럿을 등록하고 메뉴를 한 번만 다시 만듭니다(등록 줄 전체를 올리는 길). 하나씩 올리면 메뉴 정렬이 명령 수만큼 돈다. id 가 빈 것은 건너뜁니다. */
+        FUNCTION( DevOnly )
         void registerCommands( vector<EditorCommandDesc> listDesc );
 
     private:

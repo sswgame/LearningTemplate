@@ -15,6 +15,8 @@
 #include "Editor/Base/Job/EditorBackgroundJob.h"
 #include "Editor/Base/Workspace/Asset/EditorAssetTypeRegistry.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw
 {
     class AssetPaths;
@@ -58,9 +60,11 @@ namespace sw::editor
      *          그래서 실행 중에 원본이 또 바뀌면 `cancel` 로 앞 잡이 다음 원본 전에 멈추게 하고(진행 중인 원본 하나는 끝까지 간다), 끝난 뒤 다시 요청한다.
      *          `take()` 가 `Ready` 를 주기 전에 다시 `request` 하지 않는다(안 가져간 결과가 사라진다).
      */
+    REFLECT( DevOnly )
     class EditorAssetImportJob final : public EditorBackgroundJob<EditorAssetImportInput, EditorAssetImportResult>
     {
     public:
+        REFLECT_BODY( DevOnly );
         EditorAssetImportJob();
 
         /**
@@ -73,13 +77,12 @@ namespace sw::editor
         void cancel();
 
     private:
-        friend struct EditorAssetImportJobTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /**
          * @brief @p listItem 을 임포터마다 한 묶음으로 나눕니다(값은 입력 목록의 번호, 묶음 순서는 임포터가 처음 나온 순서, 묶음 안은 입력 순서). 임포터가 없는 항목(바뀐 입력)은 어느 묶음에도 넣지 않는다. 묶음은 차례로 돌고 묶음 안의 병렬은 임포터가 합니다.
          * @details 임포터 하나의 원본을 폴더로 쪼개지 않는다 — 한 원본 폴더의 `import.stamp` 는 하위 폴더까지 한 파일이고, 다른 폴더의 원본 결과를 읽는 원본이 있다(`IAssetSourceImporter::hasOrderDependency`).
          */
-        [[nodiscard]] static vector<vector<uint32>> planBatches( const vector<EditorAssetImportItem>& listItem );
+        [[nodiscard]] FUNCTION( DevOnly )
+        static vector<vector<uint32>> planBatches( const vector<EditorAssetImportItem>& listItem );
 
     private:
         /** @brief 워커 본문(`EditorBackgroundJob::start`)입니다. 종료 신호는 사용자 취소와 같이 다룬다 — 도는 임포트는 끝내고 남은 원본은 건너뛴 결과를 싣는다. */

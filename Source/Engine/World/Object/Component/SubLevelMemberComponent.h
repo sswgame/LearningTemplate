@@ -49,8 +49,7 @@ namespace sw
         const string& getWorldName() const { return _worldName; }
 
     private:
-        friend struct SubLevelMemberComponentTestAccess; ///< 테스트만 비공개 멤버를 본다
-
+        FUNCTION( DevOnly )
         void setWorldName( string_view worldName ) { _worldName = string( worldName ); }
 
     private:

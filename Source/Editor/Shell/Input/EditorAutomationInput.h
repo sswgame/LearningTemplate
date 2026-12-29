@@ -19,6 +19,7 @@
 #include "Editor/Base/EditorSubsystem.h"
 
 #include "Foundation/Reflection/ReflectionEnumMacros.h"
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw::editor
 {
@@ -134,8 +135,10 @@ namespace sw::editor
      * @brief 다음 프레임에 넣을 입력 이벤트 큐입니다. 테스트 단계 하나가 이벤트 몇 개를 넣고 `Continue` 를 반환하면 다음 프레임에 들어갑니다.
      * @details ImGui 는 같은 프레임의 누름과 뗌을 프레임마다 하나씩 흘려 처리한다(trickle). 그래서 클릭은 누르기와 떼기 두 단계로 나눠 넣는다.
      */
+    REFLECT( DevOnly )
     struct SW_EDITOR_API EditorAutomationInput
     {
+        REFLECT_BODY( DevOnly );
         static void setMouseButton( int32 button, bool bDown, bool bFreshClick = false );
         static void typeText( string_view utf8Text );
         /** @brief 세로 휠을 @p notches 눈금 돌립니다(양수면 위로). 커서 아래 창이 받는다. */
@@ -220,11 +223,10 @@ namespace sw::editor
         static void sampleClosedFrame();
 
     private:
-        friend struct EditorAutomationInputTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 마우스를 옮깁니다. @p viewportID 가 0 이 아니면 그 뷰포트를 커서 아래 뷰포트로 알립니다. 입구(`pressMark` · `releaseTag` · `moveMouseAway` · `moveByOffset`)만 부른다. */
         static void moveMouse( const float2& position, uint32 viewportID = 0 );
         /** @brief 붙잡기를 풀고 포인터를 화면 밖으로 치웁니다 — 테스트가 끝날 때 다음 테스트의 호버를 흐리지 않게 한다. */
+        FUNCTION( DevOnly )
         static void moveMouseAway();
     };
 } // namespace sw::editor

@@ -27,6 +27,8 @@ namespace sw
     /** @brief 안을 보는 테스트 창구입니다(`PROPERTY( Transient )` 칸을 읽고 `FUNCTION( DevOnly )` 를 부른다). */
     struct GPUSceneBuilderTestAccess
     {
+        static constexpr const utf8* kComputeBatchHighlightMasks = "computeBatchHighlightMasks";
+
         static constexpr const utf8* kScratchCandidateField   = "_listScratchCandidate";
         static constexpr const utf8* kPrimitiveToCandidate    = "_listPrimitiveToCandidate";
         static constexpr const utf8* kScratchOpaqueIndexField = "_listScratchOpaqueIndex";
@@ -195,6 +197,6 @@ namespace sw
             outUploadedFlags = uploaded._instanceFlags;
             return before.hasSameBatchKey( after ) && before != after;
         }
-        static uint8 computeBatchHighlightMasks( vector_reference<const GPUMeshBatch> listOpaqueBatch, const vector<uint32>& listOrderSlot, const vector<GPUInstance>& listInstance, vector<uint8>& outMasks ) { return GPUSceneBuilder::computeBatchHighlightMasks( listOpaqueBatch, listOrderSlot, listInstance, outMasks ); }
+        static uint8 computeBatchHighlightMasks( vector_reference<const GPUMeshBatch> listOpaqueBatch, const vector<uint32>& listOrderSlot, const vector<GPUInstance>& listInstance, vector<uint8>& outMasks ) { return test::ReflectedMethod<uint8( vector_reference<const GPUMeshBatch>, const vector<uint32>&, const vector<GPUInstance>&, vector<uint8>& )>::callStatic<GPUSceneBuilder>( kComputeBatchHighlightMasks, listOpaqueBatch, listOrderSlot, listInstance, outMasks ); }
     };
 } // namespace sw

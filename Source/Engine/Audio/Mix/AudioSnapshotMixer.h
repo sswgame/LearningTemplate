@@ -11,6 +11,8 @@
 #include "Core/Container/vector.h"
 #include "Core/String/Name/hashed_string.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw
 {
     struct AudioSnapshotDef;
@@ -22,9 +24,11 @@ namespace sw
      * @class AudioSnapshotMixer
      * @brief 켜 둔 스냅샷의 세기와 버스 이름별 사용자 상태를 들고, 블록마다 그래프에 적용합니다.
      */
+    REFLECT( DevOnly )
     class SW_API AudioSnapshotMixer
     {
     public:
+        REFLECT_BODY( DevOnly );
         /** @brief 켠 스냅샷과 풀어 둔 센드 · 이펙트 슬롯을 모두 지웁니다(엔진 종료 — 슬롯의 이펙트 포인터는 그래프와 함께 사라진다). 버스 사용자 상태는 설정 메뉴의 값이라 남깁니다. */
         void clearSnapshots()
         {
@@ -61,9 +65,7 @@ namespace sw
         /** @brief 블록 하나만큼 스냅샷 세기를 옮기고, 버스 오프셋 · 센드 · 이펙트 파라미터에 적용합니다. */
         void update( AudioMixer& mixer );
 
-    private:
-        friend struct AudioSnapshotMixerTestAccess; ///< 테스트만 비공개 멤버를 본다
-
+    public:
         /** @brief 스냅샷 하나의 실행 상태입니다. 켠 순서대로 목록에 둡니다. */
         struct SnapshotState
         {
@@ -75,6 +77,7 @@ namespace sw
             bool                    _bDriven{ false }; ///< 게임이 세기를 직접 정한다.
         };
 
+    private:
         /** @brief 스냅샷이 건드리는 센드 하나를 그래프 번호로 풀어 둔 것입니다(`applyMixer` 가 만든다). `update` 가 블록마다 이름을 다시 찾지 않게 한다. */
         struct SendSlot
         {
@@ -114,6 +117,7 @@ namespace sw
         static void applyBusUserState( AudioMixer& mixer, const BusUserState& state );
 
     private:
+        PROPERTY( NoSave )
         vector<SnapshotState>    _listSnapshot;       /**< 켜 둔 스냅샷입니다. 켠 순서대로 둡니다. */
         vector<BusUserState>     _listBusUserState;   /**< 버스 이름의 사용자 상태입니다. */
         vector<SendSlot>         _listSendSlot;       /**< 그래프 데이터의 모든 스냅샷이 건드리는 센드입니다. */

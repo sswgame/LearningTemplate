@@ -14,20 +14,7 @@
 #include "Engine/Rendering/Graphics/Shader/Compile/ShaderSourceResolver.h"
 
 #include "Framework/TestCaseRegistration.h"
-
-namespace sw
-{
-    /** @struct ShaderRequestLogTestAccess @brief `ShaderRequestLog` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct ShaderRequestLogTestAccess
-    {
-        static string                     makeText( const ShaderRequestLog& self ) { return self.makeText(); }
-        static expected<void>             mergeText( ShaderRequestLog& self, string_view text ) { return self.mergeText( text ); }
-        static vector<ShaderCompileDesc>  collectDescs( const ShaderRequestLog& self ) { return self.collectDescs(); }
-        static expected<ShaderRequestLog> readFolder( const AbsolutePath& folder, vector<AbsolutePath>* pOutListFile = nullptr ) { return ShaderRequestLog::readFolder( folder, pOutListFile ); }
-        static bool                       isStale( const ShaderRequestLog& self, const ShaderCompileDesc& desc, uint64 currentDependencyKey ) { return self.isStale( desc, currentDependencyKey ); }
-        static void                       appendOtherBackends( const ShaderRequestLog& self, vector<ShaderCompileDesc>& inoutList ) { self.appendOtherBackends( inoutList ); }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestShaderRequestLog )
 
@@ -35,6 +22,24 @@ using namespace sw;
 
 namespace
 {
+    /** @struct ShaderRequestLogTestAccess @brief `ShaderRequestLog` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct ShaderRequestLogTestAccess
+    {
+        static constexpr const utf8* kMakeText = "makeText";
+        static constexpr const utf8* kMergeText = "mergeText";
+        static constexpr const utf8* kCollectDescs = "collectDescs";
+        static constexpr const utf8* kReadFolder = "readFolder";
+        static constexpr const utf8* kIsStale = "isStale";
+        static constexpr const utf8* kAppendOtherBackends = "appendOtherBackends";
+
+        static string                     makeText( const ShaderRequestLog& self ) { return test::ReflectedMethod<string()>::call( self, kMakeText ); }
+        static expected<void>             mergeText( ShaderRequestLog& self, string_view text ) { return test::ReflectedMethod<expected<void>( string_view )>::call( self, kMergeText, text ); }
+        static vector<ShaderCompileDesc>  collectDescs( const ShaderRequestLog& self ) { return test::ReflectedMethod<vector<ShaderCompileDesc>()>::call( self, kCollectDescs ); }
+        static expected<ShaderRequestLog> readFolder( const AbsolutePath& folder, vector<AbsolutePath>* pOutListFile = nullptr ) { return test::ReflectedMethod<expected<ShaderRequestLog>( const AbsolutePath&, vector<AbsolutePath>* )>::callStatic<ShaderRequestLog>( kReadFolder, folder, pOutListFile ); }
+        static bool                       isStale( const ShaderRequestLog& self, const ShaderCompileDesc& desc, uint64 currentDependencyKey ) { return test::ReflectedMethod<bool( const ShaderCompileDesc&, uint64 )>::call( self, kIsStale, desc, currentDependencyKey ); }
+        static void                       appendOtherBackends( const ShaderRequestLog& self, vector<ShaderCompileDesc>& inoutList ) { test::ReflectedMethod<void( vector<ShaderCompileDesc>& )>::call( self, kAppendOtherBackends, inoutList ); }
+    };
+
     /** @brief 의존 키를 보지 않는 케이스가 적는 키입니다. */
     constexpr uint64 kDependencyKey = 0x1234;
 

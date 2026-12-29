@@ -42,18 +42,19 @@ namespace sw
         bool isPounding() const { return _bPounding == SW_TRUE; }
 
     private:
-        friend struct JumpMoveComponentTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 연속 점프 단계 @p stage 를 겁니다(0 은 처음 높이). */
         void applyStage( int32 stage );
         /** @brief 발밑의 상자(`ItemBoxComponent`)를 엽니다. */
         void openBoxBelow( GameObjectManager& manager );
         void stepOnce();
         /** @brief 땅을 떠났습니다. 위로 떠났으면 점프로 셉니다. */
+        FUNCTION( DevOnly )
         void handleLeaveGround( float32 verticalSpeed );
         /** @brief 땅에 닿았습니다. 점프의 착지면 다음 점프를 올리고, 찍기의 착지면 연속 점프를 처음으로 돌립니다. */
+        FUNCTION( DevOnly )
         void handleLanding();
         /** @brief 공중에서 내리찍기를 시작합니다. 캐릭터 컨트롤러가 있으면 아래로 쏩니다. */
+        FUNCTION( DevOnly )
         void startPound();
 
     private:

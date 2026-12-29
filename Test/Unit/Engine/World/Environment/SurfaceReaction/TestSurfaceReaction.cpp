@@ -18,21 +18,8 @@
 #include "Unit/Engine/Data/Serialization/XML/ReflectedXMLAssetTestAccess.h"
 #include "Unit/Engine/World/Environment/Water/WaterBodyComponentTestAccess.h"
 #include "Unit/Engine/World/Physics/Component/PhysicsTestBodies.h"
-
-namespace sw
-{
-    /** @struct SurfaceReactionSubsystemTestAccess @brief `SurfaceReactionSubsystem` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct SurfaceReactionSubsystemTestAccess
-    {
-        static void addDecalWithLimit( GameObjectManager& manager, vector<GameObjectHandle>& inoutListDecal, GameObjectHandle decal, uint32 maxCount ) { SurfaceReactionSubsystem::addDecalWithLimit( manager, inoutListDecal, decal, maxCount ); }
-    };
-
-    /** @struct RigidBodyReactionResolverTestAccess @brief `RigidBodyReactionResolver` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct RigidBodyReactionResolverTestAccess
-    {
-        static uint32 getImpactMemoryCount( const RigidBodyReactionResolver& self ) { return static_cast<uint32>( self._mapLastImpact.size() ); }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestSurfaceReaction )
 
@@ -40,6 +27,22 @@ using namespace sw;
 
 namespace
 {
+    /** @struct SurfaceReactionSubsystemTestAccess @brief `SurfaceReactionSubsystem` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct SurfaceReactionSubsystemTestAccess
+    {
+        static constexpr const utf8* kAddDecalWithLimit = "addDecalWithLimit";
+
+        static void addDecalWithLimit( GameObjectManager& manager, vector<GameObjectHandle>& inoutListDecal, GameObjectHandle decal, uint32 maxCount ) { test::ReflectedMethod<void( GameObjectManager&, vector<GameObjectHandle>&, GameObjectHandle, uint32 )>::callStatic<SurfaceReactionSubsystem>( kAddDecalWithLimit, manager, inoutListDecal, decal, maxCount ); }
+    };
+
+    /** @struct RigidBodyReactionResolverTestAccess @brief `RigidBodyReactionResolver` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct RigidBodyReactionResolverTestAccess
+    {
+        static constexpr const utf8* kMapLastImpactField = "_mapLastImpact";
+
+        static uint32 getImpactMemoryCount( const RigidBodyReactionResolver& self ) { return static_cast<uint32>( test::ReflectedFieldRead::readReference<unordered_map<PhysicsBodyPairKey, float64>>( self, kMapLastImpactField ).size() ); }
+    };
+
     struct SurfaceReactionTestUtil
     {
         static constexpr const utf8* kTableXML =

@@ -16,19 +16,23 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Data/Serialization/Serializer/StateBytesTestUtil.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 #include <limits>
 
-namespace sw
+SW_TEST_FILE_BEGIN( TestActionCombatRoom )
+using namespace sw;
+
+namespace
 {
     /** @struct ActionCombatRoomTestAccess @brief `ActionCombatRoom` 의 비공개 함수와 값을 테스트에 엽니다. */
     struct ActionCombatRoomTestAccess
     {
-        static bool isAttackReadyAfter( const ActionCombatRoom& self, GameSeconds frameTime ) { return self.isAttackReadyAfter( frameTime ); }
-    };
-} // namespace sw
+        static constexpr const utf8* kIsAttackReadyAfter = "isAttackReadyAfter";
 
-SW_TEST_FILE_BEGIN( TestActionCombatRoom )
+        static bool isAttackReadyAfter( const ActionCombatRoom& self, GameSeconds frameTime ) { return test::ReflectedMethod<bool( GameSeconds )>::call( self, kIsAttackReadyAfter, frameTime ); }
+    };
+} // namespace
 
 // ActionCombatRoomTest — 룸 전투: 공격 방향 · 방어 · 쿨다운, 닿음과 탄 피해, 무적과 대시, 사격 간격과 탄 방향, 탄 카탈로그의 탄, 클리어 · 패배 이벤트, 상태 왕복.
 // 결함: 적을 세우지 못한 보스 룸이 "보스 처치" 를 알렸다 · 클리어 뒤 남은 탄이 플레이어를 때렸다 · 음수 시간이 적을 거꾸로 움직였다 · NaN · 최대 초과 체력의 상태를 받았다.
@@ -431,8 +435,8 @@ SW_TEST_CASE( ActionCombatRoomTest, AttackDamageFromInputReplacesRuleDamage )
     attack._attackDamage                  = 10.0f;
     (void)room.update( sw::GameSeconds{ kRoomStep }, attack );
     SW_EXPECT_NEAR( 0.9f, room.getBossHPFill(), kRoomTolerance ); // 규칙 피해 34 면 0.66
-    SW_EXPECT_FALSE( sw::ActionCombatRoomTestAccess::isAttackReadyAfter( room, sw::GameSeconds{ 0.0f } ) );
-    SW_EXPECT_TRUE( sw::ActionCombatRoomTestAccess::isAttackReadyAfter( room, sw::GameSeconds{ 100.0f } ) );
+    SW_EXPECT_FALSE( ActionCombatRoomTestAccess::isAttackReadyAfter( room, sw::GameSeconds{ 0.0f } ) );
+    SW_EXPECT_TRUE( ActionCombatRoomTestAccess::isAttackReadyAfter( room, sw::GameSeconds{ 100.0f } ) );
 }
 
 /**

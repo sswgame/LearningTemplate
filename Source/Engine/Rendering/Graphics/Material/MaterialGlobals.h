@@ -48,8 +48,10 @@ namespace sw
     };
 
     /** @struct MaterialGlobals @brief 한 프레임의 전역 머티리얼 값입니다(파일 머리말 참고). */
+    REFLECT( DevOnly )
     struct MaterialGlobals
     {
+        REFLECT_BODY( DevOnly );
         /** @brief 셰이더가 보는 식생을 눕히는 구의 수입니다(`MaterialGlobal::FoliageInfluencer0` 부터 이어진 칸, 상수 `g_MaterialGlobalFoliageInfluencer0..3`). */
         static constexpr uint32 kFoliageInfluencerCount = 4;
         static_assert( static_cast<uint32>( MaterialGlobal::FoliageInfluencer3 ) - static_cast<uint32>( MaterialGlobal::FoliageInfluencer0 ) + 1u == kFoliageInfluencerCount,
@@ -81,9 +83,8 @@ namespace sw
         }
 
     private:
-        friend struct MaterialGlobalsTestAccess; ///< 테스트만 비공개 멤버를 본다
-
-        [[nodiscard]] static constexpr MaterialGlobal getFoliageInfluencerKey( uint32 slot )
+        [[nodiscard]] FUNCTION( DevOnly )
+        static constexpr MaterialGlobal getFoliageInfluencerKey( uint32 slot )
         {
             SW_CHECK_INDEX( slot, kFoliageInfluencerCount );
             return static_cast<MaterialGlobal>( static_cast<uint32>( MaterialGlobal::FoliageInfluencer0 ) + slot );

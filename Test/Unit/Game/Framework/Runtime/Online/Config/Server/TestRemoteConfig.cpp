@@ -6,23 +6,9 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 #include <limits>
-
-namespace sw
-{
-    /** @brief 저장소에 맡기고 아직 회수하지 않은 작업 수를 `PROPERTY( NoSave )` 개발 구성 칸 `_store` 로 읽는 테스트 창구입니다. */
-    struct RemoteConfigTestAccess
-    {
-        static constexpr const utf8* kStoreField = "_store";
-
-        static int32              getPendingJobCount( const RemoteConfig& config ) { return test::ReflectedFieldRead::readReference<ServiceStoreTracker>( config, kStoreField ).getOpenCount(); }
-        static ServiceStoreResult getLastReloadResult( const RemoteConfig& self ) { return self._lastReloadResult; }
-        static ServiceStoreResult getLastSetResult( const RemoteConfig& self ) { return self._lastSetResult; }
-        static int32              getValueCount( const RemoteConfig& self ) { return static_cast<int32>( self._mapEntry.size() ); }
-        static bool               isValidKey( string_view key ) { return RemoteConfig::isValidKey( key ); }
-    };
-} // namespace sw
 
 SW_TEST_FILE_BEGIN( TestRemoteConfig )
 
@@ -33,6 +19,23 @@ using namespace sw;
 
 namespace
 {
+    /** @brief 저장소에 맡기고 아직 회수하지 않은 작업 수를 `PROPERTY( NoSave )` 개발 구성 칸 `_store` 로 읽는 테스트 창구입니다. */
+    struct RemoteConfigTestAccess
+    {
+        static constexpr const utf8* kLastReloadResultField = "_lastReloadResult";
+        static constexpr const utf8* kLastSetResultField = "_lastSetResult";
+        static constexpr const utf8* kMapEntryField = "_mapEntry";
+        static constexpr const utf8* kIsValidKey = "isValidKey";
+
+        static constexpr const utf8* kStoreField = "_store";
+
+        static int32              getPendingJobCount( const RemoteConfig& config ) { return test::ReflectedFieldRead::readReference<ServiceStoreTracker>( config, kStoreField ).getOpenCount(); }
+        static ServiceStoreResult getLastReloadResult( const RemoteConfig& self ) { return test::ReflectedFieldRead::readReference<ServiceStoreResult>( self, kLastReloadResultField ); }
+        static ServiceStoreResult getLastSetResult( const RemoteConfig& self ) { return test::ReflectedFieldRead::readReference<ServiceStoreResult>( self, kLastSetResultField ); }
+        static int32              getValueCount( const RemoteConfig& self ) { return static_cast<int32>( test::ReflectedFieldRead::readReference<map<string, RemoteConfig::Entry>>( self, kMapEntryField ).size() ); }
+        static bool               isValidKey( string_view key ) { return test::ReflectedMethod<bool( string_view )>::callStatic<RemoteConfig>( kIsValidKey, key ); }
+    };
+
     ServiceAuditEntry makeAudit( int64 timeMs )
     {
         ServiceAuditEntry audit;

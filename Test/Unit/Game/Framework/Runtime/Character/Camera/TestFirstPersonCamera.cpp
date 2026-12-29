@@ -11,20 +11,24 @@
 #include "Game/Framework/Runtime/Character/Camera/FirstPersonCameraComponent.h"
 
 #include "Framework/TestCaseRegistration.h"
-
-namespace sw
-{
-    /** @struct FirstPersonCameraComponentTestAccess @brief `FirstPersonCameraComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct FirstPersonCameraComponentTestAccess
-    {
-        static float3  computeViewModelLocalPosition( const float3& offset, float32 reach, const float3& kickOffset, float32 kick ) { return FirstPersonCameraComponent::computeViewModelLocalPosition( offset, reach, kickOffset, kick ); }
-        static Radians computeMagnifiedFieldOfView( Radians fieldOfView, float32 magnification ) { return FirstPersonCameraComponent::computeMagnifiedFieldOfView( fieldOfView, magnification ); }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestFirstPersonCamera )
 
 using namespace sw;
+
+namespace
+{
+    /** @struct FirstPersonCameraComponentTestAccess @brief `FirstPersonCameraComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct FirstPersonCameraComponentTestAccess
+    {
+        static constexpr const utf8* kComputeViewModelLocalPosition = "computeViewModelLocalPosition";
+        static constexpr const utf8* kComputeMagnifiedFieldOfView = "computeMagnifiedFieldOfView";
+
+        static float3  computeViewModelLocalPosition( const float3& offset, float32 reach, const float3& kickOffset, float32 kick ) { return test::ReflectedMethod<float3( const float3&, float32, const float3&, float32 )>::callStatic<FirstPersonCameraComponent>( kComputeViewModelLocalPosition, offset, reach, kickOffset, kick ); }
+        static Radians computeMagnifiedFieldOfView( Radians fieldOfView, float32 magnification ) { return test::ReflectedMethod<Radians( Radians, float32 )>::callStatic<FirstPersonCameraComponent>( kComputeMagnifiedFieldOfView, fieldOfView, magnification ); }
+    };
+} // namespace
 
 /**
  * @brief [FirstPersonCameraTest] 끝이 잘린 상태 바이트는 거절하고, 앞 칸(눈 자리)만 읽힌 채 남지 않고 읽기 전 값으로 돌아간다

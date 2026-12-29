@@ -7,20 +7,23 @@
 #include "Editor/Base/Workspace/Selection/EditorSelectionSyncSubsystem.h"
 
 #include "Framework/TestCaseRegistration.h"
-
-namespace sw::editor
-{
-    /** @struct EditorSelectionSyncSubsystemTestAccess @brief `EditorSelectionSyncSubsystem` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct EditorSelectionSyncSubsystemTestAccess
-    {
-        static void publish( EditorSelectionSyncSubsystem& self, EditorSelectionContext context, string_view assetPath, uint64 objectID ) { self.publish( context, assetPath, objectID ); }
-    };
-} // namespace sw::editor
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestEditorSelectionSyncSubsystem )
 
 using namespace sw;
 using namespace sw::editor;
+
+namespace
+{
+    /** @struct EditorSelectionSyncSubsystemTestAccess @brief `EditorSelectionSyncSubsystem` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct EditorSelectionSyncSubsystemTestAccess
+    {
+        static constexpr const utf8* kPublish = "publish";
+
+        static void publish( EditorSelectionSyncSubsystem& self, EditorSelectionContext context, string_view assetPath, uint64 objectID ) { test::ReflectedMethod<void( EditorSelectionContext, string_view, uint64 )>::call( self, kPublish, context, assetPath, objectID ); }
+    };
+} // namespace
 
 /** @brief [EditorSelectionSyncSubsystemTest] 미리보기 칸이 바뀌어도 메인 씬 칸은 그대로이고, 메인 씬 칸을 읽는 쪽은 미리보기 애셋을 보지 않는다 */
 SW_TEST_CASE( EditorSelectionSyncSubsystemTest, PreviewNeverOverwritesTheMainScene )

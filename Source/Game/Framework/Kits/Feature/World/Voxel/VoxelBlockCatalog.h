@@ -156,11 +156,13 @@ namespace sw
      * @details 블록 번호는 읽은 순서대로 1부터 붙으며 최대 255입니다. 면은 `tile` 하나(여섯 면이 같다)로 적거나 `top` · `bottom` · `side` 셋을 모두 적습니다.
      *          둘을 섞거나 셋 중 하나를 빼면 다른 면 값으로 채우지 않고 그 블록을 넣지 않는 오류입니다. 칸 번호는 아틀라스 안이어야 합니다.
      */
+    REFLECT( DevOnly )
     class SW_KIT_API VoxelBlockCatalog : public XMLCatalog<VoxelBlockCatalog>
     {
         friend class XMLCatalog<VoxelBlockCatalog>;
 
     public:
+        REFLECT_BODY( DevOnly );
         /** @brief 데이터 종류 이름입니다(`SW_ASSET_TYPE` 등록 줄과 팩 경로 `GamePackDataUtil::tryMakeTypePath` 가 이것을 쓴다). */
         static constexpr const utf8* kDataType = "voxelblocks";
         /** @brief 이 데이터 종류입니다(등록은 `VoxelBlockCatalog.cpp` 의 공유 캐시 줄이 로더를 더한다). 공유 캐시의 종류 이름이 이 정의의 이름이다. */
@@ -187,10 +189,9 @@ namespace sw
         [[nodiscard]] bool validateAtlasGrid( const float4& atlasGrid, string_view materialName ) const;
 
     private:
-        friend struct VoxelBlockCatalogTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 블록을 추가하고 번호를 반환합니다. 빈 id · 같은 id 이거나 255개를 넘으면 넣지 않고 까닭을 돌려줍니다(공기 0 으로 대신하지 않는다 — 저장된 번호를 지킨다). 읽기는 그 까닭을 문맥 오류로 적는다. */
-        [[nodiscard]] expected<VoxelBlockIndex> addBlock( const VoxelBlockDef& block );
+        [[nodiscard]] FUNCTION( DevOnly )
+        expected<VoxelBlockIndex> addBlock( const VoxelBlockDef& block );
 
     private:
         static constexpr const utf8* kXMLRootName = "VoxelBlockCatalog"; ///< 루트 요소(`XMLCatalog`)

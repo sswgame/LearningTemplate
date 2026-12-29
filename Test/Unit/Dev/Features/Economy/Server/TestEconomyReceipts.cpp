@@ -38,24 +38,8 @@
 #include "Unit/Game/Framework/Runtime/Online/Ledger/Server/LedgerTestUtil.h"
 #include "Unit/Game/Framework/Runtime/Online/Store/Server/MemoryServiceDatabaseTestAccess.h"
 #include "Unit/Game/Framework/Runtime/Online/Store/Server/ServiceStoreEntryTestUtil.h"
-
-namespace sw
-{
-    /** @struct EconomyStoreLogicTestAccess @brief `EconomyStoreLogic` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct EconomyStoreLogicTestAccess
-    {
-        static const ServiceRecordTable<EconomyRefundCursorRecord>& getRefundCursorTable() { return EconomyStoreLogic::getRefundCursorTable(); }
-    };
-
-    /** @struct FakeReceiptValidatorTestAccess @brief `FakeReceiptValidator` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct FakeReceiptValidatorTestAccess
-    {
-        static void pushRefund( FakeReceiptValidator& self, string_view transactionID, UnixMilliseconds refunded )
-        {
-            self._refundBuffer.push( ReceiptRefundNotification::makeWholeOrder( self.getStoreName(), transactionID, refunded ) );
-        }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestEconomyReceipts )
 
@@ -63,6 +47,25 @@ using namespace sw;
 
 namespace
 {
+    /** @struct EconomyStoreLogicTestAccess @brief `EconomyStoreLogic` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct EconomyStoreLogicTestAccess
+    {
+        static constexpr const utf8* kGetRefundCursorTable = "getRefundCursorTable";
+
+        static const ServiceRecordTable<EconomyRefundCursorRecord>& getRefundCursorTable() { return test::ReflectedMethod<const ServiceRecordTable<EconomyRefundCursorRecord>&()>::callStatic<EconomyStoreLogic>( kGetRefundCursorTable ); }
+    };
+
+    /** @struct FakeReceiptValidatorTestAccess @brief `FakeReceiptValidator` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct FakeReceiptValidatorTestAccess
+    {
+        static constexpr const utf8* kRefundBufferField = "_refundBuffer";
+
+        static void pushRefund( FakeReceiptValidator& self, string_view transactionID, UnixMilliseconds refunded )
+        {
+            test::ReflectedFieldRead::edit<EventBuffer<ReceiptRefundNotification>>( self, kRefundBufferField ).push( ReceiptRefundNotification::makeWholeOrder( self.getStoreName(), transactionID, refunded ) );
+        }
+    };
+
     /** @brief 테스트의 경제 운영 값입니다(키트 설정 `_policy` — 코드 기본값이 없다). */
     EconomySettings makeEconomyPolicy()
     {

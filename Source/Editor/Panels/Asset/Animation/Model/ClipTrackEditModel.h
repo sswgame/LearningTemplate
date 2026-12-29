@@ -22,6 +22,8 @@
 
 #include "Engine/Animation/AnimationClip.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw::editor
 {
     class AssetWriter;
@@ -48,9 +50,11 @@ namespace sw::editor
      * @class ClipTrackEditModel
      * @brief 클립 하나의 곁 데이터와 그 편집 기록 · 고른 알림 · 고른 곡선 키입니다. 파일 머리말 참고.
      */
+    REFLECT( DevOnly )
     class ClipTrackEditModel
     {
     public:
+        REFLECT_BODY( DevOnly );
         using InteractionDelegate = EditorDocumentState<ClipTrackContent>::InteractionDelegate;
 
         /** @brief 고른 것이 없음을 뜻하는 번호입니다(`getSelectedNotify` · `getSelectedCurve` · `getSelectedKey`). */
@@ -131,8 +135,6 @@ namespace sw::editor
         [[nodiscard]] int32 getSelectedKey() const;
 
     private:
-        friend struct ClipTrackEditModelTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         using CaptureDelegate = EditorDocumentState<ClipTrackContent>::CaptureDelegate;
         using ApplyDelegate   = EditorDocumentState<ClipTrackContent>::ApplyDelegate;
         using MeasureDelegate = EditorDocumentState<ClipTrackContent>::MeasureDelegate;
@@ -150,9 +152,11 @@ namespace sw::editor
          * @brief 원본 모델 @p sourcePath(디스크)의 곁 데이터에서 클립 @p clipName 을 엽니다(`openClip` 의 몸통, 테스트가 직접 부른다). 기록을 지우고 "저장된 상태" 로 맞춥니다.
          * @return 곁 데이터를 읽지 못하면 이유이고 열린 내용은 부르기 전 그대로입니다.
          */
-        [[nodiscard]] expected<void> openSource( AssetWriter& writer, const AbsolutePath& sourcePath, string_view clipName, Duration clipLength );
+        [[nodiscard]] FUNCTION( DevOnly )
+        expected<void> openSource( AssetWriter& writer, const AbsolutePath& sourcePath, string_view clipName, Duration clipLength );
         /** @brief 클립 줄 @p listEntry 를 적힌 순서대로 곁 데이터 파일 글로 만듭니다. 임포터의 `readClipData` 가 그대로 읽는 형식입니다. 이름에 잘못된 UTF-8 이 있거나 두 클립의 이름이 대소문자를 빼고 같으면 오류입니다. */
-        [[nodiscard]] static expected<string> makeClipDataText( const vector<ClipTrackEntry>& listEntry );
+        [[nodiscard]] FUNCTION( DevOnly )
+        static expected<string> makeClipDataText( const vector<ClipTrackEntry>& listEntry );
 
     private:
         ClipTrackContent                      _content;

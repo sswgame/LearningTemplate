@@ -17,19 +17,23 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Foundation/Network/FakeNetPeers.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
-
-namespace sw
-{
-    /** @struct HubCardTurnPolicyTestAccess @brief `HubCardTurnPolicy` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct HubCardTurnPolicyTestAccess
-    {
-        static constexpr HubCardGameType getTypeOfRoom( uint32 roomID ) { return HubCardTurnPolicy::getTypeOfRoom( roomID ); }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestHubCardTable )
 
 using namespace sw;
+
+namespace
+{
+    /** @struct HubCardTurnPolicyTestAccess @brief `HubCardTurnPolicy` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct HubCardTurnPolicyTestAccess
+    {
+        static constexpr const utf8* kGetTypeOfRoom = "getTypeOfRoom";
+
+        static constexpr HubCardGameType getTypeOfRoom( uint32 roomID ) { return test::ReflectedMethod<HubCardGameType( uint32 )>::callStatic<HubCardTurnPolicy>( kGetTypeOfRoom, roomID ); }
+    };
+} // namespace
+
 using test::FakeNetPeers;
 
 namespace

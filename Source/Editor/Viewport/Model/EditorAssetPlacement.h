@@ -10,6 +10,8 @@
 #include "Engine/Rendering/Graphics/View/SceneViewQuery.h"
 #include "Engine/World/Physics/IPhysicsSceneFwd.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw
 {
     struct Ray;
@@ -37,16 +39,17 @@ namespace sw::editor
      * @details 3D 는 정적 콜라이더 · 오브젝트 경계 중 가까운 것, 둘 다 없으면 앞쪽 바닥 평면이다. 카메라 뒤의 평면 교점은 버린다(화면에 보이지 않는 자리에 놓지 않는다).
      *          2D 는 Z = 0 평면 하나다(직교 카메라라 뒤 교점도 화면에 있다).
      */
+    REFLECT( DevOnly )
     class EditorAssetPlacement
     {
     public:
+        REFLECT_BODY( DevOnly );
         /** @brief @p ray 아래의 놓을 자리를 찾습니다. 찾지 못하면 false 이고 @p outHit 의 표면은 `None` 입니다. */
         [[nodiscard]] static bool tryGetSurface( const EditorPlacementQuery& query, const Ray& ray, EditorPlacementHit& outHit );
 
     private:
-        friend struct EditorAssetPlacementTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 바닥 두 축(3D 는 X · Z, 2D 는 X · Y)을 @p step 간격에 맞춥니다. 높이 축은 그대로 둡니다. @p step 이 0 이하면 그대로입니다. */
-        [[nodiscard]] static float3 snapToGrid( const float3& position, float32 step, ViewDimension dimension );
+        [[nodiscard]] FUNCTION( DevOnly )
+        static float3 snapToGrid( const float3& position, float32 step, ViewDimension dimension );
     };
 } // namespace sw::editor

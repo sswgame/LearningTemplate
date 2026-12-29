@@ -14,22 +14,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Game/Framework/Runtime/Character/Camera/CameraManagerComponentTestAccess.h"
-
-namespace sw
-{
-    /** @struct CinematicCameraComponentTestAccess @brief `CinematicCameraComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct CinematicCameraComponentTestAccess
-    {
-        static void handleCameraSignal( CinematicCameraComponent& self, const SequenceCameraSignal& signal ) { self.handleCameraSignal( signal ); }
-        static bool isCinematicActive( const CinematicCameraComponent& self ) { return self.isCinematicActive(); }
-    };
-
-    /** @struct AnimationSubsystemTestAccess @brief `AnimationSubsystem` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct AnimationSubsystemTestAccess
-    {
-        static bool hasPendingLODView( const AnimationSubsystem& self ) { return self._lodViews._pendingView.has_value(); }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestCinematicCamera )
 
@@ -37,6 +23,24 @@ using namespace sw;
 
 namespace
 {
+    /** @struct CinematicCameraComponentTestAccess @brief `CinematicCameraComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct CinematicCameraComponentTestAccess
+    {
+        static constexpr const utf8* kHandleCameraSignal = "handleCameraSignal";
+        static constexpr const utf8* kIsCinematicActive = "isCinematicActive";
+
+        static void handleCameraSignal( CinematicCameraComponent& self, const SequenceCameraSignal& signal ) { test::ReflectedMethod<void( const SequenceCameraSignal& )>::call( self, kHandleCameraSignal, signal ); }
+        static bool isCinematicActive( const CinematicCameraComponent& self ) { return test::ReflectedMethod<bool()>::call( self, kIsCinematicActive ); }
+    };
+
+    /** @struct AnimationSubsystemTestAccess @brief `AnimationSubsystem` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct AnimationSubsystemTestAccess
+    {
+        static constexpr const utf8* kLODViewsField = "_lodViews";
+
+        static bool hasPendingLODView( const AnimationSubsystem& self ) { return test::ReflectedFieldRead::readReference<LODViewSet>( self, kLODViewsField )._pendingView.has_value(); }
+    };
+
     struct CinematicCameraTestUtil
     {
         /** @brief 플레이어가 바인딩을 풀어 대상 핸들을 채운 신호입니다(신호는 이름이 아니라 묶인 오브젝트를 싣는다). */

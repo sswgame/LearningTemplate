@@ -251,12 +251,11 @@ namespace sw
         const vector<AnimationParameterEntry>& getEntries() const { return _listEntry; }
 
     private:
-        friend struct AnimationParameterSetTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         optional<uint32>         findIndex( NameHash hash, AnimationParameterType type ) const;
         AnimationParameterEntry* findEntryByName( const hashed_string& name );
         void                     store( NameHash hash, const utf8* pName, AnimationParameterType type, float32 value );
-        float32                  load( NameHash hash, const utf8* pName, AnimationParameterType type ) const;
+        FUNCTION( DevOnly )
+        float32 load( NameHash hash, const utf8* pName, AnimationParameterType type ) const;
 
     private:
         PROPERTY( RuntimeState )

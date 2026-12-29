@@ -21,16 +21,7 @@
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 #include "Unit/Game/Framework/Kits/Genre/RPG/MonsterHuntRPG/MonsterHuntMutagensTestAccess.h"
 #include "Unit/Game/Framework/Runtime/Base/GameMode/RecordingSoundPlayer.h"
-
-namespace sw
-{
-    /** @struct MonsterHuntGameModeComponentTestAccess @brief `MonsterHuntGameModeComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct MonsterHuntGameModeComponentTestAccess
-    {
-        static int32                      getKnowledge( const MonsterHuntGameModeComponent& self ) { return self.getKnowledge(); }
-        static const MonsterHuntMutagens& getMutagens( const MonsterHuntGameModeComponent& self ) { return self.getMutagens(); }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestMonsterHuntGameMode )
 
@@ -38,6 +29,16 @@ using namespace sw;
 
 namespace
 {
+    /** @struct MonsterHuntGameModeComponentTestAccess @brief `MonsterHuntGameModeComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct MonsterHuntGameModeComponentTestAccess
+    {
+        static constexpr const utf8* kGetKnowledge = "getKnowledge";
+        static constexpr const utf8* kGetMutagens = "getMutagens";
+
+        static int32                      getKnowledge( const MonsterHuntGameModeComponent& self ) { return test::ReflectedMethod<int32()>::call( self, kGetKnowledge ); }
+        static const MonsterHuntMutagens& getMutagens( const MonsterHuntGameModeComponent& self ) { return test::ReflectedMethod<const MonsterHuntMutagens&()>::call( self, kGetMutagens ); }
+    };
+
     // 괴물 HP 90: 표식 15 → 75, 오일 공격 20 × 1.5 = 30 두 번 → 15, 세 번째에 쓰러진다. 괴물은 제자리(속도 0)에서 2 초마다 친다.
     constexpr const utf8* kHuntCatalogBody = R"(
   <Alchemy maxToxicity="100" toxicityDecay="0" alcohol="spirit"/>

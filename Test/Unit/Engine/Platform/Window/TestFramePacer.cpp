@@ -8,16 +8,7 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Platform/Window/FakeWindow.h"
-
-namespace sw
-{
-    /** @struct FramePacerTestAccess @brief `FramePacer` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct FramePacerTestAccess
-    {
-        static FramePacingState     resolve( const FramePacingInputs& inputs, FramePacingRequest request, uint32 editorQuietFrames ) { return FramePacer::resolve( inputs, request, editorQuietFrames ); }
-        static MonotonicNanoseconds computeBackgroundDeadline( MonotonicNanoseconds frameStart, int32 frameRateLimit ) { return FramePacer::computeBackgroundDeadline( frameStart, frameRateLimit ); }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestFramePacer )
 
@@ -25,6 +16,16 @@ using namespace sw;
 
 namespace
 {
+    /** @struct FramePacerTestAccess @brief `FramePacer` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct FramePacerTestAccess
+    {
+        static constexpr const utf8* kResolve = "resolve";
+        static constexpr const utf8* kComputeBackgroundDeadline = "computeBackgroundDeadline";
+
+        static FramePacingState     resolve( const FramePacingInputs& inputs, FramePacingRequest request, uint32 editorQuietFrames ) { return test::ReflectedMethod<FramePacingState( const FramePacingInputs&, FramePacingRequest, uint32 )>::callStatic<FramePacer>( kResolve, inputs, request, editorQuietFrames ); }
+        static MonotonicNanoseconds computeBackgroundDeadline( MonotonicNanoseconds frameStart, int32 frameRateLimit ) { return test::ReflectedMethod<MonotonicNanoseconds( MonotonicNanoseconds, int32 )>::callStatic<FramePacer>( kComputeBackgroundDeadline, frameStart, frameRateLimit ); }
+    };
+
     FramePacingInputs makeInputs( bool bAutomationRun, bool bListenHost, bool bMinimized, bool bFocused )
     {
         FramePacingInputs inputs;

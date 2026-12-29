@@ -169,8 +169,6 @@ namespace sw
         void onUnregister( GameObjectManager& manager ) override;
 
     private:
-        friend struct GameStateComponentTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 이 컴포넌트가 있는 씬의 열린 판 상태입니다(`findOpen`). 없으면 nullptr 입니다. */
         const GameStateComponent* findOpenInOwnScene() const;
         /** @brief 날씨를 지금 판의 카탈로그에 다시 묶습니다. */
@@ -181,7 +179,8 @@ namespace sw
          * @brief @p component 와 같은 오브젝트의 판 상태를 찾아 엽니다. 디렉터의 `startGame` 이 부릅니다. 판 상태가 없거나 설정이 거절되면 오류를 남기고 nullptr 입니다.
          * @param outResult 새 판의 시작값을 넣을 첫 디렉터인지 볼 때 쓰며(`Fresh`), 실패하면 `Refused` 입니다.
          */
-        [[nodiscard]] static GameStateComponent* openOnOwner( const Component& component, const GameStateDesc& settings, GameStateInitResult& outResult );
+        [[nodiscard]] FUNCTION( DevOnly )
+        static GameStateComponent* openOnOwnerWithResult( const Component& component, const GameStateDesc& settings, GameStateInitResult& outResult );
 
     private:
         PROPERTY( RuntimeState )

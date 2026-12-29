@@ -89,9 +89,11 @@ namespace sw
      *          거절된 값은 위젯이 설정 값으로 돌아간다). 다른 곳의 변경(되돌리기, 기본값, 확인 카운트다운의 자동 되돌림)은 변경 통보로 받고, 리스너는
      *          이 집합(곧 화면)이 지워질 때 해제한다. 게임 스레드에서만 쓴다.
      */
+    REFLECT( DevOnly )
     class SW_API UIBindingManager final : public IUIViewModelListener
     {
     public:
+        REFLECT_BODY( DevOnly );
         explicit UIBindingManager( UIScreen& screen );
         ~UIBindingManager() override;
         UIBindingManager( const UIBindingManager& )            = delete;
@@ -116,8 +118,6 @@ namespace sw
         uint32 getPolledCount() const { return _polledCount; }
 
     private:
-        friend struct UIBindingManagerTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @struct ActiveBinding @brief 연결된 바인딩 하나입니다. 해석해 둔 식, 위젯 필드 경로, 소스 경로를 가집니다. */
         struct ActiveBinding
         {
@@ -159,7 +159,8 @@ namespace sw
         void onSettingEvent( const UserSettingEvent& event );
 
     private:
-        vector<ActiveBinding>  _listBinding;
+        vector<ActiveBinding> _listBinding;
+        PROPERTY( NoSave )
         vector<string>         _listError;
         UIScreen*              _pScreen;
         UIViewModel*           _pViewModel;

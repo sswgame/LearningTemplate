@@ -241,7 +241,7 @@ namespace sw
         return {};
     }
 
-    expected<void> ReflectionProbeAsset::filterRoughnessLevels( uint32 sampleCount, uint32 mipCount )
+    expected<void> ReflectionProbeAsset::filterOwnRoughnessLevels( uint32 sampleCount, uint32 mipCount )
     {
         expected<void> valid = ValidationContext::validateToExpected( *this, {} );
         if ( valid.has_value() == false )
@@ -368,7 +368,7 @@ namespace sw
             }
         }
         // 단계 1 부터 — 단계 0 의 밉 사슬을 그 단계의 거칠기로 거른다.
-        return outData.filterRoughnessLevels( sampleCount, mipCount );
+        return outData.filterOwnRoughnessLevels( sampleCount, mipCount );
     }
 
     expected<void> OctahedralRadianceMap::assignBase( uint32 resolution, vector<float3>&& listTexel )

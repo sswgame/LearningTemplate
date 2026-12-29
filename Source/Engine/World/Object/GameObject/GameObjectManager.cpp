@@ -1097,7 +1097,7 @@ namespace sw
         return SubsystemSimulationChunks::restore( bytes, listSubsystem, context );
     }
 
-    ISceneFrameSystem* GameObjectManager::findFrameSystem( const hashed_string& key ) const
+    ISceneFrameSystem* GameObjectManager::findFrameSystemByKey( const hashed_string& key ) const
     {
         return _pState->_frameSystems.find( key );
     }
@@ -1107,14 +1107,14 @@ namespace sw
         return _pState->_frameSystems.add( key, std::move( pSystem ) );
     }
 
-    ISceneFrameSystem& GameObjectManager::attachFrameSystem( const hashed_string& key, unique_ptr<ISceneFrameSystem> pSystem )
+    ISceneFrameSystem& GameObjectManager::attachFrameSystem( const hashed_string& key, unique_ptr<ISceneFrameSystem>&& pSystem )
     {
         if ( _pState->_frameSystems.add( key, std::move( pSystem ) ) == false )
             FatalFormat::reportFatalError( "Frame system '%#' could not be attached (duplicate key, null, or access order conflict - see the error above)", key.c_str() );
         return *_pState->_frameSystems.findLast(); // 붙인 것은 끝에 선다
     }
 
-    void GameObjectManager::removeFrameSystem( const hashed_string& key )
+    void GameObjectManager::removeFrameSystemByKey( const hashed_string& key )
     {
         _pState->_frameSystems.remove( key );
     }

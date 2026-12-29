@@ -9,6 +9,8 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw::editor
 {
     /** @brief 복구 후보 한 줄입니다(값만). */
@@ -38,9 +40,11 @@ namespace sw::editor
     };
 
     /** @brief 복구 창의 ViewModel 입니다. 상태가 없다(후보는 `EditorAutosaveCommands` 가 든다). */
+    REFLECT( DevOnly )
     class RecoveredSceneViewModel
     {
     public:
+        REFLECT_BODY( DevOnly );
         /** @brief 복구 후보를 @p outState 에 채웁니다(비우고 채운다). */
         static void gather( RecoveredSceneViewState& outState );
         /** @brief 줄 @p rowIndex 의 사본 복원을 요청합니다(`EditorAutosaveCommands::requestRestore` — 여는 일은 게임 단계, 거절 이유는 그때 알린다). */
@@ -53,9 +57,8 @@ namespace sw::editor
         static void discardDocument( const RecoveredDocumentRow& row );
 
     private:
-        friend struct RecoveredSceneViewModelTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 사본을 쓴 시각 @p savedTicks 가 지금 @p nowTicks 에서 얼마나 지났는지 사람이 읽는 글로 냅니다(`FileUtil::getCurrentFileWriteTime` 눈금). 시각을 모르면 "-" 입니다. */
+        FUNCTION( DevOnly )
         static string formatSavedAge( int64 savedTicks, int64 nowTicks );
     };
 } // namespace sw::editor

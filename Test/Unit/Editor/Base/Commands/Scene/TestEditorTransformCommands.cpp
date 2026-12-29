@@ -10,20 +10,23 @@
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 
 #include "Framework/TestCaseRegistration.h"
-
-namespace sw::editor
-{
-    /** @struct EditorTransformCommandsTestAccess @brief `EditorTransformCommands` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct EditorTransformCommandsTestAccess
-    {
-        static string makeComponentPresetFileName( const Component* pComp, string_view presetName ) { return EditorTransformCommands::makeComponentPresetFileName( pComp, presetName ); }
-    };
-} // namespace sw::editor
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestEditorTransformCommands )
 
 using namespace sw;
 using namespace sw::editor;
+
+namespace
+{
+    /** @struct EditorTransformCommandsTestAccess @brief `EditorTransformCommands` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct EditorTransformCommandsTestAccess
+    {
+        static constexpr const utf8* kMakeComponentPresetFileName = "makeComponentPresetFileName";
+
+        static string makeComponentPresetFileName( const Component* pComp, string_view presetName ) { return test::ReflectedMethod<string( const Component*, string_view )>::callStatic<EditorTransformCommands>( kMakeComponentPresetFileName, pComp, presetName ); }
+    };
+} // namespace
 
 /**
  * @brief [EditorTransformCommandsTest] 경로 글자가 든 프리셋 이름은 파일 이름을 만들지 않고 저장도 거절한다. 이름을 그대로 이으면 "../x" 가 프리셋 폴더 밖에 썼다

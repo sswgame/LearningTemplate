@@ -17,16 +17,7 @@
 #include "Framework/TestWait.h"
 #include "Framework/ThreadTestAccess.h"
 #include "Unit/Core/File/FileSessionTestAccess.h"
-
-namespace sw::editor
-{
-    /** @struct EditorFileTransactionTestAccess @brief `EditorFileTransaction` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct EditorFileTransactionTestAccess
-    {
-        static const AbsolutePath&                        getJournalPath( const EditorFileTransaction& self ) { return self._journalPath; }
-        static const vector<EditorFileTransaction::Step>& getSteps( const EditorFileTransaction& self ) { return self._listStep; }
-    };
-} // namespace sw::editor
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
 SW_TEST_FILE_BEGIN( TestEditorFileTransaction )
 
@@ -35,6 +26,16 @@ using namespace sw::editor;
 
 namespace
 {
+    /** @struct EditorFileTransactionTestAccess @brief `EditorFileTransaction` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct EditorFileTransactionTestAccess
+    {
+        static constexpr const utf8* kJournalPathField = "_journalPath";
+        static constexpr const utf8* kListStepField = "_listStep";
+
+        static const AbsolutePath&                        getJournalPath( const EditorFileTransaction& self ) { return test::ReflectedFieldRead::readReference<AbsolutePath>( self, kJournalPathField ); }
+        static const vector<EditorFileTransaction::Step>& getSteps( const EditorFileTransaction& self ) { return test::ReflectedFieldRead::readReference<vector<EditorFileTransaction::Step>>( self, kListStepField ); }
+    };
+
     struct EditorFileTransactionTestInternal
     {
         /** @brief 파일의 글입니다. 없으면 빈 글입니다. */

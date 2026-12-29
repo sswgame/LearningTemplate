@@ -15,6 +15,7 @@
 #include "Core/Container/vector.h"
 
 #include "Foundation/Reflection/ReflectionEnumMacros.h"
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {
@@ -60,9 +61,11 @@ namespace sw
      *          주인이 사라질 때 `untrack` 해야 한다. 묻기(콜백)는 잠금 밖에서 한다(잎 잠금 규칙). 대신 `untrack` 는 그 주인을 묻는 중이면 끝날 때까지 기다려,
      *          묻는 동안 주인이 사라지지 않는다. 그래서 콜백 안에서 같은 주인을 `untrack` 하면 교착이다.
      */
+    REFLECT( DevOnly )
     class SW_API MaterialPendingLoadTracker
     {
     public:
+        REFLECT_BODY( DevOnly );
         /** @brief 주인의 늦은 일이 끝났는지입니다. */
         ENUM()
         enum class PollResult : uint8
@@ -79,15 +82,17 @@ namespace sw
         /** @brief 지켜보는 주인마다 묻고, 끝난 주인을 @p log 에 적은 뒤 뺍니다. @return 끝난 주인 수. */
         uint32 pollAll( MaterialChangeLog& log );
 
-    private:
-        friend struct MaterialPendingLoadTrackerTestAccess; ///< 테스트만 비공개 멤버를 본다
-
+    public:
         struct Entry
         {
             void*        _pOwner{ nullptr };
             PollFunction _poll{ nullptr };
         };
-        mutable SpinLock         _lock;
+
+    private:
+        PROPERTY( NoSave )
+        mutable SpinLock _lock;
+        PROPERTY( NoSave )
         vector<Entry> _listEntry SW_GUARDED_BY( _lock );
         const void* _pPolling    SW_GUARDED_BY( _lock ){ nullptr }; ///< 지금 잠금 밖에서 묻는 주인(`pollAll` 은 한 스레드만 부른다)
         atomic<uint32>           _pollEndCount{ 0 };                ///< 묻기 하나가 끝날 때마다 오른다. `untrack` 가 이 워드에서 잠든다(`Futex`)

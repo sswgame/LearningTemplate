@@ -24,6 +24,9 @@
 
 #include "Game/Framework/Runtime/Online/Identity/AccountIdentity.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceStore.h"
+#include "Game/Framework/Runtime/Online/Store/Server/ServiceTTLRule.h"
+
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {
@@ -31,7 +34,6 @@ namespace sw
     class ServiceCommitAttempt;
     struct OnlineServerKitContext;
     struct OnlineServerKitEntry;
-    struct ServiceTTLRule;
 
     /** @brief 멱등 요청 하나를 가리키는 값입니다(주인 · 범위 · 키 · 지문). `findReply` 와 `commit` 이 같은 값을 받아 두 호출의 칸이 어긋날 수 없다. */
     struct ServiceIdempotentRequest
@@ -43,8 +45,10 @@ namespace sw
     };
 
     /** @brief 멱등 기록 도우미입니다. 저장소 스레드(`ServiceStoreJob::run` 안)에서 씁니다. */
+    REFLECT( DevOnly )
     struct SW_ONLINE_CORE_SERVER_API ServiceIdempotency
     {
+        REFLECT_BODY( DevOnly );
         static constexpr int32 kCommitWriteCount = 2; ///< `commit` 이 트랜잭션에 더하는 쓰기(기록 · TTL 색인 줄). 쓰기 상한을 셈하는 쪽이 본다
 
         /** @brief 이미 처리한 요청이면 Ok 와 그때의 응답, 처음이면 NotFound, 같은 키로 지문이 다른 요청이면 Invalid 입니다. */
@@ -66,11 +70,12 @@ namespace sw
         [[nodiscard]] static expected<void> addTTLRule( OnlineServerKitContext& context, const OnlineServerKitEntry& entry );
 
     private:
-        friend struct ServiceIdempotencyTestAccess; ///< 테스트만 비공개 멤버를 본다
-
-        static const ServiceOpaqueTable& getTable();       ///< "service_idempotency"
-        static const ServiceIndexTable&  getExpiryTable(); ///< "service_idempotency_expiry" — TTL 색인 `<쓴 시각 16 진>/<기록 키>`
+        FUNCTION( DevOnly )
+        static const ServiceOpaqueTable& getTable(); ///< "service_idempotency"
+        FUNCTION( DevOnly )
+        static const ServiceIndexTable& getExpiryTable(); ///< "service_idempotency_expiry" — TTL 색인 `<쓴 시각 16 진>/<기록 키>`
         /** @brief 기록의 TTL 규칙입니다(색인 `service_idempotency_expiry`). */
+        FUNCTION( DevOnly )
         static ServiceTTLRule makeTTLRule( Duration expireAfter );
     };
 } // namespace sw

@@ -154,8 +154,6 @@ namespace sw
         }
 
     private:
-        friend struct ServiceRecordUtilTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 레코드 머리의 판을 읽습니다(`SerializeWriteParams::versioned` 가 쓴 머리와 같은 배치). 머리가 잘렸으면 false 입니다. */
         static bool readVersionHeader( const vector<uint8>& bytes, uint32& outVersion )
         {

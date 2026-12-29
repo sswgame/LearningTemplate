@@ -24,15 +24,7 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Foundation/Network/LoopbackStreamNetwork.h"
 #include "Unit/Game/Framework/Runtime/Online/Server/OnlineConfigTestKitConfig.h"
-
-namespace sw
-{
-    /** @struct OnlineServerRuntimeTestAccess @brief `OnlineServerRuntime` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct OnlineServerRuntimeTestAccess
-    {
-        static void collectKitNames( const OnlineServerRuntime& self, vector<string>& outListName ) { self.collectKitNames( outListName ); }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestOnlineServerRuntime )
 
@@ -43,6 +35,14 @@ using namespace sw;
 
 namespace
 {
+    /** @struct OnlineServerRuntimeTestAccess @brief `OnlineServerRuntime` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct OnlineServerRuntimeTestAccess
+    {
+        static constexpr const utf8* kCollectKitNames = "collectKitNames";
+
+        static void collectKitNames( const OnlineServerRuntime& self, vector<string>& outListName ) { test::ReflectedMethod<void( vector<string>& )>::call( self, kCollectKitNames, outListName ); }
+    };
+
     /** @brief 키트가 남기는 사건 줄입니다. 픽스처가 케이스 앞뒤로 비운다(케이스 순서는 섞인다). */
     vector<string>& getKitEventLog()
     {

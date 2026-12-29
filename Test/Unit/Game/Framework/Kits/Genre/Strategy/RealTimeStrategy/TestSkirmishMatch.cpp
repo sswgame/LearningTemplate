@@ -10,15 +10,7 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Game/Framework/Kits/Genre/Strategy/RealTimeStrategy/RTSTestWorld.h"
-
-namespace sw
-{
-    /** @struct SkirmishMatchTestAccess @brief `SkirmishMatch` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct SkirmishMatchTestAccess
-    {
-        static bool isMatchEnded( const SkirmishMatch& self ) { return self.isMatchEnded(); }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestSkirmishMatch )
 
@@ -26,6 +18,14 @@ using namespace sw;
 
 namespace
 {
+    /** @struct SkirmishMatchTestAccess @brief `SkirmishMatch` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct SkirmishMatchTestAccess
+    {
+        static constexpr const utf8* kIsMatchEnded = "isMatchEnded";
+
+        static bool isMatchEnded( const SkirmishMatch& self ) { return test::ReflectedMethod<bool()>::call( self, kIsMatchEnded ); }
+    };
+
     constexpr const utf8* kSkirmishUnitXML = R"(
   <Unit id="minerals" name="minerals" type="Resource" resource="Minerals" amount="1500" footprint="1"/>
   <Unit id="rich_minerals" name="rich_minerals" type="Resource" resource="Minerals" amount="900" footprint="1"/>

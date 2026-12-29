@@ -13,6 +13,7 @@
 #include "Core/String/fixed_string.h"
 
 #include "Foundation/Reflection/ReflectionEnumMacros.h"
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {
@@ -80,9 +81,11 @@ namespace sw::editor
      *          재귀로 다시 물었다. 그래서 루트 순서와 필터 결과는 구조 세대 · 태그 세대 · 필터 글이 바뀔 때만 다시 짓고(`refresh`), 행 목록은 그때와 펼침이 바뀔 때만 다시 편다.
      *          언리얼 아웃라이너도 트리를 이벤트로 고친다. 오브젝트는 해체 전에 늘 구조 세대를 올리고(`GameObjectRegistry::destroyGameObject`), 그리기 전에 세대를 먼저 본다.
      */
+    REFLECT( DevOnly )
     class HierarchyRowTree
     {
     public:
+        REFLECT_BODY( DevOnly );
         /** @brief 부모가 없는 행의 `_parentRow` 입니다. */
         static constexpr uint32 kNoRow = 0xFFFFFFFFu;
 
@@ -130,8 +133,6 @@ namespace sw::editor
         uint32 findRowAtOffset( float32 offset, const HierarchyRowMetrics& stride ) const;
 
     private:
-        friend struct HierarchyRowTreeTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 루트부터 행을 다시 폅니다. */
         void rebuildRows();
         /** @brief 오브젝트 행과, 펼쳤으면 그 자식 오브젝트 · 컴포넌트 행을 더합니다. */
@@ -143,6 +144,7 @@ namespace sw::editor
         /** @brief 필터가 꺼져 있거나, 이 오브젝트나 후손이 필터에 걸렸으면 true 입니다. */
         bool isRowVisible( const GameObject* pObject ) const;
         /** @brief @p row 행의 위쪽 높이 위치입니다(트리 맨 위부터, @p row 가 행 수면 마지막 행의 아래 끝). */
+        FUNCTION( DevOnly )
         float32 computeRowOffset( uint32 row, const HierarchyRowMetrics& stride ) const;
 
     private:

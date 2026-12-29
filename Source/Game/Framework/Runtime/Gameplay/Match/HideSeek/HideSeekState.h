@@ -11,11 +11,15 @@
 
 #include "Game/Framework/Runtime/Gameplay/Match/TeamAttitude.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw
 {
     /** @brief 한 라운드의 시간과 끝 판정입니다. */
+    REFLECT( DevOnly )
     struct HideSeekState
     {
+        REFLECT_BODY( DevOnly );
         static constexpr int32 kSeekerTeam = 0;
         static constexpr int32 kHiderTeam  = 1;
 
@@ -69,8 +73,7 @@ namespace sw
         }
 
     private:
-        friend struct HideSeekStateTestAccess; ///< 테스트만 비공개 멤버를 본다
-
+        FUNCTION( DevOnly )
         bool isOver() const { return _winner != kNoTeam; }
     };
 } // namespace sw

@@ -25,6 +25,7 @@
 #include "Engine/Gameplay/Behavior/ConditionExpr.h"
 
 #include "Foundation/Reflection/ReflectionEnumMacros.h"
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {
@@ -178,9 +179,11 @@ namespace sw
      * @brief 엔진의 태그 값과 축 표입니다. 넣는 쪽은 게임 스레드, 읽는 쪽은 로드 워커라 잠금으로 지킵니다. 값이 바뀌면 그 태그에 기댄 에셋을 다시 읽기 기록(`AssetComposition`)에 알립니다.
      * @details 예전에는 함수 정적 상태(감춘 싱글턴)였다 — 엔진을 다시 세워도 남고 테스트가 서로 섞였다. 축 표 · 조건 컴파일처럼 상태가 없는 것만 정적이다.
      */
+    REFLECT( DevOnly )
     class SW_API AssetTags final
     {
     public:
+        REFLECT_BODY( DevOnly );
         static constexpr const utf8* kConditionName = "assetTag"; ///< 그냥 이름을 받는 조건. 축 · 값은 인자 칸(`AssetTagName`)이 읽을 때 대조한다
         static constexpr utf8        kSeparator     = '.';        ///< 축과 값을 가른다
 
@@ -243,8 +246,6 @@ namespace sw
         [[nodiscard]] static bool compileTest( string_view text, string_view sourceName, AssetTagTest& outTest );
 
     private:
-        friend struct AssetTagsTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 더한 값 하나입니다(`addAxisValues` 의 구독이 소유한다). */
         struct Contribution
         {
@@ -263,6 +264,7 @@ namespace sw
         /** @brief 켜진 태그(`_tags`)를 넣어 둔 태그와 더한 몫의 합집합으로 다시 만들고 바뀐 태그를 돌려줍니다. */
         [[nodiscard]] vector<string> rebuildTags() SW_REQUIRES_LOCK( _mutex );
         /** @brief 태그 집합을 통째로 바꾸고 앞의 것을 돌려줍니다. 테스트가 문맥을 세우고 되돌릴 때 씁니다 — 바뀐 태그를 쓴 에셋은 다시 읽을 목록에 오른다. */
+        FUNCTION( DevOnly )
         AssetTagSet exchange( const AssetTagSet& tags );
 
     private:

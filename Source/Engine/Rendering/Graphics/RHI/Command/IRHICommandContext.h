@@ -9,6 +9,7 @@
 #include "Engine/Rendering/Graphics/RHI/Pipeline/RHIThreadGroupSize.h"
 
 #include "Foundation/Reflection/ReflectionEnumMacros.h"
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {
@@ -67,9 +68,11 @@ namespace sw
      *          예전에는 백엔드마다 따로 지켜, Vulkan 만 패스 안의 업로드가 패스를 닫고 그 뒤 드로우를 조용히 버렸고(에디터 UI 가 화면에서 사라졌다) DX11 · DX12 · GL 은
      *          같은 위반이 그냥 지나가 시나리오가 놓쳤다. 이제 어느 백엔드로 돌려도 같은 위반이 같은 오류다. `beginCommandList` · `endCommandList` 는 리스트 쪽에만 뜻이 있다.
      */
+    REFLECT( DevOnly )
     class SW_API IRHICommandContext : public IRHICommandList
     {
     public:
+        REFLECT_BODY( DevOnly );
         IRHICommandContext();
         ~IRHICommandContext() override                             = default;
         IRHICommandContext( const IRHICommandContext& )            = delete;
@@ -257,8 +260,6 @@ namespace sw
         void markBindingsDirty();
 
     private:
-        friend struct IRHICommandContextTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         // 컴퓨트 레지스터 번호 걸기 — 기반(`IRHIPassCommandList`)에서도 private 이다(`ComputeShaderBindings` 만 부른다)
         void bindComputeConstantBuffer( RHIBufferSRVIndex constantBufferIndex, uint32 slot ) final;
         void bindComputeStructuredBuffer( RHIBufferSRVIndex index, uint32 slot ) final;
@@ -332,7 +333,8 @@ namespace sw
          * @brief @p next 가 열린 채 남은 @p open 을 이어 그릴 수 있으면 true 입니다 — 같은 첨부(밉 · 면) · 크기 · 스왑체인이고, 저장 동작이 같거나 @p next 가 버리며(DontCare), @p next 의 로드가 모두 Load · DontCare 다.
          * @details Clear 는 패스를 새로 열어야 한다(패스 안 지우기는 백엔드마다 다르다). 열 때 버리기로 정한 첨부를 뒤 패스가 저장하려 하면 끝 동작이 뒤 패스의 뜻과 어긋난다.
          */
-        [[nodiscard]] static bool canResumeRenderPass( const RHIRenderPassInfo& open, const RHIRenderPassInfo& next );
+        [[nodiscard]] FUNCTION( DevOnly )
+        static bool canResumeRenderPass( const RHIRenderPassInfo& open, const RHIRenderPassInfo& next );
 
     protected:
         /** @brief 이어 그리려고 열어 둔 네이티브 패스를 닫은 뒤 기록을 닫습니다(`endCommandListNative`). 열린 네이티브 패스를 안고 닫힌 리스트는 낼 수 없다. */

@@ -90,9 +90,11 @@ namespace sw
      *          서브시스템 `Telemetry`(Client 대상): 엔진 · 게임 스키마를 읽고 스풀 폴더(사용자 설정 파일 옆 `telemetry/`)로 서며 동의를 사용자 설정에 묶습니다.
      *          지난 크래시 묶기는 여기서 하지 않는다(`CrashReportStartupSubsystem`) — 텔레메트리가 서지 못해도 크래시는 묶인다.
      */
+    REFLECT( DevOnly )
     class SW_API TelemetrySubsystem : public Subsystem
     {
     public:
+        REFLECT_BODY( DevOnly );
         static constexpr const utf8* kConsentSettingID  = "telemetry.enabled";
         static constexpr const utf8* kSceneSummaryEvent = "perf.sceneSummary";
         static constexpr const utf8* kSessionStartEvent = "session.start";
@@ -143,8 +145,6 @@ namespace sw
         TelemetryStats getStats() const;
 
     private:
-        friend struct TelemetrySubsystemTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         TelemetryRecordResult recordLocked( const TelemetryEvent& event ) SW_REQUIRES_LOCK( _mutex );
         bool                  isEventSampledLocked( const TelemetryEventDef& def, uint32 occurrence ) const SW_REQUIRES_LOCK( _mutex );
         string                makeEventLineLocked( const TelemetryEvent& event, const TelemetryEventDef& def ) const SW_REQUIRES_LOCK( _mutex );
@@ -162,17 +162,22 @@ namespace sw
         /** @brief 사용자 설정 `kConsentSettingID` 를 동의로 씁니다 — 지금 값을 읽고, 적용 · 되돌리기 · 로드 통보마다 다시 읽습니다. */
         void linkConsentSetting( UserSettingsSubsystem& settings ) { _consentSettingListener.link( settings ); }
         /** @brief 스풀 폴더 · 문맥을 정하고 섭니다. 동의는 꺼진 채로 시작합니다. 폴더의 지난 스풀 파일을 닫힌 파일로 이어 받습니다(부른 스레드에서 폴더를 읽는다). */
+        FUNCTION( DevOnly )
         void initialize( const AbsolutePath& spoolFolder, const TelemetryContext& context );
         /** @brief 동의가 켜져 있으면 장면 요약 · `session.end` 를 남기고 쓰고, 지금 파일을 닫아 올립니다. 스풀 워커가 그 일을 마칠 때까지 기다립니다. 설정 구독을 뗍니다. */
+        FUNCTION( DevOnly )
         void shutdown();
         /**
          * @brief 동의를 정합니다. 켜지면 `session.start` 를 남깁니다. 꺼지면 쓰지 않은 묶음 · 장면 시간을 지우고 스풀 파일 지우기를 스풀 워커에 넘깁니다
          *        (이미 꺼져 있어도 남은 파일을 지운다 — 동의 없이 보낼 것이 남지 않는다). 앞서 넘긴 쓰기가 먼저 끝나고 지우기가 그 뒤에 온다.
          */
+        FUNCTION( DevOnly )
         void setConsent( bool bEnabled );
         /** @brief 세션 시계를 흘리고 flush 시간이 되면 씁니다(게임 스레드). 실제 시간이라 일시정지 · 배율과 상관없이 flush 와 올리기 물러서기가 흐른다. */
+        FUNCTION( DevOnly )
         void update( RealSeconds deltaTime );
         /** @brief 장면 @p sceneID(경로 · 이름)의 프레임 하나입니다. 성능 요약은 실제 프레임 시간이어야 해서 게임 시간을 받지 않는다. 동의가 꺼져 있으면 아무것도 하지 않습니다. */
+        FUNCTION( DevOnly )
         void recordFrame( string_view sceneID, RealSeconds frameTime );
 
     private:
@@ -180,14 +185,17 @@ namespace sw
         void onModuleBuildChanged( string_view /*moduleName*/ ) { refreshBuildID(); }
 
     private:
-        mutable mutex                       _mutex; ///< 게임 쪽 — 메모리 상태만 지킨다(쥔 채 I/O 를 하지 않는다)
-        TelemetrySchema                     _schema;
-        OnceInit<TelemetryContext>          _context;                ///< initialize 가 한 번 정한다(shutdown 이 비운다). 스풀은 `begin` 이 받은 사본을 쓴다
-        TelemetryStats _stats               SW_GUARDED_BY( _mutex ); ///< 기록 쪽 계수(recorded)
-        TelemetryFrameHistogram _frames     SW_GUARDED_BY( _mutex );
-        ConsentSettingListener<bool>        _consentSettingListener;   ///< 동의 설정 `kConsentSettingID` → `setConsent`(`linkConsentSetting` ~ `shutdown`)
-        Subscription                        _moduleImagesSubscription; ///< 모듈 이미지 변경 구독(`ModulePhase::ImagesChanged` → `onModuleBuildChanged`)
-        vector<string> _listPendingLine     SW_GUARDED_BY( _mutex );
+        PROPERTY( NoSave )
+        mutable mutex _mutex; ///< 게임 쪽 — 메모리 상태만 지킨다(쥔 채 I/O 를 하지 않는다)
+        PROPERTY( NoSave )
+        TelemetrySchema                 _schema;
+        OnceInit<TelemetryContext>      _context;                ///< initialize 가 한 번 정한다(shutdown 이 비운다). 스풀은 `begin` 이 받은 사본을 쓴다
+        TelemetryStats _stats           SW_GUARDED_BY( _mutex ); ///< 기록 쪽 계수(recorded)
+        TelemetryFrameHistogram _frames SW_GUARDED_BY( _mutex );
+        ConsentSettingListener<bool>    _consentSettingListener;   ///< 동의 설정 `kConsentSettingID` → `setConsent`(`linkConsentSetting` ~ `shutdown`)
+        Subscription                    _moduleImagesSubscription; ///< 모듈 이미지 변경 구독(`ModulePhase::ImagesChanged` → `onModuleBuildChanged`)
+        vector<string> _listPendingLine SW_GUARDED_BY( _mutex );
+        PROPERTY( NoSave )
         vector<uint32> _listEventOccurrence SW_GUARDED_BY( _mutex ); ///< 스키마 사건마다 기록을 시도한 수(사건 표본의 열쇠)
         OnceInit<AbsolutePath>              _spoolFolder;            ///< initialize 가 한 번 정한다(shutdown 이 비운다). 스풀은 `begin` 이 받은 사본을 쓴다
         string _currentScene                SW_GUARDED_BY( _mutex );

@@ -17,13 +17,14 @@
 
 #include "Engine/Network/HTTP/HTTPMessageParser.h"
 
+#include "Game/Framework/Kits/Feature/Online/Account/Server/Platform/IPlatformLoginProvider.h"
+
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {
     class HTTPClient;
     class INetSecurityProvider;
-    class IPlatformLoginProvider;
     class OnlineProviderClients;
 
     struct OnlineProviderEntry;
@@ -57,8 +58,10 @@ namespace sw
      * @details `https://` 주소(JWKS, 프로필 API, 애플의 교환 · 철회)의 호스트마다 클라이언트 TLS 컨텍스트를 만들고 서버 체인을 신뢰 파일(CA 번들 PEM)로 검증한다.
      *          `https://` 주소가 있는데 신뢰 파일이 없으면 오류다. 개발용 인증서로 조용히 바꾸면 실제 제공자에 닿지 못한 채 기동이 끝나기 때문이다.
      */
+    REFLECT( DevOnly )
     struct SW_KIT_SERVER_API PlatformLoginProviderConfig
     {
+        REFLECT_BODY( DevOnly );
         using Provider = IPlatformLoginProvider;
 
         static constexpr const utf8* kProvidersOption = "_platformProvidersFile";
@@ -106,12 +109,12 @@ namespace sw
         [[nodiscard]] string_view getProviderName() const { return _name; }
 
     private:
-        friend struct PlatformLoginProviderConfigTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         // 설정에서 제공자를 만들고 설정 목록을 읽는 팩토리입니다.
         /** @brief 설정으로 공통 구현을 만듭니다. @p pHTTPClient 는 빌려 쓰며 이 제공자만 응답을 회수합니다. 응답을 다른 쪽과 나누지 않습니다. 설정이 틀리면 nullptr 을 반환합니다. */
+        FUNCTION( DevOnly )
         static unique_ptr<IPlatformLoginProvider> create( const PlatformLoginProviderConfig& settings, INetSecurityProvider* pProvider, HTTPClient* pHTTPClient );
         /** @brief 설정을 쓸 수 있으면 true 입니다. 이름 규칙과 방식별 필수 항목을 검사합니다. */
+        FUNCTION( DevOnly )
         static bool isValidSettings( const PlatformLoginProviderConfig& settings );
     };
 } // namespace sw

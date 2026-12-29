@@ -154,9 +154,11 @@ namespace sw::editor
      * @class ModelImportConfig
      * @brief ModelImportConfig.json 의 `rules` 배열을 읽습니다. 한 원본에는 규칙이 하나만 맞아야 하고(순서는 뜻이 없다), 둘 이상 맞으면 오류입니다.
      */
+    REFLECT( DevOnly )
     class ModelImportConfig
     {
     public:
+        REFLECT_BODY( DevOnly );
         ModelImportConfig();
         ~ModelImportConfig() = default;
 
@@ -180,22 +182,23 @@ namespace sw::editor
 
     private:
         /** @brief 글에서 설정을 읽습니다. 글은 JSON 입니다. 모르는 키 · 값, 숫자 세 개가 아닌 `translation`, 객체가 아닌 규칙도 오류입니다. */
-        [[nodiscard]] bool load( string_view text );
+        [[nodiscard]] FUNCTION( DevOnly )
+        bool load( string_view text );
         /**
          * @brief 원본 id(예: "raw/game/x/models/a.glb")에 맞는 규칙을 반환합니다. 맞는 규칙이 없으면 기본 규칙(`_bMatched` 거짓)입니다.
          * @details 규칙 둘 이상이 맞으면 순서로 고르지 않고 `_error` 를 채웁니다. 호출부는 오류를 전해야 합니다(`[[nodiscard]]`).
          */
-        [[nodiscard]] ModelImportRuleMatch findMatchingRule( string_view relativePath ) const;
+        [[nodiscard]] FUNCTION( DevOnly )
+        ModelImportRuleMatch findMatchingRule( string_view relativePath ) const;
 
     private:
-        friend struct ModelImportConfigTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 칸을 읽은 규칙의 LOD 순서 · 경로 조건 · 코덱 이름을 보고, 경로 조건을 비교할 꼴로 다듬습니다. 규칙 파일과 서술의 예외가 함께 쓴다. 틀리면 오류를 남기고 false 입니다. */
         [[nodiscard]] static bool normalizeRule( ModelImportRule& inoutRule, string_view source );
 
         /** @brief 읽은 `lods` 의 비율이 단계마다 줄어드는지 봅니다(칸 · 범위는 `ModelImportLODRule` 의 PROPERTY 가 본다). 앞 단계보다 크거나 같으면 오류를 남기고 false 입니다. */
         [[nodiscard]] static bool validateLODOrder( const ModelImportRule& rule );
 
+        PROPERTY( NoSave )
         vector<ModelImportRule> _listRule;
     };
 } // namespace sw::editor

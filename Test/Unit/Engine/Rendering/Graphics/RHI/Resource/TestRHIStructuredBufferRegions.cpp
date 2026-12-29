@@ -5,20 +5,24 @@
 #include "Engine/Rendering/Graphics/RHI/Resource/RHIStructuredBuffer.h"
 
 #include "Framework/TestCaseRegistration.h"
-
-namespace sw
-{
-    /** @struct RHIStructuredBufferTestAccess @brief `RHIStructuredBuffer` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct RHIStructuredBufferTestAccess
-    {
-        static void coalesceDirtyRegions( vector<RHIBufferCopyRegion>& inoutListRegion, uint32 byteSize ) { RHIStructuredBuffer::coalesceDirtyRegions( inoutListRegion, byteSize ); }
-        static void collectChangedRegions( const void* pPrevious, uint32 previousCount, const void* pCurrent, uint32 currentCount, uint32 stride, vector<RHIBufferCopyRegion>& outListRegion ) { RHIStructuredBuffer::collectChangedRegions( pPrevious, previousCount, pCurrent, currentCount, stride, outListRegion ); }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestRHIStructuredBufferRegions )
 
 using namespace sw;
+
+namespace
+{
+    /** @struct RHIStructuredBufferTestAccess @brief `RHIStructuredBuffer` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct RHIStructuredBufferTestAccess
+    {
+        static constexpr const utf8* kCoalesceDirtyRegions = "coalesceDirtyRegions";
+        static constexpr const utf8* kCollectChangedRegions = "collectChangedRegions";
+
+        static void coalesceDirtyRegions( vector<RHIBufferCopyRegion>& inoutListRegion, uint32 byteSize ) { test::ReflectedMethod<void( vector<RHIBufferCopyRegion>&, uint32 )>::callStatic<RHIStructuredBuffer>( kCoalesceDirtyRegions, inoutListRegion, byteSize ); }
+        static void collectChangedRegions( const void* pPrevious, uint32 previousCount, const void* pCurrent, uint32 currentCount, uint32 stride, vector<RHIBufferCopyRegion>& outListRegion ) { test::ReflectedMethod<void( const void*, uint32, const void*, uint32, uint32, vector<RHIBufferCopyRegion>& )>::callStatic<RHIStructuredBuffer>( kCollectChangedRegions, pPrevious, previousCount, pCurrent, currentCount, stride, outListRegion ); }
+    };
+} // namespace
 
 /** @brief [RHIStructuredBufferRegionsTest] 같은 배열은 조각이 없고, 바뀐 원소 하나는 그 원소만의 조각입니다(원본 · 목적 오프셋이 같다). */
 SW_TEST_CASE( RHIStructuredBufferRegionsTest, SingleChangedElement )

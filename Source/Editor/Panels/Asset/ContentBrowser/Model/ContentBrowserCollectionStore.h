@@ -17,6 +17,8 @@
 #include "Core/Container/vector.h"
 #include "Core/CoreFwd.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw::editor
 {
     /** @brief 저장 검색 하나 — 검색 글과 종류 필터를 이름으로 다시 겁니다. */
@@ -67,9 +69,11 @@ namespace sw::editor
      * @class ContentBrowserCollectionStore
      * @brief 저장 검색 · 컬렉션 목록과 두 파일(로컬 · 공유)의 읽기 · 쓰기입니다. 이름은 범위(로컬 · 공유) 안에서 겹치지 않습니다.
      */
+    REFLECT( DevOnly )
     class ContentBrowserCollectionStore
     {
     public:
+        REFLECT_BODY( DevOnly );
         ContentBrowserCollectionStore();
 
         const vector<ContentBrowserSavedSearch>& getSavedSearches() const { return _listSavedSearch; }
@@ -105,8 +109,6 @@ namespace sw::editor
         static constexpr const utf8* kSharedFileName = "Config/Editor/ContentCollections.txt";
 
     private:
-        friend struct ContentBrowserCollectionStoreTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief `findCollection` 의 고칠 수 있는 짝입니다. */
         ContentBrowserCollection* findCollectionMutable( string_view name, bool bShared );
         /** @brief 한 범위의 파일을 읽습니다. 있는데 다 읽지 못했으면 오류를 남기고 false 입니다. */
@@ -120,11 +122,14 @@ namespace sw::editor
         /** @brief 밖에서 바뀐 디스크 글 @p diskText 에 바꾼 항목만 얹어 이 범위를 바꿉니다. 같은 항목을 밖에서도 고쳤거나 다 읽지 못하면 아무것도 바꾸지 않고 false 입니다. */
         [[nodiscard]] bool mergeOutsideChanges( string_view diskText, bool bShared );
         /** @brief 저장 검색을 지웁니다. 있었으면 true 입니다. */
+        FUNCTION( DevOnly )
         bool removeSearch( string_view name, bool bShared );
         /** @brief 한 범위(@p bShared)의 목록을 줄 텍스트로 만듭니다. */
+        FUNCTION( DevOnly )
         string toText( bool bShared ) const;
         /** @brief 줄 텍스트를 읽어 그 범위(@p bShared)의 목록을 바꿉니다. 다른 범위의 목록은 그대로 둡니다. 모르는 줄이 있으면 그 줄 말고는 읽고 false 입니다. */
-        [[nodiscard]] bool fromText( string_view text, bool bShared );
+        [[nodiscard]] FUNCTION( DevOnly )
+        bool fromText( string_view text, bool bShared );
 
     private:
         vector<ContentBrowserSavedSearch> _listSavedSearch;

@@ -5,6 +5,8 @@
 #pragma once
 #include "Game/Framework/Runtime/Base/Condition/GameFlags.h"
 
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
+
 #if defined( SW_SHIPPING )
     #error "GameFlagsTestAccess.h is test-only"
 #endif
@@ -14,6 +16,8 @@ namespace sw
     /** @struct GameFlagsTestAccess @brief `GameFlags` 의 비공개 함수와 값을 테스트에 엽니다. */
     struct GameFlagsTestAccess
     {
-        static void restoreEntries( GameFlags& self, const vector<GameFlagEntry>& listEntry ) { self.restoreEntries( listEntry ); }
+        static constexpr const utf8* kRestoreEntries = "restoreEntries";
+
+        static void restoreEntries( GameFlags& self, const vector<GameFlagEntry>& listEntry ) { test::ReflectedMethod<void( const vector<GameFlagEntry>& )>::call( self, kRestoreEntries, listEntry ); }
     };
 } // namespace sw

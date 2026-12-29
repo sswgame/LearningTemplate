@@ -108,7 +108,7 @@ namespace sw
         XMLFields::writeFieldText( root, rootShape, rootShape._name, name );
     }
 
-    bool MaterialXML::parsePropertyNode( XMLNode item, MaterialProperty& outProp )
+    bool MaterialXML::parsePropertyNode( const XMLNode& item, MaterialProperty& outProp )
     {
         // 칸은 스키마(`MaterialPropertyParams`)가 정한다 — 철자가 다른 속성(bSRGB · bHDR 처럼)이 조용히 기본값이 되지 않게 모르는 이름은 로드 오류다.
         // 읽지 못한 칸의 오류는 줄의 이름표(`<item name="…">`)가 어느 프로퍼티인지 적는다.

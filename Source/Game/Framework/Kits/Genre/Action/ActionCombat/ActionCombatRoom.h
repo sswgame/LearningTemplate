@@ -339,9 +339,8 @@ namespace sw
         };
 
     private:
-        friend struct ActionCombatRoomTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 이번 걸음(@p frameTime)의 쿨다운이 흐른 뒤 공격 입력이 먹으면 true 입니다(`update` 가 쿨다운을 먼저 흘린다). */
+        FUNCTION( DevOnly )
         bool isAttackReadyAfter( GameSeconds frameTime ) const { return _attackCooldown.getRemaining() <= frameTime.count(); }
 
     private:

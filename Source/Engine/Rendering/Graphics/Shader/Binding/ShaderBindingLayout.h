@@ -92,9 +92,11 @@ namespace sw
      * @class ShaderBindingLayout
      * @brief PSO 하나(VS+PS 혹은 CS)의 합쳐진 바인딩 레이아웃입니다. 이름과 레지스터로 조회합니다.
      */
+    REFLECT( DevOnly )
     class SW_API ShaderBindingLayout
     {
     public:
+        REFLECT_BODY( DevOnly );
         /** @brief 스테이지별 리플렉션 데이터를 합쳐 레이아웃을 만듭니다. */
         static ShaderBindingLayout make( const vector<pair<ShaderStage, const ShaderReflectionData*>>& listStageReflection );
 
@@ -135,8 +137,6 @@ namespace sw
         const vector<ShaderResourceBindOp>& getResourceBindOps() const { return _listResourceBindOp; }
 
     private:
-        friend struct ShaderBindingLayoutTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         void rebuildIndex();
         /** @brief 드로우마다 반복하던 계산을 여기서 한 번만 합니다(make 끝에서 부릅니다). */
         void computeBindPlan();
@@ -151,6 +151,7 @@ namespace sw
         uint8                                               _bUsesMaterialCb{ SW_FALSE };
         uint8                                               _bUsesMaterialData{ SW_FALSE };
         vector<ShaderResourceBindOp>                        _listResourceBindOp;
-        IdentityToken                                       _identity{ IdentityToken::make() }; ///< 만들 때 한 번 받는다(사본은 같은 내용이라 나눠 든다)
+        PROPERTY( NoSave )
+        IdentityToken _identity{ IdentityToken::make() }; ///< 만들 때 한 번 받는다(사본은 같은 내용이라 나눠 든다)
     };
 } // namespace sw

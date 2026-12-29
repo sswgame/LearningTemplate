@@ -56,8 +56,6 @@ namespace sw
         SW_SUBSYSTEM_SLOT( DebugOverlaySubsystem, Required, GameVisible );
 
     private:
-        friend struct DebugOverlaySubsystemTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 비웁니다. */
         void clear();
     };

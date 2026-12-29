@@ -7,19 +7,22 @@
 #include "Engine/Rendering/Visual/Component/DecalComponent.h"
 
 #include "Framework/TestCaseRegistration.h"
-
-namespace sw
-{
-    /** @struct DecalComponentTestAccess @brief `DecalComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct DecalComponentTestAccess
-    {
-        static float32 computeOpacityScale( const DecalComponent& self ) { return self.computeOpacityScale(); }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestDecalComponent )
 
 using namespace sw;
+
+namespace
+{
+    /** @struct DecalComponentTestAccess @brief `DecalComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct DecalComponentTestAccess
+    {
+        static constexpr const utf8* kComputeOpacityScale = "computeOpacityScale";
+
+        static float32 computeOpacityScale( const DecalComponent& self ) { return test::ReflectedMethod<float32()>::call( self, kComputeOpacityScale ); }
+    };
+} // namespace
 
 /** @brief [DecalComponentTest] 그리기 값의 역행렬은 상자 행렬의 역이고(상자 가운데가 로컬 원점), 노멀 텍스처가 없으면 노멀 칸을 끈다(평평하게 덮지 않는다) */
 SW_TEST_CASE( DecalComponentTest, DrawDataInvertsTheBoxAndDropsNormalWithoutTexture )

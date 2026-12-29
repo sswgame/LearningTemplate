@@ -41,6 +41,7 @@
 #include "Foundation/Network/NetAddress.h"
 #include "Foundation/Network/Transport/INetTransport.h"
 #include "Foundation/Network/Transport/NetEmulationTransport.h"
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {
@@ -283,9 +284,11 @@ namespace sw
      *     harness.removeClient( clientA );
      * @endcode
      */
+    REFLECT( DevOnly )
     class SW_DEV_GAME_API NetSimulationHarness
     {
     public:
+        REFLECT_BODY( DevOnly );
         NetSimulationHarness();
         ~NetSimulationHarness();
 
@@ -324,8 +327,6 @@ namespace sw
         Duration getTickInterval() const { return _settings._tickInterval; }
 
     private:
-        friend struct NetSimulationHarnessTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 엔드포인트 하나의 흉내 전송입니다. 월드가 떠나도 남아서 큐에 있는 패킷(끊김 알림)을 마저 내보냅니다. */
         struct Link
         {
@@ -340,20 +341,26 @@ namespace sw
         unique_ptr<NetSimulationWorld> createWorld( NetPeerRole role, int32 worldIndex, Link& link );
         void                           updateNetwork();
         /** @brief 클라이언트를 내보냅니다. 끊김 알림을 보내고 월드를 종료하며, 없는 번호면 아무것도 하지 않습니다. */
+        FUNCTION( DevOnly )
         void removeClient( int32 worldIndex );
         /** @brief 클라이언트 회선의 조건을 바꿉니다. 다음 송신부터 적용됩니다. */
+        FUNCTION( DevOnly )
         void setLinkConditions( int32 worldIndex, const NetSimulationLinkConditions& conditions );
         /** @brief 살아 있는 클라이언트 월드입니다. 없으면 nullptr 입니다. */
+        FUNCTION( DevOnly )
         NetSimulationWorld* findClient( int32 worldIndex ) const;
         /** @brief 고정 스텝 하나를 진행합니다. 순서는 파일 머리말과 같습니다. */
+        FUNCTION( DevOnly )
         void step();
 
     private:
-        NetSimulationDesc                      _settings;
-        SceneEngineSubsystems                  _services; ///< `initialize` 가 받은 묶음(빌림). 월드의 씬을 이것으로 짓는다
-        unique_ptr<LoopbackNetwork>            _pNetwork;
-        vector<unique_ptr<Link>>               _listLink;
-        unique_ptr<NetSimulationWorld>         _pServer;
+        NetSimulationDesc           _settings;
+        SceneEngineSubsystems       _services; ///< `initialize` 가 받은 묶음(빌림). 월드의 씬을 이것으로 짓는다
+        unique_ptr<LoopbackNetwork> _pNetwork;
+        vector<unique_ptr<Link>>    _listLink;
+        PROPERTY( NoSave )
+        unique_ptr<NetSimulationWorld> _pServer;
+        PROPERTY( NoSave )
         vector<unique_ptr<NetSimulationWorld>> _listClient; ///< 들어온 순서대로 보관한다
         INetSimulationGame*                    _pGame;
         MonotonicNanoseconds                   _time;

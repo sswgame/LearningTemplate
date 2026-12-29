@@ -63,8 +63,6 @@ namespace sw
         SW_DECLARE_STATE_IO_IN_PLACE();
 
     private:
-        friend struct StealthObserverComponentTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 한 걸음입니다(틱 뒤 — 남의 오브젝트를 읽고 고친다). */
         FUNCTION( DevOnly )
         void observe( GameObjectManager& manager );
@@ -81,6 +79,7 @@ namespace sw
         /** @brief 같은 오브젝트의 상호작용(해킹 · 차단기)이 끝났습니다. */
         void handleUsed( const GameObject& user );
         /** @brief 끕니다(카메라 해킹 · 차단기 · 제압). 끄면 감각 기억과 단계를 잊습니다. */
+        FUNCTION( DevOnly )
         void disable();
 
     private:

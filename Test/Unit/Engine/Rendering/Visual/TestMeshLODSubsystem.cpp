@@ -23,21 +23,27 @@
 #include "Unit/Engine/Rendering/Graphics/Mesh/MeshTestShapes.h"
 #include "Unit/Engine/Rendering/Graphics/View/LODTestView.h"
 #include "Unit/Engine/World/Object/GameObject/ObjectDestructionTestAccess.h"
-
-namespace sw
-{
-    /** @struct MeshLODSubsystemTestAccess @brief `MeshLODSubsystem` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct MeshLODSubsystemTestAccess
-    {
-        static optional<float32> computeAllowedError( const MeshLODSubsystem& self, const MeshComponent& component ) { return self.computeAllowedError( component ); }
-        static uint32            selectNextLOD( const MeshLODTable& levels, float32 allowedError, uint32 currentLOD, float32 refineHysteresis ) { return MeshLODSubsystem::selectNextLOD( levels, allowedError, currentLOD, refineHysteresis ); }
-        static uint64            fitSkinDeformBudget( vector<MeshLODSubsystem::SkinBudgetCandidate>& inoutListCandidate, uint64 budgetVertices, float32 refineHysteresis ) { return MeshLODSubsystem::fitSkinDeformBudget( inoutListCandidate, budgetVertices, refineHysteresis ); }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestMeshLODSubsystem )
 
 using namespace sw;
+
+namespace
+{
+    /** @struct MeshLODSubsystemTestAccess @brief `MeshLODSubsystem` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct MeshLODSubsystemTestAccess
+    {
+        static constexpr const utf8* kComputeAllowedError = "computeAllowedError";
+
+        static constexpr const utf8* kSelectNextLOD = "selectNextLOD";
+        static constexpr const utf8* kFitSkinDeformBudget = "fitSkinDeformBudget";
+
+        static optional<float32> computeAllowedError( const MeshLODSubsystem& self, const MeshComponent& component ) { return test::ReflectedMethod<optional<float32>( const MeshComponent& )>::call( self, kComputeAllowedError, component ); }
+        static uint32            selectNextLOD( const MeshLODTable& levels, float32 allowedError, uint32 currentLOD, float32 refineHysteresis ) { return test::ReflectedMethod<uint32( const MeshLODTable&, float32, uint32, float32 )>::callStatic<MeshLODSubsystem>( kSelectNextLOD, levels, allowedError, currentLOD, refineHysteresis ); }
+        static uint64            fitSkinDeformBudget( vector<MeshLODSubsystem::SkinBudgetCandidate>& inoutListCandidate, uint64 budgetVertices, float32 refineHysteresis ) { return test::ReflectedMethod<uint64( vector<MeshLODSubsystem::SkinBudgetCandidate>&, uint64, float32 )>::callStatic<MeshLODSubsystem>( kFitSkinDeformBudget, inoutListCandidate, budgetVertices, refineHysteresis ); }
+    };
+} // namespace
 
 // MeshLODSystemTest — 메시 LOD 고르기: 워커로 나눠 고르고 게임 스레드가 차례로 넣은 결과가 컴포넌트 하나씩 직렬로 고른 결과와 같다(nogpu).
 

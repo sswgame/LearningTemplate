@@ -11,19 +11,7 @@
 #include "Framework/TestWait.h"
 #include "Framework/ThreadTestAccess.h"
 #include "Unit/Game/Framework/Runtime/Base/SQL/FakeSQLDriver.h"
-
-namespace sw
-{
-    /** @struct SQLConnectionPoolTestAccess @brief `SQLConnectionPool` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct SQLConnectionPoolTestAccess
-    {
-        static int32 getWaiterCount( const SQLConnectionPool& self )
-        {
-            ScopedLock<mutex> lock{ self._mutex };
-            return self._waiterCount;
-        }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
 SW_TEST_FILE_BEGIN( TestSQLConnectionPool )
 
@@ -33,6 +21,19 @@ using namespace sw;
 
 namespace
 {
+    /** @struct SQLConnectionPoolTestAccess @brief `SQLConnectionPool` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct SQLConnectionPoolTestAccess
+    {
+        static constexpr const utf8* kMutexField = "_mutex";
+        static constexpr const utf8* kWaiterCountField = "_waiterCount";
+
+        static int32 getWaiterCount( const SQLConnectionPool& self )
+        {
+            ScopedLock<mutex> lock{ const_cast<mutex&>( test::ReflectedFieldRead::readReference<mutex>( self, kMutexField ) ) };
+            return test::ReflectedFieldRead::read<int32>( self, kWaiterCountField );
+        }
+    };
+
     /** @brief 일 하나가 지난 길입니다. 테스트가 들고 일이 채웁니다(완료 큐의 잠금을 지나 보인다). */
     struct PoolJobResult
     {

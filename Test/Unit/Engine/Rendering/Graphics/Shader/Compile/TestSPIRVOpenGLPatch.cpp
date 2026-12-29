@@ -5,20 +5,24 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Rendering/Graphics/Shader/Reflection/SPIRVTestBuilder.h"
-
-namespace sw
-{
-    /** @struct SPIRVOpenGLPatchTestAccess @brief `SPIRVOpenGLPatch` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct SPIRVOpenGLPatchTestAccess
-    {
-        static void nameStructMembers( vector<uint8>& inoutBytecode ) { SPIRVOpenGLPatch::nameStructMembers( inoutBytecode ); }
-        static void patchFragmentOriginLowerLeft( vector<uint8>& inoutBytecode ) { SPIRVOpenGLPatch::patchFragmentOriginLowerLeft( inoutBytecode ); }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestSPIRVOpenGLPatch )
 
 using namespace sw;
+
+namespace
+{
+    /** @struct SPIRVOpenGLPatchTestAccess @brief `SPIRVOpenGLPatch` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct SPIRVOpenGLPatchTestAccess
+    {
+        static constexpr const utf8* kNameStructMembers = "nameStructMembers";
+        static constexpr const utf8* kPatchFragmentOriginLowerLeft = "patchFragmentOriginLowerLeft";
+
+        static void nameStructMembers( vector<uint8>& inoutBytecode ) { test::ReflectedMethod<void( vector<uint8>& )>::callStatic<SPIRVOpenGLPatch>( kNameStructMembers, inoutBytecode ); }
+        static void patchFragmentOriginLowerLeft( vector<uint8>& inoutBytecode ) { test::ReflectedMethod<void( vector<uint8>& )>::callStatic<SPIRVOpenGLPatch>( kPatchFragmentOriginLowerLeft, inoutBytecode ); }
+    };
+} // namespace
 
 // GL 용 SPIR-V 패치(SPIRVOpenGLPatch) — 손으로 짠 작은 모듈로 본다. 디바이스 · DXC 없음.
 

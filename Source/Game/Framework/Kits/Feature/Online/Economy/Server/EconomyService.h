@@ -268,8 +268,6 @@ namespace sw
         uint16 validateRequest( OnlineServiceHost& host, const OnlineCallContext& context ) override;
 
     private:
-        friend struct EconomyServiceTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 보존 검사 한 번을 맡깁니다. 예약 회차가 부릅니다. 이미 도는 중이면 무시합니다. 테스트는 개발 메서드로 예약 회차를 기다리지 않고 부른다. */
         FUNCTION( DevOnly )
         void requestLedgerAudit();
@@ -363,6 +361,7 @@ namespace sw
         void  failRateLimitedByID( uint64 callID, Duration retryAfter );
         int32 getPendingCallCount() const { return _calls.getCount() + _localCalls.getCount(); }
         /** @brief 영수증 결과를 회수해 지급 작업을 맡기고 지표를 갱신합니다. 호스트가 있으면 `onServiceTick` 이 부릅니다. */
+        FUNCTION( DevOnly )
         void update( UnixMilliseconds now );
 
     private:

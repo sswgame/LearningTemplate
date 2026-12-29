@@ -10,15 +10,7 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Rendering/Graphics/RHI/FakeRHIDevice.h"
 #include "Unit/Engine/Rendering/Graphics/RHI/IRHIDeviceTestAccess.h"
-
-namespace sw
-{
-    /** @struct GPUFrameTimerTestAccess @brief `GPUFrameTimer` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct GPUFrameTimerTestAccess
-    {
-        static bool publishFrame( GPUFrameTimer& self, const RHITimestampFrame& frame ) { return self.publishFrame( frame ); }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestGPUFrameTimer )
 
@@ -28,6 +20,14 @@ using namespace sw;
 
 namespace
 {
+    /** @struct GPUFrameTimerTestAccess @brief `GPUFrameTimer` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct GPUFrameTimerTestAccess
+    {
+        static constexpr const utf8* kPublishFrame = "publishFrame";
+
+        static bool publishFrame( GPUFrameTimer& self, const RHITimestampFrame& frame ) { return test::ReflectedMethod<bool( const RHITimestampFrame& )>::call( self, kPublishFrame, frame ); }
+    };
+
     RHITimestampFrame makeFrame( float32 beginMicro, float32 endMicro )
     {
         RHITimestampFrame frame;

@@ -12,6 +12,8 @@
 
 #include "Engine/Rendering/Graphics/RHI/Diagnostics/IBindlessIndexValidator.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw
 {
     /**
@@ -19,9 +21,11 @@ namespace sw
      * @brief 바인드 시점의 bindless 인덱스 생존 · 구조 버퍼 원소 크기 검사와 그 보고입니다. 검사한 뒤 안쪽에도 묻는다(겹이 쌓여도 모두 검사한다).
      * @details 병렬 기록 스레드에서 동시에 불러도 된다(잠금 하나, 문제를 찾았을 때만 잡는다).
      */
+    REFLECT( DevOnly )
     class SW_DEV_ENGINE_API BindlessIndexValidationLayer final : public IBindlessIndexValidator
     {
     public:
+        REFLECT_BODY( DevOnly );
         explicit BindlessIndexValidationLayer( IBindlessIndexValidator& inner );
         ~BindlessIndexValidationLayer() override;
         BindlessIndexValidationLayer( const BindlessIndexValidationLayer& )            = delete;
@@ -36,13 +40,14 @@ namespace sw
         struct State;
 
     private:
-        friend struct BindlessIndexValidationLayerTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 지금까지 오류 로그를 남긴(죽은 번호) 자리 수입니다(테스트 · 개발 명령). */
+        FUNCTION( DevOnly )
         uint32 getReportCount() const;
         /** @brief 지금까지 "없음" 정보 로그를 남긴 자리 수입니다. */
+        FUNCTION( DevOnly )
         uint32 getAbsentNoteCount() const;
         /** @brief 지금까지 원소 크기 어긋남을 남긴 자리 수입니다. */
+        FUNCTION( DevOnly )
         uint32 getStrideReportCount() const;
 
     private:

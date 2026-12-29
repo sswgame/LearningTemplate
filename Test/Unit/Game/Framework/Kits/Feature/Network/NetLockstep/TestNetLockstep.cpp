@@ -18,21 +18,7 @@
 #include "Unit/Foundation/Network/Message/NetMessageWriterTestAccess.h"
 #include "Unit/Foundation/Network/LoopbackCluster.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
-
-namespace sw
-{
-    /** @struct RollbackSessionTestAccess @brief `RollbackSession` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct RollbackSessionTestAccess
-    {
-        static bool trySampleStateHash( const RollbackSession& self, uint64 hostTick, StateHashSample& outSample ) { return self.trySampleStateHash( hostTick, outSample ); }
-    };
-
-    /** @struct LockstepSessionTestAccess @brief `LockstepSession` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct LockstepSessionTestAccess
-    {
-        static bool isStarted( const LockstepSession& self ) { return self.isStarted(); }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestNetLockstep )
 
@@ -43,6 +29,22 @@ using namespace sw;
 
 namespace
 {
+    /** @struct RollbackSessionTestAccess @brief `RollbackSession` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct RollbackSessionTestAccess
+    {
+        static constexpr const utf8* kTrySampleStateHash = "trySampleStateHash";
+
+        static bool trySampleStateHash( const RollbackSession& self, uint64 hostTick, StateHashSample& outSample ) { return test::ReflectedMethod<bool( uint64, StateHashSample& )>::call( self, kTrySampleStateHash, hostTick, outSample ); }
+    };
+
+    /** @struct LockstepSessionTestAccess @brief `LockstepSession` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct LockstepSessionTestAccess
+    {
+        static constexpr const utf8* kIsStarted = "isStarted";
+
+        static bool isStarted( const LockstepSession& self ) { return test::ReflectedMethod<bool()>::call( self, kIsStarted ); }
+    };
+
     struct NetLockstepTestInternal
     {
         static constexpr const utf8* kLocalPlayerField    = "_localPlayer";

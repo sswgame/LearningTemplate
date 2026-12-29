@@ -101,11 +101,10 @@ namespace sw
         }
 
         /** @brief 답을 이미 냈는지입니다(닫기 애니메이션 동안 true). */
+        FUNCTION( DevOnly )
         bool hasFinished() const { return _bFinished == SW_TRUE; }
 
     private:
-        friend struct ModalDialogScreenTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         uint8 _bFinished;
     };
 
@@ -115,9 +114,11 @@ namespace sw
      * @details 키트 · 게임이 저마다 "정말 끝낼까요?" 창을 다시 만들지 않게 엔진에 하나 둔다. 문서는 명령 `Accept` · `Cancel` 단추를 가진다. 답은 한 번이다(`ModalDialogScreen`).
      *          덮였던 화면의 포커스는 닫힐 때 화면 스택이 돌려준다(`UIScreen::_lastFocused`). 델리게이트는 닫기를 요청한 뒤에 부르므로 그 안에서 새 화면을 열어도 된다.
      */
+    REFLECT( DevOnly )
     class SW_API ConfirmDialogScreen : public ModalDialogScreen
     {
     public:
+        REFLECT_BODY( DevOnly );
         using ResultDelegate = Delegate<void( ConfirmDialogResult result )>;
 
         ConfirmDialogScreen( const UIScreenDef& desc, unique_ptr<Widget> root );
@@ -134,9 +135,8 @@ namespace sw
         void answer( ConfirmDialogResult result ) override;
 
     private:
-        friend struct ConfirmDialogScreenTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 이 창에 글 @p desc 와 답을 받을 @p onResult 를 겁니다(`open` 이 문서 화면을 만든 뒤 부른다). 이미 답을 냈으면 아무것도 하지 않습니다. */
+        FUNCTION( DevOnly )
         void present( const ConfirmDialogDesc& desc, const ResultDelegate& onResult );
 
     private:

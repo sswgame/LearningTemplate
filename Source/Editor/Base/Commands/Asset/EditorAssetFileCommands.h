@@ -12,6 +12,7 @@
 #include "Editor/Base/Commands/Asset/EditorAssetMove.h"
 
 #include "Foundation/Reflection/ReflectionEnumMacros.h"
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {
@@ -42,8 +43,10 @@ namespace sw::editor
      *          정체성(GUID — `AssetDatabase.h`)의 짝을 지킨다: 옮기기 · 이름 바꾸기 · 휴지통 · 지우기는 원본 곁 `.meta` 를 함께 다루고, 새로 만들기 · 복제 · 가져오기는 새 GUID 를,
      *          내용 바꾸기(`replaceAssetContent`)는 옛 GUID 를 지킨다.
      */
+    REFLECT( DevOnly )
     struct EditorAssetFileCommands
     {
+        REFLECT_BODY( DevOnly );
         /** @brief 파일 이름을 줄기와 붙은 확장자로 나눕니다. 확장자는 첫 `.` 부터입니다(`a.scene.xml` → `a`, `.scene.xml`). */
         static void splitAssetName( string_view fileName, string& outStem, string& outSuffix );
         /** @brief 에셋 id 가 가리키는 있는 파일 · 폴더의 자리입니다 — 옮기기 · 지우기 · 복제 · 가져오기의 대상(내용을 쓰는 자리는 `AssetWriter` 다). 없으면 빈 값입니다. */
@@ -117,14 +120,13 @@ namespace sw::editor
         static bool showInFileExplorer( string_view absolutePath );
 
     private:
-        friend struct EditorAssetFileCommandsTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /**
          * @brief 미저장 문서 중 옮기는 에셋을 적은 참조 파일(@p plan 의 `_listReferrerID` · `_listUnfixedReferrer`)이 있으면 그 id 입니다.
          * @details 옮기기는 디스크의 참조 글을 고친다. 메모리의 미저장 문서는 옛 id 를 들고 있어 다음 저장이 고친 글을 덮는다 — 계획에서 "먼저 저장" 으로 거절한다(감사 P0-4).
          *          디스크에 아직 없는 새 참조는 문서의 미저장 글(`EditorOpenDocument::_unsavedText`)에서 찾는다 — 놓치면 다음 저장이 사라진 옛 경로를 적는다.
          *          언리얼은 로드된 참조자를 메모리에서 고치고 dirty 로 표시한다. 이 엔진은 문서마다 메모리 꼴이 달라 고칠 수단이 없으니 거절이 그 자리다.
          */
-        [[nodiscard]] static optional<string> findDirtyReferrerDocument( const EditorAssetMovePlan& plan, const vector<EditorOpenDocument>& listOpen );
+        [[nodiscard]] FUNCTION( DevOnly )
+        static optional<string> findDirtyReferrerDocument( const EditorAssetMovePlan& plan, const vector<EditorOpenDocument>& listOpen );
     };
 } // namespace sw::editor

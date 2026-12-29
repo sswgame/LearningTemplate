@@ -19,21 +19,7 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Game/Framework/Runtime/Online/Service/Server/OnlineTestFixture.h"
-
-namespace sw
-{
-    /** @struct StorePurchaseFlowTestAccess @brief `StorePurchaseFlow` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct StorePurchaseFlowTestAccess
-    {
-        static bool isWithinMonthlyLimit( const optional<int64>& monthPaid, int64 payAmount, const optional<int32>& limit ) { return StorePurchaseFlow::isWithinMonthlyLimit( monthPaid, payAmount, limit ); }
-    };
-
-    /** @struct EconomyClientTestAccess @brief `EconomyClient` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct EconomyClientTestAccess
-    {
-        static void applyBalances( EconomyClient& self, const vector<LedgerBalance>& listBalance, EconomyBalanceUpdate update ) { self.applyBalances( listBalance, update ); }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestEconomyClient )
 
@@ -41,6 +27,22 @@ using namespace sw;
 
 namespace
 {
+    /** @struct StorePurchaseFlowTestAccess @brief `StorePurchaseFlow` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct StorePurchaseFlowTestAccess
+    {
+        static constexpr const utf8* kIsWithinMonthlyLimit = "isWithinMonthlyLimit";
+
+        static bool isWithinMonthlyLimit( const optional<int64>& monthPaid, int64 payAmount, const optional<int32>& limit ) { return test::ReflectedMethod<bool( const optional<int64>&, int64, const optional<int32>& )>::callStatic<StorePurchaseFlow>( kIsWithinMonthlyLimit, monthPaid, payAmount, limit ); }
+    };
+
+    /** @struct EconomyClientTestAccess @brief `EconomyClient` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct EconomyClientTestAccess
+    {
+        static constexpr const utf8* kApplyBalances = "applyBalances";
+
+        static void applyBalances( EconomyClient& self, const vector<LedgerBalance>& listBalance, EconomyBalanceUpdate update ) { test::ReflectedMethod<void( const vector<LedgerBalance>&, EconomyBalanceUpdate )>::call( self, kApplyBalances, listBalance, update ); }
+    };
+
     constexpr UnixMilliseconds kNow{ 1700000000000ll };
     constexpr uint64           kAccount = 0x0123456789ABCDEFull;
 

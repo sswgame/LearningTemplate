@@ -29,6 +29,8 @@
 #include "Game/Framework/Kits/Feature/Online/Account/Server/Platform/PlatformLoginProviderConfig.h"
 #include "Game/Framework/Runtime/Online/Service/PendingRequestTable.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw
 {
     class HTTPClient;
@@ -38,9 +40,11 @@ namespace sw
      * @class AppleLoginProvider
      * @brief 애플 로그인 제공자입니다.
      */
+    REFLECT( DevOnly )
     class SW_KIT_SERVER_API AppleLoginProvider final : public IPlatformLoginProvider
     {
     public:
+        REFLECT_BODY( DevOnly );
         static constexpr const utf8* kAudience         = "https://appleid.apple.com";
         static constexpr const utf8* kDefaultTokenURL  = "https://appleid.apple.com/auth/token";
         static constexpr const utf8* kDefaultRevokeURL = "https://appleid.apple.com/auth/revoke";
@@ -72,8 +76,6 @@ namespace sw
         int32  pollRevocations( vector<PlatformLoginRevocation>& outListRevocation ) override;
 
     private:
-        friend struct AppleLoginProviderTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief ID 토큰 확인이 끝났습니다. 확인됐고 인가 코드가 있으면 교환으로 잇고, 아니면 그대로 끝냅니다. */
         void   onVerified( PlatformLoginVerification verified, const SecretText& code );
         void   submitExchange( PlatformLoginVerification verified, const SecretText& code );
@@ -83,6 +85,7 @@ namespace sw
         /** @brief 교환 · 철회 · client secret 이 쓰는 client id 입니다(`clientIDs` 의 첫 값). 설정 검사(`isValidSettings`)가 빈 목록을 막는다. */
         const string& getClientID() const;
         /** @brief 지금 쓸 client secret(JWT)을 반환합니다. 서명하지 못하면 빈 값입니다. 테스트가 봅니다. @p now 는 `iat` · `exp` 의 유닉스 시각입니다. */
+        FUNCTION( DevOnly )
         SecretText makeClientSecret( UnixMilliseconds now );
 
     private:

@@ -5,6 +5,8 @@
 #pragma once
 #include "Game/Framework/Kits/Genre/RPG/MonsterHuntRPG/MonsterHuntMutagens.h"
 
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
+
 #if defined( SW_SHIPPING )
     #error "MonsterHuntMutagensTestAccess.h is test-only"
 #endif
@@ -14,6 +16,8 @@ namespace sw
     /** @struct MonsterHuntMutagensTestAccess @brief `MonsterHuntMutagens` 의 비공개 함수와 값을 테스트에 엽니다. */
     struct MonsterHuntMutagensTestAccess
     {
-        static bool isGroupOpen( const MonsterHuntMutagens& self, int32 group ) { return self.isGroupOpen( group ); }
+        static constexpr const utf8* kIsGroupOpen = "isGroupOpen";
+
+        static bool isGroupOpen( const MonsterHuntMutagens& self, int32 group ) { return test::ReflectedMethod<bool( int32 )>::call( self, kIsGroupOpen, group ); }
     };
 } // namespace sw

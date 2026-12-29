@@ -57,14 +57,14 @@ namespace sw
         void onTick( float32 deltaSeconds ) override;
 
     private:
-        friend struct RadialMenuScreenTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief `openOwned` 의 몸통입니다. 열지 못하면 무효 핸들입니다. */
         static UIScreenHandle open( UISubsystem& ui, string_view documentPath, const vector<string>& listLabel, const SelectDelegate& onSelect );
         [[nodiscard]] bool    populateWidgets( const vector<string>& listLabel );
         /** @brief 칸 @p index(전체 @p count 칸)의 원 위 자리입니다(중심 기준, 반지름 @p radius, 위쪽에서 시계 방향). */
+        FUNCTION( DevOnly )
         static float2 computeSlotOffset( int32 index, int32 count, float32 radius );
         /** @brief 스틱 @p stick(위가 +)이 가리키는 칸입니다. 기울기가 @p deadZone 이하이거나 칸이 없으면 빈 값입니다. */
+        FUNCTION( DevOnly )
         static optional<int32> findStickSlot( const float2& stick, int32 count, float32 deadZone );
 
     private:

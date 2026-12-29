@@ -74,10 +74,9 @@ namespace sw::editor
         static const utf8* findGlyphByName( EditorIconName name ) { return findGlyphByName( name.c_str() ); }
 
     private:
-        friend struct EditorIconGlyphTableTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief `U+XXXX` 를 코드포인트로 읽습니다. 형식이 틀리거나 기본 다국어 평면 밖이면 false 입니다. */
-        [[nodiscard]] static bool parseCodepoint( string_view text, uint16& outCodepoint );
+        [[nodiscard]] FUNCTION( DevOnly )
+        static bool parseCodepoint( string_view text, uint16& outCodepoint );
 
     private:
         unordered_map<hashed_string, string> _mapGlyph;       ///< 이름 → 글리프(UTF-8, 읽을 때 만든다). 아이콘을 그릴 때마다 찾는다

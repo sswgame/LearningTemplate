@@ -7,6 +7,8 @@
 
 #include "Engine/Rendering/Renderer/Pipeline/RenderPassTypeInfo.h"
 
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
+
 #if defined( SW_SHIPPING )
     #error "RenderPassTypeInfoTestAccess.h is test-only"
 #endif
@@ -16,7 +18,10 @@ namespace sw
     /** @struct RenderPassTypeInfoTestAccess @brief `RenderPassTypeInfo` 의 비공개 함수와 값을 테스트에 엽니다. */
     struct RenderPassTypeInfoTestAccess
     {
-        static bool          writesVelocityTo( const hashed_string& type, const RenderGraphPassDesc* pPassDesc ) { return RenderPassTypeInfo::writesVelocityTo( type, pPassDesc ); }
-        static const string& getPassDefine( const RenderPassTypeInfo& self ) { return self.getPassDefine(); }
+        static constexpr const utf8* kWritesVelocityTo = "writesVelocityTo";
+        static constexpr const utf8* kGetPassDefine = "getPassDefine";
+
+        static bool          writesVelocityTo( const hashed_string& type, const RenderGraphPassDesc* pPassDesc ) { return test::ReflectedMethod<bool( const hashed_string&, const RenderGraphPassDesc* )>::callStatic<RenderPassTypeInfo>( kWritesVelocityTo, type, pPassDesc ); }
+        static const string& getPassDefine( const RenderPassTypeInfo& self ) { return test::ReflectedMethod<const string&()>::call( self, kGetPassDefine ); }
     };
 } // namespace sw

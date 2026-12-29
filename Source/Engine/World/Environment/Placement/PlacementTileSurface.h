@@ -9,6 +9,8 @@
 
 #include "Engine/World/Environment/Placement/PlacementRule.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw
 {
     /**
@@ -17,9 +19,11 @@ namespace sw
      * @details 타일 값 0..3 은 그 레이어의 가중치 1(나머지 0)이고, 그 밖의 값(빈 셀, 벽)은 놓을 수 없는 위치다. 높이 0 과 위쪽 노멀이라
      *          경사와 높이 필터는 항상 통과한다. 2D 규칙은 레이어, 밀도, 최소 거리, 제외 영역만 쓴다.
      */
+    REFLECT( DevOnly )
     class SW_API PlacementTileSurface final : public IPlacementSurface
     {
     public:
+        REFLECT_BODY( DevOnly );
         /** @brief 놓을 수 없는 셀의 값입니다. */
         static constexpr uint8 kBlockedTile = 0xFFu;
 
@@ -35,9 +39,8 @@ namespace sw
         [[nodiscard]] bool trySampleSurface( const float2& planePosition, PlacementSurfaceSample& outSample ) const override;
 
     private:
-        friend struct PlacementTileSurfaceTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 평면 좌표의 타일 값입니다. 맵 밖이면 `kBlockedTile` 입니다. */
+        FUNCTION( DevOnly )
         uint8 getTileAt( const float2& planePosition ) const;
 
     private:

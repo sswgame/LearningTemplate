@@ -17,6 +17,7 @@
 
 #include "Foundation/Network/NetAddress.h"
 #include "Foundation/Network/Transport/INetTransport.h"
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {
@@ -111,9 +112,11 @@ namespace sw
      *          - 보내는 쪽 큐이므로 엔드포인트를 한 스레드에서 차례로 돌릴 때는 프레임마다 에뮬레이션을 모두 먼저 `update` 한다. 그러지 않으면 뒤에 도는 엔드포인트가 보낸 것이 한 프레임 늦는다.
      *          - 언리얼의 `PacketSimulationSettings`(PktLag, PktLoss, PktDup, PktOrder, PktIncomingLag), 유니티 Network Simulator(지연, 흔들림, 손실)에 대응한다.
      */
+    REFLECT( DevOnly )
     class SW_API NetEmulationTransport final : public INetTransport
     {
     public:
+        REFLECT_BODY( DevOnly );
         explicit NetEmulationTransport( INetTransport* pInner, uint32 seed = 1u );
 
         NetEmulationTransport( const NetEmulationTransport& )            = delete;
@@ -144,10 +147,7 @@ namespace sw
 
         NetEmulationStats getStats() const;
 
-    private:
-        friend struct NetEmulationTransportTestAccess; ///< 테스트만 회선 상태 칸 수를 본다
-
-    private:
+    public:
         /** @brief 조건으로 늦춘 패킷 하나입니다(보내기 · 받기 같은 꼴). 늦춘 데이터그램은 지우는 버퍼에 둔다(로그인 토큰 · 비밀번호가 실린 프레임이 지나간다). */
         struct Delayed
         {
@@ -157,6 +157,7 @@ namespace sw
             uint64               _order{ 0 };
         };
 
+    public:
         /** @brief 목적지 하나의 회선 상태입니다. 덮어쓴 조건이나 줄 선 패킷이 있는 동안만 표에 있다. */
         struct LinkState
         {
@@ -166,14 +167,18 @@ namespace sw
             uint8                  _bOverride{ SW_FALSE };
         };
 
+    private:
         /** @brief 목적지의 회선 상태입니다. 없으면(덮어쓴 조건도 줄 선 패킷도 없다) nullptr 이고 기본 조건을 씁니다. */
-        LinkState*       findLink( const NetAddress& to );
+        FUNCTION( DevOnly )
+        LinkState* editLink( const NetAddress& to );
+        FUNCTION( DevOnly )
         const LinkState* findLink( const NetAddress& to ) const;
         LinkState&       getOrCreateLink( const NetAddress& to );
         /**
          * @brief 덮어쓴 조건도 줄 선 패킷도 없고 회선도 빈 목적지를 표에서 지웁니다 — 새로 만든 것과 같은 상태라 들고 있을 것이 없다.
          * @details 지우지 않으면 한 번이라도 보낸 주소가 모두 남는다(위조 주소로 가는 답마다 하나씩).
          */
+        FUNCTION( DevOnly )
         void removeIdleLinkLocked( const NetAddress& to ) SW_REQUIRES_LOCK( _mutex );
         /** @brief 지연 + 흔들림, 순서 뒤바꿈이면 그 지연을 더한 값입니다(음수일 수 있다 — 부르는 쪽이 0 으로 자른다). 뒤바꿨으면 @p outbReordered 가 참이다. */
         Duration drawDelayLocked( const NetEmulationConditions& conditions, bool& outbReordered ) SW_REQUIRES_LOCK( _mutex );
@@ -181,12 +186,16 @@ namespace sw
         void pullIncomingLocked() SW_REQUIRES_LOCK( _mutex );
 
     private:
-        mutable mutex                              _mutex;
-        INetTransport* const                       _pInner;                 ///< 생성 때 정하고 바뀌지 않는다(const — 잠금 없이 읽는다)
-        vector<Delayed> _listPending               SW_GUARDED_BY( _mutex ); ///< 보내는 쪽 조건으로 늦춘 패킷
-        vector<Delayed> _listIncoming              SW_GUARDED_BY( _mutex ); ///< 받는 쪽 조건으로 늦춘 패킷((전할 때, 도착 순서) 최소 힙)
-        SecretBuffer                               _receivedBytes;
-        unordered_map<NetAddress, LinkState>       _mapLink; ///< 목적지 → 회선 상태. 보낼 때마다 찾으므로 사전이다(목록이면 목적지 수만큼 훑는다)
+        PROPERTY( NoSave )
+        mutable mutex        _mutex;
+        INetTransport* const _pInner; ///< 생성 때 정하고 바뀌지 않는다(const — 잠금 없이 읽는다)
+        PROPERTY( NoSave )
+        vector<Delayed> _listPending  SW_GUARDED_BY( _mutex ); ///< 보내는 쪽 조건으로 늦춘 패킷
+        vector<Delayed> _listIncoming SW_GUARDED_BY( _mutex ); ///< 받는 쪽 조건으로 늦춘 패킷((전할 때, 도착 순서) 최소 힙)
+        SecretBuffer                  _receivedBytes;
+        PROPERTY( NoSave )
+        unordered_map<NetAddress, LinkState> _mapLink; ///< 목적지 → 회선 상태. 보낼 때마다 찾으므로 사전이다(목록이면 목적지 수만큼 훑는다)
+        PROPERTY( NoSave )
         NetEmulationConditions                     _defaultConditions;
         NetEmulationConditions _incomingConditions SW_GUARDED_BY( _mutex );
         NetEmulationStats _stats                   SW_GUARDED_BY( _mutex );

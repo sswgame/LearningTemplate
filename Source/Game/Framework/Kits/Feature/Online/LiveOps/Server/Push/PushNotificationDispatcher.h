@@ -152,8 +152,6 @@ namespace sw
         static ServiceTTLRule makeTopicClaimTTLRule( Duration expireAfter );
 
     private:
-        friend struct PushNotificationDispatcherTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /**
          * @brief 기기 등록(@p registration 이 있다)이나 해지(없다)를 기기 키 · 역색인 키로 저장 일에 맡깁니다.
          * @details 저장소가 없으면 `kUnavailable`, 키 모양에 들지 않는 제공자 id 는 `kInvalidRequest` 로 끝낸다. 완료는 모두 `applyWrite` 를 지난다.
@@ -172,9 +170,11 @@ namespace sw
          * @details 0 이면 토픽을 보낼 제공자가 없다는 뜻이다(호출하는 쪽이 알 수 있게 숫자로 돌려준다). 같은 알림을 서버 여럿이 보내지 않게 하는 일은 호출하는 쪽의 몫이다.
          *          재시도는 기기 배달과 같다. 계정 도배 제한은 적용하지 않는다(계정이 없다).
          */
+        FUNCTION( DevOnly )
         int32 notifyTopic( string_view topic, const PushNotificationMessage& message, UnixMilliseconds now );
         /** @brief 탈퇴한 계정의 기기 목록(`liveops_device`, 푸시 토큰)을 지웁니다(`IAccountDeletionHook`). 저장소 스레드에서 부릅니다. */
-        [[nodiscard]] static ServiceStoreResult deleteAccount( IServiceStoreConnection& connection, AccountID accountID, UnixMilliseconds now );
+        [[nodiscard]] FUNCTION( DevOnly )
+        static ServiceStoreResult deleteAccount( IServiceStoreConnection& connection, AccountID accountID, UnixMilliseconds now );
 
     private:
         PROPERTY( NoSave )

@@ -16,40 +16,8 @@
 #include "Unit/Engine/UI/WidgetTree/UIPointerStateTestAccess.h"
 #include "Unit/Engine/UI/WidgetTree/UITestLeaf.h"
 #include "Unit/Engine/UI/WidgetTree/WidgetTestAccess.h"
-
-namespace sw
-{
-    /** @struct UINavigationSolverTestAccess @brief `UINavigationSolver` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct UINavigationSolverTestAccess
-    {
-        static WidgetID findFirstFocusable( const Widget& scope ) { return UINavigationSolver::findFirstFocusable( scope ); }
-    };
-
-    /** @struct ButtonWidgetTestAccess @brief `ButtonWidget` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct ButtonWidgetTestAccess
-    {
-        static bool isPressed( const ButtonWidget& self ) { return self.isPressed(); }
-    };
-
-    /** @struct WidgetTreeTestAccess @brief `WidgetTree` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct WidgetTreeTestAccess
-    {
-        static uint32 getWidgetCount( const WidgetTree& self ) { return static_cast<uint32>( self._mapIDToWidget.size() ); }
-
-        static bool hasPendingJobs( const WidgetTree& self )
-        {
-            return self._listLayoutDirtyRoot.empty() == false || self._listPaintDirty.empty() == false || self._listStyleDirty.empty() == false;
-        }
-        static const vector<WidgetID>& getPaintDirtyWidgets( const WidgetTree& self ) { return self._listPaintDirty; }
-        static void                    clearAllDirty( WidgetTree& self ) { self.clearAllDirty(); }
-    };
-
-    /** @struct DetachedWidgetTestAccess @brief `DetachedWidget` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct DetachedWidgetTestAccess
-    {
-        static Widget* get( const DetachedWidget& self ) { return self._widget.get(); }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestUIFocusAndEvents )
 
@@ -57,6 +25,49 @@ using namespace sw;
 
 namespace
 {
+    /** @struct UINavigationSolverTestAccess @brief `UINavigationSolver` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct UINavigationSolverTestAccess
+    {
+        static constexpr const utf8* kFindFirstFocusable = "findFirstFocusable";
+
+        static WidgetID findFirstFocusable( const Widget& scope ) { return test::ReflectedMethod<WidgetID( const Widget& )>::callStatic<UINavigationSolver>( kFindFirstFocusable, scope ); }
+    };
+
+    /** @struct ButtonWidgetTestAccess @brief `ButtonWidget` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct ButtonWidgetTestAccess
+    {
+        static constexpr const utf8* kIsPressed = "isPressed";
+
+        static bool isPressed( const ButtonWidget& self ) { return test::ReflectedMethod<bool()>::call( self, kIsPressed ); }
+    };
+
+    /** @struct WidgetTreeTestAccess @brief `WidgetTree` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct WidgetTreeTestAccess
+    {
+        static constexpr const utf8* kMapIDToWidgetField = "_mapIDToWidget";
+        static constexpr const utf8* kListLayoutDirtyRootField = "_listLayoutDirtyRoot";
+        static constexpr const utf8* kListPaintDirtyField = "_listPaintDirty";
+        static constexpr const utf8* kListStyleDirtyField = "_listStyleDirty";
+        static constexpr const utf8* kClearAllDirty = "clearAllDirty";
+
+        static uint32 getWidgetCount( const WidgetTree& self ) { return static_cast<uint32>( test::ReflectedFieldRead::readReference<unordered_map<WidgetID, Widget*>>( self, kMapIDToWidgetField ).size() ); }
+
+        static bool hasPendingJobs( const WidgetTree& self )
+        {
+            return test::ReflectedFieldRead::readReference<vector<WidgetID>>( self, kListLayoutDirtyRootField ).empty() == false || test::ReflectedFieldRead::readReference<vector<WidgetID>>( self, kListPaintDirtyField ).empty() == false || test::ReflectedFieldRead::readReference<vector<WidgetID>>( self, kListStyleDirtyField ).empty() == false;
+        }
+        static const vector<WidgetID>& getPaintDirtyWidgets( const WidgetTree& self ) { return test::ReflectedFieldRead::readReference<vector<WidgetID>>( self, kListPaintDirtyField ); }
+        static void                    clearAllDirty( WidgetTree& self ) { test::ReflectedMethod<void()>::call( self, kClearAllDirty ); }
+    };
+
+    /** @struct DetachedWidgetTestAccess @brief `DetachedWidget` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct DetachedWidgetTestAccess
+    {
+        static constexpr const utf8* kWidgetField = "_widget";
+
+        static Widget* get( const DetachedWidget& self ) { return test::ReflectedFieldRead::readReference<unique_ptr<Widget>>( self, kWidgetField ).get(); }
+    };
+
     /** @brief 2 × 2 로 놓은 포커스 가능 위젯입니다(왼쪽 위 a, 오른쪽 위 b, 왼쪽 아래 c, 오른쪽 아래 d). */
     struct UIFocusGrid
     {

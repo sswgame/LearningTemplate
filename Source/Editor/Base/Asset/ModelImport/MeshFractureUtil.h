@@ -26,18 +26,22 @@
 
 #include "Engine/Data/Asset/BakeStepList.h"
 #include "Engine/Rendering/Graphics/Mesh/MeshVertex.h"
-#include "Engine/World/Destruction/Fracture/FractureSettings.h"
+
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {
     struct FractureAsset;
+    struct FractureSettings;
 } // namespace sw
 
 namespace sw::editor
 {
     /** @brief 메시 쪼개기 함수 모음입니다. 전부 static 입니다. */
+    REFLECT( DevOnly )
     struct SW_EDITOR_API MeshFractureUtil
     {
+        REFLECT_BODY( DevOnly );
         /** @brief 쪼개기 결과를 바꾸는 수정마다 올리는 굽기 판입니다. 쪼개기 규칙이 있는 모델의 원본 해시에만 섞인다(`BakeStepList::mixVersions`, 형식 판과는 별개). */
         static constexpr uint32 kBakeVersion = 0;
         /**
@@ -56,11 +60,11 @@ namespace sw::editor
         static bool isPointInside( vector_reference<const MeshVertex> listVertex, const float3& point );
 
     private:
-        friend struct MeshFractureUtilTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 삼각형 목록이 닫혔는지 반환합니다. 위치가 비트까지 같은 점만 같은 정점으로 봅니다(쪼갠 조각이 정확히 닫혔는지 확인할 때 씁니다). */
+        FUNCTION( DevOnly )
         static bool isClosedMesh( vector_reference<const MeshVertex> listVertex );
         /** @brief 허용 오차(1e-5) 안의 위치를 같은 정점으로 보고 닫혔는지 반환합니다. `AppearanceGeometry::isClosed` 를 쓰며, 임포트한 입력을 검사합니다. */
+        FUNCTION( DevOnly )
         static bool isClosedWithinTolerance( vector_reference<const MeshVertex> listVertex );
     };
 } // namespace sw::editor

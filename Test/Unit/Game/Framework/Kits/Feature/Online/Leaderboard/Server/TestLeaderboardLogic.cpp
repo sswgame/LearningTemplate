@@ -27,18 +27,7 @@
 #include "Unit/Game/Framework/Runtime/Online/Service/Server/OnlineTestFixture.h"
 #include "Unit/Game/Framework/Runtime/Online/Store/Server/MemoryServiceDatabaseTestAccess.h"
 #include "Unit/Game/Framework/Runtime/Online/Store/Server/ServiceStoreEntryTestUtil.h"
-
-namespace sw
-{
-    /** @struct LeaderboardLogicTestAccess @brief `LeaderboardLogic` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct LeaderboardLogicTestAccess
-    {
-        static uint64   computePeriodID( const LeaderboardLogic& self, const LeaderboardDef& definition, UnixMilliseconds now ) { return self.computePeriodID( definition, now ); }
-        static string   makeSettlementJobID( const ServiceKeySegment& boardID, uint32 seasonID ) { return LeaderboardLogic::makeSettlementJobID( boardID, seasonID ); }
-        static void     onScheduledRun( LeaderboardLogic& self, const ScheduledRun& run ) { self.onScheduledRun( run ); }
-        static Duration computeRankRetention( const LeaderboardLogic& self, const LeaderboardDef& definition, uint64 periodID, UnixMilliseconds now ) { return self.computeRankRetention( definition, periodID, now ); }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestLeaderboardLogic )
 
@@ -46,6 +35,20 @@ using namespace sw;
 
 namespace
 {
+    /** @struct LeaderboardLogicTestAccess @brief `LeaderboardLogic` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct LeaderboardLogicTestAccess
+    {
+        static constexpr const utf8* kComputePeriodID = "computePeriodID";
+        static constexpr const utf8* kMakeSettlementJobID = "makeSettlementJobID";
+        static constexpr const utf8* kOnScheduledRun = "onScheduledRun";
+        static constexpr const utf8* kComputeRankRetention = "computeRankRetention";
+
+        static uint64   computePeriodID( const LeaderboardLogic& self, const LeaderboardDef& definition, UnixMilliseconds now ) { return test::ReflectedMethod<uint64( const LeaderboardDef&, UnixMilliseconds )>::call( self, kComputePeriodID, definition, now ); }
+        static string   makeSettlementJobID( const ServiceKeySegment& boardID, uint32 seasonID ) { return test::ReflectedMethod<string( const ServiceKeySegment&, uint32 )>::callStatic<LeaderboardLogic>( kMakeSettlementJobID, boardID, seasonID ); }
+        static void     onScheduledRun( LeaderboardLogic& self, const ScheduledRun& run ) { test::ReflectedMethod<void( const ScheduledRun& )>::call( self, kOnScheduledRun, run ); }
+        static Duration computeRankRetention( const LeaderboardLogic& self, const LeaderboardDef& definition, uint64 periodID, UnixMilliseconds now ) { return test::ReflectedMethod<Duration( const LeaderboardDef&, uint64, UnixMilliseconds )>::call( self, kComputeRankRetention, definition, periodID, now ); }
+    };
+
     constexpr UnixMilliseconds kNow{ 1700000000000ll };
     constexpr int32            kMaxAroundRadius = 25;                                  ///< 서버 설정 `_maxAroundRadius` 와 같은 값
     constexpr Duration         kNameCacheTTL    = Duration::fromSeconds( 30 * 86400 ); ///< 서버 설정 `_nameCacheTTL` 와 같은 값(30 일)

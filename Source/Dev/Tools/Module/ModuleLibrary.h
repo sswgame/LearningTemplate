@@ -14,15 +14,19 @@
 
 #include "Engine/System/Module/ModuleAutoRegisterHeads.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw
 {
     /**
      * @class ModuleLibrary
      * @brief 올린 모듈 라이브러리 하나입니다. 이동 전용이고 소멸 · `unload` 가 타입 등록을 걷은 뒤 라이브러리를 내린다. 빈 값은 아무것도 하지 않는다.
      */
+    REFLECT( DevOnly )
     class SW_DEV_TOOLS_API ModuleLibrary final
     {
     public:
+        REFLECT_BODY( DevOnly );
         ModuleLibrary() noexcept;
         /** @brief 이미 올린 이미지 @p library 와 그것이 단 등록자 머리 @p heads 를 넘겨받습니다(`open` 의 끝 걸음). 타입은 아직 올리지 않은 상태다. */
         ModuleLibrary( string_view moduleName, DynamicLibrary library, const engine::ModuleAutoRegisterHeads& heads );
@@ -77,13 +81,12 @@ namespace sw
         [[nodiscard]] DynamicLibraryView getView() const noexcept { return _library.getView(); }
 
     private:
-        friend struct ModuleLibraryTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         string                          _name;
         DynamicLibrary                  _library;
         engine::ModuleAutoRegisterHeads _heads; ///< `open` 이 떼어 둔 이 이미지의 등록자 머리. `registerTypes` 가 올리고, 걷은 뒤 다시 올릴 때도 쓴다(내릴 때 비운다)
-        uint8                           _bTypesRegistered : 1;
-        uint8                           _bKeepLoaded      : 1;
-        [[maybe_unused]] uint8          _reserved         : 6;
+        PROPERTY( NoSave )
+        uint8                  _bTypesRegistered : 1;
+        uint8                  _bKeepLoaded      : 1;
+        [[maybe_unused]] uint8 _reserved         : 6;
     };
 } // namespace sw

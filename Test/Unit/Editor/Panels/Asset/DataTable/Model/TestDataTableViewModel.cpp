@@ -21,31 +21,8 @@
 #define SW_TEST_INTERNAL // 임시 콘텐츠 도메인 픽스처(`ScopedScratchDomain`)와 실행 중 현지화가 엔진 서비스를 직접 쓴다
 #include "Unit/Engine/Data/Content/ScopedScratchDomain.h"
 #include "Unit/Engine/Text/Localization/LocalizationSubsystemTestAccess.h"
-
-namespace sw::editor
-{
-    /** @struct EditorLocalizationCommandsTestAccess @brief `EditorLocalizationCommands` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct EditorLocalizationCommandsTestAccess
-    {
-        static bool collectGameDataFiles( const GameDataFolder& dataFolder, vector<GameDataFileEntry>& outList ) { return EditorLocalizationCommands::collectGameDataFiles( dataFolder, outList ); }
-    };
-
-    /** @struct DataTableViewModelTestAccess @brief `DataTableViewModel` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct DataTableViewModelTestAccess
-    {
-        static const string& getGameDataRawText( const DataTableViewModel& self ) { return self._selectedGameDataRawText; }
-
-        static void replaceGameDataRawText( DataTableViewModel& self, string_view text )
-        {
-            self._selectedGameDataRawText = text;
-            self.commitGameDataRawEdit();
-        }
-        static void                                         setLocalizationProjects( DataTableViewModel& self, vector<string> listProject ) { self.setLocalizationProjects( std::move( listProject ) ); }
-        static bool                                         acceptLoadedSheet( DataTableViewModel& self, int32 requestedProjectIndex, LocalizationSheet&& sheet ) { return self.acceptLoadedSheet( requestedProjectIndex, std::move( sheet ) ); }
-        static DataTableViewModel::LocalizationReloadResult computeReloadResult( DataTableViewModel::LocalizationTool tool, bool bDirty ) { return DataTableViewModel::computeReloadResult( tool, bDirty ); }
-        static void                                         setGameDataFiles( DataTableViewModel& self, vector<GameDataFileEntry> listFile ) { self.setGameDataFiles( std::move( listFile ) ); }
-    };
-} // namespace sw::editor
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestDataTableViewModel )
 
@@ -54,6 +31,36 @@ using namespace sw::editor;
 
 namespace
 {
+    /** @struct EditorLocalizationCommandsTestAccess @brief `EditorLocalizationCommands` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct EditorLocalizationCommandsTestAccess
+    {
+        static constexpr const utf8* kCollectGameDataFiles = "collectGameDataFiles";
+
+        static bool collectGameDataFiles( const GameDataFolder& dataFolder, vector<GameDataFileEntry>& outList ) { return test::ReflectedMethod<bool( const GameDataFolder&, vector<GameDataFileEntry>& )>::callStatic<EditorLocalizationCommands>( kCollectGameDataFiles, dataFolder, outList ); }
+    };
+
+    /** @struct DataTableViewModelTestAccess @brief `DataTableViewModel` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct DataTableViewModelTestAccess
+    {
+        static constexpr const utf8* kSelectedGameDataRawTextField = "_selectedGameDataRawText";
+        static constexpr const utf8* kSetLocalizationProjects = "setLocalizationProjects";
+        static constexpr const utf8* kAcceptLoadedSheet = "acceptLoadedSheet";
+        static constexpr const utf8* kComputeReloadResult = "computeReloadResult";
+        static constexpr const utf8* kSetGameDataFiles = "setGameDataFiles";
+
+        static const string& getGameDataRawText( const DataTableViewModel& self ) { return test::ReflectedFieldRead::readReference<string>( self, kSelectedGameDataRawTextField ); }
+
+        static void replaceGameDataRawText( DataTableViewModel& self, string_view text )
+        {
+            test::ReflectedFieldRead::edit<string>( self, kSelectedGameDataRawTextField ) = text;
+            self.commitGameDataRawEdit();
+        }
+        static void                                         setLocalizationProjects( DataTableViewModel& self, vector<string> listProject ) { test::ReflectedMethod<void( vector<string> )>::call( self, kSetLocalizationProjects, std::move( listProject ) ); }
+        static bool                                         acceptLoadedSheet( DataTableViewModel& self, int32 requestedProjectIndex, LocalizationSheet&& sheet ) { return test::ReflectedMethod<bool( int32, LocalizationSheet&& )>::call( self, kAcceptLoadedSheet, requestedProjectIndex, std::move( sheet ) ); }
+        static DataTableViewModel::LocalizationReloadResult computeReloadResult( DataTableViewModel::LocalizationTool tool, bool bDirty ) { return test::ReflectedMethod<DataTableViewModel::LocalizationReloadResult( DataTableViewModel::LocalizationTool, bool )>::callStatic<DataTableViewModel>( kComputeReloadResult, tool, bDirty ); }
+        static void                                         setGameDataFiles( DataTableViewModel& self, vector<GameDataFileEntry> listFile ) { test::ReflectedMethod<void( vector<GameDataFileEntry> )>::call( self, kSetGameDataFiles, std::move( listFile ) ); }
+    };
+
     /** @brief 임시 폴더의 표 파일 둘입니다. 끝나면 지웁니다. */
     struct DataTableTestFiles
     {

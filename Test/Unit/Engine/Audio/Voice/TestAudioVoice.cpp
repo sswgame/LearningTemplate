@@ -13,20 +13,7 @@
 #include "Unit/Core/Serialization/ByteWriterTestAccess.h"
 #include "Unit/Engine/Audio/Asset/AudioStreamWindowTestAccess.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
-
-namespace sw
-{
-    /** @brief 보이스의 스트림 창을 칸으로 읽습니다(`PROPERTY( NoSave )` 개발 구성 칸). */
-    struct AudioVoiceTestAccess
-    {
-        static constexpr const utf8* kStreamField = "_stream";
-
-        static const AudioStreamWindow& getStreamWindow( const AudioVoice& voice ) { return test::ReflectedFieldRead::readReference<AudioStreamWindow>( voice, kStreamField ); }
-        static float32                  getLowPassHz( const AudioVoice& self ) { return self._lowPassHz; }
-        static float32                  getFadeGain( const AudioVoice& self ) { return self._fadeGain; }
-        static bool                     isActive( const AudioVoice& self ) { return self.isActive(); }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestAudioVoice )
 
@@ -34,6 +21,21 @@ using namespace sw;
 
 namespace
 {
+    /** @brief 보이스의 스트림 창을 칸으로 읽습니다(`PROPERTY( NoSave )` 개발 구성 칸). */
+    struct AudioVoiceTestAccess
+    {
+        static constexpr const utf8* kLowPassHzField = "_lowPassHz";
+        static constexpr const utf8* kFadeGainField = "_fadeGain";
+        static constexpr const utf8* kIsActive = "isActive";
+
+        static constexpr const utf8* kStreamField = "_stream";
+
+        static const AudioStreamWindow& getStreamWindow( const AudioVoice& voice ) { return test::ReflectedFieldRead::readReference<AudioStreamWindow>( voice, kStreamField ); }
+        static float32                  getLowPassHz( const AudioVoice& self ) { return test::ReflectedFieldRead::read<float32>( self, kLowPassHzField ); }
+        static float32                  getFadeGain( const AudioVoice& self ) { return test::ReflectedFieldRead::read<float32>( self, kFadeGainField ); }
+        static bool                     isActive( const AudioVoice& self ) { return test::ReflectedMethod<bool()>::call( self, kIsActive ); }
+    };
+
     struct AudioVoiceTestUtil
     {
         static constexpr float32 kTolerance = MathUtil::kLooseEpsilon;

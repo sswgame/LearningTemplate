@@ -27,6 +27,7 @@
 #include "Engine/Base/EngineFwd.h"
 
 #include "Foundation/Reflection/ReflectionEnumMacros.h"
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {
@@ -310,9 +311,11 @@ namespace sw
      * @brief 등록된 에셋 종류의 표입니다. 파일 머리말 참고. 정적 초기화와 모듈 적재 · 해제에서 고치고, 그 밖에서는 읽기만 합니다.
      * @details 올리기는 등록자(`AssetTypeAutoRegister`)가 든 구독 하나다. 이름이나 접미사가 이미 올라온 종류와 겹치면 올리지 않고 문제로 남기고, 구독이 풀리면 내린다.
      */
+    REFLECT( DevOnly )
     class SW_API AssetTypeRegistry
     {
     public:
+        REFLECT_BODY( DevOnly );
         /** @brief 이름이 @p name 인 종류입니다(대소문자 무시). 없으면 nullptr 입니다. 받은 정의는 그 종류를 올린 모듈이 내려가기 전까지 삽니다. */
         static const AssetTypeDesc* findType( string_view name );
         /** @brief `collectPathMatches` 가 정확히 하나를 모으면 그 종류, 0 개(카탈로그가 아닌 파일)나 둘 이상(겹침 — 스키마 테스트가 잡는다)이면 nullptr 입니다. 목록을 만들지 않는다. */
@@ -333,16 +336,17 @@ namespace sw
         static string_view findExcludeGroup( string_view path );
 
     private:
-        friend struct AssetTypeRegistryTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /**
          * @brief 경로 규칙이 @p assetID 에 맞거나 팩 매니페스트가 @p assetID 를 선언한 종류를 모두 모읍니다(비우고 채웁니다). 정상이면 0 개(카탈로그가 아닌 파일)나 1 개입니다.
          * @details 팩이 선언하는 종류가 올라와 있으면 `IAssetTypeSource` 칸에 묻는다 — 칸이 없으면 멈춘다(경로로 대신 가르지 않는다).
          */
+        FUNCTION( DevOnly )
         static void collectPathMatches( string_view assetID, vector<const AssetTypeDesc*>& outListType );
         /** @brief 올라온 종류들입니다(올린 순서, 사본). */
+        FUNCTION( DevOnly )
         static vector<const AssetTypeDesc*> collectTypes();
         /** @brief 올리지 못한 등록(겹친 이름 · 접미사 · JSON 으로 그대로 읽는 접미사)을 사람이 읽는 글로 @p outListProblem 에 더합니다. */
+        FUNCTION( DevOnly )
         static void collectProblems( vector<string>& outListProblem );
     };
 } // namespace sw

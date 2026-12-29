@@ -5,6 +5,8 @@
 #pragma once
 #include "Game/Framework/Runtime/Gameplay/Progression/RunUpgradeCatalog.h"
 
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
+
 #if defined( SW_SHIPPING )
     #error "RunBuildTestAccess.h is test-only"
 #endif
@@ -14,7 +16,10 @@ namespace sw
     /** @struct RunBuildTestAccess @brief `RunBuild` 의 비공개 함수와 값을 테스트에 엽니다. */
     struct RunBuildTestAccess
     {
-        static int32 getCurseRooms( const RunBuild& self, const hashed_string& id ) { return self.getCurseRooms( id ); }
-        static int32 countTag( const RunBuild& self, const RunUpgradeCatalog& catalog, const hashed_string& tag ) { return self.countTag( catalog, tag ); }
+        static constexpr const utf8* kGetCurseRooms = "getCurseRooms";
+        static constexpr const utf8* kCountTag = "countTag";
+
+        static int32 getCurseRooms( const RunBuild& self, const hashed_string& id ) { return test::ReflectedMethod<int32( const hashed_string& )>::call( self, kGetCurseRooms, id ); }
+        static int32 countTag( const RunBuild& self, const RunUpgradeCatalog& catalog, const hashed_string& tag ) { return test::ReflectedMethod<int32( const RunUpgradeCatalog&, const hashed_string& )>::call( self, kCountTag, catalog, tag ); }
     };
 } // namespace sw

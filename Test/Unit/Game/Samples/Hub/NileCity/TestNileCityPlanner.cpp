@@ -13,16 +13,8 @@
 #include "Game/Samples/Hub/NileCity/NileCityPlanner.h"
 
 #include "Framework/TestCaseRegistration.h"
-
-namespace sw
-{
-    /** @struct NileCityPlannerTestAccess @brief `NileCityPlanner` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct NileCityPlannerTestAccess
-    {
-        static int32 getSkippedCount( const NileCityPlanner& self ) { return self._skippedCount; }
-        static bool  isFinished( const NileCityPlanner& self ) { return self.isFinished(); }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestNileCityPlanner )
 
@@ -30,6 +22,16 @@ using namespace sw;
 
 namespace
 {
+    /** @struct NileCityPlannerTestAccess @brief `NileCityPlanner` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct NileCityPlannerTestAccess
+    {
+        static constexpr const utf8* kSkippedCountField = "_skippedCount";
+        static constexpr const utf8* kIsFinished = "isFinished";
+
+        static int32 getSkippedCount( const NileCityPlanner& self ) { return test::ReflectedFieldRead::read<int32>( self, kSkippedCountField ); }
+        static bool  isFinished( const NileCityPlanner& self ) { return test::ReflectedMethod<bool()>::call( self, kIsFinished ); }
+    };
+
     constexpr const utf8* kNileCityXML = R"(<CityCatalog roadCost="1">
   <Rules walkerSpeed="2.5" workerRatio="0.4" serviceDuration="30" immigrationInterval="1.5" immigrationJobMargin="4" immigrationMaxIdleRatio="0.25" floodFertilityStart="0.8" floodFertilityMin="0.4" floodFertilityMax="1" evolveDelay="3" wagePerWorkerPerMonth="0.5" fixedStep="0.25" serviceReach="2" goodsPerFourPeople="1" randomSeed="3100" currency="Deben"/>
   <Terrain id="Grass" name="Grass" color="1,1,1,1"/>

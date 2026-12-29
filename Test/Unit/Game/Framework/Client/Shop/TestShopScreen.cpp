@@ -4,15 +4,7 @@
 #include "Game/Framework/Client/Shop/ShopScreen.h"
 
 #include "Framework/TestCaseRegistration.h"
-
-namespace sw
-{
-    /** @struct ShopScreenTestAccess @brief `ShopScreen` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct ShopScreenTestAccess
-    {
-        static const ShopOffer* findConfirmedOffer( const vector<ShopOffer>& listOffer, const ShopOffer& confirmed ) { return ShopScreen::findConfirmedOffer( listOffer, confirmed ); }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestShopScreen )
 
@@ -20,6 +12,14 @@ using namespace sw;
 
 namespace
 {
+    /** @struct ShopScreenTestAccess @brief `ShopScreen` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct ShopScreenTestAccess
+    {
+        static constexpr const utf8* kFindConfirmedOffer = "findConfirmedOffer";
+
+        static const ShopOffer* findConfirmedOffer( const vector<ShopOffer>& listOffer, const ShopOffer& confirmed ) { return test::ReflectedMethod<const ShopOffer*( const vector<ShopOffer>&, const ShopOffer& )>::callStatic<ShopScreen>( kFindConfirmedOffer, listOffer, confirmed ); }
+    };
+
     ShopOffer tryMakeOffer( const utf8* pOfferID, int64 unitPrice )
     {
         ShopOffer offer{};

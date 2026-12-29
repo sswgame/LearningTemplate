@@ -68,8 +68,6 @@ namespace sw
         void postFatalDamage() override;
 
     private:
-        friend struct CombatAttributeSetTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 체력과 마나를 최대치 안으로, 최대치와 이동 속도를 0 이상으로 자릅니다. current 와 base 에 똑같이 적용합니다. */
         void clampCombatValue( const hashed_string& name, float32& inoutValue ) const;
         /** @brief 메타 피해를 체력으로 옮깁니다. */

@@ -18,15 +18,7 @@
 #include "Unit/Engine/World/Physics/Component/JointBaseComponentTestAccess.h"
 #include "Unit/Engine/World/Physics/Component/PhysicsTestBodies.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
-
-namespace sw
-{
-    /** @struct WinchComponentTestAccess @brief `WinchComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct WinchComponentTestAccess
-    {
-        static float32 getRopeLength( const WinchComponent& self ) { return self.getRopeLength(); }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestPulleyRig )
 
@@ -34,6 +26,14 @@ using namespace sw;
 
 namespace
 {
+    /** @struct WinchComponentTestAccess @brief `WinchComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct WinchComponentTestAccess
+    {
+        static constexpr const utf8* kGetRopeLength = "getRopeLength";
+
+        static float32 getRopeLength( const WinchComponent& self ) { return test::ReflectedMethod<float32()>::call( self, kGetRopeLength ); }
+    };
+
     struct PulleyRigTestInternal
     {
         static constexpr float32 kHalf     = 0.25f;

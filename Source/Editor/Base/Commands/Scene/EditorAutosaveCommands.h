@@ -25,6 +25,7 @@
 #include "Editor/Base/EditorSubsystem.h"
 
 #include "Foundation/Reflection/ReflectionEnumMacros.h"
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {
@@ -89,8 +90,10 @@ namespace sw::editor
      * @brief 자동 저장 세션 하나(에디터 프로세스의 파일 세션 id)와 그 폴더의 디스크 규칙입니다. 폴더 이름은 세션 id 다(뜻을 읽지 않는다 — 주인은 주인 기록이 말한다).
      * @details 씬 · 에디터 상태 없이 루트 폴더만 받는다 — 단위 테스트가 스크래치 폴더와 스크래치 파일 세션으로 부른다.
      */
+    REFLECT( DevOnly )
     struct EditorAutosaveSession
     {
+        REFLECT_BODY( DevOnly );
         /** @brief 세션 폴더 안의 주인 기록 파일 이름입니다(`session=<파일 세션 id>` 한 줄). */
         static constexpr const utf8* kOwnerFileName = "session.owner";
         /** @brief 파일 세션 폴더 안의 기록 이름입니다 — 이 세션이 쥔 자동 저장 폴더(한 줄에 하나). 주인 프로세스가 끝나면 다음 에디터가 이 기록으로 넘겨받는다. */
@@ -114,10 +117,9 @@ namespace sw::editor
         void removeOwned( const AbsolutePath& root, const AbsolutePath& sessionsRoot ) const;
 
     private:
-        friend struct EditorAutosaveSessionTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 세션 폴더 @p sessionFolder 의 주인 파일 세션 id 를 읽습니다. 없거나 비었으면 false 입니다(세션 폴더가 아니다). */
-        [[nodiscard]] static bool readOwner( const AbsolutePath& sessionFolder, string& outSessionID );
+        [[nodiscard]] FUNCTION( DevOnly )
+        static bool readOwner( const AbsolutePath& sessionFolder, string& outSessionID );
     };
 
     /**
@@ -145,8 +147,10 @@ namespace sw::editor
      * @struct EditorAutosaveCommands
      * @brief 자동 저장 · 복구의 입구입니다. 상태는 `EditorAutosaveSubsystem` 이 들고, 디스크 정리는 상태 없이도 된다(`endSession` — 주인 기록의 파일 세션 id 로 자기 폴더를 찾는다).
      */
+    REFLECT( DevOnly )
     struct EditorAutosaveCommands
     {
+        REFLECT_BODY( DevOnly );
         /** @brief 세션을 내립니다 — 도메인을 떼고, 편집기 종료일 때만 자기 세션 폴더를 지운다. 에디터 데이터가 내려가기 직전에 부른다(`EditorAutosaveSubsystem` 은 이미 없다). */
         static void endSession( EditorAutosaveSessionEnd reason );
         /** @brief 씬 @p sourceID 를 정상 저장했습니다 — 그 씬의 사본을 지운다(남겨 두면 다음 기동이 이미 저장한 일을 복구하라고 묻는다). */
@@ -201,12 +205,11 @@ namespace sw::editor
         [[nodiscard]] static expected<uint64> computeDocumentSourceHash( const EditorDocumentAutosaveEntry& entry );
 
     private:
-        friend struct EditorAutosaveCommandsTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /**
          * @brief @p target 이 자동 저장 뿌리 @p autosaveRoot 의 세션 폴더 안쪽(`<root>/<세션>/…`)이면 true 입니다. 지우기 전에 대상이 사본 자리인지 본다.
          * @details 판정한 그 값을 `FileUtil::removeFile` · `removeFolder` 에 넘긴다. 판정 뒤 링크를 바꿔도 지우기는 판정 때 연 폴더에서 일어난다.
          */
-        [[nodiscard]] static bool isInsideSessionFolder( const AbsolutePath& autosaveRoot, const FileWriteTarget& target );
+        [[nodiscard]] FUNCTION( DevOnly )
+        static bool isInsideSessionFolder( const AbsolutePath& autosaveRoot, const FileWriteTarget& target );
     };
 } // namespace sw::editor

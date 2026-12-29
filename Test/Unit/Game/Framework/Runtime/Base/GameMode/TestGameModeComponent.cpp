@@ -23,19 +23,22 @@
 #include "Unit/Engine/Data/Serialization/Serializer/StateIOTestAccess.h"
 #include "Unit/Game/Framework/Runtime/Base/GameMode/GameModeTestComponent.h"
 #include "Unit/Game/Framework/Runtime/Base/GameMode/MatchGameModeComponentTestAccess.h"
-
-namespace sw
-{
-    /** @struct GameModeComponentTestAccess @brief `GameModeComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct GameModeComponentTestAccess
-    {
-        static bool isBotHeld( const GameModeComponent& self ) { return self.isBotHeld(); }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestGameModeComponent )
 
 using namespace sw;
+
+namespace
+{
+    /** @struct GameModeComponentTestAccess @brief `GameModeComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct GameModeComponentTestAccess
+    {
+        static constexpr const utf8* kIsBotHeld = "isBotHeld";
+
+        static bool isBotHeld( const GameModeComponent& self ) { return test::ReflectedMethod<bool()>::call( self, kIsBotHeld ); }
+    };
+} // namespace
 
 /**
  * @brief [GameModeTest] 상태 바이트로 오는 컴포넌트(디렉터와 그 파생)의 상태 칸을 모두 `StateIO::reflected` 가 싣는다

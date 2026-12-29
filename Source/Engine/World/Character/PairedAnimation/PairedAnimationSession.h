@@ -82,9 +82,11 @@ namespace sw
      * @class PairedAnimationSession
      * @brief 세션 하나입니다. 파일 머리말 참고.
      */
+    REFLECT( DevOnly )
     class SW_API PairedAnimationSession
     {
     public:
+        REFLECT_BODY( DevOnly );
         /** @brief `Warp` 창이 닫힐 때 목표에 닿았다고 보는 거리(m)입니다. 넘으면 오류 로그(루트 모션을 뽑지 않는 애니메이터 등)입니다. */
         static constexpr float32 kWarpReachToleranceMeters = 1.0e-2f;
 
@@ -131,8 +133,6 @@ namespace sw
         bool isRolePlaying( const hashed_string& roleName ) const;
 
     private:
-        friend struct PairedAnimationSessionTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 역할 하나의 실행 상태입니다(에셋의 역할과 인덱스가 같다). */
         struct RoleState
         {
@@ -192,10 +192,11 @@ namespace sw
         vector<RoleState>                    _listRole;
         uint32                               _sessionID;
         uint32                               _nextNotifyIndex; ///< 시각 순서 알림 목록에서 아직 내지 않은 첫 알림
-        float32                              _anchorTime;
-        float32                              _predictedAnchorTime; ///< 지난 갱신이 예측한 이번 앵커 시각
-        RunState                             _state;
-        PairedAnimationAbortReason           _abortReason;
-        uint8                                _bClockStarted : 1; ///< 첫 갱신에서 앵커 시각을 받았다(그 뒤로 예측과 대조한다)
+        PROPERTY( NoSave )
+        float32                    _anchorTime;
+        float32                    _predictedAnchorTime; ///< 지난 갱신이 예측한 이번 앵커 시각
+        RunState                   _state;
+        PairedAnimationAbortReason _abortReason;
+        uint8                      _bClockStarted : 1; ///< 첫 갱신에서 앵커 시각을 받았다(그 뒤로 예측과 대조한다)
     };
 } // namespace sw

@@ -324,9 +324,11 @@ namespace sw
      * @details 읽기는 형식만 본다(루트, 적은 순서의 단계와 `<AdvanceSimulation>`, 속성 텍스트). 단계 종류와 속성이 맞는지는 실행기가 시작할 때 본다(`AutomationRunner`).
      *          게임과 에디터 모듈이 등록하는 단계 종류는 그때 채워져 있다.
      */
+    REFLECT( DevOnly )
     class SW_DEV_ENGINE_API AutomationScenario
     {
     public:
+        REFLECT_BODY( DevOnly );
         /** @brief 시나리오 파일의 접미입니다(녹화 출력 경로 · 녹화 메뉴가 짓는 이름). */
         static constexpr const utf8* kExtension = ".scenario.xml";
 
@@ -402,8 +404,6 @@ namespace sw
         static string getScenarioStem( string_view path );
 
     private:
-        friend struct AutomationScenarioTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief `parse` 의 본문입니다. 기본값 시나리오(`StagedRead` 의 새 값)에서 돈다. */
         [[nodiscard]] expected<void> parseDocument( string_view xmlText, string_view sourceName, const AutomationLoadRequest& loadRequest );
         /** @brief @p root 아래 `<Load>` 요소를 읽고 규모를 정합니다(@p loadRequest 는 `loadFromPath` 와 같다). 요소가 둘이거나 모르는 속성 · 틀린 값이면 그 이유입니다. */
@@ -415,12 +415,14 @@ namespace sw
         /** @brief 단계 요소 하나를 읽습니다(프레임 · 순번은 부르는 쪽이 정한다). */
         [[nodiscard]] expected<AutomationStep> parseStepNode( const XMLNode& stepNode ) const;
         /** @brief 시나리오 프레임 @p frameIndex 가 `<AdvanceSimulation>` 이 흘리는 프레임이면 true 입니다(실행기가 그 프레임을 시뮬레이션 진행으로 돌린다 — `AutomationRunner::advanceSimulation`). */
+        FUNCTION( DevOnly )
         bool isAdvanceSimulationFrame( uint32 frameIndex ) const;
         /**
          * @brief 단계 순번 @p firstStepIndex 부터의 단계 가운데 그린 결과를 읽는 것(`AutomationWatchRegistration::needsDrawnFrame` 인 감시 값 · 단계, 사진 · 렌더 정착 포함)이 있으면 true 입니다.
          * @details `render="true"` 읽기 검사가 본다. 진행 구간의 그리는 끝 프레임은 `needsDrawnAdvanceTail` 이 정한다.
          */
-        [[nodiscard]] bool hasDrawnResultReaderFrom( size_t firstStepIndex ) const;
+        [[nodiscard]] FUNCTION( DevOnly )
+        bool hasDrawnResultReaderFrom( size_t firstStepIndex ) const;
 
     private:
         /** @brief `<AdvanceSimulation>` 하나가 흘리는 프레임 구간입니다([첫 프레임, 첫 프레임 + 수)). */

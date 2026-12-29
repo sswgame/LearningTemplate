@@ -16,19 +16,24 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Rendering/Graphics/RHI/FakeRHIDevice.h"
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
-namespace sw
+SW_TEST_FILE_BEGIN( TestWaterRippleRenderer )
+using namespace sw;
+
+namespace
 {
     /** @struct WaterRippleRendererTestAccess @brief `WaterRippleRenderer` 의 비공개 함수와 값을 테스트에 엽니다. */
     struct WaterRippleRendererTestAccess
     {
-        static int32   computeOriginCell( float32 viewCoordinate ) { return WaterRippleRenderer::computeOriginCell( viewCoordinate ); }
-        static float32 computeSourceStrength( const WaterWakeDrawData& draw, const float3& lastPosition, float32 deltaTime ) { return WaterRippleRenderer::computeSourceStrength( draw, lastPosition, deltaTime ); }
-    };
-} // namespace sw
+        static constexpr const utf8* kComputeOriginCell = "computeOriginCell";
+        static constexpr const utf8* kComputeSourceStrength = "computeSourceStrength";
 
-SW_TEST_FILE_BEGIN( TestWaterRippleRenderer )
-using namespace sw;
+        static int32   computeOriginCell( float32 viewCoordinate ) { return test::ReflectedMethod<int32( float32 )>::callStatic<WaterRippleRenderer>( kComputeOriginCell, viewCoordinate ); }
+        static float32 computeSourceStrength( const WaterWakeDrawData& draw, const float3& lastPosition, float32 deltaTime ) { return test::ReflectedMethod<float32( const WaterWakeDrawData&, const float3&, float32 )>::callStatic<WaterRippleRenderer>( kComputeSourceStrength, draw, lastPosition, deltaTime ); }
+    };
+} // namespace
+
 using shadermath::WaterRippleMath;
 
 namespace

@@ -4,21 +4,24 @@
 #include "Dev/Tools/Module/ModuleLibrary.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
 #include <type_traits>
-
-namespace sw
-{
-    /** @struct ModuleLibraryTestAccess @brief `ModuleLibrary` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct ModuleLibraryTestAccess
-    {
-        static bool isEveryTypeRegistered( const ModuleLibrary& self ) { return self._bTypesRegistered == SW_TRUE; }
-    };
-} // namespace sw
 
 SW_TEST_FILE_BEGIN( TestModuleLibrary )
 
 using namespace sw;
+
+namespace
+{
+    /** @struct ModuleLibraryTestAccess @brief `ModuleLibrary` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct ModuleLibraryTestAccess
+    {
+        static constexpr const utf8* kTypesRegisteredField = "_bTypesRegistered";
+
+        static bool isEveryTypeRegistered( const ModuleLibrary& self ) { return test::ReflectedFieldRead::read<bool>( self, kTypesRegisteredField ); }
+    };
+} // namespace
 
 static_assert( std::is_copy_constructible_v<ModuleLibrary> == false, "two owners would unregister and unload one module twice" );
 static_assert( std::is_nothrow_move_constructible_v<ModuleLibrary>, "containers move the owner on growth" );

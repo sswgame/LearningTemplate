@@ -52,9 +52,11 @@ namespace sw
      *          GameFramework 모듈이 내려가기 전에 그 컴포넌트가 먼저 지워지므로, 매니저에 이 타입의 객체가 남지 않는다.
      *          에디터가 씬을 멈추면 `GameObjectManager::update` 이 돌지 않으므로 이 단계도 돌지 않는다.
      */
+    REFLECT( DevOnly )
     class SW_GAME_API ControlSystem final : public ISceneMainFrameSystem
     {
     public:
+        REFLECT_BODY( DevOnly );
         /** @brief 매니저의 프레임 시스템 키입니다. */
         static constexpr const utf8* kFrameSystemKey = "ControlSystem";
 
@@ -228,8 +230,6 @@ namespace sw
         uint32 getPendingCommandByteCount() const { return static_cast<uint32>( _listPendingCommandByte.size() ); }
 
     private:
-        friend struct ControlSystemTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief `acceptCommand` 의 허락 · 기록입니다. 재생 중이거나 이 틱의 명령 바이트가 찼으면 false 입니다. */
         [[nodiscard]] static bool recordCommand( GameObject& target, const BitWriter& command );
         /** @struct QueuedPossess @brief 다음 틱 첫머리로 미룬 빙의 하나입니다. */
@@ -251,27 +251,31 @@ namespace sw
          * @details 켠 뒤에는 틱마다 모든 폰의 의도(폰에 넣은 값)를 적는다.
          *          끄면 기록은 남으며, `getHistory` 를 `ReplayRecorder::appendIntentHistory` 에 넘겨 `.swreplay` 로 쓸 수 있다.
          */
+        FUNCTION( DevOnly )
         void setRecording( bool bRecording, int32 capacityTicks = ControlIntentHistory::kDefaultCapacityTicks );
+        FUNCTION( DevOnly )
         bool isRecording() const { return _bRecording == SW_TRUE; }
 
     private:
+        PROPERTY( NoSave )
         ControlIntentHistory                    _history;
         vector<TComponentHandle<PawnComponent>> _listAutoPossessPawn; ///< 이번 프레임에 자동 빙의할 폰(레지스트리를 도는 동안 오브젝트를 만들지 않게 모은다)
         vector<QueuedPossess>                   _listQueuedPossess;
-        InputSubsystem*                         _pInputOverride;
-        ReplayRecorder*                         _pReplayRecorder;        ///< 틱마다 부를 기록기(`attachReplayRecorder`, 빌린 것)
-        const ControlIntentHistory*             _pPlaybackHistory;       ///< 디렉터 입력을 낼 재생 기록(`setPlaybackHistory`, 빌린 것)
-        SubTickHandle                           _serverTickSource;       ///< 서버 틱을 알리는 틱(없으면 빈 핸들)
-        atomic<int64>                           _serverTickOffset;       ///< 서버 틱 − 조종 틱(`publishServerTick`)
-        ControlViewTick                         _viewTick;               ///< 로컬 플레이어가 보는 시각(`publishViewTick`)
-        vector<GameObjectHash>                  _listTickObject;         ///< 마지막으로 잰 틱 첫머리의 오브젝트별 해시(`getTickObjectHashes`)
-        vector<uint8>                           _listPendingCommandByte; ///< 다음 틱에 실을 명령(`acceptCommand`, [이름][명령] 블롭 쌍)
-        uint64                                  _tickStateHash;          ///< 마지막으로 잰 틱 첫머리의 상태 해시(`getTickStateHash`)
-        uint32                                  _tick;
-        uint32                                  _tickHolderCount; ///< 폰 · 조종자 없이 틱만 쓰는 컴포넌트 수(`holdTick`)
-        uint8                                   _bRecording        : 1;
-        uint8                                   _bMeasureStateHash : 1;
-        uint8                                   _bCommandTrackOpen : 1; ///< 이 기록에 명령 트랙이 열렸다(그 뒤로 틱마다 이어 실어 트랙이 끊기지 않게 한다)
-        [[maybe_unused]] uint8                  _reserved          : 5;
+        PROPERTY( NoSave )
+        InputSubsystem*             _pInputOverride;
+        ReplayRecorder*             _pReplayRecorder;        ///< 틱마다 부를 기록기(`attachReplayRecorder`, 빌린 것)
+        const ControlIntentHistory* _pPlaybackHistory;       ///< 디렉터 입력을 낼 재생 기록(`setPlaybackHistory`, 빌린 것)
+        SubTickHandle               _serverTickSource;       ///< 서버 틱을 알리는 틱(없으면 빈 핸들)
+        atomic<int64>               _serverTickOffset;       ///< 서버 틱 − 조종 틱(`publishServerTick`)
+        ControlViewTick             _viewTick;               ///< 로컬 플레이어가 보는 시각(`publishViewTick`)
+        vector<GameObjectHash>      _listTickObject;         ///< 마지막으로 잰 틱 첫머리의 오브젝트별 해시(`getTickObjectHashes`)
+        vector<uint8>               _listPendingCommandByte; ///< 다음 틱에 실을 명령(`acceptCommand`, [이름][명령] 블롭 쌍)
+        uint64                      _tickStateHash;          ///< 마지막으로 잰 틱 첫머리의 상태 해시(`getTickStateHash`)
+        uint32                      _tick;
+        uint32                      _tickHolderCount; ///< 폰 · 조종자 없이 틱만 쓰는 컴포넌트 수(`holdTick`)
+        uint8                       _bRecording        : 1;
+        uint8                       _bMeasureStateHash : 1;
+        uint8                       _bCommandTrackOpen : 1; ///< 이 기록에 명령 트랙이 열렸다(그 뒤로 틱마다 이어 실어 트랙이 끊기지 않게 한다)
+        [[maybe_unused]] uint8      _reserved          : 5;
     };
 } // namespace sw

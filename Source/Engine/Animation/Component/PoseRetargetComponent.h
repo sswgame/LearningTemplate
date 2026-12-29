@@ -54,8 +54,6 @@ namespace sw
         bool isRetargeting() const;
 
     private:
-        friend struct PoseRetargetComponentTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         bool isAnimationActive() const;
         /** @brief 원본을 옮겨 쓸 때(프로필이 준비되고 원본이 있다)만 포즈를 쓴다. 원본이 없거나 프로필이 없으면 이 유닛은 읽기만 하는 작업만 남는다. */
         AnimationPoseAccess getPoseAccess() const;
@@ -69,10 +67,13 @@ namespace sw
         /** @brief 프로필 경로(`*.retarget.xml`)를 바꾸고 읽습니다. */
         void setProfilePath( string_view path );
         /** @brief 원본 유닛을 정합니다(의존이 됩니다). nullptr 이면 뗍니다. */
+        FUNCTION( DevOnly )
         void setSource( SkeletalMeshComponent* pSource );
         // 유닛 단계 작업의 훅(`AnimationPhaseTaskTable`, `linkToUnit` 이 표를 짓는다). 단계 훅은 테스트가 직접 부르므로 공개한다.
+        FUNCTION( DevOnly )
         void runAnimationPhase( AnimationPhase phase, SkeletalMeshComponent& skeletalMesh, const AnimationFrameContext& context );
         /** @brief 워커 단계가 남긴 묶기 실패를 게임 스레드에서 프로필 꺼짐으로 옮깁니다. */
+        FUNCTION( DevOnly )
         void finishAnimationFrame( SkeletalMeshComponent& skeletalMesh );
 
     private:

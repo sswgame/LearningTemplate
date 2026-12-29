@@ -44,8 +44,6 @@ namespace sw
         static InstanceHighlightStyle getStyle( uint32 packed ) { return static_cast<InstanceHighlightStyle>( ( packed >> kStyleShift ) & kStyleMask ); }
 
     private:
-        friend struct GPUInstanceHighlightTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 방식 · 색 · 불투명도로 담습니다. 방식이 None 이면 색과 무관하게 0 입니다. */
         static uint32 pack( InstanceHighlightStyle style, const float3& color, float32 opacity = 1.0f )
         {

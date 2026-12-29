@@ -623,18 +623,19 @@ namespace sw
          *          주 틱의 선행 조건은 `_listSubTick` 맨 앞의 id 0 칸에 두며 처음 걸 때 만든다(컴포넌트 크기를 늘리지 않으려고). 주 틱이 꺼져 있으면(`canEverTick`) 순서를 만들지 않는다.
          *          등록하지 않은 서브틱과 `_objectID` 가 0 인 핸들은 받지 않는다(false). 틱 중이면 인자만 검사하고 틱 직후로 미루며, 이때는 true(접수됨)를 반환한다.
          */
-        [[nodiscard]] bool addTickPrerequisite( uint32 tickID, const SubTickHandle& prerequisiteHandle, TickPrerequisiteType type ) { return addPrerequisite( tickID, prerequisiteHandle, type ); }
+        [[nodiscard]] FUNCTION( DevOnly )
+        bool addTickPrerequisite( uint32 tickID, const SubTickHandle& prerequisiteHandle, TickPrerequisiteType type ) { return addPrerequisite( tickID, prerequisiteHandle, type ); }
         /** @brief 틱 @p tickID 의 선행 조건 하나를 제거합니다. 있었으면 true 입니다. 틱 중이면 틱 직후로 미루며 true(접수됨)를 반환합니다. 대상이 바뀌어 선행 조건을 다시 등록할 때 씁니다. */
-        [[nodiscard]] bool removeTickPrerequisite( uint32 tickID, const SubTickHandle& prerequisiteHandle ) { return removePrerequisite( tickID, prerequisiteHandle ); }
+        [[nodiscard]] FUNCTION( DevOnly )
+        bool removeTickPrerequisite( uint32 tickID, const SubTickHandle& prerequisiteHandle ) { return removePrerequisite( tickID, prerequisiteHandle ); }
         /**
          * @brief 이 컴포넌트의 주 틱(`onTick`)을 가리키는 핸들입니다. 다른 컴포넌트의 선행 조건(`addTickPrerequisite`)으로 등록할 때 씁니다.
          * @details 오브젝트에 붙은 뒤에 얻어야 한다(소유 오브젝트 id 가 핸들에 들어간다). 그 컴포넌트가 틱하지 않거나 꺼져 있으면 순서를 만들지 않는다.
          */
+        FUNCTION( DevOnly )
         SubTickHandle getTickHandle() const { return makeTickHandle( kMainTickID ); }
 
     private:
-        friend struct ComponentTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         // 아래는 저장소 · 매니저 · 틱 레지스트리 · 직렬화가 고치는 장부다. 밖에서 고치면 짝이 어긋난다(표시만 하고 파괴 목록에 넣지 않으면 컴포넌트가 사라지지 않는다).
         // 언리얼 `UActorComponent` 도 `RegisterComponent` 의 안쪽(`ExecuteRegisterEvents`)과 소유자 연결은 private 이다.
         /** @brief 버킷 위치(`_poolEntrySlot`)의 "버킷에 없음" 값입니다. */

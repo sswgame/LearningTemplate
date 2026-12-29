@@ -12,18 +12,21 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Foundation/Compression/CompressionCodecRegistrySubsystemTestAccess.h"
 #include "Unit/Foundation/Compression/ScopedActiveCodecRegistry.h"
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
-namespace sw
+SW_TEST_FILE_BEGIN( TestCompression )
+using namespace sw;
+
+namespace
 {
     /** @struct CompressionStreamTestAccess @brief `CompressionStream` 의 비공개 함수와 값을 테스트에 엽니다. */
     struct CompressionStreamTestAccess
     {
-        static bool decompressBuffer( const void* pSource, size_t sourceSize, void* pDestination, size_t destinationCapacity, size_t& outUncompressedSize, const CompressionCodecRegistrySubsystem* pRegistry = nullptr ) { return CompressionStream::decompressBuffer( pSource, sourceSize, pDestination, destinationCapacity, outUncompressedSize, pRegistry ); }
-        static bool verifyHeader( const void* pData, size_t dataSize, CompressionHeader& outHeader ) { return CompressionStream::verifyHeader( pData, dataSize, outHeader ); }
-    };
-} // namespace sw
+        static constexpr const utf8* kVerifyHeader = "verifyHeader";
 
-SW_TEST_FILE_BEGIN( TestCompression )
+        static bool verifyHeader( const void* pData, size_t dataSize, CompressionHeader& outHeader ) { return test::ReflectedMethod<bool( const void*, size_t, CompressionHeader& )>::callStatic<CompressionStream>( kVerifyHeader, pData, dataSize, outHeader ); }
+    };
+} // namespace
 
 // 압축 — Null · RLE 코덱 왕복, 레지스트리 조회, 활성 레지스트리에 등록한 코덱을 스트림이 쓰는가, 스트림 헤더 · 체크섬,
 // 없는 코덱 · 모르는 코덱 · 넘치는 크기 · 터무니없는 해제 크기 · 퍼저 입력을 할당 전에 거절.
@@ -202,7 +205,7 @@ SW_TEST_CASE( CompressionTest, CompressionStreamRoundtrip )
 
     // 2) 헤더 검증
     sw::CompressionHeader header{};
-    SW_EXPECT_TRUE( sw::CompressionStreamTestAccess::verifyHeader( compressedStream.data(), compressedStream.size(), header ) );
+    SW_EXPECT_TRUE( CompressionStreamTestAccess::verifyHeader( compressedStream.data(), compressedStream.size(), header ) );
     SW_EXPECT_EQUAL( sw::CompressionHeader::kMagic, header._magic );
     SW_EXPECT_EQUAL( static_cast<uint64>( original.size() ), header._uncompressedSize );
 
@@ -271,10 +274,8 @@ SW_TEST_CASE( CompressionTest, StreamWithUnknownCodecFailsToDecompress )
     pHeader->_codecType                  = sw::CompressionCodecType::Custom;
 
     SW_EXPECT_LOG( "Compression.UnsupportedCodec" ); // 거절 · 실패 로그가 이 구간이 보려는 동작이다
-    sw::vector<uint8> restored( source.size(), 0 );
-    size_t            uncompressedSize = 0;
-    const bool        bDecompressed    = sw::CompressionStreamTestAccess::decompressBuffer(
-        compressedStream.data(), compressedStream.size(), restored.data(), restored.size(), uncompressedSize, &registry );
+    sw::vector<uint8> restored;
+    const bool        bDecompressed = sw::CompressionStream::decompressBuffer( compressedStream.data(), compressedStream.size(), restored, &registry );
 
     SW_EXPECT_TRUE_MSG( bDecompressed == false,
                         "a stream marked with a codec this build lacks was reported as decompressed - its content is not the original" );
@@ -304,7 +305,7 @@ SW_TEST_CASE( CompressionTest, HeaderSizeOverflowIsRejected )
         pHead->_compressedSize        = ~uint64{ 0 };
 
         sw::CompressionHeader parsed{};
-        SW_EXPECT_TRUE_MSG( sw::CompressionStreamTestAccess::verifyHeader( attack.data(), attack.size(), parsed ) == false,
+        SW_EXPECT_TRUE_MSG( CompressionStreamTestAccess::verifyHeader( attack.data(), attack.size(), parsed ) == false,
                             "an overflowing _compressedSize passed - the codec would read past the buffer" );
 
         sw::vector<uint8> out;
@@ -318,13 +319,13 @@ SW_TEST_CASE( CompressionTest, HeaderSizeOverflowIsRejected )
         pHead->_compressedSize        = static_cast<uint64>( attack.size() - sizeof( sw::CompressionHeader ) ) + 1;
 
         sw::CompressionHeader parsed{};
-        SW_EXPECT_FALSE( sw::CompressionStreamTestAccess::verifyHeader( attack.data(), attack.size(), parsed ) );
+        SW_EXPECT_FALSE( CompressionStreamTestAccess::verifyHeader( attack.data(), attack.size(), parsed ) );
     }
 
     // 3) 정확히 맞는 크기는 통과한다 — "다 막는다" 로 굳지 않는다.
     {
         sw::CompressionHeader parsed{};
-        SW_EXPECT_TRUE( sw::CompressionStreamTestAccess::verifyHeader( stream.data(), stream.size(), parsed ) );
+        SW_EXPECT_TRUE( CompressionStreamTestAccess::verifyHeader( stream.data(), stream.size(), parsed ) );
         SW_EXPECT_EQUAL( static_cast<uint64>( stream.size() - sizeof( sw::CompressionHeader ) ), parsed._compressedSize );
 
         sw::vector<uint8> out;
@@ -354,7 +355,7 @@ SW_TEST_CASE( CompressionTest, AbsurdUncompressedSizeIsRejectedBeforeAllocating 
     pHead->_uncompressedSize      = uint64{ 1 } << 60;
 
     sw::CompressionHeader parsed{};
-    SW_EXPECT_TRUE_MSG( sw::CompressionStreamTestAccess::verifyHeader( attack.data(), attack.size(), parsed ) == false,
+    SW_EXPECT_TRUE_MSG( CompressionStreamTestAccess::verifyHeader( attack.data(), attack.size(), parsed ) == false,
                         "a header asking for 2^60 bytes passed - the next line is the resize" );
 
     sw::vector<uint8> out;
@@ -363,7 +364,7 @@ SW_TEST_CASE( CompressionTest, AbsurdUncompressedSizeIsRejectedBeforeAllocating 
 
     // 상한 바로 아래는 헤더 검사를 통과한다 — 막는 것은 크기가 아니라 터무니없는 크기다.
     pHead->_uncompressedSize = sw::CompressionStream::kMaxUncompressedSize;
-    SW_EXPECT_TRUE( sw::CompressionStreamTestAccess::verifyHeader( attack.data(), attack.size(), parsed ) );
+    SW_EXPECT_TRUE( CompressionStreamTestAccess::verifyHeader( attack.data(), attack.size(), parsed ) );
 }
 
 /**
@@ -479,7 +480,7 @@ SW_TEST_CASE( CompressionTest, FuzzTimeoutInputIsRejectedBeforeAllocating )
     };
 
     sw::CompressionHeader header{};
-    SW_REQUIRE_TRUE( sw::CompressionStreamTestAccess::verifyHeader( kArrFuzzInput, sizeof( kArrFuzzInput ), header ) );
+    SW_REQUIRE_TRUE( CompressionStreamTestAccess::verifyHeader( kArrFuzzInput, sizeof( kArrFuzzInput ), header ) );
     SW_EXPECT_EQUAL( uint64{ 620757059 }, header._uncompressedSize );
     SW_EXPECT_EQUAL( uint64{ 0 }, header._compressedSize );
 
@@ -507,7 +508,7 @@ SW_TEST_CASE( CompressionTest, CodecDecompressBoundCoversWorstCaseAndStreamRejec
     SW_REQUIRE_TRUE( sw::CompressionStream::compressBuffer( original.data(), original.size(), stream, sw::CompressionCodecType::RLE ) );
 
     sw::CompressionHeader header{};
-    SW_REQUIRE_TRUE( sw::CompressionStreamTestAccess::verifyHeader( stream.data(), stream.size(), header ) );
+    SW_REQUIRE_TRUE( CompressionStreamTestAccess::verifyHeader( stream.data(), stream.size(), header ) );
     const size_t bound = rle.decompressBound( static_cast<size_t>( header._compressedSize ) );
     SW_EXPECT_TRUE( bound >= original.size() );
 
@@ -584,18 +585,18 @@ SW_TEST_CASE( CompressionTest, StreamWithoutChecksumFlagIsRejected )
     sw::CompressionHeader  parsed{};
     sw::CompressionHeader* pHead = reinterpret_cast<sw::CompressionHeader*>( stream.data() );
     pHead->_flags                = 0;
-    SW_EXPECT_FALSE( sw::CompressionStreamTestAccess::verifyHeader( stream.data(), stream.size(), parsed ) );
+    SW_EXPECT_FALSE( CompressionStreamTestAccess::verifyHeader( stream.data(), stream.size(), parsed ) );
     pHead->_flags = static_cast<uint16>( sw::CompressionHeader::kFlagChecksum | 0x02 );
-    SW_EXPECT_FALSE( sw::CompressionStreamTestAccess::verifyHeader( stream.data(), stream.size(), parsed ) );
+    SW_EXPECT_FALSE( CompressionStreamTestAccess::verifyHeader( stream.data(), stream.size(), parsed ) );
     pHead->_flags = sw::CompressionHeader::kFlagChecksum;
-    SW_EXPECT_TRUE( sw::CompressionStreamTestAccess::verifyHeader( stream.data(), stream.size(), parsed ) );
+    SW_EXPECT_TRUE( CompressionStreamTestAccess::verifyHeader( stream.data(), stream.size(), parsed ) );
 }
 
 /**
- * @brief [CompressionTest] 고정 버퍼 해제는 헤더의 원본 크기만큼 풀리지 않으면 실패한다
- * @details 헤더가 원본보다 크게 적혀 있고 버퍼도 그만큼 크면 코덱은 실제 원본만 풀고, 체크섬도 그 원본으로 맞는다. 크기를 보지 않으면 짧게 풀린 채 성공이다.
+ * @brief [CompressionTest] 해제는 헤더의 원본 크기만큼 풀리지 않으면 실패한다
+ * @details 헤더가 원본보다 크게 적혀 있으면 코덱은 실제 원본만 풀고, 체크섬도 그 원본으로 맞는다. 크기를 보지 않으면 짧게 풀린 채 성공이다.
  */
-SW_TEST_CASE( CompressionTest, FixedBufferDecompressRejectsShortOutput )
+SW_TEST_CASE( CompressionTest, DecompressRejectsShortOutput )
 {
     const sw::string  original( 64, 'S' );
     sw::vector<uint8> stream;
@@ -603,10 +604,9 @@ SW_TEST_CASE( CompressionTest, FixedBufferDecompressRejectsShortOutput )
     reinterpret_cast<sw::CompressionHeader*>( stream.data() )->_uncompressedSize = original.size() + 1;
 
     SW_EXPECT_LOG( "Compression.SizeMismatch" );
-    sw::vector<uint8> restored( original.size() + 1, 0 );
-    size_t            restoredSize = 0;
-    SW_EXPECT_FALSE( sw::CompressionStreamTestAccess::decompressBuffer( stream.data(), stream.size(), restored.data(), restored.size(), restoredSize ) );
-    SW_EXPECT_EQUAL( size_t{ 0 }, restoredSize );
+    sw::vector<uint8> restored;
+    SW_EXPECT_FALSE( sw::CompressionStream::decompressBuffer( stream.data(), stream.size(), restored ) );
+    SW_EXPECT_TRUE( restored.empty() );
 }
 
 /**
@@ -623,12 +623,12 @@ SW_TEST_CASE( CompressionTest, SourceAboveStreamLimitIsNotWritten )
 }
 
 /**
- * @brief [CompressionTest] 원본 크기 0 을 적은 머리는 두 해제 길이 모두 거절한다(감사 W — 벡터 길은 체크섬을 보지 않고 성공했고 고정 버퍼 길은 코덱까지 갔다)
+ * @brief [CompressionTest] 원본 크기 0 을 적은 머리는 거절한다(감사 W — 받아 주던 때는 체크섬 · 코덱을 보지 않고 성공했다)
  * @details 쓰는 쪽은 빈 원본에 머리를 쓰지 않는다. 머리가 없는 빈 입력은 전처럼 빈 출력으로 성공한다.
  */
-SW_TEST_CASE( CompressionTest, HeaderClaimingZeroBytesIsRejectedOnBothPaths )
+SW_TEST_CASE( CompressionTest, HeaderClaimingZeroBytesIsRejected )
 {
-    SW_EXPECT_LOG( "Compression.InvalidHeader" ); // 벡터로 푸는 길이 남긴다
+    SW_EXPECT_LOG( "Compression.InvalidHeader" );
 
     const sw::string  original( 64, 'Z' );
     sw::vector<uint8> stream;
@@ -636,16 +636,11 @@ SW_TEST_CASE( CompressionTest, HeaderClaimingZeroBytesIsRejectedOnBothPaths )
     reinterpret_cast<sw::CompressionHeader*>( stream.data() )->_uncompressedSize = 0;
 
     sw::CompressionHeader parsed{};
-    SW_EXPECT_FALSE( sw::CompressionStreamTestAccess::verifyHeader( stream.data(), stream.size(), parsed ) );
+    SW_EXPECT_FALSE( CompressionStreamTestAccess::verifyHeader( stream.data(), stream.size(), parsed ) );
 
     sw::vector<uint8> restored;
     SW_EXPECT_FALSE( sw::CompressionStream::decompressBuffer( stream.data(), stream.size(), restored ) );
     SW_EXPECT_TRUE( restored.empty() );
-
-    uint8  arrBuffer[64] = {};
-    size_t restoredSize  = 7;
-    SW_EXPECT_FALSE( sw::CompressionStreamTestAccess::decompressBuffer( stream.data(), stream.size(), arrBuffer, sizeof( arrBuffer ), restoredSize ) );
-    SW_EXPECT_EQUAL( size_t{ 0 }, restoredSize );
 
     SW_EXPECT_TRUE( sw::CompressionStream::decompressBuffer( nullptr, 0, restored ) );
     SW_EXPECT_TRUE( sw::CompressionStream::compressBuffer( nullptr, 0, stream ) );

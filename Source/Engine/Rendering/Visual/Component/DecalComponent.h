@@ -105,11 +105,10 @@ namespace sw
         void onRegister( GameObjectManager& manager ) override;
 
     private:
-        friend struct DecalComponentTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 다 사라졌으면 정리합니다 — 데칼이 주 컴포넌트면 오브젝트째, 아니면 이 컴포넌트만. */
         void destroyIfFullyFaded();
         /** @brief 수명 · 씻김이 남긴 불투명도 배율(0..1)입니다. */
+        FUNCTION( DevOnly )
         float32 computeOpacityScale() const;
 
     private:

@@ -31,15 +31,7 @@
 #include "Unit/Game/Framework/Runtime/Character/Camera/CameraDirectorComponentTestAccess.h"
 #include "Unit/Game/Framework/Runtime/Character/Camera/CameraManagerComponentTestAccess.h"
 #include "Unit/Game/Framework/Runtime/Character/Control/ControlSystemTestAccess.h"
-
-namespace sw
-{
-    /** @struct CameraSystemTestAccess @brief `CameraSystem` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct CameraSystemTestAccess
-    {
-        static void runFramePass( CameraSystem& self, GameObjectManager& manager ) { self.runFramePass( manager ); }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestCameraSystem )
 
@@ -47,6 +39,14 @@ using namespace sw;
 
 namespace
 {
+    /** @struct CameraSystemTestAccess @brief `CameraSystem` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct CameraSystemTestAccess
+    {
+        static constexpr const utf8* kRunFramePass = "runFramePass";
+
+        static void runFramePass( CameraSystem& self, GameObjectManager& manager ) { test::ReflectedMethod<void( GameObjectManager& )>::call( self, kRunFramePass, manager ); }
+    };
+
     // getter 가 없는 칸은 반사로 읽는다. 칸 이름은 여기 한 곳에만 적는다(이름이 바뀌면 `requireCodeProperty` 가 치명 오류로 멈춘다).
     constexpr const utf8* kResolvePendingField = "_bResolvePending";
 } // namespace

@@ -17,6 +17,8 @@
 #include "Engine/Rendering/Renderer/Capture/SceneCapture.h"
 #include "Engine/World/Object/GameObject/Subsystem/SceneEngineSubsystems.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw
 {
     class IRHIDevice;
@@ -55,9 +57,11 @@ namespace sw
      *          스레드: 게임 스레드에서 부릅니다. 스튜디오 씬은 게임 스레드가 짓고, 그리기 · 읽기는 `SceneCapture` 가 렌더 스레드 명령으로 한다.
      *          한 장마다 디바이스 프레임을 몇 번 열고 닫으며 GPU 를 기다립니다(프레임 경로가 아닙니다).
      */
+    REFLECT( DevOnly )
     class SW_DEV_TOOLS_API PortraitRenderer
     {
     public:
+        REFLECT_BODY( DevOnly );
         /** @brief 초상화 한 변의 범위(픽셀)입니다. 명령줄 `--portrait-size` 범위(`DevToolsArgumentList.xxx`)가 같은 값이고 PortraitRenderer.cpp 가 static_assert 로 맞춘다. */
         static constexpr uint32 kMinSize = 16;
         static constexpr uint32 kMaxSize = 4096;
@@ -77,8 +81,6 @@ namespace sw
                                                     uint32 size );
 
     private:
-        friend struct PortraitRendererTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 초상화 파일 이름의 기본 부분입니다. 경로의 마지막 조각에서 첫 점 앞까지입니다(`game/heroes/hero.prefab.xml` → `hero`). */
         static string_view makeFileStem( string_view prefabPath );
         /**
@@ -96,7 +98,8 @@ namespace sw
          * @brief @p prefabList(쉼표로 여럿, 앞뒤 공백은 뗀다)를 프리팹 경로 목록으로 나눕니다. `renderPrefabList` 가 그리기 전에 부른다.
          * @return 두 프리팹의 초상화 파일 이름(`makeFileStem`)이 같으면 `AlreadyExists` 이고 대상은 뒤의 경로입니다 — 같은 파일에 두 장을 쓰게 된다.
          */
-        [[nodiscard]] static expected<vector<string>> parsePrefabList( string_view prefabList );
+        [[nodiscard]] FUNCTION( DevOnly )
+        static expected<vector<string>> parsePrefabList( string_view prefabList );
 
     private:
         SceneCapture          _capture;  ///< 그리기 · 읽기(렌더 스레드 명령)

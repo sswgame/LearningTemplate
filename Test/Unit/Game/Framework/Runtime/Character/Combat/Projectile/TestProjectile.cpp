@@ -18,15 +18,7 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/TestFlags.h"
 #include "Framework/TestTags.h"
-
-namespace sw
-{
-    /** @struct ProjectileSimulationTestAccess @brief `ProjectileSimulation` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct ProjectileSimulationTestAccess
-    {
-        static uint32 getNextID( const ProjectileSimulation& self ) { return self._projectileIDAllocator.getNextValue(); }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
 SW_TEST_FILE_BEGIN( TestProjectile )
 
@@ -36,6 +28,14 @@ using namespace sw;
 
 namespace
 {
+    /** @struct ProjectileSimulationTestAccess @brief `ProjectileSimulation` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct ProjectileSimulationTestAccess
+    {
+        static constexpr const utf8* kProjectileIDAllocatorField = "_projectileIDAllocator";
+
+        static uint32 getNextID( const ProjectileSimulation& self ) { return test::ReflectedFieldRead::readReference<IDAllocator<uint32>>( self, kProjectileIDAllocatorField ).getNextValue(); }
+    };
+
     constexpr float32 kProjectileTolerance = MathUtil::kCoarseEpsilon;
 
     // 동작 글(`flag.add(x, 1)`)에 `)"` 가 들어 있어 원시 문자열의 구분자를 둔다.

@@ -100,8 +100,6 @@ namespace sw
         void onUnregister( GameObjectManager& manager ) override;
 
     private:
-        friend struct CameraManagerComponentTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 블렌드 · 쓰기입니다(게임 스레드, 틱 밖). */
         void resolveCamera();
         /** @brief 대기 뷰의 카메라를 애니메이션 LOD · 메시 LOD 의 대기 뷰로 넣거나(있을 때) 지웁니다(틱 뒤 게임 스레드, `resolveCamera` 끝). */
@@ -118,9 +116,12 @@ namespace sw
         GameObjectHandle cycleViewTarget( CameraRole role );
         uint32           getLocalPlayerIndex() const { return _localPlayerIndex; }
         /** @brief 뷰 타깃을 기본 블렌드로 바꿉니다. */
-        void setViewTarget( const GameObjectHandle& target ) { setViewTarget( target, _defaultBlend ); }
+        FUNCTION( DevOnly )
+        void blendToViewTarget( const GameObjectHandle& target ) { setViewTarget( target, _defaultBlend ); }
+        FUNCTION( DevOnly )
         bool hasPendingView() const { return _pendingView._camera.isValid(); }
         /** @brief 시간을 흘려 이번 포즈를 쓰도록 합니다(틱 안이면 카메라 시스템이 늦은 틱 뒤에 쓰고, 틱 밖이면 바로 쓴다). */
+        FUNCTION( DevOnly )
         void updateCamera( float32 deltaTime );
 
     private:

@@ -16,6 +16,7 @@
 #include "Editor/Base/Workspace/Undo/EditorDocumentState.h"
 
 #include "Foundation/Reflection/ReflectedInstance.h"
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {
@@ -38,9 +39,11 @@ namespace sw::editor
      *          되돌리기와 미저장은 이 문서의 `EditorDocumentState` 가 든다. 창의 페이지가 스택 하나를 같이 써도 미저장은 페이지마다 편집 단계 번호로 가른다
      *          (언리얼이 트랜잭션 버퍼 하나에 `UPackage::IsDirty` 를 패키지마다 두는 것과 같다).
      */
+    REFLECT( DevOnly )
     class ProjectSettingsDocument
     {
     public:
+        REFLECT_BODY( DevOnly );
         /** @brief 지금 위젯을 끄는 중인지 답합니다. 창은 `EditorWidgets::getEditInteraction` 을, 테스트는 자기 값을 건다. */
         using InteractionDelegate = Delegate<EditInteraction()>;
 
@@ -107,8 +110,6 @@ namespace sw::editor
         const TypeInfo* getType() const { return _pType; }
 
     private:
-        friend struct ProjectSettingsDocumentTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 파일 글 @p fileText 를 @p pInstance 에 엄격하게 읽습니다(JSON 은 파일 전체, 요소 모드는 그 요소). 요소가 없으면 `Missing` 입니다. */
         [[nodiscard]] ReadResult readInto( void* pInstance, string_view fileText ) const;
         /** @brief 차이 글 @p text(`tryMakeDifferenceText` 의 글)의 말단 키 수입니다. 읽지 못하면 0 입니다. */
@@ -128,11 +129,14 @@ namespace sw::editor
         /** @brief 타입이 바탕 층(`REFLECT( Meta = "ConfigBaseLayer" )` — 값이 파일에만 있다)이면 true 입니다. 그때 저장은 모든 키를 쓰고 되돌리기는 파일 값입니다. */
         [[nodiscard]] bool isBaseLayer() const;
         /** @brief 파일에 쓸 글 — 기본값과 다른 키만 가진 JSON(들여쓰기 4)이고, 요소 모드는 그 요소의 XML 입니다. 열려 있지 않으면 빈 글입니다. */
-        [[nodiscard]] string makeDifferenceText() const;
+        [[nodiscard]] FUNCTION( DevOnly )
+        string makeDifferenceText() const;
         /** @brief 되돌리기 단계가 쥘 지금 값 전체의 글입니다(차이 글이 아니다 — 필수 칸이 기본값인 중간 상태도 그대로 담는다). 열려 있지 않으면 빈 글입니다. */
-        [[nodiscard]] string captureText() const;
+        [[nodiscard]] FUNCTION( DevOnly )
+        string captureText() const;
         /** @brief `captureText` 의 글 @p text 를 현재 값으로 둡니다. 읽지 못하면 현재 값을 두고 false 입니다. 기록하지 않는다. 편집으로 남기려면 `applyEdit` 안에서 부른다. */
-        [[nodiscard]] bool applyText( string_view text );
+        [[nodiscard]] FUNCTION( DevOnly )
+        bool applyText( string_view text );
 
     private:
         const TypeInfo*   _pType;

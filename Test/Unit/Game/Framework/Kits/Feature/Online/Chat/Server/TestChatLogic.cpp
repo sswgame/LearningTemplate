@@ -42,21 +42,7 @@
 #include "Unit/Game/Framework/Runtime/Online/Service/Server/OnlineCompletionTestUtil.h"
 #include "Unit/Game/Framework/Runtime/Online/Store/Server/MemoryServiceDatabaseTestAccess.h"
 #include "Unit/Game/Framework/Runtime/Online/Store/Server/ServiceStoreEntryTestUtil.h"
-
-namespace sw
-{
-    /** @struct ChatLogicTestAccess @brief `ChatLogic` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct ChatLogicTestAccess
-    {
-        static int32 getLocalMemberCount( const ChatLogic& self, string_view channelID )
-        {
-            const auto channelIt = ContainerUtil::find( self._mapChannelToMember, channelID );
-            return channelIt != self._mapChannelToMember.end() ? static_cast<int32>( channelIt->second.size() ) : 0;
-        }
-        static ServiceStoreResult deleteAccount( IServiceStoreConnection& connection, AccountID accountID, UnixMilliseconds now ) { return ChatLogic::deleteAccount( connection, accountID, now ); }
-        static ServiceStoreResult backfillWhisperParticipants( IServiceStoreConnection& connection, Duration rollout, UnixMilliseconds now, ServiceBackfillReport& outReport ) { return ChatLogic::backfillWhisperParticipants( connection, rollout, now, outReport ); }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestChatLogic )
 
@@ -64,6 +50,22 @@ using namespace sw;
 
 namespace
 {
+    /** @struct ChatLogicTestAccess @brief `ChatLogic` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct ChatLogicTestAccess
+    {
+        static constexpr const utf8* kMapChannelToMemberField = "_mapChannelToMember";
+        static constexpr const utf8* kDeleteAccount = "deleteAccount";
+        static constexpr const utf8* kBackfillWhisperParticipants = "backfillWhisperParticipants";
+
+        static int32 getLocalMemberCount( const ChatLogic& self, string_view channelID )
+        {
+            const auto channelIt = ContainerUtil::find( test::ReflectedFieldRead::readReference<unordered_map<string, unordered_set<AccountID>>>( self, kMapChannelToMemberField ), channelID );
+            return channelIt != test::ReflectedFieldRead::readReference<unordered_map<string, unordered_set<AccountID>>>( self, kMapChannelToMemberField ).end() ? static_cast<int32>( channelIt->second.size() ) : 0;
+        }
+        static ServiceStoreResult deleteAccount( IServiceStoreConnection& connection, AccountID accountID, UnixMilliseconds now ) { return test::ReflectedMethod<ServiceStoreResult( IServiceStoreConnection&, AccountID, UnixMilliseconds )>::callStatic<ChatLogic>( kDeleteAccount, connection, accountID, now ); }
+        static ServiceStoreResult backfillWhisperParticipants( IServiceStoreConnection& connection, Duration rollout, UnixMilliseconds now, ServiceBackfillReport& outReport ) { return test::ReflectedMethod<ServiceStoreResult( IServiceStoreConnection&, Duration, UnixMilliseconds, ServiceBackfillReport& )>::callStatic<ChatLogic>( kBackfillWhisperParticipants, connection, rollout, now, outReport ); }
+    };
+
     constexpr AccountID        kAlice = 11;
     constexpr AccountID        kBob   = 12;
     constexpr AccountID        kCarol = 13;

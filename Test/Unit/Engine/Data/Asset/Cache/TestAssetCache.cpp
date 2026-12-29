@@ -10,15 +10,7 @@
 #include "Engine/Data/Asset/Cache/BuiltInAssetCacheRegistration.h"
 
 #include "Framework/TestCaseRegistration.h"
-
-namespace sw
-{
-    /** @struct AssetCacheBaseTestAccess @brief `AssetCacheBase` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct AssetCacheBaseTestAccess
-    {
-        static bool isCounted( const AssetCacheBase& self ) { return self._pUncountedReason == nullptr; }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
 SW_TEST_FILE_BEGIN( TestAssetCache )
 
@@ -26,6 +18,14 @@ using namespace sw;
 
 namespace
 {
+    /** @struct AssetCacheBaseTestAccess @brief `AssetCacheBase` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct AssetCacheBaseTestAccess
+    {
+        static constexpr const utf8* kUncountedReasonField = "_pUncountedReason";
+
+        static bool isCounted( const AssetCacheBase& self ) { return test::ReflectedFieldRead::readReference<const utf8*>( self, kUncountedReasonField ) == nullptr; }
+    };
+
     /** @brief 표의 값입니다. 파일 표에서는 경로 길이로 짓고, 경로가 `missing` 으로 시작하면 읽지 못한다. */
     struct FakeValue
     {

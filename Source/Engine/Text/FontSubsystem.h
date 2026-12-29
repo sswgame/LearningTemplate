@@ -142,8 +142,6 @@ namespace sw
         const FontCatalogDef& getCatalog() const { return _catalog; }
 
     private:
-        friend struct FontSubsystemTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 연 가족 면 하나입니다(없음도 캐시해 다시 찾지 않는다). */
         struct OpenedFamilyFace
         {
@@ -160,10 +158,13 @@ namespace sw
         /** @brief 연 면, 연쇄, 경고 기록을 모두 해제합니다. 다시 `initialize` 할 수 있습니다. */
         void shutdown();
         /** @brief 카탈로그 파일을 읽고 기본 패밀리를 엽니다. 기본 패밀리를 열지 못하면 false 입니다(글자를 그릴 수 없으므로 기동 오류입니다). */
-        [[nodiscard]] bool initialize( const AssetID& assetID );
+        [[nodiscard]] FUNCTION( DevOnly )
+        bool initialize( const AssetID& assetID );
         /** @brief 이미 읽은 카탈로그로 시작합니다(테스트와 도구). 검사와 기본 패밀리 열기는 `initialize` 와 같습니다. */
-        [[nodiscard]] bool initializeFromCatalog( FontCatalogDef catalog );
+        [[nodiscard]] FUNCTION( DevOnly )
+        bool initializeFromCatalog( FontCatalogDef catalog );
         /** @brief 지금 문화권의 언어 꼬리표(BCP 47)입니다. 문화권 출처가 없으면 빈 글입니다. 문화권 잠금을 잡으므로 배치는 이것 대신 사슬에 실린 값(`FontFallbackChain::_language`)을 읽습니다. */
+        FUNCTION( DevOnly )
         string getCurrentLanguage() const;
 
     private:
@@ -174,7 +175,8 @@ namespace sw
         unordered_map<string, OpenedFamilyFace>  _mapOpenedFamilyFace; ///< (패밀리, 굵기, 기울기)에서 연 면을 찾는 맵입니다.
         unordered_map<string, FontFaceID>        _mapOpenedFile;       ///< (경로, 면 번호)에서 연 면을 찾는 맵입니다.
         unordered_map<string, FontFallbackChain> _mapChain;            ///< (FontDesc, 문화권)에서 연쇄를 찾는 맵입니다.
-        unordered_map<string, vector<uint8>>     _mapMemoryFile;       ///< 등록한 메모리 폰트입니다(소문자 경로에서 바이트를 찾습니다).
+        PROPERTY( NoSave )
+        unordered_map<string, vector<uint8>> _mapMemoryFile; ///< 등록한 메모리 폰트입니다(소문자 경로에서 바이트를 찾습니다).
         PROPERTY( NoSave )
         mutable OnceKeySet           _warnedOnce;        ///< 한 번 경고한 항목입니다(패밀리, 코드 포인트 — 원문 키의 해시).
         SystemFontLocator            _systemFontLocator; ///< 시스템 패밀리의 파일 찾기(리눅스는 하위 폴더 색인을 든다)

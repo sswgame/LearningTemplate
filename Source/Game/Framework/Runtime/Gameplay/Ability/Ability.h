@@ -166,19 +166,22 @@ namespace sw
         /** @brief 오브젝트 @p target 에 스펙을 겁니다 — 대상 컴포넌트를 틱 안에서 찾지 않는다(`AbilitySystemComponent::applyEffectSpecToTarget( spec, GameObjectHandle )`). */
         void applyEffectSpecToTarget( const AbilityEffectSpec& spec, GameObjectHandle target );
         /** @brief `commitAbility` 를 하고, 실패하면 `cancelAbility` 까지 합니다. false 면 `activateAbility` 는 바로 돌아간다(비용 · 쿨다운 때문에 막힌 발동의 공통 끝맺음). */
-        [[nodiscard]] bool commitOrCancelAbility();
+        [[nodiscard]] FUNCTION( DevOnly )
+        bool commitOrCancelAbility();
         /** @brief 어빌리티를 끝냅니다. 실행 중이 아니면 아무것도 하지 않습니다. */
+        FUNCTION( DevOnly )
         void endAbility();
         /** @brief 카탈로그의 이펙트 @p effectID 로 이 어빌리티 레벨의 스펙을 만듭니다. 이펙트가 없으면 경고를 남기고 빈 스펙을 반환합니다. */
+        FUNCTION( DevOnly )
         AbilityEffectSpec makeOutgoingSpec( const hashed_string& effectID ) const;
         /** @brief 주인에게 스펙을 겁니다. */
+        FUNCTION( DevOnly )
         ActiveEffectHandle applyEffectSpecToOwner( const AbilityEffectSpec& spec );
         /** @brief @p delay 뒤에 @p onFinished 를 부르는 작업입니다(언리얼의 `UAbilityTask_WaitDelay` 에 해당). */
+        FUNCTION( DevOnly )
         AbilityTask* waitDelay( Duration delay, const Delegate<void()>& onFinished );
 
     private:
-        friend struct AbilityTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 컴포넌트가 부여할 때 기록합니다. */
         void linkToAbilitySystem( AbilitySystemComponent* pAbilitySystem, AbilitySpecHandle specHandle, int32 level );
         /** @brief 컴포넌트가 발동을 확정한 뒤 부릅니다. 상태를 갱신하고 `activateAbility` 를 부릅니다. */
@@ -210,8 +213,10 @@ namespace sw
          * @brief 비용과 쿨다운을 겁니다(언리얼의 `CommitAbility` 에 해당). 발동한 뒤 비용을 치를 수 없게 됐거나 쿨다운이 걸렸으면 아무것도 걸지 않고 false 입니다.
          * @details 발동과 커밋을 나눈 이유가 있다. 차지나 조준처럼 "발동은 했지만 아직 쓰지 않은" 구간에는 마나와 쿨다운을 걸지 않아야 하기 때문이다.
          */
+        FUNCTION( DevOnly )
         bool commitAbility();
         /** @brief 아직 끝나지 않은 작업의 수입니다. */
+        FUNCTION( DevOnly )
         uint32 getActiveTaskCount() const;
 
     private:

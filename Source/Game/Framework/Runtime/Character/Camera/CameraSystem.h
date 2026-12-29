@@ -21,6 +21,7 @@
 #include "Engine/World/Object/GameObject/Tick/ISceneFrameSystem.h"
 
 #include "Foundation/Base/ComponentHandle.h"
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {
@@ -30,9 +31,11 @@ namespace sw
      * @class CameraSystem
      * @brief 매니저 하나에 하나씩 붙는 카메라 포즈 계산의 자리입니다. 파일 머리말 참고.
      */
+    REFLECT( DevOnly )
     class SW_GAME_API CameraSystem final : public ISceneMainFrameSystem
     {
     public:
+        REFLECT_BODY( DevOnly );
         /** @brief 매니저의 프레임 시스템 키입니다. */
         static constexpr const utf8* kFrameSystemKey = "CameraSystem";
 
@@ -51,9 +54,8 @@ namespace sw
         SceneFrameAccess getFrameAccess() const override;
 
     private:
-        friend struct CameraSystemTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 틱 안에서 미룬 계산을 디렉터 → 매니저 순서로(타입 안은 등록 순서) 풉니다. 게임 스레드, 틱 밖(테스트도 부른다). */
+        FUNCTION( DevOnly )
         void runFramePass( GameObjectManager& manager );
 
     private:

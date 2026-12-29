@@ -12,15 +12,7 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 #include "Unit/Game/Framework/Runtime/Base/GameMode/PrefabPoolComponentSpawner.h"
-
-namespace sw
-{
-    /** @struct RTSUnitViewComponentTestAccess @brief `RTSUnitViewComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct RTSUnitViewComponentTestAccess
-    {
-        static float32 measureViewLag( const RTSUnitViewComponent& self ) { return self.measureViewLag(); }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestRTSUnitViewPoolReset )
 
@@ -28,6 +20,14 @@ using namespace sw;
 
 namespace
 {
+    /** @struct RTSUnitViewComponentTestAccess @brief `RTSUnitViewComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct RTSUnitViewComponentTestAccess
+    {
+        static constexpr const utf8* kMeasureViewLag = "measureViewLag";
+
+        static float32 measureViewLag( const RTSUnitViewComponent& self ) { return test::ReflectedMethod<float32()>::call( self, kMeasureViewLag ); }
+    };
+
     // getter 가 없는 칸은 반사로 읽는다. 칸 이름은 여기 한 곳에만 적는다(이름이 바뀌면 `requireCodeProperty` 가 치명 오류로 멈춘다).
     constexpr const utf8* kPlacedField = "_bPlaced";
 } // namespace

@@ -10,6 +10,8 @@
 
 #include "Engine/Data/Content/CookJob.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw
 {
     /**
@@ -20,9 +22,11 @@ namespace sw
      *          판정)이 와도 같은 파일이고, 변형이 하나 늘면 그 변형만 전처리한다. 두 프로세스가 함께 쓰면 뒤의 것이 남고 빠진 변형은 다시 전처리할 뿐이다(바이트코드는 글 키로 맞는다).
      *          실행 중 컴파일 · 데우기는 요청마다의 기록을 쓴다(요청 하나를 묶음 없이 찾는다). 언리얼 셰이더 맵이 머티리얼 하나의 셰이더를 한 DDC 항목에 담는 것과 같은 자리다.
      */
+    REFLECT( DevOnly )
     class SW_API ShaderSourceRecord
     {
     public:
+        REFLECT_BODY( DevOnly );
         /** @brief 동작 하나의 결과입니다. */
         struct Entry
         {
@@ -50,9 +54,8 @@ namespace sw
         [[nodiscard]] static string makeKeyDescription( string_view source, string_view target, uint64 toolchainDigest, uint64 sourceHash );
 
     private:
-        friend struct ShaderSourceRecordTestAccess; ///< 테스트만 비공개 멤버를 본다
-
-        vector<vector<CookInput>>    _listInputList; ///< 저장 칸만 둔다. 같은 목록 찾기는 add 가 내용을 견줘서 하므로 read 뒤에 다시 지을 색인이 없다
+        vector<vector<CookInput>> _listInputList; ///< 저장 칸만 둔다. 같은 목록 찾기는 add 가 내용을 견줘서 하므로 read 뒤에 다시 지을 색인이 없다
+        PROPERTY( NoSave )
         unordered_map<uint64, Entry> _mapEntry;
     };
 } // namespace sw

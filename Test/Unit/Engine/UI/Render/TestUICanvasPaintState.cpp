@@ -30,22 +30,8 @@
 #include "Unit/Engine/Text/FakeFontRasterizer.h"
 #include "Unit/Engine/UI/UISubsystemTestAccess.h"
 #include "Unit/Engine/UI/WidgetTree/PanelWidgetTestAccess.h"
-
-namespace sw
-{
-    /** @struct UICanvasPaintStateTestAccess @brief `UICanvasPaintState` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct UICanvasPaintStateTestAccess
-    {
-        static bool            isLayerHidden( const UICanvasPaintState& self, UILayer layer ) { return self._arrLayerHideCount[static_cast<uint32>( layer )] > 0; }
-        static void            paintScreens( UICanvasPaintState& self, const vector<unique_ptr<UIScreen>>& listScreen, const UIInputRouter& input, const UIPaintContext& context, const float2& physicalSize, bool bSuppressed ) { self.paintScreens( listScreen, input, context, physicalSize, bSuppressed ); }
-        static bool            canReuseLastCanvas( const UICanvasPaintState& self, bool bReusableFrame, size_t screenCount, const float2& targetSize ) { return self.canReuseLastCanvas( bReusableFrame, screenCount, targetSize ); }
-        static bool            isPaintedTree( const UICanvasPaintState& self, size_t index, const WidgetTree& tree ) { return self.isPaintedTree( index, tree ); }
-        static void            markLastCanvasReused( UICanvasPaintState& self ) { self.markLastCanvasReused(); }
-        static CanvasDrawList& beginPaint( UICanvasPaintState& self, bool bReusableFrame, const float2& targetSize ) { return self.beginPaint( bReusableFrame, targetSize ); }
-        static void            addPaintedTree( UICanvasPaintState& self, const WidgetTree& tree ) { self.addPaintedTree( tree ); }
-        static void            endPaint( UICanvasPaintState& self, uint32 deferredGlyphCount ) { self.endPaint( deferredGlyphCount ); }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestUICanvasPaintState )
 
@@ -53,6 +39,28 @@ using namespace sw;
 
 namespace
 {
+    /** @struct UICanvasPaintStateTestAccess @brief `UICanvasPaintState` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct UICanvasPaintStateTestAccess
+    {
+        static constexpr const utf8* kArrLayerHideCountField = "_arrLayerHideCount";
+        static constexpr const utf8* kPaintScreens = "paintScreens";
+        static constexpr const utf8* kCanReuseLastCanvas = "canReuseLastCanvas";
+        static constexpr const utf8* kIsPaintedTree = "isPaintedTree";
+        static constexpr const utf8* kMarkLastCanvasReused = "markLastCanvasReused";
+        static constexpr const utf8* kBeginPaint = "beginPaint";
+        static constexpr const utf8* kAddPaintedTree = "addPaintedTree";
+        static constexpr const utf8* kEndPaint = "endPaint";
+
+        static bool            isLayerHidden( const UICanvasPaintState& self, UILayer layer ) { return test::ReflectedFieldRead::readReference<array<uint16, kUILayerCount>>( self, kArrLayerHideCountField )[static_cast<uint32>( layer )] > 0; }
+        static void            paintScreens( UICanvasPaintState& self, const vector<unique_ptr<UIScreen>>& listScreen, const UIInputRouter& input, const UIPaintContext& context, const float2& physicalSize, bool bSuppressed ) { test::ReflectedMethod<void( const vector<unique_ptr<UIScreen>>&, const UIInputRouter&, const UIPaintContext&, const float2&, bool )>::call( self, kPaintScreens, listScreen, input, context, physicalSize, bSuppressed ); }
+        static bool            canReuseLastCanvas( const UICanvasPaintState& self, bool bReusableFrame, size_t screenCount, const float2& targetSize ) { return test::ReflectedMethod<bool( bool, size_t, const float2& )>::call( self, kCanReuseLastCanvas, bReusableFrame, screenCount, targetSize ); }
+        static bool            isPaintedTree( const UICanvasPaintState& self, size_t index, const WidgetTree& tree ) { return test::ReflectedMethod<bool( size_t, const WidgetTree& )>::call( self, kIsPaintedTree, index, tree ); }
+        static void            markLastCanvasReused( UICanvasPaintState& self ) { test::ReflectedMethod<void()>::call( self, kMarkLastCanvasReused ); }
+        static CanvasDrawList& beginPaint( UICanvasPaintState& self, bool bReusableFrame, const float2& targetSize ) { return test::ReflectedMethod<CanvasDrawList&( bool, const float2& )>::call( self, kBeginPaint, bReusableFrame, targetSize ); }
+        static void            addPaintedTree( UICanvasPaintState& self, const WidgetTree& tree ) { test::ReflectedMethod<void( const WidgetTree& )>::call( self, kAddPaintedTree, tree ); }
+        static void            endPaint( UICanvasPaintState& self, uint32 deferredGlyphCount ) { test::ReflectedMethod<void( uint32 )>::call( self, kEndPaint, deferredGlyphCount ); }
+    };
+
     struct UICanvasPaintStateTestUtil
     {
         static constexpr float2 kSize{ 1280.0f, 720.0f };

@@ -19,17 +19,7 @@
 #include "Unit/Engine/Data/Content/ScopedScratchDomain.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 #include "Unit/Game/Framework/Runtime/Base/GameMode/RecordingSoundPlayer.h"
-
-namespace sw
-{
-    /** @struct JRPGGameModeComponentTestAccess @brief `JRPGGameModeComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct JRPGGameModeComponentTestAccess
-    {
-        static int32 getBattleRound( const JRPGGameModeComponent& self ) { return self.getBattleRound(); }
-        static int32 getLeaderHP( const JRPGGameModeComponent& self ) { return self.getLeaderHP(); }
-        static int32 getLeaderXP( const JRPGGameModeComponent& self ) { return self.getLeaderXP(); }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestJRPGGameMode )
 
@@ -37,6 +27,18 @@ using namespace sw;
 
 namespace
 {
+    /** @struct JRPGGameModeComponentTestAccess @brief `JRPGGameModeComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct JRPGGameModeComponentTestAccess
+    {
+        static constexpr const utf8* kGetBattleRound = "getBattleRound";
+        static constexpr const utf8* kGetLeaderHP = "getLeaderHP";
+        static constexpr const utf8* kGetLeaderXP = "getLeaderXP";
+
+        static int32 getBattleRound( const JRPGGameModeComponent& self ) { return test::ReflectedMethod<int32()>::call( self, kGetBattleRound ); }
+        static int32 getLeaderHP( const JRPGGameModeComponent& self ) { return test::ReflectedMethod<int32()>::call( self, kGetLeaderHP ); }
+        static int32 getLeaderXP( const JRPGGameModeComponent& self ) { return test::ReflectedMethod<int32()>::call( self, kGetLeaderXP ); }
+    };
+
     // JRPGGameModeComponent · JRPGBattle 의 PROPERTY( RuntimeState ) 칸 이름
     constexpr const utf8* kTimedCountField   = "_timedCount";
     constexpr const utf8* kComboPointsField  = "_comboPoints";

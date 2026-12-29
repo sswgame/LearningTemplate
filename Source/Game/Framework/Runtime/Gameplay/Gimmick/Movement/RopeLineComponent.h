@@ -33,13 +33,12 @@ namespace sw
         void onTick( TickContext& context ) override;
 
     private:
-        friend struct RopeLineComponentTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 지금 로프의 두 끝으로 메시를 늘입니다(게임 스레드). */
         void place();
         /** @brief 부모가 내는 로프의 두 끝입니다. 로프가 없으면 false 입니다. */
         [[nodiscard]] bool tryGetEnds( float3& outFrom, float3& outTo ) const;
         /** @brief 길이 1(Z 축) · 굵기 1 인 메시를 @p from 에서 @p to 까지 @p thickness 굵기로 놓는 월드 변환입니다. */
+        FUNCTION( DevOnly )
         static float4x4 makeLineTransform( const float3& from, const float3& to, float32 thickness );
 
     private:

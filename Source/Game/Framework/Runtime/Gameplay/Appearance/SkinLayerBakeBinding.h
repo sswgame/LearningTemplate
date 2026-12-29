@@ -19,6 +19,8 @@
 
 #include "Engine/Rendering/Graphics/Texture/TextureCache.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw
 {
     class MaterialInstance;
@@ -27,9 +29,11 @@ namespace sw
     struct ResolvedSkinLayer;
 
     /** @class SkinLayerBakeBinding @brief 파일 머리말 참고. 외형 컴포넌트 하나가 하나 가집니다(게임 스레드). */
+    REFLECT( DevOnly )
     class SW_GAME_API SkinLayerBakeBinding
     {
     public:
+        REFLECT_BODY( DevOnly );
         /** @brief 표면 덮어쓰기 텍스처 파라미터 이름입니다. 알베도(덮는 칸이자 밑 텍스처를 읽는 칸)는 표준 칸 `MaterialStandardProperties::_albedoMap` 이다. */
         static constexpr const utf8* kSurfaceParameter = "_skinLayerSurfaceMap";
 
@@ -54,8 +58,6 @@ namespace sw
         uint64 getPendingKey() const { return _pending._key; }
 
     private:
-        friend struct SkinLayerBakeBindingTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 번짐 텍스처 하나(층 번호마다)입니다. */
         struct SmearTexture
         {
@@ -87,8 +89,10 @@ namespace sw
          * @brief 굽기 열쇠입니다 — 같으면 다시 굽지 않는다. 층 값은 전송 정밀도로 맞춘 뒤 넣는다(`SkinLayerValue::quantize`).
          * @param listSmearRevision 층마다 쓰는 번짐 텍스처의 번호(번짐이 없는 층은 0)입니다. 하나라도 0 이 아니면 @p ownerKey 가 들어 다른 캐릭터와 나누지 않는다.
          */
+        FUNCTION( DevOnly )
         static uint64 computeStackKey( vector_reference<const ResolvedSkinLayer> listLayer, vector_reference<const uint32> listSmearRevision, string_view basePath, uint32 resolution, uint64 ownerKey );
         /** @brief 열쇠의 결과 경로(`rendertarget/skinlayer/<열쇠>_<이름>`)입니다. */
+        FUNCTION( DevOnly )
         static string makeTargetPath( uint64 stackKey, string_view name );
 
     private:

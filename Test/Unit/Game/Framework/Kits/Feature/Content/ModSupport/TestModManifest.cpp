@@ -11,15 +11,7 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Network/Session/NetSessionSubsystemTestAccess.h"
-
-namespace sw
-{
-    /** @struct ModAllowListTestAccess @brief `ModAllowList` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct ModAllowListTestAccess
-    {
-        static bool parseXMLText( string_view text, string_view sourceName, ModAllowList& outList ) { return ModAllowList::parseXMLText( text, sourceName, outList ); }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestModManifest )
 
@@ -29,6 +21,14 @@ using namespace sw;
 
 namespace
 {
+    /** @struct ModAllowListTestAccess @brief `ModAllowList` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct ModAllowListTestAccess
+    {
+        static constexpr const utf8* kParseXMLText = "parseXMLText";
+
+        static bool parseXMLText( string_view text, string_view sourceName, ModAllowList& outList ) { return test::ReflectedMethod<bool( string_view, string_view, ModAllowList& )>::callStatic<ModAllowList>( kParseXMLText, text, sourceName, outList ); }
+    };
+
     struct ModManifestTestInternal
     {
         /** @brief 끝 두 바이트가 @p value 인 내용 요약입니다(`0xABCD` 의 글은 `000…000abcd`, 64 자리). */

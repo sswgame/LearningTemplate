@@ -14,6 +14,8 @@
 #include "Core/Container/vector.h"
 #include "Core/Memory/MemoryTag.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw
 {
     class MemoryProfiler;
@@ -23,9 +25,11 @@ namespace sw
      * @class MemoryBudgetMonitor
      * @brief 예산 표를 프로파일러에 걸고, 프레임 끝마다 넘은 태그를 경고하고, 요청이 오면 태그 표를 남깁니다. `Engine` 가 하나를 듭니다.
      */
+    REFLECT( DevOnly )
     class SW_API MemoryBudgetMonitor
     {
     public:
+        REFLECT_BODY( DevOnly );
         /** @brief 프레임 카운터 이름을 처음 등록할 때(이름 풀이 자란다)의 할당 태그입니다 — 메인 루프에는 태그가 없다. */
         static constexpr MemoryTag kMemoryTag = MemoryTag::EngineMisc;
 
@@ -47,11 +51,10 @@ namespace sw
         static void logMemoryReport( const MemoryProfiler& profiler, const utf8* pTitle );
 
     private:
-        friend struct MemoryBudgetMonitorTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 이번 프레임의 살아 있는 KB 를 FrameProfilerSubsystem 카운터로 더합니다(전체 한 줄 + 예산이 있는 태그마다 한 줄). */
         void addFrameProfilerCounters( const MemoryProfiler& profiler );
         /** @brief 검사한 예산 표를 @p profiler 에 겁니다. */
+        FUNCTION( DevOnly )
         static void applyBudget( const MemoryBudgetSettings& budget, MemoryProfiler& profiler );
 
     private:

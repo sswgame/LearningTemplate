@@ -16,29 +16,10 @@
 #include "Engine/Diagnostics/Telemetry/TelemetrySubsystem.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 #include <type_traits>
-
-namespace sw
-{
-    /** @struct TelemetrySubsystemTestAccess @brief `TelemetrySubsystem` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct TelemetrySubsystemTestAccess
-    {
-        static bool loadSchemaText( TelemetrySubsystem& self, string_view xmlText, string_view sourceName )
-        {
-            const ScopedDeferredLog deferredLog;
-            ScopedLock<mutex>       lock{ self._mutex };
-            const bool              bLoaded = self._schema.loadFromDetachedText( xmlText, sourceName );
-            self._listEventOccurrence.resize( self._schema.getEvents().size(), 0u );
-            return bLoaded;
-        }
-        static void initialize( TelemetrySubsystem& self, const AbsolutePath& spoolFolder, const TelemetryContext& context ) { self.initialize( spoolFolder, context ); }
-        static void shutdown( TelemetrySubsystem& self ) { self.shutdown(); }
-        static void setConsent( TelemetrySubsystem& self, bool bEnabled ) { self.setConsent( bEnabled ); }
-        static void update( TelemetrySubsystem& self, RealSeconds deltaTime ) { self.update( deltaTime ); }
-        static void recordFrame( TelemetrySubsystem& self, string_view sceneID, RealSeconds frameTime ) { self.recordFrame( sceneID, frameTime ); }
-    };
-} // namespace sw
 
 SW_TEST_FILE_BEGIN( TestTelemetrySubsystem )
 
@@ -46,6 +27,33 @@ using namespace sw;
 
 namespace
 {
+    /** @struct TelemetrySubsystemTestAccess @brief `TelemetrySubsystem` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct TelemetrySubsystemTestAccess
+    {
+        static constexpr const utf8* kMutexField = "_mutex";
+        static constexpr const utf8* kSchemaField = "_schema";
+        static constexpr const utf8* kListEventOccurrenceField = "_listEventOccurrence";
+        static constexpr const utf8* kInitialize = "initialize";
+        static constexpr const utf8* kShutdown = "shutdown";
+        static constexpr const utf8* kSetConsent = "setConsent";
+        static constexpr const utf8* kUpdate = "update";
+        static constexpr const utf8* kRecordFrame = "recordFrame";
+
+        static bool loadSchemaText( TelemetrySubsystem& self, string_view xmlText, string_view sourceName )
+        {
+            const ScopedDeferredLog deferredLog;
+            ScopedLock<mutex>       lock{ test::ReflectedFieldRead::edit<mutex>( self, kMutexField ) };
+            const bool              bLoaded = test::ReflectedFieldRead::edit<TelemetrySchema>( self, kSchemaField ).loadFromDetachedText( xmlText, sourceName );
+            test::ReflectedFieldRead::edit<vector<uint32>>( self, kListEventOccurrenceField ).resize( test::ReflectedFieldRead::edit<TelemetrySchema>( self, kSchemaField ).getEvents().size(), 0u );
+            return bLoaded;
+        }
+        static void initialize( TelemetrySubsystem& self, const AbsolutePath& spoolFolder, const TelemetryContext& context ) { test::ReflectedMethod<void( const AbsolutePath&, const TelemetryContext& )>::call( self, kInitialize, spoolFolder, context ); }
+        static void shutdown( TelemetrySubsystem& self ) { test::ReflectedMethod<void()>::call( self, kShutdown ); }
+        static void setConsent( TelemetrySubsystem& self, bool bEnabled ) { test::ReflectedMethod<void( bool )>::call( self, kSetConsent, bEnabled ); }
+        static void update( TelemetrySubsystem& self, RealSeconds deltaTime ) { test::ReflectedMethod<void( RealSeconds )>::call( self, kUpdate, deltaTime ); }
+        static void recordFrame( TelemetrySubsystem& self, string_view sceneID, RealSeconds frameTime ) { test::ReflectedMethod<void( string_view, RealSeconds )>::call( self, kRecordFrame, sceneID, frameTime ); }
+    };
+
     // 빵부스러기 0 — 크래시 처리기(엔진 서브시스템)를 부르지 않는다. flush 0 은 update 마다 스풀 워커에 넘긴다.
     constexpr const utf8*          kSchemaText = "<TelemetrySchema version=\"1\"><Pipeline batchEvents=\"64\" flush=\"0\" breadcrumbs=\"0\" uploadRetry=\"10\" uploadRetryMax=\"100\"/>"
                                                  "<Event id=\"test.ping\"/></TelemetrySchema>";

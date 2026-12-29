@@ -8,6 +8,9 @@
 #include "Engine/Rendering/Graphics/RHI/IRHIDevice.h"
 #include "Engine/Rendering/Graphics/Texture/Texture2D.h"
 
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
+
 #if defined( SW_SHIPPING )
     #error "Texture2DTestAccess.h is test-only"
 #endif
@@ -17,9 +20,14 @@ namespace sw
     /** @struct Texture2DTestAccess @brief `Texture2D` 의 비공개 함수와 값을 테스트에 엽니다. */
     struct Texture2DTestAccess
     {
-        static uint32           getPendingMipCount( const Texture2D& self ) { return self._streamedMipCount; }
-        static bool             loadFromCPUBytes( Texture2D& self, IRHIDevice* pDevice ) { return self.loadFromCPUBytes( pDevice ); }
-        static bool             expandToFourChannels( const DDSImageData& image, DDSImageData& outImage ) { return Texture2D::expandToFourChannels( image, outImage ); }
-        static Texture2DMipDrop computeMipDrop( RHIFormat format, uint32 width, uint32 height, uint32 mipCount, int32 requestedDrop ) { return Texture2D::computeMipDrop( format, width, height, mipCount, requestedDrop ); }
+        static constexpr const utf8* kStreamedMipCountField = "_streamedMipCount";
+        static constexpr const utf8* kLoadFromCPUBytes = "loadFromCPUBytes";
+        static constexpr const utf8* kExpandToFourChannels = "expandToFourChannels";
+        static constexpr const utf8* kComputeMipDrop = "computeMipDrop";
+
+        static uint32           getPendingMipCount( const Texture2D& self ) { return test::ReflectedFieldRead::read<uint32>( self, kStreamedMipCountField ); }
+        static bool             loadFromCPUBytes( Texture2D& self, IRHIDevice* pDevice ) { return test::ReflectedMethod<bool( IRHIDevice* )>::call( self, kLoadFromCPUBytes, pDevice ); }
+        static bool             expandToFourChannels( const DDSImageData& image, DDSImageData& outImage ) { return test::ReflectedMethod<bool( const DDSImageData&, DDSImageData& )>::callStatic<Texture2D>( kExpandToFourChannels, image, outImage ); }
+        static Texture2DMipDrop computeMipDrop( RHIFormat format, uint32 width, uint32 height, uint32 mipCount, int32 requestedDrop ) { return test::ReflectedMethod<Texture2DMipDrop( RHIFormat, uint32, uint32, uint32, int32 )>::callStatic<Texture2D>( kComputeMipDrop, format, width, height, mipCount, requestedDrop ); }
     };
 } // namespace sw

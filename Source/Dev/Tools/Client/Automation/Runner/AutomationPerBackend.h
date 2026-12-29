@@ -25,6 +25,7 @@
 #include "Dev/Tools/Client/Automation/Runner/AutomationReportParams.h"
 
 #include "Foundation/Reflection/ReflectionEnumMacros.h"
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {
@@ -85,9 +86,11 @@ namespace sw
     };
 
     /** @class AutomationPerBackend @brief 백엔드마다 실행입니다. 게임 스레드가 아닌 헤드리스 작업에서 부릅니다. */
+    REFLECT( DevOnly )
     class SW_DEV_TOOLS_API AutomationPerBackend
     {
     public:
+        REFLECT_BODY( DevOnly );
         /**
          * @brief `all` 이나 `dx11,vk` 를 쿠킹 표 순서의 명령줄 이름 목록으로 바꿉니다. 모르는 이름 · 빈 목록 · 겹친 이름이면 그 이름이 대상인 오류입니다.
          */
@@ -112,8 +115,6 @@ namespace sw
         [[nodiscard]] static int32 run( const AutomationPerBackendParams& params );
 
     private:
-        friend struct AutomationPerBackendTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /**
          * @brief 백엔드마다(@p params 의 `_listBackend` 순서) 돌릴 `-scenario` 목록입니다. 나누지 않으면 모두 같은 목록입니다.
          * @details Independent 로 나누면 판정이 백엔드에 달린 단계(등록이 `_bBackendEvaluation` 인 `<ExpectImage>` · `<Record>` … · `everyBackend` 를 적은 단계 · 렌더러 감시 값 `RHI.*` · `GPU.*` · `Render.*` …)가 있는 시나리오는 모두에게,
@@ -123,29 +124,35 @@ namespace sw
          *          EveryBackendPart 는 Independent 의 배정에서 모두에게 간 것만, OneBackendPart 는 하나에게 간 것만 남긴다 — 두 몫을 합치면 Independent 의 배정 그대로다(빠지는 시나리오가 없다).
          *          맡은 것이 없는 백엔드의 목록은 빈 글이다.
          */
+        FUNCTION( DevOnly )
         static vector<string> assignScenarios( const AutomationPerBackendParams& params, const AutomationScenarioTable& table );
         /** @brief 목록(@p scenarioList, 쉼표로 이은 경로)의 시나리오를 경로마다 한 번 읽습니다. 배정 · 자식별 시한 · 자식별 실행 인자 · 부모 보고의 이름이 이 표를 함께 쓴다. @p loadRequest 는 자식과 같은 부하 규모 · 프레임 수입니다(시한 · `<Launch>` 값이 같아야 한다). */
+        FUNCTION( DevOnly )
         static AutomationScenarioTable loadScenarios( string_view scenarioList, const AutomationLoadRequest& loadRequest = {} );
         /**
          * @brief 자식이 맡은 목록(@p scenarioList)의 첫 시나리오가 적은 `<Launch>` 값의 인자(`-gv_이름=값`)입니다. 게임이 기동하며 읽는 값이라 명령줄로 주고, 다음 단계의 값은 세션이 건다.
          * @details 자식마다 첫 시나리오가 다르다(나누기). 예전에는 ctest 가 체인의 첫 시나리오 값을 적어 모든 자식이 물려받아, 그 시나리오를 맡지 않은 자식이 남의 미니게임으로 섰다.
          *          @p listGivenArgument 에 이미 있는 이름(사람이 준 값)은 내지 않는다.
          */
+        FUNCTION( DevOnly )
         static vector<string> makeLaunchArguments( string_view scenarioList, const AutomationScenarioTable& table, const vector<string>& listGivenArgument );
         /**
          * @brief 자식 하나가 맡은 목록(@p scenarioList)의 프로세스 시한입니다 — 단계마다 기본 몫(`kProcessKillSeconds`)에 실행기 벽시계 상한이 기본보다 긴 만큼을 더한 합이다.
          * @details 자식마다 제 목록으로 잰다. 나눌 때(`assignScenarios`) 체인 전체의 합을 주면 한 단계를 맡은 자식이 멈춰도 체인 전체만큼 기다렸다.
          */
-        [[nodiscard]] static Duration computeProcessKillTimeout( string_view scenarioList, const AutomationScenarioTable& table );
+        [[nodiscard]] FUNCTION( DevOnly )
+        static Duration computeProcessKillTimeout( string_view scenarioList, const AutomationScenarioTable& table );
         /**
          * @brief 진 단계들을 (단계 · 종류 · 까닭)이 같은 것끼리 백엔드로 접은 요약 줄입니다(처음 나온 순서). 줄 모양: `vfxsort: GoldenMismatch dx11,dx12,vk,gl - <까닭>`.
          * @details 모든 백엔드가 같은 까닭으로 진 것(시나리오의 전제)과 한 백엔드만 진 것(백엔드 결함)이 한눈에 갈린다. `preflight.sh` 가 단계 끝마다 이 줄을 찍는다.
          */
+        FUNCTION( DevOnly )
         static vector<string> foldFailures( const vector<AutomationStageFailure>& listStageFailure );
         /**
          * @brief 부모의 끝 줄입니다 — `SCENARIO_RESULT=<PASSED|FAILED|SKIPPED|TIMEOUT|LOAD_ERROR> stages=… failed=… notRun=…`(`WINDOWS_OK=` 와 같은 꼴, 스크립트가 읽는다).
          * @param exitCode 부모가 낼 종료 코드(`run` 의 값) — 결과 이름은 이것이 정한다
          */
+        FUNCTION( DevOnly )
         static string makeResultLine( int32 exitCode, uint32 stageCount, uint32 failedCount, uint32 notRunCount );
     };
 } // namespace sw

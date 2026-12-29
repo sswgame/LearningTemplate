@@ -58,9 +58,11 @@ namespace sw
      * @class FileChangeWatcher
      * @brief 파일 머리말 참고. 호스트 개발 계층(`DevToolsModule`)이 값으로 들고, 개발 도구가 프레임 끝에 `update` 를 한 번 부른다. 게임 스레드에서만 씁니다.
      */
+    REFLECT( DevOnly )
     class SW_DEV_TOOLS_API FileChangeWatcher
     {
     public:
+        REFLECT_BODY( DevOnly );
         static constexpr SubsystemModuleVisibility kModuleVisibility = SubsystemModuleVisibility::HostModules; ///< 에디터의 에셋 리로드가 찾는다(개발 계층 `DevToolsModule` 가 호스트 범위에 드러낸다)
 
         /** @brief 루트 하나를 볼 감시자를 만드는 함수입니다(없으면 nullptr). 테스트가 OS 없는 감시자를 준다. */
@@ -97,11 +99,10 @@ namespace sw
         [[nodiscard]] uint32 getPendingRootCount() const;
 
     private:
-        friend struct FileChangeWatcherTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 루트 하나의 디스크 스냅숏과 워커 일감입니다(.cpp). 워커가 도는 동안 메인 스레드는 만지지 않는다. */
         struct RootScan;
 
+    public:
         /** @brief OS 감시자 하나와 그것이 보는 루트입니다. */
         struct Root
         {
@@ -118,6 +119,8 @@ namespace sw
             bool                    _bScanRunning{ false };   ///< 워커가 `_pScan` 을 들고 있다
             bool                    _bBuildPending{ false };  ///< 첫 스냅숏을 다음 `update` 가 낸다(`watch` 는 작업 시스템을 쓰지 않는다)
         };
+
+    private:
         /** @brief 감시 하나입니다. */
         struct WatchEntry
         {
@@ -148,10 +151,12 @@ namespace sw
     private:
         CreateWatcherDelegate     _createWatcher;
         optional<FileWatchPolicy> _policy;
-        vector<Root>              _listRoot;
-        vector<WatchEntry>        _listWatch;
-        IDAllocator<uint64>       _idAllocator;
-        TaskGroupHandle           _scanTaskGroup; ///< 이 창구가 낸 훑기 잡
+        PROPERTY( NoSave )
+        vector<Root>        _listRoot;
+        vector<WatchEntry>  _listWatch;
+        IDAllocator<uint64> _idAllocator;
+        PROPERTY( NoSave )
+        TaskGroupHandle _scanTaskGroup; ///< 이 창구가 낸 훑기 잡
         /** @brief 이 객체가 내준 구독입니다. 맨 끝 멤버라 먼저 사라져 남은 구독을 무효화한다. */
         SubscriptionList<> _subscriptions{ SW_DELEGATE_METHOD( SubscriptionList<>::ReleaseFunction, &FileChangeWatcher::releaseWatch, this ) };
     };

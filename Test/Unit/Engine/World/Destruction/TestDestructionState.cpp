@@ -12,20 +12,9 @@
 #include "Framework/TestCaseRegistration.h"
 
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 #include <limits>
-
-namespace sw
-{
-    /** @brief 연결 하중을 칸으로 읽습니다(`PROPERTY( NoSave )` 개발 구성 칸). */
-    struct DestructionStateTestAccess
-    {
-        static constexpr const utf8* kLinkLoadField = "_listLinkLoad";
-
-        static float32 getLinkLoad( const DestructionState& state, uint32 link ) { return test::ReflectedFieldRead::readReference<vector<float32>>( state, kLinkLoadField )[link]; }
-        static void    reset( DestructionState& self ) { self.reset(); }
-    };
-} // namespace sw
 
 SW_TEST_FILE_BEGIN( TestDestructionState )
 
@@ -33,6 +22,17 @@ using namespace sw;
 
 namespace
 {
+    /** @brief 연결 하중을 칸으로 읽습니다(`PROPERTY( NoSave )` 개발 구성 칸). */
+    struct DestructionStateTestAccess
+    {
+        static constexpr const utf8* kReset = "reset";
+
+        static constexpr const utf8* kLinkLoadField = "_listLinkLoad";
+
+        static float32 getLinkLoad( const DestructionState& state, uint32 link ) { return test::ReflectedFieldRead::readReference<vector<float32>>( state, kLinkLoadField )[link]; }
+        static void    reset( DestructionState& self ) { test::ReflectedMethod<void()>::call( self, kReset ); }
+    };
+
     /** @brief 손으로 만든 그래프 · 테이블 · 사건입니다. 위치는 잎 번호를 x 로 씁니다. */
     struct DestructionStateTestUtil
     {

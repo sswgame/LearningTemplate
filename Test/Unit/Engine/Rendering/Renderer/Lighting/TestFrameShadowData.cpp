@@ -16,25 +16,30 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Rendering/Graphics/Shader/Binding/GPUTestLight.h"
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 #include "Engine/Rendering/Graphics/RHI/Command/RHITextureParameter.h"
 
-namespace sw
+SW_TEST_FILE_BEGIN( TestFrameShadowData )
+using namespace sw;
+
+namespace
 {
     /** @struct ShadowCacheTestAccess @brief `ShadowCache` 의 비공개 함수와 값을 테스트에 엽니다. */
     struct ShadowCacheTestAccess
     {
-        static bool isSameTile( const ShadowTileDraw& first, const ShadowTileDraw& second ) { return ShadowCache::isSameTile( first, second ); }
+        static constexpr const utf8* kIsSameTile = "isSameTile";
+
+        static bool isSameTile( const ShadowTileDraw& first, const ShadowTileDraw& second ) { return test::ReflectedMethod<bool( const ShadowTileDraw&, const ShadowTileDraw& )>::callStatic<ShadowCache>( kIsSameTile, first, second ); }
     };
 
     /** @struct FrameShadowDataTestAccess @brief `FrameShadowData` 의 비공개 함수와 값을 테스트에 엽니다. */
     struct FrameShadowDataTestAccess
     {
-        static void populateContactShadows( vector<GPULight>& inoutListLight, FrameShadowData& outFrame ) { FrameShadowData::populateContactShadows( inoutListLight, outFrame ); }
-    };
-} // namespace sw
+        static constexpr const utf8* kPopulateContactShadows = "populateContactShadows";
 
-SW_TEST_FILE_BEGIN( TestFrameShadowData )
-using namespace sw;
+        static void populateContactShadows( vector<GPULight>& inoutListLight, FrameShadowData& outFrame ) { test::ReflectedMethod<void( vector<GPULight>&, FrameShadowData& )>::callStatic<FrameShadowData>( kPopulateContactShadows, inoutListLight, outFrame ); }
+    };
+} // namespace
 
 // 그림자 배치(아틀라스 칸 · 캐스케이드 · 점광 · 스폿 타일 · 뷰별 볼륨)를 GPU 없이 행렬과 칸으로 본다. 픽셀을 보는 GPU 테스트는 지금 없다(옛 RenderPassGPUTest 그림자 케이스, 3f70e665f3 에서 지웠다).
 

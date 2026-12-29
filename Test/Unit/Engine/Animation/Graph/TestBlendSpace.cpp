@@ -8,15 +8,7 @@
 #include "Engine/Animation/Graph/BlendSpace.h"
 
 #include "Framework/TestCaseRegistration.h"
-
-namespace sw
-{
-    /** @struct BlendSpaceTestAccess @brief `BlendSpace` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct BlendSpaceTestAccess
-    {
-        static const vector<BlendSpaceTriangle>& getTriangles( const BlendSpace& self ) { return self._listTriangle; }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
 SW_TEST_FILE_BEGIN( TestBlendSpace )
 
@@ -24,6 +16,14 @@ using namespace sw;
 
 namespace
 {
+    /** @struct BlendSpaceTestAccess @brief `BlendSpace` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct BlendSpaceTestAccess
+    {
+        static constexpr const utf8* kListTriangleField = "_listTriangle";
+
+        static const vector<BlendSpaceTriangle>& getTriangles( const BlendSpace& self ) { return test::ReflectedFieldRead::readReference<vector<BlendSpaceTriangle>>( self, kListTriangleField ); }
+    };
+
     struct BlendSpaceTestUtil
     {
         /** @brief 무작위 세트의 격자 칸 수입니다. 축 범위를 같은 값으로 두면 표본이 정수 좌표라 넓이 · 외접원 판정을 테스트에서 정확히 셀 수 있다. */

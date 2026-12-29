@@ -166,9 +166,11 @@ namespace sw
     };
 
     /** @class SceneNavigationSubsystem @brief 파일 머리말 참고. */
+    REFLECT( DevOnly )
     class SW_API SceneNavigationSubsystem : public ISceneSubsystem
     {
     public:
+        REFLECT_BODY( DevOnly );
         static constexpr SubsystemSimulationState kSimulationState = SubsystemSimulationState::snapshotted( 0 );
         /** @brief 레지스트리에 없는 자리입니다. */
         static constexpr uint32 kNotRegistered = constant::invalid_index::kUint32;
@@ -318,8 +320,7 @@ namespace sw
         void updateDebugView( bool bShown );
 
     private:
-        friend struct SceneNavigationSubsystemTestAccess; ///< 테스트만 비공개 멤버를 본다
-        friend class NavPathSolver;                       // 넘기기 직전 에이전트 종류를 내비메시로 푼다(`findRuntime`)
+        friend class NavPathSolver; // 넘기기 직전 에이전트 종류를 내비메시로 푼다(`findRuntime`)
 
         /** @brief 영역 비용 덮어쓰기 하나입니다(`setAgentAreaCost`). */
         struct AreaCostOverride
@@ -407,17 +408,22 @@ namespace sw
         /** @brief 경로 — 거름을 줍니다. */
         NavPathStatus findPath( const hashed_string& agentType, const float3& start, const float3& end, const NavQueryFilter& filter, NavPath& outPath ) const;
         /** @brief 이미 마련한 군중입니다(자리는 절대). 없으면 nullptr 입니다. */
+        FUNCTION( DevOnly )
         INavCrowd* findCrowd( const hashed_string& agentType ) const;
         /** @brief 쿠킹본에서 읽었으면 true 입니다. */
+        FUNCTION( DevOnly )
         bool isLoadedFromCooked( const hashed_string& agentType ) const;
         /** @brief 베이크하는 중이거나 줄에 선 타일 수입니다. */
+        FUNCTION( DevOnly )
         uint32 getPendingTileCount() const;
         /** @brief 씬 소스 경로 — 쿠킹본(`<씬>.navmesh`)을 찾는 데 씁니다(`Scene::instantiate`). */
+        FUNCTION( DevOnly )
         void setSourcePath( string_view path ) { _sourcePath = string{ path }; }
         /**
          * @brief 에이전트 종류의 내비메시를 지금 마련합니다(쿠킹본 또는 베이크). 게임 스레드에서만 부릅니다. 모르는 종류 · 기하 없음이면 nullptr 입니다.
          * @details 갱신이 플레이 시작에 부르는 것과 같습니다 — 테스트 · 도구가 갱신을 기다리지 않을 때 씁니다.
          */
+        FUNCTION( DevOnly )
         const INavMesh* ensureNavMesh( const hashed_string& agentType );
 
     private:
@@ -437,19 +443,20 @@ namespace sw
         RegistrationList<INavGeometrySource> _listGeometrySource;           ///< 구독으로 올린다. 등록 순서(빼도 순서 유지) — 한 주인을 여러 소스가 맡으면 먼저 등록한 것이 이긴다. 순서가 뜻이라 순서를 버리는 `unordered_set` 으로 바꾸지 않는다(소스가 수천이 되면 순서 보존 색인이 필요하다)
         vector<hashed_string>                _listFailedAgentType;          ///< 마련하지 못한 종류(모름 · 표면 없음 · 쿠킹본 거절) — 로그를 한 번만. 그 종류를 맡는 표면이 들어오면 뺀다
         vector<AreaCostOverride>             _listAreaCostOverride;         ///< 에이전트 종류별 영역 비용 · 통행 덮어쓰기(씬을 비울 때까지)
-        NavTileRebaker                       _tileRebaker;
-        NavDebugView                         _debugView;
-        NavPathSolver                        _pathSolver;              ///< `_pathQueue` 의 풀이(이 내비게이션의 내비메시 표를 읽는다) — 줄보다 먼저 선언한다
-        PathRequestQueue<NavPathSolver>      _pathQueue;               ///< 비동기 경로 요청(⓪ 수확 · ④ 넘기기)
-        vector<SceneTransformWrite>          _listAgentTransformWrite; ///< ⑥ 에서 모은 부모 없는 에이전트의 자리 · 회전 쓰기(`applyTransformBatch` 한 번 — 할당을 재사용한다)
-        vector<NavMeshAgentComponent*>       _listWrittenAgent;        ///< ⑥ 에서 결과를 쓴 에이전트(쓰기를 펼친 뒤 쓴 번호를 적는다)
-        vector<NavAgentWriteResult>          _listAgentWriteResult;    ///< ⑥ 의 `_listAgent` 와 같은 순서의 결과. 워커는 자기 칸에만 쓴다
-        GameObjectManager*                   _pManager;
-        uint32                               _waitingMeshCount; ///< 이번 갱신에 마련을 미룬(`NavPendingMeshPolicy::Defer`) 모으기들이 센, 아직 읽는 중인 메시 수. 갱신 첫머리에 0 으로 돌린다
-        float32                              _crowdDeltaTime;   ///< ⑤ 에서 넘긴 진행의 시간 — ⑥ 의 몸 돌리기가 같은 값을 쓴다
-        mutable uint8                        _bSettingsLoaded : 1;
-        uint8                                _bIgnoreCooked   : 1; ///< 다시 베이크하는 동안 쿠킹본 · 앞서 구운 타일을 읽지 않는다(`rebakeAllNavMeshes`)
-        uint8                                _bHasRestoreSlot : 1; ///< 키 복원 슬롯(`_pendingCrowdSlot`)을 기다리는 에이전트가 있을 수 있다
+        PROPERTY( NoSave )
+        NavTileRebaker                  _tileRebaker;
+        NavDebugView                    _debugView;
+        NavPathSolver                   _pathSolver;              ///< `_pathQueue` 의 풀이(이 내비게이션의 내비메시 표를 읽는다) — 줄보다 먼저 선언한다
+        PathRequestQueue<NavPathSolver> _pathQueue;               ///< 비동기 경로 요청(⓪ 수확 · ④ 넘기기)
+        vector<SceneTransformWrite>     _listAgentTransformWrite; ///< ⑥ 에서 모은 부모 없는 에이전트의 자리 · 회전 쓰기(`applyTransformBatch` 한 번 — 할당을 재사용한다)
+        vector<NavMeshAgentComponent*>  _listWrittenAgent;        ///< ⑥ 에서 결과를 쓴 에이전트(쓰기를 펼친 뒤 쓴 번호를 적는다)
+        vector<NavAgentWriteResult>     _listAgentWriteResult;    ///< ⑥ 의 `_listAgent` 와 같은 순서의 결과. 워커는 자기 칸에만 쓴다
+        GameObjectManager*              _pManager;
+        uint32                          _waitingMeshCount; ///< 이번 갱신에 마련을 미룬(`NavPendingMeshPolicy::Defer`) 모으기들이 센, 아직 읽는 중인 메시 수. 갱신 첫머리에 0 으로 돌린다
+        float32                         _crowdDeltaTime;   ///< ⑤ 에서 넘긴 진행의 시간 — ⑥ 의 몸 돌리기가 같은 값을 쓴다
+        mutable uint8                   _bSettingsLoaded : 1;
+        uint8                           _bIgnoreCooked   : 1; ///< 다시 베이크하는 동안 쿠킹본 · 앞서 구운 타일을 읽지 않는다(`rebakeAllNavMeshes`)
+        uint8                           _bHasRestoreSlot : 1; ///< 키 복원 슬롯(`_pendingCrowdSlot`)을 기다리는 에이전트가 있을 수 있다
         /// 다음 갱신이 재베이크 줄과 장애물 캐시 줄을 그 자리에서 비운다(`finishTileJobs`). 두 줄의 진행(워커 베이크 · Detour 의 다시 지을 타일)은 키에 실을 수 없어,
         /// 키를 뜨는 쪽과 입히는 쪽이 다 지은 같은 내비메시에서 잇는다. 마련이 밀린 동안은 남는다. 키를 뜨는 const 길도 세우므로 mutable 이다.
         mutable uint8 _bFinishTileJobs : 1;

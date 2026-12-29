@@ -65,9 +65,11 @@ namespace sw
      *        세이브와 공유가 같은 코드이고 콘텐츠가 바뀌어도 읽힙니다. 펼칠 때 `AppearanceSelection::applySelection` 이 지워진 것을 보고합니다.
      * @details 현재 판이 아닌 파일은 읽지 않는다. 이 콘텐츠가 풀지 못하는 코드도 목록에 남고 그대로 다시 써진다(`decodePreset` 만 까닭과 함께 실패한다).
      */
+    REFLECT( DevOnly )
     class SW_GAME_API UserAppearancePresetStore
     {
     public:
+        REFLECT_BODY( DevOnly );
         static constexpr StateFormatDesc kFormat{ "UAPP" };
 
         UserAppearancePresetStore();
@@ -88,11 +90,10 @@ namespace sw
         [[nodiscard]] bool loadFromDetachedText( string_view text );
 
     private:
-        friend struct UserAppearancePresetStoreTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         UserAppearancePresetRecord* findMutablePreset( string_view name );
         /** @brief 프리셋 파일 글을 만듭니다. 이름 · 코드에 잘못된 UTF-8 이 있으면 오류입니다(`JSONSerializer::serialize`). */
-        [[nodiscard]] expected<string> saveToText() const;
+        [[nodiscard]] FUNCTION( DevOnly )
+        expected<string> saveToText() const;
 
     private:
         vector<UserAppearancePresetRecord> _listPreset;

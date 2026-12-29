@@ -250,10 +250,10 @@ namespace sw
 
     AbsolutePath ModSession::getInstallFolder()
     {
-        return getInstallFolder( ProcessRoots::get() );
+        return makeInstallFolder( ProcessRoots::get() );
     }
 
-    AbsolutePath ModSession::getInstallFolder( const ProcessRoots& roots )
+    AbsolutePath ModSession::makeInstallFolder( const ProcessRoots& roots )
     {
         // 사용자 결정 ffdb3912e4: 패키지 · Android 는 실행 파일 옆 `Mods/`(사용자가 넣는 자리), 저장소는 `Test/Mods/` 다. 맨 위 `Mods/` 는 두지 않는다(시연 모드는 리소스가 아니라 테스트 자료).
         return roots._bSourceTree ? roots._project.join( ModSessionInternal::kSourceTreeInstallFolder ) : roots._binary.join( ModSessionInternal::kInstallFolderName );

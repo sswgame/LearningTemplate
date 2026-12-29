@@ -5,6 +5,8 @@
 #pragma once
 #include "Dev/Engine/System/Console/DevCommandRegistrySubsystem.h"
 
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
+
 #if defined( SW_SHIPPING )
     #error "DevCommandRegistrySubsystemTestAccess.h is test-only"
 #endif
@@ -14,6 +16,8 @@ namespace sw
     /** @struct DevCommandRegistrySubsystemTestAccess @brief `DevCommandRegistrySubsystem` 의 비공개 함수와 값을 테스트에 엽니다. */
     struct DevCommandRegistrySubsystemTestAccess
     {
-        static DevCommandResult run( const DevCommandRegistration& command, const vector<string>& listArgument ) { return DevCommandRegistrySubsystem::run( command, listArgument ); }
+        static constexpr const utf8* kRun = "run";
+
+        static DevCommandResult run( const DevCommandRegistration& command, const vector<string>& listArgument ) { return test::ReflectedMethod<DevCommandResult( const DevCommandRegistration&, const vector<string>& )>::callStatic<DevCommandRegistrySubsystem>( kRun, command, listArgument ); }
     };
 } // namespace sw

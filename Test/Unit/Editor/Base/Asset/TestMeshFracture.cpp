@@ -5,29 +5,11 @@
 #include "Editor/Base/Asset/ModelImport/MeshFractureUtil.h"
 
 #include "Engine/World/Destruction/Fracture/FractureAsset.h"
+#include "Engine/World/Destruction/Fracture/FractureSettings.h"
 
 #include "Foundation/Reflection/ReflectionValidation.h"
 #include "Framework/TestCaseRegistration.h"
-
-namespace sw::editor
-{
-    /** @struct MeshFractureUtilTestAccess @brief `MeshFractureUtil` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct MeshFractureUtilTestAccess
-    {
-        static bool isClosedMesh( vector_reference<const MeshVertex> listVertex ) { return MeshFractureUtil::isClosedMesh( listVertex ); }
-        static bool isClosedWithinTolerance( vector_reference<const MeshVertex> listVertex ) { return MeshFractureUtil::isClosedWithinTolerance( listVertex ); }
-    };
-} // namespace sw::editor
-
-namespace sw
-{
-    /** @struct FractureAssetTestAccess @brief `FractureAsset` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct FractureAssetTestAccess
-    {
-        static void makeBytes( const FractureAsset& self, vector<uint8>& outBytes ) { self.makeBytes( outBytes ); }
-        static bool readFromBytes( FractureAsset& self, const uint8* pData, size_t size ) { return self.readFromBytes( pData, size ); }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestMeshFracture )
 
@@ -36,6 +18,26 @@ using namespace sw::editor;
 
 namespace
 {
+    /** @struct MeshFractureUtilTestAccess @brief `MeshFractureUtil` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct MeshFractureUtilTestAccess
+    {
+        static constexpr const utf8* kIsClosedMesh = "isClosedMesh";
+        static constexpr const utf8* kIsClosedWithinTolerance = "isClosedWithinTolerance";
+
+        static bool isClosedMesh( vector_reference<const MeshVertex> listVertex ) { return test::ReflectedMethod<bool( vector_reference<const MeshVertex> )>::callStatic<MeshFractureUtil>( kIsClosedMesh, listVertex ); }
+        static bool isClosedWithinTolerance( vector_reference<const MeshVertex> listVertex ) { return test::ReflectedMethod<bool( vector_reference<const MeshVertex> )>::callStatic<MeshFractureUtil>( kIsClosedWithinTolerance, listVertex ); }
+    };
+
+    /** @struct FractureAssetTestAccess @brief `FractureAsset` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct FractureAssetTestAccess
+    {
+        static constexpr const utf8* kMakeBytes = "makeBytes";
+        static constexpr const utf8* kReadFromBytes = "readFromBytes";
+
+        static void makeBytes( const FractureAsset& self, vector<uint8>& outBytes ) { test::ReflectedMethod<void( vector<uint8>& )>::call( self, kMakeBytes, outBytes ); }
+        static bool readFromBytes( FractureAsset& self, const uint8* pData, size_t size ) { return test::ReflectedMethod<bool( const uint8*, size_t )>::call( self, kReadFromBytes, pData, size ); }
+    };
+
     /** @brief 한 변 2 의 상자(가운데 @p center)와 그 부피 계산을 돕습니다. */
     struct MeshFractureTestUtil
     {

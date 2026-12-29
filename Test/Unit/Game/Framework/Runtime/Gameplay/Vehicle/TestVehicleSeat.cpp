@@ -34,15 +34,7 @@
 #include "Unit/Game/Framework/Runtime/Base/Subsystem/SceneNetLinkTestBinding.h"
 #include "Unit/Game/Framework/Runtime/Gameplay/Gimmick/Combat/TurretComponentTestAccess.h"
 #include "Unit/Game/Framework/Runtime/Gameplay/Vehicle/VehicleSeatComponentTestAccess.h"
-
-namespace sw
-{
-    /** @struct MountMovementComponentTestAccess @brief `MountMovementComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct MountMovementComponentTestAccess
-    {
-        static MountGait computeRequestedGait( float32 moveAmount, bool bSprint ) { return MountMovementComponent::computeRequestedGait( moveAmount, bSprint ); }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestVehicleSeat )
 
@@ -50,6 +42,14 @@ using namespace sw;
 
 namespace
 {
+    /** @struct MountMovementComponentTestAccess @brief `MountMovementComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct MountMovementComponentTestAccess
+    {
+        static constexpr const utf8* kComputeRequestedGait = "computeRequestedGait";
+
+        static MountGait computeRequestedGait( float32 moveAmount, bool bSprint ) { return test::ReflectedMethod<MountGait( float32, bool )>::callStatic<MountMovementComponent>( kComputeRequestedGait, moveAmount, bSprint ); }
+    };
+
     /** @brief 조종자가 쥔 탑승자와 폰이 있는 탈것입니다. 물리 씬은 없습니다(빈 자리로 봅니다). */
     struct VehicleFixture
     {

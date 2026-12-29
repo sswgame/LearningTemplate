@@ -296,8 +296,6 @@ namespace sw
         NetHandleResult handleNetMessage( const NetMessageContext& context, BitReader& body ) override;
 
     private:
-        friend struct MMOReplicatorTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         struct VisibleEntry
         {
             vector<uint8> _listSentState{};     ///< 클라이언트가 가진 것으로 확인된 상태. 새로 보임과 확인된 갱신이 해당한다
@@ -360,6 +358,7 @@ namespace sw
          * @brief 관찰자마다 스트리밍 소스(조종하는 복제 객체 위치 · 관찰자 반경 · 우선순위)를 채웁니다. 활성이고 복제 객체가 있는 관찰자만 연결 번호 순으로 담습니다.
          * @param outListSource 비우고 채웁니다.
          */
+        FUNCTION( DevOnly )
         void collectStreamingSources( vector<StreamingSource>& outListSource ) const;
 
     private:

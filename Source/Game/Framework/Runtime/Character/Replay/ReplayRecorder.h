@@ -30,6 +30,8 @@
 
 #include "Engine/World/Replay/ReplayFile.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw
 {
     class ControlIntentHistory;
@@ -43,9 +45,11 @@ namespace sw
      * @class ReplayRecorder
      * @brief 세계 하나를 기록해 파일 하나에 덩이를 더하는 기록기입니다. 의도는 기록 하나(`ControlIntentHistory`)에서만 받습니다(폰 번호가 그 기록의 트랙 번호라서). 게임 스레드에서 씁니다.
      */
+    REFLECT( DevOnly )
     class SW_GAME_API ReplayRecorder
     {
     public:
+        REFLECT_BODY( DevOnly );
         /**
          * @brief @p world 의 지금 틱에서 첫 키를 찍고, @p buildID(보통 `ModuleRegistrationHostSubsystem::findThisBuildID`)를 찍은 기록을 시작합니다. 세계는 기록기보다 오래 살아야 합니다.
          * @param keyIntervalTicks 탐색용 키를 찍을 틱 간격(`captureKeyIfDue`). 0 이면 거절한다
@@ -124,8 +128,6 @@ namespace sw
         [[nodiscard]] ReplayFile takeFile() { return std::move( _file ); }
 
     private:
-        friend struct ReplayRecorderTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         // 연결(`_pControlSystem`)은 두 쪽이 함께 맺고 끊는다. 조종 시스템만 이 칸을 쓴다.
         friend class ControlSystem;
 
@@ -152,6 +154,7 @@ namespace sw
         /** @brief 세계의 지금 틱에 @p track 덩이로 @p bytes 를 더합니다. */
         void addChunkNow( ReplayTrack track, vector<uint8>&& bytes );
         /** @brief 지금 틱에서 키 틱 @p keyTick 으로 되돌아간다는 표시입니다. 되돌리기 전에 부른다. */
+        FUNCTION( DevOnly )
         void recordRestore( uint32 keyTick );
 
     private:

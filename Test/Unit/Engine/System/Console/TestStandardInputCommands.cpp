@@ -4,19 +4,22 @@
 #include "Engine/System/Console/StandardInputCommands.h"
 
 #include "Framework/TestCaseRegistration.h"
-
-namespace sw
-{
-    /** @struct StandardInputCommandsTestAccess @brief `StandardInputCommands` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct StandardInputCommandsTestAccess
-    {
-        static bool dispatchLines( vector<string>& inoutListLine, const StandardInputCommandDelegate& onCommand ) { return StandardInputCommands::dispatchLines( inoutListLine, onCommand ); }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestStandardInputCommands )
 
 using namespace sw;
+
+namespace
+{
+    /** @struct StandardInputCommandsTestAccess @brief `StandardInputCommands` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct StandardInputCommandsTestAccess
+    {
+        static constexpr const utf8* kDispatchLines = "dispatchLines";
+
+        static bool dispatchLines( vector<string>& inoutListLine, const StandardInputCommandDelegate& onCommand ) { return test::ReflectedMethod<bool( vector<string>&, const StandardInputCommandDelegate& )>::callStatic<StandardInputCommands>( kDispatchLines, inoutListLine, onCommand ); }
+    };
+} // namespace
 
 /**
  * @brief [StandardInputCommandsTest] 한 번에 `kMaxLinesPerPoll` 줄만 실행하고 남은 줄은 다음 번이 잇는다 — 쌓인 명령이 한 프레임을 묶지 않는다

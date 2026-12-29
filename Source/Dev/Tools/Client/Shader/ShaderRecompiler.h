@@ -14,6 +14,8 @@
 #include "Engine/Base/EngineMinimal.h"
 #include "Engine/Rendering/Graphics/Shader/Compile/ShaderCompiler.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw
 {
     struct RHIPipelineStateDesc;
@@ -42,9 +44,11 @@ namespace sw
      *          빠뜨렸을 때 단축키가 빈 목록을 돕니다).
      *          `.hlsl` 파일 감시로 자동 재컴파일하는 경로는 두지 않습니다.
      */
+    REFLECT( DevOnly )
     class SW_DEV_TOOLS_API ShaderRecompiler
     {
     public:
+        REFLECT_BODY( DevOnly );
         /** @brief 빈 대기 큐로 시작합니다. */
         ShaderRecompiler();
         /** @brief shutdown 을 불러 대기 큐를 비웁니다. */
@@ -96,18 +100,18 @@ namespace sw
         void reportPipelineKept( const RHIPipelineStateDesc& desc, string_view label );
 
     private:
-        friend struct ShaderRecompilerTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /**
          * @brief 되돌린 PSO 의 줄 가운데 셰이더가 @p listChangedPath 에 든 것을 @p inoutListFailure 에서 지웁니다(경로는 `ShaderBindingLayoutCache::matchesShaderPath` 로 견준다).
          * @details 묶음이 렌더러에 알리기 전에 부른다 — 렌더 스레드가 그 PSO 를 다시 만들어 보고 또 지면 다시 알리는데, 그 알림은 묶음이 끝나기 전에도 온다(뒤에 지우면 새 줄을 지운다).
          */
+        FUNCTION( DevOnly )
         static void removeRetriedPipelines( vector<ShaderReloadFailure>& inoutListFailure, const vector<string>& listChangedPath );
         /**
          * @brief 묶음 끝의 실패 목록입니다 — 이번 묶음의 컴파일 오류 @p listCompileFailure 에, 앞 목록 @p listPrevious 의 되돌린 PSO 줄을 잇는다. 앞 목록의 컴파일 오류 줄은 버린다(묶음이 모두 다시 컴파일했다).
          * @details 같은 파일의 컴파일 오류가 있는 되돌린 줄은 뺀다(알림은 파일마다 하나다).
          */
-        [[nodiscard]] static vector<ShaderReloadFailure> mergeBatchFailures( vector<ShaderReloadFailure> listCompileFailure, vector<ShaderReloadFailure> listPrevious );
+        [[nodiscard]] FUNCTION( DevOnly )
+        static vector<ShaderReloadFailure> mergeBatchFailures( vector<ShaderReloadFailure> listCompileFailure, vector<ShaderReloadFailure> listPrevious );
 
     private:
         mutable shared_mutex                         _mutex;

@@ -17,22 +17,22 @@
 #include "Unit/Foundation/Reflection/ReflectedMethod.h"
 #include "Unit/Game/Framework/Runtime/Gameplay/Ability/AbilitySystemComponentTestAccess.h"
 
-namespace sw
-{
-    /** @struct RaisingComponentTestAccess @brief `RaisingComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct RaisingComponentTestAccess
-    {
-        static void advanceDay( RaisingComponent& self ) { self.advanceDay(); }
-        static void inheritFrom( RaisingComponent& self, const RaisingComponent& partner ) { self.inheritFrom( partner ); }
-    };
-} // namespace sw
-
 SW_TEST_FILE_BEGIN( TestRaising )
 
 using namespace sw;
 
 namespace
 {
+    /** @struct RaisingComponentTestAccess @brief `RaisingComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct RaisingComponentTestAccess
+    {
+        static constexpr const utf8* kAdvanceDay = "advanceDay";
+        static constexpr const utf8* kInheritFrom = "inheritFrom";
+
+        static void advanceDay( RaisingComponent& self ) { test::ReflectedMethod<void()>::call( self, kAdvanceDay ); }
+        static void inheritFrom( RaisingComponent& self, const RaisingComponent& partner ) { test::ReflectedMethod<void( const RaisingComponent& )>::call( self, kInheritFrom, partner ); }
+    };
+
     struct RaisingTestUtil
     {
         static constexpr const utf8* kActivityField = "_listActivity";

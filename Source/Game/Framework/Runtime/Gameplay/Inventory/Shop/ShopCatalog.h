@@ -230,9 +230,11 @@ namespace sw
      *          한 개를 팔 때마다 시세가 `saturation` 만큼 떨어진다(하한은 `minSellFactor`). `advanceDay` 가 시세를 되돌리고 `restockDays` 마다 재입고한다.
      *          사기와 팔기는 전부 성공하거나 아무것도 바뀌지 않는다.
      */
+    REFLECT( DevOnly )
     class SW_GAME_API ShopManager
     {
     public:
+        REFLECT_BODY( DevOnly );
         static constexpr StateFormatDesc kStateFormat{ "SHOP" };
 
         /**
@@ -293,8 +295,6 @@ namespace sw
         SW_DECLARE_STATE_IO();
 
     private:
-        friend struct ShopManagerTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 쓰기용 상태입니다. 공개 `findRuntime` 과 이름을 나눈다 — 같은 이름의 private 비 const 판은 비 const 객체에서 부른 공개 호출을 가로채 clang 이 접근 오류를 냈다. */
         ShopState*                    findRuntimeMutable( const hashed_string& shopID );
         [[nodiscard]] optional<int32> findStockIndex( const ShopDef& shop, const hashed_string& itemID ) const;
@@ -317,6 +317,7 @@ namespace sw
         /** @brief 그 아이템의 매입 시세입니다. 1 이면 보통입니다. */
         float32 getSellFactor( const hashed_string& shopID, const hashed_string& itemID ) const;
         /** @brief @p count 개를 지금 팔면 받는 돈입니다. 시세 하락을 반영합니다. */
+        FUNCTION( DevOnly )
         int64 computeSellTotal( const hashed_string& shopID, const hashed_string& itemID, int32 count ) const;
 
     private:

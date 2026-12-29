@@ -14,6 +14,7 @@ namespace sw
     /** @struct RTSUnitIDTestAccess @brief `RTSUnitID` 의 비공개 함수와 값을 테스트에 엽니다. */
     struct RTSUnitIDTestAccess
     {
-        static constexpr uint64 getPacked( const RTSUnitID& self ) { return self.getPacked(); }
+        /** @brief 명령 · 상태 바이트에 싣는 `(generation << 32) | index` 입니다. */
+        static uint64 getPacked( const RTSUnitID& self ) { return SlotHandle::make( self.index(), self.generation() ).getPacked(); }
     };
 } // namespace sw

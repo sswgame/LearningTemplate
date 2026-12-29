@@ -5,6 +5,8 @@
 #pragma once
 #include "Engine/Data/Asset/Image/DDSFormat.h"
 
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
+
 #if defined( SW_SHIPPING )
     #error "DDSFormatTestAccess.h is test-only"
 #endif
@@ -14,6 +16,8 @@ namespace sw
     /** @struct DDSFormatTestAccess @brief `DDSFormat` 의 비공개 함수와 값을 테스트에 엽니다. */
     struct DDSFormatTestAccess
     {
-        static const map<uint32, DDSFormatRow>& getFormatTable() { return DDSFormat::getFormatTable(); }
+        static constexpr const utf8* kGetFormatTable = "getFormatTable";
+
+        static const map<uint32, DDSFormatRow>& getFormatTable() { return test::ReflectedMethod<const map<uint32, DDSFormatRow>&()>::callStatic<DDSFormat>( kGetFormatTable ); }
     };
 } // namespace sw

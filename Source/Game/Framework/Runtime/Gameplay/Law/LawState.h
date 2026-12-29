@@ -217,8 +217,6 @@ namespace sw
         };
 
     private:
-        friend struct LawStateTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         RegionRecord*       findRecordMutable( const hashed_string& regionID );
         const RegionRecord* findRecord( const hashed_string& regionID ) const;
         RegionRecord&       getOrCreateRecord( const hashed_string& regionID );
@@ -232,6 +230,7 @@ namespace sw
                         const hashed_string& crimeID = hashed_string{}, uint64 witnessID = 0 );
 
         /** @brief 법이 지금 플레이어를 보고 있는지 나타냅니다(보이는 동안 수배가 식지 않습니다). 모르는 지역이면 아무것도 하지 않습니다. */
+        FUNCTION( DevOnly )
         void setSeenByLaw( const hashed_string& regionID, bool bSeen );
 
     private:

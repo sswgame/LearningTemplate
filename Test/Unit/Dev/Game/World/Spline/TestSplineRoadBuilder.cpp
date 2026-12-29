@@ -31,16 +31,7 @@
 #include "Unit/Engine/Data/Content/ScopedScratchDomain.h"
 #include "Unit/Engine/World/Environment/Terrain/TerrainComponentTestAccess.h"
 #include "Unit/Engine/World/Scene/SceneSettingsFixture.h"
-
-namespace sw
-{
-    /** @struct SplineRoadBuilderTestAccess @brief `SplineRoadBuilder` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct SplineRoadBuilderTestAccess
-    {
-        static float32 computeBankAngle( const SplineRoadShape& shape, float32 fraction, bool bClosed ) { return SplineRoadBuilder::computeBankAngle( shape, fraction, bClosed ); }
-        static uint32  findMaterialSlot( const SplineRoadShape& shape, float32 fraction ) { return SplineRoadBuilder::findMaterialSlot( shape, fraction ); }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestSplineRoadBuilder )
 
@@ -50,6 +41,16 @@ using namespace sw;
 
 namespace
 {
+    /** @struct SplineRoadBuilderTestAccess @brief `SplineRoadBuilder` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct SplineRoadBuilderTestAccess
+    {
+        static constexpr const utf8* kComputeBankAngle = "computeBankAngle";
+        static constexpr const utf8* kFindMaterialSlot = "findMaterialSlot";
+
+        static float32 computeBankAngle( const SplineRoadShape& shape, float32 fraction, bool bClosed ) { return test::ReflectedMethod<float32( const SplineRoadShape&, float32, bool )>::callStatic<SplineRoadBuilder>( kComputeBankAngle, shape, fraction, bClosed ); }
+        static uint32  findMaterialSlot( const SplineRoadShape& shape, float32 fraction ) { return test::ReflectedMethod<uint32( const SplineRoadShape&, float32 )>::callStatic<SplineRoadBuilder>( kFindMaterialSlot, shape, fraction ); }
+    };
+
     /** @brief 길 테스트 도우미입니다. */
     struct SplineRoadTestUtil
     {

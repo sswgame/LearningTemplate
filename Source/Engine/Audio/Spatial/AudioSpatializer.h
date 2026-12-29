@@ -168,8 +168,10 @@ namespace sw
      * @struct AudioSpatializer
      * @brief 공간화 순수 함수입니다. 상태가 없어서 테스트가 거리와 각도마다 바로 측정할 수 있습니다.
      */
+    REFLECT( DevOnly )
     struct SW_API AudioSpatializer
     {
+        REFLECT_BODY( DevOnly );
         /** @brief 소리의 속도(m/s)입니다. */
         static constexpr float32 kSpeedOfSound = 343.0f;
         /** @brief 도플러 비의 한계입니다. 초음속과 0 나누기를 막습니다. */
@@ -187,16 +189,17 @@ namespace sw
         static AudioSpatialResult combineListeners( const AudioSpatialResult* pResult, uint32 count, AudioListenerMixMode mode );
 
     private:
-        friend struct AudioSpatializerTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /**
          * @brief 리스너 → 에미터의 방향입니다. World3D 는 수평면의 (오른쪽, 앞) 단위 방향이고 리스너에 아주 가까우면(@p centerRadius 안) 길이를 줄여 퍼뜨립니다(`Surround`).
          *        Screen2D 는 화면 가로 거리 / 화면 반폭을 오른쪽 성분으로 씁니다(`FrontStereo`). 두 경우 모두 오른쪽 성분이 스테레오 팬 값입니다.
          */
+        FUNCTION( DevOnly )
         static AudioPanDirection computeDirection( const AudioListenerState& listener, const float3& emitterPosition, float32 centerRadius );
         /** @brief 도플러 비(1 = 그대로)입니다. @p factor 0 이면 1 입니다. */
+        FUNCTION( DevOnly )
         static float32 computeDopplerRatio( const AudioListenerState& listener, const AudioEmitterState& emitter, float32 factor );
         /** @brief 리스너 공간의 거리를 반환합니다. Screen2D 는 시선 성분을 뺀 화면 평면 거리이며, 옆에서 본 2D 면 XY, 위에서 본 직교면은 XZ 입니다. */
+        FUNCTION( DevOnly )
         static float32 computeDistance( const AudioListenerState& listener, const float3& emitterPosition );
     };
 

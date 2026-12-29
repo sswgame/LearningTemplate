@@ -166,8 +166,6 @@ namespace sw
         bool                hasKeys() const { return _listEntry.empty() == false; }
 
     private:
-        friend struct JWKSKeyCacheTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         vector<Entry>    _listEntry;
         UnixMilliseconds _fetchedAt;
     };

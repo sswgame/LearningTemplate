@@ -416,11 +416,6 @@ namespace sw::editor
         } );
     }
 
-    SequenceKeyTrack* SequenceEditModel::findSelectedTrack()
-    {
-        return _trackSelection.isActiveInRange( _asset._listTrack.size() ) ? &_asset._listTrack[static_cast<size_t>( _trackSelection.get() )] : nullptr;
-    }
-
     const SequenceKeyTrack* SequenceEditModel::findSelectedTrack() const
     {
         return _trackSelection.isActiveInRange( _asset._listTrack.size() ) ? &_asset._listTrack[static_cast<size_t>( _trackSelection.get() )] : nullptr;

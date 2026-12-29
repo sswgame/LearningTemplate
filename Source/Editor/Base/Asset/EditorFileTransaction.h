@@ -13,6 +13,7 @@
 #include "Core/Path/AbsolutePath.h"
 
 #include "Foundation/Reflection/ReflectionEnumMacros.h"
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw::editor
 {
@@ -30,9 +31,11 @@ namespace sw::editor
      *          전원이 나가도 맞게 둘을 지킨다(쓰기 앞 기록의 규칙): 단계의 줄은 그 단계가 디스크를 바꾸기 전에 저장 장치까지 내리고(`FileUtil::writeFile` 의 `FileWriteMode::Append` · `FileSyncMode::Durable`),
      *          백업은 원본을 바꾸기 전에 내린다. 저널을 지우기(커밋 · 되돌리기 끝) 전에는 단계가 바꾼 파일과 폴더 항목을 모두 내린다(`FileUtil::flushToStorage`).
      */
+    REFLECT( DevOnly )
     class SW_EDITOR_API EditorFileTransaction final
     {
     public:
+        REFLECT_BODY( DevOnly );
         /** @brief 단계 하나입니다(저널 한 줄). */
         ENUM()
         enum class StepType : uint8
@@ -141,8 +144,6 @@ namespace sw::editor
         bool isOpen() const { return _bOpen == SW_TRUE; }
 
     private:
-        friend struct EditorFileTransactionTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 단계를 저널에 덧붙이고 목록에 옮겨 넣습니다. 적은 단계는 `_listStep.back()` 이다. */
         [[nodiscard]] bool record( Step step );
         /** @brief 다음 백업 자리입니다(`<저널 이름>/<번호>`). */
@@ -160,10 +161,12 @@ namespace sw::editor
             DiskPath     _path;
         };
 
-        AbsolutePath           _journalRoot;
-        AbsolutePath           _journalPath;
-        AbsolutePath           _backupFolder; ///< 번호를 잡은 폴더(`begin` 이 만들고 끝낼 때 저널 다음에 지운다). 저널은 이 이름 + `.journal`
-        string                 _label;
+        AbsolutePath _journalRoot;
+        PROPERTY( NoSave )
+        AbsolutePath _journalPath;
+        AbsolutePath _backupFolder; ///< 번호를 잡은 폴더(`begin` 이 만들고 끝낼 때 저널 다음에 지운다). 저널은 이 이름 + `.journal`
+        string       _label;
+        PROPERTY( NoSave )
         vector<Step>           _listStep;
         unordered_set<string>  _uniqueTouched; ///< 덮어쓸 자리의 `PathUtil::makeComparableDiskPath` 글(같은 파일을 두 번 백업하지 않는다)
         vector<WrittenFile>    _listWritten;   ///< `writeFile` 로 쓴 파일

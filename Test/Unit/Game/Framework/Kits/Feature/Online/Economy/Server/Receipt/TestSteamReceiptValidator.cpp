@@ -16,21 +16,7 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Foundation/Network/LoopbackStreamNetwork.h"
 #include "Unit/Engine/Network/HTTP/HTTPClientTestAccess.h"
-
-namespace sw
-{
-    /** @struct SteamReceiptValidatorTestAccess @brief `SteamReceiptValidator` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct SteamReceiptValidatorTestAccess
-    {
-        static ReceiptStatus mapOrderStatus( string_view status ) { return SteamReceiptValidator::mapOrderStatus( status ); }
-        static bool          isRefundStatus( string_view status ) { return SteamReceiptValidator::isRefundStatus( status ); }
-        static bool          isPartialRefundStatus( string_view status ) { return SteamReceiptValidator::isPartialRefundStatus( status ); }
-        static bool          parseTime( string_view text, UnixMilliseconds& outTime ) { return SteamReceiptValidator::parseTime( text, outTime ); }
-        static string        formatTime( UnixMilliseconds time ) { return SteamReceiptValidator::formatTime( time ); }
-        static string        makeQueryURL( const SteamReceiptValidator& self, string_view orderID ) { return self.makeQueryURL( orderID ); }
-        static string        makeReportURL( const SteamReceiptValidator& self, UnixMilliseconds since ) { return self.makeReportURL( since ); }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestSteamReceiptValidator )
 
@@ -38,6 +24,26 @@ using namespace sw;
 
 namespace
 {
+    /** @struct SteamReceiptValidatorTestAccess @brief `SteamReceiptValidator` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct SteamReceiptValidatorTestAccess
+    {
+        static constexpr const utf8* kMapOrderStatus = "mapOrderStatus";
+        static constexpr const utf8* kIsRefundStatus = "isRefundStatus";
+        static constexpr const utf8* kIsPartialRefundStatus = "isPartialRefundStatus";
+        static constexpr const utf8* kParseTime = "parseTime";
+        static constexpr const utf8* kFormatTime = "formatTime";
+        static constexpr const utf8* kMakeQueryURL = "makeQueryURL";
+        static constexpr const utf8* kMakeReportURL = "makeReportURL";
+
+        static ReceiptStatus mapOrderStatus( string_view status ) { return test::ReflectedMethod<ReceiptStatus( string_view )>::callStatic<SteamReceiptValidator>( kMapOrderStatus, status ); }
+        static bool          isRefundStatus( string_view status ) { return test::ReflectedMethod<bool( string_view )>::callStatic<SteamReceiptValidator>( kIsRefundStatus, status ); }
+        static bool          isPartialRefundStatus( string_view status ) { return test::ReflectedMethod<bool( string_view )>::callStatic<SteamReceiptValidator>( kIsPartialRefundStatus, status ); }
+        static bool          parseTime( string_view text, UnixMilliseconds& outTime ) { return test::ReflectedMethod<bool( string_view, UnixMilliseconds& )>::callStatic<SteamReceiptValidator>( kParseTime, text, outTime ); }
+        static string        formatTime( UnixMilliseconds time ) { return test::ReflectedMethod<string( UnixMilliseconds )>::callStatic<SteamReceiptValidator>( kFormatTime, time ); }
+        static string        makeQueryURL( const SteamReceiptValidator& self, string_view orderID ) { return test::ReflectedMethod<string( string_view )>::call( self, kMakeQueryURL, orderID ); }
+        static string        makeReportURL( const SteamReceiptValidator& self, UnixMilliseconds since ) { return test::ReflectedMethod<string( UnixMilliseconds )>::call( self, kMakeReportURL, since ); }
+    };
+
     /** @brief 2023-11-14T22:13:20 UTC 입니다. */
     constexpr UnixMilliseconds kNow{ 1700000000000ll };
     constexpr Duration         kPoll          = Duration::fromSeconds( 3600 );

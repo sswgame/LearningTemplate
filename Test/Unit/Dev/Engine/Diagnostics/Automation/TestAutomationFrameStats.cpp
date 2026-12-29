@@ -9,16 +9,7 @@
 #include "Engine/Diagnostics/Profiling/FrameProfilerSubsystem.h"
 
 #include "Framework/TestCaseRegistration.h"
-
-namespace sw
-{
-    /** @struct AutomationFrameStatsTestAccess @brief `AutomationFrameStats` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct AutomationFrameStatsTestAccess
-    {
-        static void              recordFrame( AutomationFrameStats& self, float64 milliseconds, const FrameProfilerSubsystem& profiler ) { self.recordFrame( milliseconds, profiler ); }
-        static FrameStatsSummary summarize( vector<float64> listMillisecond ) { return AutomationFrameStats::summarize( std::move( listMillisecond ) ); }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestAutomationFrameStats )
 
@@ -26,6 +17,16 @@ using namespace sw;
 
 namespace
 {
+    /** @struct AutomationFrameStatsTestAccess @brief `AutomationFrameStats` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct AutomationFrameStatsTestAccess
+    {
+        static constexpr const utf8* kRecordFrame = "recordFrame";
+        static constexpr const utf8* kSummarize = "summarize";
+
+        static void              recordFrame( AutomationFrameStats& self, float64 milliseconds, const FrameProfilerSubsystem& profiler ) { test::ReflectedMethod<void( float64, const FrameProfilerSubsystem& )>::call( self, kRecordFrame, milliseconds, profiler ); }
+        static FrameStatsSummary summarize( vector<float64> listMillisecond ) { return test::ReflectedMethod<FrameStatsSummary( vector<float64> )>::callStatic<AutomationFrameStats>( kSummarize, std::move( listMillisecond ) ); }
+    };
+
     struct AutomationFrameStatsTestUtil
     {
         /** @brief 켜진 프로파일러입니다. 칸이 많아 힙에 둡니다. */

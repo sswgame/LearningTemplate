@@ -32,21 +32,7 @@
 
 #include "Unit/Engine/Data/Content/ScopedScratchDomain.h"
 #include "Unit/Engine/Data/Content/ScopedScratchPack.h"
-
-namespace sw
-{
-    /** @struct MinigamePortalSpawnerComponentTestAccess @brief `MinigamePortalSpawnerComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct MinigamePortalSpawnerComponentTestAccess
-    {
-        static float3 computeSlotPosition( const MinigamePortalSpawnerComponent& self, int32 slot ) { return self.computeSlotPosition( slot ); }
-    };
-
-    /** @struct MinigameSubsystemTestAccess @brief `MinigameSubsystem` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct MinigameSubsystemTestAccess
-    {
-        static bool validateEntry( const MinigameDef& definition, bool bNetSessionActive ) { return MinigameSubsystem::validateEntry( definition, bNetSessionActive ); }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestMinigame )
 
@@ -54,6 +40,22 @@ using namespace sw;
 
 namespace
 {
+    /** @struct MinigamePortalSpawnerComponentTestAccess @brief `MinigamePortalSpawnerComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct MinigamePortalSpawnerComponentTestAccess
+    {
+        static constexpr const utf8* kComputeSlotPosition = "computeSlotPosition";
+
+        static float3 computeSlotPosition( const MinigamePortalSpawnerComponent& self, int32 slot ) { return test::ReflectedMethod<float3( int32 )>::call( self, kComputeSlotPosition, slot ); }
+    };
+
+    /** @struct MinigameSubsystemTestAccess @brief `MinigameSubsystem` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct MinigameSubsystemTestAccess
+    {
+        static constexpr const utf8* kValidateEntry = "validateEntry";
+
+        static bool validateEntry( const MinigameDef& definition, bool bNetSessionActive ) { return test::ReflectedMethod<bool( const MinigameDef&, bool )>::callStatic<MinigameSubsystem>( kValidateEntry, definition, bNetSessionActive ); }
+    };
+
     bool activateTestFeature( ScopedGameFeature& scope )
     {
         (void)scope;

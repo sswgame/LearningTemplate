@@ -20,15 +20,7 @@
 #include "Unit/Engine/Data/Serialization/Serializer/PropertyTestUtil.h"
 #include "Unit/Engine/Data/Serialization/Serializer/StateBytesTestUtil.h"
 #include "Unit/Game/Framework/Runtime/Base/GameMode/RecordingSoundPlayer.h"
-
-namespace sw
-{
-    /** @struct RhythmGameModeComponentTestAccess @brief `RhythmGameModeComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct RhythmGameModeComponentTestAccess
-    {
-        static int32 getHoldBreakCount( const RhythmGameModeComponent& self ) { return self._holdBreakCount; }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
 SW_TEST_FILE_BEGIN( TestRhythmGameMode )
 
@@ -36,6 +28,14 @@ using namespace sw;
 
 namespace
 {
+    /** @struct RhythmGameModeComponentTestAccess @brief `RhythmGameModeComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct RhythmGameModeComponentTestAccess
+    {
+        static constexpr const utf8* kHoldBreakCountField = "_holdBreakCount";
+
+        static int32 getHoldBreakCount( const RhythmGameModeComponent& self ) { return test::ReflectedFieldRead::read<int32>( self, kHoldBreakCountField ); }
+    };
+
     constexpr float32 kRhythmFrame = 1.0f / 60.0f;
 
     // 레인 둘. 레인 0 의 롱노트(2 ~ 4 초), 레인 1 의 보통 노트(3 초). 판정은 셋이다.

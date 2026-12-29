@@ -245,8 +245,6 @@ namespace sw
         SW_DECLARE_STATE_IO();
 
     private:
-        friend struct CitySimulationTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         CitySimulation( const CityCatalog& catalog, int32 width, int32 height, Wallet& wallet );
 
         void stepFixed( StepSeconds step );
@@ -288,6 +286,7 @@ namespace sw
         /** @brief 그 집의 도로망이 공급망 @p utilityIndex 를 받고 있는지 반환합니다. */
         bool isHouseSupplied( const CityBuilding& house, int32 utilityIndex ) const;
         /** @brief 그 집이 그 서비스를 지금 받고 있는지 반환합니다. */
+        FUNCTION( DevOnly )
         bool isHouseServed( const CityBuilding& house, int32 serviceIndex ) const;
 
     private:

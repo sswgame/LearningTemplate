@@ -11,6 +11,8 @@
 
 #include "Editor/Base/Workspace/Undo/EditInteraction.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw::editor
 {
     /**
@@ -38,9 +40,11 @@ namespace sw::editor
      * @details 연속 편집은 구간 끝에서 한 단계로 기록한다. 호출자가 구간 열림 여부를 전달하므로 ImGui 에 의존하지 않는다.
      *          언리얼 `FScopedTransaction`, 유니티 `Undo.CollapseUndoOperations`, Godot `MERGE_ENDS` 와 같은 역할이다.
      */
+    REFLECT( DevOnly )
     class SW_EDITOR_API DocumentEditTransaction final
     {
     public:
+        REFLECT_BODY( DevOnly );
         DocumentEditTransaction();
 
         /** @brief 기준 글을 @p text 로 맞춥니다(로드 · 저장 · 되돌리기 뒤). 쥔 구간은 버린다 — 그 기준선이 없어졌다. */
@@ -71,12 +75,11 @@ namespace sw::editor
         [[nodiscard]] optional<DocumentEdit> finish( string after );
 
     private:
-        friend struct DocumentEditTransactionTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 지금 글 @p after 로 편집을 판정합니다(`updateEdit` 가 글이 필요할 때만 부른다). */
         [[nodiscard]] optional<DocumentEdit> updateEditText( string_view label, string after, EditInteraction interaction );
 
     private:
+        PROPERTY( NoSave )
         shared_ptr<const string> _pBaseline;    ///< 구간 전 글(마지막으로 기록한 글 — 낸 편집의 `_pAfter` 와 같은 버퍼)
         string                   _pendingLabel; ///< 쥔 구간의 되돌리기 이름(구간의 마지막 알림)
         uint8                    _bHolding : 1; ///< 구간을 쥐고 있다

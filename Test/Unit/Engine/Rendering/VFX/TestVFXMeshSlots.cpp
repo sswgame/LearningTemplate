@@ -15,19 +15,22 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Rendering/VFX/VFXCPUSimulationTestAccess.h"
 #include "Unit/Engine/Rendering/VFX/VFXTestCurve.h"
-
-namespace sw
-{
-    /** @struct VFXMeshSlotVisibilityTestAccess @brief `VFXMeshSlotVisibility` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct VFXMeshSlotVisibilityTestAccess
-    {
-        static const vector<uint32>& getVisibleSlots( const VFXMeshSlotVisibility& self ) { return self._listVisibleSlot; }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
 SW_TEST_FILE_BEGIN( TestVFXMeshSlots )
 
 using namespace sw;
+
+namespace
+{
+    /** @struct VFXMeshSlotVisibilityTestAccess @brief `VFXMeshSlotVisibility` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct VFXMeshSlotVisibilityTestAccess
+    {
+        static constexpr const utf8* kListVisibleSlotField = "_listVisibleSlot";
+
+        static const vector<uint32>& getVisibleSlots( const VFXMeshSlotVisibility& self ) { return test::ReflectedFieldRead::readReference<vector<uint32>>( self, kListVisibleSlotField ); }
+    };
+} // namespace
 
 // VFXMeshSlotsTest — 입자의 인스턴스 칸(빈 칸 목록에서 꺼내고 죽으면 돌려준다)과 메시 방출기 배치에서 살아 있는 칸만 보이게 두는 표.
 

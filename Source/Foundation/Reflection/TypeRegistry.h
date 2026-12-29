@@ -144,19 +144,20 @@ namespace sw
         hashed_string findWireTypeNameByHash( uint32 nameHash ) const;
 
     private:
-        friend struct TypeRegistryTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 생성 코드의 서술자로 열거형을 등록하고 옛 이름(별칭)을 잇습니다. */
         void registerEnum( const EnumInfoDesc& desc );
         /** @brief TypeInfo를 등록합니다. 값으로 받는다 — 옮겨 넘기면 프로퍼티 목록을 복사하지 않는다. */
-        void registerClass( TypeInfo info );
+        FUNCTION( DevOnly )
+        void registerClass( TypeInfo&& info );
         /** @brief EnumInfo를 등록합니다. 값으로 받아 옮겨 담는다(생성 등록은 옮겨 넘겨 열거자 표를 다시 복사하지 않는다, `registerClass` 와 같은 꼴). */
-        void registerEnum( EnumInfo info );
+        FUNCTION( DevOnly )
+        void registerEnumInfo( EnumInfo&& info );
         /**
          * @brief 지운 타입 이름(`REFLECT( RemovedType = … )`)을 등록합니다. 그 이름의 32 비트 해시는 옛 세이브의 타입 태그에 남아 있어 비워 두지 않는다.
          * @details 새 타입 · enum 이 그 이름이나 해시를 쓰면 등록이 `Reflection.TypeNameHashClash` 오류를 남기고 들이지 않는다. 해시로 찾으면 빈 이름이라
          *          옛 태그를 새 타입으로 잘못 옮기지 않는다. 언리얼 CoreRedirects 의 지운 클래스 기록과 같은 자리다(그쪽은 ini 데이터, 여기는 뒤를 이은 타입의 선언).
          */
+        FUNCTION( DevOnly )
         void registerRetiredTypeName( const utf8* pRetiredName );
         /** @brief 이 레지스트리의 `findType` 으로 찾는 해석기입니다. 레지스트리가 살아 있는 동안만 쓴다. */
         TypeResolver makeResolver() const;

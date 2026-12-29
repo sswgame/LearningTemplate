@@ -308,10 +308,9 @@ namespace sw
         [[nodiscard]] bool setFieldText( SequenceItemField field, string_view text );
 
     private:
-        friend struct SequenceTrackItemTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 칸 @p field 가 차 있는지입니다(바인딩은 0 이 아니면 찼다). */
-        [[nodiscard]] bool hasField( SequenceItemField field ) const;
+        [[nodiscard]] FUNCTION( DevOnly )
+        bool hasField( SequenceItemField field ) const;
     };
 
     /**
@@ -380,7 +379,6 @@ namespace sw
     REFLECT()
     class SW_API SequenceAsset
     {
-        friend struct SequenceAssetTestAccess; ///< 테스트만 비공개 멤버를 본다
 
     public:
         REFLECT_BODY();

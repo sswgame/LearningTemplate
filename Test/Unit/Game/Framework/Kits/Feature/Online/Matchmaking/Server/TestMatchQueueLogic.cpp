@@ -30,31 +30,8 @@
 #include "Unit/Game/Framework/Kits/Feature/Online/OnlineCore/Server/FakeLiveEventQuery.h"
 #include "Unit/Game/Framework/Runtime/Online/Cache/Server/MemoryCacheFixture.h"
 #include "Unit/Game/Framework/Runtime/Online/Service/Server/OnlineCompletionTestUtil.h"
-
-namespace sw
-{
-    /** @struct MatchServerRosterTestAccess @brief `MatchServerRoster` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct MatchServerRosterTestAccess
-    {
-        static int32 getExpectedCount( const MatchServerRoster& self )
-        {
-            ScopedLock<mutex> lock{ self._mutex };
-            return static_cast<int32>( self._mapAccountToExpires.size() );
-        }
-    };
-
-    /** @struct MatchQueueLogicTestAccess @brief `MatchQueueLogic` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct MatchQueueLogicTestAccess
-    {
-        static int32 getQueuedTicketCount( const MatchQueueLogic& self, string_view modeID )
-        {
-            const MatchQueueLogic::ModeState* const pState = self.findModeState( modeID );
-            return pState != nullptr ? pState->_maker.getTicketCount() : 0;
-        }
-        static bool isAuthority( const MatchQueueLogic& self, string_view modeID ) { return self.isAuthority( modeID ); }
-        static bool hasMode( const MatchQueueLogic& self, string_view modeID ) { return self.hasMode( modeID ); }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestMatchQueueLogic )
 
@@ -62,6 +39,36 @@ using namespace sw;
 
 namespace
 {
+    /** @struct MatchServerRosterTestAccess @brief `MatchServerRoster` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct MatchServerRosterTestAccess
+    {
+        static constexpr const utf8* kMutexField = "_mutex";
+        static constexpr const utf8* kMapAccountToExpiresField = "_mapAccountToExpires";
+
+        static int32 getExpectedCount( const MatchServerRoster& self )
+        {
+            ScopedLock<mutex> lock{ const_cast<mutex&>( test::ReflectedFieldRead::readReference<mutex>( self, kMutexField ) ) };
+            return static_cast<int32>( test::ReflectedFieldRead::readReference<unordered_map<AccountID, UnixMilliseconds>>( self, kMapAccountToExpiresField ).size() );
+        }
+    };
+
+    /** @struct MatchQueueLogicTestAccess @brief `MatchQueueLogic` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct MatchQueueLogicTestAccess
+    {
+        static constexpr const utf8* kFindModeState = "findModeState";
+
+        static constexpr const utf8* kIsAuthority = "isAuthority";
+        static constexpr const utf8* kHasMode = "hasMode";
+
+        static int32 getQueuedTicketCount( const MatchQueueLogic& self, string_view modeID )
+        {
+            const MatchQueueLogic::ModeState* const pState = test::ReflectedMethod<const MatchQueueLogic::ModeState*( string_view )>::call( self, kFindModeState, modeID );
+            return pState != nullptr ? pState->_maker.getTicketCount() : 0;
+        }
+        static bool isAuthority( const MatchQueueLogic& self, string_view modeID ) { return test::ReflectedMethod<bool( string_view )>::call( self, kIsAuthority, modeID ); }
+        static bool hasMode( const MatchQueueLogic& self, string_view modeID ) { return test::ReflectedMethod<bool( string_view )>::call( self, kHasMode, modeID ); }
+    };
+
     constexpr UnixMilliseconds kNow{ 1700000000000ll };
     constexpr Duration         kMaxWait        = Duration::fromSeconds( 60 );
     constexpr Duration         kMatchTimeLimit = Duration::fromSeconds( 600 );

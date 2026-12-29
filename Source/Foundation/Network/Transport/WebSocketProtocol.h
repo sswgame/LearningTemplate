@@ -14,6 +14,7 @@
 #include "Foundation/Network/StreamParseResult.h"
 #include "Foundation/Network/Transport/StreamTransportDesc.h"
 #include "Foundation/Reflection/ReflectionEnumMacros.h"
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {
@@ -30,8 +31,10 @@ namespace sw
     };
 
     /** @brief 업그레이드 요청 · 응답과 서버 프레임 쓰기입니다(전부 static). */
+    REFLECT( DevOnly )
     struct SW_API WebSocketProtocol
     {
+        REFLECT_BODY( DevOnly );
         static constexpr int32       kMaxHandshakeBytes = 8 * 1024; ///< 업그레이드 요청 머리의 상한 — 넘으면 닫는다(머리가 끝나지 않는 연결이 메모리를 잡지 않게)
         static constexpr int32       kMaxControlPayload = 125;      ///< 제어 프레임(Close · Ping · Pong) 몸의 상한(RFC 6455 5.5)
         static constexpr uint16      kCloseCodeNormal   = 1000;
@@ -53,9 +56,8 @@ namespace sw
         static void appendFrame( SecretBuffer& outBytes, WebSocketFrameType type, const uint8* pData, int32 size );
 
     private:
-        friend struct WebSocketProtocolTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief `Sec-WebSocket-Accept` 값 — base64( SHA-1( 키 + RFC 6455 GUID ) )입니다. */
+        FUNCTION( DevOnly )
         static string makeAcceptKey( string_view clientKey );
     };
 

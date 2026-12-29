@@ -25,6 +25,8 @@
 #include "Engine/World/Environment/Sky/SkyGradient.h"
 #include "Engine/World/Physics/IPhysicsSceneFwd.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw
 {
     class LightProbeVolumeComponent;
@@ -34,8 +36,10 @@ namespace sw
      * @struct LightProbeBakeInput
      * @brief 베이크 한 번의 입력입니다. 씬에서 모으는 것은 `LightProbeBakeInput::collectInput` 이 합니다(테스트는 직접 채운다).
      */
+    REFLECT( DevOnly )
     struct LightProbeBakeInput
     {
+        REFLECT_BODY( DevOnly );
         const IPhysicsScene3D* _pPhysics{ nullptr };  ///< 레이를 쏠 물리 씬(필수)
         SkyGradient            _sky{};                ///< 빈 방향의 하늘(`SkyComponent::tryGetSky`). 스카이가 없으면 세기 0 이라 하늘은 0 이다
         vector<GPULight>       _listLight;            ///< 씬 라이트(`GPULightBuffer::collectSceneLights` 와 같은 원소)
@@ -58,14 +62,13 @@ namespace sw
         static float3 computeDirectLight( const LightProbeBakeInput& input, const float3& position, const float3& normal );
 
     private:
-        friend struct LightProbeBakeInputTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /**
          * @brief 3D 라이트 하나가 이 위치에 닿는 방향과 감쇠입니다. 2D 라이트 · 2D 그림자 세그먼트면 false 입니다.
          * @details 셰이더 `LightData::computeIncidence`(lighting.hlsli)와 같은 식이다 — 반경에서 0 이 되는 (1 - d / r)² 창(역제곱이 아니다), 스폿은 원뿔을 곱한다.
          *          두 식은 셰이더와 C++ 가 함께 읽는 `ShadingMath::computeRadiusFalloff` · `computeSpotConeFalloff`(shading_math.hlsli) 하나다.
          * @param outDistance 라이트까지의 거리(방향광은 음수 — 끝이 없다)
          */
+        FUNCTION( DevOnly )
         static bool tryComputeLightIncidence( const GPULight& light, const float3& position, float3& outToLight, float32& outAttenuation, float32& outDistance );
     };
 
@@ -76,9 +79,11 @@ namespace sw
      *          입력(라이트 · 하늘 · 레이 수 · 반사율)은 `begin` 때 복사해 두지만 가림 씬은 빌린다 — 부르는 쪽이 베이크하는 동안 살려 둔다(`LightProbeBakeInput::collectInput`).
      *          에디터는 베이크하는 동안 씬 편집을 막는다(`EditorPlaySessionSubsystem::lockSceneEdits` — 베이크하는 볼륨과 결과를 쓸 오브젝트가 그대로여야 한다).
      */
+    REFLECT( DevOnly )
     class LightProbeBakeJob
     {
     public:
+        REFLECT_BODY( DevOnly );
         LightProbeBakeJob();
 
         /**
@@ -96,9 +101,8 @@ namespace sw
         [[nodiscard]] bool takeGrid( LightProbeGrid& outGrid );
 
     private:
-        friend struct LightProbeBakeJobTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 모든 프로브를 구웠으면 true 입니다. */
+        FUNCTION( DevOnly )
         bool isDone() const { return _bBegun && _nextProbeIndex >= getProbeCount(); }
 
     private:

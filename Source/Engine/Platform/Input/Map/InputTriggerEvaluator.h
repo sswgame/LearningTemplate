@@ -13,6 +13,8 @@
 
 #include "Engine/System/Config/InputSettings.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw
 {
     struct ActionBinding;
@@ -77,9 +79,11 @@ namespace sw
      * @brief 시간 · 거리 문턱과, 그것으로 바인딩 상태를 진행해 발화를 정하는 판정입니다.
      * @details 문턱은 엔진 설정 `_input`(`InputSettings`)에서만 온다. 기본 생성자가 없어 값을 지어낸 규칙을 만들 수 없다. 맵 파일은 문턱을 적지 못한다(`InputMapRootParams`).
      */
+    REFLECT( DevOnly )
     class SW_API InputTriggerEvaluator
     {
     public:
+        REFLECT_BODY( DevOnly );
         explicit InputTriggerEvaluator( const InputSettings& settings )
             : _settings{ settings }
         {
@@ -101,14 +105,13 @@ namespace sw
         static void endFrame( InputBindingState& state );
 
     private:
-        friend struct InputTriggerEvaluatorTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         bool evaluateTrigger( const ActionBinding& binding, const InputBindingState& state, float32 deltaSeconds ) const;
         /** @brief 눌림이 시작된 프레임에 연타 횟수를 세어 `_bDoubleClicked` 를 정합니다. */
         void advanceTapStreak( const ActionBinding& binding, InputBindingState& state, uint32 requiredTaps, float32 doubleWindow, const int2& mousePosition ) const;
         /** @brief 눌린 바인딩의 포인터가 이번 누름 위치(`_lastPress`)에서 끌기 문턱을 넘었는지 갱신합니다(`_bDragged` · `_bDragStarted`). */
         void advanceDrag( const ActionBinding& binding, InputBindingState& state, const int2& mousePosition ) const;
         /** @brief 바인딩이 발화하는 데 필요한 누름 횟수입니다. MultiTap 은 `_tapCount`, DoubleTap 은 2, 나머지는 0 입니다. */
+        FUNCTION( DevOnly )
         static uint32 getRequiredTapCount( const ActionBinding& binding );
 
     private:

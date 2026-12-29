@@ -15,18 +15,9 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Data/Serialization/FormatRoundTripTestUtil.h"
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 #include <limits>
-
-namespace sw::editor
-{
-    /** @struct ModelImportAnimationTestAccess @brief `ModelImportAnimation` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct ModelImportAnimationTestAccess
-    {
-        static optional<uint32> tryCountSampleIntervals( float32 sampleSpan ) { return ModelImportAnimation::tryCountSampleIntervals( sampleSpan ); }
-        static bool             readChannel( const cgltf_animation_sampler& sampler, uint32 componentCount, ModelImportAnimation::ChannelData& outChannel ) { return ModelImportAnimation::readChannel( sampler, componentCount, outChannel ); }
-    };
-} // namespace sw::editor
 
 SW_TEST_FILE_BEGIN( TestModelImportAnimation )
 
@@ -35,6 +26,16 @@ using namespace sw::editor;
 
 namespace
 {
+    /** @struct ModelImportAnimationTestAccess @brief `ModelImportAnimation` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct ModelImportAnimationTestAccess
+    {
+        static constexpr const utf8* kTryCountSampleIntervals = "tryCountSampleIntervals";
+        static constexpr const utf8* kReadChannel = "readChannel";
+
+        static optional<uint32> tryCountSampleIntervals( float32 sampleSpan ) { return test::ReflectedMethod<optional<uint32>( float32 )>::callStatic<ModelImportAnimation>( kTryCountSampleIntervals, sampleSpan ); }
+        static bool             readChannel( const cgltf_animation_sampler& sampler, uint32 componentCount, ModelImportAnimation::ChannelData& outChannel ) { return test::ReflectedMethod<bool( const cgltf_animation_sampler&, uint32, ModelImportAnimation::ChannelData& )>::callStatic<ModelImportAnimation>( kReadChannel, sampler, componentCount, outChannel ); }
+    };
+
     /** @brief 실수 배열 하나를 가리키는 glTF 접근자입니다. 칸끼리 주소로 이어지므로 `bindFloats` 로 자리에서 묶고 옮기지 않는다. */
     struct FloatAccessor
     {

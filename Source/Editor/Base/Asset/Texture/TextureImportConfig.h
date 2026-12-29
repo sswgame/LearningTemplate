@@ -194,9 +194,11 @@ namespace sw::editor
      * @brief TextureImportConfig.json 의 쓰임(`TextureType`)마다의 압축 설정을 읽고, 원본 `.meta` 가 선언한 쓰임과 예외로 규칙을 풉니다.
      * @details 설정은 모든 쓰임을 한 번씩 적어야 한다(빠진 쓰임 · 모르는 이름은 로드 오류). 경로 · 파일 이름은 보지 않는다.
      */
+    REFLECT( DevOnly )
     class TextureImportConfig
     {
     public:
+        REFLECT_BODY( DevOnly );
         TextureImportConfig();
         ~TextureImportConfig() = default;
 
@@ -217,12 +219,11 @@ namespace sw::editor
         [[nodiscard]] const TextureImportRule& getTypeRule( TextureType type ) const;
 
     private:
-        friend struct TextureImportConfigTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 빈 설정에 @p text 를 읽습니다. `load` 가 새 값에 부르므로 진 읽기의 반쯤 읽은 표는 버려진다. */
         [[nodiscard]] bool readText( string_view text );
         /** @brief 글에서 설정을 파싱합니다. 글은 JSON 입니다. 틀리면 false 이고 설정은 부르기 전 그대로입니다(핫 리로드가 틀린 규칙 파일 때문에 쓰던 규칙을 잃지 않는다). */
-        [[nodiscard]] bool load( string_view text );
+        [[nodiscard]] FUNCTION( DevOnly )
+        bool load( string_view text );
 
     private:
         vector<TextureImportRule> _listTypeRule; ///< 쓰임 값(`TextureType`)마다 한 줄

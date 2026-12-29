@@ -10,6 +10,8 @@
 #include "Engine/Rendering/Graphics/RHI/RHIHandle.h"
 #include "Engine/Rendering/Graphics/RHI/Resource/RHIBufferDesc.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw
 {
     class IRHIDevice;
@@ -30,8 +32,10 @@ namespace sw
      *
      * @note 이 타입은 RHI ABI 가 아니라 그 위의 편의 계층입니다. 백엔드 모듈이 아니라 엔진이 씁니다.
      */
+    REFLECT( DevOnly )
     struct SW_API RHIStructuredBuffer
     {
+        REFLECT_BODY( DevOnly );
         RHIBufferHandle         _buffer{ 0 };
         RHIBufferSRVIndex       _srv = kInvalidDescriptorIndex;
         RHIUnorderedAccessIndex _uav = kInvalidDescriptorIndex;
@@ -117,18 +121,18 @@ namespace sw
         void release( IRHIDevice* pDevice );
 
     private:
-        friend struct RHIStructuredBufferTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /**
          * @brief 올릴 조각을 정리합니다. 목적 순으로 늘어놓고, 원본 · 목적 오프셋이 같은(사본을 그대로 올리는) 조각끼리만 `kDirtyMergeGapBytes` 이하 사이를 붙인다.
          * @details 모두 오프셋이 같고 붙인 바이트가 @p byteSize 에서 그 1/`kFullUploadFraction` 을 뺀 것 이상이면 `[0, byteSize)` 한 조각입니다.
          */
+        FUNCTION( DevOnly )
         static void coalesceDirtyRegions( vector<RHIBufferCopyRegion>& inoutListRegion, uint32 byteSize );
         /**
          * @brief 지난번에 올린 원소 배열과 이번 배열을 원소 단위로 견주어 바뀐 구간만 조각으로 냅니다(인스턴스 버퍼의 바뀐 구간 업로드와 같은 일을 라이트 · 프로브도 한다).
          * @details 두 배열은 같은 원소 크기 @p stride 이고 같은 자리가 같은 버퍼 칸이다. 이번이 더 길면 늘어난 꼬리는 모두 바뀐 것이다. 원본과 목적 오프셋은 같다(이번 배열이 원본 블롭이다).
          * @param outListRegion 앞 내용은 지운다. 바뀐 것이 없으면 빈다.
          */
+        FUNCTION( DevOnly )
         static void collectChangedRegions( const void* pPrevious, uint32 previousCount, const void* pCurrent, uint32 currentCount, uint32 stride, vector<RHIBufferCopyRegion>& outListRegion );
     };
 } // namespace sw

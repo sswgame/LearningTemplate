@@ -13,6 +13,8 @@
 #include "Engine/Base/EngineMinimal.h"
 #include "Engine/Rendering/Renderer/Scene/GPUSceneSnapshot.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw
 {
     /**
@@ -58,9 +60,11 @@ namespace sw
      * @class GPUTransparentSorter
      * @brief 투명 정렬의 규칙과 작업 배열입니다. 게임 스레드 전용입니다.
      */
+    REFLECT( DevOnly )
     class SW_API GPUTransparentSorter
     {
     public:
+        REFLECT_BODY( DevOnly );
         /**
          * @brief 투명 정렬이 삽입 정렬로 버틸 수 있는 이동 예산입니다(원소당 이동 횟수).
          * @details 한 프레임에 조금씩 움직이는 씬은 뒤집힌 쌍이 원소 수보다 훨씬 적습니다. 이 예산을 넘는 프레임(카메라가 크게
@@ -164,12 +168,11 @@ namespace sw
         static void computeViewTailSlots( vector_reference<const uint32> listRank, uint32 tailBase, vector_reference<const GPUMeshBatch> listBatch, vector<uint32>& outListTailSlot );
 
     private:
-        friend struct GPUTransparentSorterTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /**
          * @brief 메시 투명 배치(첫 인스턴스의 키)를 입자 그리기(방출기 위치의 키)보다 먼저 그리면 true 입니다. 레이어 키와 깊이가 같으면 배치가 먼저입니다.
          * @details 두 키의 후보 번호는 서로 다른 목록의 번호라 비교하지 않는다. 그래서 같은 레이어 · 깊이의 순서는 "메시 먼저" 로 고정한다(결정적).
          */
+        FUNCTION( DevOnly )
         static bool isBatchDrawnBeforeParticle( const GPUTransparentSortKey& batchKey, const GPUTransparentSortKey& particleKey )
         {
             const int32 layerOrder = batchKey.compareLayer( particleKey );

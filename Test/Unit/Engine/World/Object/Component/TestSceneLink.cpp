@@ -12,20 +12,24 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
-
-namespace sw
-{
-    /** @struct SceneLinkComponentTestAccess @brief `SceneLinkComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct SceneLinkComponentTestAccess
-    {
-        static bool              isCrossingLocal( SceneLinkBoundary boundary, const float3& halfExtents, const float3& previous, const float3& current ) { return SceneLinkComponent::isCrossingLocal( boundary, halfExtents, previous, current ); }
-        static optional<float32> findCrossingLocal( SceneLinkBoundary boundary, const float3& halfExtents, const float3& previous, const float3& current ) { return SceneLinkComponent::findCrossingLocal( boundary, halfExtents, previous, current ); }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestSceneLink )
 
 using namespace sw;
+
+namespace
+{
+    /** @struct SceneLinkComponentTestAccess @brief `SceneLinkComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct SceneLinkComponentTestAccess
+    {
+        static constexpr const utf8* kIsCrossingLocal = "isCrossingLocal";
+        static constexpr const utf8* kFindCrossingLocal = "findCrossingLocal";
+
+        static bool              isCrossingLocal( SceneLinkBoundary boundary, const float3& halfExtents, const float3& previous, const float3& current ) { return test::ReflectedMethod<bool( SceneLinkBoundary, const float3&, const float3&, const float3& )>::callStatic<SceneLinkComponent>( kIsCrossingLocal, boundary, halfExtents, previous, current ); }
+        static optional<float32> findCrossingLocal( SceneLinkBoundary boundary, const float3& halfExtents, const float3& previous, const float3& current ) { return test::ReflectedMethod<optional<float32>( SceneLinkBoundary, const float3&, const float3&, const float3& )>::callStatic<SceneLinkComponent>( kFindCrossingLocal, boundary, halfExtents, previous, current ); }
+    };
+} // namespace
 
 /** @brief [SceneLinkTest] 사각형은 앞에서 뒤로, 안을 지난 것만 넘고, 상자는 들고 나는 것이 넘는 것이다 */
 SW_TEST_CASE( SceneLinkTest, CrossingDependsOnBoundaryShape )

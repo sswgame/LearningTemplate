@@ -23,22 +23,29 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/TestTags.h"
 #include "Unit/Game/Framework/Runtime/Gameplay/Inventory/GridInventoryTestAccess.h"
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 #include <limits>
 
 namespace sw
 {
-    /** @struct ShopManagerTestAccess @brief `ShopManager` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct ShopManagerTestAccess
-    {
-        static int64 computeSellTotal( const ShopManager& self, const hashed_string& shopID, const hashed_string& itemID, int32 count ) { return self.computeSellTotal( shopID, itemID, count ); }
-    };
-
     /** @brief 읽기 함수 없이 이름만 올린 조각 — '선언했지만 키트가 올라오지 않은' 조각(원문으로 맡는다)을 재현한다. 운영 선언 표에는 테스트 이름을 두지 않는다. */
     SW_GAME_ITEM_FRAGMENT_NAME_ONLY( testUnloadedKit, "TestUnloadedKitFragment" );
 } // namespace sw
 
 SW_TEST_FILE_BEGIN( TestInventory )
+using namespace sw;
+
+namespace
+{
+    /** @struct ShopManagerTestAccess @brief `ShopManager` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct ShopManagerTestAccess
+    {
+        static constexpr const utf8* kComputeSellTotal = "computeSellTotal";
+
+        static int64 computeSellTotal( const ShopManager& self, const hashed_string& shopID, const hashed_string& itemID, int32 count ) { return test::ReflectedMethod<int64( const hashed_string&, const hashed_string&, int32 )>::call( self, kComputeSellTotal, shopID, itemID, count ); }
+    };
+} // namespace
 
 // InventoryTest — 넣기(겹침 · 무게 한도), 빼기(모두 있을 때만), 상태 저장 왕복. 카탈로그는 글로 준다(nogpu).
 
@@ -1101,9 +1108,9 @@ SW_TEST_CASE( ShopTest, NonFinitePriceModifierIsRefused )
     SW_EXPECT_LOG( "Shop.ShopStateRefusedPriceModifiers" );
     SW_EXPECT_FALSE( shop.setPriceModifier( kSmith, std::numeric_limits<float32>::quiet_NaN(), 1.0f ) );
     SW_EXPECT_FALSE( shop.setPriceModifier( kSmith, 1.0f, std::numeric_limits<float32>::infinity() ) );
-    SW_EXPECT_EQUAL( int64( 20 ), sw::ShopManagerTestAccess::computeSellTotal( shop, kSmith, kSword, 1 ) ); // 값 40 × 기본 sellMultiplier 0.5, 배율은 그대로 1
+    SW_EXPECT_EQUAL( int64( 20 ), ShopManagerTestAccess::computeSellTotal( shop, kSmith, kSword, 1 ) ); // 값 40 × 기본 sellMultiplier 0.5, 배율은 그대로 1
     // 시세가 더 떨어지지 않으면 개수만큼 돌지 않고 곱한다(결함: 미리보기가 int32 최댓값을 물으면 21 억 번 돌았다)
-    SW_EXPECT_EQUAL( int64( 20 ) * std::numeric_limits<int32>::max(), sw::ShopManagerTestAccess::computeSellTotal( shop, kSmith, kSword, std::numeric_limits<int32>::max() ) );
+    SW_EXPECT_EQUAL( int64( 20 ) * std::numeric_limits<int32>::max(), ShopManagerTestAccess::computeSellTotal( shop, kSmith, kSword, std::numeric_limits<int32>::max() ) );
 
     // 단가 × 배율이 int32 를 넘으면 반올림 변환 전에 int32 최댓값으로 묶는다
     sw::ShopCatalog huge;

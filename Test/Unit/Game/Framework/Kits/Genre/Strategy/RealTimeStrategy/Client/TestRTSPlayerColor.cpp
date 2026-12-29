@@ -13,15 +13,7 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
-
-namespace sw
-{
-    /** @struct RTSBattlefieldViewComponentTestAccess @brief `RTSBattlefieldViewComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct RTSBattlefieldViewComponentTestAccess
-    {
-        static bool hasColorForEveryPlayer( const RTSBattlefieldViewComponent& self, int32 playerCount ) { return self.hasColorForEveryPlayer( playerCount ); }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestRTSPlayerColor )
 
@@ -29,6 +21,14 @@ using namespace sw;
 
 namespace
 {
+    /** @struct RTSBattlefieldViewComponentTestAccess @brief `RTSBattlefieldViewComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct RTSBattlefieldViewComponentTestAccess
+    {
+        static constexpr const utf8* kHasColorForEveryPlayer = "hasColorForEveryPlayer";
+
+        static bool hasColorForEveryPlayer( const RTSBattlefieldViewComponent& self, int32 playerCount ) { return test::ReflectedMethod<bool( int32 )>::call( self, kHasColorForEveryPlayer, playerCount ); }
+    };
+
     // 칸 이름은 여기 한 곳에만 적는다(이름이 바뀌면 `requireCodeProperty` 가 치명 오류로 멈춘다).
     constexpr const utf8* kPlayerColorField  = "_listPlayerColor";
     constexpr const utf8* kNeutralColorField = "_neutralColor";

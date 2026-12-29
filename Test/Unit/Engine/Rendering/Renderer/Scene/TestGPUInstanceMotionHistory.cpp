@@ -13,21 +13,18 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Rendering/Renderer/Scene/GPUTestInstance.h"
 
-namespace sw
-{
-    /** @struct GPUInstanceMotionHistoryTestAccess @brief `GPUInstanceMotionHistory` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct GPUInstanceMotionHistoryTestAccess
-    {
-        static bool isNoHistory( const float4x4& previousWorld ) { return previousWorld._44 == 0.0f; }
-    };
-} // namespace sw
-
 SW_TEST_FILE_BEGIN( TestGPUInstanceMotionHistory )
 
 using namespace sw;
 
 namespace
 {
+    /** @struct GPUInstanceMotionHistoryTestAccess @brief `GPUInstanceMotionHistory` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct GPUInstanceMotionHistoryTestAccess
+    {
+        static bool isNoHistory( const float4x4& previousWorld ) { return previousWorld._44 == 0.0f; }
+    };
+
     struct MotionHistoryTestUtil
     {
         /** @brief 열쇠 @p key 로 x 축 @p x 에 놓인 인스턴스입니다. */

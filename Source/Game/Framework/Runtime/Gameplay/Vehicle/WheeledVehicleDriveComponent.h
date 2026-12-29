@@ -10,13 +10,13 @@
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/World/Object/Component/Component.h"
+#include "Engine/World/Physics/Scene/PhysicsPoseStorageSubsystem.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {
     struct ControlIntent;
-    struct VehicleDriverInput;
 
     /**
      * @class WheeledVehicleDriveComponent
@@ -38,12 +38,11 @@ namespace sw
         void onTick( TickContext& context ) override;
 
     private:
-        friend struct WheeledVehicleDriveComponentTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /**
          * @brief 의도를 운전 입력으로 바꿉니다. @p carForward 는 차체의 월드 앞 방향(XZ)이고, @p forwardSpeed 는 앞 방향 속도입니다.
          * @param reverseSpeed 이 값보다 빠르게 앞으로 가는 중이면 뒤쪽 의도를 브레이크로 처리합니다(m/s).
          */
+        FUNCTION( DevOnly )
         static VehicleDriverInput toCarInput( const ControlIntent& intent, const float3& carForward, float32 forwardSpeed, float32 reverseSpeed, optional<int32> handBrakeIndex );
 
     private:

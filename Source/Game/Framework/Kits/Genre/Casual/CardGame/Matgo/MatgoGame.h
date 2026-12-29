@@ -59,8 +59,10 @@ namespace sw
     };
 
     /** @brief 화투 덱입니다. 상태가 없습니다. */
+    REFLECT( DevOnly )
     struct SW_KIT_API HwatuDeck
     {
+        REFLECT_BODY( DevOnly );
         static constexpr int32 kCardCount  = 48;
         static constexpr int32 kMonthCount = 12;
 
@@ -72,8 +74,7 @@ namespace sw
         static bool isDeckCard( const Card& card );
 
     private:
-        friend struct HwatuDeckTestAccess; ///< 테스트만 비공개 멤버를 본다
-
+        FUNCTION( DevOnly )
         static Card makeCard( int32 month, int32 indexInMonth );
     };
 

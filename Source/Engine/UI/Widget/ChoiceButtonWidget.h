@@ -60,11 +60,10 @@ namespace sw
          */
         bool                  selectByUser( uint32 index );
         const vector<string>& getChoices() const { return _listChoice; }
-        uint32                getSelectedIndex() const { return _selectedIndex; }
+        FUNCTION( DevOnly )
+        uint32 getSelectedIndex() const { return _selectedIndex; }
 
     private:
-        friend struct ChoiceButtonWidgetTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 보이는 텍스트를 고른 항목으로 바꿉니다. 로테이터의 화살표 켜짐이 항목 수에 따르므로 다시 그린다. */
         void refreshLabel();
 

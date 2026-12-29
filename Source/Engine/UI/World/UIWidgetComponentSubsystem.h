@@ -18,6 +18,8 @@
 #include "Engine/UI/Screen/UIScreenMarkers.h"
 #include "Engine/UI/WidgetTree/WidgetGeometry.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 // 광선을 World 위젯(입력을 켠 `WidgetComponent`)으로 보내 포인터 이벤트로 바꿉니다(언리얼 `WidgetInteractionComponent` 에 해당).
 // 마우스는 UI 입력 처리의 포인터 뒤 칸(`UISubsystem::onPointerProcessed`)에서 위젯 컴포넌트 서비스가 화면 위젯 아래가 아닌 이벤트를 카메라 광선으로 바꿔 여기에 넣고,
 // 크로스헤어 · 패드 같은 다른 출처는 게임 코드가 `UIWidgetComponentSubsystem::routeWorldPointer` 로 자기 광선을 넣는다. 가장 가까이 맞힌 위젯 하나가 이벤트를 받고, 위젯마다 호버 · 포인터 잡기 상태(`UIPointerState`)를 가지므로
@@ -33,9 +35,11 @@ namespace sw
      * @class UIWorldPointerRouter
      * @brief 광선 하나를 World 위젯 하나로 고르고 위젯 좌표 이벤트로 보내는 상태입니다(`UIWidgetComponentSubsystem` 의 값 멤버). 컴포넌트는 소유하지 않는다.
      */
+    REFLECT( DevOnly )
     class SW_API UIWorldPointerRouter
     {
     public:
+        REFLECT_BODY( DevOnly );
         UIWorldPointerRouter();
 
         /**
@@ -50,12 +54,11 @@ namespace sw
         void untrackComponent( const WidgetComponent& component );
 
     private:
-        friend struct UIWorldPointerRouterTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /**
          * @brief 포인터를 잡은 위젯이 받을 자리입니다. 광선이 평면을 맞혔으면(@p bHitPlane) 그 점, 빗나갔으면(평행 · 뒤 · 가림) @p lastPoint 입니다.
          * @details 잡기 중에는 빗나가도 이벤트를 그 위젯에 보낸다. 안 보내면 Up 이 어디에도 가지 않아 잡기가 풀리지 않는다(언리얼 Slate 의 마우스 캡처도 커서 위치와 무관하게 잡은 위젯이 받는다).
          */
+        FUNCTION( DevOnly )
         static float2 resolveCapturedPoint( bool bHitPlane, const WorldWidgetHit& hit, const float2& lastPoint );
 
     private:

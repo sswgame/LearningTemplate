@@ -482,8 +482,6 @@ namespace sw
         SW_DECLARE_STATE_IO_IN_PLACE();
 
     private:
-        friend struct RTSSimulationTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         RTSUnit* findUnitMutable( RTSUnitID unitID );
         void     freeDeadUnits();
         void     beginOrder( RTSUnit& unit );
@@ -585,38 +583,57 @@ namespace sw
         RTSUnitID findNearestDepot( int32 player, const float3& position ) const;
         /** @brief 그 셀을 왼쪽 아래로 하는 건물의 가운데 위치를 반환합니다. */
         float3 computeFootprintCenter( const int2& cell, int32 footprint ) const;
-        bool   hasResearched( int32 player, const hashed_string& researchID ) const;
+        FUNCTION( DevOnly )
+        bool hasResearched( int32 player, const hashed_string& researchID ) const;
         /** @brief 쓰는 전력이 내는 전력보다 많으면 true 입니다. 마지막 걸음 시작에 센 값입니다. */
+        FUNCTION( DevOnly )
         bool isLowPower( int32 player ) const;
         /** @brief 충전이 끝난 초무기 건물로 @p target 을 칩니다. 반지름 안의 자원이 아닌 모든 것이 방어를 무시한 피해를 받습니다(아군 포함). */
+        FUNCTION( DevOnly )
         RTSCommandResult launchSuperweapon( RTSUnitID buildingID, const float3& target );
-        float32          computeDamage( const RTSUnit& unit ) const { return unit._pDef->_damage + unit._bonus._damage; }
-        float32          computeArmor( const RTSUnit& unit ) const { return unit._pDef->_armor + unit._bonus._armor; }
-        float32          computeSpeed( const RTSUnit& unit ) const { return unit._pDef->_speed * ( 1.0f + unit._bonus._speed ); }
+        FUNCTION( DevOnly )
+        float32 computeDamage( const RTSUnit& unit ) const { return unit._pDef->_damage + unit._bonus._damage; }
+        FUNCTION( DevOnly )
+        float32 computeArmor( const RTSUnit& unit ) const { return unit._pDef->_armor + unit._bonus._armor; }
+        FUNCTION( DevOnly )
+        float32 computeSpeed( const RTSUnit& unit ) const { return unit._pDef->_speed * ( 1.0f + unit._bonus._speed ); }
+        FUNCTION( DevOnly )
         RTSCommandResult issueMove( RTSUnitID unitID, const float3& target, bool bQueue = false );
+        FUNCTION( DevOnly )
         RTSCommandResult issueAttack( RTSUnitID unitID, RTSUnitID targetID, bool bQueue = false );
         /**
          * @brief 오른쪽 클릭에 해당하는 명령을 내립니다.
          * @details 적이면 공격하고, 자원이나 내 정제소면 채취하고(일꾼), 내가 덜 지은 건물이면 이어 짓고(일꾼), 그 밖에는 이동한다.
          * @param targetID 클릭한 유닛이다. 없으면 무효 id 이다.
          */
+        FUNCTION( DevOnly )
         RTSCommandResult issueSmart( RTSUnitID unitID, const float3& position, RTSUnitID targetID, bool bQueue = false );
+        FUNCTION( DevOnly )
         RTSCommandResult issueStance( RTSUnitID unitID, RTSStance stance );
         /** @brief 내 건물 · 수송에 타거나, 공병 · 첩보원이 적 건물에 들어갑니다. */
+        FUNCTION( DevOnly )
         RTSCommandResult issueEnter( RTSUnitID unitID, RTSUnitID targetID, bool bQueue = false );
         /** @brief 태운 유닛을 모두 내립니다. 태운 것이 없으면 0 입니다. */
+        FUNCTION( DevOnly )
         int32 unloadAll( RTSUnitID containerID );
         /** @brief 성문을 여닫습니다. 닫을 자리에 유닛이 서 있으면 `CannotDo` 입니다. */
+        FUNCTION( DevOnly )
         RTSCommandResult toggleGate( RTSUnitID gateID );
-        int32            countPassengers( RTSUnitID containerID ) const;
+        FUNCTION( DevOnly )
+        int32 countPassengers( RTSUnitID containerID ) const;
         /** @brief 대기열의 마지막 항목을 빼고 비용을 돌려받습니다. */
+        FUNCTION( DevOnly )
         bool cancelTrain( RTSUnitID buildingID );
+        FUNCTION( DevOnly )
         void setRallyPoint( RTSUnitID buildingID, const float3& position );
         /** @brief @p center 둘레 @p radius 안(몸 가장자리 기준)에 있는 살아 있는 유닛을 모읍니다. */
+        FUNCTION( DevOnly )
         void queryUnits( const float3& center, float32 radius, vector<RTSUnitID>& outListUnit ) const;
         /** @brief 건물을 그 셀에 놓을 수 있는지 반환합니다. 격자, 다른 건물, 땅 위의 유닛, 정제소는 간헐천 위인지, 빌린 공유 땅이 남의 것이 아닌지를 확인합니다. @p ignoreUnit 은 건설 중인 일꾼입니다. */
+        FUNCTION( DevOnly )
         bool canPlaceBuilding( const hashed_string& buildingID, const int2& cell, RTSUnitID ignoreUnit = RTSUnitID{} ) const;
         /** @brief 교역소 @p marketID 에서 @p sell 을 정한 양만큼 팔고 @p buy 를 받습니다. */
+        FUNCTION( DevOnly )
         RTSCommandResult trade( RTSUnitID marketID, const hashed_string& sell, const hashed_string& buy );
 
     private:

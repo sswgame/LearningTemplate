@@ -4,20 +4,23 @@
 #include "Editor/Shell/GUI/Status/Model/EditorStatusViewModel.h"
 
 #include "Framework/TestCaseRegistration.h"
-
-namespace sw::editor
-{
-    /** @struct EditorStatusViewModelTestAccess @brief `EditorStatusViewModel` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct EditorStatusViewModelTestAccess
-    {
-        static string_view clipToastError( string_view errorMessage ) { return EditorStatusViewModel::clipToastError( errorMessage ); }
-    };
-} // namespace sw::editor
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestEditorStatusViewModel )
 
 using namespace sw;
 using namespace sw::editor;
+
+namespace
+{
+    /** @struct EditorStatusViewModelTestAccess @brief `EditorStatusViewModel` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct EditorStatusViewModelTestAccess
+    {
+        static constexpr const utf8* kClipToastError = "clipToastError";
+
+        static string_view clipToastError( string_view errorMessage ) { return test::ReflectedMethod<string_view( string_view )>::callStatic<EditorStatusViewModel>( kClipToastError, errorMessage ); }
+    };
+} // namespace
 
 /** @brief [EditorStatusViewModelTest] 굽기가 돌지 않으면 진행 값은 부른 쪽의 것 그대로다 */
 SW_TEST_CASE( EditorStatusViewModelTest, IdleBakesReportNothing )

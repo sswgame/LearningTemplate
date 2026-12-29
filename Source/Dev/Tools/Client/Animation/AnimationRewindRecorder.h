@@ -21,6 +21,7 @@
 
 #include "Foundation/Base/ComponentHandle.h"
 #include "Foundation/Reflection/ReflectionEnumMacros.h"
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {
@@ -80,9 +81,11 @@ namespace sw
      * @class AnimationRewindRecorder
      * @brief `AnimationSubsystem` 하나에 하나입니다. 게임 스레드에서만 씁니다.
      */
+    REFLECT( DevOnly )
     class SW_DEV_TOOLS_API AnimationRewindRecorder
     {
     public:
+        REFLECT_BODY( DevOnly );
         AnimationRewindRecorder();
 
         /** @brief @p system 에 붙은 기록기입니다. 관찰자 등록이 없으면 nullptr 입니다. */
@@ -130,8 +133,6 @@ namespace sw
         static void computeAbsoluteBonePositions( const AnimationRewindTrack& track, const AnimationRewindFrame& frame, vector<AbsolutePosition>& outListPosition );
 
     private:
-        friend struct AnimationRewindRecorderTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 대상의 트랙을 찾거나 만듭니다. */
         AnimationRewindTrack& getOrCreateTrack( const Component& target, AnimationRewindType type );
         /** @brief 트랙에 프레임 자리를 하나 냅니다(창 밖이면 가장 오래된 것을 다시 쓴다). */
@@ -144,10 +145,13 @@ namespace sw
         /** @brief 기록을 비웁니다. */
         void clear();
         /** @brief 기록을 켜고 끕니다. 끄면 기록을 비웁니다. */
+        FUNCTION( DevOnly )
         void setEnabled( bool bEnabled );
         /** @brief 남길 시간(초)입니다. 줄이면 오래된 것부터 버립니다. */
+        FUNCTION( DevOnly )
         void setWindowSeconds( Duration seconds );
         /** @brief 포즈를 압축합니다(테스트가 오차를 측정한다). */
+        FUNCTION( DevOnly )
         static void encodePose( const Pose& pose, AnimationRewindFrame& outFrame );
 
     private:

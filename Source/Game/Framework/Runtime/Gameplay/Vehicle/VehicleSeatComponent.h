@@ -16,6 +16,8 @@
 #include "Engine/World/Object/Component/Component.h"
 #include "Engine/World/Object/Component/SceneTeleportCursor.h"
 
+#include "Game/Framework/Runtime/Character/Movement/CharacterTraversalDef.h"
+
 #include "Foundation/Base/ComponentHandle.h"
 #include "Foundation/Base/GameObjectHandle.h"
 #include "Foundation/Reflection/ReflectionMacros.h"
@@ -37,7 +39,6 @@ namespace sw
     };
 
     struct GameObjectUnloadInfo;
-    struct TraversalContacts;
 
     class PawnComponent;
     class VehicleSeatComponent;
@@ -159,8 +160,6 @@ namespace sw
         void onStateApplied( bool bRestored ) override;
 
     private:
-        friend struct VehicleSeatComponentTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 카메라 킥 · 충격과 소리 파라미터를 겁니다(오디오 · 카메라 디렉터는 게임 스레드에서만 부른다). */
         void applyRideFeedback();
         /** @brief 이 좌석의 @p riderPawn 을 내립니다(`dismount` 의 몸 — 좌석을 찾지 않는다). 탑승자 오브젝트 · 매니저가 없으면 false 입니다. */
@@ -198,8 +197,10 @@ namespace sw
         const float3&        getSeatOffset() const { return _seatOffset; }
         const hashed_string& getRiderPoseParameter() const { return _riderPoseParameter; }
         float32              getEnterDistance() const { return _enterDistance; }
-        bool                 allowsRider( const GameObjectHandle& rider ) const { return _reservedRider.has_value() == false || *_reservedRider == rider; }
+        FUNCTION( DevOnly )
+        bool allowsRider( const GameObjectHandle& rider ) const { return _reservedRider.has_value() == false || *_reservedRider == rider; }
         /** @brief 탈것 월드 변환 @p vehicleWorld 에서 앉은 사람의 손 · 발이 닿을 점입니다. */
+        FUNCTION( DevOnly )
         TraversalContacts computeLimbContacts( const float4x4& vehicleWorld ) const;
 
     private:

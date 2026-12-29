@@ -340,7 +340,7 @@ namespace sw
         }
         for ( unique_ptr<AttributeSet>& pAttributeSet : listCreated )
         {
-            (void)addAttributeSet( std::move( pAttributeSet ) ); // 빠진 값은 위에서 보았다 — 붙지 않을 까닭이 없다
+            (void)attachAttributeSet( std::move( pAttributeSet ) ); // 빠진 값은 위에서 보았다 — 붙지 않을 까닭이 없다
         }
 
         for ( const TagID& tag : pSet->_looseTags.getTags() )
@@ -546,7 +546,7 @@ namespace sw
     // ------------------------------------------------------------------------------
     // 5) 어빌리티
     // ------------------------------------------------------------------------------
-    AbilitySpecHandle AbilitySystemComponent::giveAbility( unique_ptr<Ability> pAbility, int32 level, int32 inputID )
+    AbilitySpecHandle AbilitySystemComponent::giveAbility( unique_ptr<Ability>&& pAbility, int32 level, int32 inputID )
     {
         if ( pAbility == nullptr )
             return AbilitySpecHandle{};
@@ -1105,7 +1105,7 @@ namespace sw
     // ------------------------------------------------------------------------------
     // 2) 어트리뷰트
     // ------------------------------------------------------------------------------
-    AttributeSet* AbilitySystemComponent::addAttributeSet( unique_ptr<AttributeSet> pAttributeSet )
+    AttributeSet* AbilitySystemComponent::attachAttributeSet( unique_ptr<AttributeSet> pAttributeSet )
     {
         if ( pAttributeSet != nullptr && pAttributeSet->getUndefinedAttributes().empty() == false )
         {

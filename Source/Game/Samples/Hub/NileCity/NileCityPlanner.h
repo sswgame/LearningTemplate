@@ -120,8 +120,6 @@ namespace sw
         SW_DECLARE_STATE_IO();
 
     private:
-        friend struct NileCityPlannerTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 순서표 한 칸 — 도로 한 줄(ㄱ 자) 또는 건물 하나입니다. */
         struct PlanStep
         {
@@ -133,6 +131,7 @@ namespace sw
 
         void addRoad( const int2& from, const int2& to, int32 minPopulation );
         void addBuilding( const utf8* pBuildingID, int32 x, int32 y, int32 minPopulation );
+        FUNCTION( DevOnly )
         bool isFinished() const { return _nextStep >= static_cast<int32>( _listStep.size() ); }
 
     private:

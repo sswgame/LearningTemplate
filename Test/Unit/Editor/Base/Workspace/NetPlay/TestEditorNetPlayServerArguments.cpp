@@ -15,21 +15,25 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Core/GlobalVariable/GlobalVariableManagerTestAccess.h"
 #include "Unit/Dev/Tools/Console/DevConsoleTestAccess.h"
-
-namespace sw::editor
-{
-    /** @struct EditorNetPlaySessionSubsystemTestAccess @brief `EditorNetPlaySessionSubsystem` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct EditorNetPlaySessionSubsystemTestAccess
-    {
-        static vector<string> makeDedicatedServerArguments( uint16 listenPort, uint16 debugChannelPort, bool bStartPaused, string_view firstSceneArgument ) { return EditorNetPlaySessionSubsystem::makeDedicatedServerArguments( listenPort, debugChannelPort, bStartPaused, firstSceneArgument ); }
-        static SecretText     makeDebugChannelTokenCommand( string_view token ) { return EditorNetPlaySessionSubsystem::makeDebugChannelTokenCommand( token ); }
-    };
-} // namespace sw::editor
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestEditorNetPlayServerArguments )
 
 using namespace sw;
 using namespace sw::editor;
+
+namespace
+{
+    /** @struct EditorNetPlaySessionSubsystemTestAccess @brief `EditorNetPlaySessionSubsystem` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct EditorNetPlaySessionSubsystemTestAccess
+    {
+        static constexpr const utf8* kMakeDedicatedServerArguments = "makeDedicatedServerArguments";
+        static constexpr const utf8* kMakeDebugChannelTokenCommand = "makeDebugChannelTokenCommand";
+
+        static vector<string> makeDedicatedServerArguments( uint16 listenPort, uint16 debugChannelPort, bool bStartPaused, string_view firstSceneArgument ) { return test::ReflectedMethod<vector<string>( uint16, uint16, bool, string_view )>::callStatic<EditorNetPlaySessionSubsystem>( kMakeDedicatedServerArguments, listenPort, debugChannelPort, bStartPaused, firstSceneArgument ); }
+        static SecretText     makeDebugChannelTokenCommand( string_view token ) { return test::ReflectedMethod<SecretText( string_view )>::callStatic<EditorNetPlaySessionSubsystem>( kMakeDebugChannelTokenCommand, token ); }
+    };
+} // namespace
 
 /**
  * @brief [EditorNetPlayServerArgumentsTest] 명령줄에는 토큰이 없고(다른 사용자가 프로세스 목록으로 읽는다), 표준 입력 줄은 서버 콘솔이 비밀 값 변수에 넣되 기록 · 출력에 남기지 않는다

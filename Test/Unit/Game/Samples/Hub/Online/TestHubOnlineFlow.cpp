@@ -6,19 +6,22 @@
 #include "Game/Samples/Hub/Online/HubOnlineFlow.h"
 
 #include "Framework/TestCaseRegistration.h"
-
-namespace sw
-{
-    /** @struct HubOnlineFlowTestAccess @brief `HubOnlineFlow` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct HubOnlineFlowTestAccess
-    {
-        static bool shouldReconnectHub( NetDisconnectReason reason, const optional<NetShutdownNotification>& notification ) { return HubOnlineFlow::shouldReconnectHub( reason, notification ); }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestHubOnlineFlow )
 
 using namespace sw;
+
+namespace
+{
+    /** @struct HubOnlineFlowTestAccess @brief `HubOnlineFlow` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct HubOnlineFlowTestAccess
+    {
+        static constexpr const utf8* kShouldReconnectHub = "shouldReconnectHub";
+
+        static bool shouldReconnectHub( NetDisconnectReason reason, const optional<NetShutdownNotification>& notification ) { return test::ReflectedMethod<bool( NetDisconnectReason, const optional<NetShutdownNotification>& )>::callStatic<HubOnlineFlow>( kShouldReconnectHub, reason, notification ); }
+    };
+} // namespace
 
 /** @brief [HubOnlineFlowTest] 시간 초과 · 줄 넘침 · 서버 재시작이면 다시 붙고, 점검 · 운영자 종료 · 까닭 없는 닫힘(추방 · 같은 계정의 다른 접속)이면 붙지 않는다 */
 SW_TEST_CASE( HubOnlineFlowTest, ReconnectsTheHubOnlyWhenTheServerComesBack )

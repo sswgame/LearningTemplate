@@ -79,11 +79,13 @@ namespace sw
      *          화면 크기는 경계 구의 지름이 화면 높이에서 차지하는 비율이다(`LODView::computeScreenSize`). 빠진 본은 레퍼런스 포즈로 부모를 따라가며, 스키닝에는 그대로 쓰인다.
      *          모르는 키, 스켈레톤에 없는 본 이름, 핵심 본(과 그 부모 사슬)을 빼는 단계는 오류다(`tryComputeMasks` · `tryComputeRequiredMask`).
      */
+    REFLECT( DevOnly )
     class SW_API SkeletonBoneLOD
     {
         friend struct AssetTypeLoader;
 
     public:
+        REFLECT_BODY( DevOnly );
         /** @brief 본 LOD 파일의 확장자입니다. */
         static constexpr string_view kExtension = ".bonelod.xml";
         /** @brief 이 에셋 종류의 접미사입니다(종류 표 `AssetTypeRegistry`). */
@@ -128,8 +130,6 @@ namespace sw
         static void makeSkeletonCandidatePaths( string_view boneLODPath, string& outImportedPath, string& outSiblingPath );
 
     private:
-        friend struct SkeletonBoneLODTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 에셋 경로의 파일을 읽습니다. 종류의 로더(공유 캐시)만 부른다 — 쓰는 쪽은 `SharedAssetCache<SkeletonBoneLOD>::load` 로 한 벌을 쥔다. */
         [[nodiscard]] bool loadFromAsset( const AssetID& assetID );
         /** @brief 루트 객체를 읽습니다. */
@@ -137,12 +137,14 @@ namespace sw
         /** @brief 펼친 글을 읽습니다. */
         [[nodiscard]] bool parseFlat( string_view xml, string_view sourceLabel );
         /** @brief XML 을 읽습니다. `_base` 의 부모는 @p source 에서 읽습니다(테스트 · 쿠커). */
-        [[nodiscard]] bool loadFromDetachedText( string_view xml, string_view sourceLabel, DataInheritanceSource& source );
+        [[nodiscard]] FUNCTION( DevOnly )
+        bool loadFromDetachedText( string_view xml, string_view sourceLabel, DataInheritanceSource& source );
 
     private:
         vector<SkeletonBoneLODLevel> _listLevel;
-        vector<hashed_string>        _listCoreBone;
-        IdentityToken                _revision;
+        PROPERTY( NoSave )
+        vector<hashed_string> _listCoreBone;
+        IdentityToken         _revision;
     };
 
     /**

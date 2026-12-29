@@ -8,6 +8,8 @@
 #include "Game/Framework/Runtime/Gameplay/Appearance/AppearanceSelection.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/Catalog/AppearanceDatabase.h"
 
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
+
 #if defined( SW_SHIPPING )
     #error "AppearanceSelectionTestAccess.h is test-only"
 #endif
@@ -17,8 +19,12 @@ namespace sw
     /** @struct AppearanceSelectionTestAccess @brief `AppearanceSelection` 의 비공개 함수와 값을 테스트에 엽니다. */
     struct AppearanceSelectionTestAccess
     {
-        static bool isPartial( const AppearanceSelection& self ) { return self.isPartial(); }
-        static void writeSelection( BitWriter& writer, const AppearanceSelection& selection, const AppearanceDatabase& database ) { AppearanceSelection::writeSelection( writer, selection, database ); }
-        static bool readSelection( BitReader& reader, const AppearanceDatabase& database, AppearanceSelection& outSelection ) { return AppearanceSelection::readSelection( reader, database, outSelection ); }
+        static constexpr const utf8* kIsPartial = "isPartial";
+        static constexpr const utf8* kWriteSelection = "writeSelection";
+        static constexpr const utf8* kReadSelection = "readSelection";
+
+        static bool isPartial( const AppearanceSelection& self ) { return test::ReflectedMethod<bool()>::call( self, kIsPartial ); }
+        static void writeSelection( BitWriter& writer, const AppearanceSelection& selection, const AppearanceDatabase& database ) { test::ReflectedMethod<void( BitWriter&, const AppearanceSelection&, const AppearanceDatabase& )>::callStatic<AppearanceSelection>( kWriteSelection, writer, selection, database ); }
+        static bool readSelection( BitReader& reader, const AppearanceDatabase& database, AppearanceSelection& outSelection ) { return test::ReflectedMethod<bool( BitReader&, const AppearanceDatabase&, AppearanceSelection& )>::callStatic<AppearanceSelection>( kReadSelection, reader, database, outSelection ); }
     };
 } // namespace sw

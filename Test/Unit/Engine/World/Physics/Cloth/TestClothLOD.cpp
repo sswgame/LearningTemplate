@@ -17,20 +17,24 @@
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 #include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
-namespace sw
+SW_TEST_FILE_BEGIN( TestClothLOD )
+
+using namespace sw;
+
+namespace
 {
     /** @struct ClothComponentTestAccess @brief `ClothComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
     struct ClothComponentTestAccess
     {
-        static bool   isSimulatedAtLOD( const ClothComponent& self, uint8 lodGrade ) { return self.isSimulatedAtLOD( lodGrade ); }
-        static uint32 computeLODIterationCount( const ClothComponent& self, uint8 lodGrade ) { return self.computeLODIterationCount( lodGrade ); }
-        static void   makeRestVertices( const ClothComponent& self, const float3& position, const quaternion& rotation, vector<float3>& outListVertex ) { self.makeRestVertices( position, rotation, outListVertex ); }
+        static constexpr const utf8* kIsSimulatedAtLOD = "isSimulatedAtLOD";
+        static constexpr const utf8* kComputeLODIterationCount = "computeLODIterationCount";
+        static constexpr const utf8* kMakeRestVertices = "makeRestVertices";
+
+        static bool   isSimulatedAtLOD( const ClothComponent& self, uint8 lodGrade ) { return test::ReflectedMethod<bool( uint8 )>::call( self, kIsSimulatedAtLOD, lodGrade ); }
+        static uint32 computeLODIterationCount( const ClothComponent& self, uint8 lodGrade ) { return test::ReflectedMethod<uint32( uint8 )>::call( self, kComputeLODIterationCount, lodGrade ); }
+        static void   makeRestVertices( const ClothComponent& self, const float3& position, const quaternion& rotation, vector<float3>& outListVertex ) { test::ReflectedMethod<void( const float3&, const quaternion&, vector<float3>& )>::call( self, kMakeRestVertices, position, rotation, outListVertex ); }
     };
-} // namespace sw
-
-SW_TEST_FILE_BEGIN( TestClothLOD )
-
-using namespace sw;
+} // namespace
 
 // 천 LOD — 애니메이션 LOD 등급(그래프 · 리그 노드의 max_lod 와 같은 축)으로 반복 수를 낮추고 _maxLOD 를 넘으면 내린다. 내린 동안은 쉬는 격자다.
 

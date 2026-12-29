@@ -12,19 +12,22 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Animation/Component/PlanarSkinComponentTestAccess.h"
-
-namespace sw
-{
-    /** @struct AnimationParameterSetTestAccess @brief `AnimationParameterSet` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct AnimationParameterSetTestAccess
-    {
-        static float32 get( const AnimationParameterSet& self, const AnimationFloatParameter& key ) { return self.load( key._hash, key._pName, AnimationParameterType::Float ); }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestAnimatorSpawnStateReset )
 
 using namespace sw;
+
+namespace
+{
+    /** @struct AnimationParameterSetTestAccess @brief `AnimationParameterSet` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct AnimationParameterSetTestAccess
+    {
+        static constexpr const utf8* kLoad = "load";
+
+        static float32 get( const AnimationParameterSet& self, const AnimationFloatParameter& key ) { return test::ReflectedMethod<float32( NameHash, const utf8*, AnimationParameterType )>::call( self, kLoad, key._hash, key._pName, AnimationParameterType::Float ); }
+    };
+} // namespace
 
 /** @brief [AnimatorSpawnStateResetTest] 쓰러짐(`Dead`) · 맞음 트리거를 쓴 애니메이터를 되돌리면 파라미터 · 상태 · 시각이 갓 스폰한 것과 같다 */
 SW_TEST_CASE( AnimatorSpawnStateResetTest, DeadParametersAreCleared )

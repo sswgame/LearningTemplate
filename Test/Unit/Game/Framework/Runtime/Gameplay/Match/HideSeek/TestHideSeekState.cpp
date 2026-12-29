@@ -6,17 +6,21 @@
 #include "Game/Framework/Runtime/Gameplay/Match/HideSeek/HideSeekUserMap.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
-namespace sw
+SW_TEST_FILE_BEGIN( TestHideSeekState )
+using namespace sw;
+
+namespace
 {
     /** @struct HideSeekStateTestAccess @brief `HideSeekState` 의 비공개 함수와 값을 테스트에 엽니다. */
     struct HideSeekStateTestAccess
     {
-        static bool isOver( const HideSeekState& self ) { return self.isOver(); }
-    };
-} // namespace sw
+        static constexpr const utf8* kIsOver = "isOver";
 
-SW_TEST_FILE_BEGIN( TestHideSeekState )
+        static bool isOver( const HideSeekState& self ) { return test::ReflectedMethod<bool()>::call( self, kIsOver ); }
+    };
+} // namespace
 
 /** @brief [HideSeekTest] 모두 잡히면 술래 편, 시간이 다 되면 숨는 편이 이기고 한 번 정해진 승자는 바뀌지 않는다 */
 SW_TEST_CASE( HideSeekTest, CaughtAllOrTimeUp )
@@ -29,7 +33,7 @@ SW_TEST_CASE( HideSeekTest, CaughtAllOrTimeUp )
 
     sw::HideSeekState hidden;
     hidden.advance( 10.0f, false, sw::StepSeconds{ 1.0f } );
-    SW_EXPECT_FALSE( sw::HideSeekStateTestAccess::isOver( hidden ) );
+    SW_EXPECT_FALSE( HideSeekStateTestAccess::isOver( hidden ) );
     hidden.addWrongPick( 9.0f );
     hidden.advance( 10.0f, false, sw::StepSeconds{ 1.0f } );
     SW_EXPECT_EQUAL( sw::HideSeekState::kHiderTeam, hidden._winner );

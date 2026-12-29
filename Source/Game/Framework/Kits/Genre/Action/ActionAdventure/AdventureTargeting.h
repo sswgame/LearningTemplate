@@ -97,13 +97,12 @@ namespace sw
         SW_DECLARE_REFLECTED_STATE_IO()
 
     private:
-        friend struct AdventureTargetingTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         void refreshTargetPosition( const vector<LockOnCandidate>& listCandidate );
         /**
          * @brief 이동 입력을 월드 방향(XZ, 길이는 입력 크기)으로 바꿉니다. 대상을 잡았으면 대상 쪽이 앞이 되어 옆 입력이 대상을 도는 원의 접선이 되고,
          *        아니면 @p cameraForward 가 앞입니다.
          */
+        FUNCTION( DevOnly )
         float3 computeMoveDirection( const float3& position, const float3& cameraForward, const float2& moveInput ) const;
 
     private:

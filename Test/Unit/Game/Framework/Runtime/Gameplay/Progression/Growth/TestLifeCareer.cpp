@@ -13,17 +13,7 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/TestTags.h"
 #include "Unit/Engine/Data/Asset/Cache/SharedAssetRefTestAccess.h"
-
-namespace sw
-{
-    /** @struct LifeCareerComponentTestAccess @brief `LifeCareerComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct LifeCareerComponentTestAccess
-    {
-        static int32           advanceDay( LifeCareerComponent& self, int32 day ) { return self.advanceDay( day ); }
-        static bool            joinCareer( LifeCareerComponent& self, const hashed_string& careerID ) { return self.joinCareer( careerID ); }
-        static optional<int32> takeShift( LifeCareerComponent& self, float32 mood, const LifeSkillComponent* pSkills ) { return self.takeShift( mood, pSkills ); }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestLifeCareer )
 
@@ -31,6 +21,18 @@ using namespace sw;
 
 namespace
 {
+    /** @struct LifeCareerComponentTestAccess @brief `LifeCareerComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct LifeCareerComponentTestAccess
+    {
+        static constexpr const utf8* kAdvanceDay = "advanceDay";
+        static constexpr const utf8* kJoinCareer = "joinCareer";
+        static constexpr const utf8* kTakeShift = "takeShift";
+
+        static int32           advanceDay( LifeCareerComponent& self, int32 day ) { return test::ReflectedMethod<int32( int32 )>::call( self, kAdvanceDay, day ); }
+        static bool            joinCareer( LifeCareerComponent& self, const hashed_string& careerID ) { return test::ReflectedMethod<bool( const hashed_string& )>::call( self, kJoinCareer, careerID ); }
+        static optional<int32> takeShift( LifeCareerComponent& self, float32 mood, const LifeSkillComponent* pSkills ) { return test::ReflectedMethod<optional<int32>( float32, const LifeSkillComponent* )>::call( self, kTakeShift, mood, pSkills ); }
+    };
+
     LifeStageDef makeStage( const utf8* pName, int32 days, bool bEmployable )
     {
         LifeStageDef stage;

@@ -10,6 +10,8 @@
 
 #include "Engine/Rendering/Graphics/RHI/RHIConstants.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw::editor
 {
     /**
@@ -39,9 +41,11 @@ namespace sw::editor
      *
      *          기다림은 `ThreadUtil::yield` 로 돈다. 렌더 스레드가 한 프레임 안에 끝내는 짧은 기다림이기 때문이다. 상한(60 초)을 넘으면 렌더 스레드가 멈춘 것으로 보고 멈춘다.
      */
+    REFLECT( DevOnly )
     class DrawSnapshotHandoff
     {
     public:
+        REFLECT_BODY( DevOnly );
         /** @brief 렌더 슬롯이 없음을 뜻하는 값입니다. */
         static constexpr uint32 kInvalidSlot = constant::invalid_index::kUint32;
         // 슬롯 수는 인플라이트 프레임 수와 같은 개념이므로 constant::render::kMaxFrameCountInFlight 를 직접 쓴다. 별칭을 두지 않는다.
@@ -88,9 +92,8 @@ namespace sw::editor
         void abandon();
 
     private:
-        friend struct DrawSnapshotHandoffTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 렌더 슬롯도 게시 대기도 없으면 true 입니다. 미리 집어 둔 슬롯은 아직 그리지 않은 스냅샷이라 유휴가 아닙니다. */
+        FUNCTION( DevOnly )
         bool isIdle() const;
 
     private:

@@ -59,9 +59,8 @@ namespace sw
         [[nodiscard]] static bool tryGetSky( const GameObjectManager& manager, SkyGradient& outGradient );
 
     private:
-        friend struct SkyComponentTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 지금 값입니다. */
+        FUNCTION( DevOnly )
         SkyGradient makeGradient() const;
 
     private:

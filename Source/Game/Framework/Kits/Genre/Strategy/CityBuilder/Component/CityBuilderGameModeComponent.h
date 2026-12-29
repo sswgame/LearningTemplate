@@ -118,11 +118,10 @@ namespace sw
          * @brief 시계 알림 @p listClockEvent 의 날 넘김마다 @p city 의 달을 결산합니다. 그 날 넘김 뒤, 다음 날 넘김 전에 해 넘김이 있으면 새 해 결산(범람)입니다.
          * @details 시계는 날 넘김을 해 넘김보다 먼저 알린다. 두 디렉터(공유 시계 · 자기 달력)가 이 함수로 결산해야 한쪽만 해 넘김을 놓치는 일이 없다.
          */
+        FUNCTION( DevOnly )
         static void settleMonths( CitySimulation& city, const vector<WorldClockEvent>& listClockEvent );
 
     private:
-        friend struct CityBuilderGameModeComponentTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 열린 도시입니다. 열기 전이면 계약 위반으로 멈춥니다. */
         const CitySimulation& requireCity() const { return _city.value( SW_FUNCTION_SIGNATURE ); }
         CitySimulation&       requireCity() { return _city.value( SW_FUNCTION_SIGNATURE ); }

@@ -4,15 +4,7 @@
 #include "Engine/Platform/Window/AndroidInputConnectionState.h"
 
 #include "Framework/TestCaseRegistration.h"
-
-namespace sw
-{
-    /** @struct AndroidInputConnectionStateTestAccess @brief `AndroidInputConnectionState` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct AndroidInputConnectionStateTestAccess
-    {
-        static const string& getComposingText( const AndroidInputConnectionState& self ) { return self._composingText; }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
 SW_TEST_FILE_BEGIN( TestAndroidInputConnectionState )
 
@@ -20,6 +12,14 @@ using namespace sw;
 
 namespace
 {
+    /** @struct AndroidInputConnectionStateTestAccess @brief `AndroidInputConnectionState` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct AndroidInputConnectionStateTestAccess
+    {
+        static constexpr const utf8* kComposingTextField = "_composingText";
+
+        static const string& getComposingText( const AndroidInputConnectionState& self ) { return test::ReflectedFieldRead::readReference<string>( self, kComposingTextField ); }
+    };
+
     /** @brief 동작 목록을 `C:글` · `T:글` · `B` · `D` 로 이은 글입니다(기대값을 한 줄로 적는다). */
     string describe( const vector<AndroidTextAction>& listAction )
     {

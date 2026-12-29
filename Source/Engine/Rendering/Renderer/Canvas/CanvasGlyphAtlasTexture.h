@@ -13,6 +13,8 @@
 #include "Engine/Rendering/Graphics/RHI/Transfer/RHITransferTicket.h"
 #include "Engine/Text/GlyphAtlas.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw
 {
     class IRHIDevice;
@@ -22,9 +24,11 @@ namespace sw
      * @brief 글리프 아틀라스 페이지의 CPU 미러와 그 GPU 텍스처 · SRV 입니다. 기록 전(`CanvasRenderer::prepareFrame`)에 반영 · 업로드하고, 기록 중에는 SRV 만 읽힙니다.
      * @details 디바이스를 다시 만들거나 백엔드를 바꿔도 게임 스레드에 묻지 않고 미러에서 페이지를 다시 업로드합니다(`release` 는 GPU 자원만 놓고 미러는 남깁니다).
      */
+    REFLECT( DevOnly )
     class SW_API CanvasGlyphAtlasTexture
     {
     public:
+        REFLECT_BODY( DevOnly );
         /** @brief 페이지 하나에서 이 수를 넘는 구간 업로드는 그 경계 상자 하나로 합칩니다. 업로드 비용은 바이트가 아니라 호출 수가 지배합니다(DX12 호출당 ~3 us). */
         static constexpr uint32 kMaxRegionUploadPerPage = 8;
 
@@ -52,9 +56,7 @@ namespace sw
         /** @brief GPU 자원을 해제합니다(디바이스가 없으면 핸들만 잊습니다). 미러는 남겨 다음 `uploadPages` 가 텍스처를 다시 만들고 전체를 올립니다. */
         void release( IRHIDevice* pDevice );
 
-    private:
-        friend struct CanvasGlyphAtlasTextureTestAccess; ///< 테스트만 비공개 멤버를 본다
-
+    public:
         /**
          * @brief 아틀라스 페이지 하나입니다. CPU 미러(SDF 는 R8, MSDF 는 RGBA8, 페이지 크기²)와 그 텍스처, SRV, 아직 올리지 못한 구간을 담습니다.
          * @details 상태는 셋입니다: 첫 업로드 중(`_registerTicket` 유효, SRV 없음, 그리지 않는다), 그릴 수 있음(SRV 있음), 멈춤(`_bFailed`, 그리지도 올리지도 않는다).
@@ -72,6 +74,7 @@ namespace sw
             uint8                  _bFailed{ SW_FALSE };         ///< 생성 · 업로드 · 등록이 다시 시도해도 안 되는 이유로 실패했다(오류를 남겼다). `release` 가 푼다
         };
 
+    private:
         /** @brief 업로드 하나를 미러에 반영하고 업로드할 구간으로 적습니다. */
         void applyUpload( const GlyphAtlasUpload& upload );
         /**
@@ -97,9 +100,11 @@ namespace sw
          * @brief 한 페이지의 구간 목록이 @p maxRegionCount 를 넘으면 그 경계 상자 하나로 바꿉니다(순수 함수이며 테스트가 직접 부릅니다).
          * @details 구간이 적으면 그대로 둡니다. 작은 구간 여럿을 따로 업로드하는 것이 경계 상자 하나를 업로드하는 것보다 바이트가 적고, 넘으면 호출 수가 더 비쌉니다.
          */
+        FUNCTION( DevOnly )
         static void mergeUploadRegions( vector<GlyphAtlasRect>& inoutListRegion, uint32 maxRegionCount );
 
     private:
+        PROPERTY( NoSave )
         vector<AtlasPage>          _listPage;
         vector<RHIBindlessTexture> _listRetired;         ///< 다음 `uploadPages` 에서 놓을 옛 페이지 텍스처
         vector<uint8>              _regionScratchBytes;  ///< 구간 업로드용으로 행 사이의 빈틈을 없앤 사본

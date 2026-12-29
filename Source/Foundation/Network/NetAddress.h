@@ -10,6 +10,7 @@
 #include "Core/Hash/Hash.h"
 
 #include "Foundation/Reflection/ReflectionEnumMacros.h"
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {
@@ -37,8 +38,10 @@ namespace sw
      * @details 바이트는 네트워크 순서다. IPv4 는 앞 4 바이트만 쓰고 나머지는 0 이다 — 같음 · 해시가 16 바이트 전체를 보므로 IPv4 를 만드는 길은 `make` 하나다.
      *          IPv4 사상 IPv6(`::ffff:a.b.c.d`)는 소켓 경계(`NativeSocketAddress::fromNative`)에서 IPv4 로 바꾼다 — 같은 상대가 두 주소로 보이지 않는다.
      */
+    REFLECT( DevOnly )
     struct SW_API NetAddress
     {
+        REFLECT_BODY( DevOnly );
         static constexpr int32 kByteCount          = 16;
         static constexpr int32 kIpv4ByteCount      = 4;
         static constexpr int32 kMappedMarkerOffset = 10; ///< IPv4 사상 주소(RFC 4291 2.5.5.2)의 `ffff` 두 바이트 자리 — 앞은 모두 0 이다
@@ -199,8 +202,6 @@ namespace sw
         }
 
     private:
-        friend struct NetAddressTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief IPv4 사상 IPv6(`::ffff:a.b.c.d`)면 true 입니다. */
         constexpr bool isIpv4Mapped() const
         {
@@ -219,6 +220,7 @@ namespace sw
          *        모든 인터페이스(0.0.0.0 · `::`)는 사설이 아니다 — 공용 인터페이스도 포함한다.
          * @details 인증 없는 운영 포트처럼 "이 기계 · 사설망에만 연다" 를 형식으로 가르는 자리가 쓴다(`OpsHTTPEndpoint`).
          */
+        FUNCTION( DevOnly )
         constexpr bool isPrivate() const
         {
             if ( isIpv6() )

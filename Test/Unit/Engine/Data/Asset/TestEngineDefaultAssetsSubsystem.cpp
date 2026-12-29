@@ -10,20 +10,23 @@
 
 #include "Framework/ScopedAssertCapture.h"
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 #include "Engine/System/Config/EngineDefaultSettings.h"
-
-namespace sw
-{
-    /** @struct EngineDefaultAssetsSubsystemTestAccess @brief `EngineDefaultAssetsSubsystem` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct EngineDefaultAssetsSubsystemTestAccess
-    {
-        static const vector<EngineDefaultAssetsSubsystem::LoadedSettings>& getLoadedSettings( const EngineDefaultAssetsSubsystem& self ) { return self._listLoadedSettings; }
-    };
-} // namespace sw
 
 SW_TEST_FILE_BEGIN( TestEngineDefaultAssetsSubsystem )
 
 using namespace sw;
+
+namespace
+{
+    /** @struct EngineDefaultAssetsSubsystemTestAccess @brief `EngineDefaultAssetsSubsystem` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct EngineDefaultAssetsSubsystemTestAccess
+    {
+        static constexpr const utf8* kListLoadedSettingsField = "_listLoadedSettings";
+
+        static const vector<EngineDefaultAssetsSubsystem::LoadedSettings>& getLoadedSettings( const EngineDefaultAssetsSubsystem& self ) { return test::ReflectedFieldRead::readReference<vector<EngineDefaultAssetsSubsystem::LoadedSettings>>( self, kListLoadedSettingsField ); }
+    };
+} // namespace
 
 /**
  * @brief [EngineDefaultSettingsTest] 등록한 기본 설정은 기동이 모두 걷어 읽어 칸에 걸었고, 디스크 IO 를 막은 구간에서 읽어도 단언이 없다

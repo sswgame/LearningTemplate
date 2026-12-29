@@ -27,6 +27,8 @@
 #include "Engine/Data/Serialization/Compose/AssetFieldWrite.h"
 #include "Engine/Data/Serialization/Inherit/DataInheritance.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw
 {
     /** @brief 차이 글을 다시 읽어 펼친 글을 돌려줍니다. 읽지 못하면 빈 글입니다(`AssetComposer::saveDelta`). */
@@ -112,8 +114,10 @@ namespace sw
      * @struct AssetComposer
      * @brief 합치기의 입구입니다. 파일 머리말 참고.
      */
+    REFLECT( DevOnly )
     struct SW_API AssetComposer
     {
+        REFLECT_BODY( DevOnly );
         /**
          * @brief @p text 에 얹을 차이가 있으면 합쳐 @p outText 에 쓰고 @p outbComposed 를 true 로 둡니다. 없으면 글 검색 한 번으로 끝나고 @p outbComposed 는 false 입니다(읽는 쪽은 @p text 를 그대로 읽는다).
          * @param id 오류에 적는 이름입니다(대개 에셋 id).
@@ -159,8 +163,6 @@ namespace sw
         [[nodiscard]] static bool saveDelta( const AbsolutePath& absPath, string_view fullText, string_view parentFullText, const DataInheritanceSchema& schema, string_view baseID, const AssetRereadFunction& reread = nullptr );
 
     private:
-        friend struct AssetComposerTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /**
          * @brief 저장할 글 @p savedText 에 원본 @p sourceText 의 조건을 되돌립니다. 편집기 사본은 지금 태그로 푼 값을 들어(형식의 칸에 조건이 들 자리가 없다) 그대로 쓰면 `_when` 이 사라지고 푼 값이 파일에 박힌다.
          * @details 언리얼이 플랫폼별 값을 편집 값과 따로 두는 것과 같은 결과를 글 수준에서 얻는다(기억에 의존). 규칙(열쇠 · 스키마)을 쓰지 않는다 — 읽기의 조건 단계와 같은 까닭이다.
@@ -171,6 +173,7 @@ namespace sw
          *          - 원소 짝: 같은 이름 안에서 같은 값의 속성이 가장 많은 것이다. 짝이 없는 조건 든 원소는 목록 원소면 지운 것으로 보고, 차이 저장(`_base`)이나 구조체 칸이면 남긴다(부모 · 기본값과 같아 저장이 뺀 것일 수 있다).
          * @return 원본의 조건이 틀렸거나 두 글의 루트가 다르면 오류를 남기고 false 입니다(저장하지 않는다). 원본에 조건이 없으면 @p savedText 그대로입니다.
          */
-        [[nodiscard]] static bool restoreConditions( const AssetSaveText& savedText, string_view sourceText, string_view id, const AssetTagSet& tags, string& outText );
+        [[nodiscard]] FUNCTION( DevOnly )
+        static bool restoreConditions( const AssetSaveText& savedText, string_view sourceText, string_view id, const AssetTagSet& tags, string& outText );
     };
 } // namespace sw

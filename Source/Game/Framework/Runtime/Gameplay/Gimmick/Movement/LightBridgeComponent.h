@@ -32,11 +32,10 @@ namespace sw
         void onTick( TickContext& context ) override;
 
     private:
-        friend struct LightBridgeComponentTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 강체 셰이프와 메시를 @p length 에 맞춥니다(게임 스레드, 틱 밖). */
         void resize( float32 length );
         /** @brief 길이 @p length 인 판의 반 크기와 방출구 기준 중심입니다. 판은 방출구에서 +Z 로 뻗습니다. */
+        FUNCTION( DevOnly )
         static void computeSlab( float32 length, float32 width, float32 thickness, float3& outHalfExtents, float3& outCenter );
 
     private:

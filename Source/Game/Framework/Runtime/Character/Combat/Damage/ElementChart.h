@@ -94,11 +94,13 @@ namespace sw
      * @brief `<ElementChart><Element id="Fire"/>...<Rule attack="Water" defend="Fire" multiplier="2"/>...<Status element="Fire" status="Burn" chance="0.1"/></ElementChart>`
      *        를 읽습니다. 규칙이 없는 쌍은 1 배입니다. 선언하지 않은 속성을 쓰는 규칙 · 상태이상은 오류이고 파일째 읽지 않습니다(오타를 잡는다).
      */
+    REFLECT( DevOnly )
     class SW_GAME_API ElementChart : public XMLCatalog<ElementChart>
     {
         friend class XMLCatalog<ElementChart>;
 
     public:
+        REFLECT_BODY( DevOnly );
         /** @brief 이 에셋 종류의 접미사입니다(종류 표 `AssetTypeRegistry`). 타입 있는 참조 `AssetRef<ElementChart>` 가 접미사로 가른다. */
         static constexpr AssetSuffix kArrAssetSuffix[] = {
             { ".elementchart.xml", AssetSuffixRole::Plain },
@@ -125,14 +127,16 @@ namespace sw
         const vector<ElementStatusChance>& getStatusChances() const { return _listStatusChance; }
 
     private:
-        friend struct ElementChartTestAccess; ///< 테스트만 비공개 멤버를 본다
-
+        FUNCTION( DevOnly )
         void addElement( const hashed_string& element );
         /** @brief 쌍의 배율을 둡니다(같은 쌍이면 바꾼다). 음수이면 오류를 남기고 false 입니다(0 으로 자르지 않습니다). */
-        [[nodiscard]] bool setMultiplier( const hashed_string& attack, const hashed_string& defend, float32 multiplier );
+        [[nodiscard]] FUNCTION( DevOnly )
+        bool setMultiplier( const hashed_string& attack, const hashed_string& defend, float32 multiplier );
         /** @brief 상태이상 확률을 더합니다. 한 속성에 여럿을 둘 수 있고, 적은 순서대로 굴립니다. */
+        FUNCTION( DevOnly )
         void addStatusChance( const ElementStatusChance& statusChance );
         /** @brief 원소 반응을 더합니다. */
+        FUNCTION( DevOnly )
         void addReaction( const ElementReactionParams& reaction ) { _listReaction.push_back( reaction ); }
 
     private:

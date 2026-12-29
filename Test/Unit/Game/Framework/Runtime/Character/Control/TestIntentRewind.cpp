@@ -49,29 +49,36 @@
 #include "Unit/Game/Framework/Runtime/Base/Save/Local/ImmediateLocalStore.h"
 #include "Unit/Game/Framework/Runtime/Character/Control/RewindCounterKey.h"
 #include "Unit/Game/Framework/Runtime/Instance/GameInstanceTestAccess.h"
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
-namespace sw
+SW_TEST_FILE_BEGIN( TestIntentRewind )
+using namespace sw;
+
+namespace
 {
     /** @struct IntentRewindSessionTestAccess @brief `IntentRewindSession` 의 비공개 함수와 값을 테스트에 엽니다. */
     struct IntentRewindSessionTestAccess
     {
-        static bool   captureIfDue( IntentRewindSession& self ) { return self.captureIfDue(); }
-        static bool   isSeeking( const IntentRewindSession& self ) { return self.isSeeking(); }
-        static uint32 getRemainingTickCount( const IntentRewindSession& self ) { return self.getRemainingTickCount(); }
+        static constexpr const utf8* kCaptureIfDue = "captureIfDue";
+        static constexpr const utf8* kIsSeeking = "isSeeking";
+        static constexpr const utf8* kGetRemainingTickCount = "getRemainingTickCount";
+
+        static bool   captureIfDue( IntentRewindSession& self ) { return test::ReflectedMethod<bool()>::call( self, kCaptureIfDue ); }
+        static bool   isSeeking( const IntentRewindSession& self ) { return test::ReflectedMethod<bool()>::call( self, kIsSeeking ); }
+        static uint32 getRemainingTickCount( const IntentRewindSession& self ) { return test::ReflectedMethod<uint32()>::call( self, kGetRemainingTickCount ); }
     };
 
     /** @struct IntentRewindBufferTestAccess @brief `IntentRewindBuffer` 의 비공개 함수와 값을 테스트에 엽니다. */
     struct IntentRewindBufferTestAccess
     {
-        static size_t getCount( const IntentRewindBuffer& self ) { return self._listSnapshot.size(); }
-        static size_t getByteCount( const IntentRewindBuffer& self ) { return self._byteCount; }
+        static constexpr const utf8* kListSnapshotField = "_listSnapshot";
+        static constexpr const utf8* kByteCountField = "_byteCount";
+
+        static size_t getCount( const IntentRewindBuffer& self ) { return test::ReflectedFieldRead::readReference<vector<IntentRewindBuffer::KeySnapshot>>( self, kListSnapshotField ).size(); }
+        static size_t getByteCount( const IntentRewindBuffer& self ) { return test::ReflectedFieldRead::read<size_t>( self, kByteCountField ); }
     };
-} // namespace sw
 
-SW_TEST_FILE_BEGIN( TestIntentRewind )
-
-namespace
-{
     /** @brief 상태가 64 비트 값 하나인 세계입니다. 키는 상태 · 틱을 앞에 적고 @p keyBytes 바이트까지 0 으로 채운다(바이트 수를 테스트가 정한다). */
     class CounterRewindWorld final : public sw::IIntentRewindTarget
     {
@@ -136,7 +143,7 @@ namespace
         {
             if ( pListState != nullptr )
                 pListState->push_back( world.getState() );
-            SW_EXPECT_TRUE( sw::IntentRewindSessionTestAccess::captureIfDue( session ) );
+            SW_EXPECT_TRUE( IntentRewindSessionTestAccess::captureIfDue( session ) );
             world.stepTick();
         }
         if ( pListState != nullptr )
@@ -271,7 +278,7 @@ SW_TEST_CASE( IntentRewindTest, KeysAreCapturedOnceOnIntervalTicks )
     SW_EXPECT_EQUAL( 4 * kKeyBytes, IntentRewindBufferTestAccess::getByteCount( session.getBuffer() ) );
     SW_EXPECT_EQUAL( 4u, world.getCaptureCount() );
 
-    SW_EXPECT_TRUE( sw::IntentRewindSessionTestAccess::captureIfDue( session ) ); // 틱 35 는 차례가 아니다
+    SW_EXPECT_TRUE( IntentRewindSessionTestAccess::captureIfDue( session ) ); // 틱 35 는 차례가 아니다
     SW_EXPECT_EQUAL( 4u, world.getCaptureCount() );
     uint32 earliestTick = 99;
     SW_REQUIRE_TRUE( session.tryGetEarliestSeekableTick( earliestTick ) );
@@ -294,13 +301,13 @@ SW_TEST_CASE( IntentRewindTest, SeekBackReplaysTheRecordedTrajectory )
     SW_EXPECT_EQUAL( 20u, world.getTick() );
     SW_EXPECT_EQUAL( listState[20], world.getState() );
     SW_EXPECT_EQUAL( size_t( 3 ), IntentRewindBufferTestAccess::getCount( session.getBuffer() ) ); // 30 · 40 은 갈라질 미래라 버렸다
-    SW_EXPECT_TRUE( sw::IntentRewindSessionTestAccess::isSeeking( session ) );
-    SW_EXPECT_EQUAL( 5u, sw::IntentRewindSessionTestAccess::getRemainingTickCount( session ) );
+    SW_EXPECT_TRUE( IntentRewindSessionTestAccess::isSeeking( session ) );
+    SW_EXPECT_EQUAL( 5u, IntentRewindSessionTestAccess::getRemainingTickCount( session ) );
 
     SW_EXPECT_EQUAL( 3u, session.stepSeek( 2 ) ); // 한 프레임에 두 틱만
     SW_EXPECT_EQUAL( 22u, world.getTick() );
     SW_EXPECT_EQUAL( 0u, session.stepSeek( 100 ) );
-    SW_EXPECT_FALSE( sw::IntentRewindSessionTestAccess::isSeeking( session ) );
+    SW_EXPECT_FALSE( IntentRewindSessionTestAccess::isSeeking( session ) );
     SW_EXPECT_EQUAL( 25u, world.getTick() );
     SW_EXPECT_EQUAL( listState[25], world.getState() );
 
@@ -323,7 +330,7 @@ SW_TEST_CASE( IntentRewindTest, SeekForwardDoesNotRestore )
     SW_EXPECT_EQUAL( 0u, session.stepSeek( 100 ) );
     SW_EXPECT_EQUAL( 15u, world.getTick() );
     SW_EXPECT_TRUE( session.beginSeek( 15 ) ); // 지금 틱이 목표면 돌 것이 없다
-    SW_EXPECT_FALSE( sw::IntentRewindSessionTestAccess::isSeeking( session ) );
+    SW_EXPECT_FALSE( IntentRewindSessionTestAccess::isSeeking( session ) );
 }
 
 /** @brief [IntentRewindTest] 메모리 상한을 넘으면 가장 오래된 키부터 버리고, 버린 범위로는 되감지 못한다(세계는 그대로). 상한보다 큰 키 하나는 넣지 않는다 */
@@ -344,13 +351,13 @@ SW_TEST_CASE( IntentRewindTest, MemoryCapDropsTheOldestKeys )
     SW_EXPECT_FALSE( session.beginSeek( 5 ) );
     SW_EXPECT_EQUAL( 35u, world.getTick() );
     SW_EXPECT_EQUAL( 0u, world.getRestoreCount() );
-    SW_EXPECT_FALSE( sw::IntentRewindSessionTestAccess::isSeeking( session ) );
+    SW_EXPECT_FALSE( IntentRewindSessionTestAccess::isSeeking( session ) );
 
     CounterRewindWorld  hugeWorld{ size_t{ 2 } * 1024 * 1024 };
     IntentRewindSession hugeSession;
     SW_REQUIRE_TRUE( hugeSession.initialize( makeConfig( 10, 1 ), &hugeWorld ) );
     SW_EXPECT_LOG( "IntentRewind.RewindKeyTickBytes" );
-    SW_EXPECT_FALSE( sw::IntentRewindSessionTestAccess::captureIfDue( hugeSession ) );
+    SW_EXPECT_FALSE( IntentRewindSessionTestAccess::captureIfDue( hugeSession ) );
     SW_EXPECT_EQUAL( size_t( 0 ), IntentRewindBufferTestAccess::getCount( hugeSession.getBuffer() ) );
 }
 

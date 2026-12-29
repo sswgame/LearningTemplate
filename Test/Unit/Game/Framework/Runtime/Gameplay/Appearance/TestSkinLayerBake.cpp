@@ -10,16 +10,7 @@
 #include "Game/Framework/Runtime/Gameplay/Appearance/Catalog/SkinLayerCatalog.h"
 
 #include "Framework/TestCaseRegistration.h"
-
-namespace sw
-{
-    /** @struct SkinLayerBakeBindingTestAccess @brief `SkinLayerBakeBinding` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct SkinLayerBakeBindingTestAccess
-    {
-        static uint64 computeStackKey( vector_reference<const ResolvedSkinLayer> listLayer, vector_reference<const uint32> listSmearRevision, string_view basePath, uint32 resolution, uint64 ownerKey ) { return SkinLayerBakeBinding::computeStackKey( listLayer, listSmearRevision, basePath, resolution, ownerKey ); }
-        static string makeTargetPath( uint64 stackKey, string_view name ) { return SkinLayerBakeBinding::makeTargetPath( stackKey, name ); }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestSkinLayerBake )
 
@@ -27,6 +18,16 @@ using namespace sw;
 
 namespace
 {
+    /** @struct SkinLayerBakeBindingTestAccess @brief `SkinLayerBakeBinding` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct SkinLayerBakeBindingTestAccess
+    {
+        static constexpr const utf8* kComputeStackKey = "computeStackKey";
+        static constexpr const utf8* kMakeTargetPath = "makeTargetPath";
+
+        static uint64 computeStackKey( vector_reference<const ResolvedSkinLayer> listLayer, vector_reference<const uint32> listSmearRevision, string_view basePath, uint32 resolution, uint64 ownerKey ) { return test::ReflectedMethod<uint64( vector_reference<const ResolvedSkinLayer>, vector_reference<const uint32>, string_view, uint32, uint64 )>::callStatic<SkinLayerBakeBinding>( kComputeStackKey, listLayer, listSmearRevision, basePath, resolution, ownerKey ); }
+        static string makeTargetPath( uint64 stackKey, string_view name ) { return test::ReflectedMethod<string( uint64, string_view )>::callStatic<SkinLayerBakeBinding>( kMakeTargetPath, stackKey, name ); }
+    };
+
     vector<ResolvedSkinLayer> makeStack()
     {
         ResolvedSkinLayer lipstick{};

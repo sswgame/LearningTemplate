@@ -14,6 +14,8 @@
 
 #include "Engine/Rendering/Visual/2D/Sprite/SpriteLibrary.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw
 {
     struct float4;
@@ -33,9 +35,11 @@ namespace sw::editor
      * @class SpriteLibraryEditModel
      * @brief 파일 머리말 참고.
      */
+    REFLECT( DevOnly )
     class SW_EDITOR_API SpriteLibraryEditModel final : public CatalogRuntimeEditModel<SpriteLibrary>
     {
     public:
+        REFLECT_BODY( DevOnly );
         explicit SpriteLibraryEditModel( CommandStack& stack );
 
         /** @brief 런타임 로더가 부모까지 합쳐 읽은 라이브러리입니다. 읽지 못한 문서면 비어 있다. */
@@ -60,8 +64,6 @@ namespace sw::editor
         [[nodiscard]] bool pickCell( uint32 row, float32 u, float32 v, int32 columnCount, int32 rowCount );
 
     private:
-        friend struct SpriteLibraryEditModelTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         void rebuildRows() override;
         /** @brief 이 파일의 분류 @p category 끝에 라벨 하나를 더한 원문입니다. 분류 · 목록 원소가 없으면 함께 더한다. */
         [[nodiscard]] expected<string> makeTextWithLabel( string_view category, string_view label, const float4& uvRect ) const;
@@ -72,9 +74,11 @@ namespace sw::editor
         /** @brief 프레임 사각형을 문서에 적는 글(`u,v,폭,높이`)입니다. */
         [[nodiscard]] static string makeRectText( const float4& uvRect );
         /** @brief 분류 @p category 의 라벨 @p label 의 행 번호입니다. 없으면 비어 있습니다. */
-        [[nodiscard]] optional<uint32> findRow( string_view category, string_view label ) const;
+        [[nodiscard]] FUNCTION( DevOnly )
+        optional<uint32> findRow( string_view category, string_view label ) const;
         /** @brief 행 @p row 의 프레임을 @p uvRect(u, v, 폭, 높이)로 정합니다. 물려받은 행이면 덮어쓴 라벨을 이 파일에 적는다. */
-        [[nodiscard]] bool setLabelRect( uint32 row, const float4& uvRect );
+        [[nodiscard]] FUNCTION( DevOnly )
+        bool setLabelRect( uint32 row, const float4& uvRect );
 
     private:
         vector<SpriteLibraryRow> _listRow;

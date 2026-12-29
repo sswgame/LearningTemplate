@@ -75,15 +75,16 @@ namespace sw
         bool hasMemory() const;
 
     private:
-        friend struct SocialResponseComponentTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 같은 오브젝트의 진열(`GoodsDisplayComponent`)에 지금 반응을 넣습니다. */
         void showReaction();
         /** @brief @p verb 를 받은 뒤의 기분입니다. @p change 는 그 행동의 변화량입니다(조롱 · 도발은 음수). */
+        FUNCTION( DevOnly )
         static int32 computeMood( int32 mood, SocialVerb verb, int32 change );
         /** @brief 기분 값의 반응 단계입니다. */
+        FUNCTION( DevOnly )
         static SocialMood computeState( int32 mood );
         /** @brief @p rememberEnd(끝나는 날 + 1, 0 은 없음)의 기억이 @p day 에 남았는지입니다. */
+        FUNCTION( DevOnly )
         static bool isRememberedOn( int32 rememberEnd, int32 day ) { return rememberEnd > 0 && day < rememberEnd - 1; }
 
     private:

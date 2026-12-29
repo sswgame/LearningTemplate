@@ -48,9 +48,8 @@ namespace sw
         void onEndPlay() override;
 
     private:
-        friend struct MinigamePortalSpawnerComponentTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 자리 @p slot 의 월드 위치입니다(0 부터). */
+        FUNCTION( DevOnly )
         float3 computeSlotPosition( int32 slot ) const;
 
     private:

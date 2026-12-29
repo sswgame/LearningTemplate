@@ -93,13 +93,13 @@ namespace sw
          * @brief 사람의 명령을 기다리는 중이면 true 입니다 — 도는 판이고 자동 플레이가 아니다.
          * @details 자동 플레이가 사람의 입력을 대신 내는 디렉터는 명령 입구와 `isAcceptingInput` 재정의에서 이것을 쓴다(키트마다 같은 세 조건을 다시 적지 않는다).
          */
+        FUNCTION( DevOnly )
         bool isAwaitingPlayerCommand() const { return isMatchInProgress() && isAutoPlayOn() == false; }
         /** @brief 끝난 판의 이긴 팀 @p winningTeam 을 @p localTeam 쪽 결과로 옮깁니다. 이긴 팀이 없으면 `Draw` 입니다. */
+        FUNCTION( DevOnly )
         static MatchResult computeTeamResult( const optional<int32>& winningTeam, int32 localTeam );
 
     private:
-        friend struct MatchGameModeComponentTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /**
          * @brief 이 디렉터가 도는 미니게임을 `_matchResult` 의 이름(`findResultName`)으로 끝냅니다. 켜진 미니게임이 없거나 이 디렉터가 맨 위 미니게임의 것이 아니면 오류를 남기고 끝내지 않는다(허브 판에서 부르면 계약 위반이다).
          * @details 나가기는 다음 게임 인스턴스 갱신(틱 밖)이 한다(`MinigameSubsystem::requestLeave`) — 하위 레벨 나가기가 이 디렉터를 지우므로 규칙 안에서 바로 나가지 않는다.

@@ -21,6 +21,8 @@
 #include "Engine/Base/FormatDesc.h"
 #include "Engine/Data/Content/AssetTypeRegistry.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw
 {
     /**
@@ -47,8 +49,10 @@ namespace sw
      *          쿠킹본(`.vat`, 리틀 엔디언)은 매직 `SWVA`, 버전, 프레임 수, 정점 수, 프레임율, 길이, 플래그(비트 0 반복, 비트 1 루트 고정), 경계 중심 float3, 경계 반 크기 float3,
      *          원소 테이블 순서입니다. 지금 버전만 읽습니다(버전이 다르면 다시 쿠킹합니다).
      */
+    REFLECT( DevOnly )
     struct SW_API MeshVertexAnimation
     {
+        REFLECT_BODY( DevOnly );
         /** @brief 쿠킹본 확장자입니다. */
         static constexpr string_view kExtension = ".vat";
         /** @brief 이 에셋 종류의 접미사입니다(종류 표 `AssetTypeRegistry`). */
@@ -91,13 +95,14 @@ namespace sw
         static string makeCookedPath( string_view meshPath, const hashed_string& clipName );
 
     private:
-        friend struct MeshVertexAnimationTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 원소의 위치를 풉니다(셰이더 `VertexAnimation::computePosition` 과 같은 식). */
+        FUNCTION( DevOnly )
         float3 unpackPosition( const MeshVertexAnimationElement& element ) const;
         /** @brief 쿠킹본 바이트로 만듭니다. */
+        FUNCTION( DevOnly )
         void makeBytes( vector<uint8>& outBytes ) const;
         /** @brief 쿠킹본 바이트를 읽습니다. 형식, 버전, 길이가 맞지 않으면 오류를 남기고 false 를 반환하며 표는 부르기 전 그대로입니다. */
-        [[nodiscard]] bool readFromBytes( const uint8* pData, size_t byteCount, string_view sourceLabel );
+        [[nodiscard]] FUNCTION( DevOnly )
+        bool readFromBytes( const uint8* pData, size_t byteCount, string_view sourceLabel );
     };
 } // namespace sw

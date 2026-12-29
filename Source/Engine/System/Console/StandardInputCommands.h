@@ -11,6 +11,8 @@
 #include "Core/Delegate/Delegate.h"
 #include "Core/Memory/Memory.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw
 {
     class StandardInputReader;
@@ -23,9 +25,11 @@ namespace sw
      * @brief 호스트가 값 멤버로 들고 루프마다 `poll` 합니다. 시작하지 않았으면 `poll` 은 아무것도 하지 않습니다.
      * @details 부모 프로세스(에디터의 멀티 프로세스 재생, 서버 운영 도구)가 창 닫기나 종료 신호 없이 호스트를 정상 종료하고 명령을 보내는 채널입니다.
      */
+    REFLECT( DevOnly )
     class SW_API StandardInputCommands
     {
     public:
+        REFLECT_BODY( DevOnly );
         StandardInputCommands();
         ~StandardInputCommands();
 
@@ -48,14 +52,13 @@ namespace sw
         static constexpr size_t kMaxPendingLines = 1024; ///< 쌓아 두는 줄 수. 넘친 뒤쪽 줄은 버린다(경고). 입력이 루프보다 빨라도 메모리가 끝없이 늘지 않게
 
     private:
-        friend struct StandardInputCommandsTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /**
          * @brief @p inoutListLine 의 앞에서부터 줄을 처리하고 처리한 줄을 지웁니다. `quit` 이나 `stop` 이면 거기서 멈추고 true 이며, 그 뒤의 줄은 버린다(경고에 수를 적는다).
          * @details 그 밖의 비지 않은 줄은 @p onCommand 로 넘긴다. 한 번에 `kMaxLinesPerPoll` 줄까지, 쌓인 줄은 `kMaxPendingLines` 까지만 두고 긴 줄(`kMaxLineBytes` 초과)은 버린다.
          *          `poll` 의 본체이고, 테스트는 읽기 스레드 없이 이것을 부른다.
          */
-        [[nodiscard]] static bool dispatchLines( vector<string>& inoutListLine, const StandardInputCommandDelegate& onCommand );
+        [[nodiscard]] FUNCTION( DevOnly )
+        static bool dispatchLines( vector<string>& inoutListLine, const StandardInputCommandDelegate& onCommand );
 
     private:
         unique_ptr<StandardInputReader> _reader;   ///< `start` 뒤에만 있다

@@ -4,21 +4,9 @@
 #include "Engine/Rendering/Renderer/Frame/PostProcess/PostGradeConstants.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 #include "shared/post/post_grade_math.hlsli"
-
-namespace sw
-{
-    /** @struct PostGradeConstantsTestAccess @brief `PostGradeConstants` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct PostGradeConstantsTestAccess
-    {
-        template <typename... Args>
-        static decltype( auto ) computeWhiteBalance( Args&&... args )
-        {
-            return PostGradeConstants::computeWhiteBalance( std::forward<Args>( args )... );
-        }
-    };
-} // namespace sw
 
 SW_TEST_FILE_BEGIN( TestPostGradeConstants )
 
@@ -26,6 +14,18 @@ using namespace sw;
 
 namespace
 {
+    /** @struct PostGradeConstantsTestAccess @brief `PostGradeConstants` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct PostGradeConstantsTestAccess
+    {
+        static constexpr const utf8* kComputeWhiteBalance = "computeWhiteBalance";
+
+        template <typename... Args>
+        static decltype( auto ) computeWhiteBalance( Args&&... args )
+        {
+            return test::ReflectedMethod<void( float32, float32, float4 ( & )[3] )>::callStatic<PostGradeConstants>( kComputeWhiteBalance, std::forward<Args>( args )... );
+        }
+    };
+
     /** @brief LUT 띠(가로 N² × 세로 N)에서 색의 파랑 조각 @p slice 안 텍셀 중심 UV 입니다. 셰이더 `CameraGrade::computeLUTUV` 와 같은 글(post_grade_math.hlsli)을 부른다. */
     float2 computeLUTUV( const float3& color, uint32 lutSize, uint32 slice )
     {

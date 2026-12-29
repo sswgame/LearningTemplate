@@ -8,19 +8,7 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/World/Character/Fit/SurfaceChannelTableTestAccess.h"
-
-namespace sw
-{
-    /** @struct CharacterSurfaceBindingTestAccess @brief `CharacterSurfaceBinding` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct CharacterSurfaceBindingTestAccess
-    {
-        template <typename... Args>
-        static decltype( auto ) makeMaskPixels( Args&&... args )
-        {
-            return CharacterSurfaceBinding::makeMaskPixels( std::forward<Args>( args )... );
-        }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestCharacterSurfaceBinding )
 
@@ -28,6 +16,18 @@ using namespace sw;
 
 namespace
 {
+    /** @struct CharacterSurfaceBindingTestAccess @brief `CharacterSurfaceBinding` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct CharacterSurfaceBindingTestAccess
+    {
+        static constexpr const utf8* kMakeMaskPixels = "makeMaskPixels";
+
+        template <typename... Args>
+        static decltype( auto ) makeMaskPixels( Args&&... args )
+        {
+            return test::ReflectedMethod<void( const CharacterSurfaceBinding::MaskSlot ( & )[SurfaceChannelDef::kMaskSlotsPerTexture], uint32, const int2&, const int2&, vector<uint8>& )>::callStatic<CharacterSurfaceBinding>( kMakeMaskPixels, std::forward<Args>( args )... );
+        }
+    };
+
     struct CharacterSurfaceBindingTestUtil
     {
         /** @brief 마스크 채널 둘(흙 = 칸 0, 피 = 칸 1)의 표입니다. */

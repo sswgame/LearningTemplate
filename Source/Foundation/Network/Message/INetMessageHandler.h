@@ -13,6 +13,7 @@
 #include "Foundation/Network/NetConnectionState.h"
 #include "Foundation/Network/NetProtocol.h"
 #include "Foundation/Reflection/ReflectionEnumMacros.h"
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {
@@ -101,9 +102,11 @@ namespace sw
      *          - 연결 사건(열림, 닫힘)은 라우터가 메시지보다 먼저 모든 처리기에 알린다. 연결 ID는 슬롯 번호라 다시 쓰이므로,
      *            연결별 상태는 `onConnectionOpened` 에서 새로 시작한다(같은 슬롯에 새 연결이 오면 닫힘, 열림 순서로 그 연결의 메시지보다 앞서 알린다).
      */
+    REFLECT( DevOnly )
     class SW_API INetMessageHandler
     {
     public:
+        REFLECT_BODY( DevOnly );
         INetMessageHandler()          = default;
         virtual ~INetMessageHandler() = default;
 
@@ -199,14 +202,13 @@ namespace sw
         virtual NetHandleResult handleNetMessage( const NetMessageContext& context, BitReader& body ) = 0;
 
     private:
-        friend struct INetMessageHandlerTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief @p type 가 이 처리기의 영역과 마스크 안이면 true 를 반환합니다. */
         bool isMessageTypeHandled( uint8 type ) const;
         /**
          * @brief 메시지 하나(첫 바이트가 종류)를 라우터 없이 직접 전달합니다. 라우터를 쓰지 않는 게임이나 테스트에서 씁니다. 맡은 종류가 아니면 NotMine 을 반환합니다.
          * @details 직접 전달하는 쪽은 연결 사건도 `onConnectionOpened` 와 `onConnectionClosed` 로 직접 넘긴다.
          */
+        FUNCTION( DevOnly )
         NetHandleResult handleMessage( int32 connectionID, const uint8* pData, int32 size, NetChannelType channel = NetChannelType::ReliableOrdered );
     };
 } // namespace sw

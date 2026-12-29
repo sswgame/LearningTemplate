@@ -377,8 +377,6 @@ namespace sw
         uint32            getTick() const { return _tick; }
 
     private:
-        friend struct AsymmetricHorrorMatchTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         AsymmetricHorrorMatch( const AsymmetricHorrorMatchRules& settings, const AsymmetricHorrorRulesCatalog& catalog, const AsymmetricHorrorKillerDef& killer );
 
         bool isNear( const float3& from, const float3& to, float32 range ) const;
@@ -429,9 +427,12 @@ namespace sw
         [[nodiscard]] bool isStateConsistent() const;
         void               makeNoise( int32 survivor, float32 radius, const float3& position );
         void               pushEvent( AsymmetricHorrorEvent::Type type, optional<int32> subject, optional<int32> target, float32 value, const float3& position );
-        float32            computeSurvivorSpeed( int32 survivor ) const;
-        float32            computeKillerSpeed() const;
-        int32              countStandingSurvivors() const;
+        FUNCTION( DevOnly )
+        float32 computeSurvivorSpeed( int32 survivor ) const;
+        FUNCTION( DevOnly )
+        float32 computeKillerSpeed() const;
+        FUNCTION( DevOnly )
+        int32 countStandingSurvivors() const;
 
     private:
         PROPERTY( CustomSave )

@@ -185,7 +185,7 @@ namespace sw
 
     void DebugDrawQueueSubsystem::drawLine( const WorldOrigin& origin, const AbsolutePosition& from, const AbsolutePosition& to, const float4& color, Duration durationSeconds, const hashed_string& category )
     {
-        drawLine( origin.toLocal( from ), origin.toLocal( to ), color, durationSeconds, category );
+        drawLocalLine( origin.toLocal( from ), origin.toLocal( to ), color, durationSeconds, category );
     }
 
     void DebugDrawQueueSubsystem::drawSphere( const WorldOrigin& origin, const AbsolutePosition& center, float32 radius, const float4& color, Duration durationSeconds, const hashed_string& category )
@@ -201,7 +201,7 @@ namespace sw
     void DebugDrawQueueSubsystem::drawOrientedBox( const WorldOrigin& origin, const AbsolutePosition& center, const float3& halfExtent, const quaternion& rotation, const float4& color, Duration durationSeconds,
                                                    const hashed_string& category )
     {
-        drawOrientedBox( origin.toLocal( center ), halfExtent, rotation, color, durationSeconds, category );
+        drawLocalOrientedBox( origin.toLocal( center ), halfExtent, rotation, color, durationSeconds, category );
     }
 
     void DebugDrawQueueSubsystem::drawArrow( const WorldOrigin& origin, const AbsolutePosition& from, const AbsolutePosition& to, const float4& color, Duration durationSeconds, const hashed_string& category )
@@ -223,7 +223,7 @@ namespace sw
         Internal::shiftType( _listText, _listVisibleText, delta );
     }
 
-    void DebugDrawQueueSubsystem::drawLine( const float3& from, const float3& to, const float4& color, Duration durationSeconds, const hashed_string& category )
+    void DebugDrawQueueSubsystem::drawLocalLine( const float3& from, const float3& to, const float4& color, Duration durationSeconds, const hashed_string& category )
     {
         ScopedLock<mutex> lock{ _mutex };
         addLineLocked( from, to, color, durationSeconds, registerCategoryLocked( category ) );
@@ -243,11 +243,11 @@ namespace sw
 
     void DebugDrawQueueSubsystem::drawBox( const float3& center, const float3& halfExtent, const float4& color, Duration durationSeconds, const hashed_string& category )
     {
-        drawOrientedBox( center, halfExtent, quaternion::Identity, color, durationSeconds, category );
+        drawLocalOrientedBox( center, halfExtent, quaternion::Identity, color, durationSeconds, category );
     }
 
-    void DebugDrawQueueSubsystem::drawOrientedBox( const float3& center, const float3& halfExtent, const quaternion& rotation, const float4& color, Duration durationSeconds,
-                                                   const hashed_string& category )
+    void DebugDrawQueueSubsystem::drawLocalOrientedBox( const float3& center, const float3& halfExtent, const quaternion& rotation, const float4& color, Duration durationSeconds,
+                                                        const hashed_string& category )
     {
         const float3 axisX = float3::transform( float3{ halfExtent._x, 0.0f, 0.0f }, rotation );
         const float3 axisY = float3::transform( float3{ 0.0f, halfExtent._y, 0.0f }, rotation );

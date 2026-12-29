@@ -3,19 +3,22 @@
 #include "Dev/Engine/System/Console/SceneTreeRow.h"
 
 #include "Framework/TestCaseRegistration.h"
-
-namespace sw
-{
-    /** @struct SceneTreeRowTestAccess @brief `SceneTreeRow` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct SceneTreeRowTestAccess
-    {
-        static optional<SceneTreeRow> tryParseLine( string_view line ) { return SceneTreeRow::tryParseLine( line ); }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestSceneTreeRow )
 
 using namespace sw;
+
+namespace
+{
+    /** @struct SceneTreeRowTestAccess @brief `SceneTreeRow` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct SceneTreeRowTestAccess
+    {
+        static constexpr const utf8* kTryParseLine = "tryParseLine";
+
+        static optional<SceneTreeRow> tryParseLine( string_view line ) { return test::ReflectedMethod<optional<SceneTreeRow>( string_view )>::callStatic<SceneTreeRow>( kTryParseLine, line ); }
+    };
+} // namespace
 
 // 이름에 칸 머리 글(` parent=`) · 공백 · 따옴표 · 탭 · 줄바꿈 · 역슬래시가 들어도 쓴 칸이 그대로 읽힌다 — 옛 답은 ` parent=` 를 뒤에서 찾아 이런 이름을 잘못 갈랐다.
 SW_TEST_CASE( SceneTreeRowTest, NamesWithSeparatorsRoundTrip )

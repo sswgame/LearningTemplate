@@ -72,12 +72,11 @@ namespace sw
         static string makePathForSkeleton( string_view skeletonPath );
 
     private:
-        friend struct SkeletonMirrorTableTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 에셋 경로의 파일을 읽습니다. 종류의 로더(공유 캐시)만 부른다 — 쓰는 쪽은 `SharedAssetCache<SkeletonMirrorTable>::load` 로 한 벌을 쥔다. */
         [[nodiscard]] bool loadFromAsset( const AssetID& assetID );
         /** @brief XML 본문을 읽습니다. 모르는 키 · 빠진 칸이면 오류를 남기고 false 이며 표는 부르기 전 그대로입니다(`StagedRead::into`). */
-        [[nodiscard]] bool loadFromDetachedText( string_view xml, string_view sourceLabel );
+        [[nodiscard]] FUNCTION( DevOnly )
+        bool loadFromDetachedText( string_view xml, string_view sourceLabel );
 
     private:
         PROPERTY( Required, Tooltip = "Left-right bone pairs; bones not listed mirror onto themselves" )

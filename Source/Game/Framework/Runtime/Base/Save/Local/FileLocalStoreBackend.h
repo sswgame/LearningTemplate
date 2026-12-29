@@ -14,15 +14,19 @@
 
 #include "Game/Framework/Runtime/Base/Save/Local/ILocalStoreBackend.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw
 {
     /**
      * @class FileLocalStoreBackend
      * @brief 파일 바닥입니다(`ThreadedLocalStore` 의 스레드에서만 불린다).
      */
+    REFLECT( DevOnly )
     class SW_GAME_API FileLocalStoreBackend final : public ILocalStoreBackend
     {
     public:
+        REFLECT_BODY( DevOnly );
         static constexpr const utf8* kSlotExtension = ".swls";
         /** @brief 직전 세대 파일의 뒷이름입니다(`<슬롯>.swls.prev`). 나열(`listSlots`)은 확장자가 달라 보지 않는다. */
         static constexpr const utf8* kPreviousGenerationSuffix = ".prev";
@@ -37,8 +41,7 @@ namespace sw
         LocalStoreResult listSlots( const string& groupPrefix, vector<LocalSlotEntry>& outListSlotInfo ) override;
 
     private:
-        friend struct FileLocalStoreBackendTestAccess; ///< 테스트만 비공개 멤버를 본다
-
+        FUNCTION( DevOnly )
         AbsolutePath makeSlotPath( const string& slot ) const;
 
     private:

@@ -7,17 +7,22 @@
 #include "Editor/Base/Workspace/Selection/ListSelection.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
-namespace sw::editor
+SW_TEST_FILE_BEGIN( TestListSelection )
+using namespace sw;
+using namespace sw::editor;
+
+namespace
 {
     /** @struct ListSelectionTestAccess @brief `ListSelection` 의 비공개 함수와 값을 테스트에 엽니다. */
     struct ListSelectionTestAccess
     {
-        static int32 getAnchor( const ListSelection& self ) { return self._anchor; }
-    };
-} // namespace sw::editor
+        static constexpr const utf8* kAnchorField = "_anchor";
 
-SW_TEST_FILE_BEGIN( TestListSelection )
+        static int32 getAnchor( const ListSelection& self ) { return test::ReflectedFieldRead::read<int32>( self, kAnchorField ); }
+    };
+} // namespace
 
 /**
  * @brief [ListSelectionTest] Shift 는 기준부터 구간, Ctrl 은 낱개 넣고 빼기, Ctrl+Shift 는 구간을 더한다(윈도 탐색기 · 언리얼 목록과 같다)
@@ -32,7 +37,7 @@ SW_TEST_CASE( ListSelectionTest, ModesCombineRangeAndSingles )
     selection.select( 2 );
     selection.select( 5, SelectionMode::Extend );
     SW_EXPECT_EQUAL( 4u, selection.getCount() );
-    SW_EXPECT_EQUAL( 2, sw::editor::ListSelectionTestAccess::getAnchor( selection ) );
+    SW_EXPECT_EQUAL( 2, ListSelectionTestAccess::getAnchor( selection ) );
     SW_EXPECT_EQUAL( 5, selection.get() );
 
     selection.select( 3, SelectionMode::Toggle );

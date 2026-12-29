@@ -15,18 +15,12 @@
 #include "Foundation/Reflection/ReflectionMacros.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/World/Object/Component/ComponentTestAccess.h"
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 #include <limits>
 
 namespace sw
 {
-    /** @struct InterpToMovementComponentTestAccess @brief `InterpToMovementComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct InterpToMovementComponentTestAccess
-    {
-        static float3  computeOffset( const vector<float3>& listWaypoint, Duration segmentSeconds, LoopMode loopMode, float64 seconds ) { return InterpToMovementComponent::computeOffset( listWaypoint, segmentSeconds, loopMode, seconds ); }
-        static float32 computeTurn( Radians turnRate, float64 seconds ) { return InterpToMovementComponent::computeTurn( turnRate, seconds ); }
-    };
-
     /**
      * @brief 넷 키트처럼 자기 주 틱에서 씬에 서버 틱을 알리는 컴포넌트입니다. 알리는 차이가 프레임마다 1 씩 늘어 한 프레임 늦게 읽으면 값이 어긋난다.
      * @details 시작할 때 자기 주 틱을 서버 틱 알림 틱으로 건다(`ControlSystem::setServerTickSource`) — 바닥 서브틱이 그 뒤에 돈다.
@@ -71,6 +65,16 @@ using namespace sw;
 
 namespace
 {
+    /** @struct InterpToMovementComponentTestAccess @brief `InterpToMovementComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct InterpToMovementComponentTestAccess
+    {
+        static constexpr const utf8* kComputeOffset = "computeOffset";
+        static constexpr const utf8* kComputeTurn = "computeTurn";
+
+        static float3  computeOffset( const vector<float3>& listWaypoint, Duration segmentSeconds, LoopMode loopMode, float64 seconds ) { return test::ReflectedMethod<float3( const vector<float3>&, Duration, LoopMode, float64 )>::callStatic<InterpToMovementComponent>( kComputeOffset, listWaypoint, segmentSeconds, loopMode, seconds ); }
+        static float32 computeTurn( Radians turnRate, float64 seconds ) { return test::ReflectedMethod<float32( Radians, float64 )>::callStatic<InterpToMovementComponent>( kComputeTurn, turnRate, seconds ); }
+    };
+
     /** @brief 서버 틱을 알리는 오브젝트와 바닥 둘을 둔 씬입니다. 바닥은 x 로 1 초에 1 m 씩 가는 직선(1000 초 구간)이라 x 가 곧 서버 틱의 시각이다. */
     struct TickedMoverOrderFixture
     {

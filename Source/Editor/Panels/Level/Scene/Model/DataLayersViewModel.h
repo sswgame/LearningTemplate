@@ -13,6 +13,7 @@
 #include "Core/Container/vector.h"
 
 #include "Foundation/Reflection/ReflectionEnumMacros.h"
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {
@@ -49,9 +50,11 @@ namespace sw::editor
     };
 
     /** @brief 데이터 레이어 창의 ViewModel 입니다. */
+    REFLECT( DevOnly )
     class DataLayersViewModel
     {
     public:
+        REFLECT_BODY( DevOnly );
         DataLayersViewModel();
 
         /** @brief 활성 씬에서 창이 그릴 값을 모읍니다(@p outState 를 비우고 채운다). 활성 씬이 바뀌었으면 숨긴 레이어 기록을 버립니다(다른 씬의 이름이다). */
@@ -62,8 +65,6 @@ namespace sw::editor
         void setLayerInitiallyActive( const string& name, bool bInitiallyActive );
 
     private:
-        friend struct DataLayersViewModelTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief @p scene 의 줄을 채웁니다(비우고 채운다). */
         void collectRows( const Scene& scene, vector<DataLayerRow>& outListRow );
         /**
@@ -71,11 +72,13 @@ namespace sw::editor
          * @details 하이어라키 눈 토글과 레이어는 같은 렌더 숨김 비트를 쓴다. 레이어가 숨긴 오브젝트를 따로 적어야 레이어를 켤 때 눈으로 숨긴 오브젝트가 되살아나지 않는다
          *          (언리얼 액터의 `bHiddenEd` 와 `bHiddenEdLayer` 가 따로인 것과 같은 구분). 이미 감춘 레이어면 아무것도 하지 않는다.
          */
+        FUNCTION( DevOnly )
         void hideLayerObjects( const string& name, const vector<GameObject*>& listObject );
         /**
          * @brief 레이어 @p name 을 켭니다. 레이어가 숨긴 오브젝트 가운데 이 레이어가 덮었고 아직 감춘 다른 레이어는 덮지 않는 것만 다시 보입니다.
          * @details 두 레이어에 든 오브젝트는 어느 차례로 켜든 마지막 레이어를 켤 때 보인다(언리얼은 `bHiddenEdLayer` 를 모든 레이어에서 다시 계산한다).
          */
+        FUNCTION( DevOnly )
         void showLayerObjects( const string& name, GameObjectManager& manager );
 
     private:

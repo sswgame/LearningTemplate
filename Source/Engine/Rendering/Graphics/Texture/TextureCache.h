@@ -376,8 +376,6 @@ namespace sw
         void clear() override;
 
     private:
-        friend struct TextureCacheTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 렌더 타깃 크기 수신 능력입니다. 선언 몸통이 여기 있고 캐시의 선언 표(`_mapRenderTargetDeclaration`)를 고칩니다(수명은 캐시와 같다). */
         class RenderTargetDeclarationSink final : public IRenderTargetDeclarationSink
         {
@@ -414,8 +412,10 @@ namespace sw
         /** @brief `completePendingLoads` · `flushPendingLoads` 의 본체입니다 — 제출한 로드의 끝남 확인(@p asyncWait 가 `Block` 이면 끝날 때까지) 뒤 @p maxCount 개까지 새로 제출합니다. */
         uint32 processPendingLoads( IRHIDevice* pDevice, uint32 maxCount, AsyncWait asyncWait );
         /** @brief 붙은 디바이스입니다(`linkDevice`). 없으면 nullptr 입니다. */
+        FUNCTION( DevOnly )
         IRHIDevice* getBoundDevice() const;
         /** @brief 캐시가 쥔 자리 텍스처 참조를 놓고 자리를 비웁니다(붙은 디바이스에서). 다음 `ensurePlaceholderTextures` 가 다시 올린다. 그 디바이스를 떼기 전에 부른다. */
+        FUNCTION( DevOnly )
         void releasePlaceholderTextures();
 
     private:

@@ -20,18 +20,23 @@
 #include "Unit/Engine/Data/Serialization/Serializer/StateBytesTestUtil.h"
 #include "Unit/Engine/World/Physics/Component/PhysicsTestBodies.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
-namespace sw
+SW_TEST_FILE_BEGIN( TestFractureComponent )
+using namespace sw;
+
+namespace
 {
     /** @struct FractureBaseComponentTestAccess @brief `FractureBaseComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
     struct FractureBaseComponentTestAccess
     {
-        static optional<FractureGroupPose> makeEventGroupPose( const FractureGroupState* pHit, const WorldOrigin& origin ) { return FractureBaseComponent::makeEventGroupPose( pHit, origin ); }
-        static optional<uint32>            findGroupOfBody( const FractureBaseComponent& self, PhysicsBodyHandle body ) { return self.findGroupOfBody( body ); }
-    };
-} // namespace sw
+        static constexpr const utf8* kMakeEventGroupPose = "makeEventGroupPose";
+        static constexpr const utf8* kFindGroupOfBody = "findGroupOfBody";
 
-SW_TEST_FILE_BEGIN( TestFractureComponent )
+        static optional<FractureGroupPose> makeEventGroupPose( const FractureGroupState* pHit, const WorldOrigin& origin ) { return test::ReflectedMethod<optional<FractureGroupPose>( const FractureGroupState*, const WorldOrigin& )>::callStatic<FractureBaseComponent>( kMakeEventGroupPose, pHit, origin ); }
+        static optional<uint32>            findGroupOfBody( const FractureBaseComponent& self, PhysicsBodyHandle body ) { return test::ReflectedMethod<optional<uint32>( PhysicsBodyHandle )>::call( self, kFindGroupOfBody, body ); }
+    };
+} // namespace
 
 // FractureComponentTest — 파괴 컴포넌트의 질의는 엔진(씬 · 물리) 없이 정해진다.
 
@@ -42,8 +47,8 @@ SW_TEST_CASE( FractureComponentTest, UnknownBodyHasNoGroup )
 {
     sw::GameObject componentOwner;
     const sw::FractureComponent component{ componentOwner };
-    SW_EXPECT_FALSE( sw::FractureBaseComponentTestAccess::findGroupOfBody( component, sw::PhysicsBodyHandle{} ).has_value() );
-    SW_EXPECT_FALSE( sw::FractureBaseComponentTestAccess::findGroupOfBody( component, sw::PhysicsBodyHandle::fromPacked( ( uint64( 1 ) << 32 ) | 7u ) ).has_value() );
+    SW_EXPECT_FALSE( FractureBaseComponentTestAccess::findGroupOfBody( component, sw::PhysicsBodyHandle{} ).has_value() );
+    SW_EXPECT_FALSE( FractureBaseComponentTestAccess::findGroupOfBody( component, sw::PhysicsBodyHandle::fromPacked( ( uint64( 1 ) << 32 ) | 7u ) ).has_value() );
 }
 
 /**
@@ -51,14 +56,14 @@ SW_TEST_CASE( FractureComponentTest, UnknownBodyHasNoGroup )
  */
 SW_TEST_CASE( FractureComponentTest, EventGroupPoseIsEmptyWithoutFallenGroup )
 {
-    SW_EXPECT_FALSE( sw::FractureBaseComponentTestAccess::makeEventGroupPose( nullptr, sw::WorldOrigin{} ).has_value() );
+    SW_EXPECT_FALSE( FractureBaseComponentTestAccess::makeEventGroupPose( nullptr, sw::WorldOrigin{} ).has_value() );
     sw::FractureGroupState runtime;
     runtime._groupID   = 4;
     runtime._position  = sw::float3{ 1.0f, 2.0f, 3.0f };
     runtime._bAnchored = SW_TRUE;
-    SW_EXPECT_FALSE( sw::FractureBaseComponentTestAccess::makeEventGroupPose( &runtime, sw::WorldOrigin{} ).has_value() );
+    SW_EXPECT_FALSE( FractureBaseComponentTestAccess::makeEventGroupPose( &runtime, sw::WorldOrigin{} ).has_value() );
     runtime._bAnchored                             = SW_FALSE;
-    const sw::optional<sw::FractureGroupPose> pose = sw::FractureBaseComponentTestAccess::makeEventGroupPose( &runtime, sw::WorldOrigin{
+    const sw::optional<sw::FractureGroupPose> pose = FractureBaseComponentTestAccess::makeEventGroupPose( &runtime, sw::WorldOrigin{
                                                                                                                             sw::double3{ 100.0, 0.0, 0.0 }
     } );
     SW_REQUIRE_TRUE( pose.has_value() );

@@ -22,15 +22,19 @@
 
 #include "shared/effects/vfx_module_math.hlsli"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw
 {
     class GameObjectManager;
     struct PhysicsFieldSample;
 
     /** @class ForceFieldSubsystem @brief 파일 머리말 참고. */
+    REFLECT( DevOnly )
     class SW_API ForceFieldSubsystem final : public ISceneSubsystem
     {
     public:
+        REFLECT_BODY( DevOnly );
         static constexpr SubsystemSimulationState kSimulationState = SubsystemSimulationState::snapshotted( 0 );
         /** @brief 이 서비스의 등록 줄입니다(`SW_SCENE_SUBSYSTEM` 가 정의한다). */
         static const SceneSubsystemRegistration& getSceneSubsystemRegistration();
@@ -86,9 +90,7 @@ namespace sw
         /** @brief 바디 · 캐릭터가 @p position 에서 받을 바람 · 충격 표본입니다(지역 필드는 뺀다). 없으면 중립입니다. */
         PhysicsFieldSample computeBodySample( const float3& position ) const;
 
-    private:
-        friend struct ForceFieldSubsystemTestAccess; ///< 테스트만 비공개 멤버를 본다
-
+    public:
         /** @brief 살아 있는 충격 하나입니다. */
         struct Impulse
         {
@@ -98,6 +100,7 @@ namespace sw
             bool                      _bPushBodies{ false }; ///< NOLINT(sw-bool-flag): 집합체다(중괄호 초기화) — 비트필드는 기본값을 둘 수 없다
         };
 
+    private:
         /** @brief 이번 프레임 목록의 원천 하나를 가리킵니다. */
         struct Source
         {
@@ -117,16 +120,20 @@ namespace sw
 
     private:
         GameObjectManager*                _pManager;
-        vector<shadermath::VFXForceField> _listForce;   ///< 이번 프레임의 지역 필드(게시자 id 순). `update` 만 바꾸므로 잠금 없이 읽는다
-        vector<Impulse>                   _listImpulse; ///< 이번 프레임의 충격. 위와 같다
-        WindSettings                      _wind;
-        float32                           _windTime; ///< 돌풍 위상의 시간(게임 초)
-        uint8                             _bHasWind       : 1;
-        uint8                             _bFieldRestored : 1; ///< `_listForce` 가 키에서 왔다(게시자가 없다). 다음 `update` 가 한 번 읽히고 그다음에 게시된 목록으로 바꾼다
+        vector<shadermath::VFXForceField> _listForce; ///< 이번 프레임의 지역 필드(게시자 id 순). `update` 만 바꾸므로 잠금 없이 읽는다
+        PROPERTY( NoSave )
+        vector<Impulse> _listImpulse; ///< 이번 프레임의 충격. 위와 같다
+        WindSettings    _wind;
+        float32         _windTime; ///< 돌풍 위상의 시간(게임 초)
+        uint8           _bHasWind       : 1;
+        uint8           _bFieldRestored : 1; ///< `_listForce` 가 키에서 왔다(게시자가 없다). 다음 `update` 가 한 번 읽히고 그다음에 게시된 목록으로 바꾼다
 
-        mutable SpinLock                                             _lock; ///< 아래 게시 칸
+        PROPERTY( NoSave )
+        mutable SpinLock _lock; ///< 아래 게시 칸
+        PROPERTY( NoSave )
         map<uint64, vector<shadermath::VFXForceField>> _mapPublished SW_GUARDED_BY( _lock );
-        vector<Impulse> _listPendingImpulse                          SW_GUARDED_BY( _lock );
-        bool _bPublishedDirty                                        SW_GUARDED_BY( _lock ); ///< NOLINT(sw-bool-flag): 잠금 아래 칸이라 `_bHasWind` 와 비트를 나누지 않는다
+        PROPERTY( NoSave )
+        vector<Impulse> _listPendingImpulse SW_GUARDED_BY( _lock );
+        bool _bPublishedDirty               SW_GUARDED_BY( _lock ); ///< NOLINT(sw-bool-flag): 잠금 아래 칸이라 `_bHasWind` 와 비트를 나누지 않는다
     };
 } // namespace sw

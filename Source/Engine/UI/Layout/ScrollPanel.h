@@ -96,8 +96,6 @@ namespace sw
         bool shouldMirrorChildrenInRightToLeft() const override { return false; }
 
     private:
-        friend struct ScrollPanelTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 오프셋을 지난 배치의 범위로 제한합니다. */
         float2 clampOffset( const float2& scrollOffset ) const;
         /**
@@ -110,12 +108,14 @@ namespace sw
         /** @brief 오프셋에 @p delta 를 더합니다(휠, 스틱). 옮겼으면 true 이며, 옮기지 않은 휠 · 스틱은 바깥 스크롤 패널이 받는다. */
         bool scrollBy( const float2& delta );
         /** @brief 지난 배치의 최대 오프셋(내용 − 보이는 크기, 음수는 0)입니다. */
+        FUNCTION( DevOnly )
         float2 getMaxScrollOffset() const;
         /**
          * @brief @p axis 의 스크롤 막대 사각형을 계산합니다(지난 배치 기준). 그 축으로 스크롤하지 않거나 넘치지 않으면 막대가 없으므로 false 입니다.
          * @details 엄지 길이는 트랙 × 보이는 크기 / 내용 크기(최소 `_minThumbLength`)이고, 위치는 (트랙 − 엄지) × 오프셋 / 최대 오프셋이다.
          */
-        [[nodiscard]] bool tryComputeScrollBar( UIOrientation axis, ScrollBarLayout& outLayout ) const;
+        [[nodiscard]] FUNCTION( DevOnly )
+        bool tryComputeScrollBar( UIOrientation axis, ScrollBarLayout& outLayout ) const;
 
     private:
         float2        _scrollOffset;    ///< 지금 오프셋입니다(UI 단위이며, 내용이 위쪽과 왼쪽으로 밀린 길이).

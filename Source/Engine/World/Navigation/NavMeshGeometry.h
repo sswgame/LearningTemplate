@@ -17,6 +17,8 @@
 #include "Engine/Base/WorldOrigin.h"
 #include "Engine/World/Navigation/NavPath.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw
 {
     struct MeshVertex;
@@ -59,9 +61,11 @@ namespace sw
     };
 
     /** @class NavMeshGeometry @brief 베이크 입력 하나입니다. 파일 머리말 참고. */
+    REFLECT( DevOnly )
     class SW_API NavMeshGeometry
     {
     public:
+        REFLECT_BODY( DevOnly );
         NavMeshGeometry();
 
         /** @brief 모두 비웁니다(원점은 그대로). */
@@ -133,8 +137,6 @@ namespace sw
         bool        isEmpty() const { return _listTriangleArea.empty(); }
 
     private:
-        friend struct NavMeshGeometryTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         void expandBounds( const float3& point );
         /**
          * @brief `_listVertex` 의 @p base 뒤에 막 붙인 정점이 모두 유한하면 경계에 넣고 true 입니다. 하나라도 NaN · 무한이면 붙인 정점을 모두 되돌리고 오류(@p pWhat 이름)를 남긴 뒤 false 입니다.
@@ -150,7 +152,8 @@ namespace sw
          * @param pFirstPoint 첫 점의 위치입니다. 점은 @p stride 바이트씩 건너 위치(float3)만 읽습니다(메시 정점 구조체를 사본 없이 그대로 넘긴다).
          * @param area 영역 번호(테이블 순서) 또는 `kNotWalkableArea` 입니다(그 삼각형 위는 걷지 않지만 막기는 합니다. 지붕과 벽이 그렇습니다).
          */
-        [[nodiscard]] bool addTriangles( const void* pFirstPoint, uint32 pointCount, uint32 stride, const uint32* pIndex, uint32 indexCount, const float4x4& world, uint8 area );
+        [[nodiscard]] FUNCTION( DevOnly )
+        bool addTrianglePoints( const void* pFirstPoint, uint32 pointCount, uint32 stride, const uint32* pIndex, uint32 indexCount, const float4x4& world, uint8 area );
 
     private:
         vector<float3>         _listVertex;

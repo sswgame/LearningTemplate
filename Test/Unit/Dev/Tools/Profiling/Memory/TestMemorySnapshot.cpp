@@ -19,15 +19,10 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Dev/Tools/Profiling/Memory/MemorySnapshotSourcesTestAccess.h"
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 namespace sw
 {
-    /** @struct CSVTableTestAccess @brief `CSVTable` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct CSVTableTestAccess
-    {
-        static string writeText( const CSVTable& self ) { return self.writeText(); }
-    };
-
     /** @struct FileUtilTestAccess @brief `FileUtil` 의 비공개 함수와 값을 테스트에 엽니다. */
     struct FileUtilTestAccess
     {
@@ -41,6 +36,14 @@ using namespace sw;
 
 namespace
 {
+    /** @struct CSVTableTestAccess @brief `CSVTable` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct CSVTableTestAccess
+    {
+        static constexpr const utf8* kWriteText = "writeText";
+
+        static string writeText( const CSVTable& self ) { return test::ReflectedMethod<string()>::call( self, kWriteText ); }
+    };
+
     /** @brief 정해 둔 줄을 내는 캐시입니다(수집이 캐시 질의만 보는지 본다). */
     class FakeMemoryAssetCache final : public AssetCacheBase
     {

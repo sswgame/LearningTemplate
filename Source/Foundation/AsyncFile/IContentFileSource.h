@@ -12,6 +12,7 @@
 #include "Core/Container/vector.h"
 
 #include "Foundation/AsyncFile/AsyncFileIOSubsystem.h"
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {
@@ -60,9 +61,11 @@ namespace sw
      * @brief 메모리에 든 파일들입니다. 테스트가 경로로 열리지 않는 소스(APK)를 흉내 낼 때 씁니다.
      * @details 채우기(`addFile`)는 소스를 걸기 전에 끝낸다 — 건 뒤에는 읽기만 하므로 잠금이 없다. 경로는 형식 경로(구분자 `/`)이고 대소문자는 가린다.
      */
+    REFLECT( DevOnly )
     class SW_API MemoryContentFileSource final : public IContentFileSource
     {
     public:
+        REFLECT_BODY( DevOnly );
         MemoryContentFileSource();
 
         AsyncFileHandle open( const DiskPath& path ) const override;
@@ -73,8 +76,7 @@ namespace sw
         AsyncReadHandle readAsync( AsyncFileIOSubsystem& io, const DiskPath& path, ByteRange range, Priority priority, AsyncReadCompleteDelegate onComplete ) const override;
 
     private:
-        friend struct MemoryContentFileSourceTestAccess; ///< 테스트만 비공개 멤버를 본다
-
+        PROPERTY( NoSave )
         map<DiskPath, shared_ptr<const vector<uint8>>> _mapFile; ///< 경로 글 순서라 나열이 실행마다 같다
     };
 } // namespace sw

@@ -33,9 +33,11 @@ namespace sw
      * @details 게임 스레드 객체다(`Material` 과 같은 규칙). 덮어쓴 텍스처 요청과 바이트 패킹도 게임 스레드가 하고, 렌더 스레드는 `updateRenderBinding` 의
      *          불변 사본과 프록시만 받는다. 예전에는 렌더 스레드의 `updateRHI` 가 이 객체를 잠금 아래에서 함께 고쳤다.
      */
+    REFLECT( DevOnly )
     class SW_API MaterialInstance final
     {
     public:
+        REFLECT_BODY( DevOnly );
         /**
          * @brief 생성 키입니다. create() 만 만들 수 있습니다.
          * @details 생성자가 이 키를 요구하므로 `make_shared<MaterialInstance>()` 도 스택의 `MaterialInstance x;` 도 컴파일되지 않는다.
@@ -133,9 +135,7 @@ namespace sw
         /** @brief 파라미터가 오버라이드됐으면 true 입니다. */
         bool isParameterOverridden( const hashed_string& name ) const;
 
-    private:
-        friend struct MaterialInstanceTestAccess; ///< 테스트만 비공개 멤버를 본다
-
+    public:
         /**
          * @struct TextureOverride
          * @brief 텍스처 덮어쓰기 하나입니다. 세터는 `_assetPath` 만 쓰고, `syncTextureOverrides` 가 요청한 것(`_acquiredPath`, `_load`)을 맞춥니다.
@@ -156,6 +156,7 @@ namespace sw
             RHITextureSRVIndex getStableSRV() const { return _load.isValid() ? _load.getOperation()->getStableSRV() : kInvalidDescriptorIndex; }
         };
 
+    private:
         /** @brief 값 덮어쓰기의 모양입니다. 스칼라 · 벡터는 이진으로 들고 글은 조회 때만 만든다. */
         ENUM()
         enum class ValueType : uint8
@@ -166,6 +167,7 @@ namespace sw
             LinearColor, ///< `setLinearColorParameter`. 네 칸이고 sRGB 를 풀지 않는다
         };
 
+    public:
         /**
          * @struct ValueOverride
          * @brief 값 덮어쓰기 하나입니다.
@@ -185,6 +187,7 @@ namespace sw
             string makeText() const;
         };
 
+    private:
         /** @brief 부모의 @p name 칸이 정적 종류(키워드를 내는 칸)면 오류를 남기고 true 입니다 — 값 API 가 거절한다. */
         bool rejectStaticValue( const hashed_string& name ) const;
         /** @brief 이름의 값 덮어쓰기입니다. 없으면 nullptr 입니다. */
@@ -194,6 +197,7 @@ namespace sw
         /** @brief float 덮어쓰기를 씁니다. 같은 모양의 같은 값(비트)이면 사본을 낡게 하지 않는다 — 틱마다 값을 쓰는 물 · 식생이 값이 그대로일 때 사본을 다시 만들지 않는다. */
         void assignFloats( const hashed_string& name, ValueType type, const float32* pValue, uint32 count );
         /** @brief 덮어쓰기가 바뀌었다 — 다음 `updateRenderBinding` 이 사본을 다시 만들고, 렌더 값의 전역 번호가 오른다(`MaterialRenderVersion`). */
+        FUNCTION( DevOnly )
         void markRenderDirty() { _overrideRevision.bump( this ); }
         /** @brief 부모 바이트에 모든 덮어쓰기를 패킹하고 텍스처 슬롯을 채운 새 사본을 만듭니다(`updateRenderBinding` — 부모 값 · 배치 · 텍스처 · 덮어쓰기 목록이 바뀌었을 때). */
         void rebuildRenderData( IRHIDevice* pDevice );
@@ -227,6 +231,7 @@ namespace sw
         /** @brief `enableKeyword` · `disableKeyword` 의 본문입니다. */
         [[nodiscard]] bool setRuntimeSwitch( const hashed_string& keyword, bool bEnabled );
         /** @brief 로그에 적을 부모 이름입니다(부모가 없으면 `<none>`). */
+        FUNCTION( DevOnly )
         string_view getParentName() const;
         /** @brief 변경 기록에 적을 지금 값의 글입니다(덮어쓴 값, 없으면 부모 값). `ScopedMaterialChange` 가 기록 중일 때만 부른다. */
         [[nodiscard]] string describeValue( MaterialChangeType type, const hashed_string& name ) const;
@@ -241,8 +246,11 @@ namespace sw
     private:
         Material* _pParentMaterial;
 
-        vector<ValueOverride>             _listValueOverride;
-        vector<TextureOverride>           _listTextureOverride;
+        PROPERTY( NoSave )
+        vector<ValueOverride> _listValueOverride;
+        PROPERTY( NoSave )
+        vector<TextureOverride> _listTextureOverride;
+        PROPERTY( NoSave )
         vector<pair<hashed_string, bool>> _listKeywordOverride; ///< 덮은 런타임 스위치(부모 스위치 이름, 켬)
 
         /** @brief 렌더 스레드 쪽 객체(인스턴스 상수 버퍼)입니다. 렌더 스레드만 고친다. */
@@ -260,11 +268,13 @@ namespace sw
         /** @brief 텍스처 덮어쓰기를 빌린 디바이스입니다. 반환할 때 씁니다(디바이스가 죽으면 clearRHI 가 비웁니다). */
         IRHIDevice* _pTextureDevice;
 
+        PROPERTY( NoSave )
         mutable MaterialDefineCache _defineCache;
         mutable uint64              _parentPermutationHash;
         mutable uint32              _parentLoadGeneration; ///< 정의를 만들 때의 부모 `getLoadGeneration()`. 다르면 부모를 다시 읽은 것이라 정의를 다시 만든다
-        uint8                       _bRebuildAll  : 1;     ///< 값 하나가 아니라 목록 · 텍스처가 바뀌었다 — 다음 사본은 부모 바이트에서 통째로 짓는다
-        [[maybe_unused]] uint8      _instReserved : 7;
+        PROPERTY( NoSave )
+        uint8                  _bRebuildAll  : 1; ///< 값 하나가 아니라 목록 · 텍스처가 바뀌었다 — 다음 사본은 부모 바이트에서 통째로 짓는다
+        [[maybe_unused]] uint8 _instReserved : 7;
 
         /** @brief 디바이스 수명 통보를 받아 위 `releaseRHI` · `clearRHI` 로 넘긴다(상속 대신 멤버 — 이 헤더가 RHI 를 include 하지 않는다). 마지막 멤버라 먼저 사라진다. */
         unique_ptr<RHIRenderResourceHook<MaterialInstance>> _renderResourceHook;

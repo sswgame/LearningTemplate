@@ -11,15 +11,7 @@
 #include "Engine/World/Physics/Component/RigidBodyComponent.h"
 
 #include "Framework/TestCaseRegistration.h"
-
-namespace sw
-{
-    /** @struct CharacterControllerComponentTestAccess @brief `CharacterControllerComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct CharacterControllerComponentTestAccess
-    {
-        static float3 getUpDirection( const CharacterControllerComponent& self ) { return self.getUpDirection(); }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestCharacterCommandStore )
 
@@ -27,6 +19,14 @@ using namespace sw;
 
 namespace
 {
+    /** @struct CharacterControllerComponentTestAccess @brief `CharacterControllerComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct CharacterControllerComponentTestAccess
+    {
+        static constexpr const utf8* kGetUpDirection = "getUpDirection";
+
+        static float3 getUpDirection( const CharacterControllerComponent& self ) { return test::ReflectedMethod<float3()>::call( self, kGetUpDirection ); }
+    };
+
     struct CharacterCommandStoreTestInternal
     {
         static constexpr float32 kFrame = 1.0f / 60.0f;

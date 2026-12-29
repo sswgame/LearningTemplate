@@ -21,6 +21,7 @@
 #include "Engine/UI/WidgetTree/WidgetNavigation.h"
 
 #include "Foundation/Reflection/ReflectionEnumMacros.h"
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {
@@ -54,9 +55,11 @@ namespace sw
      *          UI 가 사용한 액션의 물리 입력은 뗄 때까지 소비된 입력이다. 텍스트 입력 위젯이 포커스를 가지면 키보드 포커스 `UI` 를 잡고, 그동안 UI 액션은 Back 과 Tab 만 받는다.
      *          글자 콜백을 자기 주소로 등록하므로 옮기거나 복사하지 않는다.
      */
+    REFLECT( DevOnly )
     class SW_API UIInputRouter
     {
     public:
+        REFLECT_BODY( DevOnly );
         UIInputRouter();
         ~UIInputRouter();
         UIInputRouter( const UIInputRouter& )            = delete;
@@ -124,8 +127,6 @@ namespace sw
         InputMap* getUIInputMap() const { return _uiInputMap.get(); }
 
     private:
-        friend struct UIInputRouterTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 탐색 액션 하나를 처리합니다. 포커스 경로에 먼저 보내고, 아무도 소비하지 않으면 포커스를 옮깁니다. 사용했으면 true 입니다. */
         bool handleNavigation( UIScreen& screen, const hashed_string& action, UINavigationDirection direction );
         /** @brief 스틱 탐색을 처리합니다. 크게 기울이면 큰 축 방향으로 한 번 이동하고, 그 뒤 탐색 반복 간격으로 반복합니다. */
@@ -154,7 +155,8 @@ namespace sw
         /** @brief @p inputMap 의 액션 @p action 이 지금 쓰는 물리 입력을 소비합니다. */
         void consumeAction( const InputMap& inputMap, const hashed_string& action );
         /** @brief 원시 이벤트 하나가 가리키는 입력 방식입니다. 입력 방식과 무관한 이벤트(@p settings 의 `_uiNavigationAxisMagnitude` 아래인 스틱 떨림 포함)면 false 입니다. */
-        [[nodiscard]] static bool tryGetInputMode( const RawInputEvent& rawEvent, const InputSettings& settings, UIInputMode& outMode );
+        [[nodiscard]] FUNCTION( DevOnly )
+        static bool tryGetInputMode( const RawInputEvent& rawEvent, const InputSettings& settings, UIInputMode& outMode );
 
     private:
         UIFocusManager               _focus;

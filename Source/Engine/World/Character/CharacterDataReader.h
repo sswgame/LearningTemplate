@@ -15,6 +15,7 @@
 #include "Engine/Data/Content/AssetID.h"
 #include "Engine/Data/Serialization/XML/XMLFields.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
 #include "Foundation/Reflection/ReflectionValidation.h"
 
 #include <initializer_list>
@@ -70,9 +71,11 @@ namespace sw
      * @details 값은 리플렉션 스키마(`readProperties`)로만 읽는다 — 속성을 손으로 읽는 입구는 없다. 오류는 이 읽개의 문맥(`getIssues`)에 쌓이고,
      *          하나라도 있으면 `finish` 가 실패해 로드가 멈춘다.
      */
+    REFLECT( DevOnly )
     class SW_API CharacterDataReader
     {
     public:
+        REFLECT_BODY( DevOnly );
         explicit CharacterDataReader( string_view sourceName );
 
         /**
@@ -169,8 +172,6 @@ namespace sw
         static string formatNameList( const vector<hashed_string>& listName );
 
     private:
-        friend struct CharacterDataReaderTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief `loadStaged` 의 몸통을 템플릿 밖에 두려고 읽기 함수를 지운 꼴입니다(`XMLDocument` 는 .cpp 에서만 본다). */
         using RootReadFunction = void ( * )( const void* pRead, const XMLNode& root, CharacterDataReader& reader );
         template <typename TReadRoot>
@@ -189,7 +190,8 @@ namespace sw
          * @brief 문서를 텍스트에서 파싱하고 루트 원소를 찾습니다. 실패하면 오류를 남기고 false 입니다.
          * @param pRootName 루트 원소 이름입니다(대소문자 무시).
          */
-        [[nodiscard]] bool parseRoot( XMLDocument& outDocument, string_view xmlText, const utf8* pRootName, XMLNode& outRoot );
+        [[nodiscard]] FUNCTION( DevOnly )
+        bool parseRoot( XMLDocument& outDocument, string_view xmlText, const utf8* pRootName, XMLNode& outRoot );
 
     private:
         ValidationContext _issues; ///< 모은 오류. 출처 이름(읽는 파일)을 들고 `report` 가 줄마다 붙인다

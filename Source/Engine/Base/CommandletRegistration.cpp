@@ -89,7 +89,7 @@ namespace sw
         return selectAndRun( getEntries().getItems(), context, CommandletLeakBaseline::Capture );
     }
 
-    CommandletContent CommandletRegistration::findRequiredContent( span<const CommandletRegistration* const> listRegistration, const CommandLine& commandLine )
+    CommandletContent CommandletRegistration::findRequiredContentIn( span<const CommandletRegistration* const> listRegistration, const CommandLine& commandLine )
     {
         for ( const CommandletRegistration* pTask : listRegistration )
         {
@@ -101,6 +101,6 @@ namespace sw
 
     CommandletContent CommandletRegistration::findRequiredContent( const CommandLine& commandLine )
     {
-        return findRequiredContent( getEntries().getItems(), commandLine );
+        return findRequiredContentIn( getEntries().getItems(), commandLine );
     }
 } // namespace sw

@@ -99,8 +99,6 @@ namespace sw
         static constexpr uint32 kMaxIterationCount = 32;
 
     private:
-        friend struct ClothComponentTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 이 오브젝트부터 조상으로 올라가 처음 만난 스켈레탈 메시입니다(본 · LOD 등급을 읽는다). 없으면 nullptr 입니다. */
         const SkeletalMeshComponent* findSkeletalMesh() const;
         /** @brief 이 오브젝트부터 조상으로 올라가 처음 만난 스켈레탈 메시의 본 @p boneName 의 월드 행렬입니다. 없으면 false 입니다. */
@@ -145,10 +143,13 @@ namespace sw
         /** @brief 윗변 열 @p column 의 고정 정점이 따를 뼈 가중입니다(뼈 i 는 열 비율 i / (뼈 수 - 1) 자리, 이웃한 두 뼈 사이를 선형으로). 본이 둘 이상일 때만 뜻이 있습니다. */
         void computePinSkinWeights( uint32 column, PhysicsSoftBodySkinnedVertex& outSkinned ) const;
         /** @brief LOD 등급 @p lodGrade 에서 천을 시뮬레이션하는지입니다(`_maxLOD` 가 음수면 모든 등급). */
+        FUNCTION( DevOnly )
         bool isSimulatedAtLOD( uint8 lodGrade ) const { return _maxLOD < 0 || static_cast<int32>( lodGrade ) <= _maxLOD; }
         /** @brief LOD 등급 @p lodGrade 의 반복 수입니다. 등급 0 은 `_iterationCount`, 등급 g 는 `_listLODIterationCount[g - 1]`(목록 끝을 넘으면 마지막 값)이고 1..32 로 자릅니다. */
+        FUNCTION( DevOnly )
         uint32 computeLODIterationCount( uint8 lodGrade ) const;
         /** @brief 천을 내린 LOD 에서 쓰는 정점입니다 — 격자의 쉬는 자세(`makeSoftBodyDesc` 의 정점)를 월드 자세 @p position · @p rotation 으로 옮긴 것(`getVertices` 순서)입니다. */
+        FUNCTION( DevOnly )
         void makeRestVertices( const float3& position, const quaternion& rotation, vector<float3>& outListVertex ) const;
 
     private:

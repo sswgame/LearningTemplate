@@ -7,15 +7,7 @@
 #include "Engine/UI/Widget/TextWidget.h"
 
 #include "Framework/TestCaseRegistration.h"
-
-namespace sw
-{
-    /** @struct KeyRebindScreenTestAccess @brief `KeyRebindScreen` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct KeyRebindScreenTestAccess
-    {
-        static bool validateWidgets( const KeyRebindScreen& self ) { return self.validateWidgets(); }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestKeyRebindScreen )
 
@@ -23,6 +15,14 @@ using namespace sw;
 
 namespace
 {
+    /** @struct KeyRebindScreenTestAccess @brief `KeyRebindScreen` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct KeyRebindScreenTestAccess
+    {
+        static constexpr const utf8* kValidateWidgets = "validateWidgets";
+
+        static bool validateWidgets( const KeyRebindScreen& self ) { return test::ReflectedMethod<bool()>::call( self, kValidateWidgets ); }
+    };
+
     struct KeyRebindScreenTestUtil
     {
         /** @brief 창이 찾는 위젯 가운데 @p skipped 만 뺀 문서를 만듭니다. */

@@ -115,15 +115,14 @@ namespace sw
         /** @brief 계정의 출시 버킷(0..9999)입니다. `isFeatureEnabled` 가 비율과 비교합니다. */
         static int32 computeRolloutBucket( string_view flag, uint64 accountID );
 
-    private:
-        friend struct RemoteConfigTestAccess; ///< 테스트만 비공개 멤버를 본다
-
+    public:
         struct Entry
         {
             RemoteConfigValue _value{};
             uint64            _version{ 0 };
         };
 
+    private:
         const Entry* findEntry( string_view key, RemoteConfigValueType type ) const;
         void         computeSnapshotHash();
         void         onReloadCompleted( ServiceStoreResult result, bool bCancelled, map<string, Entry>& inoutMapEntry );
@@ -134,15 +133,19 @@ namespace sw
         static ServiceStoreRead<uint64> writeValue( IServiceStoreConnection& connection, const string& key, const RemoteConfigValue& value, const ServiceAuditEntry& audit,
                                                     uint64 expectedVersion );
 
+        FUNCTION( DevOnly )
         static bool isValidKey( string_view key );
 
     private:
+        PROPERTY( NoSave )
         map<string, Entry> _mapEntry;
         map<string, Entry> _mapSetDuringReload; ///< 다시 읽기를 맡긴 뒤 끝난 바꾸기. 늦게 끝난 다시 읽기가 이 서버의 새 값을 옛 값으로 덮지 않게 키마다 버전이 높은 쪽을 남긴다
         uint64             _snapshotHash;
         PROPERTY( NoSave )
-        ServiceStoreTracker    _store; ///< 저장소에 맡긴 일의 앞이다(`requestReload` · `submitSet` 이 넘긴 저장소). 테스트만 개발 구성 칸으로 읽는다
-        ServiceStoreResult     _lastReloadResult;
+        ServiceStoreTracker _store; ///< 저장소에 맡긴 일의 앞이다(`requestReload` · `submitSet` 이 넘긴 저장소). 테스트만 개발 구성 칸으로 읽는다
+        PROPERTY( NoSave )
+        ServiceStoreResult _lastReloadResult;
+        PROPERTY( NoSave )
         ServiceStoreResult     _lastSetResult;
         uint8                  _bReloadInFlight : 1; ///< 맡긴 다시 읽기의 완료가 아직 오지 않았다
         [[maybe_unused]] uint8 _reserved        : 7;

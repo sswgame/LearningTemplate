@@ -6,6 +6,8 @@
 #include "Editor/Viewport/EditorViewportVisualizer.h"
 #include "Editor/Viewport/Model/Visualizer/EditorVisualizerDrawList.h"
 
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
+
 #if defined( SW_SHIPPING )
     #error "EditorVisualizerDrawListTestAccess.h is test-only"
 #endif
@@ -15,7 +17,10 @@ namespace sw::editor
     /** @struct EditorVisualizerDrawListTestAccess @brief `EditorVisualizerDrawList` 의 비공개 함수와 값을 테스트에 엽니다. */
     struct EditorVisualizerDrawListTestAccess
     {
-        static void clear( EditorVisualizerDrawList& self ) { self.clear(); }
-        static void gatherOne( EditorVisualizerDrawList& self, uint32 slot, EditorVisualizerRetainedShapes::GatherFunction pGather, const EditorViewportVisualizerArgs& args ) { self.gatherOne( slot, pGather, args ); }
+        static constexpr const utf8* kClear = "clear";
+        static constexpr const utf8* kGatherOne = "gatherOne";
+
+        static void clear( EditorVisualizerDrawList& self ) { test::ReflectedMethod<void()>::call( self, kClear ); }
+        static void gatherOne( EditorVisualizerDrawList& self, uint32 slot, EditorVisualizerRetainedShapes::GatherFunction pGather, const EditorViewportVisualizerArgs& args ) { test::ReflectedMethod<void( uint32, EditorVisualizerRetainedShapes::GatherFunction, const EditorViewportVisualizerArgs& )>::call( self, kGatherOne, slot, pGather, args ); }
     };
 } // namespace sw::editor

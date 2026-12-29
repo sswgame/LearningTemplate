@@ -5,19 +5,22 @@
 #include "Game/Framework/Runtime/Character/Camera/GroupCameraComponent.h"
 
 #include "Framework/TestCaseRegistration.h"
-
-namespace sw
-{
-    /** @struct GroupCameraComponentTestAccess @brief `GroupCameraComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct GroupCameraComponentTestAccess
-    {
-        static optional<GroupFraming> computeFraming( const vector<float3>& listPosition, float32 freeExtent, float32 zoomPerMeter, float32 maxZoom ) { return GroupCameraComponent::computeFraming( listPosition, freeExtent, zoomPerMeter, maxZoom ); }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestGroupCamera )
 
 using namespace sw;
+
+namespace
+{
+    /** @struct GroupCameraComponentTestAccess @brief `GroupCameraComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct GroupCameraComponentTestAccess
+    {
+        static constexpr const utf8* kComputeFraming = "computeFraming";
+
+        static optional<GroupFraming> computeFraming( const vector<float3>& listPosition, float32 freeExtent, float32 zoomPerMeter, float32 maxZoom ) { return test::ReflectedMethod<optional<GroupFraming>( const vector<float3>&, float32, float32, float32 )>::callStatic<GroupCameraComponent>( kComputeFraming, listPosition, freeExtent, zoomPerMeter, maxZoom ); }
+    };
+} // namespace
 
 SW_TEST_CASE( GroupCameraTest, BacksOffOnlyWhenPlayersSpread )
 {

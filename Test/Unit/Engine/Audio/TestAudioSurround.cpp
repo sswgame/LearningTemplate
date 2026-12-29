@@ -14,26 +14,29 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Audio/AudioSubsystemTestAccess.h"
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
-namespace sw
+SW_TEST_FILE_BEGIN( TestAudioSurround )
+using namespace sw;
+
+namespace
 {
     /** @struct AudioPCMTestAccess @brief `AudioPCM` 의 비공개 함수와 값을 테스트에 엽니다. */
     struct AudioPCMTestAccess
     {
-        static bool decodeWAV( const uint8* pBytes, size_t byteCount, AudioPCM& outPCM ) { return AudioPCM::decodeWAV( pBytes, byteCount, outPCM ); }
+        static constexpr const utf8* kDecodeWAV = "decodeWAV";
+
+        static bool decodeWAV( const uint8* pBytes, size_t byteCount, AudioPCM& outPCM ) { return test::ReflectedMethod<bool( const uint8*, size_t, AudioPCM& )>::callStatic<AudioPCM>( kDecodeWAV, pBytes, byteCount, outPCM ); }
     };
 
     /** @struct AudioBinauralFilterTestAccess @brief `AudioBinauralFilter` 의 비공개 함수와 값을 테스트에 엽니다. */
     struct AudioBinauralFilterTestAccess
     {
-        static float32 computeDelayFrames( float32 incidenceRadians ) { return AudioBinauralFilter::computeDelayFrames( incidenceRadians ); }
+        static constexpr const utf8* kComputeDelayFrames = "computeDelayFrames";
+
+        static float32 computeDelayFrames( float32 incidenceRadians ) { return test::ReflectedMethod<float32( float32 )>::callStatic<AudioBinauralFilter>( kComputeDelayFrames, incidenceRadians ); }
     };
-} // namespace sw
 
-SW_TEST_FILE_BEGIN( TestAudioSurround )
-
-namespace
-{
     struct AudioSurroundTestInternal
     {
         /** @brief 앞 기준 방위 @p degrees(오른쪽 +)의 점 음원 방향입니다. */
@@ -198,7 +201,7 @@ SW_TEST_CASE( AudioSurroundTest, MultichannelClipKeepsTheCenterChannel )
     sw::AudioPCM::encodeWAVFloat32( listSample.data(), kFrameCount, 6, sw::AudioChannelLayoutInfo::getChannelMask( sw::AudioChannelLayout::Surround51 ),
                                     sw::AudioBlockView::kSampleRate, bytes );
     sw::AudioPCM pcm;
-    SW_REQUIRE_TRUE( sw::AudioPCMTestAccess::decodeWAV( bytes.data(), bytes.size(), pcm ) );
+    SW_REQUIRE_TRUE( AudioPCMTestAccess::decodeWAV( bytes.data(), bytes.size(), pcm ) );
     SW_EXPECT_EQUAL( 6u, static_cast<uint32>( pcm._channelCount ) );
     sw::AudioClipData clip;
     SW_REQUIRE_TRUE( sw::AudioClipData::convertPCM( pcm, clip ) );
@@ -261,7 +264,7 @@ SW_TEST_CASE( AudioSurroundTest, BinauralDelaysAndShadowsTheFarEar )
     SW_EXPECT_EQUAL( 0u, rightPeak );
     SW_EXPECT_TRUE( 30u <= leftPeak && leftPeak <= 33u );
     SW_EXPECT_TRUE( sw::MathUtil::abs( arrLeft[leftPeak] ) < sw::MathUtil::abs( arrRight[rightPeak] ) ); // 그림자 쪽 귀는 순간 응답이 작다
-    SW_EXPECT_NEAR( sw::AudioBinauralFilterTestAccess::computeDelayFrames( sw::MathUtil::kPi ), 0.0875f / 343.0f * ( 1.0f + sw::MathUtil::kHalfPi ) * 48000.0f, 1e-3f );
+    SW_EXPECT_NEAR( AudioBinauralFilterTestAccess::computeDelayFrames( sw::MathUtil::kPi ), 0.0875f / 343.0f * ( 1.0f + sw::MathUtil::kHalfPi ) * 48000.0f, 1e-3f );
 
     sw::AudioBinauralFilter front;
     front.setDirection( AudioSurroundTestInternal::makeAzimuth( 0.0f ) );

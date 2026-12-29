@@ -7,6 +7,9 @@
 
 #include "Game/Framework/Runtime/Gameplay/Gimmick/GimmickComponent.h"
 
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
+
 #if defined( SW_SHIPPING )
     #error "GimmickComponentTestAccess.h is test-only"
 #endif
@@ -16,7 +19,10 @@ namespace sw
     /** @struct GimmickComponentTestAccess @brief `GimmickComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
     struct GimmickComponentTestAccess
     {
-        static optional<int32> findNode( const GimmickComponent& self, const hashed_string& id ) { return self._circuit.findNode( id ); }
-        static bool            rebuild( GimmickComponent& self ) { return self.rebuild(); }
+        static constexpr const utf8* kCircuitField = "_circuit";
+        static constexpr const utf8* kRebuild = "rebuild";
+
+        static optional<int32> findNode( const GimmickComponent& self, const hashed_string& id ) { return test::ReflectedFieldRead::readReference<Gimmick>( self, kCircuitField ).findNode( id ); }
+        static bool            rebuild( GimmickComponent& self ) { return test::ReflectedMethod<bool()>::call( self, kRebuild ); }
     };
 } // namespace sw

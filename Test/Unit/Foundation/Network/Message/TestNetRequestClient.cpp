@@ -18,19 +18,7 @@
 #include "Unit/Core/Log/LogContextTestAccess.h"
 #include "Unit/Foundation/Network/LoopbackStreamNetwork.h"
 #include "Unit/Foundation/Network/Message/StreamEndpointPair.h"
-
-namespace sw
-{
-    /** @struct NetRequestClientTestAccess @brief `NetRequestClient` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct NetRequestClientTestAccess
-    {
-        static int32 getPendingCount( const NetRequestClient& self )
-        {
-            ScopedLock<mutex> lock{ self._mutex };
-            return static_cast<int32>( self._mapPending.size() );
-        }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
 SW_TEST_FILE_BEGIN( TestNetRequestClient )
 
@@ -41,6 +29,19 @@ using namespace sw;
 
 namespace
 {
+    /** @struct NetRequestClientTestAccess @brief `NetRequestClient` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct NetRequestClientTestAccess
+    {
+        static constexpr const utf8* kMutexField = "_mutex";
+        static constexpr const utf8* kMapPendingField = "_mapPending";
+
+        static int32 getPendingCount( const NetRequestClient& self )
+        {
+            ScopedLock<mutex> lock{ const_cast<mutex&>( test::ReflectedFieldRead::readReference<mutex>( self, kMutexField ) ) };
+            return static_cast<int32>( test::ReflectedFieldRead::readReference<unordered_map<uint64, NetRequestClient::Pending>>( self, kMapPendingField ).size() );
+        }
+    };
+
     struct RequestFixture;
 
     /** @brief `RequestFixture::makeLog` 만 만든다 — 테스트 지역 변수로 둔 기록은 fixture 보다 먼저 죽어, 연결 닫힘이 부르는 콜백이 죽은 기록에 썼다. */

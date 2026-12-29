@@ -9,19 +9,9 @@
 #include "Game/Samples/Hub/Network/HubPawnReplicationComponent.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 #include <limits>
-
-namespace sw
-{
-    /** @struct HubPawnReplicationComponentTestAccess @brief `HubPawnReplicationComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct HubPawnReplicationComponentTestAccess
-    {
-        static HubPawnState toLocalState( const WorldOrigin& origin, const HubPawnState& state ) { return HubPawnReplicationComponent::toLocalState( origin, state ); }
-        static HubPawnState toAbsoluteState( const WorldOrigin& origin, const HubPawnState& state ) { return HubPawnReplicationComponent::toAbsoluteState( origin, state ); }
-        static bool         isClose( const HubPawnState& left, const HubPawnState& right, float32 tolerance ) { return HubPawnReplicationComponent::isClose( left, right, tolerance ); }
-    };
-} // namespace sw
 
 SW_TEST_FILE_BEGIN( TestHubPawnState )
 
@@ -29,6 +19,18 @@ using namespace sw;
 
 namespace
 {
+    /** @struct HubPawnReplicationComponentTestAccess @brief `HubPawnReplicationComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct HubPawnReplicationComponentTestAccess
+    {
+        static constexpr const utf8* kToLocalState = "toLocalState";
+        static constexpr const utf8* kToAbsoluteState = "toAbsoluteState";
+        static constexpr const utf8* kIsClose = "isClose";
+
+        static HubPawnState toLocalState( const WorldOrigin& origin, const HubPawnState& state ) { return test::ReflectedMethod<HubPawnState( const WorldOrigin&, const HubPawnState& )>::callStatic<HubPawnReplicationComponent>( kToLocalState, origin, state ); }
+        static HubPawnState toAbsoluteState( const WorldOrigin& origin, const HubPawnState& state ) { return test::ReflectedMethod<HubPawnState( const WorldOrigin&, const HubPawnState& )>::callStatic<HubPawnReplicationComponent>( kToAbsoluteState, origin, state ); }
+        static bool         isClose( const HubPawnState& left, const HubPawnState& right, float32 tolerance ) { return test::ReflectedMethod<bool( const HubPawnState&, const HubPawnState&, float32 )>::callStatic<HubPawnReplicationComponent>( kIsClose, left, right, tolerance ); }
+    };
+
     HubPawnState makeRidingState()
     {
         HubPawnState state;

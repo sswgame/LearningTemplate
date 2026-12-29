@@ -19,6 +19,8 @@
 #include "Core/Subsystem/Subsystem.h"
 #include "Core/Subsystem/SubsystemSlot.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw
 {
     class GameObjectManager;
@@ -33,8 +35,10 @@ namespace sw
     };
 
     /** @brief 오브젝트 하나의 해시입니다(이름 + 활성 + 컴포넌트 상태). 어긋난 틱에서 어느 오브젝트가 다른지 짚는 데 씁니다. */
+    REFLECT( DevOnly )
     struct SW_API GameObjectHash
     {
+        REFLECT_BODY( DevOnly );
         string _name{};
         uint64 _hash{ 0 };
 
@@ -86,10 +90,9 @@ namespace sw
         [[nodiscard]] static bool tryGetDifferingFromDigest( const vector<uint8>& digest, const vector<GameObjectHash>& listObject, vector<string>& outListName );
 
     private:
-        friend struct GameObjectHashTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief `writeObjectReport` 의 글을 되읽습니다. 형식이 다른 줄이 하나라도 있으면 목록을 비우고 false 입니다(다른 글을 오브젝트 목록으로 받지 않는다). */
-        [[nodiscard]] static bool parseObjectReport( string_view text, vector<GameObjectHash>& outListObject );
+        [[nodiscard]] FUNCTION( DevOnly )
+        static bool parseObjectReport( string_view text, vector<GameObjectHash>& outListObject );
     };
 
     /**
@@ -119,9 +122,11 @@ namespace sw
      *          씬 해시 줄(기본) 말고 키트가 이름 붙은 줄(`registerChannel`)을 더한다 — 줄마다 같은 용량의 링이고 샘플 형식 · 비교(`tryGetFirstDivergence`)가 같다.
      *          이름 붙은 줄은 구독이 풀려도(키트 종료) 이력을 남긴다. 같은 이름으로 다시 등록하면 그 줄을 이어 쓴다.
      */
+    REFLECT( DevOnly )
     class SW_API StateHashHistorySubsystem final : public Subsystem
     {
     public:
+        REFLECT_BODY( DevOnly );
         static constexpr SubsystemSimulationState kSimulationState = SubsystemSimulationState::presentation(); ///< 키에 싣지 않는다: 진단 해시 기록
         SW_SUBSYSTEM_NAME( "StateHashHistorySubsystem", MemoryTag::Scene );
         /** @brief 이름 붙은 줄의 상한입니다(풀린 줄도 센다). 넘으면 등록을 거절합니다. */
@@ -181,8 +186,6 @@ namespace sw
         [[nodiscard]] static bool tryParseReportLine( string_view line, vector<StateHashSample>& outListSample );
 
     private:
-        friend struct StateHashHistorySubsystemTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 링 버퍼 하나입니다(틱 오름차순으로 쌓이고 가득 차면 가장 오래된 칸부터 덮는다). 용량은 이력이 정한다(`setCapacity`). */
         using Ring = RingBuffer<StateHashSample, kRingDynamicCapacity>;
 
@@ -199,8 +202,10 @@ namespace sw
         /** @brief 이름 붙은 줄의 링입니다(@p name 이 `kSceneChannelName` 이면 씬 줄). 없으면 nullptr 입니다. */
         const Ring* findRing( string_view name ) const;
         /** @brief 등록된 제공자마다 호스트 틱 @p hostTick 의 샘플을 받아 자기 줄에 남깁니다(`recordActiveScene` 이 씬 해시 뒤에 부른다). 켜져 있지 않으면 아무 일도 없습니다. */
+        FUNCTION( DevOnly )
         void recordChannels( uint64 hostTick );
         /** @brief 틱 하나를 남깁니다. 가득 차면 가장 오래된 것을 덮습니다. 켜져 있지 않으면 아무 일도 없습니다. */
+        FUNCTION( DevOnly )
         void record( uint64 tick, uint64 hash );
 
     private:

@@ -235,7 +235,7 @@ namespace sw
         {
             unique_ptr<T> pAttributeSet = make_unique<T>();
             T*            pRaw          = pAttributeSet.get();
-            return addAttributeSet( unique_ptr<AttributeSet>( std::move( pAttributeSet ) ) ) != nullptr ? pRaw : nullptr;
+            return attachAttributeSet( unique_ptr<AttributeSet>( std::move( pAttributeSet ) ) ) != nullptr ? pRaw : nullptr;
         }
         /** @brief 붙은 어트리뷰트 세트 목록입니다(붙인 순서). */
         const vector<unique_ptr<AttributeSet>>& getAttributeSets() const { return _listAttributeSet; }
@@ -439,8 +439,6 @@ namespace sw
         void onUnregister( GameObjectManager& manager ) override;
 
     private:
-        friend struct AbilitySystemComponentTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 부여된 어빌리티 하나입니다(언리얼의 `FGameplayAbilitySpec` 에 해당). 주소가 바뀌지 않도록 `unique_ptr` 로 보관한다. */
         struct AbilitySpec
         {
@@ -605,10 +603,13 @@ namespace sw
         /** @brief 모든 어빌리티를 제거합니다. */
         void clearAllAbilities();
         /** @brief 시간을 @p deltaTime 만큼 진행합니다. 주기 이펙트 실행, 지속 이펙트 만료, 어빌리티와 작업의 틱을 처리합니다. 0 이하이면 아무것도 하지 않습니다. */
+        FUNCTION( DevOnly )
         void advanceTime( GameSeconds frameTime );
         /** @brief 어트리뷰트 세트를 붙입니다. 다른 세트와 이름이 겹치는 어트리뷰트는 먼저 붙은 쪽이 우선하고, 경고를 남깁니다. 값이 빠진 세트면 오류를 남기고 nullptr 입니다. */
-        AttributeSet* addAttributeSet( unique_ptr<AttributeSet> pAttributeSet );
+        FUNCTION( DevOnly )
+        AttributeSet* attachAttributeSet( unique_ptr<AttributeSet> pAttributeSet );
         /** @brief 어트리뷰트 @p name 을 가진 세트입니다. 없으면 nullptr 입니다. */
+        FUNCTION( DevOnly )
         AttributeSet* findAttributeSetFor( const hashed_string& name ) const;
         /**
          * @brief 무적 태그("State.Invulnerable")입니다. 주인이 이 태그를 가진 동안 체력 어트리뷰트의 base 는 내려가지 않습니다.
@@ -617,17 +618,22 @@ namespace sw
          *          이펙트가 부여 태그로 주면 무적 시간(구르기 · 부활 직후)이고, 치트(`cheat.god`)는 이펙트 없는 태그로 단다(언리얼 Lyra 의
          *          `Cheat.GodMode`, `Gameplay.DamageImmunity` 에 해당한다).
          */
+        FUNCTION( DevOnly )
         static TagID getInvulnerableTag();
         /** @brief 적용된 이펙트의 스택 수입니다. 없으면 0 입니다. */
+        FUNCTION( DevOnly )
         int32 getActiveEffectStackCount( ActiveEffectHandle handle ) const;
         /**
          * @brief 어빌리티를 줍니다(언리얼 `GiveAbility`). 설정에 `_bActivateOnGranted` 가 있으면 바로 발동을 시도합니다.
          * @param inputID `abilityInputPressed` 로 발동할 번호(`AbilitySpecHandle::kNoInputID` 면 입력 없음)
          */
-        AbilitySpecHandle giveAbility( unique_ptr<Ability> pAbility, int32 level = 1, int32 inputID = AbilitySpecHandle::kNoInputID );
+        FUNCTION( DevOnly )
+        AbilitySpecHandle giveAbility( unique_ptr<Ability>&& pAbility, int32 level = 1, int32 inputID = AbilitySpecHandle::kNoInputID );
         /** @brief 어빌리티를 제거합니다. 실행 중이면 취소한 뒤 제거합니다. */
+        FUNCTION( DevOnly )
         bool clearAbility( AbilitySpecHandle handle );
         /** @brief 어빌리티 태그가 @p tags 와 일치하는 실행 중 어빌리티를 취소합니다. @p pIgnore 는 취소하지 않습니다. */
+        FUNCTION( DevOnly )
         void cancelAbilitiesWithTags( const TagContainer& tags, const Ability* pIgnore = nullptr );
 
     private:

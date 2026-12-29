@@ -14,6 +14,8 @@ namespace sw
 {
     struct EconomyServiceTestAccess
     {
+        static constexpr const utf8* kUpdate = "update";
+
         static constexpr const utf8* kRequestLedgerAudit     = "requestLedgerAudit";
         static constexpr const utf8* kLastAuditBalancedField = "_bLastAuditBalanced";
 
@@ -22,6 +24,6 @@ namespace sw
 
         /** @brief 마지막 보존 검사가 맞았으면 true 입니다(검사 전에는 false). `_bLastAuditBalanced` 의 `PROPERTY( NoSave )` 칸을 읽는다. */
         static bool wasLastAuditBalanced( const EconomyService& service ) { return test::ReflectedFieldRead::read<uint8>( service, kLastAuditBalancedField ) == SW_TRUE; }
-        static void update( EconomyService& self, UnixMilliseconds now ) { self.update( now ); }
+        static void update( EconomyService& self, UnixMilliseconds now ) { test::ReflectedMethod<void( UnixMilliseconds )>::call( self, kUpdate, now ); }
     };
 } // namespace sw

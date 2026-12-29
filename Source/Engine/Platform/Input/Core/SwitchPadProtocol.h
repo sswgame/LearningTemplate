@@ -16,12 +16,13 @@
 #include "Core/Base/expected.h"
 #include "Core/Container/span.h"
 
-#include "Engine/Platform/Input/Core/HidPadState.h"
-
 #include "Foundation/Reflection/ReflectionEnumMacros.h"
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {
+    struct HidPadState;
+
     /** @brief Switch 컨트롤러 종류입니다. */
     ENUM()
     enum class SwitchPadType : uint8
@@ -33,9 +34,11 @@ namespace sw
     };
 
     /** @class SwitchPadProtocol @brief Switch 컨트롤러 하나(Pro 또는 Joy-Con 한 짝)의 초기화 상태 기계이자 보고 해석기입니다. */
+    REFLECT( DevOnly )
     class SW_API SwitchPadProtocol
     {
     public:
+        REFLECT_BODY( DevOnly );
         static constexpr uint16   kVendorID          = 0x057E;
         static constexpr uint16   kProductID         = 0x2009;
         static constexpr uint16   kJoyConLeftID      = 0x2006;
@@ -95,8 +98,6 @@ namespace sw
         static float3 toSensorGyro( const float3& rawAxes ) { return float3{ -rawAxes._y, rawAxes._z, -rawAxes._x }; }
 
     private:
-        friend struct SwitchPadProtocolTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         ENUM()
         enum class Step : uint8
         {
@@ -135,6 +136,7 @@ namespace sw
         void        readStick( uint32 stickIndex, const uint8* pData );
         void        readUserStickCalibration( const uint8* pData );
         /** @brief 진폭 [0, 1] 둘을 진동 4 바이트(한 쪽)로 씁니다. 0 · 0 은 쉬는 값 `00 01 40 40` 입니다. */
+        FUNCTION( DevOnly )
         static void encodeVibration( float32 low, float32 high, uint8* pOutFour );
 
     private:

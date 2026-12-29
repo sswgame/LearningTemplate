@@ -210,9 +210,11 @@ namespace sw
      * @class DataCatalogReferenceRules
      * @brief 참조 규칙 표 한 벌입니다. 읽은 뒤에는 바꾸지 않는다(`validateDocument` 는 const — 쿠킹 작업이 나란히 불러도 된다).
      */
+    REFLECT( DevOnly )
     class SW_API DataCatalogReferenceRules
     {
     public:
+        REFLECT_BODY( DevOnly );
         static constexpr const utf8* kTableAssetID = "engine/settings/data_catalog_references.xml"; ///< 규칙 표(에셋 id). 코드 뿌리로 엔진 팩에 담긴다
 
         DataCatalogReferenceRules();
@@ -264,16 +266,18 @@ namespace sw
         void collectKeyUses( const XMLNode& root, vector<DataCatalogKeyUse>& inoutListUse ) const;
 
     private:
-        friend struct DataCatalogReferenceRulesTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 루트 @p rootName 의 규칙이 있으면 true 입니다. */
-        [[nodiscard]] bool hasRulesFor( string_view rootName ) const;
+        [[nodiscard]] FUNCTION( DevOnly )
+        bool hasRulesFor( string_view rootName ) const;
         /** @brief 표 글을 읽습니다(테스트). 줄마다 `owner` · `attribute` · `target` 이 필수이고, 모르는 속성 · 원소는 오류입니다. */
-        [[nodiscard]] bool loadFromDetachedText( string_view tableText, string_view sourceName );
+        [[nodiscard]] FUNCTION( DevOnly )
+        bool loadFromDetachedText( string_view tableText, string_view sourceName );
         /** @brief 형식 @p type 의 물려받음 줄입니다. 없으면 nullptr 입니다. */
-        [[nodiscard]] const DataCatalogKeyDerived* findKeyDerived( string_view type ) const;
+        [[nodiscard]] FUNCTION( DevOnly )
+        const DataCatalogKeyDerived* findKeyDerived( string_view type ) const;
         /** @brief 칸 줄 @p field 가 카탈로그 원소에서 쓰는 속성 이름입니다(`_attribute`, 비면 칸 이름에서 `_` 를 뗀 것). */
-        [[nodiscard]] static string findElementAttribute( const DataCatalogKeyField& field );
+        [[nodiscard]] FUNCTION( DevOnly )
+        static string findElementAttribute( const DataCatalogKeyField& field );
 
     private:
         /** @brief 표의 줄을 원소 이름 표(`XMLElementReadResult`)로 읽어 이 표에 담습니다. 안에 든 형식이라 줄 목록을 바로 채운다. */
@@ -292,13 +296,17 @@ namespace sw
         [[nodiscard]] static bool validateUnique( const XMLNode& root, const DataCatalogReferenceRule& rule, ValidationContext& issues );
 
     private:
-        vector<DataCatalogReferenceRule> _listRule;       ///< 표의 줄(루트 · 줄 순서)
-        vector<DataCatalogKeyTarget>     _listKeyTarget;  ///< 항목 종류 줄
-        vector<DataCatalogKeyField>      _listKeyRow;     ///< 카탈로그 키 칸 줄
-        vector<DataCatalogKeyStruct>     _listKeyStruct;  ///< 구조체 칸 줄
-        vector<DataCatalogKeyElement>    _listKeyElement; ///< 정의 형식 ↔ 카탈로그 원소 줄
-        vector<DataCatalogKeyDerived>    _listKeyDerived; ///< 물려받은 형식 줄
-        vector<string>                   _listCookedRoot; ///< 팩에 이진 쿠킹본으로 담는 루트(생성 표의 프레임 루트 + 표의 `<Cooked>` 줄)
+        PROPERTY( NoSave )
+        vector<DataCatalogReferenceRule> _listRule;      ///< 표의 줄(루트 · 줄 순서)
+        vector<DataCatalogKeyTarget>     _listKeyTarget; ///< 항목 종류 줄
+        PROPERTY( NoSave )
+        vector<DataCatalogKeyField> _listKeyRow; ///< 카탈로그 키 칸 줄
+        PROPERTY( NoSave )
+        vector<DataCatalogKeyStruct> _listKeyStruct; ///< 구조체 칸 줄
+        PROPERTY( NoSave )
+        vector<DataCatalogKeyElement> _listKeyElement; ///< 정의 형식 ↔ 카탈로그 원소 줄
+        vector<DataCatalogKeyDerived> _listKeyDerived; ///< 물려받은 형식 줄
+        vector<string>                _listCookedRoot; ///< 팩에 이진 쿠킹본으로 담는 루트(생성 표의 프레임 루트 + 표의 `<Cooked>` 줄)
     };
 
     /**

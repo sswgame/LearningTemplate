@@ -4,32 +4,39 @@
 
 #include "Foundation/Network/Replication/NetPrioritizer.h"
 #include "Framework/TestCaseRegistration.h"
-
-namespace sw
-{
-    /** @struct NetPrioritizerTestAccess @brief `NetPrioritizer` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct NetPrioritizerTestAccess
-    {
-        static void clear( NetPrioritizer& self )
-        {
-            self._listEntry.clear();
-            self._listRankScratch.clear();
-        }
-
-        static float32 getAccumulated( const NetPrioritizer& self, uint32 netObjectID )
-        {
-            const NetPrioritizer::Entry* pEntry = self.findEntry( netObjectID );
-            return pEntry != nullptr ? pEntry->_accumulated : 0.0f;
-        }
-        static int32 getCount( const NetPrioritizer& self ) { return static_cast<int32>( self._listEntry.size() ); }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestNetPrioritizer )
 
 // 누적 우선도 — 늘 같은 순서, 보낸 것만 0 으로, 잃은 비신뢰 몫은 되돌린다.
 
 using namespace sw;
+
+namespace
+{
+    /** @struct NetPrioritizerTestAccess @brief `NetPrioritizer` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct NetPrioritizerTestAccess
+    {
+        static constexpr const utf8* kFindEntry = "findEntry";
+
+        static constexpr const utf8* kListEntryField = "_listEntry";
+        static constexpr const utf8* kListRankScratchField = "_listRankScratch";
+
+        static void clear( NetPrioritizer& self )
+        {
+            test::ReflectedFieldRead::edit<vector<NetPrioritizer::Entry>>( self, kListEntryField ).clear();
+            test::ReflectedFieldRead::edit<vector<NetPrioritizer::Entry>>( self, kListRankScratchField ).clear();
+        }
+
+        static float32 getAccumulated( const NetPrioritizer& self, uint32 netObjectID )
+        {
+            const NetPrioritizer::Entry* pEntry = test::ReflectedMethod<const NetPrioritizer::Entry*( uint32 )>::call( self, kFindEntry, netObjectID );
+            return pEntry != nullptr ? pEntry->_accumulated : 0.0f;
+        }
+        static int32 getCount( const NetPrioritizer& self ) { return static_cast<int32>( test::ReflectedFieldRead::readReference<vector<NetPrioritizer::Entry>>( self, kListEntryField ).size() ); }
+    };
+} // namespace
 
 /**
  * @brief [NetPrioritizerTest] 누적 우선도는 큰 것부터 · 같으면 id 순으로 늘 같은 순서이고, 보낸 것만 0 으로 돌아가 예산이 늘 차도 낮은 우선도가 차례를 얻는다

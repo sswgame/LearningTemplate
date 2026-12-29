@@ -4,20 +4,23 @@
 #include "Editor/Viewport/Model/EditorViewportMouseCapture.h"
 
 #include "Framework/TestCaseRegistration.h"
-
-namespace sw::editor
-{
-    /** @struct EditorViewportMouseCaptureTestAccess @brief `EditorViewportMouseCapture` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct EditorViewportMouseCaptureTestAccess
-    {
-        static bool isCapturedBy( const EditorViewportMouseCapture& self, const void* pOwner ) { return pOwner != nullptr && self._pMouseOwner == pOwner; }
-    };
-} // namespace sw::editor
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
 SW_TEST_FILE_BEGIN( TestEditorViewportMouseCapture )
 
 using namespace sw;
 using namespace sw::editor;
+
+namespace
+{
+    /** @struct EditorViewportMouseCaptureTestAccess @brief `EditorViewportMouseCapture` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct EditorViewportMouseCaptureTestAccess
+    {
+        static constexpr const utf8* kMouseOwnerField = "_pMouseOwner";
+
+        static bool isCapturedBy( const EditorViewportMouseCapture& self, const void* pOwner ) { return pOwner != nullptr && test::ReflectedFieldRead::readReference<const void*>( self, kMouseOwnerField ) == pOwner; }
+    };
+} // namespace
 
 /**
  * @brief [EditorViewportMouseCaptureTest] isCapturedBy 는 지금 소유자에게만 참이다 — 가져간 쪽이 바뀌거나 프레임 회수로 잃으면 거짓이 되고, nullptr 는 소유자가 아니다

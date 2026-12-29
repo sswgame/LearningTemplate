@@ -135,10 +135,10 @@ namespace sw
     {
         const TypeInfo* const pType = component.getTypeInfo();
         if ( pType != nullptr )
-            forEachAssetPath( *pType, &component, visit );
+            forEachTypeAssetPath( *pType, &component, visit );
     }
 
-    void ComponentAssetPathUtil::forEachAssetPath( const TypeInfo& type, void* pInstance, const AssetPathVisitor& visit )
+    void ComponentAssetPathUtil::forEachTypeAssetPath( const TypeInfo& type, void* pInstance, const AssetPathVisitor& visit )
     {
         ReflectVisitParams params;
         params._bIntoValues = SW_TRUE;

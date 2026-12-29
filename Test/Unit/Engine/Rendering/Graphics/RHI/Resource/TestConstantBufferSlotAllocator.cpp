@@ -5,19 +5,22 @@
 
 #include "Framework/ScopedAssertCapture.h"
 #include "Framework/TestCaseRegistration.h"
-
-namespace sw
-{
-    /** @struct ConstantBufferSlotAllocatorTestAccess @brief `ConstantBufferSlotAllocator` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct ConstantBufferSlotAllocatorTestAccess
-    {
-        static uint32 findSlotBytes( uint32 sizeBytes ) { return ConstantBufferSlotAllocator::findSlotBytes( sizeBytes ); }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestConstantBufferSlotAllocator )
 
 using namespace sw;
+
+namespace
+{
+    /** @struct ConstantBufferSlotAllocatorTestAccess @brief `ConstantBufferSlotAllocator` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct ConstantBufferSlotAllocatorTestAccess
+    {
+        static constexpr const utf8* kFindSlotBytes = "findSlotBytes";
+
+        static uint32 findSlotBytes( uint32 sizeBytes ) { return test::ReflectedMethod<uint32( uint32 )>::callStatic<ConstantBufferSlotAllocator>( kFindSlotBytes, sizeBytes ); }
+    };
+} // namespace
 
 /**
  * @brief [ConstantBufferSlotAllocatorTest] 등급은 담는 가장 작은 2 의 거듭제곱(256 ~ 4096 B)이고, 0 · 4096 초과는 칸이 없다(전용 버퍼)

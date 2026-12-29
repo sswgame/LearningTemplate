@@ -9,19 +9,7 @@
 #include "Engine/System/Config/OcclusionCullingSettings.h"
 
 #include "Framework/TestCaseRegistration.h"
-
-namespace sw
-{
-    /** @struct FramePassRecorderTestAccess @brief `FramePassRecorder` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct FramePassRecorderTestAccess
-    {
-        static bool    canRunTwoPhaseOcclusion( const RHICapabilities& caps, const OcclusionCullingSettings& config, const RenderPipelineAsset& pipeline ) { return FramePassRecorder::canRunTwoPhaseOcclusion( caps, config, pipeline ); }
-        static bool    canGenerateCommandsOnGPU( bool bGPUCullingSetting, bool bCullPSOsReady, const FrameViewTarget& mainView ) { return FramePassRecorder::canGenerateCommandsOnGPU( bGPUCullingSetting, bCullPSOsReady, mainView ); }
-        static float32 selectScreenRadiusThreshold( const RenderFrameSettings& settings, bool bCameraSlot, bool bMainDirectionalShadowSlot, bool bDrawsLocalTile ) { return FramePassRecorder::selectScreenRadiusThreshold( settings, bCameraSlot, bMainDirectionalShadowSlot, bDrawsLocalTile ); }
-        static bool    isMainDirectionalShadowSlot( uint32 cullViewIndex, uint32 mainShadowSlot, uint32 cascadeSlotBase, uint32 cascadeCount ) { return FramePassRecorder::isMainDirectionalShadowSlot( cullViewIndex, mainShadowSlot, cascadeSlotBase, cascadeCount ); }
-        static float32 computeSizeCullFactor( float32 threshold, float32 projectionScaleY ) { return FramePassRecorder::computeSizeCullFactor( threshold, projectionScaleY ); }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestFramePassRecorderGPUCommands )
 
@@ -31,6 +19,22 @@ using namespace sw;
 
 namespace
 {
+    /** @struct FramePassRecorderTestAccess @brief `FramePassRecorder` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct FramePassRecorderTestAccess
+    {
+        static constexpr const utf8* kCanRunTwoPhaseOcclusion = "canRunTwoPhaseOcclusion";
+        static constexpr const utf8* kCanGenerateCommandsOnGPU = "canGenerateCommandsOnGPU";
+        static constexpr const utf8* kSelectScreenRadiusThreshold = "selectScreenRadiusThreshold";
+        static constexpr const utf8* kIsMainDirectionalShadowSlot = "isMainDirectionalShadowSlot";
+        static constexpr const utf8* kComputeSizeCullFactor = "computeSizeCullFactor";
+
+        static bool    canRunTwoPhaseOcclusion( const RHICapabilities& caps, const OcclusionCullingSettings& config, const RenderPipelineAsset& pipeline ) { return test::ReflectedMethod<bool( const RHICapabilities&, const OcclusionCullingSettings&, const RenderPipelineAsset& )>::callStatic<FramePassRecorder>( kCanRunTwoPhaseOcclusion, caps, config, pipeline ); }
+        static bool    canGenerateCommandsOnGPU( bool bGPUCullingSetting, bool bCullPSOsReady, const FrameViewTarget& mainView ) { return test::ReflectedMethod<bool( bool, bool, const FrameViewTarget& )>::callStatic<FramePassRecorder>( kCanGenerateCommandsOnGPU, bGPUCullingSetting, bCullPSOsReady, mainView ); }
+        static float32 selectScreenRadiusThreshold( const RenderFrameSettings& settings, bool bCameraSlot, bool bMainDirectionalShadowSlot, bool bDrawsLocalTile ) { return test::ReflectedMethod<float32( const RenderFrameSettings&, bool, bool, bool )>::callStatic<FramePassRecorder>( kSelectScreenRadiusThreshold, settings, bCameraSlot, bMainDirectionalShadowSlot, bDrawsLocalTile ); }
+        static bool    isMainDirectionalShadowSlot( uint32 cullViewIndex, uint32 mainShadowSlot, uint32 cascadeSlotBase, uint32 cascadeCount ) { return test::ReflectedMethod<bool( uint32, uint32, uint32, uint32 )>::callStatic<FramePassRecorder>( kIsMainDirectionalShadowSlot, cullViewIndex, mainShadowSlot, cascadeSlotBase, cascadeCount ); }
+        static float32 computeSizeCullFactor( float32 threshold, float32 projectionScaleY ) { return test::ReflectedMethod<float32( float32, float32 )>::callStatic<FramePassRecorder>( kComputeSizeCullFactor, threshold, projectionScaleY ); }
+    };
+
     /** @brief 컬링 상수 버퍼를 만든 것처럼 핸들 · 인덱스를 채웁니다(디바이스 없이 `isReadyForCulling` 만 본다). */
     void markCullConstantReady( RenderView& view )
     {

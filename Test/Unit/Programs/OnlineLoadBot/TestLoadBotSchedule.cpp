@@ -20,15 +20,7 @@
 #include "Unit/Foundation/Network/LoopbackStreamNetwork.h"
 #include "Unit/Programs/OnlineLoadBot/LoadBotMetricsTestAccess.h"
 #include "Unit/Programs/OnlineLoadBot/LoadBotScenarioTestAccess.h"
-
-namespace sw
-{
-    /** @struct LoadBotTestAccess @brief `LoadBot` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct LoadBotTestAccess
-    {
-        static bool isFinished( const LoadBot& self ) { return self._bFinished == SW_TRUE; }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
 SW_TEST_FILE_BEGIN( TestLoadBotSchedule )
 
@@ -36,6 +28,14 @@ using namespace sw;
 
 namespace
 {
+    /** @struct LoadBotTestAccess @brief `LoadBot` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct LoadBotTestAccess
+    {
+        static constexpr const utf8* kFinishedField = "_bFinished";
+
+        static bool isFinished( const LoadBot& self ) { return test::ReflectedFieldRead::read<uint8>( self, kFinishedField ) == SW_TRUE; }
+    };
+
     /** @brief 시계 기준점에서 @p microseconds 뒤의 시각입니다. 아래 기대값을 마이크로초로 적으려고 둔다. */
     MonotonicNanoseconds atUs( int64 microseconds )
     {

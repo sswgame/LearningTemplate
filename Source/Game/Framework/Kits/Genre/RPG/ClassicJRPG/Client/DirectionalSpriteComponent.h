@@ -48,14 +48,13 @@ namespace sw
         void face( const GameObjectManager& manager, float32 worldYaw, bool bMoving );
 
     private:
-        friend struct DirectionalSpriteComponentTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 게임 카메라의 요로 스프라이트를 돌리고, 방향이나 걷는 중이 바뀌었으면 그 클립을 틉니다. 카메라 · 스프라이트가 없으면 아무 일도 하지 않습니다. */
         void apply( const GameObjectManager& manager );
         /**
          * @brief 카메라가 @p cameraYaw 쪽을 볼 때 @p facingYaw 쪽을 보는 몸이 화면에서 향하는 방향입니다.
          * @details 카메라를 마주 보면 `Down`, 등지면 `Up`, 화면 오른쪽을 보면 `Right` 다. 대각선은 좌우가 이긴다(`FacingDirectionInfo::fromOffset`).
          */
+        FUNCTION( DevOnly )
         static FacingDirection pickDirection( float32 facingYaw, float32 cameraYaw );
 
     private:

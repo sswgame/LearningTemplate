@@ -6,20 +6,21 @@
 #include "Game/Framework/Runtime/Gameplay/Match/RoundSeries.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
-namespace sw
+SW_TEST_FILE_BEGIN( TestBombRoundState )
+using namespace sw;
+
+namespace
 {
     /** @struct BombMissionGameModeComponentTestAccess @brief `BombMissionGameModeComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
     struct BombMissionGameModeComponentTestAccess
     {
-        static MatchResult toTeamResult( int32 matchWinner, int32 playerTeam ) { return BombMissionGameModeComponent::toTeamResult( matchWinner, playerTeam ); }
+        static constexpr const utf8* kToTeamResult = "toTeamResult";
+
+        static MatchResult toTeamResult( int32 matchWinner, int32 playerTeam ) { return test::ReflectedMethod<MatchResult( int32, int32 )>::callStatic<BombMissionGameModeComponent>( kToTeamResult, matchWinner, playerTeam ); }
     };
-} // namespace sw
 
-SW_TEST_FILE_BEGIN( TestBombRoundState )
-
-namespace
-{
     struct BombRoundTestUtil
     {
         static void run( sw::BombRoundState& state, int32 seconds )
@@ -101,9 +102,9 @@ SW_TEST_CASE( BombRoundTest, SeriesSettingsReappliedWithoutReset )
 SW_TEST_CASE( BombMissionTest, TurnsTheMatchWinnerIntoThePlayerResult )
 {
     using sw::BombMissionGameModeComponent;
-    SW_EXPECT_TRUE( sw::BombMissionGameModeComponentTestAccess::toTeamResult( sw::kNoTeam, 0 ) == sw::MatchResult::Ongoing );
-    SW_EXPECT_TRUE( sw::BombMissionGameModeComponentTestAccess::toTeamResult( 0, 0 ) == sw::MatchResult::Win );
-    SW_EXPECT_TRUE( sw::BombMissionGameModeComponentTestAccess::toTeamResult( 1, 0 ) == sw::MatchResult::Lose );
+    SW_EXPECT_TRUE( BombMissionGameModeComponentTestAccess::toTeamResult( sw::kNoTeam, 0 ) == sw::MatchResult::Ongoing );
+    SW_EXPECT_TRUE( BombMissionGameModeComponentTestAccess::toTeamResult( 0, 0 ) == sw::MatchResult::Win );
+    SW_EXPECT_TRUE( BombMissionGameModeComponentTestAccess::toTeamResult( 1, 0 ) == sw::MatchResult::Lose );
 }
 
 SW_TEST_FILE_END()

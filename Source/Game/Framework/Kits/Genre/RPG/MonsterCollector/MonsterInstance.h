@@ -149,20 +149,22 @@ namespace sw
                                                               DeterministicRandom32& random );
 
     private:
-        friend struct MonsterInstanceTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 노력치 여섯 칸의 합입니다(`kMaxEvTotal` 이하가 규칙이다). */
         int32 getEvTotal() const;
         /** @brief 칸 사이 규칙(PP ≤ 최대 PP, 노력치 합, HP ≤ 최대 HP)을 지키는지입니다. 칸마다의 범위는 `PROPERTY( Min · Max )` 가 지킨다. */
-        [[nodiscard]] bool isStateConsistent() const;
+        [[nodiscard]] FUNCTION( DevOnly )
+        bool isStateConsistent() const;
         /** @brief 능력치 하나를 위 공식으로 계산합니다. */
+        FUNCTION( DevOnly )
         static int32 computeStat( MonsterStat stat, int32 baseStat, int32 iv, int32 ev, int32 level, int32 naturePercent );
         /** @brief 개체의 능력치를 다시 계산합니다. 최대 HP 가 바뀐 만큼 지금 HP 도 옮깁니다(기절한 개체는 0으로 그대로 둡니다). */
+        FUNCTION( DevOnly )
         static void computeStats( const MonsterCollectorCatalog& catalog, MonsterInstance& inoutMonster );
         /**
          * @brief 맞는 첫 진화 분기의 종을 반환합니다. 없으면 빈 이름을 반환합니다.
          * @param context 계기(아이템 · 교환 · 없으면 성장)와 시간대 · 장소. 레벨 · 친밀도는 개체의 값을 씁니다(`EvolutionDef`).
          */
+        FUNCTION( DevOnly )
         static hashed_string findEvolution( const MonsterCollectorCatalog& catalog, const MonsterInstance& monster, EvolutionContext context );
     };
 

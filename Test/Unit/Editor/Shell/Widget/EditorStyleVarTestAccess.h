@@ -14,6 +14,11 @@ namespace sw::editor
     /** @struct EditorStyleVarTestAccess @brief `EditorStyleVar` 의 비공개 함수와 값을 테스트에 엽니다. */
     struct EditorStyleVarTestAccess
     {
-        static EditorStyleVar ratio( int32 index, float32 value ) { return EditorStyleVar{ index, value, 0.0f, SW_FALSE }; }
+        static EditorStyleVar ratio( int32 index, float32 value )
+        {
+            EditorStyleVar style{ index, EditorPx{ 0.0f } };
+            style._x = value;
+            return style;
+        }
     };
 } // namespace sw::editor

@@ -12,15 +12,7 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Data/Serialization/Inherit/MapDataInheritanceSource.h"
 #include "Unit/Engine/Rendering/Graphics/Material/MaterialXMLTestAccess.h"
-
-namespace sw
-{
-    /** @struct MaterialParameterCollectionTestAccess @brief `MaterialParameterCollection` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct MaterialParameterCollectionTestAccess
-    {
-        static void replaceValues( MaterialParameterCollection& self, const MaterialParameterCollectionDef& desc ) { self.replaceValues( desc ); }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestMaterialParameterCollection )
 
@@ -28,6 +20,14 @@ using namespace sw;
 
 namespace
 {
+    /** @struct MaterialParameterCollectionTestAccess @brief `MaterialParameterCollection` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct MaterialParameterCollectionTestAccess
+    {
+        static constexpr const utf8* kReplaceValues = "replaceValues";
+
+        static void replaceValues( MaterialParameterCollection& self, const MaterialParameterCollectionDef& desc ) { test::ReflectedMethod<void( const MaterialParameterCollectionDef& )>::call( self, kReplaceValues, desc ); }
+    };
+
     struct MaterialParameterCollectionTestUtil
     {
         static MaterialParameterCollectionDef makeDesc()

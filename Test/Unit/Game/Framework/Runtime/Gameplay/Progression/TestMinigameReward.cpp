@@ -22,15 +22,7 @@
 #include "Unit/Game/Framework/Runtime/Gameplay/Ability/AbilityCatalogTestAccess.h"
 #include "Unit/Game/Framework/Runtime/Gameplay/Ability/AbilitySystemComponentTestAccess.h"
 #include "Unit/Game/Framework/Runtime/Gameplay/Ability/CombatAttributeTestUtil.h"
-
-namespace sw
-{
-    /** @struct MinigameRewardComponentTestAccess @brief `MinigameRewardComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct MinigameRewardComponentTestAccess
-    {
-        static bool applyResult( MinigameRewardComponent& self, const MinigameResult& result ) { return self.applyResult( result ); }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestMinigameReward )
 
@@ -38,6 +30,14 @@ using namespace sw;
 
 namespace
 {
+    /** @struct MinigameRewardComponentTestAccess @brief `MinigameRewardComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct MinigameRewardComponentTestAccess
+    {
+        static constexpr const utf8* kApplyResult = "applyResult";
+
+        static bool applyResult( MinigameRewardComponent& self, const MinigameResult& result ) { return test::ReflectedMethod<bool( const MinigameResult& )>::call( self, kApplyResult, result ); }
+    };
+
     /** @brief 전투 어트리뷰트 어빌리티 시스템과 보상 표를 단 허브 캐릭터 하나입니다. */
     struct MinigameRewardFixture
     {

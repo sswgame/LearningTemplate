@@ -7,6 +7,8 @@
 
 #include "Game/Framework/Runtime/Base/Save/Local/MemoryLocalStoreBackend.h"
 
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
+
 #if defined( SW_SHIPPING )
     #error "MemoryLocalStoreBackendTestAccess.h is test-only"
 #endif
@@ -16,10 +18,13 @@ namespace sw
     /** @struct MemoryLocalStoreBackendTestAccess @brief `MemoryLocalStoreBackend` 의 비공개 함수와 값을 테스트에 엽니다. */
     struct MemoryLocalStoreBackendTestAccess
     {
+        static constexpr const utf8* kMutexField = "_mutex";
+        static constexpr const utf8* kFailNextWriteField = "_bFailNextWrite";
+
         static void failNextWrite( MemoryLocalStoreBackend& self )
         {
-            ScopedLock<mutex> lock{ self._mutex };
-            self._bFailNextWrite = SW_TRUE;
+            ScopedLock<mutex> lock{ test::ReflectedFieldRead::edit<mutex>( self, kMutexField ) };
+            test::ReflectedFieldRead::write<uint8>( self, kFailNextWriteField, SW_TRUE );
         }
     };
 } // namespace sw

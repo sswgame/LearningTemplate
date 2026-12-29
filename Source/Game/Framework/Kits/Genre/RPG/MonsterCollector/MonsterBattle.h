@@ -235,19 +235,23 @@ namespace sw
         };
 
     private:
-        friend struct MonsterBattleTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 날씨를 설정합니다. @p turns 가 0 이하면 끝없이 지속되며(필드 날씨), id 가 비어 있으면 날씨를 없앱니다. 모르는 id 는 오류를 남기고 지금 날씨를 그대로 둡니다. */
+        FUNCTION( DevOnly )
         void setWeather( const hashed_string& weatherID, int32 turns );
         /** @brief 피해 공식입니다. 단계마다 내림하고, 상성이 0이 아니면 최소 1 입니다. 수치는 카탈로그의 @p rules(`<Rules>`)다. */
+        FUNCTION( DevOnly )
         static int32 computeDamage( const MonsterBattleRules& rules, const MonsterDamageInput& input );
         /** @brief 능력 변화 단계의 배율입니다. +n 은 (2+n)/2, −n 은 2/(2+n) 입니다. */
+        FUNCTION( DevOnly )
         static float32 computeStageMultiplier( const MonsterBattleRules& rules, int32 stage );
         /** @brief 급소 단계의 확률 분모입니다(`MonsterBattleRules::_listCritDivisor`). 표를 넘는 단계는 1 입니다. */
+        FUNCTION( DevOnly )
         static int32 computeCriticalDivisor( const MonsterBattleRules& rules, int32 critStage );
         /** @brief 공격 타입이 방어 개체에 주는 상성 배율입니다(복합 타입은 곱합니다). */
+        FUNCTION( DevOnly )
         float32 computeTypeMultiplier( const hashed_string& moveType, const MonsterInstance& defender ) const;
         /** @brief 그 자리에 선 개체의 실효 스피드입니다(능력 변화와 마비 반영). */
+        FUNCTION( DevOnly )
         float32 computeEffectiveSpeed( int32 position ) const;
 
     private:

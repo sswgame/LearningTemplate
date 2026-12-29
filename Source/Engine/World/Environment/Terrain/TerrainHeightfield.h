@@ -11,6 +11,8 @@
 #include "Engine/World/Environment/Placement/PlacementRule.h"
 #include "Engine/World/Environment/Terrain/TerrainLayerRule.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw
 {
     struct HeightfieldAsset;
@@ -47,9 +49,11 @@ namespace sw
      *          읽어야 해서 그림에만 있다 — 경계 몇 뼘의 차이라 표면 질의 · 배치 필터가 보는 가장 무거운 레이어는 거의 같다.
      *          스레드: 질의는 읽기만 한다(병렬 틱과 배치 계산이 동시에 읽는다). 쓰기(`write*`, `replaceSamples`, `setSplat`, `initialize`)는 읽는 쪽이 없는 때(틱 밖)에만 부른다 — 락이 없다.
      */
+    REFLECT( DevOnly )
     class SW_API TerrainHeightfield
     {
     public:
+        REFLECT_BODY( DevOnly );
         TerrainHeightfield();
 
         /**
@@ -158,8 +162,6 @@ namespace sw
         SurfaceLayerWeights computeLayerWeightsAt( float32 worldX, float32 worldZ ) const;
 
     private:
-        friend struct TerrainHeightfieldTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 월드 (x, z) 를 샘플 공간 연속 좌표로 옮깁니다. 지형 밖이면 false 입니다. */
         bool toSampleSpace( float32 worldX, float32 worldZ, float32& outSampleX, float32& outSampleZ ) const;
         /** @brief 칠한 가중치 @p painted 에 월드 (x, z) 의 경사 · 높이로 레이어 자동 규칙을 레이어 순서대로 덮습니다. 켠 규칙이 없거나 구멍이면 그대로입니다. */
@@ -167,9 +169,11 @@ namespace sw
         /** @brief 스플랫 텍셀 (x, z) 의 첫 레이어 바이트 위치입니다. 텍셀은 스플랫 안이어야 합니다. */
         size_t toSplatByteOffset( uint32 texelX, uint32 texelZ ) const { return _splatGrid.toOffset( static_cast<int32>( texelX ), static_cast<int32>( texelZ ) ) * SurfaceLayerWeights::kLayerCount; }
         /** @brief 지형의 정규 좌표 (u, v) ∈ [0, 1]² 의 칠한 가중치(합 1, 자동 규칙 없음 — 브러시가 고치는 값)입니다. */
+        FUNCTION( DevOnly )
         SurfaceLayerWeights computeLayerWeightsAtUV( float32 terrainU, float32 terrainV ) const;
 
     private:
+        PROPERTY( NoSave )
         vector<float32>  _listHeight;
         vector<uint8>    _listHoleCell;
         vector<uint8>    _splatBytes;

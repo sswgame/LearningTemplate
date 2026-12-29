@@ -14,6 +14,8 @@
 #include "Engine/Data/Asset/AssetStreamingQueueSubsystem.h"
 #include "Engine/Data/Asset/Cache/AssetCacheBase.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw
 {
     /**
@@ -24,9 +26,11 @@ namespace sw
      *          혼자 예산보다 큰 것은 붙들지 않는다(false — 나머지를 모두 밀어내지 않게). 한 스레드(게임 스레드)에서만 씁니다.
      *          항목은 쓴 순서를 함께 드는 맵(`LRUCache`)에 둔다 — 넣기 · 쓰기 · 놓기가 해시 조회 하나다(언리얼 텍스처 스트리밍 풀 · 유니티 Addressables 의 캐시도 키 조회 + LRU 목록).
      */
+    REFLECT( DevOnly )
     class SW_API AssetPinSet
     {
     public:
+        REFLECT_BODY( DevOnly );
         /** @param budgetBytes 붙든 비용의 합의 상한입니다. */
         explicit AssetPinSet( uint64 budgetBytes );
         ~AssetPinSet();
@@ -45,22 +49,23 @@ namespace sw
         /** @brief 모두 놓습니다. */
         void clear();
 
-    private:
-        friend struct AssetPinSetTestAccess; ///< 테스트만 비공개 멤버를 본다
-
+    public:
         struct Entry
         {
             shared_ptr<const void> _pin;
             uint64                 _costBytes{ 0 };
         };
 
+    private:
         /** @brief 합이 예산 안에 들 때까지 가장 오래 안 쓴 것부터 놓습니다. 방금 넣은 것은 가장 최근이고 혼자 예산 안이라 놓이지 않습니다. */
         void evictOverBudget();
 
     private:
+        PROPERTY( NoSave )
         LRUCache<string, Entry> _mapEntry; ///< 정규화한 경로 → 항목(쓴 순서를 함께 든다)
         uint64                  _budgetBytes;
-        uint64                  _pinnedBytes;
+        PROPERTY( NoSave )
+        uint64 _pinnedBytes;
     };
 
     class AssetManager;
@@ -75,9 +80,11 @@ namespace sw
      *          언리얼 `FStreamableHandle` 이 로드한 객체를 핸들이 쥔다). 고정의 비용은 파일 바이트 수(`AssetIO::findAssetSize`)이고,
      *          예산을 넘으면 오래 안 쓴 것부터 놓는다(`AssetPinSet`). 고정하는 캐시가 없는 종류(텍스처 · 오디오)는 큐로 읽기만 한다 — 텍스처는 그것을 쓰는 머티리얼의 고정이 붙든다.
      */
+    REFLECT( DevOnly )
     class SW_API PreloadJob
     {
     public:
+        REFLECT_BODY( DevOnly );
         /**
          * @param maxInFlight 한 번에 걸어 둘 요청의 상한(1 이상)입니다 — 한 프레임에 IO 를 몰지 않는 예산이다.
          */
@@ -102,8 +109,6 @@ namespace sw
         bool isComplete() const;
 
     private:
-        friend struct PreloadJobTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 캐시의 로드를 기다리는 고정 하나입니다(`tryRequestPin`). */
         struct PendingPin
         {
@@ -111,6 +116,7 @@ namespace sw
             AssetPin _pin;
         };
 
+    public:
         /** @brief 콜백이 고치는 상태입니다. 세트보다 오래 살 수 있어 공유한다. */
         struct State
         {
@@ -122,6 +128,7 @@ namespace sw
             uint8                   _bCancelled{ SW_FALSE };
         };
 
+    private:
         /** @brief 큐의 읽기 하나가 끝났을 때(큐의 콜백) 센다. */
         static void onAssetRead( State& state, string_view path, bool bSuccess );
         /** @brief 고정하는 종류면 캐시에 걸고 true 입니다(큐로 읽지 않는다). 고정하는 캐시가 없는 종류면 false 입니다. */
@@ -135,9 +142,10 @@ namespace sw
         vector<string>           _listAssetPath;
         vector<StreamingRequest> _listRequest;    ///< 낸 요청(취소가 이 세트의 요청만 거둔다)
         vector<PendingPin>       _listPendingPin; ///< 캐시의 로드를 기다리는 고정(게임 스레드에서만 고친다)
-        shared_ptr<State>        _state;
-        size_t                   _nextIndex;
-        uint32                   _maxInFlight;
-        Priority                 _priority;
+        PROPERTY( NoSave )
+        shared_ptr<State> _state;
+        size_t            _nextIndex;
+        uint32            _maxInFlight;
+        Priority          _priority;
     };
 } // namespace sw

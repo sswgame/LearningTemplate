@@ -16,6 +16,8 @@
 
 #include "Engine/Base/EngineMinimal.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw
 {
     struct BugReportInputs;
@@ -31,8 +33,10 @@ namespace sw
      * @brief bugreport 한 번에 남길 값과 그 파일을 읽고 쓰는 함수입니다. 파일 쓰기와 읽기는 ImGui 나 렌더러 없이 테스트할 수 있습니다(`BugReportTest`).
      * @details `info.txt` 는 `키 = 값` 한 줄씩입니다. 읽을 때 모르는 키는 건너뜁니다(필드가 늘어도 이전 폴더를 읽을 수 있습니다).
      */
+    REFLECT( DevOnly )
     struct SW_DEV_TOOLS_API BugReport
     {
+        REFLECT_BODY( DevOnly );
         /**
          * @brief BugReport 폴더들의 루트입니다 — 모으기 · `goTo` 의 "가장 최근" · 버그 리포트 창이 모두 이 한 곳을 읽는다.
          * @details 혼자 뜬 실행은 `BugReports`, 부모가 실행 뿌리를 준 실행(백엔드별 체인의 자식)은 `<실행 뿌리>/BugReports` 다.
@@ -106,10 +110,9 @@ namespace sw
         static vector<string> findEnvironmentMismatches( const BugReport& recorded, const BugReport& current );
 
     private:
-        friend struct BugReportTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief `<folder>/info.txt` 를 씁니다. */
-        [[nodiscard]] bool writeInfo( const AbsolutePath& folder ) const;
+        [[nodiscard]] FUNCTION( DevOnly )
+        bool writeInfo( const AbsolutePath& folder ) const;
     };
 
     /**

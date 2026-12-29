@@ -22,29 +22,38 @@
 #include "Unit/Engine/Data/Serialization/Serializer/StateBytesTestUtil.h"
 #include "Unit/Engine/Data/Serialization/Serializer/StateIOTestAccess.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 #include <algorithm>
 #include <iterator>
 
-namespace sw
+SW_TEST_FILE_BEGIN( TestJRPGRules )
+using namespace sw;
+
+namespace
 {
     /** @struct JRPGPartyTestAccess @brief `JRPGParty` 의 비공개 함수와 값을 테스트에 엽니다. */
     struct JRPGPartyTestAccess
     {
-        static int32 addXP( JRPGParty& self, int32 memberIndex, int64 amount ) { return self.addXP( memberIndex, amount ); }
-        static void  learnSkillBook( JRPGParty& self, int32 memberIndex, const hashed_string& manualID ) { self.learnSkillBook( memberIndex, manualID ); }
+        static constexpr const utf8* kAddXP = "addXP";
+        static constexpr const utf8* kLearnSkillBook = "learnSkillBook";
+
+        static int32 addXP( JRPGParty& self, int32 memberIndex, int64 amount ) { return test::ReflectedMethod<int32( int32, int64 )>::call( self, kAddXP, memberIndex, amount ); }
+        static void  learnSkillBook( JRPGParty& self, int32 memberIndex, const hashed_string& manualID ) { test::ReflectedMethod<void( int32, const hashed_string& )>::call( self, kLearnSkillBook, memberIndex, manualID ); }
     };
 
     /** @struct JRPGBattleTestAccess @brief `JRPGBattle` 의 비공개 함수와 값을 테스트에 엽니다. */
     struct JRPGBattleTestAccess
     {
-        static int32   getGauge( const JRPGBattle& self, int32 memberIndex ) { return self.getGauge( memberIndex ); }
-        static int32   computePhysicalDamage( const JRPGBattleRules& settings, int32 attack, int32 defense, DeterministicRandom32& random ) { return JRPGBattle::computePhysicalDamage( settings, attack, defense, random ); }
-        static float32 computeFleeChance( const JRPGBattle& self ) { return self.computeFleeChance(); }
-    };
-} // namespace sw
+        static constexpr const utf8* kGetGauge = "getGauge";
+        static constexpr const utf8* kComputePhysicalDamage = "computePhysicalDamage";
+        static constexpr const utf8* kComputeFleeChance = "computeFleeChance";
 
-SW_TEST_FILE_BEGIN( TestJRPGRules )
+        static int32   getGauge( const JRPGBattle& self, int32 memberIndex ) { return test::ReflectedMethod<int32( int32 )>::call( self, kGetGauge, memberIndex ); }
+        static int32   computePhysicalDamage( const JRPGBattleRules& settings, int32 attack, int32 defense, DeterministicRandom32& random ) { return test::ReflectedMethod<int32( const JRPGBattleRules&, int32, int32, DeterministicRandom32& )>::callStatic<JRPGBattle>( kComputePhysicalDamage, settings, attack, defense, random ); }
+        static float32 computeFleeChance( const JRPGBattle& self ) { return test::ReflectedMethod<float32()>::call( self, kComputeFleeChance ); }
+    };
+} // namespace
 
 // 클래식 JRPG 키트의 규칙: 전투(피해 공식 · 명령 거절 · 타이밍 · 합동기 · 시전 잠금 · 도망 · 승패 · 내공), 파티(성장 · 전직 · 여관 · 교회 · 장비 · 비급), 걸음 조우, 카탈로그 오류, 상태 바이트의 범위 검사.
 // 난수가 끼는 수치는 공식의 범위로 본다(물리 피해 ×0.875..1.125, 주문 ×0.9..1.1). 키트 Game_ClassicJRPG(nogpu).
@@ -315,9 +324,9 @@ SW_TEST_CASE_F( JRPGRulesTest, PhysicalDamageFormula )
     random.setSeed( 11 );
     for ( int32 roll = 0; roll < 64; ++roll )
     {
-        const int32 normal = sw::JRPGBattleTestAccess::computePhysicalDamage( sw::JRPGBattleRules{}, 40, 0, random );
+        const int32 normal = JRPGBattleTestAccess::computePhysicalDamage( sw::JRPGBattleRules{}, 40, 0, random );
         SW_EXPECT_TRUE( 17 <= normal && normal <= 22 );
-        const int32 weak = sw::JRPGBattleTestAccess::computePhysicalDamage( sw::JRPGBattleRules{}, 1, 100, random );
+        const int32 weak = JRPGBattleTestAccess::computePhysicalDamage( sw::JRPGBattleRules{}, 1, 100, random );
         SW_EXPECT_TRUE( 0 <= weak && weak <= 1 );
     }
 }
@@ -717,9 +726,9 @@ SW_TEST_CASE_F( JRPGRulesTest, AimedShotAndUltimateGauge )
     SW_EXPECT_TRUE( 20 <= shot && shot <= 28 );
     SW_EXPECT_EQUAL( 0, _battle.getBoostPoint( 0 ) );
 
-    SW_EXPECT_EQUAL( 25, sw::JRPGBattleTestAccess::getGauge( _battle, 0 ) );
+    SW_EXPECT_EQUAL( 25, JRPGBattleTestAccess::getGauge( _battle, 0 ) );
     SW_EXPECT_TRUE( _battle.useUltimate( 0, 0 ) );
-    SW_EXPECT_EQUAL( 0, sw::JRPGBattleTestAccess::getGauge( _battle, 0 ) );
+    SW_EXPECT_EQUAL( 0, JRPGBattleTestAccess::getGauge( _battle, 0 ) );
     SW_EXPECT_TRUE( 1000 - _battle.getEnemies()[0]._hp - shot >= 51 );
 }
 
@@ -761,10 +770,10 @@ SW_TEST_CASE_F( JRPGRulesTest, Flee )
 {
     SW_REQUIRE_TRUE( _party.addMember( "mage", "Mage", "mage" ) == 0 );
     SW_REQUIRE_TRUE( startBattle( "slime" ) ); // 평균 민첩이 같다
-    SW_EXPECT_NEAR( 0.5, sw::JRPGBattleTestAccess::computeFleeChance( _battle ), 1.0e-5 );
+    SW_EXPECT_NEAR( 0.5, JRPGBattleTestAccess::computeFleeChance( _battle ), 1.0e-5 );
 
     SW_REQUIRE_TRUE( startBattle( "boss" ) );
-    SW_EXPECT_NEAR( 0.0, sw::JRPGBattleTestAccess::computeFleeChance( _battle ), 1.0e-5 );
+    SW_EXPECT_NEAR( 0.0, JRPGBattleTestAccess::computeFleeChance( _battle ), 1.0e-5 );
     SW_EXPECT_TRUE( _battle.setCommand( 0, sw::JRPGCommand::makeAttack( 0 ) ) );
     SW_EXPECT_FALSE( _battle.tryFlee() );
     SW_EXPECT_EQUAL( 1, _battle.getRound() );
@@ -773,7 +782,7 @@ SW_TEST_CASE_F( JRPGRulesTest, Flee )
 
     _settings._fleeBase = 100.0f;
     SW_REQUIRE_TRUE( startBattle( "slime" ) );
-    SW_EXPECT_NEAR( 0.95, sw::JRPGBattleTestAccess::computeFleeChance( _battle ), 1.0e-5 );
+    SW_EXPECT_NEAR( 0.95, JRPGBattleTestAccess::computeFleeChance( _battle ), 1.0e-5 );
     int32 tries = 0;
     while ( tries < 32 && _battle.tryFlee() == false )
     {
@@ -862,18 +871,18 @@ SW_TEST_CASE_F( JRPGRulesTest, ManualTechniques )
     SW_EXPECT_FALSE( _party.getMember( 0 ).findProficiency( "pine" ).has_value() );
     SW_EXPECT_FALSE( _party.canUseSpell( 0, "pine_cut" ) );
 
-    sw::JRPGPartyTestAccess::learnSkillBook( _party, 0, "nope" );
+    JRPGPartyTestAccess::learnSkillBook( _party, 0, "nope" );
     _party.addProficiency( 0, "pine", 10 ); // 익히지 않았다
     SW_EXPECT_FALSE( _party.getMember( 0 ).findProficiency( "pine" ).has_value() );
 
-    sw::JRPGPartyTestAccess::learnSkillBook( _party, 0, "pine" );
+    JRPGPartyTestAccess::learnSkillBook( _party, 0, "pine" );
     SW_EXPECT_TRUE( _party.getMember( 0 ).findProficiency( "pine" ) == 0 );
     SW_EXPECT_EQUAL( 2, countPartyEvents( sw::JRPGPartyEvent::Type::TechniqueUnlocked ) ); // 0 단계 둘
     SW_EXPECT_TRUE( _party.canUseSpell( 0, "pine_cut" ) );
     SW_EXPECT_FALSE( _party.canUseSpell( 0, "pine_storm" ) );
 
     _party.addProficiency( 0, "pine", 0 );
-    sw::JRPGPartyTestAccess::learnSkillBook( _party, 0, "pine" );
+    JRPGPartyTestAccess::learnSkillBook( _party, 0, "pine" );
     SW_EXPECT_EQUAL( 2, countPartyEvents( sw::JRPGPartyEvent::Type::TechniqueUnlocked ) ); // 다시 알리지 않는다
 
     SW_REQUIRE_TRUE( startBattle( "slime" ) );
@@ -927,11 +936,11 @@ SW_TEST_CASE_F( JRPGRulesTest, AddMember )
 SW_TEST_CASE_F( JRPGRulesTest, AddExpGrowsPerLevel )
 {
     SW_REQUIRE_TRUE( _party.addMember( "hero", "Hero", "hero" ) == 0 );
-    SW_EXPECT_EQUAL( 0, sw::JRPGPartyTestAccess::addXP( _party, 0, 0 ) );
-    SW_EXPECT_EQUAL( 0, sw::JRPGPartyTestAccess::addXP( _party, 0, -5 ) );
-    SW_EXPECT_EQUAL( 0, sw::JRPGPartyTestAccess::addXP( _party, 7, 100 ) );
+    SW_EXPECT_EQUAL( 0, JRPGPartyTestAccess::addXP( _party, 0, 0 ) );
+    SW_EXPECT_EQUAL( 0, JRPGPartyTestAccess::addXP( _party, 0, -5 ) );
+    SW_EXPECT_EQUAL( 0, JRPGPartyTestAccess::addXP( _party, 7, 100 ) );
 
-    SW_EXPECT_EQUAL( 2, sw::JRPGPartyTestAccess::addXP( _party, 0, 250 ) );
+    SW_EXPECT_EQUAL( 2, JRPGPartyTestAccess::addXP( _party, 0, 250 ) );
     const sw::JRPGMember& hero = _party.getMember( 0 );
     SW_EXPECT_EQUAL( 3, hero._level.getLevel() );
     SW_EXPECT_EQUAL( 50, hero._level.getXP() );
@@ -940,13 +949,13 @@ SW_TEST_CASE_F( JRPGRulesTest, AddExpGrowsPerLevel )
     SW_EXPECT_EQUAL( 1, countPartyEvents( sw::JRPGPartyEvent::Type::LearnedSpell ) );
 
     _party.getMember( 0 )._hp = 0;
-    SW_EXPECT_EQUAL( 1, sw::JRPGPartyTestAccess::addXP( _party, 0, 100 ) );
+    SW_EXPECT_EQUAL( 1, JRPGPartyTestAccess::addXP( _party, 0, 100 ) );
     SW_EXPECT_EQUAL( 0, hero._hp );
     SW_EXPECT_EQUAL( 130, hero.getStat( sw::JRPGStat::MaxHP ) );
 
-    SW_EXPECT_EQUAL( 26, sw::JRPGPartyTestAccess::addXP( _party, 0, 1000000 ) );
+    SW_EXPECT_EQUAL( 26, JRPGPartyTestAccess::addXP( _party, 0, 1000000 ) );
     SW_EXPECT_EQUAL( 30, hero._level.getLevel() );
-    SW_EXPECT_EQUAL( 0, sw::JRPGPartyTestAccess::addXP( _party, 0, 100 ) );
+    SW_EXPECT_EQUAL( 0, JRPGPartyTestAccess::addXP( _party, 0, 100 ) );
 }
 
 /**
@@ -1068,9 +1077,9 @@ SW_TEST_CASE_F( JRPGRulesTest, PartyStateRoundTrip )
 {
     SW_REQUIRE_TRUE( _party.addMember( "hero", "Hero", "hero", 3 ) == 0 );
     SW_REQUIRE_TRUE( _party.addMember( "mage", "Mage", "mage" ) == 1 );
-    sw::JRPGPartyTestAccess::learnSkillBook( _party, 0, "pine" );
+    JRPGPartyTestAccess::learnSkillBook( _party, 0, "pine" );
     _party.addProficiency( 0, "pine", 35 );
-    SW_EXPECT_EQUAL( 0, sw::JRPGPartyTestAccess::addXP( _party, 0, 50 ) );
+    SW_EXPECT_EQUAL( 0, JRPGPartyTestAccess::addXP( _party, 0, 50 ) );
     _party.getMember( 0 )._hp    = 33;
     _party.getMember( 0 )._mp    = 3;
     _party.getMember( 0 )._inner = 44;
@@ -1099,7 +1108,7 @@ SW_TEST_CASE_F( JRPGRulesTest, PartyStateRefusals )
         sw::JRPGParty source = makeParty();
         (void)source.addMember( "hero", "Hero", "hero" );
         (void)source.addMember( "mage", "Mage", "mage" );
-        sw::JRPGPartyTestAccess::learnSkillBook( source, 0, "pine" );
+        JRPGPartyTestAccess::learnSkillBook( source, 0, "pine" );
         mutate( source.getMember( 0 ), source.getMember( 1 ) );
         sw::Archive written;
         source.writeState( written );

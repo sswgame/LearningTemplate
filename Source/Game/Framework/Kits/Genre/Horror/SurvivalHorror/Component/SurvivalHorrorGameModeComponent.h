@@ -147,10 +147,10 @@ namespace sw
         void               serializeGameState( StateIO& io ) override;
 
     private:
-        friend struct SurvivalHorrorGameModeComponentTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         float32 getBattery() const { return requireSession().getBattery().getValue(); }
+        FUNCTION( DevOnly )
         float32 getHealth() const { return requireSession().getHealth(); }
+        FUNCTION( DevOnly )
         float32 getSanity() const { return requireSession().getSanity(); }
 
     private:

@@ -73,9 +73,11 @@ namespace sw
      *            같은 슬롯으로 다시 시도한다(까닭이 씬 로드 실패면 그 알림 하나만 둔다).
      *          UI 시스템이 없으면(전용 서버, 헤드리스) 아무것도 하지 않는다. 게임 스레드에서만 써야 한다.
      */
+    REFLECT( DevOnly )
     class SW_GAME_API LoadingScreenSubsystem final : public GameInstanceSubsystem
     {
     public:
+        REFLECT_BODY( DevOnly );
         static constexpr SubsystemSimulationState kSimulationState = SubsystemSimulationState::presentation(); ///< 키에 싣지 않는다: 로딩 화면
         SW_SUBSYSTEM_NAME( "LoadingScreenSubsystem", MemoryTag::Game );
         /** @brief gamesettings 의 로딩 문서와 UI 시스템을 묶습니다. UI 시스템이 없으면(전용 서버) 아무것도 띄우지 않습니다. */
@@ -113,8 +115,6 @@ namespace sw
         const string& getCurrentTip() const { return _currentTip; }
 
     private:
-        friend struct LoadingScreenSubsystemTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 로딩 화면 · 페이드 화면 · 실패 알림을 닫습니다. */
         void closeScreens();
         /** @brief 화면을 띄울 수 있는 UI 시스템이 걸려 있으면 true 입니다. */
@@ -139,8 +139,10 @@ namespace sw
          * @brief 팁 목록 파일(`<LoadingTips><Tip text="원문"/>…</LoadingTips>`)을 읽어 @p outListTip 을 채웁니다(먼저 비운다). 파일을 못 읽거나 `text` 가 빈 팁이 있으면 오류를 남기고 false 입니다.
          * @details 글은 지역화 원문이다 — 글 위젯이 그릴 때 지금 문화권의 글로 푼다. 수집은 현지화 프로젝트의 `assetRules`(`files`·`attribute="text"`·`elements`)로 한다.
          */
-        [[nodiscard]] static bool loadTipsFromAsset( const AssetID& assetID, vector<string>& outListTip );
+        [[nodiscard]] FUNCTION( DevOnly )
+        static bool loadTipsFromAsset( const AssetID& assetID, vector<string>& outListTip );
         /** @brief 로딩을 시작합니다. 로딩 화면을 열고(이미 열려 있으면 그대로 둡니다) 표시 시간을 0 부터 셉니다. 연 화면이 없으면(문서 오류) false 입니다. */
+        FUNCTION( DevOnly )
         bool beginLoading();
         /**
          * @brief 한 프레임을 넘깁니다.
@@ -148,10 +150,13 @@ namespace sw
          * @param loadProgress 로드 진행(0~1)입니다. 모르면 비웁니다 — 진행 슬라이더(`Progress`)를 접는다.
          * @param transition 그릴 화면 페이드를 쥔 전환 관리자이다. 로딩 화면을 닫을 때 밝히기를 청한다(`fadeInFromBlack`). 페이드를 진행시키는 것(`ScreenFade::update`)은 주인(전환 관리자)의 일이다.
          */
+        FUNCTION( DevOnly )
         void update( float32 deltaSeconds, bool bLoading, optional<float32> loadProgress, ScreenTransitionSubsystem& transition );
         /** @brief 지금 띄운 로딩 화면을 반환합니다. 없으면 nullptr 이며, 포인터는 그 호출 안에서만 씁니다. */
+        FUNCTION( DevOnly )
         UIScreen* findLoadingScreen() const;
         /** @brief 씬 로드 실패를 알리는 대화 상자가 떠 있으면 true 입니다. */
+        FUNCTION( DevOnly )
         bool isShowingLoadFailure() const;
 
     private:

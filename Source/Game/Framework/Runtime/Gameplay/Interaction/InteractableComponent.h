@@ -156,8 +156,6 @@ namespace sw
         void onUnregister( GameObjectManager& manager ) override;
 
     private:
-        friend struct InteractableComponentTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief @p component 와 같은 오브젝트의 상호작용입니다. 없으면 nullptr 입니다. */
         static InteractableComponent* findOnOwner( const Component& component );
         /** @brief 정의를 다시 찾고(`loadDefinition`) 공간 색인 항목의 반 크기를 맞춥니다. */
@@ -173,6 +171,7 @@ namespace sw
          */
         void applyHighlightToMeshes();
         /** @brief 요청이 있으면 정의의 강조 방식이고, 없으면 None 입니다. 렌더러와 UI 가 읽습니다. */
+        FUNCTION( DevOnly )
         InstanceHighlightStyle getHighlightRequest() const;
 
     private:

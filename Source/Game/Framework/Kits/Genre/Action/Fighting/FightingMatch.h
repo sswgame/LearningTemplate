@@ -383,8 +383,6 @@ namespace sw
         static uint8 encodeInput( const InputFrame& frame );
 
     private:
-        friend struct FightingMatchTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 두 몸을 출발 위치로 되돌립니다. 라운드 번호와 시간은 `_series` 가 다시 시작합니다. */
         void startRound();
         void resetFighter( int32 player );
@@ -466,7 +464,9 @@ namespace sw
         /** @brief 읽은 타임라인에 기술 정의를 다시 붙이고 이벤트를 비웁니다. `validateState` 를 통과한 상태에만 부릅니다. */
         void completeLoad();
         /** @brief 몸이 벽에서 `_wallNearDistance` 안에 있는지 반환합니다. */
-        bool              isNearWall( int32 player ) const;
+        FUNCTION( DevOnly )
+        bool isNearWall( int32 player ) const;
+        FUNCTION( DevOnly )
         static InputFrame decodeInput( uint8 byte );
 
     private:

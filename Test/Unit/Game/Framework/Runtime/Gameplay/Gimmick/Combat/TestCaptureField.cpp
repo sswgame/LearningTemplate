@@ -19,28 +19,9 @@
 #include "Framework/TestTags.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 #include "Unit/Game/Framework/Runtime/Gameplay/Gimmick/Combat/TurretComponentTestAccess.h"
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 #include <algorithm>
-
-namespace sw
-{
-    /** @struct CaptureSeatTestAccess @brief `CaptureSeat` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct CaptureSeatTestAccess
-    {
-        static float3 samplePath( const vector<float3>& listPoint, float32 cursor ) { return CaptureSeat::samplePath( listPoint, cursor ); }
-    };
-
-    /** @struct CaptureFieldComponentTestAccess @brief `CaptureFieldComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct CaptureFieldComponentTestAccess
-    {
-        static int32 getHeldCount( const CaptureFieldComponent& self ) { return self._heldCount; }
-        static int32 getCaptureCount( const CaptureFieldComponent& self ) { return self._captureCount; }
-        static int32 getReleaseCount( const CaptureFieldComponent& self ) { return self._releaseCount; }
-        static int32 getOverflowCount( const CaptureFieldComponent& self ) { return self._overflowCount; }
-        static int32 getHitCount( const CaptureFieldComponent& self ) { return self._hitCount; }
-        static void  step( CaptureFieldComponent& self, GameObjectManager& manager ) { self.step( manager ); }
-    };
-} // namespace sw
 
 SW_TEST_FILE_BEGIN( TestCaptureField )
 
@@ -50,6 +31,32 @@ using namespace sw;
 
 namespace
 {
+    /** @struct CaptureSeatTestAccess @brief `CaptureSeat` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct CaptureSeatTestAccess
+    {
+        static constexpr const utf8* kSamplePath = "samplePath";
+
+        static float3 samplePath( const vector<float3>& listPoint, float32 cursor ) { return test::ReflectedMethod<float3( const vector<float3>&, float32 )>::callStatic<CaptureSeat>( kSamplePath, listPoint, cursor ); }
+    };
+
+    /** @struct CaptureFieldComponentTestAccess @brief `CaptureFieldComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct CaptureFieldComponentTestAccess
+    {
+        static constexpr const utf8* kHeldCountField = "_heldCount";
+        static constexpr const utf8* kCaptureCountField = "_captureCount";
+        static constexpr const utf8* kReleaseCountField = "_releaseCount";
+        static constexpr const utf8* kOverflowCountField = "_overflowCount";
+        static constexpr const utf8* kHitCountField = "_hitCount";
+        static constexpr const utf8* kStep = "step";
+
+        static int32 getHeldCount( const CaptureFieldComponent& self ) { return test::ReflectedFieldRead::read<int32>( self, kHeldCountField ); }
+        static int32 getCaptureCount( const CaptureFieldComponent& self ) { return test::ReflectedFieldRead::read<int32>( self, kCaptureCountField ); }
+        static int32 getReleaseCount( const CaptureFieldComponent& self ) { return test::ReflectedFieldRead::read<int32>( self, kReleaseCountField ); }
+        static int32 getOverflowCount( const CaptureFieldComponent& self ) { return test::ReflectedFieldRead::read<int32>( self, kOverflowCountField ); }
+        static int32 getHitCount( const CaptureFieldComponent& self ) { return test::ReflectedFieldRead::read<int32>( self, kHitCountField ); }
+        static void  step( CaptureFieldComponent& self, GameObjectManager& manager ) { test::ReflectedMethod<void( GameObjectManager& )>::call( self, kStep, manager ); }
+    };
+
     /** @brief xz 평면의 반지름 1 S 자 궤도 대신 쓰는 네 점 고리입니다. */
     vector<float3> makeRingPath()
     {

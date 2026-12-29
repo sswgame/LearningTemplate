@@ -16,22 +16,27 @@
 
 #include "Foundation/Reflection/TypeInfo.h"
 #include "Framework/TestCaseRegistration.h"
-
-namespace sw::editor
-{
-    /** @struct ProjectSettingsDocumentTestAccess @brief `ProjectSettingsDocument` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct ProjectSettingsDocumentTestAccess
-    {
-        static string makeDifferenceText( const ProjectSettingsDocument& self ) { return self.makeDifferenceText(); }
-        static string captureText( const ProjectSettingsDocument& self ) { return self.captureText(); }
-        static bool   applyText( ProjectSettingsDocument& self, string_view text ) { return self.applyText( text ); }
-    };
-} // namespace sw::editor
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestProjectSettingsDocument )
 
 using namespace sw;
 using namespace sw::editor;
+
+namespace
+{
+    /** @struct ProjectSettingsDocumentTestAccess @brief `ProjectSettingsDocument` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct ProjectSettingsDocumentTestAccess
+    {
+        static constexpr const utf8* kMakeDifferenceText = "makeDifferenceText";
+        static constexpr const utf8* kCaptureText = "captureText";
+        static constexpr const utf8* kApplyText = "applyText";
+
+        static string makeDifferenceText( const ProjectSettingsDocument& self ) { return test::ReflectedMethod<string()>::call( self, kMakeDifferenceText ); }
+        static string captureText( const ProjectSettingsDocument& self ) { return test::ReflectedMethod<string()>::call( self, kCaptureText ); }
+        static bool   applyText( ProjectSettingsDocument& self, string_view text ) { return test::ReflectedMethod<bool( string_view )>::call( self, kApplyText, text ); }
+    };
+} // namespace
 
 // ProjectSettingsDocumentTest — 플랫폼 덮어쓰기(A-23): 설정 창은 바탕 파일 글을 직접 읽고 그 파일에만 쓴다. 합친 값(바탕 + 덮어쓰기)을 읽어 저장하면 덮어쓰기 값이 바탕으로 샌다.
 

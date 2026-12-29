@@ -240,8 +240,6 @@ namespace sw
         int32 getHeight() const { return _topology._height; }
 
     private:
-        friend struct CreatureTownTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         CreatureTown( const CreatureLifeCatalog& catalog, ReputationState& reputation, QuestLog& questLog, const WorldClock& clock, int32 width, int32 height );
 
         /** @brief 서식지를 다시 맞추지 않고 셀만 놓습니다(`setObject` · `setObjects` 의 몸). */
@@ -276,7 +274,9 @@ namespace sw
         /** @brief 빌린 시계의 날을 반환합니다. */
         int32 getDay() const;
         /** @brief 셀에 오브젝트를 놓고(빈 id 는 비우기) 서식지를 다시 맞춥니다. 밖이거나 그 셀의 공유 땅이 남의 것이면 false 를 반환하고 상태는 그대로입니다. */
-        bool                setObject( int32 x, int32 y, const hashed_string& object );
+        FUNCTION( DevOnly )
+        bool setObject( int32 x, int32 y, const hashed_string& object );
+        FUNCTION( DevOnly )
         const TownCreature* findCreature( const hashed_string& speciesID ) const;
 
     private:

@@ -16,6 +16,7 @@
 #include "Game/Framework/Runtime/Gameplay/Appearance/MaterialTintCache.h"
 
 #include "Foundation/Base/GameObjectHandle.h"
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {
@@ -33,9 +34,11 @@ namespace sw
      * @class PrefabViewPool
      * @brief 프리팹 하나의 인스턴스 묶음입니다. 게임 스레드(틱 뒤)에서만 씁니다.
      */
+    REFLECT( DevOnly )
     class SW_GAME_API PrefabViewPool
     {
     public:
+        REFLECT_BODY( DevOnly );
         PrefabViewPool();
         /** @brief 뷰 @p view 의 묶음으로 만듭니다 — 뷰에 등록해(`GameModeViewComponent::registerViewBatch`) 플레이가 끝날 때 베이스가 지우고, 묶음 목록 없는 `drawFrame` 이 프레임마다 비우고 끈다. */
         explicit PrefabViewPool( GameModeViewComponent& view );
@@ -67,8 +70,6 @@ namespace sw
         void destroyAll( GameObjectManager& manager );
 
     private:
-        friend struct PrefabViewPoolTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 다음 칸의 인스턴스를 켜고 자리를 정해 그 메시를 돌려줍니다. */
         MeshComponent* placeNext( GameObjectManager& manager, const AssetRef<PrefabAsset>& prefab, const AbsolutePosition& position, const float3& scale, float32 yaw );
 
@@ -83,7 +84,8 @@ namespace sw
 
         vector<Slot>      _listSlot;
         MaterialTintCache _tintCache;
-        uint32            _shownCount;
-        uint8             _bRefused; ///< 이 프리팹은 세우지 못했다 — 프레임마다 다시 해 보지 않는다
+        PROPERTY( NoSave )
+        uint32 _shownCount;
+        uint8  _bRefused; ///< 이 프리팹은 세우지 못했다 — 프레임마다 다시 해 보지 않는다
     };
 } // namespace sw

@@ -11,15 +11,7 @@
 #include "Foundation/Network/Transport/PlatformSocketUtil.h"
 #include "Foundation/Network/Transport/UDPNetTransport.h"
 #include "Framework/TestCaseRegistration.h"
-
-namespace sw
-{
-    /** @struct NetAddressTestAccess @brief `NetAddress` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct NetAddressTestAccess
-    {
-        static constexpr bool isPrivate( const NetAddress& self ) { return self.isPrivate(); }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestNetTransport )
 
@@ -29,6 +21,14 @@ using namespace sw;
 
 namespace
 {
+    /** @struct NetAddressTestAccess @brief `NetAddress` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct NetAddressTestAccess
+    {
+        static constexpr const utf8* kIsPrivate = "isPrivate";
+
+        static constexpr bool isPrivate( const NetAddress& self ) { return test::ReflectedMethod<bool()>::call( self, kIsPrivate ); }
+    };
+
     /** @brief @p tryReceive 가 참이 될 때까지 소켓이 읽을 것을 가질 때마다 다시 부릅니다(최대 5 초 — 고정 시간을 자지 않는다). */
     template <typename FTryReceive>
     bool receiveUDPTestDatagramWithin( INetTransport& transport, FTryReceive&& tryReceive )

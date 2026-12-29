@@ -93,8 +93,6 @@ namespace sw
         string_view findObjectName( NetObjectID netID ) const;
 
     private:
-        friend struct DestructionNetSessionTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 사건 수가 바뀐 오브젝트를 기록하고 로그에 남깁니다. */
         void recordChangedHashes();
         /** @brief 번호표에서 번호가 있고 아직 등록하지 않은 파괴 오브젝트를 등록합니다. */
@@ -102,6 +100,7 @@ namespace sw
         /** @brief 지워진 파괴 오브젝트의 항목을 뺍니다. 복제기(`_server` · `_client`)는 자기 `update` 에서 뺀다. */
         void removeDestroyedObjects();
         /** @brief 등록한 모든 오브젝트의 구조 해시(`DestructionState::computeStateHash`)를 번호 순으로 접은 값입니다. 해시 이력의 `destruction` 줄이 틱마다 남긴다. */
+        FUNCTION( DevOnly )
         uint64 computeStateHash() const;
 
     private:

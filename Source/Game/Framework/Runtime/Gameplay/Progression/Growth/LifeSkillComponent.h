@@ -75,11 +75,10 @@ namespace sw
         optional<int32> findLevel( const hashed_string& skill ) const;
 
     private:
-        friend struct LifeSkillComponentTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 곡선 값이 선언 범위 밖이면 false 입니다(`setFormula` 가 오류를 남긴다). */
         [[nodiscard]] bool rebuildCurve( ExperienceCurve& outCurve ) const;
-        int64              getTotalXP( LifeSkillType type ) const;
+        FUNCTION( DevOnly )
+        int64 getTotalXP( LifeSkillType type ) const;
 
     private:
         PROPERTY( RuntimeState )

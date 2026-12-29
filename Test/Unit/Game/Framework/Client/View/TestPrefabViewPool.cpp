@@ -9,19 +9,22 @@
 #include "Game/Framework/Client/View/PrefabViewPool.h"
 
 #include "Framework/TestCaseRegistration.h"
-
-namespace sw
-{
-    /** @struct PrefabViewPoolTestAccess @brief `PrefabViewPool` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct PrefabViewPoolTestAccess
-    {
-        static uint32 getShownCount( const PrefabViewPool& self ) { return self._shownCount; }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
 SW_TEST_FILE_BEGIN( TestPrefabViewPool )
 
 using namespace sw;
+
+namespace
+{
+    /** @struct PrefabViewPoolTestAccess @brief `PrefabViewPool` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct PrefabViewPoolTestAccess
+    {
+        static constexpr const utf8* kShownCountField = "_shownCount";
+
+        static uint32 getShownCount( const PrefabViewPool& self ) { return test::ReflectedFieldRead::read<uint32>( self, kShownCountField ); }
+    };
+} // namespace
 
 /** @brief [PrefabViewBatchTest] 빈 프리팹은 오류이고 보이지 않는다 — 프레임마다 같은 오류를 쏟지 않고, 지운 뒤에는 다시 해 본다 */
 SW_TEST_CASE( PrefabViewBatchTest, UnusablePrefabIsRefusedOnce )

@@ -14,18 +14,24 @@
 #include "Engine/World/Scene/SceneSettings.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
-namespace sw::editor
+SW_TEST_FILE_BEGIN( TestDataLayersViewModel )
+using namespace sw;
+using namespace sw::editor;
+
+namespace
 {
     /** @struct DataLayersViewModelTestAccess @brief `DataLayersViewModel` 의 비공개 함수와 값을 테스트에 엽니다. */
     struct DataLayersViewModelTestAccess
     {
-        static void hideLayerObjects( DataLayersViewModel& self, const string& name, const vector<GameObject*>& listObject ) { self.hideLayerObjects( name, listObject ); }
-        static void showLayerObjects( DataLayersViewModel& self, const string& name, GameObjectManager& manager ) { self.showLayerObjects( name, manager ); }
-    };
-} // namespace sw::editor
+        static constexpr const utf8* kHideLayerObjects = "hideLayerObjects";
+        static constexpr const utf8* kShowLayerObjects = "showLayerObjects";
 
-SW_TEST_FILE_BEGIN( TestDataLayersViewModel )
+        static void hideLayerObjects( DataLayersViewModel& self, const string& name, const vector<GameObject*>& listObject ) { test::ReflectedMethod<void( const string&, const vector<GameObject*>& )>::call( self, kHideLayerObjects, name, listObject ); }
+        static void showLayerObjects( DataLayersViewModel& self, const string& name, GameObjectManager& manager ) { test::ReflectedMethod<void( const string&, GameObjectManager& )>::call( self, kShowLayerObjects, name, manager ); }
+    };
+} // namespace
 
 // DataLayersViewModelTest — 데이터 레이어 창의 ViewModel 명령. 결함: "On at load" 칸이 씬 설정을 되돌리기 · dirty 없이 바로 고쳤다.
 
@@ -120,11 +126,11 @@ SW_TEST_CASE( DataLayersViewModelTest, ShowingALayerKeepsEyeHiddenObjects )
     sw::editor::EditorSceneCommands::setHiddenInEditor( pEyeHidden, true, sw::editor::EditorHiddenScope::WithChildren );
 
     sw::editor::DataLayersViewModel viewModel;
-    sw::editor::DataLayersViewModelTestAccess::hideLayerObjects( viewModel, "Layer", { pEyeHidden, pVisible } );
+    DataLayersViewModelTestAccess::hideLayerObjects( viewModel, "Layer", { pEyeHidden, pVisible } );
     SW_EXPECT_TRUE( pEyeHidden->isRenderHidden() );
     SW_EXPECT_TRUE( pVisible->isRenderHidden() );
 
-    sw::editor::DataLayersViewModelTestAccess::showLayerObjects( viewModel, "Layer", manager );
+    DataLayersViewModelTestAccess::showLayerObjects( viewModel, "Layer", manager );
     SW_EXPECT_TRUE( pEyeHidden->isRenderHidden() );
     SW_EXPECT_FALSE( pVisible->isRenderHidden() );
 }
@@ -143,13 +149,13 @@ SW_TEST_CASE( DataLayersViewModelTest, ObjectOnTwoLayersShowsWhenBothAreOn )
         SW_REQUIRE_NOT_NULL( pShared );
 
         sw::editor::DataLayersViewModel viewModel;
-        sw::editor::DataLayersViewModelTestAccess::hideLayerObjects( viewModel, "A", { pShared } );
-        sw::editor::DataLayersViewModelTestAccess::hideLayerObjects( viewModel, "B", { pShared } );
+        DataLayersViewModelTestAccess::hideLayerObjects( viewModel, "A", { pShared } );
+        DataLayersViewModelTestAccess::hideLayerObjects( viewModel, "B", { pShared } );
         SW_EXPECT_TRUE( pShared->isRenderHidden() );
 
-        sw::editor::DataLayersViewModelTestAccess::showLayerObjects( viewModel, bShowFirstLayerFirst ? "A" : "B", manager );
+        DataLayersViewModelTestAccess::showLayerObjects( viewModel, bShowFirstLayerFirst ? "A" : "B", manager );
         SW_EXPECT_TRUE( pShared->isRenderHidden() );
-        sw::editor::DataLayersViewModelTestAccess::showLayerObjects( viewModel, bShowFirstLayerFirst ? "B" : "A", manager );
+        DataLayersViewModelTestAccess::showLayerObjects( viewModel, bShowFirstLayerFirst ? "B" : "A", manager );
         SW_EXPECT_FALSE( pShared->isRenderHidden() );
     }
 }

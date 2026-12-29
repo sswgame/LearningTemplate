@@ -10,15 +10,7 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Animation/TestPlayable.h"
-
-namespace sw
-{
-    /** @struct AnimationClipTestAccess @brief `AnimationClip` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct AnimationClipTestAccess
-    {
-        static const vector<hashed_string>& getTrackNames( const AnimationClip& self ) { return self._listTrackName; }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
 SW_TEST_FILE_BEGIN( TestAnimationClipBytes )
 
@@ -26,6 +18,14 @@ using namespace sw;
 
 namespace
 {
+    /** @struct AnimationClipTestAccess @brief `AnimationClip` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct AnimationClipTestAccess
+    {
+        static constexpr const utf8* kListTrackNameField = "_listTrackName";
+
+        static const vector<hashed_string>& getTrackNames( const AnimationClip& self ) { return test::ReflectedFieldRead::readReference<vector<hashed_string>>( self, kListTrackNameField ); }
+    };
+
     struct XTestUtil
     {
         // 머리 뒤의 칸 자리는 `makeClipBytes` 가 알려 준다.

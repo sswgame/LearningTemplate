@@ -19,6 +19,8 @@
 #include "Editor/Panels/Asset/Material/Model/MaterialViewModel.h"
 #include "Editor/Shell/Widget/Model/EditorNodeGraphRules.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw
 {
     class DiskPath;
@@ -54,9 +56,11 @@ namespace sw::editor
      * @class MaterialGraphViewModel
      * @brief 머티리얼 그래프 창의 상태와 명령입니다. 파일 머리말 참고.
      */
+    REFLECT( DevOnly )
     class MaterialGraphViewModel final : public EditorDocumentModel<MaterialGraphDocument>
     {
     public:
+        REFLECT_BODY( DevOnly );
         /** @brief 노드 하나가 쓰는 핀 id 칸의 수입니다. 핀 번호의 위쪽 절반이 출력 핀이다. */
         static constexpr uint32 kPinScale = 256;
         /** @brief 핀 번호에서 출력 핀을 가르는 값입니다. 쪽마다 핀이 이보다 많으면 id 가 겹치므로 `rebuildPins` 가 넘는 핀을 오류로 알리고 뗀다. */
@@ -152,8 +156,6 @@ namespace sw::editor
         [[nodiscard]] optional<string> findPreviewCompileFailure() const;
 
     private:
-        friend struct MaterialGraphViewModelTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         struct NodePins
         {
             vector<MaterialGraphPinInfo> _listInput;
@@ -180,7 +182,8 @@ namespace sw::editor
         /** @brief 노드 @p fromIndex 의 입력을 거슬러 @p targetIndex 에 닿으면 true 입니다(고리 검사). */
         [[nodiscard]] bool usesNode( uint32 fromIndex, uint32 targetIndex, vector<uint8>& inoutListSeen ) const;
         /** @brief 캔버스 노드 id 의 노드 번호입니다. 지금 사본에 없는 id 면 비어 있습니다. */
-        [[nodiscard]] optional<uint32> findNodeIndexByID( uint32 nodeID ) const;
+        [[nodiscard]] FUNCTION( DevOnly )
+        optional<uint32> findNodeIndexByID( uint32 nodeID ) const;
 
     private:
         MaterialGraphDef                _graph;

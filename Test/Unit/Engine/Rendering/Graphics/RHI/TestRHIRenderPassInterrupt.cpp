@@ -2,15 +2,7 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Rendering/Graphics/RHI/FakeRHIDevice.h"
-
-namespace sw
-{
-    /** @struct IRHICommandContextTestAccess @brief `IRHICommandContext` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct IRHICommandContextTestAccess
-    {
-        static bool canResumeRenderPass( const RHIRenderPassInfo& open, const RHIRenderPassInfo& next ) { return IRHICommandContext::canResumeRenderPass( open, next ); }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestRHIRenderPassInterrupt )
 
@@ -21,6 +13,14 @@ using namespace sw;
 
 namespace
 {
+    /** @struct IRHICommandContextTestAccess @brief `IRHICommandContext` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct IRHICommandContextTestAccess
+    {
+        static constexpr const utf8* kCanResumeRenderPass = "canResumeRenderPass";
+
+        static bool canResumeRenderPass( const RHIRenderPassInfo& open, const RHIRenderPassInfo& next ) { return test::ReflectedMethod<bool( const RHIRenderPassInfo&, const RHIRenderPassInfo& )>::callStatic<IRHICommandContext>( kCanResumeRenderPass, open, next ); }
+    };
+
     /** @brief 백버퍼 컬러 타깃 하나의 패스입니다(컬러 타깃 0 은 무효라 기본값으로는 패스가 열리지 않는다). */
     RHIRenderPassBeginInfo backBufferPass()
     {

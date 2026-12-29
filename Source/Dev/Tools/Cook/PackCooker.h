@@ -32,6 +32,7 @@
 #include "Dev/Tools/Cook/PackDependencySet.h"
 
 #include "Foundation/Reflection/ReflectionEnumMacros.h"
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 #include <algorithm>
 
@@ -126,8 +127,10 @@ namespace sw
      * @struct PackCooker
      * @brief 팩 쿠킹입니다. 파일 머리말 참고.
      */
+    REFLECT( DevOnly )
     struct PackCooker
     {
+        REFLECT_BODY( DevOnly );
         /**
          * @brief 도메인 팩의 항목 @p listEntry 를 청크 규칙과 크기 한도(@p split)로 팩 몫들로 나눕니다. 결과는 기본 청크가 먼저이고 기본 청크 0 번은 늘 있다(빈 도메인도 첫 팩이 있다).
          * @details 청크는 규칙 순서대로 처음 맞는 패턴의 것, 아무것도 맞지 않으면 기본이다. 청크 안에서 경로 해시 순으로 놓고 합이 한도를 넘기 전에 다음 번호로 넘긴다 —
@@ -193,13 +196,12 @@ namespace sw
         [[nodiscard]] static bool collectReachedAssets( const PackConfig& config, const PackCookParams& params, unordered_set<string>& outUniqueReached );
 
     private:
-        friend struct PackCookerTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /**
          * @brief 도메인(`engine` · `common` · `game`)의 팩 파일 이름입니다. 도메인은 이름이 아니라 팩 안(마운트 도메인)에 적는다. 놓는 하위 폴더는 `PackFolderLayout` 이다.
          * @details 기본 청크의 0 번은 `<도메인>.pack`(`engine.pack` · `game.pack` — 배포 스크립트 · 도구가 아는 이름 그대로), 그 뒤 번호는 `<도메인>.<번호>.pack`,
          *          이름 붙은 청크는 `<도메인>.<청크>.<번호>.pack` 이다(언리얼 IoStore 의 청크 컨테이너 이름 자리).
          */
+        FUNCTION( DevOnly )
         static string makePackFileName( string_view domain, string_view chunk = {}, uint32 number = 0 );
         /**
          * @brief 팩 폴더 @p packOutputDir 에서 이번 쿠킹이 쓰지 않은 팩(@p listWrittenPath 밖의 `.pack`)을 지우고, 파일이 하나도 없는 하위 폴더도 지웁니다.
@@ -211,14 +213,17 @@ namespace sw
          * @param listWrittenPath 이번 쿠킹이 쓰거나 기록에서 다시 쓴 팩(팩 폴더 기준 `<하위 폴더>/<팩>`)입니다. 비면 아무것도 지우지 않습니다.
          * @return 훑지 못했거나 지우지 못한 것이 있으면 false 입니다.
          */
-        [[nodiscard]] static bool removeStalePacks( const AbsolutePath& packOutputDir, const vector<string>& listWrittenPath, PackSweepScope scope );
+        [[nodiscard]] FUNCTION( DevOnly )
+        static bool removeStalePacks( const AbsolutePath& packOutputDir, const vector<string>& listWrittenPath, PackSweepScope scope );
         /** @brief 항목과 상관없는 팩 하나의 고정 크기 어림입니다 — 헤더와 FAT 앞의 섹터 정렬 빈자리. 한도에서 먼저 뺀다. */
+        FUNCTION( DevOnly )
         static uint64 estimateFixedPackBytes();
         /**
          * @brief 팩 하나의 쿠킹 기록 id(`packs/<타깃>/<스테이징 해시>/<팩 이름>`)입니다.
          * @details 기록 자리(`<프로젝트>/build/Cache/CookRecord`)는 프리셋이 함께 쓰는데 팩의 입력인 스테이징(`--cooked-dir`)은 프리셋마다 다르다 — 스테이징마다 기록을 따로 둔다.
          *          나눠 쓰면 다른 프리셋의 기록이 새것이라 이 스테이징을 보지 않고 그 팩을 DDC 에서 되살렸다(첫 배포 굽기의 빠진 layer_bake).
          */
+        FUNCTION( DevOnly )
         static string makeRecordID( string_view target, string_view cookedDir, string_view packName );
     };
 } // namespace sw

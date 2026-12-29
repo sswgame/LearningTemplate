@@ -17,6 +17,8 @@
 
 #include "Engine/Data/Content/Pack/PackChunkManifest.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw
 {
     /** @brief 씬 하나와 그 씬에서 참조를 따라 닿는 에셋 id(정규화)입니다. */
@@ -37,8 +39,10 @@ namespace sw
     /**
      * @struct PackSceneChunkPlan
      */
+    REFLECT( DevOnly )
     struct PackSceneChunkPlan
     {
+        REFLECT_BODY( DevOnly );
         /** @brief 둘 이상의 씬이 쓰는 에셋의 청크 이름입니다. */
         static constexpr const utf8* kSharedChunk = "shared";
 
@@ -68,9 +72,8 @@ namespace sw
                                                      const vector<PackSceneEntry>& listSceneChunk );
 
     private:
-        friend struct PackSceneChunkPlanTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 씬 id 의 청크 이름입니다(`scene_` + 게임 팩 · 폴더 · 줄기, 글자 · 숫자 · `_` 만 — 팩 파일 이름의 한 마디). */
+        FUNCTION( DevOnly )
         static string makeSceneChunkName( string_view sceneID );
     };
 } // namespace sw

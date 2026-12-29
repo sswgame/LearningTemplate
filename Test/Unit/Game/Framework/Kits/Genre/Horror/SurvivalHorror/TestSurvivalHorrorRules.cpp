@@ -25,17 +25,9 @@
 #include "Unit/Engine/Data/Serialization/Serializer/StateIOTestAccess.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 #include "Unit/Game/Framework/Runtime/Gameplay/Inventory/GridInventoryTestAccess.h"
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 #include <utility>
-
-namespace sw
-{
-    /** @struct SurvivalHorrorSessionTestAccess @brief `SurvivalHorrorSession` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct SurvivalHorrorSessionTestAccess
-    {
-        static void addClue( SurvivalHorrorSession& self, const hashed_string& clueID ) { self.addClue( clueID ); }
-    };
-} // namespace sw
 
 SW_TEST_FILE_BEGIN( TestSurvivalHorrorRules )
 
@@ -46,6 +38,14 @@ using namespace sw;
 
 namespace
 {
+    /** @struct SurvivalHorrorSessionTestAccess @brief `SurvivalHorrorSession` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct SurvivalHorrorSessionTestAccess
+    {
+        static constexpr const utf8* kAddClue = "addClue";
+
+        static void addClue( SurvivalHorrorSession& self, const hashed_string& clueID ) { test::ReflectedMethod<void( const hashed_string& )>::call( self, kAddClue, clueID ); }
+    };
+
     constexpr const utf8* kSurvivalHorrorRulesXML = R"(<Rules maxHealth="100" maxSanity="100" darknessDrain="10" sanityRegen="5" sanityRegenDelay="2" repeatSightingScale="0.5" hallucinationThreshold="0.3" maxAimSway="2" maxBattery="10" batteryDrain="2" gridWidth="4" gridHeight="2"/>)";
 
     /** @brief 규칙 줄을 뺀 카탈로그의 나머지입니다(`makeCatalogXML` 이 규칙 줄을 앞에 붙인다). */

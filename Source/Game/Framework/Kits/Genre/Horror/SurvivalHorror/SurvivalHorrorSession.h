@@ -200,8 +200,6 @@ namespace sw
         bool                 isDead() const { return _health <= 0.0f; }
 
     private:
-        friend struct SurvivalHorrorSessionTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         SurvivalHorrorSession( const SurvivalHorrorCatalog& catalog, AreaGraph& areaGraph, GameFlags& flags, GridInventory& inventory, Inventory& itemBox );
 
         void pushEvent( SurvivalHorrorEvent::Type type, const hashed_string& id, float32 value = 0.0f );
@@ -211,6 +209,7 @@ namespace sw
         [[nodiscard]] bool isStateConsistent() const;
         /** @brief 순서 퍼즐마다 id 와 걸음 회로 상태를 씁니다(카탈로그 순서). 읽을 때 id 로 짝짓고, 적히지 않은 퍼즐은 처음 상태입니다. 모르는 id · 같은 id 둘은 거절합니다. */
         void serializeSequenceStates( StateIO& io );
+        FUNCTION( DevOnly )
         void addClue( const hashed_string& clueID );
 
     private:

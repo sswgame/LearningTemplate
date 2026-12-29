@@ -16,6 +16,7 @@
 #include "Engine/Rendering/Graphics/Mesh/Mesh.h"
 
 #include "Foundation/Reflection/ReflectionEnumMacros.h"
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 #include <cgltf.h>
 
@@ -34,8 +35,10 @@ namespace sw::editor
      * @struct ModelImportGeometry
      * @brief glTF 프리미티브를 엔진 공간의 합친 메시로 읽고(변환 · 스킨 · 모프), 씬 루트를 고치고, 삼각형을 최적화해 펼치고, LOD 단계를 만듭니다.
      */
+    REFLECT( DevOnly )
     struct ModelImportGeometry
     {
+        REFLECT_BODY( DevOnly );
         /** @brief GLB 헤더와 청크 헤더의 크기, 그리고 매직 값("glTF", "JSON")입니다. */
         static constexpr uint32 kGlbMagic = ByteOrderCodec::makeFourCC( "glTF" );
 
@@ -134,14 +137,13 @@ namespace sw::editor
         [[nodiscard]] static bool tryMakeLODLevels( const BakeStepKey<MeshLODLevel>& key, const ModelImportUtil::ImportMesh& mesh, const ModelImportRule& rule, string_view sourcePath, uint32 skinBoneCount, vector<MeshLODLevel>& outListLevel );
 
     private:
-        friend struct ModelImportGeometryTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /**
          * @brief 프리미티브의 삼각형을 @p baseVertex 부터 더한 정점에 이어 @p inoutMesh 에 더합니다(`appendPrimitive` 의 마지막 단계).
          * @details 인덱스가 없으면 정점 순서가 삼각형입니다. X 를 뒤집은 거울상이 감김을 한 번 뒤집고, 노드 변환이 거울상(행렬식 < 0)이면 한 번 더 뒤집습니다(glTF 규약).
          * @return 프리미티브 정점 수 밖을 가리키는 인덱스가 있으면 그런 삼각형 수를 로그로 남기고 false 입니다. 버리고 이어 가면 구멍 난 메시가 말없이 임포트된다.
          */
-        [[nodiscard]] static bool appendPrimitiveTriangles( const cgltf_primitive& primitive, const cgltf_mesh* pSourceMesh, const float32 ( &arrWorld )[ModelImportUtil::kMatrixFloatCount], uint32 baseVertex,
-                                                            cgltf_size vertexCount, ModelImportUtil::ImportMesh& inoutMesh );
+        [[nodiscard]] FUNCTION( DevOnly )
+        static bool appendPrimitiveTriangles( const cgltf_primitive& primitive, const cgltf_mesh* pSourceMesh, const float32 ( &arrWorld )[ModelImportUtil::kMatrixFloatCount], uint32 baseVertex,
+                                              cgltf_size vertexCount, ModelImportUtil::ImportMesh& inoutMesh );
     };
 } // namespace sw::editor

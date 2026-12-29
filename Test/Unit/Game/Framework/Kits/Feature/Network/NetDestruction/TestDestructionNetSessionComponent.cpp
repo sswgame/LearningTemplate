@@ -29,6 +29,7 @@
 #include "Unit/Foundation/Network/Message/INetMessageHandlerTestAccess.h"
 #include "Unit/Foundation/Network/Message/NetMessageWriterTestAccess.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 #include <limits>
 
@@ -37,12 +38,14 @@ namespace sw
     /** @brief 파괴 세션의 `PROPERTY( NoSave )` 칸을 읽는 도우미입니다. */
     struct DestructionNetSessionTestAccess
     {
+        static constexpr const utf8* kComputeStateHash = "computeStateHash";
+
         static constexpr const utf8* kServerTickField = "_serverTick";
         static constexpr const utf8* kSessionField    = "_session";
 
         static uint32                       readServerTick( const DestructionNetSession& session ) { return test::ReflectedFieldRead::read<uint32>( session, kServerTickField ); }
         static const DestructionNetSession& getSession( const DestructionNetSessionComponent& component ) { return test::ReflectedFieldRead::readReference<DestructionNetSession>( component, kSessionField ); }
-        static uint64                       computeStateHash( const DestructionNetSession& self ) { return self.computeStateHash(); }
+        static uint64                       computeStateHash( const DestructionNetSession& self ) { return test::ReflectedMethod<uint64()>::call( self, kComputeStateHash ); }
     };
 
     /**

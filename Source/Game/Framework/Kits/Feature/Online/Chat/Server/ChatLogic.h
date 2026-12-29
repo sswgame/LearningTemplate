@@ -192,8 +192,6 @@ namespace sw
         int32 getPendingCount() const { return _store.getOpenCount() + _presenceFinds.getOpenCount() + _rateWindow.getPendingCount(); }
 
     private:
-        friend struct ChatLogicTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 저장 일의 완료입니다. */
         void applySanction( AccountID accountID, const ServiceSanctionState& state, bool bReadOk, UnixMilliseconds now );
         /** @brief 읽은 기록에서 @p readerID 가 차단한 사람의 글을 빼고 답합니다(실시간 전달과 같은 규칙 — 기록으로 다시 읽히지 않게, 감사 O-18). */
@@ -260,15 +258,18 @@ namespace sw
          * @details 참여자 색인 백필이 끝나기 전이면 아무것도 지우지 않고 Conflict 다(대기열 · 다시 돌기가 다음 회차에 다시 부른다). 색인 없는 옛 채널을 놓치지 않기 위해서다.
          *          신고 레코드(`ServiceReportStore`)에 옮겨 적은 문맥은 운영 증거라 신고 보존 기간까지 남는다. 저장소 스레드에서 부릅니다. 멱등이다.
          */
-        [[nodiscard]] static ServiceStoreResult deleteAccount( IServiceStoreConnection& connection, AccountID accountID, UnixMilliseconds now );
+        [[nodiscard]] FUNCTION( DevOnly )
+        static ServiceStoreResult deleteAccount( IServiceStoreConnection& connection, AccountID accountID, UnixMilliseconds now );
         /**
          * @brief 참여자 색인보다 먼저 쓴 귓속말 채널에 색인 줄을 넣습니다(판 있는 백필 `ServiceBackfillRecord`, 한 호출에 채널 한 쪽). 줄의 날짜는 채널의 마지막 기록 날짜다.
          * @param outReport 쪽 하나의 결과다(`ServiceBackfillRecord::runPage`). 저장소 스레드에서 부른다.
          */
-        [[nodiscard]] static ServiceStoreResult backfillWhisperParticipants( IServiceStoreConnection& connection, Duration rollout, UnixMilliseconds now, ServiceBackfillReport& outReport );
+        [[nodiscard]] FUNCTION( DevOnly )
+        static ServiceStoreResult backfillWhisperParticipants( IServiceStoreConnection& connection, Duration rollout, UnixMilliseconds now, ServiceBackfillReport& outReport );
 
     private:
-        unordered_map<AccountID, Member>                _mapAccountToMember;
+        unordered_map<AccountID, Member> _mapAccountToMember;
+        PROPERTY( NoSave )
         unordered_map<string, unordered_set<AccountID>> _mapChannelToMember; ///< 채널 → 이 서버의 멤버. 집합이라 큰 채널에서 많은 계정이 함께 떠나도 한 명마다 멤버를 훑지 않는다
         PROPERTY( NoSave )
         deque<ChatMessage>                 _listHistoryQueue; ///< 저장소에 쓸 기록(받은 순서) — 앞에서 꺼내고 넘치면 앞을 버리므로 링이다

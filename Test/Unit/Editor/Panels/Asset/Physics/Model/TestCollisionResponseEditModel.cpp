@@ -8,20 +8,23 @@
 #include "Foundation/Reflection/EnumNameCache.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Editor/Base/Workspace/EditorTestWorkspace.h"
-
-namespace sw::editor
-{
-    /** @struct CollisionResponseEditModelTestAccess @brief `CollisionResponseEditModel` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct CollisionResponseEditModelTestAccess
-    {
-        static const string& getText( const CollisionResponseEditModel& self ) { return self._text; }
-    };
-} // namespace sw::editor
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
 SW_TEST_FILE_BEGIN( TestCollisionResponseEditModel )
 
 using namespace sw;
 using namespace sw::editor;
+
+namespace
+{
+    /** @struct CollisionResponseEditModelTestAccess @brief `CollisionResponseEditModel` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct CollisionResponseEditModelTestAccess
+    {
+        static constexpr const utf8* kTextField = "_text";
+
+        static const string& getText( const CollisionResponseEditModel& self ) { return test::ReflectedFieldRead::readReference<string>( self, kTextField ); }
+    };
+} // namespace
 
 /** @brief [CollisionResponseEditModelTest] 칸 복사 · 붙여넣기(R13) — 응답의 글은 왕복하고, 응답이 아닌 글은 읽지 않는다 */
 SW_TEST_CASE( CollisionResponseEditModelTest, ResponseTextRoundTrips )

@@ -36,9 +36,8 @@ namespace sw
         int32 getBuildCount() const { return _buildCount; }
 
     private:
-        friend struct CombatBuildComponentTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 닿는 방벽 하나를 짓거나 고칩니다(게임 스레드, 틱 밖). 할 것이 없거나 재료가 모자라면 false 입니다. */
+        FUNCTION( DevOnly )
         bool buildNearest( GameObjectManager& manager );
 
     private:

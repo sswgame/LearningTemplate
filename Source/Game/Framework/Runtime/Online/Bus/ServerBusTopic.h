@@ -176,8 +176,6 @@ namespace sw
         }
 
     private:
-        friend struct ServerBusTopicFamilyTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief @p topic 이 이 가족의 주제(접두사 + 빈 아닌 접미사)이면 true 입니다. */
         bool matchesTopic( string_view topic ) const
         {

@@ -17,15 +17,7 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Rendering/Graphics/Material/MaterialTestAccess.h"
-
-namespace sw
-{
-    /** @struct MaterialChangeHistorySubsystemTestAccess @brief `MaterialChangeHistorySubsystem` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct MaterialChangeHistorySubsystemTestAccess
-    {
-        static string_view findCallerLine( string_view stackText ) { return MaterialChangeHistorySubsystem::findCallerLine( stackText ); }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestMaterialChangeHistorySubsystem )
 
@@ -33,6 +25,14 @@ using namespace sw;
 
 namespace
 {
+    /** @struct MaterialChangeHistorySubsystemTestAccess @brief `MaterialChangeHistorySubsystem` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct MaterialChangeHistorySubsystemTestAccess
+    {
+        static constexpr const utf8* kFindCallerLine = "findCallerLine";
+
+        static string_view findCallerLine( string_view stackText ) { return test::ReflectedMethod<string_view( string_view )>::callStatic<MaterialChangeHistorySubsystem>( kFindCallerLine, stackText ); }
+    };
+
     struct MaterialChangeHistoryTestUtil
     {
         static constexpr const utf8* kMaterial = R"(<?xml version="1.0" encoding="utf-8"?>

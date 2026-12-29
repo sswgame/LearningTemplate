@@ -5,20 +5,23 @@
 #include "Editor/Base/Workspace/IEditorPanelSubsystem.h"
 
 #include "Framework/TestCaseRegistration.h"
-
-namespace sw::editor
-{
-    /** @struct EditorAssetFileCommandsTestAccess @brief `EditorAssetFileCommands` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct EditorAssetFileCommandsTestAccess
-    {
-        static optional<string> findDirtyReferrerDocument( const EditorAssetMovePlan& plan, const vector<EditorOpenDocument>& listOpen ) { return EditorAssetFileCommands::findDirtyReferrerDocument( plan, listOpen ); }
-    };
-} // namespace sw::editor
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestEditorAssetMoveOpenDocuments )
 
 using namespace sw;
 using namespace sw::editor;
+
+namespace
+{
+    /** @struct EditorAssetFileCommandsTestAccess @brief `EditorAssetFileCommands` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct EditorAssetFileCommandsTestAccess
+    {
+        static constexpr const utf8* kFindDirtyReferrerDocument = "findDirtyReferrerDocument";
+
+        static optional<string> findDirtyReferrerDocument( const EditorAssetMovePlan& plan, const vector<EditorOpenDocument>& listOpen ) { return test::ReflectedMethod<optional<string>( const EditorAssetMovePlan&, const vector<EditorOpenDocument>& )>::callStatic<EditorAssetFileCommands>( kFindDirtyReferrerDocument, plan, listOpen ); }
+    };
+} // namespace
 
 /** @brief [EditorAssetMoveOpenDocumentsTest] 미저장 문서가 옮기는 에셋의 참조 파일이면 그 id 다. 깨끗한 참조 문서 · 참조하지 않는 미저장 문서는 막지 않는다 */
 SW_TEST_CASE( EditorAssetMoveOpenDocumentsTest, DirtyReferrerBlocksTheMove )

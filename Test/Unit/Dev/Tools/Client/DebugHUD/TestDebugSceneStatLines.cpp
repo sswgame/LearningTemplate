@@ -55,6 +55,7 @@ namespace sw
 } // namespace sw
 
 SW_TEST_FILE_BEGIN( TestDebugSceneStatLines )
+using namespace sw;
 
 namespace
 {
@@ -286,7 +287,7 @@ SW_TEST_CASE( DebugSceneStatLinesTest, LevelDrawCostGroupsByBatchKey )
     };
     const sw::vector<uint32>           listLevel{ 0, 0, 0, 1 };
     sw::vector<sw::DebugLevelDrawCost> listCost;
-    sw::DebugSceneStatLinesTestAccess::collectLevelDrawCosts( listDraw, listLevel, 3, listCost );
+    DebugSceneStatLinesTestAccess::collectLevelDrawCosts( listDraw, listLevel, 3, listCost );
     SW_REQUIRE_EQUAL( size_t{ 3 }, listCost.size() );
     SW_EXPECT_EQUAL( 2u, listCost[0]._drawCount );
     SW_EXPECT_EQUAL( uint64{ 26 }, listCost[0]._triangleCount );

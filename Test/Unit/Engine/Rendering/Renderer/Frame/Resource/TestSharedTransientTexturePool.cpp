@@ -9,29 +9,32 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Rendering/Graphics/RHI/FakeRHIDevice.h"
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 #include "Engine/Rendering/Graphics/RHI/Command/RHIRenderPassInfo.h"
 #include "Engine/Rendering/Graphics/RHI/Resource/RHITextureDesc.h"
 
-namespace sw
+SW_TEST_FILE_BEGIN( TestSharedTransientTexturePool )
+
+using namespace sw;
+
+namespace
 {
     /** @struct SharedTransientTexturePoolTestAccess @brief `SharedTransientTexturePool` 의 비공개 함수와 값을 테스트에 엽니다. */
     struct SharedTransientTexturePoolTestAccess
     {
+        static constexpr const utf8* kListEntryField = "_listEntry";
+
         static uint32 getLiveCount( const SharedTransientTexturePool& self )
         {
             uint32 count{ 0 };
-            for ( const SharedTransientTexturePool::Entry& entry : self._listEntry )
+            for ( const SharedTransientTexturePool::Entry& entry : test::ReflectedFieldRead::readReference<vector<SharedTransientTexturePool::Entry>>( self, kListEntryField ) )
             {
                 count += entry._listHolder.empty() ? 0u : 1u;
             }
             return count;
         }
     };
-} // namespace sw
-
-SW_TEST_FILE_BEGIN( TestSharedTransientTexturePool )
-
-using namespace sw;
+} // namespace
 
 /**
  * @brief [TransientTextureLeasesTest] 다른 뷰는 같은 서술의 텍스처를 나눠 쓰고, 같은 뷰의 두 첨부는 나누지 않으며, 서술이 다르면 새로 만든다

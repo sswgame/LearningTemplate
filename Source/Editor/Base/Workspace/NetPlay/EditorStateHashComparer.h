@@ -20,6 +20,7 @@
 #include "Engine/World/Scene/GameObjectHash.h"
 
 #include "Foundation/Network/NetAddress.h"
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw::editor
 {
@@ -42,9 +43,11 @@ namespace sw::editor
      * @class EditorStateHashComparer
      * @brief 이력 슬롯 두 개(A · B)과 그 비교입니다. 게임(UI) 스레드에서만 부릅니다. 채널 읽기는 답이 올 때까지 부른 스레드를 붙잡습니다.
      */
+    REFLECT( DevOnly )
     class SW_EDITOR_API EditorStateHashComparer
     {
     public:
+        REFLECT_BODY( DevOnly );
         /** @brief 이력 슬롯 수입니다(A · B). */
         static constexpr int32 kSourceCount = EditorNetPlayParams::kSyncSourceCount;
         /** @brief 채널에서 한 번에 묻는 틱 수의 상한입니다 — 서버 이력 용량보다 크면 가진 만큼만 온다. */
@@ -109,9 +112,7 @@ namespace sw::editor
         bool          isComparisonCurrent() const { return _bComparisonCurrent; }
         const string& getLastError() const { return _lastError; }
 
-    private:
-        friend struct EditorStateHashComparerTestAccess; ///< 테스트만 비공개 멤버를 본다
-
+    public:
         /** @brief 칸을 채널에서 읽었을 때의 주소와 토큰입니다(`compareObjectsFromChannels` 가 같은 서버에 다시 묻는다). */
         struct ChannelOrigin
         {
@@ -119,20 +120,23 @@ namespace sw::editor
             SecretText _token{};
             bool       _bValid{ false };
         };
+
+    private:
         [[nodiscard]] bool validateSourceIndex( int32 sourceIndex );
         /** @brief @p remote 의 디버그 채널에 붙어 @p commandLine 하나를 묻고 끊습니다. 못 붙거나 답이 오류면 `_lastError` 에 이유를 남기고 false 입니다. */
         [[nodiscard]] bool requestOnce( const NetAddress& remote, string_view token, string_view commandLine, string& outBody );
 
     private:
-        EditorStateHashSource     _arrSource[kSourceCount];
-        ChannelOrigin             _arrChannel[kSourceCount];
-        int32                     _arrClientProcess[kSourceCount];
-        EditorStateHashComparison _comparison;
-        vector<string>            _listDifferingObject;
-        string                    _lastError;
-        string                    _hashChannel; ///< 이력을 읽을 줄(`setHashChannel`)
-        uint64                    _objectTick;
-        uint8                     _bComparisonCurrent : 1;
-        uint8                     _bObjectComparison  : 1;
+        EditorStateHashSource _arrSource[kSourceCount];
+        PROPERTY( NoSave )
+        array<ChannelOrigin, kSourceCount> _arrChannel;
+        int32                              _arrClientProcess[kSourceCount];
+        EditorStateHashComparison          _comparison;
+        vector<string>                     _listDifferingObject;
+        string                             _lastError;
+        string                             _hashChannel; ///< 이력을 읽을 줄(`setHashChannel`)
+        uint64                             _objectTick;
+        uint8                              _bComparisonCurrent : 1;
+        uint8                              _bObjectComparison  : 1;
     };
 } // namespace sw::editor

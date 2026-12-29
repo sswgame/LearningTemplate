@@ -10,21 +10,25 @@
 
 #include "Foundation/Network/Message/NetStatsReport.h"
 #include "Framework/TestCaseRegistration.h"
-
-namespace sw::editor
-{
-    /** @struct EditorNetProfilerHistoryTestAccess @brief `EditorNetProfilerHistory` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct EditorNetProfilerHistoryTestAccess
-    {
-        static void followSession( EditorNetProfilerHistory& self, uint32 sessionSerial ) { self.followSession( sessionSerial ); }
-        static void ingest( EditorNetProfilerHistory& self, int32 processIndex, const NetStatsReport& report, MonotonicNanoseconds time ) { self.ingest( processIndex, report, time ); }
-    };
-} // namespace sw::editor
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestEditorNetProfilerHistory )
 
 using namespace sw;
 using namespace sw::editor;
+
+namespace
+{
+    /** @struct EditorNetProfilerHistoryTestAccess @brief `EditorNetProfilerHistory` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct EditorNetProfilerHistoryTestAccess
+    {
+        static constexpr const utf8* kFollowSession = "followSession";
+        static constexpr const utf8* kIngest = "ingest";
+
+        static void followSession( EditorNetProfilerHistory& self, uint32 sessionSerial ) { test::ReflectedMethod<void( uint32 )>::call( self, kFollowSession, sessionSerial ); }
+        static void ingest( EditorNetProfilerHistory& self, int32 processIndex, const NetStatsReport& report, MonotonicNanoseconds time ) { test::ReflectedMethod<void( int32, const NetStatsReport&, MonotonicNanoseconds )>::call( self, kIngest, processIndex, report, time ); }
+    };
+} // namespace
 
 /**
  * @brief [EditorNetProfilerHistoryTest] 같은 세션이면 시계열이 남고, 새 세션(같은 고정 포트로 다시 선 세션 포함)이면 지운다

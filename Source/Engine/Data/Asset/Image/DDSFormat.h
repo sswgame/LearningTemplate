@@ -11,6 +11,8 @@
 
 #include "Engine/Rendering/Graphics/Core/RHIFormat.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw
 {
     /** @brief DDS 머리의 DXGI 번호 하나의 값입니다 — 블록 크기와, 그 번호를 읽어 올리는 RHIFormat(없으면 Unknown — 크기만 알고 텍스처로는 못 올린다), 이름입니다. */
@@ -74,8 +76,10 @@ namespace sw
      * @struct DDSFormat
      * @brief DDS 명세의 머리 상수입니다(Microsoft DDS_HEADER · DDS_PIXELFORMAT).
      */
+    REFLECT( DevOnly )
     struct SW_API DDSFormat
     {
+        REFLECT_BODY( DevOnly );
         /** @brief 파일 앞 네 바이트 "DDS " 입니다. */
         static constexpr uint32 kMagic = ByteOrderCodec::makeFourCC( "DDS " );
         /** @brief DX10 확장 머리가 뒤따른다는 픽셀 형식 FourCC 입니다. */
@@ -156,8 +160,6 @@ namespace sw
         }
 
     private:
-        friend struct DDSFormatTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /**
          * @brief 읽고 쓰는 DXGI 번호를 번호 오름차순으로 적은 표입니다. 로더의 블록 크기 · 텍스처의 RHIFormat · 쿠킹 변형의 머리 번호가 모두 이 표를 읽는다.
          * @details 번호가 드문 정수라 열거 색인 표 대신 정렬 맵을 이진 탐색한다(같은 번호 두 줄은 첫 호출에 맵 초기화 리스트의 겹침 검사가 단언한다). 형식 번호 · 이름의 정본은 이 표다(임포터 표는 번호만 들고
@@ -167,7 +169,8 @@ namespace sw
          *          (`DDSLoaderTest.FormatSizeTableCoversTheLegacyTables` · `Texture2DMipLayoutTest.DDSRowBlocksMatchTheirFormat` · `EditorTexturePipelineTest.ImportFormatsAreInTheLoaderTable` ·
          *          `EditorTexturePipelineTest.SRGBNumbersLoadAsTheFormatPair`). 맵이라 컴파일 때 볼 수 없다.
          */
-        [[nodiscard]] static const map<uint32, DDSFormatRow>& getFormatTable()
+        [[nodiscard]] FUNCTION( DevOnly )
+        static const map<uint32, DDSFormatRow>& getFormatTable()
         {
             static const map<uint32, DDSFormatRow> s_mapFormatRow{
                 {kDXGIFormatR32G32B32A32Float,        { 1, 1, 16, RHIFormat::R32G32B32A32_FLOAT, "R32G32B32A32_FLOAT" }},

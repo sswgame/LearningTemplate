@@ -63,13 +63,13 @@ namespace sw
         AimPart getPart() const { return _part; }
 
     private:
-        friend struct BodyPartAimComponentTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 겨누기를 끝내고 다시 켜기 대기를 겁니다. */
         void endAim();
         /** @brief 겨누기를 켜거나 끕니다. 켤 때 다시 켜기 대기 중이면 false 입니다. */
+        FUNCTION( DevOnly )
         bool toggleAim();
         /** @brief 겨누는 중이면 다음 부위로 돌립니다(몸통 → 머리 → 다리). */
+        FUNCTION( DevOnly )
         void cyclePart();
 
     private:

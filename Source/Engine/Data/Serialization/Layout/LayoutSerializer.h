@@ -28,6 +28,7 @@
 #include "Foundation/Reflection/ReflectTypeName.h"
 #include "Foundation/Reflection/ReflectionEnumMacros.h"
 #include "Foundation/Reflection/ReflectionFwd.h"
+#include "Foundation/Reflection/ReflectionMacros.h"
 #include "Foundation/Reflection/TypeLookupCache.h"
 
 namespace sw
@@ -140,9 +141,11 @@ namespace sw
      *          스키마가 없거나 적격이 아니면 이유를 로그에 남기고 프로세스를 멈춥니다. 조용히 다른 형식이나 대체 값으로 바꾸지 않습니다.
      *          등록 API 는 기동 때 `findSchema` 로 미리 확인해 그 자리에서 이유를 보여 줍니다.
      */
+    REFLECT( DevOnly )
     class SW_API LayoutSerializer
     {
     public:
+        REFLECT_BODY( DevOnly );
         /** @brief 인코딩 규칙(가변 정수 꼴, 양자화 반올림, 스트림 머리)의 버전입니다. 규칙을 바꾸면 이 값을 올려 모든 스키마 해시를 바꿉니다. */
         static constexpr uint32 kVersion = 0;
 
@@ -210,8 +213,6 @@ namespace sw
         [[nodiscard]] static uint64 getSchemaHash( const LayoutSchema& schema );
 
     private:
-        friend struct LayoutSerializerTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief @p T 를 이름으로 찾아 @p find 로 스키마를 고릅니다. 레이아웃 · 복제 스키마가 같은 찾기 규칙을 쓴다. */
         template <typename T>
         [[nodiscard]] static expected<const LayoutSchema*> findSchemaWith( const SchemaLookupFunction find )
@@ -244,7 +245,8 @@ namespace sw
         [[nodiscard]] static bool writeWithSchema( const LayoutSchema& schema, const void* pObject, BitWriter& writer );
         /** @brief 머리의 스키마 해시가 다르면 (@p typeFullyQualifiedName, 그 해시)의 마이그레이션(`SW_LAYOUT_SCHEMA_MIGRATION`)으로 읽고, 없으면 `SchemaMismatch` 입니다. */
         [[nodiscard]] static LayoutReadResult readWithSchema( const LayoutSchema& schema, const hashed_string& typeFullyQualifiedName, BitReader& reader, void* pObject );
-        [[nodiscard]] static bool             equalsWithSchema( const LayoutSchema& schema, const void* pA, const void* pB );
+        [[nodiscard]] FUNCTION( DevOnly )
+        static bool equalsWithSchema( const LayoutSchema& schema, const void* pA, const void* pB );
 
         // 스키마 해시 머리 없이 필드만 쓰고 읽는다. 같은 스키마임을 핸드셰이크가 확인한 채널(`NetMessageChannel`) 안에서만 뜻이 있으므로 그 클래스만 부른다 —
         // 다른 길로 머리 없는 바이트를 만들면 다른 빌드의 바이트를 거절할 자리가 사라진다.

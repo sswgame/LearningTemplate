@@ -12,12 +12,15 @@
 #include "Game/Framework/Runtime/Online/Service/OnlineProtocolClient.h"
 
 #include "Foundation/Reflection/EnumNameCache.h"
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {
     /** @brief 바꾸는 요청의 마지막 결과와 새로 고침(지갑 · 내역 · 거래소 · 채널 목록)의 거절입니다. */
+    REFLECT( DevOnly )
     struct HubReplyState
     {
+        REFLECT_BODY( DevOnly );
         string _lastResult{};     ///< 마지막 바꾸는 요청의 결과 이름(`Ok` · 업무 결과 · 공통 오류). 비면 알릴 것이 없다
         string _refreshRefusal{}; ///< 새로 고침의 읽기 요청이 거절된 까닭(공통 오류 이름). 비면 거절이 없다
         uint32 _replyCount{ 0 };  ///< 보이는 줄이 바뀌는 답마다 올라 화면이 줄을 다시 만든다
@@ -61,9 +64,8 @@ namespace sw
         }
 
     private:
-        friend struct HubReplyStateTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 읽기 요청이 거절됐습니다. 받아들여진 답은 키트 클라이언트가 캐시에 넣으므로 여기 오지 않습니다. */
+        FUNCTION( DevOnly )
         void recordRefreshRefusal( string_view errorName )
         {
             _refreshRefusal.assign( errorName.data(), errorName.size() );

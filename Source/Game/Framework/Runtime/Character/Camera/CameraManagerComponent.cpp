@@ -157,7 +157,7 @@ namespace sw
             return _viewTarget;
         const optional<size_t> currentIndex = VectorUtil::findIndex( listCandidate, _viewTarget );
         const size_t           nextIndex    = currentIndex.has_value() ? ( *currentIndex + 1 ) % listCandidate.size() : 0;
-        setViewTarget( listCandidate[nextIndex] );
+        blendToViewTarget( listCandidate[nextIndex] );
         return _viewTarget;
     }
 

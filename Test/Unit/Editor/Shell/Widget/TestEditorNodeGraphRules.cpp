@@ -7,15 +7,7 @@
 #include "Editor/Shell/Widget/Model/EditorNodeGraphRules.h"
 
 #include "Framework/TestCaseRegistration.h"
-
-namespace sw::editor
-{
-    /** @struct EditorNodeGraphTestAccess @brief `EditorNodeGraph` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct EditorNodeGraphTestAccess
-    {
-        static void pruneSeededComments( unordered_set<uint32>& inoutUniqueSeeded, const vector<GraphCommentBox>& listComment ) { EditorNodeGraph::pruneSeededComments( inoutUniqueSeeded, listComment ); }
-    };
-} // namespace sw::editor
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestEditorNodeGraphRules )
 
@@ -24,6 +16,14 @@ using namespace sw::editor;
 
 namespace
 {
+    /** @struct EditorNodeGraphTestAccess @brief `EditorNodeGraph` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct EditorNodeGraphTestAccess
+    {
+        static constexpr const utf8* kPruneSeededComments = "pruneSeededComments";
+
+        static void pruneSeededComments( unordered_set<uint32>& inoutUniqueSeeded, const vector<GraphCommentBox>& listComment ) { test::ReflectedMethod<void( unordered_set<uint32>&, const vector<GraphCommentBox>& )>::callStatic<EditorNodeGraph>( kPruneSeededComments, inoutUniqueSeeded, listComment ); }
+    };
+
     struct EditorNodeGraphRulesTestInternal
     {
         static constexpr float32 kTolerance = MathUtil::kLooseEpsilon;

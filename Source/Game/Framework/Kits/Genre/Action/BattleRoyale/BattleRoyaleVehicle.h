@@ -58,8 +58,7 @@ namespace sw
         int32 countBrokenTires( const BattleRoyaleVehicleDef& def ) const;
 
     private:
-        friend struct BattleRoyaleVehicleTestAccess; ///< 테스트만 비공개 멤버를 본다
-
+        FUNCTION( DevOnly )
         int32 countOccupants() const { return static_cast<int32>( _listPassenger.size() ) + ( _driver >= 0 ? 1 : 0 ); }
     };
 } // namespace sw

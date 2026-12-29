@@ -3,19 +3,22 @@
 #include "Engine/Rendering/Graphics/Diagnostics/GPUBreadcrumbs.h"
 
 #include "Framework/TestCaseRegistration.h"
-
-namespace sw
-{
-    /** @struct GPUBreadcrumbsTestAccess @brief `GPUBreadcrumbs` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct GPUBreadcrumbsTestAccess
-    {
-        static GPUBreadcrumbs::Report parse( const uint32* pMarker, uint32 markerCount ) { return GPUBreadcrumbs::parse( pMarker, markerCount ); }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestGPUBreadcrumbs )
 
 using namespace sw;
+
+namespace
+{
+    /** @struct GPUBreadcrumbsTestAccess @brief `GPUBreadcrumbs` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct GPUBreadcrumbsTestAccess
+    {
+        static constexpr const utf8* kParse = "parse";
+
+        static GPUBreadcrumbs::Report parse( const uint32* pMarker, uint32 markerCount ) { return test::ReflectedMethod<GPUBreadcrumbs::Report( const uint32*, uint32 )>::callStatic<GPUBreadcrumbs>( kParse, pMarker, markerCount ); }
+    };
+} // namespace
 
 /**
  * @brief [GPUBreadcrumbsTest] DX12 꼴 [시작 칸, 끝 칸] — 끝 칸이 마지막으로 끝난 패스, 그와 다른 시작 칸이 돌던 패스다

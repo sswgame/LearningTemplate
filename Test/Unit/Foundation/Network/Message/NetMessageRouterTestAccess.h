@@ -7,6 +7,7 @@
 
 #include "Foundation/Network/Message/NetMessageRouter.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 #if defined( SW_SHIPPING )
     #error "NetMessageRouterTestAccess.h is test-only"
@@ -17,6 +18,8 @@ namespace sw
     /** @brief 안을 보는 테스트 창구입니다(`PROPERTY( Transient )` 칸을 읽는다). */
     struct NetMessageRouterTestAccess
     {
+        static constexpr const utf8* kDispatchEvent = "dispatchEvent";
+
         static constexpr const utf8* kHeldField           = "_listHeldByConnection";
         static constexpr const utf8* kMalformedField      = "_malformedCount";
         static constexpr const utf8* kOtherWorldField     = "_otherWorldCount";
@@ -41,6 +44,6 @@ namespace sw
         static const DevCounter& getOverLimitCount( const NetMessageRouter& router ) { return test::ReflectedFieldRead::readReference<DevCounter>( router, kOverLimitField ); }
         /** @brief 보류했다가 시한 · 상한 · 월드 바뀜으로 전하지 못한 메시지 수입니다. */
         static const DevCounter& getDeliveryFailedCount( const NetMessageRouter& router ) { return test::ReflectedFieldRead::readReference<DevCounter>( router, kDeliveryFailedField ); }
-        static void              dispatchEvent( NetMessageRouter& self, const NetEndpointEvent& event ) { self.dispatchEvent( event ); }
+        static void              dispatchEvent( NetMessageRouter& self, const NetEndpointEvent& event ) { test::ReflectedMethod<void( const NetEndpointEvent& )>::call( self, kDispatchEvent, event ); }
     };
 } // namespace sw

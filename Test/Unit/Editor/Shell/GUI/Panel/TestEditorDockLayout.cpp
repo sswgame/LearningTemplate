@@ -6,15 +6,7 @@
 #include "Editor/Shell/GUI/Panel/EditorDockLayout.h"
 
 #include "Framework/TestCaseRegistration.h"
-
-namespace sw::editor
-{
-    /** @struct EditorDockLayoutTestAccess @brief `EditorDockLayout` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct EditorDockLayoutTestAccess
-    {
-        static optional<EditorDefaultDockSplit> computeDefaultDockSplit( const float2& dockspaceSize, const float2& textCellSize ) { return EditorDockLayout::computeDefaultDockSplit( dockspaceSize, textCellSize ); }
-    };
-} // namespace sw::editor
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestEditorDockLayout )
 
@@ -23,6 +15,14 @@ using namespace sw::editor;
 
 namespace
 {
+    /** @struct EditorDockLayoutTestAccess @brief `EditorDockLayout` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct EditorDockLayoutTestAccess
+    {
+        static constexpr const utf8* kComputeDefaultDockSplit = "computeDefaultDockSplit";
+
+        static optional<EditorDefaultDockSplit> computeDefaultDockSplit( const float2& dockspaceSize, const float2& textCellSize ) { return test::ReflectedMethod<optional<EditorDefaultDockSplit>( const float2&, const float2& )>::callStatic<EditorDockLayout>( kComputeDefaultDockSplit, dockspaceSize, textCellSize ); }
+    };
+
     const float2 kTextCell{ 7.0f, 17.0f };
 
     bool isUnitRatio( float32 ratio )

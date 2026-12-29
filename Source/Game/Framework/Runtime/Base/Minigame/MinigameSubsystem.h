@@ -217,8 +217,6 @@ namespace sw
         static optional<SubLevelPlacement> makeAnchorPlacement( const GameObject& anchor );
 
     private:
-        friend struct MinigameSubsystemTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 나가며 돌아갈 씬을 기다리는 동안 쥐는 것입니다 — 나간 칸(찍은 씬 · 저장 막기를 복원까지 쥔다)과 넘길 결과. */
         struct PendingReturn
         {
@@ -333,7 +331,8 @@ namespace sw
          * @brief @p definition 이 지금 인스턴스에서 들어갈 수 있는 방식인지 봅니다 — 넷 세션이 열렸으면(@p bNetSessionActive) 씬 전환은 거절한다(폴백 없음). 씬이 서기 전 첫 진입은 세션을 가르지 않아 열린 것으로 치지 않는다.
          * @return 거절이면 알리고 false 입니다.
          */
-        [[nodiscard]] static bool validateEntry( const MinigameDef& definition, bool bNetSessionActive );
+        [[nodiscard]] FUNCTION( DevOnly )
+        static bool validateEntry( const MinigameDef& definition, bool bNetSessionActive );
 
     private:
         SubsystemCollection&          _gameScope;            ///< 기능이 서비스를 거는 게임 범위

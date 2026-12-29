@@ -231,8 +231,6 @@ namespace sw
         MatchResult getResult() const { return _result; }
 
     private:
-        friend struct ConquestSimulationTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         explicit ConquestSimulation( const ConquestCatalog& catalog );
         /** @brief 거점 · 주둔군 · 지휘관을 둡니다. 주둔군이나 부활 규칙이 틀렸으면 false 입니다. */
         [[nodiscard]] bool populate();
@@ -283,6 +281,7 @@ namespace sw
         [[nodiscard]] optional<int32> findHomeSiteIndex() const;
         void                          pushEvent( ConquestEvent::Type type, const hashed_string& id, int32 value = 0, int32 team = kNoTeam, const optional<uint32>& unitID = nullopt );
         /** @brief 지금 웨이브가 오면 몇 명인지 반환합니다(기본 수 + 지난 분 x 분당 증가 + (영토 - 1) x 거점당 증가). */
+        FUNCTION( DevOnly )
         int32 computeWaveSize() const;
 
     private:

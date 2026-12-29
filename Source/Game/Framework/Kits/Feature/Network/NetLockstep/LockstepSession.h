@@ -126,8 +126,6 @@ namespace sw
         uint32 getLeaveTick( int32 player ) const;
 
     private:
-        friend struct LockstepSessionTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         [[nodiscard]] bool storeInput( int32 player, uint32 tick, const vector<uint8>& listInput );
         /** @brief 남의 입력을 하나도 받지 않았으면 true 입니다(처음 지연 틱의 빈 입력만 있다). */
         bool isWaitingForFirstInput() const;
@@ -140,6 +138,7 @@ namespace sw
         bool isPresentAt( int32 player, uint32 tick ) const { return tick < _listLeaveTick[static_cast<size_t>( player )]; }
         bool hasLeft( int32 player ) const { return _listLeaveTick[static_cast<size_t>( player )] != kNoLeaveTick; }
         /** @brief `initialize` 가 성공했는가입니다. 거절된 세션은 입력을 예약하지 않고 틱을 넘기지 않습니다. */
+        FUNCTION( DevOnly )
         bool isStarted() const { return _playerCount > 0; }
 
     private:

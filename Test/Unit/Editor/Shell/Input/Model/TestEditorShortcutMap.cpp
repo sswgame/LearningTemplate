@@ -17,15 +17,7 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Platform/Input/InputSubsystemTestAccess.h"
 #include "Unit/Engine/Platform/Input/InputTestUtil.h"
-
-namespace sw::editor
-{
-    /** @struct EditorShortcutMapTestAccess @brief `EditorShortcutMap` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct EditorShortcutMapTestAccess
-    {
-        static const hashed_string& getFocusedPanelLayer( const EditorShortcutMap& self ) { return self._focusedPanelLayer; }
-    };
-} // namespace sw::editor
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
 SW_TEST_FILE_BEGIN( TestEditorShortcutMap )
 
@@ -34,6 +26,14 @@ using namespace sw::editor;
 
 namespace
 {
+    /** @struct EditorShortcutMapTestAccess @brief `EditorShortcutMap` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct EditorShortcutMapTestAccess
+    {
+        static constexpr const utf8* kFocusedPanelLayerField = "_focusedPanelLayer";
+
+        static const hashed_string& getFocusedPanelLayer( const EditorShortcutMap& self ) { return test::ReflectedFieldRead::readReference<hashed_string>( self, kFocusedPanelLayerField ); }
+    };
+
     struct EditorShortcutMapTestInternal
     {
         /** @brief 입력 액션 @p pAction 을 부르는 명령 @p pID 입니다. */

@@ -15,27 +15,30 @@
 #include "Unit/Foundation/Network/NetTestUtil.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
-namespace sw
-{
-    /** @brief 네트워크 스레드가 `update` 를 돈 수를 개발 구성 칸(`PROPERTY( NoSave )`)으로 읽는 테스트 창구입니다. */
-    struct NetEndpointThreadTestAccess
-    {
-        static constexpr const utf8* kUpdateCountField = "_updateCount";
-
-        static uint64 getUpdateCount( const NetEndpointThread& thread )
-        {
-            return test::ReflectedFieldRead::readReference<atomic<uint64>>( thread, kUpdateCountField ).load( std::memory_order_relaxed );
-        }
-        static bool isRunning( const NetEndpointThread& self ) { return self._thread.joinable(); }
-    };
-} // namespace sw
-
 SW_TEST_FILE_BEGIN( TestNetEndpointThread )
 
 // 네트워크 스레드 · 비동기 — 전용 스레드가 도는 엔드포인트(루프백 · 실제 UDP), 비동기 연결(성공 · 가득 참 · 타임아웃 · 끊음 · 잘못된 주소),
 // 여러 게임 스레드가 동시에 보내고 받기(스레드마다 순서 · 빠짐 · 겹침 없음), 게임 스레드가 멈춰도 끊기지 않기.
 
 using namespace sw;
+
+namespace
+{
+    /** @brief 네트워크 스레드가 `update` 를 돈 수를 개발 구성 칸(`PROPERTY( NoSave )`)으로 읽는 테스트 창구입니다. */
+    struct NetEndpointThreadTestAccess
+    {
+        static constexpr const utf8* kThreadField = "_thread";
+
+        static constexpr const utf8* kUpdateCountField = "_updateCount";
+
+        static uint64 getUpdateCount( const NetEndpointThread& thread )
+        {
+            return test::ReflectedFieldRead::readReference<atomic<uint64>>( thread, kUpdateCountField ).load( std::memory_order_relaxed );
+        }
+        static bool isRunning( const NetEndpointThread& self ) { return test::ReflectedFieldRead::readReference<sw::thread>( self, kThreadField ).joinable(); }
+    };
+} // namespace
+
 using test::NetTestUtil;
 
 namespace

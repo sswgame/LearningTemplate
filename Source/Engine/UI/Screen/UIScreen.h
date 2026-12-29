@@ -168,16 +168,16 @@ namespace sw
         /** @brief 지금 도는 명령을 낸 위젯(`getCommandSource`)이 목록 @p pListName 의 몇 번째 항목인지입니다. 목록이 없거나 그 줄이 낸 명령이 아니면 nullopt 입니다. */
         [[nodiscard]] optional<uint32> findCommandRow( const utf8* pListName ) const;
         /** @brief 바인딩 식 하나를 추가합니다(코드로 만든 화면용이며, 문서 화면은 `UISubsystem::openScreen` 이 넣습니다). 다음 바인딩 단계가 다시 연결합니다. */
+        FUNCTION( DevOnly )
         void addBinding( const UIBindingDef& binding );
         /**
          * @brief 지금 도는 명령 함수를 부른 위젯입니다(Qt `QObject::sender()` 자리). 명령 함수 밖에서는 nullptr 입니다.
          * @details 명령 함수는 인자가 없다. 같은 명령을 여러 단추가 내는 화면(목록의 줄 · 탭 · 휠 칸)이 누른 단추를 이것으로 가린다.
          */
+        FUNCTION( DevOnly )
         Widget* getCommandSource() const { return _pCommandSource; }
 
     private:
-        friend struct UIScreenTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 닫는 중으로 적고 처음이면 `onClosing` 을 부릅니다. `_bClosing` 을 세우는 길은 모두 여기를 지납니다. */
         void markClosing();
 

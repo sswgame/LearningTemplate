@@ -61,10 +61,9 @@ namespace sw
         void onUnregister( GameObjectManager& manager ) override;
 
     private:
-        friend struct UtilityGridComponentTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief [`_minDay`, `_maxDay`] 안에서 씨앗 @p seed 와 줄 번호 @p index 가 정하는 끊는 날입니다. */
-        [[nodiscard]] static int32 computeShutoffDay( uint32 seed, uint32 index, const UtilityDef& def );
+        [[nodiscard]] FUNCTION( DevOnly )
+        static int32 computeShutoffDay( uint32 seed, uint32 index, const UtilityDef& def );
 
     private:
         PROPERTY( Category = "Utility", DisplayName = "Utilities" )

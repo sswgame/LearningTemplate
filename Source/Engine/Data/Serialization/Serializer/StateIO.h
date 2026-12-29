@@ -16,6 +16,7 @@
 #include "Engine/Data/Serialization/Serializer/Archive.h"
 
 #include "Foundation/Reflection/ReflectionFwd.h"
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 #include <type_traits>
 #include <utility>
@@ -131,9 +132,11 @@ namespace sw
      *          손으로 `writeState` · `readState` 를 짝지어 쓰는 모양과, 이름이 다른 상태 바이트 함수(세이브 몫 · 리플레이 키 · 되감기 키)가 `ByteOrderCodec` · `ByteReader` 로
      *          칸을 손으로 맞추는 모양은 린트(`code-patterns` 의 `statePair`)가 막는다. 그런 함수는 값 형식 하나에 `SW_DECLARE_STATE_IO` 를 달아 싣는다.
      */
+    REFLECT( DevOnly )
     class SW_API StateIO final : public StateIOBase
     {
     public:
+        REFLECT_BODY( DevOnly );
         /** @brief `readSection` 이 읽은 구간 하나입니다. 본문은 읽은 바이트를 가리키는 읽기 전용 보기입니다. */
         struct Section
         {
@@ -677,15 +680,15 @@ namespace sw
         [[nodiscard]] static bool readName( Archive& archive, hashed_string& outName );
 
     private:
-        friend struct StateIOTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /**
          * @brief @p type 의 칸 배치 해시를 타입마다 한 번 셈해 둔 값입니다 — 롤백 · 스냅숏 프레임 경로가 호출마다 칸 배치 글을 짜지 않게 한다.
          * @details 타입 표 세대(`TypeRegistry::getGeneration`)가 오르면(핫 리로드 · 모듈 해제) 다시 센다. 캐시는 스레드마다라 잠그지 않는다(롤백 워커가 함께 부른다).
          *          캐시를 머리의 템플릿에 두지 않는다 — DLL 로 내보낸 클래스의 인라인 함수는 thread_local 정적 지역을 가질 수 없다(MSVC C2492).
          */
-        [[nodiscard]] static uint64 findReflectedLayoutHash( const TypeInfo& type );
+        [[nodiscard]] FUNCTION( DevOnly )
+        static uint64 findReflectedLayoutHash( const TypeInfo& type );
         /** @brief 이름이 @p fullyQualifiedName 인 등록된 타입입니다. 없으면(리플렉션 생성이 빠짐) 프로세스를 멈춥니다 — 대체 형식으로 읽지 않는다. */
+        FUNCTION( DevOnly )
         static const TypeInfo& requireReflectedType( const hashed_string& fullyQualifiedName );
         /** @brief `readInPlaceOrRevert` 가 읽기 전 상태로도 돌아가지 못했음을 알립니다. 로그를 머리에 끌어오지 않게 템플릿 밖에 둔다. */
         static void reportNotReverted( const utf8* pTypeName );
@@ -748,6 +751,7 @@ namespace sw
          */
         [[nodiscard]] uint32 listCount( uint32 minBytesPerElement, size_t writtenCount );
         /** @brief 타입 정보로 머리를 씁니다. `reflected` 의 쓰기도 이것을 부른다 — 머리 모양이 한 곳에서 나온다. */
+        FUNCTION( DevOnly )
         static void writeReflectedHeader( const TypeInfo& type, uint64 layoutHash, Archive& outArchive );
         /**
          * @brief @p type 의 상태 칸 중 `reflected` 가 실을 수 없는 칸(안쪽 구조체 칸 포함)마다 오류(`StateIO.UnsupportedStateField`, 글 `형식::칸 (칸 형식)`)를 @p context 에 적습니다. 멈추지 않습니다.
@@ -758,9 +762,11 @@ namespace sw
          *          `Component::kStateBytesRoot` 를 켠 형식뿐이고(컴파일이 막는다) 형식 정보의 `TypeDescFlag::StateBytesRoot` 로 보인다. 테스트는 컴포넌트가 아닌 형식과
          *          그 표시가 있는 컴포넌트를 본다(`StateIOReflectedTest.EveryRuntimeStateFieldIsCarried` · `GameModeTest.EveryRuntimeStateFieldIsCarried`).
          */
+        FUNCTION( DevOnly )
         static void validateStateLayout( const TypeInfo& type, ValidationContext& context );
         /** @brief `reflected` 가 싣는 칸 배치(이름 · 형식 · 순서, 구조체 칸은 안쪽까지)의 해시입니다. `LayoutSerializer::computeSchemaHash` 와 같은 FNV-1a 64 입니다. */
-        [[nodiscard]] static uint64 computeReflectedLayoutHash( const TypeInfo& type );
+        [[nodiscard]] FUNCTION( DevOnly )
+        static uint64 computeReflectedLayoutHash( const TypeInfo& type );
         // 아래는 바이트 약속의 낮은 층이다. `serializeState` 는 위의 칸 함수를 쓰고, 이것은 입구 자신과 일부러 꾸민 바이트를 만드는 테스트, 섹션을 표로 갈라 읽는 쪽이 쓴다.
         /**
          * @brief 구간 하나를 씁니다. 표, 버전, 본문 길이(uint32), 본문 순입니다. 읽는 쪽은 모르는 표를 길이로 건너뜁니다.
@@ -768,26 +774,36 @@ namespace sw
          *          한 구간의 형식이 바뀌어도 다른 구간은 그대로 읽히고, 빠진 구간은 읽는 쪽이 새 판으로 둔다.
          *          @p body 는 쓰기 모드로 다 쓴 아카이브이다.
          */
+        FUNCTION( DevOnly )
         static void writeSection( Archive& outArchive, const StateFormatDesc& format, const Archive& body );
         /**
          * @brief 형식 @p format 의 구간 하나를 읽어 본문을 @p outBody 로 자릅니다. 다른 표이거나 올릴 수 없는 판이면 false 입니다.
          * @details 자리가 정해진 구간(디렉터가 든 키트 상태)은 이것으로 읽는다 — 표와 버전을 부르는 쪽이 따로 견주면 하나를 빼먹는다(버전을 안 봐 옛 판을 새 판으로 읽었다).
          *          옛 판 구간은 `upgradeSectionBody` 로 올린 본문(@p outBody 가 소유)을 돌려준다.
          */
-        [[nodiscard]] static bool readExpectedSection( Archive& archive, const StateFormatDesc& format, Archive& outBody );
+        [[nodiscard]] FUNCTION( DevOnly )
+        static bool readExpectedSection( Archive& archive, const StateFormatDesc& format, Archive& outBody );
         /**
          * @brief 형식 @p format 의 판 @p fromVersion 구간 본문 @p inoutBody 를 지금 판까지 올립니다(`header` 와 같은 단계). 같은 판이면 그대로 true 입니다.
          * @details 올리면 @p inoutBody 는 올린 바이트를 소유한 읽기 아카이브가 된다. 새 판이거나 단계가 실패하면 오류를 남기고 false 이며 @p inoutBody 는 그대로다.
          *          구간에 실린 상태의 단계는 구간 머리 뒤 바이트(그 상태가 쓴 바이트 전부 — 안쪽 머리가 있으면 그것까지)를 받는다.
          */
-        [[nodiscard]] static bool upgradeSectionBody( const StateFormatDesc& format, uint32 fromVersion, Archive& inoutBody );
-        static void               writeInt2( Archive& outArchive, const int2& value );
-        static void               writeRandom( Archive& outArchive, const DeterministicRandom32& random );
-        static void               writeStepTimer( Archive& outArchive, const FixedStepTimer& timer );
-        [[nodiscard]] static bool readStepTimer( Archive& archive, FixedStepTimer& inoutTimer );
-        static void               writeCountdown( Archive& outArchive, const Countdown& countdown );
-        static void               writeRateAccumulator( Archive& outArchive, const RateAccumulator& accumulator );
-        [[nodiscard]] static bool readRateAccumulator( Archive& archive, RateAccumulator& outAccumulator );
+        [[nodiscard]] FUNCTION( DevOnly )
+        static bool upgradeSectionBody( const StateFormatDesc& format, uint32 fromVersion, Archive& inoutBody );
+        FUNCTION( DevOnly )
+        static void writeInt2( Archive& outArchive, const int2& value );
+        FUNCTION( DevOnly )
+        static void writeRandom( Archive& outArchive, const DeterministicRandom32& random );
+        FUNCTION( DevOnly )
+        static void writeStepTimer( Archive& outArchive, const FixedStepTimer& timer );
+        [[nodiscard]] FUNCTION( DevOnly )
+        static bool readStepTimer( Archive& archive, FixedStepTimer& inoutTimer );
+        FUNCTION( DevOnly )
+        static void writeCountdown( Archive& outArchive, const Countdown& countdown );
+        FUNCTION( DevOnly )
+        static void writeRateAccumulator( Archive& outArchive, const RateAccumulator& accumulator );
+        [[nodiscard]] FUNCTION( DevOnly )
+        static bool readRateAccumulator( Archive& archive, RateAccumulator& outAccumulator );
 
     private:
         Archive*            _pArchive;         ///< 지금 읽고 쓰는 아카이브 — 처음엔 받은 것, 판을 올리면 `_pUpgradedArchive`

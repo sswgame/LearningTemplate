@@ -309,15 +309,16 @@ namespace sw
          */
         WidgetStyle computeEffectiveStyle() const;
         /** @brief 지금 포커스를 가지고 있으면 true 입니다. */
+        FUNCTION( DevOnly )
         bool hasFocus() const;
         /**
          * @brief 이 위젯이 포인터를 잡고 있으면 true 입니다(누름 · 끌기 상태). 포인터 상태(`UIPointerState`)가 잡기와 함께 적고 지우며, 바뀌면 스타일 · 그리기를 무효화합니다.
          * @details 누름 · 끌기를 위젯 멤버로 따로 들지 않는다 — 잡기를 잃는 길(뗌 · 취소 · 마우스 잠금)마다 그 멤버를 지워야 해서 빠뜨린 위젯이 버튼 없이 커서를 따라갔다(슬레이트 `HasMouseCapture` 와 같은 자리).
          */
+        FUNCTION( DevOnly )
         bool hasPointerCapture() const { return _bPointerCaptured; }
 
     private:
-        friend struct WidgetTestAccess; ///< 테스트만 비공개 멤버를 본다
         friend class PanelWidget;
         friend class WidgetTree;
         friend class UILayoutPass;
@@ -369,9 +370,10 @@ namespace sw
         PanelWidget*   _pParent;           ///< 소유자입니다(구조 링크이며 원시 포인터).
         WidgetTree*    _pTree;             ///< 붙은 트리입니다(떨어져 있으면 nullptr).
         WidgetID       _id;
-        WidgetDirty    _dirtyFlags;   ///< WidgetDirty 비트입니다.
-        uint32         _layoutSerial; ///< 마지막으로 측정한 레이아웃 순회 번호입니다(0 이면 아직 측정한 적 없음).
-        uint32         _paintAnchor;  ///< 칠한 사각형을 붙일 화면 앵커 번호입니다(없으면 constant::invalid_index::kUint32, `setPaintAnchor`).
+        PROPERTY( NoSave )
+        WidgetDirty _dirtyFlags;   ///< WidgetDirty 비트입니다.
+        uint32      _layoutSerial; ///< 마지막으로 측정한 레이아웃 순회 번호입니다(0 이면 아직 측정한 적 없음).
+        uint32      _paintAnchor;  ///< 칠한 사각형을 붙일 화면 앵커 번호입니다(없으면 constant::invalid_index::kUint32, `setPaintAnchor`).
 
         PROPERTY( DisplayName = "Opacity", Min = 0.0, Max = 1.0 )
         float32 _opacity{ 1.0f };

@@ -401,9 +401,11 @@ namespace sw
      * @class RenderGraph
      * @brief 렌더 패스 사이의 자원 의존 관계를 만들고 위상 정렬로 실행 순서를 정하는 클래스입니다.
      */
+    REFLECT( DevOnly )
     class SW_API RenderGraph
     {
     public:
+        REFLECT_BODY( DevOnly );
         /** @brief 빈 그래프를 만듭니다. */
         RenderGraph();
         /** @brief 병렬 기록용 커맨드 리스트와 만든 버퍼를 해제합니다. 디바이스가 살아 있을 때 `releaseDeviceResources` 로 먼저 해제해야 합니다. */
@@ -624,8 +626,6 @@ namespace sw
         void clear();
 
     private:
-        friend struct RenderGraphTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 접근 @p listAccess 가 남은 비동기 묶음과 부딪치는지입니다(같은 자원이고 둘 다 같은 읽기가 아니면). */
         bool hasPendingAsyncConflict( const vector<RenderGraphResourceAccess>& listAccess ) const;
         /** @brief 컴파일해 둔 순서가 있으면 true 입니다(컴파일하지 않았거나 마지막 컴파일이 실패하면 false). */
@@ -637,12 +637,16 @@ namespace sw
          *          백엔드만 안다(DX12 COMMON · Vulkan UNDEFINED) — 첫 사용은 늘 전이를 요구하고 같은 상태면 백엔드가 건너뛴다.
          *          수명 종류는 선언하지 않았으면 External 로 선언된다(Persistent 로 선언한 자원은 그대로).
          */
+        FUNCTION( DevOnly )
         void importResource( const hashed_string& name, RHIViewableType type, RenderGraphAccess initialAccess );
         /** @brief 조인하지 않고 남겨 둔 비동기 묶음이 있는지입니다(`RenderGraphFinalJoin::Deferred`). */
+        FUNCTION( DevOnly )
         bool hasPendingAsync() const;
         /** @brief 남은 비동기 묶음이 자원 @p name 을 쓰거나 읽는지입니다. */
+        FUNCTION( DevOnly )
         bool isPendingResource( const hashed_string& name ) const;
         /** @brief 자원의 선언한 수명 종류입니다. 선언하지 않았으면 Transient 입니다. */
+        FUNCTION( DevOnly )
         RenderGraphResourceType getResourceType( const hashed_string& name ) const;
 
     private:

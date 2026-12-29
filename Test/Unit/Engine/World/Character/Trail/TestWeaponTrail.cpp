@@ -6,19 +6,22 @@
 #include "Engine/World/Character/Trail/WeaponTrailComponent.h"
 
 #include "Framework/TestCaseRegistration.h"
-
-namespace sw
-{
-    /** @struct WeaponTrailComponentTestAccess @brief `WeaponTrailComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct WeaponTrailComponentTestAccess
-    {
-        static bool rebuildVertices( const vector<WeaponTrailSample>& listSample, uint32 maxSampleCount, float32 lifetime, vector<MeshVertex>& outListVertex ) { return WeaponTrailComponent::rebuildVertices( listSample, maxSampleCount, lifetime, outListVertex ); }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestWeaponTrail )
 
 using namespace sw;
+
+namespace
+{
+    /** @struct WeaponTrailComponentTestAccess @brief `WeaponTrailComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct WeaponTrailComponentTestAccess
+    {
+        static constexpr const utf8* kRebuildVertices = "rebuildVertices";
+
+        static bool rebuildVertices( const vector<WeaponTrailSample>& listSample, uint32 maxSampleCount, float32 lifetime, vector<MeshVertex>& outListVertex ) { return test::ReflectedMethod<bool( const vector<WeaponTrailSample>&, uint32, float32, vector<MeshVertex>& )>::callStatic<WeaponTrailComponent>( kRebuildVertices, listSample, maxSampleCount, lifetime, outListVertex ); }
+    };
+} // namespace
 
 SW_TEST_CASE( WeaponTrailTest, BuildKeepsVertexCountAndTapers )
 {

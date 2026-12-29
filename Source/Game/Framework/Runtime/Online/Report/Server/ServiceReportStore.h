@@ -12,6 +12,8 @@
 #include "Game/Framework/Runtime/Online/Report/ServiceReport.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceStore.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw
 {
     struct ServiceTTLRule;
@@ -22,8 +24,10 @@ namespace sw
     class ServiceKey;
 
     /** @brief 신고 쓰기와 읽기입니다. 쓰기는 트랜잭션에 넣기만 하고, 읽기와 처리는 저장소 스레드(`ServiceStoreJob::run`)에서 부릅니다. */
+    REFLECT( DevOnly )
     struct SW_GAME_API ServiceReportStore
     {
+        REFLECT_BODY( DevOnly );
         /** @brief 닫힌 신고의 TTL 규칙입니다(TTL 색인 + 색인 없는 옛 닫힌 신고의 백필, 백필은 `closed/` 아래만). 열린 신고는 지우지 않는다. */
         static ServiceTTLRule makeClosedTTLRule( Duration expireAfter );
         /**
@@ -63,13 +67,15 @@ namespace sw
                                                               string_view memo, UnixMilliseconds now, ServiceTransaction& inoutTransaction, ServiceReport& outReport );
 
     private:
-        friend struct ServiceReportStoreTestAccess; ///< 테스트만 비공개 멤버를 본다
-
+        FUNCTION( DevOnly )
         static const ServiceRecordTable<ServiceReport>& getTable(); ///< "service_report"
         /** @brief 닫힌 신고(`closed/…` 키)를 처리한 시각(`_resolved`)을 읽습니다(보존 기간 쓸기 `ServiceTTLRule` 용). 열린 신고, 틀린 키, 읽지 못하는 값은 false 입니다. */
-        [[nodiscard]] static bool       readClosedTimeMs( const ServiceRecord& record, UnixMilliseconds& outTime );
+        [[nodiscard]] FUNCTION( DevOnly )
+        static bool readClosedTimeMs( const ServiceRecord& record, UnixMilliseconds& outTime );
+        FUNCTION( DevOnly )
         static const ServiceIndexTable& getExpiryTable(); ///< "service_report_expiry" — 닫힌 신고의 TTL 색인(`<처리한 시각>/<닫힌 키>`)
         /** @brief 종류, 사유, 문맥, 줄 수, 신고자가 규칙에 맞으면 true 입니다. */
+        FUNCTION( DevOnly )
         static bool isValidReport( const ServiceReport& report );
     };
 } // namespace sw

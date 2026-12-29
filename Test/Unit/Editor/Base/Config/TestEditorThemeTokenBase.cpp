@@ -11,15 +11,7 @@
 #include "Editor/Base/Config/EditorThemeTokens.h"
 
 #include "Framework/TestCaseRegistration.h"
-
-namespace sw::editor
-{
-    /** @struct EditorThemeTokensTestAccess @brief `EditorThemeTokens` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct EditorThemeTokensTestAccess
-    {
-        static expected<EditorThemeConfig> loadThemeFile( const DiskPath& absolutePath ) { return EditorThemeTokens::loadThemeFile( absolutePath ); }
-    };
-} // namespace sw::editor
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestEditorThemeTokenBase )
 
@@ -28,6 +20,14 @@ using namespace sw::editor;
 
 namespace
 {
+    /** @struct EditorThemeTokensTestAccess @brief `EditorThemeTokens` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct EditorThemeTokensTestAccess
+    {
+        static constexpr const utf8* kLoadThemeFile = "loadThemeFile";
+
+        static expected<EditorThemeConfig> loadThemeFile( const DiskPath& absolutePath ) { return test::ReflectedMethod<expected<EditorThemeConfig>( const DiskPath& )>::callStatic<EditorThemeTokens>( kLoadThemeFile, absolutePath ); }
+    };
+
     struct EditorThemeTokenBaseTestUtil
     {
         static constexpr string_view kParent = R"({

@@ -6,19 +6,22 @@
 #include "Engine/Platform/Input/RawInputEvent.h"
 
 #include "Framework/TestCaseRegistration.h"
-
-namespace sw
-{
-    /** @struct ScenarioRecorderTestAccess @brief `ScenarioRecorder` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct ScenarioRecorderTestAccess
-    {
-        static ScenarioRecordOutput toScenarioXML( const vector<ReplayRawInputFrame>& listFrame, const ScenarioRecordParams& settings ) { return ScenarioRecorder::toScenarioXML( listFrame, settings ); }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestScenarioRecorder )
 
 using namespace sw;
+
+namespace
+{
+    /** @struct ScenarioRecorderTestAccess @brief `ScenarioRecorder` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct ScenarioRecorderTestAccess
+    {
+        static constexpr const utf8* kToScenarioXML = "toScenarioXML";
+
+        static ScenarioRecordOutput toScenarioXML( const vector<ReplayRawInputFrame>& listFrame, const ScenarioRecordParams& settings ) { return test::ReflectedMethod<ScenarioRecordOutput( const vector<ReplayRawInputFrame>&, const ScenarioRecordParams& )>::callStatic<ScenarioRecorder>( kToScenarioXML, listFrame, settings ); }
+    };
+} // namespace
 
 // 녹화한 프레임 사이의 간격은 고정 대기(`<Wait>`)가 아니라 그리지 않고 진행하는 고정 걸음(`<AdvanceSimulation>`)으로 쓴다 — 쓴 글이 그대로 읽히고, 단계는 녹화한 프레임에 놓인다.
 SW_TEST_CASE( ScenarioRecorderTest, GapsBetweenRecordedFramesBecomeAdvanceSimulation )

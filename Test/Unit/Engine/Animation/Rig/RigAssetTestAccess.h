@@ -5,6 +5,8 @@
 #pragma once
 #include "Engine/Animation/Rig/RigAsset.h"
 
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
+
 #if defined( SW_SHIPPING )
     #error "RigAssetTestAccess.h is test-only"
 #endif
@@ -14,6 +16,8 @@ namespace sw
     /** @struct RigAssetTestAccess @brief `RigAsset` 의 비공개 함수와 값을 테스트에 엽니다. */
     struct RigAssetTestAccess
     {
-        static optional<uint32> findTargetIndex( const RigAsset& self, const hashed_string& name ) { return self.findTargetIndex( name ); }
+        static constexpr const utf8* kFindTargetIndex = "findTargetIndex";
+
+        static optional<uint32> findTargetIndex( const RigAsset& self, const hashed_string& name ) { return test::ReflectedMethod<optional<uint32>( const hashed_string& )>::call( self, kFindTargetIndex, name ); }
     };
 } // namespace sw

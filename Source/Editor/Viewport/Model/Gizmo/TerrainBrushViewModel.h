@@ -15,6 +15,7 @@
 #include "Core/Memory/Memory.h"
 
 #include "Foundation/Reflection/ReflectionEnumMacros.h"
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {
@@ -85,9 +86,11 @@ namespace sw::editor
      * @brief 붓질 · 크기 바꾸기 · 저장의 적용과 기록입니다(메인 씬, 메인 스레드). `EditorViewportToolSubsystem` 이 하나 소유한다(`getTerrainBrush`).
      * @details 상태(붓질 사본 · 되돌리기 자료)는 모델 형식이라 pimpl 로 숨긴다 — ViewModel 헤더는 모델 헤더를 include 하지 않는다.
      */
+    REFLECT( DevOnly )
     class SW_EDITOR_API TerrainBrushViewModel
     {
     public:
+        REFLECT_BODY( DevOnly );
         /** @brief 레이 원 하나를 이루는 선분 수입니다. */
         static constexpr uint32 kCircleSegment = 48;
 
@@ -123,14 +126,13 @@ namespace sw::editor
         optional<int32> getLastActiveFrame() const;
 
     private:
-        friend struct TerrainBrushViewModelTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /**
          * @brief @p terrain 의 높이장과 가중치를 원래 에셋 경로에 씁니다. 지형이 읽은 뒤 밖에서 바뀐 파일이 있으면 알리고 아무것도 쓰지 않으며, 같은 @p writer 로 다시 저장하면 덮어쓴다.
          *        둘 중 하나라도 쓰지 못하면 둘 다 되돌린다(`EditorFileTransaction`).
          * @return 모두 썼으면 true 입니다.
          */
-        [[nodiscard]] static bool saveTerrain( AssetWriter& writer, TerrainComponent& terrain );
+        [[nodiscard]] FUNCTION( DevOnly )
+        static bool saveTerrain( AssetWriter& writer, TerrainComponent& terrain );
 
     private:
         unique_ptr<State> _pState;

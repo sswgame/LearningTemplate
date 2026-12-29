@@ -10,20 +10,24 @@
 #include "Game/Framework/Kits/Feature/Online/Social/Runtime/SocialTypes.h"
 
 #include "Framework/TestCaseRegistration.h"
-
-namespace sw
-{
-    /** @struct FriendListScreenTestAccess @brief `FriendListScreen` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct FriendListScreenTestAccess
-    {
-        static unique_ptr<Widget> makeRow() { return FriendListScreen::makeRow(); }
-        static void               bindRow( Widget& row, const SocialPresence& entry ) { FriendListScreen::bindRow( row, entry ); }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestFriendListRow )
 
 using namespace sw;
+
+namespace
+{
+    /** @struct FriendListScreenTestAccess @brief `FriendListScreen` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct FriendListScreenTestAccess
+    {
+        static constexpr const utf8* kMakeRow = "makeRow";
+        static constexpr const utf8* kBindRow = "bindRow";
+
+        static unique_ptr<Widget> makeRow() { return test::ReflectedMethod<unique_ptr<Widget>()>::callStatic<FriendListScreen>( kMakeRow ); }
+        static void               bindRow( Widget& row, const SocialPresence& entry ) { test::ReflectedMethod<void( Widget&, const SocialPresence& )>::callStatic<FriendListScreen>( kBindRow, row, entry ); }
+    };
+} // namespace
 
 /** @brief [FriendListRowTest] 활동이 있으면 함께 보이고, 없는 친구에 다시 이으면 사라진다. 줄은 키와 인자를 들므로 보이는 글은 표로 푼 글이다 */
 SW_TEST_CASE( FriendListRowTest, ReusedRowShowsTheFriendItIsBoundTo )

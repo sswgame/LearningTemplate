@@ -162,8 +162,10 @@ namespace sw
      * @struct RemoteCallTargets
      * @brief 대상 id 에서 (반사 타입, 인스턴스, 주인 연결)로 가는 표입니다. 서버 · 클라이언트가 같이 씁니다.
      */
+    REFLECT( DevOnly )
     struct SW_KIT_API RemoteCallTargets
     {
+        REFLECT_BODY( DevOnly );
         struct Target
         {
             const TypeInfo* _pType{ nullptr };
@@ -207,9 +209,8 @@ namespace sw
         RemoteFunction findFunctionByID( const TypeInfo& type, uint32 functionID ) const;
 
     private:
-        friend struct RemoteCallTargetsTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief @p type 의 지금 세대 색인입니다. 없거나 낡았으면 짓습니다. */
+        FUNCTION( DevOnly )
         FunctionTable& getOrCreateFunctionTable( const TypeInfo& type ) const;
     };
 
@@ -270,8 +271,6 @@ namespace sw
         void onConnectionClosed( int32 connectionID, NetDisconnectReason reason ) override;
 
     private:
-        friend struct RemoteCallServerTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 호출이 가리키는 대상입니다. id 0 은 그 연결의 세션입니다. */
         const RemoteCallTargets::Target* findCallTarget( uint32 targetID, int32 connectionID ) const;
         /** @brief `Client` 함수 호출 하나를 @p target 의 주인에게 보냅니다. */
@@ -289,6 +288,7 @@ namespace sw
         void releaseTarget( uint64 registrationID );
         /** @brief 세션 대상의 구독이 풀렸습니다(번호는 연결 + 1). */
         void releaseSessionTarget( uint64 registrationID );
+        FUNCTION( DevOnly )
         bool hasSessionTarget( int32 connectionID ) const { return ContainerUtil::contains( _mapSession, connectionID ); }
 
     private:

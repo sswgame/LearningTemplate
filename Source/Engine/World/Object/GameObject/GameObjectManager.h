@@ -28,6 +28,7 @@
 #include "Foundation/Base/ComponentHandle.h"
 #include "Foundation/Base/GameObjectHandle.h"
 #include "Foundation/Reflection/ReflectionEnumMacros.h"
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {
@@ -124,6 +125,7 @@ namespace sw
     ///        `tick` 의 단계를 정합니다. 단위를 공개 getter 로 내주면 같은 일을 하는 전달 함수는 두지 않는다(`getTransformHierarchy().registerRoot`).
     ///        전달 함수는 단위가 공개되지 않았거나, 부르는 쪽이 단위 헤더를 include 하지 않게 하거나(`flushSceneTransforms` · `markTickStagesDirty`), 매니저 인자를 묶거나(`applyTransformBatch`),
     ///        형식으로 고르는 유일한 길일 때(`getSubsystem<T>`, 범위는 부모 범위까지 찾는 선택 조회에만 내준다)만 둔다.
+    REFLECT( DevOnly )
     class SW_API GameObjectManager
     {
         friend class GameObject;
@@ -141,6 +143,7 @@ namespace sw
         [[nodiscard]] bool hasRestoredDerivedState( const Component& spawner, SpawnedChildKey key ) const;
 
     public:
+        REFLECT_BODY( DevOnly );
         /**
          * @brief 엔진 서비스 묶음 @p services 를 받아 만듭니다(씬이 자기 묶음을 넘깁니다). 오브젝트는 없는 채로 시작합니다.
          * @details 묶음은 이 매니저가 한 번 들고, 씬 서브시스템(`ScenePhysicsSubsystem` · `SceneAudioSubsystem` …)이 만들어질 때 `getSceneEngineSubsystems` 로 자기 칸을 읽습니다.
@@ -363,7 +366,7 @@ namespace sw
         template <typename TSystem>
         TSystem* findFrameSystem() const
         {
-            return static_cast<TSystem*>( findFrameSystem( getFrameSystemKey<TSystem>() ) );
+            return static_cast<TSystem*>( findFrameSystemByKey( getFrameSystemKey<TSystem>() ) );
         }
         /** @brief @p TSystem 시스템을 반환합니다. 없으면 기본 생성해 붙입니다(게임 스레드, 틱 밖). */
         template <typename TSystem>
@@ -378,7 +381,7 @@ namespace sw
         template <typename TSystem>
         void removeFrameSystem()
         {
-            removeFrameSystem( getFrameSystemKey<TSystem>() );
+            removeFrameSystemByKey( getFrameSystemKey<TSystem>() );
         }
         /**
          * @brief @p TComponents 가 하나도 등록되어 있지 않으면 @p TSystem 을 뗍니다. 붙어 있지 않으면 할 일이 없다(몸체는 `GameObjectManager.inl`).
@@ -523,21 +526,22 @@ namespace sw
         }
 
     private:
-        friend struct GameObjectManagerTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 컴포넌트 일을 핸들로 다시 찾아 부르는 틱 뒤 작업입니다(위 두 함수가 함께 쓴다). 사라졌거나 삭제 대기면 부르지 않는다. */
         template <typename TComponent, typename TFunc>
         PostTickDelegate makeComponentPostTickTask( const TComponent& self, TFunc func ) const;
 
         /** @brief 이름 붙은 프레임 시스템(`ISceneFrameSystem`)입니다. 없으면 nullptr 입니다. */
-        ISceneFrameSystem* findFrameSystem( const hashed_string& key ) const;
+        FUNCTION( DevOnly )
+        ISceneFrameSystem* findFrameSystemByKey( const hashed_string& key ) const;
         /**
          * @brief `addFrameSystem` 과 같이 붙이고 붙은 시스템을 돌려줍니다. 거절되면 모든 구성에서 멈춥니다(`FatalFormat::reportFatalError`).
          * @details 거절된 시스템은 지워지므로 붙기 전에 잡아 둔 포인터를 돌려주면 해제된 객체를 가리킨다. 없으면 만드는 자리(`getOrCreateFrameSystem`)가 쓴다.
          */
-        ISceneFrameSystem& attachFrameSystem( const hashed_string& key, unique_ptr<ISceneFrameSystem> pSystem );
+        FUNCTION( DevOnly )
+        ISceneFrameSystem& attachFrameSystem( const hashed_string& key, unique_ptr<ISceneFrameSystem>&& pSystem );
         /** @brief 프레임 시스템을 떼어 놓습니다(없으면 할 일이 없다). 단계가 도는 중이면 그 단계가 끝난 뒤 놓습니다 — 도는 시스템이 자신을 떼어도 된다. */
-        void removeFrameSystem( const hashed_string& key );
+        FUNCTION( DevOnly )
+        void removeFrameSystemByKey( const hashed_string& key );
 
     public:
         /**

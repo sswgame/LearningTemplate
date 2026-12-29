@@ -35,8 +35,10 @@ namespace sw
     };
 
     /** @brief 제재 레코드 읽기 · 쓰기입니다(저장소 스레드). */
+    REFLECT( DevOnly )
     struct SW_GAME_API ServiceSanctionStore
     {
+        REFLECT_BODY( DevOnly );
         /** @brief 읽습니다. 레코드가 없으면 `Ok` 와 빈 상태(버전 0)입니다. */
         [[nodiscard]] static ServiceStoreResult readState( IServiceStoreConnection& connection, uint64 accountID, ServiceSanctionState& outState );
         /** @brief 지금(@p now) @p type 가 걸려 있는가입니다. */
@@ -59,8 +61,7 @@ namespace sw
         static void stageWrite( ServiceTransaction& inoutTransaction, uint64 accountID, const ServiceSanctionState& state );
 
     private:
-        friend struct ServiceSanctionStoreTestAccess; ///< 테스트만 비공개 멤버를 본다
-
+        FUNCTION( DevOnly )
         static const ServiceRecordTable<ServiceSanctionState>& getTable();
     };
 

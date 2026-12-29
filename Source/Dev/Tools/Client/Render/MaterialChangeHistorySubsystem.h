@@ -19,6 +19,8 @@
 
 #include "Engine/Rendering/Graphics/Material/IMaterialChangeListener.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw
 {
     /** @brief 변경 기록 한 줄입니다. 같은 자리에서 같은 값을 되풀이해 바꾸면(애니메이션) 한 줄에 겹쳐 셉니다. */
@@ -39,9 +41,11 @@ namespace sw
      * @class MaterialChangeHistorySubsystem
      * @brief 머티리얼 변경 기록부입니다. 엔진 서비스이고 스레드 안전합니다(세터는 씬 로드 워커 · 병렬 틱에서도 불린다).
      */
+    REFLECT( DevOnly )
     class SW_DEV_TOOLS_API MaterialChangeHistorySubsystem final : public Subsystem
     {
     public:
+        REFLECT_BODY( DevOnly );
         static constexpr uint32 kCapacity = 256; ///< 줄 수의 상한. 넘으면 가장 오래전에 바뀐 줄이 밀린다
         SW_SUBSYSTEM_NAME( "MaterialChangeHistorySubsystem", MemoryTag::RenderCPU );
 
@@ -63,8 +67,6 @@ namespace sw
         IMaterialChangeListener& getMaterialChangeListener() { return _materialChangeListener; }
 
     private:
-        friend struct MaterialChangeHistorySubsystemTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 엔진 창구 구현입니다. 다중 상속 대신 멤버로 건다(`AssetLoadProfilerSubsystem` 과 같은 꼴). */
         class MaterialChangeListener final : public IMaterialChangeListener
         {
@@ -83,7 +85,8 @@ namespace sw
 
         void record( const MaterialChange& change );
         /** @brief 심볼로 푼 스택 글 @p stackText 에서 머티리얼 세터 밖의 첫 프레임을 골라 줄 번호 표시를 뗀 글입니다. 없으면 빈 글입니다. */
-        [[nodiscard]] static string_view findCallerLine( string_view stackText );
+        [[nodiscard]] FUNCTION( DevOnly )
+        static string_view findCallerLine( string_view stackText );
 
     private:
         mutable mutex                                    _mutex;

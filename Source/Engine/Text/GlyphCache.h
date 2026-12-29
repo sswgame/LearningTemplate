@@ -22,6 +22,7 @@
 #include "Engine/Text/GlyphAtlas.h"
 
 #include "Foundation/Reflection/ReflectionEnumMacros.h"
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {
@@ -58,9 +59,11 @@ namespace sw
      * @class GlyphCache
      * @brief 글리프 캐시입니다. `FontSubsystem` 이 하나 듭니다(`getGlyphCache()`).
      */
+    REFLECT( DevOnly )
     class SW_API GlyphCache
     {
     public:
+        REFLECT_BODY( DevOnly );
         /** @brief 글리프 표 · 아틀라스 페이지를 세는 용도입니다(`FontSubsystem` 과 같은 줄). 래스터화가 이 태그 구간에서 돈다 — 글자를 처음 그린 쪽(게임 · 에디터 · 디버그 글)의 용도로 잡히지 않는다. */
         static constexpr MemoryTag kMemoryTag = MemoryTag::UI;
 
@@ -110,8 +113,6 @@ namespace sw
         GlyphFieldType getFieldType() const { return _atlas.getFieldType(); }
 
     private:
-        friend struct GlyphCacheTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 테이블 키는 (면 << 32) | 글리프입니다. */
         static uint64 makeKey( FontFaceID face, uint32 glyphIndex ) { return ( static_cast<uint64>( face.getValue() ) << 32 ) | glyphIndex; }
         /** @brief 표에 없는 글리프를 래스터화해 아틀라스에 올리고 표에 넣습니다. 자리가 없으면 압축을 요청하고 `Deferred` 입니다. */
@@ -126,8 +127,10 @@ namespace sw
         void removePage( uint32 page );
 
     private:
-        IFontRasterizer&                   _rasterizer;
-        GlyphAtlas                         _atlas;
+        IFontRasterizer& _rasterizer;
+        PROPERTY( NoSave )
+        GlyphAtlas _atlas;
+        PROPERTY( NoSave )
         unordered_map<uint64, CachedGlyph> _mapGlyph;                ///< 키 = makeKey
         SDFRasterParams                    _rasterParams;            ///< 래스터화 인자(모든 글리프 같은 크기)
         SDFGlyphBitmap                     _scratchBitmap;           ///< 래스터 결과를 받는 재사용 버퍼입니다.

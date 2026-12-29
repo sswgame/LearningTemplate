@@ -17,13 +17,20 @@
 #include "Foundation/Reflection/TypeRegistry.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/World/Object/Component/BlendVolumeComponentTestAccess.h"
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
-namespace sw
+SW_TEST_FILE_BEGIN( TestPostProcessVolume )
+
+using namespace sw;
+
+namespace
 {
     /** @struct PostProcessSettingsTestAccess @brief `PostProcessSettings` 의 비공개 함수와 값을 테스트에 엽니다. */
     struct PostProcessSettingsTestAccess
     {
-        static void blendColorGradingLUT( PostProcessSettings& inoutValues, const DataPath& target, float32 alpha ) { PostProcessSettings::blendColorGradingLUT( inoutValues, target, alpha ); }
+        static constexpr const utf8* kBlendColorGradingLUT = "blendColorGradingLUT";
+
+        static void blendColorGradingLUT( PostProcessSettings& inoutValues, const DataPath& target, float32 alpha ) { test::ReflectedMethod<void( PostProcessSettings&, const DataPath&, float32 )>::callStatic<PostProcessSettings>( kBlendColorGradingLUT, inoutValues, target, alpha ); }
     };
 
     /** @struct PostProcessBlendableTestAccess @brief `PostProcessBlendable` 의 비공개 함수와 값을 테스트에 엽니다. */
@@ -35,14 +42,7 @@ namespace sw
             { return blendable._location == location && blendable.isActive(); } );
         }
     };
-} // namespace sw
 
-SW_TEST_FILE_BEGIN( TestPostProcessVolume )
-
-using namespace sw;
-
-namespace
-{
     /** @brief 볼륨 하나를 가진 오브젝트를 만듭니다. */
     PostProcessVolumeComponent* addVolume( GameObjectManager& manager, const char* pName, const float3& position )
     {

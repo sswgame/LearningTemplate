@@ -12,6 +12,7 @@
 #include "Core/Container/vector.h"
 
 #include "Foundation/Reflection/ReflectionEnumMacros.h"
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {
@@ -36,9 +37,11 @@ namespace sw
      * @class AndroidInputConnectionState
      * @brief 조합 중 글 하나를 들고 `InputConnection` 호출을 동작 목록으로 옮깁니다. 한 스레드(Java UI 스레드의 JNI 호출)에서만 부른다.
      */
+    REFLECT( DevOnly )
     class SW_API AndroidInputConnectionState
     {
     public:
+        REFLECT_BODY( DevOnly );
         /** @brief 지우기 하나가 낼 수 있는 키 수의 상한입니다 — 입력기 값을 믿지 않는다(커서 앞 글 전체를 지우라는 큰 수가 온다). */
         static constexpr uint32 kMaxDeleteKeys = 64;
 
@@ -54,8 +57,7 @@ namespace sw
         void cancelComposition( vector<AndroidTextAction>& outListAction );
 
     private:
-        friend struct AndroidInputConnectionStateTestAccess; ///< 테스트만 비공개 멤버를 본다
-
+        PROPERTY( NoSave )
         string _composingText;
     };
 } // namespace sw

@@ -241,8 +241,6 @@ namespace sw
         SW_DECLARE_STATE_IO();
 
     private:
-        friend struct SurvivorsRunTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         void step( const RunUpgradeCatalog& catalog, const SurvivorsRules& rules, const float2& move );
         /** @brief 새 판을 엽니다. 지도를 긋지 못하면 false 이고 준비 단계의 선택지와 값은 그대로입니다. */
         [[nodiscard]] bool startRun( const RunUpgradeCatalog& catalog, const SurvivorsRules& rules );
@@ -258,7 +256,8 @@ namespace sw
         void               collectGems( const SurvivorsRules& rules );
         void               removeDeadEnemies( const SurvivorsRules& rules );
         /** @brief 판을 끝낼 때 처치 · 열기 · 탐욕으로 번 금화를 더하고 지닌 장신구의 인연을 올립니다. */
-        void  settleRun( const RunUpgradeCatalog& catalog, const SurvivorsRules& rules );
+        void settleRun( const RunUpgradeCatalog& catalog, const SurvivorsRules& rules );
+        FUNCTION( DevOnly )
         int32 getGemCount() const { return static_cast<int32>( _listGem.size() ); }
 
     private:

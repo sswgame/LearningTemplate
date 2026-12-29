@@ -59,6 +59,7 @@
 #include "Engine/World/Object/GameObject/Tick/TickItem.h"
 
 #include "Foundation/Reflection/ReflectionEnumMacros.h"
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {
@@ -241,9 +242,11 @@ namespace sw
      * @details 스테이지 그래프는 이 클래스만 들고 다른 TU 에 보이지 않는다(`TickStageGraph.h` 를 읽는 TU 를 늘리지 않게 소유 포인터로 든다).
      * @note 락 순서: 이 클래스의 락(`_dirtyLock`)은 가장 안쪽입니다. `markObjectDirty` 는 워커에서 불려도 됩니다(원자 플래그와 짧은 잠금을 씁니다).
      */
+    REFLECT( DevOnly )
     class SW_API TickRegistry
     {
     public:
+        REFLECT_BODY( DevOnly );
         /** @brief `TickGroup` 의 수입니다. */
         static constexpr uint32 kGroupCount = 4;
         /** @brief 목록에 없다는 표시입니다. */
@@ -299,8 +302,6 @@ namespace sw
         const vector<TickStage>& getStages() const;
 
     private:
-        friend struct TickRegistryTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 오브젝트 하나의 항목을 컴포넌트에서 다시 만들고 그룹 멤버십을 맞춘 뒤 스테이지 그래프에 알립니다. */
         void refreshObject( GameObjectManager& manager, GameObject* pObject );
         /** @brief 오브젝트를 모든 그룹의 모드(파도 원소 · 칸)에서 뺍니다. 지금 항목 버퍼(`_listTickItem`)의 위치로 찾으므로 버퍼를 다시 짓기 전에 부릅니다. */
@@ -323,8 +324,10 @@ namespace sw
          * @brief 일괄 경로(파도 · 모드)를 켜고 끕니다. 끄면 모든 오브젝트가 오브젝트 칸(한 오브젝트 = 한 스레드)으로 갑니다 — 동등성 테스트의 기준 길입니다.
          * @details 바뀌면 다음 `refresh` 가 모두 다시 훑고 스테이지도 다시 짓는다(자리 키가 바뀐다 — `TickStageItem`). 게임 코드는 부르지 않는다(측정 · 테스트).
          */
+        FUNCTION( DevOnly )
         void setBatchPathEnabled( bool bEnabled );
         /** @brief 스테이지가 처리하는 항목 수입니다(선행 조건을 가진 켜진 항목). 나머지는 모두 기본 경로입니다. */
+        FUNCTION( DevOnly )
         uint32 getStageItemCount() const;
 
     private:
@@ -338,9 +341,10 @@ namespace sw
         vector<uint64>                    _listProcessingObjectID;        ///< `refresh` 가 위 목록과 바꿔 쓰는 버퍼(할당 재사용)
         SpinLock                          _dirtyLock;                     ///< `_listDirtyObjectID` 의 잠금이다. 워커에서 표시할 수 있다 — 넣기 하나뿐이라 스핀(`NavTileRebaker::_dirtyLock` 과 같은 모양)
         atomic<uint8>                     _bAllDirty;                     ///< 전부 다시 훑을지 여부
-        uint32                            _prerequisiteCount;             ///< 등록된 틱(주 틱 · 서브틱) 선행 조건의 총수
-        uint8                             _bBatchListDirty;               ///< 빈 자리나 병합을 기다리는 원소가 있다
-        uint8                             _bMainEntryDirty;               ///< Main 칸을 넣거나 빼서 id 순이 깨졌을 수 있다
-        unique_ptr<TickStageGraph>        _pStageGraph;                   ///< 선행 조건을 가진 항목의 스테이지(늘 있다 — 생성자가 만든다)
+        PROPERTY( NoSave )
+        uint32                     _prerequisiteCount; ///< 등록된 틱(주 틱 · 서브틱) 선행 조건의 총수
+        uint8                      _bBatchListDirty;   ///< 빈 자리나 병합을 기다리는 원소가 있다
+        uint8                      _bMainEntryDirty;   ///< Main 칸을 넣거나 빼서 id 순이 깨졌을 수 있다
+        unique_ptr<TickStageGraph> _pStageGraph;       ///< 선행 조건을 가진 항목의 스테이지(늘 있다 — 생성자가 만든다)
     };
 } // namespace sw

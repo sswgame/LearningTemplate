@@ -23,6 +23,11 @@ namespace sw
     /** @struct TypeRegistryTestAccess @brief 타입 레지스트리의 private 별칭 등록 · 캐시 짓기를 테스트에 엽니다. */
     struct TypeRegistryTestAccess
     {
+        static constexpr const utf8* kRegisterEnumInfo = "registerEnumInfo";
+
+        static constexpr const utf8* kRegisterClass = "registerClass";
+        static constexpr const utf8* kRegisterRetiredTypeName = "registerRetiredTypeName";
+
         static constexpr const utf8* kRegisterTypeAlias    = "registerTypeAlias";
         static constexpr const utf8* kRegisterEnumAlias    = "registerEnumAlias";
         static constexpr const utf8* kRelinkAffectedLocked = "relinkAffectedLocked";
@@ -58,15 +63,16 @@ namespace sw
             }
             test::ReflectedMethod<void( const vector<TypeInfo*>& )>::call( mutableRegistry, kRebuildAffected, listType );
         }
-        static void         registerClass( TypeRegistry& self, TypeInfo info ) { self.registerClass( info ); }
-        static void         registerEnum( TypeRegistry& self, EnumInfo info ) { self.registerEnum( info ); }
-        static void         registerRetiredTypeName( TypeRegistry& self, const utf8* pRetiredName ) { self.registerRetiredTypeName( pRetiredName ); }
-        static TypeResolver makeResolver( const TypeRegistry& self ) { return self.makeResolver(); }
+        static void         registerClass( TypeRegistry& self, TypeInfo info ) { test::ReflectedMethod<void( TypeInfo&& )>::call( self, kRegisterClass, std::move( info ) ); }
+        static void         registerEnum( TypeRegistry& self, EnumInfo info ) { test::ReflectedMethod<void( EnumInfo&& )>::call( self, kRegisterEnumInfo, std::move( info ) ); }
+        static void         registerRetiredTypeName( TypeRegistry& self, const utf8* pRetiredName ) { test::ReflectedMethod<void( const utf8* )>::call( self, kRegisterRetiredTypeName, pRetiredName ); }
+        static TypeResolver makeResolver( const TypeRegistry& self ) { return TypeResolver{ &self, []( const void* pContext, const hashed_string& name )
+            { return static_cast<const TypeRegistry*>( pContext )->findType( name ); } }; }
 
-        template <typename T, typename Object, typename... Args>
-        static decltype( auto ) findType( Object& self, Args&&... args )
+        template <typename T>
+        static const TypeInfo* findType( const TypeRegistry& self )
         {
-            return self.template findType<T>( std::forward<Args>( args )... );
+            return self.findType( ReflectTypeName::typeFullyQualifiedName<T>() );
         }
     };
 } // namespace sw

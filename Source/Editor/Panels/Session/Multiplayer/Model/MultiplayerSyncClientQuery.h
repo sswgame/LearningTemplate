@@ -11,14 +11,18 @@
 
 #include "Editor/Base/Workspace/NetPlay/EditorStateHashComparer.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw::editor
 {
     class IEditorNetPlayProcesses;
 
     /** @class MultiplayerSyncClientQuery @brief 파일 머리말을 참고하세요. 세션과 비교는 부를 때마다 받습니다(비교는 창을 닫아도 남는 에디터 상태이고, 세션은 에디터 범위의 것입니다). */
+    REFLECT( DevOnly )
     class MultiplayerSyncClientQuery
     {
     public:
+        REFLECT_BODY( DevOnly );
         /** @brief 클라이언트에게 묻는 최근 틱 수입니다. 답은 로그 한 줄이라 한 줄 상한에 드는 수까지만 묻는다(더 많이 물으면 클라이언트가 오류로 답한다). */
         static constexpr int32 kClientHistoryTicks = static_cast<int32>( StateHashHistorySubsystem::kMaxReportLineSamples );
 
@@ -42,8 +46,6 @@ namespace sw::editor
         void          clearError() { _errorText.clear(); }
 
     private:
-        friend struct MultiplayerSyncClientQueryTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         void pollHistory( const IEditorNetPlayProcesses& processes, EditorStateHashComparer& compare, Duration timeout );
         void pollObjects( const IEditorNetPlayProcesses& processes, EditorStateHashComparer& compare, Duration timeout );
 
@@ -57,6 +59,7 @@ namespace sw::editor
         Stopwatch              _arrPendingWatch[EditorStateHashComparer::kSourceCount];         ///< 칸마다 이력 질의를 보낸 뒤 지난 시간
         Stopwatch              _objectWatch;                                                    ///< 오브젝트 해시 질의를 보낸 뒤 지난 시간
         string                 _errorText;
-        uint8                  _bObjectRequest : 1; ///< "Which objects differ" 가 답을 기다리는 중이다
+        PROPERTY( NoSave )
+        uint8 _bObjectRequest : 1; ///< "Which objects differ" 가 답을 기다리는 중이다
     };
 } // namespace sw::editor

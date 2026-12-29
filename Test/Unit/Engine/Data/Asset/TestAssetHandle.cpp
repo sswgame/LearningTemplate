@@ -12,37 +12,48 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/ThreadTestAccess.h"
 #include "Unit/Engine/Base/Subsystem/ScopedDeterministicRunPolicy.h"
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
-namespace sw
+SW_TEST_FILE_BEGIN( TestAssetHandle )
+
+using namespace sw;
+
+namespace
 {
     /** @struct AssetLoadOperationTestAccess @brief `AssetLoadOperation` 의 비공개 함수와 값을 테스트에 엽니다. */
     struct AssetLoadOperationTestAccess
     {
-        static void runLoadIfUnclaimed( AssetLoadOperation& self ) { self.runLoadIfUnclaimed(); }
+        static constexpr const utf8* kRunLoadIfUnclaimed = "runLoadIfUnclaimed";
+
+        static void runLoadIfUnclaimed( AssetLoadOperation& self ) { test::ReflectedMethod<void()>::call( self, kRunLoadIfUnclaimed ); }
     };
 
     /** @struct AssetReadySetTestAccess @brief `AssetReadySet` 의 비공개 함수와 값을 테스트에 엽니다. */
     struct AssetReadySetTestAccess
     {
+        static constexpr const utf8* kCountState = "countState";
+        static constexpr const utf8* kListOperationField = "_listOperation";
+
         static bool isComplete( const AssetReadySet& self )
         {
-            return self.countState( AsyncLoadState::Pending ) == 0;
+            return test::ReflectedMethod<size_t( AsyncLoadState )>::call( self, kCountState, AsyncLoadState::Pending ) == 0;
         }
 
         static bool isReady( const AssetReadySet& self )
         {
-            return self.countState( AsyncLoadState::Ready ) == self._listOperation.size();
+            return test::ReflectedMethod<size_t( AsyncLoadState )>::call( self, kCountState, AsyncLoadState::Ready ) == test::ReflectedFieldRead::readReference<vector<shared_ptr<AssetLoadOperation>>>( self, kListOperationField ).size();
         }
 
         static bool hasFailed( const AssetReadySet& self )
         {
-            return self.countState( AsyncLoadState::Failed ) != 0;
+            return test::ReflectedMethod<size_t( AsyncLoadState )>::call( self, kCountState, AsyncLoadState::Failed ) != 0;
         }
-        static size_t getCount( const AssetReadySet& self ) { return self._listOperation.size(); }
+        static size_t getCount( const AssetReadySet& self ) { return test::ReflectedFieldRead::readReference<vector<shared_ptr<AssetLoadOperation>>>( self, kListOperationField ).size(); }
 
         static void appendFailures( const AssetReadySet& self, vector<string>& outListError )
         {
-            for ( const shared_ptr<AssetLoadOperation>& pOperation : self._listOperation )
+            for ( const shared_ptr<AssetLoadOperation>& pOperation : test::ReflectedFieldRead::readReference<vector<shared_ptr<AssetLoadOperation>>>( self, kListOperationField ) )
             {
                 if ( pOperation->getState() != AsyncLoadState::Failed )
                     continue;
@@ -51,16 +62,9 @@ namespace sw
                 outListError.emplace_back( arrBuffer );
             }
         }
-        static size_t countState( const AssetReadySet& self, AsyncLoadState state ) { return self.countState( state ); }
+        static size_t countState( const AssetReadySet& self, AsyncLoadState state ) { return test::ReflectedMethod<size_t( AsyncLoadState )>::call( self, kCountState, state ); }
     };
-} // namespace sw
 
-SW_TEST_FILE_BEGIN( TestAssetHandle )
-
-using namespace sw;
-
-namespace
-{
     /** @brief 단계 본문을 대본대로 실행하는 로드 작업입니다. 부른 횟수를 세어 "단계는 한 번만" 을 봅니다. */
     class FakeAssetLoadOperation final : public AssetLoadOperation
     {

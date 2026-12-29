@@ -11,16 +11,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Core/Math/MatrixTestCompare.h"
-
-namespace sw::editor
-{
-    /** @struct SocketEditModelTestAccess @brief `SocketEditModel` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct SocketEditModelTestAccess
-    {
-        static string saveToString( const SocketEditModel& self ) { return self._sockets.saveToString(); }
-        static bool   loadFromDetachedText( SocketEditModel& self, string_view xmlText, string_view sourceName ) { return self.loadFromDetachedText( xmlText, sourceName ); }
-    };
-} // namespace sw::editor
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestSocketEditModel )
 
@@ -29,6 +21,16 @@ using namespace sw::editor;
 
 namespace
 {
+    /** @struct SocketEditModelTestAccess @brief `SocketEditModel` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct SocketEditModelTestAccess
+    {
+        static constexpr const utf8* kSocketsField = "_sockets";
+        static constexpr const utf8* kLoadFromDetachedText = "loadFromDetachedText";
+
+        static string saveToString( const SocketEditModel& self ) { return test::ReflectedFieldRead::readReference<SocketSet>( self, kSocketsField ).saveToString(); }
+        static bool   loadFromDetachedText( SocketEditModel& self, string_view xmlText, string_view sourceName ) { return test::ReflectedMethod<bool( string_view, string_view )>::call( self, kLoadFromDetachedText, xmlText, sourceName ); }
+    };
+
     constexpr UndoBufferLimit kTestLimit{ 64, 1u << 20 }; ///< 테스트마다 새로 만드는 되돌리기 스택의 한도
 
     struct SocketEditModelTestUtil

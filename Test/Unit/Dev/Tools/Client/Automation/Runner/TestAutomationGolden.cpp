@@ -12,15 +12,7 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Dev/Tools/Client/Automation/Runner/AutomationTestImage.h"
-
-namespace sw
-{
-    /** @struct AutomationGoldenUtilTestAccess @brief `AutomationGoldenUtil` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct AutomationGoldenUtilTestAccess
-    {
-        static expected<string> readRecordingCommit( const expected<int32>& exitCode, string_view firstLine ) { return AutomationGoldenUtil::readRecordingCommit( exitCode, firstLine ); }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestAutomationGolden )
 
@@ -28,6 +20,14 @@ using namespace sw;
 
 namespace
 {
+    /** @struct AutomationGoldenUtilTestAccess @brief `AutomationGoldenUtil` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct AutomationGoldenUtilTestAccess
+    {
+        static constexpr const utf8* kReadRecordingCommit = "readRecordingCommit";
+
+        static expected<string> readRecordingCommit( const expected<int32>& exitCode, string_view firstLine ) { return test::ReflectedMethod<expected<string>( const expected<int32>&, string_view )>::callStatic<AutomationGoldenUtil>( kReadRecordingCommit, exitCode, firstLine ); }
+    };
+
     struct AutomationGoldenTestUtil
     {
         static constexpr AutomationImageThreshold kMeasure{ 12, 96 };

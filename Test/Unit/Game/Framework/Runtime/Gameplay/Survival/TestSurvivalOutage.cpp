@@ -18,37 +18,46 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Data/Asset/Cache/SharedAssetRefTestAccess.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
-namespace sw
+SW_TEST_FILE_BEGIN( TestSurvivalOutage )
+
+using namespace sw;
+
+namespace
 {
     /** @struct UtilityGridComponentTestAccess @brief `UtilityGridComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
     struct UtilityGridComponentTestAccess
     {
-        static int32 computeShutoffDay( uint32 seed, uint32 index, const UtilityDef& def ) { return UtilityGridComponent::computeShutoffDay( seed, index, def ); }
+        static constexpr const utf8* kComputeShutoffDay = "computeShutoffDay";
+
+        static int32 computeShutoffDay( uint32 seed, uint32 index, const UtilityDef& def ) { return test::ReflectedMethod<int32( uint32, uint32, const UtilityDef& )>::callStatic<UtilityGridComponent>( kComputeShutoffDay, seed, index, def ); }
     };
 
     /** @struct CombatBuildComponentTestAccess @brief `CombatBuildComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
     struct CombatBuildComponentTestAccess
     {
-        static bool buildNearest( CombatBuildComponent& self, GameObjectManager& manager ) { return self.buildNearest( manager ); }
+        static constexpr const utf8* kBuildNearest = "buildNearest";
+
+        static bool buildNearest( CombatBuildComponent& self, GameObjectManager& manager ) { return test::ReflectedMethod<bool( GameObjectManager& )>::call( self, kBuildNearest, manager ); }
     };
 
     /** @struct ClueSenseComponentTestAccess @brief `ClueSenseComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
     struct ClueSenseComponentTestAccess
     {
-        static void setSenseActive( ClueSenseComponent& self, GameObjectManager& manager, bool bActive ) { self.setSenseActive( manager, bActive ); }
+        static constexpr const utf8* kSetSenseActive = "setSenseActive";
+
+        static void setSenseActive( ClueSenseComponent& self, GameObjectManager& manager, bool bActive ) { test::ReflectedMethod<void( GameObjectManager&, bool )>::call( self, kSetSenseActive, manager, bActive ); }
     };
 
     /** @struct InteractableComponentTestAccess @brief `InteractableComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
     struct InteractableComponentTestAccess
     {
-        static InstanceHighlightStyle getHighlightRequest( const InteractableComponent& self ) { return self.getHighlightRequest(); }
+        static constexpr const utf8* kGetHighlightRequest = "getHighlightRequest";
+
+        static InstanceHighlightStyle getHighlightRequest( const InteractableComponent& self ) { return test::ReflectedMethod<InstanceHighlightStyle()>::call( self, kGetHighlightRequest ); }
     };
-} // namespace sw
-
-SW_TEST_FILE_BEGIN( TestSurvivalOutage )
-
-using namespace sw;
+} // namespace
 
 SW_TEST_CASE( SurvivalOutageTest, LockOpensAfterSearchingAndBreaksAPickOnTheFourthFailure )
 {

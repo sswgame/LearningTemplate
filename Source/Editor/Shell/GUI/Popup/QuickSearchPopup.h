@@ -15,6 +15,7 @@
 #include "Editor/Shell/Widget/EditorVirtualList.h"
 
 #include "Foundation/Reflection/ReflectionEnumMacros.h"
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw::editor
 {
@@ -34,9 +35,11 @@ namespace sw::editor
      *          커맨드를 직접 보관하지 않는다. 열릴 때마다 `EditorCommandSubsystem` 와 패널 목록과 활성 씬을 읽고, 에셋은 워커가 색인한다.
      *          팔레트에 커맨드를 더하려면 등록 줄(`SW_EDITOR_COMMAND`) 하나를 넣는다. 메뉴와 단축키에도 같이 나타난다.
      */
+    REFLECT( DevOnly )
     class QuickSearchPopup : public EditorPopup
     {
     public:
+        REFLECT_BODY( DevOnly );
         /** @brief 팝업 매니저에서 이 팝업을 찾는 id 입니다. */
         static constexpr const utf8* kPopupID = "QuickSearch";
 
@@ -61,8 +64,6 @@ namespace sw::editor
         void onOpen() override;
 
     private:
-        friend struct QuickSearchPopupTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         void rebuildIndex();
         void pollFileIndex();
         /** @brief Quick Open 의 결과 줄을 그립니다. 줄을 눌렀으면 그 줄을 고르고 true 를 반환합니다. 목록이 비면 색인 중인지에 따라 안내를 그립니다. */
@@ -81,6 +82,7 @@ namespace sw::editor
          * @brief 결과 줄의 종류 표시(`[Material]`) 열 폭입니다. 두 목록의 배지와 에셋 종류 등록 표 전부의 가장 넓은 폭이다(지금 글꼴, ImGui 프레임 안에서).
          * @details 파일 색인은 일 스레드에서 늦게 와서 온 에셋만 재면 첫 글자를 칠 즈음 이름 열이 한 번 밀린다. 색인과 무관하게 같은 값이어야 한다(자체 테스트 `quickOpen.columnIgnoresTheIndex`).
          */
+        FUNCTION( DevOnly )
         static float32 measureBadgeColumn( const vector<EditorSearchItem>& listItem, const vector<EditorSearchItem>& listTailItem );
 
     private:

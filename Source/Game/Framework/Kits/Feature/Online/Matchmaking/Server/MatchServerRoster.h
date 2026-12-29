@@ -70,9 +70,11 @@ namespace sw
      * @class MatchServerRoster
      * @brief 게임 서버 쪽에서 배정을 받는 객체입니다. `isAccepted` 외에는 서버 루프 스레드 하나에서 씁니다.
      */
+    REFLECT( DevOnly )
     class SW_KIT_SERVER_API MatchServerRoster final : public IConnectAdmission
     {
     public:
+        REFLECT_BODY( DevOnly );
         MatchServerRoster();
         ~MatchServerRoster() override;
 
@@ -107,8 +109,6 @@ namespace sw
         const MatchPlayerSlot* findSeat( AccountID accountID ) const;
 
     private:
-        friend struct MatchServerRosterTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         void onListReply( const CacheReply& reply );
         void onRecordReply( const string& recordName, const CacheReply& reply );
         /** @brief 명단의 계정을 @p expires 까지 받습니다. 이미 더 늦게까지 받는 계정은 그대로 둡니다. */
@@ -117,7 +117,9 @@ namespace sw
         void trimToCapacity();
 
     private:
-        mutable mutex                                                   _mutex;                  ///< 접속 예정자 목록을 지킨다(인증기는 네트워크 스레드)
+        PROPERTY( NoSave )
+        mutable mutex _mutex; ///< 접속 예정자 목록을 지킨다(인증기는 네트워크 스레드)
+        PROPERTY( NoSave )
         unordered_map<AccountID, UnixMilliseconds> _mapAccountToExpires SW_GUARDED_BY( _mutex ); ///< 접속 예정자와 받는 시한이다
         mutable uint8 _bReadRequested                                   SW_GUARDED_BY( _mutex ); ///< 명단에 없는 계정이 접속을 시도했다. 다음 `update` 가 목록을 바로 읽는다
         unordered_map<string, UnixMilliseconds>                         _mapRecordToExpires;     ///< 읽었거나 읽는 중인 기록 이름과 끝나는 시각이다. 같은 기록을 다시 읽지 않는다

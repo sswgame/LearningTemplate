@@ -6,16 +6,7 @@
 #include "Engine/Base/CommandletRegistration.h"
 
 #include "Framework/TestCaseRegistration.h"
-
-namespace sw
-{
-    /** @struct CommandletRegistrationTestAccess @brief `CommandletRegistration` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct CommandletRegistrationTestAccess
-    {
-        static CommandletSelection selectAndRun( span<const CommandletRegistration* const> listRegistration, CommandletContext& context, CommandletLeakBaseline leakBaseline ) { return CommandletRegistration::selectAndRun( listRegistration, context, leakBaseline ); }
-        static CommandletContent   findRequiredContent( span<const CommandletRegistration* const> listRegistration, const CommandLine& commandLine ) { return CommandletRegistration::findRequiredContent( listRegistration, commandLine ); }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestCommandletRegistration )
 
@@ -23,6 +14,17 @@ using namespace sw;
 
 namespace
 {
+    /** @struct CommandletRegistrationTestAccess @brief `CommandletRegistration` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct CommandletRegistrationTestAccess
+    {
+        static constexpr const utf8* kFindRequiredContentIn = "findRequiredContentIn";
+
+        static constexpr const utf8* kSelectAndRun = "selectAndRun";
+
+        static CommandletSelection selectAndRun( span<const CommandletRegistration* const> listRegistration, CommandletContext& context, CommandletLeakBaseline leakBaseline ) { return test::ReflectedMethod<CommandletSelection( span<const CommandletRegistration* const>, CommandletContext&, CommandletLeakBaseline )>::callStatic<CommandletRegistration>( kSelectAndRun, listRegistration, context, leakBaseline ); }
+        static CommandletContent   findRequiredContent( span<const CommandletRegistration* const> listRegistration, const CommandLine& commandLine ) { return test::ReflectedMethod<CommandletContent( span<const CommandletRegistration* const>, const CommandLine& )>::callStatic<CommandletRegistration>( kFindRequiredContentIn, listRegistration, commandLine ); }
+    };
+
     struct CommandletTestUtil
     {
         /** @brief 표의 함수는 맨 함수 포인터라 청함 · 실행 기록을 정적 칸에 둔다(케이스마다 `reset`). */

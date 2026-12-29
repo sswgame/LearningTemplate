@@ -18,6 +18,7 @@
 #include "Core/Math/MathUtil.h"
 
 #include "Foundation/Reflection/ReflectionEnumMacros.h"
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {
@@ -40,9 +41,11 @@ namespace sw
      *          두 표본이 이어지지 않으면(순간 이동 · 다시 태어남, `breakAt`) 잇는 칸도 이산 칸처럼 바뀌고 속도는 0 이다. 유니티 Netcode `SmoothingAction`(Interpolate · Clamp) ·
      *          `[GhostField]` 최대 보간 거리, Valve 랙 보정의 `LC_ALIVE` · 순간 이동 중단과 같은 자리.
      */
+    REFLECT( DevOnly )
     class NetSampleRatio
     {
     public:
+        REFLECT_BODY( DevOnly );
         /** @brief 앞뒤 표본 틱 사이에서 @p tick 의 자리입니다(양 끝으로 자른다). 뒤가 앞보다 크지 않으면 앞 표본 그대로입니다. */
         static NetSampleRatio make( uint32 fromTick, uint32 toTick, float64 tick )
         {
@@ -93,8 +96,6 @@ namespace sw
         }
 
     private:
-        friend struct NetSampleRatioTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         NetSampleRatio( float32 ratio, float32 spanTicks )
             : _ratio{ ratio }
             , _spanTicks{ spanTicks }
@@ -102,6 +103,7 @@ namespace sw
         {
         }
 
+        FUNCTION( DevOnly )
         float32 getBlend() const { return _bContinuous == SW_TRUE ? _ratio : choose( 0.0f, 1.0f ); }
 
     private:

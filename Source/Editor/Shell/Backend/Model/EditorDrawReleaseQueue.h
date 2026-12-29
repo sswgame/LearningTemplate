@@ -10,6 +10,8 @@
 
 #include "Engine/Rendering/Graphics/RHI/RHIFrameCompletion.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw
 {
     class IRHIDevice;
@@ -30,9 +32,11 @@ namespace sw::editor
      *          그린 프레임은 모두 그 프레임보다 앞에 기록되었으므로 그 프레임의 GPU 완료가 곧 마지막 사용의 완료다.
      *          게임 뷰 렌더 타깃도 같다. 그것을 그리는 패킷은 모두 그 스냅샷보다 먼저 제출되었다.
      */
+    REFLECT( DevOnly )
     class EditorDrawReleaseQueue
     {
     public:
+        REFLECT_BODY( DevOnly );
         // ------------------------------------------------------------------------------
         // 1) 수명
         // ------------------------------------------------------------------------------
@@ -74,10 +78,10 @@ namespace sw::editor
         void flushAll();
 
     private:
-        friend struct EditorDrawReleaseQueueTestAccess; ///< 테스트만 비공개 멤버를 본다
-
+        PROPERTY( NoSave )
         RetireList<RHIResourceReleaseDelegate> _listEntry SW_GUARDED_BY( _mutex ); ///< 키 = 이 번호 이상의 스냅샷은 해제된 리소스를 그리지 않는다
-        mutable mutex                                     _mutex;
-        uint64 _lastPublishedSequence                     SW_GUARDED_BY( _mutex );
+        PROPERTY( NoSave )
+        mutable mutex                 _mutex;
+        uint64 _lastPublishedSequence SW_GUARDED_BY( _mutex );
     };
 } // namespace sw::editor

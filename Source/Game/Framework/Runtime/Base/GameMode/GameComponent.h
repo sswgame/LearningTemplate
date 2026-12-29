@@ -60,11 +60,10 @@ namespace sw
         }
 
         /** @brief 따르는 게임 모드의 오브젝트를 정합니다. 스폰한 게임 모드가 부르거나 씬 데이터(PROPERTY)가 적습니다. */
+        FUNCTION( DevOnly )
         void linkGameMode( GameObjectHandle gameMode ) { _gameMode = gameMode; }
 
     private:
-        friend struct GameComponentTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         PROPERTY( Category = "Game Mode", DisplayName = "Game Mode", Tooltip = "Object with the game's game mode component" )
         GameObjectHandle _gameMode{};
     };

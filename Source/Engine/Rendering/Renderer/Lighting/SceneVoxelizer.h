@@ -24,6 +24,8 @@
 #include "Engine/Rendering/Graphics/Lighting/SceneVoxelizeInput.h"
 #include "Engine/Rendering/Graphics/Shader/Binding/ShaderBindingSlots.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw
 {
     class Material;
@@ -94,9 +96,11 @@ namespace sw
     };
 
     /** @brief 씬의 메시를 복셀 장면으로 모으고 GPU 칠하기를 짜는 도구입니다(전부 static). */
+    REFLECT( DevOnly )
     class SW_API SceneVoxelizer
     {
     public:
+        REFLECT_BODY( DevOnly );
         static constexpr uint32 kJobRowCount    = SW_VOXEL_JOB_ROW_COUNT;  ///< 일 하나의 행 수(scene_voxelize.hlsl kJobRowCount — 값은 binding_slots.hlsli 12 절)
         static constexpr uint32 kThreadsPerRow  = 1u << 20u;               ///< 디스패치 한 줄의 스레드 수 — 한 축의 그룹 상한 65535(D3D11 · D3D12 · WebGPU 기본 · Vulkan 최소 보장)에 그룹 크기를 곱한 것보다 작다. 머리 행이 셰이더에 싣는다
         static constexpr uint32 kNoEmission     = SW_VOXEL_NO_EMISSION;    ///< 발광 칸이 없는 격자의 발광 단어 번호(scene_voxelize.hlsl · probe_update.hlsl kNoEmission)
@@ -154,12 +158,11 @@ namespace sw
         static void planVoxelize( const vector<SceneVoxelizeTarget>& listTarget, SceneVoxelizePlan& outPlan );
 
     private:
-        friend struct SceneVoxelizerTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /**
          * @brief 지난 장면 @p painted 를 칠한 격자를 @p scene 으로 바꾸려면 다시 칠할 정적 층의 칸 구간들을 @p outListRange 에 적습니다(바뀐 원천이 덮던 · 덮는 구간).
          * @details 격자 모양이나 발광 목록(순위)이 다르거나 구간들의 칸 합이 격자보다 많으면 격자 전체 하나다. 바뀐 것이 없으면 빈 목록이다.
          */
+        FUNCTION( DevOnly )
         static void collectDirtyRanges( const SceneVoxelizeInput& painted, const SceneVoxelizeInput& scene, vector<SceneVoxelGrid::CellRange>& outListRange );
     };
 } // namespace sw

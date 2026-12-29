@@ -14,15 +14,7 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Dev/Tools/AssetReload/HotReloadTrackerSubsystemTestAccess.h"
-
-namespace sw
-{
-    /** @struct ConfigHotReloadSubsystemTestAccess @brief `ConfigHotReloadSubsystem` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct ConfigHotReloadSubsystemTestAccess
-    {
-        static void onConfigFileChanged( ConfigHotReloadSubsystem& self, const vector<FileChangeEvent>& listEvent ) { self.onConfigFileChanged( listEvent ); }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestConfigHotReloadSubsystem )
 
@@ -30,6 +22,14 @@ using namespace sw;
 
 namespace
 {
+    /** @struct ConfigHotReloadSubsystemTestAccess @brief `ConfigHotReloadSubsystem` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct ConfigHotReloadSubsystemTestAccess
+    {
+        static constexpr const utf8* kOnConfigFileChanged = "onConfigFileChanged";
+
+        static void onConfigFileChanged( ConfigHotReloadSubsystem& self, const vector<FileChangeEvent>& listEvent ) { test::ReflectedMethod<void( const vector<FileChangeEvent>& )>::call( self, kOnConfigFileChanged, listEvent ); }
+    };
+
     ConfigSubsystem& requireConfig()
     {
         ConfigSubsystem* const pConfig = engine::EngineScopeUtil::findSubsystem<ConfigSubsystem>(); // 정적 칸이 없는 기동 범위 서브시스템이다

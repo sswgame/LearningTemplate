@@ -20,6 +20,8 @@
 #include "Engine/Base/IRenderTargetDeclarationSink.h"
 #include "Engine/Rendering/Graphics/RHI/RHIHandle.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw
 {
     class IRHIDevice;
@@ -38,9 +40,11 @@ namespace sw::editor
      * @class ImGuiRenderer
      * @brief ImGui 그리기 목록 · 텍스처 · 보조 창을 RHI 로 다룹니다. `ImGuiEditor` 가 하나를 갖습니다.
      */
+    REFLECT( DevOnly )
     class ImGuiRenderer
     {
     public:
+        REFLECT_BODY( DevOnly );
         ImGuiRenderer();
         ~ImGuiRenderer();
         ImGuiRenderer( const ImGuiRenderer& )            = delete;
@@ -103,13 +107,12 @@ namespace sw::editor
         EditorDrawReleaseQueue& getDrawReleaseQueue();
 
     private:
-        friend struct ImGuiRendererTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /**
          * @brief 그리기 목록들을 목록마다 정점(uint 다섯) 뒤에 16비트 인덱스(uint 하나에 둘) 차례로 @p pDestination 에 잇습니다. `prepareFrame` 이 목록의 시작 칸을 정할 때와 같은 순회를 지난다.
          * @details `prepareFrame` 이 버퍼의 업로드 메모리에 바로 쓰는 본문이다 — 받는 메모리는 쓰기 결합일 수 있어 읽지 않는다. 홀수 인덱스의 남는 반 칸은 0 이다. nullptr 항목은 건너뛴다.
          * @param pDestination 모든 목록의 칸 수 합(정점 수 × 5 + 올림(인덱스 수 / 2))만큼 쓸 수 있는 자리
          */
+        FUNCTION( DevOnly )
         static void writeDrawLists( const vector<ImDrawData*>& listDrawData, uint32* pDestination );
 
     private:

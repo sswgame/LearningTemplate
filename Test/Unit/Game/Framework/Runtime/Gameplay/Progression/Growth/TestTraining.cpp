@@ -17,15 +17,7 @@
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 #include "Unit/Game/Framework/Runtime/Gameplay/Ability/AbilitySystemComponentTestAccess.h"
 #include "Unit/Game/Framework/Runtime/Gameplay/Ability/CombatAttributeTestUtil.h"
-
-namespace sw
-{
-    /** @struct TrainingComponentTestAccess @brief `TrainingComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct TrainingComponentTestAccess
-    {
-        static void advanceOffline( TrainingComponent& self, Duration away ) { self.advanceOffline( away ); }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestTraining )
 
@@ -33,6 +25,14 @@ using namespace sw;
 
 namespace
 {
+    /** @struct TrainingComponentTestAccess @brief `TrainingComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct TrainingComponentTestAccess
+    {
+        static constexpr const utf8* kAdvanceOffline = "advanceOffline";
+
+        static void advanceOffline( TrainingComponent& self, Duration away ) { test::ReflectedMethod<void( Duration )>::call( self, kAdvanceOffline, away ); }
+    };
+
     struct TrainingFixture
     {
         GameObjectManager       _manager;

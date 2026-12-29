@@ -60,13 +60,12 @@ namespace sw
         void onClosing() override;
 
     private:
-        friend struct CustomizationScreenTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /**
          * @brief 지금 선택을 취소가 돌아갈 기준으로 잡고 줄을 짓습니다. `open` 이 올리기 전에 부릅니다.
          * @return 외형이 없거나 아직 조립 전이거나 스키마 · `Rows` 패널이 없으면 false 입니다(이유는 로그).
          */
-        [[nodiscard]] bool bind( WardrobeComponent& wardrobe, GameObjectHandle user );
+        [[nodiscard]] FUNCTION( DevOnly )
+        bool bind( WardrobeComponent& wardrobe, GameObjectHandle user );
 
     private:
         /** @brief 색 채널이 아닌 줄의 채널 번호입니다. */

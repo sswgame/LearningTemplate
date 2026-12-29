@@ -18,6 +18,8 @@
 #include "Engine/Diagnostics/Profiling/FrameProfileReport.h"
 #include "Engine/Diagnostics/Profiling/FrameProfilerEnableRequest.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw
 {
     class FrameProfilerSubsystem;
@@ -30,9 +32,11 @@ namespace sw
      *          넣은 목표(`<Load frames>` → `gv_profileFrames`)는 그 프레임 끝에 측정을 연다. 목표를 채우면 보고하고 종료 코드(통과)를 낸다.
      * @note `FrameProfilerSubsystem` 의 프레임 마감(`endFrame`)은 여기서 부르지 않습니다. 프레임 경계는 엔진 루프의 일이고 이 타입은 판정만 합니다. 루프가 먼저 마감한 뒤 훅이 부릅니다.
      */
+    REFLECT( DevOnly )
     class FrameProfileSessionSubsystem final : public Subsystem
     {
     public:
+        REFLECT_BODY( DevOnly );
         SW_SUBSYSTEM_NAME( "FrameProfileSessionSubsystem", MemoryTag::EngineMisc );
 
         /**
@@ -122,8 +126,6 @@ namespace sw
         bool isCompleted() const { return _bReported == SW_TRUE; }
 
     private:
-        friend struct FrameProfileSessionSubsystemTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /**
          * @brief `-gv_profileFrames` · `-gv_profileSeconds` 를 읽어 계측을 시작합니다. 앱 루프가 포커스와 상관없이 전속으로 돌도록 페이싱 요청이 `Auto` 면 `FullSpeed` 로 둔다
          *        (`gv_framePacing` — 배경 창의 상한이 측정을 흐리지 않게).
@@ -156,15 +158,19 @@ namespace sw
          * @details 프레임 상한이 없는 실행은 초당 프레임 수가 장면마다 수십 배 달라 "N 프레임" 이 몇 초인지 모릅니다 — 오래 도는 테스트(soak)은
          *          시간으로 끊습니다(`-gv_profileSeconds`).
          */
+        FUNCTION( DevOnly )
         static bool isMeasureWindowDone( uint64 frames, uint64 frameTarget, int64 elapsedMicro, int64 secondsTarget );
         /**
          * @brief 측정 프레임 @p frameNumber(1 부터 센 창 안의 프레임)가 드는 메모리 회차(0 ~ `kMemoryRoundCount` - 1)입니다.
          * @details 프레임 목표가 없거나(시간으로 끊는 실행) 회차 수보다 작으면 비어 있다 — 몇 프레임이 한 회차인지 미리 알 수 없어 기울기를 내지 않는다.
          */
-        [[nodiscard]] static optional<uint32> findMemoryRound( uint64 frameNumber, uint64 frameTarget );
+        [[nodiscard]] FUNCTION( DevOnly )
+        static optional<uint32> findMemoryRound( uint64 frameNumber, uint64 frameTarget );
         /** @brief 간격(마이크로초)이 드는 칸 번호입니다. 범위 밖은 처음 · 마지막 칸입니다. */
+        FUNCTION( DevOnly )
         static uint32 findPacingBinIndex( int64 intervalMicro );
         /** @brief 간격 히스토그램(@p binCount 칸, 칸 폭은 `getPacingBinLowerMicro`)에서 페이싱 · p95 를 구합니다. 순수 함수입니다. */
+        FUNCTION( DevOnly )
         static FramePacing computePacing( const uint32* pArrBin, uint32 binCount );
 
     private:

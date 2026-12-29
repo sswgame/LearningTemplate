@@ -128,8 +128,6 @@ namespace sw
         ControlViewTick getViewTick() const { return ControlViewTick::makeSeen( getRenderTick() ); }
 
     private:
-        friend struct ReplicationClientTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 화면 시각을 사이에 둔 두 스냅샷과 그 사이 비율입니다. 스냅샷 · 화면 시각이 바뀔 때까지 같다. */
         struct Bracket
         {
@@ -150,8 +148,10 @@ namespace sw
          * @details 못 실은 새 입력은 다음 메시지가 싣는다.
          *          입력이 `NetClientServerMessage::kMaxInputBytes` 를 넘으면 넣지도 보내지도 않고 false 를 반환한다. 같은 틱을 다시 내면 처음 값이 남는다.
          */
+        FUNCTION( DevOnly )
         bool sendInput( uint32 tick, span<const uint8> listInput );
         /** @brief 그리는 서버 틱입니다. 보간 지연만큼 과거이며 소수이고, 프레임 안에서 바뀌지 않습니다. 스냅샷을 받기 전에는 0 입니다. */
+        FUNCTION( DevOnly )
         float64 getRenderTick() const { return _renderClock.hasSample() ? _renderClock.getRenderTick() : 0.0; }
 
     private:

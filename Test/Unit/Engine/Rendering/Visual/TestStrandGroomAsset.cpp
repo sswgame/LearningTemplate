@@ -7,21 +7,21 @@
 #include "Engine/Rendering/Visual/StrandGroomAsset.h"
 
 #include "Framework/TestCaseRegistration.h"
-
-namespace sw
-{
-    /** @struct StrandGroomAssetTestAccess @brief `StrandGroomAsset` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct StrandGroomAssetTestAccess
-    {
-        static bool readFromBytes( StrandGroomAsset& self, const uint8* pData, size_t byteCount, string_view sourceLabel ) { return self.readFromBytes( pData, byteCount, sourceLabel ); }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestStrandGroomAsset )
 using namespace sw;
 
 namespace
 {
+    /** @struct StrandGroomAssetTestAccess @brief `StrandGroomAsset` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct StrandGroomAssetTestAccess
+    {
+        static constexpr const utf8* kReadFromBytes = "readFromBytes";
+
+        static bool readFromBytes( StrandGroomAsset& self, const uint8* pData, size_t byteCount, string_view sourceLabel ) { return test::ReflectedMethod<bool( const uint8*, size_t, string_view )>::call( self, kReadFromBytes, pData, byteCount, sourceLabel ); }
+    };
+
     struct StrandGroomAssetTestUtil
     {
         /** @brief 세 점짜리 가닥 둘입니다. */

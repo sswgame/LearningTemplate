@@ -7,19 +7,22 @@
 #include "Game/Framework/Kits/Genre/Action/ActionPlatformer/Client/ActionPlatformerHUDViewModel.h"
 
 #include "Framework/TestCaseRegistration.h"
-
-namespace sw
-{
-    /** @struct ActionPlatformerHUDViewModelTestAccess @brief `ActionPlatformerHUDViewModel` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct ActionPlatformerHUDViewModelTestAccess
-    {
-        static string makeMaskLine( string_view name, optional<int32> rank ) { return ActionPlatformerHUDViewModel::makeMaskLine( name, std::move( rank ) ); }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestActionPlatformerHUDViewModel )
 
 using namespace sw;
+
+namespace
+{
+    /** @struct ActionPlatformerHUDViewModelTestAccess @brief `ActionPlatformerHUDViewModel` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct ActionPlatformerHUDViewModelTestAccess
+    {
+        static constexpr const utf8* kMakeMaskLine = "makeMaskLine";
+
+        static string makeMaskLine( string_view name, optional<int32> rank ) { return test::ReflectedMethod<string( string_view, optional<int32> )>::callStatic<ActionPlatformerHUDViewModel>( kMakeMaskLine, name, std::move( rank ) ); }
+    };
+} // namespace
 
 /** @brief [ActionPlatformerHUDViewModelTest] 가면을 든 칸은 이름 · 랭크가 든 메시지 한 줄이고 빈 칸은 빈 글이다. 이름의 원문은 키라 언어를 따라 풀린다 */
 SW_TEST_CASE( ActionPlatformerHUDViewModelTest, MaskLineCarriesNameAndRank )

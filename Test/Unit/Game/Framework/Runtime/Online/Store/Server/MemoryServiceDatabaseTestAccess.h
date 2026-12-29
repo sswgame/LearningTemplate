@@ -12,6 +12,8 @@
 
 #include "Game/Framework/Runtime/Online/Store/Server/MemoryServiceStore.h"
 
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
+
 #if defined( SW_SHIPPING )
     #error "MemoryServiceDatabaseTestAccess.h is test-only"
 #endif
@@ -21,25 +23,31 @@ namespace sw
     /** @struct MemoryServiceDatabaseTestAccess @brief `MemoryServiceDatabase` 의 비공개 함수와 값을 테스트에 엽니다. */
     struct MemoryServiceDatabaseTestAccess
     {
+        static constexpr const utf8* kMutexField = "_mutex";
+        static constexpr const utf8* kArmedFaultField = "_armedFault";
+        static constexpr const utf8* kFaultSkipCountField = "_faultSkipCount";
+        static constexpr const utf8* kCommitCountField = "_commitCount";
+        static constexpr const utf8* kMapTableField = "_mapTable";
+
         static void armFault( MemoryServiceDatabase& self, ServiceStoreFault fault, int32 skipCount = 0 )
         {
-            ScopedLock<mutex> lock{ self._mutex };
-            self._armedFault     = fault;
-            self._faultSkipCount = MathUtil::max( skipCount, 0 );
+            ScopedLock<mutex> lock{ test::ReflectedFieldRead::edit<mutex>( self, kMutexField ) };
+            test::ReflectedFieldRead::edit<ServiceStoreFault>( self, kArmedFaultField )     = fault;
+            test::ReflectedFieldRead::write<int32>( self, kFaultSkipCountField, MathUtil::max( skipCount, 0 ) );
         }
 
         static uint64 getCommitCount( const MemoryServiceDatabase& self )
         {
-            ScopedLock<mutex> lock{ self._mutex };
-            return self._commitCount;
+            ScopedLock<mutex> lock{ const_cast<mutex&>( test::ReflectedFieldRead::readReference<mutex>( self, kMutexField ) ) };
+            return test::ReflectedFieldRead::read<uint64>( self, kCommitCountField );
         }
 
         static uint64 computeContentHash( const MemoryServiceDatabase& self )
         {
-            ScopedLock<mutex>     lock{ self._mutex };
+            ScopedLock<mutex>     lock{ const_cast<mutex&>( test::ReflectedFieldRead::readReference<mutex>( self, kMutexField ) ) };
             vector<hashed_string> listTable;
-            listTable.reserve( self._mapTable.size() );
-            for ( const auto& [table, entries] : self._mapTable )
+            listTable.reserve( test::ReflectedFieldRead::readReference<unordered_map<hashed_string, MemoryServiceDatabase::Table>>( self, kMapTableField ).size() );
+            for ( const auto& [table, entries] : test::ReflectedFieldRead::readReference<unordered_map<hashed_string, MemoryServiceDatabase::Table>>( self, kMapTableField ) )
             {
                 if ( entries.empty() == false )
                     listTable.push_back( table );
@@ -50,7 +58,7 @@ namespace sw
             for ( const hashed_string& table : listTable )
             {
                 hasher.add( table );
-                for ( const auto& [key, entry] : self._mapTable.find( table )->second )
+                for ( const auto& [key, entry] : test::ReflectedFieldRead::readReference<unordered_map<hashed_string, MemoryServiceDatabase::Table>>( self, kMapTableField ).find( table )->second )
                 {
                     hasher.add( key, TextCase::Exact );
                     hasher.add( static_cast<uint64>( entry._bytes.size() ) );

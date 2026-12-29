@@ -22,21 +22,20 @@
 
 #include <limits>
 
-namespace sw
-{
-    /** @struct BattleRoyaleVehicleTestAccess @brief `BattleRoyaleVehicle` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct BattleRoyaleVehicleTestAccess
-    {
-        static int32 countOccupants( const BattleRoyaleVehicle& self ) { return self.countOccupants(); }
-    };
-} // namespace sw
-
 SW_TEST_FILE_BEGIN( TestBattleRoyaleGameMode )
 
 using namespace sw;
 
 namespace
 {
+    /** @struct BattleRoyaleVehicleTestAccess @brief `BattleRoyaleVehicle` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct BattleRoyaleVehicleTestAccess
+    {
+        static constexpr const utf8* kCountOccupants = "countOccupants";
+
+        static int32 countOccupants( const BattleRoyaleVehicle& self ) { return test::ReflectedMethod<int32()>::call( self, kCountOccupants ); }
+    };
+
     // 구역은 곧바로 점이 되어 원 밖 피해(초당 100)로 판이 끝난다 — 사격(명중 0)과 상관없다.
     constexpr const utf8* kBattleRoyaleDirectorXML = R"(<BattleRoyaleCatalog mapSize="50">
   <Player health="50" downedHealth="20" bleedout="10" reviveTime="2" slots="2"/>

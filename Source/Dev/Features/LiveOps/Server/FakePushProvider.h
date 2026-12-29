@@ -9,15 +9,19 @@
 
 #include "Game/Framework/Kits/Feature/Online/LiveOps/Server/Push/IPushNotificationProvider.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw
 {
     /**
      * @class FakePushProvider
      * @brief id 가 "fake" 인 가짜 제공자입니다.
      */
+    REFLECT( DevOnly )
     class FakePushProvider final : public IPushNotificationProvider
     {
     public:
+        REFLECT_BODY( DevOnly );
         struct SentRecord
         {
             PushNotificationMessage _message{};
@@ -35,20 +39,22 @@ namespace sw
         bool        supportsTopics() const override { return true; }
         void        sendToTopic( uint64 deliveryID, string_view topic, const PushNotificationMessage& message, UnixMilliseconds now ) override;
 
-    private:
-        friend struct FakePushProviderTestAccess; ///< 테스트만 비공개 멤버를 본다
-
+    public:
         struct Script
         {
             Duration           _retryAfter{};
             int32              _remainingCount{ 0 };
             PushDeliveryStatus _status{ PushDeliveryStatus::Delivered };
         };
+
+    private:
         /** @brief 정해 둔 결과를 한 번 소비해 다음 `pollResults` 에 올립니다. */
         void queueResult( uint64 deliveryID, const string& scriptKey );
 
     private:
-        vector<SentRecord>            _listSent;
+        PROPERTY( NoSave )
+        vector<SentRecord> _listSent;
+        PROPERTY( NoSave )
         unordered_map<string, Script> _mapTokenToScript;
     };
 } // namespace sw

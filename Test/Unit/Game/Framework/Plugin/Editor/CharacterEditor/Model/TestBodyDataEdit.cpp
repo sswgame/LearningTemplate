@@ -22,31 +22,7 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Editor/Base/Asset/AssetWriter.h"
 #include "Unit/Game/Framework/Plugin/Editor/CharacterEditor/Model/AppearanceEditModelTestAccess.h"
-
-namespace sw::editor
-{
-    /** @struct BodyDataEditModelTestAccess @brief `BodyDataEditModel` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct BodyDataEditModelTestAccess
-    {
-        static bool          openText( BodyDataEditModel& self, string_view text, const DiskPath& diskPath ) { return self.openText( text, diskPath ); }
-        static const string& syncText( BodyDataEditModel& self ) { return self.syncText(); }
-    };
-} // namespace sw::editor
-
-namespace sw
-{
-    /** @struct BodySurfacePickTestAccess @brief `BodySurfacePick` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct BodySurfacePickTestAccess
-    {
-        static void build( vector_reference<const MeshVertex> listVertex, vector_reference<const MeshMorphTarget> listMorphTarget, vector_reference<const float32> listMorphWeight, vector_reference<const MeshSkinVertex> listSkin, const vector<float4x4>& listPalette, const float4x4& world, BodySurfacePick& outSurface, vector_reference<const uint8> listVertexMask = {} ) { BodySurfacePick::build( listVertex, listMorphTarget, listMorphWeight, listSkin, listPalette, world, outSurface, listVertexMask ); }
-    };
-
-    /** @struct BodySurfaceHitTestAccess @brief `BodySurfaceHit` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct BodySurfaceHitTestAccess
-    {
-        static optional<uint32> findSection( vector_reference<const MeshSection> listSection, uint32 triangle ) { return BodySurfaceHit::findSection( listSection, triangle ); }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 
 SW_TEST_FILE_BEGIN( TestBodyDataEdit )
@@ -56,6 +32,32 @@ using namespace sw::editor;
 
 namespace
 {
+    /** @struct BodyDataEditModelTestAccess @brief `BodyDataEditModel` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct BodyDataEditModelTestAccess
+    {
+        static constexpr const utf8* kOpenText = "openText";
+        static constexpr const utf8* kSyncText = "syncText";
+
+        static bool          openText( BodyDataEditModel& self, string_view text, const DiskPath& diskPath ) { return test::ReflectedMethod<bool( string_view, const DiskPath& )>::call( self, kOpenText, text, diskPath ); }
+        static const string& syncText( BodyDataEditModel& self ) { return test::ReflectedMethod<const string&()>::call( self, kSyncText ); }
+    };
+
+    /** @struct BodySurfacePickTestAccess @brief `BodySurfacePick` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct BodySurfacePickTestAccess
+    {
+        static constexpr const utf8* kBuild = "build";
+
+        static void build( vector_reference<const MeshVertex> listVertex, vector_reference<const MeshMorphTarget> listMorphTarget, vector_reference<const float32> listMorphWeight, vector_reference<const MeshSkinVertex> listSkin, const vector<float4x4>& listPalette, const float4x4& world, BodySurfacePick& outSurface, vector_reference<const uint8> listVertexMask = {} ) { test::ReflectedMethod<void( vector_reference<const MeshVertex>, vector_reference<const MeshMorphTarget>, vector_reference<const float32>, vector_reference<const MeshSkinVertex>, const vector<float4x4>&, const float4x4&, BodySurfacePick&, vector_reference<const uint8> )>::callStatic<BodySurfacePick>( kBuild, listVertex, listMorphTarget, listMorphWeight, listSkin, listPalette, world, outSurface, listVertexMask ); }
+    };
+
+    /** @struct BodySurfaceHitTestAccess @brief `BodySurfaceHit` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct BodySurfaceHitTestAccess
+    {
+        static constexpr const utf8* kFindSection = "findSection";
+
+        static optional<uint32> findSection( vector_reference<const MeshSection> listSection, uint32 triangle ) { return test::ReflectedMethod<optional<uint32>( vector_reference<const MeshSection>, uint32 )>::callStatic<BodySurfaceHit>( kFindSection, listSection, triangle ); }
+    };
+
     constexpr UndoBufferLimit kTestLimit{ 64, 1u << 20 }; ///< 테스트마다 새로 만드는 되돌리기 스택의 한도
 
     /** @brief 속성 글을 수로 읽습니다(쓰는 쪽의 자릿수 형식에 기대지 않는다). */

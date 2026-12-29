@@ -10,30 +10,9 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Game/Framework/Kits/Feature/Network/NetClientServer/ReplicationTestTypeTable.h"
 #include "Unit/Game/Framework/Kits/Feature/Network/NetClientServer/ReplicationTestFixture.h"
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 #include "Game/Framework/Runtime/Gameplay/Gimmick/GimmickDef.h"
 #include "Game/Framework/Runtime/Gameplay/Gimmick/GimmickStateSnapshot.h"
-
-namespace sw
-{
-    /** @struct GimmickStateSnapshotTestAccess @brief `GimmickStateSnapshot` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct GimmickStateSnapshotTestAccess
-    {
-        static uint64 makeOwnerKey( const hashed_string& objectName ) { return GimmickStateSnapshot::makeOwnerKey( objectName ); }
-    };
-
-    /** @struct GimmickSnapshotCodecTestAccess @brief `GimmickSnapshotCodec` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct GimmickSnapshotCodecTestAccess
-    {
-        static uint32 encode( ReplicationServer& server, const GimmickStateSnapshot& state, uint32 firstNetObjectID, NetObjectTypeID typeID ) { return GimmickSnapshotCodec::encode( server, state, firstNetObjectID, typeID ); }
-        static uint32 decode( const NetSnapshot& snapshot, uint32 firstNetObjectID, NetObjectTypeID typeID, GimmickStateSnapshot& outState ) { return GimmickSnapshotCodec::decode( snapshot, firstNetObjectID, typeID, outState ); }
-    };
-
-    /** @struct NetSnapshotTestAccess @brief `NetSnapshot` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct NetSnapshotTestAccess
-    {
-        static void sortNetObjects( NetSnapshot& self ) { self.sortNetObjects(); }
-    };
-} // namespace sw
 
 SW_TEST_FILE_BEGIN( TestGimmickSnapshotCodec )
 
@@ -44,6 +23,32 @@ using namespace sw;
 
 namespace
 {
+    /** @struct GimmickStateSnapshotTestAccess @brief `GimmickStateSnapshot` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct GimmickStateSnapshotTestAccess
+    {
+        static constexpr const utf8* kMakeOwnerKey = "makeOwnerKey";
+
+        static uint64 makeOwnerKey( const hashed_string& objectName ) { return test::ReflectedMethod<uint64( const hashed_string& )>::callStatic<GimmickStateSnapshot>( kMakeOwnerKey, objectName ); }
+    };
+
+    /** @struct GimmickSnapshotCodecTestAccess @brief `GimmickSnapshotCodec` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct GimmickSnapshotCodecTestAccess
+    {
+        static constexpr const utf8* kEncode = "encode";
+        static constexpr const utf8* kDecode = "decode";
+
+        static uint32 encode( ReplicationServer& server, const GimmickStateSnapshot& state, uint32 firstNetObjectID, NetObjectTypeID typeID ) { return test::ReflectedMethod<uint32( ReplicationServer&, const GimmickStateSnapshot&, uint32, NetObjectTypeID )>::callStatic<GimmickSnapshotCodec>( kEncode, server, state, firstNetObjectID, typeID ); }
+        static uint32 decode( const NetSnapshot& snapshot, uint32 firstNetObjectID, NetObjectTypeID typeID, GimmickStateSnapshot& outState ) { return test::ReflectedMethod<uint32( const NetSnapshot&, uint32, NetObjectTypeID, GimmickStateSnapshot& )>::callStatic<GimmickSnapshotCodec>( kDecode, snapshot, firstNetObjectID, typeID, outState ); }
+    };
+
+    /** @struct NetSnapshotTestAccess @brief `NetSnapshot` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct NetSnapshotTestAccess
+    {
+        static constexpr const utf8* kSortNetObjects = "sortNetObjects";
+
+        static void sortNetObjects( NetSnapshot& self ) { test::ReflectedMethod<void()>::call( self, kSortNetObjects ); }
+    };
+
     struct GimmickSnapshotCodecTestInternal
     {
         static constexpr uint32          kFirstNetObjectID = 1000;

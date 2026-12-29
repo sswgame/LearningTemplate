@@ -12,19 +12,22 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/TestTags.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
-
-namespace sw
-{
-    /** @struct TagGateComponentTestAccess @brief `TagGateComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct TagGateComponentTestAccess
-    {
-        static void stepOnce( TagGateComponent& self ) { self.stepOnce(); }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestTagGate )
 
 using namespace sw;
+
+namespace
+{
+    /** @struct TagGateComponentTestAccess @brief `TagGateComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct TagGateComponentTestAccess
+    {
+        static constexpr const utf8* kStepOnce = "stepOnce";
+
+        static void stepOnce( TagGateComponent& self ) { test::ReflectedMethod<void()>::call( self, kStepOnce ); }
+    };
+} // namespace
 
 /** @brief [TagGateTest] 꺼진 것(주운 열쇠 · 풀에 돌아간 것)은 태그 색인에 남아도 문을 열지 않고, 켜면 연다 */
 SW_TEST_CASE( TagGateTest, InactiveObjectDoesNotOpenTheGate )

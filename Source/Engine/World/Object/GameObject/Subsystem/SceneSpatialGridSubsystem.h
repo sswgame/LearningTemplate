@@ -33,6 +33,8 @@
 #include "Engine/World/Object/GameObject/Subsystem/ISceneSubsystem.h"
 #include "Engine/World/Object/GameObject/Tick/FrameJob.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw
 {
     class Component;
@@ -64,9 +66,11 @@ namespace sw
      * @class SceneSpatialGridSubsystem
      * @brief 씬마다 하나 있는 공간 색인 서비스입니다. 파일 머리말 참고.
      */
+    REFLECT( DevOnly )
     class SW_API SceneSpatialGridSubsystem final : public ISceneSubsystem
     {
     public:
+        REFLECT_BODY( DevOnly );
         static constexpr SubsystemSimulationState kSimulationState = SubsystemSimulationState::derived(); ///< 키에 싣지 않는다: 격자는 항목의 지금 자리에서 다시 짓는 색인이다.
         /** @brief 씬 서브시스템 등록 줄입니다(`SW_SCENE_SUBSYSTEM` 가 정의한다). */
         static const SceneSubsystemRegistration& getSceneSubsystemRegistration();
@@ -176,8 +180,6 @@ namespace sw
         void refreshFrontBuffer();
 
     private:
-        friend struct SceneSpatialGridSubsystemTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 3D 월드 자리를 @p layer 의 평면 좌표로 내립니다. */
         static void projectToPlane( const SpatialGridLayerDesc& layer, const float3& position, float32& outPlaneX, float32& outPlaneY ) { projectToPlane( layer._plane, position, outPlaneX, outPlaneY ); }
         /** @brief 3D 월드 자리를 평면 @p plane 의 좌표로 내립니다. */
@@ -282,8 +284,9 @@ namespace sw
         Layer*                                       _pJobLayer;     ///< 넘긴 일이 보는 층 배열(일을 띄울 때 잡는다 — 일이 도는 동안 층 벡터는 자라지 않는다)
         uint32                                       _jobLayerCount; ///< 위 배열의 수
         uint64                                       _nextSequence;
-        DevCounter                                   _appliedChangeCount;
-        uint8                                        _frontIndex;
-        FrameJob                                     _job; ///< 넘긴 뒤 버퍼 맞추기. 일이 읽는 위 멤버보다 먼저 소멸하게 마지막에 둔다
+        PROPERTY( NoSave )
+        DevCounter _appliedChangeCount;
+        uint8      _frontIndex;
+        FrameJob   _job; ///< 넘긴 뒤 버퍼 맞추기. 일이 읽는 위 멤버보다 먼저 소멸하게 마지막에 둔다
     };
 } // namespace sw

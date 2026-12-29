@@ -4,17 +4,21 @@
 #include "Engine/Rendering/Renderer/Scene/GPUTransparentSorter.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
-namespace sw
+SW_TEST_FILE_BEGIN( TestGPUTransparentSorter )
+using namespace sw;
+
+namespace
 {
     /** @struct GPUTransparentSorterTestAccess @brief `GPUTransparentSorter` 의 비공개 함수와 값을 테스트에 엽니다. */
     struct GPUTransparentSorterTestAccess
     {
-        static bool isBatchDrawnBeforeParticle( const GPUTransparentSortKey& batchKey, const GPUTransparentSortKey& particleKey ) { return GPUTransparentSorter::isBatchDrawnBeforeParticle( batchKey, particleKey ); }
-    };
-} // namespace sw
+        static constexpr const utf8* kIsBatchDrawnBeforeParticle = "isBatchDrawnBeforeParticle";
 
-SW_TEST_FILE_BEGIN( TestGPUTransparentSorter )
+        static bool isBatchDrawnBeforeParticle( const GPUTransparentSortKey& batchKey, const GPUTransparentSortKey& particleKey ) { return test::ReflectedMethod<bool( const GPUTransparentSortKey&, const GPUTransparentSortKey& )>::callStatic<GPUTransparentSorter>( kIsBatchDrawnBeforeParticle, batchKey, particleKey ); }
+    };
+} // namespace
 
 // GPUTransparentSorterTest — 투명 정렬 순서(정렬 레이어 키, 깊이, 후보 번호)와 추가 뷰 순번 테이블. 디바이스도 씬도 없음(nogpu).
 
@@ -73,8 +77,8 @@ SW_TEST_CASE( GPUTransparentSorterTest, RenderQueueComesFirst )
     sw::GPUTransparentSortKey lateBatch{ 0u, 100.0f, 0u };
     lateBatch._renderQueue = 1;
     const sw::GPUTransparentSortKey particle{ 9u, 1.0f, 0u };
-    SW_EXPECT_FALSE( sw::GPUTransparentSorterTestAccess::isBatchDrawnBeforeParticle( lateBatch, particle ) );
-    SW_EXPECT_TRUE( sw::GPUTransparentSorterTestAccess::isBatchDrawnBeforeParticle( earlyQueue, particle ) );
+    SW_EXPECT_FALSE( GPUTransparentSorterTestAccess::isBatchDrawnBeforeParticle( lateBatch, particle ) );
+    SW_EXPECT_TRUE( GPUTransparentSorterTestAccess::isBatchDrawnBeforeParticle( earlyQueue, particle ) );
 }
 
 /**
@@ -290,7 +294,7 @@ SW_TEST_CASE( GPUTransparentSorterTest, RefractionBandDrawsFirst )
     SW_EXPECT_FALSE( sw::GPUTransparentSorter::isDrawnBefore( smoke, glass ) );
     // 입자(보통 띠)도 굴절 배치 뒤에 선다.
     const sw::GPUTransparentSortKey particle{ 0u, 100.0f, 0u };
-    SW_EXPECT_TRUE( sw::GPUTransparentSorterTestAccess::isBatchDrawnBeforeParticle( glass, particle ) );
+    SW_EXPECT_TRUE( GPUTransparentSorterTestAccess::isBatchDrawnBeforeParticle( glass, particle ) );
 }
 
 SW_TEST_FILE_END()

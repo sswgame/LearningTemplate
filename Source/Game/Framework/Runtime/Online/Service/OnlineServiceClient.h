@@ -35,6 +35,7 @@
 #include "Foundation/Network/Message/StreamMessageEndpoint.h"
 #include "Foundation/Network/NetAddress.h"
 #include "Foundation/Reflection/ReflectionEnumMacros.h"
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {
@@ -210,9 +211,11 @@ namespace sw
      * @class OnlineServiceClient
      * @brief 서비스 틀 클라이언트입니다.
      */
+    REFLECT( DevOnly )
     class SW_GAME_API OnlineServiceClient final : public IStreamEndpointListener
     {
     public:
+        REFLECT_BODY( DevOnly );
         OnlineServiceClient();
         ~OnlineServiceClient() override;
 
@@ -271,8 +274,6 @@ namespace sw
         void onEndpointClosed( StreamConnectionHandle handle, StreamCloseReason reason ) override;
 
     private:
-        friend struct OnlineServiceClientTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         struct QueuedCall
         {
             SecretBuffer           _bodyBytes{}; ///< 보낸 그대로의 몸(로그인 비밀번호 · 티켓이 실린다). 요청은 옮기기만 한다
@@ -315,6 +316,7 @@ namespace sw
          * @brief 영역 @p methodRange 의 대기 요청과 보낸 요청에서 응답 델리게이트를 부르지 않고 버립니다.
          * @details 델리게이트 주인(키트 클라이언트)이 먼저 사라질 때 쓴다. 보낸 요청의 응답이 나중에 와도 버려진다.
          */
+        FUNCTION( DevOnly )
         void cancelRequests( uint16 methodRange );
 
     private:
@@ -330,15 +332,16 @@ namespace sw
         NetRequestClient*                 _pRequestClient;
         IStreamTransport*                 _pTransport;
         const QueuedCall*                 _pSendingCall; ///< `sendRequest` 가 즉시 실패를 부를 때의 대상
-        StreamConnectionHandle            _connection;
-        MonotonicMilliseconds             _now;
-        MonotonicMilliseconds             _nextConnectMs;
-        ExponentialBackoff                _backoff;
-        uint64                            _schemaHash; ///< `initialize` 때 `OnlineProtocolRegistry::computeSchemaHash` 로 정한다
-        IDAllocator<uint64>               _requestIDAllocator;
-        OnlineClientState                 _state;
-        uint8                             _bSessionHeld;
-        uint8                             _bSharedEndpoint;
-        uint8                             _bInitialized;
+        PROPERTY( NoSave )
+        StreamConnectionHandle _connection;
+        MonotonicMilliseconds  _now;
+        MonotonicMilliseconds  _nextConnectMs;
+        ExponentialBackoff     _backoff;
+        uint64                 _schemaHash; ///< `initialize` 때 `OnlineProtocolRegistry::computeSchemaHash` 로 정한다
+        IDAllocator<uint64>    _requestIDAllocator;
+        OnlineClientState      _state;
+        uint8                  _bSessionHeld;
+        uint8                  _bSharedEndpoint;
+        uint8                  _bInitialized;
     };
 } // namespace sw

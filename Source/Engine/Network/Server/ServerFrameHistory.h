@@ -12,6 +12,8 @@
 #include "Core/Container/RingBuffer.h"
 #include "Core/Container/string.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw
 {
     /** @brief 틱 하나의 기록입니다. */
@@ -24,9 +26,11 @@ namespace sw
     };
 
     /** @class ServerFrameHistory @brief 최근 틱 기록의 링 버퍼입니다. 용량 0 이면 아무것도 남기지 않습니다. */
+    REFLECT( DevOnly )
     class SW_API ServerFrameHistory
     {
     public:
+        REFLECT_BODY( DevOnly );
         ServerFrameHistory();
 
         /** @brief 용량을 정하고 비웁니다. 0 이면 끕니다. */
@@ -54,11 +58,11 @@ namespace sw
 
     private:
         /** @brief 가장 오래된 것부터 센 @p index 번째 칸을 돌려줍니다. 범위 밖이면 false 입니다. */
-        [[nodiscard]] bool tryGetSample( uint32 index, ServerFrameSample& outSample ) const;
+        [[nodiscard]] FUNCTION( DevOnly )
+        bool tryGetSample( uint32 index, ServerFrameSample& outSample ) const;
 
     private:
-        friend struct ServerFrameHistoryTestAccess; ///< 테스트만 비공개 멤버를 본다
-
+        PROPERTY( NoSave )
         RingBuffer<ServerFrameSample, kRingDynamicCapacity> _ring;
     };
 } // namespace sw

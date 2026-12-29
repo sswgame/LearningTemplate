@@ -19,15 +19,7 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Game/Framework/Runtime/Gameplay/Appearance/AppearanceSelectionTestAccess.h"
 #include "Unit/Game/Framework/Runtime/Gameplay/Appearance/Catalog/AppearanceDatabaseTestAccess.h"
-
-namespace sw
-{
-    /** @struct SkinSurfaceSampleTestAccess @brief `SkinSurfaceSample` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct SkinSurfaceSampleTestAccess
-    {
-        static float3 blend( const float3& below, const float3& layer, float32 coverage, SkinLayerBlend mode ) { return SkinSurfaceSample::blend( below, layer, coverage, mode ); }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestSkinLayer )
 
@@ -35,6 +27,14 @@ using namespace sw;
 
 namespace
 {
+    /** @struct SkinSurfaceSampleTestAccess @brief `SkinSurfaceSample` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct SkinSurfaceSampleTestAccess
+    {
+        static constexpr const utf8* kBlend = "blend";
+
+        static float3 blend( const float3& below, const float3& layer, float32 coverage, SkinLayerBlend mode ) { return test::ReflectedMethod<float3( const float3&, const float3&, float32, SkinLayerBlend )>::callStatic<SkinSurfaceSample>( kBlend, below, layer, coverage, mode ); }
+    };
+
     struct SkinLayerSelectionTest
     {
         ItemCatalog        _noItems; ///< 데이터베이스가 빌려 든다 — 먼저 선언해 나중에 사라진다

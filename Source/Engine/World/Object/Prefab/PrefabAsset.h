@@ -77,9 +77,11 @@ namespace sw
     };
 
     /// @brief 프리팹 에셋입니다(루트 GameObject 상태 템플릿과 그 안에 놓인 중첩 프리팹 인스턴스).
+    REFLECT( DevOnly )
     class SW_API PrefabAsset
     {
     public:
+        REFLECT_BODY( DevOnly );
         /** @brief 프리팹 에셋 종류입니다 — 정의는 한 곳(`PrefabAssetType.h`). */
         static constexpr const AssetTypeDesc& kAssetType = PrefabAssetType::kAssetType;
         /**
@@ -196,8 +198,7 @@ namespace sw
         bool hasSourceNestedInstances() const;
 
     private:
-        friend struct PrefabAssetTestAccess; ///< 테스트만 비공개 멤버를 본다
-        friend class PrefabCache;            // 스폰 원형은 캐시만 짓는다(`createSpawnTemplate`, 로드 · 펼치기 끝). 그 뒤 상태를 바꾸는 setter 는 원형을 버린다(`discardSpawnTemplate`)
+        friend class PrefabCache; // 스폰 원형은 캐시만 짓는다(`createSpawnTemplate`, 로드 · 펼치기 끝). 그 뒤 상태를 바꾸는 setter 는 원형을 버린다(`discardSpawnTemplate`)
 
         /**
          * @brief 스폰 원형을 짓습니다 — 루트 상태와 펼친 중첩 노드의 상태 글을 노드마다 한 번 읽어 바이너리로 둡니다. 상태를 읽지 못하면 오류를 남기고 false 입니다.
@@ -229,7 +230,8 @@ namespace sw
         /** @brief 펼친(쿠킹본 형식) 중첩 인스턴스가 하나라도 있으면 true 입니다. 이런 프리팹은 저작 파일(XML · JSON)로 쓸 수 없습니다. */
         bool hasResolvedNestedInstances() const;
         /** @brief @p path 의 파일 형식입니다(접미사 칸). 프리팹 접미사가 아니면 비어 있습니다. */
-        [[nodiscard]] static optional<SerializeFormat> findFileFormat( string_view path );
+        [[nodiscard]] FUNCTION( DevOnly )
+        static optional<SerializeFormat> findFileFormat( string_view path );
 
     private:
         string                     _name;

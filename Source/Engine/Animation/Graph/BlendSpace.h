@@ -9,6 +9,8 @@
 #include "Core/Math/VectorMath.h"
 #include "Core/String/Name/hashed_string.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw
 {
     /**
@@ -45,9 +47,11 @@ namespace sw
      *            그래서 걷기와 달리기를 섞어도 발이 엇갈리지 않는다.
      *          - 표본 수 상한(`kMaxSampleCount`): 삼각분할 굽기가 O(n³) 이라 에셋이 표본을 수백 개 적으면 그래프 읽기가 멈춘다. 언리얼 · 유니티의 이동 블렌드 스페이스는 수십 개다.
      */
+    REFLECT( DevOnly )
     class SW_API BlendSpace
     {
     public:
+        REFLECT_BODY( DevOnly );
         /** @brief 표본 수 상한입니다. 넘으면 `assign` 이 거절하고 그래프 로드가 오류로 멈춥니다. */
         static constexpr uint32 kMaxSampleCount = 128;
 
@@ -91,8 +95,6 @@ namespace sw
         static void foldToHeaviest( vector<float32>& inoutListWeight, float32 blendWeight );
 
     private:
-        friend struct BlendSpaceTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 2D 면 들로네 삼각분할을 표본에서 다시 굽습니다. 1D 이거나 축 범위가 없으면 비웁니다. */
         void rebuildTriangulation();
         /** @brief 2D 가중치입니다. 파라미터를 품은 삼각형의 무게중심, 바깥이면 가장 가까운 변입니다. */
@@ -103,11 +105,12 @@ namespace sw
         void clear();
 
     private:
-        vector<BlendSpaceSample>   _listSample;
-        vector<float2>             _listNormalized; /**< `_listSample` 위치를 축 범위로 정규화한 값입니다(`assign` 이 한 번 구해 프레임마다 나눗셈을 되풀이하지 않는다). */
-        vector<BlendSpaceTriangle> _listTriangle;   /**< 2D 들로네 삼각분할입니다. */
-        float2                     _axisMinimum;    /**< 축 최솟값(에셋 "min_x" · "min_y")입니다. */
-        float2                     _axisMaximum;    /**< 축 최댓값(에셋 "max_x" · "max_y")입니다. */
+        vector<BlendSpaceSample> _listSample;
+        vector<float2>           _listNormalized; /**< `_listSample` 위치를 축 범위로 정규화한 값입니다(`assign` 이 한 번 구해 프레임마다 나눗셈을 되풀이하지 않는다). */
+        PROPERTY( NoSave )
+        vector<BlendSpaceTriangle> _listTriangle; /**< 2D 들로네 삼각분할입니다. */
+        float2                     _axisMinimum;  /**< 축 최솟값(에셋 "min_x" · "min_y")입니다. */
+        float2                     _axisMaximum;  /**< 축 최댓값(에셋 "max_x" · "max_y")입니다. */
         uint32                     _axisCount;
     };
 } // namespace sw

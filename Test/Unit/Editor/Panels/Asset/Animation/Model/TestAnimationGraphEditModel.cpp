@@ -7,20 +7,23 @@
 #include "Engine/Animation/Graph/AnimationGraphAsset.h"
 
 #include "Framework/TestCaseRegistration.h"
-
-namespace sw::editor
-{
-    /** @struct AnimationGraphEditModelTestAccess @brief `AnimationGraphEditModel` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct AnimationGraphEditModelTestAccess
-    {
-        static uint32 countParameterUses( const AnimationGraphAsset& graph, const hashed_string& name ) { return AnimationGraphEditModel::countParameterUses( graph, name ); }
-    };
-} // namespace sw::editor
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestAnimationGraphEditModel )
 
 using namespace sw;
 using namespace sw::editor;
+
+namespace
+{
+    /** @struct AnimationGraphEditModelTestAccess @brief `AnimationGraphEditModel` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct AnimationGraphEditModelTestAccess
+    {
+        static constexpr const utf8* kCountParameterUses = "countParameterUses";
+
+        static uint32 countParameterUses( const AnimationGraphAsset& graph, const hashed_string& name ) { return test::ReflectedMethod<uint32( const AnimationGraphAsset&, const hashed_string& )>::callStatic<AnimationGraphEditModel>( kCountParameterUses, graph, name ); }
+    };
+} // namespace
 
 /** @brief [AnimationGraphEditModelTest] 상태 이름 바꾸기 한 번은 알림 한 번("Rename Animation State")이고 이름이 바뀐다. 진입 노드였으면 `entry` 도 따라간다 */
 SW_TEST_CASE( AnimationGraphEditModelTest, RenameStateNotifiesOnceWithItsName )

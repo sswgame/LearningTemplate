@@ -4,19 +4,22 @@
 #include "Game/Framework/Client/Replay/ReplayBar.h"
 
 #include "Framework/TestCaseRegistration.h"
-
-namespace sw
-{
-    /** @struct ReplayBarTestAccess @brief `ReplayBar` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct ReplayBarTestAccess
-    {
-        static uint32 findNextTicksPerFrame( uint32 ticksPerFrame ) { return ReplayBar::findNextTicksPerFrame( ticksPerFrame ); }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestReplayBar )
 
 using namespace sw;
+
+namespace
+{
+    /** @struct ReplayBarTestAccess @brief `ReplayBar` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct ReplayBarTestAccess
+    {
+        static constexpr const utf8* kFindNextTicksPerFrame = "findNextTicksPerFrame";
+
+        static uint32 findNextTicksPerFrame( uint32 ticksPerFrame ) { return test::ReflectedMethod<uint32( uint32 )>::callStatic<ReplayBar>( kFindNextTicksPerFrame, ticksPerFrame ); }
+    };
+} // namespace
 
 /** @brief [ReplayBarTest] 닫힌 막대는 닫기 · 갱신을 불러도 그대로이고 배속은 1 틱에서 시작한다 */
 SW_TEST_CASE( ReplayBarTest, ClosedBarIgnoresCloseAndUpdate )

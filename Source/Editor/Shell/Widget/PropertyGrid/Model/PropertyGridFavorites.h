@@ -8,6 +8,8 @@
 #include "Core/Container/string.h"
 #include "Core/CoreFwd.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw
 {
     struct FunctionInfo;
@@ -25,9 +27,11 @@ namespace sw::editor
      *          저장 형식은 줄마다 키 하나인 텍스트다. 에디터 상태 폴더에 두고 파일 이름은 집합마다 만들 때 정한다 — 프로퍼티(`kPropertyFileName`)와
      *          메서드 액션(`kActionFileName`)을 한 파일에 섞으면 메서드만 즐겨찾은 타입에 빈 프로퍼티 즐겨찾기 구역이 선다. 사용자 파일이므로 읽기 실패는 빈 집합이다.
      */
+    REFLECT( DevOnly )
     class PropertyGridFavorites
     {
     public:
+        REFLECT_BODY( DevOnly );
         /** @brief 키 글과 `string_view` 를 함께 받는 비교자입니다(찾을 때 키 글을 새로 만들지 않는다). */
         struct KeyLess
         {
@@ -74,8 +78,6 @@ namespace sw::editor
         AbsolutePath getFilePath() const;
 
     private:
-        friend struct PropertyGridFavoritesTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 키를 뺍니다. 있었으면 true 입니다. */
         [[nodiscard]] bool remove( string_view key );
         /** @brief 이 타입 이름으로 시작하는 키가 하나라도 있으면 true 입니다. */
@@ -83,8 +85,10 @@ namespace sw::editor
         /** @brief 텍스트를 읽어 집합을 바꿉니다. 빈 줄과 앞뒤 공백 · CR 은 무시하고 중복은 하나로 합칩니다. */
         void fromText( string_view text );
         /** @brief 타입 이름과 프로퍼티 이름으로 키를 만듭니다. 인스펙터는 선언한 타입을 고르는 `makePropertyKey` 를 씁니다. */
+        FUNCTION( DevOnly )
         static string makeKey( string_view typeName, string_view propertyName );
         /** @brief 키를 넣습니다. 새로 넣었으면 true, 이미 있거나 비었으면 false 입니다. */
+        FUNCTION( DevOnly )
         bool add( string_view key );
 
     private:

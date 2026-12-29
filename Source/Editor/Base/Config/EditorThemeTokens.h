@@ -17,6 +17,8 @@
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
 
+#include "Editor/Base/Config/EditorThemeConfig.h"
+
 #include "Engine/Base/EngineFwd.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
@@ -50,14 +52,14 @@ namespace sw::editor
         unordered_map<string, float32> _metric{}; ///< `Spacing.FramePaddingX` → 96 DPI 픽셀 또는 비율(`Typography.IconScale` · `Layout.Density`)
     };
 
-    struct EditorThemeConfig;
-
     /**
      * @struct EditorThemeTokens
      * @brief 토큰 파일을 찾고, 읽고, 실행 값(`EditorThemeConfig`)으로 해석합니다.
      */
+    REFLECT( DevOnly )
     struct SW_EDITOR_API EditorThemeTokens
     {
+        REFLECT_BODY( DevOnly );
         static constexpr const utf8* kFolderName = "theme";        ///< 에디터 팩(`editor`) 아래 폴더
         static constexpr const utf8* kExtension  = ".tokens.json"; ///< 토큰 파일 접미사
 
@@ -73,9 +75,8 @@ namespace sw::editor
         [[nodiscard]] static bool tryGetKeyMismatch( const EditorThemeConfig& reference, const EditorThemeConfig& other, string& outKey );
 
     private:
-        friend struct EditorThemeTokensTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 파일 하나를 바탕(`_base`) 사슬까지 합쳐 읽어 해석합니다(테스트 · 핫 리로드). `_name` 이 파일 이름과 다르면 오류입니다. */
-        [[nodiscard]] static expected<EditorThemeConfig> loadThemeFile( const DiskPath& absolutePath );
+        [[nodiscard]] FUNCTION( DevOnly )
+        static expected<EditorThemeConfig> loadThemeFile( const DiskPath& absolutePath );
     };
 } // namespace sw::editor

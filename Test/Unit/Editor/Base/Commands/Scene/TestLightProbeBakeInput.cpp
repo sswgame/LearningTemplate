@@ -16,27 +16,29 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Rendering/Graphics/Shader/Binding/GPUTestLight.h"
 #include "Unit/Engine/World/Physics/Scene/FakePhysicsScene.h"
-
-namespace sw
-{
-    /** @struct LightProbeBakeJobTestAccess @brief `LightProbeBakeJob` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct LightProbeBakeJobTestAccess
-    {
-        static bool isDone( const LightProbeBakeJob& self ) { return self.isDone(); }
-    };
-
-    /** @struct LightProbeBakeInputTestAccess @brief `LightProbeBakeInput` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct LightProbeBakeInputTestAccess
-    {
-        static bool tryComputeLightIncidence( const GPULight& light, const float3& position, float3& outToLight, float32& outAttenuation, float32& outDistance ) { return LightProbeBakeInput::tryComputeLightIncidence( light, position, outToLight, outAttenuation, outDistance ); }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestLightProbeBakeInput )
 using namespace sw;
 
 namespace
 {
+    /** @struct LightProbeBakeJobTestAccess @brief `LightProbeBakeJob` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct LightProbeBakeJobTestAccess
+    {
+        static constexpr const utf8* kIsDone = "isDone";
+
+        static bool isDone( const LightProbeBakeJob& self ) { return test::ReflectedMethod<bool()>::call( self, kIsDone ); }
+    };
+
+    /** @struct LightProbeBakeInputTestAccess @brief `LightProbeBakeInput` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct LightProbeBakeInputTestAccess
+    {
+        static constexpr const utf8* kTryComputeLightIncidence = "tryComputeLightIncidence";
+
+        static bool tryComputeLightIncidence( const GPULight& light, const float3& position, float3& outToLight, float32& outAttenuation, float32& outDistance ) { return test::ReflectedMethod<bool( const GPULight&, const float3&, float3&, float32&, float32& )>::callStatic<LightProbeBakeInput>( kTryComputeLightIncidence, light, position, outToLight, outAttenuation, outDistance ); }
+    };
+
     using GPUTestLight = test::GPUTestLight;
 
     /** @brief 베이크 도우미입니다. */

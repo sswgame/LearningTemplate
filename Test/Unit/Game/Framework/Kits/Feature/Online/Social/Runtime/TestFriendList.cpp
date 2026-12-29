@@ -7,18 +7,7 @@
 #include "Game/Framework/Kits/Feature/Online/Social/Runtime/SocialTypes.h"
 
 #include "Framework/TestCaseRegistration.h"
-
-namespace sw
-{
-    /** @struct FriendListTestAccess @brief `FriendList` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct FriendListTestAccess
-    {
-        static void onLinksReply( FriendList& self, const OnlineResult<SocialLinksReply>& reply ) { self.onLinksReply( reply ); }
-        static void applyLinks( FriendList& self, const SocialLinksReply& reply ) { self.applyLinks( reply ); }
-        static void onPresenceReply( FriendList& self, const OnlineResult<SocialPresenceReply>& reply ) { self.onPresenceReply( reply ); }
-        static void applyNotification( FriendList& self, const SocialNotification& notification ) { self.applyNotification( notification ); }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestFriendList )
 
@@ -26,6 +15,20 @@ using namespace sw;
 
 namespace
 {
+    /** @struct FriendListTestAccess @brief `FriendList` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct FriendListTestAccess
+    {
+        static constexpr const utf8* kOnLinksReply = "onLinksReply";
+        static constexpr const utf8* kApplyLinks = "applyLinks";
+        static constexpr const utf8* kOnPresenceReply = "onPresenceReply";
+        static constexpr const utf8* kApplyNotification = "applyNotification";
+
+        static void onLinksReply( FriendList& self, const OnlineResult<SocialLinksReply>& reply ) { test::ReflectedMethod<void( const OnlineResult<SocialLinksReply>& )>::call( self, kOnLinksReply, reply ); }
+        static void applyLinks( FriendList& self, const SocialLinksReply& reply ) { test::ReflectedMethod<void( const SocialLinksReply& )>::call( self, kApplyLinks, reply ); }
+        static void onPresenceReply( FriendList& self, const OnlineResult<SocialPresenceReply>& reply ) { test::ReflectedMethod<void( const OnlineResult<SocialPresenceReply>& )>::call( self, kOnPresenceReply, reply ); }
+        static void applyNotification( FriendList& self, const SocialNotification& notification ) { test::ReflectedMethod<void( const SocialNotification& )>::call( self, kApplyNotification, notification ); }
+    };
+
     struct FriendListTestUtil
     {
         static SocialLink makeLink( AccountID otherID, SocialLinkState state )

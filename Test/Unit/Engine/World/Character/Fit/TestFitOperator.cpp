@@ -7,6 +7,8 @@
 #include "Engine/World/Character/Fit/IFitOperator.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 namespace sw
 {
@@ -24,18 +26,24 @@ namespace sw
             return count;
         }
     };
-
-    /** @struct FitOperatorRegistryTestAccess @brief `FitOperatorRegistry` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct FitOperatorRegistryTestAccess
-    {
-        static uint32 getOperatorCount( const FitOperatorRegistry& self ) { return self._registry.getCount(); }
-        static bool   registerOperator( FitOperatorRegistry& self, unique_ptr<IFitOperator> fitOperator ) { return self.registerOperator( std::move( fitOperator ) ); }
-    };
 } // namespace sw
 
 SW_TEST_FILE_BEGIN( TestFitOperator )
 
 using namespace sw;
+
+namespace
+{
+    /** @struct FitOperatorRegistryTestAccess @brief `FitOperatorRegistry` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct FitOperatorRegistryTestAccess
+    {
+        static constexpr const utf8* kRegistryField = "_registry";
+        static constexpr const utf8* kRegisterOperator = "registerOperator";
+
+        static uint32 getOperatorCount( const FitOperatorRegistry& self ) { return test::ReflectedFieldRead::readReference<RegistrationList<IFitOperator>>( self, kRegistryField ).getCount(); }
+        static bool   registerOperator( FitOperatorRegistry& self, unique_ptr<IFitOperator> fitOperator ) { return test::ReflectedMethod<bool( unique_ptr<IFitOperator> )>::call( self, kRegisterOperator, std::move( fitOperator ) ); }
+    };
+} // namespace
 
 // 피팅 연산(FitOperator) — 조임 · 밀어내기 · 잘라 내기 · 보고를 풀이 상태에 직접 걸어 변위와 표시를 본다. 디바이스 없음(nogpu).
 

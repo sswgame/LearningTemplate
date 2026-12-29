@@ -82,9 +82,11 @@ namespace sw
      * @class KartGhost
      * @brief 한 번의 주행 기록입니다. 출발 위치, 방향, 걸음 크기와 걸음마다의 입력을 가집니다.
      */
+    REFLECT( DevOnly )
     class SW_KIT_API KartGhost
     {
     public:
+        REFLECT_BODY( DevOnly );
         static constexpr StateFormatDesc kFormat{ "KGHT" };
         /** @brief 읽어 받는 가장 작은 걸음 크기(초)입니다. 경기 설정 `KartRaceRules::_step` 의 Min 과 같다. 더 작으면 재생의 `FixedStepTimer::consume` 가 한 프레임에 수십억 걸음을 돈다. */
         static constexpr float32 kMinStep = 0.001f;
@@ -116,13 +118,14 @@ namespace sw
         float32                       getFinishTime() const { return _finishTime; }
 
     private:
-        friend struct KartGhostTestAccess; ///< 테스트만 비공개 멤버를 본다
-
+        FUNCTION( DevOnly )
         static KartGhostFrame encodeInput( const KinematicVehicleInput& input, bool bUseItem = false );
         /** @brief 프레임 하나를 씁니다. 축이 -127..127 밖이면(-128) 아무것도 쓰지 않고 false 입니다. */
-        [[nodiscard]] static bool writeFrame( BitWriter& writer, const KartGhostFrame& frame );
+        [[nodiscard]] FUNCTION( DevOnly )
+        static bool writeFrame( BitWriter& writer, const KartGhostFrame& frame );
         /** @brief 프레임 하나를 읽습니다. 비트가 모자라거나 축이 범위 밖이면 false 입니다. */
-        [[nodiscard]] static bool readFrame( BitReader& reader, KartGhostFrame& outFrame );
+        [[nodiscard]] FUNCTION( DevOnly )
+        static bool readFrame( BitReader& reader, KartGhostFrame& outFrame );
 
     private:
         vector<KartGhostFrame> _listFrame;
@@ -153,10 +156,10 @@ namespace sw
         const KinematicVehicleMotor& getMotor() const { return _motor; }
 
     private:
-        friend struct KartGhostPlayerTestAccess; ///< 테스트만 비공개 멤버를 본다
-
+        FUNCTION( DevOnly )
         bool isFinished() const;
         /** @brief 한 걸음 진행합니다. 기록이 끝났으면 false 를 반환합니다. */
+        FUNCTION( DevOnly )
         bool step();
 
     private:
@@ -422,9 +425,7 @@ namespace sw
         void                           pollEvents( vector<KartRaceEvent>& outListEvent );
 
     private:
-        friend struct KartRaceTestAccess; ///< 테스트만 비공개 멤버를 본다
-
-        float32 toSeconds( uint64 stepCount ) const { return toSeconds( KartStepCount{ stepCount } ); }
+        FUNCTION( DevOnly )
         float32 toSeconds( KartStepCount steps ) const { return steps.getElapsed( StepSeconds{ _settings._step } ).count(); }
         /// 아이템에 쓰는 세 카탈로그입니다(빌린다). 아이템 없는 경기는 이 묶음 자체가 없어, 카탈로그마다 널을 검사하지 않는다.
         struct ItemSources
@@ -476,15 +477,21 @@ namespace sw
         void pushEvent( KartRaceEvent::Type type, optional<int32> racer, optional<int32> other, int32 value, float32 time );
         /** @brief 걸음 수 @p steps 를 초로 바꿉니다(경기의 고정 걸음). 랩 기록(`KartRacer::_listLapStepCount`)을 화면에 낼 때 쓴다. */
         /** @brief 들고 있는 아이템을 씁니다. 없거나, 경기 중이 아니거나, 이미 들어온 차면 false 를 반환합니다. */
-        [[nodiscard]] bool useItem( int32 racer );
+        [[nodiscard]] FUNCTION( DevOnly )
+        bool useItem( int32 racer );
         /** @brief 아이템 @p itemID 에 맞습니다(게임 쪽 함정과 테스트용). 반응은 @p def 이고 알림에는 @p itemID 를 싣습니다. 방어막이 막으면 false 를 반환합니다. */
-        [[nodiscard]] bool applyHit( int32 victim, int32 attacker, const hashed_string& itemID, const KartItemFragment& def );
+        [[nodiscard]] FUNCTION( DevOnly )
+        bool applyHit( int32 victim, int32 attacker, const hashed_string& itemID, const KartItemFragment& def );
         /** @brief 러버밴딩 최고 속도 배율을 반환합니다(사람이거나 꺼져 있으면 1). */
+        FUNCTION( DevOnly )
         float32 computeRubberBandScale( int32 racer ) const;
+        FUNCTION( DevOnly )
         float32 getRaceTime() const { return toSeconds( _raceStep ); }
         /** @brief @p place 등(1부터)인 차의 번호를 반환합니다. 없으면 비어 있습니다. */
+        FUNCTION( DevOnly )
         optional<int32> findRacerAtPlace( int32 place ) const;
         /** @brief 한 걸음 진행합니다. */
+        FUNCTION( DevOnly )
         void step();
 
     private:

@@ -190,8 +190,10 @@ namespace sw::editor
      * @struct UIPreviewLogic
      * @brief 미리보기 패널이 부르는 순수 함수들입니다(유니티 UI Builder · UMG 디자이너의 미리보기 해상도 · 위젯 계층 창에 해당합니다).
      */
+    REFLECT( DevOnly )
     struct UIPreviewLogic
     {
+        REFLECT_BODY( DevOnly );
         /**
          * @brief 견본 @p resolution 을 게임과 같은 배율 규칙(@p uiScaleSettings)으로 UI 뷰포트로 만듭니다 — 사용자 배율 @p userScale 을 곱하고 각 변을 물리 크기의
          *        @p safeZoneRatio 만큼 안쪽으로(안전 영역 보기). 견본은 엔진 표(`UIResolutionPresetTable`)의 한 줄입니다.
@@ -325,37 +327,43 @@ namespace sw::editor
         static string makeTimeLabel( float32 time, Duration duration );
 
     private:
-        friend struct UIPreviewLogicTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 위젯과 조상이 모두 보이면 true 입니다. 접힌 조상 아래의 기하는 지난 배치라 고르거나 그리지 않습니다. */
+        FUNCTION( DevOnly )
         static bool isVisibleInTree( const Widget& widget );
         /** @brief 문서 순서 번호 @p ordinal 의 위젯이 패널이면 그 패널입니다. 패널이 아니거나 범위 밖이면 nullptr 입니다. */
+        FUNCTION( DevOnly )
         static PanelWidget* findPanelByOrdinal( WidgetTree& tree, uint32 ordinal );
         /** @brief 앵커 프리셋 @p preset 의 앵커 값입니다. 범위 밖이면 좌상(0, 0)입니다. */
+        FUNCTION( DevOnly )
         static UIPreviewAnchorValues getAnchorPreset( UIPreviewAnchorPreset preset );
         /**
          * @brief 상자 패널에서 끄는 점 @p point 가 들어갈 위치입니다 — 자식 가운데(@p listChildCenter, 상자 축 좌표, 자식 순서)가 @p point 보다 작은 자식 수입니다.
          * @details 끄는 자식 자신도 목록에 있다. 분리한 뒤의 번호는 `findReorderIndex` 가 고친다. 마지막 자식의 가운데가 첫 자식보다 작으면(RTL 거울 등) 거꾸로 놓인 것으로
          *          보고 가운데가 @p point 보다 큰 자식 수를 센다.
          */
+        FUNCTION( DevOnly )
         static uint32 findBoxInsertIndex( const vector<float32>& listChildCenter, float32 point );
         /** @brief 자식 @p fromIndex 를 분리하고 끼울 번호입니다 — 사이 위치 @p insertIndex(떼기 전 번호)가 자신 뒤면 하나 당깁니다. */
+        FUNCTION( DevOnly )
         static uint32 findReorderIndex( uint32 fromIndex, uint32 insertIndex );
         /**
          * @brief 격자에서 점 @p point 가 속한 줄(행이나 열) 번호입니다. @p listTrackStart 는 줄마다 시작 좌표(오름차순), @p trackEnd 는 마지막 줄의 끝입니다.
          * @details 첫 줄 앞이면 0, @p trackEnd 를 넘으면 줄 수(새 줄)입니다. 줄이 없으면 0 입니다.
          */
+        FUNCTION( DevOnly )
         static uint32 findGridTrack( const vector<float32>& listTrackStart, float32 trackEnd, float32 point );
         /**
          * @brief 줄 크기 @p listTrackSize(트랙 순서)와 간격 @p spacing 으로 줄마다 시작 좌표(첫 줄 0)와 마지막 줄의 끝을 채웁니다.
          * @details 크기는 배치가 정한 값(`GridPanel::getArrangedColumnSizes` · `getArrangedRowSizes`)이다 — 자식 사각형으로 추정하지 않으므로 걸친 칸이 줄을 흐리지 않고
          *          자식 없는 줄도 제 폭을 가져 끌어 놓을 수 있다.
          */
+        FUNCTION( DevOnly )
         static void makeGridTrackStarts( const vector<float32>& listTrackSize, float32 spacing, vector<float32>& outListTrackStart, float32& outTrackEnd );
         /**
          * @brief 화면 점 @p screenPoint(UI 단위)가 놓인 격자 @p grid 의 칸입니다. 격자 로컬로 되돌리고 RTL 거울이면 x 를 뒤집어 배치의 줄과 비교합니다.
          * @return 렌더 변환이 퇴화해 로컬로 되돌릴 수 없으면 false 입니다.
          */
-        [[nodiscard]] static bool tryGetGridCell( const GridPanel& grid, const float2& screenPoint, uint32& outRow, uint32& outColumn );
+        [[nodiscard]] FUNCTION( DevOnly )
+        static bool tryGetGridCell( const GridPanel& grid, const float2& screenPoint, uint32& outRow, uint32& outColumn );
     };
 } // namespace sw::editor

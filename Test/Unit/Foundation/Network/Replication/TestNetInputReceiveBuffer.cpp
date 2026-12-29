@@ -2,16 +2,8 @@
 
 #include "Foundation/Network/Replication/NetInputReceiveBuffer.h"
 #include "Framework/TestCaseRegistration.h"
-
-namespace sw
-{
-    /** @struct NetInputReceiveBufferTestAccess @brief `NetInputReceiveBuffer` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct NetInputReceiveBufferTestAccess
-    {
-        static uint32               getWindowEnd( const NetInputReceiveBuffer& self ) { return self._windowEnd; }
-        static const NetInputEntry* find( const NetInputReceiveBuffer& self, uint32 tick ) { return self.find( tick ); }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestNetInputReceiveBuffer )
 
@@ -22,6 +14,16 @@ using namespace sw;
 
 namespace
 {
+    /** @struct NetInputReceiveBufferTestAccess @brief `NetInputReceiveBuffer` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct NetInputReceiveBufferTestAccess
+    {
+        static constexpr const utf8* kWindowEndField = "_windowEnd";
+        static constexpr const utf8* kFind = "find";
+
+        static uint32               getWindowEnd( const NetInputReceiveBuffer& self ) { return test::ReflectedFieldRead::read<uint32>( self, kWindowEndField ); }
+        static const NetInputEntry* find( const NetInputReceiveBuffer& self, uint32 tick ) { return test::ReflectedMethod<const NetInputEntry*( uint32 )>::call( self, kFind, tick ); }
+    };
+
     struct NetInputReceiveBufferTestInternal
     {
         static constexpr NetInputFormat kBlobFormat{ 0, 255 };

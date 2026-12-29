@@ -68,9 +68,11 @@ namespace sw::editor
      * @brief 파일 머리말 참고.
      * @details 파일을 읽지 못하면 `Invalid` 이고 열린 카탈로그 그대로다. 읽은 글은 잘 짜이지 않았어도 연다(원문 오류를 보인다).
      */
+    REFLECT( DevOnly )
     class AbilityCatalogEditModel
     {
     public:
+        REFLECT_BODY( DevOnly );
         /**
          * @brief 문서의 되돌리기를 @p stack(어빌리티 카탈로그 창의 문서 스택)에 올립니다. 스택은 이 모델보다 오래 산다.
          * @param pInheritanceSource 항목 `_base` 의 부모 파일을 읽는 곳입니다(창의 읽기 자리). 없으면 원문만 봅니다. 소유하지 않습니다.
@@ -129,8 +131,6 @@ namespace sw::editor
         [[nodiscard]] bool removeEntry( int32 entry );
 
     private:
-        friend struct AbilityCatalogEditModelTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         void collectEntries();
         void collectReferences();
         void collectIssues();
@@ -138,6 +138,7 @@ namespace sw::editor
         [[nodiscard]] bool tryGetValue( int32 element, string_view attribute, string& outValue, bool& outbInherited ) const;
         void               addReference( int32 from, int32 element, string_view attribute, string_view label, AbilityEntryType targetType, bool bRequired );
         /** @brief 종류와 id 의 항목 번호입니다. 없으면 비어 있습니다. */
+        FUNCTION( DevOnly )
         optional<int32> findEntry( AbilityEntryType type, string_view id ) const;
 
     private:

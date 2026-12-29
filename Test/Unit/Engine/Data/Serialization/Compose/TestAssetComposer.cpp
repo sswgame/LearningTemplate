@@ -14,15 +14,7 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Data/Content/Pack/AssetCookRootTestAccess.h"
 #include "Unit/Engine/Data/Serialization/Inherit/MapDataInheritanceSource.h"
-
-namespace sw
-{
-    /** @struct DataCatalogInheritanceTestAccess @brief `DataCatalogInheritance` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct DataCatalogInheritanceTestAccess
-    {
-        static bool parseRule( DataInheritanceRuleType type, string_view tableText, string_view rootName, DataInheritanceSchema& outSchema, bool& outbListed ) { return DataCatalogInheritance::parseRule( type, tableText, rootName, outSchema, outbListed ); }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestAssetComposer )
 
@@ -30,6 +22,14 @@ using namespace sw;
 
 namespace
 {
+    /** @struct DataCatalogInheritanceTestAccess @brief `DataCatalogInheritance` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct DataCatalogInheritanceTestAccess
+    {
+        static constexpr const utf8* kParseRule = "parseRule";
+
+        static bool parseRule( DataInheritanceRuleType type, string_view tableText, string_view rootName, DataInheritanceSchema& outSchema, bool& outbListed ) { return test::ReflectedMethod<bool( DataInheritanceRuleType, string_view, string_view, DataInheritanceSchema&, bool& )>::callStatic<DataCatalogInheritance>( kParseRule, type, tableText, rootName, outSchema, outbListed ); }
+    };
+
     struct AssetComposerTestUtil
     {
         /** @brief 두 규칙이 합치는 데 쓰는 칸(이름 · 열쇠 · 자식)이 같으면 true 입니다. 칸 순서는 보지 않습니다. */

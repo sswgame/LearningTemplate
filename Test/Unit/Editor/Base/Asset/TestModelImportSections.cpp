@@ -17,16 +17,7 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Editor/Base/Asset/EditorScratchDomain.h"
 #include "Unit/Editor/Base/Asset/ModelImport/ModelImporterTestAccess.h"
-
-namespace sw::editor
-{
-    /** @struct ModelImportVrmTestAccess @brief `ModelImportVrm` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct ModelImportVrmTestAccess
-    {
-        static bool writesFacialRig( const ModelImportResult& result ) { return ModelImportVrm::writesFacialRig( result ); }
-        static bool writesSpringRig( const ModelImportResult& result ) { return ModelImportVrm::writesSpringRig( result ); }
-    };
-} // namespace sw::editor
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestModelImportSections )
 
@@ -35,6 +26,16 @@ using namespace sw::editor;
 
 namespace
 {
+    /** @struct ModelImportVrmTestAccess @brief `ModelImportVrm` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct ModelImportVrmTestAccess
+    {
+        static constexpr const utf8* kWritesFacialRig = "writesFacialRig";
+        static constexpr const utf8* kWritesSpringRig = "writesSpringRig";
+
+        static bool writesFacialRig( const ModelImportResult& result ) { return test::ReflectedMethod<bool( const ModelImportResult& )>::callStatic<ModelImportVrm>( kWritesFacialRig, result ); }
+        static bool writesSpringRig( const ModelImportResult& result ) { return test::ReflectedMethod<bool( const ModelImportResult& )>::callStatic<ModelImportVrm>( kWritesSpringRig, result ); }
+    };
+
     /**
      * @brief 삼각형 둘(프리미티브마다 하나, 머티리얼 0 · 1)인 glTF 를 원본 폴더 @p sourceRoot 의 `models/pair.gltf` 에 씁니다(바깥 `.bin`, 기본색 이미지는 `textures/pair/`).
      * @param bTextured true 면 머티리얼 0 이 기본색 텍스처를 가진다.

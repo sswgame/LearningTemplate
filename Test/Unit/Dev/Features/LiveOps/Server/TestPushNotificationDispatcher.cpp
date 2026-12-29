@@ -25,22 +25,7 @@
 #include "Unit/Game/Framework/Runtime/Online/Service/Server/OnlineCompletionTestUtil.h"
 #include "Unit/Game/Framework/Runtime/Online/Store/Server/MemoryServiceDatabaseTestAccess.h"
 #include "Unit/Game/Framework/Runtime/Online/Store/Server/ServiceStoreEntryTestUtil.h"
-
-namespace sw
-{
-    /** @struct FakePushProviderTestAccess @brief `FakePushProvider` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct FakePushProviderTestAccess
-    {
-        static void scriptResult( FakePushProvider& self, string_view deviceToken, PushDeliveryStatus status, int32 count = 1, Duration retryAfter = Duration::zero() )
-        {
-            FakePushProvider::Script& script = self._mapTokenToScript[string( deviceToken )];
-            script._status                   = status;
-            script._remainingCount           = count;
-            script._retryAfter               = retryAfter;
-        }
-        static const vector<FakePushProvider::SentRecord>& getSent( const FakePushProvider& self ) { return self._listSent; }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
 SW_TEST_FILE_BEGIN( TestPushNotificationDispatcher )
 
@@ -48,6 +33,22 @@ using namespace sw;
 
 namespace
 {
+    /** @struct FakePushProviderTestAccess @brief `FakePushProvider` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct FakePushProviderTestAccess
+    {
+        static constexpr const utf8* kMapTokenToScriptField = "_mapTokenToScript";
+        static constexpr const utf8* kListSentField = "_listSent";
+
+        static void scriptResult( FakePushProvider& self, string_view deviceToken, PushDeliveryStatus status, int32 count = 1, Duration retryAfter = Duration::zero() )
+        {
+            FakePushProvider::Script& script = test::ReflectedFieldRead::edit<unordered_map<string, FakePushProvider::Script>>( self, kMapTokenToScriptField )[string( deviceToken )];
+            script._status                   = status;
+            script._remainingCount           = count;
+            script._retryAfter               = retryAfter;
+        }
+        static const vector<FakePushProvider::SentRecord>& getSent( const FakePushProvider& self ) { return test::ReflectedFieldRead::readReference<vector<FakePushProvider::SentRecord>>( self, kListSentField ); }
+    };
+
     constexpr UnixMilliseconds kNow{ 1700000000000ll };
     constexpr AccountID        kAccount             = 42;
     constexpr int32            kMaxDevicePerAccount = 10; ///< 서버 설정 `_pushMaxDevicePerAccount` 와 같은 값

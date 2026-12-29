@@ -96,9 +96,11 @@ namespace sw
      * @class LiveOpsLogic
      * @brief 라이브 운영 로직입니다. 서비스 스레드 하나에서 씁니다.
      */
+    REFLECT( DevOnly )
     class SW_KIT_SERVER_API LiveOpsLogic final : public ILiveEventControl
     {
     public:
+        REFLECT_BODY( DevOnly );
         LiveOpsLogic();
         ~LiveOpsLogic() override;
 
@@ -136,8 +138,6 @@ namespace sw
         int32 getPendingCount() const { return _store.getOpenCount(); }
 
     private:
-        friend struct LiveOpsLogicTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 지난번에 열려 있던 이벤트 창 하나입니다. 이벤트 id 는 해시로 둔다 — 매 틱 이 목록을 새로 쌓으므로 글을 복사하지 않는다(64 비트 해시, 이벤트는 256 개 이하). */
         struct OpenEventSpan
         {
@@ -156,8 +156,10 @@ namespace sw
         /** @brief 저장소 작업의 `complete` 가 호출합니다. 키트 안에서만 씁니다. */
         void applyReload( vector<LiveEventDef>&& listEvent, bool bReadOk, UnixMilliseconds now );
         /** @brief 매개변수 값을 반환합니다. 원격 설정까지 해석한 값이며 이벤트나 키가 없으면 false 를 반환합니다. */
-        [[nodiscard]] bool tryGetParameter( string_view eventID, string_view key, string& outValue ) const;
-        void               setEvent( const LiveEventDef& definition, const ServiceOperator& instigator, string_view memo, UnixMilliseconds now, uint64 requestTag );
+        [[nodiscard]] FUNCTION( DevOnly )
+        bool tryGetParameter( string_view eventID, string_view key, string& outValue ) const;
+        FUNCTION( DevOnly )
+        void setEvent( const LiveEventDef& definition, const ServiceOperator& instigator, string_view memo, UnixMilliseconds now, uint64 requestTag );
 
     private:
         vector<LiveEventDef>                    _listEvent;

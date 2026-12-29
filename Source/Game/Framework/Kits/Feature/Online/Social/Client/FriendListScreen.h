@@ -46,11 +46,11 @@ namespace sw
         void rebuild() override;
 
     private:
-        friend struct FriendListScreenTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 줄 위젯(글 하나)을 만듭니다. 목록이 보이는 줄 수만큼 부릅니다. */
-        [[nodiscard]] static unique_ptr<Widget> makeRow();
+        [[nodiscard]] FUNCTION( DevOnly )
+        static unique_ptr<Widget> makeRow();
         /** @brief 줄 위젯 @p row 가 친구 @p entry 를 보이게 합니다(계정, 접속 상태, 활동). */
+        FUNCTION( DevOnly )
         static void bindRow( Widget& row, const SocialPresence& entry );
 
     private:

@@ -18,18 +18,7 @@
 #include "Unit/Game/Framework/Runtime/Gameplay/Ability/AbilityCatalogTestAccess.h"
 #include "Unit/Game/Framework/Runtime/Gameplay/Ability/AbilitySystemComponentTestAccess.h"
 #include "Unit/Game/Framework/Runtime/Gameplay/Ability/CombatAttributeTestUtil.h"
-
-namespace sw
-{
-    /** @struct SpellbookComponentTestAccess @brief `SpellbookComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct SpellbookComponentTestAccess
-    {
-        static float32 computeCost( float32 baseCost, float32 magnitude, Duration duration ) { return SpellbookComponent::computeCost( baseCost, magnitude, duration ); }
-        static bool    cast( SpellbookComponent& self ) { return self.cast(); }
-        static void    advanceShoutCooldown( SpellbookComponent& self, GameSeconds deltaTime ) { self.advanceShoutCooldown( deltaTime ); }
-        static bool    shout( SpellbookComponent& self ) { return self.shout(); }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestSpellbook )
 
@@ -37,6 +26,20 @@ using namespace sw;
 
 namespace
 {
+    /** @struct SpellbookComponentTestAccess @brief `SpellbookComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct SpellbookComponentTestAccess
+    {
+        static constexpr const utf8* kComputeCost = "computeCost";
+        static constexpr const utf8* kCast = "cast";
+        static constexpr const utf8* kAdvanceShoutCooldown = "advanceShoutCooldown";
+        static constexpr const utf8* kShout = "shout";
+
+        static float32 computeCost( float32 baseCost, float32 magnitude, Duration duration ) { return test::ReflectedMethod<float32( float32, float32, Duration )>::callStatic<SpellbookComponent>( kComputeCost, baseCost, magnitude, duration ); }
+        static bool    cast( SpellbookComponent& self ) { return test::ReflectedMethod<bool()>::call( self, kCast ); }
+        static void    advanceShoutCooldown( SpellbookComponent& self, GameSeconds deltaTime ) { test::ReflectedMethod<void( GameSeconds )>::call( self, kAdvanceShoutCooldown, deltaTime ); }
+        static bool    shout( SpellbookComponent& self ) { return test::ReflectedMethod<bool()>::call( self, kShout ); }
+    };
+
     /** @brief 마나 100 인 시전자와 마나 비용 · 최대 마나 버프 이펙트를 둔 카탈로그입니다. */
     struct SpellbookFixture
     {

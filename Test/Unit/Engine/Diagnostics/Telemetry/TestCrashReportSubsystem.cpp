@@ -19,23 +19,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Gameplay/UserSettings/UserSettingsSubsystemTestAccess.h"
-
-namespace sw
-{
-    /** @struct CrashReportStartupSubsystemTestAccess @brief `CrashReportStartupSubsystem` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct CrashReportStartupSubsystemTestAccess
-    {
-        static uint32 start( CrashReportSubsystem& crashReports, UserSettingsSubsystem& settings, const AbsolutePath& crashFolder, const AbsolutePath& reporterExecutable ) { return CrashReportStartupSubsystem::start( crashReports, settings, crashFolder, reporterExecutable ); }
-    };
-
-    /** @struct CrashReportSubsystemTestAccess @brief `CrashReportSubsystem` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct CrashReportSubsystemTestAccess
-    {
-        static CrashReportConsent getConsent( const CrashReportSubsystem& self ) { return self._consent; }
-        static bool               decide( CrashReportSubsystem& self, string_view sessionID, bool bSend ) { return self.decide( sessionID, bSend ); }
-        static uint32             countPendingUploads( const CrashReportSubsystem& self ) { return self.countPendingUploads(); }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestCrashReportSubsystem )
 
@@ -43,6 +28,26 @@ using namespace sw;
 
 namespace
 {
+    /** @struct CrashReportStartupSubsystemTestAccess @brief `CrashReportStartupSubsystem` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct CrashReportStartupSubsystemTestAccess
+    {
+        static constexpr const utf8* kStart = "start";
+
+        static uint32 start( CrashReportSubsystem& crashReports, UserSettingsSubsystem& settings, const AbsolutePath& crashFolder, const AbsolutePath& reporterExecutable ) { return test::ReflectedMethod<uint32( CrashReportSubsystem&, UserSettingsSubsystem&, const AbsolutePath&, const AbsolutePath& )>::callStatic<CrashReportStartupSubsystem>( kStart, crashReports, settings, crashFolder, reporterExecutable ); }
+    };
+
+    /** @struct CrashReportSubsystemTestAccess @brief `CrashReportSubsystem` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct CrashReportSubsystemTestAccess
+    {
+        static constexpr const utf8* kConsentField = "_consent";
+        static constexpr const utf8* kDecide = "decide";
+        static constexpr const utf8* kCountPendingUploads = "countPendingUploads";
+
+        static CrashReportConsent getConsent( const CrashReportSubsystem& self ) { return test::ReflectedFieldRead::readReference<CrashReportConsent>( self, kConsentField ); }
+        static bool               decide( CrashReportSubsystem& self, string_view sessionID, bool bSend ) { return test::ReflectedMethod<bool( string_view, bool )>::call( self, kDecide, sessionID, bSend ); }
+        static uint32             countPendingUploads( const CrashReportSubsystem& self ) { return test::ReflectedMethod<uint32()>::call( self, kCountPendingUploads ); }
+    };
+
     /** @brief 크래시 폴더 · 묶음 폴더를 케이스 자리에 세운 서비스입니다(지금 세션은 "current"). */
     struct CrashReportSubsystemTest
     {

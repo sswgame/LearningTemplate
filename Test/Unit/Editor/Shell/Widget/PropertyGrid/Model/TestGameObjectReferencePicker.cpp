@@ -14,19 +14,23 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Data/Content/ScopedAssetIndex.h"
-
-namespace sw::editor
-{
-    /** @struct GameObjectReferencePickerStateTestAccess @brief `GameObjectReferencePickerState` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct GameObjectReferencePickerStateTestAccess
-    {
-        static void collectSceneChoices( const Scene& scene, const GameObjectReference& current, GameObjectReferenceScene& outRow ) { GameObjectReferencePickerState::collectSceneChoices( scene, current, outRow ); }
-    };
-} // namespace sw::editor
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestGameObjectReferencePicker )
 
 using namespace sw;
+using namespace sw::editor;
+
+namespace
+{
+    /** @struct GameObjectReferencePickerStateTestAccess @brief `GameObjectReferencePickerState` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct GameObjectReferencePickerStateTestAccess
+    {
+        static constexpr const utf8* kCollectSceneChoices = "collectSceneChoices";
+
+        static void collectSceneChoices( const Scene& scene, const GameObjectReference& current, GameObjectReferenceScene& outRow ) { test::ReflectedMethod<void( const Scene&, const GameObjectReference&, GameObjectReferenceScene& )>::callStatic<GameObjectReferencePickerState>( kCollectSceneChoices, scene, current, outRow ); }
+    };
+} // namespace
 
 /**
  * @brief [GameObjectReferencePickerTest] 콤보 줄을 모아도 오브젝트에 파일 id 가 생기지 않고, 지금 값이 가리키는 줄만 고른 줄이다.
@@ -48,7 +52,7 @@ SW_TEST_CASE( GameObjectReferencePickerTest, CollectingChoicesAssignsNoFileID )
     SW_REQUIRE_TRUE( GameObjectReference::tryMakeReference( scene, pickedID, current ) ); // 앞서 고른 값
 
     editor::GameObjectReferenceScene row;
-    sw::editor::GameObjectReferencePickerStateTestAccess::collectSceneChoices( scene, current, row );
+    GameObjectReferencePickerStateTestAccess::collectSceneChoices( scene, current, row );
     SW_EXPECT_FALSE( row._title.empty() );
     SW_REQUIRE_EQUAL( size_t{ 2 }, row._listChoice.size() );
     SW_EXPECT_TRUE( row._listChoice[0]._label == "Alpha" );

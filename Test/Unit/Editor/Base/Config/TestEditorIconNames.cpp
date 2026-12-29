@@ -16,15 +16,7 @@
 #include "Foundation/Reflection/TypeInfo.h"
 #include "Foundation/Reflection/TypeRegistry.h"
 #include "Framework/TestCaseRegistration.h"
-
-namespace sw::editor
-{
-    /** @struct EditorIconGlyphTableTestAccess @brief `EditorIconGlyphTable` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct EditorIconGlyphTableTestAccess
-    {
-        static bool parseCodepoint( string_view text, uint16& outCodepoint ) { return EditorIconGlyphTable::parseCodepoint( text, outCodepoint ); }
-    };
-} // namespace sw::editor
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestEditorIconNames )
 
@@ -33,6 +25,14 @@ using namespace sw::editor;
 
 namespace
 {
+    /** @struct EditorIconGlyphTableTestAccess @brief `EditorIconGlyphTable` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct EditorIconGlyphTableTestAccess
+    {
+        static constexpr const utf8* kParseCodepoint = "parseCodepoint";
+
+        static bool parseCodepoint( string_view text, uint16& outCodepoint ) { return test::ReflectedMethod<bool( string_view, uint16& )>::callStatic<EditorIconGlyphTable>( kParseCodepoint, text, outCodepoint ); }
+    };
+
     EditorIconGlyphTable loadEngineTable()
     {
         EditorIconGlyphTable table;

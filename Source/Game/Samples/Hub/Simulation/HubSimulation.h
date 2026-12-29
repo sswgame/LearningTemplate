@@ -202,9 +202,11 @@ namespace sw
      * @class HubSimulation
      * @brief 허브 하나의 서버 상태와 규칙입니다. 게임 스레드에서 씁니다.
      */
+    REFLECT( DevOnly )
     class HubSimulation final
     {
     public:
+        REFLECT_BODY( DevOnly );
         /** @brief 놓인 것의 id 는 이 수부터 놓인 차례대로입니다. 아바타 id 와 함께 복제 객체 id 로 쓰므로 범위는 `HubNetIDRanges` 가 나눠 준다. */
         static constexpr uint32 kPlacementIDBase = kHubNetIDRanges._placements._first;
         static constexpr uint32 kMaxPlacement    = kHubNetIDRanges._placements.getCount();
@@ -263,8 +265,6 @@ namespace sw
         }
 
     private:
-        friend struct HubSimulationTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 새 아바타 번호입니다. 번호가 복제 객체 id 라 `kHubNetIDRanges._avatars` 안에서 돌고 접속 중인 번호는 건너뜁니다. */
         uint32     allocateAvatarID();
         HubAvatar* findAvatarMutable( uint32 avatarID );
@@ -274,7 +274,8 @@ namespace sw
         /** @brief 쓰러뜨린 짐승의 보상 — 경험은 나눔 거리 안의 파티원에게 나누고 동전은 친 사람이 갖는다. */
         void grantDefeatReward( HubAvatar& striker, const float3& at );
         /** @brief 파티에서 뺍니다. 한 사람만 남으면 파티를 풉니다. */
-        void                     detachFromParty( HubAvatar& avatar );
+        void detachFromParty( HubAvatar& avatar );
+        FUNCTION( DevOnly )
         const HubPlacementState* findPlacement( uint32 placementID ) const;
 
     private:

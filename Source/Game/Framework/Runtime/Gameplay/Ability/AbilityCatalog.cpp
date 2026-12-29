@@ -157,7 +157,7 @@ namespace sw
 
     AbilityClassRegistry::~AbilityClassRegistry() = default;
 
-    Subscription AbilityClassRegistry::registerAbilityClass( const hashed_string& className, AbilityFactoryFunction factory )
+    Subscription AbilityClassRegistry::registerAbilityFactory( const hashed_string& className, AbilityFactoryFunction factory )
     {
         SW_ASSERT( factory != nullptr );
         return _abilityFactories.subscribeOwned( make_unique<AbilityFactoryFunction>( factory ), "Ability class", className.view() );

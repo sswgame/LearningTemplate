@@ -361,8 +361,6 @@ namespace sw
         }
 
     private:
-        friend struct EnumInfoTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 선언된 열거자 값을 모두 OR 한 비트입니다(비트플래그의 선언 비트 집합). */
         int64 collectDeclaredBits() const noexcept
         {

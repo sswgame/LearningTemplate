@@ -10,20 +10,25 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Dev/Tools/Client/Automation/Runner/AutomationPerBackendTestAccess.h"
-
-namespace sw
-{
-    /** @struct AutomationScenarioChainTestAccess @brief `AutomationScenarioChain` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct AutomationScenarioChainTestAccess
-    {
-        static const string&  getRepeatedFailureLine( const AutomationScenarioChain& self ) { return self._repeatedFailureLine; }
-        static vector<string> removePassedStages( const vector<string>& listPath, const vector<string>& listPassed, vector<string>& outListRemoved ) { return AutomationScenarioChain::removePassedStages( listPath, listPassed, outListRemoved ); }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestAutomationRunResult )
 
 using namespace sw;
+
+namespace
+{
+    /** @struct AutomationScenarioChainTestAccess @brief `AutomationScenarioChain` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct AutomationScenarioChainTestAccess
+    {
+        static constexpr const utf8* kRepeatedFailureLineField = "_repeatedFailureLine";
+        static constexpr const utf8* kRemovePassedStages = "removePassedStages";
+
+        static const string&  getRepeatedFailureLine( const AutomationScenarioChain& self ) { return test::ReflectedFieldRead::readReference<string>( self, kRepeatedFailureLineField ); }
+        static vector<string> removePassedStages( const vector<string>& listPath, const vector<string>& listPassed, vector<string>& outListRemoved ) { return test::ReflectedMethod<vector<string>( const vector<string>&, const vector<string>&, vector<string>& )>::callStatic<AutomationScenarioChain>( kRemovePassedStages, listPath, listPassed, outListRemoved ); }
+    };
+} // namespace
 
 /**
  * @brief [AutomationRunResultTest] 통과로 끝맺었는데 실패 줄이 있으면 첫 실패 줄이 까닭이다 — 끝 단계 이름(`<Pass/>`)이 까닭으로 남지 않는다

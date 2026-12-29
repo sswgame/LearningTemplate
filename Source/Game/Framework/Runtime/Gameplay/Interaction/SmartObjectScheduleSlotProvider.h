@@ -19,6 +19,8 @@
 #include "Game/Framework/Runtime/Character/AI/Schedule/IScheduleSlotProvider.h"
 #include "Game/Framework/Runtime/Character/AI/Schedule/ScheduleSaveState.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw
 {
     class GameObject;
@@ -32,9 +34,11 @@ namespace sw
      * @brief 씬의 스마트 오브젝트 슬롯을 일정의 슬롯으로 나눠 주는 제공자입니다. 게임 스레드에서만 부릅니다.
      * @details 일정의 자리(카탈로그 · 요청 · 돌려주는 위치)는 절대라, 로컬인 슬롯 자리를 월드 원점으로 옮겨 견주고 돌려줍니다(`WorldOrigin`).
      */
+    REFLECT( DevOnly )
     class SW_GAME_API SmartObjectScheduleSlotProvider final : public IScheduleSlotProvider
     {
     public:
+        REFLECT_BODY( DevOnly );
         /** @brief 슬롯을 찾고 예약한 오브젝트의 정체를 물을 씬 @p scene 입니다(빌린다 — 이 어댑터보다 오래 산다). 씬 없이는 만들 수 없다. */
         explicit SmartObjectScheduleSlotProvider( Scene& scene );
 
@@ -57,8 +61,6 @@ namespace sw
         void restoreState( const vector<ScheduleReservationSaveState>& listReservation ) override;
 
     private:
-        friend struct SmartObjectScheduleSlotProviderTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 예약을 모두 지웁니다(점유는 건드리지 않습니다). */
         void clear();
 
@@ -84,8 +86,9 @@ namespace sw
         SmartObjectComponent* findReservedSmartObject( uint32 reservationID, int32& outSlot ) const;
 
     private:
-        Scene&                  _scene;
-        GameObjectManager&      _manager; ///< `_scene` 의 오브젝트 매니저(씬이 만들 때 늘 지닌다)
+        Scene&             _scene;
+        GameObjectManager& _manager; ///< `_scene` 의 오브젝트 매니저(씬이 만들 때 늘 지닌다)
+        PROPERTY( NoSave )
         ScheduleReservationList _reservationList;
     };
 } // namespace sw

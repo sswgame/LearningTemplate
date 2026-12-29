@@ -91,9 +91,11 @@ namespace sw
      * @class NetSimulationSampleGame
      * @brief 한 프로세스 재생의 본보기 게임입니다. 파일 머리말 참고.
      */
+    REFLECT( DevOnly )
     class NetSimulationSampleGame final : public INetSimulationGame
     {
     public:
+        REFLECT_BODY( DevOnly );
         static constexpr const utf8* kName       = "Sample: avatars"; ///< `NetSimulationGameRegistry` 에 등록하는 이름
         static constexpr uint32      kAvatarType = 1;                 ///< 아바타 복제 객체의 타입 번호
         static constexpr int32       kSlotCount  = 4;                 ///< 시작 위치 슬롯의 수(연결 번호로 가로 줄에 나눠 스폰한다)
@@ -103,9 +105,8 @@ namespace sw
         unique_ptr<INetSimulationSession> createSession( NetSimulationWorld& world ) override;
 
     private:
-        friend struct NetSimulationSampleGameTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 월드의 씬에서 복제 객체 @p netObjectID 의 아바타 오브젝트를 찾습니다. 없으면 nullptr 입니다. */
+        FUNCTION( DevOnly )
         static GameObject* findAvatar( NetSimulationWorld& world, uint32 netObjectID );
 
     private:

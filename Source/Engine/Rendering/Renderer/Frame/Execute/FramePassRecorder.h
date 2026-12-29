@@ -150,8 +150,6 @@ namespace sw
         VFXSimulationFrameInput makeVFXSimulationInput() const;
 
     private:
-        friend struct FramePassRecorderTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 종류 @p type 의 실행 원형입니다 — 줄이 적은 이름(`_executor`)을 등록부(`FramePassExecutorRegistration`)에서 찾는다. 프레임 패스 종류가 아니거나 등록되지 않은 이름이면 nullptr 입니다. */
         FUNCTION( DevOnly )
         static PassExecutor findPassExecutor( const hashed_string& type );
@@ -273,24 +271,29 @@ namespace sw
         /** @brief 진단 SkipDispatch 의 결과 버퍼 채우기입니다 — 모프 메시의 레스트를 결과 배치로 올립니다(준비 단계). */
         void uploadRestAsMorphResult( const RHIUploadPhase& phase );
         /** @brief 설정 `_bTwoPhase` · 파이프라인의 뒤 단계 패스(`LateOcclusion`) · 백엔드 능력(간접 멀티 드로우가 있고 타일러가 아니다)으로 2 단계 가림을 쓸 수 있는지입니다. */
-        [[nodiscard]] static bool canRunTwoPhaseOcclusion( const RHICapabilities& caps, const OcclusionCullingSettings& config, const RenderPipelineAsset& pipeline );
+        [[nodiscard]] FUNCTION( DevOnly )
+        static bool canRunTwoPhaseOcclusion( const RHICapabilities& caps, const OcclusionCullingSettings& config, const RenderPipelineAsset& pipeline );
         /**
          * @brief GPU 가 간접 인자의 개수를 맡아도 되는지 정합니다(`usesGPUGeneratedCommands` 의 판정).
          * @details 설정 · 컬링 PSO 에 더해 주 시점의 시점 · 그림자 컬링 상수 버퍼가 있어야 한다. 하나라도 없으면 그 프레임 컬링이 주 시점을 돌지 못해
          *          인자에 지난 프레임의 GPU 개수가 남는다. 그런 프레임은 업로드 앞에서 CPU 개수 길로 보낸다.
          */
-        [[nodiscard]] static bool canGenerateCommandsOnGPU( bool bGPUCullingSetting, bool bCullPSOsReady, const FrameViewTarget& mainView );
+        [[nodiscard]] FUNCTION( DevOnly )
+        static bool canGenerateCommandsOnGPU( bool bGPUCullingSetting, bool bCullPSOsReady, const FrameViewTarget& mainView );
         /**
          * @brief 컬링 슬롯 하나에 거는 화면 크기 문턱(경계 구 NDC 반지름)입니다. 0 이면 빼지 않습니다.
          * @details 시점 슬롯은 `_viewRadiusThreshold` 입니다. 그림자는 그 슬롯의 LOD 카메라(주 카메라)로 재는 주 시점 방향광 슬롯(합친 칸 · 캐스케이드)만 `_shadowRadiusThreshold` 이고,
          *          점광 · 스폿 타일 · 비 가림 · 추가 뷰의 그림자 슬롯은 0 입니다(타일은 모든 뷰가 함께 쓰고 캐시되며, 추가 뷰 그림자의 LOD 카메라는 그 뷰가 아니다).
          * @param bDrawsLocalTile 이 슬롯이 점광 · 스폿 타일도 그리면 true 입니다(제 슬롯을 못 받은 타일) — 타일과 같은 0 입니다.
          */
-        [[nodiscard]] static float32 selectScreenRadiusThreshold( const RenderFrameSettings& settings, bool bCameraSlot, bool bMainDirectionalShadowSlot, bool bDrawsLocalTile );
+        [[nodiscard]] FUNCTION( DevOnly )
+        static float32 selectScreenRadiusThreshold( const RenderFrameSettings& settings, bool bCameraSlot, bool bMainDirectionalShadowSlot, bool bDrawsLocalTile );
         /** @brief @p cullViewIndex 가 주 시점 방향광 그림자 슬롯(합친 칸 @p mainShadowSlot 또는 캐스케이드 구간)이면 true 입니다. */
-        [[nodiscard]] static bool isMainDirectionalShadowSlot( uint32 cullViewIndex, uint32 mainShadowSlot, uint32 cascadeSlotBase, uint32 cascadeCount );
+        [[nodiscard]] FUNCTION( DevOnly )
+        static bool isMainDirectionalShadowSlot( uint32 cullViewIndex, uint32 mainShadowSlot, uint32 cascadeSlotBase, uint32 cascadeCount );
         /** @brief 문턱 @p threshold 를 셰이더의 `_sizeCull.x`(반지름 < 값 × 거리면 뺀다)로 바꿉니다. @p projectionScaleY 가 0 이하이면 0(끔)입니다. */
-        [[nodiscard]] static float32 computeSizeCullFactor( float32 threshold, float32 projectionScaleY );
+        [[nodiscard]] FUNCTION( DevOnly )
+        static float32 computeSizeCullFactor( float32 threshold, float32 projectionScaleY );
 
     private:
         IRHIDevice* const&         _pDevice;          ///< 렌더러의 `_pDevice` 변수를 참조합니다

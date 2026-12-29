@@ -37,8 +37,6 @@ namespace sw
         void onTick( TickContext& context ) override;
 
     private:
-        friend struct DialogueCameraComponentTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 틱 뒤에 화자 · 상대를 풀고 디렉터에 시점을 요청합니다. */
         void update( GameObjectManager& manager );
         /** @brief 화자의 상대 오브젝트입니다. 없으면 nullptr 입니다. */
@@ -47,7 +45,8 @@ namespace sw
          * @brief 샷 하나를 셈합니다. 두 머리가 수평으로 겹치면 false 입니다.
          * @param inoutSide 카메라가 머무는 쪽(수평)입니다. 이번 샷의 오른쪽 벡터로 바꿔 돌려준다 — 화자와 상대가 바뀌어도 선을 넘지 않는다.
          */
-        [[nodiscard]] bool tryComputeShot( const float3& speakerHead, const float3& listenerHead, float3& inoutSide, CameraViewOverride& outShot ) const;
+        [[nodiscard]] FUNCTION( DevOnly )
+        bool tryComputeShot( const float3& speakerHead, const float3& listenerHead, float3& inoutSide, CameraViewOverride& outShot ) const;
 
     private:
         PROPERTY( Category = "Shot", DisplayName = "Listener", Tooltip = "Object the speaker talks to when the graph has no other bound speaker" )

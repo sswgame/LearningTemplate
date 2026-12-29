@@ -23,6 +23,7 @@
 
 #include "Foundation/Network/Security/NetSecurityConstant.h"
 #include "Foundation/Reflection/ReflectionEnumMacros.h"
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {
@@ -31,9 +32,11 @@ namespace sw
     class INetSecurityProvider;
     class SecretBuffer;
 
+    REFLECT( DevOnly )
     class SW_API NetReplayWindow
     {
     public:
+        REFLECT_BODY( DevOnly );
         static constexpr uint64 kWindowSize = 1024;
 
         NetReplayWindow();
@@ -45,8 +48,6 @@ namespace sw
         void reset();
 
     private:
-        friend struct NetReplayWindowTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         static constexpr uint64 kBitsPerWord = 64; ///< `_arrBit` 한 칸의 비트 수
         static constexpr int32  kWordCount   = static_cast<int32>( kWindowSize / kBitsPerWord );
 
@@ -56,8 +57,10 @@ namespace sw
 
     private:
         uint64 _arrBit[kWordCount];
+        PROPERTY( NoSave )
         uint64 _highest;
-        uint8  _bHasReceived;
+        PROPERTY( NoSave )
+        uint8 _bHasReceived;
     };
 
     /** @brief 한 방향(보내는 쪽 기준)의 키와 IV 입니다. */

@@ -20,6 +20,7 @@
 #include "Engine/Base/EngineConstants.h"
 
 #include "Foundation/Base/GameObjectHandle.h"
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {
@@ -68,9 +69,11 @@ namespace sw::editor
      * @class VFXPreviewViewModel
      * @brief VFX 미리보기 창의 상태와 명령입니다. 파일 머리말 참고.
      */
+    REFLECT( DevOnly )
     class VFXPreviewViewModel final : public EditorReflectedItemModel<VFXPreviewDocument>
     {
     public:
+        REFLECT_BODY( DevOnly );
         /** @brief 격리한 방출기가 없음을 뜻하는 번호입니다(모든 방출기가 보인다). */
         static constexpr int32 kNoSolo = -1;
         /** @brief 타깃이 도는 원의 반지름(m)입니다. 효과 프레이밍(`VFXPreviewPanel` 의 1.5 m 구) 안에 든다. */
@@ -163,8 +166,6 @@ namespace sw::editor
         [[nodiscard]] bool hasTarget( Scene* pScene ) const;
 
     private:
-        friend struct VFXPreviewViewModelTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 미리 보기의 표는 씬의 효과와 같은 한 벌을 읽는다(공유 캐시 — 핫 리로드가 떼어 낸 새 객체도 다시 열면 받는다). */
         expected<ReadResult, string> readDocument( string_view path, VFXPreviewDocument& outStaged, string& outStatus ) const override;
         void                         applyDocument( string_view path, VFXPreviewDocument&& staged, ReadResult result ) noexcept override;
@@ -175,9 +176,11 @@ namespace sw::editor
         /** @brief 확정한 타깃 몸을 놓거나(경로가 바뀌었을 때만) 치우고, 효과 오브젝트를 몸에 붙이거나 원점으로 되돌립니다. */
         void syncTarget( Scene& scene, VFXComponent& subject );
         /** @brief 격리 상태 @p soloEmitter 에서 방출기 @p emitterIndex 가 켜지는지입니다(격리가 없으면 모두 켜진다). */
-        [[nodiscard]] static bool computeEmitterEnabled( int32 soloEmitter, uint32 emitterIndex );
+        [[nodiscard]] FUNCTION( DevOnly )
+        static bool computeEmitterEnabled( int32 soloEmitter, uint32 emitterIndex );
         /** @brief 타깃이 원을 따라 도는 자리입니다(반지름 `kTargetOrbitRadius`, 높이 0). 각은 라디안입니다. */
-        [[nodiscard]] static float3 computeOrbitPosition( float32 angle );
+        [[nodiscard]] FUNCTION( DevOnly )
+        static float3 computeOrbitPosition( float32 angle );
 
     private:
         optional<uint32>             _selectedEmitter; ///< 고른 방출기(`getSelectedEmitter` 가 범위를 본다)

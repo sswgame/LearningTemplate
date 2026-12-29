@@ -106,9 +106,11 @@ namespace sw::editor
      * @brief 서버와 클라이언트 프로세스를 묶은 세션 하나입니다. `start`, 프레임마다 `update`, `stop` 순서로 씁니다. 게임(UI) 스레드에서만 호출합니다.
      * @details 확장 모듈(키트 에디터 확장)도 이 세션을 쓸 수 있도록 EditorModule 밖으로 내보낸다. Multiplayer 창 탭은 세션 대신 `MultiplayerSessionViewModel` 을 받는다.
      */
+    REFLECT( DevOnly )
     class SW_EDITOR_API EditorNetPlaySessionSubsystem : public EditorSubsystem
     {
     public:
+        REFLECT_BODY( DevOnly );
         /** @brief 패널 필터용으로 보관하는 최근 줄 수입니다. 넘으면 오래된 줄부터 버리며, 에디터 로그에는 모두 남습니다. */
         static constexpr size_t kMaxLogLine = 4000;
         /** @brief 합친 트레이스의 파일 이름입니다. */
@@ -242,15 +244,15 @@ namespace sw::editor
         EditorStateHashComparer& getStateHashCompare() const { return *_pStateHashCompare; }
 
     private:
-        friend struct EditorNetPlaySessionSubsystemTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /**
          * @brief 전용 서버의 명령줄 인자입니다(듣는 포트 · 디버그 채널 포트 · 상태 해시 이력, 재생이면 멈춘 채 시작, 첫 씬). 디버그 채널 토큰은 받지 않는다.
          * @details 명령줄은 같은 기계의 다른 사용자도 읽는다(Linux `/proc/<pid>/cmdline`, 프로세스 목록) — 토큰은 띄운 뒤 표준 입력으로 넘긴다(`makeDebugChannelTokenCommand`).
          */
+        FUNCTION( DevOnly )
         static vector<string> makeDedicatedServerArguments( uint16 listenPort, uint16 debugChannelPort, bool bStartPaused, string_view firstSceneArgument );
         /** @brief 전용 서버의 표준 입력에 보내 디버그 채널 토큰을 넘기는 줄입니다(서버 개발 콘솔의 비밀 값 변수 쓰기 — 콘솔은 값을 기록 · 로그에 남기지 않는다). */
-        [[nodiscard]] static SecretText makeDebugChannelTokenCommand( string_view token );
+        [[nodiscard]] FUNCTION( DevOnly )
+        static SecretText makeDebugChannelTokenCommand( string_view token );
 
     private:
         struct ChildProcess;

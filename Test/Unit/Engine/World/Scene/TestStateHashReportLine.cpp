@@ -8,26 +8,32 @@
 #include "Engine/World/Scene/GameObjectHash.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
-namespace sw
+SW_TEST_FILE_BEGIN( TestStateHashReportLine )
+
+using namespace sw;
+
+namespace
 {
     /** @struct StateHashHistorySubsystemTestAccess @brief `StateHashHistorySubsystem` 의 비공개 함수와 값을 테스트에 엽니다. */
     struct StateHashHistorySubsystemTestAccess
     {
-        static void recordChannels( StateHashHistorySubsystem& self, uint64 hostTick ) { self.recordChannels( hostTick ); }
-        static void record( StateHashHistorySubsystem& self, uint64 tick, uint64 hash ) { self.record( tick, hash ); }
+        static constexpr const utf8* kRecordChannels = "recordChannels";
+        static constexpr const utf8* kRecord = "record";
+
+        static void recordChannels( StateHashHistorySubsystem& self, uint64 hostTick ) { test::ReflectedMethod<void( uint64 )>::call( self, kRecordChannels, hostTick ); }
+        static void record( StateHashHistorySubsystem& self, uint64 tick, uint64 hash ) { test::ReflectedMethod<void( uint64, uint64 )>::call( self, kRecord, tick, hash ); }
     };
 
     /** @struct GameObjectHashTestAccess @brief `GameObjectHash` 의 비공개 함수와 값을 테스트에 엽니다. */
     struct GameObjectHashTestAccess
     {
-        static bool parseObjectReport( string_view text, vector<GameObjectHash>& outListObject ) { return GameObjectHash::parseObjectReport( text, outListObject ); }
+        static constexpr const utf8* kParseObjectReport = "parseObjectReport";
+
+        static bool parseObjectReport( string_view text, vector<GameObjectHash>& outListObject ) { return test::ReflectedMethod<bool( string_view, vector<GameObjectHash>& )>::callStatic<GameObjectHash>( kParseObjectReport, text, outListObject ); }
     };
-} // namespace sw
-
-SW_TEST_FILE_BEGIN( TestStateHashReportLine )
-
-using namespace sw;
+} // namespace
 
 /**
  * @brief [StateHashReportLineTest] 이력 한 줄은 로그 머리 · 꼬리가 붙어도 되읽히고, 빈 이력은 `-` 이며, 형식이 다른 항목이 하나라도 있으면 거절한다

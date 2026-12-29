@@ -15,26 +15,7 @@
 
 #include "Foundation/Network/Security/INetSecurityProvider.h"
 #include "Framework/TestCaseRegistration.h"
-
-namespace sw
-{
-    /** @struct PlatformLoginProviderConfigTestAccess @brief `PlatformLoginProviderConfig` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct PlatformLoginProviderConfigTestAccess
-    {
-        static unique_ptr<IPlatformLoginProvider> create( const PlatformLoginProviderConfig& settings, INetSecurityProvider* pProvider, HTTPClient* pHTTPClient ) { return PlatformLoginProviderConfig::create( settings, pProvider, pHTTPClient ); }
-        static bool                               isValidSettings( const PlatformLoginProviderConfig& settings ) { return PlatformLoginProviderConfig::isValidSettings( settings ); }
-    };
-
-    /** @struct LoginTicketAuthorityTestAccess @brief `LoginTicketAuthority` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct LoginTicketAuthorityTestAccess
-    {
-        template <typename... Args>
-        static decltype( auto ) parseMasterKeyHex( Args&&... args )
-        {
-            return LoginTicketAuthority::parseMasterKeyHex( std::forward<Args>( args )... );
-        }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestAccountServiceDesc )
 
@@ -42,6 +23,28 @@ using namespace sw;
 
 namespace
 {
+    /** @struct PlatformLoginProviderConfigTestAccess @brief `PlatformLoginProviderConfig` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct PlatformLoginProviderConfigTestAccess
+    {
+        static constexpr const utf8* kCreate = "create";
+        static constexpr const utf8* kIsValidSettings = "isValidSettings";
+
+        static unique_ptr<IPlatformLoginProvider> create( const PlatformLoginProviderConfig& settings, INetSecurityProvider* pProvider, HTTPClient* pHTTPClient ) { return test::ReflectedMethod<unique_ptr<IPlatformLoginProvider>( const PlatformLoginProviderConfig&, INetSecurityProvider*, HTTPClient* )>::callStatic<PlatformLoginProviderConfig>( kCreate, settings, pProvider, pHTTPClient ); }
+        static bool                               isValidSettings( const PlatformLoginProviderConfig& settings ) { return test::ReflectedMethod<bool( const PlatformLoginProviderConfig& )>::callStatic<PlatformLoginProviderConfig>( kIsValidSettings, settings ); }
+    };
+
+    /** @struct LoginTicketAuthorityTestAccess @brief `LoginTicketAuthority` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct LoginTicketAuthorityTestAccess
+    {
+        static constexpr const utf8* kParseMasterKeyHex = "parseMasterKeyHex";
+
+        template <typename... Args>
+        static decltype( auto ) parseMasterKeyHex( Args&&... args )
+        {
+            return test::ReflectedMethod<bool( string_view, uint8 ( & )[LoginTicketAuthority::kMasterKeySize] )>::callStatic<LoginTicketAuthority>( kParseMasterKeyHex, std::forward<Args>( args )... );
+        }
+    };
+
     struct AccountConfigTestUtil
     {
         [[nodiscard]] static bool readProvider( string_view text, PlatformLoginProviderConfig& outSettings )

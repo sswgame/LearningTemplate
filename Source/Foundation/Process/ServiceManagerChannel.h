@@ -12,6 +12,8 @@
 #include "Core/Container/string.h"
 #include "Core/Time/TimePoint.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw
 {
     /**
@@ -19,9 +21,11 @@ namespace sw
      * @brief 서비스 관리자(systemd)에 보내는 알림입니다. 서버 루프의 스레드 하나가 쓴다.
      * @details 생존 알림을 딴 스레드에서 보내지 않는다 — 루프가 멈춰도 알림이 계속 나가면 감시가 멈춘 서버를 찾지 못한다.
      */
+    REFLECT( DevOnly )
     class SW_API ServiceManagerChannel
     {
     public:
+        REFLECT_BODY( DevOnly );
         ServiceManagerChannel();
 
         /**
@@ -37,9 +41,8 @@ namespace sw
         void updateWatchdog( MonotonicNanoseconds now );
 
     private:
-        friend struct ServiceManagerChannelTestAccess; ///< 테스트만 비공개 멤버를 본다
-
-        string               _socketAddress;    ///< `NOTIFY_SOCKET` 그대로. 비면 알리지 않는다
+        string _socketAddress; ///< `NOTIFY_SOCKET` 그대로. 비면 알리지 않는다
+        PROPERTY( NoSave )
         Duration             _watchdogInterval; ///< 감시 시한(`WATCHDOG_USEC`)을 나눈 간격
         MonotonicNanoseconds _nextWatchdog;     ///< 다음 생존 알림 시각
     };

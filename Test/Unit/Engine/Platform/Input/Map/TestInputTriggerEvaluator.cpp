@@ -11,19 +11,23 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Platform/Input/InputTestUtil.h"
-
-namespace sw
-{
-    /** @struct InputTriggerEvaluatorTestAccess @brief `InputTriggerEvaluator` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct InputTriggerEvaluatorTestAccess
-    {
-        static uint32 getRequiredTapCount( const ActionBinding& binding ) { return InputTriggerEvaluator::getRequiredTapCount( binding ); }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestInputTriggerEvaluator )
 
 using namespace sw;
+
+namespace
+{
+    /** @struct InputTriggerEvaluatorTestAccess @brief `InputTriggerEvaluator` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct InputTriggerEvaluatorTestAccess
+    {
+        static constexpr const utf8* kGetRequiredTapCount = "getRequiredTapCount";
+
+        static uint32 getRequiredTapCount( const ActionBinding& binding ) { return test::ReflectedMethod<uint32( const ActionBinding& )>::callStatic<InputTriggerEvaluator>( kGetRequiredTapCount, binding ); }
+    };
+} // namespace
+
 using sw::test::InputTestUtil;
 
 namespace

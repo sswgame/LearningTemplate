@@ -30,6 +30,8 @@
 
 #include "shared/gpu/gpu_message_ids.hlsli"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw
 {
     class IRHICommandList;
@@ -37,8 +39,10 @@ namespace sw
     class RHIUploadPhase;
 
     /** @brief 셰이더가 적은 기록 하나입니다(링 칸을 푼 값). */
+    REFLECT( DevOnly )
     struct SW_API GPUMessageRecord
     {
+        REFLECT_BODY( DevOnly );
         uint32 _id{ 0 };
         uint32 _x{ SW_GPU_MESSAGE_NO_COORD }; ///< 픽셀 x 또는 스레드 · 정점 · 프리미티브 번호
         uint32 _y{ SW_GPU_MESSAGE_NO_COORD }; ///< 픽셀 y 또는 번호의 종류(`SW_GPU_MESSAGE_NO_COORD` = 스레드, `SW_GPU_MESSAGE_Y_VERTEX`, `SW_GPU_MESSAGE_Y_PRIMITIVE`)
@@ -48,9 +52,8 @@ namespace sw
         void formatLocation( utf8* pOut, uint32 capacity ) const;
 
     private:
-        friend struct GPUMessageRecordTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 픽셀 셰이더의 기록이면 true 입니다. 종류 표지 셋은 가장 큰 세 값이고 `SW_GPU_MESSAGE_Y_PRIMITIVE` 가 그 가운데 가장 작다. */
+        FUNCTION( DevOnly )
         bool isPixel() const { return _y < SW_GPU_MESSAGE_Y_PRIMITIVE; }
     };
 

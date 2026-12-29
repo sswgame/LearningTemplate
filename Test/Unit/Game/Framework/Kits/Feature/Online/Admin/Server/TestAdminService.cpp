@@ -23,18 +23,9 @@
 #include "Unit/Game/Framework/Runtime/Online/Server/OnlineRuntimeFixture.h"
 #include "Unit/Game/Framework/Runtime/Online/Service/Server/OnlineTestFixture.h"
 #include "Unit/Game/Framework/Runtime/Online/Store/Server/MemoryServiceDatabaseTestAccess.h"
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 #include <limits>
-
-namespace sw
-{
-    /** @struct AdminServiceTestAccess @brief `AdminService` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct AdminServiceTestAccess
-    {
-        static void  update( AdminService& self ) { self.update(); }
-        static int32 getPendingCallCount( const AdminService& self ) { return self.getPendingCallCount(); }
-    };
-} // namespace sw
 
 SW_TEST_FILE_BEGIN( TestAdminService )
 
@@ -42,6 +33,16 @@ using namespace sw;
 
 namespace
 {
+    /** @struct AdminServiceTestAccess @brief `AdminService` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct AdminServiceTestAccess
+    {
+        static constexpr const utf8* kUpdate = "update";
+        static constexpr const utf8* kGetPendingCallCount = "getPendingCallCount";
+
+        static void  update( AdminService& self ) { test::ReflectedMethod<void()>::call( self, kUpdate ); }
+        static int32 getPendingCallCount( const AdminService& self ) { return test::ReflectedMethod<int32()>::call( self, kGetPendingCallCount ); }
+    };
+
     constexpr AccountID        kSuper         = 6;
     constexpr AccountID        kOperator      = 7;
     constexpr AccountID        kViewer        = 8;

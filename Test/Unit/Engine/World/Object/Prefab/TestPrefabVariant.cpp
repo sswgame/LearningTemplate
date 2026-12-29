@@ -20,21 +20,7 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Data/Content/ScopedScratchDomain.h"
-
-namespace sw
-{
-    /** @struct PrefabAssetTestAccess @brief `PrefabAsset` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct PrefabAssetTestAccess
-    {
-        static optional<SerializeFormat> findFileFormat( string_view path ) { return PrefabAsset::findFileFormat( path ); }
-    };
-
-    /** @struct PrefabCacheTestAccess @brief `PrefabCache` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct PrefabCacheTestAccess
-    {
-        static string loadFieldOrigin( PrefabCache& self, string_view assetRelativePath, string_view componentKey, string_view fieldName ) { return self.loadFieldOrigin( assetRelativePath, componentKey, fieldName ); }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestPrefabVariant )
 
@@ -42,6 +28,22 @@ using namespace sw;
 
 namespace
 {
+    /** @struct PrefabAssetTestAccess @brief `PrefabAsset` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct PrefabAssetTestAccess
+    {
+        static constexpr const utf8* kFindFileFormat = "findFileFormat";
+
+        static optional<SerializeFormat> findFileFormat( string_view path ) { return test::ReflectedMethod<optional<SerializeFormat>( string_view )>::callStatic<PrefabAsset>( kFindFileFormat, path ); }
+    };
+
+    /** @struct PrefabCacheTestAccess @brief `PrefabCache` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct PrefabCacheTestAccess
+    {
+        static constexpr const utf8* kLoadFieldOrigin = "loadFieldOrigin";
+
+        static string loadFieldOrigin( PrefabCache& self, string_view assetRelativePath, string_view componentKey, string_view fieldName ) { return test::ReflectedMethod<string( string_view, string_view, string_view )>::call( self, kLoadFieldOrigin, assetRelativePath, componentKey, fieldName ); }
+    };
+
     struct PrefabVariantTestUtil
     {
         static string makeBase( const utf8* pPosition )

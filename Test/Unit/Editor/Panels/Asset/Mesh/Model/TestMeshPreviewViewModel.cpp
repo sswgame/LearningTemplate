@@ -16,15 +16,7 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Data/Content/ScopedScratchDomain.h"
-
-namespace sw::editor
-{
-    /** @struct MeshPreviewViewModelTestAccess @brief `MeshPreviewViewModel` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct MeshPreviewViewModelTestAccess
-    {
-        static MeshComponent* findSubject( const MeshPreviewViewModel& self, Scene* pScene ) { return self.findSubject( pScene ); }
-    };
-} // namespace sw::editor
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestMeshPreviewViewModel )
 
@@ -33,6 +25,14 @@ using namespace sw::editor;
 
 namespace
 {
+    /** @struct MeshPreviewViewModelTestAccess @brief `MeshPreviewViewModel` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct MeshPreviewViewModelTestAccess
+    {
+        static constexpr const utf8* kFindSubject = "findSubject";
+
+        static MeshComponent* findSubject( const MeshPreviewViewModel& self, Scene* pScene ) { return test::ReflectedMethod<MeshComponent*( Scene* )>::call( self, kFindSubject, pScene ); }
+    };
+
     /** @brief 세 점짜리 가닥 넷을 도메인의 @p pFileName 에 `.groom` 으로 쓰고 그 에셋 id 를 돌려줍니다. 가닥은 x 로 0 ~ 3 m, y 로 0 ~ 2 m 에 놓인다. */
     string writeTestGroom( const test::ScopedScratchDomain& domain, const utf8* pFileName )
     {

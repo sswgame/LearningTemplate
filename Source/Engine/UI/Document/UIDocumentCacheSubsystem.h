@@ -74,8 +74,6 @@ namespace sw
         UIAssetReloadedEvent& onStyleSheetReloaded() { return _styleSheets.onReloaded(); }
 
     private:
-        friend struct UIDocumentCacheSubsystemTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         PROPERTY( NoSave )
         UITextAssetCache _documents;              ///< 문서 캐시(레지스트리에 오르는 에셋 캐시. 테스트가 개발 구성 칸으로 파싱 횟수를 읽는다)
         UITextAssetCache _styleSheets;            ///< 스타일 시트 캐시(레지스트리에 오르는 에셋 캐시)

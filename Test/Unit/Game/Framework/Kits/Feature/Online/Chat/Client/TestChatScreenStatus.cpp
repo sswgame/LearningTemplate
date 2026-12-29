@@ -9,19 +9,22 @@
 #include "Game/Framework/Kits/Feature/Online/Chat/Runtime/ChatTypes.h"
 
 #include "Framework/TestCaseRegistration.h"
-
-namespace sw
-{
-    /** @struct ChatScreenTestAccess @brief `ChatScreen` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct ChatScreenTestAccess
-    {
-        static string makeStatusText( const ChatServiceResult& result, Duration retryAfter ) { return ChatScreen::makeStatusText( result, retryAfter ); }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestChatScreenStatus )
 
 using namespace sw;
+
+namespace
+{
+    /** @struct ChatScreenTestAccess @brief `ChatScreen` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct ChatScreenTestAccess
+    {
+        static constexpr const utf8* kMakeStatusText = "makeStatusText";
+
+        static string makeStatusText( const ChatServiceResult& result, Duration retryAfter ) { return test::ReflectedMethod<string( const ChatServiceResult&, Duration )>::callStatic<ChatScreen>( kMakeStatusText, result, retryAfter ); }
+    };
+} // namespace
 
 /** @brief [ChatScreenStatusTest] 성공만 빈 글이고 나머지 업무 결과는 서로 다른 글이다 */
 SW_TEST_CASE( ChatScreenStatusTest, EveryResultHasItsOwnText )

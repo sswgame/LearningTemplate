@@ -492,18 +492,19 @@ namespace sw
         int32 sendTo( NetSendTarget target, NetChannelType channel, const uint8* pData, int32 size, NetSendMode mode ) SW_EXCLUDES_LOCK( _mutex ) override;
 
     private:
-        friend struct NetEndpointTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 데이터그램(헤더 포함)의 패킷 종류를 미리 확인합니다. 체크섬은 보지 않으며, 너무 짧거나 모르는 종류 번호면 비어 있습니다(위조 패킷 필터와 진단용). */
-        [[nodiscard]] static optional<PacketType> peekPacketType( const uint8* pData, int32 size );
+        [[nodiscard]] FUNCTION( DevOnly )
+        static optional<PacketType> peekPacketType( const uint8* pData, int32 size );
         /**
          * @brief 막 다녀간 살아 있는 슬롯을 다시 볼 시각입니다 — 타임아웃 · 연결 재요청 · 보낼 간격 중 이른 것. 시계 · 잠금이 없는 순수 함수다.
          * @details 한가하면 유지 간격, 보낼 것 · 확인을 기다리는 신뢰 메시지(재전송)가 있으면 보내기 간격이다. 받은 패킷 · 넣은 메시지는 `NetSlotTable::markDue` 로
          *          앞당기므로, 그 밖의 길로 보낼 것이 생겨도 늦는 것은 유지 간격까지다.
          * @param timeout 이 연결의 타임아웃(상대의 디버거 대기를 반영한 값).
          */
+        FUNCTION( DevOnly )
         static MonotonicNanoseconds computeNextDueTime( MonotonicNanoseconds now, const NetEndpointSlot& slot, const NetEndpointDesc& settings, Duration timeout );
         /** @brief 지금 @p now 에서 @p nextUpdateTime 까지 잘 시간입니다. 0 과 @p maxWait 사이로 자른다(지난 기한은 0, 기한 없음은 상한). 순수 함수다. */
+        FUNCTION( DevOnly )
         static Duration computeWait( MonotonicNanoseconds now, MonotonicNanoseconds nextUpdateTime, Duration maxWait );
 
     private:

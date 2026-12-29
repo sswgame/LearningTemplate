@@ -14,16 +14,7 @@
 #include "Editor/Panels/Asset/Animation/Model/ClipTrackEditModel.h"
 
 #include "Framework/TestCaseRegistration.h"
-
-namespace sw::editor
-{
-    /** @struct ClipTrackEditModelTestAccess @brief `ClipTrackEditModel` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct ClipTrackEditModelTestAccess
-    {
-        static expected<void>   openSource( ClipTrackEditModel& self, AssetWriter& writer, const AbsolutePath& sourcePath, string_view clipName, Duration clipLength ) { return self.openSource( writer, sourcePath, clipName, clipLength ); }
-        static expected<string> makeClipDataText( const vector<ClipTrackEntry>& listEntry ) { return ClipTrackEditModel::makeClipDataText( listEntry ); }
-    };
-} // namespace sw::editor
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestClipTrackEditModel )
 
@@ -32,6 +23,16 @@ using namespace sw::editor;
 
 namespace
 {
+    /** @struct ClipTrackEditModelTestAccess @brief `ClipTrackEditModel` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct ClipTrackEditModelTestAccess
+    {
+        static constexpr const utf8* kOpenSource = "openSource";
+        static constexpr const utf8* kMakeClipDataText = "makeClipDataText";
+
+        static expected<void>   openSource( ClipTrackEditModel& self, AssetWriter& writer, const AbsolutePath& sourcePath, string_view clipName, Duration clipLength ) { return test::ReflectedMethod<expected<void>( AssetWriter&, const AbsolutePath&, string_view, Duration )>::call( self, kOpenSource, writer, sourcePath, clipName, clipLength ); }
+        static expected<string> makeClipDataText( const vector<ClipTrackEntry>& listEntry ) { return test::ReflectedMethod<expected<string>( const vector<ClipTrackEntry>& )>::callStatic<ClipTrackEditModel>( kMakeClipDataText, listEntry ); }
+    };
+
     constexpr UndoBufferLimit kTestLimit{ 64, 1u << 20 }; ///< 테스트마다 새로 만드는 되돌리기 스택의 한도
 
     /** @brief 테스트 폴더 @p pFolderName 안의 원본 모델 자리입니다. 원본 파일은 없어도 된다 — 모델은 곁 데이터 자리만 쓴다. */

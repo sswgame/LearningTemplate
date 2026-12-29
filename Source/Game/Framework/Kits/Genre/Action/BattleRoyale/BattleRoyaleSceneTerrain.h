@@ -13,6 +13,8 @@
 
 #include "Game/Framework/Kits/Genre/Action/BattleRoyale/BattleRoyaleZone.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw
 {
     class GameObjectManager;
@@ -29,9 +31,11 @@ namespace sw
      * @class BattleRoyaleSceneTerrain
      * @brief 판 좌표(x · z 절대 자리)로 묻고 판 좌표로 답합니다. 매니저는 빌려 씁니다(디렉터의 씬). 물리를 묻는 함수라 게임 스레드에서만 부릅니다.
      */
+    REFLECT( DevOnly )
     class SW_KIT_API BattleRoyaleSceneTerrain final : public IBattleRoyaleZoneQuery
     {
     public:
+        REFLECT_BODY( DevOnly );
         BattleRoyaleSceneTerrain();
 
         /** @brief 씬(매니저 — 지형보다 오래 산다)과 몸 크기를 받습니다. 묻는 함수는 이 뒤에만 부릅니다. */
@@ -49,11 +53,10 @@ namespace sw
         void findRoute( const float2& from, const float2& to, vector<float2>& outListPoint ) const;
 
     private:
-        friend struct BattleRoyaleSceneTerrainTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 판 좌표를 땅 위 @p height 의 씬(로컬) 자리로 옮깁니다. */
         float3 toLocal( const float2& position, float32 height ) const;
         /** @brief 몸이 @p position 에 서도 건물과 겹치지 않으면 true 입니다. */
+        FUNCTION( DevOnly )
         bool isClear( const float2& position ) const;
 
     private:

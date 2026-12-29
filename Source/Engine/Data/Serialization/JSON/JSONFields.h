@@ -16,6 +16,8 @@
 #include "Engine/Data/Serialization/XML/NamedText.h"
 #include "Engine/Data/Serialization/XML/XMLFields.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 #include <initializer_list>
 
 namespace sw
@@ -30,8 +32,10 @@ namespace sw
      * @struct JSONFields
      * @brief 리플렉션 스키마로 JSON 객체를 읽는 함수 묶음입니다.
      */
+    REFLECT( DevOnly )
     struct SW_API JSONFields
     {
+        REFLECT_BODY( DevOnly );
         /**
          * @brief `readProperties` 의 타입 지정 버전입니다. 새 `TDef{}` 에 읽어 돌려준다(`XMLFields::readProperties<TDef>` 와 같은 꼴, `PropertyReadResult`).
          * @param pfnOtherSchema 다른 읽기가 맡는 키를 답한다(`XMLFields::readProperties` 와 같은 꼴, 예: `&XMLFields::isFieldName<THead>`).
@@ -99,7 +103,7 @@ namespace sw
         template <typename TDef>
         [[nodiscard]] static bool overlayProperties( const JSONValue& object, TDef& inoutDef, string_view sourceName, XMLFields::AcceptAttributeFunction pfnOtherSchema = nullptr )
         {
-            return overlayProperties( object, &inoutDef, *TDef::StaticType(), sourceName, pfnOtherSchema );
+            return overlayPropertiesOfType( object, &inoutDef, *TDef::StaticType(), sourceName, pfnOtherSchema );
         }
         /**
          * @brief 바깥에서 받은 문서(서비스 계정 키 파일 · 스토어 응답 · glTF 확장)를 `readProperties` 규칙으로 새 `TDef{}` 에 읽되, 모르는 키는 오류로 치지 않고 @p outListIgnoredKey 에 `<sourceName>.<키>` 로 모읍니다.
@@ -166,15 +170,21 @@ namespace sw
         }
 
     private:
-        friend struct JSONFieldsTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /**
-         * @brief 읽기 함수들의 몸통입니다. @p pDefaults 가 nullptr 이면 덮어쓰기입니다.
-         * @details @p pOutListIgnoredKey 가 nullptr 이면 모르는 키가 오류이고(설정 파일), 아니면 그 목록에 모읍니다(바깥 문서).
+         * @brief 읽기 함수들의 몸통입니다 — 객체 @p object 의 키를 리플렉션 구조체(@p pInstance, @p typeInfo)에 엄격하게 읽는다. @p pDefaults 가 nullptr 이면 덮어쓰기입니다.
+         * @details 키 이름은 `XMLFields::getAttributeName` 규칙이다(`_bGenerateMips` → `generateMips`, `PROPERTY( Name = "clips" )` → `clips`).
+         *          적지 않은 칸은 형식의 기본값(@p pDefaults)으로 되돌린다(`XMLFields::readProperties` 와 같은 규칙).
+         *          `PROPERTY( Required )` 칸이 빠지면 오류이고, 모르는 키 · 읽지 못한 값 · `Min`/`Max` 밖 값도 이름과 함께 오류다.
+         *          리플렉션 구조체 칸은 객체를 받아 같은 규칙으로 들어간다. 구조체의 `vector` · `deque` 칸은 객체 배열을 받아 원소마다 같은 규칙으로 들어가고, 오류 글 · 무시 목록에 `<키>[<번호>]` 를 싣는다.
+         *          구조체의 `map` 칸은 멤버 이름이 키(글 · 열거자 이름)인 객체를 받고 출처는 `<키>.<멤버>` 다. 구조체의 `optional` 칸은 객체를 받으며 null 은 값 없음이고, 덮어쓰기 읽기는 이미 있는 값 위에 얹는다. 벡터 · 색 칸(`float3` · `float4` · `quaternion`)은 글 `"1,2,3"`, 숫자 배열 `[1, 2, 3]`, 축 객체 `{"x":1,"y":2,"z":3}` 를 모두 받는다.
+         *          선언하지 않은 키는 열린 이름 목록(`ExtraAttributeList`)이 있으면 그 목록이 받고(글 · 수는 그 글, 배열 · 객체는 한 줄 JSON 글, 값 칸이 `RawJSONText` 이면 모두 원문), 공용 머리(`XMLFields::isCommonHeaderName`)는 늘 받는다.
+         *          @p pOutListIgnoredKey 가 nullptr 이면 모르는 키가 오류이고(설정 파일), 아니면 그 목록에 모읍니다(바깥 문서).
+         * @return 오류가 하나도 없으면 true 입니다. 오류가 있어도 읽을 수 있는 칸은 채웁니다.
          */
-        [[nodiscard]] static bool readKeys( const JSONValue& object, void* pInstance, const void* pDefaults, const TypeInfo& typeInfo, string_view sourceName,
-                                            std::initializer_list<string_view> listOwnerReadKey, vector<string>* pOutListIgnoredKey = nullptr,
-                                            XMLFields::AcceptAttributeFunction pfnOtherSchema = nullptr );
+        [[nodiscard]] FUNCTION( DevOnly )
+        static bool readKeys( const JSONValue& object, void* pInstance, const void* pDefaults, const TypeInfo& typeInfo, string_view sourceName,
+                              std::initializer_list<string_view> listOwnerReadKey, vector<string>* pOutListIgnoredKey = nullptr,
+                              XMLFields::AcceptAttributeFunction pfnOtherSchema = nullptr );
         /** @brief 구조체 @p elementType 의 vector · deque · optional 칸을 원소마다 `readKeys` 로 읽습니다. @p fieldName 은 오류 글의 `<출처>.<키>` 입니다. */
         [[nodiscard]] static bool readStructSequence( const JSONValue& field, const TypeInfo& elementType, const ISequenceContainerWrapper& sequence, void* pContainer, string_view fieldName,
                                                       vector<string>* pOutListIgnoredKey );
@@ -198,22 +208,11 @@ namespace sw
                                                     vector<string>* pOutListIgnoredKey = nullptr );
 
         /**
-         * @brief 객체 @p object 의 키를 리플렉션 구조체(@p pInstance, @p typeInfo)에 엄격하게 읽습니다.
-         * @details 키 이름은 `XMLFields::getAttributeName` 규칙이다(`_bGenerateMips` → `generateMips`, `PROPERTY( Name = "clips" )` → `clips`).
-         *          적지 않은 칸은 형식의 기본값(@p pDefaults, 타입 지정 버전은 `TDef{}`)으로 되돌린다(`XMLFields::readProperties` 와 같은 규칙).
-         *          `PROPERTY( Required )` 칸이 빠지면 오류이고, 모르는 키 · 읽지 못한 값 · `Min`/`Max` 밖 값도 이름과 함께 오류다.
-         *          리플렉션 구조체 칸은 객체를 받아 같은 규칙으로 들어간다. 구조체의 `vector` · `deque` 칸은 객체 배열을 받아 원소마다 같은 규칙으로 들어가고, 오류 글 · 무시 목록에 `<키>[<번호>]` 를 싣는다.
-         *          구조체의 `map` 칸은 멤버 이름이 키(글 · 열거자 이름)인 객체를 받고 출처는 `<키>.<멤버>` 다. 구조체의 `optional` 칸은 객체를 받으며 null 은 값 없음이고, 덮어쓰기 읽기는 이미 있는 값 위에 얹는다. 벡터 · 색 칸(`float3` · `float4` · `quaternion`)은 글 `"1,2,3"`, 숫자 배열 `[1, 2, 3]`, 축 객체 `{"x":1,"y":2,"z":3}` 를 모두 받는다.
-         *          선언하지 않은 키는 열린 이름 목록(`ExtraAttributeList`)이 있으면 그 목록이 받고(글 · 수는 그 글, 배열 · 객체는 한 줄 JSON 글, 값 칸이 `RawJSONText` 이면 모두 원문), 공용 머리(`XMLFields::isCommonHeaderName`)는 늘 받는다.
-         * @return 오류가 하나도 없으면 true 입니다. 오류가 있어도 읽을 수 있는 칸은 채웁니다.
-         */
-        [[nodiscard]] static bool readProperties( const JSONValue& object, void* pInstance, const void* pDefaults, const TypeInfo& typeInfo, string_view sourceName );
-
-        /**
          * @brief `readProperties` 와 같되 적지 않은 칸은 @p pInstance 의 지금 값을 그대로 둡니다.
          * @details 지금 값이 계약인 곳만 쓴다: 부모 프리셋을 물려받은 규칙, 고른 규칙 위에 얹는 에셋별 덮어쓰기. 새 값을 읽는 곳은 `readProperties` 다.
          */
-        [[nodiscard]] static bool overlayProperties( const JSONValue& object, void* pInstance, const TypeInfo& typeInfo, string_view sourceName,
-                                                     XMLFields::AcceptAttributeFunction pfnOtherSchema = nullptr );
+        [[nodiscard]] FUNCTION( DevOnly )
+        static bool overlayPropertiesOfType( const JSONValue& object, void* pInstance, const TypeInfo& typeInfo, string_view sourceName,
+                                             XMLFields::AcceptAttributeFunction pfnOtherSchema = nullptr );
     };
 } // namespace sw

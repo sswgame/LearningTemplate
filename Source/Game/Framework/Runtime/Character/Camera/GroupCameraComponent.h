@@ -41,11 +41,10 @@ namespace sw
         void onTick( TickContext& context ) override;
 
     private:
-        friend struct GroupCameraComponentTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 틱 뒤 게임 스레드: 남의 폰 자리를 읽어 자기 카메라를 옮깁니다. */
         void follow();
         /** @brief 자리들의 수평 범위 가운데와 배율입니다. 자리가 없으면 없음입니다. */
+        FUNCTION( DevOnly )
         static optional<GroupFraming> computeFraming( const vector<float3>& listPosition, float32 freeExtent, float32 zoomPerMeter, float32 maxZoom );
 
     private:

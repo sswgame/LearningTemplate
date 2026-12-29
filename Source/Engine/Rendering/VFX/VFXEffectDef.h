@@ -481,10 +481,9 @@ namespace sw
         void validate( ValidationContext& context ) const;
 
     private:
-        friend struct VFXEmitterDefTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 모듈 표에 @p fieldName 칸의 줄이 있으면 true 입니다(테스트가 리플렉션 칸 목록과 맞춘다). */
-        [[nodiscard]] static bool hasModuleRow( string_view fieldName );
+        [[nodiscard]] FUNCTION( DevOnly )
+        static bool hasModuleRow( string_view fieldName );
     };
 
     /**

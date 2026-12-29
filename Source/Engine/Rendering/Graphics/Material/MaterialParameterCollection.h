@@ -77,9 +77,11 @@ namespace sw
      * @class MaterialParameterCollection
      * @brief 묶음 하나의 지금 값입니다. 값이 바뀌면 세대가 올라 묶은 머티리얼이 다음 동기화에 다시 패킹합니다.
      */
+    REFLECT( DevOnly )
     class SW_API MaterialParameterCollection
     {
     public:
+        REFLECT_BODY( DevOnly );
         /** @brief 같은 경로의 묶음을 나눠 받습니다(에셋 매니저의 `AssetCache<MaterialParameterCollectionCachePolicy>`). 처음이면 파일을 읽습니다. 읽지 못하면 오류를 남기고 nullptr 입니다. */
         [[nodiscard]] static shared_ptr<MaterialParameterCollection> load( const AssetID& assetID );
 
@@ -112,8 +114,6 @@ namespace sw
         [[nodiscard]] bool writeGlobals( MaterialGlobals& inoutGlobals ) const;
 
     private:
-        friend struct MaterialParameterCollectionTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         struct Entry
         {
             hashed_string      _name;
@@ -128,6 +128,7 @@ namespace sw
          * @brief 값 전체를 @p desc(다시 읽은 파일)로 바꾸고 세대를 올립니다. 런타임에 바꾼 값은 파일 값으로 돌아갑니다(파일이 정본이다 — 언리얼에서 묶음 에셋의 기본값을 고친 것과 같다).
          * @details 같은 객체를 고치므로 쥔 머티리얼이 새 객체를 찾지 않는다. 없어진 이름을 묶은 머티리얼은 다음 동기화에서 오류를 남긴다.
          */
+        FUNCTION( DevOnly )
         void replaceValues( const MaterialParameterCollectionDef& desc );
 
     private:

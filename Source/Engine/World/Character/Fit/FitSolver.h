@@ -24,6 +24,8 @@
 #include "Engine/World/Character/Fit/IFitOperator.h"
 #include "Engine/World/Character/Fit/SurfaceBVH.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw
 {
     struct AppearanceGeometry;
@@ -140,9 +142,11 @@ namespace sw
     };
 
     /** @brief 피팅 관리자입니다. 연산 레지스트리를 가지고(기본 연산 넷이 등록되어 있습니다), 테이블과 입력을 받아 결과를 냅니다. */
+    REFLECT( DevOnly )
     class SW_API FitSolver
     {
     public:
+        REFLECT_BODY( DevOnly );
         FitSolver();
 
         /** @brief 연산 레지스트리입니다(읽기). */
@@ -155,12 +159,11 @@ namespace sw
         bool solve( const FitTables& tables, const FitInput& input, FitResult& outResult ) const;
 
     private:
-        friend struct FitSolverTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         [[nodiscard]] bool prepareState( const FitTables& tables, const FitInput& input, FitSolveState& outState, FitReport& outReport ) const;
         void               runPhase( FitPhase phase, const FitTables& tables, FitSolveState& state ) const;
 
     private:
+        PROPERTY( NoSave )
         FitOperatorRegistry _operatorRegistry;
     };
 } // namespace sw

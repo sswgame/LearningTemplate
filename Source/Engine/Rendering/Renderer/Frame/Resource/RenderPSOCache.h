@@ -21,6 +21,8 @@
 #include "Engine/Rendering/Graphics/View/RenderViewMode.h"
 #include "Engine/Rendering/Renderer/Pipeline/RenderGraphPassDesc.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw
 {
     class IRHIDevice;
@@ -35,9 +37,11 @@ namespace sw
      * @class RenderPSOCache
      * @brief PSO 와 레이아웃의 소유자입니다. 해제 순서와 뮤텍스가 여기 한 곳에 있습니다.
      */
+    REFLECT( DevOnly )
     class SW_API RenderPSOCache
     {
     public:
+        REFLECT_BODY( DevOnly );
         /**
          * @struct MaterialPSOEntry
          * @brief (패스, 머티리얼 퍼뮤테이션, 뷰 모드) 하나에 대응하는 PSO 와 그 준비 상태입니다. 값은 `makeBuilding` · `ready` · `makeFailed` 로만 만듭니다.
@@ -243,16 +247,16 @@ namespace sw
         uint32 releaseMaterialPSOs( IRHIDevice* pDevice );
 
     private:
-        friend struct RenderPSOCacheTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 그 키의 항목이 어떤 상태로든(`Pending` · `Ready` · `Failed`) 이미 있는지 반환합니다. */
         bool hasMaterialPSO( const MaterialPSOKey& key ) const;
         /** @brief 디바이스가 이미 사라졌을 때 부릅니다. 핸들만 잊습니다. */
         void clearAll();
         /** @brief 레이아웃 없이 desc 만 핸들에 적습니다 — 어느 셰이더로 만들었는지 `invalidatePSOsUsingShader` 가 알게 한다(레이아웃이 필요 없는 테스트 장치). 0 핸들은 무시합니다. */
+        FUNCTION( DevOnly )
         void registerDesc( RHIPipelineStateHandle pso, const RHIPipelineStateDesc& desc );
         /** @brief 빌더 줄에 있거나 만드는 중인 작업 수입니다(계측). */
-        [[nodiscard]] uint32 getPendingMaterialPSOBuilds() const;
+        [[nodiscard]] FUNCTION( DevOnly )
+        uint32 getPendingMaterialPSOBuilds() const;
 
     private:
         struct Impl;

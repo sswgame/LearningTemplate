@@ -25,18 +25,7 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Rendering/Graphics/RHI/FakeRHIDevice.h"
 #include "Unit/Engine/Rendering/Graphics/Texture/Texture2DTestAccess.h"
-
-namespace sw
-{
-    /** @struct TextureFormatFamilyTestAccess @brief `TextureFormatFamily` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct TextureFormatFamilyTestAccess
-    {
-        static bool                       tryResolveTarget( const TextureFormatSettings& settings, string_view targetName, vector<TextureFormatFamily>& outListFamily ) { return TextureFormatFamily::tryResolveTarget( settings, targetName, outListFamily ); }
-        static string                     findPlatformTarget( const TextureFormatSettings& settings, string_view platformName ) { return TextureFormatFamily::findPlatformTarget( settings, platformName ); }
-        static bool                       tryResolveCookFamilies( const TextureFormatSettings& settings, vector<TextureFormatFamily>& outListFamily ) { return TextureFormatFamily::tryResolveCookFamilies( settings, outListFamily ); }
-        static const TextureFormatFamily* selectFamily( const vector<TextureFormatFamily>& listFamily, const IRHIDevice& device ) { return TextureFormatFamily::selectFamily( listFamily, device ); }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestTextureFormatFamily )
 
@@ -44,6 +33,20 @@ using namespace sw;
 
 namespace
 {
+    /** @struct TextureFormatFamilyTestAccess @brief `TextureFormatFamily` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct TextureFormatFamilyTestAccess
+    {
+        static constexpr const utf8* kTryResolveTarget = "tryResolveTarget";
+        static constexpr const utf8* kFindPlatformTarget = "findPlatformTarget";
+        static constexpr const utf8* kTryResolveCookFamilies = "tryResolveCookFamilies";
+        static constexpr const utf8* kSelectFamily = "selectFamily";
+
+        static bool                       tryResolveTarget( const TextureFormatSettings& settings, string_view targetName, vector<TextureFormatFamily>& outListFamily ) { return test::ReflectedMethod<bool( const TextureFormatSettings&, string_view, vector<TextureFormatFamily>& )>::callStatic<TextureFormatFamily>( kTryResolveTarget, settings, targetName, outListFamily ); }
+        static string                     findPlatformTarget( const TextureFormatSettings& settings, string_view platformName ) { return test::ReflectedMethod<string( const TextureFormatSettings&, string_view )>::callStatic<TextureFormatFamily>( kFindPlatformTarget, settings, platformName ); }
+        static bool                       tryResolveCookFamilies( const TextureFormatSettings& settings, vector<TextureFormatFamily>& outListFamily ) { return test::ReflectedMethod<bool( const TextureFormatSettings&, vector<TextureFormatFamily>& )>::callStatic<TextureFormatFamily>( kTryResolveCookFamilies, settings, outListFamily ); }
+        static const TextureFormatFamily* selectFamily( const vector<TextureFormatFamily>& listFamily, const IRHIDevice& device ) { return test::ReflectedMethod<const TextureFormatFamily*( const vector<TextureFormatFamily>&, const IRHIDevice& )>::callStatic<TextureFormatFamily>( kSelectFamily, listFamily, device ); }
+    };
+
     struct TextureFormatSelectionTestUtil
     {
         /** @brief 묶음 둘(BC 는 접미사 없음, ASTC)과 대상 하나의 표입니다. */

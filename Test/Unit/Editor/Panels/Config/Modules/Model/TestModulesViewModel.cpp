@@ -13,19 +13,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/System/Module/ModuleCatalogTestAccess.h"
-
-namespace sw::editor
-{
-    /** @struct ModulesViewModelTestAccess @brief `ModulesViewModel` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct ModulesViewModelTestAccess
-    {
-        static uint32 getShownRebuildCount( const ModulesViewModel& self ) { return self._shownRebuildCount; }
-        static string findInactiveReason( const ModulesViewModel& self, const string& name ) { return self.findInactiveReason( name ); }
-        static bool   matchesStateFilter( const ModulesViewModel& self, bool bActive ) { return self.matchesStateFilter( bActive ); }
-        static void   showPreview( ModulesViewModel& self, const string& moduleName, bool bEnabled, const ModuleCatalog& after ) { self.showPreview( moduleName, bEnabled, after ); }
-        static void   applyPendingTo( ModulesViewModel& self, const AbsolutePath& path ) { self.applyPendingTo( path ); }
-    };
-} // namespace sw::editor
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestModulesViewModel )
 
@@ -34,6 +23,22 @@ using namespace sw::editor;
 
 namespace
 {
+    /** @struct ModulesViewModelTestAccess @brief `ModulesViewModel` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct ModulesViewModelTestAccess
+    {
+        static constexpr const utf8* kShownRebuildCountField = "_shownRebuildCount";
+        static constexpr const utf8* kFindInactiveReason = "findInactiveReason";
+        static constexpr const utf8* kMatchesStateFilter = "matchesStateFilter";
+        static constexpr const utf8* kShowPreview = "showPreview";
+        static constexpr const utf8* kApplyPendingTo = "applyPendingTo";
+
+        static uint32 getShownRebuildCount( const ModulesViewModel& self ) { return test::ReflectedFieldRead::read<uint32>( self, kShownRebuildCountField ); }
+        static string findInactiveReason( const ModulesViewModel& self, const string& name ) { return test::ReflectedMethod<string( const string& )>::call( self, kFindInactiveReason, name ); }
+        static bool   matchesStateFilter( const ModulesViewModel& self, bool bActive ) { return test::ReflectedMethod<bool( bool )>::call( self, kMatchesStateFilter, bActive ); }
+        static void   showPreview( ModulesViewModel& self, const string& moduleName, bool bEnabled, const ModuleCatalog& after ) { test::ReflectedMethod<void( const string&, bool, const ModuleCatalog& )>::call( self, kShowPreview, moduleName, bEnabled, after ); }
+        static void   applyPendingTo( ModulesViewModel& self, const AbsolutePath& path ) { test::ReflectedMethod<void( const AbsolutePath& )>::call( self, kApplyPendingTo, path ); }
+    };
+
     /**
      * @brief 모듈 표 글을 읽습니다. 프로젝트 + 켜진 키트 둘(`Game_Child` 가 `Game_Base` 에 의존) + 기본 꺼짐입니다.
      * @details 프로젝트 매니페스트 쓰기는 `applyPendingTo` 로 케이스 폴더에만 한다. `applyPending` 은 소스 트리를 고치므로 부르지 않는다.

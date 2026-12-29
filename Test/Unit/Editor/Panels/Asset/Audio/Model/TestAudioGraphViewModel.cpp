@@ -9,24 +9,32 @@
 #include "Foundation/Reflection/ReflectionValidation.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Foundation/Reflection/ValidationContextTestAccess.h"
-
-namespace sw::editor
-{
-    /** @struct AudioGraphViewModelTestAccess @brief `AudioGraphViewModel` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct AudioGraphViewModelTestAccess
-    {
-        static optional<uint32>      findNodeIndexByID( const AudioGraphViewModel& self, uint32 nodeID ) { return self.findNodeIndexByID( nodeID ); }
-        static bool                  connect( AudioGraphDef& inoutDef, uint32 fromIndex, uint32 toIndex ) { return AudioGraphViewModel::connect( inoutDef, fromIndex, toIndex ); }
-        static bool                  addNode( AudioGraphDef& inoutDef, AudioGraphNodeType type, const float2& canvasPosition, uint32& outNodeIndex ) { return AudioGraphViewModel::addNode( inoutDef, type, canvasPosition, outNodeIndex ); }
-        static vector<hashed_string> duplicateNodes( AudioGraphDef& inoutDef, const vector<hashed_string>& listName, const float2& offset ) { return AudioGraphViewModel::duplicateNodes( inoutDef, listName, offset ); }
-        static bool                  layoutIfUnplaced( AudioGraphDef& inoutDef ) { return AudioGraphViewModel::layoutIfUnplaced( inoutDef ); }
-    };
-} // namespace sw::editor
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestAudioGraphViewModel )
 
 using namespace sw;
 using namespace sw::editor;
+
+namespace
+{
+    /** @struct AudioGraphViewModelTestAccess @brief `AudioGraphViewModel` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct AudioGraphViewModelTestAccess
+    {
+        static constexpr const utf8* kAddNodeTo = "addNodeTo";
+        static constexpr const utf8* kDuplicateNodesIn = "duplicateNodesIn";
+
+        static constexpr const utf8* kFindNodeIndexByID = "findNodeIndexByID";
+        static constexpr const utf8* kConnect = "connect";
+        static constexpr const utf8* kLayoutIfUnplaced = "layoutIfUnplaced";
+
+        static optional<uint32>      findNodeIndexByID( const AudioGraphViewModel& self, uint32 nodeID ) { return test::ReflectedMethod<optional<uint32>( uint32 )>::call( self, kFindNodeIndexByID, nodeID ); }
+        static bool                  connect( AudioGraphDef& inoutDef, uint32 fromIndex, uint32 toIndex ) { return test::ReflectedMethod<bool( AudioGraphDef&, uint32, uint32 )>::callStatic<AudioGraphViewModel>( kConnect, inoutDef, fromIndex, toIndex ); }
+        static bool                  addNode( AudioGraphDef& inoutDef, AudioGraphNodeType type, const float2& canvasPosition, uint32& outNodeIndex ) { return test::ReflectedMethod<bool( AudioGraphDef&, AudioGraphNodeType, const float2&, uint32& )>::callStatic<AudioGraphViewModel>( kAddNodeTo, inoutDef, type, canvasPosition, outNodeIndex ); }
+        static vector<hashed_string> duplicateNodes( AudioGraphDef& inoutDef, const vector<hashed_string>& listName, const float2& offset ) { return test::ReflectedMethod<vector<hashed_string>( AudioGraphDef&, const vector<hashed_string>&, const float2& )>::callStatic<AudioGraphViewModel>( kDuplicateNodesIn, inoutDef, listName, offset ); }
+        static bool                  layoutIfUnplaced( AudioGraphDef& inoutDef ) { return test::ReflectedMethod<bool( AudioGraphDef& )>::callStatic<AudioGraphViewModel>( kLayoutIfUnplaced, inoutDef ); }
+    };
+} // namespace
 
 /** @brief [AudioGraphViewModelTest] 노드 넣기 한 번은 알림 한 번이고 이름은 "Add Audio Graph Node" 다. 고친 것이 없으면 알리지 않는다 */
 SW_TEST_CASE( AudioGraphViewModelTest, AddNodeNotifiesOnceWithItsName )

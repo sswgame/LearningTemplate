@@ -28,15 +28,19 @@
 #include "Game/Framework/Runtime/Online/Cache/Server/ICacheStore.h"
 #include "Game/Framework/Runtime/Online/Service/PendingRequestTable.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw
 {
     /**
      * @class CacheStoreRouter
      * @brief 캐시 프런트의 답과 메시지를 요청 id 와 채널로 나눠 줍니다.
      */
+    REFLECT( DevOnly )
     class SW_GAME_API CacheStoreRouter
     {
     public:
+        REFLECT_BODY( DevOnly );
         using MessageDelegate = Delegate<void( const CacheMessage& )>;
 
         CacheStoreRouter();
@@ -89,8 +93,6 @@ namespace sw
         ICacheStore* getStore() const { return _pStore; }
 
     private:
-        friend struct CacheStoreRouterTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         struct ChannelSubscriber
         {
             string          _channel{};
@@ -104,10 +106,11 @@ namespace sw
         void releaseSubscription( uint64 id );
 
     private:
-        vector<CacheReply>                      _listReplyScratch;
-        vector<CacheMessage>                    _listMessageScratch;
-        vector<MessageDelegate>                 _listDispatchScratch;
-        vector<ChannelSubscriber>               _listSubscriber;
+        vector<CacheReply>        _listReplyScratch;
+        vector<CacheMessage>      _listMessageScratch;
+        vector<MessageDelegate>   _listDispatchScratch;
+        vector<ChannelSubscriber> _listSubscriber;
+        PROPERTY( NoSave )
         PendingRequestTable<uint64, CacheReply> _replies; ///< 답을 기다리는 요청(주인 몫의 번호가 주인이다)
         ICacheStore*                            _pStore;
         IDAllocator<uint64>                     _subscriptionIDAllocator;

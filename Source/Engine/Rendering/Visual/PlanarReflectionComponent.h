@@ -47,14 +47,13 @@ namespace sw
         void setMirrorObject( GameObjectHandle mirror ) { _mirrorObject = mirror; }
 
     private:
-        friend struct PlanarReflectionComponentTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /**
          * @brief 거울 월드 행렬과 보는 눈으로 반사 카메라를 구합니다(순수 함수 — 테스트가 직접 부릅니다).
          * @param mirrorWorld 내장 도형 "Sprite" 거울의 월드 행렬(X · Y 축 길이가 거울의 너비 · 높이)
          * @param viewerEye   보는 눈(같은 좌표계)
          * @return 눈이 거울 평면에 붙었거나 거울 크기가 0 이면 값이 없다
          */
+        FUNCTION( DevOnly )
         static optional<CameraWindowView> computeView( const float4x4& mirrorWorld, const float3& viewerEye );
 
     private:

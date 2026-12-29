@@ -85,8 +85,6 @@ namespace sw
         void onOwnerActiveInHierarchyChanged() override;
 
     private:
-        friend struct HealthBarComponentTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 시작 비율입니다 — 같은 오브젝트의 체력 원천이 체력을 가지면 그 비율, 아니면 시작할 때 저장된 칸(`_spawnRatio`)입니다. */
         float32 readStartRatio() const;
         /** @brief 틱 직후(트랜스폼 적용 뒤) 게임 스레드에서 막대 값을 넣게 합니다. 틱 밖이면 바로 넣습니다. */
@@ -101,10 +99,13 @@ namespace sw
          *          게임 스레드(틱 밖이나 틱 직후 큐)에서 불러야 한다. 다른 오브젝트의 병렬 틱에서 부르면 이 컴포넌트의 틱과 같은 필드를 쓰게 된다.
          *          데미지는 `deferPostTick` 으로 오므로 보통은 문제가 없다.
          */
+        FUNCTION( DevOnly )
         void setTargetRatio( float32 ratio );
         /** @brief 참, 채움, 흔적 셋을 한꺼번에 @p ratio 로 둡니다. 흔적 없이 바로 그 길이가 되며, 스폰과 부활에 씁니다. */
+        FUNCTION( DevOnly )
         void resetRatio( float32 ratio );
         /** @brief 바를 보이거나 숨깁니다. 보통 처음 맞을 때 켭니다. */
+        FUNCTION( DevOnly )
         void setVisible( bool bVisible );
 
     private:

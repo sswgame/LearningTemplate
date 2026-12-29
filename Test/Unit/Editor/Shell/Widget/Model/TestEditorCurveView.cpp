@@ -7,15 +7,7 @@
 #include "Engine/Data/Curve/FloatCurve.h"
 
 #include "Framework/TestCaseRegistration.h"
-
-namespace sw::editor
-{
-    /** @struct EditorCurveViewTestAccess @brief `EditorCurveView` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct EditorCurveViewTestAccess
-    {
-        static bool tryComputeValueRange( const FloatCurve& curve, float32& outMin, float32& outMax ) { return EditorCurveView::tryComputeValueRange( curve, outMin, outMax ); }
-    };
-} // namespace sw::editor
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestEditorCurveView )
 
@@ -24,6 +16,14 @@ using namespace sw::editor;
 
 namespace
 {
+    /** @struct EditorCurveViewTestAccess @brief `EditorCurveView` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct EditorCurveViewTestAccess
+    {
+        static constexpr const utf8* kTryComputeValueRange = "tryComputeValueRange";
+
+        static bool tryComputeValueRange( const FloatCurve& curve, float32& outMin, float32& outMax ) { return test::ReflectedMethod<bool( const FloatCurve&, float32&, float32& )>::callStatic<EditorCurveView>( kTryComputeValueRange, curve, outMin, outMax ); }
+    };
+
     struct EditorCurveViewTestInternal
     {
         static constexpr float32 kTolerance = MathUtil::kLooseEpsilon;

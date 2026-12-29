@@ -191,9 +191,7 @@ namespace sw
         /** @brief 앞 프레임이 슬롯 수를 쟀는지입니다. 재기 전의 프레임은 병렬로 기록하지 않는다(예약할 바닥값이 없다 — 직렬 기록이 늘리며 잰다). */
         bool hasMeasuredFrame() const { return _bMeasuredFrame != 0; }
 
-    private:
-        friend struct EngineConstantRingTestAccess; ///< 테스트만 비공개 멤버를 본다
-
+    public:
         /** @brief 한 프레임이 쓰는 덩어리 묶음입니다. 덩어리 버퍼와, 그것을 자른 슬롯(구간 · 디스크립터)이다. */
         struct FrameSlots
         {
@@ -201,6 +199,7 @@ namespace sw
             vector<Slot>            _listSlot;
         };
 
+    private:
         /** @brief @p frameSlots 에 덩어리를 하나 더 붙입니다. 버퍼나 디스크립터를 못 만들면 만든 것을 되돌리고 false 입니다. */
         static bool appendChunk( IRHIDevice* pDevice, FrameSlots& frameSlots );
         /** @brief 이번 묶음이 @p ticket 번 슬롯을 갖도록 덩어리를 붙입니다. 병렬 기록 중이거나 덩어리를 못 만들면 멈춥니다(건너뛸 길이 없다). */
@@ -212,12 +211,15 @@ namespace sw
          * @details 버퍼 생성과 bindless 등록은 레지스트리를 바꾸므로 병렬 기록 중에는 할 수 없습니다
          *          (IRHIDevice::setParallelRecording). 묶음이 여럿이면 모두 같은 수로 키운다.
          */
+        FUNCTION( DevOnly )
         void ensureCapacity( IRHIDevice* pDevice, uint32 needed );
 
     private:
-        FrameSlots     _arrFrameSlots[constant::render::kMaxFrameCountInFlight];
-        IRHIDevice*    _pDevice;            ///< `initialize` 의 장치. 기록 중 늘리기 · `reserveForRecording` 이 쓴다
-        uint32         _frameSlotsCount;    ///< 돌려 쓰는 묶음 수(구간 쓰기가 그 자리에 가는 백엔드만 비행 중 프레임 수)
+        PROPERTY( NoSave )
+        array<FrameSlots, constant::render::kMaxFrameCountInFlight> _arrFrameSlots;
+        IRHIDevice*                                                 _pDevice;         ///< `initialize` 의 장치. 기록 중 늘리기 · `reserveForRecording` 이 쓴다
+        uint32                                                      _frameSlotsCount; ///< 돌려 쓰는 묶음 수(구간 쓰기가 그 자리에 가는 백엔드만 비행 중 프레임 수)
+        PROPERTY( NoSave )
         uint32         _currentFrameSlots;  ///< 이번 프레임의 묶음
         uint8          _bMeasuredFrame : 1; ///< 앞 프레임이 슬롯을 받았다(`beginFrame` 이 최고 수위로 정한다)
         atomic<uint32> _cursor;

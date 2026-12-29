@@ -14,6 +14,8 @@
 #include "Core/Subsystem/Subsystem.h"
 #include "Core/Subsystem/SubsystemSlot.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw
 {
     struct AssetIdentityRules;
@@ -24,9 +26,11 @@ namespace sw
      * @class EngineDefaultAssetsSubsystem
      * @brief 엔진 데이터와 엔진 문화권 · 문자열, 엔진 기본 설정 표를 올리는 서브시스템입니다.
      */
+    REFLECT( DevOnly )
     class SW_API EngineDefaultAssetsSubsystem : public Subsystem
     {
     public:
+        REFLECT_BODY( DevOnly );
         /** @brief 서브시스템 이름입니다(다른 선언의 의존 칸이 이 상수를 가리킨다). */
         SW_SUBSYSTEM_NAME( "EngineDefaultAssets", MemoryTag::Asset );
 
@@ -77,14 +81,13 @@ namespace sw
         };
 
     private:
-        friend struct EngineDefaultAssetsSubsystemTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 건 기본 설정을 모두 칸에서 떼고 놓습니다. */
         void releaseAllDefaultSettings();
 
     private:
         unique_ptr<EngineDefaultAssets> _defaultAssets;
-        vector<LoadedSettings>          _listLoadedSettings;
+        PROPERTY( NoSave )
+        vector<LoadedSettings> _listLoadedSettings;
 
         // 게임 프레임워크도 기동 설정(캐릭터 LOD 표)을 읽어 게임 모듈에 보인다.
         SW_SUBSYSTEM_SLOT( EngineDefaultAssetsSubsystem, Required, GameVisible );

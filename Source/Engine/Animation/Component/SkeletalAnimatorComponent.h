@@ -328,8 +328,6 @@ namespace sw
         const AnimationClip* findClip( const hashed_string& name ) const;
 
     private:
-        friend struct SkeletalAnimatorComponentTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         // 유닛 단계 작업의 훅(`AnimationPhaseTaskTable`, `linkToUnit` 이 표를 짓는다). 상태 기계의 클립 해석은 `SkeletalAnimatorClipSource` 가 따로 맡는다.
         AnimationPoseAccess getPoseAccess() const { return AnimationPoseAccess::Writes; }
         void                runAnimationPhase( AnimationPhase phase, SkeletalMeshComponent& skeletalMesh, const AnimationFrameContext& context );
@@ -614,6 +612,7 @@ namespace sw
          */
         bool describeSharedPose( AnimationSharedPoseRequest& outRequest ) const;
         /** @brief 시작 때 요청한 클립을 그 자리에서 기다려(같은 로드 블록, 이 스레드가 돕는다) 마무리합니다. 테스트 · 에디터 미리보기처럼 이번 프레임에 포즈가 필요할 때 부릅니다. */
+        FUNCTION( DevOnly )
         void waitForAnimationAssets();
 
     private:

@@ -8,19 +8,22 @@
 #include "Game/Framework/Runtime/Gameplay/Dialogue/DialogueCameraComponent.h"
 
 #include "Framework/TestCaseRegistration.h"
-
-namespace sw
-{
-    /** @struct DialogueCameraComponentTestAccess @brief `DialogueCameraComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct DialogueCameraComponentTestAccess
-    {
-        static bool tryComputeShot( const DialogueCameraComponent& self, const float3& speakerHead, const float3& listenerHead, float3& inoutSide, CameraViewOverride& outShot ) { return self.tryComputeShot( speakerHead, listenerHead, inoutSide, outShot ); }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestDialogueCamera )
 
 using namespace sw;
+
+namespace
+{
+    /** @struct DialogueCameraComponentTestAccess @brief `DialogueCameraComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct DialogueCameraComponentTestAccess
+    {
+        static constexpr const utf8* kTryComputeShot = "tryComputeShot";
+
+        static bool tryComputeShot( const DialogueCameraComponent& self, const float3& speakerHead, const float3& listenerHead, float3& inoutSide, CameraViewOverride& outShot ) { return test::ReflectedMethod<bool( const float3&, const float3&, float3&, CameraViewOverride& )>::call( self, kTryComputeShot, speakerHead, listenerHead, inoutSide, outShot ); }
+    };
+} // namespace
 
 /** @brief [DialogueCameraTest] 첫 샷은 보던 쪽에서, 되받는 샷도 같은 쪽에서 화자를 본다. 머리가 겹치면 샷이 없다 */
 SW_TEST_CASE( DialogueCameraTest, ShotKeepsOneSideOfTheLine )

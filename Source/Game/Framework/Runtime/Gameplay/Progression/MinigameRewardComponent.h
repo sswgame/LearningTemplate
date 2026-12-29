@@ -118,8 +118,6 @@ namespace sw
         const DevCounter& getAppliedCount() const { return _appliedCount; }
 
     private:
-        friend struct MinigameRewardComponentTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 흐름의 결과 알림입니다(`applyResult` 로 넘긴다 — 실패는 그 안에서 알렸다). */
         void onMinigameFinished( const MinigameResult& result );
         /** @brief 이펙트 하나를 같은 오브젝트의 어빌리티 시스템에 겁니다. 걸지 못하면 오류를 남기고 false 입니다. */
@@ -134,7 +132,8 @@ namespace sw
          * @return 모든 보상을 주었으면 true 입니다. 어느 표에도 없는 이름, 없는 받는 쪽(어빌리티 시스템 · 지갑 · 열린 평판 · 열린 일지), 카탈로그에 없는 이펙트 · 대상 태그에 막힌 이펙트 · 0 이하의 통화가 있으면
          *         그것마다 오류를 남기고 false 다(다른 보상은 그대로 준다 — 하나의 오류가 다른 보상을 지우지 않는다). 쌓인 합으로 온 값은 더 줄 것이 없으면 건너뛰고, 하나도 주지 못했으면 다음 결과에서 다시 준다.
          */
-        [[nodiscard]] bool applyResult( const MinigameResult& result );
+        [[nodiscard]] FUNCTION( DevOnly )
+        bool applyResult( const MinigameResult& result );
 
     private:
         PROPERTY( Category = "Reward", DisplayName = "Effects", Tooltip = "Result value name to effect on this object; a value missing from every table is an error" )

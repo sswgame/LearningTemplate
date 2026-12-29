@@ -32,6 +32,8 @@
 #include "Engine/UI/WidgetTree/Widget.h"
 #include "Engine/UI/WidgetTree/WidgetGeometry.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw
 {
     class FontSubsystem;
@@ -87,9 +89,11 @@ namespace sw
      *          알림 `UINotificationSubsystem` · 자막 `UISubtitleSubsystem` · 툴팁 `UITooltipSubsystem` · 접근성 `UIAccessibilitySubsystem` ·
      *          위젯 컴포넌트(화면 마커 · World 위젯) `UIWidgetComponentSubsystem` · 오프스크린 화면 `UIOffscreenScreensSubsystem`.
      */
+    REFLECT( DevOnly )
     class SW_API UISubsystem final : public Subsystem
     {
     public:
+        REFLECT_BODY( DevOnly );
         static constexpr SubsystemSimulationState kSimulationState = SubsystemSimulationState::presentation(); ///< 키에 싣지 않는다: 화면
         UISubsystem();
         ~UISubsystem() override;
@@ -287,9 +291,8 @@ namespace sw
         string makeLayoutDump() const;
 
     private:
-        friend struct UISubsystemTestAccess; ///< 테스트만 비공개 멤버를 본다
-        friend class UIOwnedScreen;          ///< 소유한 화면을 닫는다(`ownScreen`)
-        friend class UIScreen;               ///< 자기를 닫는다(`UIScreen::close`)
+        friend class UIOwnedScreen; ///< 소유한 화면을 닫는다(`ownScreen`)
+        friend class UIScreen;      ///< 자기를 닫는다(`UIScreen::close`)
 
         /** @brief 모듈 내림 알림(`ModulePhase::Unloading`)을 받아 `closeScreensOfModule` 을 부릅니다. */
         void onModuleUnloadingNotification( string_view moduleName ) { (void)closeScreensOfModule( moduleName ); }
@@ -388,24 +391,29 @@ namespace sw
          * @param uiInputMapPath UI 액션 맵 에셋(`engine/input/actions/ui.input.xml`)입니다. 비우면 UI 액션이 없습니다(포인터만 동작).
          * @return 액션 맵을 지정했는데 읽지 못하면 false 입니다.
          */
-        [[nodiscard]] bool initialize( InputSubsystem& inputManager, FontSubsystem* pFontSubsystem, const AssetID& assetID = {} );
+        [[nodiscard]] FUNCTION( DevOnly )
+        bool initialize( InputSubsystem& inputManager, FontSubsystem* pFontSubsystem, const AssetID& assetID = {} );
         /** @brief 화면을 모두 즉시 닫고 입력을 놓습니다. 걸어 둔 게임 정지 요청도 해제합니다. */
+        FUNCTION( DevOnly )
         void shutdown();
         /**
          * @brief 레이아웃까지 처리하고 그리기를 태스크로 띄웁니다(워커가 없으면 그 자리에서 칠한다). 게임 콜백(화면 틱 · 바인딩 · 마커 · `onUpdateAfterLayout`)은 띄우기 전에 부른 스레드에서 돕니다.
          * @details 그리기가 도는 동안 화면 트리 · 글리프 캐시 · 그리기 목록은 그리기의 것이다. 그동안 도는 일은 씬 패킷 짓기다. 화면 · 그리기 결과를 내주거나 고치는 함수는 스스로 기다린다.
          */
+        FUNCTION( DevOnly )
         void beginUpdate( RealSeconds unscaledDeltaTime, const UIViewport& viewport );
         /**
          * @brief 화면(로딩, HUD, 메뉴) 그리기와 포인터 입력을 막거나 해제합니다. 화면 상태(스택, 포커스)는 그대로이고, 오프스크린 미리보기는 계속 그립니다.
          * @details 게임 update 가 돌지 않는 동안(에디터 멈춤, Simulate) 호스트가 켠다. 그 화면을 닫을 게임 코드가 돌지 않으므로, 그리면 편집 화면을 덮은 채 남기 때문이다
          *          (언리얼 에디터 뷰포트도 PIE 전에는 UMG 위젯이 없다).
          */
+        FUNCTION( DevOnly )
         void setOnScreenSuppressed( bool bSuppressed ) { _bOnScreenSuppressed = bSuppressed ? SW_TRUE : SW_FALSE; }
         /**
          * @brief 물리 화면 크기로 이번 프레임의 UI 뷰포트를 만듭니다. 배율은 규칙 × gv_uiScale(설정이 켜면 × 창 배율)이고, 안전 영역은 gv_uiSafeZone 입니다.
          * @param contentScale 창의 OS 배율입니다(`GenericWindow::getContentScale`).
          */
+        FUNCTION( DevOnly )
         UIViewport computeViewport( const float2& physicalSize, float32 contentScale, const float4& platformSafeInsets ) const;
 
     private:

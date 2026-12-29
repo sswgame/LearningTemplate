@@ -16,6 +16,8 @@
 
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw::editor
 {
     class AssetWriter;
@@ -36,9 +38,11 @@ namespace sw::editor
     };
 
     /** @class BodyDataEditModel @brief 파일 머리말 참고. */
+    REFLECT( DevOnly )
     class BodyDataEditModel
     {
     public:
+        REFLECT_BODY( DevOnly );
         using InteractionDelegate = EditorDocumentState<string>::InteractionDelegate;
 
         /**
@@ -77,8 +81,6 @@ namespace sw::editor
         // 되돌리기는 창 스택의 undo · redo 하나다(Ctrl+Z · History 창 · 단추). 모델에 두면 창 스택 맨 위(다른 파일의 편집일 수 있다)를 되돌린다.
 
     private:
-        friend struct BodyDataEditModelTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 경로 원소입니다. @p bCreate 면 없는 칸을 만들며 걷는다(문서를 고친다 — 부르는 쪽이 기록한다). */
         XMLNode findElement( vector_reference<const BodyDataElementKey> path, bool bCreate ) const;
         /** @brief 편집 창구로 @p mutate(문서 원소를 고친다)를 부르고 글을 낡음으로 둡니다. 부르는 쪽이 바뀔 것을 먼저 가렸다. */
@@ -87,11 +89,13 @@ namespace sw::editor
         /** @brief 글 @p text 로 문서를 다시 읽습니다(되돌리기 · 다시 하기). */
         [[nodiscard]] bool reparse( const string& text );
         /** @brief 글 @p text 를 문서로 엽니다(기록을 비우고 "저장된 상태" 로 맞춘다). 읽지 못하면 false 이고 이유는 `getError` 입니다. @p diskPath 는 저장할 곳(비면 저장하지 않는다). */
-        [[nodiscard]] bool openText( string_view text, const DiskPath& diskPath );
+        [[nodiscard]] FUNCTION( DevOnly )
+        bool openText( string_view text, const DiskPath& diskPath );
         /**
          * @brief 글이 낡았으면 문서를 글로 굳히고 지금 문서의 글을 돌려줍니다. 스냅숏 · 저장도 이것을 부른다.
          * @details 끄는 구간(슬라이더)은 프레임마다 고치지만 글은 단계를 올릴 때 한 번만 있으면 된다. 편집마다 굳히면 끄는 동안 프레임마다 파일 전체를 쓴다.
          */
+        FUNCTION( DevOnly )
         const string& syncText();
 
     private:

@@ -17,26 +17,32 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Foundation/Network/Security/FakeNetSecurityProvider.h"
 #include "Unit/Game/Framework/Runtime/Base/Save/Local/ImmediateLocalStore.h"
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
-namespace sw
+SW_TEST_FILE_BEGIN( TestContentRules )
+
+using namespace sw;
+
+namespace
 {
     /** @struct ContentRatingSubsystemTestAccess @brief `ContentRatingSubsystem` 의 비공개 함수와 값을 테스트에 엽니다. */
     struct ContentRatingSubsystemTestAccess
     {
-        static bool maskWords( string& inoutText, const vector<ContentProfanityWord>& listWord ) { return ContentRatingSubsystem::maskWords( inoutText, listWord ); }
+        static constexpr const utf8* kMaskWords = "maskWords";
+
+        static bool maskWords( string& inoutText, const vector<ContentProfanityWord>& listWord ) { return test::ReflectedMethod<bool( string&, const vector<ContentProfanityWord>& )>::callStatic<ContentRatingSubsystem>( kMaskWords, inoutText, listWord ); }
     };
 
     /** @struct ContentAgeProfileTestAccess @brief `ContentAgeProfile` 의 비공개 함수와 값을 테스트에 엽니다. */
     struct ContentAgeProfileTestAccess
     {
-        static int32 computeAge( int32 birthYear, int32 birthMonth, const CalendarDate& today ) { return ContentAgeProfile::computeAge( birthYear, birthMonth, today ); }
-        static int32 findBand( const vector<ContentAgeBand>& listBand, int32 age ) { return ContentAgeProfile::findBand( listBand, age ); }
+        static constexpr const utf8* kComputeAge = "computeAge";
+        static constexpr const utf8* kFindBand = "findBand";
+
+        static int32 computeAge( int32 birthYear, int32 birthMonth, const CalendarDate& today ) { return test::ReflectedMethod<int32( int32, int32, const CalendarDate& )>::callStatic<ContentAgeProfile>( kComputeAge, birthYear, birthMonth, today ); }
+        static int32 findBand( const vector<ContentAgeBand>& listBand, int32 age ) { return test::ReflectedMethod<int32( const vector<ContentAgeBand>&, int32 )>::callStatic<ContentAgeProfile>( kFindBand, listBand, age ); }
     };
-} // namespace sw
-
-SW_TEST_FILE_BEGIN( TestContentRules )
-
-using namespace sw;
+} // namespace
 
 /** @brief [ContentRulesTest] 값은 선언 범위로 맞추고, 허용 나이가 제한 나이보다 낮은 제한이 모두 걸려 가장 낮은 상한이 남는다 */
 SW_TEST_CASE( ContentRulesTest, AgeLimitsLowerTheValue )

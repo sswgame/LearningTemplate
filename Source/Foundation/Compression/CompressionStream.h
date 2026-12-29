@@ -8,6 +8,7 @@
 #include "Core/Serialization/ByteOrderCodec.h"
 
 #include "Foundation/Compression/ICompressionCodec.h"
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {
@@ -49,9 +50,11 @@ namespace sw
      * @brief 바이너리 버퍼를 압축하고 해제하는 도우미입니다.
      * @details 헤더를 붙이고 읽는 일, 체크섬 검증, 헤더에 적힌 종류에 맞는 코덱 선택을 맡습니다.
      */
+    REFLECT( DevOnly )
     class SW_API CompressionStream
     {
     public:
+        REFLECT_BODY( DevOnly );
         /**
          * @brief 스트림 하나가 풀어 놓을 수 있는 최대 바이트 수(1 GiB)입니다.
          * @details 헤더의 `_uncompressedSize` 는 그대로 할당 크기가 됩니다. 망가진(또는 악의적인) 헤더가 2^60 을 적어 두면 코덱이
@@ -83,24 +86,13 @@ namespace sw
                                                     const CompressionCodecRegistrySubsystem* pRegistry = nullptr );
 
     private:
-        friend struct CompressionStreamTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /**
-         * @brief 압축 스트림을 풀어 크기가 정해진 출력 버퍼에 복원합니다. 헤더의 원본 크기만큼 풀리지 않으면 false 입니다.
-         */
-        [[nodiscard]] static bool decompressBuffer( const void*                              pSource,
-                                                    size_t                                   sourceSize,
-                                                    void*                                    pDestination,
-                                                    size_t                                   destinationCapacity,
-                                                    size_t&                                  outUncompressedSize,
-                                                    const CompressionCodecRegistrySubsystem* pRegistry = nullptr );
-
-        /**
-         * @brief 압축 스트림의 헤더를 검증하고 메타데이터를 읽습니다. 두 해제 길이 이것 하나로 머리를 본다.
+         * @brief 압축 스트림의 헤더를 검증하고 메타데이터를 읽습니다.
          * @details `compressBuffer` 가 쓰지 않는 머리(모르는 판 · 코덱 · 플래그, 페이로드보다 큰 압축 크기, 상한을 넘거나 0 인 원본 크기)는 false 입니다.
          */
-        [[nodiscard]] static bool verifyHeader( const void*        pData,
-                                                size_t             dataSize,
-                                                CompressionHeader& outHeader );
+        [[nodiscard]] FUNCTION( DevOnly )
+        static bool verifyHeader( const void*        pData,
+                                  size_t             dataSize,
+                                  CompressionHeader& outHeader );
     };
 } // namespace sw

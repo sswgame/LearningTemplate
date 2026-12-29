@@ -11,15 +11,7 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/ThreadTestAccess.h"
-
-namespace sw
-{
-    /** @struct ExtensionSceneProxyRegistrationTestAccess @brief `ExtensionSceneProxyRegistration` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct ExtensionSceneProxyRegistrationTestAccess
-    {
-        static bool isRegistered( const ExtensionSceneProxyRegistration& self ) { return self._id.isValid(); }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
 SW_TEST_FILE_BEGIN( TestRenderExtensionRegistrySubsystem )
 
@@ -27,6 +19,14 @@ using namespace sw;
 
 namespace
 {
+    /** @struct ExtensionSceneProxyRegistrationTestAccess @brief `ExtensionSceneProxyRegistration` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct ExtensionSceneProxyRegistrationTestAccess
+    {
+        static constexpr const utf8* kIDField = "_id";
+
+        static bool isRegistered( const ExtensionSceneProxyRegistration& self ) { return test::ReflectedFieldRead::readReference<ExtensionSceneProxyID>( self, kIDField ).isValid(); }
+    };
+
     /** @brief 이름 하나짜리 패스와 임시 텍스처를 선언하고, 선언이 몇 번 불렸는지 세는 확장입니다. */
     class FakeRenderExtension final : public IRenderExtension
     {

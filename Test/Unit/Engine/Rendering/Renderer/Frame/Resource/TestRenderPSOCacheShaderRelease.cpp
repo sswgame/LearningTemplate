@@ -34,16 +34,7 @@
 #include "Unit/Engine/Rendering/Graphics/Shader/Binding/ShaderTestReflection.h"
 #include "Unit/Engine/Rendering/Graphics/Shader/Compile/ScopedFakeShaderBytecode.h"
 #include "Unit/Engine/Rendering/Renderer/Pipeline/RenderPipelineTestUtil.h"
-
-namespace sw
-{
-    /** @struct RenderPSOCacheTestAccess @brief `RenderPSOCache` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct RenderPSOCacheTestAccess
-    {
-        static void   registerDesc( RenderPSOCache& self, RHIPipelineStateHandle pso, const RHIPipelineStateDesc& desc ) { self.registerDesc( pso, desc ); }
-        static uint32 getPendingMaterialPSOBuilds( const RenderPSOCache& self ) { return self.getPendingMaterialPSOBuilds(); }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestRenderPSOCacheShaderRelease )
 
@@ -51,6 +42,16 @@ using namespace sw;
 
 namespace
 {
+    /** @struct RenderPSOCacheTestAccess @brief `RenderPSOCache` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct RenderPSOCacheTestAccess
+    {
+        static constexpr const utf8* kRegisterDesc = "registerDesc";
+        static constexpr const utf8* kGetPendingMaterialPSOBuilds = "getPendingMaterialPSOBuilds";
+
+        static void   registerDesc( RenderPSOCache& self, RHIPipelineStateHandle pso, const RHIPipelineStateDesc& desc ) { test::ReflectedMethod<void( RHIPipelineStateHandle, const RHIPipelineStateDesc& )>::call( self, kRegisterDesc, pso, desc ); }
+        static uint32 getPendingMaterialPSOBuilds( const RenderPSOCache& self ) { return test::ReflectedMethod<uint32()>::call( self, kGetPendingMaterialPSOBuilds ); }
+    };
+
     RHIPipelineStateDesc makeGraphicsDesc( const utf8* pShaderPath )
     {
         RHIPipelineStateDesc desc{};

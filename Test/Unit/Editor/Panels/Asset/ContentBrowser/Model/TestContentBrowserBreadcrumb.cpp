@@ -11,15 +11,7 @@
 
 #include "Framework/ScopedAllocationCount.h"
 #include "Framework/TestCaseRegistration.h"
-
-namespace sw::editor
-{
-    /** @struct ContentBrowserFolderCacheTestAccess @brief `ContentBrowserFolderCache` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct ContentBrowserFolderCacheTestAccess
-    {
-        static uint32 getCachedFolderCount( const ContentBrowserFolderCache& self ) { return static_cast<uint32>( self._mapChildFolder.size() ); }
-    };
-} // namespace sw::editor
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
 SW_TEST_FILE_BEGIN( TestContentBrowserBreadcrumb )
 
@@ -28,6 +20,14 @@ using namespace sw::editor;
 
 namespace
 {
+    /** @struct ContentBrowserFolderCacheTestAccess @brief `ContentBrowserFolderCache` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct ContentBrowserFolderCacheTestAccess
+    {
+        static constexpr const utf8* kMapChildFolderField = "_mapChildFolder";
+
+        static uint32 getCachedFolderCount( const ContentBrowserFolderCache& self ) { return static_cast<uint32>( test::ReflectedFieldRead::readReference<unordered_map<string, unique_ptr<vector<AbsolutePath>>>>( self, kMapChildFolderField ).size() ); }
+    };
+
     struct ContentBrowserLogicTestUtil
     {
         static inline uint32 s_scanCount = 0;

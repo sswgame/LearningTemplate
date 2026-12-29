@@ -146,8 +146,6 @@ namespace sw
         }
 
     private:
-        friend struct RHIStagingAllocatorTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 바이트 크기를 할당기의 칸 수로 올림합니다. */
         [[nodiscard]] uint32 toSlotCount( uint64 sizeBytes ) const SW_REQUIRES_LOCK( _mutex );
         /** @brief `_mutex` 를 쥔 채 부릅니다. */
@@ -180,7 +178,8 @@ namespace sw
          * @return `Allocated` 면 @p outSpan 이 유효합니다(링보다 크면 단독 구간). `Full` 과 `TooLarge` 면 @p outSpan 은 빈 구간입니다.
          *         단독 구간도 링 구간과 같이 `markSubmitted` 나 `free` 로 한 번 돌려줍니다(돌려주지 않으면 구간의 소멸자가 `free` 한다).
          */
-        [[nodiscard]] RHIStagingAllocateResult allocate( uint64 sizeBytes, uint64 completedSerial, RHIStagingSpan& outSpan );
+        [[nodiscard]] FUNCTION( DevOnly )
+        RHIStagingAllocateResult allocate( uint64 sizeBytes, uint64 completedSerial, RHIStagingSpan& outSpan );
 
     private:
         mutable mutex                      _mutex;

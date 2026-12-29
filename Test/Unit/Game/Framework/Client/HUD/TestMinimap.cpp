@@ -18,19 +18,22 @@
 #include "Game/Framework/Runtime/Character/Control/Controller/PlayerControllerComponent.h"
 
 #include "Framework/TestCaseRegistration.h"
-
-namespace sw
-{
-    /** @struct MinimapComponentTestAccess @brief `MinimapComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct MinimapComponentTestAccess
-    {
-        static MinimapPlacement computePlacement( const float3& center, float32 yaw, float32 range, const float3& target ) { return MinimapComponent::computePlacement( center, yaw, range, target ); }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestMinimap )
 
 using namespace sw;
+
+namespace
+{
+    /** @struct MinimapComponentTestAccess @brief `MinimapComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct MinimapComponentTestAccess
+    {
+        static constexpr const utf8* kComputePlacement = "computePlacement";
+
+        static MinimapPlacement computePlacement( const float3& center, float32 yaw, float32 range, const float3& target ) { return test::ReflectedMethod<MinimapPlacement( const float3&, float32, float32, const float3& )>::callStatic<MinimapComponent>( kComputePlacement, center, yaw, range, target ); }
+    };
+} // namespace
 
 /** @brief [MinimapTest] 요 0 이면 +Z 가 위(-Y), +X 가 오른쪽이고, 요 90° 면 +X 가 위다 */
 SW_TEST_CASE( MinimapTest, ForwardIsUp )

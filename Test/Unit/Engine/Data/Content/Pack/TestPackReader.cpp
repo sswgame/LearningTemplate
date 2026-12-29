@@ -12,19 +12,7 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Data/Content/Pack/PackTestUtil.h"
 #include "Unit/Foundation/AsyncFile/AsyncFileIOSubsystemTestAccess.h"
-
-namespace sw
-{
-    /** @struct PackReaderTestAccess @brief `PackReader` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct PackReaderTestAccess
-    {
-        static bool isOpen( const PackReader& self )
-        {
-            ScopedLock<mutex> lock{ self._fileMutex };
-            return self._file.isValid();
-        }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
 SW_TEST_FILE_BEGIN( TestPackReader )
 
@@ -32,6 +20,19 @@ using namespace sw;
 
 namespace
 {
+    /** @struct PackReaderTestAccess @brief `PackReader` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct PackReaderTestAccess
+    {
+        static constexpr const utf8* kFileMutexField = "_fileMutex";
+        static constexpr const utf8* kFileField = "_file";
+
+        static bool isOpen( const PackReader& self )
+        {
+            ScopedLock<mutex> lock{ const_cast<mutex&>( test::ReflectedFieldRead::readReference<mutex>( self, kFileMutexField ) ) };
+            return test::ReflectedFieldRead::readReference<AsyncFileHandle>( self, kFileField ).isValid();
+        }
+    };
+
     /**
      * @brief 무압축 형식 3 팩을 바이트로 직접 짓습니다. 필드를 망가뜨려 손상 입력을 만듭니다.
      * @details `add` 는 항목을 모으기만 하고 `finalize` 가 경로 해시 순으로 세워 FAT · 블록 표 · 페이로드 · 풀을 짓는다(쓰는 쪽과 같은 규칙).

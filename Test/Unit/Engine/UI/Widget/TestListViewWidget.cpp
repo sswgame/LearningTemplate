@@ -21,15 +21,7 @@
 #include "Unit/Engine/Platform/Input/InputTestUtil.h"
 #include "Unit/Engine/UI/UISubsystemTestAccess.h"
 #include "Unit/Engine/UI/WidgetTree/UITestLeaf.h"
-
-namespace sw
-{
-    /** @struct ListViewWidgetTestAccess @brief `ListViewWidget` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct ListViewWidgetTestAccess
-    {
-        static void setScrollOffset( ListViewWidget& self, float32 scrollOffset ) { self.setScrollOffset( scrollOffset ); }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestListViewWidget )
 
@@ -39,6 +31,14 @@ using namespace sw;
 
 namespace
 {
+    /** @struct ListViewWidgetTestAccess @brief `ListViewWidget` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct ListViewWidgetTestAccess
+    {
+        static constexpr const utf8* kSetScrollOffset = "setScrollOffset";
+
+        static void setScrollOffset( ListViewWidget& self, float32 scrollOffset ) { test::ReflectedMethod<void( float32 )>::call( self, kSetScrollOffset, scrollOffset ); }
+    };
+
     struct ListViewTestUtil
     {
         static constexpr float2  kViewport{ 100.0f, 100.0f };

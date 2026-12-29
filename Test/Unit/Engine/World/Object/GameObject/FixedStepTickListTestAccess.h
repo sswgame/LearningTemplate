@@ -18,6 +18,8 @@ namespace sw
     /** @struct FixedStepTickListTestAccess @brief 고정 스텝 목록의 칸을 `PROPERTY( NoSave )` 개발 구성 칸으로 읽습니다. */
     struct FixedStepTickListTestAccess
     {
+        static constexpr const utf8* kArrListMemberField = "_arrListMember";
+
         static constexpr const utf8* kLocationMapField = "_mapLocation";
 
         /** @brief 구성원 수입니다(꺼진 것 포함). */
@@ -27,8 +29,8 @@ namespace sw
         }
         static bool isRegistered( const FixedStepTickList& self, const Component& component, FixedStepGroup group )
         {
-            const auto found = self._mapLocation.find( &component );
-            return found != self._mapLocation.end() && self._arrListMember[found->second._bucket][found->second._index]._arrFunction[group] != nullptr;
+            const auto found = test::ReflectedFieldRead::readReference<unordered_map<const Component*, FixedStepTickList::Location>>( self, kLocationMapField ).find( &component );
+            return found != test::ReflectedFieldRead::readReference<unordered_map<const Component*, FixedStepTickList::Location>>( self, kLocationMapField ).end() && test::ReflectedFieldRead::readReference<array<vector<FixedStepTickList::Member>, FixedStepTickList::kPhaseBucketCount>>( self, kArrListMemberField )[found->second._bucket][found->second._index]._arrFunction[group] != nullptr;
         }
     };
 } // namespace sw

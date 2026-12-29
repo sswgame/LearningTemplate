@@ -107,8 +107,6 @@ namespace sw
         };
 
     private:
-        friend struct MonsterHuntAlchemyTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         const MonsterHuntAlchemyFragment* findDef( const hashed_string& itemID ) const;
         ChargeEntry*                      findCharge( const hashed_string& itemID );
         MonsterHuntUseResult              evaluateUse( const hashed_string& itemID, const Inventory& inventory, MonsterHuntAlchemyType type ) const;
@@ -117,8 +115,10 @@ namespace sw
         /** @brief 마실 수 있는지 반환합니다(물약, 변이 혼합물). */
         MonsterHuntUseResult evaluateDrink( const hashed_string& itemID, const Inventory& inventory ) const;
         float32              getMaxToxicity() const;
-        int32                getCharges( const hashed_string& itemID ) const;
-        hashed_string        getOilElement() const;
+        FUNCTION( DevOnly )
+        int32 getCharges( const hashed_string& itemID ) const;
+        FUNCTION( DevOnly )
+        hashed_string getOilElement() const;
 
     private:
         PROPERTY( RuntimeState )

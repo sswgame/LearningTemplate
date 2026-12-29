@@ -7,15 +7,7 @@
 #include "Engine/Rendering/Renderer/Frame/View/TemporalJitterSequence.h"
 
 #include "Framework/TestCaseRegistration.h"
-
-namespace sw
-{
-    /** @struct TemporalJitterSequenceTestAccess @brief `TemporalJitterSequence` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct TemporalJitterSequenceTestAccess
-    {
-        static float2 getPixelOffset( uint32 sampleIndex ) { return TemporalJitterSequence::getPixelOffset( sampleIndex ); }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestTemporalJitterSequence )
 
@@ -25,6 +17,14 @@ using namespace sw;
 
 namespace
 {
+    /** @struct TemporalJitterSequenceTestAccess @brief `TemporalJitterSequence` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct TemporalJitterSequenceTestAccess
+    {
+        static constexpr const utf8* kGetPixelOffset = "getPixelOffset";
+
+        static float2 getPixelOffset( uint32 sampleIndex ) { return test::ReflectedMethod<float2( uint32 )>::callStatic<TemporalJitterSequence>( kGetPixelOffset, sampleIndex ); }
+    };
+
     struct TemporalJitterSequenceTestUtil
     {
         static float2 projectToNdc( const float3& worldPosition, const float4x4& viewProj )

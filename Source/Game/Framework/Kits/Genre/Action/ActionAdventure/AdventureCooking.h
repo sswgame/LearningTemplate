@@ -121,11 +121,13 @@ namespace sw
      *        dubious="dubiousFood" dubiousHearts="4"><Effect id="Chilly" tier2="4" tier3="7" maxDuration="1800"/></AdventureCooking>`
      * @details 재료 수치는 공통 `ItemCatalog` 의 조각(`AdventureIngredientFragment`)이다. `<Effect>` 가 하나도 없으면 읽기 실패다.
      */
+    REFLECT( DevOnly )
     class SW_KIT_API AdventureCooking : public XMLCatalog<AdventureCooking>
     {
         friend class XMLCatalog<AdventureCooking>;
 
     public:
+        REFLECT_BODY( DevOnly );
         /** @brief 데이터 종류 이름입니다. 게임 기능이 팩의 `*.cooking.xml` 을 게임 범위에 건다(`ScopedGameFeature::registerCatalog`). */
         SW_PACK_CATALOG_TYPE( cooking );
 
@@ -142,9 +144,8 @@ namespace sw
         int32 getMaxIngredientCount() const { return _rules._maxIngredientCount; }
 
     private:
-        friend struct AdventureCookingTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 재료 목록(같은 재료를 여러 번 넣을 수 있다)만 보고 요리 결과를 정합니다. 재료 수치는 @p items 의 조각입니다. 인벤토리는 보지 않으므로 미리 보기에 씁니다. */
+        FUNCTION( DevOnly )
         AdventureCookResult evaluate( const ItemCatalog& items, const vector<hashed_string>& listIngredient, AdventureDish& outDish ) const;
 
     private:

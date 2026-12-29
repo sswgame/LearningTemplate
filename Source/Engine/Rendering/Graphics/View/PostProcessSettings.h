@@ -85,8 +85,6 @@ namespace sw
         static void blendList( vector<PostProcessBlendable>& inoutList, const vector<PostProcessBlendable>& listTarget, float32 alpha, bool bFadeMissing );
 
     private:
-        friend struct PostProcessBlendableTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 같은 머티리얼 · 같은 자리의 항목인지 반환합니다(목록 섞기의 열쇠). */
         bool isSameSlot( const PostProcessBlendable& other ) const;
     };
@@ -276,13 +274,12 @@ namespace sw
         static void blendOverrides( PostProcessSettings& inoutValues, const PostProcessSettings& target, const PostProcessOverrides& overrides, float32 weight );
 
     private:
-        friend struct PostProcessSettingsTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /**
          * @brief 지금의 LUT 짝(첫 LUT · 둘째 LUT · 둘째 무게)을 @p target 경로 쪽으로 @p alpha 만큼 섞습니다(빈 경로는 항등 LUT 다).
          * @details 언리얼 CombineLUTs 의 무게 붙은 LUT 목록과 같은 셈을 두 장으로 한다 — 셋째 LUT 가 들어오면 무게가 가장 작은 것을 버리고 둘을 다시 정규화한다.
          *          @p target 이 이미 짝을 가졌으면(포즈 블렌드의 반대편이 볼륨 사이) 그 첫 LUT 만 본다.
          */
+        FUNCTION( DevOnly )
         static void blendColorGradingLUT( PostProcessSettings& inoutValues, const DataPath& target, float32 alpha );
     };
 

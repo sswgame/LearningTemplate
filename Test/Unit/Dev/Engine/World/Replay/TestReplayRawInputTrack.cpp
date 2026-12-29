@@ -16,16 +16,7 @@
 #include "Unit/Engine/Platform/Input/InputSubsystemTestAccess.h"
 #include "Unit/Engine/Platform/Input/InputTestUtil.h"
 #include "Unit/Engine/World/Replay/ReplayFileTestAccess.h"
-
-namespace sw
-{
-    /** @struct ReplayRawInputTrackTestAccess @brief `ReplayRawInputTrack` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct ReplayRawInputTrackTestAccess
-    {
-        static void writeChunks( const ReplayRawInputTrack& self, ReplayFile& outFile ) { self.writeChunks( outFile ); }
-        static bool readChunks( ReplayRawInputTrack& self, const ReplayFile& file, string_view sourceName ) { return self.readChunks( file, sourceName ); }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestReplayRawInputTrack )
 
@@ -33,6 +24,16 @@ using namespace sw;
 
 namespace
 {
+    /** @struct ReplayRawInputTrackTestAccess @brief `ReplayRawInputTrack` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct ReplayRawInputTrackTestAccess
+    {
+        static constexpr const utf8* kWriteChunks = "writeChunks";
+        static constexpr const utf8* kReadChunks = "readChunks";
+
+        static void writeChunks( const ReplayRawInputTrack& self, ReplayFile& outFile ) { test::ReflectedMethod<void( ReplayFile& )>::call( self, kWriteChunks, outFile ); }
+        static bool readChunks( ReplayRawInputTrack& self, const ReplayFile& file, string_view sourceName ) { return test::ReflectedMethod<bool( const ReplayFile&, string_view )>::call( self, kReadChunks, file, sourceName ); }
+    };
+
     vector<RawInputEvent> emit( IVirtualInputSource& source, uint32 frameIndex )
     {
         vector<RawInputEvent> listEvent;

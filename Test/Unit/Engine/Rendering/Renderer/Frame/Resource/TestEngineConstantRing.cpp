@@ -12,16 +12,7 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Rendering/Graphics/RHI/FakeRHIDevice.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
-
-namespace sw
-{
-    /** @struct EngineConstantRingTestAccess @brief `EngineConstantRing` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct EngineConstantRingTestAccess
-    {
-        static uint32 getSlotCount( const EngineConstantRing& self ) { return static_cast<uint32>( self._arrFrameSlots[self._currentFrameSlots]._listSlot.size() ); }
-        static void   ensureCapacity( EngineConstantRing& self, IRHIDevice* pDevice, uint32 needed ) { self.ensureCapacity( pDevice, needed ); }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestEngineConstantRing )
 
@@ -29,6 +20,17 @@ using namespace sw;
 
 namespace
 {
+    /** @struct EngineConstantRingTestAccess @brief `EngineConstantRing` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct EngineConstantRingTestAccess
+    {
+        static constexpr const utf8* kArrFrameSlotsField = "_arrFrameSlots";
+        static constexpr const utf8* kCurrentFrameSlotsField = "_currentFrameSlots";
+        static constexpr const utf8* kEnsureCapacity = "ensureCapacity";
+
+        static uint32 getSlotCount( const EngineConstantRing& self ) { return static_cast<uint32>( test::ReflectedFieldRead::readReference<array<EngineConstantRing::FrameSlots, constant::render::kMaxFrameCountInFlight>>( self, kArrFrameSlotsField )[test::ReflectedFieldRead::read<uint32>( self, kCurrentFrameSlotsField )]._listSlot.size() ); }
+        static void   ensureCapacity( EngineConstantRing& self, IRHIDevice* pDevice, uint32 needed ) { test::ReflectedMethod<void( IRHIDevice*, uint32 )>::call( self, kEnsureCapacity, pDevice, needed ); }
+    };
+
     struct EngineConstantRingTestUtil
     {
         /** @brief 슬롯을 잡았다고 치는 만들기입니다. 부를 때마다 @p inoutNext 번 슬롯을 내고 @p inoutMakeCount 를 셉니다. */

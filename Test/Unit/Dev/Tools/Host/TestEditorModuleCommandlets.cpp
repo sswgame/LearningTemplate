@@ -8,15 +8,7 @@
 #include "Engine/Base/CommandletRegistration.h"
 
 #include "Framework/TestCaseRegistration.h"
-
-namespace sw
-{
-    /** @struct EditorModuleCommandletTestAccess @brief `EditorModuleCommandlet` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct EditorModuleCommandletTestAccess
-    {
-        static bool runTable( span<const EditorModuleCommandlet> listTask, const CommandLine& commandLine, EditorModuleHeadlessSession& editorModule ) { return EditorModuleCommandlet::runTable( listTask, commandLine, editorModule ); }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestEditorModuleCommandlets )
 
@@ -24,6 +16,14 @@ using namespace sw;
 
 namespace
 {
+    /** @struct EditorModuleCommandletTestAccess @brief `EditorModuleCommandlet` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct EditorModuleCommandletTestAccess
+    {
+        static constexpr const utf8* kRunTable = "runTable";
+
+        static bool runTable( span<const EditorModuleCommandlet> listTask, const CommandLine& commandLine, EditorModuleHeadlessSession& editorModule ) { return test::ReflectedMethod<bool( span<const EditorModuleCommandlet>, const CommandLine&, EditorModuleHeadlessSession& )>::callStatic<EditorModuleCommandlet>( kRunTable, listTask, commandLine, editorModule ); }
+    };
+
     struct EditorModuleCommandletsTestUtil
     {
         /** @brief 표의 함수는 맨 함수 포인터라 불린 수를 정적 칸에 센다(케이스마다 `reset`). */

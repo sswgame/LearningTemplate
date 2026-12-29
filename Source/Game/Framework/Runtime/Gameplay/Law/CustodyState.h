@@ -101,11 +101,10 @@ namespace sw
         SW_DECLARE_STATE_IO();
 
     private:
-        friend struct CustodyStateTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         CustodyRecord*       findRecordMutable( uint64 prisonerID );
         const CustodyRecord* findRecord( uint64 prisonerID ) const;
         /** @brief 남은 형기의 보석금입니다. 보석이 없으면 0 입니다. */
+        FUNCTION( DevOnly )
         int32 computeBail( uint64 prisonerID ) const;
 
     private:

@@ -15,6 +15,6 @@ namespace sw
     struct GPUInstanceHighlightTestAccess
     {
         static float32 getOpacity( uint32 packed ) { return static_cast<float32>( packed >> GPUInstanceHighlight::kOpacityShift ) / static_cast<float32>( GPUInstanceHighlight::kOpacityMax ); }
-        static uint32  pack( InstanceHighlightStyle style, const float3& color, float32 opacity = 1.0f ) { return GPUInstanceHighlight::pack( style, color, opacity ); }
+        static uint32  pack( InstanceHighlightStyle style, const float3& color, float32 opacity = 1.0f ) { return GPUInstanceHighlight::pack( InstanceHighlight{ style, color, opacity } ); }
     };
 } // namespace sw

@@ -12,22 +12,7 @@
 #include "Unit/Engine/Data/Serialization/FormatRoundTripTestUtil.h"
 #include "Unit/Engine/Data/Serialization/Serializer/StateBytesTestUtil.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
-
-namespace sw
-{
-    /** @struct FightingMatchTestAccess @brief `FightingMatch` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct FightingMatchTestAccess
-    {
-        static bool       isNearWall( const FightingMatch& self, int32 player ) { return self.isNearWall( player ); }
-        static InputFrame decodeInput( uint8 byte ) { return FightingMatch::decodeInput( byte ); }
-    };
-
-    /** @struct FighterCatalogTestAccess @brief `FighterCatalog` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct FighterCatalogTestAccess
-    {
-        static expected<int32> addFighter( FighterCatalog& self, const FighterDef& fighter ) { return self.addFighter( fighter ); }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestFightingMatch )
 
@@ -40,6 +25,24 @@ using namespace sw;
 
 namespace
 {
+    /** @struct FightingMatchTestAccess @brief `FightingMatch` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct FightingMatchTestAccess
+    {
+        static constexpr const utf8* kIsNearWall = "isNearWall";
+        static constexpr const utf8* kDecodeInput = "decodeInput";
+
+        static bool       isNearWall( const FightingMatch& self, int32 player ) { return test::ReflectedMethod<bool( int32 )>::call( self, kIsNearWall, player ); }
+        static InputFrame decodeInput( uint8 byte ) { return test::ReflectedMethod<InputFrame( uint8 )>::callStatic<FightingMatch>( kDecodeInput, byte ); }
+    };
+
+    /** @struct FighterCatalogTestAccess @brief `FighterCatalog` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct FighterCatalogTestAccess
+    {
+        static constexpr const utf8* kAddFighter = "addFighter";
+
+        static expected<int32> addFighter( FighterCatalog& self, const FighterDef& fighter ) { return test::ReflectedMethod<expected<int32>( const FighterDef& )>::call( self, kAddFighter, fighter ); }
+    };
+
     /** @brief 지난 라운드의 결과입니다. 0, 1, `kDraw` 중 하나이고 아직 없으면 −1입니다(`_lastRoundWinner` 는 `PROPERTY` 칸). */
     int32 getLastRoundWinner( const FightingMatch& match ) { return test::ReflectedFieldRead::read<int32>( match, "_lastRoundWinner" ); }
 

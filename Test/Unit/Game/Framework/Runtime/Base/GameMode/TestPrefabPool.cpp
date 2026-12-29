@@ -24,16 +24,7 @@
 #include "Framework/TestTags.h"
 #include "Unit/Engine/Data/Content/ScopedScratchDomain.h"
 #include "Unit/Game/Framework/Runtime/Base/GameMode/PrefabPoolComponentSpawner.h"
-
-namespace sw
-{
-    /** @struct PrefabPoolTestAccess @brief `PrefabPool` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct PrefabPoolTestAccess
-    {
-        static uint32 getInactiveCount( const PrefabPool& self ) { return self.getInactiveCount(); }
-        static uint32 getActiveCount( const PrefabPool& self ) { return self.getActiveCount(); }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestPrefabPool )
 
@@ -43,6 +34,16 @@ using namespace sw;
 
 namespace
 {
+    /** @struct PrefabPoolTestAccess @brief `PrefabPool` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct PrefabPoolTestAccess
+    {
+        static constexpr const utf8* kGetInactiveCount = "getInactiveCount";
+        static constexpr const utf8* kGetActiveCount = "getActiveCount";
+
+        static uint32 getInactiveCount( const PrefabPool& self ) { return test::ReflectedMethod<uint32()>::call( self, kGetInactiveCount ); }
+        static uint32 getActiveCount( const PrefabPool& self ) { return test::ReflectedMethod<uint32()>::call( self, kGetActiveCount ); }
+    };
+
     struct PrefabPoolTestUtil
     {
         /** @brief 지워졌거나 지워지는 중이면 true 입니다. */

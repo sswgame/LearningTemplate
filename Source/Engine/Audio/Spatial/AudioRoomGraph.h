@@ -18,15 +18,19 @@
 
 #include "Engine/Audio/Spatial/AudioSpatializer.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw
 {
     /**
      * @class AudioRoomGraph
      * @brief 방 · 포털 그래프와 그 위의 가림 질의입니다.
      */
+    REFLECT( DevOnly )
     class SW_API AudioRoomGraph final : public IAudioOcclusionQuery
     {
     public:
+        REFLECT_BODY( DevOnly );
         /** @brief 포털의 한쪽이 "어떤 방도 아닌 바깥"일 때 쓰는 방 번호입니다. */
         static constexpr uint32 kOutside = constant::invalid_index::kUint32;
 
@@ -50,9 +54,7 @@ namespace sw
         /** @brief 리스너 → 에미터의 가림(0 = 같은 방이거나 열린 길, 1 = 길이 없음)과, 문을 돌아 오는 길이면 겉보기 위치 · 회절입니다. */
         AudioPropagation computePropagation( const float3& listener, const float3& emitter ) const override;
 
-    private:
-        friend struct AudioRoomGraphTestAccess; ///< 테스트만 비공개 멤버를 본다
-
+    public:
         struct Room
         {
             float3  _center{};
@@ -60,6 +62,7 @@ namespace sw
             float32 _volume{ 0.0f };
         };
 
+    private:
         struct Portal
         {
             float3  _position{};
@@ -73,9 +76,11 @@ namespace sw
         /** @brief 두 노드 사이 투과율이 가장 큰 길의 값입니다(0 = 길 없음). */
         float32 computeBestTransmittance( uint32 fromNode, uint32 targetNode ) const;
         /** @brief 점이 속한 방 번호입니다. 어느 방에도 없으면 `kOutside` 입니다. */
+        FUNCTION( DevOnly )
         uint32 findRoom( const float3& point ) const;
 
     private:
+        PROPERTY( NoSave )
         vector<Room>            _listRoom;
         vector<Portal>          _listPortal;
         float32                 _openPortalOcclusion;

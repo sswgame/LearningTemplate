@@ -24,6 +24,7 @@
 #include "Game/Framework/Runtime/Online/Server/OnlineServerConfig.h"
 
 #include "Foundation/Network/NetAddress.h"
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {
@@ -75,9 +76,11 @@ namespace sw
      * @class OnlineServerRuntime
      * @brief 온라인 서비스 서버 하나입니다.
      */
+    REFLECT( DevOnly )
     class SW_GAME_API OnlineServerRuntime
     {
     public:
+        REFLECT_BODY( DevOnly );
         static constexpr const utf8* kHealthCheckName = "online_services";
 
         OnlineServerRuntime();
@@ -122,9 +125,8 @@ namespace sw
         SubsystemCollection& getKitScope() const;
 
     private:
-        friend struct OnlineServerRuntimeTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 붙은 키트 이름입니다(시작 순서). */
+        FUNCTION( DevOnly )
         void collectKitNames( vector<string>& outListName ) const;
 
     private:

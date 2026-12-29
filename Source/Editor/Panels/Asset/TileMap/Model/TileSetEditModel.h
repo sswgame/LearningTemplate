@@ -17,6 +17,7 @@
 
 #include "Engine/World/TileMap/TileSetAsset.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
 #include "Foundation/Reflection/ReflectionValidation.h"
 
 namespace sw::editor
@@ -29,9 +30,11 @@ namespace sw::editor
      * @brief 타일셋 편집 창의 상태와 명령입니다. 파일 머리말 참고.
      * @details 문서 읽기는 기반의 `loadDocument( path )` 다. 파일이 없으면 빈 타일셋(1 × 1 아틀라스)으로 시작하고, 읽지 못하면 열린 타일셋 · 고름 그대로다. 결과는 상태 줄에도 남는다.
      */
+    REFLECT( DevOnly )
     class TileSetEditModel final : public EditorDocumentModel<TileSetContent>
     {
     public:
+        REFLECT_BODY( DevOnly );
         TileSetEditModel();
 
         // ------------------------------------------------------------------------------
@@ -108,8 +111,6 @@ namespace sw::editor
         [[nodiscard]] bool setFramesPerSecond( float32 framesPerSecond );
 
     private:
-        friend struct TileSetEditModelTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         expected<ReadResult, string> readDocument( string_view path, TileSetContent& outStaged, string& outStatus ) const override;
         void                         applyDocument( string_view path, TileSetContent&& staged, ReadResult result ) noexcept override;
         TileBrush*                   editSelectedBrush();
@@ -123,6 +124,7 @@ namespace sw::editor
         [[nodiscard]] bool editContent( string_view label, TMutate&& mutate );
 
         /** @brief 지금 내용의 규칙 위반입니다(먼저 비운다). */
+        FUNCTION( DevOnly )
         void validate( ValidationContext& context ) const;
 
     private:

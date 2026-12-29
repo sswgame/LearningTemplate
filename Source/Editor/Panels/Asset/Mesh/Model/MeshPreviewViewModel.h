@@ -17,6 +17,7 @@
 #include "Editor/Base/Workspace/Asset/EditorDocumentModel.h"
 
 #include "Foundation/Base/GameObjectHandle.h"
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {
@@ -66,9 +67,11 @@ namespace sw::editor
      * @details 문서 읽기는 기반의 `loadDocument( path )` 다. 메시는 컴포넌트가 비동기로 읽으므로 읽기 단계는 늘 넘겨받고(새 값은 쓰지 않는다),
      *          다음 `syncSubject` 가 메시를 다시 걸고 카메라를 다시 맞춘다.
      */
+    REFLECT( DevOnly )
     class MeshPreviewViewModel final : public EditorDocumentModel<string>
     {
     public:
+        REFLECT_BODY( DevOnly );
         /// @brief "Auto"(화면 크기로 고른다)를 뜻하는 고른 단계 값입니다.
         static constexpr int32 kAutoLOD = -1;
 
@@ -103,8 +106,6 @@ namespace sw::editor
         void setGroomWidth( Scene* pScene, float32 width ) const;
 
     private:
-        friend struct MeshPreviewViewModelTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         expected<ReadResult, string> readDocument( string_view path, string& outStaged, string& outStatus ) const override;
         void                         applyDocument( string_view path, string&& staged, ReadResult result ) noexcept override;
         /** @brief @p pScene 의 대상 오브젝트에 붙인 가닥 컴포넌트입니다. 씬이 없거나 그룸을 걸지 않았으면 nullptr 입니다(이 호출 안에서만 씁니다). */
@@ -114,7 +115,8 @@ namespace sw::editor
         /** @brief 건 그룸의 점을 모두 담는 경계 구(여유 포함)입니다. 그룸을 읽지 못했으면 false 이고 상태 줄에 남깁니다. */
         [[nodiscard]] bool tryGetGroomFrameSphere( float3& outCenter, float32& outRadius );
         /** @brief @p pScene 의 메시 컴포넌트입니다. 씬이 없으면 nullptr 입니다(이 호출 안에서만 씁니다). */
-        [[nodiscard]] MeshComponent* findSubject( Scene* pScene ) const;
+        [[nodiscard]] FUNCTION( DevOnly )
+        MeshComponent* findSubject( Scene* pScene ) const;
 
     private:
         GameObjectHandle                   _subject;            ///< `populateScene` 이 놓은 오브젝트(이름으로 다시 찾지 않는다)

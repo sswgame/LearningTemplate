@@ -115,9 +115,11 @@ namespace sw
      * @class MatchQueueLogic
      * @brief 매칭 대기열 서비스입니다.
      */
+    REFLECT( DevOnly )
     class SW_KIT_SERVER_API MatchQueueLogic
     {
     public:
+        REFLECT_BODY( DevOnly );
         MatchQueueLogic();
         ~MatchQueueLogic();
 
@@ -186,8 +188,6 @@ namespace sw
         static string makeAssignTopic( uint64 serverID );
 
     private:
-        friend struct MatchQueueLogicTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         struct UnplacedMatch
         {
             MatchFormed      _match{};
@@ -207,6 +207,7 @@ namespace sw
             MatchFormed makeMatch( int32 rating ) const;
         };
 
+    public:
         struct ModeState
         {
             Matchmaker                        _maker{};
@@ -220,6 +221,7 @@ namespace sw
             uint8                             _bLeasePending{ SW_FALSE }; ///< 임대 요청의 답을 기다린다
         };
 
+    private:
         struct LocalTicket
         {
             vector<AccountID> _listAccount{};
@@ -439,11 +441,12 @@ namespace sw
         /** @brief 지금 스냅숏에서 서버를 골라 명단 기록을 남깁니다. 받을 서버가 없으면 아무것도 하지 않고 false 입니다. */
         [[nodiscard]] bool tryPlaceLobby( ModeState& state, const UnplacedLobby& unplaced, UnixMilliseconds now );
         /** @brief 로비 멤버 모두에게 NoServer 를 알리고 로비를 다시 엽니다. */
-        void             failLobby( const UnplacedLobby& unplaced );
-        void             deliverToTicket( uint64 originServerID, const MatchAssignment& assignment );
-        void             notifyLocalTicket( uint64 ticketID, const MatchAssignment& assignment );
-        void             removeFromQueue( const string& modeID, uint64 ticketID );
-        ModeState*       findModeState( string_view modeID );
+        void       failLobby( const UnplacedLobby& unplaced );
+        void       deliverToTicket( uint64 originServerID, const MatchAssignment& assignment );
+        void       notifyLocalTicket( uint64 ticketID, const MatchAssignment& assignment );
+        void       removeFromQueue( const string& modeID, uint64 ticketID );
+        ModeState* editModeState( string_view modeID );
+        FUNCTION( DevOnly )
         const ModeState* findModeState( string_view modeID ) const;
         /** @brief 등록한 모드의 정의입니다. 정본은 그 모드 매처가 든 것 하나다. 모르는 모드는 null 입니다. */
         const MatchModeDef* findMode( string_view modeID ) const;
@@ -452,8 +455,10 @@ namespace sw
         static void        fillTeam( const MatchFormed& match, AccountID accountID, MatchAssignment& inoutAssignment );
         /** @brief 고른 게임 서버 @p server 를 배정에 옮깁니다. 포트는 @p shardAccountID(티켓의 대표 계정)가 정하는 샤드의 것이라 파티는 한 샤드에 함께 간다. */
         static void assignServer( const ServerDescriptor& server, AccountID shardAccountID, MatchAssignment& inoutAssignment );
-        bool        isAuthority( string_view modeID ) const;
-        bool        hasMode( string_view modeID ) const;
+        FUNCTION( DevOnly )
+        bool isAuthority( string_view modeID ) const;
+        FUNCTION( DevOnly )
+        bool hasMode( string_view modeID ) const;
 
     private:
         vector<string>                           _listModeID; ///< 등록 순서다. 모드를 모르는 빠지기가 이 순서로 모든 모드에서 뺀다
