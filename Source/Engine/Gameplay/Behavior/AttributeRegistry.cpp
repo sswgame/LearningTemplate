@@ -13,7 +13,7 @@ namespace sw
         using AttributeNameTable = DeclaredNameRegistry<AttributeName, hashed_string::computeHash( "Attribute" )>;
     } // namespace
 
-    expected<DeclaredNameResult<AttributeName>> AttributeRegistry::declare( const hashed_string& name )
+    expected<AttributeName::DeclareResult> AttributeRegistry::declare( const hashed_string& name )
     {
         if ( name.empty() )
             return unexpected( Error{ ErrorType::InvalidArgument, "an attribute name is empty" } );

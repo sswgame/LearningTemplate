@@ -13,7 +13,7 @@ namespace sw
         using FlagNameTable = DeclaredNameRegistry<FlagName, hashed_string::computeHash( "Flag" )>;
     } // namespace
 
-    expected<DeclaredNameResult<FlagName>> FlagRegistry::declare( const hashed_string& name, FlagLifetime lifetime )
+    expected<FlagName::DeclareResult> FlagRegistry::declare( const hashed_string& name, FlagLifetime lifetime )
     {
         if ( name.empty() )
             return unexpected( Error{ ErrorType::InvalidArgument, "a flag name is empty" } );

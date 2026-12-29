@@ -93,8 +93,8 @@ namespace sw
         listDeclared.reserve( _listRow.size() );
         for ( const Row& row : _listRow )
         {
-            const TagID                               parent   = row._parentIndex == kNoParent ? TagID{} : listDeclared[row._parentIndex];
-            const expected<DeclaredNameResult<TagID>> declared = TagRegistry::declare( parent, row._name );
+            const TagID                          parent   = row._parentIndex == kNoParent ? TagID{} : listDeclared[row._parentIndex];
+            const expected<TagID::DeclareResult> declared = TagRegistry::declare( parent, row._name );
             if ( declared.has_value() == false )
             {
                 SW_LOG_ERROR_ID( "TagCatalog.DeclareFailed", "%#: tag '%#' could not be declared: %#", sourceName, row._name, declared.error() );

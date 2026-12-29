@@ -26,7 +26,7 @@ namespace sw
          * @brief @p name 을 선언하고 그 어트리뷰트와 새로 더했는지를 돌려줍니다(같은 철자로 이미 있으면 그 이름이고 `_bAdded` 는 false).
          *        비었거나 같은 이름이 다른 철자로 있으면 오류이고 표는 그대로입니다.
          */
-        [[nodiscard]] static expected<DeclaredNameResult<AttributeName>> declare( const hashed_string& name );
+        [[nodiscard]] static expected<AttributeName::DeclareResult> declare( const hashed_string& name );
         /**
          * @brief 데이터가 적은 어트리뷰트 이름 @p name 을 풉니다. 선언되지 않았으면 오류 로그(`AttributeRegistry.Undeclared`, @p sourceName 과 이름)를 남기고 `NotFound` 입니다.
          * @details 읽는 쪽은 실패를 로드 실패로 올린다(`FlagRegistry::resolve` 와 같은 계약).

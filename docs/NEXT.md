@@ -11,7 +11,7 @@
 
 ## 00. 진행 중인 물결
 
-- 이 세션만 작업자 수를 12 에서 멈추지 않고 바로 할 수 있는 묶음을 계속 띄운다(사용자 지시 2026-12-29). 세션이 끝나면 이 줄을 지운다.
+- 이번 세션은 작업자 상한 없음(사용자 결정 2026-12-30, 세션이 끝나면 지운다). 바로 할 수 있는 묶음을 계속 띄운다.
 - WGSL 표본을 굽는 단계를 둔다(`reports/w-left10.md` 남긴 것 7).
 - 쿠킹본(씬 · 프리팹) 바이트 골든 해시 테스트를 둔다(커밋 남긴 일 59): 고정 XML 입력을 `writeBinary` · `writeCookedBinary` 로 쓴 해시를 한 번 실행해 얻어 적는다. 같은 줄의 50 은 확인만 남았다: RenderDoc 을 붙인 무인 시나리오에서 `renderdoc.capture` 가 `.rdc` 를 만드는지 본다(`reports/w-left13.md`).
 
@@ -23,7 +23,7 @@
   - 금지 동사는 `startup` 만 린트로 올린다. `setup` · `build` · `construct` · `generate` · `tick` · `push` 는 업계 용어 자리가 많아 문서 규칙으로 둔다(사용자 결정 2026-12-30).
   - `kind` 를 막는 범위를 `Scripts` · `cmake` · `Tools` 의 식별자까지 넓힌다. 문자열은 넣지 않는다(사용자 결정 2026-12-30).
   - `ElementStatusType` 을 `ElementStatusMode` 로 바꾸고 데이터 속성 `type=` 도 `mode=` 로 옮긴다(사용자 결정 2026-12-30).
-  - `NameHashIndex` 를 `NameHashCollisionMap` 으로 개명한다(사용자 결정 2026-12-30). `w-lambdasub` 가 합쳐진 뒤 한다.
+  - `NameHashIndex` 를 `NameHashCollisionMap` 으로 개명한다(사용자 결정 2026-12-30).
 - code-simplifier 의 남은 몫. 연관된 것끼리 나눈 열셋 묶음은 끝나 합쳤다. 새 헤더 · 파일 분리는 하지 않는다. 다시 보지 않는 것과 두기로 한 까닭 · 묶음마다 덮은 범위는 `git log -S'덮은 묶음' -- docs/NEXT.md` 와 묶음의 병합 커밋에서 찾는다.
   - 데이터 · XML 읽기(`reports/w-simplread.md`): (1) 읽기 실패를 따로 남기는 14 곳과 형식별 손 루트 판정 18 형식(목록은 보고 「남긴 것」 1 · 2)을 하나씩 보고 `readTextAssetOrLog` · `loadAssetDocument` 로 옮길 수 있는 것을 옮긴다. (2) `AnimationSet::parseChained` 가 손으로 합치고 파싱하는 곳을 문서 입구로 옮긴다(재귀와 판 올리기가 있다). (3) SRPG 의 모르는 기본 지형은 오류를 남기고도 막힌 칸으로 계속 간다 — 설정 함수가 실패를 돌려주게 한다. (4) 상속 로더 셋(`RigAsset` · `RetargetProfile` · `AnimationGraphAsset`)이 합친 글을 `parseData` 로 한 번 더 합치는 비용을 잰다.
   - 렌더 데이터 · 셰이더에 남은 같은 묶음(`reports/w-simplpass.md` 남긴 것 1 ~ 4): (1) `forward_pipeline.xml` 과 `deferred_pipeline.xml` 에 같은 패스가 아직 있다(109 · 74 · 51 · 50 줄: 블룸 피라미드, 피사계 심도 ~ 모션 블러, 사본 · 왜곡, 볼륨 안개 근처). 공통 뼈대를 `scene_view.pipelinebase.xml` 에 두고 고유 패스를 `_before` 로 끼우면 고치는 곳이 1 이 된다. 먼저 장면 색 첨부 이름 `LitColor` · `SceneColor` 를 하나로 해야 하고, `LitColor` 는 C++ 6 파일과 셰이더가 안다. 골든을 돌릴 수 있는 갈래에서 한다. (2) 반투명 누적 · 합성 패스 29 줄이 `forward_order_independent` 와 `deferred_order_independent` 에 있다(부모가 하나뿐이고 renderfeature 는 뷰 패스를 싣지 않는다 — 실을 수 있게 하면 모인다). (3) `lighting.hlsli` 와 `shading_model.hlsli` 의 `SurfaceBRDF` 선언 · 초기화 27 줄. (4) 빛 커서 고리(`hair_shading.hlsli` · `toon.hlsl`) · 에뮬 바인딩 `switch`(`binding_texture.hlsli`) · 머티리얼 칸 구조체 · DBuffer 첨부 3 줄의 반복. (3) · (4)는 셰이더마다 몸통이나 칸 순서가 달라 모을 수 있는지부터 본다.
@@ -59,7 +59,6 @@
   - (3) `RHIContractCheck` 의 컴파일을 게임 스레드로 옮긴다. `MaterialPSOVariantManager` 는 결정적 실행이면 요청하지 않는다.
   - (4) 임시 단언으로 상황 여섯을 확인한 뒤 갈라진 길 · `runOnLoadThread` · `LoadThread` · `ScopedDisallowDiskIO` · 디스크 단언 전부를 한 커밋으로 지운다(사용자 결정 2026-12-30).
   - (5) 고를 수 있는 일: 로딩 화면이 PSO 를 기다리게 한다(`GameSceneSubsystem.cpp:81`).
-- `DeclaredNameAccess` · `DeclaredNameResult` 를 `DeclaredName` 의 내부 형식으로 넣는다(사용자 결정 2026-12-30, `w-lambdasub` 가 하는 중).
 - 서브시스템 구조를 개편하고 `DelegateSubsystem` 을 흡수한다(사용자 지시 2026-12-30, 설계 끝). `w-nested` 와 `w-devhook` 이 합쳐진 뒤 시작한다.
   - (1) `DelegateSubsystem` 을 `SubsystemCollection::addStep` 으로 바꾸고, `DelegateGameInstanceSubsystem` 은 주인이 `resetGameInstanceState` 를 재정의하게 한다. `SubsystemLifetime` 을 지운다.
   - (2) 호스트를 `kSubsystemHost` 상수 하나로 정한다. (3) 엔진 등록을 칸 정의까지 한 줄로 한다. (4) 보임 열거 둘을 `SubsystemVisibility` 하나로 합친다. (5) 에디터의 순서 번호와 중앙 목록을 없앤다.
@@ -83,7 +82,7 @@
 - 책임별로 쪼갤 큰 클래스 가운데 `Source/Game/Framework` 의 셋이 남았다: `CharacterAppearanceComponent` · `AbilitySystemComponent` · `CameraDirectorComponent`(조사 `LT-wt/notes/w-split.md` 의 차례 8 · 9 · 12).
 - 컴포넌트를 손으로 등록하는 목록 일곱이 남았다(자리와 까닭은 `reports/w-complist.md` 「남긴 것」). 에미터 · 내비게이션 · 리스너는 자동 등록으로 옮겼다. 어댑터 객체 둘: `IAnimationLODClient`(`PROPERTY( Interface )` 포트로 바꾸면 옮길 수 있다) · `INavGeometrySource`(등록 순서가 우선순위다). 바로 등록하는 목록 다섯: `AnimationSubsystem::registerMesh` · `ScenePhysicsSubsystem::registerComponent` · `registerCollider2D`(순서가 바뀌면 물리 결정성을 봐야 한다) · `UIWidgetComponentSubsystem::registerComponent` · `GameFeatureComponentSubsystem::addReceiver`.
 - 단일화 묶음에서 합치지 않고 남긴 세 곳을 다시 본다(`reports/w-unify.md` 「남긴 것」): 명령 기록 넷 판의 `startGame` 에서 판을 다시 여는 몇 줄(여는 함수가 판마다 다르다) · 문서 패널 위임을 옮기지 못한 패널 8 개(모델 API 가 다르거나 문서 글이 모델 밖 값에 달렸다) · 카드 간격 둘(손패 1.2 m, 갈림길 1.1 m — 맞추면 그림이 바뀐다).
-- 나뉠 필요가 없는 함수 · 파일은 합친다(사용자 결정 2026-12-30). 함수는 `w-toggle`, 작은 헤더는 `w-smallheader` 가 하는 중이다.
+- 나뉠 필요가 없는 함수 · 파일은 합친다(사용자 결정 2026-12-30). 
 - 개발 도구만 부르는 런타임 공개 함수 1,284 개를 도구로 옮긴다(사용자 지적 2026-12-29: 테스트 · 개발 도구만 부르는 함수는 런타임 클래스에 두지 않는다. `REFLECT( DevReflect )` 나 DevTools 모듈로 옮긴다). w-public 이 옮긴 것은 23 개다. 나머지는 비공개 값을 읽거나 도구 여러 파일이 써서 남겼다(`reports/w-public.md` 「버린 가설」 · 「남긴 것」 2). 게임 기능인데 아직 쓰는 게임이 없어 테스트만 부르는 함수는 남긴다(사용자 결정 2026-12-29).
 - 값을 하나 더할 때 두 곳 이상을 고치는 열거 19 종이 남았다(자리와 까닭은 `reports/w-switch7.md` 「남긴 것」, 판정은 합칠 때 코드를 읽고 정했다). 외부 API 값 대응은 예외다.
   - 런타임 글 메타데이터 칸 하나를 더하려면 세 곳을 적는다: `PredefinedAnnotationField.xxx` 의 줄 · `ParsedPropertyInfo` 멤버 · `PropertyMetadata` 멤버(`reports/w-enums.md` 「남긴 것」). 애노테이션 표가 멤버까지 내게 한다. 위의 열거자 구조체 값 작업에서 함께 한다(사용자 결정 2026-12-30).

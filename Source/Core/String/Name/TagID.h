@@ -22,7 +22,7 @@ namespace sw
      * @struct TagID
      * @brief 선언된 태그 하나입니다(`getString` 은 전체 이름 `Ammo.Arrow`). 기본값은 빈 태그이고, 값은 `TagRegistry` 만 만듭니다.
      */
-    struct SW_API TagID : DeclaredName<TagRegistry>
+    struct SW_API TagID : DeclaredName<TagID, TagRegistry>
     {
         constexpr TagID() = default;
 
@@ -30,7 +30,7 @@ namespace sw
         bool isSubtagOf( const TagID& parentTag ) const;
 
     private:
-        friend struct DeclaredNameAccess; ///< 값은 선언 표(`DeclaredNameRegistry`)만 짓는다. 테스트도 표에 선언해 받는다(`Test/Framework/TestTags.h`)
+        friend Access; ///< 값은 선언 표(`DeclaredNameRegistry`)만 짓는다. 테스트도 표에 선언해 받는다(`Test/Framework/TestTags.h`)
 
         constexpr TagID( uint64 id, const utf8* pString )
             : DeclaredName{ id, pString }

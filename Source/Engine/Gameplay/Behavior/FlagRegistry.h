@@ -28,7 +28,7 @@ namespace sw
          * @brief @p name 을 선언하고 그 플래그와 새로 더했는지를 돌려줍니다(같은 철자로 이미 있으면 그 플래그이고 `_bAdded` 는 false).
          *        비었거나 같은 이름이 다른 철자 · 다른 수명으로 있으면 오류이고 표는 그대로입니다.
          */
-        [[nodiscard]] static expected<DeclaredNameResult<FlagName>> declare( const hashed_string& name, FlagLifetime lifetime = FlagLifetime::Permanent );
+        [[nodiscard]] static expected<FlagName::DeclareResult> declare( const hashed_string& name, FlagLifetime lifetime = FlagLifetime::Permanent );
         /** @brief @p flag 를 선언한 수명입니다. 선언이 빠진 플래그(내린 모드의 것)면 비었습니다. */
         [[nodiscard]] static optional<FlagLifetime> findLifetime( FlagName flag );
         /** @brief 선언된 플래그 @p name 입니다. 없으면 비었습니다. 사람이 친 글처럼 없을 수 있는 이름을 묻습니다. */

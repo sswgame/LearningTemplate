@@ -20,7 +20,7 @@ namespace sw::test
     /** @brief @p pName 플래그를 수명 @p lifetime 으로 선언하고 돌려줍니다(코드가 `FlagName` 칸을 손으로 채우는 케이스). 같은 이름은 케이스마다 같은 수명으로 선언한다. */
     inline FlagName TestRunner::declareTestFlag( const utf8* pName, FlagLifetime lifetime = FlagLifetime::Permanent )
     {
-        const expected<DeclaredNameResult<FlagName>> declared = FlagRegistry::declare( hashed_string( pName ), lifetime );
+        const expected<FlagName::DeclareResult> declared = FlagRegistry::declare( hashed_string( pName ), lifetime );
         SW_ASSERT( declared.has_value() && "a test flag name is empty or collides with another spelling or lifetime" );
         return declared.has_value() ? declared->_name : FlagName{};
     }

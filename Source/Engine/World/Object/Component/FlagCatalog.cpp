@@ -62,7 +62,7 @@ namespace sw
     {
         for ( const FlagCatalogEntryParams& entry : _listEntry )
         {
-            const expected<DeclaredNameResult<FlagName>> declared = FlagRegistry::declare( entry._name, entry._lifetime );
+            const expected<FlagName::DeclareResult> declared = FlagRegistry::declare( entry._name, entry._lifetime );
             if ( declared.has_value() == false )
             {
                 SW_LOG_ERROR_ID( "FlagCatalog.DeclareFailed", "%#: flag '%#' could not be declared: %#", sourceName, entry._name.c_str(), declared.error() );

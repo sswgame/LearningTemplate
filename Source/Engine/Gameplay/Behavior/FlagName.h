@@ -32,7 +32,7 @@ namespace sw
      * @class FlagName
      * @brief 선언된 게임 플래그 하나입니다. 기본값은 빈 이름이고, 값은 `FlagRegistry` 만 만듭니다.
      */
-    class SW_API FlagName : public DeclaredName<FlagRegistry>
+    class SW_API FlagName : public DeclaredName<FlagName, FlagRegistry>
     {
     public:
         /** @brief 리플렉션 형식 이름입니다(직렬화 처리기가 이 이름으로 등록된다). */
@@ -44,7 +44,7 @@ namespace sw
         [[nodiscard]] hashed_string getName() const { return isValid() ? hashed_string( getString() ) : hashed_string{}; }
 
     private:
-        friend struct DeclaredNameAccess; ///< 값은 선언 표(`DeclaredNameRegistry`)만 짓는다
+        friend Access; ///< 값은 선언 표(`DeclaredNameRegistry`)만 짓는다
 
         constexpr FlagName( uint64 id, const utf8* pString )
             : DeclaredName{ id, pString }

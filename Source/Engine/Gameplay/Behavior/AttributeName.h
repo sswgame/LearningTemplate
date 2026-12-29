@@ -18,7 +18,7 @@ namespace sw
      * @class AttributeName
      * @brief 선언된 어트리뷰트 하나입니다. 기본값은 빈 이름이고, 값은 `AttributeRegistry` 만 만듭니다.
      */
-    class SW_API AttributeName : public DeclaredName<AttributeRegistry>
+    class SW_API AttributeName : public DeclaredName<AttributeName, AttributeRegistry>
     {
     public:
         /** @brief 리플렉션 형식 이름입니다(직렬화 처리기가 이 이름으로 등록된다). */
@@ -30,7 +30,7 @@ namespace sw
         const hashed_string& getName() const { return _name; }
 
     private:
-        friend struct DeclaredNameAccess; ///< 값은 선언 표(`DeclaredNameRegistry`)만 짓는다
+        friend Access; ///< 값은 선언 표(`DeclaredNameRegistry`)만 짓는다
 
         AttributeName( uint64 id, const utf8* pString )
             : DeclaredName{ id, pString }

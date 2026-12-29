@@ -333,7 +333,7 @@ namespace sw
                 const bool bRangeInverted = entry._minValue.has_value() && entry._maxValue.has_value() && ( *entry._minValue <= *entry._maxValue ) == false;
                 if ( bRangeInverted )
                     return unexpected( Error{ ErrorType::InvalidArgument, "어트리뷰트 범위가 뒤바뀌었거나 NaN 이다(어트리뷰트)", entry._attribute.c_str() } );
-                const expected<DeclaredNameResult<AttributeName>> declared = AttributeRegistry::declare( entry._attribute );
+                const expected<AttributeName::DeclareResult> declared = AttributeRegistry::declare( entry._attribute );
                 if ( declared.has_value() == false )
                     return unexpected( declared.error() );
             }

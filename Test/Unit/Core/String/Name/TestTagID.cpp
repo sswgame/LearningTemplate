@@ -76,7 +76,7 @@ SW_TEST_CASE( TagIDTest, ReservedEmptyNameIsRejected )
     const size_t countBefore = TagRegistryTestAccess::getCount();
     for ( const string_view reserved : { string_view( "None" ), string_view( "none" ), string_view( "None" ) } )
     {
-        const expected<DeclaredNameResult<TagID>> declared = TagRegistry::declare( TagID{}, reserved );
+        const expected<TagID::DeclareResult> declared = TagRegistry::declare( TagID{}, reserved );
         SW_REQUIRE_FALSE( declared.has_value() );
         SW_EXPECT_TRUE( declared.error().type() == ErrorType::InvalidArgument );
     }
