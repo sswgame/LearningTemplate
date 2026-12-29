@@ -251,7 +251,7 @@
 
 ## 사용자에게 받을 것
 
-- w-public 이 더한 테스트용 friend 994 줄이 Testing.md 의 friend 금지(Core 만 허용)와 어긋남 — 문서를 고칠지, 반사 칸 · DevOnly 함수 길로 옮길지 사용자 결정 대기. 근거 둘이 서로 다르다: Testing.md 는 2026-12-20 결정이고, 2026-12-29 지적은 "안에 든 값을 봐야 하면 Test 쪽에 정의한 friend 접근자를 쓴다" 였다.
+- w-public 이 더한 테스트용 friend 994 줄이 Testing.md 의 friend 금지(Core 만 허용)와 어긋남 — 문서를 고칠지, 반사 칸 · DevOnly 함수 길로 옮길지 사용자 결정 대기. Testing.md 의 금지가 2026-12-20 사용자 결정이고, friend 접근자는 2026-12-29 작업 지시에 덧붙인 것이다(사용자가 정한 것이 아니다). 권고: friend 허용.
 - 가면 릴레이 한국어 번역 21 줄을 훑어본다(`hub/ko.translation.xml`).
 - 손으로 받을 에셋: KayKit itch 전용, 3dmodelscc0 City · Guns · Melee, Avramania, GGBotNet PSX Cars, cgbookcase, 3DTextures.me, TextureCan, 0x72 Dungeon I · II, Ninja Adventure, SunnyLand, LuizMelo, Urizen 1Bit, PlayPug UI, BigSoundBank, Abstraction Music Loop Bundle(`asset_sources.md`).
 - 계정 · 비용: 영수증 · 푸시 · 외부 로그인 키, 인코더 라이선스, 공유 DDC, Git LFS · 이력 다시 쓰기, 원본 저장소, 외부 CI, 서버 호스팅.
