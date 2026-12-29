@@ -23,7 +23,8 @@
     "dealloc": "free(내주기 / 돌려받기는 allocate / free)",
     "dispose": "free · release · shutdown",
     "cleanup": "shutdown(내리기) · release(놓기) · clear(비우기)",
-    "teardown": "shutdown"
+    "teardown": "shutdown",
+    "startup": "initialize(살리기 — NamingCpp One verb per concept). 명사 startup(기동 단계 · StartupContext)은 걸리지 않는다"
   },
   "_bannedTerms": {
     "Sim": "Simulation(한 판 규칙 · 흉내 — NamingCpp 동사 · 명사 한 벌)",
