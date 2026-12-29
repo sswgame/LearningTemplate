@@ -10,12 +10,14 @@
 #include "Editor/Panels/Level/Inspector/InspectorPanel.h"
 
 #include "Engine/World/Object/Component/CameraComponent.h"
+#include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Object/GameObject/Registry/CameraRegistry.h"
 #include "Engine/World/Object/GameObject/Serialization/ObjectStateSerializer.h"
 
 #include "Unit/Editor/Shell/GUI/EditorSelfTestUtil.h"
+#include "Unit/Editor/Shell/Input/EditorAutomationInputTestAccess.h"
 
 #include <imgui.h>
 #include <imgui_internal.h>
@@ -170,6 +172,113 @@ namespace sw::editor
                 uint64                _componentID{ 0 };
                 size_t                _undoIndexBefore{ 0 };
             };
+
+            // ------------------------------------------------------------------------------
+            // inspector.unparentKeepsWorld: 돌리고 옮긴 부모 아래의 오브젝트를 Unparent 단추로 떼면 월드 자리가 그대로이고, 되돌리기 한 번이면 다시 붙는다
+            // ------------------------------------------------------------------------------
+            struct UnparentTestState
+            {
+                /** @brief 떼기 요청은 게임 단계가 적용한다. 적용될 때까지 프레임마다 보는 최대 수입니다. */
+                static constexpr uint32 kMaxWaitSteps = 30;
+
+                static test::TestStep runUnparentButtonKeepsWorld( test::TestStepContext& context )
+                {
+                    UnparentTestState& testState = context.getTestState<UnparentTestState>();
+                    CommandStack&      stack     = editor::EditorSubsystem::getSubsystem<CommandStack>();
+                    GameObjectManager* pManager  = EditorSelfTestUtil::getActiveManager( context );
+                    if ( pManager == nullptr )
+                        return test::TestStep::Done;
+                    if ( testState._phase == 0 )
+                        return testState.build( context, *pManager );
+
+                    GameObject*           pParent    = pManager->findGameObjectByID( testState._parentID );
+                    GameObject*           pChild     = pManager->findGameObjectByID( testState._childID );
+                    const SceneComponent* pChildComp = pChild != nullptr ? pChild->getComponent<SceneComponent>() : nullptr;
+                    if ( context.expect( pParent != nullptr && pChildComp != nullptr, "a probe object disappeared" ) == false )
+                        return testState.finish();
+
+                    if ( testState._phase == 1 )
+                    {
+                        const EditorSelfTestUtil::PressStep press = EditorSelfTestUtil::pressOnMark( context, "inspector.unparent", testState._hoverSteps );
+                        if ( press == EditorSelfTestUtil::PressStep::Failed )
+                            return testState.finish();
+                        if ( press == EditorSelfTestUtil::PressStep::Pressed )
+                            ++testState._phase;
+                        return test::TestStep::Continue;
+                    }
+                    if ( testState._phase == 2 )
+                    {
+                        testState._undoIndexBefore = stack.getCurrentIndex();
+                        EditorSelfTestUtil::releaseOnMark( "inspector.unparent" );
+                        ++testState._phase;
+                        return test::TestStep::Continue;
+                    }
+                    if ( pChild->getParent() != nullptr && ++testState._waitSteps < kMaxWaitSteps )
+                        return test::TestStep::Continue;
+
+                    (void)context.expect( pChild->getParent() == nullptr, "the Unparent button did not detach the child" );
+                    (void)context.expect( testState.isAtProbePoint( *pChildComp ), "unparenting moved the child in the world" );
+                    (void)context.expect( stack.getCurrentIndex() == testState._undoIndexBefore + 1, "unparenting did not leave exactly one undo step" );
+                    stack.undo();
+                    pChild     = pManager->findGameObjectByID( testState._childID );
+                    pChildComp = pChild != nullptr ? pChild->getComponent<SceneComponent>() : nullptr;
+                    (void)context.expect( pChild != nullptr && pChild->getParent() == pParent, "one undo did not attach the child again" );
+                    (void)context.expect( pChildComp != nullptr && testState.isAtProbePoint( *pChildComp ), "undo moved the child in the world" );
+                    return testState.finish();
+                }
+
+            private:
+                /** @brief 돌리고 옮긴 부모와 그 아래 자식을 세우고 자식을 골라 인스펙터를 띄웁니다. */
+                test::TestStep build( test::TestStepContext& context, GameObjectManager& manager )
+                {
+                    GameObject*     pParent     = manager.createGameObject( hashed_string( "EditorSelfTestUnparentParent" ) );
+                    GameObject*     pChild      = manager.createGameObject( hashed_string( "EditorSelfTestUnparentChild" ) );
+                    SceneComponent* pParentComp = pParent != nullptr ? pParent->addComponent<SceneComponent>() : nullptr;
+                    SceneComponent* pChildComp  = pChild != nullptr ? pChild->addComponent<SceneComponent>() : nullptr;
+                    const bool      bAttached   = pParentComp != nullptr && pChildComp != nullptr && pChildComp->attachToComponent( pParentComp );
+                    if ( context.expect( bAttached, "could not attach the probe child" ) == false )
+                        return test::TestStep::Done;
+                    pParentComp->setLocalPosition( float3{ 4.0f, 1.0f, -2.0f } );
+                    pParentComp->setLocalRotation( float3{ 0.0f, 1.2f, 0.0f } );
+                    pChildComp->setLocalPosition( float3{ 2.0f, 0.5f, 0.0f } );
+                    pChildComp->setLocalRotation( float3{ 0.3f, 0.0f, 0.0f } );
+                    _parentID   = pParent->getObjectID();
+                    _childID    = pChild->getObjectID();
+                    _probePoint = float3::transform( kLocalProbe, pChildComp->getWorldMatrix() );
+                    _phase      = 1;
+
+                    (void)editor::EditorSubsystem::getSubsystem<EditorPanelCollectionSubsystem>().setPanelOpen<InspectorPanel>( true );
+                    editor::EditorSubsystem::getSubsystem<EditorWorkspaceSubsystem>().selectGameObject( pChild );
+                    return test::TestStep::WaitStable; // 인스펙터가 단추를 그려 레이블이 생긴 뒤에 누른다
+                }
+
+                /** @brief 자식의 로컬 점 `kLocalProbe` 가 떼기 전의 월드 자리에 있으면 true 입니다(위치 · 회전 · 크기를 함께 본다). */
+                bool isAtProbePoint( const SceneComponent& component ) const
+                {
+                    return float3::transform( kLocalProbe, component.getWorldMatrix() ).isNearlyEqual( _probePoint, 1e-3f );
+                }
+
+                /** @brief 되돌리기 기록을 비우고 프로브 오브젝트를 지웁니다(부모를 지우면 붙은 자식도 지워진다). */
+                test::TestStep finish()
+                {
+                    editor::EditorSubsystem::getSubsystem<CommandStack>().clear();
+                    EditorSelfTestUtil::destroyProbeObject( _childID );
+                    EditorSelfTestUtil::destroyProbeObject( _parentID );
+                    sw::editor::EditorAutomationInputTestAccess::moveMouseAway();
+                    return test::TestStep::Done;
+                }
+
+            private:
+                static inline const float3 kLocalProbe{ 1.0f, 1.0f, 1.0f };
+
+                float3 _probePoint{};
+                uint64 _parentID{ 0 };
+                uint64 _childID{ 0 };
+                size_t _undoIndexBefore{ 0 };
+                uint32 _phase{ 0 };
+                uint32 _hoverSteps{ 0 };
+                uint32 _waitSteps{ 0 };
+            };
         };
     } // namespace
 
@@ -179,6 +288,7 @@ namespace sw::editor
 
     SW_EDITOR_SELF_TEST( inspector, drawLeavesTheObjectAlone, &InspectorSelfTestsInternal::InspectorTestState::runInspectorDrawLeavesTheObjectAlone )
     SW_EDITOR_SELF_TEST( inspector, resetToDefault, &InspectorSelfTestsInternal::ResetToDefaultTestState::runResetToDefaultClearsTheModifiedMark )
+    SW_EDITOR_SELF_TEST( inspector, unparentKeepsWorld, &InspectorSelfTestsInternal::UnparentTestState::runUnparentButtonKeepsWorld )
 
     SW_TEST_FILE_END()
 } // namespace sw::editor

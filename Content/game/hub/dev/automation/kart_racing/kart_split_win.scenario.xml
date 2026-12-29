@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  카트 화면 분할의 승리 — 자동 플레이로 달리고, 첫 사용자를 뺀 세 대(둘째 사람 포함)를 첫 체크포인트(0.33) 너머(0.4)에 세운다. 체크포인트를 건너뛴 바퀴는 세지 않아
+  세 대가 한 바퀴를 잃고 첫 사용자가 1 등으로 이긴다(지는 판은 kart_split, 판의 결과는 첫 사용자의 순위다).
+  실행: App -scenario=dev/game/automation/kart_racing/kart_split_win.scenario.xml -unattended
+-->
+<Scenario name="game.kart_racing.kart_split_win" fixedDelta="0.0166667" timeoutFrames="1200" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+	<Launch variable="gv_firstMinigame" value="kartsplit"/>
+	<Launch variable="gv_hubAutoPlay" value="1"/>
+	<WaitUntil watch="KartRacing.Phase" is="InProgress" timeoutFrames="600"/>
+	<Expect watch="KartRacing.PlayerCount" equals="2"/>
+	<WaitUntil watch="KartRacing.PlayerLap" equals="1" timeoutFrames="600"/>
+	<AdvanceSimulation frames="120"/> <!-- 뒷줄까지 출발선을 넘는 시간이 내용 -->
+	<DevCommand line="kart.place Director 1 0.4 -3 1"/>
+	<DevCommand line="kart.place Director 2 0.4 0 1"/>
+	<DevCommand line="kart.place Director 3 0.4 3 1"/>
+	<WaitUntil watch="KartRacing.Phase" is="Ended" timeoutFrames="7200"/>
+	<Expect watch="KartRacing.PlayerFinishPlace" equals="1"/>
+	<Expect watch="Match.Result" is="Win"/>
+	<ExpectLog id="KartRacing.Ended" contains="took place 1" count="1"/>
+	<Pass/>
+</Scenario>

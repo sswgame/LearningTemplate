@@ -108,5 +108,12 @@
 				</_listComponent>
 			</GameObject>
 		</node>
+		<node id="950" name="Music">
+			<GameObject _schemaVersion="0" _name="Music" _bActive="true" _bAlwaysLoaded="true">
+				<_listComponent>
+					<AudioEmitterComponent _localID="9300518000000000002" _event="Music.BelfryRun" _bOcclusion="false" />
+				</_listComponent>
+			</GameObject>
+		</node>
 	</gameObjects>
 </Scene>
