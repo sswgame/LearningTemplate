@@ -94,26 +94,7 @@ namespace sw
         , _viewMode{ RenderViewMode::Lit }
         , _sceneViewMode{ RenderViewMode::Lit }
         , _supportedViewModeMask{ ~0u }
-        , _publishedViewRectWidth{ 0 }
-        , _publishedViewRectHeight{ 0 }
-        , _publishedViewPoolWidth{ 0 }
-        , _publishedPSOBaseFallbackBatches{ 0 }
-        , _publishedVisibilitySkippedPasses{ 0 }
-        , _publishedUnreadCulledPasses{ 0 }
-        , _publishedSkyLUTBakedPasses{ 0 }
-        , _publishedCloudFarBakes{ 0 }
-        , _publishedMeshletDraws{ 0 }
-        , _publishedMeshletShadowDraws{ 0 }
-        , _publishedVirtualShadowPages{ 0 }
-        , _publishedVirtualShadowPagesDrawn{ 0 }
-        , _publishedStrandHairStrands{ 0 }
-        , _publishedViewTransientRebuildCount{}
-        , _publishedPSOBaseFallbackBatchesTotal{}
-        , _publishedOcclusionTilesBuilt{ 0 }
-        , _publishedOcclusionTwoPhase{ 0 }
-        , _publishedOcclusionLatePhase{ 0 }
-        , _publishedStrandHairShadowDraws{ 0 }
-        , _publishedWaterRippleSources{ 0 }
+        , _watchValues{}
     {
     }
 
@@ -855,24 +836,24 @@ namespace sw
             SW_PROFILE_SCOPE( "RT.Packet.submitGraph" ); // 안쪽 `RT.Graph.executeParallel` 과의 차이가 그래프 바깥의 기록 준비 · 제출이다
             bOk = _passExecutor.submitGraph( pDevice );
         }
-        _publishedOcclusionTilesBuilt.store( _state.getMainView()._bOcclusionTilesThisFrame == SW_TRUE ? 1u : 0u );
-        _publishedOcclusionTwoPhase.store( _passExecutor.getFramePassRecorder().isTwoPhaseOcclusionEnabled() ? 1u : 0u );
-        _publishedOcclusionLatePhase.store( _passExecutor.getFramePassRecorder().hasLatePhaseRun() ? 1u : 0u );
-        _publishedMeshletDraws.store( _passExecutor.getMeshletDrawCount() );
-        _publishedMeshletShadowDraws.store( _passExecutor.getMeshletShadowDrawCount() );
-        _publishedVirtualShadowPages.store( _state._virtualShadow.getResidentPageCount() );
-        _publishedVirtualShadowPagesDrawn.store( static_cast<uint32>( _state._virtualShadow.getPageDraws().size() ) );
-        _publishedStrandHairStrands.store( _state._strandHairRenderer.computeSimulatedStrandCount() );
-        _publishedStrandHairShadowDraws.store( _state._strandHairRenderer.getShadowDrawCount() );
-        _publishedWaterRippleSources.store( _state._waterRipple.getSourceCount() );
+        _watchValues._occlusionTilesBuilt.store( _state.getMainView()._bOcclusionTilesThisFrame == SW_TRUE ? 1u : 0u );
+        _watchValues._occlusionTwoPhase.store( _passExecutor.getFramePassRecorder().isTwoPhaseOcclusionEnabled() ? 1u : 0u );
+        _watchValues._occlusionLatePhase.store( _passExecutor.getFramePassRecorder().hasLatePhaseRun() ? 1u : 0u );
+        _watchValues._meshletDraws.store( _passExecutor.getMeshletDrawCount() );
+        _watchValues._meshletShadowDraws.store( _passExecutor.getMeshletShadowDrawCount() );
+        _watchValues._virtualShadowPages.store( _state._virtualShadow.getResidentPageCount() );
+        _watchValues._virtualShadowPagesDrawn.store( static_cast<uint32>( _state._virtualShadow.getPageDraws().size() ) );
+        _watchValues._strandHairStrands.store( _state._strandHairRenderer.computeSimulatedStrandCount() );
+        _watchValues._strandHairShadowDraws.store( _state._strandHairRenderer.getShadowDrawCount() );
+        _watchValues._waterRippleSources.store( _state._waterRipple.getSourceCount() );
         _lastPendingPSOBatchCount  = _passExecutor.getPendingPSOBatchCount();
         _lastBuildingPSOBatchCount = _passExecutor.getBuildingPSOBatchCount();
         _lastFailedBatchCount      = _passExecutor.getFailedBatchCount();
         // 물체가 빠진 면이 반사에 들어가지 않게 한다(다른 캡처의 `CaptureReadiness::isFrameComplete` 와 같은 까닭). 만드는 중인 배치만 세므로 끝나면 0 이다.
         if ( _lastPendingPSOBatchCount != 0 )
             _viewResources.getViewCapture().discardDrawn();
-        _publishedPSOBaseFallbackBatches.store( _passExecutor.getBaseFallbackPSOBatchCount() );
-        _publishedPSOBaseFallbackBatchesTotal.add( _passExecutor.getBaseFallbackPSOBatchCount() );
+        _watchValues._psoBaseFallbackBatches.store( _passExecutor.getBaseFallbackPSOBatchCount() );
+        _watchValues._psoBaseFallbackBatchesTotal.add( _passExecutor.getBaseFallbackPSOBatchCount() );
         // 타임스탬프 슬롯은 디바이스에 하나다 — 미리보기 렌더러가 읽고 켜고 끄면 주 렌더러의 GPU 시간이 흔들린다.
         // 시계가 스위치를 맞추고 끝난 프레임을 읽는다(자동 렌더 배율 표본). 읽은 프레임 한 벌을 프로파일러도 받는다.
         if ( _host._pProfiler != nullptr )
@@ -1073,10 +1054,10 @@ namespace sw
                                                                                        engine::EngineScopeUtil::getSubsystem<EngineConfig>()._render._passVisibilityHoldFrames );
         }
         const FrameViewResources::PassSelectionResult selection = _viewResources.applyViewPassSelection( _state.getMainView(), mainViewProj, mainSceneState, _state._transientAliasPlan, _extensionHost.getPasses() );
-        _publishedVisibilitySkippedPasses.store( selection._visibilitySkippedCount );
-        _publishedUnreadCulledPasses.store( selection._unreadCulledCount );
-        _publishedSkyLUTBakedPasses.store( selection._skyLUTBakedCount );
-        _publishedCloudFarBakes.fetch_add( selection._cloudFarBakedCount );
+        _watchValues._visibilitySkippedPasses.store( selection._visibilitySkippedCount );
+        _watchValues._unreadCulledPasses.store( selection._unreadCulledCount );
+        _watchValues._skyLUTBakedPasses.store( selection._skyLUTBakedCount );
+        _watchValues._cloudFarBakes.fetch_add( selection._cloudFarBakedCount );
         if ( selection._bTargetsRebound == SW_TRUE || selection._bTargetsChanged == SW_TRUE )
             publishRenderTargets();
         if ( selection._bTargetsChanged == SW_TRUE )
@@ -1316,13 +1297,13 @@ namespace sw
         if ( _viewResources.updateViewTransients( _state.getMainView(), poolWidth, poolHeight, _state._transientAliasGeneration, true ) )
         {
             publishRenderTargets(); // 놓은 첨부를 목록에서 뺀다 — 새 첨부는 패스 고르기가 만든 뒤 다시 싣는다(`updateEngineConstants`)
-            _publishedViewTransientRebuildCount.add();
+            _watchValues._viewTransientRebuildCount.add();
         }
         // 자동 렌더 배율은 풀이 아니라 사각형만 줄인다(정수 업스케일은 풀 전체가 화면 픽셀과 짝이라 늘 1).
         _state.getMainView().updateViewRect( settings._upscaleZoom > 0 ? 1.0f : settings._rectScale );
-        _publishedViewRectWidth.store( _state.getMainView()._rect._width );
-        _publishedViewRectHeight.store( _state.getMainView()._rect._height );
-        _publishedViewPoolWidth.store( _state.getMainView()._transientPool.getWidth() );
+        _watchValues._viewRectWidth.store( _state.getMainView()._rect._width );
+        _watchValues._viewRectHeight.store( _state.getMainView()._rect._height );
+        _watchValues._viewPoolWidth.store( _state.getMainView()._transientPool.getWidth() );
         // Present 뷰포트(출력 × 사각형) — FSR 1 로 키우면 중간 RT 가 이 크기다(executePresentPass 의 뷰포트와 같은 식).
         const uint32 viewportWidth  = MathUtil::roundToInt<uint32>( static_cast<float32>( width ) * settings._screenRect._z );
         const uint32 viewportHeight = MathUtil::roundToInt<uint32>( static_cast<float32>( height ) * settings._screenRect._w );
@@ -1833,8 +1814,7 @@ namespace sw
 
     void FrameRenderer::resetGameInstanceCounters()
     {
-        _publishedViewTransientRebuildCount.reset();
-        _publishedPSOBaseFallbackBatchesTotal.reset();
+        _watchValues.resetGameInstanceCounters();
         _state._passVisibility.resetCounters();
         _state._waterRipple.resetCounters();
     }

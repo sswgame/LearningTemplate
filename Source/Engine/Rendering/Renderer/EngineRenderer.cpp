@@ -199,7 +199,7 @@ namespace sw
     {
         if ( _deviceRecreateCount.get() != 0 || _failedBackendChangeCount.get() != 0 )
             return "device recreate or backend change counters";
-        if ( _pFrameRenderer != nullptr && _pFrameRenderer->getPublishedPSOBaseFallbackBatchesTotal().get() != 0 )
+        if ( _pFrameRenderer != nullptr && _pFrameRenderer->getWatchValues()._psoBaseFallbackBatchesTotal.get() != 0 )
             return "PSO base fallback batch counter";
         return nullptr;
     }

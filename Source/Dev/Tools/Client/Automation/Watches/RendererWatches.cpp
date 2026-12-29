@@ -2,7 +2,7 @@
  * @file RendererWatches.cpp
  * @brief 주 렌더러가 올린 값의 자동화 감시 값입니다: 자동 렌더 배율 · 뷰 사각형 · 풀, 2 단계 HZB 가림, PSO 대신 그리기, 패스 빼기, 대기 LUT 굽기, 컬링 통계,
  *        추가 뷰 수집(`RenderView.*`), 볼륨 안개(`Render.FogVolumeState`), GPU 시간(`GPU.FrameMs`), GPU 메시 입자(`VFX.GPUMesh*`).
- * @details 시나리오 · 통합 측정만 읽는 값이라 렌더러 TU 가 아니라 이 파일에 둔다. 값은 렌더 스레드 · 패킷 빌더가 원자값으로 올린 것이다(`FrameRenderer::getPublished*` ·
+ * @details 시나리오 · 통합 측정만 읽는 값이라 렌더러 TU 가 아니라 이 파일에 둔다. 값은 렌더 스레드 · 패킷 빌더가 원자값으로 올린 것이다(`FrameWatchValues` ·
  *          `RenderPacketViewSetup::getLast*`). 렌더러가 없는 실행(서버 · 테스트)에는 값이 없다. 정착 조건 블록은 `RenderStabilityWatches.cpp` 에 있다.
  */
 #include "pch.h"
@@ -27,14 +27,23 @@ namespace sw
     {
         struct RendererWatchesInternal
         {
-            /** @brief 주 렌더러가 올린 값 하나(`FrameRenderer` 의 getter @p kGetter)를 읽습니다. */
-            template <auto kGetter>
+            /** @brief 주 렌더러가 올린 진단 값 하나(`FrameWatchValues` 의 칸 @p kValue)를 읽습니다. */
+            template <auto kValue>
             [[nodiscard]] static bool tryGetPublished( const GameObjectManager* /*pManager*/, float64& outValue )
             {
                 const FrameRendererSubsystem* const pSubsystem = engine::EngineScopeUtil::findSubsystem<FrameRendererSubsystem>();
                 if ( pSubsystem == nullptr )
                     return false;
-                outValue = AutomationWatchUtil::toWatchNumber( ( pSubsystem->getFrameRenderer().*kGetter )() );
+                outValue = AutomationWatchUtil::toWatchNumber( pSubsystem->getFrameRenderer().getWatchValues().*kValue );
+                return true;
+            }
+
+            [[nodiscard]] static bool tryGetWaterRippleSteps( const GameObjectManager* /*pManager*/, float64& outValue )
+            {
+                const FrameRendererSubsystem* const pSubsystem = engine::EngineScopeUtil::findSubsystem<FrameRendererSubsystem>();
+                if ( pSubsystem == nullptr )
+                    return false;
+                outValue = AutomationWatchUtil::toWatchNumber( pSubsystem->getFrameRenderer().getWaterRippleSteps() );
                 return true;
             }
 
@@ -211,20 +220,20 @@ namespace sw
 
     SW_AUTOMATION_WATCH( renderPSOBaseFallbackBatches, "Render.PSOBaseFallbackBatches",
                          "Batch groups drawn last frame with the base material variant while their own PSO was still building (0 = every batch drew its own variant)",
-                         &RendererWatchesInternal::tryGetPublished<&FrameRenderer::getPublishedPSOBaseFallbackBatches>, Render );
+                         &RendererWatchesInternal::tryGetPublished<&FrameWatchValues::_psoBaseFallbackBatches>, Render );
     SW_AUTOMATION_WATCH( renderPSOBaseFallbackBatchesTotal, "Render.PSOBaseFallbackBatchesTotal", "Batch groups drawn with the base material variant since start (cumulative)",
-                         &RendererWatchesInternal::tryGetPublished<&FrameRenderer::getPublishedPSOBaseFallbackBatchesTotal>, Render );
+                         &RendererWatchesInternal::tryGetPublished<&FrameWatchValues::_psoBaseFallbackBatchesTotal>, Render );
     SW_AUTOMATION_WATCH( renderVisibilitySkippedPasses, "Render.VisibilitySkippedPasses",
                          "Main view passes left out last frame because the batches they need (refraction, distortion) were not seen on screen within EngineConfig _render._passVisibilityHoldFrames",
-                         &RendererWatchesInternal::tryGetPublished<&FrameRenderer::getPublishedVisibilitySkippedPasses>, Render );
+                         &RendererWatchesInternal::tryGetPublished<&FrameWatchValues::_visibilitySkippedPasses>, Render );
     SW_AUTOMATION_WATCH( renderUnreadCulledPasses, "Render.UnreadCulledPasses", "Main view passes left out last frame because no running pass read their output",
-                         &RendererWatchesInternal::tryGetPublished<&FrameRenderer::getPublishedUnreadCulledPasses>, Render );
+                         &RendererWatchesInternal::tryGetPublished<&FrameWatchValues::_unreadCulledPasses>, Render );
     SW_AUTOMATION_WATCH( renderSkyLUTBakedPasses, "Render.SkyLUTBakedPasses",
                          "Atmosphere LUT passes the main view baked last frame (0..4; 0 while the atmosphere, sun and camera stay the same)",
-                         &RendererWatchesInternal::tryGetPublished<&FrameRenderer::getPublishedSkyLUTBakedPasses>, Render );
+                         &RendererWatchesInternal::tryGetPublished<&FrameWatchValues::_skyLUTBakedPasses>, Render );
     SW_AUTOMATION_WATCH( renderCloudFarBakes, "Render.CloudFarBakes",
                          "Distant cloud map bakes by the main view so far (flat while the clouds, lights and quantized wind stay the same; 0 while gv_cloudFarBake is off)",
-                         &RendererWatchesInternal::tryGetPublished<&FrameRenderer::getPublishedCloudFarBakes>, Render );
+                         &RendererWatchesInternal::tryGetPublished<&FrameWatchValues::_cloudFarBakes>, Render );
     SW_AUTOMATION_WATCH( renderCullFrustumCulled, "Render.CullFrustumCulled", "Main view instances the GPU cull dropped as outside the frustum (read back a few frames late; reading asks the cull to count)",
                          &RendererWatchesInternal::tryGetCullFrustumCulled, Render );
     SW_AUTOMATION_WATCH( renderCullOccluded, "Render.CullOccluded", "Main view instances the GPU cull dropped as occluded by the HZB (final test of two-phase occlusion)",
@@ -243,36 +252,36 @@ namespace sw
     SW_AUTOMATION_WATCH( renderAutoRenderScale, "Render.AutoRenderScale", "Auto render scale applied to the main view last frame (1 = off; gv_autoRenderScaleForce pins it)",
                          &RendererWatchesInternal::tryGetPacketValue<&RenderPacketViewSetup::getLastDynamicResolutionScale>, Render );
     SW_AUTOMATION_WATCH( renderViewRectWidth, "Render.ViewRectWidth", "Width (px) of the rectangle the main view drew inside its pool last frame",
-                         &RendererWatchesInternal::tryGetPublished<&FrameRenderer::getPublishedViewRectWidth>, Render );
+                         &RendererWatchesInternal::tryGetPublished<&FrameWatchValues::_viewRectWidth>, Render );
     SW_AUTOMATION_WATCH( renderViewRectHeight, "Render.ViewRectHeight", "Height (px) of the rectangle the main view drew inside its pool last frame",
-                         &RendererWatchesInternal::tryGetPublished<&FrameRenderer::getPublishedViewRectHeight>, Render );
+                         &RendererWatchesInternal::tryGetPublished<&FrameWatchValues::_viewRectHeight>, Render );
     SW_AUTOMATION_WATCH( renderViewPoolWidth, "Render.ViewPoolWidth", "Width (px) of the main view attachment pool last frame (an auto scale step must not change it)",
-                         &RendererWatchesInternal::tryGetPublished<&FrameRenderer::getPublishedViewPoolWidth>, Render );
+                         &RendererWatchesInternal::tryGetPublished<&FrameWatchValues::_viewPoolWidth>, Render );
     SW_AUTOMATION_WATCH( renderViewTransientRebuildCount, "Render.ViewTransientRebuildCount", "Times the main view attachment pool was rebuilt since start (an auto scale step must not add one)",
-                         &RendererWatchesInternal::tryGetPublished<&FrameRenderer::getPublishedViewTransientRebuildCount>, Render );
+                         &RendererWatchesInternal::tryGetPublished<&FrameWatchValues::_viewTransientRebuildCount>, Render );
     SW_AUTOMATION_WATCH( renderOcclusionTilesBuilt, "Render.OcclusionTilesBuilt", "1 when the main view built occlusion tiles last frame (stays on below auto scale 1)",
-                         &RendererWatchesInternal::tryGetPublished<&FrameRenderer::getPublishedOcclusionTilesBuilt>, Render );
+                         &RendererWatchesInternal::tryGetPublished<&FrameWatchValues::_occlusionTilesBuilt>, Render );
     SW_AUTOMATION_WATCH( renderOcclusionTwoPhase, "Render.OcclusionTwoPhase",
                          "1 when two-phase HZB occlusion was usable last frame (occlusion on, EngineConfig _render._occlusionCulling, pipeline with a LateOcclusion pass, culling and multi-draw-indirect backend)",
-                         &RendererWatchesInternal::tryGetPublished<&FrameRenderer::getPublishedOcclusionTwoPhase>, Render );
+                         &RendererWatchesInternal::tryGetPublished<&FrameWatchValues::_occlusionTwoPhase>, Render );
     SW_AUTOMATION_WATCH( renderOcclusionLatePhase, "Render.OcclusionLatePhase", "1 when the main view recorded the two-phase late occlusion cull last frame (after the depth prepass)",
-                         &RendererWatchesInternal::tryGetPublished<&FrameRenderer::getPublishedOcclusionLatePhase>, Render );
+                         &RendererWatchesInternal::tryGetPublished<&FrameWatchValues::_occlusionLatePhase>, Render );
     SW_AUTOMATION_WATCH( renderMeshletDraws, "Render.MeshletDraws", "Main view indirect draws issued from meshlet cull arguments last frame, one per batch per pass (0 = off, unsupported backend or no eligible mesh)",
-                         &RendererWatchesInternal::tryGetPublished<&FrameRenderer::getPublishedMeshletDraws>, Render );
+                         &RendererWatchesInternal::tryGetPublished<&FrameWatchValues::_meshletDraws>, Render );
     SW_AUTOMATION_WATCH( renderMeshletShadowDraws, "Render.MeshletShadowDraws", "Shadow cascade indirect draws issued from meshlet cull arguments last frame (0 = no sun cascades, off or unsupported)",
-                         &RendererWatchesInternal::tryGetPublished<&FrameRenderer::getPublishedMeshletShadowDraws>, Render );
+                         &RendererWatchesInternal::tryGetPublished<&FrameWatchValues::_meshletShadowDraws>, Render );
     SW_AUTOMATION_WATCH( renderVirtualShadowPages, "Render.VirtualShadowPages", "Virtual shadow map pages resident in the pool last frame (0 = gv_virtualShadowMap off, unsupported backend or no shadow-casting sun)",
-                         &RendererWatchesInternal::tryGetPublished<&FrameRenderer::getPublishedVirtualShadowPages>, Render );
+                         &RendererWatchesInternal::tryGetPublished<&FrameWatchValues::_virtualShadowPages>, Render );
     SW_AUTOMATION_WATCH( renderVirtualShadowPagesDrawn, "Render.VirtualShadowPagesDrawn", "Virtual shadow map pages drawn last frame (settles to 0 while the camera and static casters stay still)",
-                         &RendererWatchesInternal::tryGetPublished<&FrameRenderer::getPublishedVirtualShadowPagesDrawn>, Render );
+                         &RendererWatchesInternal::tryGetPublished<&FrameWatchValues::_virtualShadowPagesDrawn>, Render );
     SW_AUTOMATION_WATCH( renderStrandHairStrands, "Render.StrandHairStrands", "Hair strands simulated and drawn last frame (0 = gv_strandHair off, no groom or no compute)",
-                         &RendererWatchesInternal::tryGetPublished<&FrameRenderer::getPublishedStrandHairStrands>, Render );
+                         &RendererWatchesInternal::tryGetPublished<&FrameWatchValues::_strandHairStrands>, Render );
     SW_AUTOMATION_WATCH( renderStrandHairShadowDraws, "Render.StrandHairShadowDraws", "Shadow tiles the hair strands were drawn into last frame (0 = no shadow-casting light, no groom or gv_strandHair off)",
-                         &RendererWatchesInternal::tryGetPublished<&FrameRenderer::getPublishedStrandHairShadowDraws>, Render );
+                         &RendererWatchesInternal::tryGetPublished<&FrameWatchValues::_strandHairShadowDraws>, Render );
     SW_AUTOMATION_WATCH( renderWaterRippleSources, "Render.WaterRippleSources", "Water wake sources that pressed the ripple layer last frame (0 = nothing moving on water, gv_waterRipple off or no compute)",
-                         &RendererWatchesInternal::tryGetPublished<&FrameRenderer::getPublishedWaterRippleSources>, Render );
+                         &RendererWatchesInternal::tryGetPublished<&FrameWatchValues::_waterRippleSources>, Render );
     SW_AUTOMATION_WATCH( renderWaterRippleSteps, "Render.WaterRippleSteps", "Water ripple simulation steps dispatched since start (cumulative)",
-                         &RendererWatchesInternal::tryGetPublished<&FrameRenderer::getWaterRippleSteps>, Render );
+                         &RendererWatchesInternal::tryGetWaterRippleSteps, Render );
     SW_AUTOMATION_WATCH( renderMeshletsCulled, "Render.MeshletsCulled", "Main view (instance, meshlet) pairs the meshlet cull dropped (read back a few frames late; reading asks the cull to count)",
                          &RendererWatchesInternal::tryGetMeshletsCulled, Render );
     SW_AUTOMATION_WATCH( renderViewOverflowCount, "RenderView.OverflowCount", "Extra views that got no view slot last frame (more cameras than EngineConfig _render._maxExtraViewCount)",

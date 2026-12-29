@@ -107,13 +107,13 @@ namespace sw
             return TCounter::read();
         }
 
-        /** @brief getter 값 하나를 감시 값의 수로 바꿉니다. bool 은 1 · 0, 셈 형식(`get()` 을 가진 것)은 그 값입니다. */
+        /** @brief 값 하나를 감시 값의 수로 바꿉니다. bool 은 1 · 0, 원자 값은 읽은 값, 셈 형식(`get()` 을 가진 것)은 그 값입니다. */
         template <typename TValue>
         [[nodiscard]] static float64 toWatchNumber( const TValue& value )
         {
             if constexpr ( std::is_same_v<TValue, bool> )
                 return value ? 1.0 : 0.0;
-            else if constexpr ( std::is_arithmetic_v<TValue> )
+            else if constexpr ( std::is_convertible_v<const TValue&, float64> )
                 return static_cast<float64>( value );
             else
                 return static_cast<float64>( value.get() );

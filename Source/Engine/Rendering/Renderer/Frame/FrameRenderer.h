@@ -99,6 +99,42 @@ namespace sw
     };
 
     /**
+     * @struct FrameWatchValues
+     * @brief 렌더러가 프레임마다 올리는 진단 값입니다. 렌더 스레드가 쓰고 자동화 감시 값(`RendererWatches.cpp`)이 어느 스레드에서나 읽습니다.
+     * @details 렌더러는 이 값으로 아무것도 정하지 않는다. 값 하나를 더할 때는 칸 하나를 더하고 올리는 자리에서 쓴다 — getter 와 생성자 초기화가 따로 없다.
+     */
+    struct FrameWatchValues
+    {
+        atomic<uint32> _viewRectWidth{ 0 };            ///< 주 시점의 마지막 프레임 사각형 너비(px, `Render.ViewRectWidth`)
+        atomic<uint32> _viewRectHeight{ 0 };           ///< 같은 사각형의 높이(px, `Render.ViewRectHeight`)
+        atomic<uint32> _viewPoolWidth{ 0 };            ///< 주 시점 풀의 너비(px, `Render.ViewPoolWidth`)
+        atomic<uint32> _psoBaseFallbackBatches{ 0 };   ///< 마지막 프레임에 머티리얼 변형 PSO 가 준비 전이라 기본 변형으로 대신 그린 배치 묶음 수(`Render.PSOBaseFallbackBatches`)
+        atomic<uint32> _visibilitySkippedPasses{ 0 };  ///< 마지막 프레임 주 시점에서 화면에 없는 배치 종류 때문에 뺀 패스 수(`Render.VisibilitySkippedPasses`)
+        atomic<uint32> _unreadCulledPasses{ 0 };       ///< 마지막 프레임 주 시점에서 출력을 읽는 쪽이 없어 뺀 패스 수(`Render.UnreadCulledPasses`)
+        atomic<uint32> _skyLUTBakedPasses{ 0 };        ///< 마지막 프레임 주 시점에서 구운 대기 LUT 패스 수(0..4, `Render.SkyLUTBakedPasses`). 대기 값 · 해 · 카메라가 그대로면 0 이다
+        atomic<uint32> _cloudFarBakes{ 0 };            ///< 주 시점이 먼 구름 맵을 구운 횟수의 누적(`Render.CloudFarBakes`). 구름 · 빛 값이 그대로면 늘지 않는다
+        atomic<uint32> _meshletDraws{ 0 };             ///< 마지막 프레임 주 시점에서 meshlet 인자로 낸 간접 드로우 수(패스마다 센다, `Render.MeshletDraws`)
+        atomic<uint32> _meshletShadowDraws{ 0 };       ///< 그림자 캐스케이드 몫(`Render.MeshletShadowDraws`)
+        atomic<uint32> _virtualShadowPages{ 0 };       ///< 마지막 프레임에 풀에 있던 가상 그림자 페이지 수(`Render.VirtualShadowPages`). 꺼져 있거나 지원하지 않으면 0 이다
+        atomic<uint32> _virtualShadowPagesDrawn{ 0 };  ///< 마지막 프레임에 그린 가상 그림자 페이지 수(`Render.VirtualShadowPagesDrawn`). 카메라와 씬이 서 있으면 0 으로 가라앉는다
+        atomic<uint32> _strandHairStrands{ 0 };        ///< 마지막 프레임에 시뮬레이션해 그린 가닥 머리카락 수(`Render.StrandHairStrands`). 끄거나 컴퓨트가 없으면 0 이다
+        atomic<uint32> _strandHairShadowDraws{ 0 };    ///< 마지막 프레임에 가닥 머리카락을 그린 그림자 타일 수(`Render.StrandHairShadowDraws`)
+        atomic<uint32> _waterRippleSources{ 0 };       ///< 마지막 프레임의 잔물결 걸음이 받은 항적 원천 수(`Render.WaterRippleSources`). 끄거나 장치에 컴퓨트가 없으면 0 이다
+        atomic<uint32> _occlusionTilesBuilt{ 0 };      ///< 마지막 프레임에 주 시점의 가림 타일을 지었으면 1(`Render.OcclusionTilesBuilt`)
+        atomic<uint32> _occlusionTwoPhase{ 0 };        ///< 마지막 프레임에 2 단계 가림을 쓸 수 있었으면 1(가림 판정 켬 · 설정 · 파이프라인의 뒤 단계 패스 · 백엔드 능력, `Render.OcclusionTwoPhase`)
+        atomic<uint32> _occlusionLatePhase{ 0 };       ///< 마지막 프레임에 2 단계 가림의 뒤 단계 컬링을 기록했으면 1(`Render.OcclusionLatePhase`)
+        DevCounter     _viewTransientRebuildCount{};   ///< 주 시점 풀을 다시 만든 누적 횟수(`Render.ViewTransientRebuildCount`). 자동 렌더 배율 단계는 늘리지 않아야 한다
+        DevCounter     _psoBaseFallbackBatchesTotal{}; ///< 기본 변형으로 대신 그린 묶음의 누적 수(`Render.PSOBaseFallbackBatchesTotal`)
+
+        /** @brief 게임 인스턴스를 넘지 않는 누적 수를 0 으로 돌립니다(`FrameRenderer::resetGameInstanceCounters`). */
+        void resetGameInstanceCounters()
+        {
+            _viewTransientRebuildCount.reset();
+            _psoBaseFallbackBatchesTotal.reset();
+        }
+    };
+
+    /**
      * @struct RenderPipelineRequest
      * @brief 다 읽은 파이프라인 하나입니다. 게임 스레드의 엔진 코드가 골라 읽어(`FrameRendererSubsystem` · `SceneCapture`) 렌더러에 넘깁니다.
      * @details 렌더러는 렌더 스레드에서도 파이프라인을 바꾸고(실행 중 변수 변경) 새로 선다(화면 밖 렌더러) — 경로가 아니라 읽은 것을 받으므로 렌더 스레드가 파일을 열 길이 없다
@@ -324,44 +360,10 @@ namespace sw
         shared_ptr<const OcclusionTileSnapshot> getOcclusionSnapshot() const { return _passExecutor.getOcclusionSnapshot(); }
         /** @brief 찍는 뷰(`RenderViewRequest::_captureSerial`)의 그림을 받는 우편함입니다. 게임 스레드가 읽습니다. */
         const shared_ptr<FrameViewCaptureMailbox>& getViewCaptureMailbox() const { return _viewResources.getViewCapture().getMailbox(); }
-        /** @brief 주 시점의 마지막 프레임 사각형 너비 · 높이와 풀 너비(px)입니다. 어느 스레드에서 불러도 됩니다(감시 값 `Render.ViewRect*`). */
-        uint32 getPublishedViewRectWidth() const { return _publishedViewRectWidth.load(); }
-        uint32 getPublishedViewRectHeight() const { return _publishedViewRectHeight.load(); }
-        uint32 getPublishedViewPoolWidth() const { return _publishedViewPoolWidth.load(); }
-        /** @brief 주 시점 풀을 다시 만든 누적 횟수입니다(자동 렌더 배율 단계는 늘리지 않아야 한다 — 감시 값 `Render.ViewTransientRebuildCount`). */
-        const DevCounter& getPublishedViewTransientRebuildCount() const { return _publishedViewTransientRebuildCount; }
-        /** @brief 마지막 프레임에 주 시점의 가림 타일을 지었으면 1 입니다(감시 값 `Render.OcclusionTilesBuilt`). */
-        uint32 getPublishedOcclusionTilesBuilt() const { return _publishedOcclusionTilesBuilt.load(); }
-        /** @brief 마지막 프레임에 2 단계 가림을 쓸 수 있었으면 1 입니다(가림 판정 켬 · 설정 · 파이프라인의 뒤 단계 패스 · 백엔드 능력 — 감시 값 `Render.OcclusionTwoPhase`). */
-        uint32 getPublishedOcclusionTwoPhase() const { return _publishedOcclusionTwoPhase.load(); }
-        /** @brief 마지막 프레임에 2 단계 가림의 뒤 단계 컬링을 기록했으면 1 입니다(감시 값 `Render.OcclusionLatePhase`). */
-        uint32 getPublishedOcclusionLatePhase() const { return _publishedOcclusionLatePhase.load(); }
-        /** @brief 마지막 프레임에 주 시점이 meshlet 인자로 낸 간접 드로우 수입니다(감시 값 `Render.MeshletDraws`, 패스마다 셉니다). */
-        uint32 getPublishedMeshletDraws() const { return _publishedMeshletDraws.load(); }
-        /** @brief 마지막 프레임에 그림자 캐스케이드가 meshlet 인자로 낸 간접 드로우 수입니다(감시 값 `Render.MeshletShadowDraws`). */
-        uint32 getPublishedMeshletShadowDraws() const { return _publishedMeshletShadowDraws.load(); }
-        /** @brief 마지막 프레임에 풀에 있던 가상 그림자 페이지 수입니다(감시 값 `Render.VirtualShadowPages`). 꺼져 있거나 지원하지 않으면 0 입니다. */
-        uint32 getPublishedVirtualShadowPages() const { return _publishedVirtualShadowPages.load(); }
-        /** @brief 마지막 프레임에 새로 그린 가상 그림자 페이지 수입니다(감시 값 `Render.VirtualShadowPagesDrawn`). 카메라와 씬이 서 있으면 0 으로 가라앉습니다. */
-        uint32 getPublishedVirtualShadowPagesDrawn() const { return _publishedVirtualShadowPagesDrawn.load(); }
-        /** @brief 마지막 프레임에 시뮬레이션해 그린 가닥 머리카락 수입니다(감시 값 `Render.StrandHairStrands`). 끄거나 컴퓨트가 없으면 0 입니다. */
-        uint32 getPublishedStrandHairStrands() const { return _publishedStrandHairStrands.load(); }
-        /** @brief 마지막 프레임에 가닥 머리카락을 그린 그림자 타일 수입니다(감시 값 `Render.StrandHairShadowDraws`). */
-        uint32 getPublishedStrandHairShadowDraws() const { return _publishedStrandHairShadowDraws.load(); }
-        /** @brief 마지막 프레임에 물을 누른 항적 원천 수입니다(감시 값 `Render.WaterRippleSources`). 끄거나 장치에 컴퓨트가 없으면 0 입니다. */
-        uint32 getPublishedWaterRippleSources() const { return _publishedWaterRippleSources.load(); }
+        /** @brief 프레임마다 올리는 진단 값입니다. 어느 스레드에서 읽어도 됩니다. */
+        const FrameWatchValues& getWatchValues() const { return _watchValues; }
         /** @brief 이번 게임 인스턴스에서 디스패치한 물 잔물결 걸음 수입니다(감시 값 `Render.WaterRippleSteps`). */
         const DevCounter& getWaterRippleSteps() const { return _state._waterRipple.getStepCount(); }
-        /** @brief 마지막 프레임에 머티리얼 변형 PSO 가 준비 전이라 기본 변형으로 대신 그린 배치 묶음 수와 그 누적입니다(감시 값 `Render.PSOBaseFallbackBatches*`). */
-        uint32            getPublishedPSOBaseFallbackBatches() const { return _publishedPSOBaseFallbackBatches.load(); }
-        const DevCounter& getPublishedPSOBaseFallbackBatchesTotal() const { return _publishedPSOBaseFallbackBatchesTotal; }
-        /** @brief 마지막 프레임 주 시점의 패스 고르기가 뺀 패스 수입니다 — 화면에 없는 배치 종류 때문(`Render.VisibilitySkippedPasses`)과 출력을 읽는 쪽이 없어서(`Render.UnreadCulledPasses`). */
-        uint32 getPublishedVisibilitySkippedPasses() const { return _publishedVisibilitySkippedPasses.load(); }
-        uint32 getPublishedUnreadCulledPasses() const { return _publishedUnreadCulledPasses.load(); }
-        /** @brief 마지막 프레임 주 시점에서 구운 대기 LUT 패스 수입니다(0..4, 감시 값 `Render.SkyLUTBakedPasses`). 대기 값 · 해 · 카메라가 그대로면 0 이다. */
-        uint32 getPublishedSkyLUTBakedPasses() const { return _publishedSkyLUTBakedPasses.load(); }
-        /** @brief 주 시점이 먼 구름 맵을 구운 횟수의 누적입니다(감시 값 `Render.CloudFarBakes`). 구름 · 빛 값이 그대로면 늘지 않는다. */
-        uint32 getPublishedCloudFarBakes() const { return _publishedCloudFarBakes.load(); }
         /** @brief GPU 메시 입자의 되읽기입니다(감시 값 `VFX.GPUMesh*`). 게임 스레드는 원자값만 읽습니다(`hasValue` · `getEmitterCount` · `readCounts`). */
         const VFXGPUMeshReadback& getVFXGPUMeshReadback() const { return _state._vfxMeshReadback; }
         /** @brief 주 시점 GPU 컬링 통계(그린 · 후보 인스턴스 수, 몇 프레임 늦게 되읽은 값)입니다. 어느 스레드에서 불러도 됩니다(렌더 디버거). */
@@ -644,28 +646,8 @@ namespace sw
         /** @brief 에디터 씬 뷰의 보기 모드입니다. UI 스레드가 쓰고, 게임 스레드가 패킷을 만들 때 읽습니다. 씬 뷰 툴바가 바꾸는 도구 상태라 자동화 단계 사이에 Lit 으로 돌아간다. */
         ToolState<RenderViewMode> _sceneViewMode;
         /// @brief 이 파이프라인이 그릴 수 있는 보기 모드의 비트(`1 << RenderViewMode`, `RenderPipelineAsset::supportsViewMode`)입니다. 렌더 스레드가 파이프라인을 고칠 때 쓰고 에디터가 읽는다.
-        atomic<uint32> _supportedViewModeMask;
-        /// @brief 주 시점의 마지막 프레임 사각형 · 풀 너비(px), 풀을 다시 만든 누적 횟수, 가림 타일을 지었는지입니다 — 렌더 스레드가 올리고 감시 값(`RendererWatches.cpp`)이 읽는다.
-        atomic<uint32> _publishedViewRectWidth;
-        atomic<uint32> _publishedViewRectHeight;
-        atomic<uint32> _publishedViewPoolWidth;
-        atomic<uint32> _publishedPSOBaseFallbackBatches;  ///< 마지막 프레임에 기본 변형으로 대신 그린 배치 묶음 수(감시 값 `Render.PSOBaseFallbackBatches`)
-        atomic<uint32> _publishedVisibilitySkippedPasses; ///< 마지막 프레임 주 시점에서 화면에 없는 배치 종류 때문에 뺀 패스 수(`Render.VisibilitySkippedPasses`)
-        atomic<uint32> _publishedUnreadCulledPasses;      ///< 마지막 프레임 주 시점에서 출력을 읽는 쪽이 없어 뺀 패스 수(`Render.UnreadCulledPasses`)
-        atomic<uint32> _publishedSkyLUTBakedPasses;       ///< 마지막 프레임 주 시점에서 구운 대기 LUT 패스 수(`Render.SkyLUTBakedPasses`)
-        atomic<uint32> _publishedCloudFarBakes;           ///< 주 시점이 먼 구름 맵을 구운 횟수의 누적(`Render.CloudFarBakes`)
-        atomic<uint32> _publishedMeshletDraws;            ///< 마지막 프레임 주 시점에서 meshlet 인자로 낸 간접 드로우 수(`Render.MeshletDraws`)
-        atomic<uint32> _publishedMeshletShadowDraws;      ///< 그림자 캐스케이드 몫(`Render.MeshletShadowDraws`)
-        atomic<uint32> _publishedVirtualShadowPages;      ///< 마지막 프레임에 풀에 있던 가상 그림자 페이지 수(`Render.VirtualShadowPages`)
-        atomic<uint32> _publishedVirtualShadowPagesDrawn; ///< 마지막 프레임에 그린 가상 그림자 페이지 수(`Render.VirtualShadowPagesDrawn`)
-        atomic<uint32> _publishedStrandHairStrands;       ///< 마지막 프레임에 시뮬레이션한 가닥 머리카락 수(`Render.StrandHairStrands`)
-        DevCounter     _publishedViewTransientRebuildCount;
-        DevCounter     _publishedPSOBaseFallbackBatchesTotal; ///< 기동 뒤 기본 변형으로 대신 그린 묶음의 누적 수(`Render.PSOBaseFallbackBatchesTotal`)
-        atomic<uint8>  _publishedOcclusionTilesBuilt;
-        atomic<uint8>  _publishedOcclusionTwoPhase;
-        atomic<uint8>  _publishedOcclusionLatePhase;
-        atomic<uint32> _publishedStrandHairShadowDraws; ///< 마지막 프레임에 가닥 머리카락을 그린 그림자 타일 수(`Render.StrandHairShadowDraws`)
-        atomic<uint32> _publishedWaterRippleSources;    ///< 마지막 프레임의 잔물결 걸음이 받은 항적 원천 수(`Render.WaterRippleSources`)
+        atomic<uint32>   _supportedViewModeMask;
+        FrameWatchValues _watchValues; ///< 감시 값이 읽는 진단 값. 렌더 스레드가 올린다
 
         SW_SUBSYSTEM_SLOT( FrameRenderer, Optional, HostOnly );
     };
