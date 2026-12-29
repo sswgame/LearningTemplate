@@ -4,6 +4,7 @@
  *        ImGui 를 모른다. 패널은 이것을 가지고 그리기만 한다(언리얼 에셋 편집기의 툴킷 · 뷰 분리, 유니티 UI Builder 의 문서 모델과 같은 선).
  */
 #pragma once
+#include "Core/Base/Duration.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/expected.h"
 #include "Core/Container/string.h"
@@ -130,23 +131,23 @@ namespace sw::editor
 
         // --- 보기 설정 ---------------------------------------------------------------
         /** @brief 고른 해상도 견본입니다. 테이블을 처음 쓸 때 읽고, 읽지 못했으면 nullptr 입니다. */
-        const UIResolutionPreset*      loadSelectedResolution();
-        const UIResolutionPresetTable& getResolutionTable() const { return _resolutionTable; }
-        uint32                         getResolutionIndex() const { return _resolutionIndex; }
-        void                           setResolutionIndex( uint32 index ) { _resolutionIndex = index; }
-        const hashed_string&           getTheme() const { return _theme; }
-        void                           setTheme( const hashed_string& theme ) { _theme = theme; }
+        const UIResolutionPreset*      loadSelectedResolution() { return _viewParams.loadResolution(); }
+        const UIResolutionPresetTable& getResolutionTable() const { return _viewParams.getResolutionTable(); }
+        uint32                         getResolutionIndex() const { return _viewParams.getResolutionIndex(); }
+        void                           setResolutionIndex( uint32 index ) { _viewParams.setResolutionIndex( index ); }
+        const hashed_string&           getTheme() const { return _viewParams.getTheme(); }
+        void                           setTheme( const hashed_string& theme ) { _viewParams.setTheme( theme ); }
         /** @brief 언어 콤보의 코드 목록입니다(첫 줄 = 게임 언어). */
         const vector<string>& getLanguageChoices() const { return _listLanguage; }
         /** @brief 고른 언어 코드입니다. 비면 게임 언어 그대로입니다. */
         const string& getLanguage() const { return _language; }
         /** @brief 언어 콤보의 @p index 번째 줄을 고릅니다. */
         void     selectLanguage( uint32 index );
-        float32& editUIScale() { return _uiScale; }
-        float32& editTextScale() { return _textScale; }
-        float32& editSafeZone() { return _safeZone; }
+        float32& editUIScale() { return _viewParams.editUIScale(); }
+        float32& editTextScale() { return _viewParams.editTextScale(); }
+        float32& editSafeZone() { return _viewParams.editSafeZone(); }
         /** @brief 견본을 가로로 돌려 볼지입니다(`UIPreviewLogic::rotatePreset`). */
-        uint8&            getMutableRotated() { return _bRotated; }
+        uint8&            getMutableRotated() { return _viewParams.getMutableRotated(); }
         const UIViewport& getViewport() const { return _viewport; }
 
         // --- 고른 위젯 · 위젯 목록 ---------------------------------------------------------------
@@ -215,18 +216,18 @@ namespace sw::editor
 
         // --- 애니메이션 ---------------------------------------------------------------
         /** @brief 고른 애니메이션입니다. 화면 재생기에 없으면 첫 애니메이션으로 고칩니다. 애니메이션이 없으면 빈 이름입니다. */
-        const hashed_string& syncAnimation( UIAnimationPlayer& player );
-        void                 chooseAnimation( UIAnimationPlayer& player, const hashed_string& name );
+        const hashed_string& syncAnimation( const UIAnimationPlayer& player ) { return _animation.sync( player ); }
+        void                 chooseAnimation( UIAnimationPlayer& player, const hashed_string& name ) { _animation.choose( player, name ); }
         void                 playAnimation( UIAnimationPlayer& player );
-        bool                 isAnimationPaused() const { return _bAnimationPaused; }
+        bool                 isAnimationPaused() const { return _animation.isPaused(); }
         /** @brief 고른 애니메이션이 재생기에 떠 있으면 true 입니다(멈춤 단추는 이때만 뜻이 있다). */
-        bool isAnimationActive( const UIAnimationPlayer& player ) const;
+        bool isAnimationActive( const UIAnimationPlayer& player ) const { return _animation.isActive( player ); }
         /** @brief 떠 있는 애니메이션을 멈추거나 잇습니다. 떠 있지 않으면 아무것도 하지 않습니다. */
-        void   togglePauseAnimation( UIAnimationPlayer& player );
-        void   stopAnimation( UIAnimationPlayer& player );
-        uint8& editAnimationLoop() { return _bAnimationLoop; }
+        void   togglePauseAnimation( UIAnimationPlayer& player ) { _animation.togglePause( player ); }
+        void   stopAnimation( UIAnimationPlayer& player ) { _animation.stop( player ); }
+        uint8& editAnimationLoop() { return _animation.editLoop(); }
         /** @brief 시간 막대에 보일 시각과 길이입니다. 재생 중이면 지금 시각을 따라가고 true 입니다. */
-        bool readAnimationTime( const UIAnimationPlayer& player, float32& outTime, float32& outDuration );
+        bool readAnimationTime( const UIAnimationPlayer& player, float32& outTime, float32& outDuration ) { return _animation.readTime( player, outTime, outDuration ); }
         /** @brief 시간 막대를 끌었습니다 — 그 시각에서 멈춘 채 값을 보입니다(이벤트는 보내지 않는다). */
         void scrubAnimation( UIAnimationPlayer& player, float32 seconds );
 
@@ -266,6 +267,75 @@ namespace sw::editor
             string _newText{};
             uint32 _ordinal{ 0 };
             uint32 _generation{ 0 };
+        };
+
+        /**
+         * @class ViewParams
+         * @brief 미리보기를 어떤 화면으로 볼지입니다(해상도 견본 · 돌리기 · 배율 · 안전 영역 · 테마). 문서를 바꾸거나 화면을 닫아도 남는다.
+         */
+        class ViewParams
+        {
+        public:
+            ViewParams();
+
+            /** @brief 고른 해상도 견본입니다. 테이블을 처음 쓸 때 읽고, 읽지 못했으면 nullptr 입니다. */
+            const UIResolutionPreset* loadResolution();
+            /** @brief 배율 규칙 @p scaleRule 와 견본 @p resolution 으로 이 설정의 뷰포트를 만듭니다. */
+            UIViewport makeViewport( const UIScaleSettings& scaleRule, const UIResolutionPreset& resolution ) const;
+
+            const UIResolutionPresetTable& getResolutionTable() const { return _resolutionTable; }
+            uint32                         getResolutionIndex() const { return _resolutionIndex; }
+            void                           setResolutionIndex( uint32 index ) { _resolutionIndex = index; }
+            const hashed_string&           getTheme() const { return _theme; }
+            void                           setTheme( const hashed_string& theme ) { _theme = theme; }
+            float32                        getTextScale() const { return _textScale; }
+            float32&                       editUIScale() { return _uiScale; }
+            float32&                       editTextScale() { return _textScale; }
+            float32&                       editSafeZone() { return _safeZone; }
+            uint8&                         getMutableRotated() { return _bRotated; }
+
+        private:
+            UIResolutionPresetTable _resolutionTable; ///< 해상도 견본 — 처음 쓸 때 한 번 읽는다
+            hashed_string           _theme;           ///< 빈 이름 = 게임의 지금 테마
+            uint32                  _resolutionIndex;
+            float32                 _uiScale;
+            float32                 _textScale;
+            float32                 _safeZone;
+            uint8                   _bRotated;
+            uint8                   _bResolutionTableAttempted : 1; ///< 테이블을 읽어 봤다(실패도 한 번만 알린다)
+        };
+
+        /**
+         * @class AnimationPreview
+         * @brief 고른 애니메이션과 재생 조작입니다. 재생기는 화면의 것이라 부를 때마다 받는다.
+         */
+        class AnimationPreview
+        {
+        public:
+            AnimationPreview();
+
+            bool   isPaused() const { return _bPaused; }
+            uint8& editLoop() { return _bLoop; }
+            /** @brief 재생기가 화면과 함께 새것이 됐습니다 — 멈춤 표시와 시각을 되돌린다. 고른 애니메이션 · 반복은 남는다. */
+            void resetPlayback();
+            /** @brief 고른 애니메이션이 재생기에 없으면 첫 애니메이션으로 고칩니다. */
+            const hashed_string& sync( const UIAnimationPlayer& player );
+            void                 choose( UIAnimationPlayer& player, const hashed_string& name );
+            void                 play( UIAnimationPlayer& player );
+            void                 togglePause( UIAnimationPlayer& player );
+            void                 stop( UIAnimationPlayer& player );
+            void                 scrub( UIAnimationPlayer& player, float32 seconds );
+            bool                 isActive( const UIAnimationPlayer& player ) const;
+            /** @brief 고른 애니메이션이 떠 있으면 지금 시각과 길이를 채우고 true 입니다. */
+            bool tryGetPlaybackTime( const UIAnimationPlayer& player, float32& outTime, float32& outDuration ) const;
+            /** @brief 시간 막대에 보일 시각과 길이입니다. 재생 중이면 지금 시각을 따라가고 true 입니다. */
+            bool readTime( const UIAnimationPlayer& player, float32& outTime, float32& outDuration );
+
+        private:
+            hashed_string _name;      ///< 고른 애니메이션(빈 이름 = 없음)
+            Duration      _scrubTime; ///< 시간 막대 값
+            uint8         _bLoop;
+            uint8         _bPaused : 1;
         };
 
         void setDirty( bool bDirty );
@@ -313,8 +383,8 @@ namespace sw::editor
         vector<Widget*>                   _listWatchWidget;     ///< `updateWatchValues` 가 프레임마다 다시 채우는 문서 순서 위젯 목록
         string                            _error;               ///< 마지막으로 열지 못한 까닭
         string                            _language;            ///< 고른 언어 코드. 빈 값 = 게임 언어 그대로
-        hashed_string                     _theme;               ///< 빈 이름 = 게임의 지금 테마
-        hashed_string                     _animation;           ///< 고른 애니메이션(빈 이름 = 없음)
+        ViewParams                        _viewParams;
+        AnimationPreview                  _animation;
         UIViewport                        _viewport;
         UIPointerState                    _pointer;        ///< 입력 흉내의 포인터 상태(미리보기 트리 하나만 본다)
         UIPreviewPointerTracker           _pointerTracker; ///< 입력 흉내의 포인터 판단(누른 버튼 · 안에 있음 · 마지막 위치)
@@ -329,23 +399,13 @@ namespace sw::editor
         uint32                            _generation;       ///< 트리가 새로 지어질 때마다 오른다(옛 되돌리기 항목을 끊는다)
         uint32                            _gameTextRevision; ///< 사본을 만들 때 본 게임 텍스트 버전
         uint32                            _languageIndex;
-        uint32                            _paletteGeneration; ///< 팔레트를 모은 때의 타입 표 세대(`TypeRegistry::getGeneration`)
-        uint32                            _slotEditCount;     ///< 적용된 슬롯 편집 수(감시 값)
-        UIResolutionPresetTable           _resolutionTable;   ///< 해상도 견본 — 처음 쓸 때 한 번 읽는다
-        uint32                            _resolutionIndex;
-        uint8                             _bResolutionTableAttempted : 1; ///< 테이블을 읽어 봤다(실패도 한 번만 알린다)
-        uint8                             _bInteract                 : 1; ///< 입력 흉내를 켰는지(이미지 위 클릭이 선택 대신 UI 로 간다)
-        uint8                             _bNavigationMode           : 1; ///< 탐색 방식으로 보이는지(포커스 테두리)
-        uint8                             _bMutated                  : 1; ///< 입력 흉내나 애니메이션이 트리 값을 바꿨는지
-        uint8                             _bAnimationPaused          : 1;
-        uint8                             _bApplyLocalization        : 1; ///< 화면에 문화권 관리자를 다시 등록해야 하는지(화면을 새로 열었거나 언어를 바꿨다)
-        uint8                             _bAwaitReload              : 1; ///< 저장했고 핫 리로드가 트리를 다시 만들기를 기다리는지
-        float32                           _uiScale;
-        float32                           _textScale;
-        float32                           _safeZone;
-        uint8                             _bRotated;
-        float32                           _animationScrub; ///< 시간 막대 값(초)
-        uint8                             _bAnimationLoop;
-        bool                              _bReloadedAfterSave; ///< 그 뒤 트리가 새로 지어졌는지(감시 값) NOLINT(sw-bool-flag): 집합체다(중괄호 · 지정 초기화로 만든다) — C++17 비트필드는 기본값을 둘 수 없어 `T x;` 가 값을 남기지 않는다
+        uint32                            _paletteGeneration;      ///< 팔레트를 모은 때의 타입 표 세대(`TypeRegistry::getGeneration`)
+        uint32                            _slotEditCount;          ///< 적용된 슬롯 편집 수(감시 값)
+        uint8                             _bInteract          : 1; ///< 입력 흉내를 켰는지(이미지 위 클릭이 선택 대신 UI 로 간다)
+        uint8                             _bNavigationMode    : 1; ///< 탐색 방식으로 보이는지(포커스 테두리)
+        uint8                             _bMutated           : 1; ///< 입력 흉내나 애니메이션이 트리 값을 바꿨는지
+        uint8                             _bApplyLocalization : 1; ///< 화면에 문화권 관리자를 다시 등록해야 하는지(화면을 새로 열었거나 언어를 바꿨다)
+        uint8                             _bAwaitReload       : 1; ///< 저장했고 핫 리로드가 트리를 다시 만들기를 기다리는지
+        bool                              _bReloadedAfterSave;     ///< 그 뒤 트리가 새로 지어졌는지(감시 값) NOLINT(sw-bool-flag): 집합체다(중괄호 · 지정 초기화로 만든다) — C++17 비트필드는 기본값을 둘 수 없어 `T x;` 가 값을 남기지 않는다
     };
 } // namespace sw::editor

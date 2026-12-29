@@ -73,7 +73,7 @@ namespace sw::editor
         , _listWatchWidget{}
         , _error{}
         , _language{}
-        , _theme{}
+        , _viewParams{}
         , _animation{}
         , _viewport{}
         , _pointer{}
@@ -91,21 +91,11 @@ namespace sw::editor
         , _languageIndex{ 0 }
         , _paletteGeneration{ 0 }
         , _slotEditCount{ 0 }
-        , _resolutionTable{}
-        , _resolutionIndex{ 0 }
-        , _bResolutionTableAttempted{ SW_FALSE }
         , _bInteract{ SW_FALSE }
         , _bNavigationMode{ SW_FALSE }
         , _bMutated{ SW_FALSE }
-        , _bAnimationPaused{ SW_FALSE }
         , _bApplyLocalization{ SW_FALSE }
         , _bAwaitReload{ SW_FALSE }
-        , _uiScale{ 1.0f }
-        , _textScale{ 1.0f }
-        , _safeZone{ 0.0f }
-        , _bRotated{ SW_FALSE }
-        , _animationScrub{ 0.0f }
-        , _bAnimationLoop{ SW_FALSE }
         , _bReloadedAfterSave{ false }
     {
     }
@@ -131,21 +121,6 @@ namespace sw::editor
         _error.clear();
     }
 
-    const UIResolutionPreset* UIPreviewViewModel::loadSelectedResolution()
-    {
-        if ( _bResolutionTableAttempted == false )
-        {
-            // 테이블 경로는 에디터 기본 에셋 테이블이 원본이다. 읽지 못하면(이유는 테이블이 알린다) 목록이 비어 미리보기를 세우지 않는다.
-            _bResolutionTableAttempted = SW_TRUE;
-            if ( _resolutionTable.loadFromAsset( AssetID{ editor::EditorSubsystem::getSubsystem<const EditorDefaultAssets>()._uiResolutionPresets.get() } ) == false )
-                return nullptr;
-            _resolutionIndex = _resolutionTable.findDefaultIndex();
-        }
-        if ( _resolutionIndex >= _resolutionTable._listResolution.size() )
-            return nullptr; // 표를 읽지 못했다(위에서 nullptr 을 돌려준 뒤의 호출)
-        return &_resolutionTable._listResolution[_resolutionIndex];
-    }
-
     void UIPreviewViewModel::closePreview()
     {
         // 닫힐 때는 오프스크린 화면 서비스가 먼저 내려갔을 수 있다(소멸자 · 종료) — 풀 화면이 이미 사라진 것이라 오류가 아니다.
@@ -163,8 +138,7 @@ namespace sw::editor
         _bNavigationMode    = SW_FALSE;
         _bApplyLocalization = SW_TRUE;
         _bAwaitReload       = SW_FALSE; // 닫은 화면의 저장을 기다리지 않는다 - 새 화면의 핫 리로드를 "저장 뒤 다시 읽음" 으로 세지 않게
-        _bAnimationPaused   = SW_FALSE; // 재생기는 화면과 함께 사라졌다 - 멈춤 표시만 남지 않게
-        _animationScrub     = 0.0f;
+        _animation.resetPlayback();     // 재생기는 화면과 함께 사라졌다 - 멈춤 표시만 남지 않게
         _pointerTracker.reset();
         // 새 화면의 트리가 같은 주소 · 같은 구조 세대로 올 수 있다(세대는 트리마다 1 부터다) — 주소로 비교하는 행 캐시가 옛 문서의 줄을 보이지 않게 비운다.
         _listRow.clear();
@@ -204,9 +178,7 @@ namespace sw::editor
             _error = "UI preview resolutions could not be read (EditorDefaultAssets _uiResolutionPresets - see the log)";
             return;
         }
-        // 돌리지 않은 견본은 표의 줄을 그대로 쓴다(이름 글이 든 줄을 프레임마다 복사하지 않는다).
-        const UIResolutionPreset rotated = _bRotated == SW_TRUE ? UIPreviewLogic::rotatePreset( *pResolution ) : UIResolutionPreset{};
-        _viewport                        = UIPreviewLogic::makeViewport( ui.getScaleSettings(), _bRotated == SW_TRUE ? rotated : *pResolution, _uiScale, _safeZone );
+        _viewport = _viewParams.makeViewport( ui.getScaleSettings(), *pResolution );
         UIPreviewLogic::makeTargetPath( _viewport, _nextTargetPath );
         const string& targetPath          = _nextTargetPath;
         const bool    bReopen             = _screen == kInvalidUIScreenHandle || offscreen.findScreen( _screen ) == nullptr || documentPath != string_view{ _openedDocument };
@@ -232,7 +204,7 @@ namespace sw::editor
             _targetPath = targetPath;
         }
         if ( _screen != kInvalidUIScreenHandle )
-            offscreen.setView( _screen, _viewport, _textScale, _theme );
+            offscreen.setView( _screen, _viewport, _viewParams.getTextScale(), _viewParams.getTheme() );
     }
 
     void UIPreviewViewModel::syncTree( UIScreen& screen, bool bDirty )
@@ -259,9 +231,8 @@ namespace sw::editor
             // 다시 만든 트리는 디스크 문서 그대로다 — 고친 값과 입력 흉내의 흔적이 모두 사라졌다. 재생기도 새것이라 멈춤 표시를 남기지 않는다.
             if ( bDirty )
                 SW_LOG_WARNING_ID( "UIPreview.UnsavedEditsDiscarded", "UI Preview: unsaved edits of '%#' are discarded because the file changed on disk", _openedDocument.c_str() );
-            _bMutated         = SW_FALSE;
-            _bAnimationPaused = SW_FALSE;
-            _animationScrub   = 0.0f;
+            _bMutated = SW_FALSE;
+            _animation.resetPlayback();
             setDirty( false );
             if ( _bAwaitReload )
             {
@@ -816,73 +787,15 @@ namespace sw::editor
             markPreviewMutated();
     }
 
-    const hashed_string& UIPreviewViewModel::syncAnimation( UIAnimationPlayer& player )
-    {
-        const vector<UIAnimation>& listAnimation = player.getAnimations();
-        if ( listAnimation.empty() )
-            return _animation;
-        if ( _animation.empty() || player.findAnimation( _animation ) == nullptr )
-            _animation = listAnimation[0]._name;
-        return _animation;
-    }
-
-    void UIPreviewViewModel::chooseAnimation( UIAnimationPlayer& player, const hashed_string& name )
-    {
-        player.stopAll();
-        _animation        = name;
-        _bAnimationPaused = SW_FALSE; // 앞 애니메이션의 멈춤 · 시각을 새 애니메이션으로 끌고 가지 않는다
-        _animationScrub   = 0.0f;
-    }
-
     void UIPreviewViewModel::playAnimation( UIAnimationPlayer& player )
     {
-        _bAnimationPaused = SW_FALSE;
-        (void)player.play( _animation, 1.0f, _bAnimationLoop == SW_TRUE ? 0u : 1u );
+        _animation.play( player );
         markPreviewMutated();
-    }
-
-    bool UIPreviewViewModel::isAnimationActive( const UIAnimationPlayer& player ) const
-    {
-        float32 time{ 0.0f };
-        float32 duration{ 0.0f };
-        return player.tryGetPlaybackTime( _animation, time, duration );
-    }
-
-    void UIPreviewViewModel::togglePauseAnimation( UIAnimationPlayer& player )
-    {
-        if ( isAnimationActive( player ) == false )
-            return; // 떠 있지 않은 애니메이션에는 멈출 것이 없다 — 표시만 "Resume" 으로 바뀌었다
-        _bAnimationPaused = _bAnimationPaused == false;
-        player.setPaused( _animation, _bAnimationPaused );
-    }
-
-    void UIPreviewViewModel::stopAnimation( UIAnimationPlayer& player )
-    {
-        player.stop( _animation );
-        _bAnimationPaused = SW_FALSE;
-    }
-
-    bool UIPreviewViewModel::readAnimationTime( const UIAnimationPlayer& player, float32& outTime, float32& outDuration )
-    {
-        outTime            = 0.0f;
-        outDuration        = 0.0f;
-        const bool bActive = player.tryGetPlaybackTime( _animation, outTime, outDuration );
-        if ( bActive )
-        {
-            _animationScrub = outTime;
-            return true;
-        }
-        const UIAnimation* pChosen = player.findAnimation( _animation );
-        outDuration                = pChosen != nullptr ? pChosen->computeDuration().toSecondsFloat32() : 0.0f;
-        outTime                    = MathUtil::clamp( _animationScrub, 0.0f, outDuration );
-        return false;
     }
 
     void UIPreviewViewModel::scrubAnimation( UIAnimationPlayer& player, float32 seconds )
     {
-        _animationScrub   = seconds;
-        _bAnimationPaused = SW_TRUE;
-        (void)player.seek( _animation, seconds );
+        _animation.scrub( player, seconds );
         markPreviewMutated();
     }
 
@@ -939,10 +852,10 @@ namespace sw::editor
         _watchValues._slotEditCount = _slotEditCount;
         float32 time{ 0.0f };
         float32 duration{ 0.0f };
-        if ( pScreen->getAnimationPlayer().tryGetPlaybackTime( _animation, time, duration ) )
+        if ( _animation.tryGetPlaybackTime( pScreen->getAnimationPlayer(), time, duration ) )
         {
             _watchValues._animationTime     = time;
-            _watchValues._bAnimationPlaying = _bAnimationPaused == false;
+            _watchValues._bAnimationPlaying = _animation.isPaused() == false;
         }
     }
 
@@ -975,5 +888,132 @@ namespace sw::editor
     UIOffscreenScreensSubsystem& UIPreviewViewModel::getOffscreenScreens()
     {
         return editor::EditorSubsystem::getSubsystem<UIOffscreenScreensSubsystem>();
+    }
+
+    // ------------------------------------------------------------------------------
+    // ViewParams
+    // ------------------------------------------------------------------------------
+    UIPreviewViewModel::ViewParams::ViewParams()
+        : _resolutionTable{}
+        , _theme{}
+        , _resolutionIndex{ 0 }
+        , _uiScale{ 1.0f }
+        , _textScale{ 1.0f }
+        , _safeZone{ 0.0f }
+        , _bRotated{ SW_FALSE }
+        , _bResolutionTableAttempted{ SW_FALSE }
+    {
+    }
+
+    const UIResolutionPreset* UIPreviewViewModel::ViewParams::loadResolution()
+    {
+        if ( _bResolutionTableAttempted == false )
+        {
+            // 테이블 경로는 에디터 기본 에셋 테이블이 원본이다. 읽지 못하면(이유는 테이블이 알린다) 목록이 비어 미리보기를 세우지 않는다.
+            _bResolutionTableAttempted = SW_TRUE;
+            if ( _resolutionTable.loadFromAsset( AssetID{ editor::EditorSubsystem::getSubsystem<const EditorDefaultAssets>()._uiResolutionPresets.get() } ) == false )
+                return nullptr;
+            _resolutionIndex = _resolutionTable.findDefaultIndex();
+        }
+        if ( _resolutionIndex >= _resolutionTable._listResolution.size() )
+            return nullptr; // 표를 읽지 못했다(위에서 nullptr 을 돌려준 뒤의 호출)
+        return &_resolutionTable._listResolution[_resolutionIndex];
+    }
+
+    UIViewport UIPreviewViewModel::ViewParams::makeViewport( const UIScaleSettings& scaleRule, const UIResolutionPreset& resolution ) const
+    {
+        // 돌리지 않은 견본은 표의 줄을 그대로 쓴다(이름 글이 든 줄을 프레임마다 복사하지 않는다).
+        const UIResolutionPreset rotated = _bRotated == SW_TRUE ? UIPreviewLogic::rotatePreset( resolution ) : UIResolutionPreset{};
+        return UIPreviewLogic::makeViewport( scaleRule, _bRotated == SW_TRUE ? rotated : resolution, _uiScale, _safeZone );
+    }
+
+    // ------------------------------------------------------------------------------
+    // AnimationPreview
+    // ------------------------------------------------------------------------------
+    UIPreviewViewModel::AnimationPreview::AnimationPreview()
+        : _name{}
+        , _scrubTime{}
+        , _bLoop{ SW_FALSE }
+        , _bPaused{ SW_FALSE }
+    {
+    }
+
+    void UIPreviewViewModel::AnimationPreview::resetPlayback()
+    {
+        _bPaused   = SW_FALSE;
+        _scrubTime = Duration{};
+    }
+
+    const hashed_string& UIPreviewViewModel::AnimationPreview::sync( const UIAnimationPlayer& player )
+    {
+        const vector<UIAnimation>& listAnimation = player.getAnimations();
+        if ( listAnimation.empty() )
+            return _name;
+        if ( _name.empty() || player.findAnimation( _name ) == nullptr )
+            _name = listAnimation[0]._name;
+        return _name;
+    }
+
+    void UIPreviewViewModel::AnimationPreview::choose( UIAnimationPlayer& player, const hashed_string& name )
+    {
+        player.stopAll();
+        _name      = name;
+        _bPaused   = SW_FALSE; // 앞 애니메이션의 멈춤 · 시각을 새 애니메이션으로 끌고 가지 않는다
+        _scrubTime = Duration{};
+    }
+
+    void UIPreviewViewModel::AnimationPreview::play( UIAnimationPlayer& player )
+    {
+        _bPaused = SW_FALSE;
+        (void)player.play( _name, 1.0f, _bLoop == SW_TRUE ? 0u : 1u );
+    }
+
+    bool UIPreviewViewModel::AnimationPreview::isActive( const UIAnimationPlayer& player ) const
+    {
+        float32 time{ 0.0f };
+        float32 duration{ 0.0f };
+        return player.tryGetPlaybackTime( _name, time, duration );
+    }
+
+    bool UIPreviewViewModel::AnimationPreview::tryGetPlaybackTime( const UIAnimationPlayer& player, float32& outTime, float32& outDuration ) const
+    {
+        return player.tryGetPlaybackTime( _name, outTime, outDuration );
+    }
+
+    void UIPreviewViewModel::AnimationPreview::togglePause( UIAnimationPlayer& player )
+    {
+        if ( isActive( player ) == false )
+            return; // 떠 있지 않은 애니메이션에는 멈출 것이 없다 — 표시만 "Resume" 으로 바뀌었다
+        _bPaused = _bPaused == false;
+        player.setPaused( _name, _bPaused );
+    }
+
+    void UIPreviewViewModel::AnimationPreview::stop( UIAnimationPlayer& player )
+    {
+        player.stop( _name );
+        _bPaused = SW_FALSE;
+    }
+
+    bool UIPreviewViewModel::AnimationPreview::readTime( const UIAnimationPlayer& player, float32& outTime, float32& outDuration )
+    {
+        outTime            = 0.0f;
+        outDuration        = 0.0f;
+        const bool bActive = player.tryGetPlaybackTime( _name, outTime, outDuration );
+        if ( bActive )
+        {
+            _scrubTime = Duration::fromSeconds( outTime );
+            return true;
+        }
+        const UIAnimation* pChosen = player.findAnimation( _name );
+        outDuration                = pChosen != nullptr ? pChosen->computeDuration().toSecondsFloat32() : 0.0f;
+        outTime                    = MathUtil::clamp( _scrubTime.toSecondsFloat32(), 0.0f, outDuration );
+        return false;
+    }
+
+    void UIPreviewViewModel::AnimationPreview::scrub( UIAnimationPlayer& player, float32 seconds )
+    {
+        _scrubTime = Duration::fromSeconds( seconds );
+        _bPaused   = SW_TRUE;
+        (void)player.seek( _name, seconds );
     }
 } // namespace sw::editor
