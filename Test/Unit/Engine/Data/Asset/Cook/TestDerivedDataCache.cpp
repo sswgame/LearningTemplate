@@ -95,13 +95,13 @@ SW_TEST_CASE( DerivedDataCacheTest, CorruptPayloadIsAMiss )
     vector<uint8>      entry;
     SW_REQUIRE_TRUE( FileUtil::readFile( path, entry ).has_value() );
     entry.back() ^= 0xff; // 본문 마지막 바이트를 뒤집는다
-    SW_REQUIRE_TRUE( FileUtil::writeFile( path, entry.data(), entry.size() ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( path, entry ).has_value() );
 
     vector<uint8> bytes;
     SW_EXPECT_FALSE( cache.tryGet( kKey, "job-a", bytes ) );
 
     // 머리가 잘린 항목도 미스다.
-    SW_REQUIRE_TRUE( FileUtil::writeFile( path, entry.data(), 5 ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( path, { entry.data(), 5 } ).has_value() );
     SW_EXPECT_FALSE( cache.tryGet( kKey, "job-a", bytes ) );
 }
 

@@ -10,6 +10,7 @@
 #include "Core/File/FileWriteTarget.h"
 #include "Core/File/PlatformFileSystem.h"
 #include "Core/File/PlatformFileUtil.h"
+#include "Core/Path/PathRules.h"
 #include "Core/Process/Process.h"
 #include "Core/String/FormatString.h"
 #include "Core/String/StringUtil.h"
@@ -138,29 +139,29 @@ SW_TEST_CASE( FileTest, FileUtilPathOperations )
  */
 SW_TEST_CASE( FileTest, TrimTrailingSlashesKeepsRoots )
 {
-    SW_EXPECT_EQUAL( sw::string( "" ), sw::PathUtil::trimTrailingSlashes( "" ) );
-    SW_EXPECT_EQUAL( sw::string( "/" ), sw::PathUtil::trimTrailingSlashes( "/" ) );
-    SW_EXPECT_EQUAL( sw::string( "/" ), sw::PathUtil::trimTrailingSlashes( "///" ) );
+    SW_EXPECT_EQUAL( sw::string_view( "" ), sw::PathRules::trimTrailingSlashes( "" ) );
+    SW_EXPECT_EQUAL( sw::string_view( "/" ), sw::PathRules::trimTrailingSlashes( "/" ) );
+    SW_EXPECT_EQUAL( sw::string_view( "/" ), sw::PathRules::trimTrailingSlashes( "///" ) );
     // 드라이브 루트는 Windows 에만 있다(`PathRules::getRootLength`). POSIX 에서 `C:` 는 이름 한 구간이라 끝 구분자를 뗀다.
 #if defined( SW_PLATFORM_WINDOWS )
-    SW_EXPECT_EQUAL( sw::string( "C:/" ), sw::PathUtil::trimTrailingSlashes( "C:/" ) );
-    SW_EXPECT_EQUAL( sw::string( "C:\\" ), sw::PathUtil::trimTrailingSlashes( "C:\\" ) );
-    SW_EXPECT_EQUAL( sw::string( "C:/" ), sw::PathUtil::trimTrailingSlashes( "C://" ) );
+    SW_EXPECT_EQUAL( sw::string_view( "C:/" ), sw::PathRules::trimTrailingSlashes( "C:/" ) );
+    SW_EXPECT_EQUAL( sw::string_view( "C:\\" ), sw::PathRules::trimTrailingSlashes( "C:\\" ) );
+    SW_EXPECT_EQUAL( sw::string_view( "C:/" ), sw::PathRules::trimTrailingSlashes( "C://" ) );
     SW_EXPECT_EQUAL( sw::string( "C:/" ), sw::PathUtil::getFolderPart( "C:/Games/" ) );
 #elif defined( SW_PLATFORM_POSIX )
-    SW_EXPECT_EQUAL( sw::string( "C:" ), sw::PathUtil::trimTrailingSlashes( "C:/" ) );
-    SW_EXPECT_EQUAL( sw::string( "C:" ), sw::PathUtil::trimTrailingSlashes( "C:\\" ) );
-    SW_EXPECT_EQUAL( sw::string( "C:" ), sw::PathUtil::trimTrailingSlashes( "C://" ) );
+    SW_EXPECT_EQUAL( sw::string_view( "C:" ), sw::PathRules::trimTrailingSlashes( "C:/" ) );
+    SW_EXPECT_EQUAL( sw::string_view( "C:" ), sw::PathRules::trimTrailingSlashes( "C:\\" ) );
+    SW_EXPECT_EQUAL( sw::string_view( "C:" ), sw::PathRules::trimTrailingSlashes( "C://" ) );
     SW_EXPECT_EQUAL( sw::string( "C:" ), sw::PathUtil::getFolderPart( "C:/Games/" ) );
 #else
     #error "Unsupported platform"
 #endif
-    SW_EXPECT_EQUAL( sw::string( "C:" ), sw::PathUtil::trimTrailingSlashes( "C:" ) );
-    SW_EXPECT_EQUAL( sw::string( "C:/Games" ), sw::PathUtil::trimTrailingSlashes( "C:/Games/" ) );
-    SW_EXPECT_EQUAL( sw::string( "a" ), sw::PathUtil::trimTrailingSlashes( "a//" ) );
-    SW_EXPECT_EQUAL( sw::string( "a/b" ), sw::PathUtil::trimTrailingSlashes( "a/b/\\/" ) );
-    SW_EXPECT_EQUAL( sw::string( "//server/share" ), sw::PathUtil::trimTrailingSlashes( "//server/share/" ) );
-    SW_EXPECT_EQUAL( sw::string( "\\\\server\\share" ), sw::PathUtil::trimTrailingSlashes( "\\\\server\\share\\\\" ) );
+    SW_EXPECT_EQUAL( sw::string_view( "C:" ), sw::PathRules::trimTrailingSlashes( "C:" ) );
+    SW_EXPECT_EQUAL( sw::string_view( "C:/Games" ), sw::PathRules::trimTrailingSlashes( "C:/Games/" ) );
+    SW_EXPECT_EQUAL( sw::string_view( "a" ), sw::PathRules::trimTrailingSlashes( "a//" ) );
+    SW_EXPECT_EQUAL( sw::string_view( "a/b" ), sw::PathRules::trimTrailingSlashes( "a/b/\\/" ) );
+    SW_EXPECT_EQUAL( sw::string_view( "//server/share" ), sw::PathRules::trimTrailingSlashes( "//server/share/" ) );
+    SW_EXPECT_EQUAL( sw::string_view( "\\\\server\\share" ), sw::PathRules::trimTrailingSlashes( "\\\\server\\share\\\\" ) );
 
     SW_EXPECT_EQUAL( sw::string( "engine/x" ), sw::PathUtil::joinPath( "engine\\", "/x" ) );
     SW_EXPECT_EQUAL( sw::string( "engine" ), sw::PathUtil::joinPath( "engine/", "" ) );
@@ -347,7 +348,7 @@ SW_TEST_CASE( FileTest, ReadWritePreservesPathCase )
     const sw::AbsolutePath pathString = dir.join( "MixedCaseFile.bin" );
     const sw::string       content    = "case-sensitive-io";
 
-    SW_EXPECT_TRUE( sw::FileUtil::writeFile( pathString, reinterpret_cast<const uint8*>( content.data() ), content.size() ).has_value() );
+    SW_EXPECT_TRUE( sw::FileUtil::writeFile( pathString, content ).has_value() );
     SW_EXPECT_TRUE( sw::FileUtil::exists( pathString ) );
 
     sw::vector<uint8> readBuffer;
@@ -380,7 +381,7 @@ SW_TEST_CASE( FileTest, WritesMakeTheirParentFolder )
     const sw::AbsolutePath root = sw::test::TestRunner::makeScratchPath( "SwWriteParentTest" );
     SW_EXPECT_TRUE( sw::FileUtil::writeFile( root.join( "text/a/leaf.txt" ), "x" ).has_value() );
     const uint8 byte = 1;
-    SW_EXPECT_TRUE( sw::FileUtil::writeFile( root.join( "bytes/a/leaf.bin" ), &byte, 1 ).has_value() );
+    SW_EXPECT_TRUE( sw::FileUtil::writeFile( root.join( "bytes/a/leaf.bin" ), { &byte, 1 } ).has_value() );
     SW_EXPECT_TRUE( sw::FileUtil::writeFile( root.join( "append/a/leaf.txt" ), "x", sw::FileWriteParams{ sw::FileWriteMode::Append } ).has_value() );
     sw::AtomicFileWriter writer;
     SW_REQUIRE_TRUE( writer.open( root.join( "stream/a/leaf.bin" ) ).has_value() );
@@ -422,7 +423,7 @@ SW_TEST_CASE( FileTest, FileStatReportsSizeAndDetectsChanges )
     const sw::AbsolutePath path = dir.join( "Stamp.txt" );
 
     const sw::string shortText = "0123456789";
-    SW_REQUIRE_TRUE( sw::FileUtil::writeFile( path, reinterpret_cast<const uint8*>( shortText.data() ), shortText.size() ).has_value() );
+    SW_REQUIRE_TRUE( sw::FileUtil::writeFile( path, shortText ).has_value() );
     sw::FileStat first{};
     SW_REQUIRE_TRUE( sw::FileUtil::tryGetFileStat( path, first ) );
     SW_EXPECT_EQUAL( uint64( 10 ), first._sizeBytes );
@@ -433,7 +434,7 @@ SW_TEST_CASE( FileTest, FileStatReportsSizeAndDetectsChanges )
     SW_EXPECT_TRUE( first == again );
 
     const sw::string longText = "0123456789abcdefghij";
-    SW_REQUIRE_TRUE( sw::FileUtil::writeFile( path, reinterpret_cast<const uint8*>( longText.data() ), longText.size() ).has_value() );
+    SW_REQUIRE_TRUE( sw::FileUtil::writeFile( path, longText ).has_value() );
     sw::FileStat second{};
     SW_REQUIRE_TRUE( sw::FileUtil::tryGetFileStat( path, second ) );
     SW_EXPECT_EQUAL( uint64( 20 ), second._sizeBytes );
@@ -460,7 +461,7 @@ SW_TEST_CASE( FileTest, CollectPreservesPathCase )
 
     const sw::AbsolutePath filePath = subDir.join( "MixedCaseAsset.Bin" );
     const sw::string       content  = "collect-case";
-    SW_EXPECT_TRUE( sw::FileUtil::writeFile( filePath, reinterpret_cast<const uint8*>( content.data() ), content.size() ).has_value() );
+    SW_EXPECT_TRUE( sw::FileUtil::writeFile( filePath, content ).has_value() );
 
     sw::vector<sw::AbsolutePath> listFolder;
     SW_EXPECT_TRUE( sw::FileUtil::collectFolders( rootDir, listFolder, sw::ScanDepth::TopOnly ) );
@@ -489,7 +490,7 @@ SW_TEST_CASE( FileTest, WriteAndReadFile )
     sw::AbsolutePath testPath    = sw::test::TestRunner::makeScratchPath( "test_output_temp.bin" );
     sw::string       testContent = "Hello C++ Workspace!";
 
-    bool bWriteOk = sw::FileUtil::writeFile( testPath, reinterpret_cast<const uint8*>( testContent.data() ), testContent.size() ).has_value();
+    bool bWriteOk = sw::FileUtil::writeFile( testPath, testContent ).has_value();
     SW_EXPECT_TRUE( bWriteOk );
     SW_EXPECT_TRUE( sw::FileUtil::exists( testPath ) );
 
@@ -930,7 +931,7 @@ SW_TEST_CASE( FileTest, CheckedInReadOnlyFileIsNotRemovedOrMoved )
     SW_EXPECT_FALSE( sw::FileUtil::removeFolder( controlled ).has_value() );
     SW_EXPECT_FALSE( sw::FileUtil::renamePath( locked, controlled.join( "moved.txt" ) ).has_value() );
     SW_EXPECT_FALSE( sw::FileUtil::copyFile( loose, locked ).has_value() );
-    const sw::expected<void> lockedWrite = sw::FileWritePolicy::validateWriteAllowed( locked ); // 경로를 스스로 여는 서드파티 저장(DDS · SQLite)이 쓰기 전에 묻는 입구다
+    const sw::expected<sw::FileWriteTarget> lockedWrite = sw::FileWriteTarget::open( locked ); // 모든 쓰기 입구가 지나는 판정이다
     SW_EXPECT_TRUE( lockedWrite.has_value() == false && lockedWrite.error().type() == sw::ErrorType::AccessDenied );
     SW_EXPECT_TRUE( sw::FileUtil::removeFile( loose ).has_value() ); // 규칙 밖의 읽기 전용(속성이 따라온 사본)은 정리가 지운다
     rule.reset();                                                    // 떼어 둔 호스트 규칙은 범위가 끝날 때 빈 칸에 돌아온다
@@ -1055,7 +1056,7 @@ SW_TEST_CASE( FileTest, AppendTextFileAddsToTheEnd )
     SW_REQUIRE_TRUE( sw::FileUtil::writeFile( path, "b\n", sw::FileWriteParams{ sw::FileWriteMode::Append } ).has_value() );
     SW_EXPECT_TRUE( sw::FileUtil::writeFile( path, "", sw::FileWriteParams{ sw::FileWriteMode::Append } ).has_value() ); // 빈 글은 아무것도 더하지 않고 성공이다
     const uint8 bytes[] = { 'c', '\n' };                                                                                 // 바이트 판도 같은 덧붙이기다
-    SW_REQUIRE_TRUE( sw::FileUtil::writeFile( path, bytes, sizeof( bytes ), sw::FileWriteParams{ sw::FileWriteMode::Append, sw::FileSyncMode::Durable } ).has_value() );
+    SW_REQUIRE_TRUE( sw::FileUtil::writeFile( path, bytes, sw::FileWriteParams{ sw::FileWriteMode::Append, sw::FileSyncMode::Durable } ).has_value() );
 
     sw::string text;
     SW_REQUIRE_TRUE( sw::FileUtil::readTextFile( path, text ).has_value() );
@@ -1222,19 +1223,19 @@ SW_TEST_CASE( FileTest, QuietWriteFileReportsTheResult )
     const sw::AbsolutePath path = test::TestRunner::makeScratchPath( "TryWrite" ).join( "entry.bin" );
     const vector<uint8>    bytes{ 1, 2, 3 };
     const FileWriteParams  quiet{ FailureLog::Quiet };
-    SW_EXPECT_TRUE( FileUtil::writeFile( path, bytes.data(), bytes.size(), quiet ).has_value() );
+    SW_EXPECT_TRUE( FileUtil::writeFile( path, bytes, quiet ).has_value() );
     vector<uint8> read;
     SW_REQUIRE_TRUE( FileUtil::readFile( path, read ).has_value() );
     SW_EXPECT_TRUE( read == bytes );
 
     SW_REQUIRE_TRUE( FileUtil::setWritable( path, false ).has_value() );
     const vector<uint8>  changed{ 9 };
-    const expected<void> refused = FileUtil::writeFile( path, changed.data(), changed.size(), quiet );
+    const expected<void> refused = FileUtil::writeFile( path, changed, quiet );
     SW_EXPECT_TRUE( refused.has_value() == false && refused.error().type() == ErrorType::AccessDenied );
     SW_REQUIRE_TRUE( FileUtil::readFile( path, read ).has_value() );
     SW_EXPECT_TRUE( read == bytes );
     SW_REQUIRE_TRUE( FileUtil::setWritable( path, true ).has_value() );
-    const expected<void> empty = FileUtil::writeFile( path, nullptr, 0, quiet );
+    const expected<void> empty = FileUtil::writeFile( path, vector_reference<const uint8>{}, quiet );
     SW_EXPECT_TRUE( empty.has_value() == false && empty.error().type() == ErrorType::ExternalFailure );
 }
 

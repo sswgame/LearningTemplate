@@ -111,7 +111,7 @@ SW_TEST_CASE( XMLBinaryTest, LayersAddRowsToACookedCatalog )
         return bytes;
     };
     const vector<uint8> baseBytes = makeCooked( R"(<ItemCatalog><Item id="a" name="n" category="C"/><Item id="b" name="m" category="D"/></ItemCatalog>)" );
-    SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "data/items.xml" ), baseBytes.data(), baseBytes.size() ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "data/items.xml" ), baseBytes ).has_value() );
 
     const AbsolutePath    layerPath  = domain.makeDiskPath( "layers/mod/testproject/data/items.xml" );
     constexpr const utf8* kLayerText = R"(<ItemCatalog _base="testproject/data/items.xml"><Item id="b" name="changed"/><Item id="c" _base="a" name="added"/></ItemCatalog>)";
@@ -134,7 +134,7 @@ SW_TEST_CASE( XMLBinaryTest, LayersAddRowsToACookedCatalog )
     const test::ScopedAssetTags scope{ engine::EngineScopeUtil::getSubsystem<AssetTags>().capture() }; // 태그는 그대로 두고, 아래에서 얹는 층을 끝에 되돌린다
     (void)engine::EngineScopeUtil::getSubsystem<AssetComposition>().setLayers( { root } );
     expectRows();
-    SW_REQUIRE_TRUE( FileUtil::writeFile( layerPath, layerBytes.data(), layerBytes.size() ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( layerPath, layerBytes ).has_value() );
     expectRows();
 }
 

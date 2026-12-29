@@ -79,7 +79,7 @@ namespace sw
 
     uint32 SceneNetContextSubsystem::getServerTick() const
     {
-        return isBound() ? _value._pRouter->getWorldClock().getWholeTick() : 0u;
+        return isBound() ? _value._pRouter->getWorldClock().getWholeTick( 1u ) : 0u;
     }
 
     float32 SceneNetContextSubsystem::computeSecondsSince( uint32 serverTick ) const

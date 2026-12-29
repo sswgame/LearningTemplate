@@ -640,7 +640,7 @@ namespace sw
                 {
                     const DiskPath   codeFolder = repositoryRoot.join( codeRoot );
                     vector<DiskPath> listFile;
-                    if ( FileUtil::isFolder( codeFolder ) == false || FileUtil::collectFiles( codeFolder, kArrCodeExtension, SW_COUNT_OF( kArrCodeExtension ), listFile, ScanDepth::Recursive ) == false )
+                    if ( FileUtil::isFolder( codeFolder ) == false || FileUtil::collectFiles( codeFolder, kArrCodeExtension, listFile, ScanDepth::Recursive ) == false )
                     {
                         gatherer.addIssue( codeRoot, "code root does not exist", LogLevel::Error );
                         continue;
@@ -683,8 +683,7 @@ namespace sw
                     const DiskPath   assetFolder = resolveAbsolutePath( assetRoot );
                     vector<DiskPath> listFile;
                     // 에셋 루트가 콘텐츠 루트면 옛 작업 도메인 자리의 찌꺼기가 섞인다 — EditorContentScan 이 뺀다
-                    const bool bListed = FileUtil::isFolder( assetFolder ) && editor::EditorContentScan::collectFiles( assetFolder, editor::EditorContentScan::kArrDataXMLExtension,
-                                                                                                                       SW_COUNT_OF( editor::EditorContentScan::kArrDataXMLExtension ), listFile, ScanDepth::Recursive );
+                    const bool bListed = FileUtil::isFolder( assetFolder ) && editor::EditorContentScan::collectFiles( assetFolder, editor::EditorContentScan::kArrDataXMLExtension, listFile, ScanDepth::Recursive );
                     if ( bListed == false )
                     {
                         gatherer.addIssue( assetRoot, "asset root does not exist", LogLevel::Error );

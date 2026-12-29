@@ -6,6 +6,7 @@
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/File/FileUtil.h"
+#include "Core/Path/PathRules.h"
 #include "Core/String/StringUtil.h"
 #include "Core/Concurrency/thread.h"
 
@@ -289,7 +290,7 @@ SW_TEST_CASE( FileServeContentSourceTest, RefusesPathsOutsideTheMountAndEscaping
     SW_REQUIRE_TRUE( source.collectFiles( mount, listPath ) );
     SW_REQUIRE_EQUAL( size_t{ 1 }, listPath.size() );
     StringBuilder<constant::buffer::kMax512> expectedPath;
-    expectedPath.appendFormat( "%#/a.pack", PathUtil::trimTrailingSlashes( PathUtil::normalizeSeparators( mount.str() ) ) );
+    expectedPath.appendFormat( "%#/a.pack", PathRules::trimTrailingSlashes( PathUtil::normalizeSeparators( mount.str() ) ) );
     SW_EXPECT_TRUE( listPath[0].str() == expectedPath.view() );
 
     client._listExtraName.push_back( "../escape.pack" );

@@ -120,7 +120,7 @@ namespace sw::editor
                     EditorSubsystem::getInEditorScope<EditorMainFrameSubsystem>().getMenuBarState()._bShowThemePreferences = false;
                     EditorThemeUtil::applyTheme( testState._theme );
                     sw::editor::EditorThemeUtilTestAccess::saveToConfig();
-                    if ( testState._bConfigExisted && FileUtil::writeFile( EditorPreferencesStore::getDefaultFilePath(), testState._configBytes.data(), testState._configBytes.size() ).has_value() == false )
+                    if ( testState._bConfigExisted && FileUtil::writeFile( EditorPreferencesStore::getDefaultFilePath(), testState._configBytes ).has_value() == false )
                         (void)context.expect( false, "could not restore the editor config file" );
                     // 원래 없던 파일은 지운다. 지우지 못하면 테스트 테마가 사용자 설정에 남으므로 위의 쓰기 실패처럼 테스트 실패로 알린다.
                     if ( testState._bConfigExisted == false && FileUtil::removeFile( EditorPreferencesStore::getDefaultFilePath() ).has_value() == false )

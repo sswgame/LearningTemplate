@@ -172,7 +172,7 @@ SW_TEST_CASE( LocalPlatformServicesTest, CorruptSlotLoadsThePreviousGeneration )
         platform->update();
     } // 소멸이 남은 쓰기를 마친다
     const uint8 arrGarbage[4] = { 0xDE, 0xAD, 0xBE, 0xEF };
-    SW_REQUIRE_TRUE( FileUtil::writeFile( FileLocalStoreBackendTestAccess::makeSlotPath( FileLocalStoreBackend{ fixture._root }, LocalPlatformServices::kStatsSlot ), arrGarbage, sizeof( arrGarbage ) ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( FileLocalStoreBackendTestAccess::makeSlotPath( FileLocalStoreBackend{ fixture._root }, LocalPlatformServices::kStatsSlot ), arrGarbage ).has_value() );
     unique_ptr<LocalPlatformServices> restarted;
     {
         SW_EXPECT_LOG( "LocalStore.ReadPreviousGeneration" );

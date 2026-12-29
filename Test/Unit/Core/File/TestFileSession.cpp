@@ -64,7 +64,7 @@ SW_TEST_CASE( FileSessionTest, EndedSessionRemovesOnlyRecordedTemps )
     const AbsolutePath sessionFolder = ended.getFolder();
     FileSessionTestAccess::close( ended ); // 주인 프로세스가 끝났다(커널이 잠금을 푸는 것과 같다)
 
-    FileSession::recoverAbandoned( root );
+    FileSession::recoverAbandoned( root, []( const AbsolutePath& /*sessionFolder*/ ) {} );
     SW_EXPECT_FALSE( FileUtil::exists( existingTemp ) );
     SW_EXPECT_FALSE( FileUtil::exists( firstTemp ) );
     string text;
@@ -92,7 +92,7 @@ SW_TEST_CASE( FileSessionTest, SessionsOfTheSamePidAreJudgedByTheirLocks )
     const AbsolutePath endedFolder = ended.getFolder();
     FileSessionTestAccess::close( ended );
 
-    FileSession::recoverAbandoned( root );
+    FileSession::recoverAbandoned( root, []( const AbsolutePath& /*sessionFolder*/ ) {} );
     SW_EXPECT_TRUE( FileUtil::exists( liveTemp ) );
     SW_EXPECT_TRUE( FileUtil::isFolder( live.getFolder() ) );
     SW_EXPECT_FALSE( FileUtil::exists( endedTemp ) );
@@ -110,7 +110,7 @@ SW_TEST_CASE( FileSessionTest, RecordsOfAnEndedSessionWaitForTheirOwner )
     SW_REQUIRE_TRUE( FileUtil::writeFile( sessionFolder.join( "record.txt" ), "undo" ).has_value() );
     FileSessionTestAccess::close( ended );
 
-    FileSession::recoverAbandoned( root );
+    FileSession::recoverAbandoned( root, []( const AbsolutePath& /*sessionFolder*/ ) {} );
     SW_EXPECT_TRUE( FileUtil::isRegularFile( sessionFolder.join( "record.txt" ) ) );
     Internal::s_recoveredRecordCount = 0;
     FileSession::recoverAbandoned( root, &Internal::recoverRecord );
@@ -190,7 +190,7 @@ SW_TEST_CASE( FileSessionTest, RecoveryRunsOnlyWhereLocksTellEndedOwners )
     SW_REQUIRE_TRUE( ended.open( root ).has_value() );
     const AbsolutePath endedFolder = ended.getFolder();
     FileSessionTestAccess::close( ended );
-    FileSession::recoverAbandoned( root );
+    FileSession::recoverAbandoned( root, []( const AbsolutePath& /*sessionFolder*/ ) {} );
     SW_EXPECT_EQUAL( FileSession::kHasProcessFileLock == false, FileUtil::isFolder( endedFolder ) );
 }
 

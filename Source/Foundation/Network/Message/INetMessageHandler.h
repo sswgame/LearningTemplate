@@ -207,6 +207,6 @@ namespace sw
          * @brief 메시지 하나(첫 바이트가 종류)를 라우터 없이 직접 전달합니다. 라우터를 쓰지 않는 게임이나 테스트에서 씁니다. 맡은 종류가 아니면 NotMine 을 반환합니다.
          * @details 직접 전달하는 쪽은 연결 사건도 `onConnectionOpened` 와 `onConnectionClosed` 로 직접 넘긴다.
          */
-        NetHandleResult handleMessage( int32 connectionID, const uint8* pData, int32 size, NetChannelType channel = NetChannelType::ReliableOrdered );
+        NetHandleResult handleMessage( int32 connectionID, vector_reference<const uint8> bytes, NetChannelType channel = NetChannelType::ReliableOrdered );
     };
 } // namespace sw

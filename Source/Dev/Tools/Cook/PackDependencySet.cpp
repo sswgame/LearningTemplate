@@ -473,7 +473,7 @@ namespace sw
                 {
                     expected<string> assetID = ContentPackManifest::makeEntryID( packRoot, entry, entry._guid.has_value() ? resolveAsset( *entry._guid ) : optional<string>{} );
                     if ( assetID.has_value() )
-                        return PathUtil::normalizePath( PathUtil::trimTrailingSlashes( *assetID ) ).str();
+                        return PathUtil::normalizePath( PathRules::trimTrailingSlashes( *assetID ) ).str();
                     SW_LOG_ERROR_ID( "PackReachability.ManifestEntryUnresolved", "Pack cook: %# - %#", ContentPackManifest::makeAssetID( packRoot ), assetID.error() );
                     _bFailed = SW_TRUE;
                     return {};

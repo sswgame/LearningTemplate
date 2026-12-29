@@ -30,7 +30,6 @@ namespace sw
         {
             return self.emplaceParallelGroup( name, 0, count, nullptr, &delegate, affinity );
         }
-        static void       waitTaskGroup( TaskSubsystem& self, const TaskGroupHandle& taskGroup ) { self.waitTaskGroup( taskGroup ); }
         static TaskHandle whenAll( TaskSubsystem& self, vector_reference<const TaskHandle> listTask, const TaskDelegate& continuation, TaskThreadAffinity affinity = TaskThreadAffinity::Any ) { return self.whenAll( listTask, continuation, affinity ); }
         static TaskHandle whenAny( TaskSubsystem& self, vector_reference<const TaskHandle> listTask, const TaskDelegate& continuation, TaskThreadAffinity affinity = TaskThreadAffinity::Any ) { return self.whenAny( listTask, continuation, affinity ); }
         static void       wakeSleepingWorkers( TaskSubsystem& self ) { self.wakeSleepingWorkers(); }

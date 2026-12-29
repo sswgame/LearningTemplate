@@ -97,7 +97,7 @@ SW_TEST_CASE( TerrainHeightLayerTest, HeightLayersKeepTheOriginalGround )
     Stack::makeBaseHeightfieldAsset( *pTerrain, saved );
     vector<uint8> bytes;
     saved.saveToMemory( bytes );
-    SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "saved.heightfield" ), bytes.data(), static_cast<uint64>( bytes.size() ) ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "saved.heightfield" ), bytes ).has_value() );
     TerrainComponent* pReopened = Util::addTerrain( manager, "Reopened", test::ScopedScratchDomain::makeID( "saved.heightfield" ).str() );
     SW_REQUIRE_NOT_NULL( pReopened );
     SW_EXPECT_NEAR( ground, pReopened->getHeightfield().getSampleHeight( 4, 3 ), kSavedTolerance );

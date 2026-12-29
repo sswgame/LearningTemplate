@@ -99,7 +99,7 @@ SW_TEST_CASE( SceneHLODMeshCookerTest, ProxiesDrawSectionsOfOneCookedMesh )
     StringBuilder<constant::buffer::kMax256> meshIDBuilder;
     meshIDBuilder.appendFormat( "%#/hlodmesh.hlod.mesh", test::ScopedScratchDomain::kDomain );
     const string meshID( meshIDBuilder.view() );
-    SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "hlodmesh.hlod.mesh" ), bytes.data(), bytes.size() ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "hlodmesh.hlod.mesh" ), bytes ).has_value() );
     const shared_ptr<Mesh> mesh = MeshCache::load( meshID, MeshCPUAccess::Keep );
     SW_REQUIRE_TRUE( mesh != nullptr );
     const optional<uint32> replaced = SceneHLODMeshCooker::replaceMergedProxies( doc, meshID );

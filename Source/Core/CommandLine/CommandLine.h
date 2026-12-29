@@ -211,6 +211,43 @@ namespace sw
         JoinedOrSeparate, /**< `-key=value` 와 `-key value`(값이 다음 인자) 둘 다 받는다 */
     };
 
+    /**
+     * @class CommandLineKey
+     * @brief 인자 하나를 가리키는 조회 열쇠입니다. 표준 인자(`CommandLineArgument`) · 층이 선언한 인자(`CommandLineOption`) · 철자 글에서 암시로 만들어진다 — 읽는 함수가 세 가지마다 한 벌씩 늘지 않는다.
+     * @details 글은 앞의 하이픈 없이 등록된 명령줄 철자("W", "lang")다. 파싱이 하이픈을 떼므로 `"--W"` 로는 찾지 못하고, 열거자 이름("WIDTH")도 열쇠가 아니다.
+     *          글을 가리키기만 하므로 함수 인자로만 쓴다.
+     */
+    class CommandLineKey
+    {
+    public:
+        CommandLineKey( const CommandLineArgument argument ) // NOLINT(misc-explicit-constructor): 읽는 함수의 인자로 그대로 적는다
+            : _spelling{}
+            , _argument{ argument }
+        {
+        }
+        CommandLineKey( const CommandLineOption& option ) // NOLINT(misc-explicit-constructor): 위와 같다
+            : _spelling{ option._pSpelling }
+            , _argument{}
+        {
+        }
+        /** @brief 글 상수 · `string` · `string_view` 를 한 번의 변환으로 받는다(`string_view` 만 받으면 글 상수는 암시 변환이 두 번이라 막힌다). */
+        template <typename TText SW_REQUIRES( std::is_convertible_v<const TText&, string_view> )>
+        CommandLineKey( const TText& spelling ) // NOLINT(misc-explicit-constructor): 위와 같다
+            : _spelling{ spelling }
+            , _argument{}
+        {
+        }
+
+        /** @brief 표준 인자면 그 열거값이고, 철자로 찾는 열쇠면 빈 값입니다. */
+        [[nodiscard]] const optional<CommandLineArgument>& findArgument() const { return _argument; }
+        /** @brief 철자입니다. 표준 인자의 열쇠면 빈 글입니다. */
+        [[nodiscard]] string_view getSpelling() const { return _spelling; }
+
+    private:
+        string_view                   _spelling;
+        optional<CommandLineArgument> _argument;
+    };
+
     // ------------------------------------------------------------------------------
     // 2) CommandLine — initialize(등록) → parse → tryGetArgument
     // ------------------------------------------------------------------------------
@@ -340,49 +377,39 @@ namespace sw
         /** @brief `parse` 가 거절한 인자의 이유(한 줄씩)입니다. 비어 있지 않으면 기동을 멈춘다(`CommandLineSubsystem`). */
         [[nodiscard]] const vector<string>& getParseErrors() const { return _listParseError; }
 
-        /**
-         * @brief 문자열 키로 파싱된 인자 값을 찾습니다.
-         * @tparam T 가져올 값의 타입(bool, 정수, 부동소수, sw::string, string_view)
-         * @param key 등록된 명령줄 철자(예: "W", "lang"). 앞의 하이픈은 파싱할 때 제거하므로 **조회 키에는 붙이지
-         *            않습니다.** `"--W"` 로는 찾지 못합니다. 열거자 이름("WIDTH")은 키가 아닙니다.
-         * @param outValue 찾은 값을 받을 변수
-         * @return 키가 있고 타입 변환에 성공하면 true. 정수 값이 @p T 의 범위 밖이면 false 이고 @p outValue 는 그대로다
-         */
-        template <typename T>
-        bool tryGetArgument( string_view key, T& outValue ) const;
+        // 읽는 함수는 모두 열쇠 하나(`CommandLineKey` — 표준 인자 · 층이 선언한 인자 · 철자)를 받는다. 이 구성이 등록하지 않은 인자(배포의 개발 인자)는 "주지 않음" 이다.
 
         /**
-         * @brief 미리 정의된 열거값으로 파싱된 인자 값을 빠르게 찾습니다.
-         * @tparam T 가져올 값의 타입
-         * @param argument 찾을 표준 인자의 열거값
+         * @brief 파싱된 인자 값을 찾습니다.
+         * @tparam T 가져올 값의 타입(bool, 정수, 부동소수, sw::string, string_view, 경로 · 목록)
          * @param outValue 찾은 값을 받을 변수
-         * @return 키가 있고 타입 변환에 성공하면 true
+         * @return 인자가 적혔고 타입 변환에 성공하면 true. 정수 값이 @p T 의 범위 밖이면 false 이고 @p outValue 는 그대로다
          */
         template <typename T>
-        bool tryGetArgument( CommandLineArgument argument, T& outValue ) const;
+        bool tryGetArgument( const CommandLineKey& key, T& outValue ) const;
 
-        /** @brief 글 인자 @p argument 를 읽어 @p outValue 에 둡니다. 적지 않았거나 빈 글(`-key=`)이면 false 다 — 빈 경로 · 이름을 "주지 않음" 으로 치는 읽기 하나. */
-        [[nodiscard]] bool readText( CommandLineArgument argument, string& outValue ) const { return tryGetArgument( argument, outValue ) && outValue.empty() == false; }
+        /** @brief 글 인자 @p key 를 읽어 @p outValue 에 둡니다. 적지 않았거나 빈 글(`-key=`)이면 false 다 — 빈 경로 · 이름을 "주지 않음" 으로 치는 읽기 하나. */
+        [[nodiscard]] bool readText( const CommandLineKey& key, string& outValue ) const { return tryGetArgument( key, outValue ) && outValue.empty() == false; }
 
-        /** @brief 글 인자 @p argument 가 비지 않게 적혔으면 true 입니다(`readText` 의 값을 버리는 판). */
-        [[nodiscard]] bool isTextGiven( CommandLineArgument argument ) const
+        /** @brief 글 인자 @p key 가 비지 않게 적혔으면 true 입니다(`readText` 의 값을 버리는 판). */
+        [[nodiscard]] bool isTextGiven( const CommandLineKey& key ) const
         {
             string value;
-            return readText( argument, value );
+            return readText( key, value );
         }
 
         /**
-         * @brief 인자 @p key(표준 인자 · 철자 · 층이 선언한 `CommandLineOption`)가 적혔으면 @p inoutValue 를 그 값으로 덮고, 안 적었으면 호출자가 둔 값을 그대로 둡니다(호출자의 초기값이 기본값이다).
+         * @brief 인자 @p key 가 적혔으면 @p inoutValue 를 그 값으로 덮고, 안 적었으면 호출자가 둔 값을 그대로 둡니다(호출자의 초기값이 기본값이다).
          * @details 값 형식은 등록 때 검사돼 적힌 값이 읽히지 않는 경우는 없다. 읽기 결과를 `(void)` 로 버리던 "적었으면 덮기" 줄의 이름 붙은 판이다.
          */
-        template <typename TKey, typename T>
-        void overrideIfGiven( const TKey& key, T& inoutValue ) const
+        template <typename T>
+        void overrideIfGiven( const CommandLineKey& key, T& inoutValue ) const
         {
             (void)tryGetArgument( key, inoutValue ); // 안 적었으면 false 이고 값은 그대로다
         }
 
-        /** @brief 철자 @p key 로 찾는 `isFlagGiven` 입니다(`addArgument` 로 더한 인자, 언리얼 `FParse::Param`). */
-        [[nodiscard]] bool isFlagGiven( string_view key ) const
+        /** @brief bool 인자 @p key 가 켜져 적혔으면 true 입니다(언리얼 `FParse::Param`). 안 적혔거나 `=false` 로 적혔으면 false 다. */
+        [[nodiscard]] bool isFlagGiven( const CommandLineKey& key ) const
         {
             bool bGiven = false;
             return tryGetArgument( key, bGiven ) && bGiven;
@@ -394,42 +421,7 @@ namespace sw
          *          기본값보다 커맨드라인이 우선" 같은 판단에는 이 함수가 필요합니다(안 그러면 `EngineConfig` 의 백엔드 기본값이
          *          `-gv_rhiBackend` 를 조용히 덮어씁니다).
          */
-        bool isArgumentProvided( string_view key ) const;
-
-        /** @brief 표준 인자가 커맨드라인에 실제로 적혔는지 반환합니다. */
-        bool isArgumentProvided( CommandLineArgument argument ) const;
-
-        /** @brief bool 인자 @p argument 가 켜져 적혔으면 true 입니다. 안 적혔거나 `=false` 로 적혔으면 false 다. */
-        [[nodiscard]] bool isFlagGiven( CommandLineArgument argument ) const
-        {
-            bool bGiven = false;
-            return tryGetArgument( argument, bGiven ) && bGiven;
-        }
-
-        // 층이 선언한 인자(`CommandLineOption`)로 읽는 짝입니다 — 철자로 찾는다. 이 구성이 등록하지 않은 인자(배포의 개발 인자)는 "주지 않음" 이다.
-
-        /** @brief 층이 선언한 인자 @p option 의 값을 읽습니다(`tryGetArgument( string_view, T& )` 와 같다). */
-        template <typename T>
-        bool tryGetArgument( const CommandLineOption& option, T& outValue ) const
-        {
-            return tryGetArgument( string_view{ option._pSpelling }, outValue );
-        }
-
-        /** @brief 글 인자 @p option 을 읽어 @p outValue 에 둡니다. 적지 않았거나 빈 글이면 false 다. */
-        [[nodiscard]] bool readText( const CommandLineOption& option, string& outValue ) const { return tryGetArgument( option, outValue ) && outValue.empty() == false; }
-
-        /** @brief 글 인자 @p option 이 비지 않게 적혔으면 true 입니다. */
-        [[nodiscard]] bool isTextGiven( const CommandLineOption& option ) const
-        {
-            string value;
-            return readText( option, value );
-        }
-
-        /** @brief bool 인자 @p option 이 켜져 적혔으면 true 입니다. */
-        [[nodiscard]] bool isFlagGiven( const CommandLineOption& option ) const { return isFlagGiven( string_view{ option._pSpelling } ); }
-
-        /** @brief @p option 이 커맨드라인에 실제로 적혔으면 true 입니다. */
-        bool isArgumentProvided( const CommandLineOption& option ) const { return isArgumentProvided( string_view{ option._pSpelling } ); }
+        bool isArgumentProvided( const CommandLineKey& key ) const;
 
         /**
          * @brief 자동화 실행(`-unattended` 또는 `-scenario`)이면 true 입니다 — 사람이 지켜보지 않고 사람의 사용자 설정 · 세이브 · 상태 폴더를 읽지도 쓰지도 않는 실행의 판정 하나입니다.
@@ -509,11 +501,8 @@ namespace sw
         /** @brief 층이 선언한 인자 하나를 표에 올립니다(`initialize` 가 사슬마다 부른다). 철자가 이미 쓰이고 있으면 단언하고 올리지 않는다. */
         void addOption( const CommandLineOptionAutoRegister& autoRegister );
 
-        /** @brief 등록된 명령줄 철자로 인자를 찾습니다. 없으면 nullptr 입니다. */
-        const ArgumentRecord* findArgument( string_view key ) const;
-
-        /** @brief 열거값을 `_listArgument` 인덱스로 바로 씁니다(initialize 가 그 일치를 보장합니다). */
-        const ArgumentRecord* findArgument( CommandLineArgument argument ) const;
+        /** @brief 열쇠가 가리키는 인자입니다. 없으면 nullptr 입니다. 열거값은 `_listArgument` 인덱스로 바로 쓴다(initialize 가 그 일치를 보장한다). */
+        const ArgumentRecord* findArgument( const CommandLineKey& key ) const;
 
         /** @brief 인자 값을 등록된 기본값의 타입에 맞춰 변환해 넣습니다. 변환하지 못하면 `ErrorType::InvalidArgument`(대상은 받은 값)이고 값을 바꾸지 않는다. */
         [[nodiscard]] static expected<void> trySetValue( ArgumentRecord& argument, string_view newValue, const AbsolutePath& baseFolder, const AbsolutePath& outputFolder );
@@ -636,19 +625,9 @@ namespace sw
     }
 
     template <typename T>
-    bool CommandLine::tryGetArgument( string_view key, T& outValue ) const
+    bool CommandLine::tryGetArgument( const CommandLineKey& key, T& outValue ) const
     {
         const ArgumentRecord* pArgument = findArgument( key );
-        if ( pArgument == nullptr )
-            return false;
-
-        return readValue( *pArgument, outValue );
-    }
-
-    template <typename T>
-    bool CommandLine::tryGetArgument( const CommandLineArgument argument, T& outValue ) const
-    {
-        const ArgumentRecord* pArgument = findArgument( argument );
         if ( pArgument == nullptr )
             return false;
 

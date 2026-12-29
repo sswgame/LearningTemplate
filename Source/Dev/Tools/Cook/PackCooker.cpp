@@ -13,6 +13,7 @@
 #include "Core/File/ProcessRoots.h"
 #include "Core/Hash/Hash.h"
 #include "Core/Log/Logger.h"
+#include "Core/Path/PathRules.h"
 #include "Core/Registry/RegistrationList.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
@@ -1839,7 +1840,7 @@ namespace sw
             /** @brief 도메인(`game/dlc_winter`)의 줄기(`game_dlc_winter` — 팩 파일 이름과 같은 납작한 이름)입니다. */
             static string makeDomainStem( string_view domain )
             {
-                string stem = PathUtil::trimTrailingSlashes( PathUtil::normalizePath( domain ).str() );
+                string stem{ PathRules::trimTrailingSlashes( PathUtil::normalizePath( domain ).str() ) };
                 std::replace( stem.begin(), stem.end(), '/', '_' );
                 return stem;
             }
@@ -1911,7 +1912,7 @@ namespace sw
 
     string PackCooker::makePackFileName( string_view domain, string_view chunk, uint32 number )
     {
-        string name = PathUtil::trimTrailingSlashes( PathUtil::normalizePath( domain ).str() );
+        string name{ PathRules::trimTrailingSlashes( PathUtil::normalizePath( domain ).str() ) };
         std::replace( name.begin(), name.end(), '/', '_' );
         // 기본 청크 0 번은 예전 이름 그대로다 — 배포 스크립트(`Scripts/packaging/build_package.py`) · 도구가 아는 이름이고 나누지 않는 도메인이 대부분이다.
         if ( chunk.empty() == false )

@@ -83,7 +83,7 @@ namespace sw
          */
         [[nodiscard]] static ActiveSubscription bindActive( CompressionCodecRegistrySubsystem* pRegistry );
         /**
-         * @brief 코덱을 찾습니다. 없으면 nullptr 입니다.
+         * @brief 이 레지스트리에서 코덱을 찾습니다(`findCodec` 의 몸통). 없으면 nullptr 입니다.
          * @details 공유 소유로 내준다. 압축하는 동안 다른 스레드가 같은 종류를 교체하거나 구독을 풀어도 받은 쪽이 쥔 코덱은 살아 있다.
          */
         [[nodiscard]] shared_ptr<ICompressionCodec> getCodec( CompressionCodecType type ) const;

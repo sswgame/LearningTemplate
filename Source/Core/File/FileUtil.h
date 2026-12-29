@@ -10,6 +10,7 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/expected.h"
 #include "Core/Concurrency/StopToken.h"
+#include "Core/Container/span.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Delegate.h"
@@ -138,6 +139,45 @@ namespace sw
     {
         TopOnly,   ///< 그 폴더의 항목만
         Recursive, ///< 하위 폴더까지
+    };
+
+    /**
+     * @brief `FileUtil::collectFiles` 가 받는 확장자 거르기입니다. 글 하나(비면 모두)나 확장자 표(비면 모두)에서 바로 만들고, `{}` 도 모두입니다.
+     * @details 글 하나와 표를 같은 인자로 받아 폴더 형식마다 판이 둘씩 생기지 않게 한다. 뷰만 들므로 인자로만 쓴다.
+     */
+    class FileExtensionFilter
+    {
+    public:
+        constexpr FileExtensionFilter() = default;
+        /** @brief 확장자 하나입니다(`.json` · `json`). 빈 글이면 모두입니다. */
+        template <typename TText SW_REQUIRES( std::is_convertible_v<const TText&, string_view> )>
+        constexpr FileExtensionFilter( const TText& extension ) // NOLINT(misc-explicit-constructor): 부르는 쪽이 확장자 글을 그대로 넘긴다
+            : _extension{ extension }
+        {
+        }
+        /** @brief 확장자 표입니다. 표는 종류 등록의 것을 넘긴다(글을 다시 적지 않는다). */
+        template <size_t N>
+        constexpr FileExtensionFilter( const string_view ( &arrExtension )[N] ) // NOLINT(misc-explicit-constructor): 부르는 쪽이 확장자 표를 그대로 넘긴다
+            : _listExtension{ arrExtension }
+        {
+        }
+
+        /** @brief @p path 의 확장자가 거르기에 맞으면 true 입니다. */
+        [[nodiscard]] bool matches( string_view path ) const
+        {
+            if ( _listExtension.empty() )
+                return _extension.empty() || PathUtil::hasExtension( path, _extension );
+            for ( const string_view extension : _listExtension )
+            {
+                if ( PathUtil::hasExtension( path, extension ) )
+                    return true;
+            }
+            return false;
+        }
+
+    private:
+        string_view                         _extension;
+        vector_reference<const string_view> _listExtension;
     };
 
     /** @brief `FileUtil::reserveUniquePath` 가 잡아 만드는 항목의 종류입니다. */
@@ -310,7 +350,7 @@ namespace sw
         /**
          * @brief 바이트를 파일에 씁니다(쓰기 입구는 이것과 글 판 하나). 모드는 @p params 이고 기본은 원자적 바꿔 끼우기 · `Fast` · 기본 권한입니다.
          * @details 바꿔 끼우기(`FileWriteMode::Replace`)는 같은 폴더의 임시 파일에 다 쓰고 결과를 확인한 뒤 원본과 바꿔 끼운다. 실패하면(디스크 가득 · 잠김 · 도중 종료)
-         *          원본은 그대로 남고 반쯤 쓴 파일이 남지 않는다. 바꿔 끼우는 바이트 쓰기는 빈 내용(0 바이트 · null)을 실패로 본다.
+         *          원본은 그대로 남고 반쯤 쓴 파일이 남지 않는다. 바꿔 끼우는 바이트 쓰기는 빈 내용(0 바이트)을 실패로 본다.
          *          `FileSyncMode::Durable` 은 바꿔 끼우기 전에 내용을, 뒤에 폴더 항목을 저장 장치까지 내린다(덧붙이기는 돌아오기 전에 내용을, 새 파일이면 폴더 항목도).
          *          다시 만들 수 없는 사용자 데이터(세이브 슬롯 · 장치 키 · 사용자 설정 · 되돌리기 기록)만 켠다. 파일마다 fsync 비용(수 ms)이 든다.
          *          `FileCreateAccess::OwnerOnly` 는 임시 파일을 만들 때부터 소유자만 읽고 쓰게 연다(POSIX `open( O_CREAT | O_EXCL, 0600 )`, 비밀 파일 — 장치 키).
@@ -319,12 +359,7 @@ namespace sw
          *          실패의 종류: 쓰기 게이트 · 읽기 전용 대상의 거절은 `AccessDenied`, 교체에 졌으면(다른 프로세스 · 스레드가 대상을 쥐고 있거나 막 바꿨다) `Conflict`,
          *          그 밖(디스크 가득 · 권한 · 빈 내용)은 `ExternalFailure` 다. 로그는 `FailureLog` 칸이 정한다.
          */
-        [[nodiscard]] static expected<void> writeFile( const AbsolutePath& fileName, const uint8* pData, uint64 size, FileWriteParams params = FileWriteParams{} );
-        /** @brief 바이트 벡터 전체를 씁니다(위 포인터 판과 같다). */
-        [[nodiscard]] static expected<void> writeFile( const AbsolutePath& fileName, const vector<uint8>& bytes, FileWriteParams params = FileWriteParams{} )
-        {
-            return writeFile( fileName, bytes.data(), bytes.size(), params );
-        }
+        [[nodiscard]] static expected<void> writeFile( const AbsolutePath& fileName, vector_reference<const uint8> bytes, FileWriteParams params = FileWriteParams{} );
         /** @brief UTF-8 글을 파일에 씁니다. 모드 · 결과는 바이트 판과 같고, 빈 글은 빈 파일(덧붙이기면 할 일 없음)로 성공입니다. */
         [[nodiscard]] static expected<void> writeFile( const AbsolutePath& fileName, string_view text, FileWriteParams params = FileWriteParams{} );
         /**
@@ -391,7 +426,7 @@ namespace sw
          */
         [[nodiscard]] static AbsolutePath makePathIgnoringCase( const AbsolutePath& root, string_view relative );
         /**
-         * @brief 디렉터리에서 확장자 필터에 맞는 파일을 모읍니다.
+         * @brief 디렉터리에서 @p filter 에 맞는 파일을 모읍니다(열거하면서 거른다 — 모두 모은 뒤 거르면 맞지 않는 파일의 경로까지 만든다).
          * @details 실제 파일 시스템을 훑어 얻은 경로라 대소문자를 그대로 돌려줍니다(구분자만 `/` 로 바꿉니다). 그대로 열 수
          *          있는 경로여야 하기 때문입니다. 대소문자를 구분하는 파일 시스템에서는 소문자로 바꾼 경로가 곧 "파일 없음" 입니다.
          *          맵 키가 필요하면 받는 쪽에서 normalizePath 하십시오. 순서는 `forEachFolderEntry` 와 같다(폴더마다 이름의 바이트 순, 폴더를 만나면 그 안을 먼저).
@@ -399,18 +434,9 @@ namespace sw
          *         false(목록은 모은 데까지 — 부분 목록을 전부로 믿으면 지울 것 · 구울 것을 빠뜨린다)입니다.
          * @param stopToken 협조 중단 신호입니다(`StopSource::getToken`). 올라가면 알리지 않고 멈추고 false 를 돌려줍니다 — 부른 쪽이 신호를 다시 읽고 목록을 버린다. 기본값(묶이지 않은 토큰)이면 끝까지 훑는다.
          */
-        [[nodiscard]] static bool collectFiles( const AbsolutePath& folder, string_view filterExtension, vector<AbsolutePath>& outListFilePath, ScanDepth depth, const StopToken& stopToken = {} );
+        [[nodiscard]] static bool collectFiles( const AbsolutePath& folder, const FileExtensionFilter& filter, vector<AbsolutePath>& outListFilePath, ScanDepth depth, const StopToken& stopToken = {} );
         /** @brief 읽기 경로 아래의 파일은 읽기 경로입니다(쓰는 경로로 바뀌지 않는다). */
-        [[nodiscard]] static bool collectFiles( const DiskPath& folder, string_view filterExtension, vector<DiskPath>& outListFilePath, ScanDepth depth, const StopToken& stopToken = {} );
-        /**
-         * @brief 확장자 표(@p pFilterExtension, @p filterCount 개) 가운데 하나에 맞는 파일을 모읍니다. 표가 비면 모두입니다. 나머지는 위와 같습니다.
-         * @details 열거하면서 거른다 — 모두 모은 뒤 거르면 맞지 않는 파일의 경로까지 만든다. 확장자 표는 종류 등록의 것을 넘긴다(글을 다시 적지 않는다).
-         */
-        [[nodiscard]] static bool collectFiles( const AbsolutePath& folder, const string_view* pFilterExtension, size_t filterCount, vector<AbsolutePath>& outListFilePath, ScanDepth depth,
-                                                const StopToken& stopToken = {} );
-        /** @brief 읽기 경로 폴더의 판입니다. */
-        [[nodiscard]] static bool collectFiles( const DiskPath& folder, const string_view* pFilterExtension, size_t filterCount, vector<DiskPath>& outListFilePath, ScanDepth depth,
-                                                const StopToken& stopToken = {} );
+        [[nodiscard]] static bool collectFiles( const DiskPath& folder, const FileExtensionFilter& filter, vector<DiskPath>& outListFilePath, ScanDepth depth, const StopToken& stopToken = {} );
         /** @brief 디렉터리 아래의 폴더를 모읍니다(경로 규칙 · 반환은 collectFiles 와 같습니다). */
         [[nodiscard]] static bool collectFolders( const AbsolutePath& folder, vector<AbsolutePath>& outListFolder, ScanDepth depth );
 
@@ -418,8 +444,7 @@ namespace sw
         friend struct FileUtilTestAccess; ///< 테스트만 비공개 멤버를 본다
 
         template <typename PathType>
-        [[nodiscard]] static bool collectFilesInto( const DiskPath& folder, const string_view* pFilterExtension, size_t filterCount, vector<PathType>& outListFilePath, ScanDepth depth,
-                                                    const StopToken& stopToken );
+        [[nodiscard]] static bool collectFilesInto( const DiskPath& folder, const FileExtensionFilter& filter, vector<PathType>& outListFilePath, ScanDepth depth, const StopToken& stopToken );
         template <typename PathType>
         [[nodiscard]] static bool collectFoldersInto( const DiskPath& folder, vector<PathType>& outListFolder, ScanDepth depth );
 

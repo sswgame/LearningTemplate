@@ -73,11 +73,6 @@ namespace sw
          */
         [[nodiscard]] static expected<void> validateWriteAllowed( const FileWriteTarget& target );
         /**
-         * @brief 경로를 스스로 여는 서드파티 저장(DDS 저장 · SQLite)이 쓰기 전에 묻는 입구입니다. @p path 로 `FileWriteTarget::open` 을 해 보고 그 결과만 돌려준다.
-         * @details 그런 호출과 OS · C 런타임의 직접 쓰기는 `FileUtil` 쓰기 경로를 우회한 것이라 판정 뒤 링크를 바꾸는 경합이 남는다. 엔진의 쓰기는 `FileUtil` 입구를 쓴다.
-         */
-        [[nodiscard]] static expected<void> validateWriteAllowed( const AbsolutePath& path );
-        /**
          * @brief @p path(파일, 폴더면 그 아래 모든 파일)에서 체크아웃 규칙 안의 읽기 전용 파일을 처음 만난 경로입니다. 규칙이 없거나 그런 파일이 없으면 빈 값입니다.
          * @details POSIX 는 폴더 권한만으로 읽기 전용 파일을 지우고 옮기며, Windows 지우기는 정리를 위해 속성을 풀고 지워 잠금이 뚫린다. 그래서 `validateWriteAllowed` 가 이 답으로 거절한다.
          *          유니티 `AssetDatabase.IsOpenForEdit` 의 반대 질의이고, 언리얼 `IFileManager::Delete` 가 `EvenReadOnly` 없이 읽기 전용을 지우지 않는 자리다.

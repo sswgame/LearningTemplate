@@ -109,7 +109,7 @@ namespace
             append( _listBlock.data(), _listBlock.size() * sizeof( PackBlockEntryOnDisk ) );
             append( _pool.data(), _pool.size() );
             append( &_header, sizeof( PackHeader ) );
-            SW_REQUIRE_TRUE( FileUtil::writeFile( path, bytes.data(), bytes.size() ).has_value() );
+            SW_REQUIRE_TRUE( FileUtil::writeFile( path, bytes ).has_value() );
         }
     };
 
@@ -371,7 +371,7 @@ SW_TEST_CASE( PackReaderTest, ShortFileIsRefused )
     SW_EXPECT_LOG( "PackReader.CorruptedPackHeader" );
     const PackTestFile file;
     const uint8        arrShort[4] = { 1, 2, 3, 4 };
-    SW_REQUIRE_TRUE( FileUtil::writeFile( file._path, arrShort, sizeof( arrShort ) ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( file._path, arrShort ).has_value() );
     PackReader reader;
     SW_EXPECT_FALSE( reader.open( DiskContentFileSource{}, file._path ) );
 }

@@ -229,7 +229,7 @@ namespace sw
         }
         if ( _side == NetPeerRole::Server )
         {
-            _serverTick = _pWorldClock->getWholeTick();
+            _serverTick = _pWorldClock->getWholeTick( 1u );
             _server.update( _serverTick );
         }
         else

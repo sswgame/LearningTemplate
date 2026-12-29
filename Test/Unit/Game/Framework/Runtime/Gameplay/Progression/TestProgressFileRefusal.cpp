@@ -97,7 +97,7 @@ SW_TEST_CASE( ProgressFileRefusalTest, FileThePlatformCannotReadIsNotOverwritten
     // 한 번만 쓴 슬롯이라 직전 세대가 없다 — 지금 봉투를 깨면 저장소는 Corrupt 로 답한다.
     const AbsolutePath  slotPath = FileLocalStoreBackendTestAccess::makeSlotPath( FileLocalStoreBackend{ fixture._root }, LocalPlatformServices::makeCloudSlotName( "unreadable.progress" ) );
     const vector<uint8> garbage{ 0xDE, 0xAD, 0xBE, 0xEF };
-    SW_REQUIRE_TRUE( FileUtil::writeFile( slotPath, garbage.data(), garbage.size() ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( slotPath, garbage ).has_value() );
 
     SW_EXPECT_LOG( "LocalPlatformServices.CloudFileUnreadable" );
     SW_EXPECT_LOG( "PlayerStatsSubsystem.ProgressRefused" );

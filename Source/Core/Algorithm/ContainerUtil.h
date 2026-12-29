@@ -134,8 +134,5 @@ namespace sw
             }
             return countBefore - container.size();
         }
-
-#if !defined( SW_ENABLE_STL_CONTAINER )
-#endif
     };
 } // namespace sw

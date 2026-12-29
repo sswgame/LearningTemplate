@@ -135,7 +135,7 @@ namespace
                         innerGroup.addTask( inner );
                         inner.submit();
                     }
-                    TaskSubsystemTestAccess::waitTaskGroup( *pManager, innerGroup );
+                    pManager->waitTaskGroup( innerGroup, "TaskManagerTest" );
                     pCounter->record( *pManager );
                 } ) );
                 outer.submit();

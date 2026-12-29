@@ -52,7 +52,7 @@ namespace
             bytes[offset] = expectedByteAt( offset );
         }
         sw::AbsolutePath path = sw::test::TestRunner::makeScratchPath( pName );
-        if ( sw::FileUtil::writeFile( path, bytes.data(), bytes.size() ).has_value() == false )
+        if ( sw::FileUtil::writeFile( path, bytes ).has_value() == false )
             path = {};
         return path.str();
     }

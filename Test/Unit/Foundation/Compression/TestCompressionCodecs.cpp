@@ -209,7 +209,7 @@ SW_TEST_CASE( CompressionCodecTest, ExternalCodecsAreReachableFromStream )
     const sw::CompressionCodecType arrExternal[] = { sw::CompressionCodecType::LZ4, sw::CompressionCodecType::Zstd, sw::CompressionCodecType::Zlib };
     for ( sw::CompressionCodecType type : arrExternal )
     {
-        SW_EXPECT_TRUE( sw::CompressionCodecRegistrySubsystemTestAccess::getCodec( registry, type ) != nullptr );
+        SW_EXPECT_TRUE( sw::CompressionCodecRegistrySubsystem::findCodec( type, &registry ) != nullptr );
 
         sw::vector<uint8> listStream;
         SW_EXPECT_TRUE( sw::CompressionStream::compressBuffer( listOriginal.data(), listOriginal.size(), listStream, type, 0, &registry ) );

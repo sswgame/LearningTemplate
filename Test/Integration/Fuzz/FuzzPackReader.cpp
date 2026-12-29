@@ -30,7 +30,7 @@ namespace
 extern "C" int LLVMFuzzerTestOneInput( const uint8_t* pData, size_t size )
 {
     const sw::AbsolutePath& path = getInputPath();
-    if ( sw::FileUtil::writeFile( path, pData, size ).has_value() == false )
+    if ( sw::FileUtil::writeFile( path, { pData, size } ).has_value() == false )
         std::abort(); // 입력을 못 쓰면 퍼징이 아무것도 보지 않는다 — 조용히 넘어가지 않는다
     sw::PackReader reader;
     if ( reader.open( sw::DiskContentFileSource{}, path ) == false )

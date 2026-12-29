@@ -50,13 +50,14 @@ namespace sw
     bool ExtractionRaidWallDef::isCrossedBy( const float2& from, const float2& to ) const
     {
         // 축마다의 슬랩 판정(`Ray::clipSlab`)에 방향 대신 선분 그대로를 넣어, 거리 구간 [0, 1] 이 선분의 처음과 끝이 된다.
-        const float2  span      = to - from;
-        const float32 halfX     = _sizeX * 0.5f;
-        const float32 halfZ     = _sizeZ * 0.5f;
-        float32       nearRatio = 0.0f;
-        float32       farRatio  = 1.0f;
-        const bool    bInX      = Ray::clipSlab( from._x, span._x, _x - halfX, _x + halfX, nearRatio, farRatio );
-        return bInX && Ray::clipSlab( from._y, span._y, _z - halfZ, _z + halfZ, nearRatio, farRatio );
+        const float2  span            = to - from;
+        const float32 halfX           = _sizeX * 0.5f;
+        const float32 halfZ           = _sizeZ * 0.5f;
+        float32       nearRatio       = 0.0f;
+        float32       farRatio        = 1.0f;
+        bool          bEnteredMaxFace = false;
+        const bool    bInX            = Ray::clipSlab( from._x, span._x, _x - halfX, _x + halfX, nearRatio, farRatio, bEnteredMaxFace );
+        return bInX && Ray::clipSlab( from._y, span._y, _z - halfZ, _z + halfZ, nearRatio, farRatio, bEnteredMaxFace );
     }
 
     void ExtractionRaidWallDef::appendCorners( float32 margin, vector<float2>& inoutListCorner ) const

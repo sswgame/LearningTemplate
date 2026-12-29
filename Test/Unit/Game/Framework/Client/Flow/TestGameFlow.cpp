@@ -306,7 +306,7 @@ SW_TEST_CASE( GameFlowTest, TitleEndsTheGameBeforeItRequestsTheScene )
     GameSceneSubsystem        flow( settings, transition, &loading.getLoadingScreen(), saveBlockList );
 
     EventDispatcherSubsystem& dispatcher = engine::EngineScopeUtil::getSubsystem<EventDispatcherSubsystem>();
-    dispatcher.push( SceneLoadCompletedEvent{} ); // 하던 게임이 남긴 것
+    dispatcher.push( sw::EventDispatcherSubsystem::getDefaultChannel(), SceneLoadCompletedEvent{} ); // 하던 게임이 남긴 것
     bool               bEndedBeforeRequest = false;
     const Subscription subscription        = sceneManager.onSceneLoadRequested().add( SW_DELEGATE_LAMBDA( SceneLoadRequestedHandler, [&]( const string& scenePath, SceneLoadType type, const TaskFuture<SceneHandle>& future )
            {
@@ -314,7 +314,7 @@ SW_TEST_CASE( GameFlowTest, TitleEndsTheGameBeforeItRequestsTheScene )
         (void)type;
         (void)future;
         bEndedBeforeRequest = dispatcher.findGameInstanceStateName() == nullptr;
-        dispatcher.push( SceneLoadCompletedEvent{} ); // 타이틀이 시작한 것
+        dispatcher.push( sw::EventDispatcherSubsystem::getDefaultChannel(), SceneLoadCompletedEvent{} ); // 타이틀이 시작한 것
     } ) );
     SW_EXPECT_TRUE( flow.requestTitleScene() );
     SW_EXPECT_TRUE( bEndedBeforeRequest );

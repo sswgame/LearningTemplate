@@ -805,7 +805,7 @@ SW_TEST_CASE( AssetScanCacheTest, KeepsStableRowsOfItsOwnVersion )
     vector<uint8> bytes;
     SW_REQUIRE_TRUE( FileUtil::readFile( path, bytes ).has_value() );
     bytes.back() ^= uint8{ 0xFF };
-    SW_REQUIRE_TRUE( FileUtil::writeFile( path, bytes.data(), bytes.size() ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( path, bytes ).has_value() );
     SW_EXPECT_FALSE( sameVersion.load( path ).has_value() );
     SW_EXPECT_TRUE( sameVersion.find( "a.xml", stable ) == nullptr );
 }

@@ -137,7 +137,7 @@ SW_TEST_CASE( ContentFileSourceTest, RangeMatchesWholeRead )
 
     const AbsolutePath  diskPath = test::TestRunner::makeScratchPath( "ContentFileSourceTest.range.bin" );
     const vector<uint8> bytes    = Util::toBytes( "header|mip0mip0mip0|mip1|m2" );
-    SW_REQUIRE_TRUE( FileUtil::writeFile( diskPath, bytes.data(), bytes.size() ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( diskPath, bytes ).has_value() );
     const DiskContentFileSource disk;
     SW_EXPECT_LOG( "File.ReadPastEnd" ); // 디스크 소스의 동기 읽기는 끝을 넘는 구간을 거절하며 남긴다
     Util::expectRangeMatchesWholeRead( io, disk, diskPath, 7, 12 );

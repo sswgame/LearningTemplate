@@ -5,6 +5,7 @@
 #include "Core/File/FileUtil.h"
 #include "Core/File/PathUtil.h"
 #include "Core/Log/Logger.h"
+#include "Core/Path/PathRules.h"
 #include "Core/Serialization/ByteReader.h"
 #include "Core/String/StringUtil.h"
 

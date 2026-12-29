@@ -112,7 +112,7 @@ SW_TEST_CASE( PreloadJobTest, PinnedAssetIsReadOnce )
     const test::ScopedScratchDomain domain;
     vector<uint8>                   bytes;
     MeshAssetFormatTestAccess::makeBytes( makeTriangle(), bytes );
-    SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( kFileName ), bytes.data(), bytes.size() ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( kFileName ), bytes ).has_value() );
     const string path = test::ScopedScratchDomain::makeID( kFileName ).str();
 
     AssetPaths&                              paths = engine::EngineScopeUtil::getSubsystem<AssetPaths>();

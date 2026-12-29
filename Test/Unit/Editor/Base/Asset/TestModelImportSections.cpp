@@ -49,7 +49,7 @@ namespace
             return false;
         // 위치 6 개(삼각형 둘) — 바닥면의 두 삼각형이다.
         const float32 arrPosition[18]{ 0, 0, 0, 1, 0, 0, 0, 0, 1, 1, 0, 0, 1, 0, 1, 0, 0, 1 };
-        if ( FileUtil::writeFile( modelFolder.join( "pair.bin" ), reinterpret_cast<const uint8*>( arrPosition ), sizeof( arrPosition ) ).has_value() == false )
+        if ( FileUtil::writeFile( modelFolder.join( "pair.bin" ), { reinterpret_cast<const uint8*>( arrPosition ), sizeof( arrPosition ) } ).has_value() == false )
             return false;
         const string                              texture = bTextured ? R"(, "pbrMetallicRoughness": { "baseColorTexture": { "index": 0 }, "metallicFactor": 0 })" : "";
         StringBuilder<constant::buffer::kMax2048> json;
@@ -116,7 +116,7 @@ SW_TEST_CASE( ModelImportSectionsTest, NonJointNodeBetweenJointsKeepsTheBonePlac
     Memory::copy( listByte.data(), arrPosition, sizeof( arrPosition ) );
     listByte[36 + 8] = 1; // 셋째 정점은 둘째 관절
     Memory::copy( listByte.data() + 48, arrWeight, sizeof( arrWeight ) );
-    SW_REQUIRE_TRUE( FileUtil::writeFile( modelFolder.join( "rig.bin" ), listByte.data(), listByte.size() ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( modelFolder.join( "rig.bin" ), listByte ).has_value() );
     const string_view  json       = R"({ "asset": { "version": "2.0" }, "scene": 0, "scenes": [ { "nodes": [ 0, 3 ] } ],
         "nodes": [ { "name": "Hips", "children": [ 1 ] }, { "name": "Offset", "translation": [ 0, 2, 0 ], "children": [ 2 ] }, { "name": "Spine", "translation": [ 0, 1, 0 ] },
                    { "name": "Body", "mesh": 0, "skin": 0 } ],
@@ -152,7 +152,7 @@ SW_TEST_CASE( ModelImportSectionsTest, FailedImportKeepsThePreviousResult )
     const float32 arrWeight[12]{ 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0 };
     Memory::copy( listByte.data(), arrPosition, sizeof( arrPosition ) );
     Memory::copy( listByte.data() + 48, arrWeight, sizeof( arrWeight ) );
-    SW_REQUIRE_TRUE( FileUtil::writeFile( modelFolder.join( "rig.bin" ), listByte.data(), listByte.size() ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( modelFolder.join( "rig.bin" ), listByte ).has_value() );
     const string_view  json       = R"({ "asset": { "version": "2.0" }, "scene": 0, "scenes": [ { "nodes": [ 0, 1 ] } ],
         "nodes": [ { "name": "Hips" }, { "name": "Body", "mesh": 0, "skin": 0 } ],
         "skins": [ { "joints": [ 0 ] } ],

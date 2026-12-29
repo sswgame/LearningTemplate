@@ -73,9 +73,9 @@ namespace sw
         return _role == NetPeerRole::Server ? _serverTick : static_cast<float64>( _newestTick ) + _newestAge;
     }
 
-    uint32 NetClock::getWholeTick() const
+    uint32 NetClock::getWholeTick( uint32 stride ) const
     {
-        return static_cast<uint32>( _serverTick + kNetClockRounding );
+        return static_cast<uint32>( _serverTick + kNetClockRounding ) / stride;
     }
 
     NetRenderClock::NetRenderClock()

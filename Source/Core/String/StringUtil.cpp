@@ -29,30 +29,6 @@ namespace sw
             static constexpr int32  kEscapeReserveSlack          = 16;
             static constexpr int32  kFirstPrintableASCII         = 0x20; ///< 이보다 작은 바이트는 제어 문자다
 
-            /**
-             * @brief 목적지 버퍼에 원본을 채우고 반드시 NUL 로 끝냅니다. 들어가지 않으면 자릅니다.
-             * @details 두 오버로드(utf8 · utf16)가 같은 규칙을 따르도록 한 곳에 둡니다(플랫폼 함수를 부르면 플랫폼마다 결과가 다릅니다).
-             */
-            template <typename CharType>
-            static void copyTerminated( CharType* pOutDestination, const CharType* pSource, uint32 length )
-            {
-                if ( pOutDestination == nullptr || length == 0 )
-                    return;
-                if ( pSource == nullptr )
-                {
-                    pOutDestination[0] = CharType{};
-                    return;
-                }
-
-                uint32 copiedCount = 0;
-                while ( copiedCount + 1 < length && pSource[copiedCount] != CharType{} )
-                {
-                    pOutDestination[copiedCount] = pSource[copiedCount];
-                    ++copiedCount;
-                }
-                pOutDestination[copiedCount] = CharType{};
-            }
-
             static constexpr uint32 kMaxUnicodeCodepoint  = 0x10FFFF;
             static constexpr uint32 kSurrogatePayloadMask = 0x3FF;
             static constexpr int32  kDecimalBase          = 10;
@@ -688,12 +664,6 @@ namespace sw
         return result;
     }
 
-    wstring StringUtil::toLower( const utf16* pInput )
-    {
-        return StringUtilInternal::mapEachChar<wstring>( pInput, []( utf16 ch )
-        { return CharUtil::isASCII( ch ) ? CharUtil::toLower( ch ) : static_cast<utf16>( std::towlower( static_cast<wint_t>( ch ) ) ); } );
-    }
-
     string StringUtil::toSnakeCase( string_view pascalName, bool bUpper )
     {
         string result;
@@ -716,15 +686,6 @@ namespace sw
     void StringUtil::replaceChar( string& inoutString, const utf8 fromChar, const utf8 toChar )
     {
         for ( utf8& ch : inoutString )
-        {
-            if ( ch == fromChar )
-                ch = toChar;
-        }
-    }
-
-    void StringUtil::replaceChar( wstring& inoutString, const utf16 fromChar, const utf16 toChar )
-    {
-        for ( utf16& ch : inoutString )
         {
             if ( ch == fromChar )
                 ch = toChar;
@@ -772,21 +733,7 @@ namespace sw
         return StringUtilInternal::equalsView( string_view( pLhs ), string_view( pRhs ), textCase );
     }
 
-    bool StringUtil::equals( const utf16* pLhs, const utf16* pRhs, TextCase textCase ) noexcept
-    {
-        if ( pLhs == pRhs )
-            return true;
-        if ( pLhs == nullptr || pRhs == nullptr )
-            return false;
-        return StringUtilInternal::equalsView( wstring_view( pLhs ), wstring_view( pRhs ), textCase );
-    }
-
     int32 StringUtil::compare( string_view lhs, string_view rhs, TextCase textCase ) noexcept
-    {
-        return StringUtilInternal::compareView( lhs, rhs, textCase );
-    }
-
-    int32 StringUtil::compare( wstring_view lhs, wstring_view rhs, TextCase textCase ) noexcept
     {
         return StringUtilInternal::compareView( lhs, rhs, textCase );
     }
@@ -941,16 +888,6 @@ namespace sw
         if ( isNullOrEmpty( pStr ) )
             return 0;
         return static_cast<uint32>( std::char_traits<utf16>::length( pStr ) );
-    }
-
-    void StringUtil::strncpy( utf8* pOutDestination, const utf8* pSource, const uint32 length )
-    {
-        StringUtilInternal::copyTerminated( pOutDestination, pSource, length );
-    }
-
-    void StringUtil::strncpy( utf16* pOutDestination, const utf16* pSource, const uint32 length )
-    {
-        StringUtilInternal::copyTerminated( pOutDestination, pSource, length );
     }
 
     const utf8* StringUtil::strstr( const utf8* pStr, const utf8* pSubstr )

@@ -375,7 +375,7 @@ SW_TEST_CASE( ReplayRecorderTest, FileLoadReadsAnyBuildAndRefusesOtherFormats )
 
     const uint8        arrOld[] = { 'S', 'W', 'I', 'N', 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
     const AbsolutePath oldPath  = test::TestRunner::makeScratchPath( "SwReplayRecorderOldFormat.swreplay" );
-    SW_REQUIRE_TRUE( FileUtil::writeFile( oldPath, arrOld, sizeof( arrOld ) ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( oldPath, arrOld ).has_value() );
     SW_REQUIRE_TRUE( FileUtil::readFile( oldPath, bytes ).has_value() );
     SW_EXPECT_FALSE( loaded.loadFromBytes( bytes, oldPath.str() ).has_value() );
     SW_EXPECT_EQUAL( 1, loaded.getTrackCount() ); // 진 다시 읽기는 앞에서 읽은 트랙을 남긴다

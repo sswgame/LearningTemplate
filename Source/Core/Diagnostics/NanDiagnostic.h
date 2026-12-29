@@ -28,38 +28,28 @@ namespace sw
         static constexpr uint32 kFloatExponentMask = 0x7F800000u;
 
         /**
-         * @brief float32 성분만 든 형식(`float2` · `float3` · `float4` · `quaternion` · `float4x4`)의 배열에서 처음 유한하지 않은 원소의 번호입니다. 모두 유한하면 @p count 입니다.
+         * @brief float32 나 float32 성분만 든 형식(`float2` · `float3` · `float4` · `quaternion` · `float4x4`)의 배열에서 처음 유한하지 않은 원소의 번호입니다. 모두 유한하면 @p count 입니다(`std::find` 처럼 끝).
+         * @details 첫 훑기는 "지수가 모두 켜졌는가" 를 정수 OR 로 모은다 — 정수 OR 는 결합 법칙이 서서 fast-math 없이도 벡터화된다. 걸렸을 때만 다시 훑어 자리를 찾는다.
          */
         template <typename T>
         [[nodiscard]] static size_t findFirstNonFinite( const T* pElement, const size_t count ) noexcept
         {
-            static_assert( std::is_same_v<T, float2> || std::is_same_v<T, float3> || std::is_same_v<T, float4> || std::is_same_v<T, quaternion> || std::is_same_v<T, float4x4>,
+            static_assert( std::is_same_v<T, float32> || std::is_same_v<T, float2> || std::is_same_v<T, float3> || std::is_same_v<T, float4> || std::is_same_v<T, quaternion> || std::is_same_v<T, float4x4>,
                            "float32 성분만 든 수학 형식만 받는다(double3 은 성분이 float64 다)" );
-            constexpr size_t kFloatCountPerElement = sizeof( T ) / sizeof( float32 );
-            const size_t     floatIndex            = findFirstNonFinite( reinterpret_cast<const float32*>( pElement ), count * kFloatCountPerElement );
-            return floatIndex / kFloatCountPerElement;
-        }
-
-    private:
-        friend struct NanDiagnosticTestAccess; ///< 테스트만 비공개 멤버를 본다
-
-        /**
-         * @brief @p pValue 의 @p count 개 가운데 처음 유한하지 않은 값의 번호입니다. 모두 유한하면 @p count 입니다(`std::find` 처럼 끝).
-         * @details 첫 훑기는 "지수가 모두 켜졌는가" 를 정수 OR 로 모은다 — 정수 OR 는 결합 법칙이 서서 fast-math 없이도 벡터화된다. 걸렸을 때만 다시 훑어 자리를 찾는다.
-         */
-        [[nodiscard]] static size_t findFirstNonFinite( const float32* pValue, const size_t count ) noexcept
-        {
-            uint32 nonFinite = 0;
-            for ( size_t index = 0; index < count; ++index )
+            constexpr size_t     kFloatCountPerElement = sizeof( T ) / sizeof( float32 );
+            const float32* const pValue                = reinterpret_cast<const float32*>( pElement );
+            const size_t         floatCount            = count * kFloatCountPerElement;
+            uint32               nonFinite             = 0;
+            for ( size_t index = 0; index < floatCount; ++index )
             {
                 nonFinite |= static_cast<uint32>( ( BitUtil::floatToBits( pValue[index] ) & kFloatExponentMask ) == kFloatExponentMask );
             }
             if ( nonFinite == 0 )
                 return count;
-            for ( size_t index = 0; index < count; ++index )
+            for ( size_t index = 0; index < floatCount; ++index )
             {
                 if ( MathUtil::isFinite( pValue[index] ) == false )
-                    return index;
+                    return index / kFloatCountPerElement;
             }
             return count;
         }

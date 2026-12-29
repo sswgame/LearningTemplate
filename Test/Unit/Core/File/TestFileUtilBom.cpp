@@ -1,4 +1,4 @@
-// FileUtil 의 UTF-8 BOM — 뷰 · 바이트 포인터에서 떼기와 텍스트 파일 읽기가 BOM 을 뗀다.
+// FileUtil 의 UTF-8 BOM — 뷰에서 떼기와 텍스트 파일 읽기가 BOM 을 뗀다.
 #include "pch.h"
 
 #include "Core/File/FileUtil.h"
@@ -24,7 +24,7 @@ SW_TEST_CASE( FileUtilBomTest, SkipsTheUTF8BomInViewsAndTextFiles )
 
     // 2) 파일 I/O 자동 BOM 제거 검증
     const sw::AbsolutePath bomFilePath = test::TestRunner::makeScratchPath( "test_bom.txt" );
-    SW_EXPECT_TRUE( sw::FileUtil::writeFile( bomFilePath, reinterpret_cast<const uint8*>( pWithBom ), sw::StringUtil::strlen( pWithBom ) ).has_value() );
+    SW_EXPECT_TRUE( sw::FileUtil::writeFile( bomFilePath, sw::string_view( pWithBom ) ).has_value() );
 
     sw::string readText;
     SW_EXPECT_TRUE( sw::FileUtil::readTextFile( bomFilePath, readText ).has_value() );

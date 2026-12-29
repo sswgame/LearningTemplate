@@ -6,6 +6,7 @@
 #include "Core/Base/CharUtil.h"
 #include "Core/File/FileUtil.h"
 #include "Core/Log/Logger.h"
+#include "Core/Path/PathRules.h"
 
 #include "Engine/Data/Content/Pack/PackStreamWriter.h"
 
@@ -54,7 +55,7 @@ namespace sw
         vector<string> listRoot;
         for ( const string& gamePackRoot : listGamePackRoot )
         {
-            listRoot.push_back( PathUtil::trimTrailingSlashes( gamePackRoot ) );
+            listRoot.push_back( string{ PathRules::trimTrailingSlashes( gamePackRoot ) } );
         }
         if ( listRoot.empty() || VectorUtil::contains( listRoot, string{} ) )
         {

@@ -14,14 +14,9 @@ namespace sw
     /** @struct INetMessageHandlerTestAccess @brief `INetMessageHandler` 의 비공개 함수와 값을 테스트에 엽니다. */
     struct INetMessageHandlerTestAccess
     {
-        static NetHandleResult handleMessage( INetMessageHandler& self, int32 connectionID, vector_reference<const uint8> bytes )
+        static NetHandleResult handleMessage( INetMessageHandler& self, int32 connectionID, vector_reference<const uint8> bytes, NetChannelType channel = NetChannelType::ReliableOrdered )
         {
-            return self.handleMessage( connectionID, bytes.data(), static_cast<int32>( bytes.size() ) );
-        }
-
-        static NetHandleResult handleMessage( INetMessageHandler& self, int32 connectionID, const uint8* pData, int32 size, NetChannelType channel = NetChannelType::ReliableOrdered )
-        {
-            return self.handleMessage( connectionID, pData, size, channel );
+            return self.handleMessage( connectionID, bytes, channel );
         }
     };
 } // namespace sw

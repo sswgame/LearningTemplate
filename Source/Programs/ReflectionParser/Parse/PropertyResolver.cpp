@@ -240,8 +240,7 @@ namespace sw
                                                     "PROPERTY() '%#': %# constant '%#' must be an integer or floating-point constant", owner, side._label, name );
                             return false;
                         }
-                        utf8 arrNumber[constant::buffer::kMax64];
-                        resolved.append( arrNumber, StringUtil::formatNumber( arrNumber, constant::buffer::kMax64, bNegative ? -*value : *value ) );
+                        resolved.append( bNegative ? -*value : *value );
                         bChanged = true;
                     }
                     if ( bChanged == false )

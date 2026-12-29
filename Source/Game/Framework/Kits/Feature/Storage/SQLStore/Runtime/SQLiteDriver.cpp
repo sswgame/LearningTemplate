@@ -8,7 +8,7 @@
 
 #include "Core/Container/unordered_map.h"
 #include "Core/File/FileUtil.h"
-#include "Core/File/FileWritePolicy.h"
+#include "Core/File/FileWriteTarget.h"
 #include "Core/Memory/Int32MemoryCallbacks.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Registry/RegistrationList.h"
@@ -302,8 +302,8 @@ namespace sw
         if ( connection.empty() )
             return unexpected( Error{ ErrorType::InvalidArgument, "sqlite connection needs a database file path" } );
         const string path( connection );
-        // SQLite 가 경로를 스스로 열어 만들고 쓴다 — `FileUtil` 의 쓰기 입구를 지나지 않으므로 게이트를 직접 묻는다(메모리 DB 는 파일이 아니다).
-        if ( string_view( path ) != kMemoryDatabase && FileWritePolicy::validateWriteAllowed( FileUtil::toDiskPath( path ) ).has_value() == false )
+        // SQLite 가 경로를 스스로 열어 만들고 쓴다 — `FileUtil` 의 쓰기 입구를 지나지 않으므로 게이트를 직접 묻는다(메모리 DB 는 파일이 아니다). 판정 뒤 링크를 바꾸는 경합은 남는다.
+        if ( string_view( path ) != kMemoryDatabase && FileWriteTarget::open( FileUtil::toDiskPath( path ) ).has_value() == false )
             return unexpected( Error{ ErrorType::InvalidArgument, "the sqlite open was refused by the file write gate", path } );
         sqlite3*    pDatabase = nullptr;
         const int32 flags     = SQLITE_OPEN_READWRITE | SQLITE_OPEN_CREATE | SQLITE_OPEN_NOMUTEX; // 연결은 한 스레드만 쓴다

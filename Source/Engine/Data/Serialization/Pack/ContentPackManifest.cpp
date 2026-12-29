@@ -54,13 +54,13 @@ namespace sw
             /** @brief 에셋 @p assetID 가 팩 @p packRoot 안(루트 자체는 아님)이면 true 입니다. */
             static bool isInPack( string_view packRoot, string_view assetID )
             {
-                return PathUtil::isPathUnderRoot( PathUtil::trimTrailingSlashes( packRoot ), assetID, RootInclusion::ExcludeRoot );
+                return PathUtil::isPathUnderRoot( PathRules::trimTrailingSlashes( packRoot ), assetID, RootInclusion::ExcludeRoot );
             }
 
             /** @brief 두 팩 루트가 같은 팩인지 봅니다(끝 `/` 를 떼고 대소문자를 가리지 않는다). 팩 루트 비교는 모두 이 판정 하나를 쓴다. */
             static bool isSamePackRoot( string_view left, string_view right )
             {
-                return StringUtil::equals( PathUtil::trimTrailingSlashes( left ), PathUtil::trimTrailingSlashes( right ), TextCase::IgnoreCase );
+                return StringUtil::equals( PathRules::trimTrailingSlashes( left ), PathRules::trimTrailingSlashes( right ), TextCase::IgnoreCase );
             }
         };
 
@@ -233,7 +233,7 @@ namespace sw
                         AssetTypeDeclaration declaration{ packRoot, entry._owner, entry._folderType }; // 파일 줄의 종류는 묻는 에셋의 접미사다(`tryGetDeclaration`)
                         if ( entry._guid.has_value() == false )
                         {
-                            _listFolder.emplace_back( PathUtil::joinPath( PathUtil::trimTrailingSlashes( packRoot ), entry._folder ), std::move( declaration ) );
+                            _listFolder.emplace_back( PathUtil::joinPath( PathRules::trimTrailingSlashes( packRoot ), entry._folder ), std::move( declaration ) );
                             continue;
                         }
                         // GUID 로 바로 가리키는 읽기(게임 설정의 guid: 칸)는 makeEntryID 를 지나지 않는다 — 팩 밖 에셋에는 종류를 주지 않아 그 읽기도 멈추게 한다.
@@ -270,7 +270,7 @@ namespace sw
 
     string ContentPackManifest::makeAssetID( string_view packRoot )
     {
-        const string                             root = PathUtil::trimTrailingSlashes( packRoot );
+        const string                             root{ PathRules::trimTrailingSlashes( packRoot ) };
         StringBuilder<constant::buffer::kMax512> path;
         path.appendFormat( "%#/%#%#", root, PathUtil::getFileNamePart( root ), kFileSuffix );
         return path.toString();
@@ -327,7 +327,7 @@ namespace sw
             {
                 return unexpected( Error{ ErrorType::InvalidArgument, "a folder of the pack manifest must stay inside the pack", line._folder } );
             }
-            entry._folder = PathUtil::trimTrailingSlashes( PathUtil::normalizePath( line._folder ).str() );
+            entry._folder = string{ PathRules::trimTrailingSlashes( PathUtil::normalizePath( line._folder ).str() ) };
             manifest._listEntry.push_back( std::move( entry ) );
         }
         return manifest;
@@ -368,7 +368,7 @@ namespace sw
     expected<string> ContentPackManifest::makeEntryID( string_view packRoot, const ContentPackEntry& entry, optional<string> guidAssetID )
     {
         if ( entry._guid.has_value() == false )
-            return PathUtil::joinPath( PathUtil::trimTrailingSlashes( packRoot ), entry._folder );
+            return PathUtil::joinPath( PathRules::trimTrailingSlashes( packRoot ), entry._folder );
         if ( guidAssetID.has_value() == false )
         {
             Error error{ ErrorType::NotFound, "the asset of the pack manifest is not in the asset index (pack, owner, guid)", packRoot };
@@ -432,7 +432,7 @@ namespace sw
 
     bool ContentPackList::appendUnlisted( string_view packRoot, bool bAutomationOnly, vector<PackLoadState>& inoutListState )
     {
-        const string root = PathUtil::trimTrailingSlashes( packRoot );
+        const string root{ PathRules::trimTrailingSlashes( packRoot ) };
         if ( root.empty() || contains( root ) )
             return false;
         ContentPackListEntry& entry = _listPack.emplace_back();
@@ -461,7 +461,7 @@ namespace sw
             }
             for ( const ContentPackDependency& dependency : _listPack[packIndex]._manifest.getDependencies() )
             {
-                const string root = PathUtil::trimTrailingSlashes( dependency._pack );
+                const string root{ PathRules::trimTrailingSlashes( dependency._pack ) };
                 for ( size_t targetIndex = 0; targetIndex < _listPack.size(); ++targetIndex )
                 {
                     if ( ContentPackManifestInternal::isSamePackRoot( _listPack[targetIndex]._packRoot, root ) == false )

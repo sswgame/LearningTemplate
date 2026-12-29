@@ -252,7 +252,7 @@ SW_TEST_CASE( ReplayRawInputTrackTest, FileFromOtherBuildPlaysAndBrokenFileIsRef
     ReplayRawInputTrackTestAccess::writeChunks( source, file );
     vector<uint8> bytes;
     ReplayFileTestAccess::write( file, bytes );
-    SW_REQUIRE_TRUE( FileUtil::writeFile( path, bytes.data(), bytes.size() ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( path, bytes ).has_value() );
 
     ReplayRawInputTrack loaded;
     SW_REQUIRE_TRUE( loaded.loadFromFile( path ) );
@@ -260,7 +260,7 @@ SW_TEST_CASE( ReplayRawInputTrackTest, FileFromOtherBuildPlaysAndBrokenFileIsRef
 
     SW_EXPECT_FALSE( loaded.loadFromFile( test::TestRunner::makeScratchPath( "nothing.swreplay" ) ) );
     bytes[0] = 'X';
-    SW_REQUIRE_TRUE( FileUtil::writeFile( path, bytes.data(), bytes.size() ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( path, bytes ).has_value() );
     SW_EXPECT_FALSE( loaded.loadFromFile( path ) );
     SW_EXPECT_EQUAL( uint32( 3 ), loaded.getFrameCount() );
 }

@@ -4,6 +4,7 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/File/FileUtil.h"
+#include "Core/Path/PathRules.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
@@ -12,14 +13,14 @@ namespace sw
     BundledContentFileSource::BundledContentFileSource( const IBundledFileReader& reader, DiskPath mountRoot, string_view bundledFolder )
         : _reader{ reader }
         , _mountRoot{ std::move( mountRoot ) }
-        , _bundledFolder{ PathUtil::trimTrailingSlashes( PathUtil::normalizeSeparators( bundledFolder ) ) }
+        , _bundledFolder{ string{ PathRules::trimTrailingSlashes( PathUtil::normalizeSeparators( bundledFolder ) ) } }
     {
     }
 
     bool BundledContentFileSource::tryMapToBundledName( string_view path, string_view mountRoot, string_view bundledFolder, string& outBundledName )
     {
-        const string key  = PathUtil::trimTrailingSlashes( PathUtil::normalizeSeparators( path ) );
-        const string root = PathUtil::trimTrailingSlashes( PathUtil::normalizeSeparators( mountRoot ) );
+        const string key{ PathRules::trimTrailingSlashes( PathUtil::normalizeSeparators( path ) ) };
+        const string root{ PathRules::trimTrailingSlashes( PathUtil::normalizeSeparators( mountRoot ) ) };
         string_view  rest;
         if ( root.empty() || PathUtil::tryStripFolderPrefix( key, root, rest ) == false )
             return false;

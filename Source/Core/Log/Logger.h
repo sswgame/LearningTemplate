@@ -114,9 +114,8 @@ namespace sw
         [[nodiscard]] static GlobalBackendSubscription registerGlobalBackend( ILogBackend* pBackend );
         /**
          * @brief 전역 백엔드로 한 줄을 남깁니다. 백엔드가 없으면 줄을 버리지 않고 stderr 에 쓰고 비웁니다(기동이 이르거나 로거가 없는 도구에서도 줄이 남는다).
+         * @details 미룬 줄(`ScopedDeferredLog`)도 이 길로 온다. 사건의 시각 · 순번은 만든 순간의 것 그대로입니다.
          */
-        static void writeLogGlobal( LogLevel level, const utf8* pTag, const utf8* pMessage, source_location location, const utf8* pID = nullptr );
-        /** @brief 이미 남긴 사건을 전역 백엔드로 넘깁니다(미룬 줄 — `ScopedDeferredLog`). 사건의 시각 · 순번은 그대로입니다. */
         static void writeEventGlobal( const LogEvent& event );
         /**
          * @brief 이 프로세스가 지금까지 남긴 Error 줄 수입니다(백엔드가 없어 stderr 로 간 줄 포함, 미룬 줄은 쓸 때 한 번).
@@ -251,7 +250,7 @@ namespace sw::internal
     struct LogFormatUtil
     {
         /**
-         * @brief 서식을 8KB 칸에 짓고 `Logger::writeLogGlobal` 로 넘깁니다. `SW_LOG_WRITE` 의 몸통입니다.
+         * @brief 서식을 8KB 칸에 짓고 `Logger::writeEventGlobal` 로 넘깁니다. `SW_LOG_WRITE` 의 몸통입니다.
          * @details 줄 밖(noinline)에 둡니다. 매크로 안에 8KB 배열을 두면 로그 줄이 있는 함수마다 그 배열이 프레임에 들어가 로그가 나가지 않는 호출에도
          *          스택 탐침(`__chkstk`) · 스택 보호 쿠키 비용을 치르고, 줄이 여럿이면 프레임이 수십 KB 가 된다. 버퍼는 이 함수 프레임에만 있고 부르는 쪽에는
          *          상세도 검사와 호출 하나가 남는다(언리얼 `UE_LOG` 가 `FMsg::Logf_Internal` 을 줄 밖으로 부르는 것과 같은 자리).
@@ -261,7 +260,7 @@ namespace sw::internal
         {
             utf8 arrBuffer[constant::buffer::kMax8192];
             formatstring( arrBuffer, constant::buffer::kMax8192, format, args... );
-            Logger::writeLogGlobal( level, pTag, arrBuffer, location, pID );
+            Logger::writeEventGlobal( LogEvent{ level, pTag, arrBuffer, location, pID } );
         }
 
         /**
@@ -282,7 +281,7 @@ namespace sw::internal
 } // namespace sw::internal
 
 /**
- * @brief 포맷 문자열(과 인자)을 포맷해 Logger::writeLogGlobal 로 넘기는 핵심 매크로입니다.
+ * @brief 포맷 문자열(과 인자)을 포맷해 Logger::writeEventGlobal 로 넘기는 핵심 매크로입니다.
  * @details 런타임 상세도를 먼저 확인합니다. 버려질 줄은 포맷 비용도 치르지 않습니다. 버퍼는 줄 밖 함수(`internal::LogFormatUtil::writeFormattedLog`)의 프레임에만 있습니다.
  * @note 메시지 문자열을 __VA_ARGS__ 의 첫 인자로 받으므로, 가변 인자 생략(C++20) 확장을 쓰지 않습니다.
  */

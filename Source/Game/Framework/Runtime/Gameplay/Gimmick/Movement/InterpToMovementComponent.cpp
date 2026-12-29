@@ -105,7 +105,7 @@ namespace sw
     {
         const SceneNetContextSubsystem& link = manager.getSubsystem<SceneNetContextSubsystem>();
         if ( link.isBound() && link.get()._role == NetPeerRole::Server )
-            return static_cast<float64>( link.getServerClock().getWholeTick() ) * static_cast<float64>( NetClock::kTickStep ); // 서버의 바닥은 월드의 서버 시계다
+            return static_cast<float64>( link.getServerClock().getWholeTick( 1u ) ) * static_cast<float64>( NetClock::kTickStep ); // 서버의 바닥은 월드의 서버 시계다
         const ControlSystem* pControl = ControlSystem::find( manager );
         if ( pControl == nullptr )
             return nullopt;

@@ -18,7 +18,6 @@ namespace sw
     /** @struct CompressionStreamTestAccess @brief `CompressionStream` 의 비공개 함수와 값을 테스트에 엽니다. */
     struct CompressionStreamTestAccess
     {
-        static bool decompressBuffer( const void* pSource, size_t sourceSize, void* pDestination, size_t destinationCapacity, size_t& outUncompressedSize, const CompressionCodecRegistrySubsystem* pRegistry = nullptr ) { return CompressionStream::decompressBuffer( pSource, sourceSize, pDestination, destinationCapacity, outUncompressedSize, pRegistry ); }
         static bool verifyHeader( const void* pData, size_t dataSize, CompressionHeader& outHeader ) { return CompressionStream::verifyHeader( pData, dataSize, outHeader ); }
     };
 } // namespace sw
@@ -146,11 +145,11 @@ SW_TEST_CASE( CompressionTest, CodecRegistryAndDynamicLookup )
 {
     sw::CompressionCodecRegistrySubsystem registry;
 
-    const sw::shared_ptr<sw::ICompressionCodec> pRLE = sw::CompressionCodecRegistrySubsystemTestAccess::getCodec( registry, sw::CompressionCodecType::RLE );
+    const sw::shared_ptr<sw::ICompressionCodec> pRLE = sw::CompressionCodecRegistrySubsystem::findCodec( sw::CompressionCodecType::RLE, &registry );
     SW_REQUIRE_NOT_NULL( pRLE.get() );
     SW_EXPECT_EQUAL( sw::string( "RLE" ), sw::string( pRLE->getCodecName() ) );
 
-    const sw::shared_ptr<sw::ICompressionCodec> pNull = sw::CompressionCodecRegistrySubsystemTestAccess::getCodec( registry, sw::CompressionCodecType::None );
+    const sw::shared_ptr<sw::ICompressionCodec> pNull = sw::CompressionCodecRegistrySubsystem::findCodec( sw::CompressionCodecType::None, &registry );
     SW_EXPECT_TRUE( pNull != nullptr );
     SW_EXPECT_EQUAL( static_cast<uint32>( sw::CompressionCodecType::None ), static_cast<uint32>( pNull->getCodecType() ) );
 }
@@ -239,7 +238,7 @@ SW_TEST_CASE( CompressionTest, UnavailableCodecFailsInsteadOfSwappingForNull )
     SW_EXPECT_LOG( "Compression.CodecNotRegistered" ); // 거절 · 실패 로그가 이 테스트가 보려는 동작이다
     // Custom 은 사용자 코덱 자리라 생성자가 넣지 않는다 — "등록 안 된 코덱" 의 실물이다.
     sw::CompressionCodecRegistrySubsystem registry;
-    SW_EXPECT_TRUE( sw::CompressionCodecRegistrySubsystemTestAccess::getCodec( registry, sw::CompressionCodecType::Custom ) == nullptr );
+    SW_EXPECT_TRUE( sw::CompressionCodecRegistrySubsystem::findCodec( sw::CompressionCodecType::Custom, &registry ) == nullptr );
 
     const sw::string  source( 512, 'Q' );
     sw::vector<uint8> compressedStream;
@@ -271,10 +270,8 @@ SW_TEST_CASE( CompressionTest, StreamWithUnknownCodecFailsToDecompress )
     pHeader->_codecType                  = sw::CompressionCodecType::Custom;
 
     SW_EXPECT_LOG( "Compression.UnsupportedCodec" ); // 거절 · 실패 로그가 이 구간이 보려는 동작이다
-    sw::vector<uint8> restored( source.size(), 0 );
-    size_t            uncompressedSize = 0;
-    const bool        bDecompressed    = sw::CompressionStreamTestAccess::decompressBuffer(
-        compressedStream.data(), compressedStream.size(), restored.data(), restored.size(), uncompressedSize, &registry );
+    sw::vector<uint8> restored;
+    const bool        bDecompressed = sw::CompressionStream::decompressBuffer( compressedStream.data(), compressedStream.size(), restored, &registry );
 
     SW_EXPECT_TRUE_MSG( bDecompressed == false,
                         "a stream marked with a codec this build lacks was reported as decompressed - its content is not the original" );
@@ -533,12 +530,12 @@ SW_TEST_CASE( CompressionTest, FetchedCodecOutlivesReplacementAndRelease )
 {
     sw::CompressionCodecRegistrySubsystem       registry;
     sw::Subscription                            first = registry.registerCodec( sw::make_unique<XorTestCodec>() );
-    const sw::shared_ptr<sw::ICompressionCodec> pHeld = sw::CompressionCodecRegistrySubsystemTestAccess::getCodec( registry, sw::CompressionCodecType::Custom );
+    const sw::shared_ptr<sw::ICompressionCodec> pHeld = sw::CompressionCodecRegistrySubsystem::findCodec( sw::CompressionCodecType::Custom, &registry );
     SW_REQUIRE_NOT_NULL( pHeld.get() );
 
     const sw::Subscription second = registry.registerCodec( sw::make_unique<XorTestCodec>() ); // 같은 종류 교체
     first.reset();
-    SW_EXPECT_TRUE( sw::CompressionCodecRegistrySubsystemTestAccess::getCodec( registry, sw::CompressionCodecType::Custom ) != pHeld );
+    SW_EXPECT_TRUE( sw::CompressionCodecRegistrySubsystem::findCodec( sw::CompressionCodecType::Custom, &registry ) != pHeld );
 
     const uint8 source[3] = { 1, 2, 3 };
     uint8       out[3]    = {};
@@ -592,10 +589,10 @@ SW_TEST_CASE( CompressionTest, StreamWithoutChecksumFlagIsRejected )
 }
 
 /**
- * @brief [CompressionTest] 고정 버퍼 해제는 헤더의 원본 크기만큼 풀리지 않으면 실패한다
- * @details 헤더가 원본보다 크게 적혀 있고 버퍼도 그만큼 크면 코덱은 실제 원본만 풀고, 체크섬도 그 원본으로 맞는다. 크기를 보지 않으면 짧게 풀린 채 성공이다.
+ * @brief [CompressionTest] 헤더의 원본 크기만큼 풀리지 않으면 실패한다
+ * @details 헤더가 원본보다 크게 적혀 있으면 버퍼도 그만큼 커서 코덱은 실제 원본만 풀고, 체크섬도 그 원본으로 맞는다. 크기를 보지 않으면 짧게 풀린 채 성공이다.
  */
-SW_TEST_CASE( CompressionTest, FixedBufferDecompressRejectsShortOutput )
+SW_TEST_CASE( CompressionTest, DecompressRejectsShortOutput )
 {
     const sw::string  original( 64, 'S' );
     sw::vector<uint8> stream;
@@ -603,10 +600,9 @@ SW_TEST_CASE( CompressionTest, FixedBufferDecompressRejectsShortOutput )
     reinterpret_cast<sw::CompressionHeader*>( stream.data() )->_uncompressedSize = original.size() + 1;
 
     SW_EXPECT_LOG( "Compression.SizeMismatch" );
-    sw::vector<uint8> restored( original.size() + 1, 0 );
-    size_t            restoredSize = 0;
-    SW_EXPECT_FALSE( sw::CompressionStreamTestAccess::decompressBuffer( stream.data(), stream.size(), restored.data(), restored.size(), restoredSize ) );
-    SW_EXPECT_EQUAL( size_t{ 0 }, restoredSize );
+    sw::vector<uint8> restored;
+    SW_EXPECT_FALSE( sw::CompressionStream::decompressBuffer( stream.data(), stream.size(), restored ) );
+    SW_EXPECT_TRUE( restored.empty() );
 }
 
 /**
@@ -623,12 +619,12 @@ SW_TEST_CASE( CompressionTest, SourceAboveStreamLimitIsNotWritten )
 }
 
 /**
- * @brief [CompressionTest] 원본 크기 0 을 적은 머리는 두 해제 길이 모두 거절한다(감사 W — 벡터 길은 체크섬을 보지 않고 성공했고 고정 버퍼 길은 코덱까지 갔다)
+ * @brief [CompressionTest] 원본 크기 0 을 적은 머리는 거절한다(감사 W — 체크섬을 보지 않고 성공했다)
  * @details 쓰는 쪽은 빈 원본에 머리를 쓰지 않는다. 머리가 없는 빈 입력은 전처럼 빈 출력으로 성공한다.
  */
-SW_TEST_CASE( CompressionTest, HeaderClaimingZeroBytesIsRejectedOnBothPaths )
+SW_TEST_CASE( CompressionTest, HeaderClaimingZeroBytesIsRejected )
 {
-    SW_EXPECT_LOG( "Compression.InvalidHeader" ); // 벡터로 푸는 길이 남긴다
+    SW_EXPECT_LOG( "Compression.InvalidHeader" );
 
     const sw::string  original( 64, 'Z' );
     sw::vector<uint8> stream;
@@ -641,11 +637,6 @@ SW_TEST_CASE( CompressionTest, HeaderClaimingZeroBytesIsRejectedOnBothPaths )
     sw::vector<uint8> restored;
     SW_EXPECT_FALSE( sw::CompressionStream::decompressBuffer( stream.data(), stream.size(), restored ) );
     SW_EXPECT_TRUE( restored.empty() );
-
-    uint8  arrBuffer[64] = {};
-    size_t restoredSize  = 7;
-    SW_EXPECT_FALSE( sw::CompressionStreamTestAccess::decompressBuffer( stream.data(), stream.size(), arrBuffer, sizeof( arrBuffer ), restoredSize ) );
-    SW_EXPECT_EQUAL( size_t{ 0 }, restoredSize );
 
     SW_EXPECT_TRUE( sw::CompressionStream::decompressBuffer( nullptr, 0, restored ) );
     SW_EXPECT_TRUE( sw::CompressionStream::compressBuffer( nullptr, 0, stream ) );

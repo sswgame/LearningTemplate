@@ -155,7 +155,7 @@ namespace
             {
                 listTarget.push_back( sent._connectionID );
                 if ( sent._connectionID == _clientID )
-                    SW_EXPECT_TRUE( INetMessageHandlerTestAccess::handleMessage( _client, 0, sent._bytes.data(), static_cast<int32>( sent._bytes.size() ), NetChannelType::ReliableOrdered ) == NetHandleResult::Handled );
+                    SW_EXPECT_TRUE( INetMessageHandlerTestAccess::handleMessage( _client, 0, sent._bytes, NetChannelType::ReliableOrdered ) == NetHandleResult::Handled );
             }
             _client.update( *_clientSeats._pGroup );
             return listTarget;
@@ -166,7 +166,7 @@ namespace
         {
             for ( const test::FakeNetPeers::Sent& sent : _clientPeers.takeSent() )
             {
-                (void)INetMessageHandlerTestAccess::handleMessage( _server, connectionID, sent._bytes.data(), static_cast<int32>( sent._bytes.size() ), NetChannelType::ReliableOrdered );
+                (void)INetMessageHandlerTestAccess::handleMessage( _server, connectionID, sent._bytes, NetChannelType::ReliableOrdered );
             }
         }
 

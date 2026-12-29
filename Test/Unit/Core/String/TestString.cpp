@@ -29,8 +29,6 @@ namespace sw
     /** @struct StringUtilTestAccess @brief `StringUtil` 의 비공개 함수와 값을 테스트에 엽니다. */
     struct StringUtilTestAccess
     {
-        static void        strncpy( utf8* pOutDestination, const utf8* pSource, uint32 length ) { StringUtil::strncpy( pOutDestination, pSource, length ); }
-        static void        strncpy( utf16* pOutDestination, const utf16* pSource, uint32 length ) { StringUtil::strncpy( pOutDestination, pSource, length ); }
         static string_view trimStart( string_view input ) { return StringUtil::trimStart( input ); }
     };
 } // namespace sw
@@ -144,7 +142,6 @@ SW_TEST_CASE( StringTest, StringUtilBasic )
     SW_EXPECT_TRUE( sw::StringUtil::compare( pHigh, "Z", TextCase::IgnoreCase ) > 0 );
     SW_EXPECT_TRUE( sw::StringUtil::compare( sw::string_view( pHigh ), sw::string_view( "z" ) ) > 0 );
     SW_EXPECT_TRUE( sw::StringUtil::compare( static_cast<const utf8*>( nullptr ), pShort ) < 0 );
-    SW_EXPECT_TRUE( sw::StringUtil::equals( static_cast<const utf16*>( L"Scene" ), L"SCENE", TextCase::IgnoreCase ) );
     SW_EXPECT_TRUE( sw::StringUtil::compare( static_cast<const utf16*>( L"ab" ), L"abc" ) < 0 );
 
     const sw::vector<sw::string_view> listPart = sw::StringUtil::split( "apple,banana,orange", "," );
@@ -749,7 +746,7 @@ SW_TEST_CASE( StringTest, FixedStringFormatAndAutoSync )
     SW_EXPECT_EQUAL( 0u, rawBuffer.size() );
 
     // data()에 strcpy (ImGui::InputText 동작 모사)
-    StringUtilTestAccess::strncpy( rawBuffer.data(), "HeroPlayer", rawBuffer.capacity() );
+    sw::Memory::copy( rawBuffer.data(), "HeroPlayer", sizeof( "HeroPlayer" ) );
 
     // 길이 필드가 없으므로 empty(), size(), length(), view(), basic_string 변환이 버퍼를 바로 읽는다
     SW_EXPECT_FALSE( rawBuffer.empty() );
@@ -920,7 +917,7 @@ SW_TEST_CASE( StringTest, FixedStringDirectMutationAndContainerOps )
 {
     sw::fixed_string<64> str;
     // 1) data()로 직접 기록
-    StringUtilTestAccess::strncpy( str.data(), "Player", str.capacity() );
+    sw::Memory::copy( str.data(), "Player", sizeof( "Player" ) );
     SW_EXPECT_EQUAL( 6u, str.size() );
     SW_EXPECT_EQUAL( sw::string_view( "Player" ), sw::string_view( str.c_str() ) );
 
@@ -1306,52 +1303,6 @@ SW_TEST_CASE( StringTest, FormatStringHugeFloatAndDirectWrite )
 }
 
 /**
- * @brief [StringTest] strncpy 가 플랫폼과 무관하게 언제나 끝을 맺고 넘치면 자르는지 검증
- * @details 플랫폼 함수에 그대로 넘기면 답이 갈린다. Windows 의 `strncpy_s( dst, length, src, length )`
- *          는 원본이 종결자까지 들어가지 않으면 목적지를 빈 문자열로 만들고 잘못된 파라미터
- *          핸들러를 부른다. Linux 의 `::strncpy` 는 `length` 글자를 복사하고 **종결자를
- *          붙이지 않는다** — 뒤이어 읽는 쪽이 버퍼 밖까지 훑는다.
- */
-SW_TEST_CASE( StringTest, StrncpyAlwaysTerminatesAndTruncates )
-{
-    // 들어가는 경우 — 그대로 복사하고 끝을 맺는다
-    {
-        utf8 buffer[16]{};
-        StringUtilTestAccess::strncpy( buffer, "Hero", 16 );
-        SW_EXPECT_EQUAL( sw::string_view( "Hero" ), sw::string_view( buffer ) );
-    }
-
-    // 안 들어가는 경우 — 자르되 반드시 끝을 맺는다
-    {
-        // 마지막 칸까지 미리 더럽혀 두고, 종결자가 실제로 쓰이는지 본다.
-        utf8 buffer[5] = { 'X', 'X', 'X', 'X', 'X' };
-        StringUtilTestAccess::strncpy( buffer, "HeroPlayer", 5 );
-        SW_EXPECT_EQUAL( sw::string_view( "Hero" ), sw::string_view( buffer ) );
-    }
-
-    // 길이 0 이면 아무것도 건드리지 않는다
-    {
-        utf8 buffer[4] = { 'a', 'b', 'c', '\0' };
-        StringUtilTestAccess::strncpy( buffer, "zzz", 0 );
-        SW_EXPECT_EQUAL( sw::string_view( "abc" ), sw::string_view( buffer ) );
-    }
-
-    // 널 원본이면 빈 문자열이 된다
-    {
-        utf8 buffer[4] = { 'a', 'b', 'c', '\0' };
-        StringUtilTestAccess::strncpy( buffer, static_cast<const utf8*>( nullptr ), 4 );
-        SW_EXPECT_EQUAL( sw::string_view( "" ), sw::string_view( buffer ) );
-    }
-
-    // utf16 판도 같은 규약이다
-    {
-        utf16 arrBuffer[5] = { L'X', L'X', L'X', L'X', L'X' };
-        StringUtilTestAccess::strncpy( arrBuffer, L"HeroPlayer", 5 );
-        SW_EXPECT_EQUAL( size_t( 4 ), sw::wstring_view( arrBuffer ).size() );
-    }
-}
-
-/**
  * @brief [StringTest] fixed_string::erase 가 큰 길이에서 첨자를 접지 않는지 검증
  * @details 판정을 `pos + length >= currentSize` 로 하면 `npos` 가 아닌 큰 길이가 들어올 때
  *          (끝-시작 이 뒤집힌 계산 같은 것) 그 합이 `uint32` 안에서 접혀 작은 수가 되고,
@@ -1673,12 +1624,11 @@ SW_TEST_CASE( StringTest, ParseIntListSplitsBySeparators )
 }
 
 /**
- * @brief [StringTest] 대소문자 변환과 비교의 utf16 판— utf8 판과 같은 뼈대(`mapEachChar` · `equalsView`)를 쓴다
+ * @brief [StringTest] 대소문자 변환과 비교의 utf16 판 — utf8 판과 같은 뼈대(`mapEachChar` · `equalsView`)를 쓴다
  */
 SW_TEST_CASE( StringTest, WideCaseMappingAndEqualsMatchNarrow )
 {
     SW_EXPECT_TRUE( sw::StringUtil::toUpper( L"abcXyz09" ) == sw::wstring( L"ABCXYZ09" ) );
-    SW_EXPECT_TRUE( sw::StringUtil::toLower( L"ABCxYZ09" ) == sw::wstring( L"abcxyz09" ) );
     SW_EXPECT_TRUE( sw::StringUtil::toUpper( static_cast<const utf16*>( nullptr ) ).empty() );
     SW_EXPECT_TRUE( sw::StringUtil::toLower( "" ).empty() );
     SW_EXPECT_TRUE( sw::StringUtil::toLower( sw::string_view( "ABCxYZ09" ).substr( 1, 4 ) ) == "bcxy" ); // 널로 끝나지 않는 조각

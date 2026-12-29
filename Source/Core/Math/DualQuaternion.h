@@ -3,7 +3,7 @@
  * @brief 회전 + 이동만 담는 듀얼 쿼터니언과 그 선형 혼합(DLB)입니다.
  *
  * @warning 스케일은 담지 못합니다. 강체 변환 전용이므로 `fromMatrix` 는 행렬의 스케일을 떼어
- *          버리고, `toMatrix4x4` 는 스케일 1 인 행렬을 반환합니다. 스케일이 있는 포즈를 섞어야 하면
+ *          따로 돌려주고, `toMatrix4x4` 는 스케일 1 인 행렬을 반환합니다. 스케일이 있는 포즈를 섞어야 하면
  *          스케일을 따로 보간한 뒤 다시 곱해야 합니다. `BlendSpace` 가 그렇게 합니다.
  */
 #pragma once
@@ -31,7 +31,8 @@ namespace sw
 
         /**
          * @brief 변환 행렬에서 만들고 떼어 낸 스케일을 @p outScale 로 돌려줍니다. 행렬은 `스케일 * 회전 * 이동`(행벡터)으로 읽습니다.
-         * @details DQ 스키닝이 본마다 이 둘을 싣습니다(스케일은 따로 선형 혼합한 뒤 회전 앞에 곱한다 — `transformPoint` 와 mesh_skin.hlsl).
+         * @details 회전은 `float4x4::decomposeLossy` 로 뽑으므로 스케일이 섞인 행렬에서도 맞습니다(축 길이로 먼저 나누지 않으면 스케일 (2,1,1) + Z 90도가 112.6도로 읽힌다).
+         *          DQ 스키닝이 본마다 이 둘을 싣습니다(스케일은 따로 선형 혼합한 뒤 회전 앞에 곱한다 — `transformPoint` 와 mesh_skin.hlsl).
          *          축 하나가 0 인 행렬(숨긴 본)은 회전이 단위이고 스케일은 0 에 가깝습니다 — 점이 이동 자리로 모이는 것은 선형 스키닝과 같습니다.
          */
         static DualQuaternion fromMatrix( const float4x4& mat, float3& outScale );

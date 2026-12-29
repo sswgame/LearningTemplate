@@ -19,6 +19,5 @@ namespace sw
     {
         static CompressionCodecRegistrySubsystem::ScopedActiveSuspension suspendActive() { return CompressionCodecRegistrySubsystem::suspendActive(); }
         static CompressionCodecRegistrySubsystem::ActiveSubscription     bindActive( CompressionCodecRegistrySubsystem* pRegistry ) { return CompressionCodecRegistrySubsystem::bindActive( pRegistry ); }
-        static shared_ptr<ICompressionCodec>                             getCodec( const CompressionCodecRegistrySubsystem& self, CompressionCodecType type ) { return self.getCodec( type ); }
     };
 } // namespace sw
