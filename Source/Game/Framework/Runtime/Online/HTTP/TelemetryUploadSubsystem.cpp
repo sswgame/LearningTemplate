@@ -98,7 +98,7 @@ namespace sw
         TelemetrySubsystem* const pTelemetry = GameInstanceSubsystem::findSubsystem<TelemetrySubsystem>();
         if ( pTelemetry == nullptr )
         {
-            // 텔레메트리는 클라이언트 호스트 서브시스템다(`TelemetrySubsystem::getSubsystemHost`). 전용 서버는 운영 지표를 따로 낸다(`ServerObservability`).
+            // 텔레메트리는 클라이언트 호스트 서브시스템이다(`TelemetrySubsystem::kSubsystemHost`). 전용 서버는 운영 지표를 따로 낸다(`ServerObservability`).
             SW_LOG_INFO_ID( "TelemetryUploadSubsystem.NoTelemetryHost", "[TelemetryUpload] this host has no telemetry service - '%#' is not used", endpoint.c_str() );
             return {};
         }

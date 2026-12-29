@@ -77,8 +77,6 @@ namespace sw::engine_registration_test
     public:
         static constexpr SubsystemHostMask kSubsystemHost      = EngineSubsystemHost::kClient;
         SW_SUBSYSTEM_NAME( "ClientOnly", MemoryTag::EngineMisc );
-
-        SubsystemHostMask getSubsystemHost() const override { return kSubsystemHost; }
     };
 
     /** @brief 칸을 가진 서브시스템입니다 — 칸 길(`engine::EngineScopeUtil::getSubsystem`) 조회가 초기화 의존 검사를 지나는지 본다. */
@@ -226,7 +224,7 @@ namespace
     struct TestSubsystemRegistration : engine::EngineSubsystemRegistration
     {
         TestSubsystemRegistration( TestRegistrationChains& chains, engine::EngineSubsystemPhase stage )
-            : engine::EngineSubsystemRegistration{ chains._subsystem, T::kSubsystemName, Hash::computeTypeKey<T>(), stage, &runFactory, engine::EngineSubsystemMemoryTag<T>::kValue, engine::EngineSubsystemHostOf<T>::kValue }
+            : engine::EngineSubsystemRegistration{ chains._subsystem, T::kSubsystemName, Hash::computeTypeKey<T>(), stage, &runFactory, engine::EngineSubsystemMemoryTag<T>::kValue, engine::EngineRegistrationOps<T>::computeFactoryHost() }
         {
         }
 
@@ -243,7 +241,7 @@ namespace
     struct RecordingResolveRegistration : engine::EngineSubsystemRegistration
     {
         RecordingResolveRegistration( TestRegistrationChains& chains, engine::EngineSubsystemPhase stage )
-            : engine::EngineSubsystemRegistration{ chains._subsystem, T::kSubsystemName, Hash::computeTypeKey<T>(), stage, &runFactory, engine::EngineSubsystemMemoryTag<T>::kValue, engine::EngineSubsystemHostOf<T>::kValue }
+            : engine::EngineSubsystemRegistration{ chains._subsystem, T::kSubsystemName, Hash::computeTypeKey<T>(), stage, &runFactory, engine::EngineSubsystemMemoryTag<T>::kValue, engine::EngineRegistrationOps<T>::computeFactoryHost() }
         {
         }
 

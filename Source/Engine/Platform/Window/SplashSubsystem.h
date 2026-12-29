@@ -28,7 +28,6 @@ namespace sw
         SubsystemInitResult     initializeSubsystem() override;
         void                    shutdownSubsystem() override { _pSplash->dismiss(); }
         span<const utf8* const> getSubsystemDependencies() const override;
-        SubsystemHostMask       getSubsystemHost() const override;
 
         /** @brief 스플래시 창입니다. 띄우지 않았으면 빈 창이라 갱신 · 닫기가 값만 바꾼다(`SplashWindow`). */
         SplashWindow& getSplash() { return *_pSplash; }

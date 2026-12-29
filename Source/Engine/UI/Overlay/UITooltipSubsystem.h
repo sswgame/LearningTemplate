@@ -48,6 +48,7 @@ namespace sw
         // 기동이 UI 갱신 칸(`UISubsystem::onUpdateBeforeScreens`)에 걸고 종료가 줄을 비우고 푼다.
         /** @brief 서브시스템 이름입니다. */
         SW_SUBSYSTEM_NAME( "UITooltips", MemoryTag::UI );
+        static constexpr SubsystemHostMask kSubsystemHost = EngineSubsystemHost::kClient;
 
         UITooltipSubsystem();
         SubsystemInitResult     initializeSubsystem() override;
@@ -55,7 +56,6 @@ namespace sw
         void                    resetGameInstanceState( GameInstanceBoundary boundary ) override;
         const utf8*             findGameInstanceStateName() const override;
         span<const utf8* const> getSubsystemDependencies() const override;
-        SubsystemHostMask       getSubsystemHost() const override { return EngineSubsystemHost::kClient; }
 
     private:
         /** @brief 툴팁 화면을 열고 글을 넣고 포인터 옆으로 옮깁니다. 문서를 열지 못하면 오류를 한 번 남기고 다시 시도하지 않습니다. */

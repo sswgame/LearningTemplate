@@ -227,12 +227,11 @@ namespace sw
     public:
         REFLECT_BODY( DevReflect );
         SW_SUBSYSTEM_NAME( "CrashReportStartup", MemoryTag::EngineMisc );
+        static constexpr SubsystemHostMask kSubsystemHost = EngineSubsystemHost::kClient; ///< 동의가 플레이어 설정이다
 
         SubsystemInitResult     initializeSubsystem() override;
         void                    shutdownSubsystem() override;
         span<const utf8* const> getSubsystemDependencies() const override;
-        /** @brief 동의가 플레이어 설정이라 클라이언트만 선다. */
-        SubsystemHostMask getSubsystemHost() const override { return EngineSubsystemHost::kClient; }
 
     private:
         /**

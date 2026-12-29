@@ -181,7 +181,7 @@ namespace sw
         {
             const ScopedMemoryTag  memoryScope{ TSubsystem::kSubsystemMemoryTag };
             unique_ptr<TSubsystem> subsystem = sw::make_unique<TSubsystem>( std::forward<TArgs>( args )... );
-            markMemoryTag( *subsystem );
+            linkTypeDeclarations( *subsystem );
             return subsystem;
         }
 
@@ -216,13 +216,7 @@ namespace sw
             // 형식 없는 길(`Subsystem*` → `void*` → 반사 호출 · 칸 캐스트)은 기반이 객체 맨 앞에 있어야 맞다. 다중 상속으로 밀리면 여기서 멈춘다(RTTI 가 없어 다른 길로 못 고친다).
             if ( static_cast<const void*>( static_cast<Subsystem*>( &added ) ) != static_cast<const void*>( &added ) )
                 ::sw::internal::LowLevelReportUtil::reportFatal( "SubsystemCollection::add: the Subsystem base is not at the start of the object (multiple inheritance) - keep one base chain" );
-            markMemoryTag( added );
-            if constexpr ( kSubsystemSimulationStateDeclared<TSubsystem> )
-            {
-                static_assert( TSubsystem::kSimulationState.template matches<TSubsystem>(),
-                               "kSimulationState is carried exactly when the subsystem has public writeSimulationState and restoreSimulationState" );
-                static_cast<Subsystem&>( added )._simulationState = TSubsystem::kSimulationState.template linkTo<TSubsystem>();
-            }
+            linkTypeDeclarations( added );
             addInternal( OwnedSubsystem{ subsystem.release(), &destroyAs<TSubsystem> } );
             return added;
         }
@@ -523,11 +517,19 @@ namespace sw
             default_delete<TSubsystem>{}( static_cast<TSubsystem*>( pSubsystem ) );
         }
 
-        /** @brief 용도는 형식이 안다(`Subsystem::getSubsystemMemoryTag`). */
+        /** @brief 형식이 상수로 적은 선언(할당 용도 · 도는 호스트 · 키 선언)을 인스턴스에 붙입니다. 목록은 형식을 지운 채 들어 여기서만 읽을 수 있다. */
         template <class TSubsystem>
-        static void markMemoryTag( TSubsystem& subsystem )
+        static void linkTypeDeclarations( TSubsystem& subsystem )
         {
-            static_cast<Subsystem&>( subsystem )._memoryTag = TSubsystem::kSubsystemMemoryTag;
+            Subsystem& base = subsystem;
+            base._memoryTag = TSubsystem::kSubsystemMemoryTag;
+            base._host      = TSubsystem::kSubsystemHost;
+            if constexpr ( kSubsystemSimulationStateDeclared<TSubsystem> )
+            {
+                static_assert( TSubsystem::kSimulationState.template matches<TSubsystem>(),
+                               "kSimulationState is carried exactly when the subsystem has public writeSimulationState and restoreSimulationState" );
+                base._simulationState = TSubsystem::kSimulationState.template linkTo<TSubsystem>();
+            }
         }
 
         void addInternal( const OwnedSubsystem& owned );

@@ -83,6 +83,7 @@ namespace sw
         // Subsystem — 기동 단계 `Telemetry`. 스키마가 틀려도 기동은 멈추지 않는다(스키마에 없는 사건은 기록되지 않을 뿐이다).
         /** @brief 서브시스템 이름입니다(다른 선언의 의존 칸이 이 상수를 가리킨다). */
         SW_SUBSYSTEM_NAME( "Telemetry", MemoryTag::EngineMisc );
+        static constexpr SubsystemHostMask kSubsystemHost = EngineSubsystemHost::kClient; ///< 동의가 플레이어 설정이다. 서버 텔레메트리는 후속이다
 
         TelemetrySubsystem();
         ~TelemetrySubsystem() override;
@@ -95,8 +96,6 @@ namespace sw
         void                shutdownSubsystem() override;
         /** @brief 동의는 사용자 설정이다. 종료가 맨 처음 쪽이라 마지막 장면 요약 · 묶음을 쓴다. */
         span<const utf8* const> getSubsystemDependencies() const override;
-        /** @brief 서버 크래시 묶기 · 텔레메트리는 후속이다(동의가 플레이어 설정이다). */
-        SubsystemHostMask getSubsystemHost() const override { return EngineSubsystemHost::kClient; }
 
         /**
          * @brief 업로더(빌림)를 바꿉니다. 처음에는 서비스가 값으로 든 `NullTelemetryUploader`(보내지 않는다)가 꽂혀 있어 포인터가 비는 때가 없습니다.

@@ -140,7 +140,7 @@ namespace sw
             EngineSubsystemPhase               _stage;      ///< 만드는 단계
             EngineSubsystemFactory             _pfnFactory; ///< 만드는 법
             MemoryTag                          _memoryTag;  ///< 공장이 도는 동안 거는 할당 태그(등록 줄 형식의 `kSubsystemMemoryTag` — `EngineSubsystemMemoryTag`)
-            SubsystemHostMask                  _host;       ///< 이 서브시스템이 서는 호스트(등록 줄 형식의 `kSubsystemHost` — `EngineSubsystemHostOf`). 겹치지 않는 호스트에서는 공장을 부르지 않는다
+            SubsystemHostMask                  _host;       ///< 공장을 부르는 호스트(`EngineRegistrationOps::computeFactoryHost`). 겹치지 않는 호스트에서는 공장을 부르지 않는다
             const EngineSubsystemRegistration* _pNext;      ///< 목록의 다음(먼저 단 쪽)
 
             EngineSubsystemRegistration( RegistrationChain<const EngineSubsystemRegistration>& chain, const utf8* pTypeName, uint64 typeHash, EngineSubsystemPhase stage, EngineSubsystemFactory pfnFactory, MemoryTag memoryTag,
@@ -300,6 +300,23 @@ namespace sw
             static constexpr EngineSubsystemFactory makeFactory( EngineDefaultSubsystemFactory ) noexcept { return &EngineRegistrationOps::emplace; }
             static constexpr EngineSubsystemFactory makeFactory( EngineSubsystemFactory pfnFactory ) noexcept { return pfnFactory; }
 
+            /**
+             * @brief 공장을 부르는 호스트입니다. 필수 칸을 가진 형식은 어디서나 만들고, 그 밖에는 형식의 `kSubsystemHost` 다. 서브시스템이 아닌 창구는 어디서나 만든다.
+             * @details 필수 칸은 어느 호스트에서도 객체가 있다는 약속이다(`EngineScopeUtil::getSubsystem`). 클라이언트 전용이어도 만들어 두고, 초기화만 목록이 `kSubsystemHost` 로 거른다.
+             */
+            static constexpr SubsystemHostMask computeFactoryHost() noexcept
+            {
+                if constexpr ( SubsystemSlotOf<T>::kRegistered )
+                {
+                    if constexpr ( SubsystemSlotOf<T>::kRequirement == Requirement::Required )
+                        return SubsystemHostMask::All;
+                }
+                if constexpr ( std::is_base_of_v<Subsystem, T> )
+                    return T::kSubsystemHost;
+                else
+                    return SubsystemHostMask::All;
+            }
+
         private:
             /** @brief 인자 없이 만들어 범위에 넣습니다(가장 흔한 공장). */
             static void emplace( ScopedEngineSubsystemFactory& scope, EngineSubsystemFactoryContext& /*build*/ )
@@ -323,21 +340,6 @@ namespace sw
         {
             static constexpr MemoryTag kValue = T::kSubsystemMemoryTag;
         };
-
-        /**
-         * @brief 등록 줄 형식 @p T 가 서는 호스트입니다 — 형식 상수 `static constexpr SubsystemHostMask kSubsystemHost`, 없으면 `All`(어디서나 선다).
-         * @details 형식이 한 번만 적고 `getSubsystemHost()` 재정의도 그 상수를 돌려준다. 등록 줄이 읽으므로 공장 본문이 역할을 보고 거르지 않는다(언리얼 `ShouldCreateSubsystem` 자리).
-         */
-        template <class T, class = void>
-        struct EngineSubsystemHostOf
-        {
-            static constexpr SubsystemHostMask kValue = SubsystemHostMask::All;
-        };
-        template <class T>
-        struct EngineSubsystemHostOf<T, std::void_t<decltype( T::kSubsystemHost )>>
-        {
-            static constexpr SubsystemHostMask kValue = T::kSubsystemHost;
-        };
     } // namespace engine
 } // namespace sw
 
@@ -358,11 +360,11 @@ namespace sw
  *     SW_ENGINE_SUBSYSTEM( QuitRequestSubsystem, Shared, engine::kDefaultSubsystemFactory );
  * @endcode
  */
-#define SW_ENGINE_SUBSYSTEM( Type, stage, Function )                                                                                                                                    \
-    static_assert( ::sw::kGameInstanceStateConsistent<Type>,                                                                                                                            \
-                   #Type ": a subsystem with kSimulationState overrides resetGameInstanceState and findGameInstanceStateName, a subsystem without it overrides none of them" );         \
-    static const ::sw::engine::EngineSubsystemRegistration s_engineSubsystemRegistration_##Type                                                                                         \
-    {                                                                                                                                                                                   \
-        ::sw::engine::EngineSubsystemRegistration::getChain(), #Type, ::sw::Hash::computeTypeKey<Type>(), ::sw::engine::EngineSubsystemPhase::stage,                                    \
-            ::sw::engine::EngineRegistrationOps<Type>::makeFactory( Function ), ::sw::engine::EngineSubsystemMemoryTag<Type>::kValue, ::sw::engine::EngineSubsystemHostOf<Type>::kValue \
+#define SW_ENGINE_SUBSYSTEM( Type, stage, Function )                                                                                                                                                  \
+    static_assert( ::sw::kGameInstanceStateConsistent<Type>,                                                                                                                                          \
+                   #Type ": a subsystem with kSimulationState overrides resetGameInstanceState and findGameInstanceStateName, a subsystem without it overrides none of them" );                       \
+    static const ::sw::engine::EngineSubsystemRegistration s_engineSubsystemRegistration_##Type                                                                                                       \
+    {                                                                                                                                                                                                 \
+        ::sw::engine::EngineSubsystemRegistration::getChain(), #Type, ::sw::Hash::computeTypeKey<Type>(), ::sw::engine::EngineSubsystemPhase::stage,                                                  \
+            ::sw::engine::EngineRegistrationOps<Type>::makeFactory( Function ), ::sw::engine::EngineSubsystemMemoryTag<Type>::kValue, ::sw::engine::EngineRegistrationOps<Type>::computeFactoryHost() \
     }

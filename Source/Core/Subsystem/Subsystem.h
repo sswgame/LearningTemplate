@@ -256,8 +256,10 @@ namespace sw
          *          늦게 서야 하면, 높은 층 쪽이 이 칸에 낮은 층의 이름을 적는다. 그 호스트에 없는 이름은 순서에 영향이 없다(선택 의존).
          */
         virtual span<const utf8* const> getSubsystemDependents() const { return {}; }
-        /** @brief 이 서브시스템이 도는 호스트 종류입니다. 호스트마다 그 의존도 돌아야 합니다(정렬이 검사). */
-        virtual SubsystemHostMask getSubsystemHost() const { return SubsystemHostMask::All; }
+        /** @brief 기본은 어디서나 돈다. 호스트를 가리는 형식이 같은 이름의 상수로 가린다(`static constexpr SubsystemHostMask kSubsystemHost = EngineSubsystemHost::kClient;`). */
+        static constexpr SubsystemHostMask kSubsystemHost = SubsystemHostMask::All;
+        /** @brief 이 서브시스템이 도는 호스트 종류입니다(컬렉션이 넣을 때 붙인 형식의 `kSubsystemHost`). 호스트마다 그 의존도 돌아야 합니다(정렬이 검사). */
+        SubsystemHostMask getSubsystemHost() const { return _host; }
         /**
          * @brief 이 서브시스템이 할당하는 메모리의 용도입니다. 만드는 동안(`SubsystemCollection::emplaceSubsystem`) · 초기화 · 재시작을 부르는 동안 이 태그가 걸립니다.
          * @details 값은 형식 상수 `kSubsystemMemoryTag` 하나고 `SW_SUBSYSTEM_NAME` 의 둘째 인자가 정한다 — 컬렉션에 넣을 때 그 형식의 값을 붙인다(`SubsystemCollection::add`).
@@ -281,6 +283,7 @@ namespace sw
         MemoryTag                _memoryTag{ MemoryTag::Unknown };                             ///< 컬렉션이 넣을 때 붙인 형식의 `kSubsystemMemoryTag`(붙이기 전에는 Unknown)
         ToolStateSlot*           _pFirstToolState{ nullptr };                                  ///< 도구 상태 칸 목록(`ToolStateSlot::registerOwner`)
         SubsystemSimulationState _simulationState{ SubsystemSimulationStateType::Process, 0 }; ///< 컬렉션이 넣을 때 붙인 형식의 `kSimulationState`
+        SubsystemHostMask        _host{ SubsystemHostMask::All };                              ///< 컬렉션이 넣을 때 붙인 형식의 `kSubsystemHost`
     };
 
 /**

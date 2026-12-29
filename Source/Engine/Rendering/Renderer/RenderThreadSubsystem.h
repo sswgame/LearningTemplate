@@ -37,7 +37,6 @@ namespace sw
         SubsystemInitResult initializeSubsystem() override;
         /** @brief 남은 패킷을 기다린 뒤 스레드를 멈춥니다(객체는 다시 시작할 때 같은 것을 씁니다). */
         void                               shutdownSubsystem() override;
-        SubsystemHostMask                  getSubsystemHost() const override;
         static constexpr SubsystemHostMask kSubsystemHost = EngineSubsystemHost::kClient; ///< 전용 서버는 만들지 않는다(등록 줄이 읽는다)
 
         /** @brief 렌더 스레드입니다. 한 번도 시작하지 않았으면(전용 서버, 헤드리스) nullptr 입니다. */

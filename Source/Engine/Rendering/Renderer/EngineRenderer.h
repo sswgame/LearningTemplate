@@ -155,9 +155,8 @@ namespace sw
         /** @brief 인자는 `EngineRenderer` 의 것입니다. */
         EngineRendererSubsystem( SubsystemCollection& startupScope, RHISubsystem& rhiSubsystem, FrameRendererSubsystem& frameRendererSubsystem, RenderThreadSubsystem& renderThreadSubsystem );
 
-        SubsystemHostMask getSubsystemHost() const override;
-        void              resetGameInstanceState( GameInstanceBoundary boundary ) override { _renderer.resetGameInstanceState( boundary ); }
-        const utf8*       findGameInstanceStateName() const override { return _renderer.findGameInstanceStateName(); }
+        void        resetGameInstanceState( GameInstanceBoundary boundary ) override { _renderer.resetGameInstanceState( boundary ); }
+        const utf8* findGameInstanceStateName() const override { return _renderer.findGameInstanceStateName(); }
 
         /** @brief 공개할 엔진 렌더러입니다. */
         EngineRenderer& getEngineRenderer() { return _renderer; }

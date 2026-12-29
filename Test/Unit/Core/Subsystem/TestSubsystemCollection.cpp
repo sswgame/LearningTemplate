@@ -48,18 +48,18 @@ namespace
         }
     };
 
-    /** @brief 이름 · 의존 · 대상을 받아 불린 순서를 적는 서브시스템입니다. 소멸자도 적는다(소멸 순서를 본다). 할당 태그는 형식이 안다(@p TTag). */
-    template <MemoryTag TTag = MemoryTag::EngineMisc>
+    /** @brief 이름 · 의존을 받아 불린 순서를 적는 서브시스템입니다. 소멸자도 적는다(소멸 순서를 본다). 할당 태그 · 도는 호스트는 형식이 안다(@p TTag · @p THost). */
+    template <MemoryTag TTag = MemoryTag::EngineMisc, SubsystemHostMask THost = SubsystemHostMask::All>
     class RecordingTestSubsystem final : public Subsystem
     {
     public:
-        static constexpr MemoryTag kSubsystemMemoryTag = TTag;
+        static constexpr MemoryTag         kSubsystemMemoryTag = TTag;
+        static constexpr SubsystemHostMask kSubsystemHost      = THost;
 
-        RecordingTestSubsystem( SubsystemRecorder& recorder, const utf8* pName, vector<const utf8*> listDependency, SubsystemHostMask host = SubsystemHostMask::All )
+        RecordingTestSubsystem( SubsystemRecorder& recorder, const utf8* pName, vector<const utf8*> listDependency )
             : _recorder{ recorder }
             , _pName{ pName }
             , _listDependency{ std::move( listDependency ) }
-            , _host{ host }
         {
         }
         ~RecordingTestSubsystem() override { recordEvent( 'D' ); }
@@ -75,7 +75,6 @@ namespace
 
         const utf8*             getSubsystemName() const override { return _pName; }
         span<const utf8* const> getSubsystemDependencies() const override { return _listDependency; }
-        SubsystemHostMask       getSubsystemHost() const override { return _host; }
 
     private:
         /** @brief `<단계>:<이름>` 한 줄을 기록에 더합니다. */
@@ -90,9 +89,9 @@ namespace
         SubsystemRecorder&  _recorder;
         const utf8*         _pName;
         vector<const utf8*> _listDependency;
-        SubsystemHostMask   _host;
     };
-    using RecordingSubsystem = RecordingTestSubsystem<>;
+    using RecordingSubsystem       = RecordingTestSubsystem<>;
+    using RecordingClientSubsystem = RecordingTestSubsystem<MemoryTag::EngineMisc, kTestClient>;
 
     /**
      * @brief 렌더러 모양의 그래프입니다(추가 순서는 이름과 어긋나게 둔다).
@@ -101,12 +100,12 @@ namespace
      */
     void addRendererShapedGraph( SubsystemCollection& collection, SubsystemRecorder& recorder )
     {
-        collection.add( sw::make_unique<RecordingSubsystem>( recorder, "SceneDevice", vector<const utf8*>{ "Device", "Scene" }, kTestClient ) );
-        collection.add( sw::make_unique<RecordingSubsystem>( recorder, "RenderThread", vector<const utf8*>{ "Renderer" }, kTestClient ) );
-        collection.add( sw::make_unique<RecordingSubsystem>( recorder, "Renderer", vector<const utf8*>{ "Device" }, kTestClient ) );
-        collection.add( sw::make_unique<RecordingTestSubsystem<MemoryTag::RenderCPU>>( recorder, "Device", vector<const utf8*>{ "Config" }, kTestClient ) );
-        collection.add( sw::make_unique<RecordingTestSubsystem<MemoryTag::Scene>>( recorder, "Scene", vector<const utf8*>{ "Resource" }, SubsystemHostMask::All ) );
-        collection.add( sw::make_unique<RecordingTestSubsystem<MemoryTag::Asset>>( recorder, "Resource", vector<const utf8*>{ "Config" }, SubsystemHostMask::All ) );
+        collection.add( sw::make_unique<RecordingClientSubsystem>( recorder, "SceneDevice", vector<const utf8*>{ "Device", "Scene" } ) );
+        collection.add( sw::make_unique<RecordingClientSubsystem>( recorder, "RenderThread", vector<const utf8*>{ "Renderer" } ) );
+        collection.add( sw::make_unique<RecordingClientSubsystem>( recorder, "Renderer", vector<const utf8*>{ "Device" } ) );
+        collection.add( sw::make_unique<RecordingTestSubsystem<MemoryTag::RenderCPU, kTestClient>>( recorder, "Device", vector<const utf8*>{ "Config" } ) );
+        collection.add( sw::make_unique<RecordingTestSubsystem<MemoryTag::Scene>>( recorder, "Scene", vector<const utf8*>{ "Resource" } ) );
+        collection.add( sw::make_unique<RecordingTestSubsystem<MemoryTag::Asset>>( recorder, "Resource", vector<const utf8*>{ "Config" } ) );
         collection.add( sw::make_unique<RecordingSubsystem>( recorder, "Tools", vector<const utf8*>{} ) );
         collection.add( sw::make_unique<RecordingSubsystem>( recorder, "Config", vector<const utf8*>{} ) );
     }
@@ -361,8 +360,8 @@ SW_TEST_CASE( SubsystemCollectionTest, TargetMismatchIsRejected )
 {
     SubsystemRecorder   recorder;
     SubsystemCollection collection;
-    collection.add( sw::make_unique<RecordingSubsystem>( recorder, "Device", vector<const utf8*>{}, kTestClient ) );
-    collection.add( sw::make_unique<RecordingSubsystem>( recorder, "Scene", vector<const utf8*>{ "Device" }, SubsystemHostMask::All ) );
+    collection.add( sw::make_unique<RecordingClientSubsystem>( recorder, "Device", vector<const utf8*>{} ) );
+    collection.add( sw::make_unique<RecordingSubsystem>( recorder, "Scene", vector<const utf8*>{ "Device" } ) );
     SW_EXPECT_FALSE( SubsystemCollectionTestAccess::sort( collection ) );
     SW_EXPECT_EQUAL( string( "Subsystem 'Scene' runs on a host where its dependency 'Device' does not" ), collection.getError() );
 }

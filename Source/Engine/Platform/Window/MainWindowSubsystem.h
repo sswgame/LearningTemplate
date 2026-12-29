@@ -48,8 +48,7 @@ namespace sw
         MainWindowSubsystem& operator=( const MainWindowSubsystem& ) = delete;
 
         /** @brief 창을 파괴합니다(네이티브 핸들을 놓고 객체를 지운다). 창을 쓰는 서브시스템은 이미 내려갔다. */
-        void              shutdownSubsystem() override;
-        SubsystemHostMask getSubsystemHost() const override;
+        void shutdownSubsystem() override;
 
         static constexpr SubsystemHostMask kSubsystemHost = EngineSubsystemHost::kClient; ///< 전용 서버는 창을 두지 않는다(등록 줄이 읽는다)
 

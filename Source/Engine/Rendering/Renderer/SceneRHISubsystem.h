@@ -31,7 +31,6 @@ namespace sw
         SubsystemInitResult                initializeSubsystem() override;
         void                               shutdownSubsystem() override;
         span<const utf8* const>            getSubsystemDependencies() const override;
-        SubsystemHostMask                  getSubsystemHost() const override;
         static constexpr SubsystemHostMask kSubsystemHost = EngineSubsystemHost::kClient; ///< 전용 서버는 만들지 않는다(등록 줄이 읽는다)
 
         /**

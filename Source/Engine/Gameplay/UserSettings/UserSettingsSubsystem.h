@@ -151,6 +151,7 @@ namespace sw
 
         /** @brief 서브시스템 이름입니다(다른 선언의 의존 칸이 이 상수를 가리킨다). */
         SW_SUBSYSTEM_NAME( "UserSettings", MemoryTag::EngineMisc );
+        static constexpr SubsystemHostMask kSubsystemHost = EngineSubsystemHost::kClient;
         /**
          * @brief 기동 순서의 자리 — 대상(전역 변수 · 명령줄 · 입력 맵 · 오디오 · 로컬라이제이션)을 묶고, 엔진 · 게임 스키마와 기동 전에 더한 스키마(`addStartupSchema`)를
          *        읽은 뒤 사용자 파일(없으면 하드웨어로 고른 프리셋)을 적용합니다. 화면 값은 창을 만드는 RHI 가 읽는다.
@@ -160,7 +161,6 @@ namespace sw
         SubsystemInitResult     initializeSubsystem() override;
         void                    shutdownSubsystem() override { shutdown(); }
         span<const utf8* const> getSubsystemDependencies() const override;
-        SubsystemHostMask       getSubsystemHost() const override { return EngineSubsystemHost::kClient; }
         /**
          * @brief `initializeSubsystem` 이 사용자 파일보다 먼저 읽을 스키마를 더합니다(개발 도구의 스키마 — 저장된 값이 버려지지 않게). 기동 전에 부릅니다.
          * @details 경로는 엔진 기본 에셋 표의 칸 @p pSchemaField 로 준다 — 표는 기동 단계에서 읽히므로 그때 그 칸의 값을 쓴다(코드에 경로를 적지 않는다).

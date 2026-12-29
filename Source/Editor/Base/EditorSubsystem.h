@@ -22,7 +22,7 @@ namespace sw::editor
     class EditorSubsystem : public Subsystem
     {
     public:
-        SubsystemHostMask getSubsystemHost() const override { return EngineSubsystemHost::kClient; }
+        static constexpr SubsystemHostMask kSubsystemHost = EngineSubsystemHost::kClient;
 
         /**
          * @brief 새로 띄운 에디터와 같은 자리로 되돌립니다 — 앞 시나리오 단계가 남긴 값(요청 줄 · 선택 · 보기 상태)을 비웁니다. 등록 · 장치 · 디스크와 맞춘 값은 둡니다.

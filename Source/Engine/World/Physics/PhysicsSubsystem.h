@@ -39,7 +39,6 @@ namespace sw
         span<const utf8* const> getSubsystemDependencies() const override;
         /** @brief 씬 매니저는 물리 뒤에 선다 — 낮은 층인 씬이 기능 이름을 적지 않게 기능 쪽이 적는다. */
         span<const utf8* const> getSubsystemDependents() const override;
-        SubsystemHostMask       getSubsystemHost() const override { return SubsystemHostMask::All; }
 
         /** @brief 올라와 있으면 true 입니다. */
         bool isInitialized() const { return _bInitialized; }

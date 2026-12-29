@@ -95,11 +95,6 @@ namespace sw
         return kArrDependency;
     }
 
-    SubsystemHostMask SceneRHISubsystem::getSubsystemHost() const
-    {
-        return kSubsystemHost;
-    }
-
     SW_ENGINE_SUBSYSTEM( SceneRHISubsystem, Startup, []( engine::ScopedEngineSubsystemFactory& scope, engine::EngineSubsystemFactoryContext& /*build*/ )
     {
         (void)scope.emplaceSubsystem<SceneRHISubsystem>( scope.get<RHISubsystem>() );

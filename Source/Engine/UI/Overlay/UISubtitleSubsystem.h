@@ -78,6 +78,7 @@ namespace sw
         // 기동이 UI 갱신 칸(`UISubsystem::onUpdateBeforeScreens`)에 걸고 종료가 줄을 비우고 푼다.
         /** @brief 서브시스템 이름입니다. */
         SW_SUBSYSTEM_NAME( "UISubtitles", MemoryTag::UI );
+        static constexpr SubsystemHostMask kSubsystemHost = EngineSubsystemHost::kClient;
         // 자막 화면 문서는 엔진 기본 에셋 표가 기준이다(`UISubsystem::getEngineDefaultAssets()._uiSubtitles.get()`). 줄 위젯 이름은 `Line<n>`(바탕), `Speaker<n>`, `Text<n>`(텍스트)입니다.
 
         UISubtitleSubsystem();
@@ -87,7 +88,6 @@ namespace sw
         void                    resetGameInstanceState( GameInstanceBoundary boundary ) override;
         const utf8*             findGameInstanceStateName() const override;
         span<const utf8* const> getSubsystemDependencies() const override;
-        SubsystemHostMask       getSubsystemHost() const override { return EngineSubsystemHost::kClient; }
 
         const SubtitleSettings& getConfig() const { return _config; }
 

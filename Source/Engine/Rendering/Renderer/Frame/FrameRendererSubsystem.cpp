@@ -252,11 +252,6 @@ namespace sw
         return kArrDependency;
     }
 
-    SubsystemHostMask FrameRendererSubsystem::getSubsystemHost() const
-    {
-        return kSubsystemHost;
-    }
-
     SW_ENGINE_SUBSYSTEM( FrameRendererSubsystem, Startup, []( engine::ScopedEngineSubsystemFactory& scope, engine::EngineSubsystemFactoryContext& /*build*/ )
     {
         unique_ptr<FrameRenderer> frameRenderer          = make_unique<FrameRenderer>(); // 공장이 도는 동안 형식의 용도 태그가 걸려 있다(`EngineSubsystemRegistration::_memoryTag`)

@@ -16,6 +16,7 @@
 #include "Core/Memory/Memory.h"
 #include "Core/Subsystem/Subsystem.h"
 
+#include "Engine/Base/Subsystem/EngineSubsystemHost.h"
 #include "Engine/Rendering/Graphics/Shader/Compile/ShaderCacheSubsystem.h"
 
 namespace sw
@@ -34,6 +35,7 @@ namespace sw
     public:
         /** @brief 서브시스템 이름입니다(다른 선언의 의존 항목이 이 상수를 가리킨다). */
         SW_SUBSYSTEM_NAME( "ShaderHotReload", MemoryTag::Shader );
+        static constexpr SubsystemHostMask kSubsystemHost = EngineSubsystemHost::kClient;
         /** @brief 에디터가 재컴파일 실패를 알림으로 띄우고 다시 컴파일을 건다(`EditorStatusViewModel::syncShaderReloadNotifications`). */
         static constexpr SubsystemModuleVisibility kModuleVisibility = SubsystemModuleVisibility::HostModules;
 
@@ -52,7 +54,6 @@ namespace sw
         SubsystemInitResult     initializeSubsystem() override;
         void                    shutdownSubsystem() override;
         span<const utf8* const> getSubsystemDependencies() const override;
-        SubsystemHostMask       getSubsystemHost() const override;
 
         /** @brief 셰이더 라이브 리로드입니다. `gv_shaderHotReload` 이 꺼졌거나 시작하지 않았으면 nullptr 입니다(배포본은 DevTools 를 짓지 않는다). */
         ShaderRecompiler* findShaderRecompiler() const { return _bReady ? _shaderRecompiler.get() : nullptr; }

@@ -130,9 +130,4 @@ namespace sw
         static constexpr const utf8* kArrDependency[] = { FrameRendererSubsystem::kSubsystemName, RenderThreadSubsystem::kSubsystemName, ShaderCacheSubsystem::kSubsystemName };
         return kArrDependency;
     }
-
-    SubsystemHostMask ShaderHotReloadSubsystem::getSubsystemHost() const
-    {
-        return EngineSubsystemHost::kClient;
-    }
 } // namespace sw

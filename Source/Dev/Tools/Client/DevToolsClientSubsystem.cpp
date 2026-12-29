@@ -247,6 +247,7 @@ namespace sw
         {
         public:
             SW_SUBSYSTEM_NAME( "StartupFaultSwitch", MemoryTag::EngineMisc );
+            static constexpr SubsystemHostMask kSubsystemHost = EngineSubsystemHost::kClient;
 
             explicit StartupFaultSwitchSubsystem( IEngineRenderer& engineRenderer )
                 : _engineRenderer{ engineRenderer }
@@ -266,7 +267,6 @@ namespace sw
                 static constexpr const utf8* kArrDependency[] = { EngineRendererSubsystem::kSubsystemName };
                 return kArrDependency;
             }
-            SubsystemHostMask getSubsystemHost() const override { return EngineSubsystemHost::kClient; }
 
         private:
             IEngineRenderer& _engineRenderer; // 소유하지 않는다 — 같은 기동 범위의 엔진 렌더러 단계가 든다

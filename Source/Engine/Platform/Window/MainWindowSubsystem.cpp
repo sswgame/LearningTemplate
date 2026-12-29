@@ -57,11 +57,6 @@ namespace sw
         _window.reset();
     }
 
-    SubsystemHostMask MainWindowSubsystem::getSubsystemHost() const
-    {
-        return kSubsystemHost;
-    }
-
     const utf8* MainWindowSubsystem::getCurrentTitle() const
     {
         return _window != nullptr ? _window->getTitle() : "";

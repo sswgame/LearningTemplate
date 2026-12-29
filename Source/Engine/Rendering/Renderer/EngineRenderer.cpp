@@ -79,11 +79,6 @@ namespace sw
     {
     }
 
-    SubsystemHostMask EngineRendererSubsystem::getSubsystemHost() const
-    {
-        return kSubsystemHost;
-    }
-
     void EngineRenderer::onStartupFinished()
     {
         _pRHI           = _rhiSubsystem.findRHI();
