@@ -143,6 +143,10 @@ class ClientOnlyTypesTest(unittest.TestCase):
     def test_reflected_types_only(self) -> None:
         self.assertEqual(REFLECTED_TYPE.findall(HEADER), ["HudComponent", "Marker"])
 
+    def test_value_types_are_listed(self) -> None:
+        """값 형식(`REFLECT( Value )`)도 서버가 모르는 형식이다 — 빠지면 씬의 그 칸이 "이름을 바꾼 형식" 으로 읽힌다."""
+        self.assertEqual(REFLECTED_TYPE.findall("REFLECT( Value )\nstruct SW_API SoundHandle\n{\n};\n"), ["SoundHandle"])
+
     def test_multi_line_reflect_arguments(self) -> None:
         header = 'REFLECT( Category = "Kit", DisplayName = "Avatar (client)",\n         Tooltip = "two lines" )\nclass SW_KIT_CLIENT_API AvatarComponent : public Component\n{\n};\n'
         self.assertEqual(REFLECTED_TYPE.findall(header), ["AvatarComponent"])

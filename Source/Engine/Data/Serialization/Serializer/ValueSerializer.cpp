@@ -24,6 +24,7 @@
 #include "Foundation/Reflection/PropertyMetadata.h"
 #include "Foundation/Reflection/ReflectPropertyVisitor.h"
 #include "Foundation/Reflection/ReflectValueBinding.h"
+#include "Foundation/Reflection/ReflectValueOps.h"
 #include "Foundation/Reflection/ReflectedValue.h"
 #include "Foundation/Reflection/TypeRegistry.h"
 
@@ -479,7 +480,7 @@ namespace sw
 
     bool ValueSerializer::hasBinaryValueCodec( const hashed_string& typeName, const SerializeContext& context )
     {
-        // `serializeValueBinary` · `deserializeValueBinary` 가 고르는 갈래 가운데 하나라도 있으면 된다(바이너리 처리기, 열거형, 구조체, 텍스트 처리기).
+        // `serializeValueBinary` · `deserializeValueBinary` 가 고르는 갈래 가운데 하나라도 있으면 된다(바이너리 처리기, 열거형, 구조체, 값 형식, 텍스트 처리기).
         const ValueCodecs codecs         = findValueCodecs( typeName, nullptr, context );
         const bool        bBinaryHandler = codecs.findBinaryWriter( context ) != nullptr && codecs.findBinaryReader( context ) != nullptr;
         return bBinaryHandler || codecs.hasTextCodec( context );
@@ -488,7 +489,7 @@ namespace sw
     bool ValueSerializer::ValueCodecs::hasTextCodec( const SerializeContext& context ) const
     {
         const bool bTextHandler = findTextWriter( context ) != nullptr && findTextReader( context ) != nullptr;
-        return bTextHandler || findEnum( context ) != nullptr || findStructType( context ) != nullptr;
+        return bTextHandler || findEnum( context ) != nullptr || findStructType( context ) != nullptr || findValueOps( context ) != nullptr;
     }
 
     const SerializeContext::BinaryWriteFunction* ValueSerializer::ValueCodecs::findBinaryWriter( const SerializeContext& context ) const
@@ -524,7 +525,13 @@ namespace sw
     const TypeInfo* ValueSerializer::ValueCodecs::findStructType( const SerializeContext& context ) const
     {
         const TypeInfo* pType = _bByName ? context.getTypeRegistry().findType( _typeName ) : _pType;
-        return pType != nullptr && pType->isPrimitive() == false ? pType : nullptr;
+        return pType != nullptr && pType->isStruct() ? pType : nullptr;
+    }
+
+    const ReflectValueOps* ValueSerializer::ValueCodecs::findValueOps( const SerializeContext& context ) const
+    {
+        const TypeInfo* pType = _bByName ? context.getTypeRegistry().findType( _typeName ) : _pType;
+        return pType != nullptr ? pType->_pValueOps : nullptr;
     }
 
     ValueSerializer::ValueCodecs ValueSerializer::findValueCodecs( const hashed_string& typeName, const ReflectValueBinding* pBinding, const SerializeContext& context )
@@ -581,6 +588,12 @@ namespace sw
             { return BinarySerializer::serialize( pValuePointer, *pStructInfo, listBuffer, {}, context ); } );
         }
 
+        if ( const ReflectValueOps* pValueOps = codecs.findValueOps( context ) )
+        {
+            pValueOps->_pWriteBinary( pValuePointer, listBuffer ); // 크기가 형식에 정해져 있어 내장형처럼 크기 블록을 두지 않는다
+            return true;
+        }
+
         const SerializeContext::TextWriteFunction* pTextWriter = codecs.findTextWriter( context );
         if ( pTextWriter != nullptr )
         {
@@ -627,6 +640,9 @@ namespace sw
             // 구조체 안의 객체째 실패(금지된 필드)는 그대로 올린다. bool 로 접으면 부른 쪽이 이 칸만 되돌리고 orphan 으로 넘긴다.
             return BinarySerializer::readNested( pValuePointer, *pStructInfo, pData + blockStart, blockSize, context );
         }
+
+        if ( const ReflectValueOps* pValueOps = codecs.findValueOps( context ) )
+            return ContainerVisitor::makeFieldResult( pValueOps->_pReadBinary( pValuePointer, pData, dataSize, offset ) );
 
         const SerializeContext::TextReadFunction* pTextReader = codecs.findTextReader( context );
         if ( pTextReader != nullptr )
@@ -694,6 +710,12 @@ namespace sw
         if ( const TypeInfo* pStructInfo = codecs.findStructType( context ) )
         {
             ss.append( JSONSerializer::writeNestedText( pValuePointer, *pStructInfo, context ) );
+            return;
+        }
+
+        if ( const ReflectValueOps* pValueOps = codecs.findValueOps( context ) )
+        {
+            ss.append( pValueOps->_pToText( pValuePointer ).c_str() );
             return;
         }
 
@@ -770,6 +792,9 @@ namespace sw
                 return JSONSerializer::deserialize( pValuePointer, *pStructInfo, sv, {}, context ).isRead();
             }
         }
+
+        if ( const ReflectValueOps* pValueOps = codecs.findValueOps( context ) )
+            return pValueOps->_pAssign( pValuePointer, valueString );
 
         if ( codecs._pStateValue != nullptr )
         {

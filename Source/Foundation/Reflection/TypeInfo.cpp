@@ -117,6 +117,7 @@ namespace sw
         _addComponent             = desc._pAddComponent;
         _pReadValidate            = desc._pReadValidate;
         _pLayoutSchema            = desc._pLayoutSchema;
+        _pValueOps                = desc._pValueOps;
         _flags                    = desc._flags;
 
         // 판을 적지 않은 타입은 메타데이터 공유 기본값을 쓴다(힙 없음).
@@ -207,7 +208,7 @@ namespace sw
         if ( name.empty() )
             return nullptr;
         const TypeInfo* pType = find( name );
-        return pType != nullptr && pType->isPrimitive() == false ? pType : nullptr;
+        return pType != nullptr && pType->isStruct() ? pType : nullptr;
     }
 
     TypeInfo::TypeInfo() noexcept
@@ -216,6 +217,7 @@ namespace sw
         , _addComponent{ nullptr }
         , _pReadValidate{ nullptr }
         , _pLayoutSchema{ nullptr }
+        , _pValueOps{ nullptr }
         , _name{}
         , _fullyQualifiedName{}
         , _parentFullyQualifiedName{}
@@ -340,6 +342,7 @@ namespace sw
         _addComponent             = other._addComponent;
         _pReadValidate            = other._pReadValidate;
         _pLayoutSchema            = other._pLayoutSchema;
+        _pValueOps                = other._pValueOps;
         _name                     = other._name;
         _fullyQualifiedName       = other._fullyQualifiedName;
         _parentFullyQualifiedName = other._parentFullyQualifiedName;
@@ -618,6 +621,7 @@ namespace sw
         _derived._inheritedProperties.publishEmpty(); // 묘비는 빈 목록이 답이다 — 든 포인터로 물어도 멈추지 않는다
         _pReadValidate = nullptr;
         _pLayoutSchema = nullptr;
+        _pValueOps     = nullptr;
     }
 
     bool TypeInfo::computeAncestorDisplay() const

@@ -562,7 +562,7 @@ SW_TEST_CASE( ReflectionPropertyInfoTest, SetValue_NoDuplicateWrite )
 }
 
 /**
- * @brief [ReflectionTypeRegistryTest] REFLECT(Alias) / ENUM(Alias) codegen 등록
+ * @brief [ReflectionTypeRegistryTest] REFLECT(Alias) / ENUM(Alias) codegen 등록. 지운 필드 · 타입 이름(`RemovedField` · `RemovedType`)도 생성 코드가 싣는다
  */
 SW_TEST_CASE( ReflectionTypeRegistryTest, TypeAndEnumAliasLookup )
 {
@@ -575,6 +575,7 @@ SW_TEST_CASE( ReflectionTypeRegistryTest, TypeAndEnumAliasLookup )
     SW_REQUIRE_NOT_NULL( pViaAlias );
     SW_EXPECT_EQUAL( pCanonical->_typeID, pViaAlias->_typeID );
     SW_EXPECT_TRUE( pViaAlias->_fullyQualifiedName == sw::hashed_string( "sw::RenameCompatSubject" ) );
+    SW_EXPECT_TRUE( ( pCanonical->_listRemovedProperty == sw::vector<sw::hashed_string>{ sw::hashed_string( "_mana" ), sw::hashed_string( "_stamina" ) } ) );
 
     const sw::EnumInfo* pEnumCanonical =
         sw::engine::EngineScopeUtil::getSubsystem<sw::TypeRegistry>().findEnum( sw::hashed_string( "sw::SampleStatus" ) );

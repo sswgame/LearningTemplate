@@ -48,7 +48,6 @@
   - (4) 임시 단언으로 상황 여섯을 확인한 뒤 갈라진 길 · `runOnLoadThread` · `LoadThread` · `ScopedDisallowDiskIO` · 디스크 단언 전부를 한 커밋으로 지운다(사용자 결정 2026-12-30).
   - (5) 고를 수 있는 일: 로딩 화면이 PSO 를 기다리게 한다(`GameSceneSubsystem.cpp:81`).
 - `ComponentHandle` · `GameObjectHandle` 을 `REFLECT( Value )` 값 형식 등록으로 바꾸고 `Engine/World/Object/GameObject` 로 옮긴다(사용자 지시 2026-12-30). 보통의 `REFLECT` 구조체로 올리면 상태 해시에서 빠진다(`Component.cpp:227`).
-  - (1) 바이트 · 글 · 상태 해시를 고정하는 테스트를 먼저 둔다. (2) `ReflectValueOps` 함수 표를 만든다. (3) 생성기에 `Value` 키를 더한다.
   - (4) ~ (6) 헤더 이동 253 파일 · 전환 · 에디터를 한 묶음으로 한다. 병합 대기 갈래가 적을 때 시작한다. (7) 정리하고 벤치를 잰다. `TagID` 와 정체 표 두 줄은 2 차로 한다.
 - `Engine/World/Object` 폴더의 구조를 전면 개편한다(사용자 결정 2026-12-30, 설계 끝: `reports/plan-object.md`). 저장 · 네트워크 바이트는 바꾸지 않고, 틱 · 조회 벤치는 시작 전 값보다 느려지지 않는다.
   - (3) `GameObjectRegistry` 를 `GameObjectManager::State` 로 합친다. `NamingCpp.md` 두 줄이 바뀌므로 사용자 승인 뒤에만 한다.

@@ -450,8 +450,10 @@ namespace sw
         /** @brief `REFLECT( Interface )` — 상태 없는 계약. 데이터 멤버 · 기반이 있으면 생성 오류, 생성 코드는 `static_assert` 로 크기(vptr 하나)를 지킨다. */
         uint8 _bInterface : 1;
         /** @brief `REFLECT( DevReflect )` — 등록기 · 형식 정보를 개발 구성에서만 낸다(`CodeGenerator::emitTypeAutoRegister` 가 `#if !defined( SW_SHIPPING )` 로 감싼다). 배포 구성은 이 형식을 모른다. */
-        uint8                  _bDevReflect    : 1;
-        [[maybe_unused]] uint8 _reservedTraits : 2;
+        uint8 _bDevReflect : 1;
+        /** @brief `REFLECT( Value )` — 값 하나로 싣는 형식. 서술자에 함수 표(`withValueOps`)를 잇고 고정 배치 스키마는 내지 않는다. */
+        uint8                  _bValue         : 1;
+        [[maybe_unused]] uint8 _reservedTraits : 1;
 
         ParsedTypeInfo() noexcept;
 

@@ -11,6 +11,7 @@
 #include "Engine/Data/Asset/AssetManager.h"
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
 #include "Engine/World/Object/Component/AnimatedValue.h"
+#include "Engine/World/Object/Component/StateHashContext.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Object/GameObject/GameObjectManagerResolve.inl"
@@ -26,6 +27,7 @@
 #include "Foundation/Base/GameObjectHandle.h"
 #include "Foundation/Reflection/ReflectPropertyVisitor.h"
 #include "Foundation/Reflection/ReflectValueBinding.h"
+#include "Foundation/Reflection/ReflectValueOps.h"
 #include "Foundation/Reflection/ReflectedValue.h"
 
 namespace sw
@@ -100,6 +102,7 @@ namespace sw
             /**
              * @brief 잎 값 하나를 접습니다. 형식이 State 역할 밖이면 false 입니다(부르는 쪽이 멈춘다).
              * @details 내장 타입은 `ReflectBuiltins.xxx` 의 State 역할 · Layout 이 정한다(`StateIO::reflected` 와 같은 칸). Layout 이 none 인 State 타입만 손으로 접는다.
+             *          값 하나로 싣는 형식(`REFLECT( Value )`)은 자기 `hashState` 로 접는다.
              */
             static bool hashCombineLeaf( Hasher& inoutBuilder, const ReflectValueTypeInfo& facts, const void* pValue, const GameObjectManager* pManager )
             {
@@ -175,7 +178,11 @@ namespace sw
                     inoutBuilder.add( facts._pEnum->readValueFromMemory( pValue ) );
                     return true;
                 }
-                return false;
+                const ReflectValueOps* const pValueOps = facts.findValueOps();
+                if ( pValueOps == nullptr || pValueOps->_pHashState == nullptr ) // 해시 함수가 없는 값 형식은 조용히 빠지지 않고 부르는 쪽이 멈춘다
+                    return false;
+                pValueOps->_pHashState( inoutBuilder, pValue, StateHashContext{ pManager } );
+                return true;
             }
 
             /** @brief 값 형식이 낸 상태 코덱(`PropertyInfo::_pStateValue`)이 쓰는 바이트를 접습니다 — 상태 바이트가 같으면 해시도 같다. 코덱이 없으면 false 입니다. */
@@ -191,7 +198,7 @@ namespace sw
 
             [[noreturn]] static void stopForUnsupportedField( const TypeInfo& owner, const PropertyInfo& prop )
             {
-                FatalFormat::reportFatalError( "state field '%#::%#' (%#) cannot be folded into the state hash - use a builtin with the State role (ReflectBuiltins.xxx), an enum, a reflected struct, a value type "
+                FatalFormat::reportFatalError( "state field '%#::%#' (%#) cannot be folded into the state hash - use a builtin with the State role (ReflectBuiltins.xxx), an enum, a reflected struct, a REFLECT( Value ) type with hashState, a value type "
                                                "with its own state codec (StateIO::findStateValue) or a sequence of those, "
                                                "or keep the value out of RuntimeState and fold it in a hashCombineState override",
                                                owner._fullyQualifiedName.c_str(), prop._name.c_str(), prop._typeName.c_str() );

@@ -17,6 +17,7 @@
 #include "Core/Container/unordered_set.h"
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Delegate.h"
+#include "Core/Hash/Hash.h"
 #include "Core/Math/MatrixMath.h"
 #include "Core/Math/VectorMath.h"
 #include "Core/String/StringUtil.h"
@@ -485,6 +486,26 @@ namespace sw
         REFLECT_BODY();
     };
 
+    /** @brief 값 하나로 싣는 형식(`REFLECT( Value )`)입니다. 칸이 없으므로 구조체로 풀면 저장 글이 비고 해시에서 빠진다. 저장 글 `7` 과 사람용 글 `#7` 이 다르다. */
+    REFLECT( Value )
+    struct ValueTypeSubject
+    {
+        REFLECT_BODY();
+
+        int32 _number = 0;
+
+        string toText() const { return to_string( _number ); }
+        bool   assign( const string_view text ) { return StringUtil::parseInt( text, _number ); }
+        string toString() const
+        {
+            string text = "#";
+            text += to_string( _number );
+            return text;
+        }
+        void hashState( Hasher& inoutHasher, const StateHashContextBase& ) const { inoutHasher.add( _number ); }
+        bool operator==( const ValueTypeSubject& other ) const { return _number == other._number; }
+    };
+
     /** @brief 부모 사슬 · `isDerivedFrom` 샘플의 바탕입니다(`ReflectionTypeInfoTest`). 옛 테스트는 손으로 등록했다 — 지금은 코드젠이 등록한다. */
     REFLECT()
     struct DummyBase
@@ -600,8 +621,8 @@ namespace sw
         int32 _score = 50;
     };
 
-    /** @brief 타입 개명 호환 — 옛 정규 이름 `sw::LegacyRenameSubject` 로 `findType` 한다. */
-    REFLECT( Alias = LegacyRenameSubject )
+    /** @brief 타입 개명 호환 — 옛 정규 이름 `sw::LegacyRenameSubject` 로 `findType` 한다. 지운 필드 · 타입 이름을 생성 코드가 실제로 싣는지도 이 타입으로 본다. */
+    REFLECT( Alias = LegacyRenameSubject, RemovedField = "_mana, _stamina", RemovedType = "sw::RemovedRenameSubject" )
     struct RenameCompatSubject
     {
         REFLECT_BODY();

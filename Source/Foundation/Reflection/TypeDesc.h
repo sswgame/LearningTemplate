@@ -233,6 +233,7 @@ namespace sw
         AddComponentFunction    _pAddComponent{ nullptr };
         ReflectValidateFunction _pReadValidate{ nullptr }; ///< `REFLECT( ReadValidate )` — 배포에서도 도는 읽기 검사(스키마 결합형 · 세이브 읽기가 오류면 거절)
         const LayoutSchemaBase* _pLayoutSchema{ nullptr };
+        const ReflectValueOps*  _pValueOps{ nullptr }; ///< `REFLECT( Value )` — 값 하나로 싣는 형식의 함수 표(`ReflectValueOpsOf<T>::kOps`)
         const PropertyDesc*     _pProperty{ nullptr };
         const FunctionDesc*     _pMethod{ nullptr };
         const EventDesc*        _pEvent{ nullptr };
@@ -302,6 +303,12 @@ namespace sw
             copy._pLayoutSchema = pLayoutSchema;
             return copy;
         }
+        constexpr TypeDesc withValueOps( const ReflectValueOps* pValueOps ) const
+        {
+            TypeDesc copy   = *this;
+            copy._pValueOps = pValueOps;
+            return copy;
+        }
         template <size_t N>
         constexpr TypeDesc withProperties( const PropertyDesc ( &arrProperty )[N] ) const
         {
@@ -364,6 +371,22 @@ namespace sw
             TypeDesc copy    = *this;
             copy._ppAlias    = arrName;
             copy._aliasCount = static_cast<uint32>( N );
+            return copy;
+        }
+        template <size_t N>
+        constexpr TypeDesc withRemovedFieldNames( const utf8* const ( &arrName )[N] ) const
+        {
+            TypeDesc copy           = *this;
+            copy._ppRemovedField    = arrName;
+            copy._removedFieldCount = static_cast<uint32>( N );
+            return copy;
+        }
+        template <size_t N>
+        constexpr TypeDesc withRetiredTypeNames( const utf8* const ( &arrName )[N] ) const
+        {
+            TypeDesc copy              = *this;
+            copy._ppRetiredTypeName    = arrName;
+            copy._retiredTypeNameCount = static_cast<uint32>( N );
             return copy;
         }
 

@@ -19,6 +19,7 @@
 #include "Foundation/Base/GameObjectHandle.h"
 #include "Foundation/Reflection/IContainerWrapper.h"
 #include "Foundation/Reflection/PropertyMetadata.h"
+#include "Foundation/Reflection/ReflectValueOps.h"
 #include "Foundation/Reflection/ReflectedValue.h"
 #include "Foundation/Reflection/TypeInfo.h"
 #include "Foundation/Reflection/TypeRegistry.h"
@@ -173,7 +174,7 @@ namespace
             return true;
         }
         const TypeInfo* pType = registry.findType( typeName );
-        if ( pType != nullptr && pType->isPrimitive() == false )
+        if ( pType != nullptr && pType->isStruct() )
         {
             // 상태가 싣는 안쪽 칸(NoSave 가 아닌 칸) 가운데 바꿀 수 있는 첫 칸이다. 첫 칸이 바꿀 수 없는 형식이어도 구조체는 바뀐다.
             for ( const PropertyInfo& inner : pType->getProperties() )
@@ -182,6 +183,15 @@ namespace
                     return true;
             }
             return false;
+        }
+        // 값 하나로 싣는 형식(`REFLECT( Value )`)은 함수 표의 바이트 하나를 바꿔 읽힌다.
+        if ( pType != nullptr && pType->_pValueOps != nullptr )
+        {
+            vector<uint8> bytes;
+            pType->_pValueOps->_pWriteBinary( pValue, bytes );
+            bytes[0]      = static_cast<uint8>( bytes[0] ^ 1u );
+            size_t offset = 0;
+            return pType->_pValueOps->_pReadBinary( pValue, bytes.data(), bytes.size(), offset );
         }
         // 리플렉션 밖 값 형식(Countdown)은 자기 상태 코덱을 낸다. 해시가 그 바이트를 접으므로 코덱이 받는 바이트 하나를 바꿔 읽힌다.
         // 읽기가 받아도 다시 쓴 바이트가 같으면 값은 그대로라(초기화 전 객체가 머리만 읽는 코덱) 다음 바이트로 간다.
@@ -545,6 +555,23 @@ SW_TEST_CASE( StateHashTest, ObjectHandleFoldsTheTargetNameNotItsID )
     const uint64 missing     = foldComponentState( *pRecorded );
     SW_EXPECT_TRUE( missing != recordedEmpty );
     SW_EXPECT_TRUE( missing != foldComponentState( *pReplayed ) );
+}
+
+/**
+ * @brief [StateHashTest] 오브젝트 핸들 칸이 접히는 바이트는 적어 둔 기대값 그대로다 — 핸들을 싣는 길을 바꿔도 이미 기록한 리플레이의 해시가 맞는다
+ * @details 빈 핸들은 `0`, 매니저에 없는 대상은 `2`, 있는 대상은 `1` 뒤에 이름(길이 u32 와 소문자 글자)이다. 칸이 해시에서 빠지면 셋이 모두 씨앗 값이 된다.
+ */
+SW_TEST_CASE( StateHashTest, ObjectHandleFoldIsPinned )
+{
+    GameObjectManager             manager;
+    GameObject*                   pTarget = manager.createGameObject( hashed_string( "Pickup" ) );
+    StateHashHandleTestComponent* pHashed = static_cast<StateHashHandleTestComponent*>( manager.addComponentByName( manager.createGameObject( hashed_string( "Player" ) ), hashed_string( "sw::StateHashHandleTestComponent" ) ) );
+    SW_REQUIRE_TRUE( pTarget != nullptr && pHashed != nullptr );
+    SW_EXPECT_EQUAL( uint64{ 0xAF63BD4C8601B7DFull }, foldComponentState( *pHashed ) ); // {0}
+    pHashed->_targetObject = GameObjectHandle::make( pTarget->getObjectID() + 1000, 0 );
+    SW_EXPECT_EQUAL( uint64{ 0xAF63BF4C8601BB45ull }, foldComponentState( *pHashed ) ); // {2}
+    pHashed->_targetObject = pTarget->getHandle();
+    SW_EXPECT_EQUAL( uint64{ 0xCABE4D9BBC81166Eull }, foldComponentState( *pHashed ) ); // {1, 6, 0, 0, 0, 'p', 'i', 'c', 'k', 'u', 'p'}
 }
 
 /**

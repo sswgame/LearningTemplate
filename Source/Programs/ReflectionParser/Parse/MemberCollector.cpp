@@ -249,6 +249,12 @@ namespace sw
             const CXCursor declaration = clang_getTypeDeclaration( canonical );
             if ( CursorReader::isReflectedRecord( declaration ) )
             {
+                // 값 형식(`REFLECT( Value )`)은 풀어 실을 칸이 없다 — 핸들 줄(Layout none)처럼 표 밖이다. 칸의 형식은 다른 헤더에 있을 수 있어 선언 앞 표식을 읽는다(열거와 같은 길).
+                ParsedTypeInfo annotated;
+                vector<string> listUnknownToken; // 그 형식의 헤더를 수집할 때 알린다
+                sw::AnnotationLookup::apply( CursorReader::findPreviousSiblingMarker( declaration, annotation::kReflect ), annotated, listUnknownToken );
+                if ( annotated._bValue == SW_TRUE )
+                    return makeOutsideTableType( result );
                 result->_type               = ParsedPropertyInfo::LayoutType::ValueType::Reflect;
                 result->_fullyQualifiedName = CursorReader::makeFullyQualifiedName( declaration );
                 return result;
@@ -1123,6 +1129,8 @@ namespace sw
         if ( DeclarationValidator::validateBusBodyExport( *_pType, _bBusBody == SW_TRUE, _bExported == SW_TRUE, _pSession->_bModuleLocal ) == false )
             _bHasError = SW_TRUE;
         if ( DeclarationValidator::validateTickMode( *_pType ) == false )
+            _bHasError = SW_TRUE;
+        if ( DeclarationValidator::validateValueType( *_pType ) == false )
             _bHasError = SW_TRUE;
         if ( validateInterfaces() == false )
             _bHasError = SW_TRUE;

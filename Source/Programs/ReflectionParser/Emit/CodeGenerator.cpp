@@ -372,6 +372,11 @@ namespace sw
         // 값 형식의 상태 코덱을 묶는 칸이 있는 산출물만 `StateIO.h` 를 넣는다(공통 머리는 끌지 않는다).
         if ( hasStateValueProperty() )
             buffer.append( "#include \"Engine/Data/Serialization/Serializer/StateIO.h\"\n\n" );
+        // 값 형식의 함수 표(`REFLECT( Value )`)도 그런 타입이 있는 산출물만 넣는다.
+        const bool bValueType = ContainerUtil::containsIf( _header._listType, []( const ParsedTypeInfo& typeInfo )
+        { return typeInfo._bValue == SW_TRUE; } );
+        if ( bValueType )
+            buffer.append( "#include \"Foundation/Reflection/ReflectValueOps.h\"\n\n" );
         // 개발 메서드 표(`FUNCTION( TestCallable )`)가 있는 산출물만 서명 키 틀을 넣는다.
         const bool bDevMethod = ContainerUtil::containsIf( _header._listType, []( const ParsedTypeInfo& typeInfo )
         { return typeInfo._listDevMethod.empty() == false; } );
@@ -766,6 +771,9 @@ namespace sw
             emit.linef( "static constexpr ::sw::ReflectValidateFunction kReadValidate = %#;", makeValidateLambda( typeInfo._readValidate ) );
             listPart.push_back( CodeGeneratorInternal::makeCall( "withReadValidate", "kReadValidate" ) );
         }
+        // 값 하나로 싣는 형식은 함수 표를 잇는다. 표가 있는 형식은 런타임이 구조체로 풀지 않는다(`TypeInfo::isStruct`).
+        if ( typeInfo._bValue == SW_TRUE )
+            listPart.push_back( CodeGeneratorInternal::makeCall( "withValueOps", "&::sw::ReflectValueOpsOf<Self>::kOps" ) );
         const auto addTextTable = [&emit, &listPart]( const utf8* pTableName, const utf8* pWith, const vector<string>& listText )
         {
             if ( listText.empty() )

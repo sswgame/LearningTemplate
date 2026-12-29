@@ -23,7 +23,7 @@ namespace sw
     {
         /**
          * @brief 값 하나를 쓰고 읽을 처리기 · 형식입니다(바이너리 · 텍스트 · JSON · XML 이 함께 쓴다). 묶음(`ReflectValueBinding`)이 있으면 이름 조회 없이, 없으면 이름으로 찾는다.
-         * @details 순서는 어느 형식이나 같다 — 처리기, 열거형, 구조체, 텍스트 처리기. 이름으로 찾는 길은 열거형 · 구조체를 처리기가 없을 때만(그때) 찾는다.
+         * @details 순서는 어느 형식이나 같다 — 처리기, 열거형, 구조체, 값 형식의 함수 표(`REFLECT( Value )`), 텍스트 처리기. 이름으로 찾는 길은 열거형 · 구조체 · 함수 표를 처리기가 없을 때만(그때) 찾는다.
          *          `findValueCodecs` 로만 만든다(내장형 칸은 그것이 채운다).
          */
         struct SW_API ValueCodecs // NOLINT(cppcoreguidelines-pro-type-member-init): `_builtinIndex` 의 형식은 이 머리에서 앞 선언뿐이라 `kNone` 을 적을 수 없다 — `findValueCodecs` 가 늘 채운다
@@ -34,7 +34,7 @@ namespace sw
             const TypeInfo*     _pType{ nullptr }; ///< 묶음의 사실(이름으로 찾는 길이면 `findStructType` 이 그때 찾는다)
             ReflectBuiltinIndex _builtinIndex;     ///< 내장형이면 처리기는 문맥의 색인 배열에서 고른다(아니면 kNone)
             bool                _bByName{ false }; ///< 묶음 없이 이름으로 찾는 길.
-            /** @brief 값 형식이 낸 상태 코덱입니다(묶음의 칸, `StateIO::findStateValue`). 처리기 · 열거형 · 구조체가 없을 때 쓴다 — 바이너리는 크기 블록 안의 코덱 바이트, 글은 그 16 진이다. */
+            /** @brief 반사하지 않는 형식이 낸 상태 코덱입니다(묶음의 칸, `StateIO::findStateValue`). 처리기 · 열거형 · 구조체 · 함수 표가 없을 때 쓴다 — 바이너리는 크기 블록 안의 코덱 바이트, 글은 그 16 진이다. */
             void ( *_pStateValue )( StateIOBase& io, void* pValue ){ nullptr };
 
             const SerializeContext::BinaryWriteFunction* findBinaryWriter( const SerializeContext& context ) const;
@@ -45,9 +45,11 @@ namespace sw
             const hashed_string& getHandlerName() const;
             /** @brief 열거형 정보입니다. 이름으로 찾는 길이면 지금 레지스트리에서 찾습니다. */
             const EnumInfo* findEnum( const SerializeContext& context ) const;
-            /** @brief 구조체(원시 형식이 아닌) 정보입니다. 아니면 nullptr 입니다. */
+            /** @brief 구조체(`TypeInfo::isStruct`) 정보입니다. 아니면 nullptr 입니다. */
             const TypeInfo* findStructType( const SerializeContext& context ) const;
-            /** @brief 글로 쓰고 읽을 갈래(텍스트 처리기 짝 · 열거형 · 구조체)가 있으면 true 입니다. `hasBinaryValueCodec` · `canCarryValueType` 이 함께 본다. */
+            /** @brief 값 형식(`REFLECT( Value )`)의 함수 표입니다. 아니면 nullptr 입니다. 문맥이 덮은 처리기(오브젝트 문맥의 핸들)가 이 표보다 먼저다. */
+            const ReflectValueOps* findValueOps( const SerializeContext& context ) const;
+            /** @brief 글로 쓰고 읽을 갈래(텍스트 처리기 짝 · 열거형 · 구조체 · 값 형식)가 있으면 true 입니다. `hasBinaryValueCodec` · `canCarryValueType` 이 함께 본다. */
             bool hasTextCodec( const SerializeContext& context ) const;
         };
         /** @brief @p typeName 값의 처리기 · 형식을 고릅니다. @p pBinding 은 그 이름에 묶은 사실이고 없으면(nullptr) 이름으로 찾습니다. */
@@ -60,7 +62,7 @@ namespace sw
          * @details enum 은 열거자 정체성으로 적는다. 값이 아니라 열거자 이름의 해시(uint32)를 적고, 비트플래그는 켜진 이름의 수(uint32)와 그 해시들을
          *          (해시 오름차순이므로 같은 값이면 같은 바이트다) 적는다. 이름이 없는 값이나 이름이 덮지 못한 비트는 해시 위치에 0 을 두고 int64 값을 이어 붙인다.
          *          XML 과 JSON 이 이름을 적는 것과 같은 규칙이라, 열거자 순서를 바꾸거나 사이에 넣어도 저장된 뜻이 그대로다.
-         * @return 바이너리 처리기 · 열거형 · 구조체 · 텍스트 처리기 어디에도 없는 타입이면(`hasBinaryValueCodec` 이 거짓) 아무 바이트도 쓰지 않고 false 입니다.
+         * @return 바이너리 처리기 · 열거형 · 구조체 · 값 형식 · 텍스트 처리기 어디에도 없는 타입이면(`hasBinaryValueCodec` 이 거짓) 아무 바이트도 쓰지 않고 false 입니다.
          *         구조체 안의 값이 실패해도 false 입니다.
          * @param pBinding @p typeName 에 묶은 사실(프로퍼티 · 컨테이너 원소 · 키)입니다. nullptr 이면 이름으로 찾습니다.
          */
@@ -77,7 +79,7 @@ namespace sw
          * @details 모르는 열거자 이름(`Removed` 없이 지웠거나 `ValueAlias` 없이 이름을 바꾼 경우)이면 그 필드는 현재 값을 유지하고 false 를 반환한다. XML 의 모르는 이름과 같다.
          *          바이트는 끝까지 읽었으므로 부른 쪽이 다음 필드로 갈 수 있다(경고는 enum 과 이름마다 한 번이다).
          *          열거형의 끝 표식(`Count`) 이상인 값도 같은 필드 실패다(`EnumInfo::isEndMarker`). 읽기 실패 되돌리기 문맥만 받는다.
-         *          바이너리 처리기 · 열거형 · 구조체 · 텍스트 처리기 어디에도 없는 타입이면 바이트를 건너뛰지 않고 false 를 반환한다.
+         *          바이너리 처리기 · 열거형 · 구조체 · 값 형식 · 텍스트 처리기 어디에도 없는 타입이면 바이트를 건너뛰지 않고 false 를 반환한다.
          *          여기서는 알리지 않는다. 엄격 읽기는 실패로, 소프트 읽기는 orphan 으로 부른 쪽이 다룬다(프로세스 정적 "한 번만" 로그는 테스트 순서에 따라 결과가 달라진다).
          * @return 위의 실패는 모두 `FieldFailed` 입니다. 값 구조체 안에 객체째 실패여야 할 것(저작 파일의 금지된 필드, 되돌리지 못한 필드)이 있으면
          *         `ObjectRejected` 입니다(`BinarySerializer::readNested`) — 부른 쪽이 그 필드만 넘기면 안의 금지된 필드가 orphan 으로 넘어간다.
@@ -123,7 +125,7 @@ namespace sw
          */
         [[nodiscard]] SW_API static bool allowsTextField( string_view text );
 
-        /** @brief 값 타입 하나를 세 형식이 모두 실어 나를 수 있으면 true 입니다(텍스트 핸들러, enum, 리플렉션 구조체). */
+        /** @brief 값 타입 하나를 세 형식이 모두 실어 나를 수 있으면 true 입니다(텍스트 핸들러, enum, 리플렉션 구조체, 값 형식). */
         SW_API static bool canCarryValueType( const hashed_string& typeName, const SerializeContext& context );
 
         /**

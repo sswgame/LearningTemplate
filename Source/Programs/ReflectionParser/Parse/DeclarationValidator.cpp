@@ -106,6 +106,22 @@ namespace sw
         return false;
     }
 
+    bool DeclarationValidator::validateValueType( const ParsedTypeInfo& type )
+    {
+        if ( type._bValue == SW_FALSE )
+            return true;
+        const bool bNeverCarried = type._bAbstract == SW_TRUE || type._bStatic == SW_TRUE || type._bInterface == SW_TRUE || type._bDevReflect == SW_TRUE;
+        const bool bHasParts     = type._baseCount != 0 || type._listProperty.empty() == false || type._listEvent.empty() == false || type._listInterfaceExport.empty() == false;
+        const bool bReadAsParts  = bHasParts || type._readValidate.empty() == false || type._versionName.empty() == false || type._version != 0;
+        if ( bNeverCarried == false && bReadAsParts == false )
+            return true;
+        SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORValueTypeHasParts", type._site,
+                                "REFLECT( Value ) '%#' 는 값 하나로 싣는다 - 기반 · PROPERTY 칸(단독 NoSave 제외) · 이벤트 · ReadValidate · Version 과 Abstract · Static · Interface · DevReflect 를 함께 쓸 수 없다. "
+                                "칸으로 풀어 실을 형식이면 Value 를 지운다.",
+                                type._fullyQualifiedName );
+        return false;
+    }
+
     bool DeclarationValidator::validateMemberFunctions( ParsedTypeInfo& type, const vector<ParsedMethodSignature>& listMethodSignature )
     {
         bool bValid = true;

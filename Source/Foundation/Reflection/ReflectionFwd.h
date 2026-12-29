@@ -1,6 +1,6 @@
 /**
  * @file ReflectionFwd.h
- * @brief 리플렉션 표 형식(`TypeInfo` · `PropertyInfo` · `EnumInfo` · `FunctionInfo` · `EventInfo` · `TypeRegistry`)의 이름만 알리는 전방 선언 헤더입니다. Engine 형식이 물려받는 빈 바탕 둘과
+ * @brief 리플렉션 표 형식(`TypeInfo` · `PropertyInfo` · `EnumInfo` · `FunctionInfo` · `EventInfo` · `TypeRegistry`)의 이름만 알리는 전방 선언 헤더입니다. Engine 형식이 물려받는 빈 바탕 셋과
  *        타입 플래그 비트(`TypeDescFlag`)도 둡니다.
  * @details 이 형식을 포인터 · 참조로만 받는 헤더가 `TypeRegistry.h` · `TypeInfo.h`(EnumInfo · FunctionInfo · PropertyInfo 묶음)를 끌어오지 않게 한다(언리얼의 `*Fwd.h` 와 같은 자리,
  *          docs/agents/CppStyle.md Includes and layers). 멤버를 읽거나 레지스트리를 부르는 파일은 정의 헤더를 직접 include 한다.
@@ -50,7 +50,8 @@ namespace sw
     class TypeRegistry;
     struct TypeDesc;
     struct EnumInfoDesc;
-    class PropertyName; // 정의는 ReflectionMacros.h
+    struct ReflectValueOps; // 정의는 ReflectValueOps.h
+    class PropertyName;     // 정의는 ReflectionMacros.h
 
     template <typename TDesc>
     struct DescAutoRegister;
@@ -77,6 +78,11 @@ namespace sw
 
     /** @brief 칸 배치 스키마(Engine `LayoutSchema`)의 빈 바탕입니다. `TypeInfo` 가 이 포인터로 들고 Engine 이 `LayoutSchema` 로 되돌려 읽습니다. */
     struct LayoutSchemaBase
+    {
+    };
+
+    /** @brief 값 형식의 상태 해시 함수가 받는 문맥(Engine `StateHashContext`)의 빈 바탕입니다. 핸들은 가리키는 오브젝트의 이름으로 접는데 반사 몸통은 오브젝트 매니저를 모릅니다. */
+    struct StateHashContextBase
     {
     };
 } // namespace sw

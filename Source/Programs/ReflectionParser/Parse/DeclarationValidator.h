@@ -112,6 +112,13 @@ namespace sw
         [[nodiscard]] static bool validateTickMode( const ParsedTypeInfo& type );
 
         /**
+         * @brief `REFLECT( Value )` 형식에 값 하나와 어긋나는 선언이 없는지 봅니다. 있으면 알리고 false 입니다.
+         * @details 값 형식은 칸으로 풀지 않으므로 칸 · 기반 · 읽기 검사 · 저장 판을 적어도 아무도 읽지 않는다. 만들지 않는 형식(Abstract · Static · Interface)과 배포가 모르는 형식(DevReflect)은 실을 값이 없다.
+         *          빠진 멤버(`toText` …)와 바이트로 실을 수 없는 배치는 생성 코드의 `ReflectValueOpsOf` 가 컴파일에서 막는다.
+         */
+        [[nodiscard]] static bool validateValueType( const ParsedTypeInfo& type );
+
+        /**
          * @brief 멤버에 붙은 애노테이션이 REFLECT 타입 안에 있는지 봅니다. 아니면 알리고 false 입니다.
          * @param pMacroName 멤버 쪽 매크로 이름(오류 메시지용)
          */
