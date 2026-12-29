@@ -1761,7 +1761,8 @@ namespace sw
         RenderConvergenceSample sample{};
         sample._stillFrameCount      = mainView._stillFrameCount;
         sample._exposureErrorEv      = mainView._exposureErrorEv;
-        sample._exposureAdaptationEv = mainView._exposureAdaptationEv;
+        sample._exposureAdaptationEv = mainView._exposureAdaptationEv.value_or( 0.0f );
+        sample._bExposureAdaptation  = mainView._exposureAdaptationEv.has_value() ? SW_TRUE : SW_FALSE;
         sample._giAccumulatedFrames  = _state._probeUpdater.getAccumulatedFrames();
         sample._giError              = _state._probeUpdater.getError();
         sample._bAutoExposure        = mainView._autoExposureHistory.isWritten() ? SW_TRUE : SW_FALSE;

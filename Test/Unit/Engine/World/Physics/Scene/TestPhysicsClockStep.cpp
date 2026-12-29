@@ -3,8 +3,10 @@
 
 #include "Core/Container/vector.h"
 #include "Core/String/Name/hashed_string.h"
+#include "Core/Subsystem/SubsystemSimulationRestoreContext.h"
 
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
+#include "Engine/Data/Serialization/Serializer/StateIO.h"
 #include "Engine/World/Object/Component/Component.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectEvents.h"
@@ -98,6 +100,30 @@ using namespace sw;
 
 namespace
 {
+    /** @brief `ScenePhysicsSubsystem::writeSimulationState` 의 바이트 배치입니다(틀린 키를 만들 때 쓴다). */
+    struct PhysicsSimulationStateLayout
+    {
+        float32         _accumulator{ 0.0f };
+        uint64          _stepCount{ 0 };
+        vector<uint16>  _listClock;
+        vector<float32> _listClockAccumulator;
+        vector<uint8>   _bytes3D;
+        vector<uint8>   _componentSteps;
+        vector<uint8>   _componentInputs;
+
+        SW_DECLARE_STATE_IO()
+        {
+            io.value( _accumulator );
+            io.value( _stepCount );
+            io.list( _listClock );
+            io.list( _listClockAccumulator );
+            io.value( _bytes3D );
+            io.value( _componentSteps );
+            io.value( _componentInputs );
+            io.end();
+        }
+    };
+
     /** @brief 사용자 값 하나의 바디에만 시간이 흐르게 고릅니다. */
     class SingleBodyStepFilter final : public IPhysicsStepFilter
     {
@@ -563,6 +589,41 @@ SW_TEST_CASE( PhysicsClockStepTest, PartialSteps2DKeepStandingBodiesAndAdvanceSt
     SW_REQUIRE_TRUE( pMixed->tryGetBodyTransform( fast, position, angle ) );
     SW_EXPECT_NEAR( expectedPosition._x, position._x, kTolerance );
     SW_EXPECT_NEAR( expectedPosition._y, position._y, kTolerance );
+}
+
+/** @brief [PhysicsClockStepTest] 시계 누적기 하나가 틀린 리플레이 키는 거절하고 세계 누적기 · 스텝 수도 바꾸지 않는다 */
+SW_TEST_CASE( PhysicsClockStepTest, RejectedRestoreLeavesTheClockUnchanged )
+{
+    GameObjectManager      manager;
+    ScenePhysicsSubsystem& physics = manager.getSubsystem<ScenePhysicsSubsystem>();
+    vector<uint8>          original;
+    SW_REQUIRE_TRUE( physics.writeSimulationState( original ) );
+
+    PhysicsSimulationStateLayout layout;
+    Archive                      archive( original.data(), original.size() );
+    SW_REQUIRE_TRUE( layout.readState( archive ) );
+    layout._accumulator          = 0.004f;
+    layout._stepCount            = 7;
+    layout._listClock            = { 1 };
+    layout._listClockAccumulator = { -1.0f }; // 음수는 누적기가 받지 않는다
+    vector<uint8> broken;
+    SW_REQUIRE_TRUE( StateIO::writeBytes( layout, broken ) );
+
+    const unordered_map<uint64, uint64>     mapObjectID;
+    const SubsystemSimulationRestoreContext context{ mapObjectID };
+    SW_EXPECT_LOG( "ScenePhysicsSubsystem.SimulationStateUnread" );
+    SW_EXPECT_FALSE( physics.restoreSimulationState( span<const uint8>{ broken.data(), broken.size() }, context ) );
+    vector<uint8> after;
+    SW_REQUIRE_TRUE( physics.writeSimulationState( after ) );
+    SW_EXPECT_TRUE( after == original );
+
+    // 같은 배치에 값만 맞추면 받는다 — 위의 거절이 배치가 어긋나서가 아니다.
+    layout._listClockAccumulator = { 0.002f };
+    vector<uint8> valid;
+    SW_REQUIRE_TRUE( StateIO::writeBytes( layout, valid ) );
+    SW_EXPECT_TRUE( physics.restoreSimulationState( span<const uint8>{ valid.data(), valid.size() }, context ) );
+    SW_REQUIRE_TRUE( physics.writeSimulationState( after ) );
+    SW_EXPECT_TRUE( after == valid );
 }
 
 SW_TEST_FILE_END()

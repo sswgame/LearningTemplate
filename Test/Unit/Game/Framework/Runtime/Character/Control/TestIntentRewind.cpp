@@ -17,6 +17,9 @@
 #include "Engine/Base/Module/ModuleRegistrationHostSubsystem.h"
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Base/Subsystem/GameTimeScaleSubsystem.h"
+#include "Engine/Platform/Input/InputSubsystem.h"
+#include "Engine/Platform/Input/Map/InputMap.h"
+#include "Engine/Platform/Input/RawInputEvent.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
@@ -45,6 +48,8 @@
 #include "Game/Framework/Runtime/Instance/GameInstance.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Platform/Input/InputSubsystemTestAccess.h"
+#include "Unit/Engine/Platform/Input/InputTestUtil.h"
 #include "Unit/Engine/World/Replay/ReplayFileTestAccess.h"
 #include "Unit/Game/Framework/Runtime/Base/Save/Local/ImmediateLocalStore.h"
 #include "Unit/Game/Framework/Runtime/Base/Subsystem/ScopedGameScope.h"
@@ -592,6 +597,48 @@ SW_TEST_CASE( IntentRewindTest, ReplaySessionPlaysSeeksAndReleasesThePause )
     pControl = ControlSystem::find( *pManager );
     SW_REQUIRE_NOT_NULL( pControl );
     SW_EXPECT_EQUAL( kTickCount, pControl->getTick() );
+}
+
+/**
+ * @brief [IntentRewindTest] 기록 세션이 트는 동안에는 틱 밖 호스트 프레임에도 폰 없이 액션을 읽는 쪽(`wasLiveActionTriggered`)이 실제 입력을 받지 못한다
+ */
+SW_TEST_CASE( IntentRewindTest, LiveActionIsNotReadWhileAReplayPlays )
+{
+    GameTimeScaleSubsystem timeScale;
+    InputSubsystem         input;
+    SW_REQUIRE_TRUE( InputSubsystemTestAccess::initialize( input, sw::test::InputTestUtil::makeSettings() ) );
+    const hashed_string action{ "OpenOrders" };
+    input.getInputMap().bind( action, Key::E, ActionTrigger::Pressed, hashed_string( "Gameplay" ) );
+    SubsystemCollection scope;
+    SceneSubsystem&     sceneManager = scope.emplaceSubsystem<SceneSubsystem>();
+    SW_REQUIRE_TRUE( sceneManager.initializeSubsystem() == SubsystemInitResult::Succeeded );
+    SW_REQUIRE_TRUE( scope.registerBorrowed( &timeScale ) );
+    SW_REQUIRE_TRUE( scope.registerBorrowed( &input ) );
+    const game::ScopedGameScope scoped{ scope };
+    GameObjectManager* const    pManager = openRewindScene( sceneManager, 8 );
+    SW_REQUIRE_NOT_NULL( pManager );
+
+    MemoryLocalStoreBackend database;
+    RewindTestGame          instance{ database };
+    ReplaySubsystem         replay{ GameInstanceTestAccess::getStateHost( instance ), instance.getSubsystem<GameSceneSubsystem>() };
+    SW_REQUIRE_TRUE( scope.registerBorrowed( &replay ) );
+    SW_REQUIRE_TRUE( replay.startRecording( 4 ).has_value() );
+    replay.update( GameSeconds{ 1.0f / 60.0f } );
+    pManager->update( GameSeconds{ 1.0f / 60.0f } );
+    expected<ReplayFile> finished = replay.finishRecording();
+    SW_REQUIRE_TRUE( finished.has_value() );
+
+    SW_REQUIRE_TRUE( input.postRawEvent( RawInputEvent::makeKeyDown( Key::E ) ) );
+    input.beginFrame( RealSeconds{ 1.0f / 60.0f } );
+    SW_EXPECT_TRUE( ControlSystem::wasLiveActionTriggered( *pManager, action ) );
+    SW_REQUIRE_TRUE( replay.startPlayback( *finished ).has_value() );
+    SW_EXPECT_FALSE( ControlSystem::wasLiveActionTriggered( *pManager, action ) );
+    replay.stopPlayback();
+    SW_EXPECT_TRUE( ControlSystem::wasLiveActionTriggered( *pManager, action ) );
+
+    input.endFrame();
+    scope.unregisterBorrowed<ReplaySubsystem>(); // 컬렉션이 먼저 선언돼 객체보다 오래 산다
+    InputSubsystemTestAccess::shutdown( input );
 }
 
 /**

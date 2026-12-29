@@ -53,7 +53,7 @@
 - `Engine/World/Object` 폴더의 구조를 전면 개편한다(사용자 결정 2026-12-30, 설계 끝: `reports/plan-object.md`). 저장 · 네트워크 바이트는 바꾸지 않고, 틱 · 조회 벤치는 시작 전 값보다 느려지지 않는다.
   - (3) `GameObjectRegistry` 를 `GameObjectManager::State` 로 합친다. `NamingCpp.md` 두 줄이 바뀌므로 사용자 승인 뒤에만 한다.
   - (7) 폴더 세 단을 두 단으로 줄인다(include 866 파일). 다른 갈래가 거의 없을 때 한 번에 하고 핸들 이동과 함께 한다.
-- `w-splitengine` 이 고친 결함 셋에 회귀 테스트를 더한다(`reports/w-splitengine.md`): 클립을 기다리다 풀로 돌아간 애니메이터가 빈 상태 이름을 틀던 것, 물리 시계를 되돌릴 때 지면 누적기만 바뀌던 것, DX12 에서 놓인 텍스처의 전송 시리얼 칸이 남던 것.
+- DX12 에서 놓인 텍스처의 전송 시리얼 칸이 남던 결함(`656213aff9a`)에 회귀 테스트가 없다: 증상이 내부 표뿐이라 장치 없이 `D3D12RHIDevice` 를 세우는 창구가 먼저다(`reports/w-nexttests.md` 남긴 것 2).
 - 컴포넌트를 손으로 등록하는 목록 일곱이 남았다(자리와 까닭은 `reports/w-complist.md` 「남긴 것」). 에미터 · 내비게이션 · 리스너는 자동 등록으로 옮겼다. 어댑터 객체 둘: `IAnimationLODClient`(`PROPERTY( Interface )` 포트로 바꾸면 옮길 수 있다) · `INavGeometrySource`(등록 순서가 우선순위다). 바로 등록하는 목록 다섯: `AnimationSubsystem::registerMesh` · `ScenePhysicsSubsystem::registerComponent` · `registerCollider2D`(순서가 바뀌면 물리 결정성을 봐야 한다) · `UIWidgetComponentSubsystem::registerComponent` · `GameFeatureComponentSubsystem::addReceiver`.
 - 단일화 묶음에서 합치지 않고 남긴 세 곳을 다시 본다(`reports/w-unify.md` 「남긴 것」): 명령 기록 넷 판의 `startGame` 에서 판을 다시 여는 몇 줄(여는 함수가 판마다 다르다) · 문서 패널 위임을 옮기지 못한 패널 8 개(모델 API 가 다르거나 문서 글이 모델 밖 값에 달렸다) · 카드 간격 둘(손패 1.2 m, 갈림길 1.1 m — 맞추면 그림이 바뀐다).
 - 개발 도구만 부르는 런타임 공개 함수 1,284 개를 도구로 옮긴다(사용자 지적 2026-12-29: 테스트 · 개발 도구만 부르는 함수는 런타임 클래스에 두지 않는다. `REFLECT( DevReflect )` 나 DevTools 모듈로 옮긴다). w-public 이 옮긴 것은 23 개다. 나머지는 비공개 값을 읽거나 도구 여러 파일이 써서 남겼다(`reports/w-public.md` 「버린 가설」 · 「남긴 것」 2). 게임 기능인데 아직 쓰는 게임이 없어 테스트만 부르는 함수는 남긴다(사용자 결정 2026-12-29).
@@ -162,8 +162,6 @@
 - 서버 목록 화면(`ServerBrowserScreen`)과 핑 휠을 여는 시나리오를 만든다(`reports/w-diagui.md` — 뷰모델을 정본으로 모은 뒤 이 두 화면만 돌린 적이 없다).
 - Debug 앱에서 렌더 스레드를 세우고 풀 때 `ThreadRole` 단언이 나지 않는지 본다(`reports/w-simplserver.md`). 운영 서버의 금칙어 파일이 UTF-8 인지 확인한다 — CP949 면 이제 채팅 서버가 서지 않는다.
 - Linux-Fuzz 프리셋에서 `Test/Integration/Fuzz/FuzzJSONDocument.cpp` 를 짓고(Windows 는 구문 검사만 했다), 빈 `Tools` 에서 `setup --install` 을 돌려 `extracted_archive` 로 모은 압축 풀기를 본다(`reports/w-simpldata.md`).
-- 좌우 Shift · Ctrl · Alt 의 조합 키 판정과 가상 조이스틱, 연령 등급 화면의 숫자판(취소 · 틀린 PIN)에 회귀 테스트를 만든다(`reports/w-simplwatch.md` — 정리한 뒤 이 셋을 부르는 테스트를 찾지 못했다).
-- 폰 없이 입력을 읽는 6 곳(주문서 · 윈치 갈고리 · 직업 · 표식 · 동행 신호 · 허브 가방)이 UI 가 입력을 먹었을 때 · 모달 화면이 열렸을 때 · 리플레이를 트는 동안 나가지 않는 것을 `ControlSystem::wasLiveActionTriggered` 의 단위 테스트로 단언한다(`reports/w-simplui.md`). 나가야 할 때 나가는 쪽은 시나리오가 통과했다(`66713151bc2`).
 - 접속한 허브에서 I 가 가방을 열고 L 이 가까운 바닥 아이템을 줍는지 화면으로 본다(`reports/w-bagclient.md`, 단위 테스트는 통과했다. 그 단계가 있는 시나리오가 없다). 앞 빌드의 서버 · 클라이언트와는 접속되지 않는다(둘 다 새로 짓는다).
 - 가라앉은 사원의 늑대 몸을 화면으로 본다(`reports/w-temple.md`): 방향(+Z 를 앞으로 보았다) · 크기 · 걷기 섞임. `sunken_shrine_slice` 에는 사진 단계가 없다.
 - Blender 애드온을 Blender 안에서 한 번 돌린다(`reports/w-convention.md`): 모듈 파일과 이름이 snake_case 로 바뀐 뒤 bpy 를 쓰지 않는 모듈만 불러 봤다.

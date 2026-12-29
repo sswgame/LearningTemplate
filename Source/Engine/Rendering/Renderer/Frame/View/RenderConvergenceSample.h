@@ -29,8 +29,9 @@ namespace sw
         uint32  _stillFrameCount{ 0 };    ///< 이어진 정지 프레임 수(TAA 기록이 쌓인 프레임)
         float32 _exposureErrorEv{ 0.0f }; ///< 노출 적응의 남은 오차 상한(EV). 자동 노출을 쓰지 않으면 0
         /// 되읽은 노출 적응의 지금 EV 와 목표 EV 의 차(절댓값, EV — `FrameAutoExposure` 가 GPU 기록을 몇 프레임 늦게 읽는다). 기록을 버린 뒤에도 장면 밝기가 바뀌면 다시 커진다.
-        /// 자동 노출을 쓰지 않거나 아직 읽은 값이 없으면 0
+        /// `_bExposureAdaptation` 이 꺼져 있으면 값이 아니다. 자동 노출을 걸지 않는 뷰는 0
         float32 _exposureAdaptationEv{ 0.0f };
+        uint8   _bExposureAdaptation{ SW_FALSE };   ///< 지금 노출 기록에서 잰 값이 있다 — 기록을 버린 뒤 다시 되읽기 전과 올린 표본이 없을 때는 꺼진다
         uint32  _giAccumulatedFrames{ 0 };          ///< 실시간 프로브 GI 기록이 지금 입력에 수렴한 프레임 수(`RealtimeProbeAccumulation`) — 정착 조건의 진척. 실시간 볼륨이 없으면 0
         float32 _giError{ 0.0f };                   ///< 실시간 프로브 GI 기록에 남은 옛 값의 몫(0 이면 다 바뀌었다). 실시간 볼륨이 없으면 0
         uint32  _cameraStillFrameCount{ 0 };        ///< 카메라만 서 있던 이어진 프레임 수(TAA 기록이 쌓인 프레임 — 물체 움직임은 보지 않는다). 시간 누적을 쌓는 뷰들 가운데 가장 짧은 것

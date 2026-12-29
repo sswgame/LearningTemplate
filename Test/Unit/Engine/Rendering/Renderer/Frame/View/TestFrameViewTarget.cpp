@@ -220,6 +220,33 @@ SW_TEST_CASE( FrameViewTargetTest, InstantExposureResetsOnlyExposureHistory )
 }
 
 /**
+ * @brief [FrameViewTargetTest] 되읽은 노출 적응 차는 노출 기록을 버리면(컷 · 즉시 노출) 다시 잴 때까지 값이 없고, 기록을 잇는 프레임에는 남는다
+ * @details 변이: 버릴 때 값을 남기면 컷 뒤의 `<WaitUntil watch="Render.ExposureAdaptation" atMost>` 가 버리기 전 값으로 바로 참이 된다.
+ */
+SW_TEST_CASE( FrameViewTargetTest, ExposureAdaptationHasNoValueAfterAHistoryReset )
+{
+    FrameViewTarget view;
+    view.beginViewHistory();
+    SW_EXPECT_FALSE( view._exposureAdaptationEv.has_value() ); // 아직 잰 적이 없다
+    view._autoExposureHistory.markWritten();
+    view._exposureAdaptationEv = 0.0f; // 되읽었다
+    view.beginViewHistory();
+    SW_EXPECT_TRUE( view._exposureAdaptationEv.has_value() );
+
+    view._autoExposureHistory.markWritten();
+    view._settings._bCut = SW_TRUE;
+    view.beginViewHistory();
+    SW_EXPECT_FALSE( view._exposureAdaptationEv.has_value() );
+
+    view._autoExposureHistory.markWritten();
+    view._settings._bCut             = SW_FALSE;
+    view._exposureAdaptationEv       = 0.0f;
+    view._settings._bInstantExposure = SW_TRUE; // 렌더 정착 사진의 패킷은 노출 기록만 버린다
+    view.beginViewHistory();
+    SW_EXPECT_FALSE( view._exposureAdaptationEv.has_value() );
+}
+
+/**
  * @brief [FrameViewTargetTest] 새로 세운 뷰 대상(시나리오 시작 프레임의 `FrameRenderer::resetViewTargets`)은 첫 프레임에 기록이 없고 정지 프레임도 0 부터 센다
  * @details 시작 전 프레임 수가 실행마다 달라도 사진이 같으려면 시작 프레임의 뷰 상태가 늘 같아야 한다. 변이: 새 뷰 대상의 `_bHasHistory` 를 세우면 첫 단언이 진다.
  */
