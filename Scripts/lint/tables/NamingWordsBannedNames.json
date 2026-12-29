@@ -9800,6 +9800,7 @@
     "MutexReentryGuard": "ScopedMutexHookReentry — 규칙 75 행",
     "RealtimeSection": "ScopedRealtimeSection — 규칙 75 행",
     "SampleStatistics": "SampleStats — UE `FCookStats`",
+    "NearestTracker": "NearestList<값, 1, NearestTie> — 칸 수만 다른 같은 일",
     "OverdrawStatistics": "OverdrawStats — UE `FCookStats`",
     "backOffToUTF8CharacterStart": "floorToUTF8Boundary — 저장소 안 중복 낱말",
     "assumeHeld": "assertHeld — `absl::Mutex::AssertHeld`, Chromium `AssertAcquired`",

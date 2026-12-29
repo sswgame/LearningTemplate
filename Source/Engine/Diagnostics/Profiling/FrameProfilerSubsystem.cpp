@@ -2,9 +2,9 @@
 
 #include "Engine/Diagnostics/Profiling/FrameProfilerSubsystem.h"
 
-#include "Core/Algorithm/SampleStats.h"
 #include "Core/Base/Constants.h"
 #include "Core/Base/StdHeaders.h"
+#include "Core/Diagnostics/SampleStats.h"
 #include "Core/Log/LogOnce.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/BitUtil.h"

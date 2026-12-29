@@ -1,8 +1,8 @@
 // SampleStats — 최근접 순위 백분위: 1 부터 세고 올림하며, 빈 표본 · 0 · 100 넘는 백분위를 한 규칙으로 다룬다.
 #include "pch.h"
 
-#include "Core/Algorithm/SampleStats.h"
 #include "Core/Container/vector.h"
+#include "Core/Diagnostics/SampleStats.h"
 
 #include "Framework/TestCaseRegistration.h"
 

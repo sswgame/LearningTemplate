@@ -2,11 +2,11 @@
 
 #include "Dev/Engine/Diagnostics/Automation/AutomationWatchRegistry.h"
 
-#include "Core/Algorithm/SampleStats.h"
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Constants.h"
 #include "Core/Container/span.h"
 #include "Core/Container/vector.h"
+#include "Core/Diagnostics/SampleStats.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Registry/RegistrationList.h"

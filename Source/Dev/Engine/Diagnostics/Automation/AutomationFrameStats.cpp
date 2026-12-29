@@ -2,9 +2,9 @@
 
 #include "Dev/Engine/Diagnostics/Automation/AutomationFrameStats.h"
 
-#include "Core/Algorithm/SampleStats.h"
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Constants.h"
+#include "Core/Diagnostics/SampleStats.h"
 #include "Core/Serialization/JSONWriter.h"
 #include "Core/Time/MonotonicClock.h"
 

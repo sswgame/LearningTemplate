@@ -2,9 +2,9 @@
 
 #include "Editor/Panels/Diagnostics/Profiler/Model/ProfilerScopeHistory.h"
 
-#include "Core/Algorithm/SampleStats.h"
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/StdHeaders.h"
+#include "Core/Diagnostics/SampleStats.h"
 #include "Core/File/FileUtil.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringBuilder.h"

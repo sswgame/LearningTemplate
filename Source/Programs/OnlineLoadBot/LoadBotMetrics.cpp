@@ -2,10 +2,10 @@
 
 #include "Programs/OnlineLoadBot/LoadBotMetrics.h"
 
-#include "Core/Algorithm/SampleStats.h"
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Constants.h"
 #include "Core/Container/EnumArray.h"
+#include "Core/Diagnostics/SampleStats.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/String/FormatString.h"
 #include "Core/String/StringBuilder.h"

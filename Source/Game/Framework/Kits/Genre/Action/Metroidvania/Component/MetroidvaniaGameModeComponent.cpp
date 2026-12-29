@@ -2,7 +2,7 @@
 
 #include "Game/Framework/Kits/Genre/Action/Metroidvania/Component/MetroidvaniaGameModeComponent.h"
 
-#include "Core/Algorithm/NearestTracker.h"
+#include "Core/Algorithm/NearestList.h"
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Constants.h"
 #include "Core/Math/DeterministicRandom32.h"
@@ -392,7 +392,7 @@ namespace sw
 
     optional<float32> MetroidvaniaGameModeComponent::findNearestEnemyHealth() const
     {
-        NearestTracker<float32, NearestTie::First> nearest;
+        NearestList<float32, 1> nearest;
         for ( size_t index = 0; _run.has_value() && index < _listEnemy.size(); ++index )
         {
             if ( isEnemyAlive( index ) )
@@ -403,7 +403,7 @@ namespace sw
 
     optional<int32> MetroidvaniaGameModeComponent::findNearestEnemyPhase() const
     {
-        NearestTracker<int32, NearestTie::First> nearest;
+        NearestList<int32, 1> nearest;
         for ( size_t index = 0; _run.has_value() && index < _listEnemy.size(); ++index )
         {
             if ( _listEnemy[index]._brain.has_value() && isEnemyAlive( index ) )

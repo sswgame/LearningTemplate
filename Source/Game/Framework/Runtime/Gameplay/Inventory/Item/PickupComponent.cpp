@@ -2,7 +2,7 @@
 
 #include "Game/Framework/Runtime/Gameplay/Inventory/Item/PickupComponent.h"
 
-#include "Core/Algorithm/NearestTracker.h"
+#include "Core/Algorithm/NearestList.h"
 #include "Core/Log/Logger.h"
 
 #include "Engine/Data/Asset/AssetManager.h"
@@ -167,7 +167,7 @@ namespace sw
 
     bool PickupComponent::collectNearest( Blackboard& blackboard, GameObjectManager& manager, const GameObject& bagOwner, const PickupSearch& search, GameObjectHandle& inoutRefused )
     {
-        NearestTracker<PickupComponent*, NearestTie::Last> nearest( search._radius );
+        NearestList<PickupComponent*, 1, NearestTie::Last> nearest( search._radius );
         for ( PickupComponent* pPickup : manager.getComponentRegistry().getAll<PickupComponent>() )
         {
             const GameObject&     object         = pPickup->getOwner();

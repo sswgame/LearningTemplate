@@ -9,7 +9,7 @@
  *          (읽는 쪽이 수백이라 읽기마다 잠그면 워커가 한 잠금에서 돈다. 틱 순서에 따라 이번 · 지난 프레임 값을 섞어 읽지도 않는다).
  */
 #pragma once
-#include "Core/Algorithm/NearestTracker.h"
+#include "Core/Algorithm/NearestList.h"
 #include "Core/Base/Duration.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Concurrency/SpinLock.h"

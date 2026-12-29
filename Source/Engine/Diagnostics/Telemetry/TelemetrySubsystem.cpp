@@ -2,10 +2,10 @@
 
 #include "Engine/Diagnostics/Telemetry/TelemetrySubsystem.h"
 
-#include "Core/Algorithm/SampleStats.h"
 #include "Core/Base/BuildConfig.h"
 #include "Core/Container/EnumArray.h"
 #include "Core/Diagnostics/CrashHandler.h"
+#include "Core/Diagnostics/SampleStats.h"
 #include "Core/File/PathUtil.h"
 #include "Core/Hash/Hash.h"
 #include "Core/Log/ScopedDeferredLog.h"

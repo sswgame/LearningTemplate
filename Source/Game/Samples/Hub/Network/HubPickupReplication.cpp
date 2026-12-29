@@ -2,7 +2,7 @@
 
 #include "Game/Samples/Hub/Network/HubPickupReplication.h"
 
-#include "Core/Algorithm/NearestTracker.h"
+#include "Core/Algorithm/NearestList.h"
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Log/Logger.h"
 
@@ -135,7 +135,7 @@ namespace sw
 
     const string* HubPickupReplication::findNearestName( const GameObjectManager& manager, const float3& localPosition ) const
     {
-        NearestTracker<const string*, NearestTie::First> nearest;
+        NearestList<const string*, 1> nearest;
         for ( const RemotePickup& remote : _remoteTable.getEntries() )
         {
             const GameObject* const     pObject = manager.resolveGameObject( remote._object );

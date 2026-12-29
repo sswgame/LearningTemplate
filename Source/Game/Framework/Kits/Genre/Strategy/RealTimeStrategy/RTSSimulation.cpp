@@ -2,7 +2,7 @@
 
 #include "Game/Framework/Kits/Genre/Strategy/RealTimeStrategy/RTSSimulation.h"
 
-#include "Core/Algorithm/NearestTracker.h"
+#include "Core/Algorithm/NearestList.h"
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Constants.h"
 #include "Core/Container/IDAllocator.h"
@@ -754,7 +754,7 @@ namespace sw
 
     RTSUnitID RTSSimulation::pickUnit( const float3& position ) const
     {
-        NearestTracker<RTSUnitID, NearestTie::First> nearest; // 같은 점수면 슬롯이 앞선 쪽
+        NearestList<RTSUnitID, 1> nearest; // 같은 점수면 슬롯이 앞선 쪽
         for ( const RTSUnit& unit : _listUnit )
         {
             if ( unit._bAlive == SW_FALSE || unit.isContained() )
@@ -788,7 +788,7 @@ namespace sw
         const int32  footprint = building._pDef->_footprint;
         for ( int32 ring = 1; ring <= 4; ++ring )
         {
-            NearestTracker<float3, NearestTie::First> nearest; // 같은 거리면 훑는 순서(행 우선)에서 앞선 칸
+            NearestList<float3, 1> nearest; // 같은 거리면 훑는 순서(행 우선)에서 앞선 칸
             for ( int32 y = building._cell._y - ring; y < building._cell._y + footprint + ring; ++y )
             {
                 for ( int32 x = building._cell._x - ring; x < building._cell._x + footprint + ring; ++x )
@@ -1987,7 +1987,7 @@ namespace sw
 
     RTSUnitID RTSSimulation::findNearestResource( const float3& position, const hashed_string& resource, float32 maxDistance ) const
     {
-        NearestTracker<RTSUnitID, NearestTie::Last> nearest( maxDistance ); // 같은 거리면 슬롯이 뒤인 쪽
+        NearestList<RTSUnitID, 1, NearestTie::Last> nearest( maxDistance ); // 같은 거리면 슬롯이 뒤인 쪽
         for ( const RTSUnit& unit : _listUnit )
         {
             const bool bNotUsableResource = unit._bAlive == SW_FALSE || unit.isResource() == false || unit._pDef->_bNeedsExtractor || unit._pDef->_resource != resource || unit._resourceLeft <= 0;
@@ -2000,7 +2000,7 @@ namespace sw
 
     RTSUnitID RTSSimulation::findNearestDepot( int32 player, const float3& position ) const
     {
-        NearestTracker<RTSUnitID, NearestTie::First> nearest; // 같은 거리면 후보 목록에서 앞선 쪽
+        NearestList<RTSUnitID, 1> nearest; // 같은 거리면 후보 목록에서 앞선 쪽
         // 걸음마다 `computeSupply` 가 모은 그 플레이어의 본진 후보만 본다(걸음 중에 죽거나 건설이 덜 끝난 것은 여기서 거른다). 일꾼마다 전체 유닛을 훑지 않는다.
         for ( const RTSUnitID depotID : _listPlayer[static_cast<size_t>( player )]._listDepot )
         {
@@ -2171,7 +2171,7 @@ namespace sw
         if ( computeGap( pathEnd, *pTarget ) - unit._pDef->_radius <= unit._pDef->_range )
             return; // 길 끝에서 닿는다
         queryUnits( pathEnd, unit._pDef->_sight, _listQueryScratch );
-        NearestTracker<RTSUnitID, NearestTie::First> nearest;
+        NearestList<RTSUnitID, 1> nearest;
         for ( const RTSUnitID candidateID : _listQueryScratch )
         {
             const RTSUnit* pCandidate = findUnit( candidateID );
