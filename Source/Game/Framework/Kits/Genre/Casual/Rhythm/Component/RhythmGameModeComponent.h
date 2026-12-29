@@ -1,6 +1,6 @@
 /**
  * @file RhythmGameModeComponent.h
- * @brief 리듬 키트(`Game_Rhythm`)의 디렉터 — 한 곡을 진행합니다. 채보(`RhythmChart`)로 판(`RhythmPlaySession`)을 열고, 음악 시각 명령(`submitMusicTime`)과 레인 명령(`pressLane` · `releaseLane`)으로 판정합니다.
+ * @brief 리듬 키트(`Game_Rhythm`)의 디렉터 — 한 곡을 진행합니다. 채보(`RhythmChart`)로 판(`RhythmPlaySession`)을 열고, 음악 시각 명령(`submitMusicTime`)과 레인 명령(`setLaneHeld`)으로 판정합니다.
  * @details 키트 세 갈래의 가운데다: 규칙(키트 루트, 엔진 시계 · 렌더를 모른다)을 들고 씬과 잇는다. 음악 · 입력 · 모습 · HUD 는 클라이언트 모듈(`Game_Client_Rhythm` 의 `RhythmViewComponent`)이
  *          이 디렉터의 명령 · 읽기 API 로만 다룬다 — 전용 서버는 그 모듈을 짓지 않는다. 자동 플레이(`isAutoPlayOn`)면 판이 판정 시각에 스스로 누른다.
  *          곡의 시각은 데이터가 고른 시계 하나다(`RhythmClock`) — 음악이면 클라이언트가 오디오 구간 시계를 넘기고(벽시계를 쓰지 않는다), 시뮬레이션이면 프레임 시간을 더한다(소리 없는 판 · 테스트).
@@ -52,10 +52,8 @@ namespace sw
          * @return 음악 시계로 도는 열린 판이 아직 끝나지 않았으면 true, 아니면 받지 않고 false 입니다.
          */
         [[nodiscard]] bool submitMusicTime( float32 seconds );
-        /** @brief 지금 시각에 레인 @p lane 을 누릅니다. 입력을 받지 않는 때(`isAcceptingInput`)이거나 없는 레인이면 false 입니다. */
-        [[nodiscard]] bool pressLane( int32 lane );
-        /** @brief 지금 시각에 레인 @p lane 을 뗍니다(롱노트 끝). 받지 않는 때 · 없는 레인이면 false 입니다. */
-        [[nodiscard]] bool releaseLane( int32 lane );
+        /** @brief 지금 시각에 레인 @p lane 을 누르거나(@p bHeld) 뗍니다(떼기는 롱노트 끝). 입력을 받지 않는 때(`isAcceptingInput`)이거나 없는 레인이면 false 입니다. */
+        [[nodiscard]] bool setLaneHeld( int32 lane, bool bHeld );
 
         // ---- 읽기(클라이언트 모듈 · 감시 값) ----
         /** @brief 판이 열렸고 진행 중이며 사람이 치면 true 입니다(자동 플레이면 false). */

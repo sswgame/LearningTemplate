@@ -41,7 +41,8 @@ namespace sw
         return pType != nullptr ? pType->_fullyQualifiedName.getHash() : 0u;
     }
 
-    void ComponentRegistry::addComponent( Component& component )
+    template <typename TComponent>
+    void ComponentRegistry::forEachEntryKey( TComponent& component, void ( ComponentRegistry::*apply )( uint32, uint32, TComponent* ) )
     {
         const TypeInfo* pType = component.getCachedTypeInfo();
         if ( pType == nullptr )
@@ -49,29 +50,19 @@ namespace sw
         const uint32 channel = component.getRegistryChannel();
         for ( const hashed_string& typeName : pType->getRegisteredComponentTypes() )
         {
-            addEntry( typeName.getHash(), channel, &component );
+            ( this->*apply )( typeName.getHash(), channel, &component );
         }
         for ( const TypeInterfaceEntry& entry : pType->getInterfaces() )
         {
-            addEntry( entry._interfaceName.getHash(), 0, &component );
+            ( this->*apply )( entry._interfaceName.getHash(), 0, &component );
         }
     }
 
+    void ComponentRegistry::addComponent( Component& component )
+    { forEachEntryKey( component, &ComponentRegistry::addEntry ); }
+
     void ComponentRegistry::removeComponent( const Component& component )
-    {
-        const TypeInfo* pType = component.getCachedTypeInfo();
-        if ( pType == nullptr )
-            return;
-        const uint32 channel = component.getRegistryChannel();
-        for ( const hashed_string& typeName : pType->getRegisteredComponentTypes() )
-        {
-            removeEntry( typeName.getHash(), channel, &component );
-        }
-        for ( const TypeInterfaceEntry& entry : pType->getInterfaces() )
-        {
-            removeEntry( entry._interfaceName.getHash(), 0, &component );
-        }
-    }
+    { forEachEntryKey( component, &ComponentRegistry::removeEntry ); }
 
     void* ComponentRegistry::findPort( const Entry& entry, const TypeInfo* pInterface )
     {

@@ -75,20 +75,18 @@ namespace sw
          */
         MaterialRenderBinding updateRenderBinding( const MaterialRenderInputs& inputs );
         /**
-         * @brief 부모가 선언한 런타임 정적 스위치(`bShaderFeature="0"`, 이름이나 키워드)를 켭니다. 받았으면 true 입니다.
+         * @brief 부모가 선언한 런타임 정적 스위치(`bShaderFeature="0"`, 이름이나 키워드)를 켜거나(@p bEnabled) 끕니다. 받았으면 true 입니다.
          * @details 부모가 없거나, 선언하지 않은 이름이거나, 에셋 상태만 쿠킹되는 스위치(`bShaderFeature="1"`)면 오류를 남기고 false 다 — 받으면 Dev 는 실시간 컴파일이
          *          가리고 배포에서는 그 조합의 바이너리가 없어 대체 해시로 그린다. 정적 스위치를 고정으로 바꾸는 변형은 자식 머티리얼(`_base`)로 적는다(쿠커가 그 조합을 굽는다).
          *          언리얼 MID 는 정적 스위치를 바꿀 수 없고(MIC 에셋만 되고 쿠킹이 컴파일), 유니티 shader_feature 는 머티리얼 에셋이 쓴 키워드만 남긴다 — 여기도 같은 경계다.
          */
-        [[nodiscard]] bool enableKeyword( const hashed_string& keyword );
-        /** @brief 부모가 선언한 런타임 정적 스위치를 끕니다. 규칙은 `enableKeyword` 와 같습니다. */
-        [[nodiscard]] bool disableKeyword( const hashed_string& keyword );
+        [[nodiscard]] bool setKeywordEnabled( const hashed_string& keyword, bool bEnabled );
 
         /**
          * @brief 일반 오버라이드입니다(Enum/BitFlag/Color/Range/Bool/스칼라 텍스트). 받았으면 true 입니다.
          * @details 부모의 정적 종류 칸(키워드를 내는 Bool · Keyword, `shaderKeyword`)은 오류(`MaterialInstance.StaticValueRejected`)로 거절하고 false 다 — 그 값은 define 이라
          *          런타임에 바꾸면 쿠킹하지 않은 조합이 생긴다(배포에서 대체 해시). 그 칸은 자식 머티리얼(`_base`)에 적고(쿠커가 굽는다), 런타임 전환은 부모가 선언한 런타임 스위치
-         *          (`enableKeyword`)로 한다. 언리얼 MID 도 정적 파라미터를 못 바꾼다(MIC 에셋만).
+         *          (`setKeywordEnabled`)로 한다. 언리얼 MID 도 정적 파라미터를 못 바꾼다(MIC 에셋만).
          */
         [[nodiscard]] bool setParameter( const hashed_string& name, string_view value );
         /** @brief 스칼라 파라미터를 설정합니다. 정적 종류 칸은 `setParameter` 처럼 오류로 거절한다(틱마다 부르는 숫자 세터라 결과를 돌려주지 않는다 — 거절은 코드 결함이다). */
@@ -228,8 +226,6 @@ namespace sw
          * @return 부모에 그 이름의 텍스처 칸이 없거나(텍스처를 아직 풀지 않은 것 포함) 슬롯 수(`shaderslot::kMaterialTextureCount`)를 넘으면 비어 있습니다.
          */
         optional<uint32> findTextureSlot( const hashed_string& name ) const;
-        /** @brief `enableKeyword` · `disableKeyword` 의 본문입니다. */
-        [[nodiscard]] bool setRuntimeSwitch( const hashed_string& keyword, bool bEnabled );
         /** @brief 로그에 적을 부모 이름입니다(부모가 없으면 `<none>`). */
         FUNCTION( TestCallable )
         string_view getParentName() const;

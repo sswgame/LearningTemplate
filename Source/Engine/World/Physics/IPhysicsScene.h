@@ -297,20 +297,17 @@ namespace sw
          *        벽처럼 막습니다. 중력은 넣지 않으므로 호출하는 쪽이 속도에 더해야 합니다. 스텝을 기다리지 않고 바로 움직입니다.
          * @details 움직이는 바닥(Kinematic · 동적 바디) 위에 서 있으면 그 바닥의 속도(선속도와 회전이 발 밑에 만드는 속도)를 구현이 알아서 더하므로
          *          @p velocity 는 바닥 기준 속도다. 딛고 선 바디는 상태의 `_groundBody` 로 나간다.
+         *          @p pass 가 `Replay` 면 닿은 동적 바디를 밀거나 디딘 바디를 누르지 않는다 — 되감은 입력을 다시 돌리는 이동(네트워크 예측)이 세계를 여러 번 밀지 않게
+         *          한다(언리얼 `UCharacterMovementComponent` 가 저장한 이동을 다시 돌리는 동안 `bClientUpdating` 에 물리 충격을 주지 않는 자리).
          */
-        virtual CharacterState moveCharacter( PhysicsCharacterHandle character, const Vector& velocity, float32 deltaTime ) = 0;
+        virtual CharacterState moveCharacter( PhysicsCharacterHandle character, const Vector& velocity, float32 deltaTime, CharacterMotionPass pass ) = 0;
         /**
          * @brief 캐릭터 여럿을 한 번에 @p deltaTime 만큼 움직입니다. 밀기 · 상태 확정은 목록 차례입니다. 결과는 `tryGetCharacterState` 로 읽습니다. 없는 캐릭터의 칸은 건너뜁니다.
          * @details 씬이 스텝마다 캐릭터 이동을 모아 한 번 부른다(`ScenePhysicsSubsystem::queueCharacterMove`, 감사 S-8). 유니티 DOTS 캐릭터 컨트롤러 잡 · 언리얼 Mover 의
          *          일괄 갱신 자리다. Jolt 는 청크로 나눠 병렬로 옮기므로 캐릭터끼리는 부르기 전 자리를 본다(`moveCharacter` 를 차례로 부른 것과 다르다). Box2D 는 차례로 돈다.
          */
-        virtual void moveCharacters( span<const CharacterMove> listMove, float32 deltaTime ) = 0;
-        /**
-         * @brief `moveCharacter` 와 같은 이동이되 닿은 동적 바디를 밀거나 디딘 바디를 누르지 않습니다. 되감은 입력을 다시 돌리는 이동(네트워크 예측)이 세계를 여러 번 밀지 않게 한다.
-         * @details 언리얼 `UCharacterMovementComponent` 가 저장한 이동을 다시 돌리는 동안(`bClientUpdating`) 물리 충격을 주지 않는 자리다.
-         */
-        virtual CharacterState replayCharacterMove( PhysicsCharacterHandle character, const Vector& velocity, float32 deltaTime ) = 0;
-        virtual void           setCharacterPosition( PhysicsCharacterHandle character, const Vector& position )                   = 0;
+        virtual void moveCharacters( span<const CharacterMove> listMove, float32 deltaTime )          = 0;
+        virtual void setCharacterPosition( PhysicsCharacterHandle character, const Vector& position ) = 0;
         /**
          * @brief 지금 자리에서 닿은 것 · 디딘 바닥을 새로 찾고 속도를 지웁니다(옮기지 않는다). `setCharacterPosition` 뒤에 부르면 그 자리의 상태가 (자리, 세계)만의 함수가 된다.
          * @details 이동은 직전 이동의 접촉(디딤)을 이어 쓰므로, 상태를 되돌린 뒤 이것을 불러야 "되감아 다시 돌리기 = 이어 돌리기" 다(Jolt `CharacterVirtual::RefreshContacts`).

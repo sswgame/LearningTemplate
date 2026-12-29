@@ -73,11 +73,9 @@ namespace sw
         /** @brief 다음 확장 단계를 사서 부지를 넓힙니다. */
         FUNCTION( Category = "Edit", DevCommand )
         HousingPlaceResult expand();
-        /** @brief 방문을 받습니다. */
+        /** @brief 방문 받기를 열거나(@p bOpen) 닫습니다. */
         FUNCTION( Category = "Visit", DevCommand )
-        HousingPlaceResult openVisit();
-        FUNCTION( Category = "Visit", DevCommand )
-        HousingPlaceResult closeVisit();
+        HousingPlaceResult setVisitOpen( bool bOpen );
         /** @brief 남의 부지를 방문합니다. 네트워크 클라이언트만 뜻이 있고(`Pending`) 그 밖에는 `NotOwner` 입니다. */
         HousingPlaceResult visit();
         /** @brief 혼자 하는 게임 · 서버에서 손님 @p guestID 의 방문을 받습니다. */
@@ -207,6 +205,8 @@ namespace sw
         HousingPlaceResult finishEdit( HousingPlaceResult result );
         /** @brief 편집 하나를 냅니다. 클라이언트면 요청을 줄에 쌓고 `Pending` 이고, 아니면 바로 적용합니다(차지는 주인만 정한다). 새 배치 id 는 바로 놓았을 때만 @p outPlacementID 에 담긴다. */
         HousingPlaceResult applyEdit( const HousingEditRequest& request, uint32& outPlacementID );
+        /** @brief 배치 · 후보가 없는 편집(차지 · 확장 · 되돌리기 · 방문)을 냅니다. */
+        HousingPlaceResult applyEdit( HousingEditOp op );
         // ---- 세션(`HousingNetSessionComponent`)이 틱 뒤 게임 스레드에서 부른다 ----
         HousingNetPlotRef makeNetPlot();
         /** @brief 조종자(`_playerState`)의 열린 가방입니다. 없으면 nullptr — 재료가 드는 부품은 놓지 못합니다. */

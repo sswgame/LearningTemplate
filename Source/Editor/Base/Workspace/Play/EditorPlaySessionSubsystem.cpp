@@ -302,14 +302,6 @@ namespace sw::editor
                 return true;
             }
 
-            /** @brief `play` 와 `simulate` 의 본체입니다. @p bSimulate 가 세션 종류를 정하고 상태를 플레이로 바꿉니다. */
-            static void startSession( PlaySessionData& data, bool bSimulate )
-            {
-                // 세션 종류는 실행 중에도 바꿀 수 있다. Simulate 로 지켜보다가 Play 로 조종할 수 있다. 그래서 상태 전환과 따로 둔다.
-                data._bSimulate = bSimulate ? SW_TRUE : SW_FALSE;
-                EditorPlaySessionSubsystem::setState( data, PlaySessionState::Playing );
-            }
-
             /** @brief `stepFrames` 의 본체입니다. 0 은 무시하고 `kMaxStepFrameCount` 로 자릅니다. */
             static void stepFrames( PlaySessionData& data, uint32 frameCount )
             {
@@ -524,18 +516,14 @@ namespace sw::editor
         return getLiveState().isPlayerActive();
     }
 
-    void EditorPlaySessionSubsystem::play( const EditorPlaySessionWriteKey& /*key*/ )
+    void EditorPlaySessionSubsystem::startSession( const EditorPlaySessionWriteKey& /*key*/, EditorPlaySessionMode mode )
     {
         PlaySessionData* pData = findDataInternal();
-        if ( pData != nullptr )
-            EditorPlaySessionSubsystemInternal::startSession( *pData, false );
-    }
-
-    void EditorPlaySessionSubsystem::simulate( const EditorPlaySessionWriteKey& /*key*/ )
-    {
-        PlaySessionData* pData = findDataInternal();
-        if ( pData != nullptr )
-            EditorPlaySessionSubsystemInternal::startSession( *pData, true );
+        if ( pData == nullptr )
+            return;
+        // 세션 종류는 실행 중에도 바꿀 수 있다. Simulate 로 지켜보다가 Play 로 조종할 수 있다. 그래서 상태 전환과 따로 둔다.
+        pData->_bSimulate = mode == EditorPlaySessionMode::Simulate ? SW_TRUE : SW_FALSE;
+        setState( *pData, PlaySessionState::Playing );
     }
 
     PlaySessionData* EditorPlaySessionSubsystem::findData( const EditorPlaySessionWriteKey& /*key*/ )

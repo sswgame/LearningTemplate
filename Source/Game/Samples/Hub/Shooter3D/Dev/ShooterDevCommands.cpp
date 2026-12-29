@@ -260,36 +260,32 @@ namespace sw
                 return DevCommandReply::okFormat( "cheat.shooter.aim turned %# player(s) to '%#'", collected->size(), listArgument.front() );
             }
 
-            /** @brief `cheat.shooter.projectile [id]` — 슈터 플레이어의 지금 무기에 탄을 장전합니다. id 를 빼면 그 무기의 기본 탄입니다(무기 · 탄 조합 시나리오). */
-            static DevCommandResult runProjectile( const vector<string>& listArgument )
+            /** @brief 슈터 플레이어마다 첫 인자 id(없으면 빈 id)로 @p apply 를 부르고, @p replyFormat(id, 받은 수, 전체 수)으로 답합니다. */
+            static DevCommandResult applyToPlayers( const vector<string>& listArgument, bool ( ShooterPlayerComponent::*apply )( const hashed_string& ), string_view replyFormat )
             {
                 expected<vector<ShooterPlayerComponent*>> collected = collectPlayers();
                 if ( collected.has_value() == false )
                     return DevCommandFailure::make( collected.error() );
                 const vector<ShooterPlayerComponent*> listPlayer   = std::move( *collected );
-                const hashed_string                   projectileID = listArgument.empty() ? hashed_string{} : hashed_string( listArgument.front() );
-                int32                                 loadedCount  = 0;
+                const hashed_string                   id           = listArgument.empty() ? hashed_string{} : hashed_string( listArgument.front() );
+                int32                                 appliedCount = 0;
                 for ( ShooterPlayerComponent* pPlayer : listPlayer )
                 {
-                    loadedCount += pPlayer->loadProjectile( projectileID ) ? 1 : 0; // 거절한 까닭은 장전이 남겼다
+                    appliedCount += ( pPlayer->*apply )( id ) ? 1 : 0; // 거절한 까닭은 @p apply 가 남겼다
                 }
-                return DevCommandReply::okFormat( "cheat.shooter.projectile loaded '%#' for %# of %# player(s)", projectileID.c_str(), loadedCount, listPlayer.size() );
+                return DevCommandReply::okFormat( replyFormat, id.c_str(), appliedCount, listPlayer.size() );
+            }
+
+            /** @brief `cheat.shooter.projectile [id]` — 슈터 플레이어의 지금 무기에 탄을 장전합니다. id 를 빼면 그 무기의 기본 탄입니다(무기 · 탄 조합 시나리오). */
+            static DevCommandResult runProjectile( const vector<string>& listArgument )
+            {
+                return applyToPlayers( listArgument, &ShooterPlayerComponent::loadProjectile, "cheat.shooter.projectile loaded '%#' for %# of %# player(s)" );
             }
 
             /** @brief `cheat.shooter.attach <id>` — 슈터 플레이어의 지금 무기에 부착물을 붙입니다(부착물 시나리오). */
             static DevCommandResult runAttach( const vector<string>& listArgument )
             {
-                expected<vector<ShooterPlayerComponent*>> collected = collectPlayers();
-                if ( collected.has_value() == false )
-                    return DevCommandFailure::make( collected.error() );
-                const vector<ShooterPlayerComponent*> listPlayer    = std::move( *collected );
-                const hashed_string                   attachmentID  = listArgument.empty() ? hashed_string{} : hashed_string( listArgument.front() );
-                int32                                 attachedCount = 0;
-                for ( ShooterPlayerComponent* pPlayer : listPlayer )
-                {
-                    attachedCount += pPlayer->attach( attachmentID ) ? 1 : 0; // 거절한 까닭은 부착이 남겼다
-                }
-                return DevCommandReply::okFormat( "cheat.shooter.attach attached '%#' for %# of %# player(s)", attachmentID.c_str(), attachedCount, listPlayer.size() );
+                return applyToPlayers( listArgument, &ShooterPlayerComponent::attach, "cheat.shooter.attach attached '%#' for %# of %# player(s)" );
             }
 
             /** @brief 감시 값 `Shooter.EffectsShowing` 입니다. 지금 보이는 탄착 · 섬광 구와 탄도선 수입니다(수명이 다해 숨은 풀 인스턴스는 빠진다). */

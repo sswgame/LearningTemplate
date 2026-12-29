@@ -138,7 +138,7 @@ namespace sw
             if ( bIdle || _stepTimer.updateRepeat( frameTime, _stepInterval, true ) == false )
                 return;
             _bVisitSent = SW_TRUE;
-            (void)( bGuest ? pPlot->visit() : pPlot->openVisit() );
+            (void)( bGuest ? pPlot->visit() : pPlot->setVisitOpen( true ) );
             return;
         }
         if ( pPlot->getNetRole() == NetSessionRole::None && pPlot->getOwnerID() == HousingOwnerID::kNone )

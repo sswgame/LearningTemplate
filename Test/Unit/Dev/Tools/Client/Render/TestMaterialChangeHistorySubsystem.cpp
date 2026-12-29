@@ -176,7 +176,7 @@ SW_TEST_CASE( MaterialChangeHistoryTest, SettersReportPreviousAndNewValue )
     instance->setScalarParameter( roughness, 0.5f );
     SW_EXPECT_EQUAL( 0u, Util::takeLatest( *pHistory )._count );
 
-    SW_EXPECT_TRUE( instance->enableKeyword( detail ) );
+    SW_EXPECT_TRUE( instance->setKeywordEnabled( detail, true ) );
     record = Util::takeLatest( *pHistory );
     SW_EXPECT_TRUE( record._type == MaterialChangeType::Permutation );
     SW_EXPECT_EQUAL( string( "off" ), record._previous );

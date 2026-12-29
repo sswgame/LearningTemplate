@@ -307,7 +307,7 @@ namespace sw
 
         _previousPosition                   = _state._position;
         const float32 surfaceVelocity       = bClimb ? 0.0f : _frameSurfaceVelocity;
-        _state                              = pScene->moveCharacter( _character, float2{ moveVelocity + _airVelocity + surfaceVelocity, _verticalSpeed }, fixedDeltaTime );
+        _state                              = pScene->moveCharacter( _character, float2{ moveVelocity + _airVelocity + surfaceVelocity, _verticalSpeed }, fixedDeltaTime, CharacterMotionPass::Live );
         _bGrounded                          = _state._bGrounded;
         const CharacterMovementMode walking = _state._bGrounded ? CharacterMovementMode::Walking : CharacterMovementMode::Falling;
         _movementMode                       = bClimb ? CharacterMovementMode::Climbing : walking;

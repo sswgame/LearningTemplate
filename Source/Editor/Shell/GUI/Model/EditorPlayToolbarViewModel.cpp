@@ -53,8 +53,8 @@ namespace sw::editor
     void EditorPlayToolbarViewModel::startSession( EditorPlaySessionMode session ) const
     {
         // 카메라에서 시작은 플레이어가 조종하는 세션만 쓴다(Simulate 는 옮길 플레이어가 없다). 멈춤에서 시작할 때만 정하는 것은 적용 쪽이 본다.
-        const bool bSimulate = session == EditorPlaySessionMode::Simulate;
-        EditorUICommandQueueSubsystem::postToEditor( EditorUICommand::makeStart( bSimulate, bSimulate == false && _uiState._bStartAtCamera != SW_FALSE ) );
+        const bool bStartAtCamera = session == EditorPlaySessionMode::Play && _uiState._bStartAtCamera != SW_FALSE;
+        EditorUICommandQueueSubsystem::postToEditor( EditorUICommand::makeStart( session, bStartAtCamera ) );
     }
 
     void EditorPlayToolbarViewModel::pause()

@@ -202,8 +202,11 @@ namespace sw
             uint64                                  _nextSerial{ 0 };
         };
 
-        void                 addEntry( uint32 typeKey, uint32 channel, Component* pComponent );
-        void                 removeEntry( uint32 typeKey, uint32 channel, const Component* pComponent );
+        void addEntry( uint32 typeKey, uint32 channel, Component* pComponent );
+        void removeEntry( uint32 typeKey, uint32 channel, const Component* pComponent );
+        /** @brief @p component 가 등록되는 (타입 키, 칸)마다 @p apply(`addEntry` · `removeEntry`)를 부릅니다. 형식 칸은 컴포넌트의 칸, 인터페이스 칸은 0 입니다. */
+        template <typename TComponent>
+        void                 forEachEntryKey( TComponent& component, void ( ComponentRegistry::*apply )( uint32, uint32, TComponent* ) );
         const vector<Entry>& findEntries( uint32 typeKey, uint32 channel ) const;
         bool                 containsHandle( uint32 typeKey, uint32 channel, ComponentHandle handle ) const;
         Bucket*              findBucket( uint32 typeKey, uint32 channel ) const;

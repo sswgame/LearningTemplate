@@ -150,8 +150,10 @@ namespace sw::editor
         /** @brief 계정을 정한 연결을 엽니다(`connectWithLogin` 만 부른다 — 로그인 없는 연결 길을 두지 않는다). */
         [[nodiscard]] expected<void> connectServer( string_view address, string_view gameBuild );
         void                         send( const AdminSendDesc& desc );
-        void                         onReply( const AdminClient::Reply& reply );
-        void                         onRefreshReply( const AdminClient::Reply& reply );
+        /** @brief @p start 에서 @p durationSeconds 뒤를 @p pEnd 칸에 적어 보냅니다. 기간이 틀리면(`tryMakeEnd`) 보내지 않고 `rejectLocally` 합니다. */
+        void sendWithEnd( uint16 method, AdminRequest&& request, UnixMilliseconds AdminRequest::* pEnd, UnixMilliseconds start, int64 durationSeconds );
+        void onReply( const AdminClient::Reply& reply );
+        void onRefreshReply( const AdminClient::Reply& reply );
         /** @brief 읽기 명령의 답을 결과 칸에 담습니다. */
         void storeResult( const AdminClient::Reply& reply );
         /** @brief 기간이 틀려 보내지 않은 명령을 결과 칸에 적습니다. */

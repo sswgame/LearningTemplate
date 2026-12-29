@@ -1925,7 +1925,7 @@ namespace sw
                 {
                     const hashed_string switchName( listRuntimeSwitch[_churnRandom.nextUint() % listRuntimeSwitch.size()]->_name.c_str() );
                     const bool          bEnable   = ( _churnRandom.nextUint() & 1u ) != 0u;
-                    const bool          bAccepted = bEnable ? pInstance->enableKeyword( switchName ) : pInstance->disableKeyword( switchName );
+                    const bool          bAccepted = pInstance->setKeywordEnabled( switchName, bEnable );
                     SW_ASSERT( bAccepted ); // 부모가 선언한 것만 골랐다
                 }
             }

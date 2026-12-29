@@ -42,10 +42,10 @@ namespace sw::editor
         return command;
     }
 
-    EditorUICommand EditorUICommand::makeStart( bool bSimulate, bool bStartAtCamera )
+    EditorUICommand EditorUICommand::makeStart( EditorPlaySessionMode mode, bool bStartAtCamera )
     {
         EditorUICommand command;
-        command._type           = bSimulate ? EditorUICommandType::StartSimulate : EditorUICommandType::StartPlay;
+        command._type           = mode == EditorPlaySessionMode::Simulate ? EditorUICommandType::StartSimulate : EditorUICommandType::StartPlay;
         command._bStartAtCamera = bStartAtCamera ? SW_TRUE : SW_FALSE;
         return command;
     }
@@ -133,10 +133,8 @@ namespace sw::editor
                     else
                         EditorPlaySessionSubsystem::clearStartPosition( *pData );
                 }
-                if ( command._type == EditorUICommandType::StartSimulate )
-                    EditorPlaySessionSubsystem::simulate( key );
-                else
-                    EditorPlaySessionSubsystem::play( key );
+                const bool bSimulate = command._type == EditorUICommandType::StartSimulate;
+                EditorPlaySessionSubsystem::startSession( key, bSimulate ? EditorPlaySessionMode::Simulate : EditorPlaySessionMode::Play );
             }
 
             /**
@@ -152,13 +150,13 @@ namespace sw::editor
                     return;
                 if ( EditorPlaySessionSubsystem::makeStateSnapshot( *pData ).isPlayerActive() )
                 {
-                    EditorPlaySessionSubsystem::simulate( key );
+                    EditorPlaySessionSubsystem::startSession( key, EditorPlaySessionMode::Simulate );
                     pData->_bEjected = SW_TRUE;
                     return;
                 }
                 if ( pData->_bEjected == SW_TRUE )
                 {
-                    EditorPlaySessionSubsystem::play( key );
+                    EditorPlaySessionSubsystem::startSession( key, EditorPlaySessionMode::Play );
                     pData->_bEjected = SW_FALSE;
                 }
             }

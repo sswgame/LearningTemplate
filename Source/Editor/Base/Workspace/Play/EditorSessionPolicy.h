@@ -33,6 +33,14 @@ namespace sw::editor
         Quit,
     };
 
+    /** @brief 시작하는 플레이 세션의 종류입니다(`EditorPlaySessionSubsystem::startSession`). */
+    ENUM()
+    enum class EditorPlaySessionMode : uint8
+    {
+        Play = 0, ///< 플레이어가 조종한다
+        Simulate, ///< 월드만 돈다. 게임 모듈 업데이트와 게임 입력이 없고 에디터 카메라를 유지한다(언리얼의 Simulate)
+    };
+
     /**
      * @class EditorSessionPolicy
      * @brief 씬 dirty 와 플레이 세션 상태에 따라 무엇을 허용할지 정합니다.

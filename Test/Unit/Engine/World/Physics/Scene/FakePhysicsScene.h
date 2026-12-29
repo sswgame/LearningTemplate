@@ -75,9 +75,8 @@ namespace sw
         void    driveJointToRotation( PhysicsJointHandle, const Rotation&, const Rotation&, float32 ) override {}
 
         void           destroyCharacter( PhysicsCharacterHandle ) override {}
-        CharacterState moveCharacter( PhysicsCharacterHandle, const Vector&, float32 ) override { return CharacterState{}; }
+        CharacterState moveCharacter( PhysicsCharacterHandle, const Vector&, float32, CharacterMotionPass ) override { return CharacterState{}; }
         void           moveCharacters( span<const CharacterMove>, float32 ) override {}
-        CharacterState replayCharacterMove( PhysicsCharacterHandle, const Vector&, float32 ) override { return CharacterState{}; }
         void           setCharacterPosition( PhysicsCharacterHandle, const Vector& ) override {}
         void           refreshCharacterContacts( PhysicsCharacterHandle ) override {}
 

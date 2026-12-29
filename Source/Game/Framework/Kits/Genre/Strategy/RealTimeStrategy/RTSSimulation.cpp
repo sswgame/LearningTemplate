@@ -1041,7 +1041,7 @@ namespace sw
         beginOrder( unit );
     }
 
-    RTSCommandResult RTSSimulation::issueMove( RTSUnitID unitID, const float3& target, bool bQueue )
+    RTSCommandResult RTSSimulation::issuePointOrder( RTSUnitID unitID, RTSOrderType type, const float3& target, bool bQueue )
     {
         RTSUnit* pUnit = findUnitMutable( unitID );
         if ( pUnit == nullptr )
@@ -1049,22 +1049,28 @@ namespace sw
         if ( pUnit->isMobile() == false )
             return RTSCommandResult::CannotDo;
         RTSOrder order;
-        order._type   = RTSOrderType::Move;
+        order._type   = type == RTSOrderType::AttackMove && pUnit->_pDef->canAttack() == false ? RTSOrderType::Move : type; // 못 쏘는 유닛은 그냥 간다
         order._target = target;
         return pushOrder( *pUnit, order, bQueue );
     }
 
+    RTSCommandResult RTSSimulation::pushTargetOrder( RTSUnit& unit, RTSOrderType type, const RTSUnit& target, bool bQueue )
+    {
+        RTSOrder order;
+        order._type       = type;
+        order._targetUnit = target._id;
+        order._target     = target._position;
+        return pushOrder( unit, order, bQueue );
+    }
+
+    RTSCommandResult RTSSimulation::issueMove( RTSUnitID unitID, const float3& target, bool bQueue )
+    {
+        return issuePointOrder( unitID, RTSOrderType::Move, target, bQueue );
+    }
+
     RTSCommandResult RTSSimulation::issueAttackMove( RTSUnitID unitID, const float3& target, bool bQueue )
     {
-        RTSUnit* pUnit = findUnitMutable( unitID );
-        if ( pUnit == nullptr )
-            return RTSCommandResult::InvalidUnit;
-        if ( pUnit->isMobile() == false )
-            return RTSCommandResult::CannotDo;
-        RTSOrder order;
-        order._type   = pUnit->_pDef->canAttack() ? RTSOrderType::AttackMove : RTSOrderType::Move;
-        order._target = target;
-        return pushOrder( *pUnit, order, bQueue );
+        return issuePointOrder( unitID, RTSOrderType::AttackMove, target, bQueue );
     }
 
     RTSCommandResult RTSSimulation::issueAttack( RTSUnitID unitID, RTSUnitID targetID, bool bQueue )
@@ -1075,11 +1081,7 @@ namespace sw
             return RTSCommandResult::InvalidUnit;
         if ( pUnit->isMobile() == false || canAttack( *pUnit, *pTarget ) == false )
             return RTSCommandResult::CannotDo;
-        RTSOrder order;
-        order._type       = RTSOrderType::Attack;
-        order._targetUnit = targetID;
-        order._target     = pTarget->_position;
-        return pushOrder( *pUnit, order, bQueue );
+        return pushTargetOrder( *pUnit, RTSOrderType::Attack, *pTarget, bQueue );
     }
 
     RTSCommandResult RTSSimulation::issueGather( RTSUnitID unitID, RTSUnitID assetID, bool bQueue )
@@ -1094,11 +1096,7 @@ namespace sw
         const bool bExtractor = pTarget->_pDef->_bExtractor && pTarget->_owner == pUnit->_owner && pTarget->isConstructed();
         if ( bOpenNode == false && bExtractor == false )
             return RTSCommandResult::CannotDo;
-        RTSOrder order;
-        order._type       = RTSOrderType::Gather;
-        order._targetUnit = assetID;
-        order._target     = pTarget->_position;
-        return pushOrder( *pUnit, order, bQueue );
+        return pushTargetOrder( *pUnit, RTSOrderType::Gather, *pTarget, bQueue );
     }
 
     RTSCommandResult RTSSimulation::issueBuild( RTSUnitID workerID, const hashed_string& buildingID, const int2& cell, bool bQueue )
@@ -1173,11 +1171,7 @@ namespace sw
             return RTSCommandResult::InvalidUnit;
         if ( canEnter( *pUnit, *pTarget ) == false )
             return RTSCommandResult::CannotDo;
-        RTSOrder order;
-        order._type       = RTSOrderType::Enter;
-        order._targetUnit = targetID;
-        order._target     = pTarget->_position;
-        return pushOrder( *pUnit, order, bQueue );
+        return pushTargetOrder( *pUnit, RTSOrderType::Enter, *pTarget, bQueue );
     }
 
     int32 RTSSimulation::countPassengers( RTSUnitID containerID ) const

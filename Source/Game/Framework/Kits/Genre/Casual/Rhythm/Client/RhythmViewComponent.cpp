@@ -247,10 +247,7 @@ namespace sw
                 continue;
             _listLaneHeld[laneIndex] = bHeld;
             // 채보에 없는 레인은 디렉터가 거절한다 — 액션이 레인보다 많은 씬에서 남는 키다.
-            if ( bHeld == SW_TRUE )
-                (void)director.pressLane( static_cast<int32>( laneIndex ) );
-            else
-                (void)director.releaseLane( static_cast<int32>( laneIndex ) );
+            (void)director.setLaneHeld( static_cast<int32>( laneIndex ), bHeld == SW_TRUE );
         }
     }
 

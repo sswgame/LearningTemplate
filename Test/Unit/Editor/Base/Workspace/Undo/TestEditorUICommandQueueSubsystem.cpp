@@ -69,9 +69,9 @@ SW_TEST_CASE( EditorUICommandQueueSubsystemTest, KeepsOrderAndValues )
     vector<EditorUICommand>       listDue;
 
     SW_REQUIRE_TRUE( EditorUICommandQueueSubsystemTestAccess::post( queue, EditorUICommand::makeFitViewTarget( EditorViewType::Game, 640, 360 ) ) );
-    SW_REQUIRE_TRUE( EditorUICommandQueueSubsystemTestAccess::post( queue, EditorUICommand::makeStart( false, true ) ) );
+    SW_REQUIRE_TRUE( EditorUICommandQueueSubsystemTestAccess::post( queue, EditorUICommand::makeStart( EditorPlaySessionMode::Play, true ) ) );
     SW_REQUIRE_TRUE( EditorUICommandQueueSubsystemTestAccess::post( queue, EditorUICommand::makeStep( 7 ) ) );
-    SW_REQUIRE_TRUE( EditorUICommandQueueSubsystemTestAccess::post( queue, EditorUICommand::makeStart( true, false ) ) );
+    SW_REQUIRE_TRUE( EditorUICommandQueueSubsystemTestAccess::post( queue, EditorUICommand::makeStart( EditorPlaySessionMode::Simulate, false ) ) );
     SW_REQUIRE_TRUE( EditorUICommandQueueSubsystemTestAccess::post( queue, EditorUICommand::make( EditorUICommandType::Stop ) ) );
     EditorUICommandQueueSubsystemTestAccess::takeDue( queue, listDue );
 
@@ -146,7 +146,7 @@ SW_TEST_CASE( EditorUICommandQueueSubsystemTest, EjectIsOneCommand )
     EditorUICommandQueueSubsystem queue;
     vector<EditorUICommand>       listDue;
 
-    SW_REQUIRE_TRUE( EditorUICommandQueueSubsystemTestAccess::post( queue, EditorUICommand::makeStart( false, false ) ) );
+    SW_REQUIRE_TRUE( EditorUICommandQueueSubsystemTestAccess::post( queue, EditorUICommand::makeStart( EditorPlaySessionMode::Play, false ) ) );
     SW_REQUIRE_TRUE( EditorUICommandQueueSubsystemTestAccess::post( queue, EditorUICommand::make( EditorUICommandType::ToggleEject ) ) );
     EditorUICommandQueueSubsystemTestAccess::takeDue( queue, listDue );
     SW_REQUIRE_EQUAL( size_t{ 2 }, listDue.size() );

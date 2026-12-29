@@ -185,10 +185,8 @@ namespace sw
         bool playAdaptiveMusic( const AssetID& assetID, Duration startOffset = Duration::zero() );
         /** @brief 현재 재생 중인 배경음악(BGM)을 중지합니다. */
         void stopMusic();
-        /** @brief 배경음악을 일시정지합니다. 적응형 음악은 구간 시계도 함께 섭니다. */
-        void pauseMusic();
-        /** @brief 일시정지된 배경음악을 멈춘 자리에서 재개합니다. */
-        void resumeMusic();
+        /** @brief 배경음악을 일시정지하거나(@p bPaused) 멈춘 자리에서 재개합니다. 적응형 음악은 구간 시계도 함께 섭니다. */
+        void setMusicPaused( bool bPaused );
 
         /** @brief 마지막으로 읽은 믹서 그래프의 에셋 경로입니다. 코드의 기본 그래프를 쓰면 비어 있습니다. */
         const string& getMixerPath() const { return _mixerPath; }
