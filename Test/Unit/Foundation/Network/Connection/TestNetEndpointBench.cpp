@@ -7,13 +7,14 @@
  */
 #include "pch.h"
 
-#include "Core/Base/Duration.h"
+#include "Core/Time/Duration.h"
 #include "Core/Container/PagedArray.h"
 #include "Core/Container/SecretBuffer.h"
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Subscription.h"
 #include "Core/Log/Logger.h"
 #include "Core/Serialization/BitWriter.h"
+#include "Core/Time/IClock.h"
 #include "Core/Time/MonotonicClock.h"
 
 #include "Foundation/Network/Connection/NetConnection.h"
@@ -284,9 +285,9 @@ SW_TEST_CASE( NetEndpointBenchTest, RouterHoldLimitCost, ._pTags = "bench", ._pD
         for ( const bool bHasHandler : { false, true } )
         {
             NotReadyHandler  handler;
+            ManualClock      holdClock{ MonotonicMilliseconds{ 0 } };
             NetMessageRouter router;
-            router.setClock( []()
-            { return MonotonicNanoseconds{}; } ); // 보류 시한이 지나지 않는다
+            router.setClock( holdClock ); // 보류 시한이 지나지 않는다
             Subscription subscription;
             if ( bHasHandler )
             {

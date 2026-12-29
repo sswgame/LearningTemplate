@@ -3,13 +3,13 @@
  * @brief Config/Editor/EditorToolDefaults.json 에서 읽는 에디터 도구 시드입니다(배포용 Resource 데이터가 아닙니다).
  */
 #pragma once
-#include "Core/Base/Duration.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/CoreFwd.h"
 #include "Core/Math/VectorMath.h"
+#include "Core/Time/Duration.h"
 
 #include "Engine/Data/Serialization/Reference/DataPath.h"
 

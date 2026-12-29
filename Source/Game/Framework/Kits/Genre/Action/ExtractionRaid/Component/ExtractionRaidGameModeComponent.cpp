@@ -2,8 +2,8 @@
 
 #include "Game/Framework/Kits/Genre/Action/ExtractionRaid/Component/ExtractionRaidGameModeComponent.h"
 
-#include "Core/Base/Duration.h"
 #include "Core/Log/Logger.h"
+#include "Core/Time/Duration.h"
 
 #include "Engine/Base/FormatDesc.h"
 #include "Engine/Data/Asset/Cache/SharedAssetCache.h"

@@ -5,9 +5,9 @@
  *          GTA 3 의 임무 셋(배달 · 미행 · 수배 떨치기)과 같은 자리이고, 수치는 씬의 디렉터 칸이다.
  */
 #pragma once
-#include "Core/Base/Duration.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/expected.h"
+#include "Core/Time/Duration.h"
 #include "Core/Time/TimeSeconds.h"
 
 #include "Engine/Gameplay/Behavior/GameActionCall.h"

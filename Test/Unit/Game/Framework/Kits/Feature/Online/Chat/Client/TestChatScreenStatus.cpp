@@ -1,7 +1,7 @@
 // ChatScreenStatusTest — 보내기 결과의 상태 글: 성공은 빈 글, 업무 결과마다 다른 글, 기다릴 시간은 글에 든다, 공통 오류가 업무 결과보다 앞선다(화면 없음).
 #include "pch.h"
 
-#include "Core/Base/Duration.h"
+#include "Core/Time/Duration.h"
 #include "Core/Container/EnumArray.h"
 #include "Core/String/StringUtil.h"
 

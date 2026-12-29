@@ -6,11 +6,11 @@
  *          오브젝트의 컴포넌트 차례는 `SkeletalMeshComponent`, `SkeletalAnimatorComponent`(`_bPlayOnBegin=false`), 이 컴포넌트다 — 애니메이터가 시작에서 비운 뒤에 클립을 건다.
  */
 #pragma once
-#include "Core/Base/Duration.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
 #include "Core/Math/Math.h"
 #include "Core/Memory/Memory.h"
+#include "Core/Time/Duration.h"
 
 #include "Engine/World/Object/Component/Component.h"
 

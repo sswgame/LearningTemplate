@@ -5,10 +5,10 @@
  *          참고: Cinemachine 의 Blend List 와 Custom Blends, 언리얼의 `EViewTargetBlendFunction` 과 `EAlphaBlendOption`.
  */
 #pragma once
-#include "Core/Base/Duration.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
+#include "Core/Time/Duration.h"
 
 #include "Engine/Base/EngineConstants.h"
 

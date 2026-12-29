@@ -9,7 +9,7 @@
 #include "Engine/Rendering/Graphics/RHI/RHIConstants.h"
 
 #include "Framework/TestCaseRegistration.h"
-#include "Core/Base/Duration.h"
+#include "Core/Time/Duration.h"
 
 SW_TEST_FILE_BEGIN( TestRHITimestampFrame )
 

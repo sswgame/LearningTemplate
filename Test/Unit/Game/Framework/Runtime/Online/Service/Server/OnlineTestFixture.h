@@ -299,8 +299,7 @@ namespace sw::test
     {
         LoopbackStreamNetwork _network{ 5u };
         MemoryServiceDatabase _database{};
-        SystemMonotonicClock  _cacheClock{};
-        MemoryCacheDatabase   _cacheDatabase{ _cacheClock };
+        MemoryCacheDatabase   _cacheDatabase{ ClockReference::realTime() };
         LocalServerBusBroker     _broker{};
         OnlineTestServer      _server{ _network, &_database, &_cacheDatabase, &_broker, 1 };
         OnlineTestClients     _clients{ _network };

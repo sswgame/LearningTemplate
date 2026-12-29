@@ -5,6 +5,7 @@
 #include "Core/Container/vector.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Time/IClock.h"
+#include "Core/Time/MonotonicClock.h"
 
 #include "Foundation/Network/Connection/NetEndpoint.h"
 #include "Foundation/Network/Transport/StreamNetTransport.h"
@@ -292,13 +293,12 @@ SW_TEST_CASE( StreamNetTransportTest, PlatformHalfOpenConnectionClosesAtHandshak
     const TaskFuture<NetConnectResult> future = clientHost.connectAsync( NetConnectDesc{ serverAddress } );
 
     // 전송의 기한이 실제 시계로 재므로 엔드포인트도 같은 시계로 돈다(가상 시각을 밀면 기다리는 동안 엔드포인트 시한이 먼저 찬다).
-    const SystemMonotonicClock clock{};
     const auto                 stepOnce = [&]()
     {
-        clientHost.update( clock.now() );
+        clientHost.update( MonotonicClock::now() );
         (void)StreamNetTransportTestAccess::pollIO( client, 0 );
         (void)StreamNetTransportTestAccess::pollIO( server, 0 );
-        serverHost.update( clock.now() );
+        serverHost.update( MonotonicClock::now() );
         (void)StreamNetTransportTestAccess::pollIO( server, 0 );
         (void)StreamNetTransportTestAccess::pollIO( client, 0 );
     };

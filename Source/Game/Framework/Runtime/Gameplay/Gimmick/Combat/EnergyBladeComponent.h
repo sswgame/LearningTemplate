@@ -3,11 +3,11 @@
  * @brief 에너지 검을 든 사람입니다(스타워즈 라이트세이버 액션). 가드는 정면 피해를 줄이고, 가드를 올린 직후에는 날아오는 탄을 되받아칩니다. 검끼리 휘두르면 맞부딪칩니다.
  */
 #pragma once
-#include "Core/Base/Duration.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
 #include "Core/Time/Countdown.h"
+#include "Core/Time/Duration.h"
 
 #include "Engine/World/Character/Hit/IHittable.h"
 #include "Engine/World/Object/Component/Component.h"

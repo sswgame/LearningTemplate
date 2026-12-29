@@ -3,7 +3,6 @@
  * @brief 에디터와 런타임이 함께 쓰는 대화 그래프 XML 에셋입니다.
  */
 #pragma once
-#include "Core/Base/Duration.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/expected.h"
@@ -13,6 +12,7 @@
 #include "Core/Math/VectorMath.h"
 #include "Core/Memory/MemoryTag.h"
 #include "Core/String/Name/hashed_string.h"
+#include "Core/Time/Duration.h"
 
 #include "Engine/Audio/Interface/AudioPlayableAsset.h"
 #include "Engine/Base/EngineFwd.h"

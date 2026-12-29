@@ -36,14 +36,9 @@ namespace sw
         }
     } // namespace
 
-    MonotonicNanoseconds SystemMonotonicClock::now() const noexcept
+    MonotonicNanoseconds ClockReference::readRealTime() noexcept
     {
         return MonotonicClock::now();
-    }
-
-    void SystemMonotonicClock::sleep( Duration duration ) noexcept
-    {
-        MonotonicClock::sleepUntil( MonotonicClock::now() + duration );
     }
 
     int64 MonotonicClock::getCountsPerSecond() noexcept
@@ -66,6 +61,11 @@ namespace sw
     MonotonicNanoseconds MonotonicClock::now() noexcept
     {
         return MonotonicNanoseconds{ countsToNanoseconds( readCounter(), getCountsPerSecond() ) };
+    }
+
+    void MonotonicClock::sleep( Duration duration ) noexcept
+    {
+        sleepUntil( now() + duration );
     }
 
     void MonotonicClock::sleepUntil( MonotonicNanoseconds deadline ) noexcept

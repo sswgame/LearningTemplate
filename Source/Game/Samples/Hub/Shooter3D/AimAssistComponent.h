@@ -4,12 +4,12 @@
  * @details 붙이지 않은 게임은 조준 보조를 허용하지 않습니다. 대상 후보와 시선 판정은 게임이 넘깁니다.
  */
 #pragma once
-#include "Core/Base/Duration.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
 #include "Core/Math/Math.h"
 #include "Core/Math/Radians.h"
+#include "Core/Time/Duration.h"
 
 #include "Engine/World/Object/Component/Component.h"
 

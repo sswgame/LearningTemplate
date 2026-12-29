@@ -5,13 +5,13 @@
  *          그대로 씁니다. 스킬 갈래는 스킬 트리(`*.skilltrees.xml`)의 마디를 `<Tripod node>` 로 가리킵니다.
  */
 #pragma once
-#include "Core/Base/Duration.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Math/Radians.h"
 #include "Core/String/Name/hashed_string.h"
+#include "Core/Time/Duration.h"
 
 #include "Engine/Data/Asset/Cache/SharedAssetCache.h"
 #include "Engine/Data/Content/AssetTypeRegistry.h"

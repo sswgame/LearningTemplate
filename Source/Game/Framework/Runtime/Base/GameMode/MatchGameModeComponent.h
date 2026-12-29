@@ -4,13 +4,13 @@
  * @details 언리얼 `AGameMode` 의 매치 상태(`EndMatch`)에 해당한다 — 끝이 없는 판(마을 · 도시 · 공원)의 디렉터는 `GameModeComponent` 에서 바로 나온다.
  */
 #pragma once
-#include "Core/Base/Duration.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/expected.h"
 #include "Core/Math/DeterministicRandom32.h"
 #include "Core/String/Name/hashed_string.h"
 #include "Core/Time/Countdown.h"
+#include "Core/Time/Duration.h"
 #include "Core/Time/TimeSeconds.h"
 
 #include "Game/Framework/Runtime/Base/GameMode/GameModeComponent.h"

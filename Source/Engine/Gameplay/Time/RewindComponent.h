@@ -9,10 +9,10 @@
  *          파티클은 앞 단계를 다시 만들어 거슬러 가고(`VFXEmitterClock::rewind`) 소리는 거꾸로 재생됩니다. 네트워크에서는 권한을 가진 쪽(서버)만 되감습니다.
  */
 #pragma once
-#include "Core/Base/Duration.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/expected.h"
+#include "Core/Time/Duration.h"
 
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
 #include "Engine/Gameplay/Time/RewindHistory.h"

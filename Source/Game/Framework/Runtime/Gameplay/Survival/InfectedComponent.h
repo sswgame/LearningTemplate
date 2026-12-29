@@ -5,7 +5,6 @@
  *          잡히면 직전 지점으로(`CheckpointRetryComponent`). 감각은 `AIPerception` 한 벌을 씁니다.
  */
 #pragma once
-#include "Core/Base/Duration.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/expected.h"
@@ -14,6 +13,7 @@
 #include "Core/Math/Math.h"
 #include "Core/Math/Radians.h"
 #include "Core/String/Name/hashed_string.h"
+#include "Core/Time/Duration.h"
 
 #include "Engine/Data/Asset/AssetRef.h"
 #include "Engine/Data/Serialization/Serializer/StateIO.h"

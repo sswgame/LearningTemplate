@@ -7,12 +7,12 @@
  *          shortcut: 혼자 하는 판이라 네트 복제를 하지 않고, 플레이를 시작하면 판을 처음부터 연다. 온라인 판 · 세이브에 넣을 때 복제 칸과 `DeferredStateRestore` 로 올린다.
  */
 #pragma once
-#include "Core/Base/Duration.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
 #include "Core/Math/VectorMath.h"
 #include "Core/String/Name/hashed_string.h"
 #include "Core/Time/Countdown.h"
+#include "Core/Time/Duration.h"
 
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
 

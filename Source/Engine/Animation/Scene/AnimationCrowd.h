@@ -9,7 +9,6 @@
  *          혼자 평가합니다. LOD 가 아주 멀다고 판단한 유닛은 정점 애니메이션(VAT) 메시로 넘어가 CPU 포즈도 GPU 스키닝도 없습니다(`getOrCreateVertexAnimationMesh`).
  */
 #pragma once
-#include "Core/Base/Duration.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/expected.h"
@@ -21,6 +20,7 @@
 #include "Core/Math/MatrixMath.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Task/TaskHandle.h"
+#include "Core/Time/Duration.h"
 
 #include "Engine/Animation/Scene/AnimationSkinAllocation.h"
 #include "Engine/Animation/Skeletal/Pose.h"

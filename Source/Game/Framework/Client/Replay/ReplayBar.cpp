@@ -3,13 +3,13 @@
 #include "Game/Framework/Client/Replay/ReplayBar.h"
 
 #include "Core/Base/Constants.h"
-#include "Core/Base/Duration.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Path/AbsolutePath.h"
 #include "Core/String/FormatString.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/fixed_string.h"
+#include "Core/Time/Duration.h"
 
 #include "Engine/Text/Localization/LocalizedText.h"
 #include "Engine/UI/Screen/UIScreen.h"

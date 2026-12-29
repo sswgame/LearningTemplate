@@ -3,10 +3,10 @@
  * @brief 갈아 끼우는 능력 장치(아스트로 봇의 분사 점프 · 늘어나는 팔)입니다. 한 번에 하나를 끼우고, 분사는 연료, 팔은 재사용 대기로 제한합니다.
  */
 #pragma once
-#include "Core/Base/Duration.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Time/Countdown.h"
+#include "Core/Time/Duration.h"
 #include "Core/Time/TimeSeconds.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"

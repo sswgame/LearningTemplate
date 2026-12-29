@@ -6,12 +6,12 @@
  *          격투 게임 훈련 모드처럼 콤보 수 · 초당 피해를 재고, 승급 시험은 그 기록으로 판정합니다.
  */
 #pragma once
-#include "Core/Base/Duration.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Subscription.h"
 #include "Core/String/Name/hashed_string.h"
+#include "Core/Time/Duration.h"
 
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
 #include "Engine/World/Object/Component/Component.h"

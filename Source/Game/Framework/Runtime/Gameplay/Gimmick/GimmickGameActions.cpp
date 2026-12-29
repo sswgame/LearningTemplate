@@ -1,11 +1,11 @@
 #include "pch.h"
 
-#include "Core/Base/Duration.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/Math.h"
 #include "Core/Registry/RegistrationList.h"
 #include "Core/String/Name/hashed_string.h"
+#include "Core/Time/Duration.h"
 
 #include "Engine/Audio/Interface/AudioPlayableAsset.h"
 #include "Engine/Data/Asset/AssetRef.h"

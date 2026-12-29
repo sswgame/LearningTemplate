@@ -3,11 +3,11 @@
 #include "Game/Framework/Runtime/Character/Replay/ReplaySubsystem.h"
 
 #include "Core/Base/Constants.h"
-#include "Core/Base/Duration.h"
 #include "Core/Container/vector.h"
 #include "Core/Log/Logger.h"
 #include "Core/Path/AbsolutePath.h"
 #include "Core/String/StringUtil.h"
+#include "Core/Time/Duration.h"
 
 #include "Engine/Base/Module/ModuleRegistrationHostSubsystem.h"
 #include "Engine/Base/Subsystem/GameTimeScaleSubsystem.h"

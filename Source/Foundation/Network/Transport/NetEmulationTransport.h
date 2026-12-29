@@ -4,7 +4,6 @@
  * @details 나쁜 회선을 흉내 내는 곳은 이 파일 하나다. 루프백 네트워크는 배달만 한다.
  */
 #pragma once
-#include "Core/Base/Duration.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/expected.h"
@@ -13,6 +12,7 @@
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
 #include "Core/Math/DeterministicRandom32.h"
+#include "Core/Time/Duration.h"
 #include "Core/Time/TimePoint.h"
 
 #include "Foundation/Network/NetAddress.h"

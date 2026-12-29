@@ -5,9 +5,9 @@
  *          (도시 · RTS 를 섞는 `FrontierSkirmishGameModeComponent` 와 같은 자리).
  */
 #pragma once
-#include "Core/Base/Duration.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Time/Countdown.h"
+#include "Core/Time/Duration.h"
 #include "Core/Time/TimeSeconds.h"
 
 #include "Engine/Base/FormatDesc.h"

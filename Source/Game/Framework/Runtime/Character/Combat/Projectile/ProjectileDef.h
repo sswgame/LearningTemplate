@@ -8,12 +8,12 @@
  *          탄 항목은 `_base` 로 다른 탄을 물려받는다(`Content/engine/resource/settings/data_catalog_inheritance.xml` 의 `ProjectileCatalog` 줄).
  */
 #pragma once
-#include "Core/Base/Duration.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
 #include "Core/Math/Math.h"
 #include "Core/String/Name/hashed_string.h"
+#include "Core/Time/Duration.h"
 
 #include "Engine/Data/Asset/Cache/SharedAssetCache.h"
 #include "Engine/Data/Content/AssetTypeRegistry.h"

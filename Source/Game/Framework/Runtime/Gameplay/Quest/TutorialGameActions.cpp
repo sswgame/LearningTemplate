@@ -1,8 +1,8 @@
 #include "pch.h"
 
-#include "Core/Base/Duration.h"
 #include "Core/Registry/RegistrationList.h"
 #include "Core/String/Name/hashed_string.h"
+#include "Core/Time/Duration.h"
 
 #include "Engine/Gameplay/Behavior/ActionRegistry.h"
 #include "Engine/Gameplay/UserSettings/UserSettingsSubsystem.h"

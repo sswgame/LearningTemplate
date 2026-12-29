@@ -49,7 +49,7 @@ namespace sw
     {
     public:
         /** @param http2Settings 서버가 `h2` 를 고른 연결마다 쓸 상한입니다(온라인 서버 설정의 `_maxHTTP2ControlRepliesPerSecond`). */
-        OnlineProviderClients( const IClock& clock, const HTTP2ConnectionDesc& http2Settings );
+        OnlineProviderClients( ClockReference clock, const HTTP2ConnectionDesc& http2Settings );
         ~OnlineProviderClients();
 
         /** @brief 그룹의 목록이 자랄 때 옮깁니다. 클라이언트는 힙에 있어 제공자가 빌린 주소는 그대로다. */
@@ -72,7 +72,7 @@ namespace sw
         void shutdown();
 
     private:
-        const IClock*                       _pClock;
+        ClockReference                      _clock;
         HTTP2ConnectionDesc                 _http2Settings;
         vector<unique_ptr<OwnedHTTPClient>> _listHTTPClient;
     };
@@ -128,7 +128,7 @@ namespace sw
          * @param http2Settings 제공자의 클라이언트가 `h2` 연결에 쓰는 상한입니다(`OnlineProviderClients`).
          * @return 파일을 정하지 않았으면 제공자 없이 성공이다. 하나라도 실패하면 만든 것을 모두 버리고, 제공자 이름을 붙인 오류입니다.
          */
-        [[nodiscard]] expected<void> initialize( const optional<AbsolutePath>& providersFile, const optional<AbsolutePath>& trustFile, const IClock& clock, const HTTP2ConnectionDesc& http2Settings )
+        [[nodiscard]] expected<void> initialize( const optional<AbsolutePath>& providersFile, const optional<AbsolutePath>& trustFile, ClockReference clock, const HTTP2ConnectionDesc& http2Settings )
         {
             shutdown();
             vector<TConfig> listConfig;
@@ -160,7 +160,7 @@ namespace sw
             OnlineProviderClients _clients;  ///< TLS 컨텍스트와 함께 소유한다
             unique_ptr<Provider>  _provider; ///< 클라이언트를 빌려 쓰므로 먼저 소멸한다(나중 선언)
 
-            Entry( const IClock& clock, const HTTP2ConnectionDesc& http2Settings )
+            Entry( ClockReference clock, const HTTP2ConnectionDesc& http2Settings )
                 : _clients{ clock, http2Settings }
                 , _provider{}
             {

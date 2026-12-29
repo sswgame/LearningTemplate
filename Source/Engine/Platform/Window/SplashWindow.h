@@ -3,11 +3,11 @@
  * @brief 애플리케이션 · 에디터 초기화 중에 띄우는 가벼운 네이티브 스플래시 창입니다. 플랫폼 창(Win32 · X11 · Wayland)은 멤버로 든 `ISplashBackend` 이고, 백엔드가 없으면 아무것도 띄우지 않는 창입니다.
  */
 #pragma once
-#include "Core/Base/Duration.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Memory/Memory.h"
+#include "Core/Time/Duration.h"
 
 #include "Engine/Base/EngineFwd.h"
 #include "Engine/Data/Asset/Image/DDSLoader.h"

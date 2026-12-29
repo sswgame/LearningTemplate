@@ -5,12 +5,12 @@
  *          일이 순서를 바꿔 끝나도 낮은 순번이 높은 순번을 덮지 못합니다(저장소 일의 실행 순서에 기대지 않는다).
  */
 #pragma once
-#include "Core/Base/Duration.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Memory/Memory.h"
+#include "Core/Time/Duration.h"
 
 #include "Game/Framework/Kits/Feature/Online/Matchmaking/Runtime/IMatchStateStore.h"
 

@@ -3,11 +3,11 @@
  * @brief 호위 화물입니다. 미는 편이 곁에 있으면 경로를 따라 가고, 막는 편이 있으면 멈추며, 오래 비면 마지막 확보 지점까지 뒤로 흐릅니다(오버워치 호위).
  */
 #pragma once
-#include "Core/Base/Duration.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
 #include "Core/Math/Math.h"
+#include "Core/Time/Duration.h"
 
 #include "Engine/World/Object/Component/Component.h"
 #include "Engine/World/Object/Component/TagContainer.h"

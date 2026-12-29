@@ -6,13 +6,13 @@
  *          보스를 이기면 `win`, 쓰러지면 `lose` 로 미니게임을 끝낸다. 시나리오: `dev/game/automation/card_game/card_run.scenario.xml`.
  */
 #pragma once
-#include "Core/Base/Duration.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Math/DeterministicRandom32.h"
 #include "Core/Time/Countdown.h"
+#include "Core/Time/Duration.h"
 #include "Core/Time/TimeSeconds.h"
 
 #include "Engine/Data/Serialization/Reference/CatalogKey.h"

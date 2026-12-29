@@ -1,6 +1,7 @@
 #include "pch.h"
 
 #include "Core/Concurrency/thread.h"
+#include "Core/Time/Deadline.h"
 #include "Core/Time/IClock.h"
 #include "Core/Time/MonotonicClock.h"
 
@@ -43,7 +44,7 @@ SW_TEST_CASE( MonotonicClockTest, ClockStopwatchAndDeadlineFollowRealTime )
     // 지난 쪽은 하한만 본다 — 잠은 적어도 30 ms 이고, 부하는 경과를 늘리기만 한다.
     const sw::Stopwatch stopwatch;
     const sw::Deadline  deadline = sw::Deadline::after( sw::ClockReference::realTime(), sw::Duration::fromMilliseconds( 20 ) );
-    sw::ThreadUtil::sleep( sw::Duration::fromMilliseconds( 30 ) );
+    sw::MonotonicClock::sleep( sw::Duration::fromMilliseconds( 30 ) );
     const int64 elapsedMilli = stopwatch.getElapsed().toMilliseconds(); // 밀리초를 먼저 읽는다 — 뒤에 읽은 마이크로초는 그보다 작을 수 없다
     const int64 elapsedMicro = stopwatch.getElapsed().toMicroseconds();
     SW_EXPECT_TRUE( elapsedMilli >= 25 );

@@ -6,13 +6,13 @@
  *          (언리얼 `MovementBase` 상대 좌표 복제 자리). 월드 자리는 그리는 쪽이 `SeaShipFrame::toWorld` 로 낸다. 난수를 쓰지 않는다.
  */
 #pragma once
-#include "Core/Base/Duration.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
 #include "Core/Math/Math.h"
 #include "Core/String/Name/hashed_string.h"
 #include "Core/Time/Countdown.h"
+#include "Core/Time/Duration.h"
 
 #include "Game/Framework/Kits/Genre/Action/SeaVoyage/SeaVoyageCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Interaction/TimedReaction.h"

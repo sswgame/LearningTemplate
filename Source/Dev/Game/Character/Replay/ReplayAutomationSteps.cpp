@@ -12,12 +12,12 @@
  */
 #include "pch.h"
 
-#include "Core/Base/Duration.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Path/AbsolutePath.h"
 #include "Core/Registry/RegistrationList.h"
 #include "Core/String/StringBuilder.h"
+#include "Core/Time/Duration.h"
 
 #include "Dev/Engine/Diagnostics/Automation/AutomationScenario.h"
 #include "Dev/Engine/Diagnostics/Automation/AutomationStepRegistry.h"

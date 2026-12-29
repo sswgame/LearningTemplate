@@ -123,13 +123,12 @@ namespace
  */
 SW_TEST_CASE( OnlineProviderGroupTest, BuildsEveryProviderInOrder )
 {
-    sw::SystemMonotonicClock clock;
     FakeGroup                group;
-    SW_REQUIRE_TRUE( sw::OnlineProviderGroupTestAccess::initialize( group, sw::nullopt, sw::nullopt, clock, makeHTTP2Settings() ) );
+    SW_REQUIRE_TRUE( sw::OnlineProviderGroupTestAccess::initialize( group, sw::nullopt, sw::nullopt, sw::ClockReference::realTime(), makeHTTP2Settings() ) );
     SW_EXPECT_EQUAL( 0, group.getProviderCount() );
 
     const sw::optional<sw::AbsolutePath> providersFile = writeProviders( "group.json", R"({ "providers": [ { "name": "a" }, { "name": "b" } ] })" );
-    SW_REQUIRE_TRUE( sw::OnlineProviderGroupTestAccess::initialize( group, providersFile, sw::nullopt, clock, makeHTTP2Settings() ) );
+    SW_REQUIRE_TRUE( sw::OnlineProviderGroupTestAccess::initialize( group, providersFile, sw::nullopt, sw::ClockReference::realTime(), makeHTTP2Settings() ) );
     SW_REQUIRE_EQUAL( 2, group.getProviderCount() );
     SW_EXPECT_EQUAL( sw::string( "a" ), group.getProvider( 0 )->_name );
     SW_EXPECT_EQUAL( sw::string( "b" ), group.getProvider( 1 )->_name );
@@ -142,10 +141,9 @@ SW_TEST_CASE( OnlineProviderGroupTest, BuildsEveryProviderInOrder )
  */
 SW_TEST_CASE( OnlineProviderGroupTest, MissingSecretDiscardsTheWholeGroup )
 {
-    sw::SystemMonotonicClock             clock;
     FakeGroup                            group;
     const sw::optional<sw::AbsolutePath> providersFile = writeProviders( "secret.json", R"({ "providers": [ { "name": "a" }, { "name": "b", "mode": "noSecret" } ] })" );
-    const sw::expected<void>             result        = sw::OnlineProviderGroupTestAccess::initialize( group, providersFile, sw::nullopt, clock, makeHTTP2Settings() );
+    const sw::expected<void>             result        = sw::OnlineProviderGroupTestAccess::initialize( group, providersFile, sw::nullopt, sw::ClockReference::realTime(), makeHTTP2Settings() );
     SW_REQUIRE_FALSE( result.has_value() );
     SW_EXPECT_TRUE( result.error().detail() == "b: FAKE_ENV" );
     SW_EXPECT_EQUAL( 0, group.getProviderCount() );
@@ -156,10 +154,9 @@ SW_TEST_CASE( OnlineProviderGroupTest, MissingSecretDiscardsTheWholeGroup )
  */
 SW_TEST_CASE( OnlineProviderGroupTest, HTTPSWithoutTrustFileIsRejected )
 {
-    sw::SystemMonotonicClock             clock;
     FakeGroup                            group;
     const sw::optional<sw::AbsolutePath> providersFile = writeProviders( "https.json", R"({ "providers": [ { "name": "a", "mode": "https" } ] })" );
-    const sw::string                     error         = describe( sw::OnlineProviderGroupTestAccess::initialize( group, providersFile, sw::nullopt, clock, makeHTTP2Settings() ) );
+    const sw::string                     error         = describe( sw::OnlineProviderGroupTestAccess::initialize( group, providersFile, sw::nullopt, sw::ClockReference::realTime(), makeHTTP2Settings() ) );
     SW_EXPECT_TRUE( error.find( "needs a CA bundle PEM" ) != sw::string::npos );
     SW_EXPECT_TRUE( error.find( "a: _fakeTrustFile" ) != sw::string::npos );
     SW_EXPECT_EQUAL( 0, group.getProviderCount() );
@@ -170,10 +167,9 @@ SW_TEST_CASE( OnlineProviderGroupTest, HTTPSWithoutTrustFileIsRejected )
  */
 SW_TEST_CASE( OnlineProviderGroupTest, NullProviderIsAnError )
 {
-    sw::SystemMonotonicClock             clock;
     FakeGroup                            group;
     const sw::optional<sw::AbsolutePath> providersFile = writeProviders( "null.json", R"({ "providers": [ { "name": "a", "mode": "null" } ] })" );
-    const sw::string                     error         = describe( sw::OnlineProviderGroupTestAccess::initialize( group, providersFile, sw::nullopt, clock, makeHTTP2Settings() ) );
+    const sw::string                     error         = describe( sw::OnlineProviderGroupTestAccess::initialize( group, providersFile, sw::nullopt, sw::ClockReference::realTime(), makeHTTP2Settings() ) );
     SW_EXPECT_TRUE( error.find( "the online provider has invalid settings: a" ) != sw::string::npos );
     SW_EXPECT_EQUAL( 0, group.getProviderCount() );
 }
@@ -184,13 +180,12 @@ SW_TEST_CASE( OnlineProviderGroupTest, NullProviderIsAnError )
 SW_TEST_CASE( OnlineProviderGroupTest, RequireHTTP2ClientNeedsControlReplyLimit )
 {
     SW_EXPECT_LOG( "HTTPClient.MissingControlReplyLimit" );
-    sw::SystemMonotonicClock             clock;
     FakeGroup                            group;
     const sw::optional<sw::AbsolutePath> providersFile = writeProviders( "http2.json", R"({ "providers": [ { "name": "a", "mode": "http2" } ] })" );
-    const sw::string                     error         = describe( sw::OnlineProviderGroupTestAccess::initialize( group, providersFile, sw::nullopt, clock, makeHTTP2Settings( 0 ) ) );
+    const sw::string                     error         = describe( sw::OnlineProviderGroupTestAccess::initialize( group, providersFile, sw::nullopt, sw::ClockReference::realTime(), makeHTTP2Settings( 0 ) ) );
     SW_EXPECT_TRUE( error.find( "cannot start the HTTP client" ) != sw::string::npos );
     SW_EXPECT_EQUAL( 0, group.getProviderCount() );
-    SW_REQUIRE_TRUE( sw::OnlineProviderGroupTestAccess::initialize( group, providersFile, sw::nullopt, clock, makeHTTP2Settings() ) );
+    SW_REQUIRE_TRUE( sw::OnlineProviderGroupTestAccess::initialize( group, providersFile, sw::nullopt, sw::ClockReference::realTime(), makeHTTP2Settings() ) );
     SW_EXPECT_EQUAL( 1, group.getProviderCount() );
     group.shutdown();
 }

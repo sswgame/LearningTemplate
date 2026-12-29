@@ -7,7 +7,6 @@
  */
 #pragma once
 #include "Core/Base/BuildConfig.h"
-#include "Core/Base/Duration.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/expected.h"
@@ -16,6 +15,7 @@
 #include "Core/Container/vector.h"
 #include "Core/Math/BitUtil.h"
 #include "Core/String/Name/hashed_string.h"
+#include "Core/Time/Duration.h"
 
 #include "Engine/Base/EngineFwd.h"
 

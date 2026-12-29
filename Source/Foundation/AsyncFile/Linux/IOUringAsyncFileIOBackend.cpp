@@ -2,6 +2,7 @@
 
 #include "Core/Base/PlatformOSHeaders.h"
 #include "Core/Concurrency/thread.h"
+#include "Core/Time/Deadline.h"
 
 #include "Foundation/AsyncFile/IAsyncFileIOBackend.h"
 #include "Foundation/Base/FoundationThreadAccess.h"

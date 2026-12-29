@@ -7,12 +7,12 @@
  *          꺼져 있거나 멈춘 동안 찬 주기는 세지 않는다(다시 켜진 뒤 몰아 돌지 않는다).
  */
 #pragma once
-#include "Core/Base/Duration.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/span.h"
 #include "Core/Hash/RandomMix.h"
 #include "Core/Math/MathUtil.h"
+#include "Core/Time/Duration.h"
 #include "Core/Time/TimeSeconds.h"
 
 namespace sw

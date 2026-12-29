@@ -1,7 +1,7 @@
 // EXPECT-ERROR: '_probeSeconds'
 // EXPECT-ERROR: 'Seconds'
 #pragma once
-#include "Core/Base/Duration.h"
+#include "Core/Time/Duration.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 

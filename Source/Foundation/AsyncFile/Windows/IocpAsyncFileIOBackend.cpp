@@ -7,6 +7,7 @@
 #include "Core/Log/Logger.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Process/Process.h"
+#include "Core/Time/Deadline.h"
 #include "Core/Time/IClock.h"
 #include "Core/Time/MonotonicClock.h"
 
@@ -136,7 +137,7 @@ namespace sw
                         _listOperation.finish( _listOperation[index], AsyncIOStatus::ReadFailed );
                 }
                 // 일부러 쉬는 대기다. OS 가 OVERLAPPED 를 놓았다는 알림은 실패한 포트에 갇히고, 포트 닫힘 · 멈춤 요청은 이 스레드를 기다리므로 깨울 사건이 없다.
-                ThreadUtil::sleep( Duration::fromMilliseconds( 1 ) );
+                MonotonicClock::sleep( Duration::fromMilliseconds( 1 ) );
             }
             if ( _listOperation.empty() )
                 return;

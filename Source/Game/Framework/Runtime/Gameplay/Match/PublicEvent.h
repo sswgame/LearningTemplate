@@ -4,11 +4,11 @@
  * @details 숨은 조건(`_bonusGoal`, 데스티니의 영웅 등급 조건)을 시한 안에 채우면 보상 등급이 하나 오릅니다. 참가 신청은 없고 기여한 사람이 참가자입니다.
  */
 #pragma once
-#include "Core/Base/Duration.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
 #include "Core/Time/Countdown.h"
+#include "Core/Time/Duration.h"
 #include "Core/Time/TimeSeconds.h"
 
 #include "Engine/Base/EngineConstants.h"

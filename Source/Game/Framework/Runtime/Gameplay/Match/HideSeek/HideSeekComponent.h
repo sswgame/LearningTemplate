@@ -3,12 +3,12 @@
  * @brief 숨바꼭질 판 하나입니다. 소유자 둘레의 참가자 · 미끼 · 벽(태그)으로 `HideSeekState` 를 라운드마다 흘립니다.
  */
 #pragma once
-#include "Core/Base/Duration.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Subscription.h"
 #include "Core/Math/VectorMath.h"
+#include "Core/Time/Duration.h"
 
 #include "Engine/Data/Asset/AssetRef.h"
 #include "Engine/Data/Asset/PrefabAssetType.h"

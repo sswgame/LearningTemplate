@@ -5,7 +5,6 @@
 #include "Core/Base/Constants.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Serialization/ByteReader.h"
-#include "Core/Time/IClock.h"
 #include "Core/Time/WallClock.h"
 
 #include "Programs/OnlineLoadBot/LoadBot.h"
@@ -42,11 +41,9 @@ namespace sw
     expected<void> LoadBotRunner::initialize( IStreamTransport* pTransport, const LoadBotScenario& scenario, const LoadBotRunnerDesc& settings )
     {
         SW_ASSERT( _bInitialized == SW_FALSE );
-        _scenario = scenario;
-        _settings = settings;
-        _runID    = WallClock::nowUnixMilliseconds().count();
-        if ( settings._pClock == nullptr )
-            return unexpected( Error{ ErrorType::InvalidArgument, "load bot runner needs a clock (_pClock)" } );
+        _scenario                 = scenario;
+        _settings                 = settings;
+        _runID                    = WallClock::nowUnixMilliseconds().count();
         const bool bDurationValid = _scenario._duration > Duration::zero() && _scenario._rampUp >= Duration::zero();
         if ( _scenario._botCount <= 0 || bDurationValid == false )
             return unexpected( Error{ ErrorType::InvalidArgument, "the scenario _load needs _clients > 0 and _duration > 0" } );
@@ -95,7 +92,7 @@ namespace sw
 
     MonotonicNanoseconds LoadBotRunner::getNow() const
     {
-        return _start.has_value() ? kRunStart + ( _settings._pClock->now() - *_start ) : kRunStart;
+        return _start.has_value() ? kRunStart + ( _settings._clock.now() - *_start ) : kRunStart;
     }
 
     Duration LoadBotRunner::computeLaunchOffset( int32 botIndex ) const
@@ -108,7 +105,7 @@ namespace sw
         if ( _bInitialized == SW_FALSE )
             return false;
         if ( _start.has_value() == false )
-            _start = _settings._pClock->now();
+            _start = _settings._clock.now();
         const MonotonicNanoseconds now = getNow();
         (void)_pTransport->pollIO( 0 );
         (void)_endpoint.poll( *this );

@@ -3,7 +3,6 @@
  * @brief 자막 서비스입니다. 화자, 텍스트, 표시 시간을 받아 화면 아래 가운데에 정한 수(`SubtitleSettings`)까지 쌓아 띄우며, 사용자 설정(끔/켬, 크기, 배경 불투명도)을 따릅니다.
  */
 #pragma once
-#include "Core/Base/Duration.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/IDAllocator.h"
@@ -13,6 +12,7 @@
 #include "Core/Subsystem/Subsystem.h"
 #include "Core/Subsystem/SubsystemSlot.h"
 #include "Core/Time/Countdown.h"
+#include "Core/Time/Duration.h"
 #include "Core/Time/TimeSeconds.h"
 
 #include "Engine/Audio/Interface/ISoundPlayer.h"

@@ -1,7 +1,7 @@
 // TrainingTest — 허수아비의 타수 · 콤보 · 되채움, 수련 과정의 시간 · 비용 · 피로 · 시험 · 승급.
 #include "pch.h"
 
-#include "Core/Base/Duration.h"
+#include "Core/Time/Duration.h"
 
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"

@@ -7,10 +7,10 @@
 #include "Engine/Rendering/Renderer/Frame/View/FrameViewResources.h"
 
 #include "Core/Algorithm/VectorUtil.h"
-#include "Core/Base/Duration.h"
 #include "Core/Base/EnumUtil.h"
 #include "Core/Log/LogOnce.h"
 #include "Core/Math/MathUtil.h"
+#include "Core/Time/Duration.h"
 
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Diagnostics/Profiling/FrameProfilerSubsystem.h"

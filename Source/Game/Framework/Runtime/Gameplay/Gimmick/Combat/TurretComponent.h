@@ -4,7 +4,6 @@
  */
 #pragma once
 #include "Core/Base/Constants.h"
-#include "Core/Base/Duration.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/StdHeaders.h"
 #include "Core/Base/TypeAliases.h"
@@ -12,6 +11,7 @@
 #include "Core/Math/Math.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/Radians.h"
+#include "Core/Time/Duration.h"
 
 #include "Engine/Data/Asset/Cache/SharedAssetRef.h"
 #include "Engine/Data/Serialization/Serializer/StateIO.h"

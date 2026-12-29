@@ -6,6 +6,7 @@
 #include "Core/Math/VectorMath.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Serialization/BitWriter.h"
+#include "Core/Time/IClock.h"
 
 #include "Game/Framework/Kits/Feature/Network/NetClientServer/RemoteCallClient.h"
 #include "Game/Framework/Kits/Feature/Network/NetClientServer/RemoteCallServer.h"
@@ -283,6 +284,7 @@ namespace
         test::LoopbackCluster _cluster{ 11u };
         NetMessageRouter      _serverRouter; ///< 월드 세대만 쓴다(메시지는 직접 전달한다)
         NetMessageRouter      _clientRouter;
+        ManualClock           _callClock{ MonotonicMilliseconds{ 0 } };
         RemoteCallServer      _server;
         RemoteCallClient      _client;
         RemoteCallTestAvatar  _serverAvatar;
@@ -294,8 +296,7 @@ namespace
         {
             SW_EXPECT_TRUE( _cluster.connectSingleClient( 4300, 4400 ) );
             SW_EXPECT_TRUE( _server.initialize( &_cluster.getServer(), _serverRouter, callLimit ) );
-            _server.setClock( []() -> MonotonicNanoseconds
-            { return MonotonicNanoseconds{}; } ); // 버킷이 다시 차지 않는다 — 상한 판정이 실행 속도(ASan)에 달리지 않게
+            _server.setClock( _callClock ); // 버킷이 다시 차지 않는다 — 상한 판정이 실행 속도(ASan)에 달리지 않게
             _client.initialize( &_cluster.getClient( 0 ), _clientRouter );
             _connectionID = _cluster.findSingleServerConnection();
             SW_EXPECT_TRUE( _connectionID >= 0 );

@@ -3,8 +3,8 @@
  * @file MetroidvaniaSoulRule.h
  * @brief 공격으로 모은 영혼과 그것을 써서 버튼을 누른 채 회복하는 집중의 규칙입니다(할로우 나이트). 수치는 `<Rules>` 의 `soul…` · `focus…` 칸입니다.
  */
-#include "Core/Base/Duration.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Time/Duration.h"
 
 namespace sw
 {

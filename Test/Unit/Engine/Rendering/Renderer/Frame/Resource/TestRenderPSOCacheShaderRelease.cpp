@@ -10,7 +10,7 @@
 #include "Core/Algorithm/ContainerUtil.h"
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/AsyncLoadState.h"
-#include "Core/Base/Duration.h"
+#include "Core/Time/Duration.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/String/Name/hashed_string.h"
 #include "Core/Task/TaskHandle.h"

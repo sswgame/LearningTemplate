@@ -7,10 +7,10 @@
  *          한 장의 상한(`_stagingSingleMaxMegabytes`)은 부르는 쪽(`D3D11RHIDevice::submitStagedUpload`)이 본다.
  */
 #pragma once
-#include "Core/Base/Duration.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/atomic.h"
+#include "Core/Time/Duration.h"
 #include "Core/Time/TimePoint.h"
 
 namespace sw

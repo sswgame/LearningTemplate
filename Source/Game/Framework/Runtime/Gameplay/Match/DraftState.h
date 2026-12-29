@@ -6,12 +6,12 @@
  *          판정은 이 객체 하나에서만 하므로(서버 정본) 클라이언트는 요청만 보낸다.
  */
 #pragma once
-#include "Core/Base/Duration.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Math/DeterministicRandom32.h"
 #include "Core/String/Name/hashed_string.h"
+#include "Core/Time/Duration.h"
 
 #include "Foundation/Reflection/ReflectionEnumMacros.h"
 

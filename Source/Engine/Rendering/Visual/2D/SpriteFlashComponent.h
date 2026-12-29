@@ -3,10 +3,10 @@
  * @brief 같은 오브젝트의 스프라이트를 한 색으로 번쩍였다가 되돌리는 타격 번쩍임입니다.
  */
 #pragma once
-#include "Core/Base/Duration.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Math/VectorMath.h"
+#include "Core/Time/Duration.h"
 
 #include "Engine/World/Object/Component/Component.h"
 

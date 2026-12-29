@@ -991,8 +991,7 @@ SW_TEST_CASE( OnlineServiceHostTest, RetryableErrorIsNotRememberedForTheSameKey 
 
 SW_TEST_CASE( OnlineServiceHostTest, CacheRepliesReachOnlyTheSubmittingService )
 {
-    SystemMonotonicClock  clock;
-    MemoryCacheDatabase   database{ clock };
+    MemoryCacheDatabase   database{ ClockReference::realTime() };
     MemoryCacheStore      writer( &database );
     MemoryCacheStore      hostCache( &database );
     OnlineServiceHostDesc settings = HostFixture::makeSettings();
@@ -1057,8 +1056,7 @@ SW_TEST_CASE( OnlineServiceHostTest, SubscribingWithoutABusTransportIsAnAssembly
  */
 SW_TEST_CASE( OnlineServiceHostTest, ShutdownTellsEveryServiceOnceAfterPendingCacheReplies )
 {
-    SystemMonotonicClock  clock;
-    MemoryCacheDatabase   database{ clock };
+    MemoryCacheDatabase   database{ ClockReference::realTime() };
     MemoryCacheStore      hostCache( &database );
     MetricRegistry        registry;
     ServerBusReadLog      readLog( registry );

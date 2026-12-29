@@ -44,7 +44,7 @@ namespace sw
         , _mapPresenceCount{}
         , _listRejectedConnection{}
         , _listHeldByConnection{}
-        , _pClock{ &MonotonicClock::now }
+        , _clock{ ClockReference::realTime() }
         , _sessionSerial{ 0 }
         , _worldClock{}
         , _worldLinkSerial{ 0 }
@@ -378,7 +378,7 @@ namespace sw
             return;
         }
         PresenceCount&             presence = _mapPresenceCount[connectionID];
-        const MonotonicNanoseconds now      = _pClock();
+        const MonotonicNanoseconds now      = _clock.now();
         if ( now - presence._windowStart >= kPresenceSpan )
             presence = PresenceCount{ now, 0 };
         if ( ++presence._count > kMaxPresencePerSpan )
@@ -467,12 +467,6 @@ namespace sw
             _worldClock.observe( serverTick ); // 다른 월드의 시각은 이 수열이 아니다
     }
 
-    void NetMessageRouter::setClock( ClockFunction pClock )
-    {
-        SW_ASSERT( pClock != nullptr );
-        _pClock = pClock;
-    }
-
     bool NetMessageRouter::isBlockedByHeld( int32 connectionID, uint8 rangeBase, uint64 key ) const
     {
         if ( connectionID < 0 || static_cast<size_t>( connectionID ) >= _listHeldByConnection.size() )
@@ -508,7 +502,7 @@ namespace sw
         HeldMessage          held;
         held._buffer.assign( pData, static_cast<size_t>( message._size ) );
         held._key          = key;
-        held._deadline     = _pClock() + hold;
+        held._deadline     = _clock.now() + hold;
         held._connectionID = message._connectionID;
         held._channel      = message._channel;
         held._reason       = reason;
@@ -611,7 +605,7 @@ namespace sw
         // 연결마다 줄을 떼어 앞에서부터 다시 준다. 아직이면 새 시한 없이 다시 세워야 하므로 시한은 여기서 지킨다.
         // 떼어 낸 뒤의 연결 줄에는 이번에 다시 세운 앞 메시지만 있어, 앞지르기 검사가 연결 줄 하나만 본다(연결 수에 비례하지 않는다).
         vector<HeldMessage>        listRetry;
-        const MonotonicNanoseconds now           = _pClock();
+        const MonotonicNanoseconds now           = _clock.now();
         const uint32               sessionSerial = _sessionSerial;
         for ( size_t connectionIndex = 0; connectionIndex < _listHeldByConnection.size(); ++connectionIndex )
         {

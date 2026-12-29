@@ -3,10 +3,10 @@
  * @brief 사용자 제작 콘텐츠 공유 키트의 서버 설정입니다(`_mapKit` 의 키트 설정 객체). 코드 기본값이 없다.
  */
 #pragma once
-#include "Core/Base/Duration.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
+#include "Core/Time/Duration.h"
 
 #include "Game/Framework/Kits/Feature/Online/UserContent/Runtime/UserContentProtocol.h"
 #include "Game/Framework/Runtime/Online/RateLimit/Server/SharedWindowCounter.h"

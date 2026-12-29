@@ -4,6 +4,7 @@
 
 #if defined( SW_WITH_WAYLAND )
     #include "Core/String/StringUtil.h"
+    #include "Core/Time/Deadline.h"
     #include "Core/Time/IClock.h"
 
     #include <poll.h>

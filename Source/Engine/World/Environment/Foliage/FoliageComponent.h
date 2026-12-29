@@ -4,7 +4,6 @@
  *        거리 컬링과 페이드, 먼 셀은 팔면체 임포스터), 바람과 상호작용 휘어짐은 정점 셰이더가 줍니다.
  */
 #pragma once
-#include "Core/Base/Duration.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/expected.h"
@@ -14,6 +13,7 @@
 #include "Core/Math/Math.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Time/Countdown.h"
+#include "Core/Time/Duration.h"
 
 #include "Engine/Data/Asset/AssetRef.h"
 #include "Engine/Data/Serialization/Serializer/StateIO.h"

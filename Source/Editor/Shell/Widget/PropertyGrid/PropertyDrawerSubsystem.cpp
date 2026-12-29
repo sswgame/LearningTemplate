@@ -2,7 +2,6 @@
 
 #include "Editor/Shell/Widget/PropertyGrid/PropertyDrawerSubsystem.h"
 
-#include "Core/Base/Duration.h"
 #include "Core/Base/atomic.h"
 #include "Core/Container/SlotHandle.h"
 #include "Core/File/FileUtil.h"
@@ -12,6 +11,7 @@
 #include "Core/Math/PackedValues.h"
 #include "Core/Registry/RegistrationList.h"
 #include "Core/String/Name/TagID.h"
+#include "Core/Time/Duration.h"
 #include "Core/Time/TimePoint.h"
 
 #include "Dev/Engine/Data/Reflection/PropertyNameSource.h"

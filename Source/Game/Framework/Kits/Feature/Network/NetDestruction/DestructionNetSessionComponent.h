@@ -23,12 +23,12 @@
  *            검사가 켜진 구성에서만 남기고(Shipping 은 해시를 계산하지도 않는다, `kDoChecks`), 기록은 최근 `DestructionNetSession::kMaxHashRecordCount` 줄까지 둔다.
  */
 #pragma once
-#include "Core/Base/Duration.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
+#include "Core/Time/Duration.h"
 
 #include "Engine/World/Scene/GameObjectHash.h"
 

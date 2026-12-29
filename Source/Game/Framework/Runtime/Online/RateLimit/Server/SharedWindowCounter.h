@@ -10,10 +10,10 @@
  *          WATCH 동안 그 연결의 뒤 명령을 모두 세우기 때문이다(`RESPCacheStore` 의 `_blockingRequestID`). 요청마다 쓰면 캐시 전체가 한 줄로 선다.
  */
 #pragma once
-#include "Core/Base/Duration.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Delegate/Subscription.h"
+#include "Core/Time/Duration.h"
 
 #include "Game/Framework/Runtime/Online/Cache/Server/CacheStoreRouter.h"
 #include "Game/Framework/Runtime/Online/Cache/Server/ICacheStore.h"

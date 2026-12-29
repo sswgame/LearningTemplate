@@ -16,8 +16,8 @@
 #include "Core/Container/SecretBuffer.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Time/TimePoint.h"
-#include "Core/Time/TokenBucket.h"
 
+#include "Foundation/Network/TokenBucket.h"
 #include "Foundation/Network/Transport/IStreamTransport.h"
 #include "Foundation/Network/Transport/WebSocketProtocol.h"
 #include "Foundation/Reflection/ReflectionMacros.h"

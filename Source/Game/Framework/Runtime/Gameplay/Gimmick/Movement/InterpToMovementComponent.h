@@ -3,12 +3,12 @@
  * @brief 틱 번호의 함수로 움직이는 바닥(엘리베이터 · 왕복 발판 · 회전판)입니다. 서버와 클라이언트가 같은 틱에 같은 자리를 냅니다.
  */
 #pragma once
-#include "Core/Base/Duration.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
 #include "Core/Math/Math.h"
 #include "Core/Math/Radians.h"
+#include "Core/Time/Duration.h"
 
 #include "Engine/Base/EngineConstants.h"
 #include "Engine/World/Object/Component/Component.h"

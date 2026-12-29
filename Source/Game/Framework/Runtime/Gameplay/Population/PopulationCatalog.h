@@ -4,12 +4,12 @@
  * @details 밀도는 시각 키 사이를 섞고 자정을 넘어 이어진다. 구역(`ZoneVolumeComponent` 를 가진 오브젝트의 이름)은 제 줄이 있으면 그것만, 없으면 구역 없는 공통 줄을 쓴다.
  */
 #pragma once
-#include "Core/Base/Duration.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
 #include "Core/Math/Radians.h"
 #include "Core/String/Name/hashed_string.h"
+#include "Core/Time/Duration.h"
 
 #include "Engine/Data/Asset/AssetRef.h"
 #include "Engine/Data/Asset/Cache/SharedAssetCache.h"

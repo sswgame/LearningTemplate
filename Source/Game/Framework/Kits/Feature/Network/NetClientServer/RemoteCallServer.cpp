@@ -179,17 +179,10 @@ namespace sw
         , _messageWriter{}
         , _pPeers{ nullptr }
         , _pRouter{ nullptr }
-        , _pClock{ []() -> MonotonicNanoseconds
-    { return DeterministicRunUtil::getRunClock().now(); } } // 클라이언트의 호출은 프레임마다 온다 — 배속 실행에서 벽시계로 재면 정상 호출이 상한에 걸린다
+        , _clock{ DeterministicRunUtil::getRunClock() } // 클라이언트의 호출은 프레임마다 온다 — 배속 실행에서 벽시계로 재면 정상 호출이 상한에 걸린다
         , _sessionSubscriptions{ SW_DELEGATE_METHOD( SubscriptionList<>::ReleaseFunction, &RemoteCallServer::releaseSessionTarget, this ) }
         , _targetSubscriptions{ SW_DELEGATE_METHOD( SubscriptionList<>::ReleaseFunction, &RemoteCallServer::releaseTarget, this ) }
     {
-    }
-
-    void RemoteCallServer::setClock( ClockFunction pClock )
-    {
-        SW_ASSERT( pClock != nullptr );
-        _pClock = pClock;
     }
 
     bool RemoteCallServer::initialize( INetPeers* pPeers, const NetMessageRouter& router, const RemoteCallServerDesc& config )
@@ -339,7 +332,7 @@ namespace sw
     NetHandleResult RemoteCallServer::receive( NetMessageKey<NetRemoteCallInvokeMessage>, const NetMessageContext& context, const RemoteCallBody& call )
     {
         // 상한은 대상 · 함수 찾기 앞에서 본다 — 없는 대상 · 함수를 쏟아붓는 호출도 같은 버킷을 쓴다.
-        const MonotonicNanoseconds now = _pClock();
+        const MonotonicNanoseconds now = _clock.now();
         if ( RemoteCallServerInternal::tryConsumeBucket( _mapCallBucket, context._connectionID, _config._callBurstCount, _config._callRefillInterval, now ) == false )
         {
             ++_stats._rateLimitedCount;
@@ -446,7 +439,7 @@ namespace sw
         if ( _pPeers == nullptr )
             return;
         // 거절 알림은 신뢰 채널을 쓰므로 작은 요청을 쏟아 신뢰 창을 채우는 증폭이 된다 — 호출과 같은 비율로만 답하고 넘치면 센다.
-        if ( RemoteCallServerInternal::tryConsumeBucket( _mapRejectBucket, connectionID, _config._callBurstCount, _config._callRefillInterval, _pClock() ) == false )
+        if ( RemoteCallServerInternal::tryConsumeBucket( _mapRejectBucket, connectionID, _config._callBurstCount, _config._callRefillInterval, _clock.now() ) == false )
         {
             ++_stats._rejectSuppressedCount;
             return;

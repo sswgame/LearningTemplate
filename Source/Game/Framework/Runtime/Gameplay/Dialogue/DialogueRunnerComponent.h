@@ -1,5 +1,4 @@
 #pragma once
-#include "Core/Base/Duration.h"
 #include "Core/Base/Macros.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
@@ -8,6 +7,7 @@
 #include "Core/Delegate/Subscription.h"
 #include "Core/Math/DeterministicRandom32.h"
 #include "Core/Time/Countdown.h"
+#include "Core/Time/Duration.h"
 
 #include "Engine/Audio/Interface/ISoundPlayer.h"
 #include "Engine/Base/EngineFwd.h"

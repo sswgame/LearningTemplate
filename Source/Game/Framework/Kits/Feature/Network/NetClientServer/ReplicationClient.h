@@ -4,13 +4,13 @@
  * @details 보간 지연만큼 과거를 그리도록 렌더 시각을 맞추고, 입력은 서버가 확인한 다음 틱부터 보낸다.
  */
 #pragma once
-#include "Core/Base/Duration.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/KeyedRingBuffer.h"
 #include "Core/Container/span.h"
 #include "Core/Container/vector.h"
 #include "Core/Serialization/BitWriter.h"
+#include "Core/Time/Duration.h"
 
 #include "Engine/Data/Serialization/Layout/ReplicatedLayout.h"
 #include "Engine/Network/Session/NetTableID.h"

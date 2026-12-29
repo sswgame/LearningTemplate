@@ -5,11 +5,11 @@
  *          돌아오는 마지막 순간에 다시 누르면(받기) 다음 던지기 피해가 늘어납니다. 탄(`ProjectileSimulation`)은 한 번 끝나면 사라지는 값이라 손 · 귀환 상태를 따로 둡니다.
  */
 #pragma once
-#include "Core/Base/Duration.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
 #include "Core/Math/VectorMath.h"
+#include "Core/Time/Duration.h"
 #include "Core/Time/TimeSeconds.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"

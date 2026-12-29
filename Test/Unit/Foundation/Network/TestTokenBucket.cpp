@@ -2,7 +2,7 @@
 // 용량보다 큰 요청은 받지 못한다. 시각은 손으로 넣는다(시계를 읽지 않는다). nogpu.
 #include "pch.h"
 
-#include "Core/Time/TokenBucket.h"
+#include "Foundation/Network/TokenBucket.h"
 
 #include "Framework/TestCaseRegistration.h"
 

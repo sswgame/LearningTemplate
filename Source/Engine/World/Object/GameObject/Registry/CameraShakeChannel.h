@@ -6,11 +6,11 @@
  *          분할 월드) 다른 씬의 카메라까지 흔들리고, 등록 목록을 지키는 것이 없다.
  */
 #pragma once
-#include "Core/Base/Duration.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Delegate/Delegate.h"
 #include "Core/Delegate/LockedMulticastDelegate.h"
 #include "Core/Math/Math.h"
+#include "Core/Time/Duration.h"
 
 namespace sw
 {

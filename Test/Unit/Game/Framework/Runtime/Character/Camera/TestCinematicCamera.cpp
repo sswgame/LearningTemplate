@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Core/Base/Duration.h"
+#include "Core/Time/Duration.h"
 
 #include "Engine/Animation/Scene/AnimationSubsystem.h"
 #include "Engine/Gameplay/Sequencer/SequenceTimelineUtil.h"

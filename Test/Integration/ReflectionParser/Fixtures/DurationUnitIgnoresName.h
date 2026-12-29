@@ -1,7 +1,7 @@
 // EXPECT-GEN: PropertyMetadata::toRangeNumber< 1000000 >( static_cast<const Self*>( pInstance )->_fast )
 // EXPECT-GEN: ReflectUnit::getRequiredTypeOf( "ms" )
 #pragma once
-#include "Core/Base/Duration.h"
+#include "Core/Time/Duration.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 

@@ -10,6 +10,7 @@
 #include "Core/Math/MatrixMath.h"
 #include "Core/Math/VectorMath.h"
 #include "Core/Time/Countdown.h"
+#include "Core/Time/RateAccumulator.h"
 
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
 

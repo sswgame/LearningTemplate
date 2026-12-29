@@ -10,12 +10,12 @@
  */
 #pragma once
 #include "Core/Algorithm/NearestList.h"
-#include "Core/Base/Duration.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Concurrency/SpinLock.h"
 #include "Core/Container/map.h"
 #include "Core/Container/vector.h"
 #include "Core/Math/Math.h"
+#include "Core/Time/Duration.h"
 
 #include "Engine/World/Object/GameObject/Subsystem/ISceneSubsystem.h"
 #include "Engine/World/Physics/Field/WindComponent.h"

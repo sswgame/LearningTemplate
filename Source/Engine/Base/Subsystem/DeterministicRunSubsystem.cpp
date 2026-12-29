@@ -17,8 +17,7 @@ namespace sw
         , _bSkipLoadingScreenMinimum{ SW_FALSE }
         , _fixedFrameDelta{}
         , _pFrameBarrier{ nullptr }
-        , _systemClock{}
-        , _pClock{ nullptr }
+        , _clock{ ClockReference::realTime() }
         , _clockStart{}
         , _unixStart{}
     {
@@ -33,7 +32,7 @@ namespace sw
     {
         const uint64 flags    = uint64{ _bFinishAssetJobsEachFrame } | ( uint64{ _bWaitForAnimationClips } << 1 ) | ( uint64{ _bFreezeEnvironmentTime } << 2 ) |
                                 ( uint64{ _bSkipLoadingScreenMinimum } << 3 );
-        const uint64 pointers = Hash::compute<HashAlgorithm::Local>( reinterpret_cast<uintptr_t>( _pClock ), reinterpret_cast<uintptr_t>( _pFrameBarrier ) );
+        const uint64 pointers = Hash::compute<HashAlgorithm::Local>( reinterpret_cast<uintptr_t>( _clock.findBorrowedClock() ), reinterpret_cast<uintptr_t>( _pFrameBarrier ) );
         const uint64 times    = Hash::compute<HashAlgorithm::Local>( _fixedFrameDelta.toNanoseconds(), _clockStart.count(), _unixStart.value_or( UnixMilliseconds{} ).count() );
         return Hash::compute<HashAlgorithm::Local>( flags, times, pointers );
     }
@@ -70,7 +69,7 @@ namespace sw
 
     void DeterministicRunSubsystem::startFixedStepClock( UnixMilliseconds unixStart )
     {
-        // 바꾸는 순간의 시각에서 잇는다. 운영 시계로 잡아 둔 시한이 한꺼번에 지나거나 멀어지지 않게.
+        // 바꾸는 순간의 시각에서 잇는다. 실제 시계로 잡아 둔 시한이 한꺼번에 지나거나 멀어지지 않게.
         _fixedStepClock.setMilliseconds( _policy.getClock().nowMilliseconds() );
         _policy.setClock( _fixedStepClock );
         _policy._clockStart = _fixedStepClock.now();
@@ -82,11 +81,8 @@ namespace sw
         const Duration delta = _policy.getFixedFrameDelta();
         if ( delta <= Duration::zero() )
         {
-            if ( _policy._pClock == &_fixedStepClock )
-            {
-                _policy._pClock = nullptr;
-                _policy._unixStart.reset();
-            }
+            if ( _policy._clock.findBorrowedClock() == &_fixedStepClock )
+                _policy.setClock( ClockReference::realTime() );
             return true;
         }
         if ( IFrameBarrier* const pBarrier = _policy._pFrameBarrier )
@@ -103,9 +99,9 @@ namespace sw
             _bFrameReported = SW_FALSE;
             _pendingDelta   = delta;
         }
-        if ( _policy._pClock == nullptr )
+        if ( _policy._clock.findBorrowedClock() == nullptr )
             startFixedStepClock( WallClock::nowUnixMilliseconds() );
-        if ( _policy._pClock == &_fixedStepClock )
+        if ( _policy._clock.findBorrowedClock() == &_fixedStepClock )
             _fixedStepClock.advance( delta );
         return true;
     }

@@ -28,7 +28,6 @@
  *            서버가 검증해야 할 입력을 만들지 않는다.
  */
 #pragma once
-#include "Core/Base/Duration.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Concurrency/DevCounter.h"
@@ -41,6 +40,7 @@
 #include "Core/Event/EventBuffer.h"
 #include "Core/Math/Math.h"
 #include "Core/Serialization/BitWriter.h"
+#include "Core/Time/Duration.h"
 
 #include "Engine/Base/WorldOrigin.h"
 #include "Engine/Network/Session/NetMessageBodyCodec.h"

@@ -82,7 +82,6 @@
 #include "Core/Math/DeterministicRandom32.h"
 #include "Core/Serialization/BitWriter.h"
 #include "Core/Task/TaskFuture.h"
-#include "Core/Time/TokenBucket.h"
 
 #include "Foundation/Network/Connection/NetChallenge.h"
 #include "Foundation/Network/Connection/NetSecurityDesc.h"
@@ -94,6 +93,7 @@
 #include "Foundation/Network/NetConnectionState.h"
 #include "Foundation/Network/NetProtocol.h"
 #include "Foundation/Network/Security/NetPacketSealer.h"
+#include "Foundation/Network/TokenBucket.h"
 #include "Foundation/Network/Transport/INetTransport.h"
 #include "Foundation/Reflection/ReflectionMacros.h"
 

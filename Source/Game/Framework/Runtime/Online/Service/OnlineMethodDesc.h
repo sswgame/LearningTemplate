@@ -9,12 +9,12 @@
  */
 #pragma once
 #include "Core/Base/Constants.h"
-#include "Core/Base/Duration.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Serialization/BitWriter.h"
+#include "Core/Time/Duration.h"
 
 #include "Foundation/Network/Message/NetRequestClient.h"
 #include "Foundation/Reflection/ReflectionEnumMacros.h"

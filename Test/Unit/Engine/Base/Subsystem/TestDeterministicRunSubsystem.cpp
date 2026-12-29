@@ -30,14 +30,13 @@ public:
 SW_TEST_CASE( DeterministicRunSubsystemTest, FixedFrameDeltaAdvancesClockByFrames )
 {
     DeterministicRunSubsystem deterministicRun;
-    DeterministicRunPolicy    policy       = deterministicRun.getPolicy();
-    const IClock* const       pSystemClock = &deterministicRun.getClock(); // 시계를 빌려주지 않은 정책의 운영 시계
+    DeterministicRunPolicy    policy = deterministicRun.getPolicy();
     policy.setFixedFrameDelta( Duration::fromSeconds( 1.0 / 60.0 ) );
     deterministicRun.setPolicy( policy );
 
     SW_EXPECT_TRUE( deterministicRun.advanceFrameClock() );
     const MonotonicNanoseconds start = deterministicRun.getClock().now();
-    SW_EXPECT_TRUE( &deterministicRun.getClock() != pSystemClock );
+    SW_EXPECT_TRUE( deterministicRun.getClock().findBorrowedClock() != nullptr );
 
     constexpr int64 kFrameCount = 120;
     for ( int64 frame = 0; frame < kFrameCount; ++frame )
@@ -47,12 +46,12 @@ SW_TEST_CASE( DeterministicRunSubsystemTest, FixedFrameDeltaAdvancesClockByFrame
     const int64 frameNanoseconds = policy.getFixedFrameDelta().toNanoseconds();
     SW_EXPECT_EQUAL( kFrameCount * frameNanoseconds, ( deterministicRun.getClock().now() - start ).toNanoseconds() );
 
-    // 고정 시간을 끄면 운영 시계로 돌아간다
+    // 고정 시간을 끄면 실제 시계로 돌아간다
     policy = deterministicRun.getPolicy();
     policy.setFixedFrameDelta( Duration::zero() );
     deterministicRun.setPolicy( policy );
     SW_EXPECT_TRUE( deterministicRun.advanceFrameClock() );
-    SW_EXPECT_TRUE( &deterministicRun.getClock() == pSystemClock );
+    SW_EXPECT_TRUE( deterministicRun.getClock().findBorrowedClock() == nullptr );
 }
 
 SW_TEST_CASE( DeterministicRunSubsystemTest, TestClockIsKept )
@@ -65,7 +64,7 @@ SW_TEST_CASE( DeterministicRunSubsystemTest, TestClockIsKept )
     deterministicRun.setPolicy( policy );
 
     SW_EXPECT_TRUE( deterministicRun.advanceFrameClock() );
-    SW_EXPECT_TRUE( &deterministicRun.getClock() == &testClock );
+    SW_EXPECT_TRUE( deterministicRun.getClock().findBorrowedClock() == &testClock );
     SW_EXPECT_EQUAL( int64( 5 ), deterministicRun.getClock().nowMilliseconds().count() );
 }
 

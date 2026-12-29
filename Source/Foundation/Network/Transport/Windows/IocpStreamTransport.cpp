@@ -11,6 +11,7 @@
 #include "Core/Concurrency/thread.h"
 #include "Core/Container/vector.h"
 #include "Core/Memory/Memory.h"
+#include "Core/Time/Deadline.h"
 #include "Core/Time/IClock.h"
 #include "Core/Time/MonotonicClock.h"
 
@@ -731,7 +732,7 @@ namespace sw
                     reportDeadline = Deadline::after( ClockReference::realTime(), Internal::kPortFailureReport );
                 }
                 // 일부러 쉬는 대기다. OS 가 OVERLAPPED 를 놓았다는 알림은 실패한 포트에 갇히고 소켓은 닫았으며, `shutdown` 은 이 함수를 기다리므로 깨울 사건이 없다.
-                ThreadUtil::sleep( Duration::fromMilliseconds( 1 ) );
+                MonotonicClock::sleep( Duration::fromMilliseconds( 1 ) );
             }
         }
 

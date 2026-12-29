@@ -4,9 +4,9 @@
  */
 #pragma once
 
-#include "Core/Base/Duration.h"
 #include "Core/Base/Macros.h"
 #include "Core/CoreFwd.h"
+#include "Core/Time/Duration.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 

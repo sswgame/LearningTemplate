@@ -3,12 +3,12 @@
  * @brief 2D 폰 이동입니다. 의도를 같은 오브젝트의 2D 캐릭터 컨트롤러(좌우 걷기, 점프, 가감속)로 옮깁니다.
  */
 #pragma once
-#include "Core/Base/Duration.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/expected.h"
 #include "Core/String/Name/hashed_string.h"
 #include "Core/Time/Countdown.h"
+#include "Core/Time/Duration.h"
 
 #include "Engine/World/Object/Component/Component.h"
 #include "Engine/World/Object/Component/SceneTeleportCursor.h"

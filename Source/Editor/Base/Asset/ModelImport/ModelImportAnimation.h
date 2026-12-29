@@ -4,12 +4,12 @@
  * @note 임포터 내부 전용입니다. 공개 API 는 `ModelImporter.h` 입니다.
  */
 #pragma once
-#include "Core/Base/Duration.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
 #include "Core/CoreFwd.h"
+#include "Core/Time/Duration.h"
 
 #include "Editor/Base/Asset/ModelImport/ClipTrackContent.h"
 

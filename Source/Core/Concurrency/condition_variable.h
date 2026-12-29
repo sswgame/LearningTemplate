@@ -5,8 +5,8 @@
  *          요구한다. 이 형식이 `std::condition_variable_any` 를 쓰는 한 곳이라 부르는 쪽은 `Duration` 만 안다(언리얼 `FConditionVariable`).
  */
 #pragma once
-#include "Core/Base/Duration.h"
 #include "Core/Concurrency/ScopedLock.h"
+#include "Core/Time/Duration.h"
 
 #include <condition_variable>
 #include <utility>

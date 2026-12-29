@@ -2,11 +2,11 @@
 
 #include "Engine/Data/Serialization/Serializer/PropertySerializer.h"
 
-#include "Core/Base/Duration.h"
 #include "Core/Log/Logger.h"
 #include "Core/Memory/Memory.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
+#include "Core/Time/Duration.h"
 
 #include "Engine/Data/Serialization/Serializer/ContainerVisitor.h"
 #include "Engine/Data/Serialization/Serializer/SerializeContext.h"

@@ -12,8 +12,8 @@
  *          표 메시지의 본문은 항목 크기를 스키마로 재는 Engine 의 `NetBodyBudget` 으로 채웁니다.
  */
 #pragma once
-#include "Core/Base/Duration.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Time/Duration.h"
 
 #include "Foundation/Network/Connection/NetConnection.h"
 #include "Foundation/Reflection/ReflectionMacros.h"

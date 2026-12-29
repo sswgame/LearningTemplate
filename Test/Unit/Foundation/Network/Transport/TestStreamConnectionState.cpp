@@ -1,7 +1,7 @@
 // StreamConnectionState · StreamConnectionTable — IOCP · epoll 이 함께 쓰는 연결 상태 전이(우아한 종료 단계, 닫기 요청 결정, 시한, 세대)와 슬롯 표.
 #include "pch.h"
 
-#include "Core/Base/Duration.h"
+#include "Core/Time/Duration.h"
 #include "Core/Concurrency/ScopedLock.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/SecretBuffer.h"

@@ -3,12 +3,12 @@
  * @brief 지휘관입니다(배틀필드 커맨더 모드). 분대에 이동 명령을 내리고, 재사용 대기시간이 있는 지원(포격 · 드론)을 부릅니다.
  */
 #pragma once
-#include "Core/Base/Duration.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Time/Countdown.h"
+#include "Core/Time/Duration.h"
 
 #include "Engine/Data/Asset/AssetRef.h"
 #include "Engine/Data/Asset/PrefabAssetType.h"

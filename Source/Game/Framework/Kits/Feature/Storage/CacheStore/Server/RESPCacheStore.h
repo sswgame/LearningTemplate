@@ -59,7 +59,7 @@ namespace sw
 
     public:
         /**
-         * @param clock 요청 시한과 다시 연결 백오프를 측정하는 시계이다(운영 `SystemMonotonicClock`, 테스트는 손으로 미는 시계). I/O 스레드에서도 읽는다.
+         * @param clock 요청 시한과 다시 연결 백오프를 측정하는 시계이다(운영 `ClockReference::realTime()`, 테스트는 손으로 미는 시계). I/O 스레드에서도 읽는다.
          *              저장소보다 오래 살아야 한다(참조만 들고 있다).
          */
         explicit RESPCacheStore( ClockReference clock );

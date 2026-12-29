@@ -4,7 +4,6 @@
 
 #include "Core/Algorithm/ContainerUtil.h"
 #include "Core/Algorithm/VectorUtil.h"
-#include "Core/Base/Duration.h"
 #include "Core/Base/ScopedRollback.h"
 #include "Core/Concurrency/StopToken.h"
 #include "Core/Container/unordered_set.h"
@@ -12,6 +11,7 @@
 #include "Core/GlobalVariable/GlobalVariableManager.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringBuilder.h"
+#include "Core/Time/Duration.h"
 
 #include "Engine/Base/Frame/FrameTimeBudget.h"
 #include "Engine/Base/SceneIterationKey.h"

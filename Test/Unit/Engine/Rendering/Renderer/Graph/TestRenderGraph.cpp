@@ -1197,7 +1197,7 @@ SW_TEST_CASE( RenderGraphTest, ParallelExecutionFollowsMeasuredCostAndKeepsSubmi
     {
         device._listExecuted.clear();
         listBarrier.clear();
-        SW_REQUIRE_TRUE( graph.executeParallel( context, engine::EngineScopeUtil::getSubsystem<TaskSubsystem>(), device, &clock ) );
+        SW_REQUIRE_TRUE( graph.executeParallel( context, engine::EngineScopeUtil::getSubsystem<TaskSubsystem>(), device, clock ) );
         SW_EXPECT_EQUAL( expectedListCount, device._listExecuted.size() );
         vector<hashed_string> listOrder;
         for ( const test::FakeRHICommandList* pList : device._listExecuted )

@@ -54,7 +54,7 @@ namespace sw::editor
             using TextureCache = unordered_map<string, shared_ptr<DecodedTexture>>;
 
             /** @brief 지금 시각입니다. 밀리초 틱이라 `touch` 가 같은 밀리초 안의 표본끼리 쓰기를 다투지 않는다. */
-            static MonotonicMilliseconds getNow() { return SystemMonotonicClock{}.nowMilliseconds(); }
+            static MonotonicMilliseconds getNow() { return ClockReference::realTime().nowMilliseconds(); }
 
             /**
              * @brief 텍스처 에셋 id 를 디스크의 낱개 파일로 풉니다(다시 읽기가 파일 내용을 본다 - 원본 트리에서 도는 에디터 도구다). 못 찾으면 빈 문자열입니다.

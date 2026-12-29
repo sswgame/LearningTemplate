@@ -3,10 +3,10 @@
  * @brief 비행기 경로입니다. 맵을 가로지르는 시드 기반 무작위 직선이며 뛰어내릴 수 있는 구간이 있습니다. 뛰어내린 뒤의 낙하는 공용 `SkydiveBody` 입니다.
  */
 #pragma once
-#include "Core/Base/Duration.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Math/Math.h"
+#include "Core/Time/Duration.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 

@@ -6,12 +6,12 @@
  *          상용 엔진: 언리얼은 쿠킹된 빌드가 `FShaderCodeLibrary`(셰이더 라이브러리)에서, 에디터가 셰이더 컴파일 매니저 · DDC 에서 바이트코드를 얻는다.
  */
 #pragma once
-#include "Core/Base/Duration.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Memory/Memory.h"
+#include "Core/Time/Duration.h"
 #include "Core/Time/MonotonicClock.h"
 
 #include "Engine/Rendering/Graphics/Shader/Compile/ShaderCompiler.h"

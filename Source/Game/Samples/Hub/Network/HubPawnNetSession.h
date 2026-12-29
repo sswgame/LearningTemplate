@@ -4,9 +4,9 @@
  * @details 두 컴포넌트가 같은 설정 일곱 칸 · 같은 복제기 셋 · 같은 시작 차례를 따로 적던 것을 하나로 모았다. 늦은 시작 조건 · 자리 상한 · 로그 id 는 컴포넌트에 남는다.
  */
 #pragma once
-#include "Core/Base/Duration.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Delegate/Subscription.h"
+#include "Core/Time/Duration.h"
 
 #include "Engine/Network/Session/NetSessionSubsystem.h"
 

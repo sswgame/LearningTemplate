@@ -6,7 +6,6 @@
  *          Godot `EditorFileSystem` 과 같은 자리다.
  */
 #pragma once
-#include "Core/Base/Duration.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/expected.h"
@@ -15,6 +14,7 @@
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
 #include "Core/File/FileUtil.h"
+#include "Core/Time/Duration.h"
 
 #include "Editor/Base/Job/EditorBackgroundJob.h"
 

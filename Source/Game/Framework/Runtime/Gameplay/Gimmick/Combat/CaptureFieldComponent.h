@@ -3,11 +3,11 @@
  * @brief 범위에 든 투사체 · 동적 강체를 붙잡아 궤도 곡선을 따라 돌리다가 놓는 힘장입니다.
  */
 #pragma once
-#include "Core/Base/Duration.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
 #include "Core/Math/Math.h"
+#include "Core/Time/Duration.h"
 
 #include "Engine/Data/Asset/AssetRef.h"
 #include "Engine/Data/Asset/Cache/SharedAssetRef.h"

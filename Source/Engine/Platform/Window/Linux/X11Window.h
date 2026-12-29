@@ -6,7 +6,7 @@
 #include "Core/Container/EnumArray.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Time/IClock.h"
+#include "Core/Time/Deadline.h"
 
 #include "Engine/Platform/Window/GenericWindow.h"
 #include "Engine/Platform/Window/Linux/X11InputMethod.h"

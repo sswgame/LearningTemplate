@@ -2,8 +2,8 @@
 
 #include "Engine/Platform/Window/SplashStartupHandshake.h"
 
-#include "Core/Base/Duration.h"
 #include "Core/Concurrency/ScopedLock.h"
+#include "Core/Time/Duration.h"
 
 namespace sw
 {

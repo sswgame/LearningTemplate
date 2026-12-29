@@ -5,10 +5,10 @@
  *          잊거나 멀어지면 바로 풀린다. 시나리오: `dev/game/automation/gameplay/perception.scenario.xml` · `lock_on.scenario.xml`(무대 maps/gameplay/guard_demo).
  */
 #pragma once
-#include "Core/Base/Duration.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Math/Math.h"
 #include "Core/String/Name/hashed_string.h"
+#include "Core/Time/Duration.h"
 #include "Core/Time/TimeSeconds.h"
 
 #include "Game/Framework/Runtime/Base/GameMode/GameModeComponent.h"

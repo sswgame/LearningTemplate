@@ -963,22 +963,21 @@ SW_TEST_CASE( IntentRewindTest, SceneKeyCost, ._pTags = "bench", ._pDisabledReas
         ControlSceneRewindTarget world{ GameInstanceTestAccess::getStateHost( instance ), *pManager, 1.0f / 60.0f };
         ControlSystem::getOrCreate( *pManager ).setTick( 0 );
 
-        // 측정은 실제 경과라 운영 시계를 이름으로 고른다(게임 층은 OS 시계 헤더를 볼 수 없다).
-        const SystemMonotonicClock  clock{};
+        // 측정은 실제 경과라 실제 시계를 이름으로 고른다(게임 층은 OS 시계 헤더를 볼 수 없다).
         vector<uint8>               key;
-        const MonotonicNanoseconds  captureStart = clock.now();
+        const MonotonicNanoseconds  captureStart = ClockReference::realTime().now();
         for ( uint32 round = 0; round < kRounds; ++round )
         {
             SW_REQUIRE_TRUE( world.captureKey( key ) );
         }
-        const Duration captureTime = clock.now() - captureStart;
+        const Duration captureTime = ClockReference::realTime().now() - captureStart;
 
-        const MonotonicNanoseconds restoreStart = clock.now();
+        const MonotonicNanoseconds restoreStart = ClockReference::realTime().now();
         for ( uint32 round = 0; round < kRounds; ++round )
         {
             SW_REQUIRE_TRUE( world.restoreKey( 0, key ) );
         }
-        const Duration restoreTime = clock.now() - restoreStart;
+        const Duration restoreTime = ClockReference::realTime().now() - restoreStart;
 
         SW_LOG_INFO_ID( "IntentRewindTest.SceneKeyCost", "%# objects: key %# bytes, capture %# ms, restore %# ms (mean of %#)", objectCount, static_cast<uint64>( key.size() ),
                         ( captureTime / kRounds ).toKeyUnit( constant::time::kNanosecondsPerMillisecond ), ( restoreTime / kRounds ).toKeyUnit( constant::time::kNanosecondsPerMillisecond ), kRounds );

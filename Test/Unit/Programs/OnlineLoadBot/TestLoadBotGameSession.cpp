@@ -2,7 +2,7 @@
 // 봇 모듈(`OnlineLoadBotCore`)에 들어 `UnitTests.OnlineKits` 가 돌린다(nogpu, 루프백 포트 0, 실제 암호 제공자).
 #include "pch.h"
 
-#include "Core/Time/IClock.h"
+#include "Core/Time/MonotonicClock.h"
 
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Data/Serialization/Compose/AssetComposition.h"
@@ -110,7 +110,7 @@ namespace
             (void)test::TestRunner::waitUntil( [this, &bot]()
             {
                 _session.update();
-                bot.update( SystemMonotonicClock{}.now() );
+                bot.update( MonotonicClock::now() );
                 return bot.getState() != AsyncLoadState::Pending;
             } ); // 시한이 지나면 `Pending` 그대로라 부르는 쪽의 단언이 진다
             return bot.getState();

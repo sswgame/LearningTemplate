@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Core/Base/Duration.h"
+#include "Core/Time/Duration.h"
 
 #include "Editor/Base/Asset/AssetWriter.h"
 #include "Editor/Base/Workspace/Undo/DocumentEditRecorder.h"

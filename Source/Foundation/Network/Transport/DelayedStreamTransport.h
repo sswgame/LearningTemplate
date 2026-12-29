@@ -32,7 +32,7 @@ namespace sw
     public:
         /**
          * @param pInner 감쌀 전송(소유권을 받는다). @param sendDelay 보내는 바이트마다 거는 지연(음수는 0).
-         * @param clock 지연 시각을 재는 시계(빌려 쓰므로 이 전송보다 오래 산다). 운영은 `SystemMonotonicClock`, 테스트는 `ManualClock` 을 손으로 민다.
+         * @param clock 지연 시각을 재는 시계(빌려 쓰므로 이 전송보다 오래 산다). 운영은 `ClockReference::realTime()`, 테스트는 `ManualClock` 을 손으로 민다.
          */
         DelayedStreamTransport( unique_ptr<IStreamTransport> pInner, Duration sendDelay, ClockReference clock );
         ~DelayedStreamTransport() override;

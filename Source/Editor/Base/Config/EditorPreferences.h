@@ -5,11 +5,11 @@
  *          `SW_EDITOR_PREFERENCES` 로 한다.
  */
 #pragma once
-#include "Core/Base/Duration.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/Radians.h"
+#include "Core/Time/Duration.h"
 
 #include "Engine/Data/Serialization/Reference/DataPath.h"
 

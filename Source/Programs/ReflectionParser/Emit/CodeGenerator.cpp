@@ -1062,7 +1062,7 @@ namespace sw
         CodeEmitBuffer                        out;
         out.appendFormat( "%#\n// Source: %#\n\n", sw::config::kTextReflectionBanner, sw::config::kFileReflectBuiltins );
         out.append( "#include \"pch.h\"\n"
-                    "#include \"Core/Base/Duration.h\"\n"
+                    "#include \"Core/Time/Duration.h\"\n"
                     "#include \"Core/Math/Color.h\"\n"
                     "#include \"Core/Math/PackedValues.h\"\n"
                     "#include \"Core/String/Name/TagID.h\"\n"

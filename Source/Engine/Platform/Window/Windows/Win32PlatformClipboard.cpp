@@ -2,7 +2,7 @@
 
 #include "Core/Memory/Memory.h"
 #include "Core/String/StringUtil.h"
-#include "Core/Time/IClock.h"
+#include "Core/Time/MonotonicClock.h"
 
 #include "Engine/Base/EnginePlatformHeaders.h"
 #include "Engine/Platform/Window/GenericWindow.h"
@@ -33,7 +33,7 @@ namespace sw
                     for ( int32 attempt = 0; attempt < kOpenAttemptCount && _bOpen == SW_FALSE; ++attempt )
                     {
                         if ( attempt > 0 )
-                            SystemMonotonicClock::sleep( kOpenRetryDelay );
+                            MonotonicClock::sleep( kOpenRetryDelay );
                         _bOpen = OpenClipboard( owner ) != FALSE ? SW_TRUE : SW_FALSE;
                     }
                 }

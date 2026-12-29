@@ -4,7 +4,6 @@
  */
 #pragma once
 #include "Core/Base/Constants.h"
-#include "Core/Base/Duration.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/span.h"
@@ -12,7 +11,8 @@
 #include "Core/Math/MatrixMath.h"
 #include "Core/Math/Radians.h"
 #include "Core/Math/VectorMath.h"
-#include "Core/Time/Countdown.h"
+#include "Core/Time/Duration.h"
+#include "Core/Time/RateAccumulator.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 

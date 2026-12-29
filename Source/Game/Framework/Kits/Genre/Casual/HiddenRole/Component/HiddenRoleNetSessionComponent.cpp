@@ -2,7 +2,7 @@
 
 #include "Game/Framework/Kits/Genre/Casual/HiddenRole/Component/HiddenRoleNetSessionComponent.h"
 
-#include "Core/Base/Duration.h"
+#include "Core/Time/Duration.h"
 
 #include "Engine/Data/Serialization/Serializer/Archive.h"
 #include "Engine/World/Object/GameObject/GameObject.h"

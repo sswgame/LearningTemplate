@@ -11,7 +11,6 @@
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Delegate.h"
 
-#include "Engine/World/Object/Component/Component.h"
 #include "Engine/World/Object/Prefab/SpawnLifetime.h"
 
 #include "Foundation/Base/GameObjectHandle.h"
@@ -19,6 +18,7 @@
 
 namespace sw
 {
+    class Component;
     class GameObject;
     class GameObjectManager;
 

@@ -13,11 +13,11 @@
 #include "Core/Serialization/VarIntUtil.h"
 #include "Core/Time/IClock.h"
 #include "Core/Time/MonotonicClock.h"
-#include "Core/Time/TokenBucket.h"
 
 #include "Foundation/Compression/CompressionCodecRegistrySubsystem.h"
 #include "Foundation/Network/Security/INetSecurityProvider.h"
 #include "Foundation/Network/StreamParseResult.h"
+#include "Foundation/Network/TokenBucket.h"
 #include "Foundation/Reflection/EnumNameCache.h"
 #include "Foundation/Reflection/ReflectionEnumMacros.h"
 

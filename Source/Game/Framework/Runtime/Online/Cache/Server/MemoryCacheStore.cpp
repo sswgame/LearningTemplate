@@ -5,7 +5,6 @@
 #include "Core/Algorithm/ContainerUtil.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringUtil.h"
-#include "Core/Time/IClock.h"
 
 #include <algorithm>
 #include <charconv>
@@ -64,7 +63,7 @@ namespace sw
         };
     } // namespace
 
-    MemoryCacheDatabase::MemoryCacheDatabase( const IClock& clock )
+    MemoryCacheDatabase::MemoryCacheDatabase( ClockReference clock )
         : _clock{ clock }
         , _mutex{}
         , _mapValue{}

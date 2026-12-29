@@ -3,8 +3,8 @@
 #include "Core/Container/IDAllocator.h"
 #include "Core/Serialization/ByteOrderCodec.h"
 #include "Core/Spatial/GridTopology.h"
-#include "Core/Time/Countdown.h"
 #include "Core/Time/FixedStepTimer.h"
+#include "Core/Time/RateAccumulator.h"
 #include "Core/Time/StepCount.h"
 #include "Core/Time/TimePoint.h"
 

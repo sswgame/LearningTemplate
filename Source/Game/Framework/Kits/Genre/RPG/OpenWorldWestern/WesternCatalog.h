@@ -4,12 +4,12 @@
  *        동물, 명중 부위, 가죽 등급 값을 담습니다. 음식 · 옷 · 사냥 무기는 아이템 조각(`WesternFoodFragment` 등)으로 공통 `ItemCatalog` 에 둡니다.
  */
 #pragma once
-#include "Core/Base/Duration.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/String/Name/hashed_string.h"
+#include "Core/Time/Duration.h"
 
 #include "Engine/Data/Asset/Cache/SharedAssetCache.h"
 #include "Engine/Data/Content/AssetTypeRegistry.h"

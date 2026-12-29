@@ -2,6 +2,7 @@
 
 #include "Core/Container/unordered_map.h"
 #include "Core/Subsystem/SubsystemCollection.h"
+#include "Core/Time/IClock.h"
 
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
@@ -556,10 +557,10 @@ SW_TEST_CASE( HubNetSessionTest, CraftedTargetsAreDisconnected )
 /** @brief [HubNetSessionTest] 서버 폰의 장비는 그 아바타의 연결만 부르는 원격 대상이다 — 데이터의 함수별 상한을 넘은 호출은 거절하고, 등록을 내리면 닿지 않는다. */
 SW_TEST_CASE( HubNetSessionTest, EquipmentCommandsAreLimitedAndReleased )
 {
+    ManualClock        callClock{ MonotonicMilliseconds{ 0 } };
     HubLinkTestFixture fixture( 1 );
     SW_REQUIRE_TRUE( fixture.startServer( fixture._server ) );
-    test::ReflectedFieldRead::edit<RemoteCallServer>( fixture._server, "_remoteCalls" ).setClock( []() -> MonotonicNanoseconds
-    { return MonotonicNanoseconds{}; } );                                                                            // 버킷이 다시 차지 않는다
+    test::ReflectedFieldRead::edit<RemoteCallServer>( fixture._server, "_remoteCalls" ).setClock( callClock ); // 버킷이 다시 차지 않는다
     SW_EXPECT_EQUAL( 0u, HubClientLinkTestAccess::callEquipmentFunction( fixture._arrClient[0], "sortItems", {} ) ); // 아바타를 받기 전이다
     fixture.run( fixture._server, 0.5f );
     const uint32 avatarID = fixture._arrClient[0].getPlayerController()._avatarID;
@@ -630,11 +631,11 @@ SW_TEST_CASE( HubNetSessionTest, EquipmentOfAnotherConnectionIsNotRegistered )
 /** @brief [HubNetSessionTest] 클라이언트의 가방 명령은 서버의 가방만 바꾸고, 바뀐 가방과 결과(거절 포함)는 그 주인에게만 돌아온다 */
 SW_TEST_CASE( HubNetSessionTest, BagStateAndResultsReachOnlyTheOwner )
 {
+    ManualClock        callClock{ MonotonicMilliseconds{ 0 } };
     HubLinkTestFixture fixture( 2 );
     HubBagTestWorld    world;
     SW_REQUIRE_TRUE( fixture.startServer( fixture._server ) );
-    test::ReflectedFieldRead::edit<RemoteCallServer>( fixture._server, "_remoteCalls" ).setClock( []() -> MonotonicNanoseconds
-    { return MonotonicNanoseconds{}; } ); // 버킷이 다시 차지 않는다
+    test::ReflectedFieldRead::edit<RemoteCallServer>( fixture._server, "_remoteCalls" ).setClock( callClock ); // 버킷이 다시 차지 않는다
     CharacterEquipmentComponent& ownBag   = world.makeEquipment( "OwnBag" );
     CharacterEquipmentComponent& otherBag = world.makeEquipment( "OtherBag" );
     fixture._arrClient[0].bindBag( ownBag );

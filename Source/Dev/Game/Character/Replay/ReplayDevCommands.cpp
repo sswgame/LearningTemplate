@@ -7,10 +7,10 @@
  */
 #include "pch.h"
 
-#include "Core/Base/Duration.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Path/AbsolutePath.h"
 #include "Core/String/StringUtil.h"
+#include "Core/Time/Duration.h"
 
 #include "Dev/Engine/System/Console/DevCommandRegistrySubsystem.h"
 

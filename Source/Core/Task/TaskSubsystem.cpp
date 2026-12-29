@@ -16,6 +16,7 @@
 #include "Core/String/FormatString.h"
 #include "Core/String/fixed_string.h"
 #include "Core/Task/TaskNode.h"
+#include "Core/Time/Deadline.h"
 #include "Core/Time/IClock.h"
 #include "Core/Time/MonotonicClock.h"
 
@@ -741,15 +742,9 @@ namespace sw
             return;
         }
         if ( schedule._split == ParallelSchedule::Split::ByCost )
-        {
-            const SystemMonotonicClock systemClock{};
-            const IClock&              clock = schedule._pClock != nullptr ? *schedule._pClock : static_cast<const IClock&>( systemClock );
-            pTasks->runByCost( count, body, clock );
-        }
+            pTasks->runByCost( count, body, schedule._clock );
         else
-        {
             pTasks->runBelowThreshold( count, schedule._serialThreshold, body );
-        }
     }
 
     void TaskSubsystem::runBelowThreshold( uint32 count, uint32 serialThreshold, const ParallelBlockDelegate& body )
@@ -768,7 +763,7 @@ namespace sw
         runParallelRange( 0, count, body );
     }
 
-    void TaskSubsystem::runByCost( uint32 count, const ParallelBlockDelegate& body, const IClock& clock )
+    void TaskSubsystem::runByCost( uint32 count, const ParallelBlockDelegate& body, ClockReference clock )
     {
         if ( _bInitialized == false || getWorkerCount() == 0 )
         {

@@ -137,9 +137,9 @@ namespace sw
         }
 
         /** @brief 엔진 설정에서 프레임 시간 정책 값을 꺼냅니다(값의 출처는 `Config/Engine/EngineConfig.json` 하나다). */
-        static FrameClockParams makeFrameClockParams( const EngineConfig& config )
+        static FrameClock::Params makeFrameClockParams( const EngineConfig& config )
         {
-            FrameClockParams params;
+            FrameClock::Params params;
             params._maxFrameDeltaTime    = config._maxFrameDeltaTime;
             params._fixedDeltaTime       = config._fixedDeltaTime;
             params._maxFixedStepPerFrame = config._maxFixedStepPerFrame;

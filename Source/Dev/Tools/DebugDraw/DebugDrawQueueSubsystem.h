@@ -3,7 +3,6 @@
  * @brief CPU 디버그 프리미티브 큐(선, 구, 상자, 화살표, 글자)입니다. GPU 즉시 드로우가 아닙니다.
  */
 #pragma once
-#include "Core/Base/Duration.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Concurrency/mutex.h"
@@ -15,6 +14,7 @@
 #include "Core/Subsystem/SubsystemSlot.h"
 #include "Core/Subsystem/ToolState.h"
 #include "Core/Time/Countdown.h"
+#include "Core/Time/Duration.h"
 
 #include "Engine/Rendering/Graphics/DebugDraw/IDebugDrawQueue.h"
 #include "Engine/Rendering/Graphics/View/SceneViewQuery.h"

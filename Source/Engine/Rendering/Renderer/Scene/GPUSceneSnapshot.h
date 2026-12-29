@@ -8,12 +8,12 @@
 #pragma once
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Constants.h"
-#include "Core/Base/Duration.h"
 #include "Core/Container/span.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
 #include "Core/Hash/RandomMix.h"
 #include "Core/String/Name/hashed_string.h"
+#include "Core/Time/Duration.h"
 
 #include "Engine/Animation/Scene/AnimationSkinAllocation.h"
 #include "Engine/Base/EngineMinimal.h"

@@ -10,11 +10,11 @@
  *          충전 그립(0x200E)은 Joy-Con 마다 HID 장치 하나를 내고 USB 핸드셰이크 뒤 장치 정보로 좌우를 읽는다(hid-nintendo `joycon_init` · `joycon_read_info`).
  */
 #pragma once
-#include "Core/Base/Duration.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/expected.h"
 #include "Core/Container/span.h"
+#include "Core/Time/Duration.h"
 
 #include "Foundation/Reflection/ReflectionEnumMacros.h"
 #include "Foundation/Reflection/ReflectionMacros.h"

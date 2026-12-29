@@ -3,13 +3,13 @@
 #include "Dev/Engine/System/Console/DebugHUDRegistrySubsystem.h"
 
 #include "Core/Algorithm/VectorUtil.h"
-#include "Core/Base/Duration.h"
 #include "Core/Log/Logger.h"
 #include "Core/Log/ScopedDeferredLog.h"
 #include "Core/Registry/RegistrationList.h"
 #include "Core/String/StringUtil.h"
 #include "Core/String/fixed_string.h"
 #include "Core/Subsystem/SubsystemCollection.h"
+#include "Core/Time/Duration.h"
 
 #include "Dev/Engine/World/Scene/DevSceneIterationAccess.h"
 

@@ -3,9 +3,9 @@
 #include "Game/Framework/Kits/Feature/Online/Social/Server/SocialLogic.h"
 
 #include "Core/Algorithm/VectorUtil.h"
-#include "Core/Base/Duration.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Serialization/BitWriter.h"
+#include "Core/Time/Duration.h"
 
 #include "Game/Framework/Kits/Feature/Online/Social/Runtime/SocialProtocol.h"
 #include "Game/Framework/Kits/Feature/Online/Social/Server/GuildStoreRecord.h"

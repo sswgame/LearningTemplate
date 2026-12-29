@@ -3,7 +3,6 @@
  * @brief 전장 병사입니다. 병과 프리셋(배틀필드 병과), 분대원 위치 부활(배틀필드 분대 부활), 연속 처치 보상(콜 오브 듀티 연속 처치)을 가집니다.
  */
 #pragma once
-#include "Core/Base/Duration.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/SlotHandle.h"
@@ -11,6 +10,7 @@
 #include "Core/Container/vector.h"
 #include "Core/String/Name/hashed_string.h"
 #include "Core/Time/Countdown.h"
+#include "Core/Time/Duration.h"
 
 #include "Engine/Data/Asset/AssetRef.h"
 #include "Engine/Data/Asset/PrefabAssetType.h"

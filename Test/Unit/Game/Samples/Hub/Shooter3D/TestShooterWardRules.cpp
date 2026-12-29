@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Core/Base/Duration.h"
+#include "Core/Time/Duration.h"
 
 #include "Game/Samples/Hub/Shooter3D/ShooterWardRules.h"
 

@@ -15,11 +15,11 @@
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Delegate.h"
 #include "Core/Delegate/Subscription.h"
+#include "Core/Diagnostics/BusyTimeAccumulator.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Path/AbsolutePath.h"
 #include "Core/Subsystem/Subsystem.h"
 #include "Core/Subsystem/SubsystemSlot.h"
-#include "Core/Time/BusyTimeAccumulator.h"
 
 #include "Engine/Data/Asset/AssetHandle.h"
 #include "Engine/Rendering/Graphics/Shader/Compile/ShaderCompiler.h"

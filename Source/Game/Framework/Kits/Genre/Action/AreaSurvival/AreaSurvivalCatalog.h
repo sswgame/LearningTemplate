@@ -3,9 +3,9 @@
  * @brief 구역 생존(생존 경쟁 장르) 한 판의 데이터(`*.areasurvival.xml`)입니다. 지역 · 야생 동물 · 장비 · 금지 구역 일정을 읽습니다.
  */
 #pragma once
-#include "Core/Base/Duration.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/String/Name/hashed_string.h"
+#include "Core/Time/Duration.h"
 
 #include "Engine/Data/Asset/Cache/SharedAssetCache.h"
 #include "Engine/Data/Content/AssetTypeRegistry.h"

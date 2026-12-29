@@ -5,12 +5,12 @@
  *          짝(`findPartner`)은 `_pairRange` 안의 후보 가운데 가장 가까운 사람입니다. 접속자 여럿의 짝은 `StrangerPairSet` 이 맺고, 온라인에서는 게임 서버가 접속자의 몸 자리를 후보로 넣습니다.
  */
 #pragma once
-#include "Core/Base/Duration.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/expected.h"
 #include "Core/Container/vector.h"
 #include "Core/Math/Math.h"
+#include "Core/Time/Duration.h"
 #include "Core/Time/TimeSeconds.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"

@@ -49,15 +49,6 @@ namespace sw
         }
     };
 
-    /** @brief 시간 정책 값 넷입니다(최대 델타 · 고정 스텝 길이 · 걸음당 고정 스텝 상한 · 프레임당 게임 걸음 상한). */
-    struct FrameClockParams
-    {
-        float32 _maxFrameDeltaTime{ 0.0f };
-        float32 _fixedDeltaTime{ 0.0f };
-        uint32  _maxFixedStepPerFrame{ 0 };
-        uint32  _maxGameStepPerFrame{ 0 }; ///< 벽시계 실행에서 배속이 한 프레임에 내는 걸음 상한. 고정 프레임 시간(결정적 실행)은 자르지 않는다
-    };
-
     /**
      * @class FrameClock
      * @brief 실시간 경과를 가변 델타와 고정 스텝 수로 나눕니다.
@@ -65,15 +56,24 @@ namespace sw
     class SW_API FrameClock
     {
     public:
+        /** @brief 시간 정책 값 넷입니다(최대 델타 · 고정 스텝 길이 · 걸음당 고정 스텝 상한 · 프레임당 게임 걸음 상한). */
+        struct Params
+        {
+            float32 _maxFrameDeltaTime{ 0.0f };
+            float32 _fixedDeltaTime{ 0.0f };
+            uint32  _maxFixedStepPerFrame{ 0 };
+            uint32  _maxGameStepPerFrame{ 0 }; ///< 벽시계 실행에서 배속이 한 프레임에 내는 걸음 상한. 고정 프레임 시간(결정적 실행)은 자르지 않는다
+        };
+
         /** @brief 정책 없이 만듭니다. 설정을 읽은 뒤 `configure` 하기 전에는 `start` · `advance` 할 수 없습니다(값의 출처는 설정 파일 하나). */
         FrameClock();
         /** @brief @p params 를 정책으로 두고 만듭니다. 값은 모두 0 보다 커야 합니다. */
-        explicit FrameClock( const FrameClockParams& params );
+        explicit FrameClock( const Params& params );
         /** @brief @p params 를 정책으로 두고 @p clock 으로 경과를 잽니다(테스트는 `ManualClock` 을 밀어 잠들지 않는다). 시계는 빌려 쓰므로 이 객체보다 오래 살아야 합니다. */
-        FrameClock( const FrameClockParams& params, ClockReference clock );
+        FrameClock( const Params& params, ClockReference clock );
 
         /** @brief 시간 정책을 설정합니다. 값은 모두 0 보다 커야 하고 아니면 멈춥니다(설정 로드가 `Min` 으로 이미 본다, 여기서 다른 값으로 바꾸지 않는다). */
-        void configure( const FrameClockParams& params );
+        void configure( const Params& params );
         /** @brief 타이머와 누산기를 0 에서 다시 시작합니다. 루프 진입 직전에 한 번 부릅니다. */
         void start();
 
@@ -129,7 +129,7 @@ namespace sw
     private:
         ClockReference       _clock;        ///< 실제 시간을 읽는 시계
         MonotonicNanoseconds _previousTime; ///< 직전 `start` · `advance` 의 시각
-        FrameClockParams     _params;
+        Params               _params;
         /** @brief 고정 스텝 누적기입니다. 한 걸음에 받는 시간 상한은 스텝 길이 × 걸음당 고정 스텝 상한이다. */
         FixedStepTimer _stepTimer;
         /** @brief 배속의 걸음 누적기입니다(스텝 1 = 게임 걸음 하나). 2.5 배속은 2 · 3 걸음이 번갈아 나온다. */

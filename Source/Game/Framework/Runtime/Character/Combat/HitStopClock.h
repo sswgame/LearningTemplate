@@ -5,10 +5,10 @@
  *          (언리얼 격투 게임의 hitstop 프레임, 유니티 `Time.timeScale` 히트스톱은 결정적이지 않다).
  */
 #pragma once
-#include "Core/Base/Duration.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Math/MathUtil.h"
+#include "Core/Time/Duration.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 

@@ -3,7 +3,7 @@
 #include "Game/Framework/Runtime/Gameplay/Progression/Growth/EvolutionDef.h"
 
 #include "Core/Algorithm/VectorUtil.h"
-#include "Core/Base/Duration.h"
+#include "Core/Time/Duration.h"
 
 #include "Game/Framework/Runtime/Gameplay/Inventory/Inventory.h"
 

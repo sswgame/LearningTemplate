@@ -8,6 +8,7 @@
 #include "Core/Container/vector.h"
 #include "Core/String/FormatString.h"
 #include "Core/String/StringUtil.h"
+#include "Core/Time/Deadline.h"
 #include "Core/Time/IClock.h"
 #include "Core/Time/MonotonicClock.h"
 

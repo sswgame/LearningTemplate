@@ -11,7 +11,9 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Concurrency/ScopedLock.h"
 #include "Core/Concurrency/mutex.h"
-#include "Core/Time/IClock.h"
+#include "Core/Time/Duration.h"
+#include "Core/Time/MonotonicClock.h"
+#include "Core/Time/TimePoint.h"
 
 namespace sw
 {
@@ -63,7 +65,7 @@ namespace sw
 
     /**
      * @class ScopedBusyTime
-     * @brief 범위 동안 일 하나를 `BusyTimeAccumulator` 에 셉니다(지금 시각은 `SystemMonotonicClock`). 끝을 잊는 길이 없게 begin · end 를 짝짓는다.
+     * @brief 범위 동안 일 하나를 `BusyTimeAccumulator` 에 셉니다. 끝을 잊는 길이 없게 begin · end 를 짝짓는다.
      */
     class ScopedBusyTime
     {
@@ -71,9 +73,9 @@ namespace sw
         explicit ScopedBusyTime( BusyTimeAccumulator& clock )
             : _clock{ clock }
         {
-            _clock.begin( SystemMonotonicClock{}.now() );
+            _clock.begin( MonotonicClock::now() );
         }
-        ~ScopedBusyTime() { _clock.end( SystemMonotonicClock{}.now() ); }
+        ~ScopedBusyTime() { _clock.end( MonotonicClock::now() ); }
         ScopedBusyTime( const ScopedBusyTime& )            = delete;
         ScopedBusyTime& operator=( const ScopedBusyTime& ) = delete;
 

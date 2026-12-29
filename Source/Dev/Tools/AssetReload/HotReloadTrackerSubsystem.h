@@ -9,7 +9,6 @@
  */
 #pragma once
 #include "Core/Base/ChangeResult.h"
-#include "Core/Base/Duration.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Concurrency/mutex.h"
@@ -18,6 +17,7 @@
 #include "Core/Container/vector.h"
 #include "Core/CoreFwd.h"
 #include "Core/Subsystem/Subsystem.h"
+#include "Core/Time/Duration.h"
 
 #include "Engine/Data/Serialization/Serializer/ReloadResult.h"
 

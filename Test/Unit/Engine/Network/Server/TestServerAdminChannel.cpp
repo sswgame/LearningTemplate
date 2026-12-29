@@ -1,11 +1,10 @@
 // ServerAdminChannel — 토큰 없이는 서지 않고, 틀린 토큰은 아무것도 실행하지 못하며, 허용 목록 명령이 상태 · 점검 모드 · 정상 종료로 이어진다(실제 루프백 소켓).
 #include "pch.h"
 
-#include "Core/Base/Duration.h"
+#include "Core/Time/Duration.h"
 #include "Core/Base/atomic.h"
 #include "Core/Concurrency/thread.h"
 #include "Core/Process/Process.h"
-#include "Core/Time/IClock.h"
 #include "Core/Time/MonotonicClock.h"
 
 #include "Engine/Diagnostics/Observability/DebugChannel.h"
@@ -76,7 +75,7 @@ namespace
                 while ( bDone.load( std::memory_order_acquire ) == false )
                 {
                     _channel.poll();
-                    SystemMonotonicClock::sleep( Duration::fromMilliseconds( 1 ) );
+                    MonotonicClock::sleep( Duration::fromMilliseconds( 1 ) );
                 }
             } );
             DebugChannelReply reply = client.request( line, Duration::fromSeconds( 10 ) );

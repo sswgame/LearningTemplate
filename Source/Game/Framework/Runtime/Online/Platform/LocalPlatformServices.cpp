@@ -5,6 +5,7 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Log/Logger.h"
 #include "Core/Serialization/ByteReader.h"
+#include "Core/Time/Deadline.h"
 #include "Core/Time/IClock.h"
 
 #include "Engine/Base/FormatDesc.h"

@@ -3,13 +3,13 @@
  * @brief 얼굴 추적 입력 — Live Link Face(ARKit) 앱의 UDP 패킷을 받아 표정 값으로 옮깁니다.
  */
 #pragma once
-#include "Core/Base/Duration.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/SecretBuffer.h"
 #include "Core/Container/string.h"
 #include "Core/Delegate/Subscription.h"
 #include "Core/Memory/Memory.h"
+#include "Core/Time/Duration.h"
 
 #include "Engine/Animation/Facial/LiveLinkFaceLayout.h"
 #include "Engine/Data/Asset/AssetRef.h"

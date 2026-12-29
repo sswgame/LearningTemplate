@@ -1,7 +1,7 @@
 // TileSetTest — 타일셋(.tileset.xml): 규칙 타일의 이웃 해석 · 애니메이션 타일 · 맵의 타일 레이어 왕복 · 읽기 오류. 디바이스 없음(nogpu).
 #include "pch.h"
 
-#include "Core/Base/Duration.h"
+#include "Core/Time/Duration.h"
 #include "Core/Container/string.h"
 #include "Core/File/FileUtil.h"
 #include "Core/Memory/Memory.h"

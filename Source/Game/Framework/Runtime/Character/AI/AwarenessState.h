@@ -4,11 +4,11 @@
  * @details MGS · 고스트 오브 쓰시마 · 스나이퍼 엘리트의 단계 표시 자리다. 씬을 모르는 값이라 감각(`AIPerception`)이 낸 입력만 받는다.
  */
 #pragma once
-#include "Core/Base/Duration.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Math/Math.h"
 #include "Core/String/Name/hashed_string.h"
+#include "Core/Time/Duration.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 

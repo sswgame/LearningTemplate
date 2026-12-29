@@ -3,9 +3,10 @@
 #include "Engine/Animation/Core/IAnimationPlayable.h"
 
 #include "Core/Algorithm/VectorUtil.h"
-#include "Core/Base/Duration.h"
 #include "Core/Math/MathUtil.h"
-#include "Core/Time/PlaybackSegment.h"
+#include "Core/Time/Duration.h"
+
+#include "Engine/Animation/Core/PlaybackSegment.h"
 
 namespace sw
 {

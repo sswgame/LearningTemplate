@@ -10,7 +10,7 @@
  *          - 연결: 호스트 · 포트의 첫 요청이 연결 하나를 맺고, 프로토콜이 정해지기 전에 온 요청은 그 연결에서 함께 기다린다. HTTP/2 면 모두 그 연결의 스트림이 되고,
  *            HTTP/1.1 이면 첫 요청만 그 연결로 가고 나머지는 요청마다 새 연결을 맺는다. HTTP/1.1 로 알려진 호스트의 뒤 요청은 기다리지 않고 바로 제 연결을 맺는다.
  *            HTTP/2 연결이 닫히면 날아가던 요청은 전송 실패로 끝나고 다음 요청이 새 연결을 맺는다. GOAWAY 를 받은 연결은 새 요청을 받지 않고 남은 스트림이 끝나면 닫는다.
- *          - 시한은 요청한 때부터 센다(`_timeout`). 시각은 생성자에서 받은 단조 시계(`IClock`)로 읽어 벽시계 보정에 흔들리지 않는다. 넘으면 전송 실패다:
+ *          - 시한은 요청한 때부터 센다(`_timeout`). 시각은 생성자에서 받은 단조 시계(`ClockReference`)로 읽어 벽시계 보정에 흔들리지 않는다. 넘으면 전송 실패다:
  *            HTTP/2 스트림은 RST_STREAM(CANCEL)으로 취소하고 연결은 두며, HTTP/1.1 은 연결을 끊는다. 응답 본문 상한을 넘어도 전송 실패다.
  *          - 프로토콜이 정해지기 전(연결 · 핸드셰이크)에 기다리던 요청이 모두 시한을 넘긴 연결은 닫는다. 말없이 멎은 상대의 연결을 남기면 그 호스트의 뒤 요청이 모두 같은 연결에서 시한을 넘긴다.
  *          - 호스트가 이름이면 해석 스레드(`HostNameResolver`, 처음 쓸 때 시작한다)에 맡기고, 해석되면 `update` 가 연결한다.
@@ -34,6 +34,7 @@
 #include "Core/Container/vector.h"
 #include "Core/Event/EventBuffer.h"
 #include "Core/Memory/Memory.h"
+#include "Core/Time/IClock.h"
 
 #include "Engine/Network/HTTP/HTTP2Connection.h"
 #include "Engine/Network/HTTP/HTTPMessageParser.h"
@@ -46,7 +47,6 @@
 
 namespace sw
 {
-    class IClock;
     class ITLSContext;
 
     /**
@@ -62,8 +62,8 @@ namespace sw
         static constexpr const utf8* kHTTP2ProtocolID = "h2";       ///< HTTP/2 의 ALPN 프로토콜 식별자(RFC 9113 3.1)
         static constexpr const utf8* kHTTP1ProtocolID = "http/1.1"; ///< HTTP/1.1 의 ALPN 프로토콜 식별자(RFC 7301 6)
 
-        /** @param clock 시한을 재는 단조 시계입니다(운영 `SystemMonotonicClock`, 테스트 `ManualClock`). 빌려 쓰므로 이 객체보다 오래 살아야 합니다. */
-        explicit HTTPClient( const IClock& clock );
+        /** @param clock 시한을 재는 단조 시계입니다(운영 `ClockReference::realTime()`, 테스트 `ManualClock`). 빌린 시계는 이 객체보다 오래 살아야 합니다. */
+        explicit HTTPClient( ClockReference clock );
         ~HTTPClient() override;
 
         HTTPClient( const HTTPClient& )            = delete;
@@ -199,7 +199,7 @@ namespace sw
         int32 countPendingLocked() const SW_REQUIRES_LOCK( _mutex );
 
     private:
-        const IClock& _clock;
+        const ClockReference _clock;
         PROPERTY( NoSave ) ///< 테스트가 잠금을 쥐고 연결 수 · 끝나지 않은 요청 수를 읽는다(개발 구성 칸)
         mutable mutex _mutex;
         PROPERTY( NoSave )

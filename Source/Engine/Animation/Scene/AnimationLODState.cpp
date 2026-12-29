@@ -3,10 +3,10 @@
 #include "Engine/Animation/Scene/AnimationLODState.h"
 
 #include "Core/Algorithm/VectorUtil.h"
-#include "Core/Base/Duration.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/Frustum.h"
 #include "Core/Math/MathUtil.h"
+#include "Core/Time/Duration.h"
 
 #include "Engine/Animation/Skeletal/SkeletonBoneLOD.h"
 #include "Engine/Data/Content/AssetID.h"

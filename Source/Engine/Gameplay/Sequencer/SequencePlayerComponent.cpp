@@ -3,11 +3,11 @@
 #include "Engine/Gameplay/Sequencer/SequencePlayerComponent.h"
 
 #include "Core/Base/BuildConfig.h"
-#include "Core/Base/Duration.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Registry/RegistrationList.h"
 #include "Core/String/StringUtil.h"
+#include "Core/Time/Duration.h"
 
 #include "Engine/Base/FormatDesc.h"
 #include "Engine/Base/Subsystem/EngineSubsystems.h"

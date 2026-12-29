@@ -6,11 +6,11 @@
  *          단계는 게임 입력(`SignificanceSourceComponent` 의 자리, 점수 함수)만으로 정해 서버 · 클라이언트가 같다 — 화면 가시성은 보지 않는다.
  */
 #pragma once
-#include "Core/Base/Duration.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
 #include "Core/String/Name/hashed_string.h"
+#include "Core/Time/Duration.h"
 
 #include "Engine/World/Object/Component/Component.h"
 

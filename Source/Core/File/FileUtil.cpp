@@ -14,6 +14,7 @@
 #include "Core/Path/AbsolutePath.h"
 #include "Core/Path/PathRules.h"
 #include "Core/String/StringUtil.h"
+#include "Core/Time/MonotonicClock.h"
 #include "Core/Time/TimePoint.h"
 
 namespace sw
@@ -371,7 +372,7 @@ namespace sw
                     }
                     if ( PlatformFileSystem::isLastErrorTransientLock() == false ) // 실패 바로 뒤에 묻는다(다른 호출이 마지막 오류를 덮기 전에)
                         break;
-                    ThreadUtil::sleep( Duration::fromMilliseconds( kReplaceRetryDelayMilliseconds ) );
+                    MonotonicClock::sleep( Duration::fromMilliseconds( kReplaceRetryDelayMilliseconds ) );
                 }
                 discardTempFile( target, tempPath );
                 return AtomicWriteResult::ReplaceFailed;

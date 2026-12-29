@@ -7,13 +7,13 @@
  *          칸은 모두 `Required` 라 XML 에서 키를 빠뜨리면 읽기가 그 이름으로 멈춥니다. 결정적 스크린샷이 이 값에 묶여 있으므로, 값을 바꾸면 기준 이미지도 바뀝니다.
  */
 #pragma once
-#include "Core/Base/Duration.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Math/Color.h"
 #include "Core/Math/Math.h"
 #include "Core/Math/Radians.h"
+#include "Core/Time/Duration.h"
 
 #include "Engine/Animation/AnimationSet.h"
 #include "Engine/Animation/Facial/FacialRig.h"

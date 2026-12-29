@@ -4,12 +4,12 @@
  * @details 기억은 마지막으로 감지한 위치와 그 뒤로 지난 시간을 가집니다. 잠입 시야가 쓰는 빛 노출 질의(`LightExposure`)도 둡니다.
  */
 #pragma once
-#include "Core/Base/Duration.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
 #include "Core/Math/Math.h"
 #include "Core/Math/Radians.h"
+#include "Core/Time/Duration.h"
 
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
 #include "Engine/World/Environment/Fog/SmokeCloudComponent.h"

@@ -10,11 +10,11 @@
  *            버스의 의미 버전은 `ChatMessage::kBusVersion`, 기록 레코드의 판은 `ChatMessage` 타입의 `REFLECT( Version )`(`ServiceRecordUtil::getVersion`)으로 따로다(버스는 이관을 보지 않는다).
  */
 #pragma once
-#include "Core/Base/Duration.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
+#include "Core/Time/Duration.h"
 
 #include "Game/Framework/Kits/Feature/Online/Chat/Runtime/ChatTypes.h"
 #include "Game/Framework/Runtime/Online/Bus/ServerBusTopic.h"

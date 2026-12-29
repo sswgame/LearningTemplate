@@ -4,11 +4,11 @@
  * @details 소리의 크기는 `AIStimulusSourceComponent` 의 소음 반경입니다: 반경(× `_hearingScale`) 안에서 들립니다. 가만히 있는 대상은 드러나지 않습니다.
  */
 #pragma once
-#include "Core/Base/Duration.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
 #include "Core/Math/VectorMath.h"
+#include "Core/Time/Duration.h"
 #include "Core/Time/TimeSeconds.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"

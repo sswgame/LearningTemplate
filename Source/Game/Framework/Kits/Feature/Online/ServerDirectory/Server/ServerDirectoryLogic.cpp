@@ -7,6 +7,7 @@
 #include "Core/Hash/Hash.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringUtil.h"
+#include "Core/Time/Deadline.h"
 
 #include "Game/Framework/Kits/Feature/Online/ServerDirectory/Runtime/ServerDirectoryProtocol.h"
 #include "Game/Framework/Runtime/Online/Audit/Server/ServiceAuditLog.h"

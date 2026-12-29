@@ -8,8 +8,9 @@
  *          그래서 백엔드마다 이 루프를 지나는 멤버 하나(Vulkan `waitForFence`, DX12 `waitForFenceValue`, DX11 `waitForEventQuery`, GL `waitForSync`, WebGPU `waitForFuture`)만 부른다.
  */
 #pragma once
-#include "Core/Base/Duration.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Time/Deadline.h"
+#include "Core/Time/Duration.h"
 #include "Core/Time/IClock.h"
 
 #include "Foundation/Reflection/ReflectionEnumMacros.h"
@@ -49,7 +50,7 @@ namespace sw
          * @details 조각 시간은 남은 시간을 넘지 않는다(시한이 지났으면 0 — 기다리지 않고 한 번 묻는다). 폴링 백엔드(DX11 이벤트 쿼리)는 조각 시간을 무시하고 바로 돌아와도 된다.
          */
         template <typename FnWaitSlice>
-        [[nodiscard]] static RHIWaitResult run( const IClock& clock, Duration timeout, FnWaitSlice&& fnWaitSlice )
+        [[nodiscard]] static RHIWaitResult run( ClockReference clock, Duration timeout, FnWaitSlice&& fnWaitSlice )
         {
             const Deadline deadline = Deadline::after( clock, timeout );
             for ( ;; )

@@ -6,9 +6,9 @@
  */
 #include "pch.h"
 
-#include "Core/Base/Duration.h"
 #include "Core/Log/Logger.h"
 #include "Core/Process/Process.h"
+#include "Core/Time/Duration.h"
 
 #if defined( SW_PLATFORM_WEB )
     #include <thread>

@@ -3,13 +3,13 @@
  * @brief 잠입의 관찰자(경비 · 감시 카메라)입니다. 감각으로 들킴 단계를 올리고, 순찰 · 수색 · 경보 · 은신처 뒤지기 · 시체 발견을 합니다.
  */
 #pragma once
-#include "Core/Base/Duration.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Delegate/Subscription.h"
 #include "Core/Math/Math.h"
 #include "Core/Math/Radians.h"
 #include "Core/String/Name/hashed_string.h"
+#include "Core/Time/Duration.h"
 
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
 #include "Engine/World/Object/Component/Component.h"

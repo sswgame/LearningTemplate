@@ -5,7 +5,7 @@
  *          단위 생성(`fromNanoseconds` · `fromMicroseconds` · `fromMilliseconds` · `fromSeconds` · `fromHours` · `fromDays`)은 정수면 곱하기만 하고 실수면 가장 가까운 나노초로 반올림한다(0.5 ms 가 0 이 되지 않는다).
  *          단위 생성은 범위를 보지 않는다(코드 안 상수용). 바깥 데이터의 수는 범위를 보는 `fromKeyUnit`(단위는 부르는 쪽이 적는다)으로 바꾼다.
  *          시각(시계의 한 점)은 `TimePoint`(`IClock::now` 가 돌려준다)이고 이 형식은 둘의 차이 · 시한 길이다.
- *          스레드 잠들기(`ThreadUtil::sleep`, Concurrency 층)도 받으므로 시계 폴더(Core/Time)가 아니라 바닥 층에 둔다.
+ *          조건 변수(Concurrency 층)도 길이를 받으므로 이 파일만 바닥 층이다(`Config/Build/Layers/CoreLayers.toml` 의 `[sublayer]`).
  */
 #pragma once
 #include "Core/Base/Constants.h"
@@ -102,7 +102,7 @@ namespace sw
 
         /** @brief 나노초입니다. */
         [[nodiscard]] constexpr int64 toNanoseconds() const noexcept { return _nanoseconds; }
-        /** @brief 표준 대기 함수에 넘길 길이입니다(밀리초로 자르지 않는다). `sw::condition_variable` · `ThreadUtil::sleep` 의 본문만 부르고, 쓰는 쪽은 `Duration` 을 그대로 넘긴다. */
+        /** @brief 표준 대기 함수에 넘길 길이입니다(밀리초로 자르지 않는다). `sw::condition_variable` 의 본문만 부르고, 쓰는 쪽은 `Duration` 을 그대로 넘긴다. */
         [[nodiscard]] constexpr std::chrono::nanoseconds toChrono() const noexcept { return std::chrono::nanoseconds( _nanoseconds ); }
         /** @brief 마이크로초입니다(0 쪽으로 버린다). */
         [[nodiscard]] constexpr int64 toMicroseconds() const noexcept { return _nanoseconds / constant::time::kNanosecondsPerMicrosecond; }

@@ -64,8 +64,7 @@ namespace
     struct FakeStoreEndpoint
     {
         unique_ptr<ITLSContext> _tlsContext{};
-        SystemMonotonicClock    _clock{}; ///< 실제 소켓 · TLS 를 기다린다. `_server` 가 빌리므로 먼저 선언한다
-        HTTPServer              _server{ _clock };
+        HTTPServer              _server{ ClockReference::realTime() }; ///< 실제 소켓 · TLS 를 기다린다
         string                  _trustFile{};
         string                  _appleTransaction{};
         vector<string>          _listSteamKey{};
@@ -200,7 +199,6 @@ namespace
     {
         FakeStoreEndpoint                          _endpoint{};
         ReceiptCredentials                         _secrets{};
-        SystemMonotonicClock                       _clock{};
         OnlineProviderGroup<ReceiptProviderConfig> _providers{};
         ReceiptValidatorRegistry                   _registry{};
 
@@ -225,7 +223,7 @@ namespace
             const optional<AbsolutePath> trustFile     = AbsolutePath::tryMake( _endpoint._trustFile );
             HTTP2ConnectionDesc          http2Settings;
             http2Settings._maxControlRepliesPerSecond = 32; // 온라인 서버 설정 파일의 값
-            expected<void> providers                  = OnlineProviderGroupTestAccess::initialize( _providers, providersFile, trustFile, _clock, http2Settings );
+            expected<void> providers                  = OnlineProviderGroupTestAccess::initialize( _providers, providersFile, trustFile, ClockReference::realTime(), http2Settings );
             if ( providers.has_value() == false )
                 return providers;
             for ( int32 index = 0; index < _providers.getProviderCount(); ++index )

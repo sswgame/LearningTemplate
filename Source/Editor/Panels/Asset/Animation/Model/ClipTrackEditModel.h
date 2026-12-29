@@ -10,13 +10,13 @@
  *          편집 하나가 값 하나의 범위(유한 · 클립 길이 안 · 곡선 시각 순증가)를 먼저 본다. 어긋난 편집은 내용도 되돌리기 기록도 바꾸지 않고 이유를 돌려준다.
  */
 #pragma once
-#include "Core/Base/Duration.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/expected.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Path/AbsolutePath.h"
+#include "Core/Time/Duration.h"
 
 #include "Editor/Base/Asset/ModelImport/ClipTrackContent.h"
 #include "Editor/Base/Workspace/Undo/EditorDocumentState.h"

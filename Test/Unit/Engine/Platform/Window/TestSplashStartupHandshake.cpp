@@ -1,7 +1,7 @@
 // SplashStartupHandshakeTest — Win32 · 리눅스 스플래시가 같이 쓰는 시작 합의(nogpu). 스레드 없이 알림 순서만 본다.
 #include "pch.h"
 
-#include "Core/Base/Duration.h"
+#include "Core/Time/Duration.h"
 
 #include "Engine/Platform/Window/SplashStartupHandshake.h"
 

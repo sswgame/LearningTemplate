@@ -2,7 +2,7 @@
 // 결함: 기믹이 주기(`kTickInterval = kFixedStepTickInterval`)를 잃으면 걸음 수가 프레임 수가 되어 144 Hz 에서 2.4 배 빨라진다. 1/60 고정 dt 시나리오로는 드러나지 않는다.
 #include "pch.h"
 
-#include "Core/Base/Duration.h"
+#include "Core/Time/Duration.h"
 #include "Core/Event/EventDispatcherSubsystem.h"
 #include "Core/String/Name/hashed_string.h"
 #include "Core/Subsystem/SubsystemCollection.h"

@@ -2,7 +2,6 @@
 
 #include "Editor/Shell/Widget/PropertyGrid/Model/PropertyGridBuiltinValue.h"
 
-#include "Core/Base/Duration.h"
 #include "Core/Container/SlotHandle.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Math/Color.h"
@@ -11,6 +10,7 @@
 #include "Core/Math/VectorMath.h"
 #include "Core/String/FormatString.h"
 #include "Core/String/Name/TagID.h"
+#include "Core/Time/Duration.h"
 #include "Core/Time/TimePoint.h"
 
 #include "Foundation/Base/ComponentHandle.h"

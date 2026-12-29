@@ -3,12 +3,12 @@
  * @brief 재료 효과를 조합해 주문을 만들고(크기 · 시간) 마나를 내고 쓰는 주문책입니다(오블리비언의 주문 제작 제단).
  */
 #pragma once
-#include "Core/Base/Duration.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
 #include "Core/String/Name/hashed_string.h"
 #include "Core/Time/Countdown.h"
+#include "Core/Time/Duration.h"
 
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
 #include "Engine/World/Object/Component/Component.h"

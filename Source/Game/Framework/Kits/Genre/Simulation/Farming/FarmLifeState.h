@@ -3,12 +3,12 @@
  * @brief 밭 밖의 일의 진행 상태와 규칙입니다. 씬 · 입력은 `FarmLifeGameModeComponent` 가 잇는다.
  */
 #pragma once
-#include "Core/Base/Duration.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/expected.h"
 #include "Core/Container/vector.h"
 #include "Core/String/Name/hashed_string.h"
+#include "Core/Time/Duration.h"
 
 #include "Game/Framework/Runtime/Gameplay/Interaction/TimedReaction.h"
 

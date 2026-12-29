@@ -12,6 +12,7 @@
 #include "Core/Delegate/Delegate.h"
 #include "Core/Memory/Memory.h"
 #include "Core/String/Name/hashed_string.h"
+#include "Core/Time/IClock.h"
 
 #include "Engine/Rendering/Graphics/Core/RHIFormat.h"
 #include "Engine/Rendering/Graphics/RHI/RHIHandle.h"
@@ -26,7 +27,6 @@ namespace sw
     class IRHIPassCommandList;
     class FrameRecorder;
     class TaskSubsystem;
-    class IClock;
 
     /**
      * @enum RenderGraphResourceType
@@ -531,10 +531,10 @@ namespace sw
          * @param context 실행 중 자원 상태를 관리하는 임시 메모리 컨텍스트입니다.
          * @param taskManager 백그라운드 태스크 매니저입니다.
          * @param device RHI 디바이스입니다(커맨드 리스트 생성과 제출에 씁니다). 병렬 기록을 못 하는 디바이스면 모든 레벨을 리스트 하나에 이어 기록해 냅니다.
-         * @param pClock 패스 기록 시간을 재는 시계입니다(nullptr 은 운영 시계). 잰 시간이 작은 레벨은 병렬 대신 이어 기록합니다. 테스트가 제 시계로 판정을 정합니다.
+         * @param clock 패스 기록 시간을 재는 시계입니다. 잰 시간이 작은 레벨은 병렬 대신 이어 기록합니다. 테스트가 제 시계로 판정을 정합니다.
          * @return 실행에 성공하면 true 입니다.
          */
-        [[nodiscard]] bool executeParallel( RenderGraphExecutionContext& context, TaskSubsystem& taskManager, IRHIDevice& device, const IClock* pClock = nullptr );
+        [[nodiscard]] bool executeParallel( RenderGraphExecutionContext& context, TaskSubsystem& taskManager, IRHIDevice& device, ClockReference clock = ClockReference::realTime() );
 
         /**
          * @brief 패스 상태 @p listPassState(패스 번호 `addPass` 의 payload 마다 하나, 0 이 아니면 이번 실행에서 빠진다)의 실행 계획이 이미 있으면 고르고 true 입니다.

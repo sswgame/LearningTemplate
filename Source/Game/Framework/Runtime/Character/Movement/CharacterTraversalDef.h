@@ -5,12 +5,12 @@
  *          (`CharacterMotionInput::_driveVelocity`). 세계는 광선(`ITraversalWorld`)만 보므로 저작한 구역 없이 벽 · 난간 · 레일 · 고정점을 찾습니다.
  */
 #pragma once
-#include "Core/Base/Duration.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
 #include "Core/Math/Math.h"
 #include "Core/String/Name/hashed_string.h"
+#include "Core/Time/Duration.h"
 
 #include "Game/Framework/Runtime/Character/Movement/SkydiveBody.h"
 

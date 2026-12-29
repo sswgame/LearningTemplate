@@ -24,6 +24,8 @@
 
 namespace sw
 {
+    class Deadline;
+
     template <typename TRecord>
     class ServiceRecordTable;
 

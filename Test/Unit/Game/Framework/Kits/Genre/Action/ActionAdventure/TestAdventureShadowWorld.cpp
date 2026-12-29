@@ -1,7 +1,7 @@
 // AdventureShadowWorldTest — 빛 · 어둠 겹세계 규칙: 틈과 거울로 겹 넘기, 돌아갈 틈, 한쪽 겹에만 선 벽, 부적 없는 변한 모습, 등불 밖 어둠의 체력 깎기(nogpu, 에셋 없음).
 #include "pch.h"
 
-#include "Core/Base/Duration.h"
+#include "Core/Time/Duration.h"
 
 #include "Game/Framework/Kits/Genre/Action/ActionAdventure/AdventureRelicState.h"
 #include "Game/Framework/Kits/Genre/Action/ActionAdventure/AdventureShadowWorld.h"

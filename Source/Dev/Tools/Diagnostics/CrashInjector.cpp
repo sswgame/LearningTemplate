@@ -7,6 +7,7 @@
 #include "Core/Concurrency/thread.h"
 #include "Core/Log/Logger.h"
 #include "Core/Process/Process.h"
+#include "Core/Time/MonotonicClock.h"
 
 #include "Dev/Tools/DevToolsThreadAccess.h"
 
@@ -50,7 +51,7 @@ namespace sw
                 pHeld->store( true );
                 while ( true )
                 {
-                    ThreadUtil::sleep( Duration::fromSeconds( constant::time::kSecondsPerHour ) );
+                    MonotonicClock::sleep( Duration::fromSeconds( constant::time::kSecondsPerHour ) );
                 }
             }
 

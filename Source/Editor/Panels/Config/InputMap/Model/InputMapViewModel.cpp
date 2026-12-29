@@ -3,12 +3,12 @@
 #include "Editor/Panels/Config/InputMap/Model/InputMapViewModel.h"
 
 #include "Core/Algorithm/VectorUtil.h"
-#include "Core/Base/Duration.h"
 #include "Core/Container/EnumArray.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
+#include "Core/Time/Duration.h"
 
 #include "Dev/Engine/World/Replay/ReplayRawInputTrack.h"
 

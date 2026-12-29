@@ -3,10 +3,10 @@
  * @brief 점령 거점입니다. 반지름 안의 두 편 사람 수(태그)로 게이지를 채워 거점의 주인을 바꿉니다(`ObjectiveUtil::advanceCapture`).
  */
 #pragma once
-#include "Core/Base/Duration.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
+#include "Core/Time/Duration.h"
 
 #include "Engine/World/Object/Component/Component.h"
 #include "Engine/World/Object/Component/TagContainer.h"

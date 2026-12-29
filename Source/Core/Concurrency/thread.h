@@ -13,7 +13,6 @@
  *       소멸자 합류도 같은 `join` 을 지난다. 스레드를 가진 객체는 수명이 명시적인 소유자(`initialize` · `shutdown`)에 둔다. 리눅스(`dlclose` 안의 소멸자)는 검사하지 않는다.
  */
 #pragma once
-#include "Core/Base/Duration.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/PassKey.h"
 #include "Core/Base/StdHeaders.h"
@@ -42,16 +41,13 @@ namespace sw
 
     /**
      * @struct ThreadUtil
-     * @brief 지금 스레드에 하는 일 모음입니다(전부 static): 재우기 · 양보 · 식별자 · OS 이름 · 우선순위 · 부동소수 모드 · 크래시 스택.
-     * @details `std::this_thread` 를 부르는 쪽마다 `std::chrono` 단위를 고르지 않게 재우는 길이는 `Duration` 으로 받는다(언리얼 `FPlatformProcess::Sleep`).
+     * @brief 지금 스레드에 하는 일 모음입니다(전부 static): 양보 · 식별자 · OS 이름 · 우선순위 · 부동소수 모드 · 크래시 스택.
+     * @details 재우기는 시계의 일이라 `MonotonicClock::sleep` · `sleepUntil` 이다.
      *          스레드 이름은 OS 하나에만 둔다: 디버거(Visual Studio · gdb)와 외부 프로파일러(Tracy 는 Windows 에서 `GetThreadDescription`, 리눅스에서
      *          `/proc/self/task/<tid>/comm` 을 읽는다)가 같은 이름을 보고, 프로파일러를 켜기 전에 만든 스레드도 이름이 붙어 있다.
-     *          기다림은 되도록 이벤트(퓨텍스 · 조건 변수 · 태스크 그룹)로 한다 — 이것은 폴링이 맞는 자리(장치 · 소켓 대기, 회선 흉내 지연, 스핀 뒤 물러나기)만 쓴다.
      */
     struct ThreadUtil
     {
-        /** @brief @p duration 만큼 재웁니다. */
-        static void sleep( Duration duration ) { std::this_thread::sleep_for( duration.toChrono() ); }
         /** @brief 남은 시간 조각을 다른 스레드에 넘깁니다. */
         static void yield() { std::this_thread::yield(); }
         /** @brief 지금 스레드의 식별자입니다(`thread::get_id` 와 견준다). 어느 스레드도 아닌 값은 `thread::id{}` 입니다(`thread::id` 는 `std::thread::id` 다). */

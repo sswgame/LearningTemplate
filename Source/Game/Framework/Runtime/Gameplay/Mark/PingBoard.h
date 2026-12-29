@@ -4,13 +4,13 @@
  * @details 에이펙스 레전드의 상황 핑 휠과 같은 자리를 다시 눌러 거두는 방식, 몬스터 헌터 월드의 개수 제한 표식을 빌렸다. 씬 · 화면을 모른다(서버도 같은 규칙을 돌릴 수 있다).
  */
 #pragma once
-#include "Core/Base/Duration.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/expected.h"
 #include "Core/Container/vector.h"
 #include "Core/Math/VectorMath.h"
 #include "Core/Time/Countdown.h"
+#include "Core/Time/Duration.h"
 #include "Core/Time/TimeSeconds.h"
 
 #include "Foundation/Base/GameObjectHandle.h"

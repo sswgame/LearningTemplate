@@ -3,11 +3,11 @@
  * @brief 시간을 멈추고 맞힐 부위를 고릅니다(Fallout 의 V.A.T.S.). 고른 부위로 다음 근접 공격이 들어갑니다.
  */
 #pragma once
-#include "Core/Base/Duration.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/expected.h"
 #include "Core/String/Name/hashed_string.h"
+#include "Core/Time/Duration.h"
 
 #include "Engine/World/Object/Component/Component.h"
 

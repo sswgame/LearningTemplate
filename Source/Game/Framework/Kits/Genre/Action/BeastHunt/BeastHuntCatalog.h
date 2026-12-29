@@ -5,13 +5,13 @@
  *          부위의 `_damageScale` 이 곧 육질입니다. 예리도 단계의 `minHitzone` 보다 낮은 부위를 근접 무기로 치면 튕깁니다(몬스터 헌터).
  */
 #pragma once
-#include "Core/Base/Duration.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Math/Radians.h"
 #include "Core/String/Name/hashed_string.h"
+#include "Core/Time/Duration.h"
 
 #include "Engine/Data/Asset/Cache/SharedAssetCache.h"
 #include "Engine/Data/Content/AssetTypeRegistry.h"

@@ -1578,7 +1578,7 @@ namespace sw
         {
             if ( isDeviceLost() )
                 return false;
-            const RHIWaitResult result = RHIFenceWait::run( SystemMonotonicClock{}, _gpuWaitTimeout, fnWaitSlice );
+            const RHIWaitResult result = RHIFenceWait::run( ClockReference::realTime(), _gpuWaitTimeout, fnWaitSlice );
             if ( result == RHIWaitResult::Completed )
                 return true;
             reportGPUWaitFailure( pWhat, result );

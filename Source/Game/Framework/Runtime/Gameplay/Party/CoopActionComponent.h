@@ -3,12 +3,12 @@
  * @brief 여럿이 함께 해야 끝나는 동작(둘이 들기 · 열기 · 발판 · 협동 스킬)입니다. 자리(역할)는 데이터이고, 자리에 선 폰이 버튼을 누르고 있으면 채워집니다.
  */
 #pragma once
-#include "Core/Base/Duration.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
 #include "Core/Math/Math.h"
 #include "Core/String/Name/hashed_string.h"
+#include "Core/Time/Duration.h"
 
 #include "Engine/Data/Serialization/Reference/CatalogKey.h"
 #include "Engine/Data/Serialization/Serializer/StateIO.h"

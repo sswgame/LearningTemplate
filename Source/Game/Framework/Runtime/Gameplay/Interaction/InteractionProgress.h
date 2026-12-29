@@ -5,7 +5,6 @@
  *          붙어 있는 동안 가끔 스킬 체크가 뜬다. 판정은 `TimingJudge` 를 참조해서 하고, 간격과 대상은 `DeterministicRandom32` 시드로 정하므로 같은 시드에서 같은 결과가 반복된다.
  */
 #pragma once
-#include "Core/Base/Duration.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
@@ -13,6 +12,7 @@
 #include "Core/Math/DeterministicRandom32.h"
 #include "Core/String/Name/hashed_string.h"
 #include "Core/Time/Countdown.h"
+#include "Core/Time/Duration.h"
 #include "Core/Time/TimeSeconds.h"
 
 #include "Engine/Data/Serialization/Serializer/StateIO.h"

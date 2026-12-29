@@ -4,10 +4,10 @@
  * @brief 물체에 거는 시간 능력의 규칙입니다: 지나온 길(`TransformHistory`, 되감기)과 멈춘 동안 모은 충격(`StasisCharge`). 컴포넌트는 `TimeAbilityComponent` 입니다.
  * @details 젤다 되돌리기 · 정지의 자리입니다. 규칙만 두어 씬 없이 테스트합니다.
  */
-#include "Core/Base/Duration.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
 #include "Core/Math/Math.h"
+#include "Core/Time/Duration.h"
 
 #include <cmath>
 

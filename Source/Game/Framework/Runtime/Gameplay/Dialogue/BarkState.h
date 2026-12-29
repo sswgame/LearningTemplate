@@ -4,13 +4,13 @@
  * @details 라스트 오브 어스의 상황 대사(barks)처럼 사건 이름으로 줄을 찾고, 줄마다 재사용 대기가 있으며, 말하는 중에는 더 높은 우선순위만 끊고 들어옵니다.
  */
 #pragma once
-#include "Core/Base/Duration.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/span.h"
 #include "Core/Container/vector.h"
 #include "Core/String/Name/hashed_string.h"
 #include "Core/Time/Countdown.h"
+#include "Core/Time/Duration.h"
 #include "Core/Time/TimeSeconds.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"

@@ -124,7 +124,7 @@ namespace sw
         : _listPaintOrderByDepth{}
         , _paintOrderDepth{ 0 }
         , _pPass{}
-        , _pScheduleClock{ nullptr }
+        , _scheduleClock{ ClockReference::realTime() }
     {
     }
 
@@ -313,7 +313,7 @@ namespace sw
                     // 바깥 구간(`TextLayout`)에서 이 구간을 뺀 것이 위의 직렬 모으기다.
                     SW_PROFILE_SCOPE( "Job.UI.Paint.TextLayout.Shape" );
                     // 작은 묶음은 `byCost` 가 이 스레드에서 끝낸다.
-                    EngineThreadAccess::parallelFor( span<UITextLayoutRequest>( pass._listRequest ), ParallelSchedule::byCost( context._pScratch->_pScheduleClock ),
+                    EngineThreadAccess::parallelFor( span<UITextLayoutRequest>( pass._listRequest ), ParallelSchedule::byCost( context._pScratch->_scheduleClock ),
                                                      [&pass, bMeasure]( uint32 /*index*/, UITextLayoutRequest& request )
                     { pass.runRequest( request, bMeasure ); } );
                 }
@@ -342,7 +342,7 @@ namespace sw
             pass._listWorker.push_back( make_unique<UIPaintWorker>() );
         }
         // 본문이 읽는 것은 위젯 트리와 문맥 · 만들어 둔 글리프이고, 쓰는 것은 제 칸의 칠하기 도구, 제 항목, 그 위젯의 캐시뿐이다.
-        EngineThreadAccess::parallelFor( span<UIPaintRepaintItem>( pass._listRepaint ), ParallelSchedule::byCost( context._pScratch->_pScheduleClock ),
+        EngineThreadAccess::parallelFor( span<UIPaintRepaintItem>( pass._listRepaint ), ParallelSchedule::byCost( context._pScratch->_scheduleClock ),
                                          [&context, &pass, &targetSize]( uint32 /*index*/, UIPaintRepaintItem& item )
         {
             CanvasPainter& painter = pass._listWorker[EngineThreadAccess::getParallelScratchSlot()]->_painter;

@@ -35,7 +35,7 @@ namespace sw
         };
     } // namespace
 
-    LoopbackPKCELoginClient::LoopbackPKCELoginClient( const IClock& clock )
+    LoopbackPKCELoginClient::LoopbackPKCELoginClient( ClockReference clock )
         : _redirectServer{ clock }
         , _httpClient{ clock }
         , _listProviderSettings{}

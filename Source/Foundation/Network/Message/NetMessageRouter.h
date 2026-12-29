@@ -5,7 +5,6 @@
  */
 #pragma once
 #include "Core/Base/Constants.h"
-#include "Core/Base/Duration.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/expected.h"
@@ -15,6 +14,8 @@
 #include "Core/Container/vector.h"
 #include "Core/Delegate/SubscriptionList.h"
 #include "Core/Serialization/BitWriter.h"
+#include "Core/Time/Duration.h"
+#include "Core/Time/IClock.h"
 #include "Core/Time/TimePoint.h"
 #include "Core/Time/TimeSeconds.h"
 
@@ -84,13 +85,10 @@ namespace sw
         /** @brief 서버 시계를 알리는 간격(서버 틱)입니다 — 0.1 초. 언리얼 `ServerWorldTimeSecondsUpdateFrequency` 의 기본과 같다. */
         static constexpr uint32 kClockSendTicks = 6;
 
-        /** @brief 보류 시한이 읽는 단조 시계입니다. */
-        using ClockFunction = MonotonicNanoseconds ( * )();
-
         NetMessageRouter();
 
-        /** @brief 보류 시한의 시계를 바꿉니다(기본은 `MonotonicClock`). 테스트 · 하니스가 실행 속도와 무관하게 돌린다. nullptr 은 받지 않는다(`SW_ASSERT`). */
-        void setClock( ClockFunction pClock );
+        /** @brief 보류 시한의 시계를 바꿉니다(기본은 실제 단조 시계). 테스트 · 하니스가 실행 속도와 무관하게 돌린다. 빌린 시계는 라우터보다 오래 살아야 합니다. */
+        void setClock( ClockReference clock ) { _clock = clock; }
 
         NetMessageRouter( const NetMessageRouter& )            = delete;
         NetMessageRouter& operator=( const NetMessageRouter& ) = delete;
@@ -322,7 +320,7 @@ namespace sw
         vector<int32>                                 _listRejectedConnection; ///< 이번 `poll` 에서 판이 달라 끊은 연결 — 남은 메시지를 넘기지 않는다
         PROPERTY( NoSave )
         vector<vector<HeldMessage>> _listHeldByConnection; ///< 연결 번호마다 보류 중인 메시지(온 순서). 앞지르기는 같은 연결 안에서만 따지므로 연결의 줄만 본다. 바깥 줄은 줄이지 않는다
-        ClockFunction               _pClock;               ///< 보류 시한의 시계
+        ClockReference              _clock;                ///< 보류 시한의 시계
         uint32                      _sessionSerial;        ///< 지금 세션의 번호(`closeSession` 이 올린다)
         NetClock                    _worldClock;           ///< 이쪽 월드의 서버 시계(세대가 바뀌면 처음부터)
         uint32                      _worldLinkSerial;      ///< 월드를 올린 횟수(`getWorldLinkSerial`)

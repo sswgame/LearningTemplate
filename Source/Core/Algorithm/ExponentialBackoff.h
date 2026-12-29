@@ -6,10 +6,10 @@
  *          재시도해 복구 직후의 서버에 한꺼번에 몰린다(감사 C-11 — gRPC 연결 백오프 ±20 %, AWS SDK full jitter). 위 끝은 지터 없는 값이라 "그때까지는 다시 한다" 는 약속은 같다.
  */
 #pragma once
-#include "Core/Base/Duration.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Math/DeterministicRandom32.h"
 #include "Core/Math/SecureRandom.h"
+#include "Core/Time/Duration.h"
 
 namespace sw
 {

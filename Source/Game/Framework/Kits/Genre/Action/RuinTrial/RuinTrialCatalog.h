@@ -4,12 +4,12 @@
  * @details 3D 소울라이크 무대의 데이터다. 방어(패리 · 가드)는 `<Defense>`(`DefenseRules`), 체력 · 강인도는 `<Health>`(`HealthRules`), 스태미나는 `<Stamina>`(`RegenGaugeRules`)를 그대로 씁니다.
  */
 #pragma once
-#include "Core/Base/Duration.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/String/Name/hashed_string.h"
+#include "Core/Time/Duration.h"
 
 #include "Engine/Data/Asset/Cache/SharedAssetCache.h"
 #include "Engine/Data/Content/AssetTypeRegistry.h"

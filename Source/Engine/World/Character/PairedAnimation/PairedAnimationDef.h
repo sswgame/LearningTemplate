@@ -17,7 +17,6 @@
  *          `<Select>`(없거나 하나)는 세트 고르기 조건이다 — 그 역할이 앵커 앞에서 본 방위각(도) 구간과 수평 거리 안에 있어야 이 세트를 고른다.
  */
 #pragma once
-#include "Core/Base/Duration.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/expected.h"
@@ -26,6 +25,7 @@
 #include "Core/Math/Math.h"
 #include "Core/Math/Radians.h"
 #include "Core/String/Name/hashed_string.h"
+#include "Core/Time/Duration.h"
 
 #include "Engine/Animation/Skeletal/Skeleton.h"
 #include "Engine/Base/EngineFwd.h"

@@ -3,10 +3,10 @@
  * @brief 서버 디렉터리 키트의 서버 설정입니다(`_mapKit` 의 키트 설정 객체).
  */
 #pragma once
-#include "Core/Base/Duration.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
+#include "Core/Time/Duration.h"
 
 #include "Game/Framework/Kits/Feature/Online/ServerDirectory/Runtime/ChannelSettings.h"
 #include "Game/Framework/Runtime/Online/Server/OnlineServerConfig.h"

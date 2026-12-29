@@ -11,7 +11,6 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 #include "Core/Task/TaskSubsystem.h"
-#include "Core/Time/IClock.h"
 
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Diagnostics/Profiling/FrameProfilerSubsystem.h"
@@ -1234,14 +1233,14 @@ namespace sw
         return true;
     }
 
-    bool RenderGraph::executeParallel( RenderGraphExecutionContext& context, TaskSubsystem& taskManager, IRHIDevice& device, const IClock* pClock )
+    bool RenderGraph::executeParallel( RenderGraphExecutionContext& context, TaskSubsystem& taskManager, IRHIDevice& device, ClockReference clock )
     {
         SW_PROFILE_SCOPE( "RT.Graph.executeParallel" );
 
         if ( isCompiled() == false && compile() == false )
             return false;
 
-        _pParallelScratch->_clock = pClock != nullptr ? ClockReference{ *pClock } : ClockReference::realTime();
+        _pParallelScratch->_clock = clock;
         beginExecution( context );
         if ( prepareParallelCommandLists( device ) == false )
             return false;

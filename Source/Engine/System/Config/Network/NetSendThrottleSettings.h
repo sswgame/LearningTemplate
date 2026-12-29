@@ -5,9 +5,9 @@
  *          `NetEndpointDesc::_maxBytesPerSecond` 와 `_sendThrottle` 에 옮긴다.
  */
 #pragma once
-#include "Core/Base/Duration.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Time/Duration.h"
 
 #include "Foundation/Network/Connection/NetSendThrottle.h"
 #include "Foundation/Reflection/ReflectionMacros.h"
