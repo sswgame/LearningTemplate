@@ -17,7 +17,7 @@ namespace sw
 {
     namespace internal
     {
-        /** @brief 스마트 포인터는 `element_type` 과 `get()` 으로 알아본다 — 자체 · std 둘 다이고, 이 층은 `Core/Memory` 를 보지 않는다. */
+        /** @brief 스마트 포인터는 `element_type` 과 `get()` 으로 알아본다(sw 구현 · std 별칭 구성 둘 다). */
         template <class T, class = void>
         struct PointerTraits
         {

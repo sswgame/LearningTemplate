@@ -4,8 +4,7 @@
 
 #include "Core/Base/CharUtil.h"
 #include "Core/Base/Constants.h"
-
-#include <cstring>
+#include "Core/Memory/Memory.h"
 
 #if defined( SW_PLATFORM_WINDOWS )
     #include "Core/Base/PlatformOSHeaders.h"
@@ -28,7 +27,7 @@ namespace sw
         }
         // 잘렸으면 `pName[length]` 가 잘려 나가는 첫 바이트다.
         length = CharUtil::floorToUTF8Boundary( pName, length );
-        std::memcpy( pOutName, pName, length );
+        Memory::copy( pOutName, pName, length );
         pOutName[length] = '\0';
     }
 
