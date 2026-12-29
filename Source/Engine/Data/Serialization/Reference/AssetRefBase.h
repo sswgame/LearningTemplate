@@ -22,7 +22,6 @@
 
 namespace sw
 {
-    class SerializeContext;
     struct AssetReferenceTarget;
 
     /**

@@ -28,8 +28,6 @@
 
 namespace sw
 {
-    class SerializeContext;
-
     /**
      * @class CatalogKeyBase
      * @brief `CatalogKey<Tag>` 의 값 부분입니다(항목 id). 직접 만들지 않고 `CatalogKey<Tag>` 로 씁니다. 직렬화 처리기("CatalogKey")가 이 형식으로 읽고 쓴다.

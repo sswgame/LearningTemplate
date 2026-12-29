@@ -29,8 +29,6 @@ namespace sw
     /** @brief `<action>` 하나를 읽는 동안의 문맥입니다. */
     struct InputMapBindingReadContext
     {
-        static constexpr int32 kDefaultTaps = 2;
-
         InputMap&               _map;
         hashed_string           _action;
         hashed_string           _layer;   ///< 액션의 레이어 — 바인딩이 `layer` 를 적지 않으면 이것
@@ -48,16 +46,16 @@ namespace sw
             return _trigger.has_value() ? *_trigger : fallback;
         }
         /** @brief 바인딩 하나를 더한 뒤 공통 칸(발화 시간 · 반전 · 탭 수)을 겁니다. 더하지 못했으면 아무것도 하지 않습니다. */
-        void applyCommon( uint32 countBefore, Duration time, bool bNegate, int32 taps ) const
+        void applyCommon( uint32 countBefore, const InputMapBindingParams& params ) const
         {
             if ( _map.getBindingCount( _action ) <= countBefore )
                 return;
-            if ( time > Duration{} )
-                (void)_map.setBindingTriggerTime( _action, countBefore, time ); // 바로 위에서 바인딩이 있음을 확인했다
-            if ( bNegate )
+            if ( params._time > Duration{} )
+                (void)_map.setBindingTriggerTime( _action, countBefore, params._time ); // 바로 위에서 바인딩이 있음을 확인했다
+            if ( params._bNegate )
                 (void)_map.setBindingNegate( _action, countBefore, true );
-            if ( taps != kDefaultTaps )
-                (void)_map.setBindingTapCount( _action, countBefore, static_cast<uint8>( taps ) );
+            if ( params._taps != InputMapBindingParams{}._taps )
+                (void)_map.setBindingTapCount( _action, countBefore, static_cast<uint8>( params._taps ) );
         }
         /** @brief 바인딩을 넣지 못한 까닭을 오류로 남깁니다. */
         void reject( const XMLNode& element, string_view reason ) const
@@ -117,8 +115,7 @@ namespace sw
             }
 
             /** @brief 바인딩 원소가 함께 적는 칸(레이어 · 발화 시간 · 반전 · 탭 수)을 채웁니다. */
-            template <typename TParams>
-            static void fillCommon( const ActionBinding& binding, TParams& outParams )
+            static void fillCommon( const ActionBinding& binding, InputMapBindingParams& outParams )
             {
                 outParams._layer   = binding._layer;
                 outParams._time    = binding._triggerTime;
@@ -228,7 +225,7 @@ namespace sw
             }
             context._map.bind( context._action, slot, trigger, layer );
         }
-        context.applyCommon( countBefore, params._time, params._bNegate, params._taps );
+        context.applyCommon( countBefore, params );
     }
 
     void InputMapBindingXML::readAxis1D( const XMLNode& element, const InputMapBindingReadContext& context )
@@ -248,7 +245,7 @@ namespace sw
         // 축 값은 trigger 와 관계없이 누르는 동안 읽힌다. trigger 는 액션 발화(누를 때마다 한 칸 등)만 정한다.
         const uint32 countBefore = context._map.getBindingCount( context._action );
         context._map.bindAxis1DComposite( context._action, negative, positive, context.resolveLayer( params._layer ), context.resolveTrigger( params._trigger, ActionTrigger::Down ) );
-        context.applyCommon( countBefore, params._time, params._bNegate, params._taps );
+        context.applyCommon( countBefore, params );
     }
 
     void InputMapBindingXML::readChord( const XMLNode& element, const InputMapBindingReadContext& context )
@@ -258,7 +255,7 @@ namespace sw
             return;
         const uint32 countBefore = context._map.getBindingCount( context._action );
         context._map.bindChord( context._action, params._modifier, params._trigger, context.resolveTrigger( params._triggerMode, ActionTrigger::Pressed ), context.resolveLayer( params._layer ) );
-        context.applyCommon( countBefore, params._time, params._bNegate, params._taps );
+        context.applyCommon( countBefore, params );
     }
 
     void InputMapBindingXML::readVector2D( const XMLNode& element, const InputMapBindingReadContext& context )
