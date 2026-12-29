@@ -26,6 +26,8 @@
 	<!-- 도르래(Joint2D): 무거운 짐(20)이 땅까지 내려가며 땅에 있던 가벼운 짐(5)을 올려 든다. 로프는 늘어나지 않는다 -->
 	<WaitUntil watch="Object.Y" target="LoadHeavy2D" atMost="0.6" timeoutFrames="120"/>
 	<Expect watch="Object.Y" target="LoadLight2D" atLeast="2.5"/>
+	<!-- 물(Water2D): 상자가 땅까지 가라앉지 않고 수면(Y 2)에 떠 있다 -->
+	<Expect watch="Object.Y" target="FloatBox2D" near="2.2" tolerance="0.3"/>
 	<!-- 폭탄: 시작 1.5 초에 터져 상자를 깬다 -->
 	<WaitUntil watch="Fracture.Fractured" target="Crate" equals="1" timeoutFrames="240"/>
 	<WaitUntil watch="Fracture.DynamicBodies" target="Crate" atLeast="1" timeoutFrames="30"/>

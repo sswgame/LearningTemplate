@@ -299,5 +299,27 @@
 				</_listComponent>
 			</GameObject>
 		</node>
+		<!-- 물(2D 부력) — 화면 왼쪽 밖이다. 수면은 y 2 이고, 위에서 떨어진 상자(밀도 비 0.1)가 뜬다. -->
+		<node id="15" name="Pool2D">
+			<GameObject _schemaVersion="0" _name="Pool2D" _bActive="true">
+				<_listComponent>
+					<Water2DComponent _localID="3101" _localPosition="-28,1,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _size="2,2" _linearDrag="20" />
+					<SpriteComponent _localID="9079621422701466312" _localPosition="-28,1,0" _localRotation="0,0,0" _localScale="2,2,1" _attachOwner="None" _attachComponent="None" _materialPath="guid:2d6b17dccbd87a37e0f38e354af67a31" _tint="0.2,0.5,0.9,0.5" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="16" name="FloatBox2D">
+			<GameObject _schemaVersion="0" _name="FloatBox2D" _bActive="true">
+				<_listComponent>
+					<RigidBody2DComponent _localID="16928963239031648910" _localPosition="-28,3,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _bodyType="Dynamic" _layer="Default" _material="None" _mass="25">
+						<_listShape>
+							<PhysicsShapeDesc2D _type="Box" _halfExtents="0.25,0.25" _localPosition="0,0" _localAngle="0" _material="None" _bLoop="false">
+								<_listPoint />
+							</PhysicsShapeDesc2D>
+						</_listShape>
+					</RigidBody2DComponent>
+				</_listComponent>
+			</GameObject>
+		</node>
 	</gameObjects>
 </Scene>

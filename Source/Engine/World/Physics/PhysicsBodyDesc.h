@@ -45,7 +45,7 @@ namespace sw
         using Rotation  = float32;
         using Angular   = float32;
         using ShapeDesc = PhysicsShapeDesc2D;
-        using Scene     = IPhysicsScene2D; ///< 이 차원의 씬 인터페이스다. 바퀴 차 · 소프트 바디 · 부력은 Box2D 에 없어 선언도 없다.
+        using Scene     = IPhysicsScene2D; ///< 이 차원의 씬 인터페이스다. 바퀴 차 · 소프트 바디는 Box2D 에 없어 선언도 없다(부력은 `Water2DComponent` 가 공통 입구로 준다).
 
         /** @brief Box2D v3 에는 월드 상태를 뜨는 API 가 없어 2D 씬은 접촉 캐시를 리플레이 키에 싣지 못합니다. */
         static constexpr bool kSupportsSimulationState = false;
