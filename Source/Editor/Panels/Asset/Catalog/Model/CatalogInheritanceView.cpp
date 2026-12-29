@@ -307,7 +307,7 @@ namespace sw::editor
             return;
         const CatalogXMLElement& root    = parsed.getElement( parsed.getRootIndex() );
         bool                     bListed = false;
-        if ( DataCatalogInheritance::loadRule( DataInheritanceRuleType::Catalog, root._name, _schema, bListed ) == false || bListed == false )
+        if ( DataCatalogInheritance::loadRule( root._name, _schema, bListed ) == false || bListed == false )
             return;
         _bListed = SW_TRUE;
         if ( _pSource == nullptr )

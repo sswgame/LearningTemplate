@@ -9,7 +9,7 @@
 | 속성 | 자식이 적은 것만 덮는다(빈 값 `attr=""` 도 적은 것) |
 | 구조체 칸 | 안으로 들어가 같은 규칙. 두 번 적으면 오류(`FieldRepeated`) |
 | 열쇠 있는 목록 | 원소의 `InheritKey` 칸으로 합친다: 작업 없음 = 있으면 합치고 없으면 끝에 더함, `_op="Replace"` · `_op="Remove"`(없는 열쇠는 오류), `_before="X"` · `_after="X"`(둘 다 적으면 오류). 위에서 아래로 차례로 얹는다 |
-| 열쇠가 글인 목록(`kTextKey` — 머티리얼 `_alwaysDefines`. 리플렉션 글 목록은 `PROPERTY( InheritKey )` + 표 `key="#text"`, 파이프라인 `_listPermutation` · `_listRenderFeatureRef`) | 글 하나씩 더하고 `<item _op="Remove">글</item>` 로 지운다 |
+| 열쇠가 글인 목록(`kTextKey` — 머티리얼 `_alwaysDefines`. 리플렉션 글 목록은 `PROPERTY( InheritKey )`, 파이프라인 `_listPermutation` · `_listRenderFeatureRef`) | 글 하나씩 더하고 `<item _op="Remove">글</item>` 로 지운다 |
 | 열쇠 없는 목록 · 글 값 | 자식이 적으면 통째로 바뀐다. 빈 원소(`<_listInput />`)는 비운다 |
 
 - 순환 · 없는 부모 · 형식이 다른 부모 · 깊이 초과(`_dataInheritanceMaxDepth`)는 로드 실패 — 로드 강제. 부모 없이 자식 칸만으로 읽지 않는다.
@@ -18,8 +18,8 @@
 ## 새 형식을 올리는 법
 
 1. `SW_ASSET_TYPE` 한 줄([AssetLoading](AssetLoading.md) "에셋 읽기 입구"). 다른 에셋을 가리키는 칸은 `AssetRef<T>`.
-2. 리플렉션 형식: 목록 원소의 이름 칸에 `PROPERTY( InheritKey )`(본보기 `RenderGraphPassDesc`). **Engine 형식도 문서 표에 한 줄**(`<Document root="…"><Field name="_listStage" key="_name"/></Document>`)을 둔다. 팩 쿠커는 게임 모듈 전에 돌아 리플렉션을 못 읽는다. 빠지면 `DataInheritance.NoSchema`, 코드와 다르면 `AssetComposerTest` 가 진다.
-3. Engine 손 XML 형식: `SW_DATA_INHERITANCE_SCHEMA` + `AssetComposer::compose`(본보기 `MaterialXML::makeInheritanceSchema`). 게임 · 키트 · DevTools 손 형식은 문서 표 줄만으로 된다(`SW_DATA_INHERITANCE_SCHEMA` 는 Engine 모듈만, `SW_GAME_AUTO_REGISTER_MODULE` 단언).
+2. 리플렉션 형식: 목록 원소의 이름 칸에 `PROPERTY( InheritKey )`(본보기 `RenderGraphPassDesc`). 적을 곳은 이 하나다 — 팩 쿠커는 게임 모듈 전에 돌아 리플렉션을 못 읽으므로 빌드가 `Source/` 의 선언에서 규칙 표를 만든다(`Scripts/generators/inheritance_rule_table.py`). 이름이 같은 두 형식의 규칙이 다르면 빌드가 멈추고(문서 루트는 형식 이름 하나다), 표가 리플렉션과 다르면 `AssetComposerTest.DeclaredRulesMatchReflection` 이 진다.
+3. Engine 손 XML 형식: `SW_DATA_INHERITANCE_SCHEMA` + `AssetComposer::compose`(본보기 `MaterialXML::makeInheritanceSchema`). 게임 · 키트 · DevTools 의 손 형식은 올릴 길이 없다(등록은 Engine 모듈만, `SW_GAME_AUTO_REGISTER_MODULE` 단언) — 리플렉션 형식으로 만든다.
 4. 칸 덮어쓰기로 안 풀리는(차이가 쌓이는) Engine 형식만 `SW_DATA_INHERITANCE_MERGE`.
 5. 카탈로그는 `Content/engine/resource/settings/data_catalog_inheritance.xml` 에 `<Entry name key>` 한 줄. 읽는 코드는 고치지 않는다.
 6. 조건 · 동작은 등록된 어휘를 쓴다("행동 어휘"). 칸을 더하면 실행이 읽고 시나리오가 효과를 확인한다. 읽히지 않는 칸은 넣지 않는다.

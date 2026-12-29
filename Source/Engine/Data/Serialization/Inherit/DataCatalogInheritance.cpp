@@ -19,7 +19,7 @@
 
 namespace sw
 {
-    /** @brief 규칙 표의 줄(`<Catalog root>` · `<Document root>`)의 속성 스키마입니다. */
+    /** @brief 규칙 표의 줄(`<Catalog root>`)의 속성 스키마입니다. */
     REFLECT()
     struct DataInheritanceRuleRowDef
     {
@@ -51,10 +51,9 @@ namespace sw
              */
             static constexpr const utf8* kEntryBaseTransit = "_entryBaseTransit";
 
-            static constexpr const utf8* kDocumentElement = "Document"; ///< 규칙 표: 문서 형식 한 줄
-            static constexpr const utf8* kCatalogElement  = "Catalog";  ///< 규칙 표: 카탈로그 한 줄
-            static constexpr const utf8* kEntryElement    = "Entry";    ///< 규칙 표: 카탈로그의 항목 종류(`key` 필수)
-            static constexpr const utf8* kFieldElement    = "Field";    ///< 규칙 표: 칸(`key` 가 있으면 목록 원소의 열쇠). 카탈로그 줄 바로 아래면 항목이 아닌 칸이다(`_base` 를 받지 않는다)
+            static constexpr const utf8* kCatalogElement = "Catalog"; ///< 규칙 표: 카탈로그 한 줄
+            static constexpr const utf8* kEntryElement   = "Entry";   ///< 규칙 표: 카탈로그의 항목 종류(`key` 필수)
+            static constexpr const utf8* kFieldElement   = "Field";   ///< 규칙 표: 칸(`key` 가 있으면 목록 원소의 열쇠). 카탈로그 줄 바로 아래면 항목이 아닌 칸이다(`_base` 를 받지 않는다)
 
             /** @brief 속성과 글을 옮깁니다. @p pRenameFrom 이름의 속성은 @p pRenameTo 로 적습니다(둘 다 nullptr 이면 그대로). */
             static void copyOwnValues( const XMLNode& sourceNode, const XMLNode& outValue, const utf8* pRenameFrom, const utf8* pRenameTo )
@@ -354,8 +353,8 @@ namespace sw
                 return bValid;
             }
 
-            /** @brief 표 글에서 @p pRowElement 줄 중 루트가 @p rootName 인 줄을 규칙으로 읽습니다. */
-            [[nodiscard]] static bool readRow( string_view tableText, const utf8* pRowElement, const utf8* pChildName, bool bKeyRequired, string_view rootName, DataInheritanceSchema& outSchema, bool& outbListed )
+            /** @brief 표 글에서 루트가 @p rootName 인 카탈로그 줄을 규칙으로 읽습니다. */
+            [[nodiscard]] static bool readRow( string_view tableText, string_view rootName, DataInheritanceSchema& outSchema, bool& outbListed )
             {
                 outbListed = false;
                 XMLDocument doc;
@@ -365,17 +364,16 @@ namespace sw
                     return false;
                 }
                 const DataInheritanceRuleRowDef shape{};
-                for ( const XMLNode row : doc.getRoot().children( pRowElement ) )
+                for ( const XMLNode row : doc.getRoot().children( kCatalogElement ) )
                 {
                     const utf8* const pRowRoot = XMLFields::findFieldText( row, shape, shape._root ); // 줄 찾기다 — 문서를 읽을 때마다 표를 훑으므로 맞는 줄의 칸만 푼다
                     if ( pRowRoot == nullptr || hashed_string::matchesWrittenName( rootName, pRowRoot ) == false )
                         continue;
                     DataInheritanceSchema schema{ rootName };
-                    if ( readSchemaProperties( row, pChildName, schema, bKeyRequired ) == false )
+                    if ( readSchemaProperties( row, kEntryElement, schema, true ) == false )
                         return false;
                     // 카탈로그 줄의 `<Field>` 는 항목 종류가 아닌 루트 칸이다 — 래퍼 하나에 든 열쇠 목록(입력 맵의 `<layers><layer name>`)처럼 항목 id 가 없는 것.
-                    const bool bCatalogRow = StringUtil::equals( pRowElement, kCatalogElement );
-                    if ( bCatalogRow && readSchemaProperties( row, kFieldElement, schema, false ) == false )
+                    if ( readSchemaProperties( row, kFieldElement, schema, false ) == false )
                         return false;
                     outSchema  = std::move( schema );
                     outbListed = true;
@@ -386,20 +384,13 @@ namespace sw
         };
     } // namespace
 
-    bool DataCatalogInheritance::parseRule( DataInheritanceRuleType type, string_view tableText, string_view rootName, DataInheritanceSchema& outSchema, bool& outbListed )
-    {
-        using Internal      = DataCatalogInheritanceInternal;
-        const bool bCatalog = type == DataInheritanceRuleType::Catalog;
-        return Internal::readRow( tableText, bCatalog ? Internal::kCatalogElement : Internal::kDocumentElement, bCatalog ? Internal::kEntryElement : Internal::kFieldElement, bCatalog, rootName,
-                                  outSchema, outbListed );
-    }
-
-    bool DataCatalogInheritance::loadRule( DataInheritanceRuleType type, string_view rootName, DataInheritanceSchema& outSchema, bool& outbListed )
+    bool DataCatalogInheritance::loadRule( string_view rootName, DataInheritanceSchema& outSchema, bool& outbListed )
     {
         outbListed = false;
         // 표는 에셋이다 — 쿠킹 작업 안이면 그 작업의 입력이 되고, 배포 구성은 엔진 팩에서 읽는다.
         string text;
-        return AssetIO::readTextAssetOrLog( AssetID{ kTableAssetID }, "카탈로그 상속 규칙 표", text ) && parseRule( type, text, rootName, outSchema, outbListed );
+        return AssetIO::readTextAssetOrLog( AssetID{ kTableAssetID }, "카탈로그 상속 규칙 표", text ) &&
+               DataCatalogInheritanceInternal::readRow( text, rootName, outSchema, outbListed );
     }
 
     bool DataCatalogInheritance::flatten( string_view text, string_view sourceName, const DataInheritanceSchema& schema, DataInheritanceSource& source, string& outText )
@@ -473,7 +464,7 @@ namespace sw
             return true;
         DataInheritanceSchema schema{ root.getName() };
         bool                  bListed = false;
-        if ( loadRule( DataInheritanceRuleType::Catalog, root.getName(), schema, bListed ) == false )
+        if ( loadRule( root.getName(), schema, bListed ) == false )
             return false;
         if ( bListed == false )
             return true; // 파이프라인 · 머티리얼 · 프리팹은 자기 입구가 펼친다

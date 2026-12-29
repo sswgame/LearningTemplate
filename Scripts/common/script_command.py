@@ -101,6 +101,7 @@ COMMANDS: dict[str, CommandEntry] = {
     "setup": CommandEntry("environment_setup.setup", "개발 PC 설치 입구 — 도구체인 탐색 · 캐시, git 훅, 프리셋 대조(--install: LLVM · vcpkg · RenderDoc · numpy 받기, --platform web|android|all: 플랫폼 SDK 받기)"),
     "asset-reference-field-list": CommandEntry("generators.build_steps", "파서가 쓴 경로 칸 목록을 경로 칸 표로 모은다(빌드 단계)"),
     "catalog-key-table": CommandEntry("generators.catalog_key_table", "카탈로그 키 표(CatalogKey<Tag> 칸 → 카탈로그 원소)를 C++ 선언에서 만들어 헤더로 쓴다(빌드 단계)"),
+    "inheritance-rule-table": CommandEntry("generators.inheritance_rule_table", "리플렉션 형식의 상속 합치기 규칙 표를 C++ 선언에서 만들어 헤더로 쓴다(빌드 단계)"),
     "client-only-types": CommandEntry("generators.build_steps", "전용 서버가 짓지 않는 소스의 리플렉션 형식 이름 표를 쓴다(서버 구성 빌드가 부른다)"),
     "cook-code-digest": CommandEntry("generators.build_steps", "쿠커 코드 지문과 셰이더 컴파일러 버전을 C++ 헤더로 쓴다(빌드 단계)"),
     "cook-if-inputs-changed": CommandEntry("generators.build_steps", "쿠킹 입력 · 출력 지문이 같으면 쿠킹 명령을 건너뛴다(빌드 단계)"),

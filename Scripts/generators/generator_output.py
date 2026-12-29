@@ -7,19 +7,23 @@ Scripts/generators/generator_output.py
 from __future__ import annotations
 
 import abc
+import argparse
 import contextlib
 import functools
 import importlib
 import os
+import re
 import sys
 from pathlib import Path
-from typing import Any, Iterator
+from typing import Any, Callable, Iterator, Mapping
 
 from common.config_file import describe_path, require_config
-from common.file_store import replace_text_atomically
+from common.cpp_text import CPP_COMMENT
+from common.file_store import FileDigestCache, replace_text_atomically
 from common.project_constants import DIR_BUILD, DIR_BUILD_ENV, FILE_TOOLCHAIN_CONFIG
 from common.project_paths import get_project_root
-from common.script_command import CommandError
+from common.run_process import ExitCode
+from common.script_command import CommandError, ScriptContext
 
 
 # ------------------------------------------------------------------------------
@@ -192,6 +196,40 @@ def find_generators() -> list[CodeGenerator]:
         if "(CodeGenerator):" in path.read_text(encoding="utf-8"):
             importlib.import_module(f"generators.{path.stem}")
     return [generator() for generator in sorted(CodeGenerator.__subclasses__(), key=lambda generator: generator.__module__)]
+
+
+def add_source_table_arguments(parser: argparse.ArgumentParser) -> None:
+    """Source/ 의 선언에서 C++ 표 헤더를 만드는 명령(`catalog-key-table` · `inheritance-rule-table`)의 인자."""
+    parser.add_argument("--sources", type=Path, required=True, help="Source/ 의 헤더 · .cpp 를 저장소 기준 경로로 한 줄에 하나씩 적은 파일(볼 것은 명령이 고른다)")
+    parser.add_argument("--output", type=Path, required=True, help="쓸 C++ 헤더")
+    parser.add_argument("--cache", type=Path, required=True, help="파일 지문 캐시(빌드 트리 안 JSON)")
+
+
+def run_source_table(context: ScriptContext, args: argparse.Namespace, *, script: str, tag: str, marker: re.Pattern[str],
+                     is_source: Callable[[str], bool], make_text: Callable[[Mapping[str, str]], str]) -> int:
+    """
+    표지 @p marker 가 있는 소스 글(저장소 기준 경로 → 글)로 @p make_text 가 헤더 글을 만들어 쓴다.
+
+    표를 만드는 데 몇 초가 들어, 볼 소스의 지문(주석 · 빈칸 제외)과 만드는 코드(@p script 는 부르는 생성기의 `__file__`)가 지난번과 같으면 건너뛴다.
+    `marker` 가 없는 파일은 무엇을 고쳐도 같은 지문이다.
+    """
+    from common.repo_index import compute_version   # 저장소 색인 모듈은 무겁다 — configure 생성기는 이 파일을 쓰기만 한다
+
+    def normalize(content: bytes) -> bytes:
+        text = content.decode("utf-8")
+        return " ".join(CPP_COMMENT.sub(" ", text).split()).encode("utf-8") if marker.search(text) else b""
+
+    list_relative = sorted(filter(is_source, args.sources.read_text(encoding="utf-8").splitlines()))
+    cache = FileDigestCache(args.cache, normalize)
+    stamp = compute_version([script]) + cache.tree_digest(context.root, list_relative).hex()
+    cache.save()
+    stamp_path = args.cache.with_suffix(".stamp")
+    if args.output.is_file() and stamp_path.is_file() and stamp_path.read_text(encoding="ascii") == stamp:
+        return ExitCode.PASSED
+    map_text = {relative: (context.root / relative).read_text(encoding="utf-8") for relative in list_relative}
+    write_generated_file(args.output, make_text({relative: body for relative, body in map_text.items() if marker.search(body)}), tag=tag, newline="\n", report_unchanged=False)
+    replace_text_atomically(stamp_path, stamp)
+    return ExitCode.PASSED
 
 
 # ------------------------------------------------------------------------------
