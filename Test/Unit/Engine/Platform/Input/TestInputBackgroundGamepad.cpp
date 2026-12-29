@@ -1,7 +1,5 @@
 #include "pch.h"
 
-#include "Engine/Platform/Input/InputSubsystem.h"
-
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Platform/Input/InputSubsystemTestAccess.h"
 

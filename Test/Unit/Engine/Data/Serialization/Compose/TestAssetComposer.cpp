@@ -5,7 +5,6 @@
 
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Data/Content/AssetIO.h"
-#include "Engine/Data/Content/Pack/AssetCookRoot.h"
 #include "Engine/Data/Serialization/Compose/AssetComposer.h"
 #include "Engine/Data/Serialization/Inherit/DataCatalogInheritance.h"
 #include "Engine/Data/Serialization/Inherit/DataInheritance.h"

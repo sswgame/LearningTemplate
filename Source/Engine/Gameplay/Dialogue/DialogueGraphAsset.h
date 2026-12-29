@@ -318,8 +318,6 @@ namespace sw
         static uint32 encodeInputPin( uint32 nodeID ) { return encodePin( nodeID, kPinOffsetIn ); }
         /** @brief 노드의 기본 나가는 핀 번호입니다. 담기지 않으면 0 입니다. */
         static uint32 encodeOutputPin( uint32 nodeID ) { return encodePin( nodeID, kPinOffsetOut ); }
-        /** @brief Branch 노드의 참 · 거짓 핀 번호입니다. 담기지 않으면 0 입니다. */
-        static uint32 encodeBranchPin( uint32 nodeID, bool bTrue ) { return encodePin( nodeID, bTrue ? kPinOffsetTrue : kPinOffsetFalse ); }
         /** @brief 한 노드가 가질 수 있는 최대 선택지 개수입니다. */
         static constexpr int32 getMaxChoiceCount() { return static_cast<int32>( kPinScale - kPinOffsetChoiceBase ); }
 

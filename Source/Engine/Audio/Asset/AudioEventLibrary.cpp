@@ -3,7 +3,6 @@
 #include "Engine/Audio/Asset/AudioEventLibrary.h"
 
 #include "Core/Algorithm/VectorUtil.h"
-#include "Core/File/FileUtil.h"
 #include "Core/Math/MathUtil.h"
 
 #include "Engine/Audio/Mix/AudioMixerDef.h"
@@ -12,8 +11,6 @@
 #include "Engine/Data/Content/AssetPaths.h"
 #include "Engine/Data/Content/AssetTypeAutoRegister.h"
 #include "Engine/Data/Content/AssetTypeRegistry.h"
-#include "Engine/Data/Serialization/Compose/AssetComposer.h"
-#include "Engine/Data/Serialization/Inherit/DataInheritance.h"
 #include "Engine/Data/Serialization/Serializer/XMLSerializer.h"
 #include "Engine/Data/Serialization/XML/ReflectedXMLFile.h"
 
@@ -126,45 +123,6 @@ namespace sw
         if ( AudioEventPresetText::writeDeltas( fullText, presetText ) == false )
             return {}; // 부모 이벤트가 없는 라이브러리다 — 무엇이 없는지는 위가 알렸다
         return presetText;
-    }
-
-    bool AudioEventLibrary::saveToAsset( const AbsolutePath& absPath ) const
-    {
-        if ( ValidationContext::validateAndReport( *this, absPath.str() ) == false )
-        {
-            SW_LOG_ERROR_ID( "AudioEventLibrary.AudioEventLibraryNot2", "%#: audio event library not saved - it does not pass validation", absPath.str() );
-            return false;
-        }
-        // 변형은 변형으로 저장한다 — 부모와 다른 칸만 쓴다(`ReflectedXMLFile::saveDescAsChild` 와 같은 규칙).
-        string existingText;
-        string saveText = saveToString();
-        if ( saveText.empty() )
-            return false; // 프리셋 차이를 쓰지 못했다(`saveToString` 가 알렸다)
-        const ReadResult existingRead = FileUtil::readOptionalTextFile( absPath, existingText );
-        if ( existingRead == ReadResult::Invalid )
-            return false; // 못 읽은 파일을 덮으면 변형의 `_base` 를 잃는다. 이유는 읽기가 남겼다
-        if ( existingRead == ReadResult::Read )
-        {
-            const string baseID = DataInheritance::findBasePath( existingText );
-            if ( baseID.empty() == false )
-            {
-                AudioEventLibrary parent;
-                if ( parent.loadFromAsset( AssetID{ baseID } ) == false )
-                {
-                    DataInheritance::reportBaseNotFound( baseID, absPath.str() );
-                    return false;
-                }
-                return AssetComposer::saveDelta( absPath, saveText, parent.saveToString(), DataInheritanceSchema::makeFromType( *StaticType() ), baseID );
-            }
-        }
-        // 프리셋 차이는 프리셋과 같은 칸을 뺐다 — 빈 칸까지 모두 쓴 펼친 글이 짝이다.
-        const string completeText = XMLSerializer::serialize( this, *StaticType(), {}, SerializeContext::deriveFromDefault( SerializePurpose::Authoring ).setWriteEmptyValues( true ) );
-        if ( AssetComposer::saveText( absPath, AssetSaveText::makeWithComplete( saveText, completeText ) ) == false )
-        {
-            SW_LOG_ERROR_ID( "AudioEventLibrary.AudioEventLibraryCould2", "%#: audio event library could not be written to '%#'", absPath.str(), absPath.str() );
-            return false;
-        }
-        return true;
     }
 
     const AudioParameterDef* AudioEventLibrary::findParameter( const hashed_string& name ) const

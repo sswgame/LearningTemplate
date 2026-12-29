@@ -299,14 +299,4 @@ namespace sw
         }
         return NavMoveStatus::Idle;
     }
-
-    float3 NavGridMover::getMoveVelocity() const
-    {
-        return _agent.getVelocity();
-    }
-
-    float3 NavGridMover::getMovePosition() const
-    {
-        return _agent.getPosition();
-    }
 } // namespace sw

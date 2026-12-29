@@ -60,9 +60,6 @@ namespace sw
          */
         static void collectMissingRequired( const XMLNode& element, const TypeInfo& typeInfo, vector<string>& outPaths, const string& prefix = string() );
 
-        /** @brief XML 을 절대 경로에 씁니다. 옵션은 `serialize` 와 같습니다. */
-        [[nodiscard]] static bool saveToFile( const AbsolutePath& absPath, const void* pInstance, const TypeInfo& typeInfo, const SerializeWriteParams& params = {},
-                                              const SerializeContext& context = SerializeContext::getDefault( SerializePurpose::Authoring ) );
         // 에셋 id 로 읽는 입구는 `ReflectedXMLFile`(desc · 데이터 에셋) 한 곳이다. 여기 두면 데이터 에셋 검사와 실패 뒤 되돌리기를 건너뛴다.
 
     private:
@@ -71,5 +68,4 @@ namespace sw
         /** @brief 이름이 @p typeInfo 인 문서 루트를 찾습니다. 없으면 `Xml.WrongRoot` 를 남기고 무효 노드입니다(다른 종류의 파일을 조용히 읽지 않는다). */
         [[nodiscard]] static XMLNode findDocumentRoot( const XMLDocument& document, const TypeInfo& typeInfo );
     };
-
 } // namespace sw

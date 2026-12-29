@@ -2,7 +2,6 @@
 #include "pch.h"
 
 #include "Engine/Data/Serialization/Serializer/Archive.h"
-#include "Engine/Data/Serialization/Serializer/StateIO.h"
 #include "Engine/Gameplay/Behavior/ActionRegistry.h"
 
 #include "Game/Framework/Kits/Genre/Strategy/RealTimeStrategy/RTSCatalog.h"

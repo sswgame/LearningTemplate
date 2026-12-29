@@ -4,7 +4,6 @@
  */
 #pragma once
 #include "Core/Base/TypeAliases.h"
-#include "Core/Container/vector.h"
 
 namespace sw
 {

@@ -121,10 +121,6 @@ namespace sw
         [[nodiscard]] bool tryGetDesc( RHIPipelineStateHandle pso, RHIPipelineStateDesc& outDesc ) const;
         /** @brief PSO 의 깊이 형식만 돌려줍니다(모르는 PSO · 깊이 없는 PSO 는 `Unknown`). 프레임마다 묻는 자리가 서술 전체(글 여럿)를 복사하지 않게 한다. */
         RHIFormat findDepthStencilFormat( RHIPipelineStateHandle pso ) const;
-        /**
-         * @brief 컴퓨트 PSO 의 @p slot(@p bUAV 면 u 슬롯, 아니면 t 슬롯)이 선언한 구조 버퍼 슬롯입니다. 모르는 PSO · 구조 버퍼가 아닌 슬롯이면 nullptr 입니다(버퍼 보기가 원소 형식을 읽는다).
-         */
-        const ShaderBindingSlot* findComputeBufferSlot( RHIPipelineStateHandle pso, uint32 slot, bool bUAV ) const;
 
         // ------------------------------------------------------------------------------
         // 2) 엔진 패스 PSO 와 출력 포맷별 PSO. Present 와 Canvas 처럼 주 출력에 그리는 패스는 대상 포맷마다 PSO 가 다르다

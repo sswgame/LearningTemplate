@@ -33,11 +33,7 @@ namespace sw
     class ModuleLoaderSubsystem;
     struct ModuleResolution;
     struct ProgramModule;
-    class Subscription;
     class SubsystemCollection;
-
-    /** @brief 리로드 묶음을 시작하기 전에 부르는 델리게이트입니다(바꿀 모듈 이름들). false 면 이번 묶음을 미룬다. */
-    using BeforeReloadBatchDelegate = Delegate<bool( const vector<string>& moduleNames )>;
 
     /** @brief 호스트 서비스가 선 뒤 한 번 하고 끝나는 작업(`IDevToolsModule::runAfterHostSubsystems`)의 결과입니다. */
     ENUM()
@@ -74,7 +70,7 @@ namespace sw
         virtual void addToHostScope( SubsystemCollection& host, Engine& engine ) = 0;
         /** @brief 셸 액션(디버그 키: 개발 콘솔 키, 동적 모듈 구성이면 리로드 단축키도)을 이번 프레임 것으로 갱신하고 리로드 단축키를 요청으로 바꿉니다. App 이 프레임마다 부르고, Ctrl+F6 에디터는 `initializeModuleReload` 가 받은 호스트 종류가 Editor 일 때만 받는다. */
         virtual void pollShellActions( RealSeconds deltaTime ) = 0;
-        // ---- 핫 리로드 — 정적 모듈 구성(웹 · Android 개발)의 구현은 리로드가 없다고 답한다(요청 · 갱신은 하지 않는다) ----
+        // ---- 핫 리로드 — 정적 모듈 구성(웹 · Android 개발)의 구현은 갱신에서 하는 일이 없다 ----
         /**
          * @brief 모듈 매니페스트를 읽어 @p outCatalog · @p outResolution 을 채우고 핫 리로드 매니저를 세웁니다(호스트 범위에 겁니다).
          * @param targetMask 이 호스트가 올릴 모듈 대상(`ModuleTarget` 비트)입니다.
@@ -94,10 +90,6 @@ namespace sw
          * @return 만들 수 없으면(정적 모듈 구성 · 클라이언트 부분이 없는 전용 서버) 이유를 남기고 nullptr 입니다. 기동 실패다.
          */
         [[nodiscard]] virtual unique_ptr<IHostModule> createEditorHostModule( IHostLoop& loop ) = 0;
-        /** @brief 리로드 묶음을 시작하기 전의 알림을 구독합니다(서버가 서비스를 멈춘다). */
-        [[nodiscard]] virtual Subscription subscribeBeforeReloadBatch( BeforeReloadBatchDelegate onBeforeBatch ) = 0;
-        /** @brief 모듈 @p pModuleName 을 다음 `updateModuleReload` 에서 다시 올리게 합니다(단축키 · 개발 명령). */
-        virtual void requestReload( const utf8* pModuleName ) = 0;
         /** @brief 바뀐 모듈 라이브러리를 보고 리로드를 돌립니다. 틱 직전에 부릅니다. */
         virtual void updateModuleReload() = 0;
 

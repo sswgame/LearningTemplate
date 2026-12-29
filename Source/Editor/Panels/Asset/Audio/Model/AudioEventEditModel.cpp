@@ -3,7 +3,9 @@
 #include "Editor/Panels/Asset/Audio/Model/AudioEventEditModel.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/File/FileUtil.h"
 #include "Core/Math/MathUtil.h"
+#include "Core/Path/AbsolutePath.h"
 #include "Core/String/FormatString.h"
 #include "Core/String/fixed_string.h"
 
@@ -19,9 +21,14 @@
 #include "Engine/Audio/Spatial/AudioSpatializer.h"
 #include "Engine/Data/Content/AssetID.h"
 #include "Engine/Data/Content/AssetPaths.h"
+#include "Engine/Data/Serialization/Compose/AssetComposer.h"
+#include "Engine/Data/Serialization/Inherit/DataInheritance.h"
+#include "Engine/Data/Serialization/Serializer/SerializeContext.h"
+#include "Engine/Data/Serialization/Serializer/XMLSerializer.h"
 #include "Engine/Text/Localization/LocalizedText.h"
 
 #include "Foundation/Reflection/EnumNameCache.h"
+#include "Foundation/Reflection/ReflectionValidation.h"
 
 namespace sw::editor
 {
@@ -56,6 +63,52 @@ namespace sw::editor
             static float32 computeUsage( uint32 count, uint32 limit )
             {
                 return limit == 0 ? 0.0f : MathUtil::clamp( static_cast<float32>( count ) / static_cast<float32>( limit ), 0.0f, 1.0f );
+            }
+
+            /**
+             * @brief 검사(`validate`)를 통과한 라이브러리를 에셋 경로의 파일에 씁니다. 에디터의 오디오 이벤트 창이 고친 데이터를 저장하는 길입니다.
+             * @details 검사를 통과하지 못하면 쓰지 않는다 — 읽을 수 없는 파일을 남기지 않는다. 저장한 파일은 에셋 핫 리로드가 엔진에 다시 올린다.
+             *          지금 파일이 `_base` 를 적었으면 부모와 다른 칸만 쓴다 — 변형을 모든 칸을 적은 파일로 끊지 않는다. 부모를 읽지 못하면 쓰지 않는다.
+             *          이벤트 프리셋(`_parentEvent`)도 부모 이벤트와의 차이로 쓴다(`saveToString`).
+             * @return 검사 실패나 쓰기 실패면 오류를 남기고 false 입니다.
+             */
+            static bool saveToAsset( const AudioEventLibrary& self, const AbsolutePath& absPath )
+            {
+                if ( ValidationContext::validateAndReport( self, absPath.str() ) == false )
+                {
+                    SW_LOG_ERROR_ID( "AudioEventLibrary.AudioEventLibraryNot2", "%#: audio event library not saved - it does not pass validation", absPath.str() );
+                    return false;
+                }
+                // 변형은 변형으로 저장한다 — 부모와 다른 칸만 쓴다(`ReflectedXMLFile::saveDescAsChild` 와 같은 규칙).
+                string existingText;
+                string saveText = self.saveToString();
+                if ( saveText.empty() )
+                    return false; // 프리셋 차이를 쓰지 못했다(`saveToString` 가 알렸다)
+                const ReadResult existingRead = FileUtil::readOptionalTextFile( absPath, existingText );
+                if ( existingRead == ReadResult::Invalid )
+                    return false; // 못 읽은 파일을 덮으면 변형의 `_base` 를 잃는다. 이유는 읽기가 남겼다
+                if ( existingRead == ReadResult::Read )
+                {
+                    const string baseID = DataInheritance::findBasePath( existingText );
+                    if ( baseID.empty() == false )
+                    {
+                        AudioEventLibrary parent;
+                        if ( parent.loadFromAsset( AssetID{ baseID } ) == false )
+                        {
+                            DataInheritance::reportBaseNotFound( baseID, absPath.str() );
+                            return false;
+                        }
+                        return AssetComposer::saveDelta( absPath, saveText, parent.saveToString(), DataInheritanceSchema::makeFromType( *AudioEventLibrary::StaticType() ), baseID );
+                    }
+                }
+                // 프리셋 차이는 프리셋과 같은 칸을 뺐다 — 빈 칸까지 모두 쓴 펼친 글이 짝이다.
+                const string completeText = XMLSerializer::serialize( &self, *AudioEventLibrary::StaticType(), {}, SerializeContext::deriveFromDefault( SerializePurpose::Authoring ).setWriteEmptyValues( true ) );
+                if ( AssetComposer::saveText( absPath, AssetSaveText::makeWithComplete( saveText, completeText ) ) == false )
+                {
+                    SW_LOG_ERROR_ID( "AudioEventLibrary.AudioEventLibraryCould2", "%#: audio event library could not be written to '%#'", absPath.str(), absPath.str() );
+                    return false;
+                }
+                return true;
             }
         };
     } // namespace
@@ -121,7 +174,7 @@ namespace sw::editor
         // 고치지 않았어도 쓴다 — 언제 저장할지는 문서 패널이 정한다(Ctrl+S 는 dirty 일 때만, 저장 왕복 시나리오는 고치지 않고 저장해 정규 꼴을 만든다).
         const optional<DiskPath> libraryFile = EditorSubsystem::getSubsystem<AssetPaths>().toDiskPath( _libraryName.view() );
         return libraryFile.has_value() && writer.save( *libraryFile, [this]( const AbsolutePath& writable )
-        { return _library.saveToAsset( writable ); } ) == AssetWriteResult::Written;
+        { return AudioEventEditModelInternal::saveToAsset( _library, writable ); } ) == AssetWriteResult::Written;
     }
 
     void AudioEventEditModel::duplicateEvent()

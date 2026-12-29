@@ -362,20 +362,6 @@ namespace sw
         return pDesc != nullptr ? pDesc->_depthStencilFormat : RHIFormat::Unknown;
     }
 
-    const ShaderBindingSlot* RenderPSOCache::findComputeBufferSlot( RHIPipelineStateHandle pso, uint32 slot, bool bUAV ) const
-    {
-        const ShaderBindingLayout* pLayout = findLayout( pso );
-        if ( pLayout == nullptr )
-            return nullptr;
-        const ShaderBindingType type = bUAV ? ShaderBindingType::RwStructuredBuffer : ShaderBindingType::StructuredBuffer;
-        for ( const ShaderBindingSlot& candidate : pLayout->getSlots() )
-        {
-            if ( candidate._type == type && candidate._registerIndex == slot )
-                return &candidate;
-        }
-        return nullptr;
-    }
-
     void RenderPSOCache::registerDesc( RHIPipelineStateHandle pso, const RHIPipelineStateDesc& desc )
     {
         if ( pso == nullptr )

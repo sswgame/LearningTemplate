@@ -10,7 +10,6 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/expected.h"
 #include "Core/Container/span.h"
-#include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Registry/NamedEntryRegistry.h"
 

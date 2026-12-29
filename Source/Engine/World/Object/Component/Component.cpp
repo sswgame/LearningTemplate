@@ -527,17 +527,6 @@ namespace sw
         return true;
     }
 
-    void Component::notifyStateWritten()
-    {
-        const TypeInfo* pTypeInfo = getTypeInfo();
-        if ( pTypeInfo != nullptr )
-        {
-            pTypeInfo->forEachProperty( [this]( const PropertyInfo& prop )
-            { onPropertyChanged( prop.getPropertyName() ); } );
-        }
-        onPostLoad();
-    }
-
     void Component::setActive( bool bActive )
     {
         // 같은 값이면 아무것도 하지 않는다 — 메시는 알림마다 렌더 더티를 찍는다(인스펙터는 프레임마다 부를 수 있다).

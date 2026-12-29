@@ -321,17 +321,6 @@ namespace sw
     using PhysicsBodyState3D = PhysicsBodyState<PhysicsDimension3D>;
     using PhysicsBodyState2D = PhysicsBodyState<PhysicsDimension2D>;
 
-    /** @brief 바디 하나에 거는 부력 한 번입니다(`IPhysicsScene::applyBuoyancy`, 3D 만). 언리얼 Water 의 `BuoyancyComponent` 자리입니다. */
-    struct PhysicsBuoyancyDesc
-    {
-        float3  _surfacePoint{};                    ///< 수면 위의 한 점(월드)
-        float3  _surfaceNormal{ 0.0f, 1.0f, 0.0f }; ///< 수면 법선(위쪽, 정규화)
-        float32 _buoyancy{ 1.1f };                  ///< 유체 밀도 ÷ 바디 밀도. 1 이면 떠 있지도 가라앉지도 않고, 클수록 높이 뜬다
-        float32 _linearDrag{ 0.5f };                ///< 잠긴 몫의 선 끌림(1/초)
-        float32 _angularDrag{ 0.05f };              ///< 잠긴 몫의 회전 끌림(1/초)
-        float3  _fluidVelocity{ 0.0f, 0.0f, 0.0f }; ///< 유체의 흐름(월드, 미터/초). 강물이 떠 있는 것을 끌고 간다
-    };
-
     /** @brief 구동 차축 짝에서 바퀴가 없는 쪽입니다(외바퀴 차축). */
     inline constexpr int32 kPhysicsNoWheel = -1;
 

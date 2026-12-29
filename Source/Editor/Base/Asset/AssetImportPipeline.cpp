@@ -12,6 +12,7 @@
 #include "Core/Delegate/Delegate.h"
 #include "Core/Encoding/HexUtil.h"
 #include "Core/File/FileUtil.h"
+#include "Core/File/ProcessRoots.h"
 #include "Core/Hash/Hash.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Path/PathRules.h"
@@ -1246,6 +1247,15 @@ namespace sw::editor
                     }
                 }
             }
+
+            /**
+             * @brief 에셋 id @p assetID 의 자리를 `joinContentPath` · `toContentAssetID` 로 잇고 되돌릴 때 넘기는 콘텐츠 루트입니다 — 작업 도메인(`scratch/…`)은 실행 뿌리(`getScratchFolderPath` 의 부모), 나머지는 `getRootFolderPath`.
+             * @details 콘텐츠 루트를 받는 코드(임포트 스탬프 · 임포터)가 콘텐츠 트리가 없는 프로세스에서도 작업 도메인 id 를 다루게 한다.
+             */
+            static const AbsolutePath& getRootFolderPathFor( const AssetPaths& self, string_view assetID )
+            {
+                return AssetPaths::isScratchAssetID( assetID ) ? ProcessRoots::get()._run : self.getRootFolderPath();
+            }
         };
     } // namespace
 
@@ -1397,7 +1407,7 @@ namespace sw::editor
             AssetSourceBatchItem& item = batch._items[entry._itemIndex];
             item._bRan                 = true;
             item._bHandled             = true;
-            VectorUtil::addUnique( roots, batch._assetPaths.getRootFolderPathFor( item._relativePath ) );
+            VectorUtil::addUnique( roots, AssetImportPipelineInternal::getRootFolderPathFor( batch._assetPaths, item._relativePath ) );
         }
         const expected<DerivedDataCache> derivedDataCache = DerivedDataCache::open( DerivedDataBucket::Import );
         if ( derivedDataCache.has_value() == false )
@@ -1410,7 +1420,7 @@ namespace sw::editor
             vector<string> sourcePaths;
             for ( const AssetSourceBatchEntry& entry : entries )
             {
-                if ( batch._assetPaths.getRootFolderPathFor( batch._items[entry._itemIndex]._relativePath ) == root )
+                if ( AssetImportPipelineInternal::getRootFolderPathFor( batch._assetPaths, batch._items[entry._itemIndex]._relativePath ) == root )
                     sourcePaths.insert( sourcePaths.end(), entry._sourcePaths.begin(), entry._sourcePaths.end() );
             }
             // 대조한 원본 폴더의 기록 파일 — 잡이 입력 역참조(`AssetImportInputIndex::refreshRecord`)를 이것으로 고친다.

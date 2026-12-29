@@ -423,15 +423,6 @@ namespace sw
          *          남의 컴포넌트 상태를 바꾼 컴포넌트가 그것을 되돌린다(절단이 바꾼 몸 메시는 절단이, 래그돌이 끈 컨트롤러는 래그돌이). 재정의는 부모 것을 부르지 않는다.
          */
         [[nodiscard]] virtual SpawnStateReset resetToSpawnState() { return SpawnStateReset::Unsupported; }
-        /**
-         * @brief 리플렉션 값을 직렬화기로 직접 쓴 뒤 부릅니다. 프로퍼티마다 `onPropertyChanged` 를 부르고, 그다음 `onPostLoad` 를 부릅니다(언리얼의
-         *        `PostEditChangeProperty`, 유니티의 `OnValidate` 에 해당).
-         * @details 에디터에서 컴포넌트 값 붙여넣기, 새로 붙여넣기, 프리셋, 오버라이드 되돌리기, 기본값 되돌리기는 `BinarySerializer`,
-         *          `XMLSerializer`, `JSONSerializer` 로 값을 바로 쓰는데, 이 경로는 알림을 부르지 않는다. 이 함수를 빼면 트랜스폼이 더티가 되지 않고
-         *          (값은 바뀌었는데 화면에서 움직이지 않는다) 렌더 에셋(메시, 머티리얼, 텍스처)을 다시 찾지 않는다. 상태를 통째로 읽는 경로
-         *          (`ObjectStateSerializer`)는 컴포넌트를 새로 만들고 `onPostLoad` 를 부르므로 이 함수가 필요 없다.
-         */
-        void notifyStateWritten();
 
         /** @brief 서브틱이 활성 상태이면 true 입니다(비트마스크로 O(1)). */
         bool isSubTickActive( uint32 subTickID ) const

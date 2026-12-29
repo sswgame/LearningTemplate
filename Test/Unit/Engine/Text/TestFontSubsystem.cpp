@@ -3,7 +3,6 @@
 #include "pch.h"
 
 #include "Core/Base/BuildConfig.h"
-#include "Core/Concurrency/ScopedLock.h"
 #include "Core/Memory/Memory.h"
 
 #include "Engine/Base/Subsystem/EngineSubsystems.h"

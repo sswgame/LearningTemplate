@@ -32,18 +32,6 @@ namespace sw
                           const_cast<void*>( static_cast<const void*>( std::addressof( func ) ) ) );
     }
 
-    template <typename Func>
-    void GameObjectManager::forEachComponent( const SceneIterationKey& key, Func&& func ) const
-    {
-        forEachGameObject( key, [&func]( const GameObject* pVisited )
-        {
-            pVisited->forEachComponent( [&func]( const Component* pComp )
-            {
-                func( pComp );
-            } );
-        } );
-    }
-
     template <typename TComponent, typename Func>
     void GameObjectManager::forEachComponentOfType( const SceneIterationKey& /*key*/, Func&& func )
     {

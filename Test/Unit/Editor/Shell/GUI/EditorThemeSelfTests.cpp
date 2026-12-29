@@ -14,7 +14,6 @@
 #include "Editor/Shell/GUI/EditorMenuBar.h"
 #include "Editor/Shell/GUI/Model/EditorMainFrameSubsystem.h"
 #include "Editor/Shell/GUI/Theme/EditorThemeUtil.h"
-#include "Editor/Shell/Input/EditorAutomationInput.h"
 
 #include "sw/config/ConfigConstants.h"
 

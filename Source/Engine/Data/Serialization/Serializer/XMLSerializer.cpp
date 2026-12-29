@@ -8,7 +8,6 @@
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
-#include "Engine/Data/Serialization/Compose/AssetComposer.h"
 #include "Engine/Data/Serialization/Format/SchemaOrphanValue.h"
 #include "Engine/Data/Serialization/Serializer/ContainerVisitor.h"
 #include "Engine/Data/Serialization/Serializer/ObjectReadSession.h"
@@ -945,24 +944,4 @@ namespace sw
     {
         PropertyConstraints::collectMissingRequiredIn<XMLRequiredSource>( element, typeInfo, outPaths, prefix );
     }
-
-    bool XMLSerializer::saveToFile( const AbsolutePath& absPath, const void* pInstance, const TypeInfo& typeInfo, const SerializeWriteParams& params,
-                                    const SerializeContext& context )
-    {
-        if ( absPath.empty() )
-            return false;
-        // 직렬화가 글을 못 만들면 빈 글이다 - 그대로 쓰면 있던 파일이 비워진다.
-        const string text = serialize( pInstance, typeInfo, params, context );
-        if ( text.empty() )
-        {
-            SW_LOG_ERROR_ID( "Serialization.EmptyOutput", "Serializing %# produced no XML - %# was not written", typeInfo._name.c_str(), absPath.c_str() );
-            return false;
-        }
-        // 빈 칸을 뺐을 수 있다(`SkipIfEmpty`) — 같은 객체를 빈 칸까지 쓴 짝을 함께 넘긴다.
-        SerializeContext completeContext = context;
-        completeContext.setWriteEmptyValues( true );
-        const string completeText = serialize( pInstance, typeInfo, params, completeContext );
-        return AssetComposer::saveText( absPath, AssetSaveText::makeWithComplete( text, completeText ) );
-    }
-
 } // namespace sw

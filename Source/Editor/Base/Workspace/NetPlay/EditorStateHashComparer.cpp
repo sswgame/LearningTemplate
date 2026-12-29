@@ -5,7 +5,9 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Constants.h"
 #include "Core/File/FileUtil.h"
+#include "Core/Hash/Hash.h"
 #include "Core/String/StringBuilder.h"
+#include "Core/String/StringUtil.h"
 
 #include "Engine/Diagnostics/Observability/DebugChannel.h"
 
@@ -42,6 +44,54 @@ namespace sw::editor
             }
             return count;
         }
+
+        /** @struct EditorStateHashComparerInternal @brief 이 .cpp 만 쓰는 함수입니다. */
+        struct EditorStateHashComparerInternal
+        {
+            /** @brief `writeReport` 의 글을 되읽습니다. 빈 줄은 건너뛰고, 형식이 다른 줄이 하나라도 있으면 목록을 비우고 false 입니다. */
+            static bool parseReport( string_view text, vector<StateHashSample>& outSamples )
+            {
+                outSamples.clear();
+                for ( const string_view line : StringUtil::split( text, "\n", StringUtil::kSplitTrimDropEmpty ) )
+                {
+                    const size_t    space = line.find( ' ' );
+                    StateHashSample sample;
+                    const bool      bHasTick = space != string_view::npos && StringUtil::parseUint64( line.substr( 0, space ), sample._tick );
+                    const bool      bHasHash = bHasTick && Hash::tryParseText( line.substr( space + 1 ), sample._hash );
+                    // 읽지 못한 줄을 건너뛰면 그 틱이 비교에서 조용히 빠진다 — 다른 글(오류 답 · 다른 파일)을 이력으로 받지 않는다.
+                    if ( bHasHash == false )
+                    {
+                        outSamples.clear();
+                        return false;
+                    }
+                    outSamples.push_back( sample );
+                }
+                return true;
+            }
+
+            /**
+             * @brief 두 이력에서 틱이 같은데 해시가 다른 가장 이른 틱을 찾습니다. 한쪽에만 있는 틱은 건너뜁니다.
+             * @return 찾았으면 true
+             */
+            static bool tryGetFirstDivergence( const vector<StateHashSample>& leftList, const vector<StateHashSample>& rightList, uint64& outTick )
+            {
+                bool bFound = false;
+                for ( const StateHashSample& left : leftList )
+                {
+                    for ( const StateHashSample& right : rightList )
+                    {
+                        const bool bDiffers = left._tick == right._tick && left._hash != right._hash;
+                        const bool bEarlier = bFound == false || left._tick < outTick;
+                        if ( bDiffers && bEarlier )
+                        {
+                            outTick = left._tick;
+                            bFound  = true;
+                        }
+                    }
+                }
+                return bFound;
+            }
+        };
     } // namespace
 
     EditorStateHashComparer::EditorStateHashComparer()
@@ -95,7 +145,7 @@ namespace sw::editor
         if ( validateSourceIndex( sourceIndex ) == false )
             return false;
         vector<StateHashSample> samples;
-        if ( StateHashHistorySubsystem::parseReport( reportText, samples ) == false )
+        if ( EditorStateHashComparerInternal::parseReport( reportText, samples ) == false )
         {
             StringBuilder<constant::buffer::kMax256> errorBuilder;
             errorBuilder.appendFormat( "%# is not a state hash history (<tick> <hex hash> per line)", label );
@@ -282,7 +332,7 @@ namespace sw::editor
         }
         EditorStateHashComparison comparison;
         comparison._commonTickCount = countCommonTicks( leftList, rightList );
-        comparison._bDiverged       = StateHashHistorySubsystem::tryGetFirstDivergence( leftList, rightList, comparison._firstDivergentTick );
+        comparison._bDiverged       = EditorStateHashComparerInternal::tryGetFirstDivergence( leftList, rightList, comparison._firstDivergentTick );
         _comparison                 = comparison;
         _bComparisonCurrent         = SW_TRUE;
         return true;

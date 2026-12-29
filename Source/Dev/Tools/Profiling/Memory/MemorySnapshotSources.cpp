@@ -14,12 +14,14 @@
 #include "Dev/Tools/Profiling/Memory/MemorySnapshot.h"
 #include "Dev/Tools/Profiling/Memory/MemorySnapshotExport.h"
 
+#include "Engine/Base/SceneIterationKey.h"
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Data/Asset/AssetManager.h"
 #include "Engine/Data/Asset/Cache/AssetCacheBase.h"
 #include "Engine/Rendering/Graphics/RHI/Diagnostics/RHIMemoryTracker.h"
 #include "Engine/World/Object/Component/Component.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
+#include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.inl"
 #include "Engine/World/Scene/Scene.h"
 #include "Engine/World/Scene/SceneSubsystem.h"
@@ -83,6 +85,18 @@ namespace sw
                 TypeCount& count = inoutMap[pType != nullptr ? string{ pType->_name.view() } : string{ "<unreflected>" }];
                 ++count._count;
                 count._bytes += pType != nullptr ? static_cast<uint64>( pType->_size ) : 0u;
+            }
+
+            template <typename Func>
+            static void forEachComponent( const GameObjectManager& self, const SceneIterationKey& key, Func&& func )
+            {
+                self.forEachGameObject( key, [&func]( const GameObject* pVisited )
+                {
+                    pVisited->forEachComponent( [&func]( const Component* pComp )
+                    {
+                        func( pComp );
+                    } );
+                } );
             }
         };
     } // namespace
@@ -216,7 +230,7 @@ namespace sw
             // 공유 잠금 안에서는 이름을 세기만 한다(구조를 바꾸지 않는다 — `ScopedIteration`).
             pManager->forEachGameObject( DevSceneIterationAccess::getKey(), [&objectTypeMap]( const GameObject* pObject )
             { Internal::addTypeCount( pObject->getTypeInfo(), objectTypeMap ); } );
-            pManager->forEachComponent( DevSceneIterationAccess::getKey(), [&componentTypeMap]( const Component* pComponent )
+            MemorySnapshotSourcesInternal::forEachComponent( *pManager, DevSceneIterationAccess::getKey(), [&componentTypeMap]( const Component* pComponent )
             { Internal::addTypeCount( pComponent->getCachedTypeInfo(), componentTypeMap ); } );
         }
         Internal::appendTypeRows( "GameObject", objectTypeMap, outSheet );

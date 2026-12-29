@@ -2,8 +2,6 @@
 // 밀린 총을 손이 따라가는지(손 IK · 리그 노드 순서)는 시나리오 game.shooter_3d.shooter_3d_body_views 가 본다.
 #include "pch.h"
 
-#include "Game/Samples/Hub/Shooter3D/ShooterPlayerComponent.h"
-
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Game/Samples/Hub/Shooter3D/ShooterPlayerComponentTestAccess.h"
 

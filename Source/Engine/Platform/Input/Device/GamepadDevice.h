@@ -6,7 +6,6 @@
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/CoreFwd.h"
-#include "Core/Delegate/Delegate.h"
 #include "Core/Math/VectorMath.h"
 #include "Core/Memory/Memory.h"
 
@@ -138,7 +137,6 @@ namespace sw
         // 1) IInputDevice 수명 주기
         // ------------------------------------------------------------------------------
         InputDeviceType    getDeviceType() const override { return InputDeviceType::Gamepad; }
-        string_view        getDeviceName() const override { return "Gamepad"; }
         uint32             getDeviceIndex() const override { return _deviceIndex; }
         GamepadBatteryInfo getBatteryInfo() const;
 
@@ -179,8 +177,6 @@ namespace sw
         /** @brief 진동과 재생 중인 효과를 멈춥니다. */
         void stopVibration();
 
-        /** @brief @p length 동안 고정 세기로 진동합니다(고정 효과 `HapticEffectDef::createConstant` 를 재생한다). 0 이하면 멈춥니다. */
-        bool playVibration( float32 leftMotor, float32 rightMotor, Duration length );
         /**
          * @brief 진동 효과(`*.haptic.xml` — `AssetRef<HapticEffectDef>` 가 준다)를 @p scale 배로 처음부터 재생합니다. 재생 중인 다른 효과와 겹쳐 모터마다 최대값으로 낸다(`HapticPlayback`).
          * @return 효과가 없거나 장치가 진동을 거절하면 false 입니다.

@@ -54,11 +54,6 @@ namespace sw
          */
         [[nodiscard]] bool initialize( uint8 targetMask, const ProgramModule* pProgram, SubsystemCollection& hostScope, ModuleLoaderSubsystem& moduleLibraryHost, FileChangeWatcher& fileWatch,
                                        ModuleCatalog& outCatalog, ModuleResolution& outResolution );
-        /**
-         * @brief 리로드 배치 직전 콜백을 겁니다(전용 서버가 모듈 안의 서버 서비스를 먼저 멈춘다). 배치 콜백은 나중에 건 것이 먼저 불립니다.
-         * @return 구독입니다. 매니저가 없으면(배포, `initialize` 앞) 빈 구독이고 콜백은 불리지 않습니다.
-         */
-        [[nodiscard]] Subscription subscribeBeforeReloadBatch( const BeforeReloadBatchDelegate& onBeforeBatch );
 
         /** @brief @p pModuleName 모듈과 그것에 의존하는 모듈의 리로드를 요청합니다(단축키 · 개발 명령). 실제 교체는 `update` 가 합니다. */
         void requestReload( const utf8* pModuleName );

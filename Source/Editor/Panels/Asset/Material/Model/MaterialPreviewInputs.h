@@ -7,9 +7,6 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Math/VectorMath.h"
-#include "Core/String/StringUtil.h"
-
-#include "Engine/Rendering/Graphics/Material/MaterialPacking.h"
 
 namespace sw
 {

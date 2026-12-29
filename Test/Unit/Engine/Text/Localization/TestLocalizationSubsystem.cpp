@@ -2,7 +2,6 @@
 // 프로젝트는 케이스 폴더에 쓰고 `ScopedScratchDomain` 이 붙인 도메인의 id 로 올린다.
 #include "pch.h"
 
-#include "Core/Concurrency/ScopedLock.h"
 #include "Core/Encoding/HexUtil.h"
 #include "Core/File/FileUtil.h"
 #include "Core/Registry/RegistrationList.h"

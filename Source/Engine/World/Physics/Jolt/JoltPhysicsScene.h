@@ -305,7 +305,6 @@ namespace sw
         void                                 endPartialStep() override;
         const vector<PhysicsContactEvent3D>& getContactEvents() const override { return _contactEvents; }
         void                                 setContactStayListener( uint64 userData, bool bListen ) override { _contactTracker.setStayListener( userData, bListen ); }
-        void                                 setGravity( const float3& gravity ) override;
         float3                               getGravity() const override;
         void                                 setLayerCollision( const CollisionLayers& layers ) override;
         const CollisionLayers&               getLayerCollision() const override { return _objectLayerPairFilter.getLayers(); }
@@ -337,7 +336,6 @@ namespace sw
         void   addTorque( PhysicsBodyHandle body, const float3& torque ) override;
 
         void    setBodyType( PhysicsBodyHandle body, PhysicsBodyType type ) override;
-        void    setBodyLayer( PhysicsBodyHandle body, uint8 layer ) override;
         void    setGravityFactor( PhysicsBodyHandle body, float32 factor ) override;
         float32 getBodyMass( PhysicsBodyHandle body ) const override;
         bool    isBodySleeping( PhysicsBodyHandle body ) const override;
@@ -374,8 +372,6 @@ namespace sw
         void setSoftBodyIterationCount( PhysicsSoftBodyHandle softBody, uint32 iterationCount ) override;
         void setSoftBodyGravityFactor( PhysicsSoftBodyHandle softBody, float32 factor ) override;
         void applySoftBodyWind( PhysicsSoftBodyHandle softBody, const float3& windVelocity, float32 dragDensity, float32 seconds ) override;
-
-        [[nodiscard]] bool applyBuoyancy( PhysicsBodyHandle body, const PhysicsBuoyancyDesc& desc, float32 deltaSeconds ) override;
 
         [[nodiscard]] bool saveSimulationState( vector<uint8>& outBytes ) const override;
         [[nodiscard]] bool restoreSimulationState( span<const uint8> bytes, const unordered_map<uint64, uint64>& userDataMap ) override;

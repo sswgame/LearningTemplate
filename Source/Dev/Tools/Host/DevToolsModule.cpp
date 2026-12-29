@@ -129,9 +129,7 @@ namespace sw
                 }
                 return pClientSubsystem->createEditorHostModule( loop, *_pEngine, getReloadManager() );
             }
-            Subscription subscribeBeforeReloadBatch( BeforeReloadBatchDelegate onBeforeBatch ) override { return _moduleReload.subscribeBeforeReloadBatch( onBeforeBatch ); }
-            void         requestReload( const utf8* pModuleName ) override { _moduleReload.requestReload( pModuleName ); }
-            void         updateModuleReload() override { _moduleReload.update(); }
+            void updateModuleReload() override { _moduleReload.update(); }
 #else
             // 정적 모듈 구성은 모듈을 한 실행 파일에 링크해 리로드할 것이 없다(`Module/HotReload/` 를 짓지 않는다) — 루프는 정적 적재기로 링크된 표를 쓴다.
             bool initializeModuleReload( uint8, HostType hostType, const ProgramModule*, SubsystemCollection&, ModuleLoaderSubsystem&, ModuleCatalog&, ModuleResolution& ) override
@@ -150,11 +148,6 @@ namespace sw
                 SW_LOG_ERROR_ID( "DevToolsModule.EnableEditorNeedsEditorModule",
                                  "-EnableEditor needs the editor module, which a build with statically linked modules (Web, Android) does not have - run it from a desktop Dev build." );
                 return nullptr;
-            }
-            Subscription subscribeBeforeReloadBatch( BeforeReloadBatchDelegate ) override { return Subscription{}; }
-            void         requestReload( const utf8* pModuleName ) override
-            {
-                SW_LOG_WARNING_ID( "DevToolsModule.ReloadStaticModules", "Module reload of %# is not available - this build links its modules statically", pModuleName != nullptr ? pModuleName : "" );
             }
             void updateModuleReload() override {}
 #endif

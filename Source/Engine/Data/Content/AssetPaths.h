@@ -334,11 +334,6 @@ namespace sw
 
         /** @brief `Content/` 폴더의 절대 경로입니다. 표시와 감시용 최상위이며 검색 루트는 아닙니다. 참조는 이 객체가 사는 동안 유효합니다. */
         const AbsolutePath& getRootFolderPath() const;
-        /**
-         * @brief 에셋 id @p assetID 의 자리를 `joinContentPath` · `toContentAssetID` 로 잇고 되돌릴 때 넘기는 콘텐츠 루트입니다 — 작업 도메인(`scratch/…`)은 실행 뿌리(`getScratchFolderPath` 의 부모), 나머지는 `getRootFolderPath`.
-         * @details 콘텐츠 루트를 받는 코드(임포트 스탬프 · 임포터)가 콘텐츠 트리가 없는 프로세스에서도 작업 도메인 id 를 다루게 한다.
-         */
-        [[nodiscard]] const AbsolutePath& getRootFolderPathFor( string_view assetID ) const;
 
         /**
          * @brief 에셋 검색 루트 우선순위를 설정합니다(예: EngineConfig._assetSearch._assetSearchPriorities).

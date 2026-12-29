@@ -3,7 +3,6 @@
 #include "Core/Math/VectorMath.h"
 
 #include "Game/Samples/Hub/Shooter3D/KillcamShot.h"
-#include "Game/Samples/Hub/Shooter3D/ShooterPlayerComponent.h"
 #include "Game/Samples/Hub/Shooter3D/ShooterXrayComponent.h"
 
 #include "Framework/TestCaseRegistration.h"

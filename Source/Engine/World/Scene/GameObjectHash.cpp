@@ -33,7 +33,6 @@ namespace sw
 {
     namespace
     {
-
         /** @brief 이력 줄(`StateHashHistorySubsystem::Ring` — 실행 중 용량 `RingBuffer`)을 읽는 도우미입니다. 줄 형식은 이력의 비공개 이름이라 템플릿으로 받는다. */
         struct GameObjectHashInternal
         {
@@ -570,45 +569,6 @@ namespace sw
             outSamples.push_back( sample );
         }
         return true;
-    }
-
-    bool StateHashHistorySubsystem::parseReport( string_view text, vector<StateHashSample>& outSamples )
-    {
-        outSamples.clear();
-        for ( const string_view line : StringUtil::split( text, "\n", StringUtil::kSplitTrimDropEmpty ) )
-        {
-            const size_t    space = line.find( ' ' );
-            StateHashSample sample;
-            const bool      bHasTick = space != string_view::npos && StringUtil::parseUint64( line.substr( 0, space ), sample._tick );
-            const bool      bHasHash = bHasTick && Hash::tryParseText( line.substr( space + 1 ), sample._hash );
-            // 읽지 못한 줄을 건너뛰면 그 틱이 비교에서 조용히 빠진다 — 다른 글(오류 답 · 다른 파일)을 이력으로 받지 않는다.
-            if ( bHasHash == false )
-            {
-                outSamples.clear();
-                return false;
-            }
-            outSamples.push_back( sample );
-        }
-        return true;
-    }
-
-    bool StateHashHistorySubsystem::tryGetFirstDivergence( const vector<StateHashSample>& leftList, const vector<StateHashSample>& rightList, uint64& outTick )
-    {
-        bool bFound = false;
-        for ( const StateHashSample& left : leftList )
-        {
-            for ( const StateHashSample& right : rightList )
-            {
-                const bool bDiffers = left._tick == right._tick && left._hash != right._hash;
-                const bool bEarlier = bFound == false || left._tick < outTick;
-                if ( bDiffers && bEarlier )
-                {
-                    outTick = left._tick;
-                    bFound  = true;
-                }
-            }
-        }
-        return bFound;
     }
 
     // 게임 모듈에도 보인다 — 키트가 이름 붙은 해시 줄을 단다(`DestructionNetSessionComponent` 의 `destruction` 줄, 언리얼 게임 코드도 네트워크 예측 · 리플레이 디버그 해시를 직접 남긴다).

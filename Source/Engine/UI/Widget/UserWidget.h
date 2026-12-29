@@ -4,7 +4,6 @@
  */
 #pragma once
 #include "Core/Base/Macros.h"
-#include "Core/Container/string.h"
 
 #include "Engine/Data/Asset/AssetRef.h"
 #include "Engine/UI/Layout/OverlayPanel.h"

@@ -132,7 +132,6 @@ namespace sw
         IInputDevice& operator=( const IInputDevice& ) = delete;
 
         virtual InputDeviceType getDeviceType() const = 0;
-        virtual string_view     getDeviceName() const = 0;
         virtual uint32          getDeviceIndex() const { return 0; }
         virtual bool            isConnected() const { return true; }
 

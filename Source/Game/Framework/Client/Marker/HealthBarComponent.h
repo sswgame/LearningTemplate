@@ -3,7 +3,6 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Math/Color.h"
 #include "Core/Math/VectorMath.h"
-#include "Core/Memory/Memory.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/World/Object/Component/Component.h"

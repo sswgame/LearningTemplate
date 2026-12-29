@@ -2,7 +2,6 @@
 
 #include "Game/Framework/Kits/Feature/Online/Chat/Server/ChatLogic.h"
 
-#include "Core/Algorithm/ContainerUtil.h"
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Constants.h"
 #include "Core/Hash/Hash.h"

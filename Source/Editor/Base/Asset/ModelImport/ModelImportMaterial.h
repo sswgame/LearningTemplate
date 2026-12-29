@@ -11,7 +11,6 @@
 
 #include "Editor/Base/Asset/ModelImport/ModelImportUtil.h"
 #include "Editor/Base/Asset/ModelImport/ToonMaterialDef.h"
-#include "Editor/Base/Asset/ModelImport/VrmAvatarDef.h"
 #include "Editor/Base/Asset/Texture/TextureImportConfig.h"
 
 #include <cgltf.h>

@@ -2,6 +2,9 @@
 
 #include "Editor/Viewport/Model/EditorViewportClientViewModel.h"
 
+#include "Core/Math/MathUtil.h"
+#include "Core/Math/VectorMath.h"
+
 #include "Dev/Tools/DebugDraw/DebugDrawQueueSubsystem.h"
 
 #include "Editor/Base/Workspace/EditorSubsystems.h"
@@ -30,6 +33,17 @@ namespace sw::editor
         {
             /** @brief 씬 뷰 이미지를 그린 카메라(에디터 카메라)입니다. 활성 씬이 없으면 nullptr 입니다. */
             static CameraComponent* findSceneViewCamera() { return EditorCamera::ensure( editor::EditorSceneUtil::getActiveScene() ); }
+
+            /** @brief 카메라의 보기 차원입니다. 직교이고 월드 Z 축이 시선과 나란하면(XY 평면을 정면으로 본다) `Flat2D` 입니다. */
+            static ViewDimension computeDimension( bool bOrthographic, const float4x4& view )
+            {
+                if ( bOrthographic == false )
+                    return ViewDimension::Scene3D;
+                // 월드 Z 축이 뷰 공간에서 시선(뷰 Z)과 나란하면 XY 평면을 정면으로 보는 2D 뷰다.
+                constexpr float32 kAlignedCosine = 0.999f;
+                const float3      viewAxisZ      = float3::transformVector( float3{ 0.0f, 0.0f, 1.0f }, view ).normalized();
+                return MathUtil::abs( viewAxisZ._z ) >= kAlignedCosine ? ViewDimension::Flat2D : ViewDimension::Scene3D;
+            }
         };
     } // namespace
 
@@ -42,7 +56,7 @@ namespace sw::editor
         outFrame._projection      = pCamera->getProjectionMatrix( aspect );
         outFrame._viewProj        = pCamera->getViewProjectionMatrix( aspect );
         outFrame._cameraObjectID  = pCamera->getOwnerObjectID();
-        outFrame._cameraDimension = SceneViewQuery::computeDimension( pCamera->isOrthographic(), outFrame._view );
+        outFrame._cameraDimension = EditorViewportClientViewModelInternal::computeDimension( pCamera->isOrthographic(), outFrame._view );
         return true;
     }
 

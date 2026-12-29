@@ -21,7 +21,6 @@
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Data/Asset/Cook/AssetCompanionRule.h"
 #include "Engine/Data/Content/AssetGUID.h"
-#include "Engine/Data/Content/Pack/AssetCookRoot.h"
 #include "Engine/Data/Content/Pack/PackPatchManifest.h"
 #include "Engine/Data/Serialization/Inherit/AssetRedirect.h"
 #include "Engine/Data/Serialization/Inherit/DataCatalogReferenceRules.h"

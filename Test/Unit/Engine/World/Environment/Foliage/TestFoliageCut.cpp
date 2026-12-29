@@ -5,7 +5,6 @@
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Data/Serialization/Serializer/Archive.h"
-#include "Engine/Data/Serialization/Serializer/StateIO.h"
 #include "Engine/World/Environment/Foliage/FoliageComponent.h"
 #include "Engine/World/Object/Component/ComponentStateCodec.h"
 #include "Engine/World/Object/GameObject/GameObject.h"

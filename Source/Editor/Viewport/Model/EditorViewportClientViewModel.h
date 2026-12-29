@@ -29,7 +29,7 @@ namespace sw::editor
         float4x4      _projection{};
         float4x4      _viewProj{};
         uint64        _cameraObjectID{ 0 };                       ///< 에디터 카메라 오브젝트(상자 선택이 고르지 않는다)
-        ViewDimension _cameraDimension{ ViewDimension::Scene3D }; ///< 카메라가 보는 차원(`SceneViewQuery::computeDimension`). 도구 막대의 2D/3D 고르기와 따로 판정한다
+        ViewDimension _cameraDimension{ ViewDimension::Scene3D }; ///< 카메라가 보는 차원. 도구 막대의 2D/3D 고르기와 따로 판정한다
     };
 
     /**

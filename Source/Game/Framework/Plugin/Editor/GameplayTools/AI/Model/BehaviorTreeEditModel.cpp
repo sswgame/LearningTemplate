@@ -13,6 +13,7 @@
 #include "Engine/Data/Content/AssetID.h"
 #include "Engine/Data/Content/AssetIO.h"
 #include "Engine/Data/Content/AssetPaths.h"
+#include "Engine/Data/Reflection/InstancedStruct.h"
 #include "Engine/Data/Serialization/Compose/AssetComposer.h"
 #include "Engine/Data/Serialization/Inherit/DataInheritance.h"
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
@@ -45,6 +46,18 @@ namespace sw::editor
             static Error makeNodeError( const XMLNode& node, const utf8* pReason )
             {
                 return Error{ ErrorType::InvalidArgument, pReason, node.getName() };
+            }
+
+            /** @brief 작업 노드의 동작을 @p task 로 바꿉니다. 칸은 그 동작의 기본값이 됩니다. 등록되지 않은 이름이면 칸이 비어 있습니다. */
+            static void selectTask( BehaviorTreeNodeData& inoutData, string_view task )
+            {
+                BehaviorActionParams* const pParams = inoutData._params.find<BehaviorActionParams>();
+                if ( pParams == nullptr )
+                    return;
+                pParams->_task = string( task );
+                inoutData._rawParams.clear();
+                const ActionEntry* const pEntry = ActionRegistry::find( task );
+                inoutData._actionParams         = pEntry != nullptr ? InstancedStruct( *pEntry->_pParamsOps ) : InstancedStruct{};
             }
         };
     } // namespace
@@ -599,7 +612,7 @@ namespace sw::editor
             BehaviorTreeEditNode* const pNode = findMutable( id );
             if ( pNode == nullptr )
                 return false;
-            BehaviorTreeXML::selectTask( *pNode, task );
+            BehaviorTreeEditModelInternal::selectTask( *pNode, task );
             return true;
         } );
     }

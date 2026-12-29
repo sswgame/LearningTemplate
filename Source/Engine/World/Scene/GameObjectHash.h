@@ -181,13 +181,6 @@ namespace sw
          * @details 샘플이 없으면 머리 뒤가 `-` 다(빈 이력도 답이다).
          */
         [[nodiscard]] static bool tryParseReportLine( string_view line, vector<StateHashSample>& outSamples );
-        /** @brief `writeReport` 의 글을 되읽습니다. 빈 줄은 건너뛰고, 형식이 다른 줄이 하나라도 있으면 목록을 비우고 false 입니다. */
-        [[nodiscard]] static bool parseReport( string_view text, vector<StateHashSample>& outSamples );
-        /**
-         * @brief 두 이력에서 틱이 같은데 해시가 다른 가장 이른 틱을 찾습니다. 한쪽에만 있는 틱은 건너뜁니다.
-         * @return 찾았으면 true
-         */
-        [[nodiscard]] static bool tryGetFirstDivergence( const vector<StateHashSample>& leftList, const vector<StateHashSample>& rightList, uint64& outTick );
 
     private:
         friend struct StateHashHistorySubsystemTestAccess; ///< 테스트만 비공개 멤버를 본다

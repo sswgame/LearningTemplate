@@ -14,7 +14,6 @@
 #include "Core/Time/MonotonicClock.h"
 
 #include "Dev/Tools/Material/MaterialGraphCompileResult.h"
-#include "Dev/Tools/Material/MaterialGraphCooker.h"
 #include "Dev/Tools/Material/MaterialGraphDef.h"
 
 #include "Engine/Base/Subsystem/EngineSubsystems.h"

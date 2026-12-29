@@ -6,13 +6,11 @@
  */
 #pragma once
 #include "Core/Algorithm/VectorUtil.h"
-#include "Core/Base/CharUtil.h"
 #include "Core/Base/Constants.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/EnumArray.h"
 #include "Core/Container/string.h"
 #include "Core/Math/MathUtil.h"
-#include "Core/String/StringUtil.h"
 
 namespace sw
 {

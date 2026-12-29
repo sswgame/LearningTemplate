@@ -66,13 +66,6 @@ namespace sw
         };
     } // namespace
 
-    string PackChunkManifest::makeDomainStem( string_view domain )
-    {
-        string stem = PathUtil::trimTrailingSlashes( PathUtil::normalizePath( domain ).str() );
-        std::replace( stem.begin(), stem.end(), '/', '_' );
-        return stem;
-    }
-
     void PackChunkManifest::makeBytes( vector<uint8>& outBytes ) const
     {
         outBytes.clear();

@@ -58,13 +58,5 @@ namespace sw
     struct PriorityInfo
     {
         static constexpr uint32 kCount = 5; ///< 단계 수(IO 큐 줄 수)
-
-        /** @brief 열거자 이름입니다. 범위 밖이면 "Unknown" 입니다. */
-        static constexpr const utf8* getName( Priority priority )
-        {
-            constexpr const utf8* kNames[kCount] = { "Lowest", "Low", "Normal", "High", "Highest" };
-            const uint32          index          = static_cast<uint32>( priority );
-            return index < kCount ? kNames[index] : "Unknown";
-        }
     };
 } // namespace sw

@@ -483,8 +483,6 @@ namespace sw
                 return bCtrl ? SelectionMode::ExtendAdd : SelectionMode::Extend;
             return bCtrl ? SelectionMode::Toggle : SelectionMode::Replace;
         }
-        /** @brief 범위 모드(`Extend` · `ExtendAdd`)이면 true 입니다. */
-        [[nodiscard]] static constexpr bool isRange( SelectionMode mode ) { return mode == SelectionMode::Extend || mode == SelectionMode::ExtendAdd; }
     };
 
     /** @brief 가상 입력이 붙어 있는 동안 OS 입력을 어떻게 처리할지 정합니다. */

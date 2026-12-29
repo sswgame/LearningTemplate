@@ -3,6 +3,7 @@
 #include "Editor/Panels/Config/InputMap/Model/InputMapViewModel.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Base/Duration.h"
 #include "Core/Container/EnumArray.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
@@ -22,6 +23,7 @@
 #include "Engine/Platform/Input/Core/Key.h"
 #include "Engine/Platform/Input/Device/GamepadDevice.h"
 #include "Engine/Platform/Input/Device/MouseDevice.h"
+#include "Engine/Platform/Input/Feedback/HapticEffectDef.h"
 #include "Engine/Platform/Input/IInputDevice.h"
 #include "Engine/Platform/Input/InputSubsystem.h"
 #include "Engine/Platform/Input/Map/InputMap.h"
@@ -807,8 +809,12 @@ namespace sw::editor
     void InputMapViewModel::playGamepadVibration( float32 leftMotor, float32 rightMotor, Duration length )
     {
         GamepadDevice* pGamepad = getInputSubsystem().getGamepad( 0 );
-        if ( pGamepad != nullptr )
-            pGamepad->playVibration( leftMotor, rightMotor, length );
+        if ( pGamepad == nullptr )
+            return;
+        if ( length <= Duration::zero() )
+            pGamepad->stopVibration();
+        else
+            pGamepad->playHaptic( HapticEffectDef::createConstant( leftMotor, rightMotor, length ) );
     }
 
     void InputMapViewModel::stopGamepadVibration()

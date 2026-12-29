@@ -7,8 +7,6 @@
 #include "Core/Container/vector.h"
 #include "Core/Serialization/BitWriter.h"
 
-#include "Engine/Data/Serialization/Layout/LayoutSerializer.h"
-
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Data/Serialization/Layout/LayoutSerializerTestAccess.h"
 

@@ -43,16 +43,6 @@ namespace sw
         return _agent.getMoveStatus();
     }
 
-    float3 NavMeshAgentMover::getMoveVelocity() const
-    {
-        return _agent.getVelocity();
-    }
-
-    float3 NavMeshAgentMover::getMovePosition() const
-    {
-        return _agent.getAgentPosition();
-    }
-
     NavMeshAgentComponent::NavMeshAgentComponent( GameObject& owner )
         : Component{ owner }
         , _mover{ *this }

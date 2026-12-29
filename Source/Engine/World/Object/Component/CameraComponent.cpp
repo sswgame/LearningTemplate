@@ -11,7 +11,6 @@
 
 #include "Engine/Base/IRenderTargetDeclarationSink.h"
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
-#include "Engine/Rendering/Graphics/View/SceneViewQuery.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Object/GameObject/Registry/CameraRegistry.h"

@@ -3,10 +3,7 @@
 
 #include "Core/Base/EnumUtil.h"
 
-#include "Engine/Rendering/Graphics/Shader/Binding/GPUInstanceHighlight.h"
-#include "Engine/Rendering/Renderer/Frame/Execute/FrameRecorder.h"
 #include "Engine/Rendering/Renderer/Pipeline/RenderPassTypeInfo.h"
-#include "Engine/Rendering/Renderer/Scene/GPUSceneBuilder.h"
 #include "Engine/Rendering/Renderer/Scene/GPUSceneSnapshot.h"
 
 #include "Framework/TestCaseRegistration.h"

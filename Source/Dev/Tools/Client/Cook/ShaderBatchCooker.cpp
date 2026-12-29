@@ -52,6 +52,7 @@
 #include "Engine/Rendering/Graphics/Shader/Compile/ShaderBackendRunResult.h"
 #include "Engine/Rendering/Graphics/Shader/Compile/ShaderCacheSubsystem.h"
 #include "Engine/Rendering/Graphics/Shader/Compile/ShaderCooker.h"
+#include "Engine/Rendering/Graphics/Shader/Compile/ShaderSourceResolver.h"
 #include "Engine/Rendering/Graphics/Shader/Reflection/ShaderReflectionData.h"
 #include "Engine/Rendering/Graphics/Shader/Reflection/ShaderReflectionLibrary.h"
 #include "Engine/Rendering/Renderer/Pipeline/RenderPassInputSignature.h"
@@ -855,6 +856,16 @@ namespace sw
             summary._failedCount = 1;
             return summary;
         }
+
+        /** @brief `shaders` 폴더 칸 앞의 도메인입니다(`game/Shaders/x.hlsl` → `game`). 빈 값 규칙은 `getShadersFolder` 와 같습니다. */
+        optional<string_view> getDomain( const ShaderSourceID& self )
+        {
+            const optional<string_view> shadersFolder = self.getShadersFolder();
+            if ( shadersFolder.has_value() == false )
+                return nullopt;
+            // 끝 칸은 `shaders` 와 길이가 같다(대소문자만 다를 수 있다) - 그 칸과 앞 `/` 를 뗀다.
+            return shadersFolder->substr( 0, shadersFolder->size() - string_view( constant::path::kShaderFolder ).size() - 1 );
+        }
     } // namespace
 
     void ShaderBatchCooker::collectBakeVariants( const vector<ShaderCookRequest>& requests, const vector<RHIBackend>& backends, vector<ShaderCompileDesc>& outDescs )
@@ -1014,7 +1025,7 @@ namespace sw
         for ( const ShaderCookRequest& request : requests )
         {
             const ShaderSourceID        source{ request._shaderPath }; // 도메인 값은 이 객체의 글을 가리킨다
-            const optional<string_view> sourceDomain = source.getDomain();
+            const optional<string_view> sourceDomain = getDomain( source );
             if ( sourceDomain.has_value() == false )
                 continue;
             string domain{ *sourceDomain };

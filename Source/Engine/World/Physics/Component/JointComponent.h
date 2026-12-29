@@ -9,7 +9,6 @@
 #include "Core/Math/Radians.h"
 
 #include "Engine/World/Physics/Component/JointBaseComponent.h"
-#include "Engine/World/Physics/PhysicsBodyType.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 

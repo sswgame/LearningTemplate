@@ -47,8 +47,6 @@ namespace sw
         [[nodiscard]] bool moveTo( const float3& destination ) override;
         void               stopMoving() override;
         NavMoveStatus      getMoveStatus() const override;
-        float3             getMoveVelocity() const override;
-        float3             getMovePosition() const override;
 
     private:
         NavMeshAgentComponent& _agent;

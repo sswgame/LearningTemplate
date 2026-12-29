@@ -10,7 +10,6 @@
 #include "Game/Framework/Kits/Feature/Online/UserContent/Server/UserContentService.h"
 #include "Game/Framework/Kits/Feature/Online/UserContent/Server/UserContentStoreLogic.h"
 #include "Game/Framework/Runtime/Online/Identity/Server/IAccountDirectory.h"
-#include "Game/Framework/Runtime/Online/Report/Server/ServiceReportStore.h"
 #include "Game/Framework/Runtime/Online/Sanction/Server/ServiceSanctionStore.h"
 #include "Game/Framework/Runtime/Online/Service/OnlineMethodTable.h"
 #include "Game/Framework/Runtime/Online/Store/Server/MemoryServiceStore.h"

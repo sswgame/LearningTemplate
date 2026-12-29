@@ -49,8 +49,6 @@ namespace sw
         [[nodiscard]] static bool readNodeProperties( const XMLNode& node, BehaviorNodeType type, ValidationContext& context, BehaviorTreeNodeData& inoutData );
         /** @brief @p data 의 칸을 @p node 에 속성으로 씁니다(기본값은 생략 — 손으로 쓴 파일과 같은 모양). */
         static void writeNodeProperties( const XMLNode& node, const BehaviorTreeNodeData& data );
-        /** @brief 작업 노드의 동작을 @p task 로 바꿉니다. 칸은 그 동작의 기본값이 됩니다. 등록되지 않은 이름이면 칸이 비어 있습니다. */
-        static void selectTask( BehaviorTreeNodeData& inoutData, string_view task );
     };
 
     /**

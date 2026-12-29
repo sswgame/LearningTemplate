@@ -9,7 +9,6 @@
 #include "Engine/Rendering/Graphics/Material/Material.h"
 #include "Engine/Rendering/Graphics/Material/MaterialDef.h"
 #include "Engine/Rendering/Graphics/Material/MaterialPermutation.h"
-#include "Engine/Rendering/Graphics/Material/MaterialXML.h"
 #include "Engine/Rendering/Graphics/Shader/Compile/ShaderCooker.h"
 #include "Engine/System/Config/EngineDefaultAssets.h"
 

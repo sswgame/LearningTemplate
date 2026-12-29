@@ -5,7 +5,6 @@
 #pragma once
 #include "Core/Base/TypeAliases.h"
 #include "Core/Memory/Memory.h"
-#include "Core/Memory/MemoryTag.h"
 
 namespace sw
 {

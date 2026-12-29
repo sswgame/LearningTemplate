@@ -176,9 +176,6 @@ namespace sw
         /** @brief 콘텐츠 정책입니다. */
         ContentSource getContentSource() const;
 
-        /** @brief 낱개 파일(소스 트리)을 읽는지 반환합니다(`ContentSource::Source`). */
-        bool allowsLooseFiles() const { return getContentSource() == ContentSource::Source; }
-
         /**
          * @brief 마운트된 도메인 팩의 도메인(`engine` · `common` · `game`)을 낮은 우선순위부터 겹침 없이 돌려줍니다. 패치 팩(도메인 없음)은 빠진다.
          * @details 런타임 에셋 색인(`AssetIndex`)이 도메인마다 `<도메인>/assetindex.xml` 을 이 순서로 읽어 합친다 — 뒤(높은 우선순위)의 줄이 이긴다.

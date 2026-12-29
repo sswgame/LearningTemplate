@@ -694,7 +694,6 @@ namespace sw
                        "the ImportSource role must name the source type of ContentFolders.json _typeFolders" );
         // Core 는 엔진 표를 읽기 전에 이 폴더로 빌드에 적힌 소스 트리 루트를 확인하고 콘텐츠 뿌리를 정한다(`ProcessRoots::findSourceTreeRoot` · `ProcessRoots::_content`).
         static_assert( string_view{ SW_CONTENT_FOLDER } == string_view{ constant::path::kContentFolder }, "Core's kContentFolder must match _contentFolder of ContentFolders.json" );
-
     } // namespace
 
     AssetPaths::AssetPaths()
@@ -1287,11 +1286,6 @@ namespace sw
     const AbsolutePath& AssetPaths::getRootFolderPath() const
     {
         return AssetPathsInternal::getTable( *_pState )._contentRootFolderPath; // 표는 놓지 않으므로 참조가 유효하다
-    }
-
-    const AbsolutePath& AssetPaths::getRootFolderPathFor( string_view assetID ) const
-    {
-        return isScratchAssetID( assetID ) ? ProcessRoots::get()._run : getRootFolderPath();
     }
 
     bool AssetPaths::setSearchPriority( const vector<string>& priorities )

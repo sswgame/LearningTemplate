@@ -309,17 +309,6 @@ namespace sw
         XMLFields::writeProperties( node, BehaviorRawActionParams{ data._rawParams } );
     }
 
-    void BehaviorTreeXML::selectTask( BehaviorTreeNodeData& inoutData, string_view task )
-    {
-        BehaviorActionParams* const pParams = inoutData._params.find<BehaviorActionParams>();
-        if ( pParams == nullptr )
-            return;
-        pParams->_task = string( task );
-        inoutData._rawParams.clear();
-        const ActionEntry* const pEntry = ActionRegistry::find( task );
-        inoutData._actionParams         = pEntry != nullptr ? InstancedStruct( *pEntry->_pParamsOps ) : InstancedStruct{};
-    }
-
     BehaviorTreeAsset::BehaviorTreeAsset()
         : _tree{}
         , _pSource{ nullptr }

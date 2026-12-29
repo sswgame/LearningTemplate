@@ -8,6 +8,7 @@
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Rendering/Graphics/Material/MaterialDef.h"
+#include "Engine/Rendering/Graphics/Material/MaterialPacking.h"
 #include "Engine/Rendering/Graphics/Material/MaterialStandardProperty.h"
 
 namespace sw::editor

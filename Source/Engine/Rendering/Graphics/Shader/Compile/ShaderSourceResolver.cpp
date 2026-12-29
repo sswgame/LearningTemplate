@@ -139,15 +139,6 @@ namespace sw
         return nullopt;
     }
 
-    optional<string_view> ShaderSourceID::getDomain() const
-    {
-        const optional<string_view> shadersFolder = getShadersFolder();
-        if ( shadersFolder.has_value() == false )
-            return nullopt;
-        // 끝 칸은 `shaders` 와 길이가 같다(대소문자만 다를 수 있다) - 그 칸과 앞 `/` 를 뗀다.
-        return shadersFolder->substr( 0, shadersFolder->size() - string_view( constant::path::kShaderFolder ).size() - 1 );
-    }
-
     string ShaderSourceID::getStemLower() const
     {
         return StringUtil::toLower( PathUtil::removeExtension( PathUtil::getFileNamePart( _id.view() ) ) );

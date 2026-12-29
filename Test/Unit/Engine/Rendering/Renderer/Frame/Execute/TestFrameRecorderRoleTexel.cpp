@@ -1,7 +1,5 @@
 #include "pch.h"
 
-#include "Engine/Rendering/Renderer/Frame/Execute/FrameRecorder.h"
-
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Rendering/Renderer/Frame/Execute/FrameRecorderTestAccess.h"
 

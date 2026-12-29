@@ -32,8 +32,6 @@ namespace sw
         IProfilerBackend( const IProfilerBackend& )            = delete;
         IProfilerBackend& operator=( const IProfilerBackend& ) = delete;
 
-        /** @brief 출력 이름입니다("Tracy"). 로그 · 에디터 표시용입니다. */
-        virtual const utf8* getBackendName() const = 0;
         /** @brief 뷰어가 지금 붙어 있으면 true 입니다. */
         virtual bool isViewerConnected() const = 0;
 

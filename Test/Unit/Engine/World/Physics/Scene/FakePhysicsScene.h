@@ -34,7 +34,6 @@ namespace sw
         void                        endPartialStep() override {}
         const vector<ContactEvent>& getContactEvents() const override { return _contactEvents; }
         void                        setContactStayListener( uint64, bool ) override {}
-        void                        setGravity( const Vector& ) override {}
         Vector                      getGravity() const override { return Vector{}; }
         void                        setLayerCollision( const CollisionLayers& ) override {}
         const CollisionLayers&      getLayerCollision() const override { return _layers; }
@@ -63,7 +62,6 @@ namespace sw
         void                             addImpulseAtPoint( PhysicsBodyHandle, const Vector&, const Vector& ) override {}
         void                             addTorque( PhysicsBodyHandle, const Angular& ) override {}
         void                             setBodyType( PhysicsBodyHandle, PhysicsBodyType ) override {}
-        void                             setBodyLayer( PhysicsBodyHandle, uint8 ) override {}
         void                             setGravityFactor( PhysicsBodyHandle, float32 ) override {}
         float32                          getBodyMass( PhysicsBodyHandle ) const override { return 0.0f; }
         bool                             isBodySleeping( PhysicsBodyHandle ) const override { return false; }
@@ -127,8 +125,6 @@ namespace sw
         void setSoftBodyIterationCount( PhysicsSoftBodyHandle, uint32 ) override {}
         void setSoftBodyGravityFactor( PhysicsSoftBodyHandle, float32 ) override {}
         void applySoftBodyWind( PhysicsSoftBodyHandle, const float3&, float32, float32 ) override {}
-
-        [[nodiscard]] bool applyBuoyancy( PhysicsBodyHandle, const PhysicsBuoyancyDesc&, float32 ) override { return false; }
 
         [[nodiscard]] bool saveSimulationState( vector<uint8>& ) const override { return false; }
         [[nodiscard]] bool restoreSimulationState( span<const uint8>, const unordered_map<uint64, uint64>& ) override { return false; }

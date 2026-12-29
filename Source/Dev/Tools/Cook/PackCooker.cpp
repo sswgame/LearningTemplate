@@ -9,6 +9,7 @@
 #include "Core/Encoding/HexUtil.h"
 #include "Core/File/FileUtil.h"
 #include "Core/File/FileWriteTarget.h"
+#include "Core/File/PathUtil.h"
 #include "Core/File/ProcessRoots.h"
 #include "Core/Hash/Hash.h"
 #include "Core/Log/Logger.h"
@@ -554,7 +555,7 @@ namespace sw
                     if ( FileUtil::isRegularFile( manifestPath ) )
                         (void)outInputs._source._absolutePathMap.try_emplace( PathUtil::normalizePath( manifestID ).str(), manifestPath );
                 }
-                AssetCookRoot::appendRoots( outInputs._files._codeRoots );
+                PackCookerInternal::appendRoots( outInputs._files._codeRoots );
                 if ( outInputs._files.collectConfigRoots() == false )
                     return false; // 읽기가 설정 파일 이름과 까닭을 남겼다
                 outInputs._files._bIncludeAutomation = params._bIncludeAutomation;
@@ -1534,7 +1535,7 @@ namespace sw
                             vector<PackItem>& dlcItems = dlcPlan._listing._items;
                             dlcItems.push_back( makeFileItem( variantID, variant._absPath, PackItemSource::Staged ) );
                             string extensionPath{ folder };
-                            extensionPath.append( ShaderReflectionLibrary::makeDLCManifestFileName( PackChunkManifest::makeDomainStem( dlcDomain ) ) );
+                            extensionPath.append( ShaderReflectionLibrary::makeDLCManifestFileName( PackCookerInternal::makeDomainStem( dlcDomain ) ) );
                             const string extensionID = AssetPaths::makeAssetID( basePlan._domain, extensionPath );
                             PackItem*    pExtension  = findItem( dlcItems, extensionID );
                             if ( pExtension == nullptr )
@@ -1598,7 +1599,7 @@ namespace sw
                     if ( ContainerUtil::contains( startupChunkSet, part._chunk ) )
                         inoutPlan._partChunkKeys.emplace_back();
                     else
-                        StringBuilder<constant::buffer::kMax256>::emplaceFormatTo( inoutPlan._partChunkKeys, "%#.%#", PackChunkManifest::makeDomainStem( domain ), part._chunk );
+                        StringBuilder<constant::buffer::kMax256>::emplaceFormatTo( inoutPlan._partChunkKeys, "%#.%#", PackCookerInternal::makeDomainStem( domain ), part._chunk );
                 }
                 for ( const PackItem& item : listing._items )
                 {
@@ -1643,7 +1644,7 @@ namespace sw
                                                             const unordered_map<string, vector<string>>& chunkPackMap, vector<PackItem>& outItems, uint64& outHash )
             {
                 StringBuilder<constant::buffer::kMax256> chunkPrefix;
-                chunkPrefix.appendFormat( "%#.", PackChunkManifest::makeDomainStem( domain ) );
+                chunkPrefix.appendFormat( "%#.", PackCookerInternal::makeDomainStem( domain ) );
                 PackChunkManifest manifest = sceneManifest;
                 for ( const auto& [chunk, names] : chunkPackMap )
                 {
@@ -1824,6 +1825,23 @@ namespace sw
                 const uint64 sector     = kPackSectorAlignment;
                 const uint64 blockCount = ( sizeBytes + kPackMinBlockSize - 1 ) / kPackMinBlockSize;
                 return ( sizeBytes + sector - 1 ) / sector * sector + sizeof( PackFileEntryOnDisk ) + blockCount * sizeof( PackBlockEntryOnDisk ) + relativePath.size() + 1;
+            }
+
+            /** @brief 등록된 뿌리를 @p outAssetIDs 끝에 더합니다(등록 순서). */
+            static void appendRoots( vector<string>& outAssetIDs )
+            {
+                for ( const AssetCookRoot* pRoot : AssetCookRoot::getEntries().getItems() )
+                {
+                    outAssetIDs.emplace_back( pRoot->_assetID );
+                }
+            }
+
+            /** @brief 도메인(`game/dlc_winter`)의 줄기(`game_dlc_winter` — 팩 파일 이름과 같은 납작한 이름)입니다. */
+            static string makeDomainStem( string_view domain )
+            {
+                string stem = PathUtil::trimTrailingSlashes( PathUtil::normalizePath( domain ).str() );
+                std::replace( stem.begin(), stem.end(), '/', '_' );
+                return stem;
             }
         };
     } // namespace
@@ -2095,7 +2113,7 @@ namespace sw
     PackChunkManifest PackCooker::makeDomainChunkManifest( const PackChunkManifest& manifest, string_view domain )
     {
         StringBuilder<constant::buffer::kMax256> chunkPrefix;
-        chunkPrefix.appendFormat( "%#.", PackChunkManifest::makeDomainStem( domain ) );
+        chunkPrefix.appendFormat( "%#.", PackCookerInternal::makeDomainStem( domain ) );
         PackChunkManifest domainManifest;
         // 원본이 이미 겹침 없는 목록이라 고른 부분도 겹치지 않는다.
         for ( const PackChunkFiles& files : manifest.getChunks() )

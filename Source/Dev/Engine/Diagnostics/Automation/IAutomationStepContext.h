@@ -125,8 +125,6 @@ namespace sw
         /** @brief 맡긴 파일을 지금 모두 되돌리고 맡김을 비웁니다(`<RestoreOverwrites/>`). 하나라도 쓰지 못하면 false 입니다(오류는 쓰기가 남겼다). */
         [[nodiscard]] virtual bool restoreFilesNow() = 0;
 
-        /** @brief 이 시나리오의 산출물 폴더입니다. */
-        virtual const AbsolutePath& getOutputFolder() const = 0;
         /** @brief 상대 경로면 산출물 폴더 아래로 둡니다(단계가 파일을 쓸 때). */
         virtual AbsolutePath resolveOutputPath( string_view file ) const = 0;
         /** @brief 지금 시나리오 프레임(시작 전이면 0)입니다. */

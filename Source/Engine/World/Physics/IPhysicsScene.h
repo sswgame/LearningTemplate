@@ -137,7 +137,6 @@ namespace sw
          *          바디가 아니라 사용자 값에 걸어 같은 값으로 다시 지은 바디도 따라간다. step 사이에 부릅니다.
          */
         virtual void   setContactStayListener( uint64 userData, bool bListen ) = 0;
-        virtual void   setGravity( const Vector& gravity )                     = 0;
         virtual Vector getGravity() const                                      = 0;
         /** @brief 레이어끼리의 충돌 행렬을 바꿉니다(`PhysicsSettings::makeCollisionLayers`). 이미 있는 바디에도 다음 스텝부터 적용됩니다. */
         virtual void setLayerCollision( const CollisionLayers& layers ) = 0;
@@ -253,7 +252,6 @@ namespace sw
             const PhysicsBodyRecord<TDimension>* const pRecord = findBody( body );
             return pRecord != nullptr ? pRecord->_type : PhysicsBodyType::Static;
         }
-        virtual void    setBodyLayer( PhysicsBodyHandle body, uint8 layer )        = 0;
         virtual void    setGravityFactor( PhysicsBodyHandle body, float32 factor ) = 0;
         virtual float32 getBodyMass( PhysicsBodyHandle body ) const                = 0;
         virtual bool    isBodySleeping( PhysicsBodyHandle body ) const             = 0;
@@ -502,16 +500,6 @@ namespace sw
          * @param dragDensity 공기 밀도 × 항력 계수(kg/m³)입니다.
          */
         virtual void applySoftBodyWind( PhysicsSoftBodyHandle softBody, const float3& windVelocity, float32 dragDensity, float32 seconds ) = 0;
-
-        // --- 부력(언리얼 Water `BuoyancyComponent`) -----------------------------------------------------------------------------
-
-        /**
-         * @brief 바디 하나에 고정 스텝 @p deltaSeconds 의 부력과 끌림을 겁니다. 움직이는(Dynamic) 바디만 받습니다.
-         * @details 수면은 평면 하나(점 + 법선)이고, 잠긴 부피만큼 위로 밀고 잠긴 몫에 끌림을 건다(Jolt `Body::ApplyBuoyancyImpulse`). 고정 스텝마다 부른다.
-         *          물 위에 띄우는 컴포넌트는 `BuoyancyComponent`(폰툰) 하나다. 셰이프 그대로의 잠긴 부피가 필요해지면 그 컴포넌트가 이 함수를 고른다.
-         * @return 바디가 수면 아래에 조금이라도 잠겼으면 true 입니다. 무효 핸들 · 움직이지 않는 바디 · 잠기지 않은 바디는 false 입니다.
-         */
-        [[nodiscard]] virtual bool applyBuoyancy( PhysicsBodyHandle body, const PhysicsBuoyancyDesc& desc, float32 deltaSeconds ) = 0;
 
     private:
         /** @brief 차체가 없거나 동적 바디가 아니면 오류를 남기고 무효 핸들입니다. */

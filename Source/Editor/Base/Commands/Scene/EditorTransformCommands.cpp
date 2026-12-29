@@ -19,12 +19,18 @@
 #include "Editor/Base/Workspace/Selection/EditorSelectionSubsystem.h"
 #include "Editor/Base/Workspace/Undo/EditorTransaction.h"
 
+#include "Engine/Data/Serialization/Compose/AssetComposer.h"
+#include "Engine/Data/Serialization/Format/SchemaOrphanValue.h"
+#include "Engine/Data/Serialization/Serializer/SerializeContext.h"
 #include "Engine/Data/Serialization/Serializer/XMLSerializer.h"
 #include "Engine/World/Object/Component/Component.h"
 #include "Engine/World/Object/Component/ComponentStableKey.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
+
+#include "Foundation/Reflection/PropertyInfo.h"
+#include "Foundation/Reflection/TypeInfo.h"
 
 namespace sw::editor
 {
@@ -114,9 +120,47 @@ namespace sw::editor
                         return false;
                     // 직렬화기는 값만 쓰므로, 컴포넌트가 그 값으로 다시 맞추도록 알린다. 알리지 않으면 붙여 넣은 위치가 월드 행렬에 반영되지 않아
                     // 화면과 기즈모가 옛 위치에 남고, 메시 id 를 붙여 넣어도 옛 메시를 그린다.
-                    pComp->notifyStateWritten();
+                    EditorTransformCommandsInternal::notifyStateWritten( *pComp );
                     return true;
                 } );
+            }
+
+            /**
+             * @brief 리플렉션 값을 직렬화기로 직접 쓴 뒤 부릅니다. 프로퍼티마다 `onPropertyChanged` 를 부르고, 그다음 `onPostLoad` 를 부릅니다(언리얼의
+             *        `PostEditChangeProperty`, 유니티의 `OnValidate` 에 해당).
+             * @details 에디터에서 컴포넌트 값 붙여넣기, 새로 붙여넣기, 프리셋, 오버라이드 되돌리기, 기본값 되돌리기는 `BinarySerializer`,
+             *          `XMLSerializer`, `JSONSerializer` 로 값을 바로 쓰는데, 이 경로는 알림을 부르지 않는다. 이 함수를 빼면 트랜스폼이 더티가 되지 않고
+             *          (값은 바뀌었는데 화면에서 움직이지 않는다) 렌더 에셋(메시, 머티리얼, 텍스처)을 다시 찾지 않는다. 상태를 통째로 읽는 경로
+             *          (`ObjectStateSerializer`)는 컴포넌트를 새로 만들고 `onPostLoad` 를 부르므로 이 함수가 필요 없다.
+             */
+            static void notifyStateWritten( Component& self )
+            {
+                const TypeInfo* pTypeInfo = self.getTypeInfo();
+                if ( pTypeInfo != nullptr )
+                {
+                    pTypeInfo->forEachProperty( [&self]( const PropertyInfo& prop )
+                    { self.onPropertyChanged( prop.getPropertyName() ); } );
+                }
+                self.onPostLoad();
+            }
+
+            /** @brief XML 을 절대 경로에 씁니다. 옵션은 `serialize` 와 같습니다. */
+            static bool saveToFile( const AbsolutePath& absPath, const void* pInstance, const TypeInfo& typeInfo, const SerializeWriteParams& params = {}, const SerializeContext& context = SerializeContext::getDefault( SerializePurpose::Authoring ) )
+            {
+                if ( absPath.empty() )
+                    return false;
+                // 직렬화가 글을 못 만들면 빈 글이다 - 그대로 쓰면 있던 파일이 비워진다.
+                const string text = XMLSerializer::serialize( pInstance, typeInfo, params, context );
+                if ( text.empty() )
+                {
+                    SW_LOG_ERROR_ID( "Serialization.EmptyOutput", "Serializing %# produced no XML - %# was not written", typeInfo._name.c_str(), absPath.c_str() );
+                    return false;
+                }
+                // 빈 칸을 뺐을 수 있다(`SkipIfEmpty`) — 같은 객체를 빈 칸까지 쓴 짝을 함께 넘긴다.
+                SerializeContext completeContext = context;
+                completeContext.setWriteEmptyValues( true );
+                const string completeText = XMLSerializer::serialize( pInstance, typeInfo, params, completeContext );
+                return AssetComposer::saveText( absPath, AssetSaveText::makeWithComplete( text, completeText ) );
             }
         };
     } // namespace
@@ -150,7 +194,7 @@ namespace sw::editor
             pAdded->setComponentName( newName );              // 새 컴포넌트는 자기 이름(타입 이름)을 쓴다. 원본의 이름을 옮기면 키가 겹친다
             ComponentStableKey::assignFreshLocalID( pAdded ); // 베낀 글의 지역 id 는 원본의 것이다 — 같은 오브젝트에 두 번 들면 키가 겹친다
             // 읽지 못했어도 기본값이 그 상태다. 어느 쪽이든 컴포넌트가 값을 에셋으로 바꾸게 한다(`EditorSceneCommands::addComponent` 와 같다).
-            pAdded->notifyStateWritten();
+            EditorTransformCommandsInternal::notifyStateWritten( *pAdded );
 
             // 이 결과를 버리면 값이 하나도 안 들어간 컴포넌트와 "붙여넣기" 실행 취소 항목만
             // 남아, 쓰는 사람은 왜 비었는지 알 수 없다. 컴포넌트는 이미 붙었으니 되돌리지 않고, 대신 조용히 넘어가지 않는다.
@@ -217,7 +261,7 @@ namespace sw::editor
         // 저장 입구(`saveToFile`)가 빈 직렬화 결과를 거절하고 이유를 남긴다.
         AssetWriter writer{ AssetWriteBaseline::None };
         return writer.save( fullPath, [pComp]( const AbsolutePath& writable )
-        { return XMLSerializer::saveToFile( writable, pComp, *pComp->getTypeInfo() ); } );
+        { return EditorTransformCommandsInternal::saveToFile( writable, pComp, *pComp->getTypeInfo() ); } );
     }
 
     bool EditorTransformCommands::loadComponentPreset( EditorTransaction& /*transaction*/, Component* pComp, const DiskPath& presetFilePath )

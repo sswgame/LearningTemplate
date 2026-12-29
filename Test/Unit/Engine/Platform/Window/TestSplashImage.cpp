@@ -2,8 +2,6 @@
 
 #include "Core/Math/MathUtil.h"
 
-#include "Engine/Platform/Window/SplashWindow.h"
-
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Platform/Window/SplashWindowTestAccess.h"
 

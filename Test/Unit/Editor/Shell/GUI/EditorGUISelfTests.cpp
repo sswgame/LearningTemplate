@@ -22,7 +22,6 @@
 #include "Editor/Shell/GUI/Panel/EditorDockLayout.h"
 #include "Editor/Shell/GUI/Panel/EditorPanelCollectionSubsystem.h"
 #include "Editor/Shell/GUI/Panel/Model/EditorPanelTitles.h"
-#include "Editor/Shell/GUI/Popup/QuickSearchPopup.h"
 #include "Editor/Shell/GUI/Theme/EditorThemeUtil.h"
 #include "Editor/Shell/Input/Model/EditorSearchItem.h"
 #include "Editor/Shell/Widget/EditorWidgets.h"

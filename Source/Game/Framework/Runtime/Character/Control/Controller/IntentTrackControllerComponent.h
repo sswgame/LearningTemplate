@@ -42,11 +42,6 @@ namespace sw
 
         void produceIntent( const ControlFrameContext& context, const PawnComponent& pawn, ControlIntent& outIntent ) final;
 
-        /**
-         * @brief @p pawn 을 쥐고 @p intents 를 다음 틱부터 냅니다. @p bReturnWhenDone 이면 끝난 뒤 지금 쥔 조종자에게 돌려줍니다
-         *        (이미 이 조종자가 쥔 폰이면 처음 돌려줄 조종자를 그대로 둔다).
-         */
-        void play( PawnComponent& pawn, const vector<ControlIntent>& intents, bool bReturnWhenDone );
         /** @brief 목록을 옮겨 받는 `play` 입니다(트랙은 기록 길이만큼 커서 사본을 한 번 줄인다). */
         void play( PawnComponent& pawn, vector<ControlIntent>&& intents, bool bReturnWhenDone );
         /** @brief 아직 낼 의도가 남았는가입니다. */

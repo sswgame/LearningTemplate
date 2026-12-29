@@ -81,7 +81,6 @@ namespace
         void                  deferExpectAtMost( const AutomationStep&, string, float64, shared_ptr<const AutomationDeferredValue> ) override {}
         void                  restoreFileAtEnd( const AbsolutePath&, string ) override {}
         bool                  restoreFilesNow() override { return true; }
-        const AbsolutePath&   getOutputFolder() const override { return _outputFolder; }
         AbsolutePath          resolveOutputPath( string_view ) const override { return _outputFolder; }
         uint32                getFrameIndex() const override { return _frameIndex; }
         uint32                convertToFrames( Duration ) const override { return 0; }

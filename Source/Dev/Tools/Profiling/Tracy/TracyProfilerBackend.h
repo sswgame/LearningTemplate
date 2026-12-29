@@ -39,8 +39,7 @@ namespace sw
         // ------------------------------------------------------------------------------
         // 1) IProfilerBackend
         // ------------------------------------------------------------------------------
-        const utf8* getBackendName() const override { return "Tracy"; }
-        bool        isViewerConnected() const override;
+        bool isViewerConnected() const override;
 
         uint64 beginZone( const ProfileZoneSite& site ) override;
         void   endZone( uint64 zoneToken ) override;

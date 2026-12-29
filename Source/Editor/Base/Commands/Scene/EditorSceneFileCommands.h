@@ -7,8 +7,6 @@
 #include "Core/Container/string.h"
 #include "Core/CoreFwd.h"
 
-#include "Editor/Base/Workspace/Play/EditorSessionPolicy.h"
-
 namespace sw::editor
 {
     /**

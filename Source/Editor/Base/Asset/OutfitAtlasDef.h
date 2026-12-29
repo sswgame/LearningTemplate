@@ -32,7 +32,6 @@
 
 #include "Engine/Base/EngineFwd.h"
 #include "Engine/Data/Asset/AssetRef.h"
-#include "Engine/Data/Asset/BakeStepList.h"
 #include "Engine/Data/Serialization/Reference/DataPath.h"
 #include "Engine/Rendering/Graphics/Mesh/MeshAssetFormat.h"
 

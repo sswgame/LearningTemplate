@@ -11,7 +11,6 @@
 
 #include "Editor/Base/Commands/EditorCommandInfo.h"
 #include "Editor/Base/Commands/EditorCommandSubsystem.h"
-#include "Editor/Base/Config/EditorIconGlyphTable.h"
 #include "Editor/Base/Localization/EditorDataLocalization.h"
 #include "Editor/Shell/Input/EditorAutomationInput.h"
 #include "Editor/Shell/Input/EditorInputActionSubsystem.h"

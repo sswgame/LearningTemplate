@@ -13,7 +13,6 @@
 #include "Engine/Base/Subsystem/EngineSubsystemHost.h"
 #include "Engine/Platform/Window/CursorShape.h"
 #include "Engine/UI/Screen/UIOwnedScreen.h"
-#include "Engine/UI/Screen/UIScreenDef.h"
 #include "Engine/UI/WidgetTree/WidgetGeometry.h"
 
 namespace sw

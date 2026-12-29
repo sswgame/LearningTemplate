@@ -1,12 +1,10 @@
 #include "pch.h"
 
-#include "Core/Base/Duration.h"
 #include "Core/File/FileUtil.h"
 #include "Core/Serialization/JSONWriter.h"
 #include "Core/Serialization/ReadLimits.h"
 
 #include "Engine/Data/Serialization/JSON/JSONDocument.h"
-#include "Engine/Data/Serialization/Serializer/SecretText.h"
 
 #include "Framework/TestCaseRegistration.h"
 

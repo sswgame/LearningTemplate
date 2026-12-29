@@ -215,14 +215,6 @@ namespace sw
          * @return 프리셋 부모가 없거나 도는 라이브러리(`validate` 가 거르는 꼴)는 오류를 남기고 빈 글입니다.
          */
         string saveToString() const;
-        /**
-         * @brief 검사(`validate`)를 통과한 라이브러리를 에셋 경로의 파일에 씁니다. 에디터의 오디오 이벤트 창이 고친 데이터를 저장하는 길입니다.
-         * @details 검사를 통과하지 못하면 쓰지 않는다 — 읽을 수 없는 파일을 남기지 않는다. 저장한 파일은 에셋 핫 리로드가 엔진에 다시 올린다.
-         *          지금 파일이 `_base` 를 적었으면 부모와 다른 칸만 쓴다 — 변형을 모든 칸을 적은 파일로 끊지 않는다. 부모를 읽지 못하면 쓰지 않는다.
-         *          이벤트 프리셋(`_parentEvent`)도 부모 이벤트와의 차이로 쓴다(`saveToString`).
-         * @return 검사 실패나 쓰기 실패면 오류를 남기고 false 입니다.
-         */
-        [[nodiscard]] bool saveToAsset( const AbsolutePath& absPath ) const;
 
         /** @brief 이벤트입니다. 없으면 nullptr 입니다. */
         const AudioEventDef* findEvent( const hashed_string& name ) const;

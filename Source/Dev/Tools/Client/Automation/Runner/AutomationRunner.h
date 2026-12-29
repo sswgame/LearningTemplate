@@ -324,8 +324,6 @@ namespace sw
         }
         void               restoreFileAtEnd( const AbsolutePath& absolutePath, string originalText ) override;
         [[nodiscard]] bool restoreFilesNow() override;
-        /** @brief 이 시나리오의 산출물 폴더(`Automation/<이름>/`)입니다. */
-        const AbsolutePath& getOutputFolder() const override { return _outputFolder; }
         /** @brief 상대 경로면 산출물 폴더 아래로 둡니다(단계 처리기가 파일을 쓸 때). */
         AbsolutePath resolveOutputPath( string_view file ) const override;
         /** @brief 지금 시나리오 프레임(시작 전이면 0)입니다. */

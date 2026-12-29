@@ -2,7 +2,6 @@
 
 #include "Engine/Data/Asset/AssetStreamingQueueSubsystem.h"
 
-#include "Core/Algorithm/ContainerUtil.h"
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/File/FileUtil.h"
 #include "Core/Log/Logger.h"

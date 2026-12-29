@@ -48,7 +48,6 @@ namespace sw
         // 1) IInputDevice 수명 주기
         // ------------------------------------------------------------------------------
         InputDeviceType getDeviceType() const override { return InputDeviceType::Mouse; }
-        string_view     getDeviceName() const override { return "Mouse"; }
         bool            isConnected() const override { return true; }
 
         void poll( float32 deltaTime ) override;
@@ -212,7 +211,6 @@ namespace sw
         TouchDevice& operator=( const TouchDevice& ) = delete;
 
         InputDeviceType getDeviceType() const override { return InputDeviceType::Touch; }
-        string_view     getDeviceName() const override { return "Touch"; }
 
         void poll( float32 deltaTime ) override;
         void onFrameBegin( float32 deltaTime ) override;

@@ -12,8 +12,6 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 
-#include "Engine/Rendering/Graphics/Material/MaterialPermutation.h"
-
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw

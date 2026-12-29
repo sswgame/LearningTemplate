@@ -2,7 +2,6 @@
 
 #include "Editor/Base/EditorSelfTestCase.h"
 #include "Editor/Base/Workspace/EditorSubsystems.h"
-#include "Editor/Panels/Config/UserSettings/Model/UserSettingsViewModel.h"
 #include "Editor/Panels/Config/UserSettings/UserSettingsPanel.h"
 #include "Editor/Shell/GUI/Panel/EditorPanelCollectionSubsystem.h"
 

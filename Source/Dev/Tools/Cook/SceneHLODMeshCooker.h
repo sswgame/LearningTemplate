@@ -9,7 +9,6 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/expected.h"
 #include "Core/Container/string.h"
-#include "Core/String/Name/hashed_string.h"
 
 namespace sw
 {

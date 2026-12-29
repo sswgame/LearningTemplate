@@ -128,6 +128,9 @@ namespace sw::editor
                 GameObject* pParent   = pSelected != nullptr && EditorSiblingOrder::isFolder( *pSelected ) ? pSelected : nullptr;
                 (void)EditorSiblingOrder::createFolder( *pManager, pParent ); // 편집이 막혔으면 nullptr 이고 아무것도 바뀌지 않는다
             }
+
+            /** @brief 범위 모드(`Extend` · `ExtendAdd`)이면 true 입니다. */
+            static constexpr bool isRange( SelectionMode mode ) { return mode == SelectionMode::Extend || mode == SelectionMode::ExtendAdd; }
         };
     } // namespace
 
@@ -471,7 +474,7 @@ namespace sw::editor
             return;
         EditorWorkspaceSubsystem& workspace = editor::EditorSubsystem::getSubsystem<EditorWorkspaceSubsystem>();
         _bClickedThisFrame                  = SW_TRUE;
-        if ( SelectionModeInfo::isRange( mode ) == false || _anchorObjectID == 0 )
+        if ( HierarchyViewModelInternal::isRange( mode ) == false || _anchorObjectID == 0 )
         {
             // 기준 행이 없으면 범위도 없다 — Extend 는 그 행만, ExtendAdd 는 더하기다.
             SelectionMode singleMode = mode;

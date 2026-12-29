@@ -2,7 +2,6 @@
 
 #include "Engine/Data/Serialization/JSON/JSONDocument.h"
 
-#include "Core/Base/Duration.h"
 #include "Core/Container/vector.h"
 #include "Core/File/FileUtil.h"
 #include "Core/Math/MathUtil.h"

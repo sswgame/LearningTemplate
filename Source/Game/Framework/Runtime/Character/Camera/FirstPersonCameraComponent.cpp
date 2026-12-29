@@ -3,7 +3,6 @@
 #include "Game/Framework/Runtime/Character/Camera/FirstPersonCameraComponent.h"
 
 #include "Core/Math/MathUtil.h"
-#include "Core/Math/OrientationUtil.h"
 
 #include "Engine/Rendering/Visual/Component/MeshComponent.h"
 #include "Engine/World/Object/Component/CameraComponent.h"

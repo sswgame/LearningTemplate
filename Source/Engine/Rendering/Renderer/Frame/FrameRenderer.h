@@ -34,9 +34,7 @@
 #include "Engine/Rendering/Renderer/Frame/View/RenderView.h"
 #include "Engine/Rendering/Renderer/Graph/RenderGraph.h"
 #include "Engine/Rendering/Renderer/Lighting/RealtimeProbeUpdater.h"
-#include "Engine/Rendering/Renderer/Pipeline/RenderPassInputSignature.h"
 #include "Engine/Rendering/Renderer/Pipeline/RenderPipelineAsset.h"
-#include "Engine/Rendering/Renderer/Scene/GPUScene.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 

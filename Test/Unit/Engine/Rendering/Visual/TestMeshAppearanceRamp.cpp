@@ -1,7 +1,5 @@
 #include "pch.h"
 
-#include "Engine/Rendering/Visual/Component/MeshComponent.h"
-
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Rendering/Visual/Component/MeshComponentTestAccess.h"
 
