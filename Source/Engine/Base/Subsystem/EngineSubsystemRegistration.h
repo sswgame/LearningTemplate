@@ -8,7 +8,7 @@
  *          | `SW_ENGINE_SUBSYSTEM( Type, 단계, 공장 )` | 서브시스템을 만든다. 공장 자리에 `engine::kDefaultSubsystemFactory` 를 두면 인자 없이 만든다 |
  *          | `SW_ENGINE_SUBSYSTEM_SLOT( Type )` | 범위에 걸린 `Type`(공장이 만든 것 · 값 묶음 · 안의 객체)을 서브시스템 칸에 묶는다 |
  *          - 필수 여부 · const · 게임 모듈 노출은 타입 헤더의 칸 선언(`SW_SUBSYSTEM_SLOT`, `Core/Subsystem/SubsystemSlot.h`)이 말한다 — 부르는 TU 가 컴파일 때 알아야 한다.
- *            `GameVisible` 이면 게임 모듈(SWGame)의 범위에도 건다(`engine::EngineScopeUtil::linkModuleSubsystems`), `HostOnly` 면 호스트 · 에디터 전용.
+ *            `GameVisible` 이면 게임 모듈(SWGame)의 범위에도 건다(`engine::EngineScopeUtil::linkModuleSubsystems`), `HostOnly` 면 호스트 · 에디터 전용, `ScopeOnly` 면 엔진 안에서만 찾는다.
  *          - 게임 인스턴스와 함께 비울 상태가 있는지도 형식이 말한다. 경계 함수 둘(`resetGameInstanceState` · `findGameInstanceStateName`)과 키 선언 `kSimulationState` 를 함께 둔다
  *            (`kGameInstanceStateConsistent` — 하나라도 빠지면 등록 줄이 컴파일되지 않는다).
  *          - 단계: `Shared`(초기화 · 종료할 것이 없고 수명만 있는 공용 서브시스템 — 엔진 범위의 어느 것보다 먼저 서고 나중에 사라진다) · `Startup`(기동 단계).
@@ -117,11 +117,11 @@ namespace sw
             SubsystemSlot* _pSlot;                                               ///< 그 타입의 칸(`T::s_subsystemSlot`)
             bool ( *_pfnRegisterBorrowed )( SubsystemCollection& scope, void* ); ///< 모듈 범위에 그 타입으로 건다(`SubsystemCollection::registerBorrowed<T>`)
             Requirement                            _requirement;                 ///< 헤더의 칸 선언이 정한 필수 여부
-            SubsystemSlotVisibility                _visibility;                  ///< 헤더의 칸 선언이 정한 게임 모듈 노출
+            SubsystemVisibility                    _visibility;                  ///< 헤더의 칸 선언이 정한 게임 모듈 노출
             const EngineSubsystemSlotRegistration* _pNext;                       ///< 목록의 다음(먼저 단 쪽)
 
             EngineSubsystemSlotRegistration( RegistrationChain<const EngineSubsystemSlotRegistration>& chain, const utf8* pTypeName, uint64 typeHash, SubsystemSlot& slot, bool ( *pfnRegisterBorrowed )( SubsystemCollection&, void* ),
-                                             Requirement requirement, SubsystemSlotVisibility visibility ) noexcept; // 정적 등록 계약: 사슬에 다는 일뿐이다(`StaticAutoRegisterSite`)
+                                             Requirement requirement, SubsystemVisibility visibility ) noexcept; // 정적 등록 계약: 사슬에 다는 일뿐이다(`StaticAutoRegisterSite`)
             EngineSubsystemSlotRegistration( const EngineSubsystemSlotRegistration& )            = delete;
             EngineSubsystemSlotRegistration& operator=( const EngineSubsystemSlotRegistration& ) = delete;
 
@@ -249,11 +249,11 @@ namespace sw
             void unlinkSubsystemSlots( const ISubsystemLocator& subsystems );
             /** @brief 지금 묶인 범위입니다. 묶지 않았으면 nullptr 입니다. */
             [[nodiscard]] const ISubsystemLocator* findLinkedScope() const { return _pLinkedScope; }
-            /** @brief @p typeHash 가 `HostOnly` 로 선언한 서브시스템 칸이면 true 입니다(등록이 없는 타입은 false). */
+            /** @brief @p typeHash 가 게임 모듈에 보이지 않는(`GameVisible` 이 아닌) 서브시스템 칸이면 true 입니다(등록이 없는 타입은 false). */
             [[nodiscard]] bool isHostOnlySubsystem( uint64 typeHash ) const;
             /**
              * @brief 지금 칸의 객체를 @p outScope 에 그 타입으로 빌려 겁니다. 빈 칸은 걸지 않는다.
-             * @param bGameModuleOnly true 면 `GameVisible` 칸만 건다.
+             * @param bGameModuleOnly true 면 `GameVisible` 칸만, false 면 `HostOnly` 칸까지 건다. `ScopeOnly` 칸은 어느 쪽에도 걸지 않는다.
              * @param bSkipAlreadyBound true 면 @p outScope 에 이미 걸린 타입은 건너뛴다. false 면 겹침은 결함이라 멈춘다.
              */
             void linkModuleSubsystems( SubsystemCollection& outScope, bool bGameModuleOnly, bool bSkipAlreadyBound ) const;

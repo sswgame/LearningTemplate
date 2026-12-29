@@ -168,7 +168,7 @@ namespace sw::engine
     };
 
     EngineSubsystemSlotRegistration::EngineSubsystemSlotRegistration( RegistrationChain<const EngineSubsystemSlotRegistration>& chain, const utf8* pTypeName, uint64 typeHash, SubsystemSlot& slot, bool ( *pfnRegisterBorrowed )( SubsystemCollection&, void* ),
-                                                                      Requirement requirement, SubsystemSlotVisibility visibility ) noexcept
+                                                                      Requirement requirement, SubsystemVisibility visibility ) noexcept
         : _pTypeName{ pTypeName }
         , _typeHash{ typeHash }
         , _pSlot{ &slot }
@@ -247,7 +247,7 @@ namespace sw::engine
         for ( const EngineSubsystemSlotRegistration* pRecord = _slotChain.getHead(); pRecord != nullptr; pRecord = pRecord->_pNext )
         {
             if ( pRecord->_typeHash == typeHash )
-                return pRecord->_visibility == SubsystemSlotVisibility::HostOnly;
+                return pRecord->_visibility != SubsystemVisibility::GameVisible;
         }
         return false;
     }
@@ -267,10 +267,11 @@ namespace sw::engine
 
     void EngineRegistrationList::linkModuleSubsystems( SubsystemCollection& outScope, bool bGameModuleOnly, bool bSkipAlreadyBound ) const
     {
+        const SubsystemVisibility required = bGameModuleOnly ? SubsystemVisibility::GameVisible : SubsystemVisibility::HostOnly;
         for ( const EngineSubsystemSlotRegistration* pRecord = _slotChain.getHead(); pRecord != nullptr; pRecord = pRecord->_pNext )
         {
             void* const pService  = pRecord->_pSlot->_pBound;
-            const bool  bVisible  = bGameModuleOnly == false || pRecord->_visibility == SubsystemSlotVisibility::GameVisible;
+            const bool  bVisible  = pRecord->_visibility >= required;
             const bool  bFresh    = bSkipAlreadyBound == false || outScope.findInScope( pRecord->_typeHash ) == nullptr;
             const bool  bBindable = pService != nullptr && bVisible;
             if ( bBindable && bFresh )

@@ -14,6 +14,7 @@
 #include "Core/CoreMinimal.h"
 // 반사 스키마 값(Predefined 표로 짓는 열거와 반사 상수 · 이름 규칙)이다. 프로퍼티 · 함수 정보(`PropertyInfo.h` · `ReflectMetadataBox.h`)가 끌어 엔진 TU 는 어차피 모두 읽는다.
 #include "Core/ReflectionSchema/ReflectionConstants.h"
+#include "Core/Subsystem/SubsystemSlot.h" // 칸 선언과 보임 열거만 든 잎 헤더. 엔진 형식 헤더 114 곳과 `Subsystem.h` 가 끌어 엔진 TU 는 어차피 모두 읽는다
 
 #include "Engine/Base/EngineFwd.h" // 앞 선언만 든 잎 헤더 — 쓰는 헤더가 include 해도 include 상한에 세지 않게 pch 닫힘에 둔다
 #include "Engine/Base/EngineMinimal.h"

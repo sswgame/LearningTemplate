@@ -7,7 +7,7 @@
  *          Shipping 은 모듈을 내리지 않는다 — 자식 범위는 그것을 매단 범위가 사라질 때 함께 사라진다(`SubsystemCollection::destroyAll` 이 자식을 먼저 지운다).
  *          조회 창구(`ISubsystemLocator`)는 매단 자식이 공개한 칸만 본다 — 모듈에 넘기는 서비스 범위가 이것을 부모로 두어(`GameHostLoop::fillModuleSubsystemScope`)
  *          게임 모듈이 호스트 전용 서비스는 못 보고 모듈이 공개한 구현(암호 제공자 …)만 찾게 한다. 에디터 모듈의 창구(`getHostModuleLocator`)는 거기에 더해
- *          호스트 모듈에 보인다고 스스로 선언한 서브시스템(`SubsystemModuleVisibility::HostModules` — 개발 도구의 HUD · 리로드 집계 …)을 엔진 범위부터 상위로 찾는다.
+ *          호스트 모듈에 보인다고 스스로 선언한 서브시스템(`SubsystemVisibility::HostOnly` — 개발 도구의 HUD · 리로드 집계 …)을 엔진 범위부터 상위로 찾는다.
  *          모듈이 오르내리는 단계 알림(`subscribeModulePhase`)도 여기 하나다. 모듈 타입의 인스턴스를 든 쪽(UI · 어빌리티 · 에디터 · 개발 명령 색인)이 단계마다 구독한다.
  */
 #pragma once
@@ -129,7 +129,7 @@ namespace sw
         /** @brief 매단 자식이 공개한 칸만 보는 조회 창구입니다(게임 모듈 범위의 부모 — `GameHostLoop::fillModuleSubsystemScope`). 수명은 이 서브시스템과 같다. */
         const ISubsystemLocator& getMountedLocator() const { return _mountedLocator; }
         /**
-         * @brief 매단 자식이 공개한 칸에 더해, 호스트 모듈에 보인다고 선언한 서브시스템(`SubsystemModuleVisibility::HostModules`)을 보는 조회 창구입니다(에디터 모듈 범위의 부모).
+         * @brief 매단 자식이 공개한 칸에 더해, 호스트 모듈에 보인다고 선언한 서브시스템(`SubsystemVisibility::HostOnly`)을 보는 조회 창구입니다(에디터 모듈 범위의 부모).
          * @details 예전에는 호스트가 개발 도구 서브시스템을 손 목록으로 에디터 범위에 빌려 걸었다 — 목록에서 빠지면 에디터가 조용히 못 찾았다(HotReloadTrackerSubsystem · asset_cascade).
          */
         const ISubsystemLocator& getHostModuleLocator() const { return _hostModuleLocator; }
@@ -140,7 +140,7 @@ namespace sw
         enum class ModuleLocatorType : uint8
         {
             GameModules, ///< 매단 자식이 공개한 칸만
-            HostModules, ///< 그것에 더해 `SubsystemModuleVisibility::HostModules` 로 선언한 서브시스템
+            HostModules, ///< 그것에 더해 `SubsystemVisibility::HostOnly` 로 선언한 서브시스템
         };
 
         /**

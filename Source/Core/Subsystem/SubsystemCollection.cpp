@@ -554,7 +554,7 @@ namespace sw
     {
         const Entry* pEntry = findOwnEntry( typeHash );
         if ( pEntry != nullptr )
-            return pEntry->_moduleVisibility == SubsystemModuleVisibility::HostModules ? resolveEntry( *pEntry ) : nullptr;
+            return pEntry->_visibility >= SubsystemVisibility::HostOnly ? resolveEntry( *pEntry ) : nullptr;
         // 매단 자식(모듈 서브시스템)의 선언한 칸. 공개(`publish`)와 따로 선언 하나로 보인다
         for ( const ScopedMount& mounted : _listMounted )
         {
@@ -605,13 +605,13 @@ namespace sw
         return findInMounted( typeHash );
     }
 
-    bool SubsystemCollection::registerEntry( uint64 typeHash, void* pObject, Subsystem* pOwner, SubsystemModuleVisibility moduleVisibility )
+    bool SubsystemCollection::registerEntry( uint64 typeHash, void* pObject, Subsystem* pOwner, SubsystemVisibility visibility )
     {
         // 겹침은 이 컬렉션 자신의 칸만 본다. 자식이 공개한 같은 타입이 있어도 이 컬렉션은 제 것을 걸 수 있다(이 컬렉션의 칸이 이긴다).
         if ( findOwnEntry( typeHash ) != nullptr )
             return false;
         Entry entry{ typeHash, pObject, pOwner };
-        entry._moduleVisibility = moduleVisibility;
+        entry._visibility = visibility;
         _listEntry.push_back( entry );
         return true;
     }

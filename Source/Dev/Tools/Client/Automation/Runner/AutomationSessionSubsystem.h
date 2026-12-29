@@ -52,7 +52,7 @@ namespace sw
         REFLECT_BODY( DevReflect );
         /** @brief 서브시스템 이름입니다(같은 범위의 다른 서브시스템이 의존 칸에 적는다). */
         SW_SUBSYSTEM_NAME( "Automation", MemoryTag::EngineMisc );
-        static constexpr SubsystemModuleVisibility kModuleVisibility = SubsystemModuleVisibility::HostModules; ///< 에디터 콘솔이 시나리오가 선언한 로그를 묻는다(`getLogPolicy`)
+        static constexpr SubsystemVisibility kSubsystemVisibility = SubsystemVisibility::HostOnly; ///< 에디터 콘솔이 시나리오가 선언한 로그를 묻는다(`getLogPolicy`)
 
         AutomationSessionSubsystem();
         ~AutomationSessionSubsystem() override;

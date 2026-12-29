@@ -39,7 +39,7 @@ namespace sw
     public:
         REFLECT_BODY( DevReflect );
         SW_SUBSYSTEM_NAME( "ConfigReload", MemoryTag::EngineMisc );
-        static constexpr SubsystemModuleVisibility kModuleVisibility = SubsystemModuleVisibility::HostModules; ///< 에디터 도구 시드 · 프로젝트 설정 창이 리로드를 건다
+        static constexpr SubsystemVisibility kSubsystemVisibility = SubsystemVisibility::HostOnly; ///< 에디터 도구 시드 · 프로젝트 설정 창이 리로드를 건다
 
         /** @param configManager 호스트 설정의 주인 — 이 서브시스템보다 먼저 서고 늦게 사라진다(의존 칸). */
         ConfigHotReloadSubsystem( ConfigSubsystem& configManager, FileChangeWatcher& fileWatch );

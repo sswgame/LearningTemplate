@@ -210,11 +210,11 @@ namespace
         }
     };
 
-    /** @brief 호스트 모듈(에디터)에 보인다고 스스로 선언한 서브시스템입니다(`kModuleVisibility`). */
+    /** @brief 호스트 모듈(에디터)에 보인다고 스스로 선언한 서브시스템입니다(`kSubsystemVisibility`). */
     class HostModuleTestSubsystem final : public Subsystem
     {
     public:
-        static constexpr SubsystemModuleVisibility kModuleVisibility = SubsystemModuleVisibility::HostModules;
+        static constexpr SubsystemVisibility kSubsystemVisibility = SubsystemVisibility::HostOnly;
 
         SW_SUBSYSTEM_NAME( "HostModuleTest", MemoryTag::EngineMisc );
     };
@@ -222,7 +222,7 @@ namespace
     /** @brief 호스트 모듈에 보인다고 선언한, 서브시스템이 아닌 멤버 형식입니다. */
     struct DeclaredMember
     {
-        static constexpr SubsystemModuleVisibility kModuleVisibility = SubsystemModuleVisibility::HostModules;
+        static constexpr SubsystemVisibility kSubsystemVisibility = SubsystemVisibility::HostOnly;
     };
 
     /** @brief 노출을 선언하지 않은 멤버 형식입니다. */

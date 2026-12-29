@@ -37,7 +37,7 @@ namespace sw
         SW_SUBSYSTEM_NAME( "ShaderHotReload", MemoryTag::Shader );
         static constexpr SubsystemHostMask kSubsystemHost = EngineSubsystemHost::kClient;
         /** @brief 에디터가 재컴파일 실패를 알림으로 띄우고 다시 컴파일을 건다(`EditorStatusViewModel::syncShaderReloadNotifications`). */
-        static constexpr SubsystemModuleVisibility kModuleVisibility = SubsystemModuleVisibility::HostModules;
+        static constexpr SubsystemVisibility kSubsystemVisibility = SubsystemVisibility::HostOnly;
 
         /**
          * @brief @p frameRendererSubsystem 과 @p renderThreadSubsystem 은 이것보다 오래 삽니다(이것이 그들에 의존합니다).

@@ -37,8 +37,8 @@ namespace sw
     {
     public:
         SW_SUBSYSTEM_NAME( "StartupCapture", MemoryTag::RenderCPU );
-        static constexpr SubsystemHostMask         kSubsystemHost    = EngineSubsystemHost::kClient;
-        static constexpr SubsystemModuleVisibility kModuleVisibility = SubsystemModuleVisibility::HostModules; ///< 에디터 UI 사진이 시작 인자 사진 장부에 알린다(`EditorUICaptureSubsystem`)
+        static constexpr SubsystemHostMask   kSubsystemHost       = EngineSubsystemHost::kClient;
+        static constexpr SubsystemVisibility kSubsystemVisibility = SubsystemVisibility::HostOnly; ///< 에디터 UI 사진이 시작 인자 사진 장부에 알린다(`EditorUICaptureSubsystem`)
 
         StartupCaptureSubsystem();
         ~StartupCaptureSubsystem() override;

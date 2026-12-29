@@ -79,7 +79,7 @@
     "SW_ENGINE_DEFAULT_FACTORY": "engine::kDefaultSubsystemFactory — 기본 공장은 매크로가 아니라 값 인자다(2026-12-19)",
     "SW_ENGINE_REGISTRATION_UNPAREN": "공장의 get<T> — 먼저 만들 타입 목록을 등록 줄에 적지 않는다(2026-12-19)",
     "EngineSubsystemAfter": "공장의 get<T> — 공장이 받는 타입이 만드는 순서와 수명 의존을 함께 정한다(언리얼 InitializeDependency, 2026-12-19)",
-    "EngineSubsystemVisibility": "SubsystemSlotVisibility — 노출은 칸 선언 SW_SUBSYSTEM_SLOT( T, requirement, visibility ) 이 형식에 둔다(2026-12-19)",
+    "EngineSubsystemVisibility": "SubsystemVisibility — 노출은 칸 선언 SW_SUBSYSTEM_SLOT( T, requirement, visibility ) 이 형식에 둔다(2026-12-19)",
     "findLifetimeMismatch": "ScopedEngineSubsystemFactory::get<T> — 받기가 수명 의존을 적어 어긋날 짝이 없다(2026-12-19)",
     "orderSubsystems": "EngineRegistrationList::createSubsystems — 공장이 받는 차례로 재귀해 만든다(2026-12-19)",
     "requireDeclared": "ScopedEngineSubsystemFactory::get<T> — 받을 타입을 따로 선언하지 않는다(2026-12-19)",
@@ -3494,7 +3494,7 @@
     "reportMissingRequiredService": "reportContractViolation — 서브시스템 칸 · 묶기 낱말에서 Service 를 뺀다 — 칸에 드는 것은 엔진 범위의 서브시스템 조회 결과이고 창구는 engine::EngineScopeUtil::getSubsystem 이다(Service 는 온라인 · 서버 서비스만)",
     "EngineServiceRecord": "EngineSubsystemSlotRegistration — 서브시스템 칸 · 묶기 낱말에서 Service 를 뺀다 — 칸에 드는 것은 엔진 범위의 서브시스템 조회 결과이고 창구는 engine::EngineScopeUtil::getSubsystem 이다(Service 는 온라인 · 서버 서비스만)",
     "s_engineServiceRecord_": "s_engineSubsystemSlotRegistration_ — 서브시스템 칸 · 묶기 낱말에서 Service 를 뺀다 — 칸에 드는 것은 엔진 범위의 서브시스템 조회 결과이고 창구는 engine::EngineScopeUtil::getSubsystem 이다(Service 는 온라인 · 서버 서비스만)",
-    "EngineServiceVisibility": "SubsystemSlotVisibility —서브시스템 칸 · 묶기 낱말에서 Service 를 뺀다 — 칸에 드는 것은 엔진 범위의 서브시스템 조회 결과이고 창구는 engine::EngineScopeUtil::getSubsystem 이다(Service 는 온라인 · 서버 서비스만)",
+    "EngineServiceVisibility": "SubsystemVisibility —서브시스템 칸 · 묶기 낱말에서 Service 를 뺀다 — 칸에 드는 것은 엔진 범위의 서브시스템 조회 결과이고 창구는 engine::EngineScopeUtil::getSubsystem 이다(Service 는 온라인 · 서버 서비스만)",
     "EngineServiceBindResult": "EngineSubsystemLinkResult — 서브시스템 칸 · 묶기 낱말에서 Service 를 뺀다 — 칸에 드는 것은 엔진 범위의 서브시스템 조회 결과이고 창구는 engine::EngineScopeUtil::getSubsystem 이다(Service 는 온라인 · 서버 서비스만, 2026-11-26)(2026-11-26)",
     "EngineServiceBindKind": "EngineSubsystemLinkType — 서브시스템 칸 · 묶기 낱말에서 Service 를 뺀다 — 칸에 드는 것은 엔진 범위의 서브시스템 조회 결과이고 창구는 engine::EngineScopeUtil::getSubsystem 이다(Service 는 온라인 · 서버 서비스만, 2026-11-26)(2026-11-26)",
     "bindEngineServices": "linkEngineSubsystems — 서브시스템 칸 · 묶기 낱말에서 Service 를 뺀다 — 칸에 드는 것은 엔진 범위의 서브시스템 조회 결과이고 창구는 engine::EngineScopeUtil::getSubsystem 이다(Service 는 온라인 · 서버 서비스만, 2026-11-26)(2026-11-26)",
@@ -14038,6 +14038,10 @@
     "kSubsystemLifetimeConsistent": "kGameInstanceStateConsistent — 고를 수명이 없다(2026-12-30)",
     "addDelegateHostSubsystem": "HostLaunch::getHostSubsystems().addStep — 전달만 하던 함수다(2026-12-30)",
     "EngineSubsystemHostOf": "EngineRegistrationOps::computeFactoryHost — 도는 호스트는 형식 상수 kSubsystemHost 하나다(2026-12-30)",
+    "SubsystemSlotVisibility": "SubsystemVisibility — 보임 열거 둘을 하나로 합쳤다(2026-12-30)",
+    "SubsystemModuleVisibility": "SubsystemVisibility — 보임 열거 둘을 하나로 합쳤다(2026-12-30)",
+    "kModuleVisibility": "kSubsystemVisibility — 보임 열거 둘을 하나로 합쳤다(2026-12-30)",
+    "kModuleVisibilityOf": "kSubsystemVisibilityOf — 칸 선언과 형식 상수를 한 값으로 읽는다(2026-12-30)",
     "~": "끝 표지 —이 줄은 늘 맨 끝에 둔다. 새 줄은 이 위에 쉼표와 함께 더한다(갈래 둘이 끝 줄을 따로 더하면 병합이 쉼표 없이 이어 붙여 표가 깨졌다)"
   }
 }
