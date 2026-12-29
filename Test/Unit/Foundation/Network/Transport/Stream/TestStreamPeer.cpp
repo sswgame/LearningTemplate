@@ -80,8 +80,8 @@ namespace
 } // namespace
 
 /**
- * @brief [StreamPeerTest] 세션이 내놓은 레코드를 전송이 받지 못하면(닫힌 연결) `readReceived` 가 false 다 — 주인은 연결을 닫는다
- * @details 고치기 전에는 보내기 결과를 버려 읽기가 true 였다. 보내지 못한 TLS 레코드는 잃은 채 연결이 이어져 핸드셰이크 · 세션 흐름이 어긋났다.
+ * @brief [StreamPeerTest] 세션이 내놓은 레코드를 전송이 받지 못하면(닫힌 연결) `readReceived` 가 `SendClosed` 다 — 주인은 연결을 닫는다
+ * @details 고치기 전에는 보내기 결과를 버려 읽기가 성공이었다. 보내지 못한 TLS 레코드는 잃은 채 연결이 이어져 핸드셰이크 · 세션 흐름이 어긋났다.
  */
 SW_TEST_CASE( StreamPeerTest, ReadFailsWhenTheSessionRecordCannotBeSent )
 {
@@ -94,7 +94,7 @@ SW_TEST_CASE( StreamPeerTest, ReadFailsWhenTheSessionRecordCannotBeSent )
     StreamPeer   peer( StreamConnectionHandle::make( 1, 1 ), make_unique<RecordEmittingTLSSession>() ); // 열린 적 없는 연결 — 보내기는 Closed 다
     const uint8  arrCipher[1] = { 0x16 };
     SecretBuffer plainBytes;
-    SW_EXPECT_FALSE( peer.readReceived( *transport, arrCipher, 1, plainBytes ) );
+    SW_EXPECT_TRUE( peer.readReceived( *transport, arrCipher, 1, plainBytes ) == StreamPeerReadResult::SendClosed );
     transport->shutdown();
 }
 

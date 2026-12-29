@@ -219,7 +219,12 @@ namespace sw
     class SecretReceiveBuffer
     {
     public:
-        void append( const uint8* pData, size_t size )
+        void append( const uint8* pData, size_t size ) { prepareAppend().append( pData, size ); }
+        /**
+         * @brief 읽은 앞부분을 덜고 받은 바이트를 붙일 버퍼를 줍니다. 부른 쪽은 뒤에 붙이기만 합니다. 읽은 자리의 보기는 여기서 무효가 됩니다.
+         * @details 복호가 평문을 다른 버퍼에 풀었다가 옮기지 않고 바로 쓰게 한다(`StreamPeer::readReceived`).
+         */
+        SecretBuffer& prepareAppend()
         {
             if ( _readOffset > 0 && _readOffset * 2 >= _bytes.size() )
             {
@@ -228,7 +233,7 @@ namespace sw
             }
             if ( _bytes.empty() && _bytes.capacity() > kMaxIdleCapacity )
                 _bytes = SecretBuffer{}; // 덜어 내며 지웠다. 블록만 놓는다
-            _bytes.append( pData, size );
+            return _bytes;
         }
         /** @brief 앞 @p size 바이트를 읽었다고 표시합니다. 남은 것보다 크면 남은 것 전부입니다. */
         void consume( size_t size ) { _readOffset += size < getUnreadSize() ? size : getUnreadSize(); }

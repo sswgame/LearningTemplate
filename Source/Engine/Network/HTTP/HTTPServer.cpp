@@ -101,7 +101,10 @@ namespace sw
         const auto         peerIt = _mapPeer.find( ready._handle.getPacked() );
         if ( peerIt == _mapPeer.end() )
             return; // 그새 끊겼다
-        const bool bWritten = IStreamTransport::isQueued( peerIt->second->_link->writePlain( *_transport.get(), bytes.data(), bytes.size() ) );
+        StreamPeer& link     = *peerIt->second->_link;
+        const bool  bWritten = IStreamTransport::isQueued( link.writePlain( *_transport.get(), bytes.data(), bytes.size() ) );
+        if ( bWritten )
+            (void)link.sendCloseNotify( *_transport.get() ); // 싣지 못해도 응답은 줄에 있다 — 우아하게 닫아 내보낸다
         _transport->close( ready._handle, bWritten ? StreamCloseMode::Graceful : StreamCloseMode::Abort );
     }
 
@@ -158,7 +161,7 @@ namespace sw
             if ( bExpired == false )
             {
                 peer._plainBytes.secureZero();
-                if ( peer._link->readReceived( *_transport.get(), pData, size, peer._plainBytes ) == false )
+                if ( peer._link->readReceived( *_transport.get(), pData, size, peer._plainBytes ) != StreamPeerReadResult::Read )
                 {
                     _transport->close( handle, StreamCloseMode::Abort );
                     return;

@@ -1,9 +1,11 @@
 #include "pch.h"
 
+#include "Core/Container/SecretBuffer.h"
 #include "Core/Container/vector.h"
 #include "Core/Time/IClock.h"
 
 #include "Foundation/Network/Request/StreamMessageEndpoint.h"
+#include "Foundation/Network/Security/INetSecurityProvider.h"
 #include "Foundation/Network/Transport/Stream/StreamTransportDesc.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/TestWait.h"
@@ -16,7 +18,7 @@
 SW_TEST_FILE_BEGIN( TestStreamEndpoint )
 
 // 스트림 엔드포인트 — 조각나 들어와도 메시지 경계 · 순서, 깨진 프레임은 ProtocolError 로 끊기, 받은 줄 상한(연결 · 전체)에서 읽기 멈춤 → poll 뒤 다시, 핑 RTT, 연결 실패도 닫힘 한 번,
-// 큰 메시지 뒤 연결 버퍼 놓기
+// 큰 메시지 뒤 연결 버퍼 놓기, TLS(가짜 세션) 연결의 열림 시점 · close_notify · 실패
 
 using namespace sw;
 
@@ -87,6 +89,148 @@ namespace
             ++nextIndex;
         }
     }
+
+    /**
+     * @brief 암호 없는 가짜 TLS 세션입니다. 레코드는 `[종류 1]` 이고 데이터만 `[길이 2][몸 ^ kMask]` 가 붙는다. 핸드셰이크는 Hello 를 한 번씩 주고받으면 끝난다.
+     * @details 클라이언트는 Hello 를 받으면 Finished 를 내놓는다 — 상대가 이미 닫은 연결에서 세션이 보낼 레코드를 가진 경우를 만든다.
+     */
+    class FakeTLSSession final : public ITLSSession
+    {
+    public:
+        static constexpr uint8 kHello       = 0x01;
+        static constexpr uint8 kFinished    = 0x02;
+        static constexpr uint8 kData        = 0x03;
+        static constexpr uint8 kCloseNotify = 0x04;
+        static constexpr uint8 kMask        = 0x5A;
+
+        explicit FakeTLSSession( NetPeerRole role, TLSSessionState state = TLSSessionState::Handshaking )
+            : _role{ role }
+            , _state{ state }
+        {
+            if ( _role == NetPeerRole::Client && _state == TLSSessionState::Handshaking )
+                _outBytes.push_back( kHello );
+        }
+
+        TLSSessionState getState() const override { return _state; }
+        bool            feedCiphertext( const uint8* pData, int32 size ) override
+        {
+            _inBytes.insert( _inBytes.end(), pData, pData + size );
+            size_t offset = 0;
+            while ( offset < _inBytes.size() )
+            {
+                const uint8 type = _inBytes[offset];
+                if ( type == kData )
+                {
+                    if ( _inBytes.size() - offset < 3 )
+                        break;
+                    const size_t bodySize = static_cast<size_t>( _inBytes[offset + 1] ) | static_cast<size_t>( _inBytes[offset + 2] ) << 8;
+                    if ( _inBytes.size() - offset - 3 < bodySize )
+                        break;
+                    for ( size_t index = 0; index < bodySize; ++index )
+                    {
+                        _plainBytes.appendByte( static_cast<uint8>( _inBytes[offset + 3 + index] ^ kMask ) );
+                    }
+                    offset += 3 + bodySize;
+                    continue;
+                }
+                ++offset;
+                if ( type == kHello )
+                {
+                    _outBytes.push_back( _role == NetPeerRole::Server ? kHello : kFinished );
+                    _state = TLSSessionState::Established;
+                    if ( _pendingBytes.empty() == false )
+                        appendData( _pendingBytes.data(), static_cast<int32>( _pendingBytes.size() ) );
+                    _pendingBytes.secureZero();
+                }
+                else if ( type == kCloseNotify )
+                {
+                    _bPeerClosed = SW_TRUE;
+                }
+                else if ( type != kFinished )
+                {
+                    _state = TLSSessionState::Failed;
+                    return false;
+                }
+            }
+            _inBytes.erase( _inBytes.begin(), _inBytes.begin() + static_cast<ptrdiff_t>( offset ) );
+            return true;
+        }
+        bool readPlaintext( SecretBuffer& outBytes ) override
+        {
+            outBytes.append( _plainBytes.data(), _plainBytes.size() );
+            _plainBytes.secureZero();
+            if ( _bPeerClosed == SW_TRUE )
+                _state = TLSSessionState::Closed;
+            return true;
+        }
+        bool writePlaintext( const uint8* pData, int32 size ) override
+        {
+            if ( _state == TLSSessionState::Handshaking )
+                _pendingBytes.append( pData, static_cast<size_t>( size ) );
+            else if ( _state == TLSSessionState::Established )
+                appendData( pData, size );
+            else
+                return false;
+            return true;
+        }
+        void takeCiphertext( vector<uint8>& outBytes ) override
+        {
+            outBytes.insert( outBytes.end(), _outBytes.begin(), _outBytes.end() );
+            _outBytes.clear();
+        }
+        void close() override
+        {
+            _outBytes.push_back( kCloseNotify );
+            _state = TLSSessionState::Closed;
+        }
+        const utf8* getFailureText() const override { return "fake record type"; }
+        string      getNegotiatedProtocol() const override { return string(); }
+
+    private:
+        void appendData( const uint8* pData, int32 size )
+        {
+            _outBytes.push_back( kData );
+            _outBytes.push_back( static_cast<uint8>( size & 0xFF ) );
+            _outBytes.push_back( static_cast<uint8>( size >> 8 ) );
+            for ( int32 index = 0; index < size; ++index )
+            {
+                _outBytes.push_back( static_cast<uint8>( pData[index] ^ kMask ) );
+            }
+        }
+
+    private:
+        vector<uint8>   _inBytes{};
+        vector<uint8>   _outBytes{};
+        SecretBuffer    _plainBytes{};
+        SecretBuffer    _pendingBytes{};
+        NetPeerRole     _role;
+        TLSSessionState _state;
+        uint8           _bPeerClosed{ SW_FALSE };
+    };
+
+    /** @brief `FakeTLSSession` 을 만드는 컨텍스트입니다. 처음부터 실패한 세션이나 nullptr 을 주게 할 수 있다(라이브러리가 세션을 만들지 못한 경우). */
+    class FakeTLSContext final : public ITLSContext
+    {
+    public:
+        explicit FakeTLSContext( NetPeerRole role, TLSSessionState firstState = TLSSessionState::Handshaking, uint8 bCreatesSession = SW_TRUE )
+            : _role{ role }
+            , _firstState{ firstState }
+            , _bCreatesSession{ bCreatesSession }
+        {
+        }
+
+        unique_ptr<ITLSSession> createSession() override
+        {
+            if ( _bCreatesSession == SW_FALSE )
+                return nullptr;
+            return make_unique<FakeTLSSession>( _role, _firstState );
+        }
+
+    private:
+        NetPeerRole     _role;
+        TLSSessionState _firstState;
+        uint8           _bCreatesSession;
+    };
 } // namespace
 
 SW_TEST_CASE( StreamEndpointTest, MessagesKeepBoundariesAndOrderAcrossChunks )
@@ -538,6 +682,100 @@ SW_TEST_CASE( StreamEndpointTest, RestartedEndpointDropsEventsOfThePreviousRun )
     SW_EXPECT_TRUE( serverRecord._listMessage.empty() );
     SW_EXPECT_TRUE( serverRecord._listClosedReason.empty() );
     SW_EXPECT_EQUAL( 1, static_cast<int32>( serverRecord._listOpened.size() ) ); // 옛 열림도 다시 알리지 않는다
+}
+
+/**
+ * @brief [StreamEndpointTest] TLS 연결은 핸드셰이크가 끝난 뒤에 열림을 알리고, 그 전에 보낸 메시지는 모았다가 닿는다
+ */
+SW_TEST_CASE( StreamEndpointTest, TLSConnectionOpensAfterTheHandshakeAndDeliversEarlyMessages )
+{
+    FakeTLSContext     serverContext( NetPeerRole::Server );
+    FakeTLSContext     clientContext( NetPeerRole::Client );
+    StreamEndpointDesc serverSettings;
+    StreamEndpointDesc clientSettings;
+    serverSettings._pTLSContext = &serverContext;
+    clientSettings._pTLSContext = &clientContext;
+    StreamEndpointTestRecord serverRecord;
+    StreamEndpointTestRecord clientRecord;
+    test::StreamEndpointPair pair( serverRecord, clientRecord, serverSettings, clientSettings, LoopbackStreamConditions{ 3, 0 } ); // 1..3 바이트 조각
+    SW_REQUIRE_TRUE( pair._bReady );
+    pair.step( 1 ); // 전송은 열렸고 Hello 가 아직 닿지 않았다
+    SW_EXPECT_TRUE( serverRecord._listOpened.empty() );
+    SW_EXPECT_TRUE( clientRecord._listOpened.empty() );
+    const vector<uint8> body( 200, uint8{ 0x33 } );
+    SW_REQUIRE_TRUE( IStreamTransport::isQueued( pair._client.sendMessage( pair._clientHandle, body.data(), 200 ) ) );
+    pair.step( 4 );
+    SW_REQUIRE_EQUAL( 1, static_cast<int32>( serverRecord._listOpened.size() ) );
+    SW_REQUIRE_EQUAL( 1, static_cast<int32>( clientRecord._listOpened.size() ) );
+    SW_REQUIRE_EQUAL( 1, static_cast<int32>( serverRecord._listMessage.size() ) );
+    SW_EXPECT_TRUE( serverRecord._listMessage[0] == body );
+    SW_REQUIRE_TRUE( IStreamTransport::isQueued( pair._server.sendMessage( serverRecord._listOpened[0], body.data(), 200 ) ) );
+    pair.step( 4 );
+    SW_REQUIRE_EQUAL( 1, static_cast<int32>( clientRecord._listMessage.size() ) );
+    SW_EXPECT_TRUE( clientRecord._listMessage[0] == body );
+}
+
+/**
+ * @brief [StreamEndpointTest] 핸드셰이크의 끝 · 마지막 메시지 · close_notify · FIN 이 한 번에 와도 열림 → 메시지 → 닫힘을 모두 알린다
+ * @details 이때 세션은 읽고 나면 벌써 `Closed` 이고, 세션이 내놓은 Finished 는 닫히는 연결이라 싣지 못한다. 둘 다 받은 프레임을 버릴 까닭이 아니다.
+ */
+SW_TEST_CASE( StreamEndpointTest, TLSHandshakeEndArrivingWithCloseNotifyStillDeliversTheMessage )
+{
+    FakeTLSContext     serverContext( NetPeerRole::Server );
+    FakeTLSContext     clientContext( NetPeerRole::Client );
+    StreamEndpointDesc serverSettings;
+    StreamEndpointDesc clientSettings;
+    serverSettings._pTLSContext = &serverContext;
+    clientSettings._pTLSContext = &clientContext;
+    StreamEndpointTestRecord serverRecord;
+    StreamEndpointTestRecord clientRecord;
+    test::StreamEndpointPair pair( serverRecord, clientRecord, serverSettings, clientSettings, LoopbackStreamConditions{} );
+    SW_REQUIRE_TRUE( pair._bReady );
+    pair.step( 1 );
+    (void)pair._serverTransport->pollIO( 0 ); // 서버가 Hello 를 받아 핸드셰이크를 끝냈다. 답은 아직 망에 있다
+    (void)pair._server.poll( serverRecord );
+    SW_REQUIRE_EQUAL( 1, static_cast<int32>( serverRecord._listOpened.size() ) );
+    const vector<uint8> body( 100, uint8{ 0x44 } );
+    SW_REQUIRE_TRUE( IStreamTransport::isQueued( pair._server.sendMessage( serverRecord._listOpened[0], body.data(), 100 ) ) );
+    pair._server.close( serverRecord._listOpened[0], StreamCloseMode::Graceful );
+    pair.step( 4 );
+    SW_REQUIRE_EQUAL( 1, static_cast<int32>( clientRecord._listOpened.size() ) );
+    SW_REQUIRE_EQUAL( 1, static_cast<int32>( clientRecord._listMessage.size() ) );
+    SW_EXPECT_TRUE( clientRecord._listMessage[0] == body );
+    SW_REQUIRE_EQUAL( 1, static_cast<int32>( clientRecord._listClosedReason.size() ) );
+    SW_EXPECT_TRUE( clientRecord._listClosedReason[0] == StreamCloseReason::RemoteClose );
+    SW_REQUIRE_EQUAL( 1, static_cast<int32>( serverRecord._listClosedReason.size() ) );
+    SW_EXPECT_TRUE( serverRecord._listClosedReason[0] == StreamCloseReason::LocalClose );
+}
+
+/**
+ * @brief [StreamEndpointTest] 세션을 만들지 못했거나(nullptr) 만들자마자 실패한 연결 · 깨진 레코드는 열림 없이 SecurityFailure 로 닫힌다(평문으로 물러서지 않는다)
+ */
+SW_TEST_CASE( StreamEndpointTest, TLSFailureClosesWithoutOpening )
+{
+    FakeTLSContext       missingContext( NetPeerRole::Server, TLSSessionState::Handshaking, SW_FALSE );
+    FakeTLSContext       failedContext( NetPeerRole::Server, TLSSessionState::Failed );
+    FakeTLSContext       workingContext( NetPeerRole::Server );
+    FakeTLSContext* const arrContext[] = { &missingContext, &failedContext, &workingContext };
+    for ( FakeTLSContext* const pContext : arrContext )
+    {
+        StreamEndpointDesc serverSettings;
+        serverSettings._pTLSContext = pContext;
+        StreamEndpointTestRecord serverRecord;
+        StreamEndpointTestRecord clientRecord;
+        SW_EXPECT_LOG( "Stream.ClosedForError" );
+        if ( pContext == &workingContext )
+            SW_EXPECT_LOG( "Stream.TLSFailed" );
+        test::StreamEndpointPair pair( serverRecord, clientRecord, serverSettings, StreamEndpointDesc{}, LoopbackStreamConditions{} );
+        SW_REQUIRE_TRUE( pair._bReady );
+        pair.step( 1 );
+        const uint8 arrWire[1] = { 0xFF }; // 가짜 세션이 모르는 레코드
+        (void)pair._clientTransport->send( pair._clientHandle, arrWire, 1 );
+        pair.step( 3 );
+        SW_EXPECT_TRUE( serverRecord._listOpened.empty() );
+        SW_REQUIRE_EQUAL( 1, static_cast<int32>( serverRecord._listClosedReason.size() ) );
+        SW_EXPECT_TRUE( serverRecord._listClosedReason[0] == StreamCloseReason::SecurityFailure );
+    }
 }
 
 SW_TEST_FILE_END()

@@ -85,7 +85,9 @@ namespace sw
         REFLECT_BODY( DevReflect );
         explicit StreamFrameDecoder( int32 maxBodySize = StreamFrameView::kDefaultMaxFrameSize );
 
-        void                            append( const uint8* pData, int32 size );
+        void append( const uint8* pData, int32 size );
+        /** @brief 받은 바이트를 바로 풀어 붙일 버퍼입니다(`StreamPeer::readReceived` 의 출력). 뒤에 붙이기만 합니다. `append` 처럼 꺼낸 프레임의 몸을 무효로 만듭니다. */
+        SecretBuffer&                   prepareAppend() { return _bytes.prepareAppend(); }
         [[nodiscard]] StreamParseResult next( StreamFrameView& outFrame );
 
     private:

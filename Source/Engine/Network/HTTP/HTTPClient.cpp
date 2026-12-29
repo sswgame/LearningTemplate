@@ -365,7 +365,7 @@ namespace sw
         if ( state == StreamParseResult::NeedMore )
             return;
         finishHTTP1Locked( session, state == StreamParseResult::Failed ? session._parser.getFailureText().c_str() : nullptr );
-        _transport->close( session.getHandle(), StreamCloseMode::Graceful );
+        closeFinishedLocked( session );
     }
 
     void HTTPClient::finishHTTP1Locked( Session& session, const utf8* pFailure )
@@ -459,6 +459,12 @@ namespace sw
         session._listWaiting.clear();
         collectLocked( session );
         session._mapDeadline.clear();
+    }
+
+    void HTTPClient::closeFinishedLocked( Session& session )
+    {
+        (void)session._link->sendCloseNotify( *_transport.get() ); // 싣지 못하면 상대가 먼저 닫은 연결이다 — 닫기는 같다
+        _transport->close( session.getHandle(), StreamCloseMode::Graceful );
     }
 
     void HTTPClient::removeSessionLocked( uint64 sessionID )
@@ -644,7 +650,7 @@ namespace sw
         if ( pSession == nullptr )
             return;
         pSession->_state = SessionState::Handshaking;
-        if ( pSession->_link->flushHandshake( *_transport.get() ) == false )
+        if ( IStreamTransport::isQueued( pSession->_link->flushHandshake( *_transport.get() ) ) == false )
         {
             failSessionLocked( *pSession, "could not start the TLS handshake" );
             _transport->close( handle, StreamCloseMode::Abort );
@@ -663,7 +669,7 @@ namespace sw
             return;
         Session& session = *pSession;
         session._plainBytes.secureZero();
-        if ( session._link->readReceived( *_transport.get(), pData, size, session._plainBytes ) == false )
+        if ( session._link->readReceived( *_transport.get(), pData, size, session._plainBytes ) != StreamPeerReadResult::Read )
         {
             failSessionLocked( session, session._link->getFailureText() );
             _transport->close( handle, StreamCloseMode::Abort );
@@ -695,7 +701,7 @@ namespace sw
         {
             session._bAccepting = SW_FALSE; // 새 요청은 새 연결로 간다
             if ( session._connection->getActiveCount() == 0 )
-                _transport->close( handle, StreamCloseMode::Graceful );
+                closeFinishedLocked( session );
         }
     }
 
