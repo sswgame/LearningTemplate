@@ -11670,7 +11670,7 @@
     "kMaterialFolder": "ModelImporter::makeImportedFormatFolder — 산출물 접미사로 묻는다. 폴더 이름은 `AssetIdentity.json` 의 `_listFormatFolder` 한 곳에 있다",
     "kArrFormatFolder": "AssetImportedFolder::_listFormatFolder — 형식 폴더와 접미사는 `AssetIdentity.json` 한 곳에 적는다",
     "cpuPause": "ThreadUtil::pauseCPU — 헤더의 주인 없는 자유 함수를 두지 않는다(지금 스레드를 다루는 정적 묶음이 이미 있다)",
-    "getSpinLockOwnerToken": "SpinLock::getOwnerToken(비공개) — 주인 형식의 멤버로 둔다",
+    "getSpinLockOwnerToken": "spin_lock::getOwnerToken(비공개) — 주인 형식의 멤버로 둔다",
     "sw_delete": "Memory::destroy — 전역 자유 함수를 두지 않는다(할당 · 해제의 주인은 Memory)",
     "sw_new_array_func": "Memory::createArray — 전역 자유 함수를 두지 않는다",
     "sw_delete_array_func": "Memory::destroyArray(원소 수를 안다) · Memory::freeArrayBlock(make_unique<T[]> 의 배열) — 전역 자유 함수를 두지 않는다",
