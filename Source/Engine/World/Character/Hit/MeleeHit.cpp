@@ -10,6 +10,7 @@
 #include "Engine/World/Character/Hit/CharacterHitResult.h"
 #include "Engine/World/Character/Hit/MeleeSweepHistory.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
+#include "Engine/World/Object/GameObject/GameObjectEvents.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Physics/Smoke/SmokeHoleQueueSubsystem.h"
 

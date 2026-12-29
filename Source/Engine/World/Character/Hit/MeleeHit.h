@@ -17,7 +17,7 @@
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/World/Character/Hit/CharacterHitResult.h"
-#include "Engine/World/Object/Component/Component.h"
+#include "Engine/World/Object/GameObject/GameObjectEvents.h"
 
 #include "Foundation/Base/GameObjectHandle.h"
 #include "Foundation/Reflection/ReflectionEnumMacros.h"

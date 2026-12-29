@@ -1,6 +1,6 @@
 /**
  * @file GameObjectEvents.h
- * @brief 오브젝트 하나에 오는 사건(겹침 · 접촉 · 맞음 · 애니메이션 알림)을 듣는 쪽이 구독하는 멀티캐스트 델리게이트 묶음입니다.
+ * @brief 오브젝트 하나에 오는 사건(겹침 · 접촉 · 맞음 · 애니메이션 알림)의 정보와, 듣는 쪽이 구독하는 멀티캐스트 델리게이트 묶음입니다.
  * @details 듣는 컴포넌트가 등록 자리(`onRegister`)에서 `GameObjectEvents::listen` 으로 구독하고 `Subscription` 을 멤버로 든다 — 컴포넌트가 사라지면 풀린다.
  *          묶음은 첫 구독 때 오브젝트에 한 번 할당한다. 듣는 쪽이 없는 오브젝트는 포인터 하나(8 B)뿐이고 사건은 그 포인터만 보고 끝난다.
  *          언리얼 액터 델리게이트(`OnActorBeginOverlap` · `OnActorHit` · `OnTakeAnyDamage`)와 같은 자리다 — 유니티처럼 모든 컴포넌트에 가상 호출을 훑지 않는다.
@@ -11,10 +11,15 @@
 #include "Core/Base/Macros.h"
 #include "Core/Base/PassKey.h"
 #include "Core/Base/StdHeaders.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/span.h"
 #include "Core/Delegate/Delegate.h"
 #include "Core/Delegate/Subscription.h"
+#include "Core/Math/Math.h"
+#include "Core/String/Name/hashed_string.h"
 
+#include "Engine/Base/EngineConstants.h"
+#include "Engine/Base/PhysicsHandle.h"
 #include "Engine/World/Object/Component/Component.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 
@@ -24,6 +29,85 @@ namespace sw
 {
     class SkeletalMeshComponent;
     class TagContainer;
+
+    /**
+     * @struct OverlapInfo
+     * @brief 겹침 시작과 끝 이벤트 하나의 정보입니다. 상대 오브젝트, 어느 콜라이더끼리 겹쳤는지(트리거 여부), 닿은 시점을 담습니다(언리얼 `OnComponentBeginOverlap` 의 인자).
+     * @details 겹침은 오브젝트 쌍마다 한 번이다(`PhysicsOverlapTracker`: 몸이 여럿인 상대도 진입 한 번, 마지막 몸이 나갈 때 이탈 한 번). 다만 트리거 여부는 따로 센다.
+     *          오브젝트 하나에 막는 콜라이더와 트리거(감지 범위)가 함께 있으면 같은 상대에게서 이벤트 둘이 올 수 있으므로, 받는 쪽은 트리거 여부로 구분한다.
+     *          예를 들어 투사체는 상대의 트리거에 막히지도 피해를 주지도 않는다. 바디 칸은 그 쌍에서 마지막으로 알린 바디다.
+     */
+    struct OverlapInfo
+    {
+        GameObject*            _pOther{ nullptr };       ///< 상대 오브젝트. 끝 이벤트에서 상대가 이미 사라졌으면 nullptr
+        PhysicsBodyHandle      _selfBody{};              ///< 이 오브젝트 쪽 바디다(트리거 · 2D 콜라이더의 센서). 히트 존이나 래그돌 뼈를 구분한다
+        PhysicsBodyHandle      _otherBody{};             ///< 강체 물리의 트리거면 상대 쪽 바디
+        float32                _hitFraction{ 1.0f };     ///< 이번 물리 step 안에서 닿은 시점(0..1)이다. 연속 바디가 쓸려 가며 닿은 시작 이벤트만 1 보다 작다
+        uint8                  _bSelfTrigger        : 1; ///< 이 오브젝트 쪽 콜라이더가 트리거인지
+        uint8                  _bOtherTrigger       : 1; ///< 상대 쪽 콜라이더가 트리거인지
+        uint8                  _bOtherSpawnedInside : 1; ///< 시작 이벤트가 상대의 첫 바디가 든 첫 물리 스텝에서 왔다 — 상대가 이 겹침 안에서 생겼다(스폰 · 로그인 · 불러오기 · 셀 오름). 다시 켜짐 · 바디 다시 짓기 · 순간 이동은 아니다
+        [[maybe_unused]] uint8 _reserved            : 5;
+
+        /** @brief 상대가 없고 막는 콜라이더끼리 겹친 상태로 만듭니다. */
+        OverlapInfo() noexcept
+            : _bSelfTrigger{ SW_FALSE }
+            , _bOtherTrigger{ SW_FALSE }
+            , _bOtherSpawnedInside{ SW_FALSE }
+            , _reserved{ 0 } {}
+    };
+
+    /**
+     * @struct CollisionInfo
+     * @brief 강체 물리의 막는 접촉 하나의 정보입니다(유니티의 `Collision`, 언리얼의 `FHitResult` 에 해당). 2D 접촉은 Z = 0 입니다.
+     * @details 접촉은 바디 쌍마다 발생한다. 래그돌이나 컴파운드처럼 한 오브젝트에 바디가 여럿이면 `_selfBody` 로 어느 바디(뼈, 파편)인지 구분한다.
+     *          `_impulse` 는 충격량의 크기(뉴턴초)다. 시작 이벤트는 부딪힌 충격, 유지 이벤트는 그 스텝의 충격량, 끝 이벤트는 0 이며, 피해, 파괴, 소리 세기에 쓴다.
+     */
+    struct CollisionInfo
+    {
+        GameObject*       _pOther{ nullptr }; ///< 상대 오브젝트. 상대가 오브젝트에 속하지 않거나 사라졌으면 nullptr
+        PhysicsBodyHandle _selfBody{};        ///< 이 오브젝트 쪽 바디
+        PhysicsBodyHandle _otherBody{};       ///< 상대 쪽 바디
+        float3            _point{};           ///< 대표 접촉점(월드)
+        float3            _normal{};          ///< 이 오브젝트에서 상대를 향하는 법선(월드)
+        hashed_string     _otherSurface{};    ///< 닿은 상대 셰이프의 물리 재질 이름(비면 셰이프가 적지 않은 것 — `SurfaceSample::resolveMaterialName` 이 표면 종류로 바꾼다)
+        float32           _impulse{ 0.0f };   ///< 접촉 충격량 크기(뉴턴초)
+        bool              _bIs2D{ false };    ///< 2D 물리 씬의 접촉이면 true
+    };
+
+    /**
+     * @struct HitInfo
+     * @brief 이 오브젝트가 맞았을 때의 정보입니다. 근접 판정(애니메이션 알림의 칼 궤적)이나 무기 레이캐스트가 만듭니다(언리얼의 `FHitResult` 와 `TakeDamage` 인자에 해당).
+     * @details 엔진은 체력을 모른다. 피해(`_damage` × `_damageMultiplier`)를 어떻게 쓸지는 받는 컴포넌트(게임의 체력, 래그돌의 움찔)가 정한다.
+     *          히트 존은 맞은 바디로 고른다(래그돌과 히트박스는 물리 에셋, 강체는 히트 존 속성). 2D 에서 맞으면 Z = 0 이다.
+     *          치명인지는 맞음에 싣지 않는다. 쓰러지게 한 맞음은 따로 치명 사건(`GameObjectEvents::_fatalHitReceived`)으로 한 번 더 온다.
+     */
+    struct HitInfo
+    {
+        GameObject*       _pInstigator{ nullptr };   ///< 때린 오브젝트(없으면 nullptr)
+        PhysicsBodyHandle _body{};                   ///< 맞은 바디
+        hashed_string     _zone{};                   ///< 히트 존 이름(없으면 빈 이름)
+        hashed_string     _type{};                   ///< 때린 것의 이름이다(알림 이름이나 무기 종류)
+        float3            _point{};                  ///< 맞은 점(월드)
+        float3            _normal{};                 ///< 맞은 면의 법선(월드)
+        float3            _direction{};              ///< 때린 방향(월드, 단위)
+        float32           _damage{ 0.0f };           ///< 기본 피해
+        float32           _damageMultiplier{ 1.0f }; ///< 히트 존 배율
+        float32           _impulse{ 0.0f };          ///< 맞은 바디에 줄 충격량 크기(뉴턴초)
+        optional<uint32>  _bodyIndex{};              ///< 래그돌이나 히트박스의 바디 번호(물리 에셋 순서). 없으면 비어 있다
+        bool              _bIs2D{ false };           ///< 2D 물리 씬에서 맞았으면 true
+    };
+
+    /**
+     * @struct AnimationNotifyInfo
+     * @brief 애니메이션 알림이 이 오브젝트의 컴포넌트에 보내는 게임플레이 이벤트입니다(알림 테이블의 `AbilityEvent` 처리기이며, 언리얼 AnimationNotify 의 이벤트에 해당).
+     */
+    struct AnimationNotifyInfo
+    {
+        hashed_string        _notify{};                               ///< 클립의 알림 이름
+        hashed_string        _event{};                                ///< 알림 테이블이 정한 이벤트 이름
+        float32              _weight{ 1.0f };                         ///< 알림을 울린 클립의 블렌딩 가중치
+        AnimationNotifyPhase _phase{ AnimationNotifyPhase::Instant }; ///< 구간 알림이면 시작인지 끝인지 나타낸다
+    };
 
     /** @brief 씬의 일부(스트리밍 셀 · 데이터 레이어 묶음)가 상태를 남기고 내려가며 함께 내려가는 오브젝트들입니다. 알림 동안만 삽니다. */
     REFLECT( DevReflect )

@@ -32,6 +32,8 @@
 
 namespace sw
 {
+    struct AnimationNotifyInfo;
+    struct HitInfo;
     class CharacterAppearanceComponent;
     class GameObjectManager;
     class VFXComponent;

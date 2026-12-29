@@ -53,6 +53,7 @@
 
 namespace sw
 {
+    struct CollisionInfo;
     struct DestructionRandom;
     struct FractureAsset;
     struct WorldOrigin;

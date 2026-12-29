@@ -40,6 +40,7 @@
 
 namespace sw
 {
+    struct HitInfo;
     struct PhysicsAsset;
     struct PhysicsHitZoneDef;
 

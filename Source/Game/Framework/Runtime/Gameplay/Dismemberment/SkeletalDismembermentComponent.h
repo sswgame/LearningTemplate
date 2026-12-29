@@ -36,6 +36,7 @@
 
 namespace sw
 {
+    struct HitInfo;
     class CharacterSurfaceState;
     class SpawnedChildKey;
     class Mesh;

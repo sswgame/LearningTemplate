@@ -13,6 +13,7 @@
 #include "Engine/World/Navigation/Component/NavMeshAgentComponent.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
+#include "Engine/World/Object/GameObject/GameObjectEvents.h"
 #include "Engine/World/Physics/Asset/PhysicsAsset.h"
 #include "Engine/World/Scene/SceneSubsystem.h"
 

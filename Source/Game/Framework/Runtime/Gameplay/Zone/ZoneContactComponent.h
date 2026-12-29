@@ -29,6 +29,7 @@
 
 namespace sw
 {
+    struct CollisionInfo;
     class GameObjectManager;
     struct SurfaceTypeDef;
     struct SurfaceTypeCatalog;

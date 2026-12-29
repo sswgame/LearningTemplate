@@ -23,6 +23,7 @@
 
 namespace sw
 {
+    struct OverlapInfo;
     class OccupantIndex;
 
     /**
