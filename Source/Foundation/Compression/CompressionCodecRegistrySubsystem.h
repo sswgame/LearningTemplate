@@ -68,7 +68,7 @@ namespace sw
         void                shutdownSubsystem() override { _activeSubscription.reset(); }
 
         /**
-         * @brief 코덱을 등록하고 그 구독을 돌려줍니다. 같은 타입이 이미 있으면 교체합니다. 구독이 사라지면 거둡니다(교체된 옛 구독은 지금 등록을 지우지 않는다).
+         * @brief 코덱을 등록하고 그 구독을 돌려줍니다. 같은 타입이 이미 있으면 교체합니다. 구독이 사라지면 거두고 그 종류는 엔진 코덱으로 돌아갑니다(교체된 옛 구독은 지금 등록을 지우지 않는다).
          * @details 레지스트리는 `Engine.dll` 에 있어 모듈보다 오래 산다 — 모듈이 등록한 코덱(vtable 이 모듈에 있다)은 모듈의 객체가 든 구독과 함께 빠진다.
          */
         [[nodiscard]] Subscription registerCodec( unique_ptr<ICompressionCodec> codec );
@@ -89,13 +89,14 @@ namespace sw
         static ActiveSubscription bindActive( CompressionCodecRegistrySubsystem* pRegistry );
 
     private:
-        /** @brief 타입 하나의 지금 등록입니다. */
+        /** @brief `registerCodec` 으로 건 타입 하나의 지금 등록입니다. */
         struct CodecEntry
         {
             shared_ptr<ICompressionCodec> _pCodec;
-            uint64                        _ownerID{ 0 }; ///< 지금 등록의 구독 번호(생성자가 넣은 것은 0 — 구독이 없다)
+            uint64                        _ownerID{ 0 }; ///< 지금 등록의 구독 번호
         };
 
+        const vector<shared_ptr<ICompressionCodec>>               _listEngineCodec; ///< 엔진 코덱. 바뀌지 않아 잠금 없이 읽고, 등록이 없는 종류에 쓴다
         mutable mutex                                             _mutex;
         unordered_map<CompressionCodecType, CodecEntry> _mapCodec SW_GUARDED_BY( _mutex );
         IDAllocator<uint64> _ownerIDAllocator                     SW_GUARDED_BY( _mutex );

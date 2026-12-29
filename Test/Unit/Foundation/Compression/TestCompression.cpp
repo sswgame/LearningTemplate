@@ -556,6 +556,19 @@ SW_TEST_CASE( CompressionTest, FetchedCodecOutlivesReplacementAndRelease )
     SW_EXPECT_EQUAL( static_cast<uint8>( 1 ^ XorTestCodec::kMask ), out[0] );
 }
 
+/**
+ * @brief [CompressionTest] 엔진 코덱의 종류를 덮은 등록이 풀리면 그 종류는 엔진 코덱으로 돌아간다
+ * @details 모듈이 RLE 를 덮었다가 내려간 뒤에도 RLE 로 쓴 스트림 · 팩은 읽혀야 한다. 덮을 때 엔진 코덱을 버리면 그 종류가 통째로 사라진다.
+ */
+SW_TEST_CASE( CompressionTest, ReleasedOverrideRestoresEngineCodec )
+{
+    sw::CompressionCodecRegistrySubsystem registry;
+    sw::Subscription                      overRLE = registry.registerCodec( sw::make_unique<XorTestCodec>( sw::CompressionCodecType::RLE ) );
+    overRLE.reset();
+    const sw::shared_ptr<sw::ICompressionCodec> pRLE = sw::CompressionCodecRegistrySubsystem::findCodec( sw::CompressionCodecType::RLE, &registry );
+    SW_REQUIRE_NOT_NULL( pRLE.get() );
+    SW_EXPECT_EQUAL( sw::string( "RLE" ), sw::string( pRLE->getCodecName() ) );
+}
 
 /**
  * @brief [CompressionTest] `findCodec` 은 준 레지스트리 → 활성 레지스트리를 보고, 둘 다 없으면 내장 코덱으로 대신하지 않고 실패한다

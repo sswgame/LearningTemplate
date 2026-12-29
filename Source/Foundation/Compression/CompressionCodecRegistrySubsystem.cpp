@@ -39,19 +39,25 @@ namespace sw
             SW_LOG_ERROR_ID( "Compression.NoRegistry", "No codec registry is bound - codec %# cannot be looked up", static_cast<uint32>( type ) );
             return nullptr;
         }
-        ScopedLock<mutex> lock{ pRegistry->_mutex };
-        const auto        iter = pRegistry->_mapCodec.find( type );
-        return iter != pRegistry->_mapCodec.end() ? iter->second._pCodec : nullptr;
+        {
+            ScopedLock<mutex> lock{ pRegistry->_mutex };
+            const auto        iter = pRegistry->_mapCodec.find( type );
+            if ( iter != pRegistry->_mapCodec.end() )
+                return iter->second._pCodec;
+        }
+        for ( const shared_ptr<ICompressionCodec>& pCodec : pRegistry->_listEngineCodec )
+        {
+            if ( pCodec->getCodecType() == type )
+                return pCodec;
+        }
+        return nullptr;
     }
 
     CompressionCodecRegistrySubsystem::CompressionCodecRegistrySubsystem()
-        : _mutex{}
+        : _listEngineCodec{ CompressionCodecTypeInfo::makeCodecs() }
+        , _mutex{}
         , _mapCodec{}
     {
-        for ( const shared_ptr<ICompressionCodec>& pCodec : CompressionCodecTypeInfo::makeCodecs() )
-        {
-            _mapCodec[pCodec->getCodecType()] = CodecEntry{ pCodec, 0 };
-        }
     }
 
     CompressionCodecRegistrySubsystem::~CompressionCodecRegistrySubsystem()
