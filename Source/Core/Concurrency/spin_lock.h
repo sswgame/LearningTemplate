@@ -1,32 +1,32 @@
 /**
- * @file SpinLock.h
- * @brief 짧게 돌다가 주소 대기로 잠드는 적응형 잠금입니다(이름은 사용처를 지키려고 그대로 둔다).
+ * @file spin_lock.h
+ * @brief 짧게 돌다가 주소 대기로 잠드는 적응형 잠금입니다.
  */
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/atomic.h"
-#include "Core/Concurrency/ScopedLock.h"
 #include "Core/Concurrency/ThreadRole.h"
+#include "Core/Concurrency/scoped_lock.h"
 
 namespace sw
 {
     // ------------------------------------------------------------------------------
-    // 1) SpinLock — 짧은 구간용 적응형 잠금. 구간이 길고 교착 검출 · 계측이 필요하면 sw::mutex 를 쓴다
+    // 1) spin_lock — 짧은 구간용 적응형 잠금. 구간이 길고 교착 검출 · 계측이 필요하면 sw::mutex 를 쓴다
     //    다툼이 없으면 원자 연산 하나, 있으면 kSpinLimit 번 pauseCPU 로 돌고, 그래도 못 얻으면 Futex 로 잠든다
     // ------------------------------------------------------------------------------
     /**
-     * @class SpinLock
+     * @class spin_lock
      * @brief 32 비트 상태 워드 하나로 된 적응형 잠금입니다. 짧게 돌다가 못 얻으면 그 워드의 주소에서 잠듭니다.
      * @details 순수 스핀(TTAS)이면 쥔 스레드가 선점될 때 기다리는 쪽 전부가 퀀텀 내내 코어를 태운다 — 코어보다 스레드가 많거나
      *          (Android big.LITTLE) 구간 안에서 힙 할당 · 사용자 생성자가 돌면 커진다. 언리얼이 `FCriticalSection` 스핀에서
      *          `UE::FMutex`(짧게 스핀한 뒤 주소 대기로 잠드는 잠금)로 옮긴 것과 같은 선택이다(상태 셋은 Drepper "Futexes Are Tricky" 의 mutex3).
-     *          잠금 계약 분석(`SW_GUARDED_BY( _spinLock )`)이 보는 잠금이다 — 가드는 `ScopedLock<SpinLock>`(`ScopedLock.h`).
+     *          잠금 계약 분석(`SW_GUARDED_BY( _spinLock )`)이 보는 잠금이다 — 가드는 `scoped_lock<spin_lock>`(`scoped_lock.h`).
      *          교착 검출기 · 쥔 잠금 수는 거치지 않는다(다툼 없는 경로가 원자 연산 하나라 알림 비용이 구간보다 크다).
      *          검사 구성은 주인 스레드 값 하나를 적어 두고, 쥔 스레드가 다시 `lock` 하면 다툼 경로에서 멈춘다(그대로 두면 제 자신을 영영 기다린다).
      *          상수 초기화된다(정적 객체 소멸자 안에서도 쓸 수 있다).
      */
-    class SW_CAPABILITY( "SpinLock" ) SpinLock
+    class SW_CAPABILITY( "spin_lock" ) spin_lock
     {
     public:
         /**
@@ -36,14 +36,14 @@ namespace sw
         static constexpr uint32 kSpinLimit = 64;
 
         /** @brief 해제 상태로 둡니다. */
-        SpinLock() = default;
+        spin_lock() = default;
         /** @brief 잠금이 풀린 상태에서 파괴해야 합니다. */
-        ~SpinLock() = default;
+        ~spin_lock() = default;
 
         /** @brief 복사를 금지합니다. */
-        SpinLock( const SpinLock& ) = delete;
+        spin_lock( const spin_lock& ) = delete;
         /** @brief 복사 대입을 금지합니다. */
-        SpinLock& operator=( const SpinLock& ) = delete;
+        spin_lock& operator=( const spin_lock& ) = delete;
 
         // 잠금 자신의 구현은 원자 변수를 다루므로 분석하지 않는다(SW_NO_THREAD_SAFETY_ANALYSIS).
         /** @brief 락을 얻을 때까지 기다립니다. 짧게 돌고, 그래도 못 얻으면 잠듭니다. */
@@ -91,14 +91,14 @@ namespace sw
 #endif
 
     private:
-        // 다툼 경로 둘은 SpinLock.cpp 에 둔다. 다툼 없는 잠금 · 풀기는 인라인 그대로이고, 이 헤더를 읽는 TU 는 `Futex.h` 를 읽지 않는다(언리얼 `FMutex::LockSlow` · `WakeWaitingThread` 와 같은 자리).
+        // 다툼 경로 둘은 spin_lock.cpp 에 둔다. 다툼 없는 잠금 · 풀기는 인라인 그대로이고, 이 헤더를 읽는 TU 는 `Futex.h` 를 읽지 않는다(언리얼 `FMutex::LockSlow` · `WakeWaitingThread` 와 같은 자리).
         /** @brief 다툼이 있을 때의 경로입니다. 풀리기를 짧게 기다렸다가, 그래도 쥔 쪽이 있으면 "잠든 대기자 있음" 으로 바꾸고 잠듭니다. */
         SW_API void lockSlow() SW_NO_THREAD_SAFETY_ANALYSIS;
         /** @brief 잠든 대기자 하나를 깨웁니다. `unlock` 이 "잠든 대기자 있음" 을 풀었을 때만 부릅니다. */
         SW_API void wakeSleeper();
 
 #if defined( SW_DO_CHECKS )
-        /** @brief 주인으로 적는 이 스레드의 값입니다. 산 스레드마다 다르다(Engine 이미지의 `SpinLock.cpp` 하나에 있다 — 헤더 `thread_local` 은 DLL 마다 따로 생긴다). */
+        /** @brief 주인으로 적는 이 스레드의 값입니다. 산 스레드마다 다르다(Engine 이미지의 `spin_lock.cpp` 하나에 있다 — 헤더 `thread_local` 은 DLL 마다 따로 생긴다). */
         [[nodiscard]] SW_API static const void* getOwnerToken() noexcept;
 #endif
 

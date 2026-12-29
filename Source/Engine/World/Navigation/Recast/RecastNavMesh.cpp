@@ -651,7 +651,7 @@ namespace sw
         }
         _arrQuery.reset();
         _querySlotCount = 0;
-        ScopedLock<mutex> lock{ _sharedQueryMutex };
+        scoped_lock<mutex> lock{ _sharedQueryMutex };
         dtFreeNavMeshQuery( _pSharedQuery );
         _pSharedQuery = nullptr;
     }

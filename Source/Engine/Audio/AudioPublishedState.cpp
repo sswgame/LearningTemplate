@@ -26,7 +26,7 @@ namespace sw
 
     void AudioPublishedState::clear()
     {
-        ScopedLock<mutex> lock{ _mutex };
+        scoped_lock<mutex> lock{ _mutex };
         _listPlaying.clear();
         _listBusStatus.clear();
         _listInstanceStatus.clear();
@@ -40,21 +40,21 @@ namespace sw
         // 아직 오디오 스레드가 보지 못한 재생은 살아 있는 것으로 친다.
         if ( playingID.getValue() > _appliedPlayingID.load( std::memory_order_acquire ) )
             return playingID.getValue() < nextPlayingID;
-        ScopedLock<mutex> lock{ _mutex };
+        scoped_lock<mutex> lock{ _mutex };
         return std::binary_search( _listPlaying.begin(), _listPlaying.end(), playingID );
     }
 
     AudioEngineStats AudioPublishedState::getStats() const
     {
-        ScopedLock<mutex> lock{ _mutex };
-        AudioEngineStats  stats        = _stats;
+        scoped_lock<mutex> lock{ _mutex };
+        AudioEngineStats   stats       = _stats;
         stats._droppedSubtitleCueCount = _droppedSubtitleCueCount;
         return stats;
     }
 
     void AudioPublishedState::addSubtitleCue( const AudioSubtitleCue& cue )
     {
-        ScopedLock<mutex> lock{ _mutex };
+        scoped_lock<mutex> lock{ _mutex };
         if ( _listSubtitleCue.size() >= kMaxSubtitleCueCount )
         {
             _listSubtitleCue.erase( _listSubtitleCue.begin() );
@@ -66,25 +66,25 @@ namespace sw
     void AudioPublishedState::takeSubtitleCues( vector<AudioSubtitleCue>& outListCue )
     {
         outListCue.clear();
-        ScopedLock<mutex> lock{ _mutex };
+        scoped_lock<mutex> lock{ _mutex };
         outListCue.swap( _listSubtitleCue );
     }
 
     AudioMusicStatus AudioPublishedState::getMusicStatus() const
     {
-        ScopedLock<mutex> lock{ _mutex };
+        scoped_lock<mutex> lock{ _mutex };
         return _music;
     }
 
     void AudioPublishedState::getBusStatuses( vector<AudioBusStatus>& outListStatus ) const
     {
-        ScopedLock<mutex> lock{ _mutex };
+        scoped_lock<mutex> lock{ _mutex };
         outListStatus = _listBusStatus;
     }
 
     void AudioPublishedState::getInstanceStatuses( vector<AudioInstanceStatus>& outListStatus ) const
     {
-        ScopedLock<mutex> lock{ _mutex };
+        scoped_lock<mutex> lock{ _mutex };
         outListStatus = _listInstanceStatus;
     }
 } // namespace sw

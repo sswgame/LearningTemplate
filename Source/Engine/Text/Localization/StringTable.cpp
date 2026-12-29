@@ -11,8 +11,8 @@ namespace sw
 {
     const utf8* LocalizedTextArena::store( string_view text )
     {
-        ScopedLock<mutex> lock{ _mutex };
-        const auto        it = _uniqueContent.find( text );
+        scoped_lock<mutex> lock{ _mutex };
+        const auto         it = _uniqueContent.find( text );
         if ( it != _uniqueContent.end() )
             return it->data();
 
@@ -69,8 +69,8 @@ namespace sw
     const utf8* StringTable::findByHash( uint64 keyHash ) const
     {
         // 가리키는 문자열은 `LocalizedTextArena` 에 있어 테이블이 바뀌어도 사라지지 않는다. 락을 놓은 뒤 가지고 있어도 된다.
-        ScopedSharedLock<shared_mutex> lock{ _mutex };
-        const auto                     iter = _mapTable.find( keyHash );
+        shared_lock<shared_mutex> lock{ _mutex };
+        const auto                iter = _mapTable.find( keyHash );
         if ( iter != _mapTable.end() )
             return iter->second;
         return nullptr;
@@ -78,26 +78,26 @@ namespace sw
 
     void StringTable::setStringByHash( uint64 keyHash, string_view value )
     {
-        const utf8* const        pStored = _arena.store( value );
-        UniqueLock<shared_mutex> lock{ _mutex };
+        const utf8* const         pStored = _arena.store( value );
+        unique_lock<shared_mutex> lock{ _mutex };
         _mapTable[keyHash] = pStored;
     }
 
     void StringTable::clear()
     {
-        UniqueLock<shared_mutex> lock{ _mutex };
+        unique_lock<shared_mutex> lock{ _mutex };
         _mapTable.clear();
     }
 
     size_t StringTable::size() const
     {
-        ScopedSharedLock<shared_mutex> lock{ _mutex };
+        shared_lock<shared_mutex> lock{ _mutex };
         return _mapTable.size();
     }
 
     bool StringTable::empty() const
     {
-        ScopedSharedLock<shared_mutex> lock{ _mutex };
+        shared_lock<shared_mutex> lock{ _mutex };
         return _mapTable.empty();
     }
 } // namespace sw

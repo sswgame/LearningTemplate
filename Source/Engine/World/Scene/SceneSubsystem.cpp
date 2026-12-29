@@ -283,7 +283,7 @@ namespace sw
         _asyncLoad->_bReady.store( false, std::memory_order_release );
         _asyncLoad->_bAccepting.store( true, std::memory_order_release );
         {
-            ScopedLock<mutex> lock{ _asyncLoad->_mutex };
+            scoped_lock<mutex> lock{ _asyncLoad->_mutex };
             _asyncLoad->_scene.reset();
         }
         _bLoadInFlight = false;
@@ -673,7 +673,7 @@ namespace sw
     {
         vector<string> listAsset;
         {
-            ScopedLock<mutex> lock{ _asyncLoad->_mutex };
+            scoped_lock<mutex> lock{ _asyncLoad->_mutex };
             listAsset.swap( _asyncLoad->_listPreloadAsset );
         }
         if ( _queuedPath.empty() ) // 다른 씬이 대기열에 들었으면 이 결과를 버린다
@@ -844,7 +844,7 @@ namespace sw
             newScene->collectPreloadAssetPaths( listPreloadAsset );
         }
         {
-            ScopedLock<mutex> lock{ loadState->_mutex };
+            scoped_lock<mutex> lock{ loadState->_mutex };
             loadState->_scene            = std::move( newScene );
             loadState->_listPreloadAsset = std::move( listPreloadAsset );
         }
@@ -897,7 +897,7 @@ namespace sw
         requestStop();
         wait( "SceneSubsystem::suspendPendingLoad" );
         {
-            ScopedLock<mutex> lock{ _asyncLoad->_mutex };
+            scoped_lock<mutex> lock{ _asyncLoad->_mutex };
             _asyncLoad->_scene.reset(); // 내릴 모듈의 컴포넌트로 지은 씬이다 — 코드가 있는 지금 없앤다
         }
         _asyncLoad->_bAccepting.store( true, std::memory_order_release );
@@ -938,7 +938,7 @@ namespace sw
         _chunkWaitPath.clear(); // 기다리던 씬의 약속은 아래에서 비운다
         discardQueuedRequest();
 
-        ScopedLock<mutex> lock{ _asyncLoad->_mutex };
+        scoped_lock<mutex> lock{ _asyncLoad->_mutex };
         _asyncLoad->_scene.reset();
         _asyncLoad->_bReady.store( false, std::memory_order_release );
         _asyncLoad->_bAccepting.store( true, std::memory_order_release );
@@ -1145,7 +1145,7 @@ namespace sw
 
         unique_ptr<Scene> pendingScene;
         {
-            ScopedLock<mutex> lock{ _asyncLoad->_mutex };
+            scoped_lock<mutex> lock{ _asyncLoad->_mutex };
             pendingScene = std::move( _asyncLoad->_scene );
         }
         _asyncLoad->_bReady.store( false, std::memory_order_release );
@@ -1223,7 +1223,7 @@ namespace sw
         const bool bTypeTableChanged = getServices()._pTypeRegistry != nullptr && _asyncLoad->_typeTableGeneration != getServices()._pTypeRegistry->getGeneration();
         Scene*     pScene{ nullptr };
         {
-            ScopedLock<mutex> lock{ _asyncLoad->_mutex }; // 워커는 끝났다(`_bReady`) — 칸만 읽고 훅은 잠금 밖에서 부른다
+            scoped_lock<mutex> lock{ _asyncLoad->_mutex }; // 워커는 끝났다(`_bReady`) — 칸만 읽고 훅은 잠금 밖에서 부른다
             pScene = _asyncLoad->_scene.get();
         }
         const bool bDiscard = pScene == nullptr || bTypeTableChanged || ( _queuedPath.empty() == false && PathUtil::isSameAssetID( pScene->getSourcePath(), _queuedPath ) == false );

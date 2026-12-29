@@ -216,7 +216,7 @@ namespace sw
             visitor( nullptr );
             return;
         }
-        const D3D11ImmediateContext::ScopedLock context = _immediateContext.lock();
+        const D3D11ImmediateContext::scoped_lock context = _immediateContext.lock();
         visitor( context.get() );
         _nativeContextSerial.fetch_add( 1u ); // 바깥 코드가 상수 버퍼 슬롯을 바꿨을 수 있다 — 렌더 스레드의 그림자가 다음 바인딩에서 버린다
     }
@@ -366,7 +366,7 @@ namespace sw
         {
             if ( attempt != 0 )
             {
-                const D3D11ImmediateContext::ScopedLock context = _immediateContext.lock();
+                const D3D11ImmediateContext::scoped_lock context = _immediateContext.lock();
                 retireFinishedTransfers( context );
             }
             uint64 reservedBytes{ 0 };
@@ -423,8 +423,8 @@ namespace sw
         staging.attachTexture( std::move( stagingTexture ), uploadBytes );
 
         // 잠금 안에서는 GPU 복사 명령과 끝을 알리는 쿼리만 낸다. 시리얼은 같은 잠금 안에서 매긴다(계약 5).
-        const D3D11ImmediateContext::ScopedLock context = _immediateContext.lock();
-        Microsoft::WRL::ComPtr<ID3D11Query>     query   = allocateTransferQuery( context );
+        const D3D11ImmediateContext::scoped_lock context = _immediateContext.lock();
+        Microsoft::WRL::ComPtr<ID3D11Query>      query   = allocateTransferQuery( context );
         if ( query == nullptr )
             return RHITransferSubmit::makeRejected();
         for ( UINT mip = 0; mip < mipCount; ++mip )
@@ -622,7 +622,7 @@ namespace sw
                 SW_LOG_ERROR_ID( "D3D11.NoConstantBufferSlices", "D3D11.1 ConstantBufferOffsetting / ConstantBufferPartialUpdate are not supported - the DX11 backend does not start" );
                 return false;
             }
-            const D3D11ImmediateContext::ScopedLock context = _immediateContext.lock();
+            const D3D11ImmediateContext::scoped_lock context = _immediateContext.lock();
             if ( D3DInfoQueueUtil::isHrSuccess( context->QueryInterface( IID_PPV_ARGS( _immediateContext1.GetAddressOf() ) ), "QueryInterface (immediate ID3D11DeviceContext1)" ) == false )
                 return false;
         }
@@ -662,7 +662,7 @@ namespace sw
                     return false;
                 }
             }
-            const D3D11ImmediateContext::ScopedLock context = _immediateContext.lock();
+            const D3D11ImmediateContext::scoped_lock context = _immediateContext.lock();
             bindStaticSamplers( context.get() );
         }
 
@@ -685,7 +685,7 @@ namespace sw
         _gpuTextures.clear();
         _gpuBuffers.clear();
         {
-            UniqueLock<RHIBindlessMutex> lock{ _bindless._mutex };
+            unique_lock<RHIBindlessMutex> lock{ _bindless._mutex };
             _bindless._buffer.clear();
             _bindless._texture.clear();
             _bindless._uav.clear();
@@ -736,7 +736,7 @@ namespace sw
         // 컨텍스트에 걸린 백버퍼 바인딩을 먼저 푼다 — 남아 있으면 스왑체인이 그 참조 때문에 창보다 오래 산다.
         if ( _immediateContext.isValid() )
         {
-            const D3D11ImmediateContext::ScopedLock context = _immediateContext.lock();
+            const D3D11ImmediateContext::scoped_lock context = _immediateContext.lock();
             clearImmediateState( context );
         }
         _windowSwapChains.remove( static_cast<D3D11RHISwapChain&>( swapChain ) );
@@ -783,7 +783,7 @@ namespace sw
         { liveList.releaseRecordedState(); } );
         if ( _immediateContext.isValid() )
         {
-            const D3D11ImmediateContext::ScopedLock context = _immediateContext.lock();
+            const D3D11ImmediateContext::scoped_lock context = _immediateContext.lock();
             clearImmediateState( context );
             context->Flush();
         }
@@ -825,7 +825,7 @@ namespace sw
             markDeviceLost( pStage, hr );
     }
 
-    bool D3D11RHIDevice::pollEventQuery( const D3D11ImmediateContext::ScopedLock& context, ID3D11Query* pQuery, UINT getDataFlags )
+    bool D3D11RHIDevice::pollEventQuery( const D3D11ImmediateContext::scoped_lock& context, ID3D11Query* pQuery, UINT getDataFlags )
     {
         BOOL          bDone = FALSE;
         const HRESULT hr    = context->GetData( pQuery, &bDone, sizeof( bDone ), getDataFlags );
@@ -838,7 +838,7 @@ namespace sw
         return hr != S_FALSE && bDone != FALSE;
     }
 
-    bool D3D11RHIDevice::waitForEventQuery( const D3D11ImmediateContext::ScopedLock& context, ID3D11Query* pQuery, const utf8* pWhat )
+    bool D3D11RHIDevice::waitForEventQuery( const D3D11ImmediateContext::scoped_lock& context, ID3D11Query* pQuery, const utf8* pWhat )
     {
         // D3D11 쿼리에는 시한을 주는 대기가 없다 — GetData 를 한 번 묻고 양보하는 것이 한 조각이다.
         return waitForGPU( pWhat, [this, &context, pQuery]( Duration /*slice*/ )
@@ -864,7 +864,7 @@ namespace sw
             return false;
 
         // 주파수는 렌더 스레드의 `collectTimestampsForSlot` 이 같은 가드 안에서 쓴다.
-        const D3D11ImmediateContext::ScopedLock context = _immediateContext.lock();
+        const D3D11ImmediateContext::scoped_lock context = _immediateContext.lock();
         if ( _lastTimestampFrequency == 0 )
             return false;
         if ( _clockQuery == nullptr )
@@ -938,7 +938,7 @@ namespace sw
         if ( bNoTimestampFrameToRead )
             return;
 
-        const D3D11ImmediateContext::ScopedLock context = _immediateContext.lock();
+        const D3D11ImmediateContext::scoped_lock context = _immediateContext.lock();
         // GetData 는 즉시 컨텍스트 전용이다. Deferred Context 에서 End 한 쿼리도 여기서만 읽는다.
         // 이 묶음은 곧 다시 End 하므로 지금 읽지 못하면 영영 잃는다. 한 번만 묻고(DONOTFLUSH) 물러나면 GPU 가 몇 프레임 뒤처진 무거운
         // 그래프(디퍼드 15 패스)에서 프레임 뒤쪽 패스의 칸이 늘 준비 전이라 GPU 표에서 Tonemap · Present · Canvas 가 빠졌다. 그래서 묶음마다
@@ -988,7 +988,7 @@ namespace sw
         // 이 묶음은 곧 다시 쓴다. 덮어쓰기 전에 지난 바퀴의 결과를 한 번만 묻는다.
         ensureTimestampResources();
         collectTimestampsForSlot();
-        const D3D11ImmediateContext::ScopedLock context = _immediateContext.lock();
+        const D3D11ImmediateContext::scoped_lock context = _immediateContext.lock();
         // 이 칸을 쓰던 kMaxFrameCountInFlight 앞 프레임이 끝나야 기록을 시작한다(DX12 · Vulkan 과 같은 자리. GL 은 endFrame 의 `retireFrameOnGPU` 에서 기다린다). 프레임 끝에서 기다리면
         // 다음 프레임이 칸별 상수 구간(`EngineConstantRing`)에 NO_OVERWRITE 로 쓸 때 그 구간을 아직 읽는 GPU 프레임이 남는다.
         (void)_frameFenceRing.waitForRecordingSlot( [this, &context]( uint32 slot, uint64 /*busySerial*/ )
@@ -1047,7 +1047,7 @@ namespace sw
             const uint32         ringSlot = _frameFenceRing.getRecordingSlot();
             D3D11TimestampFrame& frame    = _arrTimestampFrame[ringSlot];
             {
-                const D3D11ImmediateContext::ScopedLock context = _immediateContext.lock();
+                const D3D11ImmediateContext::scoped_lock context = _immediateContext.lock();
                 context->End( frame._disjoint.Get() );
             }
             (void)_timestampRing.closeFrame( ringSlot ); // 칸은 `retireFrameOnGPU` 의 제출 표시로 넘어간다
@@ -1095,7 +1095,7 @@ namespace sw
         bool bIdle{ false };
         if ( _immediateContext.isValid() )
         {
-            const D3D11ImmediateContext::ScopedLock context = _immediateContext.lock();
+            const D3D11ImmediateContext::scoped_lock context = _immediateContext.lock();
             // Flush 는 명령을 GPU 로 보낼 뿐 끝나기를 기다리지 않는다. 이벤트 쿼리를 내고 GPU 가 거기를 지날 때까지 묻는다.
             // 기다리지 않으면 아래 해제 큐 콜백(비동기 되읽기의 Map 등)이 GPU 가 끝나기 전에 돌아 "끝난 뒤" 라는 약속이 깨진다.
             // 기다리는 동안 다른 스레드의 즉시 컨텍스트 호출도 멈춘다 — 쿼리 뒤에 새 전송이 끼면 아래 `retireAll` 이 끝나지 않은 전송을 끝났다고 본다.
@@ -1115,7 +1115,7 @@ namespace sw
         if ( _immediateContext.isValid() == false )
             return;
         {
-            const D3D11ImmediateContext::ScopedLock context = _immediateContext.lock();
+            const D3D11ImmediateContext::scoped_lock context = _immediateContext.lock();
             context->End( _arrFrameDoneQuery[_frameFenceRing.getRecordingSlot()].Get() );
             (void)_frameFenceRing.markSubmitted();
 
@@ -1129,7 +1129,7 @@ namespace sw
         releaseCompletedFrames();
     }
 
-    Microsoft::WRL::ComPtr<ID3D11Query> D3D11RHIDevice::allocateTransferQuery( const D3D11ImmediateContext::ScopedLock& /*context*/ )
+    Microsoft::WRL::ComPtr<ID3D11Query> D3D11RHIDevice::allocateTransferQuery( const D3D11ImmediateContext::scoped_lock& /*context*/ )
     {
         // 풀이 이 가드로 지켜진다는 증명으로만 받는다
         if ( _listFreeTransferQuery.empty() == false )
@@ -1149,13 +1149,13 @@ namespace sw
         return query;
     }
 
-    uint64 D3D11RHIDevice::endTransfer( const D3D11ImmediateContext::ScopedLock& context, Microsoft::WRL::ComPtr<ID3D11Query> query, UploadStaging staging )
+    uint64 D3D11RHIDevice::endTransfer( const D3D11ImmediateContext::scoped_lock& context, Microsoft::WRL::ComPtr<ID3D11Query> query, UploadStaging staging )
     {
         context->End( query.Get() );
         return _transferQueue.enqueue( TransferFence{ std::move( query ), std::move( staging ) } );
     }
 
-    void D3D11RHIDevice::retireFinishedTransfers( const D3D11ImmediateContext::ScopedLock& context )
+    void D3D11RHIDevice::retireFinishedTransfers( const D3D11ImmediateContext::scoped_lock& context )
     {
         // 플래그 0 으로 묻는다 — 명령을 GPU 로 내보내므로 프레임을 돌리지 않아도 되풀이 폴링이 끝에 이른다.
         // 끝난 항목의 업로드 스테이징은 큐에서 빠질 때 놓이고 예산이 돌아온다.
@@ -1186,7 +1186,7 @@ namespace sw
         return list;
     }
 
-    void D3D11RHIDevice::clearImmediateState( const D3D11ImmediateContext::ScopedLock& context )
+    void D3D11RHIDevice::clearImmediateState( const D3D11ImmediateContext::scoped_lock& context )
     {
         if ( _frameStreamContext != nullptr )
             _frameStreamContext->clearNativeState();
@@ -1208,7 +1208,7 @@ namespace sw
         // DX11 은 스트림을 자를 필요가 없다. 기록 대상(Deferred Context)과 제출 대상(Immediate
         // Context)이 처음부터 분리돼 있어서, 이 호출은 Immediate Context 스트림의 '지금 이 지점'에
         // 그대로 끼워진다. DX12/Vulkan 이 세그먼트를 잘라 얻는 순서 보장을 공짜로 갖는다.
-        const D3D11ImmediateContext::ScopedLock context = _immediateContext.lock();
+        const D3D11ImmediateContext::scoped_lock context = _immediateContext.lock();
         _frameStreamContext->executeNativeCommandList( *pList );
 
         // 남은 차이는 제출 시점뿐이다. Immediate Context 는 커맨드를 모아뒀다가 드라이버가 정한

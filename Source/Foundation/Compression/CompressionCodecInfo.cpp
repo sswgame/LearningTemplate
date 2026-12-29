@@ -3,8 +3,8 @@
 #include "Foundation/Compression/CompressionCodecInfo.h"
 
 #include "Core/Base/expected.h"
-#include "Core/Concurrency/ScopedLock.h"
 #include "Core/Concurrency/mutex.h"
+#include "Core/Concurrency/scoped_lock.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Memory/Memory.h"
@@ -45,7 +45,7 @@ namespace sw
             unique_ptr<TContext> take()
             {
                 {
-                    ScopedLock<mutex> lock{ _mutex };
+                    scoped_lock<mutex> lock{ _mutex };
                     if ( _listIdle.empty() == false )
                     {
                         unique_ptr<TContext> pContext = std::move( _listIdle.back() );
@@ -58,7 +58,7 @@ namespace sw
 
             void release( unique_ptr<TContext> pContext )
             {
-                ScopedLock<mutex> lock{ _mutex };
+                scoped_lock<mutex> lock{ _mutex };
                 _listIdle.push_back( std::move( pContext ) );
             }
 

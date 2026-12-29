@@ -3,7 +3,7 @@
 #include "Foundation/Network/Transport/StreamNetTransport.h"
 
 #include "Core/Base/Duration.h"
-#include "Core/Concurrency/ScopedLock.h"
+#include "Core/Concurrency/scoped_lock.h"
 
 #include "Foundation/Network/NetProtocol.h"
 #include "Foundation/Network/StreamParseResult.h"
@@ -55,7 +55,7 @@ namespace sw
             return false;
         {
             // 깃발은 한 바이트의 비트 칸이라 다른 스레드가 잠금 안에서 쓰는 `_bWakeRequested` 와 같은 바이트다 — 콜백 전이어도 잠금 안에서 쓴다
-            ScopedLock<mutex> lock{ _mutex };
+            scoped_lock<mutex> lock{ _mutex };
             _serverAddress = NetAddress{};
             _bOpen         = SW_TRUE;
         }
@@ -66,7 +66,7 @@ namespace sw
         }
         NetAddress localAddress = bindAddress;
         localAddress._port      = _pStream->getListenPort();
-        ScopedLock<mutex> lock{ _mutex };
+        scoped_lock<mutex> lock{ _mutex };
         _localAddress = localAddress; // 네트워크 스레드가 `getLocalAddress` 로 읽는다
         return true;
     }
@@ -77,7 +77,7 @@ namespace sw
         if ( _pStream == nullptr || server.isValid() == false )
             return false;
         {
-            ScopedLock<mutex> lock{ _mutex }; // `listen` 과 같은 까닭(비트 칸 깃발)
+            scoped_lock<mutex> lock{ _mutex }; // `listen` 과 같은 까닭(비트 칸 깃발)
             _serverAddress = server;
             _bOpen         = SW_TRUE;
         }
@@ -94,13 +94,13 @@ namespace sw
     {
         bool bWasOpen = false;
         {
-            ScopedLock<mutex> lock{ _mutex };
+            scoped_lock<mutex> lock{ _mutex };
             bWasOpen = _bOpen == SW_TRUE;
             _bOpen   = SW_FALSE; // 늦게 온 `send` 가 닫는 동안 다시 걸지 않는다
         }
         if ( bWasOpen )
             _pStream->shutdown(); // 돌아오면 콜백은 더 오지 않는다
-        ScopedLock<mutex> lock{ _mutex };
+        scoped_lock<mutex> lock{ _mutex };
         _bConnecting  = SW_FALSE;
         _localAddress = NetAddress{};
         _mapHandleByAddress.clear();
@@ -117,7 +117,7 @@ namespace sw
         StreamConnectionHandle handle;
         bool                   bReconnect = false;
         {
-            ScopedLock<mutex> lock{ _mutex };
+            scoped_lock<mutex> lock{ _mutex };
             if ( _bOpen == SW_FALSE )
                 return false;
             const auto found = _mapHandleByAddress.find( to );
@@ -141,7 +141,7 @@ namespace sw
 
     bool StreamNetTransport::receive( NetAddress& outFrom, SecretBuffer& outBuffer )
     {
-        ScopedLock<mutex> lock{ _mutex };
+        scoped_lock<mutex> lock{ _mutex };
         if ( _listInbox.empty() )
             return false;
         outFrom   = _listInbox.front()._from;
@@ -155,13 +155,13 @@ namespace sw
 
     NetAddress StreamNetTransport::getLocalAddress() const
     {
-        ScopedLock<mutex> lock{ _mutex };
+        scoped_lock<mutex> lock{ _mutex };
         return _localAddress;
     }
 
     bool StreamNetTransport::waitForReceive( Duration timeout )
     {
-        UniqueLock<mutex> lock{ _mutex };
+        unique_lock<mutex> lock{ _mutex };
         if ( timeout > Duration::zero() )
         {
             _receivedCondition.wait_for( lock, timeout, [this]
@@ -174,7 +174,7 @@ namespace sw
     void StreamNetTransport::wake()
     {
         {
-            ScopedLock<mutex> lock{ _mutex };
+            scoped_lock<mutex> lock{ _mutex };
             _bWakeRequested = SW_TRUE;
         }
         _receivedCondition.notify_all();
@@ -184,8 +184,8 @@ namespace sw
     {
         StreamConnectionHandle handle;
         {
-            ScopedLock<mutex> lock{ _mutex };
-            const auto        found = _mapHandleByAddress.find( remote );
+            scoped_lock<mutex> lock{ _mutex };
+            const auto         found = _mapHandleByAddress.find( remote );
             if ( _serverAddress.isValid() || found == _mapHandleByAddress.end() )
                 return; // 클라이언트가 건 연결에는 기한이 없다. 그 사이 닫힌 연결이면 할 일이 없다
             handle = found->second;
@@ -196,24 +196,24 @@ namespace sw
     void StreamNetTransport::startConnect()
     {
         {
-            ScopedLock<mutex> lock{ _mutex };
+            scoped_lock<mutex> lock{ _mutex };
             if ( _bOpen == SW_FALSE || _bConnecting == SW_TRUE )
                 return;
             _bConnecting = SW_TRUE; // 부르기 전에 켠다 — 열림 · 닫힘이 다른 스레드에서 먼저 올 수 있다
         }
         if ( _pStream->connect( _serverAddress ).isValid() )
             return; // 결과는 onStreamOpened · onStreamClosed 다
-        ScopedLock<mutex> lock{ _mutex };
+        scoped_lock<mutex> lock{ _mutex };
         _bConnecting = SW_FALSE;
     }
 
     void StreamNetTransport::handleOpened( StreamConnectionHandle handle, const NetAddress& remote, StreamOpenOrigin origin )
     {
         // 주소당 상한 · 핸드셰이크 기한은 스트림 전송이 받을 때 이미 쟀다(`StreamTransportDesc`) — 여기까지 온 연결은 받는다.
-        ScopedLock<mutex> lock{ _mutex };
-        const NetAddress& address = origin == StreamOpenOrigin::Accepted ? remote : _serverAddress;
-        shared_ptr<Peer>  peer    = make_shared<Peer>();
-        peer->_address            = address;
+        scoped_lock<mutex> lock{ _mutex };
+        const NetAddress&  address = origin == StreamOpenOrigin::Accepted ? remote : _serverAddress;
+        shared_ptr<Peer>   peer    = make_shared<Peer>();
+        peer->_address             = address;
         _mapPeer.insert( handle, std::move( peer ) );
         _mapHandleByAddress[address] = handle;
     }
@@ -222,7 +222,7 @@ namespace sw
     {
         shared_ptr<Peer> peer;
         {
-            ScopedLock<mutex> lock{ _mutex };
+            scoped_lock<mutex> lock{ _mutex };
             peer = _mapPeer.find( handle );
         }
         if ( peer == nullptr || peer->_bRejected == SW_TRUE )
@@ -245,7 +245,7 @@ namespace sw
             NetReceivedDatagram datagram;
             datagram._buffer.assign( frame._pBody, static_cast<size_t>( frame._bodySize ) );
             datagram._from = peer->_address;
-            ScopedLock<mutex> lock{ _mutex };
+            scoped_lock<mutex> lock{ _mutex };
             // 연결 몫은 서버만 둔다 — 클라이언트는 연결이 하나라 몫이 편지함 전체다(탭이 멈췄다 깨어난 브라우저가 몫에 걸려 버리지 않게)
             const int32 connectionShare = _serverAddress.isValid() ? static_cast<int32>( StreamNetTransportInternal::kMaxInboxPackets ) : StreamNetTransportInternal::kMaxInboxPacketsPerConnection;
             int32&      queuedCount     = _mapInboxCountByAddress[datagram._from];
@@ -268,7 +268,7 @@ namespace sw
     void StreamNetTransport::handleClosed( StreamConnectionHandle handle, StreamCloseReason /*reason*/ )
     {
         // 끊김의 까닭은 엔드포인트의 시간 초과 · 끊김 알림이 말한다
-        ScopedLock<mutex> lock{ _mutex };
+        scoped_lock<mutex> lock{ _mutex };
         _bConnecting                = SW_FALSE; // 클라이언트의 연결은 하나다 — 다음 `send` 가 다시 건다
         const shared_ptr<Peer> peer = _mapPeer.take( handle );
         if ( peer == nullptr )

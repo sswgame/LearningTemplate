@@ -58,7 +58,7 @@ namespace sw
             SW_ASSERT( _thread.joinable() == false && process.isBound() );
             _process = process;
             {
-                ScopedLock<mutex> lock{ _mutex };
+                scoped_lock<mutex> lock{ _mutex };
                 _bAccepting = SW_TRUE;
             }
             _thread = sw::thread( key, pThreadName, &DedicatedWorker::run, this );
@@ -71,7 +71,7 @@ namespace sw
         [[nodiscard]] bool submit( TJob& job )
         {
             {
-                ScopedLock<mutex> lock{ _mutex };
+                scoped_lock<mutex> lock{ _mutex };
                 if ( _bAccepting == SW_FALSE )
                     return false;
                 _listQueuedJob.push_back( QueuedJob{ std::move( job ), Memory::getCurrentMemoryTag() } );
@@ -84,7 +84,7 @@ namespace sw
         void stop()
         {
             {
-                ScopedLock<mutex> lock{ _mutex };
+                scoped_lock<mutex> lock{ _mutex };
                 _bAccepting = SW_FALSE;
             }
             _jobReady.notify_all();
@@ -110,7 +110,7 @@ namespace sw
                 QueuedJob queued;
                 bool      bStopping = false;
                 {
-                    UniqueLock<mutex> lock{ _mutex };
+                    unique_lock<mutex> lock{ _mutex };
                     while ( _listQueuedJob.empty() && _bAccepting == SW_TRUE )
                     {
                         _jobReady.wait( lock );

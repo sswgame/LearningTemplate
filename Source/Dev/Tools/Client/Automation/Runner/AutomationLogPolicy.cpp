@@ -41,14 +41,14 @@ namespace sw
             if ( id.has_value() )
                 listExpectedID.push_back( std::move( *id ) );
         }
-        ScopedLock<mutex> lock{ _mutex };
+        scoped_lock<mutex> lock{ _mutex };
         _listExpectedID = std::move( listExpectedID );
         _listAllowedID  = std::move( listAllowedID );
     }
 
     void AutomationLogPolicy::clear()
     {
-        ScopedLock<mutex> lock{ _mutex };
+        scoped_lock<mutex> lock{ _mutex };
         _listExpectedID.clear();
         _listAllowedID.clear();
     }
@@ -74,9 +74,9 @@ namespace sw
     {
         if ( LogCheck::isCheckedLevel( level ) == false )
             return LogCheckResult::NotChecked;
-        ScopedLock<mutex> lock{ _mutex };
-        const bool        bDeclared = isDeclaredIDLocked( id );
-        const bool        bAllowed  = id.empty() == false && containsID( _listAllowedID, id );
+        scoped_lock<mutex> lock{ _mutex };
+        const bool         bDeclared = isDeclaredIDLocked( id );
+        const bool         bAllowed  = id.empty() == false && containsID( _listAllowedID, id );
         return LogCheck::classify( level, id, bDeclared, bAllowed );
     }
 

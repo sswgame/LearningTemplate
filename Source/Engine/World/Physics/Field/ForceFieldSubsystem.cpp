@@ -104,7 +104,7 @@ namespace sw
         VectorUtil::removeIf( _listImpulse, []( const Impulse& impulse )
         { return impulse._remaining <= 0.0f; } );
         {
-            ScopedLock<SpinLock> lock{ _lock };
+            scoped_lock<spin_lock> lock{ _lock };
             _listImpulse.insert( _listImpulse.end(), _listPendingImpulse.begin(), _listPendingImpulse.end() );
             _listPendingImpulse.clear();
             if ( _bPublishedDirty )
@@ -128,7 +128,7 @@ namespace sw
         _bHasWind       = SW_FALSE;
         _bFieldRestored = SW_FALSE;
         _windTime       = 0.0f;
-        ScopedLock<SpinLock> lock{ _lock };
+        scoped_lock<spin_lock> lock{ _lock };
         _mapPublished.clear();
         _listPendingImpulse.clear();
         _bPublishedDirty = false;
@@ -144,7 +144,7 @@ namespace sw
         {
             impulse._field._center = impulse._field._center + delta;
         }
-        ScopedLock<SpinLock> lock{ _lock };
+        scoped_lock<spin_lock> lock{ _lock };
         for ( auto& [ownerID, listOwnerForce] : _mapPublished )
         {
             for ( shadermath::VFXForceField& field : listOwnerForce )
@@ -164,7 +164,7 @@ namespace sw
         state._windTime    = _windTime;
         state._listImpulse = _listImpulse;
         {
-            ScopedLock<SpinLock> lock{ _lock };
+            scoped_lock<spin_lock> lock{ _lock };
             state._listImpulse.insert( state._listImpulse.end(), _listPendingImpulse.begin(), _listPendingImpulse.end() );
             if ( _bPublishedDirty )
                 flattenPublished( state._listForce );
@@ -188,7 +188,7 @@ namespace sw
         _listForce      = std::move( state._listForce );
         _listImpulse    = std::move( state._listImpulse );
         _bFieldRestored = SW_TRUE;
-        ScopedLock<SpinLock> lock{ _lock };
+        scoped_lock<spin_lock> lock{ _lock };
         _listPendingImpulse.clear();
         _bPublishedDirty = false;
         return true;
@@ -205,7 +205,7 @@ namespace sw
 
     void ForceFieldSubsystem::publishFieldList( uint64 ownerID, vector<shadermath::VFXForceField> listForce )
     {
-        ScopedLock<SpinLock> lock{ _lock };
+        scoped_lock<spin_lock> lock{ _lock };
         if ( listForce.empty() )
         {
             _bPublishedDirty = _mapPublished.erase( ownerID ) > 0 || _bPublishedDirty;
@@ -231,7 +231,7 @@ namespace sw
         impulse._remaining         = kImpulseDuration.toSecondsFloat32();
         impulse._share             = 0.0f; // 몫은 다음 `update` 가 준다
         impulse._bPushBodies       = bPushBodies;
-        ScopedLock<SpinLock> lock{ _lock };
+        scoped_lock<spin_lock> lock{ _lock };
         _listPendingImpulse.push_back( impulse );
     }
 

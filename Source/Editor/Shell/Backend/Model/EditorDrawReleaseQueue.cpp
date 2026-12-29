@@ -22,13 +22,13 @@ namespace sw::editor
         if ( releaseDelegate.isBound() == false )
             return;
 
-        ScopedLock<mutex> lock{ _mutex };
+        scoped_lock<mutex> lock{ _mutex };
         _listEntry.push( std::move( releaseDelegate ), _lastPublishedSequence + 1 );
     }
 
     void EditorDrawReleaseQueue::markSnapshotPublished( uint64 snapshotSequence )
     {
-        ScopedLock<mutex> lock{ _mutex };
+        scoped_lock<mutex> lock{ _mutex };
         _lastPublishedSequence = MathUtil::max( _lastPublishedSequence, snapshotSequence );
     }
 
@@ -39,7 +39,7 @@ namespace sw::editor
 
         vector<RHIResourceReleaseDelegate> listReady;
         {
-            UniqueLock<mutex> lock{ _mutex };
+            unique_lock<mutex> lock{ _mutex };
             _listEntry.extractReadyReserving( lock, renderedSnapshotSequence, listReady );
         }
 
@@ -54,7 +54,7 @@ namespace sw::editor
     {
         RetireList<RHIResourceReleaseDelegate> listFlush;
         {
-            ScopedLock<mutex> lock{ _mutex };
+            scoped_lock<mutex> lock{ _mutex };
             listFlush.swap( _listEntry );
         }
 

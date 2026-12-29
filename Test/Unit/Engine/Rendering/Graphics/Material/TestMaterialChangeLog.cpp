@@ -2,7 +2,7 @@
 #include "pch.h"
 
 #include "Core/Algorithm/VectorUtil.h"
-#include "Core/Concurrency/ScopedLock.h"
+#include "Core/Concurrency/scoped_lock.h"
 
 #include "Engine/Rendering/Graphics/Material/MaterialChangeLog.h"
 
@@ -23,7 +23,7 @@ namespace
 
         static uint32 getTrackedCount( const MaterialPendingLoadTracker& self )
         {
-            ScopedLock<SpinLock> guard( const_cast<SpinLock&>( test::ReflectedFieldRead::readReference<SpinLock>( self, kLockField ) ) );
+            scoped_lock<spin_lock> guard( const_cast<spin_lock&>( test::ReflectedFieldRead::readReference<spin_lock>( self, kLockField ) ) );
             return static_cast<uint32>( test::ReflectedFieldRead::readReference<vector<MaterialPendingLoadTracker::Entry>>( self, kListEntryField ).size() );
         }
     };

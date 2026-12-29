@@ -187,7 +187,7 @@ namespace sw::editor
 
     bool EditorUICaptureSubsystem::isWritingFiles() const
     {
-        const ScopedLock<mutex> lock{ _resultMutex };
+        const scoped_lock<mutex> lock{ _resultMutex };
         return _listWriteReady.empty() == false || _pWritesInFlight->load() > 0;
     }
 
@@ -195,7 +195,7 @@ namespace sw::editor
     {
         vector<EditorUICaptureWrite> listWrite;
         {
-            const ScopedLock<mutex> lock{ _resultMutex };
+            const scoped_lock<mutex> lock{ _resultMutex };
             listWrite.swap( _listWriteReady );
             (void)_pWritesInFlight->fetch_add( static_cast<uint32>( listWrite.size() ) ); // 목록에서 빼는 것과 같은 잠금 안에서 세어 `isWritingFiles` 가 사이를 놓치지 않는다
         }
@@ -250,7 +250,7 @@ namespace sw::editor
 
     bool EditorUICaptureSubsystem::tryGetResult( uint32 ticket, EditorUICaptureResult& outResult ) const
     {
-        const ScopedLock<mutex> lock{ _resultMutex };
+        const scoped_lock<mutex> lock{ _resultMutex };
         for ( const EditorUICaptureResult& result : _listResult )
         {
             if ( result._job._ticket == ticket )
@@ -313,7 +313,7 @@ namespace sw::editor
             write._pMagentaFraction  = AutomationDeferredValue::create();
             result._pMagentaFraction = write._pMagentaFraction;
             result._bCaptured        = SW_TRUE;
-            const ScopedLock<mutex> lock{ _resultMutex };
+            const scoped_lock<mutex> lock{ _resultMutex };
             _listWriteReady.push_back( std::move( write ) );
         }
         else
@@ -346,7 +346,7 @@ namespace sw::editor
         // 읽지 못한 시작 인자 건은 여기가 끝이다 — `-gv_screenshotQuit` 이 이 알림으로 앱을 끝낸다(렌더 스레드 안에서 부른다). 읽은 건은 워커가 파일을 쓴 뒤 알린다.
         if ( result._job._bFromStartupArgument && result._bCaptured == SW_FALSE )
             EditorUICaptureSubsystemInternal::reportStartupCaptureFailed();
-        const ScopedLock<mutex> lock{ _resultMutex };
+        const scoped_lock<mutex> lock{ _resultMutex };
         if ( _listResult.size() >= EditorUICaptureSubsystemInternal::kMaxResultCount )
             _listResult.erase( _listResult.begin() );
         _listResult.push_back( result );

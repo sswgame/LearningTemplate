@@ -11,7 +11,7 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
-#include "Core/Concurrency/SpinLock.h"
+#include "Core/Concurrency/spin_lock.h"
 #include "Core/Container/vector.h"
 
 namespace sw
@@ -53,7 +53,7 @@ namespace sw
         void   push( uint32 slot, uint8 consumerMask );
 
     private:
-        SpinLock      _sharedLock;
+        spin_lock     _sharedLock;
         ConsumerQueue _arrQueue[kMaxConsumerCount];
     };
 

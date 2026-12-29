@@ -104,9 +104,9 @@ namespace sw
             static void addLoadTags( AssetComposition::State& state, unordered_map<string, vector<string>> AssetComposition::State::* pMapTag, const uint64 readGeneration,
                                      const string_view assetID, const vector<string>& listLoadTag )
             {
-                const string      key{ assetID };
-                ScopedLock<mutex> lock{ state._mutex };
-                vector<string>&   listTag = ( state.*pMapTag )[key];
+                const string       key{ assetID };
+                scoped_lock<mutex> lock{ state._mutex };
+                vector<string>&    listTag = ( state.*pMapTag )[key];
                 for ( const string& tag : listLoadTag )
                 {
                     VectorUtil::addUnique( listTag, tag );
@@ -119,7 +119,7 @@ namespace sw
             {
                 outListEntry.clear();
                 {
-                    ScopedLock<mutex> lock{ state._mutex };
+                    scoped_lock<mutex> lock{ state._mutex };
                     if ( state._revision == inoutRevision )
                         return; // 프레임마다 묻는 자리다 - 대개 여기서 끝난다
                     for ( const auto& [assetID, record] : state._mapRecord )
@@ -165,8 +165,8 @@ namespace sw
         }
         vector<string> listTouched;
         {
-            State&            state = *_pState;
-            ScopedLock<mutex> lock{ state._mutex };
+            State&             state = *_pState;
+            scoped_lock<mutex> lock{ state._mutex };
             if ( state._listLayerRoot == listRoot )
                 return true;
             listTouched = state._listLayerRoot;
@@ -183,22 +183,22 @@ namespace sw
     vector<string> AssetComposition::getLayers() const
     {
         AssetReadTrace::recordContextRead( AssetReadTrace::kLayerListKey ); // 층 목록을 본 읽기의 결과는 목록이 바뀌면 달라진다(새 뿌리의 층 파일은 기록에 없다)
-        State&            state = *_pState;
-        ScopedLock<mutex> lock{ state._mutex };
+        State&             state = *_pState;
+        scoped_lock<mutex> lock{ state._mutex };
         return state._listLayerRoot;
     }
 
     void AssetComposition::setInheritanceMaxDepth( uint32 maxDepth )
     {
-        State&            state = *_pState;
-        ScopedLock<mutex> lock{ state._mutex };
+        State&             state = *_pState;
+        scoped_lock<mutex> lock{ state._mutex };
         state._inheritanceMaxDepth = maxDepth;
     }
 
     optional<uint32> AssetComposition::findInheritanceMaxDepth() const
     {
-        State&            state = *_pState;
-        ScopedLock<mutex> lock{ state._mutex };
+        State&             state = *_pState;
+        scoped_lock<mutex> lock{ state._mutex };
         return state._inheritanceMaxDepth;
     }
 
@@ -206,7 +206,7 @@ namespace sw
     {
         shared_ptr<const AssetIdentityRules> pRules = make_shared<AssetIdentityRules>( rules );
         State&                               state  = *_pState;
-        ScopedLock<mutex>                    lock{ state._mutex };
+        scoped_lock<mutex>                   lock{ state._mutex };
         state._pIdentityRules = std::move( pRules );
     }
 
@@ -214,8 +214,8 @@ namespace sw
     {
         shared_ptr<const AssetIdentityRules> pRules;
         {
-            State&            state = *_pState;
-            ScopedLock<mutex> lock{ state._mutex };
+            State&             state = *_pState;
+            scoped_lock<mutex> lock{ state._mutex };
             pRules = state._pIdentityRules;
         }
         if ( pRules == nullptr )
@@ -233,17 +233,17 @@ namespace sw
 
     AssetReadGeneration AssetComposition::beginRead() const
     {
-        State&            state = *_pState;
-        ScopedLock<mutex> lock{ state._mutex };
+        State&             state = *_pState;
+        scoped_lock<mutex> lock{ state._mutex };
         return AssetReadGeneration{ state._generation };
     }
 
     void AssetComposition::record( AssetReadGeneration readGeneration, string_view assetID, const vector<string>& listLoadTag, bool bLayered, string_view composedText )
     {
-        State&            state = *_pState;
-        const string      key{ assetID };
-        const uint64      hash = Hash::compute( composedText, TextCase::Exact ); // 기대지 않은 합성도 든다 - 상대가 층을 얹어 읽은 표와 맞댄다(파싱에 견주면 값싸다)
-        ScopedLock<mutex> lock{ state._mutex };
+        State&             state = *_pState;
+        const string       key{ assetID };
+        const uint64       hash = Hash::compute( composedText, TextCase::Exact ); // 기대지 않은 합성도 든다 - 상대가 층을 얹어 읽은 표와 맞댄다(파싱에 견주면 값싸다)
+        scoped_lock<mutex> lock{ state._mutex };
         const auto [itRecord, bInserted]      = state._mapRecord.try_emplace( key );
         State::AssetCompositionRecord& record = itRecord->second;
         if ( bInserted || record._hash != hash )
@@ -275,7 +275,7 @@ namespace sw
         vector<string> listChangedKey = listChangedTag;
         listChangedKey.emplace_back( AssetReadTrace::kAllTagsKey );
         AssetCompositionInternal::markReadContextChanged( listChangedKey );
-        ScopedLock<mutex> lock{ state._mutex };
+        scoped_lock<mutex> lock{ state._mutex };
         ++state._generation;
         for ( const auto& [assetID, record] : state._mapRecord )
         {
@@ -298,8 +298,8 @@ namespace sw
         // 층 파일이 있는지는 잠금 밖에서 본다(파일 · 팩 색인을 읽는다). 후보는 에셋 id 로 합성한 적이 있는 것 — 읽지 않은 에셋은 다음 읽기가 새 층을 본다.
         vector<string> listCandidate;
         {
-            State&            state = *_pState;
-            ScopedLock<mutex> lock{ state._mutex };
+            State&             state = *_pState;
+            scoped_lock<mutex> lock{ state._mutex };
             ++state._generation; // 이 뒤에 기록하는 읽기는 아래 후보에 없다 - 스스로 다시 읽을 목록에 오른다
             for ( const auto& [assetID, record] : state._mapRecord )
             {
@@ -321,8 +321,8 @@ namespace sw
                 }
             }
         }
-        State&            state = *_pState;
-        ScopedLock<mutex> lock{ state._mutex };
+        State&             state = *_pState;
+        scoped_lock<mutex> lock{ state._mutex };
         for ( const string& assetID : listLayered )
         {
             AssetCompositionInternal::addPending( state, assetID );
@@ -331,8 +331,8 @@ namespace sw
 
     void AssetComposition::notifyRemapChanged( const vector<string>& listAssetID )
     {
-        State&            state = *_pState;
-        ScopedLock<mutex> lock{ state._mutex };
+        State&             state = *_pState;
+        scoped_lock<mutex> lock{ state._mutex };
         ++state._generation;
         for ( const string& assetID : listAssetID )
         {
@@ -345,7 +345,7 @@ namespace sw
     {
         State& state = *_pState;
         {
-            ScopedLock<mutex> lock{ state._mutex };
+            scoped_lock<mutex> lock{ state._mutex };
             outListAssetID.swap( state._listPendingReload );
             state._listPendingReload.clear();
         }
@@ -364,24 +364,24 @@ namespace sw
 
     bool AssetComposition::isDigestMismatch( const AssetDigestEntry& entry ) const
     {
-        State&            state = *_pState;
-        ScopedLock<mutex> lock{ state._mutex };
-        const auto        it = state._mapRecord.find( entry._assetID );
+        State&             state = *_pState;
+        scoped_lock<mutex> lock{ state._mutex };
+        const auto         it = state._mapRecord.find( entry._assetID );
         return it != state._mapRecord.end() && it->second._hash != entry._hash;
     }
 
     bool AssetComposition::isLayered( string_view assetID ) const
     {
-        State&            state = *_pState;
-        ScopedLock<mutex> lock{ state._mutex };
-        const auto        it = ContainerUtil::find( state._mapRecord, assetID );
+        State&             state = *_pState;
+        scoped_lock<mutex> lock{ state._mutex };
+        const auto         it = ContainerUtil::find( state._mapRecord, assetID );
         return it != state._mapRecord.end() && it->second._bLayered == SW_TRUE;
     }
 
     void AssetComposition::clear()
     {
-        State&            state = *_pState;
-        ScopedLock<mutex> lock{ state._mutex };
+        State&             state = *_pState;
+        scoped_lock<mutex> lock{ state._mutex };
         state._mapRecord.clear();
         state._mapRemapTag.clear();
         state._mapVariantTag.clear();
@@ -400,8 +400,8 @@ namespace sw
             }
             return count;
         };
-        State&            state = *_pState; // 잠금은 const 안에서도 잡는다(collectChanges 와 같다)
-        ScopedLock<mutex> lock{ state._mutex };
+        State&             state = *_pState; // 잠금은 const 안에서도 잡는다(collectChanges 와 같다)
+        scoped_lock<mutex> lock{ state._mutex };
         return countUnder( state._mapRecord ) + countUnder( state._mapRemapTag ) + countUnder( state._mapVariantTag );
     }
 
@@ -416,8 +416,8 @@ namespace sw
                 it = isUnder( it->first ) ? mapByID.erase( it ) : std::next( it );
             }
         };
-        State&            state = *_pState;
-        ScopedLock<mutex> lock{ state._mutex };
+        State&             state = *_pState;
+        scoped_lock<mutex> lock{ state._mutex };
         eraseUnder( state._mapRecord );
         eraseUnder( state._mapRemapTag );
         eraseUnder( state._mapVariantTag );

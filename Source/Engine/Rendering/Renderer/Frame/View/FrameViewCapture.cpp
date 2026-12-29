@@ -2,7 +2,7 @@
 
 #include "Engine/Rendering/Renderer/Frame/View/FrameViewCapture.h"
 
-#include "Core/Concurrency/ScopedLock.h"
+#include "Core/Concurrency/scoped_lock.h"
 #include "Core/Log/LogOnce.h"
 #include "Core/Log/Logger.h"
 
@@ -14,13 +14,13 @@ namespace sw
 {
     void FrameViewCaptureMailbox::publish( FrameViewCaptureResult&& result )
     {
-        ScopedLock<mutex> lock{ _mutex };
+        scoped_lock<mutex> lock{ _mutex };
         _result = std::move( result );
     }
 
     bool FrameViewCaptureMailbox::take( uint64 serial, FrameViewCaptureResult& outResult )
     {
-        ScopedLock<mutex> lock{ _mutex };
+        scoped_lock<mutex> lock{ _mutex };
         if ( _result._serial == 0 )
             return false;
         const bool bWanted = _result._serial == serial;

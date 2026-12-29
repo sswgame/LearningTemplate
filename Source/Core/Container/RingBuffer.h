@@ -17,7 +17,7 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/atomic.h"
 #include "Core/Concurrency/SeqlockCell.h"
-#include "Core/Concurrency/SpinLock.h"
+#include "Core/Concurrency/spin_lock.h"
 #include "Core/Container/IndexIterator.h"
 #include "Core/Container/array.h"
 #include "Core/Container/span.h"
@@ -66,7 +66,7 @@ namespace sw
         {
             if constexpr ( TThreading == RingThreading::SeqlockMultipleWriters )
             {
-                ScopedLock<SpinLock> lock{ _writerLock };
+                scoped_lock<spin_lock> lock{ _writerLock };
                 pushAsSoleWriter( value );
             }
             else
@@ -127,7 +127,7 @@ namespace sw
 
     private:
         atomic<uint64>           _writeCount{ 0 }; ///< 지금까지 넣은 수(넣을 차례의 번호)
-        SpinLock                 _writerLock;      ///< 여러 쓰기를 한 줄로 세운다(리눅스 커널 seqlock_t 의 쓰기 잠금). 읽기는 잡지 않는다
+        spin_lock                _writerLock;      ///< 여러 쓰기를 한 줄로 세운다(리눅스 커널 seqlock_t 의 쓰기 잠금). 읽기는 잡지 않는다
         SeqlockCell<T, kWriters> _arrCell[TCapacity]{};
     };
 

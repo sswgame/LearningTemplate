@@ -45,7 +45,7 @@ namespace sw
             if ( pDef == nullptr )
                 SW_LOG_ERROR_ID( "SmartObjectComponent.SmartObjectNot", "Smart object '%#' is not in %#", _smartObjectID.c_str(), _catalogPath.c_str() );
         }
-        ScopedLock<mutex> lock{ _mutex };
+        scoped_lock<mutex> lock{ _mutex };
         if ( pDef != nullptr )
             _def = *pDef; // 정의를 베낀다 — 테이블을 쥐지 않는다
         fitClaimants();   // 정의를 못 찾아도 목록(세이브 · 편집)을 지금 정의의 슬롯 수에 맞춘다
@@ -92,7 +92,7 @@ namespace sw
 
     void SmartObjectComponent::setDefinition( const SmartObjectDef& def )
     {
-        ScopedLock<mutex> lock{ _mutex };
+        scoped_lock<mutex> lock{ _mutex };
         _bHasOverride = SW_TRUE;
         _def          = def;
         _listClaimant.assign( def._listSlot.size(), GameObjectHandle{} );
@@ -112,7 +112,7 @@ namespace sw
 
     bool SmartObjectComponent::claimSlot( const GameObject& claimant, int32 slot )
     {
-        ScopedLock<mutex> lock{ _mutex };
+        scoped_lock<mutex> lock{ _mutex };
         releaseDeadClaimants();
         const bool bInRange = VectorUtil::isValidIndex( _def._listSlot, slot );
         if ( bInRange == false )
@@ -129,7 +129,7 @@ namespace sw
 
     optional<int32> SmartObjectComponent::claimFreeSlot( const GameObject& claimant, const TagContainer& requiredTags )
     {
-        ScopedLock<mutex> lock{ _mutex };
+        scoped_lock<mutex> lock{ _mutex };
         releaseDeadClaimants();
         const GameObjectHandle handle = claimant.getHandle();
         optional<int32>        owned  = VectorUtil::findIndex<int32>( _listClaimant, handle );
@@ -149,7 +149,7 @@ namespace sw
 
     bool SmartObjectComponent::releaseSlot( const GameObject& claimant )
     {
-        ScopedLock<mutex>      lock{ _mutex };
+        scoped_lock<mutex>     lock{ _mutex };
         const optional<size_t> slot = VectorUtil::findIndex( _listClaimant, claimant.getHandle() );
         if ( slot.has_value() == false )
             return false;
@@ -159,31 +159,31 @@ namespace sw
 
     optional<int32> SmartObjectComponent::findSlotOf( const GameObject& claimant ) const
     {
-        ScopedLock<mutex> lock{ _mutex };
+        scoped_lock<mutex> lock{ _mutex };
         return VectorUtil::findIndex<int32>( _listClaimant, claimant.getHandle() );
     }
 
     int32 SmartObjectComponent::countFreeSlots() const
     {
-        ScopedLock<mutex> lock{ _mutex };
+        scoped_lock<mutex> lock{ _mutex };
         return VectorUtil::countBy<&GameObjectHandle::isValid>( _listClaimant, false );
     }
 
     hashed_string SmartObjectComponent::getDefinitionID() const
     {
-        ScopedLock<mutex> lock{ _mutex };
+        scoped_lock<mutex> lock{ _mutex };
         return _def._id;
     }
 
     int32 SmartObjectComponent::getSlotCount() const
     {
-        ScopedLock<mutex> lock{ _mutex };
+        scoped_lock<mutex> lock{ _mutex };
         return static_cast<int32>( _def._listSlot.size() );
     }
 
     bool SmartObjectComponent::tryComputeSlotTransform( int32 slot, float3& outPosition, float32& outYaw ) const
     {
-        ScopedLock<mutex>     lock{ _mutex };
+        scoped_lock<mutex>    lock{ _mutex };
         const SceneComponent* pScene   = findOwnerScene();
         const bool            bInRange = VectorUtil::isValidIndex( _def._listSlot, slot );
         if ( bInRange == false || pScene == nullptr )

@@ -122,7 +122,7 @@ namespace sw
     {
         if ( result == ReloadResult::NotTracked )
             return;
-        ScopedLock<mutex>      lock{ _mutex };
+        scoped_lock<mutex>     lock{ _mutex };
         const uint64           sequence = _sequenceAllocator.allocate();
         HotReloadTrackerEntry* pEntry   = nullptr;
         for ( HotReloadTrackerEntry& entry : _listEntry )
@@ -202,7 +202,7 @@ namespace sw
 
     bool HotReloadTrackerSubsystem::isStale( HotReloadType source, string_view path ) const
     {
-        ScopedLock<mutex> lock{ _mutex };
+        scoped_lock<mutex> lock{ _mutex };
         for ( const HotReloadTrackerEntry& entry : _listEntry )
         {
             if ( entry._source == source && entry._path == path )
@@ -213,37 +213,37 @@ namespace sw
 
     void HotReloadTrackerSubsystem::recordElapsed( HotReloadType source, Duration elapsed )
     {
-        ScopedLock<mutex> lock{ _mutex };
+        scoped_lock<mutex> lock{ _mutex };
         _arrLastElapsed[HotReloadTrackerSubsystemInternal::toIndex( source )] = elapsed;
     }
 
     void HotReloadTrackerSubsystem::recordModulePhases( const ModuleReloadPhases& phases )
     {
-        ScopedLock<mutex> lock{ _mutex };
+        scoped_lock<mutex> lock{ _mutex };
         _lastModulePhases = phases;
     }
 
     ModuleReloadPhases HotReloadTrackerSubsystem::getLastModulePhases() const
     {
-        ScopedLock<mutex> lock{ _mutex };
+        scoped_lock<mutex> lock{ _mutex };
         return _lastModulePhases;
     }
 
     uint32 HotReloadTrackerSubsystem::getAttemptCount( HotReloadType source ) const
     {
-        ScopedLock<mutex> lock{ _mutex };
+        scoped_lock<mutex> lock{ _mutex };
         return _arrAttemptCount[HotReloadTrackerSubsystemInternal::toIndex( source )];
     }
 
     uint32 HotReloadTrackerSubsystem::getFailedCount() const
     {
-        ScopedLock<mutex> lock{ _mutex };
+        scoped_lock<mutex> lock{ _mutex };
         return _failedCount;
     }
 
     float64 HotReloadTrackerSubsystem::getLastElapsedMs( HotReloadType source ) const
     {
-        ScopedLock<mutex> lock{ _mutex };
+        scoped_lock<mutex> lock{ _mutex };
         return _arrLastElapsed[HotReloadTrackerSubsystemInternal::toIndex( source )].toKeyUnit( constant::time::kNanosecondsPerMillisecond );
     }
 
@@ -251,7 +251,7 @@ namespace sw
     {
         vector<HotReloadTrackerEntry> listCopy;
         {
-            ScopedLock<mutex> lock{ _mutex };
+            scoped_lock<mutex> lock{ _mutex };
             listCopy = _listEntry;
         }
         VectorUtil::sort( listCopy, &HotReloadTrackerSubsystemInternal::isLaterRequest );
@@ -260,8 +260,8 @@ namespace sw
 
     uint32 HotReloadTrackerSubsystem::countStale() const
     {
-        ScopedLock<mutex> lock{ _mutex };
-        uint32            count = 0;
+        scoped_lock<mutex> lock{ _mutex };
+        uint32             count = 0;
         for ( const HotReloadTrackerEntry& entry : _listEntry )
         {
             if ( entry.isStale() )
@@ -272,8 +272,8 @@ namespace sw
 
     uint32 HotReloadTrackerSubsystem::countPaths( HotReloadType source ) const
     {
-        ScopedLock<mutex> lock{ _mutex };
-        uint32            count = 0;
+        scoped_lock<mutex> lock{ _mutex };
+        uint32             count = 0;
         for ( const HotReloadTrackerEntry& entry : _listEntry )
         {
             if ( entry._source == source )
@@ -310,7 +310,7 @@ namespace sw
 
     void HotReloadTrackerSubsystem::clear()
     {
-        ScopedLock<mutex> lock{ _mutex };
+        scoped_lock<mutex> lock{ _mutex };
         _listEntry.clear();
         for ( uint32 index = 0; index < kTypeCount; ++index )
         {

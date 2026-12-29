@@ -4,7 +4,7 @@
  */
 #pragma once
 #include "Core/Base/TypeAliases.h"
-#include "Core/Concurrency/ScopedLock.h"
+#include "Core/Concurrency/scoped_lock.h"
 
 #include "Engine/Rendering/Graphics/RHI/Backend/RHIBindlessRegistry.h"
 #include "Engine/Rendering/Graphics/RHI/IRHIDevice.h"
@@ -98,13 +98,13 @@ namespace sw
         /** @brief 산 텍스처 번호 @p index 가 @p entry 를 가리키게 합니다(`RHIBindlessRegistry::rebind`). */
         [[nodiscard]] bool rebindTexture( RHIDescriptorIndex index, const TTextureEntry& entry )
         {
-            UniqueLock<RHIBindlessMutex> lock{ _mutex };
+            unique_lock<RHIBindlessMutex> lock{ _mutex };
             return _texture.rebind( index, entry );
         }
         /** @brief 예약한 텍스처 번호 @p index 에 @p entry 를 넣습니다. 예약한 번호는 받은 쪽(텍스처 캐시)의 것이라 빌린 칸이다. */
         [[nodiscard]] bool activateReservedTexture( RHIDescriptorIndex index, const TTextureEntry& entry )
         {
-            UniqueLock<RHIBindlessMutex> lock{ _mutex };
+            unique_lock<RHIBindlessMutex> lock{ _mutex };
             return _texture.assign( index, entry, RHIBindlessLink::Borrowed );
         }
         /**
@@ -123,8 +123,8 @@ namespace sw
         void releaseOwnedBy( RHIBufferHandle buffer )
         {
             static_assert( TReuse == RHIBindlessReuse::Immediately, "AfterFence 표는 펜스 뒤 회수 콜백 둘을 받는 꼴을 쓴다" );
-            UniqueLock<RHIBindlessMutex> lock{ _mutex };
-            const auto                   ignore = []( RHIDescriptorIndex ) {};
+            unique_lock<RHIBindlessMutex> lock{ _mutex };
+            const auto                    ignore = []( RHIDescriptorIndex ) {};
             _buffer.unregisterBuffer( TReuse, buffer, ignore );
             _uav.unregisterBuffer( TReuse, buffer, ignore );
             ++_ownerReleaseSerial;
@@ -133,8 +133,8 @@ namespace sw
         void releaseOwnedBy( RHITextureHandle texture )
         {
             static_assert( TReuse == RHIBindlessReuse::Immediately, "AfterFence 표는 펜스 뒤 회수 콜백 둘을 받는 꼴을 쓴다" );
-            UniqueLock<RHIBindlessMutex> lock{ _mutex };
-            const auto                   ignore = []( RHIDescriptorIndex ) {};
+            unique_lock<RHIBindlessMutex> lock{ _mutex };
+            const auto                    ignore = []( RHIDescriptorIndex ) {};
             _texture.unregisterTexture( TReuse, texture, ignore );
             _uav.unregisterTexture( TReuse, texture, ignore );
             ++_ownerReleaseSerial;
@@ -143,7 +143,7 @@ namespace sw
         template <typename FnFreedBuffer, typename FnFreedUAV>
         void releaseOwnedBy( RHIBufferHandle buffer, FnFreedBuffer&& fnFreedBuffer, FnFreedUAV&& fnFreedUAV )
         {
-            UniqueLock<RHIBindlessMutex> lock{ _mutex };
+            unique_lock<RHIBindlessMutex> lock{ _mutex };
             _buffer.unregisterBuffer( TReuse, buffer, fnFreedBuffer );
             _uav.unregisterBuffer( TReuse, buffer, fnFreedUAV );
         }
@@ -151,20 +151,20 @@ namespace sw
         template <typename FnFreedTexture, typename FnFreedUAV>
         void releaseOwnedBy( RHITextureHandle texture, FnFreedTexture&& fnFreedTexture, FnFreedUAV&& fnFreedUAV )
         {
-            UniqueLock<RHIBindlessMutex> lock{ _mutex };
+            unique_lock<RHIBindlessMutex> lock{ _mutex };
             _texture.unregisterTexture( TReuse, texture, fnFreedTexture );
             _uav.unregisterTexture( TReuse, texture, fnFreedUAV );
         }
         /** @brief 텍스처 번호 하나만 받습니다(칸 값은 그대로라 기록 경로의 풀이에 닿지 않는다 — 어느 스레드든). 표가 차면 kInvalidDescriptorIndex 다. */
         [[nodiscard]] RHIDescriptorIndex reserveTextureIndex()
         {
-            UniqueLock<RHIBindlessMutex> lock{ _mutex };
+            unique_lock<RHIBindlessMutex> lock{ _mutex };
             return _texture.reserveIndex();
         }
         /** @brief @p space 의 @p index 가 산 칸인지 봅니다(`IRHIDevice::isBindlessIndexLive`). */
         bool isLive( RHIViewableType space, RHIDescriptorIndex index ) const
         {
-            ScopedSharedLock<RHIBindlessMutex> lock{ _mutex };
+            shared_lock<RHIBindlessMutex> lock{ _mutex };
             return space == RHIViewableType::Texture ? _texture.isLive( index ) : _buffer.isLive( index );
         }
         /**
@@ -173,13 +173,13 @@ namespace sw
          */
         uint64 findChangeSerial() const
         {
-            ScopedSharedLock<RHIBindlessMutex> lock{ _mutex };
+            shared_lock<RHIBindlessMutex> lock{ _mutex };
             return _texture.getChangeSerial() + _buffer.getChangeSerial() + _uav.getChangeSerial() + _ownerReleaseSerial;
         }
         /** @brief 표 셋의 점유를 @p outValue 에 더합니다(`IRHIDevice::collectBindlessOccupancy`). */
         void collectOccupancy( RHIBindlessSpaceOccupancy& outValue ) const
         {
-            ScopedSharedLock<RHIBindlessMutex> lock{ _mutex };
+            shared_lock<RHIBindlessMutex> lock{ _mutex };
             outValue.addReadRegistry( _texture.getOccupancy() );
             outValue.addReadRegistry( _buffer.getOccupancy() );
             outValue.addUAVRegistry( _uav.getOccupancy() );
@@ -189,19 +189,19 @@ namespace sw
         template <typename TRegistry, typename TEntry>
         RHIDescriptorIndex allocateIn( TRegistry& registry, const TEntry& entry )
         {
-            UniqueLock<RHIBindlessMutex> lock{ _mutex };
+            unique_lock<RHIBindlessMutex> lock{ _mutex };
             return registry.allocate( entry );
         }
         template <typename TRegistry>
         auto findIn( const TRegistry& registry, RHIDescriptorIndex index ) const
         {
-            ScopedSharedLock<RHIBindlessMutex> lock{ _mutex };
+            shared_lock<RHIBindlessMutex> lock{ _mutex };
             return registry.get( index );
         }
         template <typename TRegistry, typename FnFreed>
         bool releaseIn( TRegistry& registry, RHIDescriptorIndex index, FnFreed&& fnFreed )
         {
-            UniqueLock<RHIBindlessMutex> lock{ _mutex };
+            unique_lock<RHIBindlessMutex> lock{ _mutex };
             if ( registry.release( index, TReuse ) == false )
                 return false;
             fnFreed( index );

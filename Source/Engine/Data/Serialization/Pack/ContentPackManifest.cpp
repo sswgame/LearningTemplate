@@ -3,8 +3,8 @@
 #include "Engine/Data/Serialization/Pack/ContentPackManifest.h"
 
 #include "Core/Algorithm/VectorUtil.h"
-#include "Core/Concurrency/ScopedLock.h"
 #include "Core/Concurrency/mutex.h"
+#include "Core/Concurrency/scoped_lock.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Delegate/Subscription.h"
 #include "Core/File/PathUtil.h"
@@ -98,7 +98,7 @@ namespace sw
                 const string key        = StringUtil::toLower( PathRules::trimTrailingSlashes( gamePackRoot ) );
                 uint64       epoch      = 0;
                 {
-                    ScopedLock<mutex> lock{ _mutex };
+                    scoped_lock<mutex> lock{ _mutex };
                     if ( generation != _packListDiskDomainGeneration )
                         clearPackListsLocked( generation );
                     const auto found = _mapPackList.find( key );
@@ -110,7 +110,7 @@ namespace sw
                 if ( list.has_value() == false )
                     return unexpected( list.error() );
                 shared_ptr<const ContentPackList> pList = sw::make_shared<ContentPackList>( std::move( *list ) );
-                ScopedLock<mutex>                 lock{ _mutex };
+                scoped_lock<mutex>                lock{ _mutex };
                 if ( epoch == _packListEpoch )
                     _mapPackList.insert_or_assign( key, pList );
                 return pList;
@@ -122,7 +122,7 @@ namespace sw
                 const AssetPaths&         assetPaths = engine::EngineScopeUtil::getSubsystem<AssetPaths>();
                 const uint64              generation = assetPaths.getDiskDomainGeneration();
                 const optional<AssetGUID> guid       = AssetIndex::resolveGUID( assetID );
-                ScopedLock<mutex>         lock{ _mutex };
+                scoped_lock<mutex>        lock{ _mutex };
                 if ( _bDirty || generation != _builtDiskDomainGeneration )
                 {
                     vector<string> listDiskDomain;
@@ -156,7 +156,7 @@ namespace sw
             {
                 vector<string> listPackRoot;
                 {
-                    ScopedLock<mutex> lock{ _mutex };
+                    scoped_lock<mutex> lock{ _mutex };
                     _bDirty      = SW_TRUE;
                     listPackRoot = _listAddedPackRoot;
                     clearPackListsLocked( _packListDiskDomainGeneration );
@@ -178,7 +178,7 @@ namespace sw
 
             void addPackRoot( string_view packRoot ) override
             {
-                ScopedLock<mutex> lock{ _mutex };
+                scoped_lock<mutex> lock{ _mutex };
                 VectorUtil::addUnique( _listAddedPackRoot, packRoot );
                 _bDirty = SW_TRUE;
                 clearPackListsLocked( _packListDiskDomainGeneration );
@@ -186,7 +186,7 @@ namespace sw
 
             void removePackRoot( string_view packRoot ) override
             {
-                ScopedLock<mutex> lock{ _mutex };
+                scoped_lock<mutex> lock{ _mutex };
                 (void)VectorUtil::removeIf( _listAddedPackRoot, [packRoot]( const string& added )
                 { return added == packRoot; } );
                 _bDirty = SW_TRUE;
@@ -196,7 +196,7 @@ namespace sw
         private:
             void markDirty()
             {
-                ScopedLock<mutex> lock{ _mutex };
+                scoped_lock<mutex> lock{ _mutex };
                 _bDirty = SW_TRUE;
                 clearPackListsLocked( _packListDiskDomainGeneration );
             }

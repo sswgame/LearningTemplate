@@ -73,7 +73,7 @@ SW_TEST_CASE( RHIRetireListTest, ExtractTogetherNeverUnlocksBetweenLists )
     second.push( 11, 2 );
 
     RecordingRetireLock             recordingLock{ &first, &second, 2 };
-    UniqueLock<RecordingRetireLock> lock{ recordingLock };
+    unique_lock<RecordingRetireLock> lock{ recordingLock };
     vector<int32>                   listFirst;
     vector<int32>                   listSecond;
     first.extractReadyTogetherReserving( lock, 2, listFirst, second, listSecond );

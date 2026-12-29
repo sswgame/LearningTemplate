@@ -95,7 +95,7 @@ namespace sw
             return;
         if ( pObject->getTickState( GameObject::TickStateKey{} )._bDirty.exchange( SW_TRUE, std::memory_order_acq_rel ) != SW_FALSE )
             return;
-        ScopedLock<SpinLock> lock{ _dirtyLock };
+        scoped_lock<spin_lock> lock{ _dirtyLock };
         _listDirtyObjectID.push_back( pObject->getObjectID() );
     }
 
@@ -117,7 +117,7 @@ namespace sw
         }
         const bool bAll = _bAllDirty.exchange( SW_FALSE, std::memory_order_acq_rel ) != SW_FALSE;
         {
-            ScopedLock<SpinLock> lock{ _dirtyLock };
+            scoped_lock<spin_lock> lock{ _dirtyLock };
             _listProcessingObjectID.swap( _listDirtyObjectID );
         }
         bool bRefreshedAny = false;
@@ -526,7 +526,7 @@ namespace sw
         }
         _typeDispatchCache.clear();
         {
-            ScopedLock<SpinLock> lock{ _dirtyLock };
+            scoped_lock<spin_lock> lock{ _dirtyLock };
             _listDirtyObjectID.clear();
         }
         _listProcessingObjectID.clear();

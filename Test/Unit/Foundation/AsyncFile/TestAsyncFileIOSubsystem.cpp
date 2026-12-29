@@ -7,7 +7,7 @@
  */
 #include "pch.h"
 
-#include "Core/Concurrency/ScopedLock.h"
+#include "Core/Concurrency/scoped_lock.h"
 #include "Core/Base/atomic.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Concurrency/thread.h"
@@ -112,7 +112,7 @@ namespace
 
         void add( int32 tag )
         {
-            sw::ScopedLock<sw::mutex> lock{ _mutex };
+            sw::scoped_lock<sw::mutex> lock{ _mutex };
             _listTag.push_back( tag );
         }
     };

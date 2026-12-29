@@ -3,7 +3,7 @@
 #include "Engine/Rendering/Renderer/Frame/Resource/MaterialPSOBuilder.h"
 
 #include "Core/Base/AsyncLoadState.h"
-#include "Core/Concurrency/ScopedLock.h"
+#include "Core/Concurrency/scoped_lock.h"
 #include "Core/Hash/Hash.h"
 #include "Core/Hash/RandomMix.h"
 #include "Core/Task/TaskHandle.h"
@@ -73,7 +73,7 @@ namespace sw
     void MaterialPSOBuilder::submit( IRHIDevice* pDevice, Job&& job, const Priority priority, const TaskExecutionThread placement )
     {
         {
-            ScopedLock<mutex> lock{ _mutex };
+            scoped_lock<mutex> lock{ _mutex };
             _pDevice        = pDevice;
             job._generation = _generation;
             job._bUrgent    = priority != Priority::Low;
@@ -91,9 +91,9 @@ namespace sw
 
     bool MaterialPSOBuilder::popJobs( vector<Job>& outListJob, IRHIDevice*& pOutDevice, const size_t maxCount )
     {
-        ScopedLock<mutex> lock{ _mutex };
-        const size_t      available = _listUrgent.size() + _listLow.size();
-        const bool        bNothing  = available == 0 || maxCount == 0;
+        scoped_lock<mutex> lock{ _mutex };
+        const size_t       available = _listUrgent.size() + _listLow.size();
+        const bool         bNothing  = available == 0 || maxCount == 0;
         if ( bNothing || _pDevice == nullptr )
             return false;
         pOutDevice        = _pDevice;
@@ -115,7 +115,7 @@ namespace sw
 
     void MaterialPSOBuilder::pushResults( vector<Result>& listResult )
     {
-        ScopedLock<mutex> lock{ _mutex };
+        scoped_lock<mutex> lock{ _mutex };
         for ( Result& result : listResult )
         {
             _listResult.push_back( std::move( result ) );
@@ -145,7 +145,7 @@ namespace sw
         _listCallerJob.clear();
         _listCallerPrepared.clear();
         _callerCursor = 0;
-        ScopedLock<mutex> lock{ _mutex };
+        scoped_lock<mutex> lock{ _mutex };
         _listUrgent.clear();
         _listLow.clear();
         SW_ASSERT( carried <= _inFlight );
@@ -155,7 +155,7 @@ namespace sw
 
     void MaterialPSOBuilder::takeResults( vector<Result>& outListResult )
     {
-        ScopedLock<mutex> lock{ _mutex };
+        scoped_lock<mutex> lock{ _mutex };
         outListResult.clear();
         outListResult.swap( _listResult );
         for ( Result& result : outListResult )
@@ -173,7 +173,7 @@ namespace sw
         }
         if ( bCarriedLow == false )
             return;
-        ScopedLock<mutex> lock{ _mutex };
+        scoped_lock<mutex> lock{ _mutex };
         if ( _listUrgent.empty() )
             return;
         // 새 급한 작업이 먼저 나가야 한다 — 앞단만 지은 미리 만들기 작업을 각자의 줄 앞으로 돌려보낸다(앞단은 다음 꺼낼 때 다시 짓는다).
@@ -264,7 +264,7 @@ namespace sw
 
     uint32 MaterialPSOBuilder::getPendingCount() const
     {
-        ScopedLock<mutex> lock{ _mutex };
+        scoped_lock<mutex> lock{ _mutex };
         return static_cast<uint32>( _listUrgent.size() + _listLow.size() ) + _inFlight;
     }
 
@@ -280,7 +280,7 @@ namespace sw
         _pCallerDevice = nullptr;
         vector<Result> listResult;
         {
-            ScopedLock<mutex> lock{ _mutex };
+            scoped_lock<mutex> lock{ _mutex };
             _listUrgent.clear();
             _listLow.clear();
             listResult.swap( _listResult );

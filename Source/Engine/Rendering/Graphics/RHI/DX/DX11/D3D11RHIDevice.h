@@ -386,9 +386,9 @@ namespace sw
          */
         void reportQueryFailure( HRESULT hr, const utf8* pStage );
         /** @brief 이벤트 쿼리를 한 번 묻습니다. 아직이면 false, 끝났거나 읽지 못하면(장치 제거 · 손실 표시) true 입니다. */
-        bool pollEventQuery( const D3D11ImmediateContext::ScopedLock& context, ID3D11Query* pQuery, UINT getDataFlags );
+        bool pollEventQuery( const D3D11ImmediateContext::scoped_lock& context, ID3D11Query* pQuery, UINT getDataFlags );
         /** @brief GPU 가 이벤트 쿼리를 지날 때까지 `waitForGPU` 로 묻습니다. 지났으면 true, 읽지 못했거나 시한을 넘기면 장치 손실로 넘기고 false 입니다. */
-        [[nodiscard]] bool waitForEventQuery( const D3D11ImmediateContext::ScopedLock& context, ID3D11Query* pQuery, const utf8* pWhat );
+        [[nodiscard]] bool waitForEventQuery( const D3D11ImmediateContext::scoped_lock& context, ID3D11Query* pQuery, const utf8* pWhat );
 
         /**
          * @brief 업로드 스테이징 예산에서 @p bytes 를 잡습니다. 모자라면 끝난 전송을 한 번 모은 뒤(즉시 컨텍스트 잠금을 잠깐 잡는다) 다시 잡습니다.
@@ -400,18 +400,18 @@ namespace sw
         [[nodiscard]] UploadStaging allocateUploadStaging( uint64 bytes );
 
         /** @brief 전송 하나의 완료를 알릴 이벤트 쿼리를 풀에서 꺼내거나 만듭니다. 풀은 즉시 컨텍스트 잠금이 지키므로 가드를 받습니다. 못 만들면 nullptr 입니다(이유는 로그). */
-        Microsoft::WRL::ComPtr<ID3D11Query> allocateTransferQuery( const D3D11ImmediateContext::ScopedLock& context );
+        Microsoft::WRL::ComPtr<ID3D11Query> allocateTransferQuery( const D3D11ImmediateContext::scoped_lock& context );
         /**
          * @brief 방금 낸 전송 뒤에 이벤트 쿼리를 끝으로 달고 시리얼을 발급합니다. 전송 명령을 낸 그 가드로, 명령 직후에 부릅니다(시리얼은 제출 순서대로 같은 락 안에서 매긴다).
          * @param staging 스테이징으로 올린 업로드면 그 스테이징입니다. 전송이 끝날 때까지 큐 항목이 쥡니다.
          * @return 발급한 시리얼입니다.
          */
-        uint64 endTransfer( const D3D11ImmediateContext::ScopedLock& context, Microsoft::WRL::ComPtr<ID3D11Query> query, UploadStaging staging = UploadStaging{} );
+        uint64 endTransfer( const D3D11ImmediateContext::scoped_lock& context, Microsoft::WRL::ComPtr<ID3D11Query> query, UploadStaging staging = UploadStaging{} );
         /** @brief 앞에서부터 끝난 전송을 풀로 돌려주고 워터마크를 올립니다. `GetData`(플래그 0)가 GPU 에 내보내되 기다리지 않습니다. */
-        void retireFinishedTransfers( const D3D11ImmediateContext::ScopedLock& context );
+        void retireFinishedTransfers( const D3D11ImmediateContext::scoped_lock& context );
 
         /** @brief 즉시 컨텍스트를 기본 상태로 되돌립니다. 프레임 스트림이 있으면 그림자도 함께 비웁니다. */
-        void clearImmediateState( const D3D11ImmediateContext::ScopedLock& context );
+        void clearImmediateState( const D3D11ImmediateContext::scoped_lock& context );
         /** @brief 이 기록 스트림 · 바인드 포인트의 루트 상수 CB 를 확보합니다(없으면 만듭니다). */
         [[nodiscard]] bool ensureRootConstantCb( D3D11RecordingState& state, RHIBindPoint point );
         /** @brief 불투명 버퍼 핸들로 ID3D11Buffer 를 찾습니다. */

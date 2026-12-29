@@ -2,7 +2,7 @@
 
 #include "Foundation/Network/Transport/WebSocketAcceptTransport.h"
 
-#include "Core/Concurrency/ScopedLock.h"
+#include "Core/Concurrency/scoped_lock.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Serialization/ByteOrderCodec.h"
 #include "Core/Time/MonotonicClock.h"
@@ -36,7 +36,7 @@ namespace sw
 
     shared_ptr<WebSocketAcceptTransport::Connection> WebSocketAcceptTransport::findConnection( StreamConnectionHandle handle ) const
     {
-        ScopedLock<mutex> lock{ _mutex };
+        scoped_lock<mutex> lock{ _mutex };
         return _mapConnection.find( handle );
     }
 
@@ -45,7 +45,7 @@ namespace sw
         const shared_ptr<Connection> connection = findConnection( handle );
         if ( connection == nullptr )
             return _pInner->send( handle, pData, size ); // 내가 건 연결 · 이미 닫힌 핸들 — 안쪽이 답한다
-        ScopedLock<mutex> lock{ connection->_sendMutex };
+        scoped_lock<mutex> lock{ connection->_sendMutex };
         switch ( connection->_mode.load() )
         {
             case ConnectionMode::Sniff:
@@ -86,7 +86,7 @@ namespace sw
         const shared_ptr<Connection> connection = findConnection( handle );
         if ( connection != nullptr && mode == StreamCloseMode::Graceful )
         {
-            ScopedLock<mutex> lock{ connection->_sendMutex };
+            scoped_lock<mutex> lock{ connection->_sendMutex };
             if ( connection->_mode == ConnectionMode::WebSocket )
             {
                 // 닫는 까닭 코드를 앞에 둔 Close 프레임(RFC 6455 5.5.1) — 브라우저의 close 이벤트가 깨끗한 닫힘(wasClean)으로 본다
@@ -101,7 +101,7 @@ namespace sw
     void WebSocketAcceptTransport::replyCloseAndClose( StreamConnectionHandle handle, Connection& connection, const uint8* pPayload, int32 payloadSize )
     {
         {
-            ScopedLock<mutex> lock{ connection._sendMutex };
+            scoped_lock<mutex> lock{ connection._sendMutex };
             (void)sendFrameLocked( handle, connection, WebSocketFrameType::Close, pPayload, payloadSize );
             connection._mode = ConnectionMode::Rejected; // Close 뒤의 프레임(RFC 6455 5.5.1 은 보내지 않는다)은 위로 올리지 않는다
         }
@@ -114,7 +114,7 @@ namespace sw
         {
             shared_ptr<Connection> connection = make_shared<Connection>();
             connection->_pingBucket.initialize( kPingBurst, kPingRefillInterval, MonotonicClock::now() );
-            ScopedLock<mutex> lock{ _mutex };
+            scoped_lock<mutex> lock{ _mutex };
             _mapConnection.insert( handle, std::move( connection ) );
         }
         _pHandler->onStreamOpened( handle, remote, origin );
@@ -123,7 +123,7 @@ namespace sw
     void WebSocketAcceptTransport::handleClosed( StreamConnectionHandle handle, StreamCloseReason reason )
     {
         {
-            ScopedLock<mutex> lock{ _mutex };
+            scoped_lock<mutex> lock{ _mutex };
             (void)_mapConnection.take( handle );
         }
         _pHandler->onStreamClosed( handle, reason );
@@ -168,7 +168,7 @@ namespace sw
 
     void WebSocketAcceptTransport::markRejected( Connection& connection )
     {
-        ScopedLock<mutex> lock{ connection._sendMutex };
+        scoped_lock<mutex> lock{ connection._sendMutex };
         connection._mode = ConnectionMode::Rejected;
         connection._pendingSend.secureZero();
         connection._handshake.secureZero();
@@ -185,7 +185,7 @@ namespace sw
             {
                 // 원시 스트림 — 쌓아 둔 보내기를 먼저 흘리고(위 층이 보낸 순서) 받은 바이트를 그대로 올린다.
                 {
-                    ScopedLock<mutex> lock{ connection._sendMutex };
+                    scoped_lock<mutex> lock{ connection._sendMutex };
                     connection._mode = ConnectionMode::Raw;
                     if ( connection._pendingSend.empty() == false )
                         (void)_pInner->send( handle, connection._pendingSend.data(), static_cast<int32>( connection._pendingSend.size() ) );
@@ -198,7 +198,7 @@ namespace sw
             if ( compared < prefix.size() )
                 return; // `GE` 까지만 왔다 — 더 받는다
             // 보내기는 Sniff · Handshake 를 같게 다루지만, 다른 스레드의 보내기가 이 칸을 읽고 있으므로 바꾸기는 다른 갈래 바꿈처럼 보내기 잠금 안에서 한다.
-            ScopedLock<mutex> lock{ connection._sendMutex };
+            scoped_lock<mutex> lock{ connection._sendMutex };
             connection._mode = ConnectionMode::Handshake;
         }
 
@@ -225,8 +225,8 @@ namespace sw
             return;
         }
         {
-            ScopedLock<mutex> lock{ connection._sendMutex };
-            const string      response = WebSocketProtocol::makeUpgradeResponse( clientKey );
+            scoped_lock<mutex> lock{ connection._sendMutex };
+            const string       response = WebSocketProtocol::makeUpgradeResponse( clientKey );
             (void)_pInner->send( handle, reinterpret_cast<const uint8*>( response.data() ), static_cast<int32>( response.size() ) );
             connection._mode = ConnectionMode::WebSocket;
             if ( connection._pendingSend.empty() == false )
@@ -271,7 +271,7 @@ namespace sw
                         _pInner->close( handle, StreamCloseMode::Abort );
                         return;
                     }
-                    ScopedLock<mutex> lock{ connection._sendMutex };
+                    scoped_lock<mutex> lock{ connection._sendMutex };
                     (void)sendFrameLocked( handle, connection, WebSocketFrameType::Pong, frame._pPayload, frame._payloadSize );
                     break;
                 }

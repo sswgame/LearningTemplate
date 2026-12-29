@@ -18,6 +18,7 @@
 #include <memory>
 #include <new>
 #include <type_traits>
+#include <utility>
 
 namespace sw::test
 {
@@ -35,8 +36,16 @@ namespace sw::test
         template <typename TObject>
         static R call( TObject& object, const utf8* pName, P... argument )
         {
-            const DevMethodInfo& method = ReflectedFieldRead::findTestedType<TObject>()->requireDevMethod( hashed_string( pName ), DevMethodCall<R, P...>::kKey );
-            return invoke( method, const_cast<std::remove_const_t<TObject>*>( std::addressof( object ) ), argument... );
+            return bind( object, pName )( std::forward<P>( argument )... );
+        }
+
+        /** @brief @p object 의 메서드 @p pName 을 찾아 부를 것만 돌려줍니다. 형식 레지스트리를 잠근 채 불러야 하는 메서드는 잠그기 전에 찾아 둔다(찾기가 그 잠금을 잡는다). */
+        template <typename TObject>
+        static auto bind( TObject& object, const utf8* pName )
+        {
+            const DevMethodInfo& method  = ReflectedFieldRead::findTestedType<TObject>()->requireDevMethod( hashed_string( pName ), DevMethodCall<R, P...>::kKey );
+            void* const          pObject = const_cast<std::remove_const_t<TObject>*>( std::addressof( object ) );
+            return [&method, pObject]( P... argument ) -> R { return invoke( method, pObject, argument... ); };
         }
 
         /** @brief @p TObject 의 정적 메서드 @p pName 을 부릅니다. */

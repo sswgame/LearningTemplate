@@ -25,7 +25,7 @@ namespace sw
 {
     class Subscription;
     class SubscriptionSource;
-    /** @brief 출처 하나의 구독 목록과 잠금을 든 제어 블록입니다. 정의는 `Subscription.cpp` 에만 있다(구독 · 출처는 포인터로만 든다 — SpinLock 을 헤더 닫힘에서 뺀다). */
+    /** @brief 출처 하나의 구독 목록과 잠금을 든 제어 블록입니다. 정의는 `Subscription.cpp` 에만 있다(구독 · 출처는 포인터로만 든다 — spin_lock 을 헤더 닫힘에서 뺀다). */
     class SubscriptionControl;
 
     /**

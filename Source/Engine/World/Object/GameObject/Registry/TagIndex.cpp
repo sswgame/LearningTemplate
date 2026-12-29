@@ -48,7 +48,7 @@ namespace sw
         if ( pSnapshot->_generation == _generation.load( std::memory_order_acquire ) )
             return *pSnapshot;
         // 쓰기는 같은 잠금 아래 표와 세대를 함께 바꾸므로, 잠금 안에서 본 세대가 표의 세대다. 먼저 잠근 질의가 냈으면 그것을 쓴다.
-        ScopedLock<shared_mutex> lock{ _mutex };
+        scoped_lock<shared_mutex> lock{ _mutex };
         pSnapshot            = _pPublished.load( std::memory_order_relaxed );
         const uint64 current = _generation.load( std::memory_order_relaxed );
         if ( pSnapshot->_generation == current )
@@ -75,7 +75,7 @@ namespace sw
 
     void TagIndex::releaseRetiredSnapshots()
     {
-        ScopedLock<shared_mutex> lock{ _mutex };
+        scoped_lock<shared_mutex> lock{ _mutex };
         if ( _listSnapshot.size() <= 1 )
             return;
         // 끝이 지금 낸 것이다(`getSnapshot` 이 끝에 더한다).
@@ -86,7 +86,7 @@ namespace sw
 
     void TagIndex::update( const TagComponent& tagComponent, GameObject* pOwner, const TagContainer& tags )
     {
-        ScopedLock<shared_mutex> lock{ _mutex };
+        scoped_lock<shared_mutex> lock{ _mutex };
         _listScratchKey.clear();
         for ( const TagID& tag : tags.getTags() )
         {
@@ -118,8 +118,8 @@ namespace sw
 
     void TagIndex::remove( const TagComponent& tagComponent )
     {
-        ScopedLock<shared_mutex> lock{ _mutex };
-        const auto               recordIt = _mapComponentToRecord.find( &tagComponent );
+        scoped_lock<shared_mutex> lock{ _mutex };
+        const auto                recordIt = _mapComponentToRecord.find( &tagComponent );
         if ( recordIt == _mapComponentToRecord.end() )
             return;
         removeFromBucketsLocked( recordIt->second );

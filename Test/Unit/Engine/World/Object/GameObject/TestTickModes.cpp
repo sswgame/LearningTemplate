@@ -55,7 +55,7 @@ struct TickBatchRegistryTestAccess
 
     static uint32 getRegisteredCount( TickBatchRegistrySubsystem& registry )
     {
-        ScopedLock<mutex> lock{ test::ReflectedFieldRead::edit<mutex>( registry, kMutexField ) };
+        scoped_lock<mutex> lock{ test::ReflectedFieldRead::edit<mutex>( registry, kMutexField ) };
         return test::ReflectedFieldRead::edit<RegistrationList<TickBatchRegistrySubsystem::Entry>>( registry, kListEntryMember ).getCount();
     }
 };

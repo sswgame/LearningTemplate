@@ -3,7 +3,7 @@
 #include "Core/Memory/PoolAllocator.h"
 
 #include "Core/Base/Constants.h"
-#include "Core/Concurrency/ScopedLock.h"
+#include "Core/Concurrency/scoped_lock.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Memory/Memory.h"
 
@@ -104,7 +104,7 @@ namespace sw
 
     void* PoolAllocator::allocate()
     {
-        const ScopedLock<SpinLock> lock{ _spinLock };
+        const scoped_lock<spin_lock> lock{ _spinLock };
 
         // shortcut: 빈 블록이 있는 첫 청크를 차례로 찾는다(앞은 모두 차 있다). 청크가 수천 개가 되면 청크 비트맵으로 바꾼다.
         while ( _firstOpenChunk < _chunkCount && _ppChunk[_firstOpenChunk]->_freeCount == 0 )
@@ -133,7 +133,7 @@ namespace sw
         if ( pBlock == nullptr )
             return;
 
-        const ScopedLock<SpinLock> lock{ _spinLock };
+        const scoped_lock<spin_lock> lock{ _spinLock };
 
         // 청크 안이고 블록 경계에 선 주소여야 한다. 블록 가운데를 받으면 내주지 않은 블록이 빈 칸이 된다.
         uint32       blockIndex  = 0;
@@ -159,7 +159,7 @@ namespace sw
 
     uint32 PoolAllocator::getBlockIndex( const void* pBlock ) const
     {
-        const ScopedLock<SpinLock> lock{ _spinLock };
+        const scoped_lock<spin_lock> lock{ _spinLock };
 
         uint32             blockIndex = 0;
         const Chunk* const pChunk     = findChunk( pBlock, blockIndex );
@@ -170,14 +170,14 @@ namespace sw
 #if defined( SW_DO_CHECKS )
     PoolAllocator::Usage PoolAllocator::getUsage() const
     {
-        const ScopedLock<SpinLock> lock{ _spinLock };
+        const scoped_lock<spin_lock> lock{ _spinLock };
         return Usage{ _usedBlockCount, _chunkCount * _blocksPerChunk, _blockSize };
     }
 #endif
 
     void PoolAllocator::clear()
     {
-        const ScopedLock<SpinLock> lock{ _spinLock };
+        const scoped_lock<spin_lock> lock{ _spinLock };
 
         for ( uint32 index = 0; index < _chunkCount; ++index )
         {

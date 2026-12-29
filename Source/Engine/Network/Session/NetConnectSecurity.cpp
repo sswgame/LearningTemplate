@@ -21,7 +21,7 @@ namespace sw
     void NetConnectSecurity::setProvider( INetSecurityProvider* pProvider )
     {
         {
-            ScopedLock<mutex> lock{ _mutex };
+            scoped_lock<mutex> lock{ _mutex };
             _pProvider = pProvider;
         }
         _providerRetiring.reset();
@@ -34,14 +34,14 @@ namespace sw
 
     INetSecurityProvider* NetConnectSecurity::findProvider() const
     {
-        ScopedLock<mutex> lock{ _mutex };
+        scoped_lock<mutex> lock{ _mutex };
         return _pProvider;
     }
 
     bool NetConnectSecurity::registerAuthenticator( INetConnectAuthenticator* pAuthenticator )
     {
         const ScopedDeferredLog deferredLog;
-        ScopedLock<mutex>       lock{ _mutex };
+        scoped_lock<mutex>      lock{ _mutex };
         if ( pAuthenticator == nullptr || pAuthenticator == this )
             return false;
         if ( _pAuthenticator != nullptr && _pAuthenticator != pAuthenticator )
@@ -55,21 +55,21 @@ namespace sw
 
     void NetConnectSecurity::unregisterAuthenticator( INetConnectAuthenticator* pAuthenticator )
     {
-        ScopedLock<mutex> lock{ _mutex };
+        scoped_lock<mutex> lock{ _mutex };
         if ( _pAuthenticator == pAuthenticator )
             _pAuthenticator = nullptr;
     }
 
     bool NetConnectSecurity::isAuthenticatorBound() const
     {
-        ScopedLock<mutex> lock{ _mutex };
+        scoped_lock<mutex> lock{ _mutex };
         return _pAuthenticator != nullptr;
     }
 
     bool NetConnectSecurity::tryGetSessionSecret( const uint8* pToken, int32 tokenSize, NetSessionSecret& outSecret, uint64& outPrincipalID )
     {
         const ScopedDeferredLog deferredLog;
-        ScopedLock<mutex>       lock{ _mutex };
+        scoped_lock<mutex>      lock{ _mutex };
         if ( _pAuthenticator == nullptr )
         {
             // 서비스가 서기 전이다 — 받지 않는다. 처음과 2 의 거듭제곱 번째만 알린다(공격 패킷으로 로그를 채우지 않게).

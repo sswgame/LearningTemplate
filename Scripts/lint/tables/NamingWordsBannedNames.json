@@ -1430,7 +1430,7 @@
     "findOrAddSequencedStream": "getOrCreateSequencedStream — 찾고 없으면 만들기는 getOrCreate",
     "buildBasis": "computeBasisFromForwardUp — 입력에서 값을 셈하는 것은 compute, build 는 쓰지 않는다",
     "buildProcessSessionTextInternal": "makeProcessSessionText — 값을 만들어 돌려주는 것은 make",
-    "ScopedOptionalLock": "지웠다 — 쓰던 자리(Vulkan 큐 제출 바깥 잠금)가 사라져 테스트만 쓰고 있었다. 잡을지가 실행 중에 정해지는 잠금이 다시 필요하면 UniqueLock + std::defer_lock",
+    "ScopedOptionalLock": "지웠다 — 쓰던 자리(Vulkan 큐 제출 바깥 잠금)가 사라져 테스트만 쓰고 있었다. 잡을지가 실행 중에 정해지는 잠금이 다시 필요하면 unique_lock + std::defer_lock",
     "getDefaultCodec": "지웠다 — CompressionCodecRegistrySubsystem 의 기본 코덱은 아무도 정하지도 읽지도 않았다. 코덱은 부르는 쪽이 CompressionCodecType 으로 고른다(팩은 PackConfig)",
     "getDefaultCodecType": "지웠다 — getDefaultCodec 과 같다",
     "setDefaultCodecType": "지웠다 — getDefaultCodec 과 같다",
@@ -11671,7 +11671,7 @@
     "kMaterialFolder": "ModelImporter::makeImportedFormatFolder — 산출물 접미사로 묻는다. 폴더 이름은 `AssetIdentity.json` 의 `_listFormatFolder` 한 곳에 있다",
     "kArrFormatFolder": "AssetImportedFolder::_listFormatFolder — 형식 폴더와 접미사는 `AssetIdentity.json` 한 곳에 적는다",
     "cpuPause": "ThreadUtil::pauseCPU — 헤더의 주인 없는 자유 함수를 두지 않는다(지금 스레드를 다루는 정적 묶음이 이미 있다)",
-    "getSpinLockOwnerToken": "SpinLock::getOwnerToken(비공개) — 주인 형식의 멤버로 둔다",
+    "getSpinLockOwnerToken": "spin_lock::getOwnerToken(비공개) — 주인 형식의 멤버로 둔다",
     "sw_delete": "Memory::destroy — 전역 자유 함수를 두지 않는다(할당 · 해제의 주인은 Memory)",
     "sw_new_array_func": "Memory::createArray — 전역 자유 함수를 두지 않는다",
     "sw_delete_array_func": "Memory::destroyArray(원소 수를 안다) · Memory::freeArrayBlock(make_unique<T[]> 의 배열) — 전역 자유 함수를 두지 않는다",
@@ -12888,6 +12888,11 @@
     "computeLUTV": "computeLUTCoordinateV — 셰이더 낱말을 풀어 쓴다",
     "SW_CAT": "SW_CONCAT — C++ 의 SW_CONCAT 과 같은 낱말",
     "SW_CAT_": "SW_CONCAT_IMPL — C++ 의 SW_CONCAT 과 같은 낱말",
+    "ScopedLock": "scoped_lock — 잠금 가드를 std 모양 이름으로(std::scoped_lock, 가변 인자). clang 잠금 분석 주석이 있는 자체 구현은 남긴다",
+    "ScopedSharedLock": "shared_lock — 잠금 가드를 std 모양 이름으로(std::shared_lock)",
+    "UniqueLock": "unique_lock — 잠금 가드를 std 모양 이름으로(std::unique_lock)",
+    "ScopedLockPair": "scoped_lock — 가변 인자 scoped_lock 하나가 잠금 여럿을 잡는다. 템플릿 인자는 지우고 `scoped_lock lock{ a, b }` 로 쓴다",
+    "SpinLock": "spin_lock — std 모양 잠금(mutex · shared_mutex)과 같은 snake_case 이름",
     "~": "끝 표지 —이 줄은 늘 맨 끝에 둔다. 새 줄은 이 위에 쉼표와 함께 더한다(갈래 둘이 끝 줄을 따로 더하면 병합이 쉼표 없이 이어 붙여 표가 깨졌다)"
   }
 }

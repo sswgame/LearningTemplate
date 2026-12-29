@@ -227,7 +227,7 @@ namespace sw
                 return true;
             const ShaderBindingLayout* pPreviousLayout{ nullptr };
             {
-                ScopedSharedLock<shared_mutex>    lock{ _layoutMutex };
+                shared_lock<shared_mutex>         lock{ _layoutMutex };
                 const ShaderBindingLayout* const* ppLayout = findEntry( _mapPSOLayout, previous );
                 if ( ppLayout != nullptr )
                     pPreviousLayout = *ppLayout;
@@ -286,7 +286,7 @@ namespace sw
             vector<RHIPipelineStateHandle> listReleased;
             releasePSO( pDevice, replaced, listReleased );
             {
-                ScopedLock<shared_mutex> lock{ _materialPSOMutex };
+                scoped_lock<shared_mutex> lock{ _materialPSOMutex };
                 markChanged();
                 // 변형 키에 패스 PSO 핸들이 들어 있다 — 옛 핸들 위의 변형은 다시 찾는 쪽이 없어 남기면 쌓이고, 패스 PSO 를 그대로 가리키는(소유하지 않은) 변형은 놓은 핸들을 그린다.
                 releasePassVariants( pDevice, _mapMaterialPSO, passPSO, listReleased );
@@ -301,7 +301,7 @@ namespace sw
         /** @brief 놓은 핸들의 레이아웃 · desc 를 지운다. */
         void removeLayouts( vector_reference<const RHIPipelineStateHandle> listReleased )
         {
-            ScopedLock<shared_mutex> lock{ _layoutMutex };
+            scoped_lock<shared_mutex> lock{ _layoutMutex };
             markChanged();
             for ( const RHIPipelineStateHandle pso : listReleased )
             {
@@ -332,7 +332,7 @@ namespace sw
     {
         if ( pso == nullptr )
             return;
-        ScopedLock<shared_mutex> lock{ _impl->_layoutMutex };
+        scoped_lock<shared_mutex> lock{ _impl->_layoutMutex };
         _impl->markChanged();
         _impl->_mapPSOLayout[pso] = &layout;
         _impl->_mapPSODesc[pso]   = std::move( desc );
@@ -340,15 +340,15 @@ namespace sw
 
     const ShaderBindingLayout* RenderPSOCache::findLayout( RHIPipelineStateHandle pso ) const
     {
-        ScopedSharedLock<shared_mutex>    lock{ _impl->_layoutMutex };
+        shared_lock<shared_mutex>         lock{ _impl->_layoutMutex };
         const ShaderBindingLayout* const* ppLayout = Impl::findEntry( _impl->_mapPSOLayout, pso );
         return ppLayout != nullptr ? *ppLayout : nullptr;
     }
 
     bool RenderPSOCache::tryGetDesc( RHIPipelineStateHandle pso, RHIPipelineStateDesc& outDesc ) const
     {
-        ScopedSharedLock<shared_mutex> lock{ _impl->_layoutMutex };
-        const RHIPipelineStateDesc*    pDesc = Impl::findEntry( _impl->_mapPSODesc, pso );
+        shared_lock<shared_mutex>   lock{ _impl->_layoutMutex };
+        const RHIPipelineStateDesc* pDesc = Impl::findEntry( _impl->_mapPSODesc, pso );
         if ( pDesc == nullptr )
             return false;
         outDesc = *pDesc;
@@ -357,8 +357,8 @@ namespace sw
 
     RHIFormat RenderPSOCache::findDepthStencilFormat( RHIPipelineStateHandle pso ) const
     {
-        ScopedSharedLock<shared_mutex> lock{ _impl->_layoutMutex };
-        const RHIPipelineStateDesc*    pDesc = Impl::findEntry( _impl->_mapPSODesc, pso );
+        shared_lock<shared_mutex>   lock{ _impl->_layoutMutex };
+        const RHIPipelineStateDesc* pDesc = Impl::findEntry( _impl->_mapPSODesc, pso );
         return pDesc != nullptr ? pDesc->_depthStencilFormat : RHIFormat::Unknown;
     }
 
@@ -366,7 +366,7 @@ namespace sw
     {
         if ( pso == nullptr )
             return;
-        ScopedLock<shared_mutex> lock{ _impl->_layoutMutex };
+        scoped_lock<shared_mutex> lock{ _impl->_layoutMutex };
         _impl->_mapPSODesc[pso] = desc;
     }
 
@@ -470,7 +470,7 @@ namespace sw
 
     bool RenderPSOCache::hasMaterialPSO( const MaterialPSOKey& key ) const
     {
-        ScopedSharedLock<shared_mutex> lock{ _impl->_materialPSOMutex };
+        shared_lock<shared_mutex> lock{ _impl->_materialPSOMutex };
         return Impl::findEntry( _impl->_mapMaterialPSO, key ) != nullptr;
     }
 
@@ -480,8 +480,8 @@ namespace sw
         // 두 잠금 사이에 다른 쪽이 넣었을 수 있어 try_emplace 가 다시 확인한다.
         if ( hasMaterialPSO( key ) )
             return false;
-        ScopedLock<shared_mutex> lock{ _impl->_materialPSOMutex };
-        const bool               bInserted = _impl->_mapMaterialPSO.try_emplace( key, MaterialPSOEntry::makeBuilding() ).second;
+        scoped_lock<shared_mutex> lock{ _impl->_materialPSOMutex };
+        const bool                bInserted = _impl->_mapMaterialPSO.try_emplace( key, MaterialPSOEntry::makeBuilding() ).second;
         if ( bInserted )
             _impl->markChanged();
         return bInserted;
@@ -504,15 +504,15 @@ namespace sw
             // 되돌려도 되는지는 레이아웃 잠금을 잡아 본다 — 변형 잠금과 겹쳐 잡지 않게 먼저 정한다(맡아 둔 표는 렌더 스레드만 바꾼다).
             RHIPipelineStateHandle previousPSO{ 0 };
             {
-                ScopedSharedLock<shared_mutex> lock{ impl._materialPSOMutex };
-                const MaterialPSOEntry*        pPrevious = Impl::findEntry( impl._mapPreviousMaterialPSO, key );
+                shared_lock<shared_mutex> lock{ impl._materialPSOMutex };
+                const MaterialPSOEntry*   pPrevious = Impl::findEntry( impl._mapPreviousMaterialPSO, key );
                 if ( pPrevious != nullptr )
                     previousPSO = pPrevious->_pso;
             }
             bRestore = previousPSO != nullptr && impl.canRestore( previousPSO, entry._pFailedLayout );
         }
         {
-            ScopedLock<shared_mutex> lock{ impl._materialPSOMutex };
+            scoped_lock<shared_mutex> lock{ impl._materialPSOMutex };
             impl.markChanged();
             // 핫 리로드가 맡아 둔 옛 변형: 새 변형을 만들지 못했으면 되돌리고, 만들었으면 놓는다. 만드는 중이거나 되돌리지 않는 실패면 그대로 맡아 둔다.
             const auto itPrevious   = impl._mapPreviousMaterialPSO.find( key );
@@ -539,8 +539,8 @@ namespace sw
 
     RenderPSOCache::MaterialPSOLookup RenderPSOCache::findMaterialPSO( const MaterialPSOKey& key ) const
     {
-        ScopedSharedLock<shared_mutex> lock{ _impl->_materialPSOMutex };
-        const MaterialPSOEntry*        pEntry = Impl::findEntry( _impl->_mapMaterialPSO, key );
+        shared_lock<shared_mutex> lock{ _impl->_materialPSOMutex };
+        const MaterialPSOEntry*   pEntry = Impl::findEntry( _impl->_mapMaterialPSO, key );
         if ( pEntry == nullptr )
             return MaterialPSOLookup{};
         return MaterialPSOLookup{ pEntry->_state, pEntry->_state == AsyncLoadState::Ready ? pEntry->_pso : RHIPipelineStateHandle{ 0 } };
@@ -619,7 +619,7 @@ namespace sw
         // 퍼뮤테이션 변형을 패스 PSO 보다 먼저 놓는다. 패스 PSO 를 그대로 가리키는 항목은 소유한 것이 없어 놓을 것이 없다. 핫 리로드가 맡아 둔 것도 함께 놓는다.
         {
             const ScopedDeferredLog        deferredLog;
-            ScopedLock<shared_mutex>       lock{ impl._materialPSOMutex };
+            scoped_lock<shared_mutex>      lock{ impl._materialPSOMutex };
             vector<RHIPipelineStateHandle> listReleased; // 레이아웃 표를 아래에서 통째로 비워 쓰지 않는다
             impl.markChanged();
             Impl::releaseVariants( pDevice, impl._mapMaterialPSO, listReleased );
@@ -631,7 +631,7 @@ namespace sw
         // 이전 항목을 집는 일은 없지만, 셰이더 리로드마다 PSO 를 다시 만드는 지금은 그대로 두면
         // 죽은 항목(RHIPipelineStateDesc 통째)이 계속 쌓인다.
         {
-            ScopedLock<shared_mutex> lock{ impl._layoutMutex };
+            scoped_lock<shared_mutex> lock{ impl._layoutMutex };
             impl.markChanged();
             impl._mapPSOLayout.clear();
             impl._mapPSODesc.clear();
@@ -644,7 +644,7 @@ namespace sw
         // 1) 그 셰이더를 쓰는 PSO — desc 의 세 경로를 레이아웃 캐시와 같은 규칙으로 본다(버릴 레이아웃을 쥔 PSO 가 칸에 남지 않게).
         vector<RHIPipelineStateHandle> listAffected;
         {
-            ScopedLock<shared_mutex> lock{ impl._layoutMutex };
+            scoped_lock<shared_mutex> lock{ impl._layoutMutex };
             for ( const auto& [pso, desc] : impl._mapPSODesc )
             {
                 const bool bUses = ShaderBindingLayoutCache::matchesShaderPath( desc._vertexShaderPath, shaderPath ) ||
@@ -670,7 +670,7 @@ namespace sw
         // 만드는 중인 것은 모두 무효로 한다 — 옛 바이트코드를 집었을 수 있다. 다음 셋업이 다시 넣는다.
         impl._materialPSOBuilder.discardPending();
         {
-            ScopedLock<shared_mutex> lock{ impl._materialPSOMutex };
+            scoped_lock<shared_mutex> lock{ impl._materialPSOMutex };
             impl.markChanged();
             for ( auto it = impl._mapMaterialPSO.begin(); it != impl._mapMaterialPSO.end(); )
             {
@@ -707,7 +707,7 @@ namespace sw
         impl._materialPSOBuilder.discardPending(); // 만드는 중인 결과가 지운 키로 돌아오지 않게
         vector<RHIPipelineStateHandle> listReleased;
         {
-            ScopedLock<shared_mutex> lock{ impl._materialPSOMutex };
+            scoped_lock<shared_mutex> lock{ impl._materialPSOMutex };
             impl.markChanged();
             // 패스 PSO 를 그대로 가리키는 항목은 놓을 것이 없다. 핫 리로드가 맡아 둔 변형도 놓는다 — 이 뒤로는 모두 새로 만든다.
             Impl::releaseVariants( pDevice, impl._mapMaterialPSO, listReleased );
@@ -723,13 +723,13 @@ namespace sw
         impl._materialPSOBuilder.shutdown( nullptr );
         impl.releasePassMaps( nullptr ); // 장치가 없다 — 핸들만 잊는다
         {
-            ScopedLock<shared_mutex> lock{ impl._materialPSOMutex };
+            scoped_lock<shared_mutex> lock{ impl._materialPSOMutex };
             impl.markChanged();
             impl._mapMaterialPSO.clear();
             impl._mapPreviousMaterialPSO.clear();
         }
         {
-            ScopedLock<shared_mutex> lock{ impl._layoutMutex };
+            scoped_lock<shared_mutex> lock{ impl._layoutMutex };
             impl.markChanged();
             impl._mapPSOLayout.clear();
             impl._mapPSODesc.clear();

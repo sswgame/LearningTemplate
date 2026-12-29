@@ -41,8 +41,8 @@ namespace sw
         template <typename WriteSlotFunction>
         void write( RHIBufferHandle buffer, uint32 offset, uint32 slot, const void* pData, uint32 size, WriteSlotFunction&& writeSlot )
         {
-            Shard&            shard = getShard( buffer );
-            ScopedLock<mutex> lock{ shard._mutex };
+            Shard&             shard = getShard( buffer );
+            scoped_lock<mutex> lock{ shard._mutex };
             writeSlot( buffer, slot, offset, pData, size );
             rememberWrite( shard, RHIBufferOffsetKey{ buffer, offset }, slot, pData, size );
         }
@@ -57,7 +57,7 @@ namespace sw
             const uint32 slotBit = getSlotBit( slot );
             for ( Shard& shard : _arrShard )
             {
-                ScopedLock<mutex> lock{ shard._mutex };
+                scoped_lock<mutex> lock{ shard._mutex };
                 shard._listFilledScratch.clear();
                 for ( auto& [key, pending] : shard._mapPendingWrite )
                 {
@@ -81,8 +81,8 @@ namespace sw
         template <typename ReleaseRecordFunction>
         void remove( RHIBufferHandle buffer, ReleaseRecordFunction&& releaseRecord )
         {
-            Shard&            shard = getShard( buffer );
-            ScopedLock<mutex> lock{ shard._mutex };
+            Shard&             shard = getShard( buffer );
+            scoped_lock<mutex> lock{ shard._mutex };
             removeKeys( shard, buffer );
             releaseRecord();
         }

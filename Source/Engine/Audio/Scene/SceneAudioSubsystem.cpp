@@ -95,7 +95,7 @@ namespace sw
     void SceneAudioSubsystem::releaseEngineState()
     {
         AudioEngine* const pEngine = findAudioEngine();
-        ScopedLock<mutex>  lock{ _mutex };
+        scoped_lock<mutex> lock{ _mutex };
         // 0 번(주 리스너)은 다음 씬의 첫 갱신이 덮는다 — 여기서 끄면 겹쳐 뜬 다음 씬의 소리가 한 블록 끊긴다.
         for ( uint32 listenerIndex = 1; pEngine != nullptr && listenerIndex < AudioEngine::kMaxListenerCount; ++listenerIndex )
         {
@@ -160,8 +160,8 @@ namespace sw
         SW_ASSERT( _manager.hasDirtySceneTransforms() == false );
         bool bListenerMoved = false;
         {
-            ScopedLock<mutex> lock{ _mutex };
-            const float3      previousListenerPosition = _primaryListenerPosition;
+            scoped_lock<mutex> lock{ _mutex };
+            const float3       previousListenerPosition = _primaryListenerPosition;
             updateListeners( *pEngine, deltaSeconds, pCamera );
             bListenerMoved = previousListenerPosition != _primaryListenerPosition;
         }
@@ -177,14 +177,14 @@ namespace sw
             pEngine->setEmitter( _listEmitterSnapshot[index]->getEmitterID(), _listEmitterMotion[index]._position, _listEmitterMotion[index]._velocity, rate );
         }
         updateOcclusion( *pEngine, pScene3D, pScene2D );
-        ScopedLock<mutex> lock{ _mutex };
+        scoped_lock<mutex> lock{ _mutex };
         updateFollowedOneShots( *pEngine );
         updateReverbZones( *pEngine );
     }
 
     void SceneAudioSubsystem::followObjectClock( SoundPlayingID playingID, AudioEmitterID emitterID, const float3& position, const GameObject& source )
     {
-        ScopedLock<mutex> lock{ _mutex };
+        scoped_lock<mutex> lock{ _mutex };
         _listFollowedOneShot.push_back( FollowedOneShot{ playingID, emitterID, position, source.getHandle() } );
     }
 
@@ -207,7 +207,7 @@ namespace sw
     {
         if ( AudioEngine* const pEngine = findAudioEngine() )
             pEngine->shiftWorldOrigin( delta );
-        ScopedLock<mutex> lock{ _mutex };
+        scoped_lock<mutex> lock{ _mutex };
         _primaryListenerPosition += delta;
         for ( FollowedOneShot& sound : _listFollowedOneShot )
         {
@@ -222,8 +222,8 @@ namespace sw
 
     uint32 SceneAudioSubsystem::getActiveListenerCount() const
     {
-        ScopedLock<mutex> lock{ _mutex };
-        uint32            count = 0;
+        scoped_lock<mutex> lock{ _mutex };
+        uint32             count = 0;
         for ( uint32 listenerIndex = 0; listenerIndex < AudioEngine::kMaxListenerCount; ++listenerIndex )
         {
             count += ( _activeListenerMask >> listenerIndex ) & 1u;
@@ -233,7 +233,7 @@ namespace sw
 
     float32 SceneAudioSubsystem::getZoneIntensity( const hashed_string& snapshot ) const
     {
-        ScopedLock<mutex>      lock{ _mutex };
+        scoped_lock<mutex>     lock{ _mutex };
         const ZoneValue* const pValue = VectorUtil::findBy<&ZoneValue::_snapshot>( _listZoneValue, snapshot );
         return pValue != nullptr ? pValue->_intensity : 0.0f;
     }

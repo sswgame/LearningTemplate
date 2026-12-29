@@ -306,7 +306,7 @@ namespace sw
             pending._listInitialByte.insert( pending._listInitialByte.end(), pBytes, pBytes + desc._dataBytes );
         }
         const RHIBufferHandle buffer = pending._buffer;
-        ScopedLock<mutex>     lock{ _pendingBufferMutex };
+        scoped_lock<mutex>    lock{ _pendingBufferMutex };
         _listPendingBufferCreate.push_back( std::move( pending ) );
         _pendingBufferCount.store( static_cast<uint32>( _listPendingBufferCreate.size() ), std::memory_order_release );
         return buffer;
@@ -335,7 +335,7 @@ namespace sw
     {
         vector<OpenGLPendingBufferCreate> listPending;
         {
-            ScopedLock<mutex> lock{ _pendingBufferMutex };
+            scoped_lock<mutex> lock{ _pendingBufferMutex };
             listPending.swap( _listPendingBufferCreate );
             _pendingBufferCount.store( 0, std::memory_order_relaxed );
         }
@@ -997,7 +997,7 @@ namespace sw
         }
         {
             // 아직 만들지 않은 버퍼는 GL 이름이 없다. 지울 것도 없으니 대기열만 버린다.
-            ScopedLock<mutex> lock{ _pendingBufferMutex };
+            scoped_lock<mutex> lock{ _pendingBufferMutex };
             _listPendingBufferCreate.clear();
             _pendingBufferCount.store( 0, std::memory_order_relaxed );
         }
@@ -1015,7 +1015,7 @@ namespace sw
         _programCache.shutdown();
         logShutdownPhase( "pipelineCache" );
         {
-            UniqueLock<RHIBindlessMutex> lock{ _bindless._mutex };
+            unique_lock<RHIBindlessMutex> lock{ _bindless._mutex };
             _bindless._buffer.clear();
             _bindless._uav.clear();
             _bindless._texture.clear();

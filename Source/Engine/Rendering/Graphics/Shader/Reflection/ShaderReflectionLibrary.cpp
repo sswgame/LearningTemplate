@@ -407,7 +407,7 @@ namespace sw
         const string key = ShaderCooker::computeBinaryFileName( desc );
 
         const ScopedDeferredLog deferredLog;
-        ScopedLock<mutex>       lock{ _mutex };
+        scoped_lock<mutex>      lock{ _mutex };
         auto                    manifestIter = _mapManifest.find( binDirRel );
         if ( manifestIter == _mapManifest.end() )
         {
@@ -429,7 +429,7 @@ namespace sw
 
     void ShaderReflectionManifestCache::clear()
     {
-        ScopedLock<mutex> lock{ _mutex };
+        scoped_lock<mutex> lock{ _mutex };
         _mapManifest = unordered_map<string, ShaderReflectionLibrary::EntryMap>{};
         _generation.fetch_add( 1u, std::memory_order_acq_rel );
     }

@@ -37,8 +37,8 @@ namespace sw
 
     bool FractureNetworkSync::queueDriveTarget( const FractureGroupPose& target )
     {
-        ScopedLock<mutex> lock{ _driveMutex };
-        const auto        slotIt = _mapPendingDriveSlot.find( target._groupID );
+        scoped_lock<mutex> lock{ _driveMutex };
+        const auto         slotIt = _mapPendingDriveSlot.find( target._groupID );
         if ( slotIt != _mapPendingDriveSlot.end() )
         {
             _listPendingDriveTarget[slotIt->second] = target; // 같은 그룹의 목표는 자리를 지켜 바꾼다(용량을 쓰지 않는다)
@@ -54,7 +54,7 @@ namespace sw
     void FractureNetworkSync::takeDriveTargets( vector<FractureGroupPose>& outListTarget )
     {
         outListTarget.clear();
-        ScopedLock<mutex> lock{ _driveMutex };
+        scoped_lock<mutex> lock{ _driveMutex };
         outListTarget.swap( _listPendingDriveTarget ); // 꺼내는 쪽이 준 버퍼의 용량을 다음 쌓기가 쓴다
         _mapPendingDriveSlot.clear();
     }

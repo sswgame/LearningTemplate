@@ -223,31 +223,31 @@ namespace sw
 
     void NetEmulationTransport::setIncomingConditions( const NetEmulationConditions& conditions )
     {
-        ScopedLock<mutex> lock{ _mutex };
+        scoped_lock<mutex> lock{ _mutex };
         _incomingConditions = conditions;
     }
 
     NetEmulationConditions NetEmulationTransport::getIncomingConditions() const
     {
-        ScopedLock<mutex> lock{ _mutex };
+        scoped_lock<mutex> lock{ _mutex };
         return _incomingConditions;
     }
 
     void NetEmulationTransport::startOutage( Duration duration )
     {
-        ScopedLock<mutex> lock{ _mutex };
+        scoped_lock<mutex> lock{ _mutex };
         _outageUntil = duration > Duration::zero() ? _time + duration : MonotonicNanoseconds::min();
     }
 
     bool NetEmulationTransport::isInOutage() const
     {
-        ScopedLock<mutex> lock{ _mutex };
+        scoped_lock<mutex> lock{ _mutex };
         return _time < _outageUntil;
     }
 
     void NetEmulationTransport::setDefaultConditions( const NetEmulationConditions& conditions )
     {
-        ScopedLock<mutex> lock{ _mutex };
+        scoped_lock<mutex> lock{ _mutex };
         _defaultConditions = conditions;
         for ( auto& [to, link] : _mapLink )
         {
@@ -258,16 +258,16 @@ namespace sw
 
     NetEmulationConditions NetEmulationTransport::getDefaultConditions() const
     {
-        ScopedLock<mutex> lock{ _mutex };
+        scoped_lock<mutex> lock{ _mutex };
         return _defaultConditions;
     }
 
     void NetEmulationTransport::setConditions( const NetAddress& to, const NetEmulationConditions& conditions )
     {
-        ScopedLock<mutex> lock{ _mutex };
-        LinkState&        link = getOrCreateLink( to );
-        link._conditions       = conditions;
-        link._bOverride        = SW_TRUE;
+        scoped_lock<mutex> lock{ _mutex };
+        LinkState&         link = getOrCreateLink( to );
+        link._conditions        = conditions;
+        link._bOverride         = SW_TRUE;
     }
 
     bool NetEmulationTransport::send( const NetAddress& to, const uint8* pData, int32 size )
@@ -275,7 +275,7 @@ namespace sw
         const bool bCannotSend = _pInner == nullptr || pData == nullptr || size <= 0;
         if ( bCannotSend )
             return false;
-        ScopedLock<mutex> lock{ _mutex };
+        scoped_lock<mutex> lock{ _mutex };
         if ( _time < _outageUntil )
         {
             // 끊김 — 보내는 쪽은 모른다(손실과 같다).
@@ -350,7 +350,7 @@ namespace sw
     {
         if ( _pInner == nullptr )
             return false;
-        ScopedLock<mutex> lock{ _mutex };
+        scoped_lock<mutex> lock{ _mutex };
         // 받는 쪽 조건도 끊김도 없고 늦춘 것도 없으면 그대로 받는다(순서와 할당이 그대로다).
         const bool bPassThrough = _incomingConditions.isActive() == false && _time >= _outageUntil && _listIncoming.empty();
         if ( bPassThrough )
@@ -401,7 +401,7 @@ namespace sw
     {
         vector<Delayed> listDue;
         {
-            ScopedLock<mutex> lock{ _mutex };
+            scoped_lock<mutex> lock{ _mutex };
             _time = MathUtil::max( _time, now );
             // 때가 된 것을 전할 때 · 보낸 순서로 넘긴다.
             const auto dueEnd = std::partition( _listPending.begin(), _listPending.end(), [this]( const Delayed& pending ) SW_REQUIRES_LOCK( _mutex )
@@ -432,7 +432,7 @@ namespace sw
     {
         Duration wait = timeout;
         {
-            ScopedLock<mutex> lock{ _mutex };
+            scoped_lock<mutex> lock{ _mutex };
             // 엔드포인트 스레드는 자기 기한까지만 잔다 — 늦춘 패킷의 때를 넘겨 자면 흉내 낸 지연에 잠든 시간이 더해진다. 시각은 마지막 `update` 기준이다.
             for ( const Delayed& pending : _listPending )
             {
@@ -458,7 +458,7 @@ namespace sw
 
     NetEmulationStats NetEmulationTransport::getStats() const
     {
-        ScopedLock<mutex> lock{ _mutex };
+        scoped_lock<mutex> lock{ _mutex };
         return _stats;
     }
 

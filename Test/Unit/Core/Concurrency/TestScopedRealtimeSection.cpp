@@ -21,7 +21,7 @@ SW_TEST_CASE( RealtimeSectionTest, CountsHeapAndLocksOnlyInsideTheSection )
     mutex                     lockForTest;
     {
         unique_ptr<int32> pOutside = make_unique<int32>( 1 );
-        ScopedLock<mutex> outsideLock{ lockForTest };
+        scoped_lock<mutex> outsideLock{ lockForTest };
     }
     SW_EXPECT_EQUAL( 0u, static_cast<uint32>( counters._allocationCount.get() ) );
     SW_EXPECT_EQUAL( 0u, static_cast<uint32>( counters._lockCount.get() ) );
@@ -31,7 +31,7 @@ SW_TEST_CASE( RealtimeSectionTest, CountsHeapAndLocksOnlyInsideTheSection )
         {
             unique_ptr<int32> pInside = make_unique<int32>( 2 );
         }
-        ScopedLock<mutex> insideLock{ lockForTest };
+        scoped_lock<mutex> insideLock{ lockForTest };
     }
     SW_EXPECT_TRUE( counters._allocationCount.get() >= 1u );
     SW_EXPECT_TRUE( counters._freeCount.get() >= 1u );

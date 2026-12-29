@@ -23,22 +23,22 @@ namespace sw
     shared_ptr<const expected<ShaderCompileInput>> ShaderCompileSession::resolve( const ShaderSourceID& source )
     {
         {
-            ScopedLock<mutex> lock{ _mutex };
-            const auto        iter = _mapInput.find( source.str() );
+            scoped_lock<mutex> lock{ _mutex };
+            const auto         iter = _mapInput.find( source.str() );
             if ( iter != _mapInput.end() )
                 return iter->second;
         }
         // 디스크는 잠금 밖에서 본다 — 두 워커가 같은 소스를 함께 풀어도 답이 같다.
         shared_ptr<const expected<ShaderCompileInput>> pInput = sw::make_shared<expected<ShaderCompileInput>>( _pResolver->resolve( source ) );
-        ScopedLock<mutex>                              lock{ _mutex };
+        scoped_lock<mutex>                             lock{ _mutex };
         return _mapInput.emplace( source.str(), std::move( pInput ) ).first->second;
     }
 
     bool ShaderCompileSession::validateNoShadowedHeaders( const DiskPath& shadersFolder, vector<string>& outListProblem )
     {
         {
-            ScopedLock<mutex> lock{ _mutex };
-            const auto        iter = _mapShadowedHeaders.find( shadersFolder.str() );
+            scoped_lock<mutex> lock{ _mutex };
+            const auto         iter = _mapShadowedHeaders.find( shadersFolder.str() );
             if ( iter != _mapShadowedHeaders.end() )
             {
                 outListProblem = iter->second._listProblem;
@@ -48,7 +48,7 @@ namespace sw
         ShadowedHeaders headers;
         headers._bClean = _pResolver->getIncludeResolver().validateNoShadowedHeaders( shadersFolder, headers._listProblem );
         outListProblem  = headers._listProblem;
-        ScopedLock<mutex> lock{ _mutex };
+        scoped_lock<mutex> lock{ _mutex };
         return _mapShadowedHeaders.emplace( shadersFolder.str(), std::move( headers ) ).first->second._bClean;
     }
 
@@ -68,15 +68,15 @@ namespace sw
     {
         string key = input.makeSourceKey();
         {
-            ScopedLock<mutex> lock{ _mutex };
-            const auto        iter = _mapInputHash.find( key );
+            scoped_lock<mutex> lock{ _mutex };
+            const auto         iter = _mapInputHash.find( key );
             if ( iter != _mapInputHash.end() )
                 return iter->second;
         }
         expected<optional<uint64>> hash = input.computeCurrentHash();
         if ( hash.has_value() == false )
             return hash; // 읽기 실패는 남기지 않는다 — 다음 물음이 다시 읽는다
-        ScopedLock<mutex> lock{ _mutex };
+        scoped_lock<mutex> lock{ _mutex };
         return _mapInputHash.emplace( std::move( key ), *hash ).first->second;
     }
 } // namespace sw

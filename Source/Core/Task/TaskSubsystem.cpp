@@ -1219,7 +1219,9 @@ namespace sw
     {
         const uint32 epoch       = _completionBroadcast.prepareWait();
         const int32  workerIndex = t_currentWorkerIndex;
-        if ( workerIndex >= 0 )
+        // 돕기 상한에 닿은 워커는 큐를 보지 않고 자는 워커로도 세지 않는다(`parkOnJoin` 의 유휴 비트와 같은 규칙) — 세면 넣는 쪽의 깨우기를 돕지 않을 이 스레드가 받는다.
+        const bool bHelpsQueue = workerIndex >= 0 && ScopedHelpDepth::canHelpQueuedItem();
+        if ( bHelpsQueue )
         {
             // 순서는 `parkOnJoin` 의 유휴 비트와 같다(수 올리기 → 큐 다시 보기). 넣는 쪽의 "넣기 → 세대 올리기 → 수 보기" 와 짝이라 둘 중 하나는 상대를 본다.
             _broadcastParkedWorkerCount.fetch_add( 1, std::memory_order_seq_cst );
@@ -1238,7 +1240,7 @@ namespace sw
             _completionBroadcast.commitWait( epoch, timeoutMilli );
         else
             _completionBroadcast.cancelWait();
-        if ( workerIndex >= 0 )
+        if ( bHelpsQueue )
             _broadcastParkedWorkerCount.fetch_sub( 1, std::memory_order_seq_cst );
     }
 

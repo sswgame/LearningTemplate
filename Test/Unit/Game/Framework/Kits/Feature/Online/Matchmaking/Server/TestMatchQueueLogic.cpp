@@ -4,7 +4,7 @@
 #include "pch.h"
 
 #include "Core/Algorithm/VectorUtil.h"
-#include "Core/Concurrency/ScopedLock.h"
+#include "Core/Concurrency/scoped_lock.h"
 
 #include "Engine/Diagnostics/Observability/MetricRegistry.h"
 
@@ -47,7 +47,7 @@ namespace
 
         static int32 getExpectedCount( const MatchServerRoster& self )
         {
-            ScopedLock<mutex> lock{ const_cast<mutex&>( test::ReflectedFieldRead::readReference<mutex>( self, kMutexField ) ) };
+            scoped_lock<mutex> lock{ const_cast<mutex&>( test::ReflectedFieldRead::readReference<mutex>( self, kMutexField ) ) };
             return static_cast<int32>( test::ReflectedFieldRead::readReference<unordered_map<AccountID, UnixMilliseconds>>( self, kMapAccountToExpiresField ).size() );
         }
     };

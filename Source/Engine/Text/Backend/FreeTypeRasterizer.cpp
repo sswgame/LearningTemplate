@@ -2,8 +2,8 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/atomic.h"
-#include "Core/Concurrency/ScopedLock.h"
 #include "Core/Concurrency/mutex.h"
+#include "Core/Concurrency/scoped_lock.h"
 #include "Core/Container/IDAllocator.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Log/Logger.h"
@@ -301,7 +301,7 @@ namespace sw
                 return true;
             }
             // 면은 한 번에 한 스레드만 쓴다. 출처: https://freetype.org/freetype2/docs/reference/ft2-face_creation.html#ft_face
-            ScopedLock<mutex> lock{ _faceMutex };
+            scoped_lock<mutex> lock{ _faceMutex };
             // 크기 없이 폰트 단위로 읽어 em 비율로 나눈다. 래스터 크기와 무관한 배치 값이다.
             if ( FT_Load_Glyph( pEntry->_pFace, glyphIndex, FT_LOAD_NO_SCALE | FT_LOAD_NO_HINTING ) != 0 )
                 return false;
@@ -323,8 +323,8 @@ namespace sw
             const FaceEntry* pEntry = findEntry( face );
             if ( pEntry == nullptr || FT_HAS_KERNING( pEntry->_pFace ) == 0 )
                 return 0.0f; // 플래그는 면을 연 뒤 바뀌지 않는다(대부분의 글꼴은 kern 표가 없어 여기서 끝난다)
-            ScopedLock<mutex> lock{ _faceMutex };
-            FT_Vector         delta{};
+            scoped_lock<mutex> lock{ _faceMutex };
+            FT_Vector          delta{};
             if ( FT_Get_Kerning( pEntry->_pFace, leftGlyph, rightGlyph, FT_KERNING_UNSCALED, &delta ) != 0 )
                 return 0.0f;
             return static_cast<float32>( delta.x ) / pEntry->_unitsPerEm;

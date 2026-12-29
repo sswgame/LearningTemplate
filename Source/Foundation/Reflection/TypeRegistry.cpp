@@ -289,8 +289,8 @@ namespace sw
             }
         }
 
-        UniqueLock<shared_mutex> lock{ _mutex };
-        TypeInfo                 stored = std::move( info ); // 생성 코드는 옮겨 넘긴다. 프로퍼티 목록을 다시 복사하지 않는다
+        unique_lock<shared_mutex> lock{ _mutex };
+        TypeInfo                  stored = std::move( info ); // 생성 코드는 옮겨 넘긴다. 프로퍼티 목록을 다시 복사하지 않는다
         attachEditorMetadata( stored );
 
         // 타입 하나가 곧 TypeInfo 하나다. 짧은 이름 키는 복사본이 아니라 정규 이름을 가리킨다. 복사본을 두면
@@ -411,9 +411,9 @@ namespace sw
     {
         if ( StringUtil::isNullOrEmpty( pRetiredName ) )
             return;
-        const hashed_string      retiredName{ pRetiredName };
-        string                   wireNameClash;
-        UniqueLock<shared_mutex> lock{ _mutex };
+        const hashed_string       retiredName{ pRetiredName };
+        string                    wireNameClash;
+        unique_lock<shared_mutex> lock{ _mutex };
         // 지운 이름은 모듈을 내려도 빼지 않는다(`removeWireTypeNameLocked` 는 종류가 다른 항목을 두므로 늘 남는다).
         assignWireTypeNameLocked( retiredName, hashed_string{}, WireTypeCategory::Retired, wireNameClash );
         lock.unlock();
@@ -433,7 +433,7 @@ namespace sw
         const hashed_string enumName   = info._fullyQualifiedName;
         const hashed_string shortName  = info._name;
 
-        UniqueLock<shared_mutex> lock{ _mutex };
+        unique_lock<shared_mutex> lock{ _mutex };
         attachEditorMetadata( info );
 
         // 같은 정규 이름이면 새 객체로 판을 바꾼다(`registerClass` 와 같은 규칙) — 옛 객체에 덮어쓰면 잠금 없이 든 포인터로 이름 표를 읽던 스레드가 옮겨지는 맵을 본다.
@@ -520,7 +520,7 @@ namespace sw
         uint32    classCount = 0;
         uint32    enumCount  = 0;
         {
-            UniqueLock<shared_mutex> lock{ _mutex };
+            unique_lock<shared_mutex> lock{ _mutex };
             ++_batchDepth;
         }
         TypeAutoRegister* pCurrentClass = pClassHead;
@@ -542,7 +542,7 @@ namespace sw
         // 이 배치의 마지막 삽입까지 끝난 지금, 바뀐 타입과 그 자손의 캐시를 한 번에 다시 짓는다. 여기는 아직 단일 스레드다.
         vector<TypeInfo*> listAffected;
         {
-            UniqueLock<shared_mutex> lock{ _mutex };
+            unique_lock<shared_mutex> lock{ _mutex };
             --_batchDepth;
             if ( _batchDepth == 0 )
             {
@@ -868,8 +868,8 @@ namespace sw
 
     void TypeRegistry::unregisterTypesByModule( string_view moduleName )
     {
-        UniqueLock<shared_mutex> lock{ _mutex };
-        hashed_string            hashModule( moduleName.data(), static_cast<uint32>( moduleName.size() ) );
+        unique_lock<shared_mutex> lock{ _mutex };
+        hashed_string             hashModule( moduleName.data(), static_cast<uint32>( moduleName.size() ) );
 
         // 내려가는 타입의 자손(다른 모듈)을 묘비로 바꾸기 전에 찾는다 — 그 자손만 상속 캐시(내려가는 모듈의 접근자를 가리킨다)를 버리고 다시 짓는다.
         TypeInvalidationRoots           unloading;
@@ -954,7 +954,7 @@ namespace sw
         if ( StringUtil::equals( pAliasName, pCanonicalName ) )
             return;
 
-        UniqueLock<shared_mutex> lock{ _mutex };
+        unique_lock<shared_mutex> lock{ _mutex };
 
         // pCanonicalName 자체가 짧은 이름(별칭)일 수 있으므로 정규 이름까지 한 번 더 따라간다.
         hashed_string canonicalKey{ pCanonicalName };
@@ -1029,8 +1029,8 @@ namespace sw
         if ( StringUtil::equals( pAliasName, pCanonicalName ) )
             return;
 
-        UniqueLock<shared_mutex> lock{ _mutex };
-        auto                     it = _mapNameToEnum.find( hashed_string( pCanonicalName ) );
+        unique_lock<shared_mutex> lock{ _mutex };
+        auto                      it = _mapNameToEnum.find( hashed_string( pCanonicalName ) );
         if ( it == _mapNameToEnum.end() )
             return;
 
@@ -1069,7 +1069,7 @@ namespace sw
 
     const TypeInfo* TypeRegistry::findType( const hashed_string& nameOrFullyQualifiedName ) const
     {
-        ScopedSharedLock<shared_mutex> lock{ _mutex };
+        shared_lock<shared_mutex> lock{ _mutex };
         // 해제된 타입(모듈 해제, 묘비)은 없는 것으로 답한다. 객체는 남아 있어도 이름 조회는 살아 있는 것만 반환한다.
         return findAliveTypeLocked( this, nameOrFullyQualifiedName );
     }
@@ -1089,8 +1089,8 @@ namespace sw
         const TypeRegistry* const pRegistry = TypeRegistry::findBound();
         if ( pRegistry == nullptr )
             return nullptr;
-        const hashed_string            name{ pFullyQualifiedName };
-        ScopedSharedLock<shared_mutex> lock{ pRegistry->_mutex };
+        const hashed_string       name{ pFullyQualifiedName };
+        shared_lock<shared_mutex> lock{ pRegistry->_mutex };
         return pRegistry->findTypeLocked( name, false );
     }
 
@@ -1112,8 +1112,8 @@ namespace sw
 
     const EnumInfo* TypeRegistry::findEnum( const hashed_string& nameOrFullyQualifiedName ) const
     {
-        ScopedSharedLock<shared_mutex> lock{ _mutex };
-        auto                           it = _mapNameToEnum.find( nameOrFullyQualifiedName );
+        shared_lock<shared_mutex> lock{ _mutex };
+        auto                      it = _mapNameToEnum.find( nameOrFullyQualifiedName );
         return it != _mapNameToEnum.end() ? it->second : nullptr;
     }
 
@@ -1140,23 +1140,23 @@ namespace sw
 
     hashed_string TypeRegistry::findWireTypeNameByHash( const uint32 nameHash ) const
     {
-        ScopedSharedLock<shared_mutex> lock{ _mutex };
-        const WireTypeEntry* const     pEntry = _wireTypeNameIndex.find( nameHash );
+        shared_lock<shared_mutex>  lock{ _mutex };
+        const WireTypeEntry* const pEntry = _wireTypeNameIndex.find( nameHash );
         return pEntry != nullptr ? pEntry->_name : hashed_string{};
     }
 
     vector<const TypeInfo*> TypeRegistry::collectAliveTypes() const
     {
-        vector<const TypeInfo*>        listType;
-        ScopedSharedLock<shared_mutex> lock{ _mutex };
+        vector<const TypeInfo*>   listType;
+        shared_lock<shared_mutex> lock{ _mutex };
         TypeRegistryInternal::appendAliveTypes( _mapFullyQualifiedNameToClassType, listType );
         return listType;
     }
 
     vector<const EnumInfo*> TypeRegistry::collectEnums() const
     {
-        vector<const EnumInfo*>        listEnum;
-        ScopedSharedLock<shared_mutex> lock{ _mutex };
+        vector<const EnumInfo*>   listEnum;
+        shared_lock<shared_mutex> lock{ _mutex };
         listEnum.reserve( _mapFullyQualifiedNameToEnum.size() );
         for ( const auto& [key, pEnumInfo] : _mapNameToEnum )
         {

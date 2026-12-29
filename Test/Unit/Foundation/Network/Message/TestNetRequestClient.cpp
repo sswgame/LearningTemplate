@@ -2,7 +2,7 @@
 
 #include "Core/Base/PassKey.h"
 #include "Core/Base/atomic.h"
-#include "Core/Concurrency/ScopedLock.h"
+#include "Core/Concurrency/scoped_lock.h"
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Delegate.h"
 #include "Core/Log/LogRecord.h"
@@ -37,7 +37,7 @@ namespace
 
         static int32 getPendingCount( const NetRequestClient& self )
         {
-            ScopedLock<mutex> lock{ const_cast<mutex&>( test::ReflectedFieldRead::readReference<mutex>( self, kMutexField ) ) };
+            scoped_lock<mutex> lock{ const_cast<mutex&>( test::ReflectedFieldRead::readReference<mutex>( self, kMutexField ) ) };
             return static_cast<int32>( test::ReflectedFieldRead::readReference<unordered_map<uint64, NetRequestClient::Pending>>( self, kMapPendingField ).size() );
         }
     };

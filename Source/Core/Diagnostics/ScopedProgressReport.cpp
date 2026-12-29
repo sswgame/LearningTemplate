@@ -17,7 +17,7 @@ namespace sw
     ScopedProgressReport::~ScopedProgressReport()
     {
         {
-            const ScopedLock<mutex> lock{ _mutex };
+            const scoped_lock<mutex> lock{ _mutex };
             _bDone = true;
         }
         _cv.notify_one();
@@ -26,7 +26,7 @@ namespace sw
 
     void ScopedProgressReport::run()
     {
-        UniqueLock<mutex> lock{ _mutex };
+        unique_lock<mutex> lock{ _mutex };
         while ( _cv.wait_for( lock, kInterval, [this]() SW_REQUIRES_LOCK( _mutex )
         { return _bDone; } ) == false )
         {

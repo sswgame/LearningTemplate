@@ -4,7 +4,7 @@
  */
 #include "pch.h"
 
-#include "Core/Concurrency/ScopedLock.h"
+#include "Core/Concurrency/scoped_lock.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
@@ -36,7 +36,7 @@ namespace
 
         static RHIMemoryBudget getDriverBudget( const RHIMemoryTracker& self )
         {
-            ScopedLock<mutex> lock{ const_cast<mutex&>( test::ReflectedFieldRead::readReference<mutex>( self, kMutexField ) ) };
+            scoped_lock<mutex> lock{ const_cast<mutex&>( test::ReflectedFieldRead::readReference<mutex>( self, kMutexField ) ) };
             return test::ReflectedFieldRead::readReference<RHIMemoryBudget>( self, kDriverBudgetField );
         }
         static RHIMemoryType  classifyTexture( const RHITextureDesc& desc ) { return test::ReflectedMethod<RHIMemoryType( const RHITextureDesc& )>::callStatic<RHIMemoryTracker>( kClassifyTexture, desc ); }
@@ -264,7 +264,7 @@ SW_TEST_CASE( RHIMemoryTrackerTest, ReportPrintsUsedTypesAndUnknownDriverValues 
       {
         if ( entry._message.find( "[Profile]" ) == string::npos )
             return;
-        ScopedLock<mutex> lock{ lineMutex };
+        scoped_lock<mutex> lock{ lineMutex };
         listLine.push_back( entry._message );
     } ) );
     tracker.report( "FakeBackend" );

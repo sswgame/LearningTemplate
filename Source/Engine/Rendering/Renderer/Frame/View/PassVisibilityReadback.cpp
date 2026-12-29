@@ -136,13 +136,13 @@ namespace sw
 
     void PassVisibilityReadback::publishViewStats( vector<RenderViewCullStats> listView )
     {
-        ScopedLock<mutex> lock( _viewStatsMutex );
+        scoped_lock<mutex> lock( _viewStatsMutex );
         _listViewStats = std::move( listView );
     }
 
     void PassVisibilityReadback::copyViewCullStats( vector<RenderViewCullStats>& outListView ) const
     {
-        ScopedLock<mutex> lock( _viewStatsMutex );
+        scoped_lock<mutex> lock( _viewStatsMutex );
         outListView = _listViewStats;
     }
 

@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Core/Concurrency/ScopedLock.h"
+#include "Core/Concurrency/scoped_lock.h"
 #include "Core/GlobalVariable/GlobalVariableManager.h"
 
 #include "Dev/Tools/Profiling/AssetLoadProfilerSubsystem.h"
@@ -35,7 +35,7 @@ namespace
 
         static void reset( AssetLoadProfilerSubsystem& self )
         {
-            ScopedLock<mutex> lock{ test::ReflectedFieldRead::edit<mutex>( self, kMutexField ) };
+            scoped_lock<mutex> lock{ test::ReflectedFieldRead::edit<mutex>( self, kMutexField ) };
             // 프레임 프로파일러 구간 번호는 그대로 둔다(같은 이름은 같은 번호다) — 누적만 비운다.
             for ( AssetLoadProfilerSubsystem::TypeEntry& entry : test::ReflectedFieldRead::edit<vector<AssetLoadProfilerSubsystem::TypeEntry>>( self, kListTypeField ) )
             {

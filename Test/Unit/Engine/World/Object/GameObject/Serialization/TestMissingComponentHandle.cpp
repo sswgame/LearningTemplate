@@ -324,7 +324,7 @@ SW_TEST_CASE( ObjectStateSerializerTest, NonFatalStateLogsNameTheFile )
     {
         if ( StringUtil::contains( entry._message, "(source: " ) == false )
             return;
-        ScopedLock<mutex> lock{ lineMutex };
+        scoped_lock<mutex> lock{ lineMutex };
         listLine.push_back( entry._message );
     } ) );
 
@@ -339,7 +339,7 @@ SW_TEST_CASE( ObjectStateSerializerTest, NonFatalStateLogsNameTheFile )
                                                  SerializeFormat::XML, context ) );
     subscription.reset();
 
-    ScopedLock<mutex> lock{ lineMutex };
+    scoped_lock<mutex> lock{ lineMutex };
     SW_EXPECT_EQUAL( size_t{ 2 }, listLine.size() );
     for ( const string& line : listLine )
     {

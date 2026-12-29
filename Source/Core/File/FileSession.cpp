@@ -172,7 +172,7 @@ namespace sw
             (void)FileUtil::removeFolder( folder );
             return unexpected( Error{ ErrorType::ExternalFailure, "could not write the session lock or journal", folder.str() } );
         }
-        ScopedLock<mutex> lock{ _mutex };
+        scoped_lock<mutex> lock{ _mutex };
         _folder        = folder;
         _id            = std::move( id );
         _lockHandle    = lockHandle;
@@ -182,7 +182,7 @@ namespace sw
 
     void FileSession::close()
     {
-        ScopedLock<mutex> lock{ _mutex };
+        scoped_lock<mutex> lock{ _mutex };
         PlatformFileUtil::closeNativeFile( _journalHandle );
         PlatformFileUtil::closeNativeFile( _lockHandle );
         _journalHandle = kInvalidNativeFileHandle;
@@ -205,7 +205,7 @@ namespace sw
         bool         bRecorded = false;
         {
             // 줄을 다 쓴 뒤 임시를 만든다 — 회수가 기록에 없는 임시를 보는 틈이 없다. 기록 비우기(`endTemp`)와 덧붙이기가 섞이지 않게 잠금 안에서 쓴다.
-            ScopedLock<mutex>                       lock{ _mutex };
+            scoped_lock<mutex>                      lock{ _mutex };
             StringBuilder<constant::buffer::kMax64> suffix;
             suffix.append( '.' ).append( _id ).append( '_' ).append( _tempSerial++ ).append( Internal::kTempExtension );
             tempPath = targetPath.appendSuffix( suffix.view() );
@@ -223,7 +223,7 @@ namespace sw
     void FileSession::endTemp( const AbsolutePath& tempPath )
     {
         using Internal = FileSessionInternal;
-        ScopedLock<mutex> lock{ _mutex };
+        scoped_lock<mutex> lock{ _mutex };
         if ( VectorUtil::removeValue( _listOpenTemp, tempPath ) == 0 )
             return;
         // 덧붙이기 · 비우기에 지면 줄이 남을 뿐이다 — 회수는 지금 있는 파일만 지우고, 바꿔 끼운 임시는 이미 없다

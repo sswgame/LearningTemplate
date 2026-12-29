@@ -31,21 +31,21 @@ namespace sw
     bool BlockingHTTPClient::initialize()
     {
         const ScopedDeferredLog deferredLog;
-        ScopedLock<mutex>       lock{ _sendMutex };
+        scoped_lock<mutex>      lock{ _sendMutex };
         return _client.initialize( HTTPClientDesc{}, HTTP2ConnectionDesc::makeGameClient() ); // 올리기 끝점이 `h2` 를 고를 때의 상한. 게임 클라이언트 프로세스라 온라인 서버 설정이 없다
     }
 
     void BlockingHTTPClient::shutdown()
     {
         const ScopedDeferredLog deferredLog;
-        ScopedLock<mutex>       lock{ _sendMutex };
+        scoped_lock<mutex>      lock{ _sendMutex };
         _client.shutdown();
     }
 
     expected<void> BlockingHTTPClient::registerHostTLS( const SecureURL& url, string_view trustFile, string_view trustOption )
     {
         const ScopedDeferredLog deferredLog;
-        ScopedLock<mutex>       lock{ _sendMutex };
+        scoped_lock<mutex>      lock{ _sendMutex };
         return _client.registerHostTLS( url, trustFile, trustOption );
     }
 
@@ -53,7 +53,7 @@ namespace sw
     {
         using Internal = BlockingHTTPClientInternal;
         const ScopedDeferredLog    deferredLog;
-        ScopedLock<mutex>          lock{ _sendMutex };
+        scoped_lock<mutex>         lock{ _sendMutex };
         HTTPClient&                client    = _client.get();
         const uint64               requestID = client.submitRequest( request );
         vector<HTTPClientResponse> listResponse;

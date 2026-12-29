@@ -12,7 +12,7 @@
 #include "Core/Algorithm/NearestList.h"
 #include "Core/Base/Duration.h"
 #include "Core/Base/TypeAliases.h"
-#include "Core/Concurrency/SpinLock.h"
+#include "Core/Concurrency/spin_lock.h"
 #include "Core/Container/map.h"
 #include "Core/Container/vector.h"
 #include "Core/Math/Math.h"
@@ -124,7 +124,7 @@ namespace sw
         uint8           _bFieldRestored : 1; ///< `_listForce` 가 키에서 왔다(게시자가 없다). 다음 `update` 가 한 번 읽히고 그다음에 게시된 목록으로 바꾼다
 
         PROPERTY( NoSave )
-        mutable SpinLock _lock; ///< 아래 게시 칸
+        mutable spin_lock _lock; ///< 아래 게시 칸
         PROPERTY( NoSave )
         map<uint64, vector<shadermath::VFXForceField>> _mapPublished SW_GUARDED_BY( _lock );
         PROPERTY( NoSave )

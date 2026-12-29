@@ -62,15 +62,15 @@ namespace sw
 
     void JSONLinesLogOutput::close()
     {
-        ScopedLock<mutex> lock{ _mutex };
+        scoped_lock<mutex> lock{ _mutex };
         (void)std::fflush( stdout );
     }
 
     void JSONLinesLogOutput::write( const LogRecord& record )
     {
-        const string      fallbackLine = record._json.empty() ? JSONLinesLogOutputInternal::makeFormattedLine( record ) : string{};
-        const utf8* const pLine        = record._json.empty() ? fallbackLine.c_str() : record._json.c_str();
-        ScopedLock<mutex> lock{ _mutex };
+        const string       fallbackLine = record._json.empty() ? JSONLinesLogOutputInternal::makeFormattedLine( record ) : string{};
+        const utf8* const  pLine        = record._json.empty() ? fallbackLine.c_str() : record._json.c_str();
+        scoped_lock<mutex> lock{ _mutex };
         (void)std::fputs( pLine, stdout );
         // 수집기가 줄을 바로 봐야 한다 — 서버는 어차피 줄마다 비운다(`ConsoleLogOutput::setFlushEveryLine`). 여기서는 오류만 확실히 비운다.
         if ( record._level == LogLevel::Error )

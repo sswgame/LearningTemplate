@@ -5,7 +5,7 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
-#include "Core/Concurrency/SpinLock.h"
+#include "Core/Concurrency/spin_lock.h"
 #include "Core/Memory/Memory.h"
 
 namespace sw
@@ -95,7 +95,7 @@ namespace sw
         uint32 _chunkCapacity     SW_GUARDED_BY( _spinLock );
         uint32 _firstOpenChunk    SW_GUARDED_BY( _spinLock ); ///< 이 번호 앞의 청크는 모두 찼다
         uint32 _usedBlockCount    SW_GUARDED_BY( _spinLock );
-        mutable SpinLock          _spinLock; ///< 비트 하나를 켜고 끄는 짧은 구간이라 스핀(청크 할당은 드물고 잠금이 그때 잠든다, 교착 검출 밖)
+        mutable spin_lock         _spinLock; ///< 비트 하나를 켜고 끄는 짧은 구간이라 스핀(청크 할당은 드물고 잠금이 그때 잠든다, 교착 검출 밖)
         const uint32              _blocksPerChunk;
         const MemoryTag           _memoryTag; ///< 청크 · 청크 표의 용도(생성자 인자)
     };

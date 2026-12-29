@@ -66,7 +66,7 @@ namespace sw
          * @brief 저장소 `_mutex` 를 공유로 잡되, 이 스레드가 그 저장소를 도는 콜백 안이면(`ScopedIteration::isIterating`) 이미 쥔 잠금을 씁니다.
          * @details 같은 스레드가 공유 잠금을 다시 잡으면 그 사이에 기다리기 시작한 배타 잠금 뒤에 줄을 서서 자기 잠금을 기다린다(SRWLOCK 은 쓰기 우선).
          *          `sw::shared_mutex` 는 검사 빌드에서 그 재진입을 멈추게 한다. 어느 쪽이든 범위 동안 이 스레드가 공유 잠금을 쥐므로 분석에는 잡은 것으로 알린다
-         *          (몸체는 쥠 여부가 값이라 `UniqueLock` 처럼 분석에서 뺀다).
+         *          (몸체는 쥠 여부가 값이라 `unique_lock` 처럼 분석에서 뺀다).
          */
         class SW_SCOPED_CAPABILITY RegistryReadLock
         {
@@ -149,16 +149,16 @@ namespace sw
     GameObject* GameObjectRegistry::createGameObject( const hashed_string& name )
     {
         SW_ASSERT( ScopedIteration::isIterating() == false );
-        const ScopedDeferredLog  deferredLog;
-        UniqueLock<shared_mutex> lock{ _mutex };
+        const ScopedDeferredLog   deferredLog;
+        unique_lock<shared_mutex> lock{ _mutex };
         return createGameObjectLocked( name, allocateID() );
     }
 
     GameObject* GameObjectRegistry::createGameObjectWithID( const hashed_string& name, uint64 objectID )
     {
         SW_ASSERT( ScopedIteration::isIterating() == false );
-        const ScopedDeferredLog  deferredLog;
-        UniqueLock<shared_mutex> lock{ _mutex };
+        const ScopedDeferredLog   deferredLog;
+        unique_lock<shared_mutex> lock{ _mutex };
         if ( objectID == 0 )
             return createGameObjectLocked( name, allocateID() );
 
@@ -204,8 +204,8 @@ namespace sw
             return;
         SW_ASSERT( ScopedIteration::isIterating() == false );
 
-        const ScopedDeferredLog  deferredLog;
-        UniqueLock<shared_mutex> lock{ _mutex };
+        const ScopedDeferredLog   deferredLog;
+        unique_lock<shared_mutex> lock{ _mutex };
         if ( findRegisteredLocked( pTarget->getObjectID() ) != pTarget )
             return;
         notifyStructureChanged();
@@ -419,20 +419,20 @@ namespace sw
 
     void ComponentBeginPlayQueue::push( ComponentHandle handle )
     {
-        ScopedLock<mutex> lock{ _mutex };
+        scoped_lock<mutex> lock{ _mutex };
         _listPending.push_back( handle );
     }
 
     void ComponentBeginPlayQueue::clear()
     {
-        ScopedLock<mutex> lock{ _mutex };
+        scoped_lock<mutex> lock{ _mutex };
         _listPending.clear();
     }
 
     bool ComponentBeginPlayQueue::dispatch( const GameObjectRegistry& store )
     {
         {
-            ScopedLock<mutex> lock{ _mutex };
+            scoped_lock<mutex> lock{ _mutex };
             if ( _listPending.empty() )
                 return false;
             _listProcessing.swap( _listPending );
@@ -456,7 +456,7 @@ namespace sw
         _listProcessing.clear();
         if ( listStillStaged.empty() == false )
         {
-            ScopedLock<mutex> lock{ _mutex };
+            scoped_lock<mutex> lock{ _mutex };
             _listPending.insert( _listPending.end(), listStillStaged.begin(), listStillStaged.end() );
         }
         return bDispatched;
@@ -512,7 +512,7 @@ namespace sw
 
         {
             // 표시한 차례를 거꾸로 넣는다. 그러면 자손이 조상보다 앞서고 형제는 붙은 순서다(재귀의 후위 순서와 같다 — 지연 파괴가 자식을 부모보다 먼저 해체한다).
-            UniqueLock<shared_mutex> lock{ _mutex };
+            unique_lock<shared_mutex> lock{ _mutex };
             for ( size_t markedIndex = listMarked.size(); markedIndex > 0; --markedIndex )
             {
                 _listPendingDestroyObject.push_back( listMarked[markedIndex - 1] );
@@ -534,7 +534,7 @@ namespace sw
         // 포인터가 아니라 핸들로 기록한다. 대기열에 선 뒤에도 즉시 경로(틱 밖의 `removeComponent`, 상태를 되돌리는 로드의
         // `clearComponents`)가 먼저 해제할 수 있다. 날 포인터로 보관하면 처리할 때 해제된 블록을(그새 같은 위치에 새
         // 컴포넌트가 들어왔으면 엉뚱한 컴포넌트를) 지운다. 핸들은 처리할 때 다시 찾아, 이미 없으면 건너뛴다.
-        UniqueLock<shared_mutex> lock{ _mutex };
+        unique_lock<shared_mutex> lock{ _mutex };
         _listPendingDestroyComponent.push_back( pComp->getHandle() );
         // 틱에 참여하던 컴포넌트면 소유 오브젝트의 항목을 다시 만들게 한다. 나머지는 레지스트리와 무관하다.
         if ( pComp->hasTickJobs() )
@@ -554,7 +554,7 @@ namespace sw
         if ( pEntry != nullptr && pComp->_poolEntrySlot != Component::kNotInPoolEntry )
         {
             SW_ASSERT( ScopedIteration::isIterating() == false );
-            UniqueLock<shared_mutex> lock{ _mutex };
+            unique_lock<shared_mutex> lock{ _mutex };
             _componentPoolTable.removeFromBucket( pComp );
         }
 
@@ -589,7 +589,7 @@ namespace sw
         // 동결 구간 안이면 아래 `removeComponent` 가 다시 미루기만 해 아무것도 빠지지 않는다.
         SW_ASSERT( _pStructuralChangeBuffer->isComponentDestroyDeferred() == false );
         {
-            UniqueLock<shared_mutex> lock{ _mutex };
+            unique_lock<shared_mutex> lock{ _mutex };
             if ( _listPendingDestroyObject.empty() && _listPendingDestroyComponent.empty() )
                 return;
 
@@ -609,7 +609,7 @@ namespace sw
 
         if ( _listProcessingDestroyObject.empty() == false )
         {
-            UniqueLock<shared_mutex>   lock{ _mutex };
+            unique_lock<shared_mutex>  lock{ _mutex };
             unordered_set<GameObject*> uniqueUnmerged;
             for ( GameObject* pTarget : _listProcessingDestroyObject )
             {
@@ -686,7 +686,7 @@ namespace sw
         {
             vector<GameObject*> listToDestroy;
             {
-                UniqueLock<shared_mutex> lock{ _mutex };
+                unique_lock<shared_mutex> lock{ _mutex };
 
                 listToDestroy.reserve( _listGameObject.size() + _listPendingAdd.size() + _listStagedObject.size() );
                 listToDestroy.insert( listToDestroy.end(), _listGameObject.begin(), _listGameObject.end() );
@@ -723,7 +723,7 @@ namespace sw
         }
 
         {
-            UniqueLock<shared_mutex> lock{ _mutex };
+            unique_lock<shared_mutex> lock{ _mutex };
             _poolGameObject.clear();
             _componentPoolTable.clearPools();
         }
@@ -731,14 +731,14 @@ namespace sw
 
     void GameObjectRegistry::stageGameObjects( span<const uint64> listObjectID )
     {
-        UniqueLock<shared_mutex> lock{ _mutex };
-        vector<GameObject*>      listMoved;
+        unique_lock<shared_mutex> lock{ _mutex };
+        vector<GameObject*>       listMoved;
         moveListedLocked( listObjectID, _listPendingAdd, _listStagedObject, true, listMoved );
     }
 
     void GameObjectRegistry::releaseStagedGameObjects( span<const uint64> listObjectID, vector<GameObject*>& outListObject )
     {
-        UniqueLock<shared_mutex> lock{ _mutex };
+        unique_lock<shared_mutex> lock{ _mutex };
         moveListedLocked( listObjectID, _listStagedObject, _listPendingAdd, false, outListObject );
     }
 
@@ -784,7 +784,7 @@ namespace sw
         // 이름 맵과 id 테이블은 만들 때(`createGameObjectLocked`) 이미 넣었다. 여기서 다시 넣지 않는다.
         size_t firstNewIndex = 0;
         {
-            UniqueLock<shared_mutex> lock{ _mutex };
+            unique_lock<shared_mutex> lock{ _mutex };
             if ( _listPendingAdd.empty() )
                 return;
             // 본 목록에 꼭 맞게 잡지 않는다 — 스폰이 있는 프레임마다 목록 전체를 옮기게 된다. push_back 의 두 배 늘리기에 맡긴다.
@@ -815,7 +815,7 @@ namespace sw
         processDeferredDestruction( outListDestroyedID );
         {
             // 숨긴 오브젝트는 아래 순회가 보지 않는다 — 나눠 짓던 서브시스템이 `onModuleUnloading` 에서 버렸어야 한다.
-            UniqueLock<shared_mutex> lock{ _mutex };
+            unique_lock<shared_mutex> lock{ _mutex };
             SW_ASSERT( _listStagedObject.empty() );
         }
 
@@ -918,15 +918,15 @@ namespace sw
     ComponentPoolEntry* GameObjectRegistry::getOrCreateComponentPoolEntry( const TypeInfo* pTypeInfo, size_t typeSize, size_t alignment )
     {
         SW_ASSERT( ScopedIteration::isIterating() == false );
-        UniqueLock<shared_mutex> lock{ _mutex };
+        unique_lock<shared_mutex> lock{ _mutex };
         return _componentPoolTable.getOrCreate( pTypeInfo, typeSize, alignment );
     }
 
 #if defined( SW_DO_CHECKS )
     void GameObjectRegistry::appendPoolUsage( vector<ObjectPoolUsage>& outListUsage ) const
     {
-        const ScopedSharedLock<shared_mutex> lock{ _mutex };
-        const PoolAllocator::Usage           usage = _poolGameObject.getUsage();
+        const shared_lock<shared_mutex> lock{ _mutex };
+        const PoolAllocator::Usage      usage = _poolGameObject.getUsage();
         outListUsage.push_back( ObjectPoolUsage{ "GameObject", usage._usedBlockCount, usage._capacityBlockCount, uint64{ usage._capacityBlockCount } * usage._blockSize, 0 } );
         _componentPoolTable.appendPoolUsage( outListUsage );
     }
@@ -950,7 +950,7 @@ namespace sw
             return;
         }
         SW_ASSERT( ScopedIteration::isIterating() == false );
-        UniqueLock<shared_mutex> lock{ _mutex };
+        unique_lock<shared_mutex> lock{ _mutex };
         _componentPoolTable.addToBucket( pComp );
     }
 

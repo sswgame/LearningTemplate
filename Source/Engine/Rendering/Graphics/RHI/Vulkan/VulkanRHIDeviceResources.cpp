@@ -629,7 +629,7 @@ namespace sw
         const bool bDeviceReady = _device.isValid() && _graphicsQueue != VK_NULL_HANDLE;
         if ( bDeviceReady == false || isDeviceLost() )
             return false;
-        ScopedLock<mutex> transferLock{ _transferMutex };
+        scoped_lock<mutex> transferLock{ _transferMutex };
         return _transferCommandPool.get() != VK_NULL_HANDLE;
     }
 
@@ -681,7 +681,7 @@ namespace sw
         }
 
         const ScopedDeferredLog deferredLog;
-        ScopedLock<mutex>       transferLock{ _transferMutex };
+        scoped_lock<mutex>      transferLock{ _transferMutex };
         // 처음 올리는 텍스처는 전송 전용 패밀리의 복사 큐로 낸다(언리얼 Vulkan RHI 의 전송 큐 업로드 자리). 그래픽스 큐는 다음 제출 앞에서 acquire 로 넘겨받는다.
         const bool                         bCopyQueue = shouldUploadOnCopyQueue( *pRecord );
         VulkanRHIDevice::VulkanTransferJob transferJob{};
@@ -740,7 +740,7 @@ namespace sw
         _memoryAllocator.flush( ring.getSpanBuffer( span )._memory, ringOffset, usedBytes );
 
         const ScopedDeferredLog            deferredLog;
-        ScopedLock<mutex>                  transferLock{ _transferMutex };
+        scoped_lock<mutex>                 transferLock{ _transferMutex };
         VulkanRHIDevice::VulkanTransferJob transferJob{};
         const bool                         bOpened = beginTransferJob( transferJob, false );
         return RHITextureTransferUtil::runJob(
@@ -845,7 +845,7 @@ namespace sw
         const uint64 ringOffset = MathUtil::align( span.getOffsetBytes(), copyAlignment );
 
         const ScopedDeferredLog deferredLog;
-        ScopedLock<mutex>       transferLock{ _transferMutex };
+        scoped_lock<mutex>      transferLock{ _transferMutex };
         VkImageLayout           layoutAfter{ VK_IMAGE_LAYOUT_UNDEFINED }; // 기록이 정하고 레코드 갱신이 읽는다
         // 구간에는 시리얼을 붙이지 않는다 — 가져가거나 버릴 때까지 결과가 링에 남아야 한다(`runReadbackJob`).
         VulkanRHIDevice::VulkanTransferJob transferJob{};
@@ -979,9 +979,9 @@ namespace sw
             return kInvalidDescriptorIndex;
 
         // 등록마다 새 번호다(DX11 · DX12 · GL 과 같다). 같은 텍스처의 번호를 나눠 주면 한쪽의 해제(에디터의 ImGui 등록)가 다른 쪽(엔진)이 쓰는 번호를 놓는다.
-        const ScopedDeferredLog      deferredLog;
-        UniqueLock<RHIBindlessMutex> registryLock{ _bindless._mutex };
-        const RHIDescriptorIndex     index = _bindless._texture.allocate( texture );
+        const ScopedDeferredLog       deferredLog;
+        unique_lock<RHIBindlessMutex> registryLock{ _bindless._mutex };
+        const RHIDescriptorIndex      index = _bindless._texture.allocate( texture );
         if ( index != kInvalidDescriptorIndex )
             writeBindlessTextureSlot( index, sampleView, sampleLayout );
         return RHITextureSRVIndex{ index };
@@ -994,8 +994,8 @@ namespace sw
 
         // 버퍼는 인덱스 → 핸들 표에만 올린다. 실제 VkBuffer · 오프셋은 슬롯 세트를 쓰는 순간(flushBindings)에 푼다.
         // 링 상수버퍼의 프레임 오프셋도 그때 더한다.
-        UniqueLock<RHIBindlessMutex> registryLock{ _bindless._mutex };
-        const RHIDescriptorIndex     index = _bindless._buffer.allocate( buffer );
+        unique_lock<RHIBindlessMutex> registryLock{ _bindless._mutex };
+        const RHIDescriptorIndex      index = _bindless._buffer.allocate( buffer );
         if ( index == kInvalidDescriptorIndex )
             return kInvalidDescriptorIndex;
         publishBufferReadSlot( index, false, buffer );
@@ -1004,8 +1004,8 @@ namespace sw
 
     RHIBufferSRVIndex VulkanRHIDevice::registerBindlessBufferSRVNative( const RHIBufferSlice& slice )
     {
-        UniqueLock<RHIBindlessMutex> registryLock{ _bindless._mutex };
-        const RHIDescriptorIndex     index = _bindless._buffer.allocate( slice._buffer );
+        unique_lock<RHIBindlessMutex> registryLock{ _bindless._mutex };
+        const RHIDescriptorIndex      index = _bindless._buffer.allocate( slice._buffer );
         if ( index == kInvalidDescriptorIndex )
             return kInvalidDescriptorIndex;
         // 슬롯 세트를 쓰는 순간(resolveSlot)에 프레임 칸 오프셋 + 구간 오프셋, range = 구간 크기로 푼다.
@@ -1030,7 +1030,7 @@ namespace sw
         VulkanRHIDevice* pDevice = this;
         enqueueGPURelease( SW_DELEGATE_LAMBDA( RHIResourceReleaseDelegate, [pDevice, index, bUAV]()
         {
-            UniqueLock<RHIBindlessMutex> lock{ pDevice->_bindless._mutex };
+            unique_lock<RHIBindlessMutex> lock{ pDevice->_bindless._mutex };
             if ( bUAV == false )
                 pDevice->_bindless._buffer.finishRelease( index );
             else if ( index < kBindlessStorageImageCount )
@@ -1047,7 +1047,7 @@ namespace sw
         if ( hasTextureSet() == false || tryGetBindlessSampleView( texture, view, layout ) == false )
             return false;
         // 등록표 값만 바꾸고 세트 쓰기는 링 슬롯마다 그 차례에 한다(`flushBindlessRingSlot`) — 진행 중 커맨드가 쓰는 원소를 덮지 않는다. 늦어도 다음 프레임부터 새 텍스처다.
-        UniqueLock<RHIBindlessMutex> registryLock{ _bindless._mutex };
+        unique_lock<RHIBindlessMutex> registryLock{ _bindless._mutex };
         if ( _bindless._texture.rebind( index, texture ) == false )
             return false;
         _bindlessRingMirror.recordRewrite( index );
@@ -1066,7 +1066,7 @@ namespace sw
         uint32      layout{ 0 };
         if ( hasTextureSet() == false || tryGetBindlessSampleView( texture, view, layout ) == false )
             return false;
-        UniqueLock<RHIBindlessMutex> registryLock{ _bindless._mutex };
+        unique_lock<RHIBindlessMutex> registryLock{ _bindless._mutex };
         if ( _bindless._texture.isLive( index ) )
             return false;
         // 새 번호라 등록과 같은 길로 세트에 쓴다(`writeBindlessTextureSlot`, 장치에 맞는 링 쓰기).
@@ -1089,7 +1089,7 @@ namespace sw
         VulkanRHIDevice* pDevice = this;
         enqueueGPURelease( SW_DELEGATE_LAMBDA( RHIResourceReleaseDelegate, [pDevice, index]()
         {
-            UniqueLock<RHIBindlessMutex> lock{ pDevice->_bindless._mutex };
+            unique_lock<RHIBindlessMutex> lock{ pDevice->_bindless._mutex };
             pDevice->writeBindlessTextureSlot( index, pDevice->_objects._bindlessDummyView.get(), static_cast<uint32>( VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL ) );
             pDevice->_bindless._texture.finishRelease( index );
         } ) );
@@ -1099,8 +1099,8 @@ namespace sw
     {
         if ( resolveAllocatedBuffer( buffer ) == nullptr )
             return kInvalidDescriptorIndex;
-        UniqueLock<RHIBindlessMutex> registryLock{ _bindless._mutex };
-        RHIBindlessResourceEntry     entry{};
+        unique_lock<RHIBindlessMutex> registryLock{ _bindless._mutex };
+        RHIBindlessResourceEntry      entry{};
         entry._buffer                  = buffer;
         const RHIDescriptorIndex index = _bindless._uav.allocate( entry );
         if ( index == kInvalidDescriptorIndex )
@@ -1116,9 +1116,9 @@ namespace sw
             return kInvalidDescriptorIndex;
 
         // 버퍼 UAV 와 같은 번호 공간의 텍스처 구간(RW 텍스처 배열 칸 수 미만)이다. 번호가 곧 RW 텍스처 배열(set 1 binding 3)의 원소다. 읽기 표 칸은 0(버퍼 아님) 그대로다.
-        const ScopedDeferredLog      deferredLog;
-        UniqueLock<RHIBindlessMutex> registryLock{ _bindless._mutex };
-        uint32                       textureSlot{ 0 };
+        const ScopedDeferredLog       deferredLog;
+        unique_lock<RHIBindlessMutex> registryLock{ _bindless._mutex };
+        uint32                        textureSlot{ 0 };
         if ( _textureUAVIndexAllocator.tryAllocate( textureSlot ) == false )
             return kInvalidDescriptorIndex;
         const RHIDescriptorIndex index{ textureSlot };

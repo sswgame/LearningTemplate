@@ -882,7 +882,7 @@ namespace sw
                 /** @brief 같은 글 가운데 번호가 가장 작은 요청이 컴파일합니다 — 나머지는 글을 놓습니다. */
                 void claimText( uint32 index )
                 {
-                    ScopedLock<mutex> lock{ _mutex };
+                    scoped_lock<mutex> lock{ _mutex };
                     const auto [iter, bFirst] = _mapWinner.emplace( _listSlotPendingCompile[index]->_sourceKey._key, index );
                     if ( bFirst )
                         return;

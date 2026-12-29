@@ -10,7 +10,7 @@ namespace sw
 {
     void RHIContractValidator::beginConstantBufferFrame()
     {
-        ScopedLock<mutex> lock{ _constantBufferMutex };
+        scoped_lock<mutex> lock{ _constantBufferMutex };
         _uniqueConstantBufferWrites.clear();
     }
 
@@ -20,7 +20,7 @@ namespace sw
             return true;
         bool bFirstWrite = false;
         {
-            ScopedLock<mutex> lock{ _constantBufferMutex };
+            scoped_lock<mutex> lock{ _constantBufferMutex };
             bFirstWrite = _uniqueConstantBufferWrites.insert( RHIBufferOffsetKey{ buffer, offset } ).second;
         }
         if ( bFirstWrite == false )

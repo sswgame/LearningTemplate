@@ -122,7 +122,7 @@ namespace sw
         template <typename FillFunc>
         void publish( AudioEngineStats stats, const AudioMusicStatus& music, uint64 appliedPlayingID, FillFunc&& fillPlaying )
         {
-            ScopedLock<mutex> lock{ _mutex };
+            scoped_lock<mutex> lock{ _mutex };
             _listPlaying.clear();
             stats._voiceCount = fillPlaying( _listPlaying );
             VectorUtil::sort( _listPlaying );
@@ -134,7 +134,7 @@ namespace sw
         template <typename FillFunc>
         void publishBuses( FillFunc&& fillBus )
         {
-            ScopedLock<mutex> lock{ _mutex };
+            scoped_lock<mutex> lock{ _mutex };
             _listBusStatus.clear();
             fillBus( _listBusStatus );
         }
@@ -142,7 +142,7 @@ namespace sw
         template <typename FillFunc>
         void publishInstances( FillFunc&& fillInstance )
         {
-            ScopedLock<mutex> lock{ _mutex };
+            scoped_lock<mutex> lock{ _mutex };
             _listInstanceStatus.clear();
             fillInstance( _listInstanceStatus );
         }

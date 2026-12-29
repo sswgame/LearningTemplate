@@ -36,8 +36,8 @@ namespace sw
              */
             static HRESULT mapForRead( const D3D11ImmediateContext& immediateContext, ID3D11Resource* pResource, D3D11_MAPPED_SUBRESOURCE& outMapped )
             {
-                const D3D11ImmediateContext::ScopedLock context = immediateContext.lock();
-                const HRESULT                           hr      = context->Map( pResource, 0, D3D11_MAP_READ, 0, &outMapped );
+                const D3D11ImmediateContext::scoped_lock context = immediateContext.lock();
+                const HRESULT                            hr      = context->Map( pResource, 0, D3D11_MAP_READ, 0, &outMapped );
                 if ( SUCCEEDED( hr ) && outMapped.pData == nullptr )
                 {
                     context->Unmap( pResource, 0 );
@@ -166,8 +166,8 @@ namespace sw
         // 상수 버퍼의 부분 갱신은 CopyFlags 가 NO_OVERWRITE · DISCARD 여야 한다(디버그 층 — 0 이면 드라이버가 상자를 버린다). DISCARD 는 리소스 내용 전체를 버릴 수 있어 다른 구간이 깨진다.
         // NO_OVERWRITE 는 "있던 내용을 덮지 않는다" 는 약속이다 — 새로 받은 구간에만 쓰고 놓은 칸은 GPU 가 다 읽은 뒤에만 다시 받으므로(`ConstantBufferPagePool::write`) 지켜진다.
         // https://learn.microsoft.com/en-us/windows/win32/api/d3d11_1/ne-d3d11_1-d3d11_copy_flags
-        constexpr UINT                          kPartialUpdateFlags = D3D11_COPY_NO_OVERWRITE;
-        const D3D11ImmediateContext::ScopedLock context             = _immediateContext.lock();
+        constexpr UINT                           kPartialUpdateFlags = D3D11_COPY_NO_OVERWRITE;
+        const D3D11ImmediateContext::scoped_lock context             = _immediateContext.lock();
         RHIAlignedWrite::writeWithPaddedTail<D3D11RHIDevice::kShaderConstantBytes>( pData, write.getSize(), write.getCapacity(),
                                                                                     [&]( uint64 relativeOffset, const void* pBytes, uint32 bytes )
         {
@@ -246,7 +246,7 @@ namespace sw
         D3D11_BUFFER_DESC desc{};
         pResource->GetDesc( &desc );
 
-        const D3D11ImmediateContext::ScopedLock context = _immediateContext.lock();
+        const D3D11ImmediateContext::scoped_lock context = _immediateContext.lock();
         for ( uint32 regionIndex = 0; regionIndex < regions.getRegionCount(); ++regionIndex )
         {
             const RHIBufferCopyRegion& region = regions.getRegion( regionIndex );
@@ -378,8 +378,8 @@ namespace sw
         // 작은 업로드(`_directUploadMaxBytes` 이하)는 UpdateSubresource 가 소스를 그 자리에서 복사한다(계약 1). 잠금 안의 복사가 짧아 스테이징 생성보다 싸다.
         // 즉시 컨텍스트 큐에 순서대로 들어가므로 앞서 제출된 프레임 뒤, 뒤이은 드로우 앞에서 실행된다(계약 3).
         // 끝은 큐 뒤에 단 이벤트 쿼리가 알린다. 시리얼은 같은 락 안에서 매긴다(계약 5).
-        const D3D11ImmediateContext::ScopedLock context = _immediateContext.lock();
-        Microsoft::WRL::ComPtr<ID3D11Query>     query   = allocateTransferQuery( context );
+        const D3D11ImmediateContext::scoped_lock context = _immediateContext.lock();
+        Microsoft::WRL::ComPtr<ID3D11Query>      query   = allocateTransferQuery( context );
         if ( query == nullptr )
             return RHITransferSubmit::makeRejected();
         for ( uint32 mip = 0; mip < mipCount; ++mip )
@@ -413,9 +413,9 @@ namespace sw
 
         // 작은 구간(글리프 아틀라스 등)은 UpdateSubresource 로 바로 올린다. 박스는 밉 안의 픽셀 좌표다(끝은 포함하지 않는다).
         // 즉시 컨텍스트 큐에 순서대로 들어가 앞서 제출된 프레임 뒤, 뒤이은 드로우 앞에서 실행된다.
-        const D3D11_BOX                         box{ desc._x, desc._y, 0, desc._x + desc._width, desc._y + desc._height, 1 };
-        const D3D11ImmediateContext::ScopedLock context = _immediateContext.lock();
-        Microsoft::WRL::ComPtr<ID3D11Query>     query   = allocateTransferQuery( context );
+        const D3D11_BOX                          box{ desc._x, desc._y, 0, desc._x + desc._width, desc._y + desc._height, 1 };
+        const D3D11ImmediateContext::scoped_lock context = _immediateContext.lock();
+        Microsoft::WRL::ComPtr<ID3D11Query>      query   = allocateTransferQuery( context );
         if ( query == nullptr )
             return RHITransferSubmit::makeRejected();
         context->UpdateSubresource( pRecord->_texture.Get(), subresource, &box, desc._pData, rowBytes, uploadBytes );
@@ -431,7 +431,7 @@ namespace sw
             if ( _immediateContext.isValid() == false )
                 return false;
             // 즉시 컨텍스트에 묻는다(플래그 0 이라 명령을 GPU 로 내보낸다).
-            const D3D11ImmediateContext::ScopedLock context = _immediateContext.lock();
+            const D3D11ImmediateContext::scoped_lock context = _immediateContext.lock();
             retireFinishedTransfers( context );
             return true;
         } );
@@ -512,8 +512,8 @@ namespace sw
         readback._sizeBytes = outLayout._sizeBytes;
         readback._bDepth    = bDepth ? SW_TRUE : SW_FALSE;
 
-        const D3D11ImmediateContext::ScopedLock context = _immediateContext.lock();
-        Microsoft::WRL::ComPtr<ID3D11Query>     query   = allocateTransferQuery( context );
+        const D3D11ImmediateContext::scoped_lock context = _immediateContext.lock();
+        Microsoft::WRL::ComPtr<ID3D11Query>      query   = allocateTransferQuery( context );
         if ( query == nullptr )
             return RHITransferSubmit::makeRejected();
         context->CopySubresourceRegion( readback._staging.Get(), 0, 0, 0, 0, pRecord->_texture.Get(), D3D11CalcSubresource( mip, arraySlice, textureDesc.MipLevels ), nullptr );

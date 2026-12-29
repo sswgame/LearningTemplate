@@ -3,8 +3,8 @@
 #include "Core/Base/BuildConfig.h"
 #include "Core/Concurrency/Futex.h"
 #include "Core/Concurrency/OnceInit.h"
-#include "Core/Concurrency/ScopedLock.h"
-#include "Core/Concurrency/SpinLock.h"
+#include "Core/Concurrency/scoped_lock.h"
+#include "Core/Concurrency/spin_lock.h"
 #include "Core/Concurrency/StopToken.h"
 #include "Core/Concurrency/ThreadRole.h"
 #include "Core/Base/atomic.h"
@@ -28,8 +28,8 @@ namespace
     /** @brief 잠금 분석이 따라가지 못하는 시도(쥔 채 다시 시도, 결과를 값으로 보기)를 분석 밖에서 합니다. */
     struct SpinLockTestUtil
     {
-        static bool tryLock( SpinLock& lock ) SW_NO_THREAD_SAFETY_ANALYSIS { return lock.try_lock(); }
-        static void unlock( SpinLock& lock ) SW_NO_THREAD_SAFETY_ANALYSIS { lock.unlock(); }
+        static bool tryLock( spin_lock& lock ) SW_NO_THREAD_SAFETY_ANALYSIS { return lock.try_lock(); }
+        static void unlock( spin_lock& lock ) SW_NO_THREAD_SAFETY_ANALYSIS { lock.unlock(); }
     };
 } // namespace
 
@@ -110,7 +110,7 @@ SW_TEST_CASE( OnceInitTest, ArrowReachesTheObjectThroughAnyPointerType )
 
 SW_TEST_CASE( SpinLockTest, TryLockFailsWhileHeld )
 {
-    SpinLock lock;
+    spin_lock lock;
     SW_EXPECT_FALSE( lock.isLocked() );
     SW_REQUIRE_TRUE( SpinLockTestUtil::tryLock( lock ) );
     SW_EXPECT_TRUE( lock.isLocked() );
@@ -123,7 +123,7 @@ SW_TEST_CASE( SpinLockTest, ProtectsACounterUnderContention )
 {
     constexpr int32 kThreadCount = 4;
     constexpr int32 kAddCount    = 20000;
-    SpinLock        lock;
+    spin_lock        lock;
     int32           counter = 0;
     {
         vector<thread> listThread;
@@ -133,7 +133,7 @@ SW_TEST_CASE( SpinLockTest, ProtectsACounterUnderContention )
             {
                 for ( int32 add = 0; add < kAddCount; ++add )
                 {
-                    ScopedLock<SpinLock> guard{ lock };
+                    scoped_lock<spin_lock> guard{ lock };
                     ++counter;
                 }
             } );
@@ -142,12 +142,12 @@ SW_TEST_CASE( SpinLockTest, ProtectsACounterUnderContention )
     SW_EXPECT_EQUAL( kThreadCount * kAddCount, counter );
 }
 
-// 쥔 채 오래 머물면 기다리는 쪽은 스핀 예산(`SpinLock::kSpinLimit`)을 넘겨 잠든다. 풀 때 잠든 대기자가 차례로 모두 깨어나야 한다 —
+// 쥔 채 오래 머물면 기다리는 쪽은 스핀 예산(`spin_lock::kSpinLimit`)을 넘겨 잠든다. 풀 때 잠든 대기자가 차례로 모두 깨어나야 한다 —
 // 깨어난 쪽이 "잠든 대기자 있음" 상태를 이어받지 않으면 나머지가 영영 잠들어 이 테스트가 끝나지 않는다.
 SW_TEST_CASE( SpinLockTest, SleepingWaitersAllWakeAfterALongHold )
 {
     constexpr int32 kWaiterCount = 8;
-    SpinLock        lock;
+    spin_lock        lock;
     atomic<int32>   acquiredCount{ 0 };
     SW_REQUIRE_TRUE( SpinLockTestUtil::tryLock( lock ) );
     {
@@ -156,7 +156,7 @@ SW_TEST_CASE( SpinLockTest, SleepingWaitersAllWakeAfterALongHold )
         {
             listThread.emplace_back( ThreadTestAccess::getKey(), "TestWorker", [&lock, &acquiredCount]
             {
-                ScopedLock<SpinLock> guard{ lock };
+                scoped_lock<spin_lock> guard{ lock };
                 acquiredCount.fetch_add( 1, std::memory_order_relaxed );
             } );
         }
@@ -181,7 +181,7 @@ SW_TEST_CASE( SpinLockTest, OversubscribedSectionsWithHeapAllocationStayExclusiv
     constexpr int32 kThreadCount = 16;
     constexpr int32 kAddCount    = 500;
     constexpr int32 kYieldEvery  = 64;
-    SpinLock        lock;
+    spin_lock        lock;
     vector<int32>   listValue;
     atomic<int32>   insideCount{ 0 };
     atomic<int32>   overlapCount{ 0 };
@@ -193,7 +193,7 @@ SW_TEST_CASE( SpinLockTest, OversubscribedSectionsWithHeapAllocationStayExclusiv
             {
                 for ( int32 add = 0; add < kAddCount; ++add )
                 {
-                    ScopedLock<SpinLock> guard{ lock };
+                    scoped_lock<spin_lock> guard{ lock };
                     if ( insideCount.fetch_add( 1, std::memory_order_relaxed ) != 0 )
                         overlapCount.fetch_add( 1, std::memory_order_relaxed );
                     listValue.push_back( index );
@@ -211,9 +211,9 @@ SW_TEST_CASE( SpinLockTest, OversubscribedSectionsWithHeapAllocationStayExclusiv
 
 SW_TEST_CASE( ScopedLockTest, UniqueLockFollowsLockAndUnlock )
 {
-    SpinLock lock;
+    spin_lock lock;
     {
-        UniqueLock<SpinLock> guard{ lock };
+        unique_lock<spin_lock> guard{ lock };
         SW_EXPECT_TRUE( lock.isLocked() );
         guard.unlock();
         SW_EXPECT_FALSE( lock.isLocked() );
@@ -225,9 +225,9 @@ SW_TEST_CASE( ScopedLockTest, UniqueLockFollowsLockAndUnlock )
 
 SW_TEST_CASE( ScopedLockTest, DeferredUniqueLockReleasesOnlyWhatItHolds )
 {
-    SpinLock lock;
+    spin_lock lock;
     {
-        UniqueLock<SpinLock> guard{ lock, std::defer_lock };
+        unique_lock<spin_lock> guard{ lock, std::defer_lock };
         SW_EXPECT_FALSE( lock.isLocked() );
         SW_EXPECT_TRUE( guard.try_lock() );
     }
@@ -235,24 +235,63 @@ SW_TEST_CASE( ScopedLockTest, DeferredUniqueLockReleasesOnlyWhatItHolds )
 
     SW_REQUIRE_TRUE( SpinLockTestUtil::tryLock( lock ) ); // 남이 쥔 잠금
     {
-        UniqueLock<SpinLock> guard{ lock, std::defer_lock };
+        unique_lock<spin_lock> guard{ lock, std::defer_lock };
         SW_EXPECT_FALSE( guard.try_lock() );
     }
     SW_EXPECT_TRUE( lock.isLocked() ); // 쥐지 못한 가드는 풀지 않는다
     SpinLockTestUtil::unlock( lock );
 }
 
-SW_TEST_CASE( ScopedLockTest, PairHoldsBoth )
+// 형식 인자 없이 쓴다(CTAD). 잠금 하나면 `lock`, 여럿이면 종류가 달라도 `std::lock` 이고 모두 풀린다.
+SW_TEST_CASE( ScopedLockTest, HoldsOneLockAndSeveralOfMixedTypes )
 {
-    SpinLock first;
-    SpinLock second;
+    mutex            first;
+    shared_mutex     second;
+    spin_lock        third;
+    constexpr uint32 kOne = build::kDoChecks ? 1u : 0u;
+    const uint32     base = mutex::getHeldLockDepth();
     {
-        ScopedLockPair<SpinLock> guard{ first, second };
-        SW_EXPECT_TRUE( first.isLocked() );
-        SW_EXPECT_TRUE( second.isLocked() );
+        scoped_lock guard{ third };
+        SW_EXPECT_TRUE( third.isLocked() );
     }
-    SW_EXPECT_FALSE( first.isLocked() );
-    SW_EXPECT_FALSE( second.isLocked() );
+    SW_EXPECT_FALSE( third.isLocked() );
+    {
+        scoped_lock guard{ first, second, third };
+        SW_EXPECT_EQUAL( base + kOne * 2, mutex::getHeldLockDepth() ); // spin_lock 은 쥔 수에 들지 않는다
+        SW_EXPECT_TRUE( third.isLocked() );
+    }
+    SW_EXPECT_EQUAL( base, mutex::getHeldLockDepth() );
+    SW_EXPECT_FALSE( third.isLocked() );
+}
+
+// 두 스레드가 같은 잠금 둘을 서로 거꾸로 적는다. 적은 차례대로 잡으면 맞물려 이 테스트가 끝나지 않는다.
+SW_TEST_CASE( ScopedLockTest, OppositeOrdersDoNotDeadlock )
+{
+    constexpr int32 kRepeatCount = 20000;
+    mutex           first;
+    mutex           second;
+    int32           counter = 0;
+    {
+        thread forward{ ThreadTestAccess::getKey(), "TestWorker", [&first, &second, &counter]
+        {
+            for ( int32 repeat = 0; repeat < kRepeatCount; ++repeat )
+            {
+                scoped_lock guard{ first, second };
+                ++counter;
+            }
+        } };
+        thread backward{ ThreadTestAccess::getKey(), "TestWorker", [&first, &second, &counter]
+        {
+            for ( int32 repeat = 0; repeat < kRepeatCount; ++repeat )
+            {
+                scoped_lock guard{ second, first };
+                ++counter;
+            }
+        } };
+        forward.join();
+        backward.join();
+    }
+    SW_EXPECT_EQUAL( kRepeatCount * 2, counter );
 }
 
 // 쥔 잠금 수는 Debug 만 센다. 로거가 0 을 단언하는 잎 잠금 규칙의 근거다.
@@ -263,10 +302,10 @@ SW_TEST_CASE( MutexTest, HeldLockDepthFollowsEveryTypeOfLock )
     constexpr uint32 kOne = build::kDoChecks ? 1u : 0u;
     const uint32     base = mutex::getHeldLockDepth();
     {
-        ScopedLock<mutex> guard{ plain };
+        scoped_lock<mutex> guard{ plain };
         SW_EXPECT_EQUAL( base + kOne, mutex::getHeldLockDepth() );
         {
-            ScopedSharedLock<shared_mutex> sharedGuard{ shared };
+            shared_lock<shared_mutex> sharedGuard{ shared };
             SW_EXPECT_EQUAL( base + kOne * 2, mutex::getHeldLockDepth() );
         }
         {
@@ -276,7 +315,7 @@ SW_TEST_CASE( MutexTest, HeldLockDepthFollowsEveryTypeOfLock )
         SW_EXPECT_EQUAL( base + kOne, mutex::getHeldLockDepth() );
     }
     {
-        ScopedLock<shared_mutex> exclusive{ shared };
+        scoped_lock<shared_mutex> exclusive{ shared };
         SW_EXPECT_EQUAL( base + kOne, mutex::getHeldLockDepth() );
     }
     SW_EXPECT_EQUAL( base, mutex::getHeldLockDepth() );
@@ -287,7 +326,7 @@ SW_TEST_CASE( MutexTest, HeldLockDepthFollowsEveryTypeOfLock )
 SW_TEST_CASE( MutexTest, ReentryGuardIsSharedAcrossImages )
 {
     mutex             plain;
-    ScopedLock<mutex> guard{ plain };
+    scoped_lock<mutex> guard{ plain };
     SW_REQUIRE_TRUE( mutex::getHeldLockDepth() > 0u );
     {
         const ScopedMutexHookReentry outer;
@@ -316,7 +355,7 @@ namespace
         {
             mutex        plain;
             shared_mutex shared;
-            SpinLock     spin;
+            spin_lock     spin;
             if ( scenario == "mutex" )
             {
                 plain.lock();
@@ -362,17 +401,17 @@ SW_TEST_CASE( MutexTest, TryLockByTheHolderFailsWithoutStopping )
     shared_mutex shared;
     const uint32 base = mutex::getHeldLockDepth();
     {
-        ScopedLock<mutex> guard{ plain };
+        scoped_lock<mutex> guard{ plain };
         SW_EXPECT_FALSE( ReentryTestUtil::tryExclusive( plain ) );
         SW_EXPECT_EQUAL( base + 1u, mutex::getHeldLockDepth() );
     }
     {
-        ScopedLock<shared_mutex> guard{ shared };
+        scoped_lock<shared_mutex> guard{ shared };
         SW_EXPECT_FALSE( ReentryTestUtil::tryExclusive( shared ) );
         SW_EXPECT_FALSE( ReentryTestUtil::tryShared( shared ) );
     }
     {
-        ScopedSharedLock<shared_mutex> guard{ shared };
+        shared_lock<shared_mutex> guard{ shared };
         SW_EXPECT_FALSE( ReentryTestUtil::tryExclusive( shared ) );
         SW_EXPECT_FALSE( ReentryTestUtil::tryShared( shared ) );
         SW_EXPECT_EQUAL( base + 1u, mutex::getHeldLockDepth() );
@@ -382,7 +421,7 @@ SW_TEST_CASE( MutexTest, TryLockByTheHolderFailsWithoutStopping )
     ReentryTestUtil::unlock( plain );
 }
 
-/** @brief 잡은 차례와 다르게 풀어도 쥔 목록이 맞다(`ScopedLockPair` · `UniqueLock::unlock` 이 그렇게 푼다). 푼 잠금은 다시 잡을 수 있다. */
+/** @brief 잡은 차례와 다르게 풀어도 쥔 목록이 맞다(`unique_lock::unlock` 이 그렇게 푼다). 푼 잠금은 다시 잡을 수 있다. */
 SW_TEST_CASE( MutexTest, OutOfOrderReleaseKeepsTheHeldList )
 {
     mutex        first;
@@ -390,9 +429,9 @@ SW_TEST_CASE( MutexTest, OutOfOrderReleaseKeepsTheHeldList )
     shared_mutex third;
     const uint32 base = mutex::getHeldLockDepth();
     {
-        UniqueLock<mutex>              firstGuard{ first };
-        ScopedLock<mutex>              secondGuard{ second };
-        ScopedSharedLock<shared_mutex> thirdGuard{ third };
+        unique_lock<mutex>              firstGuard{ first };
+        scoped_lock<mutex>              secondGuard{ second };
+        shared_lock<shared_mutex> thirdGuard{ third };
         firstGuard.unlock(); // 맨 먼저 잡은 것을 먼저 푼다
         SW_EXPECT_EQUAL( base + 2u, mutex::getHeldLockDepth() );
         firstGuard.lock();
@@ -409,7 +448,7 @@ SW_TEST_CHILD_ROLE( MutexTest, ReentryChild )
 }
 
 /**
- * @brief 같은 스레드의 재잠금(mutex 재귀, 쓰기 중 쓰기 · 공유, 공유 중 쓰기 · 공유, SpinLock 재귀)과 쥐지 않은 풀기는 교착 검출기를 켜지 않아도 그 자리에서 이유를 남기고 멈춘다.
+ * @brief 같은 스레드의 재잠금(mutex 재귀, 쓰기 중 쓰기 · 공유, 공유 중 쓰기 · 공유, spin_lock 재귀)과 쥐지 않은 풀기는 교착 검출기를 켜지 않아도 그 자리에서 이유를 남기고 멈춘다.
  * @details 기동 중 `TypeRegistry::registerClass` 가 쓰기 잠금을 쥔 채 같은 `shared_mutex` 의 공유 조회로 들어가 교착했다. 검출기는 `-deadlock-detection` 실행에서만 돌고 공유 잠금을 보지 않아 잡지 못했다.
  */
 SW_TEST_CASE( MutexTest, ReentryOnTheSameThreadStops, ._pTags = "slow", ._timeout = Duration::fromSeconds( 900 ) )
@@ -425,7 +464,7 @@ SW_TEST_CASE( MutexTest, ReentryOnTheSameThreadStops, ._pTags = "slow", ._timeou
         {   "exclusive-shared",    "is locked again by the thread that holds it (held exclusive, requested shared)"},
         {   "shared-exclusive",    "is locked again by the thread that holds it (held shared, requested exclusive)"},
         {      "shared-shared",       "is locked again by the thread that holds it (held shared, requested shared)"},
-        {           "spinlock",                                                                          "SpinLock"},
+        {           "spinlock",                                                                          "spin_lock"},
         {    "unlock-not-held",                         "by a thread that does not hold it that way (held nothing)"},
     };
     for ( const Expectation& expectation : kArrExpectation )
@@ -446,7 +485,7 @@ SW_TEST_CASE( MutexTest, SharedLocksCoexistExclusiveDoesNot )
     atomic<bool> bExclusiveWhileShared{ true };
     atomic<bool> bSharedWhileExclusive{ true };
     {
-        ScopedSharedLock<shared_mutex> guard{ lock };
+        shared_lock<shared_mutex> guard{ lock };
         thread                         other{ ThreadTestAccess::getKey(), "TestWorker", [&]
         {
             const bool bShared = lock.try_lock_shared();
@@ -461,7 +500,7 @@ SW_TEST_CASE( MutexTest, SharedLocksCoexistExclusiveDoesNot )
         other.join();
     }
     {
-        ScopedLock<shared_mutex> guard{ lock };
+        scoped_lock<shared_mutex> guard{ lock };
         thread                   other{ ThreadTestAccess::getKey(), "TestWorker", [&]
         {
             const bool bShared = lock.try_lock_shared();

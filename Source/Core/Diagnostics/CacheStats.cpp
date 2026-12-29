@@ -91,7 +91,7 @@ namespace sw
         CacheStatsInternal::AddFailure failure{ CacheStatsInternal::AddFailure::None };
         CacheStatsHandle               handle{};
         {
-            ScopedLock<mutex>      lock{ registry._mutex };
+            scoped_lock<mutex>     lock{ registry._mutex };
             const optional<uint32> index = CacheStatsInternal::findIndex( registry, name );
             handle                       = index.has_value() ? CacheStatsHandle{ &registry._arrEntry[*index] } : CacheStatsHandle{ CacheStatsInternal::addEntry( registry, name, failure ) };
         }
@@ -102,7 +102,7 @@ namespace sw
     void CacheStats::markWindowStart()
     {
         CacheStatsInternal::Registry& registry = CacheStatsInternal::getRegistry();
-        ScopedLock<mutex>             lock{ registry._mutex };
+        scoped_lock<mutex>            lock{ registry._mutex };
         for ( uint32 index = 0; index < registry._entryCount; ++index )
         {
             const CacheStatsCounters& entry = registry._arrEntry[index];
@@ -114,7 +114,7 @@ namespace sw
     {
         outListSnapshot.clear();
         CacheStatsInternal::Registry& registry = CacheStatsInternal::getRegistry();
-        ScopedLock<mutex>             lock{ registry._mutex };
+        scoped_lock<mutex>            lock{ registry._mutex };
         outListSnapshot.reserve( registry._entryCount );
         for ( uint32 index = 0; index < registry._entryCount; ++index )
         {
@@ -134,7 +134,7 @@ namespace sw
     uint32 CacheStats::getCount()
     {
         CacheStatsInternal::Registry& registry = CacheStatsInternal::getRegistry();
-        ScopedLock<mutex>             lock{ registry._mutex };
+        scoped_lock<mutex>            lock{ registry._mutex };
         return registry._entryCount;
     }
 } // namespace sw

@@ -163,7 +163,7 @@ namespace sw
             SW_LOW_LEVEL_FATAL( "lock %p is released (%s) by a thread that does not hold it that way (held %s) - unlock it on the thread that locked it, with the matching unlock",
                                 pLock, toText( access ), pHeld != nullptr ? toText( pHeld->_access ) : "nothing" );
         }
-        // 푸는 차례는 잡은 차례와 다를 수 있다(`ScopedLockPair` · `UniqueLock::unlock`). 마지막 칸을 빈자리로 옮긴다.
+        // 푸는 차례는 잡은 차례와 다를 수 있다(잠금 여럿의 `scoped_lock` · `unique_lock::unlock`). 마지막 칸을 빈자리로 옮긴다.
         --t_heldLockDepth;
         *pHeld = t_arrHeldLock[t_heldLockDepth];
     }

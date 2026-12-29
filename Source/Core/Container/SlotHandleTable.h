@@ -107,7 +107,7 @@ namespace sw
             uint64 reuseWatermark = 0;
             if constexpr ( kDeferredReuse )
                 reuseWatermark = _pReuseClock->getReuseWatermark();
-            ScopedLock<mutex> lock{ _mutex };
+            scoped_lock<mutex> lock{ _mutex };
             if constexpr ( kDeferredReuse )
                 reuseHeldSlots( reuseWatermark );
 
@@ -173,9 +173,9 @@ namespace sw
         /** @brief 슬롯을 비우고 세대를 올린 뒤, 꺼낸 값을 outValue 에 담습니다. 핸들이 무효면 false 입니다. */
         [[nodiscard]] bool take( THandle handle, T& outValue )
         {
-            const SlotHandle  slot = handle.getSlot();
-            ScopedLock<mutex> lock{ _mutex };
-            Slot*             pSlot = findOccupiedSlot( slot );
+            const SlotHandle   slot = handle.getSlot();
+            scoped_lock<mutex> lock{ _mutex };
+            Slot*              pSlot = findOccupiedSlot( slot );
             if ( pSlot == nullptr )
                 return false;
             if constexpr ( kKeepsValueWhileHeld )
@@ -197,7 +197,7 @@ namespace sw
         template <typename Fn>
         void forEach( Fn&& fn )
         {
-            ScopedLock<mutex> lock{ _mutex };
+            scoped_lock<mutex> lock{ _mutex };
             for ( uint32 slotIndex = 0; slotIndex < _slotCount; ++slotIndex )
             {
                 Slot* pSlot = _listSlot.find( slotIndex );
@@ -210,7 +210,7 @@ namespace sw
         template <typename Fn>
         void forEachHandle( Fn&& fn )
         {
-            ScopedLock<mutex> lock{ _mutex };
+            scoped_lock<mutex> lock{ _mutex };
             for ( uint32 slotIndex = 0; slotIndex < _slotCount; ++slotIndex )
             {
                 Slot* pSlot = _listSlot.find( slotIndex );
@@ -223,7 +223,7 @@ namespace sw
         template <typename Fn>
         void forEachHandle( Fn&& fn ) const
         {
-            ScopedLock<mutex> lock{ _mutex };
+            scoped_lock<mutex> lock{ _mutex };
             for ( uint32 slotIndex = 0; slotIndex < _slotCount; ++slotIndex )
             {
                 const Slot* pSlot = _listSlot.find( slotIndex );
@@ -235,7 +235,7 @@ namespace sw
         /** @brief 지금 점유된 슬롯 수를 반환합니다. */
         uint32 size() const
         {
-            ScopedLock<mutex> lock{ _mutex };
+            scoped_lock<mutex> lock{ _mutex };
             return _slotCount - static_cast<uint32>( _freeSlot.size() ) - _retiredCount - static_cast<uint32>( _listHeld.size() );
         }
 
@@ -249,8 +249,8 @@ namespace sw
          */
         void clear()
         {
-            vector<T>         listDiscarded; // 꺼낸 값은 잠금을 놓은 뒤 소멸한다(erase 와 같다)
-            ScopedLock<mutex> lock{ _mutex };
+            vector<T>          listDiscarded; // 꺼낸 값은 잠금을 놓은 뒤 소멸한다(erase 와 같다)
+            scoped_lock<mutex> lock{ _mutex };
             for ( uint32 slotIndex = 0; slotIndex < _slotCount; ++slotIndex )
             {
                 Slot* pSlot = _listSlot.find( slotIndex );

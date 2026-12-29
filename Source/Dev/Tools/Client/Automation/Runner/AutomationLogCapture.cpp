@@ -67,7 +67,7 @@ namespace sw
         if ( _listenerSubscription.isActive() )
             return;
         {
-            ScopedLock<mutex> lock{ _mutex };
+            scoped_lock<mutex> lock{ _mutex };
             _gapTracker.start( MonotonicClock::now() );
         }
         _listenerSubscription = Logger::registerGlobalListener( SW_DELEGATE_METHOD( LogWrittenDelegate, &AutomationLogCapture::onLogWritten, this ) );
@@ -80,15 +80,15 @@ namespace sw
 
     void AutomationLogCapture::setFrameIndex( uint32 frameIndex )
     {
-        ScopedLock<mutex> lock{ _mutex };
+        scoped_lock<mutex> lock{ _mutex };
         if ( _listFrameStart.empty() || _listFrameStart.back()._frameIndex != frameIndex )
             _listFrameStart.push_back( FrameStart{ LogMetadata::getNextSequence(), frameIndex } );
     }
 
     uint32 AutomationLogCapture::countLinesWithID( const string& id, const string& contains, uint32 sinceFrame ) const
     {
-        uint32            matchCount = 0;
-        ScopedLock<mutex> lock{ _mutex };
+        uint32             matchCount = 0;
+        scoped_lock<mutex> lock{ _mutex };
         for ( const AutomationLogLine& line : _listLogLine )
         {
             const bool bMatch = line._frameIndex >= sinceFrame && line._id == id && ( contains.empty() || line._message.find( contains ) != string::npos );
@@ -101,7 +101,7 @@ namespace sw
     AutomationLogCheckResult AutomationLogCapture::evaluateLines( const AutomationLogPolicy& policy ) const
     {
         AutomationLogCheckResult result;
-        ScopedLock<mutex>        lock{ _mutex };
+        scoped_lock<mutex>       lock{ _mutex };
         for ( const AutomationLogLine& line : _listLogLine )
         {
             policy.evaluate( line._level, line._id, line._message, result );
@@ -116,7 +116,7 @@ namespace sw
 
     bool AutomationLogCapture::containsLine( string_view needle ) const
     {
-        ScopedLock<mutex> lock{ _mutex };
+        scoped_lock<mutex> lock{ _mutex };
         // 실행기 줄은 다른 줄의 글을 옮겨 적을 수 있다(실패 보고) — 그 사건이 남은 것으로 치지 않는다.
         return ContainerUtil::containsIf( _listLogLine, [&]( const AutomationLogLine& line )
         { return line._bRunnerLine == SW_FALSE && string_view( line._message ).find( needle ) != string_view::npos; } );
@@ -138,7 +138,7 @@ namespace sw
     {
         if ( _listenerSubscription.isActive() == false )
             return {};
-        ScopedLock<mutex> lock{ _mutex };
+        scoped_lock<mutex> lock{ _mutex };
         return _gapTracker.finishFrame( MonotonicClock::now(), bKeep );
     }
 
@@ -159,7 +159,7 @@ namespace sw
         line._id          = entry._pID != nullptr ? entry._pID : "";
         line._level       = entry._level;
         line._bRunnerLine = bRunnerLine ? SW_TRUE : SW_FALSE;
-        ScopedLock<mutex> lock{ _mutex };
+        scoped_lock<mutex> lock{ _mutex };
         _gapTracker.recordLine( line._id, MonotonicClock::now() );
         if ( _listLogLine.size() >= _maxLogLine )
         {

@@ -48,7 +48,6 @@
 - 아래 일곱은 지금 합치는 갈래의 통합 빌드가 통과한 뒤 한다(사용자 승인 2026-12-30).
   - `Core/Delegate` 에는 `Delegate` · `MulticastDelegate` · `Subscription` 셋만 남긴다(사용자 결정 2026-12-30). 차례는 0 단계(새 형식) → 다섯 갈래로 호출처 옮기기 → 옛 이름 삭제이고, 목록을 넘겨 등록하는 방식은 재검토 결과를 반영한다. 이름은 구독 용어를 쓴다(사용자 결정 2026-12-30): 설계안의 `Subscription::Source` 는 `Subscription::Target`(중첩 유지, 멤버는 `_subscriptionTarget`)으로, 구독 객체는 `Subscription` 그대로, 구독을 만들어 주는 함수 `issue` 는 `makeSubscription` 으로 한다. `DelegateSlot` 은 지웠고 `DecoratorChain` 은 `w-devhook` 이 지운다.
   - `Core/Registry` 의 형식을 30 에서 14 로 줄인다. `ObserverSlot` · `RegistrationSlot` 은 새 형식을 만들지 않고 `Subscription::Target` 에 합친다: 하나만 받는지 여럿 받는지는 형식 인자로 받는다(사용자 결정 2026-12-30). 첫 구독 때 제어 블록을 할당해도 된다. 조건: 읽기(`get`)는 잠금과 할당이 없는 원자 읽기이고, 대상은 상수 초기화되며(할당기와 단언이 `main` 전에 읽는다), `Subscription` 을 가장 아래 층에서 쓸 수 있어야 한다. 전역 대상의 제어 블록이 누수 검사에 잡히지 않는지 구현할 때 본다. `NamingCpp.md` 의 `ObserverSlot` 예시도 새 이름으로 고친다(규칙은 바꾸지 않는다).
-  - `Core/Concurrency` 의 형식을 정리한다(`reports/w-concurrency-reduce.md`). 잠금 가드는 std 모양의 셋으로 바꾼다(사용자 결정 2026-12-30): `scoped_lock`(가변 인자, `ScopedLock` 과 `ScopedLockPair` 를 합친 것) · `unique_lock` · `shared_lock`. `SpinLock` 은 `spin_lock` 으로 개명한다. 구현 갈래는 `w-lockguard` 이고, 합칠 때 `rename-symbol --reapply` 로 그 사이 온 옛 이름을 바꾼다.
   - `sw::mutex` 는 속을 Futex 로 바꿔 유지한다(쓰는 곳과 교착 검출은 그대로). `sw::shared_mutex` 를 쓰는 곳은 `spin_lock` 의 공유 잠금으로 바꾸고 그 형식을 없앤다. 끝나면 `std::mutex` · `std::shared_mutex` 는 0 곳이다(사용자 결정 2026-12-30). `w-stdmutex` 가 하는 중이다. 함께 할 것: (1) `spin_lock` 에 `lock_shared` · `try_lock_shared` · `unlock_shared` 를 더해 `shared_lock` 이 받게 한다. 크기는 4 바이트 그대로, 다툼 없는 독점 잠금이 느려지지 않고(벤치 전후 값), 쓰려고 기다리는 쪽이 굶지 않아야 한다. (2) `condition_variable` 을 Futex 위에 다시 만든다. (3) `sw::mutex` 와 `sw::condition_variable` 은 std 와 같은 멤버를 가져 구성 스위치로 std 구현과 바꿀 수 있게 한다. std 로 바꾼 구성에서는 `sw::mutex` · `sw::unique_lock` · `sw::condition_variable` 셋이 함께 std 별칭이 된다(`std::condition_variable` 은 `std::unique_lock<std::mutex>` 만 받는다).
   - `Core/Container` 의 형식을 27 에서 17 로 줄인다(계획 승인 2026-12-30, `reports/w-container-reduce.md`). 자체 구현(`array` · `pair` · `map` · `set` · `DynamicBitset` 등)은 std 로 바꿔 없애지 않는다. 그 밖의 것만 본다: 폴더를 옮기기, 쓰는 형식 안으로 넣기, 파일 합치기(사용자 결정 2026-12-30).
   - RHI 검사기는 `Engine` 에 중립 창구만 두고 검사 구현은 Dev 에 둔다(`w-devhook`). `Engine` 은 개발 기능을 모르고 Dev 가 창구에 붙는다(사용자 설명 2026-12-30).
@@ -60,9 +59,21 @@
   - (3) `RHIContractCheck` 의 컴파일을 게임 스레드로 옮긴다. `MaterialPSOVariantManager` 는 결정적 실행이면 요청하지 않는다.
   - (4) 임시 단언으로 상황 여섯을 확인한 뒤 갈라진 길 · `runOnLoadThread` · `LoadThread` · `ScopedDisallowDiskIO` · 디스크 단언 전부를 한 커밋으로 지운다(사용자 결정 2026-12-30).
   - (5) 고를 수 있는 일: 로딩 화면이 PSO 를 기다리게 한다(`GameSceneSubsystem.cpp:81`).
-- `DelegateSubsystem` 을 `LambdaSubsystem` 으로, `DelegateGameInstanceSubsystem` 을 `LambdaGameInstanceSubsystem` 으로 개명하고, `DeclaredNameAccess` · `DeclaredNameResult` 를 `DeclaredName` 의 내부 형식으로 넣는다(사용자 결정 2026-12-30, `w-lambdasub` 가 하는 중).
-- `ComponentHandle` · `GameObjectHandle` 을 `Foundation/Base` 에서 `Engine` 으로 옮기고, 리플렉션이 이 둘을 미리 아는 대신 리플렉션 등록으로 다루게 한다(사용자 결정 2026-12-30, 설계 중).
-- `Core/Time` 의 형식을 정리한다(`w-time` 이 하는 중). 서브시스템과 `Foundation/Network` 의 구조를 개편한다(설계 중, 사용자 지시 2026-12-30).
+- `DeclaredNameAccess` · `DeclaredNameResult` 를 `DeclaredName` 의 내부 형식으로 넣는다(사용자 결정 2026-12-30, `w-lambdasub` 가 하는 중).
+- 서브시스템 구조를 개편하고 `DelegateSubsystem` 을 흡수한다(사용자 지시 2026-12-30, 설계 끝). `w-nested` 와 `w-devhook` 이 합쳐진 뒤 시작한다.
+  - (1) `DelegateSubsystem` 을 `SubsystemCollection::addStep` 으로 바꾸고, `DelegateGameInstanceSubsystem` 은 주인이 `resetGameInstanceState` 를 재정의하게 한다. `SubsystemLifetime` 을 지운다.
+  - (2) 호스트를 `kSubsystemHost` 상수 하나로 정한다. (3) 엔진 등록을 칸 정의까지 한 줄로 한다. (4) 보임 열거 둘을 `SubsystemVisibility` 하나로 합친다. (5) 에디터의 순서 번호와 중앙 목록을 없앤다.
+  - (6) 파일 자리를 정리한다. `IGameClientSubsystem` · `IGameDevSubsystem` 계열 10 형식은 개명하지 않고 진짜 서브시스템(`Subsystem` 상속, 게임 인스턴스 범위 등록)으로 바꾼다(사용자 결정 2026-12-30). `Subsystem` 에는 `update` · `onBeforeStateSerialize` · `onAfterStateDeserialize` 가 없어, 그 알림은 중간 바탕 형식이 더하고 `GameInstance` 가 부른다.
+  - (7) 서브시스템 틀(`SubsystemCollection` · 등록)이 너무 복잡하므로 내부 클래스로 나눠 관리한다(사용자 결정 2026-12-30).
+- `ComponentHandle` · `GameObjectHandle` 을 `REFLECT( Value )` 값 형식 등록으로 바꾸고 `Engine/World/Object/GameObject` 로 옮긴다(사용자 지시 2026-12-30). 보통의 `REFLECT` 구조체로 올리면 상태 해시에서 빠진다(`Component.cpp:227`).
+  - (1) 바이트 · 글 · 상태 해시를 고정하는 테스트를 먼저 둔다. (2) `ReflectValueOps` 함수 표를 만든다. (3) 생성기에 `Value` 키를 더한다.
+  - (4) ~ (6) 헤더 이동 253 파일 · 전환 · 에디터를 한 묶음으로 한다. 병합 대기 갈래가 적을 때 시작한다. (7) 정리하고 벤치를 잰다. `TagID` 와 정체 표 두 줄은 2 차로 한다.
+- `Core/Time` 의 형식을 정리한다(`w-time` 이 하는 중).
+- `Foundation/Network` 의 구조를 개편한다(사용자 지시 2026-12-30, 설계 끝). (1) ~ (4) 는 차례대로 하고, (5) ~ (7) 은 (3) 뒤에 따로 할 수 있다. `StreamFrameType::Cancel` 은 와이어에서 빼지 않는다.
+  - (1) 같은 일을 하는 다른 함수가 있는 것(`receiveMessage` 둘 · `pollEvents` · `handleMessage`)과 껍데기 형식 둘 · 틀린 주석 여섯을 지운다. 테스트 도우미(`getProtocolID` · `peekPacketType` · `appendIpv4`)는 `Test/` 로 옮긴다. 게임이 쓸 기능은 남긴다: 요청 취소(`NetRequestClient::cancel` · `NetRequestServer::isCancelled` · `handleCancelFrame`), 핑 표시(`StreamMessageEndpoint::getRoundTripSeconds`). `isMessageTypeHandled` 는 부르는 곳을 보고 게임이 물을 값이면 남긴다(사용자 지적 2026-12-30).
+  - (2) `Connection` 이 `Message` 를 include 하는 것을 끊고 `DevOnlineExtension` 을 `Core/Registry` 로 옮긴다.
+  - (3) `Network/Transport/{Datagram,Stream}` 과 `Network/Request` 폴더로 옮긴다(165 파일, 다른 갈래가 없을 때). (4) `FoundationLayers.toml` 을 맞춘다.
+  - (5) TLS 처리를 `StreamPeer` 하나로 모은다. (6) `NetEndpoint` 를 내부 클래스 여섯으로 나눈다. (7) `NetMessageRouter` 를 내부 클래스 넷으로 나누고 `NetRouterMessage` 열거를 둔다.
 - 줄임말 `matgraph` 를 푼다: 생성 셰이더의 폴더 · 파일과 `.matgraph.xml` 에셋 형식 이름, 69 파일 149 곳이다. 에셋 형식 이름이 바뀌므로 데이터와 함께 옮긴다(`reports/w-naming.md`).
 - 낱말 린트가 셰이더의 파일 · 폴더 이름과 매크로 매개변수 이름을 보지 않는다. 매개변수 204 개는 지금 걸릴 것이 없고, 파일 · 폴더 이름은 `matgraph` 밖에 `cctv` · `ssgi` · `vsm` · `painterly` 를 표에 올려야 한다(`reports/w-naming.md`).
 - `Core/Process` 의 형식을 `Process` 의 내부 클래스나 `.cpp` 의 Internal 로 정리한다(사용자 결정 2026-12-30, `w-proctypes` 가 하는 중).
@@ -224,14 +235,13 @@
 
 ## 4. 리플레이
 
-- Windows 에서 기록한 `.swreplay` 를 WSL 에서 재생해 본다.
 
 ## 7. Linux
 
-- `linux-verify` 를 돌려 진 것을 고친다(TestNetTransport · include 대소문자 · dzn · 시퀀서 · 에디터 입력 초점 · theme_park · lavapipe blend · screen_rect_view · 오디오 3 TU · Debug 긴 테스트 시한).
+- `linux-verify` 를 돌려 빌드가 되고 크래시가 없는지 본다(include 대소문자 · 오디오 3 TU 의 컴파일). 판정 실패와 골든은 맞추지 않는다(사용자 결정 2026-12-30).
 - `kaykit_combat` 의 `.vk.linux` 골든 2 장을 다시 뜬다(쓰러지는 때가 바뀌었다, `1e00608296f`).
 - `.linux` 골든을 다시 뜨고 editor.flowterrain GL 크래시를 본다.
-- Linux · Android clang 빌드에서 `-Wthread-safety` 경고가 없는지 본다(`SW_GUARDED_BY` 를 붙인 `LoopbackNetworkState` · `StreamMessageEndpoint::Connection` · 스트림 전송). `EpollStreamTransport.cpp` 는 잠금 계약을 붙인 뒤(`w-contracts`) 처음 컴파일된다.
+- 잠금 계약을 붙인 `EpollStreamTransport.cpp` 가 컴파일되는지 본다(`w-contracts`).
 - `RHI/GL/Linux/GLXPlatformContext.cpp` 가 컴파일되는지 본다: 매크로 상수를 `constexpr` 로, 함수 형식을 `using` 으로 바꾸고 실패한 컨텍스트의 해제 조건을 한 겹으로 줄였다(Windows 에서는 검사할 수 없다).
 - UI · 입력 정리(`w-simplwidget`)가 고친 Linux 전용 파일 넷이 컴파일되는지 본다: `InputSubsystemX11.cpp` · `LinuxGamepadBackend.cpp`(진동 지우기를 `stopVibration` 하나로) · `X11PlatformClipboard.cpp` · `ATSPIAccessibilityBridge.cpp`(`-DSW_ENABLE_ATSPI=ON`). `PlatformInputSubsystem.cpp` 와 `MicrophoneDevice.cpp` 의 Linux 구간도 함께 보고, 두 파일의 웹 · Android 구간은 8 절의 웹 · Android 빌드에서 본다. 넷에 남긴 `EngineSubsystems.h` include 가 아직 쓰이는지도 본다.
 - 이름 계약을 맞추며 고친 Linux · 웹 전용 파일 다섯이 컴파일되는지 본다(`reports/w-contracts.md` 남긴 것 2, Windows 에서는 검사할 수 없다): `PosixPlatformFileSystem` · `ImGuiX11PlatformBackend` · `WaylandTextPainter` · `ATSPIAccessibilityBridge` · `WebSocketStreamTransport`(이것만 웹 빌드).

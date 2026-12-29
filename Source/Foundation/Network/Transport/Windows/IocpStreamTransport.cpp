@@ -412,7 +412,7 @@ namespace sw
             StreamCloseReason      reason  = StreamCloseReason::None;
             bool                   bRetire = false;
             {
-                ScopedLock<mutex> lock{ connection.getMutex() };
+                scoped_lock<mutex> lock{ connection.getMutex() };
                 connection.releaseOperationLocked();
                 bRetire = connection.takeRetireLocked( index, handle, reason );
             }
@@ -428,7 +428,7 @@ namespace sw
             StreamConnectionHandle handle{};
             bool                   bDeliver = false;
             {
-                ScopedLock<mutex> lock{ connection.getMutex() };
+                scoped_lock<mutex> lock{ connection.getMutex() };
                 handle   = connection.makeHandle( index );
                 bDeliver = connection.completeReceiveLocked( bSucceeded, transferred, _settings->_closeLinger, _completionPort.get() );
             }
@@ -437,7 +437,7 @@ namespace sw
                 _table.getCounters().addReceived( transferred );
                 // 받기는 다시 걸기 전이라 버퍼가 그대로다. 작업 수는 아직 유지한다. 콜백 중에 닫혀도 슬롯이 반환되지 않는다.
                 connection.getReceiveScratch().deliver( *_pHandler.get(), handle, static_cast<int32>( transferred ) );
-                ScopedLock<mutex> lock{ connection.getMutex() };
+                scoped_lock<mutex> lock{ connection.getMutex() };
                 connection.postReceiveLocked( _completionPort.get() );
             }
             finishOperation( connection, index );
@@ -449,7 +449,7 @@ namespace sw
             StreamConnectionHandle handle{};
             bool                   bWritable = false;
             {
-                ScopedLock<mutex> lock{ connection.getMutex() };
+                scoped_lock<mutex> lock{ connection.getMutex() };
                 handle    = connection.makeHandle( index );
                 bWritable = connection.completeSendLocked( bSucceeded, transferred, _completionPort.get() );
             }
@@ -467,7 +467,7 @@ namespace sw
             NetAddress             remote{};
             bool                   bOpened = false;
             {
-                ScopedLock<mutex> lock{ connection.getMutex() };
+                scoped_lock<mutex> lock{ connection.getMutex() };
                 handle  = connection.makeHandle( index );
                 bOpened = connection.completeConnectLocked( bSucceeded, _settings->_bTCPNoDelay == SW_TRUE, _completionPort.get(), remote );
             }
@@ -475,7 +475,7 @@ namespace sw
             {
                 _table.getCounters().add( StreamTransportStat::ConnectedCount );
                 _pHandler->onStreamOpened( handle, remote, StreamOpenOrigin::Connected );
-                ScopedLock<mutex> lock{ connection.getMutex() };
+                scoped_lock<mutex> lock{ connection.getMutex() };
                 connection.postReceiveLocked( _completionPort.get() );
                 connection.postSendLocked( _completionPort.get() ); // 연결 중에 쌓인 것을 보낸다.
             }
@@ -559,7 +559,7 @@ namespace sw
                     _table.getCounters().add( StreamTransportStat::AcceptedCount );
                     _pHandler->onStreamOpened( handle, address, StreamOpenOrigin::Accepted ); // 받기는 열림 뒤에 건다. 열림이 항상 첫 콜백이어야 하기 때문이다.
                     {
-                        ScopedLock<mutex> lock{ pConnection->getMutex() };
+                        scoped_lock<mutex> lock{ pConnection->getMutex() };
                         pConnection->postReceiveLocked( _completionPort.get() );
                         pConnection->postSendLocked( _completionPort.get() );
                     }
@@ -595,7 +595,7 @@ namespace sw
             StreamCloseReason      reason  = StreamCloseReason::None;
             bool                   bRetire = false;
             {
-                ScopedLock<mutex> lock{ connection.getMutex() };
+                scoped_lock<mutex> lock{ connection.getMutex() };
                 bRetire = connection.takeRetireLocked( index, handle, reason );
             }
             if ( bRetire )
@@ -615,7 +615,7 @@ namespace sw
             const bool bStopping = _stop.isStopRequested();
             _table.forEachSlot( [&]( IocpConnection& connection, uint32 )
             {
-                ScopedLock<mutex> lock{ connection.getMutex() };
+                scoped_lock<mutex> lock{ connection.getMutex() };
                 if ( bStopping )
                 {
                     connection.closeSocketLocked( StreamCloseReason::Shutdown, true, _completionPort.get() );
@@ -743,7 +743,7 @@ namespace sw
                 IocpOperationType type{ IocpOperationType::Receive };
                 bool              bReleased = false;
                 {
-                    ScopedLock<mutex> lock{ connection.getMutex() };
+                    scoped_lock<mutex> lock{ connection.getMutex() };
                     connection.closeSocketLocked( StreamCloseReason::Shutdown, true, _completionPort.get() ); // 걸린 작업이 취소된다. 정리 키는 실패한 포트라 오지 않는다
                     bReleased = connection.takeReleasedOperationLocked( type );
                 }
@@ -804,7 +804,7 @@ namespace sw
             closesocket( listenSocket ); // 걸린 AcceptEx 가 실패로 돌아온다.
         state._table.forEachSlot( [&state]( IocpConnection& connection, uint32 )
         {
-            ScopedLock<mutex> connectionLock{ connection.getMutex() };
+            scoped_lock<mutex> connectionLock{ connection.getMutex() };
             connection.closeSocketLocked( StreamCloseReason::Shutdown, true, state._completionPort.get() );
         } );
         // 닫힘 콜백이 모두 나가고 걸린 수락이 돌아올 때까지 돈다(스레드가 없으면 여기서 돈다).
@@ -918,7 +918,7 @@ namespace sw
             closesocket( socket ); // 슬롯 표가 가득 찼다
             return StreamConnectionHandle{};
         }
-        ScopedLock<mutex>         lock{ pConnection->getMutex() };
+        scoped_lock<mutex>        lock{ pConnection->getMutex() };
         IocpOperation&            operation = pConnection->beginConnectOperationLocked();
         const NativeSocketAddress native    = NativeSocketAddress::toNative( remote );
         const BOOL                bStarted  = pConnectEx != nullptr && pConnectEx( socket, native.get(), native._length, nullptr, 0, nullptr, &operation._overlapped ) == TRUE;
@@ -937,7 +937,7 @@ namespace sw
         IocpConnection* pConnection = _state->_table.find( handle );
         if ( pConnection == nullptr )
             return StreamSendResult::Closed;
-        ScopedLock<mutex> lock{ pConnection->getMutex() };
+        scoped_lock<mutex> lock{ pConnection->getMutex() };
         return pConnection->appendSendLocked( handle, pData, size, _state->_completionPort.get() );
     }
 
@@ -946,7 +946,7 @@ namespace sw
         IocpConnection* pConnection = _state->_table.find( handle );
         if ( pConnection == nullptr )
             return;
-        ScopedLock<mutex> lock{ pConnection->getMutex() };
+        scoped_lock<mutex> lock{ pConnection->getMutex() };
         pConnection->requestCloseLocked( handle, mode, _state->_settings->_closeLinger, _state->_completionPort.get() );
     }
 
@@ -955,7 +955,7 @@ namespace sw
         IocpConnection* pConnection = _state->_table.find( handle );
         if ( pConnection == nullptr )
             return;
-        ScopedLock<mutex> lock{ pConnection->getMutex() };
+        scoped_lock<mutex> lock{ pConnection->getMutex() };
         pConnection->setReceivePausedLocked( handle, bPaused, _state->_completionPort.get() );
     }
 

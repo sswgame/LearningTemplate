@@ -78,7 +78,7 @@ namespace sw
     void RenderDebugRegistrySubsystem::publishGraphs( vector<RenderGraphSnapshot> listGraph )
     {
         {
-            ScopedLock<mutex> lock{ _mutex };
+            scoped_lock<mutex> lock{ _mutex };
             _listGraph = std::move( listGraph );
         }
         _graphSerial.fetch_add( 1, std::memory_order_release );
@@ -86,31 +86,31 @@ namespace sw
 
     void RenderDebugRegistrySubsystem::copyGraphs( vector<RenderGraphSnapshot>& outList ) const
     {
-        ScopedLock<mutex> lock{ _mutex };
+        scoped_lock<mutex> lock{ _mutex };
         outList = _listGraph;
     }
 
     void RenderDebugRegistrySubsystem::setFrameDebugger( const FrameDebuggerSettings& settings )
     {
-        ScopedLock<mutex> lock{ _mutex };
+        scoped_lock<mutex> lock{ _mutex };
         _settings.set( settings );
     }
 
     FrameDebuggerSettings RenderDebugRegistrySubsystem::getFrameDebugger() const
     {
-        ScopedLock<mutex> lock{ _mutex };
+        scoped_lock<mutex> lock{ _mutex };
         return _settings.get();
     }
 
     void RenderDebugRegistrySubsystem::copyDrawEvents( vector<FrameDebugDrawEvent>& outList ) const
     {
-        ScopedLock<mutex> lock{ _mutex };
+        scoped_lock<mutex> lock{ _mutex };
         outList = _listEvent;
     }
 
     RenderFrameStats RenderDebugRegistrySubsystem::getStats() const
     {
-        ScopedLock<mutex> lock{ _mutex };
+        scoped_lock<mutex> lock{ _mutex };
         return _stats;
     }
 
@@ -120,7 +120,7 @@ namespace sw
         const bool                  bStatsWanted = _statsWantedFrames.load( std::memory_order_acquire ) > 0;
         const bool                  bRecording   = settings._bEnabled != SW_FALSE || bStatsWanted;
         {
-            ScopedLock<mutex> lock{ _frameMutex };
+            scoped_lock<mutex> lock{ _frameMutex };
             _frameSettings = settings;
             _mapPass.clear();
             _mapMesh.clear();
@@ -157,7 +157,7 @@ namespace sw
 
     bool RenderDebugRegistrySubsystem::recordDraw( const hashed_string& passName, uint64 pso, const ShaderBindingLayout* pLayout, uint32 indexCount, uint32 groupCount, uint64 triangleCount )
     {
-        ScopedLock<mutex>      lock{ _frameMutex };
+        scoped_lock<mutex>     lock{ _frameMutex };
         PassFrame&             pass      = _mapPass[passName];
         const uint32           drawIndex = pass._drawCount++;
         const optional<uint32> passOrder = pass._order;
@@ -200,8 +200,8 @@ namespace sw
 
     void RenderDebugRegistrySubsystem::recordBatch( uint64 meshHash, string_view meshName, string_view materialName, uint64 triangleCount )
     {
-        ScopedLock<mutex> lock{ _frameMutex };
-        RenderBatchStats& mesh = _mapMesh[meshHash];
+        scoped_lock<mutex> lock{ _frameMutex };
+        RenderBatchStats&  mesh = _mapMesh[meshHash];
         if ( mesh._batchCount == 0 )
             mesh._name = meshName.empty() ? string( "(generated)" ) : string( meshName );
         ++mesh._batchCount;
@@ -217,13 +217,13 @@ namespace sw
     {
         if ( reason == DrawGroupBreak::None )
             return;
-        ScopedLock<mutex> lock{ _frameMutex };
+        scoped_lock<mutex> lock{ _frameMutex };
         ++_arrGroupBreak[static_cast<uint32>( reason )];
     }
 
     void RenderDebugRegistrySubsystem::recordShadowViews( uint32 viewCount )
     {
-        ScopedLock<mutex> lock{ _frameMutex };
+        scoped_lock<mutex> lock{ _frameMutex };
         _frameShadowViewCount = viewCount;
     }
 
@@ -241,7 +241,7 @@ namespace sw
         RenderFrameStats            stats{};
         bool                        bPublishEvents = false;
         {
-            ScopedLock<mutex> lock{ _frameMutex };
+            scoped_lock<mutex> lock{ _frameMutex };
             stats._drawCount       = _frameDrawCount;
             stats._triangleCount   = _frameTriangleCount;
             stats._shadowViewCount = _frameShadowViewCount;
@@ -279,7 +279,7 @@ namespace sw
         VectorUtil::sort( stats._listMesh, heavierFirst );
         VectorUtil::sort( stats._listMaterial, heavierFirst );
         {
-            ScopedLock<mutex> lock{ _mutex };
+            scoped_lock<mutex> lock{ _mutex };
             stats._serial = _stats._serial + 1;
             _stats        = std::move( stats );
             if ( bPublishEvents )
@@ -320,7 +320,7 @@ namespace sw
     void RenderDebugRegistrySubsystem::publishBufferList( vector<RenderBufferEntry> listEntry )
     {
         {
-            ScopedLock<mutex> lock{ _mutex };
+            scoped_lock<mutex> lock{ _mutex };
             _listBuffer = std::move( listEntry );
         }
         _bufferListSerial.fetch_add( 1, std::memory_order_release );
@@ -328,13 +328,13 @@ namespace sw
 
     void RenderDebugRegistrySubsystem::copyBufferList( vector<RenderBufferEntry>& outList ) const
     {
-        ScopedLock<mutex> lock{ _mutex };
+        scoped_lock<mutex> lock{ _mutex };
         outList = _listBuffer;
     }
 
     uint32 RenderDebugRegistrySubsystem::requestBufferRead( const string& name, uint32 slot )
     {
-        ScopedLock<mutex> lock{ _mutex };
+        scoped_lock<mutex> lock{ _mutex };
         ++_lastBufferRequestSerial;
         _pendingBufferName   = name;
         _pendingBufferSlot   = slot;
@@ -344,7 +344,7 @@ namespace sw
 
     bool RenderDebugRegistrySubsystem::takeBufferReadRequest( string& outName, uint32& outSlot, uint32& outSerial )
     {
-        ScopedLock<mutex> lock{ _mutex };
+        scoped_lock<mutex> lock{ _mutex };
         if ( _pendingBufferSerial == 0 )
             return false;
         outName              = std::move( _pendingBufferName );
@@ -359,7 +359,7 @@ namespace sw
     {
         const uint32 serial = content._serial;
         {
-            ScopedLock<mutex> lock{ _mutex };
+            scoped_lock<mutex> lock{ _mutex };
             _bufferContent = std::move( content );
         }
         _bufferContentSerial.store( serial, std::memory_order_release );
@@ -367,7 +367,7 @@ namespace sw
 
     bool RenderDebugRegistrySubsystem::copyBufferContent( RenderBufferContent& outContent ) const
     {
-        ScopedLock<mutex> lock{ _mutex };
+        scoped_lock<mutex> lock{ _mutex };
         if ( _bufferContent._serial == 0 )
             return false;
         outContent = _bufferContent;

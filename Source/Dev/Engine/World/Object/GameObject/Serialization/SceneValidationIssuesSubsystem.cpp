@@ -6,7 +6,7 @@
 
 #include "Dev/Engine/World/Object/GameObject/Serialization/SceneValidationIssuesSubsystem.h"
 
-#include "Core/Concurrency/ScopedLock.h"
+#include "Core/Concurrency/scoped_lock.h"
 #include "Core/Log/Logger.h"
 #include "Core/String/StringBuilder.h"
 
@@ -141,7 +141,7 @@ namespace sw
 
     void SceneValidationIssuesSubsystem::onSceneCleared()
     {
-        ScopedLock<mutex> lock{ _mutex };
+        scoped_lock<mutex> lock{ _mutex };
         if ( _mapIssueBySource.empty() == false )
             _revision.fetch_add( 1, std::memory_order_acq_rel );
         _mapIssueBySource.clear();
@@ -150,9 +150,9 @@ namespace sw
 
     void SceneValidationIssuesSubsystem::replaceIssues( const uint64 sourceID, const vector<ValidationIssue>& listIssue )
     {
-        ScopedLock<mutex> lock{ _mutex };
-        const auto        foundIt     = _mapIssueBySource.find( sourceID );
-        const bool        bRemovedAny = foundIt != _mapIssueBySource.end();
+        scoped_lock<mutex> lock{ _mutex };
+        const auto         foundIt     = _mapIssueBySource.find( sourceID );
+        const bool         bRemovedAny = foundIt != _mapIssueBySource.end();
         if ( bRemovedAny )
         {
             _scannedIssueCount.add( foundIt->second.size() );
@@ -183,7 +183,7 @@ namespace sw
 
     void SceneValidationIssuesSubsystem::collectIssues( vector<ValidationIssue>& outListIssue ) const
     {
-        ScopedLock<mutex> lock{ _mutex };
+        scoped_lock<mutex> lock{ _mutex };
         outListIssue.clear();
         outListIssue.reserve( _issueCount );
         for ( const auto& entry : _mapIssueBySource )
@@ -194,7 +194,7 @@ namespace sw
 
     uint32 SceneValidationIssuesSubsystem::getIssueCount() const
     {
-        ScopedLock<mutex> lock{ _mutex };
+        scoped_lock<mutex> lock{ _mutex };
         return _issueCount;
     }
 } // namespace sw

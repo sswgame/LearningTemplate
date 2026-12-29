@@ -50,15 +50,19 @@ namespace sw
         {
             TypeRegistry&     mutableRegistry = const_cast<TypeRegistry&>( registry ); // 칸 · 개발 메서드 도우미는 비const 객체를 받는다(레지스트리의 잠금이 mutable 이다)
             vector<TypeInfo*> listType;
+            // 칸과 메서드는 잠그기 전에 찾는다. 찾는 길(`TypeLookupCache::findDevReflect`)이 같은 레지스트리의 공유 잠금을 잡는다.
+            shared_mutex& registryMutex = test::ReflectedFieldRead::edit<shared_mutex>( mutableRegistry, kMutexField );
+            auto&         mapClassType  = test::ReflectedFieldRead::edit<unordered_map<hashed_string, unique_ptr<TypeInfo>>>( mutableRegistry, kMapClassTypeField );
+            const auto    relinkLocked  = test::ReflectedMethod<void( const vector<TypeInfo*>& )>::bind( mutableRegistry, kRelinkAffectedLocked );
             {
-                UniqueLock<shared_mutex> lock{ test::ReflectedFieldRead::edit<shared_mutex>( mutableRegistry, kMutexField ) };
-                for ( const auto& [fullyQualifiedName, pInfo] : test::ReflectedFieldRead::edit<unordered_map<hashed_string, unique_ptr<TypeInfo>>>( mutableRegistry, kMapClassTypeField ) )
+                unique_lock<shared_mutex> lock{ registryMutex };
+                for ( const auto& [fullyQualifiedName, pInfo] : mapClassType )
                 {
                     (void)fullyQualifiedName;
                     if ( pInfo->isAlive() )
                         listType.push_back( pInfo.get() );
                 }
-                test::ReflectedMethod<void( const vector<TypeInfo*>& )>::call( mutableRegistry, kRelinkAffectedLocked, listType );
+                relinkLocked( listType );
             }
             test::ReflectedMethod<void( const vector<TypeInfo*>& )>::call( mutableRegistry, kRebuildAffected, listType );
         }

@@ -12,8 +12,8 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/atomic.h"
 #include "Core/Concurrency/Queue/ConcurrentQueue.h"
-#include "Core/Concurrency/SpinLock.h"
 #include "Core/Concurrency/mutex.h"
+#include "Core/Concurrency/spin_lock.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Memory/Memory.h"
@@ -239,7 +239,7 @@ namespace sw
 
         small_vector<TaskNode*, kInlineCapacity> _listNode;
         bool                                     _bClosed{ false }; ///< 이 태스크가 끝나 후속을 이미 풀었다. 더 붙일 수 없다(`tryPushBack` 이 false)
-        mutable SpinLock                         _lock;
+        mutable spin_lock                        _lock;
 
         void unlock() const noexcept SW_RELEASE_LOCK( _lock ) { _lock.unlock(); }
 

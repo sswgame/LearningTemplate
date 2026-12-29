@@ -85,7 +85,7 @@ namespace sw
         pRecord->_pContext  = pTaskContext;
         pRecord->_bDone.store( false, std::memory_order_relaxed );
         {
-            ScopedLock<SpinLock> lock{ _spinLock };
+            scoped_lock<spin_lock> lock{ _spinLock };
             _listQueued.push_back( pRecord );
             _wakeWord.fetch_add( 1, std::memory_order_release );
         }
@@ -110,7 +110,7 @@ namespace sw
     {
         Task* pTask = nullptr;
         {
-            ScopedLock<SpinLock> lock{ _spinLock };
+            scoped_lock<spin_lock> lock{ _spinLock };
             if ( _nextQueuedIndex >= _listQueued.size() )
                 return false;
             pTask = _listQueued[_nextQueuedIndex];

@@ -103,9 +103,9 @@ namespace sw
         EventBase* pHead = nullptr;
         BLOCK( "Swap Event Queues" )
         {
-            ScopedLock<SpinLock> lock{ _queueSpinLock };
-            const int32          currentAllocIndex = _activeAllocatorIndex.load( std::memory_order_relaxed );
-            const int32          newAllocIndex     = ( currentAllocIndex + 1 ) % 2;
+            scoped_lock<spin_lock> lock{ _queueSpinLock };
+            const int32            currentAllocIndex = _activeAllocatorIndex.load( std::memory_order_relaxed );
+            const int32            newAllocIndex     = ( currentAllocIndex + 1 ) % 2;
             // 생산자가 넘어올 칸은 지난 처리 뒤 아무도 쓰지 않았다(그 이벤트는 그 처리에서 소멸했다) — 저장소를 여기서, 잠금 안에서 비운다.
             // 처리가 끝난 뒤 잠금 밖에서 비우면 "그 칸은 버스 스레드만 만진다" 는 약속이 형식(SW_GUARDED_BY)에 담기지 않는다.
             _arrListOverflowAllocation[newAllocIndex].clear(); // 블록은 목록이 소유한다
@@ -134,10 +134,10 @@ namespace sw
                 const ChannelTypeKey eventKey{ listChannel[eventIndex], pEvent->getEventType() };
                 if ( pMulticast == nullptr || ( multicastKey == eventKey ) == false )
                 {
-                    ScopedLock<SpinLock> lock{ _busSpinLock };
-                    auto                 iter = _mapChannelDispatchTable.find( eventKey );
-                    pMulticast                = iter != _mapChannelDispatchTable.end() ? iter->second : nullptr;
-                    multicastKey              = eventKey;
+                    scoped_lock<spin_lock> lock{ _busSpinLock };
+                    auto                   iter = _mapChannelDispatchTable.find( eventKey );
+                    pMulticast                  = iter != _mapChannelDispatchTable.end() ? iter->second : nullptr;
+                    multicastKey                = eventKey;
                 }
 
                 if ( pMulticast != nullptr )
@@ -156,7 +156,7 @@ namespace sw
     {
         assertBusThread();
         // `add` 를 잠금 안에서 한다 — 잠금이 맵 조회까지만 걸리면 같은 이벤트를 두 스레드가 동시에 구독할 때 멀티캐스트의 벡터가 경쟁한다.
-        ScopedLock<SpinLock> lock{ _busSpinLock };
+        scoped_lock<spin_lock> lock{ _busSpinLock };
         return getOrCreateChannelLocked( channel, type )->add( delegate );
     }
 
@@ -166,8 +166,8 @@ namespace sw
         shared_ptr<ChannelMulticast> pMulticast;
         {
             // 찾기만 한다. 구독자가 없는 (채널, 타입)에 발행할 때마다 빈 칸을 만들면 표가 발행한 이름 수만큼 자란다.
-            ScopedLock<SpinLock> lock{ _busSpinLock };
-            const auto           iter = _mapChannelDispatchTable.find( ChannelTypeKey{ channel, type } );
+            scoped_lock<spin_lock> lock{ _busSpinLock };
+            const auto             iter = _mapChannelDispatchTable.find( ChannelTypeKey{ channel, type } );
             if ( iter != _mapChannelDispatchTable.end() )
                 pMulticast = iter->second;
         }
@@ -185,8 +185,8 @@ namespace sw
 
     size_t EventDispatcherSubsystem::getSubscriberCount() const
     {
-        ScopedLock<SpinLock> lock{ _busSpinLock };
-        size_t               count = 0;
+        scoped_lock<spin_lock> lock{ _busSpinLock };
+        size_t                 count = 0;
         for ( const auto& [key, pMulticast] : _mapChannelDispatchTable )
         {
             count += pMulticast->getCount();
@@ -205,7 +205,7 @@ namespace sw
         assertBusThread();
         EventBase* pHead = nullptr;
         {
-            ScopedLock<SpinLock> lock{ _queueSpinLock };
+            scoped_lock<spin_lock> lock{ _queueSpinLock };
             pHead = detachQueuedEvents();
         }
         // 소멸자는 잠금 밖에서 부른다. 이벤트의 소멸자가 다시 `push` 하면 재귀하지 않는 `_queueSpinLock` 에서 멈춘다.
@@ -215,7 +215,7 @@ namespace sw
 
     const utf8* EventDispatcherSubsystem::findGameInstanceStateName() const
     {
-        ScopedLock<SpinLock> lock{ _queueSpinLock };
+        scoped_lock<spin_lock> lock{ _queueSpinLock };
         return _queue._pHead != nullptr ? "queued events" : nullptr;
     }
 
@@ -230,7 +230,7 @@ namespace sw
         }
         BLOCK( "Clear Bus Handlers" )
         {
-            ScopedLock<SpinLock> lock{ _busSpinLock };
+            scoped_lock<spin_lock> lock{ _busSpinLock };
             _mapChannelDispatchTable.clear();
             _mapChannelDispatchTable.reserve( kChannelDispatchTableReserve );
         }
@@ -239,12 +239,12 @@ namespace sw
         {
             EventBase* pHead = nullptr;
             {
-                ScopedLock<SpinLock> lock{ _queueSpinLock };
+                scoped_lock<spin_lock> lock{ _queueSpinLock };
                 pHead = detachQueuedEvents();
             }
             destroyEvents( pHead ); // 잠금 밖에서(`discardQueuedEvents` 와 같은 까닭)
 
-            ScopedLock<SpinLock> lock{ _queueSpinLock };
+            scoped_lock<spin_lock> lock{ _queueSpinLock };
             // 소멸자나 다른 스레드가 그 사이에 넣은 이벤트가 있으면 그것이 든 아레나를 풀 수 없다. 그 이벤트는 큐에 남고 아레나는 다음 `processEvents` 가 되감는다.
             if ( _queue._pHead == nullptr )
             {

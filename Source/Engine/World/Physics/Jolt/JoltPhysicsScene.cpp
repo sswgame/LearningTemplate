@@ -698,7 +698,7 @@ namespace sw
     {
         _listContactEvent.clear();
         {
-            ScopedLock<mutex> lock{ _reportMutex };
+            scoped_lock<mutex> lock{ _reportMutex };
             _listContactReport.clear();
         }
         // 스텝 앞에 깨어 있던 바디와 뒤에 깨어 있는 바디를 함께 든다(`getMovedBodies`) — 이 스텝에 잠든 바디도 마지막으로 조금 움직였다.
@@ -1999,7 +1999,7 @@ namespace sw
             }
             report._impulse = impulse;
         }
-        ScopedLock<mutex> lock{ _reportMutex };
+        scoped_lock<mutex> lock{ _reportMutex };
         _listContactReport.push_back( report );
     }
 
@@ -2011,7 +2011,7 @@ namespace sw
         report._subShapeA   = subShapePair.GetSubShapeID1().GetValue();
         report._subShapeB   = subShapePair.GetSubShapeID2().GetValue();
         report._phase       = PhysicsContactPhase::End;
-        ScopedLock<mutex> lock{ _reportMutex };
+        scoped_lock<mutex> lock{ _reportMutex };
         _listContactReport.push_back( report );
     }
 
@@ -2031,7 +2031,7 @@ namespace sw
     void JoltPhysicsScene::flushContactReports()
     {
         // 스텝이 끝나 잡 스레드는 더 붙이지 않는다 — 잠금은 다투지 않고, 목록을 만지는 자리가 모두 같은 잠금 아래라는 계약을 형식(`SW_GUARDED_BY`)으로 둔다.
-        ScopedLock<mutex> lock{ _reportMutex };
+        scoped_lock<mutex> lock{ _reportMutex };
         // 잡 스레드가 붙인 순서는 매번 다르다. 바디 쌍, 서브 셰이프, 단계 순으로 정렬해 같은 입력이면 같은 이벤트를 낸다.
         VectorUtil::sort( _listContactReport, &JoltPhysicsScene::isEarlierReport );
         for ( ContactReport& report : _listContactReport )

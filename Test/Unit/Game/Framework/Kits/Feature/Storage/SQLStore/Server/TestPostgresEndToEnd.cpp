@@ -148,17 +148,17 @@ namespace
         // 테스트 스레드가 잠금을 지나 봅니다.
         int32 getAuthenticatedCount() const
         {
-            ScopedLock<mutex> lock{ _mutex };
+            scoped_lock<mutex> lock{ _mutex };
             return _authenticatedCount;
         }
         int32 getMigrationCount() const
         {
-            ScopedLock<mutex> lock{ _mutex };
+            scoped_lock<mutex> lock{ _mutex };
             return static_cast<int32>( _mapMigration.size() );
         }
         bool hasScript( string_view fragment ) const
         {
-            ScopedLock<mutex> lock{ _mutex };
+            scoped_lock<mutex> lock{ _mutex };
             for ( const string& script : _listScript )
             {
                 if ( string_view{ script }.find( fragment ) != string_view::npos )
@@ -168,7 +168,7 @@ namespace
         }
         bool findRow( string_view table, string_view key, Row& outRow ) const
         {
-            ScopedLock<mutex> lock{ _mutex };
+            scoped_lock<mutex> lock{ _mutex };
             const auto        rowIt = _mapRow.find( makeRowKey( table, key ) );
             if ( rowIt == _mapRow.end() )
                 return false;
@@ -178,14 +178,14 @@ namespace
         /** @brief 더 새 빌드가 올린 마이그레이션 @p version 을 적용 기록에 넣습니다(@p bBreaking 이면 Breaking 표에도) — 옛 빌드가 더 새 DB 에 붙는 길을 본다. */
         void seedNewerMigration( int32 version, bool bBreaking )
         {
-            ScopedLock<mutex> lock{ _mutex };
+            scoped_lock<mutex> lock{ _mutex };
             _mapMigration[version] = "from a newer build";
             if ( bBreaking )
                 (void)_uniqueBreaking.insert( version );
         }
         vector<string> getUnknownStatements() const
         {
-            ScopedLock<mutex> lock{ _mutex };
+            scoped_lock<mutex> lock{ _mutex };
             return _listUnknown;
         }
 
@@ -193,13 +193,13 @@ namespace
         {
             (void)remote;
             (void)origin;
-            ScopedLock<mutex> lock{ _mutex };
+            scoped_lock<mutex> lock{ _mutex };
             _mapPeer[handle.getPacked()] = make_unique<Peer>();
         }
 
         void onStreamReceived( StreamConnectionHandle handle, const uint8* pData, int32 size ) override
         {
-            ScopedLock<mutex> lock{ _mutex };
+            scoped_lock<mutex> lock{ _mutex };
             const auto        peerIt = _mapPeer.find( handle.getPacked() );
             if ( peerIt == _mapPeer.end() )
                 return;
@@ -216,7 +216,7 @@ namespace
         void onStreamClosed( StreamConnectionHandle handle, StreamCloseReason reason ) override
         {
             (void)reason;
-            ScopedLock<mutex> lock{ _mutex };
+            scoped_lock<mutex> lock{ _mutex };
             _mapPeer.erase( handle.getPacked() );
         }
 

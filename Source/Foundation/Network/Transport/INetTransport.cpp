@@ -67,8 +67,8 @@ namespace sw
 
     LoopbackTransport* LoopbackNetwork::createEndpoint( uint16 port )
     {
-        ScopedLock<mutex> lock{ _mutex };
-        const NetAddress  address = NetAddress::makeLoopback( port );
+        scoped_lock<mutex> lock{ _mutex };
+        const NetAddress   address = NetAddress::makeLoopback( port );
         if ( VectorUtil::containsBy<&LoopbackTransport::getLocalAddress>( _listEndpoint, address ) )
             return nullptr;
         _listEndpoint.emplace_back( this, address );
@@ -79,8 +79,8 @@ namespace sw
     {
         LoopbackTransport* pReceiver = nullptr;
         {
-            ScopedLock<mutex> lock{ _mutex };
-            InFlight          packet;
+            scoped_lock<mutex> lock{ _mutex };
+            InFlight           packet;
             packet._buffer.assign( pData, static_cast<size_t>( size ) );
             packet._from = from;
             packet._to   = to;
@@ -94,7 +94,7 @@ namespace sw
 
     void LoopbackNetwork::deliverInFlight()
     {
-        ScopedLock<mutex> lock{ _mutex };
+        scoped_lock<mutex> lock{ _mutex };
         // 보낸 순서대로 — 한 엔드포인트가 보낸 것은 순서가 지켜진다.
         for ( InFlight& packet : _listInFlight )
         {
@@ -118,13 +118,13 @@ namespace sw
 
     bool LoopbackNetwork::takeDatagram( LoopbackTransport* pEndpoint, NetAddress& outFrom, SecretBuffer& outBuffer )
     {
-        ScopedLock<mutex> lock{ _mutex };
+        scoped_lock<mutex> lock{ _mutex };
         return pEndpoint->popInbox( outFrom, outBuffer );
     }
 
     bool LoopbackNetwork::hasDatagram( const LoopbackTransport* pEndpoint ) const
     {
-        ScopedLock<mutex> lock{ _mutex };
+        scoped_lock<mutex> lock{ _mutex };
         return pEndpoint->hasInbox();
     }
 

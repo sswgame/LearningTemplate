@@ -18,7 +18,7 @@ namespace sw
         entry._pExtension = pExtension;
         pExtension->declarePasses( entry._declaration );
         {
-            ScopedLock<mutex> lock{ _mutex };
+            scoped_lock<mutex> lock{ _mutex };
             if ( VectorUtil::addUniqueBy<&ExtensionEntry::_pExtension>( _listExtension, std::move( entry ) ) )
             {
                 ++_declarationGeneration;
@@ -36,8 +36,8 @@ namespace sw
         optional<ExtensionEntry> removed;
         ExtensionPassBuilder     droppedMerged;
         {
-            ScopedLock<mutex> runLock{ _runMutex };
-            ScopedLock<mutex> lock{ _mutex };
+            scoped_lock<mutex> runLock{ _runMutex };
+            scoped_lock<mutex> lock{ _mutex };
             removed = VectorUtil::extractBy<&ExtensionEntry::_pExtension>( _listExtension, pExtension );
             // 합친 사본도 그 확장의 실행 콜백을 쥐므로 함께 비운다. 남은 확장의 사본은 다음 프레임이 다시 합친다.
             droppedMerged      = std::move( _mergedDeclaration );
@@ -52,7 +52,7 @@ namespace sw
     {
         if ( pProxy == nullptr )
             return ExtensionSceneProxyID{};
-        ScopedLock<mutex>           lock{ _mutex };
+        scoped_lock<mutex>          lock{ _mutex };
         const ExtensionSceneProxyID id{ _proxyIDAllocator.allocate() };
         ProxyEntry                  entry;
         entry._id     = id;
@@ -66,8 +66,8 @@ namespace sw
         optional<ProxyEntry>  removed;
         vector<PendingUpdate> listDroppedUpdate;
         {
-            ScopedLock<mutex> runLock{ _runMutex }; // flush
-            ScopedLock<mutex> lock{ _mutex };
+            scoped_lock<mutex> runLock{ _runMutex }; // flush
+            scoped_lock<mutex> lock{ _mutex };
             removed = VectorUtil::extractBy<&ProxyEntry::_id>( _listProxy, id );
             for ( PendingUpdate& pending : _listPendingUpdate )
             {
@@ -86,7 +86,7 @@ namespace sw
     {
         if ( update.isBound() == false )
             return false;
-        ScopedLock<mutex> lock{ _mutex };
+        scoped_lock<mutex> lock{ _mutex };
         if ( VectorUtil::containsBy<&ProxyEntry::_id>( _listProxy, id ) == false )
             return false;
         PendingUpdate pending;
@@ -101,14 +101,14 @@ namespace sw
         // 렌더 스레드(ScopedExtensionRender 안)다. 대기열을 통째로 꺼내 잠금 밖에서 적용한다 — 갱신 함수가 모듈 코드라 잠금을 쥔 채 부르지 않는다.
         vector<PendingUpdate> listUpdate;
         {
-            ScopedLock<mutex> lock{ _mutex };
+            scoped_lock<mutex> lock{ _mutex };
             listUpdate.swap( _listPendingUpdate );
         }
         for ( PendingUpdate& pending : listUpdate )
         {
             IExtensionSceneProxy* pProxy{ nullptr };
             {
-                ScopedLock<mutex>       lock{ _mutex };
+                scoped_lock<mutex>      lock{ _mutex };
                 const ProxyEntry* const pEntry = VectorUtil::findBy<&ProxyEntry::_id>( _listProxy, pending._id );
                 pProxy                         = pEntry != nullptr ? pEntry->_pProxy.get() : nullptr;
             }
@@ -119,7 +119,7 @@ namespace sw
 
     void RenderExtensionRegistrySubsystem::refreshDeclarations()
     {
-        ScopedLock<mutex> lock{ _mutex };
+        scoped_lock<mutex> lock{ _mutex };
         if ( _mergedGeneration == _declarationGeneration )
             return;
         _mergedDeclaration = ExtensionPassBuilder{};
@@ -133,7 +133,7 @@ namespace sw
     void RenderExtensionRegistrySubsystem::copyProxies( vector<IExtensionSceneProxy*>& outList ) const
     {
         outList.clear();
-        ScopedLock<mutex> lock{ _mutex };
+        scoped_lock<mutex> lock{ _mutex };
         for ( const ProxyEntry& entry : _listProxy )
         {
             outList.push_back( entry._pProxy.get() );

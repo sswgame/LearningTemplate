@@ -10,8 +10,8 @@
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/atomic.h"
-#include "Core/Concurrency/ScopedLock.h"
 #include "Core/Concurrency/mutex.h"
+#include "Core/Concurrency/scoped_lock.h"
 #include "Core/Container/IDAllocator.h"
 #include "Core/Container/PagedArray.h"
 #include "Core/Container/unordered_map.h"
@@ -71,7 +71,7 @@ namespace sw
         template <typename FnOpenLocked>
         TConnection* allocate( FnOpenLocked&& fnOpenLocked, StreamConnectionHandle& outHandle )
         {
-            ScopedLock<mutex> lock{ _mutex };
+            scoped_lock<mutex> lock{ _mutex };
             return allocateLocked( fnOpenLocked, outHandle );
         }
 
@@ -84,9 +84,9 @@ namespace sw
         template <typename FnOpenLocked>
         TConnection* allocateAccepted( const NetAddress& remote, const StreamTransportDesc& settings, FnOpenLocked&& fnOpenLocked, StreamConnectionHandle& outHandle )
         {
-            const bool        bCounted = settings._maxConnectionsPerRemote > 0 && settings._bBehindProxy == SW_FALSE;
-            const uint64      limitKey = bCounted ? remote.makeLimitKey() : 0;
-            ScopedLock<mutex> lock{ _mutex };
+            const bool         bCounted = settings._maxConnectionsPerRemote > 0 && settings._bBehindProxy == SW_FALSE;
+            const uint64       limitKey = bCounted ? remote.makeLimitKey() : 0;
+            scoped_lock<mutex> lock{ _mutex };
             if ( _openCount.load( std::memory_order_relaxed ) >= settings._maxConnections )
             {
                 _counters.add( StreamTransportStat::RejectedAtCapacityCount );
@@ -105,7 +105,7 @@ namespace sw
             }
             if ( bCounted )
             {
-                ScopedLock<mutex> connectionLock{ pConnection->getMutex() };
+                scoped_lock<mutex> connectionLock{ pConnection->getMutex() };
                 pConnection->setLimitKeyLocked( limitKey );
                 ++_mapRemoteCount[limitKey];
             }
@@ -121,9 +121,9 @@ namespace sw
             TConnection* const pConnection = find( handle );
             if ( pConnection == nullptr )
                 return false;
-            TConnection&      connection = *pConnection;
-            ScopedLock<mutex> lock{ _mutex };
-            ScopedLock<mutex> connectionLock{ connection.getMutex() };
+            TConnection&       connection = *pConnection;
+            scoped_lock<mutex> lock{ _mutex };
+            scoped_lock<mutex> connectionLock{ connection.getMutex() };
             if ( connection.isLiveLocked( handle ) == false )
                 return false;
             decrementRemoteLocked( connection );
@@ -179,9 +179,9 @@ namespace sw
         template <typename FnFreeLocked>
         void release( TConnection& connection, uint32 index, FnFreeLocked&& fnFreeLocked )
         {
-            ScopedLock<mutex> lock{ _mutex };
+            scoped_lock<mutex> lock{ _mutex };
             {
-                ScopedLock<mutex> connectionLock{ connection.getMutex() };
+                scoped_lock<mutex> connectionLock{ connection.getMutex() };
                 decrementRemoteLocked( connection );
                 fnFreeLocked( connection );
             }
@@ -228,7 +228,7 @@ namespace sw
             TConnection* const pConnection = find( handle );
             if ( pConnection == nullptr )
                 return;
-            ScopedLock<mutex> lock{ pConnection->getMutex() };
+            scoped_lock<mutex> lock{ pConnection->getMutex() };
             fn( *pConnection );
         }
 
@@ -243,8 +243,8 @@ namespace sw
                     return nullptr;
                 _slotCount.store( index + 1, std::memory_order_release ); // 청크를 발행한 뒤에 늘린다. 잠금 없이 훑는 쪽은 늘어난 수까지 청크를 본다
             }
-            TConnection&      connection = *_listSlot.find( index );
-            ScopedLock<mutex> connectionLock{ connection.getMutex() };
+            TConnection&       connection = *_listSlot.find( index );
+            scoped_lock<mutex> connectionLock{ connection.getMutex() };
             fnOpenLocked( connection, index );
             _openCount.fetch_add( 1, std::memory_order_relaxed );
             outHandle = connection.makeHandle( index );

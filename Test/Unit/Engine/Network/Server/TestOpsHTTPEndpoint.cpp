@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Core/Concurrency/ScopedLock.h"
+#include "Core/Concurrency/scoped_lock.h"
 #include "Core/Base/atomic.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Concurrency/thread.h"
@@ -62,7 +62,7 @@ namespace
         {
             (void)remote;
             (void)origin;
-            ScopedLock<mutex> lock{ _mutex };
+            scoped_lock<mutex> lock{ _mutex };
             _handle = handle;
             _bOpened.store( true, std::memory_order_release );
         }
@@ -70,7 +70,7 @@ namespace
         void onStreamReceived( StreamConnectionHandle handle, const uint8* pData, int32 size ) override
         {
             (void)handle;
-            ScopedLock<mutex> lock{ _mutex };
+            scoped_lock<mutex> lock{ _mutex };
             _received.append( reinterpret_cast<const utf8*>( pData ), static_cast<size_t>( size ) );
         }
 
@@ -83,13 +83,13 @@ namespace
 
         string getReceived()
         {
-            ScopedLock<mutex> lock{ _mutex };
+            scoped_lock<mutex> lock{ _mutex };
             return _received;
         }
 
         StreamConnectionHandle getHandle()
         {
-            ScopedLock<mutex> lock{ _mutex };
+            scoped_lock<mutex> lock{ _mutex };
             return _handle;
         }
     };

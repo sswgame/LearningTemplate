@@ -160,7 +160,7 @@ namespace sw
         Subscription subscription;
         {
             const ScopedDeferredLog deferredLog; // 잠금은 잎이다 — 거절 로그는 놓은 뒤에 쓴다
-            ScopedLock<mutex>       lock{ _mutex };
+            scoped_lock<mutex>      lock{ _mutex };
             subscription = _registration.subscribe( pRegistration, "Debug HUD section", name, pRegistration->_order );
             if ( subscription.isActive() )
                 ++_revision;
@@ -170,56 +170,56 @@ namespace sw
 
     void DebugHUDRegistrySubsystem::releaseEntry( const DebugHUDSectionRegistration* pRegistration )
     {
-        ScopedLock<mutex> lock{ _mutex };
+        scoped_lock<mutex> lock{ _mutex };
         if ( _registration.remove( pRegistration ) )
             ++_revision;
     }
 
     const DebugHUDSectionRegistration* DebugHUDRegistrySubsystem::findSection( string_view name ) const
     {
-        ScopedLock<mutex> lock{ _mutex };
+        scoped_lock<mutex> lock{ _mutex };
         return _registration.findByName( name );
     }
 
     vector<const DebugHUDSectionRegistration*> DebugHUDRegistrySubsystem::getSections() const
     {
-        ScopedLock<mutex> lock{ _mutex };
+        scoped_lock<mutex> lock{ _mutex };
         return _registration.getItems();
     }
 
     uint64 DebugHUDRegistrySubsystem::getRevision() const
     {
-        ScopedLock<mutex> lock{ _mutex };
+        scoped_lock<mutex> lock{ _mutex };
         return _revision;
     }
 
     void DebugHUDRegistrySubsystem::setTarget( GameObjectHandle target )
     {
-        ScopedLock<mutex> lock{ _mutex };
+        scoped_lock<mutex> lock{ _mutex };
         _target = target;
     }
 
     GameObjectHandle DebugHUDRegistrySubsystem::getTarget() const
     {
-        ScopedLock<mutex> lock{ _mutex };
+        scoped_lock<mutex> lock{ _mutex };
         return _target;
     }
 
     void DebugHUDRegistrySubsystem::addRenderHidden( GameObjectHandle object )
     {
-        ScopedLock<mutex> lock{ _mutex };
+        scoped_lock<mutex> lock{ _mutex };
         _listRenderHidden.push_back( object );
     }
 
     vector<GameObjectHandle> DebugHUDRegistrySubsystem::takeRenderHidden()
     {
-        ScopedLock<mutex> lock{ _mutex };
+        scoped_lock<mutex> lock{ _mutex };
         return std::exchange( _listRenderHidden, {} );
     }
 
     void DebugHUDRegistrySubsystem::recordFrameSeconds( float32 seconds )
     {
-        ScopedLock<mutex> lock{ _mutex };
+        scoped_lock<mutex> lock{ _mutex };
         ++_frameNumber;
         if ( _listFrameSecond.size() >= kFrameHistoryCount )
             VectorUtil::removeAt( _listFrameSecond, 0 );
@@ -233,7 +233,7 @@ namespace sw
 
     uint32 DebugHUDRegistrySubsystem::copyFrameHistory( float32 ( &arrSecond )[kFrameHistoryCount] ) const
     {
-        ScopedLock<mutex> lock{ _mutex };
+        scoped_lock<mutex> lock{ _mutex };
         for ( size_t index = 0; index < _listFrameSecond.size(); ++index )
         {
             arrSecond[index] = _listFrameSecond[index];
@@ -243,13 +243,13 @@ namespace sw
 
     vector<DebugHUDRegistrySubsystem::FrameHitch> DebugHUDRegistrySubsystem::getHitches() const
     {
-        ScopedLock<mutex> lock{ _mutex };
+        scoped_lock<mutex> lock{ _mutex };
         return _listHitch;
     }
 
     void DebugHUDRegistrySubsystem::setBudget( string_view section, string_view label, float32 maxValue )
     {
-        ScopedLock<mutex> lock{ _mutex };
+        scoped_lock<mutex> lock{ _mutex };
         for ( DebugHUDBudgetEntry& budget : _listBudget )
         {
             if ( string_view( budget._section ) == section && StringUtil::equals( budget._label, label, TextCase::IgnoreCase ) )
@@ -263,7 +263,7 @@ namespace sw
 
     void DebugHUDRegistrySubsystem::clearBudgets()
     {
-        ScopedLock<mutex> lock{ _mutex };
+        scoped_lock<mutex> lock{ _mutex };
         _listBudget.clear();
     }
 
@@ -280,7 +280,7 @@ namespace sw
         const optional<float32> number = parseValueNumber( value );
         if ( number.has_value() == false )
             return false;
-        ScopedLock<mutex> lock{ _mutex };
+        scoped_lock<mutex> lock{ _mutex };
         for ( const DebugHUDBudgetEntry& budget : _listBudget )
         {
             if ( string_view( budget._section ) == section && StringUtil::equals( budget._label, label, TextCase::IgnoreCase ) )

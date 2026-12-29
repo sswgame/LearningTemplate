@@ -52,7 +52,7 @@ namespace sw
 
                 void complete() override
                 {
-                    ScopedLock<mutex> lock{ _pShared->_mutex };
+                    scoped_lock<mutex> lock{ _pShared->_mutex };
                     if ( _pShared->_bLoaded == false )
                         _pShared->_loaded = std::move( _payload ); // 읽는 사이에 맡긴 쓰기가 있으면 그것이 더 새 값이다
                     _pShared->_loadedSequence = _sequence;
@@ -108,7 +108,7 @@ namespace sw
                 {
                     if ( _result != ServiceStoreResult::Ok )
                         SW_LOG_ERROR_ID( "MatchStateStore.WriteFailed", "경기 상태를 저장하지 못했습니다 (저장소 결과 %#)", static_cast<int32>( _result ) );
-                    ScopedLock<mutex> lock{ _pShared->_mutex };
+                    scoped_lock<mutex> lock{ _pShared->_mutex };
                     --_pShared->_pendingCount;
                 }
 
@@ -177,7 +177,7 @@ namespace sw
         const int64  oldest         = now.count() - _policy._lifetime.toMilliseconds();
         const uint64 oldestSequence = oldest > 0 ? static_cast<uint64>( oldest ) : 0;
         {
-            ScopedLock<mutex> lock{ _pShared->_mutex };
+            scoped_lock<mutex> lock{ _pShared->_mutex };
             ++_pShared->_pendingCount;
         }
         _pStore->submit( make_unique<MatchStateStoreInternal::ReadJob>( _pShared, _key, oldestSequence ) );
@@ -185,13 +185,13 @@ namespace sw
 
     int32 MatchStateStore::getPendingCount() const
     {
-        ScopedLock<mutex> lock{ _pShared->_mutex };
+        scoped_lock<mutex> lock{ _pShared->_mutex };
         return _pShared->_pendingCount;
     }
 
     bool MatchStateStore::tryGetLoaded( vector<uint8>& outBytes ) const
     {
-        ScopedLock<mutex> lock{ _pShared->_mutex };
+        scoped_lock<mutex> lock{ _pShared->_mutex };
         if ( _pShared->_bLoaded == false )
             return false;
         outBytes = _pShared->_loaded;
@@ -234,7 +234,7 @@ namespace sw
             return;
         uint64 loadedSequence = 0;
         {
-            ScopedLock<mutex> lock{ _pShared->_mutex };
+            scoped_lock<mutex> lock{ _pShared->_mutex };
             loadedSequence     = _pShared->_loadedSequence;
             _pShared->_loaded  = bytes; // 같은 프로세스에서 월드를 다시 열면 기동 때 읽은 값이 아니라 지금 저장한 값을 본다
             _pShared->_bLoaded = true;

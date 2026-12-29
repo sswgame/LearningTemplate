@@ -38,7 +38,7 @@ namespace sw
         static size_t countCookedTables( const LocalizationSubsystem& manager )
         {
             LocalizationSubsystem&         mutableManager = const_cast<LocalizationSubsystem&>( manager );
-            ScopedSharedLock<shared_mutex> lock{ test::ReflectedFieldRead::edit<shared_mutex>( mutableManager, "_mutex" ) };
+            shared_lock<shared_mutex> lock{ test::ReflectedFieldRead::edit<shared_mutex>( mutableManager, "_mutex" ) };
             size_t                         count = 0;
             for ( const LocalizationSubsystem::MountedProject& project : test::ReflectedFieldRead::edit<vector<LocalizationSubsystem::MountedProject>>( mutableManager, "_listProject" ) )
             {

@@ -81,8 +81,8 @@ namespace sw
             const uint64                bytes        = meter.getRetainedBytes();
             if constexpr ( kMemoryTagScopesEnabled )
             {
-                UniqueLock<shared_mutex> lock{ _mutex };
-                const auto               it = _entryTable.find( key );
+                unique_lock<shared_mutex> lock{ _mutex };
+                const auto                it = _entryTable.find( key );
                 if ( it != _entryTable.end() && it->second._material.get() == &material )
                     it->second._loadedBytes = bytes;
             }
@@ -201,11 +201,11 @@ namespace sw
 
     Material* MaterialCache::acquireByKey( const string& key, InitRequest request )
     {
-        const ScopedMemoryTag    memoryScope{ kMemoryTag };
-        const CacheStatsHandle&  stats = getCacheStats();
-        UniqueLock<shared_mutex> lock{ _impl->_mutex };
-        Impl::EntryTable::Slot&  entry    = _impl->_entryTable.getOrCreate( key );
-        const bool               bCreated = entry._material == nullptr;
+        const ScopedMemoryTag     memoryScope{ kMemoryTag };
+        const CacheStatsHandle&   stats = getCacheStats();
+        unique_lock<shared_mutex> lock{ _impl->_mutex };
+        Impl::EntryTable::Slot&   entry    = _impl->_entryTable.getOrCreate( key );
+        const bool                bCreated = entry._material == nullptr;
         if ( bCreated )
         {
             entry._material = Material::create();
@@ -268,7 +268,7 @@ namespace sw
         const ScopedMemoryTag        memoryScope{ kMemoryTag }; // 상한을 넣는 쪽(렌더러)의 태그로 머티리얼 안쪽이 자라지 않게
         vector<shared_ptr<Material>> listMaterial;
         {
-            UniqueLock<shared_mutex> lock{ _impl->_mutex };
+            unique_lock<shared_mutex> lock{ _impl->_mutex };
             if ( _impl->_qualityLevel == level && _impl->_maxShaderLOD == maxShaderLOD )
                 return;
             _impl->_qualityLevel = level;
@@ -292,8 +292,8 @@ namespace sw
         const string key = AssetIndex::toCacheKey( relativePath );
 
         // 지우는 머티리얼은 잠금을 놓은 뒤 사라진다 — 소멸자가 텍스처 캐시 · 장치를 부른다(잠금은 잎 잠금). 로그도 놓은 뒤에 쓴다.
-        shared_ptr<Material>     pErased;
-        UniqueLock<shared_mutex> lock{ _impl->_mutex };
+        shared_ptr<Material>      pErased;
+        unique_lock<shared_mutex> lock{ _impl->_mutex };
         if ( _impl->_entryTable.releaseReference( key, pErased ) == AssetReferenceRelease::OverReleased )
         {
             lock.unlock();
@@ -306,7 +306,7 @@ namespace sw
         // 지우는 머티리얼은 잠금을 놓은 뒤(이 목록이 사라질 때) 놓는다 — `release` 와 같은 까닭.
         vector<shared_ptr<Material>> listErased;
         {
-            UniqueLock<shared_mutex> lock{ _impl->_mutex };
+            unique_lock<shared_mutex> lock{ _impl->_mutex };
             _impl->_entryTable.collectUnused( graceFrames, listErased );
         }
         return listErased.size();
@@ -314,7 +314,7 @@ namespace sw
 
     void MaterialCache::dropRetention()
     {
-        UniqueLock<shared_mutex> lock{ _impl->_mutex };
+        unique_lock<shared_mutex> lock{ _impl->_mutex };
         _impl->_entryTable.dropRetention();
     }
 
@@ -324,7 +324,7 @@ namespace sw
         const ScopedMemoryTag        memoryScope{ kMemoryTag };
         vector<shared_ptr<Material>> listMaterial;
         {
-            ScopedSharedLock<shared_mutex> lock{ _impl->_mutex };
+            shared_lock<shared_mutex> lock{ _impl->_mutex };
             for ( const auto& [key, entry] : _impl->_entryTable )
             {
                 listMaterial.push_back( entry._material );
@@ -345,7 +345,7 @@ namespace sw
 
     void MaterialCache::collectMemoryEntries( vector<AssetMemoryEntry>& outListEntry ) const
     {
-        ScopedSharedLock<shared_mutex> lock{ _impl->_mutex };
+        shared_lock<shared_mutex> lock{ _impl->_mutex };
         for ( const auto& [key, entry] : _impl->_entryTable )
         {
             outListEntry.push_back( AssetMemoryEntry{ key, entry.computeCPUBytes(), 0, entry.getRefCount() } );
@@ -357,10 +357,10 @@ namespace sw
         if ( relativePath.empty() )
             return;
 
-        const ScopedMemoryTag    memoryScope{ kMemoryTag }; // 초기화 대기 줄은 캐시의 것이다
-        const string             key = AssetIndex::toCacheKey( relativePath );
-        UniqueLock<shared_mutex> lock{ _impl->_mutex };
-        const auto               it = _impl->_entryTable.find( key );
+        const ScopedMemoryTag     memoryScope{ kMemoryTag }; // 초기화 대기 줄은 캐시의 것이다
+        const string              key = AssetIndex::toCacheKey( relativePath );
+        unique_lock<shared_mutex> lock{ _impl->_mutex };
+        const auto                it = _impl->_entryTable.find( key );
         if ( it != _impl->_entryTable.end() )
             _impl->queueInitializeLocked( key, *it->second._material );
     }
@@ -383,7 +383,7 @@ namespace sw
 
         vector<string> listKey;
         {
-            UniqueLock<shared_mutex> lock{ _impl->_mutex };
+            unique_lock<shared_mutex> lock{ _impl->_mutex };
             listKey.swap( _impl->_listPendingKey );
             _impl->_pendingCount.store( 0, std::memory_order_release );
         }
@@ -393,7 +393,7 @@ namespace sw
         const size_t                 processed = MathUtil::min( listKey.size(), static_cast<size_t>( maxCount ) );
         vector<shared_ptr<Material>> listMaterial( processed );
         {
-            ScopedSharedLock<shared_mutex> lock{ _impl->_mutex };
+            shared_lock<shared_mutex> lock{ _impl->_mutex };
             for ( size_t index = 0; index < processed; ++index )
             {
                 const auto it = _impl->_entryTable.find( listKey[index] );
@@ -445,7 +445,7 @@ namespace sw
         }
         if ( processed < listKey.size() )
         {
-            UniqueLock<shared_mutex> lock{ _impl->_mutex };
+            unique_lock<shared_mutex> lock{ _impl->_mutex };
             _impl->_listPendingKey.insert( _impl->_listPendingKey.begin(), listKey.begin() + static_cast<std::ptrdiff_t>( processed ), listKey.end() );
             _impl->_pendingCount.store( static_cast<uint32>( _impl->_listPendingKey.size() ), std::memory_order_release );
         }
@@ -462,7 +462,7 @@ namespace sw
             return;
         vector<string> listBaseDefine;
         material.computeBaseShaderDefines( listBaseDefine );
-        UniqueLock<shared_mutex> lock{ _impl->_mutex };
+        unique_lock<shared_mutex> lock{ _impl->_mutex };
         for ( size_t variantIndex = 1; variantIndex < listDefine.size(); ++variantIndex )
         {
             _impl->_listPSOWarmEntry.push_back( MaterialCacheInternal::makeWarmEntry( material, std::move( listDefine[variantIndex] ), listPermutationHash[variantIndex], listBaseDefine ) );
@@ -474,9 +474,9 @@ namespace sw
     {
         if ( _impl->_psoWarmCount.load( std::memory_order_acquire ) == 0 )
             return;
-        const ScopedDeferredLog  deferredLog;
-        UniqueLock<shared_mutex> lock{ _impl->_mutex };
-        auto                     itKey = _impl->_uniquePSOWarmKey.begin();
+        const ScopedDeferredLog   deferredLog;
+        unique_lock<shared_mutex> lock{ _impl->_mutex };
+        auto                      itKey = _impl->_uniquePSOWarmKey.begin();
         while ( itKey != _impl->_uniquePSOWarmKey.end() )
         {
             const auto           it    = _impl->_entryTable.find( *itKey );
@@ -514,7 +514,7 @@ namespace sw
         const Material*       pMaterial = acquireByKey( key, InitRequest::Queue );
         SW_ASSERT( pMaterial != nullptr );
         {
-            UniqueLock<shared_mutex> lock{ _impl->_mutex };
+            unique_lock<shared_mutex> lock{ _impl->_mutex };
             (void)_impl->_uniquePSOWarmKey.insert( key ); // 이미 기다리면 그대로다
             _impl->_psoWarmCount.store( static_cast<uint32>( _impl->_uniquePSOWarmKey.size() ), std::memory_order_release );
         }
@@ -527,7 +527,7 @@ namespace sw
         outListEntry.clear();
         if ( _impl->_psoWarmEntryCount.load( std::memory_order_acquire ) == 0 )
             return;
-        UniqueLock<shared_mutex> lock{ _impl->_mutex };
+        unique_lock<shared_mutex> lock{ _impl->_mutex };
         outListEntry.swap( _impl->_listPSOWarmEntry );
         _impl->_psoWarmEntryCount.store( 0, std::memory_order_release );
     }
@@ -544,7 +544,7 @@ namespace sw
      */
     void MaterialCache::clear()
     {
-        UniqueLock<shared_mutex> lock{ _impl->_mutex };
+        unique_lock<shared_mutex> lock{ _impl->_mutex };
         _impl->_entryTable.clear();
         _impl->_uniquePSOWarmKey.clear();
         _impl->_listPSOWarmEntry.clear();
@@ -578,8 +578,8 @@ namespace sw
         // `takePSOWarmEntries` 로 이 잠금을 잡는다. 잠금을 쥔 채 기다리면 서로 영영 기다린다. 소유를 하나 빌려 그 사이 항목이 지워져도 머티리얼이 살아 있게 한다.
         shared_ptr<Material> material;
         {
-            ScopedSharedLock<shared_mutex> lock{ _impl->_mutex };
-            const auto                     it = _impl->_entryTable.find( key );
+            shared_lock<shared_mutex> lock{ _impl->_mutex };
+            const auto                it = _impl->_entryTable.find( key );
             if ( it == _impl->_entryTable.end() )
                 return ReloadResult::NotTracked;
             material = it->second._material;

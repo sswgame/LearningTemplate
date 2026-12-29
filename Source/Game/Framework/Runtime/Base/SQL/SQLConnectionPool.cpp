@@ -66,7 +66,7 @@ namespace sw
     {
         shutdown();
         // 회수하지 않은 작업은 complete 없이 버린다. 맡긴 서비스가 먼저 종료되어 complete 가 가리킬 대상이 없기 때문이며, 메모리 구현도 같다.
-        ScopedLock<mutex> lock{ _mutex };
+        scoped_lock<mutex> lock{ _mutex };
         _listCompleted.clear();
     }
 
@@ -84,7 +84,7 @@ namespace sw
         _settings.set( settings );
         // 일꾼 대기 술어와 `submit` 이 깃발과 워커 목록을 잠금 아래에서 읽는다. 다른 스레드의 `submit` 이 늘어나는 목록을 읽지 않게 워커도 잠금 아래에서 세운다
         // (워커는 연결을 연 뒤에야 잠금을 기다린다).
-        ScopedLock<mutex> lock{ _mutex };
+        scoped_lock<mutex> lock{ _mutex };
         _bStopping = SW_FALSE;
         _listWorker.reserve( static_cast<size_t>( settings._workerCount ) );
         for ( int32 workerIndex = 0; workerIndex < settings._workerCount; ++workerIndex )
@@ -99,7 +99,7 @@ namespace sw
     void SQLConnectionPool::shutdown()
     {
         {
-            ScopedLock<mutex> lock{ _mutex };
+            scoped_lock<mutex> lock{ _mutex };
             _bStopping = SW_TRUE;
         }
         _jobReady.notify_all();
@@ -114,7 +114,7 @@ namespace sw
         {
             unique_ptr<ISQLJob> job;
             {
-                ScopedLock<mutex> lock{ _mutex };
+                scoped_lock<mutex> lock{ _mutex };
                 if ( _listQueuedJob.empty() )
                     break;
                 job = std::move( _listQueuedJob.front() );
@@ -132,7 +132,7 @@ namespace sw
         unique_ptr<ISQLJob> rejected;
         bool                bCancelled = false;
         {
-            ScopedLock<mutex> lock{ _mutex };
+            scoped_lock<mutex> lock{ _mutex };
             ++_pendingCount;
             bCancelled = _bStopping == SW_TRUE; // 시작하지 않은 풀(워커 없음)은 취소가 아니라 쓸 수 없는 풀이다
             if ( bCancelled || _listWorker.empty() )
@@ -160,7 +160,7 @@ namespace sw
     void SQLConnectionPool::finishJob( unique_ptr<ISQLJob> job )
     {
         {
-            ScopedLock<mutex> lock{ _mutex };
+            scoped_lock<mutex> lock{ _mutex };
             _listCompleted.push_back( std::move( job ) );
         }
         _jobDone.notify_all(); // 다른 스레드의 `waitCompletions` 가 시한까지 자지 않게 한다
@@ -176,7 +176,7 @@ namespace sw
         // complete 안에서 새 작업을 맡길 수 있다. 그래서 꺼낸 목록을 락 밖에서 순회한다. 메모리 구현과 같은 순서 규약이다.
         vector<unique_ptr<ISQLJob>> listReady;
         {
-            ScopedLock<mutex> lock{ _mutex };
+            scoped_lock<mutex> lock{ _mutex };
             listReady.swap( _listCompleted );
             _pendingCount -= static_cast<int32>( listReady.size() );
         }
@@ -190,7 +190,7 @@ namespace sw
     int32 SQLConnectionPool::waitCompletions( const Deadline& deadline )
     {
         {
-            UniqueLock<mutex> lock{ _mutex };
+            unique_lock<mutex> lock{ _mutex };
             ++_waiterCount;
             (void)_jobDone.wait_for( lock, deadline.getRemaining(), [this]() SW_REQUIRES_LOCK( _mutex )
             { return _listCompleted.empty() == false || _pendingCount == 0; } );
@@ -201,7 +201,7 @@ namespace sw
 
     int32 SQLConnectionPool::getPendingCount() const
     {
-        ScopedLock<mutex> lock{ _mutex };
+        scoped_lock<mutex> lock{ _mutex };
         return _pendingCount;
     }
 
@@ -220,7 +220,7 @@ namespace sw
             unique_ptr<ISQLJob> job;
             bool                bStopping = false;
             {
-                UniqueLock<mutex> lock{ _mutex };
+                unique_lock<mutex> lock{ _mutex };
                 _jobReady.wait( lock, [this]() SW_REQUIRES_LOCK( _mutex )
                 { return _bStopping == SW_TRUE || _listQueuedJob.empty() == false; } );
                 if ( _listQueuedJob.empty() )

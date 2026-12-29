@@ -40,7 +40,7 @@ namespace sw
         void shutdown( FnDestroy&& fnDestroy )
         {
             {
-                ScopedLock<mutex> dedicatedLock{ _dedicatedMutex };
+                scoped_lock<mutex> dedicatedLock{ _dedicatedMutex };
                 fnDestroy( _dedicatedBuffer );
             }
             fnDestroy( _buffer );
@@ -64,7 +64,7 @@ namespace sw
                 return submitResult;
             // 할당기가 단독 구간을 내줬다면 앞선 단독 구간은 이미 돌아왔다 — 남은 버퍼(아직 회수가 지우지 않은 것)를 GPU 가 더 쓰지 않는다.
             const ScopedDeferredLog deferredLog;
-            ScopedLock<mutex>       dedicatedLock{ _dedicatedMutex };
+            scoped_lock<mutex>      dedicatedLock{ _dedicatedMutex };
             fnDestroy( _dedicatedBuffer );
             if ( fnCreate( outSpan.getSizeBytes(), _dedicatedBuffer ) )
                 return RHISubmitResult::Accepted;
@@ -76,7 +76,7 @@ namespace sw
         void destroyIdleDedicated( const RHITransferSerials& serials, FnDestroy&& fnDestroy )
         {
             // 판정은 락 안에서 한다 — 밖에서 보면 그 사이 다른 스레드가 새 단독 구간을 받아 버퍼를 만들 수 있다.
-            ScopedLock<mutex> dedicatedLock{ _dedicatedMutex };
+            scoped_lock<mutex> dedicatedLock{ _dedicatedMutex };
             if ( _dedicatedBuffer.isValid() == false )
                 return;
             _allocator.freeCompleted( serials.getWatermark() );

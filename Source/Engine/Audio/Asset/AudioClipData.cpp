@@ -183,7 +183,7 @@ namespace sw
         // 그 단계를 기다린다. 태스크는 엔진 서비스가 묶여 있을 때만 띄우므로, 묶여 있지 않으면 띄운 적이 없다.
         bool bSubmittedDecode = false;
         {
-            ScopedLock<mutex> lock{ _mutex };
+            scoped_lock<mutex> lock{ _mutex };
             bSubmittedDecode = _bSubmittedDecode;
         }
         if ( bSubmittedDecode == false )
@@ -199,8 +199,8 @@ namespace sw
 
     shared_ptr<const AudioClipData> AudioClipCache::findClip( const hashed_string& path ) const
     {
-        ScopedLock<mutex> lock{ _mutex };
-        const Entry*      pEntry = _mapPathToEntry.touch( path );
+        scoped_lock<mutex> lock{ _mutex };
+        const Entry*       pEntry = _mapPathToEntry.touch( path );
         if ( pEntry == nullptr || pEntry->_status != AsyncLoadState::Ready )
             return nullptr;
         return pEntry->_pClip;
@@ -208,8 +208,8 @@ namespace sw
 
     optional<AsyncLoadState> AudioClipCache::findLoadState( const hashed_string& path ) const
     {
-        ScopedLock<mutex> lock{ _mutex };
-        const Entry*      pEntry = _mapPathToEntry.touch( path ); // 클립을 기다리는 보이스가 블록마다 묻는다 — 기다리는 동안 LRU 맨 끝으로 밀려 빠지지 않는다
+        scoped_lock<mutex> lock{ _mutex };
+        const Entry*       pEntry = _mapPathToEntry.touch( path ); // 클립을 기다리는 보이스가 블록마다 묻는다 — 기다리는 동안 LRU 맨 끝으로 밀려 빠지지 않는다
         if ( pEntry == nullptr )
             return nullopt;
         return pEntry->_status;
@@ -221,7 +221,7 @@ namespace sw
             return;
         const ScopedMemoryTag memoryScope{ kMemoryTag }; // 띄우는 디코드 태스크도 이 태그를 잇는다
         {
-            ScopedLock<mutex> lock{ _mutex };
+            scoped_lock<mutex> lock{ _mutex };
             // 있던 엔트리는 다시 띄우지 않는다. 실패한 것만 `kFailedRetryDelay` 가 지난 뒤 다시 읽는다(파일이 바뀌면 `reloadClip` 이 바로 읽는다).
             const Entry* pEntry = _mapPathToEntry.touch( path );
             if ( pEntry != nullptr )
@@ -250,7 +250,7 @@ namespace sw
         // 예전에는 자기 단계를 따로 써서 결정적 실행에서 소리 도착이 디스크 · 워커 속도에 달렸다.
         engine::EngineScopeUtil::getSubsystem<AssetManager>().addLoadTask( handle );
         {
-            ScopedLock<mutex> lock{ _mutex };
+            scoped_lock<mutex> lock{ _mutex };
             _bSubmittedDecode = true;
         }
         handle.submit();
@@ -258,7 +258,7 @@ namespace sw
 
     bool AudioClipCache::tryGetReadyPath( string_view path, hashed_string& outPath ) const
     {
-        ScopedLock<mutex> lock{ _mutex };
+        scoped_lock<mutex> lock{ _mutex };
         for ( const auto& entry : _mapPathToEntry )
         {
             const bool bSamePath = entry._value._status == AsyncLoadState::Ready && PathUtil::isSameAssetID( entry._key.view(), path );
@@ -279,7 +279,7 @@ namespace sw
     void AudioClipCache::clear()
     {
         LRUCache<hashed_string, Entry> retired; // 잠금을 놓은 뒤 푼다
-        ScopedLock<mutex>              lock{ _mutex };
+        scoped_lock<mutex>             lock{ _mutex };
         std::swap( retired, _mapPathToEntry );
         _cachedBytes = 0;
     }
@@ -287,14 +287,14 @@ namespace sw
     void AudioClipCache::setBudgetBytes( uint64 budgetBytes )
     {
         vector<shared_ptr<const AudioClipData>> listEvicted; // 잠금보다 먼저 선언한다 — 잠금을 놓은 뒤 푼다
-        ScopedLock<mutex>                       lock{ _mutex };
+        scoped_lock<mutex>                      lock{ _mutex };
         _budgetBytes = budgetBytes;
         evictOverBudgetLocked( hashed_string{}, listEvicted );
     }
 
     uint64 AudioClipCache::getCachedBytes() const
     {
-        ScopedLock<mutex> lock{ _mutex };
+        scoped_lock<mutex> lock{ _mutex };
         return _cachedBytes;
     }
 
@@ -425,7 +425,7 @@ namespace sw
         const ScopedMemoryTag                   memoryScope{ kMemoryTag };
         const uint64                            byteCount = pClip != nullptr ? static_cast<uint64>( pClip->getByteCount() ) : 0u;
         vector<shared_ptr<const AudioClipData>> listEvicted; // 잠금보다 먼저 선언한다 — 잠금을 놓은 뒤 푼다
-        ScopedLock<mutex>                       lock{ _mutex };
+        scoped_lock<mutex>                      lock{ _mutex };
         Entry&                                  entry = getOrCreateLocked( path );
         _cachedBytes                                  = _cachedBytes - entry._byteCount + byteCount;
         entry._status                                 = pClip != nullptr ? AsyncLoadState::Ready : AsyncLoadState::Failed;

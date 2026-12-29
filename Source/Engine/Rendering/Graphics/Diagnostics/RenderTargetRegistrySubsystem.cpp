@@ -141,7 +141,7 @@ namespace sw
     void RenderTargetRegistrySubsystem::publish( vector<RenderTargetInfo> listTarget )
     {
         {
-            ScopedLock<mutex> lock{ _mutex };
+            scoped_lock<mutex> lock{ _mutex };
             _listTarget = std::move( listTarget );
         }
         // 잠금을 푼 뒤에 세대를 증가시킨다. 읽는 쪽은 세대를 보고 목록을 다시 가져갈지 정한다.
@@ -151,7 +151,7 @@ namespace sw
     void RenderTargetRegistrySubsystem::clear()
     {
         {
-            ScopedLock<mutex> lock{ _mutex };
+            scoped_lock<mutex> lock{ _mutex };
             _listTarget.clear();
         }
         _generation.fetch_add( 1, std::memory_order_release );
@@ -159,19 +159,19 @@ namespace sw
 
     void RenderTargetRegistrySubsystem::snapshot( vector<RenderTargetInfo>& outList ) const
     {
-        ScopedLock<mutex> lock{ _mutex };
+        scoped_lock<mutex> lock{ _mutex };
         outList = _listTarget;
     }
 
     bool RenderTargetRegistrySubsystem::isPublished( RHITextureHandle texture ) const
     {
-        ScopedLock<mutex> lock{ _mutex };
+        scoped_lock<mutex> lock{ _mutex };
         return VectorUtil::containsBy<&RenderTargetInfo::_texture>( _listTarget, texture );
     }
 
     uint32 RenderTargetRegistrySubsystem::requestReadback( RHITextureHandle texture, uint32 mip )
     {
-        ScopedLock<mutex> lock{ _readbackMutex };
+        scoped_lock<mutex> lock{ _readbackMutex };
         ++_lastRequestSerial;
         _pendingReadbackTexture = texture;
         _pendingReadbackMip     = mip;
@@ -182,14 +182,14 @@ namespace sw
 
     void RenderTargetRegistrySubsystem::setExtractedTarget( string_view name )
     {
-        ScopedLock<mutex> lock{ _readbackMutex };
+        scoped_lock<mutex> lock{ _readbackMutex };
         _extractedTarget     = hashed_string( name );
         _extractedFrameCount = kExtractedTargetFrames;
     }
 
     hashed_string RenderTargetRegistrySubsystem::beginFrame()
     {
-        ScopedLock<mutex> lock{ _readbackMutex };
+        scoped_lock<mutex> lock{ _readbackMutex };
         _bReadbackRecorded = true;
         if ( _extractedFrameCount == 0 )
             return {};
@@ -199,7 +199,7 @@ namespace sw
 
     bool RenderTargetRegistrySubsystem::takeReadbackRequest( RHITextureHandle& outTexture, uint32& outMip, uint32& outSerial )
     {
-        ScopedLock<mutex> lock{ _readbackMutex };
+        scoped_lock<mutex> lock{ _readbackMutex };
         if ( _pendingReadbackSerial == 0 || _bReadbackRecorded == false )
             return false;
         outTexture              = _pendingReadbackTexture;
@@ -214,7 +214,7 @@ namespace sw
     {
         const uint32 serial = readback._serial;
         {
-            ScopedLock<mutex> lock{ _readbackMutex };
+            scoped_lock<mutex> lock{ _readbackMutex };
             _readback = std::move( readback );
         }
         _readbackSerial.store( serial, std::memory_order_release );
@@ -222,7 +222,7 @@ namespace sw
 
     bool RenderTargetRegistrySubsystem::copyReadback( RenderTargetReadback& outReadback ) const
     {
-        ScopedLock<mutex> lock{ _readbackMutex };
+        scoped_lock<mutex> lock{ _readbackMutex };
         if ( _readback._serial == 0 )
             return false;
         outReadback = _readback;

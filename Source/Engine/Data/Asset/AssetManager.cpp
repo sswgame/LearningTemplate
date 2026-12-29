@@ -102,7 +102,7 @@ namespace sw
     void AssetManager::addLoadTask( const TaskHandle& task )
     {
         const ScopedDeferredLog deferredLog;
-        ScopedLock<mutex>       lock{ _loadTaskGroupMutex };
+        scoped_lock<mutex>      lock{ _loadTaskGroupMutex };
         engine::EngineScopeUtil::getSubsystem<TaskSubsystem>().addToTaskGroup( _loadTaskGroup, task, "AssetLoad" );
     }
 
@@ -127,7 +127,7 @@ namespace sw
     {
         TaskGroupHandle loadTaskGroup;
         {
-            ScopedLock<mutex> lock{ _loadTaskGroupMutex };
+            scoped_lock<mutex> lock{ _loadTaskGroupMutex };
             loadTaskGroup = _loadTaskGroup;
         }
         if ( loadTaskGroup.isValid() )
@@ -145,7 +145,7 @@ namespace sw
         {
             TaskGroupHandle loadTaskGroup;
             {
-                ScopedLock<mutex> lock{ _loadTaskGroupMutex };
+                scoped_lock<mutex> lock{ _loadTaskGroupMutex };
                 loadTaskGroup = _loadTaskGroup;
             }
             taskManager.waitTaskGroup( loadTaskGroup, kOwner );

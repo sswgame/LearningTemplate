@@ -120,7 +120,7 @@ namespace sw
             _workerThread.join();
 
         {
-            ScopedLock<mutex> lock{ _watchMutex };
+            scoped_lock<mutex> lock{ _watchMutex };
             for ( const pair<int32, DiskPath>& pair : _mapWatchDescriptorToPath )
             {
                 inotify_rm_watch( _inotifyFd, pair.first );
@@ -234,8 +234,8 @@ namespace sw
 
         DiskPath watchedDir;
         {
-            ScopedLock<mutex> lock{ _watchMutex };
-            auto              it = _mapWatchDescriptorToPath.find( watchDescriptor );
+            scoped_lock<mutex> lock{ _watchMutex };
+            auto               it = _mapWatchDescriptorToPath.find( watchDescriptor );
             if ( it == _mapWatchDescriptorToPath.end() )
                 return true;
             watchedDir = it->second;
@@ -314,7 +314,7 @@ namespace sw
             return WatchAddResult::Failed;
         }
 
-        ScopedLock<mutex> lock{ _watchMutex };
+        scoped_lock<mutex> lock{ _watchMutex };
         _mapWatchDescriptorToPath[wd] = folderPath;
         if ( pOutListWatchDescriptor != nullptr )
             pOutListWatchDescriptor->push_back( wd );
@@ -324,7 +324,7 @@ namespace sw
     template <typename TPredicate>
     void LinuxFileWatcher::removeWatchesIf( TPredicate shouldRemove )
     {
-        ScopedLock<mutex> lock{ _watchMutex };
+        scoped_lock<mutex> lock{ _watchMutex };
         for ( auto it = _mapWatchDescriptorToPath.begin(); it != _mapWatchDescriptorToPath.end(); )
         {
             if ( shouldRemove( it->first, it->second ) == false )
@@ -367,8 +367,8 @@ namespace sw
 
     void LinuxFileWatcher::removeWatch( int32 watchDescriptor )
     {
-        ScopedLock<mutex> lock{ _watchMutex };
-        auto              it = _mapWatchDescriptorToPath.find( watchDescriptor );
+        scoped_lock<mutex> lock{ _watchMutex };
+        auto               it = _mapWatchDescriptorToPath.find( watchDescriptor );
         if ( it == _mapWatchDescriptorToPath.end() )
             return;
         inotify_rm_watch( _inotifyFd, watchDescriptor );

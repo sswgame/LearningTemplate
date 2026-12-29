@@ -86,7 +86,7 @@ namespace sw
         AbsolutePath    setAsidePath;
         {
             const ScopedDeferredLog deferredLog;
-            ScopedLock<mutex>       lock{ _mutex };
+            scoped_lock<mutex>      lock{ _mutex };
             expected<void>          loaded = _bLoaded == SW_TRUE ? expected<void>{} : loadOrCreateKeyLocked( setAsidePath );
             if ( loaded.has_value() )
                 Memory::copy( outKey, _arrKey, sizeof( _arrKey ) );

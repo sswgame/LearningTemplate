@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Core/Concurrency/ScopedLock.h"
+#include "Core/Concurrency/scoped_lock.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/File/FileUtil.h"
 #include "Core/File/PlatformFileUtil.h"
@@ -295,7 +295,7 @@ SW_TEST_CASE( PackPatchTest, AsyncReadPlannedBeforeReleaseSeesTheRelease )
     SW_REQUIRE_TRUE( AsyncFileIOSubsystemTestAccess::initialize( io, desc ) );
 
     mutex             latch;
-    UniqueLock<mutex> latchLock{ latch };
+    unique_lock<mutex> latchLock{ latch };
     bool              bFirstSucceeded  = false;
     bool              bSecondSucceeded = true;
     const uint64      pathHash         = PackStreamWriter::makePathHash( "game/data/test/a.xml" );
@@ -303,7 +303,7 @@ SW_TEST_CASE( PackPatchTest, AsyncReadPlannedBeforeReleaseSeesTheRelease )
                                                            SW_DELEGATE_LAMBDA( AssetReadCompleteDelegate, [&latch, &bFirstSucceeded]( bool bSuccess, vector<uint8>& )
     {
         bFirstSucceeded = bSuccess;
-        const ScopedLock<mutex> waitLatch{ latch }; // 하나뿐인 IO 스레드를 래치가 풀릴 때까지 붙잡는다
+        const scoped_lock<mutex> waitLatch{ latch }; // 하나뿐인 IO 스레드를 래치가 풀릴 때까지 붙잡는다
     } ) );
     AsyncReadHandle   second           = reader.readAsync( io, pathHash, ByteRange::whole(), Priority::Normal,
                                                            SW_DELEGATE_LAMBDA( AssetReadCompleteDelegate, [&bSecondSucceeded]( bool bSuccess, vector<uint8>& )

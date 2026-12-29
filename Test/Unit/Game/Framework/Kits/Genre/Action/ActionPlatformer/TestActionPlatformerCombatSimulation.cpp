@@ -237,10 +237,10 @@ SW_TEST_CASE( ActionCombatSimulationTest, ComboStepOutsideTheCancelGroupIsReject
     SW_EXPECT_LOG( "FrameData.ComboUnreachableStep" );
     sw::MoveCatalog grouped;
     SW_EXPECT_TRUE( grouped.loadFromDetachedText(
-        R"(<MoveCatalog><Move id="a" group="sword"><Cancel groups="sword"/></Move><Move id="b" group="sword"/><Combo id="sword" moves="a,b"/></MoveCatalog>)", "ActionCombatSimulationTest" ) );
+        R"(<MoveCatalog><Move id="a" group="sword" recovery="2"><Cancel groups="sword"/></Move><Move id="b" group="sword"/><Combo id="sword" moves="a,b"/></MoveCatalog>)", "ActionCombatSimulationTest" ) );
     sw::MoveCatalog ungrouped;
     SW_EXPECT_FALSE( ungrouped.loadFromDetachedText(
-        R"(<MoveCatalog><Move id="a" group="sword"><Cancel groups="sword"/></Move><Move id="b"/><Combo id="sword" moves="a,b"/></MoveCatalog>)", "ActionCombatSimulationTest" ) );
+        R"(<MoveCatalog><Move id="a" group="sword" recovery="2"><Cancel groups="sword"/></Move><Move id="b"/><Combo id="sword" moves="a,b"/></MoveCatalog>)", "ActionCombatSimulationTest" ) );
 }
 
 /**

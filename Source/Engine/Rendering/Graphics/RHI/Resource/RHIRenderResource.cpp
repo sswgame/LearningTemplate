@@ -56,7 +56,7 @@ namespace sw
             /** @brief 지금 등록된 리소스 주소의 사본을 뜹니다. 사본의 주소는 `notifyOne` 로만 부릅니다. */
             static vector<RHIRenderResource*> copyResources()
             {
-                ScopedLock<mutex> lock{ getRegistry()._mutex };
+                scoped_lock<mutex> lock{ getRegistry()._mutex };
                 return vector<RHIRenderResource*>( getRegistry()._uniqueSetResource.begin(), getRegistry()._uniqueSetResource.end() );
             }
 
@@ -75,7 +75,7 @@ namespace sw
                     return;
                 const thread::id thisThread = ThreadUtil::getCurrentThreadID();
                 {
-                    ScopedLock<mutex> lock{ getRegistry()._mutex };
+                    scoped_lock<mutex> lock{ getRegistry()._mutex };
                     // 앞선 통보를 처리하다 사라졌다. 사본에 남은 주소는 이미 남의 것이거나 없는 것이다.
                     if ( getRegistry()._uniqueSetResource.count( pResource ) == 0 )
                         return;
@@ -84,7 +84,7 @@ namespace sw
                 // 통보 중의 리소스를 다른 스레드가 파괴하는 것은 막지 못한다. 통보하는 쪽(백엔드 교체 · 장치 종료)이 에셋 로드 · 해제 워커를 먼저 비워야 한다.
                 // 어기면 소멸자가 단언으로 알린다(파생 소멸자가 이미 돌아 기다려도 늦다).
                 notify( pResource );
-                ScopedLock<mutex>                              lock{ getRegistry()._mutex };
+                scoped_lock<mutex>                             lock{ getRegistry()._mutex };
                 vector<RenderResourceRegistry::NotifiedEntry>& listNotified  = getRegistry()._listNotified;
                 const optional<size_t>                         notifiedIndex = VectorUtil::findIndexIf( listNotified, [&]( const RenderResourceRegistry::NotifiedEntry& entry )
                 { return entry._pResource == pResource && entry._thread == thisThread; } );
@@ -106,15 +106,15 @@ namespace sw
 
     RHIRenderResource::RHIRenderResource()
     {
-        ScopedLock<mutex> lock{ RHIRenderResourceInternal::getRegistry()._mutex };
+        scoped_lock<mutex> lock{ RHIRenderResourceInternal::getRegistry()._mutex };
         RHIRenderResourceInternal::getRegistry()._uniqueSetResource.insert( this );
     }
 
     RHIRenderResource::~RHIRenderResource()
     {
-        ScopedLock<mutex> lock{ RHIRenderResourceInternal::getRegistry()._mutex };
-        const thread::id  thisThread              = ThreadUtil::getCurrentThreadID();
-        bool              bDestroyedWhileNotified = false;
+        scoped_lock<mutex> lock{ RHIRenderResourceInternal::getRegistry()._mutex };
+        const thread::id   thisThread              = ThreadUtil::getCurrentThreadID();
+        bool               bDestroyedWhileNotified = false;
         for ( const RenderResourceRegistry::NotifiedEntry& entry : RHIRenderResourceInternal::getRegistry()._listNotified )
         {
             bDestroyedWhileNotified = bDestroyedWhileNotified || ( entry._pResource == this && entry._thread != thisThread );
@@ -136,7 +136,7 @@ namespace sw
 
     uint32 RHIRenderResource::getRegisteredCount()
     {
-        ScopedLock<mutex> lock{ RHIRenderResourceInternal::getRegistry()._mutex };
+        scoped_lock<mutex> lock{ RHIRenderResourceInternal::getRegistry()._mutex };
         return static_cast<uint32>( RHIRenderResourceInternal::getRegistry()._uniqueSetResource.size() );
     }
 

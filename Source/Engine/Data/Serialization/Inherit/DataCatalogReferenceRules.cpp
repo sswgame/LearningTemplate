@@ -4,8 +4,8 @@
 
 #include "Core/Algorithm/ContainerUtil.h"
 #include "Core/Algorithm/VectorUtil.h"
-#include "Core/Concurrency/ScopedLock.h"
-#include "Core/Concurrency/SpinLock.h"
+#include "Core/Concurrency/scoped_lock.h"
+#include "Core/Concurrency/spin_lock.h"
 #include "Core/Container/unordered_set.h"
 #include "Core/Log/Logger.h"
 #include "Core/ReflectionSchema/ReflectionConstants.h"
@@ -209,7 +209,7 @@ namespace sw
     class DataCatalogReferenceCacheSubsystem final : public Subsystem
     {
     public:
-        SpinLock                                            _spinLock;
+        spin_lock                                           _spinLock;
         string _text                                        SW_GUARDED_BY( _spinLock ){};
         shared_ptr<const DataCatalogReferenceRules> _pRules SW_GUARDED_BY( _spinLock ){}; ///< `_text` 를 푼 결과(`_text` 가 비면 아직 없다)
 
@@ -226,7 +226,7 @@ namespace sw
         DataCatalogReferenceCacheSubsystem* const pCache = engine::EngineScopeUtil::findSubsystem<DataCatalogReferenceCacheSubsystem>();
         if ( pCache != nullptr )
         {
-            ScopedLock<SpinLock> lock{ pCache->_spinLock };
+            scoped_lock<spin_lock> lock{ pCache->_spinLock };
             if ( pCache->_pRules != nullptr && pCache->_text == text )
                 return pCache->_pRules;
         }
@@ -237,7 +237,7 @@ namespace sw
         pParsed->_keyRows = config::kCatalogKeyRows;
         if ( pCache != nullptr )
         {
-            ScopedLock<SpinLock> lock{ pCache->_spinLock };
+            scoped_lock<spin_lock> lock{ pCache->_spinLock };
             pCache->_pRules = pParsed;
             pCache->_text   = std::move( text );
         }

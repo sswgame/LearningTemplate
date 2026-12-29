@@ -5,7 +5,7 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/atomic.h"
-#include "Core/Concurrency/ScopedLock.h"
+#include "Core/Concurrency/scoped_lock.h"
 #include "Core/Container/unordered_set.h"
 #include "Core/File/FileUtil.h"
 #include "Core/Log/Logger.h"
@@ -1060,7 +1060,7 @@ namespace sw
 
     void ReflectionPipeline::addPhaseTime( const utf8* pPhaseName, const Duration elapsed ) const
     {
-        ScopedLock<mutex> lock( _phaseMutex );
+        scoped_lock<mutex> lock( _phaseMutex );
         _phaseTimings.add( pPhaseName, elapsed );
     }
 
@@ -1071,7 +1071,7 @@ namespace sw
         float64           arrMs[SW_COUNT_OF( kArrPhase )]{};
         // 잠금을 쥔 채 로그를 쓰지 않는다(로그 백엔드가 잠금 아래 로그를 단언한다) — 값만 베끼고 놓는다.
         {
-            ScopedLock<mutex> lock( _phaseMutex );
+            scoped_lock<mutex> lock( _phaseMutex );
             for ( size_t phaseIndex = 0; phaseIndex < SW_COUNT_OF( kArrPhase ); ++phaseIndex )
             {
                 arrMs[phaseIndex] = _phaseTimings.findDuration( kArrPhase[phaseIndex] ).toSeconds() * kMsPerSecond;

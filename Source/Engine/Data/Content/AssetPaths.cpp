@@ -340,7 +340,7 @@ namespace sw
             template <typename TEdit>
             static const AssetPathTable& publishTable( State& state, TEdit&& edit )
             {
-                ScopedLock<mutex>          lock( state._publishMutex );
+                scoped_lock<mutex>         lock( state._publishMutex );
                 unique_ptr<AssetPathTable> next = make_unique<AssetPathTable>( getTable( state ) );
                 edit( *next );
                 // 같은 내용의 표가 이미 있으면 그것으로 되돌린다 — 같은 설정을 다시 넣을 때 표가 쌓이지 않게. 지난 표를 놓지 않는 대신 늘어나는 것은
@@ -445,17 +445,17 @@ namespace sw
             /** @brief 해석을 시작하는 지금의 세대를 잡습니다. 찾기 전에 한 번 잡는다. */
             static PathCacheGeneration captureGeneration( State& state )
             {
-                ScopedLock<mutex> lock( state._cacheMutex );
+                scoped_lock<mutex> lock( state._cacheMutex );
                 return PathCacheGeneration{ state._layoutGeneration, FileUtil::getCreationEpoch(), FileUtil::getRemovalEpoch() };
             }
 
             /** @brief 캐시에서 찾습니다. 찾았으면 true 이고 @p outPath 가 비면 "없음" 입니다. 기억한 뒤 파일이 만들어졌거나(음성 칸) 지워진(양성 칸) 낡은 칸은 없는 것으로 칩니다. */
             [[nodiscard]] static bool tryGetResolved( State& state, const string& cacheKey, AbsolutePath& outPath )
             {
-                const uint64      creationEpoch = FileUtil::getCreationEpoch();
-                const uint64      removalEpoch  = FileUtil::getRemovalEpoch();
-                ScopedLock<mutex> lock( state._cacheMutex );
-                const auto        it = state._mapResolvedPath.find( cacheKey );
+                const uint64       creationEpoch = FileUtil::getCreationEpoch();
+                const uint64       removalEpoch  = FileUtil::getRemovalEpoch();
+                scoped_lock<mutex> lock( state._cacheMutex );
+                const auto         it = state._mapResolvedPath.find( cacheKey );
                 if ( it == state._mapResolvedPath.end() )
                     return false;
                 if ( it->second._epoch != selectEpoch( it->second._path, creationEpoch, removalEpoch ) )
@@ -469,7 +469,7 @@ namespace sw
             {
                 const ScopedMemoryTag   memoryScope{ kCacheMemoryTag };
                 const CacheStatsHandle& stats = getPathStats(); // 처음 부르면 로그를 쓸 수 있다 — 잠그기 전에 받는다
-                ScopedLock<mutex>       lock( state._cacheMutex );
+                scoped_lock<mutex>      lock( state._cacheMutex );
                 if ( generation._layoutGeneration != state._layoutGeneration )
                     return;
                 const bool bMissing = path.empty();
@@ -512,9 +512,9 @@ namespace sw
                 const bool   bNoDomainPart = firstSlash == 0 || lowerRel.empty();
                 if ( bNoDiskDomain || bNoDomainPart )
                     return nullopt;
-                const string_view domain = lowerRel.substr( 0, firstSlash );
-                const string      key    = firstSlash == string_view::npos ? string{} : string( lowerRel.substr( firstSlash + 1 ) );
-                ScopedLock<mutex> lock{ state._diskDomainMutex };
+                const string_view  domain = lowerRel.substr( 0, firstSlash );
+                const string       key    = firstSlash == string_view::npos ? string{} : string( lowerRel.substr( firstSlash + 1 ) );
+                scoped_lock<mutex> lock{ state._diskDomainMutex };
                 for ( const MountedDiskDomain& mounted : state._listDiskDomain )
                 {
                     if ( mounted._domain == domain )
@@ -526,7 +526,7 @@ namespace sw
             /** @brief 절대 경로 @p absolutePath 가 붙인 디스크 도메인 폴더 아래면 그 도메인의 id(`<도메인>/<폴더 아래 경로>`)를 적고 true 입니다. */
             [[nodiscard]] static bool tryGetDiskDomainID( State& state, const DiskPath& absolutePath, string& outID )
             {
-                ScopedLock<mutex> lock{ state._diskDomainMutex };
+                scoped_lock<mutex> lock{ state._diskDomainMutex };
                 for ( const MountedDiskDomain& mounted : state._listDiskDomain )
                 {
                     string relative;
@@ -764,15 +764,15 @@ namespace sw
 
     bool AssetPaths::isReadContextChanged( const string& key, uint64 sinceRevision ) const
     {
-        ScopedLock<mutex> lock{ _pState->_readContextMutex };
-        const auto        it = _pState->_mapChangedKeyToRevision.find( key );
+        scoped_lock<mutex> lock{ _pState->_readContextMutex };
+        const auto         it = _pState->_mapChangedKeyToRevision.find( key );
         return it != _pState->_mapChangedKeyToRevision.end() && it->second > sinceRevision;
     }
 
     void AssetPaths::markReadContextChanged( const vector<string>& listKey )
     {
-        ScopedLock<mutex> lock{ _pState->_readContextMutex };
-        const uint64      revision = _pState->_readContextRevision.fetch_add( 1, std::memory_order_acq_rel ) + 1;
+        scoped_lock<mutex> lock{ _pState->_readContextMutex };
+        const uint64       revision = _pState->_readContextRevision.fetch_add( 1, std::memory_order_acq_rel ) + 1;
         for ( const string& key : listKey )
         {
             _pState->_mapChangedKeyToRevision[key] = revision;
@@ -1171,7 +1171,7 @@ namespace sw
         AbsolutePath conflictFolder;
         bool         bConflict{ false };
         {
-            ScopedLock<mutex> lock{ state._diskDomainMutex };
+            scoped_lock<mutex> lock{ state._diskDomainMutex };
             for ( const State::MountedDiskDomain& mounted : state._listDiskDomain )
             {
                 if ( mounted._domain != domain )
@@ -1204,7 +1204,7 @@ namespace sw
         State&       state  = *_pState;
         bool         bFound{ false };
         {
-            ScopedLock<mutex> lock{ state._diskDomainMutex };
+            scoped_lock<mutex> lock{ state._diskDomainMutex };
             for ( auto it = state._listDiskDomain.begin(); it != state._listDiskDomain.end(); ++it )
             {
                 if ( it->_domain == domain )
@@ -1269,7 +1269,7 @@ namespace sw
     void AssetPaths::collectMountedDiskDomains( vector<string>& outListDomain ) const
     {
         outListDomain.clear();
-        ScopedLock<mutex> lock{ _pState->_diskDomainMutex };
+        scoped_lock<mutex> lock{ _pState->_diskDomainMutex };
         for ( const State::MountedDiskDomain& mounted : _pState->_listDiskDomain )
         {
             outListDomain.push_back( mounted._domain );
@@ -1318,7 +1318,7 @@ namespace sw
     {
         State&                  state = *_pState;
         const CacheStatsHandle& stats = AssetPathsInternal::getPathStats();
-        ScopedLock<mutex>       lock( state._cacheMutex );
+        scoped_lock<mutex>      lock( state._cacheMutex );
         // `clear()` 는 버킷 · 밀집 배열을 남긴다 — 검색 목록이 바뀐 뒤의 캐시가 자란 만큼 남지 않게 저장소까지 놓는다. 끝의 반납은 이 객체의 소멸이 한다.
         // 세대를 올려, 이 순간 이전의 검색 목록으로 풀던 호출이 결과를 새 캐시에 넣지 못하게 한다(`storeResolved`).
         ++state._layoutGeneration;

@@ -29,7 +29,7 @@ namespace sw
         Subscription subscription;
         {
             const ScopedDeferredLog deferredLog;
-            ScopedLock<mutex>       lock{ _mutex };
+            scoped_lock<mutex>      lock{ _mutex };
             subscription = _listEntry.subscribe( &entry, "Tick batch entry" ); // 같은 줄을 다시 올리면 `AlreadyPresent` 라 빈 구독이다(먼저 받은 구독이 쥔다)
         }
         if ( subscription.isActive() )
@@ -41,7 +41,7 @@ namespace sw
     {
         bool bRemoved = false;
         {
-            ScopedLock<mutex> lock{ _mutex };
+            scoped_lock<mutex> lock{ _mutex };
             bRemoved = _listEntry.remove( pEntry );
         }
         if ( bRemoved )
@@ -51,7 +51,7 @@ namespace sw
     TickTypeDispatch TickBatchRegistrySubsystem::findDispatch( const TypeInfo* pType ) const
     {
         TickTypeDispatch      dispatch{};
-        ScopedLock<mutex>     lock{ _mutex };
+        scoped_lock<mutex>    lock{ _mutex };
         const vector<Entry*>& listEntry = _listEntry.getItems();
         // 정확한 타입의 줄이 함수와 모드를, 없으면 가장 가까운 조상의 줄이 모드만 준다.
         for ( const TypeInfo* pCursor : pType != nullptr ? pType->getTypeChain() : TypeChain{} )

@@ -113,7 +113,7 @@ namespace sw
         _snapshotMixer.resolveSlots( *_pMixer ); // 첫 그래프의 스냅샷 센드 · 이펙트 슬롯(교체는 applyMixer 가 한다)
         shared_ptr<const AudioMixerDef> pGameMixerDesc = make_shared<AudioMixerDef>( mixerDesc );
         {
-            ScopedLock<mutex> lock{ _libraryMutex };
+            scoped_lock<mutex> lock{ _libraryMutex };
             _pGameMixerDesc = std::move( pGameMixerDesc );
         }
         _voicePool.reset( mixerDesc._maxVoiceCount, mixerDesc._maxStealFadeVoiceCount );
@@ -135,7 +135,7 @@ namespace sw
             return;
         // 쌓인 명령과 반납 객체를 버린다 — 오디오 스레드가 멈춘 뒤라(위 역할) 두 큐의 소비자 · 생산자 쪽을 이 스레드가 함께 맡아도 된다.
         {
-            ScopedLock<mutex> lock{ _stagingMutex };
+            scoped_lock<mutex> lock{ _stagingMutex };
             _listStagedCommand.clear();
         }
         _gameThread.assumeHeldByJoinedTask(); // 종료 — 생산자(게임 스레드)가 멈춘 엔진을 내린다
@@ -154,7 +154,7 @@ namespace sw
         _mapLibrary.clear();
         _mapEventState.clear();
         {
-            ScopedLock<mutex> lock{ _libraryMutex };
+            scoped_lock<mutex> lock{ _libraryMutex };
             _mapGameLibrary.clear();
             _libraryGeneration.fetch_add( 1, std::memory_order_release );
         }
@@ -171,7 +171,7 @@ namespace sw
         if ( pMixer->initialize( mixerDesc, _layout ) == false )
             return false;
         {
-            ScopedLock<mutex> lock{ _libraryMutex };
+            scoped_lock<mutex> lock{ _libraryMutex };
             _pGameMixerDesc = make_shared<AudioMixerDef>( mixerDesc );
         }
         Command command = Command::make( CommandType::SwapMixer );
@@ -244,7 +244,7 @@ namespace sw
         vector<string>                      listError;
         shared_ptr<const AudioEventLibrary> pLibrary;
         {
-            ScopedLock<mutex> lock{ _libraryMutex };
+            scoped_lock<mutex> lock{ _libraryMutex };
             loadEventLibraryLocked( libraryName, library, listError, pLibrary );
         }
         for ( const string& error : listError )
@@ -329,7 +329,7 @@ namespace sw
     void AudioEngine::unloadEventLibrary( const hashed_string& libraryName )
     {
         {
-            ScopedLock<mutex> lock{ _libraryMutex };
+            scoped_lock<mutex> lock{ _libraryMutex };
             if ( _mapGameLibrary.erase( libraryName ) == 0 )
                 return;
             _libraryGeneration.fetch_add( 1, std::memory_order_release );
@@ -347,7 +347,7 @@ namespace sw
     void AudioEngine::collectEventNames( vector<hashed_string>& outListName ) const
     {
         outListName.clear();
-        ScopedLock<mutex> lock{ _libraryMutex };
+        scoped_lock<mutex> lock{ _libraryMutex };
         for ( const auto& entry : _mapGameLibrary )
         {
             for ( const AudioEventDef& eventDesc : entry.second->_listEvent )
@@ -360,8 +360,8 @@ namespace sw
     bool AudioEngine::tryGetEventDesc( const hashed_string& eventName, AudioEventDef& outDesc, hashed_string& outLibraryName,
                                        AudioAttenuationDef* pOutAttenuation ) const
     {
-        ScopedLock<mutex> lock{ _libraryMutex };
-        const auto* const pEntry = AudioEngineInternal::findEventEntry( _mapGameLibrary, eventName );
+        scoped_lock<mutex> lock{ _libraryMutex };
+        const auto* const  pEntry = AudioEngineInternal::findEventEntry( _mapGameLibrary, eventName );
         if ( pEntry == nullptr )
             return false;
         const AudioEventDef& event = *pEntry->second->findEvent( eventName );
@@ -392,7 +392,7 @@ namespace sw
 
     bool AudioEngine::tryGetEventLibraryName( string_view libraryName, hashed_string& outLibraryName ) const
     {
-        ScopedLock<mutex> lock{ _libraryMutex };
+        scoped_lock<mutex> lock{ _libraryMutex };
         for ( const auto& entry : _mapGameLibrary )
         {
             if ( PathUtil::isSameAssetID( entry.first.view(), libraryName ) )
@@ -410,8 +410,8 @@ namespace sw
         const AudioEventDef*                pEvent = nullptr;
         shared_ptr<const AudioEventLibrary> pLibrary;
         {
-            ScopedLock<mutex> lock{ _libraryMutex };
-            const auto* const pEntry = AudioEngineInternal::findEventEntry( _mapGameLibrary, eventName );
+            scoped_lock<mutex> lock{ _libraryMutex };
+            const auto* const  pEntry = AudioEngineInternal::findEventEntry( _mapGameLibrary, eventName );
             if ( pEntry != nullptr )
             {
                 pLibrary = pEntry->second;
@@ -671,7 +671,7 @@ namespace sw
         // id 는 대기 목록에 넣는 잠금 안에서 매긴다. 대기 목록은 순서 그대로 큐에 들어가므로 큐 순서와 id 순서가 같다 — "아직 처리되지 않은 id" 판정(`isPlaying`)이 맞다.
         SoundPlayingID playingID;
         {
-            ScopedLock<mutex> lock{ _stagingMutex };
+            scoped_lock<mutex> lock{ _stagingMutex };
             if ( command.startsPlayback() )
             {
                 playingID          = SoundPlayingID{ _playingIDs.allocate() };
@@ -691,7 +691,7 @@ namespace sw
     void AudioEngine::submitStagedCommands()
     {
         {
-            ScopedLock<mutex> lock{ _stagingMutex };
+            scoped_lock<mutex> lock{ _stagingMutex };
             if ( _listPendingCommand.empty() )
             {
                 _listPendingCommand.swap( _listStagedCommand );

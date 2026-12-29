@@ -116,7 +116,7 @@ namespace sw
             }
         }
         {
-            ScopedLock<mutex> lock{ _mutex };
+            scoped_lock<mutex> lock{ _mutex };
             for ( const AccountID accountID : listAccepted )
             {
                 UnixMilliseconds& acceptedUntil = _mapAccountToExpires[accountID];
@@ -129,7 +129,7 @@ namespace sw
     void MatchServerRoster::trimToCapacity()
     {
         const ScopedDeferredLog deferredLog;
-        ScopedLock<mutex>       lock{ _mutex };
+        scoped_lock<mutex>      lock{ _mutex };
         while ( static_cast<int32>( _mapAccountToExpires.size() ) > _seatCapacity )
         {
             const MatchPlayerSlot* pOldest      = nullptr;
@@ -195,7 +195,7 @@ namespace sw
             return false;
         seatIt->second._bTaken = SW_TRUE; // 지우지 않고 표시한다 — 지우면 뒤에 온 같은 명단이 자리를 되살린다
         outSeat                = seatIt->second;
-        ScopedLock<mutex> lock{ _mutex };
+        scoped_lock<mutex> lock{ _mutex };
         _mapAccountToExpires.erase( accountID ); // 자리의 주인은 이제 채우는 사람이다 — 나간 사람이 되돌아와 자리 없는 접속이 되지 않게 한다
         return true;
     }
@@ -207,7 +207,7 @@ namespace sw
         const auto isExpired      = [now]( const auto& entry )
         { return now >= entry.second; };
         {
-            ScopedLock<mutex> lock{ _mutex };
+            scoped_lock<mutex> lock{ _mutex };
             bReadRequested = _bReadRequested != SW_FALSE;
             ContainerUtil::removeIf( _mapAccountToExpires, isExpired );
         }
@@ -219,7 +219,7 @@ namespace sw
         if ( bCannotRead || bReadDue == false )
             return;
         {
-            ScopedLock<mutex> lock{ _mutex };
+            scoped_lock<mutex> lock{ _mutex };
             _bReadRequested = SW_FALSE; // 이 읽기가 지금까지의 요청을 덮는다
         }
         _nextListRead = _now + _policy._recordRefresh;
@@ -271,8 +271,8 @@ namespace sw
 
     bool MatchServerRoster::isAccepted( AccountID accountID ) const
     {
-        ScopedLock<mutex> lock{ _mutex };
-        const bool        bAccepted = ContainerUtil::contains( _mapAccountToExpires, accountID );
+        scoped_lock<mutex> lock{ _mutex };
+        const bool         bAccepted = ContainerUtil::contains( _mapAccountToExpires, accountID );
         if ( bAccepted == false )
             _bReadRequested = SW_TRUE; // 한 틱에 목록 읽기 하나뿐이다(기다리는 읽기가 있으면 더 내지 않는다)
         return bAccepted;

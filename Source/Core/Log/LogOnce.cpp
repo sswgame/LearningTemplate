@@ -10,17 +10,17 @@ namespace sw
     bool OnceKeySet::tryClaim( const uint64 key )
     {
         {
-            ScopedSharedLock<shared_mutex> lock{ _mutex };
+            shared_lock<shared_mutex> lock{ _mutex };
             if ( ContainerUtil::contains( _uniqueClaimed, key ) )
                 return false;
         }
-        ScopedLock<shared_mutex> lock{ _mutex };
+        scoped_lock<shared_mutex> lock{ _mutex };
         return _uniqueClaimed.insert( key ).second; // 두 잠금 사이에 다른 스레드가 넣었으면 여기서 진다
     }
 
     void OnceKeySet::clear()
     {
-        ScopedLock<shared_mutex> lock{ _mutex };
+        scoped_lock<shared_mutex> lock{ _mutex };
         _uniqueClaimed.clear();
     }
 

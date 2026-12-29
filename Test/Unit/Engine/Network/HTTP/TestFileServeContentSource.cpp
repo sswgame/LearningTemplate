@@ -2,7 +2,7 @@
 // 걸린 폴더 밖 · 서버 목록의 탈출 이름은 거절한다. 서버는 가짜 `IHTTPClient` 다(`Scripts/packaging/server_image.py` 와 같은 끝점 · 글)(nogpu).
 #include "pch.h"
 
-#include "Core/Concurrency/ScopedLock.h"
+#include "Core/Concurrency/scoped_lock.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/File/FileUtil.h"
@@ -51,7 +51,7 @@ namespace
 
         HTTPClientResponse send( const HTTPClientRequest& request ) override
         {
-            const ScopedLock<mutex> lock{ _mutex }; // 소스는 백엔드 스레드 여럿에서 부른다
+            const scoped_lock<mutex> lock{ _mutex }; // 소스는 백엔드 스레드 여럿에서 부른다
             ++_requestCount;
             HTTPClientResponse response;
             const string_view url      = request._url.str();

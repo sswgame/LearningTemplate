@@ -48,7 +48,7 @@ namespace sw
     bool FileLogOutput::open()
     {
         {
-            ScopedLock<mutex> lock{ _mutex };
+            scoped_lock<mutex> lock{ _mutex };
             if ( _bOpened )
                 return true;
         }
@@ -80,7 +80,7 @@ namespace sw
         }
         const bool bFolderReady = FileUtil::ensureFolderExists( logFolderPath ).has_value();
 
-        ScopedLock<mutex> lock{ _mutex };
+        scoped_lock<mutex> lock{ _mutex };
         if ( _bOpened )
             return true;
 
@@ -94,7 +94,7 @@ namespace sw
 
     void FileLogOutput::close()
     {
-        ScopedLock<mutex> lock{ _mutex };
+        scoped_lock<mutex> lock{ _mutex };
         if ( _pFile != nullptr )
         {
             (void)std::fflush( _pFile );
@@ -111,7 +111,7 @@ namespace sw
     {
         string failedPath;
         {
-            ScopedLock<mutex> lock{ _mutex };
+            scoped_lock<mutex> lock{ _mutex };
             failedPath = writeLocked( record );
         }
         reportOpenFailure( failedPath );
@@ -189,7 +189,7 @@ namespace sw
 
     string FileLogOutput::getCurrentLogFilePath() const
     {
-        ScopedLock<mutex> lock{ _mutex };
+        scoped_lock<mutex> lock{ _mutex };
         if ( _pFile == nullptr )
             return {};
         // 고정 경로는 이미 절대 경로다(open). 기본 이름은 폴더 안의 파일 이름만 들고 있다.

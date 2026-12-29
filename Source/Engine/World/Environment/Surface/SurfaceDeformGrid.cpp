@@ -5,8 +5,8 @@
 #include "Core/Algorithm/ContainerUtil.h"
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Constants.h"
-#include "Core/Concurrency/ScopedLock.h"
-#include "Core/Concurrency/SpinLock.h"
+#include "Core/Concurrency/scoped_lock.h"
+#include "Core/Concurrency/spin_lock.h"
 #include "Core/Container/span.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
@@ -446,7 +446,7 @@ namespace sw
         span<uint8>         _listDirtyTile{}; ///< 타일 행 하나는 작업 하나만 쓴다
         uint32              _tileCount{ 0 };
         uint32              _firstTileRow{ 0 };
-        SpinLock            _lock;
+        spin_lock           _lock;
         TexelRect _active   SW_GUARDED_BY( _lock ){};       ///< 걸은 뒤에도 0 이 아닌 칸(이번 · 다음)을 품는 사각형
         float32 _peakHeight SW_GUARDED_BY( _lock ){ 0.0f }; ///< 다음 걸음에서 가장 높은 칸의 크기(m)
 
@@ -499,7 +499,7 @@ namespace sw
         }
         if ( activeMinX > activeMaxX )
             return; // 이 묶음에는 일렁이는 칸이 없다
-        ScopedLock<SpinLock> lock{ _lock };
+        scoped_lock<spin_lock> lock{ _lock };
         _active.merge( TexelRect{ static_cast<uint32>( activeMinX ), static_cast<uint32>( activeMinZ ), static_cast<uint32>( activeMaxX ) + 1, static_cast<uint32>( activeMaxZ ) + 1 } );
         _peakHeight = MathUtil::max( _peakHeight, peakHeight );
     }
@@ -526,7 +526,7 @@ namespace sw
         EngineThreadAccess::parallelFor( tileRowCount, ParallelSchedule::serialBelow( Internal::kRippleParallelTileRowCount ), SW_DELEGATE_METHOD( ParallelBlockDelegate, &StepJob::stepTileRows, &job ) );
         std::swap( _listHeight, _listPrevious );
 
-        ScopedLock<SpinLock> lock{ job._lock };
+        scoped_lock<spin_lock> lock{ job._lock };
         _calmStepCount = job._peakHeight < Internal::kRippleVisibleHeight ? _calmStepCount + 1 : 0;
         _activeRect    = job._active;
         if ( _calmStepCount >= Internal::kRippleCalmStepCount )

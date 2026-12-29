@@ -5,7 +5,7 @@
 #pragma once
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/CharUtil.h"
-#include "Core/Concurrency/ScopedLock.h"
+#include "Core/Concurrency/scoped_lock.h"
 #include "Core/Hash/Hash.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/String/Name/hashed_string.h"
@@ -31,20 +31,20 @@ namespace sw
 
         static void armFault( MemoryServiceDatabase& self, ServiceStoreFault fault, int32 skipCount = 0 )
         {
-            ScopedLock<mutex> lock{ test::ReflectedFieldRead::edit<mutex>( self, kMutexField ) };
+            scoped_lock<mutex> lock{ test::ReflectedFieldRead::edit<mutex>( self, kMutexField ) };
             test::ReflectedFieldRead::edit<ServiceStoreFault>( self, kArmedFaultField )     = fault;
             test::ReflectedFieldRead::write<int32>( self, kFaultSkipCountField, MathUtil::max( skipCount, 0 ) );
         }
 
         static uint64 getCommitCount( const MemoryServiceDatabase& self )
         {
-            ScopedLock<mutex> lock{ const_cast<mutex&>( test::ReflectedFieldRead::readReference<mutex>( self, kMutexField ) ) };
+            scoped_lock<mutex> lock{ const_cast<mutex&>( test::ReflectedFieldRead::readReference<mutex>( self, kMutexField ) ) };
             return test::ReflectedFieldRead::read<uint64>( self, kCommitCountField );
         }
 
         static uint64 computeContentHash( const MemoryServiceDatabase& self )
         {
-            ScopedLock<mutex>     lock{ const_cast<mutex&>( test::ReflectedFieldRead::readReference<mutex>( self, kMutexField ) ) };
+            scoped_lock<mutex>     lock{ const_cast<mutex&>( test::ReflectedFieldRead::readReference<mutex>( self, kMutexField ) ) };
             vector<hashed_string> listTable;
             listTable.reserve( test::ReflectedFieldRead::readReference<unordered_map<hashed_string, MemoryServiceDatabase::Table>>( self, kMapTableField ).size() );
             for ( const auto& [table, entries] : test::ReflectedFieldRead::readReference<unordered_map<hashed_string, MemoryServiceDatabase::Table>>( self, kMapTableField ) )

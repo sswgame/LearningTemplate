@@ -9,7 +9,7 @@ description: "이 저장소의 Linux 검증 절차: WSL 클론 빌드, Xvfb 에�
 
 ## 순서
 
-Linux 검증은 사용자가 요청할 때만 돌린다. 아래는 요청받았을 때의 차례다.
+Linux 검증은 사용자가 요청할 때만 돌린다. 통과 기준은 빌드가 되고 크래시가 없는 것이다(사용자 결정 2026-12-30). 단언 · 새니타이저 보고 · 멈춤은 크래시로 본다. 그 밖의 시나리오 판정 실패와 골든 차이는 고치지 않고 보고에만 적는다. 아래는 요청받았을 때의 차례다.
 
 1. 처음 한 번: `setup`(Xvfb · 글꼴을 sudo 없이 `~/lt-deps` 에 푼다). 클론과 `build/Linux-Debug`(컴파일러 캐시) · `build/Linux-Server` 구성은 아래 "클론 환경" 을 따른다.
 2. `all`: 부른 작업 폴더의 지금 판으로 Release 빌드 → (Release 단위 ‖ 서버 Debug 빌드 → 기동 → 단위 — 시간을 판정하지 않는 CPU 일끼리 겹친다) → 모든 체인(Release · Vulkan, 4 개씩 동시 — 체인은 혼자 돈다). 끝 줄 `LINUX_OK=<sha>`(커밋하지 않은 변경이 있으면 `LINUX_UNCOMMITTED_OK=<sha>+modified.<해시>` — 그 커밋의 통과가 아니며 push 판정에 쓰지 않는다). 앞이 지면 긴 체인을 돌리지 않는다. 체인 · 골든의 정본은 Release 하나이고 Debug 클라이언트는 짓지 않는다 — Debug 단언은 `sanitize`(Debug)가 본다(Windows 묶음 검증은 Debug 를 짓기만 한다).

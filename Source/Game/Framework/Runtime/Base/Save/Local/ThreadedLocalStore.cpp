@@ -30,7 +30,7 @@ namespace sw
     {
         vector<LocalStoreCompletion> listCompletion;
         {
-            ScopedLock<mutex> lock{ _mutex };
+            scoped_lock<mutex> lock{ _mutex };
             listCompletion.swap( _listCompletion );
             _pendingCount -= static_cast<int32>( listCompletion.size() );
         }
@@ -43,13 +43,13 @@ namespace sw
 
     int32 ThreadedLocalStore::getPendingCount() const
     {
-        ScopedLock<mutex> lock{ _mutex };
+        scoped_lock<mutex> lock{ _mutex };
         return _pendingCount;
     }
 
     void ThreadedLocalStore::waitForCompletion( Duration timeout )
     {
-        UniqueLock<mutex> lock{ _mutex };
+        unique_lock<mutex> lock{ _mutex };
         (void)_completionReady.wait_for( lock, timeout, [this]() SW_REQUIRES_LOCK( _mutex )
         { return _listCompletion.empty() == false || _pendingCount == 0; } );
     }
@@ -64,7 +64,7 @@ namespace sw
     {
         uint64 requestID = 0;
         {
-            ScopedLock<mutex> lock{ _mutex };
+            scoped_lock<mutex> lock{ _mutex };
             requestID          = _requestIDAllocator.allocate();
             request._requestID = requestID;
             ++_pendingCount;
@@ -73,7 +73,7 @@ namespace sw
         {
             // 종료한 뒤에 들어온 요청이다. 실행하지 않고 실패로 끝낸다(거절된 request 는 그대로 남는다).
             {
-                ScopedLock<mutex> lock{ _mutex };
+                scoped_lock<mutex> lock{ _mutex };
                 _listCompletion.push_back( LocalStoreRequest::makeCompletion( request, LocalStoreResult::IOError ) );
             }
             _completionReady.notify_all();
@@ -88,7 +88,7 @@ namespace sw
         LocalStoreCompletion completion = bDropped ? LocalStoreRequest::makeCompletion( request, LocalStoreResult::IOError )
                                                    : LocalStoreRequest::execute( request, *_storage, _sealContext );
         {
-            ScopedLock<mutex> lock{ _mutex };
+            scoped_lock<mutex> lock{ _mutex };
             _listCompletion.push_back( std::move( completion ) );
         }
         _completionReady.notify_all(); // 완료를 기다리는 `waitForCompletion` 을 깨운다

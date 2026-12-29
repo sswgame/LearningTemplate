@@ -441,8 +441,8 @@ namespace sw
         void scheduleCommand( int32 loopIndex, uint32 index )
         {
             {
-                EpollLoop&        loop = getLoop( loopIndex );
-                ScopedLock<mutex> lock{ loop._commandMutex };
+                EpollLoop&         loop = getLoop( loopIndex );
+                scoped_lock<mutex> lock{ loop._commandMutex };
                 loop._listCommandIndex.push_back( index );
             }
             wakeLoop( loopIndex );
@@ -464,7 +464,7 @@ namespace sw
             StreamConnectionHandle handle{};
             StreamCloseReason      reason = StreamCloseReason::None;
             {
-                ScopedLock<mutex> lock{ connection.getMutex() };
+                scoped_lock<mutex> lock{ connection.getMutex() };
                 if ( connection.tryGetClosedLocked( index, handle, reason ) == false )
                     return;
             }
@@ -488,7 +488,7 @@ namespace sw
                 StreamConnectionHandle handle{};
                 int32                  fd = -1;
                 {
-                    ScopedLock<mutex> lock{ connection.getMutex() };
+                    scoped_lock<mutex> lock{ connection.getMutex() };
                     if ( connection.beginReadLocked( index, turn, fd, handle ) == false )
                         return;
                     if ( readCount >= _settings->_maxReadsPerEvent || readBytes >= _settings->_maxReadBytesPerEvent )
@@ -503,7 +503,7 @@ namespace sw
                 if ( received > 0 )
                 {
                     {
-                        ScopedLock<mutex> lock{ connection.getMutex() };
+                        scoped_lock<mutex> lock{ connection.getMutex() };
                         connection.markReceivedLocked();
                     }
                     ++readCount;
@@ -516,7 +516,7 @@ namespace sw
                 EpollConnection::FlushResult flush{};
                 bool                         bRetry = false;
                 {
-                    ScopedLock<mutex> lock{ connection.getMutex() };
+                    scoped_lock<mutex> lock{ connection.getMutex() };
                     bRetry = connection.finishReadLocked( received, error, _settings->_closeLinger, flush );
                 }
                 (void)recordFlushStats( flush );
@@ -530,7 +530,7 @@ namespace sw
             StreamConnectionHandle handle{};
             NetAddress             remote{};
             {
-                ScopedLock<mutex> lock{ connection.getMutex() };
+                scoped_lock<mutex> lock{ connection.getMutex() };
                 if ( connection.completeConnectLocked( index, _settings->_bTCPNoDelay == SW_TRUE, handle, remote ) == false )
                     return;
             }
@@ -538,7 +538,7 @@ namespace sw
             _pHandler->onStreamOpened( handle, remote, StreamOpenOrigin::Connected );
             EpollConnection::FlushResult flush{};
             {
-                ScopedLock<mutex> lock{ connection.getMutex() };
+                scoped_lock<mutex> lock{ connection.getMutex() };
                 flush = connection.flushLocked(); // 연결 중에 쌓인 것을 보낸다.
             }
             if ( recordFlushStats( flush ) )
@@ -552,7 +552,7 @@ namespace sw
             const uint32     index      = readyHandle.index();
             EpollConnection& connection = _table.get( index );
             {
-                ScopedLock<mutex> lock{ connection.getMutex() };
+                scoped_lock<mutex> lock{ connection.getMutex() };
                 if ( connection.isEventCurrentLocked( readyHandle, loopIndex ) == false )
                     return;
             }
@@ -566,7 +566,7 @@ namespace sw
             EpollConnection& connection  = _table.get( index );
             bool             bConnecting = false;
             {
-                ScopedLock<mutex> lock{ connection.getMutex() };
+                scoped_lock<mutex> lock{ connection.getMutex() };
                 if ( connection.isEventCurrentLocked( eventHandle, loopIndex ) == false )
                     return;
                 bConnecting = connection.isConnectingLocked();
@@ -580,7 +580,7 @@ namespace sw
             {
                 if ( ( events & EPOLLERR ) != 0 )
                 {
-                    ScopedLock<mutex> lock{ connection.getMutex() };
+                    scoped_lock<mutex> lock{ connection.getMutex() };
                     connection.closeFdLocked( StreamCloseReason::Reset, true );
                 }
                 if ( ( events & ( EPOLLIN | EPOLLRDHUP | EPOLLHUP ) ) != 0 )
@@ -590,7 +590,7 @@ namespace sw
                     StreamConnectionHandle       handle{};
                     EpollConnection::FlushResult flush{};
                     {
-                        ScopedLock<mutex> lock{ connection.getMutex() };
+                        scoped_lock<mutex> lock{ connection.getMutex() };
                         flush  = connection.flushLocked();
                         handle = connection.makeHandle( index );
                     }
@@ -608,7 +608,7 @@ namespace sw
             bool                         bRead      = false;
             EpollConnection::FlushResult flush{};
             {
-                ScopedLock<mutex> lock{ connection.getMutex() };
+                scoped_lock<mutex> lock{ connection.getMutex() };
                 flush = connection.applyCommandLocked( bOpen, bRead );
             }
             (void)recordFlushStats( flush );
@@ -664,7 +664,7 @@ namespace sw
                 _pHandler->onStreamOpened( handle, address, StreamOpenOrigin::Accepted ); // 등록 전이다. 열림이 첫 콜백이어야 한다.
                 if ( registerFd( pConnection->getLoopIndex(), fd, handle.getPacked() ) == false )
                 {
-                    ScopedLock<mutex> lock{ pConnection->getMutex() };
+                    scoped_lock<mutex> lock{ pConnection->getMutex() };
                     pConnection->closeFdLocked( StreamCloseReason::Reset, true );
                 }
                 // 열림 콜백 안에서 쌓인 보내기와 등록 실패에 따른 닫힘은 그 루프가 처리한다.
@@ -685,7 +685,7 @@ namespace sw
                 if ( connection.getLoopIndex() != loopIndex )
                     return; // 다른 루프의 슬롯(잠금 없이 거른다)
                 {
-                    ScopedLock<mutex> lock{ connection.getMutex() };
+                    scoped_lock<mutex> lock{ connection.getMutex() };
                     if ( connection.getLoopIndex() != loopIndex )
                         return; // 거른 뒤 다시 열렸다. 슬롯은 주인 루프만 거두고 열므로 잠금 안에서 본 주인은 이 차례 동안 그대로다
                     connection.sweepLocked( now, idleTimeout, bStopping );
@@ -726,7 +726,7 @@ namespace sw
                     handleConnectionEvent( StreamConnectionHandle::fromPacked( tag ), arrEvent[index].events, loopIndex );
             }
             {
-                ScopedLock<mutex> lock{ loop._commandMutex };
+                scoped_lock<mutex> lock{ loop._commandMutex };
                 loop._listJobIndex.clear();
                 loop._listJobIndex.swap( loop._listCommandIndex );
             }
@@ -757,7 +757,7 @@ namespace sw
             {
                 if ( bOwns || connection.getLoopIndex() != loopIndex )
                     return;
-                ScopedLock<mutex> lock{ connection.getMutex() };
+                scoped_lock<mutex> lock{ connection.getMutex() };
                 bOwns = connection.getLoopIndex() == loopIndex && connection.getPhaseLocked() != StreamConnectionPhase::Free;
             } );
             return bOwns;
@@ -836,13 +836,13 @@ namespace sw
         {
             bool bSchedule = false;
             {
-                ScopedLock<mutex> connectionLock{ connection.getMutex() };
+                scoped_lock<mutex> connectionLock{ connection.getMutex() };
                 bSchedule = connection.closeForShutdownLocked();
             }
             if ( bSchedule )
             {
-                EpollLoop&        loop = state.getLoop( connection.getLoopIndex() );
-                ScopedLock<mutex> commandLock{ loop._commandMutex };
+                EpollLoop&         loop = state.getLoop( connection.getLoopIndex() );
+                scoped_lock<mutex> commandLock{ loop._commandMutex };
                 loop._listCommandIndex.push_back( index );
             }
         } );
@@ -872,7 +872,7 @@ namespace sw
         state._table.forEachSlot( [&state]( EpollConnection& connection, uint32 index )
         {
             {
-                ScopedLock<mutex> connectionLock{ connection.getMutex() };
+                scoped_lock<mutex> connectionLock{ connection.getMutex() };
                 (void)connection.closeForShutdownLocked(); // 이미 닫혔으면 할 일이 없다
             }
             state.retireIfClosed( connection, index );
@@ -880,7 +880,7 @@ namespace sw
         // 거두는 동안 놓지 못한 fd 가 남았으면 여기서 놓는다(이제 fd 를 쓰는 스레드가 없다).
         state._table.forEachSlot( []( EpollConnection& connection, uint32 )
         {
-            ScopedLock<mutex> connectionLock{ connection.getMutex() };
+            scoped_lock<mutex> connectionLock{ connection.getMutex() };
             connection.releaseFdOnLoopLocked();
         } );
         if ( state._listenFd >= 0 )
@@ -956,7 +956,7 @@ namespace sw
         const int32               error      = errno;
         bool                      bHasSocket = false;
         {
-            ScopedLock<mutex> lock{ pConnection->getMutex() };
+            scoped_lock<mutex> lock{ pConnection->getMutex() };
             if ( result == 0 )
                 pConnection->markOpenPendingLocked(); // 바로 연결됐다. 열림은 루프에서 처리한다.
             else if ( error != EINPROGRESS )
@@ -965,7 +965,7 @@ namespace sw
         }
         if ( bHasSocket && state.registerFd( pConnection->getLoopIndex(), fd, handle.getPacked() ) == false )
         {
-            ScopedLock<mutex> lock{ pConnection->getMutex() };
+            scoped_lock<mutex> lock{ pConnection->getMutex() };
             pConnection->closeFdLocked( StreamCloseReason::ConnectFailed, true );
         }
         state.scheduleCommand( pConnection->getLoopIndex(), handle.index() ); // 즉시 성공이나 즉시 실패를 루프가 처리한다(콜백은 루프 스레드에서 나간다).
@@ -981,7 +981,7 @@ namespace sw
         StreamSendResult             result  = StreamSendResult::Closed;
         bool                         bClosed = false;
         {
-            ScopedLock<mutex> lock{ pConnection->getMutex() };
+            scoped_lock<mutex> lock{ pConnection->getMutex() };
             result  = pConnection->appendSendLocked( handle, pData, size, flush );
             bClosed = result != StreamSendResult::Closed && pConnection->isClosedLocked();
         }
@@ -997,7 +997,7 @@ namespace sw
         if ( pConnection == nullptr )
             return;
         {
-            ScopedLock<mutex> lock{ pConnection->getMutex() };
+            scoped_lock<mutex> lock{ pConnection->getMutex() };
             if ( pConnection->requestCloseLocked( handle, mode, _state->_settings->_closeLinger ) == false )
                 return;
         }
@@ -1010,7 +1010,7 @@ namespace sw
         if ( pConnection == nullptr )
             return;
         {
-            ScopedLock<mutex> lock{ pConnection->getMutex() };
+            scoped_lock<mutex> lock{ pConnection->getMutex() };
             if ( pConnection->setReceivePausedLocked( handle, bPaused ) == false )
                 return;
         }

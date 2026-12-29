@@ -118,8 +118,8 @@ namespace sw::editor
             {
                 shared_ptr<DecodedTexture> pTexture;
                 {
-                    ScopedSharedLock<shared_mutex> lock{ mutex };
-                    auto                           iter = ContainerUtil::find( cache, assetPath );
+                    shared_lock<shared_mutex> lock{ mutex };
+                    auto                      iter = ContainerUtil::find( cache, assetPath );
                     if ( iter != cache.end() )
                         pTexture = iter->second;
                 }
@@ -132,9 +132,9 @@ namespace sw::editor
 
                 if ( bReload )
                 {
-                    const ScopedDeferredLog  deferredLog;
-                    UniqueLock<shared_mutex> lock{ mutex };
-                    auto                     iter = ContainerUtil::find( cache, assetPath );
+                    const ScopedDeferredLog   deferredLog;
+                    unique_lock<shared_mutex> lock{ mutex };
+                    auto                      iter = ContainerUtil::find( cache, assetPath );
                     // 다른 스레드가 잠금을 먼저 잡아 새로 읽었으면 그것을 쓴다.
                     if ( iter != cache.end() && iter->second != pTexture )
                     {

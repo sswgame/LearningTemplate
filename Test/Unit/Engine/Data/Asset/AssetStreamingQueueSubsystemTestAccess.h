@@ -4,7 +4,7 @@
  */
 #pragma once
 #include "Core/Algorithm/ContainerUtil.h"
-#include "Core/Concurrency/ScopedLock.h"
+#include "Core/Concurrency/scoped_lock.h"
 
 #include "Engine/Data/Asset/AssetStreamingQueueSubsystem.h"
 
@@ -26,7 +26,7 @@ namespace sw
 
         static size_t getPendingCount( const AssetStreamingQueueSubsystem& self )
         {
-            ScopedLock<mutex> lock{ const_cast<mutex&>( test::ReflectedFieldRead::readReference<mutex>( self, kMutexField ) ) };
+            scoped_lock<mutex> lock{ const_cast<mutex&>( test::ReflectedFieldRead::readReference<mutex>( self, kMutexField ) ) };
             return static_cast<size_t>( ContainerUtil::countIf( test::ReflectedFieldRead::readReference<unordered_map<string, AssetStreamingQueueSubsystem::PathState>>( self, kMapPathField ), []( const auto& entry )
             { return entry.second._bActive; } ) );
         }

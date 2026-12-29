@@ -82,7 +82,7 @@ namespace sw
             return;
         bool bReport = false;
         {
-            ScopedLock<mutex> lock{ _mutex };
+            scoped_lock<mutex> lock{ _mutex };
             ++_syncLoadTotal._count;
             _syncLoadTotal._nanoseconds += elapsedNanoseconds;
             bReport = elapsedNanoseconds >= kSyncLoadLogNanoseconds && _uniqueSyncLoadPath.insert( string( path ) ).second;
@@ -96,7 +96,7 @@ namespace sw
 
     AssetLoadProfilerSubsystem::SyncLoadTotal AssetLoadProfilerSubsystem::getSceneUpdateSyncLoads() const
     {
-        ScopedLock<mutex> lock{ _mutex };
+        scoped_lock<mutex> lock{ _mutex };
         return _syncLoadTotal;
     }
 
@@ -109,7 +109,7 @@ namespace sw
         FrameProfilerSubsystem* const     pProfiler = engine::EngineScopeUtil::findSubsystem<FrameProfilerSubsystem>(); // 묶이기 전이면 nullptr
         {
             const ScopedDeferredLog deferredLog;
-            ScopedLock<mutex>       lock{ _mutex };
+            scoped_lock<mutex>      lock{ _mutex };
             TypeEntry*              pEntry = nullptr;
             for ( TypeEntry& entry : _listType )
             {
@@ -175,7 +175,7 @@ namespace sw
     {
         outListSummary.clear();
         {
-            ScopedLock<mutex> lock{ _mutex };
+            scoped_lock<mutex> lock{ _mutex };
             for ( const TypeEntry& entry : _listType )
             {
                 if ( entry._summary._count != 0 ) // 비운 뒤 아직 받지 않은 종류
@@ -187,7 +187,7 @@ namespace sw
 
     void AssetLoadProfilerSubsystem::collectSlowest( vector<AssetLoadRecord>& outListRecord ) const
     {
-        ScopedLock<mutex> lock{ _mutex };
+        scoped_lock<mutex> lock{ _mutex };
         outListRecord = _listSlowest;
     }
 

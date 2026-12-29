@@ -78,7 +78,7 @@ namespace sw
     {
         CacheReply reply;
         reply._operation = request._operation;
-        ScopedLock<mutex>           lock{ _mutex };
+        scoped_lock<mutex>          lock{ _mutex };
         const MonotonicMilliseconds now = _clock.nowMilliseconds(); // 만료는 같은 시계 안의 차이로만 잰다
         if ( _mapValue.size() + _mapScoreSet.size() >= _sweepThreshold )
             removeExpired( now );

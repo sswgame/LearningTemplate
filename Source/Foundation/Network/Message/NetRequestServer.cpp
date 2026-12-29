@@ -106,17 +106,17 @@ namespace sw
     {
         // 설정은 요청 기록과 같은 잠금, 끝점은 보내기와 같은 잠금 아래에서만 만진다(다시 정하려면 shutdown). 설정이 없으면 꺼진 서버다.
         {
-            ScopedLock<mutex> lock{ _mutex };
+            scoped_lock<mutex> lock{ _mutex };
             _settings.set( settings );
         }
-        ScopedLock<mutex> writerLock{ _writerMutex };
+        scoped_lock<mutex> writerLock{ _writerMutex };
         _pEndpoint.set( pEndpoint );
     }
 
     void NetRequestServer::shutdown()
     {
         {
-            ScopedLock<mutex> lock{ _mutex };
+            scoped_lock<mutex> lock{ _mutex };
             _mapInFlight.clear();
             _mapSerialByRequest.clear();
             _mapInFlightCount.clear();
@@ -129,14 +129,14 @@ namespace sw
             _settings.reset();
         }
         // 다른 스레드의 `respond` 가 잠금 밖에서 보내는 중일 수 있다. 보내기가 쥔 잠금을 잡아 그 보내기가 끝난 뒤에 끝점을 놓는다.
-        ScopedLock<mutex> writerLock{ _writerMutex };
+        scoped_lock<mutex> writerLock{ _writerMutex };
         _pEndpoint.reset();
     }
 
     bool NetRequestServer::registerMethod( uint16 method, const NetRequestFunction& function )
     {
         const ScopedDeferredLog deferredLog;
-        ScopedLock<mutex>       lock{ _mutex };
+        scoped_lock<mutex>      lock{ _mutex };
         const bool              bInserted = _mapHandler.emplace( method, function ).second;
         if ( bInserted == false )
         {
@@ -150,20 +150,20 @@ namespace sw
 
     void NetRequestServer::unregisterMethod( uint16 method )
     {
-        ScopedLock<mutex> lock{ _mutex };
+        scoped_lock<mutex> lock{ _mutex };
         _mapHandler.erase( method );
     }
 
     void NetRequestServer::setPrincipal( StreamConnectionHandle handle, uint64 principalID )
     {
-        ScopedLock<mutex> lock{ _mutex };
+        scoped_lock<mutex> lock{ _mutex };
         _mapPrincipal[handle.getPacked()] = principalID;
     }
 
     void NetRequestServer::sendResponse( StreamConnectionHandle handle, uint64 requestID, NetRequestStatus status, const uint8* pBody, int32 bodySize )
     {
         const ScopedDeferredLog deferredLog;
-        ScopedLock<mutex>       lock{ _writerMutex };
+        scoped_lock<mutex>      lock{ _writerMutex };
         if ( _pEndpoint.isSet() == false )
             return; // 꺼졌다 — 늦게 끝난 처리기의 응답은 연결이 닫힌 것과 같이 버린다
         _writer.clear();
@@ -189,8 +189,8 @@ namespace sw
         const uint64 requestID = reader.readVarUint();
         if ( reader.hasFailed() )
             return;
-        ScopedLock<mutex> lock{ _mutex };
-        const auto        found = _mapSerialByRequest.find( RequestKey{ handle.getPacked(), requestID } );
+        scoped_lock<mutex> lock{ _mutex };
+        const auto         found = _mapSerialByRequest.find( RequestKey{ handle.getPacked(), requestID } );
         if ( found != _mapSerialByRequest.end() )
             _mapInFlight[found->second]._bCancelled = SW_TRUE;
     }
@@ -219,8 +219,8 @@ namespace sw
 
     NetRequestServer::RequestAdmission NetRequestServer::acceptRequest( StreamConnectionHandle handle, const RequestHeader& header )
     {
-        RequestAdmission  admission;
-        ScopedLock<mutex> lock{ _mutex };
+        RequestAdmission   admission;
+        scoped_lock<mutex> lock{ _mutex };
         if ( _settings.isSet() == false )
         {
             admission._action = RequestAdmission::Action::Closed; // 설정은 `shutdown` 이 같은 잠금 아래에서 놓는다 — 이 뒤로 설정을 짚지 않는다
@@ -352,8 +352,8 @@ namespace sw
     {
         vector<NetRequestToken> listWaiter;
         {
-            ScopedLock<mutex> lock{ _mutex };
-            const auto        found = _mapInFlight.find( token._serial );
+            scoped_lock<mutex> lock{ _mutex };
+            const auto         found = _mapInFlight.find( token._serial );
             if ( found == _mapInFlight.end() )
                 return false; // 이미 답했거나, 시한과 기억 수명이 지나 버렸다(`update`)
             const InFlight inFlight = found->second;
@@ -395,15 +395,15 @@ namespace sw
 
     bool NetRequestServer::isCancelled( const NetRequestToken& token ) const
     {
-        ScopedLock<mutex> lock{ _mutex };
-        const auto        found = _mapInFlight.find( token._serial );
+        scoped_lock<mutex> lock{ _mutex };
+        const auto         found = _mapInFlight.find( token._serial );
         return found != _mapInFlight.end() && found->second._bCancelled == SW_TRUE;
     }
 
     void NetRequestServer::onConnectionClosed( StreamConnectionHandle handle )
     {
         // 처리 중 기록은 지우지 않는다 — 처리기가 나중에 답하면 멱등 기억이 남아 재접속한 재시도가 받는다. 연결별 수 · 주체만 지운다.
-        ScopedLock<mutex> lock{ _mutex };
+        scoped_lock<mutex> lock{ _mutex };
         _mapInFlightCount.erase( handle.getPacked() );
         _mapPrincipal.erase( handle.getPacked() );
     }
@@ -413,7 +413,7 @@ namespace sw
         vector<NetRequestToken> listTimedOut; // 시한이 지나 DeadlineExceeded 로 답할 대기자
         int32                   abandonedCount = 0;
         {
-            ScopedLock<mutex> lock{ _mutex };
+            scoped_lock<mutex> lock{ _mutex };
             if ( _settings.isSet() == false )
                 return;
             const MonotonicNanoseconds now = _clock.now();

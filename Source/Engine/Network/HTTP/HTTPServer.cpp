@@ -57,7 +57,7 @@ namespace sw
         _transport->shutdown();
         _transport.reset();
         _settings.reset(); // initialize 가 한 번 정한다 — 다시 시작할 수 있게 비운다
-        ScopedLock<mutex> lock{ _mutex };
+        scoped_lock<mutex> lock{ _mutex };
         _mapPeer.clear();
         _listReady.clear();
         _onRequest.reset();
@@ -72,7 +72,7 @@ namespace sw
             (void)_transport->pollIO( 0 );
         vector<ReadyRequest> listReady;
         {
-            ScopedLock<mutex> lock{ _mutex };
+            scoped_lock<mutex> lock{ _mutex };
             listReady.swap( _listReady );
             collectExpiredLocked( listReady );
         }
@@ -97,8 +97,8 @@ namespace sw
             failure._statusCode = HTTPConstant::kStatusServerError;
             (void)HTTPServerResponse::write( failure, bytes ); // 사용자 머리가 없어 늘 쓴다
         }
-        ScopedLock<mutex> lock{ _mutex };
-        const auto        peerIt = _mapPeer.find( ready._handle.getPacked() );
+        scoped_lock<mutex> lock{ _mutex };
+        const auto         peerIt = _mapPeer.find( ready._handle.getPacked() );
         if ( peerIt == _mapPeer.end() )
             return; // 그새 끊겼다
         const bool bWritten = IStreamTransport::isQueued( peerIt->second->_link->writePlain( *_transport.get(), bytes.data(), bytes.size() ) );
@@ -130,9 +130,9 @@ namespace sw
     {
         if ( origin != StreamOpenOrigin::Accepted )
             return;
-        ScopedLock<mutex> lock{ _mutex };
-        unique_ptr<Peer>  peer = make_unique<Peer>();
-        peer->_link            = StreamPeer::open( handle, _settings->_pTLSContext );
+        scoped_lock<mutex> lock{ _mutex };
+        unique_ptr<Peer>   peer = make_unique<Peer>();
+        peer->_link             = StreamPeer::open( handle, _settings->_pTLSContext );
         if ( peer->_link == nullptr )
         {
             _transport->close( handle, StreamCloseMode::Abort );
@@ -147,8 +147,8 @@ namespace sw
     {
         ReadyRequest ready;
         {
-            ScopedLock<mutex> lock{ _mutex };
-            const auto        peerIt = _mapPeer.find( handle.getPacked() );
+            scoped_lock<mutex> lock{ _mutex };
+            const auto         peerIt = _mapPeer.find( handle.getPacked() );
             if ( peerIt == _mapPeer.end() || peerIt->second->_bComplete == SW_TRUE )
                 return;
             Peer& peer = *peerIt->second;
@@ -187,7 +187,7 @@ namespace sw
 
     void HTTPServer::onStreamClosed( StreamConnectionHandle handle, StreamCloseReason /*reason*/ )
     {
-        ScopedLock<mutex> lock{ _mutex };
+        scoped_lock<mutex> lock{ _mutex };
         _mapPeer.erase( handle.getPacked() );
     }
 } // namespace sw

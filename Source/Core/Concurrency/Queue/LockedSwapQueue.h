@@ -4,9 +4,9 @@
  */
 #pragma once
 #include "Core/Base/Macros.h"
-#include "Core/Concurrency/ScopedLock.h"
 #include "Core/Concurrency/ThreadRole.h"
 #include "Core/Concurrency/mutex.h"
+#include "Core/Concurrency/scoped_lock.h"
 #include "Core/Container/vector.h"
 
 namespace sw
@@ -33,27 +33,27 @@ namespace sw
         void push( const T& item )
         {
             static_assert( kCapacity == kUnboundedQueueCapacity, "상한 큐는 tryPush 로 쌓는다" );
-            ScopedLock<mutex> lock{ _lock };
+            scoped_lock<mutex> lock{ _lock };
             _listPending.push_back( item );
         }
         void push( T&& item )
         {
             static_assert( kCapacity == kUnboundedQueueCapacity, "상한 큐는 tryPush 로 쌓는다" );
-            ScopedLock<mutex> lock{ _lock };
+            scoped_lock<mutex> lock{ _lock };
             _listPending.push_back( std::move( item ) );
         }
         /** @brief 여럿을 한 번의 잠금으로 쌓습니다(복사). */
         void pushRange( const vector<T>& listItem )
         {
             static_assert( kCapacity == kUnboundedQueueCapacity, "상한 큐는 tryPush 로 쌓는다" );
-            ScopedLock<mutex> lock{ _lock };
+            scoped_lock<mutex> lock{ _lock };
             _listPending.insert( _listPending.end(), listItem.begin(), listItem.end() );
         }
         /** @brief 용량이 남았으면 쌓고 true, 찼으면 쌓지 않고 false 입니다. */
         [[nodiscard]] bool tryPush( T&& item )
         {
             static_assert( kCapacity != kUnboundedQueueCapacity, "상한 없는 큐는 push 로 쌓는다" );
-            ScopedLock<mutex> lock{ _lock };
+            scoped_lock<mutex> lock{ _lock };
             if ( _listPending.size() >= kCapacity )
                 return false;
             _listPending.push_back( std::move( item ) );
@@ -62,7 +62,7 @@ namespace sw
         /** @brief 쌓는 쪽 저장소를 미리 잡습니다(프레임마다 할당하지 않게). */
         void reserve( size_t count )
         {
-            ScopedLock<mutex> lock{ _lock };
+            scoped_lock<mutex> lock{ _lock };
             _listPending.reserve( count );
         }
         /**
@@ -72,18 +72,18 @@ namespace sw
         bool takeAll( vector<T>& outList )
         {
             outList.clear();
-            ScopedLock<mutex> lock{ _lock };
+            scoped_lock<mutex> lock{ _lock };
             outList.swap( _listPending );
             return outList.empty() == false;
         }
         bool isEmpty() const
         {
-            ScopedLock<mutex> lock{ _lock };
+            scoped_lock<mutex> lock{ _lock };
             return _listPending.empty();
         }
         void clear()
         {
-            ScopedLock<mutex> lock{ _lock };
+            scoped_lock<mutex> lock{ _lock };
             _listPending.clear();
         }
 

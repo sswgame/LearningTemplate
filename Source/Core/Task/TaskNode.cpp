@@ -65,7 +65,7 @@ namespace sw
 
     TaskNodePool::~TaskNodePool()
     {
-        ScopedLock<mutex> lock{ _slabMutex };
+        scoped_lock<mutex> lock{ _slabMutex };
         for ( const MemoryBlock& slab : _listSlab )
         {
             TaskNode* pSlab = slab.getAs<TaskNode>();
@@ -83,7 +83,7 @@ namespace sw
         if ( _freeQueue.dequeue( pMemory ) == false || pMemory == nullptr )
         {
             {
-                ScopedLock<mutex> lock{ _slabMutex };
+                scoped_lock<mutex> lock{ _slabMutex };
                 if ( _listOverflowFree.empty() == false )
                 {
                     pMemory = _listOverflowFree.back();
@@ -101,14 +101,14 @@ namespace sw
                     pSlab[index]._refCount.store( 0, std::memory_order_relaxed ); // 자유 노드는 0 이다(`tryRetain` 이 이것으로 자유 노드를 거른다)
                 }
                 {
-                    ScopedLock<mutex> lock{ _slabMutex };
+                    scoped_lock<mutex> lock{ _slabMutex };
                     _listSlab.push_back( std::move( slab ) ); // pSlab 은 블록 주소라 이동해도 그대로다
                 }
                 for ( uint32 index = 1; index < kSlabSize; ++index )
                 {
                     if ( _freeQueue.enqueue( &pSlab[index] ) == false )
                     {
-                        ScopedLock<mutex> lock{ _slabMutex };
+                        scoped_lock<mutex> lock{ _slabMutex };
                         _listOverflowFree.push_back( &pSlab[index] );
                     }
                 }
@@ -148,7 +148,7 @@ namespace sw
         pNode->_name.assign( {} );
         if ( _freeQueue.enqueue( pNode ) == false )
         {
-            ScopedLock<mutex> lock{ _slabMutex };
+            scoped_lock<mutex> lock{ _slabMutex };
             _listOverflowFree.push_back( pNode );
         }
         releaseLiveReference(); // 자유 목록에 넣은 뒤에 내린다. 이것이 마지막이면 풀이 지워져 그 뒤로는 풀을 만질 수 없다
@@ -163,7 +163,7 @@ namespace sw
         string            name;
         vector<TaskNode*> listRejected; // 잡았다가 거른 노드. 잠금 밖에서 놓는다
         {
-            ScopedLock<mutex> lock{ _slabMutex };
+            scoped_lock<mutex> lock{ _slabMutex };
             for ( const MemoryBlock& slab : _listSlab )
             {
                 TaskNode* pSlab = slab.getAs<TaskNode>();
@@ -208,7 +208,7 @@ namespace sw
     {
         TaskGroup* pTaskGroup{ nullptr };
         {
-            ScopedLock<mutex> lock{ _taskGroupMutex };
+            scoped_lock<mutex> lock{ _taskGroupMutex };
             if ( _listTaskGroupFree.empty() == false )
             {
                 pTaskGroup = _listTaskGroupFree.back();
@@ -219,7 +219,7 @@ namespace sw
         {
             unique_ptr<TaskGroup> uniqueTaskGroup = make_unique<TaskGroup>();
             pTaskGroup                            = uniqueTaskGroup.get();
-            ScopedLock<mutex> lock{ _taskGroupMutex };
+            scoped_lock<mutex> lock{ _taskGroupMutex };
             _listTaskGroupAll.push_back( std::move( uniqueTaskGroup ) );
         }
         pTaskGroup->_join.reset();
@@ -232,7 +232,7 @@ namespace sw
     void TaskNodePool::freeTaskGroup( TaskGroup* pTaskGroup )
     {
         {
-            ScopedLock<mutex> lock{ _taskGroupMutex };
+            scoped_lock<mutex> lock{ _taskGroupMutex };
             _listTaskGroupFree.push_back( pTaskGroup );
         }
         releaseLiveReference();
@@ -244,7 +244,7 @@ namespace sw
         // 0 으로 덮으면 그 핸들이 나중에 놓을 때 이미 재사용된 태스크 그룹의 수를 내린다.
         vector<TaskGroup*> listPending;
         {
-            ScopedLock<mutex> lock{ _taskGroupMutex };
+            scoped_lock<mutex> lock{ _taskGroupMutex };
             for ( const unique_ptr<TaskGroup>& uniqueTaskGroup : _listTaskGroupAll )
             {
                 if ( uniqueTaskGroup != nullptr && uniqueTaskGroup->_join.getPending() > 0 )

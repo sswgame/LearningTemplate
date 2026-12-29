@@ -26,8 +26,8 @@
 #include "Core/Base/PassKey.h"
 #include "Core/Base/StdHeaders.h"
 #include "Core/Base/TypeAliases.h"
-#include "Core/Concurrency/ScopedLock.h"
-#include "Core/Concurrency/SpinLock.h"
+#include "Core/Concurrency/scoped_lock.h"
+#include "Core/Concurrency/spin_lock.h"
 #include "Core/Container/SlotHandle.h"
 #include "Core/Container/SlotHandleTable.h"
 #include "Core/Container/vector.h"
@@ -145,7 +145,7 @@ namespace sw
         /** @brief 질의 칸을 채운 @p job 을 줄에 세우고 표를 돌려줍니다(아무 스레드). 넘기기(`launch`)가 워커에 넘기고 그다음 `complete` 가 결과를 칸에 둡니다. */
         [[nodiscard]] Handle request( Job job )
         {
-            ScopedLock<SpinLock>    lock{ _lock };
+            scoped_lock<spin_lock>  lock{ _lock };
             const PathRequestHandle handle = _slotTable.insert( Slot{ std::move( job ), AsyncLoadState::Pending } );
             _listPending.push_back( handle );
             ++_ticketCount;
@@ -158,8 +158,8 @@ namespace sw
             SW_ASSERT( ticket._pQueue == nullptr || ticket._pQueue == this );
             if ( ticket._pQueue != this )
                 return AsyncLoadState::Idle;
-            ScopedLock<SpinLock> lock{ _lock };
-            const Slot*          pSlot = _slotTable.find( ticket._handle );
+            scoped_lock<spin_lock> lock{ _lock };
+            const Slot*            pSlot = _slotTable.find( ticket._handle );
             return pSlot != nullptr ? pSlot->_state : AsyncLoadState::Idle;
         }
 
@@ -173,8 +173,8 @@ namespace sw
                 return AsyncLoadState::Idle;
             AsyncLoadState state = AsyncLoadState::Idle;
             {
-                ScopedLock<SpinLock> lock{ _lock };
-                Slot* const          pSlot = _slotTable.find( inoutTicket._handle );
+                scoped_lock<spin_lock> lock{ _lock };
+                Slot* const            pSlot = _slotTable.find( inoutTicket._handle );
                 if ( pSlot != nullptr && pSlot->_state == AsyncLoadState::Pending )
                     return AsyncLoadState::Pending;
                 if ( pSlot != nullptr )
@@ -197,8 +197,8 @@ namespace sw
             if ( _listInFlightJob.empty() == false )
                 (void)complete(); // 수확하지 않고 다시 넘기는 자리 — 결과는 칸에 들고 증표는 여기서 쓸 데가 없다
             {
-                ScopedLock<SpinLock> lock{ _lock };
-                size_t               takenCount = 0;
+                scoped_lock<spin_lock> lock{ _lock };
+                size_t                 takenCount = 0;
                 for ( ; takenCount < _listPending.size() && _listInFlightHandle.size() < maxJobCount; ++takenCount )
                 {
                     // 줄에 선 뒤 취소했으면 칸의 세대가 올랐다 — 넘기지 않는다(상한에 세지 않는다).
@@ -255,7 +255,7 @@ namespace sw
             waitLaunchedTasks();
             if ( _listInFlightJob.empty() == false )
             {
-                ScopedLock<SpinLock> lock{ _lock };
+                scoped_lock<spin_lock> lock{ _lock };
                 for ( size_t jobIndex = 0; jobIndex < _listInFlightJob.size(); ++jobIndex )
                 {
                     Slot* const pSlot = _slotTable.find( _listInFlightHandle[jobIndex] );
@@ -275,7 +275,7 @@ namespace sw
         [[nodiscard]] IdleToken clear()
         {
             (void)complete(); // 아래에서 결과를 모두 버린다 — 증표는 이 함수가 새로 낸다
-            ScopedLock<SpinLock> lock{ _lock };
+            scoped_lock<spin_lock> lock{ _lock };
             _slotTable.clear(); // 세대는 이어 간다 — 옛 핸들이 새 요청을 가리키지 않는다
             _listPending.clear();
             return IdleToken{};
@@ -284,13 +284,13 @@ namespace sw
         /** @brief 줄에 선 · 구하는 중인 요청 수입니다(진단 · 감시 값). 비행 줄을 읽으므로 주인 스레드에서 부릅니다. */
         uint32 getPendingCount() const
         {
-            ScopedLock<SpinLock> lock{ _lock };
+            scoped_lock<spin_lock> lock{ _lock };
             return static_cast<uint32>( _listPending.size() + _listInFlightHandle.size() );
         }
         /** @brief 수확한 결과 수(누적, 진단)입니다. 취소해 버린 것은 세지 않습니다. */
         uint64 getCompletedCount() const
         {
-            ScopedLock<SpinLock> lock{ _lock };
+            scoped_lock<spin_lock> lock{ _lock };
             return _completedCount;
         }
 
@@ -298,7 +298,7 @@ namespace sw
         /** @brief 표가 놓일 때 부릅니다(아무 스레드). 칸이 아직 있으면 지우고(취소), 쥔 표 수를 줄입니다. */
         void releaseTicket( const PathRequestHandle& handle )
         {
-            ScopedLock<SpinLock> lock{ _lock };
+            scoped_lock<spin_lock> lock{ _lock };
             _slotTable.erase( handle );
             SW_ASSERT( _ticketCount > 0 );
             --_ticketCount;
@@ -347,7 +347,7 @@ namespace sw
         TSolver*                                                  _pSolver;
         uint64 _completedCount                                    SW_GUARDED_BY( _lock );
         uint64 _ticketCount                                       SW_GUARDED_BY( _lock ); ///< 쥐고 있는 표 수 — 줄이 사라질 때 0 이어야 한다
-        mutable SpinLock                                          _lock;
+        mutable spin_lock                                         _lock;
         TaskSubsystem*                                            _pLaunchedTaskManager; ///< 태스크를 넘긴 풀 — 기다릴 곳(넘긴 것이 없거나 인라인으로 풀었으면 nullptr)
     };
 } // namespace sw

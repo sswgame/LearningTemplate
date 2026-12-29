@@ -3,7 +3,7 @@
 #include "Engine/World/Object/GameObject/SpawnedChildRegistry.h"
 
 #include "Core/Algorithm/VectorUtil.h"
-#include "Core/Concurrency/ScopedLock.h"
+#include "Core/Concurrency/scoped_lock.h"
 
 #include "Engine/World/Object/Component/Component.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
@@ -23,9 +23,9 @@ namespace sw
     void SpawnedChildRegistry::record( GameObject& derived, ComponentHandle spawner, SpawnedChildKey key )
     {
         derived.setTransient( true );
-        ScopedLock<mutex> lock{ _mutex };
-        const auto        found    = _mapDerivedSpawn.find( derived.getObjectID() );
-        const bool        bIndexed = found != _mapDerivedSpawn.end() && found->second._spawner == spawner; // 같은 주인이 풀에서 다시 꺼냈다
+        scoped_lock<mutex> lock{ _mutex };
+        const auto         found    = _mapDerivedSpawn.find( derived.getObjectID() );
+        const bool         bIndexed = found != _mapDerivedSpawn.end() && found->second._spawner == spawner; // 같은 주인이 풀에서 다시 꺼냈다
         if ( found != _mapDerivedSpawn.end() && bIndexed == false )
             removeFromSpawnerLocked( found->second._spawner, derived.getObjectID() ); // 다른 주인이 꺼냈다 — 앞 주인의 목록에서 뺀다
         _mapDerivedSpawn[derived.getObjectID()] = SpawnedChildRecord{ derived.getHandle(), spawner, key };
@@ -41,7 +41,7 @@ namespace sw
     void SpawnedChildRegistry::collectAll( vector<SpawnedChildRecord>& outListRecord ) const
     {
         outListRecord.clear();
-        ScopedLock<mutex> lock{ _mutex };
+        scoped_lock<mutex> lock{ _mutex };
         for ( const auto& entry : _mapDerivedSpawn )
         {
             if ( findLiveSpawnedChild( entry.second ) == nullptr )
@@ -56,8 +56,8 @@ namespace sw
     {
         outListRecord.clear();
         {
-            ScopedLock<mutex> lock{ _mutex };
-            const auto        found = _mapSpawnerDerived.find( spawner.getComponentID() );
+            scoped_lock<mutex> lock{ _mutex };
+            const auto         found = _mapSpawnerDerived.find( spawner.getComponentID() );
             if ( found == _mapSpawnerDerived.end() )
                 return;
             for ( const uint64 objectID : found->second )
@@ -82,8 +82,8 @@ namespace sw
 
     bool SpawnedChildRegistry::hasStateOf( ComponentHandle spawner ) const
     {
-        ScopedLock<mutex> lock{ _mutex };
-        const auto        found = _mapSpawnerDerived.find( spawner.getComponentID() );
+        scoped_lock<mutex> lock{ _mutex };
+        const auto         found = _mapSpawnerDerived.find( spawner.getComponentID() );
         if ( found != _mapSpawnerDerived.end() && found->second.empty() == false )
             return true;
         return VectorUtil::containsBy<&RestoredState::_spawner>( _listRestored, spawner );
@@ -91,7 +91,7 @@ namespace sw
 
     void SpawnedChildRegistry::restoreStates( ComponentHandle spawner, vector<SpawnedChildState> listState )
     {
-        ScopedLock<mutex> lock{ _mutex };
+        scoped_lock<mutex> lock{ _mutex };
         VectorUtil::removeIf( _listRestored, [spawner]( const RestoredState& restored )
         { return restored._spawner == spawner; } );
         for ( SpawnedChildState& body : listState )
@@ -104,14 +104,14 @@ namespace sw
 
     bool SpawnedChildRegistry::hasRestoredState( ComponentHandle spawner, SpawnedChildKey key ) const
     {
-        ScopedLock<mutex> lock{ _mutex };
+        scoped_lock<mutex> lock{ _mutex };
         return ContainerUtil::containsIf( _listRestored, [spawner, key]( const RestoredState& restored )
         { return restored._spawner == spawner && restored._state._key == key; } );
     }
 
     void SpawnedChildRegistry::collectRestoredStates( ComponentHandle spawner, vector<SpawnedChildState>& outListState ) const
     {
-        ScopedLock<mutex> lock{ _mutex };
+        scoped_lock<mutex> lock{ _mutex };
         for ( const RestoredState& restored : _listRestored )
         {
             if ( restored._spawner == spawner )
@@ -121,8 +121,8 @@ namespace sw
 
     void SpawnedChildRegistry::takeMatchedStates( vector<MatchedState>& outListMatched )
     {
-        ScopedLock<mutex> lock{ _mutex };
-        size_t            keptCount = 0;
+        scoped_lock<mutex> lock{ _mutex };
+        size_t             keptCount = 0;
         for ( size_t index = 0; index < _listRestored.size(); ++index )
         {
             RestoredState& restored = _listRestored[index];
@@ -144,7 +144,7 @@ namespace sw
 
     void SpawnedChildRegistry::removeObjects( span<const uint64> listObjectID )
     {
-        ScopedLock<mutex> lock{ _mutex };
+        scoped_lock<mutex> lock{ _mutex };
         for ( const uint64 objectID : listObjectID )
         {
             const auto found = _mapDerivedSpawn.find( objectID );
@@ -167,7 +167,7 @@ namespace sw
 
     void SpawnedChildRegistry::clear()
     {
-        ScopedLock<mutex> lock{ _mutex };
+        scoped_lock<mutex> lock{ _mutex };
         _mapDerivedSpawn.clear();
         _mapSpawnerDerived.clear();
         _listRestored.clear(); // 읽은 몸 상태의 주인이 지워졌다 — 다음 복원이 새로 둔다

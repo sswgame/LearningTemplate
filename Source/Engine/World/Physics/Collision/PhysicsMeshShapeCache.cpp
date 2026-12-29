@@ -191,7 +191,7 @@ namespace sw
         const uint64            creationEpoch = FileUtil::getCreationEpoch();
         const CacheStatsHandle& stats         = PhysicsMeshShapeCacheInternal::getStats(); // 처음 부르면 로그를 쓸 수 있다 — 잠그기 전에 받는다
         {
-            ScopedLock<mutex>                                                                   lock{ _mutex };
+            scoped_lock<mutex>                                                                  lock{ _mutex };
             const unordered_map<string, shared_ptr<const PhysicsMeshShapeData>>::const_iterator found = _mapPathToData.find( key );
             if ( found != _mapPathToData.end() )
             {
@@ -217,10 +217,10 @@ namespace sw
             bool bFirstFailure = false;
             {
                 // 잠금 안에서는 기록만 하고 오류는 놓은 뒤에 남긴다(잠금은 잎 잠금, 결정 5-3).
-                ScopedLock<mutex> lock{ _mutex };
-                const auto        failedInserted = _mapFailedPathToEpoch.try_emplace( key, creationEpoch );
-                failedInserted.first->second     = creationEpoch; // 다시 읽어도 못 읽었다 — 새 횟수로 기억한다(오류는 처음 한 번만 남긴다)
-                bFirstFailure                    = failedInserted.second;
+                scoped_lock<mutex> lock{ _mutex };
+                const auto         failedInserted = _mapFailedPathToEpoch.try_emplace( key, creationEpoch );
+                failedInserted.first->second      = creationEpoch; // 다시 읽어도 못 읽었다 — 새 횟수로 기억한다(오류는 처음 한 번만 남긴다)
+                bFirstFailure                     = failedInserted.second;
             }
             if ( bFirstFailure )
                 SW_LOG_ERROR_ID( "PhysicsMeshShapeCache.PhysicsShapeMeshCould", "Physics shape mesh '%#' (section '%#') could not be loaded or has no triangle - the shape is not created", path, section.c_str() );
@@ -230,7 +230,7 @@ namespace sw
         shared_ptr<PhysicsMeshShapeData> loaded = make_shared<PhysicsMeshShapeData>();
         PhysicsMeshShapeCacheInternal::makeShapeData( span<const float3>{ listPosition.data(), listPosition.size() }, span<const uint32>{ listIndex.data(), listIndex.size() }, *loaded );
 
-        ScopedLock<mutex> lock{ _mutex };
+        scoped_lock<mutex> lock{ _mutex };
         (void)_mapFailedPathToEpoch.erase( key ); // 이제 읽혔다 — 앞서 못 읽은 기억은 버린다
         shared_ptr<const PhysicsMeshShapeData>& slot = _mapPathToData[key];
         if ( slot == nullptr )
@@ -264,7 +264,7 @@ namespace sw
     {
         // 표가 사라지면(서비스 범위가 닫힘) 계측의 항목 수에서 자기 몫을 뺀다 — 칸은 프로세스 끝까지 산다.
         const CacheStatsHandle& stats = PhysicsMeshShapeCacheInternal::getStats();
-        ScopedLock<mutex>       lock{ _mutex };
+        scoped_lock<mutex>      lock{ _mutex };
         stats.addItemCount( -static_cast<int64>( _mapPathToData.size() ) );
     }
 
@@ -272,7 +272,7 @@ namespace sw
     {
         // 메시가 다시 읽히면 기하를 버린다.
         const CacheStatsHandle& stats = PhysicsMeshShapeCacheInternal::getStats();
-        ScopedLock<mutex>       lock{ _mutex };
+        scoped_lock<mutex>      lock{ _mutex };
         stats.addItemCount( -static_cast<int64>( _mapPathToData.size() ) );
         _mapPathToData        = unordered_map<string, shared_ptr<const PhysicsMeshShapeData>>{};
         _mapFailedPathToEpoch = unordered_map<string, uint64>{};

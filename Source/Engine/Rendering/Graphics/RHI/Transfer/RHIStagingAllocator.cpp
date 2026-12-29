@@ -78,7 +78,7 @@ namespace sw
         SW_ASSERT( MathUtil::isPowerOfTwo( alignmentBytes ) );
         const uint64 slotCount = capacityBytes / alignmentBytes;
         SW_ASSERT( slotCount < SpanAllocator::kInvalidOffset );
-        ScopedLock<mutex> lock{ _mutex };
+        scoped_lock<mutex> lock{ _mutex };
         _slots.reset( static_cast<uint32>( slotCount ) );
         _capacityBytes      = slotCount * alignmentBytes;
         _alignmentBytes     = alignmentBytes;
@@ -92,7 +92,7 @@ namespace sw
 
     void RHIStagingAllocator::shutdown()
     {
-        ScopedLock<mutex> lock{ _mutex };
+        scoped_lock<mutex> lock{ _mutex };
         _slots.reset( 0 );
         _capacityBytes      = 0;
         _dedicatedMaxBytes  = 0;
@@ -106,9 +106,9 @@ namespace sw
     RHIStagingAllocateResult RHIStagingAllocator::allocate( uint64 sizeBytes, uint64 completedSerial, RHIStagingSpan& outSpan )
     {
         outSpan = RHIStagingSpan{};
-        ScopedLock<mutex> lock{ _mutex };
-        const bool        bDedicated = sizeBytes > _capacityBytes;
-        const bool        bTooLarge  = sizeBytes == 0 || ( bDedicated && sizeBytes > _dedicatedMaxBytes );
+        scoped_lock<mutex> lock{ _mutex };
+        const bool         bDedicated = sizeBytes > _capacityBytes;
+        const bool         bTooLarge  = sizeBytes == 0 || ( bDedicated && sizeBytes > _dedicatedMaxBytes );
         if ( bTooLarge )
             return RHIStagingAllocateResult::TooLarge;
 
@@ -152,7 +152,7 @@ namespace sw
     {
         SW_ASSERT( serial != 0 );
         SW_ASSERT( span._pAllocator == this && span._sizeBytes != 0 );
-        ScopedLock<mutex> lock{ _mutex };
+        scoped_lock<mutex> lock{ _mutex };
         if ( isCurrentLocked( span ) == false )
         {
             span.release();
@@ -174,7 +174,7 @@ namespace sw
     void RHIStagingAllocator::free( RHIStagingSpan&& span )
     {
         SW_ASSERT( span._pAllocator == this && span._sizeBytes != 0 );
-        ScopedLock<mutex> lock{ _mutex };
+        scoped_lock<mutex> lock{ _mutex };
         if ( isCurrentLocked( span ) == false )
         {
             span.release();
@@ -198,25 +198,25 @@ namespace sw
 
     void RHIStagingAllocator::freeCompleted( uint64 completedSerial )
     {
-        ScopedLock<mutex> lock{ _mutex };
+        scoped_lock<mutex> lock{ _mutex };
         freeCompletedLocked( completedSerial );
     }
 
     uint64 RHIStagingAllocator::getCapacityBytes() const
     {
-        ScopedLock<mutex> lock{ _mutex };
+        scoped_lock<mutex> lock{ _mutex };
         return _capacityBytes;
     }
 
     uint64 RHIStagingAllocator::getDedicatedMaxBytes() const
     {
-        ScopedLock<mutex> lock{ _mutex };
+        scoped_lock<mutex> lock{ _mutex };
         return _dedicatedMaxBytes;
     }
 
     bool RHIStagingAllocator::hasLiveDedicated() const
     {
-        ScopedLock<mutex> lock{ _mutex };
+        scoped_lock<mutex> lock{ _mutex };
         return _dedicatedSizeBytes != 0;
     }
 

@@ -8,8 +8,8 @@ namespace sw
 {
     void RHIConstantBufferMirror::remove( RHIBufferHandle buffer )
     {
-        Shard&            shard = getShard( buffer );
-        ScopedLock<mutex> lock{ shard._mutex };
+        Shard&             shard = getShard( buffer );
+        scoped_lock<mutex> lock{ shard._mutex };
         removeKeys( shard, buffer );
     }
 
@@ -17,7 +17,7 @@ namespace sw
     {
         for ( Shard& shard : _arrShard )
         {
-            ScopedLock<mutex> lock{ shard._mutex };
+            scoped_lock<mutex> lock{ shard._mutex };
             shard._mapPendingWrite.clear();
             shard._listFilledScratch.clear();
         }

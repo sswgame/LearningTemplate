@@ -361,7 +361,7 @@ namespace sw
 #if !defined( SW_SHIPPING )
     void VulkanPlacementLog::onFrameBeginInternal( uint64 frameSerial )
     {
-        ScopedLock<mutex> lock{ _mutex };
+        scoped_lock<mutex> lock{ _mutex };
         _currentFrame = frameSerial;
     }
 
@@ -375,7 +375,7 @@ namespace sw
         added._size   = info.size;
         added._pName  = pName;
         const ScopedDeferredLog deferredLog;
-        ScopedLock<mutex>       lock{ _mutex };
+        scoped_lock<mutex>      lock{ _mutex };
         added._createdFrame = _currentFrame;
         LiveBlock& block    = _mapLive[added._memory];
         // 산 구간이 서로 겹치지 않으면 새 구간과 겹칠 수 있는 것은 오프셋 순의 앞뒤 이웃 둘뿐이다.
@@ -401,8 +401,8 @@ namespace sw
             return;
         VmaAllocationInfo info{};
         vmaGetAllocationInfo( allocator, allocation._allocation, &info );
-        ScopedLock<mutex> lock{ _mutex };
-        const auto        blockIt = _mapLive.find( info.deviceMemory );
+        scoped_lock<mutex> lock{ _mutex };
+        const auto         blockIt = _mapLive.find( info.deviceMemory );
         if ( blockIt == _mapLive.end() )
             return;
         LiveBlock& block = blockIt->second;
@@ -432,7 +432,7 @@ namespace sw
         own._offset = info.offset;
         own._size   = info.size;
         const ScopedDeferredLog deferredLog;
-        ScopedLock<mutex>       lock{ _mutex };
+        scoped_lock<mutex>      lock{ _mutex };
         const auto              blockIt = _mapLive.find( own._memory ); // 겹침은 같은 메모리 블록 안에서만 일어난다
         if ( blockIt != _mapLive.end() )
         {

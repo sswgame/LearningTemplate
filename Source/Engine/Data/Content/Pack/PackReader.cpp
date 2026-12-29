@@ -110,7 +110,7 @@ namespace sw
 
         void release()
         {
-            ScopedLock<shared_mutex> lock{ _mutex };
+            scoped_lock<shared_mutex> lock{ _mutex };
             _pProvider = nullptr;
         }
     };
@@ -150,7 +150,7 @@ namespace sw
         , _pDigestSlot{}
     {
         // 새 객체의 잠금도 잡는다 — 아직 아무도 보지 않지만, 그래야 넘겨받는 칸이 `_fileMutex` 아래라는 선언과 맞는다.
-        ScopedLockPair<mutex> lock{ _fileMutex, other._fileMutex };
+        scoped_lock lock{ _fileMutex, other._fileMutex };
         takeFromLocked( other );
     }
 
@@ -158,7 +158,7 @@ namespace sw
     {
         if ( this != &other )
         {
-            ScopedLockPair<mutex> lock{ _fileMutex, other._fileMutex };
+            scoped_lock lock{ _fileMutex, other._fileMutex };
             closeLocked();
             takeFromLocked( other );
         }
@@ -186,7 +186,7 @@ namespace sw
     {
         // 잠금은 잎이다 — 오류 · 안내 로그는 잠금을 놓은 뒤에 쓴다(실패 경로는 먼저 닫고 놓고, 콘텐츠 소스가 남기는 줄은 미룬다).
         const ScopedDeferredLog deferredLog;
-        UniqueLock<mutex>       lock{ _fileMutex };
+        unique_lock<mutex>      lock{ _fileMutex };
         closeLocked();
 
         if ( packFilePath.empty() )
@@ -291,7 +291,7 @@ namespace sw
     void PackReader::close()
     {
         // 읽기 함수들은 `_fileMutex` 를 쥐고 상태를 읽는다 — 닫기도 같은 잠금 아래에서 지운다(관리자의 내리기는 다른 스레드의 읽기와 겹친다).
-        ScopedLock<mutex> lock{ _fileMutex };
+        scoped_lock<mutex> lock{ _fileMutex };
         closeLocked();
     }
 
@@ -312,7 +312,7 @@ namespace sw
 
     void PackReader::releaseDigestProvider()
     {
-        ScopedLock<mutex> lock{ _fileMutex };
+        scoped_lock<mutex> lock{ _fileMutex };
         if ( _pDigestSlot != nullptr )
             _pDigestSlot->release();
     }
@@ -335,7 +335,7 @@ namespace sw
 
     bool PackReader::hasFile( uint64 pathHash ) const
     {
-        ScopedLock<mutex> lock{ _fileMutex };
+        scoped_lock<mutex> lock{ _fileMutex };
         return findEntryIndex( pathHash ).has_value();
     }
 
@@ -351,7 +351,7 @@ namespace sw
 
     bool PackReader::tryGetFileEntry( uint64 pathHash, PackFileEntry& outEntry ) const
     {
-        ScopedLock<mutex>          lock{ _fileMutex };
+        scoped_lock<mutex>         lock{ _fileMutex };
         const optional<EntryIndex> entryIndex = findEntryIndex( pathHash );
         if ( entryIndex.has_value() == false )
             return false;
@@ -373,7 +373,7 @@ namespace sw
 
     void PackReader::collectAllEntryPaths( vector<string>& outListPath ) const
     {
-        ScopedLock<mutex> lock{ _fileMutex };
+        scoped_lock<mutex> lock{ _fileMutex };
         for ( EntryIndex entryIndex = 0; entryIndex < _listEntry.size(); ++entryIndex )
         {
             outListPath.emplace_back( getEntryPath( entryIndex ) );
@@ -382,7 +382,7 @@ namespace sw
 
     void PackReader::collectPathHashes( vector<uint64>& outListPathHash ) const
     {
-        ScopedLock<mutex> lock{ _fileMutex };
+        scoped_lock<mutex> lock{ _fileMutex };
         for ( const PackFileEntryOnDisk& entry : _listEntry )
         {
             outListPathHash.push_back( entry._pathHash );
@@ -392,10 +392,10 @@ namespace sw
     void PackReader::collectFolderEntries( string_view folder, vector<string>& outListPath ) const
     {
         // 폴더 색인(`populateFolderIndex`)에서 그 폴더의 항목만 읽는다 — 팩 전체를 잠금 안에서 훑지 않는다. 경로 해시는 대소문자를 무시하므로 폴더 비교도 그렇다.
-        const uint64      folderHash = makePathHash( folder );
-        ScopedLock<mutex> lock{ _fileMutex };
-        const auto        range = std::equal_range( _listFolderEntry.begin(), _listFolderEntry.end(), FolderEntry{ folderHash, 0 },
-                                                    []( const FolderEntry& left, const FolderEntry& right )
+        const uint64       folderHash = makePathHash( folder );
+        scoped_lock<mutex> lock{ _fileMutex };
+        const auto         range = std::equal_range( _listFolderEntry.begin(), _listFolderEntry.end(), FolderEntry{ folderHash, 0 },
+                                                     []( const FolderEntry& left, const FolderEntry& right )
         { return left._folderHash < right._folderHash; } );
         for ( auto it = range.first; it != range.second; ++it )
         {
@@ -423,7 +423,7 @@ namespace sw
 
     optional<uint64> PackReader::findFileSize( uint64 pathHash ) const
     {
-        ScopedLock<mutex>          lock{ _fileMutex };
+        scoped_lock<mutex>         lock{ _fileMutex };
         const optional<EntryIndex> entryIndex = findEntryIndex( pathHash );
         if ( entryIndex.has_value() == false )
             return nullopt;
@@ -432,7 +432,7 @@ namespace sw
 
     ReadResult PackReader::makeReadPlan( uint64 pathHash, ByteRange range, PackReadPlan& outPlan, AsyncFileHandle& outFile ) const
     {
-        ScopedLock<mutex> lock{ _fileMutex };
+        scoped_lock<mutex> lock{ _fileMutex };
         if ( _file.isValid() == false )
             return ReadResult::Missing;
         const optional<EntryIndex> entryIndex = findEntryIndex( pathHash );
@@ -528,8 +528,8 @@ namespace sw
                 bool       bRetired = false;
                 bool       bHashed  = false;
                 {
-                    const DigestProviderSlot&      slot = *plan._pDigestSlot;
-                    ScopedSharedLock<shared_mutex> providerLock{ slot._mutex };
+                    const DigestProviderSlot& slot = *plan._pDigestSlot;
+                    shared_lock<shared_mutex> providerLock{ slot._mutex };
                     bRetired = slot._pProvider == nullptr;
                     bHashed  = bRetired == false && slot._pProvider->tryComputeSHA256( pStored, static_cast<int32>( storedSize ), actualDigest._arrByte );
                 }
@@ -652,37 +652,37 @@ namespace sw
 
     PackHeader PackReader::getHeader() const
     {
-        ScopedLock<mutex> lock{ _fileMutex };
+        scoped_lock<mutex> lock{ _fileMutex };
         return _header;
     }
 
     uint32 PackReader::getDLCAppID() const
     {
-        ScopedLock<mutex> lock{ _fileMutex };
+        scoped_lock<mutex> lock{ _fileMutex };
         return _header._dlcAppID;
     }
 
     uint32 PackReader::getFileCount() const
     {
-        ScopedLock<mutex> lock{ _fileMutex };
+        scoped_lock<mutex> lock{ _fileMutex };
         return _header._fileCount;
     }
 
     DiskPath PackReader::getPackPath() const
     {
-        ScopedLock<mutex> lock{ _fileMutex };
+        scoped_lock<mutex> lock{ _fileMutex };
         return _packFilePath;
     }
 
     bool PackReader::isPackPath( const DiskPath& packFilePath ) const
     {
-        ScopedLock<mutex> lock{ _fileMutex };
+        scoped_lock<mutex> lock{ _fileMutex };
         return _packFilePath.isSamePath( packFilePath );
     }
 
     string PackReader::getMountDomain() const
     {
-        ScopedLock<mutex> lock{ _fileMutex };
+        scoped_lock<mutex> lock{ _fileMutex };
         return _mountDomain;
     }
 

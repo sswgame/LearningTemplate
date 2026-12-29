@@ -165,7 +165,7 @@ namespace sw
     }
 
     template <typename TDimension>
-    SpinLock& RigidBodyMotion<TDimension>::getCommandLock() const
+    spin_lock& RigidBodyMotion<TDimension>::getCommandLock() const
     {
         return _pPosePage->_arrCommandLock[getPoseIndex()];
     }
@@ -442,7 +442,7 @@ namespace sw
         const PhysicsBodyHandle body  = _pPosePage->_arrBody[index];
         Vector                  force{};
         {
-            ScopedLock<SpinLock> lock{ _pPosePage->_arrCommandLock[index] };
+            scoped_lock<spin_lock> lock{ _pPosePage->_arrCommandLock[index] };
             force = _pPosePage->_arrCommand[index]._force;
         }
         if ( pExtraForce != nullptr )

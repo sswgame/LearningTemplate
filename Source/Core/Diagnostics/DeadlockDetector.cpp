@@ -63,7 +63,7 @@ namespace sw
         _lockObserverRegistration.reset();
         {
             // 꺼진 탐지기는 표를 쥘 까닭이 없다 — 저장소까지 놓는다(케이스 밖에 사는 테스트 탐지기의 표가 종료 누수 보고에 찍혔다).
-            ScopedLock<mutex> lock{ _mutex };
+            scoped_lock<mutex> lock{ _mutex };
             _mapThreadState = unordered_map<thread::id, ThreadState>{};
             _mapLockOwner   = unordered_map<void*, LockOwners>{};
         }
@@ -81,7 +81,7 @@ namespace sw
         CallStack  currentStack;
         CallStackCapture::capture( currentStack, 3 );
 
-        ScopedLock<mutex> lock{ _mutex };
+        scoped_lock<mutex> lock{ _mutex };
 
         ThreadState& state      = _mapThreadState[tid];
         state._threadID         = tid;
@@ -104,8 +104,8 @@ namespace sw
 
         const thread::id tid = ThreadUtil::getCurrentThreadID();
 
-        ScopedLock<sw::mutex> lock{ _mutex };
-        ThreadState&          state = _mapThreadState[tid];
+        scoped_lock<sw::mutex> lock{ _mutex };
+        ThreadState&           state = _mapThreadState[tid];
 
         // `lock()` 은 바로 앞에서 recordLockAttempt 로 이 락을 기다린다고 적어 두므로, 그때 캡처한 스택이 곧 획득 지점의
         // 스택이다. 그래서 다시 캡처하지 않는다. 하지만 `try_lock()` 에는 그 단계가 없다(기다리지 않으니 사이클 검사를 할
@@ -141,8 +141,8 @@ namespace sw
 
         thread::id tid = ThreadUtil::getCurrentThreadID();
 
-        ScopedLock<mutex> lock{ _mutex };
-        const auto        stateIt = _mapThreadState.find( tid );
+        scoped_lock<mutex> lock{ _mutex };
+        const auto         stateIt = _mapThreadState.find( tid );
         if ( stateIt != _mapThreadState.end() )
         {
             ThreadState& state = stateIt->second;

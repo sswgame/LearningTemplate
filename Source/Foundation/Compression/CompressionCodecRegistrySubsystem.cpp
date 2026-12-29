@@ -71,7 +71,7 @@ namespace sw
 
         uint64 id{ 0 };
         {
-            ScopedLock<mutex> lock{ _mutex };
+            scoped_lock<mutex> lock{ _mutex };
             id              = _ownerIDAllocator.allocate();
             _mapCodec[type] = CodecEntry{ shared_ptr<ICompressionCodec>( std::move( codec ) ), id }; // 교체 — 옛 구독은 이제 아무것도 거두지 않는다
         }
@@ -80,7 +80,7 @@ namespace sw
 
     void CompressionCodecRegistrySubsystem::releaseSubscription( uint64 id )
     {
-        ScopedLock<mutex> lock{ _mutex };
+        scoped_lock<mutex> lock{ _mutex };
         for ( auto it = _mapCodec.begin(); it != _mapCodec.end(); ++it )
         {
             if ( it->second._ownerID != id )
@@ -92,8 +92,8 @@ namespace sw
 
     shared_ptr<ICompressionCodec> CompressionCodecRegistrySubsystem::getCodec( CompressionCodecType type ) const
     {
-        ScopedLock<mutex> lock{ _mutex };
-        const auto        iter = _mapCodec.find( type );
+        scoped_lock<mutex> lock{ _mutex };
+        const auto         iter = _mapCodec.find( type );
         if ( iter != _mapCodec.end() )
             return iter->second._pCodec;
 

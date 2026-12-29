@@ -382,7 +382,7 @@ namespace sw::editor
         }
         uint32 slotCount{ 0 };
         {
-            ScopedLock<mutex> lock{ impl._textureMutex };
+            scoped_lock<mutex> lock{ impl._textureMutex };
             impl._listTextureOp.clear(); // 적용하지 않은 연산 — 만들 칸은 아래에서 모두 비운다
             slotCount = static_cast<uint32>( impl._listTextureSlot.size() );
         }
@@ -392,7 +392,7 @@ namespace sw::editor
             impl.freeSlot( *impl._pDevice, slotIndex ); // GPU 가 비었다 — 바로 놓는다
         }
         {
-            ScopedLock<mutex> lock{ impl._textureMutex };
+            scoped_lock<mutex> lock{ impl._textureMutex };
             impl._listTextureSlot.clear();
             impl._freeSlot.clear();
         }
@@ -428,7 +428,7 @@ namespace sw::editor
         {
             SW_EDITOR_PROFILE_SCOPE( "RT.Editor.textureOps" ); // 만들기의 올리기 대기(`uploadTexture2DAndWait`)까지 잰다
             {
-                ScopedLock<mutex> lock{ impl._textureMutex };
+                scoped_lock<mutex> lock{ impl._textureMutex };
                 impl._listApplyingOp.swap( impl._listTextureOp );
             }
             for ( size_t index = 0; index < impl._listApplyingOp.size(); ++index )
@@ -436,7 +436,7 @@ namespace sw::editor
                 if ( impl.applyTextureOp( device, impl._listApplyingOp[index] ) )
                     continue;
                 // 스테이징이 찼다 — 남은 연산은 낸 순서를 지켜 다음 프레임에 다시 낸다(같은 칸의 갱신 · 파괴가 앞지르지 않게). 그사이 UI 스레드가 낸 것은 그 뒤다.
-                ScopedLock<mutex> lock{ impl._textureMutex };
+                scoped_lock<mutex> lock{ impl._textureMutex };
                 impl._listTextureOp.insert( impl._listTextureOp.begin(), std::make_move_iterator( impl._listApplyingOp.begin() + static_cast<ptrdiff_t>( index ) ),
                                             std::make_move_iterator( impl._listApplyingOp.end() ) );
                 break;
@@ -449,7 +449,7 @@ namespace sw::editor
         {
             SW_EDITOR_PROFILE_SCOPE( "RT.Editor.textureSlots" );
             const ScopedDeferredLog deferredLog;
-            ScopedLock<mutex>       lock{ impl._textureMutex };
+            scoped_lock<mutex>      lock{ impl._textureMutex };
             impl._listFrameTexture.resize( impl._listTextureSlot.size() );
             for ( size_t slotIndex = 0; slotIndex < impl._listTextureSlot.size(); ++slotIndex )
             {
@@ -646,8 +646,8 @@ namespace sw::editor
         Impl& impl = *_impl;
         if ( texture == nullptr )
             return nullptr;
-        ScopedLock<mutex> lock{ impl._textureMutex };
-        const uint32      slotIndex                         = impl.allocateSlot( texture, false );
+        scoped_lock<mutex> lock{ impl._textureMutex };
+        const uint32       slotIndex                        = impl.allocateSlot( texture, false );
         impl._listTextureSlot[slotIndex]._renderTargetSpace = renderTargetSpace;
         return reinterpret_cast<void*>( static_cast<uintptr_t>( ImGuiRendererInternal::makeTextureID( slotIndex ) ) );
     }
@@ -688,7 +688,7 @@ namespace sw::editor
     {
         TextureSlot slot{};
         {
-            ScopedLock<mutex> lock{ _textureMutex };
+            scoped_lock<mutex> lock{ _textureMutex };
             if ( slotIndex >= _listTextureSlot.size() || _listTextureSlot[slotIndex]._bInUse == false )
                 return;
             slot                        = std::move( _listTextureSlot[slotIndex] );
@@ -726,7 +726,7 @@ namespace sw::editor
                 {
                     op._type = Impl::TextureOp::Type::Destroy;
                     op._slot = slotIndex;
-                    ScopedLock<mutex> lock{ impl._textureMutex };
+                    scoped_lock<mutex> lock{ impl._textureMutex };
                     impl._listTextureOp.push_back( std::move( op ) );
                 }
                 texture.SetTexID( ImTextureID_Invalid );
@@ -740,7 +740,7 @@ namespace sw::editor
                 op._width  = static_cast<uint32>( texture.Width );
                 op._height = static_cast<uint32>( texture.Height );
                 Internal::copyRegion( texture, 0, 0, op._width, op._height, op._listByte );
-                ScopedLock<mutex> lock{ impl._textureMutex };
+                scoped_lock<mutex> lock{ impl._textureMutex };
                 op._slot = impl.allocateSlot( nullptr, true ); // 텍스처는 렌더 스레드가 만들어 칸에 넣는다 — 그때까지 이 ID 의 그리기는 건너뛴다
                 texture.SetTexID( Internal::makeTextureID( op._slot ) );
                 impl._listTextureOp.push_back( std::move( op ) );
@@ -756,7 +756,7 @@ namespace sw::editor
                 op._width                 = rect.w;
                 op._height                = rect.h;
                 Internal::copyRegion( texture, op._x, op._y, op._width, op._height, op._listByte );
-                ScopedLock<mutex> lock{ impl._textureMutex };
+                scoped_lock<mutex> lock{ impl._textureMutex };
                 impl._listTextureOp.push_back( std::move( op ) );
             }
             texture.SetStatus( ImTextureStatus_OK );
@@ -791,16 +791,16 @@ namespace sw::editor
                 created.release( &device );
                 return true; // 칸은 텍스처 없이 남는다 — 그 ID 의 그리기는 건너뛰고, ImGui 가 파괴를 내면 비운다
             }
-            ScopedLock<mutex> lock{ _textureMutex };
-            TextureSlot&      slot = _listTextureSlot[op._slot];
-            slot._ownedTexture     = std::move( created );
-            slot._texture          = slot._ownedTexture._texture;
-            slot._srv              = slot._ownedTexture._srv;
+            scoped_lock<mutex> lock{ _textureMutex };
+            TextureSlot&       slot = _listTextureSlot[op._slot];
+            slot._ownedTexture      = std::move( created );
+            slot._texture           = slot._ownedTexture._texture;
+            slot._srv               = slot._ownedTexture._srv;
             return true;
         }
         RHITextureHandle handle{ 0 };
         {
-            ScopedLock<mutex> lock{ _textureMutex };
+            scoped_lock<mutex> lock{ _textureMutex };
             handle = op._slot < _listTextureSlot.size() ? _listTextureSlot[op._slot]._texture : nullptr;
         }
         RHITextureRegionUploadDesc region{};

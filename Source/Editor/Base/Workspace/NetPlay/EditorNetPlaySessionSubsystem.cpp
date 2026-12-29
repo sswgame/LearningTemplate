@@ -325,7 +325,7 @@ namespace sw::editor
         while ( pChild->_process.readOutputLine( line ) )
         {
             {
-                ScopedLock<mutex> lock{ pChild->_mutex };
+                scoped_lock<mutex> lock{ pChild->_mutex };
                 pChild->_listPendingLine.push_back( line );
             }
             pChild->_pActivity->notifyAll();
@@ -340,7 +340,7 @@ namespace sw::editor
         }
         // 기다리지 못한 자식은 종료 코드가 없다 — 숫자로 꾸미지 않고 그 까닭을 출력 줄로 남겨 패널 · 끝 로그가 보이게 한다.
         {
-            ScopedLock<mutex>                        lock{ pChild->_mutex };
+            scoped_lock<mutex>                       lock{ pChild->_mutex };
             StringBuilder<constant::buffer::kMax512> lineBuilder;
             lineBuilder.appendFormat( "[net play] could not wait for the process: %#", waited.error() );
             pChild->_listPendingLine.push_back( lineBuilder.toString() );
@@ -618,7 +618,7 @@ namespace sw::editor
             child._status._exitCode = child._exitCode.load(); // 2(기다리지 못함) · 0(돈다)은 종료 코드가 없다
         vector<string> listLine;
         {
-            ScopedLock<mutex> lock{ child._mutex };
+            scoped_lock<mutex> lock{ child._mutex };
             listLine.swap( child._listPendingLine );
         }
         for ( string& line : listLine )

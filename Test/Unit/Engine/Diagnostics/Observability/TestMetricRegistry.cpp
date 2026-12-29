@@ -1,7 +1,7 @@
 // 지표 레지스트리 — 같은 시리즈 한 포인터, 모양이 다른 재등록 거절, 텍스트 형식(HELP · TYPE · 라벨 이스케이프 · 누적 칸 · +Inf), 동시 증가, NaN 버리기.
 #include "pch.h"
 
-#include "Core/Concurrency/ScopedLock.h"
+#include "Core/Concurrency/scoped_lock.h"
 #include "Core/Concurrency/thread.h"
 
 #include "Engine/Diagnostics/Observability/MetricRegistry.h"
@@ -26,7 +26,7 @@ namespace
 
         static int32 getSeriesCount( const MetricRegistry& self )
         {
-            ScopedLock<mutex> lock{ const_cast<mutex&>( test::ReflectedFieldRead::readReference<mutex>( self, kMutexField ) ) };
+            scoped_lock<mutex> lock{ const_cast<mutex&>( test::ReflectedFieldRead::readReference<mutex>( self, kMutexField ) ) };
             int32             seriesCount = 0;
             for ( const unique_ptr<MetricRegistry::Family>& family : test::ReflectedFieldRead::readReference<vector<unique_ptr<MetricRegistry::Family>>>( self, kListFamilyField ) )
             {

@@ -340,13 +340,13 @@ namespace sw
 
     bool TransientAttachmentPool::markCleared( const hashed_string& key )
     {
-        ScopedLock<mutex> lock{ _clearedMutex };
+        scoped_lock<mutex> lock{ _clearedMutex };
         return VectorUtil::addUnique( _listClearedThisFrame, key );
     }
 
     void TransientAttachmentPool::resetCleared()
     {
-        ScopedLock<mutex> lock{ _clearedMutex };
+        scoped_lock<mutex> lock{ _clearedMutex };
         _listClearedThisFrame.clear();
     }
 } // namespace sw
