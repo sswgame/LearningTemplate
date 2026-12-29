@@ -45,7 +45,7 @@
 
 폴더별 층 번호와 하는 일의 정본은 `Config/Build/Layers/` 의 `CoreLayers.toml` · `EngineLayers.toml` · `GameFrameworkLayers.toml` · `EditorLayers.toml`(키마다 주석)이다. 숫자가 큰 쪽이 위다.
 
-- 층 격자(`Scripts/common/LayerGrid.toml`, 0 절의 두 축)는 타깃 사이의 상한이다. 높이나 종류가 더 높은 칸을 include 하면 린트 `layers`(grid 갈래)가 멈추고, 지금 어긋남은 기준선 `LayersBaseline.json` 에 있다(고치면 `--ratchet`).
+- 층 격자(`Scripts/common/LayerGrid.toml`, 0 절의 두 축)는 타깃 사이의 상한이다. 높이나 종류가 더 높은 칸을 include 하면 린트 `layers`(grid 갈래)가 멈추고, 지금 어긋남은 기준선 `LayersBaseline.json` 에 있다(고치면 `--ratchet`). 타깃 가드는 위 칸을 격자에서 읽으므로 `TargetLayers.toml` 에는 격자보다 엄한 줄만 적는다.
 - 같은 층끼리 include 하면 린트 `layers` 가 멈춘다. 층 안 순환이 남은 층은 `EngineLayers.toml` `[sameLayerCycle]` 에 까닭과 끊을 곳이 있다.
 
 `Engine` 최상위 폴더는 성격별 분류만 두고 기능 폴더는 그 아래에 둔다. `Dev/Engine` · `Test/Unit/Engine` 도 같은 모양이고, 그 최상위의 구성 폴더(`Client/`) 안도 분류 이름을 쓴다. 분류 밖 최상위 폴더와 `X/` 곁의 `XCore/` · `XNotify/` 는 린트 `folder-layout` 이 막는다. 분류와 분류마다 담는 것은 `Scripts/lint/tables/FolderLayout.json` 의 `_engineCategories`(분류 → 담는 것) 한 곳에 적는다(분류를 늘리면 그 표에 한 줄).

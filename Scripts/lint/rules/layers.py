@@ -21,7 +21,8 @@ from common.git import run_git
 from common.include_graph import QUOTED_INCLUDE
 from common.layer_rules import (EDITOR_ROOT_LAYER, GRID_FILE, LayerGrid, MODULE_TYPES, TARGET_FOLDER_FILE, TARGET_LAYERS_FILE, collect_header_owners, extract_includes,
                                 extract_manifest, find_layer_key, find_runtime_dev_roots, find_target_problems, get_layer_table_path, make_grid, make_manifest,
-                                read_layer_boundary_rules, read_layer_table, read_target_rules)
+                                read_guard_rules, read_layer_boundary_rules, read_layer_grid, read_layer_table,
+                                read_target_rules)
 from common.module_manifest import MANIFEST_SUFFIX, ModuleManifest, add_game_kit_dependencies
 from common.project_constants import CPP_HEADER_SUFFIXES, CPP_LAYERED_SUFFIXES, CPP_TEXT_SUFFIXES, DEV_FOLDERS_FILE
 from common.project_paths import SKIP_THIRD_PARTY, SOURCE_ROOT, to_source_form
@@ -243,7 +244,7 @@ class UpwardNamePart(RulePart):
             return []
         table_path = self.root / TARGET_LAYERS_FILE
         table = require_config(table_path)
-        map_rule = require_value(table, "guard", dict, table_path)
+        map_rule = read_guard_rules(table, table_path, self.root)
         map_guard = {target: map_rule[guard] for target, guard in NAME_GUARDS.items()}
         map_rule_allow = require_value(table, "allow", dict, table_path)
         map_allow = {target: map_rule_allow.get(guard, []) for target, guard in NAME_GUARDS.items()}
@@ -307,8 +308,7 @@ class LayerGridPart(RulePart):
 
     @functools.cached_property
     def grid(self) -> LayerGrid:
-        path = self.root / GRID_FILE
-        return make_grid(require_config(path), self.dev_folders, path)
+        return read_layer_grid(self.root)
 
     def inspect(self, file: SourceFile) -> list[str]:
         return QUOTED_INCLUDE.findall(file.text)
