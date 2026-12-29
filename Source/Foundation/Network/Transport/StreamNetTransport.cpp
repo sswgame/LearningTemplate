@@ -6,6 +6,7 @@
 #include "Core/Concurrency/ScopedLock.h"
 
 #include "Foundation/Network/NetProtocol.h"
+#include "Foundation/Network/StreamParseResult.h"
 
 namespace sw
 {
