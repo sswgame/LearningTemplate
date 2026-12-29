@@ -7,7 +7,8 @@
 #include "Core/Math/OrientationUtil.h"
 #include "Core/Math/Ray.h"
 
-#include "Engine/Animation/Component/SkeletalMeshComponent.h"
+#include "Engine/Animation/Component/SkeletalAnimatorComponent.h"
+#include "Engine/Rendering/Visual/Component/MeshComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.inl"
 #include "Engine/World/Object/GameObject/GameObjectManagerResolve.inl"
@@ -21,11 +22,30 @@
 #include "Game/Framework/Runtime/Character/Combat/TargetFilter.h"
 #include "Game/Framework/Runtime/Character/Control/Pawn/PawnComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Gimmick/GimmickUtil.h"
+#include "Game/Samples/Hub/Shooter3D/ShooterAnimationParameter.h"
+#include "Game/Samples/Hub/Shooter3D/ShooterEffectComponent.h"
 
 namespace sw
 {
+    namespace
+    {
+        struct HarborGunnerComponentInternal
+        {
+            /** @brief 총 한 자루의 섬광 · 탄도선 하나를 꺼냅니다. 풀은 하나만 돌려 쓴다(보이는 시간이 연사 간격보다 짧다). */
+            static MeshComponent* spawnShotEffect( GameObjectManager& manager, PrefabPool& inoutPool, const string& prefabPath, const utf8* pName, Duration lifetimeSeconds )
+            {
+                if ( inoutPool.getPrefabPath() != prefabPath )
+                    inoutPool = PrefabPool( prefabPath, 1, SpawnLifetime::Derived ); // 처음 쓰거나 되살린 뒤
+                return ShooterEffectComponent::spawnFromPool( manager, inoutPool, 1, pName, lifetimeSeconds );
+            }
+        };
+    } // namespace
+
     HarborGunnerComponent::HarborGunnerComponent( GameObject& owner )
         : Component{ owner }
+        , _flashPool{ string{}, 0, SpawnLifetime::Derived }
+        , _tracerPool{ string{}, 0, SpawnLifetime::Derived }
+        , _tintCache{}
         , _soundQueue{}
         , _listTagged{}
         , _listCandidate{}
@@ -56,7 +76,7 @@ namespace sw
         if ( pRoot == nullptr || bindWeapon() == false )
             return;
         const bool bStanding = TargetFilter::isSelectable( owner );
-        updateBodyPose( bStanding );
+        updateDownedPose();
         _weapon.update( _frameTime );
         const bool bOnItsOwn  = _fireButton.empty();
         const bool bPressed   = bOnItsOwn || _bPressed == SW_TRUE;
@@ -85,6 +105,7 @@ namespace sw
         {
             static const hashed_string s_damageType( "Bullet" );
             SmokeHoleQueueSubsystem::addHole( manager, SmokeHole::makeTracer( eye, aimPoint ) );
+            showShot( manager, eye + aim._direction * _muzzleDistance, aimPoint );
             if ( pTarget != nullptr )
                 GimmickUtil::applyDamage( *pTarget, &owner, s_damageType, _weapon.getShot()._damage );
         }
@@ -136,17 +157,32 @@ namespace sw
         return pick.has_value() ? manager.findGameObjectByID( _listCandidate[static_cast<size_t>( *pick )]._objectID ) : nullptr;
     }
 
-    void HarborGunnerComponent::updateBodyPose( bool bStanding )
+    void HarborGunnerComponent::updateDownedPose()
     {
-        SkeletalMeshComponent* const pBody = getOwner().getComponent<SkeletalMeshComponent>();
-        if ( pBody == nullptr )
+        GameObject&                      owner     = getOwner();
+        SkeletalAnimatorComponent* const pAnimator = owner.getComponent<SkeletalAnimatorComponent>();
+        if ( pAnimator == nullptr )
             return;
-        // shortcut: 쓰러짐 동작 없이 몸을 눕힌다, 주민 애니메이션 그래프에 쓰러짐 상태가 생기면 그것을 쓴다
-        float3        rotation = pBody->getLocalRotation();
-        const float32 pitch    = bStanding ? 0.0f : -MathUtil::kHalfPi;
-        if ( rotation._x == pitch )
+        // 숨은 것(고를 수 없음)과 쓰러진 것을 가른다 — 숨었다 나온 사람이 쓰러지는 동작을 하지 않게.
+        pAnimator->getParameters().set( ShooterAnimationParameter::kDead, owner.getTags().hasTag( TargetFilter::getDeadTag(), TagMatch::Exact ) );
+    }
+
+    void HarborGunnerComponent::showShot( GameObjectManager& manager, const float3& muzzle, const float3& end )
+    {
+        const ResolvedShot& shot  = _weapon.getShot();
+        MeshComponent*      pMesh = HarborGunnerComponentInternal::spawnShotEffect( manager, _flashPool, _flashPrefab.path(), "HarborMuzzleFlash", _effectTime );
+        if ( pMesh != nullptr )
+        {
+            pMesh->setLocalPosition( muzzle );
+            (void)_tintCache.applyLinear( *pMesh, shot._tracerColor );
+            pMesh->setVisible( true );
+        }
+        if ( shot._tracerWidth <= 0.0f )
+            return; // 탄도선이 없는 탄
+        pMesh = HarborGunnerComponentInternal::spawnShotEffect( manager, _tracerPool, _tracerPrefab.path(), "HarborTracer", _effectTime );
+        if ( pMesh == nullptr || ShooterEffectComponent::placeSegment( *pMesh, muzzle, end, shot._tracerWidth ) == false )
             return;
-        rotation._x = pitch;
-        pBody->setLocalRotation( rotation );
+        (void)_tintCache.applyLinear( *pMesh, shot._tracerColor );
+        pMesh->setVisible( true );
     }
 } // namespace sw

@@ -58,7 +58,7 @@
 					<AIStimulusSourceComponent _localID="2847006017237846958" _team="0" _bVisible="true" />
 					<TagComponent _localID="5249839963692551013"><_tags><_listTag><item>Team.Player</item></_listTag></_tags></TagComponent>
 					<AbilitySystemComponent _localID="2238906797121419031" _abilitySetID="HubResident" _healthAttribute="Health" _maxHealthAttribute="MaxHealth" _damageNumberOffset="0,2,0" _bShowDamageNumbers="false" />
-					<HarborGunnerComponent _localID="5903377120046120002" _weaponID="harbor_pistol" _fireButton="HarborRunner.Fire" _aimRange="18" _seed="5">
+					<HarborGunnerComponent _localID="5903377120046120002" _weaponID="harbor_pistol" _fireButton="HarborRunner.Fire" _aimRange="18" _seed="5" _flashPrefab="guid:f1f248c4fca2ae3b2050c941c365c29e" _tracerPrefab="guid:30703977e33786c7530db23759979f13">
 						<_targetTags><_listTag><item>Team.Enemy</item></_listTag></_targetTags>
 					</HarborGunnerComponent>
 				</_listComponent>
@@ -401,7 +401,7 @@
 					<CharacterAppearanceComponent _localID="13827364293183997314" _presetID="TownsfolkMale" _seed="31" _bMergeParts="true" _surfaceChannelsPath="guid:480309ac75a2431aeb227f392cf1e577" />
 					<TagComponent _localID="5249839963692551013"><_tags><_listTag><item>Team.Enemy</item></_listTag></_tags></TagComponent>
 					<AbilitySystemComponent _localID="2238906797121419031" _abilitySetID="HarborRunner.Smuggler" _healthAttribute="Health" _maxHealthAttribute="MaxHealth" _damageNumberOffset="0,2,0" _bShowDamageNumbers="true" />
-					<HarborGunnerComponent _localID="5903377120046120002" _weaponID="harbor_smuggler_pistol" _aimRange="16" _seed="31">
+					<HarborGunnerComponent _localID="5903377120046120002" _weaponID="harbor_smuggler_pistol" _aimRange="16" _seed="31" _flashPrefab="guid:f1f248c4fca2ae3b2050c941c365c29e" _tracerPrefab="guid:30703977e33786c7530db23759979f13">
 						<_targetTags><_listTag><item>Team.Player</item></_listTag></_targetTags>
 					</HarborGunnerComponent>
 				</_listComponent>
@@ -416,7 +416,7 @@
 					<CharacterAppearanceComponent _localID="13827364293183997314" _presetID="TownsfolkMale" _seed="32" _bMergeParts="true" _surfaceChannelsPath="guid:480309ac75a2431aeb227f392cf1e577" />
 					<TagComponent _localID="5249839963692551013"><_tags><_listTag><item>Team.Enemy</item></_listTag></_tags></TagComponent>
 					<AbilitySystemComponent _localID="2238906797121419031" _abilitySetID="HarborRunner.Smuggler" _healthAttribute="Health" _maxHealthAttribute="MaxHealth" _damageNumberOffset="0,2,0" _bShowDamageNumbers="true" />
-					<HarborGunnerComponent _localID="5903377120046120002" _weaponID="harbor_smuggler_pistol" _aimRange="16" _seed="32">
+					<HarborGunnerComponent _localID="5903377120046120002" _weaponID="harbor_smuggler_pistol" _aimRange="16" _seed="32" _flashPrefab="guid:f1f248c4fca2ae3b2050c941c365c29e" _tracerPrefab="guid:30703977e33786c7530db23759979f13">
 						<_targetTags><_listTag><item>Team.Player</item></_listTag></_targetTags>
 					</HarborGunnerComponent>
 				</_listComponent>
@@ -431,7 +431,7 @@
 					<CharacterAppearanceComponent _localID="13827364293183997314" _presetID="TownsfolkMale" _seed="33" _bMergeParts="true" _surfaceChannelsPath="guid:480309ac75a2431aeb227f392cf1e577" />
 					<TagComponent _localID="5249839963692551013"><_tags><_listTag><item>Team.Enemy</item></_listTag></_tags></TagComponent>
 					<AbilitySystemComponent _localID="2238906797121419031" _abilitySetID="HarborRunner.Smuggler" _healthAttribute="Health" _maxHealthAttribute="MaxHealth" _damageNumberOffset="0,2,0" _bShowDamageNumbers="true" />
-					<HarborGunnerComponent _localID="5903377120046120002" _weaponID="harbor_smuggler_pistol" _aimRange="16" _seed="33">
+					<HarborGunnerComponent _localID="5903377120046120002" _weaponID="harbor_smuggler_pistol" _aimRange="16" _seed="33" _flashPrefab="guid:f1f248c4fca2ae3b2050c941c365c29e" _tracerPrefab="guid:30703977e33786c7530db23759979f13">
 						<_targetTags><_listTag><item>Team.Player</item></_listTag></_targetTags>
 					</HarborGunnerComponent>
 				</_listComponent>
@@ -523,23 +523,15 @@
 				</_listComponent>
 			</GameObject>
 		</node>
-		<node id="65" name="CurbCar">
-			<GameObject _schemaVersion="0" _name="CurbCar" _bActive="true">
-				<_listComponent>
-					<SceneComponent _localID="72623859790382856" _localPosition="-1,0,-8" _localRotation="0,-1.5708,0" />
-					<MeshComponent _localID="2305843009213693952" _localPosition="0,0.6,0" _localScale="1.6,1,4" _attachComponent="#0102030405060708" _meshID="Cube" _materialPath="guid:0e23c2ee4018be638b51655cf03239d2" _boundsRadius="0.866" />
-					<PawnComponent _localID="3458764513820540928" _bLockMouse="false">
-						<_listButton>
-							<item>Interact</item>
-						</_listButton>
-						<_listAnalog />
-					</PawnComponent>
-					<KinematicVehicleComponent _localID="4611686018427387904" _tuning="guid:b8546a27fed1e3e2fdc4610a0fde9b94" _driftButton="None" _boostButton="None" _jumpButton="None" _bUsePhysicsGround="true" />
-					<TrafficVehicleComponent _localID="6148914691236517205" _lane="64" _distance="3" _desiredSpeed="6" _nearDistance="60" />
-					<VehicleSeatComponent _localID="9451712765012233414" _seatOffset="0,0.75,0.75" _exitOffset="-1.6,0,0" _enterDistance="3" _bDriverSeat="true" />
-					<VehicleExitComponent _localID="14315915080128068609" _exitButton="Interact" />
-				</_listComponent>
-			</GameObject>
+		<node id="65" name="CurbCar" prefab="guid:53f1dcc6b4ec4c6088b7b1bf95ee707e">
+			<PrefabOverrides>
+				<Override key="#0102030405060708">
+					<SceneComponent _localPosition="-1,0,-8" _localRotation="0,-1.5708,0" />
+				</Override>
+				<Override key="#5555555555555555">
+					<TrafficVehicleComponent _lane="64" _distance="3" />
+				</Override>
+			</PrefabOverrides>
 		</node>
 		<node id="66" name="NavigationSurface">
 			<GameObject _schemaVersion="0" _name="NavigationSurface" _bActive="true">

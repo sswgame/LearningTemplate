@@ -135,38 +135,74 @@ namespace sw
         return bAhead && TrafficRules::shouldStop( pRule->getLight(), otherRemaining, other._speed ) == false;
     }
 
-    float32 TrafficVehicleComponent::computeLeaderDistance( const GameObjectManager& manager, float32 laneLength, float32 desiredSpeed ) const
+    float32 TrafficVehicleComponent::computeLaneDistanceTo( const TrafficVehicleComponent& other, const SplinePath& path ) const
+    {
+        const SceneComponent* pOtherRoot = other.findOwnerScene();
+        if ( pOtherRoot == nullptr )
+            return TrafficRules::kNoLimit;
+        const float3       position = pOtherRoot->getWorldPosition();
+        const SplineSample closest  = path.findClosest( position );
+        const bool         bInPath  = float3::getDistance( closest._position, position ) < ( _width + other._width ) * 0.5f;
+        return bInPath ? closest._distance : TrafficRules::kNoLimit;
+    }
+
+    float32 TrafficVehicleComponent::computeLeaderDistance( const GameObjectManager& manager, const SplinePath& path, float32 desiredSpeed ) const
     {
         float32               freeDistance = TrafficRules::kNoLimit;
         const SceneComponent* pRoot        = findOwnerScene();
         if ( pRoot == nullptr )
             return freeDistance;
         // 설 거리보다 먼 앞차는 속도를 바꾸지 않는다. 합류하는 차는 합류점 건너편에서 오므로 두 배로 본다. 상대 차의 반 길이는 색인의 반 크기가 더한다.
-        const float32                                                               remaining = laneLength - _distance;
-        const float32                                                               reach     = desiredSpeed * desiredSpeed / ( 2.0f * TrafficRules::kDeceleration ) + TrafficRules::kMinGap + _length * 0.5f;
-        const float32                                                               radius    = remaining < reach ? reach * 2.0f : reach;
+        const float32                                                               laneLength = path.getLength();
+        const SplinePath*                                                           pNextPath  = TrafficLaneComponent::findPath( manager.resolveGameObject( _nextLane ) );
+        const float32                                                               remaining  = laneLength - _distance;
+        const float32                                                               reach      = desiredSpeed * desiredSpeed / ( 2.0f * TrafficRules::kDeceleration ) + TrafficRules::kMinGap + _length * 0.5f;
+        const float32                                                               radius     = remaining < reach ? reach * 2.0f : reach;
         small_vector<Component*, TrafficVehicleComponentInternal::kInlineNearCount> listNear;
         SpatialLayerUtil::collectNear( manager, kTrafficLayer, pRoot->getWorldPosition(), radius, listNear );
         for ( const Component* pKey : listNear )
         {
             const TrafficVehicleComponent* pOther = static_cast<const TrafficVehicleComponent*>( pKey );
-            // shortcut: 통행을 떠난 차는 차로 위 거리가 없어 앞차로 보지 않는다(뒤차가 지나간다), 통행 차에 충돌 몸을 줄 때 자리로 본다
-            const bool bOffLane = pOther->isPendingDestroy() || pOther->isTaken();
-            if ( pOther == this || bOffLane )
+            if ( pOther == this || pOther->isPendingDestroy() )
                 continue;
             float32 ahead = TrafficRules::kNoLimit;
             // 같은 거리면 id 가 큰 쪽이 앞차다 — 둘 다 서로를 기다리면 멈춘다
             const bool bTiedAhead = pOther->_distance == _distance && pOther->getComponentID() > getComponentID();
             const bool bAhead     = pOther->_distance > _distance || bTiedAhead;
             const bool bMerging   = _nextLane.isValid() && pOther->_nextLane == _nextLane && pOther->_lane != _lane;
-            if ( pOther->_lane == _lane && bAhead )
+            if ( pOther->isTaken() )
+            {
+                // 통행을 떠난 차는 차로 위 거리가 없다. 선 자리를 내 차로 · 다음 차로에 내려 폭이 겹치면 그 자리의 앞차로 본다.
+                const float32 onLane = computeLaneDistanceTo( *pOther, path );
+                if ( onLane != TrafficRules::kNoLimit && onLane > _distance )
+                {
+                    ahead = onLane - _distance;
+                }
+                else if ( pNextPath != nullptr )
+                {
+                    const float32 onNext = computeLaneDistanceTo( *pOther, *pNextPath );
+                    if ( onNext != TrafficRules::kNoLimit )
+                        ahead = remaining + onNext;
+                }
+                if ( ahead == TrafficRules::kNoLimit )
+                    continue;
+            }
+            else if ( pOther->_lane == _lane && bAhead )
+            {
                 ahead = pOther->_distance - _distance;
+            }
             else if ( pOther->_lane == _nextLane )
+            {
                 ahead = remaining + pOther->_distance;
+            }
             else if ( bMerging && shouldWaitForMerge( manager, *pOther, laneLength ) )
+            {
                 ahead = remaining; // 합류점에 이미 선 앞차로 본다. 상대가 다음 차로 0 m 로 넘어갈 때의 값과 이어진다
+            }
             else
+            {
                 continue;
+            }
             const float32 gap = ahead - ( _length + pOther->_length ) * 0.5f - TrafficRules::kMinGap;
             freeDistance      = MathUtil::min( freeDistance, gap );
         }
@@ -245,7 +281,7 @@ namespace sw
         const float32 length    = pPath->getLength();
         const float32 remaining = length - _distance;
         const float32 desired   = MathUtil::min( _desiredSpeed, pRule->getSpeedLimit() );
-        float32       free      = computeLeaderDistance( manager, length, desired );
+        float32       free      = computeLeaderDistance( manager, *pPath, desired );
         const bool    bEnd      = _nextLane.isValid() == false;
         const bool    bStop     = bEnd || TrafficRules::shouldStop( pRule->getLight(), remaining, _speed );
         if ( bStop )

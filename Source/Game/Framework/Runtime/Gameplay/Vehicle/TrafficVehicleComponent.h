@@ -26,6 +26,7 @@ namespace sw
      * @details 가까운 차는 `KinematicVehicleComponent` 에 운전 입력을 넣는다(차 튜닝 · 손상이 그대로 먹는다). 먼 차는 그 컴포넌트를 끄고 루트를 차로 위에 놓는다
      *          (Mass Traffic 의 LOD 자리). 가까움의 경계에는 여유(`_nearHysteresis`)를 둬 경계에서 번갈아 바뀌지 않는다. 다른 차 · 차로를 읽어 틱 뒤에 움직인다.
      *          운전석(`VehicleSeatComponent`)에 누가 앉으면 차로를 떠나 그 사람의 차가 되고, 내린 뒤에도 그 자리에 선다(GTA 의 빼앗긴 차). `placeOnLane` 이 다시 통행에 넣는다.
+     *          떠난 차가 차로에 걸쳐 있으면 뒤차는 그 뒤에 선다(자리를 차로에 내려 두 차의 폭 `_width` 로 가린다).
      */
     REFLECT( Category = "Vehicle", DisplayName = "Traffic Vehicle", Tooltip = "Drives along traffic lanes: full vehicle near the camera, position only far away" )
     class SW_GAME_API TrafficVehicleComponent : public Component
@@ -63,8 +64,10 @@ namespace sw
         void drive( GameObjectManager& manager, float32 deltaSeconds );
         /** @brief 차로 · 통행 입력을 놓아 운전석의 의도로 움직이게 합니다. 멀리서 꺼 둔 차체는 지금 자리에서 다시 켭니다. */
         void leaveLane();
-        /** @brief 같은 차로 · 다음 차로의 앞차와, 같은 다음 차로로 먼저 들어갈 옆 차로 차까지의 빈 거리(간격을 뺀 값)입니다. @p desiredSpeed 에서 설 거리 밖의 차는 보지 않습니다. */
-        float32 computeLeaderDistance( const GameObjectManager& manager, float32 laneLength, float32 desiredSpeed ) const;
+        /** @brief 같은 차로(@p path) · 다음 차로의 앞차와, 같은 다음 차로로 먼저 들어갈 옆 차로 차까지의 빈 거리(간격을 뺀 값)입니다. @p desiredSpeed 에서 설 거리 밖의 차는 보지 않습니다. */
+        float32 computeLeaderDistance( const GameObjectManager& manager, const SplinePath& path, float32 desiredSpeed ) const;
+        /** @brief 차로를 떠난 @p other 의 자리를 곡선 @p path 에 내린 거리입니다. 두 차의 폭이 겹치지 않으면 `TrafficRules::kNoLimit` 입니다. */
+        float32 computeLaneDistanceTo( const TrafficVehicleComponent& other, const SplinePath& path ) const;
         /** @brief 다음 차로가 같은 @p other 가 나보다 먼저 합류하면 true 입니다. 틱이 시작될 때 차로 끝에 가까운 차가 먼저고, 자기 신호에 서는 차는 비켜 준 것으로 봅니다. */
         bool shouldWaitForMerge( const GameObjectManager& manager, const TrafficVehicleComponent& other, float32 laneLength ) const;
         /** @brief 카메라 거리로 가까움 · 멂을 바꾸고, 바뀔 때 모터를 잇거나 끕니다. */
@@ -83,6 +86,8 @@ namespace sw
         float32 _desiredSpeed{ 10.0f };
         PROPERTY( Category = "Traffic", DisplayName = "Length", Min = 0.1, Units = m )
         float32 _length{ 4.0f };
+        PROPERTY( Category = "Traffic", DisplayName = "Width", Min = 0.1, Units = m, Tooltip = "Cars that left traffic block a lane they overlap by this width" )
+        float32 _width{ 2.0f };
         PROPERTY( Category = "Traffic", DisplayName = "Near Distance", Min = 0.0, Units = m )
         float32 _nearDistance{ 60.0f };
         PROPERTY( Category = "Traffic", DisplayName = "Near Hysteresis", Min = 0.0, Units = m )
