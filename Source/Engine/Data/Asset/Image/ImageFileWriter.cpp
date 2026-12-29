@@ -11,7 +11,7 @@
 #include "Engine/Data/Asset/Image/DDSFormat.h"
 #include "Engine/Data/Asset/Image/DDSLoader.h"
 
-#include "Foundation/Compression/CompressionCodecInfo.h"
+#include "Foundation/Compression/CompressionCodecRegistrySubsystem.h"
 
 namespace sw
 {
@@ -142,10 +142,15 @@ namespace sw
 
         // IDAT 는 zlib 스트림(머리 · deflate · Adler-32)이다 - 엔진의 zlib 코덱을 속도 우선 레벨로 쓴다. 예전의 압축 없는 저장 블록은 1600x900 캡처가 5.7 MB 였고
         // 바이트마다 Adler 를 세느라 Debug 에서 장마다 1.4 초가 들어 편집기 UI 캡처 시나리오 시간의 대부분이었다.
-        ZlibCompressionCodec codec;
-        vector<uint8>        zlibBytes( codec.compressBound( rawBytes.size() ) );
-        size_t               compressedSize{ 0 };
-        if ( codec.compress( rawBytes.data(), rawBytes.size(), zlibBytes.data(), zlibBytes.size(), compressedSize, Internal::kPNGDeflateLevel ) == false )
+        const shared_ptr<ICompressionCodec> pCodec = CompressionCodecRegistrySubsystem::findCodec( CompressionCodecType::Zlib );
+        if ( pCodec == nullptr )
+        {
+            outBytes.clear(); // 레지스트리가 까닭을 남긴다
+            return;
+        }
+        vector<uint8> zlibBytes( pCodec->compressBound( rawBytes.size() ) );
+        size_t        compressedSize{ 0 };
+        if ( pCodec->compress( rawBytes.data(), rawBytes.size(), zlibBytes.data(), zlibBytes.size(), compressedSize, Internal::kPNGDeflateLevel ) == false )
         {
             outBytes.clear(); // 코덱이 까닭을 남긴다 - 빈 결과는 쓰는 쪽이 실패로 받는다
             return;

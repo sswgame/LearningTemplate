@@ -56,19 +56,19 @@ SW_TEST_CASE( PackConfigTest, WriteWindowAndLevelHaveAnUpperBound )
 
 /**
  * @brief [PackConfigTest] 레벨 상한은 코덱마다 다르다 — 저장소 설정의 Zlib 은 9 까지 받고 10 은 설정 읽기가 거절한다(`deflateInit` 이 거절하기 전에)
- * @details 변이: `PackCompressionSettings::validate` 가 레벨을 보지 않으면 둘째 단언이 진다. 표 자체는 라이브러리 상수와 코덱 TU 의 `static_assert` 로 맞춘다.
+ * @details 변이: `PackCompressionSettings::validate` 가 레벨을 보지 않으면 둘째 단언이 진다. 상한은 코덱이 라이브러리에서 읽는다.
  */
 SW_TEST_CASE( PackConfigTest, LevelFollowsTheCodecRange )
 {
-    constexpr uint64           kZlibMax = static_cast<uint64>( CompressionCodecTypeInfo::kMaxZlibLevel );
+    constexpr uint64           kZlibMax = 9;
     const expected<PackConfig> atMax    = ConfigSubsystem::parseConfig<PackConfig>( makePackConfigJSON( "_level", kZlibMax ), "zlib max" );
     SW_REQUIRE_TRUE( atMax.has_value() );
     SW_REQUIRE_TRUE( atMax->_compression._codec == CompressionCodecType::Zlib ); // 저장소 설정의 코덱이 바뀌면 아래 단언이 다른 까닭으로 진다
-    // 형식 검사는 로그 없이 오류 값으로 돌아온다(`parseConfig`). 범위(`Max = 22`) 안이라 읽기 로그도 없다.
+    // 형식 검사는 로그 없이 오류 값으로 돌아온다(`parseConfig`). 레벨 칸에는 범위(`Max`)가 없어 읽기 로그도 없다.
     SW_EXPECT_FALSE( ConfigSubsystem::parseConfig<PackConfig>( makePackConfigJSON( "_level", kZlibMax + 1 ), "zlib above max" ).has_value() );
 
-    SW_EXPECT_TRUE( CompressionCodecTypeInfo::isLevelSupported( CompressionCodecType::Zstd, CompressionCodecTypeInfo::kMaxZstdLevel ) );
-    SW_EXPECT_FALSE( CompressionCodecTypeInfo::isLevelSupported( CompressionCodecType::LZ4, CompressionCodecTypeInfo::kMaxLZ4Level + 1 ) );
+    SW_EXPECT_TRUE( CompressionCodecTypeInfo::isLevelSupported( CompressionCodecType::Zstd, 22 ) );
+    SW_EXPECT_FALSE( CompressionCodecTypeInfo::isLevelSupported( CompressionCodecType::LZ4, 13 ) );
     SW_EXPECT_FALSE( CompressionCodecTypeInfo::isLevelSupported( CompressionCodecType::None, 1 ) );
     SW_EXPECT_FALSE( CompressionCodecTypeInfo::isLevelSupported( CompressionCodecType::Zlib, -1 ) );
 }

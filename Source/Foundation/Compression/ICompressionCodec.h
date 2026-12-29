@@ -1,15 +1,19 @@
 /**
  * @file ICompressionCodec.h
- * @brief 압축 코덱의 식별자(`CompressionCodecType` · `CompressionCodecTypeInfo`)와 인터페이스(`ICompressionCodec`)입니다.
+ * @brief 압축 코덱의 식별자(`CompressionCodecType` · `CompressionCodecTypeInfo`)와 인터페이스(`ICompressionCodec`)입니다. 엔진 코덱의 클래스는 `ICompressionCodec.cpp` 안에만 있다.
  */
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Container/vector.h"
+#include "Core/Memory/Memory.h"
 
 #include "Foundation/Reflection/ReflectionEnumMacros.h"
 
 namespace sw
 {
+    class ICompressionCodec;
+
     /**
      * @enum CompressionCodecType
      * @brief 지원하는 압축 코덱의 식별자입니다.
@@ -29,52 +33,25 @@ namespace sw
     };
 
     /**
-     * @brief 디스크 · 와이어 바이트와 `CompressionCodecType` 를 오가는 정본입니다. 쓰는 쪽은 `toByte`, 읽는 쪽은 `tryFromByte` 하나로 판정한다.
-     * @details 읽은 바이트를 열거로 그냥 캐스팅하면 열거자 밖 값(5 · 254)이 코덱 조회까지 흘러간다. 판정을 한 곳에 두어 열거자를 더하면 -Wswitch 가 `isLevelSupported` 하나를 가리킨다.
+     * @brief `CompressionCodecType` 에 딸린 사실을 묻는 곳입니다 — 디스크 · 와이어 바이트, 레벨 범위, 엔진이 가진 코덱. 셋 다 코덱 표(`ICompressionCodec.cpp`) 하나를 읽는다.
+     * @details 디스크 · 와이어 바이트는 쓰는 쪽이 `toByte`, 읽는 쪽이 `tryFromByte` 로만 오간다. 읽은 바이트를 열거로 그냥 캐스팅하면 열거자 밖 값(5 · 254)이 코덱 조회까지 흘러간다.
      */
-    struct CompressionCodecTypeInfo
+    struct SW_API CompressionCodecTypeInfo
     {
-        static constexpr int32 kMaxLZ4Level  = 12; ///< LZ4 HC 의 가장 높은 레벨(`LZ4HC_CLEVEL_MAX`, 코덱 TU 가 `static_assert` 로 맞춘다)
-        static constexpr int32 kMaxZstdLevel = 22; ///< `ZSTD_maxCLevel()`(함수라 `CompressionCodecInfo::makeCodecs` 가 Debug 단언으로 맞춘다)
-        static constexpr int32 kMaxZlibLevel = 9;  ///< `Z_BEST_COMPRESSION`. 10 이상은 `deflateInit` 이 `Z_STREAM_ERROR` 로 거절한다
-
         static constexpr uint8 toByte( CompressionCodecType type ) { return static_cast<uint8>( type ); }
+
+        /** @brief @p value 가 엔진 코덱이나 `Custom` 이면 @p outType 에 담고 true, 아니면 false 입니다(사용자 코덱이 등록됐는지는 보지 않는다). */
+        [[nodiscard]] static bool tryFromByte( uint8 value, CompressionCodecType& outType );
 
         /**
          * @brief @p level 이 @p type 코덱에 넘길 수 있는 압축 레벨인지 봅니다. 0 은 모든 코덱의 "기본" 이고 음수는 받지 않습니다.
          * @details 레벨을 쓰지 않는 코덱(None · RLE)은 0 만 받고, 사용자 코덱(Custom)은 코덱이 스스로 거절하므로 막지 않는다. 설정 검사(`PackCompressionSettings::validate`)와
-         *          팩 쓰기 입구(`PackStreamWriter::open`)가 이 판정 하나를 쓴다. 쿠킹이 한참 돈 뒤 블록 압축에서 지지 않게 하려는 것이다.
+         *          팩 쓰기 입구(`PackStreamWriter::open`)가 이 판정 하나를 쓴다. 쿠킹이 한참 돈 뒤 블록 압축에서 지지 않게 하려는 것이다. 레지스트리 없이도 답한다.
          */
-        [[nodiscard]] static constexpr bool isLevelSupported( CompressionCodecType type, int32 level )
-        {
-            if ( level < 0 )
-                return false;
-            switch ( type )
-            {
-                case CompressionCodecType::None:
-                case CompressionCodecType::RLE:
-                    return level == 0;
-                case CompressionCodecType::LZ4:
-                    return level <= kMaxLZ4Level;
-                case CompressionCodecType::Zstd:
-                    return level <= kMaxZstdLevel;
-                case CompressionCodecType::Zlib:
-                    return level <= kMaxZlibLevel;
-                case CompressionCodecType::Custom:
-                    return true;
-            }
-            return false;
-        }
+        [[nodiscard]] static bool isLevelSupported( CompressionCodecType type, int32 level );
 
-        /** @brief @p value 가 열거자 하나면 @p outType 에 담고 true, 아니면 false 입니다(코덱이 등록됐는지는 보지 않는다). */
-        [[nodiscard]] static constexpr bool tryFromByte( uint8 value, CompressionCodecType& outType )
-        {
-            const CompressionCodecType type = static_cast<CompressionCodecType>( value );
-            if ( isLevelSupported( type, 0 ) == false ) // 레벨 0 은 모든 코덱이 받으므로 열거자를 가르는 switch 는 `isLevelSupported` 하나다
-                return false;
-            outType = type;
-            return true;
-        }
+        /** @brief 엔진 코덱을 하나씩 만듭니다. `CompressionCodecRegistrySubsystem` 의 생성자만 부르고, 쓰는 쪽은 그 `findCodec` 으로 받는다. */
+        [[nodiscard]] static vector<shared_ptr<ICompressionCodec>> makeCodecs();
     };
 
     /**
@@ -84,8 +61,8 @@ namespace sw
      *
      *          동시 호출 계약 — 한 인스턴스의 `compress` · `decompress` · `compressBound` · `decompressBound` 는 여러 스레드에서 동시에 불립니다.
      *          레지스트리(`CompressionCodecRegistrySubsystem`)가 코덱 종류마다 인스턴스 하나만 들고 있고, 팩 쿠커는 항목별 압축을 병렬로 돌리며
-     *          (`PackStreamWriter`) 팩 리더 · 네트워크 · 세이브도 같은 인스턴스를 씁니다. 그러므로 구현은 호출 사이에 바뀌는 멤버 · 정적 변수 ·
-     *          재사용 버퍼를 두지 않고, 호출마다 문맥(zlib `z_stream`, zstd `CCtx`, LZ4 HC 상태)을 지역으로 만들어 호출 안에서 거둡니다.
+     *          (`PackStreamWriter`) 팩 리더 · 네트워크 · 세이브도 같은 인스턴스를 씁니다. 그러므로 구현은 호출끼리 상태를 나누지
+     *          않습니다. 문맥(zlib `z_stream`, zstd `CCtx`, LZ4 HC 상태)은 호출마다 하나를 혼자 쓰고, 다시 쓰려면 잠금을 쥔 유휴 목록에 돌려놓습니다.
      *          호출 횟수를 세는 테스트용 코덱 같은 것은 원자 값으로 셉니다. 상태가 꼭 필요한 압축기(학습 사전 등)는 이 인터페이스를 구현하지
      *          말고 스레드 한 개 전용 별도 클래스로 둡니다.
      */

@@ -20,7 +20,6 @@ namespace sw
     struct CompressionCodecRegistrySubsystemTestAccess
     {
         static constexpr const utf8* kBindActive = "bindActive";
-        static constexpr const utf8* kGetCodec = "getCodec";
 
         static CompressionCodecRegistrySubsystem::ScopedActiveSuspension suspendActive() { return CompressionCodecRegistrySubsystem::suspendActive(); }
         static CompressionCodecRegistrySubsystem::ActiveSubscription     bindActive( CompressionCodecRegistrySubsystem* pRegistry ) { return test::ReflectedMethod<CompressionCodecRegistrySubsystem::ActiveSubscription( CompressionCodecRegistrySubsystem* )>::callStatic<CompressionCodecRegistrySubsystem>( kBindActive, pRegistry ); }

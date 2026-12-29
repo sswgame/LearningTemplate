@@ -9,8 +9,6 @@
 #include "Core/Base/atomic.h"
 #include "Core/Log/Logger.h"
 
-#include "Foundation/Compression/CompressionCodecInfo.h"
-
 namespace sw
 {
     namespace
@@ -41,14 +39,16 @@ namespace sw
             SW_LOG_ERROR_ID( "Compression.NoRegistry", "No codec registry is bound - codec %# cannot be looked up", static_cast<uint32>( type ) );
             return nullptr;
         }
-        return pRegistry->getCodec( type );
+        ScopedLock<mutex> lock{ pRegistry->_mutex };
+        const auto        iter = pRegistry->_mapCodec.find( type );
+        return iter != pRegistry->_mapCodec.end() ? iter->second._pCodec : nullptr;
     }
 
     CompressionCodecRegistrySubsystem::CompressionCodecRegistrySubsystem()
         : _mutex{}
         , _mapCodec{}
     {
-        for ( const shared_ptr<ICompressionCodec>& pCodec : CompressionCodecInfo::makeCodecs() )
+        for ( const shared_ptr<ICompressionCodec>& pCodec : CompressionCodecTypeInfo::makeCodecs() )
         {
             _mapCodec[pCodec->getCodecType()] = CodecEntry{ pCodec, 0 };
         }
@@ -88,16 +88,6 @@ namespace sw
             _mapCodec.erase( it );
             return;
         }
-    }
-
-    shared_ptr<ICompressionCodec> CompressionCodecRegistrySubsystem::getCodec( CompressionCodecType type ) const
-    {
-        ScopedLock<mutex> lock{ _mutex };
-        const auto        iter = _mapCodec.find( type );
-        if ( iter != _mapCodec.end() )
-            return iter->second._pCodec;
-
-        return nullptr;
     }
 
     SubsystemInitResult CompressionCodecRegistrySubsystem::initializeSubsystem()

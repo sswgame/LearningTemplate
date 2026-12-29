@@ -5,7 +5,6 @@
 #include "Core/Delegate/Subscription.h"
 #include "Core/Memory/Memory.h"
 
-#include "Foundation/Compression/CompressionCodecInfo.h"
 #include "Foundation/Compression/CompressionCodecRegistrySubsystem.h"
 #include "Foundation/Compression/CompressionStream.h"
 #include "Foundation/Compression/ICompressionCodec.h"
@@ -82,7 +81,10 @@ namespace
 
 SW_TEST_CASE( CompressionTest, NullCodecPassthrough )
 {
-    sw::NullCompressionCodec codec;
+    const sw::CompressionCodecRegistrySubsystem registry;
+    const sw::shared_ptr<sw::ICompressionCodec> pCodec = sw::CompressionCodecRegistrySubsystem::findCodec( sw::CompressionCodecType::None, &registry );
+    SW_REQUIRE_NOT_NULL( pCodec.get() );
+    sw::ICompressionCodec& codec = *pCodec;
     SW_EXPECT_EQUAL( static_cast<uint32>( sw::CompressionCodecType::None ), static_cast<uint32>( codec.getCodecType() ) );
     SW_EXPECT_EQUAL( sw::string( "Null" ), sw::string( codec.getCodecName() ) );
 
@@ -109,7 +111,10 @@ SW_TEST_CASE( CompressionTest, NullCodecPassthrough )
 // ------------------------------------------------------------------------------
 SW_TEST_CASE( CompressionTest, RLECodecRepetitionAndLiterals )
 {
-    sw::RLECompressionCodec codec;
+    const sw::CompressionCodecRegistrySubsystem registry;
+    const sw::shared_ptr<sw::ICompressionCodec> pCodec = sw::CompressionCodecRegistrySubsystem::findCodec( sw::CompressionCodecType::RLE, &registry );
+    SW_REQUIRE_NOT_NULL( pCodec.get() );
+    sw::ICompressionCodec& codec = *pCodec;
     SW_EXPECT_EQUAL( static_cast<uint32>( sw::CompressionCodecType::RLE ), static_cast<uint32>( codec.getCodecType() ) );
 
     // 1) 고반복 데이터 (압축률이 높은 경우)
@@ -497,11 +502,14 @@ SW_TEST_CASE( CompressionTest, FuzzTimeoutInputIsRejectedBeforeAllocating )
  */
 SW_TEST_CASE( CompressionTest, CodecDecompressBoundCoversWorstCaseAndStreamRejectsAbove )
 {
-    sw::RLECompressionCodec  rle;
-    sw::NullCompressionCodec none;
-    SW_EXPECT_EQUAL( size_t{ 130 }, rle.decompressBound( 2 ) );
-    SW_EXPECT_EQUAL( size_t{ 0 }, rle.decompressBound( 0 ) );
-    SW_EXPECT_EQUAL( size_t{ 77 }, none.decompressBound( 77 ) );
+    const sw::CompressionCodecRegistrySubsystem registry;
+    const sw::shared_ptr<sw::ICompressionCodec> pRLE  = sw::CompressionCodecRegistrySubsystem::findCodec( sw::CompressionCodecType::RLE, &registry );
+    const sw::shared_ptr<sw::ICompressionCodec> pNone = sw::CompressionCodecRegistrySubsystem::findCodec( sw::CompressionCodecType::None, &registry );
+    SW_REQUIRE_NOT_NULL( pRLE.get() );
+    SW_REQUIRE_NOT_NULL( pNone.get() );
+    SW_EXPECT_EQUAL( size_t{ 130 }, pRLE->decompressBound( 2 ) );
+    SW_EXPECT_EQUAL( size_t{ 0 }, pRLE->decompressBound( 0 ) );
+    SW_EXPECT_EQUAL( size_t{ 77 }, pNone->decompressBound( 77 ) );
 
     const sw::string  original( size_t{ 130 } * 64, 'R' );
     sw::vector<uint8> stream;
@@ -509,7 +517,7 @@ SW_TEST_CASE( CompressionTest, CodecDecompressBoundCoversWorstCaseAndStreamRejec
 
     sw::CompressionHeader header{};
     SW_REQUIRE_TRUE( CompressionStreamTestAccess::verifyHeader( stream.data(), stream.size(), header ) );
-    const size_t bound = rle.decompressBound( static_cast<size_t>( header._compressedSize ) );
+    const size_t bound = pRLE->decompressBound( static_cast<size_t>( header._compressedSize ) );
     SW_EXPECT_TRUE( bound >= original.size() );
 
     sw::vector<uint8> restored;

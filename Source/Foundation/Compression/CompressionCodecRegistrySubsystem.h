@@ -52,7 +52,8 @@ namespace sw
 
         /**
          * @brief @p type 의 코덱을 찾습니다. @p pRegistry 가 없으면 활성 레지스트리(`bindActive`)를 봅니다. 둘 다 없으면 오류를 남기고 nullptr, 레지스트리에 없는 종류도 nullptr 입니다.
-         * @details 스트림 · 팩 · 망 봉투 · 세이브 봉투가 부른다. 엔진의 코덱(`CompressionCodecInfo::makeCodecs`)은 레지스트리의 생성자가 넣는다. 레지스트리 없이 다른 코덱으로 대신하면 서비스 배선이 빠진 실행을 가린다.
+         * @details 스트림 · 팩 · 망 봉투 · 세이브 봉투가 부른다. 엔진의 코덱(`CompressionCodecTypeInfo::makeCodecs`)은 레지스트리의 생성자가 넣는다. 레지스트리 없이 다른 코덱으로 대신하면 서비스 배선이 빠진 실행을 가린다.
+         *          공유 소유로 내준다. 압축하는 동안 다른 스레드가 같은 종류를 교체하거나 구독을 풀어도 받은 쪽이 쥔 코덱은 살아 있다.
          *          없는 코덱을 Null 로 대신하지 않는다. 그러면 헤더에는 Zstd 라 적고 압축하지 않은 페이로드를 쓰거나, 모르는 코덱 표식을 "해제" 해 체크섬에서야 걸린다.
          */
         [[nodiscard]] static shared_ptr<ICompressionCodec> findCodec( CompressionCodecType type, const CompressionCodecRegistrySubsystem* pRegistry = nullptr );
@@ -86,12 +87,6 @@ namespace sw
          */
         [[nodiscard]] FUNCTION( TestCallable )
         static ActiveSubscription bindActive( CompressionCodecRegistrySubsystem* pRegistry );
-        /**
-         * @brief 이 레지스트리에서 코덱을 찾습니다(`findCodec` 의 몸통). 없으면 nullptr 입니다.
-         * @details 공유 소유로 내준다. 압축하는 동안 다른 스레드가 같은 종류를 교체하거나 구독을 풀어도 받은 쪽이 쥔 코덱은 살아 있다.
-         */
-        [[nodiscard]] FUNCTION( TestCallable )
-        shared_ptr<ICompressionCodec> getCodec( CompressionCodecType type ) const;
 
     private:
         /** @brief 타입 하나의 지금 등록입니다. */

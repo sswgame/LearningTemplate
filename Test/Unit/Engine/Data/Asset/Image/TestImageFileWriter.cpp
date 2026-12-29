@@ -5,7 +5,7 @@
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Data/Asset/Image/ImageFileWriter.h"
-#include "Foundation/Compression/CompressionCodecInfo.h"
+#include "Foundation/Compression/CompressionCodecRegistrySubsystem.h"
 
 #include "Framework/TestCaseRegistration.h"
 
@@ -59,11 +59,12 @@ SW_TEST_CASE( ImageFileWriterTest, PNGRoundTripsThroughZlib )
     SW_EXPECT_TRUE( lastType == "IEND" );
     SW_EXPECT_EQUAL( offset, pngBytes.size() );
 
-    ZlibCompressionCodec codec;
-    const size_t         rowBytes = MathUtil::multiplySize( kWidth, 4u );
-    vector<uint8>        rawBytes( ( rowBytes + 1 ) * kHeight );
-    size_t               rawSize{ 0 };
-    SW_REQUIRE_TRUE( codec.decompress( idatBytes.data(), idatBytes.size(), rawBytes.data(), rawBytes.size(), rawSize ) );
+    const shared_ptr<ICompressionCodec> pCodec = CompressionCodecRegistrySubsystem::findCodec( CompressionCodecType::Zlib );
+    SW_REQUIRE_NOT_NULL( pCodec.get() );
+    const size_t  rowBytes = MathUtil::multiplySize( kWidth, 4u );
+    vector<uint8> rawBytes( ( rowBytes + 1 ) * kHeight );
+    size_t        rawSize{ 0 };
+    SW_REQUIRE_TRUE( pCodec->decompress( idatBytes.data(), idatBytes.size(), rawBytes.data(), rawBytes.size(), rawSize ) );
     SW_REQUIRE_EQUAL( rawSize, rawBytes.size() );
     for ( uint32 row = 0; row < kHeight; ++row )
     {
