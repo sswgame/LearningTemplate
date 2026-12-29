@@ -102,7 +102,7 @@ namespace sw
 
         /** @brief 나노초입니다. */
         [[nodiscard]] constexpr int64 toNanoseconds() const noexcept { return _nanoseconds; }
-        /** @brief 표준 대기 함수에 넘길 길이입니다(밀리초로 자르지 않는다). `sw::condition_variable` · `ThreadUtil::sleep` 의 본문만 부르고, 쓰는 쪽은 `Duration` 을 그대로 넘긴다. */
+        /** @brief 표준 대기 함수에 넘길 길이입니다(밀리초로 자르지 않는다). `ThreadUtil::sleep` 의 본문만 부르고, 쓰는 쪽은 `Duration` 을 그대로 넘긴다. */
         [[nodiscard]] constexpr std::chrono::nanoseconds toChrono() const noexcept { return std::chrono::nanoseconds( _nanoseconds ); }
         /** @brief 마이크로초입니다(0 쪽으로 버린다). */
         [[nodiscard]] constexpr int64 toMicroseconds() const noexcept { return _nanoseconds / constant::time::kNanosecondsPerMicrosecond; }

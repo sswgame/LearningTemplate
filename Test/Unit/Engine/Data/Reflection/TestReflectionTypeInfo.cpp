@@ -1837,7 +1837,7 @@ SW_TEST_CASE( ReflectionTypeInfoTest, DeclaredRangeNeedsARangeReadableType )
 
 /**
  * @brief [ReflectionTypeRegistryTest] 별칭 형식 이름(`int`)에 Min 을 단 칸도 등록이 끝난다
- * @details 별칭은 `findBuiltinIndex` 가 레지스트리의 `findType` 으로 푼다. 범위 검사가 등록의 쓰기 잠금 안에 있으면 같은 `shared_mutex` 를 다시 잡아
+ * @details 별칭은 `findBuiltinIndex` 가 레지스트리의 `findType` 으로 푼다. 범위 검사가 등록의 쓰기 잠금 안에 있으면 같은 `spin_lock` 을 다시 잡아
  *          기동이 멈췄다(모든 App 기동이 모듈 형식 등록에서 멈춘 결함). 검사는 잠금 앞에서 돈다.
  */
 SW_TEST_CASE( ReflectionTypeRegistryTest, RangedAliasPropertyRegistersWithoutRelocking )

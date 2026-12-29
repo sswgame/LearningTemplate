@@ -26,7 +26,7 @@
 #include "Core/Base/StdHeaders.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/atomic.h"
-#include "Core/Concurrency/mutex.h"
+#include "Core/Concurrency/spin_lock.h"
 #include "Core/Container/array.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Hash/Hash.h"
@@ -316,7 +316,7 @@ namespace sw
         /** @brief 선언 표 하나입니다. 이름 해시(대소문자 무시) → 줄. 읽고 쓰는 쪽이 `_mutex` 를 잡는다. */
         struct DeclaredNameTable
         {
-            mutable shared_mutex                               _mutex;
+            mutable spin_lock                                  _mutex;
             unordered_map<uint64, DeclaredNameEntry> _mapEntry SW_GUARDED_BY( _mutex );
         };
         /**

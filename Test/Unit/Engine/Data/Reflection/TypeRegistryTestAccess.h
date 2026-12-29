@@ -44,14 +44,14 @@ namespace sw
         }
         /**
          * @brief 살아 있는 모든 타입의 파생 캐시(이름 맵 · 상속 병합 목록 · 부모 포인터 · 조상 표 · 판정)를 다시 짓습니다(제품은 등록이 바뀐 타입만 다시 짓는다).
-         * @details 링크 · 조상 표 · 상속 목록은 독점 잠금 안에서, 로그는 잠금 밖에서 남긴다(리스너가 레지스트리를 다시 물어도 멈추지 않게 — `shared_mutex` 는 재귀 잠금이 안 된다).
+         * @details 링크 · 조상 표 · 상속 목록은 독점 잠금 안에서, 로그는 잠금 밖에서 남긴다(리스너가 레지스트리를 다시 물어도 멈추지 않게 — `spin_lock` 은 재귀 잠금이 안 된다).
          */
         static void populateLookupCaches( const TypeRegistry& registry )
         {
             TypeRegistry&     mutableRegistry = const_cast<TypeRegistry&>( registry ); // 칸 · 개발 메서드 도우미는 비const 객체를 받는다(레지스트리의 잠금이 mutable 이다)
             vector<TypeInfo*> listType;
             {
-                unique_lock<shared_mutex> lock{ test::ReflectedFieldRead::edit<shared_mutex>( mutableRegistry, kMutexField ) };
+                unique_lock<spin_lock> lock{ test::ReflectedFieldRead::edit<spin_lock>( mutableRegistry, kMutexField ) };
                 for ( const auto& [fullyQualifiedName, pInfo] : test::ReflectedFieldRead::edit<unordered_map<hashed_string, unique_ptr<TypeInfo>>>( mutableRegistry, kMapClassTypeField ) )
                 {
                     (void)fullyQualifiedName;

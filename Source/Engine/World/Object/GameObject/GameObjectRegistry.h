@@ -17,6 +17,7 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/atomic.h"
 #include "Core/Concurrency/mutex.h"
+#include "Core/Concurrency/spin_lock.h"
 #include "Core/Container/IDAllocator.h"
 #include "Core/Container/SlotHandleTable.h"
 #include "Core/Container/unordered_map.h"
@@ -392,7 +393,7 @@ namespace sw
         vector<GameObject*>                                                     _listProcessingDestroyObject;
         vector<ComponentHandle>                                                 _listProcessingDestroyComponent;
 
-        mutable shared_mutex _mutex;
+        mutable spin_lock _mutex;
 
         uint8                   _bProcessingDestruction : 1; ///< 지연 파괴를 처리하는 중이다. 소멸자에서 다시 들어오면 단언한다
         vector<GameObject*>     _listPlayIteration;          ///< beginPlay 와 endPlay 가 잠금 없이 순회할 오브젝트 목록이다(할당 재사용)

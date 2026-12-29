@@ -75,7 +75,7 @@ namespace sw
 
     /**
      * @brief 정규 이름 하나의 `findType` 결과를 기록해 두는 캐시입니다.
-     * @details 코드젠의 `StaticType()` 이 캐스트마다 `findType( hashed_string( "sw::Foo" ) )`(문자열 intern, shared_mutex 잠금,
+     * @details 코드젠의 `StaticType()` 이 캐스트마다 `findType( hashed_string( "sw::Foo" ) )`(문자열 intern, spin_lock 잠금,
      *          해시맵 조회)을 하지 않도록, 이 캐시가 한 번 찾은 포인터를 그대로 반환한다.
      *
      *          `TypeInfo` 의 주소는 한 레지스트리 안에서만 고정이다(묘비). 레지스트리를 파괴하면 객체도 지워지므로, 포인터만 들고 있으면

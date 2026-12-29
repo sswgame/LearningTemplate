@@ -4,6 +4,7 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/expected.h"
 #include "Core/Concurrency/mutex.h"
+#include "Core/Concurrency/spin_lock.h"
 #include "Core/Container/string.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/unordered_set.h"
@@ -97,8 +98,8 @@ namespace sw
         bool   empty() const;
 
     private:
-        LocalizedTextArena&  _arena; ///< 문자열 저장소(주인이 같다)
-        mutable shared_mutex _mutex;
+        LocalizedTextArena& _arena; ///< 문자열 저장소(주인이 같다)
+        mutable spin_lock   _mutex;
         /// @brief 키 해시 → 번역 문자열 테이블입니다. 문자열은 추가 전용 저장소(`LocalizedTextArena`)에 있어 테이블이 바뀌어도 관리자가 소멸할 때까지 사라지지 않습니다.
         unordered_map<uint64, const utf8*> _mapTable SW_GUARDED_BY( _mutex );
     };

@@ -307,7 +307,7 @@ namespace sw
         unordered_map<hashed_string, const FunctionInfo*> _mapNameToMethod;
         /**
          * @brief `_parentFullyQualifiedName` 을 한 번 찾아 둔 부모 `TypeInfo` 입니다. 없거나 아직 찾지 못했으면 nullptr 입니다.
-         * @details `isDerivedFrom` 이 조상마다 `findType(_parentFullyQualifiedName)`(shared_mutex 잠금과 해시맵 조회)을 부르지 않도록,
+         * @details `isDerivedFrom` 이 조상마다 `findType(_parentFullyQualifiedName)`(spin_lock 잠금과 해시맵 조회)을 부르지 않도록,
          *          등록 배치가 끝날 때(`TypeRegistry::relinkAffectedLocked`) 한 번 찾아 둔다. 그러면 조상을 따라가는 비용은 포인터 역참조 몇 번이다.
          *
          *          레지스트리에 든 타입은 쓰기 쪽만 이 값을 바꾼다. 등록 · 별칭 · 해제가 바뀐 타입과 자손의 부모를 독점 잠금 안에서 이름으로 다시 찾아
@@ -341,7 +341,7 @@ namespace sw
 
     /**
      * @brief 판정(`TypeInfo::computeDerivedFlags`)이 칸 타입을 이름으로 찾는 길입니다. 살아 있는 타입만 답합니다.
-     * @details 레지스트리는 독점 잠금 안에서 잠그지 않는 조회를 준다(판정을 잠금 안에서 구해 발행 전에 끝낸다 — shared_mutex 는 재귀가 아니다).
+     * @details 레지스트리는 독점 잠금 안에서 잠그지 않는 조회를 준다(판정을 잠금 안에서 구해 발행 전에 끝낸다 — spin_lock 은 재귀가 아니다).
      *          레지스트리 밖 사본은 공개 조회(`TypeRegistry::findType`)를 쓴다.
      */
     struct SW_API TypeResolver

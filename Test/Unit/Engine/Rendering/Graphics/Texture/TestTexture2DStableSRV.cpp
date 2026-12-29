@@ -457,7 +457,7 @@ SW_TEST_CASE( Texture2DStableSRVTest, CPUByteWriteRejectsAWrappingRegion )
 
 /**
  * @brief [Texture2DStableSRVTest] 로드 중 텍스처 번호 예약(장치 호출)은 캐시 잠금 밖에서 하고, 예약한 번호가 완료 뒤에도 그 텍스처의 번호다
- * @details 변이: `request` 가 쓰기 잠금을 쥔 채 `reserveBindlessTexture` 를 부르면 가짜 장치가 잰 잠금 깊이가 1 이 되어 둘째 단언이 진다(검사 구성).
+ * @details 변이: `request` 가 쓰기 잠금을 쥔 채 `reserveBindlessTexture` 를 부르면 예약 중의 `find` 가 같은 잠금을 다시 잡아 재잠금 검사로 멈춘다(검사 구성). 다른 `mutex` 를 쥐었으면 잠금 깊이가 0 이 아니다.
  *          완료(`markCompleting`)가 예약을 기다리지 않거나 번호를 붙이지 않으면 마지막 단언이 진다.
  */
 SW_TEST_CASE( Texture2DStableSRVTest, StandInReservationRunsOutsideTheCacheLock )
@@ -474,7 +474,10 @@ SW_TEST_CASE( Texture2DStableSRVTest, StandInReservationRunsOutsideTheCacheLock 
     const uint32 reserveCountBefore = device._reserveCount;
     device._reserveHeldLockDepth    = 0; // 자리 텍스처 올리기는 `_placeholderMutex` 를 쥔 채 요청한다(이 테스트가 보는 자리가 아니다)
 
+    device._onReserve = [&cache, kPath]()
+    { (void)cache.find( kPath ); };
     TextureHandle load = cache.request( kPath, TaskExecutionThread::CallingThread, TextureStreamingGroup::NeverStream );
+    device._onReserve = nullptr;
     SW_REQUIRE_EQUAL( reserveCountBefore + 1u, device._reserveCount );
     SW_EXPECT_EQUAL( 0u, device._reserveHeldLockDepth );
     Texture2D* const pTexture = load.getOperation()->getTexture();

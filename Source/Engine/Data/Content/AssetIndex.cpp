@@ -2,8 +2,8 @@
 
 #include "Engine/Data/Content/AssetIndex.h"
 
-#include "Core/Concurrency/mutex.h"
 #include "Core/Concurrency/scoped_lock.h"
+#include "Core/Concurrency/spin_lock.h"
 #include "Core/Container/unordered_set.h"
 #include "Core/File/FileUtil.h"
 #include "Core/Log/Logger.h"
@@ -67,37 +67,37 @@ namespace sw
 
         AssetIndex replace( AssetIndex index )
         {
-            scoped_lock<shared_mutex> lock{ _mutex };
+            scoped_lock<spin_lock> lock{ _mutex };
             std::swap( _index, index );
             return index;
         }
         optional<string> findPath( const AssetGUID& guid ) const
         {
-            shared_lock<shared_mutex> lock{ _mutex };
+            shared_lock<spin_lock> lock{ _mutex };
             return _index.findPath( guid );
         }
         optional<AssetGUID> findGUID( string_view assetID ) const
         {
-            shared_lock<shared_mutex> lock{ _mutex };
+            shared_lock<spin_lock> lock{ _mutex };
             return _index.findGUID( assetID );
         }
         /** @brief 다시 지은 @p index 에 지금 표의 편집 줄을 다시 적어 걸고 있던 표를 돌려줍니다(`AssetIndex::installRebuilt`). */
         AssetIndex replaceRebuilt( AssetIndex index )
         {
-            scoped_lock<shared_mutex> lock{ _mutex };
+            scoped_lock<spin_lock> lock{ _mutex };
             index.replayRecords( _index );
             std::swap( _index, index );
             return index;
         }
         void assign( const AssetGUID& guid, string_view assetID )
         {
-            scoped_lock<shared_mutex> lock{ _mutex };
+            scoped_lock<spin_lock> lock{ _mutex };
             _index.assignAndRecord( guid, assetID );
         }
         /** @brief 옮겼으면 빈 결과, 옛 경로가 색인에 없으면 `NotFound`, 새 경로를 다른 GUID 가 쓰면 `AlreadyExists` 입니다. 로그는 잠금 밖에서 부르는 쪽이 남긴다. */
         expected<void> move( string_view oldAssetID, string_view newAssetID )
         {
-            scoped_lock<shared_mutex> lock{ _mutex };
+            scoped_lock<spin_lock>    lock{ _mutex };
             const optional<AssetGUID> guid = _index.findGUID( oldAssetID );
             if ( guid.has_value() == false )
                 return unexpected( Error{ ErrorType::NotFound, "the old asset id is not in the index", oldAssetID } );
@@ -110,8 +110,8 @@ namespace sw
         }
 
     private:
-        mutable shared_mutex _mutex;
-        AssetIndex _index    SW_GUARDED_BY( _mutex );
+        mutable spin_lock _mutex;
+        AssetIndex _index SW_GUARDED_BY( _mutex );
 
         SW_SUBSYSTEM_SLOT( AssetIndexSubsystem, Required, HostOnly );
     };

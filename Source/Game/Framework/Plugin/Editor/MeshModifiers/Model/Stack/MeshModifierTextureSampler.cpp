@@ -9,7 +9,7 @@
 
 #include "Core/Algorithm/ContainerUtil.h"
 #include "Core/Base/StdHeaders.h"
-#include "Core/Concurrency/mutex.h"
+#include "Core/Concurrency/spin_lock.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
 #include "Core/File/FileUtil.h"
@@ -114,12 +114,12 @@ namespace sw::editor
             }
 
             /** @brief 캐시에서 찾고, 없거나 낡았으면 단일 잠금 아래에서 한 번만 디코드합니다. */
-            static shared_ptr<DecodedTexture> load( const AssetPaths& assetPaths, shared_mutex& mutex, TextureCache& cache, string_view assetPath )
+            static shared_ptr<DecodedTexture> load( const AssetPaths& assetPaths, spin_lock& mutex, TextureCache& cache, string_view assetPath )
             {
                 shared_ptr<DecodedTexture> pTexture;
                 {
-                    shared_lock<shared_mutex> lock{ mutex };
-                    auto                      iter = ContainerUtil::find( cache, assetPath );
+                    shared_lock<spin_lock> lock{ mutex };
+                    auto                   iter = ContainerUtil::find( cache, assetPath );
                     if ( iter != cache.end() )
                         pTexture = iter->second;
                 }
@@ -132,9 +132,9 @@ namespace sw::editor
 
                 if ( bReload )
                 {
-                    const ScopedDeferredLog   deferredLog;
-                    unique_lock<shared_mutex> lock{ mutex };
-                    auto                      iter = ContainerUtil::find( cache, assetPath );
+                    const ScopedDeferredLog deferredLog;
+                    unique_lock<spin_lock>  lock{ mutex };
+                    auto                    iter = ContainerUtil::find( cache, assetPath );
                     // 다른 스레드가 잠금을 먼저 잡아 새로 읽었으면 그것을 쓴다.
                     if ( iter != cache.end() && iter->second != pTexture )
                     {
@@ -236,7 +236,7 @@ namespace sw::editor
     struct MeshModifierTextureSampler::State
     {
         const AssetPaths&                                _assetPaths; ///< 에셋 id 를 푸는 경로 상태(만든 쪽이 넘겼다 — 표본기보다 오래 산다)
-        shared_mutex                                     _mutex;
+        spin_lock                                        _mutex;
         MeshModifierTextureSamplerInternal::TextureCache _cache;
         explicit State( const AssetPaths& assetPaths )
             : _assetPaths{ assetPaths }

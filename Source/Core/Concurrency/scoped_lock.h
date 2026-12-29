@@ -3,7 +3,7 @@
  * @brief 잠금 계약 분석(clang `-Wthread-safety`)이 알아보는 std 모양 잠금 가드입니다 — `sw::scoped_lock` · `sw::unique_lock` · `sw::shared_lock`.
  * @details `std::scoped_lock` · `lock_guard` · `unique_lock` · `shared_lock` 은 MSVC STL 에 능력 주석이 없어 분석이 그 범위를 잠긴 범위로 보지 못한다.
  *          그래서 std 의 이름 · 멤버 · 태그를 그대로 쓰는 자체 가드로 잠그고, `std::` 가드는 직접 쓰지 않는다. std 별칭으로 바꾸는 구성 스위치는 없다
- *          (켜면 분석이 빠진다. `sw::mutex` 도 스위치가 없다). 잠금 타입(`sw::mutex` · `sw::shared_mutex` · `sw::spin_lock`)과 함께 쓴다 —
+ *          (켜면 분석이 빠진다. `sw::mutex` 도 스위치가 없다). 잠금 타입(`sw::mutex` · `sw::spin_lock`)과 함께 쓴다 —
  *          `lock` · `unlock`(공유는 `lock_shared` · `unlock_shared`, 둘 이상을 함께 잡으면 `try_lock` 도)이 있는 타입이면 된다.
  */
 #pragma once

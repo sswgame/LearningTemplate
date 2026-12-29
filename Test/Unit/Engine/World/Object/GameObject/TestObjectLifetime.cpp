@@ -245,7 +245,7 @@ SW_TEST_CASE( ObjectLifetimeTest, ObjectIDTableOverflowsWhenTwoLiveIDsShareASlot
 /**
  * @brief [ObjectLifetimeTest] 순회 콜백 안에서 같은 매니저를 이름 · 넘침 맵 id · 밑 이름 · 전체 목록 · 중첩 순회로 찾아도 공유 잠금을 다시 잡지 않는다
  * @details 같은 스레드가 공유 잠금을 다시 잡으면 그 사이 기다리기 시작한 배타 잠금 뒤에 서서 자기를 기다린다(SRWLOCK 은 쓰기 우선).
- *          변이: 찾기가 `ScopedIteration::isIterating( *this )` 를 보지 않고 늘 잠그면 검사 빌드의 `sw::shared_mutex` 재진입 검사에 걸려 멈춘다.
+ *          변이: 찾기가 `ScopedIteration::isIterating( *this )` 를 보지 않고 늘 잠그면 검사 빌드의 `sw::spin_lock` 재진입 검사에 걸려 멈춘다.
  */
 SW_TEST_CASE( ObjectLifetimeTest, LookupsInsideIterationDoNotLockTheRegistryAgain )
 {
