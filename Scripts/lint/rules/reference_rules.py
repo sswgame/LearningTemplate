@@ -25,7 +25,7 @@ from common.cpp_text import (CPP_TOKEN, DEV_COMMAND, DEV_HUD, DEV_STEP, DEV_WATC
 from common.file_store import lock_shared_file
 from common.project_constants import (CONTENT_FOLDERS_FILE, DIR_CONFIG, DIR_RUNTIME_GAME_PRESET, ENGINE_CPP_TABLE_SUFFIXES, FILE_CATALOG_REFERENCE_TABLE, GAME_NAME,
                                       SHADER_SOURCE_EXTENSIONS)
-from common.project_paths import CODE_ROOTS, SKIP_THIRD_PARTY, THIRD_PARTY_FOLDER, is_test_path
+from common.project_paths import CODE_ROOTS, SKIP_THIRD_PARTY, SOURCE_ROOT, TEST_ROOT, THIRD_PARTY_FOLDER, is_test_path
 from common.repo_index import (Facts, LintScope, compute_version, expand_facts, fold_facts, get_cache_root, get_index_keys, get_repo_digest, list_repo_files, open_facts,
                                read_staged_renames, read_text, write_json)
 from assets.asset_guid import (CONTENT_FOLDER, GUID_LENGTH, META_EXTENSION, RULES_PATH, add_identity_redirect, collect_issues, create_guid, find_asset_id,
@@ -549,7 +549,7 @@ class CookedRootPart(RulePart):
     실행해야(표 읽기 오류) 드러난다. shortcut: 헤더의 선언만 본다(.cpp 안에 선언한 프레임은 지금 없다). 생기면 `suffixes` 에 더한다."""
 
     key = "cookedRoot"
-    roots = ("Source/",)
+    roots = (SOURCE_ROOT,)
     suffixes = (".h",)
 
     def inspect(self, file: SourceFile) -> list[str]:
@@ -1495,7 +1495,7 @@ def _find_problems_in_text(path: str, text: str) -> list[str]:
 
 class BranchChainPart(RulePart):
     key = "branchChains"
-    roots = ("Content/", "Source/")
+    roots = ("Content/", SOURCE_ROOT)
     suffixes = EXTENSIONS
     skip_parts = SKIP_THIRD_PARTY
 
@@ -1665,7 +1665,7 @@ class KillOrderPart(RulePart):
         if not scope.whole_repo and not scope.touches(("Content", "Source"), EXTENSIONS):
             return []
         list_path = [path for path in list_repo_files(self.root)
-                    if path.startswith(("Content/", "Source/")) and path.endswith(EXTENSIONS) and THIRD_PARTY_FOLDER not in path.split("/")]
+                    if path.startswith(("Content/", SOURCE_ROOT)) and path.endswith(EXTENSIONS) and THIRD_PARTY_FOLDER not in path.split("/")]
 
         def open_functions(want: Iterable[str]) -> Facts:
             return open_facts(self.root, "shaders-kill-order", [__file__], list_path, lambda path, text: [[name, body] for _, name, body in _collect_functions(path, text)],
@@ -1746,7 +1746,7 @@ def _find_boundary_problems(path: str, text: str) -> list[str]:
 
 class IncludeBoundaryPart(RulePart):
     key = "includeBoundary"
-    roots = ("Content/", "Source/", "Test/")
+    roots = ("Content/", SOURCE_ROOT, TEST_ROOT)
     suffixes = EXTENSIONS + (".h", ".cpp", ".inl")
     skip_parts = SKIP_THIRD_PARTY
 
@@ -1818,7 +1818,7 @@ def _blank_nested(body: str) -> str:
 
 class NamePart(RulePart):
     key = "names"
-    roots = ("Content/", "Source/")
+    roots = ("Content/", SOURCE_ROOT)
     suffixes = EXTENSIONS
     skip_parts = SKIP_THIRD_PARTY | {"matgraph"}   # 머티리얼 그래프가 짓는 생성물이다
 
@@ -1855,7 +1855,7 @@ def _find_binding_branch_problems(path: str, text: str) -> list[str]:
 
 class BindingBranchPart(RulePart):
     key = "bindingBranch"
-    roots = ("Content/", "Source/")
+    roots = ("Content/", SOURCE_ROOT)
     suffixes = EXTENSIONS
     skip_parts = SKIP_THIRD_PARTY
 

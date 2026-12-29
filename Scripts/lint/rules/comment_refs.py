@@ -29,14 +29,15 @@ from common.content_layout import LAYOUT, SOURCE
 from common.cpp_text import CPP_TOKEN
 from common.git import run_git_bytes
 from common.project_constants import CONTENT_FOLDERS_FILE
+from common.project_paths import SOURCE_ROOT, TEST_ROOT
 from common.repo_index import Facts, LintScope, get_repo_digest, list_repo_files, open_facts
 from lint.lint_rule import LintRule
 
-CLAIM_ROOTS = ("Source/", "Test/", "Scripts/", "cmake/", "CMakeLists.txt")   # 주석을 판정하는 곳
+CLAIM_ROOTS = (SOURCE_ROOT, TEST_ROOT, "Scripts/", "cmake/", "CMakeLists.txt")   # 주석을 판정하는 곳
 CPP_SUFFIXES = (".h", ".cpp", ".inl", ".xxx", ".hlsl", ".hlsli", ".js", ".in")
 HASH_SUFFIXES = (".cmake", ".sh", ".toml", "CMakeLists.txt")
 DATA_SUFFIXES = (".json",)
-VOCABULARY_SKIP = ("Test/Golden/", "Scripts/lint/rules/comment_refs.py", "Scripts/Test/lint/test_comment_refs.py")
+VOCABULARY_SKIP = ("Scripts/lint/rules/comment_refs.py", "Scripts/Test/lint/test_comment_refs.py")
 VOCABULARY_SKIP_NAMES = ("BannedNames.json", "Baseline.json")   # 옛 이름 · 지운 파일을 일부러 적는 표
 KEEP_MARKER = "keep-old-name"
 

@@ -7,14 +7,16 @@ Scripts/common/project_paths.py
 from __future__ import annotations
 
 import functools
+import json
 import os
 import re
 import sys
 from collections.abc import Iterable
 from pathlib import Path, PurePosixPath
+from typing import Any
 
 from common.host_platform import HOST
-from common.project_constants import DIR_PYTHON_PACKAGES
+from common.project_constants import DEV_FOLDERS_FILE, DIR_PYTHON_PACKAGES
 
 
 PathLike = str | Path
@@ -75,25 +77,39 @@ def normalize_path(path_string: PathLike) -> str:
     return Path(path_string).as_posix()
 
 
-UNIT_TEST_ROOT = "Test/Unit/"   # 단위 테스트 뿌리. 아래는 `Source/` 와 같은 모듈 경로다(`Test/Unit/Engine/Audio/<파일>.cpp` 는 `Source/Engine/Audio/` 의 테스트)
+def _read_folder_names() -> dict[str, Any]:
+    """소스 · 테스트 뿌리와 `Dev` · `Editor` 폴더 이름(`DevFolders.json` 의 `_folderNames` — C++ 생성 헤더와 CMake 가 읽는 같은 칸). 칸이 없으면 import 에서 멈춘다."""
+    return json.loads((get_project_root() / DEV_FOLDERS_FILE).read_text(encoding="utf-8"))["_folderNames"]
+
+
+_FOLDER_NAMES = _read_folder_names()
+SOURCE_FOLDER: str = _FOLDER_NAMES["_source"]
+TEST_FOLDER: str = _FOLDER_NAMES["_test"]
+UNIT_TEST_FOLDER: str = _FOLDER_NAMES["_unitTest"]
+DEV_FOLDER: str = _FOLDER_NAMES["_dev"]
+EDITOR_FOLDER: str = _FOLDER_NAMES["_editor"]
+TEST_SUBFOLDERS: tuple[str, ...] = (UNIT_TEST_FOLDER, _FOLDER_NAMES["_testFramework"], *_FOLDER_NAMES["_otherTests"])   # 테스트 뿌리 바로 아래 폴더 전부
+SOURCE_ROOT = f"{SOURCE_FOLDER}/"   # 제품 C++ 뿌리(저장소 기준 접두)
+TEST_ROOT = f"{TEST_FOLDER}/"   # 테스트 뿌리
+UNIT_TEST_ROOT = f"{TEST_ROOT}{UNIT_TEST_FOLDER}/"   # 단위 테스트 뿌리. 아래는 `Source/` 와 같은 모듈 경로다(`Test/Unit/Engine/Audio/<파일>.cpp` 는 `Source/Engine/Audio/` 의 테스트)
+TEST_FRAMEWORK_ROOT = f"{TEST_ROOT}{_FOLDER_NAMES['_testFramework']}/"   # 개발 구성의 Core 가 함께 짓는 테스트 틀(Source/Core/CMakeLists.txt)
 SCRIPT_TEST_ROOT = "Scripts/Test/"   # 스크립트 테스트 뿌리(도구 옆 한곳 — 사용자 결정 2026-12-27). 아래는 `Scripts/` 와 같은 폴더 이름이다(`Scripts/Test/lint/test_*.py` 는 `Scripts/lint/` 의 테스트)
-SOURCE_ROOT = "Source/"   # 제품 C++ 뿌리(저장소 기준 접두)
-CODE_ROOTS = (SOURCE_ROOT, UNIT_TEST_ROOT, "Test/Framework/")   # 코드 규칙을 지키는 C++ 뿌리(제품 · 단위 테스트 · 테스트 틀). `Test/Integration/` 은 띄워 보는 드라이버 · 파서 픽스처(일부러 규칙을 어긴다)라 뺀다
+CODE_ROOTS = (SOURCE_ROOT, UNIT_TEST_ROOT, TEST_FRAMEWORK_ROOT)   # 코드 규칙을 지키는 C++ 뿌리(제품 · 단위 테스트 · 테스트 틀). `Test/Integration/` 은 띄워 보는 드라이버 · 파서 픽스처(일부러 규칙을 어긴다)라 뺀다
 THIRD_PARTY_FOLDER = "ThirdParty"   # 남의 코드 폴더 이름 — 경로 마디가 이것이면 우리 규칙을 보지 않는다
 SKIP_THIRD_PARTY = frozenset({THIRD_PARTY_FOLDER})   # 린트 규칙의 `skip_parts` 에 그대로 둔다
 
 
 def is_test_path(path_string: PathLike) -> bool:
-    """저장소 기준 경로가 테스트 소스(`Test/` 아래, 스크립트는 `SCRIPT_TEST_ROOT` 아래)인지.
-    C++ 는 CMake `SW_TEST_SOURCE_REGEX`(SourceTree.cmake) · C++ `SourcePathUtil::isTestSourcePath`(Core/Base/SourcePathUtil.h)와 같은 자리를 본다."""
+    """저장소 기준 경로가 테스트 소스(`Test/` 아래 전부, 스크립트는 `SCRIPT_TEST_ROOT` 아래)인지.
+    C++ 쪽 짝은 CMake `SW_TEST_SOURCE_REGEX`(SourceTree.cmake) · C++ `SourcePathUtil::isTestSourcePath`(Core/Base/SourcePathUtil.h)다."""
     text = normalize_path(path_string)
-    return text.startswith(("Test/", SCRIPT_TEST_ROOT))
+    return text.startswith((TEST_ROOT, SCRIPT_TEST_ROOT))
 
 
 def find_module_path(path_string: PathLike) -> str | None:
     """저장소 기준 경로의 모듈 경로(`Engine/Audio/…`). `Source/` 아래면 그 뒤, `Test/Unit/` 아래면 그 뒤다. 둘 다 아니면 None."""
     text = normalize_path(path_string)
-    for root in ("Source/", UNIT_TEST_ROOT):
+    for root in (SOURCE_ROOT, UNIT_TEST_ROOT):
         if text.startswith(root):
             return text[len(root):]
     return None
@@ -103,7 +119,7 @@ def to_source_form(path_string: PathLike) -> str:
     """단위 테스트 짝 경로(`Test/Unit/<모듈 경로>`)를 모듈 폴더 꼴(`Source/<모듈 경로>`)로 바꾼다. 나머지는 그대로다.
     모듈 폴더에 묶인 규칙(낱말 범위 · 기능 폴더 고르기)이 테스트를 그 모듈의 것으로 읽게 한다(실행기 TestRunner 도 두 꼴을 같게 읽는다)."""
     text = normalize_path(path_string)
-    return f"Source/{text[len(UNIT_TEST_ROOT):]}" if text.startswith(UNIT_TEST_ROOT) else text
+    return f"{SOURCE_ROOT}{text[len(UNIT_TEST_ROOT):]}" if text.startswith(UNIT_TEST_ROOT) else text
 
 
 def expand_path_template(template: str, extras: dict[str, str] | None = None) -> str:

@@ -20,16 +20,20 @@ include_guard(GLOBAL)
 
 include("${CMAKE_CURRENT_LIST_DIR}/../Config/CMakeUtility.cmake")
 include("${CMAKE_CURRENT_LIST_DIR}/../Config/Log.cmake")
+include("${CMAKE_CURRENT_LIST_DIR}/SourceFolderTable.cmake") # 뿌리 · 폴더 이름(SW_*_FOLDER_NAME)
 
-set(SW_SOURCE_TREE_ROOT "${CMAKE_SOURCE_DIR}/Source")
+set(SW_SOURCE_TREE_ROOT "${CMAKE_SOURCE_DIR}/${SW_SOURCE_FOLDER_NAME}")
 file(GLOB_RECURSE SW_SOURCE_TREE_FILES CONFIGURE_DEPENDS "${SW_SOURCE_TREE_ROOT}/*")
 set_property(GLOBAL PROPERTY SW_SOURCE_TREE_ROOTS "${SW_SOURCE_TREE_ROOT}")
 set_property(GLOBAL PROPERTY "SW_SOURCE_TREE_FILES:${SW_SOURCE_TREE_ROOT}" "${SW_SOURCE_TREE_FILES}")
 
 # 테스트 뿌리 `Test/`: 단위 테스트(`Test/Unit/<Source 상대 경로>/`) · 테스트 틀(`Test/Framework/`) · CTest 항목(`Test/Integration/`). 개발 구성만 뿌리로 둔다.
 # 배포 구성은 이 뿌리가 없어서 그 아래를 고르는 글롭이 구성을 세운다. 글자 패턴으로 빼지 않고 아예 훑지 않는다(언리얼이 테스트 모듈을 배포 대상에 올리지 않는 자리).
-set(SW_TEST_ROOT "${CMAKE_SOURCE_DIR}/Test")
-set(SW_UNIT_TEST_ROOT "${SW_TEST_ROOT}/Unit")
+set(SW_TEST_ROOT "${CMAKE_SOURCE_DIR}/${SW_TEST_FOLDER_NAME}")
+set(SW_UNIT_TEST_ROOT "${SW_TEST_ROOT}/${SW_UNIT_TEST_FOLDER_NAME}")
+# 저장소 기준 경로의 정규식 조각 — 뿌리 둘(`Source` · `Test`), 그리고 `Source/` 와 그 단위 테스트 짝 `Test/Unit/`(짝을 같은 모듈로 거르는 자리).
+set(SW_SOURCE_OR_TEST_REGEX "(${SW_SOURCE_FOLDER_NAME}|${SW_TEST_FOLDER_NAME})")
+set(SW_SOURCE_OR_UNIT_TEST_REGEX "(${SW_SOURCE_FOLDER_NAME}|${SW_TEST_FOLDER_NAME}/${SW_UNIT_TEST_FOLDER_NAME})")
 if(NOT SW_SHIPPING_BUILD)
 	set_property(GLOBAL APPEND PROPERTY SW_SOURCE_TREE_ROOTS "${SW_TEST_ROOT}")
 endif()
@@ -128,7 +132,7 @@ endfunction()
 # 테스트 소스 판정 하나(절대 경로 정규식). `Test/` 아래 전부다.
 # 파이썬 판정은 Scripts/common/project_paths.py 의 `is_test_path`, C++ 판정은 Core/Base/SourcePathUtil.h 의 `SourcePathUtil::isTestSourcePath` 이고 셋이 같은 자리를 본다.
 sw_escape_regex(repository_regex "${CMAKE_SOURCE_DIR}")
-set(SW_TEST_SOURCE_REGEX "^${repository_regex}/Test/")
+set(SW_TEST_SOURCE_REGEX "^${repository_regex}/${SW_TEST_FOLDER_NAME}/")
 unset(repository_regex)
 
 # 폴더 DIRECTORY(절대 경로)에 묶는 정규식 앞머리(OUT_VAR, `^` 로 시작). `Source/` 아래 폴더면 그 단위 테스트를 비춘 `Test/Unit/` 짝도 맞는다.

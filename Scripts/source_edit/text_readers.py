@@ -20,6 +20,7 @@ from typing import Iterator, Mapping
 from common.cpp_text import CPP_COMMENT_PATTERN, CPP_LITERAL_PATTERN
 from common.module_manifest import MANIFEST_SUFFIX
 from common.project_constants import ENGINE_CPP_TABLE_SUFFIXES
+from common.project_paths import SOURCE_ROOT
 from common.reflection_schema import Schema
 from source_edit.serialized_rename import COMMON_NAMES, Element, format_place, parse_data
 
@@ -75,7 +76,7 @@ def _find_argument_problems(map_text: Mapping[str, str]) -> Iterator[str]:
                 if "key" in values and "source" in values:
                     map_source[values["key"]] = values["source"]
     for path, text in sorted(map_text.items()):
-        if not path.startswith("Source/") or not path.endswith(ENGINE_CPP_TABLE_SUFFIXES) or "SW_LOC" not in text:
+        if not path.startswith(SOURCE_ROOT) or not path.endswith(ENGINE_CPP_TABLE_SUFFIXES) or "SW_LOC" not in text:
             continue
         code = CPP_TOKEN.sub(lambda match: re.sub(r"[^\n]", " ", match.group()) if match.lastgroup == "comment" else match.group(), text)
         list_end = [match.start() for match in CPP_TOKEN.finditer(code) if match.lastgroup == "end"]
@@ -99,10 +100,10 @@ def _find_tool_problems(schema: Schema, map_text: Mapping[str, str]) -> Iterator
     list_script = sorted((path, text) for path, text in map_text.items() if path.startswith("Tools/") and path.endswith(".js"))
     if not list_script:
         return
-    constants = {word for path, text in map_text.items() if path.startswith("Source/") and path.endswith(ENGINE_CPP_TABLE_SUFFIXES)
+    constants = {word for path, text in map_text.items() if path.startswith(SOURCE_ROOT) and path.endswith(ENGINE_CPP_TABLE_SUFFIXES)
                  for word in re.findall(r"\bk[A-Z]\w*", text)}
     names = set(schema.field_names)
-    names.update(key.lower() for path, text in map_text.items() if path.startswith(("Content/", "Config/", "Source/")) and path.endswith((".xml", ".json", ".material"))
+    names.update(key.lower() for path, text in map_text.items() if path.startswith(("Content/", "Config/", SOURCE_ROOT)) and path.endswith((".xml", ".json", ".material"))
                  for found in DATA_KEY.findall(text) for key in found if key)
     # 테스트 밖 JS 가 선언한 이름은 어느 파일이 적어도 JS 것이다. 테스트의 선언은 표본 C++ 글일 수 있어 그 파일에서만 본다
     shared = {name for path, text in list_script if "/Tests/" not in path for name in _find_declared(text)}
@@ -122,7 +123,7 @@ def _find_tool_problems(schema: Schema, map_text: Mapping[str, str]) -> Iterator
 
 def _find_config_key_problems(schema: Schema, map_text: Mapping[str, str]) -> Iterator[str]:
     for path, text in sorted(map_text.items()):
-        if not path.startswith("Source/") or not path.endswith(".json") or path.endswith(MANIFEST_SUFFIX):
+        if not path.startswith(SOURCE_ROOT) or not path.endswith(".json") or path.endswith(MANIFEST_SUFFIX):
             continue
         if (root := parse_data(path, text)) is None:
             yield format_place(path, text, 0, "문서를 읽지 못했다")

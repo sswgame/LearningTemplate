@@ -12,7 +12,7 @@ from typing import Callable, Iterable, Iterator, Mapping
 
 from common.cpp_text import (CPP_IDENTIFIER, STATE_ONLY_PROPERTY, find_param_list_end, get_line_of, iter_property_list_macros, match_body_open, match_brace, match_paren, strip_code,
                              strip_comments_and_strings)
-from common.project_paths import is_test_path
+from common.project_paths import SOURCE_ROOT, is_test_path
 from lint.source_facts import ClassInfo, FunctionDeclaration, collect_classes, collect_free_functions, compute_closure, is_constructor_head
 from lint.lint_rule import get_table_path
 
@@ -249,7 +249,7 @@ def _find_conditional_lines(code_with_macros: str) -> set[int]:
 
 def find_unmarked_enum_problems(code: str, code_with_macros: str, relative: str) -> list[Finding]:
     """`ENUM()` 없는 열거 정의(규칙 38). 클래스 템플릿 · 함수 안 · `#if` 아래 · 이름 없는 열거는 파서가 받지 않거나 값 집합이 아니라 뺀다."""
-    if "enum" not in code or not relative.startswith("Source/") or NOT_REFLECTED.match(relative):
+    if "enum" not in code or not relative.startswith(SOURCE_ROOT) or NOT_REFLECTED.match(relative):
         return []
     found: list[tuple[int, str]] = []
     stack: list[bool] = []   # 겹친 범위마다 반사할 수 있는가

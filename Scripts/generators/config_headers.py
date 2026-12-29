@@ -20,7 +20,8 @@ from common.key_tables import (COOK_CONTRACT_CONFIG_RELATIVE, CookContractConfig
                                TIME_LIMITS_PATH, get_chain_kill_seconds, read_exit_codes, read_report_keys, read_script_read_keys, read_time_limit_sections)
 from common.project_constants import (CONTENT_FOLDERS_FILE, DEV_FOLDERS_FILE, DIR_RUNTIME_GAME_PRESET, DIR_RUNTIME_PLATFORM_CONFIG, FILE_RUNTIME_ENGINE_CONFIG,
                                       FILE_RUNTIME_RENDER_QUALITY, GAME_NAME)
-from common.project_paths import SOURCE_ROOT, get_project_root
+from common.project_paths import (DEV_FOLDER, EDITOR_FOLDER, SOURCE_FOLDER, SOURCE_ROOT, TEST_FOLDER, TEST_SUBFOLDERS, UNIT_TEST_FOLDER,
+                                  get_project_root)
 from generators.generator_output import (CodeGenerator, GeneratorError, make_generated_cmake_banner, make_generated_header, to_constant_name,
                                          to_constant_name as make_constant_name, write_generated_file)
 
@@ -200,8 +201,8 @@ class CookContractGenerator(CodeGenerator):
 
 # ------------------------------------------------------------------------------
 # Config/Build/DevFolders.json(개발 전용 소스 자리의 단일 출처)을 읽어 C++ 헤더(sw/config/DevSourceFolders.gen.h)를 생성합니다.
-# 개발 등록 매크로 · 테스트 전역 변수의 경로 검사(`Core/Base/SourcePathUtil.h`)가 이 표를 읽는다. CMake(`ExcludedSources.cmake`)는 같은 JSON 의
-# `_devFolderAllowed` 로 배포에서 `Dev/` 를 뺀다 — 자리를 두 곳에 적지 않는다.
+# 개발 등록 매크로 · 테스트 전역 변수의 경로 검사(`Core/Base/SourcePathUtil.h`)가 이 표의 자리와 뿌리 · 폴더 이름(`_folderNames`)을 읽는다. CMake
+# (`SourceFolderTable.cmake`)와 파이썬(`common.project_paths`)은 같은 JSON 을 읽는다 — 자리 · 이름을 두 곳에 적지 않는다.
 # ------------------------------------------------------------------------------
 DEV_SOURCE_FOLDERS_TAG = "DevSourceFolders"
 SECTIONS = ("_devFolderAllowed", "_devModuleRoots", "_editorFolderAllowed")
@@ -226,6 +227,14 @@ def load_tables(root: Path) -> dict[str, list[str]]:
     return tables
 
 
+def require_test_folders(root: Path) -> None:
+    """테스트 뿌리 바로 아래 폴더가 표의 `_folderNames` 와 같아야 한다. C++ 판정은 저장소 뿌리를 몰라 `Test/<아래 폴더>/` 로 뿌리를 찾으므로
+    (`SourcePathUtil::findSourceRoot`), 표에 없는 폴더를 두면 CMake · 파이썬(`Test/` 아래 전부)과 어긋난다."""
+    found = sorted(path.name for path in (root / TEST_FOLDER).iterdir() if path.is_dir() and not path.name.startswith("."))
+    if found != sorted(TEST_SUBFOLDERS):
+        raise GeneratorError(DEV_FOLDERS_FILE, f"_folderNames 의 테스트 폴더 {sorted(TEST_SUBFOLDERS)} 가 `{TEST_FOLDER}/` 의 폴더 {found} 와 다르다")
+
+
 def is_dev_type_path(path: str, tables: dict[str, list[str]]) -> bool:
     """저장소 기준 @p path 가 Dev · Editor 종류(배포가 짓지 않는 자리)인가. @p tables 는 `load_tables` 의 표다.
     린트 `dev-macros` 와 배포 확인(`shipping_check.py`)이 이 판정 하나를 쓴다."""
@@ -240,7 +249,7 @@ def is_dev_type_path(path: str, tables: dict[str, list[str]]) -> bool:
         return any(relative.startswith(prefix) and (prefix.endswith(f"/{folder}/") or f"/{folder}/" in "/" + relative[len(prefix):])
                    for prefix in tables[section])
 
-    return has_folder_below("_devFolderAllowed", "Dev") or has_folder_below("_editorFolderAllowed", "Editor")
+    return has_folder_below("_devFolderAllowed", DEV_FOLDER) or has_folder_below("_editorFolderAllowed", EDITOR_FOLDER)
 
 
 def make_dev_source_folders_header(tables: dict[str, list[str]]) -> str:
@@ -248,9 +257,17 @@ def make_dev_source_folders_header(tables: dict[str, list[str]]) -> str:
         items = ", ".join(f'"{prefix}"' for prefix in tables[section])
         return f"    inline constexpr const char* {name}[] = {{ {items} }};"
 
+    names = {"kSourceFolderName": SOURCE_FOLDER, "kTestFolderName": TEST_FOLDER, "kUnitTestFolderName": UNIT_TEST_FOLDER,
+             "kDevFolderName": DEV_FOLDER, "kEditorFolderName": EDITOR_FOLDER}
+    name_lines = "\n".join(f'    inline constexpr const char* {name} = "{value}";' for name, value in names.items())
+    test_folders = ", ".join(f'"{folder}"' for folder in TEST_SUBFOLDERS)
     return make_generated_header(__file__, f"{DEV_FOLDERS_FILE} (접두어는 `Source/` 기준, 구분자는 `/`)", f"""
 namespace sw
 {{
+    /** @brief 소스 · 테스트 뿌리와 `Dev/` · `Editor/` 폴더 이름입니다(`_folderNames`). */
+{name_lines}
+    /** @brief 테스트 뿌리 바로 아래 폴더 전부입니다(`_folderNames`). */
+    inline constexpr const char* kArrTestFolderName[] = {{ {test_folders} }};
     /** @brief `Dev/` 단위 폴더를 둘 수 있는 자리입니다. `Dev/` 로 끝나면 그 폴더 하나, 아니면 그 아래 어느 `Dev/` 든이다(`_devFolderAllowed`). */
 {array("kArrDevFolderPrefix", "_devFolderAllowed")}
     /** @brief 통째로 개발 전용인 모듈 폴더입니다(`_devModuleRoots`). */
@@ -262,6 +279,7 @@ namespace sw
 
 
 def _generate_dev_source_folders(header_path: Path) -> None:
+    require_test_folders(get_project_root())
     write_generated_file(header_path, make_dev_source_folders_header(load_tables(get_project_root())), tag=DEV_SOURCE_FOLDERS_TAG)
 
 

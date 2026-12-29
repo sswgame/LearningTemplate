@@ -49,7 +49,7 @@ from common.cpp_text import (CPP_IDENTIFIER, DEV_COMMAND, DEV_HUD, DEV_STEP, DEV
 from common.git import get_main_working_tree
 from common.content_layout import SCENARIO_SUFFIX, find_scenario_uses
 from common.project_constants import CPP_TEXT_SUFFIXES
-from common.project_paths import is_test_path, UNIT_TEST_ROOT
+from common.project_paths import EDITOR_FOLDER, SOURCE_ROOT, UNIT_TEST_ROOT, is_test_path
 from common.file_store import replace_text_atomically
 from assets.asset_guid import META_EXTENSION, ImportedFolder, find_asset_id, iterate_imported_sources, make_import_source_id, make_source_disk_path, parse_meta
 
@@ -76,7 +76,7 @@ COMPONENT_CLASS = re.compile(r"\bclass\s+(?:SW_\w+\s+)?(\w+Component)\s*(?:final
 #: 키트(`Kits/<갈래>/<장르>/<키트>`) · 샘플 게임(`Samples/<게임 묶음>/<게임>`) 폴더. 그 안 파일은 폴더가 정의한 컴포넌트에 함께 닿는다.
 FEATURE_FOLDER = re.compile(r"Source/Game/(?:Framework/Kits/[^/]+/[^/]+|Samples/[^/]+)/[^/]+(?=/)")
 #: 에디터 자체 테스트(`--test-editor`)는 App 에 지어 넣어 시나리오가 부른다 — 테스트 소스지만 닿음을 센다.
-EDITOR_SELF_TEST_ROOT = "Test/Unit/Editor/"
+EDITOR_SELF_TEST_ROOT = f"{UNIT_TEST_ROOT}{EDITOR_FOLDER}/"
 #: 파일 위쪽(namespace 안 한 칸까지)에 적은 형식의 정의. 중첩 형식은 이름이 파일마다 겹쳐(`Record` · `Params`) 세지 않고, 앞 선언 · `enum class` 는 맞지 않는다.
 TYPE_DEFINITION = re.compile(r"^ {0,4}(?:template\s*<[^>\n]*>\s*)?(?:class|struct)\s+(?:alignas\([^)\n]*\)\s*)?(?:SW_\w+\s+)?(\w+)\s*(?:final\s*)?(?::(?!:)|\{|$)", re.M)
 #: 코드가 컴포넌트를 붙이는 줄 — `addComponent<T>` · 이름으로 붙이는 `addComponent…( … "XxxComponent"`.
@@ -440,7 +440,7 @@ def read_source_reach(project_root: Path, list_changed: Sequence[str], map_file_
                       map_reference: Mapping[str, set[str]]) -> list[Reach]:
     """바뀐 파일(@p list_changed, 저장소 기준) 가운데 제품 소스 · 에디터 자체 테스트마다 그 형식(`_read_type_text`)이 직접 · 간접으로 닿는 시나리오."""
     map_source = {path: _read_type_text(project_root, path) for path in list_changed
-                  if path.endswith(CPP_TEXT_SUFFIXES) and (path.startswith(EDITOR_SELF_TEST_ROOT) or path.startswith("Source/") and not is_test_path(path))}
+                  if path.endswith(CPP_TEXT_SUFFIXES) and (path.startswith(EDITOR_SELF_TEST_ROOT) or path.startswith(SOURCE_ROOT) and not is_test_path(path))}
     if not map_source:
         return []
     map_folder: dict[str, list[str]] = {}
@@ -574,7 +574,7 @@ def _list_included_sources(path: str, tree_root: Path) -> list[str]:
     file = tree_root / path
     if not file.is_file():
         return []
-    return [f"Source/{include}" for include in QUOTED_INCLUDE.findall(file.read_text(encoding="utf-8", errors="replace"))
+    return [f"{SOURCE_ROOT}{include}" for include in QUOTED_INCLUDE.findall(file.read_text(encoding="utf-8", errors="replace"))
             if Path(include).suffix.lower() in HEADER_SUFFIXES and (tree_root / "Source" / include).is_file()]
 
 
@@ -588,7 +588,7 @@ def _find_linked_units(map_start: Mapping[str, tuple[int, str]], index: IncludeI
     map_unit = index.find_including_units(map_start, tree_root)
     map_link: dict[str, tuple[int, str]] = {}
     for unit, (distance, origin) in map_unit.items():
-        if unit.startswith("Source/"):
+        if unit.startswith(SOURCE_ROOT):
             for header in _list_pair_headers(unit, tree_root):
                 if header not in map_start:
                     _add_start(map_link, header, distance + 1, origin)
@@ -610,7 +610,7 @@ def find_dependent_tests(list_changed: Sequence[str], index: IncludeIndex, tree_
         suffix = Path(name).suffix.lower()
         if suffix in HEADER_SUFFIXES:
             _add_start(map_exact, name, 0, name)
-        elif suffix in SOURCE_EXTENSIONS and name.startswith("Source/"):
+        elif suffix in SOURCE_EXTENSIONS and name.startswith(SOURCE_ROOT):
             for header in _list_pair_headers(name, tree_root):
                 _add_start(map_exact, header, 0, name)
             for header in _list_included_sources(name, tree_root):

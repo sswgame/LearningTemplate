@@ -54,7 +54,7 @@ from common.app_run import (CRASH_RESULT, DUMP_PATH, PASSED_RESULTS, StageRun, f
 from common.run_process import ExitCode, ProcessResult, map_in_threads, run_process
 from common.key_tables import ReportKey, ReportType, read_script_time_limit, read_test_report
 from common.git import list_tracked_files, read_head_commit, run_git, run_git_or_raise
-from common.project_paths import CODE_ROOTS, UNIT_TEST_ROOT, find_module_path, get_build_dir, to_source_form
+from common.project_paths import CODE_ROOTS, EDITOR_FOLDER, UNIT_TEST_ROOT, find_module_path, get_build_dir, to_source_form
 from common.script_command import CommandError, require_preset_build
 from common.verify_config import count_memory_jobs, read_verify_number
 from verify.verify_record import DEFAULT_DATABASE, BackendRun, QuarantineEntry, ingest, open_database, read_parent_report, read_quarantine, read_reports
@@ -217,14 +217,14 @@ def select_unit_tests(list_changed: Sequence[ChangedFile], map_reach: Mapping[st
     map_changed_file = {changed.path: changed for changed in list_changed}
     map_source: dict[str, list[ChangedFile]] = {}
     for changed in list_changed:
-        if not changed.path.startswith(UNIT_TEST_ROOT) or "/Editor/" in changed.path:
+        if not changed.path.startswith(UNIT_TEST_ROOT) or f"/{EDITOR_FOLDER}/" in changed.path:
             continue
         if "/Snapshots/" in changed.path:
             map_source.setdefault(to_source_form(changed.path).split("/Snapshots/")[0] + "/", []).append(changed)
         elif changed.path.endswith(".cpp") and not _is_disabled_only(changed.path, read_text):
             map_source.setdefault(to_source_form(changed.path), []).append(changed)
     map_unit_reach = {to_source_form(unit): reach for unit, reach in map_reach.items()
-                      if "/Editor/" not in unit and not _is_disabled_only(unit, read_text)}
+                      if f"/{EDITOR_FOLDER}/" not in unit and not _is_disabled_only(unit, read_text)}
     selection = select_nearest(list(map_source), {unit: reach.rank for unit, reach in map_unit_reach.items()}, limit)
     for unit in selection.dependent[:selection.limit]:
         map_source[unit] = [map_changed_file[map_unit_reach[unit].origin]]
@@ -257,7 +257,7 @@ def _has_reflected_type(path: str, read_text: Callable[[str], str]) -> bool:
 def select_editor_files(list_changed: Sequence[ChangedFile], read_text: Callable[[str], str]) -> list[ChangedFile]:
     """에디터 단위 테스트(`UnitTests.Editor`)를 돌게 하는 바뀐 파일 — 에디터 모듈 · 편집기 확장의 소스, 편집기 시나리오, 에디터 데이터, 리플렉션 헤더(어느 층이든)."""
     return [changed for changed in list_changed
-            if (find_module_path(changed.path) is not None and "/Editor/" in changed.path)
+            if (find_module_path(changed.path) is not None and f"/{EDITOR_FOLDER}/" in changed.path)
             or _has_reflected_type(changed.path, read_text)
             or (changed.path.endswith(SCENARIO_SUFFIX) and "/editor/" in changed.path and LAYOUT.is_asset_path(changed.path))
             or changed.path.startswith("Content/editor/resource/")]
@@ -282,7 +282,7 @@ def select_unit_scope(project_root: Path, list_changed: Sequence[ChangedFile]) -
     map_changed_file = {changed.path: changed for changed in list_changed}
     list_editor_file = select_editor_files(list_changed, read_text)
     # 바뀐 소스가 에디터 테스트 TU 에 닿아도 에디터 단위 테스트를 돈다(그 케이스는 `App --test` 에 없다)
-    list_editor_file += [changed for changed in dict.fromkeys(map_changed_file[reach.origin] for unit, reach in map_test_reach.items() if "/Editor/" in unit)
+    list_editor_file += [changed for changed in dict.fromkeys(map_changed_file[reach.origin] for unit, reach in map_test_reach.items() if f"/{EDITOR_FOLDER}/" in unit)
                          if changed not in list_editor_file]
     return UnitScope(map_folder, selection, list_editor_file)
 

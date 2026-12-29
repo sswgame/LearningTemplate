@@ -15,7 +15,7 @@ from typing import Collection, Iterable, Iterator, Mapping, Sequence
 from common.cpp_text import CPP_COMMENT
 from common.include_graph import QUOTED_INCLUDE
 from common.project_constants import ENGINE_CPP_TABLE_SUFFIXES, FILE_CATALOG_REFERENCE_TABLE
-from common.project_paths import CODE_ROOTS
+from common.project_paths import CODE_ROOTS, TEST_ROOT
 from common.reflection_schema import Field, Schema, make_serialized_name
 from generators.catalog_key_table import collect_rows, is_table_source
 
@@ -147,7 +147,7 @@ def _apply_edits(text: str, list_edit: list[tuple[Span, str]]) -> str:
 # ------------------------------------------------------------------------------
 #: 리플렉션 데이터 문서. `Test/` 는 이전 대상이지만 이름 검사 대상은 아니다(일부러 깨진 픽스처가 있다).
 DATA_SUFFIXES = (".xml", ".material", ".json")
-DATA_ROOTS = ("Content/", "Config/", "Test/")
+DATA_ROOTS = ("Content/", "Config/", TEST_ROOT)
 #: 손 읽기 원소의 읽기를 판정할 때 보는 코드.
 #: 파이썬 도구도 읽는 설정. 키를 조립해 읽는 것이 있어 형식이 안 정해진 원소의 `_` 이름은 읽는 곳을 판정할 수 없다.
 RULE_CONFIG_ROOTS = ("Config/Build/", "Config/Verify/")
@@ -670,5 +670,5 @@ def migrate_texts(data_migration: DataMigration, map_data: Mapping[str, str], li
 def find_data_name_problems(schema: Schema, map_text: Mapping[str, str]) -> list[str]:
     """데이터 문서 전부의 이름을 선언과 견준 결과(`파일:줄: 설명`). @p map_text 는 코드와 데이터(저장소 기준 경로 → 글)다."""
     data_migration = DataMigration(schema, {path: text for path, text in map_text.items() if path.startswith(CODE_ROOTS)}, map_text)
-    return [format_place(path, text, position, why) for path, text in sorted(map_text.items()) if is_data_path(path) and not path.startswith("Test/")
+    return [format_place(path, text, position, why) for path, text in sorted(map_text.items()) if is_data_path(path) and not path.startswith(TEST_ROOT)
             for position, why in data_migration.find_unknown_name_problems(path, text)]

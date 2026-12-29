@@ -17,7 +17,7 @@ from common.cpp_text import strip_code
 from common.include_graph import ANY_INCLUDE_PATTERN
 from common.module_manifest import GAME_DEPENDENCY_KEY, ModuleManifest, collect_dependency_closure, fill_kit_manifest, read_module_manifests
 from common.project_constants import CPP_HEADER_SUFFIXES, DEV_FOLDERS_FILE
-from common.project_paths import CODE_ROOTS, SOURCE_ROOT, collect_folders, get_project_root, is_test_path, to_source_form
+from common.project_paths import CODE_ROOTS, DEV_FOLDER, EDITOR_FOLDER, SOURCE_ROOT, TEST_FRAMEWORK_ROOT, TEST_ROOT, collect_folders, get_project_root, is_test_path, to_source_form
 
 
 # ------------------------------------------------------------------------------
@@ -101,7 +101,7 @@ def get_editor_layer_name(relative: str) -> str:
 
 GRID_FILE = "Scripts/common/LayerGrid.toml"
 # DevFolders.json 칸 → 그 칸이 여는 폴더 이름(그 이름이 곧 종류다)
-FOLDER_SECTIONS = (("_devFolderAllowed", "Dev"), ("_editorFolderAllowed", "Editor"))
+FOLDER_SECTIONS = (("_devFolderAllowed", DEV_FOLDER), ("_editorFolderAllowed", EDITOR_FOLDER))
 
 
 @dataclass(frozen=True)
@@ -351,7 +351,6 @@ MODULE_TYPES = {"Kit", "EditorExtension", "Game", "DevFeature"}   # 모듈별 �
 CONFIG_GUARD_TARGET = {"serverbuild": "Server", "clientbuild": "Client"}   # 구성 가드 → 매니페스트 `_listTarget` 낱말
 NO_GUARD_NAME = "none"
 MODULE_GUARD_GROUP = "module"
-TEST_FRAMEWORK_ROOT = "Test/Framework/"   # 개발 구성의 Core 가 함께 짓는 테스트 틀(Source/Core/CMakeLists.txt)
 TEST_FRAMEWORK_FOLDER = "Core"
 PCH_ENTRY = "pch.h"   # `sw_add_pch_entry_folder` 가 타깃의 `Engine/pch.h` 나 `Core/pch.h` 로 넘긴다
 ENGINE_PCH = "Engine/pch.h"
@@ -514,7 +513,7 @@ class TargetRules:
             if guard_name == NO_GUARD_NAME:
                 return (), set()
             list_guard = [guard_name]
-        b_dev_file = is_test_path(path) or "Dev" in path.split("/")[:-1]
+        b_dev_file = is_test_path(path) or DEV_FOLDER in path.split("/")[:-1]
         for config_guard, target in CONFIG_GUARD_TARGET.items():   # 그 구성이 짓는 파일만 구성 가드를 받는다
             if config_guard == "clientbuild" and b_dev_file:
                 continue   # 클라이언트 구성은 배포뿐이라 테스트 · `Dev/` 를 짓지 않는다
@@ -579,7 +578,7 @@ def _resolve_include(path: str, include: str, set_denied: set[str], set_file: se
         include = _list_generated_type_includes(path)[-1]
     if include == PCH_ENTRY:
         return SOURCE_ROOT + (CORE_PCH if ENGINE_PCH in set_denied else ENGINE_PCH)
-    for candidate in (SOURCE_ROOT + include, "Test/" + include, path.rsplit("/", 1)[0] + "/" + include):
+    for candidate in (SOURCE_ROOT + include, TEST_ROOT + include, path.rsplit("/", 1)[0] + "/" + include):
         if candidate in set_file:
             return candidate
     return IMGUI_HEADER_NODE if IMGUI_INCLUDE.search(include) else None

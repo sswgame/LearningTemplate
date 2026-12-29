@@ -25,7 +25,7 @@ from common.layer_rules import (EDITOR_ROOT_LAYER, GRID_FILE, LayerGrid, MODULE_
                                 read_target_rules)
 from common.module_manifest import MANIFEST_SUFFIX, ModuleManifest, add_default_dependencies
 from common.project_constants import CPP_HEADER_SUFFIXES, CPP_LAYERED_SUFFIXES, CPP_TEXT_SUFFIXES, DEV_FOLDERS_FILE
-from common.project_paths import SKIP_THIRD_PARTY, SOURCE_ROOT, to_source_form
+from common.project_paths import SKIP_THIRD_PARTY, SOURCE_ROOT, TEST_ROOT, to_source_form
 from common.repo_index import LintScope, expand_facts, fold_facts, get_repo_digest, list_repo_files, make_whole_scope, open_facts, read_staged_renames
 from common.script_command import CommandError
 from lint.source_facts import compute_closure, open_include_facts, read_edges, resolve_edges
@@ -64,7 +64,7 @@ def _find_relative_includes(found: Mapping[str, Sequence[str]], set_repo: set[st
         for include in list_include:
             if include == "pch.h":   # 미리 컴파일 머리 — 모듈 자리의 pch.h 를 뜻하는 관례다
                 continue
-            if posixpath.normpath(f"{folder}/{include}") in set_repo and f"Source/{include}" not in set_repo:
+            if posixpath.normpath(f"{folder}/{include}") in set_repo and f"{SOURCE_ROOT}{include}" not in set_repo:
                 list_problem.append(f"{path}: `#include \"{include}\"` 는 같은 폴더 기준으로 풀린다 — Source 기준 전체 경로로 쓴다")
     return list_problem
 
@@ -104,7 +104,7 @@ def _count_pairs(map_layer: dict[str, int], module: str, list_source: Iterable[t
 
 def _read_pairs(project_root: Path, module: str, map_layer: dict[str, int]) -> Counter[tuple[str, str]]:
     """같은 층 키 사이 include 수 — 파일마다의 include 는 색인(`repo_index`)에 두고(바뀐 파일만 다시 뽑는다), 판정은 파일마다 접은 쌍의 수(요약)만 읽는다."""
-    head = f"Source/{module}/"
+    head = f"{SOURCE_ROOT}{module}/"
     list_path = [path for path in list_repo_files(project_root) if path.startswith(head) and path.endswith(CPP_LAYERED_SUFFIXES)]
     facts = open_facts(project_root, f"layers-{module}", [__file__, str(get_layer_table_path(module, project_root))], list_path,
                       lambda _, text: _find_module_includes(module, text), errors="replace",
@@ -170,7 +170,7 @@ class TargetIncludePart(RulePart):
             return []
         # 판정은 요약(`contribute`)만 읽는다 — 커밋 훅은 스테이지 밖 파일도, 사실 줄도 읽지 않는다.
         list_file = list_repo_files(self.root)
-        list_path = [path for path in list_file if path.startswith((SOURCE_ROOT, "Test/")) and path.endswith(CPP_LAYERED_SUFFIXES)]
+        list_path = [path for path in list_file if path.startswith((SOURCE_ROOT, TEST_ROOT)) and path.endswith(CPP_LAYERED_SUFFIXES)]
         includes = open_facts(self.root, "layers-targets", [__file__, layer_rules.__file__], list_path, extract_includes, errors="replace", contribute=fold_facts)
         list_manifest = [path for path in list_file if path.startswith(SOURCE_ROOT) and path.endswith(MANIFEST_SUFFIX)]
         manifests = open_facts(self.root, "layers-target-manifests", [__file__, layer_rules.__file__, module_manifest.__file__], list_manifest, extract_manifest, contribute=fold_facts)
@@ -215,7 +215,7 @@ def _find_upward_names(found: Mapping[str, Sequence[str]], map_definition: Mappi
     list_problem: list[str] = []
     for path, list_name in found.items():
         source_form = to_source_form(path)   # 단위 테스트 짝은 그 모듈 타깃에서 지어진다
-        target = next((target for target in sorted(map_guard, key=len, reverse=True) if source_form.startswith(f"Source/{target}/")), None)
+        target = next((target for target in sorted(map_guard, key=len, reverse=True) if source_form.startswith(f"{SOURCE_ROOT}{target}/")), None)
         if target is None:
             continue
         tuple_denied = tuple(prefix + "/" for prefix in map_guard[target])
@@ -233,7 +233,7 @@ class UpwardNamePart(RulePart):
     key = "names"
 
     def selects(self, path: str) -> bool:
-        return path.endswith(CPP_LAYERED_SUFFIXES) and to_source_form(path).startswith(tuple(f"Source/{target}/" for target in NAME_GUARDS))
+        return path.endswith(CPP_LAYERED_SUFFIXES) and to_source_form(path).startswith(tuple(f"{SOURCE_ROOT}{target}/" for target in NAME_GUARDS))
 
     def inspect(self, file: SourceFile) -> list[str]:
         return _find_type_name_uses(file.code)

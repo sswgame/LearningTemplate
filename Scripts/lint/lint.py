@@ -19,7 +19,7 @@ from typing import Any, IO, Sequence
 
 from assets.rewrite_localization import list_lint_problems as list_localization_problems
 from common.project_constants import CPP_ALL_EXTENSIONS, DIR_CACHE, DIR_STATE, LINT_TARGET_REL_DIRS, NOT_OUR_DIR_NAMES, SHADER_SOURCE_EXTENSIONS
-from common.project_paths import get_project_root
+from common.project_paths import SOURCE_ROOT, get_project_root
 from common.repo_index import (FactsStore, LintScope, validate_stored_summaries, clear_read_cache, list_imported_module_files, list_staged_with_unstaged_changes,
                                make_changed_scope, make_file_scope, make_staged_scope, make_whole_scope)
 from common.run_process import ExitCode, run_process, run_until_non_zero
@@ -203,7 +203,7 @@ def _select_rule_scope(rule: LintRule, scope: LintScope) -> LintScope:
 
 #: 읽기 한도를 볼 스테이지 파일의 갈래(뿌리, 접미사) — 갈래마다 저장소의 첫 파일 하나를 스테이지된 것처럼 넘긴다.
 PROBE_TYPES = (("Source/Engine/", ".cpp"), ("Source/Engine/", ".h"), ("Source/Editor/", ".cpp"), ("Source/Editor/", ".h"),
-               ("Source/", "CMakeLists.txt"), ("Content/", ".xml"), ("Content/", ".hlsl"), ("Scripts/__main__", ".py"))   # 스크립트는 진입점 — `Scripts/` 의 첫 파일은 테스트(`Scripts/Test/`)라 규칙 대부분이 건너뛴다
+               (SOURCE_ROOT, "CMakeLists.txt"), ("Content/", ".xml"), ("Content/", ".hlsl"), ("Scripts/__main__", ".py"))   # 스크립트는 진입점 — `Scripts/` 의 첫 파일은 테스트(`Scripts/Test/`)라 규칙 대부분이 건너뛴다
 
 
 def list_probe_files(project_root: Path) -> list[str]:

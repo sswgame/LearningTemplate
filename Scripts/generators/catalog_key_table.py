@@ -16,6 +16,7 @@ from typing import Iterable, Mapping
 
 from common.cpp_text import CPP_COMMENT, get_line_of, is_our_cpp, match_brace, match_paren, strip_code
 from common.file_store import FileDigestCache, replace_text_atomically
+from common.project_paths import DEV_FOLDER, EDITOR_FOLDER, SOURCE_ROOT
 from common.reflection_schema import Schema, make_serialized_name, read_schema
 from common.repo_index import compute_version
 from common.run_process import ExitCode
@@ -755,7 +756,7 @@ def _make_target(tracer: ReadTracer, schema: Schema, tag: str, owner: str) -> tu
 # ------------------------------------------------------------------------------
 # 표가 볼 글의 표지 — 헤더는 모두 본다(칸 · 상속의 형식이 어느 헤더에나 있다). 표지가 없는 .cpp 는 카탈로그를 읽지도 리플렉션 형식을 적지도 않는다.
 SOURCE_MARKER = re.compile(r"^#pragma once\b|\bREFLECT\s*\(|\bXML(?:Node|CatalogRoot|Document)\b|\bloadFromAsset\b|\bSW_GAME_ITEM_FRAGMENT\b", re.M)
-SKIP_SOURCE = re.compile(r"^Source/(?:Editor|Dev)/|/Editor/")   # 에디터 · 개발 도구의 형식은 배포 데이터에 적히지 않는다(이름이 겹치는 형식을 부른다)
+SKIP_SOURCE = re.compile(rf"^{SOURCE_ROOT}(?:{EDITOR_FOLDER}|{DEV_FOLDER})/|/{EDITOR_FOLDER}/")   # 에디터 · 개발 도구의 형식은 배포 데이터에 적히지 않는다(이름이 겹치는 형식을 부른다)
 ARRAYS = (("targets", "DataCatalogKeyTarget", "kArrCatalogKeyTarget"), ("fields", "DataCatalogKeyField", "kArrCatalogKeyField"),
           ("structs", "DataCatalogKeyStruct", "kArrCatalogKeyStruct"), ("elements", "DataCatalogKeyElement", "kArrCatalogKeyElement"),
           ("derived", "DataCatalogKeyDerived", "kArrCatalogKeyDerived"))   # `CatalogKeyRows` 의 목록 → 줄 구조체 · 배열 이름. 차례는 `DataCatalogKeyRows` 의 칸 차례다
@@ -763,7 +764,7 @@ ARRAYS = (("targets", "DataCatalogKeyTarget", "kArrCatalogKeyTarget"), ("fields"
 
 def is_table_source(relative: str) -> bool:
     """저장소 기준 경로 @p relative 가 표를 만들 때 보는 소스인지."""
-    return relative.startswith("Source/") and is_our_cpp(relative) and SKIP_SOURCE.search(relative) is None
+    return relative.startswith(SOURCE_ROOT) and is_our_cpp(relative) and SKIP_SOURCE.search(relative) is None
 
 
 def make_header_text(rows: CatalogKeyRows) -> str:
