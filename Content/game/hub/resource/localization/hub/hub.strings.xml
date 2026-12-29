@@ -2468,7 +2468,7 @@
 				<item>Source/Game/Samples/Hub/Online/Client/HubOnlineKioskComponent.cpp</item>
 			</origins>
 		</entry>
-		<entry key="HubKiosk.ChannelQueued" source="(waiting in queue)">
+		<entry key="HubKiosk.ChannelQueued" source="(waiting in queue: no. {position})">
 			<origins>
 				<item>Source/Game/Samples/Hub/Online/Client/HubOnlineKioskComponent.cpp</item>
 			</origins>

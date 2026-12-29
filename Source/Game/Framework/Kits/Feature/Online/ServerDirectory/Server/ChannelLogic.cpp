@@ -112,6 +112,7 @@ namespace sw
         , _waitingLines{}
         , _mapAccountToKick{}
         , _nextRecheck{}
+        , _nextPositionReport{}
     {
     }
 
@@ -122,9 +123,9 @@ namespace sw
         const bool bLevels    = 0 < policy._busyPercent && policy._busyPercent <= policy._crowdedPercent;
         const bool bSpans     = policy._queueTimeout > Duration::zero() && policy._operatorMaxMute > Duration::zero();
         const bool bIntervals = policy._kickBanDuration > Duration::zero() && policy._sanctionRecheck > Duration::zero();
-        const bool bTimes     = bSpans && bIntervals;
+        const bool bTimes     = bSpans && bIntervals && policy._queueReportInterval > Duration::zero();
         if ( bLevels == false || bTimes == false )
-            return unexpected( Error{ ErrorType::InvalidArgument, "channel settings need 0 < _busyPercent <= _crowdedPercent and positive _queueTimeout, _operatorMaxMute, _kickBanDuration, _sanctionRecheck" } );
+            return unexpected( Error{ ErrorType::InvalidArgument, "channel settings need 0 < _busyPercent <= _crowdedPercent and positive _queueTimeout, _queueReportInterval, _operatorMaxMute, _kickBanDuration, _sanctionRecheck" } );
         for ( const ChannelDef& def : policy._listChannel )
         {
             const bool bEventRate = def._experienceEvent.empty() || def._eventExperiencePercent > 0;
@@ -253,8 +254,27 @@ namespace sw
             _changeBuffer.push( ChannelQueueChange{ accountID, ChannelResult::Queued } );
         }
         Line& line = _listLine[lineIndex];
-        line._listGroup.push_back( Waiting{ listMember, since } );
+        line._listGroup.push_back( Waiting{ listMember, since, static_cast<int32>( line._listGroup.size() ) + 1 } );
         line._memberCount += static_cast<int32>( listMember.size() );
+    }
+
+    void ChannelLogic::WaitingLineTable::reportMovedPositions()
+    {
+        for ( Line& line : _listLine )
+        {
+            int32 position = 0;
+            for ( Waiting& waiting : line._listGroup )
+            {
+                ++position;
+                if ( waiting._reportedPosition == position )
+                    continue;
+                waiting._reportedPosition = position;
+                for ( const AccountID accountID : waiting._listMember )
+                {
+                    _changeBuffer.push( ChannelQueueChange{ accountID, ChannelResult::Queued } );
+                }
+            }
+        }
     }
 
     void ChannelLogic::WaitingLineTable::remove( AccountID accountID )
@@ -387,6 +407,11 @@ namespace sw
             }
             if ( seatedCount > 0 )
                 _waitingLines.removeFront( index, seatedCount, ChannelResult::Ok );
+        }
+        if ( ServicePeriodicJob::isPeriodDue( now, _nextPositionReport, _policy._queueReportInterval ) )
+        {
+            _nextPositionReport = now + _policy._queueReportInterval;
+            _waitingLines.reportMovedPositions();
         }
     }
 

@@ -577,7 +577,7 @@ namespace sw
             if ( entry._number == current )
                 listPart.push_back( SW_LOCKEYREF( "HubKiosk", "ChannelHere" ) );
             if ( entry._number == pDirectory->getQueuedChannelNumber() )
-                listPart.push_back( SW_LOCKEYREF( "HubKiosk", "ChannelQueued" ) );
+                listPart.push_back( SW_LOCALIZED_MESSAGE( "HubKiosk", "ChannelQueued" ).addInteger( "position", pDirectory->getQueuePosition() ).str() );
             addRow( LocalizedMessage::join( HubOnlineKioskComponentInternal::kPartSeparator, listPart ), entry.canEnterFrom( current ) ? SW_FUNCTION_NAME_TEXT( HubOnlineKioskComponent, channelMove ) : nullptr, static_cast<int32>( entry._number ) );
         }
     }

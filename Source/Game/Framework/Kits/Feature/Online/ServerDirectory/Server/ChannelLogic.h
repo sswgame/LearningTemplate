@@ -63,7 +63,7 @@ namespace sw
          * @details 옮겨 받는 채널은 입장 검사를 지나지 않으므로 입장 조건(`_requiredStat`)이 있는 채널과 그 계정이 추방당한 채널은 고르지 않는다.
          */
         void setClosed( uint32 number, bool bClosed, UnixMilliseconds now );
-        /** @brief 시한이 지난 대기를 버리고 자리가 난 채널의 대기열 앞부터 앉힙니다. */
+        /** @brief 시한이 지난 대기를 버리고 자리가 난 채널의 대기열 앞부터 앉힙니다. 당겨진 순번은 `_queueReportInterval` 마다 모아 알립니다. */
         void update( UnixMilliseconds now );
         void takeMoves( vector<ChannelMove>& outListMove );
         void takeQueueChanges( vector<ChannelQueueChange>& outListChange ) { _waitingLines.takeChanges( outListChange ); }
@@ -102,6 +102,7 @@ namespace sw
         {
             vector<AccountID> _listMember{};
             UnixMilliseconds  _since{};
+            int32             _reportedPosition{ 0 }; ///< 멤버에게 마지막으로 알린 순번(1 부터)
         };
 
         /**
@@ -123,6 +124,8 @@ namespace sw
             void remove( AccountID accountID );
             /** @brief 앞 묶음 @p groupCount 개를 까닭 @p result 로 한 번에 뺍니다. */
             void removeFront( size_t lineIndex, size_t groupCount, ChannelResult result );
+            /** @brief 마지막으로 알린 뒤 순번이 당겨진 묶음의 멤버마다 바뀜(`Queued`)을 남깁니다. */
+            void reportMovedPositions();
             void takeChanges( vector<ChannelQueueChange>& outListChange ) { _changeBuffer.takeAll( outListChange ); }
 
             /** @brief 줄 @p lineIndex 의 묶음들입니다. 앞이 먼저 선 것이다. */
@@ -170,7 +173,8 @@ namespace sw
         unordered_map<AccountID, uint32>       _mapAccountToChannel;
         WaitingLineTable                       _waitingLines;
         unordered_map<AccountID, vector<Kick>> _mapAccountToKick;
-        UnixMilliseconds                       _nextRecheck; ///< 다음 제재 다시 읽기 회차의 시각이다
+        UnixMilliseconds                       _nextRecheck;        ///< 다음 제재 다시 읽기 회차의 시각이다
+        UnixMilliseconds                       _nextPositionReport; ///< 다음에 당겨진 대기 순번을 모아 알릴 시각이다
     };
 
     /** @brief 채널 운영자 조치의 저장소 쪽 판정과 기록입니다. 저장소 스레드에서 부릅니다. */

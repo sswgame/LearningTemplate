@@ -10,6 +10,7 @@
 		       text="    화제 {topic}   ({turns}번 남음, 관심 {interest})" />
 		<entry source="(here)" text="(현재)" />
 		<entry source="(waiting in queue)" text="(대기 중)" />
+		<entry source="(waiting in queue: no. {position})" text="(대기 {position}번째)" />
 		<entry source="+2" text="+2" />
 		<entry source="...I only went back for my coat." text="...외투만 가지러 갔던 겁니다." />
 		<entry source="/" text="/" />

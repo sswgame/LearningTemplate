@@ -85,6 +85,8 @@ namespace sw
         PROPERTY( Units = ms )
         Duration _queueTimeout{};
         PROPERTY( Units = ms )
+        Duration _queueReportInterval{}; ///< 앞사람이 빠져 당겨진 순번을 모아 알리는 주기. 빠질 때마다 줄 전체에 보내지 않는다
+        PROPERTY( Units = ms )
         Duration _operatorMaxMute{}; ///< 채널 운영자가 걸 수 있는 채팅 금지의 상한
         PROPERTY( Units = ms )
         Duration _kickBanDuration{}; ///< 추방 뒤 그 채널에 다시 못 들어오는 시간

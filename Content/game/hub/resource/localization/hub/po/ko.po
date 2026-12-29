@@ -2781,8 +2781,8 @@ msgstr "대기 시간이 지나 채널 대기열에서 빠졌습니다"
 
 #: Source/Game/Samples/Hub/Online/Client/HubOnlineKioskComponent.cpp
 msgctxt "HubKiosk.ChannelQueued"
-msgid "(waiting in queue)"
-msgstr "(대기 중)"
+msgid "(waiting in queue: no. {position})"
+msgstr "(대기 {position}번째)"
 
 #: Source/Game/Samples/Hub/Online/Client/HubOnlineKioskComponent.cpp
 msgctxt "HubKiosk.ChannelRefused"

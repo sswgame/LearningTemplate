@@ -88,6 +88,7 @@
                 "_crowdedPercent": 80,
                 "_queueCapacity": 100,
                 "_queueTimeout": 300000,
+                "_queueReportInterval": 5000,
                 "_operatorMaxMute": 600000,
                 "_kickBanDuration": 600000,
                 "_sanctionRecheck": 30000,

@@ -31,13 +31,14 @@ namespace
     sw::ChannelSettings makePolicy()
     {
         sw::ChannelSettings policy;
-        policy._busyPercent     = 50;
-        policy._crowdedPercent  = 100;
-        policy._queueCapacity   = 2;
-        policy._queueTimeout    = sw::Duration::fromMilliseconds( 1000 );
-        policy._operatorMaxMute = sw::Duration::fromMilliseconds( 1000 );
-        policy._kickBanDuration = sw::Duration::fromMilliseconds( 1000 );
-        policy._sanctionRecheck = sw::Duration::fromMilliseconds( 1000 );
+        policy._busyPercent         = 50;
+        policy._crowdedPercent      = 100;
+        policy._queueCapacity       = 2;
+        policy._queueTimeout        = sw::Duration::fromMilliseconds( 1000 );
+        policy._queueReportInterval = sw::Duration::fromMilliseconds( 100 );
+        policy._operatorMaxMute     = sw::Duration::fromMilliseconds( 1000 );
+        policy._kickBanDuration     = sw::Duration::fromMilliseconds( 1000 );
+        policy._sanctionRecheck     = sw::Duration::fromMilliseconds( 1000 );
         for ( uint32 number = 1; number <= 2; ++number )
         {
             sw::ChannelDef def;
@@ -201,6 +202,41 @@ SW_TEST_CASE( ChannelLogicTest, EveryQueueExitIsReported )
     SW_REQUIRE_EQUAL( size_t{ 1 }, listChange.size() );
     SW_EXPECT_EQUAL( uint64{ 7 }, listChange[0]._accountID );
     SW_EXPECT_TRUE( listChange[0]._result == sw::ChannelResult::Closed );
+}
+
+/** @brief [ChannelLogicTest] 앞사람이 빠져 당겨진 순번은 주기마다 한 번, 당겨진 사람에게만 알린다. 클라이언트는 그 순번을 보인다 */
+SW_TEST_CASE( ChannelLogicTest, MovedQueuePositionIsReportedPerInterval )
+{
+    sw::ChannelSettings policy = makePolicy();
+    policy._queueCapacity      = 4;
+    sw::ChannelLogic logic;
+    SW_REQUIRE_TRUE( logic.initialize( policy ).has_value() );
+    SW_EXPECT_TRUE( logic.enter( { 1, 2 }, 1, kNow ) == sw::ChannelResult::Ok );
+    for ( sw::AccountID accountID = 3; accountID <= 6; ++accountID )
+    {
+        SW_EXPECT_TRUE( logic.enter( { accountID }, 1, kNow ) == sw::ChannelResult::Queued );
+    }
+    logic.update( kNow );
+    (void)takeQueueChanges( logic );
+
+    logic.leave( 4 );
+    logic.leave( 5 );
+    (void)takeQueueChanges( logic );
+    logic.update( kNow + sw::Duration::fromMilliseconds( 50 ) );
+    SW_EXPECT_TRUE( takeQueueChanges( logic ).empty() ); // 주기 안에는 모은다
+
+    logic.update( kNow + policy._queueReportInterval );
+    const sw::vector<sw::ChannelQueueChange> listChange = takeQueueChanges( logic );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, listChange.size() ); // 맨 앞의 3 은 그대로라 받지 않는다
+    SW_EXPECT_EQUAL( uint64{ 6 }, listChange[0]._accountID );
+
+    sw::ServerDirectoryClient client;
+    client.onPush( sw::NetMessageKey<sw::ServerDirectoryChannelChangedPush>{}, logic.makeReply( 6, listChange[0]._result ) );
+    SW_EXPECT_EQUAL( 1u, client.getQueuedChannelNumber() );
+    SW_EXPECT_EQUAL( 2, client.getQueuePosition() );
+
+    logic.update( kNow + policy._queueReportInterval * 2 );
+    SW_EXPECT_TRUE( takeQueueChanges( logic ).empty() ); // 그대로면 다시 알리지 않는다
 }
 
 /** @brief [ChannelLogicTest] 가득 찬 채널은 대기열에 서고, 자리가 나면 먼저 선 사람이 앉는다. 대기열 상한을 넘으면 거절한다 */
