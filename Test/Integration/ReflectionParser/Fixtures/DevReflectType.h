@@ -3,7 +3,7 @@
 // EXPECT-GEN: static constexpr PropertyDesc kArrDevProperty[] =
 // EXPECT-GEN: offsetof( Self, _hidden )
 // EXPECT-GEN: .withDevProperties( kArrDevProperty )
-// EXPECT-GEN: static constexpr DevMethodDesc kArrDevMethod[] =
+// EXPECT-GEN: static constexpr TypeDesc::DevMethodDesc kArrDevMethod[] =
 // EXPECT-GEN: ::sw::DevMethodSignature<decltype( &Self::addHidden )>::kKey
 // EXPECT-GEN: ::sw::DevMethodSignature<decltype( &Self::readFixed )>::invoke( ppArgument, pResult, []
 // EXPECT-GEN: .withDevMethods( kArrDevMethod )
